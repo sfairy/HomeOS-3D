@@ -127,7 +127,11 @@ def _finalized_error_response(
     抽成一处后，``tag_error``（稳定错误码进响应头）与 5xx 文案脱敏只会有一种行为。
     """
     message = localize_http_exception_message(message, status, error)
-    display = _SENSITIVE_5XX_MESSAGE if status >= 500 and is_production else message
+    sensitive = status >= 500 and is_production
+    display = _SENSITIVE_5XX_MESSAGE if sensitive else message
+    # ``detail`` 也必须脱敏：多个处理器写的是 ``raise HTTPException(502, detail=str(err))``，
+    # 直接把 ``Cannot connect to host http://10.0.0.12:8123`` 送给前端，等于泄露内网拓扑。
+    safe_detail = None if sensitive else detail
     trace_id = get_trace_id() or request.headers.get("x-trace-id")
     tag_error(request, error_code=error_code, message=message)
     return JSONResponse(
@@ -139,7 +143,7 @@ def _finalized_error_response(
             error=error,
             request=request,
             trace_id=trace_id,
-            detail=detail,
+            detail=safe_detail,
         ),
         headers=_response_headers(exc),
     )

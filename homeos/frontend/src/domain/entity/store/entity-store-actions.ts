@@ -20,6 +20,7 @@ import { getWsPushPublicConfig } from '@/kernel/config/frontend-config'
 import { blockDangerousHaServiceWhenOffline, HA_OFFLINE_DANGEROUS_CONTROL_MSG } from '@/kernel/ha'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { fetchEntityById } from '@/domain/entity/cold-fetch'
+import { isStaleState } from '@/domain/entity/entity-state'
 import type { EntityActionsDeps, HaEntityState } from '@/kernel/entity'
 import {
   describeControlOutcome,
@@ -145,6 +146,9 @@ export function createEntityActions(deps: EntityActionsDeps) {
         if (prev.state === fetched.state && prevStamp && nextStamp && prevStamp === nextStamp) {
           return
         }
+        // 请求在飞行途中可能已有更新的 WS 推送落地：此时 REST 结果是旧帧，
+        // 直接写会回退界面，而 HA 不会为这个值再推一次。
+        if (isStaleState(nextStamp, prev)) return
       }
       deps.entities[entityId] = fetched
       // 覆盖缓存时同步维护派生索引与投影（参考 applyOptimistic 的调用方式），

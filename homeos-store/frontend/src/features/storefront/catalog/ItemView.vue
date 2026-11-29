@@ -328,7 +328,7 @@ async function submit() {
     }
     const payload = buildOrderPayload(item);
     if (!payload) return;
-    await order.createOrder(item.id, payload);
+    await order.createOrder(item.id, payload, priceCents.value);
   } catch (error) {
     // 下单失败**已经**由 `stores/order.ts` 的 `createOrder` 弹过提示（它 toast 之后才 rethrow），
     // 这里只负责把按钮恢复可点。记一条日志只为「不要让人以为这段是静默吞错」——

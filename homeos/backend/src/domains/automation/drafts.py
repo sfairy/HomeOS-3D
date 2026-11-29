@@ -24,7 +24,7 @@ import time
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 
 from .findings import read_ha_automations, read_policy_rules, read_scheduled_rules, scan_conflicts
 from .landing import build_ha_automation_payload, build_task_payload, describe_landing
@@ -206,11 +206,12 @@ class AutomationDraftService:
         patch: dict[str, Any],
         *,
         session_key: str | None = None,
+        principal_id: str | None = None,
     ) -> dict[str, Any]:
         del session_key  # 草案归属由创建会话固定；修订只按 draftId 定位
         with self._session_factory() as session:
             draft = session.get(AutomationDraft, draft_id)
-            if draft is None:
+            if draft is None or not self._owned_by(draft, principal_id):
                 return {"success": False, "message": "没有找到这份草案。"}
             if self._expire_if_stale(session, draft):
                 return {"success": False, "status": STATUS_EXPIRED, "message": "草案已过期。"}
@@ -242,16 +243,33 @@ class AutomationDraftService:
             return {**payload, "status": "rejected_high_risk", "blocked": True, "reasons": risky}
         return payload
 
-    def get_draft(self, draft_id: str) -> dict[str, Any] | None:
+    @staticmethod
+    def _owned_by(draft: Any, principal_id: str | None) -> bool:
+        """所有者校验：``principal_id`` 为空时不做限制（内部 / 同会话调用）。
+
+        草案是「待确认的家规」，确认后会把设备动作写进计划任务。没有这层校验时，
+        任何已登录账号只要拿到 draft id（或枚举 ``GET /automation/drafts?sessionKey=…``）
+        就能读取并落地别人创建的规则。
+        """
+        if not principal_id:
+            return True
+        owner = str(getattr(draft, "origin_principal_id", "") or "")
+        return not owner or owner == str(principal_id)
+
+    def get_draft(self, draft_id: str, principal_id: str | None = None) -> dict[str, Any] | None:
         with self._session_factory() as session:
             draft = session.get(AutomationDraft, draft_id)
             if draft is None or draft.status in (STATUS_EXPIRED, STATUS_DISCARDED):
+                return None
+            if not self._owned_by(draft, principal_id):
                 return None
             if self._expire_if_stale(session, draft):
                 return None
             return self._payload(session, draft, created=False)
 
-    def list_drafts(self, session_key: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_drafts(
+        self, session_key: str | None = None, limit: int = 50, principal_id: str | None = None
+    ) -> list[dict[str, Any]]:
         """最近草案（前端列表用）；不返回已过期/已丢弃的。"""
         # 列表是用户最常打开的入口：先同步一次过期状态，避免后台循环未到点或进程刚启动时
         # 把已过期的草案当成「待确认」展示。前端每 20 秒轮询一次，这里按 15 秒节流，
@@ -269,15 +287,24 @@ class AutomationDraftService:
             )
             if session_key:
                 query = query.where(AutomationDraft.origin_session_key == session_key)
+            if principal_id:
+                # 只返回本人（或历史无主）草案：sessionKey 由调用方提供，不能作为隔离依据。
+                query = query.where(
+                    or_(
+                        AutomationDraft.origin_principal_id == str(principal_id),
+                        AutomationDraft.origin_principal_id.is_(None),
+                        AutomationDraft.origin_principal_id == "",
+                    )
+                )
             rows = session.scalars(
                 query.order_by(AutomationDraft.created_at.desc()).limit(max(1, min(200, int(limit or 50))))
             ).all()
             return [self._payload(session, row, created=False) for row in rows]
 
-    def discard(self, draft_id: str) -> dict[str, Any]:
+    def discard(self, draft_id: str, principal_id: str | None = None) -> dict[str, Any]:
         with self._session_factory() as session:
             draft = session.get(AutomationDraft, draft_id)
-            if draft is None:
+            if draft is None or not self._owned_by(draft, principal_id):
                 return {"success": False, "status": STATUS_DISCARDED, "message": "没有找到这份草案。"}
             if draft.status in ACTIVE_STATUSES:
                 draft.status = STATUS_DISCARDED
@@ -325,7 +352,7 @@ class AutomationDraftService:
         return ""
 
     # ------------------------------------------------------------------ 落地为计划任务
-    def prepare_apply(self, draft_id: str) -> dict[str, Any]:
+    def prepare_apply(self, draft_id: str, principal_id: str | None = None) -> dict[str, Any]:
         """校验草案是否可落地，并给出计划任务载荷（不写入任何东西）。
 
         调用方拿到 ``task`` 后交给调度器 ``create_task``，成功后再调 :meth:`mark_applied`。
@@ -335,6 +362,8 @@ class AutomationDraftService:
         with self._session_factory() as session:
             draft = session.get(AutomationDraft, draft_id)
             if draft is None:
+                return {"ok": False, "reason": "not_found", "message": "没有找到这份草案。"}
+            if not self._owned_by(draft, principal_id):
                 return {"ok": False, "reason": "not_found", "message": "没有找到这份草案。"}
             if draft.status == STATUS_APPLIED:
                 return {
@@ -359,7 +388,7 @@ class AutomationDraftService:
             "conflicts": self.conflict_report(spec),
         }
 
-    def prepare_ha_export(self, draft_id: str) -> dict[str, Any]:
+    def prepare_ha_export(self, draft_id: str, principal_id: str | None = None) -> dict[str, Any]:
         """校验草案能否写成 HA 自动化，并给出 ``automationId`` + 配置体（不写任何东西）。
 
         与 :meth:`prepare_apply` 的差别只在目标形状：那边产出本机计划任务载荷，
@@ -368,7 +397,7 @@ class AutomationDraftService:
         """
         with self._session_factory() as session:
             draft = session.get(AutomationDraft, draft_id)
-            if draft is None:
+            if draft is None or not self._owned_by(draft, principal_id):
                 return {"ok": False, "reason": "not_found", "message": "没有找到这份草案。"}
             reason = self._block_reason(session, draft)
             if reason:
@@ -440,7 +469,7 @@ class AutomationDraftService:
             session.commit()
             return True
 
-    def set_targets(self, draft_id: str, entity_ids: list[str]) -> dict[str, Any]:
+    def set_targets(self, draft_id: str, entity_ids: list[str], principal_id: str | None = None) -> dict[str, Any]:
         """直接改写草案的目标设备（设置页「编辑目标」/ 移除某个目标用）。
 
         与 Agent 的 revise 走同一条路径：模板禁用、高危拦截、未解析澄清全部照常生效；
@@ -453,7 +482,7 @@ class AutomationDraftService:
                 ids.append(ident)
         if not ids:
             return {"success": False, "message": "至少要保留一个目标设备。"}
-        payload = self.revise_draft(draft_id, {"targets": ids})
+        payload = self.revise_draft(draft_id, {"targets": ids}, principal_id=principal_id)
         if payload.get("success") and payload.get("blocked"):
             # revise 为兼容 Agent 把 status 覆写成 rejected_high_risk；这里回读真实状态，
             # 让设置页能照常显示「已拦截」并提供原因。
@@ -462,7 +491,7 @@ class AutomationDraftService:
                 return {**current, "blocked": True, "reasons": payload.get("reasons") or []}
         return payload
 
-    def split_draft(self, draft_id: str) -> dict[str, Any]:
+    def split_draft(self, draft_id: str, principal_id: str | None = None) -> dict[str, Any]:
         """把多目标草案拆成「每个目标一条」的单目标草案（原草案标记为 SUPERSEDED）。
 
         计划任务只承载单一实体，所以多目标草案注定不能一键落地。与其让用户自己去对话里
@@ -470,7 +499,7 @@ class AutomationDraftService:
         """
         with self._session_factory() as session:
             draft = session.get(AutomationDraft, draft_id)
-            if draft is None:
+            if draft is None or not self._owned_by(draft, principal_id):
                 return {"ok": False, "message": "没有找到这份草案。"}
             reason = self._block_reason(session, draft)
             if reason:

@@ -100,6 +100,11 @@ class BroadcastMixin:
         entity_id = event.get("entityId")
         delivered = 0
         failed = 0
+        # 自定义管理器会吞掉每个收件人的异常，``emit`` 永远不抛。用管理器的失败计数
+        # 做前后差值，才能知道这一轮是否真的有失败 —— 否则「一个字节都没送出去」也会
+        # 被记成送达，pending 重投再也不会发生。
+        manager = getattr(self.sio, "manager", None)
+        failed_before = int(getattr(manager, "failed_send_count", 0) or 0)
         if not entity_id:
             # 全员广播：必须以 ``emit`` 的真实结果为准，不能把「在线会话数」直接当作送达数。
             try:
@@ -132,6 +137,8 @@ class BroadcastMixin:
                     else:
                         delivered += 1
         notification_id = event.get("id")
+        # 把管理器吞掉的逐收件人失败算进本轮结果。
+        failed += max(0, int(getattr(manager, "failed_send_count", 0) or 0) - failed_before)
         # 只有「全部目标都推送成功」才回写 deliveredAt；任何失败都保持 pending，
         # 交由重投任务再次尝试（前端按 notification id 去重，重复投递无副作用）。
         if delivered > 0 and failed == 0 and notification_id:

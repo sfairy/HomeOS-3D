@@ -527,6 +527,29 @@ def _audit_refund(
     )
 
 
+def _later_paid_upgrade_orders(session: Session, order: Order) -> list[Order]:
+    """该订单签发的授权上，是否存在**之后**已付费的升级 / 追加订单。
+
+    升级是原地改写授权（``upgrade_license_in_place`` 不重写 ``License.order_id``），
+    所以等到 ``_revoke_order_entitlements`` 里按 ``order_id`` 找授权时，命中的是当初
+    那张试用/基础单。若这里不先拦一道，退款那张老单会把客户后来**付过钱**的升级一并
+    作废：钱收了、授权没了。
+    """
+    if not order.license_id:
+        return []
+    return list(
+        session.scalars(
+            select(Order).where(
+                Order.target_license_id == order.license_id,
+                Order.id != order.id,
+                Order.license_action.in_(("upgrade", "patch")),
+                Order.fulfilled_at.is_not(None),
+                Order.status != "refunded",
+            )
+        )
+    )
+
+
 def _refund_order(
     order_no: str,
     payload: AdminOrderActionRequest,
@@ -540,6 +563,17 @@ def _refund_order(
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail=f"订单状态为{order_status_label(order.status)}，无法退款。",
+        )
+    # 老单原路退回会吊销整张授权（升级是原地改写），必须先把「已付费升级」拦下。
+    later_upgrades = _later_paid_upgrade_orders(session, order)
+    if later_upgrades:
+        numbers = "、".join(item.order_no for item in later_upgrades)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                f"该订单签发的授权已被后续付费订单（{numbers}）升级，直接退款会一并作废那笔升级；"
+                "请先处理后续订单，或改为部分退款。"
+            ),
         )
 
     refund_plan = _plan_refund(order, payload.amount_cents, payload.note, payload.offline)

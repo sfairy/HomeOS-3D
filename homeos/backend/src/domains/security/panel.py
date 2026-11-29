@@ -227,7 +227,7 @@ class SecurityPanelService:
         - 新模式区按当前模式初始化 ``armed``，避免「已布防 + 新区域永不告警」。
         """
         async with self._transition_lock:
-            self._configure_zones_locked(zones, confirm_clear=confirm_clear)
+            await self._configure_zones_locked(zones, confirm_clear=confirm_clear)
 
     def _emit_zones_configured(self, armed_zone_ids: list[str] | None = None) -> None:
         zones_payload = [dict(z) for z in self._zones]
@@ -255,7 +255,7 @@ class SecurityPanelService:
             },
         )
 
-    def _clear_zones_locked(self, *, confirm_clear: bool) -> None:
+    async def _clear_zones_locked(self, *, confirm_clear: bool) -> None:
         if not confirm_clear:
             bad_request(api_error("SECURITY_ZONES_CLEAR_REQUIRES_CONFIRM"))
         # 布防中清空防区 = 布防面板从此「有布防状态、无任何传感器」：布防永远不再告警。
@@ -265,7 +265,7 @@ class SecurityPanelService:
             # 语义与 _arm_inner 的 SECURITY_ZONE_REQUIRED 一致：不允许存在零防区布防。
             bad_request("布防中不能清空全部防区，请先撤防")
         self._zones = []
-        if not self.state_helper.persist_panel_state():
+        if not await self.state_helper.persist_panel_state_async():
             bad_request("安防区域配置写入失败，请重试")
         self._emit_zones_configured([])
         logger.info("已清空安防区域配置")
@@ -299,9 +299,9 @@ class SecurityPanelService:
             )
         return normalized
 
-    def _configure_zones_locked(self, zones: list[dict[str, Any]] | None, *, confirm_clear: bool) -> None:
+    async def _configure_zones_locked(self, zones: list[dict[str, Any]] | None, *, confirm_clear: bool) -> None:
         if not isinstance(zones, list) or not zones:
-            self._clear_zones_locked(confirm_clear=confirm_clear)
+            await self._clear_zones_locked(confirm_clear=confirm_clear)
             return
 
         normalized = self._normalize_zone_configs(zones)
@@ -313,7 +313,7 @@ class SecurityPanelService:
             }
             for zone in normalized
         ]
-        if not self.state_helper.persist_panel_state():
+        if not await self.state_helper.persist_panel_state_async():
             # 内存已改但未落库：回滚内存并拒绝成功事件，避免重启后防区与 UI「已保存」分叉。
             self._zones = list(previous.values()) if previous else []
             bad_request("安防区域配置写入失败，请重试")
@@ -508,7 +508,7 @@ class SecurityPanelService:
             )
         )
         logger.info("安防已布防：%s（%s 个区域）", security_mode_label(mode), len(target_zones))
-        persisted = self.state_helper.persist_panel_state()
+        persisted = await self.state_helper.persist_panel_state_async()
         self.state_helper.schedule_security_event(
             "arm",
             f"布防: {security_mode_label(mode)}",
@@ -581,7 +581,7 @@ class SecurityPanelService:
             )
         )
         logger.info("安防已撤防%s", " [联动降级]" if degraded else "")
-        persisted = self.state_helper.persist_panel_state()
+        persisted = await self.state_helper.persist_panel_state_async()
         self.state_helper.schedule_security_event(
             "disarm",
             "撤防",
@@ -625,15 +625,20 @@ class SecurityPanelService:
             }
         #: 冷却时间戳**成功后才写**：呼叫失败（HA 断连 / 超时 / 声光设备离线）不应该
         #: 消耗掉用户的重试窗口 —— 恐慌按钮按下去没响，60 秒内再按却被拒绝是最坏的体验。
-        #: 重入由上面的 ``_emergency_running`` 同步挡住。
-
-        await self._bus.emit("security.emergency", {"action": action, "timestamp": _iso_now()})
-        self.state_helper.schedule_security_event("emergency", f"紧急求助: {action}", source=source, actor=actor)
-        logger.warning("🆘 紧急求助触发: %s", action)
-
-        # 同步置位再 await：避免「先报 success 再异步失败」的假成功；冷却/in_progress
-        # 守卫仍在上方同步生效，同一 tick 内的重入会被挡住。
+        #
+        # 重入必须在**第一个 await 之前**置位：``security.emergency`` 有异步订阅者
+        # （通知落库），emit 会真的让出控制权。旧实现在 emit 之后才置位，于是双击恐慌
+        # 按钮 / 两个面板同时触发时两次都通过守卫 —— 警笛、通知、自动布防各跑两遍，
+        # 而且先结束的那次会在 finally 里清标志，让第三个请求再插进来。
         self._emergency_running = True
+        try:
+            await self._bus.emit("security.emergency", {"action": action, "timestamp": _iso_now()})
+            self.state_helper.schedule_security_event("emergency", f"紧急求助: {action}", source=source, actor=actor)
+        except BaseException:
+            # 前置广播失败必须立刻释放标志，否则这条通道的求助会被永久判为「进行中」。
+            self._emergency_running = False
+            raise
+        logger.warning("🆘 紧急求助触发: %s", action)
         try:
             result = await self._run_emergency()
         except Exception as exc:

@@ -430,6 +430,10 @@ def _data_files(settings: Any) -> list[tuple[Path, str]]:
 def create_payload(settings: Any, directory: Path) -> Path:
     """构建统一载荷 zip（``manifest.json`` + ``homeos.db`` + 数据文件），返回其路径。"""
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    # 先枚举文件清单，再快照数据库：反过来的话，快照之后被删除/改名的文件会从包里
+    # 静默消失（清单不列它、``_verify_archive`` 也照样通过），恢复出来的库引用着一批
+    # 不存在的资源。
+    entries = list(_data_files(settings))
     db_snapshot = directory / DB_NAME
     snapshot_database(settings, db_snapshot)
     purged_tables = purge_excluded_tables(db_snapshot)
@@ -441,8 +445,15 @@ def create_payload(settings: Any, directory: Path) -> Path:
     try:
         with ZipFile(payload, "w", compression=zipfile.ZIP_DEFLATED, allowZip64=True) as archive:
             archive.write(db_snapshot, arcname=DB_NAME)
-            for path, relative in _data_files(settings):
-                size = path.stat().st_size
+            for path, relative in entries:
+                # 同一份字节既算摘要又写归档。读两次时文件可能在中途被改写，
+                # 清单里的 sha256 与包内内容对不上 —— 最新备份反而无法恢复，而自动留存
+                # 策略还会把它当成最新的一份保留下来。
+                try:
+                    data = path.read_bytes()
+                except OSError as error:
+                    raise BackupError(f"读取备份文件失败：{relative}（{error}）") from error
+                size = len(data)
                 total += size
                 if total > MAX_EXPANDED:
                     raise BackupError(
@@ -453,8 +464,8 @@ def create_payload(settings: Any, directory: Path) -> Path:
                 biggest.append((size, relative))
                 biggest.sort(reverse=True)
                 del biggest[8:]
-                files[relative] = {"sha256": _hash(path), "size": size}
-                archive.write(path, arcname=relative)
+                files[relative] = {"sha256": hashlib.sha256(data).hexdigest(), "size": size}
+                archive.writestr(relative, data)
             manifest = {
                 "kind": KIND,
                 "product": PRODUCT,

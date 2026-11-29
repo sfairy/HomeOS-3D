@@ -26,6 +26,7 @@ from ..shared import (
     _admin_actor,
     _audit,
 )
+from ...store.shared import close_order_channel_best_effort
 from ....commerce import delivery, fulfill
 from ....commerce.order_status import (
     FAILURE_MARKABLE_STATUSES as ORDER_FAILURE_MARKABLE_STATUSES,
@@ -123,6 +124,7 @@ def admin_mark_paid(
     return _manual_payment(
         session,
         order_no,
+        request=request,
         admin=admin,
         manual_settlement=True,
         on_fulfilled=_delivery_scheduler(request, background),
@@ -143,6 +145,7 @@ def admin_settle_offline(
     return _manual_payment(
         session,
         order_no,
+        request=request,
         admin=admin,
         manual_settlement=False,
         on_fulfilled=_delivery_scheduler(request, background),
@@ -181,6 +184,7 @@ def _manual_payment(
     session: Session,
     order_no: str,
     *,
+    request: Request | None = None,
     admin: AdminAccount,
     manual_settlement: bool,
     on_fulfilled: Callable[[str], None] | None = None,
@@ -222,6 +226,19 @@ def _manual_payment(
         logger.info("标记支付重复提交，已忽略 order=%s status=%s", order.order_no, order.status)
         return order_payload(order)
     session.refresh(order)
+    # 人工入账后必须把渠道二维码关掉：否则客户再扫一次仍能付款，而回调会因为
+    # 「订单已入账」被静默吞掉（只留一条 info 日志），商家收了两次钱却毫不知情。
+    if request is not None and order.status != "fulfilled":
+        channel_closed = close_order_channel_best_effort(
+            request,
+            session,
+            order,
+            log_context="后台人工入账时",
+            already_paid_detail="该订单已有付款记录，请改用退款流程。",
+        )
+        if channel_closed:
+            order.channel_closed_at = utcnow()
+            session.flush()
     note = "" if manual_settlement else "人工确认已收到钱（线下），计入营收"
     if flips_revenue:
         delta = f"覆盖营收口径：manual_settlement {previous_flag} → {manual_settlement}"
@@ -266,14 +283,28 @@ def admin_fulfill(
             ),
         )
     if order.paid_at is None:
+        # 记录线下收款的同时必须把状态推进到 ``paid``：否则履约失败时
+        # ``FAILURE_MARKABLE_STATUSES`` 里没有 ``pending``，那条失败标记是一条空更新
+        # （rowcount 0），订单停在「待付款」，15 分钟后被 ``expire_stale_orders`` 过期，
+        # 已收到的钱从此既不在收入口径里、也不可退款。
         session.execute(
             update(Order)
             .where(Order.id == order.id)
             .where(Order.paid_at.is_(None))
-            .values(paid_at=utcnow(), manual_settlement=True)
+            .values(paid_at=utcnow(), manual_settlement=True, status="paid")
             .execution_options(synchronize_session=False)
         )
         session.refresh(order)
+        # 线下收款已记录，二维码必须关掉：否则客户再扫一次仍可支付，回调会被静默吞掉。
+        if close_order_channel_best_effort(
+            request,
+            session,
+            order,
+            log_context="后台履约时记录收款",
+            already_paid_detail="该订单已有付款记录，请改用退款流程。",
+        ):
+            order.channel_closed_at = utcnow()
+            session.flush()
     return _fulfill_with_failure_state(
         session,
         order=order,

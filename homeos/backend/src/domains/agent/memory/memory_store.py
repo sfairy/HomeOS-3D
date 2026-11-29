@@ -105,6 +105,10 @@ class AgentMemoryService:
                             confidence=1.0,
                         )
                     )
+                    # 上限必须在**落库分支**也执行：旧实现只在内存降级分支里裁剪，
+                    # 于是「记住我的偏好是…」每换个说法就多一行，最终整份偏好被拼进
+                    # 每一轮 system prompt（成本与上下文双爆）。
+                    self._evict_overflow(session, scope, kind)
                 else:
                     row.value = text
                     row.confidence = 1.0
@@ -114,6 +118,24 @@ class AgentMemoryService:
             self._local.setdefault(scope, {})[(kind, key)] = text
         self._invalidate(scope)
         return True
+
+    def _evict_overflow(self, session: Any, scope: str, kind: str) -> None:
+        """把同一 (scope, kind) 的记忆裁到上限，删最早的若干条。
+
+        偏好单独用 ``MAX_PREFERENCES``（更严），别名/其它用 ``MAX_MEMORIES_PER_SCOPE``。
+        按 ``updated_at`` 升序删，保留最新的 —— 与内存分支「越新越重要」的语义一致。
+        """
+        limit = MAX_PREFERENCES if kind == "preference" else MAX_MEMORIES_PER_SCOPE
+        rows = session.execute(
+            select(AgentMemoryRow.id)
+            .where(AgentMemoryRow.scope == scope, AgentMemoryRow.kind == kind)
+            .order_by(AgentMemoryRow.updated_at.asc(), AgentMemoryRow.id.asc())
+        ).all()
+        overflow = len(rows) - limit
+        if overflow <= 0:
+            return
+        stale_ids = [row[0] for row in rows[:overflow]]
+        session.execute(delete(AgentMemoryRow).where(AgentMemoryRow.id.in_(stale_ids)))
 
     def forget(self, scope: str, alias: str, kind: str = "alias") -> bool:
         """删除一条别名 / 偏好。"""

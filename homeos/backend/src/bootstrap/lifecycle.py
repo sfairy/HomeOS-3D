@@ -150,6 +150,9 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
 
     if loop_lag is not None:
         await shutdown("事件循环延迟采样", loop_lag.stop)
+    agent_tts = getattr(app.state, "agent_tts", None)
+    if agent_tts is not None:
+        await shutdown("TTS 缓存清理", agent_tts.stop)
     await shutdown("3D 平面", lambda: studio3d_plane.shutdown(app))
     await shutdown("授权服务", startup.license_service.stop)
     await shutdown("数据库保留调度", startup.database_retention.stop_schedule)

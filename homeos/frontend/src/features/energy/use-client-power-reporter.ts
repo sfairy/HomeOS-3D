@@ -40,6 +40,8 @@ const SILENT_REQUEST: ApiRequestConfig = { skipAuthRedirect: true }
 
 /** 是否已启动上报（避免重复启动） */
 let started = false
+//: 启动令牌：每次 start 自增，await 之后用它判断这次启动是否已被 stop 取消。
+let startToken = 0
 /** 周期上报任务的取消函数（经全局调度器驱动） */
 let intervalCancel: (() => void) | null = null
 /** 电池事件防抖定时器 ID */
@@ -257,8 +259,16 @@ function onBatteryEvent() {
 async function startReporter() {
   if (started || typeof window === 'undefined') return
   started = true
+  // 启动过程中会 await（读配置 / 电池管理器），期间可能已经登出或授权失效。
+  // 用令牌判断「这次启动是否已被取消」：不检查的话，stopReporter 先跑完清掉定时器，
+  // 续跑的 startReporter 又会把定时器、5 分钟全量任务与可见性监听全部重新装上，
+  // 而 started 已是 false —— 之后每次 stopReporter 都成为空操作，终端永久轮询。
+  const token = ++startToken
+  const cancelled = () => token !== startToken || !started
   intervalSec = await loadReportIntervalSec()
+  if (cancelled()) return
   await ensureBatteryManager()
+  if (cancelled()) return
   // 启动是显式动作（登录完成 / 授权刚激活）：清掉上一轮会话留下的退避。
   backoffMs = 0
   nextAttemptAt = 0
@@ -286,6 +296,8 @@ async function startReporter() {
 function stopReporter() {
   if (!started) return
   started = false
+  // 让还在 await 中的 startReporter 作废，避免它稍后重新装回定时器。
+  startToken += 1
   clearTimer()
   clearFullProfileTimer()
   if (batteryDebounceId != null) {

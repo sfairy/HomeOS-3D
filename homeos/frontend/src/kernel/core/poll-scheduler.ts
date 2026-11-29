@@ -146,6 +146,8 @@ export function getPollSchedulerStats() {
 const sharedInflight = new Map<string, Promise<unknown>>()
 /** sharedFetch 内存缓存表 */
 const sharedCache = new Map<string, SharedCacheEntry>()
+/** 每个 key 的失效令牌：请求飞行期间被 invalidate 时自增，结果不再写回缓存。 */
+const invalidateTokens = new Map<string, number>()
 /** 缓存最大条目数，超出后清理旧条目 */
 const MAX_CACHE_ENTRIES = 100
 /** 缓存清理定时器句柄 */
@@ -193,20 +195,37 @@ export function invalidateSharedFetch(key?: string): void {
   if (key) {
     sharedCache.delete(key)
     sharedInflight.delete(key)
+    bumpInvalidateToken(key)
     return
   }
   sharedCache.clear()
   sharedInflight.clear()
+  // 清空全部：所有在途请求的结果都不能再写回缓存。
+  for (const existing of [...invalidateTokens.keys()]) bumpInvalidateToken(existing)
 }
 
 /** 按前缀清除 sharedFetch 缓存（如 IAQ map 变更后失效全部 iaq key） */
 export function invalidateSharedFetchPrefix(prefix: string): void {
   if (!prefix) return
-  for (const key of sharedCache.keys()) {
+  for (const key of [...sharedCache.keys()]) {
     if (key.startsWith(prefix)) sharedCache.delete(key)
   }
-  for (const key of sharedInflight.keys()) {
+  for (const key of [...sharedInflight.keys()]) {
     if (key.startsWith(prefix)) sharedInflight.delete(key)
+  }
+  for (const key of [...invalidateTokens.keys()]) {
+    if (key.startsWith(prefix)) bumpInvalidateToken(key)
+  }
+}
+
+/** 让该 key 的在途请求结果作废（令牌表本身也要限长，避免随历史 key 无界增长）。 */
+function bumpInvalidateToken(key: string): void {
+  invalidateTokens.set(key, (invalidateTokens.get(key) ?? 0) + 1)
+  if (invalidateTokens.size > MAX_CACHE_ENTRIES * 2) {
+    for (const stale of invalidateTokens.keys()) {
+      if (!sharedInflight.has(stale)) invalidateTokens.delete(stale)
+      if (invalidateTokens.size <= MAX_CACHE_ENTRIES) break
+    }
   }
 }
 
@@ -225,12 +244,18 @@ export async function sharedFetch<T>(key: string, fetcher: () => Promise<T>, ttl
   // 同 key 并发请求复用同一 inflight Promise，避免重复打接口
   let inflight = sharedInflight.get(key)
   if (!inflight) {
+    // 失效令牌：请求飞行期间若被 invalidate（例如保存配置后），结果不能写回缓存，
+    // 否则旧快照会带着新的 at 被当作有效，用户看到刚改的配置又变回去。
+    const token = (invalidateTokens.get(key) ?? 0) + 1
+    invalidateTokens.set(key, token)
     inflight = Promise.resolve()
       .then(fetcher)
       .then((data) => {
-        sharedCache.set(key, { at: Date.now(), data })
+        if (invalidateTokens.get(key) === token) {
+          sharedCache.set(key, { at: Date.now(), data })
+          scheduleCacheCleanup()
+        }
         sharedInflight.delete(key)
-        scheduleCacheCleanup()
         return data
       })
       .catch((err) => {

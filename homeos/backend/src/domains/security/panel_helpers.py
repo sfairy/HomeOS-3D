@@ -263,20 +263,21 @@ class SecurityPanelStateHelper:
             len(self._state["getZones"]()),
         )
 
-    def persist_panel_state(self) -> bool:
-        """把当前模式/区域/布防时刻写进运行时 KV，返回是否写入成功。
+    async def persist_panel_state_async(self) -> bool:
+        """把当前模式/区域/布防时刻写进运行时 KV（线程池），返回是否写入成功。
 
         返回布尔值而不是静默吞掉异常：写失败时模式只存在于内存里，重启后会被
         ``load_persisted_state`` 恢复成旧模式 —— 那正是「界面显示已布防、重启后其实没布防」
         这种「虚假安全感」的来源。调用方据此把失败如实报给客户端。
+
+        必须走线程池：同步 SQLAlchemy 的 SELECT + COMMIT 会阻塞事件循环，而布防/撤防/改
+        防区都发生在持 ``_transition_lock`` 的时候，一次 SQLite 写锁等待就能让实时推送、
+        传感器入口和进入延时定时器一起冻住。**这里刻意不保留同步版本**：留一个能在协程里
+        直接调用的同名同步方法，下一个调用方迟早会用它。
         """
-        payload = {
-            "mode": self._state["getMode"](),
-            "zones": self._state["getZones"](),
-            "armedAt": self._state["getArmedAt"](),
-        }
+        payload = self._panel_state_payload()
         try:
-            persist_runtime_kv(self._session_factory, PANEL_RUNTIME_KEY, payload)
+            await asyncio.to_thread(persist_runtime_kv, self._session_factory, PANEL_RUNTIME_KEY, payload)
         except Exception as exc:
             logger.error(
                 "安防面板状态写入失败（模式只存在于内存，重启后会回退到上一次成功落库的状态）: %s",
@@ -284,6 +285,13 @@ class SecurityPanelStateHelper:
             )
             return False
         return True
+
+    def _panel_state_payload(self) -> dict[str, Any]:
+        return {
+            "mode": self._state["getMode"](),
+            "zones": self._state["getZones"](),
+            "armedAt": self._state["getArmedAt"](),
+        }
 
     def schedule_security_event(
         self,

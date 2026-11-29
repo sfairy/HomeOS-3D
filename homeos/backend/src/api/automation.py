@@ -72,13 +72,13 @@ async def list_drafts(
     user: dict[str, Any] = Depends(require_user),
 ):
     service = _service(request)
-    return {"items": await asyncio.to_thread(service.list_drafts, sessionKey, limit)}
+    return {"items": await asyncio.to_thread(service.list_drafts, sessionKey, limit, user.get("userId"))}
 
 
 @router.get("/drafts/{draft_id}")
 async def get_draft(draft_id: str, request: Request, user: dict[str, Any] = Depends(require_user)):
     service = _service(request)
-    payload = await asyncio.to_thread(service.get_draft, draft_id)
+    payload = await asyncio.to_thread(service.get_draft, draft_id, user.get("userId"))
     if payload is None:
         raise BusinessException(ErrorCode.NOT_FOUND, "没有找到这份草案（可能已过期）。")
     return payload
@@ -87,7 +87,7 @@ async def get_draft(draft_id: str, request: Request, user: dict[str, Any] = Depe
 @router.delete("/drafts/{draft_id}")
 async def delete_draft(draft_id: str, request: Request, user: dict[str, Any] = Depends(require_user)):
     service = _service(request)
-    result = await asyncio.to_thread(service.discard, draft_id)
+    result = await asyncio.to_thread(service.discard, draft_id, user.get("userId"))
     if not result.get("success"):
         raise BusinessException(ErrorCode.NOT_FOUND, str(result.get("message") or "没有找到这份草案。"))
     return result
@@ -106,7 +106,7 @@ async def apply_draft(
     if scheduler is None:
         raise BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "计划任务未启用，无法落地草案")
 
-    prepared = await asyncio.to_thread(service.prepare_apply, draft_id)
+    prepared = await asyncio.to_thread(service.prepare_apply, draft_id, user.get("userId"))
     if not prepared.get("ok"):
         reason = str(prepared.get("reason") or "")
         code = ErrorCode.NOT_FOUND if reason == "not_found" else ErrorCode.VALIDATION_FAILED
@@ -148,7 +148,7 @@ async def export_draft_to_ha(
     因此**重复执行是覆盖而不是新增**（幂等）；写完后调 ``automation.reload`` 让它生效。
     """
     service = _service(request)
-    prepared = await asyncio.to_thread(service.prepare_ha_export, draft_id)
+    prepared = await asyncio.to_thread(service.prepare_ha_export, draft_id, user.get("userId"))
     if not prepared.get("ok"):
         reason = str(prepared.get("reason") or "")
         code = ErrorCode.NOT_FOUND if reason == "not_found" else ErrorCode.VALIDATION_FAILED
@@ -188,9 +188,8 @@ async def set_draft_targets(
     user: dict[str, Any] = Depends(require_user),
 ):
     """改写草案的目标设备（新增 / 移除）。与 Agent 修订同一条校验路径。"""
-    del user
     service = _service(request)
-    payload = await asyncio.to_thread(service.set_targets, draft_id, dto.entityIds)
+    payload = await asyncio.to_thread(service.set_targets, draft_id, dto.entityIds, user.get("userId"))
     if not payload.get("success"):
         raise BusinessException(
             ErrorCode.VALIDATION_FAILED,
@@ -202,9 +201,8 @@ async def set_draft_targets(
 @router.post("/drafts/{draft_id}/split")
 async def split_draft(draft_id: str, request: Request, user: dict[str, Any] = Depends(require_user)):
     """把多目标草案拆成每个目标一条的单目标草案（计划任务只承载单一实体）。"""
-    del user
     service = _service(request)
-    result = await asyncio.to_thread(service.split_draft, draft_id)
+    result = await asyncio.to_thread(service.split_draft, draft_id, user.get("userId"))
     if not result.get("ok"):
         raise BusinessException(ErrorCode.VALIDATION_FAILED, str(result.get("message") or "拆分失败"))
     return {"success": True, **result}

@@ -204,6 +204,35 @@ function collectFiles(dir, out) {
 }
 
 /**
+ * 收集孤儿 sidecar：源文件已删除，或已缩小到压缩阈值以下。
+ *
+ * 阈值同时用于「生成」和「检查」时，文件一旦变小就再也不会进 ``files``：旧 ``.br`` /
+ * ``.gz`` 既不会被重写也不会被删除，而静态服务对非空 sidecar 不看 mtime，直接发给
+ * ``Accept-Encoding: br/gzip`` 的客户端 —— CSS/JS 改完「不生效」，检查却打印「均有最新」。
+ */
+function collectOrphanSidecars(dir, out) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isSymbolicLink()) continue
+    if (entry.isDirectory()) {
+      collectOrphanSidecars(path, out)
+      continue
+    }
+    if (!entry.isFile()) continue
+    const match = /\.(br|gz)$/i.exec(entry.name)
+    if (!match) continue
+    const sourcePath = path.slice(0, -(match[1].length + 1))
+    if (!existsSync(sourcePath)) {
+      out.push({ sidecar: path, source: sourcePath, reason: '源文件不存在' })
+      continue
+    }
+    if (statSync(sourcePath).size < MIN_COMPRESS_BYTES) {
+      out.push({ sidecar: path, source: sourcePath, reason: `源文件已小于 ${MIN_COMPRESS_BYTES} B 阈值` })
+    }
+  }
+}
+
+/**
  * sidecar 是否最新：两个后缀都存在、非空，且 mtime 与源文件一致。
  * 返回问题描述（null = 最新），供 --check 与增量写入共用同一套判定。
  */
@@ -272,9 +301,13 @@ for (const dir of dirs) {
 }
 
 const files = []
-for (const dir of existingDirs) collectFiles(dir, files)
+const orphanSidecars = []
+for (const dir of existingDirs) {
+  collectFiles(dir, files)
+  collectOrphanSidecars(dir, orphanSidecars)
+}
 
-if (files.length === 0) {
+if (files.length === 0 && orphanSidecars.length === 0) {
   if (options.check) {
     console.error('预压缩检查未通过：没有找到任何可压缩产物文件（先跑 bun run build:frontend）。')
     process.exit(1)
@@ -290,15 +323,33 @@ if (options.check) {
     const problem = sidecarProblem(file, statSync(file))
     if (problem) stale.push({ file, problem })
   }
-  if (stale.length > 0) {
-    console.error(`预压缩检查未通过：${stale.length}/${files.length} 个文件缺少或过期的 sidecar。`)
+  if (stale.length > 0 || orphanSidecars.length > 0) {
+    console.error(
+      `预压缩检查未通过：${stale.length}/${files.length} 个文件缺少或过期的 sidecar` +
+        (orphanSidecars.length > 0 ? `，另有 ${orphanSidecars.length} 个孤儿 sidecar` : '') +
+        '。',
+    )
     for (const item of stale.slice(0, 20)) console.error(`  ${item.problem}：${displayPath(item.file)}`)
     if (stale.length > 20) console.error(`  …… 另有 ${stale.length - 20} 个`)
+    for (const item of orphanSidecars.slice(0, 20)) {
+      console.error(`  ${item.reason}，sidecar 应删除：${displayPath(item.sidecar)}`)
+    }
+    if (orphanSidecars.length > 20) console.error(`  …… 另有 ${orphanSidecars.length - 20} 个孤儿 sidecar`)
     console.error('先跑 bun run build:frontend（或 bun run precompress:static）重新生成 sidecar。')
     process.exit(1)
   }
   console.log(`预压缩检查通过：${files.length} 个可压缩文件均有最新 .br / .gz。`)
   process.exit(0)
+}
+
+// 写盘模式：删掉孤儿 sidecar，否则它们会继续被静态服务当成最新内容发出去。
+for (const item of orphanSidecars) {
+  try {
+    unlinkSync(item.sidecar)
+    console.log(`  - 删除孤儿 sidecar（${item.reason}）：${displayPath(item.sidecar)}`)
+  } catch (error) {
+    console.error(`删除孤儿 sidecar 失败：${displayPath(item.sidecar)}：${error.message}`)
+  }
 }
 
 const stats = {

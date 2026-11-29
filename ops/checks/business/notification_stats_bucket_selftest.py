@@ -67,12 +67,39 @@ def test_invalid_timestamp_is_ignored() -> None:
     check("脏数据不计数也不抛错", sum(item["count"] for item in series) == 1, str(series))
 
 
+def test_orm_str_datetime_is_parsed() -> None:
+    """回归 P1：应用实际传入的是 ``str(datetime)``（空格分隔），不是 ``...Z``。
+
+    旧解析器只用 ``%Y-%m-%dT%H:%M:%S``，于是每条时间戳都解析失败、图表整条为零线。
+    这里用 SQLAlchemy/ORM 真实产生的形状建断言。
+    """
+    now = ts_ms("2026-01-01T13:00:00")  # 东八区 21:00
+    orm_text = str(datetime(2026, 1, 1, 10, 30, 0))  # "2026-01-01 10:30:00"
+    check("构造的样本是空格分隔", " " in orm_text and "T" not in orm_text, orm_text)
+
+    series = build_notification_time_series_in_zone([orm_text], 4, TZ, now_ms=now)
+    check("空格分隔的时间戳被计入", sum(item["count"] for item in series) == 1, str(series))
+    # 10:30Z = 本地 18:30，应落在本地 18:00 桶。
+    target = bucket_for(series, ts_ms("2026-01-01T10:00:00"))
+    check("空格分隔的时间戳落到正确桶", target is not None and target["count"] == 1, str(series))
+
+    # 带微秒的 ORM 输出同样要能解析（SQLite 默认保留微秒）。
+    micro = str(datetime(2026, 1, 1, 10, 30, 0, 225286))
+    series_micro = build_notification_time_series_in_zone([micro], 4, TZ, now_ms=now)
+    check("带微秒的 ORM 输出被计入", sum(item["count"] for item in series_micro) == 1, str(series_micro))
+
+    # 直接传 datetime 对象也要成立（调用方已改为透传 ORM 值）。
+    series_obj = build_notification_time_series_in_zone([datetime(2026, 1, 1, 10, 30)], 4, TZ, now_ms=now)
+    check("datetime 对象被计入", sum(item["count"] for item in series_obj) == 1, str(series_obj))
+
+
 def main() -> int:
     test_hour_bucket_uses_home_timezone()
     test_utc_bucketing_would_have_been_wrong()
     test_day_bucket_boundary_is_local_midnight()
     test_series_is_monotonic_and_filled()
     test_invalid_timestamp_is_ignored()
+    test_orm_str_datetime_is_parsed()
     report("通知统计分桶")
     return 0
 

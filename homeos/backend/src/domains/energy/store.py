@@ -44,12 +44,18 @@ logger = logging.getLogger("homeos.event_log")
 
 
 class EnergyStoreMixin:
-    """能耗副作用与历史回填（宿主注入 ``_database`` 与两个绑定回调）。"""
+    """能耗副作用与历史回填（宿主注入 ``_database`` / ``_ops`` 与三个绑定回调）。"""
 
-    #: 宿主装配期注入（见 ``EventLogService.__init__``）。
-    _database: Any
-    _energy_primary_entities: Any
-    _energy_bindings: Any
+    #: 宿主装配期注入（见 ``EventLogService.__init__``）。类体给 ``None`` 默认值，
+    #: 满足 ``reportUninitializedInstanceVariable``：混入类不该在 ``__init__`` 里初始化，
+    #: 但「声明为可能未初始化」正是它被当成可单独实例化的信号，检查器有权报出来。
+    _database: Any = None
+    #: ops 配置（时区 / 家庭参数）：日切月切与报价口径都从这里取。
+    _ops: Any = None
+    _energy_primary_entities: Any = None
+    _energy_bindings: Any = None
+    #: 分回路电量表集合（``energy.circuitEntityIds``）。同样由宿主注入。
+    _energy_circuit_entities: Any = None
 
     def _resolve_energy_primary_entities(self) -> set[str]:
         """本次应计入总耗的电表集合；未绑定主电表时返回空集合（调用方回退全量）。"""
@@ -144,7 +150,9 @@ class EnergyStoreMixin:
             _write_monthly_rows(session, monthly_totals, monthly_rows, rejected)
             # 小时行只服务峰谷计价，量级是日行的 24 倍 —— 单独一张表、单独写入，
             # 且**不受**月度护栏影响（护栏判的是「整月总量跳变」，与小时无关）。
-            _write_hourly_rows(session, hour_totals)
+            # 但它必须跟随**日护栏**：同一笔读数跳变同时进了日桶和小时桶，只拦日行会让
+            # 那笔假电量继续留在小时表里，而峰谷计价优先用小时行 → 「本月电费」照样放大。
+            _write_hourly_rows(session, _guard_hourly_rows(day_totals, accepted, hour_totals))
             session.commit()
 
     # ---- 能耗历史回填 ----
@@ -366,6 +374,33 @@ def _load_monthly_rows(
             )
         )
     }
+
+
+def _guard_hourly_rows(
+    day_totals: dict[tuple[str, str], dict[str, Any]],
+    accepted: dict[tuple[str, str], dict[str, Any]],
+    hour_totals: dict[tuple[str, str], dict[str, Any]],
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """把被日护栏拒绝的那一天的小时桶一并丢弃。
+
+    同一个读数跳变同时进了日桶与小时桶：日行被拒说明「那天的读数不可信」，那么那天
+    派生出的所有小时桶同样不可信。小时键是 ``"YYYY-MM-DD HH"``，取前 10 位即日键。
+    """
+    if not day_totals or not hour_totals:
+        return hour_totals
+    rejected_days = {key for key in day_totals if key not in accepted}
+    if not rejected_days:
+        return hour_totals
+    kept: dict[tuple[str, str], dict[str, Any]] = {}
+    dropped = 0
+    for (entity_id, hour), value in hour_totals.items():
+        if (entity_id, hour[:10]) in rejected_days:
+            dropped += 1
+            continue
+        kept[(entity_id, hour)] = value
+    if dropped:
+        logger.warning("能耗：同步丢弃 %s 个与异常日同批的小时桶（避免峰谷计价被放大）", dropped)
+    return kept
 
 
 def _guard_realtime_days(

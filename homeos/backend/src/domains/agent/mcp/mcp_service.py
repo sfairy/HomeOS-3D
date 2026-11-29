@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .mcp_protocol import DEFAULT_SERVER_VERSION, McpHandlerDeps, handle_mcp_json_rpc
 from ..runtime.agent_actor import AGENT_CONTROL_TOOLS, AgentActor
+from ..runtime.service_support import apply_device_allowlist
 from ..runtime.tool_i18n import localize_tool_schemas
 from ..state.store import MemoryStateStore, SharedStateStore
 from ....config import environment_is_production_from
@@ -20,6 +21,15 @@ from ....platform.core.db.db_exec import run_db
 from ....platform.core.db.json_field import read_json_object
 from ....platform.core.db.models import User
 from ....platform.security.auth_context import resolve_restrictions
+
+#: 审计结论 → (日志级别, 中文状态)。与 ``AgentService`` 的映射同口径，
+#: 但放在本模块避免为一个字典把 runtime.service 整条依赖链拉进来。
+_MCP_AUDIT_STATUS: dict[str, tuple[str, str]] = {
+    "success": ("success", "成功"),
+    "unverified": ("warning", "已下发未确认"),
+    "failed": ("error", "失败"),
+    "blocked": ("warning", "已拦截"),
+}
 
 logger = logging.getLogger("homeos.agent.mcp")
 
@@ -98,6 +108,7 @@ class McpGatewayService:
         is_production: bool | None = None,
         lang_templates: Any = None,
         store: SharedStateStore | None = None,
+        audit_log: Any = None,
     ) -> None:
         self._agent_service = agent_service
         self._tools = tools
@@ -105,6 +116,8 @@ class McpGatewayService:
         self._lang_templates = lang_templates
         self._session_factory = session_factory
         self._env = env
+        #: 全局操作日志：细粒度控制工具经 MCP 直调时也必须留痕（与 AgentService 同口径）。
+        self._audit_log = audit_log
         #: 生产标记：优先用应用装配注入的 ``settings.is_production``（唯一真源）；
         #: 未注入时按同一口径从 env 映射推导，避免这里再写一份「NODE_ENV == production」。
         self._is_production = (
@@ -213,6 +226,46 @@ class McpGatewayService:
                     "MCP 网关使用 agentConfig.mcpGatewaySecret 而非环境变量 MCP_GATEWAY_SECRET;"
                     "建议优先使用环境变量并定期轮换密钥"
                 )
+
+    def _audit_mcp_control(
+        self,
+        client: str,
+        ip: str | None,
+        name: str,
+        args: dict[str, Any],
+        result: Any,
+        actor: AgentActor | None,
+    ) -> None:
+        """控制类工具经 MCP 直调时写一条全局操作日志（best-effort）。
+
+        ``AgentService._call_tool`` 的审计只覆盖聊天链路；MCP 客户端走
+        ``tools.execute`` 时若不留痕，「谁在什么时候把哪台设备关了」完全查不到。
+        """
+        if self._audit_log is None or name not in AGENT_CONTROL_TOOLS:
+            return
+        try:
+            from ..runtime.audit import audit_target, control_outcome
+
+            outcome = control_outcome(name, result)
+            level, status = _MCP_AUDIT_STATUS.get(outcome, ("info", "已完成"))
+            who = str(actor.username or actor.user_id) if actor is not None else "未绑定身份"
+            self._audit_log.append(
+                level,
+                "智能管家",
+                "设备操作",
+                f"MCP · {audit_target(name, args) or name} · {status}（客户端 {client}）",
+                context={
+                    "entry": "mcp",
+                    "tool": name,
+                    "target": audit_target(name, args),
+                    "user": who,
+                    "client": client,
+                    "ip": ip or "",
+                    "outcome": outcome,
+                },
+            )
+        except Exception:
+            logger.warning("MCP 控制审计写入失败", exc_info=True)
 
     async def resolve_mcp_actor(self) -> AgentActor | None:
         """绑定 agentConfig.mcpActorUserId 对应的真实用户；未绑定则返回 ``None``。
@@ -399,8 +452,12 @@ class McpGatewayService:
         async def call_fine_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
             if scopes is not None and "control" not in scopes and name in AGENT_CONTROL_TOOLS:
                 raise _forbidden(f"MCP 客户端 {resolved_client} 只有只读作用域，禁止调用控制工具 {name}")
-            actor = await self.resolve_mcp_actor()
+            # 与 ``AgentService.chat`` 同口径：叠加「设置 → 设备范围」白名单。
+            # 少了这一步，MCP 客户端能直接控制白名单之外的设备，而该开关在界面上
+            # 声称覆盖「所有下发工具的入口」。
+            actor = await apply_device_allowlist(self._agent_config, await self.resolve_mcp_actor())
             tool_result = await self._tools.execute(name, args, actor)
+            self._audit_mcp_control(resolved_client, ip, name, args, tool_result, actor)
             is_error = bool(isinstance(tool_result, dict) and "error" in tool_result and tool_result.get("error"))
             return {"text": _js_stringify(tool_result), "isError": is_error}
 

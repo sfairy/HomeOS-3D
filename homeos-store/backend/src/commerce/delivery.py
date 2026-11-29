@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import logging
 import time
+from datetime import timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.exc import SQLAlchemyError
 
 from ..core import site_settings as site_config
@@ -21,6 +22,8 @@ from ..infra import incidents, mailer
 logger = logging.getLogger("src.commerce.delivery")
 
 MAX_AUTO_DELIVERY_ATTEMPTS = 3
+#: 强制重发的幂等窗口（秒）：同一订单在这个窗口内只有一次强制重发能通过 CAS。
+FORCE_RESEND_LOCK_SECONDS = 120
 
 
 def _expires_text(license_row: License) -> str:
@@ -65,6 +68,18 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
             if not force:
                 conditions.append(Order.license_email_sent_at.is_(None))
                 conditions.append(Order.license_email_attempts < MAX_AUTO_DELIVERY_ATTEMPTS)
+            else:
+                # 强制重发同样要可抢占：没有条件就「谁都能赢」，双击 / 两个标签页会各发一封
+                # （激活码是可复用凭据），而且每次点击都把 attempts 加一，之后自动重投
+                # 会因超过上限被永久挡住。用一个短暂的「发送中」窗口做 CAS。
+                now_moment = utcnow()
+                window_start = now_moment - timedelta(seconds=FORCE_RESEND_LOCK_SECONDS)
+                conditions.append(
+                    or_(
+                        Order.license_email_sent_at.is_(None),
+                        Order.license_email_sent_at <= window_start,
+                    )
+                )
             claimed = session.execute(
                 update(Order)
                 .where(*conditions)

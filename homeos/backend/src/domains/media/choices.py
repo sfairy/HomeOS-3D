@@ -65,7 +65,7 @@ class MediaChoiceSlot:
         #: 无共享存储时的进程内兜底：``session_id -> payload``
         self._local: dict[str, dict[str, Any]] = {}
 
-    def set(self, session_id: str, choices: list[dict[str, str]], area_name: str = "") -> None:
+    def set(self, session_id: str, choices: list[dict[str, str]], area_id: str = "") -> None:
         """保存候选（只留 ``uri`` / ``name``）；空候选视为清空。"""
         key = str(session_id or "").strip()
         if not key:
@@ -80,7 +80,10 @@ class MediaChoiceSlot:
             return
         payload = {
             "choices": cleaned[:5],
-            "areaName": str(area_name or ""),
+            # 存的是**区域 id**（``_resolve_player`` 按 ``area_id`` 匹配），不是房间名。
+            # 旧字段名 ``areaName`` 让调用方误以为要传名字，传名字会导致按房间点歌
+            # 永远解析不到音箱。
+            "areaId": str(area_id or ""),
             "expiresAt": int(time.time() * 1000) + CHOICE_TTL_MS,
         }
         if self._store is not None:
@@ -104,7 +107,8 @@ class MediaChoiceSlot:
             return None
         return {
             "choices": [item for item in choices if isinstance(item, dict)],
-            "areaName": str(payload.get("areaName") or ""),
+            # 兼容旧条目（字段名曾是 areaName），90 秒 TTL 后自然消失。
+            "areaId": str(payload.get("areaId") or payload.get("areaName") or ""),
         }
 
     def clear(self, session_id: str) -> None:

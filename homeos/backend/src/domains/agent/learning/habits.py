@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -34,7 +35,8 @@ PROMPT_INTERVAL = timedelta(minutes=10)
 DISMISS_COOLDOWN = timedelta(hours=24)
 IDLE_EXPIRY = timedelta(days=14)
 POOL_LIMIT = 200
-EVICT_COUNT = 20
+#: 候选池维护的最小间隔（秒）：每次 observe 都全表扫描会拖慢热路径。
+POOL_MAINTENANCE_INTERVAL_SEC = 300.0
 #: 去重窗口：同一 stepId 只计一次
 MAX_STEP_HISTORY = 1000
 
@@ -90,6 +92,19 @@ class HabitCandidateService:
         self._session_factory = session_factory
         self._steps: dict[str, None] = {}
         self._step_order: list[str] = []
+        #: 上次池维护时刻（monotonic 秒）：observe 是热路径，不能每次都全表扫描。
+        self._last_maintenance = 0.0
+
+    def _maybe_maintain(self) -> None:
+        """限频执行候选池维护（过期 + 超量），避免只在「命中门槛」时才清理。"""
+        now = time.monotonic()
+        if now - self._last_maintenance < POOL_MAINTENANCE_INTERVAL_SEC:
+            return
+        self._last_maintenance = now
+        try:
+            self._evict_if_needed()
+        except Exception as exc:  # 维护失败不能影响一次实证的写入
+            logger.debug("习惯候选池维护失败: %s", exc)
 
     def observe(
         self,
@@ -129,6 +144,7 @@ class HabitCandidateService:
                 )
                 session.add(row)
                 session.commit()
+                self._maybe_maintain()
                 return None
             row.evidence_count = int(row.evidence_count or 0) + 1
             row.last_step_id = step_id
@@ -201,18 +217,27 @@ class HabitCandidateService:
             self._steps.pop(oldest, None)
 
     def _evict_if_needed(self) -> None:
+        """裁掉过期与超量的候选，直到真正低于 ``POOL_LIMIT``。
+
+        旧实现只在「达到提示门槛」那条路径上调用，而且一次只删 ``EVICT_COUNT`` 条 ——
+        ``POOL_LIMIT`` 实际上从未约束住表大小：一个设备组合多、长期运行的家庭会一路涨，
+        过期候选也永远等不到清理时机（要等某条候选再次命中门槛才会顺手扫一次）。
+        """
         with self._session_factory() as session:
             rows = session.scalars(select(AgentHabitCandidate)).all()
             now = _now()
             expired = [row for row in rows if now - (row.last_seen_at or now) > IDLE_EXPIRY]
             for row in expired:
                 session.delete(row)
-            if len(rows) - len(expired) > POOL_LIMIT:
+            alive = [row for row in rows if row not in expired]
+            overflow = len(alive) - POOL_LIMIT
+            if overflow > 0:
+                # 证据越少、越久没出现越先淘汰。
                 ranked = sorted(
-                    (row for row in rows if row not in expired),
+                    alive,
                     key=lambda row: int(row.evidence_count or 0) / ((now - (row.last_seen_at or now)).days + 1),
                 )
-                for row in ranked[:EVICT_COUNT]:
+                for row in ranked[:overflow]:
                     session.delete(row)
             session.commit()
 

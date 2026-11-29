@@ -262,11 +262,20 @@ class MediaService:
             if len(exact) > 1:
                 exact = _dedupe_uri(exact)
             if len(exact) != 1:
+                if not exact:
+                    # 没有同名命中时，任何搜索结果都不是「同名候选」：把它们塞进候选会让
+                    # 「播放第二个」真的去播一首不相干的歌。这里如实返回「没找到」。
+                    return {
+                        "success": False,
+                        "reason": "not_found",
+                        "message": f"曲库里没找到「{track_text}」，换个说法或先说歌手名再试。",
+                        "candidates": [],
+                    }
                 return {
                     "success": False,
                     "reason": "ambiguous",
                     "message": "匹配到多首同名歌曲，请说得更具体一些。",
-                    "candidates": [{"name": item["name"], "uri": item["uri"]} for item in (exact or items)[:4]],
+                    "candidates": [{"name": item["name"], "uri": item["uri"]} for item in exact[:4]],
                 }
         chosen = exact[0]
         player = self._resolve_player(area_id)
@@ -490,7 +499,16 @@ class MediaService:
                 newest = newest or remote_id
             if found_cursor:
                 return added, newest, found_cursor, None
-        # 抓满上限仍未遇到游标：不推进游标，下轮重试。
+        # 抓满上限仍未遇到游标：说明游标记录已被挤出分页窗口（或已在 MoviePilot 侧删除）。
+        # 旧实现「不推进游标，下轮重试」会让轮询永久卡死：每轮翻 100 页、命中不到游标、
+        # 也永远不会前进，第 100 页之后的新入库再也进不来，只能手工清状态。
+        # 这里推进到本轮见到的最新 id 并显式告警，承认可能跳过一小段窗口。
+        if newest:
+            logger.warning(
+                "MoviePilot 入库游标未在分页窗口内出现（可能已被挤出），已推进到最新记录 %s；本窗口内的记录可能被跳过",
+                newest,
+            )
+            return added, newest, True, "游标已推进（原游标记录已不在分页窗口内）"
         return added, newest, found_cursor, "入库增量超过本轮上限，游标未推进"
 
     def _is_success(self, item: dict[str, Any]) -> bool:

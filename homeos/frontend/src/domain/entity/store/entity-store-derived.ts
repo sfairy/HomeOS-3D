@@ -37,6 +37,8 @@ function onDocumentVisibilityChange(handler: (visible: boolean) => void): () => 
 export function createStoreDerivedState(deps: EntityDerivedDeps) {
   // 派生索引 epoch：每次完成重建或 patch 时递增，供 UI 按域订阅感知变化
   const derivedEpoch = ref(0)
+  // 重置代数：resetDerivedIndexes 时递增，用来作废在途的 Worker patch。
+  let derivedResetEpoch = 0
   // 域列表缓存（由 domainCounts 派生，避免 domains getter O(n) 遍历）
   const cachedDomains = ref<string[]>([])
   // 在线设备总数（domainCounts 之外的派生索引）
@@ -154,6 +156,8 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
 
   /** 清空所有派生索引并失效 Worker 基线（清空实体 / 重连场景调用） */
   function resetDerivedIndexes(): void {
+    // 递增重置代数：作废所有在途 Worker patch（见 patchDerivedChanges）。
+    derivedResetEpoch += 1
     onlineCount.value = 0
     lightCount.value = 0
     climateCount.value = 0
@@ -201,12 +205,16 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
     if (!filtered?.length) return
 
     if (deps.getUseWorkerDerived?.()) {
+      // 记下发起时的重置代数：resetDerivedIndexes()（登出 / 切账号）会把索引清零，
+      // 但已经交给 Worker 的 patch 仍会在几百毫秒后返回。不校验代数的话，它会把上一个
+      // 账号的绝对计数与电量/离线条目写进刚清空的 store。
+      const epochAtStart = derivedResetEpoch
       void (async () => {
         try {
           const patch = await patchDerivedSnapshotViaWorker(filtered, {
             deferSecondary: deps.getDeferSecondaryIndexes?.() ?? false,
           })
-          if (patch) {
+          if (patch && epochAtStart === derivedResetEpoch) {
             // 增量应用：仅更新受影响域/实体，其余索引保持不变（O(p) 而非 O(n)）
             applyDerivedSnapshotPatch(patch, snapshotTargets)
             derivedEpoch.value++
@@ -217,6 +225,8 @@ export function createStoreDerivedState(deps: EntityDerivedDeps) {
         } catch {
           /* 回退 */
         }
+        // 期间发生过重置：这一批属于旧账号，直接丢弃（不要把旧实体补回新会话）。
+        if (epochAtStart !== derivedResetEpoch) return
         // Worker 无基线 / 失步 / 失败：失效基线并回退主线程增量 patch，
         // 保证主线程索引与 Worker 基线不同时演进，避免下次 patch 分叉
         invalidateDerivedWorkerBaseline()

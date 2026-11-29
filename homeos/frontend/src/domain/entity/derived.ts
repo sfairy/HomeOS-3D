@@ -610,8 +610,13 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
       const { entity_id: entityId, oldEntity, newEntity } = changes[i]
       if (!entityId) continue
       const prev = pendingPatches.get(entityId)
+      // ``oldEntity === null`` 是**有效**信息（该实体在这一批里首次出现），不能被
+      // ``??`` 当成「没有前值」。旧写法在同一个 debounce 窗口内收到
+      // ``null→E1``、``E1→E2`` 两条补丁时合并成 ``E1→E2``，于是删了一次从未计入的
+      // 旧键、加了一次新键，净增 0 —— 在线数 / 域计数每个这样的实体永久少 1，
+      // 而且只在整页重建时才自愈。
       pendingPatches.set(entityId, {
-        oldEntity: prev?.oldEntity ?? oldEntity,
+        oldEntity: prev ? prev.oldEntity : oldEntity,
         newEntity,
       })
     }

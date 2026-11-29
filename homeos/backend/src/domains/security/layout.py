@@ -14,6 +14,7 @@ from sqlalchemy import select
 from ...platform.core.db.json_field import object_field
 from ...platform.core.db.models import ProjectConfig, SecurityEvent
 from ...platform.core.entity.entity_domain import get_entity_domain
+from ...platform.core.ha.ha_service_catalog import service_allowed
 from ...platform.core.runtime.app_config import load_raw_config
 
 logger = logging.getLogger("homeos.security")
@@ -170,6 +171,19 @@ def resolve_numeric_hazard_threshold(
 
 # ── 危险自动动作（关阀 / 排风） ─────────────────────────────────────────
 
+#: 各域「关闭」动作对应的 HA 服务。``valve`` / ``cover`` **没有** ``turn_off``：
+#: 发 ``valve.turn_off`` 会被 HA 直接拒绝（Service not found），于是真实燃气/水泄漏时
+#: 阀门保持全开，只在日志里留下一条失败。白名单也拦不住 —— 这条路径直接走 REST。
+_CLOSE_SERVICE_BY_DOMAIN: dict[str, str] = {
+    "valve": "close_valve",
+    "cover": "close_cover",
+}
+
+
+def close_service_for_domain(domain: str) -> str:
+    """该域「关闭」对应的服务名；未登记域回落到 ``turn_off``。"""
+    return _CLOSE_SERVICE_BY_DOMAIN.get(str(domain or "").strip().lower(), "turn_off")
+
 
 def summarize_hazard_action_failures(results: list[dict[str, Any]]) -> list[str]:
     out: list[str] = []
@@ -192,6 +206,11 @@ async def run_hazard_auto_actions(
     results: list[dict[str, Any]] = []
 
     async def call_with_retry(domain: str, service: str, entity_id: str, retries: int = 1) -> bool:
+        # 这条路径直接走 REST，不经过命令代理的 service 白名单。危险动作发错服务名时
+        # HA 只会回 400，而调用方会把「阀门没关」当成一次普通失败 —— 所以在本地先挡。
+        if not service_allowed(domain, service):
+            logger.error("危险告警自动动作使用了未登记的服务，已拦截：%s.%s → %s", domain, service, entity_id)
+            return False
         for attempt in range(retries + 1):
             try:
                 await call_service(domain, service, entity_id)
@@ -211,7 +230,8 @@ async def run_hazard_auto_actions(
         return False
 
     async def close_valve(target: str) -> None:
-        ok = await call_with_retry(get_entity_domain(target) or "valve", "turn_off", target, 1)
+        domain = get_entity_domain(target) or "valve"
+        ok = await call_with_retry(domain, close_service_for_domain(domain), target, 1)
         results.append({"target": target, "action": "close_valve", "ok": ok})
 
     async def open_exhaust(target: str) -> None:

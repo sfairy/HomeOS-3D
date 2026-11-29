@@ -399,6 +399,30 @@ router.include_router(admin_settings.router)
 router.include_router(admin_accounts.router)
 
 
+def _shift_entitlement_expiry(
+    session: Session,
+    license: License,
+    old_expiry: datetime | None,
+    new_expiry: datetime | None,
+) -> int:
+    """让套餐权益跟随授权有效期一起平移，返回被平移的条数。
+
+    权益在发放时被钉死为 ``license.access_expires_at``（见 ``commerce.fulfill``）。续期
+    只改授权本身的话，客户付了钱、授权页显示「有效期到 2027」，而套餐里的模块仍按旧日期
+    过期 —— 续费反而变成降级。只平移**与授权同步到期**的权益，单独配置过期限的不动。
+    """
+    if old_expiry == new_expiry:
+        return 0
+    shifted = 0
+    rows = session.scalars(select(Entitlement).where(Entitlement.license_id == license.id)).all()
+    for row in rows:
+        if row.expires_at != old_expiry:
+            continue
+        row.expires_at = new_expiry
+        shifted += 1
+    return shifted
+
+
 @router.patch("/licenses/{license_id}")
 def admin_patch_license(
     license_id: str,
@@ -423,6 +447,7 @@ def admin_patch_license(
         )
 
     changed: list[str] = []
+    old_expiry = license.access_expires_at
     if explicit_expiry:
         license.access_expires_at = _naive_utc(data["access_expires_at"])
         changed.append("access_expires_at")
@@ -437,6 +462,11 @@ def admin_patch_license(
             start = license.access_started_at or license.issued_at or utcnow()
             license.access_expires_at = start + timedelta(days=int(data["validity_days"]))
         changed.append("access_expires_at")
+    if "access_expires_at" in changed:
+        # 套餐权益必须一起平移，否则续费只延长了授权、模块仍按旧日期过期。
+        shifted = _shift_entitlement_expiry(session, license, old_expiry, license.access_expires_at)
+        if shifted:
+            logger.info("授权续期同步平移 %s 条权益 license=%s", shifted, license.id)
 
     if "validity_days" in data:
         license.validity_days = data["validity_days"]

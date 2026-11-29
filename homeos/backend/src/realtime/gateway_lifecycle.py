@@ -60,6 +60,8 @@ class ConnectionLifecycleMixin:
     #: 正在握手（_on_connect 未返回）的 sid；断连清理早于登记时用来留 tombstone。
     _connecting: set[str]
     _closed_sids: set[str]
+    #: 每连接背压丢弃计数（由 RealtimeGateway 的 ``__init__`` 初始化）。
+    _backpressure_drops: dict[str, int]
 
     if TYPE_CHECKING:
         # 由 RealtimeGateway 提供：
@@ -183,12 +185,17 @@ class ConnectionLifecycleMixin:
         auth_fields: dict[str, Any],
         entities: list[Any],
         replay_chunk_size: int,
+        critical_domains: list[str] | None = None,
     ) -> None:
         """全量初态（或增量回放）+ 最终 ha_status。"""
         # 先尝试增量回放：客户端带了可用的 since/lastEventId 且缓冲未截断时，
         # 回放本身就是「当前状态」，再推 705 条全量快照纯属重复下行。
         replay_result = await self._emit_connect_state_replay(sid, user, auth_fields)
         if replay_result != "replayed":
+            # 重新取一次快照。``entities`` 是握手早期生成的，之后到这里有几个 await
+            # （订阅索引、回放判定）；此期间并发广播会把更新的增量推给本连接，而前端
+            # 用 ``initStates(force: true)`` 处理初态 —— 旧快照会把刚推来的新值覆盖回旧值。
+            entities = self._fresh_connect_snapshot(user, entities, critical_domains or [])
             try:
                 await self._emit_initial_states(sid, entities, replay_chunk_size)
             except Exception:
@@ -211,6 +218,20 @@ class ConnectionLifecycleMixin:
             ha_status_payload("connected" if final["connected"] else "disconnected", final),
             to=sid,
         )
+
+    def _fresh_connect_snapshot(self, user: Any, fallback: list[Any], critical_domains: list[str]) -> list[Any]:
+        """重取一份「当前」初态快照；任何异常都退回握手期生成的那份。"""
+        getter = getattr(self.state_store, "get_all", None)
+        if not callable(getter):
+            return fallback
+        try:
+            rows = getter()
+        except Exception:
+            logger.debug("重取初态快照失败，沿用握手期快照", exc_info=True)
+            return fallback
+        if not isinstance(rows, list) or not rows:
+            return fallback
+        return sort_entities_by_sync_priority(filter_entities_by_access(rows, user), list(critical_domains))
 
     async def _emit_initial_states(self, sid: str, entities: list[dict[str, Any]], chunk_size: int) -> None:
         chunk_size = max(1, int(chunk_size))
@@ -400,7 +421,14 @@ class ConnectionLifecycleMixin:
             auth_fields.get("pinnedEntityIds"),
         )
 
-        await self._finish_connect_sync(sid, user, auth_fields, entities, ws_cfg.replay_chunk_size)
+        await self._finish_connect_sync(
+            sid,
+            user,
+            auth_fields,
+            entities,
+            ws_cfg.replay_chunk_size,
+            list(ws_cfg.critical_domains),
+        )
 
     # ------------------------------------------------------------------ 授权终态
     def _watch_license(self, service: Any) -> None:

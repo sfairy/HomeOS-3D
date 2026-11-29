@@ -266,13 +266,13 @@ def encrypt_webpush_payload(
 
     # 单记录：正文 + 0x02 填充分隔符（最后一条记录）
     #
-    # 负载必须先裁剪：FCM 等推送服务对整包 body 有 4096 字节硬上限，超了直接 413、整条
-    # 推送被丢。裁到上限并保留开头（告警最关键的信息在开头），同时明确记录截断。
+    # 负载长度由调用方（``send_text`` 的 ``_build_push_payload``）按字节预算裁剪正文后
+    # 保证。这里**不能**截断原始字节：载荷是 JSON，截断会得到半截 JSON，service worker
+    # 的 ``JSON.parse`` 抛错后退化成 ``event.data.text()``，用户手机上看到的是
+    # ``{"title":"HomeOS","body":"台风…`` 这种碎片，而推送服务回 2xx 还被记成「已送达」。
     if len(payload) > MAX_PUSH_PLAINTEXT_BYTES:
-        clipped = payload[:MAX_PUSH_PLAINTEXT_BYTES].decode("utf-8", errors="ignore")
-        payload = clipped.encode("utf-8")
-        logger.warning(
-            "WebPush 负载过长,已截断至 %s 字节（上限 %s）",
+        logger.error(
+            "WebPush 负载超限但未被裁剪（%s > %s 字节），本次推送可能被服务端拒绝：调用方应改用 _build_push_payload",
             len(payload),
             MAX_PUSH_PLAINTEXT_BYTES,
         )
@@ -666,18 +666,50 @@ class WebPushService:
             logger.warning("WebPush VAPID 未就绪,跳过推送")
             return {"attempted": 0, "delivered": 0}
 
-        payload = json.dumps(
+        payload = self._build_push_payload(text, title)
+        results = await asyncio.gather(*(self._send_one(sub, payload) for sub in targets), return_exceptions=True)
+        delivered = sum(1 for item in results if item is True)
+        return {"attempted": len(targets), "delivered": delivered}
+
+    @staticmethod
+    def _encode_push_payload(body: str, title: str) -> bytes:
+        return json.dumps(
             {
                 # 标题由调用方定制（如「地震速报(官方已确认)」），缺省回退品牌名
-                "title": str(title or "").strip() or "HomeOS",
-                "body": text,
+                "title": title,
+                "body": body,
                 "icon": "/logo/logo.svg",
             },
             ensure_ascii=False,
         ).encode()
-        results = await asyncio.gather(*(self._send_one(sub, payload) for sub in targets), return_exceptions=True)
-        delivered = sum(1 for item in results if item is True)
-        return {"attempted": len(targets), "delivered": delivered}
+
+    def _build_push_payload(self, text: str, title: str | None) -> bytes:
+        """构造推送负载：先按字节预算裁剪**正文**，再序列化。
+
+        裁的是正文而不是已编码的 JSON —— 后者会得到半截 JSON，service worker 解析失败
+        后直接把碎片当文本显示，而推送服务返回 2xx、统计口径还是「已送达」。
+        正文用二分收缩，保证结果一定是合法 JSON 且整包不超 ``MAX_PUSH_PLAINTEXT_BYTES``。
+        """
+        heading = str(title or "").strip() or "HomeOS"
+        body = str(text or "")
+        payload = self._encode_push_payload(body, heading)
+        if len(payload) <= MAX_PUSH_PLAINTEXT_BYTES:
+            return payload
+        low, high = 0, len(body)
+        while low < high:
+            middle = (low + high + 1) // 2
+            if len(self._encode_push_payload(body[:middle] + "…", heading)) <= MAX_PUSH_PLAINTEXT_BYTES:
+                low = middle
+            else:
+                high = middle - 1
+        clipped = self._encode_push_payload(body[:low] + "…" if low else "", heading)
+        logger.warning(
+            "WebPush 正文过长，已裁剪到 %s 字（整包 %s 字节，上限 %s）",
+            low,
+            len(clipped),
+            MAX_PUSH_PLAINTEXT_BYTES,
+        )
+        return clipped
 
     def _backoff_remaining(self, endpoint: str) -> float:
         """该订阅还剩多少退避时间（秒）；``0`` 表示可以立即尝试。"""

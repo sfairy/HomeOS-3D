@@ -5,6 +5,7 @@ import { ref } from "vue";
 import QRCode from "qrcode";
 import { api } from "@store/shared/api/http";
 import { errorMessage, type StoreOrder } from "@store/shared/store";
+import { formatCents } from "@store/shared/money";
 import { retryAfterSeconds, withRetryHint } from "@store/shared/api/error";
 import { createEpochGuard } from "@store/features/storefront/catalog/async-guard";
 import { logAndIgnore } from "@store/shared/best-effort";
@@ -336,7 +337,7 @@ export const useOrderStore = defineStore("order", () => {
     await session.load().catch(logAndIgnore("归档订单后刷新账号数据"));
   }
 
-  async function createOrder(productId: string, payload: Record<string, unknown>) {
+  async function createOrder(productId: string, payload: Record<string, unknown>, expectedCents?: number) {
     // 预检请求（/account）也必须在 try 里：它失败时（网络抖动、会话刚过期、5xx）之前会
     // 从 try 之外直接抛出，既不弹提示也不进 409 的待支付复查分支；调用方 ItemView.submit
     // 只记日志，用户点「支付」后看不到任何反馈。现在预检失败同样走统一提示。
@@ -351,6 +352,19 @@ export const useOrderStore = defineStore("order", () => {
         method: "POST",
         body: JSON.stringify({ productId, ...payload }),
       });
+      // 展示价与服务器实收价必须核对：产品目录是 SPA 会话内缓存，管理员改价或优惠券
+      // 失效后页面仍显示旧价，直接拉起支付就是「按 A 元给用户看、按 B 元收款」。
+      if (
+        typeof expectedCents === "number" &&
+        typeof order.amountCents === "number" &&
+        order.amountCents !== expectedCents
+      ) {
+        toast.show(
+          `价格已更新为 ${formatCents(order.amountCents)}（页面原显示 ${formatCents(expectedCents)}），已保留待支付订单，请确认后重新下单。`,
+          "warning",
+        );
+        return order;
+      }
       await showPayment(order);
       return order;
     } catch (error) {

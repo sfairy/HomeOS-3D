@@ -1111,7 +1111,7 @@ class AgentService:
         ]
         if not choices:
             return
-        slot.set(ctx.session_id, choices, str(payload.get("area_name") or payload.get("areaId") or ""))
+        slot.set(ctx.session_id, choices, str(payload.get("area_id") or payload.get("areaId") or ""))
 
     def _serve_budget_guard(self, ctx: _ChatRunContext) -> AgentChatResponse | None:
         """每日额度检查：超限时返回友好提示，不再调用 LLM。"""
@@ -1179,7 +1179,17 @@ class AgentService:
         media = self._media
         if media is None:
             return None
-        result = await media.play_uri(str(chosen.get("uri") or ""), str(pending.get("areaName") or ""))
+        # 选择槽位是上一轮点歌的延续（可能跨请求）：没有绑定身份时必须 fail-closed，
+        # 否则任何未鉴权的通道都能借「播放第二个版本」直接控制音箱、绕开 ACL 与审计。
+        if ctx.actor is None:
+            slot.clear(ctx.session_id)
+            return self._empty_system_reply(
+                self._t(
+                    "没有绑定执行身份，无法控制音箱。请在通道配置中绑定 HomeOS 用户。",
+                    "No bound identity, so the speaker cannot be controlled. Bind a HomeOS user in the channel settings.",
+                )
+            )
+        result = await media.play_uri(str(chosen.get("uri") or ""), str(pending.get("areaId") or ""))
         slot.clear(ctx.session_id)
         if not isinstance(result, dict) or not result.get("success"):
             message = str((result or {}).get("message") or "点歌失败，请再试一次。") if isinstance(result, dict) else "点歌失败"
@@ -1264,6 +1274,10 @@ class AgentService:
             self._cmd_cache.confirm(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
             total_ms = _now_ms() - ctx.start_ms
             logger.info("缓存待确认,提示用户确认: %s total=%sms", cached.tool_name, total_ms)
+            # 刻意**不带** ``confirmation`` 载荷：确认机制是「再说一次即可执行」，
+            # 而 ``confirmation`` 会让前端渲染「确认 / 取消」按钮 —— 点下去只是把
+            # 「确认」当成一句新消息发给 LLM，什么也不会发生（``取消`` 同理，而且这里
+            # 已经先 confirm 过了，取消也回不去）。没有按钮，提示文案才是唯一入口。
             return AgentChatResponse(
                 reply=self._L.cache_confirm_prompt.replace("{tool}", cached.tool_name),
                 speak=True,
@@ -1274,7 +1288,6 @@ class AgentService:
                 tool_calls=[],
                 timing={"llmMs": 0, "toolMs": 0, "totalMs": total_ms},
                 usage=_empty_usage(),
-                confirmation=self._batch_confirmation(cached.tool_name),
             )
         # 已确认（confirmed === true）：直接执行工具，跳过 LLM
         s0 = _now_ms()
@@ -1510,15 +1523,19 @@ class AgentService:
                 loop.reply = chat_result.content or ""
                 loop.speak = True
                 break
-            # 有工具调用：把 assistant 消息（含 tool_calls）追加到上下文
+            # 先过滤再追加：assistant 消息里出现的每个 tool_call id 都必须有对应的 tool 回复。
+            # 旧顺序是先追加**全部** id、再过滤执行 —— 混合批里被过滤掉的 id 永远等不到
+            # 回复，下一轮被上游判为「缺少 tool 结果」直接 400，而设备其实已经被控制过了。
+            # ``_filter_effective_calls`` 在全被过滤时退回原列表，因此追加的集合与真正
+            # 执行、真正回填 tool 消息的集合始终一致。
+            calls = _filter_effective_calls(chat_result.tool_calls)
             messages.append(
                 LlmMessage(
                     role="assistant",
                     content=chat_result.content or "",
-                    tool_calls=chat_result.tool_calls,
+                    tool_calls=calls,
                 )
             )
-            calls = _filter_effective_calls(chat_result.tool_calls)
             # 多设备 / 整房间批量控制：暂停执行，先向用户确认。
             # 判定只看控制类调用，但暂存的是**全部**调用：LLM 常把「关灯 + 顺便看看湿度」
             # 放进同一批，只暂存控制项会让查询结果凭空消失；只按全批判断又会让混合批

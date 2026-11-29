@@ -432,7 +432,10 @@ class NotificationDispatchHelper:
                     _EXTERNAL_MAX_ATTEMPTS,
                     "、".join(_CHANNEL_LABELS.get(channel, channel) for channel in failed),
                 )
-                return
+                # 部分成功也要记 delivered_at：只要有一条外部通道真的送达，
+                # 「未送达」徽标与 deliveryRate 就已经错了，而 pending 补偿也不会再跑。
+                if not delivered:
+                    return
             if not delivered:
                 # 所有外部通道都未启用/未就绪：既没送达也不算失败。这是配置状态而非故障，
                 # 每条通知都 WARN 会让人误以为系统坏了；站内通知本身已经送达。

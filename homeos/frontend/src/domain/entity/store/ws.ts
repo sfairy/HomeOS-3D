@@ -302,6 +302,11 @@ function reconcileOptimistic(
     deps.clearOptimistic(entityId)
     return mergedNew
   }
+  // 推送值本身已满足目标（只是还有别的属性没对上）：记一次「服务端确认过」，
+  // TTL 到期时才允许静默收尾。没有这行，到期判定只能看本地乐观投影 → 永远为真。
+  if (mergedNew && entry && optimisticExpectationSatisfied(entry.expected, mergedNew)) {
+    entry.confirmedByServer = true
+  }
   return mergeUnconfirmedOptimistic(cached, mergedNew, entry?.expected)
 }
 

@@ -147,7 +147,10 @@ def request_withdrawal(
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="该请求号已被占用，请重试。")
         return _withdrawal_payload(existing)
 
-    minimum_centi = money.to_centi(setting.referral_withdrawal_min_points or 100.0)
+    raw_minimum = setting.referral_withdrawal_min_points
+    # 0 是合法值（允许任意金额提现），只把「未配置」按默认 100 处理。
+    # 旧写法 ``or 100.0`` 会把 0 当成未配置：界面显示 0、服务端却按 100 驳回。
+    minimum_centi = money.to_centi(100.0 if raw_minimum is None else raw_minimum)
     points_centi = money.to_centi(payload.points)
     if points_centi < minimum_centi:
         raise HTTPException(

@@ -11,7 +11,7 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-_TIME_AT_RE = re.compile(r"^(\d{1,2}):(\d{2})$")
+_TIME_AT_RE = re.compile(r"^(\d{1,2}):(\d{1,2})$")
 
 
 def normalize_home_mode_time_at(raw: object) -> str | None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import datetime, timedelta
+from typing import Any
 
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.exc import IntegrityError
@@ -59,10 +60,37 @@ def _snapshot_license(license: License) -> str:
 
 
 def _capture_license_state(session: Session, order: Order, license: License) -> None:
-    """首次改动这张授权时留下快照。**幂等**：已经拍过就不覆盖。"""
+    """首次改动这张授权时留下快照。**幂等**：已经拍过就不覆盖。
+
+    除授权字段外，还要记下本订单将影响的**权益窗口**：同一附加包买两次时
+    ``_merge_entitlement_window`` 会把窗口顺延到同一行上，退款只取消订单而不还原窗口，
+    客户就能「退一单、留两单的时长」。
+    """
     if (order.license_state_before_json or "").strip():
         return
-    order.license_state_before_json = _snapshot_license(license)
+    payload = json.loads(_snapshot_license(license))
+    window = _entitlement_window_snapshot(session, order=order, license=license)
+    if window:
+        payload["entitlement_window"] = window
+    order.license_state_before_json = json.dumps(payload, ensure_ascii=False)
+
+
+def _entitlement_window_snapshot(session: Session, *, order: Order, license: License) -> dict[str, object]:
+    """本订单商品对应权益的 (feature_code, starts_at, expires_at) 快照。"""
+    if not order.product_id:
+        return {}
+    row = session.scalars(
+        select(Entitlement)
+        .where(Entitlement.license_id == license.id, Entitlement.product_id == order.product_id)
+        .limit(1)
+    ).first()
+    if row is None:
+        return {}
+    return {
+        "feature_code": row.feature_code,
+        "starts_at": row.starts_at.isoformat() if row.starts_at else None,
+        "expires_at": row.expires_at.isoformat() if row.expires_at else None,
+    }
 
 
 def _parse_moment(value: object) -> datetime | None:
@@ -97,6 +125,19 @@ def has_other_live_grant(session: Session, *, order: Order, license_id: str | No
     )
 
 
+def _restore_entitlement_window(snapshot: dict[str, Any], entitlement: Entitlement) -> None:
+    """把权益窗口还原成下单前的值（只在快照记录的是同一 feature 时生效）。"""
+    window = snapshot.get("entitlement_window")
+    if not isinstance(window, dict):
+        return
+    if str(window.get("feature_code") or "") != str(entitlement.feature_code or ""):
+        return
+    starts_at = _parse_moment(window.get("starts_at"))
+    if starts_at is not None:
+        entitlement.starts_at = starts_at
+    entitlement.expires_at = _parse_moment(window.get("expires_at"))
+
+
 def revert_license_change(session: Session, *, order: Order, license: License) -> bool:
     """把升级 / 增量包改过的授权还原成快照里的样子。返回是否真的还原过。"""
     snapshot = json.loads(order.license_state_before_json or "{}")
@@ -107,6 +148,9 @@ def revert_license_change(session: Session, *, order: Order, license: License) -
         if entitlement.product_id != order.product_id:
             continue
         if has_other_live_grant(session, order=order, license_id=license.id, product_id=order.product_id):
+            # 还有别的有效发放：不能停用这条权益，但要把**本单叠加的时长**收回去，
+            # 否则「买两次、退一次」会留下两次的时长。
+            _restore_entitlement_window(snapshot, entitlement)
             continue
         entitlement.active = False
 
@@ -204,6 +248,11 @@ def _product_grants_features(session: Session, product: Product) -> bool:
     if json_list(product.feature_codes_json):
         return True
     return bool(bundled_feature_codes(session, product))
+
+
+def product_grants_features(session: Session, product: Product) -> bool:
+    """公开只读口径：该商品能否签发至少一个能力码（供手工开授权等旁路复用）。"""
+    return _product_grants_features(session, product)
 
 
 def _license_grants_features(session: Session, license: License) -> bool:

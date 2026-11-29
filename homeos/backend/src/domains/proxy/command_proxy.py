@@ -102,6 +102,9 @@ def is_control_success(result: Any) -> bool:
         return False
     if result.get("success") is not True:
         return False
+    # 排队 / 等待首次下发都不是「已执行」：把这当成成功会让管家报「已关闭」而命令从未发出。
+    if result.get("pending") or result.get("queued"):
+        return False
     verification = result.get("verification")
     if isinstance(verification, dict) and verification.get("verified") is False:
         return False
@@ -261,7 +264,12 @@ class CommandProxyService:
                 self._offline_queue.pop(entity_id, None)
                 continue
             try:
-                await self.call_service(dict(dto), policy="agent")
+                # 入队时把「已排队」结果写成了 done 幂等项；补发若沿用同一个 key，会命中
+                # 自己那份缓存直接返回 replayed，命令从头到尾没有下发过。补发是一次真实的
+                # 重新下发，必须绕开幂等缓存（按实体去重的队列已保证不会重复补发）。
+                replay_dto = dict(dto)
+                replay_dto.pop("idempotency_key", None)
+                await self.call_service(replay_dto, policy="agent")
             except BusinessException as exc:
                 if exc.error_code is ErrorCode.SERVICE_UNAVAILABLE:
                     # HA 又断了：停止本轮，剩余条目等下次重连。

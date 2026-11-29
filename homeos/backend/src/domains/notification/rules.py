@@ -198,6 +198,11 @@ class NotificationRulesHelper:
 
         def _fire() -> None:
             self._confirm_timers.pop(edge_key, None)
+            # 到点前条件可能已不再成立（``_release_edge`` 会清掉起点并取消定时器）。
+            # 若定时器已经出队、释放逻辑才跑到，这里拿的是**武装那一刻**的 state ——
+            # 直接复评会重新武装一轮 forSeconds，门已关仍会在几分钟后补发告警。
+            if edge_key not in self._pending_since:
+                return
             task = loop.create_task(self.evaluate_rules(entity_id, state, attributes))
             _BACKGROUND_TASKS.add(task)
             task.add_done_callback(_BACKGROUND_TASKS.discard)
@@ -725,8 +730,20 @@ class NotificationRulesHelper:
                 logger.warning("告警升级推送失败: %s", exc)
                 continue
             if delivered:
+                # 只有真正送达才打标：否则这条告警既没补发出去、界面还显示「已升级」。
+                self.lifecycle.mark_escalated(alert)
                 escalated += 1
         return escalated
+
+
+def _apply_rule_entity_id(row: Any, value: Any) -> None:
+    """``entityId`` 局部更新：空串必须归一成 ``None``。
+
+    ``add_rule`` 会把 `""` 归一成 ``None``，但部分更新若原样写入空串，``_rule_row``
+    因 falsy 而省略该键，``evaluate_rules`` 就把「缺 entityId」当成「匹配所有实体」——
+    一条盯单个传感器的规则会开始对全屋任意实体触发，也会绕过新增时的重复校验。
+    """
+    row.entity_id = (str(value).strip() or None) if value is not None else None
 
 
 #: 部分更新时每个对外字段 → ORM 列赋值函数。
@@ -735,7 +752,7 @@ class NotificationRulesHelper:
 #: 与分支数，加一个字段就要再动一次判定逻辑。
 _RULE_FIELD_APPLIERS: dict[str, Any] = {
     "name": lambda row, value: setattr(row, "name", str(value).strip()),
-    "entityId": lambda row, value: setattr(row, "entity_id", value),
+    "entityId": _apply_rule_entity_id,
     "condition": lambda row, value: setattr(row, "condition", value),
     "level": lambda row, value: setattr(row, "level", value),
     "channels": lambda row, value: setattr(row, "channels", json.dumps(value, ensure_ascii=False)),

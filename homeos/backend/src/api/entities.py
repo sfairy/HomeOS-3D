@@ -55,6 +55,10 @@ router = NestRouter(prefix="/entities", tags=["connect"])
 
 logger = logging.getLogger(__name__)
 
+#: 批量实体操作的单次上限。``batch/area`` 会为每个 id 打一次 HA 注册表写 + DB 写，
+#: 没有上限时一个请求就能扇出上万次调用，把 HA 连接器与事件循环一起顶死。
+_BATCH_MAX_ENTITIES = 100
+
 
 def _string_value(message: str):
     def check(value: Any) -> Any:
@@ -189,7 +193,11 @@ async def get_all_entities(
     if page_size <= 0 and limit is None and cursor is None and offset is None:
         page_size = 200
         page_num = max(1, page_num)
-    use_cursor = page_size > 0 and (cursor is not None or page_num <= 0)
+    elif cursor is not None and page_size <= 0:
+        # 带 cursor 但没带 limit：旧逻辑让 page_size 停在 0 → use_cursor 为 False →
+        # 落到「全量返回」分支，既绕过了默认 200 的护栏，也让 cursor 分页彻底失效。
+        page_size = 200
+    use_cursor = page_size > 0 and cursor is not None
 
     async def page_of(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """补全区域信息：带区域过滤时整表已补全过，这里只对当前页补。"""
@@ -501,6 +509,14 @@ async def batch_update_entity_area(
     area_id = str(body.area_id or "").strip()
     if not entity_ids:
         return {"success": False, "message": "未指定实体", "updated": 0}
+    # 与 ``batch/get`` 同一上限：无上限时一次 10 万个 id 会扇出 10 万次 HA 注册表写，
+    # 把连接器与事件循环一起顶死。
+    if len(entity_ids) > _BATCH_MAX_ENTITIES:
+        return {
+            "success": False,
+            "message": f"一次最多更新 {_BATCH_MAX_ENTITIES} 个实体（收到 {len(entity_ids)} 个）",
+            "updated": 0,
+        }
 
     ha_connector = request.app.state.ha_connector
     restrictions = resolve_entity_restrictions(user)
@@ -549,6 +565,31 @@ async def _refresh_entity_from_ha(request: Request, entity_id: str) -> dict[str,
             "changed_at": _iso_now(),
         }
     )
+    # 读接口写入了共享读模型，就必须把变更广播出去：否则刷新的一方（以及之后按
+    # replay 重连的客户端）看到新值，其它已开着的会话仍停在旧值 —— 正是网关一直在
+    # 避免的「REST 与推送分叉」。
+    # ``realtime`` 网关是启动期才挂到 app.state 的；``Any`` 让 ``callable`` 之后的调用
+    # 保持可 await 的推断（``getattr`` 默认把返回值降级成 ``object``）。
+    gateway: Any = getattr(request.app.state, "realtime", None)
+    broadcaster: Any = getattr(gateway, "broadcast_state_changed_batch", None)
+    if callable(broadcaster):
+        try:
+            pending = broadcaster(
+                [
+                    {
+                        "entity_id": entity_id,
+                        "old_state": cached,
+                        "new_state": enriched,
+                        "changed_at": _iso_now(),
+                    }
+                ]
+            )
+            # 网关方法是异步的，但 ``getattr`` 取到的可调用对象在类型上是「返回 object」。
+            # 显式判断再 await，既让类型收敛，也让同步替身（测试桩）不会把协程漏掉。
+            if inspect.isawaitable(pending):
+                await pending
+        except Exception:  # 广播失败不影响本次读取的返回值
+            logger.warning("refresh=ha 写回后广播失败: %s", entity_id, exc_info=True)
     return enriched
 
 

@@ -85,6 +85,9 @@ def resolve_prices(cfg: dict[str, Any]) -> dict[str, Any]:
         "mode": mode,
         "fixed": _num(cfg.get("fixedPrice"), 0.0),
         "monthlyTier1Kwh": monthly_tier1,
+        #: 年度阶梯第一档额度（配置原值）。月粒度无法还原年度累计时仍按 /12 估算；
+        #: 有年度累计可用的路径（月序列）必须用这个值做真实阶梯。
+        "tier1Kwh": tier1_kwh,
         "tierPrices": (
             _num(cfg.get("tier1Price"), 0.0),
             _num(cfg.get("tier2Price"), 0.0),
@@ -92,6 +95,35 @@ def resolve_prices(cfg: dict[str, Any]) -> dict[str, Any]:
         ),
         "tou": tou,
     }
+
+
+def _tiered_cost_annual(total_kwh: float, prices: dict[str, Any]) -> float:
+    """按**年度累计**用量算阶梯电费（不再把年度额度摊到每个月）。
+
+    配置里的 ``tier1Kwh`` 是年度口径（默认 2880 = 240 × 12）。按月均摊会给季节性家庭
+    系统性多收费：全年 2800 kWh 没超一档额度，但 7 月用了 500 kWh 时会被收
+    「240 一档 + 240 二档 + 20 三档」，而按年度累计应该全部落在第一档。
+    """
+    if total_kwh <= 0:
+        return 0.0
+    t1, t2, t3 = prices["tierPrices"]
+    limit1 = float(prices.get("tier1Kwh") or 0.0)
+    if limit1 <= 0:
+        return total_kwh * (t1 or prices["fixed"])
+    remaining = total_kwh
+    cost = 0.0
+    first = min(remaining, limit1)
+    cost += first * t1
+    remaining -= first
+    if remaining <= 0:
+        return cost
+    # 第二档宽度沿用第一档（配置里没有独立字段）。
+    second = min(remaining, limit1)
+    cost += second * t2
+    remaining -= second
+    if remaining > 0:
+        cost += remaining * t3
+    return cost
 
 
 def _tiered_cost(kwh: float, prices: dict[str, Any]) -> float:
@@ -219,11 +251,21 @@ def annotate_series(
     total = 0.0
     estimated = False
     priced = False
+    #: 年度阶梯的累计用量。月序列是唯一能还原「年度累计」的入口：逐月套用月度均摊会把
+    #: 季节性家庭系统性多收，因此这里按「阶梯(年初累计+本月) − 阶梯(年初累计)」计价。
+    cumulative = 0.0
     for item in series:
         value = float(item.get("value") or 0.0)
-        if tou is not None or prices["mode"] == "fixed" or monthly:
+        if prices["mode"] == "tiered" and monthly and tou is None and prices.get("tier1Kwh", 0) > 0:
+            before = cumulative
+            cumulative += value
+            cost: float | None = round(_tiered_cost_annual(cumulative, prices) - _tiered_cost_annual(before, prices), 2)
+            total += cost
+            estimated = True
+            priced = True
+        elif tou is not None or prices["mode"] == "fixed" or monthly:
             computed = cost_of(value, cfg, prices=prices)
-            cost: float | None = computed["cost"]
+            cost = computed["cost"]
             total += computed["cost"]
             estimated = estimated or bool(computed["estimated"])
             priced = True

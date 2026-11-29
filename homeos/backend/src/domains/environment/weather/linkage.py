@@ -89,8 +89,9 @@ class WeatherAutoLinkageService:
                 "warn",
                 f"{reason}：已自动执行安全联动",
                 "weather-linkage",
-                key,
-                {"channels": ["in_app", "socket"]},
+                None,
+                # 同上：去重键属于 ``idempotencyKey``，不是 entityId。
+                {"channels": ["in_app", "socket"], "idempotencyKey": key},
             )
 
     # 联动动作

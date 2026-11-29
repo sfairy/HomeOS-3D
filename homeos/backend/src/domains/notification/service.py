@@ -733,7 +733,7 @@ class NotificationService:
                     ).all()
                 ]
                 time_timestamps = [
-                    str(row[0])
+                    row[0]
                     for row in session.execute(
                         select(Notification.created_at).where(*base_conditions).order_by(Notification.created_at.asc())
                     ).all()

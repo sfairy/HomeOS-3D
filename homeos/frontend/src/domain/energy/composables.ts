@@ -212,6 +212,28 @@ export function useUtilityBalanceFields({
 }
 
 /** 水电燃气抄表相对日期与剩余天数计算工具 */
+
+/**
+ * 抄表日期距「今天」的**日历日**差（今天 = 0，昨天 = 1）。
+ *
+ * 按 UTC 日历日相减，而不是「两个本地午夜相差多少毫秒 ÷ 86400000」：夏令时切换那天
+ * 只有 23 或 25 小时，除以固定 24h 会把「昨天」标成「今天」（反之亦然）。
+ *
+ * @param dataDate ``YYYY-MM-DD`` 的抄表日期
+ * @param today 参照的「今天」（默认由调用方传入，便于测试）
+ */
+export function calendarDaysAgo(dataDate: string, today: Date): number {
+  const parts = String(dataDate || '').split('-')
+  if (parts.length !== 3) return Number.NaN
+  const year = Number(parts[0])
+  const month = Number(parts[1])
+  const day = Number(parts[2])
+  if (!Number.isFinite(year) || !Number.isFinite(month) || !Number.isFinite(day)) return Number.NaN
+  const dataUtc = Date.UTC(year, month - 1, day)
+  const todayUtc = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
+  return Math.round((todayUtc - dataUtc) / 86400000)
+}
+
 /**
  * 计算数据日期的相对标签
  * @param {import('vue').ComputedRef<string>} dataDate - 数据日期字符串
@@ -222,11 +244,7 @@ export function useRelativeDateLabel(dataDate: ComputedRef<unknown> | Ref<unknow
   const relMeta = computed(() => {
     const dateValue = dataDate.value
     if (dateValue == null || dateValue === '') return { label: '', classSuffix: '' }
-    const parts = String(dateValue).split('-')
-    const dataLocal = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]))
-    const todayLocal = new Date()
-    todayLocal.setHours(0, 0, 0, 0)
-    const daysAgo = Math.floor((todayLocal.getTime() - dataLocal.getTime()) / 86400000)
+    const daysAgo = calendarDaysAgo(String(dateValue), new Date())
     if (daysAgo === 0) return { label: '今天', classSuffix: 'today' }
     if (daysAgo === 1) return { label: '昨天', classSuffix: 'yesterday' }
     if (daysAgo === 2) return { label: '前天', classSuffix: 'daybefore' }

@@ -154,6 +154,50 @@ def test_online_path_unchanged() -> None:
     check("在线时队列为空", proxy.offline_pending_count() == 0)
 
 
+def test_replay_with_idempotency_key() -> None:
+    """回归 P1：补发不能命中入队时自己写下的「已排队」幂等缓存。
+
+    断连入队会把 queued 结果记成 done 条目；补发若沿用同一个 key，会命中缓存直接返回
+    ``replayed``，命令从未下发却被计入补发成功 —— 用户以为灯关了，灯还亮着。
+    """
+    proxy, connector = build(connected=False)
+    payload = dto("light", "turn_on", "light.a")
+    payload["idempotency_key"] = "k-replay-1"
+
+    async def run() -> int:
+        queued = await proxy.call_service(dict(payload))
+        check("带幂等键断连时仍然排队", queued.get("queued") is True, str(queued))
+        connector.connected = True
+        return await proxy.replay_offline()
+
+    replayed = asyncio.run(run())
+    check("带幂等键的队列确实补发成功", replayed == 1, str(replayed))
+    check(
+        "补发真的下发到了连接器",
+        connector.calls == [("light", "turn_on", "light.a")],
+        str(connector.calls),
+    )
+    check("补发后队列清空", proxy.offline_pending_count() == 0)
+
+
+def test_queued_is_not_control_success() -> None:
+    """排队/待首次下发都不能算「控制成功」，否则管家会谎报已执行。"""
+    from homeos.backend.src.domains.proxy.command_proxy import is_control_success
+
+    check("queued 不算控制成功", is_control_success({"success": True, "queued": True, "pending": True}) is False)
+    check("pending 不算控制成功", is_control_success({"success": True, "pending": True}) is False)
+    check("真实成功仍算成功", is_control_success({"success": True, "verified": True}) is True)
+    check("未验证状态不算成功", is_control_success({"success": True, "verified": False}) is False)
+
+    proxy, _connector = build(connected=False)
+
+    async def run() -> dict[str, Any]:
+        return await proxy.call_service(dto("light", "turn_on", "light.a"))
+
+    queued_result = asyncio.run(run())
+    check("入队结果整体不算控制成功", is_control_success(queued_result) is False, str(queued_result))
+
+
 def main() -> int:
     test_offline_enqueue()
     test_last_intent_wins()
@@ -161,6 +205,8 @@ def main() -> int:
     test_replay()
     test_replay_stops_when_disconnected_again()
     test_online_path_unchanged()
+    test_replay_with_idempotency_key()
+    test_queued_is_not_control_success()
     print(f"命令出口自检通过：{len(CHECKS)} 项")
     return 0
 

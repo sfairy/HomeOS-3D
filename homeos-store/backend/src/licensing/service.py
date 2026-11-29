@@ -750,6 +750,11 @@ class LicenseAuthority:
         session.flush()
 
         live_entitlements = self._live_entitlements(session, license, now)
+        # 租约到期不能超过授权本身的到期时间：默认 TTL 是 30 天，试用/月付到期后
+        # 客户端仍会拿到一份「还有 30 天有效」的签名信封，等于把试用期放大 30 倍。
+        lease_expires_at = now + timedelta(seconds=max(300, int(self.settings.lease_ttl_seconds)))
+        if license.access_expires_at is not None and license.access_expires_at < lease_expires_at:
+            lease_expires_at = license.access_expires_at
         lease_payload = {
             "leaseId": lease_id,
             "sessionId": session_id,
@@ -763,7 +768,7 @@ class LicenseAuthority:
             "products": self.products_for(session, license, now, entitlements=live_entitlements),
             "leaseSequence": sequence,
             "issuedAt": iso_z(now),
-            "expiresAt": iso_z(now + timedelta(seconds=max(300, int(self.settings.lease_ttl_seconds)))),
+            "expiresAt": iso_z(lease_expires_at),
         }
         response = {
             "signedLease": signer.sign(lease_payload),

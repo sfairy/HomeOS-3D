@@ -8,7 +8,8 @@
 from __future__ import annotations
 
 import argparse
-import time
+import sqlite3
+import sys
 from pathlib import Path
 
 
@@ -21,20 +22,39 @@ def wal_size(db: Path) -> int:
 
 
 def assert_no_active_writer(db: Path, force: bool) -> None:
-    """确认数据库当前没有活动写入；检测到增长且未 ``force`` 时退出。
+    """确认数据库当前没有活动写入。
 
-    判据是「0.4 秒内 WAL 是否增长」：SQLite 的 WAL 只在真正有事务提交时变化，
-    因此这比看文件锁更可靠（幂等写入也可能瞬间完成，看不出锁）。
+    旧判据是「0.4 秒内 ``-wal`` 是否增长」，两个方向都不可靠：
+
+    - 文件为 0 字节时**直接放行**，而那正是 checkpoint 之后的常态（应用仍在跑）；
+    - SQLite 会复用已分配的 WAL 帧，连续提交很多次文件大小也不变，增长永远观察不到。
+
+    现在改为**真的去拿写锁**：``BEGIN IMMEDIATE`` 在别的连接持锁时会阻塞到
+    ``busy_timeout`` 后失败。拿到就立刻回滚释放，说明此刻没有活动写事务；
+    拿不到就拒绝继续（加 ``--force`` 只告警）。
     """
-    first = wal_size(db)
-    if first == 0:
+    if not db.exists():
         return
-    time.sleep(0.4)
-    second = wal_size(db)
-    if second != first and not force:
-        raise SystemExit(
-            f"检测到活动写入（-wal 在增长）：请先停掉 dev / 容器，或加 --force 强制继续。\nWAL: {first} → {second} 字节"
-        )
+    timeout_ms = 1000 if force else 3000
+    try:
+        conn = sqlite3.connect(str(db), timeout=timeout_ms / 1000, isolation_level=None)
+    except sqlite3.Error as exc:
+        raise SystemExit(f"无法打开数据库 {db}：{exc}") from exc
+    try:
+        conn.execute(f"PRAGMA busy_timeout={int(timeout_ms)}")
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+        except sqlite3.OperationalError as exc:
+            if force:
+                print(f"警告：数据库仍被占用（{exc}），按 --force 继续。", file=sys.stderr)
+                return
+            raise SystemExit(
+                f"检测到活动写入：数据库写锁被其它连接持有（{exc}）。\n"
+                "请先停掉 dev / 容器，或加 --force 强制继续。"
+            ) from exc
+        conn.execute("ROLLBACK")
+    finally:
+        conn.close()
 
 
 def human_bytes(size: int) -> str:

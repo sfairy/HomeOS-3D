@@ -17,6 +17,14 @@ import { logger } from '@/kernel/core/logger'
 import { isLicenseInactiveError } from '@/kernel/core/error-message'
 import { isNavigationLockedAfterRestore } from '@/kernel/core/post-restore-lock'
 import { installFetchCsrf } from './csrf'
+import {
+  createUnauthorizedCircuitState,
+  decideUnauthorizedAction,
+  isAuthEntryUrl,
+  recordUnauthorizedFailure,
+  resetUnauthorizedCircuit,
+  type UnauthorizedCircuitOptions,
+} from './unauthorized-policy'
 
 /**
  * 内部 Axios 请求配置扩展：携带重试计数、CSRF/认证重试标记、认证世代与幂等标记。
@@ -208,12 +216,23 @@ apiClient.interceptors.request.use(async (config) => {
 
 /** 401 全局处理进行中标记：避免并发 401 触发多次跳转登录/登出回调。 */
 let isHandling401 = false
-let unauthorizedFailureCount = 0
+/**
+ * 共享的「静默刷新会话」Promise。
+ *
+ * 面板首屏会并发发出多条请求（projects / entities / layout / license…），会话过期时它们
+ * 会**同时**进入 401 分支。没有这个共享 Promise 时每个请求都各调一次
+ * ``runSessionRefresh()``，N 个 ``/auth/me`` 互相竞速、各自 ``bumpAuthGeneration()``，
+ * 先回来的重试反而被后一次的世代更新判成过期。
+ */
+let sessionRefreshPromise: Promise<boolean> | null = null
+/** 401 熔断计数器（判定逻辑见 ``unauthorized-policy.ts``，这里只持有状态）。 */
+const unauthorizedCircuit = createUnauthorizedCircuitState()
+const UNAUTHORIZED_CIRCUIT_OPTIONS: UnauthorizedCircuitOptions = {
+  limit: 3,
+  windowMs: 30_000,
+}
 let lastUnauthorizedToastAt = 0
-const UNAUTHORIZED_FAILURE_LIMIT = 3
 const UNAUTHORIZED_TOAST_COOLDOWN_MS = 15_000
-const UNAUTHORIZED_FAILURE_WINDOW_MS = 30_000
-let unauthorizedFailureWindowStartedAt = 0
 
 /**
  * 判断错误是否可重试：仅 5xx / 网络错误 / 超时；非幂等的变更类方法默认不重试，
@@ -242,28 +261,23 @@ const getRetryDelayMs = () => getFrontendConfig().apiRetryDelayMs ?? 1000
 const getRetryMax = () => getFrontendConfig().apiRetryMax
 
 /**
- * 连续 401 熔断计数：返回 ``true`` 表示本次 401 应进入「熔断」提示分支。
- *
- * 只统计**时间窗内**的连续失败；窗口外的第一条 401 重新计数。
- */
-function shouldTripUnauthorizedCircuit(): boolean {
-  const now = Date.now()
-  const windowExpired =
-    !unauthorizedFailureWindowStartedAt || now - unauthorizedFailureWindowStartedAt > UNAUTHORIZED_FAILURE_WINDOW_MS
-  if (windowExpired) {
-    unauthorizedFailureWindowStartedAt = now
-    unauthorizedFailureCount = 0
-  }
-  unauthorizedFailureCount += 1
-  return unauthorizedFailureCount > UNAUTHORIZED_FAILURE_LIMIT
-}
-
-/**
  * 401 是否不走刷新 / 登出 / 跳转流程：调用方显式声明，或处于全量恢复后的跳转窗口
  * （会话本就已清空，别弹「登录已过期」、别抢在恢复流程之前跳激活页）。
  */
 function skipsAuthRedirect(config: RetryableAxiosRequestConfig): boolean {
   return Boolean(config.skipAuthRedirect) || isNavigationLockedAfterRestore()
+}
+
+/** 共享一次会话刷新：并发 401 只触发一次 ``/auth/me``。 */
+function refreshSessionOnce(): Promise<boolean> {
+  if (sessionRefreshPromise) return sessionRefreshPromise
+  const tracked = runSessionRefresh()
+    .catch(() => false)
+    .finally(() => {
+      sessionRefreshPromise = null
+    })
+  sessionRefreshPromise = tracked
+  return tracked
 }
 
 /**
@@ -275,8 +289,7 @@ function skipsAuthRedirect(config: RetryableAxiosRequestConfig): boolean {
  */
 apiClient.interceptors.response.use(
   (response) => {
-    unauthorizedFailureCount = 0
-    unauthorizedFailureWindowStartedAt = 0
+    resetUnauthorizedCircuit(unauthorizedCircuit)
     return response
   },
   async (error: AxiosError) => {
@@ -284,15 +297,8 @@ apiClient.interceptors.response.use(
     if (!config) return Promise.reject(error)
 
     if (error.response?.status === 401 && !skipsAuthRedirect(config) && !isHandling401) {
-      const url = String(config.url || '')
       // 登录/初始化本身的 401 只表示凭据错误，不能清会话
-      if (
-        url.includes('/auth/login') ||
-        url.includes('/auth/setup') ||
-        url.includes('/auth/mfa/') ||
-        url.includes('/auth/refresh') ||
-        url.includes('/license/')
-      ) {
+      if (isAuthEntryUrl(config.url)) {
         return Promise.reject(error)
       }
       // 未激活：跳转激活页，勿当登录过期去刷 token / 登出
@@ -307,8 +313,32 @@ apiClient.interceptors.response.use(
       if (config._authGeneration !== undefined && config._authGeneration !== authGeneration) {
         return Promise.reject(error)
       }
+      // 先无感刷新会话并重试一次（原生壳友好）。
+      // 熔断计数必须放在刷新**失败之后**：首屏会并发发出多条请求，会话过期时它们同时
+      // 进入这里；若把「进入分支」当成失败计数，第 4 条还没尝试刷新就被熔断踢下线，
+      // 明明一次静默刷新就能恢复的瞬时问题变成了强制重新登录。
+      let refreshSucceeded: boolean | null = null
+      if (!config._authRetried) {
+        config._authRetried = true
+        refreshSucceeded = await refreshSessionOnce()
+        if (refreshSucceeded) {
+          bumpAuthGeneration()
+          config._authGeneration = authGeneration
+          return apiClient(config)
+        }
+      }
+      const circuitOpen =
+        refreshSucceeded === null
+          ? false
+          : recordUnauthorizedFailure(unauthorizedCircuit, Date.now(), UNAUTHORIZED_CIRCUIT_OPTIONS)
+      const action = decideUnauthorizedAction({
+        authRetried: Boolean(config._authRetried),
+        refreshSucceeded,
+        circuitOpen,
+      })
+      if (action === 'reject') return Promise.reject(error)
       // 连续 401 熔断，避免凭据轮换时刷新/登出循环刷屏。
-      if (shouldTripUnauthorizedCircuit()) {
+      if (action === 'circuit-open') {
         if (!isHandling401) {
           isHandling401 = true
           runUnauthorizedHandler()
@@ -323,16 +353,6 @@ apiClient.interceptors.response.use(
           appNotify('登录状态已失效，请重新登录', 'warning', UNAUTHORIZED_TOAST_COOLDOWN_MS)
         }
         return Promise.reject(error)
-      }
-      // 先无感刷新会话并重试一次（原生壳友好）
-      if (!config._authRetried) {
-        config._authRetried = true
-        const refreshed = await runSessionRefresh()
-        if (refreshed) {
-          bumpAuthGeneration()
-          config._authGeneration = authGeneration
-          return apiClient(config)
-        }
       }
       isHandling401 = true
       runUnauthorizedHandler()

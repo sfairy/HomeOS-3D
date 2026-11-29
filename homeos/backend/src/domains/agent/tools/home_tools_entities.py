@@ -557,7 +557,7 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         action = _s(args.get("action")).lower()
         # 媒体扩展动作：点歌走 Music Assistant，打开电视应用走设备画像。
         if action in ("search_music", "play_music", "play_track", "open_tv_app"):
-            return await self._media_extended_action(action, entity_id, args)
+            return await self._media_extended_action(action, entity_id, args, actor)
         if not entity_id.startswith("media_player."):
             return {"error": "entity_id 须为 media_player.*"}
         service = MEDIA_ACTION_SERVICES.get(action)
@@ -620,14 +620,64 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
             return False
         return any(_app_key(str(source)) == normalized_app for source in sources)
 
-    async def _media_extended_action(self, action: str, entity_id: str, args: dict[str, Any]) -> dict[str, Any]:
+    async def _assert_media_actor(
+        self,
+        actor: AgentActor | None,
+        action: str,
+        target: str,
+    ) -> dict[str, Any] | None:
+        """媒体扩展动作的准入闸门（返回非 ``None`` 表示拒绝）。
+
+        这些动作走 Music Assistant / 设备画像，不经过 ``_control_device``，如果不在这里
+        自己校验，「未绑定执行身份」的 MCP 网关与受限房间账号都能点歌、开电视，且不会
+        留下任何控制审计。搜索是只读动作，不控制设备，只需有身份。
+        """
+        if actor is None:
+            return {
+                "success": False,
+                "blocked": True,
+                "message": "未绑定执行身份，禁止通过智能管家控制媒体设备。",
+            }
+        if action == "search_music":
+            return None
+        if target:
+            auth = await self._assert_actor_may_control(
+                actor,
+                {"domain": "media_player", "service": "turn_on", "entity_id": target, "service_data": {}},
+            )
+            if not auth.get("ok"):
+                logger.warning("Agent 媒体 ACL 拒绝: %s %s (%s)", action, target, auth.get("message"))
+                return {"success": False, "blocked": True, "message": auth.get("message")}
+            return None
+        # 没有具体目标（按房间点歌）：受限账号必须先指出自己能控制的实体，
+        # 否则「随便找个房间的音箱播放」等于绕过房间 ACL。
+        if self._read_restrictions(actor) is not None:
+            return {
+                "success": False,
+                "blocked": True,
+                "message": "当前账号只能控制指定范围内的设备，请说明在哪个房间播放。",
+            }
+        return None
+
+    async def _media_extended_action(
+        self,
+        action: str,
+        entity_id: str,
+        args: dict[str, Any],
+        actor: AgentActor | None = None,
+    ) -> dict[str, Any]:
         """媒体扩展动作（点歌 / 打开电视应用）；独立成方法以压低 ``_media_control`` 复杂度。"""
+        target = entity_id
+        if action == "open_tv_app" and not target:
+            target = self._tv_app_entity(_s(args.get("app")), _s(args.get("area_id") or args.get("areaId")))
+        gate = await self._assert_media_actor(actor, action, target)
+        if gate is not None:
+            return gate
         if action == "open_tv_app":
             profiles = self._device_profiles
             if profiles is None:
                 return {"error": "设备画像未启用"}
             app = _s(args.get("app"))
-            target = entity_id or self._tv_app_entity(app, _s(args.get("area_id") or args.get("areaId")))
             if not target:
                 return {
                     "success": False,

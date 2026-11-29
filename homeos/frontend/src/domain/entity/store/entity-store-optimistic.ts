@@ -214,6 +214,14 @@ export interface OptimisticEntry {
   timer: ReturnType<typeof setTimeout> | null
   /** 乐观预测期望（state/attributes 并集）：用于 WS 推送确认时判断是否与预测一致（B4） */
   expected?: OptimisticPrediction
+  /**
+   * 是否收到过「推送值本身已满足目标」的服务端帧。
+   *
+   * TTL 到期时 ``entities`` 里是**本地强制写入**的乐观投影，必然满足 ``expected``，
+   * 直接拿它做「已达成」判定等于永远为真 —— 回滚与「未收到设备确认」提示变成死代码。
+   * 只有这个标记为真（服务端确实报过目标态）才允许静默收尾。
+   */
+  confirmedByServer?: boolean
 }
 
 /**
@@ -321,8 +329,10 @@ export function createEntityOptimisticState({
       optimisticState.delete(entityId)
       return
     }
-    if (optimisticExpectationSatisfied(entry?.expected, c)) {
-      // 目标态已达成：静默收标记，不弹「未收到确认」
+    if (entry?.confirmedByServer && optimisticExpectationSatisfied(entry?.expected, c)) {
+      // 只有在**服务端确实报过目标态**时才静默收尾。``c`` 是本地强制写入的乐观投影，
+      // 无条件用它做「已达成」判定会让这个分支永远成立，回滚与「未收到设备确认」
+      // 提示都变成死代码 —— 命令根本没执行，界面却一直显示已生效。
       const settled: HaEntityState = { ...toRaw(c) }
       delete settled._optimistic
       entities[entityId] = settled

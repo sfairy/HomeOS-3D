@@ -42,9 +42,18 @@ function isStoreAuthEntry(path: string): boolean {
   return STORE_AUTH_ENTRY_PATHS.some((entry) => path.startsWith(entry));
 }
 
-/** 401/403：会话（或后台登录态）已失效。 */
-function isAuthFailure(response: Response): boolean {
-  return response.status === 401 || response.status === 403;
+/**
+ * 401/403：会话（或后台登录态）已失效。
+ *
+ * 只有 401 一定代表会话失效。403 还用于**业务规则**拒绝（如「当前密码不正确」的
+ * 解绑 / 改密 / 改邮箱），把 403 一律当登出会把用户从 SPA 里踢出去、连带清掉购物车
+ * 与已加载的商品，只因一次输错密码。
+ */
+function isAuthFailure(response: Response, admin: boolean): boolean {
+  if (response.status === 401) return true;
+  // 403 只有「后台」才视为未登录：前台（storefront）的 403 是业务规则拒绝
+  // （如「当前密码不正确」的解绑 / 改密 / 改邮箱），当成登出会把用户从 SPA 里踢出去。
+  return admin && response.status === 403;
 }
 
 /** 认证失败时的统一处置：后台直接抛错（外壳回登录屏），前台广播给会话 store。 */
@@ -52,7 +61,7 @@ function notifyAuthFailure(
   response: Response,
   { notifyAuth, notifyStoreAuth }: { notifyAuth: boolean; notifyStoreAuth: boolean },
 ): void {
-  if (!isAuthFailure(response)) return;
+  if (!isAuthFailure(response, notifyAuth)) return;
   if (notifyAuth) {
     emitUnauthorized();
     throw fromResponse(response, { detail: "未登录后台或无权限。" });

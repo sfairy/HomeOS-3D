@@ -987,6 +987,8 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     agent_memory, llm_provider, agent_tts, agent_state_store = await build_agent_shared_state(
         app, startup, agent_config, home_tools
     )
+    # TTS 缓存清理是常驻后台任务：启动即扫一遍过期音频，之后定期执行（停机由 TtsService.stop 收）
+    await _start_services(agent_tts.start())
 
     agent_service = AgentService(
         llm_provider,
@@ -1026,6 +1028,7 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
         is_production=startup.app_settings.is_production,
         lang_templates=lang_templates,
         store=agent_state_store,
+        audit_log=getattr(app.state, "global_log", None),
     )
 
 

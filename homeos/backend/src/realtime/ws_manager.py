@@ -19,6 +19,15 @@ def resolve_ws_manager_mode() -> str:
 class HomeOSAsyncManager(AsyncManager):
     """单 task 顺序投递的 Socket.IO 管理器。"""
 
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        #: 累计「单收件人发送失败」次数。
+        #:
+        #: 自定义投递会在这里吞掉每个收件人的异常（一条失败不该中断整轮广播），于是
+        #: ``emit`` 永远不抛 —— 调用方看到的就是「全部成功」，即使一个字节都没送出去。
+        #: 用它做前/后差值，才能判断这一轮到底有没有失败。
+        self.failed_send_count = 0
+
     async def emit(
         self,
         event: str,
@@ -65,13 +74,16 @@ class HomeOSAsyncManager(AsyncManager):
 
     def _encode_event(self, event: str, data: Any, namespace: str | None) -> list[eio_packet.Packet]:
         """按 socket.io 语义把 data 归一化后只编码一次。"""
+        server = self.server
+        if server is None:  # AsyncManager.server 在未 bind 时为 None（类型上是 Optional）
+            return []
         if isinstance(data, tuple):
             payloads = list(data)
         elif data is not None:
             payloads = [data]
         else:
             payloads = []
-        encoded_packet = self.server.packet_class(packet.EVENT, namespace=namespace, data=[event, *payloads]).encode()
+        encoded_packet = server.packet_class(packet.EVENT, namespace=namespace, data=[event, *payloads]).encode()
         if not isinstance(encoded_packet, list):
             encoded_packet = [encoded_packet]
         return [eio_packet.Packet(eio_packet.MESSAGE, payload) for payload in encoded_packet]
@@ -91,9 +103,13 @@ class HomeOSAsyncManager(AsyncManager):
                 await self._send_one(eio_sid, eio_pkt)
 
     async def _send_one(self, eio_sid: str, eio_pkt: eio_packet.Packet) -> None:
+        server = self.server
+        if server is None:  # 未 bind：没有可写的传输层，按「这一轮没有收件人」处理
+            return
         try:
-            await self.server._send_eio_packet(eio_sid, eio_pkt)
+            await server._send_eio_packet(eio_sid, eio_pkt)
         except Exception as exc:  # 单个收件人失败不能中断整轮广播
-            logger = getattr(self.server, "logger", None)
+            self.failed_send_count += 1
+            logger = getattr(server, "logger", None)
             if logger is not None:
                 logger.warning("Socket.IO 发送失败 eio_sid=%s: %s", eio_sid, exc)

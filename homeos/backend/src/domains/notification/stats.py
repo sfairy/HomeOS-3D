@@ -144,14 +144,25 @@ def _resolve_timezone(time_zone: str | None):
 
 
 def _parse_created_at(text: Any) -> datetime | None:
-    """把库里的 ``YYYY-MM-DDTHH:MM:SS.mmmZ``（naive UTC 文本）解析成带时区的时刻。"""
+    """把库里的 ``created_at`` 解析成带时区的时刻（naive 值按 UTC 解释）。
+
+    调用方传入的是 ORM 的 ``str(datetime)``，即 ``2026-11-28 23:52:08.225286``（空格分隔、
+    无时区后缀），而历史契约写的是 ``YYYY-MM-DDTHH:MM:SS.mmmZ``。只认后者会让**每一个**
+    时间戳都解析失败、统计时间序列整条为零线且不报错。这里同时接受 ``datetime`` 对象与
+    空格/``T`` 分隔、可带 ``Z`` / 偏移的文本。
+    """
+    if isinstance(text, datetime):
+        return text.astimezone(UTC) if text.tzinfo is not None else text.replace(tzinfo=UTC)
     raw = str(text or "").strip()
     if len(raw) < 19:
         return None
     try:
-        return datetime.strptime(raw[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=UTC)
+        # 空格分隔（ORM ``str(datetime)`` 的默认输出）与 ``T`` 分隔都要能解析；
+        # 3.11+ 的 fromisoformat 也接受 ``Z`` 后缀，无需预替换。
+        moment = datetime.fromisoformat(raw)
     except ValueError:
         return None
+    return moment.astimezone(UTC) if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
 def _floor_local(moment: datetime, granularity: str) -> datetime:

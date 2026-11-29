@@ -57,6 +57,9 @@ const CHECK_ONLY = process.argv.includes('--check')
  * 单文件动辄上万字节（`studio.css` 可省 42KB），512 字节的门槛不会漏。
  */
 const MIN_SAVING_BYTES = 512
+//: 换行数达到这个量级说明文件还带着源码格式（已压缩的 CSS 通常只有 0-2 个换行）。
+//: 绝对字节阈值对「小但明显未压缩」的组件样式永远不成立，所以再叠这一条内容信号。
+const MIN_UNMINIFIED_NEWLINES = 10
 
 /**
  * 结构自检：花括号必须配平，且不能停在注释 / 字符串中间。
@@ -149,7 +152,12 @@ for (const root of STATIC_ROOTS.filter((dir) => existsSync(dir))) {
     try {
       const { code: minified } = transform({ filename: relative(root, file), code, minify: true })
       const saving = code.length - minified.length
-      if (saving >= (CHECK_ONLY ? MIN_SAVING_BYTES : 1)) {
+      // 是否「未压缩」不能只看能省多少字节：512 B 的绝对阈值会把小文件（几百字节的
+      // 组件样式）一律判成已压缩，于是 `--check` 打印「所有可压缩 CSS 均已压缩」，
+      // 而产物里那些文件仍带着几十个换行。再叠一个内容信号：换行数多且还能压小。
+      const newlines = (code.toString('utf8').match(/\n/g) || []).length
+      const looksUnminified = saving >= MIN_SAVING_BYTES || (saving > 0 && newlines >= MIN_UNMINIFIED_NEWLINES)
+      if (looksUnminified) {
         if (CHECK_ONLY) unminified.push({ file, saved: saving })
         else {
           // 原子替换：`writeFileSync` 会先截断再写，构建在这一刻被打断就留下半截 CSS。

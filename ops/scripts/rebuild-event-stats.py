@@ -55,7 +55,8 @@ def _resolve_timezone(connection: sqlite3.Connection) -> ZoneInfo:
             name = str((config.get("ops") or {}).get("homeTimezone") or "").strip()
             if name:
                 return ZoneInfo(name)
-    except sqlite3.Error, ValueError, KeyError, TypeError:
+    except (sqlite3.Error, ValueError, KeyError, TypeError):
+        # 配置读不出来就用默认时区：宁可统计按默认口径，也不要让脚本在这里直接崩掉。
         pass
     return ZoneInfo(BUSINESS_TIME_ZONE)
 
@@ -65,7 +66,13 @@ def _hour_keys(moment_utc: datetime, tz: ZoneInfo) -> tuple[str, str]:
     return aware.astimezone(tz).strftime("%Y-%m-%d %H"), aware.astimezone(UTC).strftime("%Y-%m-%d %H")
 
 
-def verify(connection: sqlite3.Connection) -> int:
+def verify(connection: sqlite3.Connection, days: int = 2) -> int:
+    """对账：总行数 + 最近窗口的**逐桶**重算比对。
+
+    只比总行数发现不了「改了家庭时区」这一整类问题 —— 总行数分毫不变，但每个桶都错位，
+    ``--verify`` 照样打印「对账一致」，运维据此认为不用重建。因此这里额外把最近
+    ``days`` 天的原始行按同一套分桶规则重算一遍，逐 (bucket, domain, entity) 与汇总表比对。
+    """
     raw = connection.execute("SELECT COUNT(*) FROM event_logs").fetchone()[0]
     try:
         rolled = connection.execute("SELECT COALESCE(SUM(count), 0) FROM event_log_stats_hourly").fetchone()[0]
@@ -73,16 +80,58 @@ def verify(connection: sqlite3.Connection) -> int:
         print("汇总表不存在（尚未跑过 --rebuild）")
         return 1
     print(f"原始表 {raw} 行 / 汇总 {rolled} 条")
-    if int(raw) == int(rolled):
-        print("对账一致")
-        return 0
-    print(f"差 {int(rolled) - int(raw):+d} 条：跑 --rebuild 重建")
-    return 1
+    total_ok = int(raw) == int(rolled)
+    if not total_ok:
+        print(f"总数差 {int(rolled) - int(raw):+d} 条")
+
+    tz = _resolve_timezone(connection)
+    window_start = datetime.now(UTC) - timedelta(days=max(1, days))
+    cutoff = window_start.strftime("%Y-%m-%d %H:%M:%S")
+    expected: dict[tuple[str, str, str], int] = {}
+    for entity_id, domain, created_at in connection.execute(
+        "SELECT entityId, domain, createdAt FROM event_logs WHERE createdAt >= ?", (cutoff,)
+    ):
+        moment = _parse_created_at(created_at)
+        if moment is None:
+            continue
+        local, _utc = _hour_keys(moment, tz)
+        key = (local, domain or "", entity_id)
+        expected[key] = expected.get(key, 0) + 1
+    actual: dict[tuple[str, str, str], int] = {}
+    for bucket_key, domain, entity_id, count in connection.execute(
+        "SELECT bucketKey, domain, entityId, count FROM event_log_stats_hourly WHERE bucketUtc >= ?",
+        (cutoff,),
+    ):
+        actual[(bucket_key, domain or "", entity_id)] = int(count)
+
+    mismatches = [
+        (key, expected.get(key, 0), actual.get(key, 0))
+        for key in sorted(set(expected) | set(actual))
+        if expected.get(key, 0) != actual.get(key, 0)
+    ]
+    print(f"最近 {days} 天逐桶比对：{len(expected)} 个桶，差异 {len(mismatches)} 个")
+    if not total_ok or mismatches:
+        for key, want, got in mismatches[:10]:
+            print(f"  {key}：应为 {want}，实际 {got}")
+        if len(mismatches) > 10:
+            print(f"  …… 另有 {len(mismatches) - 10} 个")
+        print("跑 --rebuild 重建（只改时区时可用 --rebuild --days N）")
+        return 1
+    print("对账一致")
+    return 0
 
 
 def rebuild(connection: sqlite3.Connection, days: int | None, batch: int) -> int:
     tz = _resolve_timezone(connection)
-    connection.execute("DELETE FROM event_log_stats_hourly")
+    # ``--days N`` 只重算最近 N 天，就必须只删这 N 天的汇总：旧实现无条件
+    # ``DELETE FROM event_log_stats_hourly`` 再只回填 N 天，超出保留期的历史桶被永久抹掉
+    # （脚本自己的文档还推荐「改时区后跑 --rebuild --days 7」，等于每次都清空历史）。
+    if days is None:
+        connection.execute("DELETE FROM event_log_stats_hourly")
+    else:
+        cutoff = (datetime.now(UTC) - timedelta(days=days)).strftime("%Y-%m-%d %H:%M:%S")
+        deleted = connection.execute("DELETE FROM event_log_stats_hourly WHERE bucketUtc >= ?", (cutoff,)).rowcount
+        print(f"清除最近 {days} 天的汇总：{deleted} 条")
     connection.commit()
 
     sql = "SELECT id, entityId, domain, createdAt FROM event_logs"
@@ -95,6 +144,7 @@ def rebuild(connection: sqlite3.Connection, days: int | None, batch: int) -> int
 
     counts: dict[tuple[str, str, str, str], int] = {}
     scanned = 0
+    skipped = 0
     cursor = connection.execute(sql, params)
     while True:
         rows = cursor.fetchmany(batch)
@@ -102,6 +152,9 @@ def rebuild(connection: sqlite3.Connection, days: int | None, batch: int) -> int
             break
         for _row_id, entity_id, domain, created_at in rows:
             moment = _parse_created_at(created_at)
+            if moment is None:
+                skipped += 1
+                continue
             local, utc = _hour_keys(moment, tz)
             key = (local, utc, domain or "", entity_id)
             counts[key] = counts.get(key, 0) + 1
@@ -111,11 +164,19 @@ def rebuild(connection: sqlite3.Connection, days: int | None, batch: int) -> int
             counts.clear()
     _flush(connection, counts)
     connection.commit()
-    print(f"重建完成：扫描 {scanned} 行（时区 {tz.key}）")
+    summary = f"重建完成：扫描 {scanned} 行（时区 {tz.key}）"
+    if skipped:
+        summary += f"，跳过 {skipped} 行无法解析的时间戳"
+    print(summary)
     return 0
 
 
-def _parse_created_at(raw: object) -> datetime:
+def _parse_created_at(raw: object) -> datetime | None:
+    """解析事件时间戳；不可解析时返回 ``None``（由调用方跳过并计数）。
+
+    旧实现把解析失败折成 ``datetime.now(UTC)``：一条脏时间戳会凭空在「今天」多出一个
+    统计尖峰，而 ``--verify`` 只比总行数，永远发现不了。
+    """
     if isinstance(raw, datetime):
         return raw
     text = str(raw or "").strip()
@@ -124,7 +185,7 @@ def _parse_created_at(raw: object) -> datetime:
     try:
         parsed = datetime.fromisoformat(text)
     except ValueError:
-        return datetime.now(UTC)
+        return None
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=UTC)
 
 

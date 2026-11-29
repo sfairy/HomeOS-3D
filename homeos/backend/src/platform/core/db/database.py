@@ -13,6 +13,7 @@ Socket.IO 多连接读）补齐连接级 PRAGMA：
 
 from __future__ import annotations
 
+import math
 import os
 import time
 from collections.abc import Callable, Iterator
@@ -60,6 +61,10 @@ def _environment_number(
     try:
         parsed = cast(value)
     except ValueError:
+        return default
+    # NaN 能通过 float() 但 ">= minimum" 为 False，会静默落回默认；inf 则直接放行到
+    # 连接池 / httpx 超时里。两者都按非法处理，避免配置错误以「无法解释的超时」出现。
+    if not math.isfinite(parsed):  # type: ignore[arg-type]
         return default
     return parsed if parsed >= minimum else default
 

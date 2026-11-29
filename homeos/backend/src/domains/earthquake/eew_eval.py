@@ -65,10 +65,10 @@ def _eew_suppress_duplicate(
 ) -> dict[str, Any] | None:
     """同事件震级未升或跨源指纹命中时返回抑制结果，否则 None。"""
     prev_magnitude = dedupe.lastMagnitude
-    magnitude_delta = abs(eew.magnitude - prev_magnitude)
-
+    # 同事件必须用**有符号**增量：旧实现用 abs()，于是震级下调（M5.6 → M4.9，EEW 常态）
+    # 也会被当成升级，再触发一次全屏预警，属于重复告警 + 误导性升级。
     if eew.event_id == dedupe.activeEventId:
-        if magnitude_delta <= magnitude_merge_threshold:
+        if eew.magnitude - prev_magnitude <= magnitude_merge_threshold:
             # 保留既有 activeEventId 与「上次预警震级」：抑制上报不得污染震级升级基线。
             return {
                 "kind": "suppress_duplicate",
@@ -156,7 +156,8 @@ def _build_eew_alert_decision(
     )
 
     prev_magnitude = dedupe.lastMagnitude
-    magnitude_delta = abs(eew.magnitude - prev_magnitude)
+    # 日志只描述「升级」这一支：下调（差值为负）不会走到这里，用绝对值会让文案说谎。
+    magnitude_delta = eew.magnitude - prev_magnitude
     dedupe_log = (
         f"[去重] 震级变化 > 0.5({prev_magnitude} → {eew.magnitude}),重新触发预警"
         if eew.event_id == dedupe.activeEventId and magnitude_delta > magnitude_merge_threshold

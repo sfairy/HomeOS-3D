@@ -141,6 +141,90 @@ def read_lock() -> tuple[str | None, str]:
     return digest, text
 
 
+def check_declared_versions(pinned: dict[str, str]) -> list[str]:
+    """锁里钉的版本必须满足 requirements.txt 的版本约束。
+
+    只校验「包名出现过」是不够的：一次错误合并把 ``fastapi==0.110`` 写进锁里，
+    而真源要求 ``fastapi>=0.143``，``verify`` 照样通过并把它装进镜像（还带
+    ``--require-hashes``，看起来一切正常）。这里逐条比对 specifier。
+    """
+    problems: list[str] = []
+    for relative in INPUTS:
+        for raw in (REPO_ROOT / relative).read_text(encoding="utf-8").splitlines():
+            line = raw.split(" #", 1)[0].strip()
+            if not line or line.startswith(("#", "-")):
+                continue
+            match = _REQUIREMENT_RE.match(line)
+            if not match:
+                continue
+            name = normalize(match.group("name"))
+            pinned_version = pinned.get(name)
+            if pinned_version is None:
+                continue  # 缺包由外层「不在锁里」报告，避免同一问题报两次
+            spec = _specifier_of(match.group("rest"))
+            if spec is None or version_satisfies(pinned_version, spec):
+                continue
+            problems.append(
+                f"{name} 锁里钉的是 {pinned_version}，不满足真源约束 {spec}（来自 {relative}: {raw.strip()}）"
+            )
+    return problems
+
+
+def _specifier_of(rest: str) -> str | None:
+    """提取版本约束文本（去掉 extras 与环境标记）；没有约束返回 ``None``。"""
+    text = rest.split(";", 1)[0].strip()
+    # 去掉 extras：``uvicorn[standard]>=0.54.0`` → ``>=0.54.0``
+    text = re.sub(r"^\[[^\]]*\]", "", text).strip()
+    return text or None
+
+
+_VERSION_SPEC_RE = re.compile(r"(===|==|!=|<=|>=|~=|<|>)\s*([0-9][0-9A-Za-z.\-+_]*)")
+
+
+def _version_key(text: str) -> tuple[int, ...]:
+    """把版本串压成可比元组（只取数字前缀，够判定 ``>=`` 这类约束）。
+
+    刻意不依赖 ``packaging``：本脚本要在**没有第三方包**的最小环境里跑（CI 的
+    lock 校验阶段只装了标准库），引入 packaging 会让校验本身跑不起来。
+    """
+    key: list[int] = []
+    for part in re.split(r"[.\-+]", str(text or "").strip()):
+        match = re.match(r"(\d+)", part)
+        if not match:
+            break
+        key.append(int(match.group(1)))
+    return tuple(key) or (0,)
+
+
+def version_satisfies(version: str, spec: str) -> bool:
+    """``version`` 是否满足 ``spec``（支持 ``>= > <= < == != ~=``）。"""
+    key = _version_key(version)
+    found = _VERSION_SPEC_RE.findall(spec)
+    if not found:
+        return True  # 没有可识别的约束：不阻塞校验
+    for operator, raw in found:
+        want = _version_key(raw)
+        if operator in ("==", "===") and key != want:
+            return False
+        if operator == "!=" and key == want:
+            return False
+        if operator == ">=" and key < want:
+            return False
+        if operator == ">" and key <= want:
+            return False
+        if operator == "<=" and key > want:
+            return False
+        if operator == "<" and key >= want:
+            return False
+        if operator == "~=":
+            if key < want:
+                return False
+            prefix = want[:-1] if len(want) > 1 else want
+            if key[: len(prefix)] != prefix:
+                return False
+    return True
+
+
 def pinned_names(text: str) -> dict[str, str]:
     """锁里 `名 → 版本` 的映射（用于「真源里的顶层依赖是否都被钉住」）。"""
     pinned: dict[str, str] = {}
@@ -217,6 +301,7 @@ def verify() -> int:
     missing = [(name, origin) for name, origin in declared_requirements() if name not in pinned]
     for name, origin in missing:
         problems.append(f"顶层依赖 {name} 不在锁里（来自 {origin}）")
+    problems.extend(check_declared_versions(pinned))
 
     if problems:
         print(f"[python-lock] {LOCK_PATH.relative_to(REPO_ROOT)} 校验失败：")

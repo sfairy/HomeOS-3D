@@ -111,6 +111,8 @@ const GATE_GROUPS = {
     // ---- business ----------------------------------------------------
     // 业务规则自检：该告警的告警、该静默的静默（语义正确性，不依赖运行时）。
     { name: 'check:selftests', ...bun('run', 'check:selftests') },
+    // 前端纯逻辑回归（陈旧帧判定 / 乐观期望 / 日历差）：组件级交互仍由浏览器冒烟覆盖。
+    { name: 'test:frontend', ...bun('run', 'test:frontend') },
   ],
   build: [
     {
@@ -326,7 +328,7 @@ const TAG_GROUPS = {
   types: ['typecheck', 'typecheck:node'],
   lint: ['lint:biome', 'check:css-syntax', 'lint:py'],
   contract: ['check:scene', 'check:python-lock', 'check:image-imports', 'check:event-contract'],
-  business: ['check:selftests'],
+  business: ['check:selftests', 'test:frontend'],
 }
 
 /** 把标签挂到步骤上，并校验「每个 static 步骤恰好一类」。 */

@@ -239,8 +239,9 @@ class ChannelsService:
             if not status["wecom"].get("enabled"):
                 return "skipped"
             try:
-                ok = await self._wecom.send_alert_broadcast(text, title)
-                return "ok" if ok else "failed"
+                result = await self._wecom.send_alert_broadcast(text, title)
+                # 部分送达也算「已送达」：整渠道重试会把已经收到的人再刷一遍。
+                return "ok" if result.get("delivered") else "failed"
             except Exception as exc:
                 logger.error("企业微信告警投递失败: %s", exc)
                 return "failed"

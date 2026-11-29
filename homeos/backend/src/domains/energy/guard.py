@@ -31,6 +31,11 @@ logger = logging.getLogger("homeos.energy_guard")
 MIN_IMPLAUSIBLE_KWH = 300.0
 #: 相对倍数：超过「同实体近 N 天日用量中位数」的这个倍数才判为跳变。
 IMPLAUSIBLE_RATIO = 20.0
+#: 判定「基线可信」所需的最少非零同行样本数；不足时只用绝对下限判定。
+MIN_BASELINE_SAMPLES = 3
+#: 无可靠基线时绝对下限的放大倍数：300 × 10 = 3000 kWh/日，只有「累计表读数当成
+#: 单日用量」这种量级才会命中，真实的大宅高用电日（300-800 kWh）不会被删。
+NO_BASELINE_FACTOR = 10.0
 #: 取中位数的回看窗口（天）。只做数量级判断，不需要完整历史。
 PEER_WINDOW_DAYS = 30
 #: 月读数护栏：超过「同月日行之和 / 其它月份中位数」的倍数即判为跳变。
@@ -41,8 +46,10 @@ MIN_IMPLAUSIBLE_MONTH_GAP = 1000.0
 __all__ = [
     "IMPLAUSIBLE_MONTH_RATIO",
     "IMPLAUSIBLE_RATIO",
+    "MIN_BASELINE_SAMPLES",
     "MIN_IMPLAUSIBLE_KWH",
     "MIN_IMPLAUSIBLE_MONTH_GAP",
+    "NO_BASELINE_FACTOR",
     "drop_implausible_days",
     "is_billing_snapshot_entity",
     "is_implausible_day",
@@ -61,14 +68,22 @@ def peer_baseline(values: list[float] | tuple[float, ...]) -> float:
 def is_implausible_day(value: float, peers: list[float] | tuple[float, ...] = ()) -> bool:
     """单日用量是否已达到「基线缺失而非真实用电」的数量级。
 
-    两条都要满足：超过绝对下限，且超过「中位数 × 倍数」。没有同行样本时
-    （首次写入）只看绝对下限 —— 一个家庭单日 300 kWh 已接近 13 kW 平均负荷。
+    有可靠同行样本（≥ ``MIN_BASELINE_SAMPLES`` 个非零日）时按「中位数 × 倍数」判；
+    样本不足时只按「绝对下限 × ``NO_BASELINE_FACTOR``」判。旧实现对样本不足的情况
+    直接在 300 kWh 一刀切：度假屋这种「只有冰箱几个 2 kWh 日」的基线会让一个真实的
+    320 kWh 大用电日被**永久删除**（``load_day_peers`` 还排除当天，之后没有任何重算路径），
+    月度/年度总量就此长期偏低。
     """
     if value is None or value <= 0:
         return False
     if value < MIN_IMPLAUSIBLE_KWH:
         return False
-    limit = max(MIN_IMPLAUSIBLE_KWH, peer_baseline(peers) * IMPLAUSIBLE_RATIO)
+    cleaned = [float(item) for item in peers if item is not None and float(item) > 0]
+    baseline = peer_baseline(cleaned)
+    if len(cleaned) < MIN_BASELINE_SAMPLES or baseline <= 0:
+        # 删掉一条真实用量永远补不回来；漏放一条跳变还有月读数护栏兜底。
+        return float(value) > MIN_IMPLAUSIBLE_KWH * NO_BASELINE_FACTOR
+    limit = max(MIN_IMPLAUSIBLE_KWH, baseline * IMPLAUSIBLE_RATIO)
     return float(value) > limit
 
 

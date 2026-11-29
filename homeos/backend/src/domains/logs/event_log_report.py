@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Any, TypedDict
+from typing import TYPE_CHECKING, Any, TypedDict
 
 from sqlalchemy import func, or_, select
 
@@ -315,12 +315,23 @@ def _iso(moment: datetime | None) -> str | None:
 
 
 class EventLogReportMixin:
-    """报表层：依赖宿主注入的 ``_database`` 与 ``_ops``。"""
+    """报表层：依赖宿主注入的 ``_database`` / ``_log_database`` 与 ``_ops``。"""
 
     # 宿主装配期注入：类体给 ``None`` 默认值，满足 ``reportUninitializedInstanceVariable``；
     # ``EventLogService.__init__`` 覆写。
     _database: Any = None
+    #: **日志库**，与主库分开（日志量大时 ``EventLogService`` 会拿到独立 sqlite）。
+    #: 报表读小时汇总表走的是它，不是 ``_database``：两张表不在同一个库里。
+    _log_database: Any = None
     _ops: Any = None
+
+    if TYPE_CHECKING:
+        # 由 ``EnergyReportExtraMixin``（``domains/energy/report.py``）提供，本类在
+        # ``EventLogService`` 里与它并列混入。不能在此处运行期导入那个模块：
+        # 它反过来要 import 本模块的 ``normalize_energy_range``，会形成循环。
+        def _with_cost(
+            self, payload: dict[str, Any], ids: list[str], *, monthly: bool | None = None
+        ) -> dict[str, Any]: ...
 
     def report_compare(self, compare_request: dict[str, Any]) -> dict[str, Any]:
         metric = compare_request.get("metric") or "events"
@@ -451,6 +462,35 @@ class EventLogReportMixin:
         shifted = func.datetime(column, f"{offset_minutes:+d} minutes")
         return func.substr(shifted, 1, length)
 
+    def _energy_direct_grain_entities(self) -> set[str]:
+        """读数**本身就是当日用量**的实体集合。
+
+        口径为 ``day`` 的主表（如 ``sensor.*_daily_ele``）上报的就是「今天用了多少」，
+        再对它做跨日 LAG 差分等于把当天的量再减一遍 —— 得到 0 或负数，报表全错。
+        显式绑定的日累计佐证表同理。``month`` 口径仍是累计值，需要差分，不在此列。
+        """
+        resolver = getattr(self, "_resolve_energy_bindings", None)
+        if not callable(resolver):
+            return set()
+        try:
+            raw_bindings = resolver()
+        except Exception:  # 配置读取失败按累计口径处理（最保守）
+            logger.debug("能耗绑定读取失败，按累计口径处理", exc_info=True)
+            return set()
+        # ``resolver`` 来自 ``getattr``（类型降级为 object），这里把形状收敛成字典：
+        # 拿到别的东西就按「没有日口径表」处理，而不是在 ``.get`` 上抛 AttributeError。
+        if not isinstance(raw_bindings, dict):
+            return set()
+        bindings: dict[str, Any] = raw_bindings
+        direct: set[str] = set()
+        primary = str(bindings.get("primary") or "").strip()
+        if primary and str(bindings.get("scope") or "total") == "day":
+            direct.add(primary)
+        day_source = str(bindings.get("day") or "").strip()
+        if day_source:
+            direct.add(day_source)
+        return direct
+
     def _read_energy_deltas(self, session, period, ids) -> list[dict[str, Any]]:
         window_start = period["start"] - timedelta(days=7)
         timezone_name = _resolve_ops_timezone_name(self._ops)
@@ -488,8 +528,14 @@ class EventLogReportMixin:
         for (entity_id, day), value in last_by_day.items():
             grouped.setdefault(entity_id, []).append((day, value))
         day_deltas: list[dict[str, Any]] = []
+        direct_grain = self._energy_direct_grain_entities()
         for entity_id, entries in grouped.items():
             entries.sort(key=lambda entry: entry[0])
+            if entity_id in direct_grain:
+                # 日累计口径：读数即当日用量，逐日直接取值，不做跨日差分。
+                for day, value in entries:
+                    day_deltas.append({"entityId": entity_id, "date": day, "delta": max(0.0, value)})
+                continue
             previous: float | None = None
             for day, value in entries:
                 if previous is None:
@@ -497,7 +543,10 @@ class EventLogReportMixin:
                     previous = value
                     day_deltas.append({"entityId": entity_id, "date": day, "delta": 0.0})
                     continue
-                delta = value - previous if value >= previous else 0.0
+                # 负跳变按表底重置处理：把重置后的读数作为本段用量（与
+                # ``compute_meter_delta`` 同口径）。记成 0 会静默吞掉一段真实用电，
+                # 而且月口径表在每月 1 日必然负跳变，那一天永远是 0。
+                delta = value - previous if value >= previous else max(0.0, value)
                 day_deltas.append({"entityId": entity_id, "date": day, "delta": delta})
                 previous = value
         return day_deltas

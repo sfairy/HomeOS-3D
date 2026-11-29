@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import logging
@@ -34,6 +35,7 @@ from .edge_tts import EdgeTtsProvider
 from .openai_tts import OpenAiTtsProvider
 from .signing import load_signing_secret
 from .text_normalizer import normalize_for_speech
+from ....platform.core.runtime.background import spawn_background
 
 logger = logging.getLogger("homeos.agent.tts")
 
@@ -100,6 +102,28 @@ class TtsService:
         self._url_prefix = url_prefix.rstrip("/")
         self._failures = 0
         self._circuit_open_until = 0.0
+        #: 后台缓存清理任务（由 ``start()`` 起，``stop()`` 收）
+        self._prune_task: asyncio.Task[Any] | None = None
+
+    # —— 生命周期 ——
+    async def start(self) -> None:
+        """起后台缓存清理：首次立刻扫一遍，之后定期执行（见 ``TtsCacheService.run_prune_loop``）。"""
+        if self._prune_task is not None and not self._prune_task.done():
+            return
+        self._prune_task = spawn_background(self._cache.run_prune_loop())
+
+    async def stop(self) -> None:
+        """停掉后台清理任务；未启动或已结束时静默返回（停机可重复调用）。"""
+        task, self._prune_task = self._prune_task, None
+        if task is None or task.done():
+            return
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        except Exception as exc:
+            logger.debug("停止 TTS 缓存清理任务失败: %s", exc)
 
     # —— 配置 ——
     def options(self) -> TtsOptions:
@@ -192,7 +216,11 @@ class TtsService:
 
     # —— 合成 ——
     def cached_audio(self, cache_key: str) -> bytes:
-        return self._cache.read(cache_key)
+        """回读已合成音频；命中时顺手 ``touch()``，让常用音频按访问时间续命而非写入时间。"""
+        cached = self._cache.read(cache_key)
+        if cached:
+            self._cache.touch(cache_key)
+        return cached
 
     async def get_audio(self, cache_key: str) -> bytes:
         """取音频：命中缓存直接回读，否则按 sidecar 参数合成并落盘。"""
@@ -202,6 +230,11 @@ class TtsService:
             return cached
         pending = self._cache.read_pending(cache_key)
         if not pending:
+            # 并发的另一路请求可能刚合成完并删掉了 sidecar：先回读一次再判失败。
+            cached = self._cache.read(cache_key)
+            if cached:
+                self._cache.touch(cache_key)
+                return cached
             raise TtsSynthesisError("音频已过期或不存在")
         if self.circuit_open():
             raise TtsSynthesisError("TTS 服务暂时不可用")
@@ -213,6 +246,8 @@ class TtsService:
             raise TtsSynthesisError(str(exc)) from exc
         self.record_success()
         self._cache.save(cache_key, audio)
+        # 音频已落盘，sidecar（含回复原文）没有继续留存的理由。
+        self._cache.discard_pending(cache_key)
         return audio
 
     def _options_from_pending(self, pending: dict[str, Any]) -> tuple[TtsOptions, str]:

@@ -390,10 +390,11 @@ def test_media_choice_slot() -> None:
     check("候选 TTL = 90 秒", CHOICE_TTL_MS == 90_000, str(CHOICE_TTL_MS))
 
     slot = MediaChoiceSlot()
-    slot.set("s1", [{"uri": "a", "name": "A"}, {"uri": "b", "name": "B"}], "客厅")
+    slot.set("s1", [{"uri": "a", "name": "A"}, {"uri": "b", "name": "B"}], "area.kitchen")
     pending = slot.get("s1")
     check("候选已保存", pending is not None and len(pending["choices"]) == 2)
-    check("保存房间名", pending is not None and pending["areaName"] == "客厅")
+    # 存的是区域 id：``_resolve_player`` 按 ``area_id`` 匹配默认音箱，存房间名会解析不到。
+    check("保存区域 id", pending is not None and pending["areaId"] == "area.kitchen", repr(pending))
     slot.clear("s1")
     check("清空后读不到", slot.get("s1") is None)
 

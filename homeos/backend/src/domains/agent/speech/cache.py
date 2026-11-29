@@ -7,12 +7,23 @@
   浏览器真正来取音频时才合成 —— 参数必须能从 key 还原出来。放文件而不是进程内
   字典，是因为签名 URL 活 10 分钟，这期间进程可能重启、请求可能落到另一个副本。
 
-缓存淘汰是惰性的（每次写入最多触发一次，间隔 5 分钟）：按时间删 30 天前的，
-再按 LRU 删到 200MB 以内。定时器会随进程生命周期管理，不值得为磁盘缓存单独起线程。
+**这是一次性音频的短期中转，不是媒体库。** 对话回复几乎不重复，缓存的价值只在
+「同一段播放的多次请求」（浏览器 Range 续取、切进度、签发到真正播放之间的重试），
+所以按分钟级 TTL 保留，而不是天级：签名 URL 本身 10 分钟就失效，攒着旧 mp3 既
+省不下合成次数，又让「管家说过的话」在磁盘上留存。
+
+清理分两层：
+
+- **惰性**：每次写入最多触发一次（间隔 5 分钟），删过期音频、再按 LRU 压到体积上限。
+  命中缓存的回读会 ``touch()``，同一次播放窗口内的多次请求因此不会被误删。
+- **后台定期**：``run_prune_loop()`` 由 ``TtsService.start()`` 起一个常驻任务，首次
+  立刻扫一遍（顺带清掉上次进程留下的残留）、之后每 12 小时一次；扫描放线程池，
+  不阻塞事件循环。
 """
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -31,14 +42,20 @@ PENDING_DIR_NAME = "pending"
 AUDIO_SUFFIX = ".mp3"
 #: 缓存键版本：算法或格式变更时 +1，避免旧音频被当成新参数命中
 KEY_VERSION = "v1"
-#: 音频保留天数
-RETENTION_DAYS = 30
-#: 缓存体积上限
-MAX_BYTES = 200 * 1024 * 1024
+#: 音频保留时间：只覆盖「同一次播放的多次请求」，不是长期缓存。
+#
+# 对话回复是**一次性**的：签名 URL 10 分钟失效，文本几乎不复用，攒旧 mp3 省不下
+# 合成次数，反而把「管家说过的话」长期留在磁盘上。30 分钟给足 Range 续取 / 切进度 /
+# 签发到播放之间重试的余量（签名 TTL 的 3 倍），又不会跨会话留存。
+RETENTION_SECONDS = 30 * 60
+#: 缓存体积硬上限（分钟级 TTL 下正常用不到，防的是突发并发一次性堆积）
+MAX_BYTES = 32 * 1024 * 1024
 #: 待合成参数保留时间（签名 URL 只有 10 分钟，留足重试余量）
 PENDING_TTL_SECONDS = 30 * 60
 #: 惰性清理的最小间隔
 PRUNE_INTERVAL_SECONDS = 5 * 60
+#: 后台定期清理的间隔（惰性清理只在写入时触发，长期不合成时靠它兜底）
+BACKGROUND_PRUNE_INTERVAL_SECONDS = 12 * 60 * 60
 
 
 def compute_cache_key(
@@ -57,9 +74,15 @@ def compute_cache_key(
 class TtsCacheService:
     """磁盘缓存；``root`` 为空时退化为纯内存（单元测试 / 无数据目录的场景）。"""
 
-    def __init__(self, root: Path | None, *, retention_days: int = RETENTION_DAYS, max_bytes: int = MAX_BYTES) -> None:
+    def __init__(
+        self,
+        root: Path | None,
+        *,
+        retention_seconds: int = RETENTION_SECONDS,
+        max_bytes: int = MAX_BYTES,
+    ) -> None:
         self._root = Path(root) if root is not None else None
-        self._retention_seconds = max(1, int(retention_days)) * 86400
+        self._retention_seconds = max(1, int(retention_seconds))
         self._max_bytes = max(1, int(max_bytes))
         self._memory: dict[str, bytes] = {}
         self._pending_memory: dict[str, dict[str, Any]] = {}
@@ -166,6 +189,14 @@ class TtsCacheService:
             return None
         return raw
 
+    def discard_pending(self, cache_key: str) -> None:
+        """合成成功后立即删除参数 sidecar：它含回复原文，且此时已无用（音频已落盘）。"""
+        self._pending_memory.pop(cache_key, None)
+        path = self._pending_path(cache_key)
+        if path is None:
+            return
+        self._unlink(path)
+
     # —— 清理 ——
     def _maybe_prune(self) -> None:
         now = time.monotonic()
@@ -220,6 +251,24 @@ class TtsCacheService:
                 logger.debug("清理 TTS 待合成参数时无法读取 %s: %s", entry, exc)
                 continue
 
+    async def run_prune_loop(self, interval_seconds: float = BACKGROUND_PRUNE_INTERVAL_SECONDS) -> None:
+        """后台定期清理：首轮先扫一遍，之后每 ``interval_seconds`` 一次。
+
+        惰性清理只在 ``save()`` 时触发，所以「进程重启后没人再合成语音」或「服务停用」
+        这两种情况下，过期音频不会自己消失；常驻任务就是这一层的兜底（首轮扫描还会
+        清掉上一个进程留下的残留）。扫描放线程池：目录里积累上千个文件时，
+        ``iterdir + stat`` 不该占着事件循环。
+        """
+        interval = max(60.0, float(interval_seconds))
+        while True:
+            try:
+                await asyncio.to_thread(self.prune)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:  # 清理失败只记日志：缓存是尽力而为，不能拖垮服务
+                logger.warning("TTS 缓存定期清理失败: %s", exc)
+            await asyncio.sleep(interval)
+
     @staticmethod
     def _unlink(path: Path) -> None:
         try:
@@ -230,9 +279,12 @@ class TtsCacheService:
 
 __all__ = [
     "AUDIO_SUFFIX",
+    "BACKGROUND_PRUNE_INTERVAL_SECONDS",
     "CACHE_DIR_NAME",
     "KEY_VERSION",
+    "MAX_BYTES",
     "PENDING_TTL_SECONDS",
+    "RETENTION_SECONDS",
     "TtsCacheService",
     "compute_cache_key",
 ]

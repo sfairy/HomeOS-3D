@@ -24,7 +24,12 @@ import { clearColdFetchMissing, fetchEntitiesByIds, fetchEntityById } from '@/do
 import { getPendingListenerCount, getStateListenerStats } from '@/domain/entity/entity-state'
 import { applyEntityStateUpdate } from './ws'
 import type { WsDeltaChange } from '@/domain/entity/entity-state'
-import { shouldNotifyStateChange, resolveListenerOldState, haStateChanged } from '@/domain/entity/entity-state'
+import {
+  shouldNotifyStateChange,
+  resolveListenerOldState,
+  haStateChanged,
+  isStaleState,
+} from '@/domain/entity/entity-state'
 import { createEntityCacheHelpers } from '@/domain/entity/store/entity-store-cache'
 import { createStoreDerivedState } from '@/domain/entity/store/entity-store-derived'
 import { createEntityActions } from '@/domain/entity/store/entity-store-actions'
@@ -446,6 +451,11 @@ export const useEntitiesStore = defineStore('entities', () => {
     if (!fetched?.entity_id || !entityVisible(fetched.entity_id)) return null
     const id = fetched.entity_id
     const prev = entities[id] ?? null
+    // REST 响应可能在飞行途中被更新的 WS 推送超越：无条件下写会让实体回退到旧值，
+    // 而 HA 只在真实变化时推送，之后不会再有帧来纠正它。
+    if (prev && isStaleState(fetched.last_updated ?? fetched.last_changed, prev)) {
+      return prev
+    }
     entities[id] = fetched
     patchDerivedChanges([{ entity_id: id, oldEntity: prev, newEntity: fetched }])
     patchProjectionsFromChanges([{ entity_id: id }], entities)

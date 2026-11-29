@@ -152,23 +152,32 @@ class WecomService:
                 logger.error("企微消息分片发送失败 %s/%s: %s", index + 1, len(chunks), exc)
         return bool(chunks) and delivered == len(chunks)
 
-    async def send_alert_broadcast(self, text: str, title: str | None = None) -> bool:
-        """告警/系统通知广播：优先 UserId 白名单，否则 @all。返回是否全部送出。"""
+    async def send_alert_broadcast(self, text: str, title: str | None = None) -> dict[str, Any]:
+        """告警/系统通知广播：优先 UserId 白名单，否则 @all。
+
+        返回 ``{"ok": 是否全部送出, "delivered": 送达数, "failed": [失败目标]}``。
+        逐个目标记录结果，而不是只回一个布尔：布尔让上层只能「整渠道重试」，
+        已经收到的 N-1 个人会再收一遍同样的告警。
+        """
         if not self._corp_id or not self._corp_secret or not self._agent_id:
             logger.warning("企微出站未就绪(缺少 CorpId/Secret/AgentId),跳过告警推送")
-            return False
+            return {"ok": False, "delivered": 0, "failed": []}
         # 标题以 Markdown `#` 前置，经 markdownToWecomText 转为 `◆ 标题` 醒目行
         heading = str(title or "").strip()
         body = f"# {heading}\n\n{text}" if heading else text
         targets = self._allowed_users or ["@all"]
         delivered = 0
+        failed: list[str] = []
         for to in targets:
             try:
                 if await self.send_text(to, body):
                     delivered += 1
+                else:
+                    failed.append(to)
             except Exception as exc:
                 logger.error("企微告警推送失败 (%s): %s", to, exc)
-        return delivered == len(targets)
+                failed.append(to)
+        return {"ok": not failed, "delivered": delivered, "failed": failed}
 
     # 入站消息
     async def handle_incoming_message(self, from_user: str, content: str) -> None:

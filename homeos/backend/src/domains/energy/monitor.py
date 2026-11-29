@@ -206,9 +206,13 @@ class EnergyMonitor(MonitorEmitMixin, PeriodicMonitor):
         month_total = await asyncio.to_thread(self._month_total, ids, month_start.isoformat(), now.date().isoformat())
         # 外推只看**完整天数**：把「今天这半天」当一整天会系统性高估（00:30 用了 3 kWh
         # 就外推成 90 kWh/月，月初必然误报）。当月还没过完一天时退回历史日均基线。
-        completed_days = max(0, (now.date() - month_start).days)
-        if completed_days > 0 and month_total > 0:
-            daily = month_total / completed_days
+        #
+        # 分母必须含今天：``_month_total`` 的区间是 ``>= start AND <= today``（闭区间），
+        # 分子已经算进了今天的用量。用「已完成天数」去除等于把今天半天算成一整天的量，
+        # 月初最高能放大到 2 倍，于是凭空多出「预计将超出预算」的告警且每次冷却到期都重报。
+        elapsed_days = max(0, (now.date() - month_start).days) + 1
+        if month_total > 0:
+            daily = month_total / elapsed_days
         else:
             daily = average or 0.0
         days_in_month = ((month_start.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)).day

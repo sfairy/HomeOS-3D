@@ -159,8 +159,12 @@ class WeatherWatchService:
                 ALERT_LEVEL_TO_NOTIFY.get(str(alert.get("level") or ""), "warn"),
                 message,
                 "weather-alert",
-                key,
-                {"channels": ["in_app", "socket"]},
+                None,
+                # 去重键走 ``idempotencyKey``，不是 ``entityId``：天气预警不属于任何实体，
+                # 把键塞进 entityId 会让通知行带一个不存在的实体（受限账号看不到、
+                # 界面上显示不可解析的实体标签），而且 24h 幂等完全失效 —— 内存去重集合
+                # 一重启就没了，同一条仍在生效的预警会被反复推送。
+                {"channels": ["in_app", "socket"], "idempotencyKey": key},
             )
             if self._event_bus is not None:
                 await self._event_bus.emit(

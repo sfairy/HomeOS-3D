@@ -78,6 +78,11 @@ class TtsSpeakService:
     def speak_cooldown_min(self) -> float:
         """自动播报去重窗口（分钟）；0 表示不限制。"""
         raw = self._other().get("speakCooldownMin")
+        # 未配置（``None``）就是「不去重」，直接返回 0：让它落到 ``float(None)`` 再靠
+        # except 兜住，会让「没配这一项」和「配错了」共用同一条 WARNING —— 前者是常态，
+        # 天天告警只会把真正的脏配置埋掉。
+        if raw is None:
+            return 0.0
         try:
             return max(0.0, float(raw))
         except (TypeError, ValueError):
@@ -177,9 +182,23 @@ class TtsSpeakService:
                 "message": "未配置 TTS 播报音箱，请在设置 → 语音中填写默认播报音箱",
             }
 
+        # 逐音箱隔离失败：一个音箱或 HA 抖动不该让整场广播变成 500，也不该留下没人 await
+        # 的兄弟协程（它们会在接口已经返回失败之后继续出声）。
         results = await asyncio.gather(
-            *(self._speak_to_single(player_id, text) for player_id in media_players)
+            *(self._speak_to_single(player_id, text) for player_id in media_players),
+            return_exceptions=True,
         )
+        normalised: list[dict[str, Any]] = []
+        for item in results:
+            # 必须用 ``BaseException`` 而不是 ``Exception``：``gather(return_exceptions=True)``
+            # 在子任务被取消时返回 ``CancelledError``，它不是 ``Exception`` 的子类，
+            # 漏判会让下面的 ``r.get(...)`` 对异常对象调用而抛 AttributeError。
+            if isinstance(item, BaseException):
+                logger.warning("TTS 单音箱播报异常: %s", item)
+                normalised.append({"success": False, "message": str(item)})
+                continue
+            normalised.append(item)
+        results = normalised
         success_count = sum(1 for r in results if r.get("success"))
         if success_count == 0:
             errors = "；".join(str(r.get("message")) for r in results if r.get("message"))
@@ -208,7 +227,13 @@ class TtsSpeakService:
                 errors.append(f"小米官方集成: {exc}")
 
         # 路径 2：HA tts 域 speak 服务
-        tts_entity = await self._resolve_tts_entity()
+        try:
+            tts_entity = await self._resolve_tts_entity()
+        except Exception as exc:
+            # 解析失败（HA 不可达）必须落在这个音箱自己的失败里：抛出去会让整个
+            # gather 中断，其它音箱的协程变成没人 await 的孤儿。
+            errors.append(f"tts 实体解析失败: {exc}")
+            tts_entity = ""
         if tts_entity:
             try:
                 await self._ha_connector.call_service_via_rest(

@@ -66,6 +66,18 @@ from ...platform.core.runtime.zoned_time import zoned_date_parts
 logger = logging.getLogger("homeos.home_mode")
 
 
+def _result_view(value: Any) -> dict[str, Any]:
+    """把编排层返回的 ``Any`` 读成只读字段视图（不是 dict 时给空视图）。
+
+    ``run_with_execution_mode`` 的返回是 ``Any``：编排层不挑形状，而 ``run`` 的真实产出是
+    ``activate_home_mode(...) -> HomeModeActivateResult``。调用方只是想读 ``active`` /
+    ``alreadyActive`` 两个字段，所以在这里收窄成 ``dict``，避免在 ``activate`` 里对
+    ``result`` 本身做 ``isinstance`` —— 那会把对外返回值一并收窄成「任意 dict」，
+    丢掉 ``HomeModeActivateResult`` 的键集合。
+    """
+    return value if isinstance(value, dict) else {}
+
+
 class HomeModeService:
     """家庭模式服务 —— 本域**唯一的对外门面**。
 
@@ -108,6 +120,10 @@ class HomeModeService:
         self._active_mode_id: str | None = None
         self._timer: asyncio.Task | None = None
         self._transition_lock = asyncio.Lock()
+        #: 激活序号（只在转换锁内置位）：用来判断「这次淘汰是否已被更新的激活作废」。
+        #: 淘汰必须在锁外做（``deactivate`` 要拿同一把锁），两次几乎同时的激活会各自
+        #: 看到对方生效并把对方干掉，最后没有任何模式处于激活态。
+        self._activation_epoch = 0
         #: 「当前正在执行的激活任务」槽（单元素列表，供 restart 模式取消旧的）。
         self._activation_slot: list[asyncio.Task | None] = [None]
         #: 过渡模式的自动回落定时器（mode_id → task）。
@@ -552,18 +568,29 @@ class HomeModeService:
         提供锁与「当前任务槽」。
         """
         execution_mode = await resolve_execution_mode(self.find_one_async, mode_id)
-        result = await run_with_execution_mode(
+        #: 本次激活的序号；在转换锁内自增，锁外据此判断淘汰是否已过期。
+        epoch: list[int] = [0]
+
+        def _activate() -> Any:
+            self._bump_activation_epoch(epoch)
+            return activate_home_mode(self._activate_state, self._deps, mode_id, meta)
+
+        # 显式声明为 ``Any``：``run_with_execution_mode`` 的返回是 ``Any``，但下面又要按
+        # ``dict`` 读两个字段；不加声明的话检查器会把后续读取产生的收窄带到 ``return`` 上，
+        # 让对外契约退化成「任意 dict」。
+        result: Any = await run_with_execution_mode(
             mode_id,
             execution_mode=execution_mode,
             lock=self._transition_lock,
             current_task_holder=self._activation_slot,
-            run=lambda: activate_home_mode(self._activate_state, self._deps, mode_id, meta),
+            run=_activate,
         )
+        view = _result_view(result)
         # 单选（默认）：家只有一个当前状态，新模式生效后其它模式退场。
         # 离家/度假即使在关掉单选时也要退场（家里没人时睡眠、影音不该继续存在）。
         # 锁已在此刻释放，退出操作才能拿到同一把锁；设备冲突由归属仲裁兜底。
         # ``alreadyActive`` 不再退场：重复激活一个已生效的模式不应顺手杀掉叠加活动。
-        if isinstance(result, dict) and result.get("active") and not result.get("alreadyActive"):
+        if view.get("active") and not view.get("alreadyActive") and self._activation_epoch == epoch[0]:
             await evict_other_modes(
                 mode_id,
                 self.find_one_async,
@@ -574,9 +601,14 @@ class HomeModeService:
             )
         # 过渡模式（如「回家」，settleMinutes > 0）安排一次自动回落：
         # 到期只清激活标记、不还原设备 —— 进门开的灯不该因为模式结束而关掉。
-        if isinstance(result, dict) and result.get("active"):
+        if view.get("active"):
             self._schedule_settle(await self.find_one_async(mode_id))
         return result
+
+    def _bump_activation_epoch(self, slot: list[int]) -> None:
+        """在转换锁内置位本次激活序号，并把序号回填给调用方。"""
+        self._activation_epoch += 1
+        slot[0] = self._activation_epoch
 
     async def find_one_async(self, mode_id: str) -> dict[str, Any] | None:
         """异步取单个模式（把同步 DB 读放进线程池）。"""

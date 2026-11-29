@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -114,6 +115,12 @@ def _environment_float(name: str, default: float, *, minimum: float, maximum: fl
         value = float(str(raw).strip()) if raw is not None and str(raw).strip() else default
     except (TypeError, ValueError):  # fmt: skip
         _logger.warning("环境变量 %s 不是数字（%r），按默认值 %s 处理", name, raw, default)
+        value = default
+    # ``float("nan")`` / ``float("inf")`` 都能解析成功，而 ``min(max(nan, a), b)`` 仍是 nan
+    # （NaN 与任何值比较都为 False），于是 NON-FINITE 值会一路传进 httpx.Timeout / 连接池，
+    # 报错信息里既没有变量名也没有值。非有限值一律按「非法」回落到默认。
+    if not math.isfinite(value):
+        _logger.warning("环境变量 %s 不是有限数字（%r），按默认值 %s 处理", name, raw, default)
         value = default
     return min(max(value, minimum), maximum)
 

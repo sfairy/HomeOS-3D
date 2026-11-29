@@ -181,7 +181,6 @@ export function buildAgentChatSession(
     .filter(
       (message) => !message.streaming && (String(message.text || '').trim() || (message.attachments?.length ?? 0) > 0),
     )
-    .slice(-AGENT_CHAT_HISTORY_MESSAGE_LIMIT)
     .map((message) => ({
       role: message.role,
       text: message.text,
@@ -190,11 +189,14 @@ export function buildAgentChatSession(
       attachments: message.attachments,
     }))
   if (!snapshot.length) return null
+  // 标题取自**完整**消息列表的第一条用户消息，而不是截断后的末尾 40 条：
+  // 后者会让长对话的标题在第 41 条之后每轮都变成一段随机的中间消息。
+  const titleSource = snapshot.find((message) => message.role === 'user')?.text
   return {
     id,
     updatedAt: Date.now(),
-    title: snapshot.find((message) => message.role === 'user')?.text.slice(0, 24) || '对话',
-    messages: snapshot,
+    title: titleSource?.slice(0, 24) || '对话',
+    messages: snapshot.slice(-AGENT_CHAT_HISTORY_MESSAGE_LIMIT),
   }
 }
 

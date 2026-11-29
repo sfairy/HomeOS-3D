@@ -98,6 +98,11 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         self._sub_pinned_sids: dict[str, set[str]] = {}
         self._sid_sub_domains: dict[str, set[str] | None] = {}
         self._sid_pinned: dict[str, set[str]] = {}
+        #: 订阅范围缓存：``(区域 ids, 设备 ids, 索引 generation) → 实体集合``。
+        #: 只缓存**真实解析出的集合**：抓不到范围（索引未就绪 / 解析失败 / 返回形状不对）
+        #: 一律不入缓存，下一轮广播重新尝试。把 ``None`` 缓进来会把这个「暂时收不到范围」
+        #: 永久化，而且和「本来不需要收窄」在线路上没法区分。
+        self._scope_cache: dict[tuple[tuple[str, ...], tuple[str, ...], int], set[str]] = {}
         #: 会话镜像（sid → session dict）。广播是热路径：每次都对每个候选 sid 走一次
         # ``sio.get_session``（引擎侧存储往返），
         # 客户端多、变更频繁时会成为 WS 推送的主成本。会话只在此处（connect）与
@@ -274,35 +279,52 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         return len(self.connected)
 
     def _scope_entities_for(self, session: dict[str, Any]) -> set[str] | None:
-        """解析该连接的「区域 / 设备」订阅范围（带缓存，按会话内容失效）。
+        """解析该连接的「区域 / 设备」订阅范围（带缓存，按会话内容 + 索引版本失效）。
 
         缓存而不是每次广播重算：区域索引是注册表级别的大表，按实体逐个线性扫描会落在
-        广播热路径上。缓存键用会话里声明的原值，客户端改变订阅即自然失效。
+        广播热路径上。缓存键用会话里声明的原值 + 索引 generation，客户端改变订阅或
+        注册表重建时自然失效。
         """
         areas = session.get("areaIds")
         devices = session.get("deviceIds")
         if not areas and not devices:
             return None
-        cache_key = (tuple(areas or ()), tuple(devices or ()))
-        cached = getattr(self, "_scope_cache", None)
-        if cached is None:
-            cached = self._scope_cache = {}
-        if cache_key in cached:
-            return cached[cache_key]
-        entity_area = getattr(self.app.state, "entity_area", None)
+        # ``entity_area`` 是启动期才挂到 ``app.state`` 的（lifespan 顺序 + 精简装配 / 测试
+        # 替身都可能没有它），静态类型在这里拿不到真实类型，故按 ``Any`` 处理并**逐个校验
+        # 实际用到的成员**：``callable`` 判方法、``isinstance`` 判返回集合。
+        entity_area: Any = getattr(self.app.state, "entity_area", None)
         resolver = getattr(entity_area, "resolve_scope_entities", None)
         if not callable(resolver):
             # 注册表索引还没就绪：本轮不收窄（宁可多推，也不要漏推导致墙屏空白）。
             return None
+        # 索引未加载时 resolver 会返回空集合 —— 但空集合的语义是「范围内确实没有实体」，
+        # 与「索引还没建」必须区分。把前者缓存下来会让这个会话永久收不到任何推送，
+        # 而且是按范围键共享的：一个早到连接会毒化所有同房间的客户端。
+        readiness = getattr(entity_area, "is_ready", None)
+        if readiness is not None and not bool(readiness):
+            return None
+        generation = getattr(entity_area, "generation", 0)
+        cache_key = (tuple(areas or ()), tuple(devices or ()), int(generation or 0))
+        if cache_key in self._scope_cache:
+            return self._scope_cache[cache_key]
         try:
-            scope = resolver(areas, devices)
+            raw_scope = resolver(areas, devices)
         except Exception:  # 解析失败按「不收窄」处理，但留痕
             logger.warning("解析区域/设备订阅范围失败，本轮按不收窄处理", exc_info=True)
             return None
+        # 只接受集合（注册表索引的实现返回 ``set[str]``）。拿到别的形状就按「不收窄」
+        # 处理：宁可不缓存，也不要把脏值写进共享缓存让后续连接跟着错。
+        if not isinstance(raw_scope, (set, frozenset)):
+            logger.warning(
+                "区域/设备订阅范围返回了非集合值（%s），本轮按不收窄处理",
+                type(raw_scope).__name__,
+            )
+            return None
+        scope: set[str] = {str(item) for item in raw_scope}
         # 缓存上限：连接数 × 区域组合不会太多，但也不能无界。
-        if len(cached) >= 256:
-            cached.clear()
-        cached[cache_key] = scope
+        if len(self._scope_cache) >= 256:
+            self._scope_cache.clear()
+        self._scope_cache[cache_key] = scope
         return scope
 
     def _log_state_changes(self, event_log: Any, changes: list[dict[str, Any]]) -> None:
@@ -583,13 +605,30 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         """客户端写缓冲背压检测（对齐 Nest ``isSocketBackpressured``，fail-open）。
 
         仅对已升级为 websocket 的传输生效；拿不到内部写缓冲返回 False（绝不误报）。
+
+        ``sid`` 是 **socket.io** 的 sid，而 ``eio.sockets`` 以 **engine.io** 的 sid 为键
+        （两者在连接时各自生成、互不相同）。直接 ``eio.sockets.get(sid)`` 永远返回
+        ``None``，于是背压检测长期失效、慢客户端把无界写队列堆到 OOM —— 所以先做一次
+        sid 映射，映射不到才放弃。
         """
         eio_socket = None
         try:
             eio = getattr(self.sio, "eio", None)
             sockets = getattr(eio, "sockets", None)
             if isinstance(sockets, dict):
-                eio_socket = sockets.get(sid)
+                eio_sid = None
+                manager = getattr(self.sio, "manager", None)
+                resolver = getattr(manager, "eio_sid_from_sid", None)
+                if callable(resolver):
+                    try:
+                        eio_sid = resolver(sid, "/")
+                    except Exception:
+                        logger.debug("engine.io sid 映射失败", exc_info=True)
+                # 兜底：部分实现（或测试替身）直接用同一个 sid 建表。
+                for candidate in (eio_sid, sid):
+                    if candidate and candidate in sockets:
+                        eio_socket = sockets[candidate]
+                        break
         except Exception:
             logger.debug("_is_socket_backpressured 忽略异常", exc_info=True)
             return False

@@ -31,6 +31,7 @@
     "gate:build": "node ops/gates.mjs --group build",
     "gate:infra": "node ops/gates.mjs --group infra",
     "check:selftests": "node ops/lib/py.mjs ops/checks/run_selftests.py",
+    "test:frontend": "bun test --cwd homeos/frontend",
     "check:dist-assets": "node ops/scripts/minify-static-css.mjs --check && node ops/scripts/precompress-static.mjs --check",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",

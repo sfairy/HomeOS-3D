@@ -27,8 +27,9 @@ class FakeStateHelper:
     def schedule_security_event(self, *args, **kwargs) -> None:
         self.events.append((args, kwargs))
 
-    def persist_panel_state(self):
-        return {}
+    async def persist_panel_state_async(self):
+        """与真实状态助手同签名：同步版本已删除（它会阻塞事件循环）。"""
+        return True
 
 
 class CooldownRecorder:

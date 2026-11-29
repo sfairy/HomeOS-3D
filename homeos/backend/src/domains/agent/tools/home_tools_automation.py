@@ -535,8 +535,15 @@ class HomeToolsAutomationMixin(HomeToolsHost):
                 "message": f"这份草案与 {len(certain)} 条已有规则存在确定性冲突；确认继续请再说一次「就按这个执行」。",
                 "conflicts": certain,
             }
+        # 与 HTTP 路由同一套抢占：校验 → 建任务 → 标已应用是 check-then-act，
+        # 管家重试 / MCP 客户端重发都会各建一条周期任务，同一设备每天被切两次。
+        claimed = await asyncio.to_thread(service.claim_for_apply, draft_id)
+        if not claimed.get("ok"):
+            return {"ok": False, "message": str(claimed.get("message") or "草案正在落地或已落地，请刷新后再试。")}
         result = await scheduler.create_task(prepared["task"], actor)
         if not result.get("ok"):
+            # 抢占失败必须退回 READY，否则用户重试永远被「正在落地」挡住。
+            await asyncio.to_thread(service.release_claim, draft_id)
             return {"ok": False, "message": str(result.get("message") or "创建计划任务失败")}
         task = result.get("task") or {}
         applied = await asyncio.to_thread(service.mark_applied, draft_id, str(task.get("id") or ""))

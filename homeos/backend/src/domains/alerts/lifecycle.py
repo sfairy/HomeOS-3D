@@ -112,9 +112,13 @@ class AlertLifecycle:
         return alerts
 
     def due_escalations(self, escalation_minutes_of: dict[str, float]) -> list[ActiveAlert]:
-        """挑出到期待升级的告警并标记为已升级（每条只升级一次）。
+        """挑出到期待升级的告警（**不改状态**）。
 
         ``escalation_minutes_of`` 是 ``rule_key → 分钟``；缺省或 <=0 视为不升级。
+
+        这里刻意不置 ``escalated``：标记必须在推送**成功之后**打。旧实现收集时就打标，
+        于是推送抛错（``continue``）或投递失败时这条告警永远不再补发，
+        而 ``snapshot()`` 还在界面上显示「已升级」。
         """
         now = _now()
         due: list[ActiveAlert] = []
@@ -126,9 +130,16 @@ class AlertLifecycle:
                 continue
             if now - alert.triggered_at < minutes * 60:
                 continue
-            alert.escalated = True
             due.append(alert)
         return due
+
+    def mark_escalated(self, alert: ActiveAlert) -> None:
+        """升级推送成功后打标（ok 与 resolved 之间幂等：按 edge_key 取当前登记项）。"""
+        current = self._alerts.get(alert.edge_key)
+        if current is None:
+            # 推送期间已恢复：不必再打标，恢复流程已把这条摘掉。
+            return
+        current.escalated = True
 
     def snapshot(self) -> list[dict[str, Any]]:
         """对外视图（``GET /notifications/alerts/active``）。"""

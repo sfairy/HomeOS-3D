@@ -363,6 +363,15 @@ class EntityAreaEnrichmentService:
         """
         return bool(self._index)
 
+    @property
+    def generation(self) -> int:
+        """索引版本号：``invalidate()`` 时自增。
+
+        外部缓存（如 WS 订阅范围）用它做失效判定 —— 只按「会话内容」缓存的话，
+        注册表变更后旧范围会一直留在缓存里。
+        """
+        return self._load_gen
+
     def enrich_entities_sync(self, entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not self._index:
             return entities

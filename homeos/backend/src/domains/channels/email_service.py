@@ -112,8 +112,11 @@ class EmailService:
             await asyncio.to_thread(self._verify_sync)
             logger.info("Email 通道已热重载")
         except Exception as exc:
-            logger.error("Email 通道初始化失败: %s", exc)
-            self._smtp = {}
+            # 配置本身是完整的，只是**这一刻**连不上（整机断电重启时 SMTP 往往还没起来）。
+            # 过去这里清空 ``_smtp``，而 ``get_status`` 见到空配置就直接返回「未配置」、
+            # 不再重探 —— 于是邮件通道永久失效，只有再改一次配置才会恢复。
+            # 保留凭据：发送失败会照常记日志，状态查询会按 TTL 重新探活。
+            logger.warning("Email 通道初次探活失败（保留配置，稍后重试）: %s", exc)
 
     def _reset(self) -> None:
         self._smtp = {}
