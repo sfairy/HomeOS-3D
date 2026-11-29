@@ -152,7 +152,7 @@ watch(
   <div :class="rootClass" :style="rootStyle">
     <StudioTopBar
       :title="editorStore.projectName"
-      eyebrow="仪表盘编辑器"
+      eyebrow="HOMEOS · DASHBOARD EDITOR"
       back-label="返回后台"
       :dirty="editorStore.dirty"
       :save-state="editorStore.saveState"
