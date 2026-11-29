@@ -2,8 +2,12 @@
 /**
  * 按审计报告与 approvals.json 应用注释清理。
  *
- * 默认 dry-run：只有在显式 --write 时才落盘。每个文件在改动前校验报告记录的哈希，
- * 报告生成后源码又被改过就跳过该文件 —— 报告里的行号一旦漂移，按行号删除会删错内容。
+ * 三步里最后一步（前两步见 `audit_comments.mjs` 的头部注释）。默认 dry-run：
+ * 只有在显式 `--write` 时才落盘。每个文件在改动前校验报告记录的哈希，报告生成后
+ * 源码又被改过就跳过该文件 —— 报告里的行号一旦漂移，按行号删除会删错内容。
+ *
+ * `--audit-dir` 可以一次性指定当次审计目录（报告与批准清单都在里面）；
+ * 不给时按**当天**日期派生，与 `audit_comments.mjs` 的默认输出同源。
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -12,12 +16,29 @@ import path from 'node:path'
 import process from 'node:process'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
-const AUDIT_DIR = path.join(REPO_ROOT, 'docs/analysis/comment-audit-2026-11-29')
+
+/**
+ * 默认审计目录：与 `audit_comments.mjs` 的 `defaultOutDir()` 保持同一派生规则。
+ *
+ * 两处曾经都写死 `comment-audit-2026-11-29`（那一次审计的日期），于是第二次审计
+ * 必须手动给 `--report` / `--approvals` 才能对上新报告。改成按日期派生后，
+ * 「今天跑的审计」和「今天应用的清理」默认就对得上。
+ */
+function defaultAuditDir() {
+  const now = new Date()
+  const pad = (value) => String(value).padStart(2, '0')
+  const dateStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return path.join(REPO_ROOT, 'docs/analysis', `comment-audit-${dateStamp}`)
+}
 
 function parseArgs(argv) {
+  const auditDir = (() => {
+    const index = argv.indexOf('--audit-dir')
+    return index === -1 ? defaultAuditDir() : path.resolve(argv[index + 1])
+  })()
   const options = {
-    report: path.join(AUDIT_DIR, 'report.jsonl'),
-    approvals: path.join(AUDIT_DIR, 'approvals.json'),
+    report: path.join(auditDir, 'report.jsonl'),
+    approvals: path.join(auditDir, 'approvals.json'),
     write: false,
     areas: [],
     categories: [],
@@ -25,13 +46,32 @@ function parseArgs(argv) {
   }
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]
+    if (arg === '--help' || arg === '-h') {
+      console.log(
+        [
+          '用法：bun run comments:apply [选项]',
+          '',
+          '  --audit-dir <dir>  一次指定当次审计目录（含 report.jsonl 与 approvals.json）',
+          '  --report <file>    单独指定报告（覆盖 --audit-dir 的推导）',
+          '  --approvals <file> 单独指定批准清单',
+          '  --area <area>      只处理某个区域，可重复',
+          '  --category <cat>   只处理某类注释，可重复',
+          '  --limit <n>        最多处理 n 项（冒烟用）',
+          '  --write            真正落盘（默认 dry-run，只打印汇总）',
+          '',
+          '默认按今天日期推导审计目录，与 `comments:audit` 的输出同源。',
+        ].join('\n'),
+      )
+      process.exit(0)
+    }
     if (arg === '--write') options.write = true
+    else if (arg === '--audit-dir') index += 1
     else if (arg === '--report') options.report = path.resolve(argv[(index += 1)])
     else if (arg === '--approvals') options.approvals = path.resolve(argv[(index += 1)])
     else if (arg === '--area') options.areas.push(argv[(index += 1)])
     else if (arg === '--category') options.categories.push(argv[(index += 1)])
     else if (arg === '--limit') options.limit = Number(argv[(index += 1)])
-    else throw new Error(`未知参数：${arg}`)
+    else throw new Error(`未知参数：${arg}（--help 查看用法）`)
   }
   return options
 }
@@ -222,7 +262,11 @@ function main() {
     generatedAt: new Date().toISOString(),
   }
   if (options.write) {
-    writeFileSync(path.join(AUDIT_DIR, 'apply-report.json'), `${JSON.stringify({ summary, log, report }, null, 2)}\n`)
+    // 落到**本次**审计目录（`--audit-dir` 或按日期派生），不是硬编码的那一次。
+    writeFileSync(
+      path.join(path.dirname(options.report), 'apply-report.json'),
+      `${JSON.stringify({ summary, log, report }, null, 2)}\n`,
+    )
   }
   console.log(JSON.stringify(summary, null, 2))
   for (const line of log.slice(0, 40)) console.log(line)

@@ -2,8 +2,21 @@
 /**
  * 注释审计入口：抽取全仓注释、按 classify.mjs 打标、生成可逐文件复核的报告。
  *
- * 默认只写 docs/analysis/comment-audit-<date>/，不触碰源码 —— 这一阶段的目的
- * 是拿出一份能被人逐项确认的清单，而不是先改再解释。
+ * 这一阶段**只读源码**，不会改动任何文件 —— 目的是拿出一份能被人逐项确认的清单，
+ * 而不是先改再解释。落盘位置默认按当天日期建目录（`docs/analysis/comment-audit-<YYYY-MM-DD>/`），
+ * 可以用 `--out-dir` 覆盖。
+ *
+ * 完整流程（设计上分三步，每步都要人看一眼再进下一步）：
+ *
+ *   1. `bun ops/checks/comments/audit_comments.mjs`          → 生成 report.jsonl 与 inventory.json
+ *   2. 逐文件复核 `review/*.md`，把确认要删的写进 `approvals.json`（格式见 apply 的注释）
+ *   3. `bun ops/checks/comments/apply_comment_cleanup.mjs --report <dir>/report.jsonl \
+ *         --approvals <dir>/approvals.json [--write]`
+ *
+ * 注意：
+ * - `docs/` 整体在 `.gitignore` 里，所以第 1 步的产物**不入库**。换台机器就要重跑第 1 步；
+ * - 第 3 步默认 dry-run，只有显式 `--write` 才落盘，且逐文件校验报告记录的哈希 ——
+ *   报告生成后源码又被改过就跳过该文件，避免行号漂移删错内容。
  */
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -47,20 +60,51 @@ const GENERATED_MARKERS = [/自动生成/, /勿手改/, /不要编辑/, /DO NOT 
 
 const MERGEABLE_KINDS = new Set(['line-comment', 'field-doc'])
 
+/**
+ * 默认输出目录按**当天**日期生成。
+ *
+ * 这里原先写死 `comment-audit-2026-11-29`（那一次审计的日期），于是第二次运行时
+ * 要么覆盖上次的报告、要么得记得手写 `--out-dir`；而 `apply_comment_cleanup.mjs`
+ * 的默认输入目录也是同一个硬编码值 —— 两边都不改就只能对着旧报告干活。
+ * 改成按日期派生后，两处默认值天然指向同一次审计。
+ */
+function defaultOutDir() {
+  const now = new Date()
+  const pad = (value) => String(value).padStart(2, '0')
+  const dateStamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+  return path.join(REPO_ROOT, 'docs/analysis', `comment-audit-${dateStamp}`)
+}
+
 function parseArgs(argv) {
   const options = {
-    outDir: path.join(REPO_ROOT, 'docs/analysis/comment-audit-2026-11-29'),
+    outDir: defaultOutDir(),
     versions: DEFAULT_VERSION_PATTERN,
     only: [],
     limit: 0,
   }
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index]
+    if (arg === '--help' || arg === '-h') {
+      console.log(
+        [
+          '用法：bun run comments:audit [选项]',
+          '',
+          '  --out-dir <dir>   报告落盘目录（默认 docs/analysis/comment-audit-<今天>）',
+          '  --versions <re>   视为「版本号标注」的正则（默认内置）',
+          '  --only <area>     只扫某个区域，可重复（area 见 classify.mjs 的 areaOf）',
+          '  --limit <n>       只扫前 n 个文件（冒烟用）',
+          '',
+          '本命令只读源码，不改任何文件。生成的 report.jsonl 交给',
+          '`bun run comments:apply` 才是唯一会写源码的一步（且默认 dry-run）。',
+        ].join('\n'),
+      )
+      process.exit(0)
+    }
     if (arg === '--out-dir') options.outDir = path.resolve(argv[(index += 1)])
     else if (arg === '--versions') options.versions = argv[(index += 1)]
     else if (arg === '--only') options.only.push(argv[(index += 1)])
     else if (arg === '--limit') options.limit = Number(argv[(index += 1)])
-    else throw new Error(`未知参数：${arg}`)
+    else throw new Error(`未知参数：${arg}（--help 查看用法）`)
   }
   return options
 }

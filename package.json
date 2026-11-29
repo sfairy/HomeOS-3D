@@ -57,7 +57,9 @@
     "build:slot-contracts": "bun homeos/frontend/scripts/models/build-slot-contracts.mjs",
     "compose:public": "node ops/lib/py.mjs ops/ci/compose_public.py",
     "drill:restore": "node ops/lib/py.mjs ops/scripts/backup_restore_drill.py",
-    "check:default-fonts": "node ops/lib/py.mjs ops/scripts/compress-default-fonts.py --check"
+    "check:default-fonts": "node ops/lib/py.mjs ops/scripts/compress-default-fonts.py --check",
+    "comments:audit": "bun ops/checks/comments/audit_comments.mjs",
+    "comments:apply": "bun ops/checks/comments/apply_comment_cleanup.mjs"
   },
   "workspaces": [
     "homeos",
