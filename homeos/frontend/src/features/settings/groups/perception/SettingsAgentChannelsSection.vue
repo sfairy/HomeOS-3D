@@ -77,11 +77,11 @@
           <div class="settings-form-grid settings-form-grid--2">
             <div>
               <label class="settings-form-label mb-1.5">SMTP 主机</label>
-              <input v-model="channelDraft.email.smtpHost" class="settings-field" type="text" />
+              <input aria-label="SMTP 主机" v-model="channelDraft.email.smtpHost" class="settings-field" type="text" />
             </div>
             <div>
               <label class="settings-form-label mb-1.5">端口</label>
-              <input
+              <input aria-label="端口"
                 v-model.number="channelDraft.email.smtpPort"
                 class="settings-field"
                 type="number"
@@ -89,11 +89,11 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">用户名</label>
-              <input v-model="channelDraft.email.smtpUser" class="settings-field" type="text" />
+              <input aria-label="用户名" v-model="channelDraft.email.smtpUser" class="settings-field" type="text" />
             </div>
             <div>
               <label class="settings-form-label mb-1.5">发件人</label>
-              <input
+              <input aria-label="发件人"
                 v-model="channelDraft.email.fromAddress"
                 class="settings-field"
                 type="email"
@@ -101,7 +101,7 @@
             </div>
             <div class="settings-form-grid__span-2">
               <label class="settings-form-label mb-1.5">收件人（逗号分隔）</label>
-              <input v-model="channelDraft.email.toAddresses" class="settings-field" type="text" />
+              <input aria-label="收件人（逗号分隔）" v-model="channelDraft.email.toAddresses" class="settings-field" type="text" />
             </div>
           </div>
 
@@ -116,7 +116,7 @@
               </div>
             </header>
             <div class="agent-secret-field">
-              <input
+              <input aria-label="••••••••"
                 v-model="channelDraft.email.smtpPassword"
                 class="settings-field agent-cred-input"
                 :type="showSecrets.email ? 'text' : 'password'"
@@ -193,7 +193,7 @@
           <div class="settings-form-grid settings-form-grid--2">
             <div class="settings-form-grid__span-2">
               <label class="settings-form-label mb-1.5">VAPID 公钥</label>
-              <input
+              <input aria-label="VAPID 公钥"
                 v-model="channelDraft.webpush.vapidPublicKey"
                 class="settings-field"
                 type="text"
@@ -201,7 +201,7 @@
             </div>
             <div class="settings-form-grid__span-2">
               <label class="settings-form-label mb-1.5">主题</label>
-              <input
+              <input aria-label="主题"
                 v-model="channelDraft.webpush.subject"
                 class="settings-field"
                 type="text"
@@ -223,7 +223,7 @@
               </div>
             </header>
             <div class="agent-secret-field">
-              <input
+              <input aria-label="••••••••"
                 v-model="channelDraft.webpush.vapidPrivateKey"
                 class="settings-field agent-cred-input"
                 :type="showSecrets.webpush ? 'text' : 'password'"
@@ -349,15 +349,15 @@
           <div class="settings-form-grid settings-form-grid--2">
             <div>
               <label class="settings-form-label mb-1.5">企业 ID</label>
-              <input v-model="channelDraft.wecom.corpId" class="settings-field" type="text" />
+              <input aria-label="企业 ID" v-model="channelDraft.wecom.corpId" class="settings-field" type="text" />
             </div>
             <div>
               <label class="settings-form-label mb-1.5">应用 ID</label>
-              <input v-model="channelDraft.wecom.agentId" class="settings-field" type="text" />
+              <input aria-label="应用 ID" v-model="channelDraft.wecom.agentId" class="settings-field" type="text" />
             </div>
             <div>
               <label class="settings-form-label mb-1.5">API 代理（可选）</label>
-              <input
+              <input aria-label="API 代理（可选）"
                 v-model="channelDraft.wecom.apiProxy"
                 class="settings-field"
                 type="url"
@@ -366,7 +366,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">用户 ID 白名单</label>
-              <input
+              <input aria-label="用户 ID 白名单"
                 v-model="channelDraft.wecom.allowedUsers"
                 class="settings-field"
                 type="text"
@@ -375,7 +375,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">绑定 HomeOS 用户 ID</label>
-              <input
+              <input aria-label="绑定 HomeOS 用户 ID"
                 v-model="channelDraft.wecom.boundHomeOsUserId"
                 class="settings-field"
                 type="text"
@@ -398,7 +398,7 @@
               </div>
             </header>
             <div class="agent-secret-field">
-              <input
+              <input aria-label="••••••••"
                 v-model="channelDraft.wecom.corpSecret"
                 class="settings-field agent-cred-input"
                 :type="showSecrets.wecomSecret ? 'text' : 'password'"
@@ -430,7 +430,7 @@
             </header>
             <div class="settings-form-grid settings-form-grid--2">
               <div class="agent-secret-field">
-                <input
+                <input aria-label="回调 Token"
                   v-model="channelDraft.wecom.callbackToken"
                   class="settings-field agent-cred-input"
                   :type="showSecrets.wecomToken ? 'text' : 'password'"
@@ -449,7 +449,7 @@
                 </button>
               </div>
               <div class="agent-secret-field">
-                <input
+                <input aria-label="EncodingAESKey"
                   v-model="channelDraft.wecom.callbackAesKey"
                   class="settings-field agent-cred-input"
                   :type="showSecrets.wecomAes ? 'text' : 'password'"
@@ -518,7 +518,7 @@
             </div>
           </header>
           <div class="agent-secret-field">
-            <input
+            <input aria-label="••••••••"
               v-model="agentDraft.mcpGatewaySecret"
               class="settings-field agent-cred-input"
               :type="showSecrets.mcp ? 'text' : 'password'"
@@ -538,7 +538,7 @@
           </div>
           <div class="mt-4">
             <label class="settings-form-label mb-1.5">绑定 HomeOS 用户 ID</label>
-            <input
+            <input aria-label="绑定 HomeOS 用户 ID"
               v-model="agentDraft.mcpActorUserId"
               class="settings-field"
               type="text"

@@ -137,7 +137,7 @@
       <span class="text-xs lcp-section-label font-bold uppercase tracking-widest shrink-0">{{
         '渐入'
       }}</span>
-      <input
+      <input aria-label="渐入时长"
         v-model.number="transitionTime"
         type="range"
         min="0"

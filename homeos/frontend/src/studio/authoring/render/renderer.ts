@@ -523,7 +523,8 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       ensureDiagnosticsHud(),
       (appCtx.orbitControls = createOrbitControls(appCtx.threeCamera)),
       publishModelLoadState(),
-      syncCameraModeControls('orthographic'),
+      // 不写字面量：默认值来自设置（草稿）或相机对象，避免「按钮默认正交、相机默认透视」。
+      syncCameraModeControls(),
       syncCameraViewControls(),
       (appCtx.hemisphereLight = new ns2.HemisphereLight(12504556, 1515053, 1.12)),
       appCtx.hemisphereLight.layers.enable(lampsLayerIndex),

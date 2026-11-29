@@ -10,7 +10,7 @@
       >
         <div class="ems-search-wrap">
           <Search class="ems-search-icon w-3.5 h-3.5" />
-          <input
+          <input aria-label="'搜索名称或 entity_id'"
             :ref="searchRef"
             :value="query"
             type="text"

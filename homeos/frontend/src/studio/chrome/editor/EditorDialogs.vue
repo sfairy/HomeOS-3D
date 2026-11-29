@@ -47,7 +47,7 @@
                     class="inspector-picker-title">实体</span> <button id="popup-module-entity-button"
                     class="inspector-picker-button" type="button" aria-haspopup="listbox"
                     aria-expanded="false">选择实体</button>
-                <div id="popup-module-entity-menu" class="inspector-picker-menu" hidden> <input
+                <div id="popup-module-entity-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索实体名称或 ID"
                         id="popup-module-entity-search" type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                     <div id="popup-module-entity-options" class="inspector-entity-options" role="listbox"></div>
                 </div> <input name="entityId" type="hidden">

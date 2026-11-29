@@ -266,7 +266,7 @@
             <div class="general-backdrop__body">
               <label class="settings-form-label" :for="`backdrop-${slot.key}`">{{ slot.label }}</label>
               <div class="relative mt-1">
-                <input
+                <input aria-label="slot.placeholder"
                   :id="`backdrop-${slot.key}`"
                   v-model="layoutStore.layoutConfig[slot.model]"
                   type="text"

@@ -1,3 +1,8 @@
+/*
+ * important-rationale: 见下方「本文件 !important 密集」段落 ——
+ * 舞台视觉层由运行时动态挂内联样式，且 page-assets 在 Vite 产物之后追加 /static/**，
+ * 只有 !important 能稳定覆盖这两类来源。
+ */
 /* @import 必须位于所有普通规则之前，否则浏览器整条丢弃（设备面板样式会全部失效）。 */
 @import "/static/modules/interaction3d/controls.css";
 @import "/static/range-control.css";
@@ -6,6 +11,16 @@
 @import "../cover/cover-panel.css";
 @import "./stage-device-visual.css";
 @import "/static/modules/interaction3d/natural-theme.css";
+
+/*
+ * 本文件 `!important` 密集，原因固定且只有两类，新增前请先确认属于其中一种：
+ * 1. 3D 舞台的视觉层由运行时动态挂样式（`el.style.*` / 生成的 SVG 属性），
+ *    普通选择器压不过内联样式；
+ * 2. `page-assets.ts` 会在 Vite 产物之后追加 `/static/**` 的固定路径样式表，
+ *    同特异性下后加载者胜，只有 `!important` 能稳定盖住它们。
+ * 不属于这两类的 `!important` 应当改为提升特异性（`:not(#id)` / 叠写伪类）。
+ */
+
 /* U18: bridge --i3d visual tokens onto --hos so stage HUD follows design system */
 .interaction3d-stage {
   --i3d-fs-micro: var(--hos-fs-1, 11px);
@@ -1588,7 +1603,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 }
 .plan2-range-editor .custom-select-menu {
   position: fixed;
-  z-index: 500;
+  z-index: var(--z-studio-dropdown, 500);
   display: grid;
   gap: 2px;
   max-height: min(320px, calc(100vh - 16px));
@@ -2814,32 +2829,10 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   gap: 8px;
   min-width: 0;
 }
-/* `.i3d-lock-motion-grid` 的基础列数只在 runtime.css 声明（两列）。这里不要再写一份，
-   否则会与紧随其后的 `@media (max-width: 360px)` 单列兜底自相矛盾 —— 窄屏兜底永远看不出
-   效果，宽屏则取决于两张表谁后加载。 */
-.i3d-editor aside .i3d-lock-appearance-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  grid-column: 1 / -1;
-  align-items: end;
-}
-.i3d-editor aside .i3d-lock-appearance-row > label {
-  min-width: 0;
-  margin: 0;
-}
-.i3d-editor aside .i3d-lock-appearance-row .i3d-lock-label-toggle {
-  grid-column: auto;
-}
-.i3d-editor aside .i3d-lock-label-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  grid-column: 1 / -1;
-  margin: 0;
-  min-height: 28px;
-}
+/* `.i3d-lock-motion-grid` / `.i3d-lock-appearance-row` / `.i3d-lock-label-toggle` 的样式
+   只在 runtime.css 声明（`<dialog class="i3d-editor">` 由 `runtime/security/security-editor.ts`
+   创建，runtime.css 是它的硬依赖）。这里不要再写一份 —— 两张表都可能在场，
+   重复声明意味着「谁后加载谁赢」，窄屏兜底会自相矛盾，改一侧忘另一侧就成了静默不一致。 */
 @media (max-width: 360px) {
   .i3d-editor aside .i3d-lock-motion-grid {
     grid-template-columns: minmax(0, 1fr);

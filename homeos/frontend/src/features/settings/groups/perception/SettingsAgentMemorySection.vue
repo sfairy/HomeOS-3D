@@ -38,7 +38,7 @@
             <label class="settings-form-label mb-1.5">
               {{ draftKind === 'alias' ? '说法' : '说明（可留空）' }}
             </label>
-            <input
+            <input aria-label="draftKind === 'alias' ? '如：客厅主灯' : '如：睡觉亮度'"
               v-model="draftAlias"
               class="settings-field"
               type="text"
@@ -52,7 +52,7 @@
           <label class="settings-form-label mb-1.5">
             {{ draftKind === 'alias' ? '映射到（实体 ID 或标准名）' : '偏好内容' }}
           </label>
-          <input
+          <input aria-label="draftKind === 'alias' ? 'light.living_room_main' : '睡觉时把灯调到 20%'"
             v-model="draftValue"
             class="settings-field"
             type="text"

@@ -62,6 +62,7 @@
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
@@ -72,6 +73,7 @@ const panelRef = ref(null)
 // 焦点陷阱激活条件：存在激活的确认弹窗
 const trapActive = computed(() => !!chrome.activeConfirm)
 useFocusTrap(panelRef, trapActive)
+useBackgroundInert(panelRef, trapActive)
 
 /**
  * 防误确认窗口（毫秒）。

@@ -475,6 +475,7 @@ import VPanelSkeleton from '@/kernel/ui/primitives/VPanelSkeleton.vue'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
 import { useSecurityView } from './security-view'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 import './security.css'
@@ -543,5 +544,6 @@ useEscLayer(fullscreenOpen, () => closeFullscreen())
 // 焦点陷阱 + 滚动锁（引用计数）：全屏期间 Tab 不会跑到背后的日历/事件列表上，
 // body 也不会被滚动；与同时打开的确认框共享同一把锁，不会提前放行。
 useFocusTrap(fullscreenRef, fullscreenOpen)
+useBackgroundInert(fullscreenRef, fullscreenOpen)
 useBodyScrollLock(fullscreenOpen, '安防全屏查看器')
 </script>

@@ -67,6 +67,8 @@ const refresh = useAdminRefreshStore();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
 const statusMeta = ref<OrderStatusMeta | null>(null);
+/** 订单动作进行中：挡住连点（同一行的「取消 / 退款」连点会重复提交）。 */
+const actionPending = ref(false);
 
 const status = ref(String(route.query.status_filter || ""));
 const keyword = ref(String(route.query.keyword || ""));
@@ -290,6 +292,8 @@ async function postOrderAction(
 }
 
 async function runAction(order: AdminOrder, action: string, label: string, extra: Record<string, unknown> = {}) {
+  if (actionPending.value) return;
+  actionPending.value = true;
   try {
     await postOrderAction(order, action, extra);
     toast.push(`订单已${label}`);
@@ -319,6 +323,8 @@ async function runAction(order: AdminOrder, action: string, label: string, extra
       return;
     }
     toast.push(message, "danger");
+  } finally {
+    actionPending.value = false;
   }
 }
 

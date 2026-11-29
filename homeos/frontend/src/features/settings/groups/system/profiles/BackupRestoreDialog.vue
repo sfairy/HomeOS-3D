@@ -461,7 +461,7 @@ defineExpose({ open, close })
   background: #171d22;
 }
 .hos-backup-dialog__heading span {
-  color: #f2a20d;
+  color: var(--hos-range-ui-accent);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.15em;
@@ -554,7 +554,7 @@ defineExpose({ open, close })
   padding: 8px;
 }
 .hos-backup-dialog__form input:not([type='checkbox']):focus {
-  border-color: #f2a20d;
+  border-color: var(--hos-range-ui-accent);
   box-shadow: 0 0 0 3px rgba(242, 162, 13, 0.12);
 }
 .hos-backup-dialog__form small {
@@ -605,9 +605,9 @@ defineExpose({ open, close })
   cursor: pointer;
 }
 .hos-backup-dialog__actions button.primary {
-  border-color: #f2a20d;
+  border-color: var(--hos-range-ui-accent);
   color: #1a1204;
-  background: #f2a20d;
+  background: var(--hos-range-ui-accent);
   font-weight: 700;
 }
 .hos-backup-dialog__actions button:disabled {

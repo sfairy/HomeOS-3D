@@ -14,6 +14,8 @@
           },
         ]"
         :style="[ssStyle, overlayDimStyle]"
+        tabindex="0"
+        aria-label="屏幕保护，按任意键退出"
         @click="dismiss"
         @touchstart="dismiss"
         @keydown="dismiss"

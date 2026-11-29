@@ -1335,12 +1335,14 @@ body.hb-store-body:has(.hb-auth-stage [data-store-page]:not([hidden])) .hb-site-
   transition: opacity 0.16s ease;
 }
 
-.hb-account-item:hover {
+.hb-account-item:hover,
+.hb-account-item:focus-within {
   border-color: var(--hb-line-strong);
   background: var(--hb-surface-soft);
 }
 
-.hb-account-item:hover::before {
+.hb-account-item:hover::before,
+.hb-account-item:focus-within::before {
   opacity: 1;
 }
 

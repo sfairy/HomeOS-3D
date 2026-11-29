@@ -50,7 +50,7 @@
         <div class="settings-form-grid settings-form-grid--2 agent-form-block">
           <div>
             <label class="settings-form-label mb-1.5">规则名称</label>
-            <input v-model="form.name" class="settings-field" type="text" placeholder="客厅无人关灯" />
+            <input aria-label="规则名称" v-model="form.name" class="settings-field" type="text" placeholder="客厅无人关灯" />
           </div>
           <div>
             <label class="settings-form-label mb-1.5">房间</label>
@@ -61,7 +61,7 @@
           </div>
           <div>
             <label class="settings-form-label mb-1.5">无人多少分钟后命中</label>
-            <input v-model.number="form.idleMinutes" class="settings-field" type="number" min="0" max="1440" />
+            <input aria-label="无人多少分钟后命中" v-model.number="form.idleMinutes" class="settings-field" type="number" min="0" max="1440" />
             <p class="agent-band-hint mt-2">0 表示沿用「主动管家」里的全局阈值</p>
           </div>
           <div>

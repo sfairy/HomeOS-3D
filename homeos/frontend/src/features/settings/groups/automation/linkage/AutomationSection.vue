@@ -32,6 +32,8 @@ defineProps({
   presetIcon: { type: Function, required: true },
   paramRoute: { type: Function, required: true },
   hideHead: { type: Boolean, default: false },
+  //: 是否在 footer 露出「自动化草案」入口（同一设置页内的相邻 tab 已可见时可关掉）。
+  showDraftsLink: { type: Boolean, default: true },
 })
 
 // 对外事件：切换预设、切换人员布防开关
@@ -148,16 +150,16 @@ defineEmits(['toggle-preset', 'toggle-flag'])
             '高级参数 · 安防阈值'
           }}</RouterLink>
           。
+          <template v-if="showDraftsLink">
+            {{ '待确认草案与已生效的自动化见' }}
+            <RouterLink :to="SETTINGS_ROUTES.automationDrafts()" class="linkage-footer-link">{{
+              '自动化草案'
+            }}</RouterLink>
+            。
+          </template>
         </p>
       </template>
     </div>
-    <!--
-      TODO(全屋联动): 原设计此处另有「联动中心」入口（LINKAGE_HUB_ROUTES.root() → /linkage 一级页）。
-      该页在 HomeOS-3D 重构中被整体移除：router 无 'linkage' 路由，components/linkage/*、
-      composables/orchestrator/*、utils/registry/linkage-route.util 与 linkage-hub-overview.css /
-      linkage-hub-premium.css 均不存在，保留链接会 404，故先降级为纯文案（不放 RouterLink）。
-      待联动中心恢复后，把上面 footer note 补回「；场景联动见 <RouterLink to=/linkage>联动中心</RouterLink>。」
-    -->
   </section>
 </template>
 <style src="./linkage.css"></style>

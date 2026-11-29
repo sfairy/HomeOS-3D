@@ -141,6 +141,8 @@ import { copyTextWithNotify } from '@/kernel/ui/notify'
 import { batchAssignEntityArea } from '@/domain/api/entities'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
+import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 
 // 当前选中的实体 ID 数组；为空时整个工具栏不渲染。
 const props = defineProps<{
@@ -165,6 +167,8 @@ const { batchRoomOptions } = useAreaOptions()
 const showMoveModal = ref(false)
 const moveModalRef = ref(null)
 useFocusTrap(moveModalRef, showMoveModal)
+useBackgroundInert(moveModalRef, showMoveModal)
+useBodyScrollLock(showMoveModal, 'DeviceBatchActions')
 // 模态框中当前选中的目标房间 id。
 const selectedRoom = ref('')
 // 批量操作进行中标志，用于禁用按钮与展示加载态。

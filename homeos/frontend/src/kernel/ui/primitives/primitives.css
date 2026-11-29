@@ -628,9 +628,9 @@
 }
 
 .v-progress__fill--glow {
-  transition:
-    width 0.4s ease,
-    box-shadow 0.3s ease;
+  /* 本体宽度恒为 100%，进度由 transform: scaleX 表达（见 .v-progress__fill）。
+     这里再声明 `width` 过渡只会让每次进度变化多一次布局计算，实际位移为 0。 */
+  transition: box-shadow 0.3s ease;
 }
 
 .v-progress--dragging .v-progress__fill--glow {

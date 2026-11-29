@@ -60,7 +60,7 @@
               <div v-if="showPinEditor" key="pin" class="access-pin-panel">
                 <label for="pinCode" class="access-pin-panel__label">{{ '访问 PIN' }}</label>
                 <div class="access-pin-row">
-                  <div class="access-pin-boxes" @click="focusPinInput">
+                  <div class="access-pin-boxes" aria-hidden="true" @click="focusPinInput">
                     <span
                       v-for="i in 6"
                       :key="i"

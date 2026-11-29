@@ -6,6 +6,7 @@
  * 从 `_shared` 取的 `postHostMessage` 本来就是模块级依赖，外移后不变。
  */
 
+import { documentIdOf } from './entry-id'
 import { postHostMessage } from './stage-shared'
 
 /** 标记 → 切回配置编辑器所需的模块定位信息（`previewSelection`）。 */
@@ -13,10 +14,12 @@ export function previewSelectionOf(previewMarkerItem: any) {
   const isVacuumShortcutItem = previewMarkerItem.deviceKind === 'vacuum-room'
   return {
     // 扫地机快捷指令：编辑器要的是裸 shortcutId（vacuumId 单独带），不是 `vacuum-room:` 标记 id。
+    // 其余条目同样必须是文档 id：「设备」大类给标记 id 加了 `<deviceKind>:` 前缀，直接发
+    // 出去编辑器按裸 id 查不到条目，跨分类切换会静默失败。
     id:
       isVacuumShortcutItem && previewMarkerItem.shortcutId
         ? previewMarkerItem.shortcutId
-        : previewMarkerItem.entryId || previewMarkerItem.id,
+        : previewMarkerItem.entryId || documentIdOf(previewMarkerItem),
     floorId: previewMarkerItem.floorId,
     module: previewMarkerItem.waterHeater
       ? 'water-heater'

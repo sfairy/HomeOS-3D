@@ -14,7 +14,7 @@
     "stage-plan": "node frontend/scripts/stage-plan.mjs",
     "lint": "bun run --cwd .. lint",
     "lint:ci": "bun run --cwd .. lint && node ../ops/lib/check-css-syntax.mjs frontend/src",
-    "check:css": "node ../ops/lib/check-css-syntax.mjs frontend/src"
+    "check:css": "node ../ops/lib/check-css-syntax.mjs frontend/src frontend/public/static"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

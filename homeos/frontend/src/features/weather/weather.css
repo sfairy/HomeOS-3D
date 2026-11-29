@@ -184,7 +184,7 @@
   color: var(--hos-text-secondary);
 }
 .wf-c-white {
-  color: #ffffff;
+  color: var(--hos-on-accent);
 }
 .wf-c-success {
   color: var(--set-success, #6ee7b7);
@@ -1293,7 +1293,7 @@
   color: var(--premium-accent-cyan, #22d3ee);
 }
 .weather-c-white {
-  color: #ffffff;
+  color: var(--hos-on-accent);
 }
 
 /* ── AQI 徽章 ── */

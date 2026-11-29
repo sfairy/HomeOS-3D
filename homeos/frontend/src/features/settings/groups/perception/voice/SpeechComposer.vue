@@ -23,7 +23,7 @@
       class="vsc-custom"
     >
       <label class="settings-form-label mb-1">{{ customLabel }}</label>
-      <textarea
+      <textarea aria-label="customPlaceholder"
         :value="customText"
         class="vsc-textarea"
         :rows="compact ? 2 : 3"

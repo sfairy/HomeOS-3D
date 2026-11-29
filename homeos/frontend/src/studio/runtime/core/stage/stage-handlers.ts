@@ -1398,6 +1398,10 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           host.idleRotationControl.activity(),
           host.idleIconVisibilityControl.activity(),
           host.idleFocusExitControl.activity()
+        // 配置编辑器只认文档裸 id，而舞台内部条目 id 在「设备」大类里带 `<deviceKind>:` 前缀
+        // （见 `collectModuleBindingsCore`）。回填前先换回舞台 id，否则「选中的是不是同一台
+        // 设备」判定恒为否：面板刚点开就被下一次配置关掉，标签选中态也永远点不亮。
+        const nextSelectedId = host.stageEntryId?.(data.selectedId || '') || data.selectedId || ''
         const isCameraChanged =
           // 配置窗口关过一次：舞台要丢掉上次编辑留下的取景，按新属性重新摆一次镜头。
           data.resetPreviewSession === true ||
@@ -1410,7 +1414,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
             host.options.floorSelection !== data.properties.floorSelection ||
             host.isEditing !== (data.editing === true) ||
             data.viewEditing === true ||
-            (host.isEditing && host.text !== (data.selectedId || ''))) &&
+            (host.isEditing && host.text !== nextSelectedId)) &&
           (host.exitFocusMode({
             immediate: true,
           }),
@@ -1426,13 +1430,13 @@ export function createHandleHostMessage(host: StageHandlersHost) {
         ;(data.resetPreviewSession === true ||
           data.editing !== true ||
           (editingSecurityKind !== 'lock' && editingSecurityKind !== 'window') ||
-          (host.text && host.text !== (data.selectedId || ''))) &&
+          (host.text && host.text !== nextSelectedId)) &&
           (host.selectedLockEntry = null),
           (host.options = structuredClone(data.properties)),
           (host.isEditing = data.editing === true),
           (host.selectedSecurityKind = editingSecurityKind),
           (host.isAwaitingFloorViewAdjust = data.viewEditing === true),
-          (host.text = data.selectedId || ''),
+          (host.text = nextSelectedId),
           (host.deviceStates = data.states || {}),
           host.syncAirConditionerHistory(),
           (host.isNavigationVisible = data.editorCanvas === true && !host.isEditing),
@@ -1782,6 +1786,9 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                         const followMarkerItem = host.findBindingById(data.id)
                                         if (followMarkerItem?.deviceKind !== 'vacuum') throw new Error('请选择扫地机。')
                                         host.focusMarkerById(data.id, 'edit', true)
+                                        // 与 `edit-light-camera` 同一条规则：会话没开成就不许把面板切到调整态。
+                                        if (host.panelDisplayMode !== 'edit' || host.focusedItemId !== data.id)
+                                          throw new Error('该设备还没同步到 3D 场景，请刷新预览后再调整视角。')
                                         const followCameraTarget =
                                           host.mountOptions.environmentModelPose(
                                             followMarkerItem.floorId,
@@ -1797,9 +1804,15 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                           true,
                                         )
                                       } else {
-                                        if (data.command === 'edit-light-camera')
+                                        if (data.command === 'edit-light-camera') {
                                           host.focusMarkerById(data.id, 'edit', true)
-                                        else {
+                                          // 聚焦没开成会话（条目还没同步进舞台 / 标记缺失）时不能静默成功：
+                                          // 宿主会据此把面板切到「调整视角」，随后投影、焦段都会被编辑会话
+                                          // 闸门拒绝，表现为「明明在调整，却提示请先进入视角调整」。
+                                          // 这里直接报错，面板就会留在未调整态，错误也指向真正的下一步。
+                                          if (host.panelDisplayMode !== 'edit' || host.focusedItemId !== data.id)
+                                            throw new Error('该设备还没同步到 3D 场景，请刷新预览后再调整视角。')
+                                        } else {
                                           if (data.command === 'preview-light-camera')
                                             host.focusMarkerById(data.id, 'preview')
                                           else {
@@ -1840,11 +1853,9 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                                   // 此时仍要保存，否则面板会停在「保存视角/取消调整」且毫无反馈。
                                                   if (!host.findBindingById(data.id))
                                                     throw new Error('找不到要保存视角的设备，请重新选择后再调整视角。')
-                                                  if (
-                                                    data.command !== 'save-light-camera' &&
-                                                    (host.panelDisplayMode !== 'edit' || data.id !== host.focusedItemId)
-                                                  )
-                                                    throw new Error('请先进入视角调整。')
+                                                  // 投影 / 焦段只重投影当前相机，不依赖编辑会话：面板已经
+                                                  // 在调整态时（预览刚刷新、舞台会话丢失）也必须能生效，
+                                                  // 否则会和面板状态自相矛盾（「请先进入视角调整」）。
                                                   data.command === 'focus-projection' &&
                                                     host.mountOptions.setCameraProjection(data.value),
                                                     data.command === 'focus-focal-length' &&

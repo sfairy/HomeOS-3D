@@ -219,6 +219,11 @@ class SetupGuard:
 
     def discard_file(self) -> None:
         """删除**本商店自动生成**的残留密钥文件。
+
+        与 :meth:`consume` 的差别只在「不消耗内存里的 token」：两者都在删同一个一次性
+        凭据文件，失败口径必须一致 —— 都留痕。旧实现这里静默 ``pass``，于是磁盘上
+        留着一份明文引导密钥而运维毫无线索（``consume`` 那条却会 WARNING，同一件事
+        两种口径本身就是隐患）。
         """
         try:
             if not self.path.is_file():
@@ -229,8 +234,10 @@ class SetupGuard:
                 return
             self.path.unlink()
             self.marker_path.unlink(missing_ok=True)
-        except (OSError, UnicodeError):
-            pass
+        except (OSError, UnicodeError) as exc:
+            # 文件可能已被外部删除（竞态），也可能权限/磁盘异常。两种情况都不该让启动失败，
+            # 但**必须**留痕：残留的是一份明文一次性凭据。
+            logger.warning("未能清理残留的引导密钥文件 %s（请手动检查）：%s", self.path, exc)
 
     def has_setup_privilege(self, request: Request, setup_token: str = "") -> bool:
         """本次请求是否有资格初始化（只判断，不抛错、不消耗限流配额）。

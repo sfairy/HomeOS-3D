@@ -1,7 +1,7 @@
 <template>
   <div ref="wrapRef" class="ss-wrap">
     <div class="ss-input-row">
-      <input
+      <input aria-label="placeholderText"
         ref="inputRef"
         :value="displayValue"
         :placeholder="placeholderText"

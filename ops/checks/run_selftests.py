@@ -91,6 +91,7 @@ MODULES: tuple[str, ...] = (
     "security_selftest",
     "socketio_origin_selftest",
     "media_ticket_selftest",
+    "interaction3d_media_binding_selftest",
     "command_proxy_selftest",
     "voice_device_selftest",
 )

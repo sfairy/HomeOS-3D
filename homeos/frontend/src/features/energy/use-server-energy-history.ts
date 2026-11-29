@@ -7,16 +7,31 @@
  * 转成与属性列表相同的条目形状，交给原有解析器复用，避免两套渲染逻辑。
  *
  * 口径取舍：
- * - 服务端只有「用量」，没有分时电价与费用；调用方会把同日属性条目的费用字段合并进来，
- *   所以这里只负责用量与日期。
+ * - 服务端除了「用量」，还会按 ``pricing`` 分区给电（``unit == kWh``）逐点算出费用；
+ *   这里必须把 ``cost`` 一起带进条目，否则月视图的「费用」列/曲线恒为 0。燃气与水
+ *   服务端不给费用（按电价算会得到看似合理的错数），条目里不写 ``cost`` —— 用属性条目
+ *   合并时 ``undefined`` 会盖掉属性里的费用字段。
  * - 服务端不可用（未登录 / 未授权 / 表还没数据）时保持空数组，弹窗继续用 HA 属性，
  *   不抛错、不阻塞弹窗打开。
  */
 import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
-import { getEnergyHistory } from '@/domain/api/energy'
+import { getEnergyHistory, type EnergyHistoryPoint } from '@/domain/api/energy'
 
 /** 与属性列表同形状的原始条目（交给 parseDayItem / parseMonthItem 解析）。 */
 export type ServerListItems = Record<string, unknown>[]
+
+/**
+ * 服务端曲线点 → 弹窗条目。
+ *
+ * ``cost`` 只在服务端给出有限数值时写入：非电（燃气/水）的 ``cost`` 是 ``null``，若写成
+ * ``cost: undefined``，``preferServerList`` 的 ``{...属性, ...服务端}`` 会把它盖到属性条目
+ * 原有的费用字段上，列表会重新变回 ``--``。
+ */
+function toServerItem(point: EnergyHistoryPoint, dateKey: 'day' | 'month'): Record<string, unknown> {
+  const item: Record<string, unknown> = { [dateKey]: point.date, usage: point.value }
+  if (typeof point.cost === 'number' && Number.isFinite(point.cost)) item.cost = point.cost
+  return item
+}
 
 export interface ServerEnergyLists {
   dayItems: Ref<ServerListItems>
@@ -64,10 +79,8 @@ export function useServerEnergyHistory(enabled: Ref<boolean>, unit: Ref<string>)
       // 燃气与水的解析器只认 `usage` / `cycleTotalVolume`，拿电名字写进去等于让燃气卡
       // 把每一天都解析成 0（日历重新变回整片 `--`）。合并属性条目时另一个后果更隐蔽 ——
       // 属性里那份 `usage` 会盖住同一条目的服务端数值，日期来自服务端、用量来自上个月。
-      dayItems.value =
-        monthly.source === 'empty' ? [] : monthly.series.map((point) => ({ day: point.date, usage: point.value }))
-      monthItems.value =
-        yearly.source === 'empty' ? [] : yearly.series.map((point) => ({ month: point.date, usage: point.value }))
+      dayItems.value = monthly.source === 'empty' ? [] : monthly.series.map((point) => toServerItem(point, 'day'))
+      monthItems.value = yearly.source === 'empty' ? [] : yearly.series.map((point) => toServerItem(point, 'month'))
       // 费用与单位只在服务端有数据时采用：空表时保持 null，弹窗回退到属性里的单价。
       cost.value = monthly.cost ?? null
       costEstimated.value = monthly.costEstimated === true

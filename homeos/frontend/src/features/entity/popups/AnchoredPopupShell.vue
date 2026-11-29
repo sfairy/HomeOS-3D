@@ -5,7 +5,7 @@
     v-if="centered"
     ref="shellRef"
     role="dialog"
-    :aria-modal="trapFocus ? 'true' : undefined"
+    :aria-modal="trapActive ? 'true' : undefined"
     :aria-label="ariaLabel || undefined"
     :class="innerClasses"
     :style="innerStyle"
@@ -32,7 +32,7 @@
     <div
       ref="shellRef"
       role="dialog"
-      :aria-modal="trapFocus ? 'true' : undefined"
+      :aria-modal="trapActive ? 'true' : undefined"
       :aria-label="ariaLabel || undefined"
       :class="wrapperClasses"
       v-bind="passthroughAttrs"
@@ -71,6 +71,9 @@ import { useEntityPopupAnchor } from '@/domain/entity/popup/use-entity-popup-anc
 import { useKeepAliveGate } from '@/kernel/ui/use-keep-alive-gate'
 import { installPopupHistoryGuard } from '@/kernel/ui/use-popup-history-guard'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
+import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
+import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 
 // 关闭 inheritAttrs，attrs 由 passthroughAttrs 手动透传到 wrapper
 defineOptions({ inheritAttrs: false })
@@ -109,12 +112,26 @@ const props = defineProps({
   ariaLabel: { type: String, default: '' },
   /** 可访问性：启用焦点陷阱与 Escape 关闭（默认开启） */
   trapFocus: { type: Boolean, default: true },
+  /**
+   * 是否以「模态」方式呈现。
+   *
+   * 不传时跟随 `centered`：居中渲染是列表/详情页里的真弹窗（背景该被隔离），
+   * 锚定在设备磁贴旁的是**弹层（popover）**——它从磁贴长出来，背景仍是用户
+   * 正在操作的内容，声明 `aria-modal` 会让读屏谎称「背景不可用」。
+   * 因此只有模态态才取滚动锁、隔离背景、并且对读屏声明 aria-modal。
+   */
+  modal: { type: Boolean, default: undefined },
 })
 
 const emit = defineEmits(['close'])
 
 // 上层可通过 provide('entityPopupCentered', true) 切换为居中内联模式
 const centered = inject('entityPopupCentered', false)
+
+/** 模态判定：显式 `modal` 优先，否则居中模式即模态。 */
+const isModal = computed(() => (props.modal === undefined ? Boolean(centered) : props.modal))
+/** 当前是否需要接管焦点（模态 + trapFocus）。 */
+const trapActive = computed(() => isModal.value && props.trapFocus)
 
 // 计算锚点定位：useAnchor 标识是否使用 fixed 锚点；anchorStyle 为 wrapper 定位样式；
 // popupClass 为根据方位/翻转结果附加的类名集合；arrowStyle 为箭头位置样式
@@ -172,13 +189,28 @@ let previousFocus = null
 let releasePopupHistory = null
 
 const FOCUSABLE_SELECTOR = 'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])'
+/** 初始焦点优先落在这类元素上：用户打开弹窗首先想操作的就是它们。 */
+const PREFERRED_FOCUS_SELECTOR = 'input:not([type="hidden"]), textarea, select, [autofocus]'
+
+/**
+ * 模态态的生命周期接线。
+ *
+ * 三件事必须一起做，缺一个就只是「看起来像模态」：
+ * - 背景 `inert`：读屏不再念到背后内容、指针也点不到；
+ * - 滚动锁：长弹窗打开时背景不会跟着滚；
+ * - Esc 走全局层级栈：嵌套浮层时只关最上面那层。
+ */
+const inertState = computed(() => trapActive.value)
+useBackgroundInert(shellRef, inertState)
+useBodyScrollLock(inertState, 'AnchoredPopupShell')
+// Esc 只跟 trapFocus 走，不跟模态走：锚定弹层（非模态）同样应能按 Esc 关闭，
+// 这是它此前的行为，不能因为改成「模态才接管」而退化。
+useEscLayer(
+  computed(() => props.trapFocus),
+  () => emit('close'),
+)
 
 function handleShellKeydown(e) {
-  if (e.key === 'Escape' && props.trapFocus) {
-    e.stopPropagation()
-    emit('close')
-    return
-  }
   if (e.key !== 'Tab' || !props.trapFocus) return
   const root = shellRef.value
   if (!root) return
@@ -209,11 +241,22 @@ onMounted(() => {
   // 允许整体接收焦点（focus()），但不进入 Tab 序列
   root.setAttribute('tabindex', '-1')
   root.addEventListener('keydown', handleShellKeydown)
-  // 延迟聚焦，避免打断上层渲染动画/自动聚焦逻辑
+  // 延迟聚焦，避免打断上层渲染动画/自动聚焦逻辑。
+  // 顺序：优先可输入控件 → 容器内首个可聚焦元素 → 容器自身。
+  // 直接 focus 容器会让键盘用户多按一次 Tab 才进内容，这是本组件此前的实际表现。
   requestAnimationFrame(() => {
-    if (root.isConnected && !root.contains(document.activeElement)) {
-      root.focus({ preventScroll: true })
+    if (!root.isConnected || root.contains(document.activeElement)) return
+    const preferred = root.querySelector(PREFERRED_FOCUS_SELECTOR)
+    if (preferred instanceof HTMLElement && preferred.offsetParent !== null) {
+      preferred.focus({ preventScroll: true })
+      return
     }
+    const firstFocusable = Array.from(root.querySelectorAll(FOCUSABLE_SELECTOR)).find((el) => el.offsetParent !== null)
+    if (firstFocusable) {
+      firstFocusable.focus({ preventScroll: true })
+      return
+    }
+    root.focus({ preventScroll: true })
   })
 })
 

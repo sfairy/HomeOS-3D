@@ -578,6 +578,7 @@ async function unconfirm(item) {
 
 /** 别名只走 /aliases：不再顺带重写确认状态。 */
 async function saveAliases(item, aliases) {
+  if (saving.value) return
   saving.value = item.entityId
   try {
     await setDeviceProfileAliases(item.entityId, aliases)

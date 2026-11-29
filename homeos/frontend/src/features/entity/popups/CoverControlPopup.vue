@@ -40,7 +40,7 @@
         </div>
       </div>
       <div class="slider-row">
-        <input
+        <input aria-label="开合度"
           type="range"
           min="0"
           max="100"

@@ -41,7 +41,7 @@
           </div>
           <div class="settings-form-grid__span-2">
             <label class="settings-form-label mb-1.5">搜索</label>
-            <input
+            <input aria-label="搜索"
               v-model="search"
               class="settings-field"
               type="text"

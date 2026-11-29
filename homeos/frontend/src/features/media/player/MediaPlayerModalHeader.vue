@@ -70,7 +70,7 @@
               </button>
             </div>
             <div v-if="hasTts" class="media-modal__menu-tts">
-              <input
+              <input aria-label="'输入播报文字...'"
                 v-model="ttsText"
                 type="text"
                 class="media-modal__tts-input"

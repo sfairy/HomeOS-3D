@@ -52,7 +52,7 @@
         @change="commitNumberDraft"
         @blur="commitNumberDraft"
       />
-      <input
+      <input :aria-label="field.isMasked ? '已设置，输入新值覆盖' : '留空表示不设置'"
         v-else-if="field.type === 'password'"
         :id="inputId"
         :value="fieldValue"
@@ -68,7 +68,7 @@
         :input-id="inputId"
         v-model="fieldValue"
       />
-      <textarea
+      <textarea :aria-label="'结构化配置（JSON 格式）'"
         v-else-if="allowObject && field.type === 'object'"
         :id="inputId"
         v-model="fieldValue"
@@ -76,7 +76,7 @@
         :placeholder="'结构化配置（JSON 格式）'"
         class="params-cell-input font-mono text-xs min-h-[120px]"
       />
-      <input
+      <input :aria-label="'逗号分隔多个值'"
         v-else-if="field.type === 'array'"
         :id="inputId"
         v-model="fieldValue"

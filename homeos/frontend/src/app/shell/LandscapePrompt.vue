@@ -43,12 +43,14 @@ import { ref } from 'vue'
 import { useLandscapePrompt } from '@/kernel/ui/use-landscape-prompt'
 import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 
 const { visible, locking, hint, requestLandscape, dismiss } = useLandscapePrompt()
 
 const promptRef = ref<HTMLElement | null>(null)
 useFocusTrap(promptRef, visible)
 useBackgroundInert(promptRef, visible)
+useBodyScrollLock(visible, 'LandscapePrompt')
 </script>
 
 <style scoped>

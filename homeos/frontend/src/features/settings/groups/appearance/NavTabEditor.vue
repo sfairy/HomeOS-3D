@@ -214,6 +214,7 @@ import {
   ScrollText,
   Bell,
   Activity,
+  Workflow,
   LayoutDashboard,
 } from '@lucide/vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
@@ -239,6 +240,7 @@ const layoutStore = useLayoutStore()
 const CORE_NAV_TABS = [
   { id: 'devices', label: '设备', path: '/devices', icon: Smartphone, accent: '#64D2FF' },
   { id: 'security', label: '安防', path: '/security', icon: ShieldCheck, accent: '#FF375F' },
+  { id: 'linkage', label: '联动', path: '/linkage', icon: Workflow, accent: '#fbbf24' },
   { id: 'events', label: '事件', path: '/events', icon: ScrollText, accent: '#38bdf8' },
   { id: 'notifications', label: '通知', path: '/notifications', icon: Bell, accent: '#f472b6' },
   {
@@ -246,7 +248,7 @@ const CORE_NAV_TABS = [
     label: '地震',
     path: '/earthquake-history',
     icon: Activity,
-    accent: '#fbbf24',
+    accent: '#f0c48a',
   },
 ]
 

@@ -14,9 +14,12 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from datetime import UTC, datetime
 from typing import Any
+
+logger = logging.getLogger("homeos.ha.weather")
 
 from .client import HAClient, HAClientError
 from ....platform.core.ha.ha_errors import forecast_invalid, forecast_missing, forecast_unavailable
@@ -194,11 +197,15 @@ async def read_weather_forecast(
     payload['forecast'] = normalize_forecast(rows, selected)
     payload['status'] = 'ok' if payload['forecast'] else 'empty'
     # ``today`` 必须按**预报自身时区**生成：HA 的 datetime 带 +08:00，用 UTC 算"今天"
-    # 会让凌晨的预报错位一天，前端就会把昨天标成"今天"。
+    # 会让凌晨的预报错位一天。
+    #
+    # 注意：本仓库内**没有任何消费方**读这个字段（前端 / shared 类型都没有），它是给
+    # 外部 API 客户端预留的。解析失败时不写该字段（响应里干脆没有这个键），因此下面
+    # 留一条 debug：真出现消费方时，"字段缺失" 才有线索可查。
     first_datetime = payload['forecast'][0].get('datetime') if payload['forecast'] else None
     if isinstance(first_datetime, str):
         try:
             payload['today'] = datetime.now(datetime.fromisoformat(first_datetime).tzinfo).isoformat()
         except ValueError:
-            pass
+            logger.debug('预报首日的 datetime 无法解析，本次不返回 today: %r', first_datetime)
     return payload

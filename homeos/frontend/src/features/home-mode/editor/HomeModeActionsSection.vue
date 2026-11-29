@@ -215,7 +215,7 @@
                   <template v-if="act.kind === 'notify'">
                     <div class="hm-action-card__field">
                       <label class="hm-field__label">{{ '通知文案' }}</label>
-                      <input
+                      <input aria-label="'模式已切换'"
                         v-model="act.entity_id"
                         type="text"
                         :placeholder="'模式已切换'"
@@ -308,7 +308,7 @@
                       </div>
                       <div class="hm-action-card__field hm-action-card__field--delay">
                         <label class="hm-field__label">{{ '延迟(ms)' }}</label>
-                        <input
+                        <input aria-label="'0'"
                           v-model.number="act.delay"
                           type="number"
                           min="0"
@@ -332,7 +332,7 @@
                       <ChevronDown :class="['w-3.5 h-3.5', advancedMap[aidx] && 'rotate-180']" />
                     </button>
                     <div v-show="advancedMap[aidx]" class="hm-action-card__advanced-body">
-                      <textarea
+                      <textarea aria-label="服务数据（JSON）"
                         v-model="act.service_data"
                         rows="3"
                         placeholder='{"brightness_pct": 80}'

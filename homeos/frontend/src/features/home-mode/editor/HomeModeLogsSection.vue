@@ -100,7 +100,7 @@
               <div v-if="row.results?.length" class="hm-log-card__results">
                 <div
                   v-for="(res, rIdx) in row.results"
-                  :key="rIdx"
+                  :key="res.entityId ?? res.entity_id ?? rIdx"
                   :class="[
                     'hm-log-result-row',
                     res.success ? 'hm-log-result-row--ok' : 'hm-log-result-row--fail',

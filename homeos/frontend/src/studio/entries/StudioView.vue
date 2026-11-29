@@ -381,7 +381,7 @@ onBeforeUnmount(() => {
                             type="button">导入</button><button id="toggle-background" type="button"
                             disabled>隐藏</button><button id="remove-plan" type="button"
                             disabled>移除</button></div>
-                </div> <input id="plan-file" type="file"
+                </div> <input aria-hidden="true" tabindex="-1" id="plan-file" type="file"
                     accept=".png,.jpg,.jpeg,.webp,.svg,.bmp,.gif,image/png,image/jpeg,image/webp,image/svg+xml,image/bmp,image/gif"
                     hidden>
                 <div id="background-import-error" class="background-import-error" hidden>

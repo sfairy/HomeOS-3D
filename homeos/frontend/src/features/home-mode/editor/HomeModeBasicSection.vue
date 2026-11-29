@@ -8,7 +8,7 @@
       <div class="hm-form-grid hm-form-grid--basic">
         <div class="hm-field hm-field--name">
           <label class="hm-field__label">{{ '模式名称' }}</label>
-          <input
+          <input aria-label="'如：回家模式'"
             v-model="activeDraft.name"
             type="text"
             class="hm-field__input"
@@ -53,7 +53,7 @@
         </div>
         <div class="hm-field hm-field--priority">
           <label class="hm-field__label">{{ '触发优先级' }}</label>
-          <input
+          <input aria-label="'50'"
             v-model.number="activeDraft.priority"
             type="number"
             min="0"
@@ -66,7 +66,7 @@
         </div>
         <div class="hm-field hm-field--priority">
           <label class="hm-field__label">{{ '自动回落（分钟）' }}</label>
-          <input
+          <input aria-label="'0'"
             v-model.number="activeDraft.settleMinutes"
             type="number"
             min="0"

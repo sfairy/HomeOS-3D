@@ -36,7 +36,7 @@
             </button>
           </div>
           <div class="ef-icon-picker__custom">
-            <input
+            <input aria-label="'自定义 emoji'"
               :value="modelValue"
               class="ef-icon-picker__input"
               maxlength="8"

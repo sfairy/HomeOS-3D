@@ -168,6 +168,8 @@
 </template>
 
 <script setup lang="ts">
+// 设备域共享主题样式：与列表页共用同一模块，构建后只保留一份 CSS 副本。
+import './devices-theme-loader'
 import { nextTick } from 'vue'
 import { ChevronLeft, Cpu } from '@lucide/vue'
 import ListPageHero from '@/kernel/ui/list-page/ListPageHero.vue'
@@ -260,9 +262,4 @@ function focusDetailTab(tabId: string, frames = 8) {
 }
 </script>
 
-<style>
-/* 与 DevicesPage 共用：卡片/指标栅格/概览布局。样式本体在 device 域内，
-   列表页与详情页各自引入同一份，跳转/刷新任一页都能拿到完整样式。 */
-@import './devices-theme.css';
-</style>
 <style scoped src="./device-detail-page.css"></style>

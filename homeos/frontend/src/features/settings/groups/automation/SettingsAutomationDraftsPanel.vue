@@ -21,6 +21,9 @@
 
     <div v-if="error" class="draft-alert draft-alert--danger" role="alert">{{ error }}</div>
 
+    <!-- 已生效的自动化：discover 接口的总览，放在草案列表之前 —— 用户先想知道「现在有什么在跑」 -->
+    <SettingsActiveAutomationsSection ref="activeAutomations" />
+
     <div v-if="drafts.length" class="draft-intro">
       <span class="draft-intro__label">{{ '预览' }}</span>
       <span>
@@ -259,6 +262,7 @@ import { defineAsyncComponent, onActivated, onBeforeUnmount, onDeactivated, onMo
 import { Info, ListChecks, Play, Plus, RefreshCw, ShieldAlert, Timer, TriangleAlert, Upload, X } from '@lucide/vue'
 import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
+import SettingsActiveAutomationsSection from '@/features/settings/groups/automation/SettingsActiveAutomationsSection.vue'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import {
   applyAutomationDraft,
@@ -269,6 +273,26 @@ import {
   splitAutomationDraft,
 } from '@/domain/api/automation'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
+// 判定类逻辑（能否落地 / 冲突计数 / 确认文案）与联动中心共用同一份，
+// 两处各写一遍会让同一个草案在两个页面显示不同的可用性。
+import {
+  actionService,
+  applyConfirmMessage,
+  canApply,
+  canEditTargets,
+  canSplit,
+  conflictText,
+  conflictsOf,
+  draftTitle,
+  highRisk,
+  landingReason,
+  resolvedTargets,
+  runtimeImpact,
+  targetDomain,
+  targetsOf,
+  triggerText,
+  triggersOf,
+} from '@/features/settings/groups/automation/draft-actions'
 
 /** 实体选择器按需加载：它只在点「添加设备」时才需要。 */
 const EntityPickModal = defineAsyncComponent(async () => (await import('@/features/entity')).EntityPickModal)
@@ -277,8 +301,6 @@ defineProps({ activeTab: { type: String, default: 'automation-drafts' } })
 
 const POLL_INTERVAL_MS = 20_000
 const EXPIRING_SOON_MS = 5 * 60_000
-/** 本机计划任务能够承载的触发类型（与后端 landing / scheduler 保持一致）。 */
-const LANDABLE_TRIGGERS = new Set(['time', 'cron'])
 const STATUS_META = {
   READY: { label: '待确认', tone: 'ready' },
   CLARIFYING: { label: '待补充', tone: 'clarifying' },
@@ -290,6 +312,9 @@ const STATUS_META = {
 }
 
 const chrome = useChromeStore()
+
+/** 「已生效的自动化」区块：页面头部的刷新会连带刷新它（见 load）。 */
+const activeAutomations = ref(null)
 const loading = ref(false)
 const error = ref('')
 const drafts = ref([])
@@ -339,28 +364,6 @@ function isExpiringSoon(draft) {
   return Number.isFinite(remaining) && remaining > 0 && remaining <= EXPIRING_SOON_MS
 }
 
-function draftTitle(draft) {
-  return draft.preview?.intentSummary || draft.rawPrompt || '未命名草案'
-}
-
-function targetsOf(draft) {
-  return draft.preview?.targetEntities || []
-}
-
-function triggersOf(draft) {
-  const spec = draft.preview?.triggerAndConditionSpec
-  if (!spec) return []
-  if (Array.isArray(spec.triggers) && spec.triggers.length) return spec.triggers
-  return [spec]
-}
-
-function triggerText(draft) {
-  const lines = triggersOf(draft)
-    .map((item) => item?.description || [item?.type, item?.at].filter(Boolean).join(' '))
-    .filter(Boolean)
-  return lines.join('；') || '未指定触发条件'
-}
-
 function timezoneOf(draft) {
   return draft.preview?.triggerAndConditionSpec?.timezone || ''
 }
@@ -369,21 +372,6 @@ function modeOf(draft) {
   const mode = draft.preview?.triggerAndConditionSpec?.mode
   if (!mode || mode === 'single') return ''
   return mode === 'restart' ? '可重复触发' : `模式 ${mode}`
-}
-
-function conditionText(draft) {
-  const spec = draft.preview?.triggerAndConditionSpec
-  if (!spec) return ''
-  const parts = []
-  if (spec.forDuration) parts.push(`持续 ${spec.forDuration}`)
-  if (Array.isArray(spec.conditions) && spec.conditions.length) {
-    parts.push(`${spec.conditions.length} 条前置条件`)
-  }
-  return parts.join(' · ')
-}
-
-function actionService(draft) {
-  return draft.spec?.action?.service || ''
 }
 
 function actionData(draft) {
@@ -396,28 +384,8 @@ function actionData(draft) {
   }
 }
 
-function runtimeImpact(draft) {
-  return draft.preview?.runtimeAndRestartImpact || []
-}
-
-function highRisk(draft) {
-  return draft.preview?.highRisk || []
-}
-
-function conflictsOf(draft, kind) {
-  return draft.preview?.conflictAndBlindspotReport?.[kind] || []
-}
-
 function hasDetails(draft) {
   return conflictsOf(draft, 'unknown').length > 0 || runtimeImpact(draft).length > 0
-}
-
-function conflictText(item) {
-  if (!item || typeof item !== 'object') return String(item || '')
-  if (item.reason) return item.reason
-  // 冲突对象只印名字：`entityId` 是技术标识，用户读不出是哪台设备。
-  const label = item.existingName || item.name || item.refs?.join('、')
-  return label ? `${label}（${item.kind || item.source || '未知来源'}）` : item.kind || '未知冲突'
 }
 
 /**
@@ -427,53 +395,6 @@ function conflictText(item) {
  * 多台同域设备是允许的（到点逐个下发）。后端在预览里直接给出 `landing` 结论，前端只用它
  * 决定「按钮可点 / 显示原因」；老数据没有该字段时才回退到本地判断。
  */
-function landingReason(draft) {
-  const landing = draft.preview?.landing
-  if (landing && typeof landing.available === 'boolean') {
-    return landing.available ? '' : landing.reason || '这份草案暂时无法生成计划任务。'
-  }
-  // 老数据没有 landing 字段：按本地规则逐项判断，顺序与后端一致
-  return targetIssue(draft) || actionIssue(draft) || triggerIssue(draft)
-}
-
-function targetIssue(draft) {
-  const resolved = targetsOf(draft).filter((target) => target.entityId)
-  if (!resolved.length) return '草案还没有解析出目标设备，暂时无法生成计划任务。'
-  const domain = targetDomain(draft)
-  const mismatched = resolved.find((target) => target.entityId.split('.', 1)[0] !== domain)
-  if (mismatched && domain !== 'homeassistant') {
-    return `动作域 ${domain} 与目标设备 ${mismatched.entityId} 不一致，请把不同域的设备拆成多条规则。`
-  }
-  return ''
-}
-
-function actionIssue(draft) {
-  const service = actionService(draft)
-  return service && service.includes('.') ? '' : '草案的动作缺少设备域（需要「域.服务」），无法生成计划任务。'
-}
-
-function triggerIssue(draft) {
-  const triggers = triggersOf(draft)
-  if (triggers.length !== 1) return '计划任务只支持一个触发条件；请让管家精简这份草案。'
-  const type = triggers[0]?.type || 'time'
-  return LANDABLE_TRIGGERS.has(type) ? '' : `「${type}」类型的触发暂不支持生成计划任务（当前支持每天 / 每周定时）。`
-}
-
-function canApply(draft) {
-  return draft.status === 'READY' && !landingReason(draft)
-}
-
-/** 目标设备可编辑的状态：待确认 / 待补充（已拦截的草案不允许绕过风险改回可用）。 */
-function canEditTargets(draft) {
-  return draft.status === 'READY' || draft.status === 'CLARIFYING'
-}
-
-/** 选择器只看动作所属的设备域：light.turn_off 的草案不该把开关加进来。 */
-function targetDomain(draft) {
-  const service = actionService(draft)
-  return service.includes('.') ? service.split('.', 1)[0] : 'other'
-}
-
 function openPicker(draft) {
   const domain = targetDomain(draft)
   picker.value = {
@@ -536,15 +457,6 @@ async function removeTarget(draft, target) {
   await saveTargets(draft.draftId, remaining, `已移除「${label}」`)
 }
 
-/** 多目标草案：可以机械拆成每个目标一条（可选，不是落地前提）。 */
-function canSplit(draft) {
-  return draft.status === 'READY' && resolvedTargets(draft) > 1
-}
-
-function resolvedTargets(draft) {
-  return targetsOf(draft).filter((target) => target.entityId).length
-}
-
 function landingHint(draft) {
   // 待补充的草案也把原因说清楚，否则只剩一个「待补充」标签无从下手
   if (draft.status !== 'READY' && draft.status !== 'CLARIFYING') return ''
@@ -559,6 +471,9 @@ function landingHint(draft) {
 
 async function load({ silent = false } = {}) {
   if (!silent) loading.value = true
+  // 页面头部那一个「刷新」要刷新整页：草案列表 + 下方「已生效的自动化」。
+  // 两处各有按钮时用户会只点一个、以为已经全刷过了。
+  const activeReload = activeAutomations.value?.reload?.()
   try {
     const { data } = await listAutomationDrafts()
     drafts.value = data?.items || []
@@ -568,6 +483,8 @@ async function load({ silent = false } = {}) {
   } finally {
     if (!silent) loading.value = false
   }
+  // 等它一起收尾，避免按钮先停转、下方区块还在读。
+  if (activeReload) await activeReload.catch(() => undefined)
 }
 
 async function discard(draft) {
@@ -587,20 +504,6 @@ async function discard(draft) {
   } finally {
     discardingId.value = ''
   }
-}
-
-function applyConfirmMessage(draft) {
-  const parts = [triggerText(draft)]
-  const targets = targetsOf(draft)
-    .map((target) => target.name || '未解析目标')
-    .filter(Boolean)
-  if (targets.length) parts.push(`目标：${targets.join('、')}`)
-  if (actionService(draft)) parts.push(`动作：${actionService(draft)}`)
-  if (targets.length > 1) parts.push(`到点会依次控制 ${targets.length} 台设备`)
-  const certain = conflictsOf(draft, 'certain')
-  if (certain.length) parts.push(`注意：与 ${certain.length} 条已有规则存在确定性冲突。`)
-  parts.push('确认后会创建一条本机计划任务，可随时在计划任务里停用或删除。')
-  return parts.filter(Boolean).join('；')
 }
 
 async function splitDraft(draft) {

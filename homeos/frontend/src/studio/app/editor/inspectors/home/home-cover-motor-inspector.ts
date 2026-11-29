@@ -9,6 +9,7 @@ import { findComponent as findComponent2 } from '../../component-tree'
 import { documentSignature as documentSignature2 } from '../../editor'
 import { componentLabel as componentLabel2 } from '../../editor'
 import { clampNumber as clampNumber2, roundField as roundField2 } from '../../editor'
+import { clampCameraFocalLength } from '../../../../authoring/scene/studio-camera-constraints'
 import {
   setInspectorToggle as setInspectorToggle2,
   iconButtonEffectInspectorLayer as iconButtonEffectInspectorLayer2,
@@ -511,7 +512,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         cameraModeButtonElement.setAttribute('aria-pressed', String(isCameraModeActive))
     }
     ;(ctx.floorplanAutoDiagramFocalLengthInputElement.value = roundField2(
-      clampNumber2(Number(diagramProperties.cameraFocalLength || 50), 18, 120),
+      clampCameraFocalLength(diagramProperties.cameraFocalLength),
     )),
       (ctx.floorplanAutoDiagramFocalLengthInputElement.disabled = cameraModeValue !== 'perspective' || !isPreviewReady),
       (ctx.floorplanAutoDiagramRotateTopButtonElement.disabled = cameraViewMode !== 'top' || !isPreviewReady),

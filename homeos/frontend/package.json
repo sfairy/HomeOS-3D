@@ -15,7 +15,7 @@
     "preview": "vite preview",
     "lint": "bun run --cwd ../.. lint",
     "lint:ci": "bun run --cwd ../.. lint && node ../../ops/lib/check-css-syntax.mjs",
-    "check:css": "node ../../ops/lib/check-css-syntax.mjs",
+    "check:css": "node ../../ops/lib/check-css-syntax.mjs src public/static",
     "typecheck": "node ../../ops/lib/run-vue-tsc.mjs -p tsconfig.json --noEmit",
     "sync:three": "node scripts/build-three-vendor.mjs",
     "sync:three:check": "node scripts/build-three-vendor.mjs --check",

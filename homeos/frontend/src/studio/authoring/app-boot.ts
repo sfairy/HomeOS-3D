@@ -399,7 +399,6 @@ import {
   computeVisibleHeight as computeVisibleHeightImpl,
   adjustFrameSize as adjustFrameSizeImpl,
   computeFrameSize as computeFrameSizeImpl,
-  computeOrthoFrameSize as computeOrthoFrameSizeImpl,
   resolveFrameSize as resolveFrameSizeImpl,
   saveCameraView as saveCameraViewImpl,
   applyCameraSnapshot as applyCameraSnapshotImpl,
@@ -654,6 +653,7 @@ import { SameOriginDRACOLoader as SameOriginDRACOLoader2 } from './export/draco-
 import { createModelAssetLoader as createModelAssetLoader2 } from './loaders/model-asset-loader'
 
 import { clamp as clamp2, distance as distance2 } from './plan/geometry'
+import { clampCameraFocalLength } from './scene/studio-camera-constraints'
 
 import {
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
@@ -1067,9 +1067,6 @@ export function bootStudio(): void {
         },
         get computeFrameSize() {
           return computeFrameSize
-        },
-        get computeOrthoFrameSize() {
-          return computeOrthoFrameSize
         },
         get computeRenderPixelRatio() {
           return computeRenderPixelRatio
@@ -2854,7 +2851,6 @@ export function bootStudio(): void {
       const computeVisibleHeight = (...args: any[]): any => (computeVisibleHeightImpl as any)(studioRuntime, ...args)
       const adjustFrameSize = (...args: any[]): any => (adjustFrameSizeImpl as any)(studioRuntime, ...args)
       const computeFrameSize = (...args: any[]): any => (computeFrameSizeImpl as any)(studioRuntime, ...args)
-      const computeOrthoFrameSize = (...args: any[]): any => (computeOrthoFrameSizeImpl as any)(studioRuntime, ...args)
       const resolveFrameSize = (...args: any[]): any => (resolveFrameSizeImpl as any)(studioRuntime, ...args)
       const saveCameraView = (...args: any[]): any => (saveCameraViewImpl as any)(studioRuntime, ...args)
       const applyCameraSnapshot = (...args: any[]): any => (applyCameraSnapshotImpl as any)(studioRuntime, ...args)
@@ -5059,8 +5055,8 @@ export function bootStudio(): void {
           const cameraProjectionMode =
             cameraModeOptionRow.dataset.cameraMode === 'perspective' ? 'perspective' : 'orthographic'
           cameraProjectionMode !== getCameraMode() &&
+            // cameraMode 由 `setCameraMode` 写（唯一真源），这里不再预赋值。
             (appCtx.pendingRuntimeSettings || deselectAll(),
-            (cameraSettings().cameraMode = cameraProjectionMode),
             setCameraMode(cameraProjectionMode),
             // 投影切到正交时焦段无效，输入框必须一起置灰（否则用户改了没反应）。
             syncCameraFocalAvailability(cameraProjectionMode),
@@ -5095,10 +5091,8 @@ export function bootStudio(): void {
         })
       for (const cameraPresetButtonFocalLengthInput of cameraFocalLengthControls)
         cameraPresetButtonFocalLengthInput.addEventListener('change', () => {
-          const clampedFocalLength = clamp2(
+          const clampedFocalLength = clampCameraFocalLength(
             finite2(cameraPresetButtonFocalLengthInput.value, getCameraFocalLength()),
-            18,
-            120,
           )
           for (const focalLengthInputField of cameraFocalLengthControls)
             focalLengthInputField.value = String(Math.round(clampedFocalLength))

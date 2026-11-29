@@ -29,7 +29,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">空调 / 浴霸实体</span><button id="air-conditioner-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="air-conditioner-entity-menu" class="inspector-picker-menu" hidden><input
+                        <div id="air-conditioner-entity-menu" class="inspector-picker-menu" hidden><input aria-label="搜索 climate 或 fan 实体"
                                 id="air-conditioner-entity-search" type="search" placeholder="搜索 climate 或 fan 实体"
                                 autocomplete="off">
                             <div id="air-conditioner-entity-options" class="inspector-entity-options" role="listbox">
@@ -199,7 +199,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">实时地图实体</span><button id="vacuum-map-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="vacuum-map-entity-menu" class="inspector-picker-menu" hidden><input
+                        <div id="vacuum-map-entity-menu" class="inspector-picker-menu" hidden><input aria-label="搜索实体名称或 ID"
                                 id="vacuum-map-entity-search" type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                             <div id="vacuum-map-entity-options" class="inspector-entity-options" role="listbox"></div>
                         </div>

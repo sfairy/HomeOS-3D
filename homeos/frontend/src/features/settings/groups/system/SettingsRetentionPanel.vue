@@ -110,7 +110,7 @@
         <div class="retention-batch">
           <span class="retention-batch__label">{{ '批量设置全部表保留天数' }}</span>
           <div class="retention-batch__control">
-            <input
+            <input aria-label="批量保留天数"
               v-model.number="batchDays"
               type="number"
               min="1"
@@ -156,7 +156,7 @@
             </div>
             <div class="retention-table__cell">
               <div class="retention-table__input-wrap">
-                <input
+                <input aria-label="该表保留天数"
                   v-model.number="draft[row.key]"
                   type="number"
                   min="1"

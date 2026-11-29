@@ -297,7 +297,7 @@ async function submitWithdraw() {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(item, index) in items" :key="index">
+                <tr v-for="(item, index) in items" :key="item.id ?? item.createdAt ?? index">
                   <template v-if="kind === 'ledger'">
                     <td>{{ formatDate(item.createdAt) }}</td>
                     <td>{{ LABELS[item.kind || ''] || item.kind }}</td>

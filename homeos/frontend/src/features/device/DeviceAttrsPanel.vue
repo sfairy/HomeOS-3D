@@ -19,7 +19,7 @@
         </div>
         <div class="device-attrs-tab__search-wrap">
           <Search class="device-attrs-tab__search-icon w-3.5 h-3.5" />
-          <input
+          <input aria-label="'搜索名称、key 或值…'"
             v-model="query"
             type="search"
             class="device-attrs-tab__search"

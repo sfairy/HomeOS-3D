@@ -1,4 +1,5 @@
 import { normalizeSceneStyle as normalizeSceneStyle2 } from '../../app/shared/scene-styles'
+import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/studio-camera-constraints'
 import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightingTarget } from '../lights/lighting'
 
 /* 户型图自动导图的 iframe 桥接消息（楼层/灯光/相机/生成）。
@@ -303,19 +304,16 @@ const AUTO_DIAGRAM_CAMERA_COMMANDS: Record<
     deps.setCameraView(view)
   },
   'set-mode': (deps, message) => {
-    const mode = message.value === 'perspective' ? 'perspective' : 'orthographic'
-    deps.cameraSettings().cameraMode = mode
-    deps.setCameraMode(mode)
+    // `setCameraMode` 本身就写 settings，这里重复赋值只会让「唯一写入口」名不副实。
+    deps.setCameraMode(message.value === 'perspective' ? 'perspective' : 'orthographic')
   },
   'rotate-top': (deps) => {
     deps.setCameraView('top', { force: true })
     deps.cameraSettings().cameraTopRotation = (deps.getCameraTopRotation() + 90) % 360
   },
   'set-focal-length': (deps, message) => {
-    deps.cameraSettings().cameraFocalLength = deps.clamp2(
+    deps.cameraSettings().cameraFocalLength = clampCameraFocalLength(
       deps.finite2(message.value, deps.getCameraFocalLength()),
-      18,
-      120,
     )
     deps.applyCameraFocalLength()
   },
@@ -329,14 +327,28 @@ function applyAutoDiagramCameraCommand(deps: AutoDiagramCameraCommandDeps, messa
  * `restore`：有 snapshot 就整体还原机位（用户拖出来的构图）；
  * 没有 snapshot 的老文档按 view/mode/topRotation/focalLength 重建。
  */
+interface AutoDiagramSnapshotPayload {
+  mode?: unknown
+  cameraView?: unknown
+  topRotation?: unknown
+  focalLength?: unknown
+  viewportAspect?: number
+}
+
 function restoreAutoDiagramCamera(deps: AutoDiagramCameraCommandDeps, restored: Record<string, unknown>): void {
   const settings = deps.cameraSettings()
   settings.cameraMode = restored.mode === 'perspective' ? 'perspective' : 'orthographic'
   settings.cameraView = restored.view === 'top' ? 'top' : 'free'
   settings.cameraTopRotation = (((Math.round(deps.finite2(restored.topRotation, 0) / 90) * 90) % 360) + 360) % 360
-  settings.cameraFocalLength = deps.clamp2(deps.finite2(restored.focalLength, 50), 18, 120)
-  const snapshot = restored.snapshot as { viewportAspect?: number } | null | undefined
+  settings.cameraFocalLength = clampCameraFocalLength(deps.finite2(restored.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT))
+  const snapshot = restored.snapshot as AutoDiagramSnapshotPayload | null | undefined
   if (snapshot) {
+    // 组件属性里的相机字段只在创建时写过一次，拖动后的真源是快照：只按属性恢复会把
+    // 用户切过去的投影 / 视角 / 焦段静默打回初始值。
+    settings.cameraMode = snapshot.mode === 'perspective' ? 'perspective' : 'orthographic'
+    settings.cameraView = snapshot.cameraView === 'top' ? 'top' : 'free'
+    settings.cameraTopRotation = (((Math.round(deps.finite2(snapshot.topRotation, 0) / 90) * 90) % 360) + 360) % 360
+    settings.cameraFocalLength = clampCameraFocalLength(deps.finite2(snapshot.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT))
     deps.applyCameraState(snapshot, snapshot.viewportAspect)
     return
   }

@@ -182,7 +182,7 @@
     </div>
 
     <div v-if="hasTts" class="tts-row">
-      <input
+      <input aria-label="'输入播报文字...'"
         v-model="ttsText"
         type="text"
         class="tts-input"

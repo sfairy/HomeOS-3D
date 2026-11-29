@@ -1,3 +1,26 @@
+/* 设备组弹窗的色阶令牌。
+ *
+ * 为什么要令牌化：这 10 个色相在本文件里同时以 hex 与 rgba 两种形式出现，alpha 有 15 档
+ * （0.03–0.75）。同一个「过热红」写了两份、alpha 又各写一遍，想调色就得在几十处里逐个找 ——
+ * 漏一处就是「边框变了、底色没变」。
+ *
+ * 现在：色相只在这里定义一次，透明度全部由 `color-mix(in srgb, var(--token) N%, transparent)`
+ * 从同一个色相派生（与 rgba 的合成结果等价，不是近似）。
+ */
+
+:root {
+  --dgm-temp-hot: #fb7185; /* 过热 */
+  --dgm-temp-warm: #fb923c; /* 偏暖 */
+  --dgm-temp-comfy: #fcd34d; /* 舒适 */
+  --dgm-temp-cool: #6ee7b7; /* 偏凉 */
+  --dgm-temp-cold: #7dd3fc; /* 过冷 */
+  --dgm-accent-amber: #ff9f0a; /* 电量 / 琥珀强调 */
+  --dgm-accent-sky: #60a5fa; /* 蓝色强调 */
+  --dgm-accent-green: #30d158; /* 绿色强调（在线 / 正常） */
+  --dgm-accent-yellow: #facc15; /* 黄色强调（告警） */
+  --dgm-accent-cyan: #22d3ee; /* 青色强调 */
+}
+
 /* 淡入淡出由 modal-theme.css 的 .fade-* 统一定义（opacity 0.3s ease），此处不要重复。 */
 
 .dgm-header-title {
@@ -114,24 +137,24 @@
 }
 
 .dgm-climate-state-tag--cool {
-  color: #60a5fa;
-  background: rgba(96, 165, 250, 0.1);
-  border-color: rgba(96, 165, 250, 0.22);
+  color: var(--dgm-accent-sky);
+  background: color-mix(in srgb, var(--dgm-accent-sky) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-sky) 22%, transparent);
 }
 .dgm-climate-state-tag--heat {
-  color: #fb923c;
-  background: rgba(251, 146, 60, 0.1);
-  border-color: rgba(251, 146, 60, 0.22);
+  color: var(--dgm-temp-warm);
+  background: color-mix(in srgb, var(--dgm-temp-warm) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-temp-warm) 22%, transparent);
 }
 .dgm-climate-state-tag--dry {
-  color: #facc15;
-  background: rgba(250, 204, 21, 0.1);
-  border-color: rgba(250, 204, 21, 0.22);
+  color: var(--dgm-accent-yellow);
+  background: color-mix(in srgb, var(--dgm-accent-yellow) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-yellow) 22%, transparent);
 }
 .dgm-climate-state-tag--fan_only {
-  color: #22d3ee;
-  background: rgba(34, 211, 238, 0.1);
-  border-color: rgba(34, 211, 238, 0.22);
+  color: var(--dgm-accent-cyan);
+  background: color-mix(in srgb, var(--dgm-accent-cyan) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-cyan) 22%, transparent);
 }
 .dgm-climate-state-tag--auto {
   color: #a855f7;
@@ -196,19 +219,19 @@
   color: var(--hos-text-secondary);
 }
 .dgm-climate-stat-val.is-hot {
-  color: #fb7185;
+  color: var(--dgm-temp-hot);
 }
 .dgm-climate-stat-val.is-warm {
-  color: #fb923c;
+  color: var(--dgm-temp-warm);
 }
 .dgm-climate-stat-val.is-comfy {
-  color: #fcd34d;
+  color: var(--dgm-temp-comfy);
 }
 .dgm-climate-stat-val.is-cool {
-  color: #6ee7b7;
+  color: var(--dgm-temp-cool);
 }
 .dgm-climate-stat-val.is-cold {
-  color: #7dd3fc;
+  color: var(--dgm-temp-cold);
 }
 
 .dgm-climate-stat-lbl {
@@ -304,10 +327,10 @@
 }
 
 .dgm-climate-chip--fan-active {
-  background: rgba(34, 211, 238, 0.12);
-  border-color: rgba(34, 211, 238, 0.28);
+  background: color-mix(in srgb, var(--dgm-accent-cyan) 12%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-cyan) 28%, transparent);
   color: #67e8f9;
-  box-shadow: 0 0 12px rgba(34, 211, 238, 0.1);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--dgm-accent-cyan) 10%, transparent);
 }
 
 .dgm-climate-chip--readonly {
@@ -323,26 +346,26 @@
 }
 .dgm-climate-chip--mode.bg-blue-400\/15,
 .dgm-climate-chip.bg-blue-400\/15 {
-  background: rgba(96, 165, 250, 0.14);
-  border-color: rgba(96, 165, 250, 0.3);
+  background: color-mix(in srgb, var(--dgm-accent-sky) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-sky) 30%, transparent);
   color: #93c5fd;
 }
 .dgm-climate-chip--mode.bg-yellow-400\/15,
 .dgm-climate-chip.bg-yellow-400\/15 {
-  background: rgba(250, 204, 21, 0.14);
-  border-color: rgba(250, 204, 21, 0.3);
+  background: color-mix(in srgb, var(--dgm-accent-yellow) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-yellow) 30%, transparent);
   color: #fde047;
 }
 .dgm-climate-chip--mode.bg-cyan-400\/15,
 .dgm-climate-chip.bg-cyan-400\/15 {
-  background: rgba(34, 211, 238, 0.14);
-  border-color: rgba(34, 211, 238, 0.3);
+  background: color-mix(in srgb, var(--dgm-accent-cyan) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-cyan) 30%, transparent);
   color: #67e8f9;
 }
 .dgm-climate-chip--mode.bg-orange-400\/15,
 .dgm-climate-chip.bg-orange-400\/15 {
-  background: rgba(251, 146, 60, 0.14);
-  border-color: rgba(251, 146, 60, 0.3);
+  background: color-mix(in srgb, var(--dgm-temp-warm) 14%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-temp-warm) 30%, transparent);
   color: #fdba74;
 }
 
@@ -410,31 +433,31 @@
 }
 
 .dgm-climate-icon.bg-blue-400\/15 {
-  background: rgba(96, 165, 250, 0.1);
-  border-color: rgba(96, 165, 250, 0.2);
-  color: #60a5fa;
-  box-shadow: 0 4px 16px rgba(96, 165, 250, 0.15);
+  background: color-mix(in srgb, var(--dgm-accent-sky) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-sky) 20%, transparent);
+  color: var(--dgm-accent-sky);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--dgm-accent-sky) 15%, transparent);
 }
 
 .dgm-climate-icon.bg-yellow-400\/15 {
-  background: rgba(250, 204, 21, 0.1);
-  border-color: rgba(250, 204, 21, 0.2);
-  color: #facc15;
-  box-shadow: 0 4px 16px rgba(250, 204, 21, 0.15);
+  background: color-mix(in srgb, var(--dgm-accent-yellow) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-yellow) 20%, transparent);
+  color: var(--dgm-accent-yellow);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--dgm-accent-yellow) 15%, transparent);
 }
 
 .dgm-climate-icon.bg-cyan-400\/15 {
-  background: rgba(34, 211, 238, 0.1);
-  border-color: rgba(34, 211, 238, 0.2);
-  color: #22d3ee;
-  box-shadow: 0 4px 16px rgba(34, 211, 238, 0.15);
+  background: color-mix(in srgb, var(--dgm-accent-cyan) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-accent-cyan) 20%, transparent);
+  color: var(--dgm-accent-cyan);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--dgm-accent-cyan) 15%, transparent);
 }
 
 .dgm-climate-icon.bg-orange-400\/15 {
-  background: rgba(251, 146, 60, 0.1);
-  border-color: rgba(251, 146, 60, 0.2);
-  color: #fb923c;
-  box-shadow: 0 4px 16px rgba(251, 146, 60, 0.15);
+  background: color-mix(in srgb, var(--dgm-temp-warm) 10%, transparent);
+  border-color: color-mix(in srgb, var(--dgm-temp-warm) 20%, transparent);
+  color: var(--dgm-temp-warm);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--dgm-temp-warm) 15%, transparent);
 }
 
 /* 制冷模式 - 蓝色 */
@@ -644,7 +667,7 @@
   margin-top: 14px;
   font-size: var(--premium-fs-caption);
   font-weight: 600;
-  color: #60a5fa;
+  color: var(--dgm-accent-sky);
   text-decoration: none;
 }
 
@@ -702,10 +725,10 @@
 }
 
 .dgm-section-title--danger {
-  color: #fb7185;
+  color: var(--dgm-temp-hot);
 }
 .dgm-section-title--ok {
-  color: #6ee7b7;
+  color: var(--dgm-temp-cool);
 }
 
 .dgm-section-count,
@@ -796,15 +819,23 @@ button.dgm-light-card:focus-visible {
 }
 
 .dgm-light-card.is-active {
-  border-color: rgba(255, 159, 10, 0.35);
-  background: linear-gradient(135deg, rgba(255, 159, 10, 0.1) 0%, rgba(255, 159, 10, 0.03) 100%);
-  box-shadow: 0 4px 20px rgba(255, 159, 10, 0.1);
+  border-color: color-mix(in srgb, var(--dgm-accent-amber) 35%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--dgm-accent-amber) 10%, transparent) 0%,
+    color-mix(in srgb, var(--dgm-accent-amber) 3%, transparent) 100%
+  );
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--dgm-accent-amber) 10%, transparent);
 }
 
 .dgm-light-card.is-active:has(.dgm-light-icon--switch-on) {
-  border-color: rgba(48, 209, 88, 0.35);
-  background: linear-gradient(135deg, rgba(48, 209, 88, 0.1) 0%, rgba(48, 209, 88, 0.03) 100%);
-  box-shadow: 0 4px 20px rgba(48, 209, 88, 0.1);
+  border-color: color-mix(in srgb, var(--dgm-accent-green) 35%, transparent);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--dgm-accent-green) 10%, transparent) 0%,
+    color-mix(in srgb, var(--dgm-accent-green) 3%, transparent) 100%
+  );
+  box-shadow: 0 4px 20px color-mix(in srgb, var(--dgm-accent-green) 10%, transparent);
 }
 
 /*
@@ -864,13 +895,13 @@ button.dgm-light-card:focus-visible {
 }
 
 .dgm-light-dot--on {
-  background: #ff9f0a;
-  box-shadow: 0 0 10px rgba(255, 159, 10, 0.65);
+  background: var(--dgm-accent-amber);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--dgm-accent-amber) 65%, transparent);
 }
 
 .dgm-light-dot--switch {
-  background: #30d158;
-  box-shadow: 0 0 10px rgba(48, 209, 88, 0.65);
+  background: var(--dgm-accent-green);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--dgm-accent-green) 65%, transparent);
 }
 
 .dgm-light-icon--off {
@@ -880,15 +911,15 @@ button.dgm-light-card:focus-visible {
 }
 
 .dgm-light-icon--on {
-  background: #ff9f0a;
+  background: var(--dgm-accent-amber);
   color: #000;
-  box-shadow: 0 4px 18px rgba(255, 159, 10, 0.35);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--dgm-accent-amber) 35%, transparent);
 }
 
 .dgm-light-icon--switch-on {
-  background: #30d158;
+  background: var(--dgm-accent-green);
   color: #000;
-  box-shadow: 0 4px 18px rgba(48, 209, 88, 0.35);
+  box-shadow: 0 4px 18px color-mix(in srgb, var(--dgm-accent-green) 35%, transparent);
 }
 
 .dgm-light-name {
@@ -911,11 +942,11 @@ button.dgm-light-card:focus-visible {
 }
 
 .dgm-light-state--on {
-  color: #ff9f0a;
+  color: var(--dgm-accent-amber);
 }
 
 .dgm-light-state--switch {
-  color: #30d158;
+  color: var(--dgm-accent-green);
 }
 
 /* === 电量卡片 === */
@@ -941,8 +972,8 @@ button.dgm-light-card:focus-visible {
 }
 
 .dgm-battery-card.is-critical {
-  border-color: rgba(251, 113, 133, 0.28);
-  background: rgba(251, 113, 133, 0.06);
+  border-color: color-mix(in srgb, var(--dgm-temp-hot) 28%, transparent);
+  background: color-mix(in srgb, var(--dgm-temp-hot) 6%, transparent);
   box-shadow: 0 4px 20px rgba(225, 29, 72, 0.08);
 }
 
@@ -981,13 +1012,13 @@ button.dgm-light-card:focus-visible {
 
 .dgm-battery-pct.is-critical,
 .dgm-battery-pct.tone-low {
-  color: #fb7185;
+  color: var(--dgm-temp-hot);
 }
 .dgm-battery-pct.tone-mid {
-  color: #fb923c;
+  color: var(--dgm-temp-warm);
 }
 .dgm-battery-pct.tone-ok {
-  color: #6ee7b7;
+  color: var(--dgm-temp-cool);
 }
 
 .battery-body {
@@ -1003,21 +1034,21 @@ button.dgm-light-card:focus-visible {
 .battery-body-fill {
   height: 100%;
   border-radius: 2px;
-  background: #6ee7b7;
+  background: var(--dgm-temp-cool);
   transition: width 0.8s ease-out;
 }
 
 .battery-body-fill.is-critical,
 .battery-body-fill.tone-low {
-  background: #fb7185;
-  box-shadow: 0 0 10px rgba(251, 113, 133, 0.45);
+  background: var(--dgm-temp-hot);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--dgm-temp-hot) 45%, transparent);
 }
 
 .battery-body-fill.tone-mid {
-  background: #fb923c;
+  background: var(--dgm-temp-warm);
 }
 .battery-body-fill.tone-ok {
-  background: #6ee7b7;
+  background: var(--dgm-temp-cool);
 }
 
 .battery-body-tip {
@@ -1071,7 +1102,7 @@ button.dgm-light-card:focus-visible {
   font-weight: 800;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: rgba(251, 113, 133, 0.55);
+  color: color-mix(in srgb, var(--dgm-temp-hot) 55%, transparent);
 }
 
 .dgm-offline-icon-wrap {
@@ -1126,7 +1157,7 @@ button.dgm-light-card:focus-visible {
   font-size: var(--premium-fs-micro);
   font-weight: 800;
   letter-spacing: 0.08em;
-  color: #fb7185;
+  color: var(--dgm-temp-hot);
   padding: 2px 8px;
   border-radius: var(--hos-radius-pill);
   background: rgba(255, 69, 58, 0.1);
@@ -1337,13 +1368,13 @@ button.dgm-light-card:focus-visible {
 }
 
 .dgm-batch-btn--on {
-  background: rgba(255, 159, 10, 0.14);
+  background: color-mix(in srgb, var(--dgm-accent-amber) 14%, transparent);
   color: #ffb340;
-  border-color: rgba(255, 159, 10, 0.28);
+  border-color: color-mix(in srgb, var(--dgm-accent-amber) 28%, transparent);
 }
 
 .dgm-batch-btn--on:hover {
-  background: rgba(255, 159, 10, 0.22);
+  background: color-mix(in srgb, var(--dgm-accent-amber) 22%, transparent);
 }
 
 .dgm-batch-btn--off {
@@ -1371,7 +1402,7 @@ button.dgm-light-card:focus-visible {
   font-size: var(--premium-fs-title);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #ff9f0a;
+  color: var(--dgm-accent-amber);
 }
 
 .dgm-batch-stat-sep,
@@ -1428,10 +1459,10 @@ button.dgm-light-card:focus-visible {
 }
 
 .dgm-batch-result--ok {
-  color: #6ee7b7;
+  color: var(--dgm-temp-cool);
 }
 .dgm-batch-result--fail {
-  color: #fb7185;
+  color: var(--dgm-temp-hot);
 }
 .dgm-batch-result--pending {
   color: var(--hos-text-secondary);
@@ -1465,7 +1496,7 @@ button.dgm-light-card:focus-visible {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: rgba(251, 113, 133, 0.75);
+  color: color-mix(in srgb, var(--dgm-temp-hot) 75%, transparent);
 }
 
 .dgm-exec-retry {
@@ -1475,8 +1506,8 @@ button.dgm-light-card:focus-visible {
   font-weight: 700;
   padding: 5px 10px;
   border-radius: 8px;
-  border: var(--hos-hairline) solid rgba(251, 113, 133, 0.3);
-  background: rgba(251, 113, 133, 0.1);
+  border: var(--hos-hairline) solid color-mix(in srgb, var(--dgm-temp-hot) 30%, transparent);
+  background: color-mix(in srgb, var(--dgm-temp-hot) 10%, transparent);
   color: #fda4af;
   cursor: pointer;
 }

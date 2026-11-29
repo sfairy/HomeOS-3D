@@ -121,7 +121,8 @@
   opacity: 0;
 }
 
-.settings-hub-subnav__btn:hover {
+.settings-hub-subnav__btn:hover,
+.settings-hub-subnav__btn:focus-visible {
   color: var(--set-text-secondary);
   background: var(--set-glass-bg);
 }

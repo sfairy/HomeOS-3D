@@ -3,6 +3,7 @@
   <Teleport to="body">
     <div
       v-if="showOverlay"
+      ref="rootRef"
       class="eew-root"
       :class="{ 'eew-strong': event?.alertLevel === 'strong' }"
       role="alertdialog"
@@ -132,6 +133,9 @@ import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useEarthquakeTts } from './use-earthquake-tts'
 import EewSafetyTips from './EewSafetyTips.vue'
 import EewSlideUnlock from './EewSlideUnlock.vue'
+import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
+import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 
 const earthquakeStore = useEarthquakeStore()
 const layoutStore = useLayoutStore()
@@ -278,6 +282,25 @@ onMounted(() => {
   updateOrientation()
   window.addEventListener('resize', updateOrientation)
 })
+
+/**
+ * 全屏警报声明了 `aria-modal`，就必须真的把交互收进这一层：
+ * 否则读屏仍能念到背后的仪表盘、指针也能点到被遮住的按钮 ——
+ * 用户以为自己在按「已避险」，实际点到了背后的设备卡片。
+ */
+const rootRef = ref(null)
+useFocusTrap(
+  rootRef,
+  computed(() => showOverlay.value),
+)
+useBackgroundInert(
+  rootRef,
+  computed(() => showOverlay.value),
+)
+useBodyScrollLock(
+  computed(() => showOverlay.value),
+  'EarthquakeAlertOverlay',
+)
 
 onUnmounted(() => {
   window.removeEventListener('resize', updateOrientation)

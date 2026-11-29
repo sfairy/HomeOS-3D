@@ -17,7 +17,7 @@
     <div class="account-list-editor__rows">
       <div
         v-for="(row, idx) in entries"
-        :key="idx"
+        :key="stableKey(row)"
         class="account-list-editor__row account-list-editor__row--entity"
       >
         <button
@@ -38,7 +38,7 @@
           :placeholder="entityPlaceholder"
           @update:model-value="onRowChange"
         />
-        <input
+        <input aria-label="'备注（可选）'"
           v-model="row.label"
           type="text"
           class="settings-field account-list-editor__label"
@@ -69,6 +69,7 @@
 
 <script setup>
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import { stableKey } from '@/kernel/core/stable-key'
 
 defineProps({
   /** 标题文案（各来源对「账户」的叫法不同）。 */

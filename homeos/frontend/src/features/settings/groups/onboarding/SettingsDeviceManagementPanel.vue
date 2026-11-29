@@ -226,6 +226,7 @@ function toggleSelectAll() {
 
 /** 确认并批量解绑选中项 */
 async function confirmUnbind() {
+  if (unbinding.value) return
   const confirmed = await chrome.confirm(
     `将解绑 ${selectedCount.value} 条僵尸绑定：删除对应布局部件、清空房间映射 / 统计与 HA 配置绑定、删除告警规则。此操作不可撤销，确定继续？`,
     '解绑僵尸绑定',

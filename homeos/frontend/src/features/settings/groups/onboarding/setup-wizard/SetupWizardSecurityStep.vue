@@ -52,7 +52,7 @@ defineProps({
         <article v-for="(db, idx) in doorbellList" :key="db.id || idx" class="sw-doorbell-card">
           <header class="sw-doorbell-card__head">
             <span class="sw-doorbell-card__index">{{ idx + 1 }}</span>
-            <input
+            <input aria-label="'前门'"
               v-model="db.label"
               type="text"
               class="settings-field sw-doorbell-card__label"

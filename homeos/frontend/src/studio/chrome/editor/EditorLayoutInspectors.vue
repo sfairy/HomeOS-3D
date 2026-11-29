@@ -172,7 +172,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">关联实体（可选）</span><button id="navigation-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="navigation-entity-menu" class="inspector-picker-menu" hidden><input
+                        <div id="navigation-entity-menu" class="inspector-picker-menu" hidden><input aria-label="搜索实体名称或 ID"
                                 id="navigation-entity-search" type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                             <div id="navigation-entity-options" class="inspector-entity-options" role="listbox"></div>
                         </div>
@@ -256,7 +256,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                         d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5">
                                     </path>
                                 </svg> <span aria-hidden="true">✓</span> </button> </div>
-                        <div id="navigation-icon-menu" class="inspector-picker-menu" hidden> <input
+                        <div id="navigation-icon-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索 MDI 图标"
                                 id="navigation-icon-search" type="search" placeholder="搜索 MDI 图标" autocomplete="off">
                             <div id="navigation-icon-options" class="navigation-icon-options" role="listbox"></div>
                         </div>

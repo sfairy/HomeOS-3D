@@ -9,6 +9,7 @@ import { enteringFloorCategory } from '@/studio/platform/navigation/navigation-d
 import { GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2 } from '../../device/device'
 import { MEDIA_DEVICE_KINDS } from '@app/bridge/presets'
 import { buildMetadata } from './build-metadata'
+import { withStagePrefix } from './entry-id'
 import { expandGroupMembers, postHostMessage } from './stage-shared'
 import { mountRegionRangeEditor as mountRegionRangeEditor2 } from '../../config-ui/light-range-editor'
 import {
@@ -379,12 +380,13 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
               ...deps.securityCameraBindings(),
               ...deps.presenceBindings(),
             ]
-              .map((stageBinding) => ({
-                ...stageBinding,
-                id: ['lock', 'camera', 'presence'].includes(stageBinding.deviceKind)
-                  ? stageBinding.id
-                  : stageBinding.deviceKind + ':' + stageBinding.id,
-              }))
+              .map((stageBinding) =>
+                // 锁 / 摄像头 / 人体传感器的前缀在各自收集器里就加好了，这里只补其余分类；
+                // 守卫依旧是「是否已带前缀」，同时把文档裸 id 落在 `documentId` 上。
+                ['lock', 'camera', 'presence'].includes(stageBinding.deviceKind)
+                  ? stageBinding
+                  : withStagePrefix(stageBinding, stageBinding.deviceKind + ':'),
+              )
               .concat(deps.collectPreviewCovers()),
       ).filter(
         (availableStageBinding: any) =>

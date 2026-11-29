@@ -1,4 +1,11 @@
 import { clampNumber, finiteNumberOrCoerced } from '../../app/shared/util/number'
+import {
+  CAMERA_FOCAL_LENGTH_MAX,
+  CAMERA_FOCAL_LENGTH_MIN,
+  CAMERA_FRAME_SIZE_MAX,
+  CAMERA_FRAME_SIZE_MIN,
+  clampCameraZoom,
+} from '../scene/studio-camera-constraints'
 
 //: 新建户型时的存档数量：4 个刚好铺满一行，再多用户就得横向滚动。
 const DEFAULT_EXPORT_PRESET_COUNT = 4
@@ -57,6 +64,7 @@ function normalizeCameraConfig(sourceCamera: any) {
       fov: number
       focalLength: number | null
       frameSize?: number
+      zoom: number
     } = {
       mode: cameraMode,
       view: cameraView,
@@ -71,15 +79,23 @@ function normalizeCameraConfig(sourceCamera: any) {
         y: 0.6,
         z: 0,
       }),
-      visibleHeight: clampNumber(toFiniteNumber(sourceCamera?.visibleHeight, 10), 0.1, 1000),
+      visibleHeight: clampNumber(toFiniteNumber(sourceCamera?.visibleHeight, 10), CAMERA_FRAME_SIZE_MIN, 20000),
       fov: clampNumber(toFiniteNumber(sourceCamera?.fov, 36), 5, 120),
       focalLength:
-        cameraMode === 'perspective' ? clampNumber(toFiniteNumber(sourceCamera?.focalLength, 50), 18, 120) : null,
+        cameraMode === 'perspective'
+          ? clampNumber(toFiniteNumber(sourceCamera?.focalLength, 50), CAMERA_FOCAL_LENGTH_MIN, CAMERA_FOCAL_LENGTH_MAX)
+          : null,
+      // 与 fixedCameraView 同一套契约（短边 + zoom），三处 clamp 不再各写一个区间。
+      zoom: clampCameraZoom(sourceCamera?.zoom),
     }
   return (
     Number.isFinite(Number(sourceCamera?.frameSize)) &&
       Number(sourceCamera.frameSize) > 0 &&
-      (cameraConfig.frameSize = clampNumber(toFiniteNumber(sourceCamera.frameSize, 10), 0.1, 1000)),
+      (cameraConfig.frameSize = clampNumber(
+        toFiniteNumber(sourceCamera.frameSize, 10),
+        CAMERA_FRAME_SIZE_MIN,
+        CAMERA_FRAME_SIZE_MAX,
+      )),
     cameraConfig
   )
 }

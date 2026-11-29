@@ -1,5 +1,6 @@
 /** 毛玻璃渲染策略：native（实时 blur）| static（伪毛玻璃）| auto（触屏/static） */
 import { resolveEffectivePerformanceMode } from '@/kernel/perf/runtime-perf-mode'
+import { applyPerfTierDocument } from '@/kernel/perf/perf-tier-document'
 
 /**
  * 检测当前环境是否为粗指针（触屏设备）。触屏通常不具备实时 blur 性能。
@@ -33,6 +34,9 @@ export function applyGlassEffectDocument(
   performanceMode: string | null | undefined,
 ) {
   if (typeof document === 'undefined') return
+  // 档位同步放在最前面：它独立于 glass 判定，不能被下面的早退逻辑跳过
+  // （否则「只改性能档、不改 glass」时 body 级浮层永远拿不到新档位）。
+  applyPerfTierDocument(performanceMode)
   const effect = resolveGlassEffect(override, performanceMode)
   // 档位没变就一个属性都不写：入户页会在挂载前后各调一次，写入同样的值仍会挂一次
   // attribute mutation —— 那是多余的一次样式失效判定，正是要避免的开销。

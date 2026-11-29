@@ -70,7 +70,7 @@
             <span class="hcc-config__name-source" :title="room.autoName">
               {{ room.autoName }}
             </span>
-            <input
+            <input aria-label="room.autoName"
               class="settings-field hcc-config__name-input"
               :value="room.name"
               :placeholder="room.autoName"

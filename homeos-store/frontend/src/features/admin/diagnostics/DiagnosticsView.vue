@@ -513,7 +513,7 @@ function clearCouponFilter() {
         empty-text="暂无解绑历史"
       >
         <template #default="{ items }">
-          <tr v-for="(row, index) in asListItems<Record<string, unknown>>(items)" :key="index">
+          <tr v-for="(row, index) in asListItems<Record<string, unknown>>(items)" :key="String(row.id ?? row.createdAt ?? index)">
             <td class="nowrap">{{ dt(row.createdAt) }}</td>
             <td class="nowrap mono">
               <span v-if="row.codeHint" :title="String(row.codeHint)">{{ row.codeHint }}</span>
@@ -562,7 +562,7 @@ function clearCouponFilter() {
         empty-text="暂无登录尝试记录"
       >
         <template #default="{ items }">
-          <tr v-for="(row, index) in asListItems<Record<string, unknown>>(items)" :key="index">
+          <tr v-for="(row, index) in asListItems<Record<string, unknown>>(items)" :key="String(row.id ?? row.createdAt ?? index)">
             <td class="nowrap">{{ dt(row.createdAt) }}</td>
             <td class="mono">
               <span v-if="row.scope" :title="String(row.scope)">{{ row.scope }}</span>
@@ -595,7 +595,7 @@ function clearCouponFilter() {
         empty-text="暂无邮箱验证码记录"
       >
         <template #default="{ items }">
-          <tr v-for="(row, index) in asListItems<Record<string, unknown>>(items)" :key="index">
+          <tr v-for="(row, index) in asListItems<Record<string, unknown>>(items)" :key="String(row.id ?? row.createdAt ?? index)">
             <td class="nowrap">{{ dt(row.createdAt) }}</td>
             <td>
               <span v-if="row.email" :title="String(row.email)">{{ row.email }}</span>

@@ -225,6 +225,8 @@
 </template>
 
 <script setup lang="ts">
+// 设备域共享主题样式：与详情页共用同一模块，构建后只保留一份 CSS 副本。
+import './devices-theme-loader'
 import { computed, nextTick, ref, watch, type ComponentPublicInstance } from 'vue'
 import { Layers, CheckSquare, Square, BarChart3, ChevronLeft, ChevronRight } from '@lucide/vue'
 // 域内子件用相对导入：域根 barrel 只服务跨域消费者，域内文件引用自己的 barrel
@@ -333,7 +335,4 @@ watch(activeDomain, (id) => {
 
 <style>
 @import './devices-view.css';
-/* 设备域主题样式：属于本域组件（DeviceOverviewPanel / DeviceAnalyticsPanel / DeviceAttrsPanel …），
-   随页面按需加载。放在域内后，列表页与详情页各自引入同一份，不再依赖「先访问过列表页」。 */
-@import './devices-theme.css';
 </style>

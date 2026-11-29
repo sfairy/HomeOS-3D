@@ -39,6 +39,8 @@ import { getConfigSection } from '@/kernel/config/frontend-config'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { stableKey } from '@/kernel/core/stable-key'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useSpeechToText } from '@/features/voice/index'
 import { useAgentSpeech } from '@/features/voice/index'
 import { playEarcon } from '@/features/voice/index'
@@ -253,6 +255,14 @@ watch(
   },
 )
 useFocusTrap(rootRef, openRef)
+/**
+ * 模态与停靠二选一：
+ * - 浮动面板是模态（对话期间应独占交互），补 `aria-modal` 并隔离背景；
+ * - 停靠（docked）时它只是侧边的一块常驻区域，声明模态会让读屏谎称整页不可用，
+ *   所以停靠态不声明、也不隔离。
+ */
+const modalRef = computed(() => openRef.value && !props.docked)
+useBackgroundInert(rootRef, modalRef)
 onBeforeUnmount(stopIdleWatch)
 
 async function refreshAgentStatus() {
@@ -496,6 +506,7 @@ async function send(raw?: string) {
     class="acp-root"
     :class="{ 'acp-root--dock': docked }"
     role="dialog"
+    :aria-modal="docked ? undefined : 'true'"
     aria-label="HomeOS 智能管家"
     @keydown="onKeydown"
     @pointerdown="touchActivity"
@@ -553,7 +564,7 @@ async function send(raw?: string) {
         </span>
       </header>
 
-      <div v-if="historyOpen" class="acp-history" role="dialog" aria-label="历史会话">
+      <div v-if="historyOpen" class="acp-history" role="region" aria-label="历史会话">
         <p class="acp-history__title">历史会话</p>
         <button
           v-for="item in sessions"
@@ -608,7 +619,7 @@ async function send(raw?: string) {
           <p v-if="micHint" class="acp-welcome__desc acp-welcome__warn">{{ micHint }}</p>
         </div>
 
-        <template v-for="(m, i) in messages" :key="i">
+        <template v-for="(m, i) in messages" :key="stableKey(m)">
           <div
             v-if="m.role === 'user' || !m.streaming || bubbleHasContent(m)"
             class="acp-row"

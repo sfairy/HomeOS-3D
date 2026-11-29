@@ -1,6 +1,15 @@
 import { windowModels } from '@app/shared/scene/window/window-models'
+import { warnIfStageLocatorLeaks } from './entry-id'
 
-export const postHostMessage = (hostMessage: any) =>
+/**
+ * 舞台 → 宿主的**唯一出口**（`postMessage` 只在这里出现）。
+ *
+ * 顺带做一次越界诊断：舞台定位键（`<deviceKind>:<id>`）只在舞台内部成立，发给宿主 /
+ * 后端时必须换成文档裸 id，见 `entry-id.ts`。诊断放在出口而不是各调用点，是因为新增
+ * 出口时最容易忘的就是「换算」这一步。
+ */
+export const postHostMessage = (hostMessage: any) => {
+  warnIfStageLocatorLeaks(hostMessage)
   window.parent.postMessage(
     {
       channel: 'hb-i3d-v1',
@@ -8,6 +17,7 @@ export const postHostMessage = (hostMessage: any) =>
     },
     location.origin,
   )
+}
 
 export const createStageElement = (elementTagName: any, elementClassName = '', elementTextContent = '') => {
   const createdElement = document.createElement(elementTagName)

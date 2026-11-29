@@ -11,6 +11,7 @@ import {
 } from '../../device/device'
 import { isMediaDeviceKind } from '@app/bridge/presets'
 import { createStageElement, expandGroupMembers } from './stage-shared'
+import { entryMatchesId, withStagePrefix } from './entry-id'
 import { syncHtmlRangeProgress } from '@app/shared/util/range-progress'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
@@ -127,13 +128,7 @@ export function buildSliderControlCore(
 
 export function updateEditorSelectionCore(deps: StageControlsDeps) {
   const editorSelectionEntry = deps.isEditing
-    ? deps.currentModuleBindings().find(
-        (editorTargetEntry: any) =>
-          editorTargetEntry.id === deps.text ||
-          editorTargetEntry.entryId === deps.text ||
-          // 「设备」大类的绑定 id 带 `<deviceKind>:` 前缀，配置编辑器给的是裸 id。
-          (!!editorTargetEntry.deviceKind && editorTargetEntry.id === editorTargetEntry.deviceKind + ':' + deps.text),
-      )
+    ? deps.currentModuleBindings().find((editorTargetEntry: any) => entryMatchesId(editorTargetEntry, deps.text))
     : null
   deps.editorSelectionElement.hidden = !deps.isEditing
   const deviceKindLabels = {
@@ -277,10 +272,11 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
               ? deps
                   .collectVacuumBindings()
                   .filter((visibleVacuumBinding: any) => deps.isEditing || visibleVacuumBinding.entityId)
-                  .map((vacuumModuleBinding: any) => ({
-                    ...vacuumModuleBinding,
-                    id: deps.isEditing ? vacuumModuleBinding.id : 'vacuum:' + vacuumModuleBinding.id,
-                  }))
+                  .map((vacuumModuleBinding: any) =>
+                    // 非编辑态才加 `vacuum:` 前缀（编辑态的点选靠裸 id 与编辑器对齐）；
+                    // 两种形态都把原始裸 id 落在 `documentId` 上。
+                    deps.isEditing ? vacuumModuleBinding : withStagePrefix(vacuumModuleBinding, 'vacuum:'),
+                  )
               : deps.activeModule === 'speaker'
                 ? deps.collectSpeakerBindings()
                 : isMediaDeviceKind(deps.activeModule)
@@ -302,10 +298,11 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                         ...GENERIC_DEVICE_KINDS2.flatMap((genericModuleDeviceKind) =>
                           deps.collectGenericDeviceBindings(genericModuleDeviceKind),
                         ),
-                      ].map((genericModuleBinding) => ({
-                        ...genericModuleBinding,
-                        id: genericModuleBinding.deviceKind + ':' + genericModuleBinding.id,
-                      }))
+                      ].map((genericModuleBinding) =>
+                        // 「设备」大类把多种分类聚在一个面板里，用 `<deviceKind>:` 前缀做舞台
+                        // 定位键；`documentId` 记下文档裸 id，跨边界（后端 / 编辑器）只读它。
+                        withStagePrefix(genericModuleBinding, genericModuleBinding.deviceKind + ':'),
+                      )
                     : deps.activeModule === 'airer'
                       ? deps.collectCoverBindings().filter((airerFilteredBinding: any) => airerFilteredBinding.airer)
                       : deps.activeModule === 'cover'
@@ -349,10 +346,9 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                                           .collectGroupedCovers()
                                           .filter((fallbackCoverBinding: any) => !fallbackCoverBinding.airer),
                                         ...temperatureHumidityBindings,
-                                      ].map((fallbackModuleBinding) => ({
-                                        ...fallbackModuleBinding,
-                                        id: fallbackModuleBinding.deviceKind + ':' + fallbackModuleBinding.id,
-                                      }))
+                                      ].map((fallbackModuleBinding) =>
+                                        withStagePrefix(fallbackModuleBinding, fallbackModuleBinding.deviceKind + ':'),
+                                      )
 }
 
 export function toggleModuleTabsCore(deps: StageControlsDeps, shouldHideTabs: any) {

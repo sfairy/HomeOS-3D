@@ -4,6 +4,7 @@
  */
 
 import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { clampCameraFocalLength, clampCameraZoom } from '../scene/studio-camera-constraints'
 import {
   courtyardSurfaceRise as courtyardSurfaceRise2,
   sceneModelOrigin as sceneModelOrigin2,
@@ -521,7 +522,8 @@ export function buildExportCamera(runtime: StudioAppRuntime, cameraWidth: any, c
     },
     aspect: cameraWidth / cameraHeight,
     visibleHeight: runtime.computeVisibleHeight(runtime.appCtx.threeCamera, exportTargetVector),
-    frameSize: runtime.computeOrthoFrameSize(runtime.appCtx.threeCamera, exportTargetVector),
+    frameSize: runtime.computeFrameSize(runtime.appCtx.threeCamera, exportTargetVector),
+    zoom: runtime.appCtx.threeCamera.zoom,
     fov: runtime.appCtx.threeCamera.isPerspectiveCamera ? runtime.appCtx.threeCamera.fov : null,
   }
 }
@@ -869,8 +871,8 @@ export function openExportDialog(runtime: StudioAppRuntime, exportDialogOptions:
       runtime.stateViewportAspectGetCanvasSize().width / runtime.stateViewportAspectGetCanvasSize().height,
     ut3 = runtime.cameraSettings()
   if (
-    ((ut3.cameraMode = cs3.mode),
-    (ut3.cameraView = cs3.view),
+    // cameraMode 由 `setCameraMode`（经 `applyCameraState`）写，这里只落其余三项。
+    ((ut3.cameraView = cs3.view),
     (ut3.cameraTopRotation = cs3.topRotation),
     cs3.focalLength !== null && (ut3.cameraFocalLength = cs3.focalLength),
     runtime.applyCameraState(
@@ -881,9 +883,9 @@ export function openExportDialog(runtime: StudioAppRuntime, exportDialogOptions:
         position: new ns2.Vector3(cs3.position.x, cs3.position.y, cs3.position.z),
         target: new ns2.Vector3(cs3.target.x, cs3.target.y, cs3.target.z),
         up: cs3.view === 'top' ? runtime.buildCameraUpVector(cs3.topRotation) : new ns2.Vector3(0, 1, 0),
-        zoom: 1,
+        zoom: clampCameraZoom(cs3.zoom),
         visibleHeight: cs3.visibleHeight,
-        frameSize: runtime.resolveFrameSize(cs3, exportAspect),
+        frameSize: runtime.resolveFrameSize(cs3, exportAspect, clampCameraZoom(cs3.zoom)),
         viewportAspect: exportAspect,
         fov: cs3.fov,
         near: 0.02,
@@ -956,7 +958,7 @@ export function renderExportPresetSlots(runtime: StudioAppRuntime) {
 export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName = '' } = {}) {
   if (runtime.appCtx.threeCamera.isPerspectiveCamera) {
     const cameraFocalLengthInput = runtime.selectElement('#camera-focal-length'),
-      inputFocalLength = clamp2(finite2(cameraFocalLengthInput?.value, runtime.getCameraFocalLength()), 18, 120)
+      inputFocalLength = clampCameraFocalLength(finite2(cameraFocalLengthInput?.value, runtime.getCameraFocalLength()))
     runtime.cameraSettings().cameraFocalLength = inputFocalLength
     for (const focalLengthControl of runtime.cameraFocalLengthControls)
       focalLengthControl.value = String(Math.round(inputFocalLength))
@@ -987,7 +989,8 @@ export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName 
         z: exportCameraTarget.z,
       },
       visibleHeight: runtime.computeVisibleHeight(runtime.appCtx.threeCamera, exportCameraTarget),
-      frameSize: runtime.computeOrthoFrameSize(runtime.appCtx.threeCamera, exportCameraTarget),
+      frameSize: runtime.computeFrameSize(runtime.appCtx.threeCamera, exportCameraTarget),
+      zoom: runtime.appCtx.threeCamera.zoom,
       fov: runtime.appCtx.threeCamera.isPerspectiveCamera ? runtime.appCtx.threeCamera.fov : 36,
       focalLength: runtime.appCtx.threeCamera.isPerspectiveCamera ? runtime.getCameraFocalLength() : null,
     },
@@ -1000,8 +1003,7 @@ export function importCameraPreset(runtime: StudioAppRuntime, cameraPresetSpec: 
   const presetAspect =
       runtime.stateViewportAspectGetCanvasSize().width / runtime.stateViewportAspectGetCanvasSize().height,
     ut4 = runtime.cameraSettings()
-  ;(ut4.cameraMode = cameraPresetSpec.mode),
-    (ut4.cameraView = cameraPresetSpec.view),
+  ;(ut4.cameraView = cameraPresetSpec.view),
     (ut4.cameraTopRotation = cameraPresetSpec.topRotation),
     cameraPresetSpec.focalLength !== null && (ut4.cameraFocalLength = cameraPresetSpec.focalLength)
   const presetPosition = new ns2.Vector3(
@@ -1021,9 +1023,9 @@ export function importCameraPreset(runtime: StudioAppRuntime, cameraPresetSpec: 
         cameraPresetSpec.view === 'top'
           ? runtime.buildCameraUpVector(cameraPresetSpec.topRotation)
           : new ns2.Vector3(0, 1, 0),
-      zoom: 1,
+      zoom: clampCameraZoom(cameraPresetSpec.zoom),
       visibleHeight: cameraPresetSpec.visibleHeight,
-      frameSize: runtime.resolveFrameSize(cameraPresetSpec, presetAspect),
+      frameSize: runtime.resolveFrameSize(cameraPresetSpec, presetAspect, clampCameraZoom(cameraPresetSpec.zoom)),
       viewportAspect: presetAspect,
       fov: cameraPresetSpec.fov,
       near: 0.02,

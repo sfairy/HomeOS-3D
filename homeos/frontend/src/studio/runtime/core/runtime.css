@@ -1,5 +1,15 @@
 @import "/static/modules/interaction3d/controls.css";
 @import "/static/range-control.css";
+
+/*
+ * 本文件 `!important` 密集，原因固定且只有两类，新增前请先确认属于其中一种：
+ * 1. 3D 舞台的视觉层由运行时动态挂样式（`el.style.*` / 生成的 SVG 属性），
+ *    普通选择器压不过内联样式；
+ * 2. `page-assets.ts` 会在 Vite 产物之后追加 `/static/**` 的固定路径样式表，
+ *    同特异性下后加载者胜，只有 `!important` 能稳定盖住它们。
+ * 不属于这两类的 `!important` 应当改为提升特异性（`:not(#id)` / 叠写伪类）。
+ */
+
 .hb-interaction3d-runtime {
   position: relative;
   width: 100%;
@@ -2383,7 +2393,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 .i3d-alarm-overlay[data-scope="preview"] {
   position: absolute;
-  z-index: 100;
+  z-index: var(--z-studio-stage-overlay, 100);
 }
 .i3d-alarm-overlay.is-alarming {
   opacity: 1;

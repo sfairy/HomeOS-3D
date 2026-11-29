@@ -1,3 +1,11 @@
+/* color-debt: 户型图绘制器的成套视觉（649 个裸 hex，含大量带 alpha 的 #rrggbbaa 形式），与 studio-window-designer.css / studio-plan-secondary.css 三张表共同构成同一套外观；单独令牌化其中一张会与另两张脱节。计数保留在 meta 供趋势跟踪。 */
+/*
+ * important-rationale: 本表由 page-assets 在**打包 CSS 之前**预装，
+ * 打包后的 studio-chrome.css 会晚于它到达并接管栅格。两侧都写同一组
+ * `!important` 才能保证「预装 → 接管」之间的任意时刻形态都不跳变；
+ * 少任何一侧都会在 chunk 到达瞬间或首帧之前出现一次错位。
+ * 其余零散 !important 都是为了压过宿主页 app.css 的同名工具类。
+ */
 @import "../ui-icons.css";
 @import "/static/modules/interaction3d/natural-theme.css";
 

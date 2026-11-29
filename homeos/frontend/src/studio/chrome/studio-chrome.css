@@ -1,3 +1,11 @@
+/*
+ * important-rationale: 本文件的 !important 集中在两处必然冲突的地方 ——
+ *  1) 外壳栅格（`.studio-shell` 的 grid-template-columns）：静态 `3d-studio/studio.css`
+ *     由 page-assets 预装、打包 CSS 后到，同特异性下「后加载的赢」方向与预期相反，
+ *     只有 !important 能让折叠/聚焦三种形态在任何加载顺序下都成立；
+ *  2) 见 382 行：显式压过 /static/app.css 的宿主页布局。
+ * 新增 !important 前请确认属于这两类，否则改提升特异性（`:not(#id)` / 叠写伪类）。
+ */
 /**
  * Studio 创作面壳层样式 —— 仅消费 --hos-*，对齐主站设计体系。
  * 挂在 .studio-chrome-root / .editor-chrome-root 上，覆盖旧 public/static chrome 外观。
@@ -237,7 +245,7 @@ html.editor-viewport-fit body {
 .sc-shortcuts-overlay {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: var(--z-studio-shortcuts);
   display: grid;
   place-items: center;
   background: rgba(0, 0, 0, 0.48);

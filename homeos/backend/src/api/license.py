@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import Depends, HTTPException, Request, status
@@ -33,6 +34,8 @@ from ..domains.license import LicenseClientError
 from ..domains.license import features as feature_codes
 from ..platform.security.limiter import rate_limit
 from ..platform.security.request_origin import require_same_origin_write
+
+logger = logging.getLogger("homeos.api.license")
 
 router = NestRouter(prefix="/license", tags=["license"])
 
@@ -71,10 +74,13 @@ async def get_status(request: Request, user: CurrentUser) -> dict[str, Any]:
     """完整授权状态（要求登录会话）。"""
     service = _service(request)
     # 顺带做一次节流后的绑定确认（联网可用时），失败不阻塞状态查询。
+    # 但**不能静默**：``confirm_binding`` 自己只对「已确认吊销」留痕，其余失败
+    # （心跳网络错误 / 本地库读写异常）在这里被吞掉的话，「授权状态一直是旧值」
+    # 就没有任何可查线索了。
     try:
         await service.confirm_binding(force=False)
-    except LicenseClientError:
-        pass
+    except LicenseClientError as exc:
+        logger.debug("绑定确认失败（不阻塞本状态查询）：%s", exc, exc_info=True)
     return await service.status_async()
 
 

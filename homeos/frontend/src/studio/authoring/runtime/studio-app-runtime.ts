@@ -117,7 +117,6 @@ export interface StudioAppRuntime {
   readonly composeLightGroupKey: any
   readonly computeCourtyardBounds: any
   readonly computeFrameSize: any
-  readonly computeOrthoFrameSize: any
   readonly computeRenderPixelRatio: any
   readonly computeSceneBounds: any
   readonly computeSceneExtent: any

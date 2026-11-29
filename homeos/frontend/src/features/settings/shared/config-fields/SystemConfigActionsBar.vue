@@ -38,7 +38,7 @@
           <Upload class="w-4 h-4" />
           {{ importing ? '导入中…' : '导入' }}
         </button>
-        <input
+        <input aria-hidden="true" tabindex="-1"
           ref="fileInput"
           type="file"
           accept="application/json,.json"

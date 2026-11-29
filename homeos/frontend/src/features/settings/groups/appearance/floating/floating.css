@@ -1,3 +1,4 @@
+/* color-debt: 36 个色相是「每个浮动组件一种强调色」的设计调色板，彼此无语义归属；共享的 --afh-mint / --afh-rose 已抽取并复用，其余色相若合并只会得到一个无意义的色名。 */
 @import "./widget-settings.css";
 @import "../layout-panels.css";
 /* 合并自：floating.css, floating-panel.css */
@@ -15,8 +16,13 @@
   --afh-accent-strong: color-mix(in srgb, var(--afh-accent, #94a3b8) 72%, #fff);
   --afh-accent-border: color-mix(in srgb, var(--afh-accent, #94a3b8) 42%, #1a1d28);
   --afh-accent-bg: color-mix(in srgb, var(--afh-accent, #94a3b8) 24%, #12141c);
+  /* 浮动组件强调色族：色相一一对应，浅色变体用于渐变起点。
+     下方所有 `--card-tone` / `--badge-tone` / 渐变都从这里取值 ——
+     重复写裸值会让「改一处」变成「改五处，漏一处就花」。 */
   --afh-mint: #2dd4bf;
+  --afh-mint-light: #5eead4;
   --afh-rose: #fb7185;
+  --afh-rose-light: #fda4af;
 }
 
 /* ── floating.css ── */
@@ -943,7 +949,7 @@
 
 /* ── 多色调色板 ── */
 .afh-card--tone-mint {
-  --card-tone: #2dd4bf;
+  --card-tone: var(--afh-mint);
   --chip-tone: #5eead4;
 }
 .afh-card--tone-sky {
@@ -979,7 +985,7 @@
   --chip-tone: #bef264;
 }
 .afh-card--tone-rose {
-  --card-tone: #fb7185;
+  --card-tone: var(--afh-rose);
   --chip-tone: #fda4af;
 }
 .afh-card--tone-pink {
@@ -1080,7 +1086,7 @@
   --badge-tone: #fbbf24;
 }
 .afh-section__badge--rose {
-  --badge-tone: #fb7185;
+  --badge-tone: var(--afh-rose);
 }
 
 .afh-status-chip--sky {
@@ -1146,7 +1152,7 @@
   box-shadow: none;
 }
 .afh-card--tone-mint .afh-card__preview-dot {
-  background: linear-gradient(135deg, #5eead4, #2dd4bf);
+  background: linear-gradient(135deg, var(--afh-mint-light), var(--afh-mint));
   box-shadow: none;
 }
 .afh-card--tone-cyan .afh-card__preview-dot {
@@ -1174,7 +1180,7 @@
   box-shadow: none;
 }
 .afh-card--tone-rose .afh-card__preview-dot {
-  background: linear-gradient(135deg, #fda4af, #fb7185);
+  background: linear-gradient(135deg, var(--afh-rose-light), var(--afh-rose));
   box-shadow: none;
 }
 .afh-card--tone-lime .afh-card__preview-dot {

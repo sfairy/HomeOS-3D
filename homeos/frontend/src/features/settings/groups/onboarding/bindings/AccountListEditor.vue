@@ -14,7 +14,7 @@
     </div>
 
     <div class="account-list-editor__rows">
-      <div v-for="(row, idx) in entries" :key="idx" class="account-list-editor__row">
+      <div v-for="(row, idx) in entries" :key="stableKey(row)" class="account-list-editor__row">
         <button
           type="button"
           :class="[
@@ -26,7 +26,7 @@
         >
           {{ primaryIndex === idx ? '★' : '☆' }}
         </button>
-        <input
+        <input aria-label="numberPlaceholder"
           :ref="(el) => setNumberInputRef(el, idx)"
           :value="row.number"
           type="text"
@@ -34,7 +34,7 @@
           :placeholder="numberPlaceholder"
           @input="onNumberInput(idx, $event)"
         />
-        <input
+        <input aria-label="'备注（可选）'"
           v-model="row.label"
           type="text"
           class="settings-field account-list-editor__label"
@@ -70,6 +70,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
+import { stableKey } from '@/kernel/core/stable-key'
 import {
   expandAccountRowsFromInput,
   findAccountSuffixConflicts,

@@ -108,6 +108,9 @@ const GATE_GROUPS = {
     // 事件契约：后端 emit 的事件必须有订阅方（后端 `.on` / 领域桥接表 / 前端监听），
     // 网关广播必须有前端监听。安防进入延时就是「事件发了、没人接」的实例：类型检查看不见。
     { name: 'check:event-contract', ...bun('run', 'check:event-contract') },
+    // 相机数值契约：正交取景 frameSize / zoom / 焦段的「写 → normalize → 读回」往返，
+    // 以及后端 `validate_camera` 的区间漂移。丢字段（自动导图丢缩放）就靠这条兜住。
+    { name: 'check:camera-frame', ...bun('run', 'check:camera-frame') },
     // ---- business ----------------------------------------------------
     // 业务规则自检：该告警的告警、该静默的静默（语义正确性，不依赖运行时）。
     { name: 'check:selftests', ...bun('run', 'check:selftests') },
@@ -328,7 +331,7 @@ function portResponding(port) {
 const TAG_GROUPS = {
   types: ['typecheck', 'typecheck:node'],
   lint: ['lint:biome', 'check:css-syntax', 'lint:py'],
-  contract: ['check:scene', 'check:python-lock', 'check:image-imports', 'check:event-contract'],
+  contract: ['check:scene', 'check:python-lock', 'check:image-imports', 'check:event-contract', 'check:camera-frame'],
   business: ['check:selftests', 'check:acceptance'],
 }
 

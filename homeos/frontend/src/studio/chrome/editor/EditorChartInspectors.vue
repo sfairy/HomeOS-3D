@@ -35,7 +35,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">添加或更换实体</span> <button id="light-statistics-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">选择一个实体</button>
-                        <div id="light-statistics-entity-menu" class="inspector-picker-menu" hidden> <input
+                        <div id="light-statistics-entity-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索实体名称或 ID"
                                 id="light-statistics-entity-search" type="search" placeholder="搜索实体名称或 ID"
                                 autocomplete="off">
                             <div id="light-statistics-entity-options" class="inspector-entity-options" role="listbox">
@@ -69,7 +69,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                         d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5">
                                     </path>
                                 </svg><span aria-hidden="true">✓</span></button></div>
-                        <div id="light-statistics-icon-menu" class="inspector-picker-menu" hidden><input
+                        <div id="light-statistics-icon-menu" class="inspector-picker-menu" hidden><input aria-label="搜索 MDI 图标"
                                 id="light-statistics-icon-search" type="search" placeholder="搜索 MDI 图标"
                                 autocomplete="off">
                             <div id="light-statistics-icon-options" class="navigation-icon-options" role="listbox">
@@ -135,7 +135,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">动作实体</span><button id="light-statistics-action-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="light-statistics-action-entity-menu" class="inspector-picker-menu" hidden><input
+                        <div id="light-statistics-action-entity-menu" class="inspector-picker-menu" hidden><input aria-label="搜索实体名称或 ID"
                                 id="light-statistics-action-entity-search" type="search" placeholder="搜索实体名称或 ID"
                                 autocomplete="off">
                             <div id="light-statistics-action-entity-options" class="inspector-entity-options"
@@ -268,7 +268,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">天气实体</span> <button id="weather-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="weather-entity-menu" class="inspector-picker-menu" hidden> <input
+                        <div id="weather-entity-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索实体名称或 ID"
                                 id="weather-entity-search" type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                             <div id="weather-entity-options" class="inspector-entity-options" role="listbox"></div>
                         </div>
@@ -367,7 +367,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">数值实体</span> <button id="line-chart-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="line-chart-entity-menu" class="inspector-picker-menu" hidden> <input
+                        <div id="line-chart-entity-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索实体名称或 ID"
                                 id="line-chart-entity-search" type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                             <div id="line-chart-entity-options" class="inspector-entity-options" role="listbox"></div>
                         </div>

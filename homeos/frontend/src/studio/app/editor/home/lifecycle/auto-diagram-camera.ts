@@ -14,6 +14,14 @@
  * 少一层转换，也避免 three 内部对数组语义（`copy` 不认数组）的隐式约定。
  */
 
+import {
+  CAMERA_FOCAL_LENGTH_DEFAULT,
+  CAMERA_FRAME_SIZE_DEFAULT,
+  clampCameraFocalLength,
+  clampCameraZoom,
+  clampFrameSize,
+} from '../../../../authoring/scene/studio-camera-constraints'
+
 /** 一份可持久化的构图：机位 + 目标点 + 投影参数。 */
 export interface AutoDiagramCameraSnapshot {
   mode: 'perspective' | 'orthographic'
@@ -28,6 +36,11 @@ export interface AutoDiagramCameraSnapshot {
   far: number
   viewportAspect: number
   fov: number
+  /**
+   * 正交视锥短边（世界单位，与 zoom 无关）。缺了它 `applyCameraState` 会退回 10m，
+   * 正交构图重开 / 撤销后缩放全丢 —— 这是快照必须带上的字段。
+   */
+  frameSize: number
 }
 
 type UnknownRecord = Record<string, unknown>
@@ -67,20 +80,31 @@ export function normalizeAutoDiagramCamera(raw: unknown): AutoDiagramCameraSnaps
   if (!position || !target) return null
   const up = vector3(bag.up)
   const topRotation = (((Math.round(finite(bag.topRotation, 0) / 90) * 90) % 360) + 360) % 360
+  const zoom = clampCameraZoom(bag.zoom)
+  // 老文档里没有 frameSize / visibleHeight（早期 normalize 把两者都丢了），只能回退 10m；
+  // 新快照优先用视锥短边，其次用「可见高 × zoom」反推，保证正交构图原样还原。
+  const rawFrameSize = Number(bag.frameSize)
+  const rawVisibleHeight = Number(bag.visibleHeight)
+  const frameSize =
+    Number.isFinite(rawFrameSize) && rawFrameSize > 0
+      ? clampFrameSize(rawFrameSize)
+      : Number.isFinite(rawVisibleHeight) && rawVisibleHeight > 0
+        ? clampFrameSize(rawVisibleHeight * zoom)
+        : CAMERA_FRAME_SIZE_DEFAULT
   return {
     mode: bag.mode === 'perspective' ? 'perspective' : 'orthographic',
     cameraView: bag.cameraView === 'top' ? 'top' : 'free',
     topRotation,
-    focalLength: Math.min(120, Math.max(18, finite(bag.focalLength, 50))),
+    focalLength: clampCameraFocalLength(finite(bag.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT)),
     position,
     target,
     up: up ?? { x: 0, y: 1, z: 0 },
-    // zoom 为 0 会让正交相机直接不可见，兜底到 1。
-    zoom: Math.abs(finite(bag.zoom, 1)) < 1e-6 ? 1 : finite(bag.zoom, 1),
+    zoom,
     near: Math.max(1e-3, finite(bag.near, 0.1)),
     far: Math.max(1, finite(bag.far, 100)),
     viewportAspect: Math.max(0.05, finite(bag.viewportAspect, 1)),
     fov: Math.min(179, Math.max(1, finite(bag.fov, 36))),
+    frameSize,
   }
 }
 
@@ -124,7 +148,13 @@ export function applyAutoDiagramCameraState(
   if (!isAutoDiagramPreviewSource(context.componentId, context.source)) return
   const component = context.findComponent(context.document(), context.componentId)?.component
   if (component?.type !== 'floorplan-auto-diagram') return
-  const snapshot = normalizeAutoDiagramCamera(context.camera)
+  // 舞台回传的是 `{ view, mode, topRotation, focalLength, snapshot }` 的外层包装，
+  // 构图在 `snapshot` 里。直接归一化外层会因为缺 position/target 得到 null ——
+  // 那等于构图从来没被写进文档（撤销、重开都回不到原视角）。这里兼容直接传构图的调用。
+  const cameraMessage = record(context.camera)
+  const snapshot = normalizeAutoDiagramCamera(
+    cameraMessage && cameraMessage.snapshot != null ? cameraMessage.snapshot : context.camera,
+  )
   if (!snapshot) return
   const signature = context.signatureOf(snapshot)
   if (savedSignatures.get(context.componentId) === signature) return

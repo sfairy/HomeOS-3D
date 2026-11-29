@@ -354,6 +354,8 @@ for (const item of orphanSidecars) {
 
 const stats = {
   files: 0,
+  /** 列举后、处理前被并行构建删掉的文件（watch 模式下的正常竞态）。 */
+  skipped: 0,
   written: 0,
   current: 0,
   originalBytes: 0,
@@ -363,7 +365,20 @@ const stats = {
 }
 
 async function processFile(file) {
-  const sourceStat = statSync(file)
+  let sourceStat
+  try {
+    sourceStat = statSync(file)
+  } catch (error) {
+    // 竞态：`bun run dev` 的 watch-build 与我们并行跑，`files` 是**列举时**的快照，
+    // 真正处理到某个 chunk 时它可能已经被新一轮构建替换/删除。
+    // 这不是失败 —— 那个文件已不存在，下一次构建会重新生成它并再次触发预压缩。
+    // 把这种情况记成「跳过」而不是错误，否则每次保存代码都会在控制台喷一条红字。
+    if (error?.code === 'ENOENT') {
+      stats.skipped += 1
+      return
+    }
+    throw error
+  }
   stats.files += 1
   stats.originalBytes += sourceStat.size
 
@@ -424,7 +439,10 @@ await Promise.all(Array.from({ length: Math.min(options.concurrency, files.lengt
 
 const dirsLabel = existingDirs.map(displayPath).join('、') || '（无）'
 console.log(`预压缩：扫描 ${stats.files} 个可压缩文件（${dirsLabel}）`)
-console.log(`  已最新 ${stats.current}，新生成 ${stats.written}`)
+console.log(
+  `  已最新 ${stats.current}，新生成 ${stats.written}` +
+    (stats.skipped > 0 ? `，跳过 ${stats.skipped}（已被并行构建替换）` : ''),
+)
 console.log(
   `  原始 ${formatBytes(stats.originalBytes)} → br ${formatBytes(stats.brBytes)}（省 ${formatRatio(stats.brBytes, stats.originalBytes)}）/ ` +
     `gz ${formatBytes(stats.gzBytes)}（省 ${formatRatio(stats.gzBytes, stats.originalBytes)}）`,

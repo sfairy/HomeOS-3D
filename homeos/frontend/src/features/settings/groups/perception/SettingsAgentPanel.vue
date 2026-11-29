@@ -110,7 +110,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">接口地址</label>
-              <input
+              <input aria-label="接口地址"
                 v-model="agentDraft.apiBase"
                 class="settings-field"
                 type="url"
@@ -119,7 +119,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">模型</label>
-              <input
+              <input aria-label="模型"
                 v-model="agentDraft.model"
                 class="settings-field"
                 type="text"
@@ -166,7 +166,7 @@
                 </button>
               </div>
               <div v-else class="agent-secret-field">
-                <input
+                <input aria-label="留空则沿用已保存的密钥（更换请粘贴新密钥）"
                   v-model="agentDraft.apiKey"
                   class="settings-field agent-cred-input"
                   :type="showApiKey ? 'text' : 'password'"
@@ -196,7 +196,7 @@
                   <p class="agent-cred-panel__desc">追加到内置管家规则之后</p>
                 </div>
               </header>
-              <textarea
+              <textarea aria-label="回复时带上当前家庭模式提醒（可选）"
                 v-model="agentDraft.systemPrompt"
                 class="settings-field agent-textarea agent-cred-textarea"
                 rows="3"
@@ -503,7 +503,7 @@
                   <label class="settings-form-label">
                     水平位置（{{ companionXPercent }}%）
                   </label>
-                  <input
+                  <input aria-label="水平位置（百分比）"
                     v-model.number="companionXPercent"
                     class="agent-range"
                     type="range"
@@ -518,7 +518,7 @@
                   <label class="settings-form-label">
                     垂直位置（{{ companionYPercent }}%）
                   </label>
-                  <input
+                  <input aria-label="垂直位置（百分比）"
                     v-model.number="companionYPercent"
                     class="agent-range"
                     type="range"
@@ -656,7 +656,7 @@
           <div class="settings-form-grid settings-form-grid--2 agent-form-block">
             <div>
               <label class="settings-form-label mb-1.5">巡检周期（分钟）</label>
-              <input
+              <input aria-label="巡检周期（分钟）"
                 :value="Math.round(proactive.intervalSeconds / 60)"
                 class="settings-field"
                 type="number"
@@ -668,7 +668,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">最小提醒间隔（分钟）</label>
-              <input
+              <input aria-label="最小提醒间隔（分钟）"
                 :value="Math.round(proactive.cooldownSeconds / 60)"
                 class="settings-field"
                 type="number"
@@ -680,7 +680,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">免打扰开始</label>
-              <input
+              <input aria-label="免打扰开始"
                 :value="quietTimeLabel('start')"
                 class="settings-field"
                 type="time"
@@ -691,7 +691,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">免打扰结束</label>
-              <input
+              <input aria-label="免打扰结束"
                 :value="quietTimeLabel('end')"
                 class="settings-field"
                 type="time"
@@ -702,7 +702,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">用电异常倍数</label>
-              <input
+              <input aria-label="用电异常倍数"
                 v-model.number="proactive.energyMultiplier"
                 class="settings-field"
                 type="number"
@@ -714,7 +714,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">提醒的最低用电量（kWh）</label>
-              <input
+              <input aria-label="提醒的最低用电量（kWh）"
                 v-model.number="proactive.minEnergyKwh"
                 class="settings-field"
                 type="number"
@@ -726,7 +726,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">降雨提醒阈值（%）</label>
-              <input
+              <input aria-label="降雨提醒阈值（%）"
                 :value="Math.round(proactive.forecastPopThreshold * 100)"
                 class="settings-field"
                 type="number"
@@ -739,7 +739,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">预报检查时段数</label>
-              <input
+              <input aria-label="预报检查时段数"
                 v-model.number="proactive.forecastSlots"
                 class="settings-field"
                 type="number"
@@ -778,7 +778,7 @@
           <div class="settings-form-grid settings-form-grid--2 agent-form-block">
             <div>
               <label class="settings-form-label mb-1.5">无人多少分钟后算离开</label>
-              <input
+              <input aria-label="无人多少分钟后算离开"
                 v-model.number="proactive.motionIdleMinutes"
                 class="settings-field"
                 type="number"
@@ -790,7 +790,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">设备空转阈值（分钟）</label>
-              <input
+              <input aria-label="设备空转阈值（分钟）"
                 v-model.number="proactive.idleDeviceMinutes"
                 class="settings-field"
                 type="number"
@@ -802,7 +802,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">开关类常开阈值（分钟）</label>
-              <input
+              <input aria-label="开关类常开阈值（分钟）"
                 v-model.number="proactive.idleSwitchMinutes"
                 class="settings-field"
                 type="number"
@@ -814,7 +814,7 @@
             </div>
             <div>
               <label class="settings-form-label mb-1.5">单次最多自动关停</label>
-              <input
+              <input aria-label="单次最多自动关停"
                 v-model.number="proactive.maxAutoCloseDevices"
                 class="settings-field"
                 type="number"
@@ -1017,7 +1017,7 @@
           <div class="agent-chat-composer">
             <div class="agent-chat-composer__field">
               <MessageSquare class="agent-chat-composer__icon" />
-              <input
+              <input aria-label="chatPlaceholder"
                 v-model="chatInput"
                 class="settings-field agent-chat-composer__input"
                 type="text"

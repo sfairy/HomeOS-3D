@@ -53,7 +53,7 @@
         <ul v-if="playlist?.items?.length" class="media-playlist__list">
           <li
             v-for="(item, idx) in playlist.items"
-            :key="idx"
+            :key="item.mediaContentId ?? String(item.title)"
             :class="{ 'media-playlist__item--active': idx === playlist.index }"
           >
             {{ item.title || item.mediaContentId || `曲目 ${idx + 1}` }}

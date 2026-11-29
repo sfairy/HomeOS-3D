@@ -68,7 +68,7 @@
       </div>
       <!-- 温度滑动条：data-no-swipe-close 阻止滑动关闭冲突 -->
       <div class="w-full px-3">
-        <input
+        <input aria-label="目标温度"
           type="range"
           :min="minTemp"
           :max="maxTemp"

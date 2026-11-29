@@ -425,6 +425,17 @@ const rawFieldUsageCost = {
   formatUsage: (raw: unknown) => (raw ?? '--') as string,
   formatCost: (raw: unknown) => (raw ?? '--') as string,
 }
+/**
+ * 电网专用：用量保留集成给的原始值（账单口径就是整数/原字符串），费用统一两位小数。
+ *
+ * 服务端按月计价给的是浮点数（``140.09343``），直接透传会让列表出现一长串小数；
+ * 属性里的费用本身是字符串（``"140.09"``），保持原样不动。
+ */
+const gridUsageTwoDecimalCost = {
+  formatUsage: (raw: unknown) => (raw ?? '--') as string,
+  formatCost: (raw: unknown) =>
+    typeof raw === 'number' && Number.isFinite(raw) ? raw.toFixed(2) : String(raw ?? '--'),
+}
 /** parseGasDayItem：常量，取值语义见定义处。 */
 export const parseGasDayItem = makeUtilityMeterParser({
   usageKeys: ['usage', 'cycleTotalVolume'],
@@ -466,21 +477,21 @@ export const parseGridDayItem = makeUtilityMeterParser({
   usageKeys: ['usage', 'dayEleNum', 'ele'],
   costKeys: ['dayEleCost', 'cost'],
   labelKeys: ['day', 'date'],
-  ...rawFieldUsageCost,
+  ...gridUsageTwoDecimalCost,
 })
 /** parseGridMonthItem：常量，取值语义见定义处。 */
 export const parseGridMonthItem = makeUtilityMeterParser({
   usageKeys: ['usage', 'monthEleNum', 'ele'],
   costKeys: ['monthEleCost', 'cost'],
   labelKeys: ['month', 'date'],
-  ...rawFieldUsageCost,
+  ...gridUsageTwoDecimalCost,
 })
 /** parseGridYearItem：常量，取值语义见定义处。 */
 export const parseGridYearItem = makeUtilityMeterParser({
   usageKeys: ['usage', 'yearEleNum', 'ele'],
   costKeys: ['yearEleCost', 'cost'],
   labelKeys: ['year', 'date'],
-  ...rawFieldUsageCost,
+  ...gridUsageTwoDecimalCost,
 })
 export function parseWaterDayItem(x: MeterRow, amountKey: string = 'money', usageKey: string = 'usage') {
   return makeUtilityMeterParser({

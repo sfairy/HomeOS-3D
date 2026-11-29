@@ -315,6 +315,65 @@ CSS 重复、CSS 令牌、画布断点、Studio 拆分预算、0.8.9 对齐、�
 合并只改执行方式：省掉重复的解释器启动与导入，断言一条不少；失败仍按模块名定位。
 其余 `check:*` 都是「读源码 / 读产物做不变量断言」（几何、场景载荷、状态游标等）。
 
+### 前端样式与可访问性（按需审计，不进 `gates`）
+
+```bash
+bun run audit:frontend          # 三份报告 → docs/analysis/frontend-audit-<date>/
+bun run audit:frontend:check    # 只对 P0/P1 失败（缺可访问名、伪模态、跨 chunk 重复…）
+bun run audit:frontend:baseline # 存一份体积 / 问题数基线
+bun run audit:frontend:diff     # 与基线逐项对比
+```
+
+三个只读脚本在 `ops/checks/frontend/`：`style-audit`（未定义变量、裸 `z-index`、
+重复声明块、布局属性过渡、硬编码色密度）、`layout-audit`（模态三件套、表单可访问名、
+列表 key、异步入口防连点）、`perf-audit`（跨 chunk 的 CSS 重复、`index.html` 里的
+路由私有样式、body 级浮层脱离性能分档、`deep: true` 清单）。
+
+**为什么不并入 `ops/gates.mjs`**：上面「已删除的门禁」里有一整批样式类门槛，删除的
+理由是「把代码长什么样固化成数字门槛」。这里刻意只把**可判定的缺陷**（缺可访问名、
+声明了 `aria-modal` 却没有焦点陷阱、同一份 CSS 被两个路由各打包一次）算作失败，
+颜色数量、`!important` 条数这类**只记录不断言**，且报告落在 gitignore 的 `docs/` 下，
+不产生需要重录的基线文件。
+
+三条约定（新增代码请遵守，审计器会盯着）：
+
+1. **模态三件套**：声明 `role="dialog"` + `aria-modal="true"` 的浮层，必须同时有
+   焦点陷阱（`useFocusTrap` 或原生 `<dialog>.showModal()`）、背景隔离
+   （`useBackgroundInert`）、滚动锁（`useBodyScrollLock`）。非模态浮层（锚定弹层、
+   公告卡、停靠面板）**不要**声明 `aria-modal` —— 那会让读屏谎称整页不可用。
+   Esc 一律走 `useEscLayer`，不要各自在 `window` 上加 `keydown`。
+2. **浮层与性能分档**：`Teleport to="body"` 的浮层不在 `.app-shell` 子树里，
+   `.perf-low` 够不到。分档同时写 `html[data-perf]`（`applyPerfTierDocument`），
+   新增的降级规则必须两种选择器都写。
+3. **CSS 归属**：一份样式被两个以上**路由组件**引用时，走一个只做 `import './x.css'`
+   的 loader 模块，不要在两边 `<style>` 里各 `@import` —— 否则构建后会在两个异步
+   chunk 里各存一份（`devices-theme-loader.ts` 是范本）。
+
+审计器里有两张豁免表（`INTENTIONAL_DUPLICATES` / `INTENTIONAL_LAYOUT_TRANSITIONS`），
+每条都必须写清「为什么不能合并 / 不能改成 transform」。加新条目要求同样的理由，
+不允许只写「已知」。
+
+另有两类**文件内声明**，用于「数量本身就是债务、但此刻不该机械替换」的情况。
+两者都必须写理由，且计数仍会进 `baseline.json` 供趋势跟踪：
+
+| 标记 | 用在哪 | 效果 |
+| --- | --- | --- |
+| `/* important-rationale: … */` | `!important` ≥25 的文件 | 该文件不再报 `important-density`；未写标记的热点仍会报 |
+| `/* color-debt: … */` | 裸色值密集的文件 | 不再报 `hardcoded-color-density` / `color-token-debt`；计数留在审计 meta |
+
+写标记的门槛是「能说清为什么不改」，不是「嫌它烦」：例如渲染层的材质配色与几何数据强耦合，
+或者玻璃层刻度与设计系统的 `--hos-line-*` 并不重合（机械替换会整体改变层次）。
+
+**已声明的技术债**（写在各文件头部，改这些文件前先读一遍）：
+
+- `public/static/{app,renderer,3d-studio/studio,modules/interaction3d/natural-theme}.css`
+  与 `studio-window-designer.css`：整层遗留外观/渲染材质配色；
+- 六个设置与安防特性表（`security` / `alert-rules` / `diagnostics-theme` /
+  `settings-agent-panel` / `layout-panels` / `setup-wizard`）：白色/黑色 alpha 玻璃刻度；
+- `!important` 热点：`studio-chrome.css`（外壳栅格 vs 预装样式表）、`3d-studio/studio.css`
+  （预装侧需与接管侧同步）、`renderer.css`（压过运行时内联）、`stage.css`、`main.css`
+  （性能分档 + 无障碍兜底）。
+
 ### 调试
 
 `bun run dev -- --debug` → attach 主应用 `8811`、商店 `8812`（首次会装 debugpy）。端口占用时 `pkill -f ops/dev.mjs`。

@@ -63,7 +63,7 @@
         <article v-for="(cmd, idx) in voiceCommands" :key="idx" class="voice-cmd-card">
           <header class="voice-cmd-card__head">
             <span class="voice-cmd-card__index">{{ idx + 1 }}</span>
-            <input
+            <input aria-label="'触发短语，逗号分隔'"
               :value="phrasesText(cmd)"
               type="text"
               class="settings-field voice-cmd-card__phrase"

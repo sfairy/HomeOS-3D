@@ -143,7 +143,7 @@
                     {{ field.label }}
                     <span v-if="field.unit" class="bind-account-field__unit">({{ field.unit }})</span>
                   </label>
-                  <input
+                  <input aria-label="field.defaultAttr"
                     v-model="activeSource.attrMap[field.key]"
                     type="text"
                     class="settings-field bind-account-field__input"
@@ -165,7 +165,7 @@
                     class="bind-env-sensor-cell bind-account-field"
                   >
                     <label class="bind-account-field__label">{{ field.label }}</label>
-                    <input
+                    <input aria-label="field.defaultAttr"
                       v-model="activeSource.attrMap[field.key]"
                       type="text"
                       class="settings-field bind-account-field__input"

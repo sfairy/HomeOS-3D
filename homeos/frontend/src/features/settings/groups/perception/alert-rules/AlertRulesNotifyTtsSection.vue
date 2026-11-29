@@ -81,7 +81,7 @@
           </div>
           <div>
             <label class="settings-form-label mb-1">{{ '消息包含' }}</label>
-            <input
+            <input aria-label="'门铃'"
               v-model="rule.messageContains"
               type="text"
               class="settings-field text-xs"
@@ -90,7 +90,7 @@
           </div>
           <div class="col-span-2">
             <label class="settings-form-label mb-1">{{ '来源包含' }}</label>
-            <input
+            <input aria-label="'alert-rule / advisor-tip'"
               v-model="rule.sourceContains"
               type="text"
               class="settings-field text-xs"

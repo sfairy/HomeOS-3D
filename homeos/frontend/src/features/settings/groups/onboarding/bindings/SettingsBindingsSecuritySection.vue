@@ -49,7 +49,7 @@
           <article v-for="(db, idx) in doorbellList" :key="db.id || idx" class="bind-doorbell-card">
             <header class="bind-doorbell-card__head">
               <span class="bind-doorbell-card__index">{{ idx + 1 }}</span>
-              <input
+              <input aria-label="'前门'"
                 v-model="db.label"
                 type="text"
                 class="settings-field bind-doorbell-card__label"
@@ -132,7 +132,7 @@
         <div class="settings-form-grid">
           <div class="col-span-2">
             <label class="settings-form-label mb-1.5">{{ '抓拍记录路径' }}</label>
-            <input
+            <input aria-label="'/local/events.jsonl'"
               v-model="eventsPath"
               type="text"
               class="settings-field"

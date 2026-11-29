@@ -281,7 +281,7 @@
             </div>
 
             <template v-if="editing.conditionMode === 'compound'">
-              <div v-for="(clause, idx) in editing.clauses" :key="idx" class="alert-edit-clause">
+              <div v-for="(clause, idx) in editing.clauses" :key="stableKey(clause)" class="alert-edit-clause">
                 <div class="alert-edit-clause__head">
                   <span class="alert-edit-clause__index">{{ idx + 1 }}</span>
                   <span class="alert-edit-clause__label">{{
@@ -322,7 +322,7 @@
                   <option value="attr">{{ '属性比较' }}</option>
                 </HosSelect>
                 <template v-if="clause.condType === 'state'">
-                  <input
+                  <input aria-label="'期望状态'"
                     v-model="clause.condValue"
                     :placeholder="'期望状态'"
                     class="settings-field"
@@ -330,7 +330,7 @@
                   />
                 </template>
                 <template v-else-if="clause.condType === 'contains'">
-                  <input
+                  <input aria-label="'包含文字，如 motion'"
                     v-model="clause.condValue"
                     :placeholder="'包含文字，如 motion'"
                     class="settings-field"
@@ -353,7 +353,7 @@
                       <option value="<">&lt;</option>
                       <option value="<=">≤</option>
                     </HosSelect>
-                    <input
+                    <input aria-label="条件值"
                       v-model="clause.condValue"
                       type="number"
                       class="settings-field flex-1"
@@ -362,7 +362,7 @@
                   </div>
                 </template>
                 <template v-else>
-                  <input
+                  <input aria-label="'属性名'"
                     v-model="clause.condAttr"
                     :placeholder="'属性名'"
                     class="settings-field"
@@ -384,7 +384,7 @@
                       <option value="<=">≤</option>
                       <option value="contains">{{ '包含' }}</option>
                     </HosSelect>
-                    <input
+                    <input aria-label="条件值"
                       v-model="clause.condValue"
                       class="settings-field flex-1"
                       @input="syncClause(clause)"
@@ -419,7 +419,7 @@
                   <option value="attr">{{ '属性比较' }}</option>
                 </HosSelect>
                 <template v-if="editing.condType === 'state'">
-                  <input
+                  <input aria-label="'期望状态，如 on / off'"
                     v-model="editing.condValue"
                     :placeholder="'期望状态，如 on / off'"
                     class="settings-field"
@@ -427,7 +427,7 @@
                   />
                 </template>
                 <template v-else-if="editing.condType === 'contains'">
-                  <input
+                  <input aria-label="'包含文字，如 motion'"
                     v-model="editing.condValue"
                     :placeholder="'包含文字，如 motion'"
                     class="settings-field"
@@ -450,7 +450,7 @@
                       <option value="<">&lt;</option>
                       <option value="<=">≤</option>
                     </HosSelect>
-                    <input
+                    <input aria-label="条件值"
                       v-model="editing.condValue"
                       type="number"
                       class="settings-field flex-1"
@@ -459,7 +459,7 @@
                   </div>
                 </template>
                 <template v-else>
-                  <input
+                  <input aria-label="'属性名'"
                     v-model="editing.condAttr"
                     :placeholder="'属性名'"
                     class="settings-field"
@@ -481,7 +481,7 @@
                       <option value="<=">≤</option>
                       <option value="contains">{{ '包含' }}</option>
                     </HosSelect>
-                    <input
+                    <input aria-label="条件值"
                       v-model="editing.condValue"
                       class="settings-field flex-1"
                       @input="syncConditionFromVisual"
@@ -493,7 +493,7 @@
                 {{ '生成条件：' }}<code>{{ editing.condition }}</code>
               </p>
             </template>
-            <input
+            <input aria-label="'条件 DSL'"
               v-else
               v-model="editing.condition"
               :placeholder="'条件 DSL'"
@@ -518,6 +518,7 @@
 
 <script setup>
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import { stableKey } from '@/kernel/core/stable-key'
 import { toRef, ref, watch, computed, provide } from 'vue'
 import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
 import SettingsHubSubnav from '@/features/settings/shared/layout/SettingsHubSubnav.vue'

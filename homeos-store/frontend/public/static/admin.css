@@ -2886,7 +2886,7 @@ body {
   border: 1px solid var(--a-line);
   border-radius: var(--a-radius-sm);
   padding: 12px 14px;
-  background: var(--a-surface-2);
+  background: var(--a-surface-3);
 }
 .admin-palette-contrast__list {
   display: grid;

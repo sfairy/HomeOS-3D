@@ -425,7 +425,7 @@ async function share() {
                   <div><strong>优惠码</strong><small>没有优惠码可留空，输入后自动校验</small></div>
                 </div>
                 <div class="hb-coupon-input" :class="couponState === 'valid' ? 'is-valid' : couponState === 'invalid' ? 'is-invalid' : ''">
-                  <input v-model="coupon" type="text" class="hb-input" placeholder="输入优惠码" autocomplete="off" />
+                  <input aria-label="输入优惠码" v-model="coupon" type="text" class="hb-input" placeholder="输入优惠码" autocomplete="off" />
                   <small
                     v-if="couponState !== 'idle'"
                     class="hb-coupon-feedback"

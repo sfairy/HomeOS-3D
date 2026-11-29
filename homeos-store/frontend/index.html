@@ -60,7 +60,9 @@
   <link rel="stylesheet" href="/store-static/scene/panel.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/store-shell.css" media="print" data-defer-style>
   <link rel="stylesheet" href="/store-static/store.css" media="print" data-defer-style>
-  <link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>
+  <!-- 首页专属样式（store-home.css）由服务端按请求路径注入：只有 / 会输出这张表。
+       其余路由（商品 / 详情 / 账号 / 后台 / 初始化）零引用，不必为它多付 28 KB。 -->
+  <!--{{ROUTE_STYLES}}-->
   <!-- 焦点环 / 44px 触控目标 / reduced-motion / 高对比度基线：必须排在业务样式之后，
        否则会被主题里的 outline:none 与固定高度盖掉。 -->
   <link rel="stylesheet" href="/src/styles/touch-a11y.css">
@@ -73,7 +75,6 @@
     <link rel="stylesheet" href="/store-static/scene/panel.css">
     <link rel="stylesheet" href="/store-static/store-shell.css">
     <link rel="stylesheet" href="/store-static/store.css">
-    <link rel="stylesheet" href="/store-static/store-home.css">
     <style>#store-boot-shell{display:none!important}</style>
   </noscript>
   <!-- CSP 的 script-src 只按 nonce 放行、没有 script-src-attr，所以不能用 onload= 内联事件。

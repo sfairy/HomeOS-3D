@@ -214,6 +214,18 @@
   .power-card:hover {
     transform: none;
   }
+
+  /* 折叠按钮热区：与下方 `@media (pointer: coarse)` 那份保持一致。
+     窄画布也可能是手指在点，44×44 透明伪元素两边都要有。 */
+  .panel-collapse-btn::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translate(-50%, -50%);
+  }
 }
 @media (pointer: coarse), (hover: none) {
   .power-panel {

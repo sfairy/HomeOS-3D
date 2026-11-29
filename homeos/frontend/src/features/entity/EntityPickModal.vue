@@ -33,7 +33,7 @@
         <div class="hos-modal-body hos-modal-body--flush">
           <div class="hos-modal-search-wrap">
             <Search class="hos-modal-search-icon w-4 h-4" />
-            <input
+            <input aria-label="'搜索实体名称或 ID...'"
               v-model="query"
               type="text"
               :placeholder="'搜索实体名称或 ID...'"

@@ -51,6 +51,8 @@ import { computed, ref } from 'vue'
 import { X } from '@lucide/vue'
 import { PlaylistWidget as MediaPlaylistWidget } from '@/features/media'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
+import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 
 const props = defineProps({
@@ -65,6 +67,14 @@ const panelRef = ref(null)
 useFocusTrap(
   panelRef,
   computed(() => props.open),
+)
+useBackgroundInert(
+  panelRef,
+  computed(() => props.open),
+)
+useBodyScrollLock(
+  computed(() => props.open),
+  'MediaPlaylistSettingsModal',
 )
 </script>
 

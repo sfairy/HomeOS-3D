@@ -17,6 +17,7 @@ import {
   isGenericDeviceKind as isGenericDeviceKind2,
 } from '../../device/device'
 import { postHostMessage } from './stage-shared'
+import { documentIdOf } from './entry-id'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@app/bridge/presets'
 import { resolvePageBehavior as resolvePageBehavior2 } from '../idle-rotation'
 import { televisionPower as televisionPower2 } from '../../television/television'
@@ -418,7 +419,9 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
       postHostMessage({
         type: 'edit',
         action: 'select',
-        id: activatedMarkerId,
+        // 编辑器的选中项按文档裸 id 查条目：「设备」大类的标记 id 带 `<deviceKind>:` 前缀，
+        // 原样发出去面板找不到条目，表现为「点 3D 标签没选中设备」。
+        id: documentIdOf(activatedMarkerItem),
       }),
       deps.syncMarkers()
     return
@@ -604,7 +607,8 @@ export function beginMarkerDragCore(deps: StageCameraMotionDeps, dragStartEvent:
       postHostMessage({
         type: 'edit',
         action: 'select',
-        id: dragMarkerId,
+        // 编辑器只认文档裸 id（见 `documentIdOf`）；带前缀时选中项落空。
+        id: documentIdOf(dragMarkerItem),
       })
     return
   }
@@ -613,7 +617,7 @@ export function beginMarkerDragCore(deps: StageCameraMotionDeps, dragStartEvent:
     postHostMessage({
       type: 'edit',
       action: 'select',
-      id: dragMarkerId,
+      id: documentIdOf(dragMarkerItem),
     })
   const isFixedAlarmDrag = dragMarkerItem.securityAlarm === true && dragMarkerItem.positionMode === 'fixed',
     clampFixedPercent = (fixedValue: unknown) => {
@@ -733,7 +737,8 @@ export function endMarkerDragCore(deps: StageCameraMotionDeps, dragEndEvent: any
         postHostMessage({
           type: 'edit',
           action: 'position',
-          id: draggedMarkerItem.id,
+          // 同上：坐标回写按文档裸 id 找条目，带前缀时编辑器找不到 → 拖完位置不保存。
+          id: documentIdOf(draggedMarkerItem),
           ...nextMarkerPosition,
         })
     }

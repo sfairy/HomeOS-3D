@@ -24,7 +24,7 @@
             <span class="conn-cred-pill conn-cred-pill--primary">{{ '优先' }}</span>
           </div>
           <div class="conn-cred-field-row">
-            <input
+            <input aria-label="'例如: http://192.168.1.100:8123'"
               v-model="draft.url"
               type="text"
               class="settings-field conn-cred-input"
@@ -48,7 +48,7 @@
             <span class="conn-cred-pill">{{ '可选' }}</span>
           </div>
           <div class="conn-cred-field-row">
-            <input
+            <input aria-label="'例如: https://ha.example.com'"
               v-model="draft.fallbackUrl"
               type="text"
               class="settings-field conn-cred-input"
@@ -105,7 +105,7 @@
         </button>
       </div>
 
-      <textarea
+      <textarea aria-label="hasToken ? '留空表示沿用已保存的令牌' : '在此粘贴 HA 生成的 Token...'"
         v-else
         v-model="draft.token"
         rows="2"

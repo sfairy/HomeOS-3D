@@ -25,7 +25,12 @@
 
         <div
           class="dam-row dam-row--video"
+          role="button"
+          tabindex="0"
+          :aria-label="'点击画面关闭提醒'"
           @click="onStreamClick"
+          @keydown.enter.prevent="onStreamClick"
+          @keydown.space.prevent="onStreamClick"
           :title="'点击画面关闭提醒'"
         >
           <HaCameraStream
@@ -72,6 +77,8 @@
 import { getEntityDomain } from '@homeos/shared'
 import { ref, computed, watch, onMounted, onUnmounted, toRef } from 'vue'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
+import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useHaConnectionStore } from '@/domain/ha/ha-connection.store'
@@ -101,6 +108,14 @@ const panelRef = ref(null)
 useFocusTrap(
   panelRef,
   computed(() => !!props.isOpen),
+)
+useBackgroundInert(
+  panelRef,
+  computed(() => !!props.isOpen),
+)
+useBodyScrollLock(
+  computed(() => !!props.isOpen),
+  'DoorbellAlertModal',
 )
 useEscLayer(toRef(props, 'isOpen'), () => {
   void onDismiss()

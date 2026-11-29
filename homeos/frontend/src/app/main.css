@@ -1,3 +1,10 @@
+/*
+ * important-rationale: 本文件的 !important 全部服务于三件事，别处不要仿写 ——
+ *  1) 性能分档（`.perf-low` / `html[data-perf]`）需要在运行时压过任意组件的阴影与模糊；
+ *  2) 无障碍兜底（减少动效、强制高对比）必须赢过组件自己的 animation；
+ *  3) 毛玻璃降级用通配选择器一次性关掉 backdrop-filter（含内联 style）。
+ * 组件样式表里不要为了「看起来生效」加 !important，优先提升特异性。
+ */
 /**
  * HomeOS 全局样式表
  *
@@ -69,6 +76,16 @@ body {
 /** 固定深色主题 */
 html {
   color-scheme: dark;
+  /*
+   * 禁止移动端浏览器自行放大字号。
+   *
+   * iOS Safari 在横竖屏切换（以及部分机型开始输入）时会对「字号偏小」的文本段
+   * 自行做一次 text-size-adjust。本应用整页是等比缩放画布，这次放大不参与画布
+   * 计算，结果就是「转一下屏，某几段文案忽然变大、把栅格撑变形」。
+   * 显式声明 100% 后由我们自己的字号体系说了算。
+   */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 /**
@@ -611,6 +628,10 @@ input[type="range"].hos-range-ui:disabled {
   --z-shell-canvas: 10; /* .app-shell 自身，压住 .viewport-frame 的氛围光层 */
   --z-shell-sidebar: 15; /* 右侧栏外层容器（.info-panel-outer） */
   --z-shell-footer: 20; /* 底部能耗页脚（.power-panel） */
+  /* 3D 编辑器内的快捷键面板：只需压过编辑器自身的面板与浮层，不含壳层浮层 */
+  --z-studio-shortcuts: 80;
+  --z-studio-stage-overlay: 100; /* 3D 舞台内部告警层（仅压制舞台内的其它元素） */
+  --z-studio-dropdown: 500; /* 户型图编辑器内的下拉菜单（压过编辑器面板） */
   --z-floating-hub: 40; /* 悬浮部件根（.afh-root）：铺满内容区但空白处穿透 */
   --z-shell-sidebar-raised: 45; /* 右侧栏折叠后的实际层级：须高于 .afh-root，折叠柄才不被抢点击（LAY-06） */
   --z-shell-collapse: 50; /* 侧栏折叠柄：伸出到舞台缝里，高于上面两者 */
@@ -799,8 +820,14 @@ input[type="range"].hos-range-ui:disabled {
  * .perf-medium —— 均衡性能模式
  * 本文件只负责卡片背景透明度；毛玻璃降级与图表关动画分别在
  * glass-effect.util.ts / kiosk-animation.ts 的档位逻辑里。
+ *
+ * 两份选择器不是冗余：`.perf-*` 挂在 `.app-shell`（随缩放画布一起），而屏保 / 地震 /
+ * 媒体这类浮层 `Teleport to="body"`，根本不在 `.app-shell` 子树里 —— 只写前者，
+ * 低功耗档对它们完全无效。`html[data-perf]` 由 `applyPerfTierDocument()` 写入，
+ * 覆盖整个文档，与浮层挂在哪儿无关。
  */
-.perf-medium {
+.perf-medium,
+html[data-perf="medium"] {
   --card-bg-1: rgba(255, 255, 255, 0.05);
 }
 
@@ -814,13 +841,17 @@ input[type="range"].hos-range-ui:disabled {
  * 保留功能动画（spin/pulse/fade 路由过渡等），确保 UI 可交互性不降低
  * 适用于低端设备或节能需求
  */
-.perf-low {
+.perf-low,
+html[data-perf="low"] {
   --card-bg-1: var(--premium-border-strong);
 }
 
 .perf-low *,
 .perf-low ::before,
-.perf-low ::after {
+.perf-low ::after,
+html[data-perf="low"] *,
+html[data-perf="low"] ::before,
+html[data-perf="low"] ::after {
   box-shadow: none !important;
   text-shadow: none !important;
   -webkit-backdrop-filter: none !important;
@@ -832,7 +863,12 @@ input[type="range"].hos-range-ui:disabled {
 .perf-low .animate-fade-in,
 .perf-low .animate-fade-in--fast,
 .perf-low .animate-scale-in,
-.perf-low .animate-afh-in {
+.perf-low .animate-afh-in,
+html[data-perf="low"] .animate-stagger-3,
+html[data-perf="low"] .animate-fade-in,
+html[data-perf="low"] .animate-fade-in--fast,
+html[data-perf="low"] .animate-scale-in,
+html[data-perf="low"] .animate-afh-in {
   animation: none !important;
   opacity: 1 !important;
 }
@@ -1063,6 +1099,16 @@ input[type="range"].hos-range-ui:disabled {
 }
 
 /* ────── 触屏通用优化 ────── */
+/*
+ * ⚠️ 孪生块：本段与 1199 行（@container hos-canvas） 处的内容**逐字重复**（84/96 行）。
+ *
+ * 这不是漏合并，是 CSS 的限制：`@media` 与 `@container` 是两个不同的 at-rule，
+ * 没有「二者任一成立」的写法 —— 想合并只能把容器查询降级成 `@media (max-width:900px)`，
+ * 而整页缩放开启时 media 量的是窗口、container 量的是画布，语义会变。
+ *
+ * 因此改动规则是：**改这一块必须同步改另一块**。`audit:frontend` 的
+ * `style-audit` 会比对这两段，任一侧漂移即报 `twin-block-drift`。
+ */
 @media (pointer: coarse), (hover: none) {
   /* 设置页 / Widget 常用按钮：统一触控下限，覆盖 32–36px 硬编码。
      开关轨道排除：min-height:44 会按规范抬高 max-height，胶囊 (40×20 / 44×26)
@@ -1169,6 +1215,16 @@ input[type="range"].hos-range-ui:disabled {
     scroll-behavior: smooth;
   }
 }
+/*
+ * ⚠️ 孪生块：本段与 1093 行（@media pointer: coarse） 处的内容**逐字重复**（84/96 行）。
+ *
+ * 这不是漏合并，是 CSS 的限制：`@media` 与 `@container` 是两个不同的 at-rule，
+ * 没有「二者任一成立」的写法 —— 想合并只能把容器查询降级成 `@media (max-width:900px)`，
+ * 而整页缩放开启时 media 量的是窗口、container 量的是画布，语义会变。
+ *
+ * 因此改动规则是：**改这一块必须同步改另一块**。`audit:frontend` 的
+ * `style-audit` 会比对这两段，任一侧漂移即报 `twin-block-drift`。
+ */
 @container hos-canvas (max-width: 900px) {
   /* 设置页 / Widget 常用按钮：统一触控下限，覆盖 32–36px 硬编码。
      开关轨道排除：min-height:44 会按规范抬高 max-height，胶囊 (40×20 / 44×26)
@@ -1273,6 +1329,27 @@ input[type="range"].hos-range-ui:disabled {
   .settings-main {
     -webkit-overflow-scrolling: touch;
     scroll-behavior: smooth;
+  }
+
+  /* 开关热区外扩：与 `@media (pointer: coarse)` 那一份保持一致。
+     窄画布同样可能是手指在点（大屏分屏 / 平板竖屏窗口化）；只写一侧会让
+     「窄但不是粗指针」的设备上开关只有 20~24px 高，基本点不中。
+     `style-audit` 的 twin-block-drift 会盯着这两段，任一侧漂移即报。 */
+  .toggle-btn {
+    position: relative;
+    overflow: visible;
+  }
+
+  .toggle-btn::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    z-index: 0;
+    border-radius: inherit;
+  }
+
+  .toggle-btn .toggle-dot {
+    z-index: 1;
   }
 }
 
@@ -1334,9 +1411,23 @@ html[data-glass-effect="static"] .popup-shell {
 .widget-card,
 .widget-wrapper,
 .info-panel .widget-wrapper,
-.security-camera-tile {
+.security-camera-tile,
+/* 长列表行：设置页分组卡、设备行。两者都在可滚动容器里按需进入视口，
+   加上 `content-visibility: auto` 后，屏外行不再参与布局与绘制。
+   `contain-intrinsic-size: auto <长度>` 的 `auto` 让浏览器记住上一次真实高度，
+   长度只在首帧占位 —— 写死数字会带来「滚动条长度乱跳 / 锚点跳位」。
+   （事件流不在此列：它走 VirtualList 窗口化，再叠一层跳过渲染没有收益。） */
+.settings-card,
+.device-row {
   content-visibility: auto;
   contain-intrinsic-size: auto 44px;
+}
+
+.settings-card {
+  contain-intrinsic-size: auto 220px;
+}
+.device-row {
+  contain-intrinsic-size: auto 64px;
 }
 .widget-wrapper,
 .info-panel .widget-wrapper {

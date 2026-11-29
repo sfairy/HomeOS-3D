@@ -7,6 +7,15 @@ export {
 import { COLLECTION_MODELS } from './external-models/collection-models'
 import { finite, normalizeFullRotation } from './studio-number'
 import { clampNumber } from '../../app/shared/util/number'
+import {
+  CAMERA_FOCAL_LENGTH_DEFAULT,
+  CAMERA_FOCAL_LENGTH_MAX,
+  CAMERA_FOCAL_LENGTH_MIN,
+  CAMERA_FRAME_SIZE_DEFAULT,
+  CAMERA_FRAME_SIZE_MAX,
+  CAMERA_FRAME_SIZE_MIN,
+  clampCameraZoom,
+} from '../scene/studio-camera-constraints'
 export { finite, normalizeFullRotation }
 /**
  * 这些「小件 / 挂墙件」按 1cm 级别下限处理。
@@ -142,25 +151,36 @@ export function normalizeFixedCameraView(rawCameraView: any) {
     fov: number
     focalLength: number | null
     frameSize?: number
+    zoom: number
   } = {
     mode: rawCameraView.mode === 'perspective' ? 'perspective' : 'orthographic',
     view: rawCameraView.view === 'top' ? 'top' : 'free',
     topRotation: (((Math.round(finite(rawCameraView.topRotation, 0) / 90) * 90) % 360) + 360) % 360,
     position: positionVector,
     target: targetVector,
-    visibleHeight: clampNumber(finite(rawCameraView.visibleHeight, 10), 1, 100),
+    visibleHeight: clampNumber(finite(rawCameraView.visibleHeight, 10), CAMERA_FRAME_SIZE_MIN, CAMERA_FRAME_SIZE_MAX),
     fov: clampNumber(finite(rawCameraView.fov, 36), 20, 80),
     focalLength:
       rawCameraView.focalLength !== null &&
       rawCameraView.focalLength !== undefined &&
       Number.isFinite(Number(rawCameraView.focalLength))
-        ? clampNumber(finite(rawCameraView.focalLength, 50), 18, 120)
+        ? clampNumber(
+            finite(rawCameraView.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT),
+            CAMERA_FOCAL_LENGTH_MIN,
+            CAMERA_FOCAL_LENGTH_MAX,
+          )
         : null,
+    // zoom 与 frameSize 分开存（短边 + 倍率）。老文档没有 zoom，落回 1 与旧行为一致。
+    zoom: clampCameraZoom(rawCameraView.zoom),
   }
   return (
     Number.isFinite(Number(rawCameraView.frameSize)) &&
       Number(rawCameraView.frameSize) > 0 &&
-      (fixedCameraView.frameSize = clampNumber(finite(rawCameraView.frameSize, 10), 1, 100)),
+      (fixedCameraView.frameSize = clampNumber(
+        finite(rawCameraView.frameSize, CAMERA_FRAME_SIZE_DEFAULT),
+        CAMERA_FRAME_SIZE_MIN,
+        CAMERA_FRAME_SIZE_MAX,
+      )),
     fixedCameraView
   )
 }
@@ -168,8 +188,14 @@ export function normalizeCameraSettings(cameraSettings: any) {
   return {
     cameraView: cameraSettings?.cameraView === 'top' ? 'top' : 'free',
     cameraTopRotation: (((Math.round(finite(cameraSettings?.cameraTopRotation, 0) / 90) * 90) % 360) + 360) % 360,
+    // 文档默认投影 = 透视（与 `createStudioDocument` 一致）。以前这里与 `getCameraMode`
+    // 的兜底方向相反，草稿里缺字段时按钮和实际相机会各说一套。
     cameraMode: cameraSettings?.cameraMode === 'orthographic' ? 'orthographic' : 'perspective',
-    cameraFocalLength: clampNumber(finite(cameraSettings?.cameraFocalLength, 50), 18, 120),
+    cameraFocalLength: clampNumber(
+      finite(cameraSettings?.cameraFocalLength, CAMERA_FOCAL_LENGTH_DEFAULT),
+      CAMERA_FOCAL_LENGTH_MIN,
+      CAMERA_FOCAL_LENGTH_MAX,
+    ),
   }
 }
 export const DEFAULT_BASE_LIGHTING = Object.freeze({

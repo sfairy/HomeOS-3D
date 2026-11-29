@@ -1,3 +1,10 @@
+/* color-debt: 3D 渲染层与设备视觉的几何/材质配色（1073 个裸 hex，top 值仅 24 次），与渲染数据强耦合，机械令牌化会让「同一个材质色在多处漂移」变成「一处令牌影响全部设备」。计数保留在审计 meta 里作为趋势指标。 */
+/*
+ * important-rationale: 渲染层属性（尺寸、层级、pointer-events、动画开关）
+ * 必须压过运行时**内联写进 style 属性**的值 —— 面板尺寸由 JS 按配置计算后写在元素上，
+ * 而 `prefers-reduced-motion` / 低功耗档需要在同一条元素上强制关掉动画与过渡，
+ * 这两类要求只能靠 !important 表达。新增前请确认目标确实是内联样式或运行时写入。
+ */
 @import "./percentage-bar.css";
 @import "./scene-popup.css";
 @import "../range-control.css";

@@ -121,6 +121,7 @@ import {
 } from './stage/preview-markers'
 export { createStageModelIndex } from './stage/stage-shared'
 import { buildMetadata } from './stage/build-metadata'
+import { documentIdOf, entryMatchesId, withStagePrefix } from './stage/entry-id'
 import {
   createHandleHostMessage,
   createPickMarkerAtPoint,
@@ -525,10 +526,18 @@ export function mountStage(mountOptions: any) {
   lightControlsElement.append(lightPresetsElement)
   const controlErrorElement = createStageElement('p', 'i3d-control-error')
   controlErrorElement.setAttribute('role', 'status')
+  /**
+   * 在途控制请求登记表：`requestId → { resolve, reject }`。
+   * 与 `postHostMessage({type:'control'})` 成对使用：发出时登记，收到回执 / 超时 / 错误时结算。
+   */
   const pendingControlRequestsByRequestId = new Map(),
-    buildBindingCommand = (commandBinding: any, commandDevice: any, isExtraCommand = false) => ({
+    buildBindingCommand = (commandBinding: any, commandDevice: any) => ({
       ...commandBinding,
-      bindingId: isExtraCommand ? commandDevice.id.slice(commandDevice.deviceKind.length + 1) : commandDevice.id,
+      // 绑定身份一律发**文档裸 id**：后端 `binding.id` 逐字比对（主绑定走
+      // `_filter_environment_bindings`，媒体走 `_match_media_bindings`），舞台定位键
+      // （`television:<uuid>` / `cover:<uuid>`）一条都匹配不上 → 恒定 403。
+      // 换算只有一处，见 `entry-id.ts`；`documentIdOf` 对裸 id 是恒等变换，无需分支。
+      bindingId: documentIdOf(commandDevice),
       bindingFloorId: commandDevice.floorId,
       bindingModelId: commandDevice.modelId,
     }),
@@ -541,7 +550,8 @@ export function mountStage(mountOptions: any) {
           postHostMessage({
             type: 'edit',
             action: 'purifier-layout',
-            id: getFocusedEntry().id,
+            // 布局回写按文档裸 id 找条目（见 entry-id.ts），不能发舞台定位键。
+            id: documentIdOf(getFocusedEntry()),
             extraControls: climateLayout,
           })
       },
@@ -861,7 +871,7 @@ export function mountStage(mountOptions: any) {
           postHostMessage({
             type: 'edit',
             action: 'purifier-layout',
-            id: getFocusedEntry().id,
+            id: documentIdOf(getFocusedEntry()),
             extraControls: coverLayout,
           })
       },
@@ -900,7 +910,6 @@ export function mountStage(mountOptions: any) {
                   deviceKind: 'airer-extra',
                 },
                 extraControlEntry,
-                true,
               ),
             })
         }),
@@ -951,12 +960,10 @@ export function mountStage(mountOptions: any) {
           postHostMessage({
             type: 'control',
             requestId: mediaRequestId,
-            command: {
-              ...mediaCommand,
-              bindingId: mediaTargetEntry.id,
-              bindingFloorId: mediaTargetEntry.floorId,
-              bindingModelId: mediaTargetEntry.modelId,
-            },
+            // 绑定身份走 `buildBindingCommand`：它会剥掉「设备」大类的 `<deviceKind>:` 前缀。
+            // 直接传 `mediaTargetEntry.id` 会把 `television:<uuid>` 当成绑定 id 发给后端，
+            // 后端按裸 id 比对必然落空 → 403「此电源实体未配置到当前电视。」。
+            command: buildBindingCommand(mediaCommand, mediaTargetEntry),
           })
       }),
     speakerPanel = createSpeakerPanel2({
@@ -986,7 +993,7 @@ export function mountStage(mountOptions: any) {
           postHostMessage({
             type: 'edit',
             action: 'device-layout',
-            id: getFocusedEntry().id,
+            id: documentIdOf(getFocusedEntry()),
             extraControls: genericDeviceLayout,
           })
       },
@@ -1018,7 +1025,7 @@ export function mountStage(mountOptions: any) {
             postHostMessage({
               type: 'control',
               requestId: deviceRequestId,
-              command: buildBindingCommand(genericDeviceControl, genericDeviceEntry, true),
+              command: buildBindingCommand(genericDeviceControl, genericDeviceEntry),
             })
         }),
     })
@@ -3068,9 +3075,8 @@ export function mountStage(mountOptions: any) {
             lockDoorModel =
               lockFloor && doorModels2(lockFloor).find((lockDoor: any) => lockDoor.modelId === lockSourceEntry.modelId)
           return {
-            ...lockSourceEntry,
+            ...withStagePrefix(lockSourceEntry, 'lock:'),
             hinge: lockSourceEntry.hinge || lockDoorModel?.hinge || 'left',
-            id: 'lock:' + lockSourceEntry.id,
             deviceKind: 'lock',
             clickAction: 'focus-panel',
             icon: lockSourceEntry.icon || 'mdi:door-closed',
@@ -3132,8 +3138,8 @@ export function mountStage(mountOptions: any) {
           'camera',
         )
         return {
-          ...securityCameraSourceEntry,
-          id: 'camera:' + securityCameraSourceEntry.id,
+          // 舞台定位键 `camera:<id>`，`documentId` 由 `withStagePrefix` 记下裸 id。
+          ...withStagePrefix(securityCameraSourceEntry, 'camera:'),
           deviceKind: 'camera',
           clickAction: 'focus',
           modelAvailable: !!securityCameraModel,
@@ -3149,9 +3155,8 @@ export function mountStage(mountOptions: any) {
       (ctx.options.security?.alarms || []).map((alarmSourceEntry: any) => {
         const kind = isSecurityAlarmKind(alarmSourceEntry.kind) ? alarmSourceEntry.kind : 'smoke'
         return {
-          ...alarmSourceEntry,
+          ...withStagePrefix(alarmSourceEntry, kind + ':'),
           kind,
-          id: kind + ':' + alarmSourceEntry.id,
           deviceKind: kind,
           securityAlarm: true,
           // 浮动卡片不依赖场景模型；显式 true，避免被 modelAvailable===false 裁掉
@@ -3169,9 +3174,8 @@ export function mountStage(mountOptions: any) {
       (ctx.options.security?.presenceSensors || []).map((presenceSourceEntry: any) => {
         const presenceModel = stageModelIndex.item(presenceSourceEntry.floorId, presenceSourceEntry.modelId, 'presence')
         return {
-          ...presenceSourceEntry,
+          ...withStagePrefix(presenceSourceEntry, 'presence:'),
           modelAvailable: presenceSourceEntry.modelId ? !!presenceModel : undefined,
-          id: 'presence:' + presenceSourceEntry.id,
           deviceKind: 'presence',
           clickAction: 'focus',
           icon: 'mdi:motion-sensor',
@@ -3242,14 +3246,10 @@ export function mountStage(mountOptions: any) {
   }
   /**
    * 「设备」大类里的绑定 id 带 `<deviceKind>:` 前缀（避免不同类别同 id 冲突），
-   * 但配置编辑器传过来的是裸 id。只按全等匹配会让聚焦/保存视角找不到条目而静默失败，
-   * 因此这里额外接受「前缀 + 裸 id」的写法。
+   * 而配置编辑器传过来的是文档裸 id。比对口径收在 `entry-id.ts#entryMatchesId`，
+   * 这里只做一层薄转发，避免与 `controls.ts` 的选中态同步各写一份。
    */
-  const matchesBindingId = (bindingEntry: any, bindingLookupId: any) =>
-    bindingEntry.id === bindingLookupId ||
-    (!!bindingEntry.deviceKind &&
-      typeof bindingEntry.id === 'string' &&
-      bindingEntry.id === bindingEntry.deviceKind + ':' + bindingLookupId)
+  const matchesBindingId = (bindingEntry: any, bindingLookupId: any) => entryMatchesId(bindingEntry, bindingLookupId)
   const findBindingById = (bindingLookupId: any) =>
     currentModuleBindings().find((moduleBinding: any) => matchesBindingId(moduleBinding, bindingLookupId)) ||
     lockBindings().find((lockLookupBinding: any) => lockLookupBinding.id === bindingLookupId) ||
@@ -3257,6 +3257,12 @@ export function mountStage(mountOptions: any) {
     securityCameraBindings().find((cameraLookupBinding: any) => cameraLookupBinding.id === bindingLookupId) ||
     presenceBindings().find((presenceLookupBinding: any) => presenceLookupBinding.id === bindingLookupId) ||
     alarmBindings().find((alarmLookupBinding: any) => alarmLookupBinding.id === bindingLookupId)
+  /**
+   * 配置编辑器只认文档裸 id，舞台内部只认自己的条目 id（「设备」大类带 `<deviceKind>:` 前缀）。
+   * 把宿主传回的选中项换回舞台 id；找不到（换了楼层 / 分类）就原样保留，让调用方照旧处理。
+   */
+  const stageEntryId = (documentId: any) =>
+    findBindingById(documentId)?.id || (typeof documentId === 'string' ? documentId : '')
   function cancelGhostAnimation() {
     const ghostAnimation = ctx.outgoingGhostAnimation
     if (((ctx.outgoingGhostAnimation = null), !!ghostAnimation)) {
@@ -4481,6 +4487,7 @@ export function mountStage(mountOptions: any) {
     failCoverRequest,
     fanMotion,
     findBindingById,
+    stageEntryId,
     focusExitPointer: ctx.focusExitPointer,
     focusMarkerById,
     focusedItemId: ctx.focusedItemId,

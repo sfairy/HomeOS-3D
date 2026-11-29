@@ -50,6 +50,8 @@ import NotificationCenter from '@/features/notifications/widgets/NotificationCen
 import { NOTIFICATION_CENTER_KEY } from '@/domain/widget/notification-center.context'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
+import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
+import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },
@@ -59,6 +61,8 @@ const { teleportTarget, shellTeleportPending, refreshShellTeleport } = useShellT
 const teleportDisabled = shellTeleportPending
 const panelRef = ref(null)
 useFocusTrap(panelRef, toRef(props, 'isOpen'))
+useBackgroundInert(panelRef, toRef(props, 'isOpen'))
+useBodyScrollLock(toRef(props, 'isOpen'), 'NotificationDrawer')
 
 watch(
   () => props.isOpen,

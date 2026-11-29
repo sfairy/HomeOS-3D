@@ -29,7 +29,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">关联实体（可选）</span> <button id="image-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="image-entity-menu" class="inspector-picker-menu" hidden> <input
+                        <div id="image-entity-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索实体名称或 ID"
                                 id="image-entity-search" type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                             <div id="image-entity-options" class="inspector-entity-options" role="listbox"></div>
                         </div>
@@ -46,13 +46,13 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                 <div class="asset-source-tabs" role="tablist" aria-label="图片来源"><button type="button"
                                         data-image-asset-source="user">我的图片</button><button type="button"
                                         data-image-asset-source="builtin">HomeOS素材</button></div><button
-                                    id="image-asset-upload" class="asset-upload-button" type="button">上传</button><input
+                                    id="image-asset-upload" class="asset-upload-button" type="button">上传</button><input aria-hidden="true" tabindex="-1"
                                     id="image-asset-upload-input" type="file"
                                     accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden>
                             </div>
                             <p id="image-asset-upload-hint" class="asset-upload-hint" hidden>位图不限制文件大小；SVG 最大 5
                                 MB。过大图片会增加加载时间，并可能导致中控操作卡顿。</p> <select id="image-asset-folder"
-                                aria-label="选择图片文件夹"></select> <input id="image-asset-search" type="search"
+                                aria-label="选择图片文件夹"></select> <input aria-label="搜索图片名称" id="image-asset-search" type="search"
                                 placeholder="搜索图片名称" autocomplete="off">
                             <div id="image-asset-options" class="inspector-asset-options" role="listbox"></div>
                         </div>
@@ -104,7 +104,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">摄像头实体</span><button id="camera-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="camera-entity-menu" class="inspector-picker-menu" hidden><input
+                        <div id="camera-entity-menu" class="inspector-picker-menu" hidden><input aria-label="搜索实体名称或 ID"
                                 id="camera-entity-search" type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                             <div id="camera-entity-options" class="inspector-entity-options" role="listbox"></div>
                         </div>

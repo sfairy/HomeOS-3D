@@ -41,7 +41,7 @@
             <span class="text-xs opacity-60">{{ stored.maToken ? '令牌已保存' : '未保存令牌' }}</span>
           </div>
           <label class="settings-form-label">{{ '地址' }}</label>
-          <input
+          <input aria-label="http://192.168.1.10:8095"
             v-model="draft.maUrl"
             class="settings-field"
             type="url"
@@ -49,7 +49,7 @@
             placeholder="http://192.168.1.10:8095"
           />
           <label class="settings-form-label">{{ '长期令牌' }}</label>
-          <input
+          <input aria-label="stored.maToken ? '已保存，留空则不修改' : '未启用鉴权时可留空'"
             v-model="draft.maToken"
             class="settings-field"
             type="password"
@@ -78,7 +78,7 @@
             <span class="text-xs opacity-60">{{ stored.mpToken ? '令牌已保存' : '未保存令牌' }}</span>
           </div>
           <label class="settings-form-label">{{ '地址' }}</label>
-          <input
+          <input aria-label="http://192.168.1.10:3000"
             v-model="draft.mpUrl"
             class="settings-field"
             type="url"
@@ -86,7 +86,7 @@
             placeholder="http://192.168.1.10:3000"
           />
           <label class="settings-form-label">{{ '令牌' }}</label>
-          <input
+          <input aria-label="stored.mpToken ? '已保存，留空则不修改' : '未启用鉴权时可留空'"
             v-model="draft.mpToken"
             class="settings-field"
             type="password"
@@ -113,7 +113,7 @@
       <div class="mt-3 flex flex-wrap items-end gap-3">
         <div class="w-48">
           <label class="settings-form-label mb-1.5">{{ '入库轮询间隔（秒）' }}</label>
-          <input
+          <input aria-label="入库轮询间隔（秒）"
             v-model.number="draft.arrivalIntervalSeconds"
             class="settings-field"
             type="number"
@@ -135,7 +135,7 @@
       <div class="settings-form-grid settings-form-grid--2 mt-3">
         <div>
           <label class="settings-form-label mb-1.5">{{ '歌名' }}</label>
-          <input
+          <input aria-label="如：稻香"
             v-model="song.track"
             class="settings-field"
             type="text"
@@ -146,7 +146,7 @@
         </div>
         <div>
           <label class="settings-form-label mb-1.5">{{ '歌手（可选）' }}</label>
-          <input
+          <input aria-label="如：周杰伦"
             v-model="song.artist"
             class="settings-field"
             type="text"

@@ -49,6 +49,7 @@
     "check:python-lock": "node ops/lib/py.mjs ops/ci/python_lock.py verify",
     "check:image-imports": "node ops/lib/py.mjs ops/ci/image_imports.py",
     "check:event-contract": "node ops/checks/contract/check_event_contract.mjs",
+    "check:camera-frame": "bun ops/checks/frontend/camera-frame-roundtrip.mjs",
     "check:cython": "node ops/lib/py.mjs ops/ci/cython_check.py",
     "check:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --check",
     "generate:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --write",
@@ -60,7 +61,11 @@
     "drill:restore": "node ops/lib/py.mjs ops/scripts/backup_restore_drill.py",
     "check:default-fonts": "node ops/lib/py.mjs ops/scripts/compress-default-fonts.py --check",
     "comments:audit": "bun ops/checks/comments/audit_comments.mjs",
-    "comments:apply": "bun ops/checks/comments/apply_comment_cleanup.mjs"
+    "comments:apply": "bun ops/checks/comments/apply_comment_cleanup.mjs",
+    "audit:frontend": "node ops/checks/frontend/style-audit.mjs && node ops/checks/frontend/layout-audit.mjs && node ops/checks/frontend/perf-audit.mjs",
+    "audit:frontend:check": "node ops/checks/frontend/style-audit.mjs --check && node ops/checks/frontend/layout-audit.mjs --check && node ops/checks/frontend/perf-audit.mjs --check",
+    "audit:frontend:baseline": "node ops/checks/frontend/audit-baseline.mjs",
+    "audit:frontend:diff": "node ops/checks/frontend/audit-baseline.mjs --diff"
   },
   "workspaces": [
     "homeos",

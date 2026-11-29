@@ -29,7 +29,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">关联实体</span> <button id="ibe-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="ibe-entity-menu" class="inspector-picker-menu" hidden> <input id="ibe-entity-search"
+                        <div id="ibe-entity-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索实体名称或 ID" id="ibe-entity-search"
                                 type="search" placeholder="搜索实体名称或 ID" autocomplete="off">
                             <div id="ibe-entity-options" class="inspector-entity-options" role="listbox"></div>
                         </div>
@@ -74,7 +74,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                             d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5">
                                         </path>
                                     </svg><span aria-hidden="true">✓</span></button> </div>
-                            <div id="ibe-icon-menu" class="inspector-picker-menu" hidden><input id="ibe-icon-search"
+                            <div id="ibe-icon-menu" class="inspector-picker-menu" hidden><input aria-label="搜索 MDI 图标" id="ibe-icon-search"
                                     type="search" placeholder="搜索 MDI 图标" autocomplete="off">
                                 <div id="ibe-icon-options" class="navigation-icon-options" role="listbox"></div>
                             </div>
@@ -121,13 +121,13 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                 <div class="asset-source-tabs" role="tablist" aria-label="图片来源"><button type="button"
                                         data-ibe-asset-source="user">我的图片</button><button type="button"
                                         data-ibe-asset-source="builtin">HomeOS素材</button></div><button id="ibe-asset-upload"
-                                    class="asset-upload-button" type="button">上传</button><input
+                                    class="asset-upload-button" type="button">上传</button><input aria-hidden="true" tabindex="-1"
                                     id="ibe-asset-upload-input" type="file"
                                     accept="image/png,image/jpeg,image/webp,image/svg+xml" multiple hidden>
                             </div>
                             <p id="ibe-asset-upload-hint" class="asset-upload-hint" hidden>位图不限制文件大小；SVG 最大 5
                                 MB。过大图片会增加加载时间，并可能导致中控操作卡顿。</p> <select id="ibe-asset-folder"
-                                aria-label="选择图片文件夹"></select> <input id="ibe-asset-search" type="search"
+                                aria-label="选择图片文件夹"></select> <input aria-label="搜索图片名称" id="ibe-asset-search" type="search"
                                 placeholder="搜索图片名称" autocomplete="off">
                             <div id="ibe-asset-options" class="inspector-asset-options" role="listbox"></div>
                         </div>
@@ -194,7 +194,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">关联实体</span> <button id="title-button-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="title-button-entity-menu" class="inspector-picker-menu" hidden> <input
+                        <div id="title-button-entity-menu" class="inspector-picker-menu" hidden> <input aria-label="搜索实体名称或 ID"
                                 id="title-button-entity-search" type="search" placeholder="搜索实体名称或 ID"
                                 autocomplete="off">
                             <div id="title-button-entity-options" class="inspector-entity-options" role="listbox"></div>
@@ -257,7 +257,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                         d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5">
                                     </path>
                                 </svg><span aria-hidden="true">✓</span></button></div>
-                        <div id="title-button-icon-menu" class="inspector-picker-menu" hidden><input
+                        <div id="title-button-icon-menu" class="inspector-picker-menu" hidden><input aria-label="搜索 MDI 图标"
                                 id="title-button-icon-search" type="search" placeholder="搜索 MDI 图标" autocomplete="off">
                             <div id="title-button-icon-options" class="navigation-icon-options" role="listbox"></div>
                         </div>
@@ -348,7 +348,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             class="inspector-picker-title">关联实体</span><button id="icon-button-entity-button"
                             class="inspector-picker-button" type="button" aria-haspopup="listbox"
                             aria-expanded="false">不使用实体</button>
-                        <div id="icon-button-entity-menu" class="inspector-picker-menu" hidden><input
+                        <div id="icon-button-entity-menu" class="inspector-picker-menu" hidden><input aria-label="搜索实体名称或 ID"
                                 id="icon-button-entity-search" type="search" placeholder="搜索实体名称或 ID"
                                 autocomplete="off">
                             <div id="icon-button-entity-options" class="inspector-entity-options" role="listbox"></div>
@@ -389,7 +389,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                         d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9A1.5 1.5 0 0 0 3.5 10.5H5">
                                     </path>
                                 </svg><span aria-hidden="true">✓</span></button></div>
-                        <div id="icon-button-icon-menu" class="inspector-picker-menu" hidden><input
+                        <div id="icon-button-icon-menu" class="inspector-picker-menu" hidden><input aria-label="搜索 MDI 图标"
                                 id="icon-button-icon-search" type="search" placeholder="搜索 MDI 图标" autocomplete="off">
                             <div id="icon-button-icon-options" class="navigation-icon-options" role="listbox"></div>
                         </div>

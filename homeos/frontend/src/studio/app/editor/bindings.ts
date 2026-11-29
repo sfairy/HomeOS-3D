@@ -4,6 +4,7 @@ import {
   componentActionIsSupported as componentActionIsSupported2,
 } from '../shared/action-rules'
 import { clone as clone2, clampNumber as clampNumber2 } from './editor'
+import { clampCameraFocalLength } from '../../authoring/scene/studio-camera-constraints'
 import { findComponent as findComponent2 } from './component-tree'
 import {
   manualRelatedEntityConfig as manualRelatedEntityConfig2,
@@ -1392,7 +1393,7 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
       const focalLengthComponentId = deps.selectedComponentId
       if (!focalLengthComponentId || String(deps.floorplanAutoDiagramFocalLengthInputElement.value).trim() === '')
         return deps.coverMotorButtonElement()
-      const clampedFocalLength = clampNumber2(Number(deps.floorplanAutoDiagramFocalLengthInputElement.value), 18, 120)
+      const clampedFocalLength = clampCameraFocalLength(Number(deps.floorplanAutoDiagramFocalLengthInputElement.value))
       deps.mutateDocument((focalLengthDraftDocument: any) => {
         const focalLengthComponent = findComponent2(focalLengthDraftDocument, focalLengthComponentId)?.component
         focalLengthComponent?.type === 'floorplan-auto-diagram' &&

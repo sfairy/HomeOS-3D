@@ -138,7 +138,7 @@
         <p class="vs-hint">
           已使用 {{ wakeWords.length }} / 10 个唤醒词 · 版本 {{ wakeVersion }}
         </p>
-        <textarea
+        <textarea aria-label="用逗号或空格分隔，每个最多 20 个字符"
           v-model="wakeText"
           class="vs-textarea"
           rows="2"

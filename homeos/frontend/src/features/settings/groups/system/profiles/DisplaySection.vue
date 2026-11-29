@@ -51,7 +51,7 @@
             {{ '新方案 ID（推荐使用设备名称）' }}
           </p>
           <div class="flex flex-col gap-3 sm:flex-row">
-            <input
+            <input aria-label="'输入新方案唯一 ID...'"
               v-model="newProfileName"
               type="text"
               :placeholder="'输入新方案唯一 ID...'"

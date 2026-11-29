@@ -14,7 +14,7 @@
             <label class="sm-field__label sm-field__label--inline">{{ '场景名称' }}</label>
             <span class="sm-chip sm-chip--key">{{ mode.key }}</span>
           </div>
-          <input
+          <input aria-label="'如：离家布防'"
             v-model="mode.name"
             type="text"
             class="sm-field__input sm-field__input--title"

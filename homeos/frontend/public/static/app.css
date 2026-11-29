@@ -1,3 +1,4 @@
+/* color-debt: 整层遗留外观表（803 个裸 hex，top 值仅 17 次）—— 是全站视觉基线的历史沉淀，令牌化等于重做整套外观设计，属独立的视觉系统项目；这里如实记录计数供趋势跟踪，不做机械替换。 */
 @import "./range-control.css";
 @import "./dashboard-fonts.css";
 @import "./ui-icons.css";
@@ -3957,18 +3958,9 @@ h2 {
 .i3d-floor-entry-dialog {
   width: min(400px, calc(100vw - 40px));
 }
-.i3d-floor-entry-options {
-  display: grid;
-  gap: 8px;
-  max-height: 50vh;
-  overflow-y: auto;
-  margin: 18px 0;
-}
-.i3d-floor-entry-options button {
-  min-height: 42px;
-  text-align: left;
-  padding: 10px 14px;
-}
+/* `.i3d-floor-entry-options` 的样式已统一到 runtime.css（该弹窗由 runtime 代码创建，
+   runtime.css 是它的硬依赖）。这里原先还有一份 42px 的旧副本，与 runtime 的 44px
+   触控标准冲突 —— 谁后加载谁赢，等于同一控件按路由不同高度。删掉，只留真源。 */
 .floorplan-auto-diagram-guide {
   display: grid;
   min-height: 240px;

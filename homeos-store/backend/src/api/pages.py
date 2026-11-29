@@ -47,6 +47,7 @@ def _shell_text(request: Request, account: Account | None = None) -> str:
         )
     text = render_template(template_path.read_text(encoding="utf-8"), request)
     text = page_shell.inject_auth_state(text, account)
+    text = page_shell.inject_route_styles(text, request)
     return page_shell.inject_scene(text, request)
 
 

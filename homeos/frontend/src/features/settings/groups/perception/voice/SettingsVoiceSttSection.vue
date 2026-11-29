@@ -88,7 +88,7 @@
         </label>
         <div>
           <label class="settings-form-label mb-1.5">{{ '唤醒词（逗号分隔多个）' }}</label>
-          <input
+          <input aria-label="'小智，你好家居'"
             v-model="wakeWordsText"
             type="text"
             class="settings-field"
@@ -151,7 +151,7 @@
         <div class="settings-form-grid">
           <div>
             <label class="settings-form-label mb-1.5">{{ '识别语言' }}</label>
-            <input
+            <input aria-label="'zh-CN'"
               v-model="voice.language"
               type="text"
               class="settings-field"
@@ -212,7 +212,7 @@
         <div class="voice-conv-test">
           <label class="settings-form-label mb-1.5">{{ 'Assistant 对话测试' }}</label>
           <div class="voice-conv-test__row">
-            <input
+            <input aria-label="'例如：打开客厅灯'"
               v-model="convTestText"
               type="text"
               class="settings-field flex-1"

@@ -97,7 +97,7 @@
       <div :class="`${prefix}-list-body`">
         <div
           v-for="(d, i) in curList"
-          :key="i"
+          :key="d._time ?? i"
           :class="[
             `${prefix}-list-row`,
             { [`${prefix}-list-row--max`]: d._isMax, [`${prefix}-list-row--min`]: d._isMin },

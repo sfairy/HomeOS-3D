@@ -15,7 +15,6 @@ export {
   computeVisibleHeight,
   adjustFrameSize,
   computeFrameSize,
-  computeOrthoFrameSize,
   resolveFrameSize,
   saveCameraView,
   applyCameraSnapshot,

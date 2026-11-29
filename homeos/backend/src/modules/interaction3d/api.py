@@ -949,6 +949,20 @@ def _require_media_binding_identity(command: Interaction3dControlRequest) -> Non
         raise HTTPException(422, detail='投影仪控制缺少绑定身份。')
 
 
+def _bare_binding_id(binding_id: str, device_kind: str) -> str:
+    """去掉舞台侧的 ``<deviceKind>:`` 前缀。
+
+    3D 舞台在「设备」大类里给条目 id 加了 ``television:`` / ``speaker:`` 前缀（舞台内部
+    定位用）。旧版运行时把这串**带前缀**的 id 原样塞进 ``bindingId``，与这里的
+    ``binding.id`` 逐字比对永远落空，媒体/电视控制因此恒定 403（见
+    ``_control_television`` 的 "此电源实体未配置到当前电视。"）。前端已改为下发裸 id，
+    这里再兜一层：页面缓存里的旧运行时不会立刻换掉，晚到一步的请求不该再吃 403。
+    """
+    text = str(binding_id or '')
+    prefix = f'{device_kind}:' if device_kind else ''
+    return text[len(prefix) :] if prefix and text.startswith(prefix) else text
+
+
 def _match_media_bindings(
     bindings: list[dict],
     command: Interaction3dControlRequest,
@@ -967,10 +981,11 @@ def _match_media_bindings(
     ]
     if not (command.binding_id and command.binding_floor_id and command.binding_model_id):
         return matches
+    binding_id = _bare_binding_id(command.binding_id, command.device_kind)
     return [
         binding
         for binding in matches
-        if binding.get('id') == command.binding_id
+        if binding.get('id') == binding_id
         and binding.get('floorId') == command.binding_floor_id
         and binding.get('modelId') == command.binding_model_id
     ]

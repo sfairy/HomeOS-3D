@@ -102,7 +102,7 @@
                   <label class="settings-form-label env-room-field__label--accent">{{
                     '房间显示名'
                   }}</label>
-                  <input
+                  <input aria-label="activeEnvRoom.defaultLabel"
                     v-model="sensorMap[activeEnvRoom.id].label"
                     type="text"
                     class="settings-field"
@@ -281,7 +281,7 @@
                 <label class="settings-form-label env-room-field__label--accent">{{
                   '房间显示名'
                 }}</label>
-                <input
+                <input aria-label="activeEnvRoom.defaultLabel"
                   v-model="sensorMap[activeEnvRoom.id].label"
                   type="text"
                   class="settings-field rooms-catalog-input"

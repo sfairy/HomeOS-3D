@@ -34,10 +34,22 @@ const PREPROCESSOR = /lang\s*=\s*["'](scss|sass|less|styl|stylus|postcss)/i
  */
 const IGNORED_WARNING_IDS = new Set(['invalid-@import'])
 
-const target = resolve(process.cwd(), process.argv[2] ?? 'src')
-if (!statSync(target, { throwIfNoEntry: false })?.isDirectory()) {
-  console.error(`样式语法检查：找不到目录 ${target}`)
-  process.exit(1)
+/**
+ * 检查目标：默认只扫 `src`。
+ *
+ * 支持传入多个相对目录（`node check-css-syntax.mjs src public/static`）：
+ * 两套前端的 `public/static` 是**不经打包器**的固定路径样式（`app.css` 5894 行、
+ * 商店 4 张静态表），它们过去完全不在静态语法检查里 —— 只有在构建后
+ * `minify-static-css --check` 才会间接暴露，而那时已经写进产物了。
+ */
+const targets = process.argv.slice(2).filter((arg) => !arg.startsWith('-'))
+if (!targets.length) targets.push('src')
+const resolvedTargets = targets.map((target) => resolve(process.cwd(), target))
+for (const [index, target] of resolvedTargets.entries()) {
+  if (!statSync(target, { throwIfNoEntry: false })?.isDirectory()) {
+    console.error(`样式语法检查：找不到目录 ${target}（参数 ${targets[index]}）`)
+    process.exit(1)
+  }
 }
 
 /** @type {{ file: string, line: number, text: string }[]} */
@@ -104,7 +116,7 @@ function walk(dir) {
   }
 }
 
-walk(target)
+for (const target of resolvedTargets) walk(target)
 
 const scope = `${cssFiles} 个 .css + ${vueBlocks} 个 .vue <style> 块`
 if (problems.length === 0) {

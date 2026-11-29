@@ -10,8 +10,8 @@
         v-if="visible"
         class="cenc-root"
         role="dialog"
-        aria-modal="true"
         aria-label="台网核定速报"
+        aria-live="assertive"
         @click.self="onDismiss"
       >
         <div class="cenc-card">
@@ -64,12 +64,18 @@
 import { computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
+import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 
 const earthquakeStore = useEarthquakeStore()
 const { showCencBulletin, cencEvent } = storeToRefs(earthquakeStore)
 
 const visible = computed(() => showCencBulletin.value && Boolean(cencEvent.value))
 const event = computed(() => cencEvent.value)
+
+// 台网核定速报是「已过强震预警阶段」的补充通报，不是阻断式确认框：
+// 它不该把整页变成模态（后台仍要能用），所以不声明 aria-modal、不锁焦点。
+// 但键盘必须能关掉它 —— Esc 走全局层级栈，与其它浮层同一套优先级规则。
+useEscLayer(visible, () => onDismiss())
 
 const magnitudeText = computed(() => {
   const m = Number(event.value?.magnitude)

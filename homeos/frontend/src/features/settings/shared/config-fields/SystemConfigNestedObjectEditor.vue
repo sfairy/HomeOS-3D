@@ -42,7 +42,7 @@
                 />
               </td>
               <td>
-                <input
+                <input aria-label="字段值"
                   v-model="row.value"
                   type="number"
                   step="any"
@@ -117,7 +117,7 @@
       </p>
     </template>
 
-    <textarea
+    <textarea aria-label="'结构化配置（JSON 格式）'"
       v-else
       :id="inputId"
       :value="modelValue"

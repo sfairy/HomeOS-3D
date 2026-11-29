@@ -67,7 +67,7 @@
           <template #actions>
             <div class="arv-cooldown">
               <label class="arv-cooldown__label">{{ '播报冷却（分钟）' }}</label>
-              <input
+              <input aria-label="播报冷却（分钟）"
                 v-model.number="speakCooldownMin"
                 type="number"
                 min="1"

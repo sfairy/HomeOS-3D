@@ -156,7 +156,7 @@
                 <div class="ef-grid ef-grid--2">
                   <div class="ef-field">
                     <label class="settings-form-label">{{ '主字段名称' }}</label>
-                    <input
+                    <input aria-label="activeFooterLabelPlaceholder"
                       v-model="activeFooterItem.label"
                       class="settings-field"
                       :placeholder="activeFooterLabelPlaceholder"
@@ -240,7 +240,7 @@
                   </div>
                   <div v-if="!activeFooterItem.secondaryField" class="ef-field">
                     <label class="settings-form-label">{{ '单位覆盖' }}</label>
-                    <input
+                    <input aria-label="'留空用默认单位'"
                       v-model="activeFooterItem.unit"
                       class="settings-field"
                       :placeholder="'留空用默认单位'"
@@ -254,7 +254,7 @@
                 >
                   <div class="ef-field">
                     <label class="settings-form-label">{{ '副字段名称' }}</label>
-                    <input
+                    <input aria-label="activeFooterSecondaryLabelPlaceholder"
                       v-model="activeFooterItem.secondaryLabel"
                       class="settings-field"
                       :placeholder="activeFooterSecondaryLabelPlaceholder"
@@ -265,7 +265,7 @@
                   </div>
                   <div class="ef-field">
                     <label class="settings-form-label">{{ '单位覆盖' }}</label>
-                    <input
+                    <input aria-label="'留空用默认单位'"
                       v-model="activeFooterItem.unit"
                       class="settings-field"
                       :placeholder="'留空用默认单位'"
@@ -280,7 +280,7 @@
                   </label>
                   <div v-if="activeFooterItem.showProgress" class="ef-inline">
                     <span class="ef-inline__label">{{ '满刻度' }}</span>
-                    <input
+                    <input aria-label="满刻度值"
                       v-model.number="activeFooterItem.progressMax"
                       type="number"
                       min="10"
@@ -309,7 +309,7 @@
                   </div>
                   <div class="ef-field">
                     <label class="settings-form-label">{{ '属性名' }}</label>
-                    <input
+                    <input aria-label="'留空读 state'"
                       v-model="activeFooterItem.attrName"
                       class="settings-field"
                       :placeholder="'留空读 state'"
@@ -318,7 +318,7 @@
                 </div>
                 <div class="ef-inline">
                   <span class="ef-inline__label">{{ '单位覆盖' }}</span>
-                  <input
+                  <input aria-label="单位覆盖"
                     v-model="activeFooterItem.unit"
                     class="settings-field ef-inline__input ef-inline__input--unit"
                   />

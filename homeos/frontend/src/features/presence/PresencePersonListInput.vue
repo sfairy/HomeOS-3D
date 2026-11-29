@@ -115,7 +115,7 @@
               <UserRound class="w-3.5 h-3.5" />
               <span>{{ '人员名称' }}</span>
             </label>
-            <input
+            <input aria-label="'如：爸爸、妈妈、小明'"
               type="text"
               class="ppli-name settings-field"
               :value="activePerson.name"
@@ -128,7 +128,7 @@
             <label class="ppli-field-label ppli-field-label--spaced">
               <span>{{ '绑定用户 ID（可选）' }}</span>
             </label>
-            <input
+            <input aria-label="'HomeOS User.id，优先于名称匹配'"
               type="text"
               class="ppli-name settings-field"
               :value="activePerson.userId || ''"

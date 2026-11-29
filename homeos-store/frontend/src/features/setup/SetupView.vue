@@ -134,6 +134,7 @@ function showError(message: string) {
 }
 
 async function submit() {
+  if (submitting.value) return;
   errorText.value = "";
   const trimmedUsername = username.value.trim();
   const trimmedEmail = email.value.trim();

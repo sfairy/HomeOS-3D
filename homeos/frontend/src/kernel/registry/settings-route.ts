@@ -77,6 +77,7 @@ export const SETTINGS_ROUTES = {
   securityModes: (section?: string) => settingsRoute({ tab: 'security-modes', ...(section ? { section } : {}) }),
   voice: (section?: string) => settingsRoute({ tab: 'voice', ...(section ? { section } : {}) }),
   agent: (section?: string) => settingsRoute({ tab: 'agent', ...(section ? { section } : {}) }),
+  automationDrafts: (section?: string) => settingsRoute({ tab: 'automation-drafts', ...(section ? { section } : {}) }),
   diagnostics: (section?: string) => settingsRoute({ tab: 'diagnostics', ...(section ? { section } : {}) }),
   connection: (section?: string) => settingsRoute({ tab: 'connection', ...(section ? { section } : {}) }),
   setupWizard: (section?: string) => settingsRoute({ tab: 'setup-wizard', ...(section ? { section } : {}) }),

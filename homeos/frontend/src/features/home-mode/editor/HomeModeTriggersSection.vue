@@ -148,7 +148,7 @@
                   class="hm-trigger-card__body hm-trigger-card__body--row"
                 >
                   <label class="hm-field__label hm-field__label--inline">{{ '每天' }}</label>
-                  <input
+                  <input aria-label="触发时间"
                     v-model="tr.at"
                     type="time"
                     class="hm-field__input hm-field__input--time"
@@ -162,7 +162,7 @@
                     <option value="sunset">{{ '日落' }}</option>
                   </HosSelect>
                   <label class="hm-field__label hm-field__label--inline">{{ '偏移' }}</label>
-                  <input
+                  <input aria-label="日出日落偏移分钟"
                     v-model.number="tr.offsetMinutes"
                     type="number"
                     min="-180"
@@ -180,7 +180,7 @@
                   <div class="hm-trigger-transition">
                     <div class="hm-trigger-transition__field">
                       <label class="hm-field__label">{{ '来自（from，可选）' }}</label>
-                      <input
+                      <input aria-label="'off'"
                         v-model="tr.from"
                         type="text"
                         :placeholder="'off'"
@@ -190,7 +190,7 @@
                     <span class="hm-trigger-transition__arrow" aria-hidden="true">→</span>
                     <div class="hm-trigger-transition__field">
                       <label class="hm-field__label">{{ '变为（to）' }}</label>
-                      <input
+                      <input aria-label="'on'"
                         v-model="tr.to"
                         type="text"
                         :placeholder="'on'"

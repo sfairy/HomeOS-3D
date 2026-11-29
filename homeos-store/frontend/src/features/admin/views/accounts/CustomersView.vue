@@ -45,7 +45,7 @@ function reload() {
     </PanelHead>
 
     <div class="panel-toolbar">
-      <input v-model="keyword" class="hb-input" placeholder="邮箱 / 姓名关键字" />
+      <input aria-label="邮箱 / 姓名关键字" v-model="keyword" class="hb-input" placeholder="邮箱 / 姓名关键字" />
       <button type="button" class="hb-button hb-button--secondary hb-button--sm" @click="reload">查询</button>
     </div>
 

@@ -41,7 +41,7 @@
         <div class="settings-form-grid settings-form-grid--2 agent-form-block">
           <div>
             <label class="settings-form-label mb-1.5">任务名称</label>
-            <input v-model="form.name" class="settings-field" type="text" placeholder="每天 22 点关客厅灯" />
+            <input aria-label="任务名称" v-model="form.name" class="settings-field" type="text" placeholder="每天 22 点关客厅灯" />
           </div>
           <div>
             <label class="settings-form-label mb-1.5">执行方式</label>
@@ -52,15 +52,15 @@
           </div>
           <div v-if="form.scheduleType === 'RECURRING'">
             <label class="settings-form-label mb-1.5">每天时间</label>
-            <input v-model="form.time" class="settings-field" type="time" :disabled="!!form.cron.trim()" />
+            <input aria-label="每天时间" v-model="form.time" class="settings-field" type="time" :disabled="!!form.cron.trim()" />
           </div>
           <div v-else>
             <label class="settings-form-label mb-1.5">多少分钟后执行</label>
-            <input v-model.number="form.delayMinutes" class="settings-field" type="number" min="0" max="10080" />
+            <input aria-label="多少分钟后执行" v-model.number="form.delayMinutes" class="settings-field" type="number" min="0" max="10080" />
           </div>
           <div v-if="form.scheduleType === 'RECURRING'">
             <label class="settings-form-label mb-1.5">cron（可选，优先于上面的时间）</label>
-            <input
+            <input aria-label="cron（可选，优先于上面的时间）"
               v-model="form.cron"
               class="settings-field"
               type="text"

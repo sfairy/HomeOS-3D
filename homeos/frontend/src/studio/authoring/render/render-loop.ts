@@ -31,6 +31,11 @@ import { stageStartup as stageStartup2 } from '../stage-startup'
 import { createStartupPresentation as createStartupPresentation2 } from '../scene/studio-startup-presentation'
 import {
   MAX_CAMERA_POLAR_ANGLE as MAX_CAMERA_POLAR_ANGLE2,
+  CAMERA_ZOOM_MAX,
+  ORBIT_MAX_ZOOM,
+  ORBIT_MIN_ZOOM,
+  clampCameraFocalLength,
+  clampCameraZoom,
   constrainCameraPosition as constrainCameraPosition2,
   constrainCameraPose as constrainCameraPose2,
 } from '../scene/studio-camera-constraints'
@@ -2808,8 +2813,11 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     const poseDistance = Math.max(clone8.distanceTo(poseTarget), 0.001)
     ;(appCtx.orbitControls.minDistance = Math.min(ctx.isPerspectiveCameraMode ? 0.1 : 2, poseDistance)),
       (appCtx.orbitControls.maxDistance = Math.max(100, poseDistance * 2)),
-      (appCtx.orbitControls.minZoom = Math.min(0.35, appCtx.threeCamera.zoom)),
-      (appCtx.orbitControls.maxZoom = Math.max(ctx.isPerspectiveCameraMode ? 100 : 6, appCtx.threeCamera.zoom)),
+      (appCtx.orbitControls.minZoom = Math.min(ORBIT_MIN_ZOOM, appCtx.threeCamera.zoom)),
+      (appCtx.orbitControls.maxZoom = Math.max(
+        ctx.isPerspectiveCameraMode ? CAMERA_ZOOM_MAX : ORBIT_MAX_ZOOM,
+        appCtx.threeCamera.zoom,
+      )),
       (appCtx.orbitControls.maxPolarAngle = MAX_CAMERA_POLAR_ANGLE2),
       (appCtx.orbitControls.enableRotate = true),
       (appCtx.orbitControls.enabled = ctx.isOrbitEnabled),
@@ -3473,10 +3481,20 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                 ctx.cameraMotionSpec.fromWeight +
                 (ctx.cameraMotionSpec.toWeight - ctx.cameraMotionSpec.fromWeight) * poseWeight))),
         handleOrbitChange()
+      // 投影是相机四件套之一：退出聚焦的归位动画只走这条路径，漏写会让 settings
+      // 停在「调整时选的投影」，与实际相机 / 按钮选中态分叉。
       const ut7 = cameraSettings()
       ;(ut7.cameraView = cameraViewState.view || 'free'),
         (ut7.cameraTopRotation = cameraViewState.topRotation || 0),
         (ut7.cameraFocalLength = cameraViewState.focalLength || 50),
+        // 只在姿态显式带投影时回写：缺字段的旧调用不能用「非 perspective 即 orthographic」
+        // 把透视错误地改成正交。
+        (ut7.cameraMode =
+          cameraViewState.mode === 'perspective'
+            ? 'perspective'
+            : cameraViewState.mode === 'orthographic'
+              ? 'orthographic'
+              : ut7.cameraMode),
         appCtx.threeCamera.position.fromArray(cameraViewState.position),
         appCtx.orbitControls.target.fromArray(cameraViewState.target),
         appCtx.threeCamera.up.fromArray(cameraViewState.up || [0, 1, 0]),
@@ -3649,8 +3667,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           topRotation: fixedCameraView.topRotation,
           position: [fixedCameraView.position.x, fixedCameraView.position.y, fixedCameraView.position.z],
           target: [fixedCameraView.target.x, fixedCameraView.target.y, fixedCameraView.target.z],
-          zoom: 1,
-          frameSize: resolveFrameSize(fixedCameraView, resolvedPreviewAspect),
+          zoom: clampCameraZoom(fixedCameraView.zoom),
+          frameSize: resolveFrameSize(fixedCameraView, resolvedPreviewAspect, clampCameraZoom(fixedCameraView.zoom)),
           focalLength: fixedCameraView.focalLength || 50,
         }
       return transformSceneCamera2(floorDefaultCameraOptions, zn4, appCtx.studioProject, defaultCameraFloorId)
@@ -3996,16 +4014,17 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       )
     },
     setCameraProjection(cameraProjection: any) {
-      ;(cameraSettings().cameraMode = cameraProjection === 'perspective' ? 'perspective' : 'orthographic'),
-        setCameraMode(cameraSettings().cameraMode, {
-          preserveView: true,
-          deferControlUpdate: true,
-        }),
+      // 投影只由 `setCameraMode` 写入 settings（唯一真源），这里不再各自预赋值。
+      setCameraMode(cameraProjection === 'perspective' ? 'perspective' : 'orthographic', {
+        preserveView: true,
+        deferControlUpdate: true,
+      }),
         buildCameraPose()
     },
     setCameraFocalLength(cameraFocalLength: any) {
-      ;(cameraSettings().cameraFocalLength = clamp2(finite2(cameraFocalLength, 50), 18, 120)),
-        applyCameraFocalLength(),
+      // 正交没有焦段：写进 settings 只会让「保存视角 / 恢复流程」带出一个永不生效的值。
+      appCtx.threeCamera?.isPerspectiveCamera &&
+        ((cameraSettings().cameraFocalLength = clampCameraFocalLength(cameraFocalLength)), applyCameraFocalLength()),
         refreshSceneRender()
     },
     setCameraInteraction(cameraInteractionOptions: CameraInteractionOptions = {}) {
@@ -4145,17 +4164,17 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         return
       }
       const ut8 = cameraSettings()
-      ;(ut8.cameraMode = restoredCameraState.mode),
-        (ut8.cameraView = restoredCameraState.view || 'free'),
+      ;(ut8.cameraView = restoredCameraState.view || 'free'),
         (ut8.cameraTopRotation = restoredCameraState.topRotation || 0),
-        (ut8.cameraFocalLength = restoredCameraState.focalLength || 50),
+        (ut8.cameraFocalLength = clampCameraFocalLength(restoredCameraState.focalLength)),
+        // 投影由 `setCameraMode` 写（唯一真源），这里不再重复赋值。
         setCameraMode(restoredCameraState.mode, {
           preserveView: false,
         }),
         appCtx.threeCamera.position.fromArray(restoredCameraState.position),
         restoredCameraState.up && appCtx.threeCamera.up.fromArray(restoredCameraState.up),
         appCtx.orbitControls.target.fromArray(restoredCameraState.target),
-        (appCtx.threeCamera.zoom = restoredCameraState.zoom),
+        (appCtx.threeCamera.zoom = clampCameraZoom(restoredCameraState.zoom)),
         restoredCameraState.frameSize && (appCtx.threeCamera.userData.frameSize = restoredCameraState.frameSize),
         (appCtx.threeCamera.userData.cameraView = ut8.cameraView),
         (appCtx.threeCamera.userData.topRotation = ut8.cameraTopRotation),

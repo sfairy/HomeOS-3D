@@ -149,7 +149,7 @@
             <div class="embed-form">
               <div class="embed-field">
                 <label class="settings-form-label">{{ '页面名称' }}</label>
-                <input
+                <input aria-label="'例如：网络存储、监控中心'"
                   v-model="activeEmbed.name"
                   type="text"
                   class="settings-field"
@@ -160,7 +160,7 @@
               <div class="embed-field">
                 <label class="settings-form-label">{{ '内嵌地址' }}</label>
                 <div class="embed-url-row">
-                  <input
+                  <input aria-label="http://10.0.0.x:8080"
                     v-model="activeEmbed.url"
                     type="text"
                     class="settings-field embed-url-input"
