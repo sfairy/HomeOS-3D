@@ -179,7 +179,9 @@ def effect_variant_payload(path: Path, full_asset_id: str, version: str, cache_r
             metadata['url'] = f'/api/v1/assets/effect-variant?assetId={quote(full_asset_id, safe = "")}'
             return (metadata, variant_path)
         except (KeyError, TypeError, ValueError, json.JSONDecodeError, OSError):
-            pass
+            # 元数据坏了就回退到「按原图裁切」——这是预期分支，但格式漂移（比如新版
+            # 换了字段名）会让它每张图都静默走回退路径。留一条 debug 才有线索。
+            logger.debug('裁切元数据不可用，回退按原图计算: %s', metadata_path, exc_info=True)
     Image, UnidentifiedImageError = _load_pillow()
     try:
         with Image.open(path) as source:

@@ -157,8 +157,8 @@ class HomeToolsAutomationMixin(HomeToolsHost):
             "automation_discover": lambda: self._automation_discover(args),
             "automation_draft_create": lambda: self._automation_draft_create(args, actor),
             "automation_draft_revise": lambda: self._automation_draft_revise(args, actor),
-            "automation_draft_get": lambda: self._automation_draft_get(args),
-            "automation_draft_list": lambda: self._automation_draft_list(args),
+            "automation_draft_get": lambda: self._automation_draft_get(args, actor),
+            "automation_draft_list": lambda: self._automation_draft_list(args, actor),
             "automation_draft_apply": lambda: self._automation_draft_apply(args, actor),
         }
         handler = handlers.get(name)
@@ -440,7 +440,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
             return {"error": "自动化草案未启用"}
         spec = args.get("spec") if isinstance(args.get("spec"), dict) else args
         session_key = _s(args.get("sessionKey") or args.get("session_key")).strip() or "default"
-        principal = str(getattr(actor, "user_id", "") or getattr(actor, "username", "") or "") or None
+        principal = self._draft_principal(actor)
         kind = _s(args.get("utterance_kind") or args.get("utteranceKind")).strip().upper()
         if kind != "AMBIGUOUS":
             kind = "RULE"
@@ -462,8 +462,18 @@ class HomeToolsAutomationMixin(HomeToolsHost):
             utterance_kind=kind,
         )
 
+    @staticmethod
+    def _draft_principal(actor: Any) -> str | None:
+        """执行身份 → 草案归属键（与 ``create_draft`` 写入的口径必须完全一致）。
+
+        ``create_draft`` 存的是 ``actor.user_id or actor.username``；这里若换用别的
+        取法，读路径就会把「自己的草案」判成别人的，反而全部拒绝。
+        """
+        if actor is None:
+            return None
+        return str(getattr(actor, "user_id", "") or getattr(actor, "username", "") or "") or None
+
     async def _automation_draft_revise(self, args: dict[str, Any], actor: Any) -> dict[str, Any]:
-        del actor
         service = self._automation_drafts
         if service is None:
             return {"error": "自动化草案未启用"}
@@ -471,26 +481,30 @@ class HomeToolsAutomationMixin(HomeToolsHost):
         if not draft_id:
             return {"error": "缺少 draftId"}
         patch = args.get("patch") if isinstance(args.get("patch"), dict) else {}
-        return await asyncio.to_thread(service.revise_draft, draft_id, patch)
+        return await asyncio.to_thread(
+            service.revise_draft, draft_id, patch, principal_id=self._draft_principal(actor)
+        )
 
-    async def _automation_draft_get(self, args: dict[str, Any]) -> dict[str, Any]:
+    async def _automation_draft_get(self, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
         service = self._automation_drafts
         if service is None:
             return {"error": "自动化草案未启用"}
         draft_id = _s(args.get("draftId") or args.get("draft_id")).strip()
         if not draft_id:
             return {"error": "缺少 draftId"}
-        payload = await asyncio.to_thread(service.get_draft, draft_id)
+        payload = await asyncio.to_thread(service.get_draft, draft_id, self._draft_principal(actor))
         return payload or {"error": "草案不存在或已过期"}
 
-    async def _automation_draft_list(self, args: dict[str, Any]) -> dict[str, Any]:
+    async def _automation_draft_list(self, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
         """列出待确认草案（用户问「有哪些自动化草案」时用）。"""
         service = self._automation_drafts
         if service is None:
             return {"error": "自动化草案未启用"}
         limit = _clamped_int(args.get("limit"), 10, 1, 50)
         session_key = _s(args.get("sessionKey") or args.get("session_key")).strip() or None
-        items = await asyncio.to_thread(service.list_drafts, session_key, limit)
+        items = await asyncio.to_thread(
+            service.list_drafts, session_key, limit, self._draft_principal(actor)
+        )
         return {
             "count": len(items),
             "items": [
@@ -523,7 +537,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
         draft_id = _s(args.get("draftId") or args.get("draft_id")).strip()
         if not draft_id:
             return {"error": "缺少 draftId"}
-        prepared = await asyncio.to_thread(service.prepare_apply, draft_id)
+        prepared = await asyncio.to_thread(service.prepare_apply, draft_id, self._draft_principal(actor))
         if not prepared.get("ok"):
             return {"ok": False, "message": prepared.get("message") or "草案不能落地"}
         certain = (prepared.get("conflicts") or {}).get("certain") or []

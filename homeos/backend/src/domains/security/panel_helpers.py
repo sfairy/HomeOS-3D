@@ -684,11 +684,6 @@ class SecurityAlarmHelper:
             return False
         return time.time() * 1000 - armed_at < grace_sec * 1000
 
-    def _is_lock_unlock_in_arm_exit_grace(self, entity_id: str, new_state: str) -> bool:
-        if not entity_id.startswith("lock.") or new_state != "unlocked":
-            return False
-        return self._is_in_arm_exit_grace()
-
     def _is_trigger_candidate(self, entity_id: str, new_state_obj: dict[str, Any]) -> bool:
         """区域命中的实体是否真的值得告警（挡掉家电运行状态）。"""
         if is_security_trigger_candidate(entity_id, new_state_obj.get("attributes")):
@@ -728,7 +723,11 @@ class SecurityAlarmHelper:
         if not is_security_alarm_trigger(
             entity_id,
             new_state,
-            self._is_lock_unlock_in_arm_exit_grace(entity_id, new_state),
+            # 出口宽限在**上面**已经判过了：走到这里说明 ``_is_in_arm_exit_grace()``
+            # 为 False，而这个标志的取值就来自同一个方法 —— 它在这里恒为 False。
+            # 原先单列一个 ``_is_lock_unlock_in_arm_exit_grace`` 看起来像「锁只对
+            # lock.unlocked 放宽」，实际从未生效过，只会误导后来人。
+            False,
         ):
             return False
         return not self._is_baseline_event(entity_id, old_state, new_state)

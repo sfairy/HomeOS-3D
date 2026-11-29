@@ -439,7 +439,9 @@ def get_background(scene_id: str, asset_id: str, request: Request, viewer: Licen
         if asset:
             return FileResponse(asset, headers={'Cache-Control': 'no-store'})
     except (OSError, ValueError, KeyError, AttributeError):
-        pass
+        # 回退失败最终会变成 404「底图不存在」，但那可能是一次真实的读库/读文件错误。
+        # 不记日志的话，现场只能看到「图没了」，无从区分「确实没这张图」与「刚坏了」。
+        LOGGER.warning('户型底图回退失败（将按不存在处理）asset=%s', asset_id, exc_info=True)
     raise HTTPException(404, detail='户型底图不存在。')
 
 

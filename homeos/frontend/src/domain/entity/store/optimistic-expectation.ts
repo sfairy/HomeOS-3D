@@ -43,3 +43,26 @@ export function optimisticExpectationSatisfied(
   }
   return true
 }
+
+/** TTL 到期时该做什么：静默收尾（服务端确认过）还是回滚并提示。 */
+export type OptimisticExpiryAction = 'settle' | 'rollback'
+
+/**
+ * TTL 到期决策（纯函数）。
+ *
+ * 关键：**不能**只看「当前实体是否满足期望」。TTL 到期时实体里躺着的是本地强制写入的
+ * 乐观投影，它必然满足期望 —— 拿它当判据等于永远为真，于是回滚分支和
+ * ``OPTIMISTIC_TIMEOUT_MESSAGE`` 都成了死代码，命令根本没执行、界面却一直显示已生效。
+ * 只有**服务端确实报过目标态**（``confirmedByServer``）才允许静默收尾。
+ *
+ * @param entry 乐观条目（``undefined`` 表示已经不在了，调用方应先清理）
+ * @param entity 当前实体（缺失时按回滚处理：清掉乐观标记即可）
+ */
+export function decideOptimisticExpiry(
+  entry: { confirmedByServer?: boolean; expected?: OptimisticPrediction } | null | undefined,
+  entity: HaEntityState | null | undefined,
+): OptimisticExpiryAction {
+  if (!entity) return 'settle'
+  if (entry?.confirmedByServer && optimisticExpectationSatisfied(entry.expected, entity)) return 'settle'
+  return 'rollback'
+}

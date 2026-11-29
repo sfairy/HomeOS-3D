@@ -27,8 +27,11 @@
   //   reportUnnecessaryComparison —— 9 处全为「防守式 None 判断」：类型标注偏窄
   //                              （DB 列实际可空、字段延迟初始化），代码本身是对的。
   //                              要根治得放宽模型标注，是另一件事，不该用告警替代。
-  //   reportAttributeAccessIssue / reportArgumentType —— 即使显式设为 error，在 basic
-  //                              底座下也复现不出，说明它们只在 reportUnknown* 开启时涌现。
+  //   reportAttributeAccessIssue / reportArgumentType —— 早期结论是「basic 底座下复现不出」，
+  //                              但 2026-11-29 用 IDE 的 basedpyright 实测**会报**，且抓到的
+  //                              都是真问题（混入类未声明宿主属性、替身被当成真实类型、
+  //                              getattr 取到的可调用对象类型降级）。因此保持默认开启，
+  //                              不要为了「清静」把它关掉：关掉等于放弃这一类信号。
 
   // 虚拟环境与缓存目录里有大量第三方源码，不该参与本仓库的诊断。
   // `源代码/` 同理：那是本地逆向恢复出来的发布产物快照（已 gitignore，CI 上没有），

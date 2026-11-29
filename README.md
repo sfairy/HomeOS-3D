@@ -248,6 +248,7 @@ bun run gate                 # static（默认）
 bun run gate:fast            # 日常快检：static 的 types + lint
 bun run check:selftests      # 业务规则自检
 bun run check:selftests -- --module device_profile_selftest   # 单条（子串匹配）
+bun run check:acceptance     # 实机验收探针（需先 bun run dev；服务未起时 SKIP）
 node ops/gates.mjs --tag business         # 只跑某一类
 node ops/gates.mjs --step selftests       # 按名字子串命中
 node ops/gates.mjs --group static --jobs 1  # 串行逐条看
@@ -256,6 +257,16 @@ node ops/gates.mjs --list --json          # 机器可读
 
 默认并行 4（`--jobs` / `HOMEOS_GATE_JOBS` 可改）；`build` / `infra` 有组内先后依赖，恒为串行。
 并行模式下通过的步骤只留一行结果，失败才展开完整输出。缺工具本机 SKIP、CI 失败。
+
+**两类检查的分工**（不要互相替代）：
+
+| 命令 | 跑在 | 覆盖什么 | 不覆盖什么 |
+| --- | --- | --- | --- |
+| `check:selftests` | 进程内，无服务 | 纯逻辑 / 状态机 / SQL 行为（内存库） | 真进程、真 HTTP、真运行库 |
+| `check:acceptance` | 对着**运行中**的服务 | 鉴权信封、真实库上的口径（如通知时间序列） | 需要 HA / 支付沙箱的场景 |
+
+`check:acceptance` 在服务不可达时以退出码 3 结束，门禁记为 **SKIP** 而非 PASS ——
+「没跑」和「跑过了」必须能区分。
 
 2026-11-28 的瘦身把 `ops/checks` 下的工程门禁整体移除（前端分层/CSS 布局、模型 GLB 审计、
 跨语言契约、依赖方向、AST 守卫、WS 鉴权、浏览器冒烟、soak 及其全部基线 JSON）。保留的是
@@ -285,7 +296,7 @@ CSS 重复、CSS 令牌、画布断点、Studio 拆分预算、0.8.9 对齐、�
 超前等于放行跑不了的语法。
 
 业务规则层「跑断言」的门禁是 `ops/checks/business/*_selftest.py`（标准库 + 运行期依赖，不需要 pytest）。
-`check:selftests` 串起 `ops/checks/business/` 下全部业务自检模块（当前 30 个，以
+`check:selftests` 串起 `ops/checks/business/` 下全部业务自检模块（当前 43 个，以
 `node ops/lib/py.mjs ops/checks/run_selftests.py --list` 为准），单项调试用 `--module`
 （`bun run check:selftests -- --module device_profile_selftest`）：
 
@@ -297,6 +308,9 @@ CSS 重复、CSS 令牌、画布断点、Studio 拆分预算、0.8.9 对齐、�
   「保留策略的键 / 表 / 时间列必须三处对齐」（写错列名会静默删 0 行）。
 - 其余：用水 / 用能 / 室内环境监测、电价与逐小时聚合、昼夜节律、日出日落、安防进入延时、
   设备倒计时、通知静音、公开配置、商店入口、UI 素材、设备时序、来源判定、命令出口。
+- 修复回归（每项都钉住一个已修缺陷）：危险联动关阀服务名、实时订阅范围与背压 sid、
+  通知统计时间解析、能耗报表口径与小时桶护栏、智能管家工具准入、告警升级与 EEW 去重、
+  商店资金与授权口径、商店资金流程、自动化草案归属。
 
 合并只改执行方式：省掉重复的解释器启动与导入，断言一条不少；失败仍按模块名定位。
 其余 `check:*` 都是「读源码 / 读产物做不变量断言」（几何、场景载荷、状态游标等）。

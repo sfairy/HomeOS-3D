@@ -629,8 +629,14 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         """媒体扩展动作的准入闸门（返回非 ``None`` 表示拒绝）。
 
         这些动作走 Music Assistant / 设备画像，不经过 ``_control_device``，如果不在这里
-        自己校验，「未绑定执行身份」的 MCP 网关与受限房间账号都能点歌、开电视，且不会
-        留下任何控制审计。搜索是只读动作，不控制设备，只需有身份。
+        自己校验，「未绑定执行身份」的 MCP 网关就能点歌、开电视，且不会留下任何控制审计。
+        搜索是只读动作，不控制设备，只需有身份。
+
+        **关于房间级 ACL**：HomeOS 当前是单一管理员模型，``resolve_restrictions`` 恒返回
+        ``None``（见 ``platform/security/auth_context``），不存在「受限房间账号」。因此
+        下面那条「按房间点歌必须指明实体」的分支**当前永远不会触发**，它是白名单能力
+        落地时的接线口，不是正在生效的防护。真正的防护是上面的 ``actor is None`` 拒绝：
+        MCP 网关未绑定执行身份时，任何媒体控制都被挡住。
         """
         if actor is None:
             return {
@@ -649,8 +655,8 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
                 logger.warning("Agent 媒体 ACL 拒绝: %s %s (%s)", action, target, auth.get("message"))
                 return {"success": False, "blocked": True, "message": auth.get("message")}
             return None
-        # 没有具体目标（按房间点歌）：受限账号必须先指出自己能控制的实体，
-        # 否则「随便找个房间的音箱播放」等于绕过房间 ACL。
+        # 无具体目标（按房间点歌）：一旦实体级白名单落地，这里必须要求调用方指明实体，
+        # 否则「随便找个房间的音箱播放」会绕过房间 ACL。当前白名单恒为空 → 不触发。
         if self._read_restrictions(actor) is not None:
             return {
                 "success": False,

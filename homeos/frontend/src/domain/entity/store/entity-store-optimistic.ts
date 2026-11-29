@@ -8,6 +8,7 @@
 import { toRaw } from 'vue'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import {
+  decideOptimisticExpiry,
   optimisticExpectationSatisfied,
   OPTIMISTIC_TIMEOUT_MESSAGE,
 } from '@/domain/entity/store/optimistic-expectation'
@@ -329,10 +330,9 @@ export function createEntityOptimisticState({
       optimisticState.delete(entityId)
       return
     }
-    if (entry?.confirmedByServer && optimisticExpectationSatisfied(entry?.expected, c)) {
-      // 只有在**服务端确实报过目标态**时才静默收尾。``c`` 是本地强制写入的乐观投影，
-      // 无条件用它做「已达成」判定会让这个分支永远成立，回滚与「未收到设备确认」
-      // 提示都变成死代码 —— 命令根本没执行，界面却一直显示已生效。
+    const action = decideOptimisticExpiry(entry, c)
+    if (action === 'settle') {
+      // 只有服务端确实报过目标态才走这里；判据见 ``decideOptimisticExpiry``。
       const settled: HaEntityState = { ...toRaw(c) }
       delete settled._optimistic
       entities[entityId] = settled
