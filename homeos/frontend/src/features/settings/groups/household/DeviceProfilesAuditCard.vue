@@ -68,14 +68,12 @@ const props = defineProps({
 const rows = ref([])
 const loading = ref(false)
 
-/** 名称：优先友好名，没有时用去掉域前缀的对象 ID（与列表行同一口径）。 */
+/** 名称：优先友好名；解析不到给占位文案，不回落到实体 ID。 */
 function nameOf(entityId) {
   const item = props.profiles.find((entry) => entry.entityId === entityId)
-  if (!item) return entityId
+  if (!item) return '未知设备'
   if (item.name && item.name !== entityId) return item.name
-  const id = String(item.entityId || '')
-  const dot = id.indexOf('.')
-  return dot >= 0 ? id.slice(dot + 1) : id
+  return '未命名设备'
 }
 
 /** 动作色调：确认走成功色，撤销确认走警示色，其余中性。 */

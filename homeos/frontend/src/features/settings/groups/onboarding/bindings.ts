@@ -21,13 +21,7 @@ import {
 } from '@/domain/energy/account'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import {
-  getEntityLeaf,
-  type BindingGapItem,
-  collectBindingGaps,
-  filterBindingGapsBySection,
-  getEntityDomain,
-} from '@homeos/shared'
+import { type BindingGapItem, collectBindingGaps, filterBindingGapsBySection, getEntityDomain } from '@homeos/shared'
 import { type Ref, computed, ref, watch, toRaw } from 'vue'
 import type { UILayoutConfig, SecurityCameraBinding } from '@/kernel/layout-config'
 import { clearDoorbellCamera, toggleDoorbellCamera } from '@/kernel/layout'
@@ -125,7 +119,8 @@ export function useBindingsAccountSection(categoryTab: Ref<string>, props: Bindi
     if (!src || src.mode !== 'entity') return []
     return resolveAccountEntityEntries(src).map((row, index) => ({
       id: String(index),
-      label: (row.label?.trim() || getEntityLeaf(row.entityId) || `账户 ${index + 1}`).slice(0, 12),
+      // 只印名字：不把实体 ID 末段当账户名，未命名的账户按序号排。
+      label: (row.label?.trim() || `账户 ${index + 1}`).slice(0, 12),
       emoji: index === (src.primaryAccountIndex ?? 0) ? '★' : '○',
       accent: index === (src.primaryAccountIndex ?? 0) ? 'var(--hos-color-accent-strong)' : 'var(--hos-fg-2)',
     }))
@@ -412,7 +407,8 @@ export function useBindingsRecommend(serverGaps: () => BindingGapItem[]) {
     if (!Array.isArray(hc[key])) hc[key] = []
     if (hc[key].includes(entityId)) return false
     hc[key].push(entityId)
-    chrome.notify(`已添加 ${chip.label || entityId}`, 'success')
+    // chip.label 已经是实体展示名；缺失时只给通用文案，不把实体 ID 弹到通知里。
+    chrome.notify(`已添加 ${chip.label || '实体'}`, 'success')
     return true
   }
 

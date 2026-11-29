@@ -596,6 +596,8 @@ export function useFavoritesHub() {
     buildFavoritesRecommendations({
       stats: null,
       favoriteEntities: layoutStore.layoutConfig.favoriteEntities || {},
+      // chip 只印实体名；`getEntityLeaf` 那种技术串对用户没有语义。
+      entityName: (entityId) => getEntityDisplayName(entityId, entitiesStore.entities[entityId]),
     }),
   )
 

@@ -127,7 +127,8 @@ export function showActionPopup(
     popupSourceMode === 'entity'
       ? self.popupComponentForEntity(
           popupActionRecord.data?.entityId,
-          componentDialogTitle(popupComponent, popupActionRecord.data?.title || popupActionRecord.data?.entityId),
+          // 卡片标题只用设备名：`sensor.xxx` 这类实体 ID 不进弹窗标题。
+          componentDialogTitle(popupComponent, popupActionRecord.data?.title || ''),
         )
       : isPopupTypeSupported
         ? popupComponent

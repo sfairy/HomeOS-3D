@@ -588,7 +588,7 @@ export function useDevicesView() {
     pageTab.value = 'list'
     query.value = entityId
     appNotify(
-      `已定位设备：${getEntityDisplayName(entityId, entitiesStore.entities[entityId]) || entityId}`,
+      `已定位设备：${getEntityDisplayName(entityId, entitiesStore.entities[entityId]) || '该设备'}`,
       'success',
       2500,
     )
@@ -652,11 +652,10 @@ export function useDevicesView() {
       }
       // 解锁为高危操作，二次确认（上锁为安全方向直接执行）
       if (command.domain === 'lock' && command.service === 'unlock') {
-        const ok = await chrome.confirm(
-          `确定解锁「${device.name || device.entity_id}」？解锁后门将可直接打开。`,
-          '解锁确认',
-          { type: 'danger', confirmText: '确认解锁' },
-        )
+        const ok = await chrome.confirm(`确定解锁「${device.name || '该设备'}」？解锁后门将可直接打开。`, '解锁确认', {
+          type: 'danger',
+          confirmText: '确认解锁',
+        })
         if (!ok) return
       }
       await entitiesStore.callService(command.domain, command.service, device.entity_id, null, false)

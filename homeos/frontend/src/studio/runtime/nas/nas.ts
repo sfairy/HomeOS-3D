@@ -326,7 +326,7 @@ function nasState(entityId: any, state: any) {
   return {
     available: available,
     on: available && stateValue === 'on',
-    name: stateObject.attributes?.friendly_name || entityId || 'NAS',
+    name: stateObject.attributes?.friendly_name || 'NAS',
   }
 }
 /** NAS / 存储设备的展示状态。 */

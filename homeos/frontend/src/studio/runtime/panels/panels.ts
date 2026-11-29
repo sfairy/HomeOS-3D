@@ -137,7 +137,8 @@ export function createCameraExtraPanel(
     const shared = {
       container: frameElement,
       entityId: item.entityId,
-      label: item.label || item.entityId,
+      // 展示名只印设备名：实体 ID 对用户没有语义，缺名字时给通用占位。
+      label: item.label || '摄像头',
       objectFit: 'contain' as const,
       placeholder: placeholderElement,
       cleanup: (cleanup: () => void) => cleanupCallbacks.push(cleanup),
@@ -203,7 +204,7 @@ export function createCameraExtraPanel(
 
     const streamEnabled = !!(flags & CAMERA_STREAM)
     const signature = JSON.stringify([item.entityId, streamEnabled])
-    frameElement.setAttribute('aria-label', item.label || item.entityId)
+    frameElement.setAttribute('aria-label', item.label || '摄像头')
 
     if (editing || !available || cameraOff || !gate.visible() || item.modelAvailable === false) {
       if (mountedSignature) unmountMedia()
@@ -1380,7 +1381,7 @@ export function createInputExtraPanel({
           ? 'datetime-local'
           : domain
     inputElement.step = '1'
-    inputElement.setAttribute('aria-label', item.label || item.entityId)
+    inputElement.setAttribute('aria-label', item.label || '数值输入')
 
     const min = haNumber(attributes.min ?? 0)
     const max = haNumber(attributes.max ?? 64)
@@ -3026,7 +3027,7 @@ function serviceExtraSpec(domain: string, state: any, states: any = {}) {
       .filter(([entityId]) => entityId.startsWith('media_player.'))
       .map(
         ([entityId, entry]: [string, any]) =>
-          [entityId, attributesOf(entry?.newState || entry).friendly_name || entityId] as [string, string],
+          [entityId, attributesOf(entry?.newState || entry).friendly_name || '未命名播放设备'] as [string, string],
       )
 
   if (domain === 'notify') {

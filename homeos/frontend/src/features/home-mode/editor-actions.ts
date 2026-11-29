@@ -144,13 +144,14 @@ export function useHomeModeActionsSection(activeDraft: Ref<HomeModeActionsDraft>
     }
     if (act.kind === 'scene') {
       const s = props.savedScenes.find((x) => sceneEntityIdFromRecord(x) === act.entity_id)
-      return s?.name || act.entity_id || '未选择场景'
+      // 场景没名字时给占位文案：`scene.xxx` 对用户没有语义。
+      return s?.name || '未选择场景'
     }
     if (act.kind === 'script') {
       const s = props.savedScripts.find((x) => scriptEntityIdFromRecord(x) === act.entity_id)
-      return s?.name || act.entity_id || '未选择脚本'
+      return s?.name || '未选择脚本'
     }
-    return act.entity_id || '未填写实体'
+    return '未填写实体'
   }
 
   function toggleAdvanced(advancedIndex: number) {

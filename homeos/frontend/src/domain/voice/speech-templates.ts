@@ -230,7 +230,8 @@ export function previewVarsForEntity(
   entitiesStore: { entities?: Record<string, { state?: string } | undefined> } | null | undefined,
 ) {
   const entity = entitiesStore?.entities?.[entityId]
-  const name = getEntityDisplayName(entityId, entity) || entityId || '示例设备'
+  // 语音模板里的 `{name}` 只填实体名：解析不到用通用文案，不把实体 ID 念出来。
+  const name = getEntityDisplayName(entityId, entity) || '示例设备'
   return {
     name,
     friendly_name: name,

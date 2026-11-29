@@ -658,9 +658,9 @@ export function renderCustomPopupEditor(ctx: CustomPopupEditorContext) {
     const placeholderTitleElement = document.createElement('strong')
     placeholderTitleElement.textContent = popupModuleTypeLabel2(popupModuleEntry.type) + '交互模块'
     const placeholderEntityElement = domElement(document, 'span', null, ctx.deviceNameValue(popupModuleEntry.entityId))
-    const placeholderIdElement = document.createElement('small')
-    ;(placeholderIdElement.textContent = popupModuleEntry.entityId),
-      placeholderElement.append(placeholderTitleElement, placeholderEntityElement, placeholderIdElement),
+    // 这里只印实体名：`sensor.xxx` 这类实体 ID 不画进弹窗预览卡片，ID 退到 `title` 供排障。
+    placeholderElement.title = popupModuleEntry.entityId || ''
+    placeholderElement.append(placeholderTitleElement, placeholderEntityElement),
       popupModuleEntry.type === 'cover' &&
         placeholderElement.append(createPopupCoverSettings(activePopup.id, popupModuleEntry)),
       popupModuleEntry.type === 'climate' &&

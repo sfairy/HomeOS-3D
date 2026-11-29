@@ -248,7 +248,8 @@ const { statsLoading, recommendations, applyChip, applyAll, refresh } = useAlert
 
 function entityLabel(entityId) {
   const entity = entitiesStore.entities[entityId]
-  return getEntityDisplayName(entityId, entity) || entityId || '未选择实体'
+  // 只印实体名：解析不到给占位文案，不把实体 ID 印在卡片上。
+  return getEntityDisplayName(entityId, entity) || '未选择实体'
 }
 
 function stateLabel(stateTo) {

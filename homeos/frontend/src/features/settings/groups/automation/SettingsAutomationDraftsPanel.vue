@@ -130,7 +130,7 @@
             <ul v-if="targetsOf(draft).length" class="draft-targets">
               <li v-for="(target, index) in targetsOf(draft)" :key="`${target.entityId || target.name}-${index}`">
                 <div class="draft-target__line">
-                  <span class="draft-target__name">{{ target.name || target.entityId || '未解析目标' }}</span>
+                  <span class="draft-target__name">{{ target.name || '未解析目标' }}</span>
                   <span v-if="target.area" class="draft-tag">{{ target.area }}</span>
                   <span v-if="target.risk === 'HIGH'" class="draft-tag draft-tag--danger">{{ '高危' }}</span>
                   <span v-else-if="target.resolved === false" class="draft-tag draft-tag--warning">
@@ -141,8 +141,8 @@
                     type="button"
                     class="draft-target__remove"
                     :disabled="savingTargets"
-                    :aria-label="`移除 ${target.name || target.entityId}`"
-                    :title="`移除 ${target.name || target.entityId}`"
+                    :aria-label="`移除 ${target.name || '未解析目标'}`"
+                    :title="`移除 ${target.name || '未解析目标'}`"
                     @click="removeTarget(draft, target)"
                   >
                     <X class="w-3 h-3" />
@@ -415,7 +415,8 @@ function hasDetails(draft) {
 function conflictText(item) {
   if (!item || typeof item !== 'object') return String(item || '')
   if (item.reason) return item.reason
-  const label = item.existingName || item.name || item.entityId || item.refs?.join('、')
+  // 冲突对象只印名字：`entityId` 是技术标识，用户读不出是哪台设备。
+  const label = item.existingName || item.name || item.refs?.join('、')
   return label ? `${label}（${item.kind || item.source || '未知来源'}）` : item.kind || '未知冲突'
 }
 
@@ -525,7 +526,7 @@ async function removeTarget(draft, target) {
   const remaining = targetsOf(draft)
     .map((item) => item.entityId)
     .filter((id) => id && id !== target.entityId)
-  const label = target.name || target.entityId
+  const label = target.name || '未解析目标'
   const confirmed = await chrome.confirm(`移除「${label}」后，这条草案只控制剩下的设备。`, '移除目标设备', {
     confirmText: '移除',
     cancelText: '取消',
@@ -591,7 +592,7 @@ async function discard(draft) {
 function applyConfirmMessage(draft) {
   const parts = [triggerText(draft)]
   const targets = targetsOf(draft)
-    .map((target) => target.name || target.entityId)
+    .map((target) => target.name || '未解析目标')
     .filter(Boolean)
   if (targets.length) parts.push(`目标：${targets.join('、')}`)
   if (actionService(draft)) parts.push(`动作：${actionService(draft)}`)
@@ -605,7 +606,7 @@ function applyConfirmMessage(draft) {
 async function splitDraft(draft) {
   if (splittingId.value) return
   const lines = targetsOf(draft)
-    .map((target) => target.name || target.entityId)
+    .map((target) => target.name || '未解析目标')
     .filter(Boolean)
   const confirmed = await chrome.confirm(
     `会按目标拆成 ${lines.length} 条单目标草案（${lines.join('、')}），原草案作废；拆出的每条可单独确认生成计划任务。`,

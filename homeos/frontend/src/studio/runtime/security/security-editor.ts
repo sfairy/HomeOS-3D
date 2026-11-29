@@ -71,7 +71,10 @@ export async function openSecurityEditor({
   const initialAccessAllowed = initialAccess?.allowed === true
   const draftProperties = normalizeSecurityDraftProperties(component.properties)
   /**
-   * 安防配置面板里的实体展示名：设备名 / 实体名优先，**不回落实体 ID**
+   * 安防配置面板里的实体展示名。
+   *
+   * **实体自身名称优先**：同一台设备的多个实体（烟雾 / 工作状态 / 电量）如果都印设备名，
+   * 三个按钮会长得一模一样、无法区分。所以顺序是「实体名 → 设备名」，并且**不回落实体 ID**
    * （`binary_sensor.xxx` 对用户没有语义）。ID 只进 `title`，悬停排障时仍拿得到。
    */
   const entityLabelOf = (entityId: any): string => {
@@ -80,11 +83,24 @@ export async function openSecurityEditor({
     const entityRecord = entities.find(
       (candidateEntity: any) => (candidateEntity.entityId || candidateEntity.entity_id) === entityKey,
     )
+    // 1. 实时 `friendly_name`（HA 里改名立即生效）：同一设备的烟雾 / 电量 / 工作状态
+    //    在 HA 里通常就叫「烟感卫士 电量」这种实体级名字，这是最准的一档。
+    const liveState = pickers?.entityState?.(entityKey),
+      liveFriendlyName = String((liveState?.newState || liveState)?.attributes?.friendly_name || '').trim()
+    if (liveFriendlyName && liveFriendlyName !== entityKey) return liveFriendlyName
+    // 2. 实体自己的名字：目录 `name` / `original_name`，或实体级 `attributes.friendly_name`。
+    const ownName = String(
+      entityRecord?.attributes?.friendly_name ||
+        entityRecord?.name ||
+        entityRecord?.original_name ||
+        entityRecord?.originalName ||
+        '',
+    ).trim()
+    if (ownName && ownName !== entityKey) return ownName
+    // 3. 实体自身没名字（HA 的 `has_entity_name` 实体）才退到设备名。
     const resolvedLabel = String(pickers?.entityLabel?.(entityRecord) || '').trim()
     if (resolvedLabel && resolvedLabel !== entityKey) return resolvedLabel
-    // 没注入格式化器 / 它只给了实体 ID 时退到目录名，别让按钮只剩「已绑定实体」。
-    const catalogLabel = String(entityRecord?.name || entityRecord?.original_name || '').trim()
-    return catalogLabel === entityKey ? '' : catalogLabel
+    return ''
   }
   const createElement = (tagName: any, className = '', textContent = '') =>
       domElement(document, tagName, className, textContent),
@@ -283,6 +299,8 @@ export async function openSecurityEditor({
       windows: draftProperties.security.windows as WindowSecurityConfig[],
       floorId: mergeTargetItem.floorId,
       windowModel: mergeTargetWindowModel,
+      // 明细行只印实体名；解析不到时 `configDetail` 自己退「已绑定」。
+      entityLabel: entityLabelOf,
       onMerged(keptWindowConfig: WindowSecurityConfig) {
         windowMergeHandle = null
         selectedItemId = keptWindowConfig.id
@@ -1164,7 +1182,7 @@ export async function openSecurityEditor({
       createPickerField(
         getKindLabel() + '列表',
         itemsInSelectedFloor.find((itemOption: any) => itemOption.id === selectedItemId)?.label ||
-          itemsInSelectedFloor.find((itemOption: any) => itemOption.id === selectedItemId)?.entityId ||
+          entityLabelOf(itemsInSelectedFloor.find((itemOption: any) => itemOption.id === selectedItemId)?.entityId) ||
           getKindLabel(),
         () => openSecurityItemPicker(itemsInSelectedFloor),
         !itemsInSelectedFloor.length,

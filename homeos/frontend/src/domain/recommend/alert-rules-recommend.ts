@@ -1,5 +1,5 @@
 /** 告警规则推荐模块。 */
-import { getEntityDomain, getEntityLeaf } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared'
 import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/recommend.types'
 import { buildRecommendInsight } from '@/domain/recommend/insight'
 
@@ -11,6 +11,13 @@ interface AlertRulesRecommendInput {
   existingEntityIds: Set<string>
   /** 近期触发安防事件的实体 ID 列表（优先推荐） */
   securityEventEntities?: string[]
+  /**
+   * 实体展示名解析器。
+   *
+   * chip 上只该印实体名：`getEntityLeaf` 会退到 `lumi_cn_blt_3_1nni…` 这类技术串，
+   * 用户明确反馈过「显示实体名，不要显示实体 ID」。解析不到时调用方给占位文案。
+   */
+  entityName?: (entityId: string) => string
 }
 
 /**
@@ -26,7 +33,7 @@ interface AlertRulesRecommendInput {
  * @returns 推荐结果对象，含分组 chips 与跳转链接
  */
 export function buildAlertRulesRecommendations(input: AlertRulesRecommendInput): RecommendInsightResult {
-  const { stats, existingEntityIds, securityEventEntities = [] } = input
+  const { stats, existingEntityIds, securityEventEntities = [], entityName } = input
   const chips = []
   const seen = new Set<string>()
 
@@ -37,7 +44,8 @@ export function buildAlertRulesRecommendations(input: AlertRulesRecommendInput):
     seen.add(id)
     chips.push({
       id,
-      label: getEntityLeaf(id),
+      // 只印实体名：leaf 会退到 `lumi_cn_blt_3_1nni…` 这类技术串。
+      label: entityName?.(id) || '未命名实体',
       meta: '安防',
       title: id,
       variant: 'entity' as const,
@@ -56,7 +64,7 @@ export function buildAlertRulesRecommendations(input: AlertRulesRecommendInput):
     seen.add(id)
     chips.push({
       id,
-      label: getEntityLeaf(id),
+      label: entityName?.(id) || '未命名实体',
       meta: String(row.count),
       title: id,
       variant: 'entity' as const,

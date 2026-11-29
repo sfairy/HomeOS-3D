@@ -86,7 +86,7 @@
               }}</span>
               <span v-if="!rule.enabled" class="alert-rule-row__off">{{ '已禁用' }}</span>
             </div>
-            <!-- 有实体名就显示名字；告警规则属于技术配置，取不到名字时保留实体 ID 便于对照。 -->
+            <!-- 只印实体名：实体 ID 只进 `title`，悬停排障时仍可对照。 -->
             <p class="alert-rule-row__entity" :title="rule.entityId || undefined">
               {{ rule.entityId ? entityNameOf(rule.entityId) : '任意实体' }}
             </p>
@@ -150,10 +150,10 @@ import { useAlertRulesSection } from './context'
 
 const entitiesStore = useEntitiesStore()
 
-/** 规则绑定实体的展示名：HA `friendly_name` 优先，取不到时保留实体 ID（技术配置需可对照）。 */
+/** 规则绑定实体的展示名：只用 HA `friendly_name`，取不到时给占位文案（实体 ID 在 `title` 里）。 */
 function entityNameOf(entityId) {
   const friendlyName = entitiesStore.getEntity(entityId)?.attributes?.friendly_name
-  return typeof friendlyName === 'string' && friendlyName.trim() ? friendlyName.trim() : entityId
+  return typeof friendlyName === 'string' && friendlyName.trim() ? friendlyName.trim() : '未命名实体'
 }
 
 const inboxFlowSteps = [

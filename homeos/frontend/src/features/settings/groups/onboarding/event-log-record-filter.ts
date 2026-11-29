@@ -17,6 +17,7 @@ import {
   buildEventLogRecordRecommendations,
   mapEventLogRecordToInsight,
 } from '@/domain/recommend/event-log-record-recommend'
+import { getEntityDisplayName } from '@/domain/entity/derived'
 import { computed, ref } from 'vue'
 
 interface EventLogRecordFilterState {
@@ -137,7 +138,12 @@ export function useEventLogRecordFilter() {
     }),
   )
 
-  const recordInsight = computed(() => mapEventLogRecordToInsight(recommendations.value, mode.value))
+  const recordInsight = computed(() =>
+    mapEventLogRecordToInsight(recommendations.value, mode.value, (entityId) =>
+      // chip 只印实体名；解析不到由映射层给占位文案。
+      getEntityDisplayName(entityId, entitiesStore.entities[entityId]),
+    ),
+  )
 
   const perfInsight = computed(() =>
     buildEventLogPerfRecommendations(eventStats.value, statsHours.value, {

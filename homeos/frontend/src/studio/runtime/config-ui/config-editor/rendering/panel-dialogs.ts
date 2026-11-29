@@ -472,7 +472,8 @@ export async function openVacuumRoomPicker(deps: PanelDialogsDeps, roomPickerTri
           roomShortcutItem = {
             id: randomUuid2(),
             entityId: pickedRoomEntityId,
-            label: entityMetadataEntry?.name || entityStateSnapshot?.attributes?.friendly_name || pickedRoomEntityId,
+            // 标签会画在场景上：只印名字，解析不到给通用文案，绝不回落实体 ID。
+            label: entityMetadataEntry?.name || entityStateSnapshot?.attributes?.friendly_name || '房间快捷按钮',
             x: averageWallCoordinate('x'),
             y: averageWallCoordinate('y'),
             height: 0.08,
@@ -536,7 +537,8 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
       '另一层窗帘',
       curtainGroupCandidates.map((curtainGroupOptionEntry) => [
         curtainGroupOptionEntry.id,
-        curtainGroupOptionEntry.label || curtainGroupOptionEntry.entityId || curtainGroupOptionEntry.id,
+        // 只印名字：实体 ID（`cover.xxx`）对用户没有语义。
+        curtainGroupOptionEntry.label || '未命名窗帘',
       ]),
       curtainGroupCandidates[0].id,
       () => {},

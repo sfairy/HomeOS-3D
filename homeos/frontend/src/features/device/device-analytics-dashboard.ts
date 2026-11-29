@@ -131,10 +131,10 @@ export function useDeviceAnalyticsDashboardShell(options: {
    * 解析实体显示名；解析失败时回退到 id 本身。
    *
    * @param id 实体 id。
-   * @returns 实体显示名或 id。
+   * @returns 实体显示名（解析不到给占位文案，不回落实体 ID）。
    */
   function entityName(id: string) {
-    return getEntityDisplayName(id, entitiesStore.entities[id]) || id
+    return getEntityDisplayName(id, entitiesStore.entities[id]) || '未命名实体'
   }
 
   // 数据 / Tab / 可见性变化时调度一次图表重渲染；deep 监听嵌套结构

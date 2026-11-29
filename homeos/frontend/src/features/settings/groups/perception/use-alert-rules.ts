@@ -11,6 +11,7 @@ import type {
 import { useSettingsHubPending, afterLayoutCancelSync, syncGlobalLayoutPendingSnapshot } from '@/domain/layout/pending'
 import { useAuthStore } from '@/domain/auth/auth.store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
+import { getEntityDisplayName } from '@/domain/entity/derived'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { ALERT_RULE_PRESETS, ALERT_TEMPLATE_VARIABLES, type AlertRulePreset } from '@/kernel/index'
@@ -514,7 +515,8 @@ export function useAlertRulesCrud(initOptions: {
   async function testRule(rule: Pick<InboxAlertRule, 'entityId' | 'condition'>) {
     const entity = rule.entityId ? entitiesStore.entities[rule.entityId] : null
     if (rule.entityId && !entity) {
-      chrome.notify(`实体 ${rule.entityId} 当前不可用`, 'info')
+      // 实体已不在目录里（改名 / 删除 / 未同步），名字无从解析：给可行动的提示，不印实体 ID。
+      chrome.notify('规则绑定的实体已不存在或不可用，请重新选择实体。', 'info')
       return
     }
     try {
@@ -1024,11 +1026,14 @@ export function useAlertRulesRecommend(
   addEntityTtsAlert: (entityId: string) => boolean,
 ) {
   const { statsLoading, eventStats, loadStats } = useEventLogStats()
+  const entitiesStore = useEntitiesStore()
 
   const recommendations = computed(() =>
     buildAlertRulesRecommendations({
       stats: eventStats.value,
       existingEntityIds: existingEntityIds(),
+      // chip 只印实体名；`getEntityLeaf` 那种技术串对用户没有语义。
+      entityName: (entityId) => getEntityDisplayName(entityId, entitiesStore.entities[entityId]),
     }),
   )
 

@@ -96,7 +96,8 @@ export function climateEntityBaseName(
     .replace(/温湿度(?:计|传感器)?/g, '')
     .replace(/温度|湿度|temp(?:erature)?|humidity/gi, '')
     .trim()
-  return stripped || raw.trim() || entityId
+  // 只印名字：解析不到给占位文案，不把实体 ID 印进图例。
+  return stripped || raw.trim() || '未命名传感器'
 }
 
 /** 将历史数据映射为图表系列格式（``pointsByEntity`` 由调用方按实体 key 组装） */

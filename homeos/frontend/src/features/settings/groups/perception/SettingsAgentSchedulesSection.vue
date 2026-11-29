@@ -258,7 +258,8 @@ function describeNonDeviceAction(
   args: Record<string, unknown>,
 ): { label: string; tool: string; args: Record<string, unknown> } | null {
   if (actionTool === 'activate_scene') {
-    const name = String(args.scene || args.entity_id || '未命名场景')
+    // 场景没名字时给占位文案：`scene.xxx` 这类实体 ID 对用户没有语义。
+    const name = String(args.scene || '未命名场景')
     return { label: `激活场景「${name}」`, tool: actionTool, args }
   }
   if (actionTool === 'activate_home_mode') {

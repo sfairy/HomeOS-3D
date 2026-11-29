@@ -558,8 +558,14 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
           !lightEntities.some((lightEntityOption: any) => lightEntityOption.entityId === boundLightEntityId)
         ) {
           const missingEntityOptionElement = document.createElement('option')
+          // 只印实体名；当前楼层列表里找不到时给占位文案，不把实体 ID 印进下拉。
+          const missingBoundLightEntity = ctx.entities?.find(
+            (probeEntity: any) => (probeEntity.entityId || probeEntity.entity_id) === boundLightEntityId,
+          )
           ;(missingEntityOptionElement.value = boundLightEntityId),
-            (missingEntityOptionElement.textContent = boundLightEntityId),
+            (missingEntityOptionElement.textContent = missingBoundLightEntity
+              ? ctx.runMode(missingBoundLightEntity)
+              : '已绑定实体（当前楼层未找到）'),
             entitySelectElement.append(missingEntityOptionElement)
         }
         return (

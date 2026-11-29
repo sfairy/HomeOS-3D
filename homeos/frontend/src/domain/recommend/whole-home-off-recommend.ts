@@ -1,5 +1,3 @@
-/** 全屋关闭推荐模块。 */
-import { getEntityLeaf } from '@homeos/shared'
 import type { RecommendInsightResult } from '@/domain/recommend/recommend.types'
 
 /** 全屋关闭推荐输入 */
@@ -30,7 +28,8 @@ export function buildWholeHomeOffRecommendations(input: WholeHomeOffRecommendInp
     if (!id || excludeSet.has(id)) continue
     chips.push({
       id,
-      label: item.name || getEntityLeaf(id),
+      // 只印名字：解析不到给占位文案，不把实体 ID（哪怕只是末段）印在 chip 上。
+      label: item.name || '未命名实体',
       meta: '常开',
       title: id,
       variant: 'entity' as const,

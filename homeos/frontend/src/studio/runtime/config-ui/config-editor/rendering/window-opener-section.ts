@@ -50,11 +50,13 @@ export function floorWindowContacts(
 
 /** 首行说明：已有窗磁时列出名字，否则说明可以单用开窗器。 */
 export function windowContactNote(contacts: ReadonlyArray<WindowContactRecord>): string {
-  return contacts.length
-    ? '已在安防配置窗磁：' +
-        contacts.map((contact) => contact.label || contact.contactEntityId).join('、') +
-        '。开窗器负责控制，窗磁保留监测，同一窗扇只使用一个动画来源。'
-    : '可单独使用开窗器；需要独立确认开关时，可在安防中为此窗扇配置窗磁。'
+  // 只列窗磁的名字：`binary_sensor.xxx` 这类实体 ID 对用户没有语义。
+  const contactNames = contacts.map((contact) => String(contact.label || '').trim()).filter(Boolean)
+  if (!contacts.length) return '可单独使用开窗器；需要独立确认开关时，可在安防中为此窗扇配置窗磁。'
+  return (
+    (contactNames.length ? '已在安防配置窗磁：' + contactNames.join('、') + '。' : '已在安防配置窗磁（窗扇未命名）。') +
+    '开窗器负责控制，窗磁保留监测，同一窗扇只使用一个动画来源。'
+  )
 }
 
 /** 渲染「开窗器」分区，返回分区元素（总装用它继续挂后续内容）。 */

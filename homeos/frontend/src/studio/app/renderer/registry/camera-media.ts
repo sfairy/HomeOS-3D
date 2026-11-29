@@ -219,7 +219,7 @@ export function mountCameraSnapshot({
 }: any) {
   const cameraImageElement = document.createElement('img')
   ;(cameraImageElement.className = 'hb-camera-image'),
-    (cameraImageElement.alt = cameraLabel || snapshotEntityId),
+    (cameraImageElement.alt = cameraLabel || '摄像头画面'),
     (cameraImageElement.draggable = false),
     (cameraImageElement.style.objectFit = cameraObjectFit)
   const rawRefreshInterval = Number(refreshIntervalSeconds),
@@ -407,7 +407,7 @@ export function mountCameraMedia({
   onAudioAvailability: onAudioAvailability = (_supported: boolean, _hasAudio: boolean | null) => {},
 }: any) {
   const cameraVideoElement = domElement(document, 'video', 'hb-camera-video')
-  cameraVideoElement.setAttribute('aria-label', legacyCameraLabel || legacySnapshotEntityId)
+  cameraVideoElement.setAttribute('aria-label', legacyCameraLabel || '摄像头画面')
   cameraVideoElement.autoplay = true
   cameraVideoElement.muted = true
   cameraVideoElement.playsInline = true
@@ -415,7 +415,7 @@ export function mountCameraMedia({
   cameraVideoElement.style.objectFit = legacyObjectFit
 
   const fallbackImageElement = domElement(document, 'img', 'hb-camera-image')
-  fallbackImageElement.alt = legacyCameraLabel || legacySnapshotEntityId
+  fallbackImageElement.alt = legacyCameraLabel || '摄像头画面'
   fallbackImageElement.draggable = false
   fallbackImageElement.style.objectFit = legacyObjectFit
 

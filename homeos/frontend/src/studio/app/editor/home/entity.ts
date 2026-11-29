@@ -74,7 +74,8 @@ export function resolveEntityDisplayName(
 ) {
   const ja2 = deps.runCursor(entity?.name),
     ja3 = deps.runCursor(entity?.originalName)
-  if (!displayName) return ja2 || ja3 || entity?.entityId || ''
+  // 只回答「这个实体叫什么」：解析不到返回空串，由调用方给占位文案（不回落实体 ID）。
+  if (!displayName) return ja2 || ja3 || ''
   const navigationIconValueState =
     ja2 === displayName
       ? ''
@@ -91,26 +92,28 @@ export function resolveEntityDisplayName(
 }
 
 export function formatEntityLabel(deps: EntityLabelsDeps, entity: any, navigationIconPreviewElement = '') {
-  if (entity?.virtual) return entity.name || entity.entityId || ''
+  // 解析不到名字就返回空串：实体 ID 只允许出现在下拉的次级行，不能当名字用。
+  if (entity?.virtual) return entity.name || ''
   const nw2 = deps.navigationIconValue(entity),
     yE2 = deps.runCursor(navigationIconPreviewElement) || deps.runSource(entity, nw2)
-  return nw2 ? (yE2 && yE2 !== nw2 ? nw2 + ' · ' + yE2 : nw2) : yE2 || entity?.entityId || ''
+  return nw2 ? (yE2 && yE2 !== nw2 ? nw2 + ' · ' + yE2 : nw2) : yE2 || ''
 }
 
 /**
- * 选择器触发按钮的主名：优先用实体所属设备名，避免摄像头/门锁这类实体的
- * 名称与区域名重合时，下拉里只剩一个房间名（两块摄像头都叫「门厅」）。
- * 没有设备归属时回落到实体自身名称，再不行才用实体 ID。
+ * 选择器触发按钮的主名：**实体自身名称优先**，实体没名字时才用所属设备名。
+ *
+ * 为什么不设备名优先：同一台设备的多个实体（摄像头的主码流 / 子码流、门锁的
+ * 开关门 / 电量）都印设备名时，按钮会长得一模一样、无法区分。用户明确要求
+ * 「显示实体名，而不是设备名」。重名实体由下拉里的实体 ID 次级行消歧。
  */
 export function formatEntityPrimaryName(deps: EntityLabelsDeps, entity: any) {
   if (!entity) return ''
-  if (entity.virtual) return entity.name || entity.entityId || ''
+  if (entity.virtual) return entity.name || ''
   return (
-    deps.navigationIconValue(entity) ||
     deps.runSource(entity, '') ||
     deps.runCursor(entity.name) ||
     deps.runCursor(entity.originalName) ||
-    entity.entityId ||
+    deps.navigationIconValue(entity) ||
     ''
   )
 }

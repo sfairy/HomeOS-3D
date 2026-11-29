@@ -294,7 +294,8 @@ export const buttonComponentRenderers = {
       primaryTextElement = document.createElement('strong')
     ;(primaryTextElement.textContent = isDeviceButton
       ? String(buttonProperties.mainText || '').trim() ||
-        String(entityStatePayload?.attributes?.friendly_name || boundEntityId || '未选择实体')
+        // 只印名字：实体 ID（`switch.xxx`）对用户没有语义。
+        String(entityStatePayload?.attributes?.friendly_name || '未选择实体')
       : String(buttonProperties.mainText || '主灯')),
       (primaryTextElement.style.color = normalizeCssColor(
         buttonProperties.mainColor || buttonProperties.mainOffColor || buttonProperties.mainOnColor,

@@ -2880,7 +2880,8 @@ export function coverState(
           estimateMotion: options.estimateMotion !== false,
         }
       : {}),
-    name: String(stateAttributes.friendly_name || entityId || '窗帘'),
+    // 展示名只印名字：`cover.xxx` 这类实体 ID 对用户没有语义。
+    name: String(stateAttributes.friendly_name || '窗帘'),
     state: effectiveState,
     position: effectivePosition,
     positionKnown: effectivePosition !== null,
@@ -3106,7 +3107,7 @@ export function doorSwitchState(binding: any, stateChange: any, contactOpen: boo
     ready: available && (!momentary || !pulse?.waitingForReset),
     on: contactOpen === true,
     contactOpen: contactOpen ?? null,
-    name: String(entityState.attributes?.friendly_name || binding?.entityId || '开门器'),
+    name: String(entityState.attributes?.friendly_name || '开门器'),
   }
 }
 

@@ -53,8 +53,9 @@ const { useAnchor, anchorStyle, popupClass } = useEntityPopupAnchor(
 const entityAriaLabel = computed(() => {
   const entity = props.entity
   const entityId = entity?.entity_id || ''
-  const name = getEntityDisplayName(entityId, entity) || entityId
-  return name ? String(name) : '实体控制'
+  // 只印实体名：解析不到就用通用文案，不把实体 ID 当可访问名称。
+  const name = getEntityDisplayName(entityId, entity) || '实体控制'
+  return String(name)
 })
 
 const innerClasses = computed(() => {

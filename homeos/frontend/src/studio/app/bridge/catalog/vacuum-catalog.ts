@@ -19,7 +19,7 @@ export function vacuumProfiles(entities: any[] = [], devices: any[] = []) {
           : [vacuumEntity]
       profilesById.set(profileId, {
         deviceId: profileId,
-        name: deviceRecord?.nameByUser || deviceRecord?.name || vacuumEntity.name || vacuumEntity.entityId,
+        name: deviceRecord?.nameByUser || deviceRecord?.name || vacuumEntity.name || '扫地机',
         entities: [] as any[],
         maps: relatedEntities.filter((cameraEntity) => /^(camera|image)\./.test(cameraEntity.entityId)),
         relatedEntityIds: relatedEntities

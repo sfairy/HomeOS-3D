@@ -177,7 +177,8 @@ export function useDeviceDetailView() {
       const entity = raw[key]
       matches.push({
         id: key,
-        name: getEntityDisplayName(key, entity) || key,
+        // 只印实体名：解析不到给占位文案，不把实体 ID 当下拉标题。
+        name: getEntityDisplayName(key, entity) || '未命名实体',
       })
     }
     return matches.sort((a, b) => zhNameCollator.compare(a.name, b.name))

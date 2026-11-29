@@ -1,11 +1,6 @@
 /* ── 原 useHazardBindingStatus.ts 的实现 ── */
 import { computed, type Ref } from 'vue'
-import {
-  collectHazardBindingSummary,
-  collectHazardWatchedEntityIds,
-  type HazardSensorKind,
-  getEntityLeaf,
-} from '@homeos/shared'
+import { collectHazardBindingSummary, collectHazardWatchedEntityIds, type HazardSensorKind } from '@homeos/shared'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'
@@ -130,8 +125,8 @@ export function useHazardBindingStatus(
         entityId,
         kind,
         kindLabel,
-        // 实体存在时取友好名，否则回退到 entity_id 末段
-        name: entity ? getEntityDisplayName(entityId, entity) : getEntityLeaf(entityId),
+        // 只印实体名：解析不到给占位文案，不把实体 ID 末段当名字。
+        name: entity ? getEntityDisplayName(entityId, entity) || '未命名实体' : '未命名实体',
         status,
         statusLabel,
       })

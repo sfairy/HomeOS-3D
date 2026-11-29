@@ -32,7 +32,7 @@ export function bathEffectEditor({
       filter.some((entity: any) => entity.entityId === effectControls[0].entityId),
     options = [
       ['', item.entityId ? '主实体（自动）' : '请选择开关或运行状态'],
-      ...filter.map((optionEntity: any) => [optionEntity.entityId, optionEntity.name || optionEntity.entityId]),
+      ...filter.map((optionEntity: any) => [optionEntity.entityId, optionEntity.name || '未命名实体']),
     ]
   effectControls.length && !some && options.push(['legacy', '保留原有运行绑定'])
   const element = createSelect(

@@ -133,7 +133,7 @@ function resolveMetricIdentity(sourceEntity: any) {
 // 绿联 UGOS：uniqueId 前缀与 metric 分离，卷 / 磁盘 / 网口 / 机箱风扇等按命名规则归类。
 function resolveUgreenMetric(metric: any): [string, string, string] {
   const metricKey = metric.key || '',
-    fallbackLabel = metric.name || metric.originalName || metric.entityId
+    fallbackLabel = metric.name || metric.originalName || '未命名指标'
   if (Object.hasOwn(UGREEN_SYSTEM_METRICS, metricKey)) {
     return (UGREEN_SYSTEM_METRICS as any)[metricKey]
   }
@@ -179,7 +179,7 @@ const metricDefinition = (metric: any) =>
     metric.platform === 'ugreen'
       ? resolveUgreenMetric(metric)
       : (METRIC_DEFINITIONS as any)[metric.key] || [
-          metric.name || metric.originalName || metric.entityId,
+          metric.name || metric.originalName || '未命名指标',
           'system',
           metric.entityId.startsWith('binary_sensor.') ? 'status' : 'number',
         ],

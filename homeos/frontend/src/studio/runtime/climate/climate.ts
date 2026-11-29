@@ -1366,7 +1366,8 @@ export function climateState(entityId: any, receivedState: any) {
           .toLowerCase(),
       ) &&
       climateIsRunning(stateObject, 'air-conditioner'),
-    name: String(attributes.friendly_name || entityId || '空调'),
+    // 展示名只印名字：`climate.xxx` 这类实体 ID 对用户没有语义。
+    name: String(attributes.friendly_name || '空调'),
     mode: stateValue,
     visualMode:
       !available || !climateIsPoweredOn(stateObject, 'air-conditioner')
@@ -2553,7 +2554,8 @@ export function createPurifierExtras({
           (row.pending = false),
           (row.expected = null),
           (row.error.textContent = '设备已离线')),
-        (row.title.textContent = row.item.label || stateAttributes.friendly_name || row.item.entityId),
+        // 标题只印名字：实体 ID 对用户没有语义。
+        (row.title.textContent = row.item.label || stateAttributes.friendly_name || '未命名设备'),
         (row.title.title = row.title.textContent),
         row.presentationBar
           ? // 状态类卡片（NAS 指标）由调用方给出文案、告警与百分比条。
@@ -2857,7 +2859,7 @@ export function createPurifierExtras({
         if (controlElement) {
           if (
             ((controlElement.className = 'i3d-climate-choice'),
-            controlElement.setAttribute('aria-label', control.label || control.entityId),
+            controlElement.setAttribute('aria-label', control.label || '控制项'),
             controlType === 'number' ? (controlElement.type = 'number') : (controlElement.type = 'button'),
             (cardState.submit = async () => {
               if (viewModel.editing || cardState.pending) return
@@ -2914,7 +2916,7 @@ export function createPurifierExtras({
               (menuElement.className = 'i3d-extra-select-menu'),
               menuElement.setAttribute('popover', 'auto'),
               menuElement.setAttribute('role', 'listbox'),
-              menuElement.setAttribute('aria-label', (control.label || control.entityId) + ' 选项'),
+              menuElement.setAttribute('aria-label', (control.label || '控制项') + ' 选项'),
               (menuElement.hidden = true),
               cardSection.append(menuElement),
               controlElement.addEventListener('click', () => openSelectMenu(cardState)),

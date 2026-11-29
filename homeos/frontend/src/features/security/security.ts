@@ -57,7 +57,7 @@ import {
   type SecurityEntrySocketPayload,
 } from '@/kernel/bridge/store-bridge'
 import { sharedFetch, schedulePoll, invalidateSharedFetch } from '@/kernel/core/poll-scheduler'
-import { getEntityDomain, buildHazardBindingMap, type HazardSensorKind, getEntityLeaf } from '@homeos/shared'
+import { getEntityDomain, buildHazardBindingMap, type HazardSensorKind } from '@homeos/shared'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { getEntityDisplayName } from '@/domain/entity/derived'
@@ -848,10 +848,11 @@ export function useSecuritySensors() {
      * 名称与属性，不会读到旧值；分类/关键字匹配因此只在新实体对象上执行一次。
      */
     function sensorInfoFor(eid: string, entity: (typeof raw)[string]) {
-      if (!entity) return { name: getEntityLeaf(eid), sensor: null }
+      // 实体已不在目录里：给占位名，不把实体 ID 末段当名字印到安防列表上。
+      if (!entity) return { name: '未命名实体', sensor: null }
       const cached = entitySensorInfoCache.get(entity)
       if (cached) return cached
-      const name = getEntityDisplayName(eid, entity)
+      const name = getEntityDisplayName(eid, entity) || '未命名实体'
       const info: EntitySensorInfo = { name, sensor: classifySensor(eid.toLowerCase(), name) }
       entitySensorInfoCache.set(entity, info)
       return info

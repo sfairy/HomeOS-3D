@@ -534,10 +534,8 @@ export function waterHeaterRelatedEntityLabel(waterHeaterComponent: any, waterHe
   for (const nameVariant of componentNameVariants)
     for (; relatedEntityLabel !== nameVariant && relatedEntityLabel.startsWith(nameVariant + ' '); )
       relatedEntityLabel = relatedEntityLabel.slice(nameVariant.length).trim()
-  return (
-    relatedEntityLabel ||
-    (String(waterHeaterRelatedEntity?.entityId || '').split('.', 2)[1] || '扩展功能').replace(/_/g, ' ')
-  )
+  // 兜底只给通类文案：实体 ID 末段（`xxx_1nni…`）对用户没有语义。
+  return relatedEntityLabel || '扩展功能'
 }
 export function relatedCoverMotorReverseEntity(reverseEntityByEntityId: any, reverseSourceEntityId: any) {
   const reverseSourceEntity = reverseEntityByEntityId.get(reverseSourceEntityId)

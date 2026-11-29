@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { ENERGY_FIELD_DEFS, getFieldDef, type EnergyCategory, type EnergyFieldDef } from '@/domain/energy/energy-fields'
-import { hasEnergyConfig, getEntityLeaf } from '@homeos/shared'
+import { hasEnergyConfig } from '@homeos/shared'
 import { resolveFieldRaw, resolveFieldRawAggregated, formatNum } from '@/domain/energy/source'
 import { readEntityAttr } from '@/domain/energy/entity-read'
 import { collectFooterAccountSources } from '@/domain/energy/account-binding-meta'
@@ -56,7 +56,8 @@ export function resolveFooterItemValue(
     const unit = item.unit || (ent.attributes?.unit_of_measurement as string | undefined) || ''
     return {
       id: item.id,
-      label: resolveFooterPrimaryLabel(item, fieldOpts) || getEntityDisplayName(eid, ent) || getEntityLeaf(eid),
+      // 只印名字：解析不到给占位符，不把实体 ID 末段印在底栏上。
+      label: resolveFooterPrimaryLabel(item, fieldOpts) || getEntityDisplayName(eid, ent) || '未命名实体',
       value: formatRawValue(raw, 'string'),
       secondary: null,
       secondaryName: '',

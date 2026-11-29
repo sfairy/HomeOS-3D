@@ -74,15 +74,18 @@ export function floorDoorContacts(
   )
 }
 
-/** 门磁记录的展示名：优先 label，其次任一实体 id。 */
+/** 门磁记录的展示名：只用 label；没有名字时给占位文案，不回落实体 ID。 */
 export function doorContactLabel(contact: DoorContactRecord): string {
-  return contact.label || contact.doorEntityId || contact.doorOpenEntityId || contact.doorEventEntityId || ''
+  return contact.label || '未命名门磁'
 }
 
 /** 首行说明：已有门磁时列出名字，否则说明可以单用开门器。 */
 export function doorContactNote(contacts: ReadonlyArray<DoorContactRecord>): string {
+  // 只列门磁的名字：`binary_sensor.xxx` 这类实体 ID 对用户没有语义。
+  const contactNames = contacts.map((contact) => String(contact.label || '').trim()).filter(Boolean)
   return contacts.length
-    ? '已在安防配置门磁：' + contacts.map(doorContactLabel).join('、') + '。开门器负责控制，同一模型使用一路动画反馈。'
+    ? (contactNames.length ? '已在安防配置门磁：' + contactNames.join('、') + '。' : '已在安防配置门磁（门未命名）。') +
+        '开门器负责控制，同一模型使用一路动画反馈。'
     : '可单独使用开门器；需要独立确认开关时，可在安防中为此门配置门磁。'
 }
 

@@ -276,13 +276,14 @@ function createEntityRow(options: ExtraSourcesSectionOptions, entity: EntityEntr
   checkboxElement.type = 'checkbox'
   checkboxElement.checked = checked
   checkboxElement.disabled = !checked && disabled
-  checkboxElement.setAttribute('aria-label', entity.name || entity.entityId)
+  checkboxElement.setAttribute('aria-label', entity.name || '未命名实体')
   const detailElement = editorHost.createElement('span'),
     stateLineElement = editorHost.createElement('small', '', entityStateText(editorHost, entity, type))
-  detailElement.title = (entity.name || entity.entityId) + '\n' + entity.entityId
+  detailElement.title = (entity.name || '未命名实体') + '\n' + entity.entityId
   stateLineElement.hidden = isStateLineHidden(editorHost, entity, type)
   detailElement.append(
-    editorHost.createElement('strong', '', entity.name || entity.entityId),
+    // 加粗行只印实体名：实体 ID 已经由下面那行 `<small>` 承担，两行都印 ID 等于没名字。
+    editorHost.createElement('strong', '', entity.name || '未命名实体'),
     editorHost.createElement('small', '', entity.entityId),
     stateLineElement,
   )

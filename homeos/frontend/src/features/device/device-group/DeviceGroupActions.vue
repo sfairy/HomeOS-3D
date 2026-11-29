@@ -3,7 +3,8 @@
   <div v-if="failedItems.length" class="dgm-exec-result">
     <div class="dgm-exec-failures">
       <div v-for="item in failedItems" :key="item.entity_id" class="dgm-exec-fail-item">
-        <span>{{ item.entity_id }}</span>
+        <!-- 只印实体名：失败明细里的 `switch.xxx` 对用户没有语义（ID 退到 title）。 -->
+        <span :title="item.entity_id">{{ entityNameOf(item.entity_id) }}</span>
         <span class="dgm-exec-fail-err">{{ item.error || '失败' }}</span>
       </div>
       <button type="button" class="dgm-exec-retry" :disabled="executing" @click="$emit('retry')">
@@ -16,6 +17,15 @@
 <script setup lang="ts">
 /** - 展示批量服务调用失败明细，并提供「重试失败项」入口 */
 import { computed, type PropType } from 'vue'
+import { useEntitiesStore } from '@/domain/entity/store/entities.store'
+import { getEntityDisplayName } from '@/domain/entity/derived'
+
+const entitiesStore = useEntitiesStore()
+
+/** 失败项的实体展示名：解析不到给占位文案，不把实体 ID 当行标题。 */
+function entityNameOf(entityId: string) {
+  return getEntityDisplayName(entityId, entitiesStore.entities[entityId]) || '未命名实体'
+}
 
 /**
  * 组件 Props 定义

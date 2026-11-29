@@ -1409,9 +1409,21 @@ export function duplicateWindowConfigs(
     : []
 }
 
-/** 选项明细行：`窗磁：<实体或未绑定>；电量：<实体或未绑定>`。 */
-function configDetail(windowConfig: WindowSecurityConfig): string {
-  return '窗磁：' + (windowConfig.doorEntityId || '未绑定') + '；电量：' + (windowConfig.batteryEntityId || '未绑定')
+/**
+ * 选项明细行：`窗磁：<实体名或未绑定>；电量：<实体名或未绑定>`。
+ *
+ * 只印实体名：`binary_sensor.xxx` 这类实体 ID 对用户没有语义（用户的明确要求）。
+ * 名字解析不到时退回「已绑定」，绝不把实体 ID 印在这一行上。
+ */
+function configDetail(
+  windowConfig: WindowSecurityConfig,
+  entityLabel: (entityId: string) => string = () => '',
+): string {
+  const detailOf = (configuredEntityId?: string) => {
+    if (!configuredEntityId) return '未绑定'
+    return entityLabel(configuredEntityId) || '已绑定'
+  }
+  return '窗磁：' + detailOf(windowConfig.doorEntityId) + '；电量：' + detailOf(windowConfig.batteryEntityId)
 }
 
 export type WindowConfigMergeOptions = {
@@ -1424,6 +1436,8 @@ export type WindowConfigMergeOptions = {
   onMerged: (kept: WindowSecurityConfig) => void
   /** 弹窗关闭（含取消）。 */
   onClose?: () => void
+  /** 实体展示名解析器（选项明细行只印名字，不印实体 ID）。 */
+  entityLabel?: (entityId: string) => string
 }
 
 /**
@@ -1436,6 +1450,7 @@ export function openWindowConfigMergeDialog({
   windowModel,
   onMerged,
   onClose,
+  entityLabel,
 }: WindowConfigMergeOptions) {
   const duplicates = duplicateWindowConfigs(windows, floorId, windowModel)
   if (duplicates.length < 2) return null
@@ -1444,7 +1459,7 @@ export function openWindowConfigMergeDialog({
       id: windowConfig.id,
       label: windowConfig.label || '窗户配置',
       wrapLabel: true,
-      detail: configDetail(windowConfig),
+      detail: configDetail(windowConfig, entityLabel),
     }))
   let isMerging = false
   return openConfigurationPicker({

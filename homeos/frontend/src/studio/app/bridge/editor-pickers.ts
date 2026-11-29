@@ -122,7 +122,7 @@ function presenceDeviceProfiles(
         }),
       devicesById.get(deviceId).entities.push({
         entityId: entityEntry.entityId,
-        name: entityEntry.name || entityEntry.entityId,
+        name: entityEntry.name || '未命名实体',
         rank: deviceClass === 'occupancy' || deviceClass === 'presence' ? 0 : deviceClass === 'motion' ? 1 : 2,
       }))
   }
@@ -404,11 +404,16 @@ export function createInteraction3dEditorPickers({
   }
   return {
     // 触发按钮的展示名：优先走实体所属设备名（`formatEntityPrimaryName`），
-    // 没有注入格式化器时退回实体自身名称/ID。修复「下拉只显示区域名」的问题。
+    // 没有注入格式化器时退回实体自身名称。**不回落实体 ID**：调用方会给占位文案。
     entityLabel(entity: any) {
-      return entity ? entityPickerLabel?.(entity) || entity.name || entity.entityId || '' : ''
+      return entity ? entityPickerLabel?.(entity) || entity.name || '' : ''
     },
     entityCatalog: buildEntityCatalog,
+    /** 按实体 id 读实时状态：调用方要取 `attributes.friendly_name`（HA 改名立即生效）。 */
+    entityState(entityId: unknown) {
+      const stateKey = String(entityId || '')
+      return stateKey ? getState(stateKey) : null
+    },
     async loadEntities() {
       return (await ensureEntities!(), buildEntityCatalog())
     },
@@ -459,7 +464,8 @@ export function createInteraction3dEditorPickers({
           (currentDeviceId
             ? {
                 entityId: currentDeviceId,
-                name: currentDeviceId + '（当前未找到）',
+                // 已绑定的设备不在目录里：给可行动文案，不把设备 ID 印进下拉。
+                name: '当前设备未找到',
                 roomName: '—',
                 integrationName: '—',
                 domain: 'device',
@@ -555,7 +561,7 @@ export function createInteraction3dEditorPickers({
             : 'mdi:smoke-detector-alert'
       const toOption = (alarmEntity: HaEntityEntry, recommended: boolean) => ({
         entityId: alarmEntity.entityId,
-        name: (recommended ? '★ ' : '') + (alarmEntity.name || alarmEntity.entityId),
+        name: (recommended ? '★ ' : '') + (alarmEntity.name || '未命名实体'),
         roomName: '',
         integrationName: '',
         icon: iconForKind,

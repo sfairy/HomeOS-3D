@@ -1,5 +1,3 @@
-/** - 解析约定模式下的 balance 实体 ID。 */
-import { getEntityLeaf } from '@homeos/shared'
 import { ENERGY_CONVENTION_PREFIX } from '@/domain/energy/energy-fields'
 import {
   resolvePrimaryAccountRowIndex,
@@ -134,8 +132,7 @@ export function resolveMultiAccountEntityMap(
  */
 export function multiAccountEntryLabel(entry: EnergyMultiAccountEntry, index: number): string {
   if (entry.label?.trim()) return entry.label.trim()
-  const eid = entry.entityId.trim()
-  if (eid) return getEntityLeaf(eid) || `账户 ${index + 1}`
+  // 未命名的账户按序号排：实体 ID 末段对用户没有语义。
   return `账户 ${index + 1}`
 }
 

@@ -42,7 +42,7 @@ export function register(registerComponent: (type: any, def: any) => void) {
               entityId: boundCameraEntityId,
               label:
                 resolveStatePayload(cameraRenderEnvironment.states?.get(boundCameraEntityId))?.attributes
-                  ?.friendly_name || boundCameraEntityId,
+                  ?.friendly_name || '摄像头',
               objectFit: cameraProperties.fit === 'contain' ? 'contain' : 'fill',
               placeholder: runtimeCameraPlaceholderElement,
               // go2rtc 来源时地址必须透传给 MSE 通路，否则会退回 HA 的 HLS；服务端只认 ID，

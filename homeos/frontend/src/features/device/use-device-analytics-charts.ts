@@ -124,10 +124,10 @@ export function useDeviceAnalyticsCharts(options: {
    * 获取实体显示名称
    *
    * @param id 实体 ID
-   * @returns 实体显示名称，若无则返回实体 ID
+   * @returns 实体显示名称（解析不到给占位文案，不回落实体 ID）
    */
   function entityName(id: string) {
-    return getEntityDisplayName(id, entitiesStore.entities[id]) || id
+    return getEntityDisplayName(id, entitiesStore.entities[id]) || '未命名实体'
   }
 
   /**

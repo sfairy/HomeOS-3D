@@ -91,7 +91,8 @@ export function createEventsViewLoaders(opts: {
   let statsRequestSeq = 0
 
   function entityDisplayName(entityId: string) {
-    return getEntityDisplayName(entityId, entitiesStore.entities[entityId])
+    // 只印名字：解析不到给占位文案，不把实体 ID 当事件卡片标题。
+    return getEntityDisplayName(entityId, entitiesStore.entities[entityId]) || '未命名实体'
   }
   function hasFriendlyName(entityId: string) {
     return hasEntityFriendlyName(entitiesStore.entities[entityId])

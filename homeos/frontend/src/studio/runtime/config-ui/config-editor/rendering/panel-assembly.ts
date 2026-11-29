@@ -2022,13 +2022,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                   controlEntityIdSet.has(airflowCandidateProbe.entityId) &&
                   /^(switch|fan|binary_sensor|input_boolean)\./.test(airflowCandidateProbe.entityId),
               )
-              .map((airflowOptionEntry: any) => [
-                airflowOptionEntry.entityId,
-                airflowOptionEntry.name || airflowOptionEntry.entityId,
-              ])
+              .map((airflowOptionEntry: any) => [airflowOptionEntry.entityId, airflowOptionEntry.name || '未命名实体'])
           vector.airflowEntityId &&
             !airflowOptions.some(([airflowOptionEntityId]: any) => airflowOptionEntityId === vector.airflowEntityId) &&
-            airflowOptions.unshift([vector.airflowEntityId, vector.airflowEntityId + '（当前不可用）']),
+            airflowOptions.unshift([
+              vector.airflowEntityId,
+              // 失效选项同样只印名字：`sensor.xxx` 对用户没有语义。
+              (catalogEntityLabel(editorHost, vector.airflowEntityId) || '已绑定实体') + '（当前不可用）',
+            ]),
             createSelectRow(
               purifierAirflowSectionElement,
               '出风跟随',
@@ -2073,7 +2074,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               .map((mistOptionEntry: any) => [mistOptionEntry.entityId, mistOptionEntry.name || '未命名实体'])
           vector.animationEntityId &&
             !mistSourceOptions.some(([mistOptionEntityId]: any) => mistOptionEntityId === vector.animationEntityId) &&
-            mistSourceOptions.unshift([vector.animationEntityId, vector.animationEntityId + '（当前不可用）']),
+            mistSourceOptions.unshift([
+              vector.animationEntityId,
+              // 失效选项同样只印名字：`sensor.xxx` 对用户没有语义。
+              (catalogEntityLabel(editorHost, vector.animationEntityId) || '已绑定实体') + '（当前不可用）',
+            ]),
             createSelectRow(
               mistSectionElement,
               '喷雾开关实体',
@@ -2129,7 +2134,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             !rangehoodSourceOptions.some(
               ([rangehoodOptionEntityId]: any) => rangehoodOptionEntityId === vector.animationEntityId,
             ) &&
-            rangehoodSourceOptions.unshift([vector.animationEntityId, vector.animationEntityId + '（当前不可用）']),
+            rangehoodSourceOptions.unshift([
+              vector.animationEntityId,
+              // 失效选项同样只印名字：`sensor.xxx` 对用户没有语义。
+              (catalogEntityLabel(editorHost, vector.animationEntityId) || '已绑定实体') + '（当前不可用）',
+            ]),
             createSelectRow(
               rangehoodSectionElement,
               '动画状态实体',
@@ -2225,7 +2234,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             }
           })
           button.className = 'i3d-picker-button'
-          button.append(editorHost.createElement('span', '', vector[fieldKey] || emptyLabel))
+          // 按钮只印实体名；解析不到给占位文案，实体 ID 只进 `title` 供排障。
+          button.append(
+            editorHost.createElement(
+              'span',
+              '',
+              catalogEntityLabel(editorHost, vector[fieldKey]) || (vector[fieldKey] ? '已绑定实体' : emptyLabel),
+            ),
+          )
           button.title = vector[fieldKey] || emptyLabel
           return button
         }
@@ -2461,7 +2477,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 ['', '请选择主实体'],
                 ...cachedDeviceEntry.entities.map((vacuumEntityOption: any) => [
                   vacuumEntityOption.entityId,
-                  vacuumEntityOption.name || vacuumEntityOption.entityId,
+                  vacuumEntityOption.name || '未命名实体',
                 ]),
               ],
               vector.entityId,
@@ -2521,7 +2537,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               ['', '请选择地图'],
               ...cachedDeviceEntry.maps.map((mapOptionEntry: any) => [
                 mapOptionEntry.entityId,
-                mapOptionEntry.name || mapOptionEntry.entityId,
+                mapOptionEntry.name || '未命名地图',
               ]),
             ],
             vector.map?.entityId || '',

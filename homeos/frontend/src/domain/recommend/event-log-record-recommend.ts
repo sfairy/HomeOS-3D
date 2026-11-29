@@ -1,5 +1,5 @@
 /** 事件日志记录筛选智能推荐 */
-import { getEntityDomain, getEntityLeaf } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared'
 import type {
   RecommendBanner,
   RecommendGroup,
@@ -194,6 +194,11 @@ export function formatRecommendShare(share: number): string {
 export function mapEventLogRecordToInsight(
   rec: EventLogRecordRecommendResult,
   currentMode: 'block' | 'allow_domains',
+  /**
+   * 实体展示名解析器：chip 上只该印实体名，`getEntityLeaf` 会退到
+   * `lumi_cn_blt_3_1nni…` 这类技术串（用户明确反馈过）。
+   */
+  entityName?: (entityId: string) => string,
 ): RecommendInsightResult {
   const banners: RecommendBanner[] = []
   if (rec.suggestedMode && rec.suggestedMode !== currentMode) {
@@ -225,7 +230,7 @@ export function mapEventLogRecordToInsight(
       label: '高频实体',
       chips: rec.blockEntities.map((row) => ({
         id: row.entityId,
-        label: getEntityLeaf(row.entityId),
+        label: entityName?.(row.entityId) || '未命名实体',
         meta: String(row.count),
         title: row.entityId,
         variant: 'entity' as const,

@@ -242,7 +242,7 @@ export function createEditorPickerElements({
       (entityKindElement.textContent = `[${entityKindLabel(entity)}] `)
     const entityNameElement = document.createElement('span')
     ;(entityNameElement.className = 'inspector-entity-name'),
-      (entityNameElement.textContent = entityPickerPrimaryName(entity)),
+      (entityNameElement.textContent = entityPickerPrimaryName(entity) || '未命名实体'),
       entityNameLineElement.append(entityKindElement, entityNameElement)
     const entityIdElement = document.createElement('span')
     return (
@@ -286,7 +286,7 @@ export function createEditorPickerElements({
     return (
       (currentEntityIdElement.className = 'editor-paged-picker-current-entity-id'),
       selectedEntity
-        ? ((currentEntityNameElement.textContent = entityPickerPrimaryName(selectedEntity)),
+        ? ((currentEntityNameElement.textContent = entityPickerPrimaryName(selectedEntity) || '未命名实体'),
           (currentEntityIdElement.textContent = selectedEntity.entityId || ''),
           (currentEntityElement.title = entityPickerText(selectedEntity)))
         : ((currentEntityNameElement.textContent = emptyEntityLabel), (currentEntityIdElement.textContent = '')),

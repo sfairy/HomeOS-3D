@@ -413,7 +413,8 @@ function stateTone(item) {
 
 function nameOf(entityId) {
   const item = profiles.value.find((entry) => entry.entityId === entityId)
-  return item ? rowTitle(item) : entityId
+  // 只印名字：解析不到给占位文案，不把实体 ID 当设备名。
+  return item ? rowTitle(item) : '未知设备'
 }
 
 /** 把一条证据码翻成一句话；未知码原样显示，方便排查规则。 */
@@ -521,7 +522,8 @@ async function confirmKindBatch(kind, items) {
       kind,
     )
     const failures = (data.failed || []).map((failed) => {
-      const name = items.find((item) => item.entityId === failed.entityId)?.name || failed.entityId
+      // 只印设备名：失败回包里的 `entityId` 对用户没有语义。
+      const name = items.find((item) => item.entityId === failed.entityId)?.name || '未知实体'
       return `${name}：${failed.message}`
     })
     return { ok: data.confirmed?.length || 0, failures }

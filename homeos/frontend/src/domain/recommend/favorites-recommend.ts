@@ -1,5 +1,5 @@
 /** 常用设备（收藏）推荐模块。 */
-import { getEntityDomain, getEntityLeaf } from '@homeos/shared'
+import { getEntityDomain } from '@homeos/shared'
 import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/recommend.types'
 import { buildRecommendInsight } from '@/domain/recommend/insight'
 
@@ -28,6 +28,13 @@ interface FavoritesRecommendInput {
   favoriteEntities: Record<string, string[] | undefined>
   /** 命令统计中的高频实体（优先级高于 EventLog） */
   commandTopEntities?: Array<{ entityId: string; count: number }>
+  /**
+   * 实体展示名解析器。
+   *
+   * chip 上只该印实体名：`getEntityLeaf` 会退到 `lumi_cn_blt_3_1nni…` 这类技术串，
+   * 用户明确反馈过「显示实体名，不要显示实体 ID」。解析不到时调用方给占位文案。
+   */
+  entityName?: (entityId: string) => string
 }
 
 /**
@@ -43,7 +50,7 @@ interface FavoritesRecommendInput {
  * @returns 推荐结果对象
  */
 export function buildFavoritesRecommendations(input: FavoritesRecommendInput): RecommendInsightResult {
-  const { stats, favoriteEntities, commandTopEntities = [] } = input
+  const { stats, favoriteEntities, commandTopEntities = [], entityName } = input
   // 展平已收藏实体，构建去重集合
   const existing = new Set(
     Object.values(favoriteEntities || {})
@@ -82,7 +89,8 @@ export function buildFavoritesRecommendations(input: FavoritesRecommendInput): R
     label: DOMAIN_LABELS[domain] || domain,
     chips: items.map((item) => ({
       id: item.entityId,
-      label: getEntityLeaf(item.entityId),
+      // 只印实体名：leaf 会退到 `lumi_cn_blt_3_1nni…` 这类技术串。
+      label: entityName?.(item.entityId) || '未命名实体',
       meta: String(item.count),
       title: item.entityId,
       variant: 'entity' as const,

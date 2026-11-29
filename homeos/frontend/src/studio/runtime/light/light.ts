@@ -326,7 +326,8 @@ export function lightState(entityId: any, entityState: any, fallbackState: any =
   return {
     on: stateObject.state === 'on',
     available: ['on', 'off'].includes(stateObject.state),
-    name: attributes.friendly_name || fallbackState?.name || entityId,
+    // 展示名只印名字：`light.xxx` 这类实体 ID 对用户没有语义。
+    name: attributes.friendly_name || fallbackState?.name || '灯光',
     brightnessSupported: brightnessSupported,
     temperatureSupported: temperatureSupported,
     colorSupported: colorSupported,

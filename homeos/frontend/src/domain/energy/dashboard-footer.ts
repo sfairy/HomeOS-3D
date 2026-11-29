@@ -1,5 +1,3 @@
-/** 仪表盘底栏配置常量与工厂函数 */
-import { getEntityLeaf } from '@homeos/shared'
 import type {
   DashboardFooterColor,
   DashboardFooterConfig,
@@ -364,8 +362,7 @@ export function resolveFooterItemLabel(
   const base = resolveFooterPrimaryLabel(item, fieldOptionsFn, statsSensors, sourceOptions)
   if (base) return base
   if (item.kind === 'entity') {
-    const eid = item.entityId ? getEntityLeaf(item.entityId) : ''
-    if (eid) return eid
+    // 只印名字：没有可用名字就给通类文案，不把实体 ID 末段印在底栏卡片标题上。
     return 'HA 实体'
   }
   return `#${idx + 1}`
@@ -400,8 +397,7 @@ export function resolveFooterPrimaryLabel(
     if (src) return src.label
   }
   if (item.kind === 'entity') {
-    const eid = item.entityId ? getEntityLeaf(item.entityId) : ''
-    if (eid) return eid
+    // 只印名字：没有可用名字就给通类文案，不把实体 ID 末段印在底栏卡片标题上。
     return 'HA 实体'
   }
   return ''

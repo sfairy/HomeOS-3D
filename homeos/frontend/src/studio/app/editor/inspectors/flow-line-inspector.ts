@@ -385,7 +385,8 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
     boundEntity = inspectorOptions.entities?.find((candidateEntity: any) => candidateEntity.entityId === boundEntityId)
   ;(inspectorState.entityLabel.hidden = normalizedProperties.controlMode !== 'entity-sign'),
     (inspectorState.directionLabel.hidden = normalizedProperties.controlMode === 'entity-sign'),
-    (inspectorState.entityButton.textContent = boundEntity?.name || boundEntityId || '选择数值实体'),
+    // 按钮只印实体名；解析不到给占位文案，实体 ID 只进 `title` 供排障。
+    (inspectorState.entityButton.textContent = boundEntity?.name || (boundEntityId ? '已绑定实体' : '选择数值实体')),
     (inspectorState.entityButton.title = boundEntityId),
     (inspectorState.motionNote.hidden = normalizedProperties.controlMode !== 'entity-sign'),
     (inspectorState.motionNote.textContent =

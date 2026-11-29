@@ -551,7 +551,8 @@ export async function saturationPointerMoveEventState(
       availableItemsConfig = (clipboardRawTextValue.items || []).map((pickerGuardClickEvent: any) => ({
         ...pickerGuardClickEvent,
         name:
-          deps.runSnapshot(mappedItemByIdByCode.get(pickerGuardClickEvent.entityId)) || pickerGuardClickEvent.entityId,
+          // 只印名字：实体未进目录时给占位文案，不把实体 ID 当下拉标题。
+          deps.runSnapshot(mappedItemByIdByCode.get(pickerGuardClickEvent.entityId)) || '未命名实体',
       }))
     deps.runCopyBackup({
       kind: 'entity',

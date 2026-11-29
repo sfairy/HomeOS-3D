@@ -176,7 +176,7 @@ export function updateEditorSelectionCore(deps: StageControlsDeps) {
     ? '正在配置：' +
       ((deviceKindLabels as any)[editorSelectionKind] || genericDeviceProfile2(editorSelectionKind)?.label || '设备') +
       ' · ' +
-      (editorSelectionEntry.label || editorSelectionEntry.deviceName || editorSelectionEntry.entityId || '未命名') +
+      (editorSelectionEntry.label || editorSelectionEntry.deviceName || '未命名') +
       (editorSelectionFloor?.name ? ' · ' + editorSelectionFloor.name : '') +
       (editorSelectionModels.length > 1 ? ' · ' + editorSelectionModels.length + ' 个模型' : '')
     : '请选择要配置的对象'),

@@ -198,8 +198,9 @@ export function lightStatisticsSummary(entityIds: any, stateByEntityId = new Map
       )
     return {
       entityId: entityId,
+      // 只印名字：实体未进目录 / 没名字时给占位文案，不把实体 ID 当统计项标题。
       label: String(
-        stateEntry?.attributes?.friendly_name || metadataEntry.name || metadataEntry.originalName || entityId,
+        stateEntry?.attributes?.friendly_name || metadataEntry.name || metadataEntry.originalName || '未命名实体',
       ),
       state: stateText,
       status: stateStatus,

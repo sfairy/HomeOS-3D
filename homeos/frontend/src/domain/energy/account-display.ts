@@ -1,5 +1,3 @@
-/** - 根据账户配置（实体模式 / 多账户模式 / 传统账户号模式）生成展示行。 */
-import { getEntityLeaf } from '@homeos/shared'
 import type { AccountDisplayRow, EnergyAccountSourceLike } from '@/domain/energy/account-types'
 import { parseAccountString } from '@/domain/energy/account-input'
 import {
@@ -37,7 +35,8 @@ export function resolveAccountDisplayRows(cfg: EnergyAccountSourceLike | null | 
       .map(({ entry, rowIndex }) => ({
         rowIndex,
         key: String(entry.entityId).trim(),
-        label: entry.label?.trim() || getEntityLeaf(entry.entityId) || `账户 ${rowIndex + 1}`,
+        // 只印名字：未命名的账户按序号排，不把实体 ID 末段当标签。
+        label: entry.label?.trim() || `账户 ${rowIndex + 1}`,
       }))
   }
   if (cfg.mode === 'multi') {

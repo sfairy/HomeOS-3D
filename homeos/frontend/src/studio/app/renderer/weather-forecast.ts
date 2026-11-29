@@ -297,7 +297,8 @@ export function createWeatherForecast({
       stateAttributes = stateValue.attributes || {},
       conditionLabel = weatherVisual(stateValue.state || fallbackData?.condition)[1]
     forecastHeadingSubtitle.textContent =
-      (stateAttributes.friendly_name || fallbackData?.city || forecastEntityId) +
+      // 只印名字：`weather.xxx` 这类实体 ID 对用户没有语义。
+      (stateAttributes.friendly_name || fallbackData?.city || '天气') +
       ' · ' +
       weatherVisual(stateValue.state || fallbackData?.condition)[1]
     forecastCurrentTemperature.textContent =
