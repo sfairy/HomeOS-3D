@@ -771,7 +771,8 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
         refreshEditorPreview(), renderPanel()
       }),
     )
-  const focusSectionElement = createConfigSection('聚焦视角')
+  // 「聚焦视角」常驻展开：调整 / 预览 / 恢复要在任何分区状态下都能直接点到，不参与折叠。
+  const focusSectionElement = createConfigSection('聚焦视角', { collapsible: false })
   focusSectionElement.className += ' i3d-focus-settings'
   const focusActionsElement = editorHost.createElement('div', 'i3d-focus-actions')
   focusSectionElement.append(focusActionsElement)

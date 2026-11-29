@@ -781,8 +781,9 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
  右侧配置面板「按功能分类」折叠分区（设备配置的 5 个大类共用同一套）。
  - 标题整行可点，右端箭头指示展开态；
  - 同一面板**最多一个**分区展开，首次打开时全部收起，收起时只藏内容、保留标题；
- - 「配置范围」（含列表 / 范围分区）与「绑定管理」不带 `i3d-collapsible-section`，
-   保持静态标题样式：前者是选目标，后者是删除出口，常驻展开、不参与折叠。
+ - 「配置范围」（含列表 / 范围分区）、「绑定管理」与「聚焦视角 / 跟随视角」不带
+   `i3d-collapsible-section`，保持静态标题样式：前两者是选目标 / 删除出口，聚焦视角是
+   相机操作常驻入口，均常驻展开、不参与折叠。
  */
 .i3d-editor .i3d-collapsible-section-toggle {
   display: flex;

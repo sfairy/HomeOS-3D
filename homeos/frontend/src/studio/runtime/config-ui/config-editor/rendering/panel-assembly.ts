@@ -3012,7 +3012,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (editorHost.deviceKind !== 'smallcar') {
         const cameraPropertyKey =
             editorHost.isVacuumMode && editorHost.vacuumCameraMode === 'follow' ? 'followCamera' : 'focusCamera',
-          coverFocusSectionElement = createConfigSection(cameraPropertyKey === 'followCamera' ? '跟随视角' : '聚焦视角')
+          // 「聚焦 / 跟随视角」常驻展开：相机按钮不随其他分区收起而消失，不参与折叠。
+          coverFocusSectionElement = createConfigSection(
+            cameraPropertyKey === 'followCamera' ? '跟随视角' : '聚焦视角',
+            { collapsible: false },
+          )
         // 焦段 / 相机指令按钮在相机编辑期间要保持可用（见下方 `closest('.i3d-focus-settings')` 判断）。
         coverFocusSectionElement.classList.add('i3d-focus-settings')
         if (editorHost.isVacuumMode && !editorHost.isCameraEditing) {

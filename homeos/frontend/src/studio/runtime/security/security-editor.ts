@@ -2465,7 +2465,8 @@ export async function openSecurityEditor({
           currentContainerElement.append(
             createElement('p', 'i3d-note', '仅调整标签，不移动摄像头模型。也可在预览中拖动标签。'),
           ),
-          createSectionHeading('聚焦视角')
+          // 「聚焦视角」常驻展开：相机按钮不随其他分区收起而消失，不参与折叠。
+          createSectionHeading('聚焦视角', { collapsible: false })
         const focusActionsElement = createElement('div', 'i3d-focus-actions')
         if (
           (isCameraEditing
