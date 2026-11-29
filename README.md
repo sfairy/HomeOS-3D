@@ -396,12 +396,16 @@ bfcache 交接在 `shared/utils/page-cache-lifecycle.ts`：`pagehide(persisted)`
 
 | 文件 | 生成方式 |
 | --- | --- |
-| `model-slot-contracts.json` | `build:slot-contracts`（读取已提交的 `docs/model-audit/glb-material-audit.json`） |
+| `model-slot-contracts.json` | `build:slot-contracts`（**输入** `docs/model-audit/glb-material-audit.json` 不在仓库里，需先由外部流程生成） |
 | `model-slot-roles.generated.ts` / `legacy-material-aliases.generated.ts` | 生成器已随 `ops/checks/studio` 移除；文件保持已提交版本 |
 
 2026-11-28 的瘦身移除了 GLB 审计与槽位修复工具（`audit_glb_*` / `repair_glb_material_slots`）
 及其基线。日常构建只需已提交的 `model-slot-contracts.json` 与两个 generated 文件；
 如需重新生成审计快照，需从外部流程恢复工具。
+
+> `docs/` 整体在 `.gitignore` 里（本地分析产物，不入库）。因此
+> `build:slot-contracts` 在干净检出上必然报「缺少材质审计快照」，
+> 已提交的 `model-slot-contracts.json` 才是日常构建的真源。
 
 ### 模型工具
 
