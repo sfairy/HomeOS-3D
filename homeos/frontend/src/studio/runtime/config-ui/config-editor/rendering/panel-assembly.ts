@@ -1624,11 +1624,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         ;(chargingDetailsElement.open = !!vector.chargingEntityId),
           chargingDetailsElement.append(editorHost.createElement('summary', '', '车辆充电（可选）') as HTMLElement),
           vector.chargingEntityId &&
-            chargingDetailsElement
-              .querySelector('summary')!
-              .append(
-                editorHost.createElement('span', 'i3d-vehicle-state-bound', ' · ' + String(vector.chargingEntityId)),
-              )
+            chargingDetailsElement.querySelector('summary')!.append(
+              // 摘要只印实体名：这里原本直接拼实体 ID，`sensor.xxx` 对用户没有语义。
+              editorHost.createElement(
+                'span',
+                'i3d-vehicle-state-bound',
+                ' · ' + (catalogEntityLabel(editorHost, vector.chargingEntityId) || '已绑定实体'),
+              ),
+            )
         const chargingBodyElement = editorHost.createElement('div', 'i3d-vehicle-state-body'),
           chargingBodyFieldsElement = editorHost.createElement('div', 'i3d-vehicle-state-fields'),
           chargingSelectHostElement = editorHost.createElement('div', 'i3d-vehicle-state-fields')

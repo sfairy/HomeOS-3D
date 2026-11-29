@@ -1346,32 +1346,37 @@ export async function openSecurityEditor({
             '在卡片右上角显示工作状态；监测正常/监测中为绿色，报警/故障为红色，预热/自检为琥珀色，未知与不可用为灰色。',
           ),
         )
-      const batteryEntityButton = createButton(selectedItem.batteryEntityId || '选择电量实体（可选）', async () => {
-        const pickerRequestGeneration = ++pickerGeneration
-        try {
-          // 烟感/气感/水浸电量与门锁共用 lock-battery（sensor.*），不是泛 sensor/灯光开关目录
-          const batteryPickerHandle = await pickers.entity({
-            trigger: batteryEntityButton,
-            deviceKind: 'lock-battery',
-            current: selectedItem.batteryEntityId || '',
-            title: '选择电量传感器',
-            onSelect(selectedEntityId: any, entity: any) {
-              isDisposed ||
-                !isAccessAllowed ||
-                pickerRequestGeneration !== pickerGeneration ||
-                findSelectedItem() !== selectedItem ||
-                ((selectedItem.batteryEntityId = entity?.entityId || selectedEntityId || ''),
-                markPropertiesDirty(),
-                renderPanel())
-            },
-          })
-          isDisposed || pickerRequestGeneration !== pickerGeneration
-            ? batteryPickerHandle?.close()
-            : (activePickerHandle = batteryPickerHandle)
-        } catch (batteryPickerError: any) {
-          showError(batteryPickerError)
-        }
-      })
+      const batteryEntityButton = createButton(
+        // 与其余实体选择器同口径：只印实体名，解析不到就给占位文案，绝不把实体 ID 当按钮标题。
+        entityLabelOf(selectedItem.batteryEntityId) ||
+          (selectedItem.batteryEntityId ? '已绑定实体（可选）' : '选择电量实体（可选）'),
+        async () => {
+          const pickerRequestGeneration = ++pickerGeneration
+          try {
+            // 烟感/气感/水浸电量与门锁共用 lock-battery（sensor.*），不是泛 sensor/灯光开关目录
+            const batteryPickerHandle = await pickers.entity({
+              trigger: batteryEntityButton,
+              deviceKind: 'lock-battery',
+              current: selectedItem.batteryEntityId || '',
+              title: '选择电量传感器',
+              onSelect(selectedEntityId: any, entity: any) {
+                isDisposed ||
+                  !isAccessAllowed ||
+                  pickerRequestGeneration !== pickerGeneration ||
+                  findSelectedItem() !== selectedItem ||
+                  ((selectedItem.batteryEntityId = entity?.entityId || selectedEntityId || ''),
+                  markPropertiesDirty(),
+                  renderPanel())
+              },
+            })
+            isDisposed || pickerRequestGeneration !== pickerGeneration
+              ? batteryPickerHandle?.close()
+              : (activePickerHandle = batteryPickerHandle)
+          } catch (batteryPickerError: any) {
+            showError(batteryPickerError)
+          }
+        },
+      )
       ;(batteryEntityButton.className = 'i3d-picker-button'),
         currentContainerElement.append(
           (() => {

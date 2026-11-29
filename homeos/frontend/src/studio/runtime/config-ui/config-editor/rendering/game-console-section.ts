@@ -47,7 +47,8 @@ export function appendGameConsoleSection(
   delete item.statusRules
   const boundEntity = editorHost.entities.find((entry) => entry.entityId === item.mainEntityId),
     mainEntityButton = editorHost.createButton(
-      boundEntity?.name || item.mainEntityId || '选择游戏机主实体',
+      // 只印实体名，解析不到就给占位文案：`media_player.xxx` 这类 ID 对用户没有语义。
+      boundEntity?.name || (item.mainEntityId ? '已绑定实体' : '选择游戏机主实体'),
       () => void openMainEntityPicker(mainEntityButton),
     )
   mainEntityButton.className = 'i3d-picker-button'

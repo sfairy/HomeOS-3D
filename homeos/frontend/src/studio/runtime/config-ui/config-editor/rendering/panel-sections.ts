@@ -1020,11 +1020,9 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   const renderEntityBindingRow = ({ key: entityFieldKey, label: entityFieldLabel }: any) => {
     const entityIdFieldName = entityFieldKey + 'EntityId',
       groupSizeDetailsElement = editorHost.createButton(
-        editorHost.entities.find(
-          (catalogEntryProbe: any) => catalogEntryProbe.entityId === selectedFloorLabel[entityIdFieldName],
-        )?.name ||
-          selectedFloorLabel[entityIdFieldName] ||
-          '选择' + entityFieldLabel + '实体',
+        // 按钮只印实体名：`sensor.xxx_battery` 对用户没有语义，解析不到就给占位文案。
+        catalogEntityLabel(editorHost, selectedFloorLabel[entityIdFieldName]) ||
+          (selectedFloorLabel[entityIdFieldName] ? '已绑定实体' : '选择' + entityFieldLabel + '实体'),
         async () => {
           const groupSizeGridElement = ++editorHost.pickerGeneration
           editorHost.errorMessageElement.textContent = ''
