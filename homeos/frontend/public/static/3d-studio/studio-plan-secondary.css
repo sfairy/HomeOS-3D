@@ -1,0 +1,286 @@
+/*
+ ===========================================================================
+ 平面面板的布局修正（主视图 + 副视图）——
+
+ 单独成文件而不是并进 `studio.css`：
+ 1. 那块文件已经有 7k+ 行、多处同选择器的历史副本，追加规则很容易被后来的整文件
+    重写（另开的编辑会话 / 一次性整理脚本）覆盖掉；
+ 2. 这里的规则都是「平面面板在某个容器里的形态」，集中一处便于对照主/副两种形态。
+
+ 加载顺序：必须排在 `studio.css` 之后（`page-assets.ts` 的 `studio.stylesheets`）。
+ 下面两条规则**依赖后置顺序**才能赢 —— 见 `:has(> #delete-selection)` 的注释。
+ ===========================================================================
+ */
+
+/*
+ * 副视图只保留「删除」与「适应画布」。
+ *
+ * `studio.css` 里有这样一条兜底规则（上游移植来的）：
+ * .editor-secondary-view.toolbar-actions > :not(#delete-selection):not(#fit-view) { display: none }
+ * 两个 `:not(#id)` 各贡献一个 ID，特异性是 **(2,2,0)**。本项目的按钮多了分组包装，
+ * 删除按钮在 `.plan-edit-actions` 里，于是**整组**被隐藏 —— 副视图其实一直没有
+ * 删除按钮。
+ *
+ * 这里要把「装着删除按钮的那一组」放回来。平手的选择器得再叠两个 ID 才够
+ * （`:has` 重复写会把特异性也叠上去，可以赢但读起来像密码），所以直接用一条
+ * `!important`：只有这一处 display、只有副视图、只有「组里确实有删除按钮」时才生效。
+ * 组内的旋转按钮仍由 studio.css 的 `.plan-edit-actions > :not(#delete-selection)` 收掉。
+ */
+.editor-secondary-view .toolbar-actions > .plan-edit-actions:has(> #delete-selection) {
+  display: flex !important;
+}
+
+/* 副视图里那两条分组竖线没有意义（每组只剩一颗按钮），去掉后和「适应画布」等距。 */
+.editor-secondary-view .plan-edit-actions {
+  padding-right: 0;
+  margin-right: 0;
+  border-right: 0;
+  gap: 4px;
+}
+
+.editor-secondary-view .plan-panel > .plan-toolbar {
+  min-height: 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 5px 8px;
+  /* 不要写 `overflow: hidden` 兜底：按钮的悬停提示是向下展开的绝对定位伪元素
+     （`.plan-history-button[aria-label]::after`），会被这里整条裁掉。 */
+}
+
+/* 标题：吃掉剩余空间，过长时省略，别把动作组往右顶。 */
+.editor-secondary-view .plan-panel > .plan-toolbar::before {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: 0;
+  overflow: hidden;
+  color: #aab7c2;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 动作组：宽度收到内容宽，钉在行尾。必须显式写 `width: auto` 才能压过
+ * `@container (max-width: 650px)` 里的 `width: 100%`（同权重、但那条写在 studio.css
+ * 里且带容器查询 —— 本文件后置 + 这里用三要素全写，避免以后顺序变化又翻车）。 */
+.editor-secondary-view .plan-panel > .plan-toolbar > .toolbar-actions {
+  width: auto;
+  flex: 0 0 auto;
+  margin-left: auto;
+  margin-right: 0;
+  justify-content: flex-end;
+  gap: 4px;
+  align-items: center;
+}
+
+/* 删除 / 适应画布统一 30px、圆角 8、10.5px 字，与 3D 预览标题条同一套口径。 */
+.editor-secondary-view .plan-toolbar .plan-history-button,
+.editor-secondary-view .plan-toolbar #fit-view {
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.editor-secondary-view .plan-toolbar .plan-history-button {
+  width: 30px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.editor-secondary-view .plan-toolbar .plan-history-button svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 无选中时删除处于禁用态：别让它占着位置又画一圈灰框，只压暗图标。 */
+.editor-secondary-view .plan-toolbar .plan-history-button:disabled {
+  border-color: transparent;
+  background: transparent;
+  opacity: 0.4;
+}
+
+/* 「适应画布」是副视图唯一的主动作：一层极淡的暖色，与 3D 那边的主出口呼应。 */
+.editor-secondary-view .plan-toolbar #fit-view {
+  border-color: #ffa73a3d;
+  color: #ffc98b;
+  background: #ff9d2e12;
+}
+
+.editor-secondary-view .plan-toolbar #fit-view:hover:not(:disabled) {
+  border-color: #ffa73a7a;
+  color: #ffd8a6;
+  background: #ff9d2e24;
+}
+
+/*
+ * 当前工具徽标：副视图里**默认整块隐藏**。
+ *
+ * 切到「3D为主」时 `workspace.ts` 会强制回到选择工具、工具组也整体隐藏，所以这颗
+ * 常驻胶囊永远只写「选择工具」，纯粹占掉画布左上角一块 —— 直接不显示。
+ *
+ * 例外是楼层对齐：那两个阶段（参照层 / 当前层）除这颗胶囊外没有任何屏幕提示，
+ * `floor.ts` 的 `renderFloorList` 会给 `#plan-stage` 打上 `data-floor-align`，
+ * 这里据此把它**连 `#tool-help` 一起**放出来（副视图里 `#tool-help` 平时被
+ * studio.css 隐藏，对齐时正好需要它那行「点击楼梯角、墙角或柱点」）。
+ */
+.studio-shell[data-editor-workspace] .editor-secondary-view .canvas-hud.top-left {
+  display: none;
+}
+
+.studio-shell[data-editor-workspace]
+  .editor-secondary-view
+  #plan-stage[data-floor-align]
+  .canvas-hud.top-left {
+  display: flex;
+  max-width: calc(100% - 12px);
+  top: 6px;
+  left: 6px;
+  padding: 4px 8px;
+  border-color: #ffa73a5c;
+  border-radius: 5px;
+  background: #1c1910eb;
+}
+
+.studio-shell[data-editor-workspace]
+  .editor-secondary-view
+  #plan-stage[data-floor-align]
+  .canvas-hud.top-left
+  span {
+  color: #ffc98b;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+/* 对齐期间把操作说明也露出来：一行提示，允许折行，别把画布顶出去。 */
+.studio-shell[data-editor-workspace]
+  .editor-secondary-view
+  #plan-stage[data-floor-align]
+  .canvas-hud.top-left
+  small {
+  display: block;
+  margin-top: 2px;
+  color: #d9c49a;
+  font-size: 9px;
+  line-height: 1.4;
+  white-space: normal;
+}
+
+/*
+ * ── 主视图：工具 HUD 恢复成「工具名 + 该工具的操作提示」 ─────────────────────
+ *
+ * `#tool-help` 本来就跟着工具变（`tools.ts` 从 `toolHelpMessages` 里一起写
+ * `#active-tool-label` 和 `#tool-help`），但 `studio.css` 里有两条
+ *
+ *     .studio-shell[data-editor-workspace] .canvas-hud.top-left small { display: none }
+ *
+ * 注释写的是「**副视图**里的平面面板退化成一条紧凑工具条」，选择器却打在**整个工作区**上
+ * —— 于是主视图里也只剩一个孤零零的「选择工具」，看起来像个没有逻辑的死标签
+ * （实测：切到墙体 / 参考线 / 门时标签确实变，但下面那行提示永远 display:none）。
+ * 这和 `StudioPlanPanel.vue` 里写的契约正好相反：
+ *
+ *     `#tool-help` 是对外契约，副视图里由 CSS 隐藏，主视图里始终跟着工具名显示。
+ *
+ * 这里按契约把主视图的提示放回来。选择器必须比 (0,4,0)+small 更具体，所以带
+ * `.editor-primary-view`（(0,5,1)）。不改 `studio.css` 那两条，是因为副视图需要它们
+ * 把所有 `small` 压掉 —— 那边整块 HUD 已经 `display:none`，留着不会互相打架。
+ */
+.studio-shell[data-editor-workspace] .editor-primary-view .canvas-hud.top-left {
+  max-width: min(400px, calc(100% - 20px));
+  padding: 6px 9px 7px;
+}
+
+.studio-shell[data-editor-workspace] .editor-primary-view .canvas-hud.top-left small {
+  display: block;
+  margin-top: 3px;
+  color: #93a1ac;
+  font-size: 10px;
+  line-height: 1.5;
+  /* 最长的提示（选择工具）约 70 字，400px / 10px 下正好两行。 */
+  white-space: normal;
+}
+
+/* 「选择工具」的提示里含 ⌘/Ctrl 这类窄字形，行高略收一点更好读。 */
+.studio-shell[data-editor-workspace] .editor-primary-view .canvas-hud.top-left span {
+  color: #e6ecf1;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+/* 底部两块的边距对齐到 8px，并排同一条基线。 */
+.editor-secondary-view .canvas-hud.bottom-left,
+.editor-secondary-view .canvas-hud.bottom-right {
+  bottom: 8px;
+}
+
+.editor-secondary-view .canvas-hud.bottom-left {
+  left: 8px;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: 9.5px;
+}
+
+.editor-secondary-view .canvas-hud.bottom-right {
+  right: 8px;
+}
+
+.editor-secondary-view .canvas-hud.bottom-right button {
+  width: 26px;
+  height: 26px;
+}
+
+.editor-secondary-view .canvas-hud.bottom-right span {
+  min-width: 42px;
+  font-size: 9.5px;
+}
+
+/* 操作提示在副视图里彻底让位：那儿看的是 3D，平面只是参考图，键鼠提示没有读者。 */
+.editor-secondary-view .plan-bottom-hud {
+  display: none;
+}
+
+/*
+ * 主视图里提示也不能压住坐标块。
+ *
+ * 坐标 HUD 固定在 `bottom: 12px`、高 31px（占距底 12→43），而提示行原本也是
+ * `bottom: 8px` 且同样靠左 —— 实测两块重叠 12px，文字直接叠在胶囊上。
+ * 抬到 48px 之上，两者各占一条基线。
+ */
+.plan-bottom-hud {
+  bottom: 48px;
+  left: 12px;
+}
+
+/* ═══ 「进阶设置」按钮：开合态 ═════════════════════════════════════════════
+ *
+ * 按钮现在由 `toggleBaseLightingPanel` 接管（点一下开、再点一下关），
+ * 只在点击瞬间变个色是不够的 —— 面板飘在 3D 画布上、可以拖到任意位置，
+ * 很容易拖离按钮很远，这时按钮的**常亮**才是「面板还开着」的唯一提示。
+ *
+ * 状态来自 `syncBaseLightingToggleState` 写的 `aria-pressed`。选中态沿用这条按钮
+ * 原本的暖色（描边 + 淡底），只是把强度提上去，不换色系 —— 换色会让它看起来像
+ * 另一个功能的入口。
+ */
+.preview-heading .preview-lighting-options button[aria-pressed='true'],
+.export-camera-row > .export-open-base-lighting[aria-pressed='true'] {
+  border-color: #ffa73ab0;
+  color: #ffe0b8;
+  background: #ff9d2e2b;
+  box-shadow: inset 0 0 0 1px #ffa73a2e;
+}
+
+/* 键盘聚焦时再给一圈更亮的外环：面板可能被拖到按钮之外，焦点在哪要看得清。 */
+.preview-heading .preview-lighting-options button[aria-pressed='true']:focus-visible {
+  outline: 2px solid #ffca828c;
+  outline-offset: 2px;
+}

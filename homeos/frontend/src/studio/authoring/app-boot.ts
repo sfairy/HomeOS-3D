@@ -140,6 +140,8 @@ import {
   applyBaseLighting as applyBaseLightingImpl,
   saveBaseLightingEdit as saveBaseLightingEditImpl,
   openLightingDialog as openLightingDialogImpl,
+  toggleBaseLightingPanel as toggleBaseLightingPanelImpl,
+  syncBaseLightingToggleState as syncBaseLightingToggleStateImpl,
   confirmLightingDialog as confirmLightingDialogImpl,
   updateBaseLightingFromInput as updateBaseLightingFromInputImpl,
   collectActiveLightEntries as collectActiveLightEntriesImpl,
@@ -620,7 +622,7 @@ let planPainter: any = null,
   gardenGateItemType = 'garden-gate',
   gardenGateSnapCandidate: any = null
 /**
- * 3D Studio 渲染性能模块（与 0.7.8 同名同义）。
+ * 3D Studio 渲染性能模块（与同名同义）。
  *
  * - `effectCache`：静态帧缓存，背景动画时只重绘动态体；
  * - `interactionBatches`：静态网格按楼层/几何/材质合并 InstancedMesh；
@@ -723,9 +725,6 @@ import {
  * 所以重复调用会被拒绝并打日志，调用方必须先 `await teardownStudio()`。
  */
 export function bootStudio(): void {
-  // 守卫：上一实例的回收是异步的（要等落盘），无法在本同步函数里等待完成，因此直接
-  // 拒绝二次引导。旧实现会覆盖 ``disposeActiveStudio``，导致前一个实例的 WebGL 上下文、
-  // requestAnimationFrame 循环、170+ 全局监听永久泄漏，且两套渲染循环同时驱动同一画布。
   if (hasActiveStudio()) {
     console.error('[studio] bootStudio 重复调用被拒绝：上一实例尚未 teardownStudio()。')
     return
@@ -2754,6 +2753,10 @@ export function bootStudio(): void {
       const applyBaseLighting = (...args: any[]): any => (applyBaseLightingImpl as any)(studioRuntime, ...args)
       const saveBaseLightingEdit = (...args: any[]): any => (saveBaseLightingEditImpl as any)(studioRuntime, ...args)
       const openLightingDialog = (...args: any[]): any => (openLightingDialogImpl as any)(studioRuntime, ...args)
+      const toggleBaseLightingPanel = (...args: any[]): any =>
+        (toggleBaseLightingPanelImpl as any)(studioRuntime, ...args)
+      const syncBaseLightingToggleState = (...args: any[]): any =>
+        (syncBaseLightingToggleStateImpl as any)(studioRuntime, ...args)
       const confirmLightingDialog = (...args: any[]): any => (confirmLightingDialogImpl as any)(studioRuntime, ...args)
       const updateBaseLightingFromInput = (...args: any[]): any =>
         (updateBaseLightingFromInputImpl as any)(studioRuntime, ...args)
@@ -3052,7 +3055,7 @@ export function bootStudio(): void {
         isEmbedStageMode = isEmbeddedStage && resolveStageLightingPipeline(stageSearchParams),
         defaultWallRuntimeProfile = 'baseline'
       window.__homeosWallRuntimeProfile = defaultWallRuntimeProfile || 'baseline'
-      // 0.8.9：把舞台上下文交给用户装饰的模型登记表（见 `applyUserDecorationStageContext`）。
+      // 把舞台上下文交给用户装饰的模型登记表（见 `applyUserDecorationStageContext`）。
       applyUserDecorationStageContext(isEmbeddedStage)
       const renderCacheWriter = isEmbeddedStage
         ? createRenderCache2({
@@ -3392,7 +3395,7 @@ export function bootStudio(): void {
           'rounddiningtable',
         ]),
         optimizationItemTypeSet = new Set([
-          // 0.8.9 用户装饰：它的网格**完全**来自外部 GLB（`user-decoration` 没有程序化兜底
+          // 用户装饰：它的网格**完全**来自外部 GLB（`user-decoration` 没有程序化兜底
           // 几何），必须走「挂外部模型」这条链路。不加进这个集合的实际表现是：
           // 物品建出来了、也在物品列表里，但场景里什么都看不见。
           'user-decoration',
@@ -3492,7 +3495,6 @@ export function bootStudio(): void {
       appCtx.studioState = createStudioDocument()
       const activeDoorType = 'solid'
       appCtx.expandedAreaIds = new Set()
-      /** 灯光面板的区域改为只读，唯一来源是 HA 区域注册表（后端 /ha/areas 已同步的数据）。 */
       const dirtyFloorIdSet = new Set()
       const wallJoinCacheByWall = new WeakMap()
       const defaultExportWidth = 1852,
@@ -3521,7 +3523,7 @@ export function bootStudio(): void {
       /** 灯光面板区域顺序的本地记录：HA 提供区域集合，顺序只是前端展示偏好，不写回 HA / 文档。 */
       const LIGHT_AREA_ORDER_STORAGE_KEY = 'homeos3d.studio.light-area-order'
       const DRAWING_LIGHT_NOTICE_THRESHOLD = 6
-      /** 灯光性能提示每次进入绘制页只弹一次（0.7.8 的 `Wh` 语义）。 */
+      /** 灯光性能提示每次进入绘制页只弹一次（`Wh` 语义）。 */
       let hasShownDrawingLightNotice = false
       /* ===== C2/C3 接线（task-8）：文档版本权威 + 保存状态机 =====
        * 版本权威从 appCtx.localSaveRevision/remoteSaveRevision（UI 派生值）迁到 StudioDocumentStore；
@@ -4048,7 +4050,7 @@ export function bootStudio(): void {
           recordFrameTime,
           recordRenderTiming,
           refreshBaseLighting,
-          // 每帧绘制完重算叠层：灯位圆点跟随户型旋转 / 缩放（0.8.7 渲染函数末尾的 overlay.update）。
+          // 每帧绘制完重算叠层：灯位圆点跟随户型旋转 / 缩放（渲染函数末尾的 overlay.update）。
           refreshEditorOverlay: () => refreshEditor3D(appCtx),
           renderStudioFrame,
           resizeStudioRenderer,
@@ -4506,7 +4508,7 @@ export function bootStudio(): void {
           markDocumentDirty()
       })
       /*
-       * 地面分区检查器的交互（0.9.0）。
+       * 地面分区检查器的交互。
        *
        * 检查器能显示但按钮是死的：`data-floor-finish` / 深浅输入 / 「移除分区」
        * 之前没有任何事件处理。绑定集中在这里（appCtx 在作用域内），
@@ -5050,7 +5052,7 @@ export function bootStudio(): void {
             cachePanelRatios(),
             markDocumentDirty()
         })
-      // 0.8.9：焦段可用性（面板本身由 `bindStudioChrome` 安装）。
+      // 焦段可用性（面板本身由 `bindStudioChrome` 安装）。
       syncCameraFocalAvailability(getCameraMode())
       for (const cameraModeOptionRow of cameraModeControls)
         cameraModeOptionRow.addEventListener('click', () => {
@@ -5060,7 +5062,7 @@ export function bootStudio(): void {
             (appCtx.pendingRuntimeSettings || deselectAll(),
             (cameraSettings().cameraMode = cameraProjectionMode),
             setCameraMode(cameraProjectionMode),
-            // 0.8.9：投影切到正交时焦段无效，输入框必须一起置灰（否则用户改了没反应）。
+            // 投影切到正交时焦段无效，输入框必须一起置灰（否则用户改了没反应）。
             syncCameraFocalAvailability(cameraProjectionMode),
             appCtx.pendingRuntimeSettings
               ? (exportStatusElement.textContent =
@@ -5113,8 +5115,18 @@ export function bootStudio(): void {
           resetCameraButton.addEventListener('change', () => {
             updateBaseLightingFromInput(resetCameraButton), syncBaseLightingControls()
           })
-      for (const cameraActionButton of openBaseLightingButtons)
-        cameraActionButton.addEventListener('click', saveBaseLightingEdit)
+      /*
+       * 「进阶设置」是**开关**：面板开着再点一次要关掉。
+       *
+       * 之前这里直接绑 `saveBaseLightingEdit`，它无条件 `hidden = false` ——
+       * 面板开着时再点等于「重新定位到同一处」，看起来就是点不动。
+       * 这个面板盖在 3D 画布上、又不是 `<dialog>`（没有 Esc / 遮罩点击可退），
+       * 所以这颗按钮是唯一的开关，必须能关。
+       */
+      for (const baseLightingToggleButton of openBaseLightingButtons)
+        baseLightingToggleButton.addEventListener('click', toggleBaseLightingPanel)
+      // 首帧把开合态写进 aria（面板初始是 `hidden`）。
+      syncBaseLightingToggleState()
       closeBaseLightingButton?.addEventListener('click', openLightingDialog),
         saveBaseLightingButton?.addEventListener('click', confirmLightingDialog),
         resetBaseLightingButton?.addEventListener('click', () => {
@@ -5854,7 +5866,7 @@ export function bootStudio(): void {
         gardenGateSnapCandidate = null
         shouldForceEffectFrame = false
         shouldTrimSharedGeometry = false
-        // createStudioRenderer 的 document / canvas 监听原先只挂在 pagehide；SPA 路由切换不触发它，闭包会把 appCtx 一起留住。
+        // createStudioRenderer 的 document / canvas 监听不能只挂 pagehide：SPA 路由切换不触发它，闭包会把 appCtx 一起留住。
         try {
           // 灯光过渡的定时器/句柄也在渲染循环里；必须在 sceneRootNode/renderer 置空之前结算。
           ;(appCtx as { settleLightTransitions?: () => void }).settleLightTransitions?.()
@@ -5863,7 +5875,7 @@ export function bootStudio(): void {
         }
         try {
           // 入场演示 / 地面反射探针 / 总览细节 / 交互批次 + 渲染循环自管的 RAF 与定时器：
-          // 原先只挂在 pagehide 上，SPA 路由切换时会整批漏掉，必须早于 renderer.dispose()。
+          // 不能只挂 pagehide：SPA 路由切换时会整批漏掉，必须早于 renderer.dispose()。
           peekStudioRenderLoop()?.dispose?.(), setStudioRenderLoop(null)
         } catch {
           /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */

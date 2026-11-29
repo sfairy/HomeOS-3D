@@ -57,7 +57,7 @@
         </form>
     </dialog>
 
-    <!-- 删除楼层确认（0.8.7）：删除不可撤销，必须先让用户看到楼层名再确认。 -->
+    <!-- 删除楼层确认：删除不可撤销，必须先让用户看到楼层名再确认。 -->
     <dialog id="floor-delete-dialog" class="scale-dialog floor-delete-dialog">
         <form id="floor-delete-form" method="dialog">
             <button id="floor-delete-close" class="dialog-close" type="button" aria-label="关闭删除楼层提示">×</button>
@@ -69,7 +69,7 @@
         </form>
     </dialog>
 
-    <!-- 删除导出存档确认（0.8.7）：只删保存的视角与设置，不动楼层与户型。 -->
+    <!-- 删除导出存档确认：只删保存的视角与设置，不动楼层与户型。 -->
     <dialog id="export-preset-delete-dialog" class="scale-dialog floor-delete-dialog">
         <form id="export-preset-delete-form" method="dialog">
             <button id="export-preset-delete-close" class="dialog-close" type="button" aria-label="关闭删除存档提示">×</button>
@@ -81,7 +81,7 @@
         </form>
     </dialog>
 
-    <!-- 灯光性能提示（0.8.7）：同时开启较多灯时提醒一次，避免用户以为是卡顿。 -->
+    <!-- 灯光性能提示：同时开启较多灯时提醒一次，避免用户以为是卡顿。 -->
     <dialog id="drawing-light-notice-dialog" class="scale-dialog export-notice-dialog"
         aria-labelledby="drawing-light-notice-title">
         <form method="dialog">
@@ -95,7 +95,7 @@
         </form>
     </dialog>
 
-    <!-- 我的装饰 · 上传说明（0.8.9）：额度行由 `decoration-library.ts` 按服务端上限填。 -->
+    <!-- 自定义 · 上传说明：额度行由 `decoration-library.ts` 按服务端上限填。 -->
     <dialog id="decoration-upload-dialog" class="scale-dialog decoration-upload-dialog"
         aria-labelledby="decoration-upload-title">
         <form method="dialog">
@@ -327,8 +327,10 @@
             </main>
         </div>
     </dialog>
-    <!-- 0.8.9 应用户型：保存后引导用户选「2D 导图」还是「3D 交互控件」，
-         并解释两种光影模式的区别 —— 这是用户在绘制页最后一步最容易迷路的地方。 -->
+    <!--
+      应用户型：保存后引导用户选「2D 导图」还是「3D 交互控件」，
+      并解释两种光影模式的区别 —— 这是用户在绘制页最后一步最容易迷路的地方。
+    -->
     <dialog id="apply-floorplan-dialog" class="scale-dialog apply-floorplan-dialog"
         aria-labelledby="apply-floorplan-title">
         <form method="dialog">

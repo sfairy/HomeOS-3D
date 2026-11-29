@@ -404,7 +404,7 @@ export function createFloorWorldMapper(runtime: StudioAppRuntime) {
     floorMapperOriginY = nn5.y
   return {
     ppm: floorMapperPpm,
-    // 0.8.7 3D 视口编辑要在地图像素与世界米之间来回换算，原点必须一起返回，
+    // 3D 视口编辑要在地图像素与世界米之间来回换算，原点必须一起返回，
     // 否则调用方只能再推导一遍（两处推导迟早会漂移）。
     origin: { x: floorMapperOriginX, y: floorMapperOriginY },
     floorSurfaceY: -0.008,
@@ -597,6 +597,20 @@ export function renderFloorList(runtime: StudioAppRuntime) {
       : runtime.appCtx.alignmentState?.stage === 'current' &&
         ((runtime.activeToolLabel.textContent = '楼层对齐 · 当前层'),
         (runtime.toolHelpElement.textContent = '点击' + ae2.name + '上的相同位置；系统会自动重合上下楼层'))
+  /*
+   * 楼层对齐状态挂到画布宿主上，供 CSS 决定「工具徽标要不要出现」。
+   *
+   * 3D 为主的布局里平面退成右栏副视图，那颗常驻的「选择工具」胶囊只是占地方
+   * （副视图里工具组本来就隐藏，切过来时也强制回到选择工具），所以默认整块隐藏；
+   * 但**对齐流程必须露出来**：那两个阶段除了这颗胶囊没有任何屏幕上的步骤提示。
+   * 这里只写一个 data 属性，可见性完全交给 `studio-plan-secondary.css`，不在 JS 里改 style。
+   *
+   * 必须用 `delete` / 赋值 `'true'`：写成 `= ''` 会留下一个**空属性**，
+   * CSS 的 `[data-floor-align]` 只判断「属性在不在」，空串照样命中 ——
+   * 结果是徽标永远显示（实测这一版就是这样，display 一直是 flex）。
+   */
+  if (runtime.appCtx.alignmentState) runtime.planStageElement.dataset.floorAlign = 'true'
+  else delete runtime.planStageElement.dataset.floorAlign
 }
 
 export async function selectFloor(
@@ -696,7 +710,7 @@ export async function addNewFloor(runtime: StudioAppRuntime) {
 }
 
 /**
- * 地面分区板与地暖盘管的**挂载器**（0.8.9）。
+ * 地面分区板与地暖盘管的**挂载器**。
  *
  * 与 `plan/studio-floor-render.ts` 的分工：那边只算规格（纯函数、可断言），
  * 这边唯一职责是把规格变成 three 对象并挂进场景根。
@@ -704,11 +718,11 @@ export async function addNewFloor(runtime: StudioAppRuntime) {
  * ## 必须保持的三件事
  *
  * 1. **先隐藏整板再挂分区板**：两张面共面会 z-fighting，表现为地面持续闪烁；
- *    找不到整板时仍然挂分区板（宁可少一层阴影，也不要地面不出现）。
+ * 找不到整板时仍然挂分区板（宁可少一层阴影，也不要地面不出现）。
  * 2. **分区板带 `regionReceiverKind = 'floor'`**：与整板同标记，才不会被
- *    「导出 / 阴影」两条链路当成外来物体。
+ * 「导出 / 阴影」两条链路当成外来物体。
  * 3. **盘管用 `LineSegments` 而不是管子**：几十米管径做 TubeGeometry 会给每层增加
- *    数万三角面；一根 1.5px 的线在俯视里已经够辨识。
+ * 数万三角面；一根 1.5px 的线在俯视里已经够辨识。
  *
  * ## 为什么用窄类型而不是宽类型转换
  *
@@ -770,7 +784,7 @@ export type FloorRegionMaterialParams = { brightness: number; roughness: number 
  * 用整板同款基础色乘上分区的明度系数 —— 换贴图会在相邻分区之间错位（木纹对不上），
  * 只调明度在视觉上等价于「同一批木料的不同深浅」。
  *
- * 0.9.0：明度当**比值**用并逐通道夹到 1。纯 `multiplyScalar` 在亮基色（瓷砖）上会把
+ * 明度当**比值**用并逐通道夹到 1。纯 `multiplyScalar` 在亮基色（瓷砖）上会把
  * 砖缝一起推成白色、纹理消失；夹取后亮基色在 +20 档只是「不再更亮」，砖缝保留。
  * 贴图仍然参与（`color` 与 `map` 相乘），所以木纹/砖缝不会丢。
  */
@@ -974,7 +988,7 @@ function heatingPositions(polylines: readonly HeatingPolyline[], floorSurfaceY: 
 }
 
 /**
- * 墙面家具预览的**批处理收尾**（0.8.9 `studio-wall-preview.js`）。
+ * 墙面家具预览的**批处理收尾**（`studio-wall-preview.js`）。
  *
  * ## 这个模块解决什么
  *
@@ -982,21 +996,21 @@ function heatingPositions(polylines: readonly HeatingPolyline[], floorSurfaceY: 
  * 合批后同一批内所有实例共享一个 draw call，但它带来两个副作用：
  *
  * 1. **透明件失去稳定顺序**：合批把「先画不透明、后画透明」的绘制顺序抹平了，
- *    相邻两帧可能换上不同的顺序 —— 表现为玻璃面板闪烁（z-fighting 的邻居）。
- *    three 对透明物体按 `renderOrder` / `id` 排序，我们给每件透明/透射网格写一个
- *    **小数排序键**（`userData.studioEditorSortId`），键落在「本批最大 id 之上」，
- *    既不打乱不透明件，又让透明件在批内顺序确定。
+ * 相邻两帧可能换上不同的顺序 —— 表现为玻璃面板闪烁（z-fighting 的邻居）。
+ * three 对透明物体按 `renderOrder` / `id` 排序，我们给每件透明/透射网格写一个
+ * **小数排序键**（`userData.studioEditorSortId`），键落在「本批最大 id 之上」，
+ * 既不打乱不透明件，又让透明件在批内顺序确定。
  * 2. **批次可能漏件**：合批是按签名分组的，签名算错或可见性判断不一致时会静默漏掉
- *    一件。`planWallFurniture` 先做一次「声明参与合批的每一件都被覆盖」的校验，
- *    不满足就返回 `null`，调用方保持原状（宁可少一次优化，也不能让家具消失）。
+ * 一件。`planWallFurniture` 先做一次「声明参与合批的每一件都被覆盖」的校验，
+ * 不满足就返回 `null`，调用方保持原状（宁可少一次优化，也不能让家具消失）。
  *
  * ## 与上游的两处有意差异
  *
  * - 上游还会重排 `root.children`（把批次与单品按固定顺序重挂）。本项目的图层顺序
- *   由 `scene-layers.ts` 统一管理（灯光/地面/墙体/物品各有固定层），在此重排会把
- *   层序打乱，因此只写排序键、不动 children。
+ * 由 `scene-layers.ts` 统一管理（灯光/地面/墙体/物品各有固定层），在此重排会把
+ * 层序打乱，因此只写排序键、不动 children。
  * - 上游的 `rebaseWallBatches`（墙体平移后按缓存原点重定位实例）在本项目**不需要**：
- *   墙体变动走整层重建（`scene-rebuild.ts`），批处理不复用，没有跨编辑累积漂移。
+ * 墙体变动走整层重建（`scene-rebuild.ts`），批处理不复用，没有跨编辑累积漂移。
  *
  * ## 为什么类型这么窄
  *

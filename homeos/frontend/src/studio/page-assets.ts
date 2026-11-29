@@ -93,7 +93,13 @@ export const PAGE_ASSETS = {
     viewport: 'width=device-width,initial-scale=1',
     themeColor: '#111820',
     manifest: '/static/assets/manifest/manifest-h5.webmanifest',
-    stylesheets: ['/static/3d-studio/studio.css', '/static/3d-studio/studio-window-designer.css'],
+    /* `studio-plan-secondary.css` 必须排在 `studio.css` 之后：副视图那几条要靠后置顺序
+       压过 studio.css 里带 `:not(#id)` 的隐藏规则（详见该文件头部注释）。 */
+    stylesheets: [
+      '/static/3d-studio/studio.css',
+      '/static/3d-studio/studio-window-designer.css',
+      '/static/3d-studio/studio-plan-secondary.css',
+    ],
   } satisfies PageAssets,
 
   display: {
@@ -196,7 +202,7 @@ function previousMeaningfulSibling(node: Node): Node | null {
  * 即使目标位置与当前位置相同，语义仍是「先摘除再插入」，而样式表被摘除的那一帧它的规则
  * 立即失效。实测把 scene.css 摘掉 3 帧，`.hos-scene__sky` 的计算值就变成
  * `background-image: none`（天空 / 极光 / 星野整片消失 = 画面发黑）；真实链路里 5 张表
- * 被整体摘下再挂回还会让 `--hos-tone-rgb` 一度变空、link 重新进入 pending。
+ * 被整体摘下再挂回还会让 `--hos-tone-rgb` 短暂为空、link 重新进入 pending。
  * 入口页每次路由切换都会走到这里，所以「零摘挂」是硬要求。
  */
 function isInPlace(el: Element, ref: Element | null, boundary: Element | null): boolean {

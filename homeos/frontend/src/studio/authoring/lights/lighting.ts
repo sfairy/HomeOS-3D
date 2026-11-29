@@ -41,12 +41,6 @@ export function refreshBaseLighting(runtime: StudioAppRuntime) {
     (runtime.appCtx.threeRenderer.toneMappingExposure = vn2.exposure)
 
   const intensityScale = runtime.isEmbedStageMode ? 0.5 : 1
-  // 亮度系数判据是 `isEmbedStageMode`（舞台 + `?lighting=region`），不是 `isEmbeddedStage`：
-  // 标准舞台 URL 走 1.0，是曝光与墙面自发光一起调好的基线；换成 `isEmbeddedStage` 会把半球光/
-  // 环境光/三盏方向光整体砍半，墙直接掉成暗褐色块，开灯也补不回来。
-  // 阴影档位的判据同样是 `isEmbedStageMode`（舞台 + legacy 光影），不是 `isEmbeddedStage`：
-  // 标准光影 v2 的舞台要与编辑器「同一档」阴影（预设浓度 ×1.5、柔化 3.25/12 采样），
-  // 否则组件明明切到了标准光影，舞台上却还是老档的 0.18 硬边影 —— 观感就是「部署后没立体感」。
   const isStageSurface = runtime.isEmbedStageMode === true
   runtime.appCtx.hemisphereLight &&
     (runtime.appCtx.hemisphereLight.color.setHex(yt2.warmWood ? 16776178 : 14606046),
@@ -155,7 +149,7 @@ export function applyBaseLighting(runtime: StudioAppRuntime, baseLightingConfig:
 /**
  * 当前风格下应该生效的基础光照。
  *
- * 0.8.7 起每个风格各自保存一份：优先取 `baseLightingByTheme[当前风格]`，没调过才回落到
+ * 每个风格各自保存一份：优先取 `baseLightingByTheme[当前风格]`，没调过才回落到
  * 文档级 `baseLighting`（老户型的兼容路径）。**不要**在别处直接读 `studioProject.baseLighting`，
  * 否则切到自然木语后仍然套着默认风格的光照。
  */
@@ -210,12 +204,64 @@ export function saveBaseLightingEdit(runtime: StudioAppRuntime) {
       clamp2(panelBoundingRect.left, 8, Math.max(8, window.innerWidth - panelBoundingRect.width - 8)) + 'px'),
     (runtime.baseLightControlsElement.style.top =
       clamp2(panelBoundingRect.top, 8, Math.max(8, window.innerHeight - panelBoundingRect.height - 8)) + 'px'))
+  syncBaseLightingToggleState(runtime)
 }
 
 export function openLightingDialog(runtime: StudioAppRuntime) {
   runtime.baseLightControlsElement &&
     (runtime.appCtx.studioProject && runtime.applyBaseLighting(baseLightingForCurrentStyle(runtime)),
     (runtime.baseLightControlsElement.hidden = true))
+  syncBaseLightingToggleState(runtime)
+}
+
+/**
+ * 「进阶设置」按钮的开关态。
+ *
+ * 三处入口（预览标题条 `#open-base-lighting`、导图弹窗 `#export-open-base-lighting`、
+ * 自动导图 iframe 里的同名按钮）都调这里：面板已打开就关掉，否则沿用
+ * `saveBaseLightingEdit` 的打开逻辑（它同时负责记录修订、夹到视口内）。
+ *
+ * 之前这几处直接绑 `saveBaseLightingEdit`，而它无条件 `hidden = false` ——
+ * 面板开着再点一次等于「重新定位到同一处」，用户看到的就是**点不动**。
+ * 面板本身要盖在 3D 画布上，又不是 `<dialog>`，没有 Esc / 遮罩点击可以退出，
+ * 所以这个按钮就是唯一的开关，必须能关。
+ */
+export function toggleBaseLightingPanel(runtime: StudioAppRuntime) {
+  if (!runtime.baseLightControlsElement) return
+  if (!runtime.baseLightControlsElement.hidden) {
+    openLightingDialog(runtime)
+    return
+  }
+  saveBaseLightingEdit(runtime)
+}
+
+/**
+ * 把面板的开合状态写到按钮的 `aria-expanded` / `aria-pressed`。
+ *
+ * 面板可能被**别处**关掉（保存、重置、取消、切风格、iframe 桥接命令），所以不能只在
+ * 点击时同步。这里直接查 DOM 而不是新增一个 runtime 字段：三个入口的 id 是既有契约，
+ * 且 `#open-base-lighting` 还带 `aria-controls="base-light-controls"`，两路一起覆盖。
+ */
+const BASE_LIGHTING_TOGGLE_IDS = [
+  'open-base-lighting',
+  'export-open-base-lighting',
+  'floorplan-auto-diagram-open-base-lighting',
+]
+
+export function syncBaseLightingToggleState(runtime: StudioAppRuntime) {
+  const ownerDocument = runtime.baseLightControlsElement?.ownerDocument ?? globalThis.document
+  if (!ownerDocument) return
+  const isOpen = !!runtime.baseLightControlsElement && !runtime.baseLightControlsElement.hidden
+  const toggleButtons = new Set<Element>([
+    ...ownerDocument.querySelectorAll('[aria-controls="base-light-controls"]'),
+    ...BASE_LIGHTING_TOGGLE_IDS.map((toggleId) => ownerDocument.getElementById(toggleId)).filter(
+      (toggleButton): toggleButton is HTMLElement => !!toggleButton,
+    ),
+  ])
+  for (const toggleButton of toggleButtons) {
+    toggleButton.setAttribute('aria-expanded', String(isOpen))
+    toggleButton.setAttribute('aria-pressed', String(isOpen))
+  }
 }
 
 /** 面板过期判定：修订变了或场景风格变了都要让用户重开面板。 */
@@ -225,14 +271,14 @@ function lightingStaleMessage(runtime: StudioAppRuntime): string | null {
   }
   const styleChanged =
     lightingPanelOpenedStyle != null && lightingPanelOpenedStyle !== String(runtime.appCtx.sceneStyle || 'default')
-  // 0.8.8 原文：主题 / 光影模式切换后旧面板的数值已不对应当前主题，必须重开。
+  // 原文：主题 / 光影模式切换后旧面板的数值已不对应当前主题，必须重开。
   return styleChanged ? '户型主题或光影模式已切换，请重新打开进阶设置。' : null
 }
 
 export function confirmLightingDialog(runtime: StudioAppRuntime) {
   if (!runtime.appCtx.studioProject) return
   /**
-   * 过期守卫（0.8.7）：面板打开期间别的页面可能保存过新修订。
+   * 过期守卫：面板打开期间别的页面可能保存过新修订。
    * 此时继续写会把对方的光照盖掉，所以要求重新打开面板再保存。
    */
   if (lightingStaleMessage(runtime)) {
@@ -243,7 +289,7 @@ export function confirmLightingDialog(runtime: StudioAppRuntime) {
   try {
     persistBaseLightingForCurrentStyle(runtime, normalizedBaseLighting)
   } catch (error) {
-    // 0.8.7：保存失败要给可执行的提示，而不是静默停在旧值。
+    // 保存失败要给可执行的提示，而不是静默停在旧值。
     runtime.showToast('光照保存失败，请重试。', 'error')
     globalThis.window?.HomeOSLog?.error?.('光照保存失败', { phase: 'studio-base-lighting', reason: String(error) })
     return
@@ -1114,7 +1160,7 @@ export function createPlanLabel(runtime: StudioAppRuntime, labelSpec: any) {
 
 export function collectLightSourceSpecs(runtime: StudioAppRuntime) {
   const lightItems = runtime.appCtx.studioState.items
-    // 0.8.7 `Fr()`：灯源清单只收 `En(item)` 的灯。隐藏的灯不建对象，也就不该占
+    // `Fr`：灯源清单只收 `En(item)` 的灯。隐藏的灯不建对象，也就不该占
     // 「投射阴影的灯」名额 —— 否则隐藏几盏之后真实灯具的阴影会被挤掉。
     .filter((lightSourceItem) => !isPlacedItemHidden(runtime.appCtx, lightSourceItem.id))
   return new Set(
@@ -1135,11 +1181,11 @@ export function collectLightSourceSpecs(runtime: StudioAppRuntime) {
 }
 
 /**
- * 内嵌自动导图里「保存光照」的**定向下发**（0.8.7 `saveAutoDiagramLighting`）。
+ * 内嵌自动导图里「保存光照」的**定向下发**（`saveAutoDiagramLighting`）。
  *
  * 为什么不能复用整份自动保存：iframe 打开期间父页面可能改过户型。此时
  * 1. 整场景 PUT 会带着**旧 revision** 直接 409，冲突框还开在 iframe 里（用户看不见），
- *    改动实际丢掉；
+ * 改动实际丢掉；
  * 2. 就算 revision 恰好没变，整份覆盖也会把父页面在 iframe 打开期间的其它改动抹掉。
  *
  * 所以这里只做三件事：读服务器最新草稿 → 只改 `baseLightingByTheme[当前主题]` →

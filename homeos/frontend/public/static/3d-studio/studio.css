@@ -3,7 +3,7 @@
 
 :root {
   color-scheme: dark;
-  /* 0.8.7：页头高度做成变量 —— 工作区切换后的 toast / 视口计算都要复用它。 */
+  /* 页头高度做成变量 —— 工作区切换后的 toast / 视口计算都要复用它。 */
   --studio-header-height: 70px;
   --bg: #0a0f14;
   --surface: #111820;
@@ -38,10 +38,9 @@ body {
 body {
   margin: 0;
   /*
-   * 这里曾经硬锁 `min-width: 1180px` + `overflow: hidden`：视口窄于 1180px 时
-   * （平板横屏、分屏窗口）三栏布局被裁在右边，详情栏完全无法触达。
-   * 布局下限改由 `.studio-shell` 的列最小宽 + 下方窄屏媒体查询承担，
-   * body 自身不再制造不可达溢出。
+   * 不要在 body 上硬锁 `min-width: 1180px` + `overflow: hidden`：视口窄于 1180px 时
+   * （平板横屏、分屏窗口）三栏布局会被裁在右边，详情栏完全无法触达。
+   * 布局下限由 `.studio-shell` 的列最小宽 + 下方窄屏媒体查询承担。
    */
   min-width: 0;
   overflow: hidden;
@@ -114,12 +113,6 @@ input[type="number"]::-webkit-outer-spin-button {
   border-right: 3px solid transparent;
   border-left: 3px solid transparent;
 }
-/*
- * 上下三角的「横向边」：上面的 `:before` 只给了左右透明边，没有这一横就没有图形。
- * 这两个类名由 `studio-widgets.ts` / `number-stepper.ts` 用
- * `'number-stepper-' + direction` 动态拼出来，静态扫描看不到字面量 ——
- * 别把它们当无引用类删掉（a7b481162 曾误删，按钮只剩空方块）。
- */
 .number-stepper .number-stepper-up:before {
   border-bottom: 4px solid currentColor;
 }
@@ -422,7 +415,7 @@ canvas:focus-visible {
  */
 @media (max-width: 1080px) {
   /*
-   * 0.8.7：窄窗口下 body 也要能横向滚动。
+   * 窄窗口下 body 也要能横向滚动。
    * 这里给了 `min-width`（下面 1380 断点还有 1080px 地板宽），但如果 body 不允许滚动，
    * 超出视口的部分会被直接裁掉、鼠标也拖不出来。嵌入态（仪表盘 iframe）与 3D 舞台
    * 例外：它们必须严格跟随宿主尺寸，绝不能出现自己的横向滚动条。
@@ -516,7 +509,7 @@ canvas:focus-visible {
    *
    * 这里**绝对不能**再写 `scrollbar-width` / `scrollbar-color`：Chromium 一旦看到这两个
    * 标准属性，就会整套忽略下面的 `::-webkit-scrollbar`，退回 macOS 的**浮层**滚动条 ——
-   * 那条细条不占宽度、直接画在内容上，右侧那一列卡片会被盖住一截（见 0.8.7 截图）。
+   * 那条细条不占宽度、直接画在内容上，右侧那一列卡片会被盖住一截（见截图）。
    * 只留 webkit 伪元素，滚动条才真正占位：滑块平时透明，滚动时才点亮（见下）。
    */
   scrollbar-gutter: stable;
@@ -583,10 +576,6 @@ canvas:focus-visible {
   flex: 1 1 auto;
   max-height: none;
 }
-/*
- * 楼层列表：高度交给外层楼层卡（`max-height` + flex 收缩），这里只负责内部滚动。
- * 以前整栏可滚时靠外层滚动兜底；头部固定后不设限，列表会一直长下去。
- */
 .floor-manager-card .floor-list {
   flex: 1 1 auto;
   min-height: 0;
@@ -925,25 +914,54 @@ canvas:focus-visible {
   color: #7f8b95;
   background: #00000029;
 }
-.asset-search {
+/*
+ * 素材库表头：左边「eyebrow + 名称」压成一个紧凑的标题块，右边是搜索框。
+ * 只作用于素材库卡片 —— `.section-heading` 是共用类，属性面板那边是另一套节奏。
+ */
+.asset-library-card > .section-heading {
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 30px;
+}
+.asset-library-card > .section-heading > div {
+  display: grid;
+  gap: 1px;
   min-width: 0;
-  width: 116px;
-  max-width: 55%;
+}
+.asset-library-card > .section-heading .eyebrow {
+  margin: 0;
+  color: #7d8a95;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+.asset-library-card > .section-heading h2 {
+  font-size: 13px;
+  line-height: 1.2;
+}
+/*
+ * 搜索框：宽度锁在 ~100px 而不是吃满剩余空间 —— 侧栏只有 190px，
+ * 让它按剩余宽度伸缩会把「模型库」标题挤到省略号。
+ */
+.asset-search {
+  flex: 0 0 auto;
+  width: 98px;
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--line);
   border-radius: 7px;
   color: #e7edf2;
-  background: #00000038;
+  background: #10171e;
   font: inherit;
   font-size: 11px;
+  outline: 0;
 }
 .asset-search::placeholder {
-  color: #8f9ba5;
+  color: #71808c;
 }
 .asset-search:focus {
-  outline: 1px solid var(--hos-color-accent);
-  outline-offset: 1px;
+  border-color: #ff9d2ea6;
+  outline: 0;
+  box-shadow: 0 0 0 2px #ff9d2e1a;
 }
 .asset-search-empty {
   margin: 10px 0;
@@ -951,29 +969,56 @@ canvas:focus-visible {
   font-size: 11px;
   line-height: 1.6;
 }
+/*
+ * 分类页签：五个分类**一行排开**（家居 / 电器 / 庭院 / 灯光 / 自定义）。
+ *
+ * 侧栏内容宽只有 ~166px，五个中文字必须一起挤进去：单元格 ≈31px，
+ * 「自定义」三个字在 10px 字号下正好 30px，所以字号定 10px、左右内边距压到 2px，
+ * 再用负外边距把整条页签行向两侧各借 3px（卡片内边距里本来就有余量）。
+ * 别把字号调回 11px —— 三个字的标签会溢出并被裁成「自定…」。
+ */
 .asset-category-tabs {
   display: grid;
-  gap: 4px;
-  margin-top: 7px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  margin: 7px -3px 0;
   padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 9px;
   background: #00000029;
 }
 .asset-category-tabs button {
-  height: 30px;
-  padding: 0 7px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 28px;
+  padding: 0 2px;
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: #8a96a0;
+  color: #95a1ab;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
+.asset-category-tabs button:hover {
+  color: #d7dee4;
+  background: #ffffff0d;
+}
+/* 选中态与上方的「素材库 / 已放置」页签同一套暖色，不再用第三套蓝灰。 */
 .asset-category-tabs button.active {
-  color: #f0f3f6;
-  background: #869ece33;
-  box-shadow: inset 0 0 0 1px #c2d3f421;
+  color: #ffd097;
+  background: #ff9d2e1f;
+  box-shadow: inset 0 0 0 1px #ff9d2e66;
+}
+.asset-category-tabs button:focus-visible {
+  outline: 2px solid rgba(255, 157, 46, 0.6);
+  outline-offset: 2px;
 }
 .light-asset-row {
   display: grid;
@@ -1589,7 +1634,6 @@ html.list-drag-active * {
   transform: translateY(-3px);
   transition: opacity 0.12s ease, transform 0.12s ease;
 }
-/* 最右一个图标贴着面板右缘，提示框改成右对齐，否则会被 panel 的 overflow 裁掉。 */
 
 .toolbar-actions .plan-history-button[aria-label]:hover::after,
 .toolbar-actions .plan-history-button[aria-label]:focus-visible::after {
@@ -1699,8 +1743,6 @@ html.list-drag-active * {
   color: var(--muted);
   font-size: 10px;
 }
-/* 吸附距离滑条挂 `hos-range-ui`（main.css 的统一自绘配方），这里只留布局。
-   原先的 `accent-color` 是死声明：main.css 的全局 range 规则权重 0,13,1 把它盖掉了。 */
 .snap-distance input {
   min-width: 0;
 }
@@ -2014,10 +2056,12 @@ html.list-drag-active * {
   cursor: move;
   user-select: none;
 }
-/* 0.8.9 预览标题条：flex 两段式（上游 `.preview-heading` 同口径）。
-   左段 `preview-heading-main` 放标题与光影行，右段 `preview-heading-actions`
-   放「同步/楼层/视角」与「风格/导图/相机」，中间靠 `space-between` 撑开。
-   高度不再写死 132px —— 光影行出现时会自然长高，而不是把控件挤出可视区。 */
+/*
+ 预览标题条：flex 两段式（上游 `.preview-heading` 同口径）。
+ 左段 `preview-heading-main` 放标题与光影行，右段 `preview-heading-actions`
+ 放「同步/楼层/视角」与「风格/导图/相机」，中间靠 `space-between` 撑开。
+ 高度不再写死 132px —— 光影行出现时会自然长高，而不是把控件挤出可视区。
+ */
 .preview-heading {
   display: flex;
   flex: 0 0 auto;
@@ -2045,15 +2089,12 @@ html.list-drag-active * {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  /* **不是** `space-between`：这一行有三个子元素（视角组 / 工具组 / 质量状态）。
-     平分剩余空间会把「导图·相机设置」推到行中间、两侧各留一大段空白 —— 实测
-     状态条可见时工具组停在 x=911 而容器右边界是 1246，凭空多出 235px 空档。
-     改成靠左排 + 工具组 `margin-left: auto`：前两组贴左，工具组（连状态条）整块贴右，
-     且状态条隐藏时右边界不变。 */
   justify-content: space-between;
   min-width: 0;
-  /* 0.8.9 在后续同选择器里把 gap 收成 4px（`…,.preview-view-controls,.preview-tools{gap:4px}`），
-     这里直接写终值，像素比对方能落在同一档。 */
+  /*
+   在后续同选择器里把 gap 收成 4px（`…,.preview-view-controls,.preview-tools{gap:4px}`），
+   这里直接写终值，像素比对方能落在同一档。
+   */
   gap: 4px;
 }
 .preview-view-controls,
@@ -2185,8 +2226,8 @@ html.list-drag-active * {
   align-items: center;
 }
 .export-composition-heading .export-floor-select-control {
-  width: 150px;
-  flex: 0 0 150px;
+  width: 140px;
+  flex: 0 0 140px;
 }
 .export-floor-fields {
   margin-bottom: 10px;
@@ -2226,10 +2267,10 @@ html.list-drag-active * {
 .export-floor-gap-control input {
   min-width: 0;
   width: 100%;
-  height: 34px;
+  height: 32px;
   padding: 0 7px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 8px;
   outline: 0;
   color: #e5ebef;
   background: #0003;
@@ -2610,9 +2651,11 @@ html.list-drag-active * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* 属性检查器：0.8.7 是平铺的 `.field-section` 堆栈，没有分组标题、没有折叠。
- * 外层 `.inspector-group` 保留，只用于「整组字段都隐藏时整组收起」，
- * 视觉上完全透明 —— 间距全部由内部 `.field-section` 自己的 padding 承担。 */
+/*
+ 属性检查器：是平铺的 `.field-section` 堆栈，没有分组标题、没有折叠。
+ 外层 `.inspector-group` 保留，只用于「整组字段都隐藏时整组收起」，
+ 视觉上完全透明 —— 间距全部由内部 `.field-section` 自己的 padding 承担。
+ */
 .inspector-group {
   border-top: 0;
   padding: 0;
@@ -3425,10 +3468,10 @@ select option:disabled {
 }
 .export-controls {
   min-height: 0;
-  padding: 14px;
+  padding: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
   overflow: auto;
   border-right: 1px solid var(--line);
   background: #080d1275;
@@ -3456,14 +3499,15 @@ select option:disabled {
   display: none;
 }
 .export-controls > section {
-  padding: 11px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #ffffff04;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.085);
+  border-radius: 11px;
+  background: #ffffff05;
+  box-shadow: inset 0 1px #ffffff05;
 }
 .export-preset-section {
   display: grid;
-  gap: 10px;
+  gap: 9px;
 }
 .export-preset-heading {
   min-height: 30px;
@@ -3473,43 +3517,66 @@ select option:disabled {
   gap: 8px;
 }
 .export-preset-heading strong {
-  color: #e0e6ea;
-  font-size: 12px;
+  color: #e6ecf1;
+  font-size: 12.5px;
+  letter-spacing: 0.2px;
 }
 .export-preset-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
+/* 三个存档操作是次要动作：8px 字号在 320px 面板里糊成一片，统一到 10px。 */
 .export-preset-actions button {
   min-width: 0;
   height: 26px;
-  padding: 0 8px;
-  border-radius: 6px;
-  font-size: 8px;
+  padding: 0 9px;
+  border-radius: 7px;
+  color: #b6c1ca;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.export-preset-actions button:hover:not(:disabled) {
+  border-color: #ffa73a5c;
+  color: #ffd097;
+  background: #ff9d2e14;
 }
 .export-preset-actions button:disabled {
   opacity: 0.32;
   cursor: not-allowed;
 }
+/*
+ * 存档位：320px 面板里 4 列只剩 62px/格，「7-2-502」勉强、中文存档名直接被省略。
+ * 104px 起跳 → 通常 2 列（4 个存档 = 2×2）；只有 1 个存档时自动铺满整行，
+ * 不再孤零零占四分之一、右边全是空的。
+ */
 .export-preset-slots {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 7px;
 }
 .export-preset-slots button {
   min-width: 0;
-  min-height: 54px;
-  padding: 6px 8px;
+  min-height: 50px;
+  padding: 7px 9px;
   display: grid;
   grid-template-rows: auto auto;
   align-content: center;
   gap: 3px;
   border: 1px solid rgba(124, 140, 151, 0.16);
-  border-radius: 8px;
+  border-radius: 9px;
   color: #87949f;
   background: #00000029;
   text-align: left;
+}
+/* 只有一个存档时（auto-fit 已把它铺成整行），名字和状态并排，不要上下堆两行留白。 */
+.export-preset-slots button:only-child {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto;
+  align-items: center;
+  column-gap: 8px;
 }
 .export-preset-slots button:hover {
   border-color: #ff9d2e52;
@@ -3534,7 +3601,7 @@ select option:disabled {
   min-width: 0;
   overflow: hidden;
   color: #cbd3d9;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3542,9 +3609,9 @@ select option:disabled {
 .export-preset-slots button > small {
   min-width: 0;
   overflow: hidden;
-  color: #6f7d88;
-  font-size: 7px;
-  line-height: 1.25;
+  color: #7b8893;
+  font-size: 9px;
+  line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -3568,14 +3635,16 @@ select option:disabled {
 }
 .export-section-heading > span {
   display: grid;
-  width: 25px;
-  height: 25px;
-  border: 1px solid rgba(255, 157, 46, 0.24);
-  border-radius: 6px;
-  color: var(--hos-color-accent);
+  width: 26px;
+  height: 26px;
+  flex: 0 0 26px;
+  border: 1px solid #ffa73a38;
+  border-radius: 8px;
+  color: #ffc071;
+  background: #ff9d2e14;
   place-items: center;
   font:
-    10px ui-monospace,
+    600 10px ui-monospace,
     monospace;
 }
 .export-section-heading strong,
@@ -3583,40 +3652,51 @@ select option:disabled {
   display: block;
 }
 .export-section-heading strong {
-  color: #e0e6ea;
-  font-size: 12px;
+  color: #e6ecf1;
+  font-size: 12.5px;
 }
 .export-section-heading small {
-  margin-top: 3px;
+  margin-top: 2px;
   color: #71808b;
   font-size: 10px;
 }
+/*
+ * 输出尺寸：宽 / 高各占一格，「×」夹在中间；比例锁单独占第二行。
+ * 之前四件东西挤一行，两个数字框只剩 43px 内容宽，4 位数就得靠裁。
+ */
 .export-size-control-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) 10px minmax(0, 1fr);
   align-items: end;
-  gap: 5px;
+  gap: 6px;
 }
 .export-size-fields {
   display: contents;
 }
 .export-size-fields label {
+  min-width: 0;
   display: grid;
-  gap: 5px;
+  gap: 4px;
   color: #8b98a3;
   font-size: 10px;
 }
 .export-size-fields input {
   width: 100%;
-  height: 34px;
+  height: 32px;
   padding: 0 8px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 8px;
+  outline: 0;
   color: #edf2f5;
   background: #00000038;
   font:
     11px ui-monospace,
     monospace;
+}
+.export-size-fields input:focus {
+  border-color: #ffa73a99;
+  box-shadow: 0 0 0 2px #ff9d2e1a;
+  outline: 0;
 }
 .export-folder-field {
   display: grid;
@@ -3628,91 +3708,201 @@ select option:disabled {
 }
 .export-folder-field input {
   width: 100%;
-  height: 34px;
+  height: 32px;
   min-width: 0;
   padding: 0 9px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: 8px;
   outline: 0;
   color: #edf2f5;
   background: #00000038;
   font-size: 11px;
 }
 .export-folder-field input:focus {
-  border-color: var(--hos-color-accent);
-  box-shadow: 0 0 0 2px var(--accent-soft);
+  border-color: var(--hos-color-accent, #f2a20d);
+  box-shadow: 0 0 0 2px var(--accent-soft, #ff9d2e1a);
 }
 .export-folder-field input.invalid {
   border-color: var(--danger);
 }
 .export-size-fields i {
-  padding-bottom: 8px;
-  color: #53606b;
+  padding-bottom: 11px;
+  color: #4f5c68;
+  font-size: 10px;
+  line-height: 1;
   font-style: normal;
+  text-align: center;
 }
+/* 比例锁：整行宽的开关条，勾选后右侧显示当前比例。 */
 .export-ratio-lock {
-  height: 34px;
+  grid-column: 1 / -1;
+  height: 30px;
+  padding: 0 9px;
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 7px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #00000029;
   color: #9aa6af;
-  font-size: 8px;
+  font-size: 10px;
   white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
-.export-ratio-lock input {
-  width: 13px;
-  height: 13px;
-  accent-color: var(--hos-color-accent);
+.export-ratio-lock:hover {
+  border-color: #3f4d5a;
+  background: #ffffff08;
 }
 .export-ratio-lock output {
-  margin-left: 2px;
-  color: #e0aa57;
+  margin-left: auto;
+  color: #ffc071;
   font:
-    8px ui-monospace,
+    10px ui-monospace,
     monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+/*
+ * 勾选框统一手绘：`accent-color` 依赖 `--hos-color-accent`，导图嵌进仪表盘时
+ * 那个变量不一定在作用域里，浏览器会退回系统蓝，和整套暖色对不上。
+ */
+.export-controls input[type="checkbox"] {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  flex: 0 0 auto;
+  border: 1px solid #46535f;
+  border-radius: 4px;
+  background: #0b1116;
+  cursor: pointer;
+  transition:
+    border-color 0.14s ease,
+    background-color 0.14s ease;
+}
+.export-controls input[type="checkbox"]:hover {
+  border-color: #6b7986;
+}
+.export-controls input[type="checkbox"]:checked {
+  border-color: #f2a20d;
+  background: #f2a20d
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.4 6.2l2.5 2.5 4.8-5.2' fill='none' stroke='%2310171e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center/10px 10px no-repeat;
+}
+.export-controls input[type="checkbox"]:focus-visible {
+  outline: 2px solid #ff9d2e8c;
+  outline-offset: 2px;
+}
+.export-controls input[type="checkbox"]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 .export-camera-controls {
   display: grid;
-  gap: 5px;
-  padding-top: 9px;
+  gap: 6px;
+  padding-top: 10px;
   border-top: 1px solid rgba(124, 140, 151, 0.13);
 }
+/* 一行 34px：分段开关（1px 边框 + 2px 内衬 + 28px 按钮）、焦段、「进阶设置」同高对齐。 */
 .export-camera-row {
   min-width: 0;
+  min-height: 34px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
 }
 .export-camera-row > span {
   width: 26px;
   flex: 0 0 26px;
-  color: #74818c;
-  font-size: 9px;
+  color: #7b8893;
+  font-size: 10px;
 }
 .export-camera-row :is(.preview-view-switch, .preview-camera-switch, .camera-focal-control) {
   flex: 0 0 auto;
 }
+/*
+ * 分段开关里的按钮不吃全局 `button` 的边框 / 底色 —— 那是给独立按钮的，
+ * 套进带外框的分段组会叠出「双层线」，点中态还会露出默认的蓝灰。
+ */
+.export-camera-row :is(.preview-view-switch, .preview-camera-switch) button {
+  min-width: 34px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #93a0ab;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+.export-camera-row :is(.preview-view-switch, .preview-camera-switch) button:hover:not(:disabled) {
+  border: 0;
+  color: #e6edf2;
+  background: #ffffff10;
+}
+.export-camera-row :is(.preview-view-switch, .preview-camera-switch) button.active {
+  color: #ffd8a6;
+  background: #ff9d2e24;
+  box-shadow: inset 0 0 0 1px #ff9d2e52;
+}
 .export-camera-row .camera-focal-control {
   margin-left: auto;
-}
-.export-camera-controls :is(.preview-view-switch, .preview-camera-switch) button {
-  min-height: 28px;
-  font-size: 10px;
+  min-height: 34px;
+  padding: 0 6px 0 9px;
+  border-radius: 9px;
+  background: #00000038;
 }
 .export-view-actions {
-  margin-top: 9px;
+  margin-top: 10px;
 }
 .export-fixed-camera-actions {
   width: 100%;
+  gap: 2px;
+  border-radius: 9px;
+  background: #00000038;
 }
+/* 组内按钮只保留底色和圆角，边框交给外框 —— 否则会看到两层描边。 */
 .export-fixed-camera-actions button {
   min-width: 0;
   height: 30px;
   flex: 1 1 0;
-  padding: 4px 7px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   color: #9aa6af;
   font-size: 10px;
+  font-weight: 600;
   white-space: nowrap;
+}
+.export-fixed-camera-actions button:hover:not(:disabled) {
+  border: 0;
+  background: #ffffff10;
+  color: #e7eef4;
+}
+/* 已存视角：整组里只有「恢复视角」可用时给暖色，提示它现在真的能点。 */
+.export-fixed-camera-actions button.has-saved-view {
+  color: #ffd8a6;
+  background: #ff9d2e1f;
+  box-shadow: inset 0 0 0 1px #ff9d2e42;
+}
+.export-fixed-camera-actions button.has-saved-view:hover:not(:disabled) {
+  color: #ffe1b8;
+  background: #ff9d2e2e;
+}
+.export-fixed-camera-actions button:disabled {
+  border: 0;
+  background: transparent;
+  color: #6d7983;
+  box-shadow: none;
+  opacity: 0.5;
 }
 .export-file-list {
   margin: 0;
@@ -3738,17 +3928,14 @@ select option:disabled {
   gap: 7px;
 }
 .export-file-list input {
-  width: 13px;
-  height: 13px;
   flex: 0 0 auto;
-  accent-color: var(--hos-color-accent);
 }
 .export-file-list i {
   grid-area: dot;
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--hos-color-accent);
+  background: var(--hos-color-accent, #f2a20d);
   box-shadow: 0 0 8px #ff9d2e61;
 }
 .export-file-list span {
@@ -3793,14 +3980,21 @@ select option:disabled {
   background: radial-gradient(ellipse at center, #202931b3, #080c10f5 74%);
 }
 .export-camera-row > .export-open-base-lighting {
-  min-height: 28px;
+  min-height: 34px;
   margin-left: auto;
-  padding: 4px 8px;
-  border-color: #ffa73a47;
-  color: #ffc071;
-  background: #ff9d2e1a;
+  padding: 0 10px;
+  border: 1px solid #ffa73a3d;
+  border-radius: 9px;
+  color: #ffc98b;
+  background: #ff9d2e14;
   font-size: 10px;
+  font-weight: 600;
   white-space: nowrap;
+}
+.export-camera-row > .export-open-base-lighting:hover:not(:disabled) {
+  border-color: #ffa73a7a;
+  color: #ffd8a6;
+  background: #ff9d2e24;
 }
 .export-preview-frame {
   --export-aspect: 1.432341;
@@ -3893,7 +4087,7 @@ select option:disabled {
 }
 body.auto-diagram-embedded {
   /*
-   * 0.8.7：`min-width: 0` 是「自动导图预览底部横向滚动条」的根因修复。
+   * `min-width: 0` 是「自动导图预览底部横向滚动条」的根因修复。
    * 嵌入态下 body 是 iframe 里的根盒，`min-width: auto` 会让它按内容（3D 舞台按
    * 仪表盘宽度算出的画布）撑开，比 iframe 视口宽一点 → 底部冒出横向滚动条。
    */
@@ -4512,14 +4706,6 @@ body.auto-diagram-embedded .export-preview-frame {
   font-size: 11px;
   line-height: 1.6;
 }
-.asset-category-tabs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-/* 「我的装饰」独占一整行（上游 0.8.9）：5 个分类塞 4 列时它会掉到第二行第一格，
-   只有四分之一宽，中文被压成「我的／装饰」两行。让它跨满一行才像一个分类入口。 */
-.asset-category-tabs [data-asset-category="decoration"] {
-  grid-column: 1 / -1;
-}
 .plan-toolbar {
   flex-wrap: wrap;
 }
@@ -4534,7 +4720,7 @@ body.auto-diagram-embedded .export-preview-frame {
 #door-opening-field{margin-top:10px}
 #door-opening-field p{margin:8px 0 0;color:var(--muted);font-size:10px;line-height:1.6}
 
-/* ===== 0.8.7 素材库 / 已放置 双页签 ===== */
+/* ===== 素材库 / 已放置双页签 ===== */
 .library-mode-tabs {
   display: flex;
   gap: 3px;
@@ -4557,7 +4743,7 @@ body.auto-diagram-embedded .export-preview-frame {
   outline: 2px solid var(--focus-ring, #7cc4ff);
   outline-offset: 1px;
 }
-/* 0.8.7：切换页签 / 隐藏项 / 弹层统一用 `hidden` 收敛显示，避免各写一份 display。 */
+/* 切换页签 / 隐藏项 / 弹层统一用 `hidden` 收敛显示，避免各写一份 display。 */
 #placed-items-panel[hidden],
 .asset-library-card[hidden],
 .studio-asset-preview[hidden],
@@ -4574,32 +4760,18 @@ body.auto-diagram-embedded .export-preview-frame {
 
 
 
-.placed-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 8px;
-}
-.placed-heading button {
-  padding: 4px 8px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--surface-raised, rgba(255, 255, 255, 0.06));
-  color: #c8d0d6;
-  font-size: 11px;
-  cursor: pointer;
-}
+/* 「已放置」面板的静态表头：标题 / 搜索框 / 会话说明（行列表样式见文件末尾的清单区段）。 */
+/* 与模型库的搜索框同一套尺寸 / 底色 / 焦点环，只是这里占满整行。 */
 #placed-search {
   width: 100%;
   min-width: 0;
-  height: 32px;
-  padding: 6px 9px;
+  height: 30px;
+  padding: 0 9px;
   border: 1px solid var(--line);
   border-radius: 7px;
   background: #10171e;
   color: #d9e0e5;
-  font-size: 12px;
+  font-size: 11px;
   font-family: inherit;
   outline: 0;
   appearance: none;
@@ -4612,51 +4784,7 @@ body.auto-diagram-embedded .export-preview-frame {
   box-shadow: 0 0 0 2px #ff9d2e1a;
 }
 
-
-.placed-item-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 3px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  padding: 5px;
-  min-width: 0;
-}
-.placed-item-row button {
-  font-size: 11px;
-  padding: 4px;
-  min-width: 0;
-}
-.placed-item-row.selected {
-  border-color: #dfaa67;
-  background: #dfaa6712;
-}
-.placed-item-row.muted .placed-item-pick {
-  opacity: 0.55;
-}
-.placed-item-pick {
-  grid-column: 1 / -1;
-  display: grid;
-  text-align: left;
-  gap: 3px;
-  border: 0 !important;
-  background: transparent !important;
-}
-.placed-item-pick strong,
-.placed-item-pick span,
-.placed-item-pick small {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.placed-item-pick span {
-  color: #b0bac5;
-}
-.placed-item-pick small {
-  color: #87949f;
-}
-
-/* ===== 0.8.7 工作区主视图（物理对调平面 / 3D 面板） ===== */
+/* ===== 工作区主视图（物理对调平面 / 3D 面板） ===== */
 /*
  * 结构由 `bootStudio` 的 `createWorkspaceView` 驱动：
  *   .studio-shell > .editor-main-view > .editor-primary-view  ← 主视图
@@ -4769,7 +4897,7 @@ body.auto-diagram-embedded .export-preview-frame {
   }
 }
 
-/* ===== 0.8.7 「底部离地」说明行与贴合台面 ===== */
+/* ===== 「底部离地」说明行与贴合台面 ===== */
 .item-height-explanation {
   grid-column: 1 / -1;
   margin: 2px 0 0;
@@ -4778,7 +4906,7 @@ body.auto-diagram-embedded .export-preview-frame {
   line-height: 1.5;
 }
 /*
- * 贴合台面（0.8.7 `#item-place-surface` 只有 `width:100%; margin-bottom:8px`）。
+ * 贴合台面（`#item-place-surface` 只有 `width:100%; margin-bottom:8px`）。
  *
  * 外观完整交给上面那条通用 `button` 规则 —— 早期这里又补了 padding / 圆角 / 字号 / 灰字，
  * 按钮就缩成一颗和同面板「旋转 ±15°」那一排明显不同套的小药丸。少写几条而不是多写。
@@ -4788,7 +4916,7 @@ body.auto-diagram-embedded .export-preview-frame {
   margin-bottom: 8px;
 }
 
-/* ===== 0.8.7 重叠物件拾取 ===== */
+/* ===== 重叠物件拾取 ===== */
 .overlap-items {
   position: fixed;
   z-index: 10000;
@@ -4837,7 +4965,7 @@ body.auto-diagram-embedded .export-preview-frame {
   background: var(--surface-subtle, rgba(255, 255, 255, 0.06));
 }
 
-/* ===== 0.8.7 素材悬停预览 ===== */
+/* ===== 素材悬停预览 ===== */
 /* 挂在 body 上、fixed 定位：浮层必须能超出素材库与画布的裁剪边界。 */
 .studio-asset-preview {
   position: fixed;
@@ -4879,7 +5007,7 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 
 
-/* ===== 0.8.7：3D 视口编辑叠层 ===== */
+/* ===== 3D 视口编辑叠层 ===== */
 /*
  * 叠层本身不吃指针（`pointer-events: none`），只有手柄可拖 —— 否则它会盖住画布，
  * 用户连转视角都点不动。
@@ -4895,9 +5023,11 @@ body.auto-diagram-embedded .export-preview-frame {
   inset: 0;
   pointer-events: none;
 }
-/* 0.8.7 契约：高度手柄是「竖条箭头 + 数值」，不是圆点。
- * `--editor-height-angle` 让它沿屏幕上的竖直方向倾斜（相机俯仰时仍贴合物件）。
- * 按钮本身不吃指针，只有内部形状可拖 —— 否则箭头会挡住画布。 */
+/*
+ 契约：高度手柄是「竖条箭头 + 数值」，不是圆点。
+ `--editor-height-angle` 让它沿屏幕上的竖直方向倾斜（相机俯仰时仍贴合物件）。
+ 按钮本身不吃指针，只有内部形状可拖 —— 否则箭头会挡住画布。
+ */
 .editor-height-arrow {
   position: absolute;
   z-index: 7;
@@ -5016,7 +5146,7 @@ body.auto-diagram-embedded .export-preview-frame {
   white-space: nowrap;
 }
 /*
- * 灯带方向工具条（0.8.7）：固定在画布左上角，横排换行。
+ * 灯带方向工具条：固定在画布左上角，横排换行。
  *
  * 早期是跟随灯位浮动的 172px 竖排面板 —— 灯带一拖走，工具条跟着跑，
  * 「现在在调哪根轴」的上下文就丢了。上游把它钉在左上角，这里照做。
@@ -5064,7 +5194,7 @@ body.auto-diagram-embedded .export-preview-frame {
   border-top: 1px solid #263440;
 }
 /* 折叠时必须真正消失：`display: grid` 会覆盖 `[hidden]` 的 `display: none`。 */
-/* ===== 0.8.7 灯带三轴 gizmo（SVG 圆环） ===== */
+/* ===== 灯带三轴 gizmo（SVG 圆环） ===== */
 .editor-light-gizmo {
   position: absolute;
   inset: 0;
@@ -5095,7 +5225,7 @@ body.auto-diagram-embedded .export-preview-frame {
 /*
  * 嵌入舞台（`/api/v1/modules/interaction3d/stage.html`）是**只读**交互图：
  * 没有灯具选中 / 拖动，灯位圆点（上图）只会变成盖在户型上的一片橙斑。
- * 0.8.7 的舞台同样不画这层（`studio-editor-light-gizmo.js` 只在家居编辑 / 灯光模块 /
+ * 舞台同样不画这层（`studio-editor-light-gizmo.js` 只在家居编辑 / 灯光模块 /
  * 已放置面板里渲染 markers）。JS 侧已加 `isEmbeddedStage` 守卫，这里再兜一层：
  * 舞台的 CSS 是稳定 URL（`?v=` 会随内容变），即使浏览器还挂着旧 JS chunk 也不会漏出来。
  */
@@ -5176,7 +5306,7 @@ body.auto-diagram-embedded .export-preview-frame {
 .editor-light-gizmo .disabled .light-handle-head {
   cursor: not-allowed;
 }
-/* 0.8.7 工具条里那批按钮规则（本项目面板沿用滑杆布局，只补按钮外观）。 */
+/* 工具条里那批按钮规则（本项目面板沿用滑杆布局，只补按钮外观）。 */
 .editor-light-toolbar button {
   display: inline-flex;
   align-items: center;
@@ -5213,7 +5343,6 @@ body.auto-diagram-embedded .export-preview-frame {
   outline: 2px solid #ffc071;
   outline-offset: 1px;
 }
-/* 换行占位已不再使用（改成了真实行容器），保留声明只为兼容旧 chunk 里的 DOM。 */
 .editor-light-toolbar-break {
   display: none;
 }
@@ -5277,7 +5406,7 @@ body.auto-diagram-embedded .export-preview-frame {
   color: #ffd097;
 }
 
-/* ===== 0.8.7 楼层删除确认（与通用 scale-dialog 同族，只是更窄 + 危险动作配色） ===== */
+/* ===== 楼层删除确认（与通用 scale-dialog 同族，只是更窄 + 危险动作配色） ===== */
 .floor-delete-dialog {
   width: min(440px, calc(100vw - 40px));
 }
@@ -5300,7 +5429,7 @@ body.auto-diagram-embedded .export-preview-frame {
   outline: 0;
 }
 
-/* 浮动菜单（0.8.7 `data-floating-menu`）：菜单挂在 body 上，位置由 JS 按触发器算。 */
+/* 浮动菜单（`data-floating-menu`）：菜单挂在 body 上，位置由 JS 按触发器算。 */
 .studio-select-menu.studio-select-floating-menu {
   position: fixed;
   top: auto;
@@ -5312,7 +5441,7 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 
 
-/* ===== 0.8.7：工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
+/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
  * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
  * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
@@ -5411,7 +5540,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
-/* 窄屏才改成纵向堆叠（上游同款断点）；无条件生效会把三栏 grid 压成竖排。 */
 @media (max-width: 760px) {
   .studio-shell[data-editor-workspace] {
     display: flex;
@@ -5483,7 +5611,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 
 
-/* ===== 0.8.7：工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
+/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
  * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
  * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
@@ -5582,7 +5710,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
-/* 窄屏才改成纵向堆叠（上游同款断点）；无条件生效会把三栏 grid 压成竖排。 */
 @media (max-width: 760px) {
   .studio-shell[data-editor-workspace] {
     display: flex;
@@ -5621,7 +5748,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 
 
-/* ===== 0.8.7：工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
+/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
  * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
  * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
@@ -5720,7 +5847,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
-/* 窄屏才改成纵向堆叠（上游同款断点）；无条件生效会把三栏 grid 压成竖排。 */
 @media (max-width: 760px) {
   .studio-shell[data-editor-workspace] {
     display: flex;
@@ -5741,8 +5867,10 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   }
 }
 
-/* 0.8.9：风格选择器从「标题行内联」移到 `preview-tools` 组里，宽度固定 100px，
-   与「导图」「相机设置」等宽一排；不再和 h2 抢同一行的空间。 */
+/*
+ 风格选择器从「标题行内联」移到 `preview-tools` 组里，宽度固定 100px，
+ 与「导图」「相机设置」等宽一排；不再和 h2 抢同一行的空间。
+ */
 .studio-select-floating-menu {
   position: fixed;
   top: auto;
@@ -5754,7 +5882,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 
 
-/* ===== 0.8.7：工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
+/* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
  * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
  * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
@@ -5853,7 +5981,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
-/* 窄屏才改成纵向堆叠（上游同款断点）；无条件生效会把三栏 grid 压成竖排。 */
 @media (max-width: 760px) {
   .studio-shell[data-editor-workspace] {
     display: flex;
@@ -5892,7 +6019,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   padding: 8px 10px;
 }
 
-/* 0.8.7：已放置行的按钮与页签共用同一套外观。 */
+/* 已放置行的按钮与页签共用同一套外观。 */
 .placed-heading button,
 .placed-item-row > button {
   min-height: 27px;
@@ -5902,12 +6029,29 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   background: #ffffff09;
   color: #aab7c1;
   line-height: 1.3;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 }
 .placed-heading button:hover,
 .placed-item-row > button:hover {
   border-color: #617181;
   color: #edf2f6;
   background: #ffffff12;
+}
+/*
+ * 表头的「全部展开 / 全部收起」：搜索中 / 没有分组时禁用 —— 那会儿点它看不到任何变化。
+ * 禁用态必须一起压掉 hover，否则鼠标一过又亮起来，看起来像还能点。
+ */
+.placed-heading button[aria-pressed='true'] {
+  border-color: #ff9d2e66;
+  background: #ff9d2e1a;
+  color: #ffd097;
+}
+.placed-heading button:disabled,
+.placed-heading button:disabled:hover {
+  border-color: var(--line);
+  background: #ffffff05;
+  color: #6c7883;
+  cursor: default;
 }
 .library-mode-tabs button:focus-visible,
 .placed-item-row button:focus-visible {
@@ -5922,17 +6066,155 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .library-mode-tabs button { flex:1;padding:7px 4px }
 .library-mode-tabs button.active { border-color:#ce995f;color:#ffd49d;background:#302a25 }
 #placed-items-panel[hidden],.asset-library-card[hidden],.studio-asset-preview[hidden],.overlap-items[hidden] { display:none }
-.placed-heading { display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:8px }
-.placed-session-note,.placed-empty,.item-height-explanation { font-size:11px;line-height:1.6;color:#a4b0ba }
-.placed-items-list { display:grid;gap:6px;margin-top:9px }
-.placed-item-row { display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;border:1px solid var(--line);border-radius:7px;padding:5px;min-width:0 }
-.placed-item-row.selected { border-color:#dfaa67;background:#dfaa6712 }
-.placed-item-row.muted .placed-item-pick { opacity:.55 }
-.placed-item-row button { font-size:11px;padding:4px;min-width:0 }
-.placed-item-pick { grid-column:1/-1;display:grid;text-align:left;gap:3px;border:0!important;background:transparent!important }
-.placed-item-pick strong,.placed-item-pick span,.placed-item-pick small { overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
-.placed-item-pick span { color:#b0bac5 }
-.placed-item-pick small { color:#87949f }
+
+/* ===== 「已放置」清单 =====
+ *
+ * 结构：面板（固定搜索区）→ 可滚动清单 → 若干「素材大类」分组 → 若干物品行。
+ * 分组默认收起，所以整块的第一目标是「一屏看见全部分类」，其次是展开后仍能一眼扫行。
+ * 所有尺寸都用整数 px：侧栏宽度只有 190 左右，半像素边框会被渲染成灰糊一片。
+ */
+.placed-heading { display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:6px }
+.placed-heading h2 { font-size:13px }
+.placed-session-note,.placed-empty,.item-height-explanation { font-size:11px;line-height:1.55;color:#8d9aa5 }
+.placed-session-note { margin:6px 0 0 }
+.placed-empty { margin:2px 0 }
+.placed-items-list { display:grid;gap:5px;margin-top:8px;align-content:start }
+
+/* ── 分组 ──
+ * 标题行在展开后要贴住滚动容器顶部：93 项的家居滚到第 40 行时，
+ * 没有 sticky 就完全看不出这些行属于哪个分类了。贴顶靠的是半透明底，
+ * 不能只靠边框 —— 否则行会从标题文字底下穿过去。
+ */
+.placed-group { display:grid;gap:0;min-width:0 }
+.placed-group-toggle {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 8px;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 30px;
+  padding: 4px 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #161e27;
+  color: #c6d1da;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.placed-group-toggle:hover {
+  border-color: #4d5c6a;
+  background: #1c262f;
+  color: #edf2f6;
+}
+/* 展开态用暖色（与选中 / 激活同一套橙色），一眼能分出「开着的是哪几个」。 */
+.placed-group-toggle[aria-expanded='true'] {
+  border-color: #c9853f66;
+  background: #221d17f2;
+  color: #ffcb8e;
+}
+.placed-group-toggle:focus-visible {
+  outline: 2px solid rgba(255, 157, 46, 0.6);
+  outline-offset: 2px;
+}
+.placed-group-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.2px;
+}
+.placed-group-count {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffffff0f;
+  color: #93a1ac;
+  font-size: 10px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+.placed-group-toggle[aria-expanded='true'] .placed-group-count { background: #ff9d2e24; color: #ffbe7d }
+.placed-group-chevron {
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.75;
+  /* 收起指向右，展开指向下。 */
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.placed-group-toggle[aria-expanded='true'] .placed-group-chevron { transform: rotate(45deg) }
+/*
+ * 行容器：展开后缩进 8px 并加一条左轨，让「行属于上面那个分类」在视觉上成立。
+ * 收起只切 `hidden`、不做高度动画 —— 清单是行节点复用结构，动画期间量行框会错位。
+ */
+.placed-group-rows {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  margin: 4px 0 1px 7px;
+  padding-left: 7px;
+  border-left: 2px solid #ffffff0d;
+}
+.placed-group.collapsed .placed-group-rows,
+.placed-group-rows[hidden] { display: none }
+
+/* ── 物品行 ── */
+.placed-item-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  min-width: 0;
+  padding: 5px 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #ffffff05;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.placed-item-row:hover { border-color: #3f4d5a; background: #ffffff0a }
+.placed-item-row.selected { border-color: #dfaa67; background: #dfaa6712 }
+.placed-item-row.muted .placed-item-pick { opacity: 0.55 }
+.placed-item-row .placed-item-pick {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 1px;
+  /* 具体度要压过共用的 `.placed-item-row > button`（那里给了 27px 最小高 + 4/8 内边距），
+   * 否则「整块可点区域」会被撑成一行按钮那么高，每条行白多占 8px。 */
+  min-height: 0;
+  padding: 1px 2px 2px;
+  text-align: left;
+  border: 0 !important;
+  background: transparent !important;
+  cursor: pointer;
+}
+.placed-item-pick strong { font-size: 12px; font-weight: 600; color: #e4ebf0 }
+.placed-item-row .placed-item-pick:hover strong { color: #ffffff }
+.placed-item-row .placed-item-pick:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid rgba(255, 157, 46, 0.6);
+  outline-offset: 2px;
+}
+.placed-item-pick span { font-size: 11px; color: #b0bac5 }
+.placed-item-pick small { font-size: 10px; color: #82909b }
+.placed-item-pick small[hidden] { display: none }
+.placed-item-pick strong,
+.placed-item-pick span,
+.placed-item-pick small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.placed-item-row button { min-width: 0; font-size: 11px }
+@media (prefers-reduced-motion: reduce) {
+  .placed-group-toggle,
+  .placed-group-chevron,
+  .placed-item-row { transition: none }
+}
 .studio-asset-preview { position:fixed;z-index:10010;pointer-events:none;width:240px;padding:8px;border:1px solid #62707d;border-radius:8px;background:#17212b;box-shadow:0 8px 24px #0007;display:grid;gap:6px;color:#e1e8ec }
 .studio-asset-preview strong,.studio-asset-preview small,.studio-asset-preview span { overflow-wrap:anywhere }
 .studio-asset-preview small,.studio-asset-preview span { font-size:11px;color:#aebbc5 }
@@ -5945,9 +6227,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .library-mode-tabs { margin:8px 10px;padding:3px;gap:3px;border:1px solid var(--line);border-radius:9px;background:#00000029 }
 .library-mode-tabs button { min-height:30px;border:0;border-radius:6px;color:#99a7b2;background:transparent;font-size:12px;line-height:1.3 }
 .library-mode-tabs button.active { color:#ffd097;background:#ff9d2e1f;box-shadow:inset 0 0 0 1px #ff9d2e66 }
-.placed-heading button,.placed-item-row>button { min-height:27px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:#ffffff09;color:#aab7c1;line-height:1.3 }
-.placed-heading button:hover,.placed-item-row>button:hover { border-color:#617181;color:#edf2f6;background:#ffffff12 }
-.placed-item-row>button[aria-pressed=true] { color:#ffd097;border-color:#ff9d2e66;background:#ff9d2e1a }
+.placed-item-row > button[aria-pressed='true'] { color:#ffd097;border-color:#ff9d2e66;background:#ff9d2e1a }
 .library-mode-tabs button:focus-visible,.placed-item-row button:focus-visible { outline:2px solid rgba(255,157,46,.6);outline-offset:2px }
 .editor-main-view,.editor-primary-view,.editor-secondary-view { min-width:0;min-height:0;display:flex;flex-direction:column }
 .editor-main-view { gap:7px }
@@ -5959,9 +6239,9 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .editor-secondary-view .toolbar-actions { gap:3px }
 .editor-secondary-view .toolbar-actions button { font-size:10px;padding:4px 5px }
 /*
- * 毫米标尺标签：字号与对比度比 0.8.7 上调一档（10px / 9px）。
+ * 毫米标尺标签：字号与对比度比上调一档（10px / 9px）。
  * 上游 9px/8px 在平板尺寸的户型图上几乎读不出四角读数；这一处是有意偏离，
- * 与 0.8.7 参考实现的 fontSize 逐项对照时会看到该差异（属已知偏离）。
+ * 与参考实现的 fontSize 逐项对照时会看到该差异（属已知偏离）。
  */
 .distance-rulers { position:absolute;inset:0;pointer-events:none;z-index:5;overflow:hidden }
 .distance-rulers[hidden],.distance-ruler-label[hidden] { display:none }
@@ -6146,19 +6426,19 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   margin-right: 2px;
   border-right: 1px solid var(--line);
 }
-/* 最右一个图标贴着面板右缘，提示框改成右对齐，否则会被 panel 的 overflow 裁掉。 */
 .toolbar-actions .plan-edit-actions .plan-history-button:last-child[aria-label]::after {
   left: auto;
   right: 0;
 }
 
-/* ── 0.8.9 地面分区检查器 ──────────────────────────────────────────────
- *
- * 与 0.8.9 的 `studio-floor-region-editor` 对齐：三个分段按钮选铺面，下面一行
- * 「深浅」滑块（只在支持调深浅的铺面出现，`theme` 时整组隐藏）。
- *
- * 只写布局与交互态：颜色全部取既有 token（`--line` / `--surface` / 强调色），
- * 不引入新的字面色 —— 复用 token 才能在换肤时一起变。
+/*
+ ── 地面分区检查器 ─────────────────────────────────────────────────
+
+ 与 `studio-floor-region-editor` 对齐：三个分段按钮选铺面，下面一行
+ 「深浅」滑块（只在支持调深浅的铺面出现，`theme` 时整组隐藏）。
+
+ 只写布局与交互态：颜色全部取既有 token（`--line` / `--surface` / 强调色），
+ 不引入新的字面色 —— 复用 token 才能在换肤时一起变。
  */
 .floor-region-inspector .selection-heading {
   display: flex;
@@ -6202,10 +6482,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 
 /* 深浅一行：标签 + 数值 + 滑块 + 复位，滑块占满剩余宽度。 */
 .floor-region-tone {
-  /* 与上游同构：`display:grid; grid-template-columns:minmax(0,1fr) auto;
-     align-items:center; gap:6px 10px; margin-top:13px`。
-     此前写成 4 列 + gap:8px + margin-bottom:4px，实测高度 57px（上游 76.5px），
-     `small` 的跨列与 label/output/input 的排布也跟着错位。 */
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
@@ -6239,13 +6515,14 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   color: var(--muted);
 }
 
-/* ── 0.8.9 我的装饰（自定义 GLB 模型库）────────────────────────────────
- *
- * 卡片沿用 `.asset-card`（与模型库一致），这里只补「上传区 / 状态行 / 右键菜单」。
- * 规则逐条对齐上游 `studio.css`，**不再给按钮写通用描边** —— 之前那条
- * `.decoration-actions > button { border: 1px solid var(--line) }` 特异性高于
- * `.primary-action`（0,1,1 > 0,1,0），把「上传 GLB」的橙色填充压成了描边，
- * 与上游「主操作实心、次要操作纯文字」的层级正好相反。
+/*
+ ── 自定义（GLB 模型库）────────────────────────────────────────────
+
+ 卡片沿用 `.asset-card`（与模型库一致），这里只补「上传区 / 状态行 / 右键菜单」。
+ 规则逐条对齐上游 `studio.css`，**不再给按钮写通用描边** —— 之前那条
+ `.decoration-actions > button { border: 1px solid var(--line) }` 特异性高于
+ `.primary-action`（0,1,1 > 0,1,0），把「上传 GLB」的橙色填充压成了描边，
+ 与上游「主操作实心、次要操作纯文字」的层级正好相反。
  */
 /* 「上传 GLB」主操作占满余量，「上传说明」按内容宽度贴右；下边框把它与列表分开。 */
 .decoration-actions {
@@ -6392,11 +6669,12 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   color: #d77b80;
 }
 
-/* ── 0.8.9 光影切换行 ────────────────────────────────────────────────
- *
- * 放在 `preview-heading-main` 里（标题右侧），而不是另起一段工具条：
- * 它影响的是「整个预览怎么打光」，与「看哪一层 / 哪个视角」不是同一类操作。
- * 分段开关宽度固定 148px、两列等分 —— 字数不同（3+3）也能保持两半等宽。
+/*
+ ── 光影切换行 ───────────────────────────────────────────────────
+
+ 放在 `preview-heading-main` 里（标题右侧），而不是另起一段工具条：
+ 它影响的是「整个预览怎么打光」，与「看哪一层 / 哪个视角」不是同一类操作。
+ 分段开关宽度固定 148px、两列等分 —— 字数不同（3+3）也能保持两半等宽。
  */
 .preview-lighting-row {
   max-width: 100%;
@@ -6467,10 +6745,11 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   background: #ff9d2e1f;
 }
 
-/* ── 0.8.9 视图操作提示 ──────────────────────────────────────────────
- *
- * 鼠标提示与触控提示互斥显示：在平板上提示「空格＋左键」等于没提示。
- * 用 `pointer` 媒体特性判定，而不是宽度 —— 窄窗口的桌面浏览器仍需键鼠提示。
+/*
+ ── 视图操作提示 ─────────────────────────────────────────────────
+
+ 鼠标提示与触控提示互斥显示：在平板上提示「空格＋左键」等于没提示。
+ 用 `pointer` 媒体特性判定，而不是宽度 —— 窄窗口的桌面浏览器仍需键鼠提示。
  */
 .plan-bottom-hud {
   position: absolute;
@@ -6511,11 +6790,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   font-variant-numeric: tabular-nums;
 }
 
-/* ── 0.8.9 应用户型对话框 ────────────────────────────────────────────
- *
- * 两栏并排（2D 导图 / 3D 交互控件）。窄容器下改成纵向堆叠 ——
- * 用容器查询而不是窗口宽度：侧栏被压窄时两栏会挤成两行半个字。
- */
 .apply-floorplan-dialog {
   width: min(760px, 92vw);
 }
@@ -6599,7 +6873,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   }
 }
 
-/* ---- 0.8.9 相机面板 / 视图操作 HUD ---- */
+/* ---- 相机面板 / 视图操作 HUD ---- */
 /* 面板：绝对定位在预览区右上，宽度夹到容器内（窄屏不溢出）。 */
 .preview-camera-panel {
   position: absolute;
@@ -6677,8 +6951,10 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   cursor: not-allowed;
 }
 
-/* 视图操作 HUD（0.8.9 新增，替代 0.8.8 标题条里的 tip）。
-   鼠标与触控提示靠 `pointer` 特性互斥 —— 在平板上提示「空格＋左键」等于没提示。 */
+/*
+ 视图操作 HUD（，替代标题条里的 tip）。
+ 鼠标与触控提示靠 `pointer` 特性互斥 —— 在平板上提示「空格＋左键」等于没提示。
+ */
 .preview-view-hud {
   display: none;
   right: 12px;
@@ -6706,7 +6982,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   display: inline;
 }
 
-/* ---- 0.8.9 地面分区检查器：地暖盘管开关 ---- */
+/* ---- 地面分区检查器：地暖盘管开关 ---- */
 /* 开关不随「选中分区」显隐（它跟楼层走），所以单独一行 + 上下留白把它与分区操作分开。 */
 .floor-region-underfloor {
   display: flex;
@@ -6719,7 +6995,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   font-size: 11px;
 }
 
-/* ---- 0.8.9「应用户型」入口（步骤 6 与顶栏紧凑按钮） ---- */
+/* ---- 「应用户型」入口（步骤 6 与顶栏紧凑按钮） ---- */
 /* 步骤 6 不是状态标记而是按钮：透明底、沿用步骤条的字号与颜色，左边保留圆形序号。 */
 .workflow-apply {
   display: flex;
@@ -6761,20 +7037,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     padding-inline: 7px;
   }
 }
-
-/* ===== 0.8.9 预览标题条视觉精修 =====
- *
- * 三个实测出来的问题，都只在「同一行里混排」时才看得出来：
- *
- * 1. **行内高度不齐**：光影分段开关是 `border 1 + padding 2 + 按钮 padding 4`，
- *    比同排的普通按钮（`min-height: 28`）高出 6px，一行里三种高度像没对齐的积木。
- *    改为「边框 + 1px 内衬 + 24px 按钮」= 28px，与按钮齐平。
- * 2. **第一行右侧空 90px**：`preview-heading-main` 是 `flex: 0 1 auto`，宽度只到内容边界，
- *    右侧留白却不参与分配。让它撑满第一行，把「进阶设置」用 `margin-left: auto` 贴到行尾 ——
- *    标题在左、光影模式在右、进阶设置在行末，三段各就各位。
- * 3. **「已更新」长得像按钮**：它其实是同步状态（`isSceneDirty` 时变成「待更新 · 更新」）。
- *    去掉边框与底色、压小字号，变成状态文本；只有真的可点时（`.is-dirty`）才给描边。
- */
 
 /* 1. 光影分段开关：内外间距/圆角与上游逐值一致（2px / 2px / 8px） */
 .preview-lighting-switch {
@@ -6826,17 +7088,17 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   color: #ffc071;
 }
 
-/* 分段开关的间距与按钮内边距按上游取值（`padding:2px` / `gap:2px` / 按钮 `padding:4px 5px`、
-   `min-height:28px`）。此前为把整组压到 28px 写成 1px / 24px，结果整条标题比上游矮 6px，
-   并排像素比对里是最大的一处差异 —— 上游本就用 34px 高的一组，没必要自创基线。 */
+/*
+ 对齐：标题条内边距与行间跟上游一致（`padding:9px 12px`、`gap:7px 16px`）。
+ 此前这里额外压到 7px/6px 想把 6px 还给画布，但实测这让整条比上游矮 2px、
+ 且行间距与上游不同，在并排像素比对里贡献了可观的差异。
+ */
 
-/* 0.8.9 对齐：标题条内边距与行间跟上游一致（`padding:9px 12px`、`gap:7px 16px`）。
-   此前这里额外压到 7px/6px 想把 6px 还给画布，但实测这让整条比上游矮 2px、
-   且行间距与上游不同，在并排像素比对里贡献了可观的差异。 */
-
-/* ---- 0.8.9 增量选择器（选择器级移植，值取自上游同一条规则） ----
-   只补「本项目已有对应标记/行为、但缺这条规则」的项；上游删掉/本项目未移植的
-   （`.workflow-apply` / `.studio-apply-compact`）不在此列。 */
+/*
+ ---- 增量选择器（选择器级移植，值取自上游同一条规则） ----
+ 只补「本项目已有对应标记/行为、但缺这条规则」的项；上游删掉/本项目未移植的
+ （`.workflow-apply` / `.studio-apply-compact`）不在此列。
+ */
 
 /* 应用户型对话框：标题右侧要给关闭按钮留 32px；表单自身负责内边距，
    两个分支卡片等宽并排（单列时塌成满宽）。 */
@@ -6853,8 +7115,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   background: #0000001f;
 }
 
-/* 资产分类页签里的「我的装饰」横跨整行（它是库入口，不是并列分类）。 */
-.asset-category-tabs [data-asset-category="decoration"] { grid-column: 1 / -1 }
+/* 资产分类页签现在是五个一行（含「自定义」）；布局与字号见 `.asset-category-tabs`。 */
 
 /* 装饰库操作区：主操作实心、说明按钮透明（悬停/聚焦才有下划线）。 */
 .decoration-actions [data-decoration-help]:is(:hover, :focus-visible) {
@@ -6910,7 +7171,10 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 .viewport-help .top-view-hint { display: none }
 
-/* 光影切换选中态：浅底深字，与深色工具条拉开对比。 */
+/*
+ 光影切换选中态：浅底深字，与深色工具条拉开对比。
+ 改由文件末尾的暖橙选中态接管（此处保留为上游口径的记录）。
+ */
 .preview-lighting-switch button[data-drawing-lighting][aria-pressed="true"] {
   color: #151d29;
   background: #bdcfe6;
@@ -6929,3 +7193,154 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 
 /* 吸附提示用青色：与选中态的琥珀色区分，避免误读成「已选中」。 */
 #snap-indicator { color: var(--cyan) }
+
+/* ── 1. 统一基线 ───────────────────────────────────────────────────── */
+.preview-heading button {
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+/* 分段开关（同步 / 楼层 / 视角 / 投影 / 存视角）：同一套外框与内衬。 */
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch, .fixed-camera-actions),
+.preview-lighting-switch {
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  background: #0000003d;
+}
+
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch, .fixed-camera-actions)
+  button,
+.preview-lighting-switch button[data-drawing-lighting] {
+  min-width: 0;
+  height: 24px;
+  min-height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #a9b5bf;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 悬停只提亮文字：分段开关里再叠一层底色会和外框抢注意力。 */
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch, .fixed-camera-actions)
+  button:hover:not(:disabled),
+.preview-lighting-switch button[data-drawing-lighting]:hover:not(:disabled) {
+  border: 0;
+  color: #e6edf3;
+  background: #ffffff0f;
+}
+
+/* 选中态：暖橙半透明底 + 暖字 + 内描边。三种开关共用，视觉上只有「亮 / 暗」两档。 */
+.preview-card
+  :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch, .preview-camera-switch)
+  button:is(.active, [aria-pressed="true"]),
+.preview-lighting-switch button[data-drawing-lighting][aria-pressed="true"] {
+  color: #ffd8a6;
+  background: #ff9d2e24;
+  box-shadow: inset 0 0 0 1px #ff9d2e52;
+}
+
+/* 单独按钮（导图 / 相机设置 / 进阶设置 / 风格选择器）与分段框同高对齐。 */
+.preview-heading .preview-tools > button,
+.preview-heading .preview-lighting-options button {
+  min-height: 30px;
+  border-radius: 8px;
+}
+/* 「导图」是本卡的主出口：中性底色但字更亮，不抢「进阶设置」的橙色。 */
+.preview-heading .preview-tools .open-export {
+  border-color: #ffffff22;
+  color: #dbe4ea;
+}
+.preview-heading .preview-tools .open-export:hover:not(:disabled) {
+  border-color: #ffa73a4d;
+  color: #ffd097;
+}
+.preview-lighting-row .studio-select-trigger,
+.preview-tools .studio-select-trigger,
+#editor-scene-style {
+  height: 30px;
+  border-radius: 8px;
+}
+.preview-lighting-row .studio-select-trigger,
+.preview-tools .studio-select-trigger {
+  line-height: 28px;
+}
+
+/* ── 2. 窄面板：三行重排 ──────────────────────────────────────────── */
+@container (max-width: 560px) {
+  section.preview-card > .preview-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px 8px;
+    padding: 8px 8px 9px;
+  }
+  /* 拆盒：h2 / 光影行 / 视图行 / 工具组直接参与这一层 flex 排布。 */
+  .preview-heading .preview-heading-main,
+  .preview-heading .preview-heading-actions {
+    display: contents;
+  }
+  .preview-heading .preview-heading-main > h2 {
+    order: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .preview-heading .preview-heading-tail {
+    order: 1;
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+  .preview-heading .preview-lighting-row {
+    order: 2;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 7px;
+  }
+  /* 视图行：三组分段开关三等分，右端不再留 127px 空档。 */
+  .preview-heading .preview-view-controls {
+    order: 3;
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .preview-heading
+    .preview-view-controls
+    > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch) {
+    flex: 1 1 0;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 两半等宽：文字居中，不再出现「当前层 38px / 全楼 28px」这种一大一小。 */
+  .preview-heading
+    .preview-view-controls
+    > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch)
+    button {
+    padding: 0 2px;
+    text-align: center;
+  }
+  /* 条件控件（层间距 / 等比例叠加 / 已更新）不参与三等分，自然折到下一行。 */
+  .preview-heading
+    .preview-view-controls
+    > :not(:is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch)) {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+}

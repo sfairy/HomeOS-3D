@@ -22,6 +22,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from ..dependencies import DatabaseSession, LicensedUser
@@ -56,7 +57,7 @@ router = APIRouter(prefix="/studio3d", tags=["studio3d"])
 #: 单模型 / 整库上限（对外暴露给前端用于提示；真实判定在 domains.studio3d.models）。
 MAX_STUDIO3D_MODEL_BYTES = MAX_MODEL_BYTES
 MAX_STUDIO3D_MODEL_COUNT = MAX_LIBRARY_MODELS
-#: 上传限制的细项（0.8.9 上游 `uploadLimits`，字段名与前端文案一一对应）。
+#: 上传限制的细项（上游 `uploadLimits`，字段名与前端文案一一对应）。
 #: 全部与 ``model_glb`` 的校验常量同源 —— 前端展示的数值必须就是后端会拒的数值，
 #: 否则用户会看到「说好 6 万面，5 万面却被拒」。
 MAX_STUDIO3D_MODEL_MESH_PARTS = MAX_PRIMITIVES
@@ -70,7 +71,7 @@ _delivery_failure_count = 0
 
 @router.get("")
 def get_studio3d_draft(request: Request, database: DatabaseSession, _user: LicensedUser) -> dict:
-    # 0.8.7：户型文件交付是「读草稿 → 交付文件」两步，读失败过一次之后再成功要点一条恢复。
+    # 户型文件交付是「读草稿 → 交付文件」两步，读失败过一次之后再成功要点一条恢复。
     global _delivery_failure_count
     try:
         draft = service.get_draft(database)
@@ -133,7 +134,7 @@ def update_studio3d_draft(
             request,
             finished=True,
             revision=updated["revision"],
-            # 0.8.7 的日志上下文带「上一修订」，全局日志里能直接看出「这次改动从哪一版来」。
+            # 日志上下文带「上一修订」，全局日志里能直接看出「这次改动从哪一版来」。
             previousRevision=updated["previousRevision"],
             code="STUDIO_DRAFT_SAVED",
             eventType="操作记录",
@@ -153,7 +154,7 @@ def update_studio3d_light_ranges(
     database: DatabaseSession,
     _user: LicensedUser,
 ) -> dict:
-    """只保存柔光范围（0.8.9）：绘制页与 3D 控件共用同一份范围。
+    """只保存柔光范围：绘制页与 3D 控件共用同一份范围。
 
     走与整份保存**同一条**链路（读到当前草稿 → 合并 → ``service.save_draft``）：
     这样 revision 乐观并发、配置校验、级联清理都只有一份实现。
@@ -266,7 +267,7 @@ def delete_studio3d_export_folder(request: Request, database: DatabaseSession, _
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-# ── 装饰模型库（0.8.9「我的装饰」）───────────────────────────────────────
+# ── 装饰模型库（「自定义」）────────────────────────────────────────────
 #
 # 端点很小，但契约要一致：列表 / 上传 / 改名 / 删除 / 预览下载。上传走**流式**收包
 # （与导出 ZIP 同一模式）：12 MiB 的 GLB 不整包进内存，超限立刻 413 并中断。
@@ -313,16 +314,21 @@ def _document_references_model(document: Any, asset_id: str) -> bool:
     return False
 
 
-def studio_model_usages(request: Request, asset_id: str) -> list[str]:
+def studio_model_usages(database: Session, asset_id: str) -> list[str]:
     """扫描所有引用该装饰模型的存储面，返回可读的使用方名称。
 
     扫描面与 ``export_service.scan_usages`` 对齐：项目草稿 + 户型绘制草稿。
+
+    ``database`` 必须是请求级的 **ORM ``Session``**（路由用 ``DatabaseSession`` 依赖注入），
+    不是 ``app.state.database`` —— 后者是 ``Database`` 封装（只暴露 ``engine`` /
+    ``session_factory``），没有 ``scalars`` / ``get`` / ``execute``。这里曾经直接取
+    ``request.app.state.database``，于是每次删模型都在这一行抛
+    ``AttributeError: 'Database' object has no attribute 'scalars'``，又被下面的
+    ``except Exception`` 吞掉返回空 —— 表现是**「被引用的模型不许删」这道保护从来没生效**。
+
     读不出来时**不阻止删除**（返回空）—— 这里宁可漏一次保护，也不要因为一个坏草稿
     让用户永远删不掉模型；真正的安全网是「物件找不到模型时的降级显示」。
     """
-    database = getattr(request.app.state, "database", None)
-    if database is None:  # pragma: no cover - 装配期保证存在
-        return []
     from ..domains.studio3d.draft_repository import read_snapshot
     from ..panel.asset_refs import saved_project_documents
 
@@ -338,13 +344,11 @@ def studio_model_usages(request: Request, asset_id: str) -> list[str]:
             if _document_references_model(document, asset_id):
                 usages.append(project_names.get(project_id, project_id))
     except Exception:
-        _logger.warning("读取项目引用面失败，按「无引用」继续删除", exc_info=True)
-        return []
+        # 不 `return []`：早退会把下面的户型草稿 / 删除归档两个面一起跳掉，
+        # 「读不出项目面」于是连带让「户型图绘制」也不再受保护。继续扫剩下的面。
+        _logger.warning("读取项目引用面失败，跳过该引用面", exc_info=True)
     try:
         snapshot = read_snapshot(database)
-        # 快照字段是 `scene`（StudioDraftSnapshot），不是 `document`。
-        # 这里曾错写成 `document`，于是「户型图绘制」这条检查**永远**取到 None：
-        # 草稿里还摆着某件装饰时也能把模型删掉，物件从此 404 且只能靠用户自己发现。
         scene = getattr(snapshot, "scene", None) if snapshot is not None else None
         if isinstance(scene, dict) and _document_references_model(scene, asset_id):
             usages.append("户型图绘制")
@@ -368,14 +372,14 @@ def list_studio3d_models(request: Request, _viewer: LicensedUser) -> dict:
     library = _model_library(request)
     models = [record.as_payload() for record in library.list_models()]
     return {
-        # `models` 是本仓既有约定；`items` 是 0.8.9 上游的键名（同一份数据）。
+        # `models` 是本仓既有约定；`items` 是上游的键名（同一份数据）。
         # 两个都下发，前端任选其一都能读，迁移期不需要两边同时改。
         "models": models,
         "items": models,
         "totalBytes": library.total_bytes(),
         "maxBytes": MAX_STUDIO3D_MODEL_BYTES,
         "maxModels": MAX_STUDIO3D_MODEL_COUNT,
-        # 0.8.9 上游「上传说明」的逐项限制。字段名与前端文案一一对应，
+        # 上游「上传说明」的逐项限制。字段名与前端文案一一对应，
         # 少一项就会让用户「上传被拒但不知道撞了哪条」。
         "maxUploadBytes": MAX_STUDIO3D_MODEL_BYTES,
         "uploadLimits": {
@@ -410,7 +414,7 @@ def rename_studio3d_model(
 async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
     """流式接收 GLB：超过单模型上限立刻 413，不等整包落地。
 
-    名字从 ``x-model-name``（URL 编码）或 ``?name=`` 取；缺省时由库给「我的装饰」。
+    名字从 ``x-model-name``（URL 编码）或 ``?name=`` 取；缺省时由库给「自定义」。
     """
     library = _model_library(request)
     raw_name = request.headers.get("x-model-name") or request.query_params.get("name") or ''
@@ -461,13 +465,13 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
 
 
 @router.delete("/models/{asset_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_studio3d_model(asset_id: str, request: Request, _user: LicensedUser) -> Response:
-    # 被引用的模型不能删（0.8.9 上游 `deleteBlockReason`）。
+def delete_studio3d_model(asset_id: str, request: Request, database: DatabaseSession, _user: LicensedUser) -> Response:
+    # 被引用的模型不能删（上游 `deleteBlockReason`）。
     #
     # 放任删除的后果是**已放置的物件变成 404**：场景里还留着 `assetId`，
     # 但字节已经没了，3D 画面里那件装饰直接消失，且只能靠用户自己发现。
     # 所以这里与导出图片同一口径：证明不了「没引用」就不删。
-    blocked = studio_model_usages(request, asset_id)
+    blocked = studio_model_usages(database, asset_id)
     if blocked:
         raise BusinessException(
             ErrorCode.CONFLICT,
