@@ -354,6 +354,37 @@ body.interaction3d-stage {
   overflow: clip;
   container-type: normal;
 }
+/*
+ * 嵌入舞台不吃绘制页的「窄屏堆叠」规则。
+ *
+ * studio.css 里有两处 `@media (max-width: 760px)`：
+ *     .studio-shell[data-editor-workspace] > .details-panel { flex: 0 0 590px; min-height: 590px }
+ * 那是给手机竖排用的（下方平面 / 预览面板各留固定高度）。但仪表盘里的「3D 交互」组件
+ * 是一个 iframe，宽度就等于组件在画布上的显示宽度 —— 常见 700~760px，正好落进这个断点。
+ *
+ * 一旦命中：`.details-panel` 被撑到 590px 高，而 iframe 视口可能只有 500px 左右。
+ * `#preview-3d` 与渲染器按 590 布局，超出的部分在视口外 —— 画面被画到看不见的地方，
+ * 表现是「3D 交互图不显示」或「只在角落露出一角」。
+ *
+ * 上面那组 `.interaction3d-stage .details-panel`（0,2,0）压不过媒体查询里的
+ * `.studio-shell[data-editor-workspace] > .details-panel`（0,3,0），所以这里必须把
+ * `[data-editor-workspace]` 也写进选择器（0,4,0），并且复位 `flex` ——
+ * 只复位 `min-height` 不够，`flex: 0 0 590px` 会在纵向堆叠时同样撑高。
+ *
+ * 选择器要求 `.interaction3d-stage`（就是 iframe 的 body class），
+ * 因此绘制页本身不受影响。
+ */
+.interaction3d-stage .studio-shell[data-editor-workspace] {
+  /* 窄屏规则会把 shell 改成竖排 + 可滚动；舞台必须固定为一屏。 */
+  display: block;
+  overflow: hidden;
+}
+.interaction3d-stage .studio-shell[data-editor-workspace] > .details-panel,
+.interaction3d-stage .studio-shell[data-editor-workspace] > .editor-main-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
 html:has(body.interaction3d-stage.is-background-hidden),
 body.interaction3d-stage.is-background-hidden,
 .interaction3d-stage.is-background-hidden .studio-shell,
