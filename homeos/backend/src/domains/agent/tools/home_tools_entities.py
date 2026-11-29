@@ -38,14 +38,31 @@ def _app_key(value: Any) -> str:
     return unicodedata.normalize("NFKC", str(value or "")).replace(" ", "").strip().lower()
 
 
-#: 域 + 状态 → 统计字段（简单的「开着就算数」类设备）
-_DOMAIN_COUNTERS = {
-    ("light", "on"): "lights_on",
-    ("switch", "on"): "switches_on",
-    ("cover", "open"): "covers_open",
-    ("lock", "unlocked"): "locks_unlocked",
-    ("media_player", "playing"): "media_playing",
+#: 域 → 「活跃」状态集合。值与前端 `favorites-categories.config.ts` 的 `activeStates`
+#: 及 `countQuickAction*` 逐项对齐 —— 两边不一致时，快捷组角标与管家的数字会分叉
+#: （例如 `cover` 的 `opening`、`lock` 的 `unlocking`/`open`、`climate` 的 `idle`）。
+_ACTIVE_STATES: dict[str, frozenset[str]] = {
+    "light": frozenset({"on"}),
+    "switch": frozenset({"on"}),
+    "cover": frozenset({"open", "opening"}),
+    "lock": frozenset({"unlocked", "unlocking", "open"}),
+    "media_player": frozenset({"playing"}),
+    "fan": frozenset({"on"}),
 }
+
+#: 域 → 统计字段。
+_ACTIVE_COUNTERS: dict[str, str] = {
+    "light": "lights_on",
+    "switch": "switches_on",
+    "cover": "covers_open",
+    "lock": "locks_unlocked",
+    "media_player": "media_playing",
+    "fan": "fans_on",
+}
+
+#: `climate` 的活跃判定独立处理：前端 `countQuickActionClimateActive` 只排除
+#: ``''`` / ``off`` / ``idle``（`unavailable` / `unknown` 会落进排除项）。
+_CLIMATE_INACTIVE_STATES = frozenset({"", "off", "idle", "unavailable", "unknown"})
 
 
 def _as_number(value: Any) -> float | None:
@@ -69,22 +86,32 @@ def _is_open_opening(state: str, attrs: Any) -> bool:
     return _s((attrs or {}).get("device_class")).lower() in _OPENING_DEVICE_CLASSES
 
 
-def _count_domain_state(stats: dict[str, int], domain: str, state: str, attrs: Any) -> str | None:
+def _count_domain_state(
+    stats: dict[str, int],
+    domain: str,
+    state: str,
+    attrs: Any,
+    *,
+    in_scope: bool = True,
+) -> str | None:
     """按域累加计数；alarm 面板返回状态值，其它域返回 None。
+
+    `in_scope=False` 表示该实体不在「常用设备」范围内（见 `_status_scope`），
+    控制类计数跳过它 —— 快捷组角标只统计配好的那几盏灯 / 几个开关。
 
     离线不在这里数：它要按**设备**归组（见 ``_collect_entity_stats``），
     在这里按实体自增会得到与设备健康面板不同的数。
     """
-    counter = _DOMAIN_COUNTERS.get((domain, state))
-    if counter is not None:
-        stats[counter] += 1
-        return None
-    if domain == "climate" and state not in ("", "off", "unavailable", "unknown"):
-        stats["climate_on"] += 1
-    elif domain == "alarm_control_panel":
-        return state or None
-    elif domain == "binary_sensor" and _is_open_opening(state, attrs):
+    if in_scope:
+        active = _ACTIVE_STATES.get(domain)
+        if active is not None and state in active:
+            stats[_ACTIVE_COUNTERS[domain]] += 1
+        elif domain == "climate" and state not in _CLIMATE_INACTIVE_STATES:
+            stats["climate_on"] += 1
+    if domain == "binary_sensor" and _is_open_opening(state, attrs):
         stats["openings_open"] += 1
+    if domain == "alarm_control_panel":
+        return state or None
     return None
 
 
@@ -104,30 +131,54 @@ def _collect_climate_values(
             temperatures.append(current)
 
 
+def _status_scope(favorite_entities: Any, domain: str) -> set[str] | None:
+    """该域的统计范围，与前端 `resolveDeviceGroupEntityIds` 一致。
+
+    - 配了 `favoriteEntities[domain]`（非空）→ **只统计这几个**，快捷组角标就是它们；
+    - 没配 → 返回 ``None``，调用方按「全屋该域实体」统计。
+
+    这一条是「管家说 4 盏灯、角标说 2 盏」的根源：角标只看用户在常用设备里挑的
+    22 盏（其中 2 盏开着），管家此前数全屋所有灯。两边都按同一范围统计后，
+    同一句话和同一块界面就不会出现两个数。
+    """
+    if not isinstance(favorite_entities, dict):
+        return None
+    favorites = favorite_entities.get(domain)
+    if not isinstance(favorites, list):
+        return None
+    ids = {str(item) for item in favorites if str(item or "").strip()}
+    return ids or None
+
+
 def _collect_entity_stats(
     entities: list[dict[str, Any]],
+    favorite_entities: Any = None,
 ) -> tuple[dict[str, int], list[float], list[float], str | None]:
     """遍历可见实体统计开关 / 温湿度 / 安防；返回 (stats, temperatures, humidities, alarm_state)。
 
-    离线按**设备**计（`stats["unavailable"]`），另给按实体计的
-    `stats["unavailable_entities"]` 供诊断。两者的区别是数量级的：一台多传感器设备
-    掉线会贡献 5~10 条 ``unavailable`` 实体，用实体数当「几台设备离线」会报出
-    上百，而实际只有十几台 —— 用户界面上写「N 台离线」必须用设备数。
+    两个口径都必须与前端常用设备快捷组一致，否则同一份状态数据会给出两个数：
 
-    口径与 ``domains.system.device_health`` 共用 `is_offline_entity` / `device_key`
-    （``unknown`` 不算离线、逻辑实体不计、无 ``device_id`` 的实体各算一台）。
+    1. **控制类计数**（灯 / 开关 / 窗帘 / 门锁 / 媒体 / 风扇 / 空调）只统计
+       `favorite_entities[domain]` 里配好的实体；没配才退化为全屋该域。
+       角标就是这么算的（`countQuickAction*`），管家也该这么算。
+    2. **离线**按**设备**计（`stats["unavailable"]`），范围是
+       `is_offline_entity`（域白名单 + 排除监控噪声 + unknown 不算）。
+       另给按实体计的 `stats["unavailable_entities"]` 供诊断。
     """
     stats = {
         "lights_on": 0,
         "switches_on": 0,
         "covers_open": 0,
         "locks_unlocked": 0,
-        "climate_on": 0,
         "media_playing": 0,
+        "fans_on": 0,
+        "climate_on": 0,
         "openings_open": 0,
         "unavailable": 0,
         "unavailable_entities": 0,
     }
+    scopes = {domain: _status_scope(favorite_entities, domain) for domain in _ACTIVE_COUNTERS}
+    scopes["climate"] = _status_scope(favorite_entities, "climate")
     temperatures: list[float] = []
     humidities: list[float] = []
     alarm_state: str | None = None
@@ -140,7 +191,8 @@ def _collect_entity_stats(
         if is_offline_entity(entity_id, state):
             stats["unavailable_entities"] += 1
             offline_devices.add(device_key(entity_id, attrs))
-        alarm = _count_domain_state(stats, domain, state, attrs)
+        scope = scopes.get(domain)
+        alarm = _count_domain_state(stats, domain, state, attrs, in_scope=scope is None or entity_id in scope)
         if alarm and alarm_state is None:
             alarm_state = alarm
         _collect_climate_values(temperatures, humidities, domain, state, attrs)
@@ -610,6 +662,10 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         """全屋整体状态概览：模式 / 开关统计 / 平均温湿度 / 安防 / 今日用电。
 
         只统计当前身份可见的实体（读路径 ACL），避免受限账号借状态概览窥探其它房间。
+
+        控制类计数（灯 / 开关 / 窗帘 / 门锁 / 媒体）与离线台数都按**常用设备快捷组**
+        的范围统计 —— 那是用户眼前那块界面上的数字，两者必须一致（见
+        `_collect_entity_stats` 与 `_status_scope` 的注释）。
         """
         try:
             try:
@@ -629,7 +685,14 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
                 and entity.get("entity_id")
                 and self._may_read(str(entity["entity_id"]), actor)
             ]
-            stats, temperatures, humidities, alarm_state = _collect_entity_stats(entities)
+            # 常用设备配置：读不出来就退化为「全屋该域」统计，不要让概览整体失败。
+            try:
+                layout = await self._read_layout()
+                favorite_entities = (layout or {}).get("favoriteEntities")
+            except Exception as exc:
+                logger.debug("状态概览读取常用设备配置失败: %s", _error_message(exc))
+                favorite_entities = None
+            stats, temperatures, humidities, alarm_state = _collect_entity_stats(entities, favorite_entities)
 
             energy_today: float | None = None
             if self._session_factory is not None:

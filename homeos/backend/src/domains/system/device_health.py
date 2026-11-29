@@ -17,6 +17,49 @@ SAMPLE_PER_DOMAIN = 1
 #: 唯一算「离线」的状态。``unknown`` 不算：它是「还没有状态」，不是「联系不上」。
 OFFLINE_STATES: frozenset[str] = frozenset({"unavailable"})
 
+#: 计入「全屋状态」的设备域白名单。
+#:
+#: **必须与前端 `kernel/device-group.ts` 的 `DOMAIN_LIST` 逐项相同** —— 它是常用设备
+#: 快捷组、离线弹窗、首页角标共用的范围。两边一旦不一致，同一份状态数据就会给出两个
+#: 数（实测发生过：快捷组角标写「离线 7」，智能管家说「16 台设备离线」，差值来自这里的
+#: `device_tracker` 与噪声传感器）。
+#:
+#: 刻意**不含** `device_tracker`：手机 / 人离开家时它本来就会 unavailable，那是正常状态，
+#: 不是设备故障，计进「离线」只会让数字虚高。
+STATUS_DOMAINS: frozenset[str] = frozenset(
+    {
+        "light",
+        "switch",
+        "sensor",
+        "binary_sensor",
+        "climate",
+        "lock",
+        "cover",
+        "fan",
+        "water_heater",
+        "vacuum",
+        "camera",
+        "media_player",
+    }
+)
+
+#: 「监控类噪声实体」的 ID 片段，与前端 `MONITORED_ENTITY_IDS` 同表。
+#:
+#: 这些是设备自身的诊断读数（耗电、运行时长、CPU、内存、版本、IP、计数），它们的
+#: unavailable 通常与设备是否可操作无关（例如某台路由器不再上报 `_uptime`），
+#: 计进「离线设备」会把一台好设备标成离线。
+MONITORED_ENTITY_FRAGMENTS: tuple[str, ...] = (
+    "_consumption",
+    "_uptime",
+    "_cpu_",
+    "_memory_",
+    "_version",
+    "_ip_",
+    "_monitor",
+    "_num",
+    "_count",
+)
+
 
 def device_key(entity_id: str, attributes: dict[str, Any] | None) -> str:
     """离线聚合键：优先设备归属，没有则退化为实体本身。
@@ -34,28 +77,37 @@ def device_key(entity_id: str, attributes: dict[str, Any] | None) -> str:
     return device_id or entity_id
 
 
+def is_monitored_noise(entity_id: str) -> bool:
+    """是否是「监控类噪声实体」（设备自身诊断读数，见 `MONITORED_ENTITY_FRAGMENTS`）。"""
+    lower = entity_id.lower()
+    return any(fragment in lower for fragment in MONITORED_ENTITY_FRAGMENTS)
+
+
 def is_offline_entity(entity_id: str, state: Any) -> bool:
     """该实体是否计入「离线设备」统计。
 
-    三条判据缺一不可（与 ``DeviceHealthService.get_summary`` 完全同源）：
+    四条判据缺一不可，与前端 `listOfflineOtherEntityIds` 完全同源：
 
-    1. 状态是 ``unavailable`` —— ``unknown`` **不算**：它是「还没有过状态」，
+    1. 有 ``entity_id``；
+    2. 状态是 ``unavailable`` —— ``unknown`` **不算**：它是「还没有过状态」，
        常见于从未联动的模板 / 逻辑实体，把它们算进来会凭空多出上百台「离线设备」；
-    2. 属于与「物理在线」有关的域 —— ``NON_DEVICE_DOMAINS`` 里的自动化 / 场景 /
-       input_* / weather / person 之类没有网络连接语义；
-    3. 有 ``entity_id``。
+    3. 域在 `STATUS_DOMAINS` 白名单内（与快捷组同一批域，不含 device_tracker）；
+    4. 不是监控类噪声实体（`is_monitored_noise`）。
     """
     if not entity_id:
         return False
     if str(state or "").lower() not in OFFLINE_STATES:
         return False
-    return get_entity_domain(entity_id) not in NON_DEVICE_DOMAINS
+    if get_entity_domain(entity_id) not in STATUS_DOMAINS:
+        return False
+    return not is_monitored_noise(entity_id)
 
 
 #: 逻辑实体：没有「在线 / 离线」语义，不参与设备健康统计。
 #:
-#: 判据是「这个东西有没有物理对应或网络连接」。``sensor`` / ``binary_sensor`` **保留**：
-#: 它们是设备的观测面，掉线通常意味着设备本身不可达，属于本面板要回答的问题。
+#: 判据是「这个东西有没有物理对应或网络连接」。``STATUS_DOMAINS`` 是白名单，
+#: 本集合里的域天然不在其中；保留它是因为前端同一份表也用于电池 / 设备分组的过滤，
+#: 而这里需要把「为什么这些域被排除」写清楚。
 NON_DEVICE_DOMAINS: frozenset[str] = frozenset(
     {
         "scene",
@@ -216,11 +268,14 @@ class DeviceHealthService:
 
 
 __all__ = [
+    "MONITORED_ENTITY_FRAGMENTS",
     "NON_DEVICE_DOMAINS",
     "OFFLINE_STATES",
     "SAMPLE_LIMIT",
     "SAMPLE_PER_DOMAIN",
+    "STATUS_DOMAINS",
     "DeviceHealthService",
     "device_key",
+    "is_monitored_noise",
     "is_offline_entity",
 ]

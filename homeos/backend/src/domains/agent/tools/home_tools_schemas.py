@@ -179,9 +179,12 @@ def _status_and_scene_schemas() -> list[LlmToolSchema]:
                 "门窗/窗帘状态、安防状态、平均温湿度、今日用电，以及是否有人在家、"
                 '在家几人、哪些房间有人。当用户问"家里现在什么状态"'
                 '"整体情况怎么样""家里有没有异常""家里有人吗""哪个房间有人"时使用。无需参数。\n'
-                "返回里 `unavailable` 是**离线设备台数**（已按设备归组，不是实体条数），"
-                '回答时要说「N 台设备离线」；`unavailable_entities` 是同一批设备涉及的实体条数，'
-                "仅在用户追问细节时才提，不要拿它当台数。"
+                "返回里的控制类计数（lights_on / switches_on / covers_open / locks_unlocked / "
+                "media_playing / fans_on / climate_on）只统计**常用设备**里配置的实体，"
+                "与首页快捷组角标同口径；未配置的类别按全屋统计。\n"
+                "`unavailable` 是**离线设备台数**（按设备归组，不含 device_tracker 与设备自身的"
+                '诊断读数），回答时要说「N 台设备离线」；`unavailable_entities` 是同一批设备涉及的'
+                "实体条数，仅在用户追问细节时才提，不要拿它当台数。"
             ),
             parameters={"type": "object", "properties": {}},
         ),

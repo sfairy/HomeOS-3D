@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -11,9 +12,11 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from homeos.backend.src.domains.system.device_health import (
+    MONITORED_ENTITY_FRAGMENTS,
     NON_DEVICE_DOMAINS,
     OFFLINE_STATES,
     SAMPLE_LIMIT,
+    STATUS_DOMAINS,
     DeviceHealthService,
     device_key,
     is_offline_entity,
@@ -262,6 +265,59 @@ def test_logic_entities_do_not_inflate_device_count() -> None:
     check("逻辑实体被排除后设备数仍为 1", offline["count"] == 1, f"count={offline['count']}")
 
 
+def test_status_scope_excludes_trackers_and_noise() -> None:
+    """`device_tracker` 与监控噪声实体不算「离线设备」。
+
+    前者是手机 / 人离开家的正常态，后者是设备自身的诊断读数（运行时长 / CPU / 计数）——
+    把它们计进「离线」会让数字虚高，用户看到的就是快捷组角标 7、管家说 16。
+    """
+    entities = [
+        entity("device_tracker.phone", "unavailable"),
+        entity("sensor.router_uptime", "unavailable"),
+        entity("sensor.tv_consumption", "unavailable"),
+        entity("sensor.plug_num", "unavailable"),
+        entity("sensor.temp", "unavailable"),
+    ]
+    offline = summary(entities)["offline"]
+    check("只保留真正的传感器", offline["count"] == 1, f"count={offline['count']}")
+    check(
+        "采样里只剩 sensor.temp",
+        [item["entityId"] for item in offline["samples"]] == ["sensor.temp"],
+        str(offline["samples"]),
+    )
+
+
+def test_scope_parity_with_frontend() -> None:
+    """域白名单与噪声片段必须与前端 `kernel/device-group.ts` 逐项相等。
+
+    这两张表决定「离线 7」这个数字。两边各改一边就会分叉，而分叉的表现是
+    「快捷组角标与管家 / 诊断页给出两个数」—— 用户没法判断哪个是真的。
+    """
+    frontend = Path(__file__).resolve().parents[3] / 'homeos/frontend/src/kernel/device-group.ts'
+    if not frontend.exists():  # 只检出后端时跳过
+        return
+    source = frontend.read_text(encoding='utf-8')
+
+    def exported_strings(name: str) -> list[str]:
+        match = re.search(rf'export const {name}\s*=\s*\[(.*?)\]', source, re.DOTALL)
+        if not match:
+            raise AssertionError(f'前端 {name} 未找到')
+        return re.findall(r"['\"]([^'\"]+)['\"]", match.group(1))
+
+    frontend_domains = set(exported_strings('DOMAIN_LIST'))
+    frontend_noise = tuple(exported_strings('MONITORED_ENTITY_IDS'))
+    check(
+        'STATUS_DOMAINS 与前端 DOMAIN_LIST 一致',
+        set(STATUS_DOMAINS) == frontend_domains,
+        f'后端独有={set(STATUS_DOMAINS) - frontend_domains} 前端独有={frontend_domains - set(STATUS_DOMAINS)}',
+    )
+    check(
+        'MONITORED_ENTITY_FRAGMENTS 与前端 MONITORED_ENTITY_IDS 一致',
+        tuple(MONITORED_ENTITY_FRAGMENTS) == frontend_noise,
+        f'{MONITORED_ENTITY_FRAGMENTS} vs {frontend_noise}',
+    )
+
+
 def test_shared_helpers_match_service() -> None:
     """公开的 `is_offline_entity` / `device_key` 必须与服务内部口径逐条一致。
 
@@ -293,6 +349,34 @@ def test_shared_helpers_match_service() -> None:
     check("服务与公开 helper 设备数一致", service_devices == helper_devices == 2, f"{service_devices} vs {helper_devices}")
 
 
+def test_agent_status_uses_favorite_scope() -> None:
+    """管家的控制类计数必须按「常用设备」范围，与快捷组角标同一批实体。
+
+    这是「管家说 4 盏灯、角标说 2 盏」的直接防线：用户配了 22 盏常用灯、其中 2 盏开着，
+    全屋另有 2 盏没配进来的灯也开着 —— 角标写 2，管家也必须写 2。
+    """
+    from homeos.backend.src.domains.agent.tools.home_tools_entities import _collect_entity_stats
+
+    favorites = {'light': ['light.a', 'light.b'], 'switch': ['switch.x']}
+    entities = [
+        entity('light.a', 'on'),
+        entity('light.b', 'on'),
+        entity('light.c', 'on'),
+        entity('light.d', 'on'),
+        entity('switch.x', 'on', device_id='dev-1'),
+        entity('switch.y', 'on', device_id='dev-2'),
+    ]
+    stats, *_ = _collect_entity_stats(entities, favorites)
+    check('灯光只数常用设备里的', stats['lights_on'] == 2, f"lights_on={stats['lights_on']}")
+    check('开关只数常用设备里的', stats['switches_on'] == 1, f"switches_on={stats['switches_on']}")
+
+    # 没配常用设备时退化为全屋该域统计（与前端 resolveDeviceGroupEntityIds 的兜底一致）
+    fallback, *_ = _collect_entity_stats(entities, None)
+    check('未配置常用设备时按全屋统计', fallback['lights_on'] == 4, f"lights_on={fallback['lights_on']}")
+    empty_fav, *_ = _collect_entity_stats(entities, {'light': []})
+    check('空数组等同未配置', empty_fav['lights_on'] == 4, f"lights_on={empty_fav['lights_on']}")
+
+
 def main() -> int:
     test_unknown_is_not_offline()
     test_logic_entities_excluded()
@@ -307,7 +391,10 @@ def main() -> int:
     test_device_count_across_many_devices()
     test_entities_without_device_id_count_separately()
     test_logic_entities_do_not_inflate_device_count()
+    test_status_scope_excludes_trackers_and_noise()
+    test_scope_parity_with_frontend()
     test_shared_helpers_match_service()
+    test_agent_status_uses_favorite_scope()
     print(f"设备健康自检通过：{len(CHECKS)} 项")
     return 0
 
