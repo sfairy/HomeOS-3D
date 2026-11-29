@@ -117,28 +117,35 @@ def test_month_scope_reset_counts_new_value() -> None:
     check("复位次日恢复差分", by_date["2026-02-02"] == 12.0, str(by_date))
 
 
-def test_guard_hourly_drops_rejected_day() -> None:
-    day_totals = {
-        ("sensor.ele", "2026-01-01"): {"kwh": 2.0, "count": 4},
-        ("sensor.ele", "2026-01-02"): {"kwh": 3000.0, "count": 1},
-    }
-    accepted = {("sensor.ele", "2026-01-01"): day_totals[("sensor.ele", "2026-01-01")]}
+def test_guard_hourly_prunes_only_excess() -> None:
+    """被拒日只剪掉超量部分，同日正常小时必须保留。
+
+    异常跳变只落在**一个**小时里；整日全扔会让同日其它小时的用电从峰谷计价里
+    凭空消失（表现为「那天峰段电费莫名偏低」）。
+    """
+    accepted = {("sensor.ele", "2026-01-01"): {"kwh": 2.0, "count": 4}}
     hour_totals = {
         ("sensor.ele", "2026-01-01 10"): {"kwh": 1.0, "count": 2},
         ("sensor.ele", "2026-01-01 11"): {"kwh": 1.0, "count": 2},
+        # 异常日：03 点那一桶是幻影电量，其余小时真实。
         ("sensor.ele", "2026-01-02 03"): {"kwh": 3000.0, "count": 1},
+        ("sensor.ele", "2026-01-02 10"): {"kwh": 2.0, "count": 2},
+        ("sensor.ele", "2026-01-02 11"): {"kwh": 3.0, "count": 2},
     }
-    kept = _guard_hourly_rows(day_totals, accepted, hour_totals)
-    check("被拒日的全部小时桶被丢弃", ("sensor.ele", "2026-01-02 03") not in kept, str(kept))
-    check("放行日的小时桶保留", len(kept) == 2, str(kept))
-    check("保留的桶数值不变", kept[("sensor.ele", "2026-01-01 10")]["kwh"] == 1.0)
+    caps = {("sensor.ele", "2026-01-02"): 300.0}
+    kept = _guard_hourly_rows(accepted, hour_totals, caps)
+    check("幻影小时桶被剪掉", ("sensor.ele", "2026-01-02 03") not in kept, str(kept))
+    check("同日正常小时保留", ("sensor.ele", "2026-01-02 10") in kept, str(kept))
+    check("同日正常小时保留（2）", ("sensor.ele", "2026-01-02 11") in kept, str(kept))
+    check("放行日不受影响", ("sensor.ele", "2026-01-01 10") in kept, str(kept))
+    check("剪完不超上限", sum(v["kwh"] for k, v in kept.items() if k[1].startswith("2026-01-02")) <= 300.0)
 
 
 def test_guard_hourly_noop_when_all_accepted() -> None:
-    day_totals = {("sensor.ele", "2026-01-01"): {"kwh": 2.0, "count": 4}}
+    accepted = {("sensor.ele", "2026-01-01"): {"kwh": 2.0, "count": 4}}
     hour_totals = {("sensor.ele", "2026-01-01 10"): {"kwh": 1.0, "count": 2}}
-    kept = _guard_hourly_rows(day_totals, dict(day_totals), hour_totals)
-    check("全部放行时小时桶原样保留", kept == hour_totals, str(kept))
+    kept = _guard_hourly_rows(accepted, hour_totals, {})
+    check("没有异常日时小时桶原样保留", kept == hour_totals, str(kept))
     check("空输入不抛错", _guard_hourly_rows({}, {}, {}) == {})
 
 
@@ -163,7 +170,7 @@ def main() -> int:
     test_day_scope_readings_are_not_double_diffed()
     test_total_scope_still_diffs()
     test_month_scope_reset_counts_new_value()
-    test_guard_hourly_drops_rejected_day()
+    test_guard_hourly_prunes_only_excess()
     test_guard_hourly_noop_when_all_accepted()
     test_direct_grain_entities_from_bindings()
     print(f"能耗报表口径与小时桶护栏自检通过：{len(CHECKS)} 项")

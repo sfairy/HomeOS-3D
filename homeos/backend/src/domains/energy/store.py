@@ -28,7 +28,13 @@ from .aggregate import (
     _register_backfill_candidates,
     accumulate_energy_totals,
 )
-from .guard import drop_implausible_days, is_implausible_day, is_implausible_month, load_day_peers
+from .guard import (
+    drop_implausible_days,
+    implausible_day_limit,
+    is_implausible_day,
+    is_implausible_month,
+    load_day_peers,
+)
 from .units import unit_for_entity
 from ..client_power.energy_meter import normalize_meter_scope
 from ..logs.event_log_report import _resolve_ops_timezone_name
@@ -144,7 +150,7 @@ class EnergyStoreMixin:
             _register_energy_candidates(session, energy_ids)
             daily_rows = _load_daily_rows(session, day_totals)
             monthly_rows = _load_monthly_rows(session, month_totals)
-            accepted, rejected = _guard_realtime_days(session, day_totals, daily_rows)
+            accepted, rejected, caps = _guard_realtime_days(session, day_totals, daily_rows)
             _write_daily_rows(session, accepted, daily_rows)
             monthly_totals = _guard_month_readings(session, month_totals)
             _write_monthly_rows(session, monthly_totals, monthly_rows, rejected)
@@ -152,7 +158,7 @@ class EnergyStoreMixin:
             # 且**不受**月度护栏影响（护栏判的是「整月总量跳变」，与小时无关）。
             # 但它必须跟随**日护栏**：同一笔读数跳变同时进了日桶和小时桶，只拦日行会让
             # 那笔假电量继续留在小时表里，而峰谷计价优先用小时行 → 「本月电费」照样放大。
-            _write_hourly_rows(session, _guard_hourly_rows(day_totals, accepted, hour_totals))
+            _write_hourly_rows(session, _guard_hourly_rows(accepted, hour_totals, caps))
             session.commit()
 
     # ---- 能耗历史回填 ----
@@ -377,29 +383,47 @@ def _load_monthly_rows(
 
 
 def _guard_hourly_rows(
-    day_totals: dict[tuple[str, str], dict[str, Any]],
     accepted: dict[tuple[str, str], dict[str, Any]],
     hour_totals: dict[tuple[str, str], dict[str, Any]],
+    caps: dict[tuple[str, str], float],
 ) -> dict[tuple[str, str], dict[str, Any]]:
-    """把被日护栏拒绝的那一天的小时桶一并丢弃。
+    """剪掉被日护栏判为异常的那一天的**超出部分**，保留同日的真实小时。
 
-    同一个读数跳变同时进了日桶与小时桶：日行被拒说明「那天的读数不可信」，那么那天
-    派生出的所有小时桶同样不可信。小时键是 ``"YYYY-MM-DD HH"``，取前 10 位即日键。
+    同一个读数跳变同时进了日桶与小时桶：日行被拒说明那天的总量不可信，但异常只集中
+    在**一个**小时里（读数到达的那一小时）。整日全扔会让同日其它正常小时从峰谷计价里
+    凭空消失（实测表现为「那天峰段电费莫名偏低」）。这里按小时从大到小剪，直到该日
+    剩余小时总量不超过 ``caps`` 给出的可信上限 —— 剪掉的正好是那笔幻影电量。
+
+    小时键是 ``"YYYY-MM-DD HH"``，取前 10 位即日键。
     """
-    if not day_totals or not hour_totals:
+    if not hour_totals or not caps:
         return hour_totals
-    rejected_days = {key for key in day_totals if key not in accepted}
-    if not rejected_days:
-        return hour_totals
-    kept: dict[tuple[str, str], dict[str, Any]] = {}
-    dropped = 0
+    # 按日聚拢，便于逐日决定剪多少。
+    by_day: dict[tuple[str, str], list[tuple[str, float]]] = {}
     for (entity_id, hour), value in hour_totals.items():
-        if (entity_id, hour[:10]) in rejected_days:
-            dropped += 1
+        by_day.setdefault((entity_id, hour[:10]), []).append((hour, float(value.get("kwh") or 0.0)))
+
+    drop_hours: set[tuple[str, str]] = set()
+    for day_key, entries in by_day.items():
+        cap = caps.get(day_key)
+        if cap is None:
             continue
-        kept[(entity_id, hour)] = value
-    if dropped:
-        logger.warning("能耗：同步丢弃 %s 个与异常日同批的小时桶（避免峰谷计价被放大）", dropped)
+        total = sum(kwh for _, kwh in entries)
+        if total <= cap:
+            continue
+        excess = total - max(0.0, cap)
+        # 从最大的小时开始剪，剪够 excess 即停（不会碰剩下的正常小时）。
+        for hour, kwh in sorted(entries, key=lambda item: item[1], reverse=True):
+            if excess <= 0:
+                break
+            # 保留这一小时里「原本可能真实」的部分？不做部分保留：小时桶只服务峰谷计价，
+            # 半个小时的电量没有可信的时段归属，剪掉整桶比编一个数字更诚实。
+            drop_hours.add((day_key[0], hour))
+            excess -= kwh
+    if not drop_hours:
+        return hour_totals
+    kept = {key: value for key, value in hour_totals.items() if key not in drop_hours}
+    logger.warning("能耗：从异常日剪掉 %s 个超量小时桶（保留同日正常小时）", len(drop_hours))
     return kept
 
 
@@ -407,20 +431,28 @@ def _guard_realtime_days(
     session: Any,
     day_totals: dict[tuple[str, str], dict[str, Any]],
     daily_rows: dict[tuple[Any, Any], EnergyUsageDaily],
-) -> tuple[dict[tuple[str, str], dict[str, Any]], dict[tuple[str, str], float]]:
+) -> tuple[
+    dict[tuple[str, str], dict[str, Any]],
+    dict[tuple[str, str], float],
+    dict[tuple[str, str], float],
+]:
     """数量级护栏：把「当天累计」推到中位数 × 20 且 > 300 kWh 的增量丢掉。
 
     日/月两档来自同一条读数跳变：日行被丢弃后，月行必须把同一笔增量扣掉，
     否则「日表干净、月表 4398」—— 实测过这个组合。
-    返回（放行的日行, 按月份累计的被丢弃增量）。
+
+    返回（放行的日行, 按月份累计的被丢弃增量, 被拒日的可信上限）。第三项给小时桶用：
+    只剪掉超出的部分，而不是把那天的小时全扔。
     """
     peers = load_day_peers(session, {entity_id for entity_id, _ in day_totals}, exclude_days=set(day_totals))
     accepted: dict[tuple[str, str], dict[str, Any]] = {}
     rejected: dict[tuple[str, str], float] = {}
+    caps: dict[tuple[str, str], float] = {}
     for (entity_id, day), value in day_totals.items():
         row = daily_rows.get((entity_id, day))
         candidate = _day_candidate(value, row)
-        if not is_implausible_day(candidate, peers.get(entity_id, [])):
+        entity_peers = peers.get(entity_id, [])
+        if not is_implausible_day(candidate, entity_peers):
             accepted[(entity_id, day)] = value
             continue
         logger.warning(
@@ -429,10 +461,11 @@ def _guard_realtime_days(
             day,
             candidate,
         )
+        caps[(entity_id, day)] = implausible_day_limit(entity_peers)
         if value.get("mode") != "reading":
             month_key = (entity_id, day[:7])
             rejected[month_key] = rejected.get(month_key, 0.0) + float(value["kwh"])
-    return accepted, rejected
+    return accepted, rejected, caps
 
 
 def _day_candidate(value: dict[str, Any], row: EnergyUsageDaily | None) -> float:

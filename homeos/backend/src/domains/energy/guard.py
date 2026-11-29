@@ -51,6 +51,7 @@ __all__ = [
     "MIN_IMPLAUSIBLE_MONTH_GAP",
     "NO_BASELINE_FACTOR",
     "drop_implausible_days",
+    "implausible_day_limit",
     "is_billing_snapshot_entity",
     "is_implausible_day",
     "is_implausible_month",
@@ -63,6 +64,20 @@ def peer_baseline(values: list[float] | tuple[float, ...]) -> float:
     """同实体日用量基线：忽略 0 与负数后取中位数（无样本时为 0）。"""
     cleaned = [float(value) for value in values if value is not None and float(value) > 0]
     return float(median(cleaned)) if cleaned else 0.0
+
+
+def implausible_day_limit(peers: list[float] | tuple[float, ...] = ()) -> float:
+    """单日用量的「可信上限」（超过即判为异常跳变）。
+
+    抽出来是给**已判为异常的那一天**用的：日行被丢弃后，小时桶不能整日全扔 ——
+    同日其它小时可能是真实用量，全扔会让峰谷计价凭空少一段。调用方拿这个上限，
+    只剪掉超出的部分。
+    """
+    cleaned = [float(item) for item in peers if item is not None and float(item) > 0]
+    baseline = peer_baseline(cleaned)
+    if len(cleaned) < MIN_BASELINE_SAMPLES or baseline <= 0:
+        return MIN_IMPLAUSIBLE_KWH * NO_BASELINE_FACTOR
+    return max(MIN_IMPLAUSIBLE_KWH, baseline * IMPLAUSIBLE_RATIO)
 
 
 def is_implausible_day(value: float, peers: list[float] | tuple[float, ...] = ()) -> bool:
@@ -78,13 +93,8 @@ def is_implausible_day(value: float, peers: list[float] | tuple[float, ...] = ()
         return False
     if value < MIN_IMPLAUSIBLE_KWH:
         return False
-    cleaned = [float(item) for item in peers if item is not None and float(item) > 0]
-    baseline = peer_baseline(cleaned)
-    if len(cleaned) < MIN_BASELINE_SAMPLES or baseline <= 0:
-        # 删掉一条真实用量永远补不回来；漏放一条跳变还有月读数护栏兜底。
-        return float(value) > MIN_IMPLAUSIBLE_KWH * NO_BASELINE_FACTOR
-    limit = max(MIN_IMPLAUSIBLE_KWH, baseline * IMPLAUSIBLE_RATIO)
-    return float(value) > limit
+    # 删掉一条真实用量永远补不回来；漏放一条跳变还有月读数护栏兜底。
+    return float(value) > implausible_day_limit(peers)
 
 
 def is_implausible_month(value: float, baseline: float) -> bool:
