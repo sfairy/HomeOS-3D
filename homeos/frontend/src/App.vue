@@ -76,7 +76,14 @@ import VPromptModal from '@/kernel/ui/primitives/VPromptModal.vue'
 import VNotification from '@/kernel/ui/primitives/VNotification.vue'
 import LandscapePrompt from '@/app/shell/LandscapePrompt.vue'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
-import { applyPageAssets, listManagedStylesheets, PAGE_ASSETS } from '@/studio/index'
+import {
+  applyPageAssets,
+  arePageStylesheetsReady,
+  listManagedStylesheets,
+  PAGE_ASSETS,
+  stagePageStylesheets,
+  whenStylesheetsApplied,
+} from '@/studio/index'
 
 const LicenseRecoveryView = defineAsyncComponent(() => import('@/features/auth/views/LicenseRecoveryView.vue'))
 const MediaPlayerModal = defineAsyncComponent(() =>
@@ -139,11 +146,25 @@ const STUDIO_CREATOR_ROUTES = new Set(['studio', 'studio-editor'])
     同名会让整屏换页的「绝对定位 + 横向位移」泄漏到组件内的淡入淡出元素上。 */
 const routeTransitionName = ref('route-fade')
 
-const removeRouteTransitionGuard = router.beforeEach((to, from) => {
+const removeRouteTransitionGuard = router.beforeEach(async (to, from) => {
   const toName = String(to.name ?? '')
   const fromName = String(from.name ?? '')
   const involvesCreator = STUDIO_CREATOR_ROUTES.has(toName) || STUDIO_CREATOR_ROUTES.has(fromName)
   routeTransitionName.value = involvesCreator ? 'route-cut' : 'route-fade'
+  /**
+   * 创作面换页前，把目标页的样式表**预装**进 `<head>`（`media="not all"`：下载并解析，
+   * 但不参与当前页面层叠，用户仍看着完整的上一页）。
+   *
+   * 换页时 `applyStylesheets` 只需把 `media` 翻回 `all`（同步、零请求），新页面第一帧就是
+   * 完整样式。这样一来「等样式」发生在**旧页面还看得见**的时候，不需要靠遮罩去挡，
+   * 也就没有「先黑一下 / 先无样式一下」。
+   *
+   * 超时（默认 1.5s）就照常换页，由 `swapCreatorPageAssets` 的闸门兜底 ——
+   * 慢网络下最多是多等一会儿，不会把导航卡死。
+   */
+  if (involvesCreator && from.name) {
+    await stagePageStylesheets(to.meta?.assets)
+  }
 })
 onBeforeUnmount(removeRouteTransitionGuard)
 
@@ -221,6 +242,46 @@ function flushDeferredPageAssets() {
   applyPageAssets(resolveRoutePageAssets())
 }
 
+/**
+ * 创作面瞬时换页的「显影闸门」令牌：快速连点换页时只让最后一轮收敛生效。
+ */
+let pageAssetsGateToken = 0
+
+/**
+ * 创作面瞬时换页的**兜底**显影闸门：只有「预装没赶上」时才走这里。
+ *
+ * 正常路径见下面的 watcher：守卫里已经把目标页样式预装并解析完，换装只是一次 `media`
+ * 翻转。走到这个函数说明预装超时（慢网络 / 首访）或本次导航没有守卫预装的机会 ——
+ * 此时运行时插入的 `<link rel=stylesheet>` 尚未就绪，而它**不阻塞绘制**：不遮住的话
+ * 浏览器会拿 spa-shell 的裸样式把新页面画出来（标题变 Times、面板塌成一列），等 CSS
+ * 到了再重排一次，就是「切换瞬间页面没样式」。所以这里先遮住内容，解析完再显影。
+ *
+ * 顺序不能换：先挂 `data-page-assets-pending` 遮住内容，再在**同一个同步块**里换装，
+ * 中间任何一次绘制都被遮住；解析完（或超时兜底）再摘属性显影。
+ */
+async function swapCreatorPageAssets(nextAssets) {
+  const token = ++pageAssetsGateToken
+  const root = typeof document !== 'undefined' ? document.documentElement : null
+  if (root) {
+    // 闸门期间整块路由内容不可见，露出来的是 <html> 的底色。直接用它自己的 #050912 会
+    // 在「深色户型图 → 浅色编辑器」时闪一下黑；换成目标页自己的 themeColor，这一瞬就像
+    // 一次干净的换页底色，而不是「页面坏了」。
+    root.style.setProperty('--page-swap-bg', nextAssets.themeColor || '#050912')
+    root.dataset.pageAssetsPending = '1'
+  }
+  try {
+    applyPageAssets(nextAssets)
+    await whenStylesheetsApplied(nextAssets.stylesheets)
+  } finally {
+    // 兜底也要摘：这个属性一旦留在 <html> 上，整块路由内容就一直是 visibility:hidden，
+    // 页面等于打不开。令牌不匹配说明后面又发起了一次换装，交给那一次收尾。
+    if (token === pageAssetsGateToken && root) {
+      delete root.dataset.pageAssetsPending
+      root.style.removeProperty('--page-swap-bg')
+    }
+  }
+}
+
 watch(
   () => route.name,
   () => {
@@ -257,6 +318,18 @@ watch(
     }
 
     pageAssetsFlushPending = false
+    // 创作面（route-cut）没有滑动动画遮住换装。
+    if (routeTransitionName.value === 'route-cut') {
+      // 守卫里已经预装并解析完（`media="not all"`）：这次换装只是把 media 翻回 all +
+      // 摘旧表，同一个同步块完成 —— 新页面第一帧就是完整样式，既不用遮罩也没有空档。
+      if (arePageStylesheetsReady(nextAssets)) {
+        applyPageAssets(nextAssets)
+        return
+      }
+      // 兜底：预装超时或直接落在这一页（没有守卫预装的机会）。用显影闸门挡住半成品。
+      void swapCreatorPageAssets(nextAssets)
+      return
+    }
     applyPageAssets(nextAssets)
   },
   { immediate: true },

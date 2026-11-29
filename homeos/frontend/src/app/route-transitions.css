@@ -38,6 +38,25 @@
   display: none !important;
 }
 
+/**
+ * 创作面样式换装的**兜底**闸门（`App.vue` 的 `swapCreatorPageAssets`）。
+ *
+ * 正常路径不经过这里：守卫把目标页样式以 `media="not all"` 预装并解析完，换装只是把
+ * `media` 翻回 `all`，不存在无样式帧。只有预装超时（慢网络 / 首访）才会走到闸门 ——
+ * 那时运行时插入的 `<link rel=stylesheet>` 尚未就绪，而它不阻塞绘制，新页面会被
+ * spa-shell 的裸样式画出来。pending 期间整块路由内容不可见，样式就绪后再一次性显影。
+ *
+ * 属性挂在 `<html>` 而不是根 div 上：离开页与进场页是两个兄弟节点，必须一起遮住。
+ */
+html[data-page-assets-pending] .route-transition-root {
+  visibility: hidden;
+}
+
+/* 闸门期间露出的底色：由 App.vue 按目标页 themeColor 写入，避免「深→浅」换页闪黑。 */
+html[data-page-assets-pending] {
+  background: var(--page-swap-bg, #050912);
+}
+
 .route-transition-root {
   width: 100%;
 }

@@ -127,6 +127,15 @@ const MANAGED_ATTR = 'data-spa-managed'
  * 变成一条独立样式表而改变层叠顺序。
  */
 const PRELOAD_ATTR = 'data-spa-preload'
+
+/**
+ * 「预装但未生效」的样式表标记（见 {@link stagePageStylesheets}）。
+ *
+ * 这类 `<link>` 用 `media="not all"` 挂在 `<head>` 里：请求会发出、规则会解析，
+ * 但因为媒体条件永不匹配，**不参与当前页面的层叠**。换页时只需把 `media` 翻回 `all`，
+ * 新页面从第一帧起就是带样式的 —— 既没有「无样式首帧」，也不需要靠遮罩去挡。
+ */
+const STAGED_ATTR = 'data-spa-staged'
 // 用 href 匹配而不是全等：入口里的 href 可能带查询串（构建期补的 `?v=`）或片段，
 // 全等匹配会落空。包含匹配把受管样式表锚定在 SPA 外壳样式之后，两种环境下顺序都成立。
 const ANCHOR_SELECTOR = 'link[href*="/static/spa-shell.css"]'
@@ -256,6 +265,12 @@ function applyStylesheets(urls: readonly string[]): void {
       // 相对路径比对）下一轮全部落空 —— 表会被判成「不在期望集合里」反复摘掉重挂。
       el.setAttribute('href', href)
     }
+    // 守卫里预装过的那张：把 `media` 翻回 `all` 就生效。此刻它早已下载并解析完，
+    // 这次翻转不触发请求、不触发重新下载，只是一次样式重算。
+    if (el.hasAttribute(STAGED_ATTR)) {
+      el.media = 'all'
+      el.removeAttribute(STAGED_ATTR)
+    }
     cursor = placeManagedStylesheet(el, cursor)
   }
 }
@@ -339,15 +354,57 @@ export function applyPageAssets(assets: PageAssets | undefined, options?: ApplyP
  */
 const STYLES_READY_TIMEOUT_MS = 400
 
-/** 一张样式表是否已经可用（`sheet` 非空 = 已下载并解析完）。 */
+/**
+ * 换页闸门等样式就绪的硬上限。
+ *
+ * 比入户页的 400ms 宽：创作面两套表各自带 `@import` 链（图标字体 / 主题令牌 / 控件），
+ * 冷缓存下等于要等两轮请求。上限必须盖得住这个窗口 —— 之前用 400ms，实测在限速下
+ * 闸门提前放开，页面带着「有布局、没图标没配色」的半成品画出来，正是要修的症状。
+ * 超时仍然显影：宁可闪一下，也不能让整页一直黑着。
+ */
+const PAGE_SWAP_STYLES_TIMEOUT_MS = 1500
+
+/** 一张样式表是否已经可用（`sheet` 非空 **且** 它 `@import` 的子表也全部解析完）。 */
 function isStylesheetReady(el: HTMLLinkElement): boolean {
   // 跨源样式表的 `sheet` 会受 CORS 限制读不到，但同源站点（/static/…）能读到；
   // 读不到也当作「浏览器已经处理过这张表」，避免在 CORS 场景下白等 400ms。
   try {
-    return el.sheet !== null
+    return sheetIsFullyLoaded(el.sheet)
   } catch {
     return true
   }
+}
+
+/**
+ * 一张（含 `@import` 链的）样式表是否**整棵**都已完成下载与解析。
+ *
+ * 这是「切换瞬间没样式」的真正开关：`link.sheet` 在**顶层表**解析完的那一刻就非空，
+ * 而 `studio.css` / `app.css` / `renderer.css` 开头都带 `@import`（图标字体
+ * `ui-icons.css`、主题令牌 `natural-theme.css`、`controls.css` …）。那些子表是**另一次
+ * 请求**，晚几十~几百毫秒才落地。
+ *
+ * 只判 `el.sheet` 的后果是实测可复现的：可见帧里 `studio.css` 已有 1133 条规则，但
+ * `ui-icons.css` / `natural-theme.css` 还是空的 —— 页面「有布局、没图标、没配色」，
+ * 肉眼就是「没样式」，随后再闪一下补齐。所以这里要顺着 `CSSImportRule.styleSheet`
+ * 递归查到底。
+ */
+function sheetIsFullyLoaded(sheet: CSSStyleSheet | null | undefined, depth = 0): boolean {
+  if (!sheet) return false
+  // 实战里 @import 嵌套不会超过两层，留个上限防止环状引用把这里变成死循环。
+  if (depth > 4) return true
+  let rules: CSSRuleList
+  try {
+    rules = sheet.cssRules
+  } catch {
+    // 跨源子表读不了规则，无法判断就按「已就绪」处理，绝不因为 CORS 卡住换页。
+    return true
+  }
+  for (let i = 0; i < rules.length; i += 1) {
+    const rule = rules[i]
+    if (rule.type !== CSSRule.IMPORT_RULE) continue
+    if (!sheetIsFullyLoaded((rule as CSSImportRule).styleSheet, depth + 1)) return false
+  }
+  return true
 }
 
 /**
@@ -391,5 +448,128 @@ export function ensurePageAssets(assets: PageAssets | undefined, options?: Apply
       el.addEventListener('load', onSettled)
       el.addEventListener('error', onSettled)
     }
+  })
+}
+
+/**
+ * 把目标页的样式表**预装**进 `<head>`（下载 + 解析，但暂不参与层叠）。
+ *
+ * 这是「切换瞬间没样式」的正解，取代了先前那套「预载 + 遮罩闸门」：
+ *
+ * - 运行时插入的 `<link rel=stylesheet>` **不阻塞绘制**，所以「摘旧表 + 挂新表」那一帧
+ *   浏览器会先拿外壳样式把新页面画出来 —— 就是无样式首帧。
+ * - 而 `link.sheet` 只表示**顶层表**解析完：`studio.css` / `app.css` / `renderer.css`
+ *   开头都带 `@import`（图标字体、主题令牌、控件），子表是另一次请求，晚几十~几百毫秒。
+ *   靠超时去赌「该等多久」必然出错（限速下实测 1500ms 都不够）。
+ *
+ * 这里改成 `media="not all"`：请求照发、规则照解析，但媒体条件永不匹配，**当前页面
+ * 完全不受影响**（用户还看着上一页）。换页时 `applyStylesheets` 只需把 `media` 翻回
+ * `all`，新页面第一帧就是完整样式，无需遮罩、无需等待、无超时赌局。
+ *
+ * 媒体条件不影响 `@import`：子表同样会被下载并解析，`sheetIsFullyLoaded` 能准确判定就绪。
+ *
+ * @returns 全部（含 `@import` 子表）就绪返回 true；超时/失败返回 false —— 调用方据此
+ *          决定是否退化成「先换页、边画边等」。
+ */
+export function stagePageStylesheets(
+  assets: PageAssets | undefined,
+  timeoutMs = PAGE_SWAP_STYLES_TIMEOUT_MS,
+): Promise<boolean> {
+  if (typeof document === 'undefined' || !assets) return Promise.resolve(true)
+  const revision = shellRevisionQuery()
+  const anchor: Element | null = document.head.querySelector(ANCHOR_SELECTOR)
+  /**
+   * 预装节点**一次性摆到位**（紧跟 `spa-shell.css`、按清单顺序）。
+   *
+   * 这一步不能留到换装时做：`applyStylesheets` 用 `cursor.after(el)` 就位，而把一个
+   * `<link>` 元素从 DOM 里挪走再插回去，浏览器会把它当成一条新样式表重新加载 ——
+   * `sheet` 瞬间回到 null，于是「刚换上的页面又空了一帧」。实测就是这么漏出 1~2 帧
+   * `bridge.css` / `renderer.css` 的。预装时（此时 `media="not all"`，本来就不可见）
+   * 摆好位置，换装就只剩翻转 `media`，一次 DOM 变更都不产生。
+   */
+  let cursor: Element | null = anchor
+  for (const url of assets.stylesheets) {
+    // 已在 `<head>` 里（正在用 / 上一轮预装过）：原样复用，只把仍处「预装」态的按顺序就位。
+    const existing = findStylesheetLink(hrefKey(url))
+    if (existing) {
+      if (existing.hasAttribute(STAGED_ATTR)) cursor = placeManagedStylesheet(existing, cursor)
+      continue
+    }
+    const el = document.createElement('link')
+    el.rel = 'stylesheet'
+    // `not all` = 永不匹配：下载与解析照常，层叠不参与。
+    el.media = 'not all'
+    el.setAttribute(STAGED_ATTR, 'css')
+    el.setAttribute('href', revision ? `${url}${revision}` : url)
+    cursor = placeManagedStylesheet(el, cursor)
+  }
+  return whenStylesheetsApplied(assets.stylesheets, timeoutMs)
+}
+
+/**
+ * 目标清单里的样式表是否**全都没问题**（存在、且含 `@import` 的整棵树都解析完）。
+ *
+ * 给 `App.vue` 判断「能不能直接无遮罩换装」用：为真时 `applyPageAssets` 只是一次
+ * `media` 翻转，同步完成，新页面不会出现任何无样式帧。
+ */
+export function arePageStylesheetsReady(assets: PageAssets | undefined): boolean {
+  if (typeof document === 'undefined' || !assets) return true
+  return assets.stylesheets.every((url) => {
+    const el = findStylesheetLink(hrefKey(url))
+    return Boolean(el) && isStylesheetReady(el!)
+  })
+}
+
+/**
+ * 等一组样式表**整棵树解析完成**（含 `@import` 子表）或超时。
+ *
+ * 两处用到它：
+ * - `stagePageStylesheets`：预装（`media="not all"`）期间等就绪，**不遮任何东西**，
+ *   用户仍看着完整的上一页；
+ * - 换页兜底闸门：表已经装好但还没解析完时，`App.vue` 用
+ *   `html[data-page-assets-pending]` 遮住内容，等这里 resolve 再显影。
+ *
+ * 用 `requestAnimationFrame` 轮询而不是只听 `load` 事件：节点可能在挂监听之前就已经
+ * 解析完（预装复用的常见情形），那时不会再补发 `load`，只能靠重读一次 `sheet` 收尾。
+ */
+export function whenStylesheetsApplied(
+  urls: readonly string[],
+  timeoutMs = PAGE_SWAP_STYLES_TIMEOUT_MS,
+): Promise<boolean> {
+  if (typeof document === 'undefined' || urls.length === 0) return Promise.resolve(true)
+  const findPending = () =>
+    urls
+      .map((url) => findStylesheetLink(hrefKey(url)))
+      .filter((el): el is HTMLLinkElement => Boolean(el) && !isStylesheetReady(el!))
+  if (findPending().length === 0) return Promise.resolve(true)
+  return new Promise<boolean>((resolve) => {
+    let done = false
+    const watched = new Set<HTMLLinkElement>()
+    // 超时 = 没等到 → 返回 false，调用方据此退化成「先画再补」。
+    const settle = (complete: boolean) => {
+      if (done) return
+      done = true
+      window.clearTimeout(timer)
+      resolve(complete)
+    }
+    const timer = window.setTimeout(() => settle(false), timeoutMs)
+    const check = () => {
+      if (done) return
+      const pending = findPending()
+      if (pending.length === 0) {
+        settle(true)
+        return
+      }
+      for (const el of pending) {
+        if (watched.has(el)) continue
+        watched.add(el)
+        el.addEventListener('load', check, { once: true })
+        el.addEventListener('error', check, { once: true })
+      }
+      // 逐帧复查兜底：表若在挂监听之前就已解析完（预装节点的常见情形），不会再补发
+      // `load`，只能靠重新读一次 `sheet` 收尾。超时上限保证这里不会无限轮询。
+      window.requestAnimationFrame(check)
+    }
+    check()
   })
 }
