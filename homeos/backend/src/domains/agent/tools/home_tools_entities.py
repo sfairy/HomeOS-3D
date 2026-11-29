@@ -21,6 +21,7 @@ from .home_tools_primitives import (
 from .tool_args_validator import extract_domain
 from ..runtime.agent_actor import AgentActor
 from ...device_profile.climate import validate_climate_command
+from ...system.device_health import device_key, is_offline_entity
 from ....platform.core.db.json_field import object_field
 from ....platform.core.ha.ha_service_catalog import agent_service_allowed
 from ....platform.security.entity_access import is_entity_allowed
@@ -69,9 +70,11 @@ def _is_open_opening(state: str, attrs: Any) -> bool:
 
 
 def _count_domain_state(stats: dict[str, int], domain: str, state: str, attrs: Any) -> str | None:
-    """按域累加计数；alarm 面板返回状态值，其它域返回 None。"""
-    if state in ("unavailable", "unknown"):
-        stats["unavailable"] += 1
+    """按域累加计数；alarm 面板返回状态值，其它域返回 None。
+
+    离线不在这里数：它要按**设备**归组（见 ``_collect_entity_stats``），
+    在这里按实体自增会得到与设备健康面板不同的数。
+    """
     counter = _DOMAIN_COUNTERS.get((domain, state))
     if counter is not None:
         stats[counter] += 1
@@ -104,7 +107,16 @@ def _collect_climate_values(
 def _collect_entity_stats(
     entities: list[dict[str, Any]],
 ) -> tuple[dict[str, int], list[float], list[float], str | None]:
-    """遍历可见实体统计开关 / 温湿度 / 安防；返回 (stats, temperatures, humidities, alarm_state)。"""
+    """遍历可见实体统计开关 / 温湿度 / 安防；返回 (stats, temperatures, humidities, alarm_state)。
+
+    离线按**设备**计（`stats["unavailable"]`），另给按实体计的
+    `stats["unavailable_entities"]` 供诊断。两者的区别是数量级的：一台多传感器设备
+    掉线会贡献 5~10 条 ``unavailable`` 实体，用实体数当「几台设备离线」会报出
+    上百，而实际只有十几台 —— 用户界面上写「N 台离线」必须用设备数。
+
+    口径与 ``domains.system.device_health`` 共用 `is_offline_entity` / `device_key`
+    （``unknown`` 不算离线、逻辑实体不计、无 ``device_id`` 的实体各算一台）。
+    """
     stats = {
         "lights_on": 0,
         "switches_on": 0,
@@ -114,19 +126,25 @@ def _collect_entity_stats(
         "media_playing": 0,
         "openings_open": 0,
         "unavailable": 0,
+        "unavailable_entities": 0,
     }
     temperatures: list[float] = []
     humidities: list[float] = []
     alarm_state: str | None = None
+    offline_devices: set[str] = set()
     for entity in entities:
         entity_id = str(entity.get("entity_id") or "")
         domain = entity_id.split(".", 1)[0]
         state = _s(entity.get("state")).lower()
         attrs = object_field(entity, "attributes")
+        if is_offline_entity(entity_id, state):
+            stats["unavailable_entities"] += 1
+            offline_devices.add(device_key(entity_id, attrs))
         alarm = _count_domain_state(stats, domain, state, attrs)
         if alarm and alarm_state is None:
             alarm_state = alarm
         _collect_climate_values(temperatures, humidities, domain, state, attrs)
+    stats["unavailable"] = len(offline_devices)
     return stats, temperatures, humidities, alarm_state
 
 

@@ -281,9 +281,12 @@ class AgentProactiveService:
         status = status if isinstance(status, dict) else {}
         away = is_away_mode(status)
 
+        # `unavailable` 是**设备**数（`_collect_entity_stats` 已按 `device_id` 归组），
+        # 所以这里说「台设备」而不是「个实体」。措辞不再带「或状态未知」：
+        # `unknown` 是「还没有过状态」，不算离线（与设备健康面板同口径）。
         unavailable = int(_num(status.get("unavailable")) or 0)
         if unavailable > 0:
-            signals.append(f"{unavailable} 台设备离线或状态未知")
+            signals.append(f"{unavailable} 台设备离线")
 
         if away:
             openings = int(_num(status.get("openings_open")) or 0)

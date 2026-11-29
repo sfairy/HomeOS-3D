@@ -18,7 +18,7 @@ SAMPLE_PER_DOMAIN = 1
 OFFLINE_STATES: frozenset[str] = frozenset({"unavailable"})
 
 
-def _device_key(entity_id: str, attributes: dict[str, Any]) -> str:
+def device_key(entity_id: str, attributes: dict[str, Any] | None) -> str:
     """离线聚合键：优先设备归属，没有则退化为实体本身。
 
     为什么要按设备：一台掉线的多传感器设备会贡献 5~10 条 ``unavailable`` 实体
@@ -29,8 +29,27 @@ def _device_key(entity_id: str, attributes: dict[str, Any]) -> str:
     诊断页数字对不上）：没有 ``device_id`` 的实体（未进注册表的集成 / 模板实体）
     **各自算一台**，用实体 ID 作键。
     """
-    device_id = str(attributes.get("device_id") or "").strip()
+    attrs = attributes if isinstance(attributes, dict) else {}
+    device_id = str(attrs.get("device_id") or "").strip()
     return device_id or entity_id
+
+
+def is_offline_entity(entity_id: str, state: Any) -> bool:
+    """该实体是否计入「离线设备」统计。
+
+    三条判据缺一不可（与 ``DeviceHealthService.get_summary`` 完全同源）：
+
+    1. 状态是 ``unavailable`` —— ``unknown`` **不算**：它是「还没有过状态」，
+       常见于从未联动的模板 / 逻辑实体，把它们算进来会凭空多出上百台「离线设备」；
+    2. 属于与「物理在线」有关的域 —— ``NON_DEVICE_DOMAINS`` 里的自动化 / 场景 /
+       input_* / weather / person 之类没有网络连接语义；
+    3. 有 ``entity_id``。
+    """
+    if not entity_id:
+        return False
+    if str(state or "").lower() not in OFFLINE_STATES:
+        return False
+    return get_entity_domain(entity_id) not in NON_DEVICE_DOMAINS
 
 
 #: 逻辑实体：没有「在线 / 离线」语义，不参与设备健康统计。
@@ -149,8 +168,10 @@ class DeviceHealthService:
             name = str(attributes.get("friendly_name") or entity_id)
             state = entity.get("state")
 
-            if str(state or "").lower() in OFFLINE_STATES and domain not in NON_DEVICE_DOMAINS:
-                offline_by_device.setdefault(_device_key(entity_id, attributes), []).append(
+            # 判据统一走 `is_offline_entity`：与智能管家的状态概览共用一套口径，
+            # 避免「面板 9 台离线 / 管家说 118 台」这种同一份数据两个答案。
+            if is_offline_entity(entity_id, state):
+                offline_by_device.setdefault(device_key(entity_id, attributes), []).append(
                     {"entityId": entity_id, "name": name, "domain": domain}
                 )
 
@@ -200,4 +221,6 @@ __all__ = [
     "SAMPLE_LIMIT",
     "SAMPLE_PER_DOMAIN",
     "DeviceHealthService",
+    "device_key",
+    "is_offline_entity",
 ]

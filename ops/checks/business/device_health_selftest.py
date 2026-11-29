@@ -15,6 +15,8 @@ from homeos.backend.src.domains.system.device_health import (
     OFFLINE_STATES,
     SAMPLE_LIMIT,
     DeviceHealthService,
+    device_key,
+    is_offline_entity,
 )
 
 CHECKS: list[str] = []
@@ -260,6 +262,37 @@ def test_logic_entities_do_not_inflate_device_count() -> None:
     check("逻辑实体被排除后设备数仍为 1", offline["count"] == 1, f"count={offline['count']}")
 
 
+def test_shared_helpers_match_service() -> None:
+    """公开的 `is_offline_entity` / `device_key` 必须与服务内部口径逐条一致。
+
+    这两个函数是给**智能管家状态概览**（`_collect_entity_stats`）复用的。两边一旦
+    漂移，就会出现「设备面板 9 台离线、管家说 118 台」这种同一份数据两个答案 ——
+    实际发生过：管家按实体数（并把 unknown 也算上）报 118，面板按设备数报 9。
+    """
+    check("unknown 不算离线", not is_offline_entity("sensor.a", "unknown"))
+    check("unavailable 算离线", is_offline_entity("sensor.a", "unavailable"))
+    check("大写状态也认", is_offline_entity("sensor.a", "UNAVAILABLE"))
+    check("逻辑实体不算离线", not is_offline_entity("automation.night", "unavailable"))
+    check("空 entity_id 不算离线", not is_offline_entity("", "unavailable"))
+    check("有 device_id 用 device_id", device_key("sensor.a", {"device_id": "dev-1"}) == "dev-1")
+    check("device_id 空白时退化为实体", device_key("sensor.a", {"device_id": "  "}) == "sensor.a")
+    check("无 attributes 时退化为实体", device_key("sensor.a", None) == "sensor.a")
+
+    # 与服务结果对照：同一批实体，两边算出的设备数必须相等
+    entities = [
+        entity("sensor.a_t", "unavailable", device_id="dev-1"),
+        entity("sensor.a_b", "unavailable", device_id="dev-1"),
+        entity("light.b", "unavailable", device_id="dev-2"),
+        entity("scene.c", "unavailable"),
+        entity("sensor.d", "unknown"),
+    ]
+    service_devices = summary(entities)["offline"]["count"]
+    helper_devices = len(
+        {device_key(e["entity_id"], e["attributes"]) for e in entities if is_offline_entity(e["entity_id"], e["state"])}
+    )
+    check("服务与公开 helper 设备数一致", service_devices == helper_devices == 2, f"{service_devices} vs {helper_devices}")
+
+
 def main() -> int:
     test_unknown_is_not_offline()
     test_logic_entities_excluded()
@@ -274,6 +307,7 @@ def main() -> int:
     test_device_count_across_many_devices()
     test_entities_without_device_id_count_separately()
     test_logic_entities_do_not_inflate_device_count()
+    test_shared_helpers_match_service()
     print(f"设备健康自检通过：{len(CHECKS)} 项")
     return 0
 
