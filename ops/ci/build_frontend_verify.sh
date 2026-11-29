@@ -93,13 +93,22 @@ if ! diff -rq -x '*.br' -x '*.gz' homeos/frontend/public/static/vendor dist/home
 fi
 test -f dist/homeos-store/frontend/static/store.css
 test -f dist/homeos-store/frontend/static/store-home.css
-# 首页样式是独立文件：index.html 里必须排在 store.css 之后（同优先级后加载者赢），
-# 漏掉这一条时页面不报错、只是首页静默套用旧样式 —— 只能在产物层断言。
+# 首页样式（store-home.css）不再无条件挂在模板里：只有服务端按请求路径注入（见
+# `homeos-store/backend/src/api/page_shell.py` 的 `inject_route_styles`）。
+# 因此产物层要断言的是**注入点**，而不是那张表本身：
+#   ① 占位符必须在产物里 —— 后端找不到它时会原样返回，首页静默变成无样式；
+#   ② 模板不能又把它写回去 —— 那等于每页都重新付 28 KB，构建不会报错；
+#   ③ 注入点必须排在 store.css 之后 —— 同优先级下后加载者赢，否则首页样式被 store.css 盖掉。
+# 「首页确实拿到这张表」由 `check:selftests` 的 store_route_styles_selftest 断言（跑的是真函数）。
 store_line=$(grep -n '/store-static/store.css' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
-home_line=$(grep -n '/store-static/store-home.css' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
+route_styles_line=$(grep -n 'ROUTE_STYLES' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
 test -n "$store_line"
-test -n "$home_line"
-test "$store_line" -lt "$home_line"
+test -n "$route_styles_line"
+test "$store_line" -lt "$route_styles_line"
+if grep -q '/store-static/store-home.css' dist/homeos-store/frontend/index.html; then
+    echo "产物模板里又出现了无条件的 store-home.css：首页专属样式必须由服务端按路径注入。" >&2
+    exit 1
+fi
 test -f dist/homeos/frontend/index.html
 test -f dist/homeos-store/frontend/index.html
 

@@ -134,7 +134,22 @@ const GATE_GROUPS = {
           console.error('  确需在 dev 运行时清空：HOMEOS_GATE_FORCE_CLEAN=1 bun run gate:build')
           return 1
         }
-        if (existsSync(dist)) rmSync(dist, { recursive: true, force: true })
+        if (existsSync(dist)) {
+          try {
+            rmSync(dist, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+          } catch (removeError) {
+            // macOS 上并发写入会让 `rm -rf` 报 ENOTEMPTY（目录在遍历途中又被建了文件）。
+            // dev 的**首轮构建**正好落在这个窗口里：那时它还没监听端口，上面的
+            // `devServerServing()` 探不到人，于是「守卫放行 → rm 与构建互撞 → 抛栈」。
+            // 这里给可操作的信息，而不是 Node 的 errno 栈。
+            if (removeError?.code === 'ENOTEMPTY' || removeError?.code === 'EBUSY') {
+              console.error('  清空 dist/ 失败：有进程正在往 dist/ 写入（多半是 `bun run dev` 的首轮构建）。')
+              console.error('  做法：等那次构建结束，或停掉 `bun run dev` 后重跑本组门禁。')
+              return 1
+            }
+            throw removeError
+          }
+        }
         console.log(dev.serving ? '  已清空 dist/（HOMEOS_GATE_FORCE_CLEAN=1 强制）' : '  已清空 dist/')
         return 0
       },

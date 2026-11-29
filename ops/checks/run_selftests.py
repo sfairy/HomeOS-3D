@@ -82,6 +82,7 @@ MODULES: tuple[str, ...] = (
     "http_validation_selftest",
     "store_links_selftest",
     "store_setup_guard_selftest",
+    "store_route_styles_selftest",
     "store_licensing_selftest",
     "automation_draft_ownership_selftest",
     "store_money_flow_selftest",
