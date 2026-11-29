@@ -26,6 +26,7 @@ import {
 import {
   STUDIO_COMPAT_CAPTURES_PER_SYNC,
   STUDIO_COMPAT_NOTICE,
+  bindStudioCompatChange,
   isStudioCompatMode,
   recordStudioGpuIncident,
   studioCompatModeSource,
@@ -750,6 +751,18 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       refreshBaseLighting(),
       (appCtx.resizeObserverInstance = new ResizeObserver(() => resizeStudioRenderer())),
       appCtx.resizeObserverInstance.observe(previewViewportElement),
+      // 像素比只在建渲染器 / 分辨率设置变化时算一次，所以「兼容模式开关被改」必须自己重算：
+      // 开关由宿主属性面板从**另一个文档**写进 localStorage，`storage` 事件是唯一的即时
+      // 通知。少了这一步，「退出兼容模式」按钮点了也还是 1×，要等下一次改分辨率才恢复 ——
+      // 按钮看起来没生效，用户只会反复点。
+      registerPageHide(
+        bindStudioCompatChange(() => {
+          if (!appCtx.threeRenderer) return
+          appCtx.threeRenderer.setPixelRatio(computeRenderPixelRatio())
+          resizeStudioRenderer()
+          renderStudioFrame()
+        }),
+      ),
       updateCameraView()
     let lastStatsPublishMs = performance.now(),
       lastMotionMs = -Infinity

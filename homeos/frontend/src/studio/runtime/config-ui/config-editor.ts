@@ -10,6 +10,7 @@ import {
 export { openInteraction3dAppearanceEditor } from './config-editor/appearance-editor'
 import { attachEditorPanelRendering } from './config-editor/panel-rendering'
 import { normalizeTemperatureHumidity as normalizeTemperatureHumidity2 } from '@app/bridge/temperature-humidity'
+import { runtimeStyleHref } from '@app/shared/util/asset-revision'
 
 import {
   GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
@@ -258,9 +259,7 @@ export async function openInteraction3dEditor({
               ? rawClickAction
               : 'focus',
     element = document.createElement('link')
-  ;(element.rel = 'stylesheet'),
-    (element.href = '/api/v1/modules/interaction3d/core/runtime.css'),
-    document.head.append(element)
+  ;(element.rel = 'stylesheet'), (element.href = runtimeStyleHref()), document.head.append(element)
   const createElement = (tagName: any, className = '', textContent = '') =>
       domElement(document, tagName, className, textContent),
     createButton = (buttonLabel: any, handleButtonClick: any) => {

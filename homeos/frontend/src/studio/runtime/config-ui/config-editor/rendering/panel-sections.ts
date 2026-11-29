@@ -13,6 +13,7 @@
  */
 
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@app/bridge/presets'
+import { catalogEntityLabel } from './catalog-entity-label'
 import {
   defaultDeviceStatusRule as defaultDeviceStatusRule2,
   deviceIndicatorChoices as deviceIndicatorChoices2,
@@ -62,8 +63,8 @@ export interface PanelSectionsDeps {
   createSettingRow: (rowContainer: any, rowLabel: any, rowControl: any) => any
   /** 整面板重绘。 */
   renderPanel: () => any
-  /** 建一个分区容器（标题 + section）。 */
-  createConfigSection: (sectionTitle: any) => any
+  /** 建一个分区容器（标题 + section）；`collapsible: false` 表示常驻展开（配置范围等）。 */
+  createConfigSection: (sectionTitle: any, sectionOptions?: { collapsible?: boolean; hideTitle?: boolean }) => any
   /** 建一个配置行容器。 */
   createConfigRow: (parentSectionElement: any) => any
   /** 下拉行（参数较多，按不透明回调注入）。 */
@@ -328,7 +329,7 @@ export function renderStatusRuleSection(
         entityStateText = (entityState?.newState || entityState)?.state,
         entityStateAttributes = (entityState?.newState || entityState)?.attributes
       statusDialogBodyElement.append(
-        editorHost.createElement('strong', '', catalogEntry.name || statusEntity.entityId),
+        editorHost.createElement('strong', '', catalogEntityLabel(editorHost, statusEntity.entityId) || '已绑定实体'),
         editorHost.createElement(
           'p',
           'i3d-indicator-current',
@@ -457,7 +458,9 @@ export function renderStatusRuleSection(
     },
     writeRuleRow = (rowRuleKind: any, rowRuleIndex: any, ruleEntity: any) => {
       const ruleCatalogEntry = resolveCatalogEntry(ruleEntity?.entityId),
-        statusEntityIdText = ruleCatalogEntry.name || ruleEntity?.entityId || '未选择实体',
+        ruleCatalogName = catalogEntityLabel(editorHost, ruleEntity?.entityId),
+        // 按钮只印实体名，不印实体 ID（`sensor.xxx` 对用户没有语义）；ID 进 `title`。
+        statusEntityIdText = ruleCatalogName || (ruleEntity ? '已绑定实体' : '未选择实体'),
         statusRuleRowElement = editorHost.createElement('div', 'i3d-status-rule'),
         ruleValueInputElement = editorHost.createButton(
           '',
@@ -472,7 +475,8 @@ export function renderStatusRuleSection(
           'aria-label',
           rowRuleKind === 'power' ? '电源状态实体' : '提醒实体 ' + (rowRuleIndex + 1),
         ),
-        (ruleValueInputElement.title = statusEntityIdText),
+        // 悬停仍要给排障留 ID：`title` 用实体 ID，按钮文案只印名字。
+        (ruleValueInputElement.title = ruleEntity?.entityId || statusEntityIdText),
         (ruleValueInputElement.disabled = !statusDeviceId),
         statusRuleRowElement.append(ruleValueInputElement),
         !ruleEntity)
@@ -867,21 +871,24 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       (resetFocusButtonElement.disabled = !curtainGroup.focusCamera),
       focusSectionElement.append(resetFocusButtonElement)
   }
+  const dissolveGroupButton = editorHost.createButton('解除组合', () => {
+    ;(editorHost.structuredClone2.environment.curtainGroups = editorHost
+      .getCurtainGroupList()
+      .filter((remainingGroupProbe: any) => remainingGroupProbe.id !== curtainGroup.id)),
+      (editorHost.text = curtainGroup.memberIds[0]),
+      (editorHost.selectedCurtainGroupId = ''),
+      refreshEditorPreview(),
+      renderPanel()
+  })
+  // 「解除组合」是组合关系上的移除出口，与「绑定管理」的删除按钮同一套配色。
+  dissolveGroupButton.className = 'i3d-remove-light'
   createConfigSection('组合管理').append(
     editorHost.createElement(
       'p',
       'i3d-note',
       '解除组合仅移除组合关系，恢复两层各自的入口、位置、聚焦视角与图标；不会删除模型或设备。',
     ),
-    editorHost.createButton('解除组合', () => {
-      ;(editorHost.structuredClone2.environment.curtainGroups = editorHost
-        .getCurtainGroupList()
-        .filter((remainingGroupProbe: any) => remainingGroupProbe.id !== curtainGroup.id)),
-        (editorHost.text = curtainGroup.memberIds[0]),
-        (editorHost.selectedCurtainGroupId = ''),
-        refreshEditorPreview(),
-        renderPanel()
-    }),
+    dissolveGroupButton,
   )
   for (const lockedControlElement of editorHost.panelElement.querySelectorAll('input, select, button'))
     (editorHost.isCameraCommandPending ||
@@ -902,7 +909,7 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
     openLabelBatchApplyDialog,
   } = deps
   const createPickerRow = bindPickerRow(editorHost, createSettingRow)
-  const labelListSectionElement = createConfigSection('环境标签列表'),
+  const labelListSectionElement = createConfigSection('环境标签列表', { collapsible: false }),
     labelListRowElement = createConfigRow(labelListSectionElement),
     floorLabelList = editorHost
       .getItemList()
@@ -1095,17 +1102,19 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   )
   ;(targetCountElement.textContent = renderEntityList().length + ' 个同层目标'),
     labelBatchSectionElement.append(labelBatchHeadingElement, applyToLabelGroupButton)
-  const manageSectionElement = createConfigSection('绑定管理')
-  manageSectionElement.append(
-    editorHost.createButton('删除此环境标签', () => {
-      editorHost.setItemList(
-        editorHost.getItemList().filter((otherLabelProbe: any) => otherLabelProbe.id !== selectedFloorLabel.id),
-      ),
-        (editorHost.text = ''),
-        refreshEditorPreview(),
-        renderPanel()
-    }),
-  ),
+  const manageSectionElement = createConfigSection('绑定管理', { collapsible: false, hideTitle: true })
+  // 「绑定管理」只有这一个删除出口，必须走统一的破坏性按钮规范（实心红 + 白字），
+  // 否则会退化成默认幽灵按钮，和灯光 / 快捷按钮的删除档不一致。
+  const removeEnvironmentLabelButton = editorHost.createButton('删除此环境标签', () => {
+    editorHost.setItemList(
+      editorHost.getItemList().filter((otherLabelProbe: any) => otherLabelProbe.id !== selectedFloorLabel.id),
+    ),
+      (editorHost.text = ''),
+      refreshEditorPreview(),
+      renderPanel()
+  })
+  removeEnvironmentLabelButton.className = 'i3d-remove-light'
+  manageSectionElement.append(removeEnvironmentLabelButton),
     editorHost.panelElement.append(
       labelListSectionElement,
       groupHiddenClickableCheckbox,
@@ -1187,7 +1196,7 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
     openAddDialog,
     openCurtainGroupBatchApplyDialog,
   } = deps
-  const scopeSectionElement = createConfigRow(createConfigSection('配置范围'))
+  const scopeSectionElement = createConfigRow(createConfigSection('配置范围', { collapsible: false }))
   if (
     (createSelectRow(
       scopeSectionElement,
@@ -1227,7 +1236,7 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
         refreshEditorPreview()
     },
   )
-  const shortcutSectionElement = createConfigSection('快捷按钮')
+  const shortcutSectionElement = createConfigSection('快捷按钮', { collapsible: false })
   shortcutSectionElement.className += ' i3d-compact-list'
   const shortcutHeaderRowElement = editorHost.createElement('div', 'i3d-config-list-row'),
     addShortcutButton = editorHost.createButton('添加快捷指令', openAddDialog)
@@ -1308,8 +1317,10 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
           editorHost.errorMessageElement.textContent = shortcutPickerError.message
         })
     },
-    entityPickerButton = editorHost.createButton(selectedShortcut.entityId || '选择实体（全部）', () =>
-      openShortcutPicker('entity', entityPickerButton),
+    entityPickerButton = editorHost.createButton(
+      catalogEntityLabel(editorHost, selectedShortcut.entityId) ||
+        (selectedShortcut.entityId ? '已绑定实体' : '选择实体（全部）'),
+      () => openShortcutPicker('entity', entityPickerButton),
     )
   ;(entityPickerButton.className = 'i3d-picker-button'),
     (entityPickerButton.title = selectedShortcut.entityId || ''),
@@ -1432,5 +1443,5 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
       shortcutBatchApplyButton.disabled = !editorHost.isAccessAllowed
     }),
     refreshBatchButtonsCell.current(),
-    createConfigSection('绑定管理').append(removeShortcutButton)
+    createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(removeShortcutButton)
 }

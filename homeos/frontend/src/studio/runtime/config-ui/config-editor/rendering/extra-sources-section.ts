@@ -341,14 +341,20 @@ function createRemoveDeviceControl(options: ExtraSourcesSectionOptions, device: 
         removeDevice()
         return
       }
-      const confirmElement = editorHost.createElement('div', 'i3d-extra-remove-confirm')
+      const confirmElement = editorHost.createElement('div', 'i3d-extra-remove-confirm'),
+        confirmButton = editorHost.createButton('确认移除', removeDevice),
+        cancelButton = editorHost.createButton('取消', () => confirmElement.remove())
+      // 「确认移除」是实心红、「取消」保持中性：行内二次确认必须一眼分清主次。
+      confirmButton.className = 'i3d-destructive-solid'
       confirmElement.append(
         editorHost.createElement('span', '', '同时移除此设备的 ' + removedCount + ' 项弹窗功能？'),
-        editorHost.createButton('确认移除', removeDevice),
-        editorHost.createButton('取消', () => confirmElement.remove()),
+        confirmButton,
+        cancelButton,
       )
       actionsElement.append(confirmElement)
     })
+  // 「移除设备」与面板里的「删除此灯光按钮」同一套破坏性样式（图标 + 淡红底）。
+  removeButton.className = 'i3d-destructive'
   actionsElement.append(removeButton)
   return actionsElement
 }

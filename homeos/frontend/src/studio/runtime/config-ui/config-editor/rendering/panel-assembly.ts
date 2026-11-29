@@ -10,6 +10,7 @@
 
 import { DEFAULT_BUTTON_SIZE } from '@app/bridge/presets'
 import { mediaDeviceProfile } from '@app/bridge/presets'
+import { catalogEntityLabel } from './catalog-entity-label'
 import { resolveDeviceCategoryProfile } from './device-category-choices'
 import {
   appendStatusOrGameMainSection,
@@ -106,8 +107,8 @@ export interface PanelAssemblyDeps {
   refreshBatchButtonsCell: { current: () => any }
   /** 局部重绘编辑器预览。 */
   refreshEditorPreview: (markChanged?: boolean) => any
-  /** 建一个分区容器（标题 + section）。 */
-  createConfigSection: (sectionTitle: any) => any
+  /** 建一个分区容器（标题 + section）；`collapsible: false` 表示常驻展开（配置范围等）。 */
+  createConfigSection: (sectionTitle: any, sectionOptions?: { collapsible?: boolean; hideTitle?: boolean }) => any
   /** 下拉行。参数较多（容器 / 标签 / 选项 / 回调），按不透明回调注入。 */
   createSelectRow: (...args: any[]) => any
   /** 行控件工厂（标签 + 控件 → 一行元素）。 */
@@ -284,7 +285,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
   }
   if (editorHost.sceneMetadata) {
     if (
-      ((currentContainer = createConfigRow(createConfigSection('配置范围'))),
+      ((currentContainer = createConfigRow(createConfigSection('配置范围', { collapsible: false }))),
       createSelectRow(
         currentContainer,
         '配置楼层',
@@ -392,7 +393,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           ),
         )
     }
-    ;(currentContainer = createConfigSection(editorHost.usesModelBinding ? '模型列表' : '灯光列表')),
+    ;(currentContainer = createConfigSection(editorHost.usesModelBinding ? '模型列表' : '灯光列表', {
+      collapsible: false,
+    })),
       (currentContainer.className += ' i3d-compact-list')
     const lightHeadingElement = editorHost.createElement('div', 'i3d-light-heading'),
       addItemButton = listAddableModels(),
@@ -1162,6 +1165,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               rebuildPosterActions()
               refreshEditorPreview()
             })
+            // 与面板里其它删除按钮同一套破坏性样式（淡红底 + 垃圾桶图标）。
+            deleteButton.className = 'i3d-destructive'
             posterActionsRow.append(deleteButton)
           } else posterPreviewElement.remove()
         }
@@ -1352,17 +1357,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         '',
         () => void openItemPicker('entity', boundEntityPickerButton),
       )
+      const boundEntityPlaceholder = editorHost.usesModelBinding
+        ? '选择' + editorHost.kindLabel + '实体'
+        : '选择灯或开关'
       if (
         ((boundEntityPickerButton.className = 'i3d-picker-button'),
-        (boundEntityPickerButton.title =
-          vector.entityId || (editorHost.usesModelBinding ? '选择' + editorHost.kindLabel + '实体' : '选择灯或开关')),
+        // `title` 保留实体 ID（排障用），按钮文案只印名字。
+        (boundEntityPickerButton.title = vector.entityId || boundEntityPlaceholder),
         boundEntityPickerButton.append(
           editorHost.createElement(
             'span',
             '',
-            itemEntityMetadata?.name ||
-              vector.entityId ||
-              (editorHost.usesModelBinding ? '选择' + editorHost.kindLabel + '实体' : '选择灯或开关'),
+            catalogEntityLabel(editorHost, vector.entityId) ||
+              (vector.entityId ? '已绑定实体' : boundEntityPlaceholder),
           ),
         ),
         !editorHost.isGenericDeviceMode &&
@@ -1548,7 +1555,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           editorHost.deviceKind === 'computer')
         ) {
           const computerPowerButton = editorHost.createButton(
-            vector.powerEntityId || '选择电脑电源开关',
+            catalogEntityLabel(editorHost, vector.powerEntityId) ||
+              (vector.powerEntityId ? '已绑定实体' : '选择电脑电源开关'),
             () => void openItemPicker('powerEntity', computerPowerButton),
           )
           ;(computerPowerButton.className = 'i3d-picker-button'),
@@ -1637,13 +1645,13 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 carEntityProbe.enabled !== false &&
                 !['missing', 'disabled'].includes(carEntityProbe.status),
             )
-            .map((carEntityOptionEntry) => [
-              carEntityOptionEntry.entityId,
-              (carEntityOptionEntry.name || carEntityOptionEntry.entityId) + ' · ' + carEntityOptionEntry.entityId,
-            ])
+            .map((carEntityOptionEntry) => [carEntityOptionEntry.entityId, carEntityOptionEntry.name || '未命名实体'])
           vector[carBindingField] &&
             !carBindingOptions.some(([carOptionEntityId]) => carOptionEntityId === vector[carBindingField]) &&
-            carBindingOptions.unshift([vector[carBindingField], vector[carBindingField] + '（失效或不属于当前设备）']),
+            carBindingOptions.unshift([
+              vector[carBindingField],
+              (catalogEntityLabel(editorHost, vector[carBindingField]) || '已绑定实体') + '（失效或不属于当前设备）',
+            ]),
             createSelectRow(
               // 充电状态实体落在 details 里，电量实体留在分区直属行（实测顺序）。
               carBindingField === 'chargingEntityId' ? chargingSelectHostElement : carStatusSectionElement,
@@ -1768,7 +1776,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ),
             tireWheelOptions = tireWheelCatalog.map((tireEntityOptionEntry) => [
               tireEntityOptionEntry.entityId,
-              (tireEntityOptionEntry.name || tireEntityOptionEntry.entityId) + ' · ' + tireEntityOptionEntry.entityId,
+              tireEntityOptionEntry.name || '未命名实体',
             ]),
             tireShowInput = editorHost.createElement('input')
           // 车型切换（四轮 ↔ 双轮）时先按新轮位表收口 —— 上游是整块替换
@@ -1796,7 +1804,10 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             // 失效实体插在「未绑定」之后（用 splice(1, 0, …)），不顶到列表首位。
             tireWheelValue &&
               !tireWheelRowOptions.some(([tireOptionEntityId]) => tireOptionEntityId === tireWheelValue) &&
-              tireWheelRowOptions.splice(1, 0, [tireWheelValue, tireWheelValue + '（失效或不属于当前设备）'])
+              tireWheelRowOptions.splice(1, 0, [
+                tireWheelValue,
+                (catalogEntityLabel(editorHost, tireWheelValue) || '已绑定实体') + '（失效或不属于当前设备）',
+              ])
             createSelectRow(
               tireSectionElement,
               tireWheel.label + '胎压实体',
@@ -1991,7 +2002,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (isPurifierMode) {
         const purifierAirflowSectionElement = createConfigSection('出风动画')
         ;(editorHost.renderAirflowSection = () => {
-          purifierAirflowSectionElement.replaceChildren(editorHost.createElement('h4', '', '出风动画')),
+          editorHost.resetConfigSectionContent(purifierAirflowSectionElement),
             purifierAirflowSectionElement.append(
               editorHost.createElement(
                 'p',
@@ -2042,7 +2053,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (['humidifier', 'aroma-diffuser'].includes(editorHost.deviceKind)) {
         const mistSectionElement = createConfigSection('喷雾动画')
         ;(editorHost.redrawDeviceMistSection = () => {
-          mistSectionElement.replaceChildren(editorHost.createElement('h4', '', '喷雾动画'))
+          editorHost.resetConfigSectionContent(mistSectionElement)
           const extraControlEntityIdSet = new Set(
               (vector.extraControls || []).map((controlEntityProbe: any) => controlEntityProbe.entityId),
             ),
@@ -2056,10 +2067,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                   isDeviceMistSource2(mistCandidateProbe.entityId) &&
                   extraControlEntityIdSet.has(mistCandidateProbe.entityId),
               )
-              .map((mistOptionEntry: any) => [
-                mistOptionEntry.entityId,
-                (mistOptionEntry.name || mistOptionEntry.entityId) + ' · ' + mistOptionEntry.entityId,
-              ])
+              .map((mistOptionEntry: any) => [mistOptionEntry.entityId, mistOptionEntry.name || '未命名实体'])
           vector.animationEntityId &&
             !mistSourceOptions.some(([mistOptionEntityId]: any) => mistOptionEntityId === vector.animationEntityId) &&
             mistSourceOptions.unshift([vector.animationEntityId, vector.animationEntityId + '（当前不可用）']),
@@ -2092,7 +2100,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (editorHost.deviceKind === 'rangehood') {
         const rangehoodSectionElement = createConfigSection('吸风动画')
         ;(editorHost.redrawRangehoodSection = () => {
-          rangehoodSectionElement.replaceChildren(editorHost.createElement('h4', '', '吸风动画'))
+          editorHost.resetConfigSectionContent(rangehoodSectionElement)
           const animationEnabledCheckbox = editorHost.createElement('input')
           ;(animationEnabledCheckbox.type = 'checkbox'),
             (animationEnabledCheckbox.checked = vector.animationEnabled !== false),
@@ -2112,7 +2120,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             )
             .map((rangehoodOptionEntry: any) => [
               rangehoodOptionEntry.entityId,
-              (rangehoodOptionEntry.name || rangehoodOptionEntry.entityId) + ' · ' + rangehoodOptionEntry.entityId,
+              rangehoodOptionEntry.name || '未命名实体',
             ])
           vector.animationEntityId &&
             !rangehoodSourceOptions.some(
@@ -2459,7 +2467,13 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               },
             )
           : vector.entityId &&
-            currentContainer.append(editorHost.createElement('p', 'i3d-note', '已识别：' + vector.entityId)),
+            currentContainer.append(
+              editorHost.createElement(
+                'p',
+                'i3d-note',
+                '已识别：' + (catalogEntityLabel(editorHost, vector.entityId) || '已绑定实体'),
+              ),
+            ),
           (currentContainer = createConfigSection('地图与移动'))
         const followOffsetInput = editorHost.createElement('input')
         Object.assign(followOffsetInput, {
@@ -2517,30 +2531,33 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 renderPanel()
             },
           )
-        const mapPickerButton = editorHost.createButton(vector.map?.entityId || '选择扫地机地图', async () => {
-          const mapPickerGeneration = ++editorHost.pickerGeneration
-          try {
-            editorHost.pickerHandle = await editorHost.pickers.entity({
-              trigger: mapPickerButton,
-              deviceKind: 'vacuum-e.map',
-              current: vector.map?.entityId || '',
-              onSelect(pickedMapEntity: any) {
-                editorHost.isDisposed ||
-                  !editorHost.isAccessAllowed ||
-                  mapPickerGeneration !== editorHost.pickerGeneration ||
-                  !editorHost.getItemList().includes(vector) ||
-                  ((vector.map = {
-                    ...vector.map,
-                    entityId: pickedMapEntity,
-                  }),
-                  refreshEditorPreview(),
-                  renderPanel())
-              },
-            })
-          } catch (mapPickerError: any) {
-            editorHost.errorMessageElement.textContent = mapPickerError.message
-          }
-        })
+        const mapPickerButton = editorHost.createButton(
+          catalogEntityLabel(editorHost, vector.map?.entityId) || '选择扫地机地图',
+          async () => {
+            const mapPickerGeneration = ++editorHost.pickerGeneration
+            try {
+              editorHost.pickerHandle = await editorHost.pickers.entity({
+                trigger: mapPickerButton,
+                deviceKind: 'vacuum-e.map',
+                current: vector.map?.entityId || '',
+                onSelect(pickedMapEntity: any) {
+                  editorHost.isDisposed ||
+                    !editorHost.isAccessAllowed ||
+                    mapPickerGeneration !== editorHost.pickerGeneration ||
+                    !editorHost.getItemList().includes(vector) ||
+                    ((vector.map = {
+                      ...vector.map,
+                      entityId: pickedMapEntity,
+                    }),
+                    refreshEditorPreview(),
+                    renderPanel())
+                },
+              })
+            } catch (mapPickerError: any) {
+              editorHost.errorMessageElement.textContent = mapPickerError.message
+            }
+          },
+        )
         ;(mapPickerButton.className = 'i3d-picker-button'),
           createSettingRow(currentContainer, '地图来源', mapPickerButton)
         const alignMapButton = editorHost.createButton('应用底图对齐', () => {
@@ -2583,7 +2600,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         if (!editorHost.isMediaDeviceMode) return
         const mediaProfile = mediaDeviceProfile(editorHost.deviceKind) || mediaDeviceProfile('television')!
         const powerEntityButton = editorHost.createButton(
-          vector.powerEntityId || '不单独绑定',
+          catalogEntityLabel(editorHost, vector.powerEntityId) || (vector.powerEntityId ? '已绑定实体' : '不单独绑定'),
           () => void openItemPicker('powerEntity', powerEntityButton),
         )
         ;(powerEntityButton.className = 'i3d-picker-button'),
@@ -2805,7 +2822,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             createSettingRow(itemAppearanceRowElement, '图标', itemIconPickerButton)
         }
         if (matchedCurtainGroup) {
-          createConfigSection('绑定管理').append(
+          createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(
             editorHost.createElement('p', 'i3d-note', '删除此成员会自动解除组合，另一成员恢复原入口。'),
             removeItemButton,
           ),
@@ -2993,16 +3010,12 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           currentContainer.append(lightEffectBatchSectionElement)
       }
       if (editorHost.deviceKind !== 'smallcar') {
-        const coverFocusSectionElement = editorHost.createElement('section', 'i3d-focus-settings i3d-config-section')
-        editorHost.panelElement.append(coverFocusSectionElement)
         const cameraPropertyKey =
-          editorHost.isVacuumMode && editorHost.vacuumCameraMode === 'follow' ? 'followCamera' : 'focusCamera'
-        if (
-          (coverFocusSectionElement.append(
-            editorHost.createElement('h4', '', cameraPropertyKey === 'followCamera' ? '跟随视角' : '聚焦视角'),
-          ),
-          editorHost.isVacuumMode && !editorHost.isCameraEditing)
-        ) {
+            editorHost.isVacuumMode && editorHost.vacuumCameraMode === 'follow' ? 'followCamera' : 'focusCamera',
+          coverFocusSectionElement = createConfigSection(cameraPropertyKey === 'followCamera' ? '跟随视角' : '聚焦视角')
+        // 焦段 / 相机指令按钮在相机编辑期间要保持可用（见下方 `closest('.i3d-focus-settings')` 判断）。
+        coverFocusSectionElement.classList.add('i3d-focus-settings')
+        if (editorHost.isVacuumMode && !editorHost.isCameraEditing) {
           const cameraModeActionsElement = editorHost.createElement('div', 'i3d-focus-actions')
           for (const [cameraModeKey, cameraModeLabel] of [
             ['focus', '聚焦视角'],
@@ -3147,7 +3160,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         }
         editorHost.errorMessageElement.isConnected || coverFocusSectionElement.append(editorHost.errorMessageElement)
       }
-      createConfigSection('绑定管理').append(removeItemButton)
+      // 「绑定管理」只有一个删除按钮：不参与折叠、也不渲染标题，直接留按钮。
+      createConfigSection('绑定管理', { collapsible: false, hideTitle: true }).append(removeItemButton)
     } else
       currentContainer.append(
         editorHost.createElement('p', 'i3d-note', modelListHint(editorHost, addItemButton.length > 0)),

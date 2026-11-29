@@ -259,6 +259,15 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     document: ctx.activeProject?.document,
     entities: ctx.entities,
     states: ctx.editorRenderer?.states,
+    // 天气绑定按钮显示名用：HA 里 `has_entity_name` 的实体（如 `weather.wulumuqi`）
+    // 自身 `name` 可能是空串，名字只在所属设备上（设备名 / 用户改名）。
+    entityDeviceName: (entityDeviceEntityId: string) => {
+      const entityDeviceEntity = (ctx.entities || []).find(
+        (candidateEntity: any) => (candidateEntity.entityId || candidateEntity.entity_id) === entityDeviceEntityId,
+      )
+      const entityDeviceId = String(entityDeviceEntity?.deviceId || entityDeviceEntity?.device_id || '')
+      return entityDeviceId ? String(ctx.deviceNamesByDeviceId?.get(entityDeviceId) || '') : ''
+    },
     pickers: ctx.editorPickers,
     enhanceControls: (controlsRoot: any) => {
       ctx.selectableEntities(controlsRoot), ctx.destroyDashboardPreview(controlsRoot), ctx.formatLastSeen(controlsRoot)

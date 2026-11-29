@@ -823,7 +823,9 @@ export async function openPresenceEditor({
     ;(addSensorButton.disabled = !floors.length), manageBindings && bindingsPanel.append(addSensorButton)
     for (const listedSensor of presenceSensors) {
       const listedSensorButton = createActionButton(
-        listedSensor.label || entityNameById.get(listedSensor.entityId) || listedSensor.entityId || '未选择传感器',
+        listedSensor.label ||
+          entityNameById.get(listedSensor.entityId) ||
+          (listedSensor.entityId ? '已绑定传感器' : '未选择传感器'),
         () => {
           ;(selectedSensor = listedSensor), renderSensorPanel()
         },
@@ -841,7 +843,7 @@ export async function openPresenceEditor({
     }
     const editingSensor = selectedSensor,
       entityPickerButton = createActionButton(
-        entityNameById.get(editingSensor.entityId) || editingSensor.entityId || '选择人在传感器',
+        entityNameById.get(editingSensor.entityId) || (editingSensor.entityId ? '已绑定传感器' : '选择人在传感器'),
         async () => {
           try {
             await pickers.entity({
@@ -1068,12 +1070,17 @@ export async function openPresenceEditor({
     }
     manageBindings &&
       controlsPanel.append(
-        createActionButton('删除此传感器', () => {
-          presenceSensors.splice(presenceSensors.indexOf(editingSensor), 1),
-            closedRouteSensorIds.delete(editingSensor.id),
-            (selectedSensor = presenceSensors[0] || null),
-            renderSensorPanel()
-        }),
+        (() => {
+          const removeSensorButton = createActionButton('删除此传感器', () => {
+            presenceSensors.splice(presenceSensors.indexOf(editingSensor), 1),
+              closedRouteSensorIds.delete(editingSensor.id),
+              (selectedSensor = presenceSensors[0] || null),
+              renderSensorPanel()
+          })
+          // 与灯光 / 环境标签 / 报警卡片的删除出口同一套配色（实心红 + 白字）。
+          removeSensorButton.className = 'i3d-remove-light'
+          return removeSensorButton
+        })(),
       ),
       fitPlanToContent(),
       syncRuntimePreview()

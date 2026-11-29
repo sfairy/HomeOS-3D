@@ -3,6 +3,7 @@ import {
   getInteraction3dEditorView as getInteraction3dEditorView2,
 } from '@app/bridge/bridge'
 import { isWarmSceneStyle } from '@app/shared/scene-styles'
+import { runtimeStyleHref } from '@app/shared/util/asset-revision'
 import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@app/bridge/definition'
 
 const APPEARANCE_GROUPS: [string, [string, string, number, number, number][]][] = [
@@ -65,7 +66,7 @@ export async function openInteraction3dAppearanceEditor({
     isAppearanceDirty = false
   const appearanceStyleLinkElement = document.createElement('link')
   ;(appearanceStyleLinkElement.rel = 'stylesheet'),
-    (appearanceStyleLinkElement.href = '/api/v1/modules/interaction3d/core/runtime.css'),
+    (appearanceStyleLinkElement.href = runtimeStyleHref()),
     document.head.append(appearanceStyleLinkElement)
   const createPlainElement = (plainTagName: any, plainText = '') => {
       const plainElement = document.createElement(plainTagName)

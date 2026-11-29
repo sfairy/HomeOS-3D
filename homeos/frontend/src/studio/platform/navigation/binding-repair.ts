@@ -15,7 +15,8 @@ export interface BindingRepairIssue {
 const INSPECTOR_GROUP_LABELS: Readonly<Record<string, string>> = Object.freeze({
   layout: '户型与布局',
   devices: '设备配置',
-  defaults: '默认显示',
+  // 「默认显示」不再是独立分组，已并入「户型与布局」组内的同名子段。
+  defaults: '户型与布局 → 默认显示',
   appearance: '画面效果',
 })
 

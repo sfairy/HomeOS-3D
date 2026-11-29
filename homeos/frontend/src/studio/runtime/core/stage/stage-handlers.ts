@@ -1280,6 +1280,13 @@ export function createHandleHostMessage(host: StageHandlersHost) {
         }),
         host.syncLayoutMetrics())
     else {
+      if (data.type === 'render-quality') {
+        // 宿主改了会影响像素比的开关（兼容模式 / 渲染分辨率）。像素比只在建渲染器与外观
+        // 设置变化时重算，光靠 `storage` 事件在实测中不够可靠，所以由宿主显式要求一次。
+        host.mountOptions.refreshRenderQuality?.()
+        host.mountOptions.requestRender?.()
+        return
+      }
       if (data.type === 'label-config') {
         // 只改了标签类字段：把补丁应用回两份配置，然后只重排受影响的标签，
         // 避免整份 config 分支走一遍（那是整屏重建，编辑一次标签会明显掉帧）。

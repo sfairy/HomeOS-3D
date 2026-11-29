@@ -153,21 +153,21 @@ function carEntityOptions(deps: CarMotionSectionDeps, domains: readonly string[]
         entityProbe.enabled !== false &&
         !['missing', 'disabled'].includes(String(entityProbe.status)),
     )
-    .map((entityOptionEntry) => [
-      entityOptionEntry.entityId,
-      (entityOptionEntry.name || entityOptionEntry.entityId) + ' · ' + entityOptionEntry.entityId,
-    ]) as Array<[string, string]>
+    .map((entityOptionEntry) => [entityOptionEntry.entityId, entityOptionEntry.name || '未命名实体']) as Array<
+    [string, string]
+  >
   // 已绑定但不在当前目录里（换了设备 / 实体被禁用）：插在「未绑定」之后，让用户能看见并清除。
   boundEntityId &&
     !entityOptions.some(([optionEntityId]) => optionEntityId === boundEntityId) &&
-    entityOptions.splice(1, 0, [boundEntityId, boundEntityId + '（失效或不属于当前设备）'])
+    entityOptions.splice(1, 0, [boundEntityId, entityDisplayName(deps, boundEntityId) || '已绑定实体'])
   return [['', '未绑定'], ...entityOptions] as Array<[string, string]>
 }
 
-/** 实体在目录里的显示名（没有就退回实体 id）。 */
+/** 实体在目录里的显示名；**不回落实体 ID**（解析不到返回空串，由调用方给占位文案）。 */
 function entityDisplayName(deps: CarMotionSectionDeps, entityId: string): string {
   const catalogEntry = deps.entityCatalog.find((probe) => probe.entityId === entityId)
-  return catalogEntry?.name || entityId
+  const resolvedName = String(catalogEntry?.name || '').trim()
+  return resolvedName === entityId ? '' : resolvedName
 }
 
 /** 当前实体原始状态（统一成去空白的字符串）。 */
@@ -344,7 +344,7 @@ export function renderCarPresenceBlock(deps: CarMotionSectionDeps): HTMLElement 
     '车辆在家 / 离家（可选）',
     bodyChildren,
     !!presenceEntityId,
-    presenceEntityId ? entityDisplayName(deps, presenceEntityId) : '',
+    presenceEntityId ? entityDisplayName(deps, presenceEntityId) || '已绑定实体' : '',
   )
 }
 
@@ -438,7 +438,7 @@ export function renderCarOpeningSection(deps: CarMotionSectionDeps): HTMLElement
         openingPartLabel,
         bodyChildren,
         !!partEntityId,
-        partEntityId ? entityDisplayName(deps, partEntityId) : '',
+        partEntityId ? entityDisplayName(deps, partEntityId) || '已绑定实体' : '',
       ),
     )
   }

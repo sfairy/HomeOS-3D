@@ -32,6 +32,16 @@ import {
 
 export function attachEditorPanelRendering(editorHost: any) {
   /**
+   * 「按功能分类折叠」当前展开的分区序号（同一时刻最多一个分区展开）。
+   *
+   * 面板每次重绘都会重建 DOM（换楼层 / 换条目 / 改类别），状态必须留在这里而不是节点上，
+   * 否则点一下旁边的控件，展开的分区就被重新渲染回折叠态。
+   * 序号按本次渲染里 `createConfigSection` 的创建顺序分配，同一分支重绘时稳定。
+   * `undefined` = 还没选过（首次打开，全部收起），`0` = 当前没有任何分区展开。
+   */
+  let openConfigSectionKey: number | undefined
+  let configSectionSerial = 0
+  /**
    * 配置弹窗里的原生 `<select>` 统一换自绘下拉（见 `../select-controls`）。
    *
    * 用全应用共享的那一份（`ensureInteraction3dSelectControls`）：观察根在 `document.body`，
@@ -252,7 +262,10 @@ export function attachEditorPanelRendering(editorHost: any) {
   })
   /** 面板总装（P4 搬进 `rendering/panel-assembly`，此处只转发句柄）。 */
   function renderPanel() {
+    // 分区序号按「本次渲染」重新编号，折叠状态仍按序号携带到重绘后的新节点上。
+    configSectionSerial = 0
     const renderResult = renderPanelCore(panelAssemblyDeps())
+    syncConfigSectionOpenState()
     // 面板刚重绘完：新 select 先套壳再回灌状态（首帧的系统菜单不闪一下）。
     selectControls.refresh()
     return renderResult
@@ -624,13 +637,80 @@ export function attachEditorPanelRendering(editorHost: any) {
       editorHost.addDialogState?.remove(),
       (editorHost.addDialogState = null)
   }
-  function createConfigSection(sectionTitle: any) {
+  /**
+   * 面板分区（功能分类）。
+   *
+   * 默认是「菜单式」折叠分区：标题整行可点、带展开箭头，同一面板**最多一个**分区展开，
+   * 首次打开时全部收起。`{ collapsible: false }` 用于「配置范围」与「绑定管理」这两个
+   * 常驻分区 —— 前者是换楼层 / 换条目的唯一入口，后者是唯一的删除出口，收起来就没法操作了。
+   * 再给 `{ hideTitle: true }` 就不渲染标题：「绑定管理」这类分区只有一个删除按钮，标题纯属噪声。
+   *
+   * 收起时只藏内容、保留标题：`is-collapsed` 由样式表按 `:not(标题)` 处理，所以调用方照旧
+   * 往返回的 `<section>` 里 append 行控件即可，不需要额外的 body 包裹层。
+   */
+  function createConfigSection(sectionTitle: any, sectionOptions: any = {}) {
     const configSectionElement = editorHost.createElement('section', 'i3d-config-section')
-    return (
-      configSectionElement.append(editorHost.createElement('h4', '', sectionTitle)),
-      editorHost.panelElement.append(configSectionElement),
-      configSectionElement
-    )
+    if (sectionOptions.collapsible === false) {
+      // 无标题分区：靠 `.i3d-untitled-section` 自己撑出与相邻分区的分隔线 / 上间距。
+      sectionOptions.hideTitle
+        ? configSectionElement.classList.add('i3d-untitled-section')
+        : configSectionElement.append(editorHost.createElement('h4', '', sectionTitle))
+    } else {
+      const sectionKey = ++configSectionSerial,
+        sectionToggleElement = editorHost.createElement('h4', 'i3d-collapsible-section-toggle', sectionTitle)
+      configSectionElement.classList.add('i3d-collapsible-section', 'is-collapsed')
+      configSectionElement.dataset.i3dConfigSectionKey = String(sectionKey)
+      sectionToggleElement.setAttribute('role', 'button')
+      sectionToggleElement.setAttribute('tabindex', '0')
+      sectionToggleElement.setAttribute('aria-expanded', 'false')
+      const toggleSection = () => {
+        const willOpen = configSectionElement.classList.contains('is-collapsed')
+        // 再点一次当前展开的分区 = 全部收起（`0` 是「用户主动收起」的哨兵值）。
+        openConfigSectionKey = willOpen ? sectionKey : 0
+        syncConfigSectionOpenState()
+      }
+      sectionToggleElement.addEventListener('click', toggleSection)
+      sectionToggleElement.addEventListener('keydown', (sectionToggleEvent: any) => {
+        if (sectionToggleEvent.key !== 'Enter' && sectionToggleEvent.key !== ' ') return
+        sectionToggleEvent.preventDefault()
+        toggleSection()
+      })
+      configSectionElement.append(sectionToggleElement)
+    }
+    return (editorHost.panelElement.append(configSectionElement), configSectionElement)
+  }
+  /**
+   * 把 `openConfigSectionKey` 落到 DOM：面板每次重绘后调用一次。
+   *
+   * **默认全部收起**：首帧（`undefined`）与「记住的序号在本轮渲染里不存在」（换了设备类别 /
+   * 走了别的分支）都归零，面板先呈现成一份功能目录，点哪一段才展开哪一段。
+   */
+  function syncConfigSectionOpenState() {
+    const sectionElements = Array.from(
+      editorHost.panelElement.querySelectorAll('.i3d-collapsible-section'),
+    ) as HTMLElement[]
+    if (!sectionElements.length) return
+    const sectionKeys = sectionElements.map((sectionElement: any) => Number(sectionElement.dataset.i3dConfigSectionKey))
+    // 序号从 1 开始，`0` 永远不会命中，因此「全收起」状态会原样保留。
+    if (openConfigSectionKey === undefined || !sectionKeys.includes(openConfigSectionKey)) openConfigSectionKey = 0
+    for (const sectionElement of sectionElements) {
+      const isOpen = Number((sectionElement as any).dataset.i3dConfigSectionKey) === openConfigSectionKey
+      sectionElement.classList.toggle('is-collapsed', !isOpen)
+      sectionElement
+        .querySelector(':scope > .i3d-collapsible-section-toggle')
+        ?.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
+    }
+  }
+  /**
+   * 清空分区内容、保留折叠标题。
+   *
+   * 「出风 / 喷雾 / 吸风动画」这类分区会在运行时反复重绘内容；直接 `replaceChildren()` 会把
+   * 标题连同折叠事件一起冲掉，之后标题点了没反应。重绘一律走这里。
+   */
+  function resetConfigSectionContent(configSectionElement: any) {
+    const sectionToggleElement = configSectionElement.querySelector(':scope > .i3d-collapsible-section-toggle')
+    configSectionElement.replaceChildren(...(sectionToggleElement ? [sectionToggleElement] : []))
+    return configSectionElement
   }
   function createConfigRow(parentSectionElement: any) {
     const configRowElement = editorHost.createElement('div', 'i3d-config-row')
@@ -664,6 +744,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     renderVacuumShortcutPanel,
     createConfigSection,
     createConfigRow,
+    resetConfigSectionContent,
     renderStatusRuleSection,
     openCurtainGroupDialog,
     renderCurtainGroupSection,

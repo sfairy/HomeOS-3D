@@ -55,6 +55,7 @@ import { openConfigurationPicker } from '../config-ui/configuration-picker'
 import { configurationProgress } from '../config-ui/configuration-progress'
 import { appendConfigurationCounts } from '../config-ui/config-list-summary'
 import { domElement } from '@app/shared/util/dom-factory'
+import { runtimeStyleHref } from '@app/shared/util/asset-revision'
 import { normalizeSecurityDraftProperties } from '@app/shared/util/security-draft'
 import { isWarmSceneStyle } from '@app/shared/scene-styles'
 export async function openSecurityEditor({
@@ -69,15 +70,39 @@ export async function openSecurityEditor({
   const initialAccess = await requestInteraction3dAccess()
   const initialAccessAllowed = initialAccess?.allowed === true
   const draftProperties = normalizeSecurityDraftProperties(component.properties)
+  /**
+   * 安防配置面板里的实体展示名：设备名 / 实体名优先，**不回落实体 ID**
+   * （`binary_sensor.xxx` 对用户没有语义）。ID 只进 `title`，悬停排障时仍拿得到。
+   */
+  const entityLabelOf = (entityId: any): string => {
+    const entityKey = String(entityId || '')
+    if (!entityKey) return ''
+    const entityRecord = entities.find(
+      (candidateEntity: any) => (candidateEntity.entityId || candidateEntity.entity_id) === entityKey,
+    )
+    const resolvedLabel = String(pickers?.entityLabel?.(entityRecord) || '').trim()
+    if (resolvedLabel && resolvedLabel !== entityKey) return resolvedLabel
+    // 没注入格式化器 / 它只给了实体 ID 时退到目录名，别让按钮只剩「已绑定实体」。
+    const catalogLabel = String(entityRecord?.name || entityRecord?.original_name || '').trim()
+    return catalogLabel === entityKey ? '' : catalogLabel
+  }
   const createElement = (tagName: any, className = '', textContent = '') =>
       domElement(document, tagName, className, textContent),
     createButton = (buttonLabel: any, onClick: any) => {
       const buttonElement = createElement('button', '', buttonLabel)
       return ((buttonElement.type = 'button'), buttonElement.addEventListener('click', onClick), buttonElement)
     },
+    /**
+     * 删除出口（「绑定管理」「卡片管理」这类只有一颗按钮、不渲染标题的分区）。
+     * 统一挂 `i3d-remove-light`，否则会退化成默认幽灵描边按钮 —— 与灯光 / 环境标签 /
+     * 快捷按钮的删除档不是同一套配色。
+     */
+    createRemoveButton = (buttonLabel: any, onClick: any) => {
+      const buttonElement = createButton(buttonLabel, onClick)
+      return ((buttonElement.className = 'i3d-remove-light'), buttonElement)
+    },
     styleSheetLinkElement = createElement('link')
-  ;(styleSheetLinkElement.rel = 'stylesheet'),
-    (styleSheetLinkElement.href = '/api/v1/modules/interaction3d/core/runtime.css')
+  ;(styleSheetLinkElement.rel = 'stylesheet'), (styleSheetLinkElement.href = runtimeStyleHref())
   const editorDialogElement = createElement('dialog', 'i3d-editor')
   editorDialogElement.setAttribute('aria-label', '3D 安防配置'),
     (editorDialogElement.dataset.i3dPreviewScope = 'security')
@@ -86,6 +111,15 @@ export async function openSecurityEditor({
     viewElement = createElement('div', 'i3d-editor-view'),
     panelElement = createElement('aside')
   let currentContainerElement = panelElement
+  /**
+   * 「按功能分类折叠」当前展开的分区序号（同一时刻最多一个分区展开）。
+   *
+   * 面板整体重绘（换楼层 / 换安防类别 / 换条目）会重建 DOM，折叠状态必须留在闭包里，
+   * 否则点一下旁边的控件，展开的分区又会被收起。序号按本次渲染的创建顺序分配。
+   * `undefined` = 还没选过（首次打开，全部收起），`0` = 当前没有任何分区展开。
+   */
+  let openSectionKey: number | undefined
+  let sectionSerial = 0
   const aspectBoxElement = createElement('div', 'i3d-editor-aspect'),
     stageHostElement = createElement('div', 'i3d-editor-stage'),
     errorMessageElement = createElement('p', 'i3d-error')
@@ -440,7 +474,7 @@ export async function openSecurityEditor({
               floorModelList.some((modelProbe) => getCandidateModelId(modelProbe) === floorItem.modelId)
             return {
               id: String(floorItem.id),
-              label: floorItem.label || floorItem.entityId || getKindLabel(),
+              label: floorItem.label || entityLabelOf(floorItem.entityId) || getKindLabel(),
               wrapLabel: true,
               state: hasModel ? ('configured' as const) : ('missing' as const),
               detail: hasModel
@@ -805,14 +839,56 @@ export async function openSecurityEditor({
       }
     }
   }
-  function createSectionHeading(sectionTitle: any) {
+  /**
+   * 分区标题（功能分类）。默认是「菜单式」折叠分区：标题可点、带箭头，同一面板最多一个展开，
+   * 首次打开时全部收起。`{ collapsible: false }` 给「配置范围」与「绑定管理」用 ——
+   * 前者是换楼层 / 换类别的入口，后者是唯一的删除出口，常驻展开、不参与折叠；
+   * 再加 `{ hideTitle: true }` 连标题也不渲染（只有一个删除按钮的分区不需要标题）。
+   */
+  function createSectionHeading(sectionTitle: any, sectionOptions: any = {}) {
     const sectionElement = createElement('section', 'i3d-focus-settings i3d-security-settings')
-    return (
-      sectionElement.append(createElement('h4', '', sectionTitle)),
-      panelElement.append(sectionElement),
-      (currentContainerElement = sectionElement),
+    if (sectionOptions.collapsible === false) {
+      sectionOptions.hideTitle
+        ? sectionElement.classList.add('i3d-untitled-section')
+        : sectionElement.append(createElement('h4', '', sectionTitle))
+    } else {
+      const sectionKey = ++sectionSerial,
+        sectionToggleElement = createElement('h4', 'i3d-collapsible-section-toggle', sectionTitle)
+      sectionElement.classList.add('i3d-collapsible-section', 'is-collapsed')
+      sectionElement.dataset.i3dConfigSectionKey = String(sectionKey)
+      sectionToggleElement.setAttribute('role', 'button')
+      sectionToggleElement.setAttribute('tabindex', '0')
+      sectionToggleElement.setAttribute('aria-expanded', 'false')
+      const toggleSection = () => {
+        const willOpen = sectionElement.classList.contains('is-collapsed')
+        // 再点一次当前展开的分区 = 全部收起（`0` 是「用户主动收起」的哨兵值）。
+        openSectionKey = willOpen ? sectionKey : 0
+        syncSectionOpenState()
+      }
+      sectionToggleElement.addEventListener('click', toggleSection)
+      sectionToggleElement.addEventListener('keydown', (sectionToggleEvent: any) => {
+        if (sectionToggleEvent.key !== 'Enter' && sectionToggleEvent.key !== ' ') return
+        sectionToggleEvent.preventDefault()
+        toggleSection()
+      })
+      sectionElement.append(sectionToggleElement)
+    }
+    return (panelElement.append(sectionElement), (currentContainerElement = sectionElement), sectionElement)
+  }
+  /** 把 `openSectionKey` 落到 DOM：面板每次重绘后调用一次（默认全部收起）。 */
+  function syncSectionOpenState() {
+    const sectionElements = Array.from(panelElement.querySelectorAll('.i3d-collapsible-section')) as HTMLElement[]
+    if (!sectionElements.length) return
+    const sectionKeys = sectionElements.map((sectionElement: any) => Number(sectionElement.dataset.i3dConfigSectionKey))
+    // 序号从 1 开始，`0` 永远不会命中，因此「全收起」状态会原样保留。
+    if (openSectionKey === undefined || !sectionKeys.includes(openSectionKey)) openSectionKey = 0
+    for (const sectionElement of sectionElements) {
+      const isOpen = Number((sectionElement as any).dataset.i3dConfigSectionKey) === openSectionKey
+      sectionElement.classList.toggle('is-collapsed', !isOpen)
       sectionElement
-    )
+        .querySelector(':scope > .i3d-collapsible-section-toggle')
+        ?.setAttribute('aria-expanded', isOpen ? 'true' : 'false')
+    }
   }
   function createDisclosure(summaryText: any, disclosureKey: any, hostElement = currentContainerElement) {
     const detailsElement = createElement('details', 'i3d-security-disclosure')
@@ -991,11 +1067,17 @@ export async function openSecurityEditor({
         },
       }))
   }
+  /** 面板总装：序号按「本次渲染」重新编号，重绘完再把折叠状态落到新节点上。 */
   function renderPanel() {
+    sectionSerial = 0
+    renderPanelContent()
+    syncSectionOpenState()
+  }
+  function renderPanelContent() {
     panelElement.replaceChildren(),
       (saveButtonElement.disabled =
         isSaving || isCameraEditing || !isAccessAllowed || !sceneMetadata || isPresenceEditorOpen)
-    const scopeSectionElement = createSectionHeading('配置范围'),
+    const scopeSectionElement = createSectionHeading('配置范围', { collapsible: false }),
       scopeGridElement = createElement('div', 'i3d-security-scope-grid')
     scopeSectionElement.append(scopeGridElement),
       (currentContainerElement = scopeGridElement),
@@ -1023,7 +1105,7 @@ export async function openSecurityEditor({
       (selectedItemId = itemsInSelectedFloor[0]?.id || '')
 
     if (isAlarmKindValue(securityKind)) {
-      const cardSectionElement = createSectionHeading(getKindLabel() + '卡片')
+      const cardSectionElement = createSectionHeading(getKindLabel() + '卡片', { collapsible: false })
       currentContainerElement = cardSectionElement
       const addCardButton = createButton('添加' + getKindLabel() + '卡片', () => {
         if (!selectedFloorId || !isAccessAllowed || draftProperties.security.alarms.length >= 100) return
@@ -1076,7 +1158,7 @@ export async function openSecurityEditor({
         )
       }
     } else {
-      const modelListSectionElement = createSectionHeading('模型列表')
+      const modelListSectionElement = createSectionHeading('模型列表', { collapsible: false })
       modelListSectionElement.className += ' i3d-security-model-list'
       currentContainerElement = modelListSectionElement
       createPickerField(
@@ -1120,8 +1202,12 @@ export async function openSecurityEditor({
       nameFieldElement.append(createElement('span', '', '名称'), nameInputElement),
         currentContainerElement.append(nameFieldElement)
       const alarmEntityButton = createButton(
-        selectedItem.entityId ||
-          (securityKind === 'moisture' ? '选择浸没状态实体' : '选择' + getKindLabel() + '报警实体'),
+        entityLabelOf(selectedItem.entityId) ||
+          (selectedItem.entityId
+            ? '已绑定实体'
+            : securityKind === 'moisture'
+              ? '选择浸没状态实体'
+              : '选择' + getKindLabel() + '报警实体'),
         async () => {
           const pickerRequestGeneration = ++pickerGeneration
           try {
@@ -1161,7 +1247,8 @@ export async function openSecurityEditor({
         )
       if (securityKind === 'moisture') {
         const sprayEntityButton = createButton(
-          selectedItem.secondaryEntityId || '选择淋水状态实体（可选）',
+          entityLabelOf(selectedItem.secondaryEntityId) ||
+            (selectedItem.secondaryEntityId ? '已绑定实体（可选）' : '选择淋水状态实体（可选）'),
           async () => {
             const pickerRequestGeneration = ++pickerGeneration
             try {
@@ -1221,7 +1308,8 @@ export async function openSecurityEditor({
         )
       }
       const workStateEntityButton = createButton(
-        selectedItem.workStateEntityId || '选择工作状态实体（可选）',
+        entityLabelOf(selectedItem.workStateEntityId) ||
+          (selectedItem.workStateEntityId ? '已绑定实体（可选）' : '选择工作状态实体（可选）'),
         async () => {
           const pickerRequestGeneration = ++pickerGeneration
           try {
@@ -1411,8 +1499,9 @@ export async function openSecurityEditor({
         previewButton,
         createElement('p', 'i3d-note', '这里的预览仅覆盖左侧画面；运行时覆盖整个仪表盘屏幕。'),
       ),
-        createSectionHeading('卡片管理').append(
-          createButton('删除报警卡片', () => {
+        // 「卡片管理」只有一个删除按钮：同「绑定管理」，不参与折叠、也不渲染标题。
+        createSectionHeading('卡片管理', { collapsible: false, hideTitle: true }).append(
+          createRemoveButton('删除报警卡片', () => {
             closeActivePicker(),
               stopAlarmPreview(),
               (draftProperties.security.alarms = draftProperties.security.alarms.filter(
@@ -1556,7 +1645,7 @@ export async function openSecurityEditor({
                 'p',
                 'i3d-note',
                 '此窗扇已配置开窗器：' +
-                  (boundOpenerEntry.label || boundOpenerEntry.entityId) +
+                  (boundOpenerEntry.label || entityLabelOf(boundOpenerEntry.entityId) || '已绑定实体') +
                   '。窗磁保留检测，动画来源在环境 → 开窗器中统一设置。',
               ),
             )
@@ -1627,9 +1716,7 @@ export async function openSecurityEditor({
           const entityButtonElement = createButton(
             (entityFieldLabels as any)[entityField] +
               '：' +
-              (entities.find((slotEntityMatch: any) => slotEntityMatch.entityId === selectedItem[entityField])?.name ||
-                selectedItem[entityField] ||
-                '未选择'),
+              (entityLabelOf(selectedItem[entityField]) || (selectedItem[entityField] ? '已绑定实体' : '未选择')),
             async () => {
               const slotPickerGeneration = ++pickerGeneration
               activePickerHandle?.close()
@@ -2019,10 +2106,15 @@ export async function openSecurityEditor({
             deviceEntitiesByItemId.get(selectedItem.id) ||
             pickers.presenceEntities?.(selectedItem.deviceId) ||
             []
-          ).map((detectionEntity: any) => [detectionEntity.entityId, detectionEntity.name || detectionEntity.entityId])
+          ).map((detectionEntity: any) => [detectionEntity.entityId, detectionEntity.name || '未命名实体'])
+          // 已绑定但不在设备目录里（换设备 / 实体被禁用）：仍要能看见当前绑定。
+          // 文案只印实体名，别把 `event.xxx` 这种 ID 摊到下拉选项上。
           selectedItem.entityId &&
             !entityOptionList.some(([optionEntityId]: any) => optionEntityId === selectedItem.entityId) &&
-            entityOptionList.unshift([selectedItem.entityId, selectedItem.entityId + '（当前绑定）']),
+            entityOptionList.unshift([
+              selectedItem.entityId,
+              (entityLabelOf(selectedItem.entityId) || '已绑定实体') + '（当前绑定）',
+            ]),
             entityOptionList.length > 1
               ? createSelectField(
                   '有人状态来源',
@@ -2048,57 +2140,56 @@ export async function openSecurityEditor({
         }
         currentContainerElement = previousContainerElement
       }
-      const selectedCameraEntity = entities.find((entityMatch: any) => entityMatch.entityId === selectedItem.entityId),
-        entityPickerButtonElement = createButton(
-          // 与实体选择器一致：优先显示实体所属设备名，避免只显示与区域同名的实体名。
-          pickers.entityLabel?.(selectedCameraEntity) ||
-            selectedCameraEntity?.name ||
-            selectedItem.entityId ||
-            '选择' + getKindLabel() + '实体',
-          async () => {
-            const entityPickerGeneration = ++pickerGeneration
-            activePickerHandle?.close()
-            try {
-              const entityPickerHandle = await pickers.entity({
-                trigger: entityPickerButtonElement,
-                current: selectedItem.entityId,
-                deviceKind: securityKind,
-                onSelect(pickedEntityId: any) {
-                  isDisposed ||
-                    !isAccessAllowed ||
-                    entityPickerGeneration !== pickerGeneration ||
-                    findSelectedItem() !== selectedItem ||
-                    ((selectedItem.entityId = pickedEntityId),
-                    securityKind === 'presence' &&
-                      (delete selectedItem.deviceId,
-                      delete selectedItem.deviceName,
-                      deviceEntitiesByItemId.delete(selectedItem.id)),
-                    securityKind === 'presence' &&
-                      pickedEntityId.startsWith('event.') &&
-                      !(selectedItem.displayDuration > 0) &&
-                      (selectedItem.displayDuration = 30),
-                    markPropertiesDirty(),
-                    renderPanel())
-                },
-              })
-              isDisposed || entityPickerGeneration !== pickerGeneration
-                ? entityPickerHandle?.close()
-                : (activePickerHandle = entityPickerHandle)
-            } catch (entityPickerError: any) {
-              showError(entityPickerError)
-            }
-          },
-        )
+      const entityPickerButtonElement = createButton(
+        // 与实体选择器一致：优先显示实体所属设备名，避免只显示与区域同名的实体名。
+        // 名字解析不到时给占位文案，不把实体 ID 印在按钮上（ID 见 `title`）。
+        entityLabelOf(selectedItem.entityId) ||
+          (selectedItem.entityId ? '已绑定实体' : '选择' + getKindLabel() + '实体'),
+        async () => {
+          const entityPickerGeneration = ++pickerGeneration
+          activePickerHandle?.close()
+          try {
+            const entityPickerHandle = await pickers.entity({
+              trigger: entityPickerButtonElement,
+              current: selectedItem.entityId,
+              deviceKind: securityKind,
+              onSelect(pickedEntityId: any) {
+                isDisposed ||
+                  !isAccessAllowed ||
+                  entityPickerGeneration !== pickerGeneration ||
+                  findSelectedItem() !== selectedItem ||
+                  ((selectedItem.entityId = pickedEntityId),
+                  securityKind === 'presence' &&
+                    (delete selectedItem.deviceId,
+                    delete selectedItem.deviceName,
+                    deviceEntitiesByItemId.delete(selectedItem.id)),
+                  securityKind === 'presence' &&
+                    pickedEntityId.startsWith('event.') &&
+                    !(selectedItem.displayDuration > 0) &&
+                    (selectedItem.displayDuration = 30),
+                  markPropertiesDirty(),
+                  renderPanel())
+              },
+            })
+            isDisposed || entityPickerGeneration !== pickerGeneration
+              ? entityPickerHandle?.close()
+              : (activePickerHandle = entityPickerHandle)
+          } catch (entityPickerError: any) {
+            showError(entityPickerError)
+          }
+        },
+      )
       securityKind === 'presence' &&
         (entityPickerButtonElement.textContent = selectedItem.entityId
-          ? '手动绑定：' + selectedItem.entityId
+          ? '手动绑定：' + (entityLabelOf(selectedItem.entityId) || '已绑定实体')
           : '手动选择实体（无设备归属）')
       const entityLabelText = entityPickerButtonElement.textContent
       entityPickerButtonElement.textContent = ''
       const entityLabelElement = createElement('span', 'i3d-security-entity-label', entityLabelText)
       if (
         (entityPickerButtonElement.append(entityLabelElement),
-        (entityPickerButtonElement.title = entityLabelText),
+        // 悬停仍要能拿到实体 ID（排障 / 回 HA 对照）。
+        (entityPickerButtonElement.title = selectedItem.entityId || entityLabelText),
         (entityPickerButtonElement.className = 'i3d-picker-button'),
         entityPickerButtonElement.setAttribute('aria-label', '选择' + getKindLabel() + '实体'),
         securityKind === 'presence')
@@ -2510,7 +2601,10 @@ export async function openSecurityEditor({
         createSectionHeading('批量设置').append(
           createButton('一键应用到其他' + getKindLabel(), () => openBatchApplyDialog(selectedItem)),
         )
-      const bindingManagementSectionElement = createSectionHeading('绑定管理'),
+      const bindingManagementSectionElement = createSectionHeading('绑定管理', {
+          collapsible: false,
+          hideTitle: true,
+        }),
         removeBindingButtonElement = createButton('移除' + getKindLabel() + '绑定', () => {
           closeActivePicker(),
             (draftProperties.security[getCollectionKey()] = getCollection().filter(

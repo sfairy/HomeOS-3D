@@ -2,6 +2,7 @@ import { createAccessMonitor } from './access-monitor'
 import { createInteraction3dCover } from './cover'
 import { createInteraction3dFocusLayout } from './presets'
 import { hostLoadTiming } from '@app/bridge/scene/load-timing'
+import { runtimeStyleHref } from '@app/shared/util/asset-revision'
 /** 在 Error 上挂 HTTP 状态码：授权校验失败时调用方按它分支。 */
 type AccessError = Error & { status?: number }
 
@@ -279,7 +280,7 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       if (isDisposed || operationToken !== operationCount || document.hidden) return
       ;(styleLinkElement = document.createElement('link')),
         (styleLinkElement.rel = 'stylesheet'),
-        (styleLinkElement.href = '/api/v1/modules/interaction3d/core/runtime.css'),
+        (styleLinkElement.href = runtimeStyleHref()),
         (styleLinkElement.onload = () => {
           styleLinkElement.isConnected && (hostElement.dataset.styleState = 'ready')
         }),

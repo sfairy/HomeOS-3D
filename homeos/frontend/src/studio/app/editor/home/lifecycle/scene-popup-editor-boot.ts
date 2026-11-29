@@ -42,7 +42,9 @@ export function bindScenePopupEditorBoot(deps: any): void {
         entityName: (entityId: any) => {
           if (!entityId) return ''
           const matchedEntity = editorCtx.entities.find((candidateEntity: any) => candidateEntity.entityId === entityId)
-          return matchedEntity ? deps.formatEntityLabel(matchedEntity) : entityId
+          const resolvedName = matchedEntity ? deps.formatEntityLabel(matchedEntity) : ''
+          // 名字解析不到（实体已删除 / 只有 ID）时给占位文案：`light.xxx` 对用户没有语义。
+          return resolvedName && resolvedName !== entityId ? resolvedName : '已绑定实体'
         },
         status: () => ({
           dirty: !!editorCtx.hasUnsavedChanges,

@@ -2,6 +2,7 @@ import { LIGHT_RANGE_COPY } from './light-range-copy'
 import { mountInteraction3d } from '../core/runtime'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@app/bridge/bridge'
 import { domElement } from '@app/shared/util/dom-factory'
+import { runtimeStyleHref } from '@app/shared/util/asset-revision'
 export async function openInteraction3dRangeEditor({
   component: component,
   document: panelDocument,
@@ -15,9 +16,7 @@ export async function openInteraction3dRangeEditor({
   const previouslyFocusedElement = document.activeElement instanceof HTMLElement ? document.activeElement : null,
     createElement = (tag: any, className = '', text = '') => domElement(document, tag, className, text),
     stylesheetLink = createElement('link')
-  ;(stylesheetLink.rel = 'stylesheet'),
-    (stylesheetLink.href = '/api/v1/modules/interaction3d/core/runtime.css'),
-    document.head.append(stylesheetLink)
+  ;(stylesheetLink.rel = 'stylesheet'), (stylesheetLink.href = runtimeStyleHref()), document.head.append(stylesheetLink)
   const dialogElement = createElement('dialog', 'i3d-editor i3d-range-dialog')
   dialogElement.setAttribute('aria-label', LIGHT_RANGE_COPY.ariaLabel),
     dialogElement.setAttribute('data-i3d-preview-scope', '')

@@ -2586,6 +2586,14 @@ html.list-drag-active * {
   min-height: 52px;
   padding: 11px 14px;
   border-bottom: 1px solid var(--line);
+  /* 属性列表很长时「PROPERTIES / 属性」跟着滚出视野，回头不知道自己在看哪一栏。
+     吸附住标题即可，背景要实心否则下方的行会透上来。 */
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  flex: none;
+  /* 面板底色（`.panel-surface` 是 #111820ed）的实心版：吸顶后不能透出下面的行。 */
+  background: #111820;
 }
 .scene-counts {
   min-width: 0;

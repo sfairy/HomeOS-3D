@@ -9,6 +9,8 @@
  * 新增一种天气只改这里（以及在渲染层补一条同名预设）。
  */
 
+import { entityDisplayName, unwrapEntityState } from './entity-display'
+
 /**
  * 可渲染的天气效果键（等于归一后的 HA `weather.*` state）。
  *
@@ -280,12 +282,15 @@ type WeatherStateRecord = {
   attributes?: Record<string, unknown> | null
 }
 
-/** 事件载荷可能包一层 `newState`；普通状态对象与纯 state 字符串也一并吃下。 */
+/**
+ * 事件载荷可能包一层 `newState`；普通状态对象与纯 state 字符串也一并吃下。
+ *
+ * 与 `platform/entity-display.ts` 的 `unwrapEntityState` 同一套判据，这里额外接受
+ * 裸 state 字符串（预览按钮会直接传 `'rainy'`）。
+ */
 function unwrapWeatherState(input: unknown): WeatherStateRecord | null {
   if (typeof input === 'string') return { state: input }
-  if (!input || typeof input !== 'object') return null
-  const wrapped = (input as { newState?: unknown }).newState
-  return (wrapped && typeof wrapped === 'object' ? wrapped : input) as WeatherStateRecord
+  return unwrapEntityState(input) as WeatherStateRecord | null
 }
 
 function normalizeWeatherState(value: unknown): string {
@@ -328,29 +333,15 @@ export function weatherEntityState(states: unknown, entityId: string): unknown {
   return (states as Record<string, unknown>)[entityId] ?? null
 }
 
-function attributeName(source: unknown): string {
-  if (!source || typeof source !== 'object') return ''
-  const record = source as { attributes?: { friendly_name?: unknown } | null; name?: unknown }
-  const friendlyName = record.attributes?.friendly_name
-  if (typeof friendlyName === 'string' && friendlyName.trim()) return friendlyName.trim()
-  return typeof record.name === 'string' ? record.name.trim() : ''
-}
-
 /**
- * 天气绑定按钮的显示文案：优先 HA 实时 `friendly_name`，其次实体目录里的 `name`，
- * 最后才回落到实体 ID。
+ * 天气绑定按钮的显示文案：实体名 → 所属设备名，**都不命中时返回空串**，
+ * 由调用方给占位文案。实体 ID（如 `weather.wulumuqi`）只进按钮的 `title`。
  *
- * 按钮显示名而不是 `entityId`（如 `weather.wulumuqi`），ID 退到按钮的 `title`
- * （悬停可见），排障时仍拿得到。
+ * 实现委托给 `platform/entity-display.ts`：3D 配置面板、仪表盘编辑器里的其它
+ * 实体绑定控件也走同一套解析，避免「这一处显示了名字、那一处又印回 ID」。
  */
-export function weatherEntityLabel(entityId: string, entity?: unknown, state?: unknown): string {
-  // 空 ID 就是「未绑定」：哪怕调用方顺手塞了实体对象，也不能把名字当成已绑定。
-  if (!entityId) return ''
-  for (const candidate of [state, unwrapWeatherState(state), entity]) {
-    const text = attributeName(candidate)
-    if (text) return text
-  }
-  return entityId.trim()
+export function weatherEntityLabel(entityId: string, entity?: unknown, state?: unknown, deviceName?: unknown): string {
+  return entityDisplayName(entityId, entity, state, deviceName)
 }
 
 /**

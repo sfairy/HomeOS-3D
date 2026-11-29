@@ -11,6 +11,7 @@ import {
   collectChangedCoverMotorStyleKeys as runExtraLocalCover,
 } from '../../inspectors/home/home-cover-motor-inspector'
 import { setBuiltinAssetVersions as setBuiltinAssetVersions2 } from '../../../renderer/panel-renderer'
+import { entityDisplayName } from '@/studio/platform/entity-display'
 import {
   nasProfiles as nasProfiles2,
   reconcileNasDocument as reconcileNasDocument2,
@@ -563,6 +564,11 @@ export function buildCoverMotorInspectorContext(deps: InspectorContextsDeps): Co
     assetDisplayName: deps.assetDisplayName,
     findAssetById: deps.findAssetById,
     entities: deps.editorCtx.entities,
+    // 天气绑定按钮显示名用：HA 实体自身 `name` 为空时（`has_entity_name`），
+    // 退到所属设备的显示名（`name_by_user || name`）。
+    get deviceNamesByDeviceId() {
+      return deps.editorCtx.deviceNamesByDeviceId
+    },
     eventLogWallInspectorElement: deps.eventLogWallInspectorElement,
     findReplaceableComponents: deps.findReplaceableComponents,
     floorplanAutoDiagramBindingListElement: deps.floorplanAutoDiagramBindingListElement,
@@ -924,10 +930,18 @@ export function syncPopupModuleClimateDeviceType(
 }
 
 export function deviceNameValue(deps: InspectorContextsDeps, renderPopupList: any) {
+  const entityId = String(renderPopupList || '')
+  // 未绑定：给占位文案；绑定了但名字解析不到时也**不印实体 ID**（见 platform/entity-display）。
+  if (!entityId) return '未选择实体'
+  const entityRecord = deps.editorCtx.entities.find(
+    (candidateEntity: any) => (candidateEntity.entityId || candidateEntity.entity_id) === entityId,
+  )
+  const deviceName = entityRecord
+    ? deps.editorCtx.deviceNamesByDeviceId.get(String(entityRecord.deviceId || entityRecord.device_id || ''))
+    : ''
   return (
-    deps.editorCtx.entities.find((sourceDocument: any) => sourceDocument.entityId === renderPopupList)?.name ||
-    renderPopupList ||
-    '未选择实体'
+    entityDisplayName(entityId, entityRecord, deps.editorCtx.editorRenderer?.states?.get(entityId), deviceName) ||
+    '已绑定实体'
   )
 }
 
@@ -936,9 +950,16 @@ export function initialPopupId(deps: InspectorContextsDeps) {
     customPopupListState = deps.editorCtx.entities.find(
       (renderPopupListState: any) => renderPopupListState.entityId === customPopupList,
     ),
+    customPopupListName = customPopupListState ? deps.runSnapshot(customPopupListState) : '',
+    // 按钮显示名而不是实体 ID；ID 由第三个参数进 `title`，悬停仍可排障。
     customPopupListValue = customPopupListState
-      ? '[' + deps.runQueue(customPopupListState) + '] ' + deps.runSnapshot(customPopupListState)
-      : customPopupList || '选择实体'
+      ? '[' +
+        deps.runQueue(customPopupListState) +
+        '] ' +
+        (customPopupListName && customPopupListName !== customPopupList ? customPopupListName : '已绑定实体')
+      : customPopupList
+        ? '已绑定实体'
+        : '选择实体'
   deps.runBackup(deps.popupModuleEntityButtonElement, customPopupListValue, customPopupList || customPopupListValue),
     (deps.popupModuleEntityButtonElement.dataset.entityId = customPopupList),
     deps.popupModuleEntityButtonElement._entityCopySync?.()

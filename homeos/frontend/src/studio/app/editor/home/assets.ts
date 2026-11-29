@@ -1093,23 +1093,43 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
     (ao2.options.scrollTop = 0)
 }
 
+/**
+ * 实体绑定按钮的展示名：只要名字，**不要实体 ID**。
+ *
+ * `runSnapshot`（`formatEntityLabel`）已经按「设备名 → 实体名」解析，但它的最后一级
+ * 仍是实体 ID；这里把它判掉，让调用方统一退到「已绑定实体」这类占位文案。
+ */
+export function pickerEntityDisplayText(deps: AssetPickerDeps, entity: any): string {
+  const displayedName = String(deps.runSnapshot(entity) || '').trim()
+  const entityId = String(entity?.entityId || '')
+  return displayedName && displayedName !== entityId ? displayedName : ''
+}
+
 export function syncPopupEntityPickerButton(deps: AssetPickerDeps, triggerElement: any) {
   const ao3 = deps.runExtraAlt(triggerElement.type),
     relatedPopupElementTarget = triggerElement.bindings?.entity?.entityId || '',
     relatedPopupElementSource = deps
       .runPortion(triggerElement.type)
       .find((relatedPopupElementOrigin: any) => relatedPopupElementOrigin.entityId === relatedPopupElementTarget),
-    rt2 = relatedPopupElementSource
+    // 按钮文案只要「[域] 名称」：`light.ke_ting_2` 这类实体 ID 对用户没有语义。
+    // 完整摘要（名称 · ID）退到 `title`，悬停排障时仍拿得到。
+    relatedPopupElementName = relatedPopupElementSource ? pickerEntityDisplayText(deps, relatedPopupElementSource) : '',
+    relatedPopupElementLabel = relatedPopupElementName
+      ? '[' + deps.runQueue(relatedPopupElementSource) + '] ' + relatedPopupElementName
+      : relatedPopupElementTarget
+        ? '已绑定实体'
+        : '不使用实体',
+    relatedPopupElementDetail = relatedPopupElementSource
       ? deps.runMode(relatedPopupElementSource)
-      : relatedPopupElementTarget || '不使用实体'
+      : relatedPopupElementTarget
   let relatedPopupElementDraft = ao3.button.querySelector('.inspector-picker-value')
   relatedPopupElementDraft ||
     ((relatedPopupElementDraft = document.createElement('span')),
     (relatedPopupElementDraft.className = 'inspector-picker-value'),
     ao3.button.replaceChildren(relatedPopupElementDraft),
     deps.runAlt(ao3.button, relatedPopupElementDraft)),
-    (relatedPopupElementDraft.textContent = rt2),
-    (relatedPopupElementDraft.title = rt2),
+    (relatedPopupElementDraft.textContent = relatedPopupElementLabel),
+    (relatedPopupElementDraft.title = relatedPopupElementDetail || relatedPopupElementLabel),
     (ao3.button.dataset.entityId = relatedPopupElementTarget),
     ao3.button._entityCopySync?.(),
     (ao3.search.value = ''),

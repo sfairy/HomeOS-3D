@@ -17,6 +17,7 @@ import {
   isInteraction3dSaveFailure,
 } from '@/studio/platform/navigation/binding-repair'
 import { isWarmSceneStyle, normalizeSceneStyle, SCENE_STYLES, warmBackgroundChoices } from '../shared/scene-styles'
+import { describeCompatState, isCompatRestoreCoolingDown, requestCompatRestore } from './scene/gpu-compat-state'
 import {
   FLOOR_CATEGORY_CHOICES,
   configuredModuleKinds,
@@ -31,6 +32,17 @@ import {
 } from './definition'
 import type { DomControl } from '@app/shared/util/dom-control'
 import { domElement } from '@app/shared/util/dom-factory'
+/**
+ * 分组图标的 SVG 根目录（`/static/vendor/mdi/<版本>/svg/`）。
+ *
+ * 这里**故意**写字面量，而不是从 `@/studio/runtime/config-ui/...` 引 `MDI_SVG_ROOT`：
+ * `src/studio/runtime/**` 是另一条独立构建（`vite.runtime.config.ts`，有自己的一套
+ * external 契约：three / `/api/**` / `/static/vendor/**`）。主应用为了**一个字符串常量**
+ * 去 import 它，会把整棵 runtime 模块树拖进主应用产物图 —— 实测后果是整个 App 外壳在
+ * 求值阶段挂掉：`#app` 只渲染出一个空壳、舞台 0 个 canvas、控制台零报错。
+ * 该目录是版本化的稳定 URL，写字面量没有失配风险（B12/MDI 升级时两处一起改）。
+ */
+const INSPECTOR_GROUP_ICON_ROOT = '/static/vendor/mdi/7.4.47/svg/'
 import { syncHtmlRangeProgress } from '@app/shared/util/range-progress'
 import {
   boundWeatherEntityId as resolveBoundWeatherEntityId,
@@ -221,6 +233,47 @@ async function requestInteraction3dScene() {
 }
 
 const navigationEditBindingByComponentId = new Map()
+
+/**
+ * 「属性」页每个控件上次展开的分组（单开折叠的记忆）。
+ *
+ * 为什么放模块级：检查器每次重渲染都会 `replaceChildren()`，节点上的状态活不过一次
+ * 保存 / 切换楼层；存在这里才能做到「关掉再打开，还是上次那一组」。
+ */
+const lastOpenInspectorGroupByComponent = new Map<string, string>()
+
+/**
+ * 属性页顶部搜索框的查询串与焦点状态。
+ *
+ * 同上：搜索框本身也在会被重建的容器里。查询串不留在节点上，重建后回灌 `value`；
+ * `focused` 用来在重建后把焦点与光标还回去 —— 少了它，用户输入一个字符就丢焦点。
+ */
+let inspectorJumpQuery = ''
+let inspectorJumpFocused = false
+/** 上一次渲染的控件 id：换控件要清空搜索，否则「A 控件搜着扫地机」的查询串会带到 B 控件。 */
+let lastInspectorJumpComponentId = ''
+
+/** 属性页 7 个分组的中文名、图标与搜索关键词（图标均来自本地 MDI 7.4.47 目录）。 */
+const INSPECTOR_GROUP_META: Readonly<Record<string, { icon: string; keywords: readonly string[] }>> = Object.freeze({
+  // 「默认显示」已并入本组（打开时显示的楼层 / 分类），关键词一并收进来，
+  // 否则搜「默认」会一个组都命中不了。
+  layout: {
+    icon: 'floor-plan',
+    keywords: ['户型', '楼层', '布局', '显示', '房间', '默认', '默认显示', '默认楼层', '分类', '仪表'],
+  },
+  devices: {
+    icon: 'devices',
+    keywords: ['灯光', '环境', '设备', '扫地机', '安防', '摄像头', '门锁', '窗帘', '空调', '绑定'],
+  },
+  appearance: {
+    icon: 'palette-outline',
+    keywords: ['画面', '效果', '渲染', '分辨率', '清晰', '反射', '转动', '灯光效果'],
+  },
+  weather: { icon: 'weather-partly-cloudy', keywords: ['天气', '雨', '雪', '雾'] },
+  view: { icon: 'video-input-antenna', keywords: ['视角', '导航', '相机', '聚焦', '跟随'] },
+  popups: { icon: 'monitor-dashboard', keywords: ['弹窗', '大小', '位置', '透明度', '布局'] },
+  interaction: { icon: 'cursor-default-gesture-outline', keywords: ['交互', '行为', '手势', '旋转', '闲置'] },
+})
 function bindNavigationEditEvents(componentId: any, editorView: any, handleEditEvent: any) {
   const existingBinding = navigationEditBindingByComponentId.get(componentId)
   if (existingBinding?.view === editorView) {
@@ -268,13 +321,25 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     return
   }
   interaction3dInspectorElement!.dataset.componentId = targetComponent.id
-  const openStateByGroup = new Map(
-    isSameComponentOpen
-      ? [...interaction3dInspectorElement!.querySelectorAll('details')]
-          .filter((detailsElement) => detailsElement.dataset.inspectorGroup)
-          .map((detailsEntryElement) => [detailsEntryElement.dataset.inspectorGroup, detailsEntryElement.open])
-      : [],
-  )
+  // 换控件（含首次打开）：搜索串不跨控件沿用 —— 上一个控件搜的关键词与这个控件的分组无关。
+  lastInspectorJumpComponentId !== targetComponent.id &&
+    ((lastInspectorJumpComponentId = targetComponent.id), (inspectorJumpQuery = ''), (inspectorJumpFocused = false))
+  /**
+   * 分组展开状态：同组件重渲染优先沿用当前 DOM 的真实状态，其次回落到「这个控件上次展开的组」。
+   *
+   * 单开折叠下最多只有一组是展开的，所以这里实质是为了「关掉检查器再点回来」仍停在同一组，
+   * 而不是每次都从头折起。
+   */
+  const openStateByGroup = new Map<string, boolean>()
+  if (isSameComponentOpen)
+    for (const detailsElement of interaction3dInspectorElement!.querySelectorAll<HTMLDetailsElement>(
+      'details[data-inspector-group]',
+    ))
+      openStateByGroup.set(detailsElement.dataset.inspectorGroup!, detailsElement.open)
+  else {
+    const rememberedOpenGroupKey = lastOpenInspectorGroupByComponent.get(targetComponent.id)
+    rememberedOpenGroupKey && openStateByGroup.set(rememberedOpenGroupKey, true)
+  }
   interaction3dInspectorElement!.replaceChildren()
   /** 弹层布局存档：缩放比例 + 横向 / 纵向百分比位置。 */
   type PopupPresetConfig = {
@@ -489,12 +554,24 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
    * 单层户型不弹窗。用户取消时返回 null，调用方直接结束本次点击。
    */
   let isConfigurationEntryPending = false
+  /**
+   * 配置入口的即时反馈。
+   *
+   * `ensureConfigurationEntry()` 最长要等 `waitInteraction3dEditorView` 的 25 秒超时，
+   * 期间按钮只是被置灰、面板上没有任何说明 —— 从用户视角就是「点了没反应」。
+   * 这一行挂在「设备配置」的 5 个入口下面，点哪个都立刻出现。
+   */
+  const configurationEntryStatusElement = createElement('p', 'i3d-config-entry-status')
+  configurationEntryStatusElement.setAttribute('role', 'status')
+  configurationEntryStatusElement.hidden = true
   const ensureConfigurationEntry = async (): Promise<{
     editorView: Interaction3dEditorView
     editingFloorId: string
   } | null> => {
     if (isConfigurationEntryPending) return null
     ;(isConfigurationEntryPending = true), (interaction3dInspectorElement!.dataset.interaction3dEntryPending = 'true')
+    ;(configurationEntryStatusElement.textContent = '正在准备 3D 画面…'),
+      (configurationEntryStatusElement.hidden = false)
     try {
       await requestInteraction3dAccess()
       const readyView = await ensureEditorView()
@@ -551,6 +628,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       return editingFloorId === null ? null : { editorView: readyView, editingFloorId }
     } finally {
       isConfigurationEntryPending = false
+      configurationEntryStatusElement.hidden = true
       delete interaction3dInspectorElement!.dataset.interaction3dEntryPending
     }
   }
@@ -797,12 +875,11 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   // 「默认显示」：多楼层仪表的打开楼层 / 切楼层策略 / 各层默认分类。
   // 运行时（navigation-defaults.ts）早就在读 `properties.navigationDefaults`，
   // 缺的只是写入口 —— 没有这一段，多楼层仪表只能靠上次停留，无法配置。
+  // 它是「户型与布局」组里的子段（不再单开一组），所以 h3 保留作分隔标题。
   const defaultDisplaySection = createSection('默认显示'),
     defaultDisplayFieldsElement = createElement('div', 'i3d-default-fields'),
     defaultDisplayNoteElement = createElement('p', 'inspector-section-note', ''),
     navigationDefaultControls: any[] = []
-  ;(defaultDisplaySection.firstElementChild as any) instanceof HTMLElement &&
-    ((defaultDisplaySection.firstElementChild as any).hidden = true)
   defaultDisplaySection.append(defaultDisplayFieldsElement, defaultDisplayNoteElement),
     (defaultDisplayFieldsElement.hidden = true)
   const navigationDefaultsOf = () => properties.navigationDefaults || {},
@@ -1985,6 +2062,13 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     : '微光围绕户型中心渐隐，随视角呈现远近层次。'
   // 天气效果：绑一个 `weather.*` 实体让 3D 场景跟着下雨/下雪，外加「先试看」的预览组。
   // 预览只影响 3D 画面、不动配置，12 秒后自动回到真实天气（见 runtime 的 previewWeather）。
+  /**
+   * 天气绑定按钮的文案：实体名 → 所属设备名 → 占位文案。
+   * 绝不把实体 ID（如 `weather.wulumuqi`）印在按钮上；ID 只放在 `title` 里供排障。
+   */
+  const weatherEntityText = (boundEntityId: string, boundEntity?: any, boundState?: any) =>
+    weatherEntityLabel(boundEntityId, boundEntity, boundState, editorOptions.entityDeviceName?.(boundEntityId)) ||
+    (boundEntityId ? '已绑定天气实体' : '绑定天气实体')
   const weatherSection = createSection('天气效果'),
     weatherEntityId = resolveBoundWeatherEntityId(properties),
     weatherEntityRecord = (editorOptions.entities || []).find(
@@ -1996,11 +2080,11 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     weatherEntityButton = createElement(
       'button',
       'secondary-button',
-      weatherEntityLabel(
+      weatherEntityText(
         weatherEntityId,
         weatherEntityRecord,
         weatherEntityState(editorOptions.states, weatherEntityId),
-      ) || '绑定天气实体',
+      ),
     )
   // 这一组不显示标题：分组靠下面「天气实体 / 天气预览」两行自述。
   ;(weatherSection.children[0] as HTMLElement).hidden = true
@@ -2026,12 +2110,11 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
                 },
               }),
               // 面板重建前先就地换文案，避免用户看到「选完了却还是旧字」。
-              (weatherEntityButton.textContent =
-                weatherEntityLabel(
-                  selectedWeatherEntityId,
-                  selectedWeatherEntity,
-                  weatherEntityState(editorOptions.states, selectedWeatherEntityId),
-                ) || '绑定天气实体'),
+              (weatherEntityButton.textContent = weatherEntityText(
+                selectedWeatherEntityId,
+                selectedWeatherEntity,
+                weatherEntityState(editorOptions.states, selectedWeatherEntityId),
+              )),
               (weatherEntityButton.title = selectedWeatherEntityId || '绑定天气实体')
           },
         })
@@ -2207,35 +2290,93 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
    * 三者都发生在舞台 iframe 内部，检查器上原本完全看不见，于是「突然有点糊」只能靠猜。
    * 这里直接读舞台画布的 `width / clientWidth`（同源可读）—— 是**实测值**而不是按公式推算，
    * 兼容模式那种「像素比被悄悄压到 1×」也能立刻显形。
+   *
+   * 兼容模式的原因优先问模块本身（localStorage 与舞台共享），实测比值只作兜底：
+   * 只凭比值猜，会把「用户自己选了 100%」也误判成熔断。
    */
   const renderRatioNoteElement = createElement('p', 'inspector-section-note')
   renderRatioNoteElement.dataset.i3dRenderRatio = ''
-  const refreshRenderRatioNote = () => {
-    const frame = document.querySelector<HTMLIFrameElement>('.hb-component-interaction3d iframe.i3d-frame')
-    let stageCanvas: HTMLCanvasElement | null = null
+  /**
+   * 「清晰度」按钮的状态同步器。
+   *
+   * 说明文字和按钮必须**同源**：两者都由「实测像素比 + 兼容模式是否生效 + 当前渲染分辨率」
+   * 推导，否则会出现「说明写着已到上限、下面却摆着一个可点的还原按钮」这种自相矛盾。
+   * 用可空持有者而不是直接引用，是因为按钮要在这个函数之后才创建（`sceneState.refresh`
+   * 早于按钮定义就会调到它，直接引用会踩 TDZ）。
+   */
+  let syncClarityActionUi: (() => void) | null = null
+  /**
+   * 找出舞台里「真正在显示画面的那张画布」。
+   *
+   * 舞台文档里同时存在多张 canvas：`plan-stage` 的 1×1 探测画布、`#preview-3d` 里的
+   * 渲染器画布、以及灯光缓存的 2D 浮层。随便 `find(width > 1)` 会抓到**浮层**，
+   * 它的尺寸更新时机比渲染器晚一拍 —— 面板于是读到旧值，表现为「说明写着 2.0×，
+   * 实际画面还是 1×」这种自相矛盾。
+   *
+   * 判定顺序：先按 `#preview-3d` 收窄，再取**面积最大**的那张（渲染器永远铺满容器），
+   * 最后要求它真的可见。找不到就返回 null，由调用方退回「按配置推算」。
+   */
+  const findStageRenderCanvas = (): HTMLCanvasElement | null => {
     try {
-      const stageDocument = frame?.contentDocument
-      stageCanvas =
-        (stageDocument &&
-          [...stageDocument.querySelectorAll('canvas')].find(
-            (canvasProbe) => canvasProbe.getBoundingClientRect().width > 1,
-          )) ||
-        null
+      const stageFrame = document.querySelector<HTMLIFrameElement>('.hb-component-interaction3d iframe.i3d-frame')
+      const stageDocument = stageFrame?.contentDocument
+      if (!stageDocument) return null
+      const previewRoot = stageDocument.querySelector('#preview-3d') || stageDocument
+      let bestCanvas: HTMLCanvasElement | null = null
+      let bestArea = 0
+      for (const canvasProbe of previewRoot.querySelectorAll('canvas')) {
+        const canvasRect = canvasProbe.getBoundingClientRect()
+        const area = canvasRect.width * canvasRect.height
+        // 1×1 探针与未布局的隐藏画布面积都是 0，天然被排除。
+        if (area > bestArea) (bestCanvas = canvasProbe), (bestArea = area)
+      }
+      return bestCanvas
     } catch {
-      // 跨源 / 文档已卸载：退回「按配置推算」，不阻断面板渲染。
-      stageCanvas = null
+      // 跨源 / 文档已卸载：调用方按「按配置推算」处理，不阻断面板渲染。
+      return null
     }
+  }
+  /**
+   * 读「舞台实测像素比」与「配置期望值」——说明文字、按钮判定、收敛轮询共用这一处。
+   *
+   * 为什么必须单点测量：这段逻辑原本在三个地方各抄了一遍画布查找，任何一处口径漂移都会
+   * 让「说明说 1×、按钮说没事」这类自相矛盾重现。舞台未就绪（iframe 还没画布）时
+   * `liveRatio` 退回 `plannedRatio`，即「按配置推算」，避免把加载中误报成被降级。
+   */
+  const inspectStagePixelRatio = () => {
+    const stageCanvas = findStageRenderCanvas()
+    // 读控件而不是闭包里的 `properties`：改完分辨率后控件已同步，旧快照会晚一拍。
     const screenRatio = window.devicePixelRatio || 1,
-      configuredScale = Number(properties.renderScale ?? 1),
+      configuredScale = Number(renderScaleSelect.value) || Number(properties.renderScale ?? 1),
       // 与舞台的 `idleRenderPixelRatio` 同口径：min(min(dpr, 2) × renderScale, 2)。
       plannedRatio = Math.min(Math.min(screenRatio, 2) * configuredScale, 2),
       stageWidthPx = stageCanvas?.getBoundingClientRect().width || 0,
-      liveRatio = stageCanvas && stageWidthPx > 1 ? stageCanvas.width / stageWidthPx : plannedRatio,
-      ratioText = liveRatio.toFixed(2).replace(/0$/, '') + '×'
-    // 0.05 的容差：0.8/1.5 这类档位乘出来本来就不是整数，不该因此误报「被降级」。
-    const isSofterThanScreen = liveRatio + 0.05 < screenRatio,
-      // 配了 150% 却只拿到 1× 左右 → 不是配置问题，是舞台被兼容模式压低了。
-      isCompatCapped = screenRatio > 1.2 && configuredScale > 1 && liveRatio <= 1.05,
+      liveRatio = stageCanvas && stageWidthPx > 1 ? stageCanvas.width / stageWidthPx : plannedRatio
+    return {
+      stageCanvas,
+      screenRatio,
+      configuredScale,
+      plannedRatio,
+      liveRatio,
+      /** 0.05 的容差：0.8/1.5 这类档位乘出来本来就不是整数，不该因此误报。 */
+      isBelowConfigured: plannedRatio - liveRatio > 0.05,
+      isSofterThanScreen: liveRatio + 0.05 < screenRatio,
+    }
+  }
+  const refreshRenderRatioNote = () => {
+    const { screenRatio, configuredScale, plannedRatio, liveRatio, isBelowConfigured, isSofterThanScreen } =
+      inspectStagePixelRatio()
+    const ratioText = liveRatio.toFixed(2).replace(/0$/, '') + '×'
+    // 0.05 的容差：0.8/1.5 这类档位乘出来本来就不是整数，不该因此误报。
+    //
+    // 「被压低」= 配置要求 N× 但实测只拿到更少。**不能**用 `liveRatio < screenRatio` 判断：
+    // 兼容模式在渲染分辨率 100% 时同样把 2× 压成 1×，那种情况下旧写法会误报成
+    // 「分辨率不够、请调到 150%」——而兼容模式开着时调到 150% 依然是 1×，是条死建议。
+    const compatReason = describeCompatState(),
+      isCompatCapped = isBelowConfigured && compatReason !== null,
+      // 兼容模式开着，但像素比其实已经是配置要求的满档（例如舞台还没重新应用）：
+      // 此时没有可恢复的东西，只能说「等它生效」。
+      isCompatPendingApply = compatReason !== null && !isBelowConfigured,
       hasNoSuperSampling =
         !isSofterThanScreen && !isCompatCapped && screenRatio > 1.2 && liveRatio <= screenRatio + 0.05
     renderRatioNoteElement.dataset.i3dRenderRatioState = isSofterThanScreen || isCompatCapped ? 'soft' : 'ok'
@@ -2248,36 +2389,208 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       screenRatio.toFixed(1).replace(/\.0$/, '') +
       ' 倍，上限 2×）。' +
       (isCompatCapped
-        ? '像素比被压到 1×：3D 兼容模式生效了（近期 GPU 崩溃自动熔断）。浏览器恢复后加 ?studio-compat=0 还原完整画质。'
-        : isSofterThanScreen
-          ? '低于屏幕分辨率，细线会偏软：把渲染分辨率调到「高清 150%」可恢复。'
-          : hasNoSuperSampling
-            ? '与屏幕像素相同、没有超采样；想更锐利可把渲染分辨率调到「高清 150%」。'
-            : '')
+        ? '像素比被压到 ' +
+          liveRatio.toFixed(1).replace(/\.0$/, '') +
+          '×：3D 兼容模式生效了（' +
+          (compatReason === 'url'
+            ? '地址栏强制开启'
+            : compatReason === 'restore-failed'
+              ? '上次恢复满画质就把 GPU 搞崩了，已自动退回'
+              : '近期 GPU 崩溃自动熔断') +
+          '），点下方「退出兼容模式」即可恢复。'
+        : isCompatPendingApply
+          ? '兼容模式已退出，正在重新应用画质，稍候即可。'
+          : isBelowConfigured
+            ? // 配置要求更高但没拿到：只可能是舞台还没应用新设置。
+              '画质正在应用（配置要求 ' +
+              plannedRatio.toFixed(2).replace(/0$/, '') +
+              '×，实测 ' +
+              ratioText +
+              '），稍候自动刷新。'
+            : isSofterThanScreen
+              ? '低于屏幕分辨率，细线会偏软：把渲染分辨率调到「高清 150%」可恢复。'
+              : hasNoSuperSampling
+                ? configuredScale > 1
+                  ? // 已经是 150% 还停在同一档：再往上调也不会更清晰，别让用户白试。
+                    '已到 2× 上限（继续调高渲染分辨率不会再增加像素）。'
+                  : '与屏幕像素相同、没有超采样；想更锐利可把渲染分辨率调到「高清 150%」。'
+                : '')
+    // 说明文字与按钮永远一起更新：状态只有一个真源，避免两者说法打架。
+    syncClarityActionUi?.()
+    return isBelowConfigured || isCompatPendingApply
   }
   renderScaleSection.append(renderRatioNoteElement)
-  refreshRenderRatioNote()
-  const restoreClarityButton = createElement('button', 'inspector-secondary-button', '一键恢复清晰')
-  ;(restoreClarityButton.type = 'button'),
-    (restoreClarityButton.title = '将渲染分辨率恢复为标准 100%（清晰优先）'),
-    restoreClarityButton.addEventListener('click', async () => {
-      if (programmaticControlSet.has(renderScaleSelect)) return
-      const currentRenderScale = properties.renderScale ?? 1
-      if (currentRenderScale === 1) return
-      restoreClarityButton.disabled = true
-      try {
-        ;(await confirmChangeWithWarning({
-          renderScale: 1,
-        })) &&
-          (await commitChange({
-            properties: {
-              renderScale: 1,
-            },
-          }))
-      } finally {
-        restoreClarityButton.disabled = isViewEditing
+  /** 说明文字返回值 = 「舞台还没应用到位」，供初始化时决定是否立刻开始收敛轮询。 */
+  const isClarityStatePending = refreshRenderRatioNote()
+  /**
+   * 要求舞台立刻按当前开关重算像素比。
+   *
+   * 为什么不能只靠 localStorage：舞台是**另一个文档**，理论上 `storage` 事件会通知它，
+   * 但实测这条链路并不可靠（同一事件能被注入的探针收到，画质却不重算），退出兼容模式
+   * 后会拖到下一次外观同步（约 10s）才变清晰。显式发一条协议消息是确定性的做法；
+   * 消息到不了（舞台还没挂载 / 跨源）时轮询仍会兜底。
+   */
+  const requestStageRenderQualityRefresh = () => {
+    try {
+      const stageFrame = document.querySelector<HTMLIFrameElement>('.hb-component-interaction3d iframe.i3d-frame')
+      stageFrame?.contentWindow?.postMessage({ channel: 'hb-i3d-v1', type: 'render-quality' }, location.origin)
+    } catch {
+      /* 跨源 / 已卸载：交给轮询兜底，不该因为通知失败阻断按钮逻辑 */
+    }
+  }
+  /**
+   * 等舞台「收敛」到目标像素比，期间持续回读。
+   *
+   * 为什么不能用固定几次延时：从「写开关」到「画布真的换尺寸」中间还隔着一次 resize
+   * 与 render，实测要 1–10s 且不稳定。固定 `[800, 3000, 6200]` 三次采样会**错过**
+   * 收敛时刻，说明文字就永久停在「实测 1.0×」——用户以为按钮没生效。
+   *
+   * @param targetRatio 期望像素比；传 `null` 表示「不知道目标，只观察一段固定窗口」
+   *   （舞台自己触发熔断时用）。命中目标即停，另有 12s 上限。
+   * @param nudgeStage 未收敛时是否每轮再提醒舞台一次。`render-quality` 消息会与
+   *   localStorage 写入抢跑（舞台可能在世界还没写入完时就算完），单发一次约 3s 才
+   *   生效；每轮重发能把延迟压到亚秒级，且天然有界（跟着轮询一起停）。
+   */
+  const pollRenderRatioUntilSettled = (targetRatio: number | null, nudgeStage = false) => {
+    const startedAt = performance.now(),
+      // 没有目标值时按固定 5s 观察窗处理：足够覆盖一次 resize + render。
+      deadlineMs = targetRatio === null ? 5000 : 12000
+    // 提醒是有代价的（舞台要整帧重绘一次），只发前几次就够破掉竞态，之后安静地观察。
+    const MAX_NUDGES = 4
+    let nudgeCount = 0
+    const pollStep = () => {
+      if (!renderRatioNoteElement.isConnected) return
+      refreshRenderRatioNote()
+      const { liveRatio } = inspectStagePixelRatio(),
+        reachedTarget = targetRatio !== null && Math.abs(liveRatio - targetRatio) <= 0.05
+      if (reachedTarget || performance.now() - startedAt >= deadlineMs) return
+      nudgeStage && nudgeCount < MAX_NUDGES && (nudgeCount++, requestStageRenderQualityRefresh())
+      window.setTimeout(pollStep, 400)
+    }
+    window.setTimeout(pollStep, 400)
+  }
+  /**
+   * 订阅「兼容模式状态被舞台侧改动」。
+   *
+   * 为什么需要：熔断是**舞台**在崩溃后自己写 localStorage 决定的，面板当时已经渲染完，
+   * 按钮状态还停在上一次的判定上 —— 实测「面板开着时触发熔断」不会出现「退出兼容模式」
+   * 按钮，用户完全没有出口。`storage` 事件只在**其它**文档写入时触发，正好覆盖这种情况
+   * （面板自己写的由按钮逻辑就地刷新，不依赖它）。
+   *
+   * 面板每次重渲染都会重建这些节点并整批 `replaceChildren()`，所以在回调里检测
+   * `isConnected` 并自摘监听，避免每渲染一次泄漏一个 window 监听。
+   */
+  const subscribeCompatStateChange = () => {
+    const handleStorage = (storageEvent: StorageEvent) => {
+      if (!renderRatioNoteElement.isConnected) {
+        window.removeEventListener('storage', handleStorage)
+        return
       }
-    }),
+      const changedKey = storageEvent.key
+      // `key === null` 是 `localStorage.clear()`；其余只关心兼容模式那几个键。
+      if (changedKey !== null && !changedKey.startsWith('homeos.studio.gpu-')) return
+      // 舞台的 `storage` 监听不可靠（见 `refreshRenderQuality` 的注释），由面板显式
+      // 要求它重算；否则「状态已改、画面没变」会一直挂着。
+      requestStageRenderQualityRefresh()
+      refreshRenderRatioNote()
+      // 舞台收到开关后还要一次 resize + render 才会体现在画布尺寸上，
+      // 此刻实测值多半还是旧的：观察一小段窗口，等它收敛到新状态。
+      pollRenderRatioUntilSettled(null, true)
+    }
+    window.addEventListener('storage', handleStorage)
+  }
+  subscribeCompatStateChange()
+  /**
+   * 首次渲染就可能抓到「舞台还没应用完」的瞬间值（面板先于舞台 iframe 完成首次 layout）。
+   * 那时若不管，说明文字会**永久**停在「实测 1.0×」——实测舞台早已是 2.0×，面板却在骗人。
+   * 固定延时救不了这种竞态，所以发现待应用就自己进入收敛轮询。
+   */
+  isClarityStatePending && pollRenderRatioUntilSettled(null, true)
+  /**
+   * 「清晰度」唯一动作按钮。
+   *
+   * 为什么必须**先算状态再决定按钮**，而不是写死一个「还原完整画质」：
+   *
+   * 1. **无事可做时不能可点**。渲染分辨率已经 ≥100% 且像素比已到配置上限时，
+   *    「还原完整画质」点了没有任何可见变化，属于骗点击。
+   * 2. **无事可做时更不能写状态**。旧实现在判定之前就调 `requestCompatRestore()`，
+   *    会在健康状态写入「退出兼容模式」时间点并**开启 60s 观察期**；期间一次正常的
+   *    瞬时上下文丢失（睡眠唤醒 / 切显示器）就会被判成「恢复失败」，把画质自动压掉
+   *    30 分钟 —— 点一个无操作按钮换来半小时低画质，是最糟的一类副作用。
+   * 3. **两个语义不能混在一个按钮里**。「退出 GPU 兼容模式」（渲染安全状态）与
+   *    「把渲染分辨率补回 100%」（用户自己的画质选择）是两件事，按优先级只做一件。
+   */
+  const resolveClarityAction = () => {
+    const { configuredScale, liveRatio, plannedRatio } = inspectStagePixelRatio(),
+      compatReason = describeCompatState(),
+      isCompatCapped = plannedRatio - liveRatio > 0.05 && compatReason !== null
+    if (isCompatCapped) return { kind: 'exit-compat' as const }
+    // 低于 100% 是用户为性能主动降过的档；恢复清晰度就是把它补回 100%，需二次确认。
+    if (configuredScale < 1) return { kind: 'raise-scale' as const }
+    return { kind: 'none' as const }
+  }
+  const restoreClarityButton = createElement('button', 'inspector-secondary-button', '')
+  restoreClarityButton.type = 'button'
+  const syncRestoreClarityButton = () => {
+    const action = resolveClarityAction(),
+      isCoolingDown = isCompatRestoreCoolingDown()
+    // 无事可做：直接隐藏。留一个点了没反应的按钮比不显示它更糟。
+    if (action.kind === 'none') {
+      restoreClarityButton.hidden = true
+      restoreClarityButton.disabled = true
+      return
+    }
+    restoreClarityButton.hidden = false
+    // 冷却期内「退出兼容模式」点了也会立刻被熔断打回，先禁掉并说明原因。
+    restoreClarityButton.disabled = isViewEditing || (action.kind === 'exit-compat' && isCoolingDown)
+    restoreClarityButton.dataset.clarityAction = action.kind
+    if (action.kind === 'exit-compat') {
+      restoreClarityButton.textContent = isCoolingDown
+        ? '退出兼容模式（上次恢复后 GPU 崩了，稍后再试）'
+        : '退出兼容模式'
+      restoreClarityButton.title = '关闭 3D 兼容模式，像素比 / 反射 / 阴影图恢复满档。'
+      return
+    }
+    restoreClarityButton.textContent = '补回清晰度（渲染分辨率 100%）'
+    restoreClarityButton.title = '把渲染分辨率从当前档位补回 100%（清晰优先）。'
+  }
+  syncRestoreClarityButton()
+  // 交给说明文字统一驱动（见 `syncClarityActionUi` 的注释）。
+  syncClarityActionUi = syncRestoreClarityButton
+  restoreClarityButton.addEventListener('click', async () => {
+    if (programmaticControlSet.has(renderScaleSelect)) return
+    // 点击瞬间重新判定：面板可能在别处被改过（搜索跳转 / 撤销），不能信渲染时算出的旧结论。
+    const action = resolveClarityAction()
+    if (action.kind === 'none') return
+    if (action.kind === 'exit-compat') {
+      // 只有确认「兼容模式真的在压像素比」时才写状态：写它会开启 60s 观察期，
+      // 期间一次正常瞬时丢失就会被判成恢复失败（见 resolveClarityAction 的注释）。
+      requestCompatRestore()
+      // 刻意**不**把按钮置 disabled：这个动作是幂等的，而禁用后一旦轮询提前结束
+      // （面板重渲染 / 舞台没收敛），按钮会永久停在灰态，用户再点也毫无反应。
+      // 状态刷新交给说明文字那条链路。
+      // 先显式让舞台重算（确定路径），再轮询兜底到画布真的换完尺寸。
+      requestStageRenderQualityRefresh()
+      pollRenderRatioUntilSettled(inspectStagePixelRatio().plannedRatio, true)
+      return
+    }
+    const currentRenderScale = Number(renderScaleSelect.value) || Number(properties.renderScale ?? 1)
+    if (currentRenderScale >= 1) return
+    restoreClarityButton.disabled = true
+    try {
+      ;(await confirmChangeWithWarning({
+        renderScale: 1,
+      })) &&
+        (await commitChange({
+          properties: {
+            renderScale: 1,
+          },
+        }))
+    } finally {
+      // 提交后舞台会按新分辨率重算像素比；同样轮询到收敛，别再用固定延时。
+      pollRenderRatioUntilSettled(null, true)
+    }
+  }),
     renderScaleSection.append(restoreClarityButton)
   const motionResolutionSection = createSection('转动分辨率'),
     motionResolutionGridElement = createElement('div', 'inspector-grid two-columns'),
@@ -2829,18 +3142,222 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     autoRotateSection.append(returnToDefaultLabel),
     behaviorRowElement.append(idleExitSection),
     behaviorSection.append(autoRotateSection, behaviorRowElement, iconVisibilitySection)
+  /**
+   * 分组徽标：只放**能确定的事实**，取不到就返回空串（宁可不显示，也不编一个数字）。
+   *
+   * 口径刻意保持保守：设备类只数数组型集合的条目数，画面效果读渲染分辨率档位，
+   * 天气读是否绑定，弹窗读透明度百分比。
+   */
+  const inspectorGroupBadge = (groupKey: string): string => {
+    if (groupKey === 'devices') {
+      // 遍历 `environment` / `lights` / `devices` / `security` 下所有数组字段求和：
+      // 显式列 20 多个集合键容易漏（新设备类型一加就失准），按结构数更稳。
+      const containers = [
+        properties.lights,
+        properties.environment,
+        properties.devices,
+        properties.security,
+      ] as unknown[]
+      let configuredEntryCount = 0
+      const sumArrayFields = (container: unknown) => {
+        if (!container || typeof container !== 'object') return
+        for (const [fieldKey, fieldValue] of Object.entries(container as Record<string, unknown>)) {
+          // `curtainGroups` 只是成员的分组关系，成员自己已经在 `covers` 里数过一次。
+          if (fieldKey === 'curtainGroups') continue
+          Array.isArray(fieldValue) && (configuredEntryCount += fieldValue.length)
+        }
+      }
+      for (const container of containers)
+        Array.isArray(container) ? (configuredEntryCount += container.length) : sumArrayFields(container)
+      return configuredEntryCount ? configuredEntryCount + ' 项' : ''
+    }
+    if (groupKey === 'appearance') {
+      const renderScale = Number(properties.renderScale ?? 1)
+      if (!Number.isFinite(renderScale) || renderScale === 1) return ''
+      // 与「渲染分辨率」下拉同一套档位文案，去掉括号里的适用设备说明，只留档位名。
+      return renderScale === 1.5
+        ? '高清 150%'
+        : renderScale === 0.8
+          ? '均衡 80%'
+          : renderScale === 0.75
+            ? '均衡 75%'
+            : renderScale === 0.5
+              ? '流畅 50%'
+              : renderScale === 0.25
+                ? '低负载 25%'
+                : renderScale + '×'
+    }
+    if (groupKey === 'weather') return resolveBoundWeatherEntityId(properties) ? '已绑定' : '未绑定'
+    if (groupKey === 'popups') {
+      const popupOpacity = Number(properties.popupOpacity)
+      return Number.isFinite(popupOpacity) ? Math.round(popupOpacity) + '%' : ''
+    }
+    return ''
+  }
+  /**
+   * 属性页分组（单开折叠）。
+   *
+   * 展开一组时关闭其余组：面板只有 400px 上下，两组同时展开会把后面的入口全推到折叠区外。
+   * 同时把组记录进 `lastOpenInspectorGroupByComponent`，关掉检查器再点回来停在同一组。
+   */
   const appendInspectorGroup = (groupKey: any, groupTitle: any, groupChildren: any) => {
-    const detailsGroupElement = createElement('details', 'i3d-inspector-group')
-    ;(detailsGroupElement.dataset.inspectorGroup = groupKey),
-      (detailsGroupElement.open = openStateByGroup.get(groupKey) ?? false),
-      detailsGroupElement.append(createElement('summary', '', groupTitle), ...groupChildren),
-      interaction3dInspectorElement!.append(detailsGroupElement),
+    const groupMeta = INSPECTOR_GROUP_META[groupKey],
+      detailsGroupElement = createElement('details', 'i3d-inspector-group')
+    detailsGroupElement.dataset.inspectorGroup = groupKey
+    detailsGroupElement.open = openStateByGroup.get(groupKey) ?? false
+    // 图标走 mask：颜色交给 CSS（展开 / 收起各自上色），不用准备两套图。
+    groupMeta &&
+      detailsGroupElement.style.setProperty(
+        '--i3d-inspector-group-icon',
+        "url('" + INSPECTOR_GROUP_ICON_ROOT + groupMeta.icon + ".svg')",
+      )
+    detailsGroupElement.dataset.inspectorKeywords = [groupTitle, ...(groupMeta?.keywords || [])].join(' ')
+    const groupSummaryElement = createElement('summary', '')
+    groupSummaryElement.append(createElement('span', 'i3d-inspector-group-title', groupTitle))
+    const groupBadgeText = inspectorGroupBadge(groupKey)
+    groupBadgeText && groupSummaryElement.append(createElement('span', 'i3d-inspector-group-badge', groupBadgeText))
+    detailsGroupElement.append(groupSummaryElement, ...groupChildren),
+      // 只有一个子段的组（天气效果 / 弹窗大小与位置）内层 h3 与分组标题重复，隐藏它；
+      // 多子段的组（设备配置 / 画面效果）保留 h3 —— 那时它是子段之间的分隔说明。
+      groupChildren.length === 1 &&
+        groupChildren[0]?.children?.[0]?.textContent?.trim() === String(groupTitle).trim() &&
+        (groupChildren[0].children[0].hidden = true)
+    interaction3dInspectorElement!.append(detailsGroupElement)
+    detailsGroupElement.addEventListener('toggle', () => {
+      if (detailsGroupElement.open) {
+        lastOpenInspectorGroupByComponent.set(targetComponent.id, groupKey)
+        for (const otherGroupElement of interaction3dInspectorElement!.querySelectorAll<HTMLDetailsElement>(
+          'details[data-inspector-group]',
+        ))
+          otherGroupElement !== detailsGroupElement && otherGroupElement.open && (otherGroupElement.open = false)
+      }
+      // 弹层布局预览在收起时必须关掉，否则画面上留着一层没主人的预览。
       groupKey === 'popups' &&
-        detailsGroupElement.addEventListener('toggle', () => {
-          !detailsGroupElement.open &&
-            detailsGroupElement.isConnected &&
-            getInteraction3dEditorView(targetComponent.id)?.closePopupLayoutPreview?.()
-        })
+        !detailsGroupElement.open &&
+        detailsGroupElement.isConnected &&
+        getInteraction3dEditorView(targetComponent.id)?.closePopupLayoutPreview?.()
+    })
+  }
+  /** 把「多组展开」归一成「最多一组展开」：保留文档顺序里第一个展开的组。 */
+  const enforceSingleOpenInspectorGroup = () => {
+    const groupElements = [
+        ...interaction3dInspectorElement!.querySelectorAll<HTMLDetailsElement>('details[data-inspector-group]'),
+      ],
+      openGroupElement = groupElements.find((groupElement) => groupElement.open)
+    if (!openGroupElement) return
+    lastOpenInspectorGroupByComponent.set(targetComponent.id, openGroupElement.dataset.inspectorGroup!)
+    for (const otherGroupElement of groupElements)
+      otherGroupElement !== openGroupElement && (otherGroupElement.open = false)
+  }
+  /**
+   * 让「设备配置」这类入口行整行可点。
+   *
+   * 行内只有一个「配置xx」按钮，但用户会直接点左侧的「灯光 / 环境 / 设备」标签 ——
+   * 那里原本没有点击处理，看起来就是「点了没反应」。这里把行上的点击转发给它自己的按钮；
+   * 按钮 / 下拉 / 输入 / 标签自己会处理点击，不转发，避免点一次触发两回。
+   */
+  const bindCategoryRowClicks = () => {
+    for (const categoryRowElement of interaction3dInspectorElement!.querySelectorAll<HTMLElement>(
+      '.i3d-category-entry',
+    )) {
+      categoryRowElement.addEventListener('click', (rowClickEvent) => {
+        const clickTarget = rowClickEvent.target
+        if (!(clickTarget instanceof Element)) return
+        if (clickTarget.closest('button, select, input, label, a, .custom-select')) return
+        categoryRowElement.querySelector<HTMLElement>(':scope > button')?.click()
+      })
+    }
+  }
+  /**
+   * 属性页顶部的搜索跳转条。
+   *
+   * 分组全是折叠的，找「渲染分辨率」「扫地机」这类设置要挨个点开。这里给一个输入框，
+   * 按分组的标题 + 关键词（`data-inspector-keywords`）过滤并自动展开命中项。
+   *
+   * 查询串与焦点存模块级变量：本函数每次重渲染都会重建，节点上的 `value` 活不过一次保存。
+   */
+  const appendInspectorJumpBar = () => {
+    const jumpBarElement = createElement('div', 'i3d-inspector-jump'),
+      searchInputElement = createElement('input') as HTMLInputElement,
+      clearButtonElement = createElement('button', '', '全部收起') as HTMLButtonElement,
+      noMatchElement = createElement('p', 'i3d-inspector-jump-empty', '没有匹配的设置项')
+    ;(searchInputElement.type = 'search'),
+      (searchInputElement.className = 'i3d-inspector-jump-input'),
+      (searchInputElement.placeholder = '搜索设置项…'),
+      searchInputElement.setAttribute('aria-label', '搜索 3D 控件设置项'),
+      (searchInputElement.value = inspectorJumpQuery)
+    ;(clearButtonElement.type = 'button'),
+      (clearButtonElement.className = 'i3d-inspector-jump-clear'),
+      (clearButtonElement.title = '收起全部设置分组，并清空搜索'),
+      (noMatchElement.hidden = true)
+    const groupElements = () => [
+      ...interaction3dInspectorElement!.querySelectorAll<HTMLDetailsElement>('details[data-inspector-group]'),
+    ]
+    const applyQuery = (queryText: string) => {
+      const normalizedQuery = queryText.trim().toLowerCase(),
+        matchedGroupElements = groupElements().filter((groupElement) =>
+          (groupElement.dataset.inspectorKeywords || '').toLowerCase().includes(normalizedQuery),
+        )
+      for (const groupElement of groupElements())
+        groupElement.hidden = Boolean(normalizedQuery) && !matchedGroupElements.includes(groupElement)
+      noMatchElement.hidden = !normalizedQuery || matchedGroupElements.length > 0
+      if (!normalizedQuery) {
+        // 清空搜索：恢复「上次展开的那一组」，其余保持收起。
+        const rememberedOpenGroupKey = lastOpenInspectorGroupByComponent.get(targetComponent.id)
+        for (const groupElement of groupElements())
+          groupElement.open =
+            Boolean(rememberedOpenGroupKey) && groupElement.dataset.inspectorGroup === rememberedOpenGroupKey
+        return
+      }
+      // 命中：展开第一个匹配组，其余收起（单开）。
+      matchedGroupElements.forEach((groupElement, index) => (groupElement.open = index === 0))
+    }
+    searchInputElement.addEventListener('input', () => {
+      inspectorJumpQuery = searchInputElement.value
+      inspectorJumpFocused = true
+      applyQuery(inspectorJumpQuery)
+    })
+    searchInputElement.addEventListener('focus', () => {
+      inspectorJumpFocused = true
+    })
+    searchInputElement.addEventListener('blur', () => {
+      inspectorJumpFocused = false
+    })
+    // 搜索框长在 `<form id="selection-inspector">` 里：回车会触发表单提交（整页刷新）。
+    searchInputElement.addEventListener('keydown', (keyboardEvent) => {
+      keyboardEvent.key === 'Enter' && keyboardEvent.preventDefault()
+    })
+    clearButtonElement.addEventListener('click', () => {
+      inspectorJumpQuery = ''
+      searchInputElement.value = ''
+      lastOpenInspectorGroupByComponent.delete(targetComponent.id)
+      for (const groupElement of groupElements()) groupElement.open = false
+      applyQuery('')
+    })
+    jumpBarElement.append(searchInputElement, clearButtonElement)
+    interaction3dInspectorElement!.prepend(jumpBarElement, noMatchElement)
+    /*
+     吸顶偏移对齐「属性」标题的**实际**高度：标题行高由 eyebrow + h2 决定，
+     两行 / 单行差十几像素，写死 52px 会让搜索条被标题压住一半。
+     rAF 之后再量 —— 同步阶段新节点的布局还没落定。
+     */
+    const inspectorCardElement = interaction3dInspectorElement!.closest('.inspector-card') as HTMLElement | null
+    inspectorCardElement &&
+      requestAnimationFrame(() => {
+        if (!jumpBarElement.isConnected) return
+        const headingHeight = inspectorCardElement
+          .querySelector(':scope > .section-heading')
+          ?.getBoundingClientRect().height
+        headingHeight && inspectorCardElement.style.setProperty('--i3d-inspector-heading-height', headingHeight + 'px')
+      })
+    // 重建后回灌查询串：先按查询过滤，再把焦点与光标还回去，否则输入一个字符就丢焦点。
+    inspectorJumpQuery && applyQuery(inspectorJumpQuery)
+    inspectorJumpFocused &&
+      queueMicrotask(() => {
+        if (!searchInputElement.isConnected) return
+        searchInputElement.focus({ preventScroll: true })
+        searchInputElement.setSelectionRange(inspectorJumpQuery.length, inspectorJumpQuery.length)
+      })
   }
   // 3D 控件「检查失效配置」——异步核对楼层/模型引用，只在文档未被改动时写回。
   const appendRepairBindingsControl = () => {
@@ -2904,29 +3421,46 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     // 挂到检查器根节点会落在所有分组之外，看起来像一条没归属的裸按钮。
     houseSection.append(repairBindingsButton, repairBindingsResultsElement)
   }
-  appendInspectorGroup('layout', '户型与布局', [houseSection, layoutSection, displaySection]),
+  /**
+   * 分组顺序 = **结构 → 内容 → 呈现 → 取景 → 细节**。
+   *
+   * 单开折叠下一次只展开一组，所以顺序不解决「滚动」，解决的是**第一眼优先级**：
+   * - 结构（户型与布局）：没选户型，后面全部无意义，必须第一；打开时显示的楼层 /
+   *   分类本就是户型属性，作为组内子段跟着「户型」走，不再单开一组；
+   * - 内容（设备配置）：3D 交互组件的存在意义就是控设备，紧跟户型；「57 项」徽标
+   *   让人一眼看出配完没；
+   * - 呈现（画面效果）：决定画面长什么样。**画面效果紧贴内容之后**，
+   *   因为它是全组最高频的调整项（清晰度 / 光影 / 反射），不该被最大的那个组压到后面；
+   * - 取景（视角与导航 / 天气效果）：相机是结构、天气是装饰，结构在前；
+   * - 细节（弹窗大小与位置 / 交互行为）：改一次就长期不动，垫底。
+   *
+   * 搜索与「上次展开的组」都按 `groupKey` 记忆，不依赖这里的先后，所以重排是安全的。
+   */
+  appendInspectorGroup('layout', '户型与布局', [houseSection, layoutSection, displaySection, defaultDisplaySection]),
     appendInspectorGroup('devices', '设备配置', [
       lightsSection,
       environmentSection,
       devicesSection,
       vacuumSection,
       securitySection,
+      configurationEntryStatusElement,
     ]),
-    // 上游把「默认显示」作为独立折叠组夹在「设备配置」与「画面效果」之间。
-    // 漏挂这一步时整段只建了 DOM、从未进入检查器，多楼层仪表的默认楼层 / 分类无处可配。
-    appendInspectorGroup('defaults', '默认显示', [defaultDisplaySection]),
     appendInspectorGroup('appearance', '画面效果', [
       ...(INTERACTION3D_LIGHTING_MODES.length > 1 ? [lightEffectsSection] : []),
       renderScaleSection,
       motionResolutionSection,
       groundReflectionSection,
     ]),
-    appendInspectorGroup('weather', '天气效果', [weatherSection]),
     appendInspectorGroup('view', '视角与导航', [viewSection, navigationSection]),
+    appendInspectorGroup('weather', '天气效果', [weatherSection]),
     appendInspectorGroup('popups', '弹窗大小与位置', [popupSettingsSection]),
     (behaviorSection.children[0].hidden = true),
     appendInspectorGroup('interaction', '交互行为', [behaviorSection]),
     appendRepairBindingsControl(),
+    // 单开归一：初始状态若是「多组展开」（比如切回旧状态），只留第一个展开的组。
+    enforceSingleOpenInspectorGroup(),
+    bindCategoryRowClicks(),
+    appendInspectorJumpBar(),
     sceneState.refresh(),
     editorOptions.enhanceControls?.(interaction3dInspectorElement),
     (interaction3dInspectorElement!.style.minHeight = previousMinHeight),

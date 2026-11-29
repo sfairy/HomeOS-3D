@@ -5,7 +5,11 @@
 
 import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
 import { urlFlag, isPerformanceDiagnostics as hasPerformanceDiagnosticsFlag } from '../render-kit/url-flags'
-import { recordStudioGpuIncident } from '../studio-gpu-compat'
+import {
+  forgiveStudioGpuIncident,
+  invalidateStudioCompatDecisionCache,
+  recordStudioGpuIncident,
+} from '../studio-gpu-compat'
 import { applyTreeTextureAnisotropy, isLegacyTextureQuality, textureAnisotropyFor } from '../render-kit/texture-quality'
 import {
   resolveReflectionResolution,
@@ -148,30 +152,33 @@ export function bindFrameDriver(runtime: StudioAppRuntime, frameCallback: any) {
           runtime.appCtx.lightPrecompileController?.setContextLost(true))
     },
     handleRendererRestored = () => {
-      runtime.appCtx.isDisposed &&
-        ((runtime.appCtx.isDisposed = false),
-        runtime.emitRuntimeDiagnostic('gpu-restored'),
-        contextLostHint.hide(),
-        runtime.disposeShadowAtlas(),
-        runtime.appCtx.compiledShaderCache?.clear(),
-        runtime.effectCache?.resetContext(),
-        runtime.previewResources?.release(),
-        (runtime.appCtx.isCacheReady = false),
-        (runtime.appCtx.isFrameDirty = true),
-        runtime.setFadeOverlay(false),
-        runtime.appCtx.contactShadowController?.invalidateContext(),
-        runtime.appCtx.rendererLossHandler?.invalidateContext(),
-        runtime.appCtx.threeScene?.traverse((traversedLight: any) => {
-          traversedLight.isLight &&
-            traversedLight.castShadow &&
-            traversedLight.shadow &&
-            (traversedLight.shadow.needsUpdate = true)
-        }),
-        (runtime.appCtx.currentPrecompileSignature = ''),
-        runtime.precompiledMaterialKeySet.clear(),
-        runtime.renderStudioFrame(),
-        frameCallback(),
-        runtime.needsMotionPresentation() && runtime.scheduleLightPrecompile())
+      // 上下文回来了 = 这次不是致命崩溃：撤销刚记下的那条丢失事件，
+      // 别让「睡眠唤醒 / 显示器切换」这种瞬时复位累积成崩溃循环（见 studio-gpu-compat.ts）。
+      forgiveStudioGpuIncident('context-lost'),
+        runtime.appCtx.isDisposed &&
+          ((runtime.appCtx.isDisposed = false),
+          runtime.emitRuntimeDiagnostic('gpu-restored'),
+          contextLostHint.hide(),
+          runtime.disposeShadowAtlas(),
+          runtime.appCtx.compiledShaderCache?.clear(),
+          runtime.effectCache?.resetContext(),
+          runtime.previewResources?.release(),
+          (runtime.appCtx.isCacheReady = false),
+          (runtime.appCtx.isFrameDirty = true),
+          runtime.setFadeOverlay(false),
+          runtime.appCtx.contactShadowController?.invalidateContext(),
+          runtime.appCtx.rendererLossHandler?.invalidateContext(),
+          runtime.appCtx.threeScene?.traverse((traversedLight: any) => {
+            traversedLight.isLight &&
+              traversedLight.castShadow &&
+              traversedLight.shadow &&
+              (traversedLight.shadow.needsUpdate = true)
+          }),
+          (runtime.appCtx.currentPrecompileSignature = ''),
+          runtime.precompiledMaterialKeySet.clear(),
+          runtime.renderStudioFrame(),
+          frameCallback(),
+          runtime.needsMotionPresentation() && runtime.scheduleLightPrecompile())
     }
   return (
     domElement3.addEventListener('webglcontextlost', handleRendererLost),
@@ -2966,6 +2973,24 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       refreshSceneRender({
         preserveLightCache: true,
       })
+    },
+    /**
+     * 重新应用像素比（屏幕 DPR × 渲染分辨率，含兼容模式封顶）。
+     *
+     * 为什么不依赖「舞台自己发现」：像素比只在建渲染器 / 外观设置变化时才重算，而
+     * 「兼容模式被宿主关掉」这件事发生在**另一个文档**里。舞台内的 `storage` 监听在
+     * 实测中并不总会触发（同一份事件能被我注入的探针收到，画质却不重算），于是退出
+     * 兼容模式后要等下一次外观同步（约 10s）才真正变清晰 —— 用户会以为按钮没生效。
+     *
+     * 必须先作废判定缓存：`computeRenderPixelRatio` 走 `isStudioCompatMode()`，那个
+     * 结论缓存了 5s；开关刚变的瞬间重算会读到旧值，消息就成了空操作。
+     */
+    refreshRenderQuality() {
+      if (!appCtx.threeRenderer) return
+      invalidateStudioCompatDecisionCache()
+      appCtx.threeRenderer.setPixelRatio(computeRenderPixelRatio())
+      resizeStudioRenderer()
+      renderStudioFrame()
     },
     /** 动态体（电视画面/喷雾/流光）发生变化：下一帧强制重建静态帧缓存。 */
     requestEffectRender() {

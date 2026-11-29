@@ -61,11 +61,12 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  grid-template-columns: minmax(0, 1fr) var(--i3d-panel-width, 280px);
 }
 .is-borrowed-editor > .i3d-editor-body > aside {
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: rgba(15, 17, 21, 0.92);
 }
 .is-borrowed-editor > header,
@@ -170,6 +171,28 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   /* 固定金色强调色，避免继承 HA 主题 --accent（蓝）导致滑条/勾选变色 */
   --accent-bright: #f5bd53;
   --accent-soft: #f2a20d18;
+  /*
+   右侧配置面板的公共尺寸（灯光 / 环境 / 设备 / 扫地机 / 安防五个大类共用）：
+   · 面板宽度随窗口伸缩：宽屏给足双列行的横向空间，窄屏由 720px 媒体查询兜底；
+   · 控件高度统一 32px：输入框、下拉、触发器、分区级按钮排在同一基线上。
+   */
+  --i3d-panel-width: clamp(272px, 20vw, 332px);
+  --i3d-control-height: 32px;
+  /*
+   破坏性操作（删除 / 移除）的配色：常态 / 悬停 / 按下三档 + 图标。
+   几何与同面板的实心主按钮一致（40px 高、8px 圆角、13px/700、居中）。
+
+   红比琥珀按钮更深一档：白字压在 #bf4326 上对比度 4.9:1（悬停 4.6:1、按下 6.0:1，
+   均过 AA）；原来的近黑字压在 #d5543c 上只有 4.6:1，白字压在同一个红上更差（4.1:1），
+   所以两个方向都不成立 —— 只能把红压深。
+   */
+  --i3d-danger: #bf4326;
+  --i3d-danger-bright: #c54528;
+  --i3d-danger-deep: #a8391f;
+  /* 悬停时靠"提亮描边"给反馈，而不是提亮填充 —— 填充一提亮，白字对比度就跌破 AA。 */
+  --i3d-danger-edge: #e0654a;
+  --i3d-danger-text-on: #fff6f3;
+  --i3d-danger-icon: url("/static/vendor/mdi/7.4.47/svg/delete-outline.svg");
   width: min(1600px, calc(100vw - 32px));
   height: calc(100vh - 32px);
   height: calc(100dvh - 32px);
@@ -219,6 +242,11 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 .i3d-editor header strong {
   flex: 1;
+  /* 窄屏时标题让位给保存 / 退出：没有 `min-width: 0` 的 flex 项会被内容撑住，把按钮挤出表头。 */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 14px;
   font-weight: 650;
 }
@@ -233,6 +261,9 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   white-space: nowrap;
 }
 .i3d-editor .i3d-save-status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted, #9ba8b3);
   font-size: 12px;
   white-space: nowrap;
@@ -262,7 +293,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   padding: 9px 6px;
   margin: 0;
   border-bottom: 1px solid var(--line, #303840);
-  border-radius: 4px;
+  border-radius: 5px;
   cursor: pointer;
 }
 .i3d-editor .i3d-extra-entity-row:hover {
@@ -332,7 +363,8 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 280px;
+  /* 右栏宽度跟着窗口走：固定 280px 在 1600px 弹窗里会把「两列一行」压成 122px 一格。 */
+  grid-template-columns: minmax(0, 1fr) var(--i3d-panel-width, 280px);
 }
 .i3d-editor .i3d-editor-view {
   position: relative;
@@ -369,9 +401,56 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   overflow-wrap: anywhere;
 }
 .i3d-editor aside {
-  overflow: auto;
-  padding: 14px;
+  /*
+   右栏只纵向滚动：
+   · 横向 overflow 一律裁掉 —— 某一行偶尔比栏宽多 1~2px 时不该长出横向滚动条；
+   · `scrollbar-gutter: stable` 让支持该属性的浏览器在长 / 短面板之间保持内容宽度稳定；
+   · 用细窄的暗色滚动条替换系统默认样式（Windows / Linux 上默认条会吃掉 15px 并压住内容）。
+   */
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff26 transparent;
+  /* 左右 16px 与 header 的内边距对齐；底部留一档，最后一个按钮不会贴在弹窗边上。 */
+  padding: 16px 16px 28px;
   border-left: 1px solid var(--line, #303840);
+}
+.i3d-editor aside::-webkit-scrollbar,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar {
+  width: 10px;
+}
+.i3d-editor aside::-webkit-scrollbar-track,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar-track,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar-track,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar-track {
+  background: transparent;
+}
+.i3d-editor aside::-webkit-scrollbar-thumb,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar-thumb,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar-thumb,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 99px;
+  background: #ffffff26;
+  background-clip: content-box;
+}
+.i3d-editor aside::-webkit-scrollbar-thumb:hover,
+.i3d-editor .i3d-extra-entity-list::-webkit-scrollbar-thumb:hover,
+.i3d-add-dialog .i3d-nas-fields::-webkit-scrollbar-thumb:hover,
+.i3d-add-dialog .i3d-add-dialog-body::-webkit-scrollbar-thumb:hover {
+  background: #ffffff3d;
+  background-clip: content-box;
+}
+/* 面板里的次要滚动区（实体清单 / NAS 字段 / 新增弹窗）用同一套细滚动条。 */
+.i3d-editor .i3d-extra-entity-list,
+.i3d-add-dialog .i3d-nas-fields,
+.i3d-add-dialog .i3d-add-dialog-body {
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff26 transparent;
 }
 .i3d-editor aside > button {
   width: 100%;
@@ -385,17 +464,19 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   color: var(--muted, #89949d);
   font-size: 11px;
 }
-/* range/checkbox 不走字段框样式，避免滑条被包进深色输入底 */
+/* range/checkbox 不走字段框样式，避免滑条被包进深色输入底。
+   圆角 5px 与 app.css 的 `button`（5px）对齐：字段框和按钮同宽同高同圆角，
+   面板里就不会出现「输入框比按钮更方」的观感。 */
 .i3d-editor input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
 .i3d-editor select {
   width: 100%;
   min-width: 0;
-  height: 32px;
+  height: var(--i3d-control-height, 32px);
   padding: 0 8px;
   color: var(--text, #e8ecef);
   background: var(--field, #171d22);
   border: 1px solid #37414a;
-  border-radius: 4px;
+  border-radius: 5px;
   font: inherit;
   font-size: 11px;
 }
@@ -452,13 +533,13 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-select .custom-select-button {
   position: relative;
   width: 100%;
-  min-height: 32px;
+  min-height: var(--i3d-control-height, 32px);
   padding: 0 26px 0 8px;
   overflow: hidden;
   color: var(--text, #e8ecef);
   background: var(--field, #171d22);
   border: 1px solid #37414a;
-  border-radius: 4px;
+  border-radius: 5px;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -652,6 +733,12 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   font-size: 11px;
   line-height: 1.6;
 }
+/* 分区里最后一项不再额外留白：收起 / 展开切换时，相邻分区标题之间的间距只由标题自己的
+   `margin` 决定，不会出现「说明文字 + 分区底边」叠出的双份空隙。 */
+.i3d-editor .i3d-config-section > :last-child,
+.i3d-editor .i3d-security-settings > :last-child {
+  margin-bottom: 0;
+}
 .i3d-editor .i3d-car-charging-settings summary {
   cursor: pointer;
   font-size: 11px;
@@ -673,12 +760,84 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   padding-top: 12px;
   border-top: 1px solid var(--line, #303840);
   color: var(--text, #e8ecef);
-  font-size: 11px;
+  /* 分区标题比字段标签（11px）大一档：菜单式面板里它是唯一的结构性锚点。 */
+  font-size: 12px;
   /*
    弹窗内的分区标题走 UA bold（计算值 700）。本项目的 Tailwind preflight
    `h1..h6{font-weight:inherit}` 把它压成 400，所有分区标题会比上游细一档。
    */
   font-weight: 700;
+}
+/*
+ 无标题分区（如「绑定管理」）：它只有一个删除按钮，标题纯属噪声。
+ 分隔线与上间距原本由 `aside h4` 撑，改由容器自己承担，视觉节奏和带标题的分区一致。
+ */
+.i3d-editor .i3d-untitled-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line, #303840);
+}
+/*
+ 右侧配置面板「按功能分类」折叠分区（设备配置的 5 个大类共用同一套）。
+ - 标题整行可点，右端箭头指示展开态；
+ - 同一面板**最多一个**分区展开，首次打开时全部收起，收起时只藏内容、保留标题；
+ - 「配置范围」（含列表 / 范围分区）与「绑定管理」不带 `i3d-collapsible-section`，
+   保持静态标题样式：前者是选目标，后者是删除出口，常驻展开、不参与折叠。
+ */
+.i3d-editor .i3d-collapsible-section-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  cursor: pointer;
+  user-select: none;
+}
+.i3d-editor .i3d-collapsible-section-toggle::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+.i3d-editor .i3d-collapsible-section-toggle[aria-expanded="true"] {
+  color: #fff;
+}
+.i3d-editor .i3d-collapsible-section-toggle[aria-expanded="true"]::after {
+  /* 展开态用强调色，和「收起的一排菜单项」区分开，扫一眼就知道哪一段是当前正在编辑的。 */
+  border-color: var(--accent-bright, #f5bd53);
+  opacity: 1;
+  transform: rotate(45deg);
+}
+.i3d-editor .i3d-collapsible-section-toggle:hover {
+  color: #fff;
+}
+.i3d-editor .i3d-collapsible-section-toggle:hover::after {
+  opacity: 1;
+}
+.i3d-editor .i3d-collapsible-section-toggle:focus-visible {
+  outline: 2px solid var(--hos-color-accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .i3d-editor .i3d-collapsible-section-toggle::after {
+    transition: none;
+  }
+}
+/*
+ 收起态：只留标题，其余直接子元素不参与渲染。
+ `!important` 不是偷懒 —— `controls.css` 里的开关行是
+ `:is(#interaction3d-inspector, .i3d-editor, …) label.i3d-setting-toggle { display: flex }`，
+ `:is()` 取最具体的参数（`#interaction3d-inspector` 是个 ID），特异性 (1,1,1) 高于本条
+ 规则的 (0,4,0)。少了 `!important`，`createSettingRow` 直接挂在分区上的开关行
+ （「长按打开弹窗」「自定义 3D 光效」…）会在分区收起后仍然留在面板里，看着像「没进分类」。
+ */
+.i3d-editor .i3d-collapsible-section.is-collapsed > :not(.i3d-collapsible-section-toggle) {
+  display: none !important;
 }
 .i3d-editor aside .i3d-security-grid {
   display: grid;
@@ -740,7 +899,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 .i3d-editor .i3d-light-heading button {
   padding: 4px 8px;
-  min-height: 28px;
+  min-height: var(--i3d-control-height, 32px);
 }
 .i3d-editor .i3d-light-add {
   margin-bottom: 12px;
@@ -759,14 +918,14 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   min-width: 0;
   max-width: 100%;
   width: 100%;
-  min-height: 32px;
+  min-height: var(--i3d-control-height, 32px);
   padding: 6px 8px;
   overflow: hidden;
   text-align: left;
   color: var(--text, #e8ecef);
   background: var(--field, #171d22);
   border: 1px solid #37414a;
-  border-radius: 4px;
+  border-radius: 5px;
 }
 .i3d-editor .i3d-picker-button > span {
   flex: 1 1 0;
@@ -793,13 +952,127 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   -webkit-mask-position: center;
   -webkit-mask-repeat: no-repeat;
 }
+/*
+ 破坏性操作（删除灯光 / 删除环境标签 / 删除快捷按钮 / 移除绑定 / 删除报警卡片…）。
+
+ 形态对齐同面板里的实心主按钮（`.i3d-alarm-add-card`）：实心色底 + 8px 圆角 +
+ 40px 高 + 13px/700 居中。删除是低频动作，但一旦出现就是个"决定"，用实心块比
+ 描边行更明确地告诉用户「按下去会真的删掉」；同时两者几何一致，面板里的按钮不再
+ 各是各的比例。
+
+ 配色仍是红：琥珀是「添加」的语气，删除必须能被一眼区分开，所以保留红色的语义，
+ 只借用琥珀按钮的体积、圆角、字重与居中排版。
+ */
+.i3d-editor .i3d-remove-light,
+.i3d-editor .i3d-destructive {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  /* 高度与实心主按钮一致；分区级按钮规则会把 min-height 压回 32px，
+     真正的取值在下方 `.i3d-config-section > .i3d-remove-light` 那条提权规则里。 */
+  min-height: 40px;
+  padding: 10px 12px;
+  border: 1px solid var(--i3d-danger, #bf4326);
+  border-radius: 8px;
+  background: var(--i3d-danger, #bf4326);
+  /* 白字：压在深红上对比度 5.5:1（AA 通过）；原来的近黑字只有 4.6:1 且观感发浑。 */
+  color: var(--i3d-danger-text-on, #fff6f3);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.i3d-editor .i3d-remove-light::before,
+.i3d-editor .i3d-destructive::before {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: center / contain no-repeat var(--i3d-danger-icon);
+  -webkit-mask: center / contain no-repeat var(--i3d-danger-icon);
+  content: "";
+}
+/* 面板里的删除按钮独占一行（整栏宽）；行内「移除设备」这类保持内容宽。 */
 .i3d-editor .i3d-remove-light {
   width: 100%;
-  min-height: 30px;
-  margin: 0 0 4px;
-  color: #e69c93;
-  border-color: #e69c9355;
-  background: transparent;
+  margin: 0;
+}
+/*
+ 高度提权：`.i3d-unified-settings .i3d-config-section > button` 与
+ `.i3d-security-settings > button` 都把分区级按钮压到 32px（特异性 0,3,0），
+ 会盖掉上面的 40px。这里用同等的 (0,3,0) 并排在后面，保证删除按钮与实心主按钮同高。
+ */
+.i3d-unified-settings .i3d-config-section > .i3d-remove-light,
+.i3d-unified-settings .i3d-config-section > .i3d-destructive,
+.i3d-security-settings > .i3d-remove-light,
+.i3d-security-settings > .i3d-destructive {
+  min-height: 40px;
+}
+.i3d-editor .i3d-remove-light:hover:not(:disabled),
+.i3d-editor .i3d-destructive:hover:not(:disabled) {
+  border-color: var(--i3d-danger-edge, #e0654a);
+  background: var(--i3d-danger-bright, #c54528);
+}
+.i3d-editor .i3d-remove-light:active:not(:disabled),
+.i3d-editor .i3d-destructive:active:not(:disabled) {
+  border-color: var(--i3d-danger-deep, #a8391f);
+  background: var(--i3d-danger-deep, #a8391f);
+}
+.i3d-editor .i3d-remove-light:focus-visible,
+.i3d-editor .i3d-destructive:focus-visible {
+  outline: 2px solid var(--i3d-danger-edge, #e0654a);
+  outline-offset: 2px;
+}
+.i3d-editor .i3d-remove-light:disabled,
+.i3d-editor .i3d-destructive:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+/* 确认档（行内二次确认的「确认移除」）：与上面的实心删除按钮同一套配色，
+   尺寸仍按同排「取消」的 32px —— 它俩并排，高度必须一致。 */
+.i3d-editor .i3d-destructive-solid {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--i3d-control-height, 32px);
+  padding: 0 14px;
+  border: 1px solid var(--i3d-danger, #bf4326);
+  border-radius: 8px;
+  background: var(--i3d-danger, #bf4326);
+  color: var(--i3d-danger-text-on, #fff6f3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+.i3d-editor .i3d-destructive-solid:hover:not(:disabled) {
+  border-color: var(--i3d-danger-edge, #e0654a);
+  background: var(--i3d-danger-bright, #c54528);
+}
+.i3d-editor .i3d-destructive-solid:active:not(:disabled) {
+  border-color: var(--i3d-danger-deep, #a8391f);
+  background: var(--i3d-danger-deep, #a8391f);
+}
+.i3d-editor .i3d-destructive-solid:focus-visible {
+  outline: 2px solid var(--i3d-danger-edge, #e0654a);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .i3d-editor .i3d-remove-light,
+  .i3d-editor .i3d-destructive,
+  .i3d-editor .i3d-destructive-solid {
+    transition: none;
+  }
 }
 .i3d-editor .i3d-size-field {
   grid-template-columns: minmax(0, 1fr) auto;
@@ -833,7 +1106,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 .i3d-focus-actions button {
   min-width: 0;
-  min-height: 30px;
+  min-height: var(--i3d-control-height, 32px);
   padding: 4px;
 }
 .i3d-focus-actions .i3d-picker-button {
@@ -982,11 +1255,12 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   display: none;
 }
 @media (max-width: 720px) {
-  .i3d-editor .i3d-editor-body {
-    grid-template-columns: minmax(0, 1fr) 220px;
+  /* 窄屏优先保住 3D 画面：右栏收到 220px，内边距同步收一档（底部仍留白，末个按钮不贴边）。 */
+  .i3d-editor {
+    --i3d-panel-width: 220px;
   }
   .i3d-editor aside {
-    padding: 12px;
+    padding: 12px 12px 20px;
   }
 }
 @media (max-width: 360px) {
@@ -1178,14 +1452,15 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   width: 100%;
   font: inherit;
   border: 1px solid #37414a;
-  border-radius: 4px;
+  border-radius: 5px;
   padding: 0 8px;
   color: var(--text, #e8ecef);
   background: var(--field, #171d22);
 }
 .i3d-add-dialog select,
 .i3d-add-dialog input:not([type="checkbox"]):not([type="radio"]) {
-  height: 34px;
+  /* 与主配置面板的字段框同高（32px），从弹窗跳回面板不会有 2px 的错位感。 */
+  height: 32px;
 }
 /* 多行输入（指示灯条件等）：与单行输入同一套字段外观，只把高度交给内容。
    注意必须显式写出来：宿主页的全局重置会把 textarea 的 UA 边框 / 底色清掉，
@@ -1421,7 +1696,8 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-vacuum-map-editor select {
   background: var(--field, #171d22);
   border-color: #37414a;
-  border-radius: 4px;
+  /* 与配置面板 / 主界面按钮同一圆角（5px），三个编辑入口不再各带一套。 */
+  border-radius: 5px;
   font-size: 12px;
 }
 .i3d-vacuum-map-editor .primary {
@@ -1511,7 +1787,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   margin: 0;
 }
 .i3d-add-dialog .dialog-actions > button {
-  min-height: 34px;
+  min-height: 32px;
   margin: 0;
   font: inherit;
   font-size: 12px;
@@ -1539,7 +1815,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-security-disclosure-body > button,
 .i3d-security-settings > button {
   width: 100%;
-  min-height: 30px;
+  min-height: var(--i3d-control-height, 32px);
 }
 /* 烟雾 / 水浸 / 天然气「添加*卡片」：橙色实心主按钮 */
 .i3d-security-settings > button.primary.i3d-alarm-add-card {
@@ -1640,7 +1916,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 .i3d-unified-settings .i3d-config-section > button {
   width: 100%;
-  min-height: 30px;
+  min-height: var(--i3d-control-height, 32px);
 }
 .i3d-unified-settings .i3d-config-section:first-child > h4 {
   margin-top: 0;
@@ -1707,6 +1983,8 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 .i3d-unified-settings .i3d-compact-list > .i3d-note {
   grid-column: 1 / -1;
   min-width: 0;
+  /* 列表区是 `align-items: end` 的网格：沿用全局 note 的 8/12 会把它顶得离上一行太远。 */
+  margin: 0 0 6px;
 }
 /* 灯光列表顶部的「灯组 N · 已配置 X · 未配置 Y」：独占一行，否则它会撑宽首列（auto）
    把右侧「当前灯光 / 添加灯光」挤成一条窄缝。上下留白与「灯组/列表行」拉开一档。 */
@@ -1772,14 +2050,38 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   min-height: 32px;
   padding: 0 6px;
 }
+/* 状态规则行末尾的「×」：正方形图标按钮，常态克制、hover 才显红，避免整行花掉。 */
 .i3d-unified-settings .i3d-status-remove {
-  color: #e69c93;
-  border-color: #e69c9355;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: #a8b2bb;
   background: transparent;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+.i3d-unified-settings .i3d-status-remove:hover:not(:disabled) {
+  border-color: var(--i3d-danger-line, #e2725b4d);
+  color: var(--i3d-danger-text, #eca79c);
+  background: var(--i3d-danger-soft, #e2725b14);
+}
+.i3d-unified-settings .i3d-status-remove:focus-visible {
+  outline: 2px solid var(--i3d-danger, #e2725b);
+  outline-offset: 2px;
 }
 .i3d-unified-settings .i3d-status-add {
   width: 100%;
-  min-height: 30px;
+  min-height: var(--i3d-control-height, 32px);
 }
 .i3d-unified-settings .i3d-group-member-actions {
   display: grid;
@@ -2830,9 +3132,15 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   margin: 18px 0;
 }
 .i3d-floor-entry-options button {
-  min-height: 42px;
-  text-align: left;
+  /* 楼层是触控单选：44px 起，圆角与列表行一致；hover 给一档反馈，避免「点了没反应」。 */
+  min-height: 44px;
   padding: 10px 14px;
+  border-radius: 7px;
+  text-align: left;
+}
+.i3d-floor-entry-options button:hover:not(:disabled) {
+  border-color: var(--hos-color-accent);
+  color: var(--accent-bright, #f5bd53);
 }
 
 /*
@@ -2873,7 +3181,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   gap: 3px;
   margin: 0;
   padding: 7px 8px;
-  border-radius: 4px;
+  border-radius: 5px;
   background: var(--field, #171d22);
   font-size: 11px;
 }
@@ -2918,7 +3226,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   color: var(--text, #e8ecef);
   background: var(--field, #171d22);
   border: 1px solid #37414a;
-  border-radius: 4px;
+  border-radius: 5px;
   font: inherit;
   font-size: 11px;
 }
@@ -3030,7 +3338,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   gap: 3px;
   padding: 3px;
   border: 1px solid #343d45;
-  border-radius: 4px;
+  border-radius: 5px;
   background: var(--field, #171d22);
 }
 .i3d-climate-type-options > button {

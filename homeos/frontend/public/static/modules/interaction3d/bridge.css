@@ -244,10 +244,8 @@
 /*
  `display: contents` 只拆掉 label 自己的盒子：点文案仍能切换开关，而「文案 / 开关」两个子元素
  分别落进第 1 / 第 3 列，不依赖 DOM 里再包一层行容器。中列留给等待时间或方向段控。
- `图标显示` 段例外：它是二维网格（`.i3d-icon-visibility-row`），
- label 必须保留自己的盒子才能按 `grid-column / grid-row` 摆位。
  */
-#interaction3d-inspector .i3d-idle-inline:not(.i3d-icon-visibility-row) > .i3d-setting-toggle,
+#interaction3d-inspector .i3d-idle-inline > .i3d-setting-toggle,
 #interaction3d-inspector .i3d-auto-rotate-row > .i3d-setting-toggle {
   display: contents;
 }
@@ -630,33 +628,14 @@
   min-width: 0;
 }
 /*
- * 「图标显示」段：两列网格，行 1 是「闲置后隐藏图标 / 旋转时隐藏图标」，
- * 行 2 是等待秒数（落在左列）。必须排在 `.i3d-idle-inline` 的三列网格之后 ——
- * 两者特异性相同，靠源码顺序取后者（也是这个顺序）。
+ * 「图标显示」段并入上面那套三列栅格，不再自带一套两列网格：
+ *   行 1 =「闲置后隐藏图标 | 等待秒数 | 开关」，行 2 =「旋转时隐藏图标 | 开关」。
+ * 这样秒数紧挨着它所属开关、开关仍与其他四行同一条竖线；两列并排时
+ * 文案只剩 ~76px（7 个字刚好被 1px 截成省略号）、秒数又单独掉到第二行右下角。
  */
-#interaction3d-inspector .i3d-icon-visibility-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 10px;
-  row-gap: 6px;
-}
-#interaction3d-inspector .i3d-icon-visibility-row > label:first-of-type {
-  grid-column: 1;
-  grid-row: 1;
-}
-#interaction3d-inspector .i3d-icon-visibility-row > label:last-of-type {
-  grid-column: 2;
-  grid-row: 1;
-}
 #interaction3d-inspector .i3d-icon-visibility-row > .i3d-idle-wait {
-  grid-column: 1;
-  grid-row: 2;
-}
-#interaction3d-inspector .i3d-icon-visibility-row > label {
-  min-width: 0;
-  font-size: 9px;
-  gap: 4px;
-  white-space: nowrap;
+  grid-area: 1 / 2;
+  justify-self: end;
 }
 #interaction3d-inspector .i3d-finishing-row {
   display: grid;
@@ -779,6 +758,74 @@
 }
 #interaction3d-inspector {
   overflow-anchor: none;
+  /*
+   左右各 1px：`.inspector-form` 是 `margin: 0 -16px` 配 `.selection-inspector` 的 14px 内边距，
+   净效果比栏宽多 2px。分组卡片现在有圆角与底色，越界 1px 会被栏边框切掉一角；
+   这里收回 1px，卡片左右正好贴齐栏内沿。
+   */
+  padding: 0 1px;
+}
+/*
+ 顶部搜索跳转条：吸附在检查器顶端。
+ 8 个分组默认全折叠，找某一项要挨个点开；这一条是「按名字直达」的入口。
+ `position: sticky` 的参照系是 `.inspector-card`（真正的滚动容器）。
+ */
+#interaction3d-inspector .i3d-inspector-jump {
+  position: sticky;
+  /* 让开上方吸顶的「属性」标题；高度由 JS 量出实际值写入变量（两行标题比 52px 高）。 */
+  top: var(--i3d-inspector-heading-height, 52px);
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 10px;
+  padding: 8px 0;
+  /* 与面板底色同源（`.panel-surface` #111820），底部渐隐让滚动内容滑出时不被硬切。 */
+  background: linear-gradient(#111820 78%, #11182000);
+}
+#interaction3d-inspector .i3d-inspector-jump-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #37414a;
+  border-radius: 5px;
+  color: var(--text, #e8ecef);
+  background: #171d22;
+  font-size: 11px;
+}
+#interaction3d-inspector .i3d-inspector-jump-input::placeholder {
+  color: #7c8790;
+}
+#interaction3d-inspector .i3d-inspector-jump-input:focus-visible {
+  border-color: var(--hos-color-accent, #f2a20d);
+  outline: none;
+}
+/* 清空按钮（type=search 的 UA 叉号在深色面板里几乎看不见，且点击区域太小）。 */
+#interaction3d-inspector .i3d-inspector-jump-input::-webkit-search-cancel-button {
+  display: none;
+}
+#interaction3d-inspector .i3d-inspector-jump-clear {
+  flex: none;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid #37414a;
+  border-radius: 5px;
+  color: #9aa6b0;
+  background: #ffffff09;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+#interaction3d-inspector .i3d-inspector-jump-clear:hover {
+  border-color: #4d5a66;
+  color: var(--text, #e8ecef);
+  background: #ffffff13;
+}
+#interaction3d-inspector .i3d-inspector-jump-empty {
+  margin: 2px 0 10px;
+  color: var(--muted, #89949d);
+  font-size: 11px;
 }
 .i3d-page-dim-row {
   display: grid;
@@ -800,23 +847,167 @@
 #interaction3d-inspector .i3d-behavior-scope-row select {
   width: 100%;
 }
+/*
+ ── 属性页分组卡片 ────────────────────────────────────────────────────────────
+ 8 个分组是这一栏唯一的结构锚点，所以做成「卡片 + 自绘箭头」：
+ · 卡片之间留 8px 间距（`.inspector-form` 是 grid 且原无 gap，首尾相接看不出分块）；
+ · 箭头与右侧配置弹窗的折叠分区同一套几何（6px 双边框、展开转 45°），展开态转金色；
+ · 行高 44px 对齐墙面平板的触控建议值（原来 12+12 padding 只有 41px）。
+ -------------------------------------------------------------------------- */
 #interaction3d-inspector .i3d-inspector-group {
   min-width: 0;
+  margin: 0 0 8px;
   border: 1px solid var(--line, #303840);
-  border-radius: 6px;
-  overflow: visible;
+  border-radius: 8px;
+  background: #ffffff05;
+  overflow: hidden;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+#interaction3d-inspector .i3d-inspector-group[hidden] {
+  display: none !important;
+}
+#interaction3d-inspector .i3d-inspector-group:hover {
+  border-color: #3d4956;
+}
+#interaction3d-inspector .i3d-inspector-group[open] {
+  background: #ffffff08;
+  border-color: #45525f;
 }
 #interaction3d-inspector .i3d-inspector-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
   cursor: pointer;
-  padding: 12px 10px;
+  list-style: none;
+  color: var(--text, #e7edf2);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text, #e7edf2);
+  user-select: none;
 }
+/* 干掉 UA 的三角标记：macOS 上它还是个蓝色小三角，与整套金色强调完全冲突。 */
+#interaction3d-inspector .i3d-inspector-group > summary::-webkit-details-marker {
+  display: none;
+}
+#interaction3d-inspector .i3d-inspector-group > summary::marker {
+  content: "";
+}
+/* 分组图标：URL 由 JS 按组注入到 `--i3d-inspector-group-icon`，这里只负责上色与尺寸。 */
+#interaction3d-inspector .i3d-inspector-group > summary::before {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: #8d989f;
+  mask: center / contain no-repeat var(--i3d-inspector-group-icon, none);
+  -webkit-mask: center / contain no-repeat var(--i3d-inspector-group-icon, none);
+  content: "";
+  transition: background 0.15s ease;
+}
+#interaction3d-inspector .i3d-inspector-group[open] > summary::before {
+  background: var(--accent-bright, #f5bd53);
+}
+#interaction3d-inspector .i3d-inspector-group > summary:focus-visible {
+  outline: 2px solid var(--hos-color-accent, #f2a20d);
+  outline-offset: -2px;
+}
+#interaction3d-inspector .i3d-inspector-group-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 右侧徽标：只展示可靠数据（条目数 / 渲染档位 / 绑定状态 / 透明度），没有就不渲染。 */
+#interaction3d-inspector .i3d-inspector-group-badge {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 6px;
+  border-radius: 99px;
+  color: #9aa6b0;
+  background: #ffffff0f;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#interaction3d-inspector .i3d-inspector-group[open] > summary .i3d-inspector-group-badge {
+  color: var(--accent-bright, #f5bd53);
+  background: var(--accent-soft, #f2a20d18);
+}
+/* 折叠箭头：与配置弹窗的 `.i3d-collapsible-section-toggle::after` 同一几何。 */
+#interaction3d-inspector .i3d-inspector-group > summary::after {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: 2px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.6;
+  transform: rotate(-45deg);
+  transition:
+    transform 0.15s ease,
+    opacity 0.15s ease;
+  content: "";
+}
+#interaction3d-inspector .i3d-inspector-group[open] > summary::after {
+  border-color: var(--accent-bright, #f5bd53);
+  opacity: 1;
+  transform: rotate(45deg);
+}
+#interaction3d-inspector .i3d-inspector-group > summary:hover::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  #interaction3d-inspector .i3d-inspector-group,
+  #interaction3d-inspector .i3d-inspector-group > summary::before,
+  #interaction3d-inspector .i3d-inspector-group > summary::after {
+    transition: none;
+  }
+}
+/*
+ 分区里的每一行（`inspector-section`）上下内边距必须对称：原来写成 `4px 12px 14px`，
+ 实测按钮距上边线 5px、距下边线 14px，五行叠起来就成了「越看越歪」的节奏。
+ 分隔线保留在每行顶部 —— 第一行那条正好把内容与 summary 分开。
+ */
 #interaction3d-inspector .i3d-inspector-group > .inspector-section {
   margin: 0;
-  padding: 12px 10px;
+  padding: 10px 12px;
   border-top: 1px solid var(--line, #303840);
+}
+/* 入口行（灯光 / 环境 / 设备…）：整行可点，点击由 JS 转发给它自己的按钮。 */
+#interaction3d-inspector .i3d-category-entry {
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+#interaction3d-inspector .i3d-category-entry:hover {
+  background: #ffffff07;
+}
+/* 配置入口的等待提示（点下去立刻出现，最多要等 25 秒的视图就绪）。 */
+#interaction3d-inspector .i3d-config-entry-status {
+  margin: 0;
+  padding: 8px 12px 0;
+  color: var(--accent-bright, #f5bd53);
+  font-size: 11px;
+}
+/*
+ 字段标签与控件尺寸收敛：原来分组标题 12px / 章节 11px / 字段标签 9px 跳了三档，
+ 9px 在墙面平板上已经读不清。这里把标签提到 11px，控件统一 32px 高、5px 圆角
+（与右侧配置弹窗、app.css 的 button 同一套值）。
+ */
+#interaction3d-inspector .inspector-section,
+#interaction3d-inspector .inspector-section label {
+  font-size: 11px;
+}
+#interaction3d-inspector .inspector-section h3 {
+  font-size: 11px;
+  font-weight: 700;
+}
+#interaction3d-inspector .inspector-section input:not([type="checkbox"]):not([type="range"]):not([type="radio"]),
+#interaction3d-inspector .inspector-section select {
+  height: 32px;
+  border-radius: 5px;
 }
 /* 段内嵌套的子段同样不画段尾分隔线（否则 `闲置退出聚焦` 这类子段会在段尾多一条线，
    与上面去掉的子段上边框凑成「一行一条线」的观感）。 */

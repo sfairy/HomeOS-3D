@@ -15,11 +15,23 @@
 }
 .i3d-presence-editor .presence-bindings,
 .i3d-presence-editor .presence-controls {
-  padding: 14px;
+  /* 与配置弹窗的右栏同一档内边距（16px），两侧面板左线对齐。 */
+  padding: 16px;
   overflow: auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/* 控件统一 32px 高、5px 圆角：与 `.i3d-editor` 里的字段框是同一套值。
+   删除出口（`.i3d-remove-light`）不在这套里 —— 它跟灯光 / 环境标签 / 报警卡片的删除档
+   一样是 40px 高、8px 圆角的实心红块，这里必须排除，否则特异性 (0,2,1) 会把它压回 32/5。 */
+.i3d-presence-editor .presence-bindings button:not(.i3d-remove-light),
+.i3d-presence-editor .presence-controls button:not(.i3d-remove-light),
+.i3d-presence-editor .presence-field input,
+.i3d-presence-editor .presence-field select,
+.i3d-presence-editor .presence-field button:not(.i3d-remove-light) {
+  min-height: 32px;
+  border-radius: 5px;
 }
 .i3d-presence-editor .presence-bindings {
   border-left: 0;
@@ -29,10 +41,14 @@
   text-align: left;
   overflow-wrap: anywhere;
 }
+/* 选中态：与 `.i3d-focus-actions button[aria-pressed="true"]` 完全同一套（金边 + 淡金底）。 */
 .i3d-presence-editor button[aria-pressed="true"] {
   border-color: var(--hos-color-accent);
   color: var(--accent-bright, #f5bd53);
   background: var(--accent-soft, #f2a20d18);
+}
+.i3d-presence-editor button[aria-pressed="true"]:hover {
+  border-color: var(--accent-bright, #f5bd53);
 }
 .presence-note {
   margin: 0;

@@ -17,6 +17,7 @@
  * | `heatingPanelStyle` | `thermostat` / `climate` | 面板渲染成空白（枚举外取值） |
  */
 import { BOILER_COPY } from '../../../climate/climate'
+import { catalogEntityLabel } from './catalog-entity-label'
 
 /**
  * 本段真正用到的宿主句柄（**窄接口**）。
@@ -171,9 +172,7 @@ function appendPrimaryEntityRow(
 ): void {
   const { editorHost, createSettingRow, refreshEditorPreview } = deps
   const primaryEntityButton = editorHost.createButton(
-    boiler.deviceId
-      ? editorHost.entities.find((catalogEntry) => catalogEntry.entityId === boiler.deviceId)?.name || boiler.deviceId
-      : BOILER_COPY.pickPrimaryEntity,
+    catalogEntityLabel(editorHost, boiler.deviceId) || (boiler.deviceId ? '已绑定实体' : BOILER_COPY.pickPrimaryEntity),
     () => openPrimaryEntityPicker(deps, primaryEntityButton, environment, floorId, boiler),
   )
   primaryEntityButton.className = 'i3d-picker-button'

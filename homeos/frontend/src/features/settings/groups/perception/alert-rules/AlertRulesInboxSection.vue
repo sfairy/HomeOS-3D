@@ -86,7 +86,10 @@
               }}</span>
               <span v-if="!rule.enabled" class="alert-rule-row__off">{{ '已禁用' }}</span>
             </div>
-            <p class="alert-rule-row__entity">{{ rule.entityId || '任意实体' }}</p>
+            <!-- 有实体名就显示名字；告警规则属于技术配置，取不到名字时保留实体 ID 便于对照。 -->
+            <p class="alert-rule-row__entity" :title="rule.entityId || undefined">
+              {{ rule.entityId ? entityNameOf(rule.entityId) : '任意实体' }}
+            </p>
             <p class="alert-rule-row__condition">{{ rule.condition }}</p>
           </div>
           <div class="alert-rule-row__actions">
@@ -142,7 +145,16 @@ import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
 import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
+import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useAlertRulesSection } from './context'
+
+const entitiesStore = useEntitiesStore()
+
+/** 规则绑定实体的展示名：HA `friendly_name` 优先，取不到时保留实体 ID（技术配置需可对照）。 */
+function entityNameOf(entityId) {
+  const friendlyName = entitiesStore.getEntity(entityId)?.attributes?.friendly_name
+  return typeof friendlyName === 'string' && friendlyName.trim() ? friendlyName.trim() : entityId
+}
 
 const inboxFlowSteps = [
   { label: '实体状态', meta: '变化/阈值', icon: Activity, tone: 'in' },
