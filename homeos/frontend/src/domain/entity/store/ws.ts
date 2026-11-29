@@ -195,13 +195,6 @@ function optimisticPushMatches(
   return optimisticExpectationSatisfied(entry?.expected, mergedNew)
 }
 
-/**
- * 未确认推送的字段级合并：预测字段保持乐观值，其余字段照常落地。
- *
- * 之前对「与预测不一致」的推送直接整条丢弃（返回 cached），代价是同实体的其它
- * 真实变化（如空调周期性上报当前温度、灯具上报 linkquality）被一起吞掉，
- * 界面要等下一次推送才恢复。这里改为按字段合并：只锁住乐观预测涉及的字段。
- */
 function mergeUnconfirmedOptimistic(
   cached: HaEntityState | null,
   pushed: HaEntityState | null,
@@ -474,9 +467,6 @@ export function applyEntityStatesBatch(deps: EntityStateUpdateDeps, changes: WsD
     deps.scheduleRebuildDerived()
   }
   if (!deps.entitiesCacheHydrated.value) deps.schedulePersistEntityCache()
-  // 批量递增版本号（粒度化失效：仅受影响实体/域重算）：
-  // 全量/回退批次常含上千实体，逐实体 bump 会产生 3×N 次响应式写；
-  // 改为一次全局 bump + 实体/域去重批量 bump，语义不变（同宏任务内多次递增本就只触发一次响应式更新）
   if (updatedIds.length) {
     if (deps.bumpEntityStateRevisionBatch) {
       deps.bumpEntityStateRevisionBatch(updatedIds)
@@ -488,7 +478,6 @@ export function applyEntityStatesBatch(deps: EntityStateUpdateDeps, changes: WsD
   }
 }
 
-/* ── 原 ws-bind-domain.ts 的实现 ── */
 /** entity WebSocket：家庭模式 / 通知 / 安防 / 在场 / 能源 / 地震等业务域事件 */
 
 export function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHandlerContext): void {
@@ -592,9 +581,6 @@ export function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHa
     (data: { automationId?: string; name?: string; success?: boolean; timestamp?: string }) => {
       const name = data?.name || data?.automationId || '自动化'
       logger.info(`自动化已执行: ${name}`)
-      // ``success`` 必须显式判真：旧实现把 undefined 也当成成功，于是只要事件里没有这个
-      // 字段（当前后端就是）就无条件弹「已执行」—— 失败时同样弹成功，属于会误导用户的
-      // 假成功提示。未知结果只记日志，不打扰用户。
       if (data?.success === false) {
         void actions.appNotify(`自动化「${name}」执行失败`, 'warning')
       } else if (data?.success === true) {
@@ -835,14 +821,6 @@ export function bindEntitySocketHaSync(
 ): void {
   const { logger, refs, entities, track, actions } = ctx
 
-  /**
-   * ``replay_truncated``（游标来自旧进程 / 缓冲已淘汰）后的 REST 兜底定时器。
-   *
-   * 服务端在 connect 流程里发出 ``resync_suggested`` 后**紧接着**会推全量
-   * ``initial_states``，所以以前「收到就立刻打整包 REST」等于把同一份 700+ 实体
-   * 拉两遍（后端每次重启，所有打开的页面都会各拉一次）。改为先等 WS 快照：
-   * 收到任一同步事件就取消；窗口内没来（帧被背压挤掉等）才回退整包。
-   */
   let replayResyncFallbackTimer: ReturnType<typeof setTimeout> | null = null
   const clearReplayResyncFallback = () => {
     if (replayResyncFallbackTimer !== null) {

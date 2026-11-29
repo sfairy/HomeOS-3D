@@ -32,7 +32,7 @@ function bindingMatchesFloor(binding: BoilerBindingLike, floorId: unknown, entit
 }
 
 /**
- * 壁挂炉的面板形态：item 上显式配了就照它（0.8.9 的 `heatingPanelStyle`），
+ * 壁挂炉的面板形态：item 上显式配了就照它（`heatingPanelStyle`），
  * 否则回落到本项目的 `environment.heatingBoilers[]` 绑定记录（按楼层 + 主实体匹配）。
  * 判据与上游一致：只有 `climate` 是空调卡，其余（含缺省）一律温控卡。
  *
@@ -100,7 +100,7 @@ export function buildMetadata(
             remark: normalizeModelRemark(doorModel.remark),
             doorType: doorModel.doorType,
             doorLabel: doorModel.doorLabel,
-            // 0.8.1：开合方向随模型进舞台元数据，运行时按铰链侧算旋转方向。
+            // 开合方向随模型进舞台元数据，运行时按铰链侧算旋转方向。
             hinge: doorModel.hinge === 'right' ? 'right' : 'left',
           }))
         return {
@@ -259,7 +259,7 @@ export function buildMetadata(
                 ? {
                     height:
                       (Number(fanMetadataItem.elevation) || 0) -
-                      // 吊扇机身高度默认 0.306（0.8.1），普通风扇仍是 0.28。
+                      // 吊扇机身高度默认 0.306，普通风扇仍是 0.28。
                       (Number(fanMetadataItem.height) || 0.306) / 2,
                   }
                 : {}),
@@ -317,7 +317,7 @@ export function buildMetadata(
             .map((boilerMetadataItem: Record<string, unknown>, boilerMetadataIndex: number) => ({
               ...boilerMetadataItem,
               // 面板形态配在 `environment.heatingBoilers[]`（本项目的绑定记录），
-              // 运行态面板读的是 item 上的同名属性（与 0.8.9 一致），这里做一次楼层归一。
+              // 运行态面板读的是 item 上的同名属性（与一致），这里做一次楼层归一。
               heatingPanelStyle: boilerPanelStyleFor(mountOptions, metadataFloorItem.id, boilerMetadataItem),
               remark: normalizeModelRemark(boilerMetadataItem.remark),
               name: boilerMetadataItem.name || '取暖壁挂炉 ' + (boilerMetadataIndex + 1),

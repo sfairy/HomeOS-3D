@@ -127,7 +127,6 @@ const mergedFrameStyle = computed(() => ({ ...props.frameStyle }))
 // app-shell 的实际样式：缩放模式下注入 transform/缩放原点 + 画布单位变量；
 // 非缩放模式下注入 100% 宽高 + 最大宽度。
 // --hos-vw/--hos-vh 只在缩放开启时注入（画布单位），未注入时子组件回退到 100vw/100vh。
-// （历史上还注入过 `--hos-scale`，全仓没有任何 var(--hos-scale) 消费者，已删除。）
 const computedShellStyle = computed(() => {
   if (scalingOn.value) {
     return {

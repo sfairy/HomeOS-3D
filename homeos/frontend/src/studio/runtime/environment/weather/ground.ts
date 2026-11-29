@@ -30,7 +30,6 @@ const SNOW_PUFF_RGB = '250,252,255'
 /** 第二圈涟漪的延迟与初始强度：一次水花会有内外两圈波纹扩散开。 */
 const SECOND_RIPPLE_DELAY = 0.13
 const SECOND_RIPPLE_GAIN = 0.55
-/** 溅射水珠只在最初这段时间可见（再往后就落回地面了）。 */
 const DROPLET_SECONDS = 0.2
 /** 水冠：水花初起时向上拔起的一小簇水，是「砸」出来的关键形态。 */
 const CROWN_SECONDS = 0.12
@@ -146,7 +145,6 @@ function advanceSplashes(frame: WeatherFrame, state: GroundState, strength: numb
   }
 }
 
-/** 溅射水珠：2~5 颗沿抛物线弹出，只在最初 0.2 秒可见（之后已落回地面）。 */
 function drawDroplets(frame: WeatherFrame, splash: SplashEvent) {
   if (splash.age > DROPLET_SECONDS) return
   const { ctx, width, height } = frame
@@ -342,10 +340,9 @@ function drawPuddles(frame: WeatherFrame, puddles: readonly GroundPatch[], wetLe
 /**
  * 湿地：水洼与横向高光，**不铺整片底**。
  *
- * 曾经这里会沿地板四边形铺一层竖直淡出的冷白渐变，用来表达「整片地板都湿了」。
- * 但那层渐变在地板上就是一块**半透明的灰白梯形底板**：天气一开，画面下部像被盖了
- * 一块板，比「湿」本身更抢眼（用户反馈要求去掉）。现在只保留成块的水洼与贴水的
- * 高光短划 —— 湿的观感由形状给出来，而不是由一层覆盖整片地板的填充给出来。
+ * 不要沿地板四边形铺一层竖直淡出的冷白渐变来表达「整片地板都湿了」：那在地板上就是
+ * 一块**半透明的灰白梯形底板**，天气一开画面下部像被盖了一块板，比「湿」本身更抢眼。
+ * 只保留成块的水洼与贴水的高光短划 —— 湿的观感由形状给出来，而不是由覆盖整片地板的填充。
  */
 function drawWet(frame: WeatherFrame, wetLevel: number, puddles: readonly GroundPatch[]) {
   if (wetLevel <= 0.02) return

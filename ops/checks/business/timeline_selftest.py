@@ -1,23 +1,4 @@
 #!/usr/bin/env python3
-"""设备时序自检：钉住三条「静默失真」的回归（不需要 pytest）。
-
-1. **批内连续变化必须结算上一条**（P3）
-   旧实现逐行「查未结束行 → add → flush」，而会话工厂是 ``autoflush=False``：
-   不 flush 时下一条看不到刚 add 的行，于是同实体连续变化永远留下前一条
-   ``endedAt IS NULL``（实测生产库 929 条、单实体最多 70 条）。现在改成「一次查询 +
-   内存链式结算 + 一次 add_all」，本用例同时钉住「批内三条同实体只留一条未结束」。
-
-2. **数值节流不能吞掉真实突变**（P21）
-   旧实现只看「距上次落库的时间间隔」，300 秒内 0 → 3000W 的功率跳变直接丢弃；
-   排查「为什么跳闸 / 为什么全功率」时恰好缺那一条。
-
-3. **区域归因失败要有信号**（P15）
-   索引未就绪时 ``areaId`` / ``peerSnapshot`` 整列写空却不报错 —— 这是「因果复盘」
-   在真实库里 100% 空白的根因。
-
-用法：
-    node ops/lib/py.mjs ops/checks/business/timeline_selftest.py
-"""
 
 from __future__ import annotations
 

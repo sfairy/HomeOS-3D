@@ -341,7 +341,7 @@ def send_verification_email(
             error=error,
         )
 
-    # ``mail_mode=log`` 曾经把**明文验证码**写进容器日志：任何能读日志的人（日志聚合、
+    # ``mail_mode=log`` 绝不能把**明文验证码**写进容器日志：任何能读日志的人（日志聚合、
     # 支持包、共享主机）都能对商店账号（含管理员）发起密码重置并直接读到码。
     # 现在默认只记录指纹；首次安装确实需要看码时，用显式开关
     # ``STORE_LOG_PLAINTEXT_CODE=1`` 打开（文档标注仅限本机首装），且必须 mail_mode=log。

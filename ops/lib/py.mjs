@@ -1,27 +1,4 @@
 #!/usr/bin/env node
-/**
- * Python 解释器单点入口。
- *
- * 为什么需要它：同一个门禁此前在本地写成 `.venv-store/bin/python ops/checks/x.py`，
- * 在 CI 写成 `python3 ops/checks/x.py`。两条命令的**解释器与依赖集不同**，于是「本机绿、
- * CI 红」（或反过来）无法通过「跑同一条命令」复现 —— 本地那份命令在干净检出上根本不存在，
- * CI 那份在开发机上可能缺依赖。
- *
- * 现在本地与 CI 都走这一层：
- *   node ops/lib/py.mjs ops/checks/run_selftests.py --module circadian_selftest
- *
- * 选择顺序：
- *   1. `HOMEOS_PYTHON`（显式覆盖，路径或命令名）；
- *   2. 仓库根共享 venv `.venv-store`（`bun run dev:prepare` 建立，本仓库约定的唯一环境）；
- *   3. `python3`（POSIX）/ `python`（Windows）—— CI runner 走这一支。
- *
- * 找不到任何解释器时不静默成功：打印该装什么，退出 127。
- *
- * 用法：
- *   node ops/lib/py.mjs <script.py> [args...]
- *   node ops/lib/py.mjs -m ruff check .
- *   node ops/lib/py.mjs --which          # 只打印解析到的解释器
- */
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'

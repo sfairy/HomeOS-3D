@@ -284,7 +284,7 @@ export function postBridgeState(runtime: StudioAppRuntime, bridgeStateName = 're
         type: 'homeos-floorplan-auto-diagram-base-lighting-state',
         componentId: runtime.autoDiagramComponentId,
         status: bridgeStateName,
-        // 失败原因由父页面直接显示在面板状态行（0.8.8 的 `data.message`）。
+        // 失败原因由父页面直接显示在面板状态行（`data.message`）。
         ...(bridgeMessage ? { message: bridgeMessage } : {}),
         lighting: normalizeBaseLighting2(runtime.appCtx.baseLightingSettings),
         savedLighting: normalizeBaseLighting2(runtime.appCtx.studioProject.baseLighting),

@@ -104,8 +104,8 @@ LICENSE_EXEMPT_LICENSE_PATHS = frozenset(
 #:
 #: 取值直接来自 ``platform/core/frontend_static.py`` —— 那份常量同时被
 #: ``bootstrap/spa_static.py`` 用来挂载，所以「挂载点」与「豁免名单」不可能再分叉。
-#: 这正是本模块上一版的真实事故：挂载点写在 bootstrap、豁免名单写在这里，漏掉 ``/assets/``
-#: 就让未激活的生产实例白屏，而且激活页自身也渲染不出来（死锁）。
+#: 挂载点与豁免名单必须同源：分成两处写，漏掉 ``/assets/`` 就会让未激活的生产实例
+#: 白屏，而且激活页自身也渲染不出来（死锁）。
 LICENSE_EXEMPT_STATIC_PREFIXES = FRONTEND_STATIC_MOUNT_PREFIXES
 
 #: 租约**刚过期**（宽限窗口内）时仍放行的业务路径：设备控制 + 实时状态 + 只读查询。

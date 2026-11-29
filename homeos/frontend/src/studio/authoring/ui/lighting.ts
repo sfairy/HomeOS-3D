@@ -41,12 +41,12 @@ export function classifyLightingScope(appCtx: StudioAppContext, lightSelectionLi
 }
 
 /**
- * 3D 预览的**光影模式切换行**与**单件柔光范围内联入口**（0.8.9）。
+ * 3D 预览的**光影模式切换行**与**单件柔光范围内联入口**。
  *
  * 对应上游两段交互：
  * - `#drawing-lighting-row`：标准光影 / 轻量柔光二选一，写 `lightingMode`（+ 版本号）；
  * - `#drawing-fixture-lighting`：选中一盏灯时显示「柔光覆盖 · 自动 / 已调整」+ 一个
- *   「编辑柔光范围」按钮，点了打开光区编辑器并定位到该灯。
+ * 「编辑柔光范围」按钮，点了打开光区编辑器并定位到该灯。
  *
  * 为什么单独成文件：这两块都挂在右侧属性栏，但数据源不同（一个是场景设置、
  * 一个是当前选中件 + `lightRegionOverrides`）。放在一起是因为它们**同显同隐**——
@@ -94,7 +94,7 @@ const BOUND_FLAG = 'lightingRowBound'
 
 /** 一次同步的**纯判定结果**（可脱离 DOM 断言）。 */
 export type FixtureLightingView = {
-  /** 光影模式行是否显示（0.8.9 起常显）。 */
+  /** 光影模式行是否显示（常显）。 */
   showModeRow: boolean
   /** 逐灯柔光入口是否显示。 */
   showFixtureRow: boolean
@@ -193,7 +193,7 @@ function bindOnce(host: FixtureLightingHost): void {
 }
 
 /**
- * 「标准光影 / 轻量柔光」切换的**安装层**（0.8.9）。
+ * 「标准光影 / 轻量柔光」切换的**安装层**。
  *
  * 上游这个开关不是改个布尔值：`F8(mode)` 会请求一次 access、抓快照、换管线、重建预览、
  * 再恢复快照 —— 因为两条管线互斥（区域管线会换受光面材质，标准管线按逐灯投影算阴影图集）。

@@ -1,5 +1,5 @@
 /**
- * 自然木语的 PMREM 环境贴图（0.8.7 `natural-wood-environment.js` 的对应实现）。
+ * 自然木语的 PMREM 环境贴图（`natural-wood-environment.js` 的对应实现）。
  *
  * 为什么需要它：自然木语是「纸感浅色 + 低对比」的基调，只调灯光会得到一片灰白 ——
  * 反射环境里必须有**带方向的亮面**（窗侧偏亮、地面偏暖），材质才显得有体积。
@@ -7,7 +7,7 @@
  * 做法：搭一个只有几块发光平面的临时 Scene，用 `PMREMGenerator.fromScene` 烘成
  * 环境贴图。比加载 HDR 资源便宜（无额外下载），也比纯色环境有层次。
  *
- * 生命周期：`configure()` 幂等；关闭时把 `scene.environment` / `toneMapping` 还原成
+ * 生命周期：`configure` 幂等；关闭时把 `scene.environment` / `toneMapping` 还原成
  * 进入前的值 —— 否则切回默认风格会残留一层暖白反射。
  */
 

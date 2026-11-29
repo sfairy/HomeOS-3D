@@ -48,7 +48,7 @@ export function isBackendUnreachableError(error: unknown): boolean {
   const e = error as AxiosLikeError
   const status = e.response?.status
   if (status === 502 || status === 503 || status === 504) return true
-  // Vite 开发代理在后端挂掉时历史上会回落成空 500；有明确业务 message 的 500 不当作不可达
+  // Vite 开发代理在后端挂掉时会回落成空 500；有明确业务 message 的 500 不当作不可达
   if (status === 500) {
     const flattenedMessage = flattenApiMessage(e.response?.data?.message)
     if (

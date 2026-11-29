@@ -1,13 +1,3 @@
-/**
- * 灌木丛（0.95 × 0.72 × 0.85）
- *
- * 参照：无主干的丛生花灌木（绣线菊 / 棣棠 / 六道木）
- * - 没有「树干」：6 根 1–1.5cm 的细枝从基部放射出去，枝尖落在冠面 0.4–0.55m；
- * - 冠层是 12 个大叶簇 + 5 个小叶簇铺的半球，中心也有叶，不从底下看见空腔；
- * - 旧版把「内部树干」做成 0.53m、占整株 74% 的粗桩，是这批里最明显的比例错误。
- *
- * 槽位：0 base=空（灌木无主干）/ 1 light=受光叶 / 2 dark=细枝(branch) / 3 leaf=主叶。
- */
 import { merge } from '../lib/primitive-kit.mjs'
 import { fitGroups, random, scatterBlobs, tubeChain } from '../lib/garden-parts.mjs'
 

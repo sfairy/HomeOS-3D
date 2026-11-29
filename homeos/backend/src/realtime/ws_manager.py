@@ -1,20 +1,3 @@
-"""Socket.IO 广播管理器（B19）：去掉每收件人 task，改为单 task 内顺序投递。
-
-python-socketio 默认的 ``AsyncManager.emit`` 在无 callback 时也会为**每个收件人**
-创建 ``asyncio.Task``，再用 ``asyncio.wait`` 收集。房间越大、广播越频繁，task
-创建/调度/异常聚合的成本越接近真实写入成本；而每收件人的写入本身只是
-``engineio.AsyncSocket.send`` 的一次 ``queue.put``，不需要独立 task。
-
-本管理器保持与默认实现相同的线协议语义：
-- 载荷只序列化一次，同房间共享；
-- 收件人顺序与 ``get_participants`` 一致；
-- 单个收件人发送失败只记录并跳过，不影响同轮其它收件人；
-- 带 callback 的 emit 仍走父类（每个客户端需要唯一 ack id）。
-
-engineio 的写队列本身仍无界；应用层由 ``RealtimeGateway`` 的背压阈值控制状态
-广播，不在库层做会破坏协议语义的丢包。
-"""
-
 from __future__ import annotations
 
 import os

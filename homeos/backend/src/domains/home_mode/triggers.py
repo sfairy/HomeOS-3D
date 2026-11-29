@@ -212,9 +212,6 @@ async def _fire_triggered_home_mode(
             "reason": (meta or {}).get("reason", reason),
         },
     )
-    # activate 的失败有两条路径：抛错，或返回 ``success=False``（HA 离线、执行失败率
-    # 达阈值回滚）。后者以前照样消费冷却，结果是「22:30 因 HA 断连失败 → 当天再也
-    # 不补触发」。这里按返回值判定，失败就不消费，让宽限期/下一次状态变更能重试。
     if isinstance(result, dict) and result.get("success") is False:
         deps.warn(f"触发器激活模式失败，保留冷却窗口等待重试: {binding.mode_name}")
         return False
@@ -385,8 +382,6 @@ async def _handle_time_binding(
     at, occurrence_key = due
     if occurrence_key in state.fired_time_occurrences:
         return
-    # 单个绑定的异常不能中断同分钟其余绑定：低优先级模式被仲裁拒绝会抛错，
-    # 以前会把后面所有模式的求值一起跳过，整分钟只剩它一个被评估。
     try:
         fired = await _fire_triggered_home_mode(state, deps, binding, f"time@{at}")
     except Exception:  # 仲裁拒绝 / 模式暂不可用：记录后继续下一个绑定

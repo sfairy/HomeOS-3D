@@ -518,15 +518,6 @@ export const AGENT_PROVIDER_PRESETS = [
   { id: 'mock', label: '演示（无密钥）', apiBase: '', model: '' },
 ]
 
-/**
- * 快捷指令：与主页对话面板共用同一份来源（`ui.agentQuickPrompts`，缺省用
- * `shared/agent/constants/agent-quick-prompts` 的内置清单）。
- *
- * 之前这里另有一份「打开客厅灯 / 现在家里温度多少 / 那把它关掉」的演示句子，
- * 导致同一个管家在设置页和主页给出两套入口、文案也不一致；现在设置页只调
- * `readAgentQuickPrompts()`，用户在设置里改完立即两边同时生效。
- * 多轮理解的引导改为面板上的文字提示，不再靠预设凑句子。
- */
 export { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '@/domain/agent/chat'
 
 /**
@@ -1051,8 +1042,6 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
       quietStartMinute: clampInt(raw?.quietStartMinute, d.quietStartMinute, 0, 59),
       quietEnd: clampInt(raw?.quietEnd, d.quietEnd, 0, 23),
       quietEndMinute: clampInt(raw?.quietEndMinute, d.quietEndMinute, 0, 59),
-      // 缺字段时回退真实默认值：旧实现用 `|| 0`，第一次保存就把「最低用电量 1kWh」
-      // 静默改成 0（小基数天天误报），把预报时段数也抹平成 0。
       energyMultiplier: Math.max(1, numberOr(raw?.energyMultiplier, d.energyMultiplier)),
       minEnergyKwh: Math.max(0, numberOr(raw?.minEnergyKwh, d.minEnergyKwh)),
       forecastSlots: clampInt(raw?.forecastSlots, d.forecastSlots, 1, 12),

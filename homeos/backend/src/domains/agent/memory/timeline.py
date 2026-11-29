@@ -298,14 +298,6 @@ class AgentTimelineService:
                 )
 
     def _should_skip_numeric(self, snapshot: dict[str, Any]) -> bool:
-        """数值型传感器/纯时间刻度的噪音过滤。
-
-        返回 ``True`` 表示本条不入库。语义翻转（``on``/``off``/``unavailable``）不受影响。
-
-        判据是**双条件**：跨零或变化率超过 ``NUMERIC_RECORD_RATIO`` 一律记录；
-        只有小幅抖动才按 ``NUMERIC_THROTTLE_SECONDS`` 节流。旧实现只看时间间隔，
-        300 秒内的真实突变（0 → 3000W）会被一起丢掉。
-        """
         entity_id = str(snapshot.get("entity_id") or "")
         # 纯时间刻度（几点几分）永远不是「设备状态翻转」，直接丢弃。
         if entity_id.startswith(CLOCK_ENTITY_PATTERNS):
@@ -438,8 +430,6 @@ class AgentTimelineService:
             entity = self._state_store.get(entity_id) if self._state_store is not None else None
             enriched = enrichment.enrich_entity_sync(entity or {}) if entity else {}
         except Exception as exc:
-            # 原先只有 debug：整列 ``areaId`` 为空也没有任何信号（实测 226 万行里
-            # 只有 116 行非空）。改为限流告警，让「区域归因整体失效」在日志里可见。
             logger.debug("解析设备区域失败: %s", entity_id, exc_info=True)
             self._warn_area_failure(f"解析设备区域失败: {entity_id} ({exc})")
             return "", ""
@@ -569,17 +559,6 @@ class AgentTimelineService:
         spawn_background(self.prune())
 
     def _write_many_sync(self, rows: list[dict[str, Any]]) -> None:
-        """一个事务写一批：一次查询结算 + 一次批量插入。
-
-        旧实现逐行「查未结束行 → add → flush」（每批 64 行 = 64 SELECT + 64 INSERT +
-        64 flush）。这里把两件事都批量化：
-
-        - **结算**：一条 ``WHERE entityId IN (...) AND endedAt IS NULL`` 取回所有待结算行，
-          再在内存里按实体挂上「最后一条未结束记录」；
-        - **批内链式**：同一批里同实体出现多次时，后一条直接结算**本批刚建的对象**
-          （不再依赖 flush 让它可见），语义与原来的 flush-per-row 等价；
-        - **写入**：``add_all`` 一次，交给 commit 统一 flush。
-        """
         if self._log_session_factory is None or not rows:
             return
         with self._log_session_factory() as session:
@@ -598,8 +577,6 @@ class AgentTimelineService:
                 .all()
             )
             for previous in existing:
-                # 升序遍历：同实体多条未结束行（历史脏数据）以最后一条为准，与旧实现
-                # 的 ``order_by(changed_at.desc()).first()`` 取值一致。
                 pending[previous.entity_id] = previous
 
             created: list[AgentContextTimeline] = []
@@ -725,11 +702,6 @@ class AgentTimelineService:
             return removed
 
     def _prune_sync(self, cutoff: datetime) -> int:
-        """分批删除过期行。
-
-        旧实现是一条无 ``LIMIT`` 的 ``DELETE``：库里数十万过期行时单个事务长时间持有
-        写锁。这里按 ``PRUNE_BATCH_SIZE`` 分批，并给批数上限，剩余留到下一轮。
-        """
         if self._log_session_factory is None:
             return 0
         total = 0

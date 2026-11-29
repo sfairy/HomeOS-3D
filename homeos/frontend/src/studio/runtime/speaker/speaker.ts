@@ -6,7 +6,7 @@ import { createPopupFeedback } from '@app/shared/util/popup-feedback'
 import { enhancePopupSelects } from '@app/shared/util/select-picker'
 import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device'
 
-/** 音响造型（0.8.5 `speaker-models.js`）。设备种类仍是 speaker，模型类型有三种。 */
+/** 音响造型（`speaker-models.js`）。设备种类仍是 speaker，模型类型有三种。 */
 export const SPEAKER_MODELS = Object.freeze({
   speaker: Object.freeze({ label: '智能音响', height: 0.2336 }),
   soundbar: Object.freeze({ label: '长条音响', height: 0.08 }),
@@ -76,7 +76,7 @@ export function createSpeakerPanel({
   bodyElement.append(contentElement, actionsElement, settingsElement, errorElement),
     panelElement.append(headingElement, bodyElement)
   // 来源 / 音效 / 循环等原生长下拉在缩放弹窗里点不中，统一换成主题化 picker
-  // （0.7.8 `speaker-panel.js` 的 `select-picker`）。
+  // （`speaker-panel.js` 的 `select-picker`）。
   const popupSelects = enhancePopupSelects(panelElement)
   let activeEntity: any = null,
     revisionCount = 0,
@@ -88,7 +88,7 @@ export function createSpeakerPanel({
     draftPowerOn: boolean | null = null,
     draftPlaying: boolean | null = null,
     draftTimeoutId: any = null
-  // 媒体错误统一走弹窗反馈聚合区（0.7.8 `speaker-panel.js`）。
+  // 媒体错误统一走弹窗反馈聚合区（`speaker-panel.js`）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: panelElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot,
     releaseFeedback = feedbackSlot.attach(errorElement, {

@@ -4,7 +4,7 @@
  *
  * ## 为什么要有这个脚本
  *
- * store 首页曾经下载 **634,548B** 的 `font.woff2` 与 198,133B 的 `font.min.css`，
+ * 完整字体会让 store 首页下载 **634,548B** 的 `font.woff2` 与 198,133B 的 `font.min.css`，
  * 合计占首屏编码传输的 64%（实测 1,068,991B 里的 690,631B）。而整站实际只用到
  * 50 个图标字形。这里做两件事：
  *
@@ -168,10 +168,6 @@ export function collectCodepoints(rules) {
   return [...points].sort((a, b) => a - b);
 }
 
-/**
- * 把 `@font-face` 的 `src` 改成「子集优先、完整 woff2 兜底、ttf 最后」。
- * 只改 src，family / weight / display 保持原样，字形渲染路径不变。
- */
 export function rewriteFontFace(rules) {
   return rules.map((rule) => {
     if (!rule.startsWith("@font-face")) return rule;

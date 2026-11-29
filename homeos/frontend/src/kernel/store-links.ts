@@ -1,13 +1,3 @@
-/**
- * 商店入口链接：把后端 `/public/config` 下发的商店地址变成可点的 URL。
- *
- * 只有一个出口 `resolveStoreLinks()`：返回纯数据，不碰 DOM。视图把它绑到 `:href` 上，
- * 地址取不到（空串）时**不渲染**入口 —— 绝不回落到任何猜测的地址。
- *
- * 为什么不再提供「改写 HTML 里写死的 href」那种做法：那样必须等 DOM 落地再查询，
- * 而任何会被 `v-if` 重建的区块都会在重建后变回写死的假地址（旧实现正是对此写了一条注释
- * 提醒后来者）。改成纯数据 + `:href` 之后，「渲染出来的地址」与「解析到的地址」天然一致。
- */
 interface StoreConfig {
   storeUrl: string
   storePasswordResetPath: string
@@ -33,14 +23,6 @@ export const EMPTY_STORE_LINKS: StoreLinks = {
   pathUrl: () => '',
 }
 
-/**
- * 取不到配置时的兜底：**不回落到任何地址**。
- *
- * 这里原来写的是 `http://127.0.0.1:8802`，那是所有兜底里错得最离谱的一个：它指向
- * **访问者自己那台电脑**的 8802 —— 客户机上一定打不开，开发机上又恰好"看起来能用"，
- * 于是这个 bug 只会在生产暴露。宁可把入口藏起来，也不要给用户一个假链接：
- * 商店地址取不到，说明商店此刻就是不可达的。
- */
 const FALLBACK_STORE_CONFIG: StoreConfig = {
   storeUrl: '',
   storePasswordResetPath: '/user/authentication/forget',

@@ -12,7 +12,7 @@ export {
  * 慢帧数 / 各渲染通道帧数」聚合成一次 `category-transition-profile` 上报；
  * 任何一项超过阈值就降级成 `category-transition-slow`，方便在日志里直接筛出卡顿户型。
  *
- * 判定阈值（0.8.4 原值）：
+ * 判定阈值（原值）：
  * - `max(stageGapMaxMs, renderGapMaxMs, applyMs) >= 50` → 慢
  * - `renderMaxMs >= 34` 或 `stageMaxMs >= 34` → 慢
  */

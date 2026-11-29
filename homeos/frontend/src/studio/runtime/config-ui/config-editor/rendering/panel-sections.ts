@@ -230,7 +230,7 @@ export function renderStatusRuleSection(
     (statusSectionErrorElement.hidden = true),
     statusSettingsSectionElement.append(statusSectionErrorElement)
   const deviceStatusChoicesProvider =
-      // 0.7.9 行内分支用的是 `deviceIndicatorChoices`（比 `deviceStatusChoices` 多一层域状态表：
+      // 行内分支用的是 `deviceIndicatorChoices`（比 `deviceStatusChoices` 多一层域状态表：
       // 门锁 / 扫地机 / 幕布 / 空调模式 / 热水器模式），只在它不可用时才退化到二进制状态表。
       // 这里必须同口径，否则同一实体可能在「行内下拉」与「设置匹配条件」之间跳变。
       typeof deviceIndicatorChoices2 == 'function'
@@ -481,7 +481,7 @@ export function renderStatusRuleSection(
         return
       }
       const choiceDefinition = deviceStatusChoicesProvider(ruleCatalogEntry, resolveEntityState(ruleEntity.entityId)),
-        // 0.7.9 的编辑器把单值写成字符串（`active: 'on'`），更早版本统一写成数组
+        // 编辑器把单值写成字符串（`active: 'on'`），更早版本统一写成数组
         // （`active: ['on']`）。两种形态后端都合法，行内判断必须等价处理，
         // 否则同一实体只因历史数据形态不同就会在「下拉」和「设置匹配条件」之间跳变。
         readSingleRuleValue = (ruleValue: any) =>

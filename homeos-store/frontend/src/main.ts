@@ -19,15 +19,6 @@ const pinia = createPinia();
 app.use(pinia);
 app.use(router);
 
-/**
- * 全局兜底：**任何**没被 catch 的渲染异常 / 未处理的 Promise 拒绝，都要给用户一句话。
- *
- * 原先两条都没有：组件里一处抛错（后台某个面板、场景渲染、支付回调解析）就是整块白屏，
- * 控制台有栈、页面上什么都没有，用户只能刷新碰运气。这里刻意不 `throw` 也不吞掉 ——
- * 记一条 `console.error` 供排障，同时用既有 toast 把「出错了」明确说出来。
- *
- * 取 store 实例必须显式传 `pinia`：这两个回调运行在组件树之外，没有 active pinia。
- */
 const adminToast = useToastStore(pinia);
 const storeToast = useStoreToast(pinia);
 

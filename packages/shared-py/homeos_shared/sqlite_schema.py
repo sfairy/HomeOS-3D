@@ -1,10 +1,3 @@
-"""SQLite 结构读取：两个后端的迁移注册表与结构比对脚本共用。
-
-这里只有「读」没有「写」：把 ``PRAGMA`` / ``sqlite_master`` 的解析收在一处，避免
-「迁移注册表写一套、reset 脚本再写一套」后各自漂移。历史实现分散在
-``sqlite_introspect``（已随迁移链塌缩删除）与两个 ``migrations.py`` 里。
-"""
-
 from __future__ import annotations
 
 import sqlite3

@@ -158,8 +158,8 @@ export function inferEnergyMapping(
   /**
    * 兄弟实体匹配链：`conventionSuffix` 精确后缀 → 字段别名（按 suffix）→ 显示名别名（label）。
    *
-   * `entity` 与 `multi` 两种模式用的是同一条链。此前两处各写了一遍完整循环，
-   * 后果是改一处漏一处：`multi` 曾经缺少 label 别名匹配，同一份配置换成多表结构就少认一个实体。
+   * `entity` 与 `multi` 两种模式必须走同一条链：两处各写一遍完整循环就会改一处漏一处
+   * （少一个 label 别名匹配，同一份配置换成多表结构就会少认一个实体）。
    */
   const matchSiblingEntityId = (field: EnergyFieldDef): string | null => {
     const conv = (field.conventionSuffix || '').toLowerCase()

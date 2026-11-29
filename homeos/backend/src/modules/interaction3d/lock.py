@@ -24,7 +24,7 @@ from .config_ctx import MDI_ICON_PATTERN, EnumSpec, ValidationContext
 
 #: 门控件数量上限。
 MAX_LOCKS = 128
-#: 门控件字段全集（含 0.7.x 新增的 dual / single-event 门源字段）。
+#: 门控件字段全集（含 dual / single-event 门源字段）。
 LOCK_FIELDS = frozenset(
     {
         'x',

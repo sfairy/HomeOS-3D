@@ -12,10 +12,10 @@ import { reportDegradation } from '../../app/shared/diagnostics/degradation'
 import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/natural-wood-model-theme'
 
 /**
- * 预览风格（0.8.7 `#editor-scene-style`）的读写与应用。
+ * 预览风格（`#editor-scene-style`）的读写与应用。
  *
  * 为什么是 localStorage 而不是写进草稿：风格是**这台设备上预览用什么材质**的偏好，
- * 不是户型数据。0.8.7 用 `ha-bridge:studio:preview-style` 存裸字符串，
+ * 不是户型数据。用 `ha-bridge:studio:preview-style` 存裸字符串，
  * 换设备 / 清存储就回到默认，不会把「我在别的机器上选的木纹」写进共享草稿。
  *
  * 与草稿里 `project.sceneStyle` 的关系：草稿里那一份供导出与嵌入舞台使用；
@@ -29,7 +29,6 @@ export function readPreviewStyle(): SceneStyleId | null {
   try {
     const raw = localStorage.getItem(PREVIEW_STYLE_STORAGE_KEY)
     if (!raw) return null
-    // 允许历史值带引号（曾按 JSON 写入过），两种都认。
     return normalizeSceneStyle(raw.replace(/^"|"$/g, ''))
   } catch {
     return null
@@ -94,12 +93,6 @@ function restoreCamera(runtime: StudioAppRuntime, held: CameraHold | null): void
   controls.update()
 }
 
-/**
- * 应用风格：光照按主题取一份、场景材质重建、相机保持不动。
- *
- * 顺序不能反：`applyBaseLighting` 内部会 `refreshSceneRender`，必须在 `appCtx.sceneStyle`
- * 已改成新值之后调用，否则会先用旧风格的光照重画一遍（画面闪一下旧材质）。
- */
 export function applyPreviewStyle(runtime: StudioAppRuntime, requested: unknown): void {
   const style = normalizeSceneStyle(requested)
   const appCtx = runtime.appCtx

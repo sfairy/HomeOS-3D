@@ -73,16 +73,6 @@ let isInactive = false
  */
 let bootedInActiveCycle = false
 
-/**
- * 加载引导模块（只求值一次）：boot → startup → display → 安装引导。
- *
- * 四个模块都是「零顶层副作用」的纯函数模块（只有 function/const 声明，无 import 期
- * 读写 DOM/全局），因此 import 的求值顺序没有可观察差异；改成并行拉取可把 4 次串行
- * 网络往返收敛成 1 次（首屏引导模块 = 首屏关键路径，墙面平板 RTT 明显）。
- * 对外仍按 boot → startup → display → guide 的顺序组装，boot 调用顺序不变。
- * hls.min.js 不再阻塞展示引导：相机播放前由 @/shared/camera/hls-loader 按需加载，
- * 文档含 HLS 摄像头组件时由 renderer 的 prewarm 路径空闲预取。
- */
 async function ensureModules(): Promise<DisplayModules> {
   if (modules) return modules
   const [bootModule, startupModule, displayModule, guideModule] = await Promise.all([
@@ -150,7 +140,6 @@ async function startDisplay(): Promise<void> {
   loaded.bootAppleInstallGuide()
 }
 
-/** 该代次是否仍然有效：代次未被后来者顶掉，且页面仍处于「应该展示」的状态。 */
 function isCurrentEpoch(epoch: number): boolean {
   return epoch === bootEpoch && !isUnmounted && !isInactive && isDisplayRouteName(route.name)
 }

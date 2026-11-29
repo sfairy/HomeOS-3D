@@ -181,16 +181,6 @@ _INFERRED_KIND_WEAK_CONFIDENCE = 0.45
 
 
 def _classify_climate(domain: str, attrs: dict[str, Any], entity: dict[str, Any] | None = None) -> dict[str, Any]:
-    """空调 / 浴霸 / 热水器的形态推断。
-
-    ``climate`` 域的形态无法从 HA 属性直接读出（``hvac_modes`` 只说明能力，不说明是
-    分体空调还是浴霸），因此这里做**低置信推断**：结论只用于选面板形态，不用于自动
-    选目标。判不出来的保持 ``unknown`` + ``requires_confirmation``。
-
-    此前这段推断只存在于前端（``resolveClimateDeviceType()`` 按设备中文名正则 +
-    ``hvac_modes`` 启发式），后端一律回 ``unknown``：于是 3D 面板按猜测画、语音与
-    自动化按确认状态选，同一台设备两套结论。规则搬到这里之后只有一处结论。
-    """
     modes = attrs.get("hvac_modes" if domain == "climate" else "operation_list")
     mode_list = [str(item) for item in modes] if isinstance(modes, list) else []
     capability = ",".join(mode_list) or "unknown"

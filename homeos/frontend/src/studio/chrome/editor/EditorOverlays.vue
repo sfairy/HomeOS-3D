@@ -38,8 +38,10 @@
     <div id="global-color-picker" class="global-color-picker" role="dialog" aria-label="颜色选择器" hidden>
         <div id="global-color-picker-sv" class="global-color-picker-sv" aria-label="选择颜色饱和度和亮度"><i
                 id="global-color-picker-marker"></i></div>
-        <!-- 0.8.9：色相轨道套统一滑轨外壳（`hb-aligned-range` + `hb-rail-shell`），
-             几何与拇指全部来自 `range-control.css` 的 `--hb-rail-*`，不再各写一份。 -->
+        <!--
+          色相轨道套统一滑轨外壳（`hb-aligned-range` + `hb-rail-shell`），
+          几何与拇指全部来自 `range-control.css` 的 `--hb-rail-*`，不再各写一份。
+        -->
         <span class="global-color-picker-hue-rail hb-aligned-range hb-rail-shell">
             <input id="global-color-picker-hue" class="global-color-picker-hue" type="range" min="0" max="360"
                 step="1" aria-label="色相">

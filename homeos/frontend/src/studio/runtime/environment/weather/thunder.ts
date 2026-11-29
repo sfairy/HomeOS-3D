@@ -70,12 +70,6 @@ function buildBolts(): BoltSet {
   }
 }
 
-/**
- * 多层描边代替 `ctx.shadowBlur`。
- *
- * `shadowBlur` 每帧都要重新算一遍高斯模糊，墙面平板上一次放电就是几十毫秒的抖动；
- * 三层同心描边（宽而淡 → 中 → 细而亮）在观感上几乎一样，代价只是一次普通 stroke。
- */
 function strokeBolt(frame: WeatherFrame, bolt: number[][], lineWidth: number, alpha: number) {
   frame.ctx.globalAlpha = alpha
   frame.ctx.lineWidth = lineWidth

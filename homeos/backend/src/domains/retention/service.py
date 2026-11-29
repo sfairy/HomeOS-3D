@@ -510,14 +510,6 @@ class DatabaseRetentionService:
             logger.warning("能耗小时行清理失败: %s", exc)
 
     def _vacuum_event_log(self, deleted_count: int) -> None:
-        """EventLog 大批量删除后的附加维护（默认轻量，不再整库 VACUUM）。
-
-        旧实现每删 >=1000 行就 ``VACUUM`` 整个库：重写库文件会独占写锁 1–3 s，而清理线程
-        跑在业务进程里，正好卡住同一时刻的状态落库。现在默认只做不阻塞读写的轻量维护：
-        ``PRAGMA optimize`` 更新查询计划统计、``ANALYZE event_logs`` 刷新该表统计、
-        ``PRAGMA wal_checkpoint(PASSIVE)`` 把可回写的 WAL 页顺手刷掉。空间回收交给
-        ``HOMEOS_RETENTION_VACUUM_MODE=incremental|full`` 按需开启。
-        """
         mode = resolve_vacuum_mode()
         min_rows = resolve_vacuum_min_rows()
         if deleted_count < min_rows:

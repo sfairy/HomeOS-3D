@@ -89,7 +89,7 @@ _READ_ONLY_KEYS = frozenset(
 
 
 def document_entity_references(value):
-    """把面板文档引用的实体分成 ``(read_only, for_control)`` 两组（0.9.0）。
+    """把面板文档引用的实体分成 ``(read_only, for_control)`` 两组。
 
     与 :func:`document_entity_ids` 的区别只在**分组**，条目集合完全一致：
 

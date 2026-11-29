@@ -9,12 +9,6 @@
 .hos-page .hos-panel {
   width: 100%;
   max-height: 100%;
-  /* 坞体贴内容，不再用固定下限撑到 640px。旧下限是为了让五页等高，但内容收敛后
-     五页的自然高度相差很大（/license-recovery 约 278、/pair 约 363、/setup 约 549），
-     被强撑到 640 就会在坞底留一段空玻璃 —— 而块流是顶对齐的，多出来的高度
-     只能全堆在最后一块下面（这正是「底部信息太空」的来源）。
-     改成弹性列后：没有可撑的高度就没有空底；万一坞体再被拉高（将来任何来源），
-     多出来的高度由坞脚的 auto 上边距吸收 —— 坞脚贴底，也不再空在末尾。 */
   display: flex;
   flex-direction: column;
   overflow: auto;
@@ -34,23 +28,6 @@
   transition: none;
 }
 
-/* 实时毛玻璃**只给桌面**。
- *
- * 以前是「无条件写 blur(22px)，再由 `html.hos-touch` / `(pointer: coarse)` 事后改回 none」。
- * 那条「事后」在任何一种首帧顺序里都可能来不及：
- *   · 商店的样式表是 media=print 延迟揭幕的，揭幕时机由 CSS 的 load 事件决定，
- *     而 `.hos-touch` 由 JS 模块写入 —— 两者没有先后保证；
- *   · 主应用的 scene-depth.js 虽然是阻塞脚本，但它一被禁（CSP / 缓存 / 构建缺口）就全丢。
- * 任一种情况下首帧都会先按 native 渲染一帧 realtime blur，再翻成 static —— 面板整体
- * 变一次模糊、变一次色，正是入户页最刺眼的那一下。
- *
- * 改成让**媒体查询本身**决定：触摸设备从第 0 帧起就没有 blur，不依赖任何 JS 时序。
- * 判定条件用 (hover: hover) and (pointer: fine)：桌面是真有精度指针且能 hover 的设备；
- * 纯触屏笔记本、iPad、手机都落不进这一档。
- *
- * 但只看主指针不够：iPad + 妙控键盘 / Surface 这类**混合输入**设备的主指针是 fine、
- * 也能 hover，于是上面那档照样命中 —— 手指一碰屏幕，实时毛玻璃就逐帧重算，滚动就闪。
- * 紧跟其后的 any-pointer: coarse 块负责把这类设备关掉（只要存在粗指针就成立）。 */
 @media (hover: hover) and (pointer: fine) {
   .hos-page .hos-panel {
     backdrop-filter: blur(22px);
@@ -80,8 +57,6 @@
   flex: 0 0 auto;
 }
 
-/* flex 里相邻外边距不再塌陷。原来「抬头 18 与坞体级动作行 16 取大 = 18」的间距，
-   现在会相加成 34；把坞体级动作行的上边距归零，恢复成抬头那 18。 */
 .hos-panel > .hos-actions {
   margin-top: 0;
 }
@@ -240,8 +215,6 @@
   font-family: var(--hos-font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.08em;
-  /* 待办态。原来写的是 0.3（≈2.2:1）—— 而 /setup 上四格全是这个状态，
-     也就是说整条轨最常见的读数恰好是最难读的一种。 */
   color: rgba(var(--hos-muted-rgb), 0.72);
   white-space: nowrap;
   transition: color 0.3s var(--hos-ease);
@@ -447,7 +420,7 @@
   gap: 5px;
   min-width: 0;
   /* 每格是**自己那一格**的容器：下面的 .hos-deck__value 按 cqw 取字号，而 cqw 必须量
-     （曾经的 1.6cqw）在 1001px 那一档会差出 10px，字号没降够，读数照样溢出。 */
+     自己那一格的宽度 —— 换成 1.6cqw 这类定值时，1001px 那一档会差出 10px，读数照样溢出。 */
   container-type: inline-size;
 }
 
@@ -625,8 +598,6 @@
   letter-spacing: 0.1em;
 }
 
-/* 枢纽卡的四条挂载状态各读一种设备色：灯（暖光）、摄像头（青）、新风（薄荷）、
-   传感器（极光紫）。原来四行是四个写死的 rgba，改品牌色时它们不会跟着变。 */
 .hos-hub__item:nth-of-type(1) .hos-hub__name {
   color: rgba(var(--hb-lumen-rgb), 0.9);
 }
@@ -737,8 +708,6 @@
   color: var(--hos-warn);
 }
 
-/* 输入框外壳：焦点态在壳上做描边与左侧光条，输入框本体透明无边框。
-   （同层还有 .hos-password-field 的手柄，它的焦点环改成画在按钮内侧，见下方 :focus-visible。） */
 .hos-control {
   position: relative;
   display: flex;
@@ -1183,8 +1152,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  /* 与上一块的距离写在这里，不靠「上一个兄弟碰巧有 margin-bottom」：
-     此前三种情况分别是 16 / 18 / 2px —— 恢复页那颗「重新连接授权后台」就贴在状态句底下。 */
   margin-top: 16px;
 }
 
@@ -1391,9 +1358,6 @@
   color: var(--hb-eco);
 }
 
-/* 坞底的换页提示（「没有账号？注册」「已有账号？登录」「返回商店前台」）。
-   它被夹在自己和坞脚的两条分隔线之间：上下都留同等的内边距，文字才居中，
-   原来只写了 padding-top，文字会贴着下面那条线。 */
 .hos-switch {
   margin-top: 20px;
   padding: 18px 0;
@@ -1427,8 +1391,6 @@
 .hos-text-button {
   flex: 0 0 auto;
   align-self: center;
-  /* 44px：这一颗是若干页上唯一的出口（「退出本机登录」「管理员重新激活」），
-     原来是 4px 内边距撑出的约 25px 高。 */
   min-height: 44px;
   padding: 4px 8px;
   border: 0;
@@ -1884,8 +1846,6 @@
 @media (max-width: 900px) {
   .hos-panel {
     max-height: none;
-    /* 窄屏 dock 已经改成 flex-start（见 page.css）：此时高度下限不再承担「对齐」的作用，
-       只会让恢复页这种短面板凭空多出一段空白，再把滚动条撑出来。 */
     min-height: 0;
     padding: 30px 22px 18px;
     /* 滚动统一交给 .hos-page（同一件事的另一半在 page.css 的窄屏段：那边把 dock 的
@@ -1905,16 +1865,6 @@
   }
 }
 
-/* ===== 触摸档（frozen / ambient）：坞体玻璃降级为实底 =====
-   只作用于触摸设备：桌面浏览器实测不闪，玻璃是这套页面的质感，不该白扣。
-
-   这里只换**底色**（半透明玻璃 → 实底）。实时模糊由文件开头那两条媒体查询从第 0 帧起
-   决定（(hover: hover) and (pointer: fine) 给桌面，any-pointer: coarse 把混合输入设备
-   关掉），不依赖 html.hos-touch 这类 JS 时序；这里再补 none 只会多一条要同步的重复规则。
-
-   档位来源见 `scene.css` 的「动效档位」段：`<html data-hos-motion>` 由 JS 首帧前算定、
-   会话内只降不升。以前这里有两份（媒体查询一份 + `html.hos-touch` 一份，因为 iPad 接了
-   妙控键盘会让媒体查询改口），那份重复正是「同一块坞体在两套档位之间来回切」的来源之一。 */
 html:is([data-hos-motion="frozen"], [data-hos-motion="ambient"]) .hos-page .hos-panel {
   background: linear-gradient(165deg, var(--hos-sky-mid) 0%, var(--hos-sky-low) 100%);
 }

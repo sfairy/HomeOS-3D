@@ -1,5 +1,5 @@
 /**
- * OrbitControls 本地包装（0.8.1 B6）。
+ * OrbitControls 本地包装（B6）。
  *
  * vendor 的 0.187.0 没有 `rotateSmoothing` / `rotateSmoothingThreshold` /
  * `touchDragThreshold` 这三个字段，直接赋值等于写进对象但没人读：

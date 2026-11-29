@@ -943,7 +943,6 @@ class SecurityEmergencyRunnerHelper:
 
     def _load_emergency_layout_blocking(self) -> tuple[dict[str, Any], list[str]]:
         try:
-            # 读当前激活项目：原先写死 "default"，多项目切换后求助联动会读错布局。
             _project_id, layout = load_active_project_layout(self._session_factory)
             if not isinstance(layout, dict) or not layout:
                 return normalize_security_emergency(None), []

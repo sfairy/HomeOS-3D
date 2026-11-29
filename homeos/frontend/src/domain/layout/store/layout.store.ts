@@ -49,8 +49,6 @@ export const useLayoutStore = defineStore('layout', () => {
     const { profileId } = await resolveActiveProfileId(routeQueryProfile)
     if (token !== activeProfileResolveToken) return
     if (activeProfileId.value !== profileId) {
-      // 换方案会整份重拉布局：先把未保存改动写成**旧方案的**草稿，
-      // 否则这次跳转会把用户刚改的布局静默丢掉（旧实现只有设置页那条路径会提醒）。
       await saveDraft()
       activeProfileId.value = profileId
       isConfigLoaded.value = false

@@ -1,8 +1,3 @@
-"""应用中间件注册（纯 ASGI，避免多层 BaseHTTPMiddleware 竞态）。
-
-注册顺序与原先 ``create_app`` 一致：后注册者在外层。
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -120,7 +115,7 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
             if message["type"] == "http.response.start":
                 response_headers = MutableHeaders(scope=message)
                 response_headers.setdefault("X-Request-ID", trace_id)
-                # 0.8.7：程序版本放进响应头 —— 报障时前端能直接读出「用户跑的是哪一版」。
+                # 程序版本放进响应头 —— 报障时前端能直接读出「用户跑的是哪一版」。
                 response_headers.setdefault("X-HA-Bridge-Version", _app_version())
                 for key, value in diagnostic_headers(Request(scope)).items():
                     response_headers.setdefault(key, value)
@@ -241,9 +236,6 @@ class LicenseGuardMiddleware:
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         scope_type = scope["type"]
         if scope_type != "http":
-            # 非 HTTP 不等于「无需授权」：WebSocket 握手是一条长连接入口，一旦放过去，
-            # 之后的推送再也不经过任何 HTTP 门禁。旧实现在这里整体放行，等于把 WS 变成
-            # 绕过授权检查的旁路（socket.io 另见 realtime/gateway.py 的握手校验）。
             if scope_type == "websocket":
                 await self._guard_websocket(scope, receive, send)
                 return

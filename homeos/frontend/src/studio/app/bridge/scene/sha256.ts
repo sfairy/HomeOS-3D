@@ -1,10 +1,3 @@
-/**
- * 轻量 SHA-256 实现（同步、无 WebCrypto 依赖）。
- *
- * 0.8.4 把原先内联在 `render-cache.js` 里的实现抽成独立模块 `utils/sha256.js`，
- * 由 `render-cache.js` 再导出、`editor-history.js` 直接 import。此处保持同样的
- * 单一实现来源，避免出现第二份哈希代码。
- */
 export function sha256(text: any) {
   const messageBytes = new TextEncoder().encode(text),
     byteLength = messageBytes.length,

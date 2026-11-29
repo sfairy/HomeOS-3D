@@ -25,7 +25,7 @@ const SECURITY_CATEGORY_CHOICES: ReadonlyArray<readonly [string, string]> = [
   ['camera', '摄像头'],
   ['presence', '人体传感器'],
   ['lock', '门'],
-  // 0.8.4：窗户作为独立安防类别（窗磁检测 + 开度显示），不再只能从开窗器侧配置。
+  // 窗户作为独立安防类别（窗磁检测 + 开度显示），不再只能从开窗器侧配置。
   ['window', '窗户'],
   ['moisture', '水浸'],
   ['smoke', '烟雾'],
@@ -66,10 +66,6 @@ export async function openSecurityEditor({
   editorView: initialEditorView = null,
   editingFloorId = '',
 }: any) {
-  // 授权结果必须**接住**：旧实现只 ``await`` 不看返回值，真正的判定全靠后面的订阅回调，
-  // 而面板在订阅之前就已经渲染并挂上了运行时 —— 「打开弹窗到首帧 access 事件」之间
-  // 安防控件是可操作的（添加/删除摄像头、锁、报警，进相机编辑，甚至发起一次保存）。
-  // 对安防这种强控制面，默认值必须是「拒绝」。
   const initialAccess = await requestInteraction3dAccess()
   const initialAccessAllowed = initialAccess?.allowed === true
   const draftProperties = normalizeSecurityDraftProperties(component.properties)
@@ -240,12 +236,6 @@ export async function openSecurityEditor({
   function closeActivePicker() {
     pickerGeneration++, activePickerHandle?.close(), (activePickerHandle = null)
   }
-  /**
-   * 推拉窗「整组配置」合并（0.8.9 `选择整组使用的配置`）。
-   *
-   * 只有旧数据（窗模型带 `legacyModels`，且本层有 >1 条同组配置）才会弹；数据干净时是空操作，
-   * 所以这条迁移路径不会打扰正常配置。
-   */
   function maybePromptWindowMerge() {
     if (isDisposed || !isAccessAllowed || securityKind !== 'window' || windowMergeHandle) return
     const mergeTargetItem = findSelectedItem()
@@ -1302,7 +1292,7 @@ export async function openSecurityEditor({
           })(),
         )
       const appearanceSection = createSectionHeading('位置与外观')
-      // 0.8.1 安防标签可固定在仪表盘画面中：`follow` 跟随户型，`fixed` 用画面百分比定位。
+      // 安防标签可固定在仪表盘画面中：`follow` 跟随户型，`fixed` 用画面百分比定位。
       createSegmentedField(
         '位置模式',
         [
@@ -1354,7 +1344,7 @@ export async function openSecurityEditor({
         selectedItem.positionMode !== 'fixed' &&
           appearanceSection.append(createElement('p', 'i3d-note', '标签跟随户型位置，转动、缩放户型时一起移动。')),
         appendBackgroundOpacityControl(appearanceSection, selectedItem, 'opacity', markPropertiesDirty)
-      // 0.8.0：告警卡片标签三态（隐藏 / 常驻 / 报警时显示），默认常驻。
+      // 告警卡片标签三态（隐藏 / 常驻 / 报警时显示），默认常驻。
       const alarmLabelModeSelectElement = createElement('select')
       alarmLabelModeSelectElement.setAttribute('aria-label', '标签显示')
       for (const [alarmLabelModeValue, alarmLabelModeLabel] of [
@@ -1702,7 +1692,7 @@ export async function openSecurityEditor({
           motionGridElement = createElement('div', 'i3d-security-grid i3d-lock-motion-grid')
         motionSectionElement.append(motionGridElement), (currentContainerElement = motionGridElement)
         /*
-         * 0.9.0：这扇门已经在「环境 → 开门器」里配了门机时，门磁面板要明确分工 ——
+         * 这扇门已经在「环境 → 开门器」里配了门机时，门磁面板要明确分工 ——
          * 门磁只管「确认」，开关门在开门器那边。不提示的话用户会在这里找开关门按钮。
          */
         if (!isWindowBinding) {
@@ -1795,7 +1785,7 @@ export async function openSecurityEditor({
             },
             0.1,
           )
-        // 0.8.1 新增：门扇动作的「预览开门 / 预览关门」按钮对。
+        // 门扇动作的「预览开门 / 预览关门」按钮对。
         // 只驱动场景里的门扇动画，不调用任何锁服务，所以文案必须说清楚。
         if (isHingeDoor || isDoubleDoor || isSlidingDoor || doorType === 'roller-shutter') {
           const previewGridElement = createElement('div', 'i3d-security-grid i3d-lock-motion-grid')

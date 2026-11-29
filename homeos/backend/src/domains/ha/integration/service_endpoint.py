@@ -42,12 +42,6 @@ class HAEndpointMixin(HAConnectorHost):
         self._endpoint_probed_at = 0.0
 
     def refresh_endpoint_in_background(self, connection_id: str | None) -> None:
-        """连接失败后立刻作废端点缓存，并把重新探测挪到后台。
-
-        旧实现只做 ``invalidate_endpoint()``：清缓存之后，**下一条控制命令**
-        会先付一轮并发探测（内网不可达时约 2.5s）—— 用户体感就是「断网恢复后
-        第一次点灯要转圈好几秒」。这里改成失败即后台探测，控制链路只读缓存结果。
-        """
         self.invalidate_endpoint()
         if not connection_id:
             return

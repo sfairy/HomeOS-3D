@@ -84,10 +84,6 @@ def test_validation() -> None:
 
 
 def test_one_timer_per_entity() -> None:
-    """同一实体只保留一条定时：从「关闭」改成「开启」会顶掉旧的。
-
-    ``1h 后关 + 8h 后开`` 在设备上表现为「关掉又被打开」，用户真正要的是「切到某个状态」。
-    """
 
     async def scenario():
         with tempfile.TemporaryDirectory() as raw:

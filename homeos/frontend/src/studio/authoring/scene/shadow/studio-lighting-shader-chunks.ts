@@ -15,10 +15,10 @@ type ThreeShaderChunkOwner = { ShaderChunk: Record<string, string> }
 /**
  * 片元着色器里的图集采样段。
  *
- * 0.8.1 起要同时服务两条路径：
+ * 要同时服务两条路径：
  * - 常规路径：每盏射灯一组 varying（或数据纹理）；
  * - 分层路径（`HB_FLOOR_LIGHTS`）：层数一多 varying 必然超限，参数改从 `std140` 的
- *   `UserSpotShadowParameters` 块里按灯槽位取，纹理单元只留图集本身。
+ * `UserSpotShadowParameters` 块里按灯槽位取，纹理单元只留图集本身。
  *
  * 所以整段（包括 `getUserSpotAtlasShadow`）都跟着闸门一起放宽到 `HB_FLOOR_LIGHTS`：
  * 分层路径下 `NUM_SPOT_LIGHTS` 往往是 0（灯都被楼层缓冲接管、`layers.mask` 已清零），

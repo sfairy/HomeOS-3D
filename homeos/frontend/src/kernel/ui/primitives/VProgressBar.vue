@@ -62,7 +62,6 @@ const props = defineProps({
   interactive: { type: Boolean, default: false },
   /** 无障碍标签 */
   ariaLabel: { type: String, default: '' },
-  /** 无障碍 value text */
   ariaValueText: { type: String, default: '' },
   /** 轨道自定义类名 */
   trackClass: { type: [String, Array, Object], default: '' },

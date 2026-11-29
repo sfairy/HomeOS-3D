@@ -1,30 +1,30 @@
 /**
- * 交互渲染代理（上游 `studio-interaction-batches.js`，0.8.1 整体重写）。
+ * 交互渲染代理（上游 `studio-interaction-batches.js`，整体重写）。
  *
- * ## 与 0.8.0 版本的区别
+ * ## 与版本的区别
  *
- * 0.8.0 只是把「同几何同材质」的静态网格合并成 `InstancedMesh`，减少的是 draw call 数量。
- * 0.8.1 换了一个思路：**把静态几何按楼层烘焙成一份合并几何**（`bakeIncrementally`），
+ * 只是把「同几何同材质」的静态网格合并成 `InstancedMesh`，减少的是 draw call 数量。
+ * 换了一个思路：**把静态几何按楼层烘焙成一份合并几何**（`bakeIncrementally`），
  * 每个合并结果是一份独立 `BufferGeometry`，用普通 `Mesh` 渲染；原始网格在渲染前隐藏。
  *
  * 这么换有三个收益：
  *
  * 1. **draw call 数量与网格数量无关**：同一楼层几百个同材质部件烘焙成 1 份几何 = 1 次绘制，
- *    而 `InstancedMesh` 只能合并「同一个 geometry」的网格（家具里几乎不存在）。
+ * 而 `InstancedMesh` 只能合并「同一个 geometry」的网格（家具里几乎不存在）。
  * 2. **烘焙可以后台分片**：`bakeIncrementally` 是生成器，一次只跑 `sliceMs`（默认 2ms），
- *    大户型加载时不再有一次几百毫秒的长任务；烘焙完成的几何按内容键缓存复用。
+ * 大户型加载时不再有一次几百毫秒的长任务；烘焙完成的几何按内容键缓存复用。
  * 3. **显存有预算**：几何缓存 `maxBytes`（默认 8MB）封顶，超出按 LRU 逐出，
- *    切层再来时靠缓存命中避免重烘焙。
+ * 切层再来时靠缓存命中避免重烘焙。
  *
  * ## 三条必须守住的不变量
  *
- * - **拾取必须看到真实对象树**：代理只在 `render()` 期间存在，渲染前后成对地
- *   「隐藏原网格 / 挂上代理」，所以射线检测、动画、面板绑定读到的仍是原始 mesh。
+ * - **拾取必须看到真实对象树**：代理只在 `render` 期间存在，渲染前后成对地
+ * 「隐藏原网格 / 挂上代理」，所以射线检测、动画、面板绑定读到的仍是原始 mesh。
  * - **局部矩阵相对楼层根**：候选的 `matrix` 是「相对楼层根节点」的，不是世界矩阵。
- *   这样楼层整体位移（总览堆叠）时只需重算 `sceneInverse × frame.world × localMatrix`，
- *   不用重烘焙几何。
+ * 这样楼层整体位移（总览堆叠）时只需重算 `sceneInverse × frame.world × localMatrix`，
+ * 不用重烘焙几何。
  * - **内容键决定能否复用**：`cacheKey` 由「几何 token + 相对锚点的矩阵」组成，
- *   锚点取第一个成员的平移量，避免楼层整体挪动导致键变化。
+ * 锚点取第一个成员的平移量，避免楼层整体挪动导致键变化。
  *
  * 本模块只依赖 `studio-interaction-geometry` 的生成器与字节估算，不直接持有 three 类型。
  */
@@ -1037,7 +1037,7 @@ export function createInteractionBatches({
       )
     if (!mergeable) {
       if (warm) return null
-      // 不能烘焙时退回 0.8.0 的行为：只有同一份 geometry 才用 InstancedMesh 合并。
+      // 不能烘焙时退回行为：只有同一份 geometry 才用 InstancedMesh 合并。
       if (entries.every((entry) => entry.mesh.geometry === entries[0].mesh.geometry)) {
         buildProxy(group, entries[0].mesh.geometry, null)
         return group

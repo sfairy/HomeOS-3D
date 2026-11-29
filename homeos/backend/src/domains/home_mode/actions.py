@@ -547,9 +547,6 @@ async def _finalize_home_mode_activation(
     executed = count_verified(results, True)
     unverified = count_verified(results, None)
     snapshot_missing = list(activation.snapshot_missing)
-    # 同组旧模式的设备恢复可能部分失败（HA 抖动/实体不可达）。提交仍应成功，
-    # 但失败必须可见：旧模式已停用、快照按 incomplete 保留，用户要能知道
-    # 「原来那套模式没完全退干净」，否则只能看到新模式已激活。
     displaced_incomplete = [
         str(item.get("name") or item.get("id") or "?")
         for item in activation.displaced_modes
@@ -811,8 +808,6 @@ async def _execute_activation_actions(
     # 而且一旦后续设备动作触发整体回滚，房子会停在「模式已切、设备已回滚」的错位状态。
     security_configs = [c for c in configs_to_run if resolve_action_kind(c) == "security"]
     device_configs = [c for c in configs_to_run if resolve_action_kind(c) != "security"]
-    # 先记「本次要动几条安防、动之前是什么模式」：这两项要在执行前定下来，
-    # 中途异常时兜底回滚才知道是否需要把面板还原。
     activation.security_action_count = len(security_configs)
     activation.previous_security_mode = await deps.get_security_mode() if security_configs else None
     security_results = await run_security_actions(
@@ -1025,11 +1020,6 @@ async def _restore_pending_snapshot(
     group: str,
     restore_outcome: HomeModeSnapshotOutcome,
 ) -> HomeModeDeactivateResult:
-    """回放「停用态 + 残留快照」并收尾（模式本来就没激活，不能报「仍激活」）。
-
-    以前 ``deactivate`` 对这类模式直接返回「模式未激活」，于是同组顶替 / 强制退出留下的
-    孤儿快照既不在激活列表里、也没有回放入口 —— 设备停在半恢复状态且无从补救。
-    """
     if restore_outcome["incomplete"]:
         message = _pending_restore_incomplete_message(mode, restore_outcome)
         await deps.notify("warning", message, "home-mode")
@@ -1102,8 +1092,6 @@ async def deactivate_home_mode(
             state.set_active_mode_id(None)
         return {"success": True, "message": "无激活模式"}
     was_active = bool(mode.get("isActive"))
-    # 停用态但还留着快照 = 上次顶替 / 强制退出时恢复不完整。以前这里是「模式未激活」
-    # 直接返回，于是孤儿快照永远没有回放入口（用户既看不到也没法重试）。
     pending_restore = bool(read_snapshot(mode.get("deviceSnapshot")))
     if not was_active and not pending_restore and state.get_active_mode_id() != target_id:
         return {"success": True, "message": "模式未激活"}

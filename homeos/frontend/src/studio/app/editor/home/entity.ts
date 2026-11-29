@@ -566,10 +566,10 @@ export function renderEntityOptionButtons<T extends EntityOptionListEntity>(
 }
 
 /**
- * 情景弹窗编辑器接线（0.8.4）：把编辑器宿主的 `pickEntity` / `pickIcon`
+ * 情景弹窗编辑器接线：把编辑器宿主的 `pickEntity` / `pickIcon`
  * 接到主编辑器已有的分页选择器上，避免再实现一套选择器。
  *
- * 依赖袋由 `boot.ts` 的 `copyBackupPickersDeps()` 提供（键名与
+ * 依赖袋由 `boot.ts` 的 `copyBackupPickersDeps` 提供（键名与
  * `copy-backup-pickers.ts` 的 `CopyBackupPickersDeps` 保持一致）。
  */
 

@@ -148,10 +148,6 @@
           v-if="cameraItems.length > 1"
           class="w-44 h-full bg-[#0d1017] border-l border-white/5 flex flex-col gap-3 p-3 overflow-y-auto hidden-scrollbar"
         >
-          <!-- 摄像头缩略图原先也是可点击的 <div>：鼠标可用但不可聚焦、无键盘激活。
-               改成 button 后获得原生键盘语义与焦点环。内部叠层只能用 span：
-               button 的内容模型是 phrasing content，塞 div/p 属于非法 HTML。
-               名称由 aria-label 承载，图片转为装饰性，避免读屏把名字念两遍。 -->
           <button
             v-for="cam in cameraItems"
             :key="cam.key"

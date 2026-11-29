@@ -179,14 +179,8 @@ export interface SecurityEntryPendingSocketPayload {
 
 /** 实体 store 暴露给 socket 处理器的动作集合 */
 interface EntitySocketActions {
-  clearHaDisconnectDebounce: () => void // 清除 HA 断连防抖
+  clearHaDisconnectDebounce: () => void
   startHaDisconnectDebounce: () => void // 启动 HA 断连防抖
-  /**
-   * 安排一次 HA 状态主动核对（降级状态持续若干秒后调 ``/ha/health``）。
-   *
-   * 事件式推送只要漏掉一条 `connected`，前端就会永远停在「正在重连」；这里用只读探活
-   * 兜底，把横幅的收起条件从「收到推送」改成「推送或核对确认已恢复」。
-   */
   scheduleHaStatusProbe?: () => void
   setConnected: (connected: boolean) => void // 设置连接状态
   fetchEntitiesFallback: (reason: string, opts?: { force?: boolean; quiet?: boolean }) => Promise<boolean> // REST 兜底拉取实体
@@ -498,7 +492,7 @@ export interface RemoteNotificationEntry {
   message: string // 通知内容
   source: string // 通知来源
   time: string // 展示时间
-  createdAt?: string // 创建时间（ISO 字符串）
+  createdAt?: string
   deliveredAt?: string // 投递时间（ISO 字符串）
   read: boolean // 是否已读
   actionPrompt?: string // 系统主动提醒携带的可执行指令（一键交给管家处理）

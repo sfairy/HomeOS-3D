@@ -4,7 +4,7 @@
  *
  * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
  * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 历史上这批表混着写，表现为「某个面板的间距只在打开顺序不同的时候才对」。
+ * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
  *
  * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
  */
@@ -784,7 +784,6 @@
   align-items: center;
   gap: 8px;
   margin: 8px 10px 6px;
-  /* 高度钉到 md 档：原先由内部 input 的自然行盒(20px) + 8px 内边距撑出 37px。 */
   height: var(--control-height-md);
   padding: 0 11px;
   border-radius: var(--hos-radius-card);
@@ -1120,7 +1119,6 @@
     padding: 6px 8px 8px;
   }
 
-  /* 窄屏：专用入口改为横向芯片条，避免完全藏掉 */
   .params-sidebar__links {
     display: block;
     margin-bottom: 6px;

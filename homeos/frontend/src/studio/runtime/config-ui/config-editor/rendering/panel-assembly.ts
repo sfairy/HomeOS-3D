@@ -139,7 +139,6 @@ export interface PanelAssemblyDeps {
   /** 幕布分组分区。 */
   renderCurtainGroupSection: (curtainGroup: any) => any
   renderBoilerSection: () => void
-  /** 打开指标弹窗（0.8.1 起仅保留兼容句柄，NAS 指标选择已改为内联折叠面板）。 */
   openMetricsDialog: (metricsTargetEntry: any) => any
   /** 空气净化器绑定分区。 */
   renderAirPurifierBindingSection: (sizeFieldContainer: any, sizeFieldTarget: any, sizeFieldOptions: any) => any
@@ -250,7 +249,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     listAddableModels,
     openAddDialog,
     renderCurtainGroupSection,
-    // 0.8.1：NAS 指标选择改用内联折叠面板，弹窗句柄保留但此处不再使用。
+    // NAS 指标选择改用内联折叠面板，弹窗句柄保留但此处不再使用。
     openMetricsDialog: _openMetricsDialog,
     renderAirPurifierBindingSection,
     openCurtainGroupDialog,
@@ -258,7 +257,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     renderStatusRuleSection,
     saveButtonElement,
   } = deps
-  // 列表型下拉统一走弹窗选择器（上游 0.8.1 `v516`）；短枚举继续用 `createSelectRow`。
+  // 列表型下拉统一走弹窗选择器（上游 `v516`）；短枚举继续用 `createSelectRow`。
   const createPickerRow = bindPickerRow(editorHost, createSettingRow)
   /**
    * 设备类别 / 环境类别选择器（上游 `v386`）；进度与分组在 `picker-row` 里统一算。
@@ -402,7 +401,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       (lightHeadingElement.className = 'i3d-config-list-row'),
       currentContainer.append(lightHeadingElement),
       lightHeadingElement.append(addEntryButton)
-    // 0.8.8：灯光列表顶部常驻「灯组 N · 已配置 X · 未配置 Y」进度，并在本层还没有灯组时
+    // 灯光列表顶部常驻「灯组 N · 已配置 X · 未配置 Y」进度，并在本层还没有灯组时
     // 给出建组指引；同一段口径也覆盖模型列表 / 环境标签 / 快捷指令（见 config-list-summary）。
     appendConfigListSummary(editorHost, currentContainer)
     const groupedCurtainModelIdSet = new Set(
@@ -589,7 +588,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         isFanMode = editorHost.deviceKind === 'fan',
         isExhaustFanMode = editorHost.deviceKind === 'exhaust-fan',
         bindingContainer = isBathHeaterMode || isPurifierMode || isWaterHeaterMode || isFanMode || isExhaustFanMode
-      // 0.9.0：空调与浴霸是**同一批模型上的两种设备类型**，所以在「基础绑定」顶部给一个
+      // 空调与浴霸是**同一批模型上的两种设备类型**，所以在「基础绑定」顶部给一个
       // 两段式切换（`设备类型：空调 / 浴霸`），而不是让用户退出去换一个环境类别。
       if (editorHost.deviceKind === 'climate' || editorHost.deviceKind === 'bath-heater') {
         const climateTypeFieldElement = editorHost.createElement('div', 'i3d-climate-type-field'),
@@ -1182,8 +1181,6 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           currentContainer.append(posterAssetSection)
       }
       if (editorHost.isNasMode) {
-        // 0.8.1：NAS 指标选择改为内联折叠面板（原「选择显示内容」弹窗已移除）。
-        // 组顺序用 ↑↓ 调整；组内顺序与卡片尺寸在实时预览里拖动/拖右下角调整。
         function appendNasMetricChooser(container: HTMLElement) {
           const nasStatusSource = vector.statusSource as {
               groupOrder?: string[]
@@ -1370,8 +1367,6 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         ),
         !editorHost.isGenericDeviceMode &&
           !editorHost.isVacuumMode &&
-          // NAS 只在「旧版绑定」场景保留这一行：有 entityId 但还没选数据来源时，
-          // 用户要能在这里改绑或清除那个旧指示灯实体（0.7.9 同口径）。
           (!editorHost.isNasMode || (!!vector.entityId && !vector.statusSource)) &&
           createSettingRow(
             currentContainer,
@@ -1416,7 +1411,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ),
           )
       }
-      // 标准光影（0.8.5）：每盏灯可自定义 3D 亮度/色温范围与默认光效，参数折算交给
+      // 标准光影：每盏灯可自定义 3D 亮度/色温范围与默认光效，参数折算交给
       // `withInteractionLightEffects`，舞台与面板共用一份口径。轻量柔光不走这里。
       const isStandardLightingMode =
         normalizeInteraction3dLightingMode2(
@@ -1457,8 +1452,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         )
       }
       appendStandardLightEffectsEditor()
-      // 光效色温兜底（0.7.9 F4）：只有灯具/开关需要。设备能调色温时跟随设备，否则给
-      // 「默认暖白 / 跟随户型」二选一。0.8.5 起标准光影改用逐灯编辑器，只有轻量柔光还用它。
+      // 光效色温兜底（F4）：只有灯具/开关需要。设备能调色温时跟随设备，否则给
+      // 「默认暖白 / 跟随户型」二选一。标准光影改用逐灯编辑器，只有轻量柔光还用它。
       if (
         !isStandardLightingMode &&
         !editorHost.usesModelBinding &&
@@ -1613,9 +1608,9 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             refreshEditorPreview,
             renderPanel,
           })
-        // 0.9.0 的「车辆状态」分区：电量实体是普通行；「车辆充电」是一条
+        // 「车辆状态」分区：电量实体是普通行；「车辆充电」是一条
         // `details.i3d-vehicle-state[data-vehicle-state=charging]`，自带折叠标题
-        // 与「 · 已绑定实体名」（`.i3d-vehicle-state-bound`）。
+        // 与「· 已绑定实体名」（`.i3d-vehicle-state-bound`）。
         const chargingDetailsElement = editorHost.createElement('details', 'i3d-vehicle-state')
         chargingDetailsElement.dataset.vehicleState = 'charging'
         ;(chargingDetailsElement.open = !!vector.chargingEntityId),
@@ -1650,7 +1645,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             !carBindingOptions.some(([carOptionEntityId]) => carOptionEntityId === vector[carBindingField]) &&
             carBindingOptions.unshift([vector[carBindingField], vector[carBindingField] + '（失效或不属于当前设备）']),
             createSelectRow(
-              // 充电状态实体落在 details 里，电量实体留在分区直属行（0.9.0 实测顺序）。
+              // 充电状态实体落在 details 里，电量实体留在分区直属行（实测顺序）。
               carBindingField === 'chargingEntityId' ? chargingSelectHostElement : carStatusSectionElement,
               carBindingLabel,
               [['', '未绑定'], ...carBindingOptions],
@@ -1680,7 +1675,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           editorHost.createElement('dd', '', '未识别'),
         )
         chargingReadingList.append(chargingRawRowElement, chargingMatchedRowElement)
-        // 0.9.0 实测：未绑定充电实体时 body 里**只有**实体选择一行，值输入与读数框都不出现。
+        // 实测：未绑定充电实体时 body 里**只有**实体选择一行，值输入与读数框都不出现。
         if (vector.chargingEntityId) {
           chargingBodyFieldsElement.append(
             editorHost.createElement('p', 'i3d-note', '两项留空自动识别。自定义时请填写两个原始值。'),
@@ -1702,7 +1697,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                   : ''),
               (chargingValueInputElement.disabled = !vector.chargingEntityId),
               (chargingInputsByKey[chargingFieldKey] = chargingValueInputElement)
-            // 0.9.0 的字段壳：label 在上、输入在下一行（`.i3d-vehicle-state-field` 的两行栅格）。
+            // 字段壳：label 在上、输入在下一行（`.i3d-vehicle-state-field` 的两行栅格）。
             const chargingFieldElement = editorHost.createElement('div', 'i3d-vehicle-state-field')
             chargingFieldElement.append(
               editorHost.createElement('label', '', chargingFieldLabel),
@@ -1743,16 +1738,16 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             (matchedValueElement.textContent = carChargingStatusText)
         }),
           editorHost.refreshEffectSettings()
-        // 0.9.0 顺序：车辆状态（电量 / 充电 / 在家离家）→ 车辆开合 → 汽车状态卡片 → 四轮胎压。
+        // 顺序：车辆状态（电量 / 充电 / 在家离家）→ 车辆开合 → 汽车状态卡片 → 四轮胎压。
         renderCarOpeningSection(carCarMotionDeps())
-        // 汽车状态卡片（0.8.0 顺序：车辆状态 → 汽车状态卡片 → 四轮胎压）。
+        // 汽车状态卡片（顺序：车辆状态 → 汽车状态卡片 → 四轮胎压）。
         const carStatusCardSectionElement = createConfigSection('汽车状态卡片')
         renderAirPurifierBindingSection(carStatusCardSectionElement, vector, {
           width: 'cardWidth',
           font: 'cardFontSize',
           opacity: 'cardOpacity',
         })
-        // 轮胎压（0.8.1）：车型取景元数据里现成的 `type`，四轮车与电瓶车显示（轮位表不同）。
+        // 轮胎压：车型取景元数据里现成的 `type`，四轮车与电瓶车显示（轮位表不同）。
         const carModelEntry = editorHost.sceneMetadata?.floors
             ?.find((carFloorProbe: any) => carFloorProbe.id === vector.floorId)
             ?.cars?.find((carModelProbe: any) => carModelProbe.id === vector.modelId),
@@ -1776,7 +1771,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               (tireEntityOptionEntry.name || tireEntityOptionEntry.entityId) + ' · ' + tireEntityOptionEntry.entityId,
             ]),
             tireShowInput = editorHost.createElement('input')
-          // 0.8.1：车型切换（四轮 ↔ 双轮）时先按新轮位表收口 —— 上游是整块替换
+          // 车型切换（四轮 ↔ 双轮）时先按新轮位表收口 —— 上游是整块替换
           // `tirePressure`（开关随之关闭），所以这里的后续读写都要用收口后的对象。
           const retargetedTires = retargetCarTires2(vector.tirePressure || defaultCarTires(), carModelType)
           vector.tirePressure = retargetedTires
@@ -1794,11 +1789,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 renderPanel()
             }),
             createSettingRow(tireSectionElement, '显示胎压', tireShowInput)
-          // 0.8.0 行顺序：显示胎压 → 轮位胎压实体 → 胎压显示方式 → 胎压字号（px） → 背景不透明度。
+          // 行顺序：显示胎压 → 轮位胎压实体 → 胎压显示方式 → 胎压字号（px） → 背景不透明度。
           for (const tireWheel of carTireWheelsFor(carModelType) ?? []) {
             const tireWheelValue = tireConfig.wheels[tireWheel.key] || '',
               tireWheelRowOptions = [...tireWheelOptions]
-            // 失效实体插在「未绑定」之后（0.8.0 用 splice(1, 0, …)），不顶到列表首位。
+            // 失效实体插在「未绑定」之后（用 splice(1, 0, …)），不顶到列表首位。
             tireWheelValue &&
               !tireWheelRowOptions.some(([tireOptionEntityId]) => tireOptionEntityId === tireWheelValue) &&
               tireWheelRowOptions.splice(1, 0, [tireWheelValue, tireWheelValue + '（失效或不属于当前设备）'])
@@ -1829,7 +1824,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               refreshEditorPreview()
             },
           )
-          // 字号对齐 0.8.0 `_0x4e6a59(..., !0x0)`：step=any、只校验 > 0、无上下限、输入即预览。
+          // 字号对齐 `_0x4e6a59(...,!0x0)`：step=any、只校验 > 0、无上下限、输入即预览。
           const tireFontInput = editorHost.createElement('input'),
             applyTireFontSize = (nextTireFontSize: number) => {
               ;(tireConfig.fontSize = nextTireFontSize), refreshEditorPreview()
@@ -1861,7 +1856,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ),
           )
         }
-        // 0.9.0 顺序已在上方落地：车辆状态（电量 / 充电 / 在家离家）→ 车辆开合 →
+        // 顺序已在上方落地：车辆状态（电量 / 充电 / 在家离家）→ 车辆开合 →
         // 汽车状态卡片 → 四轮胎压。这里不再追加，否则会把「开合」排到胎压之后。
       }
       if (editorHost.isAirerMode) {
@@ -1950,7 +1945,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         ['climate', 'airer', 'fan', 'purifier', 'water-heater'].includes(editorHost.deviceKind) ||
         (editorHost.isGenericDeviceMode && editorHost.deviceKind !== 'smallcar')
       ) {
-        // 0.8.9：整段「附加功能」由 extra-sources-section 渲染（按设备分组的 chooser）。
+        // 整段「附加功能」由 extra-sources-section 渲染（按设备分组的 chooser）。
         const extraSourcesSectionElement = createExtraSourcesSection({
           editorHost,
           createConfigSection,
@@ -2278,7 +2273,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         )
         fanControlSection.append(bladeSection)
       }
-      // 开门器（0.9.0）：与开窗器同一套装配方式，宿主是门模型、实体是 switch。
+      // 开门器：与开窗器同一套装配方式，宿主是门模型、实体是 switch。
       if (editorHost.isDoorOpenerMode)
         currentContainer = renderDoorOpenerSection(
           {
@@ -2637,7 +2632,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           createSelectRow(
             currentContainer,
             editorHost.deviceKind === 'smallcar' ? '点击标签或模型' : '点击' + editorHost.kindLabel,
-            // 车辆（0.8.1）：标签与车模共用同一设置，多一个「不响应点击」的空档。
+            // 车辆：标签与车模共用同一设置，多一个「不响应点击」的空档。
             editorHost.deviceKind === 'smallcar'
               ? [
                   ['none', '不响应点击'],
@@ -2732,7 +2727,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                       '开关类行为：已开启时直接关闭；已关闭时开启，并执行所选聚焦或弹窗。',
                     ),
                   )
-        // 0.8.8：逐灯「长按打开弹窗」+「长按时间（秒）」；非灯光由模块内部直接跳过。
+        // 逐灯「长按打开弹窗」+「长按时间（秒）」；非灯光由模块内部直接跳过。
         appendLightLongPressSettings({
           deviceKind: editorHost.deviceKind,
           createElement: (tag: string, className?: string, text?: string) =>
@@ -3000,7 +2995,6 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (editorHost.deviceKind !== 'smallcar') {
         const coverFocusSectionElement = editorHost.createElement('section', 'i3d-focus-settings i3d-config-section')
         editorHost.panelElement.append(coverFocusSectionElement)
-        // 设备大类以前没有挂错误提示节点，聚焦/保存视角失败时错误只写进了游离元素，界面完全没反馈。
         const cameraPropertyKey =
           editorHost.isVacuumMode && editorHost.vacuumCameraMode === 'follow' ? 'followCamera' : 'focusCamera'
         if (
@@ -3151,7 +3145,6 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           for (const focusLockedControl of coverFocusSectionElement.querySelectorAll('button, input'))
             focusLockedControl.disabled = true
         }
-        // 相机命令的失败原因直接挂在聚焦视角下方；以前设备面板没挂这个节点，失败是完全静默的。
         editorHost.errorMessageElement.isConnected || coverFocusSectionElement.append(editorHost.errorMessageElement)
       }
       createConfigSection('绑定管理').append(removeItemButton)

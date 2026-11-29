@@ -63,7 +63,7 @@ export interface StudioAppContext {
   overriddenFloorIds: any
   backgroundImageSource: any
   /**
-   * 绘制页 3D 预览的光影管线（0.8.9）：`standard` 逐灯投光 / `region` 按柔光范围照亮。
+   * 绘制页 3D 预览的光影管线：`standard` 逐灯投光 / `region` 按柔光范围照亮。
    * 与户型草稿的 `settings.lightingMode` 同源，创建渲染器时读一次作为初值。
    */
   previewLightingMode: 'standard' | 'region'
@@ -103,7 +103,7 @@ export interface StudioAppContext {
   railingPlacement: any
   marqueeBox: any
   /**
-   * 拖动中的对齐引导线（0.8.7）。只在平面手势期间有值，
+   * 拖动中的对齐引导线。只在平面手势期间有值，
    * 松手 / 取消时由 `handlePointerUp` 清空 —— 它不进文档，也不参与场景指纹。
    */
   placementGuides: Array<{
@@ -113,7 +113,7 @@ export interface StudioAppContext {
     label: string
   }>
   /**
-   * 拖动中的画布反馈（0.8.7 `Bo`）：`point` 是标签锚点，`label` 是「移动 1.23 m · 边缘对齐 · 沙发」。
+   * 拖动中的画布反馈（`Bo`）：`point` 是标签锚点，`label` 是「移动 1.23 m · 边缘对齐 · 沙发」。
    * 与 `placementGuides` 同生命周期，都不进文档。
    */
   dragFeedback: { point: { x: number; y: number }; label: string; guides: unknown[] } | null
@@ -190,7 +190,7 @@ export interface StudioAppContext {
   isLightCacheReady: boolean
   isLightCacheDeferred: boolean
   compiledShaderCache: any
-  /** 0.8.1 上下文资源追踪（非嵌入舞台才有）。 */
+  /** 上下文资源追踪（非嵌入舞台才有）。 */
   contextResources: { releaseLostContext(): void; dispose(): void } | null
   backgroundController: any
   isLightCachePending: boolean

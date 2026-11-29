@@ -172,13 +172,6 @@ export function formatDurationMs(ms: number | null | undefined): string {
   return mins > 0 ? `${hours}小时${mins}分钟` : `${hours}小时`
 }
 
-/**
- * 相对时间档位：``withinMs`` 是该档的上界（毫秒），命中即用 ``label`` 生成文案。
- *
- * 所有「多久以前」都过同一套档位引擎，差别只在档位表与兜底文案 —— 这样两处分级不会
- * 再各自漂移（历史上 `useDeviceGroupOffline` 跨 30 天永远回「N 天前」，
- * `AlertRulesEarthquakeConnPanel` 连秒级档都没有，同一份数据在不同页面显示不同）。
- */
 type RelativeTimeTier = { withinMs: number; label: (elapsedMs: number) => string }
 
 /** 分钟级档位：设备在线/掉线、访客记录、成员最后在线等通用场景。 */
@@ -209,16 +202,6 @@ function parseTimestampMs(iso: DateInput): number | null {
   return Number.isNaN(ts) ? null : ts
 }
 
-/**
- * 相对当前时刻的「多久以前」文案（设备在线/掉线、访客记录、成员最后在线等通用场景）。
- *
- * 分级：< 1 分钟 → 刚刚；< 1 小时 → N 分钟前；< 24 小时 → N 小时前；
- * < 30 天 → N 天前；更早 → 本地短日期。
- *
- * @param iso 时间输入（Date / ISO 字符串 / 毫秒时间戳）
- * @param emptyText 空值与非法时间的占位文案（默认「—」，传 '' 可静默隐藏）
- * @returns 相对时间文案
- */
 export function formatRelativeFromNow(iso: DateInput, emptyText = '—'): string {
   const ts = parseTimestampMs(iso)
   if (ts === null) return emptyText
@@ -631,22 +614,6 @@ export function formatLunarFullLine(
 ) {
   return `${formatLunarYearLine(lunar)} · ${formatLunarMonthDayLine(lunar)}`
 }
-
-/**
- * 12 / 24 小时制的**唯一判定入口**。
- *
- * 背景（审计 U-04）：列表 / 审计 / 安防等格式化函数原先各自硬编码 ``hour12: false``，
- * 于是无论浏览器语言是什么都固定 24 小时制。用户偏好应该只在这里定义一次，
- * 其余调用点通过 :func:`hour12Option` 取值，避免「这里是 12 小时、那里是 24 小时」。
- *
- * 优先级：显式偏好（``localStorage['homeos.timeFormat']`` = ``'12' | '24'``）
- * → 浏览器语言推断 → 24 小时制兜底。
- *
- * 为什么用浏览器语言而不是新增后端配置：这套系统只有一个家庭、一个管理员，
- * 为了一个显示开关增加「配置项 + 设置面板 + 校验 + 迁移」的成本远高于收益；
- * 而 ``navigator.language`` 本来就是用户在自己设备上的选择。需要强制覆盖时，
- * 调 :func:`setTimeFormatPreference` 写一条 localStorage 即可。
- */
 
 /** 显式偏好的存储键。 */
 export const TIME_FORMAT_STORAGE_KEY = 'homeos.timeFormat'

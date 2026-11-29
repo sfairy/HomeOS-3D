@@ -1,15 +1,3 @@
-/**
- * 「模型列表为空 / 还能添加」时的指引文案（上游 0.8.9 的同一条判定链）。
- *
- * 为什么单独成文件：这段判定原来内联在面板总装函数里，十几个分支把那个已经很长的函数
- * 变成了整块的三元树。改成「按种类查表 + 少量兜底分支」以后，总装不再有这棵树，
- * 新增类别也只需要在表里加一行。
- *
- * 占位符：
- * - `{label}`：面板上的种类名（「开窗器」「风扇 / 吊扇」…）；
- * - `{media}`：媒体设备的品牌名（电视 / 投影仪）。
- */
-
 import { mediaDeviceProfile } from '@app/bridge/presets'
 
 import type { PickerEditorHost } from './picker-row'
@@ -29,7 +17,7 @@ const KIND_HINTS: Readonly<Record<string, HintTemplates>> = Object.freeze({
     add: '选择活动窗扇或推拉窗组，再绑定开窗器 cover 实体。',
     empty: '当前楼层没有可动窗扇，请先绘制自定义窗户并设置开启方式。',
   },
-  // 0.9.0：开门器的宿主是「户型里画的门」，空态要指向画门这一步（不是窗扇）。
+  // 开门器的宿主是「户型里画的门」，空态要指向画门这一步（不是窗扇）。
   'door-opener': {
     add: '选择可动门模型，再绑定 cover 或 switch 实体。',
     empty: '当前楼层没有可动门，请先在 3D 户型图中绘制门。',

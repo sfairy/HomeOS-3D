@@ -309,9 +309,6 @@ apiClient.interceptors.response.use(
       }
       // 连续 401 熔断，避免凭据轮换时刷新/登出循环刷屏。
       if (shouldTripUnauthorizedCircuit()) {
-        // 熔断只管**提示频率**，不能把登出也一起熔断：此前这里直接 return，于是凭据轮换 /
-        // 后端重启后界面仍显示已登录、所有请求持续 401，既不跳登录页也不清本地用户态，
-        // 用户只能手动刷新页面。
         if (!isHandling401) {
           isHandling401 = true
           runUnauthorizedHandler()

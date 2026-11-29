@@ -86,15 +86,6 @@ class ConnectionLifecycleMixin:
 
     # ------------------------------------------------------------------ 首推
     async def _emit_connect_state_replay(self, sid: str, user: Any, auth_fields: dict[str, Any]) -> str:
-        """按 since / lastEventId 下发增量回放。
-
-        返回：
-
-        - ``'replayed'``：增量已下发且足以补齐（调用方无需再推全量快照）；
-        - ``'resync'``：游标不可信（来自旧进程 / 已被缓冲淘汰）或增量过大，建议客户端重同步
-          （调用方仍需发全量兜底）；
-        - ``'none'``：客户端没有基线或未声明 `since`，必须推全量。
-        """
         # 只有明确声明「本地已有基线」的客户端才走增量：首次打开页面（无缓存）时
         # 前端也会带一个 60s 前的 since，若据此跳过快照，新客户端会拿到空实体表。
         if not auth_fields.get("hasBaseline"):

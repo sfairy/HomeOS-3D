@@ -39,8 +39,6 @@ export function createTelevisionPanel({
         if (isMediaControlBusy()) return
         const mediaControl = televisionMediaControl(viewModel.item, viewModel.states, action)
         if (!mediaControl.enabled) return
-        // 媒体请求与开关机同款代次：记录本次请求归属的设备身份，回调只认「还是同一台设备、
-        // 同一次挂载、并且这条请求还没被后来的点击顶掉」时才落错误 / 解除忙碌。
         const instanceAtSend = instanceId,
           mediaKey = currentDeviceKey(),
           mediaRequest = { key: mediaKey, instanceId: instanceAtSend }
@@ -319,8 +317,6 @@ export function createTelevisionPanel({
 }
 
 function drawPoster(posterCanvas: any, canvasPainter: any, posterState: any) {
-  // 待机画面直接复用编辑态那张满幅宣传画（960×540 坐标系，512×288 画布同样等比），
-  // 再在底部状态条右侧盖一枚播放状态胶囊——旧版只画一行居中文字，电视看上去就是一块黑屏。
   drawPosterArt(posterCanvas, canvasPainter)
   const statusText = posterState.playing
       ? '正在播放中'
@@ -552,7 +548,7 @@ export function createTelevisionScreens({
                     return
                   if (retryCount < 2 && (typeof navigator == 'undefined' || navigator.onLine !== false)) {
                     retryCount += 1
-                    // 指数退避（1s → 2s），对齐 0.8.9 的 `1000 * 2 ** n`：
+                    // 指数退避（1s → 2s），对齐 `1000 * 2 ** n`：
                     // 小米电视封面每次都要现截屏，连着重试只会把上游 5xx 放大。
                     setTimeout(loadScreenImage, Math.min(30_000, 1000 * 2 ** (retryCount - 1)))
                     return

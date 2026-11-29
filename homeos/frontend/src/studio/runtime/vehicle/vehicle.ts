@@ -33,7 +33,7 @@ export function updateCarCard(containerElement: any, carConfig: any, carOptions:
       '--meter-background-opacity',
       String(Math.min(1, Math.max(0, carConfig.cardOpacity ?? 1))),
     ),
-    // 0.9.0：宽度与字号改走 CSS 变量，卡片内部（电量条、状态文字）能直接用同一个值排版，
+    // 宽度与字号改走 CSS 变量，卡片内部（电量条、状态文字）能直接用同一个值排版，
     // 不必再靠 `offsetWidth` 二次测量 —— 那在字号极大时会晚一帧、卡片先抖一下。
     cardElement.style.setProperty('--card-width', cardWidth + 'px'),
     // 字号不再夹到 9–32px：用户填多少就多大（后端也只校验正数）。
@@ -347,17 +347,19 @@ export function standardCarBindings(entities: any[] = []) {
   }
 }
 
-/* ------------------------------------------------------------------------- *
- * 车辆在家/离家与开合状态（0.9.0 `car-state.js` 的门侧契约）
- *
- * 这一族与 `carState` 的区别：充电只有「充/不充」两态，而**在家/离家**与
- * **开合**都允许用户手填一组原始状态值（每类 ≤16 个），且有「自动识别」兜底。
- * 因此读数必须返回**三态** `matched: boolean | null` —— `null` 表示「没匹配上，
- * 不要动作」，而不是 `false`（`false` 会被误当成「已离家 / 已关闭」）。
- *
- * 状态值校验刻意与后端 `_valid_car_state_groups` 同口径：
- * 两个键都必须存在、每类 ≤16 个、单个 ≤255 字符、禁换行、去重后个数不变。
- * ------------------------------------------------------------------------- */
+/*
+ ------------------------------------------------------------------------- *
+ 车辆在家/离家与开合状态（`car-state.js` 的门侧契约）
+
+ 这一族与 `carState` 的区别：充电只有「充/不充」两态，而**在家/离家**与
+ **开合**都允许用户手填一组原始状态值（每类 ≤16 个），且有「自动识别」兜底。
+ 因此读数必须返回**三态** `matched: boolean | null` —— `null` 表示「没匹配上，
+ 不要动作」，而不是 `false`（`false` 会被误当成「已离家 / 已关闭」）。
+
+ 状态值校验刻意与后端 `_valid_car_state_groups` 同口径：
+ 两个键都必须存在、每类 ≤16 个、单个 ≤255 字符、禁换行、去重后个数不变。
+ -------------------------------------------------------------------------
+ */
 
 /** 每类状态值上限（上游 `CAR_PRESENCE_MAX_STATES`）。 */
 export const CAR_PRESENCE_MAX_STATES = 16
@@ -608,8 +610,10 @@ export function carOpeningReading(
   return { ...rest, open: matched }
 }
 
-/** 车辆点击行为（0.8.1）：车辆标签与车模共用同一设置，默认不响应点击。
- *  `interactionEnabled` 是开关本身，`clickAction` 只在开关打开且值合法时生效。 */
+/**
+ * 车辆点击行为：车辆标签与车模共用同一设置，默认不响应点击。
+ * `interactionEnabled` 是开关本身，`clickAction` 只在开关打开且值合法时生效。
+ */
 export function carClickAction(
   carEntry: { interactionEnabled?: boolean; clickAction?: string } | null | undefined,
 ): string {
@@ -619,7 +623,7 @@ export function carClickAction(
 }
 
 /**
- * 四轮胎压叠加层（0.8.0 `car-tires.js` 的等价实现）。
+ * 四轮胎压叠加层（`car-tires.js` 的等价实现）。
  *
  * 与普通标记不同，胎压标签**跟车模走**：位置由车模包围盒推出四个轮位锚点，
  * 每帧把锚点投影到屏幕，再用 12px 引线把标签推到车身外侧。因此这里不能复用
@@ -648,7 +652,7 @@ export const CAR_TIRE_WHEELS: readonly CarTireWheel[] = Object.freeze([
   { key: 'rr', label: '右后', side: -1, front: -1, labelSide: -1 },
 ])
 
-/** 电瓶车（0.8.1）：只有前后两只轮，且都落在车身中线上。 */
+/** 电瓶车：只有前后两只轮，且都落在车身中线上。 */
 export const SCOOTER_TIRE_WHEELS: readonly CarTireWheel[] = Object.freeze([
   { key: 'front', label: '前轮', side: 0, front: 1, labelSide: 1 },
   { key: 'rear', label: '后轮', side: 0, front: -1, labelSide: -1 },

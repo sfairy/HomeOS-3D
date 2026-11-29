@@ -16,7 +16,7 @@ class Studio3DDraftUpdate(BaseModel):
 
 
 class StudioLightRangesUpdate(BaseModel):
-    """只改柔光范围的局部更新（0.8.9）。
+    """只改柔光范围的局部更新。
 
     绘制页在「调整柔光范围」时不该为一次范围改动重传整份草稿（几十 MB 的户型 JSON）。
     这里只提交受影响的场景，服务端把它合进当前草稿后走同一条保存链路

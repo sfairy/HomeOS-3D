@@ -1,9 +1,3 @@
-/**
- * 组件模板目录：新增组件时可选的全部模板对象（id / 名称 / 默认属性 / 图标 / 尺寸）。
- *
- * 曾按类型拆成 6 个纯数据分片，但它们都是同一个模板数组的不同片段 —— 合并为一份数据表。
- */
-
 import { DEFAULT_PAGE_BACKGROUND, PAGE_BACKGROUND_TYPE } from '@app/shared/page-background'
 import { EVENT_LOG_WALL_DOMAINS } from '../renderer/controls/event-log-runtime'
 import {
@@ -118,7 +112,7 @@ export const layoutTemplates = [
       }
     },
   },
-  // 页面背景（0.9.0）：整页背景层。组件 `position` 是自由布局时的实际盒（px），
+  // 页面背景：整页背景层。组件 `position` 是自由布局时的实际盒（px），
   // `layoutMode=fill` 时渲染器按画布铺满；`properties` 里没有 position。
   // 缩略图是 6 张预设拼的 3×2 网格，见 `template-preview.ts`。
   {
@@ -142,7 +136,7 @@ export const layoutTemplates = [
         id: pageBackgroundId,
         type: PAGE_BACKGROUND_TYPE,
         componentVersion: 1,
-        // 0.9.0 新建盒：13% / 20% 起点，74% × 65% 尺寸；`zIndex` 由页面背景类型再垫底。
+        // 新建盒：13% / 20% 起点，74% × 65% 尺寸；`zIndex` 由页面背景类型再垫底。
         position: {
           x: pageBackgroundCanvasWidth * 0.13,
           y: pageBackgroundCanvasHeight * 0.2,
@@ -1460,7 +1454,7 @@ for (const componentTemplate of [
 }
 const templateScopeOrder = {
     shared: [
-      // 0.9.0：页面背景同时属于侧边栏作用域，并排在最前（整页底层）。
+      // 页面背景同时属于侧边栏作用域，并排在最前（整页底层）。
       'page-background',
       'time',
       'date',

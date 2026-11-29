@@ -1,4 +1,4 @@
-"""用户上传的静态 GLB 装饰模型库（0.8.9「我的装饰」）。
+"""用户上传的静态 GLB 装饰模型库（「自定义」）。
 
 职责边界（刻意很窄）：
 
@@ -83,11 +83,11 @@ class ModelRecord:
 
 
 def normalize_model_name(raw: object) -> str:
-    """展示名净化：去控制字符、压空白、截断。空名回落「我的装饰」。"""
+    """展示名净化：去控制字符、压空白、截断。空名回落「自定义」。"""
     text = _SAFE_LABEL.sub("", str(raw or "")).strip()
     text = re.sub(r"\s+", " ", text)
     if not text:
-        return "我的装饰"
+        return "自定义"
     return text[:NAME_LIMIT]
 
 
@@ -342,7 +342,7 @@ class ModelLibrary:
                 except OSError:  # pragma: no cover
                     logger.warning("补登记模型时读取大小失败，跳过：%s", candidate, exc_info=True)
                     continue
-                records[stem] = ModelRecord(asset_id=stem, name="我的装饰", bytes=size)
+                records[stem] = ModelRecord(asset_id=stem, name="自定义", bytes=size)
                 stats["orphan"] += 1
                 changed = True
             if changed:

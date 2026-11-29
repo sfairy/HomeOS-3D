@@ -1,5 +1,5 @@
 /**
- * iPad / 触屏长按守卫（0.8.4）：运行时区不允许选中文字或拖拽出图片，
+ * iPad / 触屏长按守卫：运行时区不允许选中文字或拖拽出图片，
  * 输入框与可编辑区域保持原生行为。按宿主元素引用计数，最后一个使用者退出才解绑。
  */
 const selectionGuards = new WeakMap<EventTarget, { count: number; preventSelection: (event: Event) => void }>(),

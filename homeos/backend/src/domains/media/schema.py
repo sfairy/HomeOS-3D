@@ -1,22 +1,3 @@
-"""媒体域的 ORM 表（第一个「域拥有自己的表定义」的样板）。
-
-## 为什么它在域包里而不是 ``platform/core/db``
-
-`platform` 是架构检查（B1）里的**叶子层**：它不能 import 任何上层包。把所有域的表都
-堆在 ``platform/core/db/models.py`` 里，等于让叶子层同时承担「引擎 / 会话 / 建表工具」和
-「三十个域的数据形状」两种职责 —— 后果是任何域想改自己的表，都要动 platform 里的一个
-942 行文件。
-
-本模块是这条路的第一块砖：表定义住在它所属的域里，元数据装配由
-``src/db_models.py``（组合根）负责。迁移过程是机械的，一次搬一个模块，每次都用
-「metadata 表清单与搬迁前逐项相同」来验证（见提交说明）。
-
-## 兼容性
-
-`MediaArrival` 原先从 ``platform.core.db.media_models`` 导入。全仓只有一个消费方
-（``domains/media/service.py``），已同步改为从本模块导入；旧模块已删除。
-"""
-
 from __future__ import annotations
 
 from datetime import datetime

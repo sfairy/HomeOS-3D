@@ -1,15 +1,3 @@
-"""长期记忆工具族：``manage_memory``（偏好自动学习 / 遗忘）。
-
-此前只有「记住……」口令能写记忆，用户随口说「我睡觉喜欢把灯调到 20%」不会被学习。
-这里给模型一个显式写入入口，但仍守住三条边界：
-
-- **只写偏好**：``kind`` 固定 ``preference``，别名仍走口令，避免模型把设备名改乱；
-- **必须有身份**：无登录用户时拒绝写匿名记忆（匿名记忆会在所有人之间串味）；
-- **有上限**：单用户最多 :data:`MAX_PREFERENCES` 条，防止模型每轮都写一条把系统提示撑爆。
-
-作用域与对话链路共用 ``user:{id}`` 口径，写完后下一次对话的系统提示会带上。
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -159,13 +147,6 @@ class HomeToolsMemoryMixin(HomeToolsHost):
         return habits.graduate(candidate_id)
 
     async def _teach_area_default(self, store: Any, args: dict[str, Any], actor_label: str) -> dict[str, Any]:
-        """「客厅默认开这台电视」——写到真正被消费的那张表。
-
-        媒体默认设备由 ``device_profile_defaults`` 承载（语音选电视、点歌选音箱都读它）；
-        旧实现写进学习表，而 `resolve_area_default` 全仓没有消费者，等于「记住了但永远不生效」。
-        因此这里按实体类型分流：电视 / Apple TV 落设备画像；音箱需要 MA 播放器 id，
-        请用户到面板选；其余域明确拒绝，不再假装记住。
-        """
         entity_id = _s(args.get("entity_id")).strip()
         area_raw = _s(args.get("area_id")).strip()
         if not entity_id or not area_raw:

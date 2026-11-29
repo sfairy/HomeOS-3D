@@ -270,7 +270,6 @@ class Settings:
     trusted_proxies: tuple[str, ...] = ()
     public_body_limit_bytes: int = 1 * 1024 * 1024
     authenticated_body_limit_bytes: int = 50 * 1024 * 1024
-    # HA
     ha_request_timeout_seconds: float = 10.0
     ha_websocket_max_size_bytes: int = 67108864
     ha_reconcile_interval_seconds: int = 1800
@@ -388,7 +387,7 @@ class Settings:
 
     @property
     def studio3d_models_dir(self) -> Path:
-        """用户上传的静态 GLB 装饰（「我的装饰」）。
+        """用户上传的静态 GLB 装饰（「自定义」）。
 
         与 ``studio3d_dir``（草稿 JSON）分开：模型是二进制资产，体积与生命周期都不同；
         删除走墓碑（``.deleted-<id>``）而不是直接 unlink，避免「场景还引用着被删的模型」。

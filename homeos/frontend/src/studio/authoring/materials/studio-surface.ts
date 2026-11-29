@@ -233,10 +233,6 @@ export function createSurfaceDetailTexture(
   const painter = SURFACE_HEIGHT_PAINTERS[surface]
   const cached = cache.get(painter)
   if (cached) {
-    /**
-     * 纹理全局共享，先创建者说了算。若后来的调用要更高的各向异性（启动顺序不同时
-     * 会发生在 1 → 8 之间），就地升级一次，免得先到的那次把整场景钉死在 1。
-     */
     const requestedAnisotropy = Math.min(maxAnisotropy || 1, SURFACE_DETAIL_ANISOTROPY)
     if (requestedAnisotropy > (cached.anisotropy || 1)) {
       cached.anisotropy = requestedAnisotropy

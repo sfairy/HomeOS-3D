@@ -23,7 +23,7 @@ DB_SIDECARS = ("-wal", "-shm", "-journal")
 #: ``event_log_stats_hourly`` / ``agent_context_timeline``）本来就在
 #: ``EXCLUDED_DB_TABLES`` 里 —— 备份只保「换机后仍然有意义」的配置与用户数据，
 #: 「什么时候什么变成了什么」是本机观测历史。把它当业务文件收集反而会让备份包
-#: 多出与库同量级的体积（正是 2026-11-22 那次超限失败的同一类错误）。
+#: 多出与库同量级的体积（会直接把备份推到体积上限之上）。
 LOG_DB_NAME = "homeos-logs.db"
 
 #: 需要从数据文件收集里排除的库文件名（主库 + 日志库；改名时两边一起改）。
@@ -56,14 +56,14 @@ EXCLUDED_TOP_DIRS = frozenset({"cache", "logs", "backup-work", "backup-recovery"
 #: 需要整体排除的相对路径前缀。
 #:
 #: - ``render-cache``：渲染缓存，可按需重算，体积随户型增长；
-#: - ``display-images``（0.8.9）：按 ``displaySize`` 派生的图片副本，同样可重算。不排除的话
-#:   上限 128 MiB 的缓存会让备份包凭空多出上百 MB，复现「备份吃自己、每次卡在 4 GB」的事故。
+#: - ``display-images``：按 ``displaySize`` 派生的图片副本，同样可重算。不排除的话
+#: 上限 128 MiB 的缓存会让备份包凭空多出上百 MB，复现「备份吃自己、每次卡在 4 GB」的事故。
 EXCLUDED_REL_PREFIXES = (
     "modules/interaction3d/render-cache",
     "modules/interaction3d/display-images",
 )
 
-#: 0.8.4 起必须进包的业务根目录（与上游 ``ROOTS`` 对齐，便于对照审查）。
+#: 必须进包的业务根目录（与上游 ``ROOTS`` 对齐，便于对照审查）。
 #: 本实现打包**整个** ``data_dir``，这份清单只用来断言「别把它们误加进排除项」：
 #: ``modules/interaction3d/cover-memory`` 是窗帘/晾衣架「上次开合位置」记忆，
 #: 不是可重建缓存 —— 换机还原后用户看到的开合度必须和备份时一致。
@@ -73,7 +73,7 @@ BACKUP_ROOTS = (
     "studio3d",
     "modules/interaction3d/scenes",
     "modules/interaction3d/cover-memory",
-    # 0.8.9 装饰模型：用户上传的 GLB，没有它就等于「换机后所有自定义装饰全部消失」，
+    # 装饰模型：用户上传的 GLB，没有它就等于「换机后所有自定义装饰全部消失」，
     # 而且场景会大面积报「此户型快照中的装饰已删除」。必须进包。
     "modules/interaction3d/models",
 )

@@ -62,7 +62,7 @@ export async function writeFullModel({ filePath, materials, groups, extras, root
    * 用 children 挂各构件）。**没有 scene 的 GLB 在 three 里 `gltf.scene === undefined`**
    * —— `GLTFLoader` 取 `dependencies[0][json.scene || 0]`，`scenes` 缺省时拿到 undefined，
    * 加载器不会报错，但整件模型什么都不显示（`loadResult.scene || loadResult.scenes?.[0]`
-   * 两条都是空）。这一条曾经漏过：30 款精修件重建后全库「看起来是空的」。
+   * 两条都是空）。漏掉 scene 就会让整库「看起来是空的」。
    */
   /**
    * 根节点 / scene 名沿用**英文模型 id**（不是磁盘上的中文文件名）。重建时先写

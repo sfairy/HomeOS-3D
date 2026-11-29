@@ -43,14 +43,6 @@ export function addLightModel(
     resolveLightGroup,
   } = deps
 
-  /**
-   * 0.8.9：当前是否走「轻量柔光」（区域）管线。
-   *
-   * 嵌入舞台恒为真；绘制页由光影开关决定。**不能**把 `isEmbedStageMode` 直接改成
-   * 「绘制页也算」——那个值还管着阴影图尺寸、接触阴影预算等资源策略，
-   * 把它在绘制页置真会连带把舞台那套预算带进来。也不新开一个 deps 键：
-   * `boot` 的 deps 键已经很多，从 `appCtx` 现取更省。
-   */
   const usesRegionLighting = () => isEmbedStageMode || appCtx.previewLightingMode === 'region'
 
   // 建灯与渲染循环的淡入淡出用同一个取色函数，否则开灯第一帧颜色会跳一下。
@@ -87,7 +79,7 @@ export function addLightModel(
     ),
     spotLightCount = 1,
     // 轴向光强 = 光通量 / 光束立体角：同一只灯收窄光束会变亮，这是现实里换反光杯的行为。
-    // 之前是写死常量（筒灯 520 / 吊灯 680），改光束角对亮度毫无影响。
+    // 不要写死常量：否则改光束角（换反光杯）对亮度毫无影响。
     // `renderCandelaFromFlux` 里含「渲染白点」标定与窄光束上限：出厂 48° 仍是 520 cd。
     spotLightCandela = renderCandelaFromFlux(
       lightModelItem.type,

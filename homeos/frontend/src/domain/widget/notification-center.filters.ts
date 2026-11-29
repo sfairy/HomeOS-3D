@@ -40,8 +40,6 @@ function isOfflineNotification(notification: NotificationCenterItem): boolean {
   // HA（中枢）失联 / 恢复不是「设备离线」：它恰恰是解释「为什么一批设备离线告警没来」的
   // 系统性通知，绝不能被「设备离线提醒」开关连带吞掉（后端也已把它归为不可静音类）。
   if (notification.source === 'ha-connection') return false
-  // 以下文案匹配只为历史条目（旧版本入库的通知没有 monitorKind）：不要在新代码里
-  // 依赖 message 文案做业务判断 —— 改一句文案就改一次行为。
   const message = notification.message || ''
   return (
     notification.source === 'device-monitor' ||

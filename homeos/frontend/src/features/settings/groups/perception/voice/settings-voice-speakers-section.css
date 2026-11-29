@@ -68,7 +68,6 @@
   padding: var(--hos-space-3, 12px);
   border: 1px dashed color-mix(in srgb, var(--hos-color-accent, #38bdf8) 45%, transparent);
   border-radius: 10px;
-  /* 竖向节奏统一由 gap 控制：原来靠 margin 逐段手调，加一行提示就挤在一起。 */
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -168,7 +167,6 @@
   background: transparent;
 }
 
-/* 状态回执：成功用绿色，与错误态的红区分开（原来两类都走灰色 hint）。 */
 .vs-note {
   margin: 0;
   font-size: 0.75rem;

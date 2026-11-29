@@ -292,7 +292,7 @@ export function buildHandleGeometry(runtime: StudioAppRuntime, geometryItem: any
         handleCenterY - handleDirections.y * halfItemDepth,
       ),
     })),
-    // 0.8.7：四条边的中点手柄（只改一个维度），与四角手柄并存。
+    // 四条边的中点手柄（只改一个维度），与四角手柄并存。
     edges: [
       { x: 0, y: -1 },
       { x: 1, y: 0 },
@@ -311,7 +311,7 @@ export function buildHandleGeometry(runtime: StudioAppRuntime, geometryItem: any
         handleCenterY - edgeDirections.y * halfItemDepth,
       ),
     })),
-    // 0.8.7 `rotationControlLocal`：出风口（airoutlet）的旋转手柄横置在右侧，
+    // `rotationControlLocal`：出风口（airoutlet）的旋转手柄横置在右侧，
     // 其余物件放在上方 —— 出风口的「方向」是水平出风，竖着放会被机身挡住。
     rotationStem:
       geometryItem.type === 'airoutlet'

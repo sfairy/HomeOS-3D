@@ -14,12 +14,6 @@ import { scrollToHash } from "@store/shared/hash-scroll";
 const route = useRoute();
 const catalog = useCatalogStore();
 
-/**
- * 商品目录是异步的：从别的页面点「授权对比」落到 `/#home-tiers` 时，路由滚动那一刻
- * 档位卡还没渲染，区块比最终高度矮一截，滚动位置就偏了。目录到位后按 hash 再对齐一次。
- *
- * 旧版靠首屏 `DeckTiles` 的 `@loaded` 兜这件事；首屏不再放异步甲板之后，这里接手。
- */
 watch(
   () => catalog.loaded,
   async (loaded) => {

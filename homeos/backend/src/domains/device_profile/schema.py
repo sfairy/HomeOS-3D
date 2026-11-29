@@ -1,23 +1,3 @@
-"""设备画像表（媒体 / 空调的 kind、别名、房间默认设备与人工确认审计）。
-
-处理三个域：
-
-- ``media_player``：``apple_tv | tv | speaker | receiver | unknown``；
-- ``climate``：``ac_split | ac_central | boiler | floor_heating | water_heater | bath_heater | unknown``；
-- ``water_heater``：``water_heater | unknown``（HA 原生热水器域，形态同样需人工确认）。
-
-``climate`` / ``water_heater`` 恒为 ``unknown`` 且必须人工确认：制热形态无法从实体属性
-可靠推断，猜错会让「调温度」下发到错误的服务参数。
-
-``DeviceProfileAudit`` 记录人工确认 / 撤销 / 别名改写，供面板回看「谁在什么时候把
-这台设备改成了什么」—— 撤销确认不再是一次不可追溯的覆盖。
-
-## 为什么在本域
-
-表定义住在所属域；元数据装配在组合根（见 ``src/db_models.py``）。
-类名与 ``__tablename__`` 与搬迁前逐字相同。
-"""
-
 from __future__ import annotations
 
 import json

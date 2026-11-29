@@ -110,7 +110,7 @@ export function listChangedFields(deps: PanelSessionDeps, changedItem: any) {
 /**
  * 可切换的「设备」类编辑会话（与 `device-category-choices.ts` 的可选类别一一对应）。
  *
- * 0.8.9 取暖壁挂炉只做配置 session 切换，没有卡片集合（见 `boiler-section.ts`）。
+ * 取暖壁挂炉只做配置 session 切换，没有卡片集合（见 `boiler-section.ts`）。
  * 提成常量而不是内联数组：`switchEditorKind` 的函数长度在棘轮基线上，
  * 内联的 8 行数组会把它顶过 80 行阈值。
  */

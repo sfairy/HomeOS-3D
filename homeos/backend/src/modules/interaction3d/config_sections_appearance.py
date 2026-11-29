@@ -26,7 +26,7 @@ BEHAVIOR_FIELDS = frozenset(
 #: 弹窗/导航放置字段。
 PLACEMENT_FIELDS = frozenset({'x', 'y', 'scale'})
 
-#: 弹窗放置的**额外**字段（0.8.7）：`custom` 显式标记「自定义大小与位置」，
+#: 弹窗放置的**额外**字段：`custom` 显式标记「自定义大小与位置」，
 #: `maxHeight` 是面板最大高度占画布的百分比（内容超出时面板内部滚动）。
 #: 前端 `bridge/editor.ts` 一直是把这两个键一起写进来的，这里不收就等于「一勾选就 422」。
 POPUP_PLACEMENT_FIELDS = PLACEMENT_FIELDS | {'custom', 'maxHeight'}

@@ -474,8 +474,6 @@ class SmartAdvisorUsageHelper:
         def _write() -> None:
             try:
                 with session_factory() as session:
-                    # 一次取回本批所有 (实体, 日) 行：旧实现逐条 SELECT，一批几十个实体
-                    # 就是几十次查询 + 一次 commit。
                     rows: dict[tuple[str, str], DeviceUsageStat] = {}
                     if batch:
                         rows = {

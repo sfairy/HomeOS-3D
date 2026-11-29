@@ -39,11 +39,7 @@
   --hos-alert-rgb: 240, 122, 126;
   --hos-alert: #f07a7e;
   --hos-alert-bright: #f5a3a6;
-  /* alert 的深色档。此前只有 .hos-tone--alert 里写死的一枚 #c85a5e —— 一族四枚里
-     独独缺这一个，正是因为缺它，那个 tone 的渐变也只能写死字面量。 */
   --hos-alert-deep: #c85a5e;
-  /* 「安静版」危险色：给**次要**的危险文字用（安静危险按钮、下拉里的删除叉、删除确认块的正文）。
-     取值是原先三处写死值（#c98682 / #d98c87 / #dca3a0）的中位，**最大位移最小（Δ25）**。 */
   --hos-alert-quiet: #d98c87;
   --hos-sensor-rgb: 158, 176, 196;
   --hos-sensor: #9eb0c4;
@@ -283,8 +279,6 @@
   inset: 0;
 }
 
-/* [hidden] 必须赢。窄屏那段把 .hos-page 改成了 display: flex，而作者样式会盖掉浏览器
-   几块壳叠在一起同时显示。特异性 0,2,0 高于 .hos-page 的 0,1,0，与书写顺序无关。 */
 .hos-page[hidden] {
   display: none;
 }
@@ -299,8 +293,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* 上留白多一截 --hos-head-h：指挥条是全宽绝对定位的，坞若从 0 起算上内边距，
-     并把居中改成顶对齐。 */
   padding: calc(var(--hos-gutter) + var(--hos-head-h)) var(--hos-gutter) var(--hos-gutter);
   box-sizing: border-box;
   pointer-events: none;
@@ -352,17 +344,6 @@
 }
 
 @media (max-width: 900px) {
-  /* ── 窄屏（手机 / 平板竖屏）：场景是整屏背景层，坞是唯一滚动容器 ──
-   *
-   * 上一版把 .hos-page 改成纵向 flex（dock `order:-1; flex:1 1 auto`、scene `order:1` 带
-   * `min-height:0; max-height:42vh`），而 scene.css 里 `.hos-scene` 还写着 `min-height:260px`。
-   * 两边的特异性不同：`.hos-page > .hos-scene` 赢，于是场景拿到 **0 高度**；可它内部仍按
-   * 260px 排版，滚到底部时把自己撑开、又立刻被 `max-height` 剪掉 —— 滚动条反复进出、
-   * 页面上下跳动。这就是「手机上一滚动就闪」的本体。
-   *
-   * 现在拆成两层，布局里不再有任何「谁高谁矮」的竞争：
-   *   · 场景固定铺满整屏做背景，不参与高度计算；
-   *   · 坞铺满整屏做唯一滚动容器，滚动条只由坞的内容决定。 */
   .hos-page {
     display: block;
     overflow: hidden;
@@ -423,22 +404,6 @@
   }
 }
 
-/*
- * 入户面板入场：**一次性** 180ms 淡入上移，起始值交给 `@starting-style`，不用关键帧。
- *
- * 两段历史教训叠在这里，改之前先读完：
- *   1. 最早用的是 `animation: … both` + `from { opacity: 0 }`。`both` 把起始帧延续到动画
- *      开始之前，于是「场景先可见、面板整段隐形」，所有入户页都闪一下「只有山景」。
- *   2. 改成彻底禁用入场（`animation: none`）之后不闪了，但面板出现得很硬。
- *
- * 现在用 `@starting-style`：它只在元素**首次参与样式计算**时提供一组起始值，随后由普通
- * transition 过渡到最终值 —— 没有 fill-mode，不会出现「面板隐形一整段」；而且只动
- * `opacity` / `translate`，不改任何尺寸与间距，因此不产生布局位移（CLS 为 0）。
- * 不支持 `@starting-style` 的浏览器会整段忽略该 at-rule，面板直接出现（与上一版一致）。
- *
- * 特异性说明：panel.css 里 `.hos-page .hos-panel` 带 `transition: none`（不让配色切换
- * 变成动画），所以这里必须写到 `.hos-page .hos-panel.hos-rise` 才压得住它。
- */
 .hos-page .hos-panel.hos-rise {
   transition:
     opacity 180ms var(--hos-ease),

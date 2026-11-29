@@ -1,15 +1,3 @@
-"""HA 实体 id 的形状校验（叶子模块，无业务依赖）。
-
-原先住在 ``panel/action_rules.py``：那份文件是「面板动作规则」的名字，但内容其实是
-**通用实体 id 语法 + 可切换域清单 + 弹窗来源枚举**三件互不相干的事，于是
-``domains``/``modules`` 想用其中一条校验就必须 import ``panel`` —— 一次 import 把
-「实体 id 合不合法」和「面板编辑器的动作规则」绑在了一起。这里按「一个名字一件事」拆开：
-
-- 实体 id 语法 → 本模块（平台叶子）；
-- 可切换域清单 → ``platform/core/ha_service_catalog.py``（HA 服务目录）；
-- 弹窗来源枚举 → ``panel/schema.py``（只有面板 schema 自己用）。
-"""
-
 from __future__ import annotations
 
 import re

@@ -6,8 +6,8 @@
  * 商店的登录 / 初始化 / 后台登录三屏用的是同一个组件。保留本文件是为了让五个调用方
  * 零改动地继续 import `AuthShell`，同时把「主应用专属」的东西（如果有）留在一个地方。
  *
- * 历史：它曾经自己抄了一遍 `.hos-page / .hos-dock / .hos-panel / 边缘光 / 四角`，
- * 于是同一段结构在仓库里存在过九份，各自的类名与四角顺序都开始漂。详见 EntryShell 的注释。
+ * 不要在这里再抄一遍 `.hos-page / .hos-dock / .hos-panel / 边缘光 / 四角`：同一段结构
+ * 一抄就是九份，类名与四角顺序必然漂。详见 EntryShell 的注释。
  */
 import EntryShell from '@homeos/shared/components/EntryShell.vue'
 import type { EntryStep } from '@homeos/shared/components/entry-step'

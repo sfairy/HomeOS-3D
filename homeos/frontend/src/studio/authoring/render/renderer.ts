@@ -229,7 +229,7 @@ export interface CreateStudioRendererDeps {
   recordRenderTiming: any
   refreshBaseLighting: any
   /**
-   * 每帧画完重算 3D 编辑叠层（0.8.7 渲染函数末尾的 `overlay.update()`）。
+   * 每帧画完重算 3D 编辑叠层（渲染函数末尾的 `overlay.update`）。
    * 灯位圆点是「世界坐标 × 当前相机」的投影；挂在 orbitControls 的 `change` 上不够 ——
    * 相机模式切换会 dispose 并重建 controls，旧监听静默失效，圆点就停在旧位置。
    */
@@ -294,13 +294,6 @@ function startShaderWarmup(
   return scheduleShaderWarmup({ renderer, scene, camera })
 }
 
-/**
- * 一次 `sync` 允许烘焙几层接触阴影。
- *
- * 旧实现编辑器是 `Infinity`：多层户型的冷启动会在**一帧**里连做 N 次全屏烘焙
- * （每层一次接触图 + 表面图集）。拆帧对最终画质没有影响（控制器把剩余楼层放回待办
- * 并 requestFrame），只是多几帧才补齐 —— 换来单帧 GPU 提交时长可控。
- */
 function resolveContactShadowCaptureCap(isEmbeddedStage: boolean): number {
   if (isEmbeddedStage) return 1
   return isStudioCompatMode() ? STUDIO_COMPAT_CAPTURES_PER_SYNC : EDITOR_CONTACT_SHADOW_CAPTURES_PER_SYNC
@@ -483,11 +476,11 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       (appCtx.threeCamera = new ns2.OrthographicCamera(-5, 5, 5, -5, 0.05, 200)),
       appCtx.threeCamera.layers.enable(lampsLayerIndex),
       (appCtx.threeRenderer = createRendererWithFallback()),
-      // 0.8.7 在渲染函数末尾统一刷一次编辑叠层（灯位圆点 / 圆环 / 高度手柄）。
+      // 在渲染函数末尾统一刷一次编辑叠层（灯位圆点 / 圆环 / 高度手柄）。
       // 这里包住 `render` 建立同一个不变量：**画面更新 ⇒ 叠层更新**，与走哪条渲染路径无关
       // （帧循环、直接 `renderStudioFrame`、灯光缓存、静止画面缓存）。
       installOverlayRefreshHook(appCtx, refreshEditorOverlay),
-      // 0.8.1：非嵌入舞台（= 编辑态）才追踪上下文资源；嵌入舞台用的是宿主页面共享的渲染上下文。
+      // 非嵌入舞台（= 编辑态）才追踪上下文资源；嵌入舞台用的是宿主页面共享的渲染上下文。
       isEmbedStageMode || (appCtx.contextResources = createContextResourceTracker(appCtx.threeRenderer)),
       // 灯光补丁的编译兜底会临时打开 checkShaderErrors（见 installLightingShaderFailsafe），
       // 所以舞台上的 `checkShaderErrors = false` 也交给它统一管。
@@ -510,13 +503,6 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         registerPageHide(() => {
           disposeShadowAtlas(), appCtx.shadowAtlasCanvas.dispose()
         })),
-      /**
-       * 舞台也要方向光阴影（见 `interactionResourcePolicy.stageSunShadow`）。
-       *
-       * 编辑器走 VSM 图集 + 分层方向光；舞台没有图集，但主方向光本身一直挂着
-       * `castShadow = true`，此前只是被 `shadowMap.enabled = false` 一刀关掉。
-       * 打开之后墙/地/家具才第一次互相投影 —— 这是「墙面发平」的主因。
-       */
       (appCtx.threeRenderer.shadowMap.enabled = !isEmbedStageMode || interactionResourcePolicy.stageSunShadow.enabled),
       (appCtx.threeRenderer.shadowMap.type = ns2.VSMShadowMap),
       previewViewportElement.append(appCtx.threeRenderer.domElement),
@@ -587,7 +573,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         /**
          * 重绘一步：走「**不重算阴影**」的那条路径。
          *
-         * 这里连踩三次性能坑，最终定位在阴影上：
+         * 三条看似可行的捷径都必须避开：
          * 1. `effectCache.invalidate()` + `isCacheReady=false` → 每步重抓地面反射与
          *    接触阴影，舞台掉到 **1.8fps**。
          * 2. `compiledShaderCache.clear()` → 背景层整块重画，p95 仍有 75ms。
@@ -615,11 +601,11 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       floorBoundsById = new Map()
 
     /**
-     * 建 / 换光影管线（0.8.9）。
+     * 建 / 换光影管线。
      *
      * 两条管线互斥，**不能并存**：轻量柔光会在 `scene.onBeforeRender` 里换掉受光面材质，
      * 标准光影的聚光灯阴影图集则按逐灯投影另算一套；同时存在会得到「双倍亮度 + 两套阴影」。
-     * 所以切换时先把旧的 `dispose()`（它会还原换掉的材质），再建新的。
+     * 所以切换时先把旧的 `dispose`（它会还原换掉的材质），再建新的。
      *
      * `useRegion` 由**调用时刻**决定，不是创建时的闭包值：绘制页切换会再次调进来。
      */
@@ -758,7 +744,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       },
     })),
       registerPageHide(() => appCtx.overviewStackController?.dispose()),
-      // 0.8.9：光影管线可切换（绘制页的「标准光影 / 轻量柔光」）。
+      // 光影管线可切换（绘制页的「标准光影 / 轻量柔光」）。
       // 嵌入舞台仍由 `isEmbedStageMode` 固定；绘制页初值取户型草稿里的 `lightingMode`。
       setupLightingPipeline(isEmbedStageMode || appCtx.previewLightingMode === 'region'),
       refreshBaseLighting(),
@@ -819,7 +805,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     }
     {
       appCtx.lightingScheduler = createDemandFrameLoop2({
-        // 0.8.4：按推进间隔对齐截止时间（舞台侧同款），避免 setTimeout 抖动顶帧。
+        // 按推进间隔对齐截止时间（舞台侧同款），避免 setTimeout 抖动顶帧。
         alignDeadlines: true,
         // 默认 60；`?max-fps=120` 在高刷屏上做真机 A/B（天气画质阈值按 60 帧间隔标定）。
         maxFps: Number(urlFlag('max-fps')) || 60,
@@ -918,11 +904,6 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
   } catch (frameDriverError: unknown) {
     const frameDriverMessage =
       frameDriverError instanceof Error ? frameDriverError.message : String(frameDriverError ?? '')
-    // 3D 初始化失败（真机上最常见的是 WebView 只给到 WebGL1，或根本没拿到 WebGL 上下文）。
-    // 必须同时做两件事，否则用户只会看到整块空白：
-    // 1) 在本 iframe 内露出 #webgl-message；
-    // 2) 通过 type:"error" 通知宿主走 failSceneLoad —— 舞台 iframe 在 presented 之前是
-    //    opacity:0 的，只做 (1) 用户依然一片空白。
     const webglMessageElement = selectElement('#webgl-message') as HTMLElement | null
     if (webglMessageElement) webglMessageElement.hidden = false
     if (window.parent !== window) {

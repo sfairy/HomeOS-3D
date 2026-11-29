@@ -1,7 +1,7 @@
 /**
  * 异步竞态守卫：把「在途响应回来时，这次请求还算不算数」变成可测的纯判定。
  *
- * 商店前端有两处典型竞态，原先各自内联了一份守卫，且都只能靠手点浏览器才会发现回归：
+ * 商店前端有两处典型竞态，各写一份守卫只能靠手点浏览器才会发现回归：
  *
  * 1. 下单轮询（`stores/order.ts`）：用户关掉支付弹窗 / 换了单之后，在途的订单查询回来
  *    仍会写回 `currentOrder`，状态是 `fulfilled` 时还会把整页跳去账号中心；
@@ -42,12 +42,6 @@ export function createEpochGuard(): RequestGuard {
   };
 }
 
-/**
- * 「最新一次」型守卫：每次 :meth:`begin` 都自动作废上一次未完成的请求。
- *
- * 适合「后发先至」场景（防抖试算：用户停手 450ms 后发的那次才算数，之前所有在途响应
- * 全部丢弃）。
- */
 export function createLatestGuard(): RequestGuard {
   const epochs = createEpochGuard();
   return {

@@ -132,7 +132,6 @@ class NotificationDispatchHelper:
         if cfg.get("importantNotifyEnabled") is False and level != "info" and not life_safety:
             return None
         # 按来源静音：只能静音「非危险、非生命安全」的通知。
-        # 以前的粒度只有 4 个总开关 —— 想静音家庭模式切换就得连安防告警一起关掉。
         if not life_safety and level != "danger" and _is_muted_source(cfg, source):
             logger.debug("通知来源已静音，丢弃: source=%s level=%s", source, level)
             return None
@@ -156,9 +155,6 @@ class NotificationDispatchHelper:
         message = _truncate(message, MAX_TEXT_CHARS)
         title = _truncate(opts.get("title"), MAX_TITLE_CHARS) or None
         opts = {**opts, "title": title}
-        # 免打扰期间**不丢**：仍然入库并带 ``deferred`` 标记，只是不实时推送、不发外部渠道。
-        # 旧实现直接 ``return None``，于是静音时段内的告警彻底消失 —— 用户既看不到，
-        # 也没有任何「被抑制过」的痕迹。危险级与生命安全的通知照常穿透。
         deferred = bool(
             level != "danger"
             and not opts.get("bypassDnd")
@@ -221,15 +217,6 @@ class NotificationDispatchHelper:
         source: str,
         opts: dict[str, Any],
     ) -> None:
-        """按语音告警矩阵决定是否播报。
-
-        这里才是「语音告警开关」生效的地方：设置页那 14 个开关此前只用于渲染与预览，
-        关掉「能耗异常」不会有任何行为变化。播报走事件总线（``tts.speak``），复用
-        已有选路与冷却，不在通知链里再造一份。
-
-        ``cfg`` 由调用方传入：同一条通知里已经读过一次配置，再读一次等于把每次投递
-        都变成两次配置查询。
-        """
         voice = cfg.get("voice") if isinstance(cfg.get("voice"), dict) else {}
         # 默认矩阵与「用户覆盖」的合并语义只有一份（在默认值表里定义），这里只取开关。
         rules = dict(DEFAULT_VOICE_ALERT_RULES)
@@ -302,8 +289,6 @@ class NotificationDispatchHelper:
         sound = str(meta["opts"].get("sound") or "").strip()
         if sound:
             notification["sound"] = sound
-        # 设备监控类别（offline / online / low_battery）：前端「离线提醒 / 低电量提醒」
-        # 按它分流，不再匹配中文文案（旧实现靠 ``message.includes('离线')``，改一句文案就改行为）。
         monitor_kind = str(meta["opts"].get("monitorKind") or "").strip()
         if monitor_kind:
             notification["monitorKind"] = monitor_kind

@@ -2,14 +2,14 @@
  * 贴图采样质量的唯一出口：各向异性、色彩空间在**首次上传前**一次定好。
  *
  * three 只在纹理上传时读取 `anisotropy`；上传后再改必须 `needsUpdate = true`，
- * 等于整张图重新 texImage2D + 重建 mipmap。以前运动起止各把全场纹理切一次
- * （4 ↔ 16），每次起步/停下都是一轮全量重传，正是拖拽首帧的卡顿来源。
+ * 等于整张图重新 texImage2D + 重建 mipmap。所以运动起止绝不能切全场纹理的档位
+ * （4 ↔ 16）：每次起步/停下都会变成一轮全量重传，拖拽首帧直接卡住。
  */
 
 /** 各向异性上限：8 已覆盖掠射角地面的主要收益，16 在墙板 GPU 上只多花带宽。 */
 export const TEXTURE_ANISOTROPY_CAP = 8
 
-/** 本模块管理的材质贴图槽位（含静止档以前漏掉的 emissiveMap / alphaMap）。 */
+/** 本模块管理的材质贴图槽位（必须含 emissiveMap / alphaMap，否则动静切换会漏掉它们）。 */
 const MATERIAL_TEXTURE_SLOTS = Object.freeze([
   'map',
   'alphaMap',
@@ -96,7 +96,6 @@ export function applyTreeTextureAnisotropy(root: TraversableLike, anisotropy: nu
   return updated
 }
 
-/** `?texture-quality=legacy`：恢复运动起止切换各向异性的旧行为（A/B 与回退用，计划 0.9 移除）。 */
 export function isLegacyTextureQuality(search = globalThis.location?.search || ''): boolean {
   try {
     return new URLSearchParams(search).get('texture-quality') === 'legacy'

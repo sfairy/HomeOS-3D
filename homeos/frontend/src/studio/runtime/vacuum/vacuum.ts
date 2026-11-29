@@ -907,7 +907,7 @@ export function createVacuumMaps(sceneHost: any, requestRender: any) {
           : 5000)
       const visibleItems = items.filter(
           (candidateItem: any) =>
-            // 用 requestable：首次校准未生成时地图本身仍可渲染（0.8.1 口径）。
+            // 用 requestable：首次校准未生成时地图本身仍可渲染（同口径）。
             R((syncStates as any)[candidateItem.map?.entityId]) &&
             candidateItem.visible !== false &&
             candidateItem.modelAvailable !== false &&

@@ -1,13 +1,3 @@
-/**
- * 柱形乔木（0.72 × 3.2 × 0.72）
- *
- * 参照：塔杨 / 意大利柏 / 柱形欧洲鹅耳枥
- * - 冠幅 : 高度 ≈ 1 : 4.4（0.72m 冠幅对应 3.2m 高），原来 1.0m 的冠幅是「胖柱子」；
- * - 冠层从 0.45m 起、到 3.2m 收尖，纵向 9 层扁椭球堆叠，层间错位 ±3cm；
- * - 树干只在基部露出一小段，之后被冠层包住。
- *
- * 槽位：0 base=树干(trunk) / 1 light=受光叶 / 2 dark=分枝(branch) / 3 leaf=主叶。
- */
 import { merge } from '../lib/primitive-kit.mjs'
 import { fitGroups, random, scatterBlobs, sphere, tubeChain } from '../lib/garden-parts.mjs'
 

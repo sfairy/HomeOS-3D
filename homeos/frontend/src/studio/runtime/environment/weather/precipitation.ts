@@ -17,13 +17,6 @@ const RAIN_DEPTH_STREAK = 28
 /** 风把雨丝吹斜的最大水平位移（px）。 */
 const MAX_RAIN_TILT = 35
 
-/**
- * 连续倾角：0~35px 之间随「风速 × 阵风」平滑变化。
- *
- * 旧实现只有 0/10/20/30 四档贴图，阵风是连续量而贴图是离散量，倾角会在几个角度
- * 之间来回跳 —— 观感是整片雨每隔几十毫秒「抖一下」。现在倾角连续计算，只在
- * 取贴图时归到 5px 一档，跳变已经低于肉眼阈值。
- */
 function rainTilt(windSpeed: number, gust: number) {
   const drive = 0.18 + windSpeed * (MAX_RAIN_TILT - 0.18) * (0.5 + gust * 0.7)
   return Math.min(MAX_RAIN_TILT, drive)

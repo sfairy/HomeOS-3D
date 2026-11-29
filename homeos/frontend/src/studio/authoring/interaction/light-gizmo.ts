@@ -1,14 +1,14 @@
 import { type Ray, type Vec3 } from './gesture'
 
 /**
- * 灯带的三轴方向操作（0.8.7 `studio-editor-light-gizmo.js` 的几何部分）。
+ * 灯带的三轴方向操作（`studio-editor-light-gizmo.js` 的几何部分）。
  *
  * 灯带和普通物件不同：它除了位置，还有三个彼此独立的角度。
- * - `rotation`            平面方向（绕竖轴转，决定灯带沿着哪面墙）
- * - `verticalRotation`    安装倾斜（绕长度轴外的那根水平轴，决定发光面倾角）
- * - `stripRollRotation`   出光方向（绕长度轴翻滚，决定朝上 / 朝下 / 洗墙）
+ * - `rotation` 平面方向（绕竖轴转，决定灯带沿着哪面墙）
+ * - `verticalRotation` 安装倾斜（绕长度轴外的那根水平轴，决定发光面倾角）
+ * - `stripRollRotation` 出光方向（绕长度轴翻滚，决定朝上 / 朝下 / 洗墙）
  *
- * 0.8.7 用四元数把三轴叠成 `yaw → installation → emission`；这里用等价的向量旋转实现，
+ * 用四元数把三轴叠成 `yaw → installation → emission`；这里用等价的向量旋转实现，
  * 避免把 three 引入纯几何模块（圆环投影与角度换算要能单独断言）。
  * 顺序必须与 `strip-light-spec.ts` 的渲染顺序一致，否则工具条上的「正角度」会与实际方向相反。
  */
@@ -216,7 +216,7 @@ export function axisNearlyParallel(ray: Ray, axis: Vec3): boolean {
 }
 
 /**
- * 灯带 gizmo 的 SVG 路径几何（0.8.7 `studio-editor-light-gizmo.js` 的绘制部分）。
+ * 灯带 gizmo 的 SVG 路径几何（`studio-editor-light-gizmo.js` 的绘制部分）。
  *
  * 只做「世界圆环 / 世界箭头 → 屏幕折线」的换算，不碰 DOM、不读状态：这样圆环投影可以单独断言，
  * 复杂度也不会压在工具条模块里。
@@ -225,13 +225,13 @@ export function axisNearlyParallel(ray: Ray, axis: Vec3): boolean {
  * 40 段折线在 240px 尺度上肉眼无差别，比解椭圆简单且天然处理遮挡。
  */
 
-/** 圆环采样段数。0.8.7 用 0..64 共 65 个点，标签取第 8 个（约 45°）。 */
+/** 圆环采样段数。用 0..64 共 65 个点，标签取第 8 个（约 45°）。 */
 const RING_SAMPLES = 64
-/** 标签在环上的采样点序号（0.8.7 `points[8]`）。 */
+/** 标签在环上的采样点序号（`points[8]`）。 */
 const RING_LABEL_INDEX = 8
-/** 多层环逐层收缩比例（0.8.7 `radius * (1 - index * 0.12)`）。 */
+/** 多层环逐层收缩比例（`radius * (1 - index * 0.12)`）。 */
 const RING_NEST_SCALE = 0.12
-/** 非灯具的中心「平面移动」十字半臂（像素，0.8.7 的 6）。 */
+/** 非灯具的中心「平面移动」十字半臂（像素，6）。 */
 const PLANE_CROSS_HALF = 6
 /** 手柄头部（菱形）半径，像素。 */
 const HEAD_RADIUS_PX = 4
@@ -255,7 +255,7 @@ export interface GizmoHandleSpec {
   short: string
   color: string
   /**
-   * 旋转方向符号（0.8.7 `handles[i].sign`）。
+   * 旋转方向符号（`handles[i].sign`）。
    *
    * 平面方向环的采样基与 three 的绕 Y 正方向相反，所以它取 `-1`；
    * 少了这个符号，拖动圆环的旋转方向会与读数相反（「正角度反而向左转」）。
@@ -316,7 +316,7 @@ export function toRingPath(points: Array<{ x: number; y: number }>): string {
   return `${head} ${rest.join(' ')} Z`
 }
 
-/** 菱形手柄路径（0.8.7 用 path 而不是 circle：缩放时笔画宽度不跟着变）。 */
+/** 菱形手柄路径（用 path 而不是 circle：缩放时笔画宽度不跟着变）。 */
 export function toDiamondPath(center: { x: number; y: number }, radius = HEAD_RADIUS_PX): string {
   const { x, y } = center
   return `M ${round(x)} ${round(y - radius)} L ${round(x + radius)} ${round(y)} L ${round(x)} ${round(y + radius)} L ${round(x - radius)} ${round(y)} Z`
@@ -360,7 +360,7 @@ export function projectRing(
   return {
     path: toRingPath(points),
     head: toDiamondPath(points[0]),
-    // 0.8.7 把标签放在环上第 8 个采样点：约 45°，不会压住顶部的移动/高度手柄。
+    // 把标签放在环上第 8 个采样点：约 45°，不会压住顶部的移动/高度手柄。
     labelPoint: points[Math.min(RING_LABEL_INDEX, points.length - 1)],
   }
 }
@@ -380,19 +380,19 @@ function projectedAxisScale(
   return { scale: length, direction: length > 1e-6 ? { x: deltaX / length, y: deltaY / length } : { x: 0, y: -1 } }
 }
 
-/** 三根旋转轴各自的圆环（0.8.7 的 `handles` 列表，rotate 模式）。 */
+/** 三根旋转轴各自的圆环（`handles` 列表，rotate 模式）。 */
 function rotateHandles(input: {
   center: Vec3
   pose: LightPoseLike
   radius: number
   project: (world: Vec3) => { x: number; y: number } | null
-  /** 环上短标签：灯具「平面方向」/ 家具「平面旋转」（0.8.7 同名）。 */
+  /** 环上短标签：灯具「平面方向」/ 家具「平面旋转」（同名）。 */
   rotationLabel?: string
 }): GizmoHandleSpec[] {
   const handles: GizmoHandleSpec[] = []
   const axes = lightRingAxes(input.pose)
   axes.forEach(({ field, axis }, index) => {
-    // 0.8.7：多层环逐层收缩 12%，否则灯带三个自由度会画出三条重合的圆环。
+    // 多层环逐层收缩 12%，否则灯带三个自由度会画出三条重合的圆环。
     const radius = input.radius * (1 - index * RING_NEST_SCALE)
     const ring = projectRing({ center: input.center, axis, radius, project: input.project })
     if (!ring) return
@@ -405,10 +405,10 @@ function rotateHandles(input: {
       field,
       axisName: '',
       label: `${label}，完整360度`,
-      // 0.8.7 的环标签就是完整文案（不是「平面」这种缩写）。
+      // 环标签就是完整文案（不是「平面」这种缩写）。
       short: label,
       color: LIGHT_AXIS_COLORS[field],
-      // 平面方向环取 −1：它的采样基与绕 Y 的正方向相反（0.8.7 列表里的第三个元素）。
+      // 平面方向环取 −1：它的采样基与绕 Y 的正方向相反（列表里的第三个元素）。
       sign: field === 'rotation' ? -1 : 1,
       axis,
       u: basis.u,
@@ -421,10 +421,10 @@ function rotateHandles(input: {
 }
 
 /**
- * 非灯具的中心「平面移动」十字（0.8.7 `move-center`）。
+ * 非灯具的中心「平面移动」十字（`move-center`）。
  *
  * 家具的旋转环里没有三根轴箭头，用户仍需要一个「按住这里在平面上拖」的抓手；
- * 0.8.7 画一个 12px 的 `#ffc071` 十字，命中后按水平面求交移动物件。
+ * 画一个 12px 的 `#ffc071` 十字，命中后按水平面求交移动物件。
  */
 export function planeCenterHandle(
   center: Vec3,
@@ -432,7 +432,7 @@ export function planeCenterHandle(
 ): GizmoHandleSpec | null {
   const screen = project(center)
   if (!screen) return null
-  // 十字中心不取整：与圆环一样用浮点，旋转 / 缩放时两者才会同步平滑移动（0.8.7 同）。
+  // 十字中心不取整：与圆环一样用浮点，旋转 / 缩放时两者才会同步平滑移动（同上）。
   const { x, y } = screen
   const { scale } = projectedAxisScale(center, { x: 1, y: 0, z: 0 }, project)
   return {
@@ -527,7 +527,7 @@ export function lightGizmoHandles(input: {
   space?: 'world' | 'local'
   /** 环标签：灯具「平面方向」、家具「平面旋转」。 */
   rotationLabel?: string
-  /** 非灯具：额外画中心「平面移动」十字（0.8.7 `move-center`）。 */
+  /** 非灯具：额外画中心「平面移动」十字（`move-center`）。 */
   planeCenter?: boolean
 }): GizmoHandleSpec[] {
   if (input.mode !== 'rotate') return moveHandles({ ...input, space: input.space ?? 'local' })

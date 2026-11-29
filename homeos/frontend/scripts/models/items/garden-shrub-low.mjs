@@ -1,13 +1,3 @@
-/**
- * 低矮圆灌木（0.95 × 0.65 × 0.85）
- *
- * 参照：修剪成球的黄杨 / 小叶女贞（Buxus 球）
- * - 高 : 宽 ≈ 0.68（0.65m 高 / 0.95m 宽），旧版 0.48m 高是压扁的饼；
- * - 半球冠：10 个大叶簇 + 4 个小叶簇，顶部有 3–4cm 起伏，不出现平顶；
- * - 冠底 6cm 内收，落地处能看到土面。
- *
- * 槽位：1 light=受光叶 / 2 dark=细枝(branch) / 3 leaf=主叶。
- */
 import { merge } from '../lib/primitive-kit.mjs'
 import { fitGroups, scatterBlobs, tubeChain } from '../lib/garden-parts.mjs'
 

@@ -34,7 +34,6 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  /* 高度钉到 lg 档：原先 10px 内边距 + 行高 + 发丝边框凑出 42px，比 lg(44) 矮 2px。 */
   height: var(--control-height-lg);
   padding: 0 16px;
   border-radius: var(--hos-radius-card);

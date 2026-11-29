@@ -1,10 +1,10 @@
 /**
- * 情景弹窗编辑器（0.8.4 `scene-popup-editor`）。
+ * 情景弹窗编辑器（`scene-popup-editor`）。
  *
  * 一个 `scene-mode` 控件开启「弹窗模式」后，用它编辑 `properties.popupItems`：
  * 左侧情景列表（增删、上下移动）、中间实时预览、右侧属性面板。
  *
- * 与上游一致，本模块只负责 DOM 与交互，所有写操作都通过宿主 `change()` 回到文档，
+ * 与上游一致，本模块只负责 DOM 与交互，所有写操作都通过宿主 `change` 回到文档，
  * 因此撤销/重做与保存沿用编辑器既有的历史栈（不另建一份状态）。
  */
 import { createScenePopupView } from '../renderer/scene-popup'
@@ -512,7 +512,7 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
     setPreviewing(isPreviewing: boolean) {
       // 只隐藏编辑器本体。宿主是 `<main class="editor-shell">`，预览弹窗挂在它的子节点
       // （`#editor-canvas` 的 dialog layer）里，跟着一起 `hidden` 会把弹窗本身也藏掉——
-      // 0.8.4 的 `setPreviewing` 同样只切编辑器根节点。
+      // `setPreviewing` 同样只切编辑器根节点。
       isClosed ||
         ((editorRoot.hidden = isPreviewing), isPreviewing || findActionButton('preview').focus({ preventScroll: true }))
     },

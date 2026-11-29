@@ -9,7 +9,7 @@ import { televisionArtwork } from '../television/television'
 import { normalizeModelRemark } from '@app/shared/model-remarks'
 
 /**
- * 电脑屏幕贴图（0.7.8 `computer-screen`）。
+ * 电脑屏幕贴图（`computer-screen`）。
  *
  * 开机时把 `screenImage` 资源画到屏幕网格的 CanvasTexture 上，
  * 关机时铺纯黑；图片加载失败按指数退避重试，离线/页面隐藏时暂停。
@@ -257,7 +257,7 @@ export function createComputerScreens({
 }
 
 /**
- * 电脑（computer）电源与屏幕状态（0.7.8 `computer-state`）。
+ * 电脑（computer）电源与屏幕状态（`computer-state`）。
  *
  * 电脑的主实体由普通开关类实体驱动：`switch` / `input_boolean` 才支持
  * 开关机；其它域只读取状态，不提供控制入口。
@@ -377,14 +377,14 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
     (badgeElement.hidden = true),
     headingTextElement.append(titleElement, statusElement),
     headingElement.append(headingTextElement, badgeElement, powerButton, deviceVisual.root)
-  // 游戏机主屏（0.8.4）：封面 / 账号 / 唤醒休眠 / 选源，只有主机类设备才显示。
+  // 游戏机主屏：封面 / 账号 / 唤醒休眠 / 选源，只有主机类设备才显示。
   const gameMainElement = document.createElement('div')
   ;(gameMainElement.className = 'i3d-game-main'), (gameMainElement.hidden = true)
   const bodyElement = document.createElement('div')
   ;(bodyElement.className = 'i3d-popup-body'),
     bodyElement.append(gameMainElement, extraGridElement, hintElement),
     rootElement.append(headingElement, bodyElement)
-  // 电源键失败/超时提示统一走弹窗反馈聚合区（0.7.8 `device-panel.js`）。
+  // 电源键失败/超时提示统一走弹窗反馈聚合区（`device-panel.js`）。
   const feedbackSlot = createPopupFeedback({ element: rootElement }),
     releaseExtraError = feedbackSlot.attach(extraErrorElement, {
       source: 'power',
@@ -407,7 +407,7 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
       clearTimeout(powerTimer), (powerTimer = null), (powerRequest = null)
     }
   /**
-   * 电源键只服务电脑（0.7.8 `device-panel.js`）：实体可用、支持开关机、
+   * 电源键只服务电脑（`device-panel.js`）：实体可用、支持开关机、
    * 非编辑预览时才可点；等待回执期间显示「开机中… / 关机中…」。
    */
   function refreshPower() {
@@ -516,7 +516,7 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
           ? 'var(--i3d-device-status-' + status.status + ',' + status.color + ')'
           : ''),
         (badgeElement.textContent = ''),
-        // 0.8.1：车辆配置了附加功能（extraControls）时不再清空，与其它设备一样在弹窗里渲染功能卡片。
+        // 车辆配置了附加功能（extraControls）时不再清空，与其它设备一样在弹窗里渲染功能卡片。
         (hintElement.hidden = !!incomingState.item.extraControls?.length),
         incomingState.item.deviceKind === 'smallcar')
       ) {
@@ -561,7 +561,7 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
 }
 
 /**
- * 设备型号档案（0.7.8 `modules/interaction3d/device-profiles.js`）。
+ * 设备型号档案（`modules/interaction3d/device-profiles.js`）。
  *
  * 与后端 `DEVICE_PROFILES` 保持同一份口径：`collection` 是 3D 配置
  * `devices` 分区里的集合名，`modelType/modelTypes` 是场景模型类型。
@@ -572,7 +572,7 @@ export type DeviceProfile = {
   collection: string
   modelType: string
   modelTypes?: readonly string[]
-  /** 一个集合收纳多种模型时，按模型类型覆盖展示名（0.7.8 `modelLabels`）。 */
+  /** 一个集合收纳多种模型时，按模型类型覆盖展示名（`modelLabels`）。 */
   modelLabels?: Readonly<Record<string, string>>
   label: string
   icon?: string
@@ -582,7 +582,7 @@ export type DeviceProfile = {
   screen?: boolean
 }
 
-/** 绿植集合收纳的 11 种室内植物模型（0.7.8 `INDOOR_PLANT_MODEL_TYPES`）。 */
+/** 绿植集合收纳的 11 种室内植物模型（`INDOOR_PLANT_MODEL_TYPES`）。 */
 export const INDOOR_PLANT_MODEL_TYPES = Object.freeze([
   'decor-small-plant',
   'plant',
@@ -597,14 +597,14 @@ export const INDOOR_PLANT_MODEL_TYPES = Object.freeze([
   'flower-hydrangea',
 ])
 
-/** 床集合收纳的两种模型（0.7.8 `INDOOR_BED_MODEL_TYPES`）。 */
+/** 床集合收纳的两种模型（`INDOOR_BED_MODEL_TYPES`）。 */
 export const INDOOR_BED_MODEL_TYPES = Object.freeze(['bed', 'round-double-bed'])
 
 /**
- * 沙发集合收纳的三种模型（0.7.9 `INDOOR_SOFA_MODEL_TYPES`）。
+ * 沙发集合收纳的三种模型（`INDOOR_SOFA_MODEL_TYPES`）。
  *
  * `sofa-l` 的贵妃位朝向由 `sofaChaiseSide`（`left` / `right`）决定，
- * 该字段与朝向逻辑在 0.7.8 已存在，0.7.9 只是把沙发并入设备档案表。
+ * 该字段与朝向逻辑在已存在，只是把沙发并入设备档案表。
  */
 export const INDOOR_SOFA_MODEL_TYPES = Object.freeze(['sofa', 'sofa-single', 'sofa-l'])
 
@@ -726,7 +726,7 @@ const HOUSEHOLD_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     icon: 'mdi:air-humidifier',
     height: 0.323,
   },
-  // 0.8.9：取暖器 / 除湿机 / 电动阀门。与后端 `DEVICE_PROFILES` 同名同集合；
+  // 取暖器 / 除湿机 / 电动阀门。与后端 `DEVICE_PROFILES` 同名同集合；
   // 三者复用通用家电面板（不新增渲染形态）。
   heater: {
     collection: 'heaters',
@@ -856,7 +856,7 @@ const KITCHEN_DEVICE_PROFILES: Record<string, DeviceProfile> = {
 /** 宠物、办公与网络设备。 */
 const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
   /**
-   * 0.8.4 主机：Switch 是 `sensor.*`（nxapi presence），PlayStation 是 `media_player.*`。
+   * 主机：Switch 是 `sensor.*`（nxapi presence），PlayStation 是 `media_player.*`。
    * 图标用 mdi 的官方品牌图标；高度取模型实测值，不参与状态灯扫描。
    */
   'switch-console': {
@@ -939,7 +939,7 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
   },
 }
 
-/** 合并后的设备型号档案表（33 类，与后端 `DEVICE_PROFILES` 同口径；沙发为 0.7.9 新增）。 */
+/** 合并后的设备型号档案表（33 类，与后端 `DEVICE_PROFILES` 同口径；沙发为）。 */
 export const DEVICE_PROFILE_TABLE: Readonly<Record<string, DeviceProfile>> = Object.freeze({
   ...SCENE_DEVICE_PROFILES,
   ...HOUSEHOLD_DEVICE_PROFILES,
@@ -1068,7 +1068,7 @@ export function defaultDeviceStatusRule(entityRule: any, currentState: any, rule
   }
 }
 
-/** 数值比较运算符 → 中文标签。顺序与 0.7.9 的下拉一致，便于逐项比对。 */
+/** 数值比较运算符 → 中文标签。顺序与下拉一致，便于逐项比对。 */
 export const NUMERIC_OPERATORS = Object.freeze({
   gt: '大于 >',
   gte: '大于等于 ≥',
@@ -1218,7 +1218,7 @@ export function deviceStatus(
   if (!statusRules?.power?.entityId && !healthRules.some((healthRule: any) => healthRule?.entityId))
     return {
       visible: false,
-      // 0.7.9 在「没有配置任何指示灯规则」时同样标记为不可用（而不是可用但不可见）。
+      // 在「没有配置任何指示灯规则」时同样标记为不可用（而不是可用但不可见）。
       available: false,
       on: false,
       status: 'none',
@@ -1370,7 +1370,7 @@ export function deviceIndicatorChoices(entityDescriptor: EntityDescriptor = {}, 
     options = [...new Set(values)]
       .filter((value) => typeof value === 'string' && value.trim() && !['unknown', 'unavailable'].includes(value))
       .map((value) => ({ value, label: labels[value] || value }))
-  // 0.7.9 在这里不额外判空：即便过滤后为空也返回 `{options: []}`。
+  // 在这里不额外判空：即便过滤后为空也返回 `{options: []}`。
   return { options }
 }
 
@@ -1458,7 +1458,7 @@ export function fanCapabilities(attributes: any) {
 }
 
 /**
- * 多设备合并（0.8.4 `extra-sources`）：一台舞台设备背后可以挂多个 HA 设备的实体。
+ * 多设备合并（`extra-sources`）：一台舞台设备背后可以挂多个 HA 设备的实体。
  *
  * 数据形态（与后端 `config.extraDevices` / `device.extraControls` 一致）：
  * - `item.deviceId` + `item.extraDevices[{deviceId, deviceName}]`：参与合并的设备清单；
@@ -1669,7 +1669,7 @@ export function resolveFridgeOpenings(item: any, states: any): FridgeOpenings {
 }
 
 /**
- * 游戏机主屏（0.8.4 `game-console-panel`）：封面 + 账号 + 累计时长 + 唤醒 / 休眠 + 选游戏。
+ * 游戏机主屏（`game-console-panel`）：封面 + 账号 + 累计时长 + 唤醒 / 休眠 + 选游戏。
  *
  * 封面与头像都是「先取二进制再转 blob URL」：后端 `/game-image/{entity}/{role}` 会把
  * 上游图片代理回来并做域校验，直接 `<img src>` 会绕过后端的兜底与超时控制，
@@ -1972,7 +1972,7 @@ export function createGameConsoleMain({
 }
 
 /**
- * 游戏机（Switch / PlayStation）状态与指令（0.8.4 `game-console-state`）。
+ * 游戏机（Switch / PlayStation）状态与指令（`game-console-state`）。
  *
  * 两类主机在 HA 里的形态完全不同：
  * - `playstation`：`media_player.*`，靠 `state` + `supported_features` 位图；

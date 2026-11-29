@@ -1,20 +1,20 @@
 /**
- * 自定义静态 GLB 装饰的**客户端库**（0.8.9「我的装饰」）。
+ * 自定义静态 GLB 装饰的**客户端库**（「自定义」）。
  *
  * 只负责「跟后端模型库对话 + 把结果归一成渲染层认识的形状」，不碰 three：
  *
  * - 列表 / 上传 / 改名 / 删除，全部在 `onLibraryChanged` 之后重新拉列表（后端是唯一事实源）；
  * - 失败按 `apiErrorCode` 分派（`STUDIO3D_MODEL_TOO_LARGE` 要单独提示「文件太大」）；
  * - 上传走 `fetch` + `FormData`，**不用 XHR**：进度条不是必需品，而 XHR 会绕过
- *   统一 fetch 的 CSRF 注入（见 `services/api/csrf.ts`），写请求会 403。
+ * 统一 fetch 的 CSRF 注入（见 `services/api/csrf.ts`），写请求会 403。
  *
  * 三条必须保持的行为：
  *
  * 1. **删除是墓碑**：删除成功后本地立刻移除该条目，但**不**清理场景里的引用 ——
- *    那是保存时核对的事（`STUDIO3D_BINDING_CONFLICT`）。提前清引用会让用户
- *    「删了一个模型，工具柜里的另一件东西消失了」。
+ * 那是保存时核对的事（`STUDIO3D_BINDING_CONFLICT`）。提前清引用会让用户
+ * 「删了一个模型，工具柜里的另一件东西消失了」。
  * 2. **上限来自服务端**：`maxBytes` / `maxModels` 由列表接口返回，前端不写死 ——
- *    写死就会出现「前端放行、后端拒绝」。
+ * 写死就会出现「前端放行、后端拒绝」。
  * 3. **失败不静默**：每个错误都带回可展示文案（优先用后端 `message`）。
  */
 
@@ -45,8 +45,8 @@ export const EMPTY_UPLOAD_LIMITS: DecorationUploadLimits = Object.freeze({
 /**
  * 模型 id 形状（32 位小写 hex），与后端同一正则。
  *
- * 只校验**剥掉前缀之后**的部分：0.8.9 上游把 assetId 存成 `model:<hex32>`，
- * 本仓存裸 `<hex32>`。两种都要能读 —— 否则从 0.8.9 导入的户型里，
+ * 只校验**剥掉前缀之后**的部分：上游把 assetId 存成 `model:<hex32>`，
+ * 本仓存裸 `<hex32>`。两种都要能读 —— 否则从导入的户型里，
  * 装饰会因为正则不匹配被清成空 assetId（物件还在原位，但画不出来）。
  */
 export const DECORATION_ASSET_ID = /^[0-9a-f]{32}$/
@@ -104,7 +104,7 @@ function normalizeModel(raw: unknown): DecorationModel | null {
     .slice(0, DECORATION_NAME_LIMIT)
   return {
     assetId,
-    name: name || '我的装饰',
+    name: name || '自定义',
     bytes: Math.max(0, finiteNumber(source.bytes)),
     createdAt: finiteNumber(source.createdAt),
     builtin: source.builtin === true,
@@ -116,7 +116,7 @@ export function normalizeDecorationLibrary(raw: unknown): DecorationLibraryState
   const source = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const models: DecorationModel[] = []
   const seen = new Set<string>()
-  // `items` 是 0.8.9 上游键名，`models` 是本仓既有约定：两者任一都要能读。
+  // `items` 是上游键名，`models` 是本仓既有约定：两者任一都要能读。
   const rawModels = Array.isArray(source.models) ? source.models : Array.isArray(source.items) ? source.items : []
   for (const candidate of rawModels) {
     const model = normalizeModel(candidate)
@@ -226,7 +226,7 @@ export function decorationToItem(model: DecorationModel, id: string): Record<str
   }
 }
 
-/** 装饰库的用户文案（0.8.9 `studio-user-decorations.js`）；与 `ui/decoration-library.ts` 共用同一份。 */
+/** 装饰库的用户文案（`studio-user-decorations.js`）；与 `ui/decoration-library.ts` 共用同一份。 */
 export const DECORATION_COPY = Object.freeze({
   uploadIdle: '上传一个 GLB 后，即可将它放进户型。',
   uploading: '正在上传并校验 GLB…',
@@ -236,9 +236,9 @@ export const DECORATION_COPY = Object.freeze({
   deleted: '已删除模型。',
   noMatch: '没有匹配的装饰模型。',
   loadFailed: '装饰模型加载失败，请重新尝试或检查 GLB 文件。',
-  uploadUnconfirmed: '无法确认上传结果。请检查网络后重新打开「我的装饰」查看。',
-  deleteUnconfirmed: '无法确认删除结果。请检查网络后重新打开「我的装饰」查看。',
-  readFailed: '无法读取装饰模型。请检查网络后重新打开「我的装饰」。',
+  uploadUnconfirmed: '无法确认上传结果。请检查网络后重新打开「自定义」查看。',
+  deleteUnconfirmed: '无法确认删除结果。请检查网络后重新打开「自定义」查看。',
+  readFailed: '无法读取装饰模型。请检查网络后重新打开「自定义」。',
   pixelUnit: '像素',
   uploadLimitTail: '字节）。请缩小贴图或简化网格后重新导出。',
   stillReferenced: '该模型仍在',

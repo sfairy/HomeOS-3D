@@ -35,9 +35,9 @@
 /*
  * .viewport-stage：画布的语义包裹层，始终 display:contents（不产生盒子）。
  *
- * 历史上这里承担过「缩放下限触底后由外层滚动」的舞台职责（尺寸 = 设计稿 × 缩放比，
- * overflow:hidden 裁掉 transform 未缩小的布局盒）。现在策略改为「始终完整显示」：
- * 缩放比恒为 contain 比，画布永远落在视口内，不再有滚动，舞台只保留占位语义。
+ * 不要再让它承担「缩放下限触底后由外层滚动」的舞台职责（尺寸 = 设计稿 × 缩放比、
+ * overflow:hidden 裁掉未缩小的布局盒）。缩放策略是「始终完整显示」：缩放比恒为 contain 比，
+ * 画布永远落在视口内，不再有滚动，舞台只保留占位语义。
  */
 .viewport-stage {
   display: contents;
@@ -108,25 +108,6 @@
   overflow: hidden;
 }
 
-/**
- * 缩放态才把壳层提升为布局断点容器（`hos-canvas`）。
- *
- * 为什么必须用 `@container` 而不是 `@media`：`@media` 读的是**真实窗口宽度**，而画布
- * 可能比窗口宽得多（1280px 窗口 + 1366 设计基准 → 画布 1638；1920px 窗口 → 画布 1820）。
- * 用窗口宽度决策会让宽画布套用「平板/手机」规则 —— 顶栏文字被隐藏、操作区被裁。
- * 容器宽度就是画布宽度，断点才对得上实际布局盒。
- *
- * 为什么只在 `.app-shell--scaling` 上声明，而不是整个 `.app-shell`：
- * `container-type` 会引入布局包含块，把壳内 `position: fixed` 的后代从「相对视口」
- * 改成「相对壳层」。缩放态本来就有 transform（同样是包含块），行为不变；
- * 但流式态壳层可能在大屏居中留边，加了会让遮罩/弹窗只盖住中间那块。
- * 流式态因此不声明容器 —— 查询自然上溯到 `body` 上的同名容器（宽 = 窗口宽），
- * 与迁移前的 `@media` 完全等价。
- *
- * 为什么容器挂在壳层而不是 `__content`：大量响应式规则作用于 Teleport 到
- * `#teleport-target` 的弹窗/抽屉，而它是 `__content` 的**兄弟**节点，只有共同祖先
- * 才能覆盖到。
- */
 .app-shell--scaling {
   container-type: inline-size;
   container-name: hos-canvas;
@@ -180,18 +161,6 @@
   z-index: var(--z-shell-overlay);
 }
 
-/**
- * 两个容器必须分层，不能同 z。
- *
- * 壳里同时存在 `#teleport-target`（本文件渲染，`__content` **之前**）与 MainLayout 的
- * `.teleport-target`（`__content` **之内、之后**）。两者原先都是 `--z-shell-overlay`，
- * 同值时 DOM 更靠后的内层容器恒赢 —— 于是「设备组弹窗 / 门铃 / 设置锁 / 管家面板」
- * 会盖住它们自己触发的确认框、输入框与媒体全屏（这些挂在 `#teleport-target`）。
- *
- * 确认类必须永远在最上面，所以用 id 选择器把外容器单独提到 `--z-shell-modal`。
- * 内层容器保持 `--z-shell-overlay`（高于路由内最高档，低于本档）。
- * 容器都是 pointer-events:none，抬高不会拦截下层点击。
- */
 #teleport-target {
   z-index: var(--z-shell-modal);
 }
@@ -224,11 +193,6 @@
   z-index: var(--z-overlay);
 }
 
-/**
- * 缩放壳内：fixed 相对 transform 根定位时，部分浏览器会把未显式 absolute 化的
- * 全屏遮罩算成「内容尺寸」贴在左上角。与 .hos-modal-root 同样改为 absolute，
- * 铺满 .teleport-target（inset:0）后再用 flex/grid 居中面板。
- */
 #teleport-target > .hos-modal-root,
 .teleport-target > .hos-modal-root,
 #teleport-target > .saw-overlay,

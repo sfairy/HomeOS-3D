@@ -560,10 +560,6 @@
   opacity: 1;
 }
 
-/* `.widget-config-studio` 的基础布局（flex/gap/padding）真源在 layout-panels.css，
-   本文件只保留 `.afh-card` 内的内边距变体。原先这里又写一份 gap:10px / padding:0 12px 12px，
-   与真源 gap:12px / padding:4px 4px 8px 互抢，取决于先打开哪个面板。 */
-
 .widget-config-studio__surface {
   padding: 14px;
   min-height: 0;

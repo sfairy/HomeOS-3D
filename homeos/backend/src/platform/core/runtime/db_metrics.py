@@ -28,14 +28,6 @@ from typing import Any
 
 logger = logging.getLogger("homeos.db_metrics")
 
-# 数据库查询计数 + 慢查询（Phase 0 观测）：
-# - 计数按语句首关键字分 select / write / other；
-# - 每条语句记一次耗时，超过阈值的单独计数并打一条 WARNING（可被运维脚本解析）。
-#
-# 为什么不用一把全局锁：``before_cursor_execute`` 落在**每一条** SQL 上，写线程与
-# HTTP 线程池会在这把锁上互相争用；而计数本身只需要「最终能加总」。因此改成每线程
-# 一个累加桶（SQLAlchemy 的线程池是固定规模，登记表有上限，超出上限的临时线程不计数，
-# 避免登记表无界增长）。``get_db_query_counts()`` 负责跨线程求和。
 _db_local = threading.local()
 _db_registry_lock = threading.Lock()
 _db_thread_counters: list[dict[str, int]] = []

@@ -119,12 +119,11 @@ function floorNodeOf(runtime: StudioAppRuntime) {
 /**
  * 楼层坐标系读取器。
  *
- * **不做跨帧缓存**（与 0.8.7 `jl()` 一致：它每次现算 origin 与 `matrixWorld`）。
- * 曾经的缓存键是 `楼层:模式:sceneRevisionCount`，但编辑器里 `sceneRevisionCount`
- * 只在嵌入舞台递增，从不变化 —— 于是「绘制空间 / 移动墙体」改变模型包围盒中心
- * （`sceneModelOrigin`）之后，缓存的 origin 仍是旧值：灯位圆点、旋转环、高度手柄
- * 与拾取框整体偏移 `Δorigin / ppm`，而且再也不会自愈。全楼视图里楼层组的
- * `matrixWorld` 会被总览叠层动画连续改写，缓存同样会留下旧矩阵。
+ * **不做跨帧缓存**（与 `jl` 一致：它每次现算 origin 与 `matrixWorld`）。
+ * 缓存一帧就会过期：`sceneRevisionCount` 只在嵌入舞台递增，编辑器里从不变化，而
+ * 「绘制空间 / 移动墙体」会改变模型包围盒中心（`sceneModelOrigin`）。旧 origin 会让
+ * 灯位圆点、旋转环、高度手柄与拾取框整体偏移 `Δorigin / ppm`，且不会自愈。
+ * 全楼视图里楼层组的 `matrixWorld` 又被总览叠层动画连续改写，同样不能缓存。
  */
 export function createFrameReader(runtime: StudioAppRuntime): { frame: () => FloorFrame; clear: () => void } {
   const clear = (): void => {
@@ -231,7 +230,7 @@ function createItemHeightBoundsReader(runtime: StudioAppRuntime, liveObject: (id
  * 只认「模型包围盒」的高度范围：拿不到对象时返回 `exact:false` 的占位（`min = max = elevation`）。
  *
  * 与 `heightBoundsOf` 的差别：后者会用 `elevation + height` 合成一个「可信」范围供手柄使用；
- * 而清单与重叠浮层的文案要区分「真实几何」与「元数据」—— 0.8.7 `Ii()` 在模型缓存缺失时
+ * 而清单与重叠浮层的文案要区分「真实几何」与「元数据」—— `Ii` 在模型缓存缺失时
  * 就是 `{min: elevation, max: elevation, exact: false}`，于是行文案回落到类型化离地字段。
  */
 export function exactHeightBoundsOf(
@@ -274,13 +273,13 @@ export function sceneHeightBoundsOf(
 }
 
 /**
- * 叠层坐标系尺寸（**布局像素**，不是 `getBoundingClientRect()` 的视觉像素）。
+ * 叠层坐标系尺寸（**布局像素**，不是 `getBoundingClientRect` 的视觉像素）。
  *
- * 开启「整页等比缩放」时 `.app-shell` 带 `transform: scale(0.75)` 之类：画布布局宽仍是
+ * 开启「整页等比缩放」时 `.app-shell` 带 `transform: scale(5)` 之类：画布布局宽仍是
  * 1366，视觉宽只有 ~1025。叠层 SVG 是宿主的绝对定位子元素，`viewBox` 也按
  * `clientWidth/Height` 写，所以叠层坐标必须是布局像素 —— 用 `rect.width` 算投影，
- * 圆点会被压到 0.75 倍并整体往左上挤（本次的偏移就是这么来的）。
- * 0.8.7 的 `so()` 同样取 `#preview-3d.clientWidth / clientHeight`；尺寸为 0 时返回 null。
+ * 圆点会被压到 5 倍并整体往左上挤（本次的偏移就是这么来的）。
+ * `so` 同样取 `#preview-3d.clientWidth / clientHeight`；尺寸为 0 时返回 null。
  */
 function overlaySizeOf(element: HTMLElement | HTMLCanvasElement): { width: number; height: number } | null {
   const width = element.clientWidth
@@ -335,7 +334,7 @@ function createCameraApi(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, h
       camera.updateMatrixWorld?.()
       screenPoint.set(world.x, world.y, world.z)
       const projected = screenPoint.project(camera)
-      // 与 0.8.7 的投影谓词一致：NDC 的 z 出 [-1,1] 说明点在相机后方 / 远裁面外，
+      // 与投影谓词一致：NDC 的 z 出 [-1,1] 说明点在相机后方 / 远裁面外，
       // 投出来的是镜像坐标，必须丢弃，否则灯位圆点会「跑到户型背后」。
       if (!Number.isFinite(projected.x) || !Number.isFinite(projected.y) || projected.z < -1 || projected.z > 1)
         return null
@@ -622,7 +621,7 @@ function createTransformOptions({ runtime, geometry, selection }: OverlayOptionD
     selectedIds: selection.ids,
     select: selection.select,
     /**
-     * 单件落位：吸附优先，其次网格量化（0.8.7 `dS()`）。
+     * 单件落位：吸附优先，其次网格量化（`dS`）。
      *
      * 顺序不能反：先量化再吸附会让「贴墙」永远差半步（量化把物件推离墙面），
      * 上游同样是「吸附命中就用吸附结果，未命中才量化」。
@@ -688,7 +687,7 @@ function createElevationOptions({ runtime, geometry, selection, surfaceIndex }: 
     elevationTargets: (id: string, planX: number, planY: number, elevation: number): ElevationTarget[] =>
       elevationTargetsOf(runtime, geometry, (x, z) => surfaceIndex.surfaceAt(x, z), id, planX, planY, elevation),
     elevationTolerance: () => {
-      // 容差是「屏幕上 13px 对应多少米」，且必须是**竖直**方向的像素/米（0.8.7 `gS()`）：
+      // 容差是「屏幕上 13px 对应多少米」，且必须是**竖直**方向的像素/米（`gS`）：
       // 用相机右向算，俯视/侧视时吸附半径会与上游差好几倍。
       const snapTolerance = Number(runtime.appCtx.studioState.settings?.snapTolerance || 13)
       const id = selection.ids()[0]
@@ -738,12 +737,12 @@ export function orbitPointOf(runtime: StudioAppRuntime, geometry: Geometry, sele
   const item = id ? findItem(runtime, id) : null
   const plan = id ? planPointOf(runtime, id) : null
   if (!item || !plan) {
-    // 没有选中项时回落到场景中心（0.8.7 `rS()`）：拖动中也能看出「绕哪儿转」。
+    // 没有选中项时回落到场景中心（`rS`）：拖动中也能看出「绕哪儿转」。
     const bounds = runtime.getSceneContentBounds?.() as { center?: Vec3 } | null
     const projected = bounds?.center ? geometry.project(bounds.center) : null
     return projected ? { ...projected, label: '视图中心' } : null
   }
-  // 与灯带 gizmo 的锚点同源（0.8.7 `lS()` / `ec()`）：灯具在安装高度上，家具取包围盒中点。
+  // 与灯带 gizmo 的锚点同源（`lS` / `ec`）：灯具在安装高度上，家具取包围盒中点。
   // 两边取不同的高度，转视角时十字会和圆环明显错开。
   const elevation = isLightItem(item)
     ? Number(plan.elevation || 0)
@@ -801,9 +800,9 @@ export function modelPendingOf(runtime: StudioAppRuntime): boolean {
 /**
  * 竖直方向的屏幕像素/米：把世界点沿 **+Y** 推 1m 再投影。
  *
- * 离地吸附的容差必须用它（0.8.7 `gS()` 就是 `point + (0,1,0)`）：用相机右向算出来的
+ * 离地吸附的容差必须用它（`gS` 就是 `point + (0,1,0)`）：用相机右向算出来的
  * 是水平方向的尺度，俯视时两者相差数倍，吸附半径会明显偏小或偏大。
- * 而高度**手柄的臂长**用的是右向 px/m（上游 `fS()`），两者不能混用。
+ * 而高度**手柄的臂长**用的是右向 px/m（上游 `fS`），两者不能混用。
  */
 export function verticalScreenPixelsPerMeter(geometry: Geometry, world: Vec3): number {
   return projectedPixelsPerMeter(geometry.project, world, { x: world.x, y: world.y + 1, z: world.z })
@@ -843,7 +842,7 @@ function axisAvailableOf(runtime: StudioAppRuntime, geometry: Geometry, base: Ve
   return ray ? verticalRayParameter(ray, base) !== null : false
 }
 
-/** 是否可编辑：非舞台、未锁交互、模型就绪、在分类内 / 未隐藏 / 未锁定（0.8.7 `fS().editable`）。 */
+/** 是否可编辑：非舞台、未锁交互、模型就绪、在分类内 / 未隐藏 / 未锁定（`fS.editable`）。 */
 function editableOf(runtime: StudioAppRuntime, item: SceneObjectLike, modelPending: boolean): boolean {
   if (runtime.isEmbeddedStage || runtime.appCtx.isInteractionLocked || modelPending) return false
   return isItemEditable(runtime.appCtx, item)
@@ -854,7 +853,7 @@ function selectedSingleId(selectedIds: string[]): string | null {
 }
 
 /**
- * 离地手柄的类型 / 作用域门控（0.8.7 `fS()` 的前半段）。为什么单独成函数：这五条判定
+ * 离地手柄的类型 / 作用域门控（`fS` 的前半段）。为什么单独成函数：这五条判定
  * 是**并列的排除项**，摊在 `readOverlayState` 里会让主线淹没在条件里。
  *
  * 1. 必须在当前素材分类作用域内（`Or`）——「家居」分类下选中一盏灯不会有离地手柄；
@@ -871,7 +870,7 @@ function heightHandleAllowed(runtime: StudioAppRuntime, item: SceneObjectLike): 
   return isItemShown(runtime.appCtx, item)
 }
 
-/** 叠层读取状态（0.8.7 `fS()`）：`null` 表示不显示手柄。 */
+/** 叠层读取状态（`fS`）：`null` 表示不显示手柄。 */
 export function readOverlayState(
   runtime: StudioAppRuntime,
   geometry: Geometry,
@@ -886,7 +885,7 @@ export function readOverlayState(
   if (!heightHandleAllowed(runtime, item)) return null
   const bounds = geometry.itemHeightBounds(id)
   if (!bounds) return null
-  // 0.8.7 `fS()` 传 `top = true`：手柄锚在**顶面**，不是地面。
+  // `fS` 传 `top = true`：手柄锚在**顶面**，不是地面。
   // 锚在地面会让箭头从物件底部往上长，视觉上像是「从地板伸出来的一根杆」，
   // 而且抬到 3m 的吸顶灯手柄会贴在地面附近。
   const topPoint = geometry.toWorld(plan.x, plan.y, bounds.max)
@@ -906,7 +905,7 @@ export function readOverlayState(
     reason: modelPending ? '模型与灯光正在准备' : '',
     // 竖直轴锚点必须与被拖动的那个点同高（顶面），否则射线参数差会整体偏移。
     axisAvailable: axisAvailableOf(runtime, geometry, topPoint, true),
-    // 0.8.7 `editNumberText`：`String(Number(v.toFixed(6)))` —— `0` 显示成 `0 m`，
+    // `editNumberText`：`String(Number(v.toFixed(6)))` —— `0` 显示成 `0 m`，
     // 而不是 `0.00 m`；`0.54` 也不会被补成 `0.540`。
     text: `${meaning.label} ${editNumberText(plan.elevation)} m`,
     /** 离地手势的竖直轴锚点（底面中心）：拖动时 world Y 从 elevation 开始算。 */
@@ -961,7 +960,7 @@ export function elevationTargetsOf(
   return targets
 }
 
-/** 手势校验（0.8.7 `gw()` 的中文化）：层 / 选择 / 锁定 / 模型就绪。 */
+/** 手势校验（`gw` 的中文化）：层 / 选择 / 锁定 / 模型就绪。 */
 export function validateGestureOf(runtime: StudioAppRuntime, id: string): string | null {
   const item = findItem(runtime, id)
   if (!item) return '当前分类已变化，操作已取消'
@@ -1196,40 +1195,13 @@ export function createOverlayWatchdog(
   }
 }
 
-/**
- * 3D 视口内的编辑叠层（0.8.7 `createEditor3DOverlay` 的对应实现）。
- *
- * 变更清单的原话是「可直接在 3D 画面中移动、旋转物件和调整离地高度」。落地方式是
- * **在画布上加一层 DOM 叠层 + 指针手势**，而不是往 WebGL 里塞 gizmo：
- * 手柄要显示数值、要能聚焦、要跟随 DPI 缩放，DOM 做这些比在 canvas 里画便宜得多。
- *
- * 与 OrbitControls 的关系是这个模块最需要小心的地方（0.8.7 同）：
- * - 画布上的**左键按下** → 只记下按下点并亮中心十字，不改选择、不拦截事件，OrbitControls 照常转视角；
- * - 左键**抬起且位移 < 4px** → 才算一次点击：用抬起位置拾取，命中就选中、点空白才取消选择；
- * - 物件的位置 / 旋转 / 离地只走手柄（`button.editor-height-arrow` 与灯带 gizmo 的圆环箭头），
- *   不靠「拖物件本体」——否则同一次左键拖动既想转视角又想搬东西。
- *
- * 「按下不改选择、松开才算点击」不是细节：0.8.7 的拾取监听挂在 `renderer.domElement`
- * 的 **pointerup** 上，且要求位移 < 4px。若改成 pointerdown 立刻判定，按住拖动转个视角、
- * 或点到宿主里的基础光面板 / 切换条，都会把选中项连同离地箭头、旋转环一起清掉 ——
- * 相机还能转（灯位圆点跟着走），但 gizmo 已经没了，看起来就是「坐标系不跟随」。
- *
- * 手势状态机在 `interaction/editor-3d-drag.ts`，几何在 `editor-3d-gesture.ts`；
- * 这里只负责 DOM、事件注册与手柄定位。
- *
- * DOM 契约与 0.8.7 **完全一致**，只有四个节点：
- * `button.editor-height-arrow`（内含 `span.editor-height-arrow-shape`）、
- * `span.editor-height-value`、`div.editor-orbit-marker`、`span.editor-orbit-caption`。
- * 本项目的旋转手柄与物件信息标签已按上游删除。
- */
-
-/** 中心十字在「没有选中项 / 拖动中」时的展示时长（0.8.7 的 1400ms）。 */
+/** 中心十字在「没有选中项 / 拖动中」时的展示时长（1400ms）。 */
 const ORBIT_MARKER_DURATION_MS = 1400
 /** 标签相对锚点的首选偏移（像素，与上游 `+12 / +5` 一致）。 */
 const LABEL_OFFSET_X = 12
 const LABEL_OFFSET_Y = 5
 
-/** 叠层读取的状态（0.8.7 `fS()` 的返回值）。 */
+/** 叠层读取的状态（`fS` 的返回值）。 */
 export interface EditorOverlayRead {
   item: unknown
   /** 物件（顶面）中心的世界坐标。 */
@@ -1269,10 +1241,10 @@ export interface Editor3DOverlayOptions extends DragControllerOptions {
   select: (pick: EditorPick | null, additive: boolean) => void
   /** 当前是否允许在 3D 视口里编辑（例如嵌入舞台只读）。 */
   isEditable: () => boolean
-  /** 双击聚焦物件（0.8.7 双击 = 把相机对准它）。 */
+  /** 双击聚焦物件（双击 = 把相机对准它）。 */
   focusItem?: (id: string) => void
   /**
-   * 拖动期间的「中心十字」锚点（0.8.7 `orbitPoint`）：返回屏幕坐标与文案。
+   * 拖动期间的「中心十字」锚点（`orbitPoint`）：返回屏幕坐标与文案。
    * 未提供或不返回时隐藏；文案由调用方区分「物件中心 / 光源中心 / 视图中心」。
    */
   orbitPoint?: () => { x: number; y: number; label: string } | null
@@ -1295,9 +1267,9 @@ export interface Editor3DOverlay {
 /** 叠层的 DOM 句柄（与上游四个节点一一对应）。 */
 interface OverlayDom {
   root: HTMLElement
-  /** 0.8.7 契约：`button.editor-height-arrow`（内部 `span.editor-height-arrow-shape`）。 */
+  /** 契约：`button.editor-height-arrow`（内部 `span.editor-height-arrow-shape`）。 */
   heightArrow: HTMLButtonElement
-  /** 0.8.7 契约：`span.editor-height-value`（离地数值，独立于按钮）。 */
+  /** 契约：`span.editor-height-value`（离地数值，独立于按钮）。 */
   heightValue: HTMLElement
   orbitMarker: HTMLElement
   orbitCaption: HTMLElement
@@ -1308,7 +1280,7 @@ function createOverlayDom(documentNode: Document, host: HTMLElement): OverlayDom
   root.className = 'editor-3d-overlay'
   root.setAttribute('aria-hidden', 'true')
 
-  // 高度箭头：0.8.7 用「按钮 + 内部形状」而不是一个圆点 —— 形状是竖条，
+  // 高度箭头：用「按钮 + 内部形状」而不是一个圆点 —— 形状是竖条，
   // 长度由 `--editor-height-length` 控制，方向由 `--editor-height-angle` 控制。
   const heightArrow = documentNode.createElement('button')
   heightArrow.type = 'button'
@@ -1340,7 +1312,7 @@ function createOverlayDom(documentNode: Document, host: HTMLElement): OverlayDom
 }
 
 function placeHandle(element: HTMLElement, x: number, y: number): void {
-  // 不取整：0.8.7 直接写 `style.left = screen.x + 'px'`。取整会让手柄 / 数值牌
+  // 不取整：直接写 `style.left = screen.x + 'px'`。取整会让手柄 / 数值牌
   // 只能按 1px 台阶跳动，相机连续旋转时与圆环（0.1px 精度）不同步，看起来在抖。
   element.style.left = `${Number.isFinite(x) ? x : 0}px`
   element.style.top = `${Number.isFinite(y) ? y : 0}px`
@@ -1523,7 +1495,7 @@ interface OverlayHandlers {
  * 这次 pointerdown 是否应该走 3D 编辑：
  * 必须可编辑、左键、无修饰键，且**点在画布本身**（不是宿主的其它子节点）。
  *
- * 为什么必须限定画布：0.8.7 的拾取监听挂在 `renderer.domElement` 上，而这里的宿主
+ * 为什么必须限定画布：拾取监听挂在 `renderer.domElement` 上，而这里的宿主
  * `#preview-3d` 里还有基础光调节面板、工作区切换条等可点节点。只判「不是叠层」的话，
  * 点一下这些面板就会被当成「点了空白」→ 取消选中 → 旋转环与离地箭头一起消失。
  *
@@ -1538,7 +1510,7 @@ function isPrimaryPointer(disposed: boolean, options: Editor3DOverlayOptions, ev
   return !(event.target as Element | null)?.closest?.('.editor-3d-overlay, .editor-light-toolbar, .editor-light-gizmo')
 }
 
-/** 按下到抬起位移小于该值才算「点击」而不是拖动转视角（0.8.7 `_0x13b494` 的 4px）。 */
+/** 按下到抬起位移小于该值才算「点击」而不是拖动转视角（`_0x13b494` 的 4px）。 */
 const PICK_CLICK_MAX_TRAVEL_PX = 4
 
 function createHandlers(
@@ -1549,14 +1521,14 @@ function createHandlers(
   showOrbit: () => void,
 ): OverlayHandlers {
   /**
-   * 按下画布时的位置。0.8.7 只在这里记一笔，真正的选择判定放到 pointerup ——
+   * 按下画布时的位置。只在这里记一笔，真正的选择判定放到 pointerup ——
    * 「按一下就清选中」和「转个视角就清选中」是同一个 bug 的两种表现。
    */
   let press: { pointerId: number; clientX: number; clientY: number; shiftKey: boolean } | null = null
 
   const pointerDown = (event: PointerEvent): void => {
     if (!isPrimaryPointer(isDisposed(), options, event)) return
-    // 0.8.7 `_0x5a64c7`：按下画布只记一笔并且亮中心十字（1.4s 后自己收），
+    // `_0x5a64c7`：按下画布只记一笔并且亮中心十字（1.4s 后自己收），
     // **不拾取、不改选中、不 stopPropagation** —— 左键按下必须留给 OrbitControls 转视角。
     // 一旦在这里 stopPropagation，相机就再也转不动：灯位圆点由渲染钩子驱动仍会跟着相机走，
     // 而 gizmo 依赖的选中/手势被打断，表现出来就是「灯在动、坐标系不动」。
@@ -1576,12 +1548,12 @@ function createHandlers(
     const started = press
     press = null
     if (!started || started.pointerId !== event.pointerId) return
-    // 拖动 / 取消（pointercancel）不是点击：0.8.7 同样只在「按下→抬起 < 4px」时拾取。
+    // 拖动 / 取消（pointercancel）不是点击：同样只在「按下→抬起 < 4px」时拾取。
     if (event.type === 'pointercancel' || dragging) return
     if (isDisposed() || !options.isEditable()) return
     const travel = Math.hypot(event.clientX - started.clientX, event.clientY - started.clientY)
     if (travel >= PICK_CLICK_MAX_TRAVEL_PX) return
-    // 0.8.7 `_0x13b494`：用**抬起位置**重新拾取；点空白才取消选择。
+    // `_0x13b494`：用**抬起位置**重新拾取；点空白才取消选择。
     const pick = options.pickAt(event.clientX, event.clientY)
     options.select(pick, started.shiftKey)
   }
@@ -1635,7 +1607,7 @@ export function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3D
   const drag = createDragController(options)
   let disposed = false
   const state = { orbitUntil: 0, previous: new Map<string, { x: number; y: number }>() }
-  /** 中心十字的收起计时器（0.8.7 `_0x78bea4`）。 */
+  /** 中心十字的收起计时器（`_0x78bea4`）。 */
   let orbitTimer: ReturnType<typeof setTimeout> | null = null
   /**
    * 叠层重排不能让手势中断：这里在事件处理里同步跑，抛错会把同一次 pointerdown 的
@@ -1649,7 +1621,7 @@ export function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3D
     }
   }
   /**
-   * 亮中心十字：**立即重排一次**，1.4s 后再重排收起（0.8.7 `_0x78bea4` 的定时器）。
+   * 亮中心十字：**立即重排一次**，1.4s 后再重排收起（`_0x78bea4` 的定时器）。
    *
    * 只写 `orbitUntil` 而不重排的话，相机不动就没有下一帧 —— 用户按下画布后
    * 十字要等到下一次相机变化才出现，看起来像「没反应」。
@@ -1675,7 +1647,7 @@ export function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3D
    * OrbitControls 的 pointerdown 注册在画布上；同一个元素上的监听按注册顺序触发，
    * 它是先注册的，挂在画布上就抢不到。宿主是画布的祖先，捕获阶段一定先跑 ——
    * 这里只做「记下按下点 / 亮中心十字」，不拦截事件，所以左键拖动仍然是转视角
-   * （0.8.7 的拾取同样发生在 pointerup，且挂在 `renderer.domElement` 上）。
+   * （拾取同样发生在 pointerup，且挂在 `renderer.domElement` 上）。
    */
   options.host.addEventListener('pointerdown', handlers.pointerDown, { capture: true })
   window.addEventListener('pointermove', drag.move)
@@ -1770,17 +1742,17 @@ function releasePointer(canvas: HTMLElement, pointerId: number): void {
 }
 
 /**
- * 3D 视口编辑的装配层（0.8.7 `studio-app.js` 里 `createEditor3DOverlay({...})` 调用点的对应实现）。
+ * 3D 视口编辑的装配层（`studio-app.js` 里 `createEditor3DOverlay({...})` 调用点的对应实现）。
  *
  * 职责边界刻意分开：
- * - `interaction/editor-picking.ts`        拾取（实例合批 / 祖先 tag / 包围盒回退）
- * - `interaction/editor-3d-gesture.ts`     几何（射线 / 平面 / 吸附）
- * - `ui/editor-3d-geometry.ts`             世界坐标换算（含楼层矩阵）
- * - `ui/editor-3d-selection.ts`            选中桥与场景索引
- * - `ui/editor-3d-overlay-state.ts`        叠层读取状态 / 离地目标 / 手势校验
- * - `ui/editor-3d-overlay.ts`              状态机与 DOM
- * - `ui/editor-3d-overlay-options.ts`      叠层选项装配
- * - `ui/editor-light-toolbar-options.ts`   灯带工具条选项装配
+ * - `interaction/editor-picking.ts` 拾取（实例合批 / 祖先 tag / 包围盒回退）
+ * - `interaction/editor-3d-gesture.ts` 几何（射线 / 平面 / 吸附）
+ * - `ui/editor-3d-geometry.ts` 世界坐标换算（含楼层矩阵）
+ * - `ui/editor-3d-selection.ts` 选中桥与场景索引
+ * - `ui/editor-3d-overlay-state.ts` 叠层读取状态 / 离地目标 / 手势校验
+ * - `ui/editor-3d-overlay.ts` 状态机与 DOM
+ * - `ui/editor-3d-overlay-options.ts` 叠层选项装配
+ * - `ui/editor-light-toolbar-options.ts` 灯带工具条选项装配
  *
  * 本文件只剩「事务 + 绑定生命周期」：不含算法，也不含回调拼装。
  */
@@ -1823,7 +1795,7 @@ export function cancelEditor3D(appCtx: object): void {
 }
 
 /**
- * 灯带高度变化的强度补偿（0.8.7 `lightHeightResponse`）。
+ * 灯带高度变化的强度补偿（`lightHeightResponse`）。
  *
  * 面光源越靠近被照面越亮是物理事实，但编辑时用户调的是「离地高度」，不是亮度：
  * 不补偿的话抬高 30cm 会让墙上的光斑突然消失。这里按高度比缩放强度，
@@ -1885,7 +1857,7 @@ function emptyBinding(): Editor3DBinding {
 /**
  * 是否有 3D 拖动手势进行中。
  *
- * 平面标尺用它决定是否整层收起（0.8.7 `nS()` 的 `On`）：拖动物件时标尺压在
+ * 平面标尺用它决定是否整层收起（`nS` 的 `On`）：拖动物件时标尺压在
  * 手柄上会既看不清读数、也点不到手柄。
  */
 export function isEditor3DGestureActive(appCtx: object): boolean {

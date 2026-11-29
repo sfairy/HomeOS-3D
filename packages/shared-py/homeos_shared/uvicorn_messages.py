@@ -1,27 +1,3 @@
-"""uvicorn 自身文案的中文化（两侧共用一份）。
-
-uvicorn 的启动 / 关闭行是**英文**且格式与后端自己的日志不同 —— 它那套 handler 由
-``uvicorn.config.LOGGING_CONFIG`` 装配，样式是 ``INFO:     Started server process [12]``：
-没有时间戳、没有进程身份，混在 ``2026-10-17 09:12:33,819 INFO    src | …`` 之间读起来
-像两个人的日志拼在一起。主应用的做法是**接管 uvicorn 的日志器**（见 ``platform/core/log.py``），
-把这几行翻成中文并纳入自家格式；商店侧此前没有对应物，于是同一台机器上两个服务的启动日志
-风格不一致，排障时要分别认两套。
-
-本模块只放**两侧逐字需要一致**的部分：英文文案 → 中文的规则表，以及 uvicorn 日志器名 →
-中文展示名。装配方式（handler、格式、颜色、进程身份）各后端自定，故不在此处。
-
-WebSocket 的握手行也在这里翻译：uvicorn 把它写进 ``uvicorn.error``（不是 ``uvicorn.access``），
-形如 ``127.0.0.1:50380 - "WebSocket /api/v1/ws/runtime" [accepted]``。它既没有中文，
-也不属于 ``http_access_log`` 能识别的 ``"GET /x" 200`` 形态，所以只能靠文案规则处理；
-重复握手行的折叠另见 ``http_access_log.install_websocket_handshake_log_filter``。
-
-为什么要共享而不是各写一份：规则表是**跟着 uvicorn 版本走**的（``Uvicorn running on
-<addr> (Press CTRL+C to quit)`` 这类字符串在 uvicorn 升级时会被改写）。两份副本的代价是
-「一边翻成中文、另一边还在打英文原文」，而这正是启动日志最需要一眼看懂的时刻。
-
-匹配策略是**尽力而为**：未命中任何规则的文案原样输出，绝不吞行 —— 过滤掉未知格式的日志
-比留一行英文更糟（uvicorn 换了措辞，翻译不生效只是不好看；丢日志是信息缺失）。
-"""
 from __future__ import annotations
 
 import re

@@ -510,8 +510,6 @@
   max-height: 0;
   overflow: hidden;
   opacity: 0;
-  /* 展开/收起靠 max-height 过渡：`max-height`、`margin`、`padding` 必须显式列出，
-     原先写 `all` 顺带覆盖了它们；换成显式表后漏掉就会出现「瞬间跳开」。 */
   transition:
     max-height 0.25s ease,
     opacity 0.2s ease,
@@ -536,8 +534,6 @@
   border-color: rgba(10, 132, 255, 0.1);
 }
 
-/* 实体清单里的小胶囊（批量勾选状态）。原先写在 settings-layout.css，
-   但它只被 SettingsSecurityModes* 使用，属于本文件的组件样式。 */
 .sp-check-chip {
   font-size: var(--set-fs-caption);
   font-family: "SF Mono", "Fira Code", monospace;

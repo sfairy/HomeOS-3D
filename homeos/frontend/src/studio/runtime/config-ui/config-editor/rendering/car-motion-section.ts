@@ -1,32 +1,32 @@
 /**
- * 车辆「在家 / 离家」与「四门两舱」的配置段（0.9.0）。
+ * 车辆「在家 / 离家」与「四门两舱」的配置段。
  *
  * ## 为什么要有「状态值」这一层
  *
  * `person` / `device_tracker` 回报的是 `home` / `not_home`，`input_select`
- * 更是任意文案；用户只能枚举「哪些算在家」。留空时按 0.9.0 的内置词表自动识别
+ * 更是任意文案；用户只能枚举「哪些算在家」。留空时按内置词表自动识别
  * （`在家` / `at home` / `home` …），这是绝大多数用户的用法；只有填了才逐值精确匹配。
  *
- * ## 0.9.0 的 DOM 结构（实测）
+ * ## DOM 结构（实测）
  *
  * 「车辆状态」「车辆开合」两个 `section` 里，每个可折叠项都是一条
  * `<details class="i3d-vehicle-state" data-vehicle-state="…">`：
  *
  * ```html
  * <details class="i3d-vehicle-state" data-vehicle-state="presence">
- *   <summary>车辆在家 / 离家（可选）</summary>
- *   <div class="i3d-vehicle-state-body">
- *     <label><span>在家 / 离家实体</span>…</label>
- *     <div class="i3d-vehicle-state-fields">
- *       <div class="i3d-vehicle-state-field"><label>在家的状态值</label><textarea/><button class="i3d-vehicle-state-use-current">…</button></div>
- *     </div>
- *     <dl class="i3d-vehicle-state-reading"><div><dt>HA 当前值：</dt><dd>…</dd></div></dl>
- *     <p class="i3d-note">…</p>
- *   </div>
+ * <summary>车辆在家 / 离家（可选）</summary>
+ * <div class="i3d-vehicle-state-body">
+ * <label><span>在家 / 离家实体</span>…</label>
+ * <div class="i3d-vehicle-state-fields">
+ * <div class="i3d-vehicle-state-field"><label>在家的状态值</label><textarea/><button class="i3d-vehicle-state-use-current">…</button></div>
+ * </div>
+ * <dl class="i3d-vehicle-state-reading"><div><dt>HA 当前值：</dt><dd>…</dd></div></dl>
+ * <p class="i3d-note">…</p>
+ * </div>
  * </details>
  * ```
  *
- * 这些类名不是装饰：0.9.0 的 22 条 `.i3d-vehicle-state*` 样式全部挂在它们上面，
+ * 这些类名不是装饰： 22 条 `.i3d-vehicle-state*` 样式全部挂在它们上面，
  * 少了任何一个都会退回默认排版（行距、折叠标题、读数框全都不一样）。
  */
 
@@ -114,7 +114,7 @@ export function carOpeningHint(rawState: string, isOpen: boolean | null): string
   )
 }
 
-/** 更换 / 解绑车辆设备时的清空提示（0.9.0 原文）。 */
+/** 更换 / 解绑车辆设备时的清空提示（原文）。 */
 export const CAR_REBIND_WARNING =
   '更换或解绑设备将清空车辆状态、在家 / 离家、胎压和原设备附加功能绑定，胎压样式保留。其他关联设备的弹窗功能保留。取消保留原配置，保存后生效。'
 
@@ -176,7 +176,7 @@ function readRawState(deps: CarMotionSectionDeps, entityId: string): string {
 }
 
 /**
- * 一条「状态值」输入（0.9.0 `.i3d-vehicle-state-field`）。
+ * 一条「状态值」输入（`.i3d-vehicle-state-field`）。
  *
  * 多行文本 + 右上角的「把当前值加入」：把手头看到的 HA 原始值一键拼进去，
  * 比让用户回 HA 抄一遍再手打安全得多（拼错一个字符就是「未匹配」）。
@@ -211,7 +211,7 @@ function createStateValueField(
   return fieldElement
 }
 
-/** 读数框（0.9.0 `.i3d-vehicle-state-reading`）：`dt` 是标签、`dd` 是值。 */
+/** 读数框（`.i3d-vehicle-state-reading`）：`dt` 是标签、`dd` 是值。 */
 function createReadingList(deps: CarMotionSectionDeps, entries: ReadonlyArray<readonly [string, string]>): HTMLElement {
   const readingList = deps.createElement('dl', 'i3d-vehicle-state-reading')
   for (const [readingLabel, readingValue] of entries) {
@@ -234,7 +234,7 @@ function createVehicleStateBlock(
   const detailsElement = deps.createElement('details', 'i3d-vehicle-state'),
     bodyElement = deps.createElement('div', 'i3d-vehicle-state-body'),
     summaryElement = deps.createElement('summary', '', summaryText)
-  // 折叠标题右侧显示已绑定实体的名字（0.9.0 的 `.i3d-vehicle-state-bound`）：
+  // 折叠标题右侧显示已绑定实体的名字（`.i3d-vehicle-state-bound`）：
   // 六个开合件的标题都只写「左前门」，不显示绑了谁，展开前无法确认是否配错。
   if (boundLabel) summaryElement.append(deps.createElement('span', 'i3d-vehicle-state-bound', ' · ' + boundLabel))
   detailsElement.dataset.vehicleState = stateKey
@@ -246,10 +246,10 @@ function createVehicleStateBlock(
 }
 
 /**
- * 「车辆在家 / 离家」块（0.9.0 `data-vehicle-state="presence"`）。
+ * 「车辆在家 / 离家」块（`data-vehicle-state="presence"`）。
  *
  * 由 `panel-assembly` 追加进「车辆状态」分区（与「车辆充电」同级），
- * 不单独成一个分区 —— 0.9.0 实测就是这么排的。
+ * 不单独成一个分区 —— 实测就是这么排的。
  */
 export function renderCarPresenceBlock(deps: CarMotionSectionDeps): HTMLElement {
   const { item } = deps,
@@ -448,7 +448,7 @@ export function renderCarOpeningSection(deps: CarMotionSectionDeps): HTMLElement
 /**
  * 兼容入口：返回 `[在家 / 离家块, 车辆开合分区]`。
  *
- * 调用方要么按 0.9.0 的顺序把块塞进「车辆状态」分区（推荐，`panel-assembly` 就是
+ * 调用方要么按顺序把块塞进「车辆状态」分区（推荐，`panel-assembly` 就是
  * 这么做的），要么整体 append；两种都不会漏样式。
  */
 export function renderCarMotionSections(deps: CarMotionSectionDeps): HTMLElement[] {

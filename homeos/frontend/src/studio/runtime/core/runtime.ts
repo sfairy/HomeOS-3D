@@ -91,7 +91,7 @@ const BREADCRUMB_CODE_MESSAGES = Object.freeze({
   'gpu-restored': ['info', '3D 图形上下文恢复'],
   'models-loading-resumed': ['info', '3D 已展示后再次加载模型'],
   'models-completion-resumed': ['info', '3D 已展示后再次完成模型替换'],
-  // 0.8.4：分类过渡的性能采样（`category-transition-diagnostics`）。
+  // 分类过渡的性能采样（`category-transition-diagnostics`）。
   // 不在这里登记就会被 `reportLifecycleEvent` 的 hasOwnProperty 门禁直接丢掉。
   'category-transition-profile': ['info', '3D 分类过渡耗时'],
   'category-transition-slow': ['warning', '3D 分类过渡出现慢帧'],
@@ -299,7 +299,6 @@ export function mountInteraction3d(
     editSubscribersSet = new Set<(editState: unknown) => void>(),
     normalizeLightingMode = (lightingMode: any, lightingModeVersion?: any) =>
       lightingMode === 'standard' && lightingModeVersion === 2 ? 'standard' : 'region'
-  /** 舞台 iframe 重试退避约 18s：watch-build 6–6.5s + watchfiles 数秒；早先 5s 预算曾不够。 */
   const STAGE_FRAME_RETRY_DELAYS_MS = [500, 1500, 3000, 5000, 8000]
   /**
    * 判断 iframe 里真正落地的是什么文档。
@@ -662,7 +661,7 @@ export function mountInteraction3d(
       (isPageFrozen = false),
       pageShowEvent?.persisted && !isDisposed
         ? (reloadStageFrame('load-bfcache'), lightStream?.resume())
-        : // 0.9.0：iOS 主屏回前台可能不带 `persisted`，此时舞台里的模型与点位会停在旧值。
+        : // iOS 主屏回前台可能不带 `persisted`，此时舞台里的模型与点位会停在旧值。
           // 整帧重载一次并让实时通道重新订阅，比逐个组件补同步更可靠。
           (resumeNeedsReload && hasPresentedStage && !isDisposed && reloadStageFrame('page-resume'),
           refreshActivityState(),
@@ -676,7 +675,7 @@ export function mountInteraction3d(
   let latestStatesByEntityId: Record<string, any> = {},
     supportsStatePatches = false
   /**
-   * 窗帘姿态记忆（0.8.4）：后端攒「上次位置 + 补间样本」，本地状态观测按 `at` 取新合并。
+   * 窗帘姿态记忆：后端攒「上次位置 + 补间样本」，本地状态观测按 `at` 取新合并。
    *
    * 没有它，HA 在 `opening` / `closing` 期间不报位置时，3D 帘布只能等到位后跳过去；
    * 记忆拿不到时只是动画差一点，所有调用都是 best-effort。
@@ -694,7 +693,7 @@ export function mountInteraction3d(
               coverMemoryClient.observe(incomingStates),
               fetchClimateCapabilities()
             if (isPreviewSuspended) {
-              // 预览挂起时 `states` 停发：历史通道原样转发整份状态（0.7.9 同款分支）。
+              // 预览挂起时 `states` 停发：历史通道原样转发整份状态（同款分支）。
               publishStatusHistory(incomingStates)
               return
             }
@@ -1006,9 +1005,6 @@ export function mountInteraction3d(
       ...(componentProperties.environment?.waterHeaters || []),
       ...(componentProperties.environment?.curtains || []),
       ...temperatureHumidityEntities(componentProperties.environment?.temperatureHumidity),
-      // 天气实体必须按「所有可能的绑定形状」登记：只写 `weather.entityId` 时，
-      // 旧版配置（顶层 `weatherEntityId` / `weather.entity_id`）下实体不会进订阅集合，
-      // 舞台拿不到任何状态更新，画面上就是「绑了天气实体却始终没有天气」。
       ...weatherEntityIds(componentProperties).map((weatherTrackedEntityId) => ({
         entityId: weatherTrackedEntityId,
       })),
@@ -1128,15 +1124,6 @@ export function mountInteraction3d(
    * 没收到过（舞台未就绪 / 相机贴地导致投影退化）时保持 null，天气层用兜底透视带。
    */
   let weatherGroundQuad: WeatherGroundQuad | null = null
-  /**
-   * 绑定的天气实体 ID。
-   *
-   * 除了标准的 `weather.entityId`，还兼吃 `entity_id` 与顶层 `weatherEntityId`：
-   * 后端序列化、旧版配置、以及部分集成写进来的形状并不总是驼峰，
-   * 少读一种就会表现为「绑了实体却没有任何效果」（这正是之前的实际故障）。
-   * 取值统一走 platform 的 `weatherEntityIds()`（域名 / 长度校验 + 排序），
-   * 与实体订阅共用同一份清单——两处口径不一致时，状态根本不会推下来。
-   */
   const currentWeatherEntityId = () => boundWeatherEntityId(componentProperties)
   /**
    * 天气预览态（12 秒后自动恢复真实天气）。
@@ -1238,7 +1225,7 @@ export function mountInteraction3d(
       }))
   }
   /**
-   * 预览态专用的指示灯历史通道（0.7.9 同款）：预览被其他弹窗挂起时 `states` 停发，
+   * 预览态专用的指示灯历史通道（同款）：预览被其他弹窗挂起时 `states` 停发，
    * 这条通道把**整份** HA 状态照原样转给舞台，舞台只拿它预热迟滞记忆。
    */
   const publishStatusHistory = (incomingStates: any = null, isPatch = false) => {
@@ -1258,7 +1245,7 @@ export function mountInteraction3d(
     const currentStates = getCurrentStates()
     syncSecurityAlarmOverlay(currentStates)
     syncWeatherEffects(currentStates)
-    // 与 0.7.9 一致：预览挂起时 `states` 直接停发（历史通道由 onStates/onPatch 自己兜底）。
+    // 与一致：预览挂起时 `states` 直接停发（历史通道由 onStates/onPatch 自己兜底）。
     if (isPreviewSuspended) return false
     if (isPageHidden) return false
     if (lightStream && !stateRevision.changed()) return true
@@ -1276,15 +1263,6 @@ export function mountInteraction3d(
       lightStream || (focusDevicePopup?.updateStates?.(), onStatesUpdate?.(currentStates))
     return true
   }
-  /**
-   * 同一帧内的 `states` patch 合并成一条再下发（`publishStates` 的入口）。
-   *
-   * HA 的场景联动（回家模式、安防布防、NAS 传感器批量上报）一次会改十几个实体，实时通道按
-   * 实体逐条推送；以前每条都单独 postMessage 一次，舞台侧每条都要跑一遍「标记同步 + 环境层
-   * 同步」（整场重算，见 `refreshStageUi`）。自动旋转 / 相机运动时这些重算直接挤进渲染帧，
-   * 表现就是「一有实体状态变化卡一下」。合并到一帧一次视觉上没有差别：同一帧本来也只画得出
-   * 最后一次结果。
-   */
   let pendingStatePatch: any = null,
     isStateFlushQueued = false
   /** patch 的键必须都是实体 id，否则不是「实体→状态」映射（见 `publishStates`）。 */
@@ -1513,8 +1491,6 @@ export function mountInteraction3d(
    * 通过 type:"error" 消息透传上来；直接展示在画布中央既不可读也像崩溃。
    */
   function friendly3dErrorMessage(failureMessage: any) {
-    // 统一收敛在 `describeStageFailure`：这里过去只映射 WebGL，`Failed to fetch dynamically
-    // imported module: …` 这类原始英文会原样写到 `.i3d-loading` 上（墙屏上一次就是整行英文 URL）。
     return describeStageFailure(failureMessage) || '3D 画布初始化失败，请重试或改用 2D 控件。'
   }
   function failSceneLoad(failureMessage: any) {
@@ -1612,7 +1588,6 @@ export function mountInteraction3d(
           componentId: componentDescriptor.id || '',
           ...stageFontParams(runtimeContext.document),
           lighting: stageLightingMode,
-          // 标准光影 v2 才追加版本位：舞台据此跳过 legacy 阴影缓存与旧光照分档。
           ...(stageLightingMode === 'standard' ? { lightingVersion: '2' } : {}),
           ...(wallTrialModes ? { 'wall-trial': wallTrialModes } : {}),
           ...forwardedStageFlags(pageQuery),
@@ -2377,7 +2352,7 @@ export function mountInteraction3d(
       get: () => hostElement,
     }),
     /**
-     * 能否把当前运行时借给配置预览（0.8.4 `canBorrowEditorPreview`）。
+     * 能否把当前运行时借给配置预览（`canBorrowEditorPreview`）。
      *
      * 只有「同一个组件、画面已就绪、页面没被隐藏」才允许；调用方还要自己确认
      * 户型自上次同步后没变（服务端 204）。
@@ -2395,7 +2370,7 @@ export function mountInteraction3d(
     /** 借用会话结束时重算一次画面布局（上游 `editorView.resize`）。 */
     (runtimeHandle.resize = () => updatePresentationLayout(true)),
     /**
-     * 借用编辑器（0.7.8 `beginEditorPreview`）：把当前运行时临时切到"配置预览"会话。
+     * 借用编辑器（`beginEditorPreview`）：把当前运行时临时切到"配置预览"会话。
      *
      * 编辑器页面已经把同一个户型渲染出来了，再挂一份运行时就是重复建贴图/模型。这里只换
      * 组件属性、编辑上下文与回调，然后重发一次带 `resetPreviewSession` 的 config；返回的
@@ -2403,7 +2378,7 @@ export function mountInteraction3d(
      */
     (runtimeHandle.beginEditorPreview = (previewOptions: any = {}, viewportElement: any, _onCancel?: any) => {
       if (isDisposed) throw new Error('3D 运行时已销毁。')
-      // 0.8.4：借用前再核一次「同一组件、同一仪表盘、画面就绪」——
+      // 借用前再核一次「同一组件、同一仪表盘、画面就绪」——
       // 池里挑中之后到真正挂载之间，编辑器可能已经切走组件或重载户型。
       if (
         !runtimeHandle.canBorrowEditorPreview(
@@ -2704,8 +2679,10 @@ export function mountInteraction3d(
     (runtimeHandle.setEditable = (nextEditable: any) => {
       const editableEnabled = nextEditable === true
       if (isDisposed || runtimeContext.editable === editableEnabled) return
-      /* 0.7.8：切换画布模式等同一次预览会话重置——在途编辑/范围请求全部按
-         「画布模式已切换，请重新调整。」拒绝，编辑态一次性收干净。 */
+      /*
+       切换画布模式等同一次预览会话重置——在途编辑/范围请求全部按
+       「画布模式已切换，请重新调整。」拒绝，编辑态一次性收干净。
+       */
       rejectPendingEdits('画布模式已切换，请重新调整。'),
         rejectPendingRangeRequests('画布模式已切换，请重新调整。'),
         runtimeHandle.closeRangeEditor?.(),

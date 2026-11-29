@@ -1,11 +1,3 @@
-/**
- * 渲染路径上的 URL 开关读取：同一个 `location.search` 只解析一次。
- *
- * 诊断/回退开关（`?effect-cache=baseline`、`?interaction-batches=baseline` …）以前在每帧的
- * 判定函数里各自 `new URLSearchParams(location.search)`；舞台 iframe 的查询串整页不变，
- * 每帧重解析纯属分配。这里按查询串原文比较缓存，查询串变化（history 改写）时自动重解析。
- */
-
 let cachedSearch: string | null = null
 let cachedParams: URLSearchParams = new URLSearchParams()
 

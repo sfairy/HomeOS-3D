@@ -4,7 +4,7 @@ type ThreeObject3D = InstanceType<typeof THREE.Object3D>
 type ThreeMesh = InstanceType<typeof THREE.Mesh>
 type ThreeVector3 = InstanceType<typeof THREE.Vector3>
 
-//: 车辆模型类型（0.8.1 导出常量）：充电几何、车辆动效都按这个集合判定。
+//: 车辆模型类型（导出常量）：充电几何、车辆动效都按这个集合判定。
 const VEHICLE_MODEL_TYPES = Object.freeze(['smallcar', 'suv', 'scooter'])
 
 export function isVehicleModelType(candidateType: unknown): boolean {
@@ -12,7 +12,7 @@ export function isVehicleModelType(candidateType: unknown): boolean {
 }
 
 /**
- * 车型 → 开合件模型 id（0.9.0）。
+ * 车型 → 开合件模型 id。
  *
  * 只有轿车与 SUV 有可开合的六件套；电瓶车没有，返回 `null` 表示「不挂」。
  * 开合件是**独立 GLB**（`car-openings` / `suv-openings`），不是车身的子网格。
@@ -22,7 +22,7 @@ export function carOpeningsModelType(vehicleType: unknown): string | null {
 }
 
 /**
- * 把开合件的可动件挂到车身模型上（0.9.0 `car-openings` 挂载约定）。
+ * 把开合件的可动件挂到车身模型上（`car-openings` 挂载约定）。
  *
  * ## 为什么要挂成子节点
  *
@@ -107,9 +107,9 @@ export function applyVehicleFinish(
     isDarkColor = sourceMaterial.color.r + sourceMaterial.color.g + sourceMaterial.color.b < 0.08,
     /**
      * 车辆玻璃槽位：GLB 里是一族 `glass` / `glass_01` / `glass_02` / `glass_back`
-     * （SUV 四个全在，`glass_back` 是尾灯灯罩），原先只认恰好等于 `"glass"` 的名字，
-     * 于是其余三个玻璃件走了不透明分支；而被认出的那个又被下面强制 `transparent = false`，
-     * 结果整台车的玻璃全变实心。
+     * （SUV 四个全在，`glass_back` 是尾灯灯罩）。必须前缀匹配：只认恰好等于 `"glass"`
+     * 会让其余三个玻璃件走不透明分支，而被认出的那个又被下面强制
+     * `transparent = false`，整台车的玻璃全变实心。
      */
     isGlass = /^glass(?:_|$)/.test(sourceMaterial.name || ''),
     isEmissive = sourceMaterial.emissive?.getHex() !== 0
@@ -202,7 +202,7 @@ export function applyVehicleFinish(
 }
 
 /**
- * SUV 顶棚玻璃（0.8.1 `prepareSuvRoofGlass`）。
+ * SUV 顶棚玻璃（`prepareSuvRoofGlass`）。
  *
  * SUV 的 GLB 把顶棚做成车身的一部分（`suv-base`），于是从俯视角度看不到玻璃。
  * 这里把车身顶上朝上的三角面挑出来，单独生成一张 `suv-roof-glass` 网格：

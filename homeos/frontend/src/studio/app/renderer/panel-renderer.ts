@@ -390,7 +390,7 @@ export class PanelRenderer {
   declare componentSelectionLayers: Map<any, any>
   declare componentPreviewStates: Map<any, any>
   declare themeVariableNames: Set<string>
-  /** 0.8.6 仪表盘全局字体：首次 render 时创建，destroy 时释放。 */
+  /** 仪表盘全局字体：首次 render 时创建，destroy 时释放。 */
   declare dashboardFonts: ReturnType<typeof createDashboardFonts> | null
   declare detailsStateSync: RendererDetailsStateSync | null
   declare sceneActionRequests: any
@@ -686,7 +686,7 @@ export class PanelRenderer {
     entityTranslations: Record<string, any> = {},
     deviceCatalogEntries: any[] = [],
     /**
-     * 0.9.0：设备目录的**来源标识**。切换 HA 时旧目录会先到一拍，
+     * 设备目录的**来源标识**。切换 HA 时旧目录会先到一拍，
      * 记下来源就能在渲染前判断「这份目录是不是当前连接的」，避免混用两个来源。
      */
     entityCatalogSource = '',
@@ -904,7 +904,7 @@ export class PanelRenderer {
       this.syncSelection()
   }
   /**
-   * 运行时切换编辑态（0.7.8 `renderer.setEditable`）。
+   * 运行时切换编辑态（`renderer.setEditable`）。
    *
    * 不重建组件：已挂载的 3D 交互直接收到开关（bridge 退出视角/范围编辑并清掉
    * 弹窗预览），其余组件只更新编辑标记，避免切回浏览态后仍残留可拖拽把手。

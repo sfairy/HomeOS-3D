@@ -55,7 +55,7 @@ body {
   font-family:
     -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", "Inter", "Noto Sans SC",
     sans-serif;
-  -webkit-font-smoothing: antialiased; /* macOS 字体平滑 */
+  -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale; /* Firefox macOS 字体平滑 */
   text-rendering: optimizeLegibility; /* 优先字距/连字渲染质量 */
 }
@@ -392,8 +392,8 @@ input[type="range"].sm-emergency-range::-moz-range-thumb {
  *
  * 为什么必须挤进上面那条 `:not()` 排除链：全局 range 规则权重是 0,13,1，而路线样式表
  * （app.css / renderer.css / 3d-studio/studio.css …）按 `page-assets.ts` 的约定排在本文件
- * **之前**，于是宿主里任何 `accent-color` / `height` 级别的声明都会被整段吞掉 —— 历史上
- * 「吸附距离」「边缘柔和度」以及详情页那批能力条，就是这样渲染成 24px 白点 + 无左侧填充的。
+ * **之前**，于是宿主里任何 `accent-color` / `height` 级别的声明都会被整段吞掉 ——
+ * 「吸附距离」「边缘柔和度」以及详情页那批能力条会因此渲染成 24px 白点 + 无左侧填充。
  *
  * 配色：槽色 `--line`、描边 `--muted`、填充与圆点取 `--hos-range-ui-accent`（`:root` 里缺省
  * 金色，与检查器 / 材质面板同源）。宿主若想保留自己的色相，只要在宿主规则里加一行
@@ -564,13 +564,6 @@ input[type="range"].hos-range-ui:disabled {
      */
   --blur-md: 28px; /* 中等模糊半径（推荐） */
 
-  /* 7.9b 间距令牌（Spacing Scale）
-     全站统一间距基线的真源在 hos-design-system.css：映射到 8px 网格
-     --hos-space-xs..3xl 与 --hos-page-*。该表后加载、同特指度下后者胜，故此处不再重复。
-     原先这里另抄了一份 14/18/22px 的取值，被整体遮蔽、从不生效——留着只会让人把
-     基线读错（`--space-6` 看着是 22px，实际是 24px），且 `--space-page-*` 的派生
-     关系也随之失准。 */
-
   /* 毛玻璃性能降级回退背景
      coarse 触屏 与 html[data-glass-effect="static"] 共用（单一来源，见下方禁用组）
      */
@@ -578,13 +571,6 @@ input[type="range"].hos-range-ui:disabled {
   --glass-off-bg-heavy: rgba(14, 14, 22, 0.96); /* 电源面板 */
   --glass-off-bg-popup: rgba(18, 18, 26, 0.96); /* 弹层外壳 */
 
-  /* 主壳暗底基调（scrim RGB）
-     毛玻璃面板 / 顶栏压暗用的实底 RGB。这里只收敛「基调」，不透明度仍由各站点显式书写
-     （`rgba(var(--shell-scrim-card-rgb), 0.35)`），因为同一基调在常态 / 悬停 / 毛玻璃
-     关闭三档下要取三个不同 alpha，把 alpha 也塞进令牌会让三档关系读不出来。
-     原先这四个基调直接内联在 Dashboard/MainLayout 样式表里，同一块近黑被写成
-     5 组互不相同的 RGB（8,8,14 / 12,14,22 / 12,12,18 / 14,14,22 / 16,16,22），
-     改一次底就得翻 5 个文件；16,16,22 那组已并入 --glass-off-bg-popup。 */
   --shell-scrim-topbar-rgb: 8, 8, 14; /* 顶栏 */
   --shell-scrim-card-rgb: 12, 14, 22; /* 电源卡 / 信息面板 */
   --shell-scrim-dock-rgb: 12, 12, 18; /* 侧栏折叠按钮 */
@@ -612,12 +598,6 @@ input[type="range"].hos-range-ui:disabled {
   --z-modal-root: 11500; /* 居中模态根：路由内容里的全屏查看器、实体弹层等 */
   --z-search: 12000; /* 搜索 / 对话面板、构建器抽屉 */
   --z-overlay: 13100; /* 构建器抽屉内打开的二级弹层/遮罩 */
-  /* 全局浮层容器（.teleport-target）——必须高于路由内最高档 --z-overlay(13100)。
-     历史坑：容器原先用 --z-modal(1000)，而路由里任何 z≥1001 的浮层（如 SecurityView 的
-     全屏查看器 11500、构建器抽屉 12000）都直接盖住容器内渲染的全局确认框 / 输入框 /
-     媒体弹窗——因为这些都在同一个 stacking context 里比数值，与 DOM 顺序无关。
-     容器自身是 pointer-events:none，抬高它不会拦截路由内的点击。
-     仍低于 --z-alert(99999，挂在 body 上) 与全局 toast(100000)。 */
   --z-shell-overlay: 14000;
   /* 壳层内部层级（都在 `.app-shell` 这一个 stacking context 里比数值，与 --z-* 大档
      互不干扰）。给它们命名是为了不再让「200 / 190 / 140 / 130 / 120」散在四个文件里：
@@ -649,7 +629,7 @@ input[type="range"].hos-range-ui:disabled {
      唯一承担者是 `.viewport-frame`：它用 `env(safe-area-inset-*)` 作为**外层 padding**
      把整块画布让开，同时把下面四个令牌覆盖成 0 —— 因此壳内后代拿到的是「已经让过」的值，
      再叠一次就会在刘海 / 手势条设备上多出一整条空白（顶栏、设置保存条、锁屏、内嵌页
-     历史上各加过一次，横屏 iPhone 上合计多 20~47px）。
+     各加一次就会在横屏 iPhone 上合计多 20~47px）。
 
      渲染在 `<body>` 上的全屏层（屏保、地震告警、App 级 toast、无主壳路由）不在
      `.viewport-frame` 内，继承到这里就是真实的 env()，可以直接消费。 */
@@ -658,13 +638,6 @@ input[type="range"].hos-range-ui:disabled {
   --hos-safe-bottom: env(safe-area-inset-bottom, 0px);
   --hos-safe-left: env(safe-area-inset-left, 0px);
 
-  /* 7.10 圆角半径（Border Radius）
-     真源在 hos-design-system.css（--hos-radius-control / input / card / panel / shell），该表后加载。
-     --radius-md / --radius-lg 原先在此别名到 card / panel，但同一份 hos-design-system 又
-     把它们定义为 16px / var(--hos-radius-panel)——后者胜，别名从未生效，故删去重复声明。
-     下面这一族是**兼容别名**：只允许写 `var(--hos-radius-*)`，不得再出现裸长度
-     （`--radius-xs: 8px` / `--radius-sm: 12px` / `--radius-ipad-pill: 9999px` 就是这样长出了
-     契约之外的第四档尺度）。这条现在由令牌契约门禁的「圆角尺度单一化」判据钉住。 */
   --radius-2xl: var(--hos-radius-shell); /* 极大圆角——主卡片（.ios-card） */
 
   /* 7.10b iPad 增强圆角
@@ -675,14 +648,6 @@ input[type="range"].hos-range-ui:disabled {
   --radius-ipad-xl: var(--hos-radius-shell);
   --radius-ipad-2xl: var(--hos-radius-shell);
   --radius-ipad-pill: var(--hos-radius-pill);
-
-  /* 7.10e 毛玻璃禁用组
-     ⚠️ 选择器清单**必须字面量内联**，不能写成 `:is(var(--glass-fallback-selectors))`：
-     `var()` 只在**声明值**位置被替换，出现在**选择器**位置时整条规则解析失败、被静默丢弃。
-     这条规则曾因此整段失效（低性能模式下约 30 个组件的 backdrop-filter 没被关掉）。
-
-     清单只有一份：文件末尾的嵌套规则同时覆盖 coarse 触屏、窄画布容器与
-     `html[data-glass-effect="static"]` 三种条件；新增 blur 使用点只在那里登记。 */
 }
 
 /* ==========================================================================
@@ -704,8 +669,8 @@ input[type="range"].hos-range-ui:disabled {
   backdrop-filter: blur(var(--blur-md)) saturate(200%); /* 毛玻璃核心 */
   border: var(--hos-hairline) solid var(--card-border);
   border-radius: var(--hos-radius-panel);
-  /* 过渡 / 阴影 / 抬升一律走 hos 令牌：`kernel/ui/hos-panel.css` 曾经也声明这几个属性，
-     靠加载更晚赢下比赛，这里的字面量因此从来没生效过。现在两边同源，只在这一处写。 */
+  /* 过渡 / 阴影 / 抬升一律走 hos 令牌，且只在这一处写：`kernel/ui/hos-panel.css` 若也声明
+     这几个属性，会靠加载顺序赢下比赛，这里的字面量就成了死代码。 */
   transition:
     transform var(--hos-transition-panel),
     box-shadow var(--hos-transition-panel),
@@ -1413,12 +1378,6 @@ html[data-glass-effect="static"] .popup-shell {
   contain-intrinsic-size: auto 120px;
 }
 
-/** 触控 icon 按钮：最小 44×44 点击区 + 焦点环
- *
- * 唯一真源。`app/layouts/main-layout.css` 曾另写一份（width/height 44、color secondary、
- * `transition: all`、hover 用 --glass-bg-md），加载更晚所以那一份生效、这一份的
- * display/color/transition 全是死声明。现在把两者需要的属性合并到这里：
- * 固定 44×44 盒（图标在顶栏是等宽排列）、文字色走 secondary、hover 用玻璃中档。 */
 .icon-btn {
   display: inline-flex;
   align-items: center;

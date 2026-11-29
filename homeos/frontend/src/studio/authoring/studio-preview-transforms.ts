@@ -118,7 +118,7 @@ export function createPreviewTransformCache() {
     capture: capture,
     plan: plan,
     commit: commit,
-    // 0.8.1 命名：plan 产出的是「组替换清单」，commit 推进基线。
+    // 命名：plan 产出的是「组替换清单」，commit 推进基线。
     planReplacements: plan,
     commitReplacements: commit,
     clear: (root: any) => capturedByRoot.delete(root),

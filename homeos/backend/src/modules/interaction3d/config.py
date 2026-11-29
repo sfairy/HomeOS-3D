@@ -16,7 +16,7 @@ from .config_sections_security import validate_security_section
 def validate_config(properties: dict) -> None:
     """校验 3D 增量配置：任一处不合规即抛 422（分区实现见 ``config_sections_*.py``）。
 
-    0.8.9 起统一走 ``config_diagnostics.configured_validate_config``：错误码固定为
+    统一走 ``config_diagnostics.configured_validate_config``：错误码固定为
     ``INTERACTION3D_CONFIG_INVALID``，并把失败分区放进响应头，便于前端定位。
     """
     configured_validate_config(properties)

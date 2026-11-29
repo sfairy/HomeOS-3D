@@ -1,11 +1,11 @@
 /**
- * 动画节拍与视锥可见性（0.7.8 `animation-work`）。
+ * 动画节拍与视锥可见性（`animation-work`）。
  *
- * - `advancePresentationTime`（0.8.4）：按真实时间推进表现时钟，单帧最多补 50ms，
- *   跨过标签页休眠造成的大跨度时间不会被一次性补齐（否则动画会「跳一段」）；
+ * - `advancePresentationTime`：按真实时间推进表现时钟，单帧最多补 50ms，
+ * 跨过标签页休眠造成的大跨度时间不会被一次性补齐（否则动画会「跳一段」）；
  * - `createAnimationCadence`：按可变帧间隔对齐到帧栅格，返回本次应推进的秒数；
  * - `createAnimationVisibility`：按包围球 + 摄像机视锥判断动画对象是否可见，
- *   反射通道可以额外放行，避免镜子里的动画被剔除。
+ * 反射通道可以额外放行，避免镜子里的动画被剔除。
  */
 
 /** 表现时钟状态（`runtime-document` 里保存的跨帧结构）。 */
@@ -19,13 +19,6 @@ export type PresentationClock = {
 /** 单帧最多补的毫秒数：超过这个跨度的间隔视为「掉帧」而不是「时间流逝」。 */
 const PRESENTATION_MAX_STEP_MS = 50
 
-/**
- * 推进表现时钟，返回累计的已用毫秒。
- *
- * @param clock            时钟状态（原地改写）
- * @param previousTimeMs   上一次调用传入的时间戳
- * @param currentTimeMs    本次时间戳（默认取 `performance.now()`）
- */
 export function advancePresentationTime(
   clock: PresentationClock,
   previousTimeMs: number,

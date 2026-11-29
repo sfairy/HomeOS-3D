@@ -47,15 +47,6 @@ function renderTile(tile: DeckTile): string {
   return tile.text;
 }
 
-/**
- * 数据回来之前占位用的四格。
- *
- * 为什么要占位：甲板是面板里唯一由异步接口撑开高度的一块，以前是 `v-if="tiles.length"` ——
- * 页面先画一张没有甲板的面板，接口回来后甲板整块插进来、下面所有内容往下跳一次。
- * 现在容器与四格从第 0 帧就在（`.is-pending` 只是 `visibility: hidden`），
- * 结构与真数据**逐节点相同**（label / value / spark 都在），所以接口回来只改文本：
- * 高度不变、行数不变、断点也不变。
- */
 const PLACEHOLDER_TILES: { tile: DeckTile; text: string }[] = [
   { tile: { label: "", text: "", spark: "is-none" }, text: "" },
   { tile: { label: "", text: "", spark: "is-none" }, text: "" },

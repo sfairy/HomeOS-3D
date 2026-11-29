@@ -55,10 +55,10 @@ ENVIRONMENT_FIELDS = frozenset(
         'exhaustFans',
         'airers',
         'waterHeaters',
-        # 0.8.9 取暖壁挂炉（climate 主实体 + 地暖盘管开关）。
+        # 取暖壁挂炉（climate 主实体 + 地暖盘管开关）。
         'heatingBoilers',
         'windowOpeners',
-        # 0.9.0 环境「开门器」：宿主是户型里画的门，绑定 switch 实体。
+        # 环境「开门器」：宿主是户型里画的门，绑定 switch 实体。
         'doorOpeners',
     }
 )
@@ -178,7 +178,7 @@ APPLIANCE_RULES: dict[str, ApplianceRules] = {
         CLICK_ACTIONS,
         True,
     ),
-    # 排气扇（0.8.0）：只认 deviceId/deviceName，没有风速/方向/反转字段；
+    # 排气扇：只认 deviceId/deviceName，没有风速/方向/反转字段；
     # 主实体是 switch.* 或 fan.*，扇叶与气流只随启停。
     'exhaustFans': ApplianceRules(
         re.compile(r'(?:fan|switch)\.[a-z0-9_]+'),
@@ -194,7 +194,7 @@ APPLIANCE_RULES: dict[str, ApplianceRules] = {
         re.compile(r'water_heater\.[a-z0-9_]+'),
         APPLIANCE_FIELDS | frozenset({'deviceId', 'deviceName', 'statusRules', 'workingState'}),
     ),
-    # 取暖壁挂炉（0.8.9）：主实体**必须**是 climate（壁挂炉在 HA 里是 climate + 水阀组合）。
+    # 取暖壁挂炉：主实体**必须**是 climate（壁挂炉在 HA 里是 climate + 水阀组合）。
     # 它的附加功能里会带「制热时显示本层地暖盘管」的开关，因此额外允许 `underfloorHeating`。
     'heatingBoilers': ApplianceRules(
         re.compile(r'climate\.[a-z0-9_]+'),
@@ -346,7 +346,7 @@ class EnvironmentSectionValidator:
             'exhaustFans': self.validate_exhaust_fan_bindings,
             'airPurifiers': self.validate_air_purifier_bindings,
             'waterHeaters': self.validate_water_heater_bindings,
-            # 0.8.9 壁挂炉：主实体必须是 climate（正则已在 APPLIANCE_RULES 里挡掉其它域）。
+            # 壁挂炉：主实体必须是 climate（正则已在 APPLIANCE_RULES 里挡掉其它域）。
             'heatingBoilers': self.validate_heating_boiler_bindings,
         }
 
@@ -519,13 +519,13 @@ class EnvironmentSectionValidator:
         validate_device_status_rules(status_rules, self.ctx.fail)
 
     def validate_heating_boiler_bindings(self, boiler: Any) -> None:
-        """取暖壁挂炉的主实体与地暖开关（0.8.9）。
+        """取暖壁挂炉的主实体与地暖开关。
 
         只校验「这一层多要求什么」：
         - `deviceId` / `deviceName` 必须是文本（与其它家电同口径）；
         - `underfloorHeating` 出现时必须是布尔 —— 它控制「制热时显示本层盘管」，
           写字符串会让前端 `=== true` 判定失效（等于悄悄关掉）；
-        - `heatingPanelStyle` 只能是 `thermostat` / `climate`（与 0.8.9 item 字段同名同枚举）；
+        - `heatingPanelStyle` 只能是 `thermostat` / `climate`（与 item 字段同名同枚举）；
           - 旧文档里的 `panelStyle`（`thermostat` / `air-conditioner`）继续放行，避免迁移期保存 422。
         """
         if not self.ctx.require_text(boiler, ('deviceId', 'deviceName')):
@@ -646,7 +646,7 @@ class EnvironmentSectionValidator:
         validate_window_bindings(openers)
 
     def validate_door_openers(self, environment: dict) -> None:
-        """开门器绑定（0.9.0）：宿主是门模型，实体必须是 ``switch.*``。
+        """开门器绑定：宿主是门模型，实体必须是 ``switch.*``。
 
         与开窗器分开校验：门的 ``modelId`` 是 ``door:<id>``、实体是开关（不是 cover），
         还多一个 ``switchMode``（保持型 / 点动型）。

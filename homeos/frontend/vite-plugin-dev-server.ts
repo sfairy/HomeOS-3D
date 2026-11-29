@@ -1,14 +1,3 @@
-/**
- * dev 服务器专用插件（三合一）。
- *
- * 合并了原先三个独立文件，**行为与中间件注册顺序完全不变**：
- *   1. `vite-plugin-embed-fallback.ts` —— 内嵌反代页「逃逸子资源」的 307 兜底；
- *   2. `vite-plugin-root-assets.ts`  —— `assets/`、`public/static/**`、`dist/.../static/**` 直读磁盘；
- *   3. `vite-plugin-dev-no-cache.ts` —— 剥离条件缓存头，避开 HMR 后的 304 / ERR_CACHE_READ_FAILURE。
- *
- * 三者都只在 `vite dev` 生效（`apply: 'serve'`），且都靠 `configureServer` 注册中间件；
- * 合并后仍按原顺序注册：embed fallback → root assets → no-cache。
- */
 import fs from 'node:fs'
 import type { ServerResponse } from 'node:http'
 import path from 'node:path'

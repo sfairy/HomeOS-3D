@@ -166,14 +166,6 @@ def sign_params(params: dict[str, object], private_key_text: str) -> str:
 
 
 def verify_content(content: str, signature: str, public_key_text: str) -> bool:
-    """验签。**任何**失败都返回 False，绝不向上抛。
-
-    这个函数只回答一个是非问题，调用方（异步通知端点）据此回纯文本 failure。
-    它自己的密钥加载器在公钥不是合法 PEM 时抛的是 PaymentError（RuntimeError 子类），
-    以前漏在外面：公钥填错时异步通知返回的是 HTTP 500 JSON，而不是支付宝约定要的
-    failure 文本 —— 支付宝会当成「商户故障」继续重推，而订单永远停在待支付；
-    主动查单同样失败，可 /healthz 的巡检状态还是 HEALTH_OK。
-    """
     try:
         key = _load_public_key(public_key_text)
         key.verify(

@@ -123,21 +123,6 @@ export function buildWallSpanFootprint(
   ]
 }
 
-/**
- * 墙体轮廓并集的**保守回退**（纯函数，不依赖 three）。
- *
- * `validatedUnionPolygonLoops` 一旦判定输入「有歧义 / 自交 / 顶点数对不上」就直接返回
- * 空数组。调用方原来的做法是把**原始环**原样丢给挤出：于是两段相互重叠的墙各自画
- * 一层双面半透明壳，重叠处比别处亮一档 —— 现场表现就是「接缝 / 重影 / 亮边」。
- *
- * 这里给出一个不会把墙画丢的回退：只丢掉**被其它环完全包住**的环（它在轮廓上不贡献
- * 任何面积，但会叠一层膜）；真正交叉的两个环（T 字墙）保持原样 —— 宁可留一条细缝，
- * 也不能把一面墙整段删掉。
- *
- * 失败次数对外暴露（`wallUnionFallbackCount`），由宿主写进
- * `renderer.domElement.dataset.wallUnionFallbacks`，验收脚本不用开控制台就能读到。
- */
-
 /** 并集缓存只需要几何缓存句柄；用结构类型声明，避免与 studio-walls 形成类型环。 */
 type WallUnionCacheDeps = {
   geometryCacheHandle?: {
@@ -221,8 +206,6 @@ export function recordWallUnionFallback<T extends WallPlanLoop>(loopList: T[]): 
 export function cachedWallUnionLoops(deps: WallUnionCacheDeps, wallLoopList: any) {
   const computeUnionLoops = () => {
     const unifiedLoops = validatedUnionPolygonLoops2(wallLoopList, 1e-7)
-    // 并集失败（输入有歧义/自交）时不再把重叠环原样丢给挤出：那会让重叠段各自
-    // 画一层双面半透明壳，叠出亮边。改成保守回退并计数（见 studio-wall-shell）。
     return unifiedLoops.length ? unifiedLoops : recordWallUnionFallback(wallLoopList)
   }
   return deps.geometryCacheHandle

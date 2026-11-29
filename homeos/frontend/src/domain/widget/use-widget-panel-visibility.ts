@@ -1,4 +1,3 @@
-/** - vue（ref/onUnmounted/Ref 类型） */
 import { ref, onUnmounted, type Ref } from 'vue'
 /** 侧栏需视口门控的 widget（图表 / 轮播 / 媒体 / 天气动画） */
 export const PANEL_VISIBILITY_WIDGET_TYPES = new Set([

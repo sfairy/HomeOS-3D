@@ -1,15 +1,3 @@
-"""设备画像路由（``/api/v1/device-profiles/*``）。
-
-- 画像列表（可按域 / 待确认 / 关键字过滤）、刷新、确认、撤销确认、只改别名；
-- 人工确认审计；
-- 房间默认媒体设备（音箱 / Apple TV / 电视）；
-- Apple TV 应用唤起与休眠。
-
-所有写操作都要求登录；能力码跟随 ``FEATURE_AGENT``（画像服务于语音与管家选目标）。
-失败一律用 4xx 表达：``tv/open`` 与 ``tv/suspend`` 以前回 200 + ``success: false``，
-前端与脚本只能靠解析 body 判断，和其余接口不一致。
-"""
-
 from __future__ import annotations
 
 import asyncio

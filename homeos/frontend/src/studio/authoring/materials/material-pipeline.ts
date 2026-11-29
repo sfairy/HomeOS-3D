@@ -1,16 +1,3 @@
-/**
- * 「这个材质最终会不会被运行时**重建**」的唯一判定。
- *
- * 为什么单独成模块：材质审计与回填工具都需要知道某个槽位
- * 的 `metallicFactor` / `roughnessFactor` 到底会不会被读取 —— 会重建的槽位，GLB 里写什么
- * 都不生效；不会重建的槽位（走 `sourceMaterial.clone()`）才需要与配方对齐。
- *
- * 此前这个判定只以闭包形式存在于 `studio-external-models.ts` 的 `usesDetailMaterialPipeline`
- * 里，脚本侧只能靠「名字里有没有 `-furniture-`」去猜，于是把 `coffeetable` 这类
- * 手工调过分件粗糙度、但运行时根本不读的槽位也回填了配方值（既产生无意义二进制变更，
- * 又抹掉作者意图）。现在脚本与运行时共用这一份，判定不再漂移。
- */
-
 import { DECOR_MODELS } from '../items/decor-models'
 import { COURTYARD_MODELS } from '../plan/courtyard'
 import { COLLECTION_MODELS } from '../loaders/external-models/collection-models'

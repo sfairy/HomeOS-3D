@@ -1,17 +1,3 @@
-/**
- * 嵌入舞台的光影管线判据。
- *
- * legacy 嵌入光影 = 嵌入舞台且**不是**标准光影。0.8.4 老组件只写 `lightingMode`，
- * 宿主归一化（`normalizeInteraction3dLightingMode`）后本来就是 `region`，URL 上是
- * `lighting=region` —— 所以「URL 里写着 standard」已经足够判定新管线，版本位只作为
- * 诊断信息保留，不再作为放行条件。
- *
- * 为什么不再要求 `lightingVersion=2`：宿主拼 URL 与舞台跑判据是两份独立产物。只要宿主
- * 那一份是旧的（升级后浏览器/ServiceWorker 还留着旧 runtime chunk），URL 就只会带
- * `lighting=standard` 而漏版本位，舞台侧于是**静默降级**成轻量柔光 —— 画面和「没切」
- * 一模一样，且不报任何错。版本位缺失只可能来自这种自相矛盾的组合，宁可跑到用户要求的
- * 标准管线，也不要悄悄退回旧管线。
- */
 export function isLegacyEmbedStageLighting(searchParams: URLSearchParams) {
   return searchParams.get('lighting') !== 'standard'
 }

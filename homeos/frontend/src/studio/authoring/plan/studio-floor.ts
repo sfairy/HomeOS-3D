@@ -1,7 +1,7 @@
 import { buildUnderfloorHeatingPaths } from '../scene/studio-underfloor-heating'
 
 /**
- * 地面铺面的**材质参数**（0.8.9 `studio-floor-finish.js`）。
+ * 地面铺面的**材质参数**（`studio-floor-finish.js`）。
  *
  * 三层数据，刻意分开：
  *
@@ -71,7 +71,7 @@ export function clampFloorTone(tone: unknown): number {
 /**
  * 色档 → 明度乘数（0 档为 1，正档更亮、负档更暗）。
  *
- * `+5` 以内与 0.8.9 完全一致（`1 + tone × 0.06`）。超过 `+5` 时按基色剩余亮度压缩：
+ * `+5` 以内与完全一致（`1 + tone × 0.06`）。超过 `+5` 时按基色剩余亮度压缩：
  * 瓷砖的基色本来就亮，再线性加 15 档会把砖缝一起推成白色，纹理消失。
  *
  * @param baseLightness 基色 HSL 明度（0–1，缺省 0 表示「按满量程线性」）。
@@ -133,7 +133,7 @@ export function floorMaterialParams(
 }
 
 /**
- * 铺面切换时的色档处理（0.8.9 §3.2 的「缺省即旧行为」）。
+ * 铺面切换时的色档处理（§3.2 的「缺省即旧行为」）。
  *
  * 从 `theme` 切到 `wood` / `tile`：沿用当前层该 `toneKind` 的色档（用户的深浅偏好已表达过）。
  * 切回 `theme`：色档不再生效，但**不清零** —— 用户可能只是临时看一眼默认铺面。
@@ -148,14 +148,14 @@ export function floorToneForFinish(
 }
 
 /**
- * 上游导出名别名（0.8.9 `studio-floor-finish.js`）。
+ * 上游导出名别名（`studio-floor-finish.js`）。
  *
  * 本项目的边界是「纯函数只出参数，three 构造留在渲染层」，所以下面四个函数
  * 都返回**描述**而不是 three 对象。名字保留是为了让排障时能按上游名检索到。
  */
 export const createFloorFinishMaterial = floorMaterialParams
 
-/** 「去掉顶面的整板」（0.8.9 `floorSlabWithoutTop`）：分区铺面时隐藏原整板顶面。 */
+/** 「去掉顶面的整板」（`floorSlabWithoutTop`）：分区铺面时隐藏原整板顶面。 */
 export function floorSlabWithoutTop<T extends { userData?: Record<string, unknown> }>(slab: T): T {
   const userData = (slab.userData ??= {})
   userData.regionReceiverKind = 'floor'
@@ -163,7 +163,7 @@ export function floorSlabWithoutTop<T extends { userData?: Record<string, unknow
   return slab
 }
 
-/** 分区板的顶面几何描述（0.8.9 `floorTopGeometry`）：环 + 洞 + 色档参数。 */
+/** 分区板的顶面几何描述（`floorTopGeometry`）：环 + 洞 + 色档参数。 */
 export function floorTopGeometry(
   outline: ReadonlyArray<{ x: number; y: number }>,
   holes: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>> = [],
@@ -183,7 +183,7 @@ export function floorTopGeometry(
 }
 
 /**
- * 实心铺面色档（0.8.9 `setSolidFloorTone`）：返回某一档位下的参数，不改任何对象。
+ * 实心铺面色档（`setSolidFloorTone`）：返回某一档位下的参数，不改任何对象。
  *
  * 纯函数化是必须的：色档要参与撤销/重做与「按层聚合」，直接改材质会让这两条都失效。
  */
@@ -209,7 +209,7 @@ export function floorOpeningPolygon(opening: any, scale: any) {
 }
 
 /**
- * 室内地面分区（0.8.9 `studio-floor-regions.js`）。
+ * 室内地面分区（`studio-floor-regions.js`）。
  *
  * 一份户型里每个楼层可把地面切成若干**分区**，每块选一种铺面：
  * - `theme`：跟随场景风格（暖阳原木 / 自然木语…）；
@@ -234,13 +234,13 @@ export type FloorFinish = (typeof FLOOR_FINISHES)[number]
 /**
  * 色档上下限（`-20..20`，0 为「默认」）。
  *
- * 0.9.0 从 ±5 扩到 ±20：+5 以内仍是线性明度（`FLOOR_TONE_STEP` 一档 6%），
+ * 从 ±5 扩到 ±20：+5 以内仍是线性明度（`FLOOR_TONE_STEP` 一档 6%），
  * 超过 +5 之后按「基色剩余亮度」压缩，避免瓷砖被推到纯白而把砖缝吃掉
  * （见 `floorToneCompressionRatio`）。下限不压缩：越暗越不会丢纹理。
  */
 export const FLOOR_TONE_LIMIT = 20
 
-/** 线性区上界：`0..5` 一档 6%，与 0.8.9 完全一致。 */
+/** 线性区上界：`0..5` 一档 6%，与完全一致。 */
 export const FLOOR_TONE_LINEAR_LIMIT = 5
 
 /** 只有木地板与瓷砖允许调深浅；`theme` 的深浅由场景风格决定。 */
@@ -423,7 +423,7 @@ export function sameFloorTones(left: FloorTone, right: FloorTone): boolean {
 }
 
 /**
- * 铺面分层（0.8.9 `floorFinishLayers`）。
+ * 铺面分层（`floorFinishLayers`）。
  *
  * 返回「一项铺面由哪几层组成」：底材 + 表层贴图键 + 是否可调深浅。
  * 上游返回 three 层对象；本项目返回**描述**，three 构造留在渲染层
@@ -438,7 +438,7 @@ export function floorFinishLayers(finish: FloorFinish): Array<{ key: string; fin
 }
 
 /**
- * 保存后「哪些铺面色档变了」（0.8.9 `savedFloorToneChanges`）。
+ * 保存后「哪些铺面色档变了」（`savedFloorToneChanges`）。
  *
  * 返回变化的分区 key（`wood` / `tile`），空数组表示没变。用途：只重建受影响的分区板，
  * 而不是整层地面 —— 与 `savedLightRangesOnlyChanged` 是同一类优化。
@@ -450,30 +450,6 @@ export function savedFloorToneChanges(previous: unknown, next: unknown): string[
     (key) => before[key as keyof typeof before] !== after[key as keyof typeof after],
   )
 }
-
-/**
- * 地面分区 / 铺面色档 / 地暖盘管的**渲染规格**（0.8.9）。
- *
- * 三块计算此前各自到位但没人调用（`studio-floor-regions` / `studio-floor-finish` /
- * `studio-underfloor-heating` 只有单测引用）。本模块把它们组装成 three 能直接用的
- * 「一张分区一张板 + 一条盘管一组折线」，并保持**纯函数**边界：
- *
- * - 输入是楼层记录（文档数据）与 `toWorld` 映射，输出是数值/环，不 new 任何 three 对象；
- * - 于是「切了铺面但颜色没变」「盘管越出墙外」这两类错都能在 node 里断言。
- *
- * ## 为什么一块分区一张板
- *
- * 单张大板只能用一种材质。要让「客厅木地板 + 卫生间瓷砖」同时成立，只能按分区拆板。
- * 拆板后**必须隐藏原来的整板**（`regionReceiverKind === 'floor'` 的那张），
- * 否则两张面共面会 z-fighting，表现为地面闪烁。
- *
- * ## 盘管的显示条件
- *
- * 上游公告是「壁挂炉制热时可显示本层盘管」。本仓编辑器里没有 HA 实时状态，
- * 因此用**楼层上的显式开关** `underfloorHeating`（检查器可勾选）代替：
- * 它既是编辑时的预览，也能被运行态按锅炉状态改写 —— 语义一致，且不需要在渲染层
- * 猜设备状态。
- */
 
 /** 一个分区最终要画的板。 */
 export type FloorRegionPlate = {
@@ -492,12 +468,6 @@ export type FloorRenderRecord = {
   underfloorHeating?: unknown
 }
 
-/**
- * 解析出要画的板。
- *
- * 返回 `null` 表示「这一层没有手工分区」—— 调用方应保留原来的整板，
- * 而不是画一堆空板（空板 = 地面消失）。
- */
 export function resolveFloorRegionPlates(
   floorRecord: FloorRenderRecord | null | undefined,
   sceneStyle = 'default',

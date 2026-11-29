@@ -123,7 +123,7 @@ function submit() {
 
 /**
  * Esc 取消：入全局 Esc 层级栈（只关栈顶那一层）。
- * 之前是 window 级监听：输入框可以叠在查看器/抽屉之上，各自都响应 window 上的 Esc，
+ * 不能挂 window 级监听：输入框会叠在查看器/抽屉之上，两层都响应 window 上的 Esc，
  * 一次按键会把两层一起关掉。
  */
 useEscLayer(promptActive, () => cancel())

@@ -202,7 +202,7 @@ export function validHole(holeLoop: any, outlineLoop: any, otherHoleLoops: any[]
 }
 
 /**
- * 「被墙围起来的」庭院铺装区域（0.9.0 `enclosedCourtyardPolygons`）。
+ * 「被墙围起来的」庭院铺装区域（`enclosedCourtyardPolygons`）。
  *
  * 修的是「庭院留空被地面覆盖」：只有**每个顶点都落在某个闭合墙环内**的
  * `courtyard-area` 才算真正被围住，才能从室内地面分区里挖掉；伸到墙外的庭院铺装
@@ -212,7 +212,7 @@ export function validHole(holeLoop: any, outlineLoop: any, otherHoleLoops: any[]
  * `ShapeUtils.triangulateShape` 由调用方在渲染层做。
  *
  * @param planDrawings 户型里的绘图对象（只读；非 `courtyard-area` 直接跳过）
- * @param wallLoops    **闭合墙环**（每个环是平面点数组）
+ * @param wallLoops **闭合墙环**（每个环是平面点数组）
  * @param pixelsPerMeter 像素 / 米（与户型同单位）
  */
 export function enclosedCourtyardPolygons(

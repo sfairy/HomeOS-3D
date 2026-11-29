@@ -249,8 +249,6 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         try:
             cfg = await self._state_config_async()
         except Exception:
-            # 读库失败就沿用上一次已生效的配置；但要留痕，否则「配置改了不生效」
-            # 会表现成前端状态字段全是旧的，而日志里毫无线索。
             logger.warning("读取 stateStore 配置失败，本次沿用上次配置", exc_info=True)
             return
         self.state_store.apply_config(
@@ -361,8 +359,6 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         # 集合，按集合下标分桶后可以共享同一份列表、只序列化一次。
         deliveries = self._collect_deliveries(candidates, changes, critical, ws_cfg, visibility_cache)
         if deliveries:
-            # 按「可见集 + 是否含钉选」分桶：一桶一次 emit，python-socketio 单次 emit
-            # 只序列化一次（旧实现逐连接 emit，即每个连接一次 json.dumps）。
             buckets: dict[tuple[tuple[int, ...], bool], list[str]] = {}
             for sid, indices, has_pinned in deliveries:
                 buckets.setdefault((indices, has_pinned), []).append(sid)

@@ -6,9 +6,8 @@ license + 服务白名单 / 3D 绑定校验），执行统一走
 ``services.proxy.command_proxy.dispatch_service_call`` —— 幂等去重 → HA 未连接时拦截高风险
 → 连接器下发。
 
-三条入口的**准入判据必须等价**，否则就出现「校验 A、下发 B」：这条入口历史上只做
-登录 + 恒放行的实体 ACL，既不查许可、也不查连接与实体是否存在，于是
-「许可不含 HA 控制」「实体已删除 / 被禁用」都照样打到 HA 并返回成功。这里补齐，
+三条入口的**准入判据必须等价**，否则就出现「校验 A、下发 B」：少查任一项，
+「许可不含 HA 控制」「实体已删除 / 被禁用」都会照样打到 HA 并返回成功。本入口的
 顺序与 ``/ha/services/call`` 保持一致（license → 白名单 → 连接 → 实体）。
 
 HA 媒体 / 流走同源挂载的 ``/api/camera_proxy*``、``/api/hls`` 等路径，WebRTC 走
@@ -109,7 +108,6 @@ async def _assert_control_allowed(request: Request, dto: dict[str, Any]) -> None
         raise HTTPException(status_code=_NOT_FOUND, detail="实体不存在、已禁用或已失联。")
 
 
-# services/call
 @router.post("/services/call")
 async def call_service(
     payload: CallServiceDto,
@@ -128,7 +126,6 @@ async def call_service(
     return build_control_result(envelope)
 
 
-# services/batch
 @router.post("/services/batch")
 async def call_service_batch(
     payload: BatchCallServiceDto,

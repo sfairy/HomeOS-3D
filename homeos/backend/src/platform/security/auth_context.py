@@ -207,9 +207,6 @@ def authenticate_session(
             ticket_authenticated = bool(token)
     if not token:
         return None
-    # 一次 outer join 同时取会话与用户：原先 select(LoginSession) + session.get(User) 是
-    # 每个受保护请求 2 次 SQLite；合并后 1 次。用 outer join 而不是 inner join，是为了在
-    # 「用户已被删除」时仍能拿到会话行并清理它（inner join 会让该行永远留在库里）。
     row = session.execute(
         select(LoginSession, User)
         .outerjoin(User, User.id == LoginSession.user_id)
@@ -239,14 +236,6 @@ def authenticate_session(
 
 
 def get_current_user(request: Request, response: Response) -> dict[str, Any]:
-    """解析当前用户；无有效会话时抛 401。
-
-    同步实现是有意的：FastAPI 会把同步依赖丢到线程池，SQLite 查询不占事件循环。
-    缓存命中时连 session 都不开 —— 原先 ``Depends(get_session)`` 会先跑一个同步生成器
-    依赖（又一次线程池往返），即使缓存命中也要 checkout 连接。代价是吊销/停用最多
-    滞后 ``HOMEOS_AUTH_CACHE_SECONDS``（默认 2s）：登出、改密、重置密码都会显式清空，
-    账号停用则由 TTL 兜底。
-    """
     settings = _settings(request)
     token = request.cookies.get(settings.cookie_name, "")
     if token:

@@ -138,13 +138,12 @@ export function requestStudioRender(runtime: StudioAppRuntime) {
   runtime.appCtx.lightPrecompileController?.setEnabled(runtime.isEmbeddedStage || !ht2 || !!at6),
     (runtime.appCtx.orbitControls.enableRotate = runtime.getCameraView() !== 'top'),
     /**
-     * 预览状态徽标：**每次重绘都强制隐藏并清空**，与上游 0.8.9 的 `qt()` 一致
+     * 预览状态徽标：**每次重绘都强制隐藏并清空**，与上游 `qt` 一致
      * （那边同样是 `hidden = true; title = ''; textContent = ''`）。
      *
-     * 曾经这里带一个 `previewIssueCount() === 0` 条件，为了「别把刚写进去的诊断抹掉」；
-     * 但诊断已经改走 `console.error` + `window.__studioPreviewIssues` +
-     * `<html data-preview-issues>`（见 `preview-diagnostics.ts`），这个 span 回到
-     * 上游的预留位语义 —— 不再有内容需要保护，也就没有理由让它在有异常时常显。
+     * 诊断走 `console.error` + `window.__studioPreviewIssues` + `<html data-preview-issues>`
+     * （见 `preview-diagnostics.ts`），这个 span 只是上游的预留位，没有内容需要保护 ——
+     * 不要给它加「有异常就常显」的条件。
      */
     runtime.previewQualityStatusElement &&
       ((runtime.previewQualityStatusElement.hidden = true),

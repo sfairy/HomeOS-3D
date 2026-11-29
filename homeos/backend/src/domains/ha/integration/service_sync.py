@@ -78,12 +78,6 @@ class HASyncMixin(HAConnectorHost):
     ha_version: str | None = None
 
     def _load_persistent_entity_ids(self) -> set[str]:
-        """草稿里引用到的实体 + 全局弹窗里引用到的实体。
-
-        草稿侧走派生表 ``project_draft_entity_refs``（与草稿同事务维护）：旧实现要读
-        全部 ``document_json`` 并逐份 ``json.loads`` + 递归遍历，而本函数在「每次草稿
-        保存 / 删除仪表盘 / HA 全量同步」都会跑。
-        """
         result: set[str] = set()
         with self.database.session_factory() as database:
             entity_ids = database.scalars(select(ProjectDraftEntityRef.entity_id).distinct())
@@ -193,15 +187,6 @@ class HASyncMixin(HAConnectorHost):
     # 融合后本连接器是唯一 HA 连接，所以它必须是「HA 是否在线」的唯一事实源。
 
     def schedule_reconcile(self, connection_id: str) -> None:
-        """把一次周期对账排到后台，收包循环立即返回去读下一帧。
-
-        实时链路的 SLA 由「recv 循环多快能把帧读出来」决定，而全量对账是最长的同步阻塞点
-        （建连 + get_states + 注册表 + 大事务）。这里改成 fire-and-forget：
-
-        - 同一时刻只允许一次对账在跑（重入直接跳过），避免慢对账排队堆积；
-        - 失败只记日志，下一轮周期 / 下一条实时事件都会自然补上；
-        - 停机时由 ``_stop_tasks`` 取消，不留下孤儿任务。
-        """
         running = getattr(self, "_reconcile_task", None)
         if isinstance(running, asyncio.Task) and not running.done():
             return
@@ -375,12 +360,6 @@ class HASyncMixin(HAConnectorHost):
         registry: dict,
         attributes: dict,
     ) -> bool:
-        """把注册表字段逐项与现值比较后才赋值，返回是否有字段变化。
-
-        旧实现无条件赋值：SQLAlchemy 的属性只要被 set 就标脏，周期对账时 700+ 行全部
-        进 UPDATE，WAL 与写锁都被白白放大。这里只在值真的变了才写；未变化行由调用方
-        合并成一条批量 ``UPDATE last_seen_at``，不再逐行标脏。
-        """
         changed = False
         desired: dict[str, Any] = {"domain": entity_id.partition(".")[0]}
         if registry:

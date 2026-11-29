@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-"""商店初始化守卫自检：回环对端**不是**身份凭据。
-
-## 为什么需要它
-
-首次初始化会创建**第一个管理员**，是整台商店权限的起点。守卫原先的放行条件是
-「TCP 对端是回环 + ``Host`` 是 localhost + 没有任何转发头」——但这条判据只能证明
-「上一跳在本机」，四层转发（SSH ``-L`` / ``socat`` / 只转发的 sidecar）同样满足，
-而转发方还能把 ``Host`` 改写成 ``localhost``。于是任何能碰到这类入口的远程攻击者
-都能在实例初始化前抢先创建管理员。
-
-现在默认要求引导密钥；「本机免密钥」必须显式打开 ``STORE_ALLOW_LOCAL_SETUP``，
-且状态接口的 ``localAccess`` 与实际放行口径同源（否则界面会提示「不用填」而 POST 要密钥）。
-
-用法：
-    node ops/lib/py.mjs ops/checks/run_selftests.py --module store_setup_guard_selftest
-"""
 
 from __future__ import annotations
 

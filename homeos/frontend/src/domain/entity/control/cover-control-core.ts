@@ -18,13 +18,6 @@ export function coverHasPositionControl(supportedFeatures: unknown): boolean {
   return (Number(supportedFeatures) & COVER_SUPPORT_SET_POSITION) !== 0
 }
 
-/**
- * 是否处于「运动中」（opening / closing）。
- *
- * 之前用「非 closed 且非 open 即为运动中」的反向判定，会把 `unavailable` / `unknown`
- * 也当成运动态：设备离线时 UI 永远显示运动中的进度动画并禁用控制。
- * 改为白名单判定，未知状态既不算运动态，也不参与 toggle 方向推断。
- */
 export function coverIsMoving(state: string | null | undefined): boolean {
   return state === 'opening' || state === 'closing'
 }

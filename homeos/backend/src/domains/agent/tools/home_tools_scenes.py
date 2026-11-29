@@ -145,9 +145,6 @@ class HomeToolsScenesMixin(HomeToolsHost):
                     "actor": actor.to_auth_user(),
                 },
             )
-            # 激活失败是**返回字段**（``HomeModeActivateResult.success``），不是异常：
-            # 执行项失败 / 安防联动未生效都在这里体现。此前丢弃返回值后无条件回
-            # ``success: True``，助手会把「没切」说成「已切换」，计划任务也会记成功。
             if isinstance(result, dict) and result.get("success") is False:
                 return _home_mode_activate_failure_payload(mode, result)
             return _home_mode_activate_success_payload(mode, result)

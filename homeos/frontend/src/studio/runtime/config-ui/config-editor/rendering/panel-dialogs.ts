@@ -98,7 +98,7 @@ interface AddDialogProgressHost {
 }
 
 /**
- * 当前分类 / 当前楼层的配置进度（0.8.1）。
+ * 当前分类 / 当前楼层的配置进度。
  * 模型库取自场景元数据（按当前楼层收口），已配置取自编辑中的条目列表；
  * 灯组等场景项不需要选模型，只统计「已配置」。
  */
@@ -123,7 +123,7 @@ function currentConfigurationProgress(editorHost: AddDialogProgressHost) {
 }
 
 /**
- * 扫地机的「添加」弹窗（0.9.0 `ADD BUTTON` 分支）。
+ * 扫地机的「添加」弹窗（`ADD BUTTON` 分支）。
  *
  * 与通用的「模型选择」（`MODEL SELECTION`）**不是同一个弹窗**，实测差异：
  *
@@ -136,7 +136,7 @@ function currentConfigurationProgress(editorHost: AddDialogProgressHost) {
  * | 确认 | 点卡片即加 | `确定添加` 按钮 |
  *
  * 扫地机的模型必须落到 `devices.vacuums`（带 floorId/modelId），所以这里只问「关联哪台」，
- * 实体（清扫指令）留给面板的「指令实体」行 —— 与 0.9.0 一致。
+ * 实体（清扫指令）留给面板的「指令实体」行 —— 与一致。
  */
 function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any = undefined) {
   const { editorHost, createSelectRow, refreshEditorPreview, renderPanel, listAddableModels } = deps
@@ -195,7 +195,7 @@ function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent:
         [editorHost.modelIdKey]: chosenModel.group.id,
         entityId: '',
         label: editorHost.describeItem(chosenModel.group),
-        // 扫地机条目落在户型图上，默认放在模型自身坐标（0.9.0 同口径）。
+        // 扫地机条目落在户型图上，默认放在模型自身坐标（同口径）。
         x: chosenModel.group.x,
         y: chosenModel.group.y,
         height: chosenModel.group.height ?? 0.2,
@@ -223,7 +223,7 @@ function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent:
   actionsElement.append(cancelButtonElement, confirmButtonElement)
   bodyElement.append(
     pickerRowHostElement,
-    // 0.9.0 是**两段** `.i3d-note`（不是一段带换行）：`添加后可继续设置` 单独一行。
+    // 是**两段** `.i3d-note`（不是一段带换行）：`添加后可继续设置` 单独一行。
     editorHost.createElement('p', 'i3d-note', '添加后可继续设置'),
     editorHost.createElement('p', 'i3d-note', kindLabel + '按钮，最后点击“保存配置”完成保存。'),
     errorElement,
@@ -246,11 +246,11 @@ function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent:
 }
 
 /**
- * 新增条目选择器（上游 `v475('add')`）：0.8.1 起不再是自建 `i3d-add-dialog`，
+ * 新增条目选择器（上游 `v475('add')`）：不再是自建 `i3d-add-dialog`，
  * 改用统一的 `openConfigurationPicker`；已配置的模型留在列表里但禁用，
  * 失败的文案写回弹窗而不是关窗。
  *
- * 例外：**扫地机**仍走自建 `i3d-add-dialog`（0.9.0 的 `ADD BUTTON` 分支），
+ * 例外：**扫地机**仍走自建 `i3d-add-dialog`（`ADD BUTTON` 分支），
  * 因为它的模型要落到 `devices.vacuums` 且只问「关联哪台」，见 `openVacuumModelAddDialog`。
  */
 export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any = undefined) {
@@ -269,7 +269,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
     openVacuumRoomPicker(deps, addDialogTriggerEvent?.currentTarget || addDialogTriggerEvent?.target)
     return
   }
-  // 扫地机模型：0.9.0 用独立的 `ADD BUTTON` 弹窗（只问「关联哪台」）。
+  // 扫地机模型：用独立的 `ADD BUTTON` 弹窗（只问「关联哪台」）。
   if (editorHost.isVacuumMode && editorHost.usesModelBinding) {
     openVacuumModelAddDialog(deps, addDialogTriggerEvent)
     return
@@ -290,7 +290,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
         JSON.stringify([configuredItemProbe.floorId, configuredItemProbe[editorHost.modelIdKey as string]]),
       ),
     )
-  // 「设备类型」不再放在新增弹窗里：0.8.9 起浴霸是独立环境类别，
+  // 「设备类型」不再放在新增弹窗里：浴霸是独立环境类别，
   // 在那一类里新增的条目固定写 `climateType: 'bath-heater'`；这里只处理空调模型。
   const pickerControlsElement = editorHost.createElement('div'),
     createPickerRow = bindPickerRow(editorHost, createSettingRow)
@@ -564,7 +564,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
           randomUuid2(),
         )
         // 弹窗打开期间对方窗帘可能已被删除/改绑：`createCurtainGroup` 会抛错，
-        // 但「找不到那扇窗帘」要单独给一句明确的文案（0.9.0 原文）。
+        // 但「找不到那扇窗帘」要单独给一句明确的文案（原文）。
         if (!trimmedStatusValues) throw new Error('该窗帘已变更，请重新选择。')
         ;(trimmedStatusValues.label = statusEntityInputElement.value.trim() || '双层窗帘'),
           (editorHost.structuredClone2.environment.curtainGroups = [

@@ -74,15 +74,13 @@ export function createFloorTransition({
               return
             const originalMaterial = sceneNode.material,
               // 背景板与网格都属于「地面层」：它们必须在透射内容之前画，
-              // 否则楼层滑动时会被玻璃/水面盖住半帧（0.8.1 一起处理这两类）。
+              // 否则楼层滑动时会被玻璃/水面盖住半帧（一起处理这两类）。
               isBackground = ['background', 'grid'].includes(sceneNode.userData?.exportRole),
               cloneGroundMaterial = (material: any) => {
                 const clonedMaterial = material.clone()
                 return (
                   (clonedMaterial.onBeforeCompile = material.onBeforeCompile),
                   (clonedMaterial.customProgramCacheKey = material.customProgramCacheKey.bind(material)),
-                  // 背景板保持不透明：它铺满全屏，一旦进透明队列就会和地面抢排序，
-                  // 楼层滑动时闪一下黑。背景的淡出改为在 CustomBlending 里算。
                   (clonedMaterial.transparent = !isBackground),
                   (clonedMaterial.depthWrite = false),
                   !isBackground &&

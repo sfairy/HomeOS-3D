@@ -1,14 +1,5 @@
 """用能监测：异常用量、月度预算、预付费余额不足。
 
-## 之前是什么状况
-
-``energy`` 分区有 ``anomalyCooldownMin`` / ``budgetAlertCooldownMin``，``DEFAULT_VOICE_ALERT_RULES``
-里有 ``energyAnomaly`` / ``energyBudget``，通知端也挂了 ``handle_energy_anomaly`` /
-``handle_budget_exceeded`` —— 但**没有任何代码发布这两个事件**。于是「能耗异常」与
-「预算超支」在界面上是已启用状态，实际永远不会响。
-
-预付费余额更彻底：只在弹窗里展示，欠费断电前没有任何提醒。
-
 ## 判据（都用库里已有的数据，不猜）
 
 - **异常**：今日累计 kWh 高于「前 N 个完整日的日均」的 ``anomalyRatio`` 倍。前 N 天数据

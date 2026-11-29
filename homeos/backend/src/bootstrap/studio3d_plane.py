@@ -72,7 +72,7 @@ async def install(
         settings.effect_variants_dir,
         settings.fonts_dir,
     )
-    # 装饰模型库（0.8.9「我的装饰」）：目录 + JSON 索引 + 一把写锁。
+    # 装饰模型库（「自定义」）：目录 + JSON 索引 + 一把写锁。
     # 启动自愈：清临时文件、摘掉「索引有但文件丢了」的条目、补登记「文件有但索引没记」的。
     app.state.studio_models = ModelLibrary(settings.studio3d_models_dir)
     recovery = app.state.studio_models.recover()
@@ -86,7 +86,7 @@ async def install(
             f"摘除缺失条目 {recovery['missing']} 条，"
             f"补登记文件 {recovery['orphan']} 个。",
         )
-    # 按显示尺寸派生的图片缓存（0.8.9）：纯派生数据，不进备份，可随时清空重算。
+    # 按显示尺寸派生的图片缓存：纯派生数据，不进备份，可随时清空重算。
     app.state.display_images = DisplayImageCache(settings.display_images_cache_dir)
     # 单用户注册下「是否已注册」直接查 ``users`` 表，无需外置文件。
     # 3D 登录限流器（配对码 / 授权激活等端点使用）。

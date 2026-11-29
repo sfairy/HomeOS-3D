@@ -110,7 +110,6 @@ export function usePresenceEntitiesDisplay(options: {
   }
 }
 
-// ── usePresenceEntityConfig ──
 /** 人员在线判定配置（security.presencePersons） */
 export function usePresenceEntityConfig() {
   const chrome = useChromeStore()

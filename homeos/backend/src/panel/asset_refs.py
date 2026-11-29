@@ -1,12 +1,12 @@
-"""素材引用的统一解析面（对齐 0.8.1 的 ``panel/asset_refs.py``）。
+"""素材引用的统一解析面（对齐 ``panel/asset_refs.py``）。
 
 仪表盘文档、独立户型图草稿、全局组合弹窗三处都会引用同一批图片，删除 / 覆盖图片之前
 必须**问全所有引用方**。这里把「文档里怎么算引用」「哪些引用是可变的」「读不出来的引用方
 算不算安全」三件事收进一处：
 
 - :func:`document_asset_ids` —— 递归扫 ``*assetId`` 字段，识别 ``builtin:`` / ``user:`` /
-  ``studio3d:`` 三种前缀。``studio3d:`` 是 0.8.1 新增的引用面（自动导图），漏掉它会让
-  正在使用的导图图片被当成孤儿删掉；0.8.6 起 ``theme.fonts`` 里的 ``font:`` 也算引用。
+  ``studio3d:`` 三种前缀。``studio3d:`` 是引用面（自动导图），漏掉它会让
+  正在使用的导图图片被当成孤儿删掉； ``theme.fonts`` 里的 ``font:`` 也算引用。
 - :func:`validate_assets` —— 保存前校验引用仍然存在，并返回**可变**素材（``user:`` /
   ``studio3d:``）；``builtin:`` 由发行包提供，不参与回收。
 - :func:`saved_project_documents` —— 删除侧枚举所有已提交的引用方。读不出来的文档一律
@@ -28,7 +28,7 @@ from ..domains.studio3d.projects.schema import ProjectDraft
 #: 文档里允许出现在 ``*assetId`` 字段上的前缀。
 ASSET_PREFIXES = ('builtin:', 'user:', 'studio3d:')
 
-#: 用户上传字体：出现在 ``theme.fonts.{chinese,latin}`` 上（0.8.6 新增）。
+#: 用户上传字体：出现在 ``theme.fonts.{chinese,latin}`` 上。
 FONT_ASSET_PREFIX = 'font:'
 
 #: 可被回收（删除 / 覆盖）的前缀：内置素材 / 内置字体只随发行包变化。

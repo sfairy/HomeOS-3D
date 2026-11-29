@@ -1,4 +1,4 @@
-"""静态 GLB 装饰模型的结构校验（0.8.9 `studio_model_glb.py`）。
+"""静态 GLB 装饰模型的结构校验（`studio_model_glb.py`）。
 
 为什么不用 three 的后端等价物：后端没有 three，也不该为「看一个文件是否合法」引入
 几百 MB 的依赖。这里只做**容器级**校验 —— GLB 是自描述的二进制容器（JSON chunk +
@@ -51,7 +51,7 @@ MAX_IMAGES = 32
 MAX_TEXTURE_LINKS = 64
 #: 贴图边长上限（像素）。超过 2048 的装饰贴图意义不大，却显著拖慢首屏。
 MAX_IMAGE_SIDE = 2_048
-#: 全部贴图的**像素总量**上限（0.8.9 上游 `imagePixels`）。
+#: 全部贴图的**像素总量**上限（上游 `imagePixels`）。
 #:
 #: 单张边长限制挡不住「32 张 2048×2048」这种组合（= 1.3 亿像素，移动端直接 OOM），
 #: 所以另有一条总和限制。取 16 Mi 像素：4 张 2048² 或 16 张 1024²，
@@ -63,7 +63,7 @@ MAX_ATTRIBUTE_BYTES = 24 * 1024 * 1024
 #: 允许内嵌的贴图 MIME。
 ALLOWED_IMAGE_MIMES = frozenset({"image/png", "image/jpeg"})
 
-#: 允许的扩展（0.8.9 实际支持集合）。未知扩展不阻断，但记录在返回值里供诊断。
+#: 允许的扩展（实际支持集合）。未知扩展不阻断，但记录在返回值里供诊断。
 KNOWN_EXTENSIONS = frozenset(
     {
         "KHR_materials_emissive_strength",
@@ -85,9 +85,9 @@ class GlbSummary:
     nodes: int
     meshes: int
     images: int
-    #: 贴图合计像素（0.8.9 `imagePixels`；量不出尺寸的贴图不计入）。
+    #: 贴图合计像素（`imagePixels`；量不出尺寸的贴图不计入）。
     image_pixels: int = 0
-    #: 0.8.9 未登记的扩展名（不阻断，仅用于诊断：渲染端可能忽略它们）。
+    #: 未登记的扩展名（不阻断，仅用于诊断：渲染端可能忽略它们）。
     unknown_extensions: tuple[str, ...] = ()
 
 

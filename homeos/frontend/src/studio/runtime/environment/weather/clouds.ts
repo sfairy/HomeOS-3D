@@ -34,7 +34,7 @@ type CloudLayout = {
   depth: number
   /** 初始相位（0~1），让云朵不在同一列排队。 */
   phase: number
-  /** 尺寸系数（0.7~1.2），同一远近也有大有小。 */
+  /** 尺寸系数（~1.2），同一远近也有大有小。 */
   size: number
   /** 贴图变体：不同团块布局，避免整片天空的云长得一模一样。 */
   variant: number

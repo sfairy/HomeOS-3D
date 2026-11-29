@@ -96,17 +96,6 @@ def load_ha_endpoints(session: Session, *, cipher: CredentialCipher | None = Non
 
 
 def load_active_ha_endpoints(session: Session, *, cipher: CredentialCipher | None = None) -> HaEndpoints:
-    """在 :func:`load_ha_endpoints` 之上，把地址换成「连接器当前正在使用的那一侧」。
-
-    连接记录给的是静态的「内网优先」配置，而 3D 连接器每次探测后会把结果写回
-    ``ha_connections.active_endpoint``。语音 Assist、摄像头 WebRTC WS、安防事件
-    读取这些旁路消费者原来一律取 ``ha_url_primary``（内网），一旦内网不可达、连接器已经
-    切到外网，它们就会全部连不上 —— 而它们并不属于连接器，无法复用连接器的 ``client_for``。
-
-    这里统一以连接记录为准：连接器在用哪一侧，就把哪一侧当作 ``ha_url_primary``，另一侧
-    留作 ``ha_url_fallback``。没有连接记录（或记录里没有可用地址）时保持原行为。
-    令牌仍沿用 :func:`load_ha_endpoints` 的解析结果，避免这里再引入一条解密路径。
-    """
     endpoints = load_ha_endpoints(session, cipher=cipher)
     try:
         connection = session.scalars(

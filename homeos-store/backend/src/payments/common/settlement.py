@@ -117,13 +117,6 @@ def settle_paid_order(
 
 
 def _mark_fulfillment_failed(session: Session, *, order_id: str, error: Exception) -> None:
-    """把订单标记为发货失败并请求人工介入（独立事务段，不再受失败的履约影响）。
-
-    **复核备注是追加而不是覆盖**：复活单（订单过期后才收到支付）在入账那一步已经写过
-    一条「库存预留此前已释放，请核对是否需要补货或退款」的警示。如果这里直接用一句
-    「履约失败」盖掉它，运营就再也看不到「这一单可能超卖」这个事实 —— 而它比履约失败
-    更需要人看一眼。
-    """
     previous = session.execute(select(Order.review_note).where(Order.id == order_id)).scalar_one_or_none() or ""
     note = f"履约失败：{_short_error(error)}"
     if previous and note not in previous:

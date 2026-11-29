@@ -17,7 +17,7 @@ import {
 const savedAutoDiagramCameraSignatures = new Map<string, string>()
 
 /**
- * 内嵌自动导图「基础光照」面板的状态文案（0.8.8 原文）。
+ * 内嵌自动导图「基础光照」面板的状态文案（原文）。
  *
  * `error` 不在这里：它的文案来自 iframe 回传的 `message`，缺省才回落到通用失败提示。
  */
@@ -59,7 +59,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
     syncSharedComponentReferenceOrder2,
   } = deps
   /*
-   * 构图回传（0.8.7）单独一个监听器。
+   * 构图回传单独一个监听器。
    *
    * 不并进上面那个按 `type` 串联的大 listener：主 listener 已经很长，
    * 再加一种消息会让它同时承担两段无关的解析。这里只认一种消息，分支极少。
@@ -82,12 +82,6 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
       savedAutoDiagramCameraSignatures,
     )
   })
-  /**
-   * 应用一条「基础光照状态」消息（0.8.8 四种状态：ready / saved / saving / error）。
-   *
-   * `error` 必须单独处理 —— 此前没有这一支，保存失败时面板会永远停在「正在保存并同步…」，
-   * 用户既不知道失败也不知道原因。状态文案走查表，避免给主 listener 再堆一层 else-if。
-   */
   function applyBaseLightingStateMessage(data: Record<string, unknown>) {
     const status = String(data.status || '')
     if (status === 'ready' || status === 'saved') {
@@ -158,7 +152,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
                 mode: readyComponent.properties?.cameraMode || 'orthographic',
                 topRotation: Number(readyComponent.properties?.cameraTopRotation || 0),
                 focalLength: Number(readyComponent.properties?.cameraFocalLength || 50),
-                // 0.8.7：把保存过的构图一并送进 iframe，重开 / 撤销后才回到原视角。
+                // 把保存过的构图一并送进 iframe，重开 / 撤销后才回到原视角。
                 snapshot: normalizeAutoDiagramCamera(readyComponent.properties?.cameraSnapshot),
               },
             },

@@ -168,14 +168,6 @@ const showSpinner = computed(
 const showRetryButton = computed(() => !entitiesStore.connected || entitiesStore.reconnecting || haDown.value)
 const showRetryDropped = computed(() => entitiesStore.haQueueDroppedTotal > 0)
 
-/**
- * 状态积压丢弃后的对齐动作。
- *
- * 计数来自 ``ha_queue_dropped``，表示「状态推送积压丢弃」，与「控制指令下发失败」
- * 是两件事（原先的「重试指令」按钮调用的是一个后端并不存在的 ``/ha/queue/retry``，
- * 点下去只会 404，且把用户引向错误的操作）。这里直接做一次状态重新对齐：
- * 服务端 resync + REST 增量，失败再退回整表。
- */
 async function realignDroppedStates() {
   try {
     const result = await entitiesStore.refreshEntitiesFromServer()

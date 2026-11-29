@@ -334,8 +334,6 @@ class AgentWatchdogService:
             if item["domain"] not in AUTO_CLOSE_DOMAINS:
                 continue
             entity_id = str(item["entity_id"])
-            # 关停冷却与「是否真的关成功」同源：先占窗口，失败再归还。
-            # 放在共享状态里，进程重启后同一台设备仍不会被再关一遍（原先只在内存）。
             if not self._device_cooldown.try_acquire(entity_id, DEVICE_CLOSE_COOLDOWN_SECONDS):
                 logger.debug("跳过自动关停（4h 冷却内已关过）: %s", entity_id)
                 continue

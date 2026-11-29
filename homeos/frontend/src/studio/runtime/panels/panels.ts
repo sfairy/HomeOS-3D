@@ -76,7 +76,7 @@ export function createCameraExtraPanel(
   let mountedSignature = ''
   let cleanupCallbacks: Array<() => void> = []
   let disposed = false
-  /** 当前挂载的摄像头音频控制器（0.8.7：弹窗默认静音，可手动开启）。 */
+  /** 当前挂载的摄像头音频控制器（弹窗默认静音，可手动开启）。 */
   let cameraAudio: CameraAudioHandle | null = null
 
   const powerButtons = (
@@ -955,7 +955,7 @@ export function createDisplayExtraPanel({ element: hostElement }: { element: any
 /**
  * 扩展面板：气候 / 播放器这类"主面板 + 附加操作"的复合弹窗。
  *
- * 主面板负责设备主交互（温度、风速、播放控制），附加区补上 0.7.8 新增的
+ * 主面板负责设备主交互（温度、风速、播放控制），附加区补上
  * 参数化服务（加湿目标、播放队列、搜索媒体等）。两块都按需独立刷新。
  */
 
@@ -1489,7 +1489,7 @@ export function createInputExtraPanel({
 /**
  * 灯光附加面板：电源、亮度、色温、色盘、RGBW/RGBWW 通道、灯效、闪烁、渐变。
  *
- * 与 0.7.8 保持一致的能力裁剪：
+ * 与保持一致的能力裁剪：
  * - 有 `brightness` 模式才给亮度条；
  * - `color_temp` 且色温上下限合法才给色温条；
  * - 灯效 / 闪烁 / 渐变分别受 supported_features 的 4 / 8 / 32 位控制；
@@ -2801,9 +2801,9 @@ export function createNativeExtraPanel({
 /**
  * 附加面板的公共小工具。
  *
- * 0.7.8 的附加面板按实体域拆成 10 个模块，但它们的宿主契约一致：
- * `createXxxExtraPanel({ element, feedbackSlot?, onControl?, ... })` 返回
- * `{ root, update(model), dispose() }`。这里只收拢重复的 DOM / 反馈 / 可见性逻辑。
+ * 附加面板按实体域拆成 10 个模块，但它们的宿主契约一致：
+ * `createXxxExtraPanel({ element, feedbackSlot?, onControl?,... })` 返回
+ * `{ root, update(model), dispose }`。这里只收拢重复的 DOM / 反馈 / 可见性逻辑。
  */
 
 /** 面板视图模型：由 `purifier-extras` 注入，字段来自运行时状态袋。 */

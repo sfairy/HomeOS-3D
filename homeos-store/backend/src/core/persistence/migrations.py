@@ -3,10 +3,8 @@
 ## 为什么只有一条基线
 
 表结构由 `core/persistence/` 下的 SQLAlchemy 模型定义，全新装机时 `create_all` 直接按模型
-建库（`prepare_schema` → `run_migrations` 的 fresh 分支），**一条迁移都不执行**。历史迁移
-（曾经的 1–8 条）只做一件事：把更早的库补到当前结构 —— 邮箱归一化、单 live 绑定去重、
-废弃 `releases` 表、手工表达式索引清理。那些升级路径为「从 0.7.x 一路升级上来」的商店部署
-准备，作为全新系统交付时没有消费者。
+建库（`prepare_schema` → `run_migrations` 的 fresh 分支），**一条迁移都不执行**。
+迁移链本身没有消费者。
 
 现在只剩 **1 号基线**（空操作）：作用是给 `schema_migrations` 写一行可读记录，让「结构由谁
 负责」在库里可见。后续结构变更从 2 号开始追加，规则与主应用 `platform/core/db/migrations.py`

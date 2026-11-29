@@ -343,10 +343,6 @@ const showInlineHeader = computed(() => !props.page && (props.popover || props.d
 const itemHeight = computed(() => (props.page ? 72 : 56))
 const itemGap = computed(() => (props.page ? 8 : 4))
 
-/**
- * 「让管家处理」：把系统提醒里的可执行指令塞进对话并打开管家。
- * 只搬指令文本，不改成设备直控——真正的控制仍走批量确认，避免通知一点就误操作。
- */
 function handleActionPrompt(n) {
   const prompt = String(n?.actionPrompt || '').trim()
   if (!prompt) return

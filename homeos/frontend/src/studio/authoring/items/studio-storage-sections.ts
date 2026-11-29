@@ -1,7 +1,7 @@
 /**
  * 柜体「柜门结构」变体：整门（`full`，默认）与上下两节（`two-section`，下小上大）。
  *
- * 只作用于衣柜 `wardrobe` 与储物柜 `cabinet`：这两族在 0.8.0 里补了 `-two-section`
+ * 只作用于衣柜 `wardrobe` 与储物柜 `cabinet`：这两族在里补了 `-two-section`
  * 的 GLB（门板多一条横向分缝），外包围盒与整门版一致，因此切换只换模型、不改尺寸。
  * 旧户型没有 `cabinetSections` 字段，缺省按 `full` 处理，不需要迁移。
  */

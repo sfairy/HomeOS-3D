@@ -43,10 +43,9 @@ export function applyGlassEffectDocument(
 /**
  * 首帧之前先按**设备**定一次 glass 档位（不看配置）。
  *
- * 之前写入 `<html data-glass-effect>` 的唯一时机是配置到达后的 `setupGlassEffectSync()`
- * ——那在入户页是**挂载之后**。于是手机/平板上的第一帧按「无属性 = native」渲染，
- * 真的跑了一遍 `backdrop-filter: blur()`；配置回来瞬间又翻成 `static` 实底，
- * 用户看到的就是表单整体变一次色、变一次模糊。这是入户页最刺眼的一下。
+ * 只靠配置到达后的 `setupGlassEffectSync()` 写属性是不够的：那在入户页是**挂载之后**，
+ * 手机/平板上的第一帧会按「无属性 = native」渲染，真的跑一遍 `backdrop-filter: blur()`，
+ * 配置回来瞬间又翻成 `static` 实底 —— 表单整体变一次色、变一次模糊，是入户页最刺眼的一下。
  *
  * 这里用的判定与 `resolveGlassEffect(undefined, undefined)` 完全一致（粗指针 → static），
  * 因此配置若说 `auto` 且性能档正常，后续写入的值与本函数**相同**、不会产生任何翻转；

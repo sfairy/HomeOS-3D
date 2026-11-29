@@ -203,10 +203,6 @@ export function useHomeView() {
     }),
   );
 
-  /**
-   * 模块区只分两组：**能单独买的**（带价格）与**只随全功能版提供的**（灰字）。
-   * 旧版把两组混在一张九宫格里，只能靠一个 chip 区分，读者要逐张读才知道能不能买。
-   */
   const moduleGroups = computed(() => ({
     purchasable: moduleCards.value.filter((item) => item.price !== null),
     included: moduleCards.value.filter((item) => item.price === null),

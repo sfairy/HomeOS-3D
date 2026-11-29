@@ -63,12 +63,6 @@ _OFFLINE_REPLAY_EXCLUDED_SERVICES = frozenset(
 
 @dataclass
 class _IdempotencyEntry:
-    """幂等键条目。
-
-    旧实现把值存成「首次请求时间戳」，重复键直接返回 ``success: True`` —— 既没有
-    等待首次结果，也可能在首次请求失败时伪造成功。现在区分
-    ``inflight``（下发中，重复请求返回 pending）与 ``done``（复用首次真实结果）。
-    """
 
     state: str
     created_at: float
@@ -104,19 +98,6 @@ def _idempotency_scope(
 
 
 def is_control_success(result: Any) -> bool:
-    """控制类调用的**统一**成功判定。
-
-    为什么不直接看 ``success``：``call_service`` 的 ``success`` 只表示「HA 收下了这条请求」，
-    真正的结论在三态字段 ``verification.verified``：
-
-    - ``True``  —— 目标实体确实变成了期望状态；
-    - ``False``  —— HA 返回 200 但状态没变（实体 unavailable / 服务被忽略 / 状态不符）；
-    - ``None``  —— 无法校验（无状态可比、异步设备等）。
-
-    旧实现让每个消费方各自解释：家庭模式专门判 ``verified``，管家与计划任务只看
-    ``success`` —— 于是灯在 ``unavailable`` 时助手照样回答「已打开」、计划任务记
-    ``status=success`` 且不发失败通知。判定必须只有一份。
-    """
     if not isinstance(result, dict):
         return False
     if result.get("success") is not True:
@@ -337,13 +318,6 @@ class CommandProxyService:
         return self._command_proxy_cfg
 
     def _idempotency_ttl_ms(self) -> float:
-        """幂等请求 TTL（毫秒）——**只读内存**。
-
-        剪枝跑在 ``call_service`` 的异步热路径上；旧实现每个请求（至少每 1 秒一次）
-        在这里开一次同步 SQLite 会话读配置，等于把一次连接池 checkout 塞进事件循环，
-        期间所有 HA 状态写入与 WS 广播都排队。TTL 从 3s 变成 5s 并不影响正确性，
-        因此改用启动时读一次、之后由异步路径按需刷新。
-        """
         return self._idempotency_ttl_cache
 
     async def refresh_idempotency_ttl(self) -> None:
@@ -578,9 +552,6 @@ class CommandProxyService:
             if message in ("HA not connected", "HA 未连接", "WebSocket 未连接"):
                 raise BusinessException(ErrorCode.SERVICE_UNAVAILABLE, api_error("HA_NOT_CONNECTED")) from exc
             logger.error("[命令错误] %s.%s → %s 失败: %s", domain, service, entity_id, message)
-            # 上游（HA / 连接器）失败统一按「外部依赖错误」→ 502。以前这里抛
-            # VALIDATION_FAILED（400），同一个失败在 ``/ha/services/call`` 是 502：
-            # 客户端按 4xx 判定「参数写错了」，实际是设备侧/网关问题。
             raise BusinessException(ErrorCode.EXTERNAL_ERROR, api_error("PROXY_HA_SERVICE_FAILED", message)) from exc
 
     async def test_ha_connection(self, url: str, token: str) -> dict[str, Any]:
@@ -613,18 +584,6 @@ async def dispatch_service_call(proxy: Any, dto: dict[str, Any]) -> dict[str, An
 
 
 def build_control_result(envelope: Any) -> dict[str, Any]:
-    """把命令通道信封归一成**三条入口共用**的控制响应。
-
-    成功语义只有一个来源，避免「同一个 DTO 换个入口就换一种成功」：
-
-    - ``success``：HA 是否受理（历史字段，保持不变）；
-    - ``ok``：调用方**可以按成功展示**的严格判据 —— 已受理、非 pending、非 skipped、
-      且后置校验没有明确判定不一致（``verified is not False``）；
-    - ``pending`` / ``skipped`` / ``verified`` / ``queued`` 原样透传，供 UI 分别处理。
-
-    以前 ``ok`` 是各入口自己拍的（``/ha/services/call`` 恒为 ``True``），结果
-    「幂等键命中仍在下发」被当成成功，前端据此不再重试。
-    """
     if not isinstance(envelope, dict):
         return {"ok": False, "success": False, "data": envelope}
     pending = bool(envelope.get("pending"))

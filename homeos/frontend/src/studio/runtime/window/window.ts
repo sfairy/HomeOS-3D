@@ -1,19 +1,19 @@
 import { lockState } from '../security/security'
 
 /**
- * 窗扇开合动画（0.8.4 `window-motion.js`）。
+ * 窗扇开合动画（`window-motion.js`）。
  *
  * 与门锁动画同构，但作用对象是 `addCustomWindow` 在枢轴/面板上留下的
  * `userData.windowMotion`：
  *
  * - 平开 / 上悬 / 下悬：`property:'rotation'`，`closed/open` 是铰链侧的角度区间；
  * - 推拉：`property:'position'` + `axis:'x'`，`closed/open` 是面板位移的两端；
- *   一组推拉窗的所有面板共用组模型的同一份行程。
+ * 一组推拉窗的所有面板共用组模型的同一份行程。
  *
  * 开合量的来源：
- * - 窗磁（`security.windows`）：`lockState().doorOpen` 是布尔量，按 `openPercent` 换算；
+ * - 窗磁（`security.windows`）：`lockState.doorOpen` 是布尔量，按 `openPercent` 换算；
  * - 开窗器（`environment.windowOpeners`）：`openingPosition` 是百分比，`poseMoving`
- *   表示设备正忙，动画期间要持续请求帧；
+ * 表示设备正忙，动画期间要持续请求帧；
  * - 两者都没有绑定：回到 `rest`（几何侧摆好的默认开度）。
  */
 
@@ -308,7 +308,7 @@ export function createWindowMotion(options: WindowMotionOptions) {
 }
 
 /**
- * 开窗器 / 窗磁的「这扇窗现在开到哪」解析（0.8.4 `window-opener.js`）。
+ * 开窗器 / 窗磁的「这扇窗现在开到哪」解析（`window-opener.js`）。
  *
  * 同一扇窗可能有两种传感器，语义完全不同：
  * - **窗磁**（`security.windows`）：只有 open / closed，开度全场统一（`openPercent`）；

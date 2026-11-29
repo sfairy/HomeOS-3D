@@ -1,4 +1,4 @@
-"""仪表盘字体域（对齐 0.8.6 的 ``fonts.py``）。
+"""仪表盘字体域（对齐 ``fonts.py``）。
 
 - 内置字体随包放在 ``assets-default/fonts``（``catalog.json`` 描述），只读；
 - 用户上传的字体落到 ``<data_dir>/fonts/<32hex>/``，随整包备份走，与图片素材共用

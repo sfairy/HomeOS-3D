@@ -41,7 +41,6 @@ const EDGE_VOICES_EN: EdgeVoiceOption[] = [
 /** 全部音色（下拉框按分组渲染用） */
 const EDGE_VOICES: EdgeVoiceOption[] = [...EDGE_VOICES_ZH, ...EDGE_VOICES_EN]
 
-/** OpenAI 兼容引擎的常用音色 */
 const OPENAI_VOICES: EdgeVoiceOption[] = [
   { value: 'alloy', label: 'alloy', hint: '中性' },
   { value: 'echo', label: 'echo', hint: '男声' },

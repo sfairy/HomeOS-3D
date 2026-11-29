@@ -20,7 +20,6 @@ import { useConfirmStore } from "@store/shared/confirm";
 import type { StoreOrder } from "@store/shared/store";
 
 export interface OrderDialog {
-  /** 绑到 `<dialog ref="dialog">` */
   dialog: Ref<HTMLDialogElement | null>;
   /** 每秒更新的「现在」，倒计时 computed 依赖它触发重算 */
   now: Ref<number>;

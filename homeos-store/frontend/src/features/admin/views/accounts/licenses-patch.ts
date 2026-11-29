@@ -26,7 +26,6 @@ export function parseDaysInput(raw: string): number | null | undefined {
   return days;
 }
 
-/** 到期口径：``undefined`` = 本次不改，``null`` = 改为永久有效，字符串 = 绝对时间。 */
 type ExpiryResolution = { value?: string | null; error?: string };
 
 function resolveAccessExpiresAt(input: LicensePatchInput): ExpiryResolution {

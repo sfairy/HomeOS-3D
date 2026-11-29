@@ -1,8 +1,8 @@
 /**
- * 指示灯条件编辑器（0.7.9 F3）：
+ * 指示灯条件编辑器（F3）：
  * - `indicatorEntitySupport`：判断实体能否作为指示灯依据、是否支持数值比较；
  * - `indicatorConditionFields`：在「设置指示灯条件」对话框里渲染判断方式 + 条件控件，
- *   并通过 `readRule()` 产出最终写入 `statusRules` 的规则对象。
+ * 并通过 `readRule` 产出最终写入 `statusRules` 的规则对象。
  *
  * 规则有两形态：
  * - 状态匹配：`{entityId, active, inactive}`，值可以是单个状态字符串或字符串数组；

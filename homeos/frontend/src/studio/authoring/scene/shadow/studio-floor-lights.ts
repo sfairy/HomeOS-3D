@@ -1,32 +1,3 @@
-/**
- * 分层灯光缓冲（上游 `studio-floor-lights.js`，0.8.1 新增）。
- *
- * ## 为什么需要它
- *
- * 户型里每层都有自己的吸顶灯/射灯，但 three 的灯光是全局的：切到 2 层时，1 层的灯仍然
- * 在照亮 2 层的家具，表现为「隔层漏光」。0.8.0 的做法是切层时改 `light.layers` 逐个开关，
- * 楼层一多就要遍历上百次，而且**同一层内的多盏灯仍然各自是一次 draw 的 uniform 上传**。
- *
- * 0.8.1 改成「按楼层打包成一个 UBO」：
- *
- * - 每层一个缓冲，头部 4 个 float 是计数（射灯数 / 面光数 / 当前层号 / 太阳光下标），
- *   之后每盏灯 40 个 float（10 个 `vec4`），尾部 36 个 float 是方向光（9 个 `vec4`）；
- * - 材质里用 `layout(std140) uniform UserFloorLights` 一次绑定，所有材质共享同一份数据，
- *   不再为每盏灯传 uniform，也不再占 varying；
- * - 灯对象自身的 `layers.mask` 被清 0（让它不参与 three 的常规光照路径），改由本模块按
- *   楼层手动绑定 —— 这正是「隔层不漏光」的来源。
- *
- * ## 差异上传
- *
- * 每层缓冲额外维护一份 `uploaded` 影子数组，只把**变化过的那一段** `bufferSubData` 上去。
- * 房子里的灯绝大多数帧都不动，所以每帧实际上只传头部的 4 个 float。
- *
- * 容量为 0（WebGL1 / 驱动不给大块）时 `enabled` 恒为 false，调用方退回 0.8.0 的逐灯路径。
- *
- * 本项目的 three 是浏览器直载的外部模块，编译期只有宽泛的影子声明，所以这里用最小结构化
- * 接口描述用到的部分。
- */
-
 /** `THREE.Matrix4` 的最小契约。 */
 export interface FloorMatrix4 {
   elements: ArrayLike<number> & { [index: number]: number }

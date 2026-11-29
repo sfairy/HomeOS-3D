@@ -1,25 +1,3 @@
-"""事件日志的小时汇总：写入增量、报表读取、保留期清理。
-
-## 为什么要有汇总表
-
-``/events/stats`` 原先对 ``event_logs`` 原始行做三次 ``GROUP BY``，分桶键还是
-``substr(datetime(createdAt, '+480 minutes'), 1, 10)`` —— 索引列被函数包住，SQLite 只能
-把整个查询窗口物化再排序。实测 227 万行单次分组 0.4–0.6 秒；``/reports/compare`` 还要
-跑两遍，12M 行时是秒级到十秒级。而报表只需要几个计数。
-
-这里按「家庭时区的 小时 + domain + entity」预聚合，写入批次里 ``count += 1``，
-报表只读这张表（走 ``bucketKey`` 索引）。
-
-## 一致性口径
-
-- 只统计**真正落库**的行：写入用 ``INSERT … ON CONFLICT DO NOTHING RETURNING``，
-  被唯一索引挡掉的重复行不会计入（否则汇总会比原始表大）。
-- 台账与原始表同生命周期：清空事件日志要一并清空；保留期清理按 ``bucketUtc``
-  （UTC 小时文本，可直接字符串比较，不依赖家庭时区）。
-- **改家庭时区后必须重建**（``ops/scripts/rebuild-event-stats.py``）：``bucketKey``
-  存的是当地墙钟文本，时区变了旧行的日/小时归属就不对了。
-"""
-
 from __future__ import annotations
 
 import logging

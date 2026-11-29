@@ -1,17 +1,3 @@
-"""登录失败限流：内存滑动窗口 + 封禁（含指数退避与键数上限）。
-
-``security.limiter.rate_limit`` 是按 IP + 路由的固定窗口节流；本模块补齐按账号 + IP
-的失败计数与封禁，用于登录、授权激活等「连续失败即封禁、成功即清零」场景。
-
-两条修正（审计 P4 / P29）：
-
-1. **指数退避**：同一键反复被封时，封禁时长按 ``block_seconds × 2^(n-1)`` 递增（上限
-   ``max_block_seconds``）。固定 600 秒对「每天试几次」的慢速爆破几乎没有成本。
-2. **键数上限**：``_failures`` / ``_blocked_until`` 原先只清理「再次被访问的键」，任意
-   用户名 + 伪造 IP 能无限堆键。现在超过 ``max_keys`` 时按插入顺序淘汰最旧的键；
-   正常部署的活跃客户端远低于此上限。
-"""
-
 from __future__ import annotations
 
 from collections import defaultdict, deque

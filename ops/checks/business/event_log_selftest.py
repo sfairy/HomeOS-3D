@@ -1,29 +1,4 @@
 #!/usr/bin/env python3
-"""事件日志写入路径自检：钉死「能耗失败导致事件日志重复写入」这条回归。
-
-背景（2026-11-18 → 11-21 的线上事故）
---------------------------------------
-``event_logs`` 在三天半里堆到 1222 万行，但只有 4342 个不同的发生时刻 —— 单条事件最多被
-写了 **12614 次**，库因此涨到 9.9 GB（备份也连带超限失败）。
-
-机制：
-1. ``_write_batch`` 先提交显示行（commit），再跑能耗副作用；
-2. 能耗路径当时把 ``accumulate_energy_totals`` 放在内部 try 之外，它因缺少 ``created_at``
-   抛 KeyError；
-3. 异常冒泡到 ``flush`` → 被当成「整批没写成」→ 回灌整个 batch；
-4. 下一轮又提交一遍显示行 → 又 KeyError → 再回灌 …… 循环到那份配置被修好为止。
-
-修复的两层：
-- energy 路径**全量**隔离（``_apply_energy_side_effects`` 内部 try 覆盖整个函数体）；
-- ``_write_batch`` 再包一层，保证「记账失败只损失记账」不被后来的改动破坏；
-- ``_write_display_rows`` 批内按 ``(entity, 时刻, 变化)`` 去重，防止同类放大。
-
-本自检用**真实的** EventLogService 跑临时 SQLite：注入一个必然抛 KeyError 的能耗函数，
-断言「事件日志只写一次」而不是「每轮重试写一次」。
-
-用法：
-    node ops/lib/py.mjs ops/checks/business/event_log_selftest.py
-"""
 
 from __future__ import annotations
 
@@ -86,13 +61,6 @@ def build_service(tmp: Path) -> tuple[EventLogService, Any]:
 
 
 def test_constructor_matches_lifespan() -> None:
-    """构造签名必须与 ``bootstrap/lifespan`` 传的关键字一致。
-
-    这条断言存在的理由：``lifespan`` 里传了 ``energy_circuit_entities``，而
-    ``EventLogService.__init__`` 曾漏掉该参数 —— 静态门禁与其余自检全都通过，
-    只有**真正启动应用**时才会炸 ``TypeError: unexpected keyword argument``，
-    开发服务器因此静默退出了 6 小时（浏览器看到的是 vite 代理的 503）。
-    """
     with tempfile.TemporaryDirectory() as raw:
         factory = build_factory(Path(raw))
         constructed = EventLogService(
@@ -146,8 +114,6 @@ def test_energy_failure_does_not_duplicate(tmp: Path) -> None:
     after_first = count_rows(factory)
     check("能耗抛错后显示行仍落库", after_first == 1, f"实际 {after_first} 行")
 
-    # 回灌重试 5 轮：同一 (实体, 时刻, 变化) 现在由**库级唯一索引**挡住，
-    # 跨批次重放也只保留 1 行（此前只有批内去重，每轮会再写一遍，事故里是 12614 轮）。
     for _ in range(5):
         service._write_batch(batch, service._clear_epoch)
     after_retries = count_rows(factory)
@@ -197,7 +163,7 @@ def test_stats_and_compare_share_rollup(tmp: Path) -> None:
     """``/events/stats`` 与 ``/reports/compare?metric=events`` 读同一张汇总表。
 
     「现在」必须钉死：周口径的当前周期从本周一 00:00 起算，若用真实时间，周一凌晨跑
-    自检会有 3 条事件落到上周，断言偶尔失败（真实踩过：周一 00:05 跑出 4 vs 1）。
+    自检会有 3 条事件落到上周，断言偶尔失败（周一 00:05 就会跑出 4 vs 1）。
     钉死到周三 12:00 UTC，四条事件（间隔 1 小时）全部落在本周内。
     """
     service, _factory = build_service(tmp / "compare")

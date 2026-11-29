@@ -1,4 +1,4 @@
-"""点动开关（momentary switch）的「防重发」闸门（0.9.0 `_MomentarySwitchPress`）。
+"""点动开关（momentary switch）的「防重发」闸门（`_MomentarySwitchPress`）。
 
 ## 为什么需要它
 
@@ -87,7 +87,6 @@ class MomentarySwitchGuard:
         return press
 
     def press(self, entity_id: str) -> MomentarySwitchPress:
-        """登记一次脉冲。已在上一次未确认期间则抛 :class:`MomentarySwitchBlocked`。"""
         press = self._press_of(entity_id)
         if press.rejected:
             # 之前被拒过、状态还没任何变化：继续拒。

@@ -345,7 +345,6 @@ export function useEntityProjection(entityIdRef: MaybeRefOrGetter<string | undef
     entity.value = storeEntity
   }
   sync()
-  // entity_id 变化时重新同步
   watch(() => resolveId(entityIdRef), sync)
   // 按实体监听即可；不再挂全局 entityStateRevision，避免传感器风暴扇出
   usePausableStateListener(sync, {

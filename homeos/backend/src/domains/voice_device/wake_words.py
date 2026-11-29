@@ -85,11 +85,6 @@ def normalize_words(raw: Any) -> list[str]:
 
 
 def merge_words(current: list[str], requested: list[str], action: str) -> list[str]:
-    """按动作合成新词表：``replace`` / ``add`` / ``remove``。
-
-    「语音加词」必须是 **add**：把用户新说的词追加进去，而不是替换掉原有词表 ——
-    参考实现里「原来的唤醒词仍然可用」这句承诺就落在这里。
-    """
     if action == "replace":
         merged = list(requested)
     elif action == "add":
@@ -220,8 +215,6 @@ class WakeWordGateway:
         if status != 200:
             raise WakeWordError("音箱网关未能确认有效词表。", 503)
         updated = self._parse(text)
-        # 网关回显必须与提交内容一致：不一致说明另一处并发写入（或网关实现有问题），
-        # 这时不能把本地镜像改成「我以为是的那份」。
         if updated["version"] != current["version"] + 1 or updated["words"] != merged:
             raise WakeWordError("网关返回的词表与提交内容不一致，请重新读取当前词表。", 503)
         self._mirror(updated)

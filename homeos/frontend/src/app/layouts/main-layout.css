@@ -263,9 +263,6 @@
   gap: 10px;
   min-height: 44px;
   padding: 0 16px;
-  /* HA 告警条整条原先写死 rgba(220,38,38,…)/#fecaca —— 语义色改走令牌：
-     danger-soft 做底、danger-line 做描边、danger-text 做文字，
-     浅色主题下这三者会一起翻转，不会出现「深红底 + 浅红字」在浅色主题里糊成一片。 */
   background: var(--hos-color-danger-soft);
   border-bottom: 1px solid var(--hos-color-danger-line);
   font-size: var(--premium-fs-caption);
@@ -297,9 +294,6 @@
   justify-content: flex-start;
   position: relative;
   padding: 0 4px;
-  /* 允许横向滚动而不是裁切：Tab 数量超过容器宽时（窄平板 / 分屏 / 大字号），
-     旧版 overflow-x:hidden 会把后面的 Tab 直接切掉且无任何提示。
-     这里改成可滚动 + 滚动吸附，配合 main.ts 的「更多」收纳形成双保险。 */
   overflow-x: auto;
   overflow-y: hidden;
   overscroll-behavior-x: contain;
@@ -321,8 +315,6 @@
 .tab-bar__tabs {
   flex: 0 0 auto;
   width: max-content;
-  /* max-width:100% + overflow:hidden 组合会把溢出的 Tab 裁掉；改为允许撑开，
-     由 .tab-bar__nav-wrap 负责滚动。 */
   max-width: none;
   min-width: 0;
   gap: 2px;
@@ -737,11 +729,6 @@ a.icon-btn {
     min-width: 110px;
   }
 }
-
-/* 路由级 toast 过渡的唯一真源在 kernel/ui/primitives/primitives.css：
-   VNotification 是唯一消费者，且它在 App 根与主壳里都用同一份。
-   这里曾另写一套 0.35s / translateY(-16px)，与 primitives 的 0.4s / scale(0.9)
-   在加载顺序上互抢，导致同一个 toast 观感随路由变化。 */
 
 /* ══════════════════════════════════════════════════════════
    响应式布局适配 — 移动端 / 平板

@@ -150,7 +150,7 @@ def test_voice_add_command() -> None:
 
 
 def test_session_ttl_is_90s() -> None:
-    """短时记忆 90 秒是 v1.9.21 的明确口径，不能再漂回 45 秒。"""
+    """短时记忆 90 秒是明确口径，不能再漂回 45 秒。"""
     from homeos.backend.src.domains.agent.memory.short_term_memory import SESSION_TTL_MS
 
     check("短时记忆 TTL = 90 秒", SESSION_TTL_MS == 90_000, str(SESSION_TTL_MS))
@@ -307,7 +307,6 @@ def test_wake_word_gateway() -> None:
         except WakeWordError as error:
             check(f"网关 {status} 必须透传", error.status == expected)
 
-    # 回显与提交不一致（并发写入 / 网关实现有问题）：不能把镜像改成「我以为是的那份」。
     http4 = FakeHttp([200, 200], [read_body, '{"words": ["别的"], "version": 4}'])
     cfg4 = FakeConfig({"gatewayUrl": "http://192.168.1.9:9000", "gatewaySecret": secret})
     try:
@@ -381,7 +380,6 @@ def test_expired_pairing_cleanup() -> None:
     with session_factory() as session:
         ids = {row.id for row in session.scalars(select(VoiceDeviceGrant)).all()}
     check("过期配对码整行删除", "expired" not in ids)
-    # 已吊销的设备行要保留：它承载「这台终端曾经存在过」的审计与重配对去重语义。
     check("已吊销设备行保留", "revoked-device" in ids)
 
 
@@ -407,7 +405,6 @@ def test_media_choice_slot() -> None:
     slot.set("s3", [{"uri": "x", "name": "X"}])
     check("会话隔离", slot.get("s4") is None and slot.get("s3") is not None)
 
-    # 过期：把 expiresAt 改成过去，读时应清空。
     slot.set("s5", [{"uri": "y", "name": "Y"}])
     slot._local["s5"]["expiresAt"] = 0
     check("过期后读不到", slot.get("s5") is None)

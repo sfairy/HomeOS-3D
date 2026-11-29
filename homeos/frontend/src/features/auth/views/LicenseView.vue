@@ -273,13 +273,6 @@ async function refreshStatus(manual = false): Promise<void> {
   }
 }
 
-/**
- * 手动「重新连接授权后台」。
- *
- * `/license/retry` 要求登录会话，而本页允许匿名：未登录时不再整页跳登录页 ——
- * 门禁会把未登录的 `/login` 原样送回本页，来回跳既没有出路也看不清原因。改成把
- * 「先登录」写进页面提示，然后继续读公开可用性把当前状态显示出来。
- */
 async function requestRetry(): Promise<void> {
   try {
     await retryLicense()
@@ -338,7 +331,6 @@ function onReactivate(): void {
   void nextTick(() => emailInput.value?.focus())
 }
 
-/** 退出的是本机登录会话，不等于解绑商店授权。未登录时改为去登录页（带回激活页）。 */
 async function onAccountAction(): Promise<void> {
   if (needsLocalLogin.value) {
     window.location.assign(loginHref)
@@ -364,19 +356,6 @@ function onPageShow(): void {
   void refreshStatus()
 }
 
-/**
- * 首帧水合：把守卫**刚刚**拉过的那份可用性直接画出来。
- *
- * 守卫为了做门禁判定本来就要拉一次 `/license/availability`（见 `router/index.ts` 的
- * `rememberLicenseAvailability`），而激活页此前不知道这件事，只能先画骨架、等自己那一发
- * 回来再换成状态句 + 表单 / 购买区块 —— 整块面板重排一次，是这一页最明显的跳变。
- *
- * 放在 setup 末尾而不是 `onMounted`：必须在**首帧之前**就改掉 `statusSettled`，
- * 否则第一次渲染仍会走进骨架分支。
- *
- * 挂载后的 `refreshStatus()` 照常执行（缓存不当数据源，只负责让第一帧不空着）；
- * 轮询拿到的结果会覆盖这里的值。
- */
 const cachedAvailability = peekLicenseAvailability()
 if (cachedAvailability) {
   applyStatus(cachedAvailability, { navigate: false })
@@ -438,8 +417,6 @@ onBeforeUnmount(() => {
              与上面的状态句是同一件事的两句，隔开会被读成两件事。 -->
         <p id="license-recovery-hint" class="hos-notice" :class="'hos-tone--' + statusTone" role="note"
           v-show="recoveryHint">{{ recoveryHint }}</p>
-        <!-- 「已绑定其他设备」的处置步骤原文是「打开商店账号中心 → 解除设备绑定」，
-             但那一页此前没有任何链接指过去 —— 指路却不给路。这里把入口补上。 -->
         <a v-if="licenseStatus === 'INSTANCE_MISMATCH' && storeAccountUrl" id="license-unbind"
           class="hos-text-button" :href="storeAccountUrl" target="_blank" rel="noopener noreferrer">
           打开商店账号中心（解除设备绑定）

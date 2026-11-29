@@ -26,7 +26,6 @@ export function buildWholeHomeOffRecommendations(input: WholeHomeOffRecommendInp
   const chips = []
 
   for (const item of input.forgottenEntities) {
-    // 兼容 entity_id 与 entityId 两种字段命名
     const id = String(item.entity_id || item.entityId || '').trim()
     if (!id || excludeSet.has(id)) continue
     chips.push({

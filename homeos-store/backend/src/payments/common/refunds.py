@@ -56,9 +56,6 @@ def record_refund_in_new_session(session: Session, refund: OrderRefund) -> bool:
 
 @dataclass
 class _RefundLock:
-    """一把锁加上等待它的持锁者计数。原先写成 ``[Lock(), 0]``，被推断成
-    ``list[Lock | int]``，``holders + 1`` / ``entry[1] <= 1`` 都会报运算符错误。
-    """
 
     lock: threading.Lock
     holders: int
@@ -117,12 +114,6 @@ STALE_RUNNING_REFUND_SECONDS = 24 * 3600
 
 
 def refund_request_no(order_no: str, target_cents: int) -> str:
-    """同一笔退款的确定性幂等键：``RF{订单号}-{累计目标金额}``。
-
-    以前每次点击都随机（``RF{订单号}-{uuid4 前 8 位}``），渠道的幂等去重形同失效：
-    运营在「失败」后重试一次，就是**真的再退一笔**，多次部分退款还会层层叠加。
-    金额必须进键：多次部分退款要用不同的幂等号，而**同一笔退款的重试必须逐字相同**。
-    """
     return f"RF{order_no}-{int(target_cents)}"[:128]
 
 
@@ -305,12 +296,6 @@ def persist_refund_result(
 
 
 def record_refund_audit(session: Session, refund: OrderRefund) -> bool:
-    """把退款流水写进独立事务，**写不进去必须留痕**。
-
-    这个函数只在「渠道那边已经动过钱、本地必须记账」的分支里被调用。它以前把失败
-    静默吞掉（只写一条 warning）：结果是渠道已退款、本地没有流水行、order 的
-    refund_amount_cents 也没被推进 —— 对账时这笔钱在系统里根本不存在。
-    """
     if record_refund_in_new_session(session, refund):
         return True
     incidents.note(

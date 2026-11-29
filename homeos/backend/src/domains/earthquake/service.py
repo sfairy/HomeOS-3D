@@ -132,8 +132,6 @@ class EarthquakeService(EarthquakeStatusMixin):
                 on_leader=self.sync_wolfx_connection,
                 on_follower=lambda: self._spawn(self._wolfx.disconnect()),
             )
-        # N10：冷启动不再 await 配置探测（原先最多堵 2.5s）。
-        # layout / HA 坐标探测放到后台；加载完成后再按需拉起 Wolfx，避免阻塞 boot。
         async def _background_runtime_boot() -> None:
             await self.ensure_runtime_config(force=True)
             if (

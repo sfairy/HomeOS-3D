@@ -6,7 +6,7 @@
  * `<select>` 换成 `button[role=combobox] + [role=listbox]`，同时保留原
  * `<select>` 作为数据源（`change` 事件照旧派发），调用方无需改代码。
  *
- * 定位/缩放/可见性守卫统一交给 `editor-floating-layout`（0.8.1 同款）。
+ * 定位/缩放/可见性守卫统一交给 `editor-floating-layout`（同款）。
  */
 import { createFloatingLayout, type FloatingLayout } from './editor-floating-layout'
 

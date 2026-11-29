@@ -110,21 +110,6 @@ def ensure_schema(metadata: MetaData, engine: Engine) -> None:
 
 
 def listed_index_names(inspector: Any, table_name: str) -> set[str]:
-    """反射某张表已有的索引名；表达式索引的告警收成一行中文调试日志。
-
-    为什么要单独处理：SQLite 允许 ``CREATE UNIQUE INDEX … ON accounts(lower(trim(email)))``
-    这类**表达式索引**，而 SQLAlchemy 的反射只还原「按列」的索引 —— 碰到表达式索引会发一条
-    ``SAWarning: Skipped unsupported reflection of expression-based index …``，并把该索引从
-    结果里剔掉。这条告警默认由 ``warnings`` 直接写 stderr：英文、多行、还带一行源码位置，
-    正好夹在启动日志中间，读起来像报错（实际是「已跳过」）。
-
-    为什么不直接改成「忽略一切 SAWarning」：``catch_warnings`` 一旦 ``record=True`` 就接管了
-    **所有**告警的输出，漏掉别的告警等于把真正的反射问题藏起来。所以只扣下命中表达式索引
-    文案的那几条，其余原样按原文件位置重新抛出（fail-open）。
-
-    扣下来的索引名走 DEBUG：它不是缺陷（ORM 元数据里没有表达式索引，缺索引判定本就不会
-    把它们算进去），但 ``LOG_LEVEL=debug`` 时仍能看见「跳过了谁」，不必靠翻源码才知道。
-    """
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always", SAWarning)
         names = {

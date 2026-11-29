@@ -56,7 +56,6 @@ interface BuiltinStyleState {
   customText: string
 }
 
-// ── useVoiceAlertsEditor ──
 export function useVoiceAlertsEditor() {
   const entitiesStore = useEntitiesStore()
   const {
@@ -78,7 +77,6 @@ export function useVoiceAlertsEditor() {
   const expandedAlert = ref<string | null>(null)
   const builtinStyleState = reactive<Record<string, BuiltinStyleState>>({})
   const voiceSaveTip = ref<string>('')
-  /** 上一次保存是否失败：供模板决定提示颜色，避免解析文案。 */
   const voiceSaveFailed = ref(false)
 
   const alertRuleGroups = computed(() => {

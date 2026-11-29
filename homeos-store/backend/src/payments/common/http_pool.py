@@ -45,7 +45,7 @@ def _build_client(*, trust_env: bool) -> httpx.Client:
 def shared_client() -> httpx.Client:
     """进程级客户端（懒加载 + 双检锁）；线程安全，可被 FastAPI 线程池并发使用。
 
-    代理环境变量（HTTP_PROXY/NO_PROXY）里有 httpx 解析不了的写法时（真实踩过：
+    代理环境变量（HTTP_PROXY/NO_PROXY）里有 httpx 解析不了的写法时（例如
     ``NO_PROXY="...,::1,[::1]"``，httpx 在 ``Client(...)`` 构造阶段就抛
     ``InvalidURL``），每次支付调用都会变成未捕获的 500，而不是带文案的 PaymentError。
     代理正常工作时仍走 ``trust_env=True``（有意保留对代理的支持），只在构造失败时

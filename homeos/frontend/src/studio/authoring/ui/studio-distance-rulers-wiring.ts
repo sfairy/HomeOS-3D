@@ -1,5 +1,5 @@
 /**
- * 毫米标尺的界面层（0.8.7 `createDistanceRulers` 的对应实现）。
+ * 毫米标尺的界面层（`createDistanceRulers` 的对应实现）。
  *
  * 为什么用 HTML 叠层而不是直接画在 canvas 上：标尺上的数字要能**点进去改**，
  * 而 canvas 里做可编辑文本需要自己实现光标、选区、输入法组合 —— 在一张户型图上
@@ -31,15 +31,15 @@ import { isEditor3DGestureActive } from './editor-3d'
 const RULER_LINE_COLOR = '#91b7cb'
 const RULER_LINE_WIDTH = 1
 const RULER_LINE_DASH: [number, number] = [3, 3]
-/** 端点半径 / 描边（0.8.7 用 `drawPoint(point, '#91b7cb', 2)`：深底 + 2px 描边）。 */
+/** 端点半径 / 描边（用 `drawPoint(point, '#91b7cb', 2)`：深底 + 2px 描边）。 */
 const RULER_END_RADIUS = 2.5
 const RULER_END_STROKE = 2
 /** 标签相对线段中点的法线偏移（像素）。 */
 const LABEL_NORMAL_OFFSET = 18
-/** 标签半宽 / 半高的留白（0.8.7 `+4` / `+3`）。 */
+/** 标签半宽 / 半高的留白（`+4` / `+3`）。 */
 const LABEL_INSET_X = 4
 const LABEL_INSET_Y = 3
-/** 中点跑出画布这么远就整条藏起来（0.8.7 的 `80 / 50`）。 */
+/** 中点跑出画布这么远就整条藏起来（`80 / 50`）。 */
 const OFFSCREEN_MARGIN_X = 80
 const OFFSCREEN_MARGIN_Y = 50
 
@@ -88,11 +88,11 @@ function ensureLayer(runtime: StudioAppRuntime): RulerLayer | null {
 /**
  * 测量对象：只在「恰好选中一件可测物品」时出现。
  *
- * 与 0.8.7 `cw()` 对齐：单选、不是隐藏 / 锁定、不是洞口 / 铭牌 / 排风扇。
+ * 与 `cw` 对齐：单选、不是隐藏 / 锁定、不是洞口 / 铭牌 / 排风扇。
  * 多选时每个方向都有多个参照，标签会互相压住，读数也不再是「这件的间距」。
  */
 /**
- * 该物件是否不参与测距（0.8.7 `cw()` 的排除集合）。
+ * 该物件是否不参与测距（`cw` 的排除集合）。
  *
  * 单独成函数而不是摊在 `rulerTarget` 里：排除项会继续增加（每次加一条都会把
  * `rulerTarget` 更长），而它们的语义是同一件事 —— 「这个类型没有间距语义」。
@@ -137,7 +137,7 @@ function basisOf(runtime: StudioAppRuntime, item: Record<string, unknown>): stri
   ])
 }
 
-/** 测量集合的缓存键：位姿 + 可见性 + 平面旋转（0.8.7 `visibilityKey`）。 */
+/** 测量集合的缓存键：位姿 + 可见性 + 平面旋转（`visibilityKey`）。 */
 function measureKey(runtime: StudioAppRuntime, item: Record<string, unknown>): string {
   const hidden = (runtime.appCtx.studioState.items as Array<Record<string, unknown>>)
     .filter((candidate) => isPlacedItemHidden(runtime.appCtx, candidate.id))
@@ -182,7 +182,7 @@ function viewProjector(runtime: StudioAppRuntime): (point: Point) => Point {
 /**
  * 标签避让的障碍：**只有选中件自己的手柄框**（四角 + 旋转手柄，外扩 10px）。
  *
- * 0.8.7 `nS()` 只传这一个矩形。此前这里还塞进了切换条与灯带工具条，导致标签被推得
+ * `nS` 只传这一个矩形。此前这里还塞进了切换条与灯带工具条，导致标签被推得
  * 远离物件、甚至因为「压住东西」而整条不显示 —— 而切换条在画布右上角，标尺本来就不会
  * 跑到那里去。
  */
@@ -212,7 +212,7 @@ function collectObstacles(
 }
 
 /**
- * 标签的排版（0.8.7 `createDistanceRulers.render` 的候选评分法）。
+ * 标签的排版（`createDistanceRulers.render` 的候选评分法）。
  *
  * 早期这里复用 3D 标签排版器并开 `requireClear`：首选点被挡就整条藏起来。
  * 上游不是这样 —— 它在首选点周围试 **25 个网格位置**，再加上「贴着每个障碍四条边」的
@@ -221,7 +221,7 @@ function collectObstacles(
  *
  * 与上游的两处**有意差异**（小件上四条标尺同时出现时最明显）：
  * 1. 障碍分档：压住选中件手柄框（挡操作）才算「必须藏」；压住另一条标尺只扣分。
- *    少显示一条读数，比两条稍微叠一点更糟 —— 前者用户根本改不了那个方向。
+ * 少显示一条读数，比两条稍微叠一点更糟 —— 前者用户根本改不了那个方向。
  * 2. 正在输入的标签永不隐藏：把用户正在敲的输入框藏掉并丢焦点，比标签被挡更不能接受。
  *
  * 评分本身是纯函数（`bestLabelPlacement`，在 plan 模块里），本层只负责量尺寸与写样式。
@@ -458,7 +458,7 @@ function createLabel(runtime: StudioAppRuntime, gap: DistanceGap, layer: RulerLa
   return label
 }
 
-/** 标尺线画在 canvas 上：虚线 + 两端小圆点（与 0.8.7 的 `drawLine` + `drawPoint` 同形）。 */
+/** 标尺线画在 canvas 上：虚线 + 两端小圆点（与 `drawLine` + `drawPoint` 同形）。 */
 function paintRulerLines(runtime: StudioAppRuntime, gaps: DistanceGap[], project: (point: Point) => Point): void {
   const context = runtime.planCanvasRenderer as CanvasRenderingContext2D | undefined
   if (!context || !gaps.length) return
@@ -554,7 +554,7 @@ export function refreshDistanceRulers(runtime: StudioAppRuntime): void {
     Boolean(runtime.appCtx.marqueeBox) ||
     runtime.appCtx.activeLibraryCategory === 'courtyard' ||
     runtime.isEmbeddedStage ||
-    // 3D 手势进行中（0.8.7 `nS()` 的 `On`）：标尺会盖在手柄上，整层收起。
+    // 3D 手势进行中（`nS` 的 `On`）：标尺会盖在手柄上，整层收起。
     isEditor3DGestureActive(runtime.appCtx)
   if (!item || busy) {
     clearDistanceRulers(runtime)

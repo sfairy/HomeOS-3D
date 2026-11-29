@@ -4,7 +4,7 @@
  *
  * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
  * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
- * 历史上这批表混着写，表现为「某个面板的间距只在打开顺序不同的时候才对」。
+ * 混着写时的症状是「某个面板的间距只在打开顺序不同的时候才对」。
  *
  * 约定：同一份表只以全局方式加载一次（不再由自动门禁检查，靠评审遵守）。
  */
@@ -117,10 +117,6 @@
     /* 启用态保持紫色但更鲜明 */
     color: #d8b4fe;
   }
-  /* 几何不再在这里覆盖：本文件是 scoped 样式，选择器带 [data-v-*]，
-     特异性本就高于全局 .toggle-btn，而触屏档 .toggle-btn 已统一为 sm（40×24）。
-     这里只保留触屏下的对比度增强（深底 + 白描边 + 内阴影），
-     原先前 6 条尺寸声明全带 !important，既重复了尺寸又让后续调整无从下手。 */
   .access-security-toggle {
     background: rgba(0, 0, 0, 0.42);
     border: 1px solid rgba(255, 255, 255, 0.55);
@@ -376,7 +372,6 @@
 
 /* 角色徽章统一缩小 */
 
-/* ── family-hub.css ── */
 /* 家庭状态页 · Hero 概览 + 双栏工作区 */
 
 .family-hub__body,
@@ -563,7 +558,6 @@
   box-shadow: 0 4px 16px rgba(var(--hos-color-info-rgb), 0.08);
 }
 
-/* 三键同排需要足够的内容宽度：太窄时改为纵向堆叠，不出现「2+1」落单 */
 @container hos-canvas (min-width: 1000px) {
   .fam-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));

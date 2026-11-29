@@ -36,10 +36,11 @@ function windowSceneErrors(scene: any, pixelsPerMeter: number): { id: string; me
   return errors
 }
 
-/** 场景级错误提示：自定义窗必须落在墙体洞口内。返回空串表示通过。
+/**
+ * 场景级错误提示：自定义窗必须落在墙体洞口内。返回空串表示通过。
  *
  * 文案必须指名是**哪一扇**：一个户型十几扇窗，只说「自定义窗户超出墙体」时用户
- * 既不知道改哪扇，也不知道差多少毫米（0.8.4 的现场就是 7.000 m 窗塞 6.997 m 墙，
+ * 既不知道改哪扇，也不知道差多少毫米（现场就是 7.000 m 窗塞 6.997 m 墙，
  * 差 3 mm，看上去完全像按钮坏了）。
  */
 export function windowSceneError(scene: any, pixelsPerMeter: number): string {

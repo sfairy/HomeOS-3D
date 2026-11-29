@@ -1,22 +1,3 @@
-/**
- * 页面背景的**渲染层**（0.9.0 `registry.js` 的 `page-background` 分支）——
- * 主页面与侧边栏共用同一个渲染实现。
- *
- * 与 0.9.0 对齐后的结构：
- *
- * - 外层 `.hb-page-background` 铺满组件宿主（位置 / 尺寸由组件 `position` 决定，
- *   `layoutMode=fill` 时由渲染器把组件盒改成整块画布）；
- * - 内置预设渲染 `<img>`，图片素材渲染 `<canvas>`（铺满 `object-fit: cover`，
- *   自由布局 `contain`）；
- * - 透明度文档存 0–1，直接写到外层 `style.opacity`。
- *
- * 三个必须保持的行为：
- *
- * 1. **没有图片也不崩**：返回空层；编辑态给出「尚未选择背景图片」提示。
- * 2. **子节点不参与命中**：`pointer-events: none`。否则它会吃掉控件的点击
- *    （页面背景是"装饰"，不是"表面"）。
- * 3. **图片地址随容器形状切换**：预设图有横 / 竖 / 方三套，按容器盒宽高比挑一套。
- */
 import {
   DEFAULT_PAGE_BACKGROUND_OPACITY,
   normalizePageBackground,
@@ -124,7 +105,7 @@ export function resolvePageBackgroundImage(
 /**
  * 建一个背景层元素。
  *
- * 与 0.9.0 一致，即使图片素材缺失也返回外层节点（编辑态带提示），
+ * 与一致，即使图片素材缺失也返回外层节点（编辑态带提示），
  * 由宿主决定是否插入；这样「删掉素材」不会让组件选中态突然消失。
  */
 export function mountPageBackgroundLayer(options: MountPageBackgroundOptions): HTMLElement {
@@ -160,7 +141,7 @@ export function mountPageBackgroundLayer(options: MountPageBackgroundOptions): H
 }
 
 /**
- * 把图片画进 canvas（与 0.9.0 的 `draw` 同口径：不放大、最长边 1000px 上限）。
+ * 把图片画进 canvas（与 `draw` 同口径：不放大、最长边 1000px 上限）。
  *
  * 用 canvas 而不是 `<img>` 是上游的选择：运行端需要按容器尺寸重新采样，
  * 避免大图在 1080p 画布上每帧走缩放管线。

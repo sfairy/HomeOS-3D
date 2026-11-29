@@ -1,16 +1,3 @@
-/**
- * 灯带（`striplight`）的平面符号：卧装画圆角发光条 + 高亮中线，立装画双线矩形。
- *
- * 画法取自 0.8.5（提交 `cd7a927c2` 曾把灯带符号从平面图里去掉，导致 2D 上只剩选中框和角点，
- * 看起来像「灯带不见了」）。
- *
- * 为什么单独成文件、而不是塞回 `studio-plan-item-drawing.ts`：该文件已 1658 行，
- * 再塞 51 行会明显加深耦合；同时 `drawCourtyardArea` 的圈复杂度也容不下再多一个分支。
- *
- * 返回 `true` 表示「这个标记的灯符号已经画完」，调用方据此跳过通用灯符号 —— 于是
- * 主文件里原来的 `if (planItem.type !== 'striplight')` 守卫可以原地换成一次调用，行数不变。
- */
-
 import { stripIsStanding } from '../items/studio-item-posture'
 
 /**

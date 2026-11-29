@@ -141,11 +141,6 @@ def validate_service_payload(
     *,
     policy: str = "http",
 ) -> None:
-    """校验一次 HA 服务调用；不通过时抛 :class:`ServicePayloadRejected`。
-
-    ``data`` 非 dict 时按空字典处理（DTO 层已保证形状，这里只做防御）。
-    调用顺序与文案与原先 ``_validate_service_call`` 逐条一致 —— 前端对文案有依赖。
-    """
     domain_text = str(domain or "").strip()
     service_text = str(service or "").strip()
     entity_text = str(entity_id or "").strip()

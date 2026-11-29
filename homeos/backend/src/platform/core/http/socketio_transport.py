@@ -1,31 +1,3 @@
-"""Socket.IO 传输层的 500 兜底：把 engineio 漏捕获的「会话已关闭」降级成 400。
-
-为什么需要这一层
-----------------
-``python-engineio`` 4.15.1 的 ``AsyncServer.handle_request`` 里，GET 分支对
-``_get_socket(sid)`` 做了 ``try/except KeyError``，**POST 分支没有**::
-
-    elif method == 'POST':
-        ...
-        socket = self._get_socket(sid)      # ← 未包 try
-
-而 ``_get_socket`` 在会话已关闭时会先 ``del self.sockets[sid]`` 再
-``raise KeyError('Session is disconnected')``。这个 KeyError 一路冒泡到 socketio 的
-ASGIApp（它只做路径分派、不接异常），最终由 uvicorn 转成 **500 Internal Server Error**。
-
-线上表现（最小复现曾在回归用例中固定下来）：
-浏览器断线或心跳超时后，engineio 已把 socket 标成 closed、却还没来得及从 ``sockets``
-摘除的那个窗口里，客户端最后一发 polling POST 打进来 → 500；socket.io-client 把它记成
-``connect_error: xhr post error``，随后拿着同一个死 sid 做 WebSocket upgrade，于是控制台
-再补一句 ``WebSocket is closed``。三条报错其实是同一条故障，根因就是这个未捕获的 KeyError。
-
-为什么是 400 而不是 200 / 500
------------------------------
-400 正是同一份库的 GET 分支对同一情况的答复（``_bad_request(f'{e} {sid}')``）。语义上
-「你这个 sid 过期了」：客户端据此丢弃旧会话、重新握手拿新 sid。500 则会被前端当成服务端
-故障去重试**同一个**死 sid，还会污染错误率与告警 —— 用一个语义正确的 4xx 换掉一个假的 5xx。
-"""
-
 from __future__ import annotations
 
 import logging

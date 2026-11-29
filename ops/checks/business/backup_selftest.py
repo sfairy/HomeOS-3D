@@ -87,7 +87,7 @@ def test_exclusions() -> None:
         check(f"排除授权文件 {relative}", is_excluded(relative))
     check("不误排 HA 密钥", not is_excluded("secrets/ha_credentials.key"))
     check("不误排 agent_tts 密钥", not is_excluded("secrets/agent_tts.key"))
-    # 0.8.9：派生图片缓存必须排除，否则备份凭空多出上百 MB
+    # 派生图片缓存必须排除，否则备份凭空多出上百 MB
     check(
         "排除 display-images 缓存",
         is_excluded("modules/interaction3d/display-images/abc.webp"),
@@ -96,7 +96,7 @@ def test_exclusions() -> None:
         "排除 render-cache",
         is_excluded("modules/interaction3d/render-cache/x.bin"),
     )
-    # 0.8.9：装饰模型必须**进**包 —— 换机后自定义装饰要还在
+    # 装饰模型必须**进**包 —— 换机后自定义装饰要还在
     for required in (
         "modules/interaction3d/models",
         "modules/interaction3d/scenes",

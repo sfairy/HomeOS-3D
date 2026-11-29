@@ -1,5 +1,5 @@
 /**
- * 隐藏控件的运行暂停（0.8.7：隐藏的仪表盘控件和分组暂停运行，重新显示时自动恢复）。
+ * 隐藏控件的运行暂停（隐藏的仪表盘控件和分组暂停运行，重新显示时自动恢复）。
  *
  * 为什么值得单独做：仪表盘上「隐藏」通常只是把容器 `display:none`，但控件自己并不知道 ——
  * 每次状态推送仍然会重建一遍 DOM（折线图还会重画整条路径）。一个藏着十几张图表的页面
@@ -7,7 +7,7 @@
  *
  * 判据（按代价从低到高，命中即暂停）：
  * 1. 已卸载（`isConnected === false`）；
- * 2. 没有布局盒（`getClientRects().length === 0`：`display:none` 或零尺寸）；
+ * 2. 没有布局盒（`getClientRects.length === 0`：`display:none` 或零尺寸）；
  * 3. 计算样式是 `display:none` / `visibility:hidden`（覆盖 `content-visibility` 之类不产生盒子的写法）。
  *
  * 恢复用 `IntersectionObserver`：隐藏容器被重新显示时浏览器会自动补一次回调，

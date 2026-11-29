@@ -27,15 +27,6 @@ import {
   relatedVacuumStatusEntities as relatedVacuumStatusEntities2,
 } from '@app/shared/device'
 
-/**
- * 实时通道静默阈值（毫秒）。
- *
- * 服务端在空闲时每 25s 发一帧 ``{"type":"ping"}``（见 ``api/ha/routes.py`` 的
- * ``send_updates``），因此「65s 内一帧都没有」只可能是连接已经半死：Wi-Fi 切换、
- * NAT 表项过期、页面被冻结后 TCP 连接被中间设备回收。浏览器在这种情况下经常
- * **不触发** ``close``，界面就会一直停在旧值，只有手动刷新才恢复（旧实现正是如此：
- * 仪表盘渲染器只监听 close/error，没有心跳与连接超时）。
- */
 const RUNTIME_SILENCE_TIMEOUT_MS = 65_000
 
 /** 重新武装静默看门狗（每次收到任何帧都调用）。 */
@@ -239,11 +230,6 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
       return
     }
     if (isSocketOpen) {
-      // 实体集合变了：发增量订阅帧，连接与授权上下文都保留。
-      // 旧实现是断开 + 重连 + 重下整包快照：墙屏每改一次统计或弹窗，就会把所有
-      // 实体状态整表替换一遍、组件全部重建，还顺手丢掉乐观态与光效记忆。
-      // 服务端收到后只换订阅集合，并补一份新集合的快照（见 /ws/runtime 的
-      // apply_subscription_update）。
       runtimeSubscription.entityIds = collectedEntityIds
       runtimeSubscription.runtimeComponents = pageComponents
       runtimeSubscription.signature = entitySignature

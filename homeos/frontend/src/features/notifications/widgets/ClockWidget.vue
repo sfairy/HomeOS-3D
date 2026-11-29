@@ -56,16 +56,6 @@ const WEEKDAY_LABELS = {
   9: '小满',
 }
 
-/**
- * 时钟部件
- * 支持数字时钟 + 农历显示。
- *
- * 侧栏时钟始终显示秒、每秒对齐墙钟刷新。性能档位不再隐藏秒数
- * （平板默认中档 / 智能降档曾把秒裁掉）。屏保空闲时暂停以省电。
- *
- * 农历数据通过计算得出（无需外部依赖），
- * 显示农历年份（干支纪年）和农历月日。
- */
 import { computed, onMounted, onUnmounted } from 'vue'
 import { usePerfClock } from '@/domain/layout/use-perf-clock'
 import { onScreensaverBackgroundIdle } from '@/kernel/ui/screensaver-background-idle'

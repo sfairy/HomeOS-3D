@@ -29,7 +29,7 @@
       <router-view v-slot="{ Component }">
         <!--
           不用 mode="out-in"：与 MainLayout 内 keep-alive、以及 DisplayView 命令式改 DOM
-          叠在一起时，out-in 离开阶段容易触发 insertBefore(null)（设置页注释里已踩过）。
+          叠在一起时，out-in 离开阶段容易触发 insertBefore(null)。
         -->
         <transition :name="routeTransitionName" @after-leave="flushDeferredPageAssets">
           <!-- 顶层 matched 作 key：/devices ↔ /scenes 等子路由切换不重建 MainLayout -->
@@ -109,10 +109,6 @@ const lightBackdropStyle = computed(() =>
   isDisplayBackdropRoute.value ? { backgroundImage: `url('${displayLightBackdrop.value.url}')` } : {},
 )
 
-/**
- * 切换 <html data-display-backdrop>：供全局样式把展示页的外壳/视口底层背景改为透明，
- * 让固定背景层透出；离开展示页时移除，恢复管理页原有的不透明底。
- */
 watch(
   isDisplayBackdropRoute,
   (active) => {
@@ -325,7 +321,6 @@ watch(
 <style src="./app/route-transitions.css"></style>
 
 <style scoped>
-/* 非主壳路由的 toast 宿主：VNotification 默认 position:absolute，这里改成 fixed 铺满视口。 */
 .app-chrome-toast-host {
   position: fixed;
   inset: 0;

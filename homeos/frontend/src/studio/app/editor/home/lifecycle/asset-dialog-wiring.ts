@@ -83,10 +83,10 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
     writeError,
   } = deps
   /**
-   * 把选中的资产写进**页面背景**组件（0.9.0 同一份拾取器、不同落点）。
+   * 把选中的资产写进**页面背景**组件（同一份拾取器、不同落点）。
    *
    * 只写 `assetId`，不改 `backgroundSource`：来源由检查器的「内置背景 / 图片」
-   * 分段按钮决定，选图入口本身只在来源为 `image` 时可见（与 0.9.0 的 `onSelect` 同口径）。
+   * 分段按钮决定，选图入口本身只在来源为 `image` 时可见（与 `onSelect` 同口径）。
    * 页面背景不需要 `fit` / 原始尺寸，所以返回 `true` 让调用方跳过图片控件的尺寸探测。
    */
   const applyPageBackgroundAssetId = (componentId: string, nextAssetId: string): boolean => {
@@ -108,7 +108,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
    * 开 / 关图片资产拾取器。
    *
    * 抽成函数是为了两个锚点共用：图片检查器（`#image-asset-button`）与页面背景检查器
-   * （`#page-background-asset-button`）。0.9.0 里页面背景的「选择图片」用的就是同一个
+   * （`#page-background-asset-button`）。里页面背景的「选择图片」用的就是同一个
    * 资产列表，只是锚点换成背景检查器那一格。
    */
   const setImageAssetMenuOpen = async (anchorElement: any, open: boolean) => {
@@ -164,7 +164,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
       if ((hideAssetLargePreview(), closeOtherPickerMenus(), !assetId)) {
         mutateDocument((popupModuleMatch: any) => {
           const removedDeviceType = findComponent2(popupModuleMatch, popupModuleMatchState)?.component
-          // 页面背景（0.9.0）：只是清掉自己的 assetId，不动图片控件的 fit / 原始尺寸。
+          // 页面背景：只是清掉自己的 assetId，不动图片控件的 fit / 原始尺寸。
           removedDeviceType?.type === 'page-background' &&
             (removedDeviceType.properties = {
               ...(removedDeviceType.properties || {}),
@@ -288,7 +288,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         return
       }
       const Ne2 = editorCtx.recoverySnapshot
-      // 0.8.4：恢复时把快照里记录的保存尝试接回来，后续保存继续累积指纹。
+      // 恢复时把快照里记录的保存尝试接回来，后续保存继续累积指纹。
       setRecoverySaveAttempts(Array.isArray(Ne2.saveAttempts) ? clone2(Ne2.saveAttempts) : [])
       ;(editorCtx.recoverySnapshot = null),
         (editorCtx.recoveryConflict = false),

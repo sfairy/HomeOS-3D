@@ -99,11 +99,6 @@ def drain_runtime_queue_now(queue: Any) -> int:
 
 
 def diff_runtime_states(current: list[dict], previous: list[dict]) -> list[dict]:
-    """补全前后的两份 hub 快照 → 只需要下发的差异帧。
-
-    ``updatedAt`` 是 hub 里的权威更新时刻：相同即同一次更新，不必再推。旧实现直接对
-    两份完整快照做 ``!=`` 深比较，一旦有差异就整包重发（几百个实体 × 全量属性）。
-    """
     before = {str(item.get("entityId") or ""): item for item in previous if isinstance(item, dict)}
     changed: list[dict] = []
     for item in current:

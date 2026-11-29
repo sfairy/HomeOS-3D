@@ -1,15 +1,3 @@
-/**
- * floorplan-auto-diagram 控件的事件接线（从 `home.ts` 拆出）。
- *
- * 为什么单独拆：这段是编辑器里唯一成体系的「导图弹窗 + 灯组绑定」接线，原先以逗号表达式
- * 串在 `home.ts` 的模块级语句里，既没名字也无法单独阅读；拆出来后 `home.ts` 只留一行
- * `bindFloorplanAutoDiagramControls({...})`，元素与回调仍由 `home.ts` 提供（保持「谁持有
- * DOM 谁接线」的原则，避免把一大堆元素引用再导出一次）。
- *
- * 所有依赖都通过入参传入，且**惰性读取**（`selectedComponentId` / `projectCanvas` 是函数）：
- * 事件触发时必须读当前值，不能在接线时快照，否则切换选中组件后操作会落到旧组件上。
- */
-
 /** 导图控件接线所需的最小依赖集合（元素 + 回调）。 */
 interface FloorplanAutoDiagramWiringDeps {
   /** 「在 3D 场景中生成」按钮。 */

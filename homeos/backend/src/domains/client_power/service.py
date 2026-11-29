@@ -63,12 +63,6 @@ def _parse_iso_ms(value: Any) -> float:
 
 
 def _coerce_number(value: Any) -> float | None:
-    """把配置里的数值字段解析成 float；布尔 / 非数字 / NaN / Inf 一律 ``None``。
-
-    ``clientPower`` 分区是用户可编辑的（设置页表单、导入的配置备份、手改的库），
-    这些字段以前直接 ``int(...)`` / ``float(...)``：一个 ``"10s"`` 就让
-    每 10 秒一次的上报和状态面板一起 500。解析失败只回落默认值，不再抛。
-    """
     if value is None or isinstance(value, bool):
         return None
     try:

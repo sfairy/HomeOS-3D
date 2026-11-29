@@ -30,7 +30,7 @@ FEATURES = {
     'unjoin': 524288,
     'search_media': 4194304,
 }
-#: ``play_media`` 的追加/播报能力位（0.7.8 新增的两个参数）。
+#: ``play_media`` 的追加/播报能力位（两个参数）。
 MEDIA_ENQUEUE_FEATURE = 2097152
 MEDIA_ANNOUNCE_FEATURE = 1048576
 #: ``play_media.enqueue`` 的取值（HA 的排队方式）。
@@ -67,7 +67,7 @@ def validate_speaker_command(service, data, state):
     if not isinstance(data, dict):
         fail()
     if service == 'play_media':
-        # ``enqueue`` / ``announce`` 是 0.7.8 新增的可选参数。
+        # ``enqueue`` / ``announce`` 是可选参数。
         if not {'media_content_id', 'media_content_type'} <= set(data):
             fail()
         if set(data) - {'media_content_id', 'media_content_type', 'enqueue', 'announce'}:

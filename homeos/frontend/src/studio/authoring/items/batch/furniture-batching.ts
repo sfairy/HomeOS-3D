@@ -138,7 +138,7 @@ const indexCompactionTypeSet = new Set([
     'easel-board',
     'bicycle-rack',
     'dartboard',
-    // 0.8.0 柜体变体 + 排气扇（排气扇只有外壳进批，转子由 `interactionDynamicPart` 豁免）
+    // 柜体变体 + 排气扇（排气扇只有外壳进批，转子由 `interactionDynamicPart` 豁免）
     'wardrobe-two-section',
     'cabinet-two-section',
     'slim-recessed-cabinet',

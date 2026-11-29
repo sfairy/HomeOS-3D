@@ -138,7 +138,6 @@ export function useMainLayoutDoorbell(options: {
         }
       }
 
-      // 查找新触发的普通门铃：on 且曾经稳定过，且未在响铃中，且未被忽略
       const newlyOn = doorbellRoutes.value.find(
         (d) =>
           onIds.has(d.triggerEntityId) &&

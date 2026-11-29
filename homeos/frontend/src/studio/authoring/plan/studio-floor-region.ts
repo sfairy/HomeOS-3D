@@ -1,7 +1,7 @@
 import { type FloorPoint, type FloorRegion } from './studio-floor'
 
 /**
- * 地面分区工具的**全部用户文案**（0.8.9 `studio-floor-region-editor.js`）。
+ * 地面分区工具的**全部用户文案**（`studio-floor-region-editor.js`）。
  *
  * 为什么集中成一个模块：同一句话分散在三个文件里写，必然会漂移 ——
  * 属性面板标题、画布提示、toast 各写一份，改一处只修一个入口（这正是
@@ -51,7 +51,7 @@ export function floorRegionToneLabel(finish: string): string {
 }
 
 /**
- * 地面分区的**交互状态机**（0.8.9）。
+ * 地面分区的**交互状态机**。
  *
  * 为什么单独一层：`handlePointerDown` / `StudioPlanPanel` 这类宿主文件已经很大，
  * 继续往里塞交互细节会越来越难读。把「点地面 → 选中哪块 → 要不要切成两块」抽成纯函数后，
@@ -209,7 +209,7 @@ export function regionBounds(polygon: ReadonlyArray<PlanPoint>): RegionBounds | 
 }
 
 /**
- * 带包围盒兜底的区域命中（0.9.0 `studio-floor-regions.js`）。
+ * 带包围盒兜底的区域命中（`studio-floor-regions.js`）。
  *
  * 两段判定：
  * 1. 包围盒快速排除 —— 点在盒外直接跳过，省掉逐边距离；
@@ -336,7 +336,7 @@ function distanceSquared(first: PlanPoint, second: PlanPoint): number {
 }
 
 /**
- * 分区编辑器工厂（0.8.9 `createFloorRegionEditor`）。
+ * 分区编辑器工厂（`createFloorRegionEditor`）。
  *
  * 上游是「一个对象 + 一堆方法」；本项目用显式步骤函数（`clickFloorRegion` /
  * `armSplit` / `setSplitStart` / `cancelSplit`），因为每一步都要能单独断言。
@@ -373,7 +373,7 @@ export function createFloorRegionEditor() {
 }
 
 /**
- * 地面分区的**切分与吸附**（0.8.9 `splitFloorRegion` / `snapFloorRegionEdge`）。
+ * 地面分区的**切分与吸附**（`splitFloorRegion` / `snapFloorRegionEdge`）。
  *
  * 绘制页的交互是「点一条分割线的起点与终点，把选中的分区切成两块」。这里只做几何，
  * 不碰 DOM —— 切分算错的表现是分区消失或出现自交多边形，这类错误必须能在 node 里重现。
@@ -383,11 +383,11 @@ export function createFloorRegionEditor() {
  * 把分区轮廓分别裁剪到分割线两侧，得到两块。选它而不是「求两个交点再走环」的原因：
  *
  * - 交点法必须假定「分割线恰好穿过轮廓两次」，而用户画的线经常一端落在区域外
- *   （此时只有一个交点，走环会得到一条退化的自交环）；
+ * （此时只有一个交点，走环会得到一条退化的自交环）；
  * - 半平面裁剪对**凸**多边形严格正确，对轻度凹多边形也能给出可用的结果；
  * - 失败模式单一：某一侧点数不足 3 → 返回 `null`，UI 显示「分割线需留在所选区域内」。
  *
- * 已知限制（写在这里而不是留给下一个人踩）：对**深度凹**的区域，裁剪可能得到
+ * 已知限制：对**深度凹**的区域，裁剪可能得到
  * 一个自交环而不是多个环。所以切分成功后还要过一次 `hasSelfIntersection`，
  * 自交就当作切分失败 —— 宁可让用户重画，也不要产生一个渲染成碎片的分区。
  */
@@ -614,7 +614,7 @@ export type FloorRegionSnap = {
 }
 
 /**
- * 把点吸附到分区轮廓上最近的位置（0.8.9 `snapFloorRegionEdge`）。
+ * 把点吸附到分区轮廓上最近的位置（`snapFloorRegionEdge`）。
  *
  * 用于「点击所选区域的边界，标记分割起点」：用户点得不可能精确，必须吸附到边上，
  * 否则分割线的一端落在区域外，切分必然失败。

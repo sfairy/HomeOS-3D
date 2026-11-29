@@ -1,17 +1,17 @@
 /**
- * 降级 / 恢复诊断（0.8.7 `STUDIO_BATCH_FALLBACK` / `STUDIO_LAYER_LIGHT_FALLBACK` 等）。
+ * 降级 / 恢复诊断（`STUDIO_BATCH_FALLBACK` / `STUDIO_LAYER_LIGHT_FALLBACK` 等）。
  *
- * 为什么单独一个模块：0.8.7 给两条「重活」链路（几何合批、分层光照参数）加了同一套语义 ——
+ * 为什么单独一个模块：给两条「重活」链路（几何合批、分层光照参数）加了同一套语义 ——
  * **失败不销毁原件 + 首次失败报一次 + 恢复后再报一次**。这两处如果各写一遍，
  * 「首次 / 累计 / 恢复归零」的状态机必然写出两个略有差异的版本。
  *
- * 语义要点（与 0.8.7 文案一致）：
+ * 语义要点（与文案一致）：
  * - 首次失败：`warning`，带 `eventType: 降级提示` 与可执行的 `hint`；
  * - 之后继续失败：只累加计数，**不再刷日志**（否则一次拖动能刷出几十条）；
  * - 恢复成功：`info`，带 `eventType: 状态变化`，并报告累计回退次数，然后归零。
  */
 
-/** 一类可降级能力的诊断描述（文案沿用 0.8.7 原文）。 */
+/** 一类可降级能力的诊断描述（文案沿用原文）。 */
 export interface DegradationDescriptor {
   /** 稳定事件码，例如 `STUDIO_BATCH_FALLBACK`。 */
   code: string
@@ -23,11 +23,11 @@ export interface DegradationDescriptor {
   phase: string
   /** 首次失败时展示的标题。 */
   message: string
-  /** 失败后的处置建议（0.8.7 的 `hint`）。 */
+  /** 失败后的处置建议（`hint`）。 */
   hint: string
   /** 恢复时展示的标题。 */
   recoveredMessage: string
-  /** 恢复明细前缀（0.8.7 两条链路用词不同：合批是「此前失败回退批次」，阴影图集是「此前回退更新次数」）。 */
+  /** 恢复明细前缀（两条链路用词不同：合批是「此前失败回退批次」，阴影图集是「此前回退更新次数」）。 */
   recoveredDetailPrefix?: string
 }
 

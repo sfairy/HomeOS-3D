@@ -263,11 +263,6 @@ def _apply_grant(
     expires_at: datetime | None,
     source_order_id: str | None = None,
 ) -> None:
-    """刷新一条既有权益：重新点亮并指向本次发放的商品与有效期。
-
-    有效期走合并口径（见 _merge_entitlement_window），不再无条件覆盖：以前一次
-    限时购买就会把永久权益改回限时，重复购买又把窗口重置到「现在」。
-    """
     merged_start, merged_expires = _merge_entitlement_window(entry, starts_at=starts_at, expires_at=expires_at)
     entry.active = True
     entry.product_id = product.id

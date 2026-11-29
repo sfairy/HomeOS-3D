@@ -1,19 +1,19 @@
 /**
- * 用户图片上传（0.8.1 新增 `user-image-upload`）。
+ * 用户图片上传（`user-image-upload`）。
  *
- * 上传在 0.8.0 里散落在三处（资产工具条、电视海报、弹窗模块图标），每处自己写
+ * 上传在里散落在三处（资产工具条、电视海报、弹窗模块图标），每处自己写
  * MIME 白名单、错误文案和「传完刷新目录」，于是同一批文件在三个入口给出三种结果：
  * 有的漏了 SVG、有的传完不刷新、有的失败后按钮永久 disabled。
  *
  * 这里把三件事收敛成一份：
  *
  * 1. **口径**（`USER_IMAGE_ACCEPT` / `USER_IMAGE_UPLOAD_LIMITS` / 提示语）：与后端
- *    `assets.py` 的 `MAX_UPLOAD_BYTES`、`MAX_UPLOAD_DIMENSION`、`MAX_UPLOAD_PIXELS` 对齐；
+ * `assets.py` 的 `MAX_UPLOAD_BYTES`、`MAX_UPLOAD_DIMENSION`、`MAX_UPLOAD_PIXELS` 对齐；
  * 2. **批量状态机**：一次 `upload(files)` 顺序传完，逐个记错误，成功后刷新目录；
  * 3. **刷新可重试**：目录刷新失败不该让已经传上去的图片「看起来没上传」，
- *    保留 `retryRefresh()` 让调用方给一个重试按钮。
+ * 保留 `retryRefresh` 让调用方给一个重试按钮。
  *
- * ## 客户端到底拦什么（0.8.1 口径）
+ * ## 客户端到底拦什么（同口径）
  *
  * 位图**不限文件大小**：20MB 是服务端的保护阈值，客户端提前拦会让「一张 4K 截图」
  * 在本地就失败，而用户其实只想让服务端自己决定。真正在本地拦的只有两件：
@@ -22,7 +22,7 @@
  * 判定，客户端只在文案里说明（`USER_IMAGE_UPLOAD_LIMITS`）。
  */
 
-/** SVG 没有像素，只能按体积设上限（0.8.1 口径：5 MB）。 */
+/** SVG 没有像素，只能按体积设上限（口径：5 MB）。 */
 export const USER_IMAGE_MAX_SVG_BYTES = 5_000_000
 /** 单张上传的等待上限：大图解码 + 写盘，超过就按超时处理（服务端可能已经收下）。 */
 const USER_IMAGE_UPLOAD_TIMEOUT_MS = 120_000
@@ -204,7 +204,7 @@ export async function uploadUserImage(
  * 批量上传状态机。
  *
  * 顺序执行（不并发）：后端写盘 + 图像解码，并发只会把「哪张失败」的反馈搅乱；
- * 单张失败不中断整批，最后按「文件名：原因」聚合，和 0.8.0 的批量上传文案一致。
+ * 单张失败不中断整批，最后按「文件名：原因」聚合，和批量上传文案一致。
  */
 export function createUserImageUploader({ request, onCatalogUpdated }: UserImageUploaderOptions): UserImageUploader {
   let state: UserImageUploadState = { busy: false, message: '', error: '', refreshFailed: false },

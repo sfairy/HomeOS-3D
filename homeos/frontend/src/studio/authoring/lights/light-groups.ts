@@ -58,7 +58,7 @@ export function showLightGroupActionMenu(runtime: StudioAppRuntime, lightGroupRo
 export function deleteLightGroup(runtime: StudioAppRuntime, lightGroupToDelete: any) {
   if (!lightGroupToDelete || runtime.appCtx.studioState.lightGroups.length <= 1) return
   /**
-   * 锁定守卫（0.8.7）：组内有已锁定的灯时拒绝删除。
+   * 锁定守卫：组内有已锁定的灯时拒绝删除。
    * 「已放置」面板把锁当作「别动它」的承诺，删灯组会把锁定件一起删掉，
    * 那是用户明确要求不要发生的事，所以这里必须挡下来而不是弹二次确认。
    */

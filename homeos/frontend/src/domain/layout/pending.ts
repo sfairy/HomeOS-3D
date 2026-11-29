@@ -221,7 +221,6 @@ export function afterLayoutCancelSync(layout: UILayoutConfig) {
   syncGlobalLayoutPendingSnapshot(layout)
 }
 
-// ── useSettingsHubPending ──
 interface SettingsHubPendingOptions<TCurrent = unknown> {
   snapshot: Ref<unknown>
   current: () => TCurrent

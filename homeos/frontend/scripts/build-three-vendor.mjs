@@ -1,59 +1,4 @@
 #!/usr/bin/env bun
-/**
- * 生成随镜像出货的 three 运行时副本：`public/static/vendor/three/<版本>/`。
- *
- * 为什么需要本脚本
- * ----------------
- * 主应用的 3D Studio 不把 `three` 打进 bundle：`vite-studio.ts` 的 `isRuntimeExternal`
- * 把 `three` 与 `/static/vendor/**` 一律外置，浏览器直接按根绝对 URL 加载这份副本，
- * 而 npm 的 `three` 只用于 `typeof import("three")` 这类**类型位**。
- *
- * 于是「npm 装的 three 版本」与「真正出货的运行时副本」是两条独立的线。此前副本是手工
- * 拷进去的（附带手改 import 说明符），结果 npm 升到 0.186.1 之后副本还停在 0.186.0：
- * 类型检查按 0.186.1 解析，浏览器跑 0.186.0 —— 用上 0.186.1 新增 API 时表现为
- * 「tsc 通过、运行期 undefined」，且没有任何门禁能发现。本脚本把这一步变成可重复的
- * 单向生成：**版本真源是 `node_modules/three/package.json`**，不再手抄。
- *
- * 产物结构（被 tsconfig 的 `paths`、源码 import 与 CI 断言三处引用，改版本时四处一起走）：
- *
- *   public/static/vendor/three/<版本>/
- *     three.module.min.js        ← node_modules/three/build/three.module.js（esbuild 压缩）
- *     three.core.min.js          ← node_modules/three/build/three.core.js（esbuild 压缩）
- *     OrbitControls.js           ← examples/jsm/controls/OrbitControls.js
- *     RoundedBoxGeometry.js      ← examples/jsm/geometries/RoundedBoxGeometry.js
- *     BufferGeometryUtils.js     ← examples/jsm/utils/BufferGeometryUtils.js
- *     SkeletonUtils.js           ← examples/jsm/utils/SkeletonUtils.js（GLTFLoader 依赖）
- *     GLTFLoader.js              ← examples/jsm/loaders/GLTFLoader.js
- *     DRACOLoader.js             ← examples/jsm/loaders/DRACOLoader.js
- *     GLTFExporter.js            ← examples/jsm/exporters/GLTFExporter.js
- *     RectAreaLightTexturesLib.js ← examples/jsm/lights/RectAreaLightTexturesLib.js
- *     RectAreaLightUniformsLib.js ← examples/jsm/lights/RectAreaLightUniformsLib.js
- *     LICENSE                    ← node_modules/three/LICENSE
- *     draco/{LICENSE,draco_decoder.js,draco_decoder.wasm,draco_wasm_wrapper.js}
- *
- * addon 为什么不必压缩、只改说明符
- * --------------------------------
- * three 的 addon 是 ESM 源码，浏览器直接吃；压缩收益有限，而「改说明符」才是必需项：
- * 上游写的是裸包名 `from 'three'`，浏览器解析不了（副本里没有 import map），必须改成同
- * 目录的相对路径 `./three.module.min.js`。GLTFLoader 额外跨目录引用两个 utils，同样拍平到
- * 同级。
- *
- * draco 的 Apache-2.0 LICENSE 为什么在仓库里另存一份
- * -------------------------------------------------
- * three 的 npm 包里 `examples/jsm/libs/draco/` 只有 `README.md` 与 `gltf/` 二进制，
- * 没有 LICENSE（上游仓库里才有）。为了避免构建期联网取许可证，这里把它作为第三方许可
- * 文本随仓库保存（`scripts/three-vendor/draco-LICENSE.txt`），版本升级时不需要变动。
- *
- * 两份 LICENSE 不是重复文件，**别删任何一份**：
- *   - `scripts/three-vendor/draco-LICENSE.txt` 是**源**（唯一手写来源，版本升级时不动）；
- *   - `public/static/vendor/three/<ver>/draco/LICENSE` 是**产物**（本脚本从源拷贝），
- *     必须随 `.js`/`.wasm` 一起分发 —— Apache-2.0 要求分发二进制时附带许可证。
- * 两者字节相同是设计结果，`--check` 会校验这份拷贝没有被改坏。
- *
- * 用法：
- *   bun run --cwd homeos/frontend sync:three            # 按 node_modules 的版本重新生成
- *   bun run --cwd homeos/frontend sync:three --check    # 只校验，不写盘（CI 用）
- */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -125,9 +70,6 @@ const SKIP_DIR_NAMES = new Set([
   // `docs/` 是本地迁移记录（`docs/` 本身在 .gitignore 里），引用的是**历史版本**，
   // 不参与出货；扫它只会让「本机生成过迁移文档」变成一条假的版本不一致。
   'docs',
-  // `backups/` 同理：它是 `.gitignore` 里的本地草稿区（`backups/.gitkeep` 之外都不入库），
-  // 一次性拆分校验会把拆分前的原文放进 `backups/studio-split-<时间戳>/`。
-  // 那份原文属于历史快照，必然引用旧版本，扫它就等于「按文档做过一次校验，构建门禁就红」。
   'backups',
 ])
 /** 只扫这些后缀：版本字面量只可能出现在源码 / 配置 / 构建脚本里。 */
@@ -164,17 +106,6 @@ function* walkFiles(root) {
  */
 const VENDOR_URL_PATTERN = `${VENDOR_URL_PREFIX.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(\\d+\\.\\d+\\.\\d+[^/"'\`]*)`
 
-/**
- * 把代码库里所有 `/static/vendor/three/<旧版本>/` 改成新版本。
- *
- * 为什么要扫全仓而不是写死文件清单：引用点分布在源码 import、tsconfig 的 `paths`、
- * vite 插件常量与 CI 的产物断言里（当前 27 个文件、52 处），手写清单下次升级必漏，
- * 而漏掉的那种最坏是「tsconfig 指旧路径 → 类型解析失败」或「CI 断言查已删的旧目录
- * → 构建绿灯但其实副本没换」。
- *
- * 只替换 URL 前缀紧邻的那一段版本号，不动 `three` 的 npm 依赖版本（`package.json`
- * 的 `"three": "0.187.0"` 没有这个前缀，自然不受影响）。
- */
 function syncVersionLiterals(version) {
   const pattern = new RegExp(VENDOR_URL_PATTERN, 'g')
   const changed = []
@@ -359,8 +290,6 @@ function main() {
       )
     }
   } else {
-    // 先删整棵 vendor/three 再重建：旧版本目录与上游已删除的 addon 都会一并清掉，
-    // 不会留下「上个版本的文件还在、被 URL 直接命中」的幽灵产物。
     fs.rmSync(vendorRoot, { recursive: true, force: true })
     fs.mkdirSync(targetDir, { recursive: true })
   }

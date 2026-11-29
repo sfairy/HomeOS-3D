@@ -60,7 +60,6 @@ function classifySaveError(error: SaveRequestError): SaveErrorCategory {
   return 'invalid'
 }
 
-/** 退避：2s → 4s → 8s → 16s → 30s（cap），与旧实现的 min(30000, 2000*2**(n-1)) 一致。 */
 function backoffDelay(attempt: number): number {
   const normalized = Math.max(1, Math.trunc(attempt))
   return Math.min(SAVE_RETRY_MAX_MS, SAVE_RETRY_BASE_MS * 2 ** Math.min(normalized - 1, SAVE_RETRY_EXPONENT_CAP))

@@ -237,10 +237,6 @@ function onDetailTabKeydown(event: KeyboardEvent) {
   const target = tabs[next]
   if (!target) return
   setDetailTab(target.id)
-  // 焦点必须在这个 Tab 仍然存在于 DOM 时再给：setDetailTab 里 router.replace({query}) 会触发
-  // 重渲染，单个 nextTick 有时抢在这次替换之前，focus 落到随后被替换掉的节点上，
-  // 最终 activeElement 变成 <body>（键盘用户彻底丢失位置）。
-  // 实测还发现：focus 成功后节点仍会被替换一次，所以必须「设完再校验」，而不能只重试一次。
   nextTick(() => focusDetailTab(target.id))
 }
 

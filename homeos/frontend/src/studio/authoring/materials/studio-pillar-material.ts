@@ -1,23 +1,3 @@
-/**
- * 柱族的材质配方（`body` / `base` / `trim` 三条槽位）。
- *
- * 从 `loaders/studio-external-models.ts` 的 `applyWarmWoodFurnitureMaterial` 里抽出：
- * 这段逻辑既决定「选了配柜档位后柱体怎么换料」，也决定「配墙档怎么跟墙」，
- * 属于**可被检查脚本直接断言的纯数据**，不该埋在数千行的加载器闭包里。
- *
- * ## 两条硬规则
- *
- * 1. **角色必须走角色表**。柱体 GLB 的材质名是 `pillar-body` / `pillar_quarter-trim`
- *    这种「模型名-角色」写法，旧实现的 `material-\d+-<role>` 正则一条也匹配不上，
- *    于是 `base` / `trim` 全被当成 `body`：选「浅橡木（配柜）」时柱础与柱帽拿不到柜体色，
- *    整根柱子一个色。
- *
- * 2. **配墙 = 颜色 + 表面参数 + 透过率一起抄**。墙体自带 0.30（暖木 0.32）的自发光、
- *    `clearcoat 0.05`（见 `studio-wall-finish.ts`），并且是**半透明的一层膜**
- *    （`wallOpacity`，默认 0.36）。只抄颜色的柱体会比墙暗一档；只抄颜色 + 自发光、
- *    却仍是实心的柱体，会在墙的灰膜旁边立成一根亮柱子 —— 两种都会被看成
- *    「选了配墙，柱子和墙不是一个色」。
- */
 import { materialStylePresetRoleColorFor } from './studio-material'
 import { defaultViewSettings } from '../scene/payload/studio-view-settings'
 import { WALL_SURFACE_FINISH, wallEmissiveIntensity, wallFilmOpacity } from './studio-wall'

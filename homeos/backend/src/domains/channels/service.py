@@ -292,9 +292,6 @@ class ChannelsService:
             return
         if command == "/clear" or trimmed == "清除记忆":
             self.clear_session(msg.session_key)
-            # 只清「本通道会话」+（已绑定用户时）该用户自己的记忆。
-            # 旧实现无身份调用 agent.chat("清除记忆")：指令缓存按「未绑定 = 全局」清空，
-            # 企微里一句 /clear 会把所有账号学会的指令映射一起删掉。
             try:
                 actor = await self.resolve_channel_actor(msg.channel)
                 if actor is not None:

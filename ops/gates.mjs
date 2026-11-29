@@ -297,13 +297,6 @@ function processAlive(pid) {
   }
 }
 
-/**
- * 端口是否在监听（TCP 连接探测，**不依赖 curl**）。
- *
- * 旧实现跑 `spawnSync('curl', …)`：`curl` 不存在时（精简容器 / 受限 PATH）`status` 是
- * `null`，函数返回假 —— 于是 `clean dist` 判定「没有服务在用 dist」，把正在被
- * `bun run dev` 服务的产物删掉。用回环 TCP 连接判断既没有外部依赖，也更快（~1ms）。
- */
 function portResponding(port) {
   return new Promise((resolve) => {
     const socket = net.connect({ host: '127.0.0.1', port })

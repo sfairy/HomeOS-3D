@@ -56,10 +56,6 @@ const { MODEL_FILE_STEMS } = await loadModule(
   'src/studio/authoring/loaders/external-models/model-file-names.generated.ts',
 )
 
-/**
- * Windows / macOS 文件名禁用字符。`\u0000-\u001f` 是**故意**匹配控制字符：
- * 这个常量就是给命名门禁用的，命中即代表文件系统层面非法，改成可见字符范围就失去意义。
- */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: Windows 文件名非法字符表：控制字符段是规范的一部分
 const FORBIDDEN_STEM_CHARS = /[\\/:*?"<>|\u0000-\u001f]/
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i
@@ -96,13 +92,6 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER)) {
   for (const id of assetIds) idRows.push({ folder, id })
 }
 
-/**
- * 磁盘上的 GLB 实数（不是 `id × 2`）。
- *
- * 以前这里写死 `${rows.length * 2}`，于是文档一直声称 678 个 GLB：实际有 2 个 id 只有
- * lite 档（`小汽车-开合件` / `越野车-开合件`，上游未出完整件），真实是 676。文档里
- * 的派生数字必须来自磁盘，否则每次对账都要人工重数一遍。
- */
 function countGlbFiles(directory = modelsDir) {
   let count = 0
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {

@@ -59,7 +59,7 @@ ALARM_FIELDS = frozenset(
 )
 #: 告警类型枚举（缺字段即不合规，因此默认值取空串）。
 ALARM_KIND = EnumSpec('kind', ('moisture', 'smoke', 'gas'), '')
-#: 告警标签显示：隐藏 / 常驻 / 报警时显示（0.8.0 默认常驻）。
+#: 告警标签显示：隐藏 / 常驻 / 报警时显示（默认常驻）。
 ALARM_LABEL_MODE = EnumSpec('labelMode', ('hidden', 'always', 'alarm'), 'always')
 #: 告警主题枚举。
 ALARM_THEME = EnumSpec('theme', ('default', 'warm-wood'), 'default')
@@ -75,7 +75,7 @@ ALARM_SECONDARY_PATTERN = re.compile(r'binary_sensor\.[a-z0-9_]+')
 ALARM_BATTERY_PATTERN = re.compile(r'sensor\.[a-z0-9_]+')
 #: 工作状态实体。
 ALARM_WORK_STATE_PATTERN = re.compile(r'(?:sensor|binary_sensor)\.[a-z0-9_]+')
-#: 告警卡片数值字段边界（0.8.1：``size`` 改用「只要求正数」，与图标尺寸同口径）。
+#: 告警卡片数值字段边界（``size`` 改用「只要求正数」，与图标尺寸同口径）。
 ALARM_NUMBER_BOUNDS: tuple[tuple[str, float, float], ...] = (
     ('x', -1_000_000, 1_000_000),
     ('y', -1_000_000, 1_000_000),
@@ -130,7 +130,7 @@ CAMERA_FIT = EnumSpec('fit', ('fill', 'contain'), 'contain')
 CAMERA_ENTITY_PATTERN = re.compile(r'camera\.[a-z0-9_]+')
 #: go2rtc 地址长度上限。
 MAX_GO2RTC_URL_LENGTH = 2048
-#: 摄像头数值字段边界（高度可负：贴附天花板的机位；尺寸字段 0.8.1 起只要求正数）。
+#: 摄像头数值字段边界（高度可负：贴附天花板的机位；尺寸字段只要求正数）。
 CAMERA_NUMBER_BOUNDS: tuple[tuple[str, float, float], ...] = (
     ('x', -1_000_000, 1_000_000),
     ('y', -1_000_000, 1_000_000),

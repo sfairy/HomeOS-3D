@@ -5,9 +5,6 @@ import { getEntityDomain } from '@homeos/shared'
 import { logger } from '@/kernel/core/logger'
 import { blockDangerousHaServiceWhenOffline, HA_OFFLINE_DANGEROUS_CONTROL_MSG } from '@/kernel/ha'
 
-/* ── 原 useHaDegrade.ts 的实现 ── */
-
-/** useHaDegrade 配置项 */
 interface UseHaDegradeOptions {
   /** 自定义降级判定；缺省时按「断连 / 重连中 / 实体数据过期」判定 */
   degraded?: MaybeRefOrGetter<boolean>

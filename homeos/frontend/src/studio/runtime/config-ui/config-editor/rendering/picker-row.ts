@@ -1,8 +1,8 @@
 /**
- * 配置面板「列表型」下拉 → 弹窗触发器（上游 0.8.1 `v516` / `v285`）。
+ * 配置面板「列表型」下拉 → 弹窗触发器（上游 `v516` / `v285`）。
  *
  * 为什么改：设备 / 模型 / 类别这类列表动辄几十项，`<select>` 在 3D 舞台的窄面板里既看不清
- * 户型备注，也没法标「已配置 / 缺失 / 当前关联」。0.8.1 把它们统一换成
+ * 户型备注，也没法标「已配置 / 缺失 / 当前关联」。把它们统一换成
  * `openConfigurationPicker` 弹窗，原生 `<select>` 只留给 2-5 项的短枚举
  * （设备类型、开合方向、帘布类型、弹窗布局…），本模块的触发器与上游 `v516` 等价：
  * `<label><span>标签</span><button class="i3d-picker-button" aria-haspopup="dialog">当前值</button></label>`。
@@ -14,21 +14,13 @@ import { configurationProgress, type ConfigurationProgress } from '../../configu
 import { openConfigurationPicker } from '../../configuration-picker'
 import { deviceCategoryGroups, resolveDeviceCategoryProfile } from './device-category-choices'
 
-/**
- * 环境类别：顺序、文案、图标都对齐上游 0.8.9（`environmentCategoryKinds`）。
- *
- * 0.8.9 把 0.8.8 的 7 类扩到 9 类：新增「浴霸」（`bath-heater`，与 `climate` 共用
- * `airConditioners` 模型库，只是按 `climateType` 分桶）和「取暖壁挂炉」
- * （`heating-boiler`，写 `environment.heatingBoilers`）。本仓此前两轮移植都只补了
- * 数据层 / 配置段，没把类别入口补进选择器，所以弹窗里一直只有 6 项。
- */
 export const ENVIRONMENT_CATEGORY_LABELS: ReadonlyArray<readonly [string, string, string]> = [
   ['climate', '空调/浴霸', 'mdi:air-conditioner'],
   ['bath-heater', '浴霸', 'mdi:heating-coil'],
   ['heating-boiler', '取暖壁挂炉', 'mdi:water-boiler'],
   ['cover', '窗帘', 'mdi:curtains'],
   ['window-opener', '开窗器', 'mdi:window-open'],
-  // 0.9.0：开门器的宿主是户型里画的门，实体是 switch（不是 cover）。
+  // 开门器的宿主是户型里画的门，实体是 switch（不是 cover）。
   ['door-opener', '开门器', 'mdi:door-open'],
   ['fan', '风扇 / 吊扇', 'mdi:fan'],
   ['exhaust-fan', '排气扇', 'mdi:fan'],
@@ -134,7 +126,7 @@ const DEVICE_KIND_COLLECTIONS: Readonly<Record<string, string>> = Object.freeze(
   fan: 'fans',
   'exhaust-fan': 'exhaustFans',
   purifier: 'airPurifiers',
-  // `climate` 与 0.8.9 的 `bath-heater` 共用空调模型库，靠条目的 `climateType` 分桶。
+  // `climate` 与 `bath-heater` 共用空调模型库，靠条目的 `climateType` 分桶。
   climate: 'airConditioners',
   'bath-heater': 'airConditioners',
 })
@@ -171,7 +163,7 @@ function deviceKindUsesEnvironment(deviceKind: string): boolean {
 
 /**
  * `climate` / `bath-heater` 在数据上共用 `airConditioners`：本仓没有独立的浴霸 3D 卡片，
- * 浴霸是挂在空调模型上的 `climateType`（0.8.9 上游是独立模型类型 + 模型库过滤）。
+ * 浴霸是挂在空调模型上的 `climateType`（上游是独立模型类型 + 模型库过滤）。
  * 两个类别必须各看一半，否则同一台设备会在两个分类里各算一次。
  */
 function isBathHeaterBinding(binding: unknown): boolean {

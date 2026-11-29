@@ -71,7 +71,6 @@ class StateStore:
     ) -> None:
         self._states: dict[str, dict[str, Any]] = {}
         self._max_recent_changes = max(1, int(max_recent_changes))
-        # 环形缓冲改为手工淘汰：`maxlen` 会静默丢掉最旧记录，淘汰出来的字节数就无从扣减。
         self._recent: deque[dict[str, Any]] = deque()
         #: 与 ``_recent`` 一一对应的逐条字节估算。
         self._recent_sizes: deque[int] = deque()
@@ -135,30 +134,6 @@ class StateStore:
         *,
         preserve: Iterable[str] | None = None,
     ) -> list[dict[str, Any]]:
-        """用一份全量快照重建 L1，返回**本次真正变化**的实体集合。
-
-        ``preserve`` 是「取这份快照期间本地又收到过更新」的实体集合（
-        ``StateHub.StateFetchChanges.changed``）。对它们的处理必须区别对待，否则周期对账
-        会把窗口内的实时更新整体回退成快照时刻的旧值，而且**不广播、不 resync** ——
-        用户看到的就是「设备状态每隔几分钟自己跳回一次」。
-
-        规则（三条都要，缺一条就会丢一种更新）：
-        1. 快照里**有**、``preserve`` 命中 → 保留内存里的值（内存的更新）。
-        2. 快照里**有**、内存时间戳更新（对账窗口之外也可能发生）→ 同样保留内存值。
-        3. 快照里**没有**、``preserve`` 命中 → 保留：这是窗口内新出现的实体，
-           快照是它出现之前的。
-        其余（含快照里没有、也不在 ``preserve`` 的）按「快照即权威」删除 ——
-        周期对账同时也是实体删除的兜底路径。
-
-        返回值的三个用途各不相同，缺一个就会留下一种「界面已连接、数据永远停在旧值」：
-
-        - **广播**：对账窗口里错过的变化只能靠它补推给已连接的客户端（否则它们要等到
-          下一次全量初态，可能永远等不到）；
-        - **回放**：变更同时写进 ``_recent`` 环形缓冲，重连客户端的 ``state_replay``
-          才能看见「对账期间变过什么」。旧实现只替换 ``_states`` 不记变更，于是回放
-          返回空列表、客户端把「什么都没变」当成「已经补齐」；
-        - **计数**：没有变化时不为每个实体写一条空记录，避免把环形缓冲挤爆。
-        """
         preserve_ids = {str(item) for item in (preserve or ())}
         previous = self._states
         next_states: dict[str, dict[str, Any]] = {}
@@ -464,8 +439,6 @@ class StateStore:
             "estimatedEntityStoreMb": round(estimated_bytes / 1024 / 1024 * 10) / 10,
             "recentChangesCount": len(self._recent),
             "recentChangesMax": self._max_recent_changes,
-            # 这个值以前完全没报：环形缓冲持有的是「被替换下来的完整实体快照」，
-            # 恰恰是排查内存时最容易漏掉的一块，面板不能只报条数。
             "recentChangesEstMb": round(self._recent_total_bytes / 1024 / 1024 * 10) / 10,
             "recentChangesBudgetMb": round(_RECENT_CHANGES_BUDGET_BYTES / 1024 / 1024),
             "haInitialStatesCached": False,

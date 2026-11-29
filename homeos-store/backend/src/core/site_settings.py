@@ -1,16 +1,3 @@
-"""站点级运行时配置（``store_settings`` 单例）的读取与非支付序列化。
-
-为什么下沉到 ``core``
---------------------
-``core.serializers`` 需要「设备解绑冷却」这一条口径，而它原先住在
-``ops.site_settings``；``ops`` 又依赖 ``core`` —— 于是 ``core`` 反向依赖 ``ops``，包级
-强连通又多一条边。站点配置的**读取**本身就是数据层职责（一行单例 + 几个纯函数），
-下沉后 ``ops`` 只剩「支付凭据合并」这类真正依赖 ``payments`` 的部分。
-
-支付相关的序列化仍在 ``ops.payment_settings``；:mod:`ops.site_settings` 是这些符号
-与支付序列化的组合入口，供路由层按 ``site_config.*`` 统一访问。
-"""
-
 from __future__ import annotations
 
 from sqlalchemy.orm import Session

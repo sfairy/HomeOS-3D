@@ -22,7 +22,7 @@ def global_popups(database: Session, *, require_readable: bool = False) -> list[
 
     ``require_readable=True`` 时把「存储内容不是合法 JSON 数组」当成错误抛出 409：
     删除 / 覆盖图片前必须证明弹窗里没有引用它，读不出来时按「可能引用」处理，
-    否则一次坏配置就能把仍在使用中的图片删掉（0.8.1 的修复点）。
+    否则一次坏配置就能把仍在使用中的图片删掉（修复点）。
     """
     state = global_popup_state(database)
     try:

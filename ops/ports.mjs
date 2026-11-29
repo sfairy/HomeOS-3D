@@ -1,20 +1,3 @@
-/**
- * 开发/源码态端口唯一真源（`ops/dev.mjs` 与各 vite / 启动器 / compose 共用一份）。
- *
- * 为什么要有这个文件：同一组端口此前散在四处各写一遍 —— 启动器（`ops/dev.mjs`）、
- * 两个 vite 配置（HMR 端口 + 后端代理目标）、运行镜像里的 Python 启动器
- * （`ops/docker/start_app.py` / `start_store.py` / `proxy.py`）、以及 compose / deploy 里的
- * `${VAR:-默认值}`。改一处漏一处只会在本机「前端连不上后端」或部署后「反代指向空气」时才暴露。
- *
- * 表里每个端口都标了**归属**：
- * - `dev`   —— 源码态（`bun run dev`）用，宿主回环；
- * - `proxy` —— 镜像内置 Caddy 反代监听，容器内固定，宿主发布端口由 compose 变量覆盖；
- * - `debug` —— 仅 `--debug` 时给 IDE attach。
- *
- * 容器内固定端口（8801 / 8802，以及主应用的 8803 反代）与 compose 的默认值必须与下表一致。
- * 商店**没有**反代端口：它不提供 HTTPS，公网 TLS 由隧道 / 跳板机终止。
- */
-
 /** 端口表：键为语义名，值为 `{ port, bind, project, role }`。 */
 const PORTS = {
   /** 主应用 API（uvicorn），源码态与容器内一致。 */
@@ -55,18 +38,6 @@ export const BACKEND_PORT_LIST = portListOf(['appApi', 'storeApi'])
 export const FRONTEND_PORT_LIST = portListOf(['viteApp', 'viteStore'])
 export const DEBUG_PORT_LIST = portListOf(['debugApp', 'debugStore'])
 
-/**
- * 轮询等待某端口进入监听态。
- *
- * 为什么不用固定 `sleep(N)`：服务真正就绪的时间取决于依赖安装、迁移、reload 守护启动，
- * 固定时长只能「猜」——猜短了后续步骤偶发失败（且难复现），猜长了每次启动都白等。
- * 这里改成 100ms 步进的探测 + 超时兜底，超时返回 `false` 由调用方决定报错还是降级。
- *
- * @param {number} portNumber
- * @param {{ timeoutMs?: number, intervalMs?: number, host?: string, shouldStop?: () => boolean }} [options]
- *   `shouldStop` 返回真时立即放弃（用于 Ctrl-C 中途退出，不必把超时等满）。
- * @returns {Promise<boolean>} 超时前进入监听态返回 `true`
- */
 export async function waitForPort(portNumber, options = {}) {
   const { timeoutMs = 15_000, intervalMs = 100, host = '127.0.0.1', shouldStop } = options
   const net = await import('node:net')

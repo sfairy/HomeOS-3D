@@ -61,7 +61,7 @@ def read_resource_revision(frontend_dir: Path) -> str:
 def frontend_resource_url(frontend_dir: Path, url: str) -> str:
     """给 ``url`` 补上构建期 revision，并去掉它原有的所有 ``v`` 参数。
 
-    为什么是「去掉」而不是「覆盖」：同一条 URL 上叠着多个 ``v`` 时（上游 0.8.1 的
+    为什么是「去掉」而不是「覆盖」：同一条 URL 上叠着多个 ``v`` 时（上游
     ``stage.css?v=2026…-2026…`` 有 59 段），浏览器会把每一种组合当成不同 URL。把旧 tag
     链留着、再追加一个新 ``v``，等于**制造**缓存碎片。整条链丢掉、只留新 revision 才是收敛。
     """

@@ -90,14 +90,6 @@ class MediaService:
 
     # ------------------------------------------------------------------ 配置
     def _layout(self) -> dict[str, Any]:
-        """当前方案布局。
-
-        注意 ``UiConfigService.get_config()`` 返回的是**记录**（``{id, projectId, layout,
-        createdAt, updatedAt}``），布局本身在 ``record["layout"]``。旧实现直接在那个记录上
-        找 ``mediaConfig``，于是**永远读到空**：填好的 MA / MoviePilot 地址与令牌一次都没
-        生效过（点歌只会回「未配置地址」）。这里统一解包，并兼容 layout 仍是 JSON 字符串
-        的历史数据。
-        """
         if self._ui_config is None:
             return {}
         try:
@@ -127,9 +119,8 @@ class MediaService:
     def _mp(self) -> tuple[str, str]:
         """MoviePilot 地址：唯一真源是 ``mediaConfig.mpUrl``（「媒体与入库」页）。
 
-        历史上有第二个位置 ``layout.moviePilotUrl``（内嵌网页管理里的输入框），
-        两个入口描述同一台服务，只填一处就会出现「能打开页面但轮询不到入库」。
-        该字段已随「全新系统」清理删除，入库轮询 / 图片代理 / 内嵌页统一读这里。
+        不要引入第二个地址位置：两处描述同一台服务时，只填一处就会出现「能打开页面
+        但轮询不到入库」。入库轮询 / 图片代理 / 内嵌页统一读这里。
         """
         config = self._media_config()
         return _base_url(_text(config.get("mpUrl"))), _text(config.get("mpToken"))
@@ -146,12 +137,6 @@ class MediaService:
 
     # ------------------------------------------------------------------ 连接
     async def test_connection(self, kind: str) -> dict[str, Any]:
-        """探测连通性。
-
-        探的是**需要鉴权的接口**而不是站点首页：MA 的 `/` 和 MoviePilot 的 `/` 对无效
-        令牌同样回 200，只看首页会把「令牌写错」报成「连接正常」；旧实现连 401/403 都算
-        成功（`status < 500`），用户因此永远看不到鉴权失败。
-        """
         target = _text(kind).lower()
         if target not in ("ma", "mp"):
             return {"success": False, "message": "kind 须为 ma 或 mp"}
@@ -285,9 +270,6 @@ class MediaService:
                 }
         chosen = exact[0]
         player = self._resolve_player(area_id)
-        # ``_resolve_player`` 的失败形态是 ``{"success": False, ...}``（没有 ``error`` 键）。
-        # 旧实现只认 ``error``，于是失败时把整个字典当 playerId 发给 MA —— 队列里什么都没有，
-        # 用户却收到「已提交」。
         if isinstance(player, dict):
             return player
         if not player:
@@ -301,8 +283,6 @@ class MediaService:
             timeout=25.0,
         )
         if result is None:
-            # 旧实现把 MA 的非 2xx 吞成 `{}` 仍回 success=True：用户以为「播上了」，
-            # 实际队列里什么都没有。
             return {"success": False, "message": f"提交播放队列失败：{_MA_FAILED}"}
         return {
             "success": True,
@@ -386,7 +366,6 @@ class MediaService:
         json_body: dict[str, Any] | None = None,
         timeout: float = 10.0,
     ) -> Any | None:
-        """调用 MA；**失败返回 None**（旧实现回 ``{}``，调用方因此无法区分「空结果」和「出错」）。"""
         url, _ = self._ma()
         headers = {"authorization": f"Bearer {token}"} if token else {}
         try:
@@ -483,17 +462,8 @@ class MediaService:
     async def _collect_arrivals(
         self, client: httpx.AsyncClient, url: str, headers: dict[str, str], cursor: str | None
     ) -> tuple[int, str | None, bool, str | None]:
-        """分页收集增量。返回 ``(added, newest, found_cursor, error)``。
-
-        ``cursor is None`` 是首轮：**只取最新一条 id 建游标，不写库**。旧实现照常
-        ``_upsert_arrival``，于是「首轮不导历史」只做了一半 —— 库被塞进最新一页历史，
-        这些行的 ``notified_at`` 为空且到达时间早于 2 分钟，下一轮通知就把它们全推给用户。
-        """
         importing = cursor is not None
         added = 0
-        # newest 必须从 None 起算：旧实现写成 ``newest = cursor``，而 ``newest = newest or remote_id``
-        # 于是永远是旧游标自己 —— 游标一次都不前进，每轮都把「游标 → 最新」整段重扫一遍
-        # （靠 remote_id 去重才没写出重复行，但「新增 N 条」一直是错的）。
         newest: str | None = None
         found_cursor = not importing
         for page in range(1, MAX_PAGES_PER_POLL + 1):
@@ -515,8 +485,6 @@ class MediaService:
                 if cursor is not None and remote_id == cursor:
                     found_cursor = True
                     break
-                # mp_url 由调用方传入：旧实现在这里每条都 self._mp()，等于每条记录重读一遍
-                # 布局（一次轮询最多 2000 条 = 2000 次 DB 读 + JSON 解析）。
                 if importing and self._is_success(item) and self._upsert_arrival(item, remote_id, url):
                     added += 1
                 newest = newest or remote_id
@@ -659,9 +627,6 @@ class ArrivalPoller:
             try:
                 await self._task
             except asyncio.CancelledError:
-                # cancel() 之后 await 必然抛 CancelledError，而它继承 BaseException：
-                # 旧代码只 `except Exception`，于是每次停机都把它抛进 _shutdown_all，
-                # 日志变成「Application shutdown failed」，下次启动还得做完整性体检。
                 logger.debug("入库轮询任务已取消")
             except Exception as exc:
                 logger.debug("入库轮询任务异常退出: %s", exc)

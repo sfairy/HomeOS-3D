@@ -27,7 +27,6 @@ export interface ClientPowerClient {
   id: string
   /** 客户端展示名称 */
   label: string
-  /** 充电开关实体 ID（HA switch，可选表示未绑定） */
   chargerSwitchEntityId?: string
   /**
    * 人来亮屏：屏保显示时，该充电器开关由关变开则退出屏保。

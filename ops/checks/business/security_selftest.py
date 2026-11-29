@@ -1,24 +1,4 @@
 #!/usr/bin/env python3
-"""来源与豁免自检：钉住 CORS / 同源写 / CSRF 的判定口径（不需要 pytest）。
-
-背景（审计 P8 / S-02）
-----------------------
-CSRF 用的是双提交 Cookie，而 Cookie **不按端口隔离**：同一台主机上另一个端口
-（商店 :8802、MoviePilot、go2rtc、NAS 上的其它应用）的页面能读到 ``csrf_token``，
-伪造一对 Cookie/Header 就能通过双提交校验。而 CORS 原先在白名单为空时还会放行
-任意私网来源并回写 ``Allow-Credentials: true``，等于把响应也交给对方读。
-
-本自检钉住：
-
-- ``is_origin_allowed`` 只认显式白名单，不再有「私网兜底」；
-- ``browser_origin_allowed`` 对 ``Sec-Fetch-Site: cross-site`` / 外部 Origin 一律拒绝；
-- 同主机（含反代摘掉端口）仍然放行 —— 不能为了收紧把正常访问挡掉；
-- WebSocket 必须带来源头（脚本可以不带，浏览器 WS 一定带）；
-- CSRF 豁免表仍然只覆盖那几条预认证 / 回调路径。
-
-用法：
-    node ops/lib/py.mjs ops/checks/business/security_selftest.py
-"""
 
 from __future__ import annotations
 

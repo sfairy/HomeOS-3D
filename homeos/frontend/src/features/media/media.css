@@ -86,9 +86,6 @@
   height: 5px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.15);
-  /* `width` / `border-radius` 是**有意**动画的：激活态从 5px 圆点拉成 18px 胶囊。
-     原先写 `transition: all` 顺带把它们带上了，改成显式表时必须补回这两项，
-     否则激活瞬间会「跳一下」而不是生长。 */
   transition:
     transform 0.4s var(--ease-bounce),
     opacity 0.4s var(--ease-bounce),

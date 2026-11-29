@@ -1,10 +1,3 @@
-/**
- * 高级参数面板：偏好、字段渲染、导航、搜索、导入导出。
- *
- * 曾按 hooks 习惯拆成 6 个 .internals.ts（文件名只说「内部实现」，不说做什么），
- * 它们服务同一个面板 → 合并为一个实现文件。
- */
-
 import { readLocalStorageFlag, writeLocalStorage } from '@/kernel/core/local-storage'
 import type {
   EditableConfigField,
@@ -464,7 +457,6 @@ type SystemConfigPanelParams = {
   paramsDockRef: Ref<{ selectSection: (section: string) => void } | null | undefined>
 }
 
-// ── useSystemConfigPanel ──
 /** 高级运行参数面板：加载 / 保存 / 导入导出 / 重置 / 搜索派生 */
 export function useSystemConfigPanel({ route, paramsDockRef }: SystemConfigPanelParams) {
   const chrome = useChromeStore()

@@ -60,8 +60,6 @@ def _content_length(headers: Sequence[tuple[bytes, bytes]]) -> int | None:
 
 
 def _rewrite_start_headers(headers: Sequence[tuple[bytes, bytes]]) -> list[tuple[bytes, bytes]]:
-    """把响应头改成「已压缩」的形态。
-    """
     rewritten = [
         (key, value)
         for key, value in headers

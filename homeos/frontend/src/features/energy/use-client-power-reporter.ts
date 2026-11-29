@@ -323,15 +323,6 @@ export function useClientPowerReporter() {
     stopReporter()
   })
 
-  /**
-   * 商业授权是否已放行。
-   *
-   * 授权未激活时，后端门禁会把 `/system/config` 与 `/system/client-power/report` 一律打成
-   * 401 ``LICENSE_INACTIVE``；只靠 `postReport` 遇 401 自停挡不住页面刷新/HMR 重载的反复
-   * 重试，会刷满控制台与后端访问日志，故在此前置拦截：未放行就不启动，
-   * 待激活完成（`licenseActivated` 置真）由 watch 自动开跑。
-   * ``null``（多为后端不可达）同样按未放行处理。
-   */
   const licenseAllowed = computed(() => getLicenseActivated() === true)
 
   watch(

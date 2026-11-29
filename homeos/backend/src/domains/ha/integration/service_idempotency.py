@@ -91,15 +91,6 @@ _IDEMPOTENT_SERVICES = frozenset(
 
 
 def _service_call_retry_safe(domain: str, service: str) -> bool:
-    """该服务在 HA 层面是否幂等（重复下发不会产生额外副作用）。
-
-    判定顺序本身就是结论：**域先于服务名**。``script.turn_on`` 与 ``light.turn_on``
-    服务名完全相同，语义却是「把脚本跑一遍」和「把灯打开」—— 前者重放会跑两遍。
-    旧实现只看服务名，于是所有 ``*_turn_on`` 都被当成可重放。
-
-    都不命中时按**可重试**处理，保持原有宽松口径：能到达这一层的服务已被白名单目录
-    限定过，把未知项一律判成不可重试只会让网络抖动时的失败率翻倍。
-    """
     if domain in _NON_IDEMPOTENT_DOMAINS:
         return False
     if service.startswith("toggle") or service.endswith("_toggle"):

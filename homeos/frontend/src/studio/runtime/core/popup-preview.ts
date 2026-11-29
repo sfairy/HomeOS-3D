@@ -18,7 +18,7 @@ export interface PopupPreviewPlacement extends PopupPlacement {
 }
 
 /**
- * 预览用的弹窗摆放（0.8.1）：`showHeightLimit` 时面板高度压到画布最大高度以内，
+ * 预览用的弹窗摆放：`showHeightLimit` 时面板高度压到画布最大高度以内，
  * 长内容在面板内部滚动；摄像头弹窗在不显示高度上限时按内容高度收口。
  */
 export function popupPreviewPlacement(
@@ -191,7 +191,7 @@ function mountFocusPopupPreview(popupHostElement: HTMLElement, panelDocument: Da
   const popupOwnerDocument = popupHostElement.ownerDocument || document,
     previewRootElement = popupOwnerDocument.createElement('div')
   ;(previewRootElement.className = 'i3d-focus-popup-preview'), (previewRootElement.inert = true)
-  // 预览渲染器不走 render()，仪表盘字体在外层容器上单独挂（0.8.6）。
+  // 预览渲染器不走 render，仪表盘字体在外层容器上单独挂。
   const previewFonts = createDashboardFonts(previewRootElement)
   previewFonts.apply(panelDocument?.theme?.fonts)
   const stylesheetLink = popupOwnerDocument.createElement('link')

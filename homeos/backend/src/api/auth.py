@@ -91,20 +91,6 @@ def request_metadata(request: Request) -> tuple[str, str]:
 
 
 def _login_limiter_keys(request: Request, account_lower: str) -> tuple[str, ...]:
-    """登录尝试限流键：按（客户端 IP）与（客户端 IP + 账号）双桶计数。
-
-    地址解析必须走 ``platform.security.client_address``（先验 TCP 对端是否可信、
-    再回退转发链）。此前直接用 ``request.client.host``：镜像内置反代就在同容器回环上，
-    于是所有客户端都是 127.0.0.1 —— 任意来源失败 5 次就打满 ``ip:127.0.0.1`` 桶，
-    600 秒内所有人（即使密码正确）都只拿到 429，等于一个零成本的全局登录拒绝服务。
-
-    判不出客户端地址时（可信代理解析不到任何转发头）**不建 IP 桶**：那个桶是全局的，
-    同样能被任意失败请求打满；只保留按账号的桶，针对性爆破仍然受限。
-
-    注意：这些键只进「按 IP 的严格桶」（5 次即封）。**账号全局桶**单独走
-    ``login_account_limiter``（阈值更宽），否则每换一个来源 IP 就多 5 次预算，
-    分布式爆破唯一管理员口令时几乎无成本。
-    """
     address = resolve_client_address_from_request(request)
     if address.per_client and address.ip:
         return (f"ip:{address.ip}", f"account:{address.ip}:{account_lower}")
@@ -278,19 +264,6 @@ def _register_in_transaction(
     user_agent: str,
     max_age_seconds: int,
 ) -> tuple[User, str, str]:
-    """同步事务体：``BEGIN IMMEDIATE`` 写锁下复核并建号，返回 (user, token, 日志文案)。
-
-    为什么是一个写事务：注册判据「本机还没有账号」是**先读后写**，并发下两个请求都能
-    读到「没有」，于是可能建出两个账号。旧实现用 ``locked_file``（同步文件锁）跨
-    ``await` 持有来串行化 —— 那既会卡死事件循环，也不能真正保护「读 → 验码 → 写」这段
-    长临界区。这里改为在数据库侧取写锁：SQLite 的 ``BEGIN IMMEDIATE`` 让写者互斥，
-    锁的生命周期就是这段同步代码，不跨越任何 ``await``；验码在**锁外**完成。
-
-    备份导入的库里若只有一行「无凭据行」（哨兵口令，见 ``_claimable_credentialless_user``），
-    这里**就地接管那一行**而不是插新行：保留 ``id``，``projects.created_by`` /
-    ``project_drafts.updated_by`` 这些 RESTRICT 外键因此继续成立 —— 用户已有的 3D
-    仪表盘不会因为重新注册而失去归属（实测直接删号会被外键拒绝）。
-    """
     with session_factory() as session:
         # 结束 SQLAlchemy 的隐式事务，否则 BEGIN IMMEDIATE 会落在事务内而报错。
         session.commit()

@@ -1,4 +1,3 @@
-/** Vue Router 路由配置 */
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/domain/auth/auth.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
@@ -21,17 +20,6 @@ import {
 } from '../../domain/license'
 import { getLicenseAvailability, getLicenseStatus } from '@/domain/api/license'
 import { ensurePageAssets, PAGE_ASSETS as STUDIO_ASSETS, type PageAssets } from '@/studio/index'
-/**
- * 认证页按需加载。
- *
- * 五个视图都只在未登录路径出现，静态 import 会让 Vite 把整个认证子图
- * （实测 128,337B raw / 40,450B gzip）挂进入口依赖图，`index.html` 的
- * modulepreload 随即在**每一页**首屏下载它 —— 总览、3D 展示、工作室都在下载
- * 自己永远用不到的表单代码。改成动态 import 后，该 chunk 只在导航到认证页时拉取，
- * 首帧观感由外壳内联的认证场景骨架 + 品牌字保证（见 views/auth/entry.ts 的说明）。
- *
- * 五条路由共用同一个 `entry` 模块，因此登录 → 注册 → 找回密码之间不会重复下载依赖。
- */
 const loadAuthEntry = () => import('@/features/auth/views/index')
 import { prefetchStoreLinks } from '@/kernel/store-links'
 import { rememberLicenseAvailability } from '@/domain/license'
@@ -130,8 +118,6 @@ const routes: RouteRecordRaw[] = [
     component: lazyView(loadStudioView),
     meta: { assets: STUDIO_ASSETS.studio, requiresAuth: true },
   },
-  // 仪表盘编辑器（仅从「设置 → 布局」进入）。
-  // 总览首页已经改为只读展示，创作能力集中在这里。
   {
     path: '/studio/editor',
     name: 'studio-editor',
@@ -443,18 +429,6 @@ router.beforeEach(async (to, from) => {
     void prefetchStoreLinks()
   }
 
-  /**
-   * 冷开入户页：**先把样式表安顿好再放行**。
-   *
-   * `App.vue` 的 route watcher 才是样式表的常规安装点，但它必须等首个路由落地才拿到
-   * `meta.assets`（此前是 START_LOCATION，一律不动）——于是入户页存在一个窗口：
-   * RouterView 已经在画表单，而 `<link>` 尚在解析中。真机上看到的就是「先裸样式、
-   * 再整页重排一次」。
-   *
-   * 只在**首次导航**（`from` 还没有 name）里做这件事：之后的入户页之间切换，样式四片
-   * 完全一致，由 watcher 幂等处理即可；而在跨壳过渡（display → login 的 route-fade）里
-   * 抢先换表，会把正在淡出的旧页面变成无样式 DOM。
-   */
   if (!from.name) {
     const entryAssets = to.meta?.assets as PageAssets | undefined
     if (entryAssets && isEntryRouteName(typeof to.name === 'string' ? to.name : undefined)) {
@@ -586,7 +560,6 @@ router.beforeEach(async (to, from) => {
     return '/'
   }
 
-  // 非 null 的 target 表示需要重定向
   if (target !== null) return target
 
   // 功能码门禁：未授权模块直链一律回总览并提示，避免点进去才发现接口 403。

@@ -63,7 +63,7 @@ registerComponent('interaction3d', {
 registerComponent('flow-line', {
   render: renderFlowLine,
 })
-// 页面背景（0.9.0）：主页面宿主。侧边栏走 `RightSidebar.vue` 的同一份渲染实现。
+// 页面背景：主页面宿主。侧边栏走 `RightSidebar.vue` 的同一份渲染实现。
 // 它是纯装饰层，不参与命中，因此不需要进「组件族」——不会拖慢展示端首屏。
 //
 // ⚠ 类型名在这里写**字面量**，不从 `../controls/page-background-layer` 导入常量：

@@ -1,10 +1,3 @@
-"""地震早期预警（EEW）评估工具（对齐 ``earthquake/eew-eval.util.ts``）。
-
-按家庭坐标、震级、距离、烈度、倒计时等阈值判定是否触发预警；
-处理同一事件重复上报与跨源（SC/CENC/Wolfx/USGS）指纹去重；
-``countdown < -60`` 时改为「确认通报」而非丢弃。
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -133,7 +126,6 @@ def _build_eew_alert_decision(
     if not gate["pass"]:
         return {"kind": "skip", "message": f"{gate['reason']},已跳过"}
 
-    # 迟到台网数据：不再丢弃，改为确认通报（不全屏倒计时）
     alert_kind = "confirmation" if countdown < LATE_DATA_CUTOFF_SEC else "early"
     late_log = (
         f"确认通报:倒计时 {countdown:.1f}s 已过 {LATE_DATA_CUTOFF_SEC}s(台网延迟到达)"

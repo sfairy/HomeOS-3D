@@ -100,7 +100,7 @@ class StateHub:
         #: 当前状态来源的标识（连接作用域）。``CoverMemory.observe`` 用它丢弃
         #: 上一轮连接迟到的状态 —— 换了 HA 之后旧连接的事件不该写进新连接的历史。
         self.source_key = ""
-        #: 面向浏览器的「HA 连接身份」（0.8.9）：由 base_url + 凭据指纹派生，
+        #: 面向浏览器的「HA 连接身份」：由 base_url + 凭据指纹派生，
         #: 跨传输重连保持稳定 —— 前端据此判断「还连着我以为的那台 HA 吗」。
         #: 换 HA 后这个值必然变化，于是旧页面里的写操作会被 409 挡住。
         self._runtime_source_identity = ""
@@ -120,7 +120,7 @@ class StateHub:
         #: 发布载荷是否逐事件深拷贝（B20 回滚开关）：默认共享同一份只读快照，
         #: 一次状态更新只保留 normalize 里 attributes 的那一次深拷贝。
         self._copy_payload = resolve_state_hub_copy_payload()
-        #: 点动开关的防重发闸门（0.9.0）：按实体 id 维护「发了但没看到回报」的等待态。
+        #: 点动开关的防重发闸门：按实体 id 维护「发了但没看到回报」的等待态。
         #: 状态写入路径顺手喂给它 —— 不需要额外订阅，观察点就是 `update` / `replace` / `merge`。
         self.momentary_switches = MomentarySwitchGuard()
 
@@ -148,7 +148,7 @@ class StateHub:
         for changes in self._fetch_changes.values():
             changes.changed.update(entity_ids if changes.requested is None else changes.requested & entity_ids)
 
-    # ── HA 连接身份（0.8.9）──────────────────────────────────────────────
+    # ── HA 连接身份───────────────────────────────────────────────────
 
     @property
     def runtime_source_identity(self) -> str:
@@ -175,12 +175,6 @@ class StateHub:
         return bool(self._runtime_source_identity) and expected != self._runtime_source_identity
 
     def set_runtime_online(self, online: bool, identity: str = "") -> bool:
-        """更新在线状态与连接身份；身份变化时自增 epoch。返回是否发生了身份变化。
-
-        换 HA 的判定只看 ``identity``：断连重连（同一台 HA）不改变身份，因此
-        epoch 不变、前端缓存继续有效 —— 这正是「重连后状态回跳」要修的那类问题：
-        回跳来自旧连接的迟到帧，而它们带的是旧 ``source_key``。
-        """
         previous = self._runtime_source_identity
         if identity:
             self._runtime_source_identity = identity
@@ -198,7 +192,7 @@ class StateHub:
         """由 base_url + 凭据指纹派生浏览器可见身份。
 
         带 ``ha-browser-source-v1`` 前缀是为了让这个值**自解释**：日志里一眼能看出
-        它是 0.8.9 引入的「浏览器侧连接身份」，而不是某个实体 id 或会话 id。
+        它是引入的「浏览器侧连接身份」，而不是某个实体 id 或会话 id。
         用 ``sha256(...)[:16]`` 而不是原文：前端会把它写进 URL / 缓存键 / 日志，
         不能把 base_url 里的内网主机名与凭据指纹原样带出去。
         """
@@ -288,9 +282,6 @@ class StateHub:
             return None
         async with self._lock:
             previous = self._states.get(normalized["entityId"])
-            # 单调守卫：``updatedAt`` 更旧的帧不得覆盖更新的状态。HA 在回复放/合并窗口里
-            # 完全可能出现「晚到但更旧」的帧；以前这里无条件写入，于是 3D 画面与前端
-            # 会**永久**停在旧值上（L1 同样没有守卫，只有读刷新那条路径有）。
             if _is_older(normalized, previous):
                 record_ha_counter("state_hub_stale_rejected")
                 return None
@@ -404,9 +395,6 @@ class StateHub:
                 if subscribed_entities is not None and entity_id not in subscribed_entities:
                     continue
             if queue.full():
-                # 队列满时不再「整队清空 + 只补一条 resync_required」：那会让前端断开
-                # 重连并重新拉全量快照，高频源（功率/电量/毫米波）叠加时足以形成抖动循环。
-                # 改为按实体合并（每个实体保留最后一条）后放回，容量实在不够才软重同步。
                 record_ha_counter("ws_runtime_compacted")
                 self._compact_queue(queue, payload)
                 continue

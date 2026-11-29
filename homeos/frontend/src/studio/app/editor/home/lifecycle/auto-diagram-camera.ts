@@ -1,13 +1,13 @@
 /**
- * 自动导图预览的「构图」快照（0.8.7）。
+ * 自动导图预览的「构图」快照。
  *
- * 0.8.7 之前，预览里拖出来的视角只活在 iframe 的运行时里：撤销、切楼层或重新打开，
- * 画面就回到默认机位。0.8.7 把构图作为一个**普通组件属性** `cameraSnapshot` 随文档保存，
+ * 之前，预览里拖出来的视角只活在 iframe 的运行时里：撤销、切楼层或重新打开，
+ * 画面就回到默认机位。把构图作为一个**普通组件属性** `cameraSnapshot` 随文档保存，
  * 于是撤销栈、草稿持久化、重开编辑器都自动带上它。
  *
  * 这里只做两件事：
  * 1. `normalizeAutoDiagramCamera`：把 iframe 回传的任意 JSON 收敛成稳定形状，
- *    非法值一律丢弃（返回 `null`），避免脏数据进文档后再也回不去；
+ * 非法值一律丢弃（返回 `null`），避免脏数据进文档后再也回不去；
  * 2. `autoDiagramCameraSignature`：给「楼层 + 构图」算签名，用来跳过无意义的重复写入。
  *
  * 坐标用 `{x,y,z}` 而不是数组：恢复时直接喂给 `THREE.Vector3.copy`，
@@ -113,8 +113,8 @@ function isAutoDiagramPreviewSource(componentId: string, source: MessageEventSou
  * 把构图写进 `component.properties.cameraSnapshot`。
  *
  * 走 `mutateDocument` 而不是直接改对象，是为了同时拿到两件事：
- *  - 进撤销栈：撤销能回到上一个视角（0.8.7 变更清单的原话）；
- *  - 触发草稿持久化：重开编辑器时 `ready` 消息会把 snapshot 再送回去。
+ * - 进撤销栈：撤销能回到上一个视角（变更清单的原话）；
+ * - 触发草稿持久化：重开编辑器时 `ready` 消息会把 snapshot 再送回去。
  * 签名与已保存值一致时直接跳过，避免一次拖动塞进几十条历史。
  */
 export function applyAutoDiagramCameraState(

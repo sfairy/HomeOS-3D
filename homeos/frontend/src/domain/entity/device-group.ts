@@ -393,12 +393,6 @@ export function useDeviceGroupClimate(
     return temperature != null ? String(temperature) : '--'
   }
 
-  /**
-   * 该空调的温度单位（`°C` / `°F` / `K`）。
-   *
-   * 原先模板里写死 `°C`，°F 部署下会显示「23°C」。单位来自实体自身的
-   * `temperature_unit`，取不到时回落 `°C`。
-   */
   function getClimateUnit(eid: string) {
     return resolveTemperatureUnit(getEntity(eid)?.attributes)
   }
@@ -696,8 +690,8 @@ function integrationOf(eid: string, getEntity: (eid: string) => HaEntityState | 
  * 离线的**可能原因**（启发式提示，不是诊断结论）。
  *
  * 只按 domain 查表，不读任何证据。因此所有展示点都必须带「可能原因」限定措辞 ——
- * 曾经紧凑列表直接把它当结论显示，于是路由器的软件开关也写着「电源故障？」，
- * 用户会去检查一个没坏的电源。紧凑列表现在改为显示离线时长（唯一有据可查的信号）。
+ * 当结论显示会让路由器的软件开关也写着「电源故障？」，用户会去检查一个没坏的电源。
+ * 紧凑列表只显示离线时长（唯一有据可查的信号），不显示这里的文案。
  */
 const OFFLINE_REASON: Record<string, string> = {
   binary_sensor: '无响应，链路质量可能较差。',
@@ -805,8 +799,6 @@ export function useDeviceGroupOffline(
   /** 离线时长文案：离线实体的 `last_changed` 就是它变为不可用的时刻。 */
   function timeAgo(eid: string) {
     const e = getEntity(eid)
-    // 收敛到 ``formatRelativeFromNow``：这里此前是一份手写副本，跨过 30 天时永远回
-    // 「N 天前」，而权威实现会退回本地短日期；两份实现迟早会继续漂移。
     return formatRelativeFromNow(e?.last_changed, '无记录')
   }
   /** 按电量取色阶（<=20 红 / <=50 橙 / 其余绿）。 */

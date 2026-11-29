@@ -134,14 +134,6 @@ function presenceDeviceProfiles(
     ),
   }))
 }
-/**
- * 实体选择器的「标题 + 空态」文案表（0.7.9 口径）。
- *
- * 原先这一对文案是两条等长的嵌套三元链，增一个域就要在两处分别找插入点，
- * 而且一处漏改就会出现「标题说浴霸、空态说灯光」的错配。这里按
- * 「设备种类 → 文案」查表，最外层只保留固定顺序：显式标题 → 环境传感器 →
- * 门/电量角色 → 设备种类 → 电源/影音/窗帘/空调角色 → 通用兜底。
- */
 /** `television-power` / `projector-power`：去掉后缀仍是已知媒体设备种类。 */
 function isMediaPowerEntityKind(deviceKind: string) {
   return deviceKind.endsWith('-power') && isMediaDeviceKind(deviceKind.slice(0, -'-power'.length))
@@ -172,7 +164,7 @@ const ENTITY_PICKER_DEVICE_WORDING: Readonly<Record<string, { title: string; emp
     title: '选择开窗器实体',
     emptyText: '没有匹配的开窗器，请检查 cover 实体及搜索条件',
   },
-  // 0.9.0：开门器允许 cover 与 switch，文案里必须同时点名，否则用 switch 的人
+  // 开门器允许 cover 与 switch，文案里必须同时点名，否则用 switch 的人
   // 会以为「没有匹配的实体」是设备没接入，而不是筛选口径不同。
   'door-opener': {
     title: '选择开门器实体',
@@ -240,7 +232,7 @@ const ENTITY_PICKER_DEVICE_WORDING: Readonly<Record<string, { title: string; emp
 })
 
 /**
- * 同一分区内按用途挑实体的「角色」文案；顺序即优先级（与 0.7.9 一致）。
+ * 同一分区内按用途挑实体的「角色」文案；顺序即优先级（与一致）。
  *
  * `beforeDeviceKind` 的两个门锁角色必须排在设备种类**之前**：门锁分区的
  * `deviceKind` 也是 `device-status`，排后面会让它拿到通用状态文案。

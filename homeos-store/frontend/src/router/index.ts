@@ -1,8 +1,6 @@
 /** 路由表：前台商店、后台工作台与首次初始化。 */
 
 import { createRouter, createWebHistory, type RouteRecordRaw } from "vue-router";
-// 陈旧 chunk 恢复：发版 / 重建之后，已打开的标签页会按旧哈希请求已删除的 chunk。
-// 商店此前是裸 `() => import(...)`，一旦命中就只剩白屏 + 控制台一串 404。
 import {
   STALE_CHUNK_HINT,
   STORE_RELOAD_GUARD_KEY,

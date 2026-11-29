@@ -50,8 +50,6 @@
   --hos-accent: var(--hos-color-accent-rgb);
   --hos-accent-end: var(--hos-color-accent-deep-rgb);
 
-  /* 模块色 21 组 × 4：模块辨识改为「同色不同透明度/描边」，不再一屏四色 */
-
   /* ══ 3. 文字层级 ═══════════════════════════════════════════ */
   --hos-text-strong: var(--hos-fg-1);
   --hos-text-primary: var(--hos-fg-1);

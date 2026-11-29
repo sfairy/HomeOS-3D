@@ -1,35 +1,3 @@
-"""主动提醒的跨进程冷却（「上次提醒时间」不再只存在进程内）。
-
-为什么需要
-----------
-主动管家与看门狗都用「最小提醒间隔」做频控，但原来的实现是一个进程内
-``_last_sent_at``（monotonic 秒）。这带来两种失真：
-
-- **重启即清零**：进程重启（升级 / 崩溃重启 / 改了配置触发热重载）后冷却窗口丢失，
-  同一批异常会立刻再推一次；
-- **多 worker 各算一份**：实际提醒频率是配置值的 N 倍，看门狗的「单设备 4 小时冷却」
-  同样失效，极端情况下同一台设备会被反复自动关停。
-
-修法是把「上次发送时间」放进已有的 :class:`SharedStateStore`
-（``<data_dir>/agent-state.sqlite3``，与短时记忆 / 批量确认 / 日预算同一份），
-冷却判定与登记合并成一次 ``mutate``：``BEGIN IMMEDIATE`` 下只有一个调用方能占到
-这个窗口，其余看到的都是「冷却中」。
-
-用法
-----
-::
-
-    if cooldown.is_cooling("proactive", cfg.cooldown_seconds):   # 便宜的前置判断
-        return skipped
-    if not cooldown.try_acquire("proactive", cfg.cooldown_seconds):
-        return skipped
-    sent = await send(...)
-    if not sent:
-        cooldown.release("proactive")   # 没送出去就别吃掉这个窗口
-
-``try_acquire`` 里条目 TTL = 冷却窗口：过期即等同「很久没提醒」，不需要额外清理。
-"""
-
 from __future__ import annotations
 
 import logging

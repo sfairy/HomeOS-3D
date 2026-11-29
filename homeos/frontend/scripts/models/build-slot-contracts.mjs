@@ -1,26 +1,4 @@
 #!/usr/bin/env bun
-/**
- * 生成 `specs/model-slot-contracts.json`：336 个模型的「槽位 → 构件 → 角色 → 外观」契约。
- *
- * 三个输入，缺一不可：
- * 1. `docs/model-audit/glb-material-audit.json`：角色、解析来源、目标配方
- *    （由材质审计用**运行时解析器**算出，这里不重新实现角色判定）；
- * 2. GLB 本体：逐槽位的几何指纹（面积占比 / 薄厚比 / 竖向位置带 / 壳数 / 前偏），
- *    由 `lib/material-slots.mjs` 实测；
- * 3. `specs/model-specs.json`：模型族与拓扑类别，用来解释「为什么这个槽位允许是薄片」。
- *
- * 契约登记「槽位 → 构件 → 角色 → 外观」，并在**改名管线就绪**时给出目标名：
- * `action=rename` + `targetName`，旧名留在 `legacyName`（持久记录，下次重建继续沿用）。
- *
- * 改名不是这一层直接落盘的：落盘由独立工具执行（先写别名表，再改 GLB 的 JSON chunk）。运行期按旧名取色的 30 处历史分支靠
- * `legacy-material-aliases.generated.ts` 保持原样，见 `materials/legacy-material-aliases.ts`。
- *
- * 用法：
- * ```bash
- * bun homeos/frontend/scripts/models/build-slot-contracts.mjs            # 写契约
- * bun homeos/frontend/scripts/models/build-slot-contracts.mjs --stdout    # 只打统计
- * ```
- */
 import fs from 'node:fs'
 import path from 'node:path'
 import { collectModelVariants, listModelFiles, modelsDir, repoRoot, specsDir } from './lib/glb-io.mjs'
@@ -208,25 +186,13 @@ const EXPLICIT_ROLE_OVERRIDES = Object.freeze({
   scooter: { 1: 'emissive', 2: 'emissive', 6: 'emissive', 7: 'emissive' },
 })
 
-/**
- * 显式改名表：**已停用**（2026-10-23 回滚）。
- *
- * 上一轮用它把 249 个文件的材质从 `airpurifier-detail-recess` 这类原名改成
- * `airpurifier-material-2` 这类语义名，结果打穿了运行期 30 处按原名/下标取色的分支，
- * 同时让 `legacy-material-aliases.generated.ts` 变成改名与运行期的耦合点。
- *
- * 2026-10-24 重开的顺序反过来：**先把取色分支单点归一**（加载器把材质名过一遍别名表），
- * 再由本文件给出目标名、由落盘工具写入。目标名规则见
- * `needsSlotRename()` / `planSlotRenames()`。
- */
-
 /** 槽位名规范：小写 kebab，允许下划线分段。 */
 const CANONICAL_SLOT = /^[a-z0-9][a-z0-9_]*(?:[-][a-z0-9][a-z0-9_]*)*$/
 
 /**
  * 已审「共享槽位命名」的模型：材质名沿用上游导出的车身原名（`car_tms` / `glass_01` /
  * `car-interior-*`），与材质审计的 `DECLARED_SHARED_SLOT_MODELS` 同一份
- * 判断（`car` 的 `car_tms` 是 0.9.0 原始资产的烤图集名，同样不动）。这里让
+ * 判断（`car` 的 `car_tms` 是原始资产的烤图集名，同样不动）。这里让
  * `planSlotRenames` 一律 keep，避免契约给出「待改名 22 处」这种
  * 永远不打算执行的计划，也避免有人照着契约跑一次改名把运行期取色分支打穿。
  */
@@ -268,12 +234,6 @@ function needsSlotRename(name, itemType, role) {
   return !/[a-z]{2,}/.test(tail)
 }
 
-/**
- * 给一个模型的槽位排改名计划（就地写 `action` / `targetName` / `legacyName`）。
- *
- * 目标名 = `<itemType>-<角色 kebab>`，同角色重复时按 `-2`、`-3` 递增；已被别的槽位
- * 占用的名字（包括不改名的槽位）不会被抢。
- */
 function planSlotRenames(itemType, slots, previousLegacyFor) {
   // 已审共享命名：契约保持原名，改名计划为 0（见 `NO_RENAME_ITEM_TYPES`）。
   if (NO_RENAME_ITEM_TYPES.has(itemType)) {
@@ -382,11 +342,6 @@ function main() {
   const specById = new Map(specs.models.map((spec) => [spec.id, spec]))
   const variants = collectModelVariants(listModelFiles())
 
-  /**
-   * 上一版契约里的 `legacyName` 是改名的**持久记录**：GLB 落盘改名后重建契约时，
-   * `slot.name` 已经是新名；不沿用记录的话，下一次 `--emit-generated` 会把旧名从
-   * 别名表里丢掉，30 处历史取色分支随即静默失效。
-   */
   const previousLegacy = new Map()
   if (fs.existsSync(outputPath)) {
     const previous = JSON.parse(fs.readFileSync(outputPath, 'utf8'))
@@ -428,13 +383,6 @@ function main() {
       if (!fingerprint) stats.noGeometry += 1
       const explicitRole = EXPLICIT_ROLE_OVERRIDES[model.id]?.[material.index]
       const role = explicitRole ?? material.role ?? null
-      /**
-       * 只登记、不改名（2026-10-23 回滚后定稿）。
-       *
-       * 上一轮这里把材质改成审计建议名（`material-<n>` → `<模型>-<构件>`），落盘后
-       * 249 个文件、171 个材质被改名/删除，运行期按旧名硬匹配的 30 处分支静默失效。
-       * 现在 GLB 名字一律不动，语义由运行期角色表解决。
-       */
       const dead = material.used === false
       if (dead) stats.dead.push({ id: model.id, name: material.name })
       return {

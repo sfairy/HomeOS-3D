@@ -26,12 +26,6 @@ const site = useSiteStore();
 const confirm = useConfirmStore();
 const toast = useStoreToast();
 
-/**
- * 目录加载超时兜底。
- *
- * `catalog.loaded` 只在 /products 成功返回后置 true；网络失败时它永远为 false，
- * 模板的「正在加载商品…」就会一直转圈。给一个有界等待，超时后改为可重试的失败提示。
- */
 const CATALOG_TIMEOUT_MS = 12000;
 const catalogTimedOut = ref(false);
 let catalogTimer: ReturnType<typeof setTimeout> | undefined;

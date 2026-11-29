@@ -92,8 +92,7 @@ export function courtyardPalette(variant: any, theme: any) {
       ['garden-gazebo', 'garden-storage-shed'].includes(variant) && (palette.dark = WARM_WOOD_STYLE.woodDark),
       pavingOrWaterBaseSet.has(variant) && (palette.light = WARM_WOOD_STYLE.countertop),
       planterBaseSet.has(variant) && (palette.dark = WARM_WOOD_STYLE.furnitureDark))
-    : // 默认主题**不再**把 `garden-lawn` 的 `leaf` 改成 `accent`（蓝灰）—— 草坪/树冠/绿篱的
-      // `leaf` 必须是叶子色，之前那条覆盖让「草坪」出成了蓝灰。现在直接继承 `DECOR_THEMES.default.leaf`
+    : // `leaf` 必须是叶子色，之前那条覆盖让「草坪」出成了蓝灰。现在直接继承 `DECOR_THEMES.default.leaf`
       // （= 默认主题语义键 `leafColor`）。
       undefined
   const frozenPalette = Object.freeze(palette)
@@ -152,11 +151,9 @@ export const COURTYARD_MODELS = Object.freeze(
       ['storage-shed', '户外储物屋', [1.6, 2, 1.3], '水景与设施', '⌂'],
       ['slide', '儿童滑梯', [0.95, 1.5, 2.2], '休闲与遮阳', '◩'],
       ['tree-rounded', '圆冠乔木', [2.1, 3, 2.1], '绿化与景石', '♣'],
-      // 柱形乔木（塔杨 / 意大利柏一类）：冠幅约为高度的 1/4.5，原来 1.0m 的冠幅偏胖。
       ['tree-columnar', '柱形乔木', [0.72, 3.2, 0.72], '绿化与景石', '♠'],
       ['tree-multistem', '多干小乔木', [2.1, 2.6, 1.8], '绿化与景石', '♣'],
       ['conifer-layered', '层叠景松', [2, 2.9, 1.65], '绿化与景石', '♠'],
-      // 低矮圆灌木（黄杨球一类）：高宽比约 0.68，原来 0.48m 高等于一个压扁的饼。
       ['shrub-low', '低矮圆灌木', [0.95, 0.65, 0.85], '绿化与景石', '♣'],
       ['shrub-flowering', '开花灌木', [1.05, 0.8, 0.9], '绿化与景石', '✿'],
       ['hedge-round', '圆顶绿篱', [1.8, 0.85, 0.65], '绿化与景石', '▰'],

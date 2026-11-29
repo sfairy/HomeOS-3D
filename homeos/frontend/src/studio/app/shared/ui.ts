@@ -23,7 +23,7 @@ export async function confirmAction(options: ConfirmOptions = {}): Promise<boole
   return shellConfirm(options)
 }
 
-/** 统一操作图标（0.8.6）：`<span class="hb-ui-icon">` + MDI SVG 遮罩，样式见 `/static/ui-icons.css`。 */
+/** 统一操作图标：`<span class="hb-ui-icon">` + MDI SVG 遮罩，样式见 `/static/ui-icons.css`。 */
 const MDI_ICON_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
 function uiIconUrl(name: string | null | undefined): string {

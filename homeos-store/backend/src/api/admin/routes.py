@@ -277,8 +277,6 @@ def overview(session: DbSession, _admin: AdminAccount, settings: SettingsDep) ->
     """
     del settings  # 读路径不做同步过期收尾，交由支付巡检
     setting = site_config.get_setting(session)
-    # 以前这里会跑 ``expire_stale_orders``：看板是管理端入口的会话探针，每次打开后台
-    # 都会开一个可能改上百行的写事务。过期收尾已由 sweep_loop（30s）覆盖。
     moment = utcnow()
 
     revenue = _overview_revenue(session, moment)

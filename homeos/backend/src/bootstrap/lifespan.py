@@ -24,9 +24,6 @@ from .energy_wiring import (
 from ..config import Settings
 
 if TYPE_CHECKING:
-    # 仅用于 `_StartupContext.agent_service` 的注解：智能管家域的 14 个服务模块
-    # 是 import diet 里最重的一串（`src.api.agent` 累计约 40 ms），改为在
-    # `_build_agent_domain` 内部导入，让 `import src.app` 不再替启动期付这份钱。
     from ..domains.agent.runtime.service import AgentService
 
 from .ha_state_effects import (
@@ -150,8 +147,6 @@ def _make_state_listener(app: FastAPI, gateway: Any, store: Any):
             "old_state": data.get("old_state"),
             "new_state": data.get("new_state"),
             "changed_at": event.get("time_fired") or data.get("last_changed"),
-            # 必须透传：时间线的「谁触发的」归因全靠它（user_id=本地下发、parent_id=HA
-            # 自动化）。此前丢了这个字段，226 万行时序里 HA_AUTOMATION 为 0 条。
             "context": data.get("context"),
         }
         if data.get("removed"):
@@ -205,10 +200,6 @@ def _make_state_bus_handlers(app: FastAPI, gateway: Any, store: Any) -> dict[str
         broadcast_entities = entities
         if sync_filter is not None:
             broadcast_entities = sync_filter.filter_syncable_states(entities)
-        # 这里**不能**再 ``store.set_all``：本事件的载荷已按展示过滤，而 L1 的写入是
-        # 监听器（``_make_state_listener``）用**未过滤**全量做的。旧实现在这里再写一次
-        # 过滤后的子集，等于把「L1 收全量、仅广播按展示过滤」这条约定静默推翻 ——
-        # 隐藏/禁用的安防实体随即从 L1 消失，边沿判定永远拿到 ``old_state=None``。
         app.state.ha_entity_count = len(broadcast_entities)
 
     return {
@@ -232,16 +223,6 @@ def _pending() -> Any:
 
 
 class _StartupContext:
-    """启动装配期的跨阶段上下文。
-
-    仅在构造时播种必需字段（应用设置 / 版本），其余服务对象由各装配阶段按需挂载，
-    避免用可变模块全局在阶段之间传递。
-
-    字段**必须**全部在上面声明类型：此前这些属性是各阶段直接 `setattr` 出来的，
-    于是「阶段 A 拼错字段名、阶段 C 读到 `None`」这类错配在整个启动路径上都没有
-    任何人能看见 —— pyright 只报了 150 余条 `属性未知`，却掩盖了它们本可拦下的
-    真错字。声明之后，写错的名字在启动路径外就被拦下。
-    """
 
     app_settings: Settings
     version: str
@@ -340,11 +321,6 @@ async def _prepare_database_schema(app: FastAPI, startup: _StartupContext) -> No
     # 目录级发布（导图 / 用户素材）的崩溃收尾：改名死在两次 os.replace 之间时，日志文件
     # 还在磁盘上。必须早于建库（数据库可能引用这些目录）与素材目录扫描。
     await asyncio.to_thread(recover_resource_publications, app_settings)
-    # 建库 + 迁移是纯同步 IO（SQLite 建表、执行迁移脚本、完整性校验），旧实现直接在
-    # 事件循环里跑：迁移条数多的版本会把整个 loop 卡住，此时连 /health 都读不到，
-    # 前端看到的「后端未就绪」窗口被无谓拉长。下放线程池后 loop 仍可响应。
-    # metadata 由组合根注入（见 create_lifespan 的 metadata_provider 参数）：
-    # platform 是叶子层，不能 import 域层表定义，所以「谁的表」必须在装配处给出。
     await asyncio.to_thread(
         schema.prepare_schema,
         app_settings,
@@ -914,8 +890,6 @@ async def _build_home_mode(app: FastAPI, startup: _StartupContext) -> None:
     )
     app.state.security_linkage = security_linkage
 
-    # 家庭模式触发器接线：presence / calendar 事件此前只被安防联动订阅，导致编辑器里
-    # 可选的「有人到家 / 全员离家 / 日历离家」三类触发器永远是死配置（选了也不会触发）。
     security_bus.on("presence.changed", partial(_home_mode_presence_changed, home_mode))
     security_bus.on("presence.everyoneLeft", partial(_home_mode_everyone_left, home_mode))
     security_bus.on("calendar.awayChanged", partial(_home_mode_calendar_away, home_mode))
@@ -1306,8 +1280,8 @@ def _build_entity_references(app: FastAPI, startup: _StartupContext, app_config:
     """装配实体反向引用服务。
 
     watch 索引必须复用通知服务持有的那**一份**：规则求值读的是它，实体解绑删规则后
-    也必须刷它。历史上这里另 new 了一个，于是删除只刷新了没人读的索引 —— 规则
-    「删了还在报警」直到进程重启。
+    也必须刷它。各建一份的后果是删除只刷新了没人读的索引 —— 规则「删了还在报警」
+    直到进程重启。
     """
     notification = getattr(app.state, "notification", None)
     shared_watch_index = getattr(notification, "alert_rule_watch_index", None)
@@ -1559,11 +1533,6 @@ def _format_startup_phases(phases: list[tuple[str, float]], total_ms: float) -> 
 
 
 async def _run_startup_phases(app: FastAPI, startup: _StartupContext, started: float) -> None:
-    """按固定顺序装配全部服务，并在末尾打印启动摘要。
-
-    拆成独立函数是为了让 lifespan 只负责「进程锁 → 装配 → 运行 → 释放」这条主干；
-    任何阶段抛异常都能被 lifespan 的 ``finally`` 统一收尾（此前异常路径上锁不会释放）。
-    """
     async with _startup_phase(app, "schema"):
         await _prepare_database_schema(app, startup)
     async with _startup_phase(app, "core_services"):

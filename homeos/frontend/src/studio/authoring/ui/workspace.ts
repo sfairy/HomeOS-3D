@@ -147,13 +147,13 @@ export function installScrollbarReveal(): void {
 }
 
 /**
- * 工作区主视图切换（0.8.7 `createEditorWorkspace` 的对应实现）。
+ * 工作区主视图切换（`createEditorWorkspace` 的对应实现）。
  *
  * 语义不是「改列宽」，而是**把两块画布在两个位置之间对调**：
- * - `plan`  平面为主：中栏放大 `#plan-stage`，右栏顶部是 3D 预览；
+ * - `plan` 平面为主：中栏放大 `#plan-stage`，右栏顶部是 3D 预览；
  * - `three` 3D 为主：中栏放 3D 预览（真正的大画布），右栏顶部退成「平面副视图」。
  *
- * 0.8.7 是物理移动 DOM 节点。这里照做而不是用 CSS 调换顺序，原因是副视图形态不同：
+ * 是物理移动 DOM 节点。这里照做而不是用 CSS 调换顺序，原因是副视图形态不同：
  * 平面面板退到右栏时只保留一条紧凑工具条（`.editor-secondary-view` 里隐藏 `.tool-group`），
  * 纯改列宽做不出这个形态。
  *
@@ -173,7 +173,7 @@ export function installScrollbarReveal(): void {
 export type WorkspaceMode = 'plan' | 'three'
 
 const STORAGE_KEY = 'ha-bridge:studio:workspace-view'
-/** 0.8.7 的标签：`plan` = 平面为主，`three` = 3D为主（注意存的是 `three`，不是 `model`）。 */
+/** 标签：`plan` = 平面为主，`three` = 3D为主（注意存的是 `three`，不是 `model`）。 */
 const MODE_LABELS: ReadonlyArray<readonly [WorkspaceMode, string]> = [
   ['plan', '平面为主'],
   ['three', '3D为主'],
@@ -328,7 +328,7 @@ function layoutWorkspace(state: WorkspaceState): void {
     button.classList.toggle('active', candidate === mode)
     button.setAttribute('aria-pressed', String(candidate === mode))
   }
-  // 「全楼视图仅编辑当前楼层」只跟楼层模式有关，与主视图无关（0.8.7 `ch()` 同）。
+  // 「全楼视图仅编辑当前楼层」只跟楼层模式有关，与主视图无关（`ch` 同）。
   bar.note.hidden = runtime.getPreviewFloorMode?.() !== 'all'
 }
 

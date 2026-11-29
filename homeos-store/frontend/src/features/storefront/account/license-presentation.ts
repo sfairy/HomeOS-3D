@@ -1,16 +1,3 @@
-/**
- * 账号中心的**展示口径**：授权状态、有效期文案、解绑冷却倒计时、订单状态。
- *
- * 这些函数原先散在 `AccountView.vue` 的 script 里，只能靠读模板猜语义；抽出来之后
- * 它们是纯函数（时间一律可注入），既能在单测里钉住边界，也让「同一状态在列表与详情
- * 里说法一致」成为可检查的事实。
- *
- * 约定：
- * - 「现在」默认取 `Date.now()`，调用方需要响应式刷新时传入固定值；
- * - 所有日期解析失败一律回落到「永久 / 未知」而不是抛错 —— 账号中心不能因为一条脏
- * 数据显示整页错误。
- */
-
 import type { StoreLicense, StoreOrder } from "@store/shared/store";
 
 export function activationCode(item: StoreLicense): string {

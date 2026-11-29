@@ -10,7 +10,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-DelayUnit = str  # 'seconds' | 'milliseconds'
+DelayUnit = str
 
 
 def delay_to_ms(delay: Any, unit: DelayUnit = "milliseconds") -> int:

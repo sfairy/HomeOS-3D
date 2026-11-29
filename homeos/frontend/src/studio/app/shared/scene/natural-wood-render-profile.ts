@@ -1,14 +1,14 @@
 /**
- * 自然木语的渲染档位（0.8.7 `natural-wood-render-profile.js` 的对应实现）。
+ * 自然木语的渲染档位（`natural-wood-render-profile.js` 的对应实现）。
  *
  * 「档位」= 曝光 / 像素比 / 阴影类型与参数 / 相机远近平面的成套取值。
  * 单独成模块的原因：这三组值必须**成套**生效 —— 只调曝光会过曝阴影，
- * 只调阴影半径会让浅色墙面出现一圈灰边，只有一起换才是 0.8.7 的观感。
+ * 只调阴影半径会让浅色墙面出现一圈灰边，只有一起换才是观感。
  *
- * 数值来源：0.8.7 的 `NATURAL_WOOD_RENDER_PROFILE`（含方位角/高度角按向量换算的结果）。
+ * 数值来源： `NATURAL_WOOD_RENDER_PROFILE`（含方位角/高度角按向量换算的结果）。
  */
 
-/** 由「指向光源的向量」换算方位角与高度角（度）。与 0.8.7 同一公式。 */
+/** 由「指向光源的向量」换算方位角与高度角（度）。与同一公式。 */
 function angleFromVector(x: number, y: number, z: number): { azimuth: number; elevation: number } {
   return {
     azimuth: (Math.atan2(z, x) * 180) / Math.PI,
@@ -16,9 +16,9 @@ function angleFromVector(x: number, y: number, z: number): { azimuth: number; el
   }
 }
 
-/** 主光方向（0.8.7 `l`）：左前上方。 */
+/** 主光方向（`l`）：左前上方。 */
 const MAIN_ANGLE = angleFromVector(-5, 8, 5.5)
-/** 补光方向（0.8.7 `h`）：右前上方。 */
+/** 补光方向（`h`）：右前上方。 */
 const FILL_ANGLE = angleFromVector(5, 5, 3)
 
 /** 阴影参数：VSM + 20m 覆盖盒。 */

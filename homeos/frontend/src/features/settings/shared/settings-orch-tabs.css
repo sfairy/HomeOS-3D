@@ -790,7 +790,6 @@
    ========================================================================== */
 
 :is(.settings-orchestrator-workspace, .orch-builder-workspace) {
-  /* 与设置页 / premium 字阶对齐（原先整体偏小约 1–2px） */
   --orch-fs-body: var(--hos-fs-5);
   --orch-fs-caption: var(--hos-fs-3);
   --orch-control-h: 36px;

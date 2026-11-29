@@ -1,7 +1,7 @@
 import { DEVICE_PROFILE_TABLE } from '../device/device'
 import { MEDIA_DEVICE_PROFILES } from '@app/bridge/presets'
 
-/** 标签配置里允许单独打补丁的字段（上游 0.8.1 `state-update-plan.js` 的 `O` 集合）。 */
+/** 标签配置里允许单独打补丁的字段（上游 `state-update-plan.js` 的 `O` 集合）。 */
 const LABEL_PATCH_FIELDS = new Set([
   'label',
   'size',
@@ -285,7 +285,7 @@ export function createStateUpdatePlanner() {
   }
 }
 /**
- * 设备状态渲染 memo（0.8.1 `createDeviceStateMemo`）。
+ * 设备状态渲染 memo（`createDeviceStateMemo`）。
  *
  * 舞台每来一批设备状态都要重跑「外观应用」（窗帘姿态、风扇转速、充电桩灯光…），
  * 但绝大多数批次只改动了别的实体。这里按 `key`（某个 sync 器）+ `context`（根节点 /
@@ -294,7 +294,7 @@ export function createStateUpdatePlanner() {
  * - context 变了 → 重新解析绑定，不能复用旧 id；
  * - context 没变且 `states` 还是同一个对象 → 直接跳过；
  * - context 没变时逐个比对**该设备绑定到的实体**状态，全等就跳过，并把新的 `states`
- *   记下来（下一次比对的基准）；
+ * 记下来（下一次比对的基准）；
  * - 只有确实需要重绘才调 `apply(bindings)`。
  */
 export function createDeviceStateMemo() {
@@ -379,7 +379,7 @@ type MarkerLike = {
 }
 
 /**
- * 3D 标签的**实体 → 标记**反查索引（0.8.9 `createMarkerStateIndex`）。
+ * 3D 标签的**实体 → 标记**反查索引（`createMarkerStateIndex`）。
  *
  * 为什么需要：一次状态推送里可能有几十个实体变化，而场景里有几百个标签。逐个标签
  * 去问「你监听的实体变了吗」是 O(标签 × 变更)，而且每次状态帧都要跑一遍 —— 这是

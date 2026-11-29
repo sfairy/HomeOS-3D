@@ -42,16 +42,6 @@ async def fetch_entity_state(deps: Any, entity_id: str) -> dict[str, Any] | None
 
 
 async def collect_device_snapshot(deps: Any, entity_configs: list[dict[str, Any]]) -> tuple[dict[str, Any], list[str]]:
-    """并发采集**设备动作**目标实体的当前状态，作为回滚快照。
-
-    返回 ``(snapshot, missing)``：``missing`` 是没采集到状态的实体 —— 它们一旦被本次激活
-    改过就再也恢复不回去，必须如实上报，不能悄悄从快照里消失。
-
-    只收「设备类」动作：``notify`` 的 ``entity_id`` 是**消息文本**、``security`` 的是
-    布防档位（``armed_home`` 之类），它们不是实体。以前对所有动作都去查状态，这两个
-    必然查不到，于是几乎每次激活都会报「N 个设备未采集到快照」—— 真正缺快照的设备
-    反而被这条噪声淹没。
-    """
     snapshot: dict[str, Any] = {}
     missing: list[str] = []
     try:

@@ -342,7 +342,7 @@ def _media_client(client_config, stream: bool) -> tuple[httpx.AsyncClient, bool]
         return (
             httpx.AsyncClient(
                 verify=client_config.verify_tls,
-                # 0.8.9：内网 HA 直连，不经环境代理。容器/主机上常见的
+                # 内网 HA 直连，不经环境代理。容器/主机上常见的
                 # ``HTTP_PROXY=socks5://…`` 到不了 192.168.x，会让 MJPEG 直接连不上。
                 trust_env=not bypass_environment_proxy(client_config.base_url),
                 # MJPEG 流本来就不该被总时长掐断：超时由观看端断开/任务取消来收尾。
@@ -408,12 +408,6 @@ def _response_headers(request: Request, upstream: httpx.Response, client_config)
 
 
 def _apply_frame_passthrough(request: Request, response_headers: dict[str, str]) -> None:
-    """按帧透传时改写 content-type 并禁用缓存。
-
-    浏览器 / 反代对 multipart 的解析差异很大：按帧透传时把真实类型放进
-    自定义头，响应体改成不透明字节流，由前端自己切帧。缓存也必须关掉，
-    否则中间层会缓存「第一帧之后就没内容」的截断响应。
-    """
     content_type = response_headers.get("content-type", "")
     if request.headers.get("x-hb-camera-stream") != "frames":
         return

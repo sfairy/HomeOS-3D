@@ -37,7 +37,7 @@ from .extra_types import EXTRA_TYPES
 _GRID_SPANS = {'columns': (1, 2, 3, 4), 'rows': (1, 2)}
 #: 附加控制的类型枚举。
 #:
-#: 0.7.8 新增两个"非实体"类型：``panel``（整块设备面板，文本 / 日期 / 气候 /
+#: 两个"非实体"类型：``panel``（整块设备面板，文本 / 日期 / 气候 /
 #: 窗帘 / 服务型实体都归入此类）与 ``picture``（摄像头画面）。
 _EXTRA_CONTROL_TYPES = frozenset(
     {'panel', 'state', 'button', 'number', 'select', 'switch', 'picture'}
@@ -84,7 +84,7 @@ CLICK_ACTIONS_PANEL_ONLY = ('focus', 'panel')
 def validate_appliance_extras(ctx: ValidationContext, widget: dict, bound_entity_id: str) -> None:
     """家电「附加控制」白名单与能力位校验（与净化器共用同一份类型表）。
 
-    0.7.8 起**不再限制条数**：面板大小由用户自己决定，后端只校验每一项。
+    **不再限制条数**：面板大小由用户自己决定，后端只校验每一项。
     """
     controls = widget.get('extraControls', [])
     if not isinstance(controls, list):

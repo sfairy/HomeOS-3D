@@ -1,17 +1,3 @@
-"""地面分区与铺面深浅的校验 / 兼容保留（0.8.9 `studio_floor_regions.py`）。
-
-两类规则，**分开处理**：
-
-- **校验**（:func:`validate_floor_regions`）：形状不对直接 422。写进草稿的坏数据
-  前端渲染会整层失败，宁可拒绝保存。
-- **兼容保留**（:func:`retain_omitted_floor_finishes`）：老写入方（旧版前端、脚本、备份还原）
-  不认识新字段时会**省略**它们。省略的含义是「我不知道这件事」，不是「用户清空了」。
-  因此：字段缺失 → 保留上一版；显式空数组 / 空对象 → 真的清空。
-
-这条区分是数据安全的核心：少了它，任何一次「用旧客户端打开并保存」都会静默抹掉
-用户辛苦画的所有分区。
-"""
-
 from __future__ import annotations
 
 import re
@@ -22,7 +8,7 @@ from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 #: 铺面枚举。与前端 `FLOOR_FINISHES` 逐项一致。
 FLOOR_FINISHES = frozenset({"theme", "wood", "tile"})
 
-#: 色档上下限。与前端 `FLOOR_TONE_LIMIT` 一致（0.9.0 从 ±5 扩到 ±20）。
+#: 色档上下限。与前端 `FLOOR_TONE_LIMIT` 一致（从 ±5 扩到 ±20）。
 #: 前端在 +5 以上会按基色剩余亮度压缩明度，后端只管范围，不复制压缩曲线。
 FLOOR_TONE_LIMIT = 20
 
@@ -132,7 +118,7 @@ def validate_floor_regions(scene: object) -> None:
                     raise _invalid(f"{label}存在重复的地面分区 id。")
                 seen.add(ident)
         _validate_tones(floor.get("floorFinishTones"), label)
-        # 0.8.9 地暖盘管显示开关：跟着楼层走，必须是布尔（字符串会让前端 `=== true` 失效）。
+        # 地暖盘管显示开关：跟着楼层走，必须是布尔（字符串会让前端 `=== true` 失效）。
         if "underfloorHeating" in floor and not isinstance(floor.get("underfloorHeating"), bool):
             raise _invalid(f"{label}的地暖盘管开关需要是布尔值。")
 

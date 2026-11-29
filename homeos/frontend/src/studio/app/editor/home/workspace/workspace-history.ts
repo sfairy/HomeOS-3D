@@ -79,7 +79,7 @@ export interface WorkspaceHistoryDeps {
   recoveryDownloadElement: any
   recoveryRestoreElement: any
   recoveryWriter: any
-  /** 0.8.4：本会话的「保存尝试」记录（revision + 文档指纹），随恢复快照一起落盘。 */
+  /** 本会话的「保存尝试」记录（revision + 文档指纹），随恢复快照一起落盘。 */
   recoverySaveAttempts: any[]
   setRecoverySaveAttempts: (saveAttempts: any[]) => void
   redoElement: any
@@ -91,7 +91,7 @@ export interface WorkspaceHistoryDeps {
   renderPageSelect: any
   renderWorkspaceResolution: any
   requestJson: any
-  /** 0.8.4：失效配置检查（`binding-repair`）；缺省时跳过检查。 */
+  /** 失效配置检查（`binding-repair`）；缺省时跳过检查。 */
   bindingRepair?: any
   resizeWorkspaceCanvas: any
   retainExistingSelection: any
@@ -335,7 +335,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
       },
       onError: deps.handleOperationError,
       onRuntimeStateChange() {
-        // 0.8.4：情景弹窗编辑器开着时，把新状态推给它的弹窗预览，否则阶段预览里的
+        // 情景弹窗编辑器开着时，把新状态推给它的弹窗预览，否则阶段预览里的
         // 「已开启 / 已关闭 / 不可用」会一直停在打开那一刻。
         ;(deps as any).scenePopupEditor?.syncStates?.()
         const runtimeSelectedComponent = deps.removedComponent()
@@ -492,13 +492,6 @@ export function scheduleRecoverySnapshot(deps: WorkspaceHistoryDeps) {
   deps.recoveryWriter.schedule(recoveryFailureNotifiedProjectId)
 }
 
-/**
- * 写本机恢复快照；返回是否**成功落盘**。
- *
- * 返回值的意义：调用方需要知道「崩溃后能不能恢复」。旧实现两次写入都静默吞错，
- * 于是大仪表盘（图片 / 弹窗文档）撑爆 sessionStorage 配额、同时又赶上服务端保存
- * 失败时，用户既没有快照也没有任何提示 —— 关掉标签页就等于丢掉全部未保存修改。
- */
 export function persistRecoverySnapshot(deps: WorkspaceHistoryDeps, recoveryState: any): boolean {
   const storageKey = recoveryStorageKey2(deps.RECOVERY_STORAGE_PREFIX, recoveryState.projectId)
   try {
@@ -614,13 +607,13 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
   reconcileNasDocument2(deps.editorCtx.activeProject.document, mappedItemByIdByKey),
     (deps.editorCtx.baselineDocument = clone2(deps.editorCtx.activeProject.document)),
     (deps.editorCtx.savedDocumentSignature = documentSignature2(deps.editorCtx.activeProject.document)),
-    // 0.8.4：加载项目时清空本机会话的保存尝试；只有点「恢复修改」才从快照接回来。
+    // 加载项目时清空本机会话的保存尝试；只有点「恢复修改」才从快照接回来。
     deps.setRecoverySaveAttempts([]),
     (deps.editorCtx.recoverySnapshot = deps.readRecoverySnapshot(prunedEntry)),
     deps.editorCtx.recoverySnapshot &&
       reconcileNasDocument2(deps.editorCtx.recoverySnapshot.document, mappedItemByIdByKey),
     (() => {
-      // 0.8.4 四态：discard（无价值）/ restore（可直接恢复）/ restored（已保存但快照没清）/
+      // 四态：discard（无价值）/ restore（可直接恢复）/ restored（已保存但快照没清）/
       // conflict（服务器已被别处改过，只能下载副本或丢弃）。
       const recoveryResolution = deps.editorCtx.recoverySnapshot
         ? resolveUnsavedRecovery2(deps.editorCtx.recoverySnapshot, deps.editorCtx.activeProject)
@@ -658,7 +651,7 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
 }
 
 export async function initialPagePath(deps: WorkspaceHistoryDeps, loadProjects: unknown = null) {
-  // 欢迎叠层（0.8.8）：载入期间铺在画布上，收尾时若还有「已挂载但未呈现」的 3D 宿主，
+  // 欢迎叠层：载入期间铺在画布上，收尾时若还有「已挂载但未呈现」的 3D 宿主，
   // `finish` 会等画面就绪再淡出（含可见 3D 户型的仪表盘不再先白屏再跳一下）。
   const finishWelcome = beginEditorCanvasWelcome()
   try {
@@ -775,17 +768,6 @@ export async function projectSummary(
   )
 }
 
-/**
- * 保存撞上 409 后的三出口。
- *
- * 两种冲突必须分开提示，但恢复动作一样：都必须把 revision / globalPopupRevision
- * 换成服务器最新值，否则用户点「保留本地并重试」只会拿旧版本号再撞一次 409。
- *
- * - `project`：这份仪表盘草稿被别的页面改过（`PROJECT_REVISION_CONFLICT`）；
- * - `popup`：**全局组合弹窗**被别的仪表盘改过（`GLOBAL_POPUP_REVISION_CONFLICT`）。
- *   旧实现只认前者，后者落进通用错误弹窗：弹窗关掉后再点保存仍是旧 popup revision，
- *   永远 409，只能刷新页面才能继续编辑。
- */
 export async function recoverDraftConflict(
   deps: WorkspaceHistoryDeps,
   projectId2: any,
@@ -851,7 +833,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
   try {
     // 地址框不必先失焦：保存前先本地校验，非法地址不把整份草稿发上去。
     validateGo2rtcDocument(draftBeforeSave)
-    // 0.8.4：保存前先查失效配置（模型被删/复制后残留的绑定），确认后连同清理结果一起保存。
+    // 保存前先查失效配置（模型被删/复制后残留的绑定），确认后连同清理结果一起保存。
     if (deps.bindingRepair) {
       const repairedDraft = await deps.bindingRepair.prepare({
         panelDocument: draftBeforeSave,
@@ -867,7 +849,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         documentSignature2(deps.editorCtx.baselineDocument.customPopups || [])
       validateGo2rtcDocument(draftBeforeSave)
     }
-    // 0.8.4：把这次「保存尝试」记进恢复快照（revision + 文档指纹）。
+    // 把这次「保存尝试」记进恢复快照（revision + 文档指纹）。
     // 刷新后若服务器 revision 正好推进一格，指纹能证明本地这份内容其实已保存成功，
     // 从而判定为 `restored` 而不是误报冲突。
     deps.setRecoverySaveAttempts(
@@ -883,7 +865,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         globalPopupRevision: deps.editorCtx.activeProject.globalPopupRevision,
         globalPopupsDirty: isPopupsDirty,
         document: draftBeforeSave,
-        // 0.9.0：声明「这份文档里的实体 id 是按哪台 HA 的目录选的」。切换 HA 后旧标签页
+        // 声明「这份文档里的实体 id 是按哪台 HA 的目录选的」。切换 HA 后旧标签页
         // 再保存会被服务端 409（HA_SOURCE_CHANGED）拒绝，而不是把旧来源的绑定写进新机器。
         // 空串表示未声明（旧后端 / 单源部署），服务端一律放行。
         ...(deps.editorCtx.haSource ? { expectedHaSource: deps.editorCtx.haSource } : {}),
@@ -943,7 +925,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       await deps.recoverDraftConflict(projectId2, 'popup')
       return
     }
-    // 0.9.0：切换 HA 之后旧标签页再保存。服务端 409 拒绝是**正确**行为（不能把旧来源的
+    // 切换 HA 之后旧标签页再保存。服务端 409 拒绝是**正确**行为（不能把旧来源的
     // 实体绑定写进新机器）；这里要做的是把原因说清并刷新实体目录，让用户重新映射失效项，
     // 而不是丢进通用「保存失败」里让人反复点保存。
     if (refreshAuthSession?.code === 'HA_SOURCE_CHANGED') {
@@ -1026,15 +1008,6 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
   const oppositeNow = () => (syncHaConnectionUi === 'undo' ? deps.historyState.redo : deps.historyState.undo)
   const stack = stackNow(),
     pop = stack.pop()
-  /**
-   * 中止时把已弹出的条目塞回反向栈。
-   *
-   * 旧实现的两条 `return`（加载失败 / 文档重建失败）只 `return` 不放回：这一条
-   * 历史从此消失，下一次撤销会直接跨过一整个文档状态 —— 用户看到的是「撤销少了一步」。
-   *
-   * 只在栈未被重置时放回：作用域已切换说明栈已换成新项目的，塞进去会把上一个项目的
-   * 历史带进当前项目。
-   */
   const restorePopped = () => {
     if (stackNow() !== stack) return
     oppositeNow().push(pop)
@@ -1085,9 +1058,6 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
     } catch (requireToken: any) {
       haDetailWarningHandler() && (deps.refreshDirtyState(stackNow(), pop), deps.handleOperationError(requireToken))
     } finally {
-      // **无条件**清 busy。旧实现把它挂在「作用域未变」上：撤销期间切项目 / 切页面
-      // （或场景重建改了 componentScopeState）后 busy 永久为 true —— 保存按钮、Ctrl+S、
-      // 撤销 / 重做全部静默失效，只有重载项目才会恢复，期间的编辑在关页面时丢失。
       deps.historyState.busy = false
       deps.syncHistoryButtons()
       haDetailWarningHandler() && deps.editorCtx.hasUnsavedChanges && deps.scheduleRecoverySnapshot()

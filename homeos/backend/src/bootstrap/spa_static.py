@@ -399,7 +399,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
     async def _page_license_status(request: Request) -> str | None:
         """当前页面被授权门禁拦下时返回**被拦的原因**（状态码）；放行返回 ``None``。
 
-        只回布尔值是这里上一版的真实事故：``UNACTIVATED``（本机压根没激活）与
+        必须回原因、不能只回布尔值：``UNACTIVATED``（本机压根没激活）与
         ``RECOVERY_RETRY``（有授权、只是续租没成功）在浏览器里被渲染成同一张「授权恢复」页，
         而那张页的文案写着「本机授权仍在」—— 全新生产部署的用户于是看到一句假话，
         并在一个没有重试按钮的页面上找不到「去激活」的入口（``canRetry`` 依赖

@@ -155,8 +155,6 @@ export function createEntityTransport(deps: EntityTransportDeps) {
       deps.track.lastEventId,
       deps.track.lastSocketEventAt > 0,
     )
-    // B21：socket.io-client 与 msgpack parser 改为「建连时才动态加载」，从首屏静态依赖
-    // 里移出；加载点仍在 hydrate / epoch / 鉴权检查之后，重连与离线语义不变。
     const socketIoModules = await loadSocketIoModules()
     // 动态加载期间可能已登出 / bfcache 冻结 / 重连：epoch 变了就放弃本次建连。
     if (!socketIoModules || epoch !== connectEpoch) return

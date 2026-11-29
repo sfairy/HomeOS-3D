@@ -6,14 +6,14 @@
 ``config_ctx → purifier → lock → config_ctx``。把纯数据下沉到不依赖任何兄弟模块的
 叶子文件后，两个使用方直接从本模块取，环消失。
 
-表本身的口径与 0.7.8 一致，改这里等于改配置契约，谨慎。
+表本身的口径与一致，改这里等于改配置契约，谨慎。
 """
 
 from __future__ import annotations
 
 #: 域 -> 附加实体支持的控制类型。'state' 表示只读：能显示状态，不能下命令。
 #:
-#: 0.7.8 把可控域从 12 个扩到 33 个：新增 ``text`` / ``date`` / ``time`` /
+#: 把可控域从 12 个扩到 33 个：新增 ``text`` / ``date`` / ``time`` /
 #: ``datetime`` / ``calendar`` / ``todo`` / ``weather`` / ``update`` 等服务型域、
 #: ``camera`` / ``image`` 的画面域，以及 ``scene`` / 各类复合设备。表外的域只能
 #: 以 ``state`` 形式挂上（只读展示）。

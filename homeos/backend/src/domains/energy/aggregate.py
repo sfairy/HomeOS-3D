@@ -167,18 +167,6 @@ def _merge_backfill_monthly(
     authoritative_keys: set[tuple[str, str]] | None = None,
     refresh_keys: set[tuple[str, str]] | None = None,
 ) -> int:
-    """月行 = ``max(当月全部日行之和, 成品月总量)``，再按「只增不减」合并。
-
-    日行求和保证跨月回填窗口不会被写成「窗口内总量」；成品月总量（国网 12 个月列表）
-    补齐日行窗口之外的月份 —— 只有 30 天日列表时，单靠日行求和只能得到近两个月。
-
-    ``authoritative_keys`` 里的月份（账单级成品值）**双向覆盖**：日行修正后总量会变小，
-    只增不减会让「4626 kWh」这类由脏日行推出来的月总量永远留在表里。
-
-    ``refresh_keys`` 是「本月有日行被账单口径改写」的月份：即使拿不到成品月总量，
-    也要按**库里全部日行重新求和**并覆盖 —— 该月原来的值本来就是同一批日行加出来的，
-    日行被修正后不重算，月表就会永远停在错误的大数上。没有日行时不动它。
-    """
     if not months:
         return 0
     month_start = f"{months[0]}-01"

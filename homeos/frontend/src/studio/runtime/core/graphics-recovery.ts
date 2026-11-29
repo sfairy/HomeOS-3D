@@ -1,5 +1,5 @@
 /**
- * 3D 图形中断恢复层（0.8.9 `.i3d-graphics-recovery`）。
+ * 3D 图形中断恢复层（`.i3d-graphics-recovery`）。
  *
  * ## 为什么运行时需要它，编辑器却不需要
  *
@@ -24,7 +24,7 @@
 const RESTORE_GRACE_MS = 1500
 
 /**
- * 三阶段文案与按钮（与上游 0.8.9 逐字一致）。
+ * 三阶段文案与按钮（与上游逐字一致）。
  *
  * `lost` 是「还在等浏览器自己恢复」，`reloading` 是用户点了重新加载之后的过渡态，
  * `failed` 是重载后仍拿不到上下文。上游在同一处还有 4.5 秒后**自动**重载的行为，
@@ -153,8 +153,6 @@ export function createGraphicsRecovery({ host, onReload, graceMs = RESTORE_GRACE
   }
   const handleRestored = () => hide()
 
-  // `webglcontextlost` 不冒泡，但**捕获阶段**仍然会经过祖先：宿主是画布的祖先，
-  // 挂在这里可以覆盖宿主内任何一块画布（包括后来才创建的那块）。
   host.addEventListener('webglcontextlost', handleLost, true)
   host.addEventListener('webglcontextrestored', handleRestored, true)
   // 编辑器守卫派发的全局事件：独立小渲染器（窗型预览等）丢上下文时也能提示。

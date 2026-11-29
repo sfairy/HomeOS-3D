@@ -1,8 +1,3 @@
-/**
- * 场景装配：网格构建器、共享网格池、图层组织、载荷解析与总装。
- * 拆分曾让「加一类物体」需要在 5 个文件里各加一段，装配顺序难以一次看全。
- */
-
 import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { RoundedBoxGeometry as RoundedBoxGeometry2 } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
@@ -373,7 +368,7 @@ export function getMaxTextureUnits(runtime: StudioAppRuntime) {
 /**
  * 构建一组同款物件的 InstancedMesh。
  *
- * 0.8.7 的语义：**失败不销毁原件** —— 合批只是优化，构建抛错时原件必须继续由原对象绘制，
+ * 语义：**失败不销毁原件** —— 合批只是优化，构建抛错时原件必须继续由原对象绘制，
  * 否则整组物件会从画面消失（比性能回退严重得多）。因此这里把「建实例 + 移除原件」
  * 都放在 try 里，任一步抛错就整体放弃该组并上报一次降级。
  *
@@ -431,7 +426,7 @@ function batchSignatureGroup(
   }
   for (const { group: batchGroup } of signatureGroup)
     batchSceneRoot.remove(batchGroup), runtime.disposeObjectTree(batchGroup)
-  // 本组成功了：如果之前有失败批次，报一次恢复（0.8.7 的 `STUDIO_BATCH_PROGRESS_RESUMED`）。
+  // 本组成功了：如果之前有失败批次，报一次恢复（`STUDIO_BATCH_PROGRESS_RESUMED`）。
   reportDegradationRecovered(BATCH_FALLBACK)
   return {
     type: signatureGroup[0].item.type,
@@ -499,7 +494,7 @@ export function batchSharedMeshes(runtime: StudioAppRuntime, batchSceneRoot: any
     // 失败时返回 null：原件保持不动（由原对象继续绘制），继续处理下一组。
     groupStats && instanceBatchStats.push(groupStats)
   }
-  // 合批后的收尾：给透明/透射件写稳定排序键（0.8.9 `finishWallFurniture`）。
+  // 合批后的收尾：给透明/透射件写稳定排序键（`finishWallFurniture`）。
   // 覆盖不完整时返回 0，宁可不优化也不会让家具消失。
   finishWallFurniture(batchSceneRoot, declaredIds)
   return (
@@ -568,7 +563,7 @@ export function previewTransformContext(runtime: StudioAppRuntime) {
       runtime.appCtx.activeFloorId,
       runtime.getPreviewFloorMode(),
       previewTransformOrigin,
-      // 0.8.7 `vy()` 的键里带着 `visibilityKey`：隐藏 / 显示后位姿缓存必须失效，
+      // `vy` 的键里带着 `visibilityKey`：隐藏 / 显示后位姿缓存必须失效，
       // 否则「隐藏再显示」会把隐藏前缓存的位移当成新位姿套回去。
       placedVisibilityKey(runtime.appCtx),
       runtime.backgroundSettings(),
@@ -712,7 +707,7 @@ export function buildLayerGroup(
           : layerItem.type),
         (vu3.userData.environmentFloorId = runtime.appCtx.activeFloorId),
         /*
-         * 0.9.0：开合件是车身的**子节点**（`mountCarOpeningParts` 挂进来的），
+         * 开合件是车身的**子节点**（`mountCarOpeningParts` 挂进来的），
          * 它们也要带同一个 (floorId, modelId) —— 运行时控制器靠这个键把「车」和「门」配成对。
          * 不在这里同步的话，门会带着模板里那份空身份，永远匹配不上任何车辆绑定。
          */
@@ -726,7 +721,7 @@ export function buildLayerGroup(
       vu3.position.set(world.x, layerItem.elevation || 0, world.z),
       applyItemOrientation(vu3, layerItem),
       /*
-       * 3D 视口编辑（0.8.7）的拾取依据。
+       * 3D 视口编辑的拾取依据。
        * 合批时原件会被移除、只剩 InstancedMesh 的 `instanceItemIds`，所以两处都要能定位物件：
        * 未合批的 Group 靠这里的 tag，合批的靠实例表。
        */
@@ -779,7 +774,7 @@ export function buildArchitectureLayer(
     !mg4 ||
     (runtime.buildSceneLayers('architecture'),
     runtime.buildInteriorScene(mg4),
-    // 0.8.9 地面分区 / 铺面色档 / 地暖盘管：在整板建好之后覆盖，幂等（自己会清上一轮）。
+    // 地面分区 / 铺面色档 / 地暖盘管：在整板建好之后覆盖，幂等（自己会清上一轮）。
     mountFloorRegionVisualsForScene({
       appCtx: runtime.appCtx,
       toWorld: mg4.toWorld,
@@ -831,7 +826,7 @@ export function sceneCacheDescriptor(runtime: StudioAppRuntime, descriptorWidth:
         regionLightGain: 'v3-default80',
         wallUnion: 'v3-near-collinear',
         scene: cacheSceneDescriptor2(floors),
-        // 0.8.7 `Pc().contextKey` 的第一项：隐藏 / 显示会改变这一层该画什么，
+        // `Pc.contextKey` 的第一项：隐藏 / 显示会改变这一层该画什么，
         // 缓存描述里不带它就会复用隐藏前的渲染结果。**逐层**取指纹 ——
         // 全楼视图下在第 2 层隐藏物件，第 1 层是当前层，只取当前层会漏。
         placedVisibility: floors
@@ -1288,11 +1283,11 @@ export interface BuildStudioSceneDeps {
 }
 
 /**
- * 给场景根挂当前楼层号（0.8.2 的 `I.userData.regionFloorId = j`，且是无条件挂）。
+ * 给场景根挂当前楼层号（`I.userData.regionFloorId = j`，且是无条件挂）。
  *
- * 分层灯光 `bind()` 用 `objectFloorId(object)` 选 UBO：墙带 / 门窗这些构件自己没有楼层
+ * 分层灯光 `bind` 用 `objectFloorId(object)` 选 UBO：墙带 / 门窗这些构件自己没有楼层
  * 字段，只能从根上继承。不挂就等于把它们绑到空的根缓冲，射灯一盏也读不到 —— 地面亮、
- * 墙面一片死平。此前只在区域光照那一档才挂，编辑器与标准舞台都漏了这一段。
+ * 墙面一片死平。必须无条件挂：只在区域光照那一档挂，会让编辑器与标准舞台整段落空。
  */
 function bindSceneRootFloor(
   sceneRoot: { userData: Record<string, unknown> } | null | undefined,
@@ -1536,7 +1531,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       toWorld: planPointToWorld,
       floorSurfaceY: groundPlaneY,
     })
-  // 0.8.9 地面分区 / 铺面色档 / 地暖盘管：单层模式下整板刚建好，这里覆盖成按分区的板。
+  // 地面分区 / 铺面色档 / 地暖盘管：单层模式下整板刚建好，这里覆盖成按分区的板。
   // 只是一行调用、不带分支（`buildStudioScene` 的复杂度是 80+，不能加条件）。
   mountFloorRegionVisualsForScene({
     appCtx,
@@ -1546,7 +1541,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
   })
   const $u2 = collectLightSourceSpecs(),
     placedItemRecords: Array<{ item: { id: string }; group: unknown }> = [],
-    // 0.8.7 建场景时逐个跳过 `!En(item)`（`if (type==='flooropening' || !En(item)) continue`）：
+    // 建场景时逐个跳过 `!En(item)`（`if (type==='flooropening' ||!En(item)) continue`）：
     // 「已放置」里的隐藏是**本次编辑内真的不画**，不只是 2D 少一笔 —— 灯具因此也不再发光。
     // 用 filter 而不是循环里的 continue：回调是独立函数，不把过滤判断混进建场景那一段。
     drawableItemRecords = appCtx.studioState.items.filter(
@@ -1601,7 +1596,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
           ? 'smallcar'
           : placedItem.type),
         (vu2.userData.environmentFloorId = appCtx.activeFloorId),
-        // 0.9.0：开合件子节点同步同一身份（见上一处同名注释）。
+        // 开合件子节点同步同一身份（见上一处同名注释）。
         vu2.userData.hbCarOpeningParts &&
           vu2.traverse((openingPartNode: any) => {
             openingPartNode.userData?.vehicleOpening &&

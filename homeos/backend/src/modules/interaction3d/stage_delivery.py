@@ -98,17 +98,10 @@ def build_current_scene_entry(
     command["referenceScene"] = reference_scene
     inject_background_urls(command["scene"], scene_id, project_id)
     command.pop(source_key, None)
-    # 响应体只编码一次（旧实现 ``JSONResponse(command).body`` 走标准库，且与上面的
-    # 哈希编码各算一遍）。
     return CurrentSceneEntry(sync_key=key, body=orjson.dumps(command), fallback=fallback)
 
 
 def scene_document_response(request: Request, command: dict, scene_id: str, project_id: str) -> Response:
-    """``GET /scenes/{id}`` 的响应：带强 ETag，``If-None-Match`` 命中时回 304。
-
-    户型文档在同一 projectId 下稳定；此前是 ``no-store``，每次打开都全量重传并重新解析。
-    换成 ``private, no-cache`` + ETag 后，未变化时只回一个空 304。
-    """
     body = orjson.dumps(command)
     etag = make_etag("i3d-scene-v1", scene_id, project_id, hashlib.sha256(body).hexdigest())
     if request_etag_matches(request, etag):

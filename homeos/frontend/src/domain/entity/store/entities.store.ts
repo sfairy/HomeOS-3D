@@ -120,10 +120,9 @@ export const useEntitiesStore = defineStore('entities', () => {
   /**
    * 递增状态版本号，触发依赖该值的 UI 计算属性重算。
    *
-   * 历史上这里还会写 `entityRevisions[entityId]` 与 `domainRevisions[domain]` 两张
-   * `shallowReactive` 明细表（配 `getEntityRevision` / `getDomainRevision` 做粒度化失效）。
-   * 但全仓没有任何消费者读它们：一批 50 个实体就是 100 次代理 set + 50 次首次键插入，
-   * 每秒几批地在广播路径上空转。粒度化失效需要时再引入，否则只保留全局版本号。
+   * 不要在这里再维护 `entityRevisions[entityId]` / `domainRevisions[domain]` 两张
+   * `shallowReactive` 明细表：没有消费者时，一批 50 个实体就是 100 次代理 set + 50 次
+   * 首次键插入，每秒几批地在广播路径上空转。粒度化失效真需要时再引入。
    *
    * @param _entityId - 发生变更的实体 ID（保留参数以兼容既有调用点）
    */

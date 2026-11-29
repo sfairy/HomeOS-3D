@@ -5,8 +5,8 @@ import { domElement } from '@app/shared/util/dom-factory'
 type RenderPropertyBag = any
 
 /**
- * 除湿 / 送风没有独立的颜色配置项（历史上两者都吃 `airflowOtherColor`）。
- * 给它们各定一套语义色，再按档位微调丝缕速度，避免两档画出同一团白雾。
+ * 除湿 / 送风没有独立的颜色配置项（两者共用 `airflowOtherColor`）。
+ * 各定一套语义色，再按档位微调丝缕速度，避免两档画出同一团白雾。
  */
 const airflowModePresets = {
   dry: { color: '#63d2c3', speed: 0.6 },

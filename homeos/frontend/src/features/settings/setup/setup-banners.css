@@ -1,6 +1,5 @@
 /* 安装向导横幅共用样式 */
 
-/* —— ColdEntityPerfBanner —— */
 .cold-entity-perf-bar {
   display: flex;
   flex-wrap: wrap;
@@ -36,7 +35,6 @@
   cursor: pointer;
 }
 
-/* —— SetupChecklistBanner —— */
 .setup-checklist-bar {
   display: flex;
   flex-wrap: wrap;

@@ -1,14 +1,3 @@
-/**
- * 竹丛（1.05 × 2.7 × 0.85）
- *
- * 参照：早园竹 / 紫竹（庭院丛生竹）
- * - 16 根秆：秆径 2.6–4cm（顶部收细），3 个竹节，节处半径突变；
- * - 高度错落：0.62–1.0 倍总高，外侧秆矮、中心秆高，形成外扩的丛形；
- * - 上部 60% 才有叶：56 片披针形叶（含 12 片嫩叶），叶片下垂 50°–75°；
- * - 旧版是 12 根等径圆柱阵（上下同粗、无节、无叶），远看是一排管子。
- *
- * 槽位：0 base=老秆/枯秆(branch) / 1 light=嫩秆+嫩叶 / 2 dark=土面(soil) / 3 leaf=成叶。
- */
 import { merge } from '../lib/primitive-kit.mjs'
 import { add, between, blade, culm, fitGroups, random, sphere } from '../lib/garden-parts.mjs'
 

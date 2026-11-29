@@ -40,7 +40,7 @@ WINDOW_BINDING_FIELDS = frozenset(
         "labelMode",
         "deviceName",
         "openPercent",
-        # 运动来源与时长估计（0.8.4）：开窗器可能只有接触传感器、也可能带行程电机，
+        # 运动来源与时长估计：开窗器可能只有接触传感器、也可能带行程电机，
         # ``motionSource`` 决定 3D 用哪一路驱动开合动画。
         "motionSource",
         "estimateMotion",

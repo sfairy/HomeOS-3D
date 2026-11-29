@@ -107,7 +107,7 @@ export function componentLabel(component: any) {
       component.type === 'light-statistics'
         ? /^(?:灯光统计|开灯统计)(_副本\d*)?$/.exec(String(instanceName || ''))
         : null,
-    // `图片` 是 0.9.0 早期把页面背景当图片模板时的残留名：显示成「图片」会让用户
+    // `图片` 是早期把页面背景当图片模板时的残留名：显示成「图片」会让用户
     // 以为添加的是图片控件，所以和数量统计一样在标签层兜回来（不改文档）。
     hasStaleImageInstanceName =
       (component.type === 'light-statistics' || component.type === 'page-background') && instanceName === '图片',
@@ -628,12 +628,12 @@ export function recordRecoverySaveAttempt(
   ]
 }
 /**
- * 刷新后判定未保存副本的四个状态（0.8.4）：
+ * 刷新后判定未保存副本的四个状态：
  *
  * - `discard`：项目/文档对不上，或内容与已保存完全一致 —— 快照没有价值，直接丢掉；
  * - `restore`：revision 与全局弹窗版本都没变 —— 安全恢复；
  * - `restored`：服务器 revision 正好是快照 revision + 1，指纹证明本机内容已保存成功，
- *   只是快照没来得及清理 —— 静默沿用，不再弹「要不要恢复」；
+ * 只是快照没来得及清理 —— 静默沿用，不再弹「要不要恢复」；
  * - `conflict`：服务器已被别处改过 —— 不允许直接恢复，只允许下载副本或丢弃。
  */
 export function resolveUnsavedRecovery(
@@ -668,7 +668,6 @@ export function resolveUnsavedRecovery(
           revision: loadedProject.revision,
           globalPopupRevision: loadedProject.globalPopupRevision,
           saveAttempts: [],
-          // 已保存的那一步不该再出现在撤销栈里（撤回去等于把服务器上的内容改回旧版）。
           undo: (Array.isArray(recovery.undo) ? recovery.undo : []).filter(
             (historyStep: any) => historyStep?.kind !== 'save',
           ),

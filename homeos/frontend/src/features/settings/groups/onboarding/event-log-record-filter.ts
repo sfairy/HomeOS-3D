@@ -19,8 +19,6 @@ import {
 } from '@/domain/recommend/event-log-record-recommend'
 import { computed, ref } from 'vue'
 
-/** EventLog 记录筛选状态读取 */
-
 interface EventLogRecordFilterState {
   enabled: boolean
   mode: 'block' | 'allow_domains'
@@ -45,7 +43,6 @@ export function readEventLogRecordFilterState(cfg: SystemConfig | null | undefin
 /* ── 原 event-log-record-filter.util.ts 的实现 ── */
 /** 事件日志记录筛选 composable + 域预设（自 connection.internals 抽出） */
 
-// ── useEventLogRecordFilter ──
 /** 排除模式：常见噪声/高频变更域 */
 const EVENT_LOG_RECORD_BLOCK_DOMAIN_PRESETS = [
   { key: 'sensor', label: 'sensor' },

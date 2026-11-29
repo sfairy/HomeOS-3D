@@ -377,19 +377,6 @@ export function styleRoleRecipeFor(
 }
 
 /**
- * 逐**档位组**的语义角色补全：档位表里没写、但该品类一定会出现的构件角色。
- *
- * 背景：档位是按组下料的，组里各件模型的构件并不一样 —— 鲜绿档位只写了「叶 / 盆」，
- * 可绿植模型还有接水盘（`saucer`）、浅色叶（`foliageLight`）；卫浴档位没写牙杯（`mug`）与
- * 毛巾杆（`towel`）。这些槽位以前在选中档位后**原样不动**（「档位半生效」），
- * 现在补成该品类的真实构件材质。
- *
- * 只在档位自身没写该角色时生效（不覆盖档位作者的显式设计）；颜色优先走主题语义键
- * （`leafColor` / `showerMetal` / `decorAccent`…），语义键缺省时由 `resolveMaterialPaletteColor`
- * 回落到写实默认色，绝不塌成 `furniture` 蓝灰。
- */
-
-/**
  * 「台面」这个面的配方：台盆的那张台面板（`basin` 的 `light` 槽位 → 角色 `rim`）与台面素材
  * （`countertop` 的 `light` 槽位 → 同一个角色）**共用同一份** —— 台面这件素材的全部意义就是
  * 「和台盆那张台面一模一样」，写成两份迟早会走偏，所以只留这一个来源。
@@ -445,10 +432,6 @@ const STYLE_ROLE_RECIPES_BY_GROUP: Readonly<Record<string, Readonly<Record<strin
     },
     containerLid: { surface: 'metal', color: 'furnitureDark' },
     soapTray: { surface: 'metal', color: 'metal' },
-    /**
-     * 管线机 / 净水机的显示屏：`steelAppliance` 组以前没有 `display` 配方，
-     * 矩形双出水款（`rectangular-pipeline-dispenser`）那 0.2m 高的屏面三档都不变色。
-     */
     display: { surface: 'lacquer', color: 'applianceDark' },
   },
   /** 洁具 / 卫浴：池沿、盆体、牙杯、毛巾杆、置物盘、收纳罐。 */
@@ -483,13 +466,6 @@ const STYLE_ROLE_RECIPES_BY_GROUP: Readonly<Record<string, Readonly<Record<strin
     bezel: { surface: 'lacquer', color: 'furnitureDark' },
     stand: { surface: 'metal', color: 'furnitureDark' },
     paperSheet: { surface: 'paint', color: 0xf3f1ea },
-    /**
-     * 香薰机（`aroma-diffuser`）的可见主体是 `-bottle`（GLB 里 alpha 0.36 的玻璃瓶），
-     * `device` 组以前没有 `container` 配方，于是三档下瓶身一动不动 —— 机身上下都变了、
-     * 只有最大的那块面没变，看起来像「档位只生效了一半」。
-     * 瓶身染色取 `furnitureLight`（皓白 → 透明 / 石墨 → 烟灰 / 金属灰 → 浅灰玻璃），
-     * 不写死成中性玻璃色，否则三档依然是同一只瓶子。
-     */
     container: {
       surface: 'glass',
       color: 'furnitureLight',

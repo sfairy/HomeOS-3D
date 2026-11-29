@@ -71,14 +71,6 @@ const wrap = ref<HTMLElement | null>(null);
 const overflowing = ref(false);
 let seq = 0;
 let tableObserver: ResizeObserver | null = null;
-/**
- * 「可横向滚动」提示的 id，供表格的 `aria-describedby` 引用。
- *
- * 原来用模块级自增计数器（`table-scroll-hint-${++hintSeq}`），同一个页面渲染
- * 两个 DataTable 时没问题，但 `/admin/diagnostics`@390 实测出现了重复的
- * `table-scroll-hint-1` —— 模块被拆进不同 chunk 各自带一份计数器时就会撞车。
- * 改用 `useId()`：唯一性由 Vue 运行时保证，不依赖模块单例。
- */
 const hintId = `table-scroll-hint-${useId().replace(/[^\w-]/g, "")}`;
 
 function measureOverflow() {
@@ -125,13 +117,6 @@ async function reload(reset = false) {
   }
 }
 
-/**
- * 参数指纹：只比较筛选值的组合。
- *
- * 原实现是 `watch(() => props.params, ..., { deep: true })` —— 父组件一旦改成内联对象
- * （每次渲染都是新引用、内容却一样）就会触发一次多余的整页重拉，深监听还会把参数对象
- * 完整遍历一遍。指纹方案下只有筛选值真的变了才会重置到第一页并重拉。
- */
 const paramsKey = computed(() =>
   Object.entries(props.params ?? {})
     .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))

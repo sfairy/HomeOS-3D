@@ -2,32 +2,6 @@
  * @file page-cache-lifecycle.ts
  * @module frontend/src/shared/utils
  */
-/**
- * bfcache（前进 / 后退缓存）与实时通道的交接点。
- *
- * 页面被放进 bfcache 时浏览器**冻结整个文档**：定时器暂停、WebSocket 由浏览器直接切断。
- * 由此产生两个都不是「警告层面」的后果：
- *
- * 1. 断连不是我们发起的，控制台会打 `WebSocket connection to … failed: Page entered
- *    Back-Forward Cache`。看着像故障，实际只是浏览器代劳 —— 于是真正的问题被这条噪音盖住。
- * 2. 冻结期间既没有 `close` 回调也没有定时器，`scheduleReconnect` 那套指数退避**一次都
- *    不会跑**。回到页面后只能等心跳超时（`light-stream` 是 65s，界面一直停在旧值）或者等
- *    下一次 `visibilitychange` 碰巧触发，实时性直接失效。
- *
- * 所以统一在这里提供两个时机：进入 bfcache / 被冻结前主动停止实时通道，恢复时立刻重建
- * （而不是等超时）。注意 Chrome 149+ 仍可能在 freeze 那一刻打印
- * `Page entered Back-Forward Cache`（close 的握手下发后来不及完成，浏览器会按 bfcache 路径
- * 收尾），这条日志无法从 JS 侧完全消除；主动关的价值是「恢复后能干净重连 + 服务端不必等
- * 心跳超时才发现死连接」，不是消噪。
- *
- * 只认 `persisted === true`：普通卸载不会再有 `pageshow`，那属于各模块 dispose 的职责；
- * 在这里一并处理反而会和「页面真的关掉了」抢时序。
- *
- * 另补 Page Lifecycle 的 `freeze` / `resume`：Chrome 149+ 在移动端「切后台被冻结」这条
- * 路径上可能既不发 `pageshow` 也不发 `visibilitychange`（只有 `resume`），只靠
- * `pagehide/pageshow` 会让实时通道一直停在冻结前的状态。`freeze` 与 `pagehide` 会先后
- * 到达，用 `suspended` 标志保证一轮挂起只通知一次。
- */
 
 type PageCacheListener = () => void
 

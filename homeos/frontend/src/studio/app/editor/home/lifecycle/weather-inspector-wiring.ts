@@ -1,5 +1,5 @@
 /**
- * 天气组件检查器的开关接线（0.8.4）：可见性四按钮 + 预报开关。
+ * 天气组件检查器的开关接线：可见性四按钮 + 预报开关。
  *
  * 两者都是「点一下改 weather 组件属性」，与 `attachLineChartInspectorInput` 那类
  * 绑处理器同一层，搬出宿主是为了让 `editor/home/lifecycle/boot.ts` 保持在拆分预算内。

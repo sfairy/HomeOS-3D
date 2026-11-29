@@ -11,9 +11,8 @@
  * 而且新写的列表页不会自动带上。指令把「测溢出 → 开关属性」收在一处，
  * 模板侧只加一个 `v-scroll-region="'设备列表'"`。
  *
- * 曾经并存过一个 composable 版本（`useScrollableRegion`），用于读 `isScrollable` 做滚动提示、
- * 渐隐之类的 UI 反馈；但它全仓零消费者，已随清理删除。将来真需要读这个状态时再加，
- * 不要留着两份「测溢出」的实现。
+ * 不要再加第二份「测溢出」的实现（例如 composable 版 `useScrollableRegion`）：
+ * 两份实现必然漂移。将来真需要读 `isScrollable` 做滚动提示 / 渐隐，直接扩这个指令。
  *
  * 用法：
  *   <div class="list-page__panel-body" v-scroll-region="'模式变更日志'">…</div>

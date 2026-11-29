@@ -79,7 +79,7 @@ def authenticated_viewer(
 
 
 def revalidate_viewer(request: Request) -> ViewerPrincipal:
-    """长连接的会话复检：**只校验原始 Cookie，不续期**（0.8.1 新增）。
+    """长连接的会话复检：**只校验原始 Cookie，不续期**。
 
     媒体代理 / 摄像头流是持续响应，浏览器不会再收到 ``Set-Cookie``；如果这里照常续期，
     一条一直开着的流就能无限延长会话，吊销账号要等到流断开才生效。因此用临时

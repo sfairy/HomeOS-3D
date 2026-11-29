@@ -1,17 +1,3 @@
-"""授权链路的密码学原语。
-
-``LeaseVerifier``（Ed25519 验签）是离线门禁的信任根：数据库里的状态字段可以被改写，
-签名伪造不了。``LicenseTransportCipher``（X25519 + HKDF-SHA256 派生的 AES-256-GCM）
-保证激活码、令牌与实例 ID 不以明文过网；``SecretCipher``（Fernet）加密落库的会话令牌、
-恢复令牌与激活码。
-
-传输通道的协议参数（``PROTOCOL`` / HKDF 的 info / AAD / base64url / 规范化 JSON）**不在本文件**，
-而是共享真源 ``homeos_shared.license_transport``：商店侧的服务端实现读同一份，两侧不可能再各自
-漂移 —— 此前两处各写一遍，改一处不报错，只会让对手端解不开。
-
-本模块所有失败都抛 ``LicenseCryptoError``；调用方据此把状态归类为 INVALID /
-INSTANCE_CHANGED / INSTANCE_MISMATCH。
-"""
 from __future__ import annotations
 
 import hashlib

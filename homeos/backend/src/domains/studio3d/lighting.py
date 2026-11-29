@@ -1,6 +1,6 @@
 """分主题基础光照的持久化契约（户型绘制与 3D 控件共用）。
 
-0.8.7 起「基础光照」不再只有一份：默认风格、暖阳原木、自然木语各自独立保存。
+「基础光照」不再只有一份：默认风格、暖阳原木、自然木语各自独立保存。
 数据落在户型草稿的 ``scene.baseLightingByTheme``（以及 3D 控件 properties 的同名字段），
 本模块是它**唯一**的边界表与校验实现 —— 交互侧配置校验与草稿保存都从这里取，
 避免两处各写一份区间、改一处忘另一处。
@@ -67,12 +67,12 @@ def valid_base_lighting_by_theme(value: Any) -> bool:
     return all(valid_base_lighting(item) for item in value.values())
 
 
-# ── 柔光范围（0.8.9）─────────────────────────────────────────────────────
+# ── 柔光范围──────────────────────────────────────────────────────────
 #
-# 0.8.9 把「轻量柔光」的照射范围从 3D 控件 properties 上提到草稿级，按 sceneId 共享：
+# 把「轻量柔光」的照射范围从 3D 控件 properties 上提到草稿级，按 sceneId 共享：
 #
-#   scene.lightRegionOverrides = { <sceneId>: { <regionKey>: descriptor } }
-#   scene.lightRangeArchive    = { <sceneId>: [ { floorId, itemId, previous, at } ] }
+# scene.lightRegionOverrides = { <sceneId>: { <regionKey>: descriptor } }
+# scene.lightRangeArchive = { <sceneId>: [ { floorId, itemId, previous, at } ] }
 #
 # 这里只定义**区域描述符**的白名单与区间（键表即白名单），与前端
 # `studio-light-ranges.ts` 的 `normalizeLightRegionDescriptor` 一一对应。

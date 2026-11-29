@@ -1,27 +1,3 @@
-/**
- * 门扇的**动画来源**与**动画类型**判定（0.9.0 `lock-motion.js` 的重构口径）。
- *
- * ## 为什么要把「来源」抽象出来
- *
- * 0.8.x 用一组并列字段描述门扇怎么动：`doorSource`（`single-event` / `dual-event`）、
- * `doorEntityId`、`doorOpenEntityId`、`doorCloseEntityId`、`doorEventEntityId` 各管一段。
- * 加一种来源就要在每处 `if` 里再补一个分支，最终没人能说清「这扇门到底由谁驱动」。
- *
- * 0.9.0 收敛成两个概念：
- *
- * - **`motionSource`**：`auto` / `opener` / `contact` —— 「谁是动画的权威」；
- * - **`contactIdentity`**：门磁的身份（确认用），与「谁驱动」解耦。
- *
- * 旧文档里的 `doorSource` 仍然认，落到同一套判定里（见 `legacyMotionSource`），
- * 这样存量户型不需要迁移。
- *
- * ## 三类动画类型
- *
- * - `entry` / `static`：平开（绕铰链）/ 不动；
- * - `sliding`：推拉（平移）；
- * - `roller`：卷帘（**绕顶部轴卷收**，不是上下平移 —— 见 `rollerPose`）。
- */
-
 /** 动画来源枚举（与后端 `DOOR_OPENER_MOTION_SOURCES` 同值）。 */
 export const DOOR_MOTION_SOURCES = ['auto', 'opener', 'contact'] as const
 
@@ -39,7 +15,7 @@ export function normalizeDoorMotionSource(motionSource: unknown): DoorMotionSour
     : 'auto'
 }
 
-/** 归一化 `doorAnimationType`：未知值按 `entry`（0.8.x 的门全是平开）。 */
+/** 归一化 `doorAnimationType`：未知值按 `entry`（门全是平开）。 */
 export function normalizeDoorAnimationType(animationType: unknown): DoorAnimationType {
   return typeof animationType === 'string' && (DOOR_ANIMATION_TYPES as readonly string[]).includes(animationType)
     ? (animationType as DoorAnimationType)
@@ -151,12 +127,12 @@ export type DoorRollerPose = {
  * 卷帘按比例算姿态。
  *
  * 平移 + 缩高只是**近似**：真实卷帘是帘片绕顶部轴一圈圈卷起来，中段会看到弧度。
- * 0.9.0 带 `doorRollerPivot` 的模型改真转（`rotation`），没有 pivot 的旧模型继续
+ * 带 `doorRollerPivot` 的模型改真转（`rotation`），没有 pivot 的旧模型继续
  * 用平移近似 —— 否则旧模型会绕错轴、看起来像整扇门在翻。
  *
- * @param openRatio     0 = 全关、1 = 全开
+ * @param openRatio 0 = 全关、1 = 全开
  * @param openTranslation 全开时的竖直位移（米）
- * @param openRotation  全开时的转角（弧度），只有 pivot 模式用
+ * @param openRotation 全开时的转角（弧度），只有 pivot 模式用
  * @param hasRollerPivot 模型是否带顶部枢轴
  */
 export function rollerPose(

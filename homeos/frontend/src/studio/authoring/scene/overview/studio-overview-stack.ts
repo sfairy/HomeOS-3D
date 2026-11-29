@@ -42,9 +42,6 @@ export function createOverviewStack({
     syncedRevision = -1,
     lastBounds: any = null,
     maxBoundHeight = 0
-  // 叠层/入场相机会替换掉 renderBufferDirect 收到的原始相机；直接换对象会让 three.js
-  // 因为相机 id 变化重编全部程序。这里给替换相机套一层 Object.create 门面并把 id 覆盖
-  // 回原相机，缓存键保持稳定，变换仍走替换相机。
   let cameraFacadeByCamera = new WeakMap()
   const lastProjectionMatrix = new three.Matrix4(),
     lastWorldInverse = new three.Matrix4(),

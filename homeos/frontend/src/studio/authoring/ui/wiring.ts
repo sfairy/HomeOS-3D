@@ -20,8 +20,8 @@ import {
   registerPlacedVisibilitySource,
 } from '../items/placement/placed-item-state'
 import { itemTypeCatalog, lampItemTypeSet } from '../items/item-catalog'
+import { USER_DECORATION } from '../items/studio-model-library'
 import { itemElevationMeaning } from '../loaders/studio-normalization'
-import { editNumberText } from '../studio-edit-metrics'
 import { createOverlapPicker, type OverlapCandidate, type OverlapPicker } from './studio-overlap-picker'
 import {
   createAssetPreview,
@@ -35,6 +35,7 @@ import {
   createItemSession,
   createPlacedItemsPanel,
   itemIdOf,
+  type PlacedGroupsState,
   type PlacedItemsPanel,
   type PlacedItemsState,
 } from './studio-placed-items'
@@ -58,7 +59,7 @@ import { rememberLibraryMode } from './asset-library'
 export { syncCameraFocalAvailability } from './preview-camera-panel'
 
 /**
- * 用户装饰模型的动态注册（0.8.9）。
+ * 用户装饰模型的动态注册。
  *
  * 从本模块转出而不是让 `boot.ts` 直接 import 新文件：boot 的 import 已经很多，
  * 「多一个加载期常量」不该继续扩大它的扇出。
@@ -76,9 +77,9 @@ export interface StudioChromeBindings {
 export function bindStudioChrome(runtime: StudioAppRuntime): StudioChromeBindings {
   armEditor3D(runtime)
   bindPreviewStyleSelect(runtime)
-  // 0.8.9：相机设置折叠面板（点击 / Esc / aria-expanded 三处同步都在模块内）。
+  // 相机设置折叠面板（点击 / Esc / aria-expanded 三处同步都在模块内）。
   installPreviewCameraPanel()
-  // 0.8.9：标准光影 / 轻量柔光切换（换渲染管线 + 重建灯光层，见 lighting-row-install）。
+  // 标准光影 / 轻量柔光切换（换渲染管线 + 重建灯光层，见 lighting-row-install）。
   installLightingRow(runtime)
   const workspaceView = bindWorkspaceView(runtime)
   return {
@@ -301,16 +302,6 @@ export function bindToolOptionWiring(deps: Record<string, any>): void {
     })
 }
 
-/**
- * 「自定义窗型…」入口（0.8.4）。
- *
- * 只做三件事：把当前窗户 + 楼层快照交给绘制器、把绘制结果写回场景、把「使用普通窗户」
- * 改成普通模式。写回时重新贴回墙上（`t` 要按新宽度重新夹），并且整场景过一遍
- * `windowSceneError` —— 窗型合法但尺寸超出墙体时不能落盘，否则 3D 里窗框会穿墙。
- *
- * 绘制器是动态加载的：窗户是低频功能，没必要把 three 预览 + SVG 编辑器打进首屏。
- */
-
 export function bindWindowDesignerWiring(deps: Record<string, any>): void {
   const {
     appCtx,
@@ -454,21 +445,6 @@ export function bindWindowDesignerWiring(deps: Record<string, any>): void {
   })
 }
 
-/**
- * 重叠拾取与素材悬停预览的接线。
- *
- * 两者都是**纯附加**的交互层：不改命中测试的返回值，也不改模型库的卡片结构 ——
- * 命中测试仍返回一个 id（画布绘制与选择性重绘都依赖它），这里只是额外问一次
- * 「光标下还有没有别的」，以及在卡片上挂悬停预览。
- *
- * 为什么要单独一次 `collectOverlapCandidates`：真正的「所有命中」只能从命中测试的
- * 过滤条件倒推出来。与其把 `hitTestPlanItem` 改成返回数组（会波及所有调用方），
- * 不如在这里用同一套几何重复算一遍 —— 计算量是 O(物件数)，只在**按下鼠标**时跑一次。
- *
- * 0.8.7 的两个浮层都**挂在 body 上**（`position: fixed`）：它们的锚点在左栏素材库，
- * 若留在 `#plan-stage` 里，绝对定位会先被包含块偏移、再被 `overflow: hidden` 裁掉。
- */
-
 type Wiring = {
   runtime: StudioAppRuntime
   picker: OverlapPicker
@@ -477,7 +453,7 @@ type Wiring = {
 }
 const wirings = new WeakMap<object, Wiring>()
 
-/** 「整组尺寸」的四类组合品（0.8.7 同列表）。 */
+/** 「整组尺寸」的四类组合品（同列表）。 */
 const GROUP_PREVIEW_TYPES = new Set(['tea-table-set', 'coffeetable', 'dual-monitors', 'figurine-set'])
 
 function typeNames(): Record<string, string> {
@@ -509,7 +485,7 @@ type PlanItemLike = {
   elevation?: unknown
   /** 用户装饰的模型名（本仓键）；浮层与属性标题都靠它区分同名条目。 */
   name?: unknown
-  /** 用户装饰的模型名（0.8.9 上游键）。 */
+  /** 用户装饰的模型名（上游键）。 */
   modelName?: unknown
 }
 
@@ -523,11 +499,11 @@ function hitBoxFor(item: PlanItemLike, pixelsPerMeter: number, zoom: number) {
 /**
  * 「重叠物件」浮层里的候选名。
  *
- * 用户装饰显示**模型名**：目录里这类统一叫「我的装饰」，只取目录名会让
+ * 用户装饰显示**模型名**：目录里这类统一叫「自定义」，只取目录名会让
  * 六件装饰在浮层里同名，用户点了也不知道选中哪一件。
  *
  * 抽成函数是为了与属性面板标题（`itemSelectionTitle`）、已放置清单
- * （`placedItemName`）保持同一口径 —— 三处各写一份必然漂移（本轮就是这么漏的）。
+ * （`placedItemName`）保持同一口径 —— 三处各写一份必然漂移。
  */
 export function overlapCandidateLabel(
   item: Pick<PlanItemLike, 'type' | 'name' | 'modelName'>,
@@ -541,19 +517,25 @@ export function overlapCandidateLabel(
 function isOverlapCandidateItem(runtime: StudioAppRuntime, item: PlanItemLike): boolean {
   if (item.type === 'courtyard-area') return false
   if (isPlacedItemHidden(runtime.appCtx, item.id)) return false
-  // 0.8.7 `Di()` 要求「未锁定」：锁定件本来就不能拖动，列进候选只会让人点完没反应。
+  // `Di` 要求「未锁定」：锁定件本来就不能拖动，列进候选只会让人点完没反应。
   if (isPlacedItemLocked(runtime.appCtx, item.id)) return false
   return runtime.isPlanItemVisible(item)
+}
+
+/**
+ * 米数只保留两位小数：柜高 `0.449984 m` 这类模型原始精度对「多高」没有意义，
+ * 却会把单行文案挤成省略号。输入框仍走 `editNumberText`（那里要能编辑全精度）。
+ */
+function meterText(value: number): string {
+  return String(Number(value.toFixed(2)))
 }
 
 /** 候选的详情文案：与「已放置」清单同一套（`实际高度 min–max m`）。 */
 function candidateDetail(runtime: StudioAppRuntime, item: PlanItemLike): string | undefined {
   const bounds = exactHeightBoundsOf(runtime, item.id)
-  if (bounds?.exact) return `实际高度 ${editNumberText(bounds.min)}–${editNumberText(bounds.max)} m`
+  if (bounds?.exact) return `实际高度 ${meterText(bounds.min)}–${meterText(bounds.max)} m`
   const elevation = Number(item.elevation)
-  return Number.isFinite(elevation)
-    ? `${itemElevationMeaning(item.type).label} ${editNumberText(elevation)} m`
-    : undefined
+  return Number.isFinite(elevation) ? `${itemElevationMeaning(item.type).label} ${meterText(elevation)} m` : undefined
 }
 
 /**
@@ -645,7 +627,7 @@ function themeKeyOf(runtime: StudioAppRuntime): string {
   return JSON.stringify([typeof style === 'string' ? style : 'default', new URL(import.meta.url).search])
 }
 
-/** 预览失败写全局日志（0.8.7 同一句文案与 phase）。 */
+/** 预览失败写全局日志（同一句文案与 phase）。 */
 function reportPreviewFailure(error: unknown, record: AssetPreviewRecord): void {
   const name = record.previewName || record.type
   globalThis.window?.HomeOSLog?.warn?.(`模型悬停预览未能生成：${name}，名称和尺寸仍可使用`, {
@@ -665,7 +647,7 @@ export function installOverlapAndPreview(runtime: StudioAppRuntime): void {
   const overlapHost = documentNode.getElementById('overlap-items')
   const previewHost = documentNode.getElementById('asset-preview')
   if (!overlapHost || !previewHost) return
-  // 0.8.7 两个浮层都是 body 的直接子节点：fixed 定位才能超出左栏 / 画布的裁剪边界。
+  // 两个浮层都是 body 的直接子节点：fixed 定位才能超出左栏 / 画布的裁剪边界。
   if (overlapHost.parentElement !== documentNode.body) documentNode.body.append(overlapHost)
   if (previewHost.parentElement !== documentNode.body) documentNode.body.append(previewHost)
   overlapHost.hidden = true
@@ -747,15 +729,11 @@ export function dismissOverlapPicker(runtime: StudioAppRuntime): void {
   wirings.get(runtime.appCtx)?.picker.hide()
 }
 
-/** 隐藏 / 锁定后收起悬停预览（0.8.7 `oo?.hide()`）：预览的是旧位姿，留着会误导。 */
+/** 隐藏 / 锁定后收起悬停预览（`oo?.hide`）：预览的是旧位姿，留着会误导。 */
 export function dismissAssetPreview(runtime: StudioAppRuntime): void {
   wirings.get(runtime.appCtx)?.preview.hide()
 }
 
-/**
- * 兼容入口：早期版本在这里逐卡挂 enter/leave。
- * 0.8.7 改成 document 委托（素材卡 + 已放置行共用），因此这里只需保证预览已安装。
- */
 export function bindAssetHoverPreview(runtime: StudioAppRuntime): void {
   installOverlapAndPreview(runtime)
 }
@@ -777,11 +755,11 @@ export function disposeOverlapAndPreview(runtime: StudioAppRuntime): void {
  * `WeakMap<appCtx, panel>` 做索引后，任何拿到 `appCtx` 的刷新点都能推动面板更新，
  * 不必为了一个面板去改引擎的状态形状。
  *
- * 交互边界（与 0.8.7 一致）：
+ * 交互边界（与一致）：
  * - **选择**：走 `selectSceneObject('item', id)` 并刷新画布，与在画布上点选同一条链路；
  * - **定位**：选中 + 把清单行滚进视口。**不平移相机**（上游 `j2` 只在自动导图里居中）；
  * - **隐藏 / 锁定**：只写本会话的 `session`，不进户型文档；隐藏或「显示全部」后
- *   必须**重建场景**（`scope:'all'`），否则画布上仍留着被隐藏的网格。
+ * 必须**重建场景**（`scope:'all'`），否则画布上仍留着被隐藏的网格。
  */
 
 type PlaceWiring = {
@@ -794,14 +772,6 @@ type PlaceWiring = {
 
 const placeWirings = new WeakMap<StudioAppContext, PlaceWiring>()
 
-/**
- * 物品类型 → 中文名（模型库词表）。
- *
- * **懒构建**：模块初始化时就遍历 `itemTypeCatalog` 会踩到循环 import ——
- * 那一刻目录可能还没装配完，`Object.entries` 拿到的是空表，
- * 于是清单里所有行都退化成类型 id（`tvstand` 而不是「电视柜」）。
- * 改成首次渲染时构建，目录早已就绪。
- */
 let placeTypeNamesCache: Record<string, string> | null = null
 function placeTypeNames(): Record<string, string> {
   if (placeTypeNamesCache) return placeTypeNamesCache
@@ -812,6 +782,61 @@ function placeTypeNames(): Record<string, string> {
   }
   placeTypeNamesCache = names
   return names
+}
+
+/** 「已放置」清单的折叠分类：与模型库顶部的大类页签一一对应。 */
+type PlacedItemGroupRef = { key: string; label: string; rank: number }
+
+/**
+ * 大类标题与排序：键就是 `data-library-category` 的取值，顺序与素材库页签一致
+ * （家居 → 电器 → 庭院 → 灯光 → 自定义）。分类本身只在 `StudioView.vue` 的静态栅格里
+ * 定义一次，这里只补三样静态栅格拿不到的东西：标题、排序位、灯具与装饰的归属。
+ */
+const LIBRARY_CATEGORY_GROUPS: readonly PlacedItemGroupRef[] = [
+  { key: 'home', label: '家居', rank: 1 },
+  { key: 'appliance', label: '电器', rank: 2 },
+  { key: 'courtyard', label: '庭院', rank: 3 },
+  { key: 'light', label: '灯光', rank: 4 },
+  { key: 'decoration', label: '自定义', rank: 5 },
+]
+
+const LIBRARY_CATEGORY_BY_KEY = new Map(LIBRARY_CATEGORY_GROUPS.map((group) => [group.key, group]))
+
+/**
+ * 类型 → 折叠分类索引：直接读模型库卡片的 `data-library-category`，不另抄一份分类表。
+ *
+ * 两个补充来源：
+ * - 灯具是单独一行、卡片上没有 `data-library-*` → 按 `lampItemTypeSet` 归入「灯光」；
+ * - 「自定义」的卡片由 JS 动态建 → 直接按类型归入「自定义」。
+ *
+ * 认不出的类型（平面构件、庭院门等没有卡片的）落到末尾的「其他」。
+ * 懒构建与 `placeTypeNames` 同理：首次渲染时栅格早已在 DOM 里，且不会踩循环 import。
+ */
+let placedGroupIndexCache: Map<string, PlacedItemGroupRef> | null = null
+function placedGroupIndex(): Map<string, PlacedItemGroupRef> {
+  if (placedGroupIndexCache) return placedGroupIndexCache
+  const index = new Map<string, PlacedItemGroupRef>()
+  for (const card of globalThis.document.querySelectorAll<HTMLElement>('#asset-grid [data-item-type]')) {
+    const type = card.dataset.itemType
+    if (!type || index.has(type)) continue
+    const group = LIBRARY_CATEGORY_BY_KEY.get(card.dataset.libraryCategory ?? '')
+    if (group) index.set(type, group)
+  }
+  const light = LIBRARY_CATEGORY_BY_KEY.get('light') as PlacedItemGroupRef
+  for (const type of lampItemTypeSet) if (!index.has(type)) index.set(type, light)
+  index.set(USER_DECORATION.type, LIBRARY_CATEGORY_BY_KEY.get('decoration') as PlacedItemGroupRef)
+  placedGroupIndexCache = index
+  return index
+}
+
+function placedGroupOf(item: Record<string, unknown>): PlacedItemGroupRef {
+  return (
+    placedGroupIndex().get(String(item.type ?? '')) ?? {
+      key: 'other',
+      label: '其他',
+      rank: Number.MAX_SAFE_INTEGER,
+    }
+  )
 }
 
 function selectedItemIds(appCtx: StudioAppContext): Set<string> {
@@ -826,17 +851,17 @@ function selectedItemIds(appCtx: StudioAppContext): Set<string> {
 }
 
 /**
- * 行详情文案（0.8.7 `t0`）：
- * - 有精确包围盒 → `实际高度 0–1.8 m`（en dash，去尾零）；
+ * 行详情文案（`t0`）：
+ * - 有精确包围盒 → `实际高度 0–1.8 m`（en dash，两位小数）；
  * - 否则 → 类型化的离地字段（`底部离地 0 m` / `光源安装高度 3.5 m`）。
  */
 function describeItem(
   item: Record<string, unknown>,
   bounds: { min: number; max: number; exact: boolean } | null,
 ): string {
-  if (bounds?.exact) return `实际高度 ${editNumberText(bounds.min)}–${editNumberText(bounds.max)} m`
+  if (bounds?.exact) return `实际高度 ${meterText(bounds.min)}–${meterText(bounds.max)} m`
   const elevation = Number(item.elevation ?? 0)
-  return `${itemElevationMeaning(item.type).label} ${editNumberText(Number.isFinite(elevation) ? elevation : 0)} m`
+  return `${itemElevationMeaning(item.type).label} ${meterText(Number.isFinite(elevation) ? elevation : 0)} m`
 }
 
 /** 删除后重建场景（隐藏 / 显示全部都会改变「这一层该画什么」）。 */
@@ -850,7 +875,7 @@ function rebuildAllScenes(runtime: StudioAppRuntime): void {
  * 隐藏之后：如果要隐藏的正是当前选中项，先取消选中。
  *
  * 不取消的话，属性面板会继续编辑一件画布上已经不存在的物件（用户以为「没反应」）。
- * 只在**确实变成隐藏**时执行（0.8.7 判的是切换后的 `Ci(item).hidden`）：点「显示」把
+ * 只在**确实变成隐藏**时执行（判的是切换后的 `Ci(item).hidden`）：点「显示」把
  * 选中项放回来时不该顺手清掉选择。
  */
 function dropSelectionIfHidden(runtime: StudioAppRuntime, item: Record<string, unknown>): void {
@@ -877,7 +902,7 @@ interface PanelHosts {
 /** 收集挂载点；缺任何一个就说明不在编辑器页面（嵌入舞台等），直接放弃。 */
 function collectPanelHosts(): PanelHosts | null {
   const documentNode = globalThis.document
-  // 0.8.7：页签在 `.library-panel` 下，素材库卡片与「已放置」面板是它的兄弟节点。
+  // 页签在 `.library-panel` 下，素材库卡片与「已放置」面板是它的兄弟节点。
   const libraryPanel = documentNode.querySelector('.library-panel') as HTMLElement | null
   const card = documentNode.querySelector('.asset-library-card') as HTMLElement | null
   const list = documentNode.getElementById('placed-items-list')
@@ -898,11 +923,13 @@ function createPanelOptions(
   hosts: PanelHosts,
   session: ReturnType<typeof createItemSession>,
   state: PanelModeState,
+  onGroupsState: (groups: PlacedGroupsState) => void,
 ) {
   const appCtx = runtime.appCtx
   return {
     host: hosts.list,
     search: hosts.search,
+    onGroupsState,
     // 侧栏头部已固定，整栏不再滚动：定位时滚的是清单本身。
     scrollHost: hosts.list,
     session,
@@ -918,6 +945,7 @@ function createPanelOptions(
         // 面板只在「已放置」页签下才有意义：没显示时不算可见，省掉每次刷新的整列重算。
         visible: state.mode === 'placed',
         heightBounds: (item) => exactHeightBoundsOf(runtime, itemIdOf(item)),
+        groupOf: placedGroupOf,
       }
     },
     onSelect(item: Record<string, unknown>) {
@@ -959,16 +987,37 @@ function syncModeTabs(hosts: PanelHosts, next: 'assets' | 'placed'): void {
   }
 }
 
-/** 绑定页签切换与「显示全部」。 */
+function createGroupsToggleSync() {
+  let lastKey = ''
+  return (groups: PlacedGroupsState) => {
+    const button = globalThis.document.getElementById('placed-toggle-groups') as HTMLButtonElement | null
+    if (!button) return
+    const disabled = groups.searching || groups.total === 0
+    const allOpen = groups.total > 0 && groups.expanded >= groups.total
+    const label = allOpen ? '全部收起' : '全部展开'
+    const key = `${label}|${disabled}|${groups.total}`
+    if (key === lastKey) return
+    lastKey = key
+    button.textContent = label
+    button.disabled = disabled
+    button.setAttribute('aria-pressed', String(allOpen && !disabled))
+    button.title = groups.searching
+      ? '搜索时自动展开全部分类'
+      : groups.total === 0
+        ? '当前没有可折叠的分类'
+        : `${label}（${groups.total} 个分类）`
+  }
+}
+
+/** 绑定页签切换与「全部展开 / 全部收起」。 */
 function bindPanelActions(
   runtime: StudioAppRuntime,
   hosts: PanelHosts,
-  session: ReturnType<typeof createItemSession>,
   panel: PlacedItemsPanel,
   state: PanelModeState,
 ): void {
   const setMode = (next: 'assets' | 'placed') => {
-    // 与 0.8.7 一致：两个面板互为兄弟，用 `hidden` 交替（不是给卡片加模式类）。
+    // 与一致：两个面板互为兄弟，用 `hidden` 交替（不是给卡片加模式类）。
     state.mode = next
     rememberLibraryMode(runtime.appCtx, next)
     // 切页签会改变「可见集合」与预览范围，先结束手势再按新范围重建。
@@ -988,11 +1037,9 @@ function bindPanelActions(
       if (next !== state.mode) setMode(next)
     })
   }
-  globalThis.document.getElementById('show-all-items')?.addEventListener('click', () => {
-    runtime.endStudioGesture?.()
-    session.showAll(String(runtime.appCtx.activeFloorId ?? ''))
-    panel.update({ followSelection: false })
-    rebuildAllScenes(runtime)
+  globalThis.document.getElementById('placed-toggle-groups')?.addEventListener('click', () => {
+    // 纯视觉开合：不重建场景、不刷新画布，只把分组整体开到另一个状态。
+    panel.toggleAll()
   })
 }
 
@@ -1004,8 +1051,8 @@ export function installPlacedItemsPanel(runtime: StudioAppRuntime): void {
   if (!hosts) return
   const session = createItemSession()
   const state: PanelModeState = { mode: 'assets' }
-  const panel = createPlacedItemsPanel(createPanelOptions(runtime, hosts, session, state))
-  bindPanelActions(runtime, hosts, session, panel, state)
+  const panel = createPlacedItemsPanel(createPanelOptions(runtime, hosts, session, state, createGroupsToggleSync()))
+  bindPanelActions(runtime, hosts, panel, state)
   placeWirings.set(appCtx, {
     panel,
     session,

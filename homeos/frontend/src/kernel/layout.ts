@@ -64,10 +64,6 @@ export function clampCompanionPercent(value: unknown, fallback: number): number 
   return roundCompanionPercent(Math.min(100, Math.max(0, n)))
 }
 
-/**
- * 归一化悬浮伴侣配置：非法值回到默认。
- * 保存与读取共用同一口径，避免手改成 200% 后存进布局、下次打开又跳回默认。
- */
 export function normalizeAgentCompanion(raw?: Partial<AgentCompanionConfig> | null): AgentCompanionConfig {
   return {
     enabled: raw?.enabled !== false,
@@ -160,12 +156,6 @@ export interface CanvasLayout {
   designW: number
   /** 设计稿基准高度 */
   designH: number
-  /**
-   * 兼容字段：缩放壳（`.app-shell`）的布局尺寸。
-   *
-   * 画布铺满后壳与内容区同尺寸 —— 旧实现里壳比内容宽（`vw / scale`），多出来的部分靠
-   * 居中把内容挤在中间，等价于留边。现在两者恒等，保留字段名只是为了不打断既有调用方。
-   */
   shellW: number
   /** 兼容字段，见 `shellW` */
   shellH: number
@@ -726,10 +716,8 @@ export function clearAllEmbedCtxCookies() {
  *
  * 唯一真源是 `layout.mediaConfig.mpUrl`（「设置 → 媒体与入库」里填的那一栏）。
  *
- * 历史背景（已清理）：这里曾经还要在读侧合并 `layout.moviePilotUrl` —— 那是「内嵌网页
- * 管理」里另开的一个输入框，两个位置描述同一台服务，只填一处就会出现「能打开页面但轮询
- * 不到入库」或反过来。作为全新系统交付时该字段已删除，因此本模块不再做「两处择一」，
- * 也不再提供迁移提示（没有旧值可迁）。
+ * 只认这一个来源，不做「两处择一」：若再引入第二个地址输入框（两个位置描述同一台服务），
+ * 只填一处就会出现「能打开页面但轮询不到入库」或反过来。
  */
 
 export type MoviePilotUrlSource =

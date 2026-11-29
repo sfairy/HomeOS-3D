@@ -1173,7 +1173,7 @@ export function onAssetOptionsClick(deps: StyleApplyDeps, assetOptionsClickEvent
   }
 }
 
-/** 样式应用会话需要清理的 5 张 baseline 缓存（0.8.1 同款集合）。 */
+/** 样式应用会话需要清理的 5 张 baseline 缓存（同款集合）。 */
 interface StyleApplyBaselineMaps {
   airConditionerBaselineByComponentId: Map<unknown, unknown>
   iconButtonBaselineByComponentId: Map<unknown, unknown>

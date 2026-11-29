@@ -1,9 +1,9 @@
 /**
- * 「共享组件 → Vue 侧边栏」的桥接（0.9.0）。
+ * 「共享组件 → Vue 侧边栏」的桥接。
  *
  * ## 为什么需要这一层
  *
- * 0.9.0 的侧边栏背景是**文档里的共享组件**：`sharedComponents` 顶层的
+ * 侧边栏背景是**文档里的共享组件**：`sharedComponents` 顶层的
  * `type: 'page-background'` 会和其它共享控件一起渲染在页面上，且对所有页面生效。
  * 本项目的侧边栏是 Vue 部件树（`RightSidebar.vue`），与面板渲染器是两个 DOM 世界，
  * 所以需要把「当前仪表盘文档里的共享背景」搬进 Vue 侧边栏。
@@ -11,28 +11,28 @@
  * 数据流是单向的：
  *
  * ```
- *   /projects/{id}/draft ──► display.ts ──► publishSharedSidebarBackground()
- *                                                   │
- *                                    （订阅，无 Vue 依赖）
- *                                                   ▼
- *                                          RightSidebar.vue
+ * /projects/{id}/draft ──► display.ts ──► publishSharedSidebarBackground
+ * │
+ * （订阅，无 Vue 依赖）
+ * ▼
+ * RightSidebar.vue
  * ```
  *
  * 为什么用「快照 + 订阅」而不是 Pinia：这个 store 由 `studio/app/display/display.ts`
  * 写入，而 display 引导脚本不依赖 Vue 运行时（它是纯 DOM 引导）。放一个无框架的
  * 小 store 在 kernel，两边都能用，也不用把 Vue 拉进展示端的首屏。
  *
- * ## 与 0.9.0 的映射
+ * ## 与映射
  *
  * - `layoutMode = 'fill'`：铺满侧边栏（共享层在画布上也是整页铺满）；
  * - `layoutMode = 'free'`：把组件 `position`（画布 px）折算成**侧边栏内的百分比**，
- *   这样「右下角一块图」在小侧边栏里仍是右下角，而不是被裁成铺满；
+ * 这样「右下角一块图」在小侧边栏里仍是右下角，而不是被裁成铺满；
  * - 透明度 / 预设 / 素材 id 原样透传，两个宿主共用 `normalizePageBackground` 的夹取。
  *
  * ## 回退规则
  *
  * 文档里没有共享背景时，Vue 侧边栏继续用 `layoutConfig.sidebarBackground`
- * （0.8.9 时代的本地设置）。两者都不存在则不铺背景 —— 保持旧观感。
+ * （时代的本地设置）。两者都不存在则不铺背景 —— 保持旧观感。
  */
 import {
   normalizePageBackground,
@@ -65,7 +65,7 @@ function clampPercent(value: unknown, min: number, fallback: number): number {
   return Math.min(100, Math.max(min, parsed))
 }
 
-/** 画布尺寸（缺省与 0.9.0 渲染器一致）。 */
+/** 画布尺寸（缺省与渲染器一致）。 */
 function canvasSize(canvas?: { width?: number; height?: number }) {
   return {
     width: Math.max(1, Number(canvas?.width || 2778)),
@@ -101,7 +101,7 @@ export function sharedSidebarPositionPercentages(
 /**
  * 从仪表盘文档里取「共享组件顶层的页面背景」，折算成侧边栏用的配置。
  *
- * 只认 `sharedComponents` 顶层：0.9.0 的后端也只允许共享组件顶层与页面顶层，
+ * 只认 `sharedComponents` 顶层：后端也只允许共享组件顶层与页面顶层，
  * 嵌套的那一份会被保存期校验拒绝，前端没必要替它兜底。
  */
 export function sidebarBackgroundFromSharedComponent(

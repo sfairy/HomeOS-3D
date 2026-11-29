@@ -1,6 +1,6 @@
-"""HA 媒体代理的实体作用域与有界 HLS 能力（对齐 0.8.1 的 ``ha/media_access.py``）。
+"""HA 媒体代理的实体作用域与有界 HLS 能力（对齐 ``ha/media_access.py``）。
 
-媒体代理是通配路由：一旦放行，后续每一帧都不再经过 FastAPI 依赖链。所以 0.8.1 把
+媒体代理是通配路由：一旦放行，后续每一帧都不再经过 FastAPI 依赖链。所以把
 「这条流属于谁」这件事拆成两段：
 
 - **入口授权**（:func:`authorize_media`）：解析媒体实体 → 校验查看者能看到它 → 记下
@@ -95,12 +95,6 @@ def remember_hls(request, connection: HAConnection, entity_id: str, path: str) -
 
 
 def media_entity(request, connection: HAConnection, viewer: ViewerPrincipal) -> str | None:
-    """解析本次请求指向的媒体实体。
-
-    代理路由自己带实体（``/api/camera_proxy/camera.<id>``）；HLS 片段没有，只能查
-    能力表。查不到时一律 403 —— 登录会话也不能靠「拼一个 ``/api/hls/xxx``」绕过
-    实体校验（此前会话路径 fail-open 返回 ``None``，等于跳过 ACL）。
-    """
     path = request.url.path
     domains = {
         "camera_proxy": "camera",
@@ -161,18 +155,6 @@ def authorize_media(request, connection: HAConnection, viewer: ViewerPrincipal) 
 
 
 def viewer_scope_revision(database: Any, viewer: Any) -> tuple | None:
-    """查看者可见范围的廉价版本戳。
-
-    提交式响应靠它判断「授权范围变了吗」，只在真的变了时才重新展开实体 / 素材白名单。
-    现行模型没有 per-viewer 的项目收敛（``viewer.project_ids`` 不存在 → 恒 ``None``），
-    因此这里与上游「无仪表盘作用域时返回 ``None``」的分支同义；接入展示设备作用域后
-    只需让 ``ViewerPrincipal`` 暴露 ``project_ids``，本函数无需改动。
-
-    **位置**：原先在 ``platform/security/viewer_scope.py``，而它要读 ``project_drafts``
-    与 ``global_custom_popup_state`` 两张域表 —— 那是 ``platform → domains`` 的反向依赖
-    （B1 禁止，只是当时表都住在 platform 里才没暴露）。本模块是它唯一的调用方，
-    搬到调用点旁边后 platform 不再需要认识任何域表。
-    """
     project_ids = getattr(viewer, "project_ids", None)
     if not project_ids:
         return None

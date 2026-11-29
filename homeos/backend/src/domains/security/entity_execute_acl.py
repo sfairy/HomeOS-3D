@@ -1,14 +1,3 @@
-"""实体执行前访问控制（对齐 common/http-security/entity-execute-acl.util.ts）。
-
-在「按实体下发动作」的执行入口（家庭模式动作、语音命令、Agent 工具等）前，对目标实体
-做实体级白名单（``restrictions``）校验。
-
-角色维度**已移除**：HomeOS 是单一管理员模型，库里不存在 guest / child 账号，因此原先的
-「儿童域黑名单」「child 无白名单直接拒绝」等分支都不可达，已一并删除。剩下的白名单当前
-也恒为空（见 ``security.auth_context.resolve_restrictions``），故实际恒放行；保留实现以便
-将来接入白名单时无需改调用点。
-"""
-
 from __future__ import annotations
 
 from typing import Any

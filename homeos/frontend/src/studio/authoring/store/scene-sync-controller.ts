@@ -52,13 +52,6 @@ type SceneSyncDecision =
 
 export type SceneSyncOutcome =
   | { kind: 'ignored'; reason: 'embedded' | 'no-visual-change' }
-  /**
-   * `reload-unavailable`：需要全量重建但没人实现 `replaceScene`。
-   *
-   * 以前 studio-app 注入的是空实现 `replaceScene: () => {}`，全量变更会被吞掉却仍上报
-   * `full-reload` —— 调用方按「已重建」继续走，界面停在旧场景上且没有任何线索。现在把这条
-   * 分支显式化，让「没实现」可被观测。
-   */
   | { kind: 'deferred'; reason: 'page-suspended' | 'reload-unavailable' }
   | { kind: 'metadata-only'; floorNameChanges: FloorNameChange[] }
   | { kind: 'lighting-only'; lighting: boolean; floorNameChanges: FloorNameChange[] }

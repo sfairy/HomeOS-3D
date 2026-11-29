@@ -7,10 +7,6 @@
   flex-shrink: 0;
   z-index: var(--z-shell-footer);
   position: relative;
-  /* 两轴都 visible：原先写 `overflow-x: hidden` + `overflow-y: visible`，按 CSS 规范
-     另一轴的 visible 会被算成 auto —— 整块页脚变成滚动容器，`top:-60px` 的
-     `.power-panel__glow` 被裁掉，卡片的 hover 外阴影也被裁。网格自身是
-     `repeat(auto-fit, minmax(132px,1fr))` + `width:100%`，不会横向溢出。 */
   overflow: visible;
   isolation: isolate;
   box-shadow:
@@ -772,16 +768,6 @@
   }
 }
 
-/**
- * 侧边栏页面背景宿主（0.8.9）。
- *
- * `z-index: -1` 配合 `.info-panel` 的 `isolation: isolate` + `contain: paint`，
- * 让背景层**画在面板自身背景之上、全部部件之下**：既不会被部件盖住，也不会盖住部件。
- * 若改成 `z-index: 0`，绝对定位元素会压过在流的部件（定位元素默认在普通流之上）。
- *
- * 不设 `inset` 也不改 padding：背景层铺满宿主，宿主只负责裁剪范围，
- * 因此不会改变宿主的盒模型。
- */
 .info-panel__background {
   position: absolute;
   inset: 0;

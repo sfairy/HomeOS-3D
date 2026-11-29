@@ -393,7 +393,7 @@ export function showCameraPreview(
     cameraPreviewStage.classList.toggle('media-hidden', !isMediaVisible)
   const cameraCleanupCallbacks: any = []
   let isCameraReady = false
-  /** 声音控制器（0.8.7）。声明必须早于 handleCameraReady —— 回调里会引用它。 */
+  /** 声音控制器。声明必须早于 handleCameraReady —— 回调里会引用它。 */
   let cameraAudio: CameraAudioHandle | null = null
   const handleCameraReady = () => {
       cameraAudio?.setReady(true),
@@ -452,7 +452,7 @@ export function showCameraPreview(
             video: videoElement,
             isCurrent: () => cameraPreviewDialog.isConnected,
             onError: () => {
-              // 0.8.7 文案：把「怎么办」一起说出来，否则用户只会反复点同一个按钮。
+              // 文案：把「怎么办」一起说出来，否则用户只会反复点同一个按钮。
               if (cameraPreviewDialog.isConnected)
                 cameraPreviewStatus.textContent = '摄像头声音未能开启，请再次点击声音按钮。'
             },

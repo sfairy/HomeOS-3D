@@ -125,12 +125,6 @@ def enrich_entities_areas(entities: list[dict[str, Any]], index: dict[str, dict[
 
 
 class EntityAreaEnrichmentService:
-    """HA 注册表 → 实体区域索引（带 TTL 缓存与并发去重）。
-
-    单读模型：区域清单不在这里缓存，而是直接读 3D ``ha_areas`` 表（``session_factory``
-    注入）。原先用 HTTP ``config/area_registry/list`` 拉取并另存一份 ``_ha_areas``，
-    与连接器写入的表构成「两份区域事实源」，已收敛。
-    """
 
     def __init__(
         self,

@@ -754,12 +754,6 @@ _RULE_FIELD_APPLIERS: dict[str, Any] = {
 
 
 def _escalation_minutes(value: Any) -> int:
-    """把「多少分钟后升级」归一成非负整数**分钟**。
-
-    入参本身就是分钟（DTO 与前端控件都是分钟）。历史实现按「秒」解析后除以 60，
-    运行侧又除了一次 60：填 60 会被存成 1，再被当成 1/60 分钟（约 1 秒）立即升级；
-    填 30 会被存成 0（等于不升级）。这里不做任何换算。
-    """
     return int(non_negative_seconds(value))
 
 

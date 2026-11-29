@@ -50,12 +50,6 @@ def _write_raw(session: Session, raw: dict[str, Any]) -> None:
 
 
 def merge_raw_config_section(session_factory, section: str, partial: dict[str, Any]) -> None:
-    """按字段合并（而非整体替换）SystemConfig 指定分区，供增量更新使用。
-
-    只开一个会话、只读一次整份配置：旧实现先读一次取当前分区，再进
-    ``write_raw_config_section`` 重读一次并重写 —— 一次字段更新要解析两遍整表 JSON
-    （配置是所有分区挤在一行的单例，解析成本随分区数增长）。
-    """
     with session_factory() as session:
         raw = load_raw_config(session)
         current = object_field(raw, section)

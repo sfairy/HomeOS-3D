@@ -4,7 +4,7 @@ import { setInspectorToggle as setInspectorToggle2 } from '../basic'
 import { resolveSceneControlMode as resolveSceneControlMode2 } from '../../../renderer/scene-mode'
 import { scenePopupEnabled as scenePopupEnabled2 } from '../../../renderer/scene-popup-model'
 
-/** 情景弹窗设置区块：0.8.4 新增，随 `scene-mode` 选中态切换。 */
+/** 情景弹窗设置区块：，随 `scene-mode` 选中态切换。 */
 function scenePopupInspectorElements() {
   return {
     settingsElement: document.getElementById('scene-popup-settings'),
@@ -158,7 +158,7 @@ export function syncNavigationInspector(ctx: NavigationInspectorContext, compone
       isNavigationWidthPx ? '绑定实体' : '关联实体（可选）'),
     navigationInspectorFormElement.classList.toggle('is-scene-mode', isNavigationWidthPx),
     (sceneModeControlElement.closest('.inspector-section').hidden = !isNavigationWidthPx)
-  // 0.8.4：`scene-mode` 的「控件模式」——单个实体 / 弹窗模式。
+  // `scene-mode` 的「控件模式」——单个实体 / 弹窗模式。
   const { settingsElement, modeElement, contentsElement, hintElement } = scenePopupInspectorElements(),
     isPopupMode = scenePopupEnabled2(componentArg)
   if (settingsElement) settingsElement.hidden = !isNavigationWidthPx

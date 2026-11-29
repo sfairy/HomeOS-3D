@@ -51,8 +51,6 @@ COLLECTIONS = (
     ("environment", "waterHeaters"),
     ("environment", "curtains"),
     ("environment", "windowOpeners"),
-    # 0.9.0 开门器：绑定在户型里的门上（`door:{id}`），删门 / 改门型后必须一起清理，
-    # 否则面板里会留下一个永远「关联门模型已移除」的条目。
     ("environment", "doorOpeners"),
     ("environment", "temperatureHumidity"),
     ("devices", "nas"),
@@ -165,13 +163,6 @@ def _hashable(values):
 
 
 def _binding_present(items, item, path, key):
-    """``items`` 中是否已有同一 id 或同一绑定键的条目。
-
-    楼层级集合不比较绑定键 —— 同层所有条目共享 ``(floorId, 'floor', floorId)``，
-    按绑定键判重会把「恢复一层温湿度」误判成已存在。其余集合等价于原来的
-    ``any(other.id == item.id or binding_key(other) == key)``：常规路径用集合做 O(1)
-    判断，元素不可哈希时回退逐项比较。
-    """
     ids = _hashable(other.get("id") for other in items)
     if ids is not None and item.get("id") in ids:
         return True
@@ -282,10 +273,6 @@ def current_binding_sources(settings, database, scene_ids: Iterable[str], *, str
             loaded = True
         scene = current
         if scene is None:
-            # 没有可编辑草稿时退回快照自身（模型的旧版本行为）。但快照必须是
-            # ``{"scene": {"floors": [...]}}`` 的现行格式：更早版本写下的快照没有顶层
-            # ``scene``，那时没有可对照的户型数据，按「未知来源」跳过而不是误杀 ——
-            # 与「快照缺失 / 不可解析」同一口径，只有读得出来才敢判定绑定失效。
             scene = snapshot.get("scene")
             if not isinstance(scene, dict):
                 logger.warning("3D 交互场景快照缺少 scene（旧格式），跳过绑定校验：%s", path)
@@ -405,12 +392,6 @@ def _interaction3d_components(document, selected: set):
 
 
 def repair_binding_document(document, settings, database, component_ids):
-    """当前工作文档的**只读**修复提案：``(更新后的文档, 问题清单)``。
-
-    落库与历史仍归既有项目编辑器与 PUT 路由。选中一个容器就带上它的子组件；
-    未被选中的组件原样返回。旧版本留下的失效绑定也在检查范围内 —— 这正是
-    「检查失效配置」要解决的问题。
-    """
     updated = deepcopy(document)
     components = list(_interaction3d_components(updated, set(component_ids or ())))
     sources = current_binding_sources(

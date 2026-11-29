@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""家庭模式「跨互斥组设备归属 + 布防降级」自检。
-
-默认预置就能复现的两条缺陷：
-
-1. 回家（default 组）→ 睡眠（comfort 组）→ 离家（default 组）→ 退出睡眠：
-   睡眠快照记的是「回家时灯亮着」，退出时无脑回放 —— 家里没人灯全亮。
-   归属仲裁要求：设备由仍在生效的模式控制时**不回放**，并如实报 ``skippedOwned``。
-2. 离家（armed_away）+ 22:30 睡眠（armed_night）：无人在家被静默降级成夜间警戒。
-   自动触发不允许降低布防等级；手动切换仍然可以。
-
-另外覆盖「停用态 + 残留快照」的重试回放：以前这种孤儿快照既不在激活列表里，也没有
-回放入口（``deactivate`` 直接返回「模式未激活」）。现在它可回放，成功后清掉快照。
-"""
 
 from __future__ import annotations
 
@@ -109,7 +96,6 @@ class FakeDeps:
     async def deactivate_in_db(self, mode_id: str, **_kwargs: Any) -> None:
         self.deactivated.append(mode_id)
 
-    # HA
     async def get_ha_status(self) -> dict[str, Any]:
         return {"connected": self.ha_connected}
 
@@ -368,8 +354,6 @@ def test_presence_rules() -> None:
         not mode_implies_away({"id": "x", "triggers": [{"type": "all_leave", "enabled": False}]}),
     )
     check("睡眠不是离家", not mode_implies_away(sleep))
-    # 回家模式（空 config / 无 all_leave 触发器）不得被判为「家里没人」——
-    # 这条原先漏了断言，变量 `home` 建了却没用（ruff F841）。
     check("回家模式不是离家", not mode_implies_away(home))
 
     check("离家生效时自动触发的睡眠被拦", find_blocking_away_mode(sleep, [away], "trigger") is not None)

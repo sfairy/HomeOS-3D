@@ -217,13 +217,6 @@ export function useHomeClimateChart(options: UseHomeClimateChartOptions) {
     chartInstance.dispatchAction({ type: 'legendToggleSelect', name: item.seriesName })
   }
 
-  /**
-   * 图表时间窗的右端。
-   *
-   * 原来写成 `computed(() => Date.now())` —— `computed` 只依赖响应式数据，而 `Date.now()`
-   * 不是响应式的，于是首次求值后**永久缓存**：图表窗口停在第一次构建那一刻，后续每次刷新
-   * 拉回来的新样本都落在窗口外，看起来像「图表不更新」。用每次取数成功时刷新的 ref 承载。
-   */
   const windowEndMs = ref(Date.now())
   const xMin = computed(() => windowEndMs.value - HOME_CLIMATE_CHART_HOURS * 3600 * 1000)
   const xMax = computed(() => windowEndMs.value)

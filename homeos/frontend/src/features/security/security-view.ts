@@ -98,7 +98,6 @@ type SecTabId = (typeof SEC_TAB_IDS)[number]
 
 /** 单个 Tab 的元信息结构 */
 type SecTabMeta = {
-  /** Tab ID */
   id: SecTabId
   /** Tab 显示名称 */
   label: string

@@ -7,7 +7,6 @@ const closers = new Map<symbol, () => void>()
 
 const DROPDOWN_OPEN_CLASS = 'app-shell--dropdown-open'
 
-/** 按当前互斥登记同步 app-shell 过渡冻结 class */
 function syncAppShellDropdownOpenClass() {
   if (typeof document === 'undefined') return
   const shell = document.querySelector('.app-shell')

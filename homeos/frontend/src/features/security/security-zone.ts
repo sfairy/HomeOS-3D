@@ -194,7 +194,6 @@ export function useSecurityZoneMonitor(
    */
   function normalizeEntityId(raw: unknown): string {
     if (typeof raw === 'string') return raw
-    // 兼容对象形式 { entity_id: '...' }
     if (raw && typeof raw === 'object' && 'entity_id' in raw) {
       return String((raw as { entity_id: string }).entity_id)
     }

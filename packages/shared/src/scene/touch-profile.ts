@@ -49,11 +49,6 @@ function isTouchProfile(): boolean {
   if (typeof window === 'undefined') return false
   const coarsePointer = window.matchMedia('(pointer: coarse)').matches
   const noHover = window.matchMedia('(hover: none)').matches
-  // 只要存在多触点就按手持档：iPad + 妙控键盘 / Surface 的主指针是 fine 且能 hover，
-  // 只看媒体查询会把这类混合设备判成桌面（full 档：全特效 + 实时毛玻璃），
-  // 手指一碰屏幕就逐帧重算 —— 这是平板端闪烁的一大来源。原先只特判了 iPad 伪装 Mac，
-  // 漏掉了 Windows 触摸本 / 安卓平板 + 外接键鼠；改成统一的触点数判据。
-  // 判据只决定「是否触摸」，档位仍按宽度分 ambient / frozen，桌面（0 触点）照旧 full。
   const multiTouch = (navigator.maxTouchPoints || 0) > 1
   return coarsePointer || noHover || multiTouch
 }
@@ -78,7 +73,6 @@ function resolveMotionTier(touch: boolean): MotionTier {
 export function applyTouchProfile(root: HTMLElement = document.documentElement): boolean {
   if (typeof window === 'undefined') return false
   const touch = isTouchProfile()
-  // 同理单调：`.hos-touch` 一旦挂上就不再摘（旧实现是 toggle，会在媒体查询改口时来回摘挂）。
   if (touch) root.classList.add('hos-touch')
 
   const next = resolveMotionTier(touch)

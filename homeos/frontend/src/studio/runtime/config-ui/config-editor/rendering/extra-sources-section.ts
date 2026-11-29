@@ -1,24 +1,24 @@
 /**
- * 「附加功能」分区（上游 0.8.9 `mountExtraSourcesEditor`）。
+ * 「附加功能」分区（上游 `mountExtraSourcesEditor`）。
  *
  * ## 结构（与上游逐字同构）
  *
  * ```
  * 附加功能
- *   [实时预览弹窗] [添加关联设备]          ← 同一行（.i3d-config-row）
- *   添加设备后勾选弹窗内容，设备和实体数量不限。关联设备不改变模型的主控、动画或指示灯。
- *   <details class="i3d-extra-chooser">
- *     <summary>选择附加功能（已选 N 项）</summary>
- *     <input placeholder="搜索已添加设备的实体名称或 ID" aria-label="搜索附加实体">
- *     <div class="i3d-extra-source-groups">
- *       <details class="i3d-extra-source">   ← 每台设备一份（主设备 + 关联设备 + 原设备暂不可用）
- *         <summary>设备名（当前设备） · 已选 N 项</summary>
- *         [<div class="i3d-extra-source-actions">移除设备 …</div>]   ← 主设备没有
- *         <div class="i3d-extra-entity-list">实体行…</div>
- *         [<div class="i3d-extra-pages">上一页 x / y · N 项 下一页</div>]
- *       </details>
- *     </div>
- *   </details>
+ * [实时预览弹窗] [添加关联设备] ← 同一行（.i3d-config-row）
+ * 添加设备后勾选弹窗内容，设备和实体数量不限。关联设备不改变模型的主控、动画或指示灯。
+ * <details class="i3d-extra-chooser">
+ * <summary>选择附加功能（已选 N 项）</summary>
+ * <input placeholder="搜索已添加设备的实体名称或 ID" aria-label="搜索附加实体">
+ * <div class="i3d-extra-source-groups">
+ * <details class="i3d-extra-source"> ← 每台设备一份（主设备 + 关联设备 + 原设备暂不可用）
+ * <summary>设备名（当前设备） · 已选 N 项</summary>
+ * [<div class="i3d-extra-source-actions">移除设备 …</div>] ← 主设备没有
+ * <div class="i3d-extra-entity-list">实体行…</div>
+ * [<div class="i3d-extra-pages">上一页 x / y · N 项下一页</div>]
+ * </details>
+ * </div>
+ * </details>
  * ```
  *
  * ## 为什么按设备分组而不是一个平铺清单

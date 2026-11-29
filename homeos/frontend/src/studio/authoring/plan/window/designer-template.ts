@@ -1,7 +1,7 @@
 /**
- * 窗型绘制弹窗的 DOM 骨架（0.8.4）。
+ * 窗型绘制弹窗的 DOM 骨架。
  *
- * 单独一个文件：它是从 0.8.4 的 `studio-window-designer.js` 里原样抽出来的模板，
+ * 单独一个文件：它是从 `studio-window-designer.js` 里原样抽出来的模板，
  * 保留 `#wd-*` 这组 id 与 class —— 样式表（`designer.css`）按这些选择器写，
  * 控制器（`designer.ts`）也按它们取节点，改一个名字要同时改三处。
  */

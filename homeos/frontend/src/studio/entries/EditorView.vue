@@ -338,7 +338,7 @@ watch(
                 </div>
                 <div id="custom-popup-editor" class="workspace-mode-surface custom-popup-editor" hidden></div>
                 <!--
-                  手写欢迎叠层（0.8.8）：铺满工作区，`background: inherit` 继承网格底纹。
+                  手写欢迎叠层：铺满工作区，`background: inherit` 继承网格底纹。
                   有页面的仪表盘在画面就绪后由 `shell-controls` / `workspace-history` 收尾；
                   没有仪表盘时由 `syncWorkspaceEmptyState` 立刻收掉。
                   文案由 CSS 做「由左向右」的渐变揭示（进度写在 `--welcome-reveal` 上）。
@@ -351,7 +351,7 @@ watch(
                     <span class="editor-canvas-welcome-caption">加载中…</span>
                 </div>
                 <!--
-                  情景弹窗编辑器不在这里开宿主：0.8.4 直接把编辑器挂到 `<main class="editor-shell">`
+                  情景弹窗编辑器不在这里开宿主：直接把编辑器挂到 `<main class="editor-shell">`
                   （上游 `host: document.querySelector("main")`），绝对定位铺满整个编辑器区域，
                   连左右侧栏一起盖住。放在工作区里会只剩画布宽度，三栏（180 + 预览 + 300）挤爆。
                 -->

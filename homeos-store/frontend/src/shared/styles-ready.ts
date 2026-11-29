@@ -1,20 +1,3 @@
-/**
- * 「样式已就位」的等待工具（商店端）。
- *
- * 商店的首屏样式分两段：
- *   1. `theme.css`（+ design-tokens）阻塞加载 —— 首帧只有令牌与深墨底；
- *   2. 其余 8 张业务样式表用 `media="print"` 先下载、**齐了再一次切 `all`**
- *      （见 `index.html` 的内联脚本），并置 `html[data-styles-ready]`。
- *
- * `main.ts` 原来在 `mount` 之后一个 `nextTick` 就揭掉 `#store-boot-shell`，
- * 等于在业务样式还没到齐时就把遮罩拿掉 —— 用户看到的正是「裸排版 → 重排成完整样式」那一下。
- *
- * 现在 `main.ts` 等这里的 promise（带硬上限），再揭遮罩；`admin.css` 也走同一套门控：
- * 后台第一屏依赖它上色，而它是 App.vue 动态注入的。
- *
- * 揭遮罩还有第 4 个前置条件：入户面板的入场过渡已收敛（见 waitForEntrySettled）。
- */
-
 /** 内联脚本置位的就绪属性（`html[data-styles-ready="1"]`）。 */
 const READY_ATTR = "data-styles-ready";
 

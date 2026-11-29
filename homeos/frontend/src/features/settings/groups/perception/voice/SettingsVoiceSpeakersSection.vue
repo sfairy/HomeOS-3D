@@ -432,7 +432,6 @@ async function reloadWakeWords() {
     wakeSource.value = res.data.source === 'local' ? 'local' : 'gateway'
     wakeText.value = wakeWords.value.join('，')
   } catch (err) {
-    // 读失败不改 `wakeSource`：上一次是网关就还是网关，只是这次没读到。
     wakeError.value = getApiErrorMessage(err, '唤醒词读取失败')
   }
 }

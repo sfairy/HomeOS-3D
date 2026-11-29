@@ -1,9 +1,9 @@
 """Apple TV / 电视的应用唤起与待机（从 :mod:`service` 拆出，控制文件规模）。
 
-关键约束（踩过的坑）：
+关键约束：
 
 - 唤醒只能走 ``media_player.turn_on``：``remote.*`` 服务与 media_player 实体域不匹配，
-  命令通道会以「服务域与实体域不匹配」直接拒绝 —— 旧实现因此从未真正唤醒过；
+  命令通道会以「服务域与实体域不匹配」直接拒绝，唤醒永远不生效；
 - 待机是 ``media_player.turn_off``（Apple TV 集成的语义就是待机），同样不能用 ``remote.*``；
 - 应用名比较统一 NFKC + 去空白 + 小写，且回填 ``source_list`` 里的原始写法
   （用户说 netflix、列表里是 Netflix，下发时要给列表里那一个）。

@@ -154,10 +154,6 @@ def business_exception_json(
     status = exc.status_code
     message = exc.message
     error_code = str(exc.error_code)
-    # ``error`` 是给客户端做二次判定的「分类名」，不是给用户看的文案。以前这里对所有
-    # 状态码都填 ``服务器内部错误``，于是 401/403/404 的响应里也写着「服务器内部错误」——
-    # 排查时会被这行字带到完全错误的方向。口径与 StarletteHTTPException 分支对齐：
-    # 业务异常没有专属 error_name，就用状态码的 reason phrase（Unauthorized / Forbidden）。
     error = getattr(exc, "error_name", None) or reason_phrase(status)
     return _finalized_error_response(
         request,
@@ -171,17 +167,6 @@ def business_exception_json(
 
 
 def client_disconnect_json(request: Request) -> JSONResponse:
-    """把 ``ClientDisconnect`` 规整成 499，而不是 500。
-
-    断连不是服务端故障：3D 舞台 / 墙屏刷新、进 bfcache、切走标签页时，正在上传的
-    请求体（渲染缓存瓦片、项目草稿）会在 ``request.stream()`` / FastAPI 解析请求体
-    途中抛 ``ClientDisconnect``。此前它会落到 ``Exception`` 处理器，于是每次断连都
-    写一条 ERROR「未处理异常」+ 一条 uvicorn「Exception in ASGI application」，
-    Prometheus 的 5xx 也跟着涨 —— 真正要排查的 500 被这些噪音淹没。
-
-    ``499`` 语义是「客户端已走、响应无人接收」：uvicorn 的 ``send`` 在断连后直接
-    返回，这里写响应不会二次报错；访问日志与指标按 4xx 归因。
-    """
     return JSONResponse(
         status_code=CLIENT_CLOSED_REQUEST_STATUS,
         content=nest_error_payload(

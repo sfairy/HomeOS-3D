@@ -203,7 +203,6 @@ _F = Callable[..., str]
 #: 调用方一律使用 :func:`api_error`（``api_error(key, *args)``）取值，
 #: 不要直接 ``API_ERROR[key]`` 下标——联合类型会破坏静态检查，且工厂需传参。
 API_ERROR: dict[str, str | _F] = {
-    # auth
     "AUTH_SESSION_EXPIRED": "会话已失效，请重新登录",
     "AUTH_LOGIN_STATE_EXPIRED": "登录状态已失效，请重新登录。",
     "AUTH_CREDENTIALS_INVALID": "账号或密码错误。",
@@ -228,7 +227,6 @@ API_ERROR: dict[str, str | _F] = {
     "BACKUP_FILE_NOT_FOUND": "备份文件不存在",
     "BACKUP_CONFIG_CONFIRM_REQUIRED": "全量替换需 confirm: true",
     "BACKUP_CONFIG_MISSING": "缺少 config 对象",
-    # ui-config
     "UI_CONFIG_SVG_ONLY": "仅支持 SVG 格式",
     "UI_CONFIG_DEFAULT_DELETE_DENIED": "不能删除默认配置",
     "UI_CONFIG_PATH_TRAVERSAL": "检测到目录遍历攻击",
@@ -252,11 +250,9 @@ API_ERROR: dict[str, str | _F] = {
     "ALERT_RULE_NAME_REQUIRED": "规则名称不能为空",
     "ALERT_RULE_CONDITION_REQUIRED": "触发条件不能为空",
     "ALERT_RULE_DUPLICATE": "已存在相同实体与条件的告警规则",
-    # agent / llm
     "AGENT_LLM_NOT_CONFIGURED": "DEEPSEEK_API_KEY 未配置，无法调用 DeepSeek。请在设置或 .env 填入，或改用 LLM_PROVIDER=mock",
     "AGENT_LLM_UPSTREAM_ERROR": lambda status, detail: f"DeepSeek 接口错误 {status}{f': {detail}' if detail else ''}",
     "AGENT_LLM_RESPONSE_INVALID": "DeepSeek 返回结构异常，无 choices[0].message",
-    # voice
     "VOICE_AUDIO_EMPTY": "音频数据为空",
     "VOICE_STT_NOT_CONFIGURED": "未配置 STT 实体，请在设置 → 语音中配置 STT 实体或确保 HA 已启用 STT 集成",
     "VOICE_STT_NO_TEXT": "HA STT 未返回识别文本",
@@ -267,14 +263,12 @@ API_ERROR: dict[str, str | _F] = {
     "VOICE_HOMEOS_TARGET_MISSING": "未配置 HomeOS 目标 ID",
     "VOICE_HOME_MODE_FAILED": lambda detail: detail or "家庭模式激活失败",
     "VOICE_UNKNOWN_COMMAND_TYPE": "未知 HomeOS 语音命令类型",
-    # home mode
     "HOME_MODE_CONFIG_PARSE_FAILED": "模式配置解析失败",
     "HOME_MODE_NOT_FOUND": "模式不存在",
     "HOME_MODE_PRESET_ACTIONS_EMPTY": "预设动作为空，请检查实体映射",
     "HOME_MODE_PRESET_NOT_FOUND": "预设不存在",
     "HOME_MODE_LINKAGE_BLOCKED": lambda reason: f"家庭模式联动已拦截：{reason}" if reason else "家庭模式联动已拦截",
     "HOME_MODE_RESTORE_INCOMPLETE": lambda name: f"模式「{name}」停用未完成（部分设备恢复失败），请先重试恢复后再删除",
-    # system
     "SYSTEM_CONFIG_NOT_FOUND": "未找到系统配置",
     "SYSTEM_INVALID_API_PATH": "无效的 API 路径",
     "SYSTEM_INVALID_IMAGE_URL": "无效或不安全的图片 URL",
@@ -303,7 +297,6 @@ API_ERROR: dict[str, str | _F] = {
     "VALIDATION_ARRAY_ITEM_LOCK_ENTITY": lambda label, index: f"{label} 第 {index + 1} 项门锁触发需指定 entityId",
     "VALIDATION_ARRAY_ITEM_STATE_ENTITY": lambda label, index: f"{label} 第 {index + 1} 项状态触发需指定 entityId",
     "VALIDATION_ARRAY_ITEM_STATE_TO": lambda label, index: f"{label} 第 {index + 1} 项状态触发需指定 to",
-    # domain not-found
     "ENTITY_NOT_FOUND": lambda entity_id: f"实体未找到: {entity_id}",
     "SECURITY_ZONE_ID_NAME_REQUIRED": "安防区域 id 与 name 不能为空",
     "SECURITY_ZONE_ID_DUPLICATE": lambda zone_id: f"安防区域 id 重复: {zone_id}",
@@ -338,7 +331,7 @@ API_ERROR: dict[str, str | _F] = {
     "UI_CONFIG_LOAD_FAILED": lambda detail: f"无法加载配置。请确认已执行数据库初始化：{detail}",
     "WATER_VALVE_NOT_CONFIGURED": "未配置主水阀实体，请先在「系统参数 → 用水」中选择 valve.* 或 switch.* 实体",
     "WATER_VALVE_INVALID": lambda entity_id: f"主水阀实体 {entity_id} 无效（仅支持 valve.* / switch.*）",
-    # studio3d（0.8.9）：装饰模型库 / 柔光范围 / 绑定冲突
+    # studio3d：装饰模型库 / 柔光范围 / 绑定冲突
     "STUDIO3D_MODEL_INVALID": lambda reason: f"静态装饰模型无效：{reason}",
     "STUDIO3D_MODEL_TOO_LARGE": lambda limit: f"静态装饰模型超过 {limit} 上限。",
     "STUDIO3D_MODEL_NOT_FOUND": "静态装饰模型不存在。",
@@ -357,14 +350,14 @@ API_ERROR: dict[str, str | _F] = {
     "STUDIO3D_EXPORT_IMAGE_TOO_LARGE": "导出图像超过体积上限，请缩小画布后重试。",
     "STUDIO3D_LIGHT_RANGE_INVALID": lambda reason: f"柔光范围无效：{reason}",
     "STUDIO3D_FLOOR_REGION_INVALID": lambda reason: f"地面分区无效：{reason}",
-    # interaction3d（0.8.9）：结构化配置诊断
+    # interaction3d：结构化配置诊断
     "INTERACTION3D_CONFIG_INVALID": "3D 交互配置中有无法保存的设置，请检查具体位置。",
     "INTERACTION3D_CONFIG_UNSUPPORTED": "包含此版本无法识别的 3D 设置。",
     "INTERACTION3D_SCENE_REQUIRED": "请先保存户型，再编辑柔光照射范围。",
-    # 显示图片按需缩放（0.8.9）
+    # 显示图片按需缩放
     "DISPLAY_IMAGE_UNSUPPORTED": "不支持的图片格式。",
     "DISPLAY_IMAGE_TOO_LARGE": lambda limit: f"图片超过 {limit} 上限。",
-    # HA 连接身份切换（0.8.9）
+    # HA 连接身份切换
     "HA_SOURCE_CHANGED": "Home Assistant 连接已切换，请重新同步。",
 }
 

@@ -4,8 +4,8 @@
 ## 为什么需要它
 
 ``config.load_settings`` 与 ``platform.security.auth_context`` 都读过数值环境变量。
-历史上这些位置直接写 ``int(os.getenv(...))`` / ``float(os.getenv(...))``，且在**模块导入期**
-求值：把 ``HA_REQUEST_TIMEOUT_SECONDS`` 写成 ``10s`` 之类的笔误，得到的是
+直接写 ``int(os.getenv(...))`` / ``float(os.getenv(...))``、又在**模块导入期**求值是危险的：
+把 ``HA_REQUEST_TIMEOUT_SECONDS`` 写成 ``10s`` 之类的笔误，得到的是
 「进程启动失败 + 一条与变量名无关的 ValueError」，现场只能逐行排查。
 
 本自检钉住三条口径：

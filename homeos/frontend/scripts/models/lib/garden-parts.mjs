@@ -294,8 +294,6 @@ export function culm({ base, top, radius, internodes = 4, segments = 6, seed = 1
   const points = []
   const radii = []
   const direction = sub(top, base)
-  // 每个竹节：先是一圈略粗的「节环」，再收成段内最细 —— 连续管把半径突变读成竹节，
-  // 不用额外堆环面（旧版每根秆多 3 圈、整丛多出三百多个面）。
   for (let index = 0; index < internodes; index += 1) {
     const t = index / internodes
     const node = add(base, mul(direction, t))

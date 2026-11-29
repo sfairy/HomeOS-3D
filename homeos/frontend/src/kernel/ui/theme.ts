@@ -3,9 +3,9 @@
  *
  * 语义色**只有一份真源**：`app/hos-design-system.css` 的 `:root`（以及它内部按容器宽度
  * 分档的覆盖块）。这里不再往 `<html>` 写 `data-theme`：全仓没有任何 `[data-theme="slate-navy"]`
- * 选择器，写上去只会让人以为「改这个属性就能换肤」。历史上那套可切换主题
- * （warm-amber / light / system）已经删除，本函数现在只负责**清理残留偏好**——
- * 否则老设备升级后，遗留的 `homeos_ui_theme` 会让别的读取方以为用户还选着浅色主题。
+ * 选择器，写上去只会让人以为「改这个属性就能换肤」。可切换主题（warm-amber / light /
+ * system）已删除，本函数只负责**清理残留偏好** —— 否则老设备升级后，遗留的
+ * `homeos_ui_theme` 会让别的读取方以为用户还选着浅色主题。
  */
 import { removeLocalStorage } from '@/kernel/core/local-storage'
 

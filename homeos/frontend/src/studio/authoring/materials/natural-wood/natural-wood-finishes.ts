@@ -25,7 +25,7 @@ export interface NaturalWoodSurface {
   opacity?: number
 }
 
-/** 柜类模型的类型集合（0.8.7 `NATURAL_CABINET_TYPES`）。 */
+/** 柜类模型的类型集合（`NATURAL_CABINET_TYPES`）。 */
 export const NATURAL_CABINET_TYPES = new Set([
   'wardrobe',
   'wardrobe-two-section',
@@ -51,14 +51,14 @@ export const NATURAL_CABINET_TYPES = new Set([
   'vanity',
 ])
 
-/** 原生设备类型（0.8.7 `NATURAL_NATIVE_MODEL_TYPES`）：这些模型的材质在建模期就固定。 */
+/** 原生设备类型（`NATURAL_NATIVE_MODEL_TYPES`）：这些模型的材质在建模期就固定。 */
 export const NATURAL_NATIVE_MODEL_TYPES = new Set(['airer', 'fan', 'speaker', 'camera', 'presence'])
 
 /**
  * 柜类饰面：柜体/门板用同色不同名，台面走石材，把手走金属。
  *
  * 关键约定：`body` 与 `door` 必须是**同一色号的两个明度档**（`oak` / `lightOak`），
- * 否则门板一开一关会有明显色差（0.8.7 的柜类就是这样处理的）。
+ * 否则门板一开一关会有明显色差（柜类就是这样处理的）。
  */
 export const NATURAL_CABINET_FINISHES: Readonly<Record<string, NaturalWoodSurface>> = Object.freeze({
   body: { kind: 'wood', color: palette.oak },
@@ -100,7 +100,7 @@ export const NATURAL_HOME_FINISHES: Readonly<Record<string, NaturalWoodSurface>>
 })
 
 /**
- * 原生设备饰面（0.8.7 `natural-wood-native-materials.js` 的 `l` 表）。
+ * 原生设备饰面（`natural-wood-native-materials.js` 的 `l` 表）。
  *
  * 设备的外壳一律米白（`ivory`），只有少量部件用木色或织物：
  * 晾衣架的杆是拉丝钢、风扇的叶片是鼠尾草绿织物、音响的网布是亚麻。

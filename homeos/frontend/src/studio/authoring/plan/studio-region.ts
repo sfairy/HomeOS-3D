@@ -1,10 +1,10 @@
 /**
- * 区域灯光空间网格（0.7.8 `studio-region-grid`）。
+ * 区域灯光空间网格（`studio-region-grid`）。
  *
  * 把每层楼的区域灯投影到 8×8 的 2D 网格，shader 里先查网格拿到候选
  * 灯索引，再只遍历候选灯，避免每像素遍历全部灯槽。
  * 网格纹理每行 = `1 + capacity` 个 float：
- *   [0] 候选数量，[1..] 候选灯槽索引（-1 表示空位）。
+ * [0] 候选数量，[1..] 候选灯槽索引（-1 表示空位）。
  */
 
 /** 网格边长（格子数），需与 shader 里的常量保持一致。 */
@@ -62,10 +62,6 @@ export function fillRegionGrid(
     return true
   }
 
-  // 行宽必须等于网格纹理宽度 `capacity + 1`（见 `studio-plan2-region-lights.ts`
-  // 里 DataTexture 的构造）。这里曾误写成 `REGION_GRID_SIZE + 1`：只要本层有灯，
-  // `capacity = alignTo16(n)` 就 ≥ 16，于是每行都错位，shader 读到的候选数全是 0，
-  // 整层区域灯直接不发光的假象就是这么来的。
   const stride = capacity + 1,
     scaleX = REGION_GRID_SIZE / Math.max(maxX - minX, 0.001),
     scaleZ = REGION_GRID_SIZE / Math.max(maxZ - minZ, 0.001)

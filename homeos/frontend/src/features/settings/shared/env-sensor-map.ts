@@ -448,7 +448,6 @@ export function ensureSensorMap(
 /** 环境 IAQ 共享 fetch 缓存前缀（后端 POST /environment/iaq 的 rest 缓存键）。 */
 const ENV_IAQ_CACHE_PREFIX = 'rest:POST:/environment/iaq:'
 
-// ── useEnvSensorMap ──
 let envSensorMapSingleton: ReturnType<typeof createEnvSensorMapState> | null = null
 
 /** 创建环境传感器映射单例状态：聚合 HA 区域列表、传感器映射表、房间列表与持久化能力，供 rooms / env-health / 首装向导共享 */

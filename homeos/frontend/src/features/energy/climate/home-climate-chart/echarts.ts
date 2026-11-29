@@ -306,7 +306,7 @@ export function buildClimateChartOption(params: BuildClimateChartOptionParams) {
         const timestamp = params[0].data?.[0] ? new Date(params[0].data[0]) : null
         const formattedTimestamp = timestamp ? formatAuditTimestamp(timestamp) : ''
         // 外壳页 CSP 是 ``style-src 'self'``，tooltip 里的行内 style **会被浏览器拦下**
-        // （曾经表现为控制台一串「Applying inline style violates …」且 tooltip 样式静默失效）。
+        // （表现为控制台一串「Applying inline style violates …」且 tooltip 样式静默失效）。
         // 因此这里只输出类名，样式集中在 styles/home-climate-chart.css；
         // 唯一带动态值的圆点改用 SVG 的 ``fill`` 呈现属性 —— 它不受 style-src 约束。
         let html = `<div class="hcc-tip__time">${formattedTimestamp}</div>`

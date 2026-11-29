@@ -5,9 +5,9 @@ export const INTERACTION3D_LIGHTING_MODES = [
     ['standard', '标准光影'],
   ],
   /**
-   * 光影模式归一（0.8.5）：只有「标准光影 + 版本 2」才是新管线，其余一律回落轻量柔光。
+   * 光影模式归一：只有「标准光影 + 版本 2」才是新管线，其余一律回落轻量柔光。
    *
-   * 版本位是升级开关而不是装饰：0.8.4 的组件都带 ``lightingMode: 'standard'`` 但没有
+   * 版本位是升级开关而不是装饰：组件都带 ``lightingMode: 'standard'`` 但没有
    * ``lightingModeVersion``，直接当标准光影会命中半新半旧的渲染分支。
    */
   normalizeInteraction3dLightingMode = (lightingMode: any, lightingModeVersion?: unknown) =>
@@ -50,7 +50,7 @@ export const INTERACTION3D_LIGHTING_MODES = [
           wallOpacity: null as any,
           backgroundMotion: true,
           renderScale: 1,
-          // 0.8.8 对齐：默认轻量柔光（region）。默认标准光影会让「灯光配置 → 照射范围」
+          // 对齐：默认轻量柔光（region）。默认标准光影会让「灯光配置 → 照射范围」
           // 入口整段隐藏（`panel-assembly` 只在 region 模式渲染该区块）。
           lightingMode: 'region',
           lightingModeVersion: 2,

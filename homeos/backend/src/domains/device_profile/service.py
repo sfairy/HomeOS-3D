@@ -458,11 +458,6 @@ class DeviceProfileService(AppleTvMixin):
         return {"success": True, "entityId": entity_id, "aliases": normalized}
 
     def clear_confirmation(self, entity_id: str, *, keep_aliases: bool = True, actor: str = "") -> dict[str, Any]:
-        """撤销人工确认，回到规则分类。
-
-        ``keep_aliases=True``（默认）保留用户教过的叫法 —— 撤销类型与丢弃别名是两件事，
-        旧实现一律清空，误点一次就再也想不起来当时是怎么教的。
-        """
         with self._session_factory() as session:
             row = session.scalars(select(DeviceProfile).where(DeviceProfile.entity_id == entity_id)).first()
             if row is None:

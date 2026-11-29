@@ -28,19 +28,6 @@ export const PLAN2_SUN_DIRECTION_DEFAULT = Object.freeze({
   z: 0.3760907,
 })
 
-/**
- * 方向光阴影：所有材质共用同一张常驻 VSM 图，不额外抓一次。
- *
- * 以前这段对 wall 组返回空串，理由是「墙面由区域光场负责明暗」；实际效果是墙成了全场
- * 唯一**永远接收不到投影**的受体 —— 柜体、门套、隔墙在墙上都不落影，每个房间的墙面亮度
- * 一模一样。舞台现在启用静态方向光阴影（见 `createStudioRenderer`），编辑器沿用常驻
- * VSM 图，两边都能直接复用。
- *
- * 结果写在 `plan2SunShadow`（1 = 无遮挡）。**它只能压太阳那一路**：这张图记录的是
- * 主方向光被遮挡的程度，拿它去压区域灯等于「柜子挡住了太阳，于是射灯也灭了」。
- * `plan2SunShadowScale` 是参考强度（= 主光的 `shadow.intensity`），用来把浓度归一化到
- * 「参考强度 × 强度滑杆 = 满遮挡」，这样相机/场景改了阴影浓度后滑杆仍然线性。
- */
 export const PLAN2_SUN_SHADOW_SNIPPET =
   "\n          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n            if (receiveShadow && plan2SunShadowStrength > 0.0 && directionalLightShadows[0].shadowIntensity > 0.0) {\n              // The studio's single shadow-casting directional light is the\n              // first shadow slot. Reuse its resident VSM map; no new capture.\n              DirectionalLightShadow plan2SunShadowData = directionalLightShadows[0];\n              plan2SunShadow = getShadow(directionalShadowMap[0], plan2SunShadowData.shadowMapSize,\n                min(1.0, plan2SunShadowData.shadowIntensity * plan2SunShadowStrength / max(plan2SunShadowScale, 0.02)),\n                plan2SunShadowData.shadowBias, plan2SunShadowData.shadowRadius, vDirectionalShadowCoord[0]);\n            }\n          #endif"
 
@@ -113,24 +100,6 @@ export const REGION_KINDS = ['floor', 'wall', 'furniture'],
     Math.min(upperBound, Math.max(lowerBound, clampedInput)),
   alignTo16 = (sizeValue: any) => Math.max(16, Math.ceil(sizeValue / 16) * 16)
 
-/**
- * 简化分支（烘焙基底）的三个标定常量。它们决定「环境基底 : 太阳 : 灯」的比例，
- * 是这个模式里唯一该调的三个数，别再往别处塞魔法数。
- *
- * `PLAIN_BASE_LEVEL`：常数环境基底的系数。原来基底吃满 `0.42 + 0.34·up + 0.14·key`，
- * 白墙自身就已经落到 linear 0.6 附近，再叠灯就直接进 tone mapping 的压缩段 —— 灯核心
- * 与周边差不到 5% sRGB，看起来就是「一片死白 + 没有光斑」。压到 0.72 之后墙面落到
- * linear 0.3~0.45（sRGB 0.6~0.7），灯才有地方把亮度堆上去。
- *
- * `PLAIN_WALL_SUN_GAIN`：立面补的柔和方向项，只给墙（`materialKind === 'wall'`）。
- * 之前 0.85 是加在**所有**简化材质的公共段上的：地板靠 `1-|n.y|` 免疫，但家具立面板
- * 白拿了将近一个基底亮度的增量。0.30 乘 `1-|n.y|` 只作用在立面上，NdotL = 1 的墙
- * 约 +0.25 线性，刚好把「哪面朝太阳」拉出来又不至于过曝。
- *
- * `PLAIN_BASE_SHADOW_WEIGHT`：太阳阴影对常数基底的压暗比例。基底里含天空/环境那一份，
- * 被遮挡时不该整份消失（那是 AO，不是直射光），但也不能完全不动，否则家具影在墙上
- * 没有落点。太阳项本身吃满 1.0。
- */
 export const PLAIN_BASE_LEVEL = '0.72'
 export const PLAIN_WALL_SUN_GAIN = '0.30'
 export const PLAIN_BASE_SHADOW_WEIGHT = '0.40'
@@ -488,10 +457,10 @@ export function createRegionLightController({
        * 区域光增益的基准。`plan2Gain = gain × kindGain × sceneStyleGain`，冷色档墙 0.61、
        * 地/家具 0.68（暖木再乘 0.65）。
        *
-       * 3 是 0.8.5 的原始值，但它配的是「基底也吃满」的配方：白墙基底自己就有
+       * 3 是原始值，但它配的是「基底也吃满」的配方：白墙基底自己就有
        * linear 0.6，灯核心再叠 1.9 —— 整盏灯的锥体直接压进 tone mapping 的压缩段，
-       * 核心一圈全是同一个白值，光斑内部没有梯度。基底压到 0.72 之后，增益同步降到
-       * 0.85：核心约 0.55 线性（合计 1.1，正好在肩部以下），中段 0.2，边缘趋零。
+       * 核心一圈全是同一个白值，光斑内部没有梯度。基底压到 2 之后，增益同步降到
+       * 5：核心约 0.55 线性（合计 1.1，正好在肩部以下），中段 0.2，边缘趋零。
        */
       gain: 0.85,
       floorGain: 1,
@@ -737,24 +706,9 @@ export function createRegionLightController({
             !isDetailedSurface && (sourceMaterial.transmission == null || sourceMaterial.transmission === 0),
           wallOrientationSnippet = plan2WallOrientationSnippet(isDetailedSurface, materialKind === 'wall'),
           sunShadowSnippet = PLAN2_SUN_SHADOW_SNIPPET,
-          // 烘焙基底的收尾：**太阳项吃满阴影，常数基底只吃一半，区域灯一项都不吃**。
-          //
-          // 这张图记录的是主方向光被遮挡的程度。以前它乘在区域灯上（`* 100%`），于是
-          // 「柜子挡住了太阳」被读成「这盏射灯也灭了」—— 灯光池的形状跟着太阳影走，
-          // 离灯最亮的地方反而是被太阳挡住的地方。反过来，真正该被遮挡的太阳项只拿了
-          // 60%。现在把权重倒回来：太阳 1.0（直射光被挡住就是没了）、基底 0.4
-          // （基底里含天空/环境那一份，属于 AO 而不是直射）、区域灯 0（它是灯自己的光，
-          // 没有对应的阴影图，压它就是凭空捏造）。
           bakedSurfaceTerms = usesBakedBase
             ? '\n          float plan2SunShadow = 1.0;' +
               sunShadowSnippet +
-              // `plan2Simple*` 的声明放在 `lights_fragment_end` 这里，而不是原来
-              // `lights_fragment_begin` 的替换里：`#include <lights_fragment_begin>` 可能
-              // 已被上游的 `onBeforeCompile`（分层阴影图集会把它整块展开成
-              // `patchedLightsFragment`）消费掉，那个 replace 会静默落空 —— 声明没注入，
-              // 而这里的烘焙项还在引用它们，整条 program 就因 `undeclared identifier`
-              // 编译失败，灯光整体退回原生逐灯。收在这一处后，replace 落空只会让原生
-              // 灯光块保留下来，不再影响能否编译。
               '\n          vec3 plan2SimpleNormal = normalize(mat3(plan2MotionToLayout) * mat3(plan2ViewToWorld) * normal);' +
               '\n          float plan2SimpleUp = plan2SimpleNormal.y * 0.5 + 0.5;' +
               '\n          float plan2SimpleKey = max(dot(plan2SimpleNormal, plan2SunDirection), 0.0);' +
@@ -811,18 +765,6 @@ export function createRegionLightController({
               '#include <tonemapping_fragment>',
               '#include <tonemapping_fragment>\ngl_FragColor.rgb *= plan2ContactTransmission;',
             ))),
-          // 简化分支只剩「常数的假环境项」，区域灯全关（`active = 0`，夜间或刚进舞台
-          // 很常见）时立面和墙一样只剩一条平亮度 —— 整片发灰发平、像贴图。
-          //
-          // **半透明墙带也必须走这条分支**：舞台里 `wallOpacity < 1` 时墙面是
-          // `alphaWallBand`，0.8.5 把它排除在外，于是同一画面里地板/家具走「柔和环境 +
-          // 区域光」，墙却继续吃原生半球光 + 太阳的完整 PBR —— 整圈墙成了另一套光照，
-          // 朝向差被环境项抹平、亮度和其它面也对不上，看起来就是「一层贴着户型图的玻璃」。
-          // 让墙回到同一套模型，墙才和地面、家具在同一张光里。
-          //
-          // 立面再补一条**柔和的方向项**（`PLAIN_WALL_SUN_GAIN`），乘 `1 - |n.y|` 只作用
-          // 在立面上，地板/墙顶不变 —— 否则两面朝向相反的墙读数一致，还是「贴图感」。
-          // 不能改成「立面走完整 PBR」：那会让墙面把原生半球光再吃一遍，白墙直接过曝。
           usesBakedBase &&
             (shader.fragmentShader = shader.fragmentShader
               // token 已被上游补丁展开时这里落空，交给上面的 `bakedSurfaceTerms`
@@ -1443,15 +1385,6 @@ export function createRegionLightController({
     originalOnBeforeRender?.apply(this, renderArgs),
       sync(renderArgs[2], false, reuseRendererMatrices && scene.matrixWorldAutoUpdate === true)
   }
-  /**
-   * 下发太阳朝向（指向光源的单位向量，布局空间）。
-   *
-   * 墙面朝向补偿、烘焙基底的方向项都必须和场景里那盏主方向光**同一个方向**：
-   * 以前这两处各写了一个常数（`(-0.29, 0.91, 0.25)` / `(-0.4, 0.85, 0.32)`），
-   * 而基础光预设是方位 139°、高度 55°（≈ `(-0.43, 0.82, 0.38)`）—— 三份方向互不相同，
-   * 于是「墙最亮的位置」和「太阳实际照到的位置」对不上，改基础光角度墙也不跟着变。
-   * 现在由调用方按 `mainAzimuth / mainElevation` 算一次后从这里下发。
-   */
   function setSunDirection(directionX: number, directionY: number, directionZ: number) {
     const xComponent = coercedFiniteNumberOr(directionX, 0),
       yComponent = coercedFiniteNumberOr(directionY, 0),

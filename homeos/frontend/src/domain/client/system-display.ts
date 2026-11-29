@@ -253,7 +253,6 @@ export function getSystemInfoFromClientRow(row: unknown): ClientSystemInfo | nul
 const BATTERY_HINT_INSECURE = '当前为 HTTP 局域网访问，浏览器禁止读取电量，请改用 HTTPS 访问'
 /** Safari / iOS 不支持 Battery API 的提示 */
 const BATTERY_HINT_SAFARI = 'Safari / iOS 不支持 Battery API，无法采集电量'
-/** 浏览器不支持电量 API 的通用提示 */
 const BATTERY_HINT_API = '当前浏览器不支持电量 API'
 
 /**

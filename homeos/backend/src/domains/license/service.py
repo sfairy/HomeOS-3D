@@ -150,9 +150,9 @@ class LicenseClientError(RuntimeError):
     def is_instance_mismatch(self) -> bool:
         """商店说这份会话属于另一台机器：授权还在，重新激活即可。
 
-        与 :attr:`is_confirmed_revocation` 分开，是因为商店一度把这种情况也按「已吊销」
-        回给了客户端（``revoked=True`` 且不给码，兜底成 ``REVOKED``），客户端于是把它当
-        「授权没了」处理，用户被卡在只能联系管理员的死局里；实际动作是重新激活。
+        必须与 :attr:`is_confirmed_revocation` 分开：若把这种情况按「已吊销」回给客户端
+        （``revoked=True`` 且不给码，兜底成 ``REVOKED``），客户端会当「授权没了」处理，
+        用户被卡在只能联系管理员的死局里；实际动作只是重新激活。
         """
         return self.status_code in {401, 403, 409} and self.code in INSTANCE_MISMATCH_CODES
 
@@ -284,13 +284,6 @@ class LicenseService:
         return await durable_work(function, *args, **kwargs)
 
     def _wake_schedule(self) -> None:
-        """唤醒调度循环（可从任意线程调用）。
-
-        原先各处直接 ``self._schedule_changed.set()``：在事件循环里没问题，但
-        ``_state()`` 在读盘线程里跑时（见 :meth:`_activation_credentials`）也会走到
-        状态记录，那里从线程 ``set()`` 一个 ``asyncio.Event`` 不属于线程安全操作，
-        极端情况下会让调度循环错过唤醒、白等到下一个心跳周期。
-        """
         loop = self._loop
         if loop is None or loop.is_closed():
             # 调度循环没起来（未配置授权服务器 / 已停机）：没有谁在等，直接置位即可。
@@ -430,7 +423,7 @@ class LicenseService:
                     "code": "LICENSE_OPERATION_FAILED",
                     "diagnostic_code": diagnostic_code,
                     "operation": operation,
-                    # 0.8.7：中文原因单独给一个键，日志面板不必再解析 message。
+                    # 中文原因单独给一个键，日志面板不必再解析 message。
                     "chinese_reason": reason[:512],
                     "hint": "核对激活码与本机时间、网络；持续失败时携带诊断代码联系厂商。",
                 },
@@ -841,8 +834,6 @@ class LicenseService:
             try:
                 response = await self._post("/v2/activate", body)
             except LicenseClientError as error:
-                # 随机数被服务端的重放保护拦下（多为上一次响应丢失后原样重发）：
-                # 换一个新随机数重发一次即可，不必打扰用户重新输入激活码。
                 if not error.is_nonce_replay:
                     raise
                 body["nonce"] = secrets.token_urlsafe(24)
@@ -1073,13 +1064,6 @@ class LicenseService:
             ) from error
 
     def _keep_valid_session(self, reason: str) -> bool:
-        """恢复票据不可用、但本地签名租约仍有效时，不让授权状态降级。
-
-        恢复流程依赖商店下发的 recoveryToken：令牌在服务端被清理、或本地解密失败时，
-        旧实现会把状态直接打成 RECOVERY_REQUIRED（终态），于是「授权其实还在有效期内、
-        只是暂时拿不到新租约」的机器会立刻停摆。这里改为：只要本地签名租约验签通过
-        且未到期，就保持现状继续提供服务，只记一条警告等下一次恢复尝试。
-        """
         with self.database.session_factory() as database:
             state = self._state(database)
             if state.status not in {"ACTIVE", "CONNECTION_WARNING", "LEASE_EXPIRED"}:
@@ -1163,8 +1147,6 @@ class LicenseService:
         message = str(error)
         http_status = getattr(error, "status_code", None)
         code = getattr(error, "code", None)
-        # 服务端 409「随机数已使用」说明这次请求被重放保护拦下（多为上一次响应丢失后客户端
-        # 原样重发）。错误码单列出来，前端据此重新发起，而不是提示用户重新激活。
         nonce_replay = isinstance(error, LicenseClientError) and error.is_nonce_replay
         if nonce_replay:
             code = "LICENSE_NONCE_REPLAY"
@@ -1309,11 +1291,6 @@ class LicenseService:
             return None
 
     def _resolve_signed_lease_dict(self, state: LicenseState) -> dict:
-        """校验签名租约；失败时返回空 dict（与原先内联逻辑一致）。"""
-        # 时间锚点用**服务端签名的时间**，不用可变的本地 ``last_verified_at``：租约的
-        # ``issuedAt``/``expiresAt`` 由商店私钥签名，本机改不动，所以它才是「现在到底
-        # 该不该有效」的可信起点。以前靠 ``last_verified_at``（本地列）判时间回拨，
-        # 清空这一列就能绕过，而签名时间戳绕不过去。
         if not state.signed_lease:
             return {}
         try:

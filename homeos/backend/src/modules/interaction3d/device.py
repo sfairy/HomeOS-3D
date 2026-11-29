@@ -6,7 +6,7 @@
   的集合校验，白名单按 ``model_type`` 查 :data:`DEVICE_FIELDS_BY_MODEL`；
 - 其它模块复用的 :func:`validate_device_status_rules`（状态灯契约，热水器也用）。
 
-判定口径与 0.7.8 一致，只有一处**有意**差异：非字符串的 ``entityId`` 由
+判定口径与一致，只有一处**有意**差异：非字符串的 ``entityId`` 由
 ``ctx.pattern`` 归为 422，不能直接用 ``re.fullmatch``（非字符串会抛 ``TypeError`` 冒成 500）。
 """
 
@@ -88,7 +88,7 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
         "label": "机柜",
     },
     "humidifier": {"collection": "humidifiers", "model_type": "humidifier", "label": "加湿器"},
-    # 0.8.9：取暖器 / 除湿机 / 电动阀门。三者都复用「主实体 + 附加功能」的通用家电面板，
+    # 取暖器 / 除湿机 / 电动阀门。三者都复用「主实体 + 附加功能」的通用家电面板，
     # 没有独立的渲染形态（不新增 climate kind，故 ``check:parity`` 不受影响）。
     "heater": {"collection": "heaters", "model_type": "heater", "label": "取暖器"},
     "dehumidifier": {
@@ -218,9 +218,9 @@ SMALLCAR_EXTRA_FIELDS = frozenset(
         "batteryEntityId",
         "chargingEntityId",
         "tirePressure",
-        # 0.8.1：车辆标签与车模共用点击开关（`clickAction` 只在开关打开时生效）。
+        # 车辆标签与车模共用点击开关（`clickAction` 只在开关打开时生效）。
         "interactionEnabled",
-        # 0.9.0：在家 / 离家（驶离与倒回）与四门两舱的开合绑定。
+        # 在家 / 离家（驶离与倒回）与四门两舱的开合绑定。
         # 不放进白名单的话前端一保存就被 422 拒绝 —— 这三个字段是本轮新增的唯一数据面。
         "presenceEntityId",
         "presenceStates",
@@ -252,7 +252,7 @@ PIPELINE_DISPENSER_EXTRA_FIELDS = frozenset({"pipelineDispenserStyle"})
 PIPELINE_DISPENSER_STYLES = frozenset({"original", "rectangular"})
 #: 吸风动画（油烟机）与喷雾动画（加湿器 / 香氛机）。
 ANIMATION_EXTRA_FIELDS = frozenset({"animationEntityId", "animationEnabled"})
-#: 不显示状态指示灯的型号：床与沙发（0.7.9 沙发档案 ``statusIndicator: false``）。
+#: 不显示状态指示灯的型号：床与沙发（沙发档案 ``statusIndicator: false``）。
 STATUS_INDICATOR_DISABLED_MODELS = frozenset({"bed", "sofa"})
 #: 只有这些型号允许挂 ``animationEntityId``。
 ANIMATION_MODEL_TYPES = frozenset({"rangehood", "humidifier", "aroma-diffuser"})
@@ -290,7 +290,7 @@ DEVICE_FLAG_FIELDS = ("visible", "hiddenClickable", "buttonHidden")
 DEVICE_CLICK_ACTIONS = ("focus", "focus-panel", "panel")
 #: 家电点击动作（默认面板档）。
 DEVICE_CLICK_ACTION_ENUM = EnumSpec("clickAction", DEVICE_CLICK_ACTIONS, "focus-panel")
-#: 车辆点击动作（0.8.1）：多一个「不响应点击」，且是默认值 —— 与 `carClickAction` 同口径。
+#: 车辆点击动作：多一个「不响应点击」，且是默认值 —— 与 `carClickAction` 同口径。
 VEHICLE_CLICK_ACTIONS = ("none", *DEVICE_CLICK_ACTIONS)
 VEHICLE_CLICK_ACTION_ENUM = EnumSpec("clickAction", VEHICLE_CLICK_ACTIONS, "none")
 #: 汽车卡片三项数值边界。
@@ -304,7 +304,7 @@ SMALLCAR_ENTITY_DOMAINS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("batteryEntityId", ("sensor",)),
     ("chargingEntityId", ("binary_sensor", "sensor")),
 )
-#: 四轮胎压（0.8.0）：开关 + 显示方式 + 两个样式值 + 四个轮位 ``sensor.*``。
+#: 四轮胎压：开关 + 显示方式 + 两个样式值 + 四个轮位 ``sensor.*``。
 TIRE_PRESSURE_FIELDS = frozenset({"enabled", "mode", "fontSize", "opacity", "wheels"})
 #: 胎压显示方式：简洁数值 / 数值和轮位。
 TIRE_PRESSURE_MODES = ("compact", "named")
@@ -312,7 +312,7 @@ TIRE_PRESSURE_MODE_ENUM = EnumSpec("mode", TIRE_PRESSURE_MODES, "compact")
 #: 四个轮位的键（左前 / 右前 / 左后 / 右后）。
 TIRE_PRESSURE_WHEEL_KEYS = frozenset({"fl", "fr", "rl", "rr", "front", "rear"})
 TIRE_PRESSURE_SENSOR = re.compile(r"sensor\.[a-z0-9_]+")
-#: 字号与背景不透明度边界（0.8.1）：字号只要求 > 0（不设上限，与卡片字号同口径），
+#: 字号与背景不透明度边界：字号只要求 > 0（不设上限，与卡片字号同口径），
 #: 不透明度是 0–1 闭区间。
 TIRE_PRESSURE_POSITIVE_FIELDS = ("fontSize",)
 TIRE_PRESSURE_UNIT_FIELDS = ("opacity",)
@@ -352,7 +352,7 @@ EXTRA_ENTITY_PREFIXES = ("fan.", "scene.")
 def _status_values(value: Any) -> list[Any] | None:
     """``active`` / ``inactive`` 允许写成单个字符串或字符串列表。
 
-    0.7.9 起编辑器的单值分支写字符串（``active: 'on'``），多值才写数组；
+    编辑器的单值分支写字符串（``active: 'on'``），多值才写数组；
     两种形态都合法，校验时统一成列表。
     """
     if isinstance(value, str):
@@ -554,7 +554,7 @@ def _validate_smallcar_bindings(ctx: ValidationContext, item: dict, fail) -> Non
             fail()
     if not ctx.numbers_within(item, SMALLCAR_CARD_BOUNDS):
         fail()
-    # 0.8.1：`interactionEnabled` 是点击开关本身，必须是布尔（缺省视为关闭）。
+    # `interactionEnabled` 是点击开关本身，必须是布尔（缺省视为关闭）。
     if "interactionEnabled" in item and type(item["interactionEnabled"]) is not bool:
         fail()
     # 字号不设上限（9-32 夹紧会把放大后的读数裁掉），只要求为正数。
@@ -740,7 +740,7 @@ def _validate_device_item(ctx: ValidationContext, item: Any, fail, model_type: s
 def _validate_device_extras(ctx: ValidationContext, item: dict, fail, model_type: str = "") -> None:
     """附加控制 + 状态灯：两者都要求先绑设备（``deviceId``）。
 
-    0.7.8 起附加控制**不再有条数上限**：面板大小由用户自己控制，后端只校验每一项。
+    附加控制**不再有条数上限**：面板大小由用户自己控制，后端只校验每一项。
     """
     extras = item.get("extraControls", [])
     status_rules = item.get("statusRules", {})

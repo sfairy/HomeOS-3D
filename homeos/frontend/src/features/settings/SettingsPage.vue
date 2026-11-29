@@ -213,10 +213,6 @@ const settingsSidebarRef = ref(null)
 const settingsMainRef = ref(null)
 const reopenButtonRef = ref(null)
 
-// 画布宽 ≤ 900 时侧栏改为覆盖式抽屉：固定 260px 侧栏会把主内容压到约 130px，
-// 而手动折叠状态来自 localStorage，首次进入窄屏时不会自动收起。
-// 基准必须是画布宽度：用 `matchMedia('(max-width: 900px)')` 读的是窗口宽度，
-// 缩放开启后（1280 窗口 → 1638 画布）会把宽敞的画布误判成紧凑档、无谓地弹抽屉。
 const { isCompact: isCompactSettings } = useCanvasMetrics()
 const compactNavOpen = ref(false)
 

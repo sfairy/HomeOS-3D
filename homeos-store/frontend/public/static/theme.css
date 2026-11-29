@@ -141,8 +141,6 @@
   --hb-danger-soft: var(--hb-alert-soft);
   --hb-danger-line: var(--hb-alert-line);
   --hb-danger-text: var(--hb-alert-text);
-  /* 语义色族的 -rgb 通道。warning 这一枚目前**没有取用点**（success / danger 各有一处
-     若确定不要，就三枚一起删并把各自的取用点改成 -soft / -line。 */
   --hb-warning-rgb: var(--hb-lumen-rgb);
   --hb-warning: var(--hb-lumen);
   --hb-warning-soft: var(--hb-lumen-soft);
@@ -184,8 +182,6 @@
 
   --hb-font: 'Exo 2', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', ui-sans-serif, system-ui, sans-serif;
-  /* 品牌字：站名那一个词（.hb-brand__text strong）。这里原叫 --hb-font-display，
-     变成引用唯一真值（原先那份的 CJK 回退比 canonical 少两族）。 */
   --hb-font-brand: var(--hos-font-brand);
   --hb-font-mono: 'JetBrains Mono', SFMono-Regular, ui-monospace, Consolas, Menlo, monospace;
 
@@ -383,7 +379,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* iOS/手持：fixed 背景易触发合成层重绘闪烁，改为随文档滚动。 */
 @media (hover: none), (pointer: coarse) {
   body {
     background-attachment: scroll;
@@ -1416,8 +1411,6 @@ b {
   background: linear-gradient(90deg, var(--hb-line-soft), var(--hb-line), var(--hb-line-soft));
 }
 
-/* 芯片：中性态是灰，挂 data-tone 后取该色调。用于「包含 / 已购 / 需模块」这类
-   一行内的状态词，替代此前每页各写一遍的胶囊。 */
 .hb-chip {
   display: inline-flex;
   padding: 3px 10px;

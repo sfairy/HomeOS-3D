@@ -9,10 +9,10 @@ import { refreshDecorationLibrary } from './decoration-library'
 import { type StudioControlElement } from '../studio-app-types'
 
 /**
- * 素材库页签模式的只读镜像（0.8.7 的 `vo`）。
+ * 素材库页签模式的只读镜像（`vo`）。
  *
  * 为什么单独一个文件：3D 叠层要按「选中灯具 / 已放置页签 / 灯光分类」决定画不画灯位圆点
- * （0.8.7 `createEditorLightGizmo` 调用方的门控），而页签状态活在 `placed-items-wiring` 的
+ * （`createEditorLightGizmo` 调用方的门控），而页签状态活在 `placed-items-wiring` 的
  * 闭包里。若直接从那边导出读取口，`editor-light-toolbar-options → placed-items-wiring →
  * editor-3d-wiring → editor-light-toolbar-options` 就成环；这里只放一个 WeakMap，
  * 双方都只依赖它，环自然消失。
@@ -34,7 +34,7 @@ export function rememberLibraryMode(appCtx: object, mode: LibraryMode): void {
 }
 
 /**
- * 卡片名称的**横向滚动窗口**（0.8.9 `installLibraryNameScroll`）。
+ * 卡片名称的**横向滚动窗口**（`installLibraryNameScroll`）。
  *
  * 为什么不是省略号：资产卡片的宽度只有一百多像素，中文模型名普遍超过它。
  * 截断让用户无法区分「3D打印机-lite」与「3D打印机」，而卡片又没法加宽
@@ -141,7 +141,7 @@ export function materialSlotGroupView(appCtx: StudioAppContext, materialSlotEntr
 }
 
 /**
- * 显示/隐藏「我的装饰」面板，并在进入时刷新列表。
+ * 显示/隐藏「自定义」面板，并在进入时刷新列表。
  *
  * 面板常驻标记（`#decoration-library`）只切 `hidden`：上传按钮与删除菜单都按固定选择器
  * 绑定过一次，重建节点会让绑定失效。
@@ -168,11 +168,11 @@ function assetGroupCards(assetGroupHeading: StudioControlElement): StudioControl
 }
 
 /**
- * 0.8.7 的模型卡分组**没有折叠**：标题只是分类小标签，卡片始终全部展开
+ * 模型卡分组**没有折叠**：标题只是分类小标签，卡片始终全部展开
  * （上游 HTML 里既没有 `data-asset-expanded`，也没有对应的点击处理）。
  *
  * 这里保留一个空实现，是为了让 `setAssetCategory` 的调用点不必改动，
- * 同时明确「不要再引入手风琴」——曾经做过一版默认全收起，结果素材库看起来是空的。
+ * 同时明确「不要再引入手风琴」：默认全收起会让素材库看起来是空的。
  */
 function resetAssetGroupExpansion(_runtime: StudioAppRuntime): void {
   /* 上游无折叠态，无需重置 */
@@ -208,7 +208,7 @@ export function filterAssetList(runtime: StudioAppRuntime) {
       assetGroupHeading.dataset.assetHeadingCategory !== activeLibraryCategory || groupMatchCount === 0
     for (const groupCard of groupCards) groupCard.hidden = groupCard.dataset.assetMatch !== '1'
   }
-  // 「我的装饰」是动态列表（卡片由 JS 建），不走上面的静态卡片循环，
+  // 「自定义」是动态列表（卡片由 JS 建），不走上面的静态卡片循环，
   // 所以搜索必须在这里额外把装饰也算进「是否有匹配」——否则搜不到时不会提示。
   const decorationMatchCount = filterDecorationCards(librarySearchText)
   runtime.assetSearchEmptyElement &&
@@ -236,7 +236,7 @@ function filterDecorationCards(searchText: string): number {
 }
 
 /**
- * 兼容入口：0.8.7 的分组标题不可点击（没有手风琴），保留导出是为了不打断既有调用点。
+ * 兼容入口：分组标题不可点击（没有手风琴），保留导出是为了不打断既有调用点。
  * 若将来要恢复折叠，请先把 `3d-studio.html` 的对照搭起来，确认用户能接受「默认收起」。
  */
 export function toggleAssetGroup(_runtime: StudioAppRuntime, _assetGroupHeading: StudioControlElement): void {
@@ -269,7 +269,7 @@ export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) 
   }
   ;(runtime.assetGridElement.hidden = selectedAssetCategory === 'light'),
     (runtime.lightAssetRowElement.hidden = selectedAssetCategory !== 'light')
-  // 0.8.9「我的装饰」：动态大类。隐藏静态栅格、显示面板，并在进入时刷新列表
+  // 「自定义」：动态大类。隐藏静态栅格、显示面板，并在进入时刷新列表
   // （列表走服务端，切分类就是最自然的刷新时机，也让上传/删除后的改动可见）。
   syncDecorationPanel(runtime, selectedAssetCategory)
   runtime.appCtx.selectedItem && !runtime.isSelectionAllowed(runtime.appCtx.selectedItem) && runtime.refreshSelection(),

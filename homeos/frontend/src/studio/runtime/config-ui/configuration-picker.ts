@@ -1,13 +1,3 @@
-/**
- * 统一的配置选择器（0.8.1）：
- * 「添加交互对象」「选择设备类别」「关联模型 / 灯组」原来是三套弹窗，口径各异。
- * 0.8.1 把它们收敛成一个可按分组渲染的选择器，选项可以带
- *   - 当前标记（`is-selected`）
- *   - 配置进度（`configurationSummary`）
- *   - 明细行（已配置 / 缺失 / 未配置）
- * 选择动作异步执行，执行期间禁掉所有选项，失败把错误写回弹窗。
- */
-
 import type { ConfigurationProgress } from './configuration-progress'
 
 import { domElement } from '@app/shared/util/dom-factory'
@@ -121,7 +111,7 @@ export interface ConfigurationSegmentedControlOptions {
 }
 
 /**
- * 分段选择（0.8.1 弹窗顶部的「设备类型」）：与 `app.css` 的
+ * 分段选择（弹窗顶部的「设备类型」）：与 `app.css` 的
  * `.navigation-segmented-options` 同一套视觉，但自带字段标题，且不依赖原生 `<select>`
  * 的下拉层。弹窗挂在 `document.body` 上，`.i3d-editor` 作用域规则够不到，
  * 所以样式落在 `runtime.css` 的 `.i3d-picker-*` 上。

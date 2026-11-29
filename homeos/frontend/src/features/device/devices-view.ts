@@ -527,13 +527,6 @@ export function useDevicesView() {
     })
   })
 
-  /**
-   * 选中项的 O(1) 成员判定集合。
-   *
-   * 列表里每一行的 `:selected` 与「全选」判定原先是 `selectedIds.includes(...)`：
-   * 选中 N 行时就是 O(N) × 行数，且选中态一变、`selectedIds` 数组换引用，
-   * 整个可见列表都要重新 patch。用集合把判定降成 O(1)。
-   */
   const selectedIdSet = computed(() => new Set(selectedIds.value))
 
   watch([filtered, activeDomain, query, currentFilter, restPage], () => {

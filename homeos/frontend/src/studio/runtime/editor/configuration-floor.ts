@@ -47,7 +47,7 @@ function toFloorRecords(floors: unknown): ConfigurationFloorRecord[] {
  * 读取「当前」楼层列表：服务端可能已经因为别的窗口保存而多/少了楼层，直接拿编辑器视图里的
  * `metadata.floors` 会让用户选到一个已经消失的楼层。
  *
- * 口径（对齐 0.8.1）：
+ * 口径（对齐）：
  * - `204` → 内容没变，沿用 `metadataFloors`；
  * - `200` → 用响应里的 `scene.floors`（并记下新的 `syncKey` 供下次轮询）；
  * - 超时 / 网络错误 / 非 2xx → 抛错，由调用方决定退回旧列表还是提示。

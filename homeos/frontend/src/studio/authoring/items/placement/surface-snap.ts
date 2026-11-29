@@ -1,14 +1,15 @@
 /**
- * 台面吸附：把物件落到它能站上去的那个支撑面上（0.8.7 `studio-surface-snap.js`）。
+ * 台面吸附：把物件落到它能站上去的那个支撑面上（`studio-surface-snap.js`）。
  *
- * 两张类型表**逐项对齐 0.8.7**（从 `studio-surface-snap.js` 的 `q` / `z` 两个 Set 反解）：
+ * 两张类型表**逐项对齐 **（从 `studio-surface-snap.js` 的 `q` / `z` 两个 Set 反解）：
  * - `SNAPPABLE_TYPES`（65 项）决定「谁能贴到台面上」，拖动松手与属性面板的「贴合台面」
- *   共用这一张；早期只抄了 13 项（只有 `decor-*` 与小电器），于是台灯、音箱、空气炸锅、
- *   植物、投影、游戏机…全都贴不上，用户看到的是一颗没反应的按钮。
- * - `SUPPORT_TYPES`（17 项）决定「谁算支撑面」；早期漏了 `side-table` 与 `kitchen-island`。
+ * 共用这一张：少抄一项，那件家具（台灯、音箱、空气炸锅、植物、投影、游戏机…）就贴不上，
+ * 用户看到的是一颗没反应的按钮。
+ * - `SUPPORT_TYPES`（17 项）决定「谁算支撑面」：漏一项（如 `side-table` / `kitchen-island`）
+ * 就会落到地面而不是台面上。
  *
  * 智能屏是唯一不在表里也能贴的：桌面款必须能摆到柜面 / 餐边柜上，壁挂款则不该落台
- * （0.8.7 的条件是 `type === 'smart-display' && smartDisplayMount !== 'wall'`）。
+ * （条件是 `type === 'smart-display' && smartDisplayMount!== 'wall'`）。
  */
 const SNAPPABLE_TYPES = [
   'soundbar',

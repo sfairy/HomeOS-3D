@@ -77,14 +77,6 @@ function applyPageBackgroundInspector(
   })
 }
 
-/**
- * 清理「已经不再被选中的预览态」，并把对应控件的预览切回 auto。
- *
- * 原来是 4 段逐字重复的 `for + ||` 循环（导航 / 特效 / 图标按钮 / 空调），
- * 抽出来后主调度函数的复杂度不再被这些循环占满，也让「漏清一个」变成不可能。
- *
- * `entries` 是 `[状态表, 是否仍应保留该 id]` 的配对：保留时跳过，否则删除并通知渲染器。
- */
 function sweepStalePreviewStates(
   ctx: CoverMotorInspectorContext,
   keepComponentId: string | undefined,
@@ -283,7 +275,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         ctx.syncRendererSelection()
     },
     onError: ctx.handleOperationError,
-    // 0.8.4：检查并移除失效的 3D 绑定；文档在异步检查期间被改过就放弃写入。
+    // 检查并移除失效的 3D 绑定；文档在异步检查期间被改过就放弃写入。
     onRepairBindings: async () => {
       const repairProjectId = ctx.activeProject?.projectId,
         repairScope = ctx.componentScopeState,
@@ -354,7 +346,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
   const isNavigationButton = createdInstanceConfig?.type === 'panel-frame',
     re2 = ctx.navigationLabelTextInputElement(createdInstanceConfig),
     isGroup = createdInstanceConfig?.type === 'group',
-    // 页面背景（0.8.9）：仪表盘文档组件，检查器与其它 inspector 同级。
+    // 页面背景：仪表盘文档组件，检查器与其它 inspector 同级。
     isPageBackground = createdInstanceConfig?.type === 'page-background'
   sweepStalePreviewStates(ctx, createdInstanceConfig?.id, [
     [ctx.navigationPreviewStateByComponentId, Boolean(re2)],

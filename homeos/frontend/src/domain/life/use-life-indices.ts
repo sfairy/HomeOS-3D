@@ -36,7 +36,6 @@ export function useLifeIndices(entityIdOverride?: MaybeRef<string | undefined>) 
     () => resolvedEid.value,
     (eid) => {
       const wsPush = getWsPushPublicConfig()
-      // 未启用 coldEntityOnDemand 时不主动拉取
       if (!wsPush?.coldEntityOnDemand) return
       const optionalIds = collectOptionalLifeIndexEntityIds(eid).filter(
         (id) => !entitiesStore.getEntity(id) && !isColdFetchMissing(id),

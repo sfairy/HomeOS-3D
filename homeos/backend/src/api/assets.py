@@ -650,7 +650,7 @@ class AssetCatalog:
             self._load_user()
             separator = asset_id.find('/', len('studio3d:'))
             if separator > 0 and self.studio3d_exports_root is not None:
-                # 0.8.1：导出素材除了在目录里登记过，还必须能落到磁盘上的真实文件，
+                # 导出素材除了在目录里登记过，还必须能落到磁盘上的真实文件，
                 # 否则「登记的 id 已经删了、磁盘上还有同名文件」会互相掩护。
                 folder_name, filename = asset_id[len('studio3d:') : separator], asset_id[separator + 1 :]
                 if studio3d_export_file(self.studio3d_exports_root, folder_name, filename) is not None:
@@ -870,7 +870,7 @@ def read_studio3d_export(folder_name: str, filename: str, request: Request, view
     if path is None:
         raise HTTPException(status_code = 404, detail = '导出图片不存在。')
     with request.app.state.database.session_factory() as database:
-        # 导图素材的读取侧校验与「删除 / 覆盖」共用同一份白名单（0.8.1 收敛）。
+        # 导图素材的读取侧校验与「删除 / 覆盖」共用同一份白名单（收敛）。
         require_viewer_asset(database, viewer, f'studio3d:{folder}/{name}')
     return _served_image(path, request)
 

@@ -1,5 +1,5 @@
 /**
- * 3D Studio 编辑精度（0.7.8 `studio-edit-metrics`）。
+ * 3D Studio 编辑精度（`studio-edit-metrics`）。
  *
  * 统一键盘移动步长、吸附取整与不同家具的宽/深/高步进，
  * 避免数值控件出现「0.30000000000000004」这类浮点尾巴。
@@ -73,14 +73,6 @@ export function itemDimensionPolicy(itemType: string, isPlanLabel = false): Item
     heightStep: itemType === 'smart-socket-86' ? 0.001 : itemType === 'rug' ? 0.002 : sizeStep,
   }
 }
-
-/**
- * 数字输入框的步进与显示（0.8.1 `studio-edit-metrics` 新增）。
- *
- * 原生 `input.stepUp()` 在「值为空 / 越界 / step 非法」时**抛异常**，之前这里直接
- * `return false`，用户把输入框清空后再点 ± 就完全没反应。上游改成自己做算术：
- * 空值按 `min`（无 min 时 0）起算，结果夹在 `[min, max]` 内，再格式化回输入框。
- */
 
 /** 记住「显示文本 → 数值」的对应关系；`display` 变了说明用户改过，不能再用缓存值。 */
 const rememberedNumberValues = new WeakMap<object, { value: number; display: string }>()

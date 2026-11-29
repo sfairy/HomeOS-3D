@@ -1,26 +1,3 @@
-"""设备健康概览服务（对齐 ``modules/system/device/health.service.ts``）。
-
-## 统计口径（2026-11 修正）
-
-旧实现把 ``state in ("unavailable", "unknown")`` 都算离线，于是 ``scene`` / ``button`` /
-``select`` 这类**逻辑实体**（HA 里常态就是 ``unknown``）被算成「离线设备」，界面上
-「离线设备 131」下面列的全是场景与按钮 —— 数字和列表都不成立。
-
-现在的口径：
-
-1. **离线只认 ``unavailable``**。这是 HA 表达「集成联系不上实体」的唯一信号；
-   ``unknown`` 是「还没有状态」，对 scene / button / select 是常态，对刚重启的设备也是常态，
-   把它当离线会让数字长期虚高。
-2. **排除逻辑实体**（``NON_DEVICE_DOMAINS``）：场景、脚本、自动化、各类 ``input_*`` 辅助实体、
-   计数器 / 计时器 / 通知 / 标签 / 人 / 太阳 / 天气。它们没有「在不在线」这回事。
-3. **按域给分解**（``by_domain``）：一个总数无法判断「是某个集成整体挂了，还是零星几台」。
-   分解让「传感器 88 · 开关 21 · 灯 12」一眼可读，也让「某域全部掉线」这种信号不被平均掉。
-4. **采样按域轮转**（``SAMPLE_PER_DOMAIN``）：先每个域各取 1 条，不够再从已出现过的域补，
-   避免列表被单一域（如几十个传感器）占满 —— 那恰好是最没信息量的展示。
-
-固件更新沿用 HA 约定：``domain == "update"`` 且 ``state in {on, available}``。
-"""
-
 from __future__ import annotations
 
 from collections import Counter

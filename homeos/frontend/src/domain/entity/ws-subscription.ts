@@ -42,7 +42,6 @@ const DASHBOARD_CORE_DOMAINS = [
   'group',
 ]
 
-/** 仅事件页保留全域订阅；设备页改为可控域白名单，降低传感器爆发时的推送量 */
 function needsFullDomainSubscription(path: string): boolean {
   if (path.startsWith('/events')) return true
   return false

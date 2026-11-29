@@ -450,7 +450,6 @@ export function buildRoomEntityMatchers(
   const presetTokens = roomCatalogIndex(catalog).tokensByRoom.get(roomId) ?? []
   const label = sensorMap[roomId]?.label?.trim()
   if (!label) return [...presetTokens]
-  // 自定义 label 参与去重，与原先「先放静态 token、再 add(label)」的 Set 语义一致。
   const tokens = new Set(presetTokens)
   tokens.add(label.toLowerCase())
   return [...tokens].filter(Boolean)

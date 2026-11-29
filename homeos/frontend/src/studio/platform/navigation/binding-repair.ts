@@ -1,24 +1,3 @@
-/**
- * 失效配置检查与修复（0.8.9 起为「列表 + 逐条操作」）。
- *
- * 复制控件 / 删除模型后，文档里会残留指向已不存在模型的绑定。后端
- * `POST /projects/{id}/binding-check` 返回可移除的失效项；这里负责
- * 「先列清单 → 用户确认 → 再检查一次（防止期间户型已改）→ 返回清理后的文档」。
- *
- * ## 为什么从「一段文本」改成「列表」
- *
- * 0.8.4 的确认框把所有失效项拼成多行文本，用户只能整体接受或整体取消：
- * 既看不出每条属于哪个分组，也没法只处理其中一条。0.8.9 把它拆成两个清单：
- *
- * - **可以应用的修复**：服务端能自动移除的关联，逐条列出 + 「定位控件」；
- * - **需要手动处理**：服务端只能指出问题（例如实体已删但模型还在），
- *   需要用户自己重新选择，文案会告出「打开哪个分组 → 哪个字段」。
- *
- * 分组/字段的文案映射与检查器的折叠组一一对应（`bindingInspectorGroup`
- * 返回的 key 就是 `appendInspectorGroup` 用的 key），否则「打开『设备配置 → …』」
- * 会指向一个不存在的入口。
- */
-
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 
 export interface BindingRepairIssue {
@@ -60,7 +39,7 @@ const INSPECTOR_FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   icon: '图标',
   opacity: '不透明度',
   height: '高度',
-  // 0.8.9 增补：这些字段在「可以应用的修复 / 需要手动处理」里最常出现，
+  // 增补：这些字段在「可以应用的修复 / 需要手动处理」里最常出现，
   // 少一个就会让提示指向一个笼统的「3D 控件设置」，用户找不到入口。
   remark: '备注',
   displayName: '设备显示名',
@@ -87,23 +66,23 @@ const INSPECTOR_FIELD_LABELS: Readonly<Record<string, string>> = Object.freeze({
   windowSash: '窗扇',
   openWindow: '开窗器控制',
   shutter: '开合类',
-  // 0.9.0：门/窗的「控制侧」绑定单独成组，修复提示要说清是开门器而不是门磁。
+  // 门/窗的「控制侧」绑定单独成组，修复提示要说清是开门器而不是门磁。
   doorOpeners: '开门器',
   windows: '窗磁',
   presenceSensors: '人体传感器',
   brokenRelation: '失效关联',
 })
 
-/** 「基础 → 备注」这类两段式路径的固定片（0.8.9 直接写在提示里）。 */
+/** 「基础 → 备注」这类两段式路径的固定片（直接写在提示里）。 */
 const INSPECTOR_LEAF_PATHS: Readonly<Record<string, string>> = Object.freeze({
   basic: '基础',
   remark: '备注',
 })
 
-/** 可被判为「3D 配置无效」的错误码（0.8.9 `isInteraction3dSaveFailure`）。 */
+/** 可被判为「3D 配置无效」的错误码（`isInteraction3dSaveFailure`）。 */
 const INTERACTION3D_SAVE_FAILURE_CODES = Object.freeze(['INTERACTION3D_CONFIG_INVALID', 'STUDIO3D_BINDING_CONFLICT'])
 
-/** 修复对话框与结果行的**全部文案**（0.8.9 `binding-repair.js`）。 */
+/** 修复对话框与结果行的**全部文案**（`binding-repair.js`）。 */
 const REPAIR_COPY = Object.freeze({
   titleRepair: '检查失效配置',
   titleCopy: '待复制控件中有失效配置',
@@ -119,7 +98,7 @@ const REPAIR_COPY = Object.freeze({
   applyHint: '先确认要应用的修复，再按提示处理需要手动修改的设置。',
   removeRelation: '移除这条关联，可在编辑器重新关联模型。',
   recheckSourceChanged: '请核对户型来源后重新检查。',
-  /** 检查入口的说明（0.8.9：在面板里说清「会列出什么」）。 */
+  /** 检查入口的说明（在面板里说清「会列出什么」）。 */
   inspectIntro: '检查会列出这个仪表盘里受影响的 3D 控件、原因和处理办法。',
   /** 结果行（`editor.ts` 的 `.binding-repair-results`）。 */
   resultRepaired: (count: number) => `${count} 项修复，请点击顶部“保存”。`,
@@ -133,7 +112,7 @@ export function repairResultMessage(removedCount: number): string {
 }
 
 /**
- * 保存因「3D 配置无效」失败、而随后的检查又全部通过时的结果行（0.9.0 原文）。
+ * 保存因「3D 配置无效」失败、而随后的检查又全部通过时的结果行（原文）。
  *
  * 与 `repairResultMessage` 的区别：那句说「已经修好了 N 项」，这句说「草稿现在是干净的，
  * 可以直接重试保存」—— 用户此时要做的动作是重按保存，不是再检查一遍。
@@ -157,7 +136,7 @@ export function bindingInspectorGroup(issue: BindingRepairIssue): string | null 
 }
 
 /**
- * 「打开『设备配置 → 配置灯光 → 绑定实体』，重新选择或调整对应设置。」（0.8.9）
+ * 「打开『设备配置 → 配置灯光 → 绑定实体』，重新选择或调整对应设置。」
  *
  * 未知层级的处理：**跳过**而不是猜一个名字 —— 指错入口比不给入口更糟。
  */
@@ -179,7 +158,7 @@ export function configurationRepairHint(path: readonly unknown[] = []): string {
  *
  * 两条判据缺一不可：
  * - 结构化错误码（首选，跨语言稳定）；
- * - `422 + 文案前缀`（老后端没有登记错误码时的兜底，0.8.9 同样保留）。
+ * - `422 + 文案前缀`（老后端没有登记错误码时的兜底，同样保留）。
  */
 export function isInteraction3dSaveFailure(error: any): boolean {
   if (!error) return false
@@ -196,7 +175,7 @@ function issueLine(issue: BindingRepairIssue): string {
  * 合并两处失效项清单并去重。
  *
  * 后端在 `issues` 之外还提供 `configurationIssues`（同一份清单的两种叫法，
- * 老前端读前者、0.8.9 读后者）。取并集是为了「有失效项却显示为 0」不会发生；
+ * 老前端读前者、读后者）。取并集是为了「有失效项却显示为 0」不会发生；
  * 去重按内容比较 —— 同一项在两个字段里出现时不该列两遍。
  */
 function collectRepairIssues(response: {
@@ -317,7 +296,7 @@ function createRepairDialog({
  * 渲染失效项列表对话框，返回用户是否确认修复。
  *
  * 为什么不用 `shellConfirm`：那个入口只吃字符串，无法给每条失效项挂「定位控件」。
- * 这里自建与 0.8.9 同名的标记（`.binding-repair-dialog` / `.binding-repair-results`
+ * 这里自建与同名的标记（`.binding-repair-dialog` / `.binding-repair-results`
  * / `.binding-repair-list`），样式在 `app.css`；只用 `shellConfirm` 作为
  * 「拿不到 DOM」环境（例如单测）的降级路径。
  */
@@ -399,7 +378,7 @@ export function createBindingRepair({
     try {
       const firstCheck = await checkBindings()
       if (!isStillCurrent()) return null
-      // 0.8.9：`issues` 与 `configurationIssues` 是同一份清单的两种叫法（老前端读前者）。
+      // `issues` 与 `configurationIssues` 是同一份清单的两种叫法（老前端读前者）。
       const issues = collectRepairIssues(firstCheck)
       if (!issues.length) return firstCheck
       if (!(await confirm(issues, { mode, signal, locate })) || !isStillCurrent()) return null

@@ -1,7 +1,4 @@
 /* 合并自：安防域样式 */
-/* token 真源在 kernel/ui/app-premium-tokens.css（--set-* / --premium-* 都在那里）。
-   此前引的是 settings 域私有的 settings-tokens.css，而它本身只是转引同一个文件 —— 
-   安防用到的变量一个都不在它里面，属于跨域深引用 + 多余一跳。 */
 @import "@/kernel/ui/app-premium-tokens.css";
 
 /* ── security-layout.css ── */
@@ -587,7 +584,6 @@
   color: rgba(255, 255, 255, 0.94);
 }
 
-/* 标题前的盾牌徽标：替代原先与标题重复的「安防区域」小标题 */
 .sov-zones__title-icon {
   display: inline-flex;
   align-items: center;
@@ -679,10 +675,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
-/* 侧栏 Tab：与全站其它页面一样做成「分段胶囊」。
- * 原先 12px/12px 的圆角上半截 + 透明下边框，视觉上像两个被切开的标签页，
- * 和下方扁平列表拼在一起出现一条多余的分隔线；改成内嵌胶囊组后，
- * 激活态用主色高亮，不再需要靠边框去接列表。 */
 .sov-sidebar__tabs {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -776,9 +768,6 @@
   gap: 8px;
 }
 
-/* 搜索 + 分组切换同排（窄栏里省下原先独立的一整行）。
- * 允许换行是必要的退化路径：侧栏压到 240px 时「搜索 + 按类型 + 按区域」放不下，
- * 宁可回退成两行，也不把输入框挤成 60px 宽。 */
 .sov-sensor-toolbar__row {
   display: flex;
   flex-wrap: wrap;
@@ -903,7 +892,7 @@
     transform 0.12s;
 }
 
-/* 悬停只用底色/描边提示：原先的 translateX(2px) 会让列表在指针移动时左右抖动，
+/* 悬停只用底色/描边提示，别加 translateX：会让列表在指针移动时左右抖动，
  * 并在 overflow-y:auto 的滚动容器里额外制造横向溢出。 */
 .sov-sensor-card:hover {
   background: var(--hos-bg-tint-1);
@@ -1165,8 +1154,8 @@
 /* ── 总览仪表盘 sec-dash ── */
 /* 外层 .security-hub__panel-body 已经有 12px 内边距，这里只补 4px 就够
  * （合计 16px），与面板工具栏 14px、卡片 12px 内边距落在同一节奏上。
- * 之前是 20px + 12px = 32px：总览内容比上方 Tab 往右缩进近 20px，
- * 同一面板里两套边线对不齐，也白白吃掉左右各 16px 的卡片宽度。 */
+ * 别把这里改回 20px（+ 12px = 32px）：总览内容会比上方 Tab 往右缩进近 20px，
+ * 同一面板里两套边线对不齐，还白白吃掉左右各 16px 的卡片宽度。 */
 .sec-dash {
   flex: 1;
   min-height: 0;
@@ -1688,8 +1677,6 @@
 
 .sec-dash-status-meta--warn {
   color: var(--hos-color-warning-text);
-  /* 这句提示原先允许换行：状态卡最宽 220px，中文长句会折成 3 行，
-     把整条指挥栏顶高约 20px。改为单行省略，完整文案走 title 提示。 */
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2087,8 +2074,7 @@
 }
 
 /* 分页网格的实际定义在 styles/audit-log-panel.css（scoped，随 AuditLogPanel 一起加载）。
- * 这里原先有一份逐字重复的副本，两处各自改一半就会互相覆盖 —— 已删除，只保留
- * 非分页时的兜底尺寸。 */
+ * 这里不要再写第二份：两处各自改一半就会互相覆盖。本文件只保留非分页时的兜底尺寸。 */
 .sec-dash-audit-list.sec-dash-audit-list--paged {
   max-height: none !important;
   height: 100% !important;
@@ -2447,9 +2433,6 @@
   z-index: 1;
 }
 
-/* 统计条：数值与标签同排成 KPI 胶囊。
- * 原先 4 张高卡片（数值上、标签下）吃掉约 66px 高度，把区域卡片挤到看不见；
- * 改为单行后同宽信息只占约 38px，省下的高度直接还给区域卡片列表。 */
 .szm-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
@@ -2927,9 +2910,6 @@
   }
 }
 
-/*
- * 窄屏：先收窄侧栏；≤900 时 LAY-02 改为单列堆叠，避免主区被压到不可用。
- */
 @container hos-canvas (max-width: 1280px) {
   .sov-workspace {
     grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);

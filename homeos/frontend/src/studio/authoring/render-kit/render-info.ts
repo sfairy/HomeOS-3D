@@ -1,6 +1,5 @@
 type RenderInfoLike = { calls: number; triangles: number; lines: number }
 
-/** 上一次写进 data-* 的数值；初值 -1 保证第一帧必写。 */
 export type RenderInfoSnapshot = RenderInfoLike
 
 export function createRenderInfoSnapshot(): RenderInfoSnapshot {

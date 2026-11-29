@@ -388,7 +388,6 @@ const FAMILY_TOKEN_ROLES: Readonly<Record<string, Readonly<Record<string, string
     bowl: 'petBowl',
     litter: 'litter',
     wood: 'rackWood',
-    /** 宠物烘干箱 / 喂食器的内腔与干粮：以前这两个 token 落到 `body`，最终塌成兜底灰。 */
     inside: 'interior',
     food: 'petFood',
   },
@@ -547,7 +546,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
 
   /* ── 卧室 ────────────────────────────────────────────────────── */
   'round-double-bed': { body: 'frame', dark: 'base', light: 'mattress', soft: 'upholstery', accent: 'leg' },
-  /* 0.7.9 圆孔高架床：`frame` 是床架、`edge` 是床沿包边、`mattress`/`linen` 是床垫与床品。 */
+  /* 圆孔高架床：`frame` 是床架、`edge` 是床沿包边、`mattress`/`linen` 是床垫与床品。 */
   'loft-bed-circle': { frame: 'frame', edge: 'trim', mattress: 'mattress', linen: 'linen' },
   'bed-end-bench': { soft: 'upholstery', body: 'frame' },
   'bed-storage-chest': { body: 'carcass', soft: 'lid', dark: 'base', accent: 'handle' },
@@ -560,10 +559,10 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'wall-coat-hooks': { body: 'rackWood', dark: 'handle' },
   'folding-screen': { body: 'panelSlat', soft: 'frame', accent: 'panelSlat' },
   suitcase: { body: 'shell', dark: 'base', soft: 'handle', light: 'trim' },
-  /* 0.7.9 玄关两款：到顶柜的 `light` 是柜内灯带，拱形台的 `leaf` 是盆栽叶。 */
+  /* 玄关两款：到顶柜的 `light` 是柜内灯带，拱形台的 `leaf` 是盆栽叶。 */
   'entryway-niche-cabinet': { body: 'carcass', niche: 'interior', light: 'glow', door: 'cabinetDoor' },
   'arched-glass-console': { body: 'carcass', glass: 'glass', trim: 'trim', leaf: 'foliage' },
-  /* 0.7.9 双列开放衣柜：`back` 是背板、`drawer` 是底部抽屉。 */
+  /* 双列开放衣柜：`back` 是背板、`drawer` 是底部抽屉。 */
   'double-open-wardrobe': { back: 'carcass', body: 'carcass', trim: 'trim', drawer: 'drawer' },
 
   /* ── 摆件 ────────────────────────────────────────────────────── */
@@ -624,7 +623,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'yoga-set': { soft: 'pad', accent: 'grip', light: 'pad', dark: 'grip' },
   'round-rug': { border: 'rugBorder', inset: 'rugPile', body: 'rugPile' },
   'storage-box': { body: 'carcass', detail: 'shelf', lid: 'cabinetDoor' },
-  /* 0.7.9 管线机变体：`panel` 是出水面板、`display` 是触控屏。 */
+  /* 管线机变体：`panel` 是出水面板、`display` 是触控屏。 */
   'rectangular-pipeline-dispenser': { body: 'shell', panel: 'panel', trim: 'trim', display: 'display' },
 
   /* ── 2026-10 材质审计补登记（原本塌成家族兜底 `body`） ─────────────
@@ -636,7 +635,7 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   'bar-stool': { detail: 'metal' },
   'ceiling-fan': { blade: 'wood' },
   /**
-   * 0.8.0 排气扇：五槽材质名直写构件（`exhaust-fan-shell` / `-edge` / `-bore` / `-blade` /
+   * 排气扇：五槽材质名直写构件（`exhaust-fan-shell` / `-edge` / `-bore` / `-blade` /
    * `-fastener`），GLB 根节点 `extras.paletteRoles` 也是这五个键。这五个词都不在尾词词表里，
    * 不登记就会整件塌成 `body`（外壳色）。角色配方见 `MODEL_ROLE_RECIPE_OVERRIDES["exhaust-fan"]`。
    */
@@ -760,17 +759,6 @@ const MODEL_MATERIAL_ROLE_SEMANTIC: Readonly<Record<string, Readonly<Record<stri
     '*5': 'lit',
     '[color_008]1': 'base',
   },
-  /**
-   * 庭院植物（2026-10-24 形态重建）：15 款共用 `garden-<id>-garden-*` 六个槽位名。
-   *
-   * 家族 token 表把 `base` 读成 **花箱 / 基座**（`planter`，米色陶瓷），所以旧版乔木的
-   * 树干、竹丛的竹秆在运行时都是陶瓷色；`light` 读到 `grassTuft`（草簇），用在树冠上
-   * 语义也不对（`foliageLight` 才是受光叶）。重建后按真实构件逐条覆盖：
-   * - 乔木 / 竹：`base` = 树干(`trunk`) / 老秆(`branch`)；
-   * - `light` = 受光叶(`foliageLight`)；乔木 / 灌木的 `dark` = 枝(`branch`)；
-   * - 绿篱与地被的 `dark` 仍是土带(`soil`)，`accent` 只给花 / 干花穗用。
-   * 只覆盖角色，不改材质名 —— 名下有 30 处按名取色的运行期分支，改名会静默掉色。
-   */
   'garden-tree': {
     'garden-tree-garden-base': 'trunk',
     'garden-tree-garden-light': 'foliageLight',

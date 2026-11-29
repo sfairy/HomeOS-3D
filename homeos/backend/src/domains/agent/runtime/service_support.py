@@ -148,11 +148,6 @@ def _trim_messages(messages: list[LlmMessage], budget: int) -> list[LlmMessage]:
 
 
 def _select_prior_history(history: list[dict[str, Any]]) -> list[dict[str, str]]:
-    """按字符预算从新到旧选取历史（替代固定「最近 16 条」）。
-
-    条数与实际上下文长度无关：16 条长指令同样会撑爆 prompt。这里改成先单条限长，
-    再从最新往旧累计，累计到预算用尽即停，最多 ``MAX_HISTORY_MESSAGES`` 条。
-    """
     picked: list[dict[str, str]] = []
     budget = MAX_HISTORY_PROMPT_CHARS
     for turn in reversed(history or []):

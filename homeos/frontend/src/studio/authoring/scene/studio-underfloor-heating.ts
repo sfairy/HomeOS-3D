@@ -1,5 +1,5 @@
 /**
- * 地暖盘管的**铺设路径**（0.8.9 `studio-underfloor-heating.js`）。
+ * 地暖盘管的**铺设路径**（`studio-underfloor-heating.js`）。
  *
  * 公告：「壁挂炉制热时可显示当前楼层地暖盘管」。这里只算**路径**（一串折线），
  * 管子半径 / 材质 / 是否显示由上层决定 —— 几何算错的表现是管子穿墙或盘不成蛇形，
@@ -13,7 +13,7 @@
  * ## 两条硬约束
  *
  * 1. **只在分区内部布管**：每条横线要按分区的实际轮廓裁剪；直接铺满包围盒会在
- *    异形房间（L 形、带斜角）里把管子铺到房外。
+ * 异形房间（L 形、带斜角）里把管子铺到房外。
  * 2. **必须留边距**：管子离墙 0.15m 左右，否则渲染时管壁会穿过墙体。
  *
  * 裁剪用「按 y 求环的横向区间」：把轮廓与水平线求交，取区间中点判定内/外，
@@ -163,7 +163,7 @@ export function shouldShowUnderfloorHeating(options: {
 }
 
 /**
- * 地暖盘管的完整构造（0.8.9 `createUnderfloorHeating`）。
+ * 地暖盘管的完整构造（`createUnderfloorHeating`）。
  *
  * 本项目把「算路径」与「建 three 对象」拆开：这里只返回路径集合与是否显示，
  * `LineSegments` 的构造在 `scene-build/floor-region-visuals.ts`。分离后

@@ -81,21 +81,6 @@ def browser_origin_allowed(
     websocket: bool = False,
     public_report: bool = False,
 ) -> bool:
-    """统一的浏览器来源判定（HTTP 写操作 / WebSocket 握手 / 匿名上报共用）。
-
-    ``connection`` 允许 ``Request`` 或 ``WebSocket``：本函数只读 ``headers``、
-    ``url.scheme`` 与 ``app.state.settings``，这两个类都有（Starlette 的 ``HTTPConnection``
-    就是它们的公共基类）。原先只标 ``Request``，于是 WS 握手那条调用点必然被类型检查判成
-    不兼容 —— 运行时一直是对的，错的只是标注。
-
-    判据按强度递进：
-
-    1. ``Sec-Fetch-Site`` 存在且不是 ``same-origin`` → 直接拒绝（浏览器自己算的，跨站伪造不了）；
-    2. 取 ``Origin``（WS 必带；匿名上报允许只带 ``Referer``）；
-    3. 无任何来源头 → 脚本 / 测试客户端放行，但**匿名上报与 WS 必须带**；
-    4. 主机名等于本次请求的 ``Host`` → 同源，放行（覆盖反代把端口摘掉的部署）；
-    5. 否则要求 ``(scheme, host, port)`` 命中配置的额外来源 / 白名单 / ``APP_BASE_URL``。
-    """
     site = (connection.headers.get("sec-fetch-site") or "").strip().lower()
     if site and site != "same-origin":
         return False
@@ -142,23 +127,6 @@ def require_same_origin_write(request: Request) -> None:
 
 
 def browser_origin(request: Request) -> str:
-    """浏览器**正在用**的站点来源 ``scheme://host[:port]``；判不出来时返回空串。
-
-    取值顺序变了，原因是这套系统同时有三个入口（局域网 HTTP、内置自签 HTTPS、公网域名），
-    而 ``APP_BASE_URL`` 只能描述其中一个。原来的「配置值优先」会让局域网用户拿到的商店
-    入口是公网域名 —— 穿透抖一下或离线时，明明同机的 ``:8802`` 就在旁边却点不开。
-
-    所以：
-
-    1. 请求的 ``Host`` 浏览器**可能**用（IP / 带点域名）→ 就用它 —— 这是用户此刻真实
-       在用的那个地址，也是唯一能保证「点了就能打开」的那个；
-    2. ``Host`` 只是容器内部名（反代没透传 ``Host`` 时会变成 ``homeos`` / ``127.0.0.1``）
-       → 退回 ``APP_BASE_URL``；
-    3. 两者都没有 → 空串。
-
-    这个值只用于**拼给浏览器打开的绝对地址**（商店入口），不参与安全判定 —— 来源校验在
-    :func:`require_same_origin_write` 里另有更严格的判据。
-    """
     state = getattr(getattr(request, "app", None), "state", None)
     configured = str(getattr(getattr(state, "settings", None), "app_base_url", "") or "").strip()
     host = request.headers.get("host", "").strip()

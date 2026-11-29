@@ -1,14 +1,3 @@
-/**
- * 展示页引导脚本（`/`、`/display/:projectId`、`/homeos/:name`）。
- *
- * 由 `DisplayView.vue` 在 `onMounted` 调 `bootDisplay()`、`onBeforeUnmount` 调 `teardownDisplay()`。
- * 视图现在是 shell 内的路由，会被反复进出，
- * 因此 DOM 契约查询、宿主判定（整屏 vs 嵌入总览）、全局状态都在 boot 时重建，监听/定时器/观察者
- * 与 `PanelRenderer` 在 teardown 时回收。
- *
- * 引导体保持逐行结构（未重新缩进）；顶层状态改为 boot 局部，匿名处理器提为具名
- * （否则 `removeEventListener` 无法命中）。
- */
 import { PanelRenderer } from '../renderer/panel-renderer'
 import { componentFamiliesForDocument, ensureRegistryComponents } from '../renderer/registry/index'
 import type { DomControl } from '@app/shared/util/dom-control'
@@ -20,7 +9,7 @@ import {
 } from '@/kernel/dashboard/shared-sidebar-background'
 
 /**
- * iPhone 主屏 PWA 的画布高度校正（0.8.8 `display.js` 的 `Y()`）。
+ * iPhone 主屏 PWA 的画布高度校正（`display.js` 的 `Y`）。
  *
  * 返回 `0` 表示「不需要校正」；返回正数表示应当使用的高度（= `screen.height`）。
  *
@@ -31,7 +20,7 @@ import {
  * - 横竖屏方向与 `screen` 一致，且宽度也对得上（否则说明取到的不是全屏尺寸）；
  * - 当前焦点不是输入框（聚焦输入时 iOS 会顶起视口，此时对齐会锁死错误高度）；
  * - `screen.height - 视口高度` 恰好等于底部安全区，或 `documentElement.clientHeight`
- *   已经等于 `screen.height`（两种都说明「差的那一截」就是被裁掉的部分）。
+ * 已经等于 `screen.height`（两种都说明「差的那一截」就是被裁掉的部分）。
  */
 export function iphoneStandaloneDisplayHeight(
   viewportWidth: number,
@@ -88,11 +77,6 @@ function syncAppleDisplaySurface(boardConfig: any, env = window) {
     documentNode.querySelector('meta[name="theme-color"]')?.setAttribute('content', surfaceColor)
 }
 
-/**
- * iPad 主屏 PWA：状态栏改为 `default`，独立运行时给 html 加 `ipad-pwa-display`，
- * 让画布固定铺满并贴底（样式见 display.css）。HomeOS 原生壳与 iframe 内不处理。
- * 返回撤销函数：展示页是 shell 内的路由，离开时要还原 meta 与 class。
- */
 function syncIpadPwaDisplay(env = window): (() => void) | null {
   const nav = env.navigator,
     agent = nav.userAgent || '',
@@ -132,7 +116,7 @@ function joinAssetsVersion(versionSource: AssetsVersionSource | null | undefined
 }
 
 /**
- * 解析本轮要用的素材版本键（0.8.9 `display.js` 的 `display_assets=1` 消费方式）。
+ * 解析本轮要用的素材版本键（`display.js` 的 `display_assets=1` 消费方式）。
  *
  * 优先用 `/projects/{id}/revision?display_assets=1` 随 revision 一起下发的 `assetVersions`：
  * 中控不加载编辑器，却也必须在**同一次轮询**里知道素材有没有换过，否则每次都要多开
@@ -246,7 +230,7 @@ export function bootDisplay(): void {
     return { widthPx, heightPx }
   }
   /**
-   * iPhone 主屏（standalone）的高度校正（0.8.8）。
+   * iPhone 主屏（standalone）的高度校正。
    *
    * `100vh` 比真实屏幕矮一截（底部工具栏/圆角区域被算进视觉视口），画布底部与导航会被裁掉。
    * 命中时返回 `screen.height` 并写进 CSS 变量，让 `html, body` 的高度一起跟上。
@@ -440,7 +424,7 @@ export function bootDisplay(): void {
       })()
         .catch((catalogError: unknown) => {
           /*
-           * 0.9.0：来源变化要单独解释。
+           * 来源变化要单独解释。
            *
            * 换 HA 之后，仍在路上的旧来源响应会以 `HA_SOURCE_CHANGED` 失败；此时
            * 「设备目录刷新失败」会让用户以为网络坏了。其余错误继续静默（由下一次
@@ -471,7 +455,7 @@ export function bootDisplay(): void {
         entity.originalName || '',
         entity.status || '',
         entity.disabledBy || '',
-        // 显示精度会影响实体名后缀与面板数值（0.7.9 F2），改了要重推目录。
+        // 显示精度会影响实体名后缀与面板数值（F2），改了要重推目录。
         entity.displayPrecision ?? '',
         entity.suggestedDisplayPrecision ?? '',
       ]),
@@ -490,7 +474,7 @@ export function bootDisplay(): void {
   function pushCatalogToRenderer() {
     if (!panelRenderer) return
     const catalogFingerprint = buildCatalogFingerprint(),
-      // 0.9.0：来源标识参与指纹 —— 换 HA 后即使实体逐条相同，也必须重推一次，
+      // 来源标识参与指纹 —— 换 HA 后即使实体逐条相同，也必须重推一次，
       // 否则渲染端会继续用旧来源的 device_id 解析设备（表现为「设备错位」）。
       catalogSource = String(entityRecords.find?.((entityRecord: any) => entityRecord?.haSource)?.haSource || '')
     catalogFingerprint + '\u0000' + catalogSource !== lastCatalogFingerprint &&
@@ -558,7 +542,7 @@ export function bootDisplay(): void {
             hasAssetsChange = loadedAssetsVersion !== assetsVersion
           if (panelRenderer) {
             // `display_assets=1`：中控不加载编辑器，但仍要在**同一次轮询**里知道
-            // 「内置/用户素材有没有换过」（0.8.9 display.js 的消费方式）。缺这个参数
+            // 「内置/用户素材有没有换过」（display.js 的消费方式）。缺这个参数
             // 时每次都要多开一条 `/assets/version` 请求。
             if (
               ((revisionResponse = await apiRequest(
@@ -671,10 +655,6 @@ export function bootDisplay(): void {
     window.HomeOSLog?.error!(displayError, {
       phase: 'display-refresh',
     })!
-    // 「总览尚无任何仪表盘」是全新安装的正常空状态，不是故障：
-    // 走整屏失败 splash 会连 MainLayout 的顶栏/侧边栏/页脚一起盖住，而此时提示文案
-    // 恰恰要求用户去「设置 → 布局」—— 导航被挡住就成了死循环。这里改为收起 splash、
-    // 放行外壳，把引导文案落到内容区，用户即可正常使用导航去创建仪表盘。
     if (displayError?.code === 'NO_DASHBOARD') {
       panelRenderer?.destroy(), (panelRenderer = null), (lastRevision = null)
       window.HomeOSDisplayBoot?.reveal!()!

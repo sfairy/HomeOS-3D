@@ -1,39 +1,4 @@
 #!/usr/bin/env python3
-"""内置字体瘦身：把随包分发的 TTF 无损转成 WOFF2，并校验 catalog 与实际文件一致。
-
-## 为什么做
-
-``homeos/assets-default/fonts`` 里三款中文字体合计 52MB（``lxgw-wenkai.ttf`` 25MB、
-``noto-sans-sc.ttf`` 17MB、``source-han-serif.woff2`` 9.9MB），而仪表盘选定字体后由前端
-``FontFace`` 直接下载整个文件（``studio/app/shared/dashboard-fonts.ts``，20s 超时）。慢网
-下这就是「选了字体但没生效」——超时回退系统字。
-
-WOFF2 是**同字形集**的 Brotli 压缩容器：转换不做子集化，字形数、cmap、hmtx、变体轴全部
-保持不变，因此没有任何视觉风险（对比「按字频裁剪字形」，那种做法遇到生僻字会掉成豆腐块）。
-实测中文字体可压到原来的 40%–50%。
-
-## 为什么不引入子集化
-
-子集化要决定「保留哪些字」，而仪表盘字体用于**用户自定义名称**，字符集不可预知。
-按常用字裁剪在真实家庭里一定会漏字（姓名、地名、品牌名），掉字比慢更糟。分片
-（``unicode-range`` 拆多个文件）能同时兼顾，但需要前端按字符动态加载，属于行为改动，
-不在「不降低现有功能」的范围内。这里只做无损压缩。
-
-## 用法（仓库根）
-
-```bash
-# 1) 转换 + 回写 catalog（需要 fonttools + brotli，仅开发期）
-.venv-store/bin/python -m pip install fonttools brotli
-node ops/lib/py.mjs ops/scripts/compress-default-fonts.py --write
-
-# 2) 只校验（不需要 fonttools；CI / 门禁用这一条）
-node ops/lib/py.mjs ops/scripts/compress-default-fonts.py --check
-```
-
-``--check`` 断言三件事：catalog 里每个 ``file`` 都存在、``size`` 与实际字节一致、
-``sha256`` 与实际内容一致。这样「换了文件忘了改 catalog」会立刻红灯，而不是等到
-浏览器按 ``?v=<sha256>`` 拉到旧缓存。
-"""
 
 from __future__ import annotations
 

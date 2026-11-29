@@ -1,14 +1,3 @@
-/**
- * 组件注册表编排：只决定「注册哪些族、每族从哪个 chunk 来」，各族渲染实现放在
- * `components/<family>.ts`。
- *
- * 为什么族不做静态 import：`register-all` 原先是一个 1,027 行的单体，所有面板渲染器都被
- * 打进入口/stage 的首屏依赖图，即使当前项目一个面板都没用。改成 `familyLoaders` 之后，
- * 每个族单独成 chunk，由 `loadComponentFamilies()` 并发拉取；`registry/index.ts` 顶层
- * 等待就绪，因此渲染路径依然是「同步取已注册渲染器」，不会出现「控件尚未实现」的闪帧。
- *
- * 注意：加载失败的族必须抛出而不是静默跳过 —— 静默会让面板变成占位框且没有任何线索。
- */
 import { registerImageComponent } from './image'
 import { registerFloorplanAutoDiagramComponent } from './floorplan-auto-diagram'
 import { registerPanelFrameComponent } from './panel-frame'

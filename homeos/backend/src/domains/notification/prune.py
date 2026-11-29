@@ -84,8 +84,6 @@ class NotificationPruneHelper:
         batch = PRUNE_BATCH_SIZE
         total_deleted = 0
         with self._session_factory() as session:
-            # 只在轮次开始时 count 一次：旧实现每删一批就重新 COUNT 全表，
-            # 而且每批单独 commit（N 次 fsync）。整轮删完最后统一提交即可。
             count = int(session.execute(select(func.count()).select_from(Notification)).scalar() or 0)
             excess = count - maximum
             if excess <= 0:

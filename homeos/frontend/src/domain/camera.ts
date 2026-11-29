@@ -2,21 +2,6 @@ import type HlsJs from 'hls.js'
 import { onUnmounted, ref, watch, type Ref } from 'vue'
 import { logger } from '@/kernel/core/logger'
 
-/**
- * hls.js 经典脚本按需加载器。
- *
- * 背景：展示页/编辑器原先在引导阶段无条件 `await` 整份 hls.js 脚本，即使页面上没有任何
- * 摄像头组件也要下载、解析并执行。现在把「脚本就位」推迟到第一次真正需要 HLS 时
- * （`ensureHls`）；页面文档确实含 HLS 摄像头组件时，由 `prewarmCameraMedia` 触发空闲预取
- * （`prefetchHlsOnIdle`），因此无摄像头页面完全不请求该脚本，有摄像头的页面仍能在首帧前拿到播放器。
- *
- * 约定：
- * - 模块级单例 Promise：并发调用只注入一次 <script>，成功后直接返回 window.Hls。
- * - 失败不缓存（loadPromise 置空），网络恢复后下一次调用可重试。
- * - 已由历史路径注入过同版本脚本标签时复用该标签，不重复插入。
- * - 加载器只负责「脚本可用」；播放、降级、卸载由调用方（camera-media / useCameraMediaTransport）负责。
- */
-
 export type HlsCtor = typeof HlsJs
 
 /**
@@ -25,7 +10,7 @@ export type HlsCtor = typeof HlsJs
  */
 const HLS_SCRIPT_SRC = '/static/vendor/hls.js/1.7.4/hls.light.min.js'
 /**
- * 0.8.4：Safari / iOS 原生就能播 m3u8。命中时**完全不要**下载 hls.js ——
+ * Safari / iOS 原生就能播 m3u8。命中时**完全不要**下载 hls.js ——
  * 上游是 `window.Hls || video.canPlayType(mime)` 先行短路，这里把这一步单独导出，
  * 让 `camera-media` 直接把流地址交给 `<video src>`，失败文案才统一成播放器加载失败。
  */
@@ -174,9 +159,9 @@ export function prefetchHlsOnIdle(): void {
 }
 
 /**
- * MSE（MediaSource）编解码串的兼容归一化（0.8.8 `renderer/registry.js` 的 `wt()`）。
+ * MSE（MediaSource）编解码串的兼容归一化（`renderer/registry.js` 的 `wt`）。
  *
- * 背景：Safari 的 `isTypeSupported()` 只认 FLAC 的规范写法 `fLaC`，而 go2rtc / HLS 的
+ * 背景：Safari 的 `isTypeSupported` 只认 FLAC 的规范写法 `fLaC`，而 go2rtc / HLS 的
  * 清单里给的是小写 `flac`。直接用原串探测会被判成「不支持」，表现为**带 FLAC 音轨的
  * 摄像头在 Safari 上永远开不了声音**（视频本身照常，因为视频编解码串没问题）。
  *
@@ -215,19 +200,19 @@ export function supportedMseCodecType(isTypeSupported: (mediaType: string) => bo
 /**
  * go2rtc MSE（fMP4 + MediaSource）传输，Vue 与 Studio 共用一份实现。
  *
- * 与 HA Bridge 0.7.6 发布包的 `registry.js` 协议逐条对齐：
+ * 与 HA Bridge 发布包的 `registry.js` 协议逐条对齐：
  * - 信令是**服务端**拼的：前端只上报 projectId/componentId/cameraId，地址由 `/api/v1/go2rtc/ws`
- *   从已保存的配置里取（Studio 查仪表盘文档，Vue 安防页查布局方案），前端这份
- *   `normalizeGo2rtcTarget` 只负责把用户填的 `stream.html?src=…` 转成那条同源 WebSocket
- *   （真正的白名单校验在后端）。
+ * 从已保存的配置里取（Studio 查仪表盘文档，Vue 安防页查布局方案），前端这份
+ * `normalizeGo2rtcTarget` 只负责把用户填的 `stream.html?src=…` 转成那条同源 WebSocket
+ * （真正的白名单校验在后端）。
  * - 首帧必须发 `{type:'mse', value:'<编解码串>'}`，编解码串按 `isTypeSupported` 过滤。
  * - 缓冲治理：落后 >3s 跳到 `buffered.end - 0.3`；跨度 >12s 从头部 `remove` 到 `end - 10`；
- *   待写入队列上限 8MiB，超了直接重连。
+ * 待写入队列上限 8MiB，超了直接重连。
  * - 断线退避 3000ms → 30000ms；关闭码 `{4400,4401,4403}` 是终态不再重连，
- *   其中 4401/4403 额外提示“请检查登录、授权及已保存的摄像头配置”。
+ * 其中 4401/4403 额外提示“请检查登录、授权及已保存的摄像头配置”。
  * - 画面停滞看门狗：每 5s 采样 `currentTime`，连续 3 次不动即重连。
  * - `{type:'error'}` 直接把中继给的原因透传给用户（后端已把地址打码成 `[视频源]`），
- *   末尾补“（正在重连）”；`fail` 缺省文案是“摄像头连接中断，正在重连”。
+ * 末尾补“（正在重连）”；`fail` 缺省文案是“摄像头连接中断，正在重连”。
  *
  * Studio 侧由 `studio/app/renderer/registry/camera-media.ts` 继续导出复用，避免两份协议漂移。
  */

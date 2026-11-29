@@ -67,16 +67,6 @@ const CONTEXT_LOST_FATAL_TEXT = '3D 图形上下文已丢失且未能自动恢�
 /** `#webgl-message` 节点缺失（或文案被清空）时的兜底：恢复后别把提示留成空白。 */
 const CONTEXT_LOST_FALLBACK_TEXT = '当前浏览器无法创建 3D 画面。'
 
-/**
- * 编辑器里给「上下文丢失」一个可见出口。
- *
- * 此前编辑器只在丢失时上报 RUM，画布就那样定住：GPU 进程崩过之后浏览器未必还能恢复
- * （Edge 连续崩溃后会用 `--use-gl=disabled` 重启 GPU 进程，`webglcontextrestored` 永远不来），
- * 用户看到的是「点什么都没反应 + 3D 定格」。这里复用初始化失败那块 `#webgl-message`：
- * 先提示正在恢复，超时仍未恢复就明确让人刷新。
- *
- * 嵌入舞台不在这里显示：宿主的 `applyStageGpuHint` 已有同名提示，两条叠在一起更乱。
- */
 function createContextLostHint(runtime: StudioAppRuntime, ownerDocument: Document) {
   let recoveryTimer: number | null = null
   let isShown = false
@@ -404,7 +394,7 @@ export function endStudioGesture(runtime: StudioAppRuntime) {
     }, 120))
 }
 
-/** 效果缓存可用性：与 0.7.8 `ng()` 同一判定集（渲染冲突时一律退回整帧）。 */
+/** 效果缓存可用性：与 `ng` 同一判定集（渲染冲突时一律退回整帧）。 */
 export function isEffectCacheReady(runtime: StudioAppRuntime) {
   return (
     !!runtime.effectCache &&
@@ -567,7 +557,7 @@ function disposeRenderLoopSubsystems(subsystems: ({ dispose?: () => void } | nul
 /**
  * 本次渲染循环的显式回收入口（幂等）。
  *
- * SPA 内路由切换不会触发 `pagehide`，而四个渲染子系统原先只在 `pagehide` 上 dispose：
+ * SPA 内路由切换不会触发 `pagehide`，所以四个渲染子系统不能只挂 `pagehide`：
  * 旧实例的探针捕获循环与交互预热会与新实例并存，持续出帧、抓住已 release 的 scene，
  * 并把 GPU 时间翻倍。闭包里自管的 RAF / 定时器同理必须在这里取消。
  *
@@ -650,10 +640,6 @@ const capReflectionDuringMotion = urlFlag('reflection-motion-resolution') === 'c
 
 const reflectionBudgetIdle = (isIdle: boolean) => isIdle || !capReflectionDuringMotion
 
-/**
- * 仅 `?texture-quality=legacy`：闲时抬 anisotropy、运动回到运动预算。
- * 默认路径下各向异性由 `render-kit/texture-quality` 在上传前一次定好，这里不再触发全场重传。
- */
 function applyIdleTextureAnisotropy(
   appCtx: Pick<IdleQualityAppCtx, 'threeRenderer' | 'threeScene'>,
   isIdle: boolean,
@@ -907,10 +893,6 @@ export function attachReflectionProbeMesh(params: {
   }
   const previousOnBeforeRender = params.threeScene.onBeforeRender
   params.threeScene.add(reflectionProbeMesh)
-  // 具名且幂等：既挂在 pagehide 上（真卸载），也作为渲染循环 teardown 的子系统
-  // （SPA 路由切换不会触发 pagehide）。旧实现只有 pagehide 一条路，而
-  // `createRenderLoopTeardown` 只是**摘掉**那个处理器、并不执行它 ——
-  // 于是 SPA 卸载路径上探针的几何体 / 材质从未被 dispose。
   const disposeReflectionProbeMesh = () => {
     reflectionProbeMesh.removeFromParent()
     reflectionProbeMesh.geometry.dispose()
@@ -1444,7 +1426,6 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     snapshotPerspectiveCamera = new ns2.PerspectiveCamera(),
     cameraSyncState = {
       matrix: new ns2.Matrix4(),
-      /** 上一次同步用的相机运动规格，用来判断是否需要重新同步。 */
       motion: null as any,
       camera: null as any,
       distance: 0,
@@ -1939,10 +1920,6 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     if (ht4 && applyLightStates(pendingEffectsByKey, isImmediateTransition, lightEffectOptions)) return
     let lightsByKey = buildLightCacheMap()
     const previousLightsByKey = lightsByKey
-    // 静止画面缓存（`preview-light-cache`）只在画面完全静止时显示；相机在动（自动旋转、
-    // 拖拽、楼层过渡）时舞台走实时渲染，这时没有任何缓存需要作废重拍。旧实现在这种状态下
-    // 依然整场重置（`resetLightEffectStates`：模型版本 +1 / 进预编译态 / 重建光照缓存 +
-    // 额外整帧渲染），于是旋转过程中每次实体状态变化都会掉帧。实时渲染时只做增量过渡。
     const isSettledSurfaceShown = previewLightCacheCanvasElement.hidden !== true
     ht4 && isSettledSurfaceShown
       ? (lightsByKey = resetLightEffectStates())

@@ -372,13 +372,6 @@
               ref="thumbnailsContainerRef"
               class="h-24 shrink-0 p-3 bg-[#0d1017] border-t border-white/5 flex gap-4 overflow-x-auto hidden-scrollbar relative"
             >
-              <!-- 缩略图原先是一排裸 <img> + @click：鼠标可用，但既不可聚焦也没有键盘激活，
-                   对键盘/读屏用户等于「不存在」。改成 button 后 Enter/Space 原生可用，
-                   焦点环走 main.css 的全局 :focus-visible 规则；语义与左侧事件列表保持一致
-                   （aria-current 标记当前选中）。图片保持装饰性（alt="" + aria-hidden），
-                   可访问名由按钮的 aria-label 承载，避免读屏重复念一遍。
-                   注意：容器滚动定位在 useSecurityView 里用 querySelectorAll('img') 找元素，
-                   包一层 button 不影响该后代选择器，索引顺序仍与 dayEvents 对齐。 -->
               <button
                 v-for="(event, i) in dayEvents"
                 :key="'thumb' + (event.id || i)"
@@ -545,14 +538,6 @@ function closeFullscreen() {
   isFullscreenViewer.value = false
 }
 
-/**
- * 全屏状态下的 Esc：交给全局 Esc 层级栈（见 useEscStack）。
- *
- * 这里原先自己挂 window keydown。问题是 `stopPropagation()` 挡不住**同一目标**上的其它
- * window 监听器（只受 `stopImmediatePropagation` 影响，而那取决于注册顺序，不可依赖）。
- * 层级修好之后，全局确认框显示在查看器之上、两者可以同时在场上，一次 Esc 会把两层一起关掉。
- * 入栈后 Esc 只派发给栈顶：确认框开着时先关确认框，确认框关掉后才是查看器。
- */
 useEscLayer(fullscreenOpen, () => closeFullscreen())
 
 // 焦点陷阱 + 滚动锁（引用计数）：全屏期间 Tab 不会跑到背后的日历/事件列表上，

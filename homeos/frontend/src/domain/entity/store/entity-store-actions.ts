@@ -79,15 +79,6 @@ export function createEntityActions(deps: EntityActionsDeps) {
     pendingEntityIds.add(entityId)
   }
 
-  /**
-   * 结清乐观态：清 TTL 定时器 + 摘掉 `_optimistic` 标记（保留当前展示值）。
-   *
-   * 为什么要显式结清而不是靠「覆盖实体时顺手丢掉 _optimistic」：覆盖只在
-   * 「state / 时间戳真的变了」时发生，而「目标态本来就已经满足」恰好是**不变**的那条
-   * 分支 —— 旧实现在那里直接 return，乐观标记与 TTL 定时器全都留着，到期必弹误报。
-   *
-   * @param entityId 实体 ID
-   */
   function settleOptimistic(entityId: string): void {
     if (!deps.optimisticState?.has(entityId)) return
     deps.clearOptimistic?.(entityId)
@@ -148,15 +139,10 @@ export function createEntityActions(deps: EntityActionsDeps) {
       // REST 拿到的就是服务端真值，它同样构成「确认」——不止 WS 推送算。
       confirmOptimisticFromRest(entityId, fetched)
       const prev = deps.entities[entityId] ?? null
-      // 原 prev?.attributes === fetched.attributes 是对象引用比较恒 false → 每次都覆盖；
-      // 改为按 state + last_changed/last_updated 判断是否真实变化，未变化则跳过覆盖
       if (prev) {
         const prevStamp = prev.last_updated ?? prev.last_changed
         const nextStamp = fetched.last_updated ?? fetched.last_changed
         if (prev.state === fetched.state && prevStamp && nextStamp && prevStamp === nextStamp) {
-          // 「没有变化」正是「目标态已满足」的样子（例如对已经关掉的灯再下发 turn_off：
-          // HA 不发 state_changed，REST 也返回同一份状态）。旧实现在这里直接 return，
-          // 把这次确认信号整个丢掉，_optimistic 留在缓存上，TTL 到期必然误报一次。
           return
         }
       }
@@ -240,9 +226,6 @@ export function createEntityActions(deps: EntityActionsDeps) {
           domain,
           service,
           entity_id: entityId,
-          // 参数键统一用 ``data``：``/ha/services/call`` 与 ``/services/call`` 的 DTO 都收
-          // （后者会把 data 归一成 service_data；只发旧键 service_data 的老 bundle 仍兼容）。
-          // 曾因键名不匹配被 StrictModel 判 400「data: Extra inputs are not permitted」。
           data: serviceData || {},
           return_response: returnResponse || false,
           // 同一手势的幂等键：网络层重发同一请求时服务端只执行一次；

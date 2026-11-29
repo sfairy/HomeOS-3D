@@ -166,10 +166,9 @@ export function useMainLayoutChrome() {
   /**
    * 智能管家面板是否「贴栏停靠」：仪表盘（信息栏在场）时停靠。
    *
-   * 曾经的例外是「整页缩放触底」—— 那时画布比视口宽、信息栏在可视区之外，停靠会导致
-   * 面板要横向滚动才可见，所以退化回整屏浮层。现在缩放策略是「始终完整显示」
-   * （画布恒在视口内，见 useScaling 的 computeViewportLayout），信息栏永远可见，
-   * 这个例外不再需要。
+   * 不需要「整页缩放触底」的例外：缩放策略是「始终完整显示」（画布恒在视口内，
+   * 见 useScaling 的 computeViewportLayout），信息栏永远可见，停靠不会把面板推到
+   * 需要横向滚动才可见的位置。
    */
   const agentDocked = computed(() => route.name === 'dashboard')
 

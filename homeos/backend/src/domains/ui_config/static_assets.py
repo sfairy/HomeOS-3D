@@ -165,11 +165,6 @@ def delete_image_asset(
     log_label: str,
     not_found_code: str = "UI_CONFIG_FILE_NOT_FOUND",
 ) -> None:
-    """删除资源文件或目录。
-
-    用户层实体直接删；随包默认层不能真删（升级就会复活），改为写隐藏标记 —— 对调用方
-    而言「删除随包默认素材」这个能力保持不变，而且现在才是持久的。
-    """
     import shutil
 
     user_target = resolve_safe_path(user_root, full_path)
@@ -212,19 +207,6 @@ class UiConfigStaticAssetService:
         self.retire_legacy_icon_assets(get_instance_asset_roots())
 
     def retire_legacy_icon_assets(self, instance_roots: tuple[Path, ...] = ()) -> None:
-        """把已下线的图标素材目录移出服务路径（改名隔离，不物理删除）。
-
-        图标素材库已整体移除：``/icons`` 不再有路由，``<data>/ui-assets/icons`` 与实例
-        素材目录里的 ``icons/`` 都不会再被读取。这些文件在升级后仍会留在盘上（用户以前
-        上传的状态 SVG），启动时统一改名为隐藏目录 ``.icons-retired[-时间戳]``：
-
-        - 不再占用「看起来还在用」的目录名，避免管理员误以为图标库仍在生效；
-        - 不 ``rmtree``：素材可能是用户自己画的，改名可随时找回。
-
-        目录只认**已知根目录下、名字恰为 ``icons`` 的实体目录**；符号链接一律跳过
-        （避免顺链改到根目录之外），随包只读层也不在清理范围内。
-        任何失败只记 warning，绝不阻断启动。
-        """
         timestamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
         retired: list[tuple[Path, Path]] = []
         for root in (self.ui_assets_root, *instance_roots):

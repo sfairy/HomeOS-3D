@@ -39,7 +39,6 @@ type SectionMetaStatic = {
   desc?: string
 }
 
-// ── useSystemConfig ──
 let cachedConfig: SystemConfig | null = null
 let loadEpoch = 0
 

@@ -1,5 +1,5 @@
 /**
- * 组件模板列表的**缩略图**构建（0.8.9 增量）。
+ * 组件模板列表的**缩略图**构建（增量）。
  *
  * 为什么要抽出来：模板卡片的构建函数已经是一长串 `if / else if`（交互式 3D / 流光线 /
  * 情景模式 / 百分比条各自一段内联 SVG），再加一个「页面背景 = 六图网格」的分支会让
@@ -29,7 +29,7 @@ export function appendTemplatePreview(preview: HTMLElement, template: { id: stri
 
 function presetImage(presetId: string): HTMLImageElement {
   const image = document.createElement('img')
-  // 0.9.0 模板卡直接用默认 1600×900 取图（六张都是 landscape），不按卡片盒算比例。
+  // 模板卡直接用默认 1600×900 取图（六张都是 landscape），不按卡片盒算比例。
   image.src = pageBackgroundPresetSource(presetId)
   // 装饰图：模板卡片本身已带名称，读屏不需要逐个念出六张背景。
   image.alt = ''

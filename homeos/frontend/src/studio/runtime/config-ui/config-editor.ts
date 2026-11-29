@@ -107,8 +107,6 @@ export async function openInteraction3dEditor({
   editingFloorId: editingFloorId = '',
   editorView = null,
 }: any) {
-  // 接住授权结果（旧实现丢弃返回值，靠订阅回调兜底）：默认值必须是「拒绝」，
-  // 否则从打开弹窗到首帧 access 事件之间，面板控件是可操作的。
   const initialAccessState = await requestInteraction3dAccess2()
   const initialAccessAllowed = initialAccessState?.allowed === true
   pickers?.loadEntities && (entities = await pickers.loadEntities())
@@ -271,10 +269,6 @@ export async function openInteraction3dEditor({
         (buttonElement.type = 'button'), buttonElement.addEventListener('click', handleButtonClick), buttonElement
       )
     }
-  // 0.8.4 的「借用编辑器运行时」把配置弹窗改成了整屏画布 + 浮层面板，和长期使用的
-  // 模态弹窗（左侧 3D 预览 + 右侧检查器）差得太远，四个入口（灯光 / 环境 / 设备 /
-  // 扫地机）一律走自建弹窗，界面与 0.8.2 保持一致。真要重新启用，把这里改成 true
-  // 即可（借用路径还需要 `.i3d-editor` 类与 `editorView.metadata` 注入，见下面两处）。
   const previewHandle = await acquireEditorPreview({
       component,
       panelDocument: documentApi,
@@ -808,7 +802,7 @@ export async function openInteraction3dEditor({
     renderPanel,
   } = __editorHost
   /**
-   * 「显示本类全部标签」点击预览标记：把编辑对象切到被点的设备（0.7.8 `_0x59a404`）。
+   * 「显示本类全部标签」点击预览标记：把编辑对象切到被点的设备（`_0x59a404`）。
    *
    * - 同类：只换选中项，不重建会话；
    * - 跨类：先 `switchEditorKind` 切会话，再用第三参把选中项带过去；
@@ -895,7 +889,7 @@ export async function openInteraction3dEditor({
           isDisposed ||
             ((latestStates = statusListItem),
             subEditorHandle?.syncMap?.(),
-            // 0.8.4 `refreshStates`：附加实体的状态行随实时状态刷新。
+            // `refreshStates`：附加实体的状态行随实时状态刷新。
             refreshExtraControlStates(),
             refreshEffectSettings(),
             bathEffectEditorHandle(),
@@ -920,7 +914,7 @@ export async function openInteraction3dEditor({
               return
             }
             if (editEvent.action === 'nas-layout' && isNasMode) {
-              // 0.8.1：NAS 预览里拖动排序 / 缩放后的布局回写到当前 NAS 配置。
+              // NAS 预览里拖动排序 / 缩放后的布局回写到当前 NAS 配置。
               const nasMatchedItem = getItemList().find(
                 (nasMatchedProbe: { id?: string }) => nasMatchedProbe.id === editEvent.id,
               )
@@ -1084,6 +1078,5 @@ export async function openInteraction3dEditor({
     previewHandle.show(),
     document.dispatchEvent(new Event('hb-i3d-preview-scope')),
     syncPreviewSize(),
-    // 挂载运行时同样受授权门禁约束：此前无条件挂载，等于给未授权会话装了一个可操作运行时。
     isAccessAllowed && !editorRuntime && mountEditorRuntime()
 }

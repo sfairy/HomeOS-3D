@@ -202,7 +202,7 @@ export type SceneItemSizeOverrides = {
   width?: number
   depth?: number
   /**
-   * 额外写进物品记录的字段（0.8.9）。
+   * 额外写进物品记录的字段。
    *
    * 用于「同一类型不同资产」的物品：用户装饰的 `user-decoration` 只有靠 `assetId`
    * 才能区分是哪一件 GLB。做成通用通道而不是给 `createSceneItem` 再加参数，

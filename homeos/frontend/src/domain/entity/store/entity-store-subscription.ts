@@ -104,7 +104,7 @@ export function createEntitySubscriptionHelpers(deps: EntitySubscriptionDeps) {
    * 返回被摘掉的条目与它的原始下标：调用方要调 DELETE，成功就不管，失败时用
    * :func:`restoreRemoteNotification` 插回原位。把「摘 / 插」放在 store 里而不是让
    * composable 直接 `splice` 数组，是为了让列表只被 store 改写 —— 否则任何新写入方
-   * 都要再写一遍边界处理，迟早漏一处（重复通知、越界回滚都出过）。
+   * 都要再写一遍边界处理，迟早漏一处（重复通知、越界回滚）。
    *
    * @param id 通知 ID
    * @returns 被摘掉的条目与原始下标；未命中返回 ``null``

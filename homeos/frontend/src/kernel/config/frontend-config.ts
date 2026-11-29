@@ -291,16 +291,6 @@ function writeCachedConfig(data: Partial<AppPublicConfig> | null | undefined): v
   }
 }
 
-/**
- * 用上一份公开配置**同步**预填，供启动路径决定「是否还要等第一次网络往返再挂载」。
- *
- * 为什么值得：``main.ts`` 的主应用分支原先 ``await loadFrontendConfig()`` 之后才挂载，
- * 而 axios 超时是 15s。后端冷启动 / 家庭网络抖动时，用户看到的是「外套已绘制、Vue 未挂载」
- * 的空壳。有了这一份快照，首帧可以立刻挂载，配置差异由随后的 ``loadFrontendConfig()``
- * 补齐（它会重新 apply 并触发 ``onConfigChange``）。
- *
- * 返回 ``true`` 表示已应用缓存，调用方可以立即挂载。
- */
 export function primeFrontendConfigFromCache(): boolean {
   const cached = readCachedConfig()
   if (!cached) return false

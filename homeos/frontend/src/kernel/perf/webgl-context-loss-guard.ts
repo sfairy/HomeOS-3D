@@ -71,9 +71,7 @@ export function installWebglContextLossGuard(
     try {
       canvas.removeEventListener('webglcontextlost', handleLost, false)
       canvas.removeEventListener('webglcontextrestored', handleRestored, false)
-    } catch {
-      /* 元素已移除时忽略 */
-    }
+    } catch {}
   }
 }
 

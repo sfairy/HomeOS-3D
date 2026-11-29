@@ -95,7 +95,6 @@ _CONTEXT_ZH: dict[str, str] = {
     # 认证 / 授权
     "homeos.auth": "认证",
     "homeos.license": "授权许可",
-    # 界面配置
     "homeos.ui_config": "界面配置",
     "homeos.ui_config.assets": "静态资源",
     # 基础设施
@@ -150,12 +149,10 @@ _CONTEXT_ZH: dict[str, str] = {
     "homeos.system.lifestyle.media": "媒体场景",
     "homeos.setup.wizard": "设置向导",
     "homeos.client_power": "终端电量",
-    # 备份
     "homeos.backup.auto": "自动备份",
     "homeos.backup.users": "用户备份",
     "homeos.backup.server": "服务器备份",
     "homeos.backup.bundle": "系统包备份",
-    # 指令代理
     "homeos.command_proxy": "指令代理",
     # 安防 / 存在
     "homeos.security": "安防",
@@ -171,9 +168,7 @@ _CONTEXT_ZH: dict[str, str] = {
     "homeos.security.away_sim": "离家模拟",
     "homeos.security.frigate": "Frigate",
     "homeos.security.layout": "安防布局",
-    # 家庭模式
     "homeos.home_mode": "家庭模式",
-    # 智能管家
     "homeos.agent.service": "智能管家",
     "homeos.agent.config": "智能管家配置",
     "homeos.agent.session_store": "管家会话",

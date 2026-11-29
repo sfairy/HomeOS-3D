@@ -1,21 +1,5 @@
-/**
- * 平面几何：数值夹取、点/线原语、多边形布尔、光照预算。
- *
- * 曾按「纯移动」拆成 4 个分片，再由 `geometry.ts` 用 `export *` 缝回；
- * 拆分动机是避免 geometry ↔ polygons 的跨文件环 —— 同文件后环不存在。
- */
-
 import { snapEditDelta } from '../studio-edit-metrics'
 
-/**
- * 几何层的数值夹取总闸。
- *
- * **必须挡住非有限值**：``slidingDoorPanelCenters``、``segmentIntersection``、
- * ``sampleTransitionProgress`` 等都过它。旧实现只有 ``Math.min/max``，上游任一算式产生
- * ``NaN``（旧草稿缺字段、``Number("")``、``0/0``）都会原样透传，最终写进
- * ``mesh.position`` / ``scale`` —— three.js 生成 NaN 矩阵，整件家具**静默消失**且没有
- * 任何报错。非有限值一律落到下界。
- */
 export function clamp(rawValue: unknown, minValue: number, maxValue: number): number {
   const value = Number(rawValue)
   if (!Number.isFinite(value)) return minValue
@@ -708,7 +692,7 @@ export function closedWallFloorPolygons(floorSourceWalls: any, floorTolerance = 
 }
 
 /**
- * 上游导出名别名（0.8.9 `geometry.js`）。
+ * 上游导出名别名（`geometry.js`）。
  *
  * `closedWallRoomPolygons` 在本项目拆成了「按墙」与「按楼层地面」两个入口，
  * 同名入口取按墙那个（上游也只吃墙数组）。`traceFilledPolygonLoops` 在本项目叫
@@ -1847,7 +1831,7 @@ function rotatedCenterFromSpan(
   }
 }
 
-/** 边手柄缩放（0.8.7 `resizeItemFromEdge`）：只改拖的那一个方向，另一个维度保持。 */
+/** 边手柄缩放（`resizeItemFromEdge`）：只改拖的那一个方向，另一个维度保持。 */
 export interface PlanResizePoint {
   x: number
   y: number
@@ -2053,7 +2037,7 @@ export function modelBounds(model: any) {
 }
 
 /**
- * 门扇朝室内的一侧（0.8.1 `doorInteriorSide`）：贴着门洞中心往墙体法线两侧各探一点，
+ * 门扇朝室内的一侧（`doorInteriorSide`）：贴着门洞中心往墙体法线两侧各探一点，
  * 落在楼层闭合多边形里的一侧就是室内。
  *
  * 返回值 **1 / -1 / 0**：1 表示室内在 `(-dy, dx)` 那一侧，-1 表示在另一侧，
@@ -2095,7 +2079,7 @@ export function doorInteriorSide(
 }
 
 /**
- * 门铰链的横向位置与镜像系数（0.8.1 `hingeX` / `hingeScaleX`）。
+ * 门铰链的横向位置与镜像系数（`hingeX` / `hingeScaleX`）。
  *
  * 右铰门的枢纽在 +x、左铰门在 -x；`hingeScaleX` 用 ±1 表示门扇是否镜像，
  * 供 `lock-motion` 在不重算几何的情况下把铰链链到正确一侧。

@@ -1,10 +1,10 @@
 /**
- * 射灯阴影参数 UBO（上游 `studio-shadow-parameters.js`，0.8.1 新增）。
+ * 射灯阴影参数 UBO（上游 `studio-shadow-parameters.js`，）。
  *
  * ## 为什么需要它
  *
- * 射灯阴影的矩阵/矩形/参数（每个灯 6 个 `vec4`）在 0.8.1 之前是走数据纹理
- * （`userSpotShadowData`，一次 `texelFetch` 一次采样）。灯少的场景没问题，但灯一多：
+ * 射灯阴影的矩阵/矩形/参数（每个灯 6 个 `vec4`）若走数据纹理
+ * （`userSpotShadowData`，一次 `texelFetch` 一次采样），灯一多就会：
  *
  * - 数据纹理要按灯数向上取整到 2 的幂分配，且每帧重传；
  * - 顶点着色器里 `NUM_SPOT_LIGHTS` 大时 varying 会爆，只能退化到世界坐标 + 逐灯算。

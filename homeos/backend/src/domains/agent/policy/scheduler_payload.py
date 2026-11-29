@@ -43,9 +43,6 @@ def apply_schedule(
                 logger.info("更新周期任务表达式失败: %s", exc)
                 return {"ok": False, "message": str(exc)}
         row.run_at = None
-        # 与创建路径一致：算不出下次触发就必须报错。
-        # `0 0 31 2 *` 这类「语法合法但永不成立」的表达式过去会静默写入
-        # next_run_at=None 并回 ok:True，任务从此再也不会执行，用户却以为改成功了。
         next_run = next_cron_run(row.cron, timezone_name, now_naive())
         if next_run is None:
             return {

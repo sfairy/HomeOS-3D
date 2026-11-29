@@ -1,11 +1,11 @@
 /**
- * 配置面板里灯光的「长按打开弹窗」分区（0.8.8 `config-editor.js` 的 light 分支）。
+ * 配置面板里灯光的「长按打开弹窗」分区（`config-editor.js` 的 light 分支）。
  *
  * 单独成文件的两个原因：
  * 1. `panel-assembly.ts` 的 `renderPanel` 已贴着复杂度基线（284），再内联一段带回调的
- *    表单项就会顶破；拆出来后主函数只多一行调用。
+ * 表单项就会顶破；拆出来后主函数只多一行调用。
  * 2. 秒数的区间 / 默认值必须与运行时共用 `light-long-press.ts` 那一份契约，
- *    放在这里也便于「只改文案与一个字段」的评审。
+ * 放在这里也便于「只改文案与一个字段」的评审。
  */
 
 import { LIGHT_LONG_PRESS_SECONDS, lightLongPressSeconds } from '@app/shared/util/light-long-press'

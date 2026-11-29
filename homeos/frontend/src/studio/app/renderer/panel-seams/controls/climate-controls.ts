@@ -484,7 +484,7 @@ export function createClimateDetailsControls(
           positionSelectMenu = () => {
             if (!isSelectMenuOpen() && selectMenuElement.hidden) return
             // 缩放弹窗里菜单要按锚点的视觉缩放反向补偿，并夹在可视区内
-            // （0.8.1 `createScaledPopupMenu` 同款几何）。
+            // （`createScaledPopupMenu` 同款几何）。
             positionScaledPopupMenu(selectTriggerButton, selectMenuElement, {
               minWidth: 190,
               maxHeight: 360,

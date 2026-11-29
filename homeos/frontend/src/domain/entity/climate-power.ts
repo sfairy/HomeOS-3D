@@ -1,24 +1,3 @@
-/**
- * 气候设备的**开关态 / 运行态**判据（跨层共享，纯函数，含真实类型）。
- *
- * 为什么抽这一小块
- * ----------------
- * `studio/app/shared/device/climate.ts` 有 580 行、大量 `any`，整体下沉到 `shared/`
- * 会立刻撞上 `shared/**` 的 `noExplicitAny: error`（那条规则是对的：shared 是叶子层，
- * 应当有真类型）。但其中三条判据是**四套实现最容易分叉、又最难测**的地方：
- *
- * 1. 浴霸在 `state === 'off'` 时靠 `preset_mode` 推断是否在吹风（`off` 不等于停机）；
- * 2. 热水器 `current_temperature < target - 0.4` 才算「正在加热」（这是有意留的容差）；
- * 3. `unknown` / `unavailable` 一律不算开机（否则面板会把失联设备画成运行中）。
- *
- * 这三条此前只存在于 3D 侧；Vue 弹窗（`useClimateControlPopup`）、仪表盘卡片
- * （`widgets/climate`）与舞台面板（`runtime/climate`）各自实现了一份近似逻辑。
- * 现在它们都 import 这里，**判据只有一份**，而 3D 侧的复杂渲染逻辑仍留在原文件。
- *
- * 类型口径：入参只声明「读到的字段」，不要求完整 EntityState —— 调用方传
- * `{ state, attributes }` 的快照即可，不必构造整个实体对象。
- */
-
 /** 只读的状态快照：`state` 是 HA 的字符串状态，`attributes` 是属性表。 */
 export interface ClimateStateSnapshot {
   state?: string | null

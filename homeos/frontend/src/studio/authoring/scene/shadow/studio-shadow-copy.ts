@@ -1,23 +1,3 @@
-/**
- * 阴影纹理拷贝（上游 `studio-shadow-copy.js`，0.8.1 新增）。
- *
- * 分层阴影要把「一层的基础阴影图」按每个楼层的裁剪矩形拷进纹理数组的一层。0.8.1 之前
- * 只能 `copyTextureToTexture`（three 的逐层路径），在 `DataArrayTexture` 上会退化成
- * 一次逐像素拷贝，大图很慢。
- *
- * 这里改成直接走 `blitFramebuffer`：
- *
- * - 读/写帧缓冲各自 attach 源/目标纹理（数组纹理按层 `framebufferTextureLayer`）；
- * - `blitFramebuffer` 一次搬整个矩形，硬件完成；
- * - **必须**保存并还原 `READ_FRAMEBUFFER_BINDING` / `DRAW_FRAMEBUFFER_BINDING` / 剪裁状态，
- *   否则会把 three 当帧的渲染状态搞乱（表现为下一次 draw 画到错误的 target 上）。
- *
- * 不具备 `blitFramebuffer`（WebGL1）时退回 `copyTextureToTexture`。
- *
- * 说明：本项目的 three 是浏览器直载的外部模块，编译期只有宽泛的影子声明，所以这里用
- * 最小结构化接口描述用到的部分，而不是 `import type` from "three"。
- */
-
 interface ShadowCopyBox {
   min: { x: number; y: number; z?: number }
   max: { x: number; y: number; z?: number }
@@ -80,13 +60,6 @@ export function createShadowTextureCopy(renderer: ShadowCopyRenderer): ShadowTex
       (readFramebuffer = drawFramebuffer = null)
   }
 
-  /**
-   * 把纹理挂到「当前绑定在 `target` 上的帧缓冲」。
-   *
-   * 注意这里传的是**绑定点**（`READ_FRAMEBUFFER` / `DRAW_FRAMEBUFFER`）而不是帧缓冲对象：
-   * `framebufferTextureLayer` / `framebufferTexture2D` 的语义就是作用于该绑定点当前绑定的
-   * 那个帧缓冲。上游也是这么用的，改成传对象会直接编译不过。
-   */
   function attachLayer(target: number, texture: ShadowCopyTexture, layer: number) {
     const webglTexture = renderer.properties.get(texture).__webglTexture
     if (!webglTexture) throw new Error('阴影复制纹理尚未分配')

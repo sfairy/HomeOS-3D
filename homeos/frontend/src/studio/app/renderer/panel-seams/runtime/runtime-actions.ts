@@ -293,7 +293,7 @@ export async function callEntityService(
 }
 
 /**
- * 渲染器弹窗里的所有 HA 控制请求都从这里走（0.8.1 `requestHAControl`）：
+ * 渲染器弹窗里的所有 HA 控制请求都从这里走（`requestHAControl`）：
  * 统一超时 + `timedOut` 标记 + 文案，避免每个面板各写一套 fetch。
  *
  * 超时不是固定值：`ai_task` / `assist_satellite.ask_question` / `update.install`

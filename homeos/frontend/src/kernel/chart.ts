@@ -92,12 +92,6 @@ export function countYMax(values: readonly number[]): number {
   return Math.max(...values, 0, 1)
 }
 
-/**
- * 柱/线渐变：顶部实色到底部同色 66 透明。
- *
- * 与 `chartLinearGradient([[0, color], [1, `${color}66`]])` 等价，
- * 这里只收一个入参 —— 调用点此前各自手写四行渐变对象。
- */
 export function barGradient(color: string) {
   return chartLinearGradient([
     [0, color],
@@ -458,7 +452,6 @@ export function deviceChartGrid(options?: { top?: number }): NonNullable<ECharts
     right: 16,
     top: options?.top ?? 28,
     bottom: 28,
-    // ECharts 6：等同已废弃的 grid.containLabel
     outerBoundsMode: 'same',
     outerBoundsContain: 'axisLabel',
   }
@@ -587,19 +580,18 @@ export function getOrInitChart(dom: HTMLElement, theme?: string | object | null,
 /** Hub 图表配色（继承设备页配色 + 各 Hub accent 色） */
 export const HUB_CHART_COLORS = {
   ...DEVICE_CHART_COLORS,
-  security: '#fb7185', // 安防 Hub accent
-  securitySub: '#f59e0b', // 安防 Hub 次色
+  security: '#fb7185',
+  securitySub: '#f59e0b',
   securitySoft: 'rgba(251, 113, 133, 0.35)', // 安防 Hub 半透明色
-  homeMode: '#fbbf24', // 在家模式 Hub accent
+  homeMode: '#fbbf24',
   homeModeSub: '#fb7185', // 在家模式 Hub 次色
   homeModeSoft: 'rgba(251, 191, 36, 0.35)', // 在家模式半透明色
-  life: '#2dd4bf', // 生活 Hub accent
+  life: '#2dd4bf',
   lifeSub: '#fbbf24', // 生活 Hub 次色
-  devices: '#38bdf8', // 设备 Hub accent
+  devices: '#38bdf8',
   devicesSub: '#22d3ee', // 设备 Hub 次色
 }
 
-/** Hub accent 类型枚举 */
 type HubChartAccent = 'security' | 'home-mode' | 'life' | 'devices' | 'default'
 
 /** accent 类型 → 十六进制色值映射 */

@@ -147,16 +147,6 @@ def load_authorized_entity_context(
     entity_id: str,
     enabled_only: bool = False,
 ) -> tuple[HAConnection | None, bool]:
-    """连接 + 实体是否可用（带查看者 ACL）。
-
-    默认**不**排除已禁用实体（0.7.8 的 `enabled_only=False`）：配置校验时，
-    绑定了稍后被禁用的实体不应该让保存失败（否则用户连"把这台设备删掉"都做不到），
-    只要实体在库里存在且未被删除即可。
-    需要严格"实体存在、已启用且未失联"的运行时控制路径，显式传 `enabled_only=True`。
-
-    判定条件本身在 ``service_call.ha_entity_conditions`` —— 本函数只做「把查看者
-    ACL 注入进去」，不再自带一份 SQL 条件（旧实现三处各写一遍，容易漂移）。
-    """
     return load_ha_entity_context(
         database_manager,
         entity_id,
@@ -426,13 +416,6 @@ def _history_cache_put(key: tuple[str, int, str], points: list[dict[str, Any]]) 
 
 
 def _live_states(request: Request) -> list[dict[str, Any]] | None:
-    """StateStore 里的实时全量状态；尚未收到首帧快照时返回 ``None``。
-
-    ``/ha/percentage-sources``、``/ha/numeric-sources`` 只是对全量状态做过滤。
-    以前每次请求都新建一条 HA WebSocket 并 ``get_states`` 全量 dump：一次 TCP+TLS
-    握手加多 MB JSON 解析，而同一份数据已经由实时管道常驻在 StateStore 里
-    （``/entities`` 就走它）。首帧未到（刚启动）时才回退到直连。
-    """
     store = getattr(getattr(request.app.state, "realtime", None), "state_store", None)
     if store is None:
         return None
@@ -1067,12 +1050,6 @@ async def _runtime_subscribe_and_stream(
     subscription.watching = True
 
     async def apply_subscription_update(payload: dict) -> None:
-        """订阅集合增量更新：不重连、不重下整包快照。
-
-        旧实现（前端）在实体集合变化时断开重连：墙屏每改一次统计/弹窗就会重下一份
-        全量快照并重建所有组件状态。这里只换订阅集合 + 补一份快照，连接与授权上下文
-        都保留。
-        """
         raw_ids = payload.get("entityIds")
         if not isinstance(raw_ids, list):
             return

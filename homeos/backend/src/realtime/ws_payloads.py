@@ -1,14 +1,3 @@
-"""WS 广播载荷的公共构造：**服务端事件类型优先**，与跨模块复用的字段口径。
-
-原先这些 helper 全是 ``realtime/gateway.py`` 的模块私有函数，广播拆到
-``gateway_broadcasts.py`` 后两边都要用，所以集中在这里（单一实现）。
-
-其中 ``ws_event`` 修的是一个真实的越权/覆盖问题：旧写法一律 ``{"type": X, **event}``，
-``event`` 里的 ``type`` 会**覆盖**服务端指定的事件名 —— 上游只要把载荷塞进
-``{"type": "security_alarm"}`` 就能让前端把一条普通通知当成安防告警处理
-（前端按 ``type`` 分派 store）。改成「先摊平载荷、最后写 type」，服务端类型恒定生效。
-"""
-
 from __future__ import annotations
 
 from collections.abc import Mapping

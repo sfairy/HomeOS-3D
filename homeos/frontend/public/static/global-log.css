@@ -134,7 +134,7 @@
   overflow-wrap: anywhere;
 }
 
-/* ===== 0.8.7：涉及对象 / 失败原因 / 关联日志 ===== */
+/* ===== 涉及对象 / 失败原因 / 关联日志 ===== */
 html.editor-viewport-fit dialog.settings-dialog.global-log-dialog:modal {
   --editor-dialog-viewport-width: 100vw;
   max-width: calc(100vw - 28px);

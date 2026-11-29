@@ -252,7 +252,7 @@ export function createAreaSection(runtime: StudioAppRuntime, listedArea: any, me
 /**
  * 灯光性能提示：当前楼层（或「全部楼层」）已开启的灯具 ≥ 6 盏时提醒一次。
  *
- * 判定与 0.7.8 一致：灯具条目亮度和 > 0，且所属灯组未被关闭；只统计当前预览范围，
+ * 判定与一致：灯具条目亮度和 > 0，且所属灯组未被关闭；只统计当前预览范围，
  * 因此切到「全部楼层」时计数会包含所有楼层的灯。
  */
 export async function maybeShowDrawingLightNotice(runtime: StudioAppRuntime) {
@@ -277,8 +277,8 @@ export async function maybeShowDrawingLightNotice(runtime: StudioAppRuntime) {
  * 灯光缓存回显）每帧都会从 item 上重写一次 `intensity` / `color`。
  *
  * 于是只要重建没有立刻发生，用户就会看到「改亮度有色温有反应，改照射范围、光束角毫无变化」：
- * - 手动预览模式（`livePreviewEnabled !== true`）下 `requestSceneRebuild` 只会把场景标脏，
- *   等用户点「待更新 · 更新」；
+ * - 手动预览模式（`livePreviewEnabled!== true`）下 `requestSceneRebuild` 只会把场景标脏，
+ * 等用户点「待更新 · 更新」；
  * - 场景还在装载、或重建被合并到下一帧时同理。
  *
  * 这里按 item 的当前值把锥体参数写回**已经存在**的灯对象，并把阴影相机的裁剪面一起对齐，
@@ -287,7 +287,7 @@ export async function maybeShowDrawingLightNotice(runtime: StudioAppRuntime) {
  *
  * 口径与 `addLightModel` 完全一致：`SpotLight.angle` 是**半角**（弧度），
  * `distance` 是照射范围，阴影相机 `near/far` 跟随照射范围。
- * 灯带是 `RectAreaLight`，没有锥角，光束角对它无效（0.8.2 同样如此）。
+ * 灯带是 `RectAreaLight`，没有锥角，光束角对它无效（同样如此）。
  */
 
 /** 按灯型取预设（未知灯型按筒灯处理，与 `addLightModel` 同口径）。 */

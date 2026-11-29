@@ -1,11 +1,3 @@
-/**
- * 相机/物体位姿的零分配变更检测。
- *
- * 渲染热路径上原来每帧把 `matrixWorld.elements` 与 `projectionMatrix.elements` `join(',')`
- * 成字符串再比较：两条 16 元素矩阵每帧生成 ~600 字节的临时串，只为判断「动了没有」。
- * 这里按元素拷进一块固定的 Float64Array 比较，变化时把版本号 +1。
- */
-
 type MatrixLike = { elements: ArrayLike<number> }
 
 export type MatrixPoseTracker = {

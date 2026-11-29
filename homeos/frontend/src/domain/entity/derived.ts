@@ -1,10 +1,3 @@
-/**
- * 实体派生数据：累加器（在线数 / 灯数 / 空调数 / 电池 / 离线 / 传感器索引 / 域计数）、
- * 路由感知的 debounce 调节、以及按域收集候选 entity_id。
- *
- * 曾被切成 internals + route + util 三个文件，其中 util 只有 62 行且 20 行是纯 re-export。
- */
-
 import type {
   DerivedBatteryEntry,
   DerivedOfflineEntry,

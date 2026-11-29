@@ -1,5 +1,5 @@
 /**
- * 按实际显示尺寸请求图片（0.8.9 `display-images.js`）—— 纯计算部分。
+ * 按实际显示尺寸请求图片（`display-images.js`）—— 纯计算部分。
  *
  * 放在 `app/shared` 的原因：`studio/runtime` 只允许依赖 app 的**叶子层**
  * （`app/shared` / `app/bridge` / `platform`），不允许依赖 `app/renderer`。
@@ -14,11 +14,11 @@
  * 三条必须保持的口径：
  *
  * 1. **只对可派生的 URL 加参数**：内置素材与用户素材 / 导图。其它地址（外链、data:、
- *    SVG）一律原样返回 —— 加了参数反而会 404 或破坏缓存键。
+ * SVG）一律原样返回 —— 加了参数反而会 404 或破坏缓存键。
  * 2. **尺寸取整到 64 的倍数、上限 4096**：同尺寸族命中同一份后端缓存。不取整会让
- *    「窗口拖动 1px」也变成一次新派生。
+ * 「窗口拖动 1px」也变成一次新派生。
  * 3. **居中裁切用分带表达**（`displayCropBand`）：前端只知道容器宽高比的
- *    `floor(log2(aspect) * 16)`，量化后相邻容器落进同一档 —— 这正是不让缓存爆炸的关键。
+ * `floor(log2(aspect) * 16)`，量化后相邻容器落进同一档 —— 这正是不让缓存爆炸的关键。
  */
 
 /** 可派生副本的 URL 前缀（与后端 `_served_image` 的接入点一一对应）。 */
@@ -135,7 +135,7 @@ export function displayImageSource(url: string, sizing: DisplayImageSizing): str
 }
 
 /**
- * 3D 屏幕贴图按**画布像素**取图（0.8.9 `screenUploadSource`）。
+ * 3D 屏幕贴图按**画布像素**取图（`screenUploadSource`）。
  *
  * 与网页里的 `<img>` 不同，屏幕贴图的尺寸由模型屏幕面决定，且画布本身就是纹理像素
  * （已经乘过倍率），所以这里 `devicePixelRatio` 固定为 1，避免二次放大。
@@ -161,12 +161,6 @@ export function screenUploadSource(
   })
 }
 
-/**
- * 把图片画到画布：`fit` 决定「铺满裁边」还是「等比留边」。
- *
- * 抽成公共函数的原因：电视屏与电脑屏此前各写一份 `Math.min/Math.max` + 居中偏移，
- * 一旦有人改了归一逻辑，另一处就会漏改（0.8.9 的 `drawContainedScreenImage` 同源）。
- */
 function drawScreenImage(
   context: CanvasRenderingContext2D,
   image: { naturalWidth: number; naturalHeight: number },
@@ -210,7 +204,7 @@ export function drawCoveredScreenImage(
 }
 
 /**
- * 屏幕图加载器工厂（0.8.9 `createScreenImageLoader`）。
+ * 屏幕图加载器工厂（`createScreenImageLoader`）。
  *
  * 电视屏与电脑屏各自写了「new Image + 退避重试 + 离屏暂停」，两份策略细节不同
  * （电视固定 2 次退避、电脑屏指数退避且离线暂停）。这里只统一**可统一的部分**：

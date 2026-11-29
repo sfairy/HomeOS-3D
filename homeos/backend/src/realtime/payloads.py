@@ -19,11 +19,6 @@ _delta_cache: dict[str, dict[str, Any]] = {}
 
 
 def _store_delta_cache_entry(cache_key: str, diff: dict[str, Any], now: float) -> None:
-    """写入 80ms diff 缓存；满仓时先按批清掉已过期条目。
-
-    过期条目的 TTL 只有 80ms，但以前只有「涨到 4096 条」这一个清理时机 ——
-    安静的家居环境里它们会一直挂着那些属性字典（还连着嵌套列表）。
-    """
     if len(_delta_cache) < _DELTA_DIFF_CACHE_MAX:
         _delta_cache[cache_key] = diff
         return
@@ -106,16 +101,6 @@ def _stable_json(value: Any) -> str:
 
 
 def _build_cache_key(event: dict[str, Any]) -> str:
-    """80ms diff 缓存的键：O(1)，不序列化属性内容。
-
-    旧实现把 old/new 两侧 attributes 逐键 ``json.dumps`` 拼成完整内容指纹：键本身比它
-    要省的 delta 计算还贵，而命中率接近 0（只有「同值重发」才命中）。改成用
-    ``entity_id + 两侧 state + last_updated + 属性条数`` 作为新鲜度令牌：
-
-    - HA 侧任何 state/attribute 变化都会推进 ``last_updated``（属性变更只推进
-      ``last_updated`` 不推进 ``last_changed``），所以它足以区分两次更新；
-    - 缺时间戳的事件（本地构造）回退到内容指纹，正确性优先于开销。
-    """
     old_state = event.get("old_state") or {}
     new_state = event.get("new_state") or {}
     new_updated = new_state.get("last_updated") or new_state.get("last_changed")

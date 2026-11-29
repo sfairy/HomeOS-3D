@@ -150,16 +150,6 @@ def _walk_path(root: dict[str, Any], path: tuple[str, ...], *, create: bool) -> 
 
 
 def _carry_over_missing_secrets(merged: dict[str, Any], existing: dict[str, Any]) -> None:
-    """incoming 没提到的密钥子对象，整段沿用库中旧值。
-
-    保存是**整份覆盖**（``save_config`` 直接 ``json.dumps`` 落库），所以 incoming 里
-    缺失的段就等于「删掉这一段」。旧实现只在 incoming **已有**该对象时回填密钥，
-    于是「只提交 pages 的局部 payload」会把 ``agentConfig`` / ``channelConfig``
-    整段抹掉 —— Agent Key、MCP 网关密钥、SMTP / VAPID / 企微凭据一次性丢失，
-    且没有版本历史可回滚。这里把「未提及」按「沿用旧值」处理；
-
-    真的要清空某段，必须显式传该段（传 ``{}`` 或把密钥置空串）。
-    """
     for path, _keys in _SECRET_PATHS:
         if _walk_path(merged, path, create=False) is not None:
             continue

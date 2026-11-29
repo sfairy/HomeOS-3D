@@ -44,9 +44,6 @@ function computeFloorPlacement(project: any, floorId: any, activeFloorId: any) {
   const floors = project.floors || [],
     floor = floors.find((floorEntry: any) => floorEntry.id === (floorId === 'all' ? activeFloorId : floorId))
   if (!floor) return null
-  // ``floor.scene`` 可能缺失（旧草稿 / 只建了一半楼层）：旧实现在这里直接取
-  // ``scene.calibration``，``?.`` 只保护了 calibration 本身，scene 为 undefined 时
-  // 抛 TypeError —— 一次相机迁移就把整个「全部楼层」视图打断。
   const scene = floor.scene ?? {},
     pixelsPerMeter = resolvePixelsPerMeter(scene.calibration?.pixelsPerMeter)
   if (floorId === 'all' && floors.length > 1) {

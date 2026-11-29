@@ -1,21 +1,3 @@
-"""授权传输通道的**唯一**真源：协议标识、HKDF info、AAD 组成、base64url 与规范化 JSON。
-
-为什么必须共享
---------------
-主应用是客户端（``LicenseTransportCipher``：加密请求、解密响应），商店是服务端
-（``TransportCipher``：解密请求、加密响应）。此前两侧各自写了一遍协议参数：
-``PROTOCOL`` 字面量、``\x00`` 分隔符、``request`` / ``response`` 方向词、会话密钥长度、
-IV 长度、无填充 base64url、以及"排序 + 紧凑分隔符 + 不转义非 ASCII"的 JSON 规范。
-
-这些字面量**任一处漂移都不会在本端报错**：keyId 校验照样通过、本端单测照样全绿，只是派生
-密钥或 AAD 不同，对手端解密必然失败 —— 症状是"激活突然全挂"，而两侧都查不出原因。
-
-所以收口成一份叶子实现（**纯标准库**）：谁都不再持有这些字面量的副本。HKDF / AES-GCM 的
-调用留在各端（各自的错误类型与文案不同），但参数一律由本模块给出。
-
-依赖方向：后端 → ``homeos_shared``；本模块不 import 任一后端，也不依赖 ``cryptography``。
-"""
-
 from __future__ import annotations
 
 import base64

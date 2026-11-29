@@ -56,7 +56,7 @@ export function itemMinimumElevation(elevationItemType: unknown) {
 }
 /** 属性面板「离地（m）」的悬停提示。 */
 /**
- * 「离地」字段的类型化语义（0.8.7 `elevationMeaning`）：
+ * 「离地」字段的类型化语义（`elevationMeaning`）：
  * 标签 + 提示都随类型变化 —— 同一件家具，「底座安装点」与「机身顶部安装面」
  * 是两个完全不同的基准面，只写「离地」会让人按相反方向调。
  */
@@ -190,7 +190,7 @@ export const DEFAULT_BASE_LIGHTING = Object.freeze({
 /**
  * 支持的风格主题（与 `SCENE_STYLES` 的 id 逐一对应）。
  *
- * 0.8.7 起「基础光照」按主题分别保存：默认风格、暖阳原木、自然木语各自独立，
+ * 「基础光照」按主题分别保存：默认风格、暖阳原木、自然木语各自独立，
  * 互不影响。这份键表是前端唯一的真源，后端 `domains/studio3d/lighting.py` 与本表同源。
  */
 export const LIGHTING_THEMES = ['default', 'warm-wood', 'natural-wood'] as const

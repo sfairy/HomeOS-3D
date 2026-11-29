@@ -27,10 +27,6 @@
   min-height: 0;
   color: #e8dfd2;
 }
-/* 门锁面板的读数是逐行排列的（状态 + 锂电池 + 干电池，最多三行），
-   而 .i3d-light-panel 的基类是固定 height:160px + overflow:hidden：
-   箱体（padding 20px）只剩 120px 内容高度，最后一行会整条被裁到看不见。
-   这里照电视 / 设备面板的做法改成按内容撑高，再用 max-height 兜住实时预览视口。 */
 .interaction3d-stage .i3d-light-panel:has(> .i3d-lock-panel:not([hidden])) {
   height: auto;
   min-height: 160px;
@@ -487,18 +483,6 @@ body.interaction3d-stage.is-background-hidden,
     height 0.32s cubic-bezier(0.22, 0.61, 0.36, 1),
     visibility 0s;
 }
-/* ── 弹窗玻璃面的降级登记 ─────────────────────────────────────────────────────
- * 这一层的 `backdrop-filter` 处境是全站最差的：它背后的背景是**持续重绘的 WebGL
- * 画布**，面板自身又是滚动容器（`overflow: auto`）。合成器每重绘一次（滚轮、
- * 标记淡入淡出、场景动画）都要重新读一帧画布再模糊，玻璃底就会「闪一下」——
- * 所有设备弹窗共用这一层，所以表现成「每个交互弹窗都这样」。
- *
- * `main.css` 的「毛玻璃禁用组」只登记了 2D 组件，3D 这一层此前是漏的：
- * 用户把玻璃效果切成「静态」/ 性能档降级（`applyGlassEffectDocument` 会把
- * medium/low 也写成 static）/ 触屏设备，这里照样跑实时 blur —— 于是「切了静态
- * 还是闪」，看起来像设置没生效。这里按同一口径补登记：只关 blur，
- * 半透明底与 `--i3d-panel-opacity`（弹窗透明度）都保持不变。
- * 原生毛玻璃档仍保留实时模糊（观感优先），抖动问题在那里是设计取舍。 */
 html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -793,7 +777,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   align-self: end;
   width: 100%;
   min-width: 0;
-  /* 几何全部取自 `range-control.css` 的 `--hb-rail-*`（0.8.9 对齐滑轨的唯一来源）。 */
+  /* 几何全部取自 `range-control.css` 的 `--hb-rail-*`（对齐滑轨的唯一来源）。 */
   height: var(--hb-rail-input-height);
   margin: 4px 0;
   padding: 0;
@@ -839,7 +823,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   -webkit-appearance: none;
 }
 .interaction3d-stage :is(.i3d-slider input, input.i3d-control-range)::-moz-range-thumb {
-  /* 与 WebKit 同尺寸（0.8.9 的对齐目标之一：两端观感一致，端点才读得准）。 */
+  /* 与 WebKit 同尺寸（对齐目标之一：两端观感一致，端点才读得准）。 */
   width: var(--hb-rail-thumb-size);
   height: var(--hb-rail-thumb-size);
   border: var(--hb-rail-thumb-border) solid var(--hb-rail-thumb-border-color);
@@ -1120,7 +1104,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .interaction3d-stage .i3d-marker.is-selected {
   cursor: move;
 }
-/* 编辑选中态的「当前」徽标（0.7.8）：同一时刻只有一个标记带这个角标。 */
+/* 编辑选中态的「当前」徽标：同一时刻只有一个标记带这个角标。 */
 .interaction3d-stage .i3d-marker.is-selected .i3d-marker-editing-badge {
   position: absolute;
   bottom: calc(100% + 5px);
@@ -1139,7 +1123,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   pointer-events: none;
   transform: translateX(-50%);
 }
-/* 编辑选中态的运行时可见性摘要（0.8.4）：说明该标记运行时会怎么出现。 */
+/* 编辑选中态的运行时可见性摘要：说明该标记运行时会怎么出现。 */
 .interaction3d-stage .i3d-marker .i3d-marker-visibility-hint {
   position: absolute;
   left: calc(100% + 8px);
@@ -1349,8 +1333,6 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   margin: 0;
   flex: none;
 }
-/* 柔和度滑条挂 `hos-range-ui`（main.css 的统一自绘配方）：这里只留布局，
-   原先的 `accent-color` / `height: 22px` 都已被 main.css 的全局 range 规则吞掉。 */
 .plan2-range-editor input[type="range"] {
   padding: 0;
   width: 100%;
@@ -2143,16 +2125,14 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
     transition: none;
   }
 }
-/* 槽位用 flex 排布，选中态是按钮自己的背景 —— 不再有「胶囊」这个独立盒子。
+/* 槽位用 flex 排布，选中态是按钮自己的背景 —— 不要「胶囊」这个独立盒子。
  *
- * 之前是 absolute 定宽槽位 + 条上一枚 ::before 胶囊，靠两套数字（3px + index*50px 与
- * 同一组常量）对齐；文字居中则依赖 line-height 把行盒撑到槽位高。这套写法有两个坑：
+ * absolute 定宽槽位 + 条上一枚 ::before 胶囊的写法有两个坑：
  *   1. 任何小数缩放（设备仿真 DPR2×1.94、编辑器画布里的 iframe 缩放）都会让两个独立
  *      盒子的取整方向不一致；
  *   2. 行盒高度一旦不等于槽位高（继承来的 line-height、字体度量差异），文字就整体偏向
- *      一侧 —— 实测用户截图里胶囊水平中心与「3D」墨迹中心完全一致（86px），但文字比
- *      胶囊垂直中心低了 15 设备像素，正是行盒比槽位高造成的。
- * 改成 flex 居中 + line-height: 1 后：文字由 flex 居中（与行盒高度无关），选中背景就是
+ *      一侧，胶囊中心与文字墨迹中心对不上。
+ * flex 居中 + line-height: 1 下：文字由 flex 居中（与行盒高度无关），选中背景就是
  * 按钮自身的 border-box（与槽位是同一个盒子），两者物理上不可能错开。
  */
 .interaction3d-stage .i3d-navigation .i3d-module-tabs {
@@ -2802,9 +2782,9 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   gap: 8px;
   min-width: 0;
 }
-/* `.i3d-lock-motion-grid` 的基础列数在 runtime.css（两列）。这里原先又写了一份单列版，
-   与紧随其后的 `@media (max-width: 360px)` 单列兜底自相矛盾 —— 窄屏兜底永远看不出效果，
-   宽屏则取决于两张表谁后加载。基础列数只在 runtime.css 声明。 */
+/* `.i3d-lock-motion-grid` 的基础列数只在 runtime.css 声明（两列）。这里不要再写一份，
+   否则会与紧随其后的 `@media (max-width: 360px)` 单列兜底自相矛盾 —— 窄屏兜底永远看不出
+   效果，宽屏则取决于两张表谁后加载。 */
 .i3d-editor aside .i3d-lock-appearance-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2909,9 +2889,11 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   border-bottom: 1px solid #697581;
   transform: rotate(45deg);
 }
-/* 0.8.0 四轮胎压叠加层。
-   标签位置由 JS 用 translate3d 算好，引线是同一层的 SVG；复用温湿度卡片的
-   底色（`i3d-temperature-humidity-card`），但去掉朝向点的小三角与固定宽度。 */
+/*
+ 四轮胎压叠加层。
+ 标签位置由 JS 用 translate3d 算好，引线是同一层的 SVG；复用温湿度卡片的
+ 底色（`i3d-temperature-humidity-card`），但去掉朝向点的小三角与固定宽度。
+ */
 .interaction3d-stage .i3d-car-tires {
   position: absolute;
   inset: 0;
@@ -3965,7 +3947,6 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .i3d-speaker-panel .i3d-speaker-actions:not(:has(button:not([hidden]))) {
   display: none;
 }
-/* 播放进度滑条挂 `hos-range-ui`；原先的 `accent-color` 是死声明（被 main.css 全局规则遮掉）。 */
 .i3d-speaker-panel .i3d-tv-details input[type="range"] {
   width: 100%;
   min-width: 0;
@@ -4254,7 +4235,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   opacity: 1;
 }
 .interaction3d-stage .i3d-car-card {
-  /* 0.9.0：宽度与字号由脚本写进 CSS 变量，卡片内部统一读同一个值。 */
+  /* 宽度与字号由脚本写进 CSS 变量，卡片内部统一读同一个值。 */
   width: var(--card-width, 180px);
   font-size: var(--card-font-size, 1em);
   /* 字号解封后卡片至少要有「图标 + 读数」那么宽（随 em 放大）。 */
@@ -4531,7 +4512,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   animation-play-state: paused !important;
 }
 
-/* ---- 0.8.4 选择器级补丁 ---- */
+/* ---- 选择器级补丁 ---- */
 .i3d-game-main {
   flex: none;
   min-width: 0;
@@ -4643,7 +4624,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
     visibility 0s 0.24s;
 }
 
-/* ---- 0.8.4 选择器级补丁（媒体查询） ---- */
+/* ---- 选择器级补丁（媒体查询） ---- */
 @media (prefers-reduced-motion: reduce) {
   .interaction3d-stage .i3d-security-label.is-contact-auto-label,
   .interaction3d-stage .i3d-security-label.is-contact-auto-label.is-contact-closed {
@@ -4651,7 +4632,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   }
 }
 
-/* ===== 0.8.7：3D 楼层 / 分类按钮点击后文字变模糊 ===== */
+/* ===== 3D 楼层 / 分类按钮点击后文字变模糊 ===== */
 /*
  * 根因不是字体渲染设置，而是**缩放的栅格化时机**：
  *   `.i3d-floor-tabs` 与分类条都套着 `transform: scale(var(--i3d-…-scale, 2))`，
@@ -4685,11 +4666,13 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   --hb-rail-background: var(--hos-color-temperature-grad);
 }
 
-/* ---- 0.8.9 主题化滑条 ----
-   暖阳原木 / 自然木语下，滑轨与拇指换成浅木色。`range-control.css` 里的默认值是
-   深色档案（3D 舞台），不覆盖的话浅色场景里会出现一条突兀的深色轨道。
-   色值来自 `--hos-color-wood-*` 令牌（见 `packages/shared/src/styles/design-tokens.css`），
-   舞台样式本身不新增硬编码颜色。 */
+/*
+ ---- 主题化滑条 ----
+ 暖阳原木 / 自然木语下，滑轨与拇指换成浅木色。`range-control.css` 里的默认值是
+ 深色档案（3D 舞台），不覆盖的话浅色场景里会出现一条突兀的深色轨道。
+ 色值来自 `--hos-color-wood-*` 令牌（见 `packages/shared/src/styles/design-tokens.css`），
+ 舞台样式本身不新增硬编码颜色。
+ */
 .interaction3d-stage:is([data-scene-style="warm-wood"], [data-scene-style="natural-wood"])
   :is(.i3d-slider, .i3d-device-rail, .hb-cover-details-position) {
   --hb-rail-border-color: var(--hos-color-wood-rail-border);

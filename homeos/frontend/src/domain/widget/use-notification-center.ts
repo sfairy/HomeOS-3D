@@ -295,20 +295,10 @@ export function useNotificationCenter() {
     if (route) router.push(route)
   }
 
-  /**
-   * 关闭（移除）指定通知：乐观移除，DELETE 失败再按原位置回滚。
-   *
-   * 早期实现只对远程通知「标记已读」，而列表来自 ``mergeNotificationLists(remote, local)``
-   * —— 远程那一路不会 filter，于是点 × 之后条目原地不动，条目**永远关不掉**，只能等
-   * 「清空全部」。这里改成：先乐观移除（即时反馈），调用 DELETE 失败再按快照恢复。
-   * @param {string | number} id  通知 ID
-   */
   async function dismiss(id: string | number) {
     // 摘除与回插都走 store 的 action：通知列表只有 store 一个写入方，composable 不再
     // 直接 splice 数组（早期 compose 直接改数组，回滚越界、期间被重新推送回来时会插重复项）。
     const removed = entitiesStore.removeRemoteNotification(id)
-    // 旧页里的条目只在 pagedExtra 里：以前这里 `if (!removed) return`，于是点 × 完全没反应
-    // （连 DELETE 都不发），只能等下一次刷新才消失。两份都要摘。
     const pagedIndex = pagedExtra.value.findIndex((item) => item.id === id)
     const pagedRemoved = pagedIndex >= 0 ? pagedExtra.value[pagedIndex] : null
     if (pagedIndex >= 0) pagedExtra.value = pagedExtra.value.filter((_, index) => index !== pagedIndex)

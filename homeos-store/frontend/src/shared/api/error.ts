@@ -70,12 +70,6 @@ export function retryAfterSeconds(error: unknown): number {
   return Math.floor(value);
 }
 
-/**
- * 把等待时间补进提示语。
- *
- * 这是「`retryAfter` 全局消费」的落点：原先只有登录页自己读这个字段，其它页面收到 429
- * 时用户只看到「请求过于频繁」却不知道要等多久；现在所有走 `errorMessage()` 的地方都带上。
- */
 export function withRetryHint(message: string, retryAfter?: number): string {
   const seconds = Math.max(0, Math.floor(retryAfter || 0));
   if (!seconds) return message;

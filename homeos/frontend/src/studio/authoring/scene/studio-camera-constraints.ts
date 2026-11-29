@@ -40,7 +40,7 @@ export function constrainCameraPose(pose: any) {
 }
 
 /**
- * 透视视锥限制（0.8.9 `createPerspectiveViewLimit`）：返回一个可复用的「限位器」。
+ * 透视视锥限制（`createPerspectiveViewLimit`）：返回一个可复用的「限位器」。
  *
  * 与 `constrainCameraPose` 的区别只是形状：那个是纯函数（输入位姿 → 输出位姿），
  * 这个是闭包（记住上一次合法位姿），供相机连续拖动时逐帧调用。
@@ -58,7 +58,7 @@ export function createPerspectiveViewLimit(initial: Record<string, unknown> = {}
   }
 }
 
-/** 可见视图面（0.8.9 `visibleViewSurface`）：相机在该位姿下能看到的地面覆盖率（0..1）。 */
+/** 可见视图面（`visibleViewSurface`）：相机在该位姿下能看到的地面覆盖率（0..1）。 */
 export function visibleViewSurface(pose: {
   position?: { x?: number; y?: number; z?: number }
   target?: { x?: number; y?: number; z?: number }

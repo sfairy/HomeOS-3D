@@ -223,7 +223,6 @@ async function probeClientSystemInfo({ refreshStatic = false }: { refreshStatic?
   const height = typeof window !== 'undefined' ? window.innerHeight : 0
   const nav = typeof navigator !== 'undefined' ? navigator : null
   const ua = nav?.userAgent || ''
-  // coarse pointer = 触控主导设备
   const coarsePointer = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches === true
   // standalone = PWA / 墙屏模式
   const standalone = typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches === true

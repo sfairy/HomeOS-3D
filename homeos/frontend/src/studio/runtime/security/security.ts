@@ -49,7 +49,7 @@ export function createLockMotion(options: any) {
     return false
   }
   /**
-   * 卷帘是否走「绕顶部轴卷收」（0.9.0 `doorRollerPivot`）。
+   * 卷帘是否走「绕顶部轴卷收」（`doorRollerPivot`）。
    *
    * 平移 + 缩高只是近似：真实卷帘是帘片绕顶部轴一圈圈卷起来。带 pivot 的模型改真转，
    * 旧模型没有枢轴，继续用平移，否则会绕错轴、看起来像整扇门在翻。
@@ -105,7 +105,7 @@ export function createLockMotion(options: any) {
   }
   /**
    * 门模型配置的铰链侧；模型没写 left/right 时才用枢轴自身的 +x / -x 反推。
-   * （0.8.1 `resolveHinge`，镜像判断也走它。）
+   * （`resolveHinge`，镜像判断也走它。）
    */
   function resolveHingeSide(doorModel: DoorHingeConfig | null | undefined, hingeX: number | undefined) {
     return doorModel?.hinge === 'left' || doorModel?.hinge === 'right'
@@ -152,7 +152,7 @@ export function createLockMotion(options: any) {
           parent.userData?.doorRollerOpenTranslation ?? meshObject.userData?.doorRollerOpenTranslation,
         ),
         rollerClosedTranslation = Number(parent.userData?.doorRollerClosedTranslation ?? 0),
-        // pivot 模式用转角（0.9.0）：帘片绕顶部轴卷收，而不是整扇上下平移。
+        // pivot 模式用转角：帘片绕顶部轴卷收，而不是整扇上下平移。
         rollerUsesPivotNow = parent.userData?.doorRollerPivot === true || meshObject.userData?.doorRollerPivot === true,
         rollerOpenRotation = Number(
           parent.userData?.doorRollerOpenRotation ?? meshObject.userData?.doorRollerOpenRotation,
@@ -174,8 +174,8 @@ export function createLockMotion(options: any) {
     const closedRotation = Number(parent.userData?.doorClosedRotation ?? 0),
       interiorSide = Number(parent.userData?.doorInteriorSide)
     /**
-     * 0.8.1 的开向规则：门朝「屋里那一侧」开 ——
-     * `转角 = |openAngle| × (铰链在右 ? +1 : -1) × 室内侧 × 开门方向`。
+     * 开向规则：门朝「屋里那一侧」开 ——
+     * `转角 = |openAngle| × (铰链在右? +1 : -1) × 室内侧 × 开门方向`。
      *
      * 只按 `swing`（内外翻转美术开关）或只按铰链侧都不够：同一面墙正反画，
      * `swing` 不变但屋里换到另一侧，门必须跟着换向，否则就朝室外/墙里开。
@@ -204,7 +204,7 @@ export function createLockMotion(options: any) {
       const openAngle = Number(doorModel.openAngle),
         angleRadians = Number.isFinite(openAngle) ? (Math.abs(openAngle) * Math.PI) / 180 : Math.abs(doorOpenRotation),
         /**
-         * 0.8.1 的错位校正：模型显式写了铰链侧、但枢轴实际摆在另一侧时，
+         * 错位校正：模型显式写了铰链侧、但枢轴实际摆在另一侧时，
          * 几何侧记下的符号是「按枢轴」写的，得整体翻一次才能对齐模型。
          * 固定铰链的门扇（双开门、子母门母门）位置由几何侧决定，不做校正。
          */
@@ -687,7 +687,7 @@ export function createLockPanel({ onControl: onControl, feedbackSlot: hostFeedba
   headingTextElement.append(titleElement, metaElement)
   headingElement.append(headingTextElement, deviceVisual.root)
   panelElement.append(headingElement, statusElement, detailsElement, codeInputElement, actionsElement, messageElement)
-  // 门锁提示统一走弹窗反馈聚合区（0.7.8 `lock-panel.js`）。
+  // 门锁提示统一走弹窗反馈聚合区（`lock-panel.js`）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: panelElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot,
     releaseMessage = feedbackSlot.attach(messageElement, {
@@ -787,7 +787,7 @@ function binaryAlarmStatus(entityState: any) {
 }
 
 function moistureSourceDetail(status: string, isSpray = false) {
-  // 0.7.9 口径：报警统一叫「水浸报警」；正常时浸没侧是「干燥」、淋水侧是「关闭」。
+  // 口径：报警统一叫「水浸报警」；正常时浸没侧是「干燥」、淋水侧是「关闭」。
   if (status === 'alarm') return '水浸报警'
   if (status === 'normal') return isSpray ? '关闭' : '干燥'
   if (status === 'unavailable') return '设备不可用'
@@ -1214,8 +1214,6 @@ export function createSecurityAlarmOverlay(hostElement: HTMLElement, { onDismiss
         latestByEntity.set(reading.entityId, reading)
       }
     }
-    // 仅在仍有启用中的 event 源时裁剪已移除的实体；
-    // 编辑态 / 未授权时的 update([], false) 会暂时清空 eventSources，不能因此丢掉追踪与已确认。
     const liveEntityIds = new Set([...shared.eventSources.values()].flatMap((ids: Set<string>) => [...ids]))
     if (liveEntityIds.size) {
       for (const [entityId, tracked] of shared.events) {
@@ -1366,24 +1364,6 @@ export function mergeSecurityAlarmPresentations(presentations: any[] = []) {
   }
 }
 
-/**
- * 推拉窗「整组配置」合并弹窗（0.8.9 `security-editor.js` 的 `选择整组使用的配置`）。
- *
- * ## 为什么需要它
- *
- * 0.8.2 的窗磁 / 开窗器配置是**按扇**存的（`window:<窗>:<面板>`），0.8.4 起推拉组改成
- * **整组一条**（`window:<窗>:<组>`）。老户型升级后，同一组推拉窗会同时存在组配置和若干
- * 扇配置 —— 面板里会看到重复条目，删掉哪一条都会丢一部分绑定（窗磁 / 电量 / 标签）。
- *
- * 这里按上游做法给一次「合并」机会：从重复项里挑一条保留，其余移除，并把保留那条的
- * `modelId` 归一到整组 id。
- *
- * ## 触发条件（与上游同口径）
- *
- * 只有当这条窗扇模型的 `legacyModels` 非空、**且**本层确实存在 >1 条解析到同一组的配置时
- * 才弹。数据干净时它不会出现，所以这是纯迁移路径。
- */
-
 /** 一条窗户安防配置（只声明本段读到的字段）。 */
 export type WindowSecurityConfig = {
   id: string
@@ -1469,7 +1449,7 @@ export function openWindowConfigMergeDialog({
   let isMerging = false
   return openConfigurationPicker({
     document,
-    // 0.9.0：入口按钮与弹窗标题统一成「合并为整组配置」，并先说明「原绑定继续生效」，
+    // 入口按钮与弹窗标题统一成「合并为整组配置」，并先说明「原绑定继续生效」，
     // 否则用户会以为合并会丢配置而不敢点。
     title: '合并为整组配置',
     kicker: 'SLIDING WINDOW',

@@ -1,7 +1,6 @@
 /** 推荐结果组装工具。 */
 import type { RecommendBanner, RecommendGroup, RecommendInsightResult } from '@/domain/recommend/recommend.types'
 
-/** buildRecommendInsight 入参 */
 interface BuildRecommendInsightInput {
   domain: string
   title?: string

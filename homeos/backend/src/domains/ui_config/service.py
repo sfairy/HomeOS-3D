@@ -443,16 +443,6 @@ class UiConfigService:
         *,
         expected_updated_at: datetime | None = None,
     ) -> dict[str, Any]:
-        """带版本校验的保存：**校验与写入在同一个事务里**完成。
-
-        旧实现是「先开一个 session 读 updated_at，比对通过后再开另一个 session 写」，
-        两个 session 之间别的终端可以提交，读-比-写因此不是原子的（TOCTOU）：两个终端
-        同时通过校验、后写方静默覆盖先写方，乐观锁等于没生效。
-
-        这里改成单条条件 UPDATE：``WHERE projectId=? AND updatedAt IN [版本, 版本+1ms)``，
-        ``rowcount == 0`` 才是冲突。行不存在时走条件 INSERT，并发下另一方先建成功会撞
-        ``projectId`` 唯一约束 → 同样按 409 处理，不再静默改成「更新别人刚建的行」。
-        """
         layout_json = json.dumps(to_input_json(layout, {}), ensure_ascii=False)
         now = datetime.now(UTC)
         with self._session_factory() as session:

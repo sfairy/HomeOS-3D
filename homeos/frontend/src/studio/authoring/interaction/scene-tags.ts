@@ -1,5 +1,5 @@
 /**
- * 给场景对象补上「物件 id」标记（0.8.7 `createEditorSelectionCache` 的核心用途之一）。
+ * 给场景对象补上「物件 id」标记（`createEditorSelectionCache` 的核心用途之一）。
  *
  * 新构建的场景本来会由 `buildLayerGroup` 直接写 `userData.editorItemId`，但这不够：
  * 老版本留下的持久化场景缓存里，Group 是没有这个 tag 的；合批出来的 `InstancedMesh`
@@ -88,9 +88,9 @@ export function adoptSceneItemTags({ sceneRoot, items, toWorld, instanceOffset }
 }
 
 /**
- * 台面索引（0.8.7 `studio-surface-index.js` 的对应实现）。
+ * 台面索引（`studio-surface-index.js` 的对应实现）。
  *
- * 与「按状态字段估算」的差别：0.8.7 是**真的遍历三角面**，找到某一平面坐标下
+ * 与「按状态字段估算」的差别：是**真的遍历三角面**，找到某一平面坐标下
  * 最高的那个面，并带回该面的法线。为什么必须这样：
  * - 圆桌 / 异形台面上，状态里的 `width×depth` 盒子会把「桌子外面」也算成台面；
  * - 斜靠的物件（靠垫、斜面板）顶面不是水平的，盒子法会给出错的高度；

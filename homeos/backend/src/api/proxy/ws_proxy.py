@@ -76,8 +76,8 @@ async def ha_webrtc_ws(websocket: WebSocket) -> None:
         return
 
     # 摄像头信令同样是安防增量：只买基础 `api` 码的租约不能从这里拿到摄像头流。
-    # HTTP 媒体代理（`_guard_media_request`）与 `/go2rtc/ws` 都有这道判定，只有这条
-    # 原生 WS 通道曾经漏掉 —— 同一条边界不能因为通道不同而不同。
+    # HTTP 媒体代理（`_guard_media_request`）与 `/go2rtc/ws` 都有这道判定，
+    # 原生 WS 通道也必须查 —— 同一条边界不能因为通道不同而不同。
     if not await _camera_license_allows(websocket):
         await _reject(websocket, CLOSE_FORBIDDEN)
         return

@@ -401,8 +401,6 @@ async function load() {
   error.value = ''
   playersMessage.value = ''
   try {
-    // 原来这三处都 `catch(() => 空数组)`：后端回了 message（未配置地址 / 令牌被拒）也
-    // 被吞成「暂无」，用户只看到空列表，完全不知道是没配还是配错了。
     const [playerRes, arrivalRes, areaRes] = await Promise.all([
       listMusicPlayers().catch((e) => ({ data: { items: [], message: getApiErrorMessage(e, '读取播放器失败') } })),
       listMediaArrivals(30).catch(() => ({ data: { items: [] } })),

@@ -34,7 +34,7 @@ def _json_array(raw: object) -> list:
 
     **刻意不 import core.serializers.json_list**：那条链是
     serializers → ops.site_settings → payments.credentials → payments.alipay → 本模块，
-    从本模块反过来引它就是一个循环导入（真实踩过：它让整个测试收集阶段直接失败）。
+    从本模块反过来引它就是一个循环导入（会让整个测试收集阶段直接失败）。
     """
     if not isinstance(raw, str) or not raw.strip():
         return []

@@ -168,13 +168,6 @@ class EntryDelayController:
         zones: list[dict[str, Any]],
         cooldown_sec: int,
     ) -> bool:
-        """把窗口内的**任意**已布防触发并入同一 pending；没有 pending 时返回 ``False``。
-
-        为什么不能只延迟「进门类」实体：标准布撤防语义里进入延时属于**整个分区**。
-        用户刚开门（pending），走廊人体或内门接着触发；旧实现 ``begin`` 对非进门类返回
-        ``False``，调用方立刻拉响警笛 —— 撤防窗口等于不存在，30 秒后门磁到点还会再响
-        一次（重复告警 + 重复通知）。这里把后续触发一并挂起到同一截止时刻。
-        """
         pending = self._pending
         if pending is None:
             return False

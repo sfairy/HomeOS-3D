@@ -1,10 +1,3 @@
-/**
- * 运维诊断面板的共享契约与组合逻辑：注入键、类型、摘要统计、性能指标、导出与运行时日志。
- *
- * 曾按 hooks 习惯拆成 8 个文件（含 1 行的常量与 17 行的注入键），
- * 但它们服务同一个面板、且互相引用同一套类型 —— 一个职责一个文件。
- */
-
 import { inject, isRef, toRef, ref, computed, onMounted, onUnmounted, type Ref, watch, type ComputedRef } from 'vue'
 import { formatFullDateTime, formatAuditTimestamp } from '@/kernel/format'
 import {
@@ -73,7 +66,6 @@ interface DiagnosticsHaInfo {
   connected?: boolean
   /** WebSocket 连接模式 */
   wsMode?: string
-  /** 是否为 WS leader */
   wsLeader?: boolean
   /** 重连次数 */
   reconnectCount?: number
@@ -121,7 +113,6 @@ export interface DiagnosticsDiag {
     stale?: boolean
     syncedAt?: string | null
   }
-  /** WebSocket 连接统计 */
   websocket?: { clients?: number }
   /** HA 同步管线阶段延迟（含前端上报） */
   haSyncLatency?: Array<{
@@ -131,7 +122,6 @@ export interface DiagnosticsDiag {
     p99: number
     max: number
   }>
-  /** HA WS 延期队列过载丢弃总数 */
   haWsDeferredDroppedTotal?: number
   /** 数据保留配置 */
   retention?: DiagnosticsRetention

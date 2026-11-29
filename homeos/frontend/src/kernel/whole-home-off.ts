@@ -21,7 +21,6 @@ export interface LayoutWithWholeHomeOff {
   wholeHomeOff?: Partial<WholeHomeOffConfig> // 全屋关闭配置（部分字段）
 }
 
-/** 全屋关闭默认配置（layout.wholeHomeOff） */
 const DEFAULT_WHOLE_HOME_OFF: WholeHomeOffConfig = {
   /** 总开关：顶栏按钮入口 */
   enabled: true,

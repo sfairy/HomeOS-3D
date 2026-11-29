@@ -1,19 +1,19 @@
 /**
- * 「我的装饰」面板（0.8.9）：列出 / 上传 / 删除 / 拖入。
+ * 「自定义」面板：列出 / 上传 / 删除 / 拖入。
  *
  * 为什么是一个控制器而不是一段模板逻辑：卡片是**动态**的（数量随用户上传变化），
  * 而这一页其余资产卡片都是静态标记。把「拉列表 → 建卡片 → 绑上传/删除/拖拽」
- * 收在一个模块里，宿主只需要在切到「我的装饰」时调一次 `refreshDecorationLibrary`。
+ * 收在一个模块里，宿主只需要在切到「自定义」时调一次 `refreshDecorationLibrary`。
  *
  * 三条必须保持的行为：
  *
  * 1. **额度来自服务端**（`maxBytes` / `maxModels` / `totalBytes`），前端不写死；
- *    服务端没给上限时按「不限制」处理而不是按 0（那会让人永远传不上去）；
+ * 服务端没给上限时按「不限制」处理而不是按 0（那会让人永远传不上去）；
  * 2. **失败要能看见**：状态行 `[role=status]` 写具体原因（太大 / 不是 GLB / 数量满），
- *    而不是只把按钮变灰；
+ * 而不是只把按钮变灰；
  * 3. **本模块只做库管理**：列出 / 上传 / 删除。把模型放进户型需要渲染层支持
- *    「按 assetId 动态取 GLB」，而当前的 `addExternalItemModel` 只按**类型**查静态模型表；
- *    在它支持按 URL 取件之前，卡片故意不可拖 —— 拖进去只会得到一件看不见的物品。
+ * 「按 assetId 动态取 GLB」，而当前的 `addExternalItemModel` 只按**类型**查静态模型表；
+ * 在它支持按 URL 取件之前，卡片故意不可拖 —— 拖进去只会得到一件看不见的物品。
  */
 
 import type { StudioAppRuntime } from '../runtime/studio-app-runtime'
@@ -67,11 +67,6 @@ export function decorationSizeLabel(bytes: number): string {
  * 有条目时报条数与额度占用百分比（用户关心「还能不能传」，不是精确字节数）。
  */
 export function decorationStatusText(library: DecorationLibraryState): string {
-  // 有条目时状态行为**空**（上游 `items.length ? '' : '上传一个 GLB 后…'`）。
-  //
-  // 我此前在这里常驻「已上传 N / M 件 · 占用 X%」，与上游不一致：
-  // 列表已经能看到有几件，再顶一行计数器会把首屏卡片挤下去。
-  // 额度信息属于「上传说明」弹窗（那里逐条列出），不需要在列表里常驻。
   if (library.models.length > 0) return ''
   return '上传一个 GLB 后，即可将它放入户型。'
 }
@@ -288,7 +283,7 @@ function bindMenuAction(runtime: StudioAppRuntime, panel: HTMLElement, menu: HTM
  * 画布会拿它去 `itemTypeCatalog` 查尺寸，传 assetId 过去只会建出一件未知类型的空物体。
  */
 /**
- * 该模型是否仍被本项目的户型引用（0.8.9 上游 `deleteBlockReason`）。
+ * 该模型是否仍被本项目的户型引用（上游 `deleteBlockReason`）。
  *
  * 返回引用处数；> 0 时**不允许删除**。放任删除的后果：场景里还留着 `assetId`，
  * 字节已经没了 → 那件装饰在 3D 里直接消失，只能靠用户自己发现（表现为 404）。
@@ -300,7 +295,7 @@ export function decorationUsageCount(runtime: StudioAppRuntime, assetId: string)
   let count = 0
   for (const floor of floors) {
     for (const item of floor?.scene?.items || []) {
-      // 双键：0.8.9 上游存 `modelAssetId`（带 `model:` 前缀）。
+      // 双键：上游存 `modelAssetId`（带 `model:` 前缀）。
       const itemAssetId = String(item?.assetId || item?.modelAssetId || '')
         .replace(/^model:/i, '')
         .toLowerCase()
@@ -333,11 +328,11 @@ async function confirmAndRemove(runtime: StudioAppRuntime, assetId: string, pane
 }
 
 /**
- * 把一件装饰放到户型里（0.8.9 上游行为：「已上传，选择模型即可放置」）。
+ * 把一件装饰放到户型里（上游行为：「已上传，选择模型即可放置」）。
  *
  * 三步的顺序是有意的：
  * 1. **先注册模型 URL** —— 建场景时 `resolveModelTypeForItem` 要靠这条登记把
- *    `user-decoration` 映射到 `model:<assetId>`，没注册就会得到一件看不见的物品；
+ * `user-decoration` 映射到 `model:<assetId>`，没注册就会得到一件看不见的物品；
  * 2. 再建物品记录（尺寸用保守占位，真实包围盒由加载后的模型写回）；
  * 3. 最后落到当前视图中心，失败也要把状态行说清楚。
  */
@@ -539,22 +534,6 @@ function renderCards(panel: HTMLElement, library: DecorationLibraryState): void 
   if (uploadButton) uploadButton.disabled = decorationUploadBlocked(library)
 }
 
-/**
- * 一张装饰卡片（结构对齐上游）。
- *
- * ```html
- * <div class="decoration-card">
- *   <button class="asset-card" data-place-decoration=… draggable aria-haspopup="menu">名称</button>
- *   <button class="decoration-card-options" data-decoration-options=… >管理</button>
- * </div>
- * ```
- *
- * 三个刻意与上游不同的地方（都在注释里说明原因，避免后来者「顺手改回去」）：
- * 1. **不用 `<span class="decoration-remove">×</span>`**：那个假按钮既不可聚焦也没有
- *    可访问名，键盘与读屏都用不了；
- * 2. 「管理」是真实 `<button>`，`aria-label` 带模型名（多个同名模型时读屏能区分）；
- * 3. 大小写在 `title` 里而不是卡片正文：卡片正文只有名称，与上游一致（列表要能扫读）。
- */
 function createCard(model: DecorationModel): HTMLElement {
   const card = document.createElement('div')
   card.className = 'decoration-card'
@@ -618,7 +597,7 @@ function isElement(value: HTMLElement | null): value is HTMLElement {
 }
 
 /**
- * 装饰库工厂（0.8.9 `createDecorationLibrary`）。
+ * 装饰库工厂（`createDecorationLibrary`）。
  *
  * 本项目把「面板与交互」放在本模块、「网络」放在 `services/api/studio-models.ts`，
  * 所以这里只把已经导出的纯助手收口成上游形状（宿主若按上游写法调用也能拿到同一套行为）。

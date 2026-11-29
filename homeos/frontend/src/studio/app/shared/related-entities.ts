@@ -209,11 +209,6 @@ export function relatedPopupContext(
         }
   )
 }
-/**
- * 旧版配置：`relatedEntities` 曾是裸数组（或挂在 `relatedEntityIds` 上）。
- * 0.8.1 统一成 `{ mode, entityIds }`，但已落盘的组件仍可能是旧形状，
- * 这里集中还原成去重后的 id 列表；没有旧配置时返回 null（区别于「显式空选」）。
- */
 type LegacyRelatedEntityConfig = {
   properties?: { relatedEntities?: unknown; relatedEntityIds?: unknown }
   relatedEntities?: unknown

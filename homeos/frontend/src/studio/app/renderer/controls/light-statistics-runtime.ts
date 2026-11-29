@@ -7,7 +7,7 @@ const onOffDomainSet = new Set(['light', 'switch', 'input_boolean', 'fan', 'humi
   runningStateDomainSet = new Set(['climate', 'water_heater'])
 
 /**
- * 开合类设备（窗帘 / 车库门 / 开窗器 / 晾衣架）的状态集合（0.8.9）。
+ * 开合类设备（窗帘 / 车库门 / 开窗器 / 晾衣架）的状态集合。
  *
  * 口径：**未完全关闭计入数量**。因此 `opening` / `closing` 也算「开」——
  * 用户问「几扇窗开着」，正在关的那扇还没关完，算开着更符合直觉。
@@ -118,7 +118,7 @@ function entityLabelOf(statusEntity: EntityLike): unknown {
   return statusEntity.name || statusEntity.originalName || ''
 }
 
-/** 浴霸按 climate 能力判定（0.7.9 F5）：吹风、换气等非 on 状态也算开启。 */
+/** 浴霸按 climate 能力判定（F5）：吹风、换气等非 on 状态也算开启。 */
 function bathHeaterStatus(
   statusEntity: EntityLike,
   normalizedState: string,
@@ -146,7 +146,7 @@ export function lightStatisticsEntityStateStatus(statusEntity: any, stateSource:
       .trim()
       .toLowerCase()
   if (!normalizedState || ['unknown', 'unavailable'].includes(normalizedState)) return 'abnormal'
-  // 开合类设备（0.8.9）：`opening`/`closing` 也算开，`current_position` 作为兜底。
+  // 开合类设备：`opening`/`closing` 也算开，`current_position` 作为兜底。
   if (statusEntityDomain === 'cover')
     return coverStateStatus(normalizedState, stateSource?.attributes as AttributesLike | undefined)
   if (statusEntityDomain === 'climate' || statusEntityDomain === 'fan') {
@@ -216,7 +216,7 @@ export function lightStatisticsSummary(entityIds: any, stateByEntityId = new Map
 }
 
 /**
- * 统计状态（0.8.9 `lightStatisticsState`）：把三个纯函数收口成上游形状。
+ * 统计状态（`lightStatisticsState`）：把三个纯函数收口成上游形状。
  *
  * 上游是一个大函数返回整块状态；本项目拆成「支持判定 / 单实体状态 / 汇总」三块，
  * 便于对每一层单独断言（尤其是 `assumed_state` 与 `abnormal` 的边界）。

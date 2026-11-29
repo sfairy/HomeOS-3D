@@ -1,29 +1,3 @@
-/**
- * 页面背景模型（0.9.0 `page-background.js`）—— **主页面与侧边栏共用的唯一真相**。
- *
- * 为什么要有双宿主（决策见升级文档 §12.6）：
- *
- * - 主页面是 studio 文档，按页渲染，所以背景是**文档组件**（`type: 'page-background'`，
- *   每页独立、可撤销/复制/导出）；
- * - 侧边栏是 `layoutConfig.rightPanelWidgets` 的 Vue 部件系统，全局唯一，所以背景落在
- *   `layoutConfig.sidebarBackground`。
- *
- * 两者共用本文件的**预设表 + 归一化 + 取图地址**，保证「同一种背景」在两处长得一样、
- * 字段取值范围一致、切换预设后不会一处生效一处不生效。
- *
- * 0.9.0 字段口径（与 `page-background-editor.js` / `renderer/registry.js` 逐项对齐）：
- *
- * - 来源键是 `backgroundSource`（**不是** `source`）；
- * - `opacity` 存 **0–1**，检查器显示时才乘 100；
- * - 自由布局的位置在**组件自身的 `position`（px）**上，`properties` 里没有 `position`。
- *   旧移植期文档的 `properties.position`（百分比）仍可读，归一化后保留在 `legacyPosition`，
- *   首次编辑位置后由检查器改写成组件 `position`。
- *
- * 放在 `shared/utils` 而不是 `studio/`：布局 store（`create-layout-persistence`）也要
- * 归一化侧边栏背景，而 store 不能反向依赖 `studio/**` —— 那会把 3D 子图拉进首屏。
- * `studio/app/shared/page-background.ts` 只是对本文件的**转发**。
- */
-
 import type {
   PageBackgroundConfig,
   PageBackgroundLayout,
@@ -54,7 +28,7 @@ export const PAGE_BACKGROUND_PRESETS = [
 /** 默认预设（未显式指定时使用）。 */
 export const DEFAULT_PAGE_BACKGROUND = 'default/grid'
 
-/** 默认透明度：0.9.0 文档存 0–1，缺省即完全不透明。 */
+/** 默认透明度：文档存 0–1，缺省即完全不透明。 */
 export const DEFAULT_PAGE_BACKGROUND_OPACITY = 1
 
 /** 纯类型契约在 `shared/types`（store 层也要引用），这里原样对外转出。 */
@@ -79,7 +53,7 @@ const PRESET_IDS = new Set<string>(PAGE_BACKGROUND_PRESETS.map(([id]) => id))
 /** 备注长度上限（与后端 `panel/schema.py` 同口径）。 */
 export const PAGE_BACKGROUND_LABEL_LIMIT = 128
 
-/** 新建背景时的默认值（与 0.9.0 模板 `create` 逐字段一致）。 */
+/** 新建背景时的默认值（与模板 `create` 逐字段一致）。 */
 export function createPageBackground(overrides: Partial<PageBackground> = {}): PageBackground {
   return {
     backgroundSource: 'preset',
@@ -98,7 +72,7 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
 }
 
 /**
- * 透明度归一化：0.9.0 文档是 0–1。
+ * 透明度归一化：文档是 0–1。
  *
  * 旧移植期文档写的是 0–100（`opacity: 60`），这里按「大于 1 即百分数」折算，
  * 避免导入旧备份后背景变成全透明。
@@ -115,7 +89,7 @@ export function isPageBackground(value: unknown): value is PageBackground {
   return !!value && typeof value === 'object' && (value as PageBackground).type === PAGE_BACKGROUND_TYPE
 }
 
-/** 解析预设：未知 id 回落到第一个预设（与 0.9.0 的 `pageBackgroundPreset` 一致）。 */
+/** 解析预设：未知 id 回落到第一个预设（与 `pageBackgroundPreset` 一致）。 */
 export function pageBackgroundPreset(presetId: unknown) {
   const found = PAGE_BACKGROUND_PRESETS.find(([id]) => id === presetId)
   return found ?? PAGE_BACKGROUND_PRESETS[0]
@@ -124,7 +98,7 @@ export function pageBackgroundPreset(presetId: unknown) {
 /**
  * 预设的实际图片地址：按容器宽高比挑横 / 竖 / 方三套图。
  *
- * 三档阈值与 0.9.0 一致：宽高比 > 1.33 用 landscape，< 0.75 用 portrait，其余用 square。
+ * 三档阈值与一致：宽高比 > 1.33 用 landscape，< 5 用 portrait，其余用 square。
  * 这样同一预设在不同形状的容器里都不会被拉伸到失真。
  */
 export function pageBackgroundPresetSource(presetId: unknown, width = 1600, height = 900): string {
@@ -192,7 +166,7 @@ export function normalizePageBackground(raw: unknown): PageBackground {
 /**
  * 计算渲染用的 CSS（宿主直接铺到背景层上）。
  *
- * 0.9.0 的渲染器改用 `img` / `canvas` 子节点，本函数只保留给侧边栏/测试这类
+ * 渲染器改用 `img` / `canvas` 子节点，本函数只保留给侧边栏/测试这类
  * 「没有组件盒」的宿主使用；`box` 缺省时由 CSS 铺满宿主。
  */
 export function pageBackgroundCss(

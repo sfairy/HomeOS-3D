@@ -302,15 +302,6 @@ export function useScaling(
     vw.value = Math.round(box.width)
     vh.value = Math.round(box.height)
   }
-  /**
-   * resize 处理：rAF 立即跟随，不用防抖延迟。
-   *
-   * 旧实现是 120ms 防抖后才改尺寸，加上 `.app-shell` 常驻的 0.15s transform 过渡，
-   * 拖拽窗口时画布会「停住 → 松手 → 再缓动 150ms」，视觉上明显滞后。
-   * 现在每帧同步尺寸（量与计算都很轻），并把 `isResizing` 保持到最后一帧之后
-   * END 时间，期间由 CSS 关掉 transform 过渡，避免「尺寸已变、画布还在缓动」的错位；
-   * 弹窗定位走 DOM 实测 scale，不会读到缓动中的旧值。
-   */
   function onResize() {
     isResizing.value = true
     if (resizeEndTimer) clearTimeout(resizeEndTimer)

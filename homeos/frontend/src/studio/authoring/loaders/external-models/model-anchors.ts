@@ -1,11 +1,11 @@
 /**
- * 模型锚点（0.7.8 `studio-external-models.js` 的 `statusAnchor` / `mistOutlet`）。
+ * 模型锚点（`studio-external-models.js` 的 `statusAnchor` / `mistOutlet`）。
  *
  * 锚点是模型局部坐标，加载完成后写到模型根的 `userData` 上：
  * - `deviceStatusAnchor`：NAS 状态灯等指示点的位置（`nas-status` 优先读它）；
  * - `deviceMistOutlet`：加湿器 / 香氛机 / 油烟机的喷雾出口。
  *
- * 数值来自 0.7.8 的模型注册表（`approved-models` 自带锚点 + 外部模型表的补充），
+ * 数值来自模型注册表（`approved-models` 自带锚点 + 外部模型表的补充），
  * 缺失时不写 userData，消费方各自回退到几何中心。
  */
 
@@ -38,7 +38,7 @@ const MODEL_STATUS_ANCHORS: Readonly<Record<string, Vec3>> = Object.freeze({
   tea_bar_machine: [0.2, 1.0975, -0.2717],
   toilet: [0.1177796, 0.5140572, -0.2808737],
   printer: [0.15, 0.233, 0.1358],
-  // 0.8.5：这五类模型的状态灯不在几何中心，锚点是模型局部坐标。
+  // 这五类模型的状态灯不在几何中心，锚点是模型局部坐标。
   'smart-litter-box': [0.14, 0.12, 0.1545],
   projector: [0.12, 0.065, 0.132],
   'floor-washer': [0, 0.642, 0.0085],

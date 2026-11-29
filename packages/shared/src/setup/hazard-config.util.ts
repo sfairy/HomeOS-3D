@@ -13,8 +13,8 @@ export type HazardSensorKind = 'smoke' | 'gas' | 'leak'
  * 由 collectHazardBindingSummary 从 haConfig 复数数组字段解析得到，用于绑定展示与后续冲突检测。
  */
 export interface HazardBindingSummary {
-  smoke: string[] /** 烟感实体 ID 列表 */
-  gas: string[] /** 燃气实体 ID 列表 */
+  smoke: string[]
+  gas: string[]
   leak: string[] /** 水浸实体 ID 列表 */
 }
 

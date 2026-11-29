@@ -1,6 +1,6 @@
 """websockets 17.x 在「HTTP 代理 + TLS 握手失败」时 ``connection_lost`` 崩溃的兜底。
 
-上游缺陷（17.0 ~ 17.4 均未修复）：``websockets.asyncio.client`` 走 HTTP 代理时，
+上游行为（17.0 ~ 17.4 均如此）：``websockets.asyncio.client`` 走 HTTP 代理时，
 先 ``transport.set_protocol(connection)``，再 ``loop.start_tls(...)``；
 ``connection_made()`` 是 TLS 握手**成功之后**才由 websockets 手动调用的。
 而 uvloop（uvicorn 默认档）的 TLS 实现在握手失败 / 超时被取消时会直接回调

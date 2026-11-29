@@ -1,19 +1,3 @@
-/**
- * 配置面板「列表」区的配置进度行（0.8.8 灯光列表口径，推广到其它类别）。
- *
- * 上游只在灯光列表里常驻「灯组 N · 已配置 X · 未配置 Y」；其它类别（模型列表、
- * 环境标签、扫地机快捷指令、安防卡片）此前只有「点进选择器」才看得到进度，
- * 面板上看不出本层还剩多少没配。这里把同一份口径抬到列表头上：
- *
- *   - 灯光：楼层灯组是总量，草稿里本层灯的 `groupId` 是已配置（与 0.8.8 完全一致）；
- *   - 其余按模型配置的类别：直接复用类别弹窗的 `kindConfigurationProgress`，
- *     保证「面板上的数字」与「类别弹窗里的数字」永远是同一个；
- *   - 环境标签 / 扫地机快捷指令没有模型库，只数本层已配置条目。
- *
- * 数字配色与分隔符沿用 `configurationSummary`（已配置 = 绿、未配置 = 强调色、
- * 缺失 = 告警色、零值压暗），样式落在 `runtime.css` 的 `.i3d-configuration-*`。
- */
-
 import { domElement } from '@app/shared/util/dom-factory'
 import { configurationProgress, type ConfigurationProgress } from './configuration-progress'
 import { configurationSummary } from './configuration-picker'
@@ -30,7 +14,7 @@ function progressUnit(deviceKind: string): string {
   return '模型'
 }
 
-/** 空列表时的建组 / 建模指引（只有灯光与 0.8.8 的文案对齐）。 */
+/** 空列表时的建组 / 建模指引（只有灯光与文案对齐）。 */
 function progressEmptyHint(deviceKind: string): string {
   return deviceKind === 'light' ? '请先在户型图中创建灯组。' : ''
 }

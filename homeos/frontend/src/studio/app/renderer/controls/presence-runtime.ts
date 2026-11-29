@@ -1,9 +1,5 @@
 import type { HaEntityEntry } from '@app/shared/util/ha-entity'
 
-/**
- * HA 状态记录：一层 `{ state, attributes, lastChanged, … }`，或宿主包一层 `newState`（两处写法并存）。
- * 显式列字段，替代原先的 `any` 直穿 —— 不认识的字段读出来就是 `undefined`，不再是「随便点」。
- */
 interface PresenceStateEntry {
   state?: unknown
   attributes?: Record<string, unknown>
@@ -130,7 +126,6 @@ function resolveStateEntry(stateOrChange: unknown): PresenceStateEntry | null {
   return toPresenceStateEntry(stateOrChange)
 }
 
-/** 取出状态记录并保证可读（非法入参 → 空条目，替代原先的 `|| {}`）。 */
 function resolveStateEntryOrEmpty(value: unknown): PresenceStateEntry {
   return resolveStateEntry(value) ?? {}
 }

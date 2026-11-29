@@ -35,10 +35,6 @@ export function useHubChart(
   async function render(retry = 0) {
     await nextTick()
     const el = elRef.value
-    // 容器尚未布局（宽高为 0）：最多补两次以防布局还没完成。
-    // 折叠的 <details> / 隐藏页签在展开前**永远**是 0 尺寸，原来的 12 次重试链只是
-    // 每帧再失败一次（每个图表一次数据刷新就是 12 次双 rAF）。真正可见时
-    // `observeChartResize` 的 ResizeObserver 会回调 `schedule()`。
     if (!el || el.clientWidth <= 0 || el.clientHeight <= 0) {
       if (retry < 2) scheduleEchartsTask(owner, () => render(retry + 1))
       return

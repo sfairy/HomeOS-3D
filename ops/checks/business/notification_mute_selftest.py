@@ -124,11 +124,6 @@ def test_announce_gated_by_matrix() -> None:
 
 
 def test_dnd_suppresses_speech() -> None:
-    """免打扰要连语音一起停。
-
-    语音播报同样是一种「打扰」。旧实现把播报放在 ``deferred`` 判断之前，
-    静音时段的告警只会被拦下外部推送，却照样被念出来 —— 与用户按下「免打扰」的意图相反。
-    """
     from datetime import UTC, datetime
 
     hour = datetime.now(UTC).hour
@@ -208,8 +203,8 @@ def test_dnd_weekdays() -> None:
 def test_alert_rules_use_the_same_dnd_predicate() -> None:
     """告警规则与推送侧必须用**同一套**免打扰判定（含 ``dndWeekdays``）。
 
-    历史上 `NotificationService.is_dnd_active()` 只比小时、忽略星期：用户把免打扰
-    限制在周末，工作日的告警规则却仍被静默抑制（没有锁存、没有重试、没有任何提示）。
+    只比小时、忽略星期会出错：用户把免打扰限制在周末，工作日的告警规则却仍被静默抑制
+    （没有锁存、没有重试、没有任何提示）。
     """
     from homeos.backend.src.domains.notification.service import NotificationService
 

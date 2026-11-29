@@ -1,15 +1,15 @@
 /**
- * 编辑器浮层定位（0.8.1 新增 `editor-floating-layout`）。
+ * 编辑器浮层定位（`editor-floating-layout`）。
  *
- * 0.8.0 的浮层定位是「各写一遍」：选择器一套、图片/图标菜单各一套，都是直接读
+ * 浮层定位是「各写一遍」：选择器一套、图片/图标菜单各一套，都是直接读
  * `window.innerWidth / innerHeight` 再 clamp。问题有三个：
  *
  * 1. **弹窗是缩放容器**：浮层挂在 `body` 上，用视口坐标定位却按缩放后的矩形算宽度，
- *    缩放到 0.6 时菜单会偏移半个按钮；
- * 2. **弹窗可能已关闭**：触发器还 `isConnected`，但祖先 `<dialog>` 已经 `close()`，
- *    浮层会飘在页面上不消失；
+ * 缩放到 0.6 时菜单会偏移半个按钮；
+ * 2. **弹窗可能已关闭**：触发器还 `isConnected`，但祖先 `<dialog>` 已经 `close`，
+ * 浮层会飘在页面上不消失；
  * 3. **没有任何可见性守卫**：`[hidden]` / `[inert]` / `display:none` / 后台标签页都不判，
- *    定时器继续跑 rAF。
+ * 定时器继续跑 rAF。
  *
  * 这里把「可见性判定 + 容器内 clamp + 跟随锚点 + 单例」收成一份。定位计算是纯函数
  * （`floatingVisibilityProblem` / `clampFloatingRect`），单测不需要 DOM 布局。
@@ -439,7 +439,7 @@ export function createFloatingLayout({
   return layout
 }
 
-/** 缩放空间：`transform` 容器里「视口坐标 ↔ 容器布局坐标」的换算（0.8.1 `editorFloatingSpace`）。 */
+/** 缩放空间：`transform` 容器里「视口坐标 ↔ 容器布局坐标」的换算（`editorFloatingSpace`）。 */
 interface FloatingSpace {
   /** 视口坐标 → 容器布局坐标。 */
   point(left: number, top: number): { left: number; top: number }
@@ -594,7 +594,7 @@ interface ScaledPopupPlacement {
 }
 
 /**
- * 缩放下拉菜单的定位（0.8.1 `createScaledPopupMenu` 的几何部分，纯函数）。
+ * 缩放下拉菜单的定位（`createScaledPopupMenu` 的几何部分，纯函数）。
  *
  * 与 `clampFloatingRect` 的区别：这里的输入输出都是**布局像素**，`bounds`
  * 与 `anchorRect` 是视口坐标，`scaleX/scaleY` 把两者换算一遍。缩放容器里
@@ -655,7 +655,7 @@ interface ScaledPopupMenuOptions {
 }
 
 /**
- * 把缩放容器里的下拉菜单摆到锚点旁边并补上缩放（0.8.1 `createScaledPopupMenu`）。
+ * 把缩放容器里的下拉菜单摆到锚点旁边并补上缩放（`createScaledPopupMenu`）。
  *
  * 返回 `false` 表示锚点已不可见（弹窗关闭 / 后台标签页 / 脱离 DOM），
  * 调用方应把浮层收起。

@@ -591,15 +591,6 @@ export function createEntityWsState(deps: EntityWsStateDeps) {
     connect()
   }
 
-  /**
-   * 以 engine 的真实状态判断连接是否还活着。
-   *
-   * socket.io 的 `connected` 只表示「曾经收到过 CONNECT ack」，不会因为浏览器在 bfcache /
-   * 冻结时直接掐断 WebSocket 而立刻翻假；恢复后若只信这个标记，`ensureWsConnected` 会直接
-   * 返回，实时通道就永久停在断线状态（只剩心跳超时可以兜底，最长要等几十秒）。
-   *
-   * 取不到 engine 时不判坏：保留原有语义，避免把老版本 / 握手边缘误判成断开。
-   */
   function socketTransportIsAlive(sock: Socket): boolean {
     if (!sock.connected) return false
     const engineReadyState = (sock.io as { engine?: { readyState?: string } | null } | undefined)?.engine?.readyState

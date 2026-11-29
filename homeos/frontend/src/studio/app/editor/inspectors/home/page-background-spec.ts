@@ -1,12 +1,12 @@
 /**
- * 页面背景的**检查器字段表**（0.9.0）—— 主页面检查器与侧边栏设置共用。
+ * 页面背景的**检查器字段表**—— 主页面检查器与侧边栏设置共用。
  *
- * 为什么把字段元数据单独抽出来：0.9.0 的检查器有 6 个控件（来源 / 预设 / 图片 / 透明度 /
+ * 为什么把字段元数据单独抽出来：检查器有 6 个控件（来源 / 预设 / 图片 / 透明度 /
  * 布局 / 位置四格），侧边栏设置也要同样一套。字段范围（`opacity` 0–100 显示、文档存 0–1、
  * 位置 0.1–100%）若在两个宿主里各写一遍，用户会看到「侧边栏能填 0%、主页面最小 0.1%」
  * 这类不一致。
  *
- * 位置四格不在 `properties` 里：0.9.0 把它换算成**组件 `position` 的 px**（x/y 是中心点
+ * 位置四格不在 `properties` 里：把它换算成**组件 `position` 的 px**（x/y 是中心点
  * 百分比，width/height 是尺寸百分比）。换算函数放在本文件，宿主只负责把结果写到组件上。
  *
  * 本模块只做**纯数据 + 纯函数**：给检查器读字段表、把一次编辑合并进配置、判断某个
@@ -47,7 +47,7 @@ export const PAGE_BACKGROUND_POSITION_LABELS: Record<PageBackgroundPositionAxis,
   height: '高度（%）',
 }
 
-/** 画布尺寸（缺省与 0.9.0 渲染器一致：2778×1940）。 */
+/** 画布尺寸（缺省与渲染器一致：2778×1940）。 */
 export type PageBackgroundCanvas = { width?: number; height?: number }
 
 /** 预设下拉的选项（value → 中文名）。 */
@@ -125,7 +125,7 @@ function clampNumber(value: unknown, min: number, max: number, fallback: number)
   return parsed < min ? min : parsed > max ? max : parsed
 }
 
-/** 位置四格的百分比：x/y 是中心点，width/height 是尺寸（与 0.9.0 检查器一致）。 */
+/** 位置四格的百分比：x/y 是中心点，width/height 是尺寸（与检查器一致）。 */
 export function pageBackgroundPositionPercentages(
   position: PageBackgroundPosition | undefined,
   canvas?: PageBackgroundCanvas,
@@ -142,7 +142,7 @@ export function pageBackgroundPositionPercentages(
 }
 
 /**
- * 把一格百分比换算成组件 `position` 的 px 值（与 0.9.0 检查器一致）。
+ * 把一格百分比换算成组件 `position` 的 px 值（与检查器一致）。
  *
  * - x/y：百分比是**中心点**，换算后减去一半尺寸得到左上角；
  * - width/height：直接按画布尺寸折算，最小 0.1%（0 会让元素彻底消失）。
@@ -162,12 +162,6 @@ export function pageBackgroundPositionAxisValue(
   return (canvasSize * clamped) / 100 - offset
 }
 
-/**
- * 旧移植期 `properties.position`（百分比盒）换算成组件 px 盒。
- *
- * 新数据没有 `legacyPosition`；只有从旧备份读出来的背景会带着它，渲染/检查器
- * 用画布尺寸把它落成 px，用户第一次拖动位置后就改写成组件 `position`。
- */
 export function pageBackgroundLegacyBox(
   background: PageBackground,
   canvas?: PageBackgroundCanvas,

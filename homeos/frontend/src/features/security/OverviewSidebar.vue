@@ -31,7 +31,6 @@
 
     <div v-show="activeTab === 'sensors'" class="sov-sidebar__pane" role="tabpanel">
       <div class="sov-sensor-toolbar">
-        <!-- 搜索与分组切换同排：原先各占一行，在固定高度侧栏里白吃掉一整行列表空间 -->
         <div class="sov-sensor-toolbar__row">
           <label class="sov-sensor-search">
             <Search class="sov-sensor-search__icon" />
@@ -135,9 +134,6 @@
             <div class="sov-sensor-card__body">
               <span class="sov-sensor-card__name">{{ s.name }}</span>
               <span class="sov-sensor-card__meta">
-                <!-- 分组标签只在「本页第一行」或「分组变化处」出现：
-                     原先每一行都挂一个分区徽标，300px 宽的侧栏里它和状态文字抢横向空间，
-                     还会把传感器名挤成省略号。 -->
                 <span v-if="s._showGroup" class="sov-sensor-card__group">{{ s._groupLabel }}</span>
                 <span class="sov-sensor-card__state">{{ sensorStateLabel(s) }}</span>
               </span>

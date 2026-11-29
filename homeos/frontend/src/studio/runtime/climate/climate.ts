@@ -36,7 +36,7 @@ import { formatEntityNumber } from '@app/shared/util/ha-number'
 import { createNativeExtraPanel, nativeExtraKind, nativeExtraMinimumWidth } from '../panels/panels'
 
 /**
- * 取暖壁挂炉的**用户文案**（0.8.9 `climate-panel.js` + `config-editor.js` 采暖段）。
+ * 取暖壁挂炉的**用户文案**（`climate-panel.js` + `config-editor.js` 采暖段）。
  *
  * 为什么单独一份：壁挂炉在数据上是 `climate` 主实体，但它和空调的差别全在文案与
  * 两个开关（`underfloorHeating` / `heatingPanelStyle`）上；把这些散进空调面板的分支里，
@@ -100,9 +100,9 @@ export function boilerPanelLabel(item: Parameters<typeof isHeatingBoiler>[0], fa
 }
 
 /**
- * 壁挂炉的面板形态（0.8.9 `item.heatingPanelStyle`）。
+ * 壁挂炉的面板形态（`item.heatingPanelStyle`）。
  *
- * 判据就是上游那一行：`heatingPanelStyle === 'climate' ? 'climate' : 'thermostat'`。
+ * 判据就是上游那一行：`heatingPanelStyle === 'climate'? 'climate' : 'thermostat'`。
  * 也就是说**只有显式空调卡才是空调卡**，缺省、脏值、旧枚举（`air-conditioner`）都按
  * 温控卡处理 —— 宁可少显示几个按钮，也不要给壁挂炉露出空调专属的风速/摆风。
  */
@@ -121,7 +121,7 @@ export function isThermostatBoilerPanel(item: Parameters<typeof isHeatingBoiler>
 const THERMOSTAT_HIDDEN_FIELDS: ReadonlyArray<string> = ['fanMode', 'swingMode', 'horizontalSwingMode']
 
 /**
- * 把面板形态落到 DOM 属性上（0.8.9 `dataset.heatingPanelStyle`）。
+ * 把面板形态落到 DOM 属性上（`dataset.heatingPanelStyle`）。
  *
  * 单独成函数有两个原因：`render` 的圈复杂度贴着棘轮上限（只能加一次调用），
  * 以及"非壁挂炉必须清掉属性"这条容易忘 —— 面板 DOM 会在不同设备间复用。
@@ -343,7 +343,7 @@ export function createClimatePanel({
     replaceChildren(rootElement, headingElement, popupBodyElement)
   const extrasGridElement = createElement('div', 'i3d-climate-groups i3d-extra-grid')
   popupBodyElement.append(extrasGridElement)
-  // 宿主没有提供反馈聚合区时自建一个（0.7.8 四个原生面板各自兜底）。
+  // 宿主没有提供反馈聚合区时自建一个（四个原生面板各自兜底）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: rootElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot
   const purifierExtrasController = createPurifierExtras2({
@@ -633,9 +633,9 @@ export function createClimatePanel({
     )
   function buildChoiceGroups() {
     je2.close(), replaceChildren(mainGroupsElement), (choiceButtons = [])
-    // 0.8.9 温控卡形态：壁挂炉只保留「运行模式 / 预设 / 方向」，风速与摆风交给空调卡。
+    // 温控卡形态：壁挂炉只保留「运行模式 / 预设 / 方向」，风速与摆风交给空调卡。
     // 判据与上游一致 —— 只有显式 `climate` 才是空调卡，其余（含未设置）都按温控卡。
-    // 注意这里在 `render()` 之外，不能用 `activeItem`，只能直接读 `viewModel.item`。
+    // 注意这里在 `render` 之外，不能用 `activeItem`，只能直接读 `viewModel.item`。
     const boilerItem = viewModel.item || null
     const thermostatOnly = isHeatingBoiler(boilerItem) && heatingPanelStyleOf(boilerItem) === 'thermostat'
     const primaryGroupsElement = createElement('div', 'i3d-climate-primary-groups')
@@ -830,7 +830,7 @@ export function createClimatePanel({
       activeItem.climateType === 'bath-heater' &&
         !viewModel.editing &&
         (statusElement.textContent = bathHeaterState2(activeItem, viewModel.states).label),
-      // 0.8.9 取暖壁挂炉：制热时明确写「正在制热」—— 壁挂炉的主实体是 climate，
+      // 取暖壁挂炉：制热时明确写「正在制热」—— 壁挂炉的主实体是 climate，
       // 只显示「制热」会和空调混在一起看不出是地暖在烧。
       isHeatingBoiler(activeItem) &&
         !viewModel.editing &&
@@ -1947,7 +1947,7 @@ type PurifierCard = {
   rangeTimer?: any
   native?: any
   nativeRoot?: any
-  /** 0.8.1：状态类卡片（NAS 指标）的百分比条。 */
+  /** 状态类卡片（NAS 指标）的百分比条。 */
   presentationBar?: HTMLElement | null
 }
 function numberConstraints(state: any) {
@@ -2054,7 +2054,7 @@ export function createPurifierExtras({
   onControl: onControl,
   feedbackSlot = undefined,
   onLayout = (..._args: any[]) => {},
-  // 0.8.1：NAS 等「状态类」卡片由调用方决定状态文案与进度条（`nasMetricValue`）。
+  // NAS 等「状态类」卡片由调用方决定状态文案与进度条（`nasMetricValue`）。
   statePresentation = null as
     | null
     | ((
@@ -2062,16 +2062,16 @@ export function createPurifierExtras({
         state: unknown,
         numberFormat: number | null,
       ) => { text: string; available?: boolean; warning?: boolean; percent?: number | null }),
-  // 0.8.1：拖拽时的自动滚动容器；缺省回落到弹窗体/灯光面板。
+  // 拖拽时的自动滚动容器；缺省回落到弹窗体/灯光面板。
   scrollContainer = null as HTMLElement | null,
 }: any) {
   const doc = hostElement.ownerDocument || globalThis.document
-  // 拖拽缩放的边界播报（0.7.9 `purifier-extras.js` 的隐藏 live region）：
+  // 拖拽缩放的边界播报（`purifier-extras.js` 的隐藏 live region）：
   // 视觉提示由 ghost 承担，屏幕阅读器需要独立节点，且不能污染 `i3d-climate-error` 的报错。
   const resizeLiveElement = purifierResizeLiveRegion(doc)
   let viewModel: PurifierExtrasViewModel = {},
     layoutSignature = '',
-    // 0.8.1：面板可见性；隐藏期间跳过重排，重新可见时按最新 viewModel 重算。
+    // 面板可见性；隐藏期间跳过重排，重新可见时按最新 viewModel 重算。
     isVisible = true,
     cards: any = [],
     generation = 0,
@@ -2418,8 +2418,6 @@ export function createPurifierExtras({
         }
         gesture.ghost ||
           ((gesture.ghost = createEl('div')),
-          // 两种拖拽用两套外观（0.9.0 同口径）：缩放是「虚线尺寸框」，排序是「卡片形状的影子」。
-          // 类名分开，样式才不会互相打架（`.is-size-outline` 会把 padding/背景改成半透明）。
           (gesture.ghost.className = resize ? 'i3d-extra-gesture-hint' : 'i3d-extra-sort-ghost'),
           (doc.body || hostElement).append(gesture.ghost))
         const { sx: dragScaleX, sy: dragScaleY } = gesture.metrics
@@ -2476,7 +2474,7 @@ export function createPurifierExtras({
             (gesture.ghost.style.width =
               ((gesture.grid.width + 8) * (COLUMN_SPAN as any)[snappedItem.columns]) / 6 - 8 + 'px'),
             (gesture.ghost.style.height = 44 * snappedItem.rows - 8 + 'px')
-          // 0.7.9 的拖拽缩放边界播报：宽度/高度贴边时把命中项合并成一条播报。
+          // 拖拽缩放边界播报：宽度/高度贴边时把命中项合并成一条播报。
           const columnWidth = (columns: any) => ((gesture.grid.width + 8) * (COLUMN_SPAN as any)[columns]) / 6 - 8,
             minimumItem = fitLayout(dragRecord, {
               ...dragItem,
@@ -2520,8 +2518,6 @@ export function createPurifierExtras({
               ),
             )
           const sourceRecord = cards.find((sourceCard: any) => sourceCard.section === section)
-          // 0.9.0：排序时把被拖动的那张卡变成「占位」（子节点透明、卡片无底色），
-          // 这样网格里看得见「它原来的位置空着」，而不是卡片跟着指针走、原位仍留在那儿。
           section.classList.toggle('is-sort-placeholder', true)
           // 影子按卡片形状显示：边框 + 卡片宽度，与落点位置视觉对齐（不是一句小标签）。
           Object.assign(gesture.ghost.style, {
@@ -2560,7 +2556,7 @@ export function createPurifierExtras({
         (row.title.textContent = row.item.label || stateAttributes.friendly_name || row.item.entityId),
         (row.title.title = row.title.textContent),
         row.presentationBar
-          ? // 0.8.1：状态类卡片（NAS 指标）由调用方给出文案、告警与百分比条。
+          ? // 状态类卡片（NAS 指标）由调用方给出文案、告警与百分比条。
             (() => {
               const presentation = statePresentation(
                 row.item,
@@ -2673,7 +2669,7 @@ export function createPurifierExtras({
   }
   function update(nextViewModel: any) {
     viewModel = nextViewModel
-    // 0.8.1：面板不可见（弹窗未展示）时不重排卡片，避免隐藏状态下的无谓布局与测量。
+    // 面板不可见（弹窗未展示）时不重排卡片，避免隐藏状态下的无谓布局与测量。
     if (!isVisible) return
     const layout = extraLayout(nextViewModel.item?.extraControls || []),
       signature = JSON.stringify([
@@ -2766,7 +2762,7 @@ export function createPurifierExtras({
                 requestedRows =
                   resizeKeyEvent.key === 'ArrowUp' ? 1 : resizeKeyEvent.key === 'ArrowDown' ? 2 : currentItem.rows,
                 // 方向键同样要过 `fitLayout`：内容装不下时自动放大并提示已到边界
-                // （0.7.8 `purifier-extras.js` 的键盘缩放分支）。
+                // （`purifier-extras.js` 的键盘缩放分支）。
                 fittedNext = fitLayout(resizeRecord, {
                   ...currentItem,
                   columns: requestedColumns,
@@ -2812,7 +2808,7 @@ export function createPurifierExtras({
               ? null
               : createEl(
                   controlType === 'number' ? 'input' : 'button',
-                  // 场景实体不是"执行"，用户心智里是"运行场景"（0.7.8 `purifier-extras.js`）。
+                  // 场景实体不是"执行"，用户心智里是"运行场景"（`purifier-extras.js`）。
                   String(control.entityId).startsWith('scene.') ? '运行场景' : '执行',
                 ),
           cardState: PurifierCard = {
@@ -2833,7 +2829,7 @@ export function createPurifierExtras({
           (descriptionElement.className = 'i3d-extra-description'),
           descriptionElement.append(titleElement, statusElement),
           cardSection.append(descriptionElement)
-        // 0.8.1：状态类卡片追加百分比条（NAS 用量/温度等），由 `statePresentation` 提供。
+        // 状态类卡片追加百分比条（NAS 用量/温度等），由 `statePresentation` 提供。
         if (statePresentation && controlType === 'state') {
           const presentationBarElement = createEl('i')
           ;(cardState.presentationBar = presentationBarElement),
@@ -3053,7 +3049,7 @@ export function createPurifierExtras({
   }
   return {
     update: update,
-    /** 0.8.1：弹窗隐藏时暂停卡片重排；重新可见时立即按最新状态重算。 */
+    /** 弹窗隐藏时暂停卡片重排；重新可见时立即按最新状态重算。 */
     setVisible(nextVisible: boolean) {
       isVisible !== nextVisible && ((isVisible = nextVisible), isVisible ? update(viewModel) : closeSelect())
     },

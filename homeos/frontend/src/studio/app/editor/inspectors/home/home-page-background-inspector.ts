@@ -1,16 +1,16 @@
 /**
- * 页面背景检查器的**宿主绑定**（0.9.0 `createPageBackgroundInspector`）。
+ * 页面背景检查器的**宿主绑定**（`createPageBackgroundInspector`）。
  *
  * 字段表 / 编辑合并已经在 `page-background-spec.ts`（纯函数，可断言）。这里只做三件事：
  *
  * 1. 按选中组件填充控件（预设下拉只在首次构建，之后只改 value —— 每次重建会把焦点与
- *    滚轮位置一起冲掉）；
+ * 滚轮位置一起冲掉）；
  * 2. 绑定「来源 / 布局 / 预设 / 透明度 / 位置四格」的**改属性**事件；
  * 3. 与上游一致的两条**关键行为**：
- *    - 透明度拖动时先走 `previewOpacity` 做实时预览、松手（`change`）才写入文档；
- *    - 位置四格显示的是**百分比**，写入的是**组件 `position` 的 px**（x/y 是中心点）。
+ * - 透明度拖动时先走 `previewOpacity` 做实时预览、松手（`change`）才写入文档；
+ * - 位置四格显示的是**百分比**，写入的是**组件 `position` 的 px**（x/y 是中心点）。
  *
- * 透明度文档口径是 **0–1**（0.9.0），输入框显示 0–100；位置由组件 `position` 承载，
+ * 透明度文档口径是 **0–1**，输入框显示 0–100；位置由组件 `position` 承载，
  * `properties` 里不再写 `position`。
  */
 import {
@@ -61,7 +61,7 @@ const FIELD_IDS = {
 /** 绑定标记：同一个容器只绑一次（每次同步都绑会让一次点击触发 N 次写入）。 */
 const BOUND_FLAG = 'pageBackgroundInspectorBound'
 
-/** 位置四格的缺省画布尺寸（0.9.0 同值）。 */
+/** 位置四格的缺省画布尺寸（同值）。 */
 const DEFAULT_CANVAS_WIDTH = 2778
 const DEFAULT_CANVAS_HEIGHT = 1940
 

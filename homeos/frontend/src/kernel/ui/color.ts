@@ -82,9 +82,9 @@ export function contrastRatio(
   return (light + 0.05) / (dark + 0.05)
 }
 
-/** 强调色在深色画布上的最低对比度（非文本控件 / 焦点环，WCAG 1.4.11）。 */
+/** 强调色在深色画布上的最低对比度（非文本控件 / 焦点环，WCAG）。 */
 const ACCENT_MIN_SURFACE_CONTRAST = 3
-/** 强调色本身作为文字、或强调底上的文字所需的最低对比度（WCAG 1.4.3）。 */
+/** 强调色本身作为文字、或强调底上的文字所需的最低对比度（WCAG）。 */
 const ACCENT_MIN_TEXT_CONTRAST = 4.5
 
 /**

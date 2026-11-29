@@ -368,7 +368,7 @@ export function mountCameraSnapshot({
 /**
  * 播放一句：自动播放被浏览器拦截时记一个标记，用户手势后成功播放再补一条 info。
  *
- * 0.8.7 的原话是「摄像头视频已开始播放（此前自动播放被浏览器阻止）」——
+ * 原话是「摄像头视频已开始播放（此前自动播放被浏览器阻止）」——
  * 这条日志是排查「黑屏但流是好的」的关键：有它说明只是被策略拦了一帧。
  */
 function playCameraVideo(video: HTMLVideoElement, host: HTMLElement): void {
@@ -504,7 +504,7 @@ export function mountCameraMedia({
   }
 
   /**
-   * 探测当前媒体流是否带音轨并回报给调用方（0.8.7 摄像头声音开关）。
+   * 探测当前媒体流是否带音轨并回报给调用方（摄像头声音开关）。
    *
    * 判据优先级：
    * 1. `video.audioTracks`（Safari / Firefox 提供，最准）；
@@ -671,7 +671,7 @@ export function mountCameraMedia({
 
   const startHlsPlayback = async (playbackGeneration: number) => {
     // hls.js 脚本按需加载：与流地址换票并行启动，避免首帧多等一个 RTT；失败时按原逻辑走快照/MJPEG。
-    // 0.8.4：原生能播 HLS 的浏览器（Safari / iOS）直接走 `<video src>`，不加载播放器脚本。
+    // 原生能播 HLS 的浏览器（Safari / iOS）直接走 `<video src>`，不加载播放器脚本。
     const supportsNativeHls = canPlayNativeHls(cameraVideoElement)
     const hlsRuntimePromise = supportsNativeHls ? Promise.resolve(null as HlsRuntime | null) : ensureHls()
     try {

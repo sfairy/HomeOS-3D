@@ -215,23 +215,6 @@ export function bootDisplayBoot(): void {
         }
     return hasPending
   }
-  /**
-   * 兜底提示用的 WebGL2 判据 —— **不再在 `handleReady()` 里同步调用**。
-   *
-   * 历史：本函数曾是 `handleReady()` 的第一行，属于首屏关键路径上的同步 GPU 驱动调用。
-   * 2026-10-31 在 headless Edge 上测到它单独占用 2.3–2.7s（当时的报告记为 3.28s 长任务），
-   * 因此被移除；后来为了「不空白」又在 `27b5ae46` 里加了回来。
-   * 2026-11-01 复测（同机 Edge 156、无 throttling、连续 5 次 `getContext("webgl2")`
-   * 并 `WEBGL_lose_context`）中位数 1.7ms，最大值 10.6ms —— 也就是说在这个环境里它
-   * **不再是数量级瓶颈**，但它仍然是同步驱动调用，而且在真实平板上创建/销毁上下文
-   * 的成本无法用无头浏览器外推。
-   *
-   * 现在的分工：
-   * - 首屏不再探测，等待阶段直接用舞台 runtime 回传的 `.is-load-error` 给提示
-   *   （见下方 poll 里对 `.hb-interaction3d-host` 的检查，无 WebGL 时约 1.2s 就能出提示）；
-   * - 本函数只在**首屏揭幕之后**的 idle 时段跑一次，用于把「设备确实没有 WebGL2」
-   *   这个原因写进日志/提示，不影响任何首帧指标。
-   */
   function isWebglAvailable() {
     try {
       const probeCanvas = document.createElement('canvas')

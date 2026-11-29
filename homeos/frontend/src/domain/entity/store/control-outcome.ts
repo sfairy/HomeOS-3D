@@ -29,13 +29,6 @@ export interface ControlOutcome {
   shouldRollback: boolean
 }
 
-/**
- * 把控制响应归约成三个判定。
- *
- * ``ok === false`` 是后端统一判据（「不能按成功展示」）；以前各入口自己拍，``/ha`` 恒为
- * 成功，幂等键命中仍在 inflight 时前端会以为已生效。``pending`` 例外：首次请求还在下发，
- * 乐观态应当保留并等待推送，所以不触发回滚。
- */
 export function describeControlOutcome(payload: ControlPayload | null): ControlOutcome {
   const skipped = !!(payload?.skipped || payload?.data?.skipped)
   const verifyFailed = payload?.verified === false

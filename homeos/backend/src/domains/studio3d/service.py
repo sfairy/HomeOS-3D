@@ -87,7 +87,7 @@ def merge_light_ranges(scene: dict, payload) -> dict:
 
 
 def validate_base_lighting_by_theme(scene: Any) -> None:
-    """草稿里的分主题基础光照必须合法（0.8.7 起每个风格各自保存一份）。"""
+    """草稿里的分主题基础光照必须合法（每个风格各自保存一份）。"""
     if not isinstance(scene, dict) or "baseLightingByTheme" not in scene:
         return
     if not valid_base_lighting_by_theme(scene["baseLightingByTheme"]):
@@ -98,7 +98,7 @@ def validate_base_lighting_by_theme(scene: Any) -> None:
 
 
 def validate_light_ranges(scene: Any) -> None:
-    """草稿里的柔光范围与撤销记录必须合法（0.8.9 起绘制页与 3D 控件共用）。
+    """草稿里的柔光范围与撤销记录必须合法（绘制页与 3D 控件共用）。
 
     这里保留 ``HTTPException`` 之外的结构，是因为这两张表**不是**互斥的用户输入：
     撤销记录里允许出现「已经不再生效的旧范围」，所以校验只做形状与区间，不做引用检查。
@@ -185,7 +185,7 @@ def _plan_draft_save(
     if payload.revision != current_revision:
         raise _conflict(current_revision)
     previous_scene = snapshot.scene if snapshot is not None else {}
-    # 0.8.9：老写入方省略 `floorRegions` / `floorFinishTones` 时按上一版补回；
+    # 老写入方省略 `floorRegions` / `floorFinishTones` 时按上一版补回；
     # 显式空值仍然表示「用户清空了」。必须在计算身份集合之前合并 ——
     # 分区不影响 3D 交互身份，但同一份 scene 要贯穿校验 / 清理 / 落盘三处。
     merged_scene = retain_omitted_floor_finishes(previous_scene, payload.scene)
@@ -242,7 +242,7 @@ def _save_draft_locked(
         # 否则前端本地状态会和服务端分叉，下次保存再把补回的值当新增提交。
         "scene": plan.scene,
         "updatedAt": timestamp.isoformat(),
-        # 0.8.7 的保存响应带「上一修订」与「持久化状态」：全局日志据此显示
+        # 保存响应带「上一修订」与「持久化状态」：全局日志据此显示
         # 「原修订 / 持久化状态」两列（前端 `global-log.ts` 已有这两个标签）。
         # 本项目的草稿是 ``studio_drafts`` 单行，提交即生效，没有上游那种
         # 「DB 已提交、镜像文件待补写」的中间态，所以状态只有一档。

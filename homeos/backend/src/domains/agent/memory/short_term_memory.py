@@ -17,7 +17,7 @@ from ..state.store import MemoryStateStore, SharedStateStore
 logger = logging.getLogger("homeos.agent.short_term_memory")
 
 #: 会话有效期：短时记忆（2 轮）只服务「紧接着的追问」，90 秒是参考实现的口径
-#: （v1.9.21 公告：AI 管家短时对话记忆升级至 90 秒）。再长就该走
+#: （公告：AI 管家短时对话记忆升级至 90 秒）。再长就该走
 #: ``session_store`` 的 10 分钟长会话，那是另一份存储、另一套截断规则。
 SESSION_TTL_MS = 90_000
 #: 单会话最多保留的轮数（1 轮 = 1 条 user + 1 条 assistant）

@@ -277,7 +277,7 @@ def _changed_attr_keys(entity_id: str, old_attrs: dict[str, Any], new_attrs: dic
 
     只保留变化键而不是整份 attributes：``light`` 的 attributes 常带
     ``supported_color_modes`` / ``effect_list`` / ``rgb_color`` 等十几个字段
-    （0.7–2 KB），而查询侧只读 ``stateDiff``（见 ``map_history_row``）——
+    （–2 KB），而查询侧只读 ``stateDiff``（见 ``map_history_row``）——
     整份照存等于每行白写一两 KB，百万行就是 GB 级。
     """
     triggers = ATTR_CHANGE_TRIGGERS.get(get_entity_domain(entity_id))

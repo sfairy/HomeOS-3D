@@ -153,7 +153,7 @@ def _shared_media_client(verify_tls: Any, bypass_proxy: bool = False) -> httpx.A
 
     单事件循环模型：本模块的创建点在协程里，没有跨线程竞争。
 
-    0.8.9：``bypass_proxy`` 与 ``verify_tls`` 一起进缓存键 —— 同一进程里可能既有
+    ``bypass_proxy`` 与 ``verify_tls`` 一起进缓存键 —— 同一进程里可能既有
     内网 HA（必须直连）又有经反代的公网地址（应当走代理），共用一份 client 会把
     两者的 ``trust_env`` 混在一起。
     """

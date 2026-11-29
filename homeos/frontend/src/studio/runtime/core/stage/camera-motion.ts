@@ -287,12 +287,6 @@ export function focusMarkerByIdCore(
   // 门锁与其它 panel 设备一致：直播允许 focus / panel（lock-panel 负责控制）
   if (!targetMarkerItem) return
   const isCameraEditMode = focusMode === 'edit'
-  /**
-   * 编辑态挂上选中/面板状态但不移动相机。
-   *
-   * 模型缺失或算不出聚焦点时，以前直接 return：相机不会切到自由模式，
-   * 「调整视角」看起来毫无反应，紧接着「保存视角」还会被会话守卫拒绝。
-   */
   const applyFocusChrome = () => {
     ;(deps.focusedItemId = targetMarkerId),
       (deps.panelDisplayMode = focusMode),
@@ -413,7 +407,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     (!deps.isEditing && activatedMarkerItem.modelAvailable === false) ||
     (!deps.isEditing && (activatedMarkerItem.overviewQuip || activatedMarkerItem.passiveSensor)) ||
     (deps.followVacuumId && !deps.isEditing) ||
-    // 0.8.1：车辆标签与车模共用点击行为，不再整体屏蔽；是否响应由 `clickAction` 决定。
+    // 车辆标签与车模共用点击行为，不再整体屏蔽；是否响应由 `clickAction` 决定。
     (!deps.isEditing && activatedMarkerItem.deviceKind === 'temperature-humidity')
   )
     return

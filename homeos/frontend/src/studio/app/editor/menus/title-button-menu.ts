@@ -25,7 +25,7 @@ interface TitleButtonMenuDeps {
   createIconPickerClearOptionState: any
 }
 
-/** 字体下拉（0.8.6）：字体名可能很长，包一层可悬停滚动预览的省略号文本。 */
+/** 字体下拉：字体名可能很长，包一层可悬停滚动预览的省略号文本。 */
 function wrapFontChoiceName(host: HTMLElement) {
   const name = domElement(document, 'span', 'dashboard-font-choice-name', host.textContent)
   name.dataset.overflowScrollPreview = 'true'

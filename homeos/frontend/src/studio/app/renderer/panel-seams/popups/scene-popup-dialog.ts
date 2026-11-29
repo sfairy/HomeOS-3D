@@ -1,4 +1,3 @@
-/** 情景弹窗接缝：`scene-mode` 控件开启 `popupEnabled` 时，点击改为弹窗。 */
 import { showRuntimeDialog } from './runtime-dialogs'
 import type { PanelRenderer } from '../../panel-renderer'
 import { createSceneActionRequests } from '../../scene-mode'

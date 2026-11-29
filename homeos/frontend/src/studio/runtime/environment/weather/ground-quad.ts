@@ -196,13 +196,6 @@ export function quadDepthAt(quad: WeatherGroundQuad, y: number): number {
   return depth <= 0 ? 0 : depth >= 1 ? 1 : depth
 }
 
-/**
- * 湿地 / 积雪的纵向覆盖范围 `[topY, bottomY]`：只铺四边形纵向范围里靠下的 `band` 段。
- *
- * 屏幕纵向是唯一与相机方位无关的「远近」轴（越靠下越近），所以地面上的大面积
- * 效果按纵向铺：上界之外完全不铺，上界处 alpha 为 0，画面里既看不到横向分界线，
- * 也不会像以前那样整块盖在地板中间。
- */
 export function quadSheenSpan(quad: WeatherGroundQuad, band = 0.68): readonly [number, number] {
   const [minY, maxY] = quadVerticalRange(quad)
   const share = Math.min(1, Math.max(0.05, band))

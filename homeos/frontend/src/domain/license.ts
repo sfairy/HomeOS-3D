@@ -16,7 +16,7 @@ const LICENSE_CHECK_TTL_MS = 15_000
 /**
  * 功能码明细**独立**的探测时间戳。
  *
- * 曾经与可用性共用 `lastLicenseCheckAt`：路由守卫先刷新可用性（顺带盖章），再判断
+ * 不能与可用性共用 `lastLicenseCheckAt`：路由守卫先刷新可用性（顺带盖章），再判断
  * 「功能码该不该刷新」就永远为假 —— 并行发起的那次请求被丢弃，权限变更后界面永不更新。
  */
 let lastFeatureCheckAt = 0
@@ -101,18 +101,6 @@ export function shouldRefreshLicenseStatus(force = false): boolean {
   if (licenseActivated.value === null) return true
   return Date.now() - lastLicenseCheckAt >= LICENSE_CHECK_TTL_MS
 }
-
-/**
- * 授权可用性快照（`GET /license/availability`）。
- *
- * 为什么需要它：路由守卫**本来**就要在放行入户路由之前拉一次可用性（门禁判定的输入），
- * 但激活页此前并不知道这件事 —— 它挂载后再自己拉一次，于是首帧只能画骨架，数据回来
- * 再换成状态句 + 表单 / 购买区块，整块面板重排一次。
- *
- * 现在守卫把同一份响应存进这里，激活页在 **setup 顶层**同步读：首帧就是最终形态。
- * 缓存只保存「最近一次真实响应」，不设置过期 —— 激活页挂载后仍会照常轮询，
- * 缓存只负责让第一帧不空着。
- */
 
 /** 可用性响应的 `data` 形状（从 API 函数反推，避免在 services 层再导出一个类型）。 */
 type LicenseAvailabilitySnapshot = Awaited<ReturnType<typeof getLicenseAvailability>>['data']

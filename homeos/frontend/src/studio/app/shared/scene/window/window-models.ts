@@ -1,5 +1,5 @@
 /**
- * 窗扇「模型」列表（0.8.4）：给开窗器 / 窗磁的选择器提供可选窗扇。
+ * 窗扇「模型」列表：给开窗器 / 窗磁的选择器提供可选窗扇。
  *
  * 一扇自定义窗可能同时是：
  * - 一个推拉组（整组一起滑）→ **一条**模型，身份是组 id；
@@ -7,7 +7,7 @@
  * - 固定扇 → 不产生模型（选了也动不了）。
  *
  * 推拉组只暴露组模型：`panelIds` 是几何分片，不是可绑定的身份。按扇各存一条配置是
- * 0.8.2 的旧做法（整组滑动却只有一个面板会动），新系统从场景树现算的绑定一律落在组 id 上。
+ * 旧做法（整组滑动却只有一个面板会动），新系统从场景树现算的绑定一律落在组 id 上。
  *
  * `x` / `y` 是**平面图坐标**（厘米），`height` 是窗格中心离地高度（米），
  * 用于在 3D 配置面板里把控件摆到对应窗格上。
@@ -40,7 +40,7 @@ type WindowBindingProperties =
   | null
   | undefined
 
-/** 这条窗扇模型可接受的身份集合：整组 id + 0.8.2 的旧扇 id。 */
+/** 这条窗扇模型可接受的身份集合：整组 id + 旧扇 id。 */
 export function windowModelIdSet(windowModel: {
   modelId?: string
   id?: string
@@ -82,7 +82,7 @@ function bindingOccupiesWindow(
 }
 
 /**
- * 这条窗扇模型在**另一侧**已经配了什么（0.8.9 `windowBindingHint`）。
+ * 这条窗扇模型在**另一侧**已经配了什么（`windowBindingHint`）。
  *
  * 同一扇窗可能在**安防**里配了窗磁、又在**环境**里配了开窗器；选择器必须提示「对面配过了」，
  * 否则用户会在这里再选一次，得到两条抢同一扇窗的配置。
@@ -146,8 +146,6 @@ export function windowModels(floor: any): any[] {
           }
         }
         const leaf = node as WindowLeaf,
-          // 推拉组只暴露组模型，但要带上它的**扇身份**（`panelIds`）—— 0.8.2 的旧配置是按扇
-          // 各存一条，`legacyModels` 让「迁移 / 合并」这类逻辑能认出那些旧 modelId。
           groupModel: {
             legacyModels?: Array<ReturnType<typeof buildModel>>
           } & ReturnType<typeof buildModel> = buildModel(

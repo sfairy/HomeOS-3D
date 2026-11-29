@@ -21,7 +21,6 @@ export interface HaEntity {
  * 单条状态变更事件（对应 HA WS event "state_changed"）。
  */
 export interface HaStateChangeEvent {
-  /** 发生状态变更的 entity_id */
   entity_id: string
   /** 变更前状态（实体刚创建时为 null） */
   old_state: HaEntity | null

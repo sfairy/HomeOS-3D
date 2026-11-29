@@ -54,7 +54,7 @@ import { isCustomWindow as isCustomWindow2 } from '@app/shared/scene/window/layo
  */
 const GUIDE_WARM_COLOR = '#ffb14f'
 const GUIDE_COOL_COLOR = '#43d2e6'
-/** 拖动反馈（引导线 + 文案）只用一种颜色（0.8.7 `#61dfca`）。 */
+/** 拖动反馈（引导线 + 文案）只用一种颜色（`#61dfca`）。 */
 const DRAG_FEEDBACK_COLOR = '#61dfca'
 
 /**
@@ -108,8 +108,8 @@ export interface RefreshStudioViewDeps {
 }
 
 /**
- * 选中手柄（0.8.7 形态）：虚线框 + 四角/四边中点圆点 + 旋转引线与圆点。
- * 只在「单选 + 选择工具」时画 —— 多选时不画手柄是 0.8.7 的既有行为。
+ * 选中手柄（形态）：虚线框 + 四角/四边中点圆点 + 旋转引线与圆点。
+ * 只在「单选 + 选择工具」时画 —— 多选时不画手柄是既有行为。
  */
 function drawSelectedHandles(
   deps: RefreshStudioViewDeps,
@@ -165,10 +165,10 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
   } = deps
 
   /**
-   * 拖动反馈（0.8.7 `Bo`）：引导线是「物件会贴上去的那一段」，不是无限长的参考线。
+   * 拖动反馈（`Bo`）：引导线是「物件会贴上去的那一段」，不是无限长的参考线。
    *
    * 早期版本画的是横贯整个视口的暖/冷双色虚线，用户看不出它通向哪个目标；
-   * 0.8.7 把线段端点直接放在物件与参照物表面上，并在拖动锚点写一句
+   * 把线段端点直接放在物件与参照物表面上，并在拖动锚点写一句
    * 「移动 1.23 m · 边缘对齐 · 沙发」，颜色统一为 `#61dfca` 的 1.3px 虚线。
    */
   function drawDragFeedback() {
@@ -426,7 +426,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       },
     )
   }
-  // 选中手柄：四角 / 四边中点 / 旋转环 / 中心圆点（0.8.7 形态）。
+  // 选中手柄：四角 / 四边中点 / 旋转环 / 中心圆点（形态）。
   drawSelectedHandles(deps, appCtx, planCanvasRenderer, planToScreen)
   appCtx.activeToolName === 'railing' &&
     appCtx.railingPlacement &&
@@ -471,7 +471,7 @@ export interface RefreshStudioUiInnerDeps {
   getLightGroups: any
   getPixelsPerMeter: any
   getSelectedObject: any
-  /** 真实高度包围盒（0.8.7 `Ii()`）：说明行要写「实际高度 min–max m」。 */
+  /** 真实高度包围盒（`Ii`）：说明行要写「实际高度 min–max m」。 */
   heightBoundsOf?: (id: string) => { min: number; max: number; exact: boolean } | null
   inspectorEmptyElement: any
   itemDepthLabelElement: any
@@ -521,9 +521,9 @@ function doorOpeningInputValue(door: { defaultOpening?: number }) {
 }
 
 /**
- * 离地字段下方的说明行（0.8.7：`hint + 读数 + 拖拽提示`）。
+ * 离地字段下方的说明行（`hint + 读数 + 拖拽提示`）。
  *
- * 读数照 0.8.7 `t0()` 的口径：能拿到模型包围盒时写「实际高度 min–max m」（数字走
+ * 读数照 `t0` 的口径：能拿到模型包围盒时写「实际高度 min–max m」（数字走
  * `editNumberText`，最多 6 位小数，所以会出现 1.944703 这种读数）；拿不到时退回
  * 类型化的离地值（「光源安装高度 2.70 m」）。
  */
@@ -542,12 +542,12 @@ function itemHeightExplanation(
  * 灯带专有的检查器显隐。灯带是面光：没有锥角，也没有距离截断（亮度随距离自然衰减），
  * 光束角和照射范围对它都无效。
  *
- * 「安装倾斜 / 出光方向」不在这里按安装方式隐藏（0.8.7 对每条灯带都显示这两项）：
+ * 「安装倾斜 / 出光方向」不在这里按安装方式隐藏（对每条灯带都显示这两项）：
  * 预设安装方式下输入框显的是该方式的规范角度，改动即由 `applyStripInspectorPose`
  * 落成「自定义角度」。显隐只由类型决定，见主流程里那三行 `hidden =`。
  */
 /**
- * 「贴合台面」的显隐（0.8.7 `#item-place-surface`）：灯具（面光 / 点光都不落台面）与
+ * 「贴合台面」的显隐（`#item-place-surface`）：灯具（面光 / 点光都不落台面）与
  * 户型铭牌不显示；庭院绘制在主流程里提前 `return`，整块字段连按钮一起隐藏。
  */
 function syncPlaceSurfaceVisibility(
@@ -569,7 +569,7 @@ function syncStripInspectorFields(item: { type?: string }, selectElement: (selec
 /**
  * 选中物件的属性面板标题。
  *
- * 用户装饰（0.8.9）用**模型名**而不是目录名：目录里这类只叫「我的装饰」，
+ * 用户装饰用**模型名**而不是目录名：目录里这类只叫「自定义」，
  * 显示通用名会让用户看不出选的是哪一件（上游同样显示模型名）。
  *
  * 拆成函数是为了不给 `refreshStudioUiInner` 那个超长函数再加分支。
@@ -579,7 +579,7 @@ export function itemSelectionTitle(
   typeDefinition: { name?: string } | undefined,
 ): string {
   const isUserDecoration = item?.type === 'user-decoration'
-  // 双键：本仓 `name`、0.8.9 上游 `modelName`。
+  // 双键：本仓 `name`、上游 `modelName`。
   const rawName = isUserDecoration ? (item?.name ?? item?.modelName) : ''
   const modelName = typeof rawName === 'string' ? rawName.trim() : ''
   return modelName || typeDefinition?.name || '物件'
@@ -641,7 +641,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
   const setControlValue = (controlElement: any, controlValue: any) =>
       syncControlValue2(controlElement, controlValue, shouldClearActiveElement ? null : document.activeElement),
     /**
-     * 数字输入框回写（0.8.1 `v1275`）：显示文本统一走 `editNumberText`（最多 6 位小数、
+     * 数字输入框回写（`v1275`）：显示文本统一走 `editNumberText`（最多 6 位小数、
      * 去掉尾随 0），同时把「显示文本 → 数值」记进 memo，± 步进才能接着算，
      * 而不是重新解析被格式化过的字符串（0.30000000000000004 就是这么来的）。
      */
@@ -819,9 +819,9 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
             if (
               ((selectElement('#item-elevation').min = String(itemMinimumElevation(at4.type))),
               (selectElement('#item-elevation').title = itemElevationHint(at4.type)),
-              // 0.8.7：字段标签本身随类型变化（底部离地 / 安装偏移 / 光源安装高度 …）。
+              // 字段标签本身随类型变化（底部离地 / 安装偏移 / 光源安装高度 …）。
               (selectElement('#item-elevation-label').textContent = itemElevationMeaning(at4.type).label),
-              // 「底部离地」下方的说明行（0.8.7 同）：提示 + 实际高度读数 + 缩放操作提示。
+              // 「底部离地」下方的说明行（同上）：提示 + 实际高度读数 + 缩放操作提示。
               (selectElement('#item-height-explanation').textContent = itemHeightExplanation(at4, heightBoundsOf)),
               (selectElement('#fan-model-fields').hidden = at4.type !== 'fan'),
               at4.type === 'fan')

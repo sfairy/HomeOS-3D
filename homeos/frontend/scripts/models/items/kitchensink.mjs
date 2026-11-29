@@ -33,14 +33,6 @@ const OPENING_D = 0.4
 const OPENING_FRONT = OPENING_D / 2
 const OPENING_BACK = -OPENING_D / 2
 
-/**
- * 盆胆（台下盆）：
- * - 盆沿整圈压在台面**底面之下** 0.3mm，外沿比开孔再宽 19mm —— 站在台面上只看到开孔
- *   与盆壁，看不到任何盆沿；
- * - 内沿比开孔大 1mm（562 × 402），台面削边把盆壁顶端盖住，不会露出「台上盆」的白边；
- * - 内深 235mm（0.8297 → 0.5947），比原先的 210mm 深一档，接近 600 单槽的标称深度；
- * - 盆壁向内收 19～25mm 的拔模斜度，从上往下看得出「往里去」。
- */
 const RIM_Y = COUNTER_BOTTOM - 0.0003
 const BOWL_INNER_DEPTH = 0.235
 const INNER_FLOOR_Y = RIM_Y - BOWL_INNER_DEPTH

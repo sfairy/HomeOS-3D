@@ -194,7 +194,7 @@ def validate_window_designs(document: Any) -> None:
             if not isinstance(window, dict) or "windowDesign" not in window:
                 continue
             # 文案必须指名是哪一扇：一个户型十几扇窗，只说「自定义窗户超出墙体」时
-            # 用户既不知道改哪扇，也不知道差多少毫米（0.8.4 现场是 7.000 m 窗塞
+            # 用户既不知道改哪扇，也不知道差多少毫米（现场是 7.000 m 窗塞
             # 6.997 m 墙，差 3 mm，看上去完全像按钮坏了）。
             label = f"窗户「{remark}」" if (remark := window.get("remark")) else f"第 {index + 1} 扇窗户"
             design = window["windowDesign"]

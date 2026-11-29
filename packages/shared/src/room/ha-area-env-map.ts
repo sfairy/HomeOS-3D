@@ -9,7 +9,6 @@ import {
   resolveRoomLabel,
 } from './catalog'
 
-/** HA area_registry 引用（id + name） */
 export type HaAreaRef = { id: string; name: string }
 
 /**

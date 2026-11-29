@@ -1,21 +1,3 @@
-"""家庭模式动作的准入校验（写时拒绝 + 运行时兜底）。
-
-背景：家庭模式的动作列表原先由 API **原样落库**，运行时又直接调
-``ha_connector.call_service``（绕过 ``CommandProxyService`` 的服务白名单）。结果是
-「通过 API 创建的模式可以执行 ``shell_command.*`` / ``lock.unlock``，并在定时或
-在场触发时**无人值守**执行」—— 这正是管家 / 语音通道被明确拦截的那类动作。
-
-本模块把判据收敛成一处，供两个时机复用：
-
-- **写时**（``HomeModeService.create`` / ``update_sync``）：不合法直接拒绝，错误里带
-  动作序号，便于前端定位；
-- **运行时**（``_execute_home_mode_action``）：兜住历史存量数据 —— 老配置里可能已经
-  存了非白名单服务，不能因为校验晚到就放行。
-
-判据来源只有 ``platform/core/ha/service_payload_rules.validate_service_payload``
-（与命令代理出口、语音、管家工具同一份），这里不另写一套白名单。
-"""
-
 from __future__ import annotations
 
 import logging

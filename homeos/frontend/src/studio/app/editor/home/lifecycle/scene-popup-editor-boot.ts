@@ -1,10 +1,10 @@
 /**
- * 情景弹窗编辑器接线（0.8.4）：弹窗生命周期、控件模式切换与预览弹窗收发。
+ * 情景弹窗编辑器接线：弹窗生命周期、控件模式切换与预览弹窗收发。
  *
  * 弹窗实例与预览 dialog 仍住在宿主 `boot.ts`：其它切片通过 deps 的
- * `getScenePopupEditor()` 读它，状态必须留在宿主里才能保持一致。本模块只搬
+ * `getScenePopupEditor` 读它，状态必须留在宿主里才能保持一致。本模块只搬
  * 「怎么开、怎么关、和画布渲染器怎么配合」这一层编排，依赖袋由
- * `boot.ts` 的 `scenePopupEditorDeps()` 提供（键名与宿主侧一一对应）。
+ * `boot.ts` 的 `scenePopupEditorDeps` 提供（键名与宿主侧一一对应）。
  */
 import { createScenePopupEditor } from '../../scene-popup-editor'
 import { scenePopupEnabled } from '../../../renderer/scene-popup-model'
@@ -19,7 +19,7 @@ export function bindScenePopupEditorBoot(deps: any): void {
       scenePopupOwnerId = editorCtx.selectedComponentId,
       scenePopupProjectId = editorCtx.activeProject?.projectId,
       scenePopupPagePath = deps.getPageSelectElement().value,
-      // 0.8.4 的宿主就是 `document.querySelector("main")`：编辑器绝对定位铺满整个编辑器区域，
+      // 宿主就是 `document.querySelector("main")`：编辑器绝对定位铺满整个编辑器区域，
       // 左右侧栏一起被盖住。挂在工作区里会只剩画布宽度，三栏布局直接被挤变形。
       scenePopupEditorHostElement = deps.getHostElement()
     const resolveScenePopupOwner = () =>
@@ -36,7 +36,7 @@ export function bindScenePopupEditorBoot(deps: any): void {
       createScenePopupEditor({
         host: scenePopupEditorHostElement,
         getOwner: resolveScenePopupOwner,
-        // 与 0.8.4 一致：编辑态取编辑渲染器的实时状态（仪表盘预览渲染器此时通常还没创建）。
+        // 与一致：编辑态取编辑渲染器的实时状态（仪表盘预览渲染器此时通常还没创建）。
         states: () => editorCtx.editorRenderer?.states || editorCtx.dashboardPreviewRenderer?.states || new Map(),
         sceneStyle: () => deps.weatherSceneStyle(editorCtx.activeProject?.document, deps.currentPage()),
         entityName: (entityId: any) => {
@@ -67,7 +67,7 @@ export function bindScenePopupEditorBoot(deps: any): void {
         preview: () => {
           const previewOwner = resolveScenePopupOwner()
           if (!previewOwner) return
-          // 与 0.8.4 一致：预览弹窗必须挂在**编辑画布**的渲染器上（上游 `_i()` = ensureEditorRenderer）。
+          // 与一致：预览弹窗必须挂在**编辑画布**的渲染器上（上游 `_i` = ensureEditorRenderer）。
           // 退回 `dashboardPreviewRenderer` 会把弹窗塞进隐藏的「仪表盘」面板，点了什么也看不到。
           const previewRenderer = deps.ensureEditorRenderer()
           if (!previewRenderer) return

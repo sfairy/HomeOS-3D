@@ -376,7 +376,6 @@ function useClientPowerConfig() {
   }
 }
 
-// ── useClientPowerPanel ──
 /** 智能充电 Tab 入口 composable：聚合配置与展示状态，供 Panel 页头保存与 Section 共用。
  *  内部注册 Tab 级离开拦截，并自动启动 20s 状态轮询。 */
 export function useClientPowerPanel() {

@@ -13,19 +13,14 @@
 
 /** 共享文案常量（关键词命中与状态码兜底共用） */
 export const HTTP_MESSAGE_TEXTS = {
-  /** 请求无效（笼统 Bad Request） */
   badRequest: '请求无效',
-  /** 没有权限 */
   forbidden: '没有权限执行此操作',
-  /** 资源不存在 */
   notFound: '请求的资源不存在',
-  /** 操作冲突 */
   conflict: '操作冲突，请刷新后重试',
   /** 请求超时 */
   timeout: '请求超时，请稍后重试',
   /** 触发限流（无 Retry-After 信息时的默认提示） */
   rateLimited: '操作过于频繁，请约 1 分钟后再试',
-  /** 服务器内部错误 */
   internalServerError: '服务器内部错误',
   /** CSRF 安全校验失败 */
   csrf: '安全校验失败，请刷新页面后重试',
@@ -67,6 +62,5 @@ export const HTTP_MESSAGE_PATTERNS = {
   internalServerError: /internal server error/i,
   /** CSRF 校验失败 */
   csrf: /csrf/i,
-  /** JWT / Token 失效类 */
   tokenExpired: /jwt expired|token expired|invalid token|jwt malformed/i,
 } as const

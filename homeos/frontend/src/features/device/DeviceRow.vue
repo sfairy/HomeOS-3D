@@ -56,9 +56,6 @@
         <component :is="getBatteryIcon(liveBatteryLevel)" class="w-3 h-3" aria-hidden="true" />
         <span>{{ liveBatteryLevel }}%</span>
       </span>
-      <!-- 状态文案用 aria-describedby 挂在主体按钮上，而不是 role="status"：
-           列表是虚拟滚动，每滚动一屏会挂载一批新行，行内 live region 会把「开/关」
-           逐条念一遍。改为随按钮焦点读取，状态变化本身由开关按钮与 toast 反馈。 -->
       <span
         :id="stateId"
         :class="['list-page__state', liveUnavailable && 'list-page__state--bad']"
@@ -265,9 +262,6 @@ function getBatteryIcon(level: number) {
   return BatteryFull
 }
 
-// Esc 关闭菜单：入全局 Esc 层级栈，只关栈顶那一层。
-// 原来直接挂 document keydown，会在 window 上的层级栈之前抢先触发 ——
-// 菜单叠在确认框/查看器之上时，一次 Esc 会连下层一起关掉。
 useEscLayer(menuVisible, () => closeMenu())
 </script>
 

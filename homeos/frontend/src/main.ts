@@ -11,12 +11,6 @@
  * 将受限 Vue API 暴露到 window，供 CustomHtmlWidget 动态编译使用（避免整包挂全局）。
  */
 
-// 触屏/wheel 事件 passive 优化说明
-// 全局 monkey-patch 已移除：劫持 addEventListener 强制 passive:true 会破坏
-// 第三方库（vue-flow / hls.js / echarts 等）与自身代码的 preventDefault()。
-// 需要 passive 的监听点改为显式传 { passive: true }；需要 preventDefault 的
-// 显式传 { passive: false }（如 floorplan 的 wheel/touchmove 拖拽）。
-
 import {
   createApp,
   ref,
@@ -45,9 +39,6 @@ import './app/modal-theme.css'
 import './app/widget-glass.css'
 import './app/widget-hub-theme.css'
 import './app/motion.css'
-// 列表页样式（list-page / list-page-views ~39 KB）改为随路由懒加载：
-// 见 assets/styles/lazy/list-page-shell.ts。入口只保留首屏消费者（通知抽屉 / 全局空态）
-// 真正用到的那几条 `.list-page__btn*` / `.list-page__muted`。
 import './kernel/ui/list-page/list-page-eager.css'
 import './app/degrade-banner.css'
 import './app/multi-color.css'
@@ -162,7 +153,7 @@ router.afterEach((to, _from, failure) => {
   // 3D 编辑器首屏遮罩（/static/3d-studio/studio-loading.js）只服务创作页：
   // 导航到别的路由（含「未登录被守卫送回 /login」）必须立刻收起，否则它会整屏盖住目标页，
   // 直到 60s 超时才露出一句「准备时间较长」。
-  // 反过来（0.8.9 公告 9）：遮罩样式表按需注入 —— 普通页面不再为它付一次请求与解析。
+  // 反过来（公告 9）：遮罩样式表按需注入 —— 普通页面不再为它付一次请求与解析。
   // `#studio-loading` 的标记仍留在 index.html 的 body 里（必须在挂载前就存在）。
   if (to.name === 'studio') ensureStudioLoadingStyle()
   else studioStartupReady()
@@ -227,7 +218,6 @@ registerAuthChangeHandler(() => {
     forgetLicenseAvailability()
   })
 })
-// 桥接通知消息到 Chrome store 的 notify
 registerUiNotifyHandler((message, type, duration) => useChromeStore().notify(message, type, duration))
 
 // 设置文档语言与文字方向，确保无障碍辅助技术正确朗读

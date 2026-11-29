@@ -1,16 +1,4 @@
 #!/usr/bin/env python3
-"""HA 实时合并队列自检：同实体的「变化 + 删除」不能丢掉删除标记。
-
-## 为什么需要它
-
-``LiveStateEventQueue`` 把同一批窗内同一实体的多条事件合并成一条（留首包
-``old_state``、取末包 ``new_state``）。HA 在删实体时会先发状态变化、再发
-``new_state=None`` 的删除事件；旧实现只覆盖 ``new_state``，``removed_entity_id``
-留在首包（通常是 ``None``）—— 下游据此不删实体，``/api/v1/entities`` 与墙屏会一直
-显示一个已经不存在的设备，直到下一轮全量对账（默认数小时）。
-
-反向顺序（先删后加）同样要清掉删除标记，否则刚重建的实体会被当成删除。
-"""
 
 from __future__ import annotations
 

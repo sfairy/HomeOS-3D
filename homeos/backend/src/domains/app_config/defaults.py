@@ -392,9 +392,6 @@ def _ha_connector_defaults() -> dict[str, Any]:
         "wsPingIntervalMs": 15_000,
         "wsPongTimeoutMs": 10_000,
         "wsHeartbeatMaxMisses": 2,
-        # 压缩状态流（HA ``subscribe_entities``）：把入站事件从「全量 old/new state」
-        # 换成「增量 diff」，大户型的入站流量通常能降一个数量级。
-        # 默认关闭，用影子对比验证后再切默认；关闭时行为与旧版完全一致。
         "useSubscribeEntities": False,
         # 诊断期影子对比：同时订阅 state_changed 校验解码结果（流量翻倍，别长期开）。
         "subscribeEntitiesShadow": False,
@@ -474,7 +471,6 @@ def _default_data_pipeline_sections() -> dict[str, Any]:
             "idempotencyTtlMs": 3000,
             "idempotencyCleanupIntervalMs": 60_000,
         },
-        # WebRTC 配置
         "webrtc": {
             "iceUrls": "",
             "iceUsername": "",

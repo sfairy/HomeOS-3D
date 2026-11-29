@@ -33,10 +33,6 @@ const EVENT_LOG_WALL_DEDUP_MAX_KEYS = 200
 /** 自动监听模式下最多订阅的实体数量（避免逼近渲染器 1000 订阅上限）。 */
 export const EVENT_LOG_WALL_AUTO_ENTITY_LIMIT = 400
 
-/**
- * 即时消息墙的实体引用：宿主既传字符串 id，也传对象，且两种字段名（`entityId` / `entity_id`）并存。
- * 这里写成显式形状，替代原先三处 `as any` 直穿 —— 非法形状会在下面两个收窄点被挡掉。
- */
 interface EventLogEntityRef {
   entityId?: unknown
   entity_id?: unknown
@@ -73,11 +69,6 @@ export function isEventLogWallDomain(entityRef: unknown): boolean {
   return EVENT_LOG_WALL_DOMAIN_SET.has(eventLogWallDomainOf(entityRef))
 }
 
-/**
- * 属性白名单与「首处变更 → 文案」的控制流**只在** `@/shared/entity/utils/control-attr-change.util` 一份：
- * 本文件此前抄了同一张 `ATTR_CHANGE_TRIGGERS` / `ATTR_CHANGE_LABELS` 与同一段循环（文件头注释也写着
- * 「与源保持一致」），任一边改动就会分叉。这里改为注入本文件自己的紧凑值格式化口径。
- */
 import { ATTR_CHANGE_TRIGGERS, describeAttrChange as describeAttrChangeCore } from '@/domain/entity/control-attr-change'
 
 /** 该域是否有属性白名单（无 → 共享实现必返回 null，可提前跳过 JSON 深比较）。 */

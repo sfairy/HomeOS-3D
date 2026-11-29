@@ -39,7 +39,6 @@ import { useRoute, useRouter } from 'vue-router'
 /* ── 原 hub-backup-orchestrator.internals.ts 的实现 ── */
 /** composables：配置与档案备份 */
 
-// ── useAppConfigBackup ──
 /** AppConfig 备份③：导出 / 导入（与 SystemConfigPanel 共用 API） */
 export function useAppConfigBackup(options: { notify?: boolean } = {}) {
   const { notify = true } = options
@@ -106,7 +105,6 @@ export function useAppConfigBackup(options: { notify?: boolean } = {}) {
   }
 }
 
-// ── useProfileManagement ──
 /** 显示方案管理：新建 / 切换 / 删除（备份与还原由统一的「备份与恢复」入口承载）。 */
 export function useProfileManagement() {
   const authStore = useAuthStore()
@@ -185,9 +183,7 @@ export function useProfileManagement() {
 }
 
 /* ── 原 hub-env.internals.ts 的实现 ── */
-/** rooms / env-health Hub */
 
-// ── useSettingsEnvHub ──
 type SettingsEnvHubTabId = 'rooms' | 'env-health'
 
 /** rooms / env-health 共享 pending 基线，避免双 Tab 各自快照导致状态不一致 */

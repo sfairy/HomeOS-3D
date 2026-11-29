@@ -5,7 +5,6 @@ import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { notifyError } from '@/kernel/ui/notify'
 import { ref } from 'vue'
 
-// ── useSettingsSave ──
 export function useSettingsSave() {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()

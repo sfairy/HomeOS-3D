@@ -577,9 +577,6 @@ def release_device(
     ).first()
 
     if binding is None or not binding.is_live:
-        # 没有活跃绑定就没得解绑。以前这里照样往下走并写一条释放事件，而事件是
-        # release_remaining_seconds 的唯一依据——白写一次等于凭空点燃 8 小时冷却，
-        # 用户随后重新激活的设备会被「刚解绑过」拦住。
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="当前没有已绑定的设备，无需解绑。",

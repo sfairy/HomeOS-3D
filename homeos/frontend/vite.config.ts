@@ -111,9 +111,6 @@ async function publishStagingToLive(): Promise<void> {
     // sidecar（`.br` / `.gz`）是构建收尾才生成的，旁路里永远没有；拷贝 + 修剪时复用线上
     // 「内容未变」的那份，细节见 ops/vite/publish-frontend.ts。
     publishFrontendEntries({ staging: outDir, live: finalOutDir, ordered })
-    // 根层残留清理：删掉本次未发布的顶层条目（旧 ``.vite/``、调试用 ``__fridge_*.html``、
-    // 已删除的入口等），但保留运行期模块目录 ``modules``。原先只剪 assets/static 两层，
-    // 于是根目录的脏文件会随每次增量发布一直留着。
     const publishedTop = new Set(ordered)
     for (const dirent of fs.readdirSync(finalOutDir, { withFileTypes: true })) {
       if (dirent.name === 'modules' || publishedTop.has(dirent.name)) continue
@@ -196,7 +193,7 @@ function computeResourceRevision(): string {
  *
  * 只改**非哈希**引用：`/static/assets/**`（Vite chunk，名里自带内容哈希）与
  * `/static/vendor/**`（路径里带库版本）保持原样 —— 给它们再叠一层 `?v=` 只会让同一个
- * 文件出现两个 URL，正是上游 0.8.1 缓存混用的成因。
+ * 文件出现两个 URL，正是上游缓存混用的成因。
  *
  * 字体同样保持原样：它的真正消费者是 CSS 里 `url("./fonts/…")` 的相对引用（不带 `?v=`），
  * 外壳里的 `<link rel="preload" as="font">` 必须与之逐字一致，否则预加载不会被复用，
@@ -429,18 +426,6 @@ function acquireBuildLockSync(): number {
 function finalizeBuildPlugin(): Plugin {
   let buildLockFd: number | null = null
   let finalized = false
-  /**
-   * 写盘阶段是否真的跑过。
-   *
-   * Rolldown 在 `generateBundle` / `renderChunks` 阶段失败时**不会调用 `writeBundle`**，
-   * 而 Vite 8 的 closeBundle 包装又把 error 参数丢掉了（实测 `buildEnd(err)` 与
-   * `closeBundle(err)` 拿到的都是 `undefined`）。原先 closeBundle 里无条件断言外壳，
-   * 于是在「构建中途失败」时抛的是**本插件自己的错**，真正的原因被从终端里顶掉
-   * （实测：让 generateBundle 抛错 + 本断言，输出只剩本断言）。缺外壳有两种原因：
-   *
-   *   - `writeBundle` 没跑过 → 构建在写盘前就失败了，让上游错误自己冒出来（不叠加）；
-   *   - `writeBundle` 跑过却没有 index.html → 产物确实不完整，才是本断言的职责。
-   */
   let wroteBundle = false
 
   async function tryFinalize(): Promise<void> {
@@ -548,9 +533,9 @@ function updatePublicStaticManifest(): void {
   }
   for (const stable of [
     '/static/logging/client-log.js',
-    // 曾经的 `/static/display/display-boot.js` 与 `display-startup.js` 已移除：
-    // 源文件在 0.7 之后就不存在了（`index.html` / `page-assets.ts` 均无引用），
-    // 只剩这份登记。干净构建时它们必然缺失 → 整个构建失败。
+    // 别把 `/static/display/display-boot.js` 与 `display-startup.js` 登记回来：
+    // 源文件早已不存在（`index.html` / `page-assets.ts` 均无引用），
+    // 干净构建时它们必然缺失 → 整个构建失败。
     '/static/auth/scene/scene-depth.js',
     ...CLASSIC_IIFE_OUTPUTS,
     // 认证页样式表由 App.vue 在运行时插入 <head>，不在 SPA 入口里，需显式登记。
@@ -582,9 +567,8 @@ function updatePublicStaticManifest(): void {
   }
   // index.html 与登记清单引用的静态资源是**硬要求**：产物缺失就是每个页面稳定 404
   // （静态处理回 JSON 错误信封，浏览器还会再报一次「MIME 类型不可执行」）。
-  // 这类缺口不能只 warn —— 曾经 ``auth/scene/scene-depth.ts`` 在应用树合并时随
-  // ``app/auth/**`` 一并丢失，``vite-studio.ts`` 的入口指向不存在的文件却**不报错、
-  // 只是不产出**，白名单照样登记，于是登录页首帧前 404、``hos-touch`` 手持档全失效。
+  // 这类缺口不能只 warn：``vite-studio.ts`` 的入口指向不存在的文件时**不报错、只是不产出**，
+  // 白名单照样登记 → 登录页首帧前 404、``hos-touch`` 手持档全失效。
   const missing: string[] = []
   for (const p of [...discovered].sort()) {
     if (!fs.existsSync(resolve(outDir, p.replace(/^\//, '')))) {
@@ -602,16 +586,6 @@ function updatePublicStaticManifest(): void {
         '② 并发构建清空了旁路 dist（应已由 frontend.building.<pid> 隔离）。请补齐源文件或重跑构建。',
     )
   }
-  // 哈希构建产物（``static/assets/**``）整体匿名可加载。
-  //
-  // 这些 chunk 原来放在根级 ``/assets/**``，根本不过登录门禁；搬进 ``/static/`` 之后，
-  // 若只登记 index.html 直接引用的那几个，展示页（``/display/**``、``/homeos/**``）
-  // 与 ``/3d-studio``、``/guest`` 的懒加载 chunk 会被 ``ProtectAssetsMiddleware``
-  // 判成「白名单之外的 /static 资源」一律 401 —— 外壳能下发、页面却白屏。
-  //
-  // 按现实产物逐个登记（不改成后端的前缀豁免）：保持「白名单之外一律受保护」的默认语义，
-  // 各项目真实加载了哪些文件仍然可审计。目录里也包含 public 的 icons / manifest，
-  // 它们要么已被种子清单登记、要么已被 index.html 发现，``seen`` 会去重。
   const buildOutputRoot = resolve(outDir, 'static/assets')
   for (const file of walkFiles(buildOutputRoot)) {
     const urlPath = `/${file.slice(outDir.length + 1).replace(/\\/g, '/')}`
@@ -658,10 +632,6 @@ function updatePublicStaticManifest(): void {
 }
 
 export default defineConfig(async ({ mode }): Promise<UserConfig> => {
-  // 体积分析开关：`ANALYZE=1`（POSIX 风格 env）或 `--mode analyze`（跨平台，脚本用这个）。
-  // 原先只有 env 一条路，而脚本写成 `set ANALYZE=1&& vite build`（Windows 语法）：
-  // 在 macOS / Linux 上 `set` 只是打印变量，**分析插件根本没启用**，产物里没有
-  // bundle-stats.html，却也不报错 —— 一条静默空转的入口，故补上 --mode 这条。
   const analyzeBundle = process.env.ANALYZE === '1' || mode === 'analyze'
   const plugins: UserConfig['plugins'] = [
     devServerPlugin(),
@@ -685,7 +655,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
   ]
   if (analyzeBundle) {
     const { visualizer } = await import('rollup-plugin-visualizer')
-    // 必须在 finalize 之前写入旁路目录，否则 publish 后 staging 已删。
     plugins.push(visualizer({ filename: resolve(outDir, 'bundle-stats.html'), gzipSize: true, open: false }))
   }
   // 最后：IIFE → 匿名白名单 → 发布到线上 dist（同一 closeBundle 内串行）。
@@ -702,9 +671,9 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     cacheDir: resolve(__dirname, '../../node_modules/.vite/homeos-dashboard'),
     /**
      * 预打包清单：`echarts/*` 的子入口**只出现在运行期动态 import 里**
-     * （`components/widgets/widget-registry.ts` → `HomeClimateChartWidget.vue` →
-     * `components/widgets/climate/home-climate-chart/useHomeClimateChart.ts` →
-     * `import('@/shared/utils/chart/echarts')`），启动期的依赖扫描发现不了它们。
+     * （`app/widget-registry.ts` → `features/energy/climate/HomeClimateChartWidget.vue` →
+     * `features/energy/climate/home-climate-chart/use-home-climate-chart.ts` →
+     * `import('@/kernel/chart')`），启动期的依赖扫描发现不了它们。
      *
      * 不显式列出的后果：首页仪表盘第一次真正要画图表时才「发现」这 4 个依赖，Vite 当场重新
      * 预打包并重启服务。这一两秒窗口里该动态 import 报
@@ -770,7 +739,22 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
       port: 8805,
       strictPort: true,
       warmup: {
-        clientFiles: ['./src/components/widgets/widget-registry.ts', './src/components/widgets/**/*.vue'],
+        // 只预热「启动期会被动态挂载」的懒加载微件，别写成 `./src/**/*.vue`
+        // （会把整套设置页 / 3D Studio 都拉进首屏转换，dev 冷启动反而更慢）。
+        //
+        // 路径必须与 `src/app/widget-registry.ts` 的 lazyComponent 一一对应：
+        // 该文件历史上在 `components/widgets/` 下，重构后拆到 features/ 与 domain/，
+        // 目录搬走后这里没跟着改，Vite 启动即报
+        // `Pre-transform error: Failed to load url /src/components/widgets/widget-registry.ts`。
+        clientFiles: [
+          './src/app/widget-registry.ts',
+          './src/features/notifications/widgets/ClockWidget.vue',
+          './src/features/weather/HubPanel.vue',
+          './src/domain/widget/QuickActionsCard.vue',
+          './src/features/media/MiniWidget.vue',
+          './src/features/energy/climate/HomeClimateChartWidget.vue',
+          './src/features/security/widgets/PanelWidget.vue',
+        ],
       },
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
@@ -876,8 +860,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
          *
          * 这里只列**当前真实存在**的 chunk 名。chunk 组去域化之后（见 codeSplitting 注释）
          * 已不存在 popups / widgets-* / settings-* / views-main / shell / security-view 等
-         * 命名 chunk，继续把它们写在正则里就是永远匹配不到的悬空分支 —— 正是这份配置
-         * 历史上被 scripts/check-vite-chunk-groups.mjs（该脚本已不存在）拦截的那类漂移。
+         * 命名 chunk，继续把它们写在正则里就是永远匹配不到的悬空分支。
          *
          * `rolldown-runtime` 必须排除：它只有 716B，且是入口依赖图里最深的一层叶子
          * （index → vendor-core → rolldown-runtime），Vite 会把入口 <script> 排在所有
@@ -913,31 +896,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
           // 同名的 js 与 css 靠扩展名区分，hash 由内容决定，不会互相覆盖。
           assetFileNames: ({ name }) => `static/assets/${sanitizeChunkBaseName(name)}-[hash][extname]`,
           minify: isProduction,
-          /**
-           * 分包策略：**只给第三方库与 entriesAware 兜底组建命名 chunk**，业务域不再并组。
-           * 路径分隔用 [\\/] 以兼容 Windows。
-           *
-           * 为什么删掉业务域命名组（views-main / settings-* / widgets-* / popups / shell /
-           * security-view / shared-app）：rolldown 的 codeSplitting 组会把「命中 test 的模块
-           * 连同它独占的整条子图」并成同一个 chunk。这些域里总有模块被 boot 期静态图引用
-           * （store / layout / router），于是整个合并结果被入口静态 import，首屏被迫下载
-           * 整个域（含只属于懒路由的那部分）。实测（build:app 同一次采样，snapshot 对比）：
-           *   原配置（含域组）        entry js 1851.8KB / 11 chunk，entry css 1237.7KB
-           *   再给 studio 分层        entry js 2212.2KB（studio-renderer 组把 499KB 拖进首屏）
-           *   仅删 views-main        entry js 1715.2KB
-           *   删全部业务域组（现状）    entry js  723.2KB /  9 chunk，entry css  192.3KB
-           * 结论：域命名组在本项目是**负优化**，首屏 js+css 从 3089.5KB 降到 915.5KB。
-           * 代价：懒路由的 CSS 不再由 index.html 预加载，改为导航时经 __vite__mapDeps 拉取。
-           *
-           * 保留的组只有三类：
-           *  1) 第三方库（vendor-vue / vendor-core / socket-io / lucide / charts / hls）：不会被业务域子图拖成巨型 chunk；
-           *  2) shared-registry：把「模块顶层就会被别的模块调用的纯常量/纯函数」隔离成无环叶子 chunk；
-           *  3) entriesAware 兜底组 shared：合并跨入口共享的小模块（阈值 48KB），避免碎 chunk；
-           *
-           * 不变量：每组 test 必须至少匹配到一个真实模块（历史漂移：views-auth 等）。
-           * 注意 scripts/check-vite-chunk-groups.mjs 在仓库里并不存在，该不变量目前只能人工
-           * 核对（本次改动已用脚本逐组验证命中数），改 groups 时请自行复查。
-           */
           codeSplitting: {
             minSize: 20_000,
             groups: [
@@ -956,11 +914,10 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
               { name: 'lucide', test: /node_modules[\\/]@lucide[\\/]vue/, priority: 30 },
               { name: 'charts', test: /node_modules[\\/]echarts/, priority: 28 },
               { name: 'hls', test: /node_modules[\\/]hls\.js/, priority: 28 },
-              // 认证页**不单独建组**。曾经的 `{ name: 'views-auth', test: /src[\\/]views[\\/]auth[\\/]/ }`
-              // 把认证视图的共享依赖一起吞进来，变成入口的静态依赖：`index.html` 的
-              // modulepreload 出现 128KB 的 `views-auth-*.js`，每页都下载（gzip 40,450B）。
-              // 路由改成 `lazyView(() => import('@/views/auth/entry'))` 后认证子图天然是
-              // 独立动态 chunk，命名组反而会把它提升成静态依赖 —— 删掉后它不再进首屏。
+              // 认证页**不单独建组**：命名组会把认证视图的共享依赖一起吞进来，变成入口的
+              // 静态依赖（`index.html` 的 modulepreload 出现 128KB 的 `views-auth-*.js`，每页都下载）。
+              // 路由走 `lazyView(() => import('@/views/auth/entry'))`，认证子图天然是独立动态
+              // chunk；建组反而会把它提升成静态依赖。
               {
                 name: 'vendor-misc',
                 test: /node_modules/,
@@ -992,30 +949,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                 priority: 32,
               },
               {
-                // 必须独立成组：registry 下的纯工具（典型：settings-route.util.ts 的
-                // SETTINGS_ROUTES）会被业务模块**在模块顶层直接调用**，例如
-                // features/settings/composables/system/system-config-sidebar.internals.ts
-                // 的 DELEGATED_PANEL_LINKS。若它们和调用方落在共享 chunk 的环里
-                // （entriesAware 兜底组曾产生 9 个 shared-* 互环），ESM 跨 chunk 环内被
-                // import 的 const 在初始化前是 undefined，读取 `.voice` 会抛
-                // TypeError: Cannot read properties of undefined (reading 'voice')，
-                // 导致 stage/设置页整体黑屏。隔离成叶子 chunk 后环不再包含它。
-                //
-                // 内嵌页的图标/主题色注册表同理，而且它们的**消费方写在模块顶层**：
-                // shared/utils/ui/main-layout-nav.util.ts 的 TAB_ACCENTS.media 直接取
-                // EMBED_TAB_ACCENTS[0]、mainLayoutIconMap 直接展开 embedIconMap。这两个
-                // 常量若和消费方一起落进 entriesAware 的 shared 环，初始化前读到的是
-                // undefined：下标访问抛 `TypeError: Cannot read properties of undefined
-                // (reading '0')`（顶栏/侧边整块不渲染），对象展开则**静默**丢掉全部内嵌
-                // 图标别名。它们自身只依赖 @lucide/vue，放进本叶子 chunk 即可彻底断开。
-                //
-                // 智能管家设置页的厂商预设表同理：agent-panel-helpers.internals.ts 在
-                // **模块顶层**读 AGENT_PROVIDER_LABELS.deepseek 等拼成 AGENT_PROVIDER_PRESETS。
-                // 标签表（shared/agent/utils/model-label.util.ts）本身零 import，是纯叶子，
-                // 但它曾与消费方一起落在 entriesAware 的 shared 环里（产物：
-                // shared-B2CwjKRT.js 读 shared-psm3rQzs.js 导出的标签表）。环内提前求值时
-                // 读到 undefined 不会抛错，只会让每个预设项的 label 静默变空。
-                // 改此组后请核对构建产物：index.html preload 应出现 shared-registry-*.js。
                 name: 'shared-registry',
                 test: /src[\\/]shared[\\/](?:utils[\\/](?:registry[\\/]|layout[\\/]embed-(?:icons|nav-theme)\.util\.ts)|agent[\\/]utils[\\/]model-label\.util\.ts)/,
                 priority: 2,

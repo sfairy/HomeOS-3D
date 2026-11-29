@@ -10,10 +10,6 @@
  * 一旦引入这些，冒烟就得先把浏览器环境搭起来，纯函数的意义就没了。
  */
 
-/** 闸门回落的目标：与前台 `requiresAuth` 的落点一致（同一个登录页、同一套表单）。
- *
- * 导出供路由/检查脚本引用，避免登录落点被改成字面量后无人察觉。
- */
 export const STORE_LOGIN_PATH = "/user/authentication/login";
 
 /** 放行（`true`）或改道（`replace` 为 true 时不往历史里塞一条，避免「后退」回不去）。 */

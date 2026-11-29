@@ -265,17 +265,6 @@ export const useAuthStore = defineStore('auth', () => {
     return res.data.initialized
   }
 
-  /**
-   * 刷新当前会话
-   *
-   * ``GET /auth/me`` 同时是会话保活入口：服务端在 ``lastSeenAt`` 超过阈值时滑动续期。
-   *
-   * 返回值是「本次是否真的拿到了 200」：
-   * - 旧实现把 401 当成功静默 ``return``，于是 ``schedulePoll('auth:session-refresh')`` 永远
-   *   成功、``client.ts`` 的「无感刷新后重试一次」也永远认为刷新成功，多打一轮后落进 401
-   *   熔断；用户全程收不到过期提示，界面停在"看起来已登录、其实全 401"的僵尸态。
-   * - 非 401（网络抖动 / 502）不登出，但也必须回答 false —— 这才叫"这次没刷新成功"。
-   */
   async function refreshSession(): Promise<boolean> {
     if (!isAuthenticated.value) return false
     try {

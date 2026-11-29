@@ -250,7 +250,6 @@ export function useBindingsAccountSection(categoryTab: Ref<string>, props: Bindi
 /* ── 原 bindings-ha.internals.ts 的实现 ── */
 /** HA 绑定：摄像头 / 门铃 */
 
-// ── useHaBindings ──
 export function useHaBindings(layoutConfig: Ref<UILayoutConfig>) {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
@@ -322,7 +321,6 @@ export function useHaBindings(layoutConfig: Ref<UILayoutConfig>) {
 /* ── 原 bindings-recommend.internals.ts 的实现 ── */
 /** 绑定设置：缺口推荐 */
 
-// ── useBindingsRecommend ──
 export function useBindingsRecommend(serverGaps: () => BindingGapItem[]) {
   const entitiesStore = useEntitiesStore()
   const layoutStore = useLayoutStore()

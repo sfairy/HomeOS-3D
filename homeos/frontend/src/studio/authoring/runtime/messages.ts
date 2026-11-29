@@ -35,7 +35,7 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
     selectPreviewFloor,
   } = deps
   /*
-   * 0.8.7：构图（cameraSnapshot）回传。
+   * 构图（cameraSnapshot）回传。
    * 用**独立的监听器**而不是并进下面按 `type` 串联的大 listener：
    * 主 listener 已经很长。这里只认一种消息，逻辑全在模块函数里。
    */
@@ -224,7 +224,7 @@ interface AutoDiagramCameraBridgeState {
  * 子窗口 → 父窗口回传当前构图。
  *
  * 编辑器把它写进 `component.properties.cameraSnapshot`，于是撤销栈、草稿持久化与
- * 重新打开都能还原视角 —— 这正是 0.8.7「构图会单独保存到控件」的实现点。
+ * 重新打开都能还原视角 —— 这正是 「构图会单独保存到控件」的实现点。
  */
 function postAutoDiagramCameraState(
   deps: AutoDiagramCameraBridgeDeps,

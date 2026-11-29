@@ -1,21 +1,4 @@
 #!/usr/bin/env python3
-"""设备健康自检：钉住「离线」的统计口径。
-
-背景：旧实现把 ``state in ("unavailable", "unknown")`` 都算离线，于是 ``scene`` /
-``button`` / ``select`` 这类逻辑实体（HA 里常态就是 ``unknown``）被算成「离线设备」——
-界面上「离线设备 131」下面列的全是场景与按钮。数字与列表都不成立，而**没有任何测试**
-能发现它，因为「统计口径写错」不报错、只是安静地给出一个看起来合理的数字。
-
-本自检钉住四件事：
-
-1. ``unknown`` 不算离线（只有 ``unavailable`` 才算）；
-2. 逻辑实体域（场景 / 脚本 / 自动化 / 各类 ``input_*``）即使 ``unavailable`` 也不计入；
-3. 计数是**全量**而非采样长度，且 ``byDomain`` 与计数自洽（求和相等、按数量降序）；
-4. 采样按域轮转：单一域不能占满整个列表，否则列表对该域之外的问题完全无信息。
-
-用法：
-    node ops/lib/py.mjs ops/checks/business/device_health_selftest.py
-"""
 
 from __future__ import annotations
 

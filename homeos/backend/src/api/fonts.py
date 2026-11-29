@@ -1,4 +1,4 @@
-"""仪表盘字体目录与用户字体上传（对齐 0.8.6 的 ``api/fonts.py``）。
+"""仪表盘字体目录与用户字体上传（对齐 ``api/fonts.py``）。
 
 - ``GET /fonts``：``{builtin, uploaded}``——内置字体（``assets-default/fonts/catalog.json``）
   与查看者可见的上传字体；

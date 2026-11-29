@@ -113,7 +113,7 @@ export function createStudioDocument() {
       wallThickness: 0.15,
       wallOpacity: defaultViewSettings.wallOpacity,
       floorEdgeVisible: true,
-      // 0.8.9 绘制页 3D 预览的光影管线：standard = 逐灯按距离/光束角投光（默认），
+      // 绘制页 3D 预览的光影管线：standard = 逐灯按距离/光束角投光（默认），
       // region = 按柔光范围照亮。与 3D 交互控件的 `lightingMode` 同义词，
       // 但**分开存**：控件的模式属于组件属性，绘制页的模式属于这份户型草稿。
       lightingMode: 'standard' as 'standard' | 'region',
@@ -134,7 +134,7 @@ export function createStudioDocument() {
       snapAngles: true,
       snapGrid: true,
       snapSurfaces: true,
-      // 物件拖动的两类吸附（0.8.7）：贴墙 / 边缘与中心对齐。默认都开。
+      // 物件拖动的两类吸附：贴墙 / 边缘与中心对齐。默认都开。
       snapObjectWalls: true,
       snapModels: true,
       snapTolerance: 13,
@@ -172,7 +172,7 @@ export function normalizeMaterialOverrides(rawOverrides: any) {
   return normalizedEntries.length ? Object.fromEntries(normalizedEntries) : null
 }
 
-/** 0.8.0 四轮胎压：关闭时整段丢弃，开启时按白名单保留样式与四轮 `sensor.*`。 */
+/** 四轮胎压：关闭时整段丢弃，开启时按白名单保留样式与四轮 `sensor.*`。 */
 function normalizeTirePressure(rawTirePressure: any) {
   if (rawTirePressure?.enabled !== true) return null
   const wheels = ['fl', 'fr', 'rl', 'rr'].reduce((collectedWheels: Record<string, string>, wheelKey) => {
@@ -237,9 +237,9 @@ export function normalizeMaterialSurfaceOverrides(rawSurfaceOverrides: any) {
 const USER_DECORATION_ASSET_ID = /^[0-9a-f]{32}$/
 
 /**
- * 剥掉 0.8.9 上游的 `model:` 前缀（本仓存裸 hex，上游带前缀）。
+ * 剥掉上游的 `model:` 前缀（本仓存裸 hex，上游带前缀）。
  *
- * 不剥的后果：从 0.8.9 导入的户型里，装饰的 `assetId` 会被清成空串
+ * 不剥的后果：从导入的户型里，装饰的 `assetId` 会被清成空串
  * —— 物件还在原位，但渲染不出任何网格（表现为「导入后装饰消失」）。
  */
 function strippedDecorationAssetId(raw: unknown): string {
@@ -260,15 +260,15 @@ const USER_DECORATION_NAME_LIMIT = 64
  */
 export function normalizeUserDecorationRecord(rawItemRecord: Record<string, unknown> | null | undefined) {
   if (rawItemRecord?.type !== 'user-decoration') return {}
-  // 双键读取：0.8.9 上游存 `modelAssetId` / `modelName`，本仓存 `assetId` / `name`。
-  // 只读一边的后果是「从 0.8.9 导入的装饰拿不到 assetId，物件在原位但画不出来」。
+  // 双键读取：上游存 `modelAssetId` / `modelName`，本仓存 `assetId` / `name`。
+  // 只读一边的后果是「从导入的装饰拿不到 assetId，物件在原位但画不出来」。
   const assetId = strippedDecorationAssetId(rawItemRecord?.assetId ?? rawItemRecord?.modelAssetId)
   const rawNameSource = rawItemRecord?.name ?? rawItemRecord?.modelName
   const rawName = typeof rawNameSource === 'string' ? rawNameSource.trim() : ''
   return {
     assetId: USER_DECORATION_ASSET_ID.test(assetId) ? assetId : '',
     name: rawName.slice(0, USER_DECORATION_NAME_LIMIT),
-    // 同时写出上游键名：这份文档若被 0.8.9 打开，`modelAssetId` / `modelName` 仍需可读。
+    // 同时写出上游键名：这份文档若被打开，`modelAssetId` / `modelName` 仍需可读。
     // 带 `model:` 前缀是上游 `isDecorationAssetId` 的要求。
     modelAssetId: USER_DECORATION_ASSET_ID.test(assetId) ? `model:${assetId}` : '',
     modelName: rawName.slice(0, USER_DECORATION_NAME_LIMIT),
@@ -324,7 +324,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
             height: clamp2(finite2(rawWindow?.height, 1.35), 0.3, 20),
             sill: clamp2(finite2(rawWindow?.sill, 0.85), 0, 20),
             hasDivider: rawWindow?.hasDivider !== false,
-            // 自定义窗型（0.8.4）必须原样带过：这里只挑固定字段，少写一行就等于
+            // 自定义窗型必须原样带过：这里只挑固定字段，少写一行就等于
             // 「保存一次，窗型设计全部退回普通窗」——载入时被丢掉，下一次整份 PUT 就再也写不回去。
             ...(rawWindow?.windowDesign ? { windowDesign: structuredClone(rawWindow.windowDesign) } : {}),
             // 窗户备注同样是 `WindowRecord` 的正式字段（3D 里窗扇模型的显示名用它）。
@@ -583,7 +583,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     fridgeStyle: rawItemRecord.fridgeStyle === 'double' ? 'double' : 'standard',
                   }
                 : {}),
-              /** 0.8.0 柜门结构：只有衣柜 / 储物柜认这个字段，缺省整门。 */
+              /** 柜门结构：只有衣柜 / 储物柜认这个字段，缺省整门。 */
               ...(STORAGE_SECTION_TYPES.has(rawItemRecord?.type)
                 ? {
                     cabinetSections: rawItemRecord.cabinetSections === 'two-section' ? 'two-section' : 'full',
@@ -604,7 +604,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     pipelineDispenserStyle: normalizePipelineDispenserStyle(rawItemRecord?.pipelineDispenserStyle),
                   }
                 : {}),
-              // 智能屏安装方式：0.8.7 作为独立字段保存；老文档缺字段时按 type 反推。
+              // 智能屏安装方式：作为独立字段保存；老文档缺字段时按 type 反推。
               ...smartDisplayMountRecord(rawItemRecord),
               ...(rawItemRecord?.type === 'curtain'
                 ? {
@@ -633,7 +633,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     pillarAxis: normalizePillarAxis2(rawItemRecord?.pillarAxis),
                   }
                 : {}),
-              // 0.8.9 自定义装饰：模型库条目（32 位 hex）+ 展示名 + 等比缩放。
+              // 自定义装饰：模型库条目（32 位 hex）+ 展示名 + 等比缩放。
               // 少了这三项，保存一次就会退化成一张普通桌子（`type` 兜底 `table`）。
               // 非装饰类型时函数返回 `{}`，展开即为空。
               ...normalizeUserDecorationRecord(rawItemRecord),

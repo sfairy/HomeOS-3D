@@ -594,12 +594,6 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         batch_size = max(1000, int(self._ops.get("retentionDeleteBatchSize") or 800) * 5)
         deleted = 0
         complete = True
-        # 只在两个极短的临界区里持锁：
-        # 1) 递增世代 + 丢掉内存缓冲（让在途批次作废，且不会再被 flush 写回）；
-        # 2) 删除结束后再确认一次缓冲仍为空。
-        #
-        # 旧实现把**整个删除循环**包在锁里（最多 500 批 × 800 行），期间实时事件的
-        # flush 全部阻塞、缓冲溢出丢事件；HTTP 请求也被拖到代理超时。
         with self._write_lock:
             self._clear_epoch += 1
             self._buffer = []

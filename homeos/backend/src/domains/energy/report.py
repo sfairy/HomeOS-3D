@@ -47,12 +47,6 @@ class EnergyReportExtraMixin:
     """分回路排行 + 费用口径（依赖宿主的 ``_database`` / ``_ops`` / ``_report_now``）。"""
 
     def query_energy_circuits(self, range_key: str | None, entity_ids: list[str] | None = None) -> dict[str, Any]:
-        """分回路用电排行（读日聚合表，按实体求和后降序）。
-
-        ``energy.circuitEntityIds`` 以前只被首装向导和引用清理读取：用户勾了「空调回路 /
-        厨房回路」，却在任何页面都看不到它的用电量。这里给出窗口内的回路排行与占比，
-        让这份配置真正产生价值。
-        """
         resolved = normalize_energy_range(range_key)
         ids = [str(item) for item in (entity_ids or []) if str(item).strip()]
         if not ids:

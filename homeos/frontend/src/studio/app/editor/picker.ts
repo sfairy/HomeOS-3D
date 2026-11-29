@@ -346,7 +346,7 @@ export function createEditorPickerLifecycle({
         })
         .catch((loadError) => {
           /*
-           * 0.9.0：来源变化时给一句明确的解释。
+           * 来源变化时给一句明确的解释。
            *
            * 换 HA 后旧来源的实体目录请求会以 `HA_SOURCE_CHANGED` 失败；此时笼统报
            * 「加载失败」会让用户以为是网络问题，而实际只需要重新打开选择器。

@@ -1,29 +1,3 @@
-"""停机编排：逐个组件隔离超时与异常，最后释放数据库。
-
-## 为什么单独成模块而不是留在 ``lifespan``
-
-``lifespan.py`` 有 1770 行、40+ 个函数，是「装配 + 运行 + 停机」三件事写在同一个文件里。
-停机这一段（~190 行）与启动装配**没有任何共享状态**：它只读 ``app.state`` 和我传进来的
-``_StartupContext``，用的是自己的一小组 helper。把它拆出来之后，改停机顺序不需要在
-1770 行里找位置，也不会误碰启动路径。
-
-## 与 ``lifespan`` 的关系
-
-本模块**不 import** ``lifespan``（连 ``TYPE_CHECKING`` 下也不）：架构检查的 B5 把类型导入
-同样算作文件级依赖，``lifecycle ↔ lifespan`` 会立刻报循环。``startup`` 参数因此标注为
-``Any``，它实际是 ``_StartupContext`` —— 契约由调用方（``shutdown_all(app, startup)``）
-单点保证。
-
-## 两条不变量（改这个模块前先读）
-
-1. **任何组件的停机失败都不能打断停机流程**：``shutdown_component`` 把超时与异常都收敛成
-   一条 warning + 一条全局日志。这条是历史事故的直接产物 —— 旧实现把地震那四个组件塞进
-   同一个 ``try``，第一个失败会让后面三个**根本不执行**，表现为「关机后进程残留」。
-2. **释放数据库必须是最后一步**：备份线程可能还在 VACUUM/zip，先 dispose 会撞上已关闭的
-   连接（use-after-dispose）。``_dispose_databases_after_shutdown`` 先等协调器空闲（有界
-   超时），超时就**跳过** dispose 并放弃「干净关闭」标记 —— 下次启动会逐页全查。
-"""
-
 from __future__ import annotations
 
 import asyncio

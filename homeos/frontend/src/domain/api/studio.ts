@@ -2,15 +2,15 @@ import type { AxiosResponse } from 'axios'
 import { apiPost, apiPut, apiDelete, apiGet } from '../../kernel/http/index'
 
 /**
- * 3D 户型相关的 0.8.9 增量接口：**柔光范围局部保存** 与 **配置只读诊断**。
+ * 3D 户型相关的增量接口：**柔光范围局部保存** 与 **配置只读诊断**。
  *
  * 两者共用一个文件，是因为它们解决同一个问题：绘制页与 3D 控件之间那份「配置」需要
  * 能被**单独**读写，而不是每次都整份草稿来回搬。
  *
  * - `PUT /studio3d/light-ranges`（相对 `baseURL`，不要自己再加 `/api/v1`）：只提交受影响的场景，服务端合进草稿后走同一条保存链路
- *   （revision 乐观并发、校验、级联清理都复用），因此这里的 `revision` 必须带对；
+ * （revision 乐观并发、校验、级联清理都复用），因此这里的 `revision` 必须带对；
  * - `POST /modules/interaction3d/config-diagnostics`：只读，**永不拒绝**，固定返回
- *   `{valid, findings}`，让编辑器把失败项逐条列出来。
+ * `{valid, findings}`，让编辑器把失败项逐条列出来。
  *
  * 失败一律由 4xx 表达（错误码见 `@/shared/constants/api-error-codes`）。
  */
@@ -64,7 +64,7 @@ export type DecorationModel = {
 }
 
 /**
- * 单模型的六项结构限制（0.8.9 上游 `uploadLimits`）。
+ * 单模型的六项结构限制（上游 `uploadLimits`）。
  *
  * 字段名与上游一致，改名前先确认前端文案与后端 `model_glb` 的常量仍能对上：
  * 这三处显示的数值必须是**同一个**，否则用户会看到「说好 6 万面，5 万面却被拒」。
@@ -93,7 +93,7 @@ export type DecorationLibraryState = {
   maxBytes: number
   /** 库内条目数上限。 */
   maxModels: number
-  /** 单个文件上限（0.8.9 `maxUploadBytes`；缺省回落 `maxBytes`）。 */
+  /** 单个文件上限（`maxUploadBytes`；缺省回落 `maxBytes`）。 */
   maxUploadBytes: number
   uploadLimits: DecorationUploadLimits
 }
@@ -158,15 +158,6 @@ export function diagnoseInteractionConfig(
   return apiPost<ConfigDiagnosticResult>('/api/v1/modules/interaction3d/config-diagnostics', { properties })
 }
 
-/**
- * 把一张导出图转成 WebP（Safari 兜底）。
- *
- * Safari 的 `canvas.toBlob('image/webp')` 会**静默回退成 PNG**，所以前端探测到
- * 「拿不到 WebP」时把 PNG 交给服务端转一次。
- *
- * 走 `apiPost` + `responseType: 'blob'`（而不是裸 fetch）：这样 CSRF 头、鉴权失效
- * 跳转、超时与错误信封全部复用统一 HTTP 栈。
- */
 export async function convertExportImageToWebp(png: Blob): Promise<Blob> {
   const response = await apiPost<Blob>('/studio3d/exports/webp-fallback', png, {
     responseType: 'blob',
@@ -176,7 +167,7 @@ export async function convertExportImageToWebp(png: Blob): Promise<Blob> {
 }
 
 /**
- * 装饰模型库（0.8.9「我的装饰」）的接口客户端。
+ * 装饰模型库（「自定义」）的接口客户端。
  *
  * 与 `studio-interaction.ts` 分开：那一份是**柔光/诊断**这类配置增量，这一份是**文件库**
  * （上传 / 列出 / 删除 GLB）。两者的失败语义也不同 —— 库的失败要能逐条告诉用户
@@ -197,7 +188,7 @@ export function listStudioModels(): Promise<AxiosResponse<DecorationLibraryState
 /**
  * 上传一件 GLB。
  *
- * `modelName` 只做**展示名**：后端会净化（去控制字符、压空白、截断、空名回落「我的装饰」），
+ * `modelName` 只做**展示名**：后端会净化（去控制字符、压空白、截断、空名回落「自定义」），
  * 因此这里不做重名检查 —— 重名是允许的，assetId 才是身份。
  */
 export function uploadStudioModel(modelName: string, payload: Blob): Promise<AxiosResponse<DecorationModel>> {

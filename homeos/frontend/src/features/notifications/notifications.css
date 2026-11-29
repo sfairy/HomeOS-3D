@@ -139,10 +139,6 @@ html[data-glass-effect="static"] .notification-drawer-backdrop {
   flex-direction: column;
 }
 
-/* .custom-scrollbar 的唯一真源在 app/main.css（4px 细条 + hover 变亮）。
-   这里曾重复定义一份 8px 粗条与 --hos-radius-card 圆角，只在通知抽屉里生效，
-   与全站观感不一致；删除后抽屉与其它滚动区一致。 */
-
 /* 抽屉：遮罩层只淡入淡出，面板平移单独声明（见下一条规则）。
    两者分开过渡，避免 `all` 把面板宽度/位置也纳入动画。 */
 .notification-drawer-enter-active,

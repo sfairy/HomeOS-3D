@@ -7,5 +7,5 @@
 三者同属 HA 入口面，收成一个包以便与 ``domains/ha/`` 的集成层对照阅读。
 **刻意不在本文件 eager 导入子模块**：``api.*`` 的导入顺序由
 ``bootstrap/router_registry.py`` 统一决定，包 ``__init__`` 再导入一次会让
-「谁先被加载」出现第二个答案（历史上 ``notification ↔ earthquake`` 正是这样出环）。
+「谁先被加载」出现第二个答案（``notification ↔ earthquake`` 这类环就是这样形成的）。
 """

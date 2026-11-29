@@ -162,13 +162,6 @@ export function pageDescription(tabId: string) {
   return PAGE_DESC_LABELS[tabId] ?? ''
 }
 
-/**
- * 已下线 Tab 的兼容别名。
- *
- * ``assets``（独立素材库）已并入「基础设置 → 大屏背景」：旧书签 / 旧安装的
- * ``localStorage`` 最近访问仍可能带这个 id，直接回退到首页会让人以为「设置丢了」。
- * 这里把它折到 ``general``，并给出去向 section（见 ``LEGACY_TAB_SECTIONS``）。
- */
 const LEGACY_TAB_ALIASES: Record<string, string> = {
   assets: 'general',
 }
@@ -186,7 +179,6 @@ export function resolveTab(tab: string | undefined | null) {
   return alias && ALL_TAB_IDS.has(alias) ? alias : DEFAULT_TAB
 }
 
-/** 判定 Tab id 是否为合法设置页 Tab */
 export function isValidSettingsTab(tab: string | undefined | null) {
   if (!tab) return false
   return ALL_TAB_IDS.has(tab)

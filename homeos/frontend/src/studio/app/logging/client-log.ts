@@ -30,7 +30,7 @@
       'droppedEvents',
     ]),
     isPublicPage = /^\/(?:login|setup)(?:\/|$)/.test(bridgeWindow.location.pathname),
-    /** 丢失计数：队满丢弃 / 等待过期 / 上报被永久拒绝。0.8.7 的 `ha-bridge-client-log-loss-v1`。 */
+    /** 丢失计数：队满丢弃 / 等待过期 / 上报被永久拒绝。 `ha-bridge-client-log-loss-v1`。 */
     lossCounters = { count: 0, capacity: 0, expired: 0, invalid: 0 },
     /** 本次页面编号：同一页面刷新前后的日志能串起来。 */
     pageSessionId =
@@ -188,7 +188,7 @@
       `\u4E8B\u4EF6\u76EE\u6807\uFF1A${eventTarget}`,
     ]
     /**
-     * 这一批字段是 0.8.2 新增的：`error` 事件在**没有 message / filename** 时（CSP 拦下的
+     * 这一批字段是 `error` 事件在**没有 message / filename** 时（CSP 拦下的
      * 行内 style、被扩展改写的资源节点等）日志只剩一句「未提供异常信息」，事后无法判断
      * 事件到底从哪来。接口名 / 是否浏览器生成 / 传播阶段 / 是否冒泡 / 传播路径 / message 与
      * error 字段的有无，这几条组合起来足以把「谁发的、发到谁身上」定下来。
@@ -238,7 +238,7 @@
     const cutoffTime = Date.now() - MAX_EVENT_AGE_MS
     const beforePrune = eventQueue.length
     const keptEntries = eventQueue.filter((prunedEntry: any) => prunedEntry.queuedAt >= cutoffTime)
-    // 0.8.7：过期丢弃要计数，否则用户只会看到「日志缺了几条」而不知道为什么。
+    // 过期丢弃要计数，否则用户只会看到「日志缺了几条」而不知道为什么。
     lossCounters.expired += beforePrune - keptEntries.length
     lossCounters.count += beforePrune - keptEntries.length
     eventQueue = keptEntries.slice(-MAX_QUEUED_EVENT_COUNT)
@@ -368,7 +368,7 @@
     )
   }
   /**
-   * 丢失计数的告警事件（0.8.7 `CLIENT_LOG_DROPPED`）。
+   * 丢失计数的告警事件（`CLIENT_LOG_DROPPED`）。
    *
    * 只有在队列里没有同类告警时才插一条，避免「丢了 1 条 → 告警 → 又丢 1 条 → 再告警」刷屏。
    * `lossSnapshot` 记下报的是哪一批，发送成功后再把计数减掉。

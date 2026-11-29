@@ -1,37 +1,3 @@
-"""加密全量业务备份（含数据库）。
-
-归档格式：``HABACKUP\\x01`` + salt(16) + nonce(12) + ciphertext + tag(16)；
-密钥由 Scrypt(n=32768,r=8,p=1) 从密码派生。载荷为 zip，内含：
-
-- ``manifest.json``：格式元数据 + 文件清单（sha256 / size）；
-- ``homeos.db``：``VACUUM INTO`` 生成的整库快照（全部表，含 users；授权表清空）；
-- 数据目录文件：除排除项以外的整个 ``data_dir``（含 ``secrets/`` 密钥、``assets/``、
-  ``studio3d/``、``exports/``、``modules/interaction3d/scenes``、
-  ``modules/interaction3d/cover-memory`` 等）。
-
-``homeos.db`` 快照会**清空历史事件 / 日志 / 时序表与运行时缓存表**的数据（保留表结构），
-见 :data:`EXCLUDED_DB_TABLES`：全量备份只承载「配置与实体目录」，不承载操作日志、
-实体状态变化历史、通知/安防/地震事件、环境与能耗时序，以及登录会话与可自动重建的
-HA 目录缓存。
-
-排除项：``cache/``、``logs/``（含操作日志 JSONL）、``backup-work/``、``backup-recovery/``、
-备份包目录（``settings.backups_dir``；容器里位于 ``data_dir`` 内部，必须排除，否则新包会
-吞掉全部旧包与自己）、渲染缓存与数据库文件本身。
-
-**为什么必须带 ``secrets/``**：HA access token 用 ``data_dir/secrets/*.key``
-（Fernet）加密后落库（见 :mod:`src.domains.ha.integration.crypto`）。只备份数据库、不带密钥，
-换机后这些密文无法解密。
-
-**为什么授权不进包**：商业授权（``license_state`` 表、``secrets/license_credentials.key``、
-``instance-id`` / ``hardware-fallback-id``）按本机硬件指纹绑定，换机后无论如何都要重新激活；
-把激活码、签名租约与会话令牌装进备份包只会让它们随文件流转。所以备份侧清空授权表、
-排除授权文件；恢复侧（:func:`_apply_local_license` / :func:`_restore_auth_files`）
-即使面对旧版本仍含授权的包，也只把**恢复前的本机授权**写回，保持本机原样。
-
-恢复采用「整库原样还原」：先把当前数据库与数据文件留一份回退快照，再原子替换，
-最后校验还原出来的库结构与完整性，全程可回滚。
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -213,14 +179,6 @@ def encrypt_archive(source: Path, target: Path, password: str) -> None:
 
 
 def decrypt_archive(source: Path, target: Path, password: str) -> None:
-    """流式解密到 ``target``。
-
-    内存占用与归档大小无关（此前是 ``read(size)`` + 整段明文，512 MB 包峰值 1–1.5 GB，
-    在 2 GB 的家用机上恢复时可能 OOM —— 那正是最不能失败的时刻）。
-
-    GCM 的认证在 ``finalize()`` 才完成，因此先写 ``.part``、认证通过后再原子改名：
-    密码错 / 文件坏时不会留下半个"看起来可用"的备份。
-    """
     size = source.stat().st_size
     header_size = len(MAGIC) + 28
     if size > MAX_ARCHIVE or size < header_size + 16:
@@ -310,13 +268,6 @@ def _stream_decrypt(
 
 
 def _validate_database_file(path: Path, *, require_all_tables: bool = True) -> None:
-    """整库快照校验：完整性、外键与必需业务表。
-
-    ``require_all_tables=False`` 只用于**启动前校验历史备份包**：版本更早的备份必然缺少
-    后来新增的表（本轮就多了 ``voice_device_grants``），但那份备份仍然可以用来恢复 ——
-    恢复流程会在旧库上跑迁移把表补回来。按当前模型的全部表去要求老包，只会让每次启动都
-    报一次"校验未通过"，真正的问题反而被噪音淹没。
-    """
     required = _required_tables() if require_all_tables else _CORE_TABLES
     with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as connection:
         integrity = connection.execute("PRAGMA integrity_check").fetchone()
@@ -332,7 +283,7 @@ def _validate_database_file(path: Path, *, require_all_tables: bool = True) -> N
 
 
 #: 历史备份包至少应该带的表：没有这些就不是一份能恢复的 HomeOS 库。
-#: 只放"从 0.8.x 起就存在"的骨架表，不放后来新增的域表（见 ``_validate_database_file``）。
+#: 只放"从就存在"的骨架表，不放后来新增的域表（见 ``_validate_database_file``）。
 _CORE_TABLES = frozenset({"users", "sessions", "project_configs", "notifications"})
 
 
@@ -850,10 +801,6 @@ def _restore_data_files(
         if top in {DB_NAME, MANIFEST_NAME}:
             continue
         target = settings.data_dir / top
-        # 归档里的备份 / 恢复点目录一律跳过：``backups`` 是内部目录（迁移快照与备份包），
-        # 挪走它等于把恢复自己的工作材料挪走，用归档里的旧副本覆盖当前恢复历史同样是错的。
-        # 旧版本的包里可能带着它（见 ``EXCLUDED_TOP_DIRS`` 的说明），所以这里必须兜一层，
-        # 不能只靠「我们不再打包它」。
         if top in EXCLUDED_TOP_DIRS:
             logger.warning("备份包含内部目录条目，已跳过：%s", top)
             continue
@@ -915,12 +862,6 @@ def _capture_local_license(path: Path) -> tuple[list[str], list[tuple[Any, ...]]
 def _apply_local_license(
     path: Path, captured: tuple[list[str], list[tuple[Any, ...]]] | None
 ) -> None:
-    """把恢复前的本机授权写回还原出来的库（授权保持原样，不跟着备份走）。
-
-    不能写成「备份里没有授权就不用管」：旧版本的包仍带着 ``license_state``，直接沿用
-    等于把另一台机器的激活码 / 租约 / 会话令牌搬到本机。这里一律先清空、再写回本机行；
-    本机原本没有授权时清空后即返回（未授权状态必须保持未授权）。
-    """
     try:
         connection = sqlite3.connect(path, isolation_level=None)
     except sqlite3.Error as error:
@@ -960,11 +901,6 @@ def _capture_auth_files(settings: Any) -> dict[Path, tuple[bytes, int]]:
 
 
 def _restore_auth_files(settings: Any, captured: dict[Path, tuple[bytes, int]]) -> None:
-    """把本机授权文件写回；恢复前不存在的授权文件（旧包带来的）一律删掉。
-
-    运行在整库替换与迁移之后、标记 ``done`` 之前：此前的任何崩溃都会触发启动期回滚，
-    回滚恢复的是恢复前的整库与文件，授权同样保持原样。
-    """
     for path in _auth_file_paths(settings):
         kept = captured.get(path)
         try:
@@ -1042,16 +978,6 @@ def restore_business(
     *,
     dispose: Callable[[], None] | None = None,
 ) -> dict[str, Any]:
-    """把 ``directory/payload.zip`` 整体还原到当前数据目录，全程可回滚。
-
-    回退材料（还原前的数据库快照 + 被替换掉的顶层数据目录项）统一放在
-    ``data_dir/backup-recovery/<id>/``。成功时保留该目录作为「还原后反悔」副本
-    （由 :meth:`BackupCoordinator.prune_rollbacks` 限量），失败时自动回滚并清掉。
-
-    **授权不参与还原**：商业授权按本机实例绑定，恢复前会先把本机的 ``license_state``
-    与授权文件（授权密钥、实例标识）留一份，整库替换完成后再原样写回 —— 换台机器
-    恢复也不会把备份里的授权带过来，本机恢复更不会把已激活状态弄丢。
-    """
     payload = directory / PAYLOAD_NAME
     manifest = read_manifest(payload)
     validate_full_backup(manifest)
@@ -1071,7 +997,6 @@ def restore_business(
     }
     _write_journal(rollback_dir, journal)
     try:
-        # 0) 授权先留一份本机副本：授权不进备份，恢复也不能覆盖它（尤其旧版本的包）。
         kept_license = _capture_local_license(settings.database_path)
         kept_auth_files = _capture_auth_files(settings)
 
@@ -1116,8 +1041,6 @@ def restore_business(
 
         prepare_schema(settings, metadata=db_models.main_metadata(), log_metadata=db_models.log_metadata())
 
-        # 6) 授权保持本机原样：备份包（尤其旧版本的包）里的激活码 / 租约 / 实例标识一律
-        #    不生效，只把恢复前的本机授权写回。整库替换前已留好副本（失败会整体回滚）。
         _apply_local_license(settings.database_path, kept_license)
         _restore_auth_files(settings, kept_auth_files)
 

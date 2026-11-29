@@ -33,7 +33,6 @@ export const STUDIO3D_ERROR_CODES = {
 export const INTERACTION3D_ERROR_CODES = {
   /** 配置存在无法保存的设置；用诊断接口取 `findings` 定位。 */
   configInvalid: 'INTERACTION3D_CONFIG_INVALID',
-  /** 配置包含当前版本无法识别的字段（版本过高或字段已废弃）。 */
   configUnsupported: 'INTERACTION3D_CONFIG_UNSUPPORTED',
   /** 未保存户型前就编辑柔光范围。 */
   sceneRequired: 'INTERACTION3D_SCENE_REQUIRED',
@@ -47,7 +46,7 @@ export const DISPLAY_IMAGE_ERROR_CODES = {
   tooLarge: 'DISPLAY_IMAGE_TOO_LARGE',
 } as const
 
-/** HA 连接身份切换（0.8.9：换 HA 后旧画面/旧操作必须失效）。 */
+/** HA 连接身份切换（换 HA 后旧画面/旧操作必须失效）。 */
 export const HA_ERROR_CODES = {
   /** 请求携带的 `expectedHaSource` 与当前连接不一致。 */
   sourceChanged: 'HA_SOURCE_CHANGED',

@@ -1,33 +1,4 @@
 #!/usr/bin/env node
-/**
- * 同步随镜像出货的 hls.js 运行时副本：public/static/vendor/hls.js/<版本>/。
- *
- * 为什么需要本脚本
- * ----------------
- * 主应用不把 hls.js 打进 bundle：camera 模块在首次需要 HLS 时才按根绝对 URL
- * /static/vendor/hls.js/<版本>/hls.light.min.js 注入 <script>（见 src/shared/camera/hls-loader.ts），
- * 而 npm 里的 hls.js 只用于类型位。于是「npm 装的 hls.js 版本」与「真正出货的运行时副本」
- * 是两条独立的线 —— 本次审计就是两条线漂了：vendor 停在 1.7.3，而 bun.lock 与
- * homeos/frontend/package.json 都是 1.7.4。这类漂移没有门禁时无人发现，也不会报错，
- * 只是浏览器一直在跑旧版本、享受不到新版本修复。
- *
- * 本脚本把这一步变成可重复的单向生成：**版本真源是 node_modules/hls.js/package.json**，
- * 不手抄版本号、不手工拷文件。hls-loader.ts 里的版本常量与 URL 由 --check 校验，一旦
- * 与 node_modules 不一致就失败。
- *
- * 产物结构（与 hls-loader.ts 的约定一一对应）：
- *
- *   public/static/vendor/hls.js/<版本>/
- *     hls.light.min.js <- node_modules/hls.js/dist/hls.light.min.js
- *     LICENSE      <- node_modules/hls.js/LICENSE（Apache-2.0，分发时必须附带）
- *
- * 用法：
- *   bun run --cwd homeos/frontend sync:hls          # 按 node_modules 版本重新生成
- *   bun run --cwd homeos/frontend sync:hls --check  # 只校验，不写盘（CI / 门禁用）
- *   bun run --cwd homeos/frontend sync:hls --prune  # 生成后删掉其它版本的旧副本
- *
- * 退出码：0 成功（写模式允许源码版本常量尚未跟进，只告警）；1 校验失败 / 写盘失败；2 参数错误。
- */
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'

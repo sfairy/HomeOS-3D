@@ -377,10 +377,6 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
             return False
 
     async def _ensure_heat_mode(self, entity_id: str, domain: str) -> bool:
-        """制热类形态（地暖 / 锅炉 / 热水器 / 浴霸）打开后补一次加热模式。
-
-        只在这些形态上做，且只发实体自报支持的值：普通空调「打开」不该被强行改成制冷。
-        """
         kind = self._profile_kind(entity_id)
         if kind not in _HEATING_KINDS:
             return True

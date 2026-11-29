@@ -80,28 +80,6 @@ function rectAreaLuminanceFromFlux(fluxPerMeter: number, lengthMeters: number, w
   return (Math.max(finite2(fluxPerMeter, 0), 0) * Math.max(finite2(lengthMeters, 0.1), 0.1)) / (Math.PI * area)
 }
 
-/**
- * 光度 → 渲染亮度 的标定增益（每个灯型一个）。
- *
- * 物理量本身没错，但 Three.js 里的「1.0 = 白」不是 1 cd·m⁻²：它是这套基础光
- * （日光 2.05 / 半球 0.58 / 环境 0.16）手调到不过曝时的那把尺子。把真实流明直接
- * 塞进来，同一盏灯带的地面照度会比筒灯高一个量级（实测灯带 2832 cd·m⁻²、
- * 正下方照度 390，筒灯只有 35），整屋立刻变成一片过曝的暖粉：
- * R 通道 26% 像素打满 255，墙和地彻底没有层次。
- *
- * 所以分成两层：
- * - **物理层**（`candelaFromFlux` / `rectAreaLuminanceFromFlux`）保留形状关系：
- *   收窄光束变亮、灯带越长越亮越宽越摊薄、光通量变大的响应曲线不变；
- * - **标定层**（本表）把绝对刻度拉回渲染器白点：出厂参数下等于改造前手调好的
- *   坎德拉（筒灯 520 / 吊灯 680），于是「默认亮度」还是原来那个观感，
- *   只有几何/角度真的变了才会更亮或更暗。
- *
- * 灯带**没有**自己的标定值：面光亮度 L 与射灯坎德拉在 three 里是同一把尺
- * （面光对远处的等效光强 = L·A），所以它直接沿用筒灯的白点。以前给灯带单独标定到
- * 48 cd·m⁻²，同样的流明比筒灯暗了约 6 倍，再靠照射范围、离地高度两个系数往回补。
- *
- * 标定值由下面 `lightRenderCalibrationReference` 现算，避免出现第二个魔数。
- */
 const lightRenderCalibrationReference = Object.freeze({
   downlight: { fluxLumens: 420, beamAngleDeg: 48, renderValue: 520 },
   ceilinglight: { fluxLumens: 1800, beamAngleDeg: 110, renderValue: 680 },

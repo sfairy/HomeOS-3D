@@ -313,9 +313,6 @@ class NotificationEventHandlersHelper:
 
     async def handle_automation_dropped(self, event: dict[str, Any] | None) -> None:
         event = event or {}
-        # 两种生产者：HA 自动化（``ruleId``）与**离线命令队列**（``entityId`` + ``domain``）。
-        # 后者以前是静默丢弃：用户在面板按下「关灯」，HA 离线 → 命令入队 → 超时被 pop，
-        # 界面显示成功、灯却一直亮着。这里必须点名是哪台设备、哪条命令、为什么丢。
         entity_id = event.get("entityId")
         rule_id = event.get("ruleId") or entity_id or "unknown"
         cooldown_key = f"automation-dropped:{rule_id}"
@@ -448,11 +445,7 @@ class NotificationEventHandlersHelper:
         name = attributes.get("friendly_name") or entity_id
         state = new_state.get("state")
         battery_level = _numeric_attribute(attributes.get("battery_level"))
-        if state == "unavailable":
-            _fire_and_forget(self._check_device_offline(entity_id, name))
-        elif state == "unknown" and _unknown_reports_offline(entity_id):
-            # 有些设备掉线时不再上报，HA 把 state 从「on」改成「unknown」而非
-            # 「unavailable」：只认 unavailable 会让它们永远不告警。
+        if state == "unavailable" or (state == "unknown" and _unknown_reports_offline(entity_id)):
             _fire_and_forget(self._check_device_offline(entity_id, name))
         if battery_level is not None and battery_level < 20:
             _fire_and_forget(self._check_low_battery(entity_id, name, battery_level))

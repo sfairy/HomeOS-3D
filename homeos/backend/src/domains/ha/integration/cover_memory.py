@@ -142,11 +142,11 @@ class CoverMemory:
     线程 / 任务模型：全部方法都在事件循环里调用；写盘用 ``asyncio.to_thread`` 抖动到
     后台，调用方永远不被磁盘阻塞（磁盘慢的时候宁可少写一次）。
 
-    0.8.7 起多了两件事：
+    多了两件事：
 
     * **失败可诊断**：读 / 写 / 凭据身份失败各自有稳定码与中文原因，同一码只报一次，
       恢复时补一条「已恢复」；不再只有一行 ``LOGGER.warning``。
-    * **在途读取可作废**：重建连接时 ``invalidate_requests()`` 让上一次读取的结果作废，
+    * **在途读取可作废**：重建连接时 ``invalidate_requests`` 让上一次读取的结果作废，
       避免「旧凭据算出来的位置」覆盖新作用域。
     """
 
@@ -434,7 +434,7 @@ class CoverMemory:
                 },
             }
         )
-        # 0.8.9：带上「这个位置是推测的」标记。红外/射频电机与重启后恢复的状态
+        # 带上「这个位置是推测的」标记。红外/射频电机与重启后恢复的状态
         # 都会被 HA 标 `assumed_state`；前端据此决定能不能拿它做精确判断。
         entry["assumedState"] = attributes.get("assumed_state") is True
         if current is not None:
@@ -444,7 +444,7 @@ class CoverMemory:
                 entry["closedNative"] = True
             else:
                 entry["closedNative"] = False
-        # 0.8.9 行程起点（`known_start`）：只在「刚进入 opening/closing」这一跃迁上记一次。
+        # 行程起点（`known_start`）：只在「刚进入 opening/closing」这一跃迁上记一次。
         # 起点必须是已知位置 —— 一个错的起点会让补间从错误像素出发，比不补间更难看。
         state_text = entry["state"]
         travel_direction = "opening" if state_text == "opening" else "closing" if state_text == "closing" else None

@@ -1,6 +1,5 @@
 /* 实体弹层/宿主共用样式 */
 
-/* —— EntityControlHost —— */
 .entity-control-backdrop {
   position: fixed;
   inset: 0;

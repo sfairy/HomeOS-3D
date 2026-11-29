@@ -1,4 +1,4 @@
-/* 统一操作图标（0.8.6）：MDI SVG 作遮罩，颜色跟随 currentColor。见 src/studio/app/shared/ui-icons.ts */
+/* 统一操作图标：MDI SVG 作遮罩，颜色跟随 currentColor。见 src/studio/app/shared/ui-icons.ts */
 .hb-ui-icon {
   display: inline-block;
   width: 1em;

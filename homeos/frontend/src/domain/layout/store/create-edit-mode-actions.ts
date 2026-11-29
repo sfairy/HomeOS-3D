@@ -8,7 +8,6 @@ interface PlacementEntityPayload {
   type?: string
 }
 
-/** createEditModeActions 的依赖注入参数 */
 interface EditModeActionsDeps {
   /** 布局配置（调用方仍传入以保持签名一致；当前实现只读 ref 与回调） */
   layoutConfig: UILayoutConfig
@@ -16,7 +15,6 @@ interface EditModeActionsDeps {
   layoutDirty: Ref<boolean>
   /** 编辑模式开关 ref */
   isEditMode: Ref<boolean>
-  /** 当前选中部件 ID ref */
   selectedWidgetId: Ref<string | null>
   /** 当前放置实体 ref */
   placementEntity: Ref<PlacementEntityPayload | null>

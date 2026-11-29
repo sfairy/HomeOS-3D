@@ -46,14 +46,6 @@ const VALID_DETAIL_TABS = new Set(['overview', 'history', 'refs', 'usage', 'anal
  */
 const zhNameCollator = new Intl.Collator('zh')
 
-/**
- * `device_id → 归属实体集合` 索引。
- *
- * 设备详情页的「相关设备」原来订阅全局 `entityStateRevision` 后**每批都全表扫一遍**
- * （`Object.keys` 全实体 + 逐条 `getEntityDisplayName` + 每对一次 zh 排序）。
- * 而归属关系只随实体增删变化（`derivedEpoch`），与状态抖动无关：索引按 epoch 懒建，
- * 之后每批只走本设备那几条。
- */
 let deviceIndexEpoch = -1
 let deviceIndexByDeviceId = new Map<string, Set<string>>()
 

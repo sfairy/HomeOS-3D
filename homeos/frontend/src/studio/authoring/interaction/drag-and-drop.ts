@@ -48,7 +48,7 @@ export interface DragControllerOptions {
   commit: () => boolean
   endInteraction: () => void
   /**
-   * 单件拖动落位（0.8.7 `dS()`）：把「期望位置」交给吸附 + 网格量化，返回最终位置与本次
+   * 单件拖动落位（`dS`）：把「期望位置」交给吸附 + 网格量化，返回最终位置与本次
    * 命中的候选键（下一帧作为迟滞输入，避免临界点来回闪）。
    *
    * `start` 是按下时的位置：网格量化的基准必须是**累计位移**（`start + round(Δ/step)*step`），
@@ -76,13 +76,13 @@ export interface DragControllerOptions {
   showToast: (message: string, level?: 'warning' | 'error') => void
 }
 
-/** 键盘微调步长：5cm，按住 Alt 变 1cm（0.8.7 `moveStepMeters`）。 */
+/** 键盘微调步长：5cm，按住 Alt 变 1cm（`moveStepMeters`）。 */
 export const NUDGE_STEP_METERS = 0.05
 /** 旋转步长。 */
 export const ROTATE_STEP_DEGREES = 15
 /** 指针移动超过该像素才算拖动，否则按点击处理（避免点选时手抖挪动 1cm）。 */
 const DRAG_THRESHOLD_PX = 3
-/** 帧间位移小于该值时不重算（0.8.7 `dS()` 的 0.25px 免抖分支）。 */
+/** 帧间位移小于该值时不重算（`dS` 的 0.25px 免抖分支）。 */
 const POINTER_EPSILON_PX = 0.25
 
 export interface DragGesture {
@@ -98,9 +98,8 @@ export interface DragGesture {
   heightPoint: Vec3 | null
   startHeightT: number | null
   startAngle: number
-  /** 上一次命中的吸附候选键（0.8.7 `snapKeys`，迟滞用）。 */
+  /** 上一次命中的吸附候选键（`snapKeys`，迟滞用）。 */
   snapKeys: string[]
-  /** 上一次已处理的指针位置：位移不足 0.25px 时不重算（0.8.7 `dS()` 的免抖分支）。 */
   lastClientX: number
   lastClientY: number
   /** 拖动开始时的预览窗口尺寸。 */
@@ -220,7 +219,7 @@ function applyMove(options: DragControllerOptions, active: DragGesture, event: P
   const deltaX = plan.x - primaryStart.x
   const deltaY = plan.y - primaryStart.y
   if (active.startPlan.size === 1) {
-    // 单件：吸附 + 网格量化由 `resolveMove` 统一决定（0.8.7 `dS()` 的两条分支）。
+    // 单件：吸附 + 网格量化由 `resolveMove` 统一决定（`dS` 的两条分支）。
     const resolved = options.resolveMove(
       active.primaryId,
       { x: primaryStart.x, y: primaryStart.y },
@@ -526,7 +525,7 @@ export function beginListRowDrag(
  * 从 `studio-app/boot.ts` 整块搬出：读 `appCtx` 与画布句柄，写 `appCtx.*` 与文档。 */
 
 /**
- * 「我的装饰」卡片的拖拽 MIME（上游 `MODEL_DRAG_TYPE`）。
+ * 「自定义」卡片的拖拽 MIME（上游 `MODEL_DRAG_TYPE`）。
  *
  * 与资源库其它卡片的 `application/x-homeos-item` **分开**是必要的：
  * 前者有效负载是 `assetId`（32 位 hex），后者是类型名（`sofa` / `wallac`）。
@@ -619,8 +618,7 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
     createSceneItem('user-decoration', planPoint, {
       width: USER_DECORATION_PLACEHOLDER_SIZE,
       depth: USER_DECORATION_PLACEHOLDER_SIZE,
-      // 与「点击放置」共用同一份字段构造：两条路径各写一份必然漂移
-      // （历史上拖拽那条写死了 `name: '我的装饰'`，属性面板于是永远显示目录名）。
+      // 与「点击放置」共用同一份字段构造：两条路径各写一份必然漂移。
       extraFields: decorationPlacementFields(assetId),
     })
   }
@@ -640,7 +638,7 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
     planStageElement.addEventListener('drop', (assetDropEvent: any) => {
       assetDropEvent.preventDefault(), planStageElement.classList.remove('dragging-item')
       const dropPoint = screenToPlan(eventToLocalPoint(assetDropEvent))
-      // 「我的装饰」卡片带的是 assetId（上游 `x-ha-bridge-3d-item` 契约），
+      // 「自定义」卡片带的是 assetId（上游 `x-ha-bridge-3d-item` 契约），
       // 资源库里其它卡片带的是类型名。先判装饰，再走类型名 —— 两者的有效负载
       // 都可能是裸字符串，只靠内容无法区分，必须靠 MIME。
       const decorationAssetId = assetDropEvent.dataTransfer.getData(USER_DECORATION_DRAG_TYPE)
@@ -737,12 +735,12 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
 }
 
 /**
- * 把 `snapPlacement` 接进平面手势（0.8.7 `snapPlacement` 的调用点）。
+ * 把 `snapPlacement` 接进平面手势（`snapPlacement` 的调用点）。
  *
  * 为什么单独成模块：`handlePointerUp` / `pointer-input` 都已经很长，这里要做
  * 「取被拖件 → 筛候选 → 算容差 → 吸附 → 交回位移与引导线」，塞进去会混进两种职责。
  *
- * 多选也吸附（0.8.7 同）：按**组合包围盒**整体平移，相对位置不变。
+ * 多选也吸附（同上）：按**组合包围盒**整体平移，相对位置不变。
  * 早期版本因为「每件目标不同」直接跳过，结果是框选两件贴着墙的柜子时松手就散开。
  */
 
@@ -782,7 +780,7 @@ function itemPixelsPerMeter(appCtx: StudioAppContext, pixelsPerMeter: number): n
   return scale > 0 ? scale : 100
 }
 
-/** 吸附是否开启：总开关 + 按住 S 的临时关闭（0.8.7 `Qt()`）。 */
+/** 吸附是否开启：总开关 + 按住 S 的临时关闭（`Qt`）。 */
 function snapEnabled(appCtx: StudioAppContext): boolean {
   return appCtx.studioState.settings?.snapEnabled !== false && !appCtx.isSnapTemporarilyOff
 }
@@ -905,7 +903,7 @@ export function applyPointSnap(
 }
 
 /**
- * 拖动位移的网格量化（0.8.7：5cm，按住 Alt 1cm）。
+ * 拖动位移的网格量化（5cm，按住 Alt 1cm）。
  *
  * 只在**没有吸附引导线**时使用：两条都会改位移，叠加起来会让物件先被网格吸住、
  * 再被墙面吸走，手感混乱。`snapGrid === false` 时不量化。

@@ -109,7 +109,7 @@ export async function guardInteraction3dChanges(currentProject: any, incomingPro
   changesInteraction3d(currentProject, incomingProject) && (await requestInteraction3dAccess())
 }
 /**
- * 是否显示「背景动态」开关（0.8.9 上游条件：`isWarmWood && sceneStyle !== 'natural-wood'`）。
+ * 是否显示「背景动态」开关（上游条件：`isWarmWood && sceneStyle!== 'natural-wood'`）。
  *
  * 为什么排除自然木语：它的背景是「纸上林庭 / 暮林静影」两张**静态插画**，
  * 没有飘叶/风动那套动画 —— 给它一个开关会让人以为能控制什么，实际毫无效果。
@@ -126,12 +126,12 @@ function supportsBackgroundMotion(sceneStyle: string): boolean {
 type CreateElement = (tagName: string, className?: string, textContent?: string) => DomControl
 
 /**
- * 「缩放与拖移」开关 + 说明（0.8.9 `viewGesturesEnabled`，位于「交互行为」组）。
+ * 「缩放与拖移」开关 + 说明（`viewGesturesEnabled`，位于「交互行为」组）。
  *
  * 两个判定都不能松：
  *
  * - **`=== true` 且默认关闭**：这是新增能力，老组件没有这个键时必须保持旧行为，
- *   否则升级后所有人的画布突然可拖动。runtime 侧同口径。
+ * 否则升级后所有人的画布突然可拖动。runtime 侧同口径。
  * - **`isViewEditing` 时禁用**：嵌入舞台改的是宿主文档，画面上不会立刻反映。
  *
  * 抽成模块级函数：装配函数已在复杂度上限，内联会把门禁顶超。
@@ -288,7 +288,6 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     [layoutKey: string]: any
   }
 
-  /* 上一次提交是否被「3D 配置无效」拒绝：决定检查通过后的结果文案（0.9.0 口径）。 */
   let saveRejectedByInteraction3d = false
   const createElement = (tagName: any, className = '', textContent: any = '') =>
       domElement(document, tagName, className, textContent),
@@ -310,7 +309,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     },
     commitChange = (propertiesPatch: any) =>
       Promise.resolve(editorOptions.onChange(propertiesPatch)).catch((changeError) => {
-        // 0.9.0：保存被「3D 配置无效」拒掉时，下一步是「检查失效配置」——
+        // 保存被「3D 配置无效」拒掉时，下一步是「检查失效配置」——
         // 记下这次拒绝，检查通过后提示可以直接重试保存（而不是「没有发现失效配置」）。
         saveRejectedByInteraction3d = isInteraction3dSaveFailure(changeError)
         editorOptions.onError?.(changeError)
@@ -486,7 +485,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   /**
    * 配置入口的统一前置：拿到当前 3D 编辑器视图后先选楼层。
    *
-   * 0.7.8 把「选楼层」提前到打开编辑器之前，选中的楼层随 `editingFloorId` 传入，
+   * 把「选楼层」提前到打开编辑器之前，选中的楼层随 `editingFloorId` 传入，
    * 单层户型不弹窗。用户取消时返回 null，调用方直接结束本次点击。
    */
   let isConfigurationEntryPending = false
@@ -521,7 +520,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
             signal: inspectorAbortController.signal,
           })
           configurationFloors = currentFloors.floors
-          // 0.8.4：记下服务端游标。配置预览借用地形（不重建户型）前要拿它验一次「没变」（204）。
+          // 记下服务端游标。配置预览借用地形（不重建户型）前要拿它验一次「没变」（204）。
           ;(readyView as any).sourceSyncKey = currentFloors.syncKey || (readyView as any).sourceSyncKey || ''
         } catch (floorRefreshError) {
           if (inspectorAbortController.signal.aborted) return null
@@ -795,7 +794,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         environmentConfigButton.disabled = false
       }
     })
-  // 0.8.4「默认显示」：多楼层仪表的打开楼层 / 切楼层策略 / 各层默认分类。
+  // 「默认显示」：多楼层仪表的打开楼层 / 切楼层策略 / 各层默认分类。
   // 运行时（navigation-defaults.ts）早就在读 `properties.navigationDefaults`，
   // 缺的只是写入口 —— 没有这一段，多楼层仪表只能靠上次停留，无法配置。
   const defaultDisplaySection = createSection('默认显示'),
@@ -1987,8 +1986,6 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   // 天气效果：绑一个 `weather.*` 实体让 3D 场景跟着下雨/下雪，外加「先试看」的预览组。
   // 预览只影响 3D 画面、不动配置，12 秒后自动回到真实天气（见 runtime 的 previewWeather）。
   const weatherSection = createSection('天气效果'),
-    // 面板显示与运行时跟随必须取同一个值：只认 `weather.entityId` 时，
-    // 旧版扁平配置下按钮会显示「绑定天气实体」，而画面其实已经在跟随该实体。
     weatherEntityId = resolveBoundWeatherEntityId(properties),
     weatherEntityRecord = (editorOptions.entities || []).find(
       (candidateWeatherEntity: any) =>
@@ -2490,7 +2487,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       previewPopupButton.setAttribute('aria-label', '预览' + popupPresetLabel),
       previewPopupButton.addEventListener('click', () => previewPopupLayout()),
       popupHeadingElement.append(previewPopupButton)
-    // 0.8.1：未勾「自定义大小与位置」时自动适配画布并封顶 75%，勾上才显示滑条。
+    // 未勾「自定义大小与位置」时自动适配画布并封顶 75%，勾上才显示滑条。
     const popupLayoutHintElement = createElement(
         'p',
         'i3d-popup-layout-hint',
@@ -2845,14 +2842,14 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
             getInteraction3dEditorView(targetComponent.id)?.closePopupLayoutPreview?.()
         })
   }
-  // 0.8.4：3D 控件「检查失效配置」——异步核对楼层/模型引用，只在文档未被改动时写回。
+  // 3D 控件「检查失效配置」——异步核对楼层/模型引用，只在文档未被改动时写回。
   const appendRepairBindingsControl = () => {
     if (!editorOptions.onRepairBindings) return
     const repairBindingsButton = createElement('button', '', '检查失效配置')
     repairBindingsButton.type = 'button'
-    // 0.8.9：按钮旁说明「检查会列出什么」，避免用户以为它会自动修好一切。
+    // 按钮旁说明「检查会列出什么」，避免用户以为它会自动修好一切。
     repairBindingsButton.title = REPAIR_INSPECT_INTRO
-    // 0.8.9：结果不是一行裸文本，而是 `.binding-repair-results` 容器（可放列表）。
+    // 结果不是一行裸文本，而是 `.binding-repair-results` 容器（可放列表）。
     const repairBindingsResultsElement = createElement('div', 'binding-repair-results')
     repairBindingsResultsElement.setAttribute('role', 'status')
     repairBindingsResultsElement.dataset.bindingRepairResult = ''
@@ -2885,7 +2882,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
             ? '已取消，配置保持不变。'
             : removedBindingCount
               ? repairResultMessage(removedBindingCount)
-              : // 0.9.0：草稿本来就是干净的、而刚才那次保存被「3D 配置无效」拒掉时，
+              : // 草稿本来就是干净的、而刚才那次保存被「3D 配置无效」拒掉时，
                 // 提示要用户直接重试保存；只有从未失败过才说「没有发现失效配置」。
                 saveRejectedByInteraction3d
                 ? REPAIR_RETRY_SAVE_MESSAGE
@@ -2899,11 +2896,11 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         repairBindingsButton.disabled = false
       }
     })
-    // 0.8.9：检查完的下一步是「应用列出的修复 → 修复并重新保存」两步动作。
+    // 检查完的下一步是「应用列出的修复 → 修复并重新保存」两步动作。
     // 本项目把「应用」并入确认对话框（主按钮文案即「应用列出的修复」），所以这里
     // 不再放第二个按钮 —— 少一个入口比放一个没有处理器的按钮更诚实。
     interaction3dInspectorElement!.dataset.projectId = editorOptions.document?.projectId || ''
-    // 0.8.5 上游把入口放在「户型」段里：与「重新载入户型」同一行并排，结果提示另起整行。
+    // 上游把入口放在「户型」段里：与「重新载入户型」同一行并排，结果提示另起整行。
     // 挂到检查器根节点会落在所有分组之外，看起来像一条没归属的裸按钮。
     houseSection.append(repairBindingsButton, repairBindingsResultsElement)
   }
@@ -2915,7 +2912,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       vacuumSection,
       securitySection,
     ]),
-    // 0.8.5 上游把「默认显示」作为独立折叠组夹在「设备配置」与「画面效果」之间。
+    // 上游把「默认显示」作为独立折叠组夹在「设备配置」与「画面效果」之间。
     // 漏挂这一步时整段只建了 DOM、从未进入检查器，多楼层仪表的默认楼层 / 分类无处可配。
     appendInspectorGroup('defaults', '默认显示', [defaultDisplaySection]),
     appendInspectorGroup('appearance', '画面效果', [

@@ -141,8 +141,6 @@ function formatTsFull(ts: number | null | undefined) {
 function formatTsRel(ts: number | null | undefined) {
   // `<= 0` 是「没有记录」的哨兵值（后端用 0 表示从未拉取成功），不能当成 1970 年算成「N 天前」。
   if (ts == null || !Number.isFinite(ts) || ts <= 0) return '—'
-  // 秒级相对时间只有一份权威实现（locale-format.util 的档位引擎）：这里此前手写了
-  // 一套同样的分级，且没有「N 天前」档 —— 同一份数据在预警记录与通道面板里显示不同。
   return formatRelativeSecondsFromNow(ts, {
     absolute: (timestampMs) => formatTsFull(timestampMs) || '—',
   })

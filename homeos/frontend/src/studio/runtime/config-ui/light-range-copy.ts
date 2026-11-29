@@ -1,5 +1,5 @@
 /**
- * 柔光范围（照射范围）编辑器的**全部用户文案**（0.8.9 `light-range-editor.js` +
+ * 柔光范围（照射范围）编辑器的**全部用户文案**（`light-range-editor.js` +
  * `config-editor.js` 的柔光段）。
  *
  * 为什么集中：同一句「柔光范围已保存到户型」在保存成功、共用回写、仍待保存三种
@@ -29,12 +29,12 @@ export const LIGHT_RANGE_COPY = Object.freeze({
   /** 保存成功且保存后没有新改动（上游 `range-dialog.js` 的两条分支）。 */
   savedToLightConfig: '已保存到灯光配置，可继续调整。关闭后点击“保存配置”完成保存。',
   savedWithMoreChanges: '已保存，另有新修改待保存。',
-  /** 没有改动就点保存：不落盘，直接说明（0.9.0 `range-dialog.js`）。 */
+  /** 没有改动就点保存：不落盘，直接说明（`range-dialog.js`）。 */
   nothingToSave: '没有需要保存的修改。',
   previewUnavailable: '轻量柔光预览暂时无法打开。',
   saveFailed: '照射范围保存失败。',
 
-  /** 单灯 / 同组切换（0.8.9 的「只看这盏灯」）。 */
+  /** 单灯 / 同组切换（「只看这盏灯」）。 */
   onlyThisLight: '只看这盏灯',
   onlyThisGroup: '只看这一组',
   sameGroup: '同组',

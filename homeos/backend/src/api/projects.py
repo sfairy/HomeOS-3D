@@ -77,7 +77,7 @@ def require_project_write(request: Request) -> None:
 def require_current_bindings(
     request: Request, database: DatabaseSession, document: dict, previous: dict | None = None
 ) -> None:
-    """新增的 3D 绑定必须能在当前户型图里找到对应身份（0.8.1 的 409 守卫）。
+    """新增的 3D 绑定必须能在当前户型图里找到对应身份（409 守卫）。
 
     撤销 / 粘贴 / 复制会把「已经从户型里删掉的模型或楼层」重新绑回来；这里只拦**新出现**
     的绑定，历史遗留的失效绑定不阻断普通保存（否则一次保存都过不去）。
@@ -92,7 +92,7 @@ def require_current_bindings(
 def validate_document_assets(request: Request, document: dict) -> set[str]:
     """校验文档引用的图片仍存在，返回其中的可变素材 id（``user:`` / ``studio3d:``）。
 
-    实体在 ``panel.asset_refs``（0.8.1 把仪表盘 / 户型图 / 弹窗三处引用收敛到一处），
+    实体在 ``panel.asset_refs``（把仪表盘 / 户型图 / 弹窗三处引用收敛到一处），
     这里只保留「从 request 取 catalog」这一层绑定。
     """
     return validate_assets(request.app.state.asset_catalog, document)
@@ -176,27 +176,6 @@ def _active_dashboard_id(request: Request) -> str:
 
 @router.get("/active")
 def get_active_project(request: Request, database: DatabaseSession, viewer: LicensedViewer) -> dict:
-    """展示端要展示的那一个仪表盘（单源解析）。
-
-    解析规则只有一条、且完全落在 ``projects`` 这个 id 空间内：
-
-    1. 偏好键 ``appConfig.profiles.activeDashboardId`` 命中一个真实项目 → 用它；
-    2. 否则用最近更新的项目（与 ``GET /projects`` 的首项一致）。
-
-    为什么单独开这个端点：展示端原先要自己把 ``/projects`` 的 id 与
-    ``/config/project/active`` 的 ``activeProfileId`` 对一遍 —— 但那是**布局方案**的
-    id 空间（`project_configs.projectId`，取值如 ``default``），与仪表盘 id
-    （``projects.id``，UUID）根本不是一回事，比对几乎必然落空、静默退化成「列表第一项」。
-    两个轴各自单源：仪表盘看这里，布局方案看 ``/config/project/active``。
-
-    无仪表盘时返回 ``{'active': None}``（全新安装的正常空状态，不是错误）。
-
-    这里额外判 ``display`` 能力码：本端点**只被展示端使用**（``display.ts`` 的
-    ``resolveOverviewProject``，全仓库唯一调用点），是「墙屏能看到哪个仪表盘」的数据出口。
-    在此之前它只挂了 ``LicensedViewer``（只判「授权整体可用」，不判具体能力），于是没买
-    ``display`` 的授权照样能直接调 API 读到展示数据 —— 页面级门禁拦得住浏览器，拦不住
-    直连。其余 ``/projects/*`` 读写端点是编辑器与展示共用，不能挂 ``display``。
-    """
     require_license_feature(request, feature_codes.FEATURE_DISPLAY)
     wanted = _active_dashboard_id(request)
     project = database.get(Project, wanted) if wanted else None
@@ -410,7 +389,7 @@ def get_project_revision(
 ) -> dict:
     """返回 display 客户端使用的轻量仪表盘修订版本。
 
-    `display_assets=1` 时附带 `assetVersions`（0.8.9）：中控设备不加载编辑器，
+    `display_assets=1` 时附带 `assetVersions`：中控设备不加载编辑器，
     但要判断「内置/用户素材有没有换过」，因此把版本摘要挂在这条**同一份轮询**
     里，避免它再开一条素材请求（上游 `display.js` 正是这样消费的）。
     """
@@ -734,13 +713,9 @@ def update_project_draft(
         _write_draft_document(
             database, user.id, project_id, body.revision, serialized_document, document["schemaVersion"]
         )
-        # 派生表与草稿同事务：commit 在下面 commit_project_name 里统一提交。
-        # 用**落库的那份**文档（已剥离全局弹窗）算引用，与旧实现的
-        # 「解析 document_json」口径一致；弹窗引用由 global_popups 单独并入。
         _replace_draft_entity_refs(database, project_id, stored_document)
         database.execute(update(Project).where(Project.id == project_id).values(name=document["name"]))
         commit_project_name(database)
-    # 0.8.7：仪表盘草稿保存也单独记一条（此前只有创建 / 复制 / 删除有事件）。
     request.app.state.global_log.append(
         "success",
         "仪表盘编辑器",

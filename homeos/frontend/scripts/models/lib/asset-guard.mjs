@@ -91,7 +91,7 @@ const sameList = (before, after) => JSON.stringify(before) === JSON.stringify(af
 const relative = (after, before) => (before > 0 ? after / before : 1)
 
 const DEFAULTS = Object.freeze({
-  /** 允许的面数下降比例（0.9 = 最多掉 10%）。 */
+  /** 允许的面数下降比例（= 最多掉 10%）。 */
   minTriangleRatio: 0.9,
   /** 允许的体积膨胀比例。lite 是压缩产物，阈值单独给。 */
   maxGrowth: 1.5,

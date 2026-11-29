@@ -97,11 +97,9 @@ export function createUIChromeState() {
 
   // 媒体播放器弹窗状态
   const isMediaPlayerOpen = ref(false)
-  // 当前媒体播放器绑定的 entity_id
   const activeMediaEntityId = ref<string>('')
   // 实体控制弹窗（灯光/窗帘等详细控制面板）
   const isEntityControlOpen = ref(false)
-  // 当前实体控制弹窗绑定的 entity_id
   const entityControlEntityId = ref<string>('')
   // 同域分组弹窗（如所有灯光/所有传感器聚合）
   const isGroupModalOpen = ref(false)

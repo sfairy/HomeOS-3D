@@ -258,7 +258,6 @@ class CommandCacheService:
         except Exception as exc:  # pragma: no cover
             logger.warning("指令缓存删除落库失败: %s", exc)
 
-    # key
     def key_of(self, text: str, user_id: str | None = None) -> str:
         """用户级缓存 key：``scope::原话``，未提供用户时退化为全局命名空间。"""
         scope = (user_id or "").strip() or ANONYMOUS_SCOPE
@@ -297,7 +296,6 @@ class CommandCacheService:
         self._unstable[key] = _now_ms() + UNSTABLE_TTL_MS
 
     def _forget(self, key: str) -> bool:
-        """删除一条缓存（内存 + 落库），返回此前是否存在。"""
         existed = self._cache.pop(key, None) is not None
         self._delete_persisted(key)
         return existed
@@ -540,12 +538,6 @@ class CommandCacheService:
         return existed
 
     def clear(self, user_id: str | None = None) -> None:
-        """清空**该用户命名空间**的缓存与最近操作记录（对应「清除记忆」口令）。
-
-        未绑定身份时只清匿名命名空间。旧实现把「未绑定」当成「清空全部」，
-        一次未绑定渠道的「清除记忆」就会删掉所有账号已学会的指令映射 —— 这属于
-        数据丢失，不是清记忆。
-        """
         scope = (user_id or "").strip() or ANONYMOUS_SCOPE
         removed = 0
         for key in list(self._cache.keys()):

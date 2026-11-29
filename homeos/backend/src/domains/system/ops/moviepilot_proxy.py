@@ -136,9 +136,8 @@ class MoviePilotProxyService:
     def get_moviepilot_url(self) -> str:
         """MoviePilot 地址：唯一真源是 ``mediaConfig.mpUrl``。
 
-        历史上有第二个位置 ``layout.moviePilotUrl``（内嵌网页管理），已随「全新系统」
-        清理删除 —— 两个入口描述同一台服务时，用户改了一个「看起来生效」的输入框
-        是最难排查的配置矛盾。
+        不要引入第二个地址位置：两个入口描述同一台服务时，用户改了一个「看起来生效」
+        的输入框，是最难排查的配置矛盾。
         """
         project_id = self._ui_config.resolve_active_project_id()
         config = self._ui_config.get_config(project_id)

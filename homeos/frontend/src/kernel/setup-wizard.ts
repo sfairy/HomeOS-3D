@@ -57,7 +57,7 @@ interface EntityTypeInfo {
 
 /** 实体校验结果 */
 export interface EntityValidateResult {
-  valid: string[] // 有效的实体 ID 列表
+  valid: string[]
   missing: string[] // 缺失的实体 ID 列表
   allOk: boolean // 是否全部有效
   empty?: boolean // 输入是否为空

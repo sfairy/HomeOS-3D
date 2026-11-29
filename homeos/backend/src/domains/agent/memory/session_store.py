@@ -204,11 +204,6 @@ class AgentSessionStoreService:
         self._prune_persisted(now)
 
     def _prune_persisted(self, now_ms: int) -> None:
-        """删除数据库里过期的会话行（每 5 分钟最多一次）。
-
-        内存会话过期后旧实现只丢内存，``agent_sessions`` 仍留在库里：
-        每段对话最多 16 行、永不回收，长期运行会把表撑到几十万行。
-        """
         if self._session_factory is None:
             return
         if self._last_pruned_at and now_ms - self._last_pruned_at < PRUNE_PERSISTED_INTERVAL_SECONDS * 1000:

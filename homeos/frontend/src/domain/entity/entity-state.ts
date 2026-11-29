@@ -63,7 +63,6 @@ export function mergeWsStateChange(existing: HaEntityState | null, change: WsDel
   }
 
   const attributes = { ...(existing.attributes || {}) }
-  // 删除服务端标记为已移除的属性，避免 merge 后残留已删除的脏属性
   const removed = change.removed_attributes
   if (Array.isArray(removed)) {
     for (const key of removed) {
@@ -112,7 +111,6 @@ export function normalizeWsBatchChange(
     changed_at: change.changed_at,
     // 透传 changed_attributes，供 apply 阶段精确判断属性级变更通知
     changed_attributes: change.changed_attributes,
-    // 透传 removed_attributes，供 apply 阶段从合并结果中删除已移除属性
     removed_attributes: change.removed_attributes,
     ...(typeof change._pipelineTs === 'number' ? { _pipelineTs: change._pipelineTs } : {}),
   }

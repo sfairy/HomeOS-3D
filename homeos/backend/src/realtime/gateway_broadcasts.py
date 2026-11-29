@@ -73,12 +73,6 @@ class BroadcastMixin:
         await self.sio.emit("resync_suggested", resync_suggested_payload(reason))
 
     async def broadcast_entity_catalog_changed(self, event: dict[str, Any] | None = None) -> None:
-        """实体目录变更（新增 / 删除 / 注册表刷新）：前端据此刷新实体列表与元数据。
-
-        ``/ws/runtime`` 那条通道由 ``StateHub.publish`` 承载；这里补的是 SPA 侧
-        —— 两条通道的消费者不同。此前目录变更只发 StateHub，于是网页端的实体列表
-        要等到下一次整表刷新才看到新设备，而墙屏早就显示了。
-        """
         payload = ws_event(
             "entity_catalog_changed",
             {
@@ -322,8 +316,6 @@ class BroadcastMixin:
                 datetime.fromtimestamp(float(ts) / 1000, tz=UTC) if ts else datetime.now(UTC)
             )
         except (TypeError, ValueError):
-            # 上游给的 ts 不是数值毫秒（旧版事件或前端异常）：回退到服务端时间，
-            # 但留一行线索，避免「时间戳来源不一致」永远查不到。
             logger.warning('TTS 播报时间戳非法，回退到服务端当前时间 ts=%r', ts)
             timestamp = datetime.now(UTC)
 

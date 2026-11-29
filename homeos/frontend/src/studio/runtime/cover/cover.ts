@@ -709,7 +709,7 @@ export function createCurtainGroup(groupEnvironment: any, firstMemberId: any, se
 }
 
 /**
- * 窗帘 / 晾衣架 / 开窗器的**展示用**姿态记忆（0.8.4 `cover-memory` 前端消费端）。
+ * 窗帘 / 晾衣架 / 开窗器的**展示用**姿态记忆（`cover-memory` 前端消费端）。
  *
  * 为什么需要它：HA 的 `cover` 实体在 `opening` / `closing` 期间通常只报方向、不报实时
  * 位置，部分电机甚至到位后才更新 `current_position`。后端 `cover_memory.py` 会把这些
@@ -717,7 +717,7 @@ export function createCurtainGroup(groupEnvironment: any, firstMemberId: any, se
  *
  * 1. 拉取 `GET /cover-memory` 并把后端条目归一成渲染层认识的形状；
  * 2. 把本地 HA 状态观测（`current_position` / `current_tilt_position` / `state=closed`）
- *    按 `at` 取新合并进去 —— 后端快照是低频的，实时状态才是「刚刚停在哪」的权威。
+ * 按 `at` 取新合并进去 —— 后端快照是低频的，实时状态才是「刚刚停在哪」的权威。
  *
  * 三条硬边界（与上游一致）：只读、按 `scope` 失效（换 HA 连接后旧历史一律作废）、
  * 失败静默（拿不到记忆只影响动画，绝不能影响控制）。
@@ -726,11 +726,11 @@ export function createCurtainGroup(groupEnvironment: any, firstMemberId: any, se
  *
  * ```ts
  * {
- *   position?: { position: 0-100, at: ms, nativeTilt: boolean },
- *   tilt?: { position: 0-100, at: ms },
- *   closedAt?: ms,
- *   closedNative?: boolean,
- *   estimates: { rail?: { position, at, target?, duration? }, dream?: ..., "airer:0:0"?: ... }
+ * position?: { position: 0-100, at: ms, nativeTilt: boolean },
+ * tilt?: { position: 0-100, at: ms },
+ * closedAt?: ms,
+ * closedNative?: boolean,
+ * estimates: { rail?: { position, at, target?, duration? }, dream?:..., "airer:0:0"?:... }
  * }
  * ```
  */
@@ -765,7 +765,7 @@ export interface CoverMemoryEntry {
   closedNative?: boolean
   estimates: Record<string, CoverMemoryEstimate>
   /**
-   * 本段行程的起点（0.8.9）。没有它就只能在「最后一次上报」和「估算目标」之间插值，
+   * 本段行程的起点。没有它就只能在「最后一次上报」和「估算目标」之间插值，
    * 而行程刚开始时最后一次上报可能已经过时几百毫秒 —— 起点让补间从正确的像素位置出发。
    */
   travel?: CoverMemoryTravel
@@ -843,10 +843,10 @@ function readAxisPoints(raw: any, fallbackAt: number | null) {
 }
 
 /**
- * 把后端（0.8.4 上游或本仓库 `cover_memory.py`）的一条记录归一成 `CoverMemoryEntry`。
+ * 把后端（上游或本仓库 `cover_memory.py`）的一条记录归一成 `CoverMemoryEntry`。
  *
  * 两套形状都要认：
- * - 上游：`{position: {position, at, nativeTilt}, tilt: {...}, closedAt, estimates: {rail: ...}}`；
+ * - 上游：`{position: {position, at, nativeTilt}, tilt: {...}, closedAt, estimates: {rail:...}}`；
  * - 本仓库：`{open, attributes: {current_position, tilt}, reportAt, identity, estimates: [...]}`。
  *
  * 认不出来的字段一律丢掉，不猜。
@@ -858,7 +858,7 @@ export function normalizeCoverMemoryEntry(raw: any): CoverMemoryEntry | null {
 
   Object.assign(entry, readAxisPoints(raw, fallbackAt))
 
-  // 0.8.9：行程起点与上次状态。
+  // 行程起点与上次状态。
   const travel = readTravelPayload(raw.travel ?? raw.knownStart ?? raw.known_start)
   if (travel) entry.travel = travel
   const lastState = readLastState(raw.lastState, COVER_MEMORY_STATES)
@@ -961,7 +961,7 @@ export function observeCoverMemoryState(
     estimates: { ...(current?.estimates || {}) },
   }
   /*
-   * `assumed_state`（0.8.9）：HA 只在「它自己也不确定」时给这个标记 —— 红外/射频控制的
+   * `assumed_state`：HA 只在「它自己也不确定」时给这个标记 —— 红外/射频控制的
    * 电机、重启后从 `restore_state` 恢复的位置。带标记的读数仍然要更新（否则显示会停在
    * 旧值），但打上 `assumed` 让渲染层知道它不该被当成精确值。
    */
@@ -974,7 +974,7 @@ export function observeCoverMemoryState(
       nativeTilt: coverPosition(attributes.current_tilt_position) !== null || !!(supportedFeatures & 240),
       ...(assumedState ? { assumed: true } : {}),
     }
-  // 行程起点（0.8.9 `known_start`）：see `nextTravelState` for the "once per travel" rule.
+  // 行程起点（`known_start`）：see `nextTravelState` for the "once per travel" rule.
   Object.assign(next, nextTravelState(next, stateText, reportedPosition, observedAt))
   const reportedTilt = coverPosition(attributes.current_tilt_position)
   if (reportedTilt !== null && observedAt >= (next.tilt?.at || 0))
@@ -1197,15 +1197,15 @@ export function createCoverMemoryClient({
 }
 
 /**
- * 窗帘姿态记忆的**行程字段**（0.8.9 `known_start` / `assumed_state`）。
+ * 窗帘姿态记忆的**行程字段**（`known_start` / `assumed_state`）。
  *
  * 从 `cover-memory-client.ts` 单独切出的理由：那份文件已经 500+ 行；
  * 而这里全是**纯判定**（不含 IO、不含状态表），可以独立断言。
  *
  * 三个概念：
  * - `assumed`：HA 标记「这个位置是它推测的」（红外电机、重启恢复）。仍要更新显示，但打标。
- * - `travel`：一段行程的**起点**（0.8.9 `known_start`）。没有它，补间只能从「最后一次上报」
- *   出发，而那个值在行程开始时可能已经过时几百毫秒 —— 帘布会先跳一下再动。
+ * - `travel`：一段行程的**起点**（`known_start`）。没有它，补间只能从「最后一次上报」
+ * 出发，而那个值在行程开始时可能已经过时几百毫秒 —— 帘布会先跳一下再动。
  * - `lastState`：上一帧的开合状态，只用于识别「刚进入 opening/closing」这个跃迁。
  *
  * 注意：起点取「行程首帧上报的位置」，不是「停下时的位置」。HA 报 `opening` 的那一帧
@@ -1216,7 +1216,7 @@ export function createCoverMemoryClient({
 /** 行程方向。 */
 export type CoverTravelDirection = 'opening' | 'closing'
 
-/** 一次行程的**已知起点**（0.8.9 `known_start`）。 */
+/** 一次行程的**已知起点**（`known_start`）。 */
 export interface CoverMemoryTravel {
   /** 起步时的位置（0–100）。 */
   from: number
@@ -1315,7 +1315,7 @@ export function isAssumedState(attributes: Record<string, unknown>, rawState: Re
 }
 
 /**
- * 开合指令的**受理状态机**（0.8.9 `beginCoverOperation` / `observeCoverOperation` /
+ * 开合指令的**受理状态机**（`beginCoverOperation` / `observeCoverOperation` /
  * `coverOperationDelay` / `coverProgress`）。
  *
  * ## 为什么必须有这一层
@@ -1327,7 +1327,7 @@ export function isAssumedState(attributes: Record<string, unknown>, rawState: Re
  * 2. **受理了但没到位**（`openOnly`：只能开不能关的设备，或关门时只收到 open）；
  * 3. **发了停止但没确认**（`暂停未确认`）。
  *
- * 缺少这三态的直接后果是三条 0.8.9 文案（`到位未确认` / `暂停未确认` /
+ * 缺少这三态的直接后果是三条文案（`到位未确认` / `暂停未确认` /
  * `开合状态待确认`）无处安放 —— 它们不是「多写几句话」，而是**状态本身不存在**。
  *
  * ## 与照搬上游的差异
@@ -1488,7 +1488,7 @@ export function operationDelay(operation: CoverOperation | null, now: number): n
 }
 
 /**
- * 设备状态的「上报时刻」（0.8.9 `coverReportTime`）。
+ * 设备状态的「上报时刻」（`coverReportTime`）。
  *
  * 用途：判断「这条状态是新的还是缓存」—— 位置没变但上报时间更新，说明设备真的
  * 又报了一次（而不是我们拿着旧值在算）。
@@ -1517,7 +1517,7 @@ export function coverTravel(from: number, to: number, start: number, travelTime:
 export type CoverMotion = { from: number; to: number; start: number; duration: number }
 
 /**
- * 预览行程：先走**一半**，并开一个探测窗口（0.8.9 `previewCoverTravel`）。
+ * 预览行程：先走**一半**，并开一个探测窗口（`previewCoverTravel`）。
  *
  * 为什么只走一半：设备受理后会自己动到目标，我方动画继续跑完会和真实位置打架，
  * 表现为轨道「冲过去又弹回来」。半程 + 探测窗口是两者的折中。
@@ -1534,7 +1534,7 @@ export function previewCoverTravel(motion: CoverMotion, enabled: boolean) {
 }
 
 /**
- * 探测窗口结束后接续到目标（0.8.9 `continueCoverTravel`）。
+ * 探测窗口结束后接续到目标（`continueCoverTravel`）。
  *
  * 返回 `null` 表示还在窗口内（调用方应保持现状）。
  */
@@ -1553,7 +1553,7 @@ export function continueCoverTravel(
 }
 
 /**
- * 新指令是否与在途指令**方向相反**（0.8.9 `previousCoverDirection`）。
+ * 新指令是否与在途指令**方向相反**（`previousCoverDirection`）。
  *
  * 反向时不能直接覆盖动画：先让当前那段停住再反转，否则轨道会闪一下。
  */
@@ -1581,7 +1581,7 @@ export type OperationProgress = {
 /**
  * 指令进度 → 状态行文案。
  *
- * 文案与 0.8.9 逐字一致：`已发送` / `已发送 · 位置未知` / `已打开 · 开度未知` /
+ * 文案与逐字一致：`已发送` / `已发送 · 位置未知` / `已打开 · 开度未知` /
  * `已打开 · 开度未确认` / `到位未确认` / `暂停未确认` / `开合状态待确认`。
  * 分隔符用 ` · `（上游用中点，不是斜杠）。
  */
@@ -1816,7 +1816,7 @@ export function createCoverPanel({
   // 开窗器的状态提示（关联窗扇缺失 / 行程未知等），由舞台随载荷下发 `windowNotice`。
   const windowNoticeElement = createElement('p', 'i3d-note i3d-window-opener-notice')
   windowNoticeElement.hidden = true
-  // 开门器与门磁读数矛盾时的提示（0.9.0）；没有矛盾就整行收起。
+  // 开门器与门磁读数矛盾时的提示；没有矛盾就整行收起。
   const doorContactNoticeElement = createElement('p', 'i3d-note i3d-door-contact-notice')
   doorContactNoticeElement.hidden = true
   const feedbackElement = createElement('p', 'i3d-cover-feedback')
@@ -1826,7 +1826,7 @@ export function createCoverPanel({
   const extrasPanelElement = createElement('div', 'i3d-climate-panel i3d-airer-extras'),
     extrasGridElement = createElement('div', 'i3d-purifier-extras i3d-extra-grid')
   extrasPanelElement.append(extrasGridElement)
-  // 宿主没有反馈聚合区时自建（0.7.8 `cover-panel.js`）。
+  // 宿主没有反馈聚合区时自建（`cover-panel.js`）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: rootElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot
   const purifierExtrasController = createPurifierExtras({
@@ -1982,7 +1982,7 @@ export function createCoverPanel({
         (clearPendingIntent(),
         (errorText =
           error?.message ||
-          // 0.9.0 按设备类型分开三条：门窗是「开门器控制失败」，升降是「晾衣架」，
+          // 按设备类型分开三条：门窗是「开门器控制失败」，升降是「晾衣架」，
           // 其余归到「窗帘」。混用会让门机用户以为是窗帘配错了。
           (viewModel.item?.airer
             ? '晾衣架控制失败，请重试。'
@@ -2175,7 +2175,7 @@ export function createCoverPanel({
       isAirerItem = viewModel.item?.airer,
       isWindowOpenerItem = viewModel.item?.windowOpener === true,
       /*
-       * 门面板（0.9.0）：门机常不回报位置，所以文案要同时表达「开没开」「开度知不知道」
+       * 门面板：门机常不回报位置，所以文案要同时表达「开没开」「开度知不知道」
        * 「指令受理没受理」「开门器能不能用」。判定与文案都在 `door-panel-state.ts`，
        * 这里只负责把面板现有数据喂给它。
        */
@@ -2214,7 +2214,7 @@ export function createCoverPanel({
         // 门机只有 `cover` 域才给百分比；`switch` 门机只知道开/关。
         positionKnown: deviceState.position !== null,
         openerAvailable: deviceState.available,
-        // 0.9.0 把「门没配好」与「开关实体掉线」分成两档文案：
+        // 把「门没配好」与「开关实体掉线」分成两档文案：
         // 前者是 `门已打开 · 开门器不可用`，后者在标题后追加 ` · 开关不可用`。
         switchAvailable: deviceState.available,
         waitingForReset: (deviceState as any)?.momentarySwitch?.waitingForReset === true,
@@ -2237,15 +2237,13 @@ export function createCoverPanel({
           closing: '整体正在关闭',
         } as any
       )[presentation.state]
-    // 0.8.9 指令受理状态：这里先算出来（纯函数，只读 `pendingIntent` + `presentation`），
+    // 指令受理状态：这里先算出来（纯函数，只读 `pendingIntent` + `presentation`），
     // 下面的链式赋值里才有东西可用 —— 链内不能再声明变量。
     const operationStatusLabel = coverOperationLabel(pendingIntent, deviceState, presentation, {
       airer: !!isAirerItem,
       editing: !!viewModel.editing,
     })
     rootElement.classList.toggle('is-dream', isDreamCover),
-      // 0.9.0：门面板单独一个状态类，供 `cover-panel.css` 把动作区从「三等分」改成
-      // 「按按钮数量均分」（门只有开/关两态，停止是可选）。
       rootElement.classList.toggle('is-door-opener', isDoorOpenerItem),
       (bladeHintElement.hidden = !isDreamCover),
       isDreamCover &&
@@ -2280,13 +2278,13 @@ export function createCoverPanel({
                   : presentation.preview && presentation.targetPosition !== null
                     ? '正在前往 ' + Math.round(presentation.targetPosition) + '%'
                     : '已暂停'),
-      // 0.7.9：晾衣架回报 unknown 时不能靠 position 猜状态，直接写「升降状态未知」。
+      // 晾衣架回报 unknown 时不能靠 position 猜状态，直接写「升降状态未知」。
       isAirerItem &&
         !viewModel.editing &&
         deviceState.available &&
         deviceState.state === 'unknown' &&
         (statusElement.textContent = '升降状态未知'),
-      // 0.8.4：开窗器回报 unknown 时不猜开合，直接写「开窗状态未知」。
+      // 开窗器回报 unknown 时不猜开合，直接写「开窗状态未知」。
       isWindowOpenerItem &&
         !viewModel.editing &&
         deviceState.available &&
@@ -2295,7 +2293,7 @@ export function createCoverPanel({
       // 门面板：六条中间态（已发送 · 等待门磁回报 / 门已打开 · 开度未知 / 开门器不可用…）
       // 由纯函数给文案；这里只贴上去。优先级与「 · 开关不可用」后缀都在纯函数里定好。
       isDoorOpenerItem && !viewModel.editing && (statusElement.textContent = doorPanelTitle(doorPanelInput)),
-      // 0.8.9：把「升降位置未知 / 指令受理状态」合成一处覆盖 —— 两条都是**覆盖普通状态**
+      // 把「升降位置未知 / 指令受理状态」合成一处覆盖 —— 两条都是**覆盖普通状态**
       // 的高优先级文案，拆成两条 `&&` 链会把 render 的圈复杂度推过门禁阈值。
       !viewModel.editing &&
         deviceState.available &&
@@ -2310,7 +2308,7 @@ export function createCoverPanel({
       (positionLegendElement.children[1].textContent = isAirerItem ? '最高' : isDreamCover ? '反向闭合' : '打开')
     // 普通帘：开合位；梦幻帘滑杆是叶片角度，轨道开合另算
     // 设备不报位置时退回记忆值（cover-memory 客户端合进 deviceStates 的 coverMemory）：
-    // 面板显示「上次 N%」，滑杆标 is-remembered（0.8.4 口径）。
+    // 面板显示「上次 N%」，滑杆标 is-remembered（同口径）。
     const rememberedPosition =
       draftPosition !== null
         ? null
@@ -2363,12 +2361,12 @@ export function createCoverPanel({
               presentation.state === 'opening' ||
               (visualRailPosition ?? 0) > 0))
     )
-    // 0.8.9：指令受理状态已在链式赋值里用 `operationStatusLabel` 写过（见上）；
+    // 指令受理状态已在链式赋值里用 `operationStatusLabel` 写过（见上）；
     // 这里不再重复计算 —— 保留注释说明为什么没有第二个入口。
     // 开窗器：舞台在载荷里带 `windowNotice`（关联窗扇缺失 / 行程不可知）；没有就整行收起。
     ;(windowNoticeElement.textContent = (viewModel.item?.windowOpener && viewModel.windowNotice) || ''),
       (windowNoticeElement.hidden = !windowNoticeElement.textContent),
-      // 开门器与门磁两组读数都明确且矛盾时才提示（0.9.0）。
+      // 开门器与门磁两组读数都明确且矛盾时才提示。
       (doorContactNoticeElement.textContent =
         (isDoorOpenerItem &&
           doorContactMismatchNotice(
@@ -2378,7 +2376,7 @@ export function createCoverPanel({
           )) ||
         ''),
       (doorContactNoticeElement.hidden = !doorContactNoticeElement.textContent),
-      // 位置来自「记忆值」而不是设备回报时，滑杆标成 is-remembered（0.8.4），
+      // 位置来自「记忆值」而不是设备回报时，滑杆标成 is-remembered，
       // 用户能一眼看出这是上次停的位置、不是实时读数。
       positionOutputElement.classList.toggle('is-remembered', rememberedPosition !== null),
       positionSliderElement.classList.toggle('is-remembered', rememberedPosition !== null),
@@ -2418,7 +2416,7 @@ export function createCoverPanel({
         !presentation.moving &&
         (statusElement.textContent = '在线'),
       (bladeHintElement.textContent = '叶片角度'),
-      // 0.9.0 删掉了「关闭到位后可调节叶片」：叶片能不能调已经由按钮禁用态与
+      // 删掉了「关闭到位后可调节叶片」：叶片能不能调已经由按钮禁用态与
       // 状态行说明，再挂一句只在「已关闭且能调」时出现的 title 反而像提示缺失。
       // 只剩「设备不回报整体状态」这一种需要额外解释的情形。
       (positionSliderElement.title =
@@ -2709,21 +2707,6 @@ export function coverIconIsOn(component: any, coverFeedback: any) {
     : coverFeedback.on
   return !!(component?.iconStateReversed === true ? !isCoverOn : isCoverOn)
 }
-/**
- * 从后端下发的最新一帧 `coverMemory` 里取「最近一次可信位置」。
- *
- * 后端 `cover_memory.py` 会在设备不报位置时替我们估算（行程时间 + 下发目标），
- * 前端只负责按时间采样：`memory` 是快照，`estimates` 是仍在推进的补间。
- *
- * 采样规则（与 0.8.4 一致）：
- * - 有 `estimates[key]` 且比快照更新 → 用估算值；
- * - 梦幻帘只认与它当前反馈形态匹配的那一类（`nativeTilt`）；
- * - 普通帘若 `closedAt` 比快照新，视为已合拢在 0；
- * - 时间戳/位置越界一律当脏数据丢弃（不猜）。
- *
- * @param key         采样通道：`rail` / `dream` / `tilt` / `legacy-tilt` / `airer:*`
- * @param reportedPos 设备已上报的位置；非 null 时不需要记忆值
- */
 function coverMemorySample(
   deviceState: any,
   binding: any,
@@ -2865,7 +2848,7 @@ export function coverState(
     // 晾衣架需具备 open/close/stop（features & 0xb），且
     // available!==false 或 availabilityReason==='unknown'（状态 unknown 亦可交互）
     isAirerDevice = !!(options as any).airer || options.coverKind === 'airer',
-    // 开窗器（0.8.4）：HA 里同样是 cover 域，但只有「开 / 关 / 停 + 目标位置」四件套，
+    // 开窗器：HA 里同样是 cover 域，但只有「开 / 关 / 停 + 目标位置」四件套，
     // 且状态常常停在 unknown —— 放行条件比窗帘宽一档（能力位用 0xf 而不是 0xb）。
     isWindowOpener = options.windowOpener === true || options.coverKind === 'window',
     isAvailable = isAirerDevice
@@ -3033,19 +3016,21 @@ export function coverControl(coverDevice: any, serviceName: any, targetPosition:
   }
 }
 
-/* ------------------------------------------------------------------------- *
- * 开门器（0.9.0 `cover-state.js` 的 `doorOpener` 分支）
- *
- * 门机和窗帘共用一套「开/关/停」心智，但有两个硬差异：
- *
- * 1. **点动型（momentary）**：发一次脉冲，开关随即自动复位。因此只能开门，
- *    且在「等待复位」期间禁止再发（否则会在门还动着时反向触发）。
- * 2. **开关极性**：`switchOpenState` 决定「开」对应 `turn_on` 还是 `turn_off`，
- *    因为有些门机接线是低电平有效。
- *
- * 门磁（contact）与开门器是**两套来源**：开门器负责控制，门磁负责确认。
- * 所以 `doorSwitchState` 的 `contactOpen` 只做展示，不参与「能不能发指令」。
- * ------------------------------------------------------------------------- */
+/*
+ ------------------------------------------------------------------------- *
+ 开门器（`cover-state.js` 的 `doorOpener` 分支）
+
+ 门机和窗帘共用一套「开/关/停」心智，但有两个硬差异：
+
+ 1. **点动型（momentary）**：发一次脉冲，开关随即自动复位。因此只能开门，
+ 且在「等待复位」期间禁止再发（否则会在门还动着时反向触发）。
+ 2. **开关极性**：`switchOpenState` 决定「开」对应 `turn_on` 还是 `turn_off`，
+ 因为有些门机接线是低电平有效。
+
+ 门磁（contact）与开门器是**两套来源**：开门器负责控制，门磁负责确认。
+ 所以 `doorSwitchState` 的 `contactOpen` 只做展示，不参与「能不能发指令」。
+ -------------------------------------------------------------------------
+ */
 
 /** 开门器的两种实体形态。
 

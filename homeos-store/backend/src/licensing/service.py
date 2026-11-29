@@ -298,18 +298,6 @@ class LicenseAuthority:
         return max(3600, int(self.settings.lease_ttl_seconds))
 
     def consume_nonce(self, session: Session, payload: dict, *, scope: str, now: datetime) -> None:
-        """受理一个一次性随机数；这个随机数以前出现过就直接拒绝。
-
-        授权请求的信封是自包含的（临时公钥 + 密文 + IV 全在里面），截获之后可以原样重发：
-        重发一次 recover 就能再换一份租约。加密只保证「没被篡改」，挡不住「被复制」，
-        所以服务端必须记住受理过哪些随机数。
-
-        判重只按哈希，不按明文 —— 这张表看一眼就知道有哪些随机数还没被用掉，
-        留明文等于泄一份可重放的凭据清单。
-
-        随机数缺失按 422 硬拒：正常客户端一定会发这个字段，放行等于给重放留后门，
-        不如明确拒绝（与 instanceId 同一口径）。
-        """
         nonce = str(payload.get("nonce") or "").strip()
         if not nonce:
             raise LicenseServerError(
@@ -370,9 +358,6 @@ class LicenseAuthority:
         """
         if not license.active or license.revoked_at is not None:
             raise LicenseServerError("客户授权或激活码已停用。", status_code=403, revoked=True)
-        # 封号必须对**已装客户端**生效：后台「停用账号」此前只清 Web 会话
-        # （``_drop_account_sessions``），而 activate / heartbeat / recover 三条链路
-        # 从不读 ``Account.is_active`` —— 封号只让当事人看不到网页，客户端照常续期。
         if session is not None and license.account_id:
             account = session.get(Account, license.account_id)
             if account is None or not account.is_active:

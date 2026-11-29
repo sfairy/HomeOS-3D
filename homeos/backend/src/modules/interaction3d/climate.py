@@ -32,11 +32,6 @@ CLIMATE_SERVICES = {
 
 
 def require_air_conditioner_model(bindings: list, entity_id: str, scene: dict, *, fan_model: str = 'airpurifier', model_type: str | tuple[str, ...] | None = None) -> None:
-    """气候绑定锚定的是已保存的模型 id，绝不是灯组 id。
-
-    有效绑定要同时成立三点：楼层存在、模型 ID 在该楼层唯一、类型在允许的外观集合里。
-    只比模型 ID 不够 —— ID 可能被其它类型的模型复用，那样点下去控制的就是一个已被替换掉的模型。
-    """
     floors = scene.get('floors', [])
     for binding in bindings:
         if binding.get('entityId', '') != entity_id:

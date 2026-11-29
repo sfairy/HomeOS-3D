@@ -4,13 +4,13 @@ Nest 侧对公开预认证端点用 ``@Throttle({limit, ttl})`` 声明限流；�
 按「客户端 IP + 路由」计数依赖，超限抛 429（过滤器本地化为
 「操作过于频繁，请约 1 分钟后再试」）。
 
-修复前的两个缺陷（本次一并解决）：
+两条不可退让的约束：
 
-1. **key 无界**：``_WINDOWS`` 是模块级全局字典，以「路由 + 客户端 IP」为 key，**永不淘汰**。
-   而那个 IP 当时来自可伪造的 ``X-Forwarded-For`` —— 每个请求换一个假 IP 就能无限往表里塞键。
-   现在改用 ``homeos_shared.rate_limit.SlidingWindowLimiter``：有 ``max_keys`` 上限与淘汰策略。
-2. **IP 可伪造**：地址解析改为 ``platform.security.client_address``（先验 TCP 对端是否可信）。
-   判不出具体客户端时走**全局桶**而不是「每请求一个新桶」—— 后者等于无限放行。
+1. **key 必须有界**：计数表不能以「路由 + 客户端 IP」为 key 无限增长 —— 每个请求换一个假 IP
+   就能无限往表里塞键。走 ``homeos_shared.rate_limit.SlidingWindowLimiter``：有 ``max_keys``
+   上限与淘汰策略。
+2. **IP 必须可信**：地址解析走 ``platform.security.client_address``（先验 TCP 对端是否可信）。
+   判不出具体客户端时走**全局桶**，而不是「每请求一个新桶」—— 后者等于无限放行。
 
 依赖方向：判定与计数都在 ``homeos_shared``（两个后端各自内联编译一份），本模块只做
 「FastAPI 依赖 + 429 文案」这一层适配。

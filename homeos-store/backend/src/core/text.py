@@ -1,10 +1,3 @@
-"""文本归一化与格式判据（邮箱、账号名、邀请码）。
-
-与口令无关：这些判据决定「同一个账号的不同写法是否等价」，既被登录使用，也被注册、
-后台改邮箱与邀请码绑定使用。原先放在 ``security/security.py`` 会让 ``core.schemas``
-反向依赖 ``security``，拆出来之后依赖方向只剩 ``security → core``。
-"""
-
 from __future__ import annotations
 
 import re

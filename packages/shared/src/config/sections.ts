@@ -183,7 +183,6 @@ export type SharedWaterConfig = {
   mainValveEntityId: string
 }
 
-/** WebRTC */
 export type SharedWebrtcConfig = {
   iceUrls: string
   iceUsername: string

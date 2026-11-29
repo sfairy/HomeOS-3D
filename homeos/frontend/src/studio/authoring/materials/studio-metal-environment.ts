@@ -188,12 +188,6 @@ export function createMetalEnvironmentTexture(threeApi: any): any {
   return texture
 }
 
-/**
- * 给高金属度材质补环境贴图（IBL 替身）。
- *
- * 放在材质链的**最后一道**（颜色 / 粗糙度 / 档位都算完），只按最终 `metalness` 判定，
- * 因此档位把某个槽位改成金属漆（`lacquer`）时不会误挂。
- */
 export function applyMetalEnvironmentFinish(targetMaterial: any, threeApi: any, itemType?: string | null): any {
   if (!targetMaterial?.isMeshStandardMaterial) return targetMaterial
   if (itemType && METAL_ENVIRONMENT_EXEMPT_ITEM_TYPES.has(itemType)) return targetMaterial

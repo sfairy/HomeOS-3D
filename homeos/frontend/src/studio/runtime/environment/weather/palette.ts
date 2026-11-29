@@ -22,7 +22,7 @@ export type WeatherPalette = {
   cloudAlphaScale: number
 }
 
-/** 深色底（默认 / 暖阳原木）：沿用 0.8.7 之前的暖白。 */
+/** 深色底（默认 / 暖阳原木）：沿用之前的暖白。 */
 const DARK_PALETTE: WeatherPalette = Object.freeze({
   rain: '#fff6dd',
   snow: '#fff6dd',

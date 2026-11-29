@@ -101,9 +101,9 @@ export function attachEditorPanelRendering(editorHost: any) {
     return renderExtraControlsSectionCore(panelSectionsDeps())
   }
   /**
-   * 采暖分区（0.8.9 取暖壁挂炉）。
+   * 采暖分区（取暖壁挂炉）。
    *
-   * 传入 `renderPanel`：选完实体要重绘分段标题，而 `panelSectionsDeps()` 里没有它
+   * 传入 `renderPanel`：选完实体要重绘分段标题，而 `panelSectionsDeps` 里没有它
    * （它是面板总装的局部递归句柄）。
    */
   function renderBoilerSection() {
@@ -313,14 +313,6 @@ export function attachEditorPanelRendering(editorHost: any) {
               ? ([['temperatureFallback', '不支持调色温时', '']] as [string, string, string][])
               : []),
           ]
-  /**
-   * 编辑会话基线（**可变单元**）：可编辑字段清单 + 条目基线快照。
-   *
-   * 原先这两份是宿主 `let`，而搬出去的会话/弹窗函数必须**重新赋值**它们
-   * （`switchEditorKind` 切换种类时重建两份；`renderVacuumShortcutPanel` 清空基线），
-   * 快照解构不等价 —— 收进一个可变单元整体传下去，宿主自己的 `listChangedFields`
-   * 也改成读这个单元（它随后一并搬进 `rendering/panel-session`）。
-   */
   const editorSession = {
     fieldDefs: buildEditableFieldList(),
     baselineItemsById: new Map(
@@ -355,7 +347,7 @@ export function attachEditorPanelRendering(editorHost: any) {
         editorHost.pickerGeneration++,
         editorHost.pickerHandle?.close(),
         // 共享装饰器不在这里回收：安防 / 存在感应等入口用的是同一份，关掉本弹窗不该让它失效。
-        // 关窗即销毁运行时（`keep: false`）：与 0.8.2 一致，下次打开重新挂一份干净的。
+        // 关窗即销毁运行时（`keep: false`）：与一致，下次打开重新挂一份干净的。
         // 池里「保留 2 分钟再复用」会把 `viewport` 清空，而运行时不会再把自己接回去 ——
         // 复用出来的第二次打开只剩面板、没有 3D 画面，所以这里不走保留分支。
         editorHost.previewHandle ? editorHost.previewHandle.release({ keep: false }) : editorHost.editorRuntime?.(),

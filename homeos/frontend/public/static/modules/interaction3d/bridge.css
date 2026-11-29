@@ -12,9 +12,6 @@
   color: #e8ecef;
   background: transparent;
   text-align: center;
-  /* 尺寸容器：等待 / 失败文案按组件实际尺寸缩放（见下方 .i3d-access-pending 的 cq 字号），
-     size containment 不会反过来压自身尺寸。这行曾和 cq 字号一起丢失，
-     于是文案退化成固定 12px —— 在小组件与缩放后的预览里几乎读不出来。 */
   container-type: size;
 }
 .hb-interaction3d-host > div {
@@ -96,8 +93,10 @@
   flex: 1;
   width: 0;
   min-width: 0;
-  /* 0.9.0 声明 `height:20px`（原生 range 的盒高）；flex 居中下实际占位仍是 16px，
-     与上游实测的 `getBoundingClientRect().height === 16` 一致。 */
+  /*
+   声明 `height:20px`（原生 range 的盒高）；flex 居中下实际占位仍是 16px，
+   与上游实测的 `getBoundingClientRect.height === 16` 一致。
+   */
   height: 20px;
   margin: 0;
   padding: 0;
@@ -130,8 +129,10 @@
  * 检查器挂在宿主页面里，不钉就会把宿主的 `--accent`（蓝色）继承进来把滑条染蓝。
  */
 #interaction3d-inspector :is(.i3d-vignette-setting, .i3d-wall-opacity-row) {
-  /* 0.9.0 用原生 `accent-color`：填充是**实色**（不是渐变）。这里保持同一语义 ——
-     两个停靠色取同一个值，视觉上就是一条实心金条；想改强调色只需要换 `--hos-color-accent`。 */
+  /*
+   用原生 `accent-color`：填充是**实色**（不是渐变）。这里保持同一语义 ——
+   两个停靠色取同一个值，视觉上就是一条实心金条；想改强调色只需要换 `--hos-color-accent`。
+   */
   --track-fill-from: var(--hos-color-accent);
   --hos-color-accent: #f2a20d;
 }
@@ -240,10 +241,12 @@
   column-gap: 8px;
   row-gap: 8px;
 }
-/* `display: contents` 只拆掉 label 自己的盒子：点文案仍能切换开关，而「文案 / 开关」两个子元素
-   分别落进第 1 / 第 3 列，不依赖 DOM 里再包一层行容器。中列留给等待时间或方向段控。
-   `图标显示` 段例外：它是 0.9.0 的二维网格（`.i3d-icon-visibility-row`），
-   label 必须保留自己的盒子才能按 `grid-column / grid-row` 摆位。 */
+/*
+ `display: contents` 只拆掉 label 自己的盒子：点文案仍能切换开关，而「文案 / 开关」两个子元素
+ 分别落进第 1 / 第 3 列，不依赖 DOM 里再包一层行容器。中列留给等待时间或方向段控。
+ `图标显示` 段例外：它是二维网格（`.i3d-icon-visibility-row`），
+ label 必须保留自己的盒子才能按 `grid-column / grid-row` 摆位。
+ */
 #interaction3d-inspector .i3d-idle-inline:not(.i3d-icon-visibility-row) > .i3d-setting-toggle,
 #interaction3d-inspector .i3d-auto-rotate-row > .i3d-setting-toggle {
   display: contents;
@@ -395,8 +398,6 @@
 .component-template-card:disabled .interaction3d-thumbnail {
   opacity: 1;
 }
-/* 「旋转前回到默认视角」只有「文案 + 开关」两格：第 2 列直接用开关列的宽度，
-   开关于是和其余四行落在同一条竖线上（原先 label 是 grid 单列，开关被压到文案下一行）。 */
 #interaction3d-inspector .i3d-return-default {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 26px;
@@ -506,7 +507,7 @@
 #interaction3d-inspector .i3d-popup-position[hidden] {
   display: none;
 }
-/* 0.8.1：未勾「自定义大小与位置」时整组滑条收起来（只留提示语）。 */
+/* 未勾「自定义大小与位置」时整组滑条收起来（只留提示语）。 */
 #interaction3d-inspector .i3d-popup-custom-controls {
   display: grid;
   gap: 10px;
@@ -629,9 +630,9 @@
   min-width: 0;
 }
 /*
- * 0.9.0 的「图标显示」段：两列网格，行 1 是「闲置后隐藏图标 / 旋转时隐藏图标」，
+ * 「图标显示」段：两列网格，行 1 是「闲置后隐藏图标 / 旋转时隐藏图标」，
  * 行 2 是等待秒数（落在左列）。必须排在 `.i3d-idle-inline` 的三列网格之后 ——
- * 两者特异性相同，靠源码顺序取后者（0.9.0 也是这个顺序）。
+ * 两者特异性相同，靠源码顺序取后者（也是这个顺序）。
  */
 #interaction3d-inspector .i3d-icon-visibility-row {
   display: grid;
@@ -728,8 +729,6 @@
 .i3d-performance-dialog .dialog-actions {
   margin-top: 18px;
 }
-/* 「闲置退出聚焦」这一行不再左右分栏：它和上面几行一样是「文案 | 数值 | 开关」的整行，
-   原先的 flex-wrap / flex-basis:100% / 9px 字号补丁全部删掉（它们只服务旧的两列排版）。 */
 #interaction3d-inspector .i3d-behavior-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -788,11 +787,6 @@
   align-items: center;
   margin-bottom: 10px;
 }
-/*
- * 范围行整宽：这一行只承载「范围」下拉，第二个格子是「页面」下拉、仅当选了「单页面」
- * 才出现。原先按两列平分时，默认的「全部页面」只占左半列、右半列留空，看起来像
- * 一个没铺满的窄控件；改单列后「全部页面」吃满整宽，选「单页面」时页面下拉另起一行。
- */
 #interaction3d-inspector .i3d-behavior-scope-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -898,6 +892,6 @@
   color: #738089;
 }
 
-/* ---- 0.8.4 选择器级补丁 ---- */
+/* ---- 选择器级补丁 ---- */
 #interaction3d-inspector .i3d-default-fields { display:grid;gap:12px;min-width:0 }
 #interaction3d-inspector .i3d-default-fields>label { display:grid;gap:6px;min-width:0;margin:0 }

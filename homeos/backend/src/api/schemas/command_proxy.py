@@ -29,7 +29,7 @@ class CallServiceDto(StrictModel):
         """把前端统一的参数键 ``data`` 归一成 ``service_data``。
 
         前端（实体 store / 预报拉取）按 ``/ha/services/call`` 的契约发 ``data``，
-        而本 DTO 历史上叫 ``service_data``；``StrictModel`` 会拒绝未知键并回 400
+        而本 DTO 的字段名是 ``service_data``；``StrictModel`` 会拒绝未知键并回 400
         ``data: Extra inputs are not permitted``，导致一次亮灯 / 调温都下发不了。
         两个键同时出现时以显式非空的 ``service_data`` 为准，``data`` 始终被移除，
         否则仍会触发 extra_forbid。

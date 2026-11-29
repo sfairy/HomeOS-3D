@@ -62,7 +62,7 @@ export interface EditorContext {
    * 本会话实体目录来自哪台 HA（`haSource`）。
    *
    * 保存时随请求体回传：切换 HA 之后，旧标签页里的实体 id 在新机器上可能同名但
-   * 含义不同，服务端据这个字段 409 拒绝，避免把旧来源的绑定写进新机器（0.9.0）。
+   * 含义不同，服务端据这个字段 409 拒绝，避免把旧来源的绑定写进新机器。
    */
   haSource: string
   entityResourcesByDeviceId: Record<string, any>
@@ -96,7 +96,7 @@ export interface EditorContext {
   deviceButtonApplyFeedbackTimeoutId: any
   cameraApplyFeedbackTimeoutId: any
   airConditionerApplyFeedbackTimeoutId: any
-  /** 样式应用脉冲：一个按钮只保留一个 timeout（0.8.1 同款 Map，替代 8 个字段）。 */
+  /** 样式应用脉冲：一个按钮只保留一个 timeout（同款 Map，替代 8 个字段）。 */
   styleApplyPulseByButton: Map<Element, number> | null
   appliedStyleRecord: any
   imageAlignSourceComponentId: any
@@ -111,7 +111,7 @@ export interface EditorContext {
   copySuccessNavigationTarget: any
   isSaving: boolean
   recoverySnapshot: any
-  /** 0.8.4：恢复判定为冲突（服务器已有更新）时只允许下载副本 / 丢弃，不允许直接恢复。 */
+  /** 恢复判定为冲突（服务器已有更新）时只允许下载副本 / 丢弃，不允许直接恢复。 */
   recoveryConflict: boolean
   menuComponentId: any
   editorClipboardComponentIds: string[]
@@ -129,7 +129,7 @@ export interface EditorContext {
   marqueeState: any
   iconTooltipElement: HTMLElement | null
   popupBeingRenamedValue: any
-  /** 0.8.6：左上「当前仪表盘全局字体」区块，随工作区刷新同步。 */
+  /** 左上「当前仪表盘全局字体」区块，随工作区刷新同步。 */
   dashboardFontSettings: DashboardFontSettings | null
 }
 

@@ -98,15 +98,6 @@ export function assertSpaShellPresent(outDir: string, hint: string): void {
   throw new Error(`SPA 入口缺失：${entry}（outDir 内容: ${listing}）。${hint}`)
 }
 
-/**
- * 剥掉 CSS 注释，保留字符串里的内容与 `/*!` 许可声明。
- *
- * 原先写在 `homeos/frontend/vite.config.ts` 里（那里已经很大），但它是纯文本
- * 变换、不依赖任何构建配置，所以下沉到这里。`public/static` 下的 .css 是手写文档，注释占
- * 首屏样式体积的 ~39%（gzip）：例如 fonts.css 的字体策略说明、scene.css 的分区注释。这些
- * 注释只在源码里有用；而 `/*!` 是第三方资产常见的许可声明，必须原样保留，否则会把许可
- * 信息从产物里删掉。
- */
 export function stripCssComments(css: string): string {
   let out = ''
   let i = 0
@@ -137,7 +128,6 @@ export function stripCssComments(css: string): string {
         break
       }
       const comment = css.slice(i, end + 2)
-      // `/*!` 是压缩器保留许可声明的约定；替换掉会把第三方许可从产物里删除。
       out += comment.startsWith('/*!') ? comment : ' '
       i = end + 2
       continue

@@ -130,7 +130,7 @@ export async function openInteraction3dRangeEditor({
   return (
     saveButton.addEventListener('click', async () => {
       if (!(isClosed || isSaving || !isRangeReady || saveButton.disabled)) {
-        // 0.9.0：一进来就点保存（或只挪了视角没改范围）不该真的落盘，
+        // 一进来就点保存（或只挪了视角没改范围）不该真的落盘，
         // 明确告诉用户「没有需要保存的修改」，而不是给一句「正在保存…」然后无声无息。
         if (overridesRevision === lastSavedRevision) {
           ;(statusElement.textContent = LIGHT_RANGE_COPY.nothingToSave), statusElement.classList.remove('is-error')

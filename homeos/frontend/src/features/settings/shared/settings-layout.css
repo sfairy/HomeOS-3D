@@ -326,10 +326,6 @@
   box-shadow: var(--hos-surface-well-inset, inset 0 1px 0 rgba(255, 255, 255, 0.03));
 }
 
-/* `.settings-card--nested` 的 padding / radius 曾同时在 kernel/ui/hos-panel.css 声明
-   （一份带 fallback、一份不带），两者取值相同但排版不同，审计会报「跨文件冲突」。
-   这里才是完整配方（表面色 + 描边 + inset），hos-panel.css 里那份已删除。 */
-
 .settings-card--flat::before,
 .settings-card--flat::after,
 .settings-card--static::before,
@@ -614,8 +610,6 @@
 }
 
 .sidebar-search__input {
-  /* 高度钉到 md 档：原先 9px 内边距 + 行高 + 发丝边框凑出 38.5px（渲染 39px），
-     比同列 36px 档的行高 3px，且不在尺度上。纵向内边距交由 height 接管。 */
   height: var(--control-height-md);
   width: 100%;
   padding: 0 34px;
@@ -813,8 +807,6 @@
 }
 
 .sidebar-tab {
-  /* 高度钉到 md 档：原先靠 padding + 行高凑高度，切换选中态时内联内容（图标/圆点）变化
-     会把行高从 37px 顶到 40px，侧栏选中另一项时整列会跳动。 */
   height: var(--control-height-md);
   width: 100%;
   display: flex;
@@ -886,8 +878,6 @@
 }
 
 .sidebar-tab--child {
-  /* 与父级同为 md 档：原先 7px 内边距 + 行高凑出 37px，选中态因内联图标撑到 40px，
-     两者都不在尺度上且互不相等。层级用缩进表达，不用高度差。 */
   height: var(--control-height-md);
   padding: 0 12px;
   font-size: var(--set-fs-nav-l2);
@@ -935,7 +925,6 @@
   box-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
 }
 
-/* 未保存徽标：独立保存 Tab 有 pending 时改为醒目红点 */
 .sidebar-tab-save-dot--dirty {
   background: rgba(248, 113, 113, 0.95);
   box-shadow: 0 0 10px rgba(248, 113, 113, 0.55);
@@ -1082,7 +1071,6 @@
   gap: 8px;
   background: linear-gradient(135deg, #0a84ff, #5e5ce6);
   color: #fff;
-  /* 高度钉到 lg 档：原先 11px 内边距 + 21px 行高凑出 43px，比 lg(44) 矮 1px。 */
   height: var(--control-height-lg);
   padding: 0 14px;
   border-radius: var(--hos-radius-card);
@@ -1445,13 +1433,6 @@
   transform: translateY(-1px);
 }
 
-/* `.sm-batch-panel` / `.sp-check-chip` 属于安防模式面板，真源已移到
-   features/settings/groups/automation/security-modes.css（本文件原先替它写了一份）。 */
-
-/* 高度钉到 lg 档，只作用于文本框/下拉触发器。
-   注意 .settings-field 同时被复用为 flex 列容器（settings-forms.css），
-   所以高度必须限定在 `input.settings-field` 上，否则会把容器也钉成 44px。
-   原先的高度由 10px 内边距 + 行高算出 40.75px（渲染 41px），不在尺度上。 */
 input.settings-field {
   height: var(--control-height-lg);
   padding: 0 12px;
@@ -1618,9 +1599,6 @@ input.settings-field {
 }
 
 .settings-page-inset {
-  /* 左右内边距的唯一真源：--settings-inset-x 由 settings-tokens.css 按画布宽度分档
-     （2rem → 2.5rem@1920 → 3.5rem@3200）。面包屑、概览条、保存条都消费同一个令牌，
-     此前这里另写死 2rem 并在 1920/3200 档写 2.75rem / 4rem，大屏上会与其它三条差 4~8px。 */
   padding-left: var(--settings-inset-x, 2rem);
   padding-right: var(--settings-inset-x, 2rem);
   flex-shrink: 0;
@@ -1789,10 +1767,6 @@ input.settings-field {
     height: 32px;
   }
 
-  /* 左右内边距不再在此声明：唯一真源是 settings-tokens.css 的 --settings-inset-x
-     （1920 档 = 2.5rem），由 .settings-page-inset 的 padding-inline 直接消费。
-     这里曾写 2.75rem，与面包屑 / 概览条 / 保存条用的 2.5rem 差 4px，大屏上肉眼可见错位。 */
-
   .settings-page-inset--scroll {
     padding-bottom: 3.5rem;
   }
@@ -1810,8 +1784,6 @@ input.settings-field {
     padding: 15px 18px;
   }
 
-  /* 1920px+ 大屏放大一档（lg：56×28，滑块 22 —— 原来滑块只有 20，
-     在 28 高的轨道里垂直偏了 1px）。 */
   .toggle-btn {
     width: var(--hos-switch-w-lg);
     height: var(--hos-switch-h-lg);
@@ -1883,8 +1855,6 @@ input.settings-field {
     padding: 17px 20px;
   }
 
-  /* 3200px+ 再放大一档（xl：64×32，滑块 26 —— 原来滑块只有 24，
-     在 32 高的轨道里垂直偏了 2px）。 */
   .toggle-btn {
     width: var(--hos-switch-w-xl);
     height: var(--hos-switch-h-xl);
@@ -1936,10 +1906,6 @@ input.settings-field {
   }
 }
 
-/* ══ ≤900px：设置侧栏改为覆盖式抽屉 ══
- * 260px 固定侧栏在 390px 视口会把主内容压到约 130px；这里让侧栏脱离布局、
- * 默认移出视口，由「导航」按钮/遮罩/Esc 控制，主内容始终占满宽度。
- */
 @container hos-canvas (max-width: 900px) {
   .settings-shell--compact .settings-sidebar--desktop {
     position: absolute;

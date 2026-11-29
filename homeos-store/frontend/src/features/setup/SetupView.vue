@@ -181,8 +181,6 @@ async function submit() {
     // 空体或 HTML 错误页时保持空对象：只为了拿到 `detail`，真正的判定看状态码。
     const body = await response.json().catch(() => ({}));
     if (response.status === 201) {
-      // 与登录同一条判据：接口成功不代表会话被浏览器收下了（http + Secure Cookie 会丢）。
-      // 会话没存住时**不要**跳 `/admin`（那里只会显示登录屏），改为就地说明怎么修。
       if ((await sessionPersisted()) === false) {
         sessionLost.value = true;
         submitting.value = false;

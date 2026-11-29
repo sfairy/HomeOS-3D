@@ -78,8 +78,6 @@ export function buildEntityInputGroups(options: BuildEntityInputGroupsOptions): 
  */
 export { inferSuggestDeviceClassFromPlaceholder } from '@/domain/entity/suggest-device-class'
 
-/* ── 原 useEntityInput.ts 的实现 ── */
-
 interface UseEntityInputProps {
   modelValue: string
   placeholder: string

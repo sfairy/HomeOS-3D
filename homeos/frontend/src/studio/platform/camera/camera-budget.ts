@@ -1,5 +1,5 @@
 /**
- * 摄像头 HTTP 请求预算（上游 0.8.1 `camera-connection-budget.js` 的请求侧）。
+ * 摄像头 HTTP 请求预算（上游 `camera-connection-budget.js` 的请求侧）。
  *
  * 为什么需要：一个楼层放 6 个以上摄像头时，快照轮询 + HLS 换票会在同一时刻发出十几条
  * 同源请求，浏览器对单一 host 的连接池只有 6 条 —— 排在后面的请求全部卡在 pending，

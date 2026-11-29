@@ -402,12 +402,12 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               tvMountStyleValue = tvMountStyleSet.has(selectElement('#tv-mount-style').value)
                 ? selectElement('#tv-mount-style').value
                 : 'standard'
-            // 0.9.0：移动支架与**四脚落地支架**都有「落地最小尺寸」，切换逻辑收敛到
+            // 移动支架与**四脚落地支架**都有「落地最小尺寸」，切换逻辑收敛到
             // `setTvMountStyle`（含「离开落地件时回落到标准尺寸」「落地档 elevation 归零」）。
             tvMountStyle2 !== tvMountStyleValue &&
               setTvMountStyle(toolPlacedElement, tvMountStyleValue, sofaMinDimensions)
           }
-          // 智能屏安装方式（0.8.7）：无条件调用，判断类型与是否需要换模型都在 helper 里。
+          // 智能屏安装方式：无条件调用，判断类型与是否需要换模型都在 helper 里。
           syncSmartDisplayMount(toolPlacedElement, selectElement('#smart-display-mount').value)
           STORAGE_SECTION_TYPES.has(toolPlacedElement.type) &&
             (toolPlacedElement.cabinetSections = storageSectionStyle({
@@ -519,7 +519,7 @@ export function syncSmartDisplayMount(item: SmartDisplayItem, rawMount: unknown)
 /**
  * 切换智能屏的安装方式。
  *
- * 与 0.8.7 一致的只有「等比例缩放」这一步：新尺寸 = 旧尺寸 × (新模板 / 旧模板)，
+ * 与一致的只有「等比例缩放」这一步：新尺寸 = 旧尺寸 × (新模板 / 旧模板)，
  * 这样用户把屏幕拉宽过之后，切到壁挂仍然是同样的长宽比，而不是跳回模板默认值。
  * 离地高度跟着模板走：桌面款放在柜面上、壁挂款贴墙抬高，不跟着缩放（否则壁挂会贴地）。
  */
@@ -608,7 +608,7 @@ export function selectStudioTool(runtime: StudioAppRuntime, toolId: any) {
     toolButton.classList.toggle('active', toolButton.dataset.tool === toolId),
       toolButton.setAttribute('aria-pressed', String(toolButton.dataset.tool === toolId))
   patchStudioFacadeState({ activeTool: toolId })
-  // 0.8.9：换工具必须清空地面选区/分割线，否则分割线会跟着带到下一个工具里。
+  // 换工具必须清空地面选区/分割线，否则分割线会跟着带到下一个工具里。
   resetFloorRegionToolIfLeaving(toolId)
   // 无条件安装（内部幂等）：这里加 `if` 会让 `selectStudioTool` 超复杂度基线。
   installFloorRegionToolBindings(runtime)
@@ -737,7 +737,7 @@ export function clearSelection(runtime: StudioAppRuntime) {
  * 落台（拖动松手 / 新建物件 / 属性面板的「贴合台面」共用的唯一入口）。
  *
  * `explicit` 对应用户**主动**要求贴台面（属性面板那个按钮）：此时忽略「吸附」总开关与
- * `snapSurfaces` 设置 —— 与 0.8.7 `h0(..., { explicit: true })` 同口径。用户把吸附关掉
+ * `snapSurfaces` 设置 —— 与 `h0(..., { explicit: true })` 同口径。用户把吸附关掉
  * 是不想要「拖到哪都自动吸」，不是禁止「点一下贴上去」。
  */
 export function finalizeAddedItem(
@@ -747,7 +747,7 @@ export function finalizeAddedItem(
   explicit = false,
 ) {
   /**
-   * 排气扇只吸墙、不参与台面吸附（0.8.0 在这里明确 `return`）。
+   * 排气扇只吸墙、不参与台面吸附（在这里明确 `return`）。
    * 朝向保持拖动后的状态，只有新建路径才会先按墙走向对齐。
    */
   if (addedItem?.type === 'exhaust-fan') {
@@ -961,7 +961,7 @@ function installFloorRegionToolBindings(runtime: StudioAppRuntime): void {
 }
 
 /**
- * 「地面分区」工具的宿主粘合层（0.8.9）。
+ * 「地面分区」工具的宿主粘合层。
  *
  * 职责只有三件，全部可以脱离 three / DOM 测试：
  *
@@ -973,7 +973,7 @@ function installFloorRegionToolBindings(runtime: StudioAppRuntime): void {
  * 中间不做任何换轴 —— 换轴是这里最容易出错的地方，干脆不引入。
  *
  * 状态为什么在模块里：它只在「地面分区」工具激活期间有意义，换工具必须清空；
- * 单例 + 显式 `resetFloorRegionTool()` 比在巨型 `appCtx` 上加字段更容易守住棘轮，
+ * 单例 + 显式 `resetFloorRegionTool` 比在巨型 `appCtx` 上加字段更容易守住棘轮，
  * 也避免忘了清空时把分割线带到下一个工具里。
  */
 
@@ -1249,17 +1249,6 @@ function isPlanPoint(value: FloorPoint | undefined): value is FloorPoint {
   return Boolean(value) && Number.isFinite(value?.x) && Number.isFinite(value?.y)
 }
 
-/**
- * 把一次切分结果写回某层的 `floorRegions`（纯函数，返回新数组）。
- *
- * 语义：
- * - 命中的是**已落盘分区** → 原地替换成两块（保持渲染叠放顺序不变）；
- * - 命中的是**还没落盘的房间** → 两块直接追加为新记录。新户型 `floorRegions` 为空，
- *   旧实现用 0 号下标去替换 `regions[0]` 会拿到 `undefined` 并静默返回空数组，
- *   界面却提示「已分割为两块」，等于整条切分链路第一次点击就失效；
- * - 铺面沿用原区域；色档是层级的（`floorFinishTones`），这里不动；
- * - 洞口沿用切分结果：`splitFloorRegionByLine` 已把每个洞按分割线裁到两侧。
- */
 export function applySplitToFloorRegions(
   regions: readonly FloorRegion[],
   selected: { recordId: string | null; area: Pick<FloorRegion, 'finish'> },
@@ -1455,13 +1444,15 @@ function applySplit(
   host.notify('已分割为两块地面。', 'success')
 }
 
-/* ------------------------------------------------------------------------- *
- * 地面分区的「铺面 / 深浅」落盘（0.9.0）
- *
- * 与切分同一条提交链：`pushUndoEntry → 改楼层记录 → markDocumentDirty`。
- * 色档是**层级**的（同层同 `toneKind` 共用一个档位），所以它写在楼层的
- * `floorFinishTones` 上，而不是挂到分区上 —— 面板上「本层同类铺面一起调整」就是这条。
- * ------------------------------------------------------------------------- */
+/*
+ ------------------------------------------------------------------------- *
+ 地面分区的「铺面 / 深浅」落盘
+
+ 与切分同一条提交链：`pushUndoEntry → 改楼层记录 → markDocumentDirty`。
+ 色档是**层级**的（同层同 `toneKind` 共用一个档位），所以它写在楼层的
+ `floorFinishTones` 上，而不是挂到分区上 —— 面板上「本层同类铺面一起调整」就是这条。
+ -------------------------------------------------------------------------
+ */
 
 /** 铺面/色档落盘需要的宿主（比点击宿主窄：不需要 point / source）。 */
 export type FloorRegionCommitHost = {
@@ -1478,14 +1469,6 @@ export type FloorRegionCommitHost = {
   notify: (message: string, kind?: string) => void
 }
 
-/**
- * 设置当前选中分区的铺面。
- *
- * 选中「墙线房间但还没有分区记录」时，第一次改铺面会**创建一条记录** ——
- * 与 0.9.0 的 `selectFloorRegion` 返回 `{record, area}` 后再 commit 同语义。
- * 旧实现只按 `floorRegions[index]` 取记录，新户型（空数组）点任何房间都提示
- * 「请先在平面上点选一块地面」，铺面按钮等于全废。
- */
 export function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, finish: FloorFinish): boolean {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
   const selection = state.selection
@@ -1556,13 +1539,15 @@ export function commitFloorRegionTone(host: FloorRegionCommitHost, toneKind: Flo
   return true
 }
 
-/* ------------------------------------------------------------------------- *
- * 地面分区检查器的 DOM 绑定（0.9.0）
- *
- * 检查器能显示但按钮是死的，是因为**没人把 DOM 事件接到上面两个 commit**。
- * 这一层只做三件事：把视图贴上去、把点击翻译成 commit、把 Esc / Enter 转给分割线状态机。
- * 全部逻辑仍在 `commit*` 与纯函数里，便于单测。
- * ------------------------------------------------------------------------- */
+/*
+ ------------------------------------------------------------------------- *
+ 地面分区检查器的 DOM 绑定
+
+ 检查器能显示但按钮是死的，是因为**没人把 DOM 事件接到上面两个 commit**。
+ 这一层只做三件事：把视图贴上去、把点击翻译成 commit、把 Esc / Enter 转给分割线状态机。
+ 全部逻辑仍在 `commit*` 与纯函数里，便于单测。
+ -------------------------------------------------------------------------
+ */
 
 /** 绑定检查器所需的宿主：落盘所需数据 + 场景风格 + 重绘。 */
 export type FloorRegionInspectorHost = FloorRegionCommitHost & {

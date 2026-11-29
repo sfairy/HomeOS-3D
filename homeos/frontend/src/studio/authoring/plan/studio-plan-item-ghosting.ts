@@ -1,5 +1,5 @@
 /**
- * 平面画布上的「悬空件」样式（0.8.7 `rc()` 的那一条判定）。
+ * 平面画布上的「悬空件」样式（`rc` 的那一条判定）。
  *
  * 为什么单独成模块：`studio-plan-item-drawing.ts` 已经有 1650+ 行，
  * 把这十几行塞进去只会让它更难读；而它本身不依赖画布细节，
@@ -26,11 +26,11 @@ export interface PlanSuspendStyleDeps {
   heightBoundsOf?: (itemId: string) => PlanSuspendBounds | null
 }
 
-/** 悬空判定阈值（米）：0.8.7 `rc()` 的 `min > 0.08`。 */
+/** 悬空判定阈值（米）：`rc` 的 `min > 0.08`。 */
 export const SUSPENDED_MIN_ELEVATION = 0.08
-/** 悬空件的整体透明度（0.8.7 `globalAlpha *= 0.42`）。 */
+/** 悬空件的整体透明度（`globalAlpha *= 0.42`）。 */
 export const SUSPENDED_ALPHA = 0.42
-/** 悬空件的边框节奏（0.8.7 `setLineDash([5,3])`）。 */
+/** 悬空件的边框节奏（`setLineDash([5,3])`）。 */
 export const SUSPENDED_DASH = [5, 3]
 
 export function applySuspendedItemStyle(

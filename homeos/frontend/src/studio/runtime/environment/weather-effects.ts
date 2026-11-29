@@ -210,15 +210,6 @@ export function createWeatherEffects(host: any, postStageMessage?: (message: Wea
     if (ready && preset) render(0)
   }
 
-  /**
-   * 按 backing store 的**设备像素**整块清屏。
-   *
-   * 不能用 `clearRect(0, 0, cssWidth, cssHeight)`：`canvas.width` 是
-   * `ceil(cssWidth * dpr)`，而 ctx 的 transform 是 dpr，所以清屏区域的右下边界
-   * 会落在 582.22 这类小数上——最右（最下）那不到 1 像素的列**永远清不到**，
-   * 飘过的云会在那里一层层叠上去，留下一条永远不消失的竖线（用户实际反馈）。
-   * 改成先把 transform 归位、再按 `canvas.width/height` 清，边界就是整数。
-   */
   function clearFrame() {
     if (!ctx) return
     ctx.save()

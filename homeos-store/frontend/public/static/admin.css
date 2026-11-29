@@ -543,7 +543,6 @@ body {
   gap: 6px;
 }
 
-/* admin-main 背景氛围层 */
 .admin-main {
   /* 氛围层：三束居家光（主控暖金 / 极光紫 / 暖光）各来一圈极淡的辉光（alpha ~0.05）铺在工作区底下。
      写在这里而不是另加 ::before 层：滚动容器的背景不随内容滚动，天然就是固定底，不需要 background-attachment: fixed（那个在滚动容器上会强制合成层重绘，长表格滚动时掉帧）。 */
@@ -585,8 +584,6 @@ body {
   box-shadow: var(--a-hairline), var(--a-elev-1);
 }
 
-/* 卡中卡（概览的待办磁贴等）不再叠一层模糊：两层 backdrop-filter 嵌套在
-   Chrome 上会导致内层采不到外层的背景，直接变成一片透明。改成薄底 + 继承外层的玻璃感。 */
 .admin-panel .hb-card .hb-card {
   background: rgba(var(--hb-sky-high-rgb), 0.34);
   backdrop-filter: none;
@@ -993,8 +990,6 @@ body {
   display: none;
 }
 
-/* 顶层的 popover 真的会生成 ::backdrop（默认就是透明）。写明是为了不被 UA 改成
-   半透明黑把整页压暗，与设备控制那几处下拉同一处理。 */
 .feature-picker__pop::backdrop {
   background: transparent;
 }
@@ -1842,8 +1837,6 @@ body {
 }
 
 /* 列宽：由容器决定，不由内容决定 */
-/* 这里用「像素宽 + 不定宽列」而不是百分比：
-   min-width 是安全阀：窗口窄到装不下保底列时改为横向滚动，而不是把列挤成三个字；各表 min-width ≈ 保底列之和 + 每张不定宽列 150px。 */
 
 /* 订单：订单号 / 邮箱* / 商品* / 类型 / 金额 / 状态 / 创建时间 / 操作 */
 #panel-orders .hb-table th:nth-child(1) { width: 180px; }
@@ -1852,8 +1845,6 @@ body {
 #panel-orders .hb-table th:nth-child(6) { width: 116px; }
 #panel-orders .hb-table th:nth-child(7) { width: 162px; }
 #panel-orders .hb-table th:nth-child(8) { width: 122px; }
-/* 1072 → 1040：1072 是 8 列保底列之和 + 2 张不定宽列 × 150。
-   1040 仍然高于 8 列的可读下限，窄窗口照样按这个下限改为横向滚动。 */
 #panel-orders .hb-table { min-width: 1040px; }
 
 /* 商品：名称* / 类型 / 价格 / 有效期 / 功能码* / 库存 / 状态 / 操作 */
@@ -1949,7 +1940,6 @@ body {
   display: none;
 }
 
-/* 顶层的 popover 会生成 ::backdrop（默认透明），写明是为了不被 UA 改成半透明黑。 */
 .menu__pop::backdrop {
   background: transparent;
 }
@@ -2643,7 +2633,6 @@ body {
     padding: var(--hb-space-3) var(--hb-space-4) var(--hb-space-2);
   }
 
-  /* 导航改为横向换行；display: contents 让分组容器不打断 flex 行 */
   .admin-nav {
     display: flex;
     flex: 0 0 auto;
@@ -2687,7 +2676,6 @@ body {
     padding: 0 var(--hb-space-3) var(--hb-space-6);
   }
 
-  /* 窄屏顶栏改为两行：身份在左、操作在右，各自可换行，避免按钮把主区撑出横向滚动。 */
   .admin-topbar {
     flex-wrap: wrap;
     gap: var(--hb-space-2);
@@ -2726,8 +2714,6 @@ body {
     gap: var(--hb-space-3);
   }
 
-  /* ::after 已改成 inset:0 + 多层背景，不再有 left/right 可收；
-     窄屏要收的是角线内缩、角线长度与下缘线的左右缩进。 */
   .panel-head::after {
     background-position: 50% 100%, 0 50%, 11px 11px, 11px 11px, right 11px bottom 11px, right 11px bottom 11px;
     background-size: calc(100% - 44px) 1px, 2px 52%, 16px 1px, 1px 16px, 16px 1px, 1px 16px;

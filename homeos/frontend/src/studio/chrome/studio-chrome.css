@@ -344,9 +344,11 @@ html.editor-viewport-fit body {
 
 .editor-chrome-root .editor-shell {
   display: grid;
-  /* 0.9.0（与 0.8.9 相同）的固定三栏：250 | minmax(520, 1fr) | 250。
-     本项目的侧栏可拖动是增强，但**默认宽度必须等于上游**，否则右侧配置检查器
-     每行文字宽度、换行与分区高度整体偏移（实测 280 vs 250 = 每行差 30px）。 */
+  /*
+   （与相同）的固定三栏：250 | minmax(520, 1fr) | 250。
+   本项目的侧栏可拖动是增强，但**默认宽度必须等于上游**，否则右侧配置检查器
+   每行文字宽度、换行与分区高度整体偏移（实测 280 vs 250 = 每行差 30px）。
+   */
   grid-template-columns: var(--sc-left, 250px) minmax(520px, 1fr) var(--sc-right, 250px);
   grid-template-areas: "nav workspace inspector";
   height: calc(100vh - var(--sc-header-height));
@@ -356,8 +358,6 @@ html.editor-viewport-fit body {
   background: var(--hos-bg-canvas);
 }
 
-/* 窄视口：与 0.9.0 `@media (max-width:1180px)` 一致 —— 三栏不再压缩，改为横向滚动。
-   上游是 `body,.editor-shell{min-width:1020px}` + `.editor-shell{overflow:visible}`。 */
 @media (max-width: 1180px) {
   .editor-chrome-root .editor-shell {
     min-width: 1020px;
@@ -580,12 +580,14 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
   display: none !important;
 }
 
-/* 户型：压缩预览顶栏。
- *
- * 只压**纵向**留白（padding / 行距），**不能**把列间距也压成 6px：
- * 0.8.9 的标题条是「左段（标题 + 光影组）/ 右段（视角 + 工具）」两段式，
- * 列间距就是两段之间唯一的分隔。压平之后「进阶设置」会紧贴「实时/手动」组，
- * 两组读起来像同一簇（实测间距只有 6px）。 */
+/*
+ 户型：压缩预览顶栏。
+
+ 只压**纵向**留白（padding / 行距），**不能**把列间距也压成 6px：
+ 标题条是「左段（标题 + 光影组）/ 右段（视角 + 工具）」两段式，
+ 列间距就是两段之间唯一的分隔。压平之后「进阶设置」会紧贴「实时/手动」组，
+ 两组读起来像同一簇（实测间距只有 6px）。
+ */
 .studio-chrome-root .preview-heading {
   min-height: 0;
   max-height: none;
@@ -594,12 +596,12 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
 }
 
 /*
- * 这块「tips 行」在 0.8.7 里只由一条容器查询控制：预览卡窄于 700px 时收起操作提示文案
+ * 这块「tips 行」在里只由一条容器查询控制：预览卡窄于 700px 时收起操作提示文案
  * （`@container editor-preview (max-width:700px)`，见 studio.css），
  * 但 **`#open-base-lighting`（进阶设置）始终可见** —— 它是编辑器里唯一的光照入口。
  *
  * 早先壳层把整个 `.preview-heading-tip` 连同 `.eyebrow` 一起 display:none 压掉，
- * 结果「LIVE MODEL」和「进阶设置」在编辑器里彻底消失，与 0.8.7 不一致。
+ * 结果「LIVE MODEL」和「进阶设置」在编辑器里彻底消失，与不一致。
  * 现在只管压缩留白，可见性交回给上游那条容器查询。
  */
 .studio-chrome-root .preview-heading .eyebrow {
@@ -636,8 +638,8 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
 
 /* 总览 Display 辅助条 */
 
-/* AFH 与场景导航叠层约定。z-index 走令牌（唯一真源在 app/main.css 的 --z-floating-hub），
-   这里原先写死 40，与 floating-hub/index.css 的同一类名各自一份、靠加载顺序决胜。 */
+/* AFH 与场景导航叠层约定。z-index 必须走令牌（唯一真源在 app/main.css 的 --z-floating-hub）：
+   写死数值会与 floating-hub/index.css 的同一类名各持一份，只能靠加载顺序决胜。 */
 .afh-root {
   z-index: var(--z-floating-hub);
   pointer-events: none;
@@ -718,7 +720,9 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
   }
 }
 
-/* 情景弹窗编辑器（0.8.4）：宿主是 `<main class="editor-shell">` 本身，编辑器绝对定位铺满整个
-   编辑器区域（连左右侧栏一起覆盖）。宿主定位来自 0.8.4 的
-   `/static/modules/interaction3d/scene-popup-editor.css` 里的 `.hb-scene-popup-editor-host`，
-   这里不再重复定义，也不再单独开一个工作区宿主节点。 */
+/*
+ 情景弹窗编辑器：宿主是 `<main class="editor-shell">` 本身，编辑器绝对定位铺满整个
+ 编辑器区域（连左右侧栏一起覆盖）。宿主定位来自
+ `/static/modules/interaction3d/scene-popup-editor.css` 里的 `.hb-scene-popup-editor-host`，
+ 这里不再重复定义，也不再单独开一个工作区宿主节点。
+ */

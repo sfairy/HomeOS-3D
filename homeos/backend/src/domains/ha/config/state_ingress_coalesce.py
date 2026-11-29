@@ -192,12 +192,6 @@ class StateIngressCoalesceService:
                 loop = None
         if loop is None:
             return
-        # 串行链：上一批投递完再投下一批。
-        #
-        # 旧实现用 ``emit_soon``（每次 spawn 一个任务）—— 两个相邻窗口的批次会并发
-        # dispatch：批次 A 的 handler 在 await 数据库时，批次 B 的 handler 已经开始，
-        # 于是 B 的新值可能先落库、A 的旧值后落库，L1 与广播都停在旧值上。
-        # 这里把「投递」串成一条链，跨批次顺序与 HA 事件顺序一致。
         self._chain = loop.create_task(self._deliver_after(self._chain, payload))
 
     async def _deliver_after(

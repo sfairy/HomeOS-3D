@@ -402,7 +402,6 @@ function formatSpecialNumber(key: string, value: number, attrs: Record<string, u
   if (KELVIN_ATTR_KEYS.has(key)) return `${Math.round(value)} K`
   if (MIRED_ATTR_KEYS.has(key)) return `${Math.round(value)} mired`
   if (DURATION_SEC_KEYS.has(key)) {
-    // filter_hours_used 常为小时
     if (key === 'filter_hours_used') return `${formatPlainNumber(value)} 小时`
     return formatDurationSeconds(value)
   }

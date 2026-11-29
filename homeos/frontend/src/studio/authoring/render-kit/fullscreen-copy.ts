@@ -1,11 +1,3 @@
-/**
- * 全屏拷贝：把一张纹理画进临时渲染目标再异步读回像素。
- *
- * 反射与接触阴影的持久化快照以前各自每次 new 一份 Scene/Camera/ShaderMaterial/PlaneGeometry、
- * 用完即 dispose —— 着色器程序每次快照都重新编译链接一遍。这里按渲染器缓存拷贝通道，
- * 程序只编译一次；渲染目标尺寸随源纹理变化，仍按次创建和释放。
- */
-
 import { captureRendererTargetState, restoreRendererTargetState } from './renderer-state'
 
 export type CopyChannel = 'rgba' | 'red'

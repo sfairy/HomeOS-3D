@@ -172,12 +172,12 @@ function bindHoldListeners(
 }
 
 /**
- * 标记「按住不放」计时（0.8.8 `createMarkerHold`）。
+ * 标记「按住不放」计时（`createMarkerHold`）。
  *
  * 逐灯长按开面板用的就是它。要点：
  * - 移动超过 slop（触摸 8px / 鼠标 5px）或抬起 => 取消计时，并继续「吞点击」
- *   （`consumeClick = true`）：已经按住过就不该再按普通点击处理。
- * - `start` 只接受主键、主指针；`seconds` 由调用方先过 `lightLongPressSeconds()`。
+ * （`consumeClick = true`）：已经按住过就不该再按普通点击处理。
+ * - `start` 只接受主键、主指针；`seconds` 由调用方先过 `lightLongPressSeconds`。
  */
 export function createMarkerHold(holdHost: EventTarget) {
   const controller = new AbortController()

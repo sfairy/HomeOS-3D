@@ -38,39 +38,30 @@ export const MODEL_ASSET_CACHE_KEYS = Object.freeze({
   teaTable: '20260927-tea-table-v1',
   /** approved 外购模型批：字节未变，沿用既有键。 */
   approved: '20261009-approved-v1',
-  /** 0.7.9 参考模型批：5 个新模型 + 重烤的茶几/方柱，落地时间同一批。 */
+  /** 参考模型批：5 个新模型 + 重烤的茶几/方柱，落地时间同一批。 */
   reference: '20261020-reference-v1',
-  /** 0.8.0 柜体上下两节变体批（衣柜 / 储物柜两节）。 */
+  /** 柜体上下两节变体批（衣柜 / 储物柜两节）。 */
   storageSections: '20261022-storage-sections-v4',
-  /** 0.8.0 窄高置物柜（独立模型）。 */
+  /** 窄高置物柜（独立模型）。 */
   slimCabinet: '20261022-slim-cabinet-v1',
-  /** 0.8.0 排气扇批（建模 + 吸墙开洞 + 气幕同批）。 */
+  /** 排气扇批（建模 + 吸墙开洞 + 气幕同批）。 */
   exhaust: '20261022-exhaust-v4',
   /**
    * 2026-10-23 全库回滚与精选修复批：`basin` 恢复原厂件、`freezer-lite` 重出、
    * `floorlamp-lite` 重出。
    *
-   * 这一批的文件路径没变、字节变了 —— 不换 URL 的话浏览器会继续命中旧字节，
-   * 表现就是「改了模型但画面还是旧的那版」（`basin` 就踩过：回滚后仍看到重做版）。
+   * 这一批的文件路径没变、字节变了 —— 必须换 URL：否则浏览器会继续命中旧字节，
+   * 表现就是「改了模型但画面还是旧的那版」。
    */
   modelRestore: '20261023-model-restore-v1',
   /**
    * 2026-10-24 厨柜重建批：`kitchensink`（1200 台下盆水盆柜）与 `kitchencooktop`
    * （600 双眼燃气灶柜）由 `kitchen-parts.mjs` 重出，**1 个根网格 → 8 个槽位子节点**。
    *
-   * 这两个描述符此前压根没挂缓存键，重建后路径不变 → 模板缓存键（`modelTemplateKey`
-   * 只含 revision + 描述符）也没变，画面继续是「三块实心箱子」的旧件。
-   * 同类踩坑记录见上面 `modelRestore` 与 `basin`。
+   * 必须挂缓存键：路径不变时模板缓存键（`modelTemplateKey` 只含 revision + 描述符）
+   * 也不会变，画面会继续是「三块实心箱子」的旧件。
    */
   kitchenRebuild: '20261025-kitchen-rebuild-v1',
-  /**
-   * 2026-10-28 半圆柱截面矫正：`pillar-semicircle` 由半椭圆（深 = 直径）改成真半圆
-   * （深 = 半径，0.45 → 0.225）。路径没变、字节变了 —— 不换 URL 键的话浏览器与模板缓存
-   * 都会继续给旧的「压扁桶」，改了模型但画面不动。
-   *
-   * v2 是同日的原点归心（原点由包围盒中心挪到圆弧圆心）：再换一次键，
-   * 旧字节不会再被命中。
-   */
   pillarSemicircle: '20261028-pillar-semicircle-v2',
   /**
    * 2026-10-28 四分之一圆柱原点归心：原点由包围盒中心挪到圆弧圆心（转角点），
@@ -193,14 +184,6 @@ export function createIndoorAssetDescriptor(indoorAssetId: any, indoorAssetScale
 }
 /** 立柱的原生占位：方柱 / 圆 / 1/4 圆都是 0.45 见方，半圆柱只有半深（见下）。 */
 const PILLAR_SCALE_BASIS = Object.freeze([0.45, 2.8, 0.45])
-/**
- * 半圆柱的原生占位：真半圆的深度只能是半宽，`0.45 × 0.225 × 2.8`。
- *
- * 以前它和别的柱形共用 `0.45 × 0.45 × 2.8`，于是「填满占位框」的约定把半径 0.225 的
- * 圆弧沿 Z 拉成半椭圆（深 = 直径），看起来像被压扁的桶。资产改成真半圆之后，这里的
- * 基准必须跟着改：运行期按 `targetSize / scaleBasis` 逐轴缩放，基准填 0.45 又会把它拉回去。
- * 存量场景不受影响——它们记的是 `depth = 0.45`，除以 0.225 得到 2×，视觉与改前一致。
- */
 export const PILLAR_SEMICIRCLE_SCALE_BASIS = Object.freeze([0.45, 2.8, 0.225])
 /**
  * 异形柱的锚点：**圆弧圆心**，不是平面占位中心。
@@ -222,7 +205,7 @@ export function createPillarAssetDescriptor(
     preserveOrigin: true,
   })
 }
-/** 自带独立 GLB 资源的异形柱形：方形柱沿用原先烘焙好的方盒，因此仍留在普通的`pillar` 模型键上； */
+/** 自带独立 GLB 资源的异形柱形：方形柱沿用已烘焙的方盒，因此仍留在普通的`pillar` 模型键上； */
 export const PILLAR_ASSET_SHAPES = new Set(['round', 'semicircle', 'quarter', 'quarterinner'])
 /** 柱族的全部**模型类型**键（含方柱）：`pillar` 与 `pillar_<形状>`。 */
 export const PILLAR_MODEL_ITEM_TYPES = new Set([
@@ -231,10 +214,10 @@ export const PILLAR_MODEL_ITEM_TYPES = new Set([
 ])
 export const EXTERNAL_ITEM_MODELS = Object.freeze({
   'drawer-chest': createIndoorAssetDescriptor('drawer-chest', [1.05, 0.94, 0.45]),
-  /** 0.9.0 新增：榻榻米（家居/卧室家具），2.000 × 0.360 × 2.100。 */
+  /** 榻榻米（家居/卧室家具），2.000 × 0.360 × 2.100。 */
   tatami: createIndoorAssetDescriptor('tatami', [2.0, 0.36, 2.1]),
   /**
-   * 0.9.0 新增：车辆开合件。**运行时挂载件，不是可摆放物品** ——
+   * 车辆开合件。**运行时挂载件，不是可摆放物品** ——
    * 上游只发布 Draco 压缩件（无完整件），因此这里只声明 `url`（lite），不声明 `fallbackUrl`。
    * 由 `car-openings` 运行时按车身位姿挂载，节点 `extras` 带
    * `vehicleOpening / openingAxis / openingAngle`。

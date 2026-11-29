@@ -41,9 +41,11 @@
   --hos-bg-elev-3: #18222e; /* 三级：控件 / chip / hover 实底 */
   --hos-bg-well: #04070a; /* 内凹井：输入框 / 列表容器 */
   --hos-bg-scrim: rgba(4, 7, 10, 0.72); /* 遮罩层 */
-  /* 3D 图形中断恢复层（0.8.9 `.i3d-graphics-recovery`）：值取自上游字面量，
-     放进令牌是为了让 `runtime.css` 不出现重复的硬编码颜色，
-     同时保证与上游像素一致。 */
+  /*
+   3D 图形中断恢复层（`.i3d-graphics-recovery`）：值取自上游字面量，
+   放进令牌是为了让 `runtime.css` 不出现重复的硬编码颜色，
+   同时保证与上游像素一致。
+   */
   --hos-bg-recovery: #171c22e8;
   --hos-fg-recovery: #f2f2f2;
   --hos-border-recovery: #79828b;
@@ -248,9 +250,11 @@
   --hos-z-max: 2147483000;
 }
 
-/* 暖色场景（暖阳原木 / 自然木语）的滑轨配色档案（0.8.9）。
-   为什么是令牌而不是直接写进 `stage.css`：主题色属于设计令牌，集中在 `packages/shared`
-   才能被所有消费方复用。放这里既能保留上游的精确色值，也避免同一组颜色在场景样式里再抄一份。 */
+/*
+ 暖色场景（暖阳原木 / 自然木语）的滑轨配色档案。
+ 为什么是令牌而不是直接写进 `stage.css`：主题色属于设计令牌，集中在 `packages/shared`
+ 才能被所有消费方复用。放这里既能保留上游的精确色值，也避免同一组颜色在场景样式里再抄一份。
+ */
 :root {
   --hos-color-wood-rail-border: #ece2d2;
   --hos-color-wood-rail-shadow: 0 0 0 1px #b6a78f, inset 0 1px 3px #6a513322;

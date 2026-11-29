@@ -117,9 +117,6 @@
   cursor: not-allowed;
 }
 
-/* 紧凑档。原先在 SettingsDeviceManagementPanel.vue 与 SettingsRetentionPanel.vue
-   的 scoped 样式里各重复定义了一份，而 scoped 会附 [data-v-*] 提升特异性，
-   导致全局规则压不过它、两处实现还容易漂移；这里收敛为唯一实现，并钉到 sm 档。 */
 .settings-btn--sm {
   height: var(--control-height-sm);
   padding: 0 12px;

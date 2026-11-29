@@ -142,7 +142,6 @@ export const ALL_ITEM_MODELS = Object.freeze({
     MODEL_ASSET_CACHE_KEYS.kitchenRebuild,
   ),
   // 台面高 0.85、整件含顶部挂件 1.14（见 model-specs.json 的 assumptions）；
-  // 原来的 0.88 是「台面高」被当成总高，会把整件压扁 23%。
   // 2026-10-23：盆胆按椭圆盆重做（同 HEAD 形状），字节变了，必须换 URL 才能拿到新模型。
   basin: createHomeAssetDescriptor(
     'basin',

@@ -1,25 +1,3 @@
-"""资源目录的「两段式改名」发布与崩溃恢复。
-
-导图导出（``studio3d_exports_dir``）与用户素材（``user_assets_dir``）都是「一整个目录
-同时对外可见」的资源：读者（素材目录、前端）只会看到改名前后两个状态，不会看到中间态。
-
-难点不在改名，而在**改名到一半进程没了**。旧实现是「先 ``os.replace(target, backup)``，
-再 ``os.replace(staging, target)``，最后删 backup」—— 如果进程恰好死在两次改名之间，
-磁盘上就只剩 ``.previous-<随机>`` 而没有 target，重启后这个导出包就凭空消失了，而且
-没有任何线索能说明它原本叫什么。
-
-这里补上**日志（journal）**：改名之前先把「目标名 / 暂存目录名」写进
-``.replace-<token>.json`` 并 fsync，改名完成后再删掉它。启动时 ``recover_resource_publications``
-扫一遍残留日志，按日志把上一代目录换回原位。语义只有两条：
-
-- target 存在 → 说明新一代或旧一代已经完整可见，清掉 backup/staging 即可；
-- target 缺失 → 必须能从 ``.previous-<token>`` 换回来，换不回来就**报错保留现场**，
-  绝不猜、绝不静默删。
-
-调用方继续持有各自的 catalog/storage 锁；本模块只管文件系统交接，不碰项目版本、
-绑定关系与编辑器历史。
-"""
-
 from __future__ import annotations
 
 import json

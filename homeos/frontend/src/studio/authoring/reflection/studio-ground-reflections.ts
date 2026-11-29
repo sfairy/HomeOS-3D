@@ -53,12 +53,6 @@ export function createGroundReflections({
   fadeHeight: fadeHeight = GROUND_REFLECTION_FADE_HEIGHT,
 
   maxResumeCapturesPerFrame: maxResumeCapturesPerFrame = Infinity,
-  /**
-   * 每帧最多重捕多少条地面反射记录。默认按清晰度档推导（768 → 1，其余 → 2）：
-   * 一次全屋呈现会让所有记录同时变脏，旧实现一帧内把它们全部重绘（presented 相位
-   * draw call 峰值 3,068 vs 稳态 622），并被 vSync 卡成一次长阻塞。
-   * 超出预算的记录沿用上一帧纹理，后续帧按 round-robin 轮转补齐。
-   */
   maxCapturesPerFrame: maxCapturesPerFrame = null,
   requestFrame: requestFrame = () => {},
   inactiveBudget: inactiveBudget = 32 * 1024 * 1024,
@@ -1254,8 +1248,6 @@ export function createGroundReflections({
       for (const [geometryMesh, savedGeometry] of geometryRestores) geometryMesh.geometry = savedGeometry
       for (const [visibilityObject, previousVisible] of visibilityRestores) visibilityObject.visible = previousVisible
       for (const [materialMesh, savedMaterial] of materialRestores) materialMesh.material = savedMaterial
-      // 只要求「曾经捕获过」：受每帧预算限制而本轮未重捕的记录继续显示上一帧纹理，
-      // 否则它们会在补捕之前整帧消失（一帧闪一下比稍微滞后的倒影明显得多）。
       for (const restoredRecord of activeRecords)
         (restoredRecord.overlay.visible = restoredRecord.eligible && restoredRecord.hasCapture),
           syncRecordOverlaySampling(restoredRecord)

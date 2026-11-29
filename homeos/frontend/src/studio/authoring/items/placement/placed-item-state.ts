@@ -16,7 +16,7 @@ import type { StudioAppContext } from '../../app-context'
 /** 只声明读取需要的那几个方法，避免把面板实现拖进引擎依赖图。 */
 export type PlacedVisibilitySource = {
   get(floorId: string, itemId: string): { hidden: boolean; locked: boolean }
-  /** 隐藏集合的指纹；场景缓存用它判断「可见性变了没」（0.8.7 `visibilityKey`）。 */
+  /** 隐藏集合的指纹；场景缓存用它判断「可见性变了没」（`visibilityKey`）。 */
   visibilityKey?: (floorId: string) => string
 }
 
@@ -43,7 +43,7 @@ export function isPlacedItemLocked(appCtx: StudioAppContext, itemId: unknown): b
 }
 
 /**
- * 某一层隐藏集合的指纹（0.8.7 `session.visibilityKey(floorId)`）。
+ * 某一层隐藏集合的指纹（`session.visibilityKey(floorId)`）。
  *
  * 3D 渲染缓存 / 位姿缓存都按它失效：不带上这个键，隐藏后再切回来会命中隐藏前的缓存，
  * 画面上又出现那件已经藏起来的家具。未注册面板（嵌入舞台）时是空串。

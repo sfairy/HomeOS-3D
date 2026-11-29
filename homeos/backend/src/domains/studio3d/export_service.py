@@ -1,18 +1,3 @@
-"""Studio 3D 导出包：校验、落盘、引用扫描与删除。
-
-从 api.studio3d 迁出的重 I/O 部分（C1）。三条约束值得单独写下来：
-
-1. 锁内只做目录元数据操作。旧实现把「解压 + 逐条拷贝」整段放在 _storage_lock 里，
-   512MB 包的复制会让同一时刻的草稿 GET/PUT、导出、删除全部排队 —— 一个进程内
-   RLock 被磁盘 I/O 占住，是「导出时保存转圈」的直接原因。现在锁内只判冲突、建
-   staging，拷贝在锁外做，最后再进锁做一次原子交换；
-2. 交换是原子的。覆盖导出交给 platform.core.resource_publication：先写恢复日志，
-   再把旧目录换成 .previous-<token>、staging 换成 target —— 进程死在两次改名之间也能
-   在下次启动时按日志换回来，不会出现「导出包凭空消失」；
-3. 删除前要扫全部引用面。导出图片被数据库里的项目草稿、全局弹窗、草稿场景和级联
-   归档同时引用；只扫其中一处就会出现「删掉图片后项目里全是破图」。
-"""
-
 from __future__ import annotations
 
 import io
@@ -45,7 +30,7 @@ MAX_EXPORT_FILES = 512
 
 #: 「导出图转 WebP」兜底的单边像素上限。
 #:
-#: 起因（0.8.9）：Safari 的 ``canvas.toBlob('image/webp')`` 会**静默回退成 PNG**，
+#: 起因：Safari 的 ``canvas.toBlob('image/webp')`` 会**静默回退成 PNG**，
 #: 于是导图在 Safari 下要么保存失败、要么落下一批体积是 WebP 三倍的 PNG。
 #: 前端探测到「拿不到 WebP」时把 PNG 交给这个端点，由服务端转一次。
 #: 上限与前端导图的画布上限一致：再大就不是「一张导出图」了。
@@ -253,8 +238,6 @@ def _extract_package(temporary_archive: Path, staging: Path, entries: list[zipfi
 
 
 def _swap_staging_into_place(staging: Path, target: Path) -> None:
-    # 不再自己「两次 os.replace」：没有恢复日志的话，进程死在改名的中间态就只剩下
-    # .previous-*，重启后既找不回旧版也不会清理，导出包相当于永久丢失。
     replace_export_directory(staging, target)
 
 

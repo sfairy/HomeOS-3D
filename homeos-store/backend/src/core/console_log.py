@@ -1,32 +1,3 @@
-"""控制台日志输出（进程级）：格式、等级与访问日志的**唯一来源**。
-
-为什么要装两次
---------------
-``run.py`` 起进程时先装一次（``basicConfig``），应用 lifespan 里再用 ``force=True`` 装一次。
-reload 模式下 worker 是 spawn 出来的子进程，既不继承父进程的 handler，也没有人替它装；
-lifespan 那次覆盖的是这条路径。
-
-顺带接管 uvicorn 的日志器
--------------------------
-不接管的话，同一份启动日志里会有**两套格式**：
-
-    2026-10-17 08:38:57,066 INFO    授权商店 | 服务已启动：http://127.0.0.1:8898
-    INFO:     Started server process [94945]
-    INFO:     Uvicorn running on http://127.0.0.1:8898 (Press CTRL+C to quit)
-
-下面那两行是 uvicorn 自己装配的 handler（``uvicorn.config.LOGGING_CONFIG``），没有时间戳、
-没有进程身份，且是英文。后者尤其别扭：``Uvicorn running on …`` 和上一行自家那句说的是同一件事。
-这里改成接管（``run.py`` 同时传 ``log_config=None``，否则 uvicorn 会在启动时把我们挂的 handler
-换掉）：uvicorn 日志器走同一份格式，文案翻成中文（规则表在 ``homeos_shared.uvicorn_messages``，
-与主应用共用，避免一边中文一边英文）。
-
-重复状态日志去重
-----------------
-同一条告警按请求数刷屏是真事（实测：110 次错误请求 → 80 行逐字相同的 WARNING）。判定与
-「按数量级放行 + 折叠注记」的取舍写在 ``homeos_shared.status_log_dedupe``，窗口由
-``STORE_LOG_STATUS_DEDUPE_MS`` 选择（``0`` 关闭，默认 30 分钟）。
-"""
-
 from __future__ import annotations
 
 import logging

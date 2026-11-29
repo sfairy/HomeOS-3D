@@ -1,19 +1,3 @@
-"""Home Assistant 读取类请求的共享 HTTP 连接池。
-
-``HAClient`` 的读取接口（``test_connection`` / ``fetch_states`` / ``fetch_history``）原来每个
-方法都 ``async with httpx.AsyncClient(...)``：一次请求开关一条 TCP + TLS 连接。墙屏每分钟
-数十次状态刷新、历史图表一次几百个实体，握手与 TIME_WAIT 全都白付。
-
-这里按「传输参数」共享 ``httpx.AsyncClient``，把 keep-alive 复用起来；生命周期由
-``HAConnectorService.start`` / ``stop`` 管理，和 :mod:`.control_pool` 同构。
-
-和 ``HAControlPool`` 的分工：
-
-* 控制类请求（调服务）按**连接**隔离 —— 不同 HA 实例不能共用同一条长连接；
-* 读取类请求按**传输参数**（``verify_tls`` / ``trust_env``）共享 —— 令牌与
-  ``Content-Type`` 走请求头（``HAClient.headers``），所以同一个池可以服务多条连接记录。
-"""
-
 from __future__ import annotations
 
 import asyncio

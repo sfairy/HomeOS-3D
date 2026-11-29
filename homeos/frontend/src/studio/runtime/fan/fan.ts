@@ -32,7 +32,7 @@ export function createFanMotion({
     isAnimating = false,
     isDisposed = false,
     lastFrameTimestamp: any = null
-  // 30fps 节拍：同一帧被多次回调时不重复推进角度（0.7.8 `animation-work`）。
+  // 30fps 节拍：同一帧被多次回调时不重复推进角度（`animation-work`）。
   const animationCadence = createAnimationCadence(),
     isNodeVisible = (sceneNode: any) => {
       for (let currentNode = sceneNode; currentNode; currentNode = currentNode.parent) {
@@ -110,7 +110,7 @@ export function createFanMotion({
           }),
             /**
              * 向内气幕挂在转子父节点上（跟着外壳走，不跟着叶片转）：
-             * 尺寸按 0.34 建模、颜色取冷灰，与 0.8.0 的取值一致。
+             * 尺寸按 0.34 建模、颜色取冷灰，与取值一致。
              */
             isExhaust &&
               three &&
@@ -149,7 +149,7 @@ export function createFanMotion({
           (syncFanModel.state = motionView),
           /**
            * 实体不可用或本模型还没绑定时，残留的转速要立刻归零 —— 否则设备离线后扇叶
-           * 会一直惯性转下去（0.8.0 同款处理）。
+           * 会一直惯性转下去（同款处理）。
            */
           (!(nextMotionState as any).available || !matchedBinding) && (syncFanModel.velocity = 0),
           syncFanModel.flow &&

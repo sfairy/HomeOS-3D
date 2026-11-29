@@ -95,15 +95,6 @@ def _load_active_connection(database_manager) -> Any:
 
 
 def _load_custom_ice_servers(database_manager) -> list[dict[str, Any]]:
-    """读取 ``webrtc`` 分区配置的自定义 ICE/TURN 服务器。
-
-    ``iceUrls`` 支持逗号或换行分隔的多个 URL；``iceUsername`` / ``iceCredential``
-    非空时作为该条服务器的 TURN 长凭证一并下发。未配置时返回空列表。
-
-    读库失败**不再静默吞掉**：区分「没配置过」（返回空列表，正常）与「读库出错」
-    （降级到默认 STUN，但打 warn + exc_info）—— 后者曾表现为「TURN 配了却总连不上」，
-    日志里一个字都没有，只能靠猜。
-    """
     try:
         from ...platform.core.runtime.app_config import load_raw_config
 

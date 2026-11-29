@@ -302,14 +302,6 @@ export function weatherEntityId(properties: unknown): string {
   return typeof entityId === 'string' && WEATHER_ENTITY_PATTERN.test(entityId) ? entityId : ''
 }
 
-/**
- * 场景配置里所有可能的天气绑定字段（按可信度排序、已去重、已校验）。
- *
- * 标准形状是 `weather.entityId`；旧版配置与部分集成还会写顶层 `weatherEntityId`
- * 或 `weather.entity_id`。**订阅与读取必须用同一份清单**：
- * 运行时按第一个合法值取天气，订阅却只认标准形状时，实体状态根本不会推下来——
- * 表现就是「绑了天气实体却一直是原样」，而实体选择器里明明显示已绑定。
- */
 export function weatherEntityIds(properties: unknown): string[] {
   const record = (properties || {}) as Record<string, unknown>
   const weatherSection = record.weather as { entityId?: unknown; entity_id?: unknown } | null | undefined

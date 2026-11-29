@@ -37,7 +37,7 @@ function preloadStageLoaderModules(env: typeof globalThis) {
   }
 }
 
-/** 宿主仪表盘字体（0.8.6）：与草稿往返并行加载，建场景前等它，名牌 / 电视画面首帧即用新字体。 */
+/** 宿主仪表盘字体：与草稿往返并行加载，建场景前等它，名牌 / 电视画面首帧即用新字体。 */
 function loadStageFonts(env: typeof globalThis, searchParams: URLSearchParams): Promise<unknown> {
   const root = env.document?.documentElement
   if (!searchParams.has('fontChinese') || !root) return Promise.resolve()
@@ -119,8 +119,6 @@ function beginStageStartup({
       key: shadowCacheKey,
     })
   shadowCache.preload()
-  // 标准光影才跳过反射缓存预热：旧管线（含只写了 lightingMode 的老组件）继续用缓存。
-  // 判据与舞台启动同源（`isLegacyEmbedStageLighting`），避免两处各判一遍后各走一条路。
   const reflectionCache = isLegacyEmbedStageLighting(searchParams)
     ? createReflectionPersistentCache({
         env: env,

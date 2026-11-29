@@ -1,14 +1,3 @@
-"""待办 / 购物清单工具族：``manage_todo``。
-
-为什么单独一族：HA 的 ``todo`` 域在服务白名单里，``todo.get_items`` 也在需要
-``?return_response`` 的服务列表里，但管家此前没有任何入口 —— 用户说「把牛奶加到购物
-清单」时模型只能拒绝。写操作（add / complete / remove）统一走 ``_control_device``，
-复用服务白名单、实体 ACL、高危判定与审计；读操作走 ``CommandProxy`` 的响应体通道。
-
-多清单歧义：家里可能同时有「购物清单」「待办事项」。未指定 ``entity_id`` 且解析到多台时
-返回候选让模型追问，而不是随便挑一个写进去。
-"""
-
 from __future__ import annotations
 
 from typing import Any

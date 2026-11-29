@@ -70,7 +70,6 @@ export interface EntityReferenceItem {
  * 反向引用查询响应。
  */
 export interface EntityReferencesResponse {
-  /** 查询的 entity_id */
   entityId: string
   /** 引用总数 */
   total: number
@@ -112,7 +111,6 @@ export type EntityReferenceUnlinkAction =
  * 解绑结果：包含操作是否成功、动作类型、剩余引用快照。
  */
 export interface EntityReferenceUnlinkResult {
-  /** 操作的 entity_id */
   entityId: string
   /** 是否成功 */
   ok: boolean

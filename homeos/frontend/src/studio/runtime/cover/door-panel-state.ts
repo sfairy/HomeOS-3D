@@ -1,5 +1,5 @@
 /**
- * 门面板的状态机文案（0.9.0 `cover-panel.js` 的 `doorOpener` 分支）。
+ * 门面板的状态机文案（`cover-panel.js` 的 `doorOpener` 分支）。
  *
  * ## 为什么门面板不能复用窗帘的文案
  *
@@ -7,7 +7,7 @@
  * 门机多出两个窗帘没有的信息维度：
  *
  * 1. **指令是否被受理**（「已发送 · 等待门磁回报」）—— 门机常不回报位置，用户必须知道
- *    「发了但还没确认」和「发了却没人应答」是两件事；
+ * 「发了但还没确认」和「发了却没人应答」是两件事；
  * 2. **开度是否已知**（「门已打开 · 开度未知」）—— 门磁只能给开/关，给不出 73%。
  *
  * 所以门面板的文案是**状态 × 确认 × 可用性**的组合，不是单一状态映射。
@@ -31,7 +31,7 @@ export type DoorPanelInput = {
   positionKnown: boolean
   /** 开门器实体是否可用。 */
   openerAvailable: boolean
-  /** 门机开关实体本身是否可用（0.9.0 另起一档：标题后追加「 · 开关不可用」）。 */
+  /** 门机开关实体本身是否可用（另起一档：标题后追加「· 开关不可用」）。 */
   switchAvailable?: boolean
   /** 门磁读数（三态）：与 `doorOpen` 不一致时提示「请核对门或设备回报」。 */
   contactOpen?: boolean | null
@@ -63,7 +63,7 @@ export function doorPanelLabel(input: DoorPanelInput): string {
   return input.doorOpen ? '门已打开' : '门已关闭'
 }
 
-/** 0.9.0：开关实体掉线时追加的后缀（与「开门器不可用」是两档）。 */
+/** 开关实体掉线时追加的后缀（与「开门器不可用」是两档）。 */
 export const DOOR_SWITCH_UNAVAILABLE_SUFFIX = ' · 开关不可用'
 
 /**
@@ -110,7 +110,8 @@ export function doorPanelControls(input: DoorPanelInput): DoorPanelControls {
   }
 }
 
-/** 门面板的「开门器 vs 门磁」一致性提示（0.9.0 `cover-panel.js`）。
+/**
+ * 门面板的「开门器 vs 门磁」一致性提示（`cover-panel.js`）。
  *
  * 两个读数都**明确**且互相矛盾时才算不一致：
  * - 任一侧是 `null`（没门磁 / 门磁没匹配上）→ 不提示，那是「未确认」，不是「矛盾」；
@@ -128,8 +129,8 @@ export function doorContactMismatchNotice(
 
 /** 不可用原因（面板角标）。空串 = 可用。 */
 export function doorPanelUnavailableReason(input: DoorPanelInput): string {
-  // 0.9.0 的两档原因：这台门没配好（无开门器） / 点动开关还在复位。
-  // 开关实体本身掉线时的「 · 开关不可用」由面板在标题后追加，不走这里。
+  // 两档原因：这台门没配好（无开门器） / 点动开关还在复位。
+  // 开关实体本身掉线时的「· 开关不可用」由面板在标题后追加，不走这里。
   if (!input.openerAvailable) return '开门器不可用'
   if (input.momentary && input.waitingForReset) return '等待开关复位'
   return ''

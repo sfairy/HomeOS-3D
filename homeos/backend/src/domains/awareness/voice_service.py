@@ -88,7 +88,6 @@ class VoiceService:
             logger=logger,
         )
 
-    # STT
     async def _list_stt_providers_brief(self) -> list[dict[str, Any]]:
         entities = await self._ha_connector.fetch_entities_by_domain("stt")
         return [

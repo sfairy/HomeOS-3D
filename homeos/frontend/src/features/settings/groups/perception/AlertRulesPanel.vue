@@ -734,7 +734,6 @@ watch(alertSection, (sec) => {
   }
 })
 
-// 重入 alerts Tab 时重置所有子 Tab
 function resetAlertsHubTabs() {
   alertSection.value = 'inbox'
   alertVoiceTab.value = 'security'

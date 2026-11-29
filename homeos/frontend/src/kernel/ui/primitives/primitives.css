@@ -487,9 +487,6 @@
   line-height: 1.5;
 }
 
-/** 关闭按钮 ×：默认低透明度，hover / 键盘聚焦时增强。
-    从原来的 <span class="close-hint"> 换成真按钮：可聚焦、有 aria-label，
-    键盘与读屏都能命中，且点击区域不再依赖整卡点击。 */
 .notification-item__close {
   flex-shrink: 0;
   /* 归到 xs 档：原 24×24 不在尺度上，且低于触控最小命中区。 */

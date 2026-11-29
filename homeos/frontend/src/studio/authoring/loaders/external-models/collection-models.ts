@@ -30,11 +30,6 @@ type CollectionModelDefinition = {
   roles: Readonly<Record<string, CollectionModelRolePair>>
 }
 
-/**
- * 室内绿植 / 花艺的**语义角色**配色基线（`[冷色, 暖木色]`）：
- * 盆 = 陶土、托盘 = 浅瓷、枝干 = 深木、叶 = 叶绿 / 浅叶绿。
- * 冷色档以前给的是 `furniture`（蓝灰家具色），「选鲜绿却全是棕」的根因之一；现在两套主题都取植物色。
- */
 const PLANT_CONTAINER_ROLES: Readonly<Record<string, CollectionModelRolePair>> = Object.freeze({
   pot: ['decorAccent', 'decorAccent'],
   saucer: ['countertop', 'countertop'],

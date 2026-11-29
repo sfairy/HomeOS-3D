@@ -98,7 +98,7 @@ function goBack() {
 }
 
 function jumpStep(step: string) {
-  // 0.8.9：第 6 步不是「跳到导出面板」，而是先让用户选出路（2D 导图 / 3D 交互）。
+  // 第 6 步不是「跳到导出面板」，而是先让用户选出路（2D 导图 / 3D 交互）。
   // 上游把这一步做成 `apply-floorplan-dialog`；这里保持同一语义，弹窗由本文件绑定。
   if (step === "export") {
     openApplyFloorplanDialog();
@@ -136,7 +136,7 @@ function bindApplyFloorplanDialog() {
 }
 
 /**
- * 0.8.9 地面分区检查器：按 facade 选区显隐。
+ * 地面分区检查器：按 facade 选区显隐。
  *
  * 标记必须常驻（boot 按固定 id 绑定元素），所以这里只切 `hidden` 与文案，
  * 不创建/销毁节点 —— 否则 boot 再渲染时拿不到元素。
@@ -169,7 +169,7 @@ async function startFloorRegionSplit() {
   }
 }
 /**
- * 「取消画线」：放弃当前分割线的第一个点，回到选铺面状态（0.8.9）。
+ * 「取消画线」：放弃当前分割线的第一个点，回到选铺面状态。
  *
  * 与 Esc 等价，但必须有一个可点的按钮：触屏设备没有 Esc。
  */
@@ -431,10 +431,12 @@ onBeforeUnmount(() => {
                         data-asset-category="appliance" aria-pressed="false">电器</button><button type="button"
                         data-asset-category="courtyard" aria-pressed="false">庭院</button><button type="button"
                         data-asset-category="light" aria-pressed="false">灯光</button><button type="button"
-                        data-asset-category="decoration" aria-pressed="false">我的装饰</button></div>
-                <!-- 0.8.9 我的装饰：上传静态 GLB 后可拖入户型，也能在 3D 仪表盘与导图里显示。
-                     整段常驻（hidden 控制显隐），因为 boot 按固定 id 绑定元素。 -->
-                <section id="decoration-library" aria-label="我的装饰模型" hidden>
+                        data-asset-category="decoration" aria-pressed="false">自定义</button></div>
+                <!--
+                  自定义：上传静态 GLB 后可拖入户型，也能在 3D 仪表盘与导图里显示。
+                  整段常驻（hidden 控制显隐），因为 boot 按固定 id 绑定元素。
+                -->
+                <section id="decoration-library" aria-label="自定义模型" hidden>
                     <div class="decoration-actions">
                         <button type="button" class="primary-action" data-decoration-upload>上传 GLB</button>
                         <button type="button" data-decoration-help aria-haspopup="dialog"
@@ -1200,7 +1202,7 @@ onBeforeUnmount(() => {
                     <button class="asset-card" type="button" draggable="true" data-item-type="heater"
                         data-library-category="appliance" data-library-group="environment" data-library-name="取暖器"
                         data-asset-subcategory="environment"><i>▤</i><span>取暖器</span><small>0.52 × 0.29m</small></button>
-                    <!-- 0.8.9 取暖壁挂炉：程序化建模（无 GLB），尺寸与 `HEATING_BOILER_SIZE` 同一口径。 -->
+                    <!-- 取暖壁挂炉：程序化建模（无 GLB），尺寸与 `HEATING_BOILER_SIZE` 同一口径。 -->
                     <button class="asset-card" type="button" draggable="true" data-item-type="heating-boiler"
                         data-library-category="appliance" data-library-group="environment" data-library-name="取暖壁挂炉"
                         data-asset-subcategory="environment"><i>▥</i><span>取暖壁挂炉</span><small>0.46 × 0.25m</small></button>
@@ -1438,10 +1440,12 @@ onBeforeUnmount(() => {
             <!-- 预览卡预置在次视图里：boot 的 `layoutWorkspace` 会把它搬进来，先放好就没有
                  「右栏上半格先是空的、随后 3D 预览才顶上来」的首帧重排。 -->
             <div class="editor-secondary-view"><section class="preview-card panel-surface">
-                <!-- 0.8.9 预览标题条：**两段式**（`preview-heading-main` + `preview-heading-actions`）。
-                     - 左段：标题 + 光影切换行（同一行，光影行自己会 wrap 到下一行）
-                     - 右段：`preview-view-controls`（同步/楼层/视角）+ `preview-tools`（风格/导图/相机）
-                     0.8.9 删掉了 `LIVE MODEL` 眉标、`预览`/`相机` 两个行内标签和整块 tip —— 这里同步删除。 -->
+                <!--
+                  预览标题条：**两段式**（`preview-heading-main` + `preview-heading-actions`）。
+                  - 左段：标题 + 光影切换行（同一行，光影行自己会 wrap 到下一行）
+                  - 右段：`preview-view-controls`（同步/楼层/视角）+ `preview-tools`（风格/导图/相机）
+                  删掉了 `LIVE MODEL` 眉标、`预览`/`相机` 两个行内标签和整块 tip —— 这里同步删除。
+                -->
                 <div class="preview-heading">
                     <div class="preview-heading-main">
                         <h2>3D 实时预览</h2>
@@ -1511,7 +1515,7 @@ onBeforeUnmount(() => {
                     </div>
                 </div>
                 <div id="preview-3d" class="preview-3d" data-style="night">
-                    <!-- 相机设置面板（0.8.9）。子控件的 id / data-* 全部沿用，事件仍走全局委托。 -->
+                    <!-- 相机设置面板。子控件的 id / data-* 全部沿用，事件仍走全局委托。 -->
                     <section id="preview-camera-panel" class="preview-camera-panel" aria-label="相机设置" hidden>
                         <div class="preview-camera-row">
                             <div class="preview-camera-switch" role="group" aria-label="3D 实时预览投影"><button
@@ -1597,9 +1601,11 @@ onBeforeUnmount(() => {
                                     class="save-base-lighting" type="button">保存设置</button></div>
                         </div>
                     </div>
-                    <!-- 0.8.9 视图操作提示 HUD（替代 0.8.8 标题条里的那行小字提示）。
-                         鼠标提示与触控提示靠 `pointer` 媒体特性互斥；顶视时 `free-view-hint` 收起、
-                         `top-view-hint` 出现（见 `.preview-card:has([data-camera-view=top]…)` 规则）。 -->
+                    <!--
+                      视图操作提示 HUD（替代标题条里的那行小字提示）。
+                      鼠标提示与触控提示靠 `pointer` 媒体特性互斥；顶视时 `free-view-hint` 收起、
+                      `top-view-hint` 出现（见 `.preview-card:has([data-camera-view=top]…)` 规则）。
+                    -->
                     <div class="canvas-hud preview-view-hud">
                         <small class="viewport-help"> <span class="mouse-view-hint free-view-hint">左键拖动旋转</span>
                             <span class="mouse-view-hint">右键拖动平移</span> <span class="mouse-view-hint">滚轮缩放</span>
@@ -1638,8 +1644,10 @@ onBeforeUnmount(() => {
                                 id="model-remark" maxlength="60" autocomplete="off" placeholder="例如：主卧窗边"
                                 aria-describedby="model-remark-hint"></label>
                     </div>
-                    <!-- 属性检查器（0.8.7 布局）：平铺 field-section，没有分组标题与折叠。
-                         外层 section 只用于「整组字段都隐藏时收起」，由 syncInspectorGroups 驱动。 -->
+                    <!--
+                      属性检查器（布局）：平铺 field-section，没有分组标题与折叠。
+                      外层 section 只用于「整组字段都隐藏时收起」，由 syncInspectorGroups 驱动。
+                    -->
                     <section class="inspector-group" data-inspector-group="geometry">
                         <div class="inspector-group-body">
                             <div id="wall-fields" class="field-section" hidden> <label>墙长<input id="wall-length"
@@ -1702,8 +1710,10 @@ onBeforeUnmount(() => {
                         </div>
                     </section>
                     <div id="item-fields" class="field-section" hidden>
-                        <!-- 0.8.9：单件灯具的柔光范围内联入口。只有灯具（且未绑定灯组范围）时显示，
-                             显隐与文案由 `light-range-editor.ts` 按当前选中件切。 -->
+                        <!--
+                          单件灯具的柔光范围内联入口。只有灯具（且未绑定灯组范围）时显示，
+                          显隐与文案由 `light-range-editor.ts` 按当前选中件切。
+                        -->
                         <div id="drawing-fixture-lighting" class="drawing-fixture-lighting" hidden>
                             <span id="drawing-fixture-range-status"></span>
                             <button id="edit-drawing-fixture-range" type="button"
@@ -1949,9 +1959,11 @@ onBeforeUnmount(() => {
                             </fieldset>
                         </div>
                     </section>
-                    <!-- 0.8.9 地面分区：选中一块地面后换铺面 / 调深浅 / 切分。
-                         整组隐藏（`hidden`）由绘制页在「地面分割」工具下按选区显隐，
-                         因此这里的标记必须始终存在（boot 依赖固定 id 绑定元素）。 -->
+                    <!--
+                      地面分区：选中一块地面后换铺面 / 调深浅 / 切分。
+                      整组隐藏（`hidden`）由绘制页在「地面分割」工具下按选区显隐，
+                      因此这里的标记必须始终存在（boot 依赖固定 id 绑定元素）。
+                    -->
                     <section id="floor-region-inspector" class="inspector-section floor-region-inspector" hidden
                         aria-labelledby="floor-region-title">
                         <header class="selection-heading">
@@ -1965,8 +1977,6 @@ onBeforeUnmount(() => {
                                     <button type="button" data-floor-finish="wood" aria-pressed="false" title="木地板">木地板</button>
                                     <button type="button" data-floor-finish="tile" aria-pressed="false" title="瓷砖">瓷砖</button>
                                 </div>
-                                <!-- 0.9.0：深浅改为**数字步进**（−20…+20），不再用滑条 + 读数。
-                                     文案改为「深浅同步本层同类铺面，0 为默认」并与区间说明分开。 -->
                                 <div class="floor-region-tone" data-floor-tone-fields hidden>
                                     <label for="floor-tone-input">深浅</label>
                                     <input id="floor-tone-input" type="number" value="0" step="1" min="-20" max="20"
@@ -1980,9 +1990,11 @@ onBeforeUnmount(() => {
                                 <button type="button" data-floor-region-remove>移除分区</button>
                             </div>
                         </div>
-                        <!-- 地暖盘管显示（0.8.9）：跟着**楼层**走，不受当前选中哪一块影响，
-                             所以放在 `data-floor-region-actions` 之外（未选中分区时也能改）。
-                             勾上后按分区自动铺蛇形盘管；没有分区时不显示。 -->
+                        <!--
+                          地暖盘管显示：跟着**楼层**走，不受当前选中哪一块影响，
+                          所以放在 `data-floor-region-actions` 之外（未选中分区时也能改）。
+                          勾上后按分区自动铺蛇形盘管；没有分区时不显示。
+                        -->
                         <label class="floor-region-underfloor">
                             <input type="checkbox" id="floor-underfloor-heating"> 显示本层地暖盘管
                         </label>

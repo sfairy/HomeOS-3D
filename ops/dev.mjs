@@ -168,9 +168,6 @@ function ensureVenv() {
       installRequirements()
       return VENV_PYTHON
     }
-    // 版本不够才重建。venv 本身是可再生缓存，但里面可能有手装包（基于 --debug 的 debugpy
-    // 由 ensureDebugpy 会补），所以只在「解释器本身不合规」时删 —— 这是新旧版本混用
-    // 唯一能被自动发现并纠正的时机：目录和依赖都齐全，只有版本不对。
     const text = venvVersion ? venvVersion.join('.') : '版本未知'
     console.log(`共享 venv 的 Python ${text} 低于要求的 ${MIN_PYTHON_TEXT}，正在重建…`)
     fs.rmSync(VENV_DIR, { recursive: true, force: true })
@@ -568,13 +565,6 @@ async function ensurePortsAvailable({ frontend, debug }) {
   process.exit(1)
 }
 
-/**
- * 探出本机对外的局域网 IPv4 地址；拿不到时返回空串。
- *
- * 不能用 UDP `connect()` 后读 `socket.address()`：Node/Bun 的 dgram 不做 Python
- * `getsockname()` 那种按路由选口的行为，未显式 bind 时会回 `0.0.0.0`（打印出来的
- * 局域网地址就成了不可用的 `http://0.0.0.0:8801/`）。改为枚举网卡，优先常见内网段。
- */
 function primaryLanAddress() {
   const candidates = []
   let interfaces
@@ -827,9 +817,6 @@ async function main() {
   }
 
   let exitCode = 0
-  // **立即**挂 exit 监听。原先要等 20 秒就绪探测 + 写 serving 标记之后才挂：
-  // 后端起不来（或起一半就崩）时 'exit' 早已发出，监听器永远不会触发，
-  // `bun run dev` 以 0 退出 —— 用退出码判断成败的脚本 / 监督器会以为一切正常。
   for (const child of children) {
     child.on('exit', (code, signal) => {
       if (signal) return

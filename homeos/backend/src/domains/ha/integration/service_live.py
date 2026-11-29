@@ -432,9 +432,6 @@ class HALiveMixin(HAConnectorHost):
                     # 能抛出来的是注册表落库 —— 下一轮周期对账会把它补回来。
                     LOGGER.warning("HA 实时事件分派失败，已跳过", exc_info=True)
                 if decoder is not None and decoder.needs_resync:
-                    # 增量基线缺失：先按实体定向补齐（只重拉那几个实体），补齐失败才退化成
-                    # 一次全量对账。旧实现只排对账且**不修解码器基线**，于是同一实体每来
-                    # 一条变更就再触发一次全量同步（`_live_seed` 只在新解码器上生效）。
                     decoder.needs_resync = False
                     missing = decoder.take_missing_baseline()
                     if missing:
@@ -453,9 +450,6 @@ class HALiveMixin(HAConnectorHost):
                     reconcile_at = time.monotonic() + self.settings.ha_reconcile_interval_seconds
         finally:
             self._connected = False
-            # 收尾的每一步都必须独立兜底。旧实现是一串裸 await：``events.aclose()``
-            # 里的 flush 失败一次，后面的 ``_notify_connection`` 与 ``websocket.close()``
-            # 就全部被跳过 —— 表现为「HA 掉线不广播 + socket 泄漏」，而重连仍在继续。
             cancelled = False
             try:
                 await self._stop_handshake_capture(capture_task)
@@ -502,12 +496,6 @@ class HALiveMixin(HAConnectorHost):
     async def _subscribe_compressed_stream(
         self, client, websocket, registry_event_types: tuple[str, ...]
     ) -> tuple[list[Any], bool, bool]:
-        """建立压缩状态流订阅；返回 ``(订阅期缓冲帧, 是否压缩流, 是否影子订阅)``。
-
-        ``subscribe_entities`` 只承载状态流，注册表变更仍需单独订阅；旧版 HA（< 2023.3）
-        或反代拦截该 WS 命令时降级回 ``state_changed`` 全量事件 —— 绝不能让连接因为
-        「省带宽的优化」而起不来。
-        """
         buffered_events = await client.subscribe_events(
             websocket,
             registry_event_types,
@@ -985,10 +973,6 @@ class HALiveMixin(HAConnectorHost):
         self._enqueue_registry_event(str(event_type), event_data)
 
     async def _emit_registry_event(self, event_type: str, event_data: dict[str, Any]) -> None:
-        """把 HA 注册表变更转成进程内事件（``ha.<kind>_registry_updated``）。
-
-        此前只有订阅方（区域索引、语音快路径）而没有发布方，缓存永不失效。
-        """
         event_name = _REGISTRY_EVENT_NAMES.get(event_type)
         bus = getattr(self, "_event_bus", None)
         if event_name is None or bus is None:

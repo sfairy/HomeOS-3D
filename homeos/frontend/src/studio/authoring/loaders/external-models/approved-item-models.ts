@@ -15,7 +15,7 @@ type ApprovedItemMeta = {
   assetVersion?: string
 }
 
-/** 0.7.9 参考模型批的版本键（与 `MODEL_ASSET_CACHE_KEYS.reference` 同值）。 */
+/** 参考模型批的版本键（与 `MODEL_ASSET_CACHE_KEYS.reference` 同值）。 */
 const REFERENCE_ASSET_VERSION = '20261020-reference-v1'
 
 /** Palette + placement defaults for newly approved item types. */
@@ -438,7 +438,7 @@ const APPROVED_ITEM_META: Record<string, ApprovedItemMeta> = {
     elevation: 1.6,
   },
 
-  /* ── 0.7.9 参考模型批（`20261020-reference-v1`） ─────────────────── */
+  /* ── 参考模型批（`20261020-reference-v1`） ────────────────────── */
   'loft-bed-circle': {
     label: '圆孔高架床',
     glyph: '▤',
@@ -476,12 +476,12 @@ const APPROVED_ITEM_META: Record<string, ApprovedItemMeta> = {
     assetVersion: REFERENCE_ASSET_VERSION,
   },
 
-  /* ── 0.8.0 批（窄高置物柜） ─────────────────────────────────────── */
+  /* ── 批（窄高置物柜） ────────────────────────────────────────── */
   'slim-recessed-cabinet': {
     label: '窄高置物柜',
     glyph: '▤',
     // 资源库里它挂在「玄关」组（`data-library-group="entry"`），筛选标签却是 dining；
-    // 这个错位是 0.8.0 发布产物的真实状态，照搬，别「修正」。
+    // 这个错位是发布产物的真实状态，照搬，别「修正」。
     subcategory: 'dining',
     size: [0.66, 2.6, 0.4],
     small: '独立模型',
@@ -507,7 +507,7 @@ const APPROVED_ITEM_VARIANTS_META: Record<string, ApprovedItemMeta> = {
     assetVersion: REFERENCE_ASSET_VERSION,
   },
   /**
-   * 0.8.0 柜体上下两节变体：由 `cabinetSections === "two-section"` 选中，
+   * 柜体上下两节变体：由 `cabinetSections === "two-section"` 选中，
    * 尺寸与整门版一致（换的是门板分缝，不是外包围盒）。
    */
   'wardrobe-two-section': {
@@ -536,7 +536,7 @@ function createApprovedAssetDescriptor(
   assetVersion: string = MODEL_ASSET_CACHE_KEYS.approved,
 ) {
   // approved 批的 URL 带版本键：GLB 定稿后按批次固定键，用于控制缓存失效。
-  // 0.7.9 参考批（`20261020-reference-v1`）单独带键，旧键的缓存不会串到新字节上。
+  // 参考批（`20261020-reference-v1`）单独带键，旧键的缓存不会串到新字节上。
   return Object.freeze({
     url: withModelAssetCacheKey(modelAssetUrl(assetId, 'lite'), assetVersion),
     fallbackUrl: withModelAssetCacheKey(modelAssetUrl(assetId, 'full'), assetVersion),

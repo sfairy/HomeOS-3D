@@ -1,11 +1,5 @@
 """室内环境监测：霉菌风险（按房间湿度）与 IAQ 阈值。
 
-## 之前是什么状况
-
-``iaq`` 分区只有 ``moldAlertCooldownMin``，而通知端挂了 ``env.moldRisk`` /
-``env.iaqThreshold`` 两个处理器、语音矩阵里也有 ``envMoldRisk`` 开关 —— **没有检测器**。
-「霉菌风险」在界面上是已配置状态，永远不会触发。
-
 ## 判据
 
 - **霉菌**：同一房间内**最湿的那个测点**持续 ≥ ``moldHumidityThreshold``（默认 65%）
@@ -193,7 +187,6 @@ class IaqMonitor(MonitorEmitMixin, PeriodicMonitor):
             },
         )
 
-    # ---- IAQ ----
     def _check_iaq(self, entities: list[dict[str, Any]], cfg: dict[str, Any]) -> None:
         for entity in entities:
             pm25 = pm25_reading(entity)

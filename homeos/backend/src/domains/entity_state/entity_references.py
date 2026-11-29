@@ -205,7 +205,7 @@ def path_looks_like_action(path: str) -> bool:
 _ENTITY_FIELD_KEYS = ("entity_id", "entityId", "entityIds", "entity_ids", "id", "target")
 
 #: 摘引用时整条删除的「主键字段」。**绝不写空串**：空串在下游会被当成通配符，
-#: 曾经让「删掉前门锁之后，任意一把锁解锁都激活回家模式」。
+#: 会让「删掉前门锁之后，任意一把锁解锁都激活回家模式」。
 _ENTITY_PRIMARY_KEY_FIELDS = ("entity_id", "entityId", "id")
 
 
@@ -344,11 +344,6 @@ def _push_reference(
     entity_id: str,
     reference: EntityReference,
 ) -> None:
-    """把引用挂到 ``entity_id`` 的桶里（去重是 **O(1)**：键算一次、集合查一次）。
-
-    每插一条都遍历整桶并重拼 f-string 来比较，桶大时是 O(n²)。改为「算一次键 + 集合」
-    后，插入与去重共用 :func:`_reference_key`。
-    """
     key = f"{entity_id}\x00{_reference_key(reference)}"
     if key in seen_keys:
         return
@@ -357,16 +352,6 @@ def _push_reference(
 
 
 def _collect_first_paths(node: Any, first_paths: dict[str, str], path: str = "") -> None:
-    """**一次遍历**记录每个「含点的字符串」首次出现的路径。
-
-    与 ``collect_entity_paths(node, entity_id)`` 的前序一致（同为 dict 插入序 / list 下标序），
-    因此 ``first_paths[id]`` 就等价于原来那次调用返回的 ``paths[0]`` —— 只是把「每个实体各
-    走一遍整棵树」变成「整棵树只走一遍」。
-
-    家庭模式索引此前是 O(引用数 × 配置体积)：一份 60 个实体的模式配置要遍历 120 次，
-    实测 43ms；改成一次遍历后是 O(配置体积)。顺带取代了只用来收集 id 的
-    ``_collect_referenced_ids``（两者遍历规则一致，见上一段）。
-    """
     if node is None:
         return
     if isinstance(node, str):
@@ -446,8 +431,6 @@ def _index_home_modes(
     for home_mode_row in home_mode_rows:
         config_obj = safe_parse_json(home_mode_row.get("config"))
         trigger_obj = safe_parse_json(home_mode_row.get("triggers"))
-        # 一次遍历拿齐两份 JSON 里每个被引用实体的「首次命中路径」，
-        # 取代原先「每个实体各遍历整棵树两遍」的 O(引用数 × 配置体积) 做法。
         config_paths: dict[str, str] = {}
         trigger_paths: dict[str, str] = {}
         _collect_first_paths(config_obj, config_paths)

@@ -1,5 +1,5 @@
 /*
- * 编辑器画布「手写欢迎」叠层（0.8.8 的 `.editor-canvas-welcome*`）。
+ * 编辑器画布「手写欢迎」叠层（`.editor-canvas-welcome*`）。
  *
  * 叠层挂在 `.workspace` 里、铺满工作区，`background: inherit` 让它继承工作区的底色与
  * 网格纹理 —— 淡出时不会有色块跳变。`#editor-canvas[hidden]` 时整块不参与布局

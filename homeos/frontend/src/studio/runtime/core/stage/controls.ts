@@ -221,7 +221,7 @@ export function collectClimateBindingsCore(deps: StageControlsDeps) {
         isFanBinding && (climateModel?.type === 'ceiling-fan' || climateSourceEntry.visualMode === 'ceiling')
     return {
       ...climateSourceEntry,
-      /** 0.8.0 里排气扇与落地扇共用 `pedestalFan`（面板的风扇外形分支），`exhaustFan` 再细分。 */
+      /** 里排气扇与落地扇共用 `pedestalFan`（面板的风扇外形分支），`exhaustFan` 再细分。 */
       pedestalFan: isFanBinding || isExhaustBinding,
       exhaustFan: isExhaustBinding,
       ceilingFan: isCeilingFan,

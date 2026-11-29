@@ -78,7 +78,6 @@ const showRecommend = computed(() => {
 
 const showGaps = computed(() => (props.gapItems?.length || 0) > 0)
 
-/** 缺口项若已指向当前绑定子页，改为纯文本（避免自链） */
 function gapNavTo(gap) {
   const to = gap?.route
   if (!to || isDeepLinkCurrent(to, route)) return ''

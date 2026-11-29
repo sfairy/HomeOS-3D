@@ -1,11 +1,3 @@
-/**
- * 物品类型目录：类型 → 名称/字形/尺寸/离地/颜色的唯一真源。
- *
- * 曾按族拆成 4 个数据分片（furniture / kitchen-bath / decor-light / garden），
- * 但它们都是同一张表的不同切片 —— 「一个职责一个文件」下应是一份数据表。
- * 各族的边界由文件内的 `// ── 分区 ──` 注释保留。
- */
-
 import { DEFAULT_STRIP_AXIS, DEFAULT_PILLAR_AXIS, DEFAULT_PILLAR_SHAPE } from './studio-item-posture'
 import { COLLECTION_ITEM_CATALOG, COLLECTION_ITEM_CATALOG_APPLIANCE_TYPES } from './collection-item-catalog'
 
@@ -18,10 +10,10 @@ import { COLLECTION_ITEM_CATALOG, COLLECTION_ITEM_CATALOG_APPLIANCE_TYPES } from
  * `类型 → 名称` 映射，与键顺序无关）。
  */
 export const decorLightCatalog = {
-  // 0.8.9：用户上传的静态 GLB 装饰（「我的装饰」）。尺寸只是新建时的默认占位，
+  // 用户上传的静态 GLB 装饰（「自定义」分类）。尺寸只是新建时的默认占位，
   // 真实包围盒由模型加载后按 `width/depth/height` 写入；`assetId` 指向模型库条目。
   'user-decoration': {
-    name: '我的装饰',
+    name: '自定义',
     glyph: '◈',
     // 尺寸只是新建时的占位：真实包围盒由模型加载后写回。
     // 不给 `color`：这个类型永远渲染 GLB，不走「纯色盒子」分支；
@@ -281,7 +273,7 @@ export const furnitureCatalog = {
     height: 0.94,
     color: '#7d8799',
   },
-  /** 0.9.0 新增：榻榻米（2.00 × 2.10m 台垫，高 0.36）。 */
+  /** 榻榻米（2.00 × 2.10m 台垫，高 0.36）。 */
   tatami: {
     name: '榻榻米',
     glyph: '▤',
@@ -501,9 +493,6 @@ export const furnitureCatalog = {
   coffeetable: {
     name: '组合茶几',
     glyph: '▭',
-    // 与 `coffeetable{,-lite}.glb` 的实际包围盒一致（1.90 × 0.50 × 1.05）：
-    // 早先注册表被改成 1.70×1.25 去迁就一版换了造型的模型，模型恢复后要同步回来，
-    // 否则 2D 平面图的占位框会比 3D 里的桌子窄 0.2m。
     width: 1.9,
     depth: 1.05,
     height: 0.5,
@@ -639,9 +628,9 @@ export const furnitureCatalog = {
     height: 0.82,
     color: '#9a806c',
     /**
-     * 吊柜不落地：几何原已在 2026-11 重定基到 `y=0`，挂高改由这里给默认值。之前是把 1.3775m 烘进 GLB 几何里，导致「离地」字段
-     * 对它是**偏移量**而不是绝对高度（`elevation=0` 时柜子已经在 1.38m），
-     * 与其余 34 个挂墙件的语义不一致。
+     * 吊柜不落地：几何已重定基到 `y=0`，挂高由这里给默认值。
+     * 别把挂高烘进 GLB 几何：那样「离地」字段对它是**偏移量**而不是绝对高度
+     * （`elevation=0` 时柜子已经在 1.38m），与其余 34 个挂墙件的语义不一致。
      */
     elevation: 1.3775,
   },

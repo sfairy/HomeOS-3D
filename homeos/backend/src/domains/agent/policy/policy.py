@@ -233,8 +233,6 @@ class AgentPolicyService:
                 if "targetDomains" in payload
                 else parse_json_array(row.target_domains)
             )
-            # 未显式传 enabled 时按「保持当前状态」判定：旧实现恒为 True，
-            # 于是编辑一条已停用的家规也会被当成「启用」而触发冲突拦截。
             enabled = payload.get("enabled") is not False if "enabled" in payload else bool(row.enabled)
             if enabled and not force_override:
                 conflict = self._conflict_result(session, rule_id, area_id, domains)
@@ -432,10 +430,6 @@ def actor_label(actor: Any) -> str:
 
 
 def touch_editor(row: Any, actor: Any) -> None:
-    """写 ``updatedBy`` + ``updatedAt``：只做审计展示，不参与权限判定。
-
-    未传操作者（LLM 工具 / 系统调用）时保留原值，避免把「系统"改成"最后编辑人」。
-    """
     if actor is not None:
         row.updated_by = _json_dump(actor_snapshot(actor))
     row.updated_at = datetime.now(UTC)

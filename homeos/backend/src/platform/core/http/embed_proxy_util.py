@@ -379,13 +379,13 @@ def rewrite_embed_root_relative_asset_paths(content: str, proxy_root: str) -> st
 
     `@import` 必须单独处理：它的路径**不一定带扩展名**常见的写法有三种 ——
 
-        @import "/x.css";      ← 带引号且带扩展名，下面的通用规则已覆盖
-        @import url(/x.css);   ← url() 无引号，`url(` 规则已覆盖
-        @import"/x.css";       ← 引号紧贴 @import（压缩产物常见），通用规则要求引号前是
+        @import "/x.css"; ← 带引号且带扩展名，下面的通用规则已覆盖
+        @import url(/x.css); ← url 无引号，`url(` 规则已覆盖
+        @import"/x.css"; ← 引号紧贴 @import（压缩产物常见），通用规则要求引号前是
                                   `=`/`(`/`,` 之类，这条会漏
 
     漏掉的后果不是「样式略旧」而是**整个内嵌页掉样式**：`@import` 未改写的绝对路径会指向
-    HomeOS 自己的 `/x.css`，直接 404。0.8.7 把上游正则从 `(@import\\s+["'])` 放宽成
+    HomeOS 自己的 `/x.css`，直接 404。把上游正则从 `(@import\\s+["'])` 放宽成
     `(@import\\s*["'])` 正是为了这一条。
     """
 

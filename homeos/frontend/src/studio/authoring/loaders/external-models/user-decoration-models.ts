@@ -1,5 +1,5 @@
 /**
- * 用户装饰模型的**动态注册表**（0.8.9「我的装饰」的渲染侧）。
+ * 用户装饰模型的**动态注册表**（「自定义」的渲染侧）。
  *
  * 为什么需要这一层：外部模型管理器（`studio-external-models.ts`）只会按**类型名**去
  * `ALL_ITEM_MODELS` 里查静态描述符 —— 那是随包发布的固定清单。用户上传的 GLB
@@ -165,7 +165,7 @@ export function unregisterUserDecorationModel(assetId: string): void {
 export function modelKeyForDecorationItem(item: {
   type?: string
   assetId?: unknown
-  /** 0.8.9 上游的键名（`model:<hex32>`）；与 `assetId` 任读其一。 */
+  /** 上游的键名（`model:<hex32>`）；与 `assetId` 任读其一。 */
   modelAssetId?: unknown
   width?: unknown
   height?: unknown
@@ -195,23 +195,13 @@ export function resetUserDecorationModelsForTest(): void {
   stageContext.projectId = ''
 }
 
-/**
- * 放置用户装饰时写进物件记录的字段。
- *
- * 抽成函数而不是在两条放置路径里各写一份字面量：**此前拖拽那条写死了
- * `name: '我的装饰'`**，于是画布上点开任何一件装饰，属性面板标题都是
- * 「我的装饰」，用户无法确认自己选的是哪一个 —— 而点击放置那条是对的，
- * 两条路径不一致导致「有时对有时不对」。
- *
- * `name` 优先取库里的真实名（库加载时登记），未登记才回落到目录名。
- */
 export function decorationPlacementFields(assetId: string, explicitName?: unknown): Record<string, unknown> {
   const key = assetId.replace(/^model:/i, '').toLowerCase()
   // 显式名字优先（点击路径手上就有库记录），其次查登记表，最后回落目录名。
   const givenName = typeof explicitName === 'string' ? explicitName.trim() : ''
   return {
     assetId: key,
-    name: givenName || decorationModelName(key) || '我的装饰',
+    name: givenName || decorationModelName(key) || '自定义',
     modelScale: 1,
   }
 }

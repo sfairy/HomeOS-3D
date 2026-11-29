@@ -36,7 +36,7 @@ CONTEXT_KEYS = frozenset(
         "userAgent",
         "durationMs",
         "componentId",
-        # 0.8.7 新增：请求关联、对象名、模型/事件类型、性能与存储状态。
+        # 请求关联、对象名、模型/事件类型、性能与存储状态。
         "hint",
         "reason",
         "reasonCode",
@@ -73,9 +73,9 @@ CONTEXT_KEYS = frozenset(
         "parameterFields",
         "persistenceState",
         "retryAfterSeconds",
-        # 0.8.7：控件操作的状态来源（本地下发 / 实时状态同步）。
+        # 控件操作的状态来源（本地下发 / 实时状态同步）。
         "state_source",
-        # 0.8.7：授权事件的中文原因与稳定诊断代码。
+        # 授权事件的中文原因与稳定诊断代码。
         "chinese_reason",
         "diagnostic_code",
     }
@@ -607,12 +607,6 @@ class GlobalLogStore:
         limit: int | None = 500,
         offset: int = 0,
     ) -> tuple[list[dict[str, Any]], list[str]]:
-        """一次读取同时返回过滤结果与分类清单。
-
-        ``/logs`` 页面两者都要：旧实现先 ``list_events(limit=None)`` 再
-        ``list_events(limit=None)`` 取分类 —— 每个请求两次全量 JSONL 解析 + 两次加锁，
-        而写线程也用同一把锁。
-        """
         with self._lock:
             events = self._read_events()
         categories = sorted({str(item.get("category") or "") for item in events if item.get("category")})

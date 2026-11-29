@@ -8,7 +8,7 @@ import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/place
 import { cachePanelRatios } from './workspace'
 
 /**
- * 平面画布的 2D 上下文（0.8.9 起从 `boot.ts` 切出）。
+ * 平面画布的 2D 上下文（从 `boot.ts` 切出）。
  *
  * 嵌入舞台可能只挂一个隐藏 stub，缺节点时用离屏 canvas —— 否则 `bootStudio` 会在
  * 同步阶段抛异常，表现为「永不出图且没有报错」。
@@ -183,7 +183,7 @@ export function commitWallOpacity(runtime: StudioAppRuntime) {
 }
 
 /**
- * 把舞台上下文写入用户装饰的模型登记表（0.8.9）。
+ * 把舞台上下文写入用户装饰的模型登记表。
  *
  * 嵌入舞台时用户装饰必须走**场景内**的模型 URL：编辑器那条 `/studio3d/models/{id}`
  * 只判登录，而舞台只该拿到「这份户型真的引用的」模型。不设置的实际表现是
@@ -197,7 +197,7 @@ export function applyUserDecorationStageContext(isStage: boolean): void {
 }
 
 /**
- * 「我的装饰」放进户型（0.8.9）。
+ * 「自定义」放进户型。
  *
  * 从 `boot.ts` 切出来：该文件在 studio split 预算（4200 行）上，而这段是封闭的一小块
  * （注册模型 URL → 在视图中心建物品 → 用占位尺寸）。依赖以显式参数传入、不回头读
@@ -219,7 +219,7 @@ export type UserDecorationPlacementDeps = {
 }
 
 /**
- * 把一件「我的装饰」放进户型中心。
+ * 把一件「自定义」放进户型中心。
  *
  * 三步顺序不能变：
  * 1. **先注册模型 URL**（`model:<assetId>`）—— 建场景时靠它把 `user-decoration`
@@ -248,22 +248,6 @@ export function placeUserDecorationAtViewCenter(
     extraFields: decorationPlacementFields(model.assetId, model.name),
   })
 }
-
-/**
- * 属性面板里的「贴合台面」动作（0.8.7 `#item-place-surface`）。
- *
- * 单独成模块而不是写在 `boot.ts` 里：`boot.ts` 有 4200 行的拆分预算，
- * 而这段逻辑需要一圈引擎依赖 —— 塞回去会把预算顶破，摊平又会变成一串裸调用。
- *
- * 与 0.8.7 逐条对齐的三处口径（早期实现三处都偏了）：
- * 1. **显式吸附**：上游 `h0(item, state, { explicit: true })` 会跳过「吸附」总开关与
- *    `snapSurfaces` 设置。用户关掉吸附是不想要「拖到哪都自动吸」，不是禁止主动贴台面；
- *    之前复用拖动路径导致「关了吸附 → 点按钮毫无反应」。
- * 2. **位置没变就什么都不做**：上游先比 `elevation`，相等直接 `return`。之前无条件
- *    `applyPlacementChange + markDocumentDirty`，于是「已经在台面上」也会把文档标脏。
- * 3. **只有找不到台面才提示**：之前用「几何校验失败」当代理信号，而无台面时几何根本没变、
- *    校验必然通过，于是提示永远不弹、用户只看到一颗没反应的按钮。
- */
 
 /** 引擎依赖签名：这些绑定在 boot 里都是 `(...args) => impl(runtime, ...args)` 形态。 */
 type EngineCall = (...args: unknown[]) => unknown
@@ -296,7 +280,7 @@ function isModelLoading(deps: PlaceSurfaceDeps): boolean {
   return Boolean(loadState && ((loadState.pending ?? 0) > 0 || (loadState.queued ?? 0) > 0))
 }
 
-/** 可贴台面（0.8.7 `Rt()`）：隐藏的物件没有可点的支撑面，锁定的物件拒绝改几何。 */
+/** 可贴台面（`Rt`）：隐藏的物件没有可点的支撑面，锁定的物件拒绝改几何。 */
 function isPlaceable(deps: PlaceSurfaceDeps, itemId: string): boolean {
   return !isPlacedItemHidden(deps.appCtx, itemId) && !isPlacedItemLocked(deps.appCtx, itemId)
 }
@@ -336,7 +320,7 @@ export function placeSelectedItemOnSurface(deps: PlaceSurfaceDeps): void {
     return
   }
   if (Math.abs(nextElevation - previousElevation) < ELEVATION_EPSILON) {
-    // 已经在台面上：不记历史、不标脏、不提示（0.8.7 同）。
+    // 已经在台面上：不记历史、不标脏、不提示（同上）。
     item.elevation = previousElevation
     return
   }

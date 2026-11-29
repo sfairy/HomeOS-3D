@@ -11,7 +11,6 @@ import type { UILayoutConfig } from '@/kernel/layout-config'
 /** localStorage 中草稿 key 的前缀。 */
 const DRAFT_PREFIX = 'homeos_layout_draft'
 
-/** createLayoutDraftState 的依赖注入参数 */
 interface LayoutDraftStateDeps {
   /** 布局配置对象（响应式） */
   layoutConfig: UILayoutConfig

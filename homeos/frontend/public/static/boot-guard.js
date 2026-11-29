@@ -1,20 +1,3 @@
-/*
- * HomeOS 启动覆盖层控制（经典脚本，非 module）。
- *
- * 背景：SPA 外壳的 `<div id="app">` 是空的，整站渲染依赖入口 chunk + 路由。有两类失败会
- * 让用户看到**纯空白 + Console 零报错**，以前完全没有出口：
- *
- *   1. 入口资源加载失败：构建重建导致哈希被替换、浏览器/SW 缓存了旧外壳、
- *      或 `vite build` 清空 outDir 的窗口期 —— 没有任何 JS 可执行，自然也没有报错。
- *   2. 路由长时间不渲染：`router.beforeEach` 在后端不可达时会走
- *      `withBackendBootRetry`（40 次 × 3s ≈ 2 分钟），期间导航一直 pending、
- *      RouterView 渲染为空 —— 有 JS 在跑，但控制台同样一片干净。
- *
- * 覆盖层因此**放在 `#app` 之外**（放在内部会被 Vue 挂载时清空，恰好丢掉最需要提示的场景），
- * 并且从 HTML 静态可见、无需 JS 即可呈现，JS 只负责「就绪后隐藏」与「超时/失败后升级提示」。
- *
- * 就绪信号：应用在首个路由成功解析后置 `<html data-homeos-ready="1">`（见 src/main.ts）。
- */
 (function () {
   'use strict'
 
@@ -576,9 +559,6 @@
   }
 
   function recoverOrReport(reasonText) {
-    // 启动期：入口 chunk 404 → 清 SW/缓存后自愈重载。
-    // 已就绪后仍可能命中：dev 下 dist 重建砍掉旧 hash，或 SW 曾缓存生产外壳，
-    // StudioView / 动态 import 会 Failed to fetch …/static/assets/<old>.js —— 同样走一次自愈。
     var now = Date.now()
     var budget = readReloadBudget(now)
     if (budget.count < RELOAD_MAX_IN_WINDOW) {
@@ -632,7 +612,6 @@
     }
   })
 
-  // 覆盖层改为延迟揭示，避免快路径冷开闪「正在连接」。
   if (document.body) armDeferredOverlay()
   else document.addEventListener('DOMContentLoaded', armDeferredOverlay)
 
@@ -701,7 +680,6 @@
       schedulePoll(POLL_INTERVAL_MS)
       return
     }
-    // 宽限期后仍无可见内容：不要隐藏覆盖层（隐藏了就是黑屏），改为把现场信息摆出来。
     escalate('界面已就绪但未渲染出内容', '请把以下信息反馈给开发：' + domDiagnostics())
     schedulePoll(ESCALATED_POLL_INTERVAL_MS)
   }

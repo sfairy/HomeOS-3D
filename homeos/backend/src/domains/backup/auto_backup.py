@@ -42,11 +42,6 @@ DEFAULT_BACKUP_MIN_FREE_RATIO = 0.10
 
 
 def resolve_auto_backup_retain_days(configured: Any) -> int:
-    """``ops.autoBackupRetainDays`` 的生效值：缺省/非法/<1 时回退 env 或 7。
-
-    保留天数 <1 在旧实现里等于「不清理」，长期运行必然涨盘；这里把它收敛成
-    「至少保留最近 7 天」，需要保留更久时用 ``HOMEOS_AUTO_BACKUP_RETAIN_DAYS``。
-    """
     if isinstance(configured, (int, float)) and not isinstance(configured, bool) and configured >= 1:
         return int(configured)
     raw = os.environ.get(AUTO_BACKUP_RETAIN_ENV, "").strip()

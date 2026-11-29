@@ -17,7 +17,7 @@ type Interaction3dHostElement = HTMLElement & {
   /** 内容更新：组件定义或宿主文档变化时调用。 */
   updateInteraction3d?: (nextComponent: any, contentDocument: any) => void
   /**
-   * 3D 画面是否「已挂载但尚未呈现」（0.8.8 `editor-canvas-welcome.js` 的探针）。
+   * 3D 画面是否「已挂载但尚未呈现」（`editor-canvas-welcome.js` 的探针）。
    * 编辑器欢迎叠层据此决定是否继续等这一块 3D 出画面。
    */
   isInteraction3dPresentationPending?: () => boolean
@@ -254,9 +254,6 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         ;(pendingElement.className = 'i3d-access-pending'),
           pendingElement.setAttribute('role', 'status'),
           pendingElement.setAttribute('aria-label', accessState.message || '正在准备 3D 户型'),
-          // 旧实现只写了 aria-label：可视区域完全空白，授权校验失败/超时/暂停时用户只看到
-          // 一块透明区域，既不知道在等什么，也分不清是网络、授权还是 WebView 的问题。
-          // 把状态原话写进占位层，异常时这行字就是现场唯一线索（也顺带可被肉眼取证）。
           (pendingElement.textContent = accessState.message || '正在准备 3D 户型…'),
           syncInteraction3dUiScale(hostElement),
           hostElement.replaceChildren(pendingElement)
@@ -323,7 +320,6 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
           component: component,
           context: options,
           onPresented: () => {
-            // 画面就绪：欢迎叠层据此收尾（此前一直是 pending）。
             ;(isPresented = true), focusLayout.refresh(), options.editable && emitEditorViewEvent(component.id)
           },
           onLoadError: (loadError: any) => {

@@ -1,16 +1,5 @@
 import { createUiIcon } from './ui'
 
-/**
- * 摄像头音频（0.8.7）：弹窗**默认静音**，视频流确实带音轨时才允许手动开启。
- *
- * 为什么必须默认静音：浏览器只允许「用户手势之后」的自动播放带声音，弹窗是在状态推送里
- * 被创建的，抢在用户手势之外把 `muted` 改成 `false` 会被直接拒绝（表现为画面卡住）。
- *
- * 为什么要有「单一 owner」：普通弹窗 / 3D 弹窗 / 组合弹窗各挂一个 `<video>`，同一路
- * 摄像头在多个弹窗里同时出声会叠成回音。跨 iframe 用一个挂在顶层 window 上的 Symbol
- * 记录当前 owner，任一时刻只有一路出声。
- */
-
 const AUDIO_OWNER_KEY = Symbol.for('homeos.camera-audio-owner')
 /** 「有声」/「静音」两枚图标的 MDI 名（`createUiIcon` 会解析成遮罩）。 */
 const AUDIO_ICON_ON_NAME = 'volume-high'
@@ -378,7 +367,7 @@ function applyAudioButtonState(refs: AudioButtonRefs, state: CameraAudioState): 
 /**
  * 在弹窗上挂一个声音开关按钮。
  *
- * 位置由调用方给（`host`），样式类固定在 `renderer.css`（0.8.7 声音开关段）：
+ * 位置由调用方给（`host`），样式类固定在 `renderer.css`（声音开关段）：
  * `.hb-camera-audio-control` / `.hb-camera-audio-toggle` / `.hb-camera-audio-icon` /
  * `.hb-camera-audio-feedback`；状态由按钮上的 `data-audio-state` 驱动。
  */
@@ -397,7 +386,7 @@ export function mountCameraAudioButton({
   const button = documentNode.createElement('button')
   button.type = 'button'
   button.className = 'hb-camera-audio-toggle'
-  // 图标走统一 MDI 遮罩（0.8.6 的 `.hb-ui-icon`）：不再用「带 class 名的空 span」，
+  // 图标走统一 MDI 遮罩（`.hb-ui-icon`）：不再用「带 class 名的空 span」，
   // 否则一旦 CSS 缺一条规则，按钮里就会露出裸文本（`is-on` / `is-off`）。
   const onIcon = createUiIcon(documentNode, AUDIO_ICON_ON_NAME)
   onIcon.classList.add('hb-camera-audio-icon', 'is-on')
@@ -430,7 +419,7 @@ export function mountCameraAudioButton({
 }
 
 /**
- * 摄像头播放失败归因（0.8.7）。
+ * 摄像头播放失败归因。
  *
  * 现状：失败时只报一句「摄像头播放失败」，用户和维修者都不知道是**授权**、**网络**、
  * **编码**还是**地址过期**。四类原因的处置动作完全不同 —— 换编码要改 HA 出流，
@@ -569,7 +558,7 @@ function accessDenied(input: CameraDiagnosticInput): CameraDiagnostic {
   }
 }
 
-/** 授权状态限制（0.8.7）：重连、换浏览器都没用，必须先恢复授权。 */
+/** 授权状态限制：重连、换浏览器都没用，必须先恢复授权。 */
 function licenseRestricted(): CameraDiagnostic {
   return {
     code: 'CAMERA_LICENSE_RESTRICTED',
@@ -578,7 +567,7 @@ function licenseRestricted(): CameraDiagnostic {
   }
 }
 
-/** 清单格式异常（0.8.7）：上游把「服务返回的视频清单」与「网络读不到」分开报。 */
+/** 清单格式异常：上游把「服务返回的视频清单」与「网络读不到」分开报。 */
 function manifestUnparsable(): CameraDiagnostic {
   return {
     code: 'CAMERA_MANIFEST_UNPARSABLE',
@@ -637,14 +626,14 @@ export function cameraDiagnosticText(diagnostic: CameraDiagnostic): string {
 }
 
 /**
- * 摄像头「跟上直播」的手势式纠偏（0.8.7 修复：Go2 摄像头重新打开或断流恢复时连续跳帧追赶）。
+ * 摄像头「跟上直播」的手势式纠偏（修复：Go2 摄像头重新打开或断流恢复时连续跳帧追赶）。
  *
  * 与 MSE 传输内部的 `CATCHUP_LAG_SECONDS` 不是同一件事：
  *
  * - 传输层的追赶是**持续**的：每次 append 时若落后 > 3s 就把 `currentTime` 推近尾部。
- *   它解决「越播越慢」，但落下的是**连续几十次小跳**——观感是画面一顿一顿地快进。
+ * 它解决「越播越慢」，但落下的是**连续几十次小跳**——观感是画面一顿一顿地快进。
  * - 这里做的是**一次性**纠偏：重新打开弹窗 / 断流恢复的那一刻，如果积压超过阈值，
- *   直接 seek 到直播沿并短暂静音，把「追赶」压缩成**一次不可见的跳转**。
+ * 直接 seek 到直播沿并短暂静音，把「追赶」压缩成**一次不可见的跳转**。
  *
  * 为什么必须在恢复瞬间做而不是等传输层发现：`buffered.end` 在恢复时才突然前进一大截，
  * 等下一次 append 已经晚了 —— 那之前浏览器会先把积压缓冲播完，正是「连续跳帧」的来源。

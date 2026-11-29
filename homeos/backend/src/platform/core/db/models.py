@@ -386,14 +386,6 @@ class EventLog(LogBase):
     __table_args__ = (
         Index("event_logs_domain_createdAt_idx", "domain", "createdAt"),
         Index("event_logs_createdAt_idx", "createdAt"),
-        # 库级幂等：同一实体的同一时刻、同一变化只存一条。应用层只在**批内**去重，
-        # 跨批次重复投递（重试 / 上游 fan-out / 多进程）会永久留下重复行 ——
-        # 11-18→11-21 的 1200 万行重复就是这样滚出来的。写入侧配
-        # ``INSERT … ON CONFLICT DO NOTHING``，升级路径见 migrations.py 的 3 号迁移。
-        #
-        # 这条唯一索引的**前缀**恰好是 ``(entityId, createdAt)``：原先还单独有一条
-        # ``event_logs_entityId_createdAt_idx``，两者对同一个查询形状完全等价，等于每次
-        # 插入多维护一棵 B-tree、并占掉可观磁盘。8 号迁移负责在老库上把它删掉。
         Index(
             "event_logs_entity_created_diff_uq",
             "entityId",
@@ -413,17 +405,6 @@ class EventLog(LogBase):
 
 
 class EventLogStat(LogBase):
-    """事件日志的小时汇总（**报表唯一读取源**）。
-
-    为什么需要：``/events/stats`` 原先直接对原始行做 3 次 ``GROUP BY``，分桶键还是
-    ``substr(datetime(createdAt, '+480 minutes'), 1, 10)`` —— 索引列被函数包住，
-    只能把整个窗口物化再排序。实测 227 万行单次分组 0.4–0.6 秒，12M 行时是秒级到
-    十秒级，而报表只是要几个计数。
-
-    这里按「家庭时区的日/小时」预聚合，写入批次里增量 ``+1``；报表只读这张表。
-    **时区变更后需要重建**（``ops/scripts/rebuild-event-stats.py``），因为
-    ``bucketKey`` 存的是当地墙钟文本。
-    """
 
     __tablename__ = "event_log_stats_hourly"
     __table_args__ = (

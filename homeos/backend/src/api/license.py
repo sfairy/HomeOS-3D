@@ -88,7 +88,6 @@ async def get_availability(request: Request) -> dict[str, Any]:
 
 @router.post("/activate", dependencies=[Depends(rate_limit(5, 60.0))])
 async def activate(payload: ActivateDto, request: Request, user: CurrentUser) -> dict[str, Any]:
-    # 改为登录态激活：首装流程先注册/登录，再携带本机账号名激活（商店写入设备绑定）。
     require_same_origin_write(request)
     try:
         return await _service(request).activate(

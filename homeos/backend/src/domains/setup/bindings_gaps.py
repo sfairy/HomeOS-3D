@@ -202,7 +202,6 @@ def _append_env_sensor_gaps(
 def _append_hazard_scene_gap(
     gaps: list[dict[str, Any]], *, ha_config: dict[str, Any], pick
 ) -> None:
-    """紧急场景缺口（保持在环境房间之后追加，与原先顺序一致）。"""
     if not pick("hazardEmergencySceneId") and has_any_hazard_sensor_binding(ha_config):
         gaps.append(
             {

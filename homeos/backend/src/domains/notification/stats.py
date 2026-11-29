@@ -167,17 +167,6 @@ def build_notification_time_series_in_zone(
     time_zone: str | None,
     now_ms: int | None = None,
 ) -> list[dict[str, Any]]:
-    """按家庭时区构建完整时间序列（补齐空桶）。
-
-    ## 为什么不能在 SQL 里 ``substr(createdAt, 1, 13)``
-
-    ``created_at`` 落库是 **UTC** 文本，按它的前 13 位分桶等于把横轴画成 UTC：
-    东八区家庭 23:30 的通知会被放进 15:00 的桶里，日边界也落在本地 16:00，
-    与界面上所有其它时间（家庭时区）互相矛盾。``substr`` 也拿不到 DST / 半小时时区。
-
-    这里改为逐条取 ``created_at``、按家庭时区取整后聚合：窗口最大 720 小时、
-    通知表上限 1 万条，代价可接受（统计端点本身有 ``sharedFetch`` 去抖）。
-    """
     granularity = resolve_notification_time_granularity(window_hours)
     tz = _resolve_timezone(time_zone)
     reference = datetime.fromtimestamp((now_ms if now_ms is not None else _now_ms()) / 1000, tz=UTC)

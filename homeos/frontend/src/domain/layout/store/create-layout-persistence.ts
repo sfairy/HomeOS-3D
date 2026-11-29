@@ -100,7 +100,6 @@ interface LayoutPersistenceDeps {
   /** 布局配置对象 */
   layoutConfig: Record<string, unknown> /** 脏标志 ref */
   layoutDirty: Ref<boolean>
-  /** 当前激活方案 ID ref */
   activeProfileId: Ref<string>
   /** 配置是否已加载 ref */
   isConfigLoaded: Ref<boolean>
@@ -148,7 +147,7 @@ function normalizeDisplayBackdropUrl(raw: unknown): string | undefined {
 }
 
 /**
- * 归一化侧边栏页面背景（0.9.0）。
+ * 归一化侧边栏页面背景。
  *
  * 与主页面共用同一份模型（`kernel/widget/page-background`），这里直接转调，
  * 避免「布局配置一套区间、文档组件另一套区间」导致同一份背景在两侧显示不同。
@@ -318,7 +317,7 @@ export function createLayoutPersistence({
       lightOffBackgroundUrl:
         normalizeDisplayBackdropUrl(layout.lightOffBackgroundUrl) ?? getDefaultLayout().lightOffBackgroundUrl,
       rightPanelWidgets: sanitizePanelWidgets(layout.rightPanelWidgets),
-      // 0.8.9 侧边栏页面背景：缺失保持 undefined（旧观感），给了才归一化。
+      // 侧边栏页面背景：缺失保持 undefined（旧观感），给了才归一化。
       // `cloneLayoutForApi` 会深拷整个 config，归一化后的对象原样上行；旧后端宽表不丢键。
       ...sidebarBackgroundField(layout.sidebarBackground),
       securityEmergency: normalizeSecurityEmergency({
@@ -512,9 +511,6 @@ export function createLayoutPersistence({
     const promise = new Promise<void>((resolve, reject) => {
       loadConfigWaiters.push({ resolve, reject })
     })
-    // 重排定时器时必须保留已排队的等待者：旧实现只 clearTimeout，前一个调用的
-    // resolve/reject 随被清掉的回调一起消失，await loadConfig() 永远不 settle
-    // （切换方案后 200ms 内退出编辑模式 → 转圈不消失）。
     if (loadConfigDebounceTimer) clearTimeout(loadConfigDebounceTimer)
     loadConfigDebounceTimer = setTimeout(() => {
       loadConfigDebounceTimer = null
@@ -646,9 +642,6 @@ export function createLayoutPersistence({
             // 方案必然配对；但 await 期间用户可能切走方案，所以保存后的副作用必须再核对。
             const targetProfileId = activeProfileId.value
             const layout = cloneLayoutForApi(layoutConfig)
-            // 记下**这次真正发出去**的内容：保存期间用户继续改配置时，
-            // 那些改动不在本次请求体里，不能跟着把脏标记清掉（否则再也不会被保存，
-            // 刷新后回退）。旧实现只要后端回 200 就 layoutDirty=false，正是这个漏洞。
             const sentSignature = JSON.stringify(layout)
             // 乐观锁：带上读取时的版本；服务端发现已被别人改过会返回 409
             const expectedUpdatedAt = loadedUpdatedAt

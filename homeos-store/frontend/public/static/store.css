@@ -1063,11 +1063,6 @@
   color: var(--hb-accent-bright);
 }
 
-/* 整页场景壳的兜底定位（初始化页 / 后台登录屏）。
-   旧版这两页的 .hos-page 是 <body> 的直接子元素，`height: 100%` 有确定的父高；
-   迁到 SPA 之后中间多了一层 #app（高度 auto），百分比链断开、.hos-page 塌成 0 高，
-   叠上 overflow: hidden 整页就只剩背景色。这里按视口定位，与 #admin-login /
-   .hb-auth-stage 同口径。 */
 .hb-page-shell {
   position: fixed;
   inset: 0;
@@ -2318,8 +2313,6 @@ body.hb-maintenance-active .hb-site-footer {
     gap: 16px;
   }
 
-  /* ::after 已改成 inset:0 + 多层背景，不再有 left/right 可收；
-     窄屏要收的是背景层的角线内缩、角线长度和下缘线的左右缩进。 */
   .hb-page-head::after,
   .hb-account-heading::after {
     background-position: 50% 100%, 0 50%, 11px 11px, 11px 11px, right 11px bottom 11px, right 11px bottom 11px;
@@ -2332,8 +2325,6 @@ body.hb-maintenance-active .hb-site-footer {
     font-size: clamp(23px, 7.4vw, 30px);
   }
 
-  /* 角标内缩距离跟着卡片内边距一起收：窄屏下卡片内边距收到 22px 左右，
-     9px 内缩的 16px 角线会顶到正文，所以改成 7px 内缩 + 13px 角线。 */
   .hb-product-summary::before,
   .referral-share::before,
   .hb-maintenance-card::before {

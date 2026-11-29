@@ -1,5 +1,5 @@
 /**
- * 与 3D / 0.7.2 mountCameraMedia 对齐：HLS → 12s/致命错误切 MJPEG（无 query）→ 7s 再快照。
+ * 与 3D / mountCameraMedia 对齐：HLS → 12s/致命错误切 MJPEG（无 query）→ 7s 再快照。
  * 不因 hvc1 提前弃 HLS（本机可播 HEVC；HA MJPEG 常为空体）。
  *
  * 唯一例外是「播放地址失效」：HA 一路流只有一个 hls token，流 worker 重建后旧地址 404，

@@ -5,7 +5,6 @@
 }
 
 .sw-refresh-btn {
-  /* 高度钉到 sm 档：原先 6px 内边距 + 行高 + 发丝边框凑出 32.5px（渲染 33px），比 sm(32) 高 1px。 */
   height: var(--control-height-sm);
   padding: 0 var(--hos-chip-pad-x, 12px);
   border-radius: var(--hos-radius-card);

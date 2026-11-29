@@ -66,7 +66,7 @@ export function createEntityInitHelpers(deps: EntityInitDeps) {
    * - 权限收紧（restrictionsVersion 变化）：强制接受，清除已无权查看的陈旧实体
    * - 内存为空 / incoming >= current：接受
    * - quiet 模式下 incoming < current：静默跳过（轮询刷新场景）
-   * - incoming >= current * 0.9：接受（少量波动视为可接受）
+   * - incoming >= current * 接受（少量波动视为可接受）
    * - 否则拒绝（防服务端部分回退污染前端状态）
    * @param incomingVisible 本次快照可见实体数
    * @param options force / fromCache / quiet / reason

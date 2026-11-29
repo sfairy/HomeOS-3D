@@ -115,7 +115,6 @@
   height: 15px;
 }
 
-/* 激活态：去掉描边胶囊，改为淡色底 + 强调色图标/底线 */
 .tab-bar .tab-bar__tab--active {
   color: #fff;
   font-weight: 650;

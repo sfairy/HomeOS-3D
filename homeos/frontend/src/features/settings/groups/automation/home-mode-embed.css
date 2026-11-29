@@ -1,20 +1,3 @@
-/**
- * 设置页 · 居家模式嵌入适配层
- *
- * 归属：本文件属于**设置页外壳**，不属于居家模式编辑器域。
- *       它负责的是把 features/home-mode 的编辑器嵌进设置页工作区时的布局与皮肤，
- *       由 SettingsHomeModePanel.vue 挂在 .settings-home-mode-workspace 上。
- *
- * 为何单独成文件：编辑器已迁入 features/home-mode/，而 CSS 无法走域 barrel，
- *                 若继续共用编辑器样式表会形成 settings → home-mode 的域内深引用。
- *                 故按「谁持有 .settings-home-mode-workspace 谁拥有适配层」切分。
- *
- * 注意：下方对 .hm-* 的覆盖是**有意的宿主适配**（卡片顶栏 / 页脚底色 / 控件密度），
- *       它跨越了域边界去调整编辑器内部类名。若后续需要收紧，应改为在
- *       features/home-mode 内部提供 --embedded 变体样式，宿主只传类名。
- */
-
-/* ── settings-home-mode.css ── */
 /* 家庭模式独立设置页工作区（自联动中心嵌入样式迁移） */
 .settings-home-mode-workspace {
   display: flex;

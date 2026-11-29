@@ -232,12 +232,6 @@ const activePageLabel = computed(() => {
   return "后台管理";
 });
 
-/**
- * `:page` 是个未注册的名字（手打 URL、老书签、面板改名后残留的链接）。
- *
- * 原先这里就是**整块空白**：导航栏没有哪一项高亮，主区域什么都没有，用户看不出
- * 「这一页不存在」还是「这一页加载坏了」。现在给一句明确的话 + 回概览的出口。
- */
 const unknownPage = computed(() => Boolean(route.params.page) && !activePanel.value);
 
 function toggleGroup(key: string) {

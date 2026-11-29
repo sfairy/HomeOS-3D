@@ -54,7 +54,6 @@ import { clampPanelCardHeightPx, parsePanelCardHeightPx } from '@/domain/widget/
 /* ── 原 layout-dashboard-embeds.internals.ts 的实现 ── */
 /** 设置：嵌入页 Hub */
 
-// ── useSettingsEmbeds ──
 export function useSettingsEmbeds(activeTabProp: () => string) {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
@@ -453,7 +452,6 @@ export function useDashboardFooterEditor(layoutConfig: Ref<UILayoutConfig>) {
   }
 }
 
-// ── useWidgetEditorBase ──
 /** 微件编辑态：展开/收起配置面板 */
 export function useWidgetEditorState() {
   const editId = ref<string | null>(null)

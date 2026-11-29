@@ -1,30 +1,6 @@
-/**
- * 编辑器画布「手写欢迎」叠层（0.8.8 `editor-canvas-welcome.js` 的行为）。
- *
- * 与上游一致的地方：
- * - 载入文档时铺一层手写动画；有「已挂载但尚未呈现」的 3D 宿主时等它出画面再淡出；
- * - canvas 逻辑尺寸 796×136、DPR 上限 2、`ResizeObserver` 跟随、`prefers-reduced-motion` 下不播动画；
- * - **七色彩虹渐变**（`#ff89a6 → #ffae6c → #eccc66 → #a9d87d → #73dbc4 → #83b8f6 → #db9af0`，
- *   渐变锚点 13 → 783）与圆头笔迹，色值与锚点都照搬上游；
- * - 书写时长 2380ms（上游 `E`）。
- *
- * 与上游不同的地方（有意）：
- * - 上游那 12 段 `Path2D` 画的是**上游品牌字**。我们的文案是 `Welcome to HomeOS`，
- *   照搬笔画就会出现「笔画是别人的字、文字被藏起来」，所以改为用本机手写字体把文案
- *   写成笔迹（只描边不填充，见 `buildInk`）。
- * - 揭示方式复刻上游「笔尖沿笔画走」的语义：整句一次 `strokeText` 画到离屏画布，
- *   再按笔画顺序逐段露出（见 `welcome-ink-pen.ts`）。上游是逐段 `setLineDash` 推进
- *   手写贝塞尔；我们拿不到字体轮廓，就从真实笔迹里量测地距离，等价地让波前贴着笔画走。
- *   这样中途停在任意时刻都是「写完的词 + 正在写的一笔 + 还没动的词」，而不是把整句
- *   按列裁开 —— 后者是擦除，不是书写。
- *
- * 状态全部放在 `WelcomeState` 里、由模块级小函数操作：工厂函数本身保持短小
- * （复杂度门禁按函数节点计行数，把逻辑塞进工厂会让它轻松越过 80 行）。
- */
-
 import { createPenWriter, type PenWriter } from './welcome-ink-pen'
 
-/** 书写时长（0.8.8 `E` = 2380）。上游就是这么长，慢到能看清每一笔走过去。 */
+/** 书写时长（`E` = 2380）。上游就是这么长，慢到能看清每一笔走过去。 */
 const REVEAL_DURATION_MS = 2380
 /** 最短可见时长：与动画同值，保证这一遍写得完（本地载入太快也不至于只闪一下）。 */
 const MIN_VISIBLE_MS = REVEAL_DURATION_MS
@@ -37,7 +13,7 @@ const PRESENTATION_POLL_MS = 120
 const PRESENTATION_TIMEOUT_MS = 12_000
 
 /**
- * 0.8.8 的七色墨迹渐变，**原值照搬**（粉 → 橙 → 黄 → 绿 → 青 → 蓝 → 紫）。
+ * 七色墨迹渐变，**原值照搬**（粉 → 橙 → 黄 → 绿 → 青 → 蓝 → 紫）。
  *
  * 上游把七档硬编码在 `editor-canvas-welcome.js` 的 `w` 数组里，渐变锚点是
  * `(13, 72) → (783, 72)`，所以整句是**一道固定的彩虹**：笔迹走过去颜色不流动。
@@ -56,7 +32,7 @@ const INK_GRADIENT_FROM = 13 / INK_WIDTH
 const INK_GRADIENT_TO = 783 / INK_WIDTH
 
 /**
- * 手写字体栈：优先**花体/连笔**（最接近 0.8.8 那个手写标识的观感），
+ * 手写字体栈：优先**花体/连笔**（最接近那个手写标识的观感），
  * 再退到随性手写与中文手札体。canvas 与 CSS 兜底文字共用这一份。
  */
 const INK_FONT_STACK = [
@@ -384,12 +360,6 @@ function hideWelcome(state: WelcomeState) {
   waitForInk()
 }
 
-/**
- * 等到容器里没有「待呈现」的 3D 宿主再淡出。
- *
- * 上游靠 `MutationObserver` 监听 `aria-busy` / `hidden`；本项目的呈现状态是宿主上的
- * 方法（不写 DOM 属性），所以改成轻量轮询 —— 每 120ms 一次、命中即停，并留 12s 上限。
- */
 function waitForPresentation(state: WelcomeState, container: Element | null, expectedRevision: number) {
   if (!isPresentationPending(container)) {
     hideWelcome(state)

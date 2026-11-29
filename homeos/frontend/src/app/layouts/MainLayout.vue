@@ -383,8 +383,8 @@ watch(
   { immediate: true },
 )
 // 逐路由 / 逐面板的宽度档位判断统一走 `useCanvasMetrics()`（见 use-main-layout-nav-menu.ts）；
-// 曾经这里还调用 `useViewportTier()` 往 <html> 写 data-viewport-tier，但全仓没有任何选择器
-// 消费那个属性 / 那两个 CSS 变量，等于每个 resize 白跑一次 DOM 写入，已删除。
+// 不要往 <html> 写 data-viewport-tier 之类的档位属性：全仓没有选择器消费它，
+// 等于每个 resize 白跑一次 DOM 写入。
 // 需要「按画布宽度分支」时：CSS 用 @container hos-canvas，JS 用 useCanvasMetrics()。
 
 // 每日顾问问候：必须等 isConfigLoaded，否则读到的是前端默认值（dailyAdvisorSpeak=false 永不触发）。

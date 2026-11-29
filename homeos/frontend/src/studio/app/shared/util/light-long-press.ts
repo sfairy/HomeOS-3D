@@ -1,5 +1,5 @@
 /**
- * 3D 灯光「长按打开弹窗」的秒数契约（0.8.8 `marker-input.js` 的
+ * 3D 灯光「长按打开弹窗」的秒数契约（`marker-input.js` 的
  * `LIGHT_LONG_PRESS_SECONDS` / `lightLongPressSeconds`）。
  *
  * 三处必须共用同一份区间，否则会出现「面板里能填 0.3、运行时却按 0.6 触发」这类

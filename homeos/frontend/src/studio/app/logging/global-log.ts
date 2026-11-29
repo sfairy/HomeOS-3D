@@ -158,9 +158,9 @@ const EVENT_LABELS = {
   'lighting-notice': '灯光性能提示',
 }
 /**
- * 「涉及的对象」说明行（0.8.7 `global-log-explanation`）。
+ * 「涉及的对象」说明行（`global-log-explanation`）。
  *
- * 0.8.7 的目标是「失败时能直接看出涉及哪个仪表盘 / 显示设备 / 控件 / 实体 / 模型」，
+ * 目标是「失败时能直接看出涉及哪个仪表盘 / 显示设备 / 控件 / 实体 / 模型」，
  * 所以把这几项从 context 里提出来单独成行，而不是让人在 details 里翻 40 个键。
  */
 const EXPLANATION_FIELDS: ReadonlyArray<readonly [string, string]> = [
@@ -321,7 +321,6 @@ export function setupGlobalLog({ api: apiRequest }: any) {
     hasPendingRefresh = false,
     /** 当前关联查询（空 = 全部日志）。 */
     relatedQuery: RelatedQuery = { requestId: '', correlationId: '' },
-    /** 上一次响应是否处于关联模式（决定「返回全部日志」按钮）。 */
     relatedMode = false
   const PAGE_SIZE = 200
 

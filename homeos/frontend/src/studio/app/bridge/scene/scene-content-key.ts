@@ -9,8 +9,8 @@
  * 两个刻意的口径：
  *
  * - 先剔掉模型备注（`withoutModelRemarks`）：备注是注释，不该触发重绘；
- * - 键**排序后再序列化**：上游 0.8.0 直接 `JSON.stringify`，键顺序不同就会被判成
- *   「内容变了」，导致编辑端白刷一次整屏。排序后同一份内容只有唯一指纹。
+ * - 键**排序后再序列化**：上游直接 `JSON.stringify`，键顺序不同就会被判成
+ * 「内容变了」，导致编辑端白刷一次整屏。排序后同一份内容只有唯一指纹。
  */
 import { withoutModelRemarks } from '../../shared/model-remarks'
 

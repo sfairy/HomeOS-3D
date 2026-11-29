@@ -206,13 +206,6 @@ export function useHomeModeSwitcher() {
     }
   }
 
-  /** 其它仍激活的模式名（面板说清楚「退出的是哪一个、还有谁在生效」）。
-   *
-   *  以前的语义是「点已勾选项 → 只保留它」，会顺带退掉别的互斥组；勾选项看起来像
-   *  单选，点了却是破坏性操作，而且从「回家 + 睡眠」退到「只剩睡眠」没有入口
-   *  （点睡眠会触发「只保留睡眠」，点退出按钮却只退主模式）。现在勾选项就是开关：
-   *  再点一次 = 退出它自己，其余模式不受影响。
-   */
   function remainingNames(others: Array<{ name?: string }>): string {
     const names = others.map((m) => m.name).filter((name): name is string => !!name)
     return names.length ? names.join('、') : `${others.length} 个模式`

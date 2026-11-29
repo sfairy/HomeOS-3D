@@ -1,5 +1,5 @@
 /**
- * WebGL 上下文资源追踪（0.8.1 `studio-context-resources.js`）。
+ * WebGL 上下文资源追踪（`studio-context-resources.js`）。
  *
  * 大户型/反复切楼层时会不停重建几何与材质。正常 `dispose` 由 three 自己释放 GPU 侧对象；
  * 但**上下文丢失**（驱动重置、显存压力、长时间切后台）之后 three 不会替我们走一遍 dispose，
@@ -9,12 +9,12 @@
  * 做法：给 `EventDispatcher.prototype.addEventListener` 打一层**引用计数**补丁。在 renderer 的
  * 渲染入口（`render` / `compile` / `setRenderTarget` 等）执行期间，把对象上注册的 `dispose`
  * 监听截获下来 —— 凡是渲染期间挂过 dispose 监听、且属于几何/材质/贴图/渲染目标/实例化网格的
- * 对象，都算上下文相关资源；`releaseLostContext()` 时就地替它们触发一次 `dispose`。
+ * 对象，都算上下文相关资源；`releaseLostContext` 时就地替它们触发一次 `dispose`。
  *
  * 三条实现约束：
  * - 补丁必须引用计数：多实例/热更新会重复创建 tracker，最后一个走时才还原原函数；
  * - 只在 renderer 的渲染入口内记账，不把页面其它 three 用法的资源算进来；
- * - `releaseLostContext` 只在 `isContextLost()` 为真时动手，正常销毁一律走 `dispose()`。
+ * - `releaseLostContext` 只在 `isContextLost` 为真时动手，正常销毁一律走 `dispose`。
  */
 import { EventDispatcher } from '/static/vendor/three/0.187.0/three.module.min.js'
 

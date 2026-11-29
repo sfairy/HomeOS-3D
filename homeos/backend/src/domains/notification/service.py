@@ -216,8 +216,8 @@ class NotificationService:
     def is_dnd_active(self, now: Any = None) -> bool:
         """当前是否免打扰（与推送侧同一判定）。
 
-        曾经这里只比小时、忽略 ``dndWeekdays``：用户把免打扰限制在周末，
-        工作日的告警规则却仍被静默抑制，且界面上也没有任何「被抑制过」的痕迹。
+        必须连 ``dndWeekdays`` 一起判：只比小时会让「免打扰限制在周末」的用户在工作日
+        的告警规则仍被静默抑制，且界面上没有任何「被抑制过」的痕迹。
 
         ``now`` 仅供自检注入固定时刻；生产调用不传，取当前时钟。
         """
@@ -599,17 +599,6 @@ class NotificationService:
         source: str | None = None,
         restrictions: list[str] | None = None,
     ) -> dict[str, Any]:
-        """通知中心游标分页（键集分页，``ORDER BY createdAt DESC, id DESC``）。
-
-        为什么不用 ``offset``：通知表一直在被 WS 推送插入，翻页期间 offset 会错位
-        （第二页重复第一页的尾部）。键集只依赖「上一页最后一行的位置」，插入不影响已翻过的页。
-
-        为什么游标不是整数 id：本项目 ``notifications.id`` 是 UUID，不是自增主键；
-        参考实现的 ``beforeId=123`` 在这里没有对应物。游标改成不透明串
-        ``base64url(createdAt ISO|id)``，前端只当 token 传递、不解析。
-
-        ``after`` 只用于「断线补拉」：取比它**更新**的记录，返回时保持倒序。
-        """
         from ...platform.security.entity_access import is_entity_allowed_by_restrictions
 
         size = max(1, min(int(page_size or 20), 100))
@@ -743,10 +732,6 @@ class NotificationService:
                         select(Notification.level, sa_func.count()).where(*base_conditions).group_by(Notification.level)
                     ).all()
                 ]
-                # 逐条取时间戳、在 Python 里按**家庭时区**分桶。
-                # 原先 `substr(created_at, 1, 13|10)` 是按 UTC 文本分组：东八区 23:30 的
-                # 通知落到 15:00 的桶、日边界落在本地 16:00，与界面其它时间互相矛盾，
-                # 也表达不了 DST / 半小时时区。窗口上限 720h、通知表上限 1 万条，代价可控。
                 time_timestamps = [
                     str(row[0])
                     for row in session.execute(
@@ -765,8 +750,6 @@ class NotificationService:
             )
 
         stats = await asyncio.to_thread(_query)
-        # 规则缓存是否处于「加载失败、沿用旧值」状态。以前这个标记只写不读，
-        # 于是「一条规则都没有」和「规则读失败」在接口上完全一样。
         stats["alertRulesStale"] = self.alert_rules_stale
         return stats
 
@@ -782,12 +765,6 @@ class NotificationService:
         await asyncio.to_thread(_update)
 
     async def delete(self, notification_id: str) -> bool:
-        """删除单条通知（前端点 × 的落地动作）。
-
-        此前只有「全清」与「标记已读」两个端点，于是前端点 × 只能改 ``read``，
-        条目原地不动 —— 用户视角是「通知永远关不掉」。返回是否真的删掉了一行，
-        供路由区分 404 与成功。
-        """
 
         def _delete() -> bool:
             with self._session_factory() as session:

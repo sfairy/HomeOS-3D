@@ -14,7 +14,6 @@
 // 在 iframe 里另起事件循环，等太久只会把可见的 3D 白白推迟。
 const LAZY_MOUNT_IDLE_TIMEOUT_MS = 250
 
-/** requestIdleCallback 在部分宿主（Safari 旧版 / 测试环境）不存在，按可选能力访问。 */
 type IdleCapableGlobal = typeof globalThis & {
   requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number
   cancelIdleCallback?: (handle: number) => void

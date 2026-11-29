@@ -212,7 +212,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         }),
         planCanvasElement.setPointerCapture(handlePointerDownPointerDownEvent.pointerId)
     },
-    // 0.8.9：点选地面 / 画分割线。判定与落盘全在 `floor-region-tool`，这里只转发。
+    // 点选地面 / 画分割线。判定与落盘全在 `floor-region-tool`，这里只转发。
     'floor-region': () => {
       handlePointerDownPointerDownEvent.preventDefault()
       // 注意两个口径不同：墙线合并容差是**像素**（约 1cm），而 `floorOpeningPolygon`
@@ -606,7 +606,7 @@ export interface HandlePointerUpDeps {
   toggleSnapSetting: any
 }
 
-/** 缩放时的尺寸 + 模式提示（0.8.7：单边尺寸 / 整体等比 / 高度保持）。 */
+/** 缩放时的尺寸 + 模式提示（单边尺寸 / 整体等比 / 高度保持）。 */
 function resizeModeLabel(edge: unknown, shiftKey: boolean, itemType: string | undefined): string {
   return edge ? '单边尺寸' : shiftKey || itemType === 'fan' ? '整体等比' : '高度保持'
 }
@@ -628,7 +628,7 @@ function buildResizeLabel(
 /**
  * 拖动反馈文案的「目标名」：墙面 → 墙面；物件 → 目录名（无则退类型）。
  *
- * 与 0.8.7 同：`label · targetName`，多根引导线用 ` / ` 连接。
+ * 与同：`label · targetName`，多根引导线用 ` / ` 连接。
  */
 function guideTargetName(appCtx: StudioAppContext, guide: PlacementGuide): string {
   if (!guide.targetId) return ''
@@ -686,8 +686,8 @@ function snapDraggedItem(
   if (appCtx.marqueeBox) appCtx.marqueeBox.snapKeys = snapResult.keys
   // 命中吸附：位移直接来自吸附解，不再叠加网格量化。
   // 没吸上任何东西时按 5cm（Alt 1cm）网格量化：两者互斥，避免「先被网格吸住再被墙吸走」。
-  // 注意量化的是**指针位移本身**（`snapResult.delta` 在没有命中时恒为 0，
-  // 拿它去量化等于没量化 —— 这是首版实现漏掉的一步）。
+  // 注意量化的是**指针位移本身**：`snapResult.delta` 在没有命中时恒为 0，
+  // 拿它去量化等于没量化。
   const offset = snapResult.guides.length
     ? snapResult.delta
     : residualToGrid(appCtx, rawDelta, pixelsPerMeter, pointerEvent.altKey)
@@ -890,7 +890,7 @@ function applyResizeGesture(
   const item = deps.getSelectedObject()
   if (!item) return
   const pixelsPerMeter = deps.getPixelsPerMeter() || 100
-  // 被拖的边本身参与吸附：贴墙 / 对齐邻居边缘时，尺寸跟着落在精确值上（0.8.7 同）。
+  // 被拖的边本身参与吸附：贴墙 / 对齐邻居边缘时，尺寸跟着落在精确值上（同上）。
   const snap = appCtx.marqueeBox.edge
     ? applyPointSnap(appCtx, [String(item.id ?? '')], pixelsPerMeter, pr4, {
         zoom: appCtx.planView.zoom,
@@ -1253,7 +1253,7 @@ export function handleCanvasWheel(runtime: StudioAppRuntime, wheelEvent: any) {
 }
 
 /**
- * 手势结束时的重绘判定（0.8.7）。
+ * 手势结束时的重绘判定。
  *
  * 单独成函数是因为内联要把三个条件叠在一行里（`||` / `&&` 都计复杂度），
  * 而 `finishPointerDrag` 已在棘轮阈值上。

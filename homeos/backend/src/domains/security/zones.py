@@ -61,14 +61,6 @@ def resolve_zone_armed_on_save(
     zone_type: str | None,
     previous: dict[str, Any] | None,
 ) -> bool:
-    """保存区域配置时该区域的初始 ``armed``。
-
-    - 撤防中：一律未布防。
-    - 新区域：按当前模式推导（布防中则参与告警）。
-    - 老区域且 zoneType 未变：沿用原选中状态，保存一次不能改掉用户的勾选。
-    - 老区域但 zoneType 变了：重新按模式推导 —— 沿用旧 ``armed`` 会让「室内区改成
-      外围区」的区域在布防中依然 ``armed=False``，直到用户重新布防才参与告警。
-    """
     if mode == "disarmed":
         return False
     if previous is None:

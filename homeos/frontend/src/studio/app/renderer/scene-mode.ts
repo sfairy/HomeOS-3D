@@ -105,7 +105,7 @@ export function bindSceneMode(hostElement: any, navigationElement: any, componen
   const componentProperties = component.properties || {},
     boundEntityId = component.bindings?.entity?.entityId || '',
     resolvedControlMode = resolveSceneControlMode(componentProperties.controlMode, boundEntityId),
-    // 0.8.4：情景控件当「弹窗入口」用时，外观与交互都要让读屏 / 键盘知道点开的是弹窗。
+    // 情景控件当「弹窗入口」用时，外观与交互都要让读屏 / 键盘知道点开的是弹窗。
     isPopupEntrance = componentProperties.popupEnabled === true && typeof sceneRuntime.openScenePopup == 'function'
   let boundEntityState = sceneRuntime.states?.get(boundEntityId),
     previewState = sceneRuntime.previewState || 'auto',

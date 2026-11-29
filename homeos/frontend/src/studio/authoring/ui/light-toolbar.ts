@@ -66,7 +66,7 @@ export interface SnapSensingOptions {
     pose: { x: number; y: number; elevation: number },
     freedom: { x: number; y: number },
   ) => { delta: { x: number; y: number }; keys: string[] } | null
-  /** 吸附总开关（0.8.7 `Qt()`）。 */
+  /** 吸附总开关（`Qt`）。 */
   snapEnabled?: () => boolean
   /** 角度吸附开关（`settings.snapAngles`）。 */
   snapAngles?: () => boolean
@@ -77,12 +77,12 @@ export interface SnapSensingOptions {
 /**
  * 灯带工具条的 DOM（从 `editor-light-toolbar` 拆出）。
  *
- * 外层仍是 0.8.7 的 `div.editor-light-toolbar`（`role=group`、`aria-label=灯光三维操作`），
+ * 外层仍是 `div.editor-light-toolbar`（`role=group`、`aria-label=灯光三维操作`），
  * 但内部按**三行**组织，而不是把九个节点平铺在一行里：
  *
  * 1. `.editor-light-toolbar-row.is-tools` —— `移动 / 旋转 / 世界轴 / 自身轴`；
- * 2. `.editor-light-toolbar-row.is-axes`  —— `旋转轴` 标签 + 三个 `button[data-light-axis]`；
- * 3. `output.editor-light-status`         —— 静止高度 / 拖动中的即时读数。
+ * 2. `.editor-light-toolbar-row.is-axes` —— `旋转轴` 标签 + 三个 `button[data-light-axis]`；
+ * 3. `output.editor-light-status` —— 静止高度 / 拖动中的即时读数。
  *
  * 为什么分行：早先用一个 `flex: 0 0 100%` 的空 span 当换行占位，在 `width: max-content`
  * 的容器里它会吃掉全部可用宽度，工具条被撑到画布整宽、两侧留白。真实的行容器让根节点
@@ -213,13 +213,6 @@ export function createToolbarDom(documentNode: Document, host: HTMLElement, call
   toolsRow.append(...tools.modeButtons.values(), ...tools.spaceButtons.values())
   const axesRow = createRow(documentNode, 'is-axes')
   axesRow.append(axisLabel, ...axes.axisButtons.values())
-  /*
-   * 三行：工具 / 旋转轴 / 状态。
-   *
-   * 早先用 `flex: 0 0 100%` 的「换行占位」在 `width: max-content` 的容器里会退化成
-   * 「把可用宽度全吃掉」——工具条因此被撑到画布整宽，两侧留出大片空白。改成真实的行
-   * 容器后，根节点的宽度由最宽那一行的内容决定，边框自然贴合内容。
-   */
   root.append(toolsRow, axesRow, status)
   host.append(root)
   return {
@@ -243,10 +236,10 @@ export function createToolbarDom(documentNode: Document, host: HTMLElement, call
  * 状态机只改数值并回调 `onAngle` / `onMovePose`，不碰 DOM 结构。
  */
 
-/** 角度吸附：默认 5°，按住 Alt 1°（0.8.7 同）。 */
+/** 角度吸附：默认 5°，按住 Alt 1°（同上）。 */
 const ANGLE_SNAP_DEGREES = 5
 const ANGLE_SNAP_FINE_DEGREES = 1
-/** 平面移动求交用的水平面法线（0.8.7 `move-center` 的平面）。 */
+/** 平面移动求交用的水平面法线（`move-center` 的平面）。 */
 const PLANE_NORMAL: Vec3 = { x: 0, y: 1, z: 0 }
 
 export interface HandleStateOptions extends SnapSensingOptions {
@@ -322,7 +315,7 @@ function moveDragOf(
   }
 }
 
-/** 中心十字的起始状态：指针射线与「过物件中心的水平面」求交（0.8.7 `move-center`）。 */
+/** 中心十字的起始状态：指针射线与「过物件中心的水平面」求交（`move-center`）。 */
 function planeDragOf(
   spec: GizmoHandleSpec,
   pose: LightPoseLike,
@@ -357,7 +350,7 @@ function rotateDragStep(
   active.lastAngle = current
   const field = active.spec.field
   if (!field) return
-  // 0.8.7：`deg = angle * 180/π * handle.sign` —— 平面方向环的基与绕 Y 正方向相反。
+  // `deg = angle * 180/π * handle.sign` —— 平面方向环的基与绕 Y 正方向相反。
   let deltaDegrees = ((active.accumulated * 180) / Math.PI) * (active.spec.sign || 1)
   if (options.snapEnabled?.() !== false && options.snapAngles?.() !== false) {
     // 吸附的是**增量**（`original + 吸附后的增量`），不是绝对角度：
@@ -377,7 +370,7 @@ export interface HandleStateMachine {
   readonly dragging: boolean
 }
 
-/** 吸附到平面网格时的步长（米）：默认 5cm，按住 Alt 1cm（0.8.7 `moveStepMeters`）。 */
+/** 吸附到平面网格时的步长（米）：默认 5cm，按住 Alt 1cm（`moveStepMeters`）。 */
 function gridStep(fine: boolean): number {
   return fine ? 0.01 : 0.05
 }
@@ -404,7 +397,7 @@ function axisSnapCorrection(
 /**
  * 移动手柄的一步：轴向位移 → 贴墙/贴边吸附 → 网格量化 → 换算位姿。
  *
- * 与 0.8.7 `hS()` 的移动分支逐条对应：
+ * 与 `hS` 的移动分支逐条对应：
  * - 只有水平轴（`|axis.y| < 1e-7`）参与平面吸附，吸附修正量按 `freedom` 投影回轴向参数；
  * - 命中吸附时不再量化网格（两套都改位移会互相打架）；
  * - 竖直轴直接落到 `lightMovePosition`，由它夹最小离地高度。
@@ -448,7 +441,7 @@ function stepDrag(active: HandleDrag, ray: Ray, center: Vec3, fine: boolean, opt
     return
   }
   if (active.kind === 'plane') {
-    // 平面移动：两次射线与同一水平面的交点差 → 世界米 → 平面像素（0.8.7 `move-center`）。
+    // 平面移动：两次射线与同一水平面的交点差 → 世界米 → 平面像素（`move-center`）。
     const point = planeRayPoint(ray, center, PLANE_NORMAL)
     if (!point) return
     const scale = options.pixelsPerMeter?.() ?? 100
@@ -564,9 +557,9 @@ export interface ToolbarOptionDeps {
 /**
  * gizmo 的锚点与世界坐标（圆环中心 / 移动箭头原点都从这里出发）。
  *
- * 高度必须按 0.8.7 分成两支：
- * - 灯具 → `lS()`：就在 `elevation` 上（灯位圆点也在发光面附近，两者才对得上）；
- * - 家具 → `ec()`：包围盒中点。
+ * 高度必须按分成两支：
+ * - 灯具 → `lS`：就在 `elevation` 上（灯位圆点也在发光面附近，两者才对得上）；
+ * - 家具 → `ec`：包围盒中点。
  *
  * 灯具若也按 `elevation + height/2` 取中点，浅俯角下圆环会浮到灯体上方几十毫米，
  * 而灯位圆点仍在发光面，看起来就是「圆点和坐标系不是同一个地方」。
@@ -586,7 +579,7 @@ function centerOf(runtime: StudioAppRuntime, geometry: Geometry, selection: Sele
 }
 
 /**
- * 圆环半径（米）：**固定 42 屏幕像素**（0.8.7 `(mode==='rotate'?0x2a:0x3a)/pxPerMeter`）。
+ * 圆环半径（米）：**固定 42 屏幕像素**（`(mode==='rotate'?0x2a:0x3a)/pxPerMeter`）。
  *
  * 用物件尺寸当半径会让大沙发画出直径两三米的环、小台灯缩成一个点；
  * 固定屏幕尺寸后，任何物件在任何相机距离下看到的环都一样大。
@@ -608,7 +601,7 @@ function markerOf(
   const id = String(item.id || '')
   const plan = id ? planPointOf(runtime, id) : null
   if (!plan) return null
-  // 0.8.7 `l0()`：锚点是**发光面**上的点 —— 从安装原点沿发光法线回退 25mm（灯带 40mm）。
+  // `l0`：锚点是**发光面**上的点 —— 从安装原点沿发光法线回退 25mm（灯带 40mm）。
   // 用模型半高（elevation + height/2）会把圆点顶到灯具中段，大俯角下明显偏出灯罩。
   const { normalAxis } = lightFrame(item)
   const offset = item.type === 'striplight' ? -0.04 : -0.025
@@ -622,11 +615,11 @@ function markerOf(
 }
 
 /**
- * 这一帧到底要不要画灯位圆点（0.8.7 `c0()` 的门控）：选中「可进 gizmo 的物件」/ 已放置页签 / 灯光分类，
+ * 这一帧到底要不要画灯位圆点（`c0` 的门控）：选中「可进 gizmo 的物件」/ 已放置页签 / 灯光分类，
  * 三者都不成立时连 markers 都不算。选中判定只认单选，且该物件必须在当前素材分类作用域内、未被隐藏。
  *
- * 注意这里问的是「有没有 gizmoItem」而不是「选中的是不是灯」：0.8.7 的圆环对家具同样成立，
- * 门控因此也在家具上打开——只是那种情况下 markers 里没有灯（`Di()` 把它们挡在分类外）。
+ * 注意这里问的是「有没有 gizmoItem」而不是「选中的是不是灯」：圆环对家具同样成立，
+ * 门控因此也在家具上打开——只是那种情况下 markers 里没有灯（`Di` 把它们挡在分类外）。
  */
 function showsLightMarkers(runtime: StudioAppRuntime): boolean {
   const appCtx = runtime.appCtx
@@ -668,7 +661,7 @@ function markersOf(runtime: StudioAppRuntime, geometry: Geometry) {
   return markers
 }
 
-/** 可编辑：非舞台、未锁交互、在分类内 / 未隐藏 / 未锁定、模型就绪（0.8.7 `Di()` + 模型状态）。 */
+/** 可编辑：非舞台、未锁交互、在分类内 / 未隐藏 / 未锁定、模型就绪（`Di` + 模型状态）。 */
 function editableOf(runtime: StudioAppRuntime, item: Record<string, unknown>): boolean {
   if (runtime.isEmbeddedStage || runtime.appCtx.isInteractionLocked) return false
   return isItemEditable(runtime.appCtx, item) && !modelPendingOf(runtime)
@@ -684,7 +677,7 @@ function createSnapOptions(
   selectedId: () => string | null,
 ): SnapSensingOptions {
   return {
-    // 灯带平移沿轴向吸附墙面 / 物件边缘（0.8.7 `hS()` 里的 `uh({freedom})`）：
+    // 灯带平移沿轴向吸附墙面 / 物件边缘（`hS` 里的 `uh({freedom})`）：
     // 用拖动中的探针位姿参与计算，否则吸附永远按按下前的位置算。
     placementSnap: (pose, freedom) => {
       const id = selectedId()
@@ -705,7 +698,7 @@ function createSnapOptions(
 
 export function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptions {
   const { runtime, geometry, selection, beginInteraction, commitLights } = deps
-  // gizmo 只服务单选：0.8.7 `c0()` 同样要求 `be.length === 0`。
+  // gizmo 只服务单选：`c0` 同样要求 `be.length === 0`。
   // 多选时若取第一个 id，拖动圆环只会转其中一件，用户会以为「多选失效」。
   const selectedId = (): string | null => {
     const ids = selection.ids()
@@ -714,8 +707,8 @@ export function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptio
   return {
     host: globalThis.document.getElementById('preview-3d') as HTMLElement,
     pose: () => {
-      // 0.8.7 `c0()` 的 gizmoItem：单选任意物件都进 gizmo（非灯具在渲染层固定成 rotate），
-      // 但必须在当前分类作用域内、未被隐藏、且类型可画圆环（`Or() && En() && lw()`）。
+      // `c0` 的 gizmoItem：单选任意物件都进 gizmo（非灯具在渲染层固定成 rotate），
+      // 但必须在当前分类作用域内、未被隐藏、且类型可画圆环（`Or && En && lw`）。
       // 「家居」分类下选中一盏灯在这里返回 null —— 工具条与灯位圆点因此一起消失，与上游一致。
       const id = selectedId()
       const item = id ? findItem(runtime, id) : null
@@ -785,7 +778,7 @@ export function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptio
 }
 
 /**
- * 灯带 gizmo 的 DOM（0.8.7 `createEditorLightGizmo` 的视图部分）。
+ * 灯带 gizmo 的 DOM（`createEditorLightGizmo` 的视图部分）。
  *
  * 与 `editor-light-toolbar` 的分工：
  * - 本模块只建 SVG（圆环 / 箭头 + 手柄 + 灯位圆点）并维护它们的路径与状态类；
@@ -835,7 +828,7 @@ export interface LightGizmoView {
 /**
  * 屏幕坐标 → SVG 属性文本。
  *
- * **不取整**：0.8.7 一律把投影得到的浮点数原样写进 `cx/cy/x/y`。取整会让灯位圆点
+ * **不取整**：一律把投影得到的浮点数原样写进 `cx/cy/x/y`。取整会让灯位圆点
  * 只能按 1px 台阶移动，相机连续旋转 / 缩放时整层圆点「一跳一跳」，而圆环路径是 0.1px
  * 精度 —— 两者一动一静，看起来就是灯光图在抖。浮点写法的浏览器光栅化本来就是抗锯齿的，
  * 不需要（也不该）手工对齐像素。
@@ -871,7 +864,7 @@ function createLayer(documentNode: Document, svg: SVGSVGElement, className: stri
   return layer
 }
 
-/** 建一组手柄节点（0.8.7 的 `g > path.light-handle-hit + line + head + text.label`）。 */
+/** 建一组手柄节点（`g > path.light-handle-hit + line + head + text.label`）。 */
 function createHandleGroup(documentNode: Document, spec: GizmoHandleSpec): HandleNodes {
   const group = documentNode.createElementNS(SVG_NS, 'g')
   group.dataset.lightHandle = spec.key
@@ -963,7 +956,7 @@ function renderPoints(
       gizmo.pointLayer.append(circle)
       gizmo.points.set(marker.id, circle)
     }
-    // 圆点坐标**不取整**（0.8.7 `setAttribute('cx', screen.x)` 原样写浮点）：
+    // 圆点坐标**不取整**（`setAttribute('cx', screen.x)` 原样写浮点）：
     // 取整会让圆点只能按 1px 台阶移动，相机连续旋转 / 缩放时整层灯位会「一格一格跳」，
     // 与下面用 0.1px 精度画出的圆环互相错开，看上去就是灯光图在抖。
     circle.setAttribute('cx', pointText(marker.screen.x))
@@ -1030,7 +1023,7 @@ function renderHandles(
  *
  * 必须有这一支：没有手柄的帧（取消选中、灯具被隐藏）**不能只是跳过渲染** ——
  * 灯位圆点还让 svg 保持可见，上一帧的箭头就会留在画面上「点得到但拖不动」。
- * 0.8.7 的 render 也是无条件遍历节点表把不在本次集合里的组 `display:none`。
+ * render 也是无条件遍历节点表把不在本次集合里的组 `display:none`。
  */
 function hideAllHandles(gizmo: GizmoNodes): void {
   for (const nodes of gizmo.handles.values()) nodes.group.style.display = 'none'
@@ -1062,7 +1055,7 @@ export function createLightGizmoView(options: LightGizmoViewOptions): LightGizmo
         return
       }
       const hasHandles = Boolean(state.handles?.length)
-      // viewBox 每帧都写（0.8.7 同）：即使这次没有手柄、只剩灯位圆点，
+      // viewBox 每帧都写（同上）：即使这次没有手柄、只剩灯位圆点，
       // 缩放过的主机也必须用当前尺寸重新映射，否则圆点会按旧 viewBox 的比例被拉伸。
       svg.setAttribute('viewBox', `0 0 ${Math.max(1, state.width)} ${Math.max(1, state.height)}`)
       const hasPoints = renderPoints(gizmo, documentNode, options, state.itemId)
@@ -1082,9 +1075,9 @@ export function createLightGizmoView(options: LightGizmoViewOptions): LightGizmo
 }
 
 /**
- * 灯带方向工具条（0.8.7 `createEditorLightGizmo` 的工具条部分）。
+ * 灯带方向工具条（`createEditorLightGizmo` 的工具条部分）。
  *
- * 0.8.7 的形态：**固定在画布左上角**的一条横排容器，含
+ * 形态：**固定在画布左上角**的一条横排容器，含
  * `移动 / 旋转 / 世界轴 / 自身轴`、三个 `button[data-light-axis]`、`output.editor-light-status`。
  * 它不是跟着灯位浮动的：跟随式面板会随灯带跑，把「当前在操作什么轴」的上下文一起带走。
  *
@@ -1102,7 +1095,7 @@ export interface LightToolbarOptions extends SnapSensingOptions {
   /**
    * 当前单选的物件位姿；没有单选时返回 `null`。
    *
-   * 不只是灯具：0.8.7 的 `createEditorLightGizmo` 由 3D 叠层创建，选中的家具
+   * 不只是灯具： `createEditorLightGizmo` 由 3D 叠层创建，选中的家具
    * 也会拿到旋转环（标签「平面旋转」），只是不显示工具条。
    */
   pose: () => LightPoseLike | null
@@ -1207,7 +1200,7 @@ const TOOLBAR_TITLE =
   '拖动箭头移动；点「旋转轴」里的彩色按钮直接进入旋转，再拖动加粗圆环。Alt 精调，S 暂停吸附，Esc 取消。'
 
 /**
- * 状态条的静止文案（0.8.7 `fS().text`）：类型化离地，例如 `光源安装高度 3.50 m`。
+ * 状态条的静止文案（`fS.text`）：类型化离地，例如 `光源安装高度 3.50 m`。
  *
  * 拖动期间由 `onStatus` 覆盖成「平面方向 45°」/「移动 X 轴」这类即时反馈。
  */
@@ -1293,9 +1286,9 @@ function renderToolbar(
     return
   }
   const isLight = options.isLight?.(pose) ?? true
-  // 工具条只属于灯具；家具只借 gizmo 的旋转环（0.8.7 同）。
+  // 工具条只属于灯具；家具只借 gizmo 的旋转环（同上）。
   dom.root.hidden = !isLight
-  // 0.8.7 `c0()`：非灯具没有 move 模式，圆环固定为 rotate（标签「平面旋转」）。
+  // `c0`：非灯具没有 move 模式，圆环固定为 rotate（标签「平面旋转」）。
   // 非灯带灯具的「旋转」按钮藏起来（三轴里只剩平面方向），但点「平面方向」轴按钮
   // 仍可进入 rotate 看平面圆环；换选到非灯带时 `update` 会把模式复位成 move，
   // 所以不会出现「在灯带上切到 rotate 后再选吸顶灯、画面只剩圆环」的情况。
@@ -1353,7 +1346,7 @@ function createMachineOptions(
 /**
  * Esc 取消进行中的拖动。
  *
- * 工具条的 `title` 从 0.8.7 起就写着「Esc 取消」，但全局快捷键只认绘图工具 / 对齐，
+ * 工具条的 `title` 从就写着「Esc 取消」，但全局快捷键只认绘图工具 / 对齐，
  * 拖动中的 gizmo 从来没人接这一下。捕获阶段接管，顺便阻止冒泡 —— 否则同一次 Esc
  * 会继续走到全局处理器，把相机视角也一起复位了。返回解绑函数。
  */

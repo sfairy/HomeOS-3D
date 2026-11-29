@@ -1,11 +1,3 @@
-/**
- * 命令式运行时（编辑器 / 户型图绘制）→ 外壳（Vue Router）的导航桥。
- *
- * 运行时具备 `boot*()` / `teardown*()` 生命周期（见 `platform/legacy-scope.ts`），
- * 可在同一文档内进出：外壳注册了导航实现就走路由，没有的话（例如 `stage.html`
- * 嵌入式外壳、单页面调试页）退回整页跳转。
- */
-
 import { isNavigationLockedAfterRestore } from '@/kernel/core/post-restore-lock'
 
 type ShellNavigate = (path: string) => void | Promise<unknown>

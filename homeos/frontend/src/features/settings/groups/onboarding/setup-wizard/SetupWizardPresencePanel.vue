@@ -52,8 +52,6 @@ function memberName(m) {
 }
 
 function memberLastSeen(m) {
-  // 相对时间文案的唯一权威实现在 locale-format.util：这里曾手写一份同样的分级，
-  // 两份实现的边界（<60s / <1h / <1d）一旦漂移，同一份数据在两个页面显示不同。
   const raw = m?.lastSeen
   if (!raw || typeof raw !== 'string') return ''
   return formatRelativeFromNow(raw, '')

@@ -8,7 +8,7 @@
 
 import { postHostMessage } from './stage-shared'
 
-/** 标记 → 切回配置编辑器所需的模块定位信息（0.7.8 `previewSelection`）。 */
+/** 标记 → 切回配置编辑器所需的模块定位信息（`previewSelection`）。 */
 export function previewSelectionOf(previewMarkerItem: any) {
   const isVacuumShortcutItem = previewMarkerItem.deviceKind === 'vacuum-room'
   return {

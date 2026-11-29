@@ -4,14 +4,6 @@ import { useAdminDialogsStore } from "@store/features/admin/admin-dialogs";
 import { useToastStore } from "@store/shared/toast";
 import { formatCents } from "@store/shared/money";
 
-/**
- * 订单退款弹窗。
- *
- * 存在的理由（ST-FE-03）：后台原来点「退款」直接发 `{note}`，后端
- * `requested_cents is None` 就按 `remaining_cents` 退 —— 每次都是全额，等于
- * 把「部分退款」这个后端能力藏起来了。金额必须由操作者显式确认，
- * 默认值是**可退余额**（不是订单金额），上限也用可退余额。
- */
 const dialogs = useAdminDialogsStore();
 const toast = useToastStore();
 

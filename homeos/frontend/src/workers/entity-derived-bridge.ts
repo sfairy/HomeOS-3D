@@ -118,8 +118,8 @@ async function raceWithTimeout<T>(task: Promise<T>, timeoutMs: number, message: 
 /**
  * 释放派生 worker（登出 / 断开实时连接 / 整页卸载）。
  *
- * 三个模块级单例原先**从不重置**：一次初始化失败会让 `workerFailed` 永久短路，整套派生
- * 索引退回主线程计算；成功创建的 worker 在登出后仍存活，继续持有上一份数据集。
+ * 三个模块级单例必须在这里重置：否则一次初始化失败会让 `workerFailed` 永久短路，整套
+ * 派生索引退回主线程计算；成功创建的 worker 也会在登出后继续存活、持有上一份数据集。
  */
 export function disposeDerivedWorker(): void {
   try {
@@ -204,7 +204,6 @@ export async function patchDerivedSnapshotViaWorker(
   })
   try {
     const patch = await raceWithTimeout(task, timeoutMs, 'Worker 补丁超时')
-    // 仅同步成功的 patch 版本；失步（null）时保持旧版本，由调用方回退全量重建
     if (patch) appliedEpoch = patch.epoch
     return patch
   } catch (err) {

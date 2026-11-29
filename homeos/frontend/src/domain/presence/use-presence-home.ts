@@ -51,15 +51,8 @@ export function usePresenceHome(pollMs = 30_000) {
   // 轮询任务取消函数（注册到全局调度器），卸载时用于清理
   let pollCancel: (() => void) | null = null
 
-  /**
-   * 拉取最新在家状态
-   * @sideEffects 更新 members/autoMode/loading
-   * @exceptions 请求失败时保留上一次的成员列表，不向上抛出
-   */
   async function refresh() {
     const data = await loadPresenceHome()
-    // 失败（null）与「读到空列表」必须分开处理：一次网络抖动不该把墙屏改成「无人在家」，
-    // 那是安全敏感信息。失败时保留上次结果，只收 loading。
     if (data !== null) {
       // 后端可能返回非数组，做防御性处理
       members.value = Array.isArray(data.members) ? data.members : []

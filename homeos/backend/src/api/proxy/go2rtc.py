@@ -288,12 +288,6 @@ def _saved_layout_camera_target(
 
 
 def saved_camera_target(websocket: WebSocket, viewer: Any) -> str:
-    """从已保存的配置里取出该摄像头的 go2rtc 信令地址。
-
-    先查 Studio 的仪表盘文档（``ProjectDraft.document_json``），再回落到 Vue 安防页
-    的布局方案（``ProjectConfig.layout``）。前端只传 ID；地址永远以服务端保存的
-    ``go2rtcUrl`` 为准并再次归一，因此前端无法借这个中继去连任意主机。
-    """
     project_id = websocket.query_params.get("projectId", "")
     component_id = websocket.query_params.get("componentId", "")
     camera_id = websocket.query_params.get("cameraId", "")

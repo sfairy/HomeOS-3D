@@ -1,7 +1,7 @@
 import { withCsrf } from '@/kernel/http/csrf'
 import { sha256 } from './sha256'
 
-// 0.8.4 起 SHA-256 由独立模块提供，渲染缓存只做再导出（保持既有 import 路径可用）。
+// SHA-256 由独立模块提供，渲染缓存只做再导出（保持既有 import 路径可用）。
 export { sha256 } from './sha256'
 
 export const RENDER_CACHE_VERSION = 'i3d-light-delta-20260916-warm-refine-v6'
@@ -117,13 +117,6 @@ export function createRenderCache({
     isUploading = false,
     isClosed = false,
     errorCooldownUntil = 0
-  /**
-   * 在途 GET 的「是否还需要」监视集合。
-   *
-   * 共享一个 250ms 定时器，而不是每个请求各起一个 50ms interval：场景加载会并发
-   * 几十个瓦片请求，旧实现等于几十个 20Hz 定时器同时抢主线程（3D 启动最吃 CPU 的
-   * 那段时间）。250ms 的检测延迟对「切页/换场景后取消旧请求」完全够用。
-   */
   const staleWatches = new Set<{ isWanted: () => boolean; controller: AbortController }>()
   let staleWatchTimer: ReturnType<typeof setInterval> | null = null
   const STALE_POLL_MS = 250

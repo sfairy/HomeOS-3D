@@ -868,12 +868,6 @@ class AgentService:
         *,
         truncate: bool = False,
     ) -> _ToolOutcome:
-        """把一次工具调用记进 ``ctx.tool_trace``，并统一算出三个判定。
-
-        原先 5 个调用点各自手写 ``serialized[:200]`` + 各自的成功 / 拦截判定，
-        预览长度与判定口径容易走偏（LLM 链路要截断后再回填、控制链路看 total/affected）。
-        收敛到这里后，轨迹格式与判定口径只有一份定义。
-        """
         serialized = _js_stringify(result)
         if truncate:
             serialized = truncate_tool_result(serialized)
@@ -1679,12 +1673,8 @@ class AgentService:
         """逐个执行本轮 LLM 工具调用并回填 messages，同时累计耗时与轨迹。"""
         batch = _ToolBatchOutcome()
         for call in calls:
-            # 名单统一走 audit.CONTROL_TOOL_NAMES：这里此前只认 3 个工具，导致亮度 /
-            # 窗帘 / 媒体 / 家庭模式既不计入批量成败，也不写缓存与审计。
             is_control = call.name in CONTROL_TOOL_NAMES
             s0 = _now_ms()
-            # ``_call_tool`` 内部已把超时 / 异常收敛成 ``{"error": ...}``，这里不需要再包 try：
-            # 旧实现的 ``except Exception`` 永远不会触发（一旦触发就说明工具层契约破了）。
             tool_result = await self._call_tool(ctx, call.name, call.arguments or {})
             ctx.tool_ms += _now_ms() - s0
             # 截断大工具结果后再回填 LLM 上下文，防止实体状态 / 日志撑爆 prompt

@@ -1,15 +1,3 @@
-/**
- * 触控与可访问性基线（canonical）
- * ---------------------------------------------------------------
- * 加载顺序：design-tokens.css → 各页面样式 → 本文件（最后）。
- * 本文件只做「平台级」约定，不承担业务视觉：
- *   1) 焦点环统一（旧样式表里 scattered 的 outline:none 在此改回可见环）
- *   2) 触控目标 ≥ 44px（仅在 pointer:coarse 生效，鼠标环境不改布局密度）
- *   3) 指针粗粒度下的几何修正（覆盖 legacy 桥接层冻结的 :root 值）
- *   4) reduced-motion / prefers-contrast / forced-colors 兜底
- *   5) 少量工具类（.hos-visually-hidden / .hos-tap-target）
- */
-
 /* ══ 1. 焦点可见性 ═════════════════════════════════════════════
    旧样式（main.css:1171/1201、motion.css:53）用 .focus-ring / .icon-btn 的
    outline:none 关掉了焦点环。
@@ -135,7 +123,6 @@
 
 /* ══ 4. 系统偏好兜底 ═══════════════════════════════════════════ */
 
-/* 减弱动效：全局兜底（此前只有 18 个文件各自处理，漏网动画仍会晃动） */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

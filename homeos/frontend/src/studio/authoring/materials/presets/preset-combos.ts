@@ -340,13 +340,6 @@ export function sanitaryCombo({
     interior ??
     (Number.isFinite(body.color) ? { surface: body.surface, color: shadeColor(body.color as number, -0.18) } : null)
   const joineryRecipe = frame ?? top ?? body
-  /**
-   * 洁具的五金（拉手 / 挡水 / 毛巾杆 / 台盆龙头）以前是**写死的 0xbfc6cc**，任何陶瓷档位都刷不动它，
-   * 于是像 `heated-towel-rail`（全机只有杆 / 龙头 / 毛巾 / 装饰条）这种模型选遍档位**毫无变化**。
-   * 改成主题语义键 `showerMetal`：档位 / 主题没写该键时回落到 `SEMANTIC_DEFAULT_BY_PALETTE_KEY`
-   * 的写实五金色（`0xcfd4d8`，与原来 `0xbfc6cc` 同属银灰，肉眼几乎无差），陶瓷档位自己写了
-   * 该键（见 `CERAMIC_STYLES`）时就随档位走「亮白 / 哑光 / 岩灰」。
-   */
   const metalRecipe: Recipe = metal ?? { surface: 'metal', color: 'showerMetal' }
   const glassRecipe: Recipe = glass ?? { surface: 'glass', color: 0xdfeaec }
 

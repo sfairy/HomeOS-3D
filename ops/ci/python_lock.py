@@ -245,12 +245,6 @@ def generate(upgrade: bool = False, upgrade_packages: list[str] | None = None) -
     for package in upgrade_packages or []:
         upgrade_flags.extend(("--upgrade-package", package))
 
-    # uv 直接写临时文件，再补头、原子替换。
-    #
-    # 旧实现让 uv 直接写 `requirements.lock`，随后再 read + write 补头部与指纹：
-    # 中间被打断（Ctrl-C / OOM / 磁盘满）会留下「没有指纹的锁」或半截文件。
-    # `verify()` 事后确实会红，但 Dockerfile 用 `pip install --require-hashes` 装的就是
-    # 这份文件 —— 一次中断之后生成的发布镜像可能来自从未校验过的锁。
     lock_tmp = LOCK_PATH.with_name(f"{LOCK_PATH.name}.tmp-{os.getpid()}")
     try:
         command = [uv, *UV_FLAGS, *upgrade_flags, f"--output-file={lock_tmp.name}", *INPUTS]

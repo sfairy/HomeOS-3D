@@ -65,7 +65,6 @@ function lazyPanel(tabId: string, loader: () => Promise<{ default?: Component }>
       activeTab: { type: String, default: '' },
     },
     setup(props) {
-      // 用 shallowRef 触发首次加载完成后的重渲染
       const loadTick = shallowRef(resolved ? 1 : 0)
       if (!resolved) {
         void resolvePanel().then(() => {

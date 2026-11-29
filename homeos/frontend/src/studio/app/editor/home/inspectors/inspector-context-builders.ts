@@ -537,7 +537,7 @@ export function syncVacuumMapInspector(deps: InspectorContextsDeps, vacuumMapCom
 export function buildCoverMotorInspectorContext(deps: InspectorContextsDeps): CoverMotorInspectorContext {
   return {
     activeProject: deps.editorCtx.activeProject,
-    // 0.8.4：3D 控件「检查失效配置」用的失效检查器与作用域标记。
+    // 3D 控件「检查失效配置」用的失效检查器与作用域标记。
     bindingRepair: deps.bindingRepair,
     get componentScopeState() {
       return deps.editorCtx.componentScopeState

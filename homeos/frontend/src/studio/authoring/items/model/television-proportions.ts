@@ -4,12 +4,12 @@
  * 面板一律 **16:9 由宽度决定**：屏幕贴图（960×540 的宣传画、512×288 的运行时画布）都是
  * 16:9，面板一旦不是 16:9，画面就会被拉宽或压扁——「电视画面显示异常」大半来自这里。
  *
- * 原实现把两条约束写成了互相独立的两步：先 `min(width × 9/16, height × 0.98)` 求机身，
- * 再 `机身 × 0.94` 求屏幕。只要物件高偏矮、`height × 0.98` 这一支生效，屏幕就变成
+ * 原实现把两条约束写成了互相独立的两步：先 `min(width × 9/16, height × 8)` 求机身，
+ * 再 `机身 × 4` 求屏幕。只要物件高偏矮、`height × 8` 这一支生效，屏幕就变成
  * 比 16:9 更宽的长条，贴图被横向拉伸。现在统一在等比轴上：先由宽度定屏幕，再按物件高度
- * 上限**等比**回收（`fitScale`），机身始终 = 屏幕高 / 0.94。
+ * 上限**等比**回收（`fitScale`），机身始终 = 屏幕高 / 4。
  *
- * 0.9.0 起多了第四种安装方式 **四脚落地支架**（`floor-stand`）：它有自己的机身/中心比例，
+ * 多了第四种安装方式 **四脚落地支架**（`floor-stand`）：它有自己的机身/中心比例，
  * 并且**没有外部 GLB**（`tvExternalModelType` 返回空 → 走参数化几何）。
  */
 /** 只读 `tvMountStyle` 一档：给结构类型而非宽类型，安装方式打错字时编译期就能发现。 */
@@ -20,7 +20,7 @@ interface TelevisionMountItem {
   elevation?: number
 }
 
-/** 0.9.0 新增的安装方式：四脚落地支架。 */
+/** 安装方式：四脚落地支架。 */
 export const TV_FLOOR_STAND = 'floor-stand'
 
 /** 四种安装方式。 */
@@ -102,7 +102,7 @@ export function setTvMountStyle(
   return normalizedNext
 }
 
-/** 屏幕与机身的几何描述（`tvScreenLayout`，0.9.0 上游同名字段）。 */
+/** 屏幕与机身的几何描述（`tvScreenLayout`，上游同名字段）。 */
 export type TvScreenLayout = {
   bodyHeight: number
   centerY: number

@@ -50,6 +50,5 @@ export function sortEntitiesBySyncPriority<T extends EntityIdLike>(
     if (critical.has(getEntityDomain(entity?.entity_id ?? ''))) hi.push(entity)
     else lo.push(entity)
   }
-  // lo 为空时无需 concat，直接返回 hi
   return lo.length ? hi.concat(lo) : hi
 }

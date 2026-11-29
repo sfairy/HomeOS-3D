@@ -10,7 +10,6 @@ interface EventLogPerfConfig {
   eventLogTierEnabled?: boolean
   /** 是否跳过 sensor 域时间线写入 */
   eventLogSkipSensorTimeline?: boolean
-  /** 是否开启入口合并（ingressCoalesce） */
   ingressCoalesceEnabled?: boolean
   /** 是否启用 EventLog 实体筛选 */
   eventLogRecordFilterEnabled?: boolean

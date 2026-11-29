@@ -261,8 +261,6 @@ def sweep_once(database: Database, settings: StoreSettings) -> SweepResult | Non
 
     from ...commerce import delivery
 
-    # 邮件投递单独限时：SMTP 卡死时单封最多 20s，一轮里最多投几封就该收工，
-    # 否则对账/关单/退款升级会被一起拖住（旧实现 25 封 × 20s ≈ 8 分钟）。
     delivered = delivery.sweep_undelivered(
         database,
         limit=min(10, max(1, int(settings.payment_sweep_batch or 25))),

@@ -2,25 +2,25 @@ import * as three from '/static/vendor/three/0.187.0/three.module.min.js'
 import { lampItemTypeSet } from '../items/item-catalog'
 
 /**
- * 素材悬停预览的离屏缩略图（0.8.7 `studio-asset-preview.js` 的渲染部分）。
+ * 素材悬停预览的离屏缩略图（`studio-asset-preview.js` 的渲染部分）。
  *
- * 0.8.7 的做法是「一个常驻的 224×168 离屏 WebGL 渲染器 + LRU 图片缓存」：
+ * 做法是「一个常驻的 224×168 离屏 WebGL 渲染器 + LRU 图片缓存」：
  * 鼠标停在卡片上一会儿才渲染一次，之后命中缓存直接换 `img.src`。
  * 这样既有真实模型缩略图，又不会把 hover 变成连续渲染事故。
  *
- * 三条硬约束（踩过就不想再踩）：
+ * 三条硬约束：
  * 1. **不能 dispose 共享几何 / 材质**：模型克隆体引用的是外部模型管理器的共享资源，
- *    在这里 dispose 会让编辑区里的同一件家具一起消失。只做 `remove`。
+ * 在这里 dispose 会让编辑区里的同一件家具一起消失。只做 `remove`。
  * 2. **渲染器单例**：每次 hover 建一个 WebGLRenderer 会很快耗尽上下文（浏览器上限约 16 个）。
  * 3. **取景按包围盒**：模型原点各不相同，必须先居中再套正交相机，否则缩略图偏到画外。
  */
 
-/** 缩略图尺寸（与 0.8.7 的 CSS 一致，`img` 固定 224×168）。 */
+/** 缩略图尺寸（与 CSS 一致，`img` 固定 224×168）。 */
 const THUMBNAIL_WIDTH = 224
 const THUMBNAIL_HEIGHT = 168
 /** LRU 上限：覆盖素材库一屏的量即可，再多就是白占内存。 */
 const CACHE_LIMIT = 64
-/** 发光材质的默认颜色（0.8.7 同值）。 */
+/** 发光材质的默认颜色（同值）。 */
 const LIGHT_EMISSIVE_COLOR = 0xffdcaa
 
 export interface ThumbnailItem {
@@ -126,7 +126,7 @@ function createRendererContext(): { renderer: three.WebGLRenderer; scene: three.
   return { renderer, scene }
 }
 
-/** 按包围盒居中 + 正交取景，返回相机（0.8.7 同一套公式）。 */
+/** 按包围盒居中 + 正交取景，返回相机（同一套公式）。 */
 function frameObject(object: three.Object3D): three.OrthographicCamera | null {
   const box = new three.Box3().setFromObject(object)
   if (box.isEmpty()) return null
@@ -219,12 +219,12 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
 }
 
 /**
- * 素材库悬停预览（0.8.7 `createAssetPreview` 的对应实现）。
+ * 素材库悬停预览（`createAssetPreview` 的对应实现）。
  *
  * 结构与上游一致，五段式：
- *   resolve（卡片 → 物件记录） → 延迟 220ms → 渲染缩略图（带缓存） → 填 DOM → 视口内定位
+ * resolve（卡片 → 物件记录） → 延迟 220ms → 渲染缩略图（带缓存） → 填 DOM → 视口内定位
  *
- * 三条与 0.8.7 对齐的行为细节：
+ * 三条与对齐的行为细节：
  * - **220ms** 延迟出现（不是 400ms）：扫过一排卡片不会闪出一串浮层；
  * - **贴卡片右侧**（`rect.right + 10`），左边夹在 `innerWidth - 248`，避免右侧被裁；
  * - **键盘 focus 立即出现**：Tab 到卡片也要能看预览。
@@ -242,7 +242,6 @@ export interface AssetPreviewRecord {
   height: number
   /** 名称（素材卡中文名 / 灯光名）。 */
   previewName: string
-  /** 灯带类：文案改成「发光区域示意」。 */
   previewSchematic?: boolean
   /** 组合品（茶桌 / 茶几 / 双屏 / 摆件组）：尺寸后缀「整组尺寸」。 */
   previewGroup?: boolean
@@ -298,7 +297,7 @@ interface PanelNodes {
   status: HTMLElement
 }
 
-/** DOM 顺序与 0.8.7 一致：strong → small(尺寸) → img → span(状态)。 */
+/** DOM 顺序与一致：strong → small(尺寸) → img → span(状态)。 */
 function createPanelNodes(host: HTMLElement): PanelNodes {
   const documentNode = host.ownerDocument
   host.replaceChildren()
@@ -313,7 +312,7 @@ function createPanelNodes(host: HTMLElement): PanelNodes {
   return { title, size, image, status }
 }
 
-/** 贴卡片右侧；右侧空间不足时夹回视口内（0.8.7 的定位公式）。 */
+/** 贴卡片右侧；右侧空间不足时夹回视口内（定位公式）。 */
 function placePanel(panel: HTMLElement, anchor: HTMLElement): void {
   const box = anchor.getBoundingClientRect()
   const view = panel.ownerDocument.defaultView
@@ -338,7 +337,7 @@ interface TriggerBinding {
 }
 
 /**
- * 触发规则（0.8.7）：document 级委托 + 220ms 延迟 + focus 立即 + 滚动重定位。
+ * 触发规则：document 级委托 + 220ms 延迟 + focus 立即 + 滚动重定位。
  * 抽成独立函数是为了让 `createAssetPreview` 只负责状态与渲染。
  */
 function bindPreviewTriggers(binding: TriggerBinding): () => void {
@@ -413,7 +412,7 @@ function createPreviewPresenter(
     } catch (error) {
       if (current !== epochOf()) return
       nodes.image.hidden = true
-      // 0.8.8 把「模型还没准备好」与「渲染失败」分成两种状态：前者等模型加载完再悬停一次就会好，
+      // 把「模型还没准备好」与「渲染失败」分成两种状态：前者等模型加载完再悬停一次就会好，
       // 后者要看 `previewError`（目前只有「预览已释放」这类）。缩略图渲染器抛出的是
       // `模型尚未就绪` / `模型未就绪`，据此区分。
       const previewFailureReason = (error as Error)?.message || String(error)

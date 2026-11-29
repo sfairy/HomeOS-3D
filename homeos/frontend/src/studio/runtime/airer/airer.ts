@@ -83,7 +83,7 @@ export interface AirerMotionOptions {
 
 export function createAirerMotion({
   requestFrame: requestFrame = () => {},
-  // 持续动画帧：不做节流的那一路。0.8.1 起跟随动画按屏幕刷新率推进，
+  // 持续动画帧：不做节流的那一路。跟随动画按屏幕刷新率推进，
   // 30fps 的定时器会把上报间隔的抖动放大成肉眼可见的顿挫。
   requestAnimation: requestAnimation = requestFrame,
   setRenderObjects: setRenderObjects = () => {},
@@ -194,12 +194,10 @@ export function createAirerMotion({
               entityId !== airerEntry.entityId ||
               airerEntry.preparing === true ||
               (previousState?.available === false && cover.position !== null),
-            // 0.8.1：位置没动但「动 → 停」也要重算一次，否则停在半路的那一帧会留在旧值。
+            // 位置没动但「动 → 停」也要重算一次，否则停在半路的那一帧会留在旧值。
             justStopped = !!(previousState?.moving && !cover.moving),
             justStarted = !!(!previousState?.moving && cover.moving),
             positionReceived = cover.position !== previousState?.position,
-            // 设备在开到位后仍会补一帧不同的位置（行程微调），此时没有 moving 标记，
-            // 旧实现会直接跳过去；这里把它当成一次「静默位移」，仍走平滑跟随。
             reportedStopped = !!(
               !entityChanged &&
               !cover.moving &&
@@ -243,7 +241,7 @@ export function createAirerMotion({
                         ? null
                         : frameTime - airerEntry.reportTime,
                     previousGap = airerEntry.reportInterval ?? 500
-                  // 0.8.1：间隔本身也要平滑，单次抖动不能直接改写跟随速度。
+                  // 间隔本身也要平滑，单次抖动不能直接改写跟随速度。
                   ;(airerEntry.reportInterval = reportInterval(reportGap ?? 0, previousGap)),
                     (airerEntry.reportTime = frameTime),
                     (airerEntry.reportDirection = reportDirection)

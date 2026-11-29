@@ -171,19 +171,6 @@ export function createPlanDrawingTools({
   }
 }
 
-/**
- * 主视图切换时的「平面取景保持」（0.8.7 `createEditorWorkspace` 的 centre / revision 协议）。
- *
- * 背景：`plan` / `three` 两个模式是把 `.plan-panel` 与 `.preview-card` **物理对调**，
- * 平面画布宽高会从 554×738 变成 434×444。此前的做法是切完直接「适应画布」（`resetView`），
- * 于是每切一次主视图，用户的缩放与平移都被重置 —— 画到一半切去看 3D 再回来，得重新对位。
- *
- * 上游的做法是：切换前记下**画布中心对应的平面坐标**，切换后用同一个 `zoom` 反算偏移量：
- * `offset = 画布尺寸 / 2 - centre * zoom`（`planToScreen` 就是 `plan * zoom + offset`）。
- *
- * 这里只放纯函数，方便门禁脚本单独加载断言（不依赖 runtime / three）。
- */
-
 export interface PlanCentre {
   x: number
   y: number

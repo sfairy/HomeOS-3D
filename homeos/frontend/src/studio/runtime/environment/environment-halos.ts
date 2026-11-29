@@ -2,7 +2,7 @@ import { DEVICE_PROFILE_TABLE } from '../device/device'
 import { SPEAKER_MODEL_TYPES } from '../speaker/speaker'
 
 /**
- * 参与描边的场景模型类型（0.7.8 `environment-halos.js`）。
+ * 参与描边的场景模型类型（`environment-halos.js`）。
  *
  * 固定集合只列非通用设备（门、帘、空调…）；冰箱 / 洗碗机 / 绿植等通用设备
  * 的模型名一律从 `device-profiles` 派生，新增设备类型时无需再改这里。
@@ -67,7 +67,7 @@ type OutlineNode = {
 }
 
 /**
- * 几何自带的「有序轮廓」顶点顺序（0.8.1 的 `ordered` 分支）。
+ * 几何自带的「有序轮廓」顶点顺序（`ordered` 分支）。
  *
  * 帘布与梦幻帘的剪影是**凹**的：凸包会把帘布开口、梦幻帘叶片之间的缝一起抹平，
  * 极角排序也修不好（叶片本身是非凸四边形，按角度排会连线穿模）。
@@ -103,7 +103,7 @@ export function orderedContourPointIndices(
 }
 
 /**
- * RDP 折线简化（0.8.1 `simplifyOutline`，容差 0.45²）。
+ * RDP 折线简化（`simplifyOutline`，容差 0.45²）。
  *
  * 描边点来自几何顶点投影，动辄上千个：直接连成 path 会让每帧的字符串拼接和
  * SVG 重绘成为瓶颈，而肉眼看不出 0.45px 内的差别。误差用平方距离比较，省掉开方。

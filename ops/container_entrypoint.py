@@ -176,11 +176,6 @@ def seed_default_assets(
         file=sys.stderr,
         flush=True,
     )
-    # 拷贝是 root 做的，宿主目录里的文件会变成 root 所有 —— 改成运行用户（通常是 uid 1000），
-    # 这样宿主上的管理员能直接编辑 / 替换。**只改刚铺的那几个子树与根目录本身**，
-    # 不递归用户已有内容：现场换过的文件（属主可能是别的 uid）不该被顺手改掉。
-    # 跨文件系统（macOS virtiofs、NFS）可能不支持 chown，那时文件仍是 644/755，
-    # 容器读得到，只是宿主侧要 sudo，故只告警不失败。
     try:
         account = pwd.getpwnam(user_name)
         os.chown(target, account.pw_uid, account.pw_gid)
@@ -268,7 +263,6 @@ def initialize_permissions(
                 os.chmod(directory, 0o700)
         except OSError as error:
             if error.errno == errno.EROFS:
-                # 判定与操作之间挂载被改成只读（或子挂载只读）：同上，静默跳过。
                 continue
             if error.errno in {errno.EACCES, errno.EPERM}:
                 print(
@@ -306,7 +300,7 @@ def initialize_addon_options(environment: MutableMapping[str, str]) -> None:
     try:
         options = json.loads(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return  # 手工安装 / 旧版镜像可能没有 Supervisor 选项。
+        return
     except (OSError, ValueError) as error:
         raise SystemExit("HomeOS 无法读取应用配置 options.json。") from error
     origins = options.get("additional_public_origins", []) if isinstance(options, dict) else None

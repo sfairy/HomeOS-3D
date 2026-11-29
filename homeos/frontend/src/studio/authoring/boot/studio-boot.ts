@@ -49,7 +49,7 @@ interface StudioBootDeps {
 let studioFonts: DashboardFontsController | null = null
 
 /**
- * 编辑器「户型图绘制」带上当前仪表盘字体（0.8.6）：独立户型图只写 `--hb-dashboard-font`
+ * 编辑器「户型图绘制」带上当前仪表盘字体：独立户型图只写 `--hb-dashboard-font`
  * 供 canvas 名牌 / 标注使用，不改编辑界面字体；自动导图嵌入页整页跟随。
  */
 async function applyStudioFontsFromQuery(applyToDom: boolean) {

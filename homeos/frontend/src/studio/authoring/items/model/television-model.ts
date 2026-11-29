@@ -46,13 +46,6 @@ function createTelevisionPoster(deps: StudioTelevisionDeps) {
   )
 }
 
-/**
- * 机身 / 屏幕的竖向布局见 `studio-television-proportions.ts`（纯函数、带契约测试）。
- *
- * `centerY` 沿用各档原来的比例（挂装 0.62 / 台面 0.67 / 移动 0.76）：16:9 面板只比原面板
- * 高一点，电视在墙上的位置基本不动；物件框高 1.2、宽 1.8 时面板 1.737 × 0.977 也只比框高
- * 出 5%（老版是 2.48:1、与框同高）。
- */
 export function addTelevisionModel(
   deps: StudioTelevisionDeps,
   televisionParent: any,
@@ -98,8 +91,8 @@ export function addTelevisionModel(
     return
   }
   const screenGlowMesh = new ns2.Mesh(
-    // 发光层贴在屏幕正前方（原先把 z 算成「屏幕面 − 0.014」，结果整块埋进机身里看不见，
-    // 尺寸还比机身高出 1.6 cm）。现在与屏幕面保持 4 mm 间距、只比画面大 1%。
+    // 发光层贴在屏幕正前方：z 必须是「屏幕面 + 4 mm」，尺寸只比画面大 1%。
+    // 把 z 算成「屏幕面 − 0.014」会让整块埋进机身里看不见；尺寸高出机身 1.6 cm 也会露边。
     new ns2.PlaneGeometry(screenWidth * 1.01, screenHeight * 1.01),
     new ns2.MeshBasicMaterial({
       color: 7253215,

@@ -46,14 +46,14 @@ import { type StudioAppContext } from '../app-context'
 import { syncExportSceneStyleLabel } from '../ui/preview-style'
 
 /**
- * 导出前的装饰模型体检（对齐 0.8.9）。
+ * 导出前的装饰模型体检（对齐）。
  *
  * 上游在导图前会把本次要画的装饰模型全部预载一遍，任何一件拿不到就直接抛
  * `有装饰模型暂时无法载入，请检查后再导图。` —— 因为 `user-decoration` 的网格
  * **完全**来自 GLB，没有程序化兜底几何，缺模型的那件在成品里就是一片空白，
  * 而页面上不会有任何提示（编辑期它是静默不渲染的）。
  *
- * 本仓的加载失败统一记在 `previewIssues()` 里（见 `loaders/preview-diagnostics.ts`，
+ * 本仓的加载失败统一记在 `previewIssues` 里（见 `loaders/preview-diagnostics.ts`，
  * 记的是 `model:<assetId>`），所以这里只做「把两边对上」：**仅当**失败项是
  * `model:<hex>`、**且**本项目里确实摆着引用该 assetId 的装饰时才算缺失。
  * 静态件（`sofa` 等）的加载失败不拦导出 —— 那是另一个问题，不该顺手堵住导图。
@@ -809,10 +809,10 @@ export async function openPresetDeleteDialog(runtime: StudioAppRuntime) {
 }
 
 /**
- * 删除存档确认：优先用 0.8.7 的页面内 `#export-preset-delete-dialog`。
+ * 删除存档确认：优先用页面内 `#export-preset-delete-dialog`。
  *
  * 用页面内 `<dialog>` 而不是外壳 `shellConfirm` 的原因与楼层删除相同：
- * 0.8.7 的这两个提示是 studio 自己的窄版弹窗（DELETE PRESET 小标 + 红色确认按钮），
+ * 这两个提示是 studio 自己的窄版弹窗（DELETE PRESET 小标 + 红色确认按钮），
  * 换成通用确认框后宽度、位置与按钮层级都会和参考站不一致。
  */
 function confirmPresetDeletion(presetLabel: string): Promise<boolean> {

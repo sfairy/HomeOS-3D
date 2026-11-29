@@ -14,9 +14,9 @@ type ControlTarget = {
   data?: Record<string, any>
 }
 
-/** 默认超时：12 秒（0.7.8 `0x2ee0`），慢设备由各面板自己的回执逻辑兜底。 */
+/** 默认超时：12 秒（`0x2ee0`），慢设备由各面板自己的回执逻辑兜底。 */
 const DEFAULT_CONTROL_TIMEOUT = 12_000
-/** 慢服务超时：120 秒（0.7.8 `0x1d4c0`，AI 生图 / 语音提问 / 固件安装）。 */
+/** 慢服务超时：120 秒（`0x1d4c0`，AI 生图 / 语音提问 / 固件安装）。 */
 const SLOW_CONTROL_TIMEOUT = 120_000
 /** 学习指令时单条指令的默认等待（秒）。 */
 const DEFAULT_LEARN_WAIT_SECONDS = 60
@@ -25,7 +25,7 @@ const MAX_LEARN_COMMANDS = 64
 /**
  * 学习指令的固定开销（秒）：建连 + 回读状态。
  *
- * 前端取 20 秒（0.7.8 `+0x14`），比后端 `_remote_learning_timeout` 的 15 秒多留 5 秒，
+ * 前端取 20 秒（`+0x14`），比后端 `_remote_learning_timeout` 的 15 秒多留 5 秒，
  * 避免「前端先报超时、后端其实还在等」。两边不要往一起对齐。
  */
 const LEARN_OVERHEAD_SECONDS = 20

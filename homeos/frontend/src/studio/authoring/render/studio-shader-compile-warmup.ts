@@ -18,7 +18,6 @@ type ShaderWarmupOptions = {
   idleTimeoutMs?: number
 }
 
-/** requestIdleCallback 在部分宿主（Safari 旧版 / 测试环境）不存在，按可选能力访问。 */
 type IdleCapableGlobal = typeof globalThis & {
   requestIdleCallback?: (callback: () => void, options?: { timeout?: number }) => number
   cancelIdleCallback?: (handle: number) => void

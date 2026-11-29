@@ -1,14 +1,3 @@
-/**
- * 景观松树（1.5 × 3.0 × 1.5）
- *
- * 参照：黑松 / 油松（自然型，非圣诞树圆锥）
- * - 主干微倾（3m 高处偏 10cm），下段 0–0.9m 裸露，往上 7 片水平「云片」；
- * - 云片半径自下而上 0.6 → 0.12m，片厚 0.12–0.16m，左右错位、片间留空；
- * - 5 根可见枝把云片接到主干上 —— 松树的识别度在「层云 + 露枝」，
- *   旧版 3 个圆锥（叶部仅 60 面）是整批里最不像的一款。
- *
- * 槽位：0 base=树干(trunk) / 1 light=受光针叶 / 2 dark=分枝(branch) / 3 leaf=针叶云片。
- */
 import { merge } from '../lib/primitive-kit.mjs'
 import { cloudPad, fitGroups, scatterBlobs, tubeChain } from '../lib/garden-parts.mjs'
 

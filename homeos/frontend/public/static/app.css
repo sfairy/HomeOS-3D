@@ -62,16 +62,6 @@ textarea {
 html.editor-viewport-fit {
   overflow: hidden;
 }
-/*
- * 不使用「整页 1020px 基准缩放」：壳层（`.editor-chrome-root` / `.studio-chrome-root`）
- * 自适应视口，画布自己在 `#preview-3d` 内做 letterbox。
- *
- * 这条规则曾把 body 钉成 1020×612 再 `scale(var(--editor-viewport-scale))`，而
- * `studio-chrome.css` 必须用 `transform: none !important` 等三条 `!important` 反制 ——
- * 加载顺序（page-assets 把本文件挂在 Vite CSS 之后）让本文件总能赢，于是形成了长期对峙。
- * 现在只留一处：本文件不再缩放，`studio/chrome/studio-chrome.css` 也不再需要 `!important`。
- * `html.editor-viewport-fit` 自身（进入编辑器时的 `overflow: hidden`）保留不动。
- */
 .editor-header {
   position: relative;
   z-index: 40;
@@ -175,10 +165,10 @@ button.danger:hover {
 /*
  * Vue 壳层（`.editor-chrome-root`）的三区网格 / 折叠 / 侧栏压扁规则**不再在这里定义**。
  *
- * 它们曾经在这份文件里有一份完整副本，而 `studio/chrome/studio-chrome.css`（Vite 侧）
- * 必须有 `!important` 才能压过它 —— 因为 page-assets 会把这份 `/static/app.css` 挂在
- * Vite CSS 之后。两侧还出现过「值相同却各带 !important」的对峙。现在单一真源留在
- * `studio-chrome.css`（壳层的所有者），本文件只保留 `app.css` 独占的旧面板内部样式
+ * 这份文件里不能有第二份副本：`page-assets` 会把 `/static/app.css` 挂在 Vite CSS 之后，
+ * 于是 `studio/chrome/studio-chrome.css` 必须用 `!important` 才压得过它，两侧还会出现
+ * 「值相同却各带 !important」的对峙。单一真源留在 `studio-chrome.css`（壳层的所有者），
+ * 本文件只保留 `app.css` 独占的旧面板内部样式
  * （`.panel` / `.panel-heading` / `.inspector-*` 等）。
  *
  * 注意：`/static/app.css` 仍随 editor 档位加载 —— `.inspector-section` 等旧面板内部
@@ -202,7 +192,6 @@ button.danger:hover {
     overflow: auto;
     -webkit-overflow-scrolling: touch;
   }
-  /* 创作壳层由 .editor-chrome-root 自适应 */
   body:not(:has(.editor-chrome-root)),
   .editor-shell {
     min-width: 0;
@@ -676,8 +665,10 @@ h2 {
   height: 100%;
   object-fit: cover;
 }
-/* 0.8.9：页面背景的模板缩略图是 **6 张预设图拼的 3×2 网格**，
-   不是单图；用 grid 让六张都保持等比（单图 `object-fit: cover` 会把它们裁成一条）。 */
+/*
+ 页面背景的模板缩略图是 **6 张预设图拼的 3×2 网格**，
+ 不是单图；用 grid 让六张都保持等比（单图 `object-fit: cover` 会把它们裁成一条）。
+ */
 .component-template-preview.page-background-template-preview {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1278,7 +1269,7 @@ h2 {
   place-items: center;
   overflow: hidden;
   border: 1px solid #303b44;
-  /* 0.8.8：编辑器画布、仪表盘预览与 3D 交互背景统一为直角（原为 8px 圆角）。 */
+  /* 编辑器画布、仪表盘预览与 3D 交互背景统一为直角（原为 8px 圆角）。 */
   border-radius: 0;
   background: linear-gradient(145deg, #171e24, #11161b);
   box-shadow: 0 18px 55px #00000047;
@@ -5853,18 +5844,12 @@ h2 {
   opacity: 0.35;
 }
 
-/* ---- 0.8.4 选择器级补丁 ---- */
+/* ---- 选择器级补丁 ---- */
 .binding-repair-list { padding:12px 12px 12px 28px;background:#00000026;border-radius:8px }
 .binding-repair-list li { padding:5px 0;overflow-wrap:anywhere }
 
-/* ---- 0.8.9 失效配置修复：从「一段文本」改成「列表 + 逐条操作」 ----
-   容器与标题的声明**逐字取自上游**：`.binding-repair-results` 只限高滚动、
-   `.binding-repair-results h3` 是 13px + 上下 8px 边距。
-   此前我用 grid + `margin:0` 把它们压掉，实测整块比上游矮 80px。 */
 .binding-repair-results { max-height:46dvh;overflow:auto;overscroll-behavior:contain }
 .binding-repair-results h3 { margin:8px 0;font-size:13px }
-/* 行内排版与上游逐条相同（此前是自造值：11px/10px 字号 + 自定义按钮皮肤，
-   实测让整块比上游矮 14px、差异 17.7%）。上游只定 margin / opacity，其余继承全局。 */
 .binding-repair-list li p { margin:4px 0 }
 .binding-repair-list li small { display:block;opacity:.8 }
 .binding-repair-list li button { margin-top:6px }
@@ -5882,18 +5867,20 @@ h2 {
 .binding-repair-actions button { min-height:34px;padding:6px 12px;border:1px solid #46515a;border-radius:7px;background:#222a31;color:#dfe6ea;font:inherit;font-size:11px;cursor:pointer }
 .binding-repair-actions .primary-action { border-color:#7e6a4a;background:#3a3125;color:#f0e2c8 }
 
-/* ---- 0.8.9 选择器级补丁 ---- */
+/* ---- 选择器级补丁 ---- */
 /* 页面背景检查器：图片选择器与「布局与位置」四格只在对应来源 / 布局下显示。
    两个字段在标记里都是常驻节点（引擎按固定 id 绑定），所以必须有 [hidden] 规则把
    `display:grid` 压掉 —— 否则「选了内置背景却仍看到图片选择器」。 */
 #page-background-image-field[hidden],
 #page-background-position[hidden] { display: none }
 
-/* 我的装饰上传说明里的额度行（`decoration-library.ts` 按服务端上限填）。 */
+/* 自定义上传说明里的额度行（`decoration-library.ts` 按服务端上限填）。 */
 .decoration-limits { margin: 6px 0 0; color: #7f8a92; font-size: 10px; line-height: 1.6 }
 
-/* 取色器色相轨道（0.8.9）：一条彩虹滑轨 + 透明拇指（拇指只留 1px 描边，
-   否则会在色带中间盖掉一块颜色）。几何全部来自 `range-control.css` 的 `--hb-rail-*`。 */
+/*
+ 取色器色相轨道：一条彩虹滑轨 + 透明拇指（拇指只留 1px 描边，
+ 否则会在色带中间盖掉一块颜色）。几何全部来自 `range-control.css` 的 `--hb-rail-*`。
+ */
 .global-color-picker-hue-rail {
   --hb-rail-border-width: 0px;
   --hb-rail-background: linear-gradient(90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);

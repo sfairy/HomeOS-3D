@@ -47,18 +47,6 @@ function channelOf(order: StoreOrder) {
   return String(order.payment?.provider || order.payment?.type || "").toLowerCase();
 }
 
-/**
- * 支付弹窗的渠道化文案：`kicker` / `title` / `hint` 由**渠道**决定，不是订单上的字段。
- *
- * 此前这三段文案被临时挂在订单对象上（`(order as StoreOrder & { kicker?: string }).kicker = …`），
- * 模板再用 `(current as any)?.kicker` 读回来。代价有两个，都是静默的：
- *
- * 1. 模板里的 `as any` 让**键名打错也照样编译**（`kickerr` 只会永远走 `|| "Payment"` 兜底）；
- * 2. 那三个键落在 API 载荷对象上，于是「服务端某天在订单里加一个 `title`」会被
- *    `pollOrder` 的 `{ ...currentOrder, ...order }` 展开覆盖掉，弹窗文案悄悄变成订单标题。
- *
- * 改成 store 上的显式状态后，键名由类型保证，也不再往 API 载荷里塞字段。
- */
 function paymentChannelCopy(order: StoreOrder) {
   const channel = channelOf(order);
   const channelName = order.payment?.displayName || "";
@@ -115,7 +103,6 @@ export const useOrderStore = defineStore("order", () => {
     pendingTimer = null;
   }
 
-  /** 终态订单的提示文案（履约方式 / 服务端标签的优先级与旧实现一致）。 */
   function nonPendingLabel(order: StoreOrder): string {
     if (order.status === "fulfilled") {
       return order.orderType === "addon" ? "增量包已开通" : "激活码已生成，请到账号中心查看";
@@ -167,7 +154,6 @@ export const useOrderStore = defineStore("order", () => {
   async function showPayment(order: StoreOrder) {
     // 已经不再等付款的订单不该弹二维码：0 元 / 100% 抵扣的订单服务端**已经**履约并发卡
     // （payload 里只有 ``payment.type = "free"``，没有 qrCode），失败单也已经关闭。
-    // 旧实现照样走到这里，一句「该订单暂无可用付款二维码」把已开通说成失败。
     if (order.status && order.status !== "pending") {
       settleNonPendingOrder(order);
       return;

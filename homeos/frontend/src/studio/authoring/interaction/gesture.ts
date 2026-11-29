@@ -9,7 +9,7 @@ import {
 import { isPointInBounds, boundsIntersectSegment } from '../geometry'
 
 /**
- * 3D 视口编辑的几何计算（0.8.7 `studio-editor-3d.js` 中 `verticalRayParameter` /
+ * 3D 视口编辑的几何计算（`studio-editor-3d.js` 中 `verticalRayParameter` /
  * `snapEditorElevation` / `projectedHeightHandle` 的对应实现）。
  *
  * 全部是纯函数：输入射线 / 平面 / 屏幕坐标，输出世界坐标或角度。
@@ -64,7 +64,7 @@ export function axisRayParameter(ray: Ray, point: Vec3, axis: Vec3): number | nu
 }
 
 /**
- * 离地高度手柄用的「竖直射线参数」（0.8.7 `verticalRayParameter`）。
+ * 离地高度手柄用的「竖直射线参数」（`verticalRayParameter`）。
  *
  * 手柄在屏幕上上下拖，但物件在世界上只能沿 Y 移动；把指针射线投影到过物件的竖直轴上，
  * 取参数差就是世界高度差。早期版本投影到「朝向相机的竖直平面」，相机接近俯视时平面
@@ -160,8 +160,8 @@ export function projectedHeightHandle(
  * 两个世界点在屏幕上的距离（像素）——「这个方向上 1m 等于多少 px」的通用换算。
  *
  * 相机右向与竖直方向的尺度**不同**：俯视时竖直方向几乎退化成 0，而右向不变。
- * 离地吸附容差必须用竖直方向（0.8.7 `gS()` 的 `point + (0,1,0)`），
- * 高度手柄臂长却用右向（`fS()`），混用会让吸附半径差好几倍。
+ * 离地吸附容差必须用竖直方向（`gS` 的 `point + (0,1,0)`），
+ * 高度手柄臂长却用右向（`fS`），混用会让吸附半径差好几倍。
  *
  * 任一投影失败（点在相机背后）返回 0，由调用方按「不可用」处理。
  */
@@ -189,11 +189,10 @@ export function projectedPixelsPerMeter(
 }
 
 /**
- * 旋转控制只认圆点（0.8.7 的 `9/zoom` 命中半径）。
+ * 旋转控制只认圆点（`9/zoom` 命中半径）。
  *
- * 上一版把整圈都当成命中带（并因此画了一圈旋转环），但 0.8.7 的旋转控制是
- * 「顶边引线 + 一个半径 3.5 的圆点」：环上任意位置可抓会让用户点在本体附近
- * 就被切进旋转，和「拖本体=移动」冲突。
+ * 形态是「顶边引线 + 一个半径 3.5 的圆点」。不要把整圈都当成命中带：环上任意位置
+ * 可抓会让用户点在本体附近就被切进旋转，和「拖本体=移动」冲突。
  */
 function hitsRotationControl(
   handles: { rotationHandle: { x: number; y: number } },
@@ -220,7 +219,7 @@ export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
       item: at3,
       controls: ky2,
     }
-  // 0.8.7：短边不足 18 屏幕像素时收起缩放手柄（旋转圆点仍然可抓）。
+  // 短边不足 18 屏幕像素时收起缩放手柄（旋转圆点仍然可抓）。
   if (Math.min(at3.width, at3.depth) * runtime.getPixelsPerMeter() * runtime.appCtx.planView.zoom < 18) return null
   const hitCorner = ky2.corners.find(
     (cornerCandidate: any) => distance2(pointerPoint, cornerCandidate.point) <= handleHitRadius,
@@ -232,7 +231,7 @@ export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
       controls: ky2,
       corner: hitCorner,
     }
-  // 0.8.7：边中点手柄 —— 只改宽度或只改深度（角手柄是两维一起改）；风扇不画边手柄。
+  // 边中点手柄 —— 只改宽度或只改深度（角手柄是两维一起改）；风扇不画边手柄。
   const edgeHandles = at3.type === 'fan' ? [] : (ky2.edges as Array<{ point: { x: number; y: number } }>)
   const hitEdge = edgeHandles.find((edgeCandidate) => distance2(pointerPoint, edgeCandidate.point) <= handleHitRadius)
   return hitEdge

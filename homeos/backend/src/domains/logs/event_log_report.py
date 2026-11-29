@@ -383,7 +383,6 @@ class EventLogReportMixin:
             limit=BY_ENTITY_LIMIT,
         )
 
-    # ---- energy ----
     def _build_energy_report(self, periods, granularity, entity_ids, restrictions) -> dict[str, Any]:
         with self._database.session_factory() as session:
             ids = self._resolve_energy_entity_ids(session, entity_ids, restrictions)
@@ -503,7 +502,6 @@ class EventLogReportMixin:
                 previous = value
         return day_deltas
 
-    # ---- environment ----
     def _build_environment_report(self, periods, granularity, field) -> dict[str, Any]:
         unit = "%" if field == "humidity" else ("分" if field == "iaq" else "℃")
         column = {
@@ -555,7 +553,6 @@ class EventLogReportMixin:
         ).all()
         return [(bucket_key, None if avg is None else float(avg)) for bucket_key, avg in rows]
 
-    # ---- device ----
     def _build_device_report(self, periods, granularity, entity_ids, restrictions) -> dict[str, Any]:
         with self._database.session_factory() as session:
             ids = self._resolve_device_entity_ids(session, periods, entity_ids, restrictions)
@@ -747,11 +744,6 @@ def _load_json(raw: str | None) -> Any:
 
 
 def day_expr_value(created_at: datetime, timezone_name: str | None = None) -> str:
-    """报表日键：按家庭时区（``ops.homeTimezone``）计算，与能源日聚合口径一致。
-
-    原先固定按 UTC 分桶，会让 00:00–08:00（东八区）的读数落到前一天，
-    与 ``EnergyUsageDaily``（家庭时区）对不上，日/周/月曲线整体错位。
-    """
     return business_day_key(created_at, timezone_name)
 
 

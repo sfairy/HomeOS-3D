@@ -67,7 +67,7 @@ def access_grant(request: Request) -> dict:
         'feature': FEATURE,
         'phase': 'authorization-shell',
         'validForSeconds': lifetime,
-        # 0.8.9：HA 连接身份。前端把它写进后续写请求的 `X-HABridge-HA-Source`，
+        # HA 连接身份。前端把它写进后续写请求的 `X-HABridge-HA-Source`，
         # 换 HA 后旧页面里的操作会被 409（而不是打到新机器的同名实体上）。
         **ha_connection_facts(request),
     }
@@ -140,10 +140,10 @@ def protected_config(component):
         'position': {key: value for key, value in component.get('position', {}).items() if key != 'zIndex'},
     }
 
-#: 浏览器回传的 HA 连接身份（0.8.9）。与 `access_grant` 响应里的 `haSource` 同源。
+#: 浏览器回传的 HA 连接身份。与 `access_grant` 响应里的 `haSource` 同源。
 HA_SOURCE_HEADER = 'x-habridge-ha-source'
 
-#: 请求体/查询串里的同义字段（0.8.9 的 `expectedHaSource`，另兼容 snake_case）。
+#: 请求体/查询串里的同义字段（`expectedHaSource`，另兼容 snake_case）。
 HA_SOURCE_FIELDS = ('expectedHaSource', 'expected_ha_source')
 
 
@@ -151,7 +151,7 @@ def declared_ha_source(request: Request, expected: str | None = None) -> str:
     """取出「调用方以为自己连的是哪台 HA」。
 
     三处来源，优先级从高到低：显式参数（已解析的请求体字段）→ 请求头 → 查询串。
-    为什么不能只读请求头：0.8.9 的保存类接口把身份放在 JSON 体里
+    为什么不能只读请求头：保存类接口把身份放在 JSON 体里
     （`expectedHaSource`），只读头会把这类请求当成「未声明」而永远放行。
     """
     if expected is not None and str(expected).strip():
@@ -167,7 +167,7 @@ def declared_ha_source(request: Request, expected: str | None = None) -> str:
 
 
 def require_ha_source(request: Request, expected: str | None = None) -> None:
-    """写操作前核对「我以为连的那台 HA」是否仍是当前连接（0.8.9）。
+    """写操作前核对「我以为连的那台 HA」是否仍是当前连接。
 
     不匹配就 409 —— 换 HA 之后旧页面里的按钮不该继续控制新机器的同名实体。
     旧客户端不声明身份（空串）时一律放行：`StateHub.source_changed` 把空值视为

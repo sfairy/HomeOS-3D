@@ -1,11 +1,3 @@
-/**
- * 电视演示画面（960×540，16:9）。
- *
- * 这张贴图整块贴在电视面板正面，**画面必须铺满整张画布**：任何一条留白的边，渲染到 3D
- * 里都会被读成「电视没有全屏」。旧版把版式排在 y≈100..470，底部留了 70 px（13%）的深色
- * 空带，看上去就是画面只占上半屏。现在按满幅排：顶部通栏细线、底部通栏状态条、左右两栏
- * 的卡片都排到画布边缘。
- */
 import { dashboardCanvasFont } from '@app/shared/dashboard-fonts'
 export function drawTelevisionPoster(canvasElement: any, painter: any) {
   painter.save(),

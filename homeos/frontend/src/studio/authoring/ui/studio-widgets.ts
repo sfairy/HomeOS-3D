@@ -9,7 +9,7 @@ const FLOATING_MENU_MIN_WIDTH = 124
 const FLOATING_MENU_MIN_HEIGHT = 80
 
 /**
- * 浮动菜单定位（0.8.7 `data-floating-menu` 的语义）。
+ * 浮动菜单定位（`data-floating-menu` 的语义）。
  *
  * 为什么需要：预览标题行里那个风格选择器所在容器是 `overflow: hidden` 的 132px 高网格，
  * 菜单留在容器内会被裁掉；挂到 `document.body` 再按触发器位置绝对定位才完整可见。

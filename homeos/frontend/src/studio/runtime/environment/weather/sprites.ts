@@ -35,16 +35,6 @@ export function rainTiltBucket(tilt: number): number {
   return Math.max(0, Math.min(RAIN_TILT_BUCKETS.length - 1, index))
 }
 
-/**
- * 亮头 + 渐隐尾的雨丝，倾斜角随档位变化。
- *
- * 斜率必须由 `tilt` 真正决定：旧实现把 `tilt` 只当成整体平移、末点固定偏 -6px，
- * 于是贴图永远是近乎竖直的，而粒子按倾角飞快横移，观感是「雨丝竖直下坠、
- * 同时整片横着飘」。
- *
- * `soft` 档是近景雨：用三条不同线宽的描边叠加出柔焦边，而不是 `ctx.filter` 模糊 ——
- * 贴图只生成一次，这里的额外描边不进热循环。
- */
 function paintRainStreak(
   paintCtx: CanvasRenderingContext2D,
   width: number,
@@ -150,14 +140,6 @@ function paintCloud(
   variant: number,
 ) {
   const blobs = CLOUD_LAYOUTS[variant % CLOUD_LAYOUTS.length]
-  /**
-   * 一个团块。
-   *
-   * 渐变曲线是这张贴图「像云」还是「像雾」的关键：旧实现从中心到边缘一路平滑衰减
-   * （0.6 半径处已掉到 43%），团块之间叠起来没有实体感，远看就是一团雾。
-   * 云需要**实心内核 + 短促的柔边**：半径 72% 以内几乎不衰减（云体），
-   * 最后 28% 才快速散开（云的毛边）。这样几个团块叠在一起时才是一朵有体积的云。
-   */
   const paintBlob = (centerX: number, centerY: number, relativeRadius: number, color: string, alpha: number) => {
     const radius = width * relativeRadius * 0.5
     const x = width * centerX
@@ -181,12 +163,6 @@ function paintCloud(
 export function createSpriteCache(doc: Document) {
   const sprites = new Map<string, HTMLCanvasElement>()
 
-  /**
-   * 命中即移到最后：Map 的插入顺序即「最近使用顺序」，满了就从最久未用的一条开始淘汰。
-   *
-   * 旧实现满了直接 `clear()`：长会话里参数抖动（尺寸 / 画质 / 云色变化）会把整张表
-   * 清空，之后每一帧都要重新描一遍雨丝与云，表现为「过一阵子突然卡一下」。
-   */
   function touch(key: string, sprite: HTMLCanvasElement) {
     sprites.delete(key)
     sprites.set(key, sprite)

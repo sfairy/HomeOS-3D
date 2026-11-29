@@ -1,5 +1,5 @@
 /**
- * 平面摆放的公共几何（0.8.7 `studio-placement-guides.js` 的 `itemPlanCorners` /
+ * 平面摆放的公共几何（`studio-placement-guides.js` 的 `itemPlanCorners` /
  * `placementTolerance` / 投影工具，以及 `studio-distance-rulers.js` 的凸包与射线求交）。
  *
  * 为什么把标尺和吸附的几何放在一个文件：两者用的是同一套「旋转后四角（OBB）」语义 ——
@@ -208,12 +208,12 @@ export function closestReachPoint(
 }
 
 /**
- * 拖动物件时的吸附（0.8.7 `studio-placement-guides.js` 的 `snapPlacement`）。
+ * 拖动物件时的吸附（`studio-placement-guides.js` 的 `snapPlacement`）。
  *
  * 与绘制时的 `snapPoint` 是**两套**候选：
  * - 绘制吸附（端点 / 交点 / 墙线 / 15° / 栅格）服务「画墙、画参考线」；
  * - 这里服务「把一件家具摆到位置上」—— 关心的是边缘对齐、中心对齐、贴墙，
- *   而且必须按物件**旋转后的四角**算，而不是按光标的包围盒。
+ * 而且必须按物件**旋转后的四角**算，而不是按光标的包围盒。
  *
  * 两类吸附默认分别可关（`snapObjectWalls` / `snapModels`），因为窄房间里
  * 「老是吸到墙上」会让人无法微调。

@@ -294,15 +294,6 @@ class SecurityLinkageService:
         return [row for row in rows if isinstance(row, dict) and row.get("id")]
 
     async def _deactivate_security_home_modes(self, links: dict[str, str]) -> None:
-        """撤防时只退出「与安防绑定」的家庭模式，而不是内存指针指向的主模式。
-
-        无参 ``deactivate()`` 退的是优先级最高的激活模式。多互斥组下（default 组
-        「离家」+ comfort 组「睡眠」同时激活）撤防会退掉睡眠，离家模式继续生效 ——
-        面板显示已撤防，房子仍停在离家场景。定位顺序：
-        1. 本进程内曾经由安防联动激活的那个模式；
-        2. 当前激活且出现在 ``securityModeLinks`` 里的模式；
-        3. 都定位不到才退回无参调用。
-        """
         linked_ids = {str(value).strip() for value in links.values() if str(value or "").strip()}
         active_modes = await asyncio.to_thread(self._active_home_modes)
         active_ids = {str(row["id"]) for row in active_modes}

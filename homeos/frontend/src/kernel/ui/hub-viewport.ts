@@ -166,7 +166,6 @@ export function useAdaptiveViewportPagination(options: AdaptiveViewportPaginatio
   }
 }
 
-// ── useFixedPagePagination ──
 interface FixedPagePaginationOptions {
   itemCount: Ref<number>
   perPage: number

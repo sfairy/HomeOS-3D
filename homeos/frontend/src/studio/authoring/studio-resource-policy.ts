@@ -42,16 +42,6 @@ export const interactionResourcePolicy = Object.freeze({
     maxSamples: 2,
   }),
   reuseLightMatrices: true,
-  /**
-   * 嵌入式舞台的**静态方向光阴影**。
-   *
-   * 舞台没有编辑器的射灯阴影图集（`studio-shadow-atlas` 只在创作态装），以前干脆
-   * 把 `shadowMap.enabled` 一起关了 —— 于是墙面是全场唯一「永远没有投影」的受体，
-   * 整圈墙平得像贴图。这里只给主方向光一张 1024² 的静态图：场景重建时渲一次
-   * （`shadow.autoUpdate = false` + `needsUpdate`），日常帧不产生任何额外 draw call。
-   *
-   * 低端设备/帧时间超预算时把 `enabled` 关掉即可整体回退（不影响编辑器）。
-   */
   stageSunShadow: Object.freeze({
     enabled: true,
     mapSize: 1024,
@@ -118,11 +108,6 @@ function isLowEndDevice(): boolean {
   return (memoryGb > 0 && memoryGb <= 4) || (logicalCores > 0 && logicalCores <= 4)
 }
 
-/**
- * 静置渲染像素比：min(DPR, 上限) × renderScale，再整体封顶到上限（默认 2）。
- * 旧公式 min(DPR,1.6)×renderScale 在 DPR 2 + renderScale 1.5 时超采样到 2.4（原生的 1.44 倍像素），
- * 而 renderScale 1 时又只有 1.6（低于原生）。`?dpr-cap=<数字>` 改上限，`?dpr-cap=legacy` 恢复旧公式。
- */
 export function idleRenderPixelRatio(renderScale: number): number {
   const devicePixelRatio = globalThis.devicePixelRatio || 1
   const flag = urlFlag('dpr-cap')

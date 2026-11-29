@@ -590,8 +590,6 @@ export function useSecurityModesEmergency() {
     const preset = getEmergencyPresets().find((p) => p.id === presetId)
     if (!preset) return
     const cfg = ensureSecurityEmergency()
-    // 切换档位只改执行策略，**不清空**自定义动作：notify_only 下动作不执行，
-    // 用户切回 custom / full_home 时原配置仍在（此前会被永久删除）。
     Object.assign(cfg, preset.apply, { mode: presetId })
     chrome.notify(`已切换为「${preset.name}」`, 'success')
   }
@@ -656,7 +654,6 @@ export function useSecurityModesEmergency() {
 /* ── 原 security-modes-extras.internals.ts 的实现 ── */
 /** 安防：全屋断电等扩展 */
 
-// ── useWholeHomeOffSection ──
 type WholeHomeOffDomainKey = 'lights' | 'covers' | 'climate' | 'switches'
 
 interface DomainCard {
@@ -702,7 +699,6 @@ export function useWholeHomeOffSection() {
   }
 }
 
-// ── useWholeHomeOffRecommend ──
 export function useWholeHomeOffRecommend() {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
@@ -783,7 +779,6 @@ export function useWholeHomeOffRecommend() {
 /* ── 原 security-modes-hazard.internals.ts 的实现 ── */
 /** 安防：危险品/隐患绑定 */
 
-// ── useHazardBindingsSection ──
 interface HazardBindingsSectionModels {
   hazardSmokeEntityIds: Ref<string[]>
   hazardGasEntityIds: Ref<string[]>
@@ -1034,7 +1029,6 @@ export function useHazardBindingsSection(models: HazardBindingsSectionModels) {
 /* ── 原 security-modes-linkage.internals.ts 的实现 ── */
 /** composables：安防联动配置与展示 */
 
-// ── useSecurityLinkage ──
 /** useSecurityLinkage：函数，按签名入参返回处理结果。 */
 export function useSecurityLinkage() {
   const chrome = useChromeStore()

@@ -1,4 +1,4 @@
-/** 情景弹窗的数据模型（0.8.4）：分页、默认条目与动作去重键。 */
+/** 情景弹窗的数据模型：分页、默认条目与动作去重键。 */
 
 export const SCENE_POPUP_LAYOUT = Object.freeze({
   width: 420,

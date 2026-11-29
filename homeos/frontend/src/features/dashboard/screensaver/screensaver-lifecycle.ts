@@ -45,7 +45,6 @@ export function createScreensaverBurnIn(burnInOffset: Ref<{ x: number; y: number
   return { startBurnInDrift, stopBurnInDrift }
 }
 
-/** Screen Wake Lock（墙屏 / kiosk） */
 export function createScreensaverWakeLock(visible: Ref<boolean>) {
   let wakeLock: WakeLockSentinel | null = null
   let wakeLockWanted = false

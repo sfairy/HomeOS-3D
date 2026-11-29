@@ -1,13 +1,4 @@
 #!/usr/bin/env python3
-"""能耗读数自检：``unavailable`` 不能被当成「本期读数为 0」。
-
-## 为什么需要它
-
-权威读数口径是「同一周期内取最大读数」。旧实现把 ``unavailable`` / ``unknown``
-解析成 ``0.0``：一条连接抖动产生的不可用事件会把当天的 ``reading`` 写成 0，
-而 ``reading`` 模式是**直接覆盖**库里的日/月行 —— 结果是仪表盘、预算与异常检测里
-当天真实用电量凭空消失，直到下一次全量回填才可能恢复。
-"""
 
 from __future__ import annotations
 
@@ -50,7 +41,6 @@ def test_unavailable_does_not_zero_day_reading() -> None:
             "new_state": reading("5.0"),
             "created_at": WHEN,
         },
-        # 同一周期内的不可用事件：旧实现会把它记成 0，覆盖掉上面的 5.0。
         {
             "entity_id": DAY_SOURCE,
             "old_state": reading("5.0"),

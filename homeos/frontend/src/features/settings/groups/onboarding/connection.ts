@@ -495,7 +495,6 @@ export function useConnectionEntities(onRefreshSuccess?: () => void | Promise<vo
 /* ── 原 connection.internals.ts 的实现 ── */
 /** composables：连接面板 / 凭证 / 展示 / 实体逻辑 */
 
-// ── useConnectionPanel ──
 /** HA 连接 Tab：聚合 display / credentials / entities 状态，供 Panel 页头保存与 Section 展示共用 */
 export function useConnectionPanel(activeTab: () => string) {
   const connTab = ref('credentials')

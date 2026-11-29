@@ -69,7 +69,6 @@ export function useAccessPanel() {
     return '强度良好'
   })
 
-  /** PIN 强度进度条 variant */
   const pinStrengthVariant = computed(() => {
     if (pinLength.value < PIN_MIN_LENGTH || isWeakPin.value) return PIN_STRENGTH_VARIANT.weak
     if (pinLength.value < PIN_MAX_LENGTH) return PIN_STRENGTH_VARIANT.ok

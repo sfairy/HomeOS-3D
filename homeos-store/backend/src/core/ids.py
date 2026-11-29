@@ -1,17 +1,3 @@
-"""标识与凭据的叶子实现：UUID、令牌、激活码、订单号、邀请码、验证码。
-
-为什么单拆出来
---------------
-这些函数原先与「口令哈希」一起住在 ``security/security.py``，但**标识生成与口令校验是
-两件事**：前者是纯随机数/哈希工具（无密钥、无策略），后者才是安全职责。拆开之后
-``core`` 可以只依赖 ``core.ids``，而 ``security`` 反向依赖 ``core``，包级强连通消失。
-
-口径保持不变（逐条与拆分前一致）：
-- 令牌只存 ``sha256``，日志里只留 12 位指纹；
-- 激活码固定 ``HOMEOS-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX``；
-- 订单号固定 30 字符、不带邮箱前缀（订单号会进日志、邮件与支付网关）。
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -101,6 +87,5 @@ def new_order_no(*, now: datetime | None = None) -> str:
 
 
 def new_referral_code() -> str:
-    """生成 8 位无歧义邀请码（32^8 远大于原来 6 位数字的 10^6，撞码概率可忽略）。"""
     alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
     return "".join(secrets.choice(alphabet) for _ in range(8))

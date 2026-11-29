@@ -19,14 +19,14 @@ import { classifyLightingScope } from '../ui/lighting'
 import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/studio-preview-scope'
 
 /**
- * 3D 视口内的拾取（0.8.7 `pickEditorItems` 的对应实现）。
+ * 3D 视口内的拾取（`pickEditorItems` 的对应实现）。
  *
  * 三种策略，按可靠性从高到低：
  * 1. **场景网格**：`traverseVisible` 收集可拾取网格（有实例表 / 编辑器范围 / 物件标记），
- *    与射线求交。命中实例时经 `instanceItemIds[instanceId]` 折算到物件 id。
+ * 与射线求交。命中实例时经 `instanceItemIds[instanceId]` 折算到物件 id。
  * 2. **单物件网格**：调用方给了 `objectFor(id)` 时，只对那一个物件的网格求交（精确）。
  * 3. **包围盒回退**：物件网格不可见 / 没有网格（灯具、隐形设备）时，用状态里的
- *    `width/depth` + 楼层矩阵构造 `Box3`，再 `ray.intersectBox`。
+ * `width/depth` + 楼层矩阵构造 `Box3`，再 `ray.intersectBox`。
  *
  * 第 3 条是「灯具点不中」的根因修复点：灯具的模型在 3D 里往往不可见或极小，
  * 只靠网格射线永远选不中，而它们在平面上的占位是明确的。
@@ -154,7 +154,7 @@ export interface PickEditorItemsOptions {
 /**
  * 拾取一次，返回**按距离排序、按 id 去重**的候选。
  *
- * 为什么返回数组而不是第一个：重叠拾取（0.8.7 的 `#overlap-items`）需要候选清单；
+ * 为什么返回数组而不是第一个：重叠拾取（`#overlap-items`）需要候选清单；
  * 调用方取第一个当主选中项即可。
  */
 /** 策略 1：场景网格求交（合批实例经实例表折算 id）。 */
@@ -214,7 +214,7 @@ function orderPicks(picks: EditorPick[]): EditorPick[] {
 /**
  * 拾取一次，返回**按距离排序、按 id 去重**的候选。
  *
- * 为什么返回数组而不是第一个：重叠拾取（0.8.7 的 `#overlap-items`）需要候选清单；
+ * 为什么返回数组而不是第一个：重叠拾取（`#overlap-items`）需要候选清单；
  * 调用方取第一个当主选中项即可。
  */
 export function pickEditorItems(
@@ -514,7 +514,7 @@ export function setPreviewScope(runtime: StudioAppRuntime, scopeRequest: any) {
 }
 
 /**
- * 「去掉墙体默认值」的预览（0.8.9 `withoutWallDefaults`）。
+ * 「去掉墙体默认值」的预览（`withoutWallDefaults`）。
  *
  * 墙体默认值在场景装配时已剥离（`scene-build`），本函数保留为**语义入口**：
  * 宿主若要临时看「纯家具」预览，可以从这里拿到不含墙体项的 id 列表。

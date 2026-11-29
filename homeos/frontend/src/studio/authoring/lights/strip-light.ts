@@ -326,10 +326,6 @@ export function migrateLegacyStripPose(item: StripLightLike) {
   return custom
 }
 
-/**
- * 安装方式对应的旧字段：读档时写回去，旧版本读到同一份存档仍然摆得一样。
- * 自定义不改旧字段（它们就是自定义的数据本身）。
- */
 function stripLegacyFields(mount: StripMount) {
   return mount === 'cove-up'
     ? { verticalRotation: 0, stripRollRotation: 180, stripAxis: 'horizontal' }
@@ -423,7 +419,7 @@ export function applyStripMountSelection(item: StripLightLike, rawMount: unknown
 }
 
 /**
- * 检查器提交位姿输入。0.8.7 的「安装倾斜 / 出光方向」对**每条**灯带都可见可改，
+ * 检查器提交位姿输入。「安装倾斜 / 出光方向」对**每条**灯带都可见可改，
  * 所以不能用「非自定义安装就把输入写回预设值」—— 那会让输入框看起来能改、改完弹回去。
  *
  * 口径与 3D 手柄一致：预设安装方式下输入框显的就是该方式的规范角度，改了任一轴就落成
@@ -569,22 +565,6 @@ export function suggestedStripElevation(mount: StripMount, wallHeight: unknown) 
             ? ceiling - 0.05
             : null
 }
-
-/**
- * 灯带（面光）的墙体可见性：极坐标遮挡距离图（2D 版的点光源阴影）。
- *
- * `RectAreaLight` 向整个半球发光、没有距离截断，也不投影：隔着一堵墙，隔壁房间照样被
- * 照亮。以前烘过一张俯视可见性网格，但格子（0.15~0.4 m）比墙（0.2 m）还宽，线性过滤
- * 会把墙这边的「可见」糊到墙那边，墙根和墙面上留下一团团光斑。
- *
- * 现在每条灯带占图集里的一行：开头两个像素存射线起点（灯带中心和两端，世界 xz），
- * 后面 `STRIP_VISIBILITY_ANGLES` 个像素按方位角存「从各起点出发第一次碰到墙的距离」。
- * 着色器算出片元到起点的方位角和距离，与那一格的碰墙距离比较（见 `floorLightShaderPars`
- * 的 `userFloorAreaVisibility`）：墙的边界是精确的，不随房间大小变糊。
- *
- * 只有灯带位姿、影响范围或墙体变了才重画对应的行；亮度渐变不会触发。
- * 坐标全部是世界空间；楼层堆叠动画会让墙的世界矩阵变化，这时按墙的矩阵签名重新收集线段。
- */
 
 /** 每行开头存射线起点的像素数：`(o0.xz, o1.xz)`、`(o2.xz, 起点数, 影响半径)`。 */
 export const STRIP_VISIBILITY_HEADER = 2

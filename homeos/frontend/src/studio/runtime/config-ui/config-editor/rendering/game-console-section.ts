@@ -1,17 +1,3 @@
-/**
- * 游戏机（Switch / PlayStation）的「主实体」分区（0.8.9 上游通用设备分支里的 `gameMain`）。
- *
- * ## 为什么主实体行取代「状态灯规则」
- *
- * 游戏机的状态灯由**主实体**回报：灰色离线/休眠、蓝色在线、绿色运行中。上游在进入这条
- * 分支时会直接 `delete item.statusRules`，避免面板与状态灯各读一份来源；这里保持同口径。
- *
- * ## 为什么抽成文件
- *
- * 这段带种类分支（PS4 与 Switch 的说明、候选过滤）的分区原来内联在面板总装函数里，
- * 让那个长函数更难读。抽出来以后总装只剩一行调用。
- */
-
 import { gameMainEntityAllowed, isGameConsoleKind, preferredGameMainEntity } from '../../../device/device'
 import { genericDeviceProfile } from '../../../device/device'
 
@@ -27,7 +13,6 @@ type GameConsoleEditorHost = {
   createButton: (label: string, onClick: () => unknown) => HTMLButtonElement
 }
 
-/** 游戏机条目：主实体与旧版状态灯规则互斥。 */
 export type GameConsoleItem = {
   mainEntityId?: string
   statusRules?: unknown

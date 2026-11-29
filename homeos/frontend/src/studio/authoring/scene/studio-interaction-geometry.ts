@@ -1,5 +1,5 @@
 /**
- * 交互几何烘焙（上游 `studio-interaction-geometry.js`，0.8.1 新增）。
+ * 交互几何烘焙（上游 `studio-interaction-geometry.js`，）。
  *
  * ## 它解决什么
  *

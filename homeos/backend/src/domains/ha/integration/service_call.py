@@ -1,19 +1,3 @@
-"""HA 服务调用（``/ha/services/call``）的**唯一执行出口**（原先整段住在 ``api/ha.py``）。
-
-为什么下沉到域内：``api/ha.py`` 与 3D 增量模块（``modules/interaction3d/api.py``）都要下发
-HA 服务调用。原先 3D 模块直接 ``from ...api.ha.routes import call_service`` 复用路由处理函数 ——
-``modules → api`` 是反向依赖（路由层是入口，不是库），而且复用的是一个**带 FastAPI 依赖注入
-签名**的处理函数，等于把 HTTP 层当成业务库用。
-
-这里的切法：**校验 + 下发**进本模块，HTTP 语义留在 api 层。
-
-- 校验失败用 ``ServiceCallRejected``（携带 ``status_code`` + ``detail``）表达 ——
-  域内不 import FastAPI，但保留原有的**状态码与文案**，由 api 侧一行转成 ``HTTPException``，
-  响应体字节级不变（前端与冒烟脚本依赖这些文案，不能顺手换错误码体系）。
-- 实体级 ACL 是占位钩子（``platform.security.viewer_scope.require_viewer_entity``，当前恒放行），
-  故以 ``access_check`` 回调注入，避免域内 import ``dependencies``。
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -86,18 +70,6 @@ def ha_entity_conditions(
     domain: str | None = None,
     enabled_only: bool = True,
 ) -> list[ColumnElement[bool]]:
-    """HA 实体「本连接下存在且可用」的**唯一判定口径**。
-
-    三处旧实现（本模块的 ``load_ha_entity_context``、``api/ha.py`` 的
-    ``load_authorized_entity_context``、``modules/interaction3d/api.py`` 的
-    ``_read_connection_and_entity``）条件一致但各写一遍：漏一个条件就是
-    「已禁用 / 已失联的实体仍被当成可用」，线上排查时极难发现。
-    这里只留一份，参数化差异点：
-
-    - ``domain``：3D 控制路径按域校验（``light.living_room`` 不能冒充 ``cover``）。
-    - ``enabled_only``：配置校验（保存模式 / 绑定面板）必须允许**已禁用**实体——否则
-      用户连「把这台设备删掉」都做不到；运行时控制路径才要求未禁用。
-    """
     conditions: list[ColumnElement[bool]] = [
         HAEntity.connection_id == connection_id,
         HAEntity.entity_id == entity_id,
@@ -166,11 +138,6 @@ async def execute_service_call(
     *,
     access_check: Callable[[Session, str], None] | None = None,
 ) -> dict[str, Any]:
-    """校验并发下发一次 HA 服务调用；被拒时抛 ``ServiceCallRejected``。
-
-    ``request`` 是 Starlette ``Request``（只读 ``app.state`` / 写 ``state``），
-    故不引 FastAPI 类型 —— 但保持与原先相同的诊断日志与状态码语义。
-    """
     if not await asyncio.to_thread(request.app.state.license_service.allows, feature_codes.FEATURE_HA_CONTROL):
         raise ServiceCallRejected(_FORBIDDEN, "当前授权不允许控制 Home Assistant。")
     _validate_service_call(payload)
@@ -208,9 +175,6 @@ async def execute_service_call(
             ),
         )
         result = envelope.get("data") if isinstance(envelope, dict) else envelope
-        # 后置校验结果必须跟着响应回前端：此前这里只取 ``data`` 就返回，把
-        # ``verified`` / ``verification`` / ``skipped`` / ``pending`` 全部丢掉了 ——
-        # 于是 3D 面板走的本接口永远「看起来成功」，和 `/services/call` 的行为不一致。
         verification_fields = {
             key: envelope[key]
             for key in ("verified", "verification", "skipped", "pending", "replayed", "queued")
@@ -237,9 +201,6 @@ async def execute_service_call(
             details=traceback.format_exc(),
         )
         raise ServiceCallRejected(_BAD_GATEWAY, str(error)) from error
-    # verified 三态：True=确认已到达目标态；False=确认**没有**到达；None=未能确认。
-    # 旧实现把 False 当成「未确认」并记成 warning + 文案「状态未确认」，等于把
-    # 「设备确实没锁上」写成「已下发」，审计追溯时结论恰好相反。
     verified = verification_fields.get("verified")
     # 「已确认没到达目标态」必须记 warning：把它写成 success 会让审计结论正好相反。
     level = "warning" if verified is False else "success"

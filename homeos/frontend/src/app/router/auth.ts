@@ -7,16 +7,6 @@ const GUEST_ROUTES = new Set(['register', 'login', 'activation', 'license-recove
 /** 零用户（本机还没有任何账号）时允许停留的两页：登录页会给出注册入口，注册页是表单本体。 */
 const ZERO_USER_ENTRY_ROUTES = new Set(['login', 'register'])
 
-/**
- * 零用户（本机还没有任何账号）时的落点。
- *
- * 单独抽出来是为了让 `router/index.ts` 的守卫与 `resolveNavigationTarget` 用**同一个函数**
- * 而不是两处手抄同一句条件：这条规则改动频率高（从 `/register` 改成 `/login` 就是一次），
- * 而两处不同步的后果是「守卫放行、纯函数又把人弹走」这类只在某个入口复现的鬼打墙。
- *
- * @param routeName 目标路由名（非命名路由传 undefined）
- * @returns 需要跳转时返回目标地址；本页可停留时返回 null
- */
 export function resolveZeroUserTarget(routeName?: string): '/login' | null {
   return routeName && ZERO_USER_ENTRY_ROUTES.has(routeName) ? null : '/login'
 }

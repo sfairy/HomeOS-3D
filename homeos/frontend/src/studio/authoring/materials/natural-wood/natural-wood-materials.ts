@@ -1,7 +1,7 @@
 /**
- * 「自然木语」材质包（0.8.7 `natural-wood-materials.js` 的对应实现）。
+ * 「自然木语」材质包（`natural-wood-materials.js` 的对应实现）。
  *
- * 与 0.8.7 的关系：上游用一份带 6 张 CC0 贴图的 `MeshPhysicalMaterial` 工厂 +
+ * 与关系：上游用一份带 6 张 CC0 贴图的 `MeshPhysicalMaterial` 工厂 +
  * 一段按「材质种类」分支的 GLSL（木纹 / 织物 / 皮革 / 石材 / 叶簇）在 `onBeforeCompile`
  * 里注入。这里保留**同一套语义**（种类分支、按米计的世界坐标采样、屏幕导数抗锯齿、
  * 扫描贴图 + 程序化回退），代码结构与命名按本项目重写。
@@ -14,7 +14,7 @@
  * 均为 PolyHaven CC0（归属与派生记录见同目录 `sources.json`）。
  */
 
-/** 自然木语主色板（与 0.8.7 同名同值）。 */
+/** 自然木语主色板（与同名同值）。 */
 export const NATURAL_WOOD_PALETTE = Object.freeze({
   cream: 0xe9dfce,
   linen: 0xd3c3a9,
@@ -97,7 +97,7 @@ type ThreeLike = {
   RepeatWrapping: number
   SRGBColorSpace: string
   Vector2: new (x?: number, y?: number) => any
-  /** 正反面轴与背面乘色用（0.9.0）；三值向量。 */
+  /** 正反面轴与背面乘色用；三值向量。 */
   Vector3: new (
     x?: number,
     y?: number,
@@ -172,7 +172,7 @@ export function naturalWoodKindForRole(role: string): NaturalWoodKind | null {
   return ROLE_TO_KIND[role] ?? null
 }
 
-/** 该模型类型是否由自然木语接管（0.8.7 的 `naturalWoodModelCoverage` 语义）。 */
+/** 该模型类型是否由自然木语接管（`naturalWoodModelCoverage` 语义）。 */
 const NATURAL_WOOD_MODEL_TYPES = new Set([
   'sofa',
   'sofa-single',
@@ -211,7 +211,7 @@ const NATURAL_WOOD_MODEL_TYPES = new Set([
   'vanity',
   'plant',
   'planlabel',
-  // 0.9.0：自然木语配方扩到下列家居模型。缺了它们，同一套木纹在这些模型上会保留原厂色，
+  // 自然木语配方扩到下列家居模型。缺了它们，同一套木纹在这些模型上会保留原厂色，
   // 混在木色家具里非常显眼（尤其是折叠屏风、落地镜这类大面积平面）。
   'aroma-diffuser',
   'ceiling-fan',
@@ -396,7 +396,7 @@ vec3 nwBump(vec3 position, vec3 surfaceNormal, float height) {
 `,
 }
 
-/** 按种类的默认 PBR 参数（与 0.8.7 的取值一致）。 */
+/** 按种类的默认 PBR 参数（与取值一致）。 */
 function defaultRoughness(kind: NaturalWoodKind): number {
   if (kind === 'linen' || kind === 'rug') return 0.96
   if (kind === 'leather') return 0.53

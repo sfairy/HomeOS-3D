@@ -15,7 +15,6 @@ import type { UILayoutConfig } from '@/kernel/layout-config'
 
 /** 懒加载最小实体数：缓存总数 ≥ 此值且 deferred 非空时启用懒加载分流 */
 const CACHE_LAZY_HYDRATE_MIN = 400
-/** 全量分片写入阈值：dirty 实体占比 ≥ 该值时改为整库全量分片写入（否则只写有变更的域分片） */
 const FULL_SNAPSHOT_DIRTY_RATIO = 0.8
 /** 缓存持久化最小写入间隔（毫秒）：防止高频状态推送导致 IDB 频繁写放大 */
 const MIN_PERSIST_INTERVAL_MS = 30_000

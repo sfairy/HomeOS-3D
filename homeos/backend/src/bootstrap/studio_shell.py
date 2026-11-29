@@ -219,7 +219,7 @@ _VERSIONED_MODEL_PATH = re.compile(r"^/static/(?:3d-studio|homeos)/models/")
 def _is_model_batch_pinned(request: Request) -> bool:
     """``/static/3d-studio/models/**?v=<批次键>``：前端改写模型后必定换键。
 
-    键是人工维护的（见 ``MODEL_ASSET_CACHE_KEYS`` 的注释与踩坑记录），不是文件内容哈希，
+    键是人工维护的（见 ``MODEL_ASSET_CACHE_KEYS`` 的注释），不是文件内容哈希，
     所以这里只认「带非空 v」这一条；没带键的模型仍逐条回源校验。
     """
     return bool(

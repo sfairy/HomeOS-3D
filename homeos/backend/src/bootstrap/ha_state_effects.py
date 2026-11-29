@@ -278,20 +278,6 @@ def _stage_batch_changes(
 
 
 async def apply_state_changed_batch(app: FastAPI, gateway: Any, store: Any, payload: Any) -> None:
-    """``ha.state_changed.batch`` 的编排：先落 L1 + 广播，再跑副作用（PF2）。
-
-    **顺序是刻意的**：以前是「逐条跑完副作用再广播」，于是任何一个慢消费者（家庭模式激活
-    要发几十条 HA 请求、安防联动要读设备、通知规则要求值）都会把整批状态帧推迟到它之后，
-    表现为「点灯后界面慢半拍」。现在先广播（客户端看到的是 HA 的权威状态），再串行跑副作用
-    —— 副作用产生的后续变化会以新的批次回来，语义不变。
-
-    两种来源必须分开处理：
-
-    - ``applied=True``：这批差异来自全量对账，L1 已由 ``store.set_all`` 写完。
-      再走一次写入不会改值，却会往环形缓冲塞重复记录，把真正需要回放的增量挤出去。
-    - ``baseline=False``：冷启动的首次填充。它不是「断连窗口里漏掉的变化」，只用来给
-      客户端建立基线，**不跑**任何「旧态 → 新态」副作用（否则重启就等于全屋刚变化）。
-    """
     changes = payload.get("changes") if isinstance(payload, dict) else None
     if not isinstance(changes, list):
         return

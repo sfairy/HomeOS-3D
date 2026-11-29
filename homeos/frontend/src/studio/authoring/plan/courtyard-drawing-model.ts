@@ -13,7 +13,7 @@ import {
   courtyardSurfaceRise,
 } from './courtyard-drawing'
 /**
- * 庭院构件 → 自然木语的**地表种类**（0.8.7 `naturalCourtyardSurface` 的收敛版）。
+ * 庭院构件 → 自然木语的**地表种类**（`naturalCourtyardSurface` 的收敛版）。
  *
  * 上游按「节点类型 + 部位角色」逐条判（水 / 草 / 叶 / 土 / 麻 / 石 / 玻璃 / 木）。
  * 本项目的地面是按**颜色分组批量合并**的，手里只有「最终颜色 + 调色板」，所以这里
@@ -49,12 +49,6 @@ type CourtyardThree = {
   Color: new (value: number) => Record<string, unknown>
 }
 
-/**
- * 一块庭院地面的材质：自然木语开着时按「地表种类」取库材质，否则用原来的暖木/标准材质。
- *
- * 抽成函数而不是写在循环里：`createCourtyardDrawingModel` 已是全仓库最复杂的几个函数
- * 之一，这里再叠 5 个分支会让材质选择与几何装配糊在一起。
- */
 function courtyardGroundMaterial(
   three: CourtyardThree,
   context: {

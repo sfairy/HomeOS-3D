@@ -5,7 +5,7 @@ import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
  * 把页面内 `<dialog>` 的「确认 / 取消 / ESC」收敛成一个 Promise。
  *
  * 为什么单独成模块：楼层删除、导出存档删除、灯光提示三处都是同一个模式 ——
- * 这些提示必须是 studio 自己的窄版弹窗（0.8.7 里有专用小标与配色），
+ * 这些提示必须是 studio 自己的窄版弹窗（里有专用小标与配色），
  * 而 `openDialog` / `showModal` 的结算逻辑（含 ESC、点遮罩、重复打开）写三遍必然是复制粘贴。
  */
 
@@ -59,9 +59,9 @@ export function elementsById(ids: string[]): HTMLElement[] {
 }
 
 /**
- * 户型绘制里走**页面内对话框**的确认 / 提示（0.8.7 `#floor-delete-dialog` / `#drawing-light-notice-dialog`）。
+ * 户型绘制里走**页面内对话框**的确认 / 提示（`#floor-delete-dialog` / `#drawing-light-notice-dialog`）。
  *
- * 为什么不用外壳的 `shellConfirm`：0.8.7 这两个提示是 studio 自己的 `<dialog>`，
+ * 为什么不用外壳的 `shellConfirm`：这两个提示是 studio 自己的 `<dialog>`，
  * 带 `DELETE FLOOR` / `LIGHTING NOTICE` 的英文小标与专用配色；换成外壳通用确认框后
  * 弹窗位置、宽度、按钮层级都和参考站不一致（同一句文案、两套外观）。
  * 页面里找不到对应 dialog 时（例如被嵌入到别的页面）才回落到 `shellConfirm`，保证功能不丢。

@@ -1,9 +1,3 @@
-"""FastAPI 依赖：身份认证与授权门禁。
-
-说明：中控设备配对码机制已移除 —— 展示页（/display、/homeos）与编辑器共用同一登录
-会话，因此这里不再有「登录用户 / 已配对中控设备」双身份分支。
-"""
-
 from __future__ import annotations
 
 from typing import Annotated
@@ -52,14 +46,6 @@ ROLE_MEMBER = "MEMBER"
 
 
 def owner_only_user(user: CurrentUser) -> User:
-    """仅管理员可访问（对齐参考 ``OwnerOnlyGuard``）。
-
-    判定依据是**库里的** ``users.role``，不是会话里缓存的快照：降级 / 停用账号必须立刻
-    失效，否则一个被改成 MEMBER 的会话在 TTL 内还能继续改系统级配置。
-
-    当前部署仍是单账号（注册即 ``ADMIN``），这道门禁等价于「登录 + 启用」，但把边界先
-    落到代码里：后续加成员时无需再改鉴权层。
-    """
     role = str(getattr(user, "role", "") or ROLE_ADMIN).strip().upper()
     if not bool(getattr(user, "is_active", True)):
         raise HTTPException(
@@ -208,7 +194,7 @@ def viewer_asset_ids(
     viewer: ViewerPrincipal,
     prefixes: tuple[str, ...] = ("user:", "studio3d:", "font:"),
 ) -> set[str] | None:
-    """查看者可见的可变素材白名单；``None`` 表示不限制（0.8.1 新增）。
+    """查看者可见的可变素材白名单；``None`` 表示不限制。
 
     与 :func:`viewer_user_asset_ids` 同源，区别只在默认前缀包含 ``studio3d:`` / ``font:``。
     删除 / 覆盖侧用它判断「这张图是不是仪表盘自己的」。
@@ -221,7 +207,7 @@ def require_viewer_asset(
     viewer: ViewerPrincipal,
     asset_id: str,
 ) -> None:
-    """校验素材属于当前查看者的仪表盘；``None`` 白名单时恒放行（0.8.1 新增）。"""
+    """校验素材属于当前查看者的仪表盘；``None`` 白名单时恒放行。"""
     allowed = viewer_asset_ids(database, viewer)
     if allowed is None or asset_id in allowed:
         return

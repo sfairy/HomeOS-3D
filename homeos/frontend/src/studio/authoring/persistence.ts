@@ -97,13 +97,13 @@ function draftBaseLighting(
 }
 
 /**
- * 把草稿里的光影模式变成**当前管线**（0.8.9）。
+ * 把草稿里的光影模式变成**当前管线**。
  *
  * 只改字段不换管线的话，按钮会显示「轻量柔光」而画面还是标准光影 ——
  * 正是上游注释里说的「切了和没切一样」。抽成函数是为了不给
  * `applyLoadedDraft` 那个超长函数再加一个三元。
  *
- * 顺带把按钮的选中态同步一次：`installLightingRow` 绑定时草稿还没到，那次读到的是缺省值
+ * 顺带把按钮的选中态同步一次：`installLightingRow` 绑定时草稿还没到，读到的是缺省值
  * （标准光影）。不同步的话画面已经是草稿里的「轻量柔光」，按钮却停在「标准光影」——
  * 用户点高亮的那个按钮会被 `readDraftLightingMode === requested` 直接吞掉（看起来
  * 「点了没反应」），只能去点另一个（而那个会触发一次整场景重建）。
@@ -698,10 +698,6 @@ export function showSaveState(runtime: StudioAppRuntime, saveStateText: any, sav
           : saveStateText?.includes?.('未保存') || saveStateKind === 'saving'
             ? 'dirty'
             : 'idle'
-  // 脏状态必须以文档 store 为准，不能从文案 kind 反推：
-  // 失败 / 冲突 / 离线 / 待确认都显示 `error`，但本地改动仍在（dirty=true）。
-  // 旧实现把 `error` 映射成 dirty=false，顶栏圆点和「离开户型绘制」守卫都会误判成
-  // 「没有未保存修改」，用户直接离开就会丢掉这批没存上的内容。
   patchStudioFacadeState({
     dirty: facadeDirtyForSaveState(runtime.studioDocumentStore?.isDirty() === true, mapped),
     saveState: mapped as any,

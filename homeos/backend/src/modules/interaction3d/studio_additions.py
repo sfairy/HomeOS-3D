@@ -1,4 +1,4 @@
-"""0.8.9 新增的两条 3D 路由：配置诊断 + 按场景下发装饰模型。
+"""两条 3D 路由：配置诊断 + 按场景下发装饰模型。
 
 单独成路由器（而不是塞进 `api.py`）的理由：
 
@@ -6,7 +6,7 @@
 - 两条路由都不共享「控制」那条链路的上下文，只有一个共同前提：场景访问权。
 
 挂载方式仍是 `router.include_router(...)`，因此 `route_inventory` 的 openapi 快照
-能照常看到它们（它是构造真实 FastAPI 应用后读 `openapi()`，不是静态扫装饰器）。
+能照常看到它们（它是构造真实 FastAPI 应用后读 `openapi`，不是静态扫装饰器）。
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ router = APIRouter(tags=["3D interaction"])
 
 @router.post("/config-diagnostics", response_model=None)
 async def config_diagnostics(payload: ConfigDiagnosticsRequest, request: Request):
-    """只读检查一份 3D 控件配置（0.8.9「检查失效配置」）。
+    """只读检查一份 3D 控件配置（「检查失效配置」）。
 
     与保存路径共用 `config_diagnostics.CONFIG_SECTIONS`：永不拒绝请求，固定返回
     `{valid, findings}`，让前端把失败项逐条列出来。
@@ -39,7 +39,7 @@ async def config_diagnostics(payload: ConfigDiagnosticsRequest, request: Request
 def get_scene_model(
     scene_id: str, asset_id: str, request: Request, viewer: LicensedViewer, projectId: str = ""
 ) -> Response:
-    """按场景引用下发装饰模型（0.8.9）。
+    """按场景引用下发装饰模型。
 
     与 `/studio3d/models/{id}`（编辑器预览）的区别：那条只判登录，这条要求**该模型被这个
     场景引用** —— `assetId` 是可枚举的 hex 空间，「知道 id」不该等于「有权取」。

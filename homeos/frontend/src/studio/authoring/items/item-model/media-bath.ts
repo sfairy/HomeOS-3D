@@ -29,7 +29,7 @@ export function buildMediaBath(scope: ItemModelScope): boolean {
   } = scope
 
   if (modelItem.type === 'tv') {
-    // 0.9.0：四脚落地支架。它有自己的机身/中心比例（`bodyRatio 0.6 / centerRatio 0.7`），
+    // 四脚落地支架。它有自己的机身/中心比例（`bodyRatio 0.6 / centerRatio `），
     // 且屏幕占比更大、面板更薄 —— 不能套用下面「宽度定屏幕」的等比轴，否则 1.48m 高的
     // 支架会被撑成一张矮扁的板。四条腿按 `tvFloorStandLegs` 的顶/脚坐标摆位。
     if (modelItem.tvMountStyle === TV_FLOOR_STAND) {

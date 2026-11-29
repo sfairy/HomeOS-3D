@@ -18,27 +18,6 @@ import {
 } from '@/domain/entity/climate-power'
 import type { HaEntityAttributes, HaEntityState, HaEntityEntry } from '@app/shared/util/ha-entity'
 
-/**
- * 气候 / 热水器 / 浴霸的**能力归一与判据**（纯函数层，无 DOM、无 Vue、无 3D 依赖）。
- *
- * 为什么放在 `shared/device/` 而不是 `studio/app/shared/device/`
- * --------------------------------------------------------------
- * 这套判据此前只存在于 3D 侧（`studio/app/shared/device/climate.ts`），于是同一个问题被
- * 至少四处各答一遍：
- *
- * - `studio/app/renderer/**`（3D 面板渲染，import 本模块）
- * - `studio/runtime/climate/climate-panel.ts`（舞台面板，自己判模式与开关态）
- * - `composables/entity/popup/useClimateControlPopup.ts`（Vue 弹窗，走 `climate-control-core`）
- * - `components/widgets/climate/**`（仪表盘卡片）
- *
- * 四份实现最容易分叉的地方恰恰是最难测的：`climateIsPoweredOn` 对浴霸的判定（`off` 状态下
- * 靠 `preset_mode` 推断吹风）、`climatePowerCommand` 的开机模式优先级、`climateIsRunning`
- * 对水温的容差。放到 `shared/` 之后，Vue 侧与 3D 侧能 import 同一份，不必复制。
- *
- * 边界：本模块只依赖 `@homeos/shared`（跨端类型）与 `shared/`（标签表、画像投影缓存），
- * 不 import `studio/`、`composables/`、`components/`。
- */
-
 // 开关态 / 运行态判据与 Vue 侧、舞台侧共用同一份实现（`shared/device/climate-power`）：
 // 这三条是最容易分叉、又最难测的逻辑（浴霸 off 态仍可能换气、热水器 0.4 度容差、
 // unknown 不算开机）。此处 re-export 保持既有 `@app/shared/device/climate` 导入不变。
@@ -399,7 +378,7 @@ export function climateDeviceLabel(deviceLabelType: any) {
 }
 
 /**
- * 气候弹窗标题（0.8.1 `climateDialogTitle`）。
+ * 气候弹窗标题（`climateDialogTitle`）。
  *
  * 历史遗留：浴霸卡片的默认标签被存成了「空调」，早期只靠「标签非空就用标签」，
  * 于是浴霸弹窗一直显示「空调」。判到「浴霸 + 标签恰好是空调」时才改用兜底
@@ -834,7 +813,7 @@ export function lightPresetPendingDecision(pendingPreset: any, nowMs = Date.now(
 }
 
 /**
- * 扫地机地图能不能用（0.8.1 `vacuumMapAvailable`）。
+ * 扫地机地图能不能用（`vacuumMapAvailable`）。
  *
  * 这里的三道校验都是**否决**：标定点数不足 3、坐标不是有限数、三点共线（行列式≈0）
  * 都意味着地图无法与机器人坐标对齐，继续加载只会得到一张错位的图。
@@ -872,7 +851,7 @@ export function vacuumMapAvailable(stateEntry: any) {
 }
 
 /**
- * 现在是否**值得发起**一次地图请求（0.8.1 `vacuumMapRequestable`）。
+ * 现在是否**值得发起**一次地图请求（`vacuumMapRequestable`）。
  *
  * 与 `vacuumMapAvailable` 的唯一差别：`calibration_points: null` 表示「首次校准还没生成」，
  * 这时地图本身是能看的，只是不能用来做坐标换算 —— 把该字段摘掉再判可用即可。

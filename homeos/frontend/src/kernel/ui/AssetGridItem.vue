@@ -5,11 +5,6 @@
       'agi-item--picker': isPicker,
     }"
   >
-    <!--
-      主操作（进入目录 / 选择文件）必须是真 <button type="button">：原来 @click 挂在根 div 上，
-      键盘完全不可达。右侧的复制/删除是绝对定位的同级按钮，不能塞进主按钮里
-      （HTML 禁止按钮嵌套），所以拆成「主按钮 + 操作层」两段。
-    -->
     <button
       type="button"
       class="agi-item__main"

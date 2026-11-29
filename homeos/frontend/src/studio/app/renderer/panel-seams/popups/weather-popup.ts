@@ -3,7 +3,7 @@ import { showRuntimeDialog } from './runtime-dialogs'
 import type { PanelRenderer } from '../../panel-renderer'
 import { createWeatherForecast, requestWeatherForecast, weatherSceneStyle } from '../../weather-forecast'
 
-/** 弹窗设计尺寸（0.8.4 上游 760×540）：卡片 CSS 高 538，缩放基准必须一致，否则会被裁切/拉伸。 */
+/** 弹窗设计尺寸（上游 760×540）：卡片 CSS 高 538，缩放基准必须一致，否则会被裁切/拉伸。 */
 const WEATHER_DIALOG_DESIGN_WIDTH = 760
 const WEATHER_DIALOG_DESIGN_HEIGHT = 540
 

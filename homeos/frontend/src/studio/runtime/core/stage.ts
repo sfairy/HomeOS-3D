@@ -171,8 +171,9 @@ import { createFocusExitListeners } from './stage/focus-exit-listeners'
 /**
  * 注入依赖袋的 `getComputedStyle` 必须**钉死接收者**：消费者写成 `deps.getComputedStyle(el)` 时
  * 接收者是袋对象本身，而 WebIDL 只认 Window，普通对象直接 `TypeError: Illegal invocation`
- * （真踩过：`syncPanelChrome → refreshStageUi → toggleModuleTabsCore` 断在这里，而 `stage-handlers.ts`
- * 里的裸调用反而没事）。包一层钉成 window，与 `climate-panel` 用 `defaultView.getComputedStyle` 同理。
+ * （断点会在 `syncPanelChrome → refreshStageUi → toggleModuleTabsCore` 才暴露，而
+ * `stage-handlers.ts` 里的裸调用反而没事）。包一层钉成 window，与 `climate-panel` 用
+ * `defaultView.getComputedStyle` 同理。
  */
 const getComputedStyleForDeps = (measurementTarget: Element) => window.getComputedStyle(measurementTarget)
 
@@ -254,7 +255,7 @@ export function mountStage(mountOptions: any) {
   ctx.startupProgress = mountOptions.onStartupEffectsProgress ? 0 : 1
   const markerLayerElement = createStageElement('div', 'i3d-markers'),
     vacuumWorkingLayerElement = createStageElement('div', 'i3d-vacuum-working-layer')
-  // 逐灯长按计时（0.8.8）：监听挂在舞台根的捕获阶段，必须早于标记自己的 click。
+  // 逐灯长按计时：监听挂在舞台根的捕获阶段，必须早于标记自己的 click。
   const markerHold = createMarkerHold(element)
   /** 四轮胎压叠加层：标签挂在标记层里，位置跟车模包围盒走。 */
   const carTires = createCarTires({ THREE: three, container: markerLayerElement })
@@ -962,7 +963,7 @@ export function mountStage(mountOptions: any) {
       onControl: controlMediaDevice,
     }),
     nasPanel = createNasPanel2({
-      // 0.8.1：预览里拖动排序/缩放卡片后回传布局，仅在编辑态且正在编辑 NAS 时提交。
+      // 预览里拖动排序/缩放卡片后回传布局，仅在编辑态且正在编辑 NAS 时提交。
       onLayout: (nasLayout: { id?: string; group: string; layout: unknown }) => {
         ctx.isEditing &&
           ctx.activeModule === 'nas' &&
@@ -1172,11 +1173,11 @@ export function mountStage(mountOptions: any) {
   mountOptions.setCurtainSync?.(rebuildCurtainMotion)
   // 舞台内的状态指示灯自己算迟滞：reader 持有 memory，数值落在恢复区间时保持上一次状态。
   // 渲染路径始终读 `states`；`status-history-states` 只用历史快照**预热迟滞记忆**
-  // （0.7.9 的 `_0x71f4b0` 分支：仅调用 reader，不参与渲染），也不触发重算。
+  // （`_0x71f4b0` 分支：仅调用 reader，不参与渲染），也不触发重算。
   const deviceStatusHistoryStates: Record<string, any> = {},
     deviceStatusReader = createDeviceStatusReader(),
     readDeviceStatus = (device: any, entityStates: any = {}) => deviceStatusReader(device, entityStates || {}),
-    /** 历史快照覆盖的设备集合：通用设备各类集合 + 热水器（0.7.9 的 `_0x8733de`）。 */
+    /** 历史快照覆盖的设备集合：通用设备各类集合 + 热水器（`_0x8733de`）。 */
     indicatorHistoryDevices = () => [
       ...GENERIC_DEVICE_KINDS2.flatMap(
         (indicatorDeviceKind: any) =>
@@ -1190,7 +1191,7 @@ export function mountStage(mountOptions: any) {
         deviceStatusReader(indicatorDevice, deviceStatusHistoryStates)
     },
     /**
-     * 让若干实体的**迟滞记忆**失效（0.7.9 同款：直接转给 reader，不重算、不动渲染结果）。
+     * 让若干实体的**迟滞记忆**失效（同款：直接转给 reader，不重算、不动渲染结果）。
      *
      * 什么时候会调：订阅态被重置（重连 / 场景订阅变更 / 停用 / 连接失败）时，主线程会发
      * `status-history-invalidated`。旧记忆已经和服务器对不上，留着会让数值指示灯
@@ -1524,7 +1525,7 @@ export function mountStage(mountOptions: any) {
   function syncStageVisibility() {
     return syncStageVisibilityCore(stageLayersSyncDeps())
   }
-  // 动画可见性裁剪：包围球 + 视锥（0.7.8 `animation-work`）。
+  // 动画可见性裁剪：包围球 + 视锥（`animation-work`）。
   // 反射通道单独放行（镜子里的设备仍要动），与上游 `mayReflect` 语义一致。
   const animationVisibility = createAnimationVisibility2({
       THREE: three,
@@ -1568,7 +1569,7 @@ export function mountStage(mountOptions: any) {
       isVisible: (carModel: any) => animationVisibility.visible(carModel, { reflected: true }),
     }),
     /**
-     * 车辆「在家 / 离家」驶离动画（0.9.0）。
+     * 车辆「在家 / 离家」驶离动画。
      *
      * 与 `carCharging` 同一套节流通道：`setDynamicRenderObjects('car-presence', …)`
      * 把在动的车交给反射 / 阴影重算，`requestFrame` 只做唤醒。
@@ -1583,7 +1584,7 @@ export function mountStage(mountOptions: any) {
       vehicleLength: (presenceBinding: any) =>
         stageModelIndex.item(presenceBinding.floorId, presenceBinding.modelId)?.depth ?? null,
     }),
-    /** 车辆四门 / 前后备箱开合（0.9.0）。开合件是独立模型，索引靠 (floorId, modelId) 配对。 */
+    /** 车辆四门 / 前后备箱开合。开合件是独立模型，索引靠 (floorId, modelId) 配对。 */
     carOpenings = createCarOpeningMotion({
       THREE: three,
       requestFrame: () => {
@@ -1807,14 +1808,6 @@ export function mountStage(mountOptions: any) {
     updateWorldMatrix?: (updateParents: boolean, updateChildren: boolean) => void
     traverse?: (visit: (node: WeatherGroundSceneNode) => void) => void
   }
-  /**
-   * 只用「地板本体」求包围盒。
-   *
-   * 旧实现直接 `Box3.setFromObject(sceneRoot)`：根节点下还挂着 260m 见方的背景地板、
-   * 网格与地面阴影层，包围盒因此扩到 ±130m。四个角投影后远远超出
-   * `QUAD_COORD_LIMIT`，被天气层整块丢弃，水花只能退回兜底梯形——画面上的表现就是
-   * 「水花没贴在地板上、湿地/积雪在地板上糊出一块方块」。
-   */
   function collectWeatherGroundBox(sceneRoot: WeatherGroundSceneNode) {
     const box = new three.Box3()
     const floorBox = new three.Box3()
@@ -1931,7 +1924,7 @@ export function mountStage(mountOptions: any) {
     )
   }
   /**
-   * 环境「开门器」的绑定视图（0.9.0）。
+   * 环境「开门器」的绑定视图。
    *
    * 与窗帘 / 晾衣架分开收集：门的宿主是户型里画的**门**（`door:{id}`），不是可摆放模型，
    * 所以坐标与高度只能从门模型上取。门没有「位置百分比」概念，`coverKind` 用
@@ -1945,7 +1938,7 @@ export function mountStage(mountOptions: any) {
        *
        * 开门器负责**控制**、门磁负责**确认**；两者绑在同一扇门上是常态。面板需要门磁读数
        * 才能说出「已发送 · 等待门磁回报」，也才能发现「开门器说自己关了、门磁说还开着」这种
-       * 不一致（0.9.0 的 `开门器与门磁状态不一致，请核对门或设备回报。`）。
+       * 不一致（`开门器与门磁状态不一致，请核对门或设备回报。`）。
        * 匹配口径用 `(floorId, modelId)`：门是户型里画出来的，没有实体可以互认。
        */
       const doorContact = (ctx.options.security?.locks || []).find(
@@ -2056,7 +2049,7 @@ export function mountStage(mountOptions: any) {
           )
           return {
             ...profileDeviceEntry,
-            // 车辆（0.8.1）：标签与车模共用 `interactionEnabled` + `clickAction`，默认不响应点击。
+            // 车辆：标签与车模共用 `interactionEnabled` + `clickAction`，默认不响应点击。
             clickAction:
               collectDeviceKind === 'smallcar'
                 ? carClickAction2(profileDeviceEntry)
@@ -2501,12 +2494,12 @@ export function mountStage(mountOptions: any) {
               ]
     ).filter(matchesSelectedFloor)
   /**
-   * 「显示本类全部标签」的条目键（0.7.8 `showAllLabels`）。
+   * 「显示本类全部标签」的条目键（`showAllLabels`）。
    *
    * 键里先归一化大类（热水器/净化器/风扇/晾衣架是 climate、cover 的子类），
    * 否则同一条目会在 base 与「本类」两批里各出现一次。
    */
-  /** 当前模块所属大类里的其它设备（0.7.8 的 `_0x519d14` 分支表）。 */
+  /** 当前模块所属大类里的其它设备（`_0x519d14` 分支表）。 */
   function collectPreviewReferenceBindings(): any[] {
     if (ctx.activeModule === 'security') return collectSecurityBindings(true)
     if (ctx.activeModule === 'vacuum' || ctx.activeModule === 'vacuum-shortcut')
@@ -2567,7 +2560,7 @@ export function mountStage(mountOptions: any) {
         })),
     ]
   }
-  /** 点击「本类」预览标记：让配置编辑器切到对应设备（0.7.8 `_0x5ce536`）。 */
+  /** 点击「本类」预览标记：让配置编辑器切到对应设备（`_0x5ce536`）。 */
   function selectPreviewReference(previewReferenceId: any) {
     if (
       !ctx.isEditing ||
@@ -3390,7 +3383,7 @@ export function mountStage(mountOptions: any) {
       targetLightBindings.map((targetLightBinding: any) => {
         const targetLightStateView = previewEditedLight(targetLightBinding),
           // 光影参数口径由 `withInteractionLightEffects` 统一：轻量柔光 / 未开启自定义
-          // 一律回落固定值，等价于 0.8.4 的 `withFixedLightEffects`。
+          // 一律回落固定值，等价于 `withFixedLightEffects`。
           lightingMode = ctx.baseStageConfig?.lightingMode === 'standard' ? 'standard' : 'region'
         return {
           ...applyInteractionLightEffects(targetLightBinding, lightingMode),
@@ -3629,7 +3622,7 @@ export function mountStage(mountOptions: any) {
   function activateMarker(activatedMarkerId: any, isShortcut = false) {
     return activateMarkerCore(stageCameraMotionDeps(), activatedMarkerId, isShortcut)
   }
-  /** 长按开面板（0.8.8）：以「panel」模式聚焦，不走按 `clickAction` 分支的 `activateMarker`。 */
+  /** 长按开面板：以「panel」模式聚焦，不走按 `clickAction` 分支的 `activateMarker`。 */
   function openMarkerPanel(panelMarkerId: string) {
     return focusMarkerByIdCore(stageCameraMotionDeps(), panelMarkerId, 'panel')
   }
@@ -4232,7 +4225,7 @@ export function mountStage(mountOptions: any) {
   canvasElement.addEventListener('pointerup', releaseFocusExit, { capture: true }),
     canvasElement.addEventListener('pointercancel', releaseFocusExit, { capture: true }),
     focusExitListeners.install(),
-    // 0.8.9 单层浏览手势：默认关闭，由控件配置 `viewGesturesEnabled` 打开。
+    // 单层浏览手势：默认关闭，由控件配置 `viewGesturesEnabled` 打开。
     // 只在「非编辑态 + 无面板编辑 + 无照射范围编辑 + 非跟随扫地机」时接管指针，
     // 其余情况直接不认领（点击 / 长按路径完全不受影响）。
     canvasElement.addEventListener('pointerdown', (gestureStartEvent: any) => {
@@ -4456,7 +4449,7 @@ export function mountStage(mountOptions: any) {
         delete deviceStatusHistoryStates[historyEntityId]
       Object.assign(deviceStatusHistoryStates, value || {})
     },
-    /** 用当前历史快照预热迟滞记忆（0.7.9 在收到历史消息后对每个指示灯设备调一次 reader）。 */
+    /** 用当前历史快照预热迟滞记忆（在收到历史消息后对每个指示灯设备调一次 reader）。 */
     seedStatusHistory,
     invalidateStatusHistory,
     /** 带迟滞记忆的指示灯判定（舞台侧的 reader 实例）；面板直接复用，避免与 3D 标记口径不一致。 */
@@ -4899,7 +4892,7 @@ export function mountStage(mountOptions: any) {
       })
     : () => {}
   ;(ctx.sceneBackground = mountOptions.createFrameLoop({
-    // 0.8.4：舞台帧循环按推进间隔对齐截止时间，短帧不再被 setTimeout 抖动顶到下一帧。
+    // 舞台帧循环按推进间隔对齐截止时间，短帧不再被 setTimeout 抖动顶到下一帧。
     alignDeadlines: true,
     step: (frameStepTimestamp: any) =>
       mountOptions.profileFrameWork

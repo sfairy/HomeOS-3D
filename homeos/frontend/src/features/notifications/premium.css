@@ -22,9 +22,6 @@
 
 .notifications-view__query-grid {
   display: grid;
-  /* 两列定宽筛选 + 弹性搜索 + 自动宽按钮。定宽那两列在窄画布上必须让位：
-     140+140+按钮+间距 ≈ 380px，390px 手机档放不下，原先没有任何回退，
-     整块筛选区横向溢出被父级 `overflow: hidden` 裁掉（右侧按钮直接点不到）。 */
   grid-template-columns: 140px 140px minmax(0, 1fr) auto;
   gap: 8px 10px;
   align-items: end;

@@ -409,7 +409,7 @@ export function computeFeelsLike(tempC: number, humidityPct: number, windMs: num
 
   // 风寒效应（低温大风）
   if (tempC <= 10 && wind > 1.34) {
-    const windKmh = wind * 3.6 // m/s -> km/h
+    const windKmh = wind * 3.6
     return 13.12 + 0.6215 * tempC - 11.37 * Math.pow(windKmh, 0.16) + 0.3965 * tempC * Math.pow(windKmh, 0.16)
   }
 

@@ -295,7 +295,6 @@
   border-radius: 12px;
 }
 
-/* —— Purifier —— */
 .interaction3d-stage .i3d-device-drawing--climate.is-purifier {
   width: 90px;
   height: 110px;
@@ -381,7 +380,6 @@
   left: 8px;
 }
 
-/* —— Fan —— */
 .interaction3d-stage .i3d-device-drawing--climate.is-fan {
   width: 100px;
   height: 100px;
@@ -752,7 +750,6 @@
   }
 }
 
-/* —— Television —— */
 .interaction3d-stage .i3d-device-drawing--television {
   width: 120px;
   height: 88px;
@@ -845,7 +842,6 @@
   transform: translateX(-50%);
 }
 
-/* —— Speaker —— */
 .interaction3d-stage .i3d-device-drawing--speaker {
   width: 96px;
   height: 96px;
@@ -920,7 +916,6 @@
   }
 }
 
-/* —— Lock —— */
 .interaction3d-stage .i3d-device-drawing--lock {
   width: 84px;
   height: 100px;
@@ -1041,7 +1036,6 @@
   }
 }
 
-/* —— NAS —— */
 .interaction3d-stage .i3d-device-drawing--nas {
   width: 108px;
   height: 90px;
@@ -1125,7 +1119,6 @@
   animation: i3d-nas-breathe 0.9s ease-in-out infinite;
 }
 
-/* —— Fridge —— */
 /* 对齐场景里的对开门冰箱：上冷藏室左右对开门，下冷冻室两层抽屉。 */
 .interaction3d-stage .i3d-device-drawing--fridge {
   width: 86px;
@@ -1281,7 +1274,6 @@
   background: linear-gradient(180deg, #cad1d6, #7d878e);
 }
 
-/* —— Generic —— */
 .interaction3d-stage .i3d-device-drawing--generic {
   width: 96px;
   height: 96px;
@@ -1350,7 +1342,6 @@
   opacity: 0.72;
 }
 
-/* Hide legacy text power controls when the corner visual owns the action */
 .interaction3d-stage .i3d-climate-panel .i3d-climate-power.is-visual-replaced,
 .interaction3d-stage .i3d-popup-power-actions.is-visual-replaced {
   position: absolute;

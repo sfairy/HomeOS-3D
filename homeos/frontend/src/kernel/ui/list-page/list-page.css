@@ -269,7 +269,6 @@
 }
 
 .list-page__tab {
-  /* 高度钉到 sm 档：原先 7px 内边距 + 行高凑出 34px，比 sm(32) 高 2px（成簇差）。 */
   height: var(--control-height-sm);
   padding: 0 16px;
   border-radius: var(--hos-radius-card);

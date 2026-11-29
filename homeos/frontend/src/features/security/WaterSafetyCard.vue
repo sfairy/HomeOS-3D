@@ -100,9 +100,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- 未接入时降级为单行提示条：
-       原先「头部 + 虚线引导块」两段共约 130px，却没有任何可操作数据可看；
-       这里收成一行（高度 ~52px），把省下的高度全部让给上方区域卡片与传感器列表。 -->
   <section
     class="water-safety"
     :class="{ 'water-safety--idle': loading, 'water-safety--compact': !configured && !loading }"

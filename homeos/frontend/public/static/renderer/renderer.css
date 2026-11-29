@@ -103,7 +103,7 @@
 .hb-component {
   position: absolute;
 }
-/* 页面背景（0.9.0 `renderer.css`）：外层铺满组件宿主，子节点只做装饰、不吃指针。 */
+/* 页面背景（`renderer.css`）：外层铺满组件宿主，子节点只做装饰、不吃指针。 */
 .hb-page-background {
   width: 100%;
   height: 100%;
@@ -1692,7 +1692,7 @@
   visibility: hidden;
   opacity: 0;
 }
-/* —— 0.7.5：go2rtc 连接态与页面挂起态（增量补齐，不是从零新建）—— */
+/* —— go2rtc 连接态与页面挂起态（增量补齐，不是从零新建）—— */
 @keyframes hb-camera-connecting-pulse {
   0%,
   to {
@@ -4111,7 +4111,7 @@
 .hb-cover-details-position input,
 .hb-cover-details-panel .hb-cover-details-position input,
 .hb-custom-popup-module--cover .hb-cover-details-position input {
-  grid-column: 2;grid-row: 1;width: 100%;margin: 0;align-self: end;/* !important：压过全局 range 的 background:transparent（窗帘未加 hb-range 时曾被抹成灰槽） */
+  grid-column: 2;grid-row: 1;width: 100%;margin: 0;align-self: end;
   background: linear-gradient(
     90deg,
     #8cb7ca 0%,
@@ -8595,8 +8595,6 @@
   font-size: 14px;
   font-weight: 650;
 }
-/* 能力条滑条（风速 / 数值）挂 `hos-range-ui`（main.css 的统一自绘配方）。
-   原先的 `accent-color` 是死声明 —— 被 main.css 权重 0,13,1 的全局 range 规则遮掉。 */
 .hb-capability-range-group input[type="range"] {
   width: 100%;
 }
@@ -10352,10 +10350,6 @@
   color: var(--hb-air-purifier-ui-accent);
   font-size: 12px;
 }
-/* 净化器详情的能力条挂 `hos-range-ui`（main.css 的统一自绘配方）。
-   这里原先自己画了一份渐变轨道 + `accent-color`，但两份声明都不生效：`background` 被
-   main.css 全局规则的 `background: transparent` 盖掉、`accent-color` 被 `appearance:none`
-   废掉，只剩下 24px 白点。几何与配色统一交给共用配方，这里不再重复。 */
 .air-purifier-details .hb-capability-range-group input[type="range"] {
   width: 100%;
 }
@@ -12539,7 +12533,7 @@
   border-color: rgba(147, 197, 253, 0.4);
 }
 
-/* 0.8.4 天气预报弹窗（从 renderer.css 按选择器合并） */
+/* 天气预报弹窗（从 renderer.css 按选择器合并） */
 .hb-entity-details-dialog.weather-details {--wf-ink:#f4f5f6;--wf-copy:#bdc6cc;--wf-muted:#85929b;--wf-low:#9eacb7;--wf-edge:rgba(160,170,178,.56);--wf-rule:rgba(146,164,174,.095);--wf-track:rgba(141,159,171,.095);--wf-range-low:#9fbb9c;--wf-range-high:#d5bd82;--wf-tab-track:rgba(2,7,11,.22);--wf-selected:#303b44;--wf-chart:#bdc69d;--wf-panel:linear-gradient(145deg,#1b2228 0%,#12181d 48%,#0d1216 100%);width:760px;border-color:var(--wf-edge);border-radius:22px;color:var(--wf-ink);background:var(--wf-panel);box-shadow:0 30px 90px #000b,inset 0 1px #e2eaef13;font-family:Helvetica Neue,PingFang SC,Microsoft YaHei,sans-serif;font-weight:400;color-scheme:dark}
 .hb-entity-details-dialog.weather-details[data-weather-theme=warm-wood],
 .hb-entity-details-dialog.weather-details[data-weather-theme=natural-wood] {--wf-ink:#3d3b35;--wf-copy:#65665d;--wf-muted:#777a70;--wf-low:#747e76;--wf-edge:rgba(132,120,100,.3);--wf-rule:rgba(118,107,86,.12);--wf-track:rgba(134,143,120,.15);--wf-range-low:#8e9f7a;--wf-range-high:#bd9e62;--wf-tab-track:rgba(133,120,93,.06);--wf-selected:#e6e2d7;--wf-chart:#8c9c70;--wf-panel:linear-gradient(145deg,#fdfbf6 0%,#f7f3eb 48%,#efe9df 100%);box-shadow:0 30px 90px #41351f36,inset 0 1px #fffd;color-scheme:light}
@@ -12671,13 +12665,14 @@
   .hb-weather-forecast-feedback,.hb-weather-forecast-feedback button {font-size:max(28px,calc(11px / var(--hb-runtime-dialog-scale,1)))}
 }
 
-/* ---- 0.8.4 选择器级补丁 ---- */
+/* ---- 选择器级补丁 ---- */
 #weather-forecast-section .inspector-hint { color:var(--muted,#87949d);font-size:12px;line-height:1.6;margin:10px 0 0 }
 
-/* ===== 0.8.7：普通 / 3D / 组合摄像头弹窗的声音开关 =====
- *
- * 图标是 `<span class="hb-ui-icon">` + MDI 遮罩（见 ui-icons.css），按钮只是玻璃底托：
- * 深色半透明 + 模糊，保证压在明亮画面上也能看清；`data-audio-state` 是唯一状态源。
+/*
+ ===== 普通 / 3D / 组合摄像头弹窗的声音开关 =====
+
+ 图标是 `<span class="hb-ui-icon">` + MDI 遮罩（见 ui-icons.css），按钮只是玻璃底托：
+ 深色半透明 + 模糊，保证压在明亮画面上也能看清；`data-audio-state` 是唯一状态源。
  */
 .has-camera-audio {
   --hb-camera-audio-size: clamp(calc(32px / var(--hb-camera-control-scale,var(--hb-runtime-dialog-scale,1))),44px,calc(44px / var(--hb-camera-control-scale,var(--hb-runtime-dialog-scale,1))));
@@ -12838,15 +12833,17 @@
   right: auto;
 }
 
-/* 0.8.7：非 3D 详情弹窗里不显示设备缩略图（占位会顶掉标题行）。 */
+/* 非 3D 详情弹窗里不显示设备缩略图（占位会顶掉标题行）。 */
 .hb-camera-preview-dialog:not(.i3d-camera-details) .hb-camera-device-visual {
   display: none;
 }
 
-/* ---- 0.8.9 滑条按组件几何 ----
-   本项目沿用「类挂在 input 自身」的结构（理由见 `range-control.css` 头注释），
-   所以这里只补组件级的 `--hb-rail-*` 值：0.8.9 把拇指从 16px 到 43px 分了 7 档，
-   统一成 16px 会让窗帘/灯光在深色面板里显得又细又难按。 */
+/*
+ ---- 滑条按组件几何 ----
+ 本项目沿用「类挂在 input 自身」的结构（理由见 `range-control.css` 头注释），
+ 所以这里只补组件级的 `--hb-rail-*` 值：把拇指从 16px 到 43px 分了 7 档，
+ 统一成 16px 会让窗帘/灯光在深色面板里显得又细又难按。
+ */
 :is(.hb-light-details-slider, .hb-climate-fan-slider) { --hb-rail-align: center }
 .hb-light-details-slider {
   --hb-rail-grid: 2 / 1;

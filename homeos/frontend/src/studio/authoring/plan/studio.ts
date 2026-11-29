@@ -46,7 +46,7 @@ export function createContactShadowPoseResolver() {
 }
 
 /**
- * 毫米间距标尺（0.8.7 `studio-distance-rulers.js` 的对应实现）。
+ * 毫米间距标尺（`studio-distance-rulers.js` 的对应实现）。
  *
  * 给选中物件量出「到墙面」和「到相邻物件」的最近间距，并支持直接输入毫米。
  *
@@ -56,11 +56,11 @@ export function createContactShadowPoseResolver() {
  * `DistanceGap.meters` 是米（换算只做一次，在产出时）。
  *
  * **为什么按旋转四角算**：早期版本用轴对齐包围盒（AABB），旋转 30° 的沙发量出来是
- * 「包围盒到墙」，比真实最近的表面远出十几厘米。0.8.7 用本体局部法线 + Minkowski 凸包，
+ * 「包围盒到墙」，比真实最近的表面远出十几厘米。用本体局部法线 + Minkowski 凸包，
  * 量的是**真实外表面**，标尺线也正好落在物件边上。
  */
 
-/** 本体的四条局部方向（0.8.7 的 `key` 与中文名）。 */
+/** 本体的四条局部方向（`key` 与中文名）。 */
 export type RulerSideKey = 'width-' | 'width+' | 'depth-' | 'depth+'
 
 export const RULER_SIDE_KEYS: readonly RulerSideKey[] = ['width-', 'width+', 'depth-', 'depth+']
@@ -116,7 +116,7 @@ type TargetPolygon = {
 }
 
 /**
- * 参照物位姿指纹（0.8.7 `targetStamp` = `JSON.stringify(record)`）。
+ * 参照物位姿指纹（`targetStamp` = `JSON.stringify(record)`）。
  *
  * 为什么整条序列化而不是挑几个字段：上游连 `remark`（备注）都算进去 —— 标尺输入框
  * 正在编辑时改备注，旧读数就该作废。少挑字段会让「改完备注按旧读数移动」这种情况溜过去。
@@ -259,14 +259,14 @@ export function measureItemGaps({
   })
 }
 
-/** 标尺可接受的输入范围（毫米）：与 0.8.7 的提示一致。 */
+/** 标尺可接受的输入范围（毫米）：与提示一致。 */
 export const RULER_MIN_MM = 0
 export const RULER_MAX_MM = 100000
 
 /**
  * 输入校验：返回 `null` 表示非法（提示文案由调用方给）。
  *
- * 不取整：0.8.7 的输入框接受 `405.374` 这种读数，取整会让「读出来 405.374、
+ * 不取整：输入框接受 `405.374` 这种读数，取整会让「读出来 405.374、
  * 输回去变成 405」在原处产生 0.374mm 的跳变。
  */
 export function parseRulerMillimeters(raw: unknown): number | null {
@@ -281,7 +281,7 @@ export function parseRulerMillimeters(raw: unknown): number | null {
 /**
  * 米 → 标尺读数（毫米，最多 3 位小数、去掉尾零）。
  *
- * 对应 0.8.7 `studio-distance-rulers.js` 的 `String(Number((m*1000).toFixed(3)))`：
+ * 对应 `studio-distance-rulers.js` 的 `String(Number((m*1000).toFixed(3)))`：
  * 标签因此会出现 `405.374 mm` / `278.6 mm`，而不是被取整成 `405 mm` / `279 mm`。
  */
 export function metersToMillimeters(meters: number): number {
@@ -429,9 +429,9 @@ export type LabelPlacement = {
   score: number
 }
 
-/** 候选落点的网格阶数（0.8.7 `[0,-1,1,-2,2]`，两个方向各五档）。 */
+/** 候选落点的网格阶数（`[0,-1,1,-2,2]`，两个方向各五档）。 */
 export const LABEL_CANDIDATE_STEPS: readonly number[] = [0, -1, 1, -2, 2]
-/** 候选之间的步距留白（0.8.7 的 `+6`）。 */
+/** 候选之间的步距留白（`+6`）。 */
 export const LABEL_STEP_GAP = 6
 /** 压住手柄框的权重：任何正面积都远大于「软遮挡 + 距离」，保证能躲就躲。 */
 export const HARD_OBSTACLE_WEIGHT = 1e8
@@ -520,7 +520,7 @@ function labelScore(
 /**
  * 在候选里挑「遮挡最少、离首选点最近」的落点。
  *
- * 与 0.8.7 的差异留在**调用方**：`hardCovered > 0` 只说明「压住了手柄框」，
+ * 与差异留在**调用方**：`hardCovered > 0` 只说明「压住了手柄框」，
  * 是否隐藏由 UI 层决定（正在输入的标签不藏）。
  */
 export function bestLabelPlacement(
@@ -542,31 +542,31 @@ export function bestLabelPlacement(
 }
 
 /**
- * 平面画布上的选中手柄（0.8.7 `studio-app.js` 选中态绘制的对应实现）。
+ * 平面画布上的选中手柄（`studio-app.js` 选中态绘制的对应实现）。
  *
- * 0.8.7 的形态只有三样：
+ * 形态只有三样：
  * - 旋转矩形四边的 **虚线框**（`#ffb14f`、1.5px、`[5,3]`）；
  * - 四角 + 四边中点（风扇只有四角）的 **圆形标记** `drawPoint(point,'#ffb14f',3.5)`
- *   —— 深底 `#0e151b` + 2px 描边，四角与边中点完全同形；
+ * —— 深底 `#0e151b` + 2px 描边，四角与边中点完全同形；
  * - 顶边（出风口是右侧）一条 **1px 引线** + 半径 3.5 的圆点，就是旋转控制。
  *
- * 上一版在这里画过「一圈旋转环 + 中心十字 + 四角方块 / 四边圆点混用」，
- * 那是照着截图猜的形态：0.8.7 既没有环、也没有中心十字，且手柄样式只有一种。
+ * 形态按逐项对齐：既没有旋转环、也没有中心十字，手柄样式也只有一种
+ * （四角与边中点同形）——不要方块 / 圆点混用。
  * 小尺寸物件的门控也按上游：短边不足 18 屏幕像素时只留旋转圆点，其余手柄收起
  * （否则一个 20px 的插座会被 9 个标记糊死）。
  */
 
 const HANDLE_COLOR = '#ffb14f'
-/** 标记底色：深底 + 彩色描边（0.8.7 `drawPoint` 的 `#0e151b`）。标尺端点复用同一常量。 */
+/** 标记底色：深底 + 彩色描边（`drawPoint` 的 `#0e151b`）。标尺端点复用同一常量。 */
 export const POINT_MARKER_FILL = '#0e151b'
-/** 标记半径（像素）：0.8.7 `drawPoint(..., 3.5)`。 */
+/** 标记半径（像素）：`drawPoint(..., 3.5)`。 */
 const HANDLE_RADIUS = 3.5
-/** 手柄线宽（像素）：0.8.7 `drawPoint` 内部固定 2。 */
+/** 手柄线宽（像素）：`drawPoint` 内部固定 2。 */
 const HANDLE_STROKE = 2
-/** 虚线框线宽 / 节奏：0.8.7 `{width:1.5, dash:[5,3]}`。 */
+/** 虚线框线宽 / 节奏：`{width:1.5, dash:[5,3]}`。 */
 const FRAME_WIDTH = 1.5
 const FRAME_DASH: number[] = [5, 3]
-/** 短边小于该屏幕像素数时收起缩放手柄（0.8.7 的 0x12）。 */
+/** 短边小于该屏幕像素数时收起缩放手柄（0x12）。 */
 const MIN_SIDE_PX = 18
 
 export interface HandleDrawingDeps {
@@ -581,11 +581,11 @@ export interface HandleDrawingDeps {
   }
   /** 物件中心（平面像素）。 */
   center: { x: number; y: number }
-  /** 物件类型：风扇不画四边中点（0.8.7 同）。 */
+  /** 物件类型：风扇不画四边中点（同上）。 */
   type?: string
 }
 
-/** 0.8.7 `drawPoint`：深底 + 彩色描边的圆点。 */
+/** `drawPoint`：深底 + 彩色描边的圆点。 */
 function drawMarker(context: CanvasRenderingContext2D, point: { x: number; y: number }, color = HANDLE_COLOR): void {
   context.beginPath()
   context.arc(point.x, point.y, HANDLE_RADIUS, 0, Math.PI * 2)
@@ -606,7 +606,7 @@ export function drawItemHandles(deps: HandleDrawingDeps): void {
   if (corners.length < 4) return
   context.save()
 
-  // 虚线框：四段独立的虚线（0.8.7 用 `drawLine` 逐段画，转角处不闭合缺口）。
+  // 虚线框：四段独立的虚线（用 `drawLine` 逐段画，转角处不闭合缺口）。
   context.strokeStyle = HANDLE_COLOR
   context.lineWidth = FRAME_WIDTH
   context.setLineDash(FRAME_DASH)
@@ -628,7 +628,7 @@ export function drawItemHandles(deps: HandleDrawingDeps): void {
     }
   }
 
-  // 旋转引线 + 圆点：0.8.7 只画这一根，不画整圈。
+  // 旋转引线 + 圆点：只画这一根，不画整圈。
   const stem = deps.planToScreen(handles.rotationStem)
   const knob = deps.planToScreen(handles.rotationHandle)
   context.strokeStyle = HANDLE_COLOR
@@ -643,10 +643,10 @@ export function drawItemHandles(deps: HandleDrawingDeps): void {
 }
 
 /**
- * 绘制页与 3D 交互控件**共用**的柔光范围存储（0.8.9 `studio-light-ranges.js`）。
+ * 绘制页与 3D 交互控件**共用**的柔光范围存储（`studio-light-ranges.js`）。
  *
- * 背景：0.8.9 之前，柔光范围只存在 3D 控件的 `properties.lightRegionOverrides` 里，
- * 户型绘制页的「轻量柔光」预览看不到它；0.8.9 把它上提成**按场景（sceneId）共享**的
+ * 背景：之前，柔光范围只存在 3D 控件的 `properties.lightRegionOverrides` 里，
+ * 户型绘制页的「轻量柔光」预览看不到它；把它上提成**按场景（sceneId）共享**的
  * 一份数据，绘制页写入、控件读取并同步，反之亦然。
  *
  * 存储位置（studio 草稿 / 文档）：
@@ -660,7 +660,7 @@ export function drawItemHandles(deps: HandleDrawingDeps): void {
  * 本模块不参与。
  */
 
-/** 绘制页自身的柔光范围所用的保留 scene id。与 0.8.9 `STUDIO_RANGE_SCENE_ID` 同义。 */
+/** 绘制页自身的柔光范围所用的保留 scene id。与 `STUDIO_RANGE_SCENE_ID` 同义。 */
 export const STUDIO_RANGE_SCENE_ID = '__studio-floorplan__'
 
 /**
@@ -835,7 +835,7 @@ export function normalizeLightRangeArchive(raw: unknown): LightRangeArchiveStore
  * 解析某个场景实际生效的柔光范围。
  *
  * 优先级：`sceneId` → `STUDIO_RANGE_SCENE_ID`（绘制页写入的公共范围）。
- * 内置模板没有自己的场景记录，始终走兜底（与 0.8.9「内置模板沿用控件自己的范围」一致）。
+ * 内置模板没有自己的场景记录，始终走兜底（与 「内置模板沿用控件自己的范围」一致）。
  */
 export function resolveLightRanges(
   store: LightRegionOverrideStore | undefined,
@@ -899,16 +899,16 @@ export function sameLightRegionOverrides(left: unknown, right: unknown): boolean
 }
 
 /**
- * 柔光范围通道（0.8.9 `studioLightRangeChannel`）。
+ * 柔光范围通道（`studioLightRangeChannel`）。
  *
  * 上游用「通道」把「场景级共享范围」与「控件级覆盖」分开取；本项目
- * `resolveLightRanges()` 已经把两者合成一份结果，这里只导出上游名字作为
+ * `resolveLightRanges` 已经把两者合成一份结果，这里只导出上游名字作为
  * 语义别名，避免调用方以为有两套数据源。
  */
 export const studioLightRangeChannel = resolveLightRanges
 
 /**
- * 保存后「只改了柔光范围」的判定（0.8.9 `savedLightRangesOnlyChanged`）。
+ * 保存后「只改了柔光范围」的判定（`savedLightRangesOnlyChanged`）。
  *
  * 用途：保存成功后决定要不要重建整层灯光。只为柔光范围而重建全场景是最常见
  * 的性能浪费（一次保存几百毫秒）。
@@ -916,16 +916,6 @@ export const studioLightRangeChannel = resolveLightRanges
 export function savedLightRangesOnlyChanged(previous: unknown, next: unknown): boolean {
   return sameLightRegionOverrides(previous, next)
 }
-
-/**
- * 普通窗（矩形框 + 中梃）的盒体拆解。
- *
- * 框料深度以前写死 60mm，而默认墙厚 200mm —— 窗框像一张**悬在洞口中间的卡片**，
- * 两侧各留 70mm 的空腔，斜看时能从缝里看见墙体内部。现在按墙厚收口：两侧各留 5mm
- * 避免和墙面 z-fighting，薄墙保底 60mm、厚墙最多 200mm（再深就成了窗套）。
- *
- * 玻璃不动（25mm），始终居中 —— 玻璃跟着加厚只会让窗更像一块实心板。
- */
 
 /** 框料向洞口内收一圈，避免和墙面共面闪烁。 */
 function windowFrameBounds(width: number, height: number, sill = 0) {

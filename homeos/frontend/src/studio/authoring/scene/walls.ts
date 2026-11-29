@@ -204,7 +204,6 @@ function buildOpacityLayers(
     facing: 'up',
     options: { topColor: tint.warmWood ? tint.wallTop : tint.wall },
   })
-  // 洞口上沿（= 上一块墙的下边界）：以前没有这层面片，斜看能顺着缝望进墙体内部。
   buildWallCapSurface(capBuilder, {
     loops: levelFootprintsAt(group.volumes, lowerWallLevel, 'bottom'),
     height: lowerWallLevel,
@@ -267,25 +266,6 @@ export function buildWallLevelLayers(context: WallLevelContext, lowerWallLevel: 
     buildOpacityLayers(context, opacityGroup, lowerWallLevel, upperWallLevel, baseHeight)
   buildAccentLayers(context, levelVolumes, upperWallLevel, baseHeight)
 }
-
-/**
- * 墙体盖面（顶盖 / 洞口过梁底面）。
- *
- * ## 为什么要单独一个文件
- *
- * 墙体的挤出体是**上下开口的壳**：`buildWallBandMesh` 给挤出面挂的是
- * `[隐藏材质, 侧面材质]`，封盖组（`materialIndex 0`）永远不画 —— 这样墙才能被看成
- * 一层「看进室内的膜」。代价是每个体块的上下边界都必须由这层薄盖面补上：
- *
- * - **顶盖**：墙顶（原来的实现）；
- * - **底盖（soffit）**：门/窗过梁的下沿。以前只有顶盖，于是门洞正上方那块墙的底面
- *   是通的，俯视时能顺着洞口看见墙体内部 —— 现场表现就是「洞口上沿一条黑缝」。
- *
- * 两者几何相同、只是高度差一个 epsilon，所以合并成一个 `facing` 参数。
- *
- * `resolveShapes` / `createMaterial` 由 `studio-walls` 注入：并集缓存与「专用墙面
- * 着色器」分支都在那边，这里只管把形状变成一层平铺面片。
- */
 
 /** 墙体平面环（世界米制）。 */
 export type WallCapLoop = { x: number; y: number }
@@ -366,7 +346,7 @@ function attachCapMesh(
     (capMesh.userData.wallCapFacing = facing),
     // 盖面属于墙：不显式声明的话，`classifyReceiverKind` 会沿祖先读到 `modelLayer =
     // 'architecture'`，落到 `furniture` 受光体 —— 吃 `furnitureGain`（1.0）而不是墙的
-    // `wallGain`（0.9），于是同一段墙的顶面永远比立面亮一档，看起来像另贴了一条白边。
+    // `wallGain`，于是同一段墙的顶面永远比立面亮一档，看起来像另贴了一条白边。
     (capMesh.userData.regionReceiverKind = 'wall'),
     (capMesh.castShadow = false),
     // 过梁底面（`facing === 'down'`）是朝下的，柜体/窗框的影子落上去才有「洞口进深」；
@@ -423,7 +403,7 @@ export function buildWallCapSurface(
  */
 
 /**
- * 墙面运行时方案是否走 0.8.2 的专用墙面着色器（`?wall-trial=shader`）。
+ * 墙面运行时方案是否走专用墙面着色器（`?wall-trial=shader`）。
  *
  * 缺省是 `baseline`（物理材质 + 区域烘焙叠加）。专用着色器只吃它自己的环境项和
  * `plan2SurfaceLight`，半球光 / 太阳光 / 射灯一概不读 —— 区域光没烘上的时候，
@@ -438,26 +418,10 @@ export function isWallTrialShaderEnabled(deps: StudioWallsDeps) {
   )
 }
 
-/**
- * 墙顶半透明膜的浓度 —— 用墙面的**等效膜厚**，不是再乘一个经验系数。
- *
- * 墙面是 `DoubleSide` 的开口壳：同一像素会先后叠到近面与远面，看起来的浓度是
- * `1-(1-a)²`；墙顶盖面是单层平面，只叠一次。以前这里写 `a * 1.08`（暖木 1.65），
- * 在 `wallOpacity = 0.3` 时墙顶 0.32、墙面 0.51 —— **墙顶天生比墙面淡一档**，
- * 俯视时能透过去看见壳内壁，现场就是「墙顶一层薄片 + 重影」。改成同一份
- * `wallFilmOpacity` 后两者浓度一致，暖木也不再需要单独放大。
- */
 function resolveFilmOpacity(wallTopOpacity: number) {
   return wallFilmOpacity(wallTopOpacity)
 }
 
-/**
- * 墙顶自发光：与墙面**同一份** `wallEmissiveIntensity`（冷色 0.11 / 暖木 0.13）。
- *
- * 原来这里写的是 0.15 / 0.19，比墙身高 36% —— 注释说「与墙面同一档」，数值却不是。
- * 自发光是均匀铺满整面的底色，墙顶又几乎收不到灯（面朝上，区域灯体积的垂直衰减
- * 把它挡在外面），于是俯视时整圈墙顶永远是画面里最亮的一条，把墙身压成灰边。
- */
 function resolveEmissiveIntensity(wallTopOptions: WallSurfaceMaterialOptions, warmWood: boolean) {
   if (wallTopOptions.emissiveIntensity) return wallTopOptions.emissiveIntensity * 0.3
   return wallEmissiveIntensity(warmWood)
@@ -495,7 +459,7 @@ export function createWallTopMaterial(
     opacity: wallTopOptions.topOpacity ?? (isWallTopOpaque ? 1 : resolveFilmOpacity(wallTopOpacity)),
     side: ns2.DoubleSide,
     emissive: wallTopOptions.emissive ?? wallTopOptions.topColor ?? wallTopBaseColor,
-    // 0.8.2 的 `createWallTopMaterial`：暖木 0.38 / 冷色 0.08，但那一档只对专用墙面
+    // `createWallTopMaterial`：暖木 0.38 / 冷色 0.08，但那一档只对专用墙面
     // 着色器成立。物理材质这条路墙顶要跟侧面 `wallEmissiveIntensity` 齐平：写 0.08 会
     // 比墙面暗一档，俯视时整圈墙像被啃掉边；写回 0.30 又会被均匀底色把灯光洗平。
     emissiveIntensity: resolveEmissiveIntensity(wallTopOptions, warmWood),
@@ -682,8 +646,6 @@ function resolveWallBandRenderOptions(
   wallBandOpacity: number,
   unionValid: boolean,
 ) {
-  // 竖向渐变的归一化基准用**这段墙自己的高度**：以前一律读全局 `wallHeight`，
-  // 层高 2.9 的户型里画一面 2.4 米的矮墙，墙根渐变只走到 0.83，整面墙偏亮一档。
   const heightSpan = Math.max(Number(wallBandOptions.heightSpan) || 0, 0) || deps.studioState.settings.wallHeight,
     options =
       !unionValid && wallBandOpacity < 0.999 && wallBandOptions.depthWrite === undefined
@@ -713,7 +675,7 @@ function buildWallBandMesh(
       hasValidWallBandLoops,
     )
   for (const wallBandShape of ms2) {
-    // 转角压暗原先只给专用墙面着色器算：物理材质这条路只有墙根渐变，长墙从上到下一条
+    // 转角压暗不能只给专用墙面着色器算：物理材质这条路只有墙根渐变，长墙从上到下一条
     // 亮度带、转角没有暗边，整圈墙像折纸板。`polygonOffset`（装饰墙带）排除，避免叠加两次。
     const usesCornerDistance = wallBandOptions.polygonOffset !== true,
       extractPoints = wallBandShape.extractPoints(1),
@@ -756,12 +718,12 @@ function buildWallBandMesh(
       // 区域灯（轻量柔光）没有阴影图，靠这个标记从墙带里取墙体线段做遮挡。
       (wallBandMesh.userData.lightOccluder = wallBandOptions.lightOccluder === true),
       // 墙面必须吃阴影：现实里白天的窗光、家具影、人的影子都会落在墙上，夜晚吊灯的
-      // 光被柜体挡住的那一块也靠这张阴影图。原先只在「墙不透明」时才开（默认 0.36
-      // 永远不透明不了），于是墙是唯一不接收阴影的受体，整面墙平得像贴图。
+      // 光被柜体挡住的那一块也靠这张阴影图。别按「墙不透明」开关（默认 0.36 永远到不了
+      // 不透明）：那会让墙成为唯一不接收阴影的受体，整面墙平得像贴图。
       (wallBandMesh.receiveShadow = wallBandOptions.receiveShadow ?? true),
       (wallBandMesh.renderOrder = wallBandOptions.renderOrder ?? 4),
-      // 半透明合并墙带：每帧按相机侧重排三角形顺序。以前只在创作态启用
-      // （`deps.isEmbedStageMode ||`），运行态舞台沿用固定顺序 —— 站在墙背面看，
+      // 半透明合并墙带：每帧按相机侧重排三角形顺序。不能只在创作态启用
+      // （`deps.isEmbedStageMode ||`）：运行态舞台沿用固定顺序时，站在墙背面看，
       // 近侧墙被远侧墙抢先画，整面墙糊成一层雾。函数内部已有「相机侧写没变就返回」
       // 的短路，舞台只是多一次矩阵比较，不会每帧上传索引。
       prepareWallSideOrder2(ns2, wallBandMesh),
@@ -861,7 +823,7 @@ export function buildInteriorScene(
     buildInteriorSceneIsEmbeddedStage =
       typeof window < 'u' && window.location.pathname === '/api/v1/modules/interaction3d/stage.html',
     /**
-     * 门扇朝哪边开要用「屋里在哪侧」来判断（0.8.1 `doorInteriorSide`）：
+     * 门扇朝哪边开要用「屋里在哪侧」来判断（`doorInteriorSide`）：
      * 拿 `createFloorWorldMapper` 已经算好的楼层多边形，没有就按墙自己闭合一遍。
      * 只在嵌入式舞台（运行态）需要，编辑器里门不动。
      */
@@ -931,8 +893,6 @@ export function buildInteriorScene(
       )
       if (!jv2) continue
       const join5 = [
-        // 去重键必须带墙 id：以前只有「足迹 + 高度 + 不透明度」，两段共线的独立墙
-        // （比如八字墙的两个翼）会被判成同一块体，后一段直接丢掉。
         currentWall.id,
         canonicalPolygonKey2(jv2, 4),
         wallSolidPiece.bottom.toFixed(5),
@@ -1201,10 +1161,6 @@ export function buildInteriorScene(
             }
           : {},
         doorLeafThickness = 0.065,
-        /**
-         * 门套深度按墙厚收口：以前写死 90mm，200mm 的墙两侧各漏 55mm 空腔，
-         * 门套看起来是悬在洞口里的一个 U 形框。门扇厚度不动（0.065）。
-         */
         doorFrameDepth = openingFrameDepth(openingWall.thickness),
         // 门套 / 五金 / 门扇三组网格选项：同一扇门里多处部件共用，逐字内联会让
         // 「改一次金属粗糙度要记得改六处」。
@@ -1702,7 +1658,7 @@ export function buildInteriorScene(
         buildInteriorSceneIsEmbeddedStage &&
           ((doorGroup.userData.doorLeafWidth = foldLeafWidth),
           (doorGroup.userData.doorClosedRotation = 0),
-          // 0.8.1 会给普通门扇写开门位：拿不到楼层多边形时（开放平面）靠它定开向。
+          // 会给普通门扇写开门位：拿不到楼层多边形时（开放平面）靠它定开向。
           (doorGroup.userData.doorOpenRotation = doorLeafRotation2(currentDoor, Math.PI * 0.42))),
         (doorGroup.userData.optimizationStats = {
           type: doorType === 'glass' ? 'door-glass' : 'door-solid',

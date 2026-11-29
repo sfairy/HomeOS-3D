@@ -867,30 +867,6 @@ export function createLightPreview({ now: previewNow = () => performance.now() }
   }
 }
 
-/**
- * 灯光/实体状态的运行时长连接（上游 `light-stream.js`，0.8.1 重写为「两槽交接」）。
- *
- * ## 为什么是两槽
- *
- * 0.8.0 的实现只有一个 socket：订阅列表一变、收到 `resync_required`、或者连接抖动一次，
- * 都会「先清空状态再重连」。舞台侧看到的是同一帧里所有实体先变成 unavailable，几百毫秒后
- * 才恢复 —— 大户型上表现为墙屏整片闪白。
- *
- * 0.8.1 改成两个槽位：
- *
- * - `active`：正在供数的连接，订阅的是**旧**实体集合；
- * - `pending`：按**新**实体集合刚建起来的连接。
- *
- * 新连接收到 `snapshot` 之后才晋升为 active、旧连接随即退役。切换过程中旧值一直在
- * `active` 里，所以订阅变更 / 重同步都不会出现空窗。
- *
- * ## 失败语义（与上游逐条对齐）
- *
- * - `4400 / 4401 / 4403`：鉴权类关闭码，不重试，直接整体失效并通知 `onInvalidate`；
- * - 其它关闭 / 心跳超时：失效**该槽服务过的那批实体**（让历史缓存跟着失效），然后按指数退避重连；
- * - `resync_required`：走一次普通失败（会失效），随后立刻新建 pending，不等待退避。
- */
-
 /** 单条连接的槽位。`stateById` 在 socket 关闭后仍然保留，用于交接期继续供数。 */
 interface StreamSlot {
   /** 建槽时冻结的订阅集合；活跃槽不会跟着订阅变更重新订阅。 */
@@ -949,7 +925,7 @@ const FIRST_RESPONSE_TIMEOUT_MS = 12000
 const HEARTBEAT_TIMEOUT_MS = 65000
 /**
  * 单条连接最多订阅的实体数：后端 `MAX_RUNTIME_ENTITIES` 就是这个数，
- * 超过会被 `close(4400)` 且该码不重试。上游 0.8.1 按这个粒度分片。
+ * 超过会被 `close(4400)` 且该码不重试。上游按这个粒度分片。
  */
 const MAX_SUBSCRIBE_ENTITIES = 1000
 

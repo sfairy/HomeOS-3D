@@ -86,8 +86,7 @@ export { ALL_ITEM_MODELS } from './external-models/all-item-models'
  *
  * - `suv`：`prepareSuvRoofGlass` 从车身挑面生成顶棚玻璃。
  *
- * `smallcar` 曾经也在这里（玻璃舱靠运行期切），后来把结果**烘进了 GLB**
- * （一次性烘焙脚本，已随 ops/checks/studio 移除），资产本身就是最终形态，不必再绕缓存。
+ * `smallcar` 不在其中：玻璃舱已经**烘进 GLB**，资产本身就是最终形态，不必再绕缓存。
  */
 const RUNTIME_GEOMETRY_ITEM_TYPES: ReadonlySet<string> = new Set(['suv'])
 
@@ -222,7 +221,7 @@ export function createExternalModelManager({
         })
   }
   /**
-   * 车辆开合件的挂载（0.9.0）。
+   * 车辆开合件的挂载。
    *
    * 两个方向都要处理，因为两份模板的加载先后不确定：
    * 1. 车身先好 → 车身模板就绪时尝试挂（开合件没好的话跳过）；
@@ -281,7 +280,7 @@ export function createExternalModelManager({
     if (!itemDefinition?.url) throw new Error('模型 ' + itemTypeName + ' 没有可用资源')
     /**
      * GLTFLoader 在 `scenes` 为空时不会报错，只让 `gltf.scene` 变成 undefined，
-     * 于是整件模型静默不显示（30 款精修件踩过）。解析成功但场景为空必须当失败处理。
+     * 结果整件模型静默不显示。解析成功但场景为空必须当失败处理。
      */
     const assertScene = (asset: any, url: string) => {
       if (asset?.scene) {
@@ -448,7 +447,7 @@ export function createExternalModelManager({
       once: true,
     })
   function resolveModelTypeForItem(item: any): string {
-    // 用户装饰（0.8.9）不查静态清单：按 assetId 现注册一条 `model:<hex>` 描述符。
+    // 用户装饰不查静态清单：按 assetId 现注册一条 `model:<hex>` 描述符。
     // 放在最前是因为它的 `type` 是 `user-decoration`，掉进下面的静态分支只会拿到空模型。
     const decorationModelKey = modelKeyForDecorationItem(item)
     if (decorationModelKey) return decorationModelKey
@@ -588,7 +587,7 @@ export function createExternalModelManager({
     }
     if (
       (retryStateByItemType.delete(loadedItemType),
-      // 0.9.0：车身模板就绪后，把开合件挂上去（只有轿车 / SUV 有）。
+      // 车身模板就绪后，把开合件挂上去（只有轿车 / SUV 有）。
       // 开合件模板可能还没加载好 —— 那就先不挂，等它的模板就绪时在那边补挂。
       mountOpeningPartsForVehicle(loadedItemType, templateScene),
       // 反过来：开合件模板自己就绪时，回头挂到已就绪的车身模板上。
@@ -858,8 +857,6 @@ export function createExternalModelManager({
             furnitureSoft: warmPalette.wood,
             furnitureDark: warmPalette.wood,
           }))
-    // 槽位改名后仍要让下面 30 处「按下标 / 原始名取色」的历史分支看到旧名：
-    // 别名表与改名同源生成，见 materials/legacy-material-aliases.ts。
     const materialName = canonicalExternalMaterialName(meshMaterial?.name, furnitureItemType)
     if (furnitureItemType === 'shower' && warmPalette.showerMetal !== undefined)
       return createPaletteMaterial(meshMaterial, warmPalette.showerMetal, {
@@ -1930,14 +1927,6 @@ export function createExternalModelManager({
     // 判岔了：脚本以为要回填，运行时其实整块重建）。
     return sharedUsesDetailMaterialPipeline(itemType, materialName, Boolean(palette?.warmWood))
   }
-  /**
-   * 净化器 / 立柜空调的**导引面**：整块网格只挂一张 `*-material-2|3`，挂载时会被隐藏。
-   *
-   * 2026-10-23 回滚备注：实测原始件（`airpurifier-detail-*` / `floorac-detail-*`）没有任何
-   * 独立导引面 —— 5 个 primitive 分别是机身 / 面板 / 凹陷 / 收边 / 控制屏，都有实体几何。
-   * 这段分支只对「导出器把材质改成 `material-<n>` 且拆出单独导引件」的模型有意义，
-   * 不能改成按 `recess` 角色判定（那会把真实的凹陷面整块隐藏）。保留原逻辑。
-   */
   function isHiddenApplianceGuideMesh(modelType: any, meshMaterials: any) {
     return (
       (modelType === 'airpurifier' || modelType === 'floorac') &&

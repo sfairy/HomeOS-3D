@@ -75,12 +75,6 @@ def get_frigate_events(
     limit: str | None = Query(default=None),
     user: dict[str, Any] = Depends(require_user),
 ):
-    """Frigate 事件（同步 def：由 FastAPI 放进线程池）。
-
-    原先声明成 ``async def``，却在事件循环里直接开 SQLAlchemy 会话、并解析
-    ``system_configs.data`` 整段 JSON —— 与 WS 广播抢同一个线程，是 p99 抖动来源。
-    它没有任何 ``await``，改同步即自动走线程池，行为不变。
-    """
     from ..domains.security.config import load_security_config
 
     with request.app.state.database.session_factory() as session:

@@ -130,12 +130,6 @@ def get_ha_ws_deferred_dropped_total() -> int:
 
 
 def record_ha_ws_deferred_dropped(count: int = 1) -> None:
-    """记录「HA 实时入口在过载下丢掉的事件」。
-
-    此前只在 ``/metrics`` 与诊断页**读取**这个数，没有任何地方写入，于是它恒为 0：
-    真正发生「注册表事件积压丢弃」时，看板上是一片安静。现在由实时连接器的注册表
-    队列在溢出时写入（见 ``service_live._enqueue_registry_event``）。
-    """
     global _ha_ws_deferred_dropped_total
     with _latency_lock:
         _ha_ws_deferred_dropped_total += max(int(count), 0)
@@ -154,8 +148,6 @@ HA_COUNTER_NAMES: tuple[str, ...] = (
     "decode_resync",
     "shadow_compare",
     "shadow_mismatch",
-    # 握手窗口（先订阅后同步）的三个计数：此前只记录、不导出，于是「窗口里到底有没有
-    # 丢帧」只能在 WARNING 里看，没有丢帧时的合并量则完全不可见。
     "handshake_replay",
     "handshake_replay_stale",
     "handshake_coalesced",
@@ -471,8 +463,6 @@ def _process_resource_metric_lines() -> list[str]:
                 f"homeos_process_open_fds {fds}",
             ]
         )
-    # 磁盘余量按**真实数据目录**统计：旧实现回落到 ``"."``（进程 cwd），量的其实是启动目录，
-    # 与配置的数据盘可能不是同一个挂载点。
     from ....config import resolve_data_dir
 
     data_dir = str(resolve_data_dir())

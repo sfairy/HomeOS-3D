@@ -153,7 +153,7 @@ class HAConnectorService(
         """当前活跃连接行（读不到时返回 ``None``）。
 
         抽出来是因为「连接身份」与「姿态历史作用域」都要看同一行：两次独立查询会在
-        切换连接的瞬间读到不同结果，导致身份与作用域错位（正是 0.8.9 要修的残留问题）。
+        切换连接的瞬间读到不同结果，导致身份与作用域错位（正是要修的残留问题）。
         """
         try:
             with self.database.session_factory() as database:
@@ -187,7 +187,7 @@ class HAConnectorService(
         # 这里只 activate：回调会在每次取作用域时重新读库，换连接天然生效。
         memory.activate()
         self.state_hub.source_key = memory.scope
-        # 0.8.9：同时刷新「面向浏览器的连接身份」。身份只由 base_url + 凭据指纹决定，
+        # 同时刷新「面向浏览器的连接身份」。身份只由 base_url + 凭据指纹决定，
         # 因此同一台 HA 断连重连不会换身份（前端缓存继续有效），换 HA 才会换（旧页面失效）。
         base_url = str(getattr(self._active_connection_row(), 'base_url', '') or '')
         identity = (
@@ -424,9 +424,6 @@ class HAConnectorService(
             'status': status,
             **{key: value for key, value in extra.items() if value is not None},
         })
-        # 换 HA 判定只看 identity：断连重连不换身份，缓存继续有效。这里断连只改在线
-        # 事实：``runtime_online`` 曾在连上时置真，断开后仍是 True，诊断页与写请求
-        # 拿到的是「在线」这种与事实不符的口径。
         if status != "connected":
             self.state_hub.set_runtime_online(False)
         listener = self._connection_listener

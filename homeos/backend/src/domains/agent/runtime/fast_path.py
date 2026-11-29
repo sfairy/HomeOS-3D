@@ -96,8 +96,6 @@ class FastPathService(SceneFastPathMixin, MediaFastPathMixin, AttributeFastPathM
         """模块初始化：订阅配置 / 实体注册表更新事件，清空房间缓存。"""
 
         def clear_area_cache(_payload: Any = None) -> None:
-            # 修复：此前只清 ``_area_cache``，带实体的 ``_area_entities_cache``
-            # 一直留着旧房间，新增「书房灯」后语音指令始终找不到设备。
             self.invalidate_area_cache()
 
         if self._event_bus is None:
@@ -234,7 +232,6 @@ class FastPathService(SceneFastPathMixin, MediaFastPathMixin, AttributeFastPathM
         if len(devices) == 1:
             return devices[0]["entityId"]
         # 「客厅默认开这台空调」这类教学结果：房间内多台同域设备时按学到的默认目标命中。
-        # 以前只在 teach_area_default 里写入、从未被读取，用户教了也不生效。
         return await self._area_default_target(str(room["id"]), domain, devices)
 
     async def _area_default_target(

@@ -67,11 +67,6 @@ class SharedStateStore:
         raise NotImplementedError
 
     def mutate(self, namespace: str, key: str, mutator: Mutator, ttl_seconds: float | None = None) -> Any:
-        """读改写一步完成；返回 ``mutator`` 给出的结果。
-
-        单进程实现里这就是「读 → 改 → 写」；sqlite 实现放在 ``BEGIN IMMEDIATE`` 里，
-        两个 worker 同时命中同一个键时只有一个能改成功，另一个看到改后的值。
-        """
         raise NotImplementedError
 
     # 便捷方法

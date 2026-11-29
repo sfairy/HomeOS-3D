@@ -269,7 +269,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
             : panelItem.windowOpener
               ? '关联窗扇已移除，请重新配置。'
               : '窗帘模型已移除，请重新配置。',
-          // 开窗器的提示单独一行（0.8.4）：模型还在但窗扇/行程信息不全时也要说清楚。
+          // 开窗器的提示单独一行：模型还在但窗扇/行程信息不全时也要说清楚。
           windowNotice: panelItem.windowOpener ? (panelItem.modelAvailable ? '' : '关联窗扇已移除，请重新配置。') : '',
           numberFormats: host.numberFormats,
         })
@@ -473,7 +473,7 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
           (isConcealGraceElapsed && layoutMarkerElement.parentElement === host.markerLayerElement)
         )
           continue
-        // 0.8.0 告警标签：`hidden` 永不显示，`alarm` 只在报警态出现；编辑态照常显示。
+        // 告警标签：`hidden` 永不显示，`alarm` 只在报警态出现；编辑态照常显示。
         const alarmLabelVisible =
             !layoutMarkerSnapshot.securityAlarm ||
             (layoutMarkerSnapshot.labelMode !== 'hidden' &&
@@ -486,7 +486,7 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
             (host.isEditing || layoutMarkerSnapshot.buttonHidden !== true) &&
             layoutMarkerSnapshot.modelAvailable !== false &&
             (host.selectedFloorId === 'all' || layoutMarkerSnapshot.floorId === host.selectedFloorId)
-        // 0.8.1 固定位置告警标签：不跟随户型，直接按画面百分比（fixedX/fixedY 0–100）落点。
+        // 固定位置告警标签：不跟随户型，直接按画面百分比（fixedX/fixedY 0–100）落点。
         if (layoutMarkerSnapshot.securityAlarm === true && layoutMarkerSnapshot.positionMode === 'fixed') {
           layoutMarkerElement.hidden = !isMarkerVisible
           if (isMarkerVisible) {
@@ -591,10 +591,6 @@ export function createSyncMarkers(host: StageHandlersHost) {
         host.map.delete(existingMarkerId),
         host.sceneCacheByKey.delete(existingMarkerId),
         (hasMarkerChange = true))
-    // 0.8.9 `createMarkerStateIndex`：这一帧**必然受影响**的标签，先建一次反查表。
-    // 命中集合里的标签直接进入刷新，不再对每个标签跑一遍 `boundEntityIds()`；
-    // 没命中的仍走原来的 `markerChange.affects()` 兜底（它会扫描标签的嵌套实体字段，
-    // 覆盖范围比索引更宽，不能直接用索引结果做否定判断）。
     const changedEntityIds =
       markerChange && markerChange.changed instanceof Set ? (markerChange.changed as Set<string>) : null
     const affectedMarkerIds = changedEntityIds?.size
@@ -622,7 +618,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
         syncMarkerElement.addEventListener('pointerdown', (dragDownEvent: any) => {
           host.isEditing || ms2.down(dragDownEvent)
         }),
-          // 0.8.8：逐灯「长按打开弹窗」（判定与计时见 `marker-long-press.ts`）。
+          // 逐灯「长按打开弹窗」（判定与计时见 `marker-long-press.ts`）。
           bindMarkerLongPress(host as unknown as MarkerLongPressHost, syncMarkerElement, syncMarkerItem.id),
           syncMarkerElement.addEventListener('pointermove', (dragMoveEvent: any) => ms2.move(dragMoveEvent)),
           syncMarkerElement.addEventListener('pointerup', (dragUpEvent: any) => ms2.up(dragUpEvent)),
@@ -939,7 +935,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
             : syncMarkerElement.removeAttribute('tabindex')
       }
       syncMarkerElement.classList.toggle('is-car-status', syncMarkerItem.deviceKind === 'smallcar')
-      /** 车辆（0.8.1）：标签与车模共用 `clickAction`；未开启交互时保持穿透，别抢 3D 拾取。 */
+      /** 车辆：标签与车模共用 `clickAction`；未开启交互时保持穿透，别抢 3D 拾取。 */
       if (syncMarkerItem.deviceKind === 'smallcar') {
         updateCarCard2(syncMarkerElement, syncMarkerItem, host.deviceStates)
         const isCarInteractive = host.isEditing || (host.isControlReady && syncMarkerItem.clickAction !== 'none')
@@ -1202,7 +1198,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
         (syncMarkerItem.previewSelection
           ? (syncMarkerElement.setAttribute('role', 'button'), syncMarkerElement.setAttribute('tabindex', '0'))
           : (syncMarkerElement.removeAttribute('role'), syncMarkerElement.removeAttribute('tabindex')))
-      // 编辑态给"当前正在编辑"的标记挂一个角标（0.7.8 `i3d-marker-editing-badge`）。
+      // 编辑态给"当前正在编辑"的标记挂一个角标（`i3d-marker-editing-badge`）。
       let editingBadge = syncMarkerElement.querySelector('.i3d-marker-editing-badge')
       if (
         isMarkerSelected &&
@@ -1216,7 +1212,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
         }
         editingBadge.textContent = '当前'
       } else editingBadge?.remove()
-      // 0.8.4：选中标记时挂一个运行时可见性摘要（`i3d-marker-visibility-hint`）。
+      // 选中标记时挂一个运行时可见性摘要（`i3d-marker-visibility-hint`）。
       let visibilityHint = syncMarkerElement.querySelector('.i3d-marker-visibility-hint')
       const markerVisibilityText = isMarkerSelected ? markerVisibilityHint(syncMarkerItem) : ''
       if (markerVisibilityText) {
@@ -1434,10 +1430,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           host.syncAirConditionerHistory(),
           (host.isNavigationVisible = data.editorCanvas === true && !host.isEditing),
           (host.navigationEditing = data.navigationEditing === true && host.isNavigationVisible),
-          document.body?.dataset &&
-            // 0.8.7：这里写的是**真实三值**。以前折成两值是因为 CSS 只有 warm-wood 分支；
-            // 补上 natural-wood 成对规则后必须写真值，否则自然木语的 121 条规则永远不生效。
-            (document.body.dataset.sceneStyle = normalizeSceneStyle(host.options.sceneStyle)),
+          document.body?.dataset && (document.body.dataset.sceneStyle = normalizeSceneStyle(host.options.sceneStyle)),
           host.sceneBackgroundController.configure(host.options.backgroundTheme, host.options),
           (host.isControlReady = !host.isEditing && data.interactive === true),
           (host.editingVacuumId = data.editingVacuumId || ''),
@@ -1666,7 +1659,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                         host.numberFormats = data.formats && typeof data.formats == 'object' ? data.formats : {}
                         host.syncMarkers()
                       } else if (data.type === 'status-history-states') {
-                        // 0.7.9 同款：只把整份历史快照存下来并预热迟滞记忆，
+                        // 同款：只把整份历史快照存下来并预热迟滞记忆，
                         // 不改渲染结果、不主动重算（渲染仍读 `states`）。
                         host.statusHistoryStates =
                           data.patch === true

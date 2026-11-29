@@ -3,16 +3,6 @@ import { formatHANumber } from '@app/shared/util/ha-number'
 import { createPurifierExtras } from '../climate/climate'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 
-/**
- * NAS 状态面板（0.8.1 `nas-panel.js`）。
- *
- * 0.8.1 把 NAS 指标卡从「自己画一排 div」改成复用 `createPurifierExtras`：
- * - 卡片网格、拖动排序、右下角缩放、键盘移动全部由 extras 提供；
- * - 文案/进度条通过 `statePresentation` 注入 `nasMetricValue`；
- * - 排序与尺寸变化经 `onLayout` 回传 `{ id, group, layout }`，
- *   编辑器落到 `applyNasLayout` 再回写配置。
- */
-
 const NAS_GROUP_LABELS: Record<string, string> = {
   system: '系统',
   storage: '存储',
@@ -96,7 +86,7 @@ export function nasMetricValue(
     unitOfMeasurement = String(entityState.attributes?.unit_of_measurement || '')
   return {
     text: Number.isFinite(numericValue)
-      ? // HA 显示精度优先；未设置时原样显示（0.7.9 不再套 `Intl.NumberFormat`）。
+      ? // HA 显示精度优先；未设置时原样显示（不再套 `Intl.NumberFormat`）。
         '' + formatHANumber(stateValue, displayPrecision) + (unitOfMeasurement ? ' ' + unitOfMeasurement : '')
       : stateValue,
     available: true,
@@ -561,7 +551,7 @@ export function createNasStatus({
                 modelBounds.min.y + modelSize.y * (modelType === 'gaswaterheater' ? 0.67 : 0.53),
                 modelBounds.max.z + 0.003,
               )
-          // 0.8.5 起所有机型都吃模型锚点（投影仪 / 长条音响等不在几何中心）。
+          // 所有机型都吃模型锚点（投影仪 / 长条音响等不在几何中心）。
           // 没有锚点时保留上面按包围盒估出来的位置。
           const anchorPosition = findNasStatusAnchor(matchedModel)
           anchorPosition && ledMesh.position.copy(anchorPosition)

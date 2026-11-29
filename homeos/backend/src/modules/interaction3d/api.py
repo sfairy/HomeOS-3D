@@ -62,7 +62,7 @@ from ...platform.security.viewer_scope import require_viewer_entity
 from ...schemas import HAServiceCallRequest
 
 router = APIRouter(prefix='/modules/interaction3d', tags=['3D interaction'])
-# 0.8.9 新增路由（配置诊断 / 按场景下发装饰模型）单独成文件，见 studio_additions.py。
+# 路由（配置诊断 / 按场景下发装饰模型）单独成文件，见 studio_additions.py。
 router.include_router(studio_additions_router)
 
 LOGGER = logging.getLogger("homeos.interaction3d")
@@ -100,13 +100,6 @@ def find_module_component(document: dict, component_id: str) -> dict | None:
 
 
 async def call_service(command: HAServiceCallRequest, request: Request, database, viewer) -> dict:
-    """本模块的 HA 服务调用入口：转调域内唯一出口，把域内拒绝映射成 ``HTTPException``。
-
-    参数顺序与原先 ``api/ha.py`` 的同名函数一致，故 6 个控制分支无需改动；
-    差别在于这里不再复用「带 FastAPI 依赖注入签名的路由处理函数」，而是走
-    ``domains/ha/integration/service_call.py``（校验 + 下发 + 日志的唯一实现）。
-    ``database`` 入参保留是为了不换调用点签名，实际由域内按 ``request`` 自取。
-    """
     del database  # 连接/实体读取在域内按同一 request 作用域完成，避免两次开库。
     try:
         result = await execute_service_call(
@@ -117,7 +110,7 @@ async def call_service(command: HAServiceCallRequest, request: Request, database
     except ServiceCallRejected as error:
         raise HTTPException(status_code=error.status_code, detail=error.detail) from error
     mark_local(request, command.entity_id)  # 归因：三条控制入口都要打
-    # 0.8.7：控件操作单独成一条日志，并标出状态来源（本地 / 实时状态同步）。
+    # 控件操作单独成一条日志，并标出状态来源（本地 / 实时状态同步）。
     _global_log = getattr(request.app.state, 'global_log', None)
     if _global_log is not None:
         _global_log.append(
@@ -497,7 +490,7 @@ class _EnvironmentDeviceFlags:
     extra_domain: bool
     is_purifier: bool
     is_window_opener: bool
-    #: 0.9.0 环境「开门器」：绑定集合 ``doorOpeners``，实体是 ``switch.*``。
+    #: 环境「开门器」：绑定集合 ``doorOpeners``，实体是 ``switch.*``。
     is_door_opener: bool
 
 
@@ -536,12 +529,12 @@ def _environment_device_flags(command: Interaction3dControlRequest) -> _Environm
     is_bath_heater = command.device_kind == 'bath-heater'
     is_airer = command.device_kind in {'airer', 'airer-extra'}
     is_fan = command.device_kind in {'fan', 'fan-extra'}
-    # 排气扇（0.8.0）：主实体是 `switch.*` 或 `fan.*`，但语义与电风扇/净化器都不同。
+    # 排气扇：主实体是 `switch.*` 或 `fan.*`，但语义与电风扇/净化器都不同。
     is_exhaust = command.device_kind in {'exhaust-fan', 'exhaust-fan-extra'}
     is_cover = command.domain == 'cover'
     # 开窗器：HA 里同样是 ``cover`` 域，但绑定集合、文案与模型校验都不同。
     is_window_opener = command.device_kind in {'window-opener', 'window-opener-extra'}
-    # 开门器（0.9.0）：宿主是户型里的门，实体是开关；与开窗器共用「开/关/停」心智但集合不同。
+    # 开门器：宿主是户型里的门，实体是开关；与开窗器共用「开/关/停」心智但集合不同。
     is_door_opener = command.device_kind in {'door-opener', 'door-opener-extra'}
     is_water_heater = command.domain == 'water_heater' or command.device_kind == 'water-heater-extra'
     generic_device = command.device_kind == 'device-extra'
@@ -812,11 +805,11 @@ async def _control_computer_power(
     database: DatabaseSession,
     viewer: LicensedViewer,
 ) -> dict:
-    """电脑电源实体分支（0.7.8 `api.py`）。
+    """电脑电源实体分支（`api.py`）。
 
     前端电源键下发 ``deviceKind='computer'``；``powerEntityId`` 是电脑的顶层
     字段、不进 ``extraControls``，因此必须单独校验“当前电脑的电源实体 + 只允许
-    开关服务 + 实体仍在线”，四条错误文案与 0.7.8 一致。
+    开关服务 + 实体仍在线”，四条错误文案与一致。
     """
     if not command.project_id or not command.component_id:
         raise HTTPException(422, detail='电脑控制缺少仪表盘或控件信息。')
@@ -832,7 +825,7 @@ async def _control_computer_power(
         for binding in properties.get('devices', {}).get('computers', [])
         if binding.get('powerEntityId') == command.entity_id
     ]
-    # 绑定范围收窄到“当前仪表盘 + 当前控件”（等价 0.7.8 `scoped_control_bindings`）。
+    # 绑定范围收窄到“当前仪表盘 + 当前控件”（等价 `scoped_control_bindings`）。
     bindings = _filter_environment_bindings(bindings, command)
     if not bindings:
         raise HTTPException(403, detail='此电源实体未配置到当前电脑。')
@@ -1127,7 +1120,7 @@ async def _dispatch_environment_command(
     flags,
 ) -> dict:
     """下发命令并维护窗帘行程记忆：失败不记目标位置（否则动画会朝没发生的位移跑）。"""
-    # 点动开关（0.9.0）：下发前先过防重发闸门。放在这里而不是各分支里，
+    # 点动开关：下发前先过防重发闸门。放在这里而不是各分支里，
     # 是因为「门机 / 点动窗帘」都走这条统一下发路径。
     momentary_press = _begin_momentary_press(request, primary, command.entity_id)
     memory, ticket = _begin_cover_memory(request, command, primary, flags)
@@ -1354,7 +1347,7 @@ async def _control_game_console(
 
 @router.post('/control')
 async def control_light(command: Interaction3dControlRequest, request: Request, database: DatabaseSession, viewer: LicensedViewer):
-    # 0.8.9：先核对「我以为连的那台 HA」是否仍是当前连接（换 HA 后旧页面必须失效）。
+    # 先核对「我以为连的那台 HA」是否仍是当前连接（换 HA 后旧页面必须失效）。
     require_ha_source(request)
     # 授权校验（license.allows 内部可能开库）不能占住事件循环。
     await run_in_threadpool(require_access, request)

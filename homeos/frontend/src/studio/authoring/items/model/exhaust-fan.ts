@@ -1,12 +1,12 @@
 /**
- * 排气扇的挂墙定位（0.8.0 `studio-exhaust-fan.js` 的等价实现）。
+ * 排气扇的挂墙定位（`studio-exhaust-fan.js` 的等价实现）。
  *
  * 与门窗不同，排气扇是普通场景条目（`items`），它的洞口由自身位置反推：
  * - `snapExhaustFan` 把条目吸到最近的墙段中心线上（只认 `t ∈ [0,1]`、≤ 0.2 m）；
  * - `exhaustFanInstallation` 再按 84% 开洞，并检查洞口是否完整落在墙高内。
  *
  * 新建路径先 `{ orient: true }` 吸墙对齐，拖动路径保持当前朝向（`orient: false`），
- * 朝向没对齐时不会吸过去 —— 这是 0.8.0 的实际行为，不要合并成一种模式。
+ * 朝向没对齐时不会吸过去 —— 这是实际行为，不要合并成一种模式。
  */
 
 type ExhaustFanWall = {
@@ -41,7 +41,7 @@ type ExhaustFanSnap = {
 }
 
 const EXHAUST_FAN_TYPE = 'exhaust-fan',
-  /** 洞口宽度 / 高度占设备包围盒的比例（0.8.0 固定 84%）。 */
+  /** 洞口宽度 / 高度占设备包围盒的比例（固定 84%）。 */
   OPENING_RATIO = 0.84,
   /** 设备中心允许偏离墙中心线的距离（米）。 */
   INSTALL_TOLERANCE = 0.012,

@@ -104,17 +104,12 @@ class ProjectDraftUpdate(BaseModel):
     global_popup_revision: int | None = Field(default=None, alias="globalPopupRevision", ge=1)
     global_popups_dirty: bool = Field(default=True, alias="globalPopupsDirty")
     document: dict[str, Any]
-    #: 0.8.9：调用方「以为自己连的是哪台 HA」。换 HA 后旧页面保存会 409，
+    #: 调用方「以为自己连的是哪台 HA」。换 HA 后旧页面保存会 409，
     #: 而不是把旧页面里的实体绑定悄悄写进新机器的项目。
     expected_ha_source: str | None = Field(default=None, alias="expectedHaSource", max_length=128)
 
 
 class ProjectBindingCheckRequest(BaseModel):
-    """「检查失效配置」的请求体：**调用方的工作副本**，不是库里的旧版本。
-
-    服务端只做只读修复预览，不落库；组件选择上限 1000，避免一次修复把整份文档
-    复制 1000 遍（每个组件都要深拷贝一份 properties）。
-    """
 
     model_config = ConfigDict(populate_by_name=True, extra="forbid")
 

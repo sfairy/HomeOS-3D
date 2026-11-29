@@ -102,15 +102,6 @@ const SURFACE_FINISH: Record<MaterialSurface, { roughness: number; metalness: nu
   paint: { roughness: 0.55, metalness: 0.02 },
 }
 
-/**
- * 只存在于暖木调色板、或**语义身份独立**的键。
- *
- * 修复要点：这些语义键（`wood`/`leafColor`/`countertop`/`cabinet*`/`sofaFabric`/`showerMetal`…）
- * 以前全部链到 `furniture*` 家具键，默认主题又没有这些键 → 一律塌成同一个家具蓝灰。
- * 现在**只保留建筑收口类**（窗套/门套，本就该跟主题的 `frame` 走）的链接；
- * 材质语义键缺省时由 `resolveMaterialPaletteColor` 回落到
- * `SEMANTIC_DEFAULT_BY_PALETTE_KEY`（写实默认色：叶绿 / 陶土 / 原木 / 白瓷 …），不再塌成灰。
- */
 const PALETTE_KEY_FALLBACK: Record<string, string> = {
   windowFrame: 'frame',
   doorFrame: 'frame',
@@ -692,14 +683,14 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   'bicycle-rack': 'fitness',
   dartboard: 'fitness',
 
-  // 0.7.9 参考模型批：四件 home 家具 + 管线机变体（GLB 材质名直写构件名）。
+  // 参考模型批：四件 home 家具 + 管线机变体（GLB 材质名直写构件名）。
   'loft-bed-circle': 'upholstery',
   'entryway-niche-cabinet': 'joinery',
   'arched-glass-console': 'joinery',
   'double-open-wardrobe': 'joinery',
   'rectangular-pipeline-dispenser': 'appliance',
 
-  // 0.8.0 批：两个柜体变体与窄高置物柜都是木作柜类；排气扇是家电整机。
+  // 批：两个柜体变体与窄高置物柜都是木作柜类；排气扇是家电整机。
   'wardrobe-two-section': 'joinery',
   'cabinet-two-section': 'joinery',
   'slim-recessed-cabinet': 'joinery',
@@ -996,7 +987,6 @@ const MODEL_MATERIAL_ORDER_ROLES: Readonly<Record<string, readonly (string | nul
   airoutlet: ['body'],
 })
 
-/** 具体材质名（小写）→ 角色：legacy 命名模型逐个点名。 */
 const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<string, string>>>> = Object.freeze({
   plant: {
     'ha-plant-soft': 'pot',

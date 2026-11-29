@@ -169,14 +169,6 @@ export function attachSelectControls(root: HTMLElement, options: SelectControlsO
     )
   }
 
-  /**
-   * 把价值真源对齐到「看得见的那一项」。
-   *
-   * 原生 select 的 `value` 不对应任何 option 时 `selectedIndex = -1`，浏览器显示为空白 ——
-   * 面板里就只剩一个空框（旧实现里是「请选择」占位）。这里回落到第一项，让显示值、
-   * `select.value` 和后续「保存配置」读到的值三者一致，不留「看起来选了 A、实际是空」的二义。
-   * 显式声明了空值选项的列表（`["", "未绑定"]` 这类）不受影响：空串本身能匹配到自己的 option。
-   */
   function alignSelectFallback(control: SelectControl): HTMLOptionElement | undefined {
     const select = control.select
     if (select.selectedIndex >= 0) return select.options[select.selectedIndex]

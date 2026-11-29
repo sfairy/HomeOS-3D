@@ -1,7 +1,6 @@
 /** 顶层 Hub 微件 Tab 选项与配置规范化 */
 import { WEATHER_HUB_TABS, isWeatherHubWidgetType } from '@/kernel/registry/weather-hub-options'
 
-/** 各 Hub 类型添加时的 defaultTab 默认值 */
 export const FLOATING_HUB_DEFAULT_TAB: Record<string, string> = {
   securityPanel: 'arm',
 }

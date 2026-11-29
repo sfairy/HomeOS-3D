@@ -173,7 +173,6 @@
   color: #20272b;
   background: #f5f6f7;
 }
-/* 风速条挂 `hos-range-ui`（main.css 的统一自绘配方）；原先的 `accent-color` 是死声明。 */
 .i3d-climate-panel input[type="range"] {
   width: 100%;
 }
@@ -372,8 +371,10 @@
   height: 26px;
   padding: 0 10px;
 }
-/* NAS 卡片底部的用量条（0.9.0 `nas-panel.css`）：`width` 由 JS 按百分比写内联样式，
-   这里只钉位置与颜色。缺了这条规则，`<i>` 是行内空元素 —— 高度 0，**整条状态条不可见**。 */
+/*
+ NAS 卡片底部的用量条（`nas-panel.css`）：`width` 由 JS 按百分比写内联样式，
+ 这里只钉位置与颜色。缺了这条规则，`<i>` 是行内空元素 —— 高度 0，**整条状态条不可见**。
+ */
 .i3d-nas-panel .i3d-extra-state-bar {
   position: absolute;
   bottom: 0;
@@ -381,9 +382,6 @@
   height: 2px;
   background: #6bd49c;
 }
-/* 附加功能的表单行（0.9.0 `climate-panel.css`）：`.i3d-extra-form` 是自适应栅格，
-   `.i3d-extra-field` 是「标签 + 控件」两列，`.i3d-extra-channels` 是 RGBWW 通道块。
-   这三组此前只有 HTML、没有样式，附加功能里的输入框会退回浏览器默认外观。 */
 .i3d-extra-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
@@ -451,9 +449,6 @@
   margin: 0;
   font-size: 11px;
 }
-/* 灯的附加功能里字段改成上下排（标签一行、控件一行）：灯卡的横向空间最窄，
-   两列会把输入框压到 60px 以下。作用域限定在 `.i3d-extra-light`（0.9.0 同口径），
-   不要做成全局 —— 其它卡片的两列表单是合适的。 */
 .i3d-extra-light .i3d-extra-field {
   grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
@@ -608,7 +603,7 @@
   justify-content: center;
   padding: 2px;
 }
-/* 拖拽缩放的边界播报节点：只给屏幕阅读器读，不占布局（0.7.9 同款隐藏 live region）。 */
+/* 拖拽缩放的边界播报节点：只给屏幕阅读器读，不占布局（同款隐藏 live region）。 */
 .i3d-extra-resize-live {
   position: absolute;
   width: 1px;
@@ -1087,11 +1082,13 @@
   white-space: nowrap;
 }
 
-/* ── 附加功能各形态的容器（0.9.0 `climate-panel.css`，逐条照搬） ────────────
-   这一组类名在本项目的 TS 里**都已产出**（`i3d-extra-actions` 3 处、
-   `i3d-extra-readouts` 2 处、`i3d-extra-camera-frame` 2 处……），但样式一直没跟过来：
-   于是「动作按钮」是裸 button 竖排、「读数」没有横排间距、摄像头帧没有 16:9 框。
-   这不是可选增强 —— 缺了它就是没排版。 */
+/*
+ ── 附加功能各形态的容器（`climate-panel.css`，逐条照搬） ───────────────
+ 这一组类名在本项目的 TS 里**都已产出**（`i3d-extra-actions` 3 处、
+ `i3d-extra-readouts` 2 处、`i3d-extra-camera-frame` 2 处……），但样式一直没跟过来：
+ 于是「动作按钮」是裸 button 竖排、「读数」没有横排间距、摄像头帧没有 16:9 框。
+ 这不是可选增强 —— 缺了它就是没排版。
+ */
 .i3d-extra-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1237,10 +1234,12 @@
   gap: 8px;
 }
 
-/* 输入型附加功能（`input_text` / `input_datetime` / `input_number`）：0.9.0 的
-   `input-extra-panel.js` 结构 = 「输入框 + 应用按钮」两列 + 下面通栏的提示/报错。
-   本项目 `runtime/panels/panels.ts` 的 `createInputExtraPanel` 产出同名类，
-   但样式一直没跟过来 —— 于是输入框与应用按钮会各自撑满整行、提示语挤在两列之间。 */
+/*
+ 输入型附加功能（`input_text` / `input_datetime` / `input_number`）：
+ `input-extra-panel.js` 结构 = 「输入框 + 应用按钮」两列 + 下面通栏的提示/报错。
+ 本项目 `runtime/panels/panels.ts` 的 `createInputExtraPanel` 产出同名类，
+ 但样式一直没跟过来 —— 于是输入框与应用按钮会各自撑满整行、提示语挤在两列之间。
+ */
 .i3d-extra-input-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -1270,9 +1269,11 @@
   display: none;
 }
 
-/* 排序拖拽的「影子」与「占位」（0.9.0 `purifier-extras.js` + `climate-panel.css`）。
-   本项目的拖拽支持两种：缩放（虚线尺寸框 `i3d-extra-gesture-hint.is-size-outline`）
-   与排序（卡片形状的影子）。排序影子必须是卡片形状，否则用户看不出会落到哪一格。 */
+/*
+ 排序拖拽的「影子」与「占位」（`purifier-extras.js` + `climate-panel.css`）。
+ 本项目的拖拽支持两种：缩放（虚线尺寸框 `i3d-extra-gesture-hint.is-size-outline`）
+ 与排序（卡片形状的影子）。排序影子必须是卡片形状，否则用户看不出会落到哪一格。
+ */
 .i3d-extra-sort-ghost {
   position: fixed;
   pointer-events: none;

@@ -2,7 +2,7 @@
 /**
  * 领域事件 / WS 事件契约门禁：发出去的事件必须真的有人接。
  *
- * 这条门禁来自一个真实缺陷：安防「进入延时」早就实现了 `security.entryPending`
+ * 这条门禁防的是「事件发了没人接」：安防「进入延时」实现了 `security.entryPending`
  * 事件与 `status()`，但 WS 桥接表里没有它、前端也没有监听 —— 布防后开门进屋，
  * 用户看不到任何倒计时，告警却突然响。类型检查、自检、构建门禁全绿，因为
  * **没有任何一方违约**：事件发了、没人接，编译器看不见。
@@ -97,10 +97,10 @@ for (let depth = 0; depth < 4; depth += 1) {
 /**
  * 逐行收集 emit 站点：字面量、可解析常量、以及「动态但已声明」的转发点。
  *
- * 原来的实现只匹配字面量首参，于是 `emit(APP_CONFIG_UPDATED, …)` /
- * `emit_soon(COOLDOWN_SET_EVENT, …)` / `sio.emit(event, …)` 这些**真实调用点**
- * 从来没被检查过 —— 门禁打印「全部有消费者」只是因为它们根本不在名单里。
- * 这正是它要防的那类缺陷（事件发了没人接）最容易复发的地方。
+ * 只匹配字面量首参会漏掉 `emit(APP_CONFIG_UPDATED, …)` /
+ * `emit_soon(COOLDOWN_SET_EVENT, …)` / `sio.emit(event, …)` 这些**真实调用点** ——
+ * 门禁打印「全部有消费者」只是因为它们根本不在名单里。
+ * 这正是「事件发了没人接」最容易复发的地方。
  */
 function collectEmits(files) {
   const names = new Set()

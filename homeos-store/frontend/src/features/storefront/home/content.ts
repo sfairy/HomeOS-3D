@@ -415,7 +415,6 @@ interface SetupStep {
   tone: Tone;
 }
 
-/** 从授权到上墙的三步。合并了旧版的 workflow（编辑器示意）与 journey（两条路）。 */
 export const SETUP: SetupStep[] = [
   {
     index: "01",

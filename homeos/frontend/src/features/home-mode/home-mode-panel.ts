@@ -201,7 +201,6 @@ export function useHomeModePanel() {
   })
 }
 
-// ── useHomeModeRecommend ──
 export function useHomeModeRecommend(
   modes: () => Array<{ id: string; name: string; triggers?: unknown[] | string | null }>,
   triggerLogs: () => Array<{ source?: string; reason?: string }>,

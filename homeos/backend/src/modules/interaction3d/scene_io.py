@@ -1,4 +1,4 @@
-"""户型快照与草稿文档的读取原语 + 装饰模型引用的收集（0.8.9）。
+"""户型快照与草稿文档的读取原语 + 装饰模型引用的收集。
 
 这三件事放一起，是因为它们共享同一个「scene / document 长什么样」的知识：
 - 快照文件在哪、怎么解析（:func:`scene_path` / :func:`load_scene_document`）；
@@ -80,9 +80,9 @@ def current_scene_payload(request: Request, database, scene_id: str, reference: 
     """当前草稿的场景负载；没有草稿时回落 `reference`（保存快照）。"""
     # 延迟导入：`studio_draft_scene` 依赖数据库装配，模块级导入会拖慢冷启动。
     #
-    # 这里曾经写成 `from . import drafts` —— 那个模块在包里**不存在**，
-    # 于是每次 `GET /scenes/{id}/current` 都抛 ImportError（500）。
-    # 症状是「3D 控件一直是空白」，而错误只出现在服务端栈里，前端看不到。
+    # 模块路径必须是 `.studio_draft_scene`：写错的导入会让每次
+    # `GET /scenes/{id}/current` 都抛 ImportError（500），表现为「3D 控件一直是空白」，
+    # 而错误只出现在服务端栈里，前端看不到。
     from .studio_draft_scene import read_current_studio_draft
 
     payload = read_current_studio_draft(database)
@@ -94,9 +94,9 @@ def current_scene_payload(request: Request, database, scene_id: str, reference: 
 
 
 def strip_decoration_asset_prefix(value: object) -> str:
-    """剥掉 0.8.9 上游的 ``model:`` 前缀（本仓存裸 hex，上游带前缀）。
+    """剥掉上游的 ``model:`` 前缀（本仓存裸 hex，上游带前缀）。
 
-    不剥的后果：从 0.8.9 导入的户型里引用会算不出来 ——
+    不剥的后果：从导入的户型里引用会算不出来 ——
     场景内模型路由会 404，仪表盘里那件装饰永远加载不出来。
     """
     text = str(value or "").strip().lower()
@@ -125,7 +125,7 @@ def scene_model_ids(document: Any) -> set[str]:
         for item in scene.get("items") or []:
             if not isinstance(item, dict) or item.get("type") != USER_DECORATION_TYPE:
                 continue
-            # 双键：本仓 `assetId`、0.8.9 上游 `modelAssetId`（带 `model:` 前缀）。
+            # 双键：本仓 `assetId`、上游 `modelAssetId`（带 `model:` 前缀）。
             asset_id = strip_decoration_asset_prefix(item.get("assetId") or item.get("modelAssetId"))
             if MODEL_ID_PATTERN.fullmatch(asset_id):
                 found.add(asset_id)

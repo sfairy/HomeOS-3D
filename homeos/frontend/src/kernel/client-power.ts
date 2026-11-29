@@ -11,7 +11,7 @@ export type { ClientPowerClient, ClientPowerSettings }
 /** 待确认的客户端（已上报但未配置） */
 export interface ClientPowerPendingClient {
   clientId: string // 客户端唯一 ID
-  firstSeenAt?: string // 首次上报时间（ISO 字符串）
+  firstSeenAt?: string
   lastReportAt?: string // 最近上报时间（ISO 字符串）
   systemInfo?: unknown // 客户端系统信息（透传）
 }

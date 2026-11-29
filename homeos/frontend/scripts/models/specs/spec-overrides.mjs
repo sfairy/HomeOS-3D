@@ -261,9 +261,9 @@ const WALL_FACE_ANCHORED_IDS = new Set(['air-outlet', 'pipeline-water-purifier',
 /**
  * 原点口径（**必须与几何实测一致**，改名前先重跑几何实测核对）。
  *
- * 历史：这里曾经写 `wall-back-center`，暗示「背面中心」。但 35 个挂墙件的原点其实在
- * **底部、厚度方向中心**（`min.z ≈ -深度/2`），既不是背面也不是竖直中心 —— 标签错了
- * 会让审计与对拍误读「离地」字段的语义。
+ * 别写成 `wall-back-center`（「背面中心」）：35 个挂墙件的原点其实在**底部、厚度方向
+ * 中心**（`min.z ≈ -深度/2`），既不是背面也不是竖直中心 —— 标签错了会让审计与对拍
+ * 误读「离地」字段的语义。
  */
 export function originOf({ id, mount }) {
   if (ARC_CENTER_ORIGIN_IDS.has(id)) return 'floor-arc-center'
@@ -826,7 +826,7 @@ export const FLAGSHIP_SPECS = Object.freeze({
 })
 
 export const specOverrides = {
-  // 0.9.0 新增：榻榻米（家居/卧室家具）。GLB 世界包围盒 2.000 × 0.360 × 2.100，
+  // 榻榻米（家居/卧室家具）。GLB 世界包围盒 2.000 × 0.360 × 2.100，
   // 与资产卡标注的 2.00 × 2.10 m 一致（高度是台垫厚度，不是榻榻米地台整体）。
   tatami: {
     size: [2.0, 0.36, 2.1],
@@ -846,7 +846,7 @@ export const specOverrides = {
     ],
     notes: '0.9.0 新增模型；无注册表 scaleBasis，尺寸直接取资产包围盒。',
   },
-  // 0.9.0 新增：车辆开合件（与车身同位同尺寸，仅作为可动门的宿主网格）。
+  // 车辆开合件（与车身同位同尺寸，仅作为可动门的宿主网格）。
   // 两个开合件都不是可摆放物品，不参与摆放/碰撞，只由运行时按车型挂载。
   'smallcar-openings': {
     size: [2.19, 1.43, 5.01],
@@ -1260,17 +1260,6 @@ export const specOverrides = {
   },
 }
 
-/**
- * 2026-10-23 尺寸正名（计划 §5「尺寸问题改规格不拉伸」）。
- *
- * 上一轮把「模型实测包围盒 vs 注册表数值」的偏差记成 40 多条 waiver，既没缩放也没改规格，
- * 门禁只能靠例外放行。这里改成：**资产外廓就是规格**——`spec.size` 取原始 GLB 的世界 AABB，
- * 注册表数值继续保留在 `spec.registrySize` 里做对照，运行时摆放/碰撞也按真实外廓走。
- *
- * 为什么不是「按注册表缩放模型」：这些偏差集中在把手、踢脚、台面外沿、靠背、支架横杆等
- * 外凸细节上，按单轴拉伸会把整件压扁（例如 `glasspartition` 深 0.08 m 只是玻璃厚度，
- * `piano` 的 2.0 m 深包含琴凳与掀开的顶盖）。改规格不会让任何 CLB 形变。
- */
 const MEASURED_AABB = {
   elliptical: [0.818, 1.637, 1.318],
   floorlamp: [1.278, 1.649, 0.46],

@@ -21,7 +21,6 @@ interface LayoutProfileSummary {
 interface LayoutProfileActionsDeps {
   /** 布局配置 */
   layoutConfig: UILayoutConfig
-  /** 当前激活方案 ID ref */
   activeProfileId: Ref<string>
   /** 方案列表加载中标志 ref */
   isProfilesLoading: Ref<boolean>

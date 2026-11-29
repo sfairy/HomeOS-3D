@@ -136,8 +136,6 @@ class EnergyStoreMixin:
             return
         with self._database.session_factory() as session:
             _register_energy_candidates(session, energy_ids)
-            # 一次取回本批涉及的日/月聚合行：旧实现对每个 (实体, 日) 各查一次，
-            # 一次同步几十个实体 × 多个自然日就是几十次数据库往返。
             daily_rows = _load_daily_rows(session, day_totals)
             monthly_rows = _load_monthly_rows(session, month_totals)
             accepted, rejected = _guard_realtime_days(session, day_totals, daily_rows)
@@ -163,13 +161,6 @@ class EnergyStoreMixin:
         return self._resolve_energy_primary_entities()
 
     def purge_billing_snapshot_rows(self) -> dict[str, int]:
-        """清掉账单快照实体在日/月聚合表里的历史脏行（一次性自愈）。
-
-        ``*_last_month_ele_num`` 曾被当成累计表差分，把整月总量写成某一天的用量
-        （实测 ``297 kWh`` 落在 11-02）。新链路已经不再采集这类实体，但旧库里的行
-        不会自己消失；报表虽然已按白名单剔除，直接查库 / 后续改口径时仍会被它误导。
-        返回值是删除行数，全为 0 时调用方不必记日志。
-        """
         try:
             with self._database.session_factory() as session:
                 entity_ids = [

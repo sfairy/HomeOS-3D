@@ -136,10 +136,6 @@
   --hos-color-accent-strong-rgb: var(--hos-color-accent-rgb);
 }
 
-/* rooms-hub / bindings-hub 的 accent 主色与子色由 bindings-theme.css 的 .rooms-hub /
-   .bindings-hub 规则统一声明，此处不重复（曾遗留一条只有选择器、没有声明块的
-   `.settings-page.rooms-hub,`，会把紧随其后的 @media 吞进选择器，导致 4K 档整体失效）。 */
-
 /* ══ 大屏 / 4K 适配 ══
  * 桌面端未开启整页等比缩放时，4K(3840×2160) 下 12-15px 字号会显得过小。
  * 通过视口宽度渐进放大设置页字号 token 与面板内边距（在 .settings-shell 内覆盖，

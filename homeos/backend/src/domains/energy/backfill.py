@@ -407,7 +407,6 @@ class EnergyBackfillService:
                 logger.debug("电费账户 %s 日列表最新 %s（共 %s 天）", account.key, newest, len(account.daily))
 
     async def _fetch_statistics(self, connection: Any, entity_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
-        """取长期统计；命令不可用（旧版 HA / recorder 未开统计）时返回空表。"""
         start_time = (datetime.now(UTC) - timedelta(days=BACKFILL_DAYS + 1)).isoformat()
         try:
             client = await self._ha.client_for(connection)

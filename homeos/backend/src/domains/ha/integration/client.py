@@ -184,7 +184,7 @@ class HASnapshot:
 
 #: 走 HA **WebSocket 命令**（而不是 ``/api/services``）的操作。
 #:
-#: 这些动作在 HA 里只有 WS 命令、没有同名服务；0.7.8 把它们统一收进
+#: 这些动作在 HA 里只有 WS 命令、没有同名服务；把它们统一收进
 #: :meth:`HAClient.call_service`，于是前端不需要知道"这个服务其实走 WS"。
 WEBSOCKET_OPERATIONS: dict[tuple[str, str], str] = {
     ("calendar", "delete_event"): "calendar/event/delete",
@@ -382,8 +382,8 @@ class HAClient:
         单个实体拉取失败（读超时 / 5xx / 瞬时网络错误）只记日志并跳过该实体，**不再让异常冒泡**。
 
         为什么必须逐实体容错：调用方 ``HAConnectionService.ensure_entity_states`` 处在实时推送
-        链路上（``api/ha.py`` 的 ``send_updates``）。曾经一次针对单个实体的 ReadTimeout 经
-        ``asyncio.gather`` 冒泡后，会把整条 runtime WebSocket 拆掉——客户端重连、**全部**实体的
+        链路上（``api/ha.py`` 的 ``send_updates``）。一次针对单个实体的 ReadTimeout 经
+        ``asyncio.gather`` 冒泡后，会把整条 runtime WebSocket 拆掉 —— 客户端重连、**全部**实体的
         推送都断掉；而真正损失的只是那一个实体的一次刷新，下一轮重试或 HA 的事件推送都会补上。
         ``asyncio.gather`` 默认在首个异常处短路，其余并发请求的返回值一并被丢弃，因此这里显式用
         ``return_exceptions=True`` 收集，再逐条判定。
@@ -568,7 +568,7 @@ class HAClient:
     ) -> list[dict[str, Any]]:
         """订阅若干事件类型，返回握手期间已经推过来的事件。
 
-        ``timeout``（0.8.1）：等 HA 回 ``result`` 的超时。反代挂住 WebSocket 时
+        ``timeout``：等 HA 回 ``result`` 的超时。反代挂住 WebSocket 时
         ``recv`` 会一直不返回，调用方会卡在「连接中」而不报错 —— 给了超时就能变成
         一条明确的失败原因，让重连逻辑接手。
         """
@@ -823,7 +823,7 @@ class HAClient:
         默认值，第三方集成注册的服务不在名册里，过去显式传 ``True`` 会被静默忽略、
         请求照样 400。
 
-        0.7.8 起还兜住三类"非标准 REST"的服务：
+        还兜住三类"非标准 REST"的服务：
 
         - **WS 命令**（``WEBSOCKET_OPERATIONS``）：日历删除/更新、待办移动、更新说明、
           媒体搜索、语音引擎列表；

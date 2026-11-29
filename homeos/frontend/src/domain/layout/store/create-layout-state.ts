@@ -27,10 +27,6 @@ export function readStoredProfileId(): string {
   return readLocalStorage(PROFILE_STORAGE_KEY) || 'default'
 }
 
-/**
- * 是否曾显式写入过 profile（区分"从未设置"与"主动选择 default"）。
- * @returns 是否存在已存储的 profile ID
- */
 export function hasStoredProfileId(): boolean {
   if (typeof localStorage === 'undefined') return false
   return readLocalStorage(PROFILE_STORAGE_KEY) != null

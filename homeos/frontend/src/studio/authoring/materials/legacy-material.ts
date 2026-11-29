@@ -1,14 +1,3 @@
-/**
- * 自动生成，勿手改。生成器已随 ops/checks/studio 移除，改动需由材质契约同步：
- *
- * 作用：GLB 槽位改名后，`studio-external-models.ts` 里按 `material-<n>` / 原始名取色的
- * 分支仍然要看到**旧名**。加载器在拿 `materialName` 的第一时间过一遍这张表，
- * 旧分支逻辑与视觉结果都不变；表为空时函数退化为小写归一，行为完全等价。
- *
- * 只落全局表：按 itemType 的切片在 `legacy-material-aliases.ts` 里按 `new 名` 前缀
- * 派生（两者是同一份改名的两个视图，重复落一份只会漂移）。
- */
-
 export const LEGACY_MATERIAL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   'airoutlet-grille': 'M03_Pewter_Shine',
   'bar-base': 'bar-material-2',

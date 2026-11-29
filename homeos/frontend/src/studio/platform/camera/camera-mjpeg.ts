@@ -1,16 +1,3 @@
-/**
- * 摄像头 MJPEG 帧流（上游 0.8.1 `camera-mjpeg.js`）。
- *
- * 为什么不用 `<img src="/api/camera_proxy_stream/...">` 直接吃 multipart：
- * 浏览器对 multipart `<img>` 的支持并不可靠（Safari 有时只渲染第一帧、
- * 断流后不会重新建立连接），而且拿不到「这一帧到底有没有到」。
- * 这里改成 `fetch` + 手工拆 multipart，把每一帧换成 objectURL 交给 `<img>`，
- * 既能确认帧到达，也能在失败时给出具体原因。
- *
- * 守卫（与后端 `x-hb-camera-stream: frames` 协议配套）：
- * - 单帧头 8 KiB、单帧 8 MiB 上限，超限立刻停流，避免恶意/异常服务打爆内存；
- * - 帧必须以 JPEG SOI（FF D8）开头，防止把错误页当图片。
- */
 const FRAME_HEADER_LIMIT_BYTES = 8192
 const FRAME_BYTES_LIMIT = 8 * 1024 * 1024
 const CRLF = new Uint8Array([13, 10])
@@ -189,8 +176,6 @@ export function createCameraMjpegStream({
         },
       })
       if (!response.ok) throw new CameraMjpegError('network')
-      // 帧模式下 `content-type` 已被改成 `application/octet-stream`，
-      // 真正的图片流类型放在自定义头里；普通反向代理没有这个头，回落到原生 `content-type`。
       const boundary = parseMultipartBoundary(
         response.headers.get('x-hb-camera-content-type') || response.headers.get('content-type'),
       )

@@ -17,8 +17,6 @@ import type { EntityOptimisticDeps, HaEntityState, OptimisticPrediction } from '
 
 /** turn_on 时把 brightness / color_temp / rgb 写入 attrs。 */
 function applyLightTurnOnAttrs(attrs: Record<string, unknown>, sd: Record<string, unknown>): void {
-  // 百分比 → 0–255 的唯一口径（含上下夹取）；旧实现这里硬编码 ``* 2.55``，
-  // 与 ``lightBrightnessFromPct`` 的 min=1 语义不一致，且 pct 越界会写出非法 brightness。
   if (sd.brightness_pct != null) attrs.brightness = lightBrightnessFromPct(Number(sd.brightness_pct))
   if (sd.brightness != null) attrs.brightness = sd.brightness
   if (sd.color_temp_kelvin != null) attrs.color_temp_kelvin = sd.color_temp_kelvin
@@ -304,7 +302,6 @@ export function createEntityOptimisticState({
     entry.timer = setTimeout(() => expireOptimistic(entityId), optimisticTtlMs())
   }
 
-  /** 命令下发返回后调用：把乐观确认窗口改成从「响应到达」起算 */
   function touchOptimistic(entityId: string): void {
     if (!optimisticState.has(entityId)) return
     armTtl(entityId)

@@ -152,7 +152,7 @@ import { bindWeatherInspectorToggles } from "./weather-inspector-wiring";
 import { confirmAction } from "../../../shared/ui";
 let disposeActiveEditor: (() => void) | null = null;
 /**
- * 0.8.4：未保存副本恢复用的「保存尝试」记录（revision + 文档指纹）。
+ * 未保存副本恢复用的「保存尝试」记录（revision + 文档指纹）。
  *
  * 每次保存成功前先记一笔；刷新加载项目时清空，只有点「恢复修改」时才从快照里接回来。
  */
@@ -215,7 +215,6 @@ function remapDeletedPageReferences(
  * ESM 只求值一次，卸载后回到同一文档必然白屏。现在整包搬入本函数：每次挂载重建全部状态，卸载统一回收。
  */
 export function bootEditor(): void {
-  // 守卫置顶：旧实现直到末尾才覆盖 ``disposeActiveEditor``，旧实例的监听/定时器/渲染器彻底失去回收路径。
   teardownEditor();
   const scope = createLegacyScope('editor-home');
   const innerCleanup = scope.executeInLegacyScope(() => {
@@ -340,7 +339,6 @@ const EDITOR_DESIGN_WIDTH = 1020,
   COMPONENT_DIALOG_SCALE_MULTIPLIER = 1,
   editorHeaderElement = findElement(".editor-header"),
   editorShellElement = findElement(".editor-shell");
-/** 整页 scale 已废弃：改由 Vue 壳层自适应 + 画布独立 zoom。 */
 function shellControlsDeps(): ShellControlsDeps {
   return {
     ...homeElements,
@@ -583,11 +581,11 @@ const {
 /** 认证跳转闩（原 `let authRedirectStarted`）：每实例一份，交给 `net/request-json` 读写。 */
 const authRedirectState = { started: false };
 const requestJsonDeps = () => ({ authRedirectState });
-/** 情景弹窗编辑器实例（0.8.4）：只在打开时存在，关闭后置空。 */
+/** 情景弹窗编辑器实例：只在打开时存在，关闭后置空。 */
 let scenePopupEditor: any = null;
 /** 情景弹窗编辑器「预览弹窗」当前挂着的那张 dialog，用于关闭编辑器时一并收走。 */
 let scenePopupPreviewDialog: any = null;
-/** 失效配置检查器（0.8.4）：延迟创建，依赖 `requestJson` 的活绑定。 */
+/** 失效配置检查器：延迟创建，依赖 `requestJson` 的活绑定。 */
 let bindingRepairInstance: any = null;
 /**
  * 请求封装（P4 搬进 `net/request-json`）：超时 / 中止 / CSRF / 401-403 跳转。
@@ -1024,8 +1022,6 @@ function workspaceHistoryDeps(): WorkspaceHistoryDeps {
 
 
 const recoveryWriter = createRecoveryWriter2(persistRecoverySnapshot, {
-  // 快照写不进去（浏览器存储已满 / 隐私模式）时必须提示：此时服务端保存若也在失败，
-  // 崩溃或关标签页就等于丢掉全部未保存修改，而旧实现两次尝试都静默吞错。
   onWriteFailed: () =>
     setSettingsMessage(
       projectMessageElement,
@@ -1225,7 +1221,7 @@ function lightingPanelDeps(): LightingPanelDeps {
     if (documentSource()) return;
     const activeDocument = editorCtx.activeProject?.document;
     const fonts = dashboardFontChoices(activeDocument);
-    // 户型图里的名牌 / 标注随当前仪表盘字体走（0.8.6）；未设置字体时不带参数。
+    // 户型图里的名牌 / 标注随当前仪表盘字体走；未设置字体时不带参数。
     const fontQuery = activeDocument?.theme?.fonts
       ? "?" + new URLSearchParams({ fontChinese: fonts.chinese, fontLatin: fonts.latin })
       : "";
@@ -1615,7 +1611,7 @@ function lightingPanelDeps(): LightingPanelDeps {
             },
           );
           if (!copiedComponents.length) throw new Error("目标页面或源控件已发生变化，请重新操作。");
-          // 0.8.4：复制前先清掉目标副本里指向不存在模型的绑定（源控件不动）。
+          // 复制前先清掉目标副本里指向不存在模型的绑定（源控件不动）。
           let copyTargetDocument = targetProjectDraftDocument;
           const isCopyStillCurrent = () =>
             !!editorCtx.activeProject &&
@@ -1699,7 +1695,7 @@ function lightingPanelDeps(): LightingPanelDeps {
           );
         if (!copiedLocalComponents.length)
           throw new Error("目标页面或源控件已发生变化，请重新操作。");
-        // 0.8.4：先清掉副本里的失效配置；期间文档又被改过就要求重新复制。
+        // 先清掉副本里的失效配置；期间文档又被改过就要求重新复制。
         let localCopyDocument = localDraftDocument;
         if (hasInteractionBindings2(copiedLocalComponents)) {
           const isLocalCopyCurrent = () =>
@@ -3729,8 +3725,6 @@ function copyBackupPickersDeps(): CopyBackupPickersDeps {
 
 let assetManagementDepsCache: AssetManagementDeps | null = null;
 function assetManagementDeps(): AssetManagementDeps {
-  // 唯一带缓存的 deps：原实现首次构造后复用同一对象（`assetManagementDepsCache`），
-  // 保持这个语义 —— 变换时若改成每次新建会改变对象身份。
   return (assetManagementDepsCache ??= {
     ...homeElements,
     ...fn,
@@ -4540,8 +4534,6 @@ for (const onInspectorScroll of [
           destroyDashboardPreview(node),
           formatLastSeen(node));
   })).observe(
-    // 观察范围收敛到编辑器根节点：原来监听整个 document.body 的 subtree 插入，
-    // 任何全局浮层 / toast / 图表插入都会触发这轮 DOM 处理。
     editorRootElement instanceof HTMLElement ? editorRootElement : document.body,
     {
       childList: true,
@@ -4550,8 +4542,6 @@ for (const onInspectorScroll of [
   );
   deferHiddenEditorDialogs2();
   setEditorMode("edit");
-  // 统一走 poll-scheduler：页面隐藏时暂停、可见时立刻补跑一次，且与全站共享同一个刻度
-  // 定时器（原来两个 setInterval 在后台标签页里也照常唤醒主线程并各发一次请求）。
   editorPollCleanups.push(
     schedulePoll("studio-editor-refresh", () => {
       actionDraftDocument().catch(() => {});

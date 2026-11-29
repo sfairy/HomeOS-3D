@@ -73,12 +73,6 @@ SETUP_SERVICE_UNAVAILABLE = "初始化服务未就绪，请重启商店服务后
 
 @router.get("/status", include_in_schema=False)
 def setup_status(request: Request, session: DbSession) -> dict:
-    """初始化状态：已初始化 / 可初始化（本机直连，或需引导密钥）/ 服务未就绪。
-
-    以前「没带引导密钥的远程访问者」也会拿到 initialized=true，初始化页于是直接
-    把人送去登录页；而库里其实一个管理员都没有 —— 实例就卡在谁也无法初始化的
-    状态里。现在的口径只有一条：只有库里真有管理员，才叫已初始化。
-    """
     guard = getattr(request.app.state, "setup_guard", None)
     # local_access 只在运维显式允许本机免密钥时才为真（见 SetupGuard.local_access 的说明）：
     # 否则界面会声称「不用填密钥」，而 POST 却要密钥。

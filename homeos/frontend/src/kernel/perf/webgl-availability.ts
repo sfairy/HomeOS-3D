@@ -1,14 +1,14 @@
 /**
- * WebGL 可用性预检（0.8.6）。
+ * WebGL 可用性预检。
  *
  * 为什么要在建渲染器之前先问一次：浏览器可能整体把 GL 关掉了。Edge 在 GPU 进程连续
  * 崩溃后会以 `--use-gl=disabled` 重启 GPU 进程（报错里能看到 `GL_VENDOR = Disabled`、
- * `BindToCurrentSequence failed`），这种状态下 `new WebGLRenderer()` 必然失败。three
+ * `BindToCurrentSequence failed`），这种状态下 `new WebGLRenderer` 必然失败。three
  * 每次失败都会往控制台打两条同样的报文，而 `createStudioRenderer` 的三级降级会重试
  * 三次 —— 一次页面加载刷六条，还拿不到「是浏览器禁用 GL、还是只不支持 antialias」这个
  * 关键区分，排查时反而被噪音盖住。
  *
- * 这里用一张 1×1 的离屏 canvas 先问一次，问完立刻 `loseContext()` 归还，免得预检
+ * 这里用一张 1×1 的离屏 canvas 先问一次，问完立刻 `loseContext` 归还，免得预检
  * 自己占住一个上下文名额。成功结果按页面缓存（同一页面内没必要反复问）；失败**不缓存**
  * —— GPU 进程崩溃后浏览器可能重启它，SPA 内重新进工作室时应该允许再试一次。
  *

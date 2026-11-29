@@ -294,12 +294,6 @@
 }
 
 .media-modal__menu--top {
-  /*
-   * placement=top：菜单在按钮上方（由 inline bottom: Xpx 锚定到按钮顶边）。
-   * 视觉调整：
-   * - 把菜单靠近按钮的那一边（底边）的圆角收小，让"贴着按钮弹出"更自然；
-   * - box-shadow 阴影方向改为向上扩散，和上方弹出的方向一致。
-   */
   border-bottom-left-radius: 8px;
   border-bottom-right-radius: 8px;
   box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.55);

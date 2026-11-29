@@ -212,10 +212,6 @@ class LiveStateEventQueue:
         if entity_id:
             existing = self._pending.get(entity_id)
             if existing is not None:
-                # 合并时**必须同步删除标记**：HA 会在一个批窗内先发状态变化、再发实体删除。
-                # 旧实现只更新 new_state，removed_entity_id 留在首包（通常是 None），
-                # 下游便不会把这条当成删除 —— 实体在 /entities 与墙屏上一直「活着」，
-                # 直到数小时后下一轮全量对账。反向顺序（先删后加）也要清掉删除标记。
                 if change.get('new_state') is not None:
                     existing['new_state'] = change['new_state']
                     existing['entity_id'] = change.get('entity_id')
@@ -346,8 +342,6 @@ class LiveStateEventQueue:
         except Exception:
             self._requeue_failed(changes)
             raise
-        # 只清本批实体的重试计数：旧实现整表 clear()，会把其它实体的连续失败次数
-        # 一并抹掉，重试上限（LIVE_EVENT_FLUSH_MAX_RETRIES）因此永远达不到。
         for change in changes:
             entity_id = str(change.get('entity_id') or '')
             if entity_id:

@@ -13,20 +13,6 @@ import { box, cylinder, merge, transform } from './primitive-kit.mjs'
 export const BODY_DEPTH = 0.578
 export const PLINTH_HEIGHT = 0.085
 
-/**
- * 下柜：踢脚 + 侧板/背板/底板 + 前/后顶撑（或整块顶板）+ 层板 + 两扇门 + 两根竖向拉手。
- *
- * `openTop`：水盆柜 / 燃气灶柜必须为 `true`。这两种柜的台面上要开孔，柜顶若是整块顶板，
- * 板面正好横在盆胆 / 灶体中间 —— 从上往下看只看到一块板，「盆」就成了贴片（2026-10-24
- * 的用户反馈「台下盆深度不足」实测根因就是这个顶板）。改成前后两根 50mm 宽的顶撑：
- * 台面照旧有支撑，开孔里能直接看到盆胆与灶体。
- *
- * `shelf`：水盆柜给 `false` —— 真实水槽柜的下半是给排水 / 存水弯，没有层板。
- *
- * @param {{width?:number, carcassTop?:number, bodyDepth?:number, panel?:number,
- *   doorBottom?:number, doorGap?:number, openTop?:boolean, shelf?:boolean}} options
- * @returns {{plinth:object, carcass:object, doors:object, handles:object}}
- */
 export function baseCabinet({
   width = 1.2,
   carcassTop = 0.83,

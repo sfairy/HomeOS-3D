@@ -370,12 +370,6 @@ def _first_present(report: dict[str, Any], *field_names: str) -> Any:
 
 
 def _pick(*field_candidates: tuple[dict[str, Any], str]) -> Any:
-    """按给定顺序取第一个「非 `None`」的 `(报文, 键名)`。
-
-    用于"外层报文优先、内层 `hypocenter` 子对象兜底"这类跨来源取数：各家键名不同，
-    原写法是一串同形嵌套三元，判据（`is not None`）在每一层都要重复写一遍。
-    这里把候选显式摊平 —— 加别名只需加一个元组，顺序与原来的链条一致。
-    """
     for report, field_name in field_candidates:
         raw_field = report.get(field_name)
         if raw_field is not None:

@@ -44,16 +44,6 @@ def _integrity_note(report: IntegrityReport) -> str:
 
 
 def prepare_schema(settings: Settings, *, metadata: MetaData, log_metadata: MetaData) -> None:
-    """把两个库都迁移到当前版本、补齐 ORM 新增结构，并校验完整性。
-
-    两个库：业务库 ``homeos.db``（跑迁移链）与日志库 ``homeos-logs.db``（只按
-    ``LogBase.metadata`` 建表）。日志库里没有需要补列的历史，所以不需要迁移链 ——
-    它的「历史」是数据，由 ``move_legacy_rows`` 一次性从主库搬过来。
-
-    **metadata 由调用方提供**（见 ``src/db_models.py`` 的说明）：本模块是 platform
-    叶子层，不能 import 域层的表定义。以前它在内部 import 全部模型模块，那是
-    ``platform → domains`` 的潜伏依赖，只是当时表都还住在 platform 里才没暴露。
-    """
     from .database import Database
     from .log_database import LogDatabase, log_database_path, move_legacy_rows
 
@@ -93,7 +83,6 @@ def prepare_schema(settings: Settings, *, metadata: MetaData, log_metadata: Meta
             if missing:
                 raise SchemaError("check 模式发现库结构缺口（未做任何修改）：\n  - " + "\n  - ".join(missing))
         else:
-            # 旧库可能缺少 ORM 后来新增的表/索引；迁移负责改列与数据，create_all 只补新增对象。
             _create_schemas()
             missing = missing_schema_objects(database.engine, metadata)
             missing += missing_schema_objects(log_database.engine, log_metadata)

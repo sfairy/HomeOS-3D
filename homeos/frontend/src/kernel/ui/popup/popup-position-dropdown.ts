@@ -22,21 +22,6 @@ export function getTeleportLiveScale(tel: HTMLElement | null) {
   return visualW / localW
 }
 
-/**
- * 自下而上检查祖先链是否会形成「fixed 定位包含块」。
- *
- * 命中任一项都会让 `position: fixed` 从相对视口改为相对该祖先，弹窗/下拉的视口坐标
- * 必须换算成画布坐标才不会偏移：
- *   - transform / filter / perspective（整页缩放开启时命中 .app-shell 的 transform）
- *   - contain: layout|paint|strict|content 与 container-type（容器查询的布局包含块）
- *
- * **不把 body / html 计入**：body 上的 `hos-canvas` 容器是给「没有主壳的路由」兜底的，
- * 其内容盒恰好等于视口盒，包含块没有位移；把它算进来反而会让流式模式误走画布坐标换算，
- * 在宽屏居中留边时把弹窗整体推偏。
- *
- * @param el 起始元素
- * @returns 命中返回 true
- */
 function hasFixedContainingBlock(el: HTMLElement | null) {
   let node = el
   while (node && node !== document.body && node !== document.documentElement) {
@@ -154,7 +139,6 @@ export function rectToDropdownPosition(
     viewportW = typeof window !== 'undefined' ? window.innerWidth : 1920
   }
   let width = Math.max(anchorWidth, minW)
-  // 优先左对齐锚点；若右侧放不下则改为右对齐锚点右缘，再不行夹到视口内
   let left = anchorLeft
   const viewportRight = viewportW - marginPx
   if (left + width > viewportRight) {
