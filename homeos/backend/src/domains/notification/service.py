@@ -274,6 +274,11 @@ class NotificationService:
                 escalated = await self._rules_helper.run_escalations()
                 if escalated:
                     logger.info("告警升级推送 %s 条", escalated)
+                # 补投被冷却 / 免打扰拦下的告警：条件持续成立时不会再有边沿，
+                # 只靠事件驱动就永远补不回来。
+                deferred = await self._rules_helper.flush_deferred()
+                if deferred:
+                    logger.info("延迟告警补投 %s 条", deferred)
             except asyncio.CancelledError:
                 raise
             except Exception:  # 单轮失败不能停掉升级循环
@@ -555,12 +560,15 @@ class NotificationService:
         limit: int = 50,
         source: str | None = None,
         restrictions: list[str] | None = None,
+        user_id: str | None = None,
     ) -> list[dict[str, Any]]:
         from ...platform.security.entity_access import is_entity_allowed_by_restrictions
 
         def _query() -> list[dict[str, Any]]:
             with self._session_factory() as session:
-                conditions: list[Any] = []
+                # 收件人过滤：只列「全屋可见」与「发给自己的」。没有这一条时，
+                # 「发到手机」的个人提醒在别人的通知中心里也看得到。
+                conditions: list[Any] = [self._visible_to(user_id)]
                 if source:
                     conditions.append(Notification.source == source)
                 if restrictions:
@@ -598,6 +606,7 @@ class NotificationService:
         page_size: int = 20,
         source: str | None = None,
         restrictions: list[str] | None = None,
+        user_id: str | None = None,
     ) -> dict[str, Any]:
         from ...platform.security.entity_access import is_entity_allowed_by_restrictions
 
@@ -605,7 +614,8 @@ class NotificationService:
 
         def _query() -> dict[str, Any]:
             with self._session_factory() as session:
-                conditions: list[Any] = []
+                # 收件人过滤（与 ``get_notifications`` 同口径）。
+                conditions: list[Any] = [self._visible_to(user_id)]
                 if source:
                     conditions.append(Notification.source == source)
                 cursor = decode_cursor(after or before, label="after" if after else "before")
@@ -753,23 +763,41 @@ class NotificationService:
         stats["alertRulesStale"] = self.alert_rules_stale
         return stats
 
-    async def mark_as_read(self, notification_id: str) -> None:
+    @staticmethod
+    def _visible_to(user_id: str | None):
+        """可见性条件：``targetUserId`` 为 NULL（全屋）或等于当前用户。
+
+        没有这一条时，个人提醒对任何账号都可见、可读、可删 —— 「发到手机」的语义
+        只在 WebPush 那一侧成立，站内列表是全员共享的。
+        """
+        if not user_id:
+            return Notification.target_user_id.is_(None)
+        return or_(Notification.target_user_id.is_(None), Notification.target_user_id == user_id)
+
+    async def mark_as_read(self, notification_id: str, *, user_id: str | None = None) -> None:
         def _update() -> None:
             with self._session_factory() as session:
                 row = session.get(Notification, notification_id)
                 if row is None or row.read:
+                    return
+                owner = getattr(row, "target_user_id", None)
+                if owner is not None and owner != user_id:
+                    # 别人的个人提醒：当成不存在（不泄露「有这么一条」）。
                     return
                 row.read = True
                 session.commit()
 
         await asyncio.to_thread(_update)
 
-    async def delete(self, notification_id: str) -> bool:
+    async def delete(self, notification_id: str, *, user_id: str | None = None) -> bool:
 
         def _delete() -> bool:
             with self._session_factory() as session:
                 row = session.get(Notification, notification_id)
                 if row is None:
+                    return False
+                owner = getattr(row, "target_user_id", None)
+                if owner is not None and owner != user_id:
                     return False
                 session.delete(row)
                 session.commit()
@@ -777,10 +805,17 @@ class NotificationService:
 
         return await asyncio.to_thread(_delete)
 
-    async def mark_all_as_read(self) -> dict[str, Any]:
+    async def mark_all_as_read(self, *, user_id: str | None = None) -> dict[str, Any]:
         def _update() -> int:
+            condition = self._visible_to(user_id)
             with self._session_factory() as session:
-                rows = session.execute(select(Notification).where(Notification.read.is_(False))).scalars().all()
+                rows = (
+                    session.execute(
+                        select(Notification).where(Notification.read.is_(False), condition)
+                    )
+                    .scalars()
+                    .all()
+                )
                 for row in rows:
                     row.read = True
                 session.commit()
@@ -789,11 +824,14 @@ class NotificationService:
         count = await asyncio.to_thread(_update)
         return {"updated": count}
 
-    async def clear_all(self) -> dict[str, Any]:
+    async def clear_all(self, *, user_id: str | None = None) -> dict[str, Any]:
         def _clear() -> int:
+            condition = self._visible_to(user_id)
             with self._session_factory() as session:
-                count = int(session.execute(select(func.count()).select_from(Notification)).scalar() or 0)
-                session.execute(delete(Notification))
+                count = int(
+                    session.execute(select(func.count()).select_from(Notification).where(condition)).scalar() or 0
+                )
+                session.execute(delete(Notification).where(condition))
                 session.commit()
                 return count
 

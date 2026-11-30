@@ -235,6 +235,12 @@ def _default_misc_and_frontend_sections() -> dict[str, Any]:
             "haHistoryCacheMin": 5,
             "speakCooldownMin": 10,
             "tipCooldownHours": 2,
+            #: 已知死配置（PR-31 待接）：管家建议的「绑定动作」表。
+            #:
+            #: 现在只被 ``service.get_public`` 转成 ``advisorTipActionsBound`` 下发，
+            #: 而前端对该字段没有任何渲染或执行器 —— 用户绑定了动作也不会执行。
+            #: 保留结构是避免前端 JSON 编辑器出现「字段消失」；接上需要一个「建议动作执行器」
+            #: （读取这里 → 匹配 suggestion id → 调 command_proxy），属独立特性，不在清理范围。
             "advisorTipActions": {},
             "setupChecklistDismissedAt": None,
         },
@@ -457,14 +463,17 @@ def _default_data_pipeline_sections() -> dict[str, Any]:
             "initialStatesPriorityEnabled": True,
         },
         # WebSocket 推送配置
+        #: 注意：`sensorFlushIntervalMs` / `stateBatchMax` 已移除。
+        #:
+        #: 它们从来没有运行时消费者（``ws_config`` 只装 criticalDomains / haSyncWaitMs /
+        #: replayChunkSize / coldEntityOnDemand），却在设置页暴露成「可调参数」——
+        #: 用户改了不生效，比不提供更糟。合批窗口与批量上限由摄取层常量决定
+        #: （见 ``live_events`` / ``state_ingress_coalesce``）。
         "wsPush": {
-            "sensorFlushIntervalMs": 120,
             "criticalDomains": list(WS_PUSH_CRITICAL_DOMAINS),
-            "stateBatchMax": 300,
             "haSyncWaitMs": 90_000,
             "replayChunkSize": 400,
             "coldEntityOnDemand": True,
-            "latencyProfile": "realtime",
         },
         # 命令代理配置
         "commandProxy": {

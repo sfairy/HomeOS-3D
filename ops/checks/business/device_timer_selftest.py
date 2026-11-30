@@ -21,6 +21,7 @@ ensure_repo_on_path()
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 
+from homeos.backend.src.domains.device_timer import service as device_timer_module
 from homeos.backend.src.domains.device_timer.service import (
     DeviceTimerService,
     validate_timer_request,
@@ -169,22 +170,49 @@ def test_overdue_replay_on_start() -> None:
 
 
 def test_fire_failure_notifies() -> None:
-    """执行失败要通知用户：静默失败会让用户以为灯已经关了。"""
+    """执行失败**重试到上限**后才通知。
+
+    行为在 PR-11 里改过：单次失败不再立刻通知（短暂断连能自愈），改为有界重试；
+    只有次数用尽才告警。这里把间隔压到毫秒级以便断言。
+    """
 
     async def scenario():
         with tempfile.TemporaryDirectory() as raw:
             db = build_db(Path(raw))
             notification = FakeNotification()
-            service = DeviceTimerService(
-                database=db,
-                command_proxy=FakeProxy(fail=True),
-                notification=notification,
-            )
-            await service.set_timer(entity_id="light.a", seconds=1)
-            await asyncio.sleep(1.2)
-            check("执行失败会发通知", len(notification.messages) == 1, str(notification.messages))
-            check("通知来源是 device-timer", notification.messages[0][2] == "device-timer", str(notification.messages))
-            await service.stop()
+            original_delay = device_timer_module.RETRY_DELAY_SECONDS
+            original_attempts = device_timer_module.MAX_FIRE_ATTEMPTS
+            device_timer_module.RETRY_DELAY_SECONDS = 0.01
+            device_timer_module.MAX_FIRE_ATTEMPTS = 2
+            try:
+                service = DeviceTimerService(
+                    database=db,
+                    command_proxy=FakeProxy(fail=True),
+                    notification=notification,
+                )
+                await service.set_timer(entity_id="light.a", seconds=1)
+                for _ in range(100):
+                    if notification.messages:
+                        break
+                    await asyncio.sleep(0.02)
+                check("重试耗尽后发通知", len(notification.messages) == 1, str(notification.messages))
+                check(
+                    "通知说明多次重试",
+                    "重试" in str(notification.messages[0][1]),
+                    str(notification.messages),
+                )
+                check(
+                    "通知来源是 device-timer",
+                    notification.messages[0][2] == "device-timer",
+                    str(notification.messages),
+                )
+                # 次数用尽后行必须被清掉，否则重启会无限重试。
+                with db.session_factory() as session:
+                    check("放弃后删除记录", session.scalars(select(DeviceTimer)).all() == [])
+                await service.stop()
+            finally:
+                device_timer_module.RETRY_DELAY_SECONDS = original_delay
+                device_timer_module.MAX_FIRE_ATTEMPTS = original_attempts
 
     asyncio.run(scenario())
 

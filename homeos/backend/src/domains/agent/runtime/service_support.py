@@ -26,6 +26,7 @@ from .agent_actor import AgentActor
 from ..policy.pricing import LlmPricing
 from ..policy.pricing import estimate_cost_cny as _estimate_cost_with_pricing
 from ..providers.llm_provider_interface import LlmMessage, LlmToolCall
+from ...proxy.outcome import outcome_from_tool_result
 from ....platform.core.entity.entity_domain import get_entity_domain
 from ....platform.security.entity_access import is_entity_allowed
 
@@ -384,9 +385,14 @@ def _build_control_fast_call(fast: dict[str, Any]) -> tuple[str, dict[str, Any]]
 
 
 def _is_applied_result(result_obj: dict[str, Any], *, by_success_flag: bool) -> bool:
-    """判定工具结果是否「生效」：设备 / 场景看 success，房间 / 批量看 total==affected。"""
+    """判定工具结果是否「生效」。
+
+    统一走 :func:`outcome_from_tool_result`：带了 ``verified`` 的设备控制按三态严格判定
+    （``queued`` / ``verified is False`` 都不算生效），只回 ``success`` 的场景类工具
+    仍按 ``success``；房间 / 批量另看 ``total == affected``。
+    """
     if by_success_flag:
-        return result_obj.get("success") is True
+        return outcome_from_tool_result(result_obj).applied
     total = result_obj.get("total")
     return _is_number(total) and total > 0 and result_obj.get("affected") == total
 

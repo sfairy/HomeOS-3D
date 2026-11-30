@@ -43,6 +43,11 @@ MAX_RULES = 500
 
 #: 告警规则冷却时间默认值（分钟）：配置缺失或非法时使用。
 DEFAULT_COOLDOWN_MINUTES = 60
+#: 被冷却 / 免打扰拦下的告警，多久后重试一次补投。
+#:
+#: 与升级巡检同周期（60s）：DND 结束后最多晚一分钟送达，代价只是每个被抑制的边沿
+#: 每分钟多一次判定。
+DEFERRED_RETRY_SECONDS = 60.0
 
 
 def _finite_number(raw_value: Any) -> float | None:
@@ -133,6 +138,12 @@ class NotificationRulesHelper:
         self.rules_cache_stale = False
         self._condition_history: dict[str, list[dict[str, str]]] = {}
         self._match_state: dict[str, bool] = {}
+        #: 被冷却 / 免打扰拦下、等待窗口结束补投的告警。
+        #:
+        #: 键是 ``edge_key``，值带 ``due_at``（下次重试时刻）。此前这里直接
+        #: ``continue`` 且不锁存边沿：条件持续成立时**不会再有边沿**，告警就永久丢了
+        #: （夜间 DND 的门磁、漏水 warn 级最典型）。
+        self._deferred: dict[str, dict[str, Any]] = {}
         #: 「条件开始成立」的时刻（monotonic 秒）：用于 ``forSeconds`` 持续判定。
         self._pending_since: dict[str, float] = {}
         #: 「条件开始不成立」的时刻：用于 ``clearDelaySeconds`` 回落去抖。
@@ -429,9 +440,13 @@ class NotificationRulesHelper:
             if self.lifecycle.is_open_unacked(edge_key):
                 continue
 
-            # 冷却 / 免打扰在锁存边沿之前判定：未通过时不锁存边沿。
+            # 先锁存边沿，再判冷却 / 免打扰：被拦下时把这次边沿记进 ``_deferred``，
+            # 窗口结束后补投一次。顺序反过来（先 continue 再锁存）会让
+            # 「条件一直成立、但被 DND 拦过」的告警再也没有边沿。
+            self._match_state[edge_key] = True
             cooldown_key = f"rule:{rule_key}:{entity_id}"
             if self._is_in_cooldown(cooldown_key):
+                self._defer_alert(edge_key, rule, rule_key, entity_id, state, attributes)
                 continue
             if rule.get("level") == "danger":
                 bypass_dnd = True
@@ -442,9 +457,9 @@ class NotificationRulesHelper:
             if dnd_active_config is None:
                 dnd_active_config = await asyncio.to_thread(self._is_dnd_active)
             if dnd_active_config and not bypass_dnd:
+                self._defer_alert(edge_key, rule, rule_key, entity_id, state, attributes)
                 continue
 
-            self._match_state[edge_key] = True
             delivered = await self._deliver_rule_alert(
                 rule,
                 rule_key=str(rule_key),
@@ -458,6 +473,68 @@ class NotificationRulesHelper:
             else:
                 # 通知未投递：回滚边沿匹配状态，保证条件持续匹配期间可重试。
                 self._match_state[edge_key] = False
+
+    def _defer_alert(
+        self,
+        edge_key: str,
+        rule: dict[str, Any],
+        rule_key: Any,
+        entity_id: str,
+        state: str,
+        attributes: dict[str, Any],
+    ) -> None:
+        """记一条「被冷却 / DND 拦下、待补投」的告警。"""
+        now = time.monotonic()
+        existing = self._deferred.get(edge_key)
+        # 已经有待补投的就不刷新 due_at：否则连续事件会把它一直往后推。
+        if existing is not None:
+            existing["rule"] = rule
+            return
+        self._deferred[edge_key] = {
+            "rule": rule,
+            "rule_key": rule_key,
+            "entity_id": entity_id,
+            "state": state,
+            "attributes": attributes,
+            "due_at": now + DEFERRED_RETRY_SECONDS,
+        }
+        logger.info("告警被抑制，%s 秒后补投：%s", int(DEFERRED_RETRY_SECONDS), edge_key)
+
+    async def flush_deferred(self) -> int:
+        """补投到期的延迟告警；返回投递条数。
+
+        由通知服务的周期任务调用（每分钟一次）。窗口仍生效就把 ``due_at`` 往后推，
+        不做无界重试：每次只推一个周期，DND 结束后最多晚一分钟到。
+        """
+        now = time.monotonic()
+        delivered_count = 0
+        for edge_key, entry in list(self._deferred.items()):
+            if entry["due_at"] > now:
+                continue
+            rule = entry["rule"]
+            rule_key = entry["rule_key"]
+            entity_id = entry["entity_id"]
+            bypass_dnd = rule.get("level") == "danger"
+            cooldown_key = f"rule:{rule_key}:{entity_id}"
+            if self._is_in_cooldown(cooldown_key) or (not bypass_dnd and self._is_dnd_active()):
+                entry["due_at"] = now + DEFERRED_RETRY_SECONDS
+                continue
+            delivered = await self._deliver_rule_alert(
+                rule,
+                rule_key=str(rule_key),
+                entity_id=entity_id,
+                state=entry["state"],
+                attributes=entry["attributes"],
+                bypass_dnd=bypass_dnd,
+            )
+            if delivered:
+                self._set_cooldown(cooldown_key, _cooldown_minutes(rule.get("cooldownMinutes")))
+                self._deferred.pop(edge_key, None)
+                delivered_count += 1
+            else:
+                # 投递通道此刻不通：下一轮再试，别把用户的告警丢掉。
+                entry["due_at"] = now + DEFERRED_RETRY_SECONDS
+        return delivered_count
 
     async def _deliver_rule_alert(
         self,

@@ -109,6 +109,12 @@ EXCLUDED_DB_TABLES: tuple[str, ...] = (
     "environment_records",
     "energy_usage_daily",
     "energy_usage_monthly",
+    # 小时行只服务 7 天峰谷拆分；不进包与日/月表的判据一致（换机后重新采）。
+    # 此前它既没被排除、又有保留清理 —— 同一类数据的两个口径互相矛盾。
+    "energy_usage_hourly",
+    # 日用水是纯观测历史（与 energy_usage_daily 同类）。
+    # 此前它进了包却没有保留策略：只增不减，且换机后带着一堆旧读数。
+    "water_usage_daily",
     "device_usage_stats",
     # 实体变化时间线（实测 2.2M 行 / 0.94 GB：表 + 3 个索引，漏排时备份体积主要靠它撑）
     "agent_context_timeline",

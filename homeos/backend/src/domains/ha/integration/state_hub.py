@@ -313,6 +313,25 @@ class StateHub:
         async with self._lock:
             return {key: str(value.get("state")) for key, value in self._states.items()}
 
+    async def state_pairs_with_updates(self) -> tuple[dict[str, str], dict[str, str]]:
+        """同 :meth:`state_pairs`，另带每个实体的 ``last_updated`` 原始字符串。
+
+        漂移比对需要它来区分「传播窗口」与「真不一致」：Hub 更新更晚说明事件已到、
+        L1 还在等批处理（见 :mod:`..realtime.state_divergence` 的「传播窗口」一节）。
+        返回原始字符串而不是解析后毫秒，是为了不在锁内做解析 —— 这里每多一行
+        就多占一次 700 实体的锁持有时间。
+        """
+        async with self._lock:
+            states = {key: str(value.get("state")) for key, value in self._states.items()}
+            # 键名必须是 ``normalize()`` 的输出（驼峰 ``updatedAt`` / ``lastChanged``），
+            # 不是 HA 原始的 ``last_updated`` —— 内存里存的是归一化后的 dict，
+            # 读原始键会恒得空串，让漂移判定静默退化成「全是真差异」。
+            updates = {
+                key: str(value.get("updatedAt") or value.get("lastChanged") or "")
+                for key, value in self._states.items()
+            }
+            return states, updates
+
     async def snapshot(self, entity_ids: set[str] | None = None) -> list[dict[str, Any]]:
         """返回内存状态的只读视图列表。
 

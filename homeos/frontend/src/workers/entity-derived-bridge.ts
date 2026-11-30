@@ -91,6 +91,25 @@ let worker: Worker | null = null
 let workerApi: Remote<DerivedWorkerApi> | null = null
 /** Worker 不可用标记：初始化失败或环境不支持时置 true，后续直接回退主线程 */
 let workerFailed = false
+/**
+ * 失败后的重试时刻。
+ *
+ * 只置 ``workerFailed`` 不加退避会把这个标记变成永久短路：dist 重建期间旧 hash 的
+ * worker 脚本 404 一次，整页生命周期内派生索引就永远跑在主线程上（而主线程重建
+ * 正是这个 worker 想避免的开销）。退避让「刷新页面」之外的场景也能自愈。
+ */
+let workerRetryAt = 0
+/** 脚本层故障后的重试间隔：足够跨过一次 dist 重建，又不至于让用户等太久 */
+const WORKER_RETRY_INTERVAL_MS = 30_000
+/**
+ * Worker 脚本层故障信号。
+ *
+ * ``new Worker()`` 在脚本 404 / MIME 不对时**不会抛错**，只在之后异步触发 ``error``
+ * 事件。没有这个信号时，在途的 comlink 调用永远不 settle，只能靠 400–500ms 的
+ * 超时兜底 —— 每批都白等一次，且 worker 再也不会恢复。
+ */
+let workerFaultSignal: Promise<never> = new Promise<never>(() => undefined)
+let rejectWorkerFault: ((error: Error) => void) | null = null
 /** 主线程已应用的最新 Worker 基线版本号（失步校验用） */
 let appliedEpoch = 0
 
@@ -106,6 +125,10 @@ async function raceWithTimeout<T>(task: Promise<T>, timeoutMs: number, message: 
   try {
     return await Promise.race([
       task,
+      // 脚本层故障（error / messageerror）让在途调用**立刻**失败，而不是干等超时：
+      // 没有这一条时，worker 已死但 comlink 的 promise 永不 settle，每批都要白付
+      // 400–500ms，用户感知为「派生数据总是慢一拍」。
+      workerFaultSignal,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(message)), timeoutMs)
       }),
@@ -113,6 +136,28 @@ async function raceWithTimeout<T>(task: Promise<T>, timeoutMs: number, message: 
   } finally {
     if (timer !== null) clearTimeout(timer)
   }
+}
+
+/**
+ * 标记派生 worker 不可用：终止实例、清掉 API、登记退避并让在途等待立刻失败。
+ *
+ * 与兄弟实现 ``entity-ws-ingest-bridge`` 同口径 —— 那条路径早就处理了，这里漏了。
+ */
+function markDerivedWorkerUnusable(reason: string): void {
+  if (worker) {
+    try {
+      worker.terminate()
+    } catch (terminateError) {
+      logger.warn('[实体派生桥] worker 终止失败', terminateError)
+    }
+  }
+  worker = null
+  workerApi = null
+  workerFailed = true
+  workerRetryAt = Date.now() + WORKER_RETRY_INTERVAL_MS
+  // 基线作废：新 worker 的 epoch 从 0 开始，沿用旧基线会让第一批 patch 永远 expectedEpoch 失配。
+  appliedEpoch = -1
+  rejectWorkerFault?.(new Error(reason))
 }
 
 /**
@@ -130,6 +175,7 @@ export function disposeDerivedWorker(): void {
   worker = null
   workerApi = null
   workerFailed = false
+  workerRetryAt = 0
   appliedEpoch = -1
 }
 
@@ -147,19 +193,43 @@ export function invalidateDerivedWorkerBaseline(): void {
  * 调用方据此回退主线程计算路径。
  */
 async function ensureDerivedWorker(): Promise<Remote<DerivedWorkerApi> | null> {
-  if (workerFailed || workerApi) return workerApi
+  if (workerApi) return workerApi
+  if (workerFailed) {
+    // 退避未到：直接回退主线程，不再为「已知坏掉」的 worker 付一次初始化/超时。
+    if (Date.now() < workerRetryAt) return null
+    workerFailed = false
+  }
   if (typeof Worker === 'undefined') {
     workerFailed = true
     return null
   }
   try {
     const { wrap } = await import('comlink')
-    worker = new Worker(new URL('./entity-derived.worker', import.meta.url), { type: 'module' })
-    workerApi = wrap<DerivedWorkerApi>(worker)
+    workerFaultSignal = new Promise<never>((_, reject) => {
+      rejectWorkerFault = reject
+    })
+    // 无人等待时 fault 也会 reject（故障可能发生在两批之间），先兜住避免 unhandled rejection
+    workerFaultSignal.catch(() => undefined)
+    const created = new Worker(new URL('./entity-derived.worker', import.meta.url), {
+      type: 'module',
+    })
+    // 先登记实例再挂监听：脚本 404 时 error 事件可能在下一 tick 就到达，
+    // markDerivedWorkerUnusable 需要能 terminate 到这个实例
+    worker = created
+    created.addEventListener('error', (event) => {
+      markDerivedWorkerUnusable(
+        event.message || 'Derived Worker 脚本加载失败（多为 dist 重建后旧 hash 被删除，刷新页面即可）',
+      )
+    })
+    created.addEventListener('messageerror', () => {
+      markDerivedWorkerUnusable('Derived Worker 消息无法反序列化（回传值含不可克隆结构）')
+    })
+    workerApi = wrap<DerivedWorkerApi>(created)
     return workerApi
   } catch (err) {
     workerFailed = true
-    logger.warn('[实体派生桥] worker 初始化失败,回退主线程', err)
+    workerRetryAt = Date.now() + WORKER_RETRY_INTERVAL_MS
+    logger.warn('[实体派生桥] worker 初始化失败,回退主线程,稍后自动重试', err)
     return null
   }
 }

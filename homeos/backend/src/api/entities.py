@@ -282,6 +282,9 @@ async def get_changed_entities(
     except (TypeError, ValueError):  # fmt: skip
         min_id = 0
 
+    # 截断判定：起点不可信（进程重启后的旧游标 / 环形缓冲已淘汰）时必须显式告诉调用方，
+    # 否则「空结果」会被当成「已对齐」，墙屏永久停在旧值。
+    truncation = store.replay_truncation_reason(since_ms, min_id)
     changes = store.get_recent_changes_since(since_ms, min_id)
     live = [c.get("new_state") for c in changes if isinstance(c.get("new_state"), dict)]
     entities = filter_entities_by_access(live, user)
@@ -291,6 +294,8 @@ async def get_changed_entities(
         "lastEventId": store.get_latest_change_id(),
         "timestamp": _iso_now(),
         "haSynced": store.is_ha_synced(),
+        "truncated": truncation is not None,
+        "truncationReason": truncation or "",
         "entities": entities,
     }
 

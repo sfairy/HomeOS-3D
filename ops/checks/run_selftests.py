@@ -93,8 +93,23 @@ MODULES: tuple[str, ...] = (
     "socketio_origin_selftest",
     "media_ticket_selftest",
     "interaction3d_media_binding_selftest",
+    "interaction3d_binding_fields_selftest",
+    "embed_proxy_cookie_selftest",
+    "ui_config_export_selftest",
+    "viewer_acl_selftest",
+    "security_linkage_allowlist_selftest",
+    "control_outcome_selftest",
+    "app_config_write_selftest",
+    "notification_recipient_selftest",
+    "dangerous_control_selftest",
+    "timezone_consistency_selftest",
     "command_proxy_selftest",
     "voice_device_selftest",
+    "disk_quota_selftest",
+    "middleware_shield_selftest",
+    "settings_lock_selftest",
+    "state_divergence_selftest",
+    "safety_regressions_selftest",
 )
 
 

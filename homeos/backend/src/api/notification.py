@@ -177,6 +177,7 @@ async def get_notifications(
                 page_size=20,
                 source=trimmed,
                 restrictions=user.get("restrictions"),
+                user_id=user.get("userId"),
             )
         except InvalidCursor as error:
             raise BusinessException(ErrorCode.VALIDATION_FAILED, str(error)) from None
@@ -193,7 +194,9 @@ async def get_notifications(
         frontend if isinstance(frontend, dict) else {},
         notification if isinstance(notification, dict) else {},
     )
-    return await _service(request).get_notifications(safe_limit, trimmed, user.get("restrictions"))
+    return await _service(request).get_notifications(
+        safe_limit, trimmed, user.get("restrictions"), user_id=user.get("userId")
+    )
 
 
 @router.get("/stats")
@@ -246,8 +249,8 @@ async def mark_all_as_read(
     request: Request,
     user: dict[str, Any] = Depends(get_current_user),
 ):
-    """全部标记为已读。"""
-    return await _service(request).mark_all_as_read()
+    """全部标记为已读（只影响本账号可见的通知）。"""
+    return await _service(request).mark_all_as_read(user_id=user.get("userId"))
 
 
 @router.post("/clear")
@@ -255,8 +258,8 @@ async def clear_all(
     request: Request,
     user: dict[str, Any] = Depends(get_current_user),
 ):
-    """清空所有通知（不可恢复）。"""
-    await _service(request).clear_all()
+    """清空本账号可见的通知（不可恢复）。别人的个人提醒不受影响。"""
+    await _service(request).clear_all(user_id=user.get("userId"))
     return {"success": True}
 
 
@@ -344,8 +347,8 @@ async def mark_as_read(
     request: Request,
     user: dict[str, Any] = Depends(get_current_user),
 ):
-    """标记单条通知为已读。"""
-    await _service(request).mark_as_read(notification_id)
+    """标记单条通知为已读（他人的个人提醒按不存在处理）。"""
+    await _service(request).mark_as_read(notification_id, user_id=user.get("userId"))
     return {"success": True}
 
 
@@ -360,7 +363,7 @@ async def delete_notification(
     只标记已读的话前端点 × 之后条目不会消失（列表里仍然看得见），
     用户只能靠「清空全部」消掉一条 —— 这是 HS-FE-05 的后端一半。
     """
-    deleted = await _service(request).delete(notification_id)
+    deleted = await _service(request).delete(notification_id, user_id=user.get("userId"))
     if not deleted:
         # 幂等：重复删除 / 别的终端已经删过，按成功处理会让前端误以为「还在」。
         return {"success": True, "deleted": False}

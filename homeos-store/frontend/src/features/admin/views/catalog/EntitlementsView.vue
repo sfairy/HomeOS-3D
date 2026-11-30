@@ -164,6 +164,15 @@ async function submitPatch() {
     toast.push("请先选择功能码。", "danger");
     return;
   }
+  // 到期留空 = 永久有效：这是不可逆的权益扩张，必须确认。
+  const ok = await confirm.confirm({
+    title: "修改权益",
+    message: `将更新权益 ${patchDraft.featureCodes[0]} 的日期与开关。`,
+    detail: patchDraft.expiresAt ? "保存后立即按新到期时间生效。" : "到期时间留空表示<b>永久有效</b>。",
+    confirmLabel: "保存",
+    tone: patchDraft.expiresAt ? "warning" : "danger",
+  });
+  if (!ok) return;
   savingPatch.value = true;
   try {
     await adminApi(`/entitlements/${patchDraft.id}`, {

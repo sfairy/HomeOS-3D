@@ -840,7 +840,9 @@ class LicenseService:
                 response = await self._post("/v2/activate", body)
             result = self._apply_response(
                 response,
-                activation_code_hint=activation_code.strip()[:-9],
+                # 与商店侧 ``code_hint`` 同一口径：取**末** 9 位（不是前 N 位）。
+                # 取前缀会让两端的「尾号」语义相反，且列宽只有 16 会截断。
+                activation_code_hint=activation_code.strip()[-9:],
                 activation_code=body["activationCode"],
                 email=normalized_email,
                 account_name=normalized_account or None,
@@ -1096,6 +1098,9 @@ class LicenseService:
             state = self._state(database)
             state.status = "REVOKED"
             state.last_error = message[:1000]
+            # 清掉签名租约：宽限期判定只看「租约是否存在 + 状态是否可宽限」。
+            # 留着租约等于给「停用后仍能控制设备」留了一条最长 30 天 + 90 天的路。
+            state.signed_lease = ""
             database.commit()
         # 吊销是终态：允许缓存必须立刻失效，否则最坏情况下还能再放行 2 秒。
         self.invalidate_allow_cache()

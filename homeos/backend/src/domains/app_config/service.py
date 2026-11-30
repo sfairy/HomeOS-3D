@@ -9,6 +9,7 @@ import copy
 import json
 import logging
 import secrets
+import threading
 from datetime import UTC, datetime
 from typing import Any
 
@@ -121,6 +122,10 @@ class AppConfigService:
         self._section_cache: dict[str, tuple[int, Any]] = {}
         self._generation = 0
         self._loop: Any = None
+        #: 写锁。API 用 ``asyncio.to_thread`` 并发调用同步的 ``update``：没有锁时
+        #: 两个线程会在共享的 ``self._config`` 上交错改写，其中一个改动的分区在内存里
+        #: 被另一个线程的旧快照覆盖（库里可能还在，但下一次整表写回就丢了）。
+        self._write_lock = threading.RLock()
         #: 能源实体属性解析器（entity_id → attributes）；None 时跳过角色校验。
         self._energy_attrs: Any = None
 
@@ -447,6 +452,10 @@ class AppConfigService:
         self._persist_audit_log()
 
     def update(self, partial: dict[str, Any], expected_updated_at: str | None = None) -> None:
+        with self._write_lock:
+            self._update_locked(partial, expected_updated_at)
+
+    def _update_locked(self, partial: dict[str, Any], expected_updated_at: str | None = None) -> None:
         # 旁路写者（通知设置走 ``merge_raw_config_section``）可能刚改过某个分区：
         # 先按库刷新，再在最新快照上合并，避免用启动时的旧值把它盖回去。
         self._sync_external_writes(stale_only=True)
@@ -484,6 +493,10 @@ class AppConfigService:
         self._emit(changed_sections)
 
     def replace_all(self, next_config: dict[str, Any]) -> dict[str, Any]:
+        with self._write_lock:
+            return self._replace_all_locked(next_config)
+
+    def _replace_all_locked(self, next_config: dict[str, Any]) -> dict[str, Any]:
         merged = apply_import_replace_preserving_secrets(next_config, self._config)
         self._config = copy.deepcopy(merged)
         self._migrate_missing_sections()
@@ -503,6 +516,10 @@ class AppConfigService:
         return self.get_all()
 
     def reset(self, section: str | None = None) -> dict[str, Any]:
+        with self._write_lock:
+            return self._reset_locked(section)
+
+    def _reset_locked(self, section: str | None = None) -> dict[str, Any]:
         if section is not None and section not in DEFAULT_APP_CONFIG:
             bad_request(API_ERROR_VALIDATION_CONFIG_SECTION_INVALID(section))
         sections = [section] if section else list(self._config.keys())

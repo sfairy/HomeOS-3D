@@ -444,6 +444,14 @@ export function mountStage(mountOptions: any) {
       get collectGroupedCovers() {
         return collectGroupedCovers
       },
+      // 开窗器 / 开门器：让「总览（全部模块）」也能列出它们，否则这两类设备
+      // 只在切到对应页签时才出现，用户以为"没配上"。
+      get collectWindowOpenerBindings() {
+        return windowOpeners
+      },
+      get collectDoorOpenerBindings() {
+        return collectDoorOpenerBindings
+      },
       get isModuleTabsHidden() {
         return ctx.isModuleTabsHidden
       },

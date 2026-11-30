@@ -48,6 +48,8 @@ export interface StageControlsDeps {
   collectTelevisionBindings: any
   collectCoverBindings: any
   collectGroupedCovers: any
+  collectWindowOpenerBindings: any
+  collectDoorOpenerBindings: any
   isModuleTabsHidden: any
   moduleTabsElement: any
   /** ⚠ 必须收到**钉死接收者**的包装（`(el) => window.getComputedStyle(el)`），不能收到裸全局：
@@ -345,6 +347,8 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                                         ...deps
                                           .collectGroupedCovers()
                                           .filter((fallbackCoverBinding: any) => !fallbackCoverBinding.airer),
+                                        ...deps.collectWindowOpenerBindings(),
+                                        ...deps.collectDoorOpenerBindings(),
                                         ...temperatureHumidityBindings,
                                       ].map((fallbackModuleBinding) =>
                                         withStagePrefix(fallbackModuleBinding, fallbackModuleBinding.deviceKind + ':'),

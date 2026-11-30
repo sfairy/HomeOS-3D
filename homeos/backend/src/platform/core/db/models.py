@@ -134,10 +134,22 @@ class Notification(Base):
     __table_args__ = (
         Index("notifications_createdAt_idx", "createdAt"),
         Index("notifications_read_createdAt_idx", "read", "createdAt"),
+        # 索引名必须与 15 号迁移建出的一致：老库的 ``notifications`` 表早已存在，
+        # ``create_all`` 不会给已存在的表补索引，名字对不上就会在启动自检里被判成
+        # 「缺索引」而拒绝启动（``index=True`` 的默认名 ``ix_notifications_targetUserId``
+        # 在迁移库里并不存在）。
+        Index("notifications_target_user_idx", "targetUserId"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     level: Mapped[str] = mapped_column(String(16), nullable=False, default="info")
+    #: 收件人：``NULL`` = 全屋可见（系统级），否则只有该用户可见。
+    #:
+    #: 没有这一列时「发到手机」只能靠 WebPush 的收件人参数，站内列表是全员共享的 ——
+    #: 任何账号都能读到别人的个人提醒、并一键清空全部历史。
+    target_user_id: Mapped[str | None] = mapped_column(
+        "targetUserId", String(36), nullable=True
+    )
     message: Mapped[str] = mapped_column(Text, nullable=False)
     entity_id: Mapped[str | None] = mapped_column("entityId", String(255), nullable=True)
     source: Mapped[str] = mapped_column(String(64), nullable=False, default="system")

@@ -19,8 +19,20 @@ from urllib.parse import quote
 
 from fastapi import HTTPException, status
 
+from .binding_appearance import (
+    APPEARANCE_BOOLEAN_FIELDS,
+    APPEARANCE_FIELDS,
+    APPEARANCE_NON_TEXT_FIELDS,
+    APPEARANCE_RANGES,
+    appearance_ok,
+)
+
 #: 窗扇模型身份的正则（与 :func:`window_model_id` 的产出保持一致）。
 WINDOW_MODEL_PATTERN = re.compile(r"window:[^:]+:[^:]+")
+
+#: 开窗器电机实体的域：``cover``（带行程）或 ``switch``（两态）。与门机的 ``_DOOR_ENTITY_PATTERN``
+#: 同一口径，比 ``binary_sensor``/``sensor`` 的**检测**实体宽 —— 两者不是同一个字段。
+_OPENER_ENTITY_PATTERN = re.compile(r"(?:cover|switch|binary_sensor|sensor)\.[a-z0-9_-]+")
 
 #: 窗扇绑定的合法字段集合。
 WINDOW_BINDING_FIELDS = frozenset(
@@ -48,6 +60,11 @@ WINDOW_BINDING_FIELDS = frozenset(
         "doorEntityId",
         "batteryEntityId",
         "backgroundOpacity",
+        # 开窗器电机实体（与 ``doorEntityId`` 的窗磁是两个字段：电机控制、窗磁确认）。
+        # 运行时读它（``runtime/window/window.ts``），前端配置面板写它。
+        "entityId",
+        # 通用外观字段：前端打开配置面板时会统一规整写入，白名单缺一个就整份保存 422。
+        *APPEARANCE_FIELDS,
     }
 )
 
@@ -63,22 +80,26 @@ WINDOW_BINDING_RANGES: dict[str, tuple[float, float]] = {
     "x": (-1e6, 1e6),
     "y": (-1e6, 1e6),
     "height": (-1000, 1000),
+    **APPEARANCE_RANGES,
 }
 
 #: 运动来源枚举：自动（按实体能力推断）/ 电机行程 / 接触传感器。
 MOTION_SOURCES = ("auto", "opener", "contact")
 
 #: 布尔字段（其余非数值字段一律按字符串校验）。
-WINDOW_BOOLEAN_FIELDS = frozenset({"estimateMotion"})
+WINDOW_BOOLEAN_FIELDS = frozenset({"estimateMotion"}) | APPEARANCE_BOOLEAN_FIELDS
 
-#: 需要按「字符串 + 长度」校验的字段（字段集去掉数值字段与布尔字段）。
+#: 不参与「字符串」校验的字段：数值、布尔、相机对象。先合成一份再减，
+#: 避免 `SET - dict.keys() - SET - SET` 这种长运算符链（Cython 3.3 会崩）。
+WINDOW_NON_TEXT_FIELDS = frozenset(WINDOW_BINDING_RANGES) | WINDOW_BOOLEAN_FIELDS | APPEARANCE_NON_TEXT_FIELDS
+
+#: 需要按「字符串 + 长度」校验的字段（字段集去掉数值 / 布尔 / 相机）。
 #:
-#: 必须落成模块级常量，不能在循环里现算：Cython 3.3.0 的 OptimizeBuiltinCalls 会把
+#: 必须是模块级常量，不能在循环里现算：Cython 3.3.0 的 OptimizeBuiltinCalls 会把
 #: `SET - DICT.keys() - SET` 里的 `.keys()` 调用节点替换成属性访问后把 `args` 置为
 #: `None`，随后 `MethodDispatcherTransform` 对同一个节点二次派发时崩在
-#: ``TypeError: 'NoneType' object is unsliceable``（构建期直接失败）。运算符链越长
-#: 越容易命中；模块级常量顺带把每轮循环的集合运算也省掉了。
-WINDOW_TEXT_FIELDS = frozenset(WINDOW_BINDING_FIELDS) - frozenset(WINDOW_BINDING_RANGES) - WINDOW_BOOLEAN_FIELDS
+#: ``TypeError: 'NoneType' object is unsliceable``（构建期直接失败）。因此这里只做一次减法。
+WINDOW_TEXT_FIELDS = frozenset(WINDOW_BINDING_FIELDS) - WINDOW_NON_TEXT_FIELDS
 
 #: 绑定上限：再多也该拆控件了。
 MAX_WINDOW_BINDINGS = 512
@@ -192,12 +213,21 @@ def _check_window_ids(item: dict) -> None:
 
 
 def _check_window_entities(item: dict) -> None:
-    """门磁 / 电量实体：给了就必须是合法 entity_id。"""
+    """门磁 / 电量 / 电机实体：给了就必须是合法 entity_id。
+
+    三类实体刻意用两套正则：``doorEntityId`` / ``batteryEntityId`` 是**检测**实体
+    （``binary_sensor`` / ``sensor``），``entityId`` 是**控制**实体（``cover`` / ``switch``）。
+    混成一条会让「只有行程电机、没有窗磁」的开窗器配置被误拒。
+    """
     for key in ("doorEntityId", "batteryEntityId"):
         value = item.get(key)
         if not value:
             continue
         if not isinstance(value, str) or _ENTITY_PATTERN.fullmatch(value) is None:
+            _fail_window_binding()
+    opener_entity = item.get("entityId")
+    if opener_entity:
+        if not isinstance(opener_entity, str) or _OPENER_ENTITY_PATTERN.fullmatch(opener_entity) is None:
             _fail_window_binding()
 
 
@@ -234,6 +264,16 @@ def _check_window_enums(item: dict) -> None:
         _fail_window_binding()
 
 
+def _check_window_appearance(item: dict) -> None:
+    """通用外观字段（``clickAction`` / ``visible`` / ``hitSize`` / ``iconSize`` / ``focusCamera``）。
+
+    前端打开配置面板时会统一规整写入这些键；不合规时用窗扇自己的错误文案，别让用户
+    以为问题出在别的控件上。
+    """
+    if not appearance_ok(item):
+        _fail_window_binding()
+
+
 def validate_window_bindings(items: Any) -> None:
     """校验一组窗扇绑定（写入 3D 配置时调用）。任何一条不合格就整体拒绝。"""
     if not isinstance(items, list) or len(items) > MAX_WINDOW_BINDINGS:
@@ -253,3 +293,4 @@ def validate_window_bindings(items: Any) -> None:
         _check_window_entities(item)
         _check_window_numbers(item)
         _check_window_enums(item)
+        _check_window_appearance(item)

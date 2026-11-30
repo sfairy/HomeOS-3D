@@ -1935,7 +1935,11 @@ export function createCoverPanel({
     }
     const instanceAtSend = instanceId,
       ticket = ++ticketCounter,
-      hasPresentation = !!viewModel.presentation
+      // ``presentation`` 只是**本地预览**（含乐观补间），它不代表设备回报过状态。
+      // 用它来跳过 15s 未回报超时，等于「设备没动也先播完动画、且永不提示」——
+      // 舞台恒传 presentation，所以这条分支以前从不生效。只有 presentation 明确
+      // 标记为已确认时才抑制超时。
+      hasPresentation = !!viewModel.presentation && (viewModel.presentation as any).confirmed === true
     clearPendingIntent(),
       (draftPosition = null),
       (isDragging = false),
@@ -2005,6 +2009,22 @@ export function createCoverPanel({
     }
     if (canControl())
       try {
+        // 门机绑定的是 switch 实体时走两步态 + 极性换算（``doorSwitchControl``）：
+        // 用窗帘那套 ``cover.*`` 服务名发给 switch 实体，HA 一定回 400。
+        if (viewModel.item?.doorOpener === true && doorOpenerDomain(viewModel.item) === 'switch') {
+          const openerStatus = doorSwitchState(
+            viewModel.item,
+            { newState: deviceState.raw, available: deviceState.available },
+            null,
+          )
+          return sendControl(
+            doorSwitchControl(
+              viewModel.item,
+              { ready: canControl(), momentary: openerStatus.momentary, domain: 'switch' },
+              requestedService,
+            ),
+          )
+        }
         return sendControl(
           coverControl(
             {
@@ -2537,7 +2557,9 @@ export function createCoverPanel({
     if (
       (stateSignature !== nextSignature && ((stateSignature = nextSignature), stateRevision++),
       canControl() || ((draftPosition = null), (isDragging = false), clearPendingIntent()),
-      !viewModel.presentation && pendingIntent && stateRevision > pendingIntent.revision)
+      // 这里**不能**再要求「没有 presentation」：舞台恒传 presentation（用于补间），
+      // 带上这个条件等于把「设备是否真的到位」的确认整条分支关掉。
+      pendingIntent && stateRevision > pendingIntent.revision)
     ) {
       const reachedTarget =
           pendingIntent.target !== null &&
@@ -3014,6 +3036,13 @@ export function coverControl(coverDevice: any, serviceName: any, targetPosition:
     domain: 'cover',
     service: serviceName,
     data: serviceData,
+    // 标记设备形态：后端 `_environment_device_flags` 靠它区分「开窗器 / 开门器 / 窗帘」，
+    // 少了它一律按窗帘集合查绑定，于是「此窗帘未配置到当前 3D 交互控件」。
+    ...(coverDevice.windowOpener
+      ? { deviceKind: 'window-opener' }
+      : coverDevice.doorOpener
+        ? { deviceKind: 'door-opener' }
+        : {}),
   }
 }
 
@@ -3116,13 +3145,19 @@ export function doorSwitchControl(
   binding: any,
   switchStatus: Pick<DoorSwitchState, 'ready' | 'momentary' | 'domain'>,
   serviceName: string,
-): { entityId: any; domain: DoorOpenerDomain; service: string; data: Record<string, unknown> } {
+): { entityId: any; domain: DoorOpenerDomain; service: string; data: Record<string, unknown>; deviceKind: string } {
   if (!switchStatus?.ready) throw new Error('开门器开关暂不可用。')
   // cover 域直接复用窗帘那套服务名：open/close 的语义是固定的，不做极性换算。
   if (switchStatus.domain === 'cover') {
     if (!['open_cover', 'close_cover', 'stop_cover', 'set_cover_position'].includes(serviceName))
       throw new Error('开门器不支持此操作。')
-    return { entityId: binding?.entityId, domain: 'cover', service: serviceName, data: {} }
+    return {
+      entityId: binding?.entityId,
+      domain: 'cover',
+      service: serviceName,
+      data: {},
+      deviceKind: 'door-opener',
+    }
   }
   // 点动型只能开门：关门需要「再脉冲一次」的语义，而点动开关复位前的第二次触发会被后端拒绝。
   if (serviceName !== 'open_cover' && (switchStatus.momentary || serviceName !== 'close_cover'))
@@ -3130,7 +3165,13 @@ export function doorSwitchControl(
   const isOpenCommand = serviceName === 'open_cover',
     // `switchOpenState === 'off'` 表示低电平有效：开门对应 turn_off，关门对应 turn_on。
     service = switchStatus.momentary || isOpenCommand === (binding?.switchOpenState !== 'off') ? 'turn_on' : 'turn_off'
-  return { entityId: binding?.entityId, domain: 'switch', service, data: {} }
+  return {
+    entityId: binding?.entityId,
+    domain: 'switch',
+    service,
+    data: {},
+    deviceKind: 'door-opener',
+  }
 }
 
 const {

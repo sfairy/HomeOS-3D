@@ -12,8 +12,12 @@
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import re
+import socket
+import threading
+import time
 from typing import Any
 from urllib.parse import quote, unquote, urlsplit
 
@@ -77,12 +81,21 @@ EMBED_PROXY_SKIP_REQUEST_HEADERS = frozenset(
     }
 )
 
-#: HomeOS 自身的鉴权/CSRF cookie，不可泄露给被反代的内嵌站
+#: HomeOS 自身的鉴权/CSRF cookie，不可泄露给被反代的内嵌站。
+#:
+#: 这两个名字只是**默认值**：部署可用 ``COOKIE_NAME`` / ``CSRF_COOKIE_NAME`` 改名
+#: （见 ``config.py``）。真正剥离时以 ``settings.cookie_name`` / ``csrf_cookie_name`` 为准，
+#: 这里保留一份兜底，避免调用方漏传 settings 时把会话 cookie 转给上游。
 HOMEOS_PRIVATE_COOKIES = frozenset({"auth_token", "csrf_token"})
 #: HomeOS 内部 Cookie 名前缀（内嵌上下文标记）
 HOMEOS_PRIVATE_COOKIE_PREFIX = "embed_ctx__"
-#: HomeOS 用户/UI 态 cookie，对内嵌站无意义
-HOMEOS_NON_AUTH_COOKIES = frozenset({"fusra_session_id", "fusra_user_info", "lastloginusername", "trim-mc-token"})
+#: HomeOS 用户/UI 态 cookie，以及对内嵌站无意义的**令牌** cookie。
+#:
+#: ``homeos_cprt`` 是客户端电量上报令牌（HttpOnly，``api/client_power.py``）：
+#: 内嵌站拿不到它也没有用途，转给上游等于白送一个凭据。
+HOMEOS_NON_AUTH_COOKIES = frozenset(
+    {"fusra_session_id", "fusra_user_info", "lastloginusername", "trim-mc-token", "homeos_cprt"}
+)
 
 #: 根相对静态资源引用的扩展名（据扩展名识别 JS/CSS 里的资源引用）
 EMBED_STATIC_ASSET_EXT = (
@@ -137,6 +150,66 @@ def url_host(url: str) -> str:
     return f"{host}:{port}"
 
 
+#: 主机名解析结果缓存：(host, port) → (checkedAtMonotonic, verdict)。
+#:
+#: ``verdict`` 三态：``True`` = 解析到本机（回环 / 未指定地址）、``False`` = 解析到别处、
+#: ``None`` = 解析失败（判不了）。
+#:
+#: 为什么需要缓存：``.local`` 走 mDNS，失败时 ``getaddrinfo`` 可能阻塞数秒。反代一次
+#: 页面加载会发几十个请求（HTML + JS + CSS + 图片），不缓存等于每次请求都付一次解析。
+_DNS_GUARD_TTL_SECONDS = 60.0
+_dns_guard_cache: dict[tuple[str, int], tuple[float, bool | None]] = {}
+_dns_guard_lock = threading.Lock()
+
+
+def host_is_ip_literal(host: str) -> bool:
+    """主机名是否已经是 IP 字面量（字面量已由 ``is_lan_origin`` 覆盖，无需再解析）。"""
+    try:
+        ipaddress.ip_address(str(host or "").strip().strip("[]").split("%")[0])
+    except ValueError:
+        return False
+    return True
+
+
+def _address_is_local_machine(raw: str) -> bool:
+    """该地址是否指向「本机」（回环或未指定地址）。"""
+    try:
+        address = ipaddress.ip_address(str(raw or "").split("%")[0])
+    except ValueError:
+        return False
+    return address.is_loopback or address.is_unspecified
+
+
+def resolves_to_local_machine(host: str, port: int) -> bool | None:
+    """主机名是否解析到本机；解析失败返回 ``None``（判不了，调用方应放行）。
+
+    必要性：``is_lan_origin`` 只认得**字面量** ``127.0.0.1`` / ``localhost``。而
+    ``.local`` 是放行的，mDNS 答案由网内任意设备提供 —— 一条伪造记录就能让反代去请求
+    ``127.0.0.1:8801``（本应用自己）、仅监听回环的商店 / 数据库端口，或任何只信任
+    「只有本机能连」的管理接口。字符串检查在这里完全失效，必须看解析结果。
+    """
+    key = (str(host or "").strip().lower(), int(port))
+    if not key[0]:
+        return None
+    now = time.monotonic()
+    with _dns_guard_lock:
+        cached = _dns_guard_cache.get(key)
+        if cached is not None and now - cached[0] < _DNS_GUARD_TTL_SECONDS:
+            return cached[1]
+
+    verdict: bool | None
+    try:
+        infos = socket.getaddrinfo(key[0], key[1], type=socket.SOCK_STREAM)
+    except (socket.gaierror, UnicodeError, OSError):
+        verdict = None
+    else:
+        verdict = any(_address_is_local_machine(str(info[4][0])) for info in infos) if infos else None
+
+    with _dns_guard_lock:
+        _dns_guard_cache[key] = (now, verdict)
+    return verdict
+
+
 def validate_embed_target_url(url_string: str):
     """校验内嵌反代目标 URL（仅允许 http(s) 局域网地址，防 SSRF）。"""
     trimmed = (url_string or "").strip()
@@ -167,6 +240,40 @@ def is_embed_same_origin_as_request(embed_base: str, req_host: str | None, req_s
         return embed_origin == req_origin
     except Exception:
         return False
+
+
+def embed_origin_problem(embed_origin: str, cookie_domain: str, cookie_name: str = 'auth_token') -> str | None:
+    """校验「内嵌独立源」配置是否自洽；返回问题描述，正常时为 ``None``。
+
+    这个检查存在的理由：``HOMEOS_EMBED_ORIGIN`` 配错时**不会报错**，只会白屏 ——
+    iframe 换到子域后，子域上发出的每个子资源请求都要过反代的 ``require_user``，
+    而会话 Cookie 若是 host-only（没有 ``COOKIE_DOMAIN``）就带不过去，于是全部 401。
+    用户看到的是「内嵌网页打不开」，日志里一片 401，很难联想到 Cookie 域。
+    """
+    origin = str(embed_origin or '').strip().rstrip('/')
+    if not origin:
+        return None
+    try:
+        parts = urlsplit(origin)
+    except ValueError:
+        return f'HOMEOS_EMBED_ORIGIN 不是合法地址：{origin!r}'
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        return f'HOMEOS_EMBED_ORIGIN 必须是 http(s)://主机[:端口] 形式：{origin!r}'
+    host = parts.hostname.lower()
+    domain = str(cookie_domain or '').strip().lower().lstrip('.')
+    if not domain:
+        return (
+            'HOMEOS_EMBED_ORIGIN 已启用，但 COOKIE_DOMAIN 为空：'
+            f'{cookie_name} 仍是 host-only，内嵌子域 {host} 带不到会话 Cookie，'
+            '反代请求会全部 401（表现为内嵌网页白屏）。'
+            f'请把 COOKIE_DOMAIN 设成覆盖两者的域（例如 .{host.split(".", 1)[-1]}）。'
+        )
+    if host != domain and not host.endswith('.' + domain):
+        return (
+            f'HOMEOS_EMBED_ORIGIN 的主机 {host} 不在 COOKIE_DOMAIN={cookie_domain!r} 的覆盖范围内，'
+            '会话 Cookie 不会被发送到内嵌子域。'
+        )
+    return None
 
 
 def is_frontend_dist_asset_path(sub_path: str) -> bool:
@@ -269,19 +376,27 @@ def rewrite_embed_set_cookie(cookie: str, proxy_prefix: str, request_secure: boo
     return "; ".join(out)
 
 
-def strip_homeos_cookies(cookie_header: str | None) -> str | None:
-    """仅剔除 HomeOS 自身的 cookie，保留内嵌站自身的会话 cookie。"""
+def strip_homeos_cookies(cookie_header: str | None, *, extra_private: Any = ()) -> str | None:
+    """仅剔除 HomeOS 自身的 cookie，保留内嵌站自身的会话 cookie。
+
+    ``extra_private`` 用于把**部署时改名**的会话/CSRF cookie 也纳入剥离集合
+    （``settings.cookie_name`` / ``csrf_cookie_name``）。漏了这一步，改过 cookie 名的部署
+    会把会话令牌原样转发给上游。
+    """
     if not cookie_header:
         return None
+    private = set(HOMEOS_PRIVATE_COOKIES) | set(HOMEOS_NON_AUTH_COOKIES)
+    for name in extra_private or ():
+        text = str(name or "").strip().lower()
+        if text:
+            private.add(text)
     kept: list[str] = []
     for cookie in cookie_header.split(";"):
         cookie = cookie.strip()
         name = cookie.split("=")[0].strip().lower()
         if not name:
             continue
-        if name in HOMEOS_PRIVATE_COOKIES:
-            continue
-        if name in HOMEOS_NON_AUTH_COOKIES:
+        if name in private:
             continue
         if name.startswith(HOMEOS_PRIVATE_COOKIE_PREFIX):
             continue
@@ -681,6 +796,7 @@ __all__ = [
     "build_embed_proxy_prefix",
     "build_embed_upstream_url",
     "build_embed_ws_proxy_prefix",
+    "embed_origin_problem",
     "escape_reg_exp",
     "get_embed_upstream_origin",
     "is_embed_rewriteable_content_type",

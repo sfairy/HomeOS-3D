@@ -251,6 +251,17 @@ async function markPaid(order: AdminOrder) {
 }
 
 async function fulfill(order: AdminOrder) {
+  // 履约 = 立即发码。误点一下就会给客户签出授权（并可能不可撤销地占用库存），
+  // 与「退款 / 取消 / 删除」同级别，必须确认。
+  const ok = await confirm.confirm({
+    title: "确认履约发码？",
+    message:
+      `订单 ${order.orderNo} 将立即签发激活码并发送到买家邮箱。` +
+      "此操作会占用库存、生成不可撤回的授权；如只是核对信息，请点取消。",
+    tone: "warning",
+    confirmLabel: "确认发码",
+  });
+  if (!ok) return;
   await runAction(order, "fulfill", "履约");
 }
 

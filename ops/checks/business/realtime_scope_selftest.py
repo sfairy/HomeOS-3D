@@ -193,8 +193,13 @@ def test_backpressure_below_threshold_and_unupgraded() -> None:
     owner = bp_owner(sio)
     check("低于阈值不算背压", RealtimeGateway._is_socket_backpressured(owner, "a") is False)
 
+    # 行为在 PR-23 改过：polling 阶段（未升级）同样要检测 —— 前端是 polling 优先，
+    # 弱网首连时那一阶段的写队列同样会被撑大，此前的 `return False` 等于开了个
+    # 无保护的窗口。
     sio.eio.sockets["eio-b"] = FakeEioSocket(upgraded=False, pending=999)
-    check("未升级 websocket 不算背压", RealtimeGateway._is_socket_backpressured(owner, "b") is False)
+    check("未升级（polling）也按队列深度判定背压", RealtimeGateway._is_socket_backpressured(owner, "b") is True)
+    sio.eio.sockets["eio-c"] = FakeEioSocket(upgraded=False, pending=1)
+    check("polling 且队列浅时不判背压", RealtimeGateway._is_socket_backpressured(owner, "c") is False)
 
 
 def test_backpressure_missing_socket_fails_open() -> None:

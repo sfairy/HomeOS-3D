@@ -40,6 +40,13 @@ MODEL_UUID = re.compile(r"^[0-9a-f]{32}$")
 #: 单个模型的体积上限。12 MiB 足够放一个「家具级」静态装饰，又不至于让首屏拖垮。
 MAX_MODEL_BYTES = 12 * 1024 * 1024
 
+#: 墓碑保留时长。墓碑只为「删除后、草稿还没保存」这段窗口存在（通常几十秒）；
+#: 留 7 天足够覆盖「周五删了、周一回来还在旧草稿里」这种跨周末的情况。
+#:
+#: 不回收的后果是**无界增长**：``total_bytes()`` 只统计存活模型，墓碑既不计入配额、
+#: 也不被任何列表展示，用户删得越多磁盘吃得越多（每个最多 12 MiB）。
+TOMBSTONE_TTL_SECONDS = 7 * 24 * 60 * 60
+
 #: 整个库的体积上限（含所有模型）。超过就要求用户先清理，而不是静默失败。
 MAX_LIBRARY_BYTES = 128 * 1024 * 1024
 
@@ -207,6 +214,16 @@ class ModelLibrary:
     def total_bytes(self) -> int:
         return sum(record.bytes for record in self.list_models())
 
+    def retired_bytes(self) -> int:
+        """墓碑占用的磁盘（这些字节不进库配额，但真占着盘）。"""
+        total = 0
+        for candidate in self.root.glob(f"{DELETED_PREFIX}*{MODEL_SUFFIX}"):
+            try:
+                total += candidate.stat().st_size
+            except OSError:  # pragma: no cover - 竞态删除
+                continue
+        return total
+
     def get(self, asset_id: str) -> ModelRecord | None:
         if not MODEL_UUID.match(asset_id):
             return None
@@ -246,7 +263,15 @@ class ModelLibrary:
                 raise BusinessException(ErrorCode.CONFLICT, "模型 id 已存在，请重试上传。", 409)
             if len(records) >= MAX_LIBRARY_MODELS:
                 raise BusinessException(ErrorCode.CONFLICT, "装饰模型数量已达上限，请先删除不用的模型。", 409)
-            if self.total_bytes() + len(payload) > MAX_LIBRARY_BYTES:
+            # 配额按「存活 + 墓碑」一起算：墓碑同样占着磁盘，只算存活会让
+            # 「上传→删除→再上传」这条路径把磁盘推到配额的数倍（墓碑保留 7 天）。
+            # 超额时先回收一次过期墓碑再判：用户删掉旧模型后应立即有上传空间，
+            # 而不是被迫等 7 天后的周期清理（那把「删除」变成了假动作）。
+            if self.total_bytes() + self.retired_bytes() + len(payload) > MAX_LIBRARY_BYTES:
+                freed = self.purge_retired()
+                if freed:
+                    logger.info("上传前回收墓碑 %d 字节以腾出配额", freed)
+            if self.total_bytes() + self.retired_bytes() + len(payload) > MAX_LIBRARY_BYTES:
                 raise BusinessException(ErrorCode.CONFLICT, "装饰模型总大小已达上限，请先删除不用的模型。", 409)
             self.ensure_dirs()
             # 上传态文件：先写临时名，落盘成功后再原子改名，避免「半个 GLB」被读到。
@@ -312,7 +337,7 @@ class ModelLibrary:
         刻意**不**自动复活墓碑：用户删了就是删了，自动恢复会让「删除」看起来没生效。
         返回统计供启动日志使用。
         """
-        stats = {"temporary": 0, "missing": 0, "orphan": 0}
+        stats = {"temporary": 0, "missing": 0, "orphan": 0, "retired": 0}
         self.ensure_dirs()
         with self.mutation_lock:
             for candidate in self.root.glob(f"{TMP_PREFIX}*"):
@@ -347,7 +372,50 @@ class ModelLibrary:
                 changed = True
             if changed:
                 self._write_index(records)
+        # 墓碑回收放在锁外：purge 自己会取 mutation_lock，且这里不再需要索引一致性。
+        stats["retired"] = self.purge_retired()
         return stats
+
+    # ── 墓碑回收 ────────────────────────────────────────────────────────
+    def purge_retired(self, max_age_seconds: float = TOMBSTONE_TTL_SECONDS) -> int:
+        """回收超过保留期的墓碑文件，返回释放的字节数。
+
+        年龄按 **ctime** 判断：``remove()`` 用的是 ``os.replace``，同一 inode 改名会把
+        ctime 刷成「删除时刻」，而 mtime 保留上传时刻（可能是一年前）—— 按 mtime 判断
+        会让「刚删掉的老模型」当场被回收，草稿窗口直接失效。
+
+        安全性：墓碑一旦被回收，``is_retired()`` 就返回 ``False``，「刚删掉」会退化成
+        「从未存在」。这只会让保存时的提示语从「该模型已被删除」变成「该模型不存在」，
+        不会让数据变得可用或不可用 —— 两者都是拒绝保存，用户操作路径相同。
+        因此这里宁可回收，也不留一堆谁也看不见的字节。
+        """
+        removed = 0
+        try:
+            candidates = list(self.root.glob(f"{DELETED_PREFIX}*{MODEL_SUFFIX}"))
+        except OSError:  # pragma: no cover - 目录不可读
+            logger.debug("枚举墓碑失败，跳过本轮回收：%s", self.root, exc_info=True)
+            return 0
+        if not candidates:
+            return 0
+        now = time.time()
+        with self.mutation_lock:
+            for candidate in candidates:
+                try:
+                    # 用 st_ctime 而不是 st_mtime：``remove()`` 的 ``os.replace`` 会保留
+                    # 原文件的 mtime（可能是一年前上传的），按 mtime 判断会让「刚删的
+                    # 老模型」当场就被回收，草稿窗口直接失效。
+                    age = now - candidate.stat().st_ctime
+                    if age < max_age_seconds:
+                        continue
+                    size = candidate.stat().st_size
+                    candidate.unlink()
+                    removed += size
+                except OSError:  # pragma: no cover - 磁盘异常
+                    logger.warning("回收墓碑失败，下次再试：%s", candidate, exc_info=True)
+                    continue
+        if removed:
+            logger.info("装饰模型库回收墓碑 %d 字节（保留期 %.0f 天）", removed, max_age_seconds / 86400)
+        return removed
 
     # ── 场景引用 ─────────────────────────────────────────────────────────
     def missing_scene_models(self, scene_ids: set[str]) -> list[str]:

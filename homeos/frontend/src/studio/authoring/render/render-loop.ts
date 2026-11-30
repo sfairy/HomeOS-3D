@@ -1400,10 +1400,18 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         disposeObjectTree(releaseEntry.node)
     },
     trimRetainedFloors = (keepKeySet: any = null) => {
+      // 语义：``keepKeySet`` 是「**要保留**的楼层键」；为 ``null`` 表示全部淘汰（全量替换）。
+      //
+      // 此前这里是 `(keepKeySet && !keepKeySet.has(k)) || dispose(...)`：该保留的因为
+      // 左侧为 false 落到了右侧 → 被 dispose；该淘汰的左侧为 true 反而留下。
+      // 净效果是「切回改过的楼层要从零重建、没改过的楼层永远不释放」。
       keepKeySet || ctx.cacheEpoch++
-      for (const [retainedKey, retainedEntry] of retainedFloorsByKey)
-        (keepKeySet && !keepKeySet.has(retainedKey)) ||
-          (disposeRetainedNode(retainedEntry), retainedFloorsByKey.delete(retainedKey))
+      for (const [retainedKey, retainedEntry] of retainedFloorsByKey) {
+        const shouldKeep = keepKeySet ? keepKeySet.has(retainedKey) : false
+        if (shouldKeep) continue
+        disposeRetainedNode(retainedEntry)
+        retainedFloorsByKey.delete(retainedKey)
+      }
     }
   // C4：同步到新的 baseLighting 后重建灯光派生状态（缓存裁剪 + 灯光应用），
   // 与旧 readSceneUpdate 的非全量灯光分支语义一致。
@@ -3313,7 +3321,15 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       if (
         (floorTransition.finish(),
         trimRetainedFloors(
-          replaceScenePlan.full || replaceScenePlan.lighting ? null : new Set(replaceScenePlan.floors),
+          // ``sceneUpdatePlan.floors`` 是**变化过**的楼层 id。缓存要保留的是
+          // 「没变过」的那些 —— 传变化集合进来等于把该留的全丢掉、该丢的全留下。
+          replaceScenePlan.full || replaceScenePlan.lighting
+            ? null
+            : new Set(
+                (appCtx.studioProject?.scene?.floors || [])
+                  .map((floorEntry: any) => String(floorEntry?.id ?? ''))
+                  .filter((floorId: string) => floorId && !replaceScenePlan.floors.includes(floorId)),
+              ),
         ),
         hasActiveLightTransition(),
         (ctx.cameraRestoreState = null),

@@ -95,8 +95,11 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
     # 手势开关只接受布尔（`"true"` 字符串会让前端的 `=== true` 判定失效）。
     if 'viewGesturesEnabled' in properties and not isinstance(properties['viewGesturesEnabled'], bool):
         ctx.fail('手势开关需要是布尔值。')
-    # 壁挂炉面板只有两种形态，写错会让面板渲染成空白。
-    if properties.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'air-conditioner'}:
+    # 壁挂炉面板只有两种实际形态：温控卡 / 空调卡。
+    # 顶层键与 item 上的同名键（``environment.heatingBoilers[].heatingPanelStyle``）必须同一口径：
+    # 前端写的是 ``climate``，早期文档里可能有 ``air-conditioner`` —— 三个都放行，只拒绝未知值。
+    # 收紧到两个会让存量文档在下一次保存时 422。
+    if properties.get('heatingPanelStyle', 'thermostat') not in {'thermostat', 'climate', 'air-conditioner'}:
         ctx.fail('请选择温控卡或空调卡。')
 
 def validate_navigation_defaults(ctx: ValidationContext, properties: dict) -> None:

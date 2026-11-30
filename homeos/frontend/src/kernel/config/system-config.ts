@@ -87,7 +87,6 @@ export const FIELD_APPLY_SCOPE = {
   initStatesBatchSize: 'frontendHot',
   sessionRefreshHours: 'frontendHot',
   coldEntityOnDemand: 'backendOnly',
-  latencyProfile: 'backendOnly',
   wsPingIntervalMs: 'backendNext',
   wsPongTimeoutMs: 'backendNext',
   wsHeartbeatMaxMisses: 'backendNext',
@@ -122,9 +121,7 @@ export const FIELD_APPLY_SCOPE = {
   contentShiftVh: 'frontendHot',
 
   // 仅后端、UI 无直接反馈
-  sensorFlushIntervalMs: 'backendOnly',
   criticalDomains: 'backendOnly',
-  stateBatchMax: 'backendOnly',
   replayChunkSize: 'backendOnly',
   haSyncWaitMs: 'backendOnly',
   maxRecentChanges: 'backendOnly',
@@ -286,8 +283,6 @@ const HINT_TEXT: Record<string, string> = {
     '实体数超过此阈值时派生索引改用 Web Worker 重建；默认 2000，大户型可下调到 1500 更早卸载主线程。推荐 2000',
   'settings.systemConfig.fieldHint.coldEntityOnDemand':
     '默认开启：WS 仅推送关键域、当前订阅域与钉选/热点实体，非可见实体不推、列表页 REST 按需补全',
-  'settings.systemConfig.fieldHint.latencyProfile':
-    'realtime=默认，禁止大实体自适应抬高 flush；balanced=均衡；bulk=偏吞吐放大窗口',
   'settings.systemConfig.fieldHint.wsPingIntervalMs': 'HA WebSocket 应用层 ping 间隔；越小越早发现断线，推荐 15000',
   'settings.systemConfig.fieldHint.wsPongTimeoutMs': '单次等待 pong 的超时；过短易在事件洪峰下误杀连接，推荐 10000',
   'settings.systemConfig.fieldHint.wsHeartbeatMaxMisses':
@@ -345,7 +340,6 @@ const HINT_TEXT: Record<string, string> = {
     '用户无操作的空闲时间（毫秒），超过此时长触发屏保。推荐 120000（2分钟）',
   'settings.systemConfig.fieldHint.secSizeVw': '秒数显示大小，相对设计稿宽度百分比。推荐 7',
   'settings.systemConfig.fieldHint.sensorAlertCooldownSec': '同一传感器触发告警后，在此时间内不再重复告警。推荐 60',
-  'settings.systemConfig.fieldHint.sensorFlushIntervalMs': '非关键域 state_changed_batch 合并间隔（毫秒）。推荐 120',
   'settings.systemConfig.fieldHint.sepSizeVw': '时钟冒号分隔符大小，相对设计稿宽度百分比。推荐 17',
   'settings.systemConfig.fieldHint.sessionRefreshHours':
     '前端会话心跳刷新间隔（小时）；修改后前端在下一次可见性刷新时生效。推荐 6',
@@ -359,7 +353,6 @@ const HINT_TEXT: Record<string, string> = {
   'settings.systemConfig.fieldHint.showWeatherStats': '开启后天气锁屏显示湿度、风速等气象数据。推荐开启',
   'settings.systemConfig.fieldHint.staleThresholdMs':
     'HA 断连超过此毫秒数后实体影子数据视为陈旧。推荐 12000（12 秒；过久会导致 UI 假活）',
-  'settings.systemConfig.fieldHint.stateBatchMax': '单次批量推送状态变更的最大条目数。推荐 300',
   'settings.systemConfig.fieldHint.subMetaSizeVw': '锁屏副信息文字大小，相对设计稿宽度百分比。推荐 2',
   'settings.systemConfig.fieldHint.tier1Kwh':
     '第一阶梯电量上限（kWh/年），超出后进入第二阶梯计价；与峰谷时段无关。推荐 2880（北京）',
@@ -511,7 +504,6 @@ export const SYSTEM_CONFIG_FIELD_KEYS = new Set([
   'instantEnter',
   'instantLeave',
   'largeEntityThreshold',
-  'latencyProfile',
   'workerDerivedThreshold',
   'learningPeriodDays',
   'linkageClaimTtlMin',
@@ -567,7 +559,6 @@ export const SYSTEM_CONFIG_FIELD_KEYS = new Set([
   'screensaverIdleMs',
   'secSizeVw',
   'sensorAlertCooldownSec',
-  'sensorFlushIntervalMs',
   'sepSizeVw',
   'sessionRefreshHours',
   'showBrand',
@@ -579,7 +570,6 @@ export const SYSTEM_CONFIG_FIELD_KEYS = new Set([
   'showWeatherMeta',
   'showWeatherStats',
   'staleThresholdMs',
-  'stateBatchMax',
   'subMetaSizeVw',
   'tier1Kwh',
   'tier1Price',
@@ -708,7 +698,6 @@ const LABEL_TEXT: Record<string, string> = {
   'settings.systemConfig.field.largeEntityThreshold': '大户型实体数量阈值',
   'settings.systemConfig.field.workerDerivedThreshold': '派生索引 Worker 阈值',
   'settings.systemConfig.field.coldEntityOnDemand': '冷实体按需 WS（非可见不推）',
-  'settings.systemConfig.field.latencyProfile': 'WS 延迟档位',
   'settings.systemConfig.field.wsPingIntervalMs': 'HA WS 心跳间隔（毫秒）',
   'settings.systemConfig.field.wsPongTimeoutMs': 'HA WS pong 超时（毫秒）',
   'settings.systemConfig.field.wsHeartbeatMaxMisses': 'HA WS 心跳最大连续未响应次数',
@@ -755,7 +744,6 @@ const LABEL_TEXT: Record<string, string> = {
   'settings.systemConfig.field.screensaverIdleMs': '屏保空闲时间（毫秒）',
   'settings.systemConfig.field.secSizeVw': '秒数字号（vw）',
   'settings.systemConfig.field.sensorAlertCooldownSec': '传感器告警冷却（秒）',
-  'settings.systemConfig.field.sensorFlushIntervalMs': '非关键域批推间隔（毫秒）',
   'settings.systemConfig.field.sepSizeVw': '冒号字号（vw）',
   'settings.systemConfig.field.sessionRefreshHours': '会话刷新间隔（小时）',
   'settings.systemConfig.field.showBrand': '显示站点标题',
@@ -767,7 +755,6 @@ const LABEL_TEXT: Record<string, string> = {
   'settings.systemConfig.field.showWeatherMeta': '显示天气页日期时间',
   'settings.systemConfig.field.showWeatherStats': '显示湿度/风速等',
   'settings.systemConfig.field.staleThresholdMs': '实体影子数据陈旧阈值（毫秒）',
-  'settings.systemConfig.field.stateBatchMax': '实时推送状态批量上限',
   'settings.systemConfig.field.subMetaSizeVw': '副信息字号（vw）',
   'settings.systemConfig.field.tier1Kwh': '第一阶梯电量（kWh）',
   'settings.systemConfig.field.tier1Price': '第一阶梯电价',

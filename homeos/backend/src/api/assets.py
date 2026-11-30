@@ -106,6 +106,43 @@ MAX_UPLOAD_DIMENSION = 8192
 BUILTIN_REFRESH_TTL_SECONDS = 60.0
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_UPLOAD_SVG_BYTES = 5000000
+#: 用户素材库总量上限。
+#:
+#: 只有「单文件 ≤ 20 MiB」这一条时，磁盘占用是**无界**的：上传一张图就是一次写盘，
+#: 没有回收、没有总数限制 —— 家用设备的 eMMC 常常只有 32 GB，被几十张壁纸挤爆之后
+#: 连 SQLite 都写不进去。2 GiB 足够放几百张 4K 壁纸，又留足系统余量。
+MAX_USER_ASSET_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
+#: 用户素材库文件数上限（防止「大量小文件」拖慢目录扫描与备份）。
+MAX_USER_ASSET_COUNT = 2000
+
+
+def user_asset_usage(root: Path) -> tuple[int, int]:
+    """当前素材库占用：(总字节, 文件数)。
+
+    每上传一次算一次是 O(n) 目录遍历，但上传本身就要写 20 MiB、还要跑一次
+    Pillow 解码，遍历几千个目录项的开销可以忽略；换成维护计数缓存反而要处理
+    「用户手工删目录」「备份还原」等一堆失同步路径。
+    """
+    total = 0
+    count = 0
+    try:
+        directories = list(root.iterdir())
+    except OSError:  # pragma: no cover - 目录不可读时按空库处理
+        return 0, 0
+    for directory in directories:
+        if not directory.is_dir():
+            continue
+        try:
+            for entry in directory.iterdir():
+                try:
+                    if entry.is_file():
+                        total += entry.stat().st_size
+                        count += 1
+                except OSError:  # pragma: no cover - 竞态删除
+                    continue
+        except OSError:  # pragma: no cover - 竞态删除
+            continue
+    return total, count
 MAX_UPLOAD_SVG_ELEMENTS = 20000
 EFFECT_VARIANT_PADDING = 2
 EFFECT_VARIANT_MAX_AREA_RATIO = 0.98
@@ -760,6 +797,9 @@ def list_user_assets(request: Request, response: Response, database: DatabaseSes
         'items': items,
         'total': len(items),
         'maxUploadPixels': MAX_UPLOAD_PIXELS,
+        'maxUploadBytes': MAX_UPLOAD_BYTES,
+        'maxTotalBytes': MAX_USER_ASSET_TOTAL_BYTES,
+        'maxCount': MAX_USER_ASSET_COUNT,
         'catalogVersion': versions['user'] }
 
 @router.get('/version', response_model=None)
@@ -789,6 +829,19 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
             detail='仅支持 PNG、JPG/JPEG、WebP、SVG、GIF、BMP、TIFF、AVIF、HEIC/HEIF 和 ICO 图片。',
         )
     root = request.app.state.settings.user_assets_dir.resolve()
+    # 配额检查放在**写盘之前**：等 20 MiB 流完再拒绝，既浪费一次传输，也可能刚好
+    # 把本来就不宽裕的剩余空间写没（家用设备的 eMMC 常常只剩几百 MB）。
+    used_bytes, used_count = await durable_work(user_asset_usage, root)
+    if used_count >= MAX_USER_ASSET_COUNT:
+        raise HTTPException(
+            status_code=409,
+            detail=f'图片数量已达上限（{MAX_USER_ASSET_COUNT} 张），请先删除不用的图片。',
+        )
+    if used_bytes + MAX_UPLOAD_BYTES > MAX_USER_ASSET_TOTAL_BYTES:
+        raise HTTPException(
+            status_code=409,
+            detail='图片库剩余空间不足，请先删除不用的图片后再上传。',
+        )
     asset_id = uuid4().hex
     directory = root / asset_id
     ensure_private_dir(directory)

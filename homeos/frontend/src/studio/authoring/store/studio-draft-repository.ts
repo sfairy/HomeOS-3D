@@ -157,10 +157,18 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
   return {
     load: () => request('GET'),
     put: (requestBody) => request('PUT', putBody(requestBody)),
-    /** pagehide 尽力而为：keepalive fetch 成功排队即返回 true，结果不阻塞卸载。 */
+    /**
+     * pagehide 尽力而为：keepalive fetch 成功排队即返回 true，结果不阻塞卸载。
+     *
+     * **但必须挡住体积**：浏览器对 ``keepalive`` 请求体有 64KiB 硬上限，超出时请求会被
+     * 直接拒绝。此前的实现无条件 ``return true``，调用方因此认为"最后一笔已落盘"，
+     * 实际什么都没发出去 —— 关标签页丢编辑且无法从日志复现。
+     */
     beacon: (requestBody) => {
       try {
         const body = JSON.stringify(putBody(requestBody))
+        // 留 4KB 余量给请求头；一份带家具/墙体的 3D 文档通常远超 60KB。
+        if (body.length > 60_000) return false
         const headers: Record<string, string> = {
           'Content-Type': 'application/json',
           ...csrfHeaders('PUT'),

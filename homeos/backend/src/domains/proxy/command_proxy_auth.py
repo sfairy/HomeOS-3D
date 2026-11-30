@@ -193,6 +193,16 @@ def _all_allowed(entity_ids: list[str], restrictions: list[str]) -> bool:
 
 
 def is_dangerous_ha_control(domain: str, service: str, entity_id: str) -> bool:
+    """HA 离线时仍应拦截的高风险控制（阀 / 锁 / 报警面板 / 警笛 / 伪装的开关阀门）。
+
+    ⚠ **与前端 `packages/shared/src/ha/dangerous-control.util.ts` 逐条对齐。**
+
+    前端用同一张表做即时提示，这里做 fail-closed 兜底（前端被绕过时仍然拦住）。
+    两边不一致的后果是「前端放行并进入离线队列、后端在补发时拒绝」。
+
+    别与 ``agent/tools/high_risk_denylist.py`` 混淆：那是智能管家的工具准入策略，
+    额外拦 scene/script/automation 全域，比这里更严，不是同一份契约。
+    """
     d = str(domain or "").lower()
     s = str(service or "").lower()
     eid = str(entity_id or "").lower()

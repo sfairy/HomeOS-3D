@@ -8,6 +8,7 @@ import PanelHead from "@store/features/admin/PanelHead.vue";
 import AdminTabs from "@store/features/admin/AdminTabs.vue";
 import { adminApi } from "@store/shared/api/http";
 import { errorMessage } from "@store/shared/store";
+import { useConfirmStore } from "@store/shared/confirm";
 import { useToastStore } from "@store/shared/toast";
 import { useAdminRefreshStore } from "@store/features/admin/admin-refresh";
 import InvitePanel from "@store/features/admin/settings/InvitePanel.vue";
@@ -33,6 +34,7 @@ const TABS: AdminTabItem[] = [
 ];
 
 const toast = useToastStore();
+const confirm = useConfirmStore();
 const refresh = useAdminRefreshStore();
 const { active, pick } = useAdminTabs(
   "settings",
@@ -314,6 +316,24 @@ async function save() {
   if (phase.value !== "ready") {
     toast.push("站点配置还没读到，保存已被拦下。请先点侧栏的「站点配置」重新加载。", "danger");
     return;
+  }
+  // 一次保存会同时改动「支付开关 / 维护模式 / 密钥清除标记」—— 任何一项写错都直接影响
+  // 能不能收钱与能不能下单，而此前点保存即生效、没有任何确认。
+  const impacts: string[] = [];
+  if (form.maintenanceMode) impacts.push("当前处于<b>维护模式</b>（买家无法下单）");
+  if (!form.paymentEnabled) impacts.push("<b>支付已关闭</b>（无法完成在线收款）");
+  if (alipaySecretPayload().alipayPrivateKey) impacts.push("将<b>替换支付宝私钥</b>");
+  if (wechatSecretPayload().wechatMerchantPrivateKey) impacts.push("将<b>替换微信商户私钥</b>");
+  if (mailPasswordPayload().smtpPassword) impacts.push("将<b>替换 SMTP 密码</b>");
+  if (impacts.length) {
+    const ok = await confirm.confirm({
+      title: "确认保存站点配置？",
+      message: "以下改动会立即对线上生效：",
+      detail: impacts.join("；") + "。",
+      confirmLabel: "保存并生效",
+      tone: "warning",
+    });
+    if (!ok) return;
   }
   saving.value = true;
   try {

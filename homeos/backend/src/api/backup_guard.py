@@ -18,6 +18,7 @@ from fastapi import Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
+from ..dependencies import ROLE_ADMIN
 from ..platform.core.db.models import User
 from ..platform.security.login_limiter import retry_after_headers
 from ..platform.security.passwords import verify_password
@@ -66,7 +67,25 @@ def _verify_admin_password_blocking(
     if database is not None:
         with database.session_factory() as session:
             admin = session.scalar(select(User).where(User.id == user["userId"]))
-    if admin is None or not verify_password(password, admin.password):
+    if admin is None:
+        if limiter is not None:
+            limiter.record_failure(limiter_key)
+        return JSONResponse(status_code=401, content={"detail": "当前管理员密码不正确。"})
+    # 角色与启用态必须与密码**分开**校验：只验自己密码的话，一个 MEMBER 账号可以用
+    # 自己的密码把整库（含 users 表）覆盖成自己控制的数据 —— 直接提权 / 清库。
+    role = str(getattr(admin, "role", "") or "").strip().upper()
+    if role != ROLE_ADMIN or not bool(getattr(admin, "is_active", True)):
+        if limiter is not None:
+            limiter.record_failure(limiter_key)
+        return JSONResponse(status_code=403, content={"detail": "仅管理员可执行该操作。"})
+    password_hash = getattr(admin, "password", "") or ""
+    # 哈希为空 / 损坏时 ``verify_password`` 可能抛异常：那是账号数据问题，
+    # 不该变成 500，也不该放行。
+    try:
+        password_ok = bool(password_hash) and verify_password(password, password_hash)
+    except Exception:
+        password_ok = False
+    if not password_ok:
         if limiter is not None:
             limiter.record_failure(limiter_key)
         return JSONResponse(status_code=401, content={"detail": "当前管理员密码不正确。"})

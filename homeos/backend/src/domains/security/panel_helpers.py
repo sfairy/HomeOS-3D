@@ -27,6 +27,7 @@ from .layout import (
     summarize_hazard_action_failures,
 )
 from .linkage_actions import build_inverse_action, is_replayable_action
+from .linkage_allowlist import linkage_service_allowed
 from .zones import (
     SECURITY_ARMING_MODES,
     normalize_zone_type,
@@ -382,6 +383,20 @@ class SecurityLinkageHelper:
                 continue
             domain = act.get("domain") or get_entity_domain(entity_id)
             service_data = act.get("service_data") or {}
+            # 白名单：联动动作来自可被任意编辑的布局，无法静态审计的服务
+            # （script / scene / shell_command / lock.unlock …）一律不执行。
+            if not linkage_service_allowed(str(domain), service):
+                failed += 1
+                message = "该服务的联动执行未被允许（不在安防联动白名单内）"
+                failed_items.append({"entity_id": entity_id, "message": message})
+                logger.warning("%s 联动被白名单拒绝 [%s]: %s.%s", label, entity_id, domain, service)
+                schedule_security_event(
+                    self._session_factory,
+                    failure_event_type,
+                    f"{label} 联动被拒绝 [{entity_id}]: {domain}.{service} 不在白名单内",
+                    entity_id=entity_id,
+                )
+                continue
             try:
                 response = await self._ha.call_service(domain, service, entity_id, service_data)
                 verification = await self._verify_action(str(domain), service, entity_id, service_data, response)

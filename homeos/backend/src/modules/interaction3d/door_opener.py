@@ -25,6 +25,13 @@ from typing import Any, NoReturn
 
 from fastapi import HTTPException
 
+from .binding_appearance import (
+    APPEARANCE_BOOLEAN_FIELDS,
+    APPEARANCE_FIELDS,
+    APPEARANCE_NON_TEXT_FIELDS,
+    APPEARANCE_RANGES,
+    appearance_ok,
+)
 from .config_ctx import MDI_ICON_PATTERN
 
 #: 单层最多绑定的开门器数量。
@@ -58,6 +65,8 @@ DOOR_OPENER_BINDING_FIELDS = frozenset(
         "motionSource",
         "estimateMotion",
         "backgroundOpacity",
+        # 通用外观字段：前端打开配置面板时会统一规整写入，白名单缺一个就整份保存 422。
+        *APPEARANCE_FIELDS,
     }
 )
 
@@ -72,6 +81,7 @@ DOOR_OPENER_BINDING_RANGES: dict[str, tuple[float, float]] = {
     "x": (-1e6, 1e6),
     "y": (-1e6, 1e6),
     "height": (-1000, 1000),
+    **APPEARANCE_RANGES,
 }
 
 #: 开关方式：保持型（开/关分别控制）/ 点动型（脉冲后自动复位）。
@@ -84,12 +94,15 @@ DOOR_SWITCH_OPEN_STATES = ("on", "off")
 DOOR_OPENER_MOTION_SOURCES = ("auto", "opener", "contact")
 
 #: 布尔字段。
-DOOR_OPENER_BOOLEAN_FIELDS = frozenset({"estimateMotion"})
+DOOR_OPENER_BOOLEAN_FIELDS = frozenset({"estimateMotion"}) | APPEARANCE_BOOLEAN_FIELDS
 
-#: 文本字段 = 全集 − 数值字段 − 布尔字段。
-DOOR_OPENER_TEXT_FIELDS = (
-    frozenset(DOOR_OPENER_BINDING_FIELDS) - frozenset(DOOR_OPENER_BINDING_RANGES) - DOOR_OPENER_BOOLEAN_FIELDS
+#: 不参与「字符串」校验的字段：数值、布尔、相机对象。先合成一份再减，避免长运算符链。
+DOOR_OPENER_NON_TEXT_FIELDS = (
+    frozenset(DOOR_OPENER_BINDING_RANGES) | DOOR_OPENER_BOOLEAN_FIELDS | APPEARANCE_NON_TEXT_FIELDS
 )
+
+#: 文本字段 = 全集 − 数值 / 布尔 / 相机（只做一次减法，见 window.py 同处的 Cython 说明）。
+DOOR_OPENER_TEXT_FIELDS = frozenset(DOOR_OPENER_BINDING_FIELDS) - DOOR_OPENER_NON_TEXT_FIELDS
 
 #: 门机实体：switch（两态 + 开关方式）或 cover（自带行程）。binary_sensor 是门磁，不是控制实体。
 _DOOR_ENTITY_PATTERN = re.compile(r"(?:switch|cover)\.[a-z0-9_]+")
@@ -221,6 +234,12 @@ def _check_enums(item: dict) -> None:
             _fail_door_opener()
 
 
+def _check_appearance(item: dict) -> None:
+    """通用外观字段（``clickAction`` / ``visible`` / ``hitSize`` / ``iconSize`` / ``focusCamera``）。"""
+    if not appearance_ok(item):
+        _fail_door_opener()
+
+
 def validate_door_opener_bindings(items: Any) -> None:
     """校验一组开门器绑定（写入 3D 配置时调用）。任一条不合格即整体拒绝。"""
     if not isinstance(items, list) or len(items) > MAX_DOOR_OPENERS:
@@ -241,3 +260,4 @@ def validate_door_opener_bindings(items: Any) -> None:
         _check_numbers(item)
         _check_switch_contract(item)
         _check_enums(item)
+        _check_appearance(item)

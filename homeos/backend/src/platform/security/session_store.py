@@ -129,7 +129,14 @@ def set_session_cookie(
     max_age_seconds: int,
     request: Request,
 ) -> None:
-    """写入会话 Cookie；``Secure`` 与 CSRF Cookie 同源判定。"""
+    """写入会话 Cookie；``Secure`` 与 CSRF Cookie 同源判定。
+
+    ``domain`` 取自 ``COOKIE_DOMAIN``，默认为空（host-only）。只有在启用内嵌独立源
+    （``HOMEOS_EMBED_ORIGIN``）时才需要把它设成覆盖两个主机的域（如 ``.home.test``）：
+    否则 iframe 在 ``embed.home.test`` 上发出的请求带不到 ``home.test`` 的会话 Cookie，
+    内嵌反代的 ``require_user`` 会对每个子资源回 401，页面表现为整片白屏。
+    两者同属一个 site，所以 ``SameSite=Lax`` 仍然成立，不必放宽到 ``None``。
+    """
     secure = resolve_session_cookie_secure(request)
     response.set_cookie(
         key=settings.cookie_name,
@@ -140,6 +147,7 @@ def set_session_cookie(
         secure=secure,
         samesite="lax",
         path="/",
+        domain=getattr(settings, "cookie_domain", None) or None,
     )
 
 
@@ -152,6 +160,9 @@ def clear_session_cookie(response: Response, settings, request: Request) -> None
         path="/",
         secure=secure,
         samesite="lax",
+        # 删除时也必须带同一个 domain：Cookie 的匹配键是 (name, domain, path)，
+        # 漏掉 domain 删的是 host-only 那个，带域的那个会留下来继续生效。
+        domain=getattr(settings, "cookie_domain", None) or None,
     )
 
 

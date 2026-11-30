@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import delete, select
 
+from ..proxy.outcome import ControlOutcome, outcome_from_tool_result
 from ...platform.core.db.models import DeviceTimer
 
 logger = logging.getLogger("homeos.device_timer")
@@ -96,6 +97,15 @@ def validate_timer_request(entity_id: str, service: str, seconds: Any) -> tuple[
     return domain, name, min(MAX_SECONDS, value)
 
 
+#: 到点执行失败后的重试次数与间隔。
+#:
+#: 设备离线、HA 重启、``valve`` 被高危拦截（503）都会让一次执行失败。此前失败即删行，
+#: 「30 分钟后关水阀」在断连窗口里 100% 丢失，只剩一条通知。改成有界重试后，
+#: 短暂断连能自愈，长期失败才进入"未执行"告警。
+MAX_FIRE_ATTEMPTS = 5
+RETRY_DELAY_SECONDS = 30.0
+
+
 class DeviceTimerService:
     """倒计时的增删查与到点执行（单进程内调度，数据库是唯一真源）。"""
 
@@ -111,7 +121,10 @@ class DeviceTimerService:
         self._proxy = command_proxy
         self._notification = notification
         self._bus = event_bus
+        #: 按 ``timer_id`` 索引：同一实体可能有多个 service 的行，用 entity 做键会互相覆盖。
         self._tasks: dict[str, asyncio.Task[Any]] = {}
+        #: 实体 → 当前 task 的 ``timer_id``（取消 / 覆盖时用它找到要取消的那条）。
+        self._entity_timer: dict[str, str] = {}
 
     # ---- 生命周期 ----
     async def start(self) -> None:
@@ -120,11 +133,20 @@ class DeviceTimerService:
         now = datetime.now(UTC).replace(tzinfo=None)
         for row in rows:
             fire_at = row["fireAt"]
-            if fire_at <= now:
-                await self._fire(row["entityId"], row["service"], row["serviceData"], overdue=True)
+            if fire_at > now:
+                self._schedule(row["id"], row["entityId"], row["service"], row["serviceData"], fire_at)
+                continue
+            # 过期条目：先同步补发一次（「启动即补发」是可观测语义），失败再转后台重试。
+            outcome = await self._fire(
+                row["id"], row["entityId"], row["service"], row["serviceData"], overdue=True
+            )
+            if outcome.applied or outcome.rejected:
                 await asyncio.to_thread(self._delete, row["id"])
                 continue
-            self._schedule(row["id"], row["entityId"], row["service"], row["serviceData"], fire_at)
+            self._entity_timer[row["entityId"]] = row["id"]
+            self._tasks[row["id"]] = asyncio.create_task(
+                self._retry_after_first_attempt(row["id"], row["entityId"], row["service"], row["serviceData"], outcome)
+            )
         if rows:
             logger.info("已恢复 %s 条设备倒计时", len(rows))
 
@@ -148,9 +170,11 @@ class DeviceTimerService:
         fire_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(seconds=value)
         payload = json.dumps(service_data or {}, ensure_ascii=False)
         timer_id = await asyncio.to_thread(self._upsert, entity, domain, name, payload, fire_at, created_by)
-        existing = self._tasks.pop(entity, None)
-        if existing is not None:
-            existing.cancel()
+        previous_id = self._entity_timer.pop(entity, None)
+        if previous_id is not None:
+            previous = self._tasks.pop(previous_id, None)
+            if previous is not None:
+                previous.cancel()
         self._schedule(timer_id, entity, name, payload, fire_at)
         return {
             "id": timer_id,
@@ -164,9 +188,11 @@ class DeviceTimerService:
         entity = str(entity_id or "").strip()
         if not entity:
             return False
-        task = self._tasks.pop(entity, None)
-        if task is not None:
-            task.cancel()
+        timer_id = self._entity_timer.pop(entity, None)
+        if timer_id is not None:
+            task = self._tasks.pop(timer_id, None)
+            if task is not None:
+                task.cancel()
         return await asyncio.to_thread(self._delete_by_entity, entity)
 
     async def list_timers(self) -> list[dict[str, Any]]:
@@ -185,24 +211,91 @@ class DeviceTimerService:
         ]
 
     # ---- 调度 ----
-    def _schedule(self, timer_id: str, entity_id: str, service: str, service_data: str, fire_at: datetime) -> None:
+    def _schedule(
+        self,
+        timer_id: str,
+        entity_id: str,
+        service: str,
+        service_data: str,
+        fire_at: datetime,
+        *,
+        overdue: bool = False,
+    ) -> None:
         delay = max(0.0, (fire_at - datetime.now(UTC).replace(tzinfo=None)).total_seconds())
-        self._tasks[entity_id] = asyncio.create_task(
-            self._wait_and_fire(timer_id, entity_id, service, service_data, delay)
+        self._entity_timer[entity_id] = timer_id
+        self._tasks[timer_id] = asyncio.create_task(
+            self._wait_and_fire(timer_id, entity_id, service, service_data, delay, overdue=overdue)
         )
 
     async def _wait_and_fire(
-        self, timer_id: str, entity_id: str, service: str, service_data: str, delay: float
+        self, timer_id: str, entity_id: str, service: str, service_data: str, delay: float, *, overdue: bool = False
     ) -> None:
         try:
             await asyncio.sleep(delay)
         except asyncio.CancelledError:
             raise
-        self._tasks.pop(entity_id, None)
-        await self._fire(entity_id, service, service_data)
+        await self._run_fire_loop(timer_id, entity_id, service, service_data, overdue=overdue)
+
+    async def _retry_after_first_attempt(
+        self, timer_id: str, entity_id: str, service: str, service_data: str, outcome: ControlOutcome
+    ) -> None:
+        """启动补发已失败一次：剩下的重试交给后台，不阻塞启动流程。"""
+        await self._run_fire_loop(
+            timer_id, entity_id, service, service_data, overdue=True, attempts_done=1, outcome=outcome
+        )
+
+    async def _run_fire_loop(
+        self,
+        timer_id: str,
+        entity_id: str,
+        service: str,
+        service_data: str,
+        *,
+        overdue: bool = False,
+        attempts_done: int = 0,
+        outcome: ControlOutcome | None = None,
+    ) -> None:
+        """执行并重试，直到「已生效 / 被明确拒绝 / 次数用尽」。
+
+        ``outcome`` 非空表示本次已经执行过一次（调用方给的结果），循环从失败分支继续。
+        """
+        attempts = attempts_done
+        while True:
+            if outcome is None:
+                outcome = await self._fire(
+                    timer_id, entity_id, service, service_data, overdue=overdue or attempts > 0
+                )
+            # 只有「已生效」或「被明确拒绝」才终结这条定时器；排队 / 未确认 / 异常都重试。
+            if outcome.applied or outcome.rejected:
+                break
+            attempts += 1
+            if attempts >= MAX_FIRE_ATTEMPTS:
+                await self._notify(
+                    "error",
+                    f"设备倒计时多次重试仍未执行（{entity_id}）：{outcome.reason or '未知原因'}",
+                    entity_id,
+                )
+                break
+            logger.warning(
+                "设备倒计时执行未生效，%s 秒后重试（第 %s/%s 次）：%s",
+                int(RETRY_DELAY_SECONDS),
+                attempts,
+                MAX_FIRE_ATTEMPTS,
+                entity_id,
+            )
+            try:
+                await asyncio.sleep(RETRY_DELAY_SECONDS)
+            except asyncio.CancelledError:
+                raise
+            outcome = None
+        self._tasks.pop(timer_id, None)
+        if self._entity_timer.get(entity_id) == timer_id:
+            self._entity_timer.pop(entity_id, None)
         await asyncio.to_thread(self._delete, timer_id)
 
-    async def _fire(self, entity_id: str, service: str, service_data: str, *, overdue: bool = False) -> None:
+    async def _fire(
+        self, timer_id: str, entity_id: str, service: str, service_data: str, *, overdue: bool = False
+    ) -> ControlOutcome:
         domain = entity_id.split(".", 1)[0]
         try:
             data = json.loads(service_data) if service_data else {}
@@ -212,32 +305,38 @@ class DeviceTimerService:
             logger.warning("倒计时服务参数不是合法 JSON，按空参数下发: %r", service_data)
             data = {}
         try:
-            await self._proxy.call_service(
+            response = await self._proxy.call_service(
                 {
                     "domain": domain,
                     "service": service,
                     "entity_id": entity_id,
                     "service_data": data,
-                    # 幂等键带分钟：同一条计时器只执行一次，重启补发也不会重复下发。
-                    "idempotency_key": f"timer:{entity_id}:{service}:{datetime.now(UTC):%Y%m%d%H%M}",
+                    # 幂等键用 timer_id：同一行只执行一次；重启补发时 id 不变，
+                    # 不会因为跨分钟而重复下发，也不会因为同分钟两次定时而少执行一次。
+                    "idempotency_key": f"timer:{timer_id}",
                 },
                 policy="http",
             )
         except Exception as error:
             logger.warning("设备倒计时执行失败: %s.%s → %s", domain, service, entity_id, exc_info=True)
-            await self._notify(
-                "warning",
-                f"设备倒计时执行失败（{entity_id}）：{error}"
-                + ("；该计时器在停机期间已到期，已补发一次" if overdue else ""),
-                entity_id,
+            return ControlOutcome(
+                applied=False,
+                verified=None,
+                queued=False,
+                rejected=False,
+                reason=str(error) or "fire_failed",
             )
-            return
-        logger.info("设备倒计时已执行: %s.%s → %s%s", domain, service, entity_id, "（补发）" if overdue else "")
-        if self._bus is not None:
-            self._bus.emit_soon(
-                "deviceTimer.fired",
-                {"entityId": entity_id, "service": f"{domain}.{service}", "overdue": overdue},
-            )
+        outcome = outcome_from_tool_result(response)
+        if outcome.applied:
+            logger.info("设备倒计时已执行: %s.%s → %s%s", domain, service, entity_id, "（补发）" if overdue else "")
+            if self._bus is not None:
+                self._bus.emit_soon(
+                    "deviceTimer.fired",
+                    {"entityId": entity_id, "service": f"{domain}.{service}", "overdue": overdue},
+                )
+        elif not outcome.queued:
+            logger.warning("设备倒计时未确认生效: %s.%s → %s（%s）", domain, service, entity_id, outcome.reason)
+        return outcome
 
     async def _notify(self, level: str, message: str, entity_id: str) -> None:
         if self._notification is None:

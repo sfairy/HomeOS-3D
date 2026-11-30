@@ -930,6 +930,9 @@ export function mountInteraction3d(
         ...(componentProperties.environment?.fans || []),
         ...(componentProperties.environment?.airPurifiers || []),
         ...(componentProperties.environment?.waterHeaters || []),
+        // 排气扇与窗帘也有附加控制卡：不在这里列出来的话，附加卡恒「不可用」。
+        ...(componentProperties.environment?.exhaustFans || []),
+        ...(componentProperties.environment?.curtains || []),
       ].flatMap((environmentEntry) => environmentEntry.extraControls || []),
     collectLockEntities = () =>
       (componentProperties.security?.locks || []).flatMap((lockEntry: any) =>
@@ -1004,6 +1007,40 @@ export function mountInteraction3d(
         .map((exhaustFanEntry: any) => ({ entityId: exhaustFanEntry.entityId })),
       ...(componentProperties.environment?.waterHeaters || []),
       ...(componentProperties.environment?.curtains || []),
+      // 开窗器 / 开门器：电机实体与窗磁/门磁都订阅，否则面板恒「状态未知」、
+      // 3D 窗扇与门扇不会跟随开合。
+      ...(componentProperties.environment?.windowOpeners || []).flatMap((windowOpenerEntry: any) =>
+        [
+          windowOpenerEntry.entityId && { entityId: windowOpenerEntry.entityId },
+          windowOpenerEntry.doorEntityId && { entityId: windowOpenerEntry.doorEntityId },
+          windowOpenerEntry.batteryEntityId && { entityId: windowOpenerEntry.batteryEntityId },
+        ].filter(Boolean),
+      ),
+      ...(componentProperties.environment?.doorOpeners || []).flatMap((doorOpenerEntry: any) =>
+        [
+          doorOpenerEntry.entityId && { entityId: doorOpenerEntry.entityId },
+          doorOpenerEntry.batteryEntityId && { entityId: doorOpenerEntry.batteryEntityId },
+        ].filter(Boolean),
+      ),
+      // 安防门窗的检测实体（``security.windows[].doorEntityId``）：不订阅的话
+      // 窗磁变化不会驱动 3D 窗扇动画。
+      ...(componentProperties.security?.windows || [])
+        .filter((securityWindowEntry: any) => securityWindowEntry.doorEntityId)
+        .map((securityWindowEntry: any) => ({ entityId: securityWindowEntry.doorEntityId })),
+      // 电脑电源与游戏机主实体。
+      ...(componentProperties.devices?.computers || [])
+        .filter((computerEntry: any) => computerEntry.powerEntityId)
+        .map((computerEntry: any) => ({ entityId: computerEntry.powerEntityId })),
+      ...[...(componentProperties.devices?.switchConsoles || []), ...(componentProperties.devices?.playstations || [])]
+        .filter((consoleEntry: any) => consoleEntry.mainEntityId)
+        .map((consoleEntry: any) => ({ entityId: consoleEntry.mainEntityId })),
+      // 车辆：在家状态与车门/舱盖。
+      ...(componentProperties.devices?.cars || []).flatMap((carEntry: any) => [
+        ...(carEntry.presenceEntityId ? [{ entityId: carEntry.presenceEntityId }] : []),
+        ...(carEntry.openings || [])
+          .filter((carOpeningEntry: any) => carOpeningEntry.openingEntityId)
+          .map((carOpeningEntry: any) => ({ entityId: carOpeningEntry.openingEntityId })),
+      ]),
       ...temperatureHumidityEntities(componentProperties.environment?.temperatureHumidity),
       ...weatherEntityIds(componentProperties).map((weatherTrackedEntityId) => ({
         entityId: weatherTrackedEntityId,
@@ -1910,6 +1947,22 @@ export function mountInteraction3d(
           ...(componentProperties.environment?.exhaustFans || []),
           ...(componentProperties.environment?.waterHeaters || []),
           ...(componentProperties.environment?.curtains || []),
+          // 开窗器 / 开门器与电脑电源、游戏机主实体此前不在白名单里：
+          // 面板点得开，但控制请求会被这里当成「未绑定」直接拒。
+          ...(componentProperties.environment?.windowOpeners || []),
+          ...(componentProperties.environment?.doorOpeners || []),
+          ...(componentProperties.environment?.windowOpeners || []).map((openerConfigEntry: any) => ({
+            entityId: openerConfigEntry.doorEntityId,
+          })),
+          ...(componentProperties.devices?.computers || []).map((computerConfigEntry: any) => ({
+            entityId: computerConfigEntry.powerEntityId,
+          })),
+          ...(componentProperties.devices?.switchConsoles || []).map((consoleConfigEntry: any) => ({
+            entityId: consoleConfigEntry.mainEntityId,
+          })),
+          ...(componentProperties.devices?.playstations || []).map((consoleConfigEntry: any) => ({
+            entityId: consoleConfigEntry.mainEntityId,
+          })),
           ...(componentProperties.devices?.speakers || []),
           ...mediaDeviceBindings(componentProperties.devices),
           ...mediaDeviceBindings(componentProperties.devices).map((mediaConfigEntry) => ({
@@ -1958,6 +2011,17 @@ export function mountInteraction3d(
                 'purifier-extra',
                 'water-heater-extra',
                 'device-extra',
+                // 排气扇（主实体 + 附加卡）：后端按 exhaustFans 集合查绑定，
+                // 少了 projectId 会直接 422「缺少仪表盘或控件信息」。
+                'exhaust-fan',
+                'exhaust-fan-extra',
+                // 开窗器 / 开门器：后端按 windowOpeners / doorOpeners 集合查绑定。
+                'window-opener',
+                'window-opener-extra',
+                'door-opener',
+                // 电脑电源与游戏机主实体：后端 branch 需要 projectId 才能读控件绑定。
+                'computer',
+                'game-console',
               ].includes(stageMessage.command?.deviceKind)
                 ? {
                     projectId: hostProjectId,

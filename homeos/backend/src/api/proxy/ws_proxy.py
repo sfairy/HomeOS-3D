@@ -152,7 +152,14 @@ async def _embed_proxy_ws(websocket: WebSocket, embed_id: str, sub_path: str) ->
     upstream = _to_ws_scheme(http_url)
 
     headers: dict[str, str] = {"origin": get_embed_upstream_origin(embed_base)}
-    forwarded_cookie = strip_homeos_cookies(websocket.headers.get("cookie"))
+    settings = getattr(websocket.app.state, "settings", None)
+    forwarded_cookie = strip_homeos_cookies(
+        websocket.headers.get("cookie"),
+        extra_private=(
+            str(getattr(settings, "cookie_name", "") or ""),
+            str(getattr(settings, "csrf_cookie_name", "") or ""),
+        ),
+    )
     if forwarded_cookie:
         headers["cookie"] = forwarded_cookie
     user_agent = websocket.headers.get("user-agent")

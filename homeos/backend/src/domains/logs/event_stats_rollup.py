@@ -164,9 +164,43 @@ def clear_all(session: Any) -> int:
 
 
 def prune_before(session: Any, cutoff_utc_hour: str) -> int:
-    """删除 ``bucketUtc`` 早于给定小时的汇总行（保留期清理调用）。"""
-    result = session.execute(EventLogStat.__table__.delete().where(EventLogStat.bucket_utc < cutoff_utc_hour))
+    """删除 ``bucketUtc`` 早于给定小时的汇总行（保留期清理调用）。
+
+    ⚠ ``bucketUtc`` 列默认是空串：历史行（该列后加）全是 ``""``，而字符串比较下
+    ``"" < "2026-11-01 00"`` 恒为真 —— 第一轮清理就会把它们全部删掉，且
+    ``ensure_backfilled`` 只在整表为空时才回填，部分误删后无法自愈。
+
+    因此这里**显式跳过空值**，把「未知 UTC 小时」交给调用方按 ``bucketKey`` 兜底，
+    绝不用空串参与时间比较。
+    """
+    result = session.execute(
+        EventLogStat.__table__.delete().where(
+            EventLogStat.bucket_utc != "",
+            EventLogStat.bucket_utc < cutoff_utc_hour,
+        )
+    )
     return int(result.rowcount or 0)
+
+
+def backfill_missing_bucket_utc(session: Any, *, batch_size: int = 5000) -> int:
+    """把 ``bucketUtc`` 为空的历史行补成 ``bucketKey`` 对应的 UTC 小时文本。
+
+    ``bucketKey`` 是家庭时区的墙钟小时，转换需要时区；这里用「与 ``bucketKey`` 同小时的
+    UTC 文本」近似补值（等价于把历史行当 UTC 桶），只为让它们**不再被空串比较误删**。
+    真实的 UTC 偏移差异交给后续按 ``bucketKey`` 的报表口径，不影响小时级趋势。
+    """
+    rows = session.execute(
+        select(EventLogStat.id, EventLogStat.bucket_key).where(EventLogStat.bucket_utc == "").limit(batch_size)
+    ).all()
+    for row_id, bucket_key in rows:
+        text = str(bucket_key or "").strip()
+        # ``YYYY-MM-DD HH`` 已经是 13 字符；不合法就跳过（下次启动再试）。
+        if len(text) != 13 or text[4] != "-" or text[7] != "-" or text[10] != " ":
+            continue
+        session.execute(
+            EventLogStat.__table__.update().where(EventLogStat.id == row_id).values(bucketUtc=text)
+        )
+    return len(rows)
 
 
 #: 本进程是否已尝试过「首次回填」。回填只做一次，失败也不再重试（避免每个报表请求都扫全表）。

@@ -744,7 +744,21 @@ async def _run_home_mode_activation(
     final_success = sum(1 for result in activation.results if result.get("success"))
     failed_count = len(activation.results) - final_success
     failed_ratio = (failed_count / len(activation.results)) if activation.results else 0.0
-    if activation.results and (final_success == 0 or failed_ratio >= MODE_ACTIVATION_FAILURE_RATIO):
+    # 明确失败（``verified is False``）与「成功但未确认」必须分开判：
+    # - 任一动作**明确没到位**就整组回滚（此前要失败 ≥50% 才回滚，1/9 失败也会提交，
+    #   用户看到「已激活」而灯没亮）；
+    # - 全部「未确认」不算失败，但提交后标 ``partial``，界面显示「部分设备未确认」；
+    # - 动作全被联动去重（results 为空）时**不提交**，报「无可执行动作」——
+    #   否则会出现「零执行也激活成功」。
+    explicit_failures = [result for result in activation.results if result.get("verified") is False]
+    if not activation.results and entity_configs:
+        return {
+            "ok": False,
+            "success": False,
+            "reason": "no_actions",
+            "message": f"家庭模式「{mode['name']}」没有可执行动作（可能已被联动去重）。",
+        }
+    if explicit_failures or failed_ratio >= MODE_ACTIVATION_FAILURE_RATIO:
         return await _abort_failed_activation(deps, state, activation)
 
     # ④ 提交：动作达到阈值才算「激活」。提交失败同样要回滚设备并回放旧模式。

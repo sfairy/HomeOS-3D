@@ -11,7 +11,7 @@ from .schemas.base import ResponseModel
 from ..dependencies import license_feature
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import BusinessException, ErrorCode
-from ..platform.security.auth_context import require_user
+from ..platform.security.auth_context import require_owner, require_user
 
 router = NestRouter(
     prefix="/device-profiles",
@@ -144,7 +144,7 @@ async def list_profiles(
 
 
 @router.post("/refresh")
-async def refresh_profiles(request: Request, user: dict[str, Any] = Depends(require_user)):
+async def refresh_profiles(request: Request, user: dict[str, Any] = Depends(require_owner)):
     service = _service(request)
     return {"success": True, **(await asyncio.to_thread(service.refresh))}
 
@@ -162,7 +162,7 @@ async def list_audit(
 
 @router.put("/confirm")
 async def confirm_profile(
-    payload: ConfirmProfileRequest, request: Request, user: dict[str, Any] = Depends(require_user)
+    payload: ConfirmProfileRequest, request: Request, user: dict[str, Any] = Depends(require_owner)
 ):
     service = _service(request)
     result = await asyncio.to_thread(
@@ -175,7 +175,7 @@ async def confirm_profile(
 
 @router.put("/confirm-batch")
 async def confirm_profiles_batch(
-    payload: ConfirmBatchRequest, request: Request, user: dict[str, Any] = Depends(require_user)
+    payload: ConfirmBatchRequest, request: Request, user: dict[str, Any] = Depends(require_owner)
 ):
     """批量确认同一类型的多台设备。
 
@@ -200,7 +200,7 @@ async def confirm_profiles_batch(
 
 
 @router.put("/aliases")
-async def set_aliases(payload: AliasesRequest, request: Request, user: dict[str, Any] = Depends(require_user)):
+async def set_aliases(payload: AliasesRequest, request: Request, user: dict[str, Any] = Depends(require_owner)):
     """只改别名：不再用「确认类型」的接口顺带写别名（会把已确认状态一起改写）。"""
     service = _service(request)
     result = await asyncio.to_thread(service.set_aliases, payload.entityId, payload.aliases, actor=_actor_of(user))
@@ -214,7 +214,7 @@ async def clear_confirmation(
     request: Request,
     entityId: str = Query(min_length=3),
     keepAliases: bool = Query(default=True, description="撤销确认时保留用户教过的别名"),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
     service = _service(request)
     result = await asyncio.to_thread(
@@ -236,7 +236,7 @@ async def list_defaults(
 
 
 @router.put("/defaults")
-async def set_default(payload: DefaultProfileRequest, request: Request, user: dict[str, Any] = Depends(require_user)):
+async def set_default(payload: DefaultProfileRequest, request: Request, user: dict[str, Any] = Depends(require_owner)):
     service = _service(request)
     result = await asyncio.to_thread(
         service.set_default,
@@ -255,7 +255,7 @@ async def delete_default(
     request: Request,
     areaId: str = Query(min_length=1),
     kind: str = Query(min_length=1),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
     service = _service(request)
     result = await asyncio.to_thread(service.delete_default, areaId, kind)

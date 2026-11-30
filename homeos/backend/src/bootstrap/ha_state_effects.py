@@ -314,7 +314,11 @@ async def _sample_state_divergence(app: FastAPI, store: Any) -> None:
     if state_hub is None:
         return
     try:
-        report = record_divergence(compare_state_models(await state_hub.state_pairs(), store.get_all()))
+        # 带 Hub 侧的 last_updated：否则「事件已到 Hub、L1 还在等批处理」这段传播窗口
+        # 会被记成真差异，每次快照都刷一条 WARNING 并永久污染指标（实测 9 条全是
+        # sensor.fnnas_* 这类每秒都在变的传感器）。
+        hub_states, hub_updates = await state_hub.state_pairs_with_updates()
+        report = record_divergence(compare_state_models(hub_states, store.get_all(), hub_updates))
     except Exception:
         logger.debug("状态模型漂移采样失败（忽略）", exc_info=True)
         return
@@ -322,6 +326,15 @@ async def _sample_state_divergence(app: FastAPI, store: Any) -> None:
         # 只在真有差异时打日志：正常情况（两边都刚灌完同一份数据）应当恒为 0，
         # 每次快照都打一行「0 条差异」会把有用的 WARNING 淹掉。
         logger.warning("状态模型漂移：%s", report.as_dict())
+    elif report.pending_apply_count or report.hub_subset_gap_count:
+        # 两类「预期但需要看趋势」的量：传播窗口内的待应用，以及 Hub 未订阅的实体。
+        # 模块文档说「需要看它时读日志里的字段」，否则这两项只在真差异时才出现，
+        # 等于没有观测入口。debug 级别，默认关闭，开着也只多一行。
+        logger.debug(
+            "状态模型趋势：pendingApply=%d hubSubsetGap=%d（均不计入差异）",
+            report.pending_apply_count,
+            report.hub_subset_gap_count,
+        )
 
 
 async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: Any, sync_filter: Any) -> None:

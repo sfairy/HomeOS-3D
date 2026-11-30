@@ -13,12 +13,14 @@ HTTPS 父页无法内嵌 HTTP 站点（混合内容），由本服务充当同�
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from fastapi import Request
@@ -34,10 +36,12 @@ from ...platform.core.http.embed_proxy_util import (
     build_embed_proxy_prefix,
     build_embed_upstream_url,
     get_embed_upstream_origin,
+    host_is_ip_literal,
     is_embed_rewriteable_content_type,
     is_embed_same_origin_as_request,
     is_frontend_dist_asset_path,
     is_html_content_type,
+    resolves_to_local_machine,
     rewrite_embed_asset_content,
     rewrite_embed_html,
     rewrite_embed_location,
@@ -47,7 +51,7 @@ from ...platform.core.http.embed_proxy_util import (
     url_origin,
     validate_embed_target_url,
 )
-from ...platform.core.http.errors import api_error, not_found
+from ...platform.core.http.errors import api_error, bad_request, not_found
 from ...platform.core.http.frontend_resources import frontend_resource_url
 from ...platform.security.cookies import is_request_secure
 
@@ -100,6 +104,7 @@ class EmbedProxyService:
         frontend_dist_path: Path | None = None,
     ) -> None:
         self._ui_config = ui_config
+        self._settings = settings
         if frontend_dist_path is not None:
             self._frontend_dist_path = Path(frontend_dist_path)
         elif settings is not None:
@@ -124,6 +129,39 @@ class EmbedProxyService:
             return {}
         layout, parse_error = self._ui_config.parse_layout_field(config.get("layout"))
         return {} if parse_error else layout
+
+    async def _guard_loopback_target(self, embed_base: str) -> None:
+        """解析后复检：内嵌目标的主机名不得指向本机。
+
+        配置校验（``validate_embed_target_url``）只能看到**字面量** —— ``127.0.0.1``
+        与 ``localhost`` 被挡，但 ``nas.local`` 放行。而 ``.local`` 的答案是 mDNS 给的，
+        网内任意设备都能伪造：一条记录就能让反代去请求 ``127.0.0.1:8801``（本应用自己）
+        或只监听回环的管理接口，等于绕开整条 SSRF 防护。
+
+        放在请求路径而不是只在保存时校验，是因为「配置时合法、之后被改写」才是
+        DNS 重绑定的实际形态。解析走线程池并带 60 秒缓存，正常页面加载只多一次解析；
+        解析失败（``None``）一律放行 —— 判不了的时候连不上，放行不会扩大攻击面，
+        反而避免 mDNS 抖动把用户锁在「内嵌网页打不开」里。
+        """
+        try:
+            parts = urlsplit(embed_base)
+        except ValueError:
+            return
+        host = (parts.hostname or "").strip().lower()
+        if not host or host_is_ip_literal(host):
+            return
+        default_port = 443 if (parts.scheme or "").lower() == "https" else 80
+        port = parts.port or default_port
+        try:
+            verdict = await asyncio.wait_for(
+                asyncio.to_thread(resolves_to_local_machine, host, port),
+                timeout=2.0,
+            )
+        except (TimeoutError, OSError):
+            return
+        if verdict is True:
+            logger.warning("内嵌反代目标解析到本机，已拒绝：%s", host)
+            bad_request(api_error("EMBED_URL_LOCALHOST"))
 
     def resolve_embed_configured_url(self, embed_id: str) -> EmbedTarget:
         """解析内嵌目标配置 URL（含路径），供反代取 origin 与 base 路径使用。"""
@@ -226,6 +264,16 @@ class EmbedProxyService:
         )
         return HTMLResponse(content=html, status_code=502)
 
+    def _private_cookie_names(self) -> tuple[str, ...]:
+        """部署时可能被改名的会话 / CSRF cookie 名（见 ``config.py`` 的 ``COOKIE_NAME``）。"""
+        settings = getattr(self, "_settings", None)
+        if settings is None:
+            return ()
+        return (
+            str(getattr(settings, "cookie_name", "") or ""),
+            str(getattr(settings, "csrf_cookie_name", "") or ""),
+        )
+
     def filter_request_headers(self, headers: dict[str, Any], embed_base: str, proxy_prefix: str) -> dict[str, str]:
         """过滤转发给上游的请求头（Origin/Referer 还原、Cookie 剥离子集）。"""
         out: dict[str, str] = {}
@@ -237,7 +285,7 @@ class EmbedProxyService:
                 raw = (
                     value if isinstance(value, str) else "; ".join(value) if isinstance(value, (list, tuple)) else None
                 )
-                stripped = strip_homeos_cookies(raw)
+                stripped = strip_homeos_cookies(raw, extra_private=self._private_cookie_names())
                 if stripped:
                     out[key] = stripped
                 continue
@@ -259,6 +307,7 @@ class EmbedProxyService:
     async def proxy(self, embed_id: str, request: Request) -> Response:
         target = self.resolve_embed_configured_url(embed_id)
         embed_base = target.origin
+        await self._guard_loopback_target(embed_base)
         # 配置 URL 的 base 路径（如 /p）；基路径型 SPA 的 basename 据此重定位到反代前缀下
         base_path = target.pathname if target.pathname and target.pathname != "/" else None
         proxy_prefix = build_embed_proxy_prefix(embed_id)

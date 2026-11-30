@@ -111,7 +111,7 @@ function createDefaultLayout(): UILayoutConfig {
     customEmbeds: [],
     embeddedPages: [],
     // 设置锁：默认关闭，PIN 为空
-    settingsLock: { enabled: false, pin: '' },
+    settingsLock: { enabled: false },
     isAfhLocked: true,
     // 安防模式：离家 / 居家 / 夜间 / 撤防，对应 HA alarm_control_panel 的四种状态
     securityModes: [

@@ -692,6 +692,15 @@ def _validate_computer_bindings(ctx: ValidationContext, item: dict, fail) -> Non
     ):
         fail()
     screen_image = item.get("screenImage", "")
+    # 屏幕图有两种历史形状：早期落库的是 ``"user:<32hex>"`` 字符串，编辑器当前写的是
+    # ``{"assetId": "user:<32hex>"}`` 对象（运行时 ``device.ts`` 也按 ``.assetId`` 读）。
+    # 只接受对象时前端每次上传都 422；只接受字符串时运行时读不到。这里归一化落库，
+    # 两种形状都接受，但对象只允许这一个键，避免夹带任意字段。
+    if isinstance(screen_image, dict):
+        if set(screen_image) != {"assetId"}:
+            fail()
+        screen_image = screen_image.get("assetId", "")
+        item["screenImage"] = {"assetId": screen_image}
     if screen_image and (not isinstance(screen_image, str) or ASSET_ID_PATTERN.fullmatch(screen_image) is None):
         fail()
 

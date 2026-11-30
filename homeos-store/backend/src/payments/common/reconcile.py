@@ -540,7 +540,9 @@ def _sweep_channel_orders(
         .where(Order.status == "pending")
         .where(Order.payment_provider.in_(active))
         .where(Order.created_at >= moment - timedelta(hours=RECONCILE_LOOKBACK_HOURS))
-        .order_by(Order.created_at.desc())
+        # 升序：积压超过 limit 时，最老的 pending 才是「最可能已经收款」的那批；
+        # 降序会让它们永远轮不到（每轮都从最新的开始）。
+        .order_by(Order.created_at.asc())
         .limit(limit)
     ).all()
     _collect_pending_sweep_actions(
@@ -558,7 +560,8 @@ def _sweep_channel_orders(
         .where(Order.payment_provider.in_(active))
         .where(Order.channel_closed_at.is_(None))
         .where(Order.created_at >= moment - timedelta(hours=RECONCILE_LOOKBACK_HOURS))
-        .order_by(Order.created_at.desc())
+        # 同上：待关单也按最老优先，避免早该关闭的渠道单长期占用「仍可支付」的窗口。
+        .order_by(Order.created_at.asc())
         .limit(limit)
     ).all()
     _collect_closing_sweep_actions(

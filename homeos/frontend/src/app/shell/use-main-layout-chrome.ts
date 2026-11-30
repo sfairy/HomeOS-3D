@@ -21,6 +21,7 @@ import { useMainLayoutNavMenu } from '@/app/shell/use-main-layout-nav-menu'
 import { useMainLayoutDoorbell } from '@/app/shell/use-main-layout-doorbell'
 import { useMainLayoutWeatherNav } from '@/app/shell/use-main-layout-weather-nav'
 import { hapticAlert } from '@/kernel/ui/haptics'
+import { readSettingsLockStatus } from '@/kernel/settings-lock'
 
 /** 主布局壳层：导航、HA 状态、儿童模式、门铃。聚合各子 composable 的状态与操作。 */
 export function useMainLayoutChrome() {
@@ -65,6 +66,25 @@ export function useMainLayoutChrome() {
 
   /** 设置锁弹窗是否打开 */
   const isSettingsLockOpen = ref(false)
+
+  /**
+   * 启动时对齐设置锁状态（服务端权威）。
+   *
+   * 必须做这一步：「点设置 → 弹 PIN 面板」这条路**不经过路由守卫**（点击在首页发生），
+   * 只认布局里那个可以被改写的 `settingsLock.enabled`。不对齐的话，布局副本说「没锁」
+   * 时点击会直接跳进设置页，然后被守卫弹回首页 —— 弹窗永远不出现，用户只能看到一句
+   * 莫名其妙的提示，没有任何解锁入口。
+   *
+   * 只写内存与布局副本（不置 dirty）：服务端就是真相，没有"待保存的改动"。
+   */
+  void readSettingsLockStatus()
+    .then((status) => {
+      if (!status) return
+      if (!layoutStore.layoutConfig.settingsLock) layoutStore.layoutConfig.settingsLock = { enabled: status.enabled }
+      else layoutStore.layoutConfig.settingsLock.enabled = status.enabled
+      if (status.enabled && status.unlocked) chrome.isSettingsUnlocked = true
+    })
+    .catch(() => undefined)
   /** 待跳转路径（设置锁验证通过后跳转） */
   const pendingRedirectPath = ref<string | null>(null)
   let clickCount = 0

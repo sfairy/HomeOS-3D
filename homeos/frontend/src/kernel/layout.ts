@@ -615,6 +615,7 @@ export function resolveEmbedIframeSrc(
   embedId: string,
   urlString: string,
   currentLocation: LocationLike = window.location,
+  embedOrigin: string = '',
 ): string {
   const trimmed = urlString?.trim()
 
@@ -638,6 +639,13 @@ export function resolveEmbedIframeSrc(
       /* 解析失败回退根路径 */
     }
 
+    // 配置了独立源（HOMEOS_EMBED_ORIGIN）就指到它：iframe 与主应用**不同源**，
+    // 第三方页面拿不到 parent.document / 本域 Cookie，也就不必再牺牲它自己的登录态。
+    // 未配置时保持同源反代路径（由服务端 CSP `sandbox` 强制 opaque origin 兜底）。
+    const base = String(embedOrigin || '')
+      .trim()
+      .replace(/\/+$/, '')
+    if (base) return `${base}/api/v1/embed-proxy/${encodeURIComponent(embedId)}${suffix}`
     return `/api/v1/embed-proxy/${encodeURIComponent(embedId)}${suffix}`
   }
 

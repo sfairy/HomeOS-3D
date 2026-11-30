@@ -162,18 +162,34 @@ ShortLivedLicensedViewer = Annotated[ViewerPrincipal, Depends(licensed_short_liv
 def require_viewer_project(viewer: ViewerPrincipal, project_id: str) -> None:
     """校验查看者是否能访问指定仪表盘。
 
-    配对码机制移除后查看者恒为登录会话（总览与展示同源），可访问任意仪表盘，
-    因此这里不做限制；保留函数以维持调用点不变。
+    当前模型是单账号：所有登录会话都是管理员，可访问全部仪表盘 —— 因此这里不做
+    「项目归属」收敛（也就没有可比的 owner 维度）。但**必须拒绝空 project_id**：
+    下游的控制分支用「有没有 projectId」决定是否做绑定校验（``api.py`` 的
+    ``_control_environment_device`` 等），空串会让绑定校验整段被跳过，
+    于是任意灯/开关都能借 3D 控制入口下发。
+
+    将来若给 ``ProjectDraft`` 增加 owner，在这里按 owner 判定即可，调用点不用改。
     """
-    return
+    del viewer
+    if not str(project_id or "").strip():
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={
+                "code": "PROJECT_ID_REQUIRED",
+                "message": "缺少仪表盘标识，无法校验控件绑定。",
+            },
+        )
 
 
 def viewer_entity_ids(database: DatabaseSession, viewer: ViewerPrincipal) -> set[str] | None:
-    """返回当前查看者可见的实体白名单。
+    """SQL 侧的实体白名单；``None`` 表示不加 ``IN`` 过滤。
 
-    返回 ``None`` 表示不限制：登录会话与编辑器同权限，实体不做收敛。
-    保留函数以维持 HA 侧调用点不变。
+    这里**刻意**不直接用 ``restrictions``：那是**前缀**列表（``light.`` / ``switch.foo``），
+    而调用方拿它拼 ``HAEntity.entity_id.in_(...)``，前缀会被当精确值匹配，结果一条都不命中。
+    逐实体的前缀判定由 :func:`require_viewer_entity` 负责（它走 ``is_entity_allowed``），
+    两条路径分工不同，不能互相替代。
     """
+    del database, viewer
     return None
 
 
@@ -184,8 +200,11 @@ def viewer_user_asset_ids(
 ) -> set[str] | None:
     """返回当前查看者可见的用户素材白名单；``None`` 表示不限制。
 
-    登录会话与编辑器同权限，素材不做收敛；保留函数以维持资产侧调用点不变。
+    素材与实体是**两个**隔离维度：实体白名单（``restrictions``）描述的是 ``domain.object_id``，
+    拿来比 ``user:<hex>`` 会全量误判。当前没有「按素材归属收敛」的需求，故不限制；
+    这一点是显式决策，不是未实现的占位。
     """
+    del database, viewer, prefixes
     return None
 
 

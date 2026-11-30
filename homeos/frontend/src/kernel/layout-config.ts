@@ -171,7 +171,7 @@ export interface UILayoutConfig {
   awaySimulationLightPool: string[] // 离家模拟灯光池
   customEmbeds: CustomEmbed[] // 自定义嵌入页面列表
   embeddedPages: unknown[] // 嵌入页面列表
-  settingsLock: { enabled: boolean; pin: string } // 设置锁定（启用与否 + PIN 码）
+  settingsLock: { enabled: boolean } // 设置锁定开关（PIN 存后端，不再随布局流转）
   isAfhLocked: boolean // 是否锁定 AFH
   securityModes: SecurityMode[] // 安防模式列表
   securityModeLinks: Record<string, string> // 安防模式链接映射

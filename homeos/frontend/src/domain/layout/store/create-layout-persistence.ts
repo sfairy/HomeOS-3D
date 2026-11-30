@@ -347,9 +347,9 @@ export function createLayoutPersistence({
       ),
       settingsLock: layout.settingsLock
         ? {
-            ...(layout.settingsLock as object),
+            // PIN 已改为后端存储（argon2 哈希）：历史布局里的明文 pin 在保存时被丢弃，
+            // 只保留开关。读到旧布局不会再泄露 PIN，也不会把占位符回写进库。
             enabled: (layout.settingsLock as { enabled?: boolean }).enabled ?? false,
-            pin: (layout.settingsLock as { pin?: string }).pin ?? '',
           }
         : { ...getDefaultLayout().settingsLock },
       wholeHomeOff: normalizeWholeHomeOff({

@@ -173,6 +173,10 @@ export function diffDocumentPatches(beforeDocument: any, afterDocument: any): Do
     const beforeFloor = beforeFloors.get(floorId)
     const afterFloor = afterFloors.get(floorId)
     if (!beforeFloor || !afterFloor) continue // 楼层增删不在本轮历史范围内
+    // 引用相同 ⇒ 内容必然相同（同一份不可变快照被两侧共享）。
+    // 增量路径（``replaceScene`` 只换受影响楼层）会让绝大多数楼层命中这条，
+    // 省掉逐键 compareKey —— 那是这次 diff 里最贵的部分（每键一次稳定序列化）。
+    if (beforeFloor === afterFloor || beforeFloor.scene === afterFloor.scene) continue
     patches.push(...diffFloorScenePatches(floorId, beforeFloor.scene, afterFloor.scene))
   }
   if (patches.length === 0) return null

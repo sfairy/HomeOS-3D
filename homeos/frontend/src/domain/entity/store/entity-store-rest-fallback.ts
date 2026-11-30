@@ -111,6 +111,12 @@ export function createEntityRestFallbackHelpers(deps: EntityRestFallbackDeps) {
         since: deps.socketTrack.lastSocketEventAt || Date.now() - 60_000,
         lastEventId: deps.socketTrack.lastEventId || 0,
       })
+      // 截断（游标来自上一个进程 / 环形缓冲已淘汰）：增量必然有洞，只能整包重拉。
+      // 此前无论拿到什么都 `return true`，于是「空结果」被当成已对齐 —— 墙屏永久陈旧。
+      if ((data as { truncated?: boolean } | undefined)?.truncated) {
+        deps.logger.warn('REST 增量的游标不可信（已截断），回退整包快照')
+        return false
+      }
       const list = (data?.entities || []) as HaEntityState[]
       if (list.length) {
         for (let i = 0; i < list.length; i++) {

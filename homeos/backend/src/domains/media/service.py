@@ -682,6 +682,12 @@ def _extract_items(payload: Any) -> list[dict[str, Any]]:
 
 
 def _parse_time(raw: Any) -> datetime:
+    """解析 MoviePilot 的时间戳，统一成 **naive UTC**（库列是无时区的）。
+
+    关键在 ``astimezone(UTC)``：此前对带偏移的输入直接 ``replace(tzinfo=None)``，
+    于是 ``2026-01-01T10:00+08:00`` 被当成 ``10:00 UTC`` 存下 —— 东八区家庭
+    「入库 2 分钟后通知」实际会晚 8 小时（既延迟通知，也让 180 天清理边界偏移）。
+    """
     text = _text(raw)
     if not text:
         return datetime.now(UTC).replace(tzinfo=None)
@@ -690,7 +696,10 @@ def _parse_time(raw: Any) -> datetime:
     except (ValueError, TypeError) as exc:  # fmt: skip
         logger.debug("无法解析入库时间戳 %r: %s", raw, exc)
         return datetime.now(UTC).replace(tzinfo=None)
-    return parsed.replace(tzinfo=None) if parsed.tzinfo else parsed
+    if parsed.tzinfo is None:
+        # 无时区的按 UTC 解释：与库列语义一致，也避免按服务器本地时区抖动。
+        return parsed
+    return parsed.astimezone(UTC).replace(tzinfo=None)
 
 
 def _resolve_poster(item: dict[str, Any], mp_url: str) -> str | None:

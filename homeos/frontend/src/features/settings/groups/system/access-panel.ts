@@ -1,11 +1,16 @@
 /**
  * 设置 → 访问控制面板逻辑：设置锁（PIN）读写、PIN 清洗与强度评估、启用校验。
- * 直接读写 layoutStore.layoutConfig.settingsLock，随侧栏全局「保存全部」持久化
- * （与原 homeos 行为一致），不落任何后端接口。
+ *
+ * PIN **不落布局**：布局会随接口响应、导出包、备份流转，明文 PIN 等于公开。
+ * 现在只把 `enabled` 写进布局（供路由守卫使用），PIN 由后端 `/settings-lock/pin`
+ * 存 argon2 哈希，判定也在后端（`/settings-lock/verify`）。前端这里只持有一个
+ * 本地输入缓冲，提交后立即清空。
  */
 import { computed, ref } from 'vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { apiPut } from '@/kernel/http/client'
+import { invalidateSettingsLockStatus, rememberSettingsLockStatus } from '@/kernel/settings-lock'
 
 /** PIN 允许的最小长度（与设置锁弹窗 / 后端口径一致） */
 const PIN_MIN_LENGTH = 4
@@ -34,8 +39,8 @@ export function useAccessPanel() {
 
   /** 设置锁是否启用 */
   const lockEnabled = computed(() => !!layoutStore.layoutConfig.settingsLock?.enabled)
-  /** 当前 PIN（字符串形式，缺失回落到空串） */
-  const pinValue = computed(() => String(layoutStore.layoutConfig.settingsLock?.pin || ''))
+  /** 当前输入的 PIN（仅本地缓冲，绝不写进布局） */
+  const pinValue = ref('')
   /** 当前 PIN 长度 */
   const pinLength = computed(() => pinValue.value.length)
 
@@ -84,20 +89,49 @@ export function useAccessPanel() {
   /** 确保 settingsLock 存在（持久化配置可能缺该字段） */
   function ensureLock() {
     if (!layoutStore.layoutConfig.settingsLock) {
-      layoutStore.layoutConfig.settingsLock = { enabled: false, pin: '' }
+      layoutStore.layoutConfig.settingsLock = { enabled: false }
     }
     return layoutStore.layoutConfig.settingsLock
   }
 
-  /** 切换设置锁；开启前要求 PIN 合法，避免「启用即无人可解锁」 */
-  function toggleSettingsLock() {
+  /**
+   * 切换设置锁；开启前要求 PIN 合法，避免「启用即无人可解锁」。
+   *
+   * 顺序：先 `PUT /settings-lock/pin` 落哈希，再 `PUT /settings-lock/enabled`。
+   * 后端失败时回滚本地开关并提示 —— 否则界面显示"已开启"但服务端没有 PIN，
+   * 下次进设置会被锁在门外（或反之，看起来锁着实际没锁）。
+   */
+  async function toggleSettingsLock() {
     const lock = ensureLock()
-    if (!lock.enabled && !canEnableLock.value) {
+    const next = !lock.enabled
+    if (next && !canEnableLock.value) {
       chrome.notify('请先设置 4–6 位访问 PIN 再开启设置锁', 'warning')
       return
     }
-    lock.enabled = !lock.enabled
-    layoutStore.layoutDirty = true
+    const pin = pinValue.value
+    try {
+      if (next) {
+        await apiPut('/settings-lock/pin', { pin })
+      }
+      await apiPut('/settings-lock/enabled', { enabled: next })
+      lock.enabled = next
+      layoutStore.layoutDirty = true
+      pinValue.value = ''
+      if (next) {
+        // 开启后必须**当场**换一张解锁凭证：用户刚刚亲手输入了 PIN，证明他知道它。
+        // 不签的话，他接下来在这个页面点任何「保存」都会被自己的锁 401 打回
+        // （后端门禁只看凭证，不看「你刚设置过 PIN」）。
+        await layoutStore.unlockSettings(pin)
+      } else {
+        // 关闭：清缓存，让下次导航回源确认。
+        rememberSettingsLockStatus({ enabled: false, unlocked: true })
+        invalidateSettingsLockStatus()
+      }
+    } catch (error: unknown) {
+      const detail = (error as { response?: { data?: { detail?: { message?: string } } } })?.response?.data?.detail
+      const message = detail?.message || (error instanceof Error ? error.message : '')
+      chrome.notify(message || '设置锁保存失败', 'error')
+    }
   }
 
   /**
@@ -110,12 +144,9 @@ export function useAccessPanel() {
     const val = String(el?.value || '')
       .replace(/\D/g, '')
       .slice(0, PIN_MAX_LENGTH)
-    const lock = ensureLock()
-    if (lock.pin !== val) {
-      lock.pin = val
-      layoutStore.layoutDirty = true
-    }
-    // 用户输入含非法字符时，DOM 与 store 会不一致，此处强制回写
+    // 只写本地缓冲：PIN 提交走 `/settings-lock/pin`，不进布局也不触发保存角标。
+    pinValue.value = val
+    // 用户输入含非法字符时，DOM 与 ref 会不一致，此处强制回写
     if (el && el.value !== val) el.value = val
   }
 

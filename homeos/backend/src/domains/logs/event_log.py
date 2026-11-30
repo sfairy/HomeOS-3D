@@ -142,6 +142,9 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         #: 不增，``/events/reports/compare?metric=energy`` 恒为 0。这里把「记账」与
         #: 「显示」拆成两个缓冲：显示过滤挡不住的，记账照样进行。
         self._energy_buffer: list[dict[str, Any]] = []
+        #: 能耗旁路的批内去重键。显示行有唯一索引兜底，能耗侧是 ``+=`` 累加 ——
+        #: 上游重复投递（对账撞窗口、集成重连补发）会**永久多计**，必须自己拦。
+        self._energy_seen: set[tuple[str, Any, Any]] = set()
         self._flush_timer: asyncio.TimerHandle | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._dropped_events = 0
@@ -282,12 +285,19 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         old_serialized, new_serialized = serialize_event_log_states(event, "compact")
         if old_serialized is None and new_serialized is None:
             return
+        # 与显示行同一去重键：同批里同一实体的同一时刻同一状态只记一次。
+        created_at = _resolve_event_occurred_at(event)
+        dedupe_key = (entity_id, created_at, json.dumps(new_serialized, sort_keys=True, default=str))
+        if dedupe_key in self._energy_seen:
+            logger.debug("能耗旁路：批内重复读数已跳过 %s", entity_id)
+            return
+        self._energy_seen.add(dedupe_key)
         self._energy_buffer.append(
             {
                 "entity_id": entity_id,
                 "old_state": old_serialized,
                 "new_state": new_serialized,
-                "created_at": _resolve_event_occurred_at(event),
+                "created_at": created_at,
             }
         )
         # 上界与显示缓冲同量级：能量表读数抖动不会无限堆积（超限丢最旧的，
@@ -598,6 +608,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
             self._clear_epoch += 1
             self._buffer = []
             self._energy_buffer = []
+            self._energy_seen = set()
             if self._flush_timer is not None:
                 self._flush_timer.cancel()
                 self._flush_timer = None

@@ -559,7 +559,15 @@ class UiConfigService:
         profiles = self.list_profiles()
         return {"count": len(profiles), "profiles": profiles}
 
-    def export_all_configs(self) -> list[dict[str, Any]]:
+    def export_all_configs(self, *, mask_secrets: bool = True) -> list[dict[str, Any]]:
+        """导出全部方案配置。
+
+        默认脱敏：这是任何登录会话都能调用的「备份全部配置」入口，未脱敏等于一次性
+        送出所有方案的 agent ``apiKey`` / SMTP 密码 / VAPID 私钥 / 企微密钥 / 媒体令牌。
+        ``get_config`` 与保存响应都走 ``mask_layout``，这里必须同一口径。
+
+        需要含密钥的备份请用独立端点（要求管理员 + 密码复核），不要放宽这里。
+        """
         with self._session_factory() as session:
             # 导出是「备份全部配置」的语义：limit 会让备份悄悄丢掉第 101 个 profile 之后的全部
             # 内容，而备份文件看上去是完整的（恢复时才发现少了一半）。
@@ -570,7 +578,14 @@ class UiConfigService:
                 .scalars()
                 .all()
             )
-            return [self._record(config) for config in rows]
+            records = [self._record(config) for config in rows]
+        if not mask_secrets:
+            return records
+        for record in records:
+            layout = record.get("layout")
+            if isinstance(layout, dict):
+                record["layout"] = mask_layout(layout)
+        return records
 
     async def import_all_configs_validated(self, body: dict[str, Any]) -> dict[str, Any]:
         configs = (body or {}).get("configs")

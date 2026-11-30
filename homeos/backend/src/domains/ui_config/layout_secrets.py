@@ -37,6 +37,14 @@ _SECRET_PATHS: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = (
 )
 
 
+#: 与 ``app_config.mask.CLEAR_SECRET_SENTINEL`` 同值：显式清空已保存的密钥。
+#:
+#: 空串在这里等于「沿用旧值」（见 :func:`_is_sensitive_value_skippable`），
+#: 所以用户无法用空值删除 agent ``apiKey`` / SMTP 密码 / VAPID 私钥 ——
+#: 只有媒体令牌有 ``clearTokens`` 这一条专用通道。
+CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"
+
+
 def _is_sensitive_value_skippable(value: Any) -> bool:
     if value is None:
         return True
@@ -163,9 +171,19 @@ def _carry_over_missing_secrets(merged: dict[str, Any], existing: dict[str, Any]
 
 
 def _merge_secret_keys(target: dict[str, Any], saved: dict[str, Any] | None, keys: tuple[str, ...]) -> None:
-    """占位符 / 空值回填库中真值，仍无真值的占位符清成空串。"""
+    """占位符 / 空值回填库中真值，仍无真值的占位符清成空串。
+
+    ``__HOMEOS_CLEAR__`` 表示**显式清空**：直接置空串，跳过回填。
+    """
+    cleared = {key for key in keys if target.get(key) == CLEAR_SECRET_SENTINEL}
+    for key in keys:
+        if key in cleared:
+            target[key] = ""
     if saved is not None:
         for key in keys:
+            # 显式清空的键不能回填：否则「清空」会变成「沿用旧值」。
+            if key in cleared:
+                continue
             if _is_sensitive_value_skippable(target.get(key)) and saved.get(key):
                 target[key] = saved[key]
     _scrub_unresolved_masks(target, keys)

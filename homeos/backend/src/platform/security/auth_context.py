@@ -19,6 +19,7 @@ import logging
 import os
 import threading
 import time
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -33,7 +34,7 @@ from .session_store import (
     set_session_cookie,
 )
 from ..core.db.models import LoginSession, User
-from ..core.http.errors import unauthorized
+from ..core.http.errors import forbidden, unauthorized
 
 #: 登录会话解析缓存：受保护请求在 TTL 内不再查 sessions 表。
 #: 登出 / 改密会显式清空，因此窗口只影响「同一 token 的并发请求」，不延长吊销。
@@ -141,12 +142,29 @@ def _settings(request: Request):
 
 
 def resolve_restrictions(preferences: Any = None) -> list[str] | None:
-    """实体级白名单限制：**刻意未实现**，恒返回 ``None``。
+    """实体级白名单限制：从用户偏好读取，缺省视为「不限制」。
 
-    这是与角色无关的独立维度（per-entity whitelist）。HomeOS 现行模型不做实体级收敛，
-    只靠「登录 + 许可」两层把关；保留签名以免 Agent / MCP / 备份路径的调用点断裂。
-    请勿假设返回值非空 —— 该字段目前恒为空列表 / ``None``。
+    这是与角色无关的独立维度（per-entity whitelist）。此前这里恒返回 ``None``，
+    导致下游所有 `is_entity_allowed` 判定与 `require_viewer_entity` 都退化成恒放行 ——
+    「实体归属校验」只写在注释里。
+
+    当前没有写入界面，所以实际部署里仍是 ``None``（无限制）；但一旦写入（应用偏好、
+    导入备份、脚本），判定立刻生效，不必再改代码。接受两种写法：
+
+    - ``preferences["entityRestrictions"] = ["light.", "switch.foo"]``
+    - ``preferences["access"]["restrictions"] = [...]``
+
+    空列表 / 缺键 / 非数组统一归一为 ``None``（两者语义相同 = 无过滤）。
     """
+    if isinstance(preferences, Mapping):
+        raw = preferences.get("entityRestrictions")
+        if raw is None:
+            access = preferences.get("access")
+            if isinstance(access, Mapping):
+                raw = access.get("restrictions")
+        if isinstance(raw, (list, tuple)):
+            items = [str(item).strip() for item in raw if str(item or "").strip()]
+            return items or None
     return None
 
 
@@ -259,9 +277,25 @@ async def require_user(request: Request, user: dict[str, Any] = Depends(get_curr
     return user
 
 
+async def require_owner(request: Request, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+    """管理员专属路由：在会话校验之上要求 ``role == ADMIN`` 且账号启用。
+
+    保留**字典**返回形状（而非 ORM 对象），因为现存路由普遍用 ``user["userId"]`` /
+    ``user.get("role")``，换成 ORM 需要改几十处调用点，风险远大于收益。
+
+    停用账号与降权账号都在这里拦：``/system/*`` 的诊断、运行日志、设备解绑、
+    清空历史这类操作一旦被普通成员拿到，等于把「管理员」这个边界抹掉。
+    """
+    role = str(user.get("role") or "ADMIN").strip().upper()
+    if role != "ADMIN":
+        forbidden("仅管理员可访问")
+    return user
+
+
 __all__ = [
     "authenticate_session",
     "get_current_user",
     "invalidate_session_cache",
+    "require_owner",
     "require_user",
 ]

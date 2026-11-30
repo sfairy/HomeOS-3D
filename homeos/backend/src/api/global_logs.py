@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response, status
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from ..dependencies import CurrentUser, CurrentViewer, DatabaseSession, authenticated_viewer
+from ..dependencies import CurrentUser, CurrentViewer, DatabaseSession, OwnerOnlyUser, authenticated_viewer
 from ..domains.logs.global_log import event_context, format_log_context, safe_context
 from ..platform.core.http.frontend_resources import read_resource_revision
 from ..platform.core.runtime.client_metrics import record_client_metric
@@ -345,7 +345,8 @@ def create_public_client_metric(payload: ClientMetricSample, request: Request) -
 
 
 @router.delete('', status_code=status.HTTP_204_NO_CONTENT)
-def clear_global_logs(request: Request, user: CurrentUser) -> Response:
+def clear_global_logs(request: Request, user: OwnerOnlyUser) -> Response:
+    """清空全局日志。仅管理员：等于销毁审计证据。"""
     request.app.state.global_log.clear()
     request.app.state.global_log.append('info', '系统后台', '系统', f'全局日志已由 {user.username} 清空')
     return Response(status_code=status.HTTP_204_NO_CONTENT)

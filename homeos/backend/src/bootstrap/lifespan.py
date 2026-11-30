@@ -88,6 +88,7 @@ from ..domains.ui_config import UiConfigService
 from ..platform.core.db import schema
 from ..platform.core.db.database import Database
 from ..platform.core.db.log_database import LogDatabase
+from ..platform.core.http.embed_proxy_util import embed_origin_problem
 from ..platform.core.http.resource_publication import recover_resource_publications
 from ..platform.core.runtime.config_events import subscribe as subscribe_config_updates
 from ..platform.core.runtime.distributed_lock import DistributedLockService
@@ -387,7 +388,20 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
         app_config,
         jobs=app.state.jobs,
         log_session_factory=app.state.log_database.session_factory,
+        # 装饰模型墓碑：`remove()` 只改名不删除，好让「删了但草稿还没保存」的场景能给出
+        # 可操作提示。但墓碑既不计入配额也不出现在任何列表里，不回收就是无界增长
+        # （单模型最多 12 MiB），而设备常年不重启 —— 挂到保留清理的周期上。
+        maintenance_hooks=(app.state.studio_models.purge_retired,),
     )
+    # 内嵌独立源配置自洽性：配错不会抛异常，只会让内嵌页白屏（见 embed_origin_problem）。
+    if app_settings.embed_origin:
+        _embed_problem = embed_origin_problem(
+            app_settings.embed_origin, app_settings.cookie_domain, app_settings.cookie_name
+        )
+        if _embed_problem:
+            logger.warning("内嵌独立源配置有问题：%s", _embed_problem)
+            app.state.global_log.append("warning", "系统后台", "配置", _embed_problem)
+
     database_retention.start()
     await database_retention.start_schedule()
     app.state.database_retention = database_retention
@@ -1061,6 +1075,14 @@ def _build_agent_automation(
         event_bus=startup.security_bus,
         log_session_factory=app.state.log_database.session_factory,
     )
+    # ``eventLogSkipSensorTimeline`` 的消费者：此前该配置只有默认值与设置页开关，
+    # 勾了不生效。注入 ``ops`` 读取器后才真正控制「sensor 域是否写入设备时序」。
+    agent_timeline.set_ops_provider(lambda: app.state.app_config.get("ops"))
+    # 推送时间戳改用家庭时区：此前写死 Asia/Shanghai，非东八区部署的推送正文时间
+    # 与通知中心 / 事件日志 / 报表全部对不上。用 provider 形式，配置热更新自动生效。
+    from ..domains.notification.push_time import configure_default_timezone_provider
+
+    configure_default_timezone_provider(app.state.app_config.get_home_timezone)
     agent_timeline.bind_events()
     app.state.agent_timeline = agent_timeline
 

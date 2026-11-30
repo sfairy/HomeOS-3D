@@ -216,7 +216,9 @@ def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, l
                 select(Order.id)
                 .where(Order.status == "fulfillment_failed")
                 .where(Order.fulfillment_attempts < MAX_FULFILLMENT_RETRIES)
-                .where(Order.created_at >= moment - timedelta(hours=FULFILLMENT_RETRY_LOOKBACK_HOURS))
+                # 用 paid_at 而不是 created_at：下单早、支付晚的订单（用户挂机半小时再扫码）
+                # 会被 created_at 的窗口排除在重试之外，「钱收了没发码」就永远补不上。
+                .where(Order.paid_at >= moment - timedelta(hours=FULFILLMENT_RETRY_LOOKBACK_HOURS))
                 .order_by(Order.paid_at.asc())
                 .limit(max(1, int(limit)))
             )

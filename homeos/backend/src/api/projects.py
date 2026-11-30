@@ -461,7 +461,10 @@ def _collect_removed_popup_ids(document_value: dict, stored_global_popups: list,
         for popup in stored_global_popups
         if isinstance(popup, dict) and isinstance((popup_id := popup.get("id")), str)
     }
-    return submitted_popup_ids - stored_popup_ids
+    # 注意方向：dirty 时 ``document.customPopups`` 是**全量新列表**，所以
+    # 「被移除」= 库里有的 − 本次提交的。写反的话，**新增**的弹窗会被当成被删，
+    # 于是它自己的引用被改写成 ``type: 'none'``，其它仪表盘的引用也被一起清掉。
+    return stored_popup_ids - submitted_popup_ids
 
 
 def _write_global_popups(

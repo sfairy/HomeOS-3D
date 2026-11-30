@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from .command_proxy_auth import is_dangerous_ha_control
+from .outcome import outcome_from_envelope
 from .verification import describe_service_verification
 from ..license import features as feature_codes
 from ...platform.core.db.json_field import object_field
@@ -55,9 +56,43 @@ _ENTITY_LOCK_MAX_ENTRIES = 512
 _OFFLINE_MAX_ENTRIES = 200
 _OFFLINE_TTL_SECONDS = 600.0
 _OFFLINE_REPLAY_DOMAINS = frozenset({"light", "switch", "fan", "cover", "climate", "media_player", "humidifier"})
+#: 需要**服务端隐式幂等**的服务：相对动作没有绝对目标态，客户端连点 / 重试
+#: 会让设备反向（``toggle`` 两次等于没变，``next_track`` 跳两首）。
+#:
+#: 这些服务的请求方常常不带 ``idempotency_key``（3D 面板、语音、MCP 都可能不带），
+#: 于是服务端完全没有去重。这里按「实体 + 服务 + 3 秒窗口」合成一个隐式键：
+#: 3 秒内的重复请求复用首次结果，超过 3 秒视为用户的新意图。
+#: 与 HA 侧的「toggle 绝不重试」保护对齐 —— 两侧对「同一次点击」的口径必须一致。
+_IMPLICIT_IDEMPOTENCY_SERVICES = frozenset(
+    {
+        "toggle",
+        "media_play_pause",
+        "media_stop",
+        "media_next_track",
+        "media_previous_track",
+        "volume_up",
+        "volume_down",
+    }
+)
+#: 隐式幂等窗口（秒）。
+_IMPLICIT_IDEMPOTENCY_WINDOW_SECONDS = 3
+
 #: 即使域在可重放名单里，这些 service 也不排队（非幂等 / 有一次性副作用）。
+#:
+#: 相对动作（暂停 / 停止 / 音量增减）必须排除：断连期间按下的「暂停」在重连后重放，
+#: 作用的是**那时的**播放状态，用户看到的是一首歌被莫名暂停。
 _OFFLINE_REPLAY_EXCLUDED_SERVICES = frozenset(
-    {"toggle", "media_next_track", "media_previous_track", "play_media", "set_playlist"}
+    {
+        "toggle",
+        "media_next_track",
+        "media_previous_track",
+        "play_media",
+        "set_playlist",
+        "media_play_pause",
+        "media_stop",
+        "volume_up",
+        "volume_down",
+    }
 )
 
 
@@ -269,7 +304,7 @@ class CommandProxyService:
                 # 重新下发，必须绕开幂等缓存（按实体去重的队列已保证不会重复补发）。
                 replay_dto = dict(dto)
                 replay_dto.pop("idempotency_key", None)
-                await self.call_service(replay_dto, policy="agent")
+                envelope = await self.call_service(replay_dto, policy="agent")
             except BusinessException as exc:
                 if exc.error_code is ErrorCode.SERVICE_UNAVAILABLE:
                     # HA 又断了：停止本轮，剩余条目等下次重连。
@@ -283,6 +318,12 @@ class CommandProxyService:
                 logger.warning("补发失败，丢弃该条：%s", entity_id, exc_info=True)
                 self._offline_queue.pop(entity_id, None)
                 continue
+            # 关键：内层 ``call_service`` 在 HA 再次掉线时**不抛异常**，而是返回
+            # ``queued=True`` 的「已排队」结果（重新入队）。若这里无条件出队，
+            # 这条命令既不在队列也没下发 —— HA 抖动一次就整队静默丢失。
+            if outcome_from_envelope(envelope).queued:
+                logger.info("补发中断（HA 再次不可用），剩余 %s 条待下发", len(self._offline_queue))
+                break
             self._offline_queue.pop(entity_id, None)
             replayed += 1
         if replayed:
@@ -328,6 +369,20 @@ class CommandProxyService:
     def _idempotency_ttl_ms(self) -> float:
         return self._idempotency_ttl_cache
 
+    def _idempotency_cleanup_ms(self) -> float:
+        """剪枝间隔：``commandProxy.idempotencyCleanupIntervalMs``。
+
+        这个配置项此前只有默认值和校验，运行时完全不读（剪枝写死 1 秒）——
+        用户在设置页把它调大/调小都不生效。
+        """
+        try:
+            raw = self._config().get("idempotencyCleanupIntervalMs")
+            value = float(raw)
+        except (TypeError, ValueError):  # fmt: skip
+            return 60_000.0
+        # 下限 1 秒：设成 0 等于每请求都整表重建一次字典。
+        return max(1000.0, value)
+
     async def refresh_idempotency_ttl(self) -> None:
         """从配置刷新幂等 TTL（在**线程池**里读库，绝不占事件循环）。"""
         try:
@@ -345,7 +400,9 @@ class CommandProxyService:
         if not self._idempotency:
             return
         # 纯内存判定：这里不读配置、不开数据库会话（见 ``_idempotency_ttl_ms``）。
-        if len(self._idempotency) < _IDEMPOTENCY_MAX_ENTRIES and (now - self._idempotency_pruned_at < 1000.0):
+        if len(self._idempotency) < _IDEMPOTENCY_MAX_ENTRIES and (
+            now - self._idempotency_pruned_at < self._idempotency_cleanup_ms() / 1000.0
+        ):
             return
         request_ttl = self._idempotency_ttl_ms()
         result_ttl = max(request_ttl, float(_IDEMPOTENCY_RESULT_TTL_MS))
@@ -469,6 +526,10 @@ class CommandProxyService:
         domain = str(dto.get("domain") or "")
         service = str(dto.get("service") or "")
         entity_id = str(dto.get("entity_id") or "")
+        if not idempotency_key and service in _IMPLICIT_IDEMPOTENCY_SERVICES:
+            # 相对动作：按 3 秒窗口合成隐式键（见常量注释）。
+            bucket = int(time.monotonic() // _IMPLICIT_IDEMPOTENCY_WINDOW_SECONDS)
+            idempotency_key = f"implicit:{entity_id}:{domain}:{service}:{bucket}"
         scope = (
             _idempotency_scope(
                 entity_id,
@@ -561,6 +622,13 @@ class CommandProxyService:
                 raise BusinessException(ErrorCode.SERVICE_UNAVAILABLE, api_error("HA_NOT_CONNECTED")) from exc
             logger.error("[命令错误] %s.%s → %s 失败: %s", domain, service, entity_id, message)
             raise BusinessException(ErrorCode.EXTERNAL_ERROR, api_error("PROXY_HA_SERVICE_FAILED", message)) from exc
+        except BaseException:
+            # ``CancelledError`` 是 BaseException，不会被上面的 ``except Exception`` 接住。
+            # 客户端断开后条目会停在 inflight（最长 180s），期间同 key 的重试全部返回
+            # pending 且**从未下发** —— 必须在这里释放。
+            if scope:
+                self._finish_idempotency(scope, None)
+            raise
 
     async def test_ha_connection(self, url: str, token: str) -> dict[str, Any]:
         return await self._connector.test_ha_connection(url, token)

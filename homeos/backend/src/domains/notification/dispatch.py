@@ -95,6 +95,21 @@ def _fallback_id() -> str:
     return f"{int(time.time() * 1000)}_{suffix}"
 
 
+def _single_target_user(value: Any) -> str | None:
+    """``targetUserIds`` 只有一个用户时返回它；多用户/空值时返回 ``None``（全屋可见）。
+
+    多用户通知没有「一个人一条」的语义 —— 站内条目是共享的，落单用户会让另一个收件人
+    看不到这条提醒。多用户仍按 WebPush 各自推送。
+    """
+    if isinstance(value, str):
+        text = value.strip()
+        return text or None
+    if isinstance(value, (list, tuple)):
+        items = [str(item).strip() for item in value if str(item or "").strip()]
+        return items[0] if len(items) == 1 else None
+    return None
+
+
 class NotificationDispatchHelper:
     def __init__(
         self,
@@ -176,6 +191,9 @@ class NotificationDispatchHelper:
                 "channels": channels,
                 "persistedChannels": persisted_channels,
                 "actionPrompt": action_prompt,
+                # 收件人：``targetUserIds`` 只有一个时落在实体行上（站内列表按它过滤）；
+                # 多个/缺失时为 NULL（全屋可见）。
+                "targetUserId": _single_target_user(opts.get("targetUserIds")),
                 "deferred": deferred,
                 "opts": opts,
             }
@@ -232,7 +250,20 @@ class NotificationDispatchHelper:
         key = str(opts.get("voiceKey") or "") or voice_alert_key(source, level)
         if key is None or not rules.get(key, False):
             return
-        await self._event_bus.emit("tts.speak", {"message": message, "source": source})
+        # 自定义播报文案：``voice.ttsAlertTemplates[key]`` 此前**完全没有消费者** ——
+        # 设置页可以逐项编辑，播报出来却永远是默认文案。模板里可用 ``{{message}}``
+        # 引用原文案，其余变量按空串替换（与 ``apply_alert_template`` 同口径）。
+        templates = voice.get("ttsAlertTemplates") if isinstance(voice, dict) else None
+        spoken = message
+        if isinstance(templates, dict):
+            template = templates.get(key)
+            if isinstance(template, str) and template.strip():
+                from ..awareness.voice_alerts import apply_alert_template
+
+                rendered = apply_alert_template(template, {"message": message, "source": source})
+                if rendered:
+                    spoken = rendered
+        await self._event_bus.emit("tts.speak", {"message": spoken, "source": source})
 
     async def _build_notification(self, meta: dict[str, Any]) -> dict[str, Any] | None:
         """组装通知 payload（入库 / ephemeral / 门铃 / 提示音 / 免打扰标记）。"""
@@ -259,6 +290,7 @@ class NotificationDispatchHelper:
                 meta["persistedChannels"],
                 channels,
                 meta["actionPrompt"],
+                meta.get("targetUserId"),
             )
         except Exception as exc:
             # 入库失败不得伪造可已读 ID：假 ID 会让前端点「已读」却永远对不上库行。
@@ -330,6 +362,7 @@ class NotificationDispatchHelper:
         persisted_channels: list[str],
         channels: list[str],
         action_prompt: str | None = None,
+        target_user_id: str | None = None,
     ) -> dict[str, Any]:
         with self._session_factory() as session:
             record = Notification(
@@ -339,6 +372,7 @@ class NotificationDispatchHelper:
                 source=source,
                 read=False,
                 action_prompt=action_prompt,
+                target_user_id=target_user_id,
                 delivery_channels=json.dumps(persisted_channels, ensure_ascii=False),
             )
             session.add(record)

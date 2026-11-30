@@ -268,10 +268,63 @@ def _etag_matches(request: Request, response: Response) -> bool:
     """
     return etag_matches(request, response)
 
+#: 内嵌网页反代的 HTML 响应 CSP。
+#:
+#: 两条必须同时成立的约束：
+#: 1. 页面**允许被本应用同源嵌入**（``frame-ancestors 'self'``）—— 否则内嵌功能直接不可用；
+#: 2. 页面落在**独立 opaque origin**（``sandbox`` 且不含 ``allow-same-origin``）——
+#:    即使前端 iframe 标签被旧缓存带着 ``allow-same-origin``，这里也会强制隔离，
+#:    被嵌入的第三方页面无法访问 ``window.parent`` / ``document.cookie``。
+#:
+#: 内容侧不设限制（``default-src *`` 等）：这是**任意第三方站点**，套用 HomeOS 自己的
+#: 收紧策略会把它整个打白。隔离靠 ``sandbox`` 这一条，而不是靠限制加载来源。
+EMBED_PROXY_HTML_CSP_TEMPLATE = (
+    "default-src * data: blob: 'unsafe-inline' 'unsafe-eval'; "
+    "frame-ancestors {ancestors}; base-uri 'none'; "
+    "sandbox allow-scripts allow-forms allow-popups allow-downloads allow-modals"
+)
+
+#: 内嵌网页反代 HTML 的 CSP（不带独立源时的形态）。
+EMBED_PROXY_HTML_CSP = EMBED_PROXY_HTML_CSP_TEMPLATE.format(ancestors="'self'")
+
+
+def _embed_frame_ancestors(request: Request) -> str:
+    """内嵌 HTML 的 ``frame-ancestors``。
+
+    默认 ``'self'``（同源 iframe 内嵌）。若配置了独立源 ``HOMEOS_EMBED_ORIGIN``
+    （PR-28：反代把 ``embed.<域名>`` 指到本应用），则再加上主应用自身源 —— 否则
+    主应用在另一个源上无法嵌入这个子域页面，功能直接用不了。
+
+    刻意**不**加 ``*``：内嵌页面仍是「已被 HomeOS 接管」的内容，任何站点都能框它
+    等于把点击劫持面重新打开。
+    """
+    settings = getattr(getattr(request, "app", None), "state", None)
+    settings = getattr(settings, "settings", None)
+    embed_origin = str(getattr(settings, "embed_origin", "") or "").strip().rstrip("/")
+    if not embed_origin:
+        return "'self'"
+    app_base = str(getattr(settings, "app_base_url", "") or "").strip().rstrip("/")
+    ancestors = ["'self'", embed_origin]
+    if app_base:
+        ancestors.append(app_base)
+    return " ".join(dict.fromkeys(ancestors))
+
+#: 内嵌网页反代的路径前缀（HTML 响应走上面的 CSP，其余响应不受影响）。
+EMBED_PROXY_PATH_PREFIX = "/api/v1/embed-proxy/"
+
+
+def _is_embed_proxy_html(path: str, response: Response) -> bool:
+    """是否内嵌反代的 HTML 响应（只有它需要放宽 frame-ancestors + 强制 sandbox）。"""
+    return path.startswith(EMBED_PROXY_PATH_PREFIX) and response.headers.get(
+        "content-type", ""
+    ).startswith("text/html")
+
+
 def _csp_header(path: str, request: Request, response: Response) -> str:
     """按响应类型给出 CSP。
 
     - 用户上传的 SVG：完全沙箱化，禁止任何外部加载；
+    - 内嵌网页反代的 HTML：允许同源嵌入但强制 opaque origin（见 ``EMBED_PROXY_HTML_CSP``）；
     - HA 页面（``/display/*``、``/homeos/*``）与 3D 交互舞台：允许被同源/任意框架嵌；
     - 其余：``frame-ancestors 'none'``。
     """
@@ -279,6 +332,8 @@ def _csp_header(path: str, request: Request, response: Response) -> str:
         "content-type", ""
     ).startswith("image/svg+xml"):
         return "default-src 'none'; img-src data:; style-src 'unsafe-inline'; sandbox; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+    if _is_embed_proxy_html(path, response):
+        return EMBED_PROXY_HTML_CSP_TEMPLATE.format(ancestors=_embed_frame_ancestors(request))
     ha_frame = path.startswith(("/display/", "/homeos/")) or path == f"{INTERACTION_MODULE_PREFIX}stage.html"
     same_origin_frame = path == "/3d-studio" and request.query_params.get("auto-diagram-embed") == "1"
     if same_origin_frame:
@@ -316,6 +371,10 @@ def _apply_security_headers(request: Request, response: Response) -> None:
         # 这里是要「移除」而非「置空」，所以必须先判存在再删。
         if "x-frame-options" in response.headers:
             del response.headers["x-frame-options"]
+    elif _is_embed_proxy_html(path, response):
+        # 内嵌反代的 HTML 必须允许本应用同源嵌入（CSP 侧已限定 frame-ancestors 'self'）。
+        # XFO 没有「只允许同源 + sandbox」这一档，SAMEORIGIN 与之一致。
+        response.headers["X-Frame-Options"] = "SAMEORIGIN"
     else:
         response.headers["X-Frame-Options"] = "SAMEORIGIN" if same_origin_frame else "DENY"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"

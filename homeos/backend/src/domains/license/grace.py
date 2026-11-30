@@ -36,6 +36,13 @@ def grace_days(settings: Any) -> int:
     return max(0, value)
 
 
+#: 允许进入宽限窗口的授权状态。
+#:
+#: ``ACTIVE`` / ``GRACE``：正常与已进入宽限；``STARTUP_VALIDATION_REQUIRED``：进程刚起、
+#: 还没联网确认（此时不该因为「没网」就停掉全屋控制）。
+GRACE_ALLOWED_STATUSES = frozenset({"ACTIVE", "GRACE", "STARTUP_VALIDATION_REQUIRED", ""})
+
+
 def evaluate(service: Any) -> bool:
     """租约是否处于「已过期但仍在宽限窗口内」（或尚未过期）。
 
@@ -54,6 +61,13 @@ def evaluate(service: Any) -> bool:
             state = service._state(session)
     except Exception:
         logger.warning("宽限期判定读取授权状态失败，按不可用处理", exc_info=True)
+        return False
+    # 状态门：宽限只对「授权仍然有效、只是过期」成立。``REVOKED``（停用 / 退款回收）、
+    # ``INSTANCE_CHANGED``（已解绑换机）这类终态必须立刻失效 —— 否则后台停用之后，
+    # 客户机在「租约剩余 + 90 天宽限」内仍能开关设备，等于退款没回收授权。
+    status = str(getattr(state, "status", "") or "").upper()
+    if status not in GRACE_ALLOWED_STATUSES:
+        logger.info("宽限期判定：授权状态为 %s，不进入宽限", status or "(空)")
         return False
     if not (state.signed_lease and state.license_id and state.lease_id and state.session_id):
         return False

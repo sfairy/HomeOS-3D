@@ -1,6 +1,8 @@
 interface StoreConfig {
   storeUrl: string
   storePasswordResetPath: string
+  /** 内嵌网页的独立源（``HOMEOS_EMBED_ORIGIN``）；空串表示不启用。 */
+  embedOrigin: string
 }
 
 /** 解析好的商店链接：地址缺失时各字段一律为空串，调用方据此隐藏入口。 */
@@ -26,6 +28,14 @@ export const EMPTY_STORE_LINKS: StoreLinks = {
 const FALLBACK_STORE_CONFIG: StoreConfig = {
   storeUrl: '',
   storePasswordResetPath: '/user/authentication/forget',
+  embedOrigin: '',
+}
+
+/** 内嵌网页独立源（由 ``/public/config`` 下发；未配置时为空串）。 */
+let cachedEmbedOrigin = ''
+
+export function getEmbedOrigin(): string {
+  return cachedEmbedOrigin
 }
 
 /** 归一化后端响应：只认非空字符串，缺失或类型不对一律回落到兜底值。 */
@@ -33,9 +43,11 @@ function readStoreConfig(payload: unknown): StoreConfig {
   const record = (payload || {}) as Record<string, unknown>
   const storeUrl = typeof record.storeUrl === 'string' ? record.storeUrl.trim().replace(/\/+$/, '') : ''
   const resetPath = typeof record.storePasswordResetPath === 'string' ? record.storePasswordResetPath.trim() : ''
+  const embedOrigin = typeof record.embedOrigin === 'string' ? record.embedOrigin.trim().replace(/\/+$/, '') : ''
   return {
     storeUrl: storeUrl || FALLBACK_STORE_CONFIG.storeUrl,
     storePasswordResetPath: resetPath || FALLBACK_STORE_CONFIG.storePasswordResetPath,
+    embedOrigin,
   }
 }
 
@@ -68,6 +80,7 @@ function normalizeStorePath(path: string): string {
  */
 export async function resolveStoreLinks(): Promise<StoreLinks> {
   const config = await loadStoreConfig()
+  cachedEmbedOrigin = config.embedOrigin
   const storeUrl = config.storeUrl
   return {
     storeUrl,

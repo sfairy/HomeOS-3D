@@ -119,6 +119,17 @@ def is_origin_allowed(origin: str, allowed_origins: list[str]) -> bool:
 
 
 # Cookie 写入 / 清除
+def _cookie_domain(request: Request) -> str | None:
+    """``COOKIE_DOMAIN``：默认 ``None``（host-only）。
+
+    与会话 Cookie 同源取值（见 ``session_store.set_session_cookie``）：内嵌独立源要求
+    两者都覆盖子域，缺一个就会出现「会话在、CSRF 不在」的写请求 403。
+    """
+    settings = getattr(getattr(request, "app", None), "state", None)
+    domain = str(getattr(getattr(settings, "settings", None), "cookie_domain", "") or "").strip()
+    return domain or None
+
+
 def set_csrf_cookie(
     response: Response,
     request: Request,
@@ -134,6 +145,7 @@ def set_csrf_cookie(
         samesite="lax",
         secure=resolve_cookie_secure_for_request(request),
         path="/",
+        domain=_cookie_domain(request),
     )
     return token
 

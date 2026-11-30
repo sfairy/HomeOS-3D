@@ -165,20 +165,13 @@ def _validate_command_proxy(section: str, payload: dict[str, Any], errors: list[
         )
 
 def _validate_ws_push(section: str, payload: dict[str, Any], errors: list[FieldError]) -> None:
-    if "sensorFlushIntervalMs" in payload:
-        num_in(section, "sensorFlushIntervalMs", payload["sensorFlushIntervalMs"], 10, 60_000, errors)
-    if "stateBatchMax" in payload:
-        num_in(section, "stateBatchMax", payload["stateBatchMax"], 10, 2_000, errors)
+    # 只校验**真有消费者**的键（见 defaults.py 的 wsPush 注释）。
     if "haSyncWaitMs" in payload:
         num_in(section, "haSyncWaitMs", payload["haSyncWaitMs"], 1_000, 600_000, errors)
     if "replayChunkSize" in payload:
         num_in(section, "replayChunkSize", payload["replayChunkSize"], 10, 5_000, errors)
     if "coldEntityOnDemand" in payload:
         require_bool(section, "coldEntityOnDemand", payload["coldEntityOnDemand"], errors)
-    if "latencyProfile" in payload:
-        v = payload["latencyProfile"]
-        if v not in ("realtime", "balanced", "bulk"):
-            errors.append({"section": section, "key": "latencyProfile", "message": "须为 realtime | balanced | bulk"})
     if "criticalDomains" in payload:
         domains = payload["criticalDomains"]
         if not isinstance(domains, list):

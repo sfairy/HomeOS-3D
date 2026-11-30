@@ -26,10 +26,19 @@ async def public_config(request: Request) -> dict:
 
     第 2 步的取回带缓存与失败退避，不会每次请求都联网。
     '''
+    # 内嵌网页的可选独立源（PR-28）：配置了就把 iframe 指向它，从而与主应用**不同源**，
+    # 第三方页面拿不到 parent.document / 本域 Cookie。未配置时前端仍走同源反代路径
+    # （已由 CSP `sandbox` 强制 opaque origin 兜底）。
+    embed_origin = str(getattr(request.app.state.settings, 'embed_origin', '') or '').strip()
     resolver = getattr(request.app.state, 'store_base_url_resolver', None)
     if resolver is None:
-        return {'storeUrl': '', 'storePasswordResetPath': STORE_PASSWORD_RESET_PATH}
+        return {
+            'storeUrl': '',
+            'storePasswordResetPath': STORE_PASSWORD_RESET_PATH,
+            'embedOrigin': embed_origin,
+        }
     return {
         'storeUrl': await resolver.resolve_for_browser(browser_origin(request)),
         'storePasswordResetPath': STORE_PASSWORD_RESET_PATH,
+        'embedOrigin': embed_origin,
     }

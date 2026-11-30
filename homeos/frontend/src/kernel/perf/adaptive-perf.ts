@@ -150,7 +150,7 @@ function buildPerfSuggestions(entityCount: number): string[] {
     )
   }
   if (entityCount >= xlargeEntityThreshold) {
-    tips.push('超大规模：保持 wsPush.coldEntityOnDemand，并将 latencyProfile 设为 realtime 以压低关键域延迟')
+    tips.push('超大规模：保持 wsPush.coldEntityOnDemand，避免冷实体全量首推')
   }
   if (entityCount >= largeEntityThreshold) {
     tips.push('可在「系统诊断」启动基线采样，对比 derivedRebuilds / wsBatchCount / listenerCount')

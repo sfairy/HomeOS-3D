@@ -242,6 +242,30 @@ class AgentTimelineService:
         #: 区域归因失败计数与限流告警时间（见 ``_warn_area_failure``）。
         self._area_warn_count = 0
         self._area_warn_at = 0.0
+        #: ``ops`` 配置读取器：用于 ``eventLogSkipSensorTimeline``（跳过 sensor 域时序）。
+        #: 由装配层注入，未注入时按默认「不跳过」处理。
+        self._ops_provider: Any = None
+
+    def set_ops_provider(self, provider: Any) -> None:
+        """注入 ``ops`` 分区读取器（``Callable[[], dict]``）。
+
+        ``eventLogSkipSensorTimeline`` 此前只有默认值与校验、设置页也有开关，
+        但**没有任何消费者** —— 用户勾上「跳过 sensor 时间线」完全没有效果。
+        """
+        self._ops_provider = provider
+
+    def _skip_sensor_timeline(self) -> bool:
+        provider = self._ops_provider
+        if not callable(provider):
+            return False
+        try:
+            ops = provider()
+        except Exception:  # 配置读失败按「不跳过」处理：宁可多写也不要静默丢时序
+            logger.debug("读取 ops 配置失败，按不跳过 sensor 时序处理", exc_info=True)
+            return False
+        if not isinstance(ops, dict):
+            return False
+        return ops.get("eventLogSkipSensorTimeline") is True
 
     # 生命周期 / 事件绑定
     def bind_events(self) -> None:
@@ -303,6 +327,10 @@ class AgentTimelineService:
         if entity_id.startswith(CLOCK_ENTITY_PATTERNS):
             return True
         domain = entity_id.split(".", 1)[0]
+        # 「跳过 sensor 时间线」：配置项此前无消费者，勾了也不生效。
+        # sensor 是写入量最大的一类（实测占大头），跳过能显著降低时序表体积。
+        if domain == "sensor" and self._skip_sensor_timeline():
+            return True
         if domain not in NUMERIC_THROTTLE_DOMAINS:
             return False
         old_state = snapshot.get("old_state")

@@ -28,6 +28,34 @@ export function importSystemConfig(body: unknown, config?: AxiosRequestConfig) {
   return apiPost('/system/config/import', body, config)
 }
 
+/** 设置锁状态（服务端权威）。 */
+export interface SettingsLockStatus {
+  enabled: boolean
+  hasPin: boolean
+  unlocked: boolean
+}
+
+/**
+ * 读取设置锁状态。
+ *
+ * 这是**唯一权威**来源：布局里的 `settingsLock.enabled` 只是便于离线路由的副本，
+ * 而布局本身可被任意写接口改写（``/config/project/*`` 不受设置锁约束，见后端注释），
+ * 拿它当门禁等于「把锁的开关也交给被锁的人」。
+ */
+export function fetchSettingsLockStatus(config?: AxiosRequestConfig) {
+  return apiGet<SettingsLockStatus>('/settings-lock/status', config)
+}
+
+/** 校验收访问 PIN 并换取短期解锁凭证。 */
+export function verifySettingsPin(pin: string, config?: AxiosRequestConfig) {
+  return apiPost('/settings-lock/verify', { pin }, config)
+}
+
+/** 立即重新锁定（清掉服务端解锁凭证）。 */
+export function lockSettingsNow(config?: AxiosRequestConfig) {
+  return apiPost('/settings-lock/lock', {}, config)
+}
+
 /** 重置指定分区或全部系统配置。 */
 export function resetSystemConfig(section?: string, config?: AxiosRequestConfig) {
   return apiPost('/system/config/reset', section ? { section } : {}, config)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import Depends, Query, Request
+from fastapi import Body, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from .router import NestRouter
@@ -12,6 +12,7 @@ from ..dependencies import license_feature
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import bad_request
 from ..platform.security.auth_context import require_user
+from ..platform.security.sensitive_operation import require_sensitive_confirmation
 
 router = NestRouter(
     prefix="/security-panel",
@@ -40,9 +41,20 @@ class ArmSecurityPanelDto(BaseModel):
     #: 同模式重复布防时强制重跑联动（如手动开锁后希望重新上锁）。
     force: bool = False
 
+class DisarmSecurityPanelDto(BaseModel):
+    """撤防请求体：可选，老前端不带 body 也能撤防。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    #: 高敏操作二次确认密码；带上了就必须正确（见 sensitive_operation）。
+    password: str | None = None
+
+
 class ConfigureSecurityZonesDto(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    #: 高敏操作二次确认密码；带上了就必须正确。
+    password: str | None = None
     zones: list[SecurityZoneDto]
     #: 空数组会清空全部防区；必须显式确认，避免一次误传把全屋防区删光。
     confirmClear: bool = False
@@ -51,6 +63,8 @@ class SecurityEmergencyDto(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     action: str | None = None
+    #: 高敏操作二次确认密码；带上了就必须正确。
+    password: str | None = None
 
 
 class AckSecurityEventsDto(BaseModel):
@@ -106,7 +120,13 @@ async def arm(
 
 
 @router.post("/disarm")
-async def disarm(request: Request, user: dict[str, Any] = Depends(require_user)):
+async def disarm(
+    request: Request,
+    payload: DisarmSecurityPanelDto | None = Body(default=None),
+    user: dict[str, Any] = Depends(require_user),
+):
+    """撤防。高敏操作：带 ``password`` 时校验（``HOMEOS_SENSITIVE_CONFIRM=1`` 时强制）。"""
+    require_sensitive_confirmation(request, user, payload.password if payload else None)
     return await _panel(request).disarm({"source": "manual", "actor": _actor(user)})
 
 @router.post("/zones")
@@ -115,6 +135,7 @@ async def configure_zones(
     request: Request,
     user: dict[str, Any] = Depends(require_user),
 ):
+    require_sensitive_confirmation(request, user, payload.password)
     await _panel(request).configure_zones(
         [zone.model_dump() for zone in payload.zones],
         confirm_clear=payload.confirmClear,
@@ -127,6 +148,7 @@ async def emergency(
     request: Request,
     user: dict[str, Any] = Depends(require_user),
 ):
+    require_sensitive_confirmation(request, user, payload.password)
     return await _panel(request).trigger_emergency(
         payload.action or "panic", source="manual", actor=_actor(user)
     )

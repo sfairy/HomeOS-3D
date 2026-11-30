@@ -22,6 +22,7 @@ import { getLicenseAvailability, getLicenseStatus } from '@/domain/api/license'
 import { ensurePageAssets, PAGE_ASSETS as STUDIO_ASSETS, type PageAssets } from '@/studio/index'
 const loadAuthEntry = () => import('@/features/auth/views/index')
 import { prefetchStoreLinks } from '@/kernel/store-links'
+import { readSettingsLockStatus } from '@/kernel/settings-lock'
 import { rememberLicenseAvailability } from '@/domain/license'
 import { getSystemInitialized, setSystemInitialized } from '../../domain/system/system-init.state'
 
@@ -415,6 +416,33 @@ async function refreshLicenseFeatureAccess(
   setLicenseFeatureAccess(null)
 }
 
+/** 需要设置锁保护的导航目标：设置分区与 3D 编辑器（同一把锁）。 */
+function isSettingsLockScope(to: { path?: string; name?: unknown }): boolean {
+  return Boolean(to.path?.startsWith('/settings')) || to.name === 'builder'
+}
+
+/**
+ * 用服务端状态覆盖前端门禁的两个变量。
+ *
+ * 只覆盖、不新增状态：`layoutConfig.settingsLock.enabled` 继续供路由守卫同步读取，
+ * `chrome.isSettingsUnlocked` 继续供弹窗读。两者都由这里盖章，保证「界面显示锁着」
+ * 与「服务端真的锁着」不会分叉。
+ *
+ * 读失败（返回 null）时**不改**现有值：网络抖动时把用户锁在门外、或反过来瞬间敞开，
+ * 都比保持原状差；真正的写操作仍被后端 401 拦住，安全边界不依赖这次探测。
+ */
+async function refreshSettingsLockState(
+  layout: ReturnType<typeof useLayoutStore>,
+  chrome: ReturnType<typeof useChromeStore>,
+): Promise<void> {
+  const status = await readSettingsLockStatus()
+  if (!status) return
+  if (!layout.layoutConfig.settingsLock) layout.layoutConfig.settingsLock = { enabled: status.enabled }
+  else layout.layoutConfig.settingsLock.enabled = status.enabled
+  // 服务端凭证未过期（例如刚刷新页面、或在别的标签页解锁过）就不必再输一次 PIN。
+  if (status.enabled && status.unlocked) chrome.isSettingsUnlocked = true
+}
+
 router.beforeEach(async (to, from) => {
   // 全量恢复后只认恢复流程的整页跳转（登录页）；401 / 授权失效触发的站内跳转一律中止。
   if (isNavigationLockedAfterRestore()) return false
@@ -539,6 +567,27 @@ router.beforeEach(async (to, from) => {
     return false
   }
 
+  // ── 4. 管理员边界：设置与编辑器仅管理员可进 ──
+  //
+  // 后端已把系统配置的写入口收敛到 `require_owner`（导出明文密钥还要过设置锁）。
+  // 若前端仍放非管理员进来，他们会看到一屏设置项、点保存吃 403 —— 比直接说明
+  // 「需要管理员」更糟。`isOwner` 一直在 auth store 里躺着没人用，这里接上。
+  if (auth.isAuthenticated && !auth.isOwner && (to.path?.startsWith('/settings') || to.name === 'builder')) {
+    chrome.notify('系统设置仅管理员可访问', 'warning')
+    return '/'
+  }
+
+  // ── 5. 设置锁：以服务端状态为准 ──
+  //
+  // 布局里的 `settingsLock.enabled` 只是副本，而布局本身能被任意写接口改写
+  // （`/config/project/*` 不受设置锁约束 —— 3D 编辑器与仪表盘编辑共用它）。
+  // 拿布局当门禁，等于把锁的开关交给被锁的人：改一行布局、刷新页面，设置页就开了。
+  // 服务端 `GET /settings-lock/status` 才是权威，顺带把「刚在别的标签页解锁过」
+  // 和「刷新后服务端凭证仍有效」这两件事一并对齐。
+  if (auth.isAuthenticated && isSettingsLockScope(to)) {
+    await refreshSettingsLockState(layout, chrome)
+  }
+
   // 委托纯函数决策导航目标
   const target = resolveNavigationTarget(to, {
     systemInitialized: getSystemInitialized(),
@@ -555,7 +604,9 @@ router.beforeEach(async (to, from) => {
   if (target === '/') {
     // 激活页完成或设置锁回退都会到 '/'；仅设置锁场景弹访客提示易误导，保留原逻辑需区分
     if (to.path?.startsWith('/settings') && layout.layoutConfig.settingsLock?.enabled && !layout.isSettingsUnlocked) {
-      chrome.notify('系统已进入访客模式，访问设置需先进行身份验证', 'warning')
+      // 文案必须给出**下一步**：旧文案只说「需先进行身份验证」，而直链进来时
+      // 弹窗并不会自己出现，用户不知道去哪儿输 PIN。
+      chrome.notify('设置已锁定：请先在首页点击「设置」并输入访问 PIN', 'warning')
     }
     return '/'
   }

@@ -247,10 +247,16 @@ class PanelDocument(ExtensibleModel):
 
     @model_validator(mode="after")
     def validate_structure(self) -> PanelDocument:
-        def walk(items: list[PanelComponent]):
+        # 深度护栏：``walk`` 是裸递归，深嵌套文档会在 pydantic 之前就 RecursionError，
+        # 冒成 500（保存 / 复制 / 素材删除都会 500）。超限按「结构非法」拒绝。
+        max_component_depth = 32
+
+        def walk(items: list[PanelComponent], depth: int = 0):
+            if depth > max_component_depth:
+                raise ValueError(f"组件嵌套层级超过上限（{max_component_depth}）。")
             for item in items:
                 yield item
-                yield from walk(item.children)
+                yield from walk(item.children, depth + 1)
 
         page_ids = [page.id for page in self.pages]
         page_paths = [page.path for page in self.pages]
@@ -287,6 +293,10 @@ class PanelDocument(ExtensibleModel):
                     if popup_source == "custom":
                         if action.data.get("popupId") not in popup_ids:
                             raise ValueError(f"组件 {component.id} 打开了不存在的组合弹窗。")
+        # 默认页必须存在：此前只限长度，指向已删除页面时展示端会落到空白页，
+        # 而 ``navigate`` 目标是被严格校验的 —— 两个字段同一语义不该两套口径。
+        if self.default_page_path and self.default_page_path not in page_paths:
+            raise ValueError(f"默认页面 {self.default_page_path} 不存在。")
         # 页面背景：只能放在页面或共享组件顶层，取值只认三条枚举/静态规则（见 panel/page_background.py）。
         validate_page_backgrounds(pages=self.pages, shared_components=self.shared_components, walk=walk)
         return self

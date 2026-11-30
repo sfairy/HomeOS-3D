@@ -238,6 +238,13 @@ class Interaction3dControlRequest(HAServiceCallRequest):
     binding_model_id: str = Field(default='', alias='bindingModelId', max_length=128)
 
 
+def _cache_principal(viewer) -> str:
+    """渲染缓存的隔离维度：用户 id；拿不到时退回 ``'admin'``（单账号部署的既有行为）。"""
+    user = getattr(viewer, 'user', None)
+    user_id = str(getattr(user, 'id', '') or '').strip()
+    return user_id or 'admin'
+
+
 def light_history_scope(connection, viewer, project_id: str) -> str:
     principal = viewer.user
     if not project_id or principal is None or not principal.id or connection is None:
@@ -1449,7 +1456,16 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
 def get_render_cache(scene_id: str, cache_key: str, request: Request, viewer: LicensedViewer, projectId: str = ''):
     require_scene_transfer(request, viewer, scene_id, projectId)
     scene_path(request, scene_id)
-    path = cache_path(request.app.state.settings.data_dir, scene_id, projectId, cache_key)
+    # principal 用当前用户而不是默认的 `'admin'`：默认值让**所有会话**共享同一目录，
+    # 任何一个会话都能 PUT 一张错误的灯光图层到别人会读的键上，而前端缓存键含场景内容
+    # 哈希、响应带 max-age=86400 —— 错图会持续显示。
+    path = cache_path(
+        request.app.state.settings.data_dir,
+        scene_id,
+        projectId,
+        cache_key,
+        principal=_cache_principal(viewer),
+    )
     content = read_cache(path)
     if content is None:
         return Response(status_code=204, headers={'Cache-Control': 'no-store'})
@@ -1469,7 +1485,13 @@ async def put_render_cache(scene_id: str, cache_key: str, request: Request, view
     require_same_origin_write(request)
     await run_in_threadpool(require_scene_transfer, request, viewer, scene_id, projectId)
     scene_path(request, scene_id)
-    path = cache_path(request.app.state.settings.data_dir, scene_id, projectId, cache_key)
+    path = cache_path(
+        request.app.state.settings.data_dir,
+        scene_id,
+        projectId,
+        cache_key,
+        principal=_cache_principal(viewer),
+    )
     if request.headers.get('content-type', '').split(';')[0].strip() != 'image/png':
         raise HTTPException(415, detail='缓存仅接受 PNG 图层。')
     content = bytearray()

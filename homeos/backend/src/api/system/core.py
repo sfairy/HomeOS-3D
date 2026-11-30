@@ -42,7 +42,7 @@ from ...platform.core.runtime.runtime_logs import (
     RuntimeLogBuffer,
     matches_runtime_log_filter,
 )
-from ...platform.security.auth_context import require_user
+from ...platform.security.auth_context import require_owner, require_user
 
 logger = logging.getLogger("homeos.system.controller")
 
@@ -216,15 +216,15 @@ def _render_diagnostics_text(diagnostics: dict[str, Any]) -> str:
 
 # 调度作业 / 诊断
 @router.get("/jobs")
-async def get_jobs(request: Request, user: dict[str, Any] = Depends(require_user)):
-    """调度作业统一仪表盘（setInterval / Cron 心跳与耗时）。"""
+async def get_jobs(request: Request, user: dict[str, Any] = Depends(require_owner)):
+    """调度作业统一仪表盘（setInterval / Cron 心跳与耗时）。仅管理员。"""
     _ = user
     return {"success": True, "data": _jobs(request).list()}
 
 
 @router.get("/diagnostics")
-async def get_diagnostics(request: Request, user: dict[str, Any] = Depends(require_user)):
-    """聚合运维诊断（HA / 实体 / WS / 资源）。"""
+async def get_diagnostics(request: Request, user: dict[str, Any] = Depends(require_owner)):
+    """聚合运维诊断（HA / 实体 / WS / 资源）。仅管理员：含宿主内存、库体积与延迟分位。"""
     _ = user
     app = request.app
     state_store = app.state.realtime.state_store
@@ -327,9 +327,9 @@ async def get_runtime_logs(
     q: str | None = Query(default=None),
     context: str | None = Query(default=None),
     afterId: str | None = Query(default=None),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """后端运行日志（进程内环形缓冲）。"""
+    """后端运行日志（进程内环形缓冲）。仅管理员：含堆栈与请求上下文。"""
     _ = user
     buffered_limit = parse_bounded_limit(limit, DEFAULT_QUERY_LIMIT, maximum=MAX_QUERY_LIMIT)
     return _runtime_buffer(request).query(
@@ -357,9 +357,9 @@ async def stream_runtime_logs(
     q: str | None = Query(default=None),
     context: str | None = Query(default=None),
     afterId: str | None = Query(default=None),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """后端运行日志 SSE 推送（Cookie 鉴权）。"""
+    """后端运行日志 SSE 推送（Cookie 鉴权）。仅管理员。"""
     _ = user
     buffer = _runtime_buffer(request)
     query_filter = {"level": level, "q": q, "context": context}
@@ -414,16 +414,16 @@ async def stream_runtime_logs(
 
 
 @router.delete("/runtime-logs")
-async def delete_runtime_logs(request: Request, user: dict[str, Any] = Depends(require_user)):
-    """清空后端运行日志缓冲。"""
+async def delete_runtime_logs(request: Request, user: dict[str, Any] = Depends(require_owner)):
+    """清空后端运行日志缓冲。仅管理员：等于销毁排障证据。"""
     _ = user
     return _runtime_buffer(request).clear()
 
 
 # 设备管理
 @router.get("/devices")
-async def get_devices_overview(request: Request, user: dict[str, Any] = Depends(require_user)):
-    """设备管理总览：僵尸绑定列表（按来源分组）。"""
+async def get_devices_overview(request: Request, user: dict[str, Any] = Depends(require_owner)):
+    """设备管理总览：僵尸绑定列表（按来源分组）。仅管理员。"""
     _ = user
     return await request.app.state.device_management.get_devices_overview()
 
@@ -432,9 +432,9 @@ async def get_devices_overview(request: Request, user: dict[str, Any] = Depends(
 async def unbind_zombies(
     request: Request,
     body: dict[str, Any] = Body(default_factory=dict),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """批量解绑僵尸绑定（布局 Widget / 房间绑定 / 告警规则 / 寿命统计，幂等）。"""
+    """批量解绑僵尸绑定（布局 Widget / 房间绑定 / 告警规则 / 寿命统计，幂等）。仅管理员。"""
     _ = user
     return await request.app.state.device_management.unbind_zombies(body or {})
 
@@ -489,8 +489,8 @@ async def get_health(request: Request, user: dict[str, Any] = Depends(require_us
 
 
 @router.get("/network-info")
-async def get_network_info(request: Request, user: dict[str, Any] = Depends(require_user)):
-    """获取跨端网络与远程访问信息（内网地址 / 公网 IPv4·IPv6 / 端口回退）。"""
+async def get_network_info(request: Request, user: dict[str, Any] = Depends(require_owner)):
+    """获取跨端网络与远程访问信息（内网地址 / 公网 IPv4·IPv6 / 端口回退）。仅管理员。"""
     _ = user
     headers = {key.lower(): value for key, value in request.headers.items()}
     return await request.app.state.system_service.get_network_info({"headers": headers})

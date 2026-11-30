@@ -151,7 +151,10 @@ export function useSpeechToText(
     if (!recognition) {
       recognition = new Ctor()
       recognition.interimResults = true
-      recognition.continuous = false
+      // 连续对话开关（设置 → 语音 → 连续对话）。此前写死 false，配置项
+      // `voice.continuousConversation` 只有默认值与设置页开关、**没有任何消费者** ——
+      // 用户勾上了但说完一句就停。
+      recognition.continuous = getConfigSection('voice')?.continuousConversation === true
       recognition.onerror = (ev: Event) => {
         listening.value = false
         const code = String((ev as Event & { error?: string })?.error || '')

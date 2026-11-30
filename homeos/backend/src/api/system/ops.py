@@ -8,7 +8,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 import re
@@ -18,7 +17,7 @@ from typing import Any
 from fastapi import Depends, Header, Query, Request
 
 from ..router import NestRouter
-from ...platform.security.auth_context import require_user
+from ...platform.security.auth_context import require_owner, require_user
 
 logger = logging.getLogger("homeos.api.system_ops")
 
@@ -102,9 +101,9 @@ async def get_dynamic_pricing(
 @router.post("/external/dynamic-pricing/sync", status_code=201)
 async def sync_dynamic_pricing(
     request: Request,
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """立即同步一次动态电价 API。"""
+    """立即同步一次动态电价 API。仅管理员：会触发一次真实外发请求。"""
     return await _external_service(request).sync_dynamic_pricing()
 
 
@@ -121,9 +120,9 @@ async def get_device_health_summary(
 async def install_firmware_update(
     request: Request,
     payload: dict[str, Any],
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """安装固件更新（逐个实体，不做批量）。
+    """安装固件更新（逐个实体，不做批量）。仅管理员：会真实下发 ``update.install``。
 
     只接受 ``update.*`` 且当前 ``state in {on, available}`` 的实体 —— 这是 HA 表达
     「有可用更新」的唯一约定，放宽就等于允许对任意实体下发 ``update.install``。
@@ -153,30 +152,6 @@ async def install_firmware_update(
     )
     logger.info("固件更新已下发: %s（用户 %s）", entity_id, user.get("username"))
     return {"success": True, "entityId": entity_id, "result": result}
-
-
-@router.get("/network-info")
-async def get_network_info(request: Request, user: dict[str, Any] = Depends(require_user)):
-    """网络信息：内网 / 公网地址与本机端口（用于「怎么在手机上打开」指引）。"""
-    from ...domains.system.network_info import build_network_info
-
-    ui_config = getattr(request.app.state, "ui_config", None)
-    layout: dict[str, Any] = {}
-    external_url = ""
-    if ui_config is not None:
-        try:
-            config = await asyncio.to_thread(ui_config.get_config, ui_config.resolve_active_project_id())
-            if isinstance(config, dict):
-                layout = config
-                external_url = str(config.get("externalUrl") or "")
-        except Exception as exc:
-            logger.debug("读取 externalUrl 失败: %s", exc)
-    info = await build_network_info(
-        host_header=str(request.headers.get("host") or ""),
-        external_url=external_url,
-        layout=layout,
-    )
-    return {**info, "timestamp": _iso_now()}
 
 
 @router.post("/upgrade")

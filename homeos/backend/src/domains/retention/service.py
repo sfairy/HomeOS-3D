@@ -22,7 +22,7 @@ from typing import Any
 
 from sqlalchemy import delete, literal_column, select, text
 
-from ..logs.event_stats_rollup import prune_before
+from ..logs.event_stats_rollup import backfill_missing_bucket_utc, prune_before
 from ...platform.core.db.log_database import LOG_TABLE_NAMES
 from ...platform.core.db.models import (
     AgentContextTimeline,
@@ -38,6 +38,7 @@ from ...platform.core.db.retention import (
     RETENTION_TABLE_NAMES,
 )
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
+from ...platform.core.db.water_usage_model import WaterUsageDaily
 from ...platform.core.http.errors import BusinessException, ErrorCode
 
 logger = logging.getLogger("homeos.retention")
@@ -151,8 +152,22 @@ def resolve_vacuum_min_rows() -> int:
 
 
 class DatabaseRetentionService:
-    def __init__(self, session_factory, app_config, jobs=None, lock=None, log_session_factory=None) -> None:
+    def __init__(
+        self,
+        session_factory,
+        app_config,
+        jobs=None,
+        lock=None,
+        log_session_factory=None,
+        maintenance_hooks=None,
+    ) -> None:
         self._session_factory = session_factory
+        #: DB 清理之后顺带跑的「无库维护」任务（返回释放字节数）。
+        #:
+        #: 为什么挂在这条循环上：磁盘类垃圾（GLB 墓碑、派生图片缓存）需要的是**周期性**
+        #: 触发，而进程可能几个月不重启。另起一条 asyncio 循环要为它多抄一遍首延迟 /
+        #: 停止 / 锁语义，收益却只有一个 `purge_retired()` 调用。
+        self._maintenance_hooks = tuple(maintenance_hooks or ())
         #: 日志库会话（``event_logs`` / 小时汇总 / 设备时序）。未传时回退主库。
         self._log_session_factory = log_session_factory or session_factory
         self._app_config = app_config
@@ -400,9 +415,19 @@ class DatabaseRetentionService:
             raise
 
     async def _run_full_cleanup(self) -> dict[str, Any]:
-        """完整一轮清理：DB 分批删除（线程）。"""
+        """完整一轮清理：DB 分批删除（线程）+ 磁盘维护钩子。"""
         result = await asyncio.to_thread(self.run_cleanup)
         self._persist_cleanup_stats(result)
+        # 磁盘维护失败绝不能影响「数据库都清完了」这个结果：单独兜住异常并只记日志，
+        # 否则一轮墓碑回收的 OSError 会让面板上的清理统计整轮丢失。
+        for hook in self._maintenance_hooks:
+            try:
+                freed = await asyncio.to_thread(hook)
+            except Exception:  # 维护任务互不影响
+                logger.warning("周期维护钩子执行失败：%s", getattr(hook, "__name__", hook), exc_info=True)
+                continue
+            if freed:
+                logger.info("周期维护释放磁盘 %d 字节（%s）", freed, getattr(hook, "__name__", hook))
         return result
 
     def _persist_cleanup_stats(self, result: dict[str, Any]) -> None:
@@ -483,6 +508,11 @@ class DatabaseRetentionService:
         cutoff_hour = cutoff.strftime("%Y-%m-%d %H")
         try:
             with self._log_session_factory() as session:
+                # 先把历史行的空 ``bucketUtc`` 补上：空串在字符串比较下恒小于 cutoff，
+                # 第一轮清理就会把它们整批删掉，而 ``ensure_backfilled`` 只在整表为空时
+                # 才回填 —— 部分误删不可自愈。
+                backfill_missing_bucket_utc(session)
+                session.commit()
                 removed = prune_before(session, cutoff_hour)
                 if removed:
                     session.commit()
@@ -499,15 +529,26 @@ class DatabaseRetentionService:
         """
         cutoff = self.cutoff_for_days(self.resolve_retention_days_for("eventLog"))
         cutoff_hour = cutoff.strftime("%Y-%m-%d %H")
+        cutoff_day = cutoff.strftime("%Y-%m-%d")
         try:
             with self._session_factory() as session:
                 result = session.execute(delete(EnergyUsageHourly).where(EnergyUsageHourly.hour < cutoff_hour))
                 removed = int(result.rowcount or 0)
-                if removed:
+                # 日用水同属「原始过程数据」：此前只进备份、没有保留策略，
+                # 表只增不减。与小时能耗同一轮、同一保留期，不新增配置键。
+                water_deleted = int(
+                    session.execute(delete(WaterUsageDaily).where(WaterUsageDaily.day < cutoff_day)).rowcount or 0
+                )
+                if removed or water_deleted:
                     session.commit()
-                    logger.info("能耗小时行清理：删除 %s 行（早于 %s）", removed, cutoff_hour)
+                    logger.info(
+                        "过程数据清理：能耗小时 %s 行、日用水 %s 行（早于 %s）",
+                        removed,
+                        water_deleted,
+                        cutoff_hour,
+                    )
         except Exception as exc:
-            logger.warning("能耗小时行清理失败: %s", exc)
+            logger.warning("过程数据清理失败: %s", exc)
 
     def _vacuum_event_log(self, deleted_count: int) -> None:
         mode = resolve_vacuum_mode()

@@ -13,7 +13,7 @@ from ..domains.license import features as feature_codes
 from ..domains.security.service import resolve_events_limit
 from ..platform.core.db.pagination import parse_bounded_limit
 from ..platform.core.http.errors import bad_request
-from ..platform.security.auth_context import require_user
+from ..platform.security.auth_context import require_owner, require_user
 
 router = NestRouter(
     prefix="/security",
@@ -89,7 +89,7 @@ def get_frigate_events(
 async def ack_frigate_events(
     payload: AckIdsDto,
     request: Request,
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
     ids = payload.ids
     if ids is not None:
@@ -114,8 +114,9 @@ async def get_mmwave_summary(request: Request, user: dict[str, Any] = Depends(re
 async def run_hazard_drill(
     payload: HazardDrillDto,
     request: Request,
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
+    """危险告警演练。仅管理员：会走真实的告警/联动链路。"""
     kind_raw = payload.kind
     if kind_raw is not None and kind_raw not in ("smoke", "gas", "leak"):
         bad_request("kind 须为 smoke / gas / leak")

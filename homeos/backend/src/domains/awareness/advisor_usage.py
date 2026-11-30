@@ -741,6 +741,14 @@ class SmartAdvisorUsageHelper:
         return {"deleted": count}
 
 
+def _voice_list(voice_config: Any, key: str) -> list:
+    """读取 ``voice[key]`` 的列表配置；缺失 / 类型不对一律返回空列表。"""
+    if not isinstance(voice_config, dict):
+        return []
+    value = voice_config.get(key)
+    return value if isinstance(value, list) else []
+
+
 class AdvisorUsageService:
     """设备使用统计宿主：包装 :class:`SmartAdvisorUsageHelper`，负责订阅 / 定时 / 事件出口。"""
 
@@ -778,9 +786,11 @@ class AdvisorUsageService:
                 "push_tip": push_tip or self._push_tip,
                 "room_label": self._room_label,
                 "voice_config": lambda: self._app_config.get("voice"),
-                # 最小宿主：不恢复实体 / 自定义 TTS 告警（配置归一化随顾问栈移除）
-                "entity_tts_alerts": list,
-                "custom_alerts": list,
+                # 实体级 / 自定义 TTS 告警：从配置读，**不能写成 ``list``**（那是类型本身，
+                # 迭代它得到空序列）—— 设置页里配好的规则会 100% 不生效，
+                # 而用户以为自己配上了。
+                "entity_tts_alerts": lambda: _voice_list(self._app_config.get("voice"), "entityTtsAlerts"),
+                "custom_alerts": lambda: _voice_list(self._app_config.get("voice"), "customTtsAlerts"),
                 "queue_speak": self._queue_speak,
             }
         )

@@ -1286,7 +1286,7 @@ export function createLightStream({
               (candidateEntityId) =>
                 typeof candidateEntityId == 'string' &&
                 (additionalEntityIdSet.has(candidateEntityId) ||
-                  /^(light|switch|climate|cover|binary_sensor|event|input_boolean|sensor|media_player|vacuum|camera|image|script|button)\.[a-z0-9_]+$/.test(
+                  /^(light|switch|climate|cover|binary_sensor|event|input_boolean|sensor|media_player|vacuum|camera|image|script|button|device_tracker|person|select|input_text|input_number|number|text|update)\.[a-z0-9_]+$/.test(
                     candidateEntityId,
                   )),
             ),

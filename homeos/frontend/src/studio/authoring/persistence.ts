@@ -677,6 +677,11 @@ export async function flushStudioSaveBeforeTeardown(runtime: StudioAppRuntime): 
     await pendingSaveStore.requestExit()
   } catch (flushFailure: any) {
     window.HomeOSLog?.error!(flushFailure, { phase: 'studio-teardown-save' })
+    // 用户必须看得到：此前只写日志就继续 teardown，这一轮编辑直接消失且毫无提示。
+    shellNotify(String(flushFailure?.message || '户型保存失败，本次修改可能未落盘'), 'error')
+    // 必须向上抛：让调用方（StudioView 的 teardown 链）知道这次保存没成功，
+    // 而不是当作已落盘静默释放实例。
+    throw flushFailure
   }
 }
 

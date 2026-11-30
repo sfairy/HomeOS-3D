@@ -258,6 +258,18 @@ class Settings:
     #: ``platform/core/runtime/observability``；设为 1 等于记录所有语句耗时。
     slow_db_query_ms: int = 100
     #: 会话令牌 Cookie（homeos-3d 原生口径：``sessions`` 表的不透明令牌）。
+    #: 内嵌网页的独立源（如 ``https://embed.home.example``）。为空表示不启用独立源，
+    #: iframe 走同源反代（由 CSP sandbox 强制 opaque origin）。
+    #:
+    #: 启用条件：反代把该主机名指到本应用，且证书覆盖它。配置后前端 iframe 直接指向
+    #: 该源，第三方页面与主应用天然不同源 —— 这是「内嵌站能带自己的登录态」的最干净做法。
+    embed_origin: str = ""
+    #: 会话 / CSRF Cookie 的 ``Domain``（默认空 = host-only）。
+    #:
+    #: 只有启用 ``HOMEOS_EMBED_ORIGIN`` 时才需要设（如 ``.home.test``）：内嵌 iframe 在
+    #: 子域上发出的请求必须能带主域的会话 Cookie，否则反代路由的鉴权会对每个子资源 401。
+    #: 两个主机同属一个 site，``SameSite=Lax`` 无需放宽。
+    cookie_domain: str = ""
     cookie_name: str = "auth_token"
     csrf_cookie_name: str = "csrf_token"
     csrf_header_name: str = "X-CSRF-Token"
@@ -608,6 +620,8 @@ def load_settings() -> Settings:
         ),
         schema_mode=os.getenv("HOMEOS_SCHEMA_MODE", "auto").strip().lower() or "auto",
         slow_db_query_ms=_environment_int("HOMEOS_SLOW_DB_QUERY_MS", 100, minimum=1, maximum=60000),
+        embed_origin=os.getenv("HOMEOS_EMBED_ORIGIN", "").strip().rstrip("/"),
+        cookie_domain=os.getenv("COOKIE_DOMAIN", "").strip(),
         cookie_name=os.getenv("COOKIE_NAME", "auth_token").strip() or "auth_token",
         csrf_cookie_name=os.getenv("CSRF_COOKIE_NAME", "csrf_token").strip() or "csrf_token",
         csrf_header_name=os.getenv("CSRF_HEADER_NAME", "X-CSRF-Token").strip() or "X-CSRF-Token",

@@ -199,6 +199,9 @@ WEBSOCKET_OPERATIONS: dict[tuple[str, str], str] = {
 #: 需要 ``?return_response`` 的服务：HA 只对列表里的服务返回响应体。
 RESPONSE_SERVICES = frozenset(
     {
+        # 语音转写：没有 ``?return_response`` 时 HA 不回 ``service_response``，
+        # 调用方只能拿到空结果，表现恒为「识别失败：未返回文本」。
+        ("stt", "speech_to_text"),
         ("todo", "get_items"),
         ("ai_task", "generate_data"),
         ("ai_task", "generate_image"),

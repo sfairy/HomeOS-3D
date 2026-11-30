@@ -286,9 +286,14 @@ const readEntityState = (states: any, entityId: string) =>
   states instanceof Map ? states.get(entityId) : states?.[entityId]
 const OFF_STATES = new Set(['off', 'standby', 'false', '0'])
 
-/** 屏幕图资源 → `/api/v1/assets/user/<hash>`；非法 assetId 返回空串。 */
+/** 屏幕图资源 → `/api/v1/assets/user/<hash>`；非法 assetId 返回空串。
+ *
+ * 兼容两种历史形状：早期落库是裸字符串 `"user:<32hex>"`，编辑器写的是 `{ assetId }`。
+ * 只读 `.assetId` 会让从旧备份恢复的电脑开机图不显示。
+ */
 export function computerScreenImage(device: any) {
-  const assetId = device?.screenImage?.assetId
+  const raw = device?.screenImage
+  const assetId = typeof raw === 'string' ? raw : raw?.assetId
   return typeof assetId == 'string' && /^user:[0-9a-f]{32}$/.test(assetId)
     ? '/api/v1/assets/user/' + assetId.slice(5)
     : ''

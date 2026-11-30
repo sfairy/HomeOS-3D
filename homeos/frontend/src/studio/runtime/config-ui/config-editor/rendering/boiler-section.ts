@@ -31,7 +31,7 @@ export type BoilerBinding = {
   deviceId: string
   deviceName: string
   floorId: string
-  /** `thermostat` | `air-conditioner`（后端同枚举）。 */
+  /** `thermostat` | `climate`（后端同枚举；`air-conditioner` 仅存量文档兼容）。 */
   heatingPanelStyle: string
   /** 制热时显示本层地暖盘管（必须是布尔，写字符串会让前端 `=== true` 失效）。 */
   underfloorHeating: boolean

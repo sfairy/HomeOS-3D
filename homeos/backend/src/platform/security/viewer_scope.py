@@ -12,9 +12,10 @@ from typing import Annotated
 from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session
 
-from .auth_context import authenticate_session
+from .auth_context import authenticate_session, resolve_restrictions
+from .entity_access import is_entity_allowed
 from ..core.db.models import User
-from ..core.http.errors import unauthorized
+from ..core.http.errors import api_error, forbidden, unauthorized
 
 
 def get_database_session(request: Request):
@@ -94,8 +95,15 @@ def revalidate_viewer(request: Request) -> ViewerPrincipal:
 
 
 def require_viewer_entity(database: DatabaseSession, viewer: ViewerPrincipal, entity_id: str) -> None:
-    """实体级 ACL 校验占位：现行模型不做 per-entity 收敛（恒放行）。
+    """实体级 ACL：与命令代理 / 事件查询共用同一份 ``restrictions`` 判据。
 
-    调用点（HA 代理等）保留以便将来接白名单时无需改路由签名。
+    白名单为空（当前默认）时放行；一旦用户配了实体白名单，这里必须拦住 ——
+    否则摄像头 / 媒体代理 / 3D 控制都会绕过「实体归属」这一层。
+
+    ``database`` 参数保留：调用点在 worker 线程里已持有会话，将来若需要按库内状态
+    二次确认（例如实体已删除）不必改签名。
     """
-    return
+    del database
+    restrictions = resolve_restrictions(getattr(viewer.user, "preferences", None))
+    if restrictions and not is_entity_allowed(entity_id, restrictions):
+        forbidden(api_error("ACCESS_ENTITY_DENIED"))

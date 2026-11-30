@@ -46,6 +46,7 @@ from .ws_payloads import (
     resync_suggested_payload,
     visibility_cache_for,
 )
+from ..platform.core.entity.entity_domain import get_entity_domain
 from ..platform.core.runtime.observability import record_ha_sync_fe_latency_samples, record_ha_sync_latency
 from ..platform.security.entity_access import resolve_entity_restrictions
 
@@ -465,6 +466,15 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             return list(range(len(changes))), has_pinned
         visible_indices: list[int] = []
         has_pinned = False
+        # 第二道快路径：订阅了具体域（仪表盘默认发 ~30 个域）但本批**全部落在**订阅集合
+        # 或关键域里 —— 逐条判定只会重复同样的结论。用一次集合运算替代 E 次函数调用，
+        # 这是墙屏最常见的形态，此前却因为 ``subscribed is not None`` 一直走慢路径。
+        if scope_entities is None and _restriction_key(user) is None and pinned is None and subscribed:
+            critical = set(critical) if not isinstance(critical, set) else critical
+            covered = subscribed | critical
+            batch_domains = {get_entity_domain(str(change.get("entity_id") or "")) for change in changes}
+            if batch_domains <= covered:
+                return list(range(len(changes))), False
         user_cache = visibility_cache_for(visibility_cache, user)
         for index, change in enumerate(changes):
             entity_id = change["entity_id"]
@@ -634,8 +644,9 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             return False
         if eio_socket is None:
             return False
-        if not getattr(eio_socket, "upgraded", False):
-            return False
+        # 注意：**不能**在 ``upgraded`` 为假时直接放行。前端是 polling 优先
+        # （弱网 / 移动端首连），那一阶段写队列同样会被撑大；此前这里 return False
+        # 等于给「连接建立期」开了个无保护的窗口。
         queue = getattr(eio_socket, "queue", None)
         size = getattr(queue, "qsize", None)
         if callable(size):
@@ -650,6 +661,9 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         buffer = getattr(transport, "write_buffer", None)
         if isinstance(buffer, list):
             return len(buffer) > self._backpressure_frames
+        # polling 传输的 write_buffer 是 bytes：积压量按帧数算不出来，退化成按字节。
+        if isinstance(buffer, (bytes, bytearray)):
+            return len(buffer) > self._backpressure_frames * 1024
         return False
 
 

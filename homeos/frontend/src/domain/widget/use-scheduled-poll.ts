@@ -1,5 +1,5 @@
 /** 小组件轮询调度组合式函数：走全局调度器，页面隐藏时暂停。 */
-import { onMounted, onUnmounted, unref, isRef, watch, type Ref } from 'vue'
+import { onActivated, onDeactivated, onMounted, onUnmounted, unref, isRef, watch, type Ref } from 'vue'
 import { schedulePoll } from '@/kernel/core/poll-scheduler'
 import { getWidgetPollInterval, configEpoch } from '@/kernel/config/frontend-config'
 // 轮询实例自增序号，用于在没有显式 key 时生成唯一 key
@@ -68,6 +68,20 @@ export function useScheduledPoll(
   // 高级参数（widgetPollIntervals）热更新后重排定时器，无需刷新页面即可生效
   watch(configEpoch, () => {
     if (active) register()
+  })
+
+  // keep-alive：设置页有 4 个固定保活面板（见 `features/settings/keep-alive.ts`）。
+  // `<KeepAlive>` 切走时只触发 deactivated，不触发 unmounted —— 只挂 onUnmounted 的话，
+  // 用户切到别的 Tab 后这个面板仍在后台按周期请求，离开设置页也不停。
+  onDeactivated(() => {
+    active = false
+    if (cancel) cancel()
+    cancel = null
+  })
+  onActivated(() => {
+    if (active) return
+    active = true
+    register()
   })
 
   onUnmounted(() => {

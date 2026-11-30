@@ -123,6 +123,22 @@ async function save() {
     }
     payload.newPassword = password;
   }
+  // 账号编辑可以一键提权（isAdmin）或停用（isActive）—— 后果是「得到/失去后台全权」。
+  // 此前点保存即生效，没有任何确认。
+  const impacts: string[] = [];
+  if (draft.isAdmin) impacts.push("设为<b>管理员</b>（可获得后台全部权限）");
+  if (!draft.isActive) impacts.push("<b>停用</b>该账号（立即无法登录）");
+  if (password) impacts.push("<b>重置密码</b>（该账号所有登录会话立刻失效）");
+  if (impacts.length) {
+    const ok = await confirm.confirm({
+      title: "确认修改账号？",
+      message: `将保存账号 ${draft.username || draft.email} 的修改。`,
+      detail: impacts.join("；") + "。",
+      confirmLabel: "保存",
+      tone: "danger",
+    });
+    if (!ok) return;
+  }
   saving.value = true;
   try {
     await adminApi(`/accounts/${draft.id}`, { method: "PATCH", body: JSON.stringify(payload) });

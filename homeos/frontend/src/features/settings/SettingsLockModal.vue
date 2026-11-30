@@ -95,6 +95,15 @@
             </button>
             <button type="button" class="hos-modal-pin-key" @click="appendDigit('0')">0</button>
             <button
+              v-if="pin.length >= 4 && pin.length < PIN_MAX_LENGTH"
+              type="button"
+              class="hos-modal-pin-key slm-default-text"
+              aria-label="确认"
+              @click="submitPin"
+            >
+              确认
+            </button>
+            <button
               type="button"
               class="hos-modal-pin-key slm-default-text"
               :aria-label="'退格'"
@@ -149,13 +158,15 @@ const pin = ref('')
 const isError = ref(false)
 const isSuccess = ref(false)
 
-const pinLength = computed(() => layoutStore.layoutConfig.settingsLock?.pin?.length || 4)
+// 圆点数量固定：曾经按 PIN 长度渲染，等于把位数告诉站在平板前的人。
+const PIN_MAX_LENGTH = 6
+const pinLength = computed(() => PIN_MAX_LENGTH)
 
 let pinTimer = null
 
 function appendDigit(d) {
   // 追加数字到 PIN，达到目标长度后触发自动校验
-  if (pin.value.length < pinLength.value) {
+  if (pin.value.length < PIN_MAX_LENGTH) {
     pin.value += d
     isError.value = false
   }
@@ -179,28 +190,35 @@ watch(
   },
 )
 
-watch(pin, (pinValue) => {
-  // PIN 达到目标长度时自动校验：成功延迟 600ms 关闭，失败抖动后清空
-  const expectedPinLength = layoutStore.layoutConfig.settingsLock?.pin?.length || 4
-  if (pinValue.length === expectedPinLength) {
-    if (layoutStore.unlockSettings(pinValue)) {
-      isSuccess.value = true
-      if (pinTimer) clearTimeout(pinTimer)
-      pinTimer = setTimeout(() => {
-        emit('success')
-        emit('close')
-        pinTimer = null
-      }, 600)
-    } else {
-      isError.value = true
-      if (pinTimer) clearTimeout(pinTimer)
-      pinTimer = setTimeout(() => {
-        isError.value = false
-        pin.value = ''
-        pinTimer = null
-      }, 500)
-    }
+/**
+ * 提交一次校验。校验在后端（PIN 只存哈希）；前端不知道真实位数，
+ * 所以 4–5 位由用户点「确认」提交，6 位自动提交 —— 每多猜一位就多一次限流计数。
+ */
+async function submitPin() {
+  if (isSuccess.value || pin.value.length < 4) return
+  const ok = await layoutStore.unlockSettings(pin.value)
+  if (ok) {
+    isSuccess.value = true
+    if (pinTimer) clearTimeout(pinTimer)
+    pinTimer = setTimeout(() => {
+      emit('success')
+      emit('close')
+      pinTimer = null
+    }, 600)
+    return
   }
+  isError.value = true
+  if (pinTimer) clearTimeout(pinTimer)
+  pinTimer = setTimeout(() => {
+    isError.value = false
+    pin.value = ''
+    pinTimer = null
+  }, 500)
+}
+
+watch(pin, (pinValue) => {
+  // 满 6 位自动校验；4–5 位等用户点「确认」，避免把前缀当密码反复试错。
+  if (pinValue.length === PIN_MAX_LENGTH) void submitPin()
 })
 
 onUnmounted(() => {

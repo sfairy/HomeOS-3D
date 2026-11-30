@@ -356,22 +356,27 @@ export function createClimatePanel({
               ...extraControl,
               deviceKind: 'climate-extra',
             }
-          : viewModel.item?.pedestalFan
+          : viewModel.item?.exhaustFan
             ? {
                 ...extraControl,
-                deviceKind: 'fan-extra',
+                deviceKind: 'exhaust-fan-extra',
               }
-            : deviceState.waterHeater
+            : viewModel.item?.pedestalFan
               ? {
                   ...extraControl,
-                  deviceKind: 'water-heater-extra',
+                  deviceKind: 'fan-extra',
                 }
-              : !viewModel.item?.airPurifier && !deviceState.purifier
+              : deviceState.waterHeater
                 ? {
                     ...extraControl,
-                    deviceKind: 'climate-extra',
+                    deviceKind: 'water-heater-extra',
                   }
-                : extraControl,
+                : !viewModel.item?.airPurifier && !deviceState.purifier
+                  ? {
+                      ...extraControl,
+                      deviceKind: 'climate-extra',
+                    }
+                  : extraControl,
         viewModel.item,
       ),
     onLayout: onLayout,
@@ -564,12 +569,20 @@ export function createClimatePanel({
         return
       deviceState.waterHeater && (feedbackSession = feedbackTracker.begin(command)),
         await onControl(
-          viewModel.item?.pedestalFan
+          // 顺序有意义：排气扇在舞台侧的 deviceKind 是 `exhaust-fan`（与后端
+          // `_environment_device_flags.is_exhaust` 对应），而 `pedestalFan` 只是
+          // 风扇面板的能力位 —— 先判排气扇，否则会发成 `fan` 被舞台本地拒绝。
+          viewModel.item?.exhaustFan
             ? {
                 ...command,
-                deviceKind: 'fan',
+                deviceKind: 'exhaust-fan',
               }
-            : command,
+            : viewModel.item?.pedestalFan
+              ? {
+                  ...command,
+                  deviceKind: 'fan',
+                }
+              : command,
           viewModel.item,
         ),
         feedbackSession && (feedbackTracker.sent(feedbackSession), feedbackTracker.sync(deviceState.raw))

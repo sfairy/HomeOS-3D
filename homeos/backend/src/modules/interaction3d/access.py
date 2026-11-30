@@ -179,13 +179,60 @@ def require_ha_source(request: Request, expected: str | None = None) -> None:
     if hub.source_changed(declared_ha_source(request, expected)):
         raise BusinessException(ErrorCode.CONFLICT, api_error('HA_SOURCE_CHANGED'), 409)
 
-def require_scene_viewer(request, database, viewer, scene_id, project_id):
-    """场景查看权：登录 + 授权即可。
+def _project_scene_ids(database, project_id: str) -> set[str] | None:
+    """该项目草稿引用的 **sceneId**；无法判定时返回 ``None``（调用方放行）。
 
-    配对码机制移除后编辑器与展示页共用同一登录会话；管理员视角本就允许预览尚未挂到
-    仪表盘的户型快照，因此这里不做「场景 ↔ 仪表盘」归属收敛。保留参数便于将来按项目隔离。
+    ``sceneId`` 只出现在文档里的 ``properties.sceneId``，递归收集比只认单一路径更保守：
+    宁可少拦一条，也不能把仍在使用的场景判成"不属于本项目"。
+    """
+    # 延迟导入：access 被 api.py 与若干校验路径引用，模块级导入 ProjectDraft 会拉长冷启动。
+    import json
+
+    from ...domains.studio3d.projects.schema import ProjectDraft
+
+    draft = database.get(ProjectDraft, project_id)
+    if draft is None:
+        return None
+    try:
+        document = json.loads(draft.document_json)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(document, dict):
+        return None
+    found: set[str] = set()
+
+    def _walk(node, depth: int = 0) -> None:
+        if depth > 64:  # 深递归护栏：损坏文档不该把请求线程打爆
+            return
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == 'sceneId' and isinstance(value, str) and value:
+                    found.add(value.removeprefix('user:'))
+                    continue
+                _walk(value, depth + 1)
+        elif isinstance(node, list):
+            for item in node:
+                _walk(item, depth + 1)
+
+    _walk(document)
+    return found
+
+
+def require_scene_viewer(request, database, viewer, scene_id, project_id):
+    """场景查看权：登录 + 授权 + **场景必须被该项目引用**。
+
+    没有第三项时，任何会话只要拿到一个 32-hex ``sceneId`` 就能读别的项目的户型快照、
+    底图与装饰模型 —— sceneId 会出现在项目文档与导出包里，不算秘密。
+
+    兼容口径：``project_id`` 为空时**放行**（旧前端产物可能不带这个参数，强拦会让升级后
+    的墙屏整片空白）；带了值就必须匹配。待确认全部前端都带参数后再收紧为强制。
     """
     require_access(request)
+    if not project_id:
+        return
+    referenced = _project_scene_ids(database, project_id)
+    if referenced is not None and scene_id not in referenced:
+        raise BusinessException(ErrorCode.NOT_FOUND, api_error('STUDIO3D_SCENE_NOT_FOUND'), 404)
 
 
 def require_scene_transfer(request, viewer, scene_id, project_id):

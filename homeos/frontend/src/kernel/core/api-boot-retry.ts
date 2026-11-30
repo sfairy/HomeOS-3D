@@ -1,9 +1,16 @@
 /** 场景：页面首次加载时，后端可能尚未就绪（网关返回 502/503/504 或网络错误）。 */
 import { isBackendUnreachableError } from '@/kernel/core/error-message'
 
-/** 后端冷启动 / Nest 热重载窗口内，网关 502 时的重试上限与间隔（约 2 分钟） */
-const API_BOOT_RETRY_MAX = 40
-const API_BOOT_RETRY_DELAY_MS = 3000
+/**
+ * 后端冷启动窗口内的重试上限与间隔。
+ *
+ * 原来是 40 次 × 3s（约 2 分钟），再叠加 axios 自身的 2 次重试 —— 后端 502 时首屏会
+ * 白等两分钟且对同一接口发出上百次请求。改成 3 次 × 2s（约 6s）后：
+ * - 正常冷启动（几秒内就绪）照样能等到；
+ * - 真起不来时快速失败，交给离线页 / 重试按钮，而不是把用户挂在等待态。
+ */
+const API_BOOT_RETRY_MAX = 3
+const API_BOOT_RETRY_DELAY_MS = 2000
 
 /** 重试可选项：覆盖默认最大次数与间隔 */
 interface BackendBootRetryOptions {

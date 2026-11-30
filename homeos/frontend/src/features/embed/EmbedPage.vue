@@ -45,13 +45,26 @@
       </div>
     </div>
 
+    <!--
+      安全边界：`allow-same-origin` 必须**去掉**。
+
+      这个 iframe 的 src 是 HomeOS 同源的反代路径（`/api/v1/embed-proxy/*`）。
+      ``allow-scripts`` + ``allow-same-origin`` 同时存在时，浏览器规范允许被嵌入的
+      第三方页面**自行摘掉 sandbox** 并访问 `window.parent` —— 等于把一个不受信任的
+      局域网站点提升成 HomeOS 管理员权限的脚本：可读整个 UI、带会话调任何写接口、
+      读非 HttpOnly 的 csrf_token 后自补 CSRF 头。去掉 `allow-same-origin` 后页面
+      落在独立 opaque origin，`parent.document` 与 `document.cookie` 都不再可及。
+
+      代价：内嵌站失去自己的 localStorage / Cookie。服务端还会在 embed-proxy 的
+      HTML 响应上加 `CSP: sandbox ...`，即使旧缓存的前端仍带着这个属性也照样隔离。
+    -->
     <iframe
       v-else-if="iframeSrc && !embedBlockReason"
       :key="iframeKey"
       :src="iframeSrc"
       :class="['embed-frame', loading && 'embed-frame--loading']"
       :title="embedTitle"
-      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
+      sandbox="allow-scripts allow-forms allow-popups allow-downloads allow-modals"
       referrerpolicy="unsafe-url"
       @load="onLoad"
     />
@@ -98,6 +111,7 @@ import {
   setEmbedCtxCookie,
 } from '@/kernel/layout'
 import { resolveMoviePilotUrl } from '@/kernel/layout'
+import { getEmbedOrigin } from '@/kernel/store-links'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 
 const route = useRoute()
@@ -132,7 +146,11 @@ const embedTitle = computed(() => {
   return embed.value?.name || '嵌入式页面'
 })
 
-const iframeSrc = computed(() => resolveEmbedIframeSrc(routeEmbedId(), embedUrl.value))
+// 第四参数是「内嵌独立源」：配置了 HOMEOS_EMBED_ORIGIN 时 iframe 指向该源，
+// 与主应用不同源，第三方页面就既能保留自己的登录态、又拿不到 parent.document。
+const iframeSrc = computed(() =>
+  resolveEmbedIframeSrc(routeEmbedId(), embedUrl.value, window.location, getEmbedOrigin()),
+)
 
 const displayHost = computed(() => {
   try {

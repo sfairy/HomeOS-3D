@@ -159,6 +159,14 @@ async function submitIssue() {
     }
     validityDays = days;
   }
+  const ok = await confirm.confirm({
+    title: "手动签发授权？",
+    message: `将为 ${issue.email.trim()} 签发一张授权（商品与有效期见表单）。`,
+    detail: "手动签发的授权<b>没有对应订单</b>，不计营收、也不会进入财务对账。",
+    confirmLabel: "签发",
+    tone: "warning",
+  });
+  if (!ok) return;
   issuing.value = true;
   try {
     const result = await adminApi<IssueResult>("/licenses", {
@@ -201,6 +209,15 @@ async function submitPatch() {
     return;
   }
   const payload = built.payload;
+  // 修正有效期可以直接把授权改成「永久」：这是不可逆的权益变更，必须确认。
+  const ok = await confirm.confirm({
+    title: "修正授权",
+    message: `将修改授权 ${patch.licenseId} 的有效期 / 备注。`,
+    detail: "到期时间留空表示<b>永久有效</b>，此操作不可撤销。",
+    confirmLabel: "保存修正",
+    tone: "warning",
+  });
+  if (!ok) return;
   patching.value = true;
   try {
     const result = await adminApi<{ accessExpiresAt?: string | null }>(`/licenses/${patch.licenseId}`, {
@@ -230,6 +247,18 @@ async function deactivate(license: License) {
 }
 
 async function setActive(license: License, next: boolean) {
+  // 启用同样需要确认：它会立刻把一张可能已退款/已停用的授权恢复成可用。
+  // 此前只有停用有确认，启用点一下就生效。
+  if (next) {
+    const ok = await confirm.confirm({
+      title: "启用授权",
+      message: `授权 ${license.codeHint || license.activationCodeId} 将立即恢复可用。`,
+      detail: "客户端下次心跳即可重新获得授权；<b>已退款</b>或<b>客户已解约</b>的授权请勿启用。",
+      confirmLabel: "启用",
+      tone: "warning",
+    });
+    if (!ok) return;
+  }
   try {
     await adminApi(`/licenses/${license.activationCodeId}/${next ? "activate" : "deactivate"}`, {
       method: "POST",

@@ -171,6 +171,10 @@ HA_COUNTER_NAMES: tuple[str, ...] = (
     "decode_baseline_healed",
     # 注册表事件队列溢出丢弃（HA 重启 / 集成重载时成串到达）：丢弃后由周期对账补齐目录。
     "registry_event_dropped",
+    # 状态监听回调抛出异常的次数（``service.py`` 的 ``_notify_state_listener``）。
+    # 静默失败的表现是「界面显示已连接，但状态再也不刷新」—— 采集了却不在这个白名单里，
+    # 等于这条链路唯一的机器可读信号是空的（``_ha_counter_metric_lines`` 只遍历本元组）。
+    "notify_state_failed",
 )
 
 _ha_counter_lock = threading.Lock()

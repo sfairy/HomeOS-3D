@@ -17,6 +17,7 @@ from .home_tools_primitives import (
     logger,
 )
 from ..runtime.agent_actor import AgentActor
+from ...proxy.outcome import outcome_from_tool_result
 from ....platform.core.entity.entity_domain import get_entity_domain
 from ....platform.core.ha.ha_service_catalog import agent_service_allowed
 from ....platform.security.entity_access import is_entity_allowed
@@ -359,7 +360,18 @@ class HomeToolsAreasMixin(HomeToolsHost):
                 },
                 policy="agent",
             )
-            return {"entity_id": entity_id, "ok": bool((response or {}).get("success"))}
+            # 逐实体带三态结论：只回 ``success`` 会让「HA 收下了但实体被跳过 / 离线」
+            # 也算进 affected，整房控制因此可以报「全部成功」而实际没动。
+            outcome = outcome_from_tool_result(response)
+            entry: dict[str, Any] = {
+                "entity_id": entity_id,
+                "ok": outcome.applied,
+                "verified": outcome.verified,
+                "queued": outcome.queued,
+            }
+            if not outcome.applied:
+                entry["reason"] = outcome.reason
+            return entry
         except Exception as exc:
             return {"entity_id": entity_id, "ok": False, "message": _error_message(exc, "失败")}
 
@@ -405,11 +417,17 @@ class HomeToolsAreasMixin(HomeToolsHost):
         ]
 
         ok_count = len([entry for entry in results if entry.get("ok")])
+        # 三态汇总：affected 只数「已确认生效」的；queued / unverified 单独计数，
+        # 让调用方能区分「全部到位」「排队中」「发了但没确认」。
+        queued_count = len([entry for entry in results if entry.get("queued")])
+        unverified_count = len([entry for entry in results if entry.get("verified") is None and not entry.get("ok")])
         return {
             "room": area.name,
             "domain": domain or "all",
             "service": service,
             "affected": ok_count,
+            "queued": queued_count,
+            "unverified": unverified_count,
             "total": len(entity_ids),
             "results": results,
             "snapshot": snapshot,

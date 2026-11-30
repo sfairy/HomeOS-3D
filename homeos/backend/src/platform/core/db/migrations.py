@@ -461,6 +461,23 @@ def _voice_device_grants_table(connection: sqlite3.Connection, _context: Migrati
         connection.execute(statement)
 
 
+def _notification_target_user(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    """15 号：给通知加收件人列。
+
+    此前 ``notifications`` 没有收件人字段：``read-all`` / ``clear`` / ``delete`` 只要求
+    登录，任何账号都能清空别人的个人提醒（含安防告警历史）。存量行一律置 NULL，
+    语义是「全屋可见」——与升级前的实际行为一致，不会让历史通知突然消失。
+    """
+    if not _table_exists(connection, "notifications"):
+        return
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(notifications)")}
+    if "targetUserId" not in existing:
+        connection.execute("ALTER TABLE notifications ADD COLUMN targetUserId VARCHAR(36)")
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS notifications_target_user_idx ON notifications (targetUserId)"
+    )
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, _noop),
     Migration(2, "agent-timeline-open-index", "h0002-timeline-open-index", _timeline_open_index),
@@ -476,6 +493,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     Migration(12, "user-role-and-profile", "h0012-user-role", _user_role_columns),
     Migration(13, "webpush-subscription-user", "h0013-webpush-user", _webpush_subscription_user),
     Migration(14, "voice-device-grants", "h0014-voice-device-grants", _voice_device_grants_table),
+    Migration(15, "notification-target-user", "h0015-notification-target", _notification_target_user),
 )
 
 

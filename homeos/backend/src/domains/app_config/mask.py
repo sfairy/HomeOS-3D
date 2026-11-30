@@ -9,7 +9,13 @@ from typing import Any
 from .constants import CONFIG_MASK_PLACEHOLDER
 
 #: 敏感字段 key 正则（password/token/secret 等）。
-SENSITIVE_FIELD_RE = re.compile(r"password|token|secret|apikey|webhook|key$", re.IGNORECASE)
+#:
+#: ``icecredential`` 是 WebRTC TURN 的凭据（``webrtc.iceCredential``）：它不含
+#: password/token/key 等词，早期的正则漏了它，于是管理员 GET /system/config 与备份
+#: 导出都会带出明文 TURN 密码。
+SENSITIVE_FIELD_RE = re.compile(
+    r"password|token|secret|apikey|webhook|credential|key$", re.IGNORECASE
+)
 
 
 def is_masked_value(val: Any) -> bool:
@@ -82,6 +88,13 @@ def apply_import_replace_preserving_secrets(imported: dict[str, Any], current: d
     return out
 
 
+#: 「显式清空」哨兵：前端要删掉已保存的密钥时传这个值。
+#:
+#: 空串做不到这一点 —— 空串与 ``None`` 都被当成「沿用旧值」（``strip_masked_placeholders``
+#: 会把它们删掉），于是用户永远无法清除已配置的 API Key。
+CLEAR_SECRET_SENTINEL = "__HOMEOS_CLEAR__"
+
+
 def _should_strip_secret_value(key: str, val: Any) -> bool:
     if is_masked_value(val):
         return True
@@ -105,6 +118,9 @@ def _walk_strip_masked(target: Any, source: Any) -> None:
             if not isinstance(target.get(key), type(val)):
                 target[key] = [] if isinstance(val, list) else {}
             _walk_strip_masked(target[key], val)
+        elif val == CLEAR_SECRET_SENTINEL and SENSITIVE_FIELD_RE.search(str(key)):
+            # 显式清空：置空串（不是删键）。删键会退回默认值，而默认值里可能有示例凭据。
+            target[key] = ""
         elif _should_strip_secret_value(key, val):
             target.pop(key, None)
         else:
@@ -119,6 +135,7 @@ def strip_masked_placeholders(partial: dict[str, Any]) -> dict[str, Any]:
 
 
 __all__ = [
+    "CLEAR_SECRET_SENTINEL",
     "SENSITIVE_FIELD_RE",
     "apply_import_replace_preserving_secrets",
     "is_masked_value",

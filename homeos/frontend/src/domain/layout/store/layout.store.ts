@@ -14,6 +14,8 @@ import { createLayoutDraftState } from '@/domain/layout/store/create-layout-draf
 import { createEditModeActions } from '@/domain/layout/store/create-edit-mode-actions'
 import { applyTabletDefaultPerformanceMode } from '@/kernel/perf/tablet-default-perf'
 import { clonePlain } from '@/kernel/core/clone-plain'
+import { lockSettingsNow, verifySettingsPin } from '@/kernel/http/system-api'
+import { invalidateSettingsLockStatus, rememberSettingsLockStatus } from '@/kernel/settings-lock'
 
 /** useLayoutStore：Pinia store 工厂，状态与动作见定义。 */
 export const useLayoutStore = defineStore('layout', () => {
@@ -190,18 +192,36 @@ export const useLayoutStore = defineStore('layout', () => {
     }
   }
 
-  /** PIN 校验后解锁设置（与 chrome.isSettingsUnlocked 共享）；未启用锁时直接通过 */
-  function unlockSettings(pin: string): boolean {
-    if (!layoutConfig.settingsLock?.enabled || pin === layoutConfig.settingsLock.pin) {
+  /**
+   * 校验 PIN 并解锁设置（与 chrome.isSettingsUnlocked 共享）。
+   *
+   * 判定在后端：PIN 只以 argon2 哈希存在于 `runtime_kv`，前端不再持有可比对的明文。
+   *
+   * **不再**按本地 `settingsLock.enabled` 短路放行：那个标志来自布局副本，而布局可被
+   * 任意写接口改写。真出现「服务端锁着、布局说没锁」时，旧实现会让任何输入都』解锁成功』，
+   * 用户随后每个保存都被后端 401 打回，界面上却显示已解锁 —— 比直接报错更难排查。
+   * 统一交给后端：未启用锁时它本来就对任意输入返回成功，只多一次往返。
+   */
+  async function unlockSettings(pin: string): Promise<boolean> {
+    try {
+      const { data } = await verifySettingsPin(pin)
+      const enabled = Boolean((data as { enabled?: unknown } | null)?.enabled)
+      if (layoutConfig.settingsLock) layoutConfig.settingsLock.enabled = enabled
+      else layoutConfig.settingsLock = { enabled }
       isSettingsUnlocked.value = true
+      // 服务端刚签发了凭证：把这个事实写进缓存，后续导航不必再问一遍。
+      rememberSettingsLockStatus({ enabled, unlocked: true })
       return true
+    } catch {
+      return false
     }
-    return false
   }
 
-  /** 重新锁定设置页 */
+  /** 重新锁定设置页（同时清掉服务端的解锁凭证）。 */
   function lockSettings() {
     isSettingsUnlocked.value = false
+    invalidateSettingsLockStatus()
+    void lockSettingsNow().catch(() => undefined)
   }
 
   /**

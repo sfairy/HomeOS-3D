@@ -375,6 +375,17 @@ async function toggleMaintenance() {
   try {
     const current = await adminApi<{ store?: { maintenanceMode?: boolean } }>("/settings");
     const next = !current.store?.maintenanceMode;
+    // 维护模式直接决定「全站能不能下单」：此前点一下即生效、无任何确认，
+    // 误触的后果是客户下单页全部失败。
+    const ok = await confirm.confirm({
+      title: next ? "开启维护模式？" : "关闭维护模式？",
+      message: next
+        ? "开启后买家将无法下单（下单接口返回维护中）。已在支付中的订单不受影响。"
+        : "关闭后立即恢复对外售卖。请确认站点与支付渠道已就绪。",
+      tone: next ? "danger" : "warning",
+      confirmLabel: next ? "开启维护" : "关闭维护",
+    });
+    if (!ok) return;
     await adminApi("/settings", { method: "PUT", body: JSON.stringify({ maintenanceMode: next }) });
     toast.push(next ? "已开启维护模式" : "已关闭维护模式");
     await load();

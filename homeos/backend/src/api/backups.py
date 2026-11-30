@@ -21,7 +21,7 @@ from starlette.background import BackgroundTask
 
 from .backup_guard import owner_session_key, verify_admin_password
 from .router import NestRouter
-from ..dependencies import authenticated_short_lived_user
+from ..dependencies import ROLE_ADMIN, authenticated_short_lived_user
 from ..domains.backup.business_backup import (
     JOB_TTL_SECONDS,
     MAX_ARCHIVE,
@@ -167,6 +167,11 @@ def _check_same_admin_session(
         return JSONResponse(
             status_code=401, content={"detail": "登录状态已变化，请重新登录。"}
         )
+    # 会话期间被降权 / 停用的账号不能继续走恢复路径：这里的角色要求与密码门禁一致。
+    if str(getattr(fresh, "role", "") or "").strip().upper() != ROLE_ADMIN or not bool(
+        getattr(fresh, "is_active", True)
+    ):
+        return JSONResponse(status_code=403, content={"detail": "仅管理员可执行该操作。"})
     return None
 
 

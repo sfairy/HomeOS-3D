@@ -20,7 +20,8 @@ from fastapi import Body, Depends, Query, Request
 
 from ..router import NestRouter
 from ..schemas.base import StrictModel
-from ...dependencies import require_license_feature
+from ..settings_lock import require_settings_unlocked
+from ...dependencies import DatabaseSession, require_license_feature
 from ...domains.app_config.room_meta import (
     build_public_room_meta_from_ha_areas,
     filter_env_sensor_map_to_known_areas,
@@ -31,7 +32,7 @@ from ...platform.core.db.pagination import parse_page_limit
 from ...platform.core.db.retention import RETENTION_TABLE_KEYS
 from ...platform.core.http.errors import api_error, bad_request
 from ...platform.core.runtime.background_tasks import background_tasks
-from ...platform.security.auth_context import require_user
+from ...platform.security.auth_context import require_owner, require_user
 
 router = NestRouter(prefix="/system", tags=["system"])
 
@@ -40,6 +41,9 @@ logger = logging.getLogger("homeos.api.system-config")
 #: ``UpdateSystemConfigDto`` 允许的分区键（其余键拒绝，等价 forbidNonWhitelisted）。
 _UPDATE_SECTIONS = (
     "notification",
+    # ``iaq`` 有默认值、有校验器、有真实消费者（环境监测），但此前漏在白名单里 ——
+    # 用户在设置页改空气质量阈值，保存必然 400，且提示只说「分区不支持」。
+    "iaq",
     "security",
     "water",
     "circadian",
@@ -159,19 +163,40 @@ async def get_config_audit(
 @router.get("/config/export")
 async def export_config(
     request: Request,
+    database: DatabaseSession,
     maskSecrets: str | None = Query(default=None),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """导出系统运行参数（默认脱敏；``maskSecrets=false`` 导出原文）。"""
-    return _backup(request).export(maskSecrets != "false")
+    """导出系统运行参数（默认脱敏；``maskSecrets=false`` 导出原文）。
+
+    两道边界：
+
+    - **仅管理员**：导出包里有 AI 密钥、SMTP / Webhook 凭据、安防配置。此前只要
+      登录就能导出，孩子账号（``child`` 角色）也能拿到全家的云端密钥。
+    - **明文导出还要过设置锁**：这是唯一会把密钥以原文交出去的口径，与「改配置」
+      同级敏感。脱敏导出不设这道门 —— 它是排障用的，内容与 ``GET /config`` 等价。
+    """
+    unmasked = maskSecrets == "false"
+    if unmasked:
+        require_settings_unlocked(request, database)
+    return _backup(request).export(not unmasked)
 
 @router.post("/config/import")
 async def import_config(
     payload: ImportAppConfigDto,
     request: Request,
-    user: dict[str, Any] = Depends(require_user),
+    database: DatabaseSession,
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """导入系统运行参数（merge 或 replace）。"""
+    """导入系统运行参数（merge 或 replace）。
+
+    与导出对称：能整包写入就等价于「能改一切」，必须仅管理员。
+
+    设置锁必须在这里也生效：导入能一次性改写**全部**分区（含安防、通知通道、AI 密钥），
+    是比 ``PUT /config`` 更强的写入口。漏掉它等于「锁上每一扇小门，大门敞着」——
+    实测只要 POST 一份 ``{"config": {...}}`` 就能绕开 PIN 改完所有系统参数。
+    """
+    require_settings_unlocked(request, database)
     _require_section_license_features(request, payload.config)
     return await asyncio.to_thread(
         _backup(request).import_config, payload.model_dump(exclude_none=True)
@@ -206,10 +231,18 @@ def _validate_update_payload(body: dict[str, Any]) -> dict[str, Any]:
 @router.put("/config")
 async def update_system_config(
     request: Request,
+    database: DatabaseSession,
     body: dict[str, Any] = Body(...),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """局部更新系统配置（支持乐观锁 ``expectedUpdatedAt``，冲突 409）。"""
+    """局部更新系统配置（支持乐观锁 ``expectedUpdatedAt``，冲突 409）。
+
+    **仅管理员**：这里能改安防、通知通道、AI 供应商等系统级参数。前端 ``isOwner``
+    一直是「可读判定但无人消费」，后端此前也只看登录态 —— 两侧都没落实
+    「只有管理员能改系统级配置」这条注释里写明的边界。
+    """
+    # 设置锁：启用后必须先 POST /settings-lock/verify 解锁，否则这里能绕过 UI 门禁。
+    require_settings_unlocked(request, database)
     payload = _validate_update_payload(body if isinstance(body, dict) else {})
     _require_section_license_features(request, payload)
     expected_updated_at = payload.pop("expectedUpdatedAt", None) or None
@@ -220,10 +253,16 @@ async def update_system_config(
 @router.post("/config/reset")
 async def reset_system_config(
     request: Request,
+    database: DatabaseSession,
     body: dict[str, Any] = Body(default={}),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """重置系统配置（传 ``section`` 仅重置该分区，缺省重置全部）。"""
+    """重置系统配置（传 ``section`` 仅重置该分区，缺省重置全部）。
+
+    **仅管理员**：重置会把分区打回默认值（含安防、通知通道、AI 供应商），
+    属于破坏性写操作，与 ``PUT /config`` 同级。
+    """
+    require_settings_unlocked(request, database)
     payload = body if isinstance(body, dict) else {}
     section = payload.get("section")
     if section is not None and not isinstance(section, str):
@@ -255,10 +294,16 @@ async def get_retention_config(
 @router.put("/config/retention")
 async def update_retention_config(
     request: Request,
+    database: DatabaseSession,
     body: dict[str, Any] = Body(default={}),
-    user: dict[str, Any] = Depends(require_user),
+    user: dict[str, Any] = Depends(require_owner),
 ):
-    """更新各表数据保留天数（白名单校验未知表键，写回配置并即时生效）。"""
+    """更新各表数据保留天数（白名单校验未知表键，写回配置并即时生效）。
+
+    与 ``PUT /config`` 同属「系统参数写入」：保留天数是取证 / 排障相关设置，
+    调成 1 天等于把历史抹掉。设置锁必须同样生效，否则它是绕过 PIN 改配置的另一扇门。
+    """
+    require_settings_unlocked(request, database)
     payload = body if isinstance(body, dict) else {}
     days = payload.get("retention")
     if days is None:

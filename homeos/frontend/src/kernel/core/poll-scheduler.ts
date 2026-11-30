@@ -1,12 +1,19 @@
 /** 设计要点： */
 /** 单个轮询任务定义 */
 interface PollJob {
-  fn: () => void
+  fn: () => void | Promise<unknown>
   intervalMs: number
   lastRun: number
   /** 是否感知页面可见性：true 时页面隐藏暂停；false 时后台常驻运行 */
   visibilityAware: boolean
+  /** 上一次调用还没结束时为 true：避免慢请求下个刻度再发一轮（请求叠加）。 */
+  inFlight: boolean
+  /** 连续失败次数：用于指数退避，成功后清零。 */
+  failures: number
 }
+
+/** 失败退避阶梯（毫秒）。超过末项后固定用末项。 */
+const FAILURE_BACKOFF_MS = [2_000, 5_000, 15_000, 30_000, 60_000]
 
 /** sharedFetch 缓存条目 */
 interface SharedCacheEntry {
@@ -49,12 +56,36 @@ function runDue() {
   for (const job of jobs.values()) {
     // 页面隐藏时仅暂停感知可见性的任务；后台常驻任务（如会话刷新）继续按周期运行
     if (hidden && job.visibilityAware) continue
+    // 上一次调用还没结束：跳过本轮。没有这一条时，一个慢于 interval 的请求会不断叠加
+    // （后端越慢、请求越多），而调用方通常只用一个「序号守卫」丢弃结果 —— 带宽和连接被白白吃掉。
+    if (job.inFlight) continue
     if (now - job.lastRun < job.intervalMs) continue
+    // 失败退避：上一次失败后按阶梯推迟，避免后端故障时每个刻度都打一遍。
+    if (job.failures > 0) {
+      const backoff = FAILURE_BACKOFF_MS[Math.min(job.failures, FAILURE_BACKOFF_MS.length) - 1]
+      if (now - job.lastRun < Math.max(job.intervalMs, backoff)) continue
+    }
     job.lastRun = now
+    job.inFlight = true
+    const settle = (failed: boolean) => {
+      job.inFlight = false
+      if (failed) job.failures += 1
+      else job.failures = 0
+    }
     try {
-      job.fn()
+      const result = job.fn()
+      // 回调可以是同步的（返回 undefined）—— 那就不必等，直接按成功收尾。
+      if (result && typeof (result as Promise<unknown>).then === 'function') {
+        ;(result as Promise<unknown>).then(
+          () => settle(false),
+          () => settle(true),
+        )
+      } else {
+        settle(false)
+      }
     } catch {
       /* 单任务失败不影响调度器，避免拖垮其他任务 */
+      settle(true)
     }
   }
 }
@@ -94,7 +125,7 @@ if (typeof document !== 'undefined') {
  */
 export function schedulePoll(
   key: string,
-  fn: () => void,
+  fn: () => void | Promise<unknown>,
   intervalMs: number,
   opts?: { visibilityAware?: boolean; runImmediately?: boolean },
 ): () => void {
@@ -114,6 +145,8 @@ export function schedulePoll(
     intervalMs: ms,
     lastRun: runImmediately ? startedAt + stagger : startedAt,
     visibilityAware,
+    inFlight: false,
+    failures: 0,
   })
   ensureTick()
   // 首次触发：可见时（或后台常驻任务不受隐藏限制）按错峰时间立即执行一次
@@ -122,9 +155,29 @@ export function schedulePoll(
       // 必须比对回调身份：同 key 在这段错峰窗口内被重新注册时，`jobs.has(key)` 仍为 true，
       // 只查 has 会把**旧**任务的 fn 再跑一遍（旧任务已经被覆盖，等于双发 + 重复请求）。
       const job = jobs.get(key)
-      if (job?.fn !== fn || (pageHidden() && visibilityAware)) return
+      if (job?.fn !== fn || (pageHidden() && visibilityAware) || job.inFlight) return
       job.lastRun = Date.now()
-      fn()
+      job.inFlight = true
+      try {
+        const result = fn()
+        if (result && typeof (result as Promise<unknown>).then === 'function') {
+          ;(result as Promise<unknown>).then(
+            () => {
+              job.inFlight = false
+              job.failures = 0
+            },
+            () => {
+              job.inFlight = false
+              job.failures += 1
+            },
+          )
+        } else {
+          job.inFlight = false
+        }
+      } catch {
+        job.inFlight = false
+        job.failures += 1
+      }
     }, stagger)
   }
   return () => {
@@ -160,25 +213,22 @@ function cleanupExpiredCache() {
   // 清理链在第一次成功清扫后就永久死掉，>60s 的条目从此常驻。
   cacheCleanupTimer = null
   const now = Date.now()
-  let deleted = 0
   for (const [key, entry] of sharedCache) {
-    if (now - entry.at > 60_000) {
-      sharedCache.delete(key)
-      deleted++
-    }
+    if (now - entry.at > 60_000) sharedCache.delete(key)
   }
-  if (sharedCache.size > MAX_CACHE_ENTRIES) {
-    let count = 0
+  // 超量淘汰：按插入顺序（Map 保序）丢最旧的，直到回到上限。
+  // 旧实现在删除过程中用 `sharedCache.size` 做比较基数，尺寸一边删一边变，
+  // 最终会停在 `MAX_CACHE_ENTRIES + 1` 条（差一），且一旦删到空就永不复排。
+  let excess = sharedCache.size - MAX_CACHE_ENTRIES
+  if (excess > 0) {
     for (const key of sharedCache.keys()) {
+      if (excess <= 0) break
       sharedCache.delete(key)
-      deleted++
-      count++
-      if (count >= sharedCache.size - MAX_CACHE_ENTRIES) break
+      excess--
     }
   }
-  if (deleted > 0 && sharedCache.size > 0) {
-    scheduleCacheCleanup()
-  }
+  // 只要有条目就可能继续过期：无条件续排（旧实现要求本轮删过东西，删空后链就断了）。
+  if (sharedCache.size > 0) scheduleCacheCleanup()
 }
 
 /** 安排一次缓存清理（30s 后执行，已存在则跳过） */

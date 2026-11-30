@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from typing import Any
@@ -9,6 +10,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers, MutableHeaders, QueryParams
 from starlette.middleware.gzip import GZipMiddleware
+from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .exception_handlers import business_exception_json, nest_error_payload
@@ -32,6 +34,7 @@ from ..platform.core.http.diagnostics import (
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ..platform.core.http.upload_limits import PATH_BODY_LIMIT_OVERRIDES
 from ..platform.core.runtime.observability import (
+    get_trace_id,
     new_request_id,
     record_http_request,
     reset_trace_id,
@@ -43,6 +46,10 @@ from ..platform.security.cors import CorsMiddleware
 from ..platform.security.csrf import CsrfMiddleware
 
 logger = logging.getLogger("homeos.app")
+
+#: 生产环境下 5xx 对外统一的文案。与 ``exception_handlers`` 里那份必须一致 ——
+#: 它是给用户看的最后一道兜底，不能把异常类型 / 路径 / SQL 片段泄到浏览器。
+_SENSITIVE_5XX_MESSAGE = "服务器内部错误"
 
 #: 程序版本（响应头用）。只读一次：镜像里 `_version` 是烘入的常量，不会运行期变化。
 _APP_VERSION_CACHE: list[str] = []
@@ -450,6 +457,88 @@ class SelectiveGZipMiddleware:
         await self.gzip(scope, receive, send)
 
 
+class UnhandledExceptionShield:
+    """最外层统一出口：把「中间件自己抛的异常」也折成错误信封。
+
+    FastAPI 的 ``@app.exception_handler(Exception)`` 只覆盖**路由内部**的异常 ——
+    它挂在 ``ExceptionMiddleware`` 上，而这批 ``add_middleware`` 注册的中间件都在
+    ``ExceptionMiddleware`` **外面**。授权门禁、安全头、CSRF、CORS、GZip、请求体门禁
+    里任何一个抛异常，客户端拿到的就是 Uvicorn 的裸 500（无信封、无 CORS 头），
+    前端 ``await response.json()`` 直接抛 ``SyntaxError``，用户看到的是「网络错误」。
+
+    两条边界：响应已经开始发送时**不能**再写第二份响应（会撕裂报文），此时只记日志
+    并把异常原样抛回；``ClientDisconnect`` 属于客户端已经走了，不记成服务端故障。
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        started = False
+
+        async def send_wrapper(message: Any) -> None:
+            nonlocal started
+            if message["type"] == "http.response.start":
+                started = True
+            await send(message)
+
+        try:
+            await self.app(scope, receive, send_wrapper)
+        except ClientDisconnect:
+            # 客户端主动断开：日志里留一条 debug 即可，不算服务端故障。
+            logger.debug("中间件阶段客户端断开 %s %s", scope.get("method"), scope.get("path"))
+            raise
+        except Exception as error:
+            trace_id = get_trace_id() or new_request_id()
+            logger.exception(
+                "中间件未处理异常 %s %s trace=%s: %s",
+                scope.get("method"),
+                scope.get("path"),
+                trace_id,
+                error,
+            )
+            if started:
+                # 已经发过响应头：无法再补信封，交给上层（客户端会看到截断）。
+                raise
+            settings = getattr(getattr(scope.get("app"), "state", None), "settings", None)
+            request = Request(scope)
+            status = 500
+            message_text = (
+                _SENSITIVE_5XX_MESSAGE
+                if getattr(settings, "is_production", True)
+                else f"{type(error).__name__}: {error}"
+            )
+            payload = nest_error_payload(
+                status=status,
+                error_code=str(ErrorCode.UNKNOWN),
+                message=message_text,
+                error=_SENSITIVE_5XX_MESSAGE,
+                request=request,
+                trace_id=trace_id,
+            )
+            await send(
+                {
+                    "type": "http.response.start",
+                    "status": status,
+                    "headers": [
+                        (b"content-type", b"application/json; charset=utf-8"),
+                        (b"x-request-id", trace_id.encode("latin-1", "replace")),
+                    ],
+                }
+            )
+            # HEAD 不能带实体（协议要求），否则 uvicorn 日志与客户端都会错位。
+            body = (
+                b""
+                if str(scope.get("method") or "").upper() == "HEAD"
+                else json.dumps(payload, ensure_ascii=False).encode()
+            )
+            await send({"type": "http.response.body", "body": body})
+            return
+
+
 def register_outer_middleware(app: FastAPI, settings: Settings) -> None:
     """CSRF / CORS / GZip / 请求体门禁（后注册者在外层）。"""
     app.add_middleware(
@@ -480,3 +569,6 @@ def register_outer_middleware(app: FastAPI, settings: Settings) -> None:
     app.add_middleware(HttpTimingMiddleware)
     # 诊断再外一层：既能给上面所有中间件补齐 ``X-Request-ID``，又能看见它们自己的拒绝响应。
     app.add_middleware(RequestDiagnosticsMiddleware)
+    # 兜底出口必须在最外层：``@app.exception_handler(Exception)`` 只覆盖路由内部，
+    # 中间件自己抛的异常否则会漏成裸 500（见 ``UnhandledExceptionShield``）。
+    app.add_middleware(UnhandledExceptionShield)

@@ -84,7 +84,8 @@ async def _verify_clean(app_state: Any, connector: Any, reason: str) -> None:
     if state_hub is None or state_store is None:
         return
     try:
-        report = record_divergence(compare_state_models(await state_hub.state_pairs(), state_store.get_all()))
+        hub_states, hub_updates = await state_hub.state_pairs_with_updates()
+        report = record_divergence(compare_state_models(hub_states, state_store.get_all(), hub_updates))
     except Exception:
         logger.debug("重置后漂移自检失败（忽略）", exc_info=True)
         return
