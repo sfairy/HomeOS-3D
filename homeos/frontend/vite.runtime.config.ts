@@ -12,6 +12,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { transform as minifyCss } from 'lightningcss'
 import { defineConfig, type Plugin } from 'vite'
 import { createChunkNameAllocator, quietLogger } from '../../ops/vite/build.ts'
 import { THREE_VENDOR, frontendRoot, isRuntimeExternal, studioRoot } from './vite-studio.ts'
@@ -92,7 +93,28 @@ function flattenRuntimeCss(file: string, seen = new Set<string>()): { imports: s
 function bundleRuntimeCss(file: string): string {
   const { imports, body } = flattenRuntimeCss(file)
   const uniqueImports = [...new Set(imports)]
-  return uniqueImports.length ? `${uniqueImports.join('\n')}\n${body}` : body
+  const bundled = uniqueImports.length ? `${uniqueImports.join('\n')}\n${body}` : body
+  /**
+   * 压缩必须在这里做。
+   *
+   * 这些 CSS **不是** Vite 的模块边界：它们由本文件的 `manifestPlugin` 用
+   * `fs.writeFileSync` 直接写进产物，`build.minify` / `build.cssMinify` 完全覆盖不到。
+   * 实测漏掉时 `core/stage.css` 以 210KB / 7986 行的**源码形态**下发 —— 运行时模块经
+   * `/api/v1/modules/interaction3d/*` 逐个请求，等于每次多传一倍字节，且构建、类型检查、
+   * `check:dist-assets` 全都不会报错（那一步只扫 `static/`）。
+   *
+   * 解析失败时保留原文并告警而不是中断构建：与 `ops/scripts/minify-dist-assets.mjs`
+   * 同一策略 —— 压不动不等于构建该失败，但这行告警必须能解释产物为什么偏大。
+   */
+  try {
+    const { code } = minifyCss({ filename: path.basename(file), code: Buffer.from(bundled), minify: true })
+    // `TransformResult.code` 是 `Uint8Array`（不是 Buffer）：`Uint8Array#toString()` 不接受
+    // 编码参数，直接 `code.toString('utf8')` 会得到 "1,2,3…" 这样的字节列表。
+    return Buffer.from(code).toString('utf8')
+  } catch (error) {
+    console.warn(`[runtime-css] 保留原文 ${path.basename(file)}：${(error as Error).message}`)
+    return bundled
+  }
 }
 
 /**

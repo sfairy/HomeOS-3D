@@ -212,7 +212,7 @@ bun run dev -- --lan     # 局域网
 | `dev:runtime` | 只 watch runtime 构建 |
 | `build` | 前端（Vite + CSS 压缩 + 预压缩）+ 后端（Cython `.so`）→ `dist/` |
 | `build:app` / `build:store` | 单侧前端 |
-| `check:dist-assets` | 校验 `.br` / `.gz` sidecar 与压缩后的 static CSS（`minify-static-css --check` + `precompress-static --check`） |
+| `check:dist-assets` | 校验 `.br` / `.gz` sidecar 与压缩后的 static CSS 与 JS（`minify-dist-assets --check` + `precompress-static --check`） |
 | `image:app` / `image:store` | 组装运行镜像 |
 | `set-version <x.y.z>` | 全仓版本槽位对齐 |
 | `typecheck` | shared 构建 + 两个前端 `vue-tsc` |

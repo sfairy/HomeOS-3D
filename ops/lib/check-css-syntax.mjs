@@ -40,7 +40,7 @@ const IGNORED_WARNING_IDS = new Set(['invalid-@import'])
  * 支持传入多个相对目录（`node check-css-syntax.mjs src public/static`）：
  * 两套前端的 `public/static` 是**不经打包器**的固定路径样式（`app.css` 5894 行、
  * 商店 4 张静态表），它们过去完全不在静态语法检查里 —— 只有在构建后
- * `minify-static-css --check` 才会间接暴露，而那时已经写进产物了。
+ * `minify-dist-assets --check` 才会间接暴露，而那时已经写进产物了。
  */
 const targets = process.argv.slice(2).filter((arg) => !arg.startsWith('-'))
 if (!targets.length) targets.push('src')

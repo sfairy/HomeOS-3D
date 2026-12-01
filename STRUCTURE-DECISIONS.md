@@ -397,3 +397,29 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 | `ops/checks/frontend/camera-frame-roundtrip.mjs` | `path.join(SRC, 'authoring/...')` 动态 import | 检查脚本 MODULE_NOT_FOUND |
 | 源码注释里的 `` `xxx.ts` `` | 指向被改名文件的文案 | 不会报错，只是文档失真 |
 | `biome.json` overrides / files.includes | 指向已不存在的路径 | 规则静默不生效（本轮清掉 2 条陈旧项） |
+
+### 9.8 dist 产物的压缩覆盖（三个静默漏点）
+
+「构建通过、类型检查通过、门禁全绿」并不表示产物被压缩过。三处漏点各有原因，
+共同点是**都不会报错**：
+
+| 漏点 | 原因 | 体积代价 |
+| --- | --- | --- |
+| `static/**/*.css` | `public/static` 原样拷进产物，不经打包器，`build.cssMinify` 覆盖不到 | `studio.css` 42KB、`app.css` 22KB，合计约 300KB |
+| `static/**/*.js` | 同上（手写经典脚本：`boot-guard.js`、`3d-studio/studio-loading.js`） | `boot-guard.js` 27.9KB → 7.9KB（-72%） |
+| `modules/runtime/**/*.css` | runtime 构建用自己的 `closeBundle` 直接 `writeFileSync`，绕过 Vite 的 CSS 管线 | `core/stage.css` 210KB → 174KB，21 个文件 |
+
+处理方式：
+- 前两类由 `ops/scripts/minify-dist-assets.mjs` 在 `build:frontend` 链条里压缩，
+  `check:dist-assets` 用同源判据校验（收益 ≥512B 或「换行 ≥10 且仍有收益」）；
+- 第三类在 `vite.runtime.config.ts` 的 `bundleRuntimeCss` 里压（构建自洽：只跑
+  runtime 构建也不会漏），同时把它纳入 `minify-dist-assets` 的扫描范围，让回归能被门禁抓到。
+
+**触发条件**：只跑裸 `vite build` 会跳过 `minify:dist-assets`。本仓库真实发生过两次
+（§9 之前排查 chunk 体积时），所以 `build:frontend` 的链条顺序不能改。
+`static/vendor/**` 是例外：第三方原样分发，由 `sync:three` 对齐上游产物，重压会让
+「上游更新时无法 diff」。
+
+同类陷阱：`lightningcss` 的 `TransformResult.code` 是 `Uint8Array` 而非 Buffer ——
+`code.toString('utf8')` 得到的是字节列表而非文本，而且 `Uint8Array#toString()` 不接受
+编码参数（`tsc` 会报 `Expected 0 arguments`）。
