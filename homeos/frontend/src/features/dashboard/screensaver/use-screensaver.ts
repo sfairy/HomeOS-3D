@@ -4,15 +4,15 @@ import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
 import { usePerfClock } from '@/domain/layout/use-perf-clock'
-import { createScreensaverLayoutState } from './layout'
-import { createScreensaverClockState, createScreensaverWeatherState } from './clock-weather'
+import { createScreensaverLayoutState } from './screensaver-model'
+import { createScreensaverClockState, createScreensaverWeatherState } from './screensaver-model'
 import {
   createScreensaverBurnIn,
   createScreensaverWakeLock,
   createScreensaverIdleController,
   createScreensaverWakeTriggers,
   bindScreensaverLifecycle,
-} from './lifecycle'
+} from './screensaver-model'
 
 /**
  * 屏保 composable：聚合屏保显隐、布局样式、时间/农历/天气派生与唤醒词。

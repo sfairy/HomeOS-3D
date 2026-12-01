@@ -17,7 +17,7 @@ import {
   syncStudioSelect,
 } from '@/studio/authoring/ui/studio-widgets'
 
-import { WINDOW_DESIGNER_TEMPLATE } from './designer-template'
+import { WINDOW_DESIGNER_TEMPLATE } from './designer-ui'
 import {
   WindowHistory,
   changeKind,
@@ -41,9 +41,9 @@ import {
   type WindowRecord,
   type WindowSplit,
 } from '@/studio/shared/scene/window/layout'
-import { WindowPreview, createPreviewMotion } from './preview'
-import { drawWindowCanvas } from './designer-canvas'
-import { openWindowTutorial } from './tutorial'
+import { WindowPreview, createPreviewMotion } from './designer-ui'
+import { drawWindowCanvas } from './designer-ui'
+import { openWindowTutorial } from './designer-ui'
 
 import { domElement } from '@/studio/shared/util/dom'
 /** 窗型名称（检查器 / 窗格列表 / 提示文案共用）。 */

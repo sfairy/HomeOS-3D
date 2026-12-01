@@ -2,7 +2,7 @@ import { type StudioAppRuntime } from '../app-runtime/contract'
 import { armEditor3D, disposeEditor3D, exactHeightBoundsOf, refreshEditor3D } from './editor-3d'
 import { bindPreviewStyleSelect } from './preview-style'
 import { bindWorkspaceView } from './workspace'
-import { installPreviewCameraPanel } from './preview-camera-panel'
+import { installPreviewCameraPanel } from './preview-panels'
 import { installLightingRow } from './lighting'
 import { type StudioControlElement } from '../app-types'
 import {
@@ -22,14 +22,14 @@ import {
 import { itemTypeCatalog, lampItemTypeSet } from '../items/item-catalog'
 import { USER_DECORATION } from '../items/studio-model-library'
 import { itemElevationMeaning } from '../loaders/studio-normalization'
-import { createOverlapPicker, type OverlapCandidate, type OverlapPicker } from './studio-overlap-picker'
+import { createOverlapPicker, type OverlapCandidate, type OverlapPicker } from './preview-panels'
 import {
   createAssetPreview,
   type AssetPreview,
   type AssetPreviewRecord,
   createAssetThumbnailRenderer,
   type AssetThumbnailRenderer,
-} from './asset-preview'
+} from './preview-panels'
 import { type StudioAppContext } from '../app-context'
 import {
   createItemSession,
@@ -38,7 +38,7 @@ import {
   type PlacedGroupsState,
   type PlacedItemsPanel,
   type PlacedItemsState,
-} from './studio-placed-items'
+} from './preview-panels'
 import { rememberLibraryMode } from './asset-library'
 
 /**
@@ -56,7 +56,7 @@ import { rememberLibraryMode } from './asset-library'
  * 从本模块转出而不是让 `boot.ts` 直接 import 新文件：boot 的 import 已经很多，
  * 「新增一个 UI 绑定」不该继续扩大它的扇出。
  */
-export { syncCameraFocalAvailability } from './preview-camera-panel'
+export { syncCameraFocalAvailability } from './preview-panels'
 
 /**
  * 用户装饰模型的动态注册。

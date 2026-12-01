@@ -1,21 +1,357 @@
-/**
- * @file screensaver-lifecycle.internals.ts
- * @module frontend/src/composables/ui
- */
-import { ref, computed, watch, onMounted, onUnmounted, type Ref, type ComputedRef } from 'vue'
+import { computed, onMounted, onUnmounted, ref, type ComputedRef, type Ref, watch } from 'vue'
+import { formatLunarFullLine, formatLunarMonthDayLine, formatZonedDate, getZonedParts, getZonedWallDate, solarToLunar } from '@/kernel/format'
+import { domainIndexToArray } from '@/domain/entity/derived'
+import { weatherStateLabel } from '@/domain/weather/labels'
+import { collectSensorEntityIds, computeFeelsLike, normalizeWindSpeedMs, numOr, readAqiNumber } from '@/domain/weather/metrics'
+import { SS_DEFAULTS, WEATHER_ICON_EMOJI } from './defaults'
+import { useEntitiesStore } from '@/domain/entity/store/entities.store'
+import { useLayoutStore } from '@/domain/layout/store/layout.store'
+import { configEpoch, getConfigSection, loadFrontendConfig, onConfigChange } from '@/kernel/config/frontend-config'
+import { computeScreensaverLayout, readViewportBox } from '@/kernel/ui/use-scaling'
+import { resolveDesignMetrics } from '@/kernel/layout'
+import { screensaverBackgroundIdle, setScreensaverVisible } from '@/kernel/ui/screensaver-background-idle'
 import { useRouter } from 'vue-router'
-import { getConfigSection, onConfigChange, loadFrontendConfig, configEpoch } from '@/kernel/config/frontend-config'
-import { setScreensaverVisible } from '@/kernel/ui/screensaver-background-idle'
 import { schedulePoll } from '@/kernel/core/poll-scheduler'
 import { useWakeWord } from '@/features/voice/index'
 import { useTtsSpeak } from '@/domain/voice/use-tts-speak'
 import { executeVoiceCommand } from '@/kernel/http/index'
 import { getClientDeviceId } from '@/domain/client/system'
 import { resolveChargerSwitchWakeEntityIdForDevice, shouldDismissScreensaverOnChargerSwitch } from '@homeos/shared'
-import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import type { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
+import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
+
+// ===== clock-weather.ts =====
+/**
+ * @file screensaver-clock-weather.internals.ts
+ * @module frontend/src/composables/ui
+ */
 
 type EntitiesStore = ReturnType<typeof useEntitiesStore>
+type LayoutStore = ReturnType<typeof useLayoutStore>
+
+/** 屏保时钟 / 日期 / 农历派生 */
+export function createScreensaverClockState(layoutStore: LayoutStore, currentTime: Ref<Date>) {
+  const siteTitle = computed(() => layoutStore.layoutConfig.siteTitle || 'HomeOS')
+  const zonedClock = computed(() => getZonedParts(currentTime.value))
+  const timeHour = computed(() => zonedClock.value.hour)
+  const timeMin = computed(() => zonedClock.value.minute)
+  const timeSec = computed(() => zonedClock.value.second)
+
+  const lowFreqClock = ref(new Date())
+  const LOW_FREQ_REFRESH_MS = 60_000
+  let lastLowFreqAt = 0
+  watch(currentTime, (t) => {
+    const now = t.getTime()
+    const dayChanged = getZonedWallDate(t) !== getZonedWallDate(lowFreqClock.value)
+    if (dayChanged || now - lastLowFreqAt >= LOW_FREQ_REFRESH_MS) {
+      lowFreqClock.value = t
+      lastLowFreqAt = now
+    }
+  })
+
+  const dateWeek = computed(() => formatZonedDate(lowFreqClock.value, 'zh-CN', { weekday: 'long' }))
+  const dateMD = computed(() => formatZonedDate(lowFreqClock.value, 'zh-CN', { month: 'long', day: 'numeric' }))
+  const dateYear = computed(() => formatZonedDate(lowFreqClock.value, 'zh-CN', { year: 'numeric' }))
+  const lunarRaw = computed(() => solarToLunar(getZonedWallDate(lowFreqClock.value)))
+  const lunarFullLine = computed(() => formatLunarFullLine(lunarRaw.value))
+  const lunarMonthDayLine = computed(() => formatLunarMonthDayLine(lunarRaw.value))
+
+  return {
+    siteTitle,
+    timeHour,
+    timeMin,
+    timeSec,
+    dateWeek,
+    dateMD,
+    dateYear,
+    lunarFullLine,
+    lunarMonthDayLine,
+  }
+}
+
+/** 屏保天气实体与展示派生 */
+export function createScreensaverWeatherState(entitiesStore: EntitiesStore, layoutStore: LayoutStore) {
+  const weatherEntity = computed(() => {
+    void entitiesStore.derivedEpoch
+    void entitiesStore.getDomainEpoch('weather')
+    const eid = layoutStore.layoutConfig.haConfig?.weatherEntityId
+    if (eid) return entitiesStore.entities[eid]
+    const weatherIds = domainIndexToArray(entitiesStore.domainEntityIndex.get('weather'))
+    const firstId = weatherIds[0]
+    return firstId ? entitiesStore.entities[firstId] : null
+  })
+
+  const weatherEid = computed(() => {
+    const ent = weatherEntity.value
+    return ent?.entity_id || ''
+  })
+
+  const weatherTemp = computed(() => {
+    const t = weatherEntity.value?.attributes?.temperature as number | undefined
+    return t != null ? Math.round(t) : '--'
+  })
+  const weatherDesc = computed(() => {
+    const s = weatherEntity.value?.state ?? '--'
+    return s !== '--' ? weatherStateLabel(s) : '--'
+  })
+
+  const weatherExtra = computed(() => {
+    const attrs = weatherEntity.value?.attributes as Record<string, unknown> | undefined
+    if (!attrs) return null
+    return buildWeatherExtraItems(entitiesStore, attrs, weatherEid.value)
+  })
+
+  const weatherIcon = computed(() => {
+    const s = (weatherEntity.value?.state || '').toLowerCase()
+    const exact = (WEATHER_ICON_EMOJI as Record<string, string>)[s]
+    if (exact) return exact
+    if (s.includes('sunny') || s.includes('clear')) return '☀️'
+    if (s.includes('partly')) return '⛅'
+    if (s.includes('cloud')) return '☁️'
+    if (s.includes('rain') || s.includes('drizzle')) return '🌧'
+    if (s.includes('storm') || s.includes('thunder')) return '⛈'
+    if (s.includes('snow')) return '🌨'
+    if (s.includes('hail')) return '🧊'
+    if (s.includes('fog') || s.includes('mist') || s.includes('haze')) return '🌫'
+    if (s.includes('wind')) return '💨'
+    return '🌤'
+  })
+
+  return { weatherEntity, weatherEid, weatherTemp, weatherDesc, weatherExtra, weatherIcon }
+}
+
+function buildWeatherExtraItems(entitiesStore: EntitiesStore, attrs: Record<string, unknown>, weatherEid: string) {
+  const items: { icon: string; val: string }[] = []
+  if (attrs.humidity != null) items.push({ icon: '💧', val: String(attrs.humidity) + '%' })
+  const tRaw = numOr(attrs.temperature, NaN)
+  const feelsRaw = attrs.feels_like ?? attrs.apparent_temperature
+  if (!Number.isNaN(tRaw)) {
+    let fl: number
+    if (feelsRaw != null && !Number.isNaN(Number(feelsRaw))) {
+      fl = Number(feelsRaw)
+    } else {
+      fl = computeFeelsLike(
+        tRaw,
+        numOr(attrs.humidity, 50),
+        normalizeWindSpeedMs(numOr(attrs.wind_speed, NaN), attrs.wind_speed_unit as string),
+      )
+    }
+    if (Number.isFinite(fl)) items.push({ icon: '🌡️', val: Math.round(fl) + '°' })
+  }
+  if (attrs.wind_speed != null) {
+    const unit = (attrs.wind_speed_unit as string) || 'm/s'
+    items.push({ icon: '🌬', val: Math.round(Number(attrs.wind_speed)) + unit })
+  }
+  if (attrs.pressure != null) items.push({ icon: '📊', val: Math.round(Number(attrs.pressure)) + 'hPa' })
+  void entitiesStore.getDomainEpoch('sensor')
+  const aqi = readAqiNumber(
+    (id) => entitiesStore.getEntity(id),
+    weatherEid,
+    collectSensorEntityIds({
+      sensorIndexIds: entitiesStore.sensorIndex.get('sensor'),
+      domainSensorIds: entitiesStore.domainEntityIndex.get('sensor'),
+      allEntityIds: Object.keys(entitiesStore.entities),
+    }),
+  )
+  if (aqi != null) items.push({ icon: '😷', val: `AQI ${aqi}` })
+  return items.length ? items : null
+}
+
+// ===== layout.ts =====
+/**
+ * @file screensaver-layout.internals.ts
+ * @module frontend/src/composables/ui
+ */
+
+/** 屏保视口 / 配置 tick 与 CSS 布局样式 */
+export function createScreensaverLayoutState(layoutStore: LayoutStore) {
+  const cfgTick = ref(0)
+  const scalingTick = ref(0)
+  /** 屏保与主壳共用同一视口基准（安全区内容盒），避免异形屏上锁屏比主界面多出一圈 */
+  const initialBox = readViewportBox()
+  const viewportW = ref(
+    initialBox ? Math.round(initialBox.width) : typeof window !== 'undefined' ? window.innerWidth : 1366,
+  )
+  const viewportH = ref(
+    initialBox ? Math.round(initialBox.height) : typeof window !== 'undefined' ? window.innerHeight : 1024,
+  )
+  const burnInOffset = ref({ x: 0, y: 0 })
+
+  const ssCfg = computed(() => {
+    cfgTick.value
+    scalingTick.value
+    return { ...SS_DEFAULTS, ...getConfigSection('screensaver') }
+  })
+
+  const layoutMetrics = computed(() => {
+    scalingTick.value
+    // 设计基准统一走 resolveDesignMetrics：与主壳 / 设置页预览同一条 fallback 链，
+    // 避免「锁屏按 1366 算、主壳按配置算」导致两套画布尺寸对不齐。
+    // 同样传视口，让锁屏在超宽屏上与主壳选到同一个基准（否则锁屏时钟比例会跳）。
+    const metrics = resolveDesignMetrics({
+      pageMaxWidth: layoutStore.layoutConfig.pageMaxWidth,
+      ui: getConfigSection('ui'),
+      viewport: { width: viewportW.value, height: viewportH.value },
+    })
+    return computeScreensaverLayout(viewportW.value, viewportH.value, metrics.width, metrics.height)
+  })
+
+  const ssStyle = createSsStyle(ssCfg, layoutMetrics, viewportW, viewportH, burnInOffset)
+  const { overlayClass, overlayDimStyle, shellStyle, contentShellStyle } = createOverlayShellStyles(
+    ssCfg,
+    layoutMetrics,
+  )
+
+  let resizeRaf: number | null = null
+  function onViewportResize() {
+    if (resizeRaf) return
+    resizeRaf = requestAnimationFrame(() => {
+      const box = readViewportBox()
+      viewportW.value = Math.round(box?.width ?? window.innerWidth)
+      viewportH.value = Math.round(box?.height ?? window.innerHeight)
+      resizeRaf = null
+    })
+  }
+  function onScalingChange() {
+    scalingTick.value++
+  }
+  function bumpCfgTick() {
+    cfgTick.value++
+  }
+
+  return {
+    cfgTick,
+    scalingTick,
+    viewportW,
+    viewportH,
+    burnInOffset,
+    ssCfg,
+    layoutMetrics,
+    ssStyle,
+    overlayClass,
+    overlayDimStyle,
+    shellStyle,
+    contentShellStyle,
+    onViewportResize,
+    onScalingChange,
+    bumpCfgTick,
+  }
+}
+
+function createOverlayShellStyles(
+  ssCfg: Ref<Record<string, unknown>>,
+  layoutMetrics: Ref<{
+    layoutMode?: string
+    shellW?: number
+    shellH?: number
+    shellScale?: number
+    canvasW: number
+    canvasH: number
+    designW: number
+    designH: number
+  }>,
+) {
+  const overlayClass = computed(() => {
+    const c = ssCfg.value
+    return {
+      instant: c.instantEnter !== false,
+      instantLeave: c.instantLeave !== false,
+    }
+  })
+  const overlayDimStyle = computed(() => {
+    void screensaverBackgroundIdle.value
+    const b = Number(ssCfg.value.brightness)
+    if (screensaverBackgroundIdle.value && b > 0 && b < 1) {
+      return { '--ss-dim-opacity': String(Math.min(1, Math.max(0, 1 - b))) }
+    }
+    return { '--ss-dim-opacity': '0' }
+  })
+  const shellStyle = computed(() => {
+    const L = layoutMetrics.value
+    if (L.layoutMode === 'scaled') {
+      return {
+        width: `${L.shellW}px`,
+        height: `${L.shellH}px`,
+        transform: `scale(${L.shellScale})`,
+        transformOrigin: 'center center',
+      }
+    }
+    return {
+      width: `${L.canvasW}px`,
+      height: `${L.canvasH}px`,
+    }
+  })
+  const contentShellStyle = computed(() => {
+    const L = layoutMetrics.value
+    if (L.layoutMode === 'scaled') {
+      // 内容盒必须等于画布盒（canvasW × canvasH），而不是设计基准：
+      // 画布两个方向都按视口铺满后，竖屏/宽屏下的画布比设计稿更长或更宽，
+      // 若内容盒仍按 designW × designH，锁屏只会占据画布中间一条，
+      // 上下（或左右）留空 —— 就是「锁屏没随设备自适应」。
+      return {
+        width: `${L.canvasW}px`,
+        height: `${L.canvasH}px`,
+      }
+    }
+    return {
+      width: '100%',
+      height: '100%',
+    }
+  })
+  return { overlayClass, overlayDimStyle, shellStyle, contentShellStyle }
+}
+
+function createSsStyle(
+  ssCfg: Ref<Record<string, unknown>>,
+  layoutMetrics: Ref<{ canvasW: number; canvasH: number; designW: number; designH: number; fit?: number }>,
+  viewportW: Ref<number>,
+  viewportH: Ref<number>,
+  burnInOffset: Ref<{ x: number; y: number }>,
+) {
+  return computed(() => {
+    const c = ssCfg.value
+    const L = layoutMetrics.value
+    const vw = viewportW.value
+    const vh = viewportH.value
+    const vmin = Math.min(vw, vh)
+    const canvasW = L.canvasW
+    const canvasH = L.canvasH
+    const userScale = Number(c.scale) || 1
+    const brandTop = ((Number(c.brandTopVh) || 5) / 100) * canvasH
+    const contentShift = ((Number(c.contentShiftVh) || 0) / 100) * canvasH
+    return {
+      '--ss-scale': userScale,
+      '--ss-fit': String(L.fit ?? 1),
+      '--ss-design-w': `${L.designW}px`,
+      '--ss-design-h': `${L.designH}px`,
+      '--ss-canvas-w': `${canvasW}px`,
+      '--ss-canvas-h': `${canvasH}px`,
+      '--ss-vw': `${vw}px`,
+      '--ss-vh': `${vh}px`,
+      '--ss-vmin': `${vmin}px`,
+      '--ss-time-pct': Number(c.timeSizeVw) || 24,
+      '--ss-sep-pct': Number(c.sepSizeVw) || 17,
+      '--ss-sec-pct': Number(c.secSizeVw) || 7,
+      '--ss-meta-pct': Number(c.metaSizeVw) || 3,
+      '--ss-sub-meta-pct': Number(c.subMetaSizeVw) || 2,
+      '--ss-brand-px': `${Number(c.brandSizePx) || 26}px`,
+      '--ss-wx-temp-pct': Number(c.weatherTempSizeVw) || 22,
+      '--ss-wx-icon-pct': Number(c.weatherIconSizeVw) || 10,
+      '--ss-wx-stats-px': `${Number(c.weatherStatsSizePx) || 15}px`,
+      '--ss-brand-top': `${brandTop}px`,
+      '--ss-content-shift': `${contentShift}px`,
+      '--ss-burnin-x': `${burnInOffset.value.x}px`,
+      '--ss-burnin-y': `${burnInOffset.value.y}px`,
+    }
+  })
+}
+
+// ===== lifecycle.ts =====
+/**
+ * @file screensaver-lifecycle.internals.ts
+ * @module frontend/src/composables/ui
+ */
+
+
 type EarthquakeStore = ReturnType<typeof useEarthquakeStore>
 
 type SsCfg = ComputedRef<Record<string, unknown>>
