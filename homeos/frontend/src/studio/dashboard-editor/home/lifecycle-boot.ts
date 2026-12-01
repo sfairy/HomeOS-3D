@@ -95,12 +95,12 @@ import { attachNavigationInspectorInput } from '../bindings'
 import { attachFloorplanDiagramInspectorInput } from '../bindings'
 import { attachPageshowDiagramPreviewRestore } from '../bindings'
 import { createEditorContext } from './editor-context'
-import { bindDeps } from './bind-deps'
-import { bindCanvasMarquee } from './lifecycle-canvas-marquee'
-import { createInspectorContexts } from './lifecycle-inspector-context-wiring'
-import { bindAssetDialogWiring } from './lifecycle-asset-dialog-wiring'
-import { bindNavigationStyleWiring } from './lifecycle-navigation-style-wiring'
-import { bindFloorplanAutoDiagramMessages } from './lifecycle-floorplan-messages'
+import { bindDeps } from '../home'
+import { bindCanvasMarquee } from '../home'
+import { createInspectorContexts } from '../home'
+import { bindAssetDialogWiring } from '../home'
+import { bindNavigationStyleWiring } from '../home'
+import { bindFloorplanAutoDiagramMessages } from '../home'
 
 import { queryEditorElements } from './elements'
 import {
@@ -129,7 +129,7 @@ import {
   destroyDashboardPreview as destroyDashboardPreviewImpl,
   syncWorkspaceEmptyState as syncWorkspaceEmptyStateImpl,
   type ShellControlsDeps,
-} from './shell-controls'
+} from '../home'
 import {
   destroyDashboardPreviewRenderer as destroyDashboardPreviewRendererImpl,
   renderDashboardPreview as renderDashboardPreviewImpl,
@@ -157,7 +157,7 @@ import {
   selectComponent as selectComponentImpl,
   mutateDocument as mutateDocumentImpl,
   type WorkspaceDocumentDeps,
-} from './workspace-document'
+} from '../home'
 import {
   scaledSelectionPlacements as scaledSelectionPlacementsImpl,
   selectedComponentIdsFromDom as selectedComponentIdsFromDomImpl,
@@ -242,7 +242,7 @@ import {
   positionIconButtonIconMenu as positionIconButtonIconMenuImpl,
   layoutTitleButtonIconMenu as layoutTitleButtonIconMenuImpl,
   type IconPickersDeps,
-} from './assets'
+} from '../home'
 import {
   positionLightStatisticsIconMenu as positionLightStatisticsIconMenuImpl,
   positionLightStatisticsEntityMenu as positionLightStatisticsEntityMenuImpl,
@@ -270,7 +270,7 @@ import {
   scheduleAssetPreview as scheduleAssetPreviewImpl,
   hideAssetLargePreview as hideAssetLargePreviewImpl,
   type AssetPickerDeps,
-} from './assets'
+} from '../home'
 import {
   createAssetOptionButton as createAssetOptionButtonImpl,
   renderImageAssetOptions as renderImageAssetOptionsImpl,
@@ -354,7 +354,7 @@ import {
   reuseTokenForNewUrl as reuseTokenForNewUrlImpl,
   syncAspectLockButton as syncAspectLockButtonImpl,
   type WorkspaceHistoryDeps,
-} from './workspace-history'
+} from '../home'
 import {
   actionDraftDocument as actionDraftDocumentImpl,
   targetPageCandidate as targetPageCandidateImpl,
@@ -382,7 +382,7 @@ import {
   onFloorplanAutoLightingCloseButtonClick as onFloorplanAutoLightingCloseButtonClickImpl,
   applyLightingPanelDragMove as applyLightingPanelDragMoveImpl,
   type LightingPanelDeps,
-} from './style'
+} from '../home'
 import { bindFloorplanAutoDiagramControls } from './floorplan-auto-diagram-wiring'
 import {
   closeAutoDiagramDialog as closeAutoDiagramDialogImpl,
@@ -440,7 +440,7 @@ import {
   onAssetOptionsClick as onAssetOptionsClickImpl,
   resetStyleApplyBaselines,
   type StyleApplyDeps,
-} from './style'
+} from '../home'
 import {
   collectPendingNavigationStyleKeys as collectPendingNavigationStyleKeysImpl,
   onDeleteAssetCancelButtonClick as onDeleteAssetCancelButtonClickImpl,
@@ -468,7 +468,7 @@ import {
   createCopyBackupDeps as createCopyBackupDepsImpl,
   renderCopyBackupDialog as renderCopyBackupDialogImpl,
   type StyleDialogsDeps,
-} from './style'
+} from '../home'
 import {
   titleButtonMenuDeps as titleButtonMenuDepsImpl,
   loadNavigationIconOptions as loadNavigationIconOptionsImpl,
@@ -489,7 +489,7 @@ import {
   openPopupEntityCopyBackupPicker as openPopupEntityCopyBackupPickerImpl,
   onPopupModuleCancelButtonClick as onPopupModuleCancelButtonClickImpl,
   type CopyBackupPickersDeps,
-} from './workspace-copy-backup-pickers'
+} from '../home'
 import {
   onPopupModuleClimateDeviceTypeClick as onPopupModuleClimateDeviceTypeClickImpl,
   selectAssetFolder as selectAssetFolderImpl,
@@ -504,11 +504,11 @@ import {
   saturationPointerMoveEventState as saturationPointerMoveEventStateImpl,
   mutationRecord as mutationRecordImpl,
   type AssetManagementDeps,
-} from './assets'
+} from '../home'
 import { createBindingRepair } from '@/studio/platform/navigation/binding-repair'
 import { weatherSceneStyle as weatherSceneStyle2 } from '../../panel-renderer/weather-forecast'
-import { bindScenePopupEditorBoot } from './lifecycle-scene-popup-editor-boot'
-import { bindWeatherInspectorToggles } from './lifecycle-weather-inspector-wiring'
+import { bindScenePopupEditorBoot } from '../home'
+import { bindWeatherInspectorToggles } from '../home'
 import { confirmAction } from '../../shared/ui'
 let disposeActiveEditor: (() => void) | null = null
 /**
