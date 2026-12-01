@@ -137,7 +137,7 @@ export interface FloorLightBuffer {
 }
 
 /** 每盏灯占用的 float 数（10 个 `vec4`）。 */
-const FLOATS_PER_LIGHT = 40
+const LIGHT_PARAM_FLOATS = 40
 /** 头部 + 方向光块合起来占的 float 数（1 个 `vec4` + 9 个 `vec4`）。 */
 const RESERVED_FLOATS = 40
 /**
@@ -255,8 +255,8 @@ export function createFloorLightBuffer({
     if (!floorBuffer) {
       floorBuffer = {
         buffer: null,
-        data: new Float32Array(RESERVED_FLOATS + capacity * FLOATS_PER_LIGHT),
-        uploaded: new Float32Array(RESERVED_FLOATS + capacity * FLOATS_PER_LIGHT),
+        data: new Float32Array(RESERVED_FLOATS + capacity * LIGHT_PARAM_FLOATS),
+        uploaded: new Float32Array(RESERVED_FLOATS + capacity * LIGHT_PARAM_FLOATS),
         count: 0,
         lights: [],
       }
@@ -296,8 +296,8 @@ export function createFloorLightBuffer({
     }
 
     // 只传「头部 + 已用灯位」，尾部未用的灯位一直是 0，不必每帧重传。
-    uploadRange(0, 4 + floorBuffer.count * FLOATS_PER_LIGHT)
-    uploadRange(4 + capacity * FLOATS_PER_LIGHT, 36)
+    uploadRange(0, 4 + floorBuffer.count * LIGHT_PARAM_FLOATS)
+    uploadRange(4 + capacity * LIGHT_PARAM_FLOATS, 36)
     if (bound) gl!.bindBuffer(gl!.UNIFORM_BUFFER, null)
   }
 
@@ -423,7 +423,7 @@ export function createFloorLightBuffer({
         const lightIndex = floorBuffer.count++
         if (lightIndex >= capacity) throw new Error(`单层灯光超过缓冲容量 ${capacity}`)
         const data = floorBuffer.data,
-          base = 4 + lightIndex * FLOATS_PER_LIGHT,
+          base = 4 + lightIndex * LIGHT_PARAM_FLOATS,
           shadowEntry = shadowEntries.get(
             `${String(light.userData?.lightFloorId || '')}:${String(light.userData?.lightItemId)}`,
           )
@@ -520,7 +520,7 @@ export function createFloorLightBuffer({
 
     for (const [floorId, floorBuffer] of buffers) {
       const sunEntry = sunEntries.get(floorId),
-        sunBase = 4 + capacity * FLOATS_PER_LIGHT
+        sunBase = 4 + capacity * LIGHT_PARAM_FLOATS
       floorBuffer.data.fill(0, sunBase)
       floorBuffer.data[2] = sunEntry?.layer || 0
       floorBuffer.data[3] = sunEntry ? sunCandidates.indexOf(sunEntry.light) : -1

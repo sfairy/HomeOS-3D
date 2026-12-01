@@ -1,12 +1,12 @@
 /** 聚光阴影图集的方块打包：按尺寸降序逐行排布，放不下就把图集边长翻倍重试。 */
 const DEFAULT_TILE_GUTTER = 1
 
-interface AtlasTile {
+interface PackingTile {
   index: number
   size: number
 }
 
-export interface PlacedAtlasTile extends AtlasTile {
+export interface PlacedAtlasTile extends PackingTile {
   x: number
   y: number
 }
@@ -23,7 +23,7 @@ export function nextPowerOfTwo(requestedValue: unknown) {
   return result
 }
 
-function packTilesIntoAtlas(tiles: AtlasTile[], atlasSize: number, gutter: number): PlacedAtlasTile[] | null {
+function packTilesIntoAtlas(tiles: PackingTile[], atlasSize: number, gutter: number): PlacedAtlasTile[] | null {
   let cursorX = gutter,
     cursorY = gutter,
     rowHeight = 0
