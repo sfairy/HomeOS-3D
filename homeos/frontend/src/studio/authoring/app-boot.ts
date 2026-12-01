@@ -364,7 +364,7 @@ import {
   isEffectCacheReady as isEffectCacheReadyImpl,
   fadeLightsIn as fadeLightsInImpl,
   fadeLightsOut as fadeLightsOutImpl,
-} from '@/studio/authoring/render/render-loop'
+} from './render'
 import {
   createStudioRenderer as createStudioRendererImpl,
   type CreateStudioRendererDeps,
@@ -381,7 +381,7 @@ import {
   clearStudioDocumentResidue,
   releaseStudioRenderer,
   releaseStudioOwnedResources,
-} from '@/studio/authoring/render/renderer'
+} from './render'
 import {
   cameraSettings as cameraSettingsImpl,
   getCameraMode as getCameraModeImpl,
@@ -411,7 +411,7 @@ import {
   handleOrbitChange as handleOrbitChangeImpl,
   handleOrbitEnd as handleOrbitEndImpl,
   createOrbitControls as createOrbitControlsImpl,
-} from '@/studio/authoring/render/camera'
+} from './render'
 import {
   assessRenderBudget as assessRenderBudgetImpl,
   canRenderScene as canRenderSceneImpl,
@@ -433,18 +433,18 @@ import {
   recordFloorSwitchTick as recordFloorSwitchTickImpl,
   recordRenderTiming as recordRenderTimingImpl,
   snapshotRenderStats as snapshotRenderStatsImpl,
-} from '@/studio/authoring/render/render-metrics'
+} from './render'
 import {
   beginMotionMeasurement as beginMotionMeasurementImpl,
   endMotionMeasurement as endMotionMeasurementImpl,
   updateMotionStats as updateMotionStatsImpl,
   needsMotionPresentation as needsMotionPresentationImpl,
-} from '@/studio/authoring/render/motion-measurement'
+} from './render'
 import {
   refreshSceneRender as refreshSceneRenderImpl,
   disposeShadowAtlas as disposeShadowAtlasImpl,
   prepareShadowAtlas as prepareShadowAtlasImpl,
-} from '@/studio/authoring/render/scene-refresh'
+} from './render'
 import {
   waitForStageReady as waitForStageReadyImpl,
   jumpWorkflowStep as jumpWorkflowStepImpl,
@@ -694,11 +694,11 @@ import { createStudioDocument } from './scene/payload/studio-scene-payload'
 import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
 
 import { startupStudio } from './boot/studio-boot'
-import { StudioDocumentStore, applyDocumentPatch } from '@/studio/authoring/store/document-store'
-import { StudioHistoryStore } from '@/studio/authoring/store/history-store'
-import { StudioSceneSyncController } from '@/studio/authoring/store/scene-sync-controller'
-import { StudioSaveStore } from '@/studio/authoring/store/save-store'
-import { createStudioDraftRepository } from '@/studio/authoring/store/studio-draft-repository'
+import { StudioDocumentStore, applyDocumentPatch } from './store'
+import { StudioHistoryStore } from './store'
+import { StudioSceneSyncController } from './store'
+import { StudioSaveStore } from './store'
+import { createStudioDraftRepository } from './store'
 
 import { createStudioAppContext } from './app-context'
 import { type StudioStaticItemMeshesDeps } from './items/batching'

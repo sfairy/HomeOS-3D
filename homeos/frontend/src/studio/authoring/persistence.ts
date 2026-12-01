@@ -22,15 +22,10 @@ import { urlFlag } from './render-kit/url-flags'
 import { shellNotify } from '@/studio/platform/shell-chrome'
 import { patchStudioFacadeState, getStudioFacadeState } from '@/studio/engine/facades'
 import { resolveInteractionCleanup } from './ui/studio-interaction-cleanup'
-import {
-  StudioSaveStore,
-  facadeDirtyForSaveState,
-  type FlushResult,
-  type SaveStoreState,
-} from '@/studio/authoring/store/save-store'
-import { type SceneSyncOutcome } from '@/studio/authoring/store/scene-sync-controller'
-import { applyDocumentPatch, canApplyDocumentPatch, type DocumentPatch } from '@/studio/authoring/store/document-store'
-import { diffDocumentPatches, describeDocumentPatch } from '@/studio/authoring/store/document-diff'
+import { StudioSaveStore, facadeDirtyForSaveState, type FlushResult, type SaveStoreState } from './store'
+import { type SceneSyncOutcome } from './store'
+import { applyDocumentPatch, canApplyDocumentPatch, type DocumentPatch } from './store'
+import { diffDocumentPatches, describeDocumentPatch } from './store'
 import { refreshStepChecklist } from './ui/onboarding'
 import { type StudioApiRequestOptions } from './app-types'
 import { validatePlacementChange as validatePlacementChange2 } from './items/placement/placement'
