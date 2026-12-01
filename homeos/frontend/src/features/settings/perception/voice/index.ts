@@ -33,7 +33,7 @@ import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { useSettingsSave } from '@/domain/layout/settings-save'
-import { isSystemConfigConflictError, useSystemConfig } from '@/domain/layout/system-config-core'
+import { isSystemConfigConflictError, useSystemConfig } from '@/domain/layout/use-system-config'
 
 /* ── 原 voice-alerts.internals.ts 的实现 ── */
 /** 语音告警编辑器 */

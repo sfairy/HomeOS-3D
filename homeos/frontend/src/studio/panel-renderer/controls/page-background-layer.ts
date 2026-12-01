@@ -6,7 +6,7 @@ import {
   type PageBackgroundPosition,
 } from '@/studio/shared/page-background'
 
-import { readPosition } from '@/kernel/page-background-impl'
+import { readPosition } from '@/kernel/page-background'
 /** 用户素材的 URL 生成（与其它控件共用同一套口径：`user:` 前缀走资产接口）。 */
 export type ResolveAssetUrl = (assetId: string) => string | undefined
 

@@ -1,6 +1,6 @@
 """内嵌页反代工具集（对齐 ``common/embed/proxy.util.ts``、``proxy-forward.util.ts``、
 ``common/http-security/spa-fallback.middleware.ts`` 的 ``STATIC_MIME`` 与
-``packages/shared/src/embed/fallback-core-util.ts``）。
+``packages/shared/src/embed/index.ts``）。
 
 覆盖：
 - 目标 URL 安全校验（仅允许局域网，防 SSRF）；

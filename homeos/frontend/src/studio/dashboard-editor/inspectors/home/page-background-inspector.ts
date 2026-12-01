@@ -20,7 +20,7 @@ import {
   type PageBackgroundPosition,
 } from '@/studio/shared/page-background'
 
-import { readPosition } from '@/kernel/page-background-impl'
+import { readPosition } from '@/kernel/page-background'
 import {
   applyPageBackgroundEdit,
   pageBackgroundLegacyBox,

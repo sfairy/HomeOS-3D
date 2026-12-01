@@ -6,7 +6,7 @@ import {
   useEntityPopupBase,
   useEntityPopupHeader,
   type EntityPopupBaseProps,
-} from '@/domain/entity/popup/use-entity-popup-base'
+} from '@/domain/entity/popup/use-entity-popup'
 import { useSliderCommit } from '@/domain/entity/use-slider-commit'
 import {
   coverHasPositionControl,

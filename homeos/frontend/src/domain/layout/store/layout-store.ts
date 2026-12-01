@@ -15,7 +15,7 @@ import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useAuthStore } from '../../auth-store'
 import { logger } from '@/kernel/core/logger'
 import { deleteProject, fetchConfigProfiles, fetchProject, saveProject, setActiveProject } from '@/domain/api/config'
-import { normalizePageBackground } from '../../../kernel/page-background-impl'
+import { normalizePageBackground } from '../../../kernel/page-background'
 import {
   NAV_TAB_ORDER_DEFAULT,
   ensureDoorbellList,

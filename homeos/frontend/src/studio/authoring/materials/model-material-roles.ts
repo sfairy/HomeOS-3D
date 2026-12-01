@@ -16,11 +16,7 @@ import { courtyardPalette } from '../plan/courtyard-palette'
 import { DECOR_MODELS, DECOR_THEMES } from '../items/decor-models'
 import { COLLECTION_MODELS, collectionRoleColorSpec } from '../loaders/external-models/collection-models'
 import { hasSemanticSlotRoles, resolveSemanticSlotRole } from './model-slot-roles'
-import {
-  SEMANTIC_DEFAULT_BY_PALETTE_KEY,
-  resolveSemanticRoleColor,
-  semanticRoleAppearance,
-} from './semantic-roles'
+import { SEMANTIC_DEFAULT_BY_PALETTE_KEY, resolveSemanticRoleColor, semanticRoleAppearance } from './semantic-roles'
 
 /** 表面族：决定默认粗糙度 / 金属度（对齐参考实现的 SURFACE_ROUGHNESS / SURFACE_METALNESS）。 */
 export type MaterialSurface =

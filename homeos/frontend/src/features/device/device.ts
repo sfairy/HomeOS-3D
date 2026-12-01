@@ -29,7 +29,7 @@ import {
   type EntityReferenceItem,
   type EntityReferencesResponse,
 } from '@/kernel/entity'
-import { useSystemConfig } from '@/domain/layout/system-config-core'
+import { useSystemConfig } from '@/domain/layout/use-system-config'
 import type { EventLogStats, DeviceUsageReport } from '@/kernel/device'
 import { readLocalStorage, writeLocalStorageJson } from '@/kernel/core/local-storage'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'

@@ -117,7 +117,7 @@ import type { PanelWidget } from '@/kernel/layout-config'
 import { getSidebarWidgetClass } from '@/kernel/registry/widget-registry-meta'
 import { resolveSidebarWidgetHeightPx } from '@/domain/widget/panel-widget-height'
 import { getSharedSidebarBackground, subscribeSharedSidebarBackground } from '../../kernel/sidebar-background'
-import type { PageBackground } from '../../kernel/page-background-impl'
+import type { PageBackground } from '../../kernel/page-background'
 
 const layoutStore = useLayoutStore()
 

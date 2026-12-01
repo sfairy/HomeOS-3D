@@ -28,11 +28,7 @@ import { shouldNotifyStateChange, resolveListenerOldState, haStateChanged, isSta
 import { createEntityCacheHelpers } from './internals'
 import { createStoreDerivedState } from './internals'
 import { createEntityActions } from './internals'
-import {
-  setProjectionScope,
-  patchProjectionsFromChanges,
-  clearProjections,
-} from '@/domain/entity/store/projection'
+import { setProjectionScope, patchProjectionsFromChanges, clearProjections } from '@/domain/entity/store/projection'
 import { createEntityWsState, type EntityCachePersistBridge, type EntityInitLoadReadyBridge } from './internals'
 
 /**

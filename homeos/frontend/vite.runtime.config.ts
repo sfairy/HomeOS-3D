@@ -13,7 +13,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
-import { createChunkNameAllocator, quietLogger } from '../../ops/vite/vite-helpers.ts'
+import { createChunkNameAllocator, quietLogger } from '../../ops/vite/build.ts'
 import { THREE_VENDOR, frontendRoot, isRuntimeExternal, studioRoot } from './vite-studio.ts'
 
 const runtimeSrc = path.join(studioRoot, 'runtime')
@@ -121,7 +121,7 @@ function chunkBaseName(chunk: { name?: string; facadeModuleId?: string | null; m
 
 //: 单个构建内已占用的 chunk 名；buildStart 清空。保证产物里不再出现两个同名
 //: `xxx-<hash>.js`（兼容 shim 与实现各成一个 chunk 时会发生）。唯一化逻辑见
-//: `ops/vite/vite-helpers.ts` 的 `createChunkNameAllocator`。
+//: `ops/vite/build.ts` 的 `createChunkNameAllocator`。
 const chunkNames = createChunkNameAllocator()
 
 function uniqueChunkBaseName(chunk: { name?: string; facadeModuleId?: string | null; moduleIds?: string[] }): string {

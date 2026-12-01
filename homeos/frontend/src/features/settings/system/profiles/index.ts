@@ -14,7 +14,7 @@ import {
   createServerBackup,
   fetchAutoBackupStatus,
 } from '@/kernel/http/index'
-import { handleSystemConfigPatchError, patchSystemConfig } from '@/domain/layout/system-config-core'
+import { handleSystemConfigPatchError, patchSystemConfig } from '@/domain/layout/use-system-config'
 import { formatAuditTime, formatFullDateTime } from '@/kernel/format'
 import {
   deleteTerminalBinding,

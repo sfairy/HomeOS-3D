@@ -3,7 +3,7 @@ import type { ServerResponse } from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin, ViteDevServer } from 'vite'
-import { resolveEmbedProxyFallbackRedirect } from '../../packages/shared/src/embed/fallback-core-util.ts'
+import { resolveEmbedProxyFallbackRedirect } from '../../packages/shared/src/embed/index.ts'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 

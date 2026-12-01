@@ -1,4 +1,4 @@
-import { useSystemConfig, handleSystemConfigPatchError } from '@/domain/layout/system-config-core'
+import { useSystemConfig, handleSystemConfigPatchError } from '@/domain/layout/use-system-config'
 import { useEnvSensorMap, getEnvSensorFields } from '@/features/settings/shared/env-sensor-map'
 import {
   pauseGlobalPendingChanges,

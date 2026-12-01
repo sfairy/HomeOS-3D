@@ -16,7 +16,7 @@
  * - @/composables/config/system-config-core.internals：系统配置读写
  */
 import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
-import { handleSystemConfigPatchError, patchSystemConfig, useSystemConfig } from '@/domain/layout/system-config-core'
+import { handleSystemConfigPatchError, patchSystemConfig, useSystemConfig } from '@/domain/layout/use-system-config'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { loadPresenceHome } from '@/domain/presence/load-presence-home'

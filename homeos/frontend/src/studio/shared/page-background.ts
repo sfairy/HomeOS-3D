@@ -38,7 +38,7 @@ export {
   pageBackgroundPreset,
   pageBackgroundPresetSource,
   samePageBackground,
-} from '../../kernel/page-background-impl'
+} from '../../kernel/page-background'
 
 export type {
   PageBackground,
@@ -47,4 +47,4 @@ export type {
   PageBackgroundLegacyPosition,
   PageBackgroundPosition,
   PageBackgroundSource,
-} from '../../kernel/page-background-impl'
+} from '../../kernel/page-background'

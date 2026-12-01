@@ -34,7 +34,7 @@
  * 文档里没有共享背景时，Vue 侧边栏继续用 `layoutConfig.sidebarBackground`
  * （时代的本地设置）。两者都不存在则不铺背景 —— 保持旧观感。
  */
-import { normalizePageBackground, type PageBackground, type PageBackgroundLegacyPosition } from './page-background-impl'
+import { normalizePageBackground, type PageBackground, type PageBackgroundLegacyPosition } from './page-background'
 
 /** 文档里的页面背景组件类型（与 `PAGE_BACKGROUND_TYPE` 同值，这里不反向依赖 studio）。 */
 const PAGE_BACKGROUND_COMPONENT_TYPE = 'page-background'

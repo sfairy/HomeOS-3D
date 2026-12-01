@@ -12,7 +12,7 @@ import {
   fetchSystemConfigFresh,
   handleSystemConfigPatchError,
   patchSystemConfig,
-} from '@/domain/layout/system-config-core'
+} from '@/domain/layout/use-system-config'
 import {
   buildEventLogRecordRecommendations,
   mapEventLogRecordToInsight,

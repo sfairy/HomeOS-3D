@@ -341,7 +341,7 @@ import SettingsLayoutFooterSection from '@/features/settings/appearance/layout/S
 import { useDashboardFooterEditor } from '@/features/settings/appearance/use-layout'
 import { useScaling } from '@/kernel/ui/use-scaling'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
-import { handleSystemConfigPatchError, useSystemConfig } from '@/domain/layout/system-config-core'
+import { handleSystemConfigPatchError, useSystemConfig } from '@/domain/layout/use-system-config'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import NavTabEditor from './NavTabEditor.vue'

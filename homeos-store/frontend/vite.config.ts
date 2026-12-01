@@ -4,14 +4,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vue from "@vitejs/plugin-vue";
 import { defineConfig, type Plugin } from "vite";
-// 与主应用共用的构建助手（经典 IIFE 打包、静音日志、SPA 外壳断言）见 ops/vite/vite-helpers.ts。
+// 与主应用共用的构建助手（经典 IIFE 打包、静音日志、SPA 外壳断言）见 ops/vite/build.ts。
 import {
   SPA_ENTRY,
   assertSpaShellPresent,
   bundleClassicIife,
   quietLogger,
   createChunkNameAllocator,
-} from "../../ops/vite/vite-helpers.ts";
+} from "../../ops/vite/build.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const storeRoot = __dirname;
@@ -38,7 +38,7 @@ function htmlInputs(): Record<string, string> {
 const storeSrc = path.join(storeRoot, "src");
 
 //: 单个构建内已占用的 chunk 名，buildStart 清空。
-//: 唯一化逻辑与主应用共用（`ops/vite/vite-helpers.ts`）；基名规则仍是商店自己的。
+//: 唯一化逻辑与主应用共用（`ops/vite/build.ts`）；基名规则仍是商店自己的。
 const chunkNames = createChunkNameAllocator();
 
 /** 共享 chunk 输出名：优先取源文件相对 ``src`` 的路径。

@@ -15,7 +15,7 @@ import {
   isSystemConfigConflictError,
   patchSystemConfig,
   useSystemConfig,
-} from '@/domain/layout/system-config-core'
+} from '@/domain/layout/use-system-config'
 import { fetchAreasList } from '@/domain/api/entities'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'

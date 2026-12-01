@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { getEntityDomain } from '@homeos/shared'
 import { Settings, ThermometerSnowflake, Droplets, Fan, Flame, Power } from '@lucide/vue'
-import { useEntityPopupBase, type EntityPopupBaseProps } from '@/domain/entity/popup/use-entity-popup-base'
+import { useEntityPopupBase, type EntityPopupBaseProps } from '@/domain/entity/popup/use-entity-popup'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useSliderCommit } from '@/domain/entity/use-slider-commit'
 import { clampInRange } from '@/kernel/ui/progress-bar'

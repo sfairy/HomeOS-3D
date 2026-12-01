@@ -17,7 +17,7 @@ import {
   fetchSystemConfigFresh,
   handleSystemConfigPatchError,
   useSystemConfig,
-} from '@/domain/layout/system-config-core'
+} from '@/domain/layout/use-system-config'
 import { nextTick, type Ref, computed, ref, watch } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import {

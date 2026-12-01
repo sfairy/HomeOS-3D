@@ -1,7 +1,7 @@
 /** 灯光控制弹窗组合式函数模块。 */
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useLiveEntity } from '@/domain/entity/use-live-entity'
-import { useEntityPopupHeader } from '@/domain/entity/popup/use-entity-popup-base'
+import { useEntityPopupHeader } from '@/domain/entity/popup/use-entity-popup'
 import { useHaEntityService } from '@/domain/entity/ha'
 import { useSliderCommit } from '@/domain/entity/use-slider-commit'
 import { fetchEntityById } from '@/domain/entity/cold-fetch'
