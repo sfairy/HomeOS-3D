@@ -42,6 +42,7 @@
  * ----
  *   node ops/scripts/minify-dist-assets.mjs            # 就地压缩（构建链调用）
  *   node ops/scripts/minify-dist-assets.mjs --check    # 只校验：有未压缩项即 exit 1（CI）
+ *   node ops/scripts/minify-dist-assets.mjs --dir <路径>  # 只处理指定目录（dev 增量重建）
  *
  * 回滚：从 `build:frontend` 去掉这一步。
  */
@@ -64,6 +65,29 @@ const ASSET_ROOTS = [
 const SKIP_DIRS = new Set(['assets', 'vendor'])
 const HANDLED_EXTENSIONS = ['.css', '.js']
 const CHECK_ONLY = process.argv.includes('--check')
+
+/**
+ * 可选 `--dir <路径>`：只处理指定目录（可重复），用于 dev 的增量重建 ——
+ * 每个 watch 组只该压自己那棵树，否则「只重建了主应用」也会顺手改写商店产物。
+ * 不给时仍扫描上面三棵默认根，`bun run minify:dist-assets` 的行为不变。
+ */
+const EXPLICIT_DIRS = (() => {
+  const dirs = []
+  const argv = process.argv.slice(2)
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--dir') {
+      const value = argv[i + 1]
+      if (!value) {
+        console.error('--dir 需要一个路径参数')
+        process.exit(2)
+      }
+      dirs.push(resolve(REPO_ROOT, value))
+      i += 1
+    }
+  }
+  return dirs
+})()
+const SCAN_ROOTS = EXPLICIT_DIRS.length ? EXPLICIT_DIRS : ASSET_ROOTS
 
 /**
  * 「判定为未压缩」的最小收益：512 字节。
@@ -180,7 +204,7 @@ const unminified = []
 /** 解析失败的文件：写入模式保留原文，校验模式直接失败。 */
 const unparsable = []
 
-for (const root of ASSET_ROOTS.filter((dir) => existsSync(dir))) {
+for (const root of SCAN_ROOTS.filter((dir) => existsSync(dir))) {
   for (const file of staticFiles(root, true)) {
     const code = readFileSync(file)
     before += code.length

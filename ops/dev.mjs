@@ -370,28 +370,62 @@ function ensureFrontendBuild() {
   console.log('前端构建产物缺失或落后于源码，正在执行 bun run build:vite …')
   runSync(BUN_BIN, ['install'])
   runSync(BUN_BIN, ['run', 'build:vite'])
-  precompressInBackground(APP_FRONTEND)
-  precompressInBackground(STORE_FRONTEND)
+  finalizeDistInBackground(APP_FRONTEND)
+  finalizeDistInBackground(STORE_FRONTEND)
 }
 
 /**
- * 给 dist 补 `.br` / `.gz` sidecar（增量：源文件没变就不重写）。
- * 发布构建由 `build:frontend` 负责；dev 的 watch-build 之前从不补，后端只能对每个
- * JS/CSS 请求现压 gzip（3D 舞台一次上百个模块）。后台执行、失败只提示，不影响服务。
+ * 构建产物的**收尾**：先压缩（minify），再补 `.br` / `.gz` sidecar。
+ *
+ * 顺序不能反：sidecar 是按源文件字节生成的，先预压缩再压缩会让 sidecar 变成
+ * 「未压缩内容的压缩包」—— 体积比应有的打一倍，而且 mtime 与源文件对不上，
+ * `check:dist-assets --check` 会报过期。
+ *
+ * 为什么 dev 也必须做：`build:app` / `build:runtime` / 商店 `build` 都只跑 Vite，
+ * 而 `public/static/**` 是**不经打包器**的固定路径文件（`static/app.css`、
+ * `static/renderer/renderer.css`、`static/3d-studio/studio.css`…），Vite 原样拷进
+ * dist。发布构建由 `build:frontend` 里的 `minify:dist-assets` 压，dev 之前只补了
+ * sidecar —— 于是 dev 的 dist 里 30 个 CSS/JS 全是源码形态（实测可省 174 KB），
+ * 而这些文件恰恰是首屏与 3D 舞台最先拉的那批。产物「看起来完整」是因为 sidecar
+ * 齐全，但压的是未压缩内容。
+ *
+ * 后台串行执行、失败只提示，不影响服务。串行是必需的：`--dir` 目标可能重叠
+ * （主应用整棵前缀包含 runtime 子目录），并发写会互相踩到半压缩状态。
  */
-function precompressInBackground(dir) {
-  const child = spawn(process.execPath, [path.join(ROOT, 'ops', 'scripts', 'precompress-static.mjs'), '--dir', dir], {
-    cwd: ROOT,
-    env: process.env,
-    stdio: ['ignore', 'ignore', 'pipe'],
-  })
-  let errorOutput = ''
-  child.stderr?.on('data', (chunk) => {
-    errorOutput = (errorOutput + chunk.toString()).slice(-2000)
-  })
-  child.on('exit', (code) => {
-    if (code !== 0) console.log(`[precompress] ${dir} 预压缩失败（退出码 ${code}）：${errorOutput.trim()}`)
-  })
+let finalizeChain = Promise.resolve()
+
+function finalizeDistInBackground(dir) {
+  finalizeChain = finalizeChain.then(
+    () =>
+      new Promise((done) => {
+        const steps = [
+          [path.join(ROOT, 'ops', 'scripts', 'minify-dist-assets.mjs'), ['--dir', dir]],
+          [path.join(ROOT, 'ops', 'scripts', 'precompress-static.mjs'), ['--dir', dir]],
+        ]
+        const runStep = (stepIndex) => {
+          if (stepIndex >= steps.length) {
+            done()
+            return
+          }
+          const [script, args] = steps[stepIndex]
+          const child = spawn(process.execPath, [script, ...args], {
+            cwd: ROOT,
+            env: process.env,
+            stdio: ['ignore', 'ignore', 'pipe'],
+          })
+          let errorOutput = ''
+          child.stderr?.on('data', (chunk) => {
+            errorOutput = (errorOutput + chunk.toString()).slice(-2000)
+          })
+          child.on('exit', (code) => {
+            if (code !== 0)
+              console.log(`[${path.basename(script)}] ${dir} 失败（退出码 ${code}）：${errorOutput.trim()}`)
+            runStep(stepIndex + 1)
+          })
+        }
+        runStep(0)
+      }),
+  )
 }
 
 /**
@@ -483,7 +517,7 @@ function startFrontendWatchBuild() {
           console.log(
             `[watch-build] ${group.label} dist 已重建（${seconds}s）—— 刷新 ${group.refreshPort} 即可看到改动。`,
           )
-          if (group.precompressDir) precompressInBackground(group.precompressDir)
+          if (group.precompressDir) finalizeDistInBackground(group.precompressDir)
         } else {
           console.log(`[watch-build] ${group.label} 重建失败（退出码 ${code}），最后一次输出：\n${output.trim()}`)
         }
