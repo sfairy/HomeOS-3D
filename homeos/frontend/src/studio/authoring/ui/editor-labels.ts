@@ -1,3 +1,4 @@
+import { overlapArea } from '@/kernel/math'
 /**
  * 视口内标签的屏幕空间排版（`studio-editor-labels.js` 的对应实现）。
  *
@@ -57,12 +58,6 @@ export interface EditorLabelLayoutOptions {
 
 const RING_OFFSETS = [0, 16, 32]
 const GAP = 7
-
-function overlapArea(first: Rect, second: Rect): number {
-  const width = Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left))
-  const height = Math.max(0, Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top))
-  return width * height
-}
 
 /** 标签尺寸 / 锚点是否可用：相机背后、超出视口太多的直接不参与排版。 */
 function isLayoutCandidate(label: EditorLabelAnchor, width: number, height: number, padding: number): boolean {

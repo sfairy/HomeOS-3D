@@ -1,3 +1,4 @@
+import { readCsrfCookie } from '@/kernel/math'
 /**
  * CSRF 与裸 fetch 辅助（单一 HTTP 栈）。
  *
@@ -16,11 +17,6 @@
  */
 
 /** 从浏览器 Cookie 中读取 csrf_token；SSR / 无 document 时返回空串。 */
-function csrfToken(): string {
-  if (typeof document === 'undefined') return ''
-  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/)
-  return match ? decodeURIComponent(match[1]) : ''
-}
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -50,7 +46,7 @@ export function withCsrf(headers?: HeadersInit, method = 'POST'): Record<string,
   if (SAFE_METHODS.has(method.toUpperCase())) return merged
   const hasHeader = Object.keys(merged).some((key) => key.toLowerCase() === 'x-csrf-token')
   if (hasHeader) return merged
-  const token = csrfToken()
+  const token = readCsrfCookie()
   if (token) merged['X-CSRF-Token'] = token
   return merged
 }
@@ -93,7 +89,7 @@ export function installFetchCsrf(): void {
     if (SAFE_METHODS.has(method) || !isSameOriginApi(url)) {
       return originalFetch(input as RequestInfo, init)
     }
-    const token = csrfToken()
+    const token = readCsrfCookie()
     if (!token) return originalFetch(input as RequestInfo, init)
 
     if (typeof input !== 'string' && !(input instanceof URL)) {

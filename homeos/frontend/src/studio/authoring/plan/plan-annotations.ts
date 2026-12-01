@@ -10,6 +10,7 @@ import {
   type PlanRectLike,
   type Point,
 } from './placement-math'
+import { overlapArea } from '@/kernel/math'
 import type {
   LightRangeArchiveEntry,
   LightRangeArchiveStore,
@@ -445,12 +446,6 @@ function rectAt(point: Point, metrics: LabelMetrics): ScreenRect {
     top: point.y - metrics.fullHeight,
     bottom: point.y + metrics.halfHeight,
   }
-}
-
-function overlapArea(first: ScreenRect, second: ScreenRect): number {
-  const width = Math.max(0, Math.min(first.right, second.right) - Math.max(first.left, second.left))
-  const height = Math.max(0, Math.min(first.bottom, second.bottom) - Math.max(first.top, second.top))
-  return width * height
 }
 
 function overlapAreaTotal(rect: ScreenRect, obstacles: ScreenRect[]): number {

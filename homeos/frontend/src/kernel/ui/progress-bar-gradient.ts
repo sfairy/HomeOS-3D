@@ -2,6 +2,7 @@
 
 import { isRef, type Ref } from 'vue'
 
+import { stepDecimals } from '@/kernel/math'
 type ProgressGradient = { from: string; to: string; glow?: string }
 
 /** @type {Record<string, ProgressGradient>} */
@@ -59,21 +60,13 @@ export function normalizeProgressPct(value: number | null | undefined, min = 0, 
   return Math.min(100, Math.max(0, pct))
 }
 
-function sliderStepDecimals(step: number): number {
-  if (!Number.isFinite(step) || step <= 0) return 0
-  const s = String(step)
-  const dot = s.indexOf('.')
-  if (dot < 0) return 0
-  return s.length - dot - 1
-}
-
 /** 按 range step 吸附并消除浮点误差，保证拇指与轨道填充使用同一数值 */
 export function snapToSliderStep(value: number, min: number, max: number, step: number): number {
   let n = Number(value)
   if (!Number.isFinite(n)) n = min
   if (step > 0) {
     n = Math.round((n - min) / step) * step + min
-    n = Number(n.toFixed(sliderStepDecimals(step)))
+    n = Number(n.toFixed(stepDecimals(step)))
   }
   return Math.min(max, Math.max(min, n))
 }

@@ -10,6 +10,7 @@ import axios, {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios'
+import { readCsrfCookie } from '@/kernel/math'
 import { appNotify, runUnauthorizedHandler, runNavigateToLogin, runSessionRefresh } from '@/kernel/bridge/store-bridge'
 import { getPageTraceId } from '../trace'
 import { getFrontendConfig } from '@/kernel/config/frontend-config'
@@ -90,11 +91,6 @@ const apiClient = axios.create({
 })
 
 /** 从浏览器 Cookie 中读取 csrf_token，供变更类请求注入 X-CSRF-Token 头。SSR 环境无 document 时返回空串。 */
-function getCsrfToken(): string {
-  if (typeof document === 'undefined') return ''
-  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/)
-  return match ? decodeURIComponent(match[1]) : ''
-}
 
 /** 移除浏览器 csrf_token Cookie，保证后端 ensureCsrfCookie 会重新下发新值 */
 function clearCsrfCookie(): void {
@@ -115,7 +111,7 @@ const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete'])
 
 /** 读取 csrf_token Cookie 并写入 X-CSRF-Token 请求头；Cookie 缺失时不写入。 */
 function applyCsrfHeader(headers: AxiosHeaders): void {
-  const csrf = getCsrfToken()
+  const csrf = readCsrfCookie()
   if (csrf) headers.set('X-CSRF-Token', csrf)
 }
 
@@ -193,7 +189,7 @@ apiClient.interceptors.request.use(async (config) => {
   const retryCfg = config as RetryableAxiosRequestConfig
   retryCfg._authGeneration = authGeneration
   if (MUTATING_METHODS.has(method) && !retryCfg._csrfBootstrap) {
-    if (!getCsrfToken()) {
+    if (!readCsrfCookie()) {
       await refreshCsrfToken()
     }
     // await 之后再读一次 Cookie：并发 /setup/status 可能刚写入 csrf_token
@@ -205,7 +201,7 @@ apiClient.interceptors.request.use(async (config) => {
       logger.warn(
         '[API 客户端] CSRF 请求头仍然缺失,可能是 refreshCsrfToken 未下发 cookie,' +
           '当前 document.cookie 含 csrf_token=' +
-          (getCsrfToken() ? 'present' : 'absent'),
+          (readCsrfCookie() ? 'present' : 'absent'),
       )
     }
   }
