@@ -280,13 +280,22 @@ function checkUnresolvedImports() {
     const rel = path.relative(REPO_ROOT, file).replace(/\\/g, '/')
     // 去掉注释后再扫：注释里会写示例说明符（`'...'`、`'./<域>/<文件>'`），
     // 以及「别写成 `import './x'`」这类反例 —— 它们不是真引用。
-    const text = fs
-      .readFileSync(file, 'utf8')
+    const raw = fs.readFileSync(file, 'utf8')
+    const text = raw
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .replace(/^\s*\/\/.*$/gm, '')
       .replace(/^\s*\*.*$/gm, '')
-    for (const match of text.matchAll(SPEC_RE)) {
-      const specifier = match[1]
+
+    // 收集说明符：import/from/import() 之外，还要算上 Vue 的
+    // `<style src="./x.css">` 与 `<style scoped src="./x.css">` ——
+    // 这两类写在标签属性里，`tsc` 与构建前的静态分析都看不见，
+    // 2026-12-01 合并 CSS 时正是漏了它们、构建报 7 个 ENOENT。
+    const specifiers = [...text.matchAll(SPEC_RE)].map((match) => match[1])
+    for (const match of text.matchAll(/<style\b[^>]*\bsrc=["']([^"']+)["']/g)) {
+      specifiers.push(match[1])
+    }
+
+    for (const specifier of specifiers) {
       // 占位符（含 `...` / 尖括号）不是真路径
       if (specifier === '...' || /[<>]/.test(specifier)) continue
       let base = null

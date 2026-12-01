@@ -355,4 +355,4 @@ const accountFlowSteps = computed(() => [
   },
 ])
 </script>
-<style src="./settings-bindings-account-section.css"></style>
+<style src="./styles.css"></style>

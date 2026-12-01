@@ -194,4 +194,4 @@ function addRow() {
   ensureRows().push({ number: '', label: '' })
 }
 </script>
-<style src="./account-list-editor.css"></style>
+<style src="./styles.css"></style>

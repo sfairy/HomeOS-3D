@@ -234,4 +234,4 @@ const {
   hazardExhaustFanEntityIds,
 })
 </script>
-<style src="./hazard-bindings-section.css"></style>
+<style src="./styles.css"></style>

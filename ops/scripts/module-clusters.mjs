@@ -699,12 +699,50 @@ const FROZEN_AREAS = [
 ]
 
 /**
+ * 反向决策检测：这些目录**曾经被合并过，然后被刻意拆开**。
+ *
+ * 拆分时都在 barrel 文件头写明了理由（「此前被合并成 xxx.ts（1300+ 行），但各自
+ * 职责不同，混在一个文件里无法按职责定位」）。审计工具如果不认这段注释，就会把它们
+ * 重新标成「可合并」，照着做就是回退一个已记录的架构决策。
+ */
+const COUNTER_DECISION = /此前被合并|曾被合并|拆回独立文件|混在一个文件里/
+
+function hasCounterDecision(dir, textOf) {
+  for (const barrel of ['index.ts', 'index.js']) {
+    const text = textOf(path.join(dir, barrel))
+    if (text !== '' && COUNTER_DECISION.test(text)) return true
+  }
+  return false
+}
+
+/**
+ * 目录内自引用检测：`from '.'` / `from './'`。
+ *
+ * 合并一个目录时，如果**留下的**文件之间用 `from '.'`（指向目录自身）互相引用，
+ * 合并后这个「点」的语义就变了 —— 合 `dashboard-editor/home` 时，被排除的 3 个
+ * 文件全靠 `from '.'` 取彼此与 barrel 的导出，合并后立刻拆出 6 个错误。
+ * 所以按「整个目录」判断，而不是只看被合并的那几个。
+ */
+const SELF_REFERENCE = /from\s*['"](?:\.|\.\/)['"]/
+
+/** 去掉注释再判自引用 —— 注释里会写「无 `from '.'` 自引用」这类说明，会被误判。 */
+function stripCommentsForCheck(text) {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')
+}
+
+/**
  * 同目录「同一调用方」簇：importer 集合完全相同的文件事实上已是一个单元。
  *
  * 只有**全部** importer 都在同一目录内时才算「可合并」——跨目录的相同 importer
  * 说明它们服务的是别的地方，合并会把两个概念的边界抹掉。
+ *
+ * 三个硬否决（都来自实际踩过的坑）：
+ * 1. `counterDecision` —— barrel 注释写着「曾合并又拆开」
+ * 2. `selfReference` —— 目录内任何人用 `from '.'`
+ * 3. `dynamicEntries` —— 成员各自都是 `import()` 的目标（组件族按需 chunk），
+ *    合并会把 N 个 chunk 塌成 1 个，按需加载失效
  */
-function coConsumerClusters(files, inbound) {
+function coConsumerClusters(files, inbound, textOf, dynamicTargets) {
   const byDir = new Map()
   for (const file of files) {
     if (frozenReason(file)) continue
@@ -721,16 +759,35 @@ function coConsumerClusters(files, inbound) {
       if (!grouped.has(key)) grouped.set(key, [])
       grouped.get(key).push(file)
     }
+    const counterDecision = hasCounterDecision(dir, textOf)
+    const selfReference =
+      members.some((file) => SELF_REFERENCE.test(stripCommentsForCheck(textOf(file)))) ||
+      SELF_REFERENCE.test(stripCommentsForCheck(textOf(path.join(dir, 'index.ts'))))
     for (const [key, group] of grouped) {
       if (group.length < 3) continue
       const consumers = key ? key.split('\n') : []
       const sameDir = consumers.every((consumer) => path.dirname(consumer) === dir)
+      const dynamicHits = group.filter((file) => dynamicTargets.has(file))
+      const dynamicEntries = dynamicHits.length >= 2
       clusters.push({
         dir,
         size: group.length,
         consumers: consumers.length,
         sameDir,
-        mergeable: sameDir && group.every((file) => !frozenReason(file)),
+        counterDecision,
+        selfReference,
+        dynamicEntries,
+        mergeable:
+          sameDir &&
+          !counterDecision &&
+          !selfReference &&
+          !dynamicEntries &&
+          group.every((file) => !frozenReason(file)),
+        blockedBy: [
+          counterDecision ? '曾合并又拆开（barrel 注释已写明）' : '',
+          selfReference ? "目录内用 from '.' 自引用" : '',
+          dynamicEntries ? `成员各自是 import() 目标（${dynamicHits.length} 个按需 chunk）` : '',
+        ].filter(Boolean),
         files: group.sort(),
       })
     }
@@ -811,7 +868,12 @@ function lazyBoundaries(files, graph, textOf) {
     }
   }
 
-  return { boundaryOf, dynamicRootCount: new Set(dynamicRoots).size }
+  return {
+    boundaryOf,
+    dynamicRootCount: new Set(dynamicRoots).size,
+    // 动态入口集合本身：这些文件各自是一个按需 chunk，合并会塌掉懒加载
+    dynamicTargets: new Set(dynamicRoots),
+  }
 }
 
 function main() {
@@ -841,9 +903,9 @@ function main() {
 
   const naming = auditNaming(files)
   // 合并可行性三节 + 冻结清单
-  const coConsumed = coConsumerClusters(files, inbound)
+  const { boundaryOf, dynamicRootCount, dynamicTargets } = lazyBoundaries(files, runtimeGraph, textOf)
+  const coConsumed = coConsumerClusters(files, inbound, textOf, dynamicTargets)
   const directoryShape = auditDirectoryShape(files)
-  const { boundaryOf, dynamicRootCount } = lazyBoundaries(files, runtimeGraph, textOf)
   // 跨 lazy 边界的候选标记出来：它们**不许合**
   for (const cluster of coConsumed) {
     const boundaries = new Set(cluster.files.map((file) => boundaryOf.get(file) ?? 'unreached'))

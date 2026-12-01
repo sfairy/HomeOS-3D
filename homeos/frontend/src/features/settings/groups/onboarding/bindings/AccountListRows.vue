@@ -90,4 +90,4 @@ defineProps({
   removeRow: { type: Function, required: true },
 })
 </script>
-<style src="./account-list-editor.css"></style>
+<style src="./styles.css"></style>
