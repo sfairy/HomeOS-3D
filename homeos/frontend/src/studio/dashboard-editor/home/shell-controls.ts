@@ -14,7 +14,7 @@ import {
   clampNumber as clampNumber2,
 } from '../editor'
 import { hexToRgbOrBlack as hexToRgb2 } from '@/kernel/ui/color'
-import { clearEditorCanvasWelcome as clearEditorCanvasWelcome2 } from './welcome/editor-canvas-welcome'
+import { clearEditorCanvasWelcome as clearEditorCanvasWelcome2 } from './editor-canvas-welcome'
 
 export interface ShellControlsDeps {
   editorCtx: EditorContext

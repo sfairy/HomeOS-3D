@@ -6,9 +6,9 @@
  * 「怎么开、怎么关、和画布渲染器怎么配合」这一层编排，依赖袋由
  * `boot.ts` 的 `scenePopupEditorDeps` 提供（键名与宿主侧一一对应）。
  */
-import { createScenePopupEditor } from '../../scene-popup-editor'
-import { scenePopupEnabled } from '../../../panel-renderer/scene-popup-model'
-import { openScenePopupEntityPicker, openScenePopupIconPicker } from '../entity'
+import { createScenePopupEditor } from '../scene-popup-editor'
+import { scenePopupEnabled } from '../../panel-renderer/scene-popup-model'
+import { openScenePopupEntityPicker, openScenePopupIconPicker } from './entity'
 
 export function bindScenePopupEditorBoot(deps: any): void {
   const closeScenePopupEditor = () => {

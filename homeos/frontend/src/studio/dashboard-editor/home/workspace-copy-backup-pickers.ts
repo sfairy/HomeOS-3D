@@ -1,25 +1,25 @@
 /* 复制备份选择器（实体/灯光/弹窗选择器、检查器同步） */
-import type { EditorContext } from '../editor-context'
+import type { EditorContext } from './editor-context'
 import {
   loadNavigationIconOptionsCore,
   positionTitleButtonIconMenuCore,
   stopHoverScrollCore,
   iconTooltipElementValueCore,
-} from '../../title-button-menu'
+} from '../title-button-menu'
 import {
   syncComponentActionControlsCore,
   applyTransformToInspectorCore,
   previewModeForIconCore,
   sharedReferenceIdCore,
-} from '../../inspectors/inspector-sync'
-import { nudgeDeltaXCore } from '../../nudge'
+} from '../inspectors/inspector-sync'
+import { nudgeDeltaXCore } from '../nudge'
 import {
   EDITOR_PICKER_PAGE_SIZES as EDITOR_PICKER_PAGE_SIZES2,
   editorEntityPickerInitialPage as editorEntityPickerInitialPage2,
   editorEntityPickerPage as editorEntityPickerPage2,
 } from '@/studio/shared/picker/editor-picker-pagination'
 import { lightStatisticsEntitySupport as lightStatisticsEntitySupport2 } from '@/studio/panel-renderer/controls/light-statistics-runtime'
-import { popupModuleEntityRecommended as popupModuleEntityRecommended2 } from '../../editor'
+import { popupModuleEntityRecommended as popupModuleEntityRecommended2 } from '../editor'
 
 export interface CopyBackupPickersDeps {
   editorCtx: EditorContext

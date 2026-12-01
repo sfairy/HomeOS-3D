@@ -45,7 +45,7 @@ import EditorButtonInspectors from "@/studio/chrome/editor/EditorButtonInspector
 import EditorLayoutInspectors from "@/studio/chrome/editor/EditorLayoutInspectors.vue";
 import EditorDialogs from "@/studio/chrome/editor/EditorDialogs.vue";
 import EditorOverlays from "@/studio/chrome/editor/EditorOverlays.vue";
-import { disposeEditorCanvasWelcome } from "@/studio/dashboard-editor/home/welcome/editor-canvas-welcome";
+import { disposeEditorCanvasWelcome } from "../dashboard-editor/home/editor-canvas-welcome";
 
 const router = useRouter();
 const editorStore = useStudioEditorStore();

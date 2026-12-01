@@ -1,6 +1,6 @@
 /* 工作区与文档（仪表盘预览、页面/组件树、分组、选择与文档变更） */
-import type { EditorContext } from '../editor-context'
-import { PanelRenderer as PanelRenderer2 } from '../../../panel-renderer/panel-renderer'
+import type { EditorContext } from './editor-context'
+import { PanelRenderer as PanelRenderer2 } from '../../panel-renderer/panel-renderer'
 import {
   canGroupComponents as canGroupComponents2,
   groupNameForCollection as groupNameForCollection2,
@@ -8,15 +8,15 @@ import {
   syncSharedComponentReferenceOrder as syncSharedComponentReferenceOrder2,
   componentLabel as componentLabel2,
   ensureSharedComponentReference as ensureSharedComponentReference2,
-} from '../../editor'
-import { newId as newId2, clone as clone2 } from '../../editor'
+} from '../editor'
+import { newId as newId2, clone as clone2 } from '../editor'
 import {
   componentDirectLocation as componentDirectLocation2,
   findComponentLocation as findComponentLocation2,
   findComponent as findComponent2,
-} from '../../component-tree'
-import { componentBounds as componentBounds2 } from '../../editor'
-import { documentSignature as documentSignature2 } from '../../editor'
+} from '../component-tree'
+import { componentBounds as componentBounds2 } from '../editor'
+import { documentSignature as documentSignature2 } from '../editor'
 
 export interface WorkspaceDocumentDeps {
   editorCtx: EditorContext

@@ -5,10 +5,10 @@
  * 必须走 getter 实时读取 editorCtx。检查器只读上下文，四份互不共享对象。
  */
 
-import type { IconButtonInspectorContext } from '../../inspectors/home/icon-button-inspector'
-import type { NavigationInspectorContext } from '../../inspectors/home/navigation-inspector'
-import type { LineChartInspectorContext } from '../../inspectors/home/line-chart-inspector'
-import type { AirConditionerInspectorContext } from '../../inspectors/home/air-conditioner-inspector'
+import type { IconButtonInspectorContext } from '../inspectors/home/icon-button-inspector'
+import type { NavigationInspectorContext } from '../inspectors/home/navigation-inspector'
+import type { LineChartInspectorContext } from '../inspectors/home/line-chart-inspector'
+import type { AirConditionerInspectorContext } from '../inspectors/home/air-conditioner-inspector'
 
 interface InspectorContextsBootResult {
   iconButtonInspectorContext: IconButtonInspectorContext

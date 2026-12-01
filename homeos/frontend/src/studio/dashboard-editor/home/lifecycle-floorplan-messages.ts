@@ -8,7 +8,7 @@ import {
   applyAutoDiagramCameraState,
   autoDiagramCameraSignature,
   normalizeAutoDiagramCamera,
-} from './auto-diagram-camera'
+} from './lifecycle-auto-diagram-camera'
 
 /**
  * 已落盘的构图签名（按组件 id）。iframe 拖动时会持续回传，靠它压掉重复的 `mutateDocument`
