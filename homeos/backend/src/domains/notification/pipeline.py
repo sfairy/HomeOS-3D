@@ -2087,6 +2087,6 @@ def _parse_object(raw: Any) -> dict[str, Any]:
         return {}
     try:
         value = json.loads(raw)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return {}
     return value if isinstance(value, dict) else {}

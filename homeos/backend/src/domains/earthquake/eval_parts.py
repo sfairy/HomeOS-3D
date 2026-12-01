@@ -519,7 +519,7 @@ async def enrich_usgs_places_with_chinese(items: list[dict[str, Any]], deps: Pla
 def _sort_num(value: Any) -> float:
     try:
         return float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return 0.0
 
 
@@ -528,7 +528,7 @@ def _finite(value: Any) -> float | None:
         return None
     try:
         number = float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return None
     if not math.isfinite(number):  # NaN / Inf
         return None

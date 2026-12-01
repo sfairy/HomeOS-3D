@@ -28,24 +28,31 @@ from __future__ import annotations
 import threading
 from collections import OrderedDict
 from collections.abc import Callable, Hashable
-from typing import Any
+from typing import Any, Generic, TypeVar
+
+#: 类型参数。这里刻意不用 PEP 695 的 ``class RevisionCache[Key, Value]:`` 方括号语法：
+#: 镜像构建链把后端源码交给 Cython 3.3 编译成 ``.so``，而 Cython 解析不了方括号形式的
+#: 泛型声明（``CompileError: Expected ':', found '['``），加密后端会直接构建失败。
+#: 与 ``platform/core/db/pagination.py`` 是同一约束。
+_KeyT = TypeVar("_KeyT", bound=Hashable)
+_ValueT = TypeVar("_ValueT")
 
 #: 默认容量。四类调用方（前端资源、项目修订、摄像头、场景）合计几十个键，
 #: 512 足够覆盖「多项目 × 多楼层」而不会长期占用内存。
 DEFAULT_LIMIT = 512
 
 
-class RevisionCache[Key: Hashable, Value]:
+class RevisionCache(Generic[_KeyT, _ValueT]):
     """容量有上限的修订号缓存（LRU）。"""
 
     __slots__ = ("_entries", "_limit", "_lock")
 
     def __init__(self, limit: int = DEFAULT_LIMIT) -> None:
-        self._entries: OrderedDict[Key, Value] = OrderedDict()
+        self._entries: OrderedDict[_KeyT, _ValueT] = OrderedDict()
         self._limit = max(1, int(limit))
         self._lock = threading.Lock()
 
-    def get(self, key: Key) -> Value | None:
+    def get(self, key: _KeyT) -> _ValueT | None:
         with self._lock:
             value = self._entries.get(key)
             if value is None:
@@ -54,7 +61,7 @@ class RevisionCache[Key: Hashable, Value]:
             self._entries.move_to_end(key)
             return value
 
-    def put(self, key: Key, value: Value) -> Value:
+    def put(self, key: _KeyT, value: _ValueT) -> _ValueT:
         with self._lock:
             self._entries[key] = value
             self._entries.move_to_end(key)
@@ -62,7 +69,7 @@ class RevisionCache[Key: Hashable, Value]:
                 self._entries.popitem(last=False)
         return value
 
-    def get_or_compute(self, key: Key, factory: Callable[[], Value]) -> Value:
+    def get_or_compute(self, key: _KeyT, factory: Callable[[], _ValueT]) -> _ValueT:
         cached = self.get(key)
         if cached is not None:
             return cached

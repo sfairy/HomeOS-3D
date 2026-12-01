@@ -163,7 +163,7 @@ class WolfxWsClient:
                 continue
             try:
                 msg = json.loads(text)
-            except ValueError, TypeError:
+            except (ValueError, TypeError):  # fmt: skip
                 logger.error("Wolfx EEW 消息解析失败（上游格式可能已变化）：%s", text[:200])
                 continue
             if isinstance(msg, dict):

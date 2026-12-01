@@ -119,7 +119,7 @@ def unlock_grant_until(request: Request, database) -> float:
     value = load_runtime_kv(database, UNLOCK_KEY_PREFIX + _session_key(request))
     try:
         return float(value or 0)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return 0.0
 
 

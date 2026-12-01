@@ -27,18 +27,24 @@ ignore = [
   "RET504", "RET505", "RET506", "RET507",  # 早返回风格与项目既有风格冲突
   "PLW2901",  # 循环变量重赋值在有清理逻辑时是合理的
   "E402",  # 模块级导入不在文件顶部：延迟导入/条件导入是项目既有模式
-  # —— UP047：PEP 695 泛型语法在**构建链路**上不可用 ——
-  # Cython 3.2 无法解析 `def f[T](...)` 方括号形式，加密后端的构建会以 CompileError 中断
-  # （py314 的语法支持不等于构建工具链也支持，语言级 lint 看不见这一层）。
-  # 项目里唯一命中点 platform/core/pagination.py 的 TypeVar 已就地写明同一理由；
-  # 待 Cython 支持后删掉本条并改回 PEP 695 语法。
+  # —— UP047 / UP046：PEP 695 泛型语法在**构建链路**上不可用 ——
+  # Cython 3.3（Dockerfile 的 ARG CYTHON_VERSION）解析不了方括号形式：
+  # `def f[T](...)`、`class C[T]:` 一律 `CompileError: Expected ..., found '['`，
+  # 加密后端的构建会中断（py314 的语法支持不等于构建工具链也支持，语言级 lint 看不见这一层）。
+  # UP046 要求 `class C(Generic[K, V])` 改回 `class C[K, V]`，正是同一条死路。
+  # 用到泛型的地方就地写明理由（platform/core/db/pagination.py、platform/core/http/revision_cache.py）；
+  # 待 Cython 支持后删掉这两条并改回 PEP 695 语法。
   "UP047",
-  # —— 与 UP047 同源的约束：`except A, B:` 的括号不能省 ——
-  # PEP 758（py314）允许不带括号的多异常捕获，但 Cython 3.3.0 把它按 Python 2 的
-  # `except A as B:` 解析，于是 B 变成一个局部变量：同函数内更早的 `except B:` 会报
-  # 「local variable referenced before assignment」，即便编译通过，语义也变成「只捕获 A」。
-  # 故一律写 `except (A, B):`（并加 `# fmt: skip`，否则 ruff format 会把括号删掉）。
-  # 该约束现由 gate:infra 的 check:cython 兜底（原先的 check:guards 已随 ops/checks 瘦身移除）。
+  "UP046",
+  # —— 与上面同源的约束：`except A, B:` 的括号不能省 ——
+  # PEP 758（py314）允许不带括号的多异常捕获，但 Cython 按 Python 2 的 `except A as B:` 解析：
+  # B 变成一个局部变量。代价是**只捕获 A**（B 会漏出去）与「同函数内更早的 `except B:` 报
+  # local variable referenced before assignment」。前者不会报错、只在 .so 里改变行为，
+  # 所以一律写 `except (A, B):`。
+  # 括号必须配 `# fmt: skip`，否则 ruff format（target-version = py315）会把括号删掉。
+  # 注意该指令只认**独占**的 `# fmt: skip`：写成 `# fmt: skip: 理由` / `# fmt: skip - 理由`
+  # 会被当成普通注释，ruff 照删括号 —— 2026-11 这批「push 全绿、构建炸」正是这样来的。
+  # 该约束现由 gate:infra 的 check:cython 兜底（但它只抓硬报错，静默变语义的那一类靠这条约定）。
   # —— bandit S 类：逐条核对后确认以下规则在本项目里全是结构性问题，非安全缺陷 ——
   "S101",  # assert 仅用于「显式收窄给静态检查看」，且从不以 python -O 运行，断言不会被剥离
   "S104",  # 监听 0.0.0.0 是容器/局域网部署的设计意图（见 ops/ 与 docker-compose）

@@ -111,7 +111,7 @@ class EarthquakeCatalogNotifyService:
         if self._task is not None:
             try:
                 await self._task
-            except asyncio.CancelledError, Exception:
+            except (asyncio.CancelledError, Exception):  # fmt: skip
                 pass
         self._task = None
 
@@ -320,7 +320,7 @@ class EewPollService:
                 continue
             try:
                 await task
-            except asyncio.CancelledError, Exception:
+            except (asyncio.CancelledError, Exception):  # fmt: skip
                 pass
         self._task = None
         self._usgs_task = None
@@ -743,7 +743,7 @@ def _to_number(value: Any, fallback: float = float("nan")) -> float:
         return fallback
     try:
         return float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return fallback
 
 

@@ -65,7 +65,7 @@ def _to_valid_datetime(value: Any) -> datetime | None:
     if isinstance(value, (int, float)):
         try:
             return datetime.fromtimestamp(value / 1000, tz=UTC)
-        except OverflowError, OSError, ValueError:
+        except (OverflowError, OSError, ValueError):  # fmt: skip
             return None
     if isinstance(value, str):
         text = value.strip()

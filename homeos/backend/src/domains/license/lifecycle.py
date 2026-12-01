@@ -143,7 +143,7 @@ def _read(path: str) -> str:
 def _command(*command: str) -> str:
     try:
         result = subprocess.run(command, check=True, capture_output=True, text=True, timeout=3)
-    except OSError, subprocess.SubprocessError:
+    except (OSError, subprocess.SubprocessError):  # fmt: skip
         return ""
     return result.stdout
 

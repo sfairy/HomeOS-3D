@@ -63,7 +63,7 @@ def is_in_sichuan_basin(lat: Any, lon: Any) -> bool:
     """坐标是否落在四川盆地近似范围内（非数返回 False）。"""
     try:
         lat_f, lon_f = float(lat), float(lon)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return False
     if math.isnan(lat_f) or math.isnan(lon_f) or math.isinf(lat_f) or math.isinf(lon_f):
         return False
@@ -78,7 +78,7 @@ def _opt_coord(value: Any) -> float | None:
         return None
     try:
         num = float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return None
     if math.isnan(num) or math.isinf(num):
         return None
@@ -116,7 +116,7 @@ def normalize_eew_countdown_lead(raw: Any) -> int:
         return 60
     try:
         num = float(raw)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return 60
     if num in EEW_COUNTDOWN_LEAD_OPTIONS:
         return int(num)

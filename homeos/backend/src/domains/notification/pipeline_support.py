@@ -309,7 +309,7 @@ def clamp_notification_stats_hours(hours: Any, fallback: int = 24) -> int:
     """将统计时间窗口 clamp 到 1-720 小时；非法输入回退 fallback。"""
     try:
         value = int(float(hours))
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return fallback
     if value <= 0:
         return fallback

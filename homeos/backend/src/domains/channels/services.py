@@ -60,7 +60,7 @@ CACHE_MS = 30_000
 def _int(value: Any, default: int = 0) -> int:
     try:
         return int(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return default
 
 
@@ -788,7 +788,7 @@ def parse_retry_after(value: str | None, *, now: float | None = None) -> float |
         pass
     try:
         parsed = parsedate_to_datetime(text)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return None
     if parsed is None:
         return None
@@ -1034,7 +1034,7 @@ def _valid_webpush_keys(p256dh: str, auth: str) -> bool:
     try:
         point = base64.urlsafe_b64decode(p256dh + "=" * (-len(p256dh) % 4))
         secret = base64.urlsafe_b64decode(auth + "=" * (-len(auth) % 4))
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         logger.info("WebPush 订阅密钥不是合法 base64url，拒绝注册")
         return False
     return len(point) == 65 and point[0] == 0x04 and len(secret) == 16
@@ -1607,7 +1607,7 @@ class WecomService:
         self._corp_secret = cfg.corp_secret
         try:
             self._agent_id = int(cfg.agent_id or 0)
-        except TypeError, ValueError:
+        except (TypeError, ValueError):  # fmt: skip
             self._agent_id = 0
         self._callback_token = cfg.callback_token
         self._aes_key = cfg.callback_aes_key
@@ -1758,7 +1758,7 @@ class WecomService:
             expires_in = data.get("expires_in") or 7200
             try:
                 expires_seconds = int(expires_in)
-            except TypeError, ValueError:
+            except (TypeError, ValueError):  # fmt: skip
                 expires_seconds = 7200
             self._token_expires_at = time.time() * 1000 + expires_seconds * 1000
             return self._access_token

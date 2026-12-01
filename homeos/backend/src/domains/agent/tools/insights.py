@@ -39,7 +39,7 @@ def _clamped_int(raw: Any, default: int, minimum: int, maximum: int) -> int:
         return default
     try:
         value = int(float(raw))
-    except TypeError, ValueError:  # fmt: skip - 括号不能省，Cython 会把 PEP 758 形式误解析
+    except (TypeError, ValueError):  # fmt: skip
         return default
     return max(minimum, min(maximum, value))
 

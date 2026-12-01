@@ -290,7 +290,7 @@ class FrigateService:
 def _parse_float(value: Any) -> float | None:
     try:
         return float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return None
 
 

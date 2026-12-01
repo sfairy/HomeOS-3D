@@ -271,7 +271,7 @@ def _to_ms(value: Any) -> float:
 def _num(value: Any) -> float:
     try:
         return float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return float("nan")
 
 

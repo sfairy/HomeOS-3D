@@ -66,7 +66,7 @@ def parse_ceic_speedsearch_text(text: str) -> list[dict[str, Any]]:
         if not isinstance(shuju, list):
             return []
         return [row for row in shuju if isinstance(row, dict)]
-    except ValueError, TypeError:
+    except (ValueError, TypeError):  # fmt: skip
         return []
 
 
@@ -519,7 +519,7 @@ def _distance_km(home_lat: Any, home_lon: Any, latitude: float, longitude: float
 def _num(value: Any) -> float:
     try:
         return float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return float("nan")
 
 

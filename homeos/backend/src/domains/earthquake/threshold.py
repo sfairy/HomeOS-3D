@@ -14,7 +14,7 @@ from .geo import estimate_local_intensity, haversine_distance_km, hypocentral_di
 def _to_float(value: Any) -> float:
     try:
         return float(value)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return float("nan")
 
 

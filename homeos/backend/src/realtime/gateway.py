@@ -364,7 +364,7 @@ class BroadcastMixin:
         ts = event.get("ts")
         try:
             timestamp = datetime.fromtimestamp(float(ts) / 1000, tz=UTC) if ts else datetime.now(UTC)
-        except TypeError, ValueError:
+        except (TypeError, ValueError):  # fmt: skip
             logger.warning("TTS 播报时间戳非法，回退到服务端当前时间 ts=%r", ts)
             timestamp = datetime.now(UTC)
 
@@ -1097,7 +1097,7 @@ DEFAULT_STATE_STORE: dict[str, Any] = {
 def _int_field(mapping: dict[str, Any], key: str, default: int) -> int:
     try:
         return int(mapping.get(key, default))
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         logger.warning("ws 配置 %s 非法，回退默认值 %r", key, default)
         return default
 

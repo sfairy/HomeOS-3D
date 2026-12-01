@@ -193,7 +193,7 @@ def read_sync_document(database: Session) -> dict:
         return {}
     try:
         value = json.loads(state.document_json)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         logger.warning("studio_interaction_sync.document_json 无法解析，按空文档处理")
         return {}
     return value if isinstance(value, dict) else {}

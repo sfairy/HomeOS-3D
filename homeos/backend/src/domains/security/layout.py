@@ -32,7 +32,7 @@ def _read_json_object(raw: Any) -> dict[str, Any]:
 
     try:
         parsed = json.loads(raw)
-    except TypeError, ValueError:
+    except (TypeError, ValueError):  # fmt: skip
         return {}
     return parsed if isinstance(parsed, dict) else {}
 

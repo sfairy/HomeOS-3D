@@ -45,7 +45,7 @@ def _parse_events_text(text: str, ha_url: str, limit: int) -> list[dict[str, Any
 
         try:
             return datetime.fromisoformat(f"{item.get('date')}T{item.get('time')}").timestamp()
-        except TypeError, ValueError:
+        except (TypeError, ValueError):  # fmt: skip
             return 0.0
 
     # 小顶堆：(排序键, 行号, 事件)。行号只做同键时的确定性兜底，避免堆比较落到 dict 上。
@@ -56,7 +56,7 @@ def _parse_events_text(text: str, ha_url: str, limit: int) -> list[dict[str, Any
             continue
         try:
             event = json.loads(line)
-        except TypeError, ValueError:
+        except (TypeError, ValueError):  # fmt: skip
             continue
         if not isinstance(event, dict):
             continue
@@ -186,7 +186,7 @@ class SecurityService:
                 try:
                     json.loads(line)
                     parsed += 1
-                except TypeError, ValueError:
+                except (TypeError, ValueError):  # fmt: skip
                     continue
             return {
                 "ok": parsed > 0 or len(lines) == 0,
