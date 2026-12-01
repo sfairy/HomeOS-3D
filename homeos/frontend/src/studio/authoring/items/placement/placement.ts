@@ -1,6 +1,6 @@
 import { drawingPlanPoints, isCourtyardGate, syncCourtyardGates } from '../../plan/courtyard-geometry'
 import { windowTopologyError } from '../../window-designer/window-scene-guard'
-import { exhaustFanInstallation } from '../model/exhaust-fan'
+import { exhaustFanInstallation } from '../models'
 const overlapEpsilon = 0.001,
   overlapLength = (startA: any, endA: any, startB: any, endB: any) => Math.min(endA, endB) - Math.max(startA, startB)
 function createOrientedBox(

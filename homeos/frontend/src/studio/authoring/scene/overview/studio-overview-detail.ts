@@ -1,4 +1,4 @@
-import { createReflectionDetail } from '../../reflection/studio-reflection-detail'
+import { createReflectionDetail } from '../../reflection/reflection'
 function createFloorMetric(metricThree: any) {
   return {
     matrix: new metricThree.Matrix4(),

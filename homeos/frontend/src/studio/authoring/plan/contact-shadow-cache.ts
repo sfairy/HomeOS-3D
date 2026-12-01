@@ -1,5 +1,5 @@
-import { scenePreparationKey } from '../cache/scene-persistent-cache'
-import { createIdleSnapshotCache } from '../cache/idle-snapshot-cache'
+import { scenePreparationKey } from '../cache'
+import { createIdleSnapshotCache } from '../cache'
 import { readTexturePixels } from '../render-kit/fullscreen-blit'
 
 /** 接触阴影烘焙算法的版本指纹：算法变化时让已有快照整体失效。 */

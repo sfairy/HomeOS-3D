@@ -13,7 +13,7 @@ import {
   reportDashboardFontError,
   type DashboardFontsController,
 } from '@/studio/shared/dashboard-fonts'
-import { prepareSceneDocument as prepareSceneDocument2 } from '../cache/scene-persistent-cache'
+import { prepareSceneDocument as prepareSceneDocument2 } from '../cache'
 import { stageStartup as stageStartup2 } from '../stage-startup'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
 import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'

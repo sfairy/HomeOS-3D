@@ -5,11 +5,11 @@ import {
   applyVehicleFinish,
   carOpeningsModelType,
   mountCarOpeningParts,
-} from '../items/model/vehicle-models'
+} from '../items/models'
 import { decorateWarmFloor } from '../scene/studio-scene-style'
 import { pipelineDispenserModelType } from '../items/pipeline-dispenser'
 import { storageSectionModelType } from '../items/studio-storage-sections'
-import { tvExternalModelType } from '../items/model/television-proportions'
+import { tvExternalModelType } from '../items/models'
 import { enlargeWarmLeaves } from '../materials/studio-warm-foliage'
 import { applyNaturalWoodCurtainCloth, applyNaturalWoodThemeIfActive } from '../materials/natural-wood/model-theme'
 import { applyCarFinish, smoothCarSurfaceNormals } from '../materials/studio-car-finish'
@@ -20,11 +20,11 @@ import {
   repairSideboardGlassDoor,
 } from '../materials/studio-cabinet-back'
 import { finite } from './studio-normalization'
-import { createModelPersistentCache } from '../cache/model-persistent-cache'
-import { modelTemplateKey, captureModelTemplateBounds } from '../cache/model-template-codec'
+import { createModelPersistentCache } from '../cache'
+import { modelTemplateKey, captureModelTemplateBounds } from '../cache'
 import { modelPlacementBounds } from './model-placement-bounds'
 import { messageOfPreviewError, reportPreviewIssue, statusOfPreviewError } from './preview-diagnostics'
-import { prepareModelTextures } from '../cache/model-texture-cache'
+import { prepareModelTextures } from '../cache'
 import { releaseModelAsset } from './model-asset-loader'
 import { DECOR_MODELS, DECOR_THEMES } from '../items/decor-models'
 import {
@@ -56,7 +56,7 @@ import {
 import { applyMetalEnvironmentFinish } from '../materials/studio-metal-environment'
 import { resolvePillarMaterialSpec } from '../materials/studio-pillar-material'
 import { materialStyleRecipeFor, materialStyleRoleColorFor } from '../materials/studio-material'
-import { createFurnitureBatchCache, compactFurnitureIndices } from '../items/batch/furniture-batching'
+import { createFurnitureBatchCache, compactFurnitureIndices } from '../items/batching'
 import {
   sofaFamilyItemTypes,
   preparedRestoreTimeoutMs,

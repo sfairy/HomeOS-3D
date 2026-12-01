@@ -24,7 +24,7 @@ import { doorTypeCatalog } from '../scene/payload/studio-scene-payload'
 import { handleFloorRegionPointer } from './tools'
 import { patchStudioFacadeState } from '../../engine/facades'
 import { type StudioAppContext } from '../app-context'
-import { fanDimensions as fanDimensions2 } from '../items/model/fan'
+import { fanDimensions as fanDimensions2 } from '../items/models'
 import {
   normalizeCurtainTrack as normalizeCurtainTrack2,
   curtainFootprintDepth as curtainFootprintDepth2,

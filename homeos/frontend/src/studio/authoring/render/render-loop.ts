@@ -31,12 +31,12 @@ import {
   constrainCameraPosition as constrainCameraPosition2,
   constrainCameraPose as constrainCameraPose2,
 } from '../scene/studio-camera-constraints'
-import { createReflectionPasses as createReflectionPasses2 } from '../reflection/passes'
-import { createReflectionDetail as createReflectionDetail2 } from '../reflection/studio-reflection-detail'
+import { createReflectionPasses as createReflectionPasses2 } from '../reflection/reflection'
+import { createReflectionDetail as createReflectionDetail2 } from '../reflection/reflection'
 import { createOverviewDetail as createOverviewDetail2 } from '../scene/overview/studio-overview-detail'
 import { overviewFloorId as overviewFloorId2 } from '../scene/overview/studio-overview-stack'
 import { createFloorTransition as createFloorTransition2 } from '../scene/floor/studio-floor-transition'
-import { createGroundReflections as createGroundReflections2 } from '../reflection/ground-reflections'
+import { createGroundReflections as createGroundReflections2 } from '../reflection/reflection'
 import { createMotionPresentation as createMotionPresentation2 } from '../scene/studio-motion-presentation'
 import { transformSceneCamera as transformSceneCamera2 } from '@/studio/bridge/scene/scene-frame'
 import { normalizeGroundReflection as normalizeGroundReflection2 } from '@/studio/bridge/scene/reflection-settings'

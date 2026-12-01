@@ -3,9 +3,9 @@ import {
   syncCourtyardGates as syncCourtyardGates2,
   remapCourtyardAttachments as remapCourtyardAttachments2,
 } from '../plan/courtyard-geometry'
-import { airerDimensions as airerDimensions2 } from '../items/model/airer'
+import { airerDimensions as airerDimensions2 } from '../items/models'
 import { setPipelineDispenserStyle } from '../items/pipeline-dispenser'
-import { fanDimensions as fanDimensions2 } from '../items/model/fan'
+import { fanDimensions as fanDimensions2 } from '../items/models'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/studio-surface'
 import {
   normalizeCurtainTrack as normalizeCurtainTrack2,
@@ -42,14 +42,14 @@ import {
 } from '../items/item-catalog'
 import { syncLightShapeAndRepaint } from '../lights/light-areas'
 import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/studio-storage-sections'
-import { setTvMountStyle } from '../items/model/television-proportions'
+import { setTvMountStyle } from '../items/models'
 import { type StudioControlElement } from '../app-types'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
 import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/studio-scene-payload'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { snapItemToSurface as snapItemToSurface2 } from '../items/placement/surface-snap'
-import { snapExhaustFan } from '../items/model/exhaust-fan'
+import { snapExhaustFan } from '../items/models'
 import {
   isCourtyardPlanItem as isCourtyardPlanItem2,
   courtyardToolAllowed as courtyardToolAllowed2,

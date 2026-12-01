@@ -37,7 +37,7 @@ import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '
 import { addCustomWindow } from '../window-designer/model'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'
 import { windowModelId } from '@/studio/shared/scene/window/window-models'
-import { collectExhaustFanOpenings } from '../items/model/exhaust-fan'
+import { collectExhaustFanOpenings } from '../items/models'
 
 /**
  * 墙体分层 solo（仅开发期）。

@@ -6,7 +6,7 @@ import {
 } from './contact-shadow-cache'
 import { createContactShadowPoseResolver } from './plan-annotations'
 import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './contact-shadow-surfaces'
-import { stableModelTextureKey } from '../cache/model-texture-cache'
+import { stableModelTextureKey } from '../cache'
 
 import { findAncestorField as findUserFieldInAncestors, isVisibleWithin as isVisibleWithAncestors } from './scene-graph'
 

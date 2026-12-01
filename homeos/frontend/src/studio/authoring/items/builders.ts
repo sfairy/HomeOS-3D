@@ -1,20 +1,15 @@
 import { box, cyl } from './mesh-shorthand'
-import { buildPressProfile } from './model/sanitary-models'
+import { buildPressProfile } from './models'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { addSecurityModel as addSecurityModel2 } from '../loaders/studio-security-models'
 import { clamp as clamp2 } from '../plan/geometry'
-import { addFurnitureAssembly } from './batch/mesh-primitives'
+import { addFurnitureAssembly } from './batching'
 import { applianceItemTypeSet, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from './item-catalog'
 import { isTurntableRoundTable } from '../ui/naming'
-import {
-  TV_FLOOR_STAND,
-  computeTelevisionProportions,
-  tvFloorStandLegs,
-  tvScreenLayout,
-} from './model/television-model'
+import { TV_FLOOR_STAND, computeTelevisionProportions, tvFloorStandLegs, tvScreenLayout } from './models'
 import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from '../loaders/studio-external-models'
 import { needsExternalModelAsset } from '../loaders/external-models/all-item-models'
-import { addChargingPadModel } from './model/charging-pad'
+import { addChargingPadModel } from './models'
 import {
   buildPillarSolidGeometry as buildPillarSolidGeometry2,
   normalizePillarShape as normalizePillarShape2,

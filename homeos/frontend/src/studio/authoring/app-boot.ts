@@ -504,7 +504,7 @@ import {
   mergeStaticItemMeshes as mergeStaticItemMeshesImpl,
   collectSharedMaterials as collectSharedMaterialsImpl,
   updateExternalModelDataset as updateExternalModelDatasetImpl,
-} from './scene-assembly/build-scene'
+} from './scene-assembly'
 import {
   uniqueFloorName as uniqueFloorNameImpl,
   hideFloorActionMenu as hideFloorActionMenuImpl,
@@ -528,8 +528,8 @@ import {
   buildFloorAtIndex as buildFloorAtIndexImpl,
   buildLayerForFloor as buildLayerForFloorImpl,
   buildFloorsAsync as buildFloorsAsyncImpl,
-} from './scene-assembly/floor'
-import { syncGlobalControls as syncGlobalControlsImpl } from './scene-assembly/global-controls'
+} from './scene-assembly'
+import { syncGlobalControls as syncGlobalControlsImpl } from './scene-assembly'
 import {
   requestSceneRebuild as requestSceneRebuildImpl,
   getSceneContentBounds as getSceneContentBoundsImpl,
@@ -539,7 +539,7 @@ import {
   waitForSceneReady as waitForSceneReadyImpl,
   postBridgeState as postBridgeStateImpl,
   postBridgeFloors as postBridgeFloorsImpl,
-} from './scene-assembly/scene-lifecycle'
+} from './scene-assembly'
 import {
   isDescendantOfRoot as isDescendantOfRootImpl,
   computeSceneBounds as computeSceneBoundsImpl,
@@ -547,14 +547,14 @@ import {
   updateCameraView as updateCameraViewImpl,
   axisLockedDistance as axisLockedDistanceImpl,
   formatMeasurement as formatMeasurementImpl,
-} from './scene-assembly/camera-bounds'
+} from './scene-assembly'
 import {
   refreshBackground as refreshBackgroundImpl,
   refreshStudioUi as refreshStudioUiImpl,
   loadBackgroundImage as loadBackgroundImageImpl,
   importBackgroundFile as importBackgroundFileImpl,
   backgroundSettings as backgroundSettingsImpl,
-} from './scene-assembly/background'
+} from './scene-assembly'
 import {
   refreshStudioUiInner as refreshStudioUiInnerImpl,
   type RefreshStudioUiInnerDeps,
@@ -701,7 +701,7 @@ import { StudioSaveStore } from '@/studio/authoring/store/save-store'
 import { createStudioDraftRepository } from '@/studio/authoring/store/studio-draft-repository'
 
 import { createStudioAppContext } from './app-context'
-import { type StudioStaticItemMeshesDeps } from './items/batch/static-item-meshes'
+import { type StudioStaticItemMeshesDeps } from './items/batching'
 import {
   clearStudioInstance,
   hasActiveStudio,
