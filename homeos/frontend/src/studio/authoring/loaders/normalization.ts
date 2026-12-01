@@ -5,7 +5,7 @@ export {
 // 收藏模型（98 款新增 + 12 款改写）要按自己的尺寸下限摆放，不能一律套用
 // 通用的 10cm / 5cm。`collection-models.ts` 只有一条 `import type`，不会形成运行期环。
 import { COLLECTION_MODELS } from './external-models/collection-models'
-import { finite, normalizeFullRotation } from './studio-number'
+import { finite, normalizeFullRotation } from './number'
 import { clampNumber } from '@/studio/shared/util/number'
 import {
   CAMERA_FOCAL_LENGTH_DEFAULT,
@@ -15,7 +15,7 @@ import {
   CAMERA_FRAME_SIZE_MAX,
   CAMERA_FRAME_SIZE_MIN,
   clampCameraZoom,
-} from '../scene/studio-camera-constraints'
+} from '../scene/camera-constraints'
 export { finite, normalizeFullRotation }
 /**
  * 这些「小件 / 挂墙件」按 1cm 级别下限处理。

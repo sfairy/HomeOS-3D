@@ -28,16 +28,16 @@ import { fanDimensions as fanDimensions2 } from '../items/models'
 import {
   normalizeCurtainTrack as normalizeCurtainTrack2,
   curtainFootprintDepth as curtainFootprintDepth2,
-} from '@/studio/shared/scene/studio-curtain-track'
+} from '@/studio/shared/scene/curtain-track'
 import {
   finite as finite2,
   itemMinimumHeight as itemMinimumHeight2,
   itemMinimumFootprint as itemMinimumFootprint2,
-} from '../loaders/studio-normalization'
+} from '../loaders/normalization'
 import {
   itemFromPlanFootprintResize as itemFromPlanFootprintResize2,
   itemWithPlanFootprint as itemWithPlanFootprint2,
-} from '../items/studio-item-posture'
+} from '../items/item-posture'
 import { applyPlacementSnap, applyPointSnap, quantizePlanDelta } from './drag-and-drop'
 import { type PlacementGuide } from '../plan/placement-math'
 import { type StudioAppRuntime } from '../app-runtime/contract'

@@ -1,10 +1,10 @@
 import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
-import { applyReviewedShells } from '../scene/shells/studio-reviewed-shells'
+import { applyReviewedShells } from '../scene/shells/reviewed-shells'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as threeModuleMin from '/static/vendor/three/0.187.0/three.module.min.js'
 import { applyTextureQuality } from '../render-kit/texture-quality'
-import { createWarmTelevisionGlass as createWarmTelevisionGlass2 } from '@/studio/shared/scene/studio-television'
-import { drawTelevisionPoster as drawTelevisionPoster2 } from '@/studio/shared/scene/studio-television'
+import { createWarmTelevisionGlass as createWarmTelevisionGlass2 } from '@/studio/shared/scene/television'
+import { drawTelevisionPoster as drawTelevisionPoster2 } from '@/studio/shared/scene/television'
 import { box } from './mesh-shorthand'
 import * as THREE from 'three'
 
@@ -179,7 +179,7 @@ export function createAirerModel(
   palette: any,
   /**
    * 复核外壳剔除。上游默认开，本项目**默认关**，理由是实测的：
-   * `studio-reviewed-shell-data.ts` 的掩码是按上游几何的指纹人工复核的，本仓机型几何
+   * `reviewed-shell-data.ts` 的掩码是按上游几何的指纹人工复核的，本仓机型几何
    * 是期移植版，指纹对不上（fan / airer / camera / presence 实测命中 0 条），
    * 开着只会为每个模型多付一遍全量顶点+索引哈希（实测风扇 +8.5ms/个），一个三角形都剔不掉。
    * 重新按本仓几何复核掩码后，把这里的默认值改回 true 即可。
@@ -631,7 +631,7 @@ export function createFanModel(
   theme: any,
   /**
    * 复核外壳剔除。上游默认开，本项目**默认关**，理由是实测的：
-   * `studio-reviewed-shell-data.ts` 的掩码是按上游几何的指纹人工复核的，本仓机型几何
+   * `reviewed-shell-data.ts` 的掩码是按上游几何的指纹人工复核的，本仓机型几何
    * 是期移植版，指纹对不上（fan / airer / camera / presence 实测命中 0 条），
    * 开着只会为每个模型多付一遍全量顶点+索引哈希（实测风扇 +8.5ms/个），一个三角形都剔不掉。
    * 重新按本仓几何复核掩码后，把这里的默认值改回 true 即可。
@@ -1124,7 +1124,7 @@ export function createSpeakerModel(
   options: any,
   /**
    * 复核外壳剔除。上游默认开，本项目**默认关**，理由是实测的：
-   * `studio-reviewed-shell-data.ts` 的掩码是按上游几何的指纹人工复核的，本仓机型几何
+   * `reviewed-shell-data.ts` 的掩码是按上游几何的指纹人工复核的，本仓机型几何
    * 是期移植版，指纹对不上（fan / airer / camera / presence 实测命中 0 条），
    * 开着只会为每个模型多付一遍全量顶点+索引哈希（实测风扇 +8.5ms/个），一个三角形都剔不掉。
    * 重新按本仓几何复核掩码后，把这里的默认值改回 true 即可。

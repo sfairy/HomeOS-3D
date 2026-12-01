@@ -4,11 +4,11 @@ import {
   MODEL_SLOT_ROLES,
   resolveModelMaterialRole,
   stoneSlabFlavorForMaterial,
-} from '../../materials/studio-model-material-roles'
+} from '../../materials/model-material-roles'
 import { MODEL_SLOT_ROLES_SEMANTIC, FAMILY_TOKEN_MODEL_IDS } from '../../materials/model-slot-roles'
 import { COLLECTION_MODELS } from './collection-models'
 import { modelAssetUrl } from './model-asset-folders'
-import { materialStyleStoneSlabRoles } from '../../materials/studio-material'
+import { materialStyleStoneSlabRoles } from '../../materials/material'
 
 const sofaFamilyItemTypes = new Set(['sofa', 'sofa-single', 'sofa-l', 'sofa-l-left']),
   preparedRestoreTimeoutMs = 160
@@ -481,7 +481,7 @@ const warmWoodFurnitureItemTypes = new Set([
     'nas',
     'printer',
   ]),
-  /** 「角色表优先」的模型集合：材质名只有 `<type>-material-N`（不带角色），由 studio-model-material-roles.ts 的槽位角色表接管。 */
+  /** 「角色表优先」的模型集合：材质名只有 `<type>-material-N`（不带角色），由 model-material-roles.ts 的槽位角色表接管。 */
   roleTableItemTypes = new Set([
     ...Object.keys(MODEL_SLOT_ROLES),
     ...Object.keys(MODEL_SLOT_ROLES_SEMANTIC),

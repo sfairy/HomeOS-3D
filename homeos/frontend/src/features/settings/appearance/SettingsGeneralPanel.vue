@@ -685,4 +685,4 @@ function goParamsTab(section) {
 }
 </script>
 
-<style src="./settings-general-panel.css"></style>
+<style src="./general-panel.css"></style>

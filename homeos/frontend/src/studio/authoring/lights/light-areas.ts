@@ -1,10 +1,10 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { syncStudioSelect as syncStudioSelect2 } from '../ui/studio-widgets'
-import { finite as finite2 } from '../loaders/studio-normalization'
+import { syncStudioSelect as syncStudioSelect2 } from '../ui/widgets'
+import { finite as finite2 } from '../loaders/normalization'
 import { type ListDragRowSession } from '../app-types'
 import { showDrawingLightNotice } from '../ui/dialogs'
 import { clamp as clamp2 } from '../plan/geometry'
-import { lightAngleLimitForType, lightPresetFor } from './studio-app-light-data'
+import { lightAngleLimitForType, lightPresetFor } from './app-light-data'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app-context'
 

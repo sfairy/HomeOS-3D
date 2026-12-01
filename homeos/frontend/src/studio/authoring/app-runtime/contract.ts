@@ -5,7 +5,7 @@
  * `app-boot.ts` 装配），叫 `runtime` 会让人以为这里是入口。
  */
 import { type StudioAppContext } from '../app-context'
-import { type defaultViewSettings } from '../scene/payload/studio-view-settings'
+import { type defaultViewSettings } from '../scene/payload/view-settings'
 import { type doorTypeCatalog } from '../scene/payload/studio-scene-payload'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
 

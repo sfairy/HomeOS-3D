@@ -9,7 +9,7 @@ import { findComponent as findComponent2 } from '../../component-tree'
 import { documentSignature as documentSignature2 } from '../../editor'
 import { componentLabel as componentLabel2 } from '../../editor'
 import { clampNumber as clampNumber2, roundField as roundField2 } from '../../editor'
-import { clampCameraFocalLength } from '../../../authoring/scene/studio-camera-constraints'
+import { clampCameraFocalLength } from '../../../authoring/scene/camera-constraints'
 import {
   setInspectorToggle as setInspectorToggle2,
   iconButtonEffectInspectorLayer as iconButtonEffectInspectorLayer2,

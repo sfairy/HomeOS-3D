@@ -1,5 +1,5 @@
 import { collectPinnedEntityIds, createEntitySocketSyncState } from '@/domain/entity/ws-subscription'
-import { getActiveProjectionIds } from '@/domain/entity/store/entity-projection'
+import { getActiveProjectionIds } from '@/domain/entity/store/projection'
 import {
   getFrontendConfig,
   getMaxStateListeners,

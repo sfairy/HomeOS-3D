@@ -68,7 +68,7 @@ import { hasInteractionBindings as hasInteractionBindings2 } from '@/studio/plat
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   normalizeBaseLighting as normalizeBaseLighting2,
-} from '../../authoring/loaders/studio-normalization'
+} from '../../authoring/loaders/normalization'
 import { floorplanAutoDiagramExportResolution as floorplanAutoDiagramExportResolution2 } from '../floorplan-auto-diagram-layout'
 
 import { createLegacyScope } from '@/studio/platform/legacy-scope'

@@ -30,7 +30,6 @@
       "!ops/cleanup-reports/**",
       "!**/*.md",
       "!**/*.json",
-      "!homeos/frontend/src/features/settings/shared/config-fields/styles/system-config-field-cell.css",
       "!homeos/frontend/src/features/settings/shared/config-fields/config-fields.css"
     ]
   },
@@ -118,9 +117,8 @@
     {
       "includes": [
         "homeos/frontend/src/studio/authoring/app-boot.ts",
-        "homeos/frontend/src/studio/dashboard-editor/home/lifecycle/boot.ts",
-        "homeos/frontend/src/studio/authoring/items/studio-item-model.ts",
-        "homeos/frontend/src/studio/authoring/items/item-model/**"
+        "homeos/frontend/src/studio/dashboard-editor/home/lifecycle-boot.ts",
+        "homeos/frontend/src/studio/authoring/items/item-model.ts"
       ],
       "formatter": {
         "enabled": false

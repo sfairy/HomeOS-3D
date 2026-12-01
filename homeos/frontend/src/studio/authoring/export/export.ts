@@ -4,7 +4,7 @@
  */
 
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { clampCameraFocalLength, clampCameraZoom } from '../scene/studio-camera-constraints'
+import { clampCameraFocalLength, clampCameraZoom } from '../scene/camera-constraints'
 import {
   courtyardSurfaceRise as courtyardSurfaceRise2,
   sceneModelOrigin as sceneModelOrigin2,
@@ -28,8 +28,8 @@ import {
   normalizeExportPreset as normalizeExportPreset2,
 } from './presets'
 import { syncControlValue as syncControlValue2 } from '../ui/controls'
-import { syncStudioSelect as syncStudioSelect2 } from '../ui/studio-widgets'
-import { finite as finite2, normalizeLabelText as normalizeLabelText2 } from '../loaders/studio-normalization'
+import { syncStudioSelect as syncStudioSelect2 } from '../ui/widgets'
+import { finite as finite2, normalizeLabelText as normalizeLabelText2 } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
 import {
   type ExportImageOptions,
@@ -38,7 +38,7 @@ import {
   type ApplyExportOptions,
 } from '../app-types'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
-import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../ui/studio-export-layers'
+import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../ui/export-layers'
 import { elementsById, openDialogPromise } from '../ui/dialogs'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { previewIssues } from '../loaders/preview-diagnostics'

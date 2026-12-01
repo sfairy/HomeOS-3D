@@ -2,16 +2,16 @@ import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-p
 
 import { anchorGate as anchorGate2, syncCourtyardGates as syncCourtyardGates2 } from '../plan/courtyard-geometry'
 
-import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@/studio/shared/scene/studio-curtain-track'
+import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@/studio/shared/scene/curtain-track'
 
-import { DEFAULT_STRIP_AXIS as DEFAULT_STRIP_AXIS2 } from '../items/studio-item-posture'
+import { DEFAULT_STRIP_AXIS as DEFAULT_STRIP_AXIS2 } from '../items/item-posture'
 import { DEFAULT_STRIP_MOUNT, defaultStripElevation } from '../lights/strip-light'
 import { itemTypeCatalog, lampItemTypeSet, openStairTypeSet, roundTableTypeSet } from '../items/item-catalog'
 import { snapExhaustFan } from '../items/models'
 
 import type { SceneItemSizeOverrides } from '../app-types'
 import { generateId } from '../ui/naming'
-import { lightPresetCatalog, autoLightKelvin } from '../lights/studio-app-light-data'
+import { lightPresetCatalog, autoLightKelvin } from '../lights/app-light-data'
 import { planLabelDefaultColor } from '../scene/payload/studio-scene-payload'
 
 import type { StudioAppContext } from '../app-context'

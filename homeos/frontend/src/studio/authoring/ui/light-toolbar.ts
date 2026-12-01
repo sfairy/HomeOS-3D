@@ -43,7 +43,7 @@ import {
   isItemShown,
 } from '../items/placement/placed-item-visibility'
 import { libraryModeOf } from './asset-library'
-import { itemElevationMeaning } from '../loaders/studio-normalization'
+import { itemElevationMeaning } from '../loaders/normalization'
 
 /**
  * 灯带工具条的共享类型。

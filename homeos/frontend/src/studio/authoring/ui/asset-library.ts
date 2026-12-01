@@ -1,10 +1,10 @@
-import { materialSlotGroupOf } from '../materials/studio-material'
+import { materialSlotGroupOf } from '../materials/material'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { courtyardToolAllowed as courtyardToolAllowed2 } from '../plan/courtyard-palette'
 import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
 import { lampItemTypeSet } from '../items/item-catalog'
-import { libraryCardVisible, normalizeLibraryCategory } from '../items/studio-model-library'
+import { libraryCardVisible, normalizeLibraryCategory } from '../items/model-library'
 import { refreshDecorationLibrary } from './decoration-library'
 
 // 实现已下沉到叶子模块；这里保留同名转出，既有调用点（含 decoration-library）不必改。

@@ -18,10 +18,10 @@ import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/m
 import { airerDimensions as airerDimensions2 } from '../items/models'
 import { normalizePipelineDispenserStyle } from '../items/pipeline-dispenser'
 import { fanDimensions as fanDimensions2 } from '../items/models'
-import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/studio-surface'
-import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@/studio/shared/scene/studio-curtain-track'
+import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
+import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@/studio/shared/scene/curtain-track'
 import { syncControlValue as syncControlValue2 } from './controls'
-import { syncStudioSelect as syncStudioSelect2 } from './studio-widgets'
+import { syncStudioSelect as syncStudioSelect2 } from './widgets'
 import {
   isCourtyardDrawing as isCourtyardDrawing2,
   finite as finite2,
@@ -31,17 +31,17 @@ import {
   itemElevationMeaning,
   itemMinimumFootprint as itemMinimumFootprint2,
   normalizeFullRotation as normalizeFullRotation2,
-} from '../loaders/studio-normalization'
+} from '../loaders/normalization'
 import {
   normalizePillarAxis as normalizePillarAxis2,
   normalizePillarShape as normalizePillarShape2,
   pillarIsLying as pillarIsLying2,
-} from '../items/studio-item-posture'
+} from '../items/item-posture'
 import { resolveStripMount } from '../lights/strip-light'
-import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/studio-storage-sections'
+import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/storage-sections'
 import { type StudioControlElement } from '../app-types'
 import { isTurntableRoundTable } from './naming'
-import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
+import { lightPresetCatalog, lightAngleLimitForType } from '../lights/app-light-data'
 import { isCustomWindow as isCustomWindow2 } from '@/studio/shared/scene/window/layout'
 
 /**

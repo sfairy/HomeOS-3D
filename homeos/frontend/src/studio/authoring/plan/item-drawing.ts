@@ -19,14 +19,14 @@ import {
 import {
   createCurtainTrack as createCurtainTrack2,
   curtainPanelRanges as curtainPanelRanges2,
-} from '@/studio/shared/scene/studio-curtain-track'
-import { doorMaterialPartRolesForType, doorPlanMaterialRoleFor } from '../materials/studio-model-material-roles'
+} from '@/studio/shared/scene/curtain-track'
+import { doorMaterialPartRolesForType, doorPlanMaterialRoleFor } from '../materials/model-material-roles'
 import { drawTrackedText as drawTrackedText2 } from './canvas-primitives'
 import {
   finite as finite2,
   isCourtyardDrawing as isCourtyardDrawing2,
   kelvinToRgbHex as kelvinToRgbHex2,
-} from '../loaders/studio-normalization'
+} from '../loaders/normalization'
 import { isTurntableRoundTable } from '../ui/naming'
 import {
   itemPlanFootprint as itemPlanFootprint2,
@@ -34,7 +34,7 @@ import {
   normalizePillarShape as normalizePillarShape2,
   pillarIsLying as pillarIsLying2,
   tracePillarPlanPath as tracePillarPlanPath2,
-} from '../items/studio-item-posture'
+} from '../items/item-posture'
 import { itemTypeCatalog, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from '../items/item-catalog'
 import {
   applySuspendedItemStyle,

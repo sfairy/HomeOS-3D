@@ -1,6 +1,6 @@
-import { materialStylePresetRoleColorFor } from './studio-material'
-import { defaultViewSettings } from '../scene/payload/studio-view-settings'
-import { WALL_SURFACE_FINISH, wallEmissiveIntensity, wallFilmOpacity } from './studio-wall'
+import { materialStylePresetRoleColorFor } from './material'
+import { defaultViewSettings } from '../scene/payload/view-settings'
+import { WALL_SURFACE_FINISH, wallEmissiveIntensity, wallFilmOpacity } from './wall'
 
 interface PillarMaterialSpec {
   /** 最终基色（十六进制，sRGB）。 */

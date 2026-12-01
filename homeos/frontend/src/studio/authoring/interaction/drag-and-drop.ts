@@ -12,7 +12,7 @@ import {
 } from './gesture'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { type ListDragRowSession } from '../app-types'
-import { resolveListDragDrop } from '../ui/studio-list-drag-drop'
+import { resolveListDragDrop } from '../ui/list-drag-drop'
 import {
   decorationPlacementFields,
   registerUserDecorationModel,

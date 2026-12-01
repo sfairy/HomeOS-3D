@@ -20,7 +20,7 @@
 
 /**
  * 装饰模型库的合约类型与路径真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。
- * 这里再导出，既有 `from '../items/studio-user-decorations'` 的引用无需改动。
+ * 这里再导出，既有 `from './user-decorations'` 的引用无需改动。
  */
 import {
   DECORATION_MODELS_PATH,

@@ -10,16 +10,16 @@ import {
   WARM_WOOD_STYLE as WARM_WOOD_STYLE2,
   decorateWarmFloor as decorateWarmFloor2,
 } from './scene/studio-scene-style'
-import { NATURAL_WOOD_STYLE } from './scene/studio-natural-wood-style'
+import { NATURAL_WOOD_STYLE } from './scene/natural-wood-style'
 import { withRequestTimeout as withRequestTimeout2 } from '@/studio/shared/util/request-timeout'
-import { defaultViewSettings } from './scene/payload/studio-view-settings'
+import { defaultViewSettings } from './scene/payload/view-settings'
 import { syncControlValue as syncControlValue2 } from './ui/controls'
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,
   isCourtyardDrawing as isCourtyardDrawing2,
   normalizeBaseLighting as normalizeBaseLighting2,
-} from './loaders/studio-normalization'
+} from './loaders/normalization'
 import { refreshStepChecklist } from './ui/onboarding'
 import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
@@ -39,8 +39,8 @@ import { buildMaterialSignature, collectSharedMeshRecords } from './items/batchi
 import {
   addArchitectureMesh as addArchitectureMeshCore,
   addWindowFrames as addWindowFramesCore,
-} from './scene/studio-box-mesh'
-import { buildItemModel as buildItemModelCore } from './items/studio-item-model'
+} from './scene/box-mesh'
+import { buildItemModel as buildItemModelCore } from './items/item-model'
 import { drawCourtyardArea as drawCourtyardAreaCore, drawDoor as drawDoorCore } from './plan/item-drawing'
 import {
   buildInteriorScene as buildInteriorSceneCore,
@@ -63,15 +63,15 @@ import {
   sceneModelOrigin as sceneModelOrigin2,
 } from './plan/courtyard-geometry'
 import { applyShadowReceiverTrial as applyShadowReceiverTrial2 } from './shadow-receiver-trial'
-import { buildStaticMaterialKey } from './materials/studio-static-material-key'
-import { compactRuntimeFurniture as compactRuntimeFurniture2 } from './items/studio-runtime-furniture'
+import { buildStaticMaterialKey } from './materials/static-material-key'
+import { compactRuntimeFurniture as compactRuntimeFurniture2 } from './items/runtime-furniture'
 import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/scene-matrices'
 import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { lampItemTypeSet, tvMountStyleSet } from './items/item-catalog'
 import { isPlacedItemHidden, placedVisibilityKey, placedVisibilityKeyFor } from './items/placement/placed-item-state'
 import { applyItemOrientation, buildFloorEdgeOutline, createGroundGrid } from './scene-geometry'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
-import { MATERIAL_STYLE_AUTO, materialStylePaletteColors, normalizeMaterialStyle } from './materials/studio-material'
+import { MATERIAL_STYLE_AUTO, materialStylePaletteColors, normalizeMaterialStyle } from './materials/material'
 import { userDecorationModelDefinition } from './loaders/external-models/user-decoration-models'
 import {
   RENDER_CACHE_VERSION as RENDER_CACHE_VERSION2,
@@ -80,25 +80,25 @@ import {
   stableCacheJSON as stableCacheJSON2,
 } from '@/studio/bridge/scene/render-cache'
 import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from './loaders/studio-external-models'
-import { normalizePillarShape as normalizePillarShape2 } from './items/studio-item-posture'
-import { STORAGE_SECTION_TYPES, storageSectionModelType } from './items/studio-storage-sections'
+import { normalizePillarShape as normalizePillarShape2 } from './items/item-posture'
+import { STORAGE_SECTION_TYPES, storageSectionModelType } from './items/storage-sections'
 import { minPointDistance, normalizeMaterialSurfaceOverrides } from './scene/payload/studio-scene-payload'
-import { createFloorRecord, normalizeStudioDocument } from './scene/payload/studio-document-payload'
+import { createFloorRecord, normalizeStudioDocument } from './scene/payload/document-payload'
 import { validGeometryLoops as validGeometryLoops2 } from './cache'
 import { floorOpeningPolygon as floorOpeningPolygon2, resolveFloorRegionPlates } from './plan/floor-finish'
 import type { FloorRenderRecord } from './plan/floor-finish'
-import { mergeWallBands as mergeWallBands2 } from './materials/studio-wall'
+import { mergeWallBands as mergeWallBands2 } from './materials/wall'
 import type { StudioAppContext } from './app-context'
 import { createFloorCopy, reorderFloors as reorderFloors2 } from './plan/floor-actions'
 import { generateId } from './ui/naming'
 import { confirmFloorDeletion } from './ui/dialogs'
-import { resolveHeatingPolylines, shouldRenderHeating } from './scene/studio-underfloor-heating'
-import type { HeatingPolyline } from './scene/studio-underfloor-heating'
+import { resolveHeatingPolylines, shouldRenderHeating } from './scene/underfloor-heating'
+import type { HeatingPolyline } from './scene/underfloor-heating'
 import {
   precompileShaderPrograms,
   scheduleIdleShaderPrecompileFill,
   visiblePrecompileBudgetMs,
-} from './scene/studio-shader-precompile'
+} from './scene/shader-precompile'
 import { scheduleNearbyModelUpgradesAfterReady } from './persistence'
 
 export async function loadBackgroundImage(runtime: StudioAppRuntime) {

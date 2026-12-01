@@ -18,7 +18,7 @@ import { GENERATED_MATERIAL_ROLE_OVERRIDES, GENERATED_MODEL_SLOT_ROLES } from '.
  * 解析顺序（`resolveSemanticSlotRole`）：
  * 完整材质名覆盖 → 模型级 token 表 → 家族级 token 表 → 通用 token 兜底 → `null`（沿用旧逻辑）。
  *
- * 角色名与写实外观的对应见 [`studio-semantic-roles.ts`](./studio-semantic-roles.ts)。
+ * 角色名与写实外观的对应见 [`semantic-roles.ts`](./semantic-roles.ts)。
  */
 
 /* ------------------------------------------------------------------ *

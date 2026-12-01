@@ -5,7 +5,7 @@
  */
 
 import { clamp as clamp2, spotLightBrightnessResponse } from '../plan/geometry'
-import { finite as finite2 } from '../loaders/studio-number'
+import { finite as finite2 } from '../loaders/number'
 
 /** 灯光预设目录（色温 / 亮度 / 范围 / 角度）。 */
 export const lightPresetCatalog = {

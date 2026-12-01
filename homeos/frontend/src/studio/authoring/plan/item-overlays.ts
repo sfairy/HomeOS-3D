@@ -17,7 +17,7 @@
  * 2. {@link drawStripLightPlanGlyph} —— **灯带**的平面符号。立装画外框 + 内嵌发光条，
  *    卧装画一条细长灯管；非灯带返回 `false`，由调用方继续画通用灯符号。
  */
-import { stripIsStanding } from '../items/studio-item-posture'
+import { stripIsStanding } from '../items/item-posture'
 
 /* ------------------------------------------------------------------ *
  * 悬空件虚化

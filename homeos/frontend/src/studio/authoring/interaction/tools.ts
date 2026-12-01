@@ -6,11 +6,11 @@ import {
 import { airerDimensions as airerDimensions2 } from '../items/models'
 import { setPipelineDispenserStyle } from '../items/pipeline-dispenser'
 import { fanDimensions as fanDimensions2 } from '../items/models'
-import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/studio-surface'
+import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
 import {
   normalizeCurtainTrack as normalizeCurtainTrack2,
   curtainFootprintDepth as curtainFootprintDepth2,
-} from '@/studio/shared/scene/studio-curtain-track'
+} from '@/studio/shared/scene/curtain-track'
 import {
   clamp as clamp2,
   clampWindowT as clampWindowT2,
@@ -25,12 +25,12 @@ import {
   normalizeFullRotation as normalizeFullRotation2,
   normalizeLabelText as normalizeLabelText2,
   isCourtyardDrawing as isCourtyardDrawing2,
-} from '../loaders/studio-normalization'
+} from '../loaders/normalization'
 import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
 import {
   normalizePillarAxis as normalizePillarAxis2,
   normalizePillarShape as normalizePillarShape2,
-} from '../items/studio-item-posture'
+} from '../items/item-posture'
 import { applyStripInspectorPose, applyStripMountSelection } from '../lights/strip-light'
 import {
   itemTypeCatalog,
@@ -41,10 +41,10 @@ import {
   tvMountStyleSet,
 } from '../items/item-catalog'
 import { syncLightShapeAndRepaint } from '../lights/light-areas'
-import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/studio-storage-sections'
+import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/storage-sections'
 import { setTvMountStyle } from '../items/models'
 import { type StudioControlElement } from '../app-types'
-import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
+import { lightPresetCatalog, lightAngleLimitForType } from '../lights/app-light-data'
 import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/studio-scene-payload'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'

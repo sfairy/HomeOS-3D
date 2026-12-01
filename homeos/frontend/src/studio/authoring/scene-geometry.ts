@@ -3,14 +3,14 @@ import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.
 import { type StudioAppContext } from './app-context'
 import { segmentIntersection as segmentIntersection2, clamp as clamp2 } from './plan/geometry'
 import { type CylinderMeshOptions } from './app-types'
-import { finite as finite2 } from './loaders/studio-normalization'
+import { finite as finite2 } from './loaders/normalization'
 import {
   lightIntensityFactor,
   lightPresetCatalog,
   lightFluxLumens,
   lightAngleLimitForType,
   renderCandelaFromFlux,
-} from './lights/studio-app-light-data'
+} from './lights/app-light-data'
 import { stripLuminance } from './lights/strip-light'
 import { lampItemTypeSet, openStairTypeSet } from './items/item-catalog'
 

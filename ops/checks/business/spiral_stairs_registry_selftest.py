@@ -7,7 +7,7 @@
 1. 资产目录里要有 `<中文名>.glb` / `<中文名>-lite.glb`；
 2. `model-asset-folders.ts` 的 id 表要有它（否则生成器扫不到）；
 3. `item-catalog.ts` 要有尺寸/名称/图标，且 `stairItemTypeSet` 要包含它（否则落位当作普通家具）；
-4. `studio-model-material-roles.ts` 的三个材质槽名必须**逐字等于** GLB 里的 `materials[].name`
+4. `model-material-roles.ts` 的三个材质槽名必须**逐字等于** GLB 里的 `materials[].name`
    （槽名错一个字符，整件模型就是默认灰）。
 
 任何一处漏了，表现都是「卡片能拖、落地是灰盒子」或「没有接触阴影」，很难从界面上看出根因。
@@ -26,7 +26,7 @@ FRONTEND = ROOT / "homeos" / "frontend"
 MODEL_DIR = FRONTEND / "public" / "static" / "3d-studio" / "models" / "家居" / "建筑与交通"
 CATALOG = FRONTEND / "src" / "studio" / "authoring" / "items" / "item-catalog.ts"
 FOLDERS = FRONTEND / "src" / "studio" / "authoring" / "loaders" / "external-models" / "model-asset-folders.ts"
-ROLES = FRONTEND / "src" / "studio" / "authoring" / "materials" / "studio-model-material-roles.ts"
+ROLES = FRONTEND / "src" / "studio" / "authoring" / "materials" / "model-material-roles.ts"
 GENERATED = (
     FRONTEND / "src" / "studio" / "authoring" / "loaders" / "external-models" / "model-file-names.generated.ts"
 )

@@ -21,7 +21,7 @@ import {
   type HomeClimateChartView,
 } from '@/kernel/registry/home-climate-chart-options'
 import { TEMP_COLORS, HUM_COLORS, MAX_CHART_RETRIES } from './constants'
-import { humidityLevel, temperatureLevel, toCelsius, type ClimateLevel, type HumidityLevelKey } from './climate-levels'
+import { humidityLevel, temperatureLevel, toCelsius, type ClimateLevel, type HumidityLevelKey } from './levels'
 import {
   buildClimateChartOption,
   chartSeriesName,

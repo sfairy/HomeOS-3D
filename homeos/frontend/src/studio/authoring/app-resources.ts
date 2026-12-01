@@ -629,7 +629,7 @@ export function createEffectCache({
  *
  * 本模块只依赖 `studio-interaction-geometry` 的生成器与字节估算，不直接持有 three 类型。
  */
-import { bakeIncrementally, mergedBytes, type BakeSource, type BakeThree } from './scene/studio-interaction-geometry'
+import { bakeIncrementally, mergedBytes, type BakeSource, type BakeThree } from './scene/interaction-geometry'
 
 /* ─────────────────────────── three.js 最小结构面 ─────────────────────────── */
 

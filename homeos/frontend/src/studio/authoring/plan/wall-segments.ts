@@ -1,4 +1,4 @@
-import { finite } from '../loaders/studio-normalization'
+import { finite } from '../loaders/normalization'
 import { generateId } from '../ui/naming'
 import {
   clamp,

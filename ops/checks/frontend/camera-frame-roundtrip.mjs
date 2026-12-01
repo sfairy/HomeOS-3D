@@ -8,7 +8,7 @@
  * - 正交构图「保存 → 重开 / 撤销」丢掉缩放（`frameSize` 被 normalize 扔掉）；
  * - 前端与后端的合法区间不一致，边界数据一边能存、一边 422。
  *
- * 现在前端只引 `studio-camera-constraints.ts` 一份常量，本脚本做三件事：
+ * 现在前端只引 `camera-constraints.ts` 一份常量，本脚本做三件事：
  * 1. 断言「写 → normalize → 读回」不丢值（含历史脏数据的兜底）；
  * 2. 断言正交视锥几何自洽（短边 = frameSize，横竖屏都成立）；
  * 3. 断言后端 `validate_camera` 的区间与前端常量一致（跨语言漂移）。
@@ -37,9 +37,9 @@ const {
   clampCameraZoom,
   clampFrameSize,
   orthoFrustumBounds,
-} = await import(path.join(SRC, 'authoring/scene/studio-camera-constraints.ts'))
+} = await import(path.join(SRC, 'authoring/scene/camera-constraints.ts'))
 const { normalizeCameraSettings, normalizeFixedCameraView } = await import(
-  path.join(SRC, 'authoring/loaders/studio-normalization.ts')
+  path.join(SRC, 'authoring/loaders/normalization.ts')
 )
 const { normalizeExportPreset } = await import(path.join(SRC, 'authoring/export/presets.ts'))
 const { normalizeAutoDiagramCamera } = await import(

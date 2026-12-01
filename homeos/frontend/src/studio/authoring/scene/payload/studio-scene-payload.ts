@@ -8,14 +8,14 @@
  */
 
 import { isVehicleModelType } from '../../items/models'
-import { MATERIAL_STYLE_AUTO, normalizeMaterialStyle } from '../../materials/studio-material'
+import { MATERIAL_STYLE_AUTO, normalizeMaterialStyle } from '../../materials/material'
 import { airerDimensions as airerDimensions2 } from '../../items/models'
 import { clamp as clamp2, distance as distance2 } from '../../plan/geometry'
 import {
   curtainFootprintDepth as curtainFootprintDepth2,
   normalizeCurtainTrack as normalizeCurtainTrack2,
-} from '@/studio/shared/scene/studio-curtain-track'
-import { defaultViewSettings } from './studio-view-settings'
+} from '@/studio/shared/scene/curtain-track'
+import { defaultViewSettings } from './view-settings'
 import { fanDimensions as fanDimensions2 } from '../../items/models'
 import {
   finite as finite2,
@@ -28,7 +28,7 @@ import {
   normalizeFullRotation as normalizeFullRotation2,
   normalizeLabelText as normalizeLabelText2,
   normalizePoint as normalizePoint2,
-} from '../../loaders/studio-normalization'
+} from '../../loaders/normalization'
 import { generateId } from '../../ui/naming'
 import {
   itemTypeCatalog,
@@ -38,14 +38,14 @@ import {
   tvMountStyleSet,
 } from '../../items/item-catalog'
 import { normalizePipelineDispenserStyle } from '../../items/pipeline-dispenser'
-import { STORAGE_SECTION_TYPES } from '../../items/studio-storage-sections'
-import { lightAngleLimitForType, lightPresetCatalog } from '../../lights/studio-app-light-data'
-import { normalizeFeatureWallStyle, normalizeMuralArtStyle } from '../../materials/studio-surface'
+import { STORAGE_SECTION_TYPES } from '../../items/storage-sections'
+import { lightAngleLimitForType, lightPresetCatalog } from '../../lights/app-light-data'
+import { normalizeFeatureWallStyle, normalizeMuralArtStyle } from '../../materials/surface'
 import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
 import {
   normalizePillarAxis as normalizePillarAxis2,
   normalizePillarShape as normalizePillarShape2,
-} from '../../items/studio-item-posture'
+} from '../../items/item-posture'
 import { stripLoadRecord } from '../../lights/strip-light'
 import { remapOpeningsToWalls } from '../../plan/wall-segments'
 

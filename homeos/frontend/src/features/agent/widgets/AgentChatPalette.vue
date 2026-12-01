@@ -66,8 +66,8 @@ import {
   expireConfirmations,
   mergeToolTrace,
   type ChatMessage,
-} from './agent-chat-model'
-import { useAgentChatSessions } from './agent-chat-sessions'
+} from './chat-model'
+import { useAgentChatSessions } from './chat-sessions'
 
 /** 聊天面板无操作多久自动让位回信息栏 —— 与参考实现 RightSidebar 的 30s 同口径 */
 const IDLE_RETURN_MS = 30_000
@@ -805,5 +805,5 @@ async function send(raw?: string) {
   </div>
 </template>
 
-<!-- scoped 外置样式：令牌块与规则都在 styles/agent-chat-panel.css -->
-<style scoped src="./agent-chat-panel.css"></style>
+<!-- scoped 外置样式：令牌块与规则都在 styles/chat-panel.css -->
+<style scoped src="./chat-panel.css"></style>

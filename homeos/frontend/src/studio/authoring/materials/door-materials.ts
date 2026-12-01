@@ -2,13 +2,13 @@ import {
   doorMaterialPartIndex,
   doorMaterialPartRolesForType,
   resolveMaterialPaletteColor,
-} from './studio-model-material-roles'
+} from './model-material-roles'
 import {
   MATERIAL_STYLE_AUTO,
   materialStylePaletteColors,
   materialStyleRecipeFor,
   normalizeMaterialStyle,
-} from './studio-material'
+} from './material'
 import { normalizeMaterialOverrides, normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
 import { type DoorPartMaterial } from '../app-types'
 

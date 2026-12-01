@@ -9,7 +9,7 @@
  * 角色配色是 `[冷色, 暖木色]` 二元组：取值为名字时由调用方传入的调色板解析，
  * 为数字时直接当色值用（见 `collectionRoleColorSpec`）。
  */
-import type { LibraryGroupId } from '../../items/studio-model-library'
+import type { LibraryGroupId } from '../../items/model-library'
 
 type CollectionModelMount = 'floor' | 'tabletop' | 'wall'
 type CollectionModelCategory = 'home' | 'appliance'
@@ -626,7 +626,7 @@ const COLLECTION_MODEL_TABLE: Readonly<Record<string, CollectionModelDefinition>
    * ——抽出来单摆就是「中间空一圈」的台面沿，补面也只是把它封成一张不像样品的薄片。台面这件素材因此
    * 直接建几何：外轮廓 0.90 × 0.50m（与台盆台面同尺寸，能和台盆柜对齐）、板厚 0.05m
    * （一块板就是 5cm 厚；属性面板「高（m）」的下限同样钉在 0.05 —— 见
-   * `studio-normalization.ts` 的 `itemMinimumHeight`，再薄就不像台面板了），
+   * `normalization.ts` 的 `itemMinimumHeight`，再薄就不像台面板了），
    * **底面落在 y = 0**（与其它落地件同一套坐标约定），离地高度交给目录
    * （`collection-item-catalog.ts` 的 `elevation = 0.80m` → 台面高 0.85m，与厨房台面族
    * `kitchenbase` / `kitchensink` / `kitchencooktop` 的 0.85m 对齐）。
@@ -737,7 +737,7 @@ export const COLLECTION_MODELS: Readonly<Record<string, CollectionModelDefinitio
 
 /**
  * 取某款模型某个角色的**色号**（调色板键或固定色值）；暖木色取每对里的第二个。
- * 模型不在注册表、或该角色没登记配色时返回 `null` —— 调用方（`studio-model-material-roles.ts`
+ * 模型不在注册表、或该角色没登记配色时返回 `null` —— 调用方（`model-material-roles.ts`
  * 的角色配方）会退回通用家族配方。
  */
 export function collectionRoleColorSpec(modelId: string, role: string, warm: boolean): string | number | null {

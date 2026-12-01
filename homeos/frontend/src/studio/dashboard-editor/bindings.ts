@@ -4,7 +4,7 @@ import {
   componentActionIsSupported as componentActionIsSupported2,
 } from '../shared/action-rules'
 import { clone as clone2, clampNumber as clampNumber2 } from './editor'
-import { clampCameraFocalLength } from '../authoring/scene/studio-camera-constraints'
+import { clampCameraFocalLength } from '../authoring/scene/camera-constraints'
 import { findComponent as findComponent2 } from './component-tree'
 import {
   manualRelatedEntityConfig as manualRelatedEntityConfig2,

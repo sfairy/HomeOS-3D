@@ -294,3 +294,99 @@ node    /tmp/tsmerge.mjs      <目录> --out <新名> --files a,b,c
 顺带修掉的工具缺陷：合并时把 donor 的 `logger = ...` 当噪声删掉了。`primitives.py`
 定义 `logger` 却不使用它，于是「正文里用到 logger 才补一个」的判据失效，下游
 `from .support import logger` 立刻 `ImportError`。判据改成「donor 有定义就沿用」。
+
+---
+
+## 九、第三轮：全仓扁平化 + 多段前缀 + barrel 合并（2026-12-01 晚）
+
+### 9.1 这一轮换了判据
+
+前两轮按「目录整体」并，容易把不同职责的文件并到一起。这一轮的合并判据是
+**importer 集合完全相同 + 文件名共享同一特征前缀** —— 也就是 §7.3 已经写下的那条。
+它比「代码相似度」更能抓到「同一职责的多个切面」（`utility-meter-popup.calendar`
+与 `.charts` 的 token 几乎不重叠，但确实是同一件事）。
+
+代码相似度（token Jaccard）在 313,562 对全仓比较里只有 1 对 > 0.80，说明仓库里
+**没有**遗留的重复实现 —— 这一条只用来证明「没有近乎重复的文件」，不用来找合并对象。
+
+### 9.2 做了什么
+
+| 类别 | 数量 | 净减文件 |
+| --- | ---: | ---: |
+| 特征族合并（N→1） | 9 组 | 14 |
+| barrel 与唯一实现合并（`<域>/index.ts` 吸收 `model.ts`） | 7 组 | 7 |
+| 删除陈旧副本 | 1 | 1 |
+| 去冗余前缀（含**多段**前缀） | 175 | 0 |
+| 目录扁平化 | 3 处 / 224 文件 | 0 |
+
+结果：2598 → 2576 个代码文件，343 → 342 个目录，深度 ≥ 8 的目录 14 → 1。
+
+### 9.3 多段前缀：只去一层是不够的
+
+第二轮只去了「父目录名」这一段。实际存在两层乃至三层的重复：
+
+```
+features/settings/perception/voice/settings-voice-tts-section.css
+                                    └─ settings + voice 都是祖先目录名
+                                    → tts-section.css
+studio/authoring/scene/overview/studio-overview-stack.ts
+                                └─ studio + overview 都是祖先目录名
+                                → stack.ts
+```
+
+判据：反复去掉「等于任一祖先目录名的前缀」，直到不再命中；剩余名必须
+非空、≥4 字符、不是 `index/types/utils/config/style` 这类过泛词，且不得与同名目录并存。
+
+三条例外（**不改**，各有确定理由）：
+- `Kernel/frontend-config.ts` → 若改成 `config.ts`，会与 `kernel/config/` 形成
+  `config.ts` ↔ `config/` 并存（§2.4 记录的形态）
+- `studio/authoring/loaders/studio-external-models.ts` → `external-models.ts`
+  会与同目录 `external-models/` 并存
+- `studio/authoring/scene/studio-scene-style.ts` → `style.ts` 过于含糊，丢失「场景」语义
+
+### 9.4 barrel 合并：`export * from './model'` 的特例
+
+`packages/shared/src/<域>/` 下同时有 `index.ts` 与 `model.ts`。当 `index.ts` 对
+`model.ts` 做**完整转发**（`export *` 或具名清单逐项覆盖全部导出）时，合并后公共
+导出面完全不变 —— 这是唯一能安全去掉 barrel 层的情形。
+
+七个域都满足（home / config / notification / entity / setup / earthquake / ha）。
+反例：`ha/index.ts` 只转发 `model.ts` 的 7 个导出中的 7 个 → 满足；但若某个域只转发
+一部分，合并会把私有符号暴露成公共 API，**必须逐域核对导出清单**，不能批量套用。
+
+### 9.5 明确不做的三件事（都验证过，不是偷懒）
+
+1. **跨目录同调用方簇（29 个）**：最大的 22 文件簇全是 `studio/authoring/**` 下
+   不同职责的文件（`iframe-messages` / `keyboard-shortcuts` / `draco-loader` /
+   `pointer-input` / `lights/*` …）。它们的 importer 相同，是因为都只被
+   `app-boot.ts` 这一个巨型编排器引用 —— 这正是 §7.3 警告的情形：调用方是一个
+   编排器时，「同调用方」不等于「同一件事」。
+2. **纯转发文件（26 个）**：逐个看过，多数是打包边界或契约点，注释里写明了理由 ——
+   `devices-theme-loader.ts`（CSS 单点引入，防重复下载）、`list-page/shell.ts`
+   （按需 CSS chunk）、`scene-depth.ts`（classicEntries 硬编码）、
+   `lifecycle.ts`（boot entry，19 个消费者）。删掉会破坏分块或构建入口。
+3. **薄包装 `.vue`（7 个）**：模板只包一个组件、script 无逻辑的那几个（如
+   `PaletteSettings.vue` 8 行包 `PalettePanel`）确实可以删掉让调用方直接用被包组件，
+   但组件名承载「在设置页里叫 PaletteSettings」这层语境，删除会把语境压平。属命名
+   判断题，不按机械规则做。
+
+### 9.6 这一轮踩到的三个新坑
+
+1. **按 basename 全局映射会误伤同名模块**：`entity_area → area` 把
+   `domains/entity_state/entity_area.py`（未改名）的导入也一起改了，后端启动即
+   `ImportError`。判据改成「先把点分路径解析成真实文件路径，只有恰好等于待改名
+   文件时才改」。
+2. **`import * as NS, { a }` 是非法语法**：两个文件一个用命名空间、一个用具名导入，
+   归并后必须拆成两条语句。
+3. **合并产物后来又被改名**：`studio-television.ts` 先由合并产生、又被去 `studio-`
+   前缀成 `television.ts`。验证脚本的「基线 → 最终位置」解析必须支持**链式**
+   （改名链 + 合并重定向串联），只做一层会把中间态当最终态。
+
+### 9.7 改名时新增的必查点
+
+| 位置 | 内容 | 失败模式 |
+| --- | --- | --- |
+| `ops/checks/business/*_selftest.py` | 有 1 条按**路径**读前端源码（`spiral_stairs_registry_selftest.py` 的 `ROLES`） | 自检直接 FileNotFoundError |
+| `ops/checks/frontend/camera-frame-roundtrip.mjs` | `path.join(SRC, 'authoring/...')` 动态 import | 检查脚本 MODULE_NOT_FOUND |
+| 源码注释里的 `` `xxx.ts` `` | 指向被改名文件的文案 | 不会报错，只是文档失真 |
+| `biome.json` overrides / files.includes | 指向已不存在的路径 | 规则静默不生效（本轮清掉 2 条陈旧项） |

@@ -6,7 +6,7 @@ import {
   type WeatherAtmosphereProfile,
 } from '@/studio/platform/weather-atmosphere'
 import { weatherFlashEnvelope } from '@/studio/platform/weather-flash'
-import { finite as finite2 } from '../loaders/studio-normalization'
+import { finite as finite2 } from '../loaders/normalization'
 import { type StudioAppContext } from '../app-context'
 
 /**

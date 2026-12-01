@@ -14,10 +14,10 @@ import {
   materialStyleOptionsFor,
   materialStyleOptionsSignature,
   materialStylePresetSwatchColors,
-} from './studio-material'
+} from './material'
 import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
-import { doorMaterialPartRolesForType, materialRoleLabel } from './studio-model-material-roles'
-import { materialSlotGroupOf } from './studio-material'
+import { doorMaterialPartRolesForType, materialRoleLabel } from './model-material-roles'
+import { materialSlotGroupOf } from './material'
 import { materialSlabLabel } from '../ui/naming'
 import { materialSlotGroupView } from '../ui/asset-library'
 import { domElement } from '@/studio/shared/util/dom'
@@ -446,7 +446,7 @@ export function materialSlotMetaText(_runtime: StudioAppRuntime, slotEntry: any)
   return metaParts.join(' · ')
 }
 
-/** 门的材质部件表（部件顺序 `DOOR_MATERIAL_PARTS` / 各门型部件 / 部件索引）统一放在`materials/studio-model-material-roles.ts`：运行时出图、材质面板与 CI 校验脚本共用同一份事实（门没有 GLB 可扫，槽位全靠这张表定义），门型增删部件时不会两边各… */
+/** 门的材质部件表（部件顺序 `DOOR_MATERIAL_PARTS` / 各门型部件 / 部件索引）统一放在`materials/model-material-roles.ts`：运行时出图、材质面板与 CI 校验脚本共用同一份事实（门没有 GLB 可扫，槽位全靠这张表定义），门型增删部件时不会两边各… */
 
 /** 门部件「跟随主题」时读的调色板键（返回色号）。 */
 /** 门的逐部件材质 —— 出图与面板**同源**的那一份（改这里就等于同时改画面与检查面板）。 */

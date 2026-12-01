@@ -19,7 +19,7 @@
  * 本项目的 three 是浏览器直载的外部模块，编译期只有宽泛的影子声明，所以这里用最小
  * 结构化接口描述用到的部分。
  */
-import { REVIEWED_SHELL_MASKS, type ReviewedShellMaskSet } from './studio-reviewed-shell-data'
+import { REVIEWED_SHELL_MASKS, type ReviewedShellMaskSet } from './reviewed-shell-data'
 
 /** `THREE.BufferAttribute` 的最小契约。 */
 interface ShellAttribute {

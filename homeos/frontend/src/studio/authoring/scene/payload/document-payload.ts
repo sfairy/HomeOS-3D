@@ -16,7 +16,7 @@ import {
   normalizeCameraSettings as normalizeCameraSettings2,
   normalizeFixedCameraView as normalizeFixedCameraView2,
   normalizeLabelText as normalizeLabelText2,
-} from '../../loaders/studio-normalization'
+} from '../../loaders/normalization'
 import { floorDisplayName, generateId } from '../../ui/naming'
 import { normalizeFloorRegions, normalizeFloorTones } from '../../plan/floor-finish'
 import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/annotations'

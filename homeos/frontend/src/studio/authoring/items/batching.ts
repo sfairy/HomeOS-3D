@@ -6,9 +6,9 @@ import {
   mergeGeometries,
   mergeGeometries as mergeGeometries2,
 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
-import { buildStaticMaterialKey } from '../materials/studio-static-material-key'
+import { buildStaticMaterialKey } from '../materials/static-material-key'
 import { nextBatchItemTypeSet } from './item-catalog'
-import { finite as finite2 } from '../loaders/studio-normalization'
+import { finite as finite2 } from '../loaders/normalization'
 
 /** 家具 / 设备模型共用的网格原语（`addBoxMesh`）与柜体拼装（`addFurnitureAssembly`）。
  *

@@ -2,7 +2,7 @@
  * 按路由可见实体 ID 维护 EntityProjection 作用域
  */
 import { watch, onActivated, onDeactivated, onUnmounted, unref, type MaybeRefOrGetter } from 'vue'
-import { setProjectionScope, clearProjectionScope, upsertProjection } from '@/domain/entity/store/entity-projection'
+import { setProjectionScope, clearProjectionScope, upsertProjection } from '@/domain/entity/store/projection'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 /**
  * @param {import('vue').MaybeRefOrGetter<string[]>} entityIdsRef

@@ -15,7 +15,7 @@ import {
   initializeNumberInputs,
   initializeStudioSelects,
   syncStudioSelect,
-} from '@/studio/authoring/ui/studio-widgets'
+} from '@/studio/authoring/ui/widgets'
 
 import { WINDOW_DESIGNER_TEMPLATE } from './designer-ui'
 import {

@@ -8,18 +8,18 @@ import {
 } from '../items/models'
 import { decorateWarmFloor } from '../scene/studio-scene-style'
 import { pipelineDispenserModelType } from '../items/pipeline-dispenser'
-import { storageSectionModelType } from '../items/studio-storage-sections'
+import { storageSectionModelType } from '../items/storage-sections'
 import { tvExternalModelType } from '../items/models'
-import { enlargeWarmLeaves } from '../materials/studio-warm-foliage'
+import { enlargeWarmLeaves } from '../materials/warm-foliage'
 import { applyNaturalWoodCurtainCloth, applyNaturalWoodThemeIfActive } from '../materials/natural-wood/model-theme'
-import { applyCarFinish, smoothCarSurfaceNormals } from '../materials/studio-car-finish'
+import { applyCarFinish, smoothCarSurfaceNormals } from '../materials/car-finish'
 import {
   repairGlassCabinetBack,
   repairWallCabinetSides,
   repairSideboardJoints,
   repairSideboardGlassDoor,
-} from '../materials/studio-cabinet-back'
-import { finite } from './studio-normalization'
+} from '../materials/cabinet-back'
+import { finite } from './normalization'
 import { createModelPersistentCache } from '../cache'
 import { modelTemplateKey, captureModelTemplateBounds } from '../cache'
 import { modelPlacementBounds } from './model-placement-bounds'
@@ -37,25 +37,25 @@ import {
   stoneSlabFlavorForMaterial,
   stoneSlabSurfaceFinish,
   usesNamedMaterialRole,
-} from '../materials/studio-model-material-roles'
-import { groupVehicleMaterialSlots } from '../materials/studio-material'
+} from '../materials/model-material-roles'
+import { groupVehicleMaterialSlots } from '../materials/material'
 import { hasSemanticSlotRoles } from '../materials/model-slot-roles'
 import { canonicalExternalMaterialName } from '../materials/legacy-material'
-import { isPlainRecord, normalizeTemplateSlotNames } from './studio-external-model-material'
+import { isPlainRecord, normalizeTemplateSlotNames } from './external-model-material'
 import { createVariantUpgradeApi } from './external-models/model-variant-upgrade'
 import { loadModelLiteOrFull } from './external-models/model-lite-full-load'
 import { usesDetailMaterialPipeline as sharedUsesDetailMaterialPipeline } from '../materials/material-pipeline'
-import { createStoneSlabTexture } from '../materials/studio-surface'
-import { ensureSceneBoxUvs } from '../materials/studio-box-uv'
+import { createStoneSlabTexture } from '../materials/surface'
+import { ensureSceneBoxUvs } from '../materials/box-uv'
 import {
   SURFACE_DETAIL_ANISOTROPY,
   SURFACE_DETAIL_BUMP_UNIT,
   SURFACE_DETAIL_SCALE,
   createSurfaceDetailTexture,
-} from '../materials/studio-surface'
-import { applyMetalEnvironmentFinish } from '../materials/studio-metal-environment'
-import { resolvePillarMaterialSpec } from '../materials/studio-pillar-material'
-import { materialStyleRecipeFor, materialStyleRoleColorFor } from '../materials/studio-material'
+} from '../materials/surface'
+import { applyMetalEnvironmentFinish } from '../materials/metal-environment'
+import { resolvePillarMaterialSpec } from '../materials/pillar-material'
+import { materialStyleRecipeFor, materialStyleRoleColorFor } from '../materials/material'
 import { createFurnitureBatchCache, compactFurnitureIndices } from '../items/batching'
 import {
   sofaFamilyItemTypes,
@@ -864,7 +864,7 @@ export function createExternalModelManager({
       /**
        * 柱体三条槽位：`body` / `base`（柱础）/ `trim`（柱帽、收边）。
        * 角色一律走角色表（`pillar-body` / `pillar_quarter-trim` 这类名字旧正则匹配不到），
-       * 配方里的「配墙」与「配柜档位」两条分支见 `materials/studio-pillar-material.ts`。
+       * 配方里的「配墙」与「配柜档位」两条分支见 `materials/pillar-material.ts`。
        */
       const pillarRole = resolveModelMaterialRole(furnitureItemType, materialName)?.role ?? 'body'
       const pillarSpec = resolvePillarMaterialSpec(furnitureItemType, pillarRole, warmPalette)

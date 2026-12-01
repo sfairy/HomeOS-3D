@@ -48,4 +48,4 @@ withDefaults(
 )
 </script>
 
-<style src="../settings-feature-master.css"></style>
+<style src="../feature-master.css"></style>

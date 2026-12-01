@@ -22,7 +22,7 @@ function scheduleStudioTeardown(teardown: (() => Promise<void> | void) | null | 
 /** Vue 壳层（顶栏 / 工作流 / 平面聚焦 / 撤销）+ DOM 契约供 bootStudio 操作。 */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { useStudioFloorplanStore } from "@/studio/state/studio-floorplan.store";
+import { useStudioFloorplanStore } from "@/studio/state/floorplan.store";
 import { useChromeStore } from "../../kernel/ui/chrome-store";
 import {
   STUDIO_SHORTCUT_ROWS,
@@ -30,7 +30,7 @@ import {
   StudioTopBar,
 } from "@/studio/chrome/index";
 import "@/studio/chrome/studio-chrome.css";
-import "@/studio/chrome/studio-native-dialogs.css";
+import "@/studio/chrome/native-dialogs.css";
 import { Undo2, Redo2, Focus, PanelsTopLeft } from "@lucide/vue";
 import { studioStartupFail, studioStartupPhase } from '@/kernel/ui/studio-startup'
 import { applyStudioPanelRatios } from '@/studio/shared/panel-ratios'
@@ -39,7 +39,7 @@ import StudioPlanPanel from "@/studio/chrome/creator/StudioPlanPanel.vue";
 import StudioPlacedPanel from "@/studio/chrome/creator/StudioPlacedPanel.vue";
 import StudioDialogs from "@/studio/chrome/creator/StudioDialogs.vue";
 import StudioOverlays from "@/studio/chrome/creator/StudioOverlays.vue";
-import { WORKFLOW_STEPS } from "./studio-creator-async";
+import { WORKFLOW_STEPS } from "./creator-async";
 import { shellNotify } from "@/studio/platform/shell-chrome";
 import { LEAVE_PLAN_FOCUS_EVENT } from "@/studio/authoring/ui/workspace";
 

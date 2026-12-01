@@ -2,7 +2,7 @@ import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { lightEffectColorHex as lightEffectColorHex2 } from '@/studio/bridge/light-motion'
 import { clamp as clamp2, localSpotShadowSettings as localSpotShadowSettings2 } from '../plan/geometry'
 
-import { finite as finite2 } from '../loaders/studio-normalization'
+import { finite as finite2 } from '../loaders/normalization'
 
 import {
   lightPresetCatalog,
@@ -11,7 +11,7 @@ import {
   lightBrightnessResponse,
   lightFluxLumens,
   renderCandelaFromFlux,
-} from './studio-app-light-data'
+} from './app-light-data'
 import { createStripRectAreaLight } from './strip-light'
 
 import type { StudioAppContext } from '../app-context'

@@ -36,8 +36,8 @@ import {
   resolveModelFamily,
   vehicleMaterialSlotFor,
   VEHICLE_MATERIAL_SLOTS,
-} from './studio-model-material-roles'
-import { stoneSlabSwatchHex } from './studio-surface'
+} from './model-material-roles'
+import { stoneSlabSwatchHex } from './surface'
 
 /** 逐物件的「材质风格」预设档位（对齐参考实现的 `studio/studio-material-styles.ts`）。档位表按组拆在 `presets/` 下。 */
 

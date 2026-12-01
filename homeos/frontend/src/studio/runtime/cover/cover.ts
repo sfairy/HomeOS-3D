@@ -3183,7 +3183,7 @@ const {
     createDreamBladeGeometry: createBladeGeometry,
     poseDreamBlades: poseBladeGeometry,
     createRollerCurtain: createRollerCurtain,
-  } = await import('@/studio/shared/scene/studio-curtain-track'),
+  } = await import('@/studio/shared/scene/curtain-track'),
   coverDirectionSet = new Set(['left', 'right', 'split']),
   clothPartSet = new Set(['cloth', 'band']),
   trackPartSet = new Set(['rod', 'cap', ...clothPartSet]),

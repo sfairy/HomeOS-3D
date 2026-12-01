@@ -1,10 +1,10 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { syncStudioSelect as syncStudioSelect2 } from '../ui/studio-widgets'
+import { syncStudioSelect as syncStudioSelect2 } from '../ui/widgets'
 import { lampItemTypeSet, itemTypeCatalog } from '../items/item-catalog'
 import { type ListDragRowSession } from '../app-types'
 import { generateId, composeKey, composeItemKey } from '../ui/naming'
 import { isPlacedItemLocked } from '../items/placement/placed-item-state'
-import { normalizeLightPropertyValue, formatLightPropertyValue } from './studio-app-light-data'
+import { normalizeLightPropertyValue, formatLightPropertyValue } from './app-light-data'
 import { domElement } from '@/studio/shared/util/dom'
 
 export function getLightGroups(runtime: StudioAppRuntime) {

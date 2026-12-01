@@ -19,7 +19,7 @@ import type {
   HaEntityState,
 } from '@/kernel/entity'
 import { buildEntityCacheKey } from '@/domain/entity/idb-cache'
-import { createEntityOptimisticState } from '@/domain/entity/store/entity-store-optimistic'
+import { createEntityOptimisticState } from '@/domain/entity/store/optimistic'
 import { clearColdFetchMissing, fetchEntitiesByIds, fetchEntityById } from '@/domain/entity/cold-fetch'
 import { getPendingListenerCount, getStateListenerStats } from '@/domain/entity/state'
 import { applyEntityStateUpdate } from './ws'
@@ -32,7 +32,7 @@ import {
   setProjectionScope,
   patchProjectionsFromChanges,
   clearProjections,
-} from '@/domain/entity/store/entity-projection'
+} from '@/domain/entity/store/projection'
 import { createEntityWsState, type EntityCachePersistBridge, type EntityInitLoadReadyBridge } from './internals'
 
 /**

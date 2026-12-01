@@ -1,4 +1,4 @@
-import { DEFAULT_STRIP_AXIS, DEFAULT_PILLAR_AXIS, DEFAULT_PILLAR_SHAPE } from './studio-item-posture'
+import { DEFAULT_STRIP_AXIS, DEFAULT_PILLAR_AXIS, DEFAULT_PILLAR_SHAPE } from './item-posture'
 import { COLLECTION_ITEM_CATALOG, COLLECTION_ITEM_CATALOG_APPLIANCE_TYPES } from './collection-item-catalog'
 
 /**

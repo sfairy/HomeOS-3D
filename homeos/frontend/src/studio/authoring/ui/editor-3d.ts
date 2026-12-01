@@ -24,7 +24,7 @@ import { sceneModelOrigin as sceneModelOriginOf, isCourtyardDrawing } from '../p
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { applyItemOrientation } from '../scene-geometry'
 import { adoptSceneItemTags, createSurfaceIndex } from '../interaction/scene-tags'
-import { itemMinimumElevation, itemElevationMeaning } from '../loaders/studio-normalization'
+import { itemMinimumElevation, itemElevationMeaning } from '../loaders/normalization'
 import {
   applyPlacementSnap,
   quantizePlanDelta,

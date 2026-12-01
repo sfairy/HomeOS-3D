@@ -13,15 +13,15 @@ import {
 } from '../plan/geometry'
 import { isCustomWindow, windowWallLimits } from '@/studio/shared/scene/window/layout'
 import { windowSceneError } from '../window-designer/window-scene-guard'
-import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/studio-item-posture'
+import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/item-posture'
 import {
   isPlacedItemHidden,
   isPlacedItemLocked,
   registerPlacedVisibilitySource,
 } from '../items/placement/placed-item-state'
 import { itemTypeCatalog, lampItemTypeSet } from '../items/item-catalog'
-import { USER_DECORATION } from '../items/studio-model-library'
-import { itemElevationMeaning } from '../loaders/studio-normalization'
+import { USER_DECORATION } from '../items/model-library'
+import { itemElevationMeaning } from '../loaders/normalization'
 import { createOverlapPicker, type OverlapCandidate, type OverlapPicker } from './preview-panels'
 import {
   createAssetPreview,

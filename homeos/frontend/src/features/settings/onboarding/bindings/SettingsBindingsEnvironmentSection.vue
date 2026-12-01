@@ -402,4 +402,4 @@ defineEmits([
 ])
 </script>
 
-<style scoped src="./settings-bindings-environment-section.css"></style>
+<style scoped src="./environment-section.css"></style>

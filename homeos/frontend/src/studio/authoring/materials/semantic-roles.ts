@@ -12,14 +12,14 @@
  *   → 出图色 = palette[覆盖键] ?? 写实默认色     // 缺主题键时**绝不再塌成家具灰**
  * ```
  *
- * 与 `studio-model-material-roles.ts` 的关系：那一份是「通用角色配方表」（含大量
+ * 与 `model-material-roles.ts` 的关系：那一份是「通用角色配方表」（含大量
  * 模型专用配方），本模块是**兜底的写实语义层** —— 语义角色只要落在这里，就一定拿得到
  * 「像那么回事」的颜色与表面参数，不再出现「选鲜绿却全是棕」「所有槽位同一个灰」。
  *
- * 覆盖键的取值优先级（见 `studio-model-material-roles.ts` 的 `materialRoleRecipeForRole`）：
+ * 覆盖键的取值优先级（见 `model-material-roles.ts` 的 `materialRoleRecipeForRole`）：
  * 模型专用配方 > 家族配方 > 通用角色配方 > **本语义层写实默认**。
  */
-import type { MaterialSurface } from './studio-model-material-roles'
+import type { MaterialSurface } from './model-material-roles'
 
 /** 语义大类（面板分组 / 审计归类用）。 */
 type SemanticCategory =

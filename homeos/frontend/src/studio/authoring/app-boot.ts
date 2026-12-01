@@ -1,5 +1,5 @@
 import { moveStepMeters as moveStepMeters2, planDirectionForScreenArrow } from './edit-metrics'
-import { resolveStageLightingPipeline } from './scene/studio-stage-lighting-mode'
+import { resolveStageLightingPipeline } from './scene/stage-lighting-mode'
 import { courtyardPlanColor as courtyardPlanColor2 } from './plan/courtyard-palette'
 
 import {
@@ -607,7 +607,7 @@ import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authori
 import { refreshStepChecklist, toolHelpMessages } from '@/studio/authoring/ui/onboarding'
 import { installPlacedItemsPanel } from './ui/wiring'
 import { installScrollbarReveal } from './ui/workspace'
-import { refreshDistanceRulers } from './ui/studio-distance-rulers-wiring'
+import { refreshDistanceRulers } from './ui/distance-rulers-wiring'
 import { bindStudioChrome, syncCameraFocalAvailability } from './ui/wiring'
 import { refreshWorkspaceViewFor } from './ui/workspace'
 import { naturalWoodRuntimeFor } from './ui/preview-style'
@@ -615,7 +615,7 @@ import { placeSelectedItemOnSurface } from './ui/placement'
 import { installOverlapAndPreview, overlapDragTarget } from './ui/wiring'
 import { exactHeightBoundsOf } from './ui/editor-3d'
 import { refreshEditor3D } from './ui/editor-3d'
-import { positionLightFromAngles as positionLightFromAnglesImpl } from './lights/studio-light-placement'
+import { positionLightFromAngles as positionLightFromAnglesImpl } from './lights/light-placement'
 import type { StudioAppRuntime } from './app-runtime/contract'
 let planPainter: any = null,
   gardenGateItemType = 'garden-gate',
@@ -637,7 +637,7 @@ let effectCache: any = null,
   /** 启动阶段反射细节档位（0 = 入场中，1 = 就绪）；模块级便于渲染函数读取。 */
   studioReflectionDetailMode = 0
 
-import { materialStyleGroupFor, materialStyleLabel, normalizeMaterialStyle } from './materials/studio-material'
+import { materialStyleGroupFor, materialStyleLabel, normalizeMaterialStyle } from './materials/material'
 
 import { createLoadTiming as createLoadTiming2 } from '@/studio/bridge/scene/load-timing'
 import { stageStartup as stageStartup2 } from './stage-startup'
@@ -653,7 +653,7 @@ import { SameOriginDRACOLoader as SameOriginDRACOLoader2 } from './export/draco-
 import { createModelAssetLoader as createModelAssetLoader2 } from './loaders/model-asset-loader'
 
 import { clamp as clamp2, distance as distance2 } from './plan/geometry'
-import { clampCameraFocalLength } from './scene/studio-camera-constraints'
+import { clampCameraFocalLength } from './scene/camera-constraints'
 
 import {
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
@@ -662,7 +662,7 @@ import {
 import {
   initializeNumberInputs as initializeNumberInputs2,
   initializeStudioSelects as initializeStudioSelects2,
-} from './ui/studio-widgets'
+} from './ui/widgets'
 import {
   createExternalModelManager as createExternalModelManager2,
   ALL_ITEM_MODELS as ALL_ITEM_MODELS2,
@@ -674,11 +674,11 @@ import {
   normalizeBaseLighting as normalizeBaseLighting2,
   normalizeFullRotation as normalizeFullRotation2,
   normalizeLabelText as normalizeLabelText2,
-} from './loaders/studio-normalization'
+} from './loaders/normalization'
 
 import { itemTypeCatalog, lampItemTypeSet, stairItemTypeSet } from './items/item-catalog'
-import { installLibraryNameScroll } from './items/studio-model-library'
-import { defaultViewSettings } from './scene/payload/studio-view-settings'
+import { installLibraryNameScroll } from './items/model-library'
+import { defaultViewSettings } from './scene/payload/view-settings'
 window.__homeosStudioModuleVersion = STUDIO_MODULE_VERSION
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
@@ -689,9 +689,9 @@ import {
   lightPropertyFields,
   normalizeLightPropertyValue,
   formatLightPropertyValue,
-} from './lights/studio-app-light-data'
+} from './lights/app-light-data'
 import { createStudioDocument } from './scene/payload/studio-scene-payload'
-import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
+import { normalizeStudioDocument } from './scene/payload/document-payload'
 
 import { startupStudio } from './boot/studio-boot'
 import { StudioDocumentStore, applyDocumentPatch } from './store'
@@ -711,7 +711,7 @@ import {
   STUDIO_MODULE_VERSION,
   takeStudioDispose,
   takeStudioFlush,
-} from './boot/studio-session'
+} from './boot/session'
 
 /**
  * 引导户型图绘制。

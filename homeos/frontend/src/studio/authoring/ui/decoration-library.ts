@@ -24,7 +24,7 @@ import {
   normalizeDecorationLibrary,
   type DecorationLibraryState,
   type DecorationModel,
-} from '../items/studio-user-decorations'
+} from '../items/user-decorations'
 import { deleteStudioModel, listStudioModels, uploadStudioModel } from '@/domain/api/studio'
 import { USER_DECORATION_DRAG_TYPE } from '../interaction/drag-and-drop'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
@@ -612,7 +612,7 @@ export function createDecorationLibrary() {
 }
 
 /**
- * 装饰库文案：**唯一来源**在 `authoring/items/studio-user-decorations.ts`。
+ * 装饰库文案：**唯一来源**在 `authoring/items/user-decorations.ts`。
  * 这里重导出而不是再定义一份 —— 两份必然漂移（附录十七的教训）。
  */
-export { DECORATION_COPY } from '../items/studio-user-decorations'
+export { DECORATION_COPY } from '../items/user-decorations'

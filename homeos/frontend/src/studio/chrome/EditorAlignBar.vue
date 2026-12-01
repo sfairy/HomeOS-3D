@@ -9,7 +9,7 @@ import {
   AlignVerticalJustifyStart,
   AlignVerticalSpaceBetween,
 } from '@lucide/vue'
-import { useStudioEditorStore } from '@/studio/state/studio-editor.store'
+import { useStudioEditorStore } from '@/studio/state/editor.store'
 
 const editorStore = useStudioEditorStore()
 

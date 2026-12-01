@@ -1,4 +1,4 @@
-import { MaterialSurface, RoleRecipe, StoneSlabFlavor, resolveModelFamily } from './studio-model-material-roles'
+import { MaterialSurface, RoleRecipe, StoneSlabFlavor, resolveModelFamily } from './model-material-roles'
 
 /** 材质风格档位的基础：档位类型、色阶工具、结构/软装角色收口与按组的角色配方。 */
 
@@ -220,7 +220,7 @@ const STYLE_ROLE_DERIVATIONS: ReadonlyArray<{
   { role: 'foliage', from: ['interior', 'frame'], surface: 'foliage' },
 
   /* ------------------------------------------------------------------ *
-   * **真实构件角色**（`model-slot-roles.ts` / `studio-semantic-roles.ts`）：
+   * **真实构件角色**（`model-slot-roles.ts` / `semantic-roles.ts`）：
    * 各档位组合（combo）里没有这些角色，于是「选了档位却不改变任何槽位」（空转）或只改一半
    * （半生效）。这里按**语义近邻**把它们挂到档位已有的角色上，档位才能真正接管配色。
    * ------------------------------------------------------------------ */

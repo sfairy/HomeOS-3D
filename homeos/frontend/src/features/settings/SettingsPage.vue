@@ -138,7 +138,7 @@ import { readLocalStorageFlag, writeLocalStorage } from '@/kernel/core/local-sto
 import { useCanvasMetrics } from '@/kernel/ui/use-canvas-metrics'
 /**
  * 系统设置页面 — 薄壳入口
- * 侧边栏分组导航 + 动态面板加载，样式见 settings/shared/settings-theme.css
+ * 侧边栏分组导航 + 动态面板加载，样式见 settings/shared/theme.css
  */
 import { computed, nextTick, ref, watch, defineAsyncComponent, onMounted, onBeforeUnmount, onScopeDispose } from 'vue'
 import { PanelLeft, ChevronRight, Link2, KeyRound, LogOut } from '@lucide/vue'
@@ -176,7 +176,7 @@ import { settingsPageShareUrl } from '@/kernel/registry/settings-route'
 import { recordSettingsTabVisit } from '@/kernel/registry/settings-recent-tabs'
 import { copyTextWithNotify } from '@/kernel/ui/notify'
 import pkg from '../../../package.json'
-import './shared/settings-theme.css'
+import './shared/theme.css'
 
 const appVersion = pkg.version
 

@@ -29,7 +29,7 @@ import { createCachedCanvasTexture } from './texture-cache'
  *    显存都是常数，和模型数量无关。
  * 2. **不写进 GLB**：贴图只在加载期生成，GLB 体积 / 导出流程 / 审计基线都不受影响。
  * 3. **可平铺**：高度场只用整数频率的正弦叠加，纹理左右上下都能无缝重复，
- *    配合 `studio-box-uv.ts` 的盒式 UV 才能铺满无 UV 的模型。
+ *    配合 `box-uv.ts` 的盒式 UV 才能铺满无 UV 的模型。
  */
 
 /** 表面族 → 法线缩放清单（与材质审计的 `NORMAL_SCALE_BY_SURFACE` 同一口径）。 */
@@ -88,7 +88,7 @@ export const SURFACE_DETAIL_BUMP_UNIT = 0.12
 /**
  * 一个纹理单元覆盖的世界尺寸（米）。
  *
- * UV 由盒式投影按**米**生成（见 `studio-box-uv.ts`），所以这里直接用
+ * UV 由盒式投影按**米**生成（见 `box-uv.ts`），所以这里直接用
  * `1 / 米数` 作为 `texture.repeat`：同一表面族的所有材质共享同一张纹理，
  * repeat 是纹理级常量，不会出现「同一个木纹在不同柜子上疏密不同」。
  */

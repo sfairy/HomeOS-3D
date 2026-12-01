@@ -382,4 +382,4 @@ const sttFlowSteps = computed(() => [
 ])
 </script>
 
-<style scoped src="./settings-voice-stt-section.css"></style>
+<style scoped src="./stt-section.css"></style>

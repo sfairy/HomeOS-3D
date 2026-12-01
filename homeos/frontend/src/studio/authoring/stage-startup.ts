@@ -3,7 +3,7 @@ import { createContactShadowPersistentCache } from './plan/contact-shadow-cache'
 import { contactShadowPreparationKey } from './plan/contact-shadow-cache'
 import { createReflectionPersistentCache } from './reflection/reflection'
 import { createScenePersistentCache, scenePreparationKey } from './cache'
-import { isLegacyEmbedStageLighting } from './scene/studio-stage-lighting-mode'
+import { isLegacyEmbedStageLighting } from './scene/stage-lighting-mode'
 import { createLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { createDashboardFonts } from '@/studio/shared/dashboard-fonts'
 

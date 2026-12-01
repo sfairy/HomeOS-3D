@@ -15,7 +15,7 @@ import { resolveActivePopupEntityId } from '@/domain/entity/store/active-popup-e
 import { getEntityDomain, isEewSimulationEventId, WS_CLIENT_EVENTS } from '@homeos/shared'
 import type { Ref } from 'vue'
 import { optimisticExpectationSatisfied } from '@/domain/entity/store/optimistic-expectation'
-import type { OptimisticEntry } from '@/domain/entity/store/entity-store-optimistic'
+import type { OptimisticEntry } from '@/domain/entity/store/optimistic'
 import type {
   EntitiesMap,
   EntityPatch,

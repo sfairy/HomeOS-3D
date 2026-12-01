@@ -32,7 +32,7 @@ import {
   clientNeedsChargerSwitch,
   clientSelfChargeThresholdInvalid,
   resolveClientLiveRow,
-} from '@/features/settings/household/settings-client-power-display'
+} from '@/features/settings/household/client-power-display'
 import {
   buildClientPowerWakePublic,
   DEFAULT_CLIENT_POWER_SELF_CHARGE,

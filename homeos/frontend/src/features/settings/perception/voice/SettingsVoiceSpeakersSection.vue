@@ -183,7 +183,7 @@ import {
 } from '@/domain/api/voice-devices'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
-import './settings-voice-speakers-section.css'
+import './speakers-section.css'
 
 /** 「本机模拟配对」用的假终端 id：固定值便于在列表里一眼认出并吊销。 */
 const SIMULATE_GATEWAY_ID = 'gw-local-test'

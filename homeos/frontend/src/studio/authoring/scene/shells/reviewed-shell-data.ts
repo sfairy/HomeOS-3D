@@ -8,7 +8,7 @@
  * 数据本身没有逻辑，改动只在两种情况下发生：
  * 1. 上游重新复核了某个机型 → 整份覆盖；
  * 2. 本项目换了这个机型的 glb（那时 `signature` 会对不上，掩码自动失效，见
- *    `studio-reviewed-shells.ts` 里的 `shellSignature`）。
+ *    `reviewed-shells.ts` 里的 `shellSignature`）。
  *
  * `signature` 是「这个子网格的顶点/索引/矩阵」的 FNV 指纹，**不是**模型 id：
  * 换了模型就必然对不上，掩码不会误伤。所以这里只能原样搬，不能改数字。

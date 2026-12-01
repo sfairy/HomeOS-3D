@@ -86,7 +86,7 @@ import {
 } from './home/editor-canvas-welcome'
 import { syncProjectTemplateOptions } from './bindings'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { normalizeBaseLighting as normalizeBaseLighting2 } from '../authoring/loaders/studio-normalization'
+import { normalizeBaseLighting as normalizeBaseLighting2 } from '../authoring/loaders/normalization'
 import {
   entryStateEntry,
   entryStateRef,

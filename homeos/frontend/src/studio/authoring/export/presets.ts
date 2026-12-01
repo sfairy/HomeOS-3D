@@ -5,7 +5,7 @@ import {
   CAMERA_FRAME_SIZE_MAX,
   CAMERA_FRAME_SIZE_MIN,
   clampCameraZoom,
-} from '../scene/studio-camera-constraints'
+} from '../scene/camera-constraints'
 
 //: 新建户型时的存档数量：4 个刚好铺满一行，再多用户就得横向滚动。
 const DEFAULT_EXPORT_PRESET_COUNT = 4

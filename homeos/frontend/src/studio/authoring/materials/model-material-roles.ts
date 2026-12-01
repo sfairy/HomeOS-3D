@@ -20,7 +20,7 @@ import {
   SEMANTIC_DEFAULT_BY_PALETTE_KEY,
   resolveSemanticRoleColor,
   semanticRoleAppearance,
-} from './studio-semantic-roles'
+} from './semantic-roles'
 
 /** 表面族：决定默认粗糙度 / 金属度（对齐参考实现的 SURFACE_ROUGHNESS / SURFACE_METALNESS）。 */
 export type MaterialSurface =
@@ -224,7 +224,7 @@ const MATERIAL_ROLE_LABELS: Readonly<Record<string, string>> = Object.freeze({
   slat: '帘片',
 })
 
-/** 取角色的中文标签；语义层（`studio-semantic-roles.ts`）优先，再回落到旧标签表。 */
+/** 取角色的中文标签；语义层（`semantic-roles.ts`）优先，再回落到旧标签表。 */
 export function materialRoleLabel(role: string | undefined): string {
   return semanticRoleAppearance(role)?.label || (role && MATERIAL_ROLE_LABELS[role]) || role || '未识别'
 }
@@ -1153,7 +1153,7 @@ const MODEL_ROLE_RECIPE_OVERRIDES: Record<string, RoleRecipeTable> = {
    *
    * 旧名 `M03_Pewter_Shine` 走 `MODEL_ROLE_BY_MATERIAL_NAME` 解析成 `body`，这个
    * `body` 配方就是它当时的样子（浅蓝灰 0x9aa5b7 / 非金属）。改名后角色变成语义
-   * `grille`（`studio-semantic-roles.ts` 给的是 0x55595e + `metal`），于是 2m 长的
+   * `grille`（`semantic-roles.ts` 给的是 0x55595e + `metal`），于是 2m 长的
    * 风口被刷成深灰金属：场景里没有环境贴图，metalness 0.72 的漫反射几乎全黑，
    * 只剩方向光在拉丝法线上打出的条纹 —— 远看就是「一条黑色板子 + 怪波纹」。
    * 这里按真实的风口格栅收口：浅灰喷涂、粗糙度略高、**不挂程序化细节**。
@@ -1580,7 +1580,7 @@ export function materialRoleRecipeForRole(
   // 三级取值：
   // 1) 收藏注册表登记了该角色的色号 → 注册表优先（设计取值）；
   // 2) 否则语义角色（foliage / pot / soil / ceramic / seat / shell / door / vase …）按
-  //    `studio-semantic-roles.ts` 的**写实外观**出图 —— 即使配方缺失或配方色被调色板吞掉，
+  //    `semantic-roles.ts` 的**写实外观**出图 —— 即使配方缺失或配方色被调色板吞掉，
   //    也绝不塌成家具灰（「选鲜绿却全是棕」「所有槽位同一个灰」的根因）；
   // 3) 否则走通用 / 家族 / 模型配方。
   const usesCollectionColor = collectionColorSpec !== null

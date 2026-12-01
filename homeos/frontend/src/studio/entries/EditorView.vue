@@ -25,7 +25,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import { useChromeStore } from "../../kernel/ui/chrome-store";
 import pkg from "../../../package.json";
-import { useStudioEditorStore } from "@/studio/state/studio-editor.store";
+import { useStudioEditorStore } from "@/studio/state/editor.store";
 import {
   EDITOR_SHORTCUT_ROWS,
   StudioShortcutsOverlay,
@@ -34,8 +34,8 @@ import {
 } from "@/studio/chrome/index";
 import EditorAlignBar from "@/studio/chrome/EditorAlignBar.vue";
 import "@/studio/chrome/studio-chrome.css";
-import "@/studio/chrome/studio-native-dialogs.css";
-import "@/studio/chrome/studio-canvas-welcome.css";
+import "@/studio/chrome/native-dialogs.css";
+import "@/studio/chrome/canvas-welcome.css";
 import { Undo2, Redo2, Shapes } from "@lucide/vue";
 import { SETTINGS_ROUTES } from "@/kernel/registry/settings-route";
 import EditorMediaInspectors from "@/studio/chrome/editor/EditorMediaInspectors.vue";

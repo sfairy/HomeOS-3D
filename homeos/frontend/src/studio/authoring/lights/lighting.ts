@@ -1,5 +1,5 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { applySunShadowTuning } from '../scene/studio-sun-shadow-tuning'
+import { applySunShadowTuning } from '../scene/sun-shadow-tuning'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2, selectShadowCastingLightIds as selectShadowCastingLightIds2 } from '../plan/geometry'
 import { syncControlValue as syncControlValue2 } from '../ui/controls'
@@ -9,7 +9,7 @@ import {
   normalizeBaseLighting as normalizeBaseLighting2,
   normalizeBaseLightingByTheme as normalizeBaseLightingByTheme2,
   normalizeLabelText as normalizeLabelText2,
-} from '../loaders/studio-normalization'
+} from '../loaders/normalization'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import {
   minTextureSize,
@@ -20,13 +20,13 @@ import {
 } from '../scene/payload/studio-scene-payload'
 import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/encoding'
 import { type StudioAppContext } from '../app-context'
-import { precompileShaderPrograms } from '../scene/studio-shader-precompile'
+import { precompileShaderPrograms } from '../scene/shader-precompile'
 import { lightSignatureOf } from '../ui/lighting'
 import { applyTextureQuality } from '../render-kit/texture-quality'
 import { drawTrackedText as drawTrackedText2 } from '../plan/canvas-primitives'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
-import { lightPresetCatalog } from './studio-app-light-data'
+import { lightPresetCatalog } from './app-light-data'
 import { addStripFixture } from './strip-light'
 import { lightEffectColorHex } from '@/studio/bridge/light-motion'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'

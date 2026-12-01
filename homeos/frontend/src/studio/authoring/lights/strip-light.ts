@@ -1,14 +1,14 @@
 import { RectAreaLightUniformsLib } from '/static/vendor/three/0.187.0/RectAreaLightUniformsLib.js'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2 } from '../plan/geometry'
-import { finite as finite2, normalizeFullRotation } from '../loaders/studio-number'
+import { finite as finite2, normalizeFullRotation } from '../loaders/number'
 import {
   lightBrightnessResponse,
   lightFluxLumens,
   lightIntensityFactor,
   lightPresetCatalog,
   renderLuminanceFromFlux,
-} from './studio-app-light-data'
+} from './app-light-data'
 import {
   projectMeshTriangles,
   segmentsWithin,

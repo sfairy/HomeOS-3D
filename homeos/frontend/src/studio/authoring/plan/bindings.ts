@@ -12,10 +12,10 @@ import {
 import {
   itemPlanFootprint as itemPlanFootprint2,
   itemPlanFootprintOffset as itemPlanFootprintOffset2,
-} from '../items/studio-item-posture'
+} from '../items/item-posture'
 import { type PlanEditPreviewFlags } from '../app-types'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { finite as finite2 } from '../loaders/studio-normalization'
+import { finite as finite2 } from '../loaders/normalization'
 
 /**
  * 绑定 `StudioAppRuntime` 的**平面图运行时门面**。

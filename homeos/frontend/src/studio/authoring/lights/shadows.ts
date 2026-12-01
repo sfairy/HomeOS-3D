@@ -3,7 +3,7 @@ import {
   selectShadowCastingLightIds as selectShadowCastingLightIds2,
   spotShadowTextureUnitLimit as spotShadowTextureUnitLimit2,
 } from '../plan/geometry'
-import { finite as finite2 } from '../loaders/studio-normalization'
+import { finite as finite2 } from '../loaders/normalization'
 import { maxTextureUnitLimit, shadowTextureUnits, reservedTextureUnits } from '../scene/payload/studio-scene-payload'
 import {
   trimSharedGeometryCache as trimSharedGeometryCache2,

@@ -1,11 +1,11 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { distance as distance2, pointInRotatedRectangle as pointInRotatedRectangle2 } from '../plan/geometry'
-import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
+import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/normalization'
 import {
   itemPlanFootprint as itemPlanFootprint2,
   itemPlanFootprintCenter as itemPlanFootprintCenter2,
   itemWithPlanFootprint as itemWithPlanFootprint2,
-} from '../items/studio-item-posture'
+} from '../items/item-posture'
 import { isPointInBounds, boundsIntersectSegment } from '../scene-geometry'
 
 /**

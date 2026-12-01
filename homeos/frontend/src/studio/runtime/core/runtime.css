@@ -2754,7 +2754,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   align-items: flex-start;
 }
 /* 标题区小标（MODEL SELECTION）：金色，与 app.css 的基础口径一致。
-   选择器带上 `.settings-dialog` 是为了压过 studio-native-dialogs.css 里
+   选择器带上 `.settings-dialog` 是为了压过 native-dialogs.css 里
    `.settings-dialog .dialog-heading > div > span:first-child` 的灰色小标口径。 */
 .settings-dialog.i3d-device-category-dialog .dialog-heading .i3d-picker-kicker {
   display: block;
@@ -2779,7 +2779,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   font-size: 11px;
   line-height: 1.65;
 }
-/* 配置进度行：必须压过 app.css / studio-native-dialogs.css 里
+/* 配置进度行：必须压过 app.css / native-dialogs.css 里
    `.dialog-heading span` 的「小标」口径（block + 字距 + 大写 + 9/10px），
    否则「模型 · 已配置 · 未配置」会被拆成多行、分隔点单独占一行。 */
 .i3d-device-category-dialog .dialog-heading .i3d-configuration-counts {

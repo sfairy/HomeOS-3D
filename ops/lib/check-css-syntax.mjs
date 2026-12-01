@@ -124,7 +124,7 @@ function stripComments(code) {
  *
  * 背景：CSS 规定 `@import` 必须位于所有普通规则之前，**排在规则之后会被整条丢弃**，
  * 而且浏览器/构建器都不报错 —— 是一类完全静默的样式丢失。本仓真实踩过两次：
- * `settings-theme.css` 里 `@import "./settings-cards.css"` 排在 2300 行规则之后
+ * `theme.css` 里 `@import "./cards.css"` 排在 2300 行规则之后
  * （629 行样式全部没生效）、`floating.css` 里 `@import "../layout-panels.css"` 同理。
  *
  * esbuild 只会给 `invalid-@import` 告警，而那条告警为兼容 Tailwind 被整类放行了

@@ -9,10 +9,10 @@
  */
 
 import { addTelevisionModel } from './models'
-import { addTrackCurtain as addTrackCurtain2 } from '@/studio/shared/scene/studio-curtain-track'
+import { addTrackCurtain as addTrackCurtain2 } from '@/studio/shared/scene/curtain-track'
 import { squareEdgeItemTypeSet } from './item-catalog'
 import { exhaustFanInstallation } from './models'
-import { applyItemPosture as applyItemPosture2 } from './studio-item-posture'
+import { applyItemPosture as applyItemPosture2 } from './item-posture'
 import { batchFurnitureMeshes } from './batching'
 import {
   buildingFootprints as buildingFootprints2,
@@ -22,10 +22,10 @@ import {
 import { createAirerModel as createAirerModel2 } from './models'
 import { createCourtyardDrawingModel as createCourtyardDrawingModel2 } from '../plan/courtyard-model'
 import { createFanModel as createFanModel2 } from './models'
-import { createFeaturewallModel } from '../materials/studio-feature-wall'
-import { createMuralModel } from '../materials/studio-mural'
+import { createFeaturewallModel } from '../materials/feature-wall'
+import { createMuralModel } from '../materials/mural'
 import { createSpeakerModel as createSpeakerModel2 } from './models'
-import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
+import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/normalization'
 import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import type { ItemModelScope, StudioItemModelDeps } from './builders'

@@ -13,7 +13,7 @@ import {
   setWallGradientHeight as setWallGradientHeight2,
   WALL_SURFACE_FINISH as WALL_SURFACE_FINISH2,
   wallEmissiveIntensity as wallEmissiveIntensity2,
-} from '../materials/studio-wall'
+} from '../materials/wall'
 import {
   canonicalPolygonKey as canonicalPolygonKey2,
   defaultDoorOpening,
@@ -31,8 +31,8 @@ import {
 } from '../plan/geometry'
 import * as wallUnion from '../plan/wall-segments'
 import { buildWallSpanFootprint } from '../plan/wall-segments'
-import { doorMaterialPartRoleFor } from '../materials/studio-model-material-roles'
-import { finite as finite2 } from '../loaders/studio-normalization'
+import { doorMaterialPartRoleFor } from '../materials/model-material-roles'
+import { finite as finite2 } from '../loaders/normalization'
 import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/annotations'
 import { addCustomWindow } from '../window-designer/model'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'

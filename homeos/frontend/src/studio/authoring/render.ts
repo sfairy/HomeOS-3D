@@ -11,7 +11,7 @@ import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,
   normalizeBaseLighting as normalizeBaseLighting2,
-} from './loaders/studio-normalization'
+} from './loaders/normalization'
 import { SceneRefreshOptions } from './app-types'
 import type {
   CameraInteractionOptions,
@@ -34,7 +34,7 @@ import {
   constrainCameraPose as constrainCameraPose2,
   constrainCameraPosition as constrainCameraPosition2,
   orthoFrustumBounds,
-} from './scene/studio-camera-constraints'
+} from './scene/camera-constraints'
 import { OrbitControls as OrbitControls2 } from '/static/vendor/three/0.187.0/OrbitControls.js'
 import { createStudioOrbitControls } from './app-resources'
 import { normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2 } from './export/presets'
@@ -59,24 +59,24 @@ import {
   resolveTextureAnisotropy,
 } from './app-resources'
 import type { StudioAppContext } from './app-context'
-import { trimRetainedFloors as trimRetainedFloors2 } from './scene/floor/studio-floor-cache-budget'
+import { trimRetainedFloors as trimRetainedFloors2 } from './scene/floor/cache-budget'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { sceneModelOrigin as sceneModelOrigin2 } from './plan/courtyard-geometry'
 import { createInteractionBatches as createInteractionBatches2 } from './app-resources'
 import { stageStartup as stageStartup2 } from './stage-startup'
-import { createStartupPresentation as createStartupPresentation2 } from './scene/studio-startup-presentation'
+import { createStartupPresentation as createStartupPresentation2 } from './scene/startup-presentation'
 import {
   createGroundReflections as createGroundReflections2,
   createReflectionDetail as createReflectionDetail2,
   createReflectionPasses as createReflectionPasses2,
 } from './reflection/reflection'
-import { createOverviewDetail as createOverviewDetail2 } from './scene/overview/studio-overview-detail'
+import { createOverviewDetail as createOverviewDetail2 } from './scene/overview/detail'
 import {
   createOverviewStack as createOverviewStack2,
   overviewFloorId as overviewFloorId2,
-} from './scene/overview/studio-overview-stack'
-import { createFloorTransition as createFloorTransition2 } from './scene/floor/studio-floor-transition'
-import { createMotionPresentation as createMotionPresentation2 } from './scene/studio-motion-presentation'
+} from './scene/overview/stack'
+import { createFloorTransition as createFloorTransition2 } from './scene/floor/transition'
+import { createMotionPresentation as createMotionPresentation2 } from './scene/motion-presentation'
 import { transformSceneCamera as transformSceneCamera2 } from '@/studio/bridge/scene/scene-frame'
 import { normalizeGroundReflection as normalizeGroundReflection2 } from '@/studio/bridge/scene/reflection-settings'
 import { sceneSyncFailureMessage, sceneUpdatePlan as sceneUpdatePlan2 } from '@/studio/bridge/scene/scene-update'
@@ -89,11 +89,11 @@ import {
   mapLightEffectState as mapLightEffectState2,
   sampleLightTransition as sampleLightTransition2,
 } from '@/studio/bridge/light-motion'
-import { lightBrightnessResponse } from './lights/studio-app-light-data'
+import { lightBrightnessResponse } from './lights/app-light-data'
 import { syncStripFixture } from './lights/strip-light'
 import { lampItemTypeSet } from './items/item-catalog'
 import { composeItemKey } from './ui/naming'
-import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
+import { normalizeStudioDocument } from './scene/payload/document-payload'
 import { mergeFloors } from './store'
 import { createStudioRenderContext } from './app-resources'
 import { computeDownlightRange } from './scene-geometry'
@@ -103,8 +103,8 @@ import { createEffectCache as createEffectCache2 } from './app-resources'
 import { createPreviewResourceHandoff as createPreviewResourceHandoff2 } from './app-resources'
 import { createContextResourceTracker } from './app-resources'
 import { createRenderInfoSnapshot, syncRenderInfoDataset } from './render-kit/render-info'
-import { createMotionBuffer as createMotionBuffer2 } from './scene/studio-motion-buffer'
-import { createBackgroundCache as createBackgroundCache2 } from './scene/studio-background-cache'
+import { createMotionBuffer as createMotionBuffer2 } from './scene/motion-buffer'
+import { createBackgroundCache as createBackgroundCache2 } from './scene/background-cache'
 import { installLightingShaderFailsafe, restoreLightingShaderChecksIfReady } from './lights/lighting'
 import type { LightingShaderFailsafe } from './lights/lighting'
 import { probeWebglAvailability, webglUnavailableMessage } from '@/kernel/perf/webgl-availability'
@@ -114,8 +114,8 @@ import { createSpotShadowAtlasController as createSpotShadowAtlasController2 } f
 import { createRegionLightController as createRegionLightController2 } from './plan/region-lights'
 import { createContactShadowController as createContactShadowController2 } from './plan/contact-shadow-controller'
 import { disposeStudioFonts } from './boot/studio-boot'
-import { releaseMetalEnvironmentTextures } from './materials/studio-metal-environment'
-import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './materials/studio-surface'
+import { releaseMetalEnvironmentTextures } from './materials/metal-environment'
+import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './materials/surface'
 import { disposeOverlapAndPreview } from './ui/wiring'
 import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/scene-matrices'
 

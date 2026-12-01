@@ -1,7 +1,7 @@
 import { box, cyl } from './mesh-shorthand'
 import { buildPressProfile } from './models'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { addSecurityModel as addSecurityModel2 } from '../loaders/studio-security-models'
+import { addSecurityModel as addSecurityModel2 } from '../loaders/security-models'
 import { clamp as clamp2 } from '../plan/geometry'
 import { addFurnitureAssembly } from './batching'
 import { applianceItemTypeSet, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from './item-catalog'
@@ -13,13 +13,13 @@ import { addChargingPadModel } from './models'
 import {
   buildPillarSolidGeometry as buildPillarSolidGeometry2,
   normalizePillarShape as normalizePillarShape2,
-} from './studio-item-posture'
-import { setWallGradientHeight as setWallGradientHeight2 } from '../materials/studio-wall'
+} from './item-posture'
+import { setWallGradientHeight as setWallGradientHeight2 } from '../materials/wall'
 
 /**
  * 物品模型分派族：bath。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -307,7 +307,7 @@ export function buildBath(scope: ItemModelScope): boolean {
  * 尺寸口径取上游图例 `0.46 × 0.25m`（宽 × 深），高度按壁挂炉常见规格 2m。
  * 卡片上的 `<small>` 也读这一份，避免「卡片写一套、模型是另一套」。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中返回 true，否则 false。
  */
 
@@ -369,7 +369,7 @@ export function buildBoiler(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：climate-security。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -572,7 +572,7 @@ export function buildClimateSecurity(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：decor。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -807,7 +807,7 @@ export const ITEM_MODEL_FAMILIES: ReadonlyArray<ItemModelFamily> = [
 /**
  * 物品模型分派族：kitchen。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -1138,7 +1138,7 @@ export function buildKitchen(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：laundry。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -1472,7 +1472,7 @@ export function buildLaundry(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：lighting-glass。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -1604,7 +1604,7 @@ export function buildLightingGlass(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：living。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -2169,7 +2169,7 @@ export function buildLiving(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：media-bath。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -2407,7 +2407,7 @@ export function buildMediaBath(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：misc。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -2605,7 +2605,7 @@ export function buildMisc(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：shower-basin。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -2795,7 +2795,7 @@ export function buildShowerBasin(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：storage-lower。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -3352,7 +3352,7 @@ export function buildStorageLower(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：storage-upper。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -3915,7 +3915,7 @@ export type ItemModelFamily = (scope: ItemModelScope) => boolean
 /**
  * 物品模型分派族：water-tea。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
@@ -4129,7 +4129,7 @@ export function buildWaterTea(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：workspace。
  *
- * 由 `items/studio-item-model.ts` 的 `buildItemModel` 按固定顺序调用；
+ * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
