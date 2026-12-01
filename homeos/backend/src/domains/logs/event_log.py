@@ -285,9 +285,13 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         old_serialized, new_serialized = serialize_event_log_states(event, "compact")
         if old_serialized is None and new_serialized is None:
             return
-        # 与显示行同一去重键：同批里同一实体的同一时刻同一状态只记一次。
+        # 与显示行同一去重键：同批里同一实体的同一时刻只记一次。
         created_at = _resolve_event_occurred_at(event)
-        dedupe_key = (entity_id, created_at, json.dumps(new_serialized, sort_keys=True, default=str))
+        # 键里**不能**带序列化后的状态：那会把每条读数变成唯一键（created_at 本就不同），
+        # 去重永远不命中，集合只增不减 —— 3 个电表 1Hz 就是每天 26 万条、40–60MB。
+        # 同时去掉每条事件的 ``json.dumps(sort_keys=True)``：这是记账热路径上的纯 CPU 开销。
+        # 去重集合的生命周期就是「一批」，见 ``flush()`` 的 finally。
+        dedupe_key = (entity_id, created_at)
         if dedupe_key in self._energy_seen:
             logger.debug("能耗旁路：批内重复读数已跳过 %s", entity_id)
             return
@@ -380,6 +384,10 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
             else:
                 self._dropped_events += len(batch)
                 logger.error("事件日志批量写入失败且缓冲区满: %s", error)
+        finally:
+            # 去重集合只服务于「本批」：不清空就是无界增长（键含 created_at，永不复用）。
+            # 回灌路径也一样要清 —— 回灌的那几条重新入队时已经带着最新 created_at。
+            self._energy_seen.clear()
 
     def _write_batch(
         self,

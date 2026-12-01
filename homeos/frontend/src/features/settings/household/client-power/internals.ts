@@ -40,8 +40,8 @@ import {
   resolveChargerSwitchWakeForDevice,
 } from '@homeos/shared'
 import type { Ref } from 'vue'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { schedulePoll } from '@/kernel/core/poll-scheduler'
+import { computed, ref } from 'vue'
+import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
 
 // ── useClientPowerConfig ──
 // 滞回充电默认阈值（20% 开充电 / 80% 关充电，关闭峰谷错峰，应急阈值 15%）来自共享契约
@@ -577,30 +577,14 @@ function useClientPowerDisplay(deps: ClientPowerDisplayDeps) {
     return normalizeBatteryPercent(row as Parameters<typeof normalizeBatteryPercent>[0])
   }
 
-  let statusPollCancel: (() => void) | null = null
-
-  // 启动状态轮询：20s 一次静默刷新
-  function startStatusPoll() {
-    stopStatusPoll()
-    // 经全局调度器轮询：页面隐藏时由调度器统一暂停，恢复可见时立即刷新
-    statusPollCancel = schedulePoll(
-      'client-power:status-poll',
-      () => {
-        void refreshStatus({ silent: true })
-      },
-      20_000,
-    )
-  }
-
-  function stopStatusPoll() {
-    if (statusPollCancel) {
-      statusPollCancel()
-      statusPollCancel = null
-    }
-  }
-
-  onMounted(startStatusPoll)
-  onUnmounted(stopStatusPoll)
+  // 状态轮询绑定「活跃态」：`<KeepAlive>` 切走后停，回来重新注册（20s 一次静默刷新）。
+  useActivationScopedPoll(
+    'client-power:status-poll',
+    () => {
+      void refreshStatus({ silent: true })
+    },
+    20_000,
+  )
 
   return {
     localClientId,

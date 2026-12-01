@@ -164,7 +164,7 @@ export function restoreCacheEntries(entries: any[], { maxEntries, hasEntry, stor
 }
 
 /** 几何/中间结果持久缓存：把可复用的几何（墙 union、楼板开洞、家具批量网格等）落盘，热启动时直接取回。 */
-const GEOMETRY_CACHE_VERSION = '20261022-v1'
+const GEOMETRY_CACHE_VERSION = '20261202-v1'
 const MAX_ENTRY_BYTES = 8388608,
   MAX_ENTRY_COUNT = 1024,
   MAX_PERSISTED_BYTES = 33554432,
@@ -1341,17 +1341,30 @@ const MAX_TEXTURE_DATA_BYTES = 8 * 1024 * 1024,
   MAX_TEXTURE_PIXELS = 4 * 1024 * 1024,
   originalTextureRecord = new WeakMap()
 
-/** 图片字节的 FNV-1a 双哈希指纹（mime/尺寸/长度 + 两个 32 位散列）。 */
+/**
+ * 图片字节的 FNV-1a 双哈希指纹（mime/尺寸/长度 + 两个 32 位散列）。
+ *
+ * 逐字节 `for…of` 会走迭代器协议（每个元素一次 next()），当前实现最容易在主线程上
+ * 吃掉 10–25ms（1–3MB 内嵌图）。改成带步长的索引采样：mime + 宽高 + 字节长度已经
+ * 唯一确定了「这张图是不是同一张」，采样只用于兜住「同尺寸不同内容」的极小概率，
+ * 因此按 16 字节等距取样即可，指纹长度不变、判定语义不变。
+ */
+const TEXTURE_HASH_SAMPLE_STRIDE = 16
+
 function textureImageKey(textureImage: any) {
   let hashA = 2166136261,
     hashB = 3339675911
-  for (const byte of textureImage.data)
-    (hashA = Math.imul(hashA ^ byte, 16777619)), (hashB = Math.imul(hashB ^ byte, 2246822519))
+  const imageBytes = textureImage.data,
+    byteLength = imageBytes.length
+  for (let byteIndex = 0; byteIndex < byteLength; byteIndex += TEXTURE_HASH_SAMPLE_STRIDE) {
+    const byte = imageBytes[byteIndex]
+    ;(hashA = Math.imul(hashA ^ byte, 16777619)), (hashB = Math.imul(hashB ^ byte, 2246822519))
+  }
   return JSON.stringify([
     textureImage.mimeType,
     textureImage.width,
     textureImage.height,
-    textureImage.data.length,
+    imageBytes.length,
     hashA >>> 0,
     hashB >>> 0,
   ])

@@ -52,6 +52,15 @@
   animation: secondPulse 1s ease-in-out infinite;
 }
 
+/*
+ * 低功耗档：秒位脉冲是**永久** 1Hz 循环。它只是装饰（秒数本身一直在跳），
+ * 停掉不影响读数，但能省掉墙屏 24/7 的一次/秒样式重算。
+ */
+html[data-perf="low"] .clock__time-second,
+.perf-low .clock__time-second {
+  animation: none !important;
+}
+
 @keyframes secondPulse {
   0%,
   100% {

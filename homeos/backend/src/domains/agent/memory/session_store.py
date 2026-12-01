@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import and_, delete, or_, select
 
 from ....platform.core.db.models import AgentSessionRow
 
@@ -101,8 +101,50 @@ class AgentSessionStoreService:
         self._sessions[session_id] = entry
         return entry
 
+    def append_turns_persisted(self, session_id: str, turns: list[tuple[str, str]]) -> None:
+        """
+        一轮的多条历史在**同一个事务**里落库并裁剪（best-effort）。
+
+        裁剪条件改成「保留最近 MAX_TURNS 条」的等价钱：用 `created_at <` 一个取自
+        `OFFSET MAX_TURNS-1` 的边界，避免 `NOT IN (子查询)` 每次重扫会话全部行。
+        """
+        if self._session_factory is None or not turns:
+            return
+        try:
+            with self._session_factory() as session:
+                for role, content in turns:
+                    session.add(AgentSessionRow(session_id=session_id, role=role, content=content))
+                session.flush()
+                boundary_id = session.execute(
+                    select(AgentSessionRow.id)
+                    .where(AgentSessionRow.session_id == session_id)
+                    .order_by(AgentSessionRow.created_at.desc(), AgentSessionRow.id.desc())
+                    .offset(MAX_TURNS - 1)
+                    .limit(1)
+                ).scalar_one_or_none()
+                if boundary_id is not None:
+                    # 边界行本身要保留，只删比它更旧的。
+                    boundary_row = session.get(AgentSessionRow, boundary_id)
+                    if boundary_row is not None:
+                        session.execute(
+                            delete(AgentSessionRow).where(
+                                AgentSessionRow.session_id == session_id,
+                                or_(
+                                    AgentSessionRow.created_at < boundary_row.created_at,
+                                    and_(
+                                        AgentSessionRow.created_at == boundary_row.created_at,
+                                        AgentSessionRow.id < boundary_row.id,
+                                    ),
+                                ),
+                            )
+                        )
+                session.commit()
+        except Exception as exc:  # pragma: no cover
+            logger.warning("会话历史落库失败: %s", exc)
+
     def _append_persisted(self, session_id: str, role: str, content: str) -> None:
-        """追加一条历史并裁剪旧记录（best-effort）。"""
+        """追加单条历史（保留给内部/测试调用）。"""
+        self.append_turns_persisted(session_id, [(role, content)])
         if self._session_factory is None:
             return
         try:
@@ -166,10 +208,15 @@ class AgentSessionStoreService:
             self._sessions[session_id] = entry
         entry.last_at = _now_ms()
         entry.history.append(AgentSessionTurn(role="user", content=user_message))
-        self._append_persisted(session_id, "user", user_message)
-        if assistant_content and assistant_content.strip():
-            entry.history.append(AgentSessionTurn(role="assistant", content=assistant_content.strip()))
-            self._append_persisted(session_id, "assistant", assistant_content.strip())
+        trimmed_assistant = (assistant_content or "").strip()
+        if trimmed_assistant:
+            entry.history.append(AgentSessionTurn(role="assistant", content=trimmed_assistant))
+        # 一轮只落库一次：过去 user / assistant 各开一个 session、各做一次 `NOT IN` 删除，
+        # 一回合两次提交（10–40ms 事件循环时间），而且每次删除都要重扫整个会话的行。
+        self.append_turns_persisted(
+            session_id,
+            [(role, content) for role, content in (("user", user_message), ("assistant", trimmed_assistant)) if content],
+        )
         # 超限截断：仅保留最近 MAX_TURNS 条
         if len(entry.history) > MAX_TURNS:
             entry.history = entry.history[-MAX_TURNS:]

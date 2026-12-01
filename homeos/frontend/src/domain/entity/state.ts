@@ -333,6 +333,32 @@ function unregisterStateListener(fn: EntityStateListenerFn): void {
   listenerKeys.delete(fn)
 }
 
+/** 该监听器是否是「宽订阅」（通配或按域）：这类监听器最可能是漏退订的那个。 */
+function isBroadListener(keys: Set<string> | undefined): boolean {
+  if (!keys) return false
+  for (const key of keys) if (key === WILDCARD || key.startsWith(DOMAIN_PREFIX)) return true
+  return false
+}
+
+/**
+ * 释放一个最老的宽订阅监听器（LRU）。
+ *
+ * 监听器达到上限时，旧实现直接返回空操作函数 —— 于是**最新的**组件静默失效：
+ * 界面不报错，传感器值一直停在旧数。这比「淘汰最老的那个」糟得多：
+ * 上限几乎总是被「忘了退订的旧组件」占满，而它们已不在屏幕上。
+ * 只淘汰宽订阅；精确到实体的监听器不动（它们更可能正在被可见组件使用）。
+ *
+ * @returns 是否成功淘汰了一个监听器
+ */
+export function evictOldestBroadListener(): boolean {
+  for (const [listenerFn, keys] of listenerKeys) {
+    if (!isBroadListener(keys)) continue
+    unregisterStateListener(listenerFn)
+    return true
+  }
+  return false
+}
+
 /** 向一组监听器派发 payload（跳过已通知过的，单条异常不阻断其余派发） */
 function dispatchToSet(
   set: Set<EntityStateListenerFn> | undefined,

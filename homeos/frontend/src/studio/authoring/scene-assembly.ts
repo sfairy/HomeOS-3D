@@ -1228,14 +1228,39 @@ export function finishModelLoad(runtime: StudioAppRuntime) {
       runtime.isEmbeddedStage &&
       runtime.appCtx.sceneRootNode?.children?.length &&
       (runtime.appCtx.isRuntimeWarmupDone = true),
-    runtime.requestSceneRebuild({
-      force: true,
-      precompile: true,
-      externalModelsOnly: true,
-    }),
+    // 每个模型落地都会调一次这里。40 个类型在 ~10s 内陆续到达时，过去会各自触发一次
+    // 「整层 items 重建」（每次 8–20ms，合计 150–400ms 抖动）。这里合并成一次尾随重建：
+    // 静默 800ms 后执行，并给一个 2s 的总上限，避免持续有模型到达时永远不重建。
+    scheduleCoalescedExternalModelRebuild(runtime),
     window.requestAnimationFrame(() => {
       ;(runtime.appCtx.replacementFrameCount -= 1), runtime.publishModelLoadState()
     }))
+}
+
+/** 合并窗口：静默这么久没有新模型落地才真正重建。 */
+const EXTERNAL_MODEL_REBUILD_QUIET_MS = 800
+/** 总上限：避免模型持续到达时始终不重建。 */
+const EXTERNAL_MODEL_REBUILD_MAX_WAIT_MS = 2000
+let externalModelRebuildTimer: ReturnType<typeof setTimeout> | number | null = null
+let externalModelRebuildFirstAtMs = 0
+
+function scheduleCoalescedExternalModelRebuild(runtime: StudioAppRuntime) {
+  const nowMs = performance.now()
+  externalModelRebuildFirstAtMs ||= nowMs
+  if (externalModelRebuildTimer !== null) clearTimeout(externalModelRebuildTimer as any)
+  const remainingMaxWaitMs = EXTERNAL_MODEL_REBUILD_MAX_WAIT_MS - (nowMs - externalModelRebuildFirstAtMs)
+  externalModelRebuildTimer = setTimeout(
+    () => {
+      externalModelRebuildTimer = null
+      externalModelRebuildFirstAtMs = 0
+      runtime.requestSceneRebuild({
+        force: true,
+        precompile: true,
+        externalModelsOnly: true,
+      })
+    },
+    Math.max(0, Math.min(EXTERNAL_MODEL_REBUILD_QUIET_MS, remainingMaxWaitMs)),
+  )
 }
 
 export function publishModelLoadState(

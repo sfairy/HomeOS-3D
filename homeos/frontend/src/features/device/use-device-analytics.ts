@@ -11,7 +11,7 @@ import { getEntityDisplayName } from '@/domain/entity/derived'
 import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { useDeviceAnalyticsDashboard } from '@/features/device/analytics-dashboard'
 import type { useDeviceHealthTrend } from '@/features/device/device'
-import * as EchartsModuleNS from '@/kernel/chart'
+import type * as EchartsModuleNS from '@/kernel/chart'
 import {
   DEVICE_CHART_COLORS,
   deviceChartBase,

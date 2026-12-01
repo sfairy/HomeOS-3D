@@ -958,26 +958,61 @@ export function createGroundReflections({
           ))
         : cancelInsideExpiry()
   }
+  /**
+   * 把一组灯序列化成签名串。
+   *
+   * 逐帧调用（反射更新每帧都会重算）。旧实现每盏灯 `map` 里再建一个 40 元素数组并
+   * `join`，30 盏灯就是每帧 60+ 个临时数组。这里改成直接拼字符串，**产出与旧实现逐字符一致**
+   * （字段顺序、`,` 分隔、灯之间 `;` 分隔都不变），只是不再分配中间数组。
+   */
   function buildLightingSignature(lights: any) {
-    return lights
-      .map((light: any) =>
-        [
-          light.uuid,
-          isVisibleWithin(light),
-          light.intensity,
-          light.color?.r,
-          light.color?.g,
-          light.color?.b,
-          light.distance,
-          light.decay,
-          light.angle,
-          light.penumbra,
-          ...light.matrixWorld.elements,
-          ...(light.target?.matrixWorld.elements || []),
-        ].join(','),
-      )
-      .join(';')
+    let signature = ''
+    for (const light of lights) {
+      signature +=
+        light.uuid +
+        ',' +
+        isVisibleWithin(light) +
+        ',' +
+        light.intensity +
+        ',' +
+        light.color?.r +
+        ',' +
+        light.color?.g +
+        ',' +
+        light.color?.b +
+        ',' +
+        light.distance +
+        ',' +
+        light.decay +
+        ',' +
+        light.angle +
+        ',' +
+        light.penumbra
+      const lightMatrix = light.matrixWorld.elements
+      for (let elementIndex = 0; elementIndex < 16; elementIndex++) signature += ',' + lightMatrix[elementIndex]
+      const targetMatrix = light.target?.matrixWorld.elements
+      if (targetMatrix)
+        for (let elementIndex = 0; elementIndex < 16; elementIndex++) signature += ',' + targetMatrix[elementIndex]
+      signature += ';'
+    }
+    return signature
   }
+  // 跨灯集合的扁平数组：只在 `lightsByFloorId` 整体重建后才需要重算。
+  let flattenedLightsSource = null as Map<string, any[]> | null
+  let flattenedLights: any[] = []
+  function allFloorLights() {
+    if (flattenedLightsSource === lightsByFloorId) return flattenedLights
+    flattenedLightsSource = lightsByFloorId
+    const nextLights: any[] = []
+    for (const floorLights of lightsByFloorId.values())
+      for (const floorLight of floorLights) nextLights.push(floorLight)
+    flattenedLights = nextLights
+    return nextLights
+  }
+  /** 「该楼层没有灯」的共享空数组：`|| []` 每帧都会新建一个空数组，破坏引用比较。 */
+  const EMPTY_LIGHTS: any[] = []
+  /** 逐楼层灯签名表（每帧复用，clear + set）。 */
+  const lightingSignatureByFloor = new Map<string, string>()
   function recordStateKey(stateRecord: any) {
     return (
       visibleFloorId ??
@@ -1463,21 +1498,23 @@ export function createGroundReflections({
         '|' +
         changeRevisionCount +
         '|' +
-        buildLightingSignature(lightsByFloorId.get('') || []) +
+        buildLightingSignature(lightsByFloorId.get('') || EMPTY_LIGHTS) +
         '|' +
-        (floorLighting ? '' : buildLightingSignature([...lightsByFloorId.values()].flat())),
-      stateChanged = shouldRefresh || hasCameraChanged || lightingSignature !== lastLightingSignature,
-      lightingSignatureByFloor = new Map(
-        [...heightByFloorId.keys()].map((perFloorKey) => [
-          perFloorKey,
-          perFloorKey +
-            ':' +
-            (floorChangeCountByFloorId.get(perFloorKey) || 0) +
-            ':' +
-            (floorLighting ? buildLightingSignature(lightsByFloorId.get(perFloorKey) || []) : ''),
-        ]),
-      ),
-      stateKeyByRecord = new Map()
+        (floorLighting ? '' : buildLightingSignature(allFloorLights())),
+      stateChanged = shouldRefresh || hasCameraChanged || lightingSignature !== lastLightingSignature
+    // 复用同一份 Map（每帧 clear + set）：原来每次都要 `[...keys].map()` 出一个数组
+    // 再构造一个新 Map，纯垃圾。这张表只在本帧内被读取（记录 → 状态键），跨帧不保留。
+    lightingSignatureByFloor.clear()
+    for (const perFloorKey of heightByFloorId.keys())
+      lightingSignatureByFloor.set(
+        perFloorKey,
+        perFloorKey +
+          ':' +
+          (floorChangeCountByFloorId.get(perFloorKey) || 0) +
+          ':' +
+          (floorLighting ? buildLightingSignature(lightsByFloorId.get(perFloorKey) || EMPTY_LIGHTS) : ''),
+      )
+    const stateKeyByRecord = new Map()
     // 屏幕外的记录不进本轮捕获：capturedPose 保持旧值，回到视野时按位姿不一致补捕。
     // 整批失效时把 state 清空：被预算推迟的记录靠 state 不一致留在脏集里，捕获后才回写，
     // 轮转一圈就收敛；否则只能把「还要续帧」当成「状态变了」，每帧整批重标脏、永不静置。

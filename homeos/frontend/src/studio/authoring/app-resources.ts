@@ -245,6 +245,12 @@ type EffectCacheOptions = {
 }
 
 const CACHE_SETTLE_MS = 200
+/**
+ * 效果缓存相机签名长度：两个 4x4 矩阵（32）+ toneMapping + exposure + layers.mask
+ * + background.layers.mask + viewport(x,y,width,height) 共 41 项，按 8 对齐到 48。
+ * 字符串型字段（outputColorSpace / background.uuid）不进数组，单独比较。
+ */
+const CAMERA_KEY_LENGTH = 48
 
 export function createEffectCache({
   THREE: three,
@@ -279,13 +285,24 @@ export function createEffectCache({
   let renderTarget: any = null,
     lastBackground: any = null,
     backgroundClone: any = null,
-    previousCameraKey: number[] | null = null,
+    // 相机签名的两个预分配缓冲（乒乓）：避免每帧拼一个 ~45 元素数组。
+    previousCameraKeyScratch: Float64Array | null = null,
+    cameraKeyScratch = new Float64Array(CAMERA_KEY_LENGTH),
+    previousCameraKeyColorSpace: unknown = null,
+    previousCameraKeyBackgroundUuid: unknown = null,
     isCacheValid = false,
     hasCaptureFailed = false,
     isDisposed = false,
     isScreenPass = false,
     cacheChangeCounter = 0,
     lastInvalidateTimestampMs = -Infinity
+
+  // 每帧复用的可见对象分组：平行数组 + 长度游标，替代 `[node, mask]` 元组数组。
+  const opaqueNodes: any[] = [],
+    opaqueMasks: number[] = [],
+    effectNodes: any[] = [],
+    effectMasks: number[] = []
+  const viewportScratch = new three.Vector4()
 
   const dynamicObjectsByScene = new Map<any, Set<any>>()
   let dynamicObjectSet = new Set<any>()
@@ -379,19 +396,24 @@ export function createEffectCache({
     return true
   }
 
-  function matchesCameraKey(previousKey: number[] | null, nextKey: number[]) {
-    return (
-      previousKey?.length === nextKey.length &&
-      nextKey.every(
-        (value, index) =>
-          value === previousKey[index] ||
-          (index < 16 &&
-            Number.isFinite(value) &&
-            Number.isFinite(previousKey[index]) &&
-            Math.abs(value - previousKey[index]) <=
-              16 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(previousKey[index]))),
+  function matchesCameraKeyScratch(previousKey: Float64Array | null, nextKey: Float64Array) {
+    if (!previousKey) return false
+    for (let keyIndex = 0; keyIndex < CAMERA_KEY_LENGTH; keyIndex++) {
+      const nextValue = nextKey[keyIndex],
+        previousValue = previousKey[keyIndex]
+      if (nextValue === previousValue) continue
+      // 前 32 项是两个 4x4 矩阵：允许 ULP 级抖动，否则浮点噪声会让缓存每帧失效。
+      if (
+        keyIndex < 32 &&
+        Number.isFinite(nextValue) &&
+        Number.isFinite(previousValue) &&
+        Math.abs(nextValue - previousValue) <=
+          16 * Number.EPSILON * Math.max(1, Math.abs(nextValue), Math.abs(previousValue))
       )
-    )
+        continue
+      return false
+    }
+    return true
   }
 
   function saveRendererState() {
@@ -442,38 +464,75 @@ export function createEffectCache({
     }
 
     camera.updateWorldMatrix(true, false)
-    const cameraKey = [
-      ...camera.matrixWorld.elements,
-      ...camera.projectionMatrix.elements,
-      webglRenderer.toneMapping,
-      webglRenderer.toneMappingExposure,
-      webglRenderer.outputColorSpace,
-      camera.layers.mask,
-      background?.layers?.mask,
-      background?.uuid || '',
-      ...webglRenderer.getViewport(new three.Vector4()).toArray(),
-    ] as number[]
-    if (!matchesCameraKey(previousCameraKey, cameraKey)) isCacheValid = false
+    // ── 相机签名（零分配）──────────────────────────────────────────────────
+    // 过去每帧拼一个约 45 元素的数组（展开两个 16 元素矩阵 + `getViewport(new Vector4()).toArray()`），
+    // 大场景下这是纯垃圾：每帧 3 个临时对象 + 一次数组扩容。
+    // 现在写进预分配 Float64Array，字符串型字段（色彩空间 / 背景 uuid）单独比较。
+    let keyCursor = 0
+    const matrixWorldElements = camera.matrixWorld.elements
+    for (let elementIndex = 0; elementIndex < 16; elementIndex++)
+      cameraKeyScratch[keyCursor++] = matrixWorldElements[elementIndex]
+    const projectionElements = camera.projectionMatrix.elements
+    for (let elementIndex = 0; elementIndex < 16; elementIndex++)
+      cameraKeyScratch[keyCursor++] = projectionElements[elementIndex]
+    const viewportScratchValue = webglRenderer.getViewport(viewportScratch)
+    cameraKeyScratch[keyCursor++] = webglRenderer.toneMapping
+    cameraKeyScratch[keyCursor++] = webglRenderer.toneMappingExposure
+    cameraKeyScratch[keyCursor++] = camera.layers.mask
+    cameraKeyScratch[keyCursor++] = background?.layers?.mask ?? -1
+    cameraKeyScratch[keyCursor++] = viewportScratchValue.x
+    cameraKeyScratch[keyCursor++] = viewportScratchValue.y
+    cameraKeyScratch[keyCursor++] = viewportScratchValue.z
+    cameraKeyScratch[keyCursor++] = viewportScratchValue.w
+    const cameraKeyColorSpace = webglRenderer.outputColorSpace,
+      cameraKeyBackgroundUuid = background?.uuid || ''
+    if (
+      !matchesCameraKeyScratch(previousCameraKeyScratch, cameraKeyScratch) ||
+      previousCameraKeyColorSpace !== cameraKeyColorSpace ||
+      previousCameraKeyBackgroundUuid !== cameraKeyBackgroundUuid
+    )
+      isCacheValid = false
 
-    const opaqueEntries: [any, number][] = [],
-      effectEntries: [any, number][] = []
-    let hasTransmissiveMaterial = false
+    // ── 可见对象分组（平行数组 + 游标）─────────────────────────────────────
+    // 过去是 `[node, mask]` 元组数组：2000 个可见 mesh = 2000 个数组对象/帧。
+    // 平行数组复用到容量上限，长度游标表示本帧有效条数。
+    let opaqueCount = 0,
+      effectCount = 0,
+      hasTransmissiveMaterial = false
     scene.traverseVisible((visibleNode: any) => {
       if (visibleNode === background || !visibleNode.material) return
       if (!visibleNode.layers.test(camera.layers)) return
-      const materials = Array.isArray(visibleNode.material) ? visibleNode.material : [visibleNode.material]
-      hasTransmissiveMaterial ||= materials.some((material: any) => material.transmission > 0)
-      ;(isDynamicObject(visibleNode) ||
-      visibleNode.userData.environmentEffect ||
-      // transparent 才是「必须逐帧重绘」的判据：transmission 材质可能完全不透明。
-      materials.some((material: any) => material.transparent) ||
-      !visibleNode.isMesh ||
-      visibleNode.isSkinnedMesh
-        ? effectEntries
-        : opaqueEntries
-      ).push([visibleNode, visibleNode.layers.mask])
+      const nodeMaterial = visibleNode.material
+      let mustRedraw = false
+      if (Array.isArray(nodeMaterial)) {
+        for (const materialEntry of nodeMaterial) {
+          if (materialEntry?.transmission > 0) hasTransmissiveMaterial = true
+          // transparent 才是「必须逐帧重绘」的判据：transmission 材质可能完全不透明。
+          if (materialEntry?.transparent) mustRedraw = true
+        }
+      } else {
+        if (nodeMaterial.transmission > 0) hasTransmissiveMaterial = true
+        if (nodeMaterial.transparent) mustRedraw = true
+      }
+      if (
+        mustRedraw ||
+        isDynamicObject(visibleNode) ||
+        visibleNode.userData.environmentEffect ||
+        !visibleNode.isMesh ||
+        visibleNode.isSkinnedMesh
+      ) {
+        effectNodes[effectCount] = visibleNode
+        effectMasks[effectCount] = visibleNode.layers.mask
+        effectCount++
+      } else {
+        opaqueNodes[opaqueCount] = visibleNode
+        opaqueMasks[opaqueCount] = visibleNode.layers.mask
+        opaqueCount++
+      }
     })
-    if (!hasTransmissiveMaterial || !opaqueEntries.length || (!effectEntries.length && !background)) {
+    // 截断到本帧有效长度：避免上一帧的引用被数组尾部长期持有。
+    ;(opaqueNodes.length = opaqueCount), (effectNodes.length = effectCount)
+    if (!hasTransmissiveMaterial || !opaqueCount || (!effectCount && !background)) {
       clear(), renderFullFrame()
       return
     }
@@ -482,6 +541,28 @@ export function createEffectCache({
       previousOnBeforeRender = scene.onBeforeRender,
       previousBackground = scene.background,
       previousBackgroundLayerMask = background?.layers.mask
+    /**
+     * 回放分支会为了「只画缓存里的不透明部分」而临时篡改场景状态：
+     * `scene.onBeforeRender` 置空、`scene.background` 置 null、不透明对象与背景层的
+     * `layers.mask` 清零。这些**必须**在成功与异常路径都恢复，否则：
+     * - 区域灯光 `onBeforeRender` 钩子被永久替换成空函数，之后 `sync()` 再也不跑；
+     * - 不透明网格的 `layers.mask` 停在 0，下一次全量重绘（窗口缩放 / 失效 / 切层）
+     *   会把它们全部跳过 —— 表现为「房子突然消失」。
+     * 恢复必须是幂等的：同一次 render 的成功/异常路径只能结算一次。
+     */
+    let hasSceneStateRestored = false
+    const restoreSceneState = () => {
+      if (hasSceneStateRestored) return
+      hasSceneStateRestored = true
+      scene.onBeforeRender = previousOnBeforeRender
+      scene.background = previousBackground
+      background && (background.layers.mask = previousBackgroundLayerMask ?? 0)
+      for (let entryIndex = 0; entryIndex < effectCount; entryIndex++)
+        effectNodes[entryIndex].layers.mask = effectMasks[entryIndex]
+      for (let entryIndex = 0; entryIndex < opaqueCount; entryIndex++)
+        opaqueNodes[entryIndex].layers.mask = opaqueMasks[entryIndex]
+      rendererState.restore()
+    }
     let capturedInfo: any = null
     try {
       if (!ensureRenderTarget()) {
@@ -494,7 +575,9 @@ export function createEffectCache({
           previousOnBeforeRender?.apply(this, args),
             webglRenderer.getRenderTarget() === renderTarget &&
               args[2] === camera &&
-              (effectEntries.forEach(([effectNode]) => (effectNode.layers.mask = 0)),
+              ((() => {
+                for (let entryIndex = 0; entryIndex < effectCount; entryIndex++) effectNodes[entryIndex].layers.mask = 0
+              })(),
               (webglRenderer.shadowMap.autoUpdate = false),
               (webglRenderer.shadowMap.needsUpdate = false),
               background && ((background.layers.mask = 0), (scene.background = null), webglRenderer.setClearAlpha(0)))
@@ -510,17 +593,22 @@ export function createEffectCache({
             (scene.background = previousBackground),
             webglRenderer.setClearAlpha(rendererState.clearAlpha)
         }
-        effectEntries.forEach(([effectNode, layerMask]) => (effectNode.layers.mask = layerMask))
+        for (let entryIndex = 0; entryIndex < effectCount; entryIndex++)
+          effectNodes[entryIndex].layers.mask = effectMasks[entryIndex]
         webglRenderer.setRenderTarget(null),
           webglRenderer.setViewport(rendererState.viewport),
           webglRenderer.setScissor(rendererState.scissor)
         // 捕获期间发生过失效（模型/材质/相机变了）：这一帧作废，直接重绘。
         if (cacheChangeCounter !== captureChangeCounter) {
-          rendererState.restore()
           renderFullFrame()
           return
         }
-        ;(isCacheValid = true), (previousCameraKey = cameraKey), stats.captures++
+        ;(isCacheValid = true),
+          // 乒乓：把本帧签名写进 previous 缓冲，下一帧直接与之逐元素比较。
+          (previousCameraKeyScratch ??= new Float64Array(CAMERA_KEY_LENGTH)).set(cameraKeyScratch),
+          (previousCameraKeyColorSpace = cameraKeyColorSpace),
+          (previousCameraKeyBackgroundUuid = cameraKeyBackgroundUuid),
+          stats.captures++
       }
 
       webglRenderer.setScissorTest(false)
@@ -547,7 +635,7 @@ export function createEffectCache({
       }
       webglRenderer.render(fullscreenScene, fullscreenCamera)
       if (background) background.layers.mask = 0
-      opaqueEntries.forEach(([opaqueNode]) => (opaqueNode.layers.mask = 0))
+      for (let entryIndex = 0; entryIndex < opaqueCount; entryIndex++) opaqueNodes[entryIndex].layers.mask = 0
       ;(scene.onBeforeRender = () => {}),
         (scene.background = null),
         (webglRenderer.autoClear = false),
@@ -561,10 +649,10 @@ export function createEffectCache({
       webglRenderer.info.render.triangles += (background ? 3 : 1) + (capturedInfo?.triangles || 0)
       stats.replays++
     } catch {
-      stats.failures++, (hasCaptureFailed = true), rendererState.restore(), clear()
+      stats.failures++, (hasCaptureFailed = true), clear()
       renderFullFrame()
     } finally {
-      rendererState.restore()
+      restoreSceneState()
     }
   }
 

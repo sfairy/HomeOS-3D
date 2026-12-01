@@ -9,6 +9,8 @@
 """
 from __future__ import annotations
 
+import re
+
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -20,6 +22,16 @@ STATIC_ASSET_PREFIXES = ('/store-static/', '/fonts/', '/store/v1/product-images/
 
 #: 精确路径（无前缀语义）的稳定 URL。
 STATIC_ASSET_PATHS = frozenset({'/store-appearance.css'})
+
+#: 构建产物里的内容哈希文件名：`index-a1b2c3d4.js` / `theme-1a2b3c4d.css`。
+#: 这类 URL 变内容必变名字，可以下发 immutable 长缓存；对它们用 `no-cache`
+#: 会让每次导航都重发十几个 304（WAN 下累计 60–200ms 的串行往返）。
+_HASHED_BUILD_ASSET = re.compile(r'-[0-9a-zA-Z_]{8,}\.(?:js|css|woff2?|svg|webp|avif|png|jpg|jpeg)$')
+
+
+def is_hashed_build_asset(path: str) -> bool:
+    """是否为带内容哈希的构建产物（可用 immutable 长缓存）。"""
+    return bool(_HASHED_BUILD_ASSET.search(path))
 
 
 def is_static_asset_path(path: str) -> bool:
@@ -47,17 +59,23 @@ class StaticAssetCacheMiddleware:
             return
 
         suppress_body = False
+        # 内容哈希产物 → 一年 immutable；稳定 URL → no-cache + ETag 回源。
+        is_immutable_asset = is_hashed_build_asset(request.url.path)
 
         async def send_wrapper(message: Message) -> None:
             nonlocal suppress_body
             if message['type'] == 'http.response.start':
                 response = Response(status_code=int(message['status']))
                 response.raw_headers = list(message.get('headers') or [])
-                if response.status_code in {200, 304}:
+                if response.status_code == 200 and is_immutable_asset:
+                    response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+                elif response.status_code in {200, 304}:
                     response.headers.setdefault('Cache-Control', 'no-cache')
-                if _etag_matches(request, response) and response.headers.get(
-                    'cache-control', ''
-                ).startswith('no-cache'):
+                if (
+                    not is_immutable_asset
+                    and _etag_matches(request, response)
+                    and response.headers.get('cache-control', '').startswith('no-cache')
+                ):
                     headers = {
                         key: value
                         for key, value in response.headers.items()

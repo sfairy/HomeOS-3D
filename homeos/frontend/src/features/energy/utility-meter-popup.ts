@@ -11,7 +11,7 @@
 import { useServerEnergyHistory } from './use-server-energy-history'
 import { resolveAccountLabelForEntityId } from '@/domain/energy/account'
 import {
-  UtilityMeterParsedItem,
+  type UtilityMeterParsedItem,
   parseDateParts,
   parseJsonAttr,
   parseNumAttr,
@@ -167,8 +167,10 @@ export function createUtilityMeterCharts(opts: {
     if (!el || !data.length) return
     if (el.clientWidth === 0 || el.clientHeight === 0) return
     const echarts = (await import('@/kernel/chart')).default
-    if (el._chart) el._chart.dispose()
-    const chart = echarts.init(el)
+    // 复用实例，不再「先 dispose 再 init」：重建一次约 10–25ms，且会丢掉动画与
+    // 已测量好的布局（切 tab / 数据刷新都会重来一遍）。`getInstanceByDom` 与
+    // `kernel/chart` 的 `getOrInitChart` 同一口径。
+    const chart = el._chart && !el._chart.isDisposed() ? el._chart : echarts.init(el)
     el._chart = chart
     const labels = data.map((d) => d._label || '')
     const usages = data.map((d) => d._usage || 0)

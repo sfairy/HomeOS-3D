@@ -9,7 +9,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers, MutableHeaders, QueryParams
-from starlette.middleware.gzip import GZipMiddleware
+from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -446,6 +446,21 @@ class SelectiveGZipMiddleware:
             minimum_size=minimum_size,
             compresslevel=compresslevel,
             thread_minimum_size=thread_minimum_size,
+            # Starlette 的默认排除表只有 png/jpeg/webp/gif/avif/fonts/video/zip，**没有**
+            # `model/gltf-binary` 这类二进制资产：12MiB 的 GLB 每次下载都要现压一遍
+            # （约 100–250ms 的线程 CPU，首字节也被拖住），而压缩收益接近 0（GLB 里是
+            # 已经打包的二进制几何）。这里显式补齐上传入口允许的全部二进制类型。
+            exclude_content_types=(
+                *DEFAULT_EXCLUDED_CONTENT_TYPES,
+                "model/gltf-binary",
+                "model/gltf+json",
+                "application/octet-stream",
+                "image/bmp",
+                "image/tiff",
+                "image/x-icon",
+                "image/heic",
+                "application/wasm",
+            ),
         )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:

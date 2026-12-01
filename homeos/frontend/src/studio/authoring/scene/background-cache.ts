@@ -153,6 +153,14 @@ export function createBackgroundCache({
   return {
     render: renderWithCachedBackground,
     clear: resetSnapshot,
+    /**
+     * 「这次快照作废，但保留 DOM 与画布」。
+     *
+     * 冻结帧（拖拽 / 灯光渐变）每帧都会走到这里。过去调用的是 `clear()`，它会把
+     * 快照画布 `<canvas>` **从 DOM 移除并重建**，等于每秒几十次节点增删 + 整画布重栅格化。
+     * 这里只隐藏并召回下一次捕获，画布元素身份在整个会话里保持稳定。
+     */
+    invalidate: invalidateSnapshot,
     stats: captureStats,
     get active() {
       return hasCapturedBackground && !backgroundCanvasElement?.hidden

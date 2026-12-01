@@ -166,6 +166,26 @@ export function createExternalModelManager({
     retryStateByItemType = new Map(),
     pendingCancelResolvers = new Set<(inFlightResult: any) => void>(),
     activeTimeoutHandles = new Set<ReturnType<typeof setTimeout>>()
+  //: 材质签名缓存上限。材质按签名共享，条目数随「项目里出现过的材质种类」增长；
+  //: 正常户型几十到一两百，超过这个量说明在反复试色 / 反复换主题，此时淘汰最老的即可
+  //: （淘汰只是不再复用，已挂在场上的材质由 `disposeObjectTree` 负责生命周期）。
+  const MATERIAL_CACHE_MAX_ENTRIES = 384
+  /**
+   * 把材质签名缓存裁到上限内（Map 的迭代顺序就是插入顺序，从最老的删）。
+   *
+   * 只从**缓存**里移除，不 dispose 材质实例：它可能仍被场上的网格引用着，
+   * 释放内存是 `disposeObjectTree` 的职责。所以这里只损失「后续复用」的机会。
+   */
+  function trimMaterialCache() {
+    if (materialCacheBySignature.size <= MATERIAL_CACHE_MAX_ENTRIES) return
+    const overflowCount = materialCacheBySignature.size - MATERIAL_CACHE_MAX_ENTRIES
+    let removedCount = 0
+    for (const signatureKey of materialCacheBySignature.keys()) {
+      if (removedCount >= overflowCount) break
+      materialCacheBySignature.delete(signatureKey)
+      removedCount += 1
+    }
+  }
   let isDisposed = false
   const materialCacheBySignature = new Map(),
     materialVariantsBySource = new WeakMap(),
@@ -489,16 +509,23 @@ export function createExternalModelManager({
               valid: () => !isDisposed && restoreEligibleByItemType.get(resolvedItemType) === true,
             }),
           )
-          .then((restoredTemplate) =>
-            isDisposed
-              ? (releaseModelAsset(restoredTemplate), null)
-              : (restoredTemplate &&
-                  !preparedTemplatesByItemType.has(resolvedItemType) &&
-                  !inflightLoadsByItemType.has(resolvedItemType) &&
-                  (compactFurnitureIndices(threeNamespace, restoredTemplate.source, resolvedItemType),
-                  preparedTemplatesByItemType.set(resolvedItemType, restoredTemplate)),
-                restoredTemplate),
-          )
+          .then((restoredTemplate) => {
+            if (isDisposed) {
+              releaseModelAsset(restoredTemplate)
+              return null
+            }
+            if (!restoredTemplate) return restoredTemplate
+            // 只有「没人抢到」时才入库；否则这份模板既不进缓存也不被引用，
+            // 必须显式回收，否则每组类型泄漏一份解码后的几何 + 贴图（0.1–5MB）。
+            if (!preparedTemplatesByItemType.has(resolvedItemType) && !inflightLoadsByItemType.has(resolvedItemType)) {
+              compactFurnitureIndices(threeNamespace, restoredTemplate.source, resolvedItemType)
+              preparedTemplatesByItemType.set(resolvedItemType, restoredTemplate)
+              return restoredTemplate
+            }
+            preparedTemplatesByItemType.get(resolvedItemType) !== restoredTemplate &&
+              releaseModelAsset(restoredTemplate)
+            return restoredTemplate
+          })
           .catch(() => null)
           .finally(() => {
             restorePromisesByItemType.get(resolvedItemType) === pendingRestorePromise &&
@@ -2337,8 +2364,9 @@ export function createExternalModelManager({
         cachedSharedMaterial
       )
     }
+    materialCacheBySignature.set(resolvedSignature, resolvedMaterial)
+    trimMaterialCache()
     return (
-      materialCacheBySignature.set(resolvedSignature, resolvedMaterial),
       variantCacheByStyle.set(variantCacheKey, {
         styleKey: styleKey,
         sourceKey: sourceSignature,

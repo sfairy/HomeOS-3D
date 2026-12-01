@@ -8,8 +8,14 @@
 const BUILD_REVISION = '__HOMEOS_RESOURCE_REVISION__'
 const CACHE_SHELL = `homeos-shell-${BUILD_REVISION}`
 const CACHE_STATIC = `homeos-static-${BUILD_REVISION}`
-/** 3D 模型（GLB）单独一层：单件大、总量按字节设上限，超了从头淘汰。 */
-const CACHE_MODELS = `homeos-models-${BUILD_REVISION}`
+/** 3D 模型（GLB）单独一层：单件大、总量按字节设上限，超了从头淘汰。
+ *
+ * 缓存名**刻意不带** `BUILD_REVISION`：模型 URL 本身已带 `?v=<批次哈希>` 做内容
+ * 版本控制（见 fetch 处理器里的模型分支），所以「换发版但模型没变」时不该清缓存。
+ * 带版本号会让每次发版丢掉最多 300MB 未变更的 GLB，墙屏要重新下载几分钟。
+ * 只有模型**格式/路径**变更时才需要手动 bump 下面的 `MODEL_CACHE_EPOCH`。 */
+const MODEL_CACHE_EPOCH = 'v1'
+const CACHE_MODELS = `homeos-models-${MODEL_CACHE_EPOCH}`
 const MODEL_PREFIXES = ['/static/3d-studio/models/', '/static/homeos/models/']
 const MODEL_CACHE_MAX_BYTES = 300 * 1024 * 1024
 /** 拿不到 content-length 时的保守估值，只用于 LRU 计量，不影响返回内容。 */

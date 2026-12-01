@@ -318,14 +318,36 @@ export function updateBaseLightingFromInput(runtime: StudioAppRuntime, lightingI
     }))
 }
 
+/**
+ * 当前启用的灯具条目（已过滤「分组关闭 / 亮度为 0」）。
+ *
+ * 这条链是逐帧热路径：`areLightsEnabled() → canRenderScene() → assessRenderBudget()
+ * → collectActiveLightEntries()`，一帧内被调 2–4 次。过去每次 `filter().map()` 都要
+ * 新建两个数组；这里改为「单趟算指纹 + 命中即复用上一次结果」：
+ * 指纹里带上亮度与分组开关，所以拖动亮度条也会正确失效，不会读到旧列表。
+ */
+let activeLightEntriesKey = ''
+let activeLightEntriesCache: any[] = []
+
 export function collectActiveLightEntries(runtime: StudioAppRuntime) {
-  return runtime
-    .collectLampEntries()
-    .filter(
-      ({ item: lightItem, group: lightGroupDefinition }: any) =>
-        lightGroupDefinition?.enabled !== false && finite2(lightItem.lightBrightness, 0) > 0,
-    )
-    .map(({ item: lightItemRef }: any) => lightItemRef)
+  const lampEntries = runtime.collectLampEntries()
+  // 单趟指纹：不分配任何对象，只做整数运算。
+  let brightnessHash = lampEntries.length * 2654435761
+  for (const lampEntry of lampEntries) {
+    const isGroupOn = lampEntry.group?.enabled === false ? 0 : 1,
+      brightnessTenths = Math.round(finite2(lampEntry.item?.lightBrightness, 0) * 10)
+    brightnessHash = (brightnessHash * 31 + isGroupOn * (brightnessTenths + 1)) | 0
+  }
+  const nextKey = runtime.appCtx.sceneRevisionCount + ':' + brightnessHash
+  if (nextKey === activeLightEntriesKey) return activeLightEntriesCache
+  const activeEntries: any[] = []
+  for (const lampEntry of lampEntries)
+    lampEntry.group?.enabled !== false &&
+      finite2(lampEntry.item?.lightBrightness, 0) > 0 &&
+      activeEntries.push(lampEntry.item)
+  activeLightEntriesKey = nextKey
+  activeLightEntriesCache = activeEntries
+  return activeEntries
 }
 
 export function areLightsEnabled(runtime: StudioAppRuntime) {

@@ -186,6 +186,11 @@ class SqliteStateStore(SharedStateStore):
             isolation_level=None,
         )
         self._conn.execute("PRAGMA journal_mode=WAL")
+        # `synchronous` 默认是 FULL：每次 COMMIT 都 fsync。这份库装的是短时记忆 /
+        # 批量确认 / 日预算 —— 崩溃丢掉最后一次写入的代价可以接受（WAL + NORMAL 仍然
+        # 保证不会损坏），而 FULL 会把「一次读 = 一次 fsync」放大成事件循环上
+        # 30–120ms 的阻塞（eMMC 上更久）。
+        self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute(f"PRAGMA busy_timeout={int(SQLITE_BUSY_TIMEOUT * 1000)}")
         self._conn.execute(
             """
@@ -200,6 +205,16 @@ class SqliteStateStore(SharedStateStore):
             """
         )
         self._conn.execute("CREATE INDEX IF NOT EXISTS idx_agent_state_touched ON agent_state (namespace, touched_at)")
+        # 专用只读连接：WAL 下读写互不阻塞，读路径不必再进 `BEGIN IMMEDIATE` 写事务
+        # （否则每次读都要抢写锁 + fsync，还会和其他 worker 互相排队）。
+        self._read_conn = sqlite3.connect(
+            str(self._path),
+            timeout=SQLITE_BUSY_TIMEOUT,
+            check_same_thread=False,
+            isolation_level=None,
+        )
+        self._read_conn.execute("PRAGMA query_only=1")
+        self._read_conn.execute(f"PRAGMA busy_timeout={int(SQLITE_BUSY_TIMEOUT * 1000)}")
 
     @property
     def path(self) -> Path:
@@ -211,6 +226,10 @@ class SqliteStateStore(SharedStateStore):
                 self._conn.close()
             except sqlite3.Error as exc:
                 logger.debug("关闭共享状态库失败: %s", exc)
+            try:
+                self._read_conn.close()
+            except sqlite3.Error as exc:
+                logger.debug("关闭共享状态库只读连接失败: %s", exc)
 
     # 内部：在事务里执行一段操作
     def _transaction(self, action):
@@ -241,24 +260,28 @@ class SqliteStateStore(SharedStateStore):
         return expires_at is not None and expires_at <= now
 
     def get(self, namespace: str, key: str) -> Any | None:
-        def _action():
-            now = time.time()
-            row = self._conn.execute(
+        """
+        读取一个值。
+
+        走**只读连接**且不进写事务：原实现为了顺手更新 `touched_at` 而 `BEGIN IMMEDIATE`
+        + `UPDATE` + `COMMIT`，等于「每次读都是一次写 + 一次 fsync」，一个 LLM 回合有
+        4–6 次读，全都在事件循环上串行。`touched_at` 现在只在真正写入时刷新
+        （LRU 淘汰粒度从「读」变成「写」，对容量上限没有实质影响）。
+        """
+        try:
+            row = self._read_conn.execute(
                 "SELECT value, expires_at FROM agent_state WHERE namespace = ? AND key = ?",
                 (namespace, key),
             ).fetchone()
-            if row is None:
-                return None
-            if self._is_expired(row[1], now):
-                self._conn.execute("DELETE FROM agent_state WHERE namespace = ? AND key = ?", (namespace, key))
-                return None
-            self._conn.execute(
-                "UPDATE agent_state SET touched_at = ? WHERE namespace = ? AND key = ?",
-                (now, namespace, key),
-            )
-            return self._decode(row[0])
-
-        return self._transaction(_action)
+        except sqlite3.Error as exc:
+            logger.warning("共享状态库读取失败，本次按未命中处理: %s", exc)
+            return None
+        if row is None:
+            return None
+        # 过期行不在读路径上删除（那会退回写事务）；交给 prune()/后续 set() 覆盖。
+        if self._is_expired(row[1], time.time()):
+            return None
+        return self._decode(row[0])
 
     def set(self, namespace: str, key: str, value: Any, ttl_seconds: float | None = None) -> None:
         now = time.time()

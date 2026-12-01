@@ -146,7 +146,12 @@ import { fetchEventStats } from '@/domain/api/entities'
 import { useDeviceUsageStats } from '@/features/device/device'
 import { useDeviceEventStats } from '@/features/device/device'
 import DeviceChartHeader from './DeviceChartHeader.vue'
-import { DEVICE_CHART_COPY, formatDualMetricTooltip, formatHourlyBucketTooltip } from '@/kernel/chart'
+import {
+  DEVICE_CHART_COPY,
+  MERGE_CHART_OPTION,
+  formatDualMetricTooltip,
+  formatHourlyBucketTooltip,
+} from '@/kernel/chart'
 import {
   deviceChartBase,
   deviceChartGrid,
@@ -342,7 +347,7 @@ async function renderUsageChart() {
       },
     ],
   }
-  usageChart.setOption(option, true)
+  usageChart.setOption(option, MERGE_CHART_OPTION)
   usageChart.resize()
 }
 
@@ -378,7 +383,7 @@ async function renderHourlyChart() {
       },
     ],
   }
-  hourlyChart.setOption(option, true)
+  hourlyChart.setOption(option, MERGE_CHART_OPTION)
   hourlyChart.resize()
 }
 
@@ -431,7 +436,7 @@ async function renderRadarChart() {
       },
     ],
   }
-  radarChart.setOption(option, true)
+  radarChart.setOption(option, MERGE_CHART_OPTION)
   radarChart.resize()
 }
 

@@ -497,7 +497,24 @@ export function deviceChartBase(): EChartsCoreOption {
   return {
     backgroundColor: 'transparent',
     animationDuration: 600,
+    // 数据刷新时的过渡：600ms 的入场动画只应在首次渲染时出现。每次实体 tick 都重播
+    // 整段入场动画看起来像「图表在闪」，而且每次都重新排布整张画布。
+    animationDurationUpdate: 200,
   }
+}
+
+/**
+ * 增量刷新用的 `setOption` 选项。
+ *
+ * 过去一律 `setOption(option, true)`（`notMerge`）：每次数据刷新都把坐标轴、图例、
+ * 系列全部丢弃重建，并重播 600ms 入场动画（实体风暴下 8–20ms/次）。
+ * 这里改成合并 + 只替换 `series`：视觉结果与「整份替换」一致（系列总是整组给出），
+ * 但保留坐标轴/图例实例，走 200ms 的更新过渡而不是入场动画。
+ */
+export const MERGE_CHART_OPTION = {
+  notMerge: false,
+  replaceMerge: ['series'],
+  lazyUpdate: true,
 }
 
 /**
@@ -572,7 +589,16 @@ export default echarts
  * @returns 容器上的既有实例，或新建实例
  */
 export function getOrInitChart(dom: HTMLElement, theme?: string | object | null, opts?: EChartsInitOpts): ECharts {
-  return echarts.getInstanceByDom(dom) ?? echarts.init(dom, theme, opts)
+  const existingChart = echarts.getInstanceByDom(dom)
+  if (existingChart) return existingChart
+  // 图表 backing store 跟 `devicePixelRatio` 平方增长：一块 480×220 的画布在 DPR 2 下
+  // 是 1.7MB，墙屏同时挂 5 张图（通知页）≈ 8MB，且每次动画都要填 4 倍像素。
+  // 这些图表的渲染半径很小，1.5 已经足够，与 2 在视觉上不可分辨。
+  const chartOpts: EChartsInitOpts = {
+    devicePixelRatio: Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 1.5),
+    ...opts,
+  }
+  return echarts.init(dom, theme, chartOpts)
 }
 
 /** 各独立 Hub（安防 / 模式日志 / 生活 / 设备）共用的 ECharts 主题。 */

@@ -2264,6 +2264,16 @@ export function createSpotShadowAtlasController({
     // setEnabled / 预算翻转时 pendingRoot 可能还是 null，但仍要把 HB_FLOOR_* 从材质上摘掉，
     // 否则分层缓冲已关、着色器还在读空 UBO，灯带面光会整场消失。
     lastPreparedRoot: typeof pendingRoot = null,
+    /**
+     * `prepareRoot` 的遍历门：同一个 root 在同一「材质世代」里只需要走一次。
+     *
+     * `prepareMaterial` 本身对已准备的材质是幂等的，但 traverse 本身不便宜：
+     * 灯光渐变（每帧一次 `syncUniforms`）会连续 20–40 帧全树遍历上万节点。
+     * 用 WeakMap 记录「root → 已准备的世代」：渲染根与构建根交替出现也不会退化成
+     * 每帧两次全树遍历。`preparedTreeRevision` 在换树 / 换材质时自增。
+     */
+    preparedRootRevision = new WeakMap<object, number>(),
+    preparedTreeRevision = 0,
     buildTimer: ReturnType<typeof setTimeout> | number = 0,
     revision = 0,
     isBuilding = false,
@@ -2284,7 +2294,15 @@ export function createSpotShadowAtlasController({
     depthScene: { add(child: unknown): void } | null = null,
     depthMesh: DepthCaptureMesh | null = null
   const scratchMatrix = new three.Matrix4(),
-    scratchVector = new three.Vector4()
+    scratchVector = new three.Vector4(),
+    // 逐灯 uniform 的三个复用池（按灯序号取用，避免同一帧内互相别名）。
+    spotMatrixPool: any[] = [],
+    spotRectPool: any[] = [],
+    spotParamPool: any[] = []
+  /** 取复用池里的第 index 个对象，缺则按需创建（池只增不减，容量与灯数同级）。 */
+  function pooledScratch(pool: any[], index: number, create: () => any) {
+    return (pool[index] ??= create())
+  }
   let lightIndex = syncBeforeRender ? createRenderLightIndex() : null,
     lastLightIndexStats = ''
 
@@ -2544,6 +2562,9 @@ export function createSpotShadowAtlasController({
    */
   function prepareRoot(root: any) {
     if (isDisposed || !root) return
+    // 同一 root + 同一材质世代：这次全树遍历可以直接跳过。
+    if (preparedRootRevision.get(root) === preparedTreeRevision) return
+    preparedRootRevision.set(root, preparedTreeRevision)
     lastPreparedRoot = root
     root.traverse((child: any) => {
       if (!child.isMesh) return
@@ -2568,19 +2589,32 @@ export function createSpotShadowAtlasController({
       rectUniforms = uniforms.userSpotShadowRect.value,
       paramUniforms = uniforms.userSpotShadowParams.value
     ;(matrixUniforms.length = 0), (rectUniforms.length = 0), (paramUniforms.length = 0)
+    let activeLightCount = 0
     for (const light of collectActiveLights(syncRoot)) {
       const lightEntry = entryByLightKey.get(spotLightKey(light))
-      matrixUniforms.push(lightEntry?.matrix || new three.Matrix4()),
-        rectUniforms.push(lightEntry?.rect || new three.Vector4()),
-        paramUniforms.push(
-          lightEntry
-            ? new three.Vector4(lightEntry.bias, lightEntry.intensity, 1, lightEntry.normalBias)
-            : new three.Vector4(0, 0, 0, 0),
-        ),
-        isBudgetAvailable && !isFallback && (light.castShadow = false)
+      if (lightEntry)
+        matrixUniforms.push(lightEntry.matrix),
+          rectUniforms.push(lightEntry.rect),
+          paramUniforms.push(
+            // 就地写入复用池：原来每灯每帧 new Matrix4/Vector4×3，灯光渐变时是一串持续分配。
+            pooledScratch(spotParamPool, activeLightCount, () => new three.Vector4()).set(
+              lightEntry.bias,
+              lightEntry.intensity,
+              1,
+              lightEntry.normalBias,
+            ),
+          )
+      else
+        matrixUniforms.push(pooledScratch(spotMatrixPool, activeLightCount, () => new three.Matrix4())),
+          rectUniforms.push(pooledScratch(spotRectPool, activeLightCount, () => new three.Vector4())),
+          paramUniforms.push(pooledScratch(spotParamPool, activeLightCount, () => new three.Vector4()).set(0, 0, 0, 0))
+      activeLightCount++
+      isBudgetAvailable && !isFallback && (light.castShadow = false)
     }
     updateShadowParameters(), (uniforms.userSpotShadowAtlas.value = atlasTarget?.texture || null), setAtlasEnabled(true)
-    const enabledLightCount = paramUniforms.filter((lightParam: any) => lightParam.z > 0.5).length
+    // 计数改单趟累加：`filter()` 每次 sync 都要新建一个数组。
+    let enabledLightCount = 0
+    for (const lightParam of paramUniforms) if (lightParam.z > 0.5) enabledLightCount++
     return ((renderer.domElement.dataset.activeSpotShadows = String(enabledLightCount)), enabledLightCount)
   }
   function syncRenderLights(renderedScene: any, renderedCamera: any) {
@@ -2945,6 +2979,8 @@ export function createSpotShadowAtlasController({
     if (isDisposed || !isBudgetAvailable || isPatchIncompatible) return 0
     if (((pendingRoot = scheduledRoot), isWebglLost)) return ((isDirty = !!scheduledRoot), 0)
     retryFloorLightsIfFallback()
+    // 场景重建 = 材质世代变化：下一次 prepareRoot 必须重新遍历。
+    preparedTreeRevision += 1
     prepareRoot(scheduledRoot)
     for (const scheduledLight of collectShadowLights(scheduledRoot)) scheduledLight.castShadow = false
     return (
@@ -3113,6 +3149,8 @@ export function createSpotShadowAtlasController({
     ;(isEnabled = nextEnabled !== false),
       floorLights.setEnabled(isEnabled && isBudgetAvailable && !isFallback && !isPatchIncompatible),
       directionalShadow.sync(floorLights.enabled),
+      // 开关会整体重写材质的 HB_FLOOR_* 补丁集合：必须重新遍历。
+      (preparedTreeRevision += 1),
       prepareRoot(pendingRoot || lastPreparedRoot),
       setAtlasEnabled(true),
       requestFrame()
@@ -3131,6 +3169,7 @@ export function createSpotShadowAtlasController({
       : ((isBudgetAvailable = nextBudgetAvailable),
         floorLights.setEnabled(isEnabled && isBudgetAvailable && !isFallback && !isPatchIncompatible),
         directionalShadow.sync(floorLights.enabled),
+        (preparedTreeRevision += 1),
         prepareRoot(pendingRoot || lastPreparedRoot),
         nextBudgetAvailable || ((revision += 1), (isDirty = false), clearTimeout(buildTimer), (buildTimer = 0)),
         setAtlasEnabled(true),

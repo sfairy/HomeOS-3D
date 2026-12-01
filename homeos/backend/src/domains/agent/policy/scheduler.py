@@ -56,6 +56,10 @@ from ....platform.core.runtime.background import spawn_background
 
 logger = logging.getLogger("homeos.agent.scheduler")
 
+#: 单条计划任务的执行上限（秒）。与聊天路径的工具超时保持一致：动作里可能调 HA，
+#: 半开连接会把整轮 `tick()` 挂住，后面的任务全部顺延。
+SCHEDULED_TASK_TIMEOUT_S = 30.0
+
 
 def _task_result_ok(result: dict[str, Any]) -> bool:
     """计划任务的动作是否真的生效（判定口径见 ``scheduler_result``）。"""
@@ -393,7 +397,18 @@ class AgentSchedulerService:
                 continue
             self._running.add(task_id)
             try:
-                results.append(await self._execute_task(task))
+                # 每个任务都要有超时：动作走 tools.execute（HA 调用可能半开连接挂住几分钟）。
+                # 没有超时时，`tick()` 会被一条任务永久占住 —— 下一轮的 07:00 场景全部迟到，
+                # 而聊天路径本身是有 15s 上限的，这里必须对齐。
+                results.append(
+                    await asyncio.wait_for(self._execute_task(task), timeout=SCHEDULED_TASK_TIMEOUT_S)
+                )
+            except TimeoutError:
+                logger.warning("计划任务执行超时（%ss），本轮跳过: %s", SCHEDULED_TASK_TIMEOUT_S, task_id)
+                results.append({"id": task_id, "ok": False, "error": "timeout"})
+            except Exception as exc:  # 单条任务失败不能拖垮整轮调度
+                logger.warning("计划任务执行失败: %s (%s)", task_id, exc)
+                results.append({"id": task_id, "ok": False, "error": str(exc)})
             finally:
                 self._running.discard(task_id)
         return results

@@ -5,16 +5,22 @@
   background-position: center;
   filter: blur(48px) saturate(1.25);
   opacity: 0.42;
+  /*
+   * 缩放**不做过渡**：`filter: blur()` 的栅格化结果依赖图层自身的 transform，
+   * 只要 transform 在变，浏览器就要按 48px 半径重算整个 ~2.2 视口面积的模糊
+   * （平板 GPU 上 20–40ms/帧），1.4s 的进入动画会整段掉帧。
+   * 这里保留固定缩放（视觉尺寸不变），只过渡 opacity —— 模糊只需栅格化一次。
+   */
   transform: scale(1.08);
-  transition:
-    opacity 1s ease,
-    transform 1.4s ease;
+  transition: opacity 1s ease;
   pointer-events: none;
 }
 
 .media-modal__bg-art--live {
   opacity: 0.55;
-  transform: scale(1.12);
+  /* `--live` 过去把缩放从 1.08 过渡到 1.12（1.4s）：观感上只是背景「再放大一点」，
+     但全程都在重算 48px 模糊。这里保留固定缩放，仅提升不透明度 ——
+     模糊图层只栅格化一次，静止画面与原来一致。 */
 }
 
 .media-modal {

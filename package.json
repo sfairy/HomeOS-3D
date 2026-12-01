@@ -35,6 +35,7 @@
     "check:selftests": "node ops/lib/py.mjs ops/checks/run_selftests.py",
     "check:acceptance": "node ops/lib/py.mjs ops/checks/live/acceptance_probe.py",
     "check:dist-assets": "node ops/scripts/minify-dist-assets.mjs --check && node ops/scripts/precompress-static.mjs --check",
+    "check:dist-budget": "node ops/checks/frontend/dist-budget.mjs --check",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",

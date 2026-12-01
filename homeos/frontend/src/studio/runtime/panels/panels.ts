@@ -908,6 +908,14 @@ export function createDisplayExtraPanel({ element: hostElement }: { element: any
   const statusElement = ownerDocument.createElement('p')
   const rowsElement = domElement(ownerDocument, 'dl', 'i3d-extra-display-rows')
   hostElement.replaceChildren(statusElement, rowsElement)
+  /**
+   * 上一帧的行签名。
+   *
+   * 属性面板每次状态帧都会重来一遍：`replaceChildren()` + 20 个属性各建 dt/dd，
+   * 20 属性 = 每帧 40 个新节点 + 若干次 `JSON.stringify`。绝大多数状态帧并不改变这些
+   * 行（信号强度、电量这类才会），因此签名不变时直接跳过整段 DOM 重建。
+   */
+  let lastRowsSignature: string | null = null
 
   return {
     root: hostElement,
@@ -938,16 +946,24 @@ export function createDisplayExtraPanel({ element: hostElement }: { element: any
         }
       }
 
-      rowsElement.replaceChildren()
-      for (const [label, value] of displayExtraRows(String(item?.entityId), liveState)) {
-        const term = ownerDocument.createElement('dt')
-        const detail = ownerDocument.createElement('dd')
-        term.textContent = label
-        detail.textContent = value
-        rowsElement.append(term, detail)
+      const displayRows = displayExtraRows(String(item?.entityId), liveState)
+      // 行内容没变就不重建 DOM（换实体时 entityId 进签名，保证串台）。
+      const rowsSignature =
+        String(item?.entityId) + '\u0000' + displayRows.map(([label, value]) => label + '\u0001' + value).join('\u0002')
+      if (rowsSignature !== lastRowsSignature) {
+        lastRowsSignature = rowsSignature
+        rowsElement.replaceChildren()
+        for (const [label, value] of displayRows) {
+          const term = ownerDocument.createElement('dt')
+          const detail = ownerDocument.createElement('dd')
+          term.textContent = label
+          detail.textContent = value
+          rowsElement.append(term, detail)
+        }
       }
     },
     dispose() {
+      lastRowsSignature = null
       hostElement.replaceChildren()
     },
   }

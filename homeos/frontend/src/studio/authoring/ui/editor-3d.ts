@@ -1405,24 +1405,35 @@ function applyOverlayLabels(
   labels: EditorLabelAnchor[],
   placements: EditorLabelPlacement[],
   orbit: { x: number; y: number; label: string } | null,
+  /** 复用上一帧的偏移表（调用方持有）：原地清空重填，避免每帧新建 Map 与 N 个对象。 */
+  offsets = new Map<string, { x: number; y: number }>(),
 ): Map<string, { x: number; y: number }> {
-  const byId = new Map(placements.map((placement) => [placement.id, placement]))
-  const heightPlacement = byId.get('height')
+  // 不做 `new Map(placements.map(...))`：这里只需要按已知 id 取两个条目，
+  // 单趟扫描即可，省掉一个 Map + N 个元组数组。
+  let heightPlacement: EditorLabelPlacement | undefined
+  let orbitPlacement: EditorLabelPlacement | undefined
+  for (const placement of placements) {
+    if (placement.id === 'height') heightPlacement = placement
+    else if (placement.id === 'orbit') orbitPlacement = placement
+  }
   dom.heightValue.hidden = !heightPlacement
   if (heightPlacement) placeHandle(dom.heightValue, heightPlacement.x, heightPlacement.y)
-  const orbitPlacement = byId.get('orbit')
   dom.orbitCaption.hidden = !orbitPlacement || !orbit
   if (orbitPlacement && orbit) {
     placeHandle(dom.orbitCaption, orbitPlacement.x, orbitPlacement.y)
     dom.orbitCaption.textContent = orbit.label
   }
   // 记录「相对锚点」的偏移，下一帧优先保持不动，避免拖动时左右横跳。
-  const anchorById = new Map(labels.map((label) => [label.id, label.anchor]))
-  const offsets = new Map<string, { x: number; y: number }>()
-  for (const placement of placements) {
-    const anchor = anchorById.get(placement.id)
-    if (!anchor) continue
-    offsets.set(placement.id, { x: placement.x - anchor.x, y: placement.y - anchor.y })
+  // 标签与排版结果同序（layoutEditorLabels 每个 label 产出一个 placement），按下标配对。
+  offsets.clear()
+  const pairCount = Math.min(labels.length, placements.length)
+  for (let pairIndex = 0; pairIndex < pairCount; pairIndex++) {
+    const label = labels[pairIndex],
+      placement = placements[pairIndex]
+    if (label.id !== placement.id) continue
+    const offset = offsets.get(label.id)
+    if (offset) (offset.x = placement.x - label.anchor.x), (offset.y = placement.y - label.anchor.y)
+    else offsets.set(label.id, { x: placement.x - label.anchor.x, y: placement.y - label.anchor.y })
   }
   return offsets
 }
@@ -1480,7 +1491,7 @@ function renderOverlay(
     obstacles,
     previous: state.previous,
   })
-  state.previous = applyOverlayLabels(dom, labels, placements, orbit)
+  state.previous = applyOverlayLabels(dom, labels, placements, orbit, state.previous)
 }
 
 interface OverlayHandlers {

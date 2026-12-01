@@ -915,6 +915,23 @@ html[data-perf="medium"] {
 }
 
 /**
+ * 中档的玻璃模糊降级。
+ *
+ * `.hos-glass-shell` 用的是 `blur(80px)`：一块全宽面板在弹窗/图表动画期间会不断
+ * 从帧缓冲重读并重算模糊。中档只保留 24px（远看几乎一致），低档已整体关闭模糊。
+ * 这一条必须写在全局表里：玻璃面板由 `Teleport to="body"` 渲染，不继承 `.app-shell`。
+ */
+.perf-medium .hos-glass-shell,
+html[data-perf="medium"] .hos-glass-shell,
+.perf-medium .popup-shell,
+html[data-perf="medium"] .popup-shell,
+.perf-medium .hos-modal-panel,
+html[data-perf="medium"] .hos-modal-panel {
+  -webkit-backdrop-filter: blur(24px) !important;
+  backdrop-filter: blur(24px) !important;
+}
+
+/**
  * .perf-low —— 低功耗模式
  * 提高卡片背景透明度 + 关闭 GPU 密集效果：
  * - 所有阴影、文字阴影
@@ -954,6 +971,27 @@ html[data-perf="low"] .animate-scale-in,
 html[data-perf="low"] .animate-afh-in {
   animation: none !important;
   opacity: 1 !important;
+}
+
+/**
+ * 低档：关掉常驻的装饰性循环动画。
+ *
+ * 上面那批 `.animate-*` 只覆盖入场动画；仓库里还有近百处 `animation: … infinite`
+ * 是**永久**在跑的（时钟秒脉冲、媒体呼吸、地震波纹…），在墙屏 24/7 上等于持续占用
+ * 合成线程。这些都不承载信息，低档可以安全地停掉（状态由文字/颜色表达）。
+ */
+.perf-low .i3d-marker-icon,
+html[data-perf="low"] .i3d-marker-icon {
+  animation: none !important;
+}
+
+.perf-low .earthquake-wave,
+html[data-perf="low"] .earthquake-wave,
+.perf-low .media-modal__bg-glow,
+html[data-perf="low"] .media-modal__bg-glow,
+.perf-low .presence-pulse,
+html[data-perf="low"] .presence-pulse {
+  animation: none !important;
 }
 
 /* ==========================================================================

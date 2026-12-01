@@ -169,11 +169,12 @@ export function setShadowFreeze(runtime: StudioAppRuntime, isFrozen = true) {
       preserveLightCache: true,
     }),
     runtime.appCtx.isShadowFrozen
-      ? (runtime.appCtx.compiledShaderCache?.clear(),
+      ? // 冻结/交互帧：只作废快照（保留画布与 DOM），别再每帧销毁重建 <canvas>。
+        (runtime.appCtx.compiledShaderCache?.invalidate?.(),
         runtime.appCtx.shadowAtlasCanvas.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera))
       : runtime.isEffectCacheReady() &&
           (runtime.shouldForceEffectFrame || (runtime.appCtx.isBackgroundMoving && !!runtime.effectCache.stats.bytes))
-        ? (runtime.appCtx.compiledShaderCache?.clear(),
+        ? (runtime.appCtx.compiledShaderCache?.invalidate?.(),
           runtime.effectCache.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera, {
             enabled:
               runtime.appCtx.isBackgroundMoving &&

@@ -27,6 +27,7 @@ import { setPollTickMs } from '@/kernel/core/poll-scheduler'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import {
   dispatchStateListener,
+  evictOldestBroadListener,
   getStateListenerCount,
   getStateListenerStats,
   isStaleState,
@@ -912,15 +913,30 @@ export function createEntitySubscriptionHelpers(deps: EntitySubscriptionDeps) {
     }
     if (count >= limit) {
       const now = Date.now()
-      if (now - listenerLimitWarnAt > 30_000) {
-        listenerLimitWarnAt = now
-        const stats = getStateListenerStats()
-        deps.logger.warn(
-          `[entities] 状态监听器已达上限 ${count}/${limit}(全局 ${stats.global} · 索引 ${stats.indexed}).` +
-            '若已在高级参数提高 maxListeners,请保存后刷新页面;并确保组件 unmounted 时 unsubscribe().',
-        )
+      // 先尝试 LRU 淘汰一个「宽订阅」旧监听器：上限多半是被漏退订的旧组件占满，
+      // 淘汰最新的那个（旧行为）会让刚挂载的组件静默失效。
+      if (evictOldestBroadListener()) {
+        deps.perfStats.listenerCount = getStateListenerCount()
+        if (now - listenerLimitWarnAt > 30_000) {
+          listenerLimitWarnAt = now
+          const stats = getStateListenerStats()
+          deps.logger.warn(
+            `[entities] 状态监听器达上限 ${count}/${limit}，已淘汰最老的宽订阅监听器（现 ${deps.perfStats.listenerCount} 个；全局 ${stats.global} · 索引 ${stats.indexed}）。` +
+              '若频繁出现，请检查未退订的组件或提高 maxListeners。',
+          )
+        }
+      } else {
+        const nowWarn = Date.now()
+        if (nowWarn - listenerLimitWarnAt > 30_000) {
+          listenerLimitWarnAt = nowWarn
+          const stats = getStateListenerStats()
+          deps.logger.warn(
+            `[entities] 状态监听器已达上限 ${count}/${limit}(全局 ${stats.global} · 索引 ${stats.indexed}).` +
+              '若已在高级参数提高 maxListeners,请保存后刷新页面;并确保组件 unmounted 时 unsubscribe().',
+          )
+        }
+        return () => {}
       }
-      return () => {}
     }
     const unsub = registerStateListener(fn, options)
     deps.perfStats.listenerCount = getStateListenerCount()

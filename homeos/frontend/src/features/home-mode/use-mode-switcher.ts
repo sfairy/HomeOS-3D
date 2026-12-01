@@ -1,5 +1,5 @@
 /* ── 原 useHomeModeSwitcher.ts 的实现 ── */
-import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { Home } from '@lucide/vue'
 import { useHomeModes } from '@/features/home-mode/use-home-modes'
 import { useAuthStore } from '../../domain/auth-store'
@@ -13,7 +13,7 @@ import { loadPresenceHome as fetchPresenceHomeData } from '@/domain/presence/loa
 import { formatPresenceBadgeSummary, isPresenceConfigured } from '@/domain/presence/display'
 import { systemConfigRef } from '@/domain/layout/use-system-config'
 import { hapticAlert } from '@/kernel/ui/haptics'
-import { schedulePoll } from '@/kernel/core/poll-scheduler'
+import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
 import { logger } from '@/kernel/core/logger'
 
 const MEMBER_TONES = ['cyan', 'violet', 'emerald', 'amber', 'rose'] as const
@@ -117,8 +117,6 @@ export function useHomeModeSwitcher() {
     fitContent: true,
   })
   const presenceLoaded = ref(false)
-  // 在场状态轮询任务取消函数（注册到全局调度器）
-  let presencePollCancel: (() => void) | null = null
 
   const { modes, activeMode, activeModes, loading, acting, activeLoadError, activate, deactivate, restorePending } =
     useHomeModes()
@@ -185,25 +183,6 @@ export function useHomeModeSwitcher() {
     if (!auth.isAuthenticated) return
     presenceHome.value = await fetchPresenceHomeData()
     presenceLoaded.value = true
-  }
-
-  function startPresencePoll() {
-    stopPresencePoll()
-    // 经全局调度器轮询：页面隐藏时自动暂停，恢复可见时立即刷新
-    presencePollCancel = schedulePoll(
-      'home-mode:presence',
-      () => {
-        void loadPresenceHome()
-      },
-      30_000,
-    )
-  }
-
-  function stopPresencePoll() {
-    if (presencePollCancel) {
-      presencePollCancel()
-      presencePollCancel = null
-    }
   }
 
   function remainingNames(others: Array<{ name?: string }>): string {
@@ -373,8 +352,15 @@ export function useHomeModeSwitcher() {
     // 这里再拉一遍等于每次挂载双倍请求，且两个响应乱序时旧响应会覆盖新状态。
     loadPresenceHome()
     loadModeContext()
-    startPresencePoll()
   })
+  // 在场轮询绑定「路由活跃态」：`<KeepAlive>` 切走后停，回来重新注册。
+  useActivationScopedPoll(
+    'home-mode:presence',
+    () => {
+      void loadPresenceHome()
+    },
+    30_000,
+  )
 
   watch(
     () => auth.isAuthenticated,
@@ -385,8 +371,6 @@ export function useHomeModeSwitcher() {
       }
     },
   )
-
-  onUnmounted(stopPresencePoll)
 
   return {
     rootRef,

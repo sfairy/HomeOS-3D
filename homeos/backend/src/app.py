@@ -37,6 +37,7 @@ from .platform.core.http.fast_json import OrjsonResponse, install_fast_json_enco
 from .platform.core.http.proxy_env import repair_no_proxy_env
 from .platform.core.http.socketio_transport import guard_socketio_transport
 from .platform.core.runtime.observability import decide_metrics_access, format_homeos_prometheus_metrics
+from .platform.security.auth_context import cached_signed_in
 from .platform.security.client_address import client_ip_from_request
 
 #: 应用模块（含路由/领域包）导入耗时；容器路径 uvicorn --factory 没有入口计时，
@@ -148,6 +149,21 @@ def _register_probe_routes(app: FastAPI, app_settings: Settings, version: str) -
         )
 
 
+async def _authorize_static_asset(request: Request) -> bool:
+    """
+    静态资源的授权判定（最外层门禁每次请求都会走）。
+
+    先在内联（同步）路径上查 2s TTL 缓存：命中就直接放行，**不进线程池**。
+    3D 舞台一次要拉上百个 chunk + 模型 + 图标，逐个 `asyncio.to_thread` 会把
+    默认执行器的线程占满（每个约 38µs 切换 + 队列等待），连带拖延 FileResponse 自己的
+    线程。只有缓存未命中时才回落到带 DB 查询的 `signed_in`。
+    """
+    token = request.cookies.get(request.app.state.settings.cookie_name, "")
+    if token and cached_signed_in(token):
+        return True
+    return await asyncio.to_thread(signed_in, request)
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     # 限流桶/会话状态都在进程内：多 worker 会静默放大配额，启动即拒绝。
     assert_single_process("HomeOS 后端")
@@ -204,7 +220,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     install_studio_shell(
         app,
         app_settings,
-        is_authorized=lambda request: asyncio.to_thread(signed_in, request),
+        is_authorized=_authorize_static_asset,
     )
 
     return app

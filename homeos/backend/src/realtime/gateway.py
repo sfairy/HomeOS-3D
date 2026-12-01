@@ -1287,6 +1287,11 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             logger=False,
             engineio_logger=False,
             max_http_buffer_size=resolve_ws_max_buffer_bytes(),
+            # 心跳必须显式给值：engineio 默认 25s/20s，一块断电/断网的墙屏会先「在线」
+            # 最多约 45 秒，期间照收广播帧、照占一个订阅队列。20/10 把僵尸连接收敛到
+            # ~30s，对正常网络抖动仍然宽松（一次丢包不会误判断线）。
+            ping_interval=20,
+            ping_timeout=10,
         )
         self.connected: set[str] = set()
         #: 已收到全量基线的 sid。未就绪前不参与 ``state_changed_batch`` 广播：
@@ -1742,10 +1747,14 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
             return
         room = self._next_batch_room()
         joined: list[str] = []
+        # 直调 manager 的同步原语：`sio.enter_room/leave_room` 是协程，且内部每次都会
+        # 走一遍 logger.info（server logger 关掉了，但调用开销仍在）。60 批/s × 10 客户端
+        # × 2 ≈ 1200 次房间变更/s，纯记账就能吃掉几毫秒。这里只做房间集合的增删。
+        manager = self.sio.manager
         try:
             for sid in ready:
                 try:
-                    await self.sio.enter_room(sid, room)
+                    manager.basic_enter_room(sid, "/", room)
                 except (KeyError, ValueError):  # fmt: skip
                     # 期间断开的连接：跳过即可，不能让整桶推送失败。
                     continue
@@ -1755,7 +1764,7 @@ class RealtimeGateway(BroadcastMixin, ConnectionLifecycleMixin, SubscriptionInde
         finally:
             for sid in joined:
                 try:
-                    await self.sio.leave_room(sid, room)
+                    manager.basic_leave_room(sid, "/", room)
                 except (KeyError, ValueError):  # fmt: skip
                     continue
 

@@ -7786,6 +7786,10 @@ export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any)
     isPopupMode = deps.editorCtx.editorMode === 'popup'
   ;(deps.showPopupEditorButtonElement.hidden = isPopupMode),
     (deps.pageNewButtonElement.hidden = !isPopupMode),
+    // 离开仪表盘预览必须销毁预览渲染器：它自带 30s 历史轮询、一条 `/ws/runtime`
+    // 连接和一份独立 DOM（还持有实体表）。不销毁的话，切回页面画布后这份实例会一直
+    // 活着，同时再开第二个渲染器时就会出现两条重复订阅。
+    isDashboardMode || destroyDashboardPreviewRenderer(deps),
     deps.navigatorContentElement.classList.toggle('popup-mode', isPopupMode),
     deps.showPageEditorElement.classList.toggle('active', !isPopupMode),
     deps.showPageEditorElement.setAttribute('aria-selected', String(!isPopupMode)),
@@ -8725,6 +8729,15 @@ export function readRecoverySnapshot(deps: WorkspaceHistoryDeps, snapshotProject
   }
 }
 
+/**
+ * 恢复快照里保留的历史条数。
+ *
+ * 完整历史是最多 50+50 **整份文档**：44KB 的仪表盘实测序列化 2.19MB / 4.5ms，
+ * 150KB 就冲到 7–10MB 并触发配额失败（代码里原本就有降级分支，说明这是预期内的）。
+ * 恢复快照的用途是「刷新后能接着改」，只需要最近几步，取最近 5 条即可把体积降一个数量级。
+ */
+const RECOVERY_HISTORY_KEEP = 5
+
 export function scheduleRecoverySnapshot(deps: WorkspaceHistoryDeps) {
   if (!deps.editorCtx.activeProject || !deps.editorCtx.hasUnsavedChanges) return
   const recoveryFailureNotifiedProjectId = {
@@ -8737,8 +8750,8 @@ export function scheduleRecoverySnapshot(deps: WorkspaceHistoryDeps) {
     selectedPath: deps.pageSelectElement.value,
     selectedComponentId: deps.editorCtx.selectedComponentId,
     selectedComponentIds: [...deps.editorCtx.selectedComponentIdsSet],
-    undo: [...deps.historyState.undo],
-    redo: [...deps.historyState.redo],
+    undo: deps.historyState.undo.slice(-RECOVERY_HISTORY_KEEP),
+    redo: deps.historyState.redo.slice(-RECOVERY_HISTORY_KEEP),
     savedAt: new Date().toISOString(),
   }
   deps.recoveryWriter.schedule(recoveryFailureNotifiedProjectId)
@@ -8816,6 +8829,8 @@ export function refreshDirtyState(deps: WorkspaceHistoryDeps, keepRecovery: any,
 export function historyEntries(deps: WorkspaceHistoryDeps) {
   return {
     kind: 'edit',
+    // 条目必须带归属项目：否则 A→B 切项目后按 Ctrl-Z 会把 A 的文档写进 B。
+    projectId: deps.editorCtx.activeProject?.projectId ?? null,
     document: clone2(deps.editorCtx.activeProject.document),
     selectedPath: deps.pageSelectElement.value,
     selectedComponentId: deps.editorCtx.selectedComponentId,
@@ -8884,6 +8899,9 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
     deps.loadNavigationIconOptions(deps.projectSelectElement),
     deps.renderEditorWorkspace(pruneCandidate),
     rememberEditorProject2(prunedEntry),
+    // 换项目必须换历史：条目里的 document 属于上一个项目，留着就是跨项目撤销。
+    // 同项目重载（如「加载远端」丢弃本地修改）也一并清空 —— 那份历史指向的是被丢弃的版本。
+    resetHistoryState(deps),
     deps.editorCtx.recoverySnapshot &&
       !deps.editorCtx.isAreEntitiesLoaded &&
       (await deps.ensureEntitiesLoaded().catch(() => {})),
@@ -9265,6 +9283,15 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
     oppositeNow().push(pop)
   }
   if (pop) {
+    // 归属校验：历史条目只在它自己的项目里有效。之前 undo/redo 数组在切项目时
+    // 从不重置（`resetHistoryState` 没有调用点），A 项目的历史会被应用进 B 项目，
+    // 表现为「撤销一下，页面变成另一个项目的」—— 数据损坏，不只是性能问题。
+    const poppedProjectId = pop.projectId ?? null
+    if (poppedProjectId && poppedProjectId !== deps.editorCtx.activeProject?.projectId) {
+      // 丢弃不属于当前项目的条目，并清掉整份历史，避免后面的条目继续串项目。
+      resetHistoryState(deps)
+      return
+    }
     ;(deps.historyState.busy = true),
       deps.syncHistoryButtons(),
       deps.panelFrameBaselineByComponentId.clear(),

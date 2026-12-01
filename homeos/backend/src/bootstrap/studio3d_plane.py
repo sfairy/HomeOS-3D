@@ -15,6 +15,7 @@ homeos 原有的 2D 画布业务消费者仍按其既有接口工作；其与 3D
 
 from __future__ import annotations
 
+import asyncio
 from typing import Any
 
 from fastapi import FastAPI
@@ -75,7 +76,9 @@ async def install(
     # 装饰模型库（「自定义」）：目录 + JSON 索引 + 一把写锁。
     # 启动自愈：清临时文件、摘掉「索引有但文件丢了」的条目、补登记「文件有但索引没记」的。
     app.state.studio_models = ModelLibrary(settings.studio3d_models_dir)
-    recovery = app.state.studio_models.recover()
+    # 目录扫描 + JSON 索引对账是**同步**文件 IO：模型多时（数百个 GLB）要几十到几百毫秒。
+    # 这是启动路径上的事件循环，直接跑会把所有并发请求（含 /health）一起卡住。
+    recovery = await asyncio.to_thread(app.state.studio_models.recover)
     if any(recovery.values()):
         app.state.global_log.append(
             "warning",

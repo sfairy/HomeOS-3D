@@ -1,5 +1,6 @@
 /** 性能基线采样模块（诊断面板 / 手动导出）。 */
 import { getPollSchedulerStats, schedulePoll } from '@/kernel/core/poll-scheduler'
+import { getRenderCounters, resetRenderCounters } from '@/kernel/perf/render-counters'
 
 /** 性能基线采样数据结构。各字段为采样窗口内累计 / 缓存的指标值。 */
 interface PerfBaselineSamples {
@@ -85,6 +86,7 @@ export function startPerfBaselineSampling() {
   samples.recordedAt = new Date().toISOString()
   lastDerivedRebuilds = 0
   lastWsBatchCount = 0
+  resetRenderCounters()
 
   // 堆内存采样经全局调度器每秒采集（诊断采样需连续数据，页面隐藏时不中断，visibilityAware:false）
   sampleCancel = schedulePoll(
@@ -151,6 +153,9 @@ export function getPerfBaselineSnapshot() {
     derivedRebuildsDelta: samples.derivedRebuilds,
     wsBatchCountDelta: samples.wsBatchCount,
     listenerCountMax: samples.listenerCountMax,
+    // 渲染 / 状态下发的常驻计数：让「marker 全量重写」「整表克隆」这类回退有数字可比，
+    // 而不是只能靠 ?render-stats-test 在开发机上肉眼看。
+    render: getRenderCounters(),
     pollScheduler: poll,
   }
 }

@@ -216,7 +216,7 @@ import { displayEventState } from '../../domain/events-display'
 import { displayEntityStateLabel } from '@/kernel/index'
 import { formatDetailedDateTimeOrDash } from '@/kernel/format'
 import DeviceChartHeader from './DeviceChartHeader.vue'
-import { DEVICE_CHART_COPY } from '@/kernel/chart'
+import { DEVICE_CHART_COPY, MERGE_CHART_OPTION } from '@/kernel/chart'
 import { deviceChartBase, deviceChartTooltip, DEVICE_CHART_COLORS, chartVerticalGradient } from '@/kernel/chart'
 import { configEpoch, getEventLogConfig } from '@/kernel/config/frontend-config'
 
@@ -479,7 +479,7 @@ async function renderChart() {
     ],
   }
 
-  chartInstance.setOption(option, true)
+  chartInstance.setOption(option, MERGE_CHART_OPTION)
   chartInstance.resize()
 }
 

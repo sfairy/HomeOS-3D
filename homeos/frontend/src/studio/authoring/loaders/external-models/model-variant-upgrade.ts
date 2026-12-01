@@ -64,12 +64,42 @@ export async function upgradeExternalModelToFull(
     })
     const nextTemplate = deps.applyLoadedTemplate(modelItemType, { ...(fullLoad as object), loadedVariant: 'full' })
     if (!nextTemplate) return false
-    previousTemplate && previousTemplate !== nextTemplate && deps.releaseModelAsset(previousTemplate)
+    previousTemplate &&
+      previousTemplate !== nextTemplate &&
+      // **不能立刻释放**：`applyLoadedTemplate` 只是 `requestRender({force:true})`，
+      // 场景里的克隆还引用着旧模板的 geometry/material/texture，直接 dispose 会让它们
+      // 每帧重新上传（1024² 约 5MB），重建跑完之前画面还可能闪一下。延迟两帧再回收。
+      retireTemplate(deps, previousTemplate)
     deps.preparedVariantByItemType.set(modelItemType, 'full')
     return true
   } catch {
     return false
   }
+}
+
+/** 待回收的旧模板：等重建把场景里的克隆换掉后再 dispose。 */
+const retiredTemplates: unknown[] = []
+let retireFlushPending = false
+
+function retireTemplate(deps: ModelVariantUpgradeDeps, template: unknown) {
+  retiredTemplates.push(template)
+  if (retireFlushPending) return
+  retireFlushPending = true
+  const flushRetiredTemplates = () => {
+    retireFlushPending = false
+    const pendingTemplates = retiredTemplates.splice(0)
+    for (const pendingTemplate of pendingTemplates) {
+      try {
+        deps.releaseModelAsset(pendingTemplate)
+      } catch {
+        // 上下文丢失时 dispose 可能抛：单个失败不影响其余回收。
+      }
+    }
+  }
+  // 两帧窗口：重建请求本身由 rAF 驱动，第一帧完成替换，第二帧回收才安全。
+  if (typeof requestAnimationFrame == 'function')
+    requestAnimationFrame(() => requestAnimationFrame(flushRetiredTemplates))
+  else setTimeout(flushRetiredTemplates, 32)
 }
 
 /** 收集近场 / 聚焦候选类型（已是 full 的跳过）。 */

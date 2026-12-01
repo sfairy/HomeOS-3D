@@ -33,7 +33,9 @@ def authenticated_short_lived_user(request: Request, response: Response) -> User
     """
     with request.app.state.database.session_factory() as database:
         user = authenticated_user(request, response, database)
-        database.expunge(user)
+        # 命中会话实体缓存时 user 已游离，再 expunge 会抛 InvalidRequestError。
+        if user in database:
+            database.expunge(user)
         return user
 
 
@@ -135,7 +137,10 @@ def authenticated_short_lived_viewer(request: Request, response: Response) -> Vi
     "返回已脱离会话的身份数据，以释放身份验证持有的数据库连接。"
     with request.app.state.database.session_factory() as database:
         viewer = authenticated_viewer(request, response, database)
-        database.expunge(viewer.user)
+        # 命中会话实体缓存时 `user` 已经是游离对象：对不在本会话里的实例再 expunge
+        # 会抛 InvalidRequestError。先判断归属再脱离。
+        if viewer.user in database:
+            database.expunge(viewer.user)
         return viewer
 
 

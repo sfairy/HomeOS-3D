@@ -103,6 +103,7 @@ import { createEffectCache as createEffectCache2 } from './app-resources'
 import { createPreviewResourceHandoff as createPreviewResourceHandoff2 } from './app-resources'
 import { createContextResourceTracker } from './app-resources'
 import { createRenderInfoSnapshot, syncRenderInfoDataset } from './render-kit/render-info'
+import { countRendererStats } from '@/kernel/perf/render-counters'
 import { createMotionBuffer as createMotionBuffer2 } from './scene/motion-buffer'
 import { createBackgroundCache as createBackgroundCache2 } from './scene/background-cache'
 import { installLightingShaderFailsafe, restoreLightingShaderChecksIfReady } from './lights/lighting'
@@ -4939,7 +4940,11 @@ export function assessRenderBudget(runtime: StudioAppRuntime) {
       rendererCanvas?.width && rendererCanvas?.height
         ? rendererCanvas.width * rendererCanvas.height
         : Math.max(window.innerWidth * window.innerHeight * 0.32, 120000)
-  return {
+  // 与 `collectActiveLightEntries` 用同一个数组实例做键：一帧内 2–4 次调用只会真正算一次。
+  // 过去每次都要 `map()` 出 N 个临时灯对象再喂给代价模型。
+  if (renderBudgetCache.lights === bf2 && renderBudgetCache.previewPixels === previewPixelCount)
+    return renderBudgetCache.result
+  const result = {
     count: bf2.length,
     cost: adaptiveLightRenderCost2(
       bf2.map((lightEntry: any) => ({
@@ -4955,7 +4960,18 @@ export function assessRenderBudget(runtime: StudioAppRuntime) {
       previewPixels: previewPixelCount,
     }),
   }
+  ;(renderBudgetCache.lights = bf2),
+    (renderBudgetCache.previewPixels = previewPixelCount),
+    (renderBudgetCache.result = result)
+  return result
 }
+
+/** `assessRenderBudget` 的单槽缓存（同一批灯对象 + 同一画布像素数即视为同一次评估）。 */
+const renderBudgetCache: {
+  lights: any[] | null
+  previewPixels: number
+  result: { count: number; cost: number; budget: number }
+} = { lights: null, previewPixels: -1, result: { count: 0, cost: 0, budget: 0 } }
 
 export function canRenderScene(runtime: StudioAppRuntime) {
   if (runtime.isEmbeddedStage)
@@ -5032,7 +5048,11 @@ export function recordFrameTime(runtime: StudioAppRuntime, frameTimestamp = perf
   }
   ;(runtime.appCtx.samplingWindowStartMs = frameTimestamp),
     !(runtime.appCtx.frameDurationSamples.length < 24) &&
-      (runtime.resetFrameSamples(), runtime.appCtx.frameDurationSamples.splice(0, 12))
+      // 丢弃最旧的 12 个样本：`copyWithin` + 截断与 `splice(0, 12)` 等价，
+      // 但不产生返回数组、也不逐个搬移。
+      (runtime.resetFrameSamples(),
+      runtime.appCtx.frameDurationSamples.copyWithin(0, 12),
+      (runtime.appCtx.frameDurationSamples.length -= 12))
 }
 
 export function getPreviewSyncMode(runtime: StudioAppRuntime) {
@@ -6124,6 +6144,13 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         recordRenderTiming(frameStepTimestamp, motionMeasureMs, Kt3),
         isPerformanceDiagnostics && renderWakeValue === Infinity && publishRenderStats(frameStepTimestamp, true)
       const render = appCtx.threeRenderer.info.render
+      // 常驻计数：draw call 与 GPU 对象数（一次属性读，无分配）。让批次 3 的批合并
+      // 与「楼层复用」有可断言的数字，而不是只在 ?render-stats-test 下可见。
+      countRendererStats(
+        render.calls,
+        appCtx.threeRenderer.info.memory.geometries,
+        appCtx.threeRenderer.info.memory.textures,
+      )
       if (
         (syncRenderInfoDataset(appCtx.threeRenderer.domElement.dataset, render, lastRenderInfo),
         isEmbeddedStage && (isPerformanceDiagnostics || isRenderStatsTest))
@@ -6140,7 +6167,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         updateRenderStatsHud(),
         recordFrameTime(),
         (appCtx.isLightCachePending = true),
-        isEmbeddedStage && appCtx.threeRenderer.domElement.dispatchEvent(new Event('hb-i3d-camera-frame')),
+        isEmbeddedStage && appCtx.threeRenderer.domElement.dispatchEvent(cameraFrameEvent),
         renderWakeValue
       )
     }
@@ -6344,7 +6371,12 @@ export function resizeStudioRenderer(
     viewportWidth = Math.max(shouldPreserveCanvasSize && size ? size.x : previewStageElement.clientWidth, 1),
     viewportHeight = Math.max(shouldPreserveCanvasSize && size ? size.y : previewStageElement.clientHeight, 1),
     isViewportSizeUnchanged = size?.x === viewportWidth && size?.y === viewportHeight,
-    join3 = runtime.isEmbeddedStage ? runtime.appCtx.threeCamera.projectionMatrix.elements.join(',') : ''
+    // 投影矩阵快照：过去用 `elements.join(',')` 生成 16 个浮点的字符串再比较，
+    // 每次 resize 都要分配两次字符串（比较前后各一次）。改用定长缓冲逐元素比较。
+    // 非嵌入模式保持原语义（旧实现里 `join3` 恒为空串 ⇒ 恒判为「变了」）。
+    projectionElementsSnapshot = runtime.isEmbeddedStage
+      ? embedProjectionScratch.set(runtime.appCtx.threeCamera.projectionMatrix.elements)
+      : null
   isViewportSizeUnchanged || runtime.appCtx.threeRenderer.setSize(viewportWidth, viewportHeight, false),
     (runtime.appCtx.threeCamera.userData.viewportAspect = viewportWidth / viewportHeight),
     runtime.appCtx.threeCamera.isOrthographicCamera
@@ -6354,8 +6386,38 @@ export function resizeStudioRenderer(
         )
       : ((runtime.appCtx.threeCamera.aspect = runtime.appCtx.threeCamera.userData.viewportAspect),
         runtime.applyCameraFocalLength()),
-    (!isViewportSizeUnchanged || join3 !== runtime.appCtx.threeCamera.projectionMatrix.elements.join(',')) &&
+    (!isViewportSizeUnchanged ||
+      !projectionElementsSnapshot ||
+      !projectionMatrixEquals(projectionElementsSnapshot, runtime.appCtx.threeCamera.projectionMatrix.elements)) &&
       runtime.refreshSceneRender()
+}
+
+/** 嵌入式舞台的投影矩阵快照缓冲（16 个元素，复用）。 */
+const embedProjectionScratch = new Float32Array(16)
+
+/**
+ * 逐帧分发的相机帧事件（嵌入舞台专用）。
+ *
+ * 每帧 `new Event(...)` 是纯垃圾：这个事件不带任何数据、也不会被重投递，
+ * 同一个实例重复 dispatch 是安全的。
+ */
+const cameraFrameEvent = typeof Event === 'undefined' ? null : new Event('hb-i3d-camera-frame')
+
+/** 逐元素比较投影矩阵（3x3/4x4 都是 16 元素，浮点噪声容忍与 three 内部一致）。 */
+function projectionMatrixEquals(left: Float32Array, right: ArrayLike<number>) {
+  for (let elementIndex = 0; elementIndex < 16; elementIndex++) {
+    const leftValue = left[elementIndex],
+      rightValue = right[elementIndex]
+    if (leftValue === rightValue) continue
+    if (
+      Number.isFinite(leftValue) &&
+      Number.isFinite(rightValue) &&
+      Math.abs(leftValue - rightValue) <= 16 * Number.EPSILON * Math.max(1, Math.abs(leftValue), Math.abs(rightValue))
+    )
+      continue
+    return false
+  }
+  return true
 }
 
 export function stateViewportAspectGetCanvasSize(runtime: StudioAppRuntime) {

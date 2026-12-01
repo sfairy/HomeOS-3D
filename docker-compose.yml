@@ -245,6 +245,12 @@ services:
     mem_limit: ${HOMEOS_APP_MEM_LIMIT:-768m}
     cpus: ${HOMEOS_APP_CPUS:-2.0}
     pids_limit: ${HOMEOS_APP_PIDS_LIMIT:-512}
+    # 单进程要同时持有 SSE / WebSocket / go2rtc / HA 媒体连接；默认 nofile 在部分
+    # 发行版上只有 1024，多媒体并发时会出现「随机连不上」的假故障。显式抬高。
+    ulimits:
+      nofile:
+        soft: ${HOMEOS_APP_NOFILE:-65536}
+        hard: ${HOMEOS_APP_NOFILE:-65536}
     logging:
       # 与商店一致：json-file 轮转，避免长期运行写满宿主磁盘（20MB 上限/服务）。
       driver: json-file
@@ -257,7 +263,9 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      start_period: 60s
+      # 启动期有 15 个串行阶段（迁移 / 自愈扫描 / 授权预热），大库上可能超过 60s。
+      # 给到 120s 以免「还在迁移就被判不健康 → 重启 → 又从头迁移」的循环。
+      start_period: ${HOMEOS_APP_HEALTH_START_PERIOD:-120s}
 
   # 可选：内置 Caddy 入口（真实证书 HTTPS，自动申请续期）。
   # 只在本机 80/443 没有别的入口时才开 —— 已有 openresty / NAS 反代不要开（会抢端口）。

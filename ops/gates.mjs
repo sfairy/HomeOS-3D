@@ -171,6 +171,9 @@ const GATE_GROUPS = {
     { name: 'check:default-fonts', ...bun('run', 'check:default-fonts') },
     // `public/static` 的 CSS 压缩与 `.br`/`.gz` sidecar 生成（Vite 只压 `assets/`）。
     { name: 'check:dist-assets', ...bun('run', 'check:dist-assets') },
+    // 首屏字节预算：`chunkSizeWarningLimit=1600` 把下一个「1.2MB chunk」的提示挡住了，
+    // 而 perf-audit 只看源码。这一步直接对产物的大小下阈值。
+    { name: 'dist-budget', cmd: 'node', args: ['ops/checks/frontend/dist-budget.mjs', '--check'] },
   ],
   infra: [
     {

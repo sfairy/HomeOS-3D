@@ -93,7 +93,7 @@ import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { EChartsCoreOption } from 'echarts/core'
 import type * as EchartsModuleNS from '@/kernel/chart'
 
-import { DEVICE_CHART_COLORS, deviceSidebarPieTooltip, deviceChartBase } from '@/kernel/chart'
+import { DEVICE_CHART_COLORS, MERGE_CHART_OPTION, deviceSidebarPieTooltip, deviceChartBase } from '@/kernel/chart'
 import { getDomainLabel } from '@/domain/device/labels'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'
 import { entityDomainColor } from '@/kernel/index'
@@ -257,7 +257,7 @@ async function initStatusChart() {
     ],
   }
 
-  statusChart.setOption(option, true)
+  statusChart.setOption(option, MERGE_CHART_OPTION)
   statusChart.resize()
 }
 
@@ -301,7 +301,7 @@ async function initDomainChart() {
     ],
   }
 
-  domainChart.setOption(option, true)
+  domainChart.setOption(option, MERGE_CHART_OPTION)
   domainChart.resize()
 }
 

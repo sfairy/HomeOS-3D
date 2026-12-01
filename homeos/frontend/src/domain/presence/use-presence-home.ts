@@ -1,7 +1,7 @@
 /* ── 原 usePresenceHome.ts 的实现 ── */
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { loadPresenceHome } from '@/domain/presence/load-presence-home'
-import { schedulePoll } from '@/kernel/core/poll-scheduler'
+import { useActivationScopedPoll } from '@/kernel/core/use-activation-scoped-poll'
 
 /**
  * 在家状态成员信息
@@ -48,8 +48,6 @@ export function usePresenceHome(pollMs = 30_000) {
   const members = ref<PresenceHomeMember[]>([])
   // 自动模式标记，后端返回 autoMode !== false 时为 true
   const autoMode = ref(true)
-  // 轮询任务取消函数（注册到全局调度器），卸载时用于清理
-  let pollCancel: (() => void) | null = null
 
   async function refresh() {
     const data = await loadPresenceHome()
@@ -62,23 +60,19 @@ export function usePresenceHome(pollMs = 30_000) {
     loading.value = false
   }
 
-  // 挂载时立即刷新一次，并按需注册全局调度器轮询（页面隐藏时自动暂停，恢复可见时立即刷新）
+  // 挂载时立即刷新一次；轮询交给「活跃态」钩子：`<KeepAlive>` 切走后会停，
+  // 回来时重新注册（首次进入的 mounted+activated 双触发由 start 幂等吸收）。
   onMounted(() => {
     void refresh()
-    if (pollMs > 0)
-      pollCancel = schedulePoll(
-        'presence-home:poll',
-        () => {
-          void refresh()
-        },
-        pollMs,
-      )
   })
-
-  // 卸载时取消轮询，防止内存泄漏
-  onUnmounted(() => {
-    if (pollCancel) pollCancel()
-  })
+  pollMs > 0 &&
+    useActivationScopedPoll(
+      'presence-home:poll',
+      () => {
+        void refresh()
+      },
+      pollMs,
+    )
 
   return { loading, members, autoMode, refresh }
 }

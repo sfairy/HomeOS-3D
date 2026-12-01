@@ -367,11 +367,29 @@ export function useSettingsPendingChanges(options: SettingsHubPendingOptions) {
   /**
    * `current()` 必须返回 store / 草稿的**活引用**，禁止 clone / pick*Slice(clone)。
    * 否则 deep-watch 只盯着断开的副本，嵌套字段修改不会抬升 pendingCount，保存按钮永远不出现。
+   *
+   * 防抖 200ms：deep watch 每次嵌套修改都会触发，而 `recompute()` 要遍历整份配置
+   * （大配置 30–300ms）。编辑时一个字符一次全树遍历会直接卡住输入；延迟 200ms 后
+   * 只需为「这一小段输入」付一次代价。`flush: 'post'` 让它在 DOM 更新之后跑。
    */
-  watch(() => current(), recompute, { deep: true })
+  let recomputeTimer: ReturnType<typeof setTimeout> | null = null
+  const scheduleRecompute = () => {
+    if (recomputeTimer !== null) clearTimeout(recomputeTimer)
+    recomputeTimer = setTimeout(() => {
+      recomputeTimer = null
+      recompute()
+    }, 200)
+  }
+  watch(() => current(), scheduleRecompute, { deep: true, flush: 'post' })
   watch(() => (typeof ready === 'function' ? ready() : true), recompute)
 
   const pendingLabel = computed(() => label.replace('{n}', String(pendingCount.value)))
+
+  // 防抖定时器随作用域销毁：组件卸载后不能再跑一次全量 diff。
+  onScopeDispose(() => {
+    if (recomputeTimer !== null) clearTimeout(recomputeTimer)
+    recomputeTimer = null
+  })
 
   function parseSnapshot<T = unknown>(): T | null {
     if (snapshot.value == null || snapshot.value === '') return null

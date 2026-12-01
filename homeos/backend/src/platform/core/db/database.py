@@ -30,10 +30,13 @@ SQLITE_BUSY_TIMEOUT_MS = 5000
 
 #: 每条连接的页缓存上限（KiB）。负值表示「按 KiB 计」而不是页数。
 #: 默认 -2000 太小，热读端点（HA 实体、项目草稿、事件日志）会反复回盘。
+#: 内存受限设备（768MB 容器的墙屏主机）可用 HOMEOS_DB_CACHE_KIB 下调。
 SQLITE_CACHE_SIZE_KIB = 16384
 
 #: 只读映射窗口。小于库文件时按窗口滑读；映射失败会静默退回普通 I/O。
-SQLITE_MMAP_SIZE_BYTES = 134217728
+#: 注意这是**每条连接**的虚拟映射：业务库 + 日志库各一个连接池，按池上限算，
+#: 128MB × 多连接会逼近容器的 RSS 软上限。默认降到 64MB，可用 HOMEOS_DB_MMAP_BYTES 覆盖。
+SQLITE_MMAP_SIZE_BYTES = 67108864
 
 #: WAL 文件上限（字节）。超过后下一次 checkpoint 把它截断回该尺寸，
 #: 避免大删除（清空事件日志 / 保留策略）把 WAL 长期撑在数 MB～数十 MB。
@@ -79,6 +82,16 @@ def _environment_float(name: str, default: float, *, minimum: float = 0.0) -> fl
     return _environment_number(name, default, cast=float, minimum=minimum)
 
 
+def _sqlite_cache_size_kib() -> int:
+    """页缓存上限（KiB），可被 HOMEOS_DB_CACHE_KIB 覆盖。"""
+    return _environment_int("HOMEOS_DB_CACHE_KIB", SQLITE_CACHE_SIZE_KIB, minimum=512)
+
+
+def _sqlite_mmap_bytes() -> int:
+    """只读映射窗口（字节），可被 HOMEOS_DB_MMAP_BYTES 覆盖；0 表示关闭映射。"""
+    return _environment_int("HOMEOS_DB_MMAP_BYTES", SQLITE_MMAP_SIZE_BYTES, minimum=0)
+
+
 class Base(DeclarativeBase):
     """所有 ORM 模型基类。"""
 
@@ -118,10 +131,10 @@ def _configure_sqlite(dbapi_connection, _connection_record) -> None:
         # 读侧调优：默认 page cache 只有 -2000（约 2 MB），而 /ha/entities、项目草稿这类
         # 热读会把同样的页反复从磁盘捞回内存。WAL + mmap 下提升页缓存几乎只有收益，
         # 内存代价是每连接 16 MB 上限（池 8+4，实际按需增长，不是预分配）。
-        cursor.execute(f"PRAGMA cache_size=-{SQLITE_CACHE_SIZE_KIB}")
+        cursor.execute(f"PRAGMA cache_size=-{_sqlite_cache_size_kib()}")
         # 只读映射：让 SQLite 直接读页而不是逐次 read()，WAL 模式下对读多写少最有效。
         # 映射失败（部分网络文件系统）时 SQLite 会自动退回普通 I/O，不会报错。
-        cursor.execute(f"PRAGMA mmap_size={SQLITE_MMAP_SIZE_BYTES}")
+        cursor.execute(f"PRAGMA mmap_size={_sqlite_mmap_bytes()}")
         # 临时表（排序 / 分组）放内存，避免 /tmp 往返。
         cursor.execute("PRAGMA temp_store=MEMORY")
     finally:

@@ -30,7 +30,14 @@ import type { RouteLocationNormalizedLoaded } from 'vue-router'
 type EntitiesStore = ReturnType<typeof useEntitiesStore>
 type ChromeStore = ReturnType<typeof useChromeStore>
 
-const PAGE_SIZE = 8
+/**
+ * 每页拉取条数。
+ *
+ * 列表本身已虚拟化（`virtual-threshold: 40`），DOM 成本只跟可视行数有关，所以
+ * 8 条/页只会白白多出 13 次往返与 13 次 spinner（100 条事件 = 13 个请求）。
+ * 50 条/页把往返压到 2 次，虚拟化仍然只渲染可视窗口。
+ */
+const PAGE_SIZE = 50
 
 /** 事件日志 meta / 小时窗口 */
 export function createEventsViewMetaState(hours: Ref<number>) {

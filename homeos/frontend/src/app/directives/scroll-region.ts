@@ -98,7 +98,16 @@ function attach(el: ScrollRegionEl, options: ScrollRegionBinding): void {
   }
   if (typeof MutationObserver !== 'undefined') {
     // `characterData` 覆盖「同一行文本变长撑高」；子节点增删覆盖异步列表追加。
-    el.__scrollRegionMutation = new MutationObserver(() => sync(el, readOptions()))
+    // 回调必须经 rAF 合并：`sync()` 读 `scrollHeight/clientHeight`，而虚拟列表在滚动时
+    // 每帧都会改子节点 —— 直接同步读会把「滚动帧」变成「强制布局帧」。
+    let mutationFrameHandle: number | null = null
+    el.__scrollRegionMutation = new MutationObserver(() => {
+      if (mutationFrameHandle !== null) return
+      mutationFrameHandle = requestAnimationFrame(() => {
+        mutationFrameHandle = null
+        sync(el, readOptions())
+      })
+    })
     el.__scrollRegionMutation.observe(el, { childList: true, subtree: true, characterData: true })
   }
   // 首帧内容可能还没排版完（字体、图片），下一帧再补测一次。

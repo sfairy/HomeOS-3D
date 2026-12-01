@@ -901,6 +901,25 @@ interface StreamChunk {
   ready: boolean
 }
 
+/**
+ * 「这条事件属于本槽吗」的判定缓存。
+ *
+ * `ids.includes()` 是 O(N) 线性扫描：50 条事件的批量帧 × 1000 订阅 = 5 万次字符串
+ * 比较/帧。`ids` 每次订阅变更都会被**替换成新数组**，因此用数组身份作缓存版本号，
+ * 既不会读到过期集合，也不用改动调用方的数据结构。
+ */
+const idSetBySlot = new WeakMap<object, { ids: readonly string[]; set: Set<string> }>()
+
+function slotSubscribesEntity(slot: { ids: string[] }, entityId: string) {
+  const slotIds = slot.ids
+  let cached = idSetBySlot.get(slot)
+  if (!cached || cached.ids !== slotIds) {
+    cached = { ids: slotIds, set: new Set(slotIds) }
+    idSetBySlot.set(slot, cached)
+  }
+  return cached.set.has(entityId)
+}
+
 export interface LightStreamOptions {
   onStates?: (states: Record<string, any>) => void
   onPatch?: ((patch: Record<string, any>) => void) | null
@@ -987,10 +1006,24 @@ export function createLightStream({
   }
 
   function emitPatch(patchedEntityId: string) {
+    emitPatchOf([patchedEntityId])
+  }
+
+  /**
+   * 下发一批「只包含变化实体」的增量。
+   *
+   * 批量帧过去走 `emitStates()`（整表 + `structuredClone` 全部 N 个订阅实体），
+   * 而且不带 `patch` 标志 —— 下游 `stage-handlers` 因此拿不到变更集合，`plan` 退化成
+   * `null`，`syncMarkers(null)` 会把**每一个** marker 的完整写块重跑一遍。
+   * 批量帧本该最省，结果成了最贵的一条路径。这里改成只克隆 / 只下发变化的实体。
+   */
+  function emitPatchOf(patchedEntityIds: Iterable<string>) {
     if (typeof onPatch == 'function') {
-      onPatch({
-        [patchedEntityId]: structuredClone(stateFor(patchedEntityId) || unavailableState(patchedEntityId)),
-      })
+      const entityPatch: Record<string, any> = {}
+      for (const patchedEntityId of patchedEntityIds)
+        entityPatch[patchedEntityId] = structuredClone(stateFor(patchedEntityId) || unavailableState(patchedEntityId))
+      // 空 patch 不能下发：下游会把它当成「无变化」而回落到整表重发。
+      if (Object.keys(entityPatch).length) onPatch(entityPatch)
       return
     }
     emitStates()
@@ -1236,10 +1269,12 @@ export function createLightStream({
             return
           }
           if (messagePayload.type === 'state_changed_batch' && Array.isArray(messagePayload.events)) {
-            // 批量帧：逐条落地后**一次**通知，避免 N 条事件触发 N 次重绘。
-            if (applyBatchEvents(slot, messagePayload.events)) {
+            // 批量帧：逐条落地后**一次**增量通知，避免 N 条事件触发 N 次重绘，
+            // 也不再为了 2 个实体的变化去克隆整张状态表。
+            const batchChangedIds = applyBatchEvents(slot, messagePayload.events)
+            if (batchChangedIds) {
               scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)
-              emitStates()
+              emitPatchOf(batchChangedIds)
             }
             return
           }
@@ -1390,7 +1425,7 @@ function applySingleEvent(
   slot: { ids: string[]; stateById: Map<string, unknown> },
   message: { type?: unknown; entityId?: unknown; state?: unknown },
 ): boolean {
-  if (typeof message.entityId != 'string' || !slot.ids.includes(message.entityId)) return false
+  if (typeof message.entityId != 'string' || !slotSubscribesEntity(slot, message.entityId)) return false
   if (message.type === 'state_removed') {
     slot.stateById.delete(message.entityId)
     return true
@@ -1404,19 +1439,25 @@ function applySingleEvent(
 }
 
 /**
- * 把一批状态事件写进分片槽；返回是否有任何实体真的被写入。
+ * 把一批状态事件写进分片槽；返回**真正被写入的实体 id 集合**（无写入时返回 null）。
  *
  * 只写本槽订阅的实体（``slot.ids``），并过滤掉没有 ``state`` 的畸形帧 ——
  * 批量帧来自服务端聚合，个别条目损坏不应该让整帧作废。
+ *
+ * 返回值必须是集合而不是布尔：调用方要靠它构造增量下发，并让舞台侧按变更集合
+ * 只重绘受影响的 marker（返回布尔时下游只能整表重发 + 全量重写）。
  */
-function applyBatchEvents(slot: { ids: string[]; stateById: Map<string, unknown> }, events: unknown[]): boolean {
-  let touched = false
+function applyBatchEvents(
+  slot: { ids: string[]; stateById: Map<string, unknown> },
+  events: unknown[],
+): Set<string> | null {
+  let touchedIds: Set<string> | null = null
   for (const event of events) {
     const row = event as { entityId?: unknown; state?: unknown } | null
-    if (!row || typeof row.entityId != 'string' || !slot.ids.includes(row.entityId)) continue
+    if (!row || typeof row.entityId != 'string' || !slotSubscribesEntity(slot, row.entityId)) continue
     if (typeof row.state != 'string') continue
     slot.stateById.set(row.entityId, structuredClone(row))
-    touched = true
+    ;(touchedIds ??= new Set()).add(row.entityId)
   }
-  return touched
+  return touchedIds
 }

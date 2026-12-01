@@ -74,12 +74,15 @@ const COMPRESSIBLE_EXTENSIONS = new Set([
   '.woff',
   '.ttf',
   '.otf',
+  // GLB 里是**未压缩的 f32 几何**，不是已压缩容器：实测全库 660 个模型
+  // 27.24MB → zstd 11.37MB（省 58.3%）/ gzip 11.93MB（省 56.2%）。
+  // 放在这里让构建期生成 sidecar，运行时由 `PrecompressedStaticFiles` 直出，
+  // 既省带宽也省掉 Caddy/后端每个请求现压的 CPU。
+  '.glb',
 ])
 
 /** 已压缩格式：列出来是为了让「为什么跳过」在代码里可查，而不是只靠 include 列表兜底。 */
 const SKIP_EXTENSIONS = new Set([
-  '.glb',
-  '.gltf',
   '.png',
   '.jpg',
   '.jpeg',
@@ -399,14 +402,17 @@ async function processFile(file) {
   }
 
   const source = readFileSync(file)
+  // GLB 用**较低的压缩强度**：brotli q11 对 27MB 的 f32 几何要跑几十秒（构建期一次性，
+  // 但会明显拖慢发版且几乎全在 q9 以上收益递减）。模型的文件量占大头，单独降档。
+  const isModelAsset = extname(file).toLowerCase() === '.glb'
   const [brotli, gzipped] = await Promise.all([
     brotliCompressAsync(source, {
       params: {
-        [zlibConstants.BROTLI_PARAM_QUALITY]: options.brQuality,
+        [zlibConstants.BROTLI_PARAM_QUALITY]: isModelAsset ? Math.min(options.brQuality, 6) : options.brQuality,
         [zlibConstants.BROTLI_PARAM_SIZE_HINT]: source.length,
       },
     }),
-    gzipAsync(source, { level: options.gzLevel }),
+    gzipAsync(source, { level: isModelAsset ? Math.min(options.gzLevel, 6) : options.gzLevel }),
   ])
   writeSidecarAtomically(`${file}.br`, brotli, sourceStat)
   writeSidecarAtomically(`${file}.gz`, gzipped, sourceStat)

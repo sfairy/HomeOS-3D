@@ -15,8 +15,28 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return valueKind(value) === 'object'
 }
 
-/** 叶子节点相等性比较（基于 JSON 序列化，保证标量与结构都可比） */
+/**
+ * 叶子节点相等性比较。
+ *
+ * 过去无条件 `JSON.stringify(a) === JSON.stringify(b)`：`walk()` 在**每个节点**上都会调用它，
+ * 于是 100–500KB 的布局配置每改一个字符就要对整棵树做一次完整序列化（30–300ms）。
+ * 这里给标量走「不生成字符串」的快路，判定语义与 JSON 序列化**逐字等价**：
+ * - `NaN` / `±Infinity` 序列化成 `null`，所以它们之间、以及它们与 `null` 都相等；
+ * - `null` 的 `typeof` 是 `'object'`，因此与 `undefined` 不等（`JSON.stringify(undefined)` 是 `undefined`）。
+ * 容器仍回落到序列化比较，保证结构与顺序差异都能识别。
+ */
 function leafEqual(a: unknown, b: unknown) {
+  if (a === b) return true
+  const kindA = typeof a,
+    kindB = typeof b
+  if ((kindA !== 'object' || a === null) && (kindB !== 'object' || b === null)) {
+    if (kindA === 'number' || kindB === 'number') {
+      const normA = typeof a === 'number' && !Number.isFinite(a) ? null : a,
+        normB = typeof b === 'number' && !Number.isFinite(b) ? null : b
+      return normA === normB
+    }
+    return false
+  }
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
@@ -78,11 +98,11 @@ function walk(a: unknown, b: unknown): number {
   }
 
   if (isPlainObject(a) && isPlainObject(b)) {
-    const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+    // 不做 `new Set([...Object.keys(a), ...Object.keys(b)])`：那是每个对象节点两次数组展开
+    // 加一个 Set。先走 a 的键，再补 b 独有的键，结果完全一致。
     let count = 0
-    for (const key of keys) {
-      count += walk(a[key], b[key])
-    }
+    for (const key of Object.keys(a)) count += walk(a[key], b[key])
+    for (const key of Object.keys(b)) if (!(key in a)) count += walk(undefined, b[key])
     return count
   }
 

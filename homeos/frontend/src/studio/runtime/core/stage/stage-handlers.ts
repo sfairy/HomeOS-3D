@@ -1,5 +1,6 @@
 /** mountStage handler clusters — wired via explicit host from stage.ts */
 import { createMarkerStateIndex } from '../state-update-plan'
+import { countMarkerWrite } from '@/kernel/perf/render-counters'
 import { resolveRuntimeFloor } from './floor-navigation'
 import { markerVisibilityHint } from './marker-visibility'
 import { placeMarker } from './marker-placement'
@@ -596,12 +597,16 @@ export function createSyncMarkers(host: StageHandlersHost) {
     const affectedMarkerIds = changedEntityIds?.size
       ? new Set(createMarkerStateIndex(syncMarkerItems).affectedBy(changedEntityIds))
       : null
+    // 常驻计数：本帧真正进入写块的 marker 数量。有了它，「批量帧退化成全量重写」
+    // 这种回退才能被 perf-baseline 断言，而不是只能靠肉眼看卡顿。
+    let writtenMarkerCount = 0
     for (const syncMarkerItem of syncMarkerItems) {
       let syncMarkerElement = host.map.get(syncMarkerItem.id)
       if (syncMarkerElement && markerChange) {
         const isDirectlyAffected = affectedMarkerIds?.has(syncMarkerItem.id) === true
         if (!isDirectlyAffected && !markerChange.affects(syncMarkerItem)) continue
       }
+      writtenMarkerCount += 1
       if (((hasMarkerChange = true), !syncMarkerElement)) {
         ;(syncMarkerElement = createStageElement(
           syncMarkerItem.passiveSensor ||
@@ -1223,6 +1228,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           syncMarkerElement.setAttribute('aria-description', markerVisibilityText)
       } else visibilityHint?.remove(), syncMarkerElement.removeAttribute('aria-description')
     }
+    writtenMarkerCount && countMarkerWrite(writtenMarkerCount)
     // 四轮胎压：标签跟车模包围盒走，独立于 `i3d-marker` 的坐标点表。
     host.carTires.sync({
       root: host.mountOptions.modelRoot,

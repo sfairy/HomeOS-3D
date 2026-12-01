@@ -1740,7 +1740,11 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
   if (!refreshComponentRecord || !refreshHostElement || !refreshHostElement.isConnected) return
   // 隐藏的控件先不动：把这次刷新挂起，等重新显示时由 IntersectionObserver 补一次。
   // 编辑态例外 —— 编辑器里隐藏的控件仍要能被选中并显示数据。
-  if (!self.options.editable && hostIsHidden(refreshHostElement)) {
+  //
+  // 判定走 32ms 的短期缓存：`hostIsHidden` 要读 `getClientRects()` + `getComputedStyle()`，
+  // 而一个 120ms 批次里会对每个脏组件各读一次、紧跟着又是一串 DOM 写入 —— 每次都把
+  // 布局标脏再同步重排（实测每组件 2–6ms）。同一批次内的可见性不会变，缓存即可。
+  if (!self.options.editable && hostIsHiddenWithinBatch(refreshHostElement)) {
     deferComponentRefresh(self, String(refreshComponentId), refreshHostElement, () =>
       refreshRuntimeComponent(self, refreshComponentId),
     )
@@ -2432,6 +2436,27 @@ export function hostIsHidden(host: HTMLElement | null | undefined): boolean {
   if (!view) return false
   const style = view.getComputedStyle(host)
   return style.display === 'none' || style.visibility === 'hidden'
+}
+
+/** `hostIsHidden` 同一批次内的缓存窗口（毫秒）。 */
+const HIDDEN_CHECK_WINDOW_MS = 32
+const hiddenCheckCache = new WeakMap<object, { checkedAtMs: number; hidden: boolean }>()
+
+/**
+ * 同一渲染批次内复用可见性判定。
+ *
+ * `scheduleRuntimeRender` 用 120ms 防抖把一批组件放在同一次任务里刷新；批内可见性
+ * 不会变化，所以 32ms 的窗口足够去重，又不会让「刚好变可见」等太久
+ * （真的变化会由 IntersectionObserver 再触发一次刷新）。
+ */
+function hostIsHiddenWithinBatch(host: HTMLElement | null | undefined): boolean {
+  if (!host || !host.isConnected) return true
+  const nowMs = performance.now()
+  const cached = hiddenCheckCache.get(host)
+  if (cached && nowMs - cached.checkedAtMs < HIDDEN_CHECK_WINDOW_MS) return cached.hidden
+  const hidden = hostIsHidden(host)
+  hiddenCheckCache.set(host, { checkedAtMs: nowMs, hidden })
+  return hidden
 }
 
 /**

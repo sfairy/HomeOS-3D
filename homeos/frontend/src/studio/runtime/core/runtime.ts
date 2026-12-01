@@ -19,6 +19,7 @@ import { createLabelConfigPatch } from './state-update-plan'
 import { sanitizeCounts } from './lifecycle-counts'
 import { createBreadcrumbStore } from './reload-breadcrumbs'
 import { createStateRevision } from './state-revision'
+import { countStateSend } from '@/kernel/perf/render-counters'
 import { applyStageGpuHint, createStageFrameLazyMountGate, scheduleSlowLoadHint } from './stage-frame-lazy-mount'
 import { hostLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { forwardedStageFlags } from '@/studio/bridge/scene/stage-flags'
@@ -1287,9 +1288,15 @@ export function mountInteraction3d(
     if (isPageHidden) return false
     if (lightStream && !stateRevision.changed()) return true
     const shouldSendPatch = !!lightStream && supportsStatePatches && incomingPatch !== null
+    const outgoingStates = coverMemoryClient.hydrate(
+      mergeMotorReverseStates(currentStates, shouldSendPatch ? incomingPatch : null),
+    )
+    // 常驻计数：整表下发 vs 增量下发。整表下发次数一旦随批量帧增长，就是
+    // 「批量帧丢了 patch 标志」的回归信号（见 stage-handlers 的 plan 分支）。
+    countStateSend(outgoingStates ? Object.keys(outgoingStates).length : 0, !shouldSendPatch)
     postToStageFrame({
       type: 'states',
-      states: coverMemoryClient.hydrate(mergeMotorReverseStates(currentStates, shouldSendPatch ? incomingPatch : null)),
+      states: outgoingStates,
       ...(shouldSendPatch
         ? {
             patch: true,
@@ -2132,7 +2139,10 @@ export function mountInteraction3d(
         mutationObserver?.observe(observedAncestor, {
           attributes: true,
           childList: true,
-          attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class'],
+          // `data-screensaver-idle` 必须在内：屏保把内容区设为 `visibility:hidden`
+          // 时只改这个属性，不触发 hidden/inert —— 漏掉它，舞台在屏保期间会继续
+          // 全速渲染（墙屏 24/7 约 500 万帧/天，全部不可见）。
+          attributeFilter: ['hidden', 'inert', 'aria-hidden', 'style', 'class', 'data-screensaver-idle'],
         })
     }
   }

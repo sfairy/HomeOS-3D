@@ -153,8 +153,24 @@ for (const entry of files) {
   })
 }
 
-// ── 清单：定时器与 rAF 配对 ──
+// ── 清单：ECharts 整份替换（`setOption(option, true)`）──
+//
+// `notMerge: true` 每次刷新都会丢弃并重建坐标轴 / 图例 / 系列，并重播 600ms 入场动画。
+// 实体风暴下这类图表是「每 tick 重建一次整图」的典型来源（8–20ms/次）。
 const sourceFiles = files.filter((entry) => /\.(vue|ts)$/.test(entry.rel))
+for (const entry of sourceFiles) {
+  const source = readFileSync(entry.file, 'utf8')
+  const count = (source.match(/\.setOption\([^)]*,\s*true\s*\)/g) ?? []).length
+  if (!count) continue
+  issues.push({
+    rule: 'chart-notmerge-setoption',
+    severity: 'P2',
+    file: entry.rel,
+    message: `${count} 处 setOption(..., true)：每次刷新重建整图并重播入场动画，改用 { notMerge: false, replaceMerge: ['series'] }（见 MERGE_CHART_OPTION）`,
+  })
+}
+
+// ── 清单：定时器与 rAF 配对 ──
 let setIntervalCount = 0
 let clearIntervalCount = 0
 let rafCount = 0

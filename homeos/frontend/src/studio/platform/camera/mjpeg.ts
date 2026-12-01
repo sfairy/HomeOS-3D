@@ -68,44 +68,78 @@ export async function* readMjpegFrames(
   const reader = body.getReader(),
     boundaryBytes = new TextEncoder().encode('--' + boundary),
     frameBoundaryBytes = concatBytes(CRLF, boundaryBytes)
-  let buffer = new Uint8Array(0),
-    isClosed = false
+  /**
+   * 线性缓冲（可增长 + 读写游标）。
+   *
+   * 旧实现对**每个网络分片**都 `concatBytes`：1.5MB 的 4K JPEG 按 16KB 到达要拷贝
+   * ~94 次、累计 ~70MB memcpy（25fps 下 >1.7GB/s），还要新建同等数量的临时数组。
+   * 这里只追加到预分配缓冲、按游标消费；容量不足时按 2 倍增长（扩容次数是对数级）。
+   */
+  let storage = new Uint8Array(64 * 1024),
+    readOffset = 0,
+    writeOffset = 0
+  let isClosed = false
+  const pendingBytes = () => storage.subarray(readOffset, writeOffset)
+  const consumeBytes = (consumedLength: number) => {
+    readOffset += consumedLength
+    if (readOffset >= writeOffset) readOffset = writeOffset = 0
+  }
+  /** 把未消费的数据搬到缓冲头部，腾出尾部空间。 */
+  const compactBuffer = () => {
+    if (readOffset === 0) return
+    storage.copyWithin(0, readOffset, writeOffset)
+    writeOffset -= readOffset
+    readOffset = 0
+  }
+  const ensureCapacity = (extraBytes: number) => {
+    if (writeOffset + extraBytes <= storage.length) return
+    compactBuffer()
+    if (writeOffset + extraBytes <= storage.length) return
+    let nextLength = storage.length
+    while (nextLength < writeOffset + extraBytes) nextLength *= 2
+    const grownStorage = new Uint8Array(nextLength)
+    grownStorage.set(storage.subarray(0, writeOffset))
+    storage = grownStorage
+  }
   const readMore = async () => {
     const chunk = await reader.read()
     if (chunk.done) return false
-    buffer = concatBytes(buffer, chunk.value)
+    ensureCapacity(chunk.value.length)
+    storage.set(chunk.value, writeOffset)
+    writeOffset += chunk.value.length
     return true
   }
   try {
     while (!isClosed) {
       // 1) 找到 part 头结束（空行）。首个 boundary 也在这段里。
-      let headerEnd = indexOfBytes(buffer, HEADER_TERMINATOR)
+      let headerEnd = indexOfBytes(pendingBytes(), HEADER_TERMINATOR)
       while (headerEnd < 0) {
-        if (buffer.length > maxHeaderBytes) throw new CameraMjpegError('format')
+        if (pendingBytes().length > maxHeaderBytes) throw new CameraMjpegError('format')
         if (!(await readMore())) return
-        headerEnd = indexOfBytes(buffer, HEADER_TERMINATOR)
+        headerEnd = indexOfBytes(pendingBytes(), HEADER_TERMINATOR)
       }
       if (headerEnd > maxHeaderBytes) throw new CameraMjpegError('format')
-      const headerText = decodeHeader(buffer.slice(0, headerEnd)),
+      const headerText = decodeHeader(pendingBytes().slice(0, headerEnd)),
         contentLengthMatch = /content-length\s*:\s*(\d+)/i.exec(headerText)
       if (!/content-type\s*:\s*image\/jpe?g/i.test(headerText)) throw new CameraMjpegError('format')
       if (contentLengthMatch && Number(contentLengthMatch[1]) > maxFrameBytes)
         throw new CameraMjpegError('frameTooLarge')
-      buffer = buffer.slice(headerEnd + HEADER_TERMINATOR.length)
+      consumeBytes(headerEnd + HEADER_TERMINATOR.length)
 
       // 2) 找到下一段 boundary（前面带 CRLF）。
-      let frameEnd = indexOfBytes(buffer, frameBoundaryBytes)
+      let frameEnd = indexOfBytes(pendingBytes(), frameBoundaryBytes)
       while (frameEnd < 0) {
-        if (buffer.length > maxFrameBytes + frameBoundaryBytes.length + 2) throw new CameraMjpegError('frameTooLarge')
+        if (pendingBytes().length > maxFrameBytes + frameBoundaryBytes.length + 2)
+          throw new CameraMjpegError('frameTooLarge')
         if (!(await readMore())) {
           isClosed = true
           break
         }
-        frameEnd = indexOfBytes(buffer, frameBoundaryBytes)
+        frameEnd = indexOfBytes(pendingBytes(), frameBoundaryBytes)
       }
       if (frameEnd < 0) break
-      const frame = buffer.slice(0, frameEnd)
-      buffer = buffer.slice(frameEnd + frameBoundaryBytes.length)
+      const frame = pendingBytes().slice(0, frameEnd)
+      consumeBytes(frameEnd + frameBoundaryBytes.length)
       if (frame.length > maxFrameBytes) throw new CameraMjpegError('frameTooLarge')
       // 空 part（有些服务在换行处多发一个 boundary）直接跳过。
       if (!frame.length) continue

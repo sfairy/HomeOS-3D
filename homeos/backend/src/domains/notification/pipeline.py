@@ -34,6 +34,11 @@ from ...platform.core.runtime.voice_alert_keys import voice_alert_key
 
 logger = logging.getLogger("homeos.notification.pipeline")
 
+#: 通知派发侧「整份 app_config」读取的短缓存时长（秒）。
+#: 一次事件风暴会让每条通知读 2–5 次配置（DB + 全量 json.loads），2s 窗口足以
+#: 把 100 条突发压到 1–2 次读取，而配置变更的最迟生效延迟仍可接受。
+NOTIFY_CFG_CACHE_TTL_S = 2.0
+
 # ===== dispatch.py =====
 #: 外部通道（邮件 / 企微 / webpush）最大投递尝试次数（含首次）
 _EXTERNAL_MAX_ATTEMPTS = 3
@@ -133,6 +138,28 @@ class NotificationDispatchHelper:
         self._get_timezone = get_timezone or (lambda: None)
         # 未注入时退化为「仅进程内 10s 内容去重」：不落库，不影响功能。
         self._dedupe = dedupe if dedupe is not None else NotificationDeduplicator()
+        # 配置与时区都以「整份 app_config」为代价读取（DB + 全量 json.loads）。
+        # 一次事件风暴（HA 重连 / 多个 PIR 同时触发）会让每条通知各读 2–5 次，
+        # 100 条突发就是 500+ 次读取 + 同量级的线程切换。这里加一个 2s 的短缓存：
+        # 突发只读 1–2 次，用户改完通知设置最迟 2s 生效（原有的 DB 路径本身也不是即时的）。
+        self._cfg_cache: tuple[float, dict[str, Any]] | None = None
+        self._timezone_cache: tuple[float, str | None] | None = None
+
+    async def _cfg_snapshot(self) -> dict[str, Any]:
+        now = time.monotonic()
+        if self._cfg_cache is not None and now - self._cfg_cache[0] < NOTIFY_CFG_CACHE_TTL_S:
+            return self._cfg_cache[1]
+        cfg = await asyncio.to_thread(self._get_cfg)
+        self._cfg_cache = (now, cfg)
+        return cfg
+
+    async def _timezone_snapshot(self) -> str | None:
+        now = time.monotonic()
+        if self._timezone_cache is not None and now - self._timezone_cache[0] < NOTIFY_CFG_CACHE_TTL_S:
+            return self._timezone_cache[1]
+        timezone_name = await asyncio.to_thread(self._get_timezone)
+        self._timezone_cache = (now, timezone_name)
+        return timezone_name
 
     async def notify(
         self,
@@ -143,7 +170,7 @@ class NotificationDispatchHelper:
         opts: dict[str, Any] | None = None,
     ) -> dict[str, Any] | None:
         opts = opts or {}
-        cfg = await asyncio.to_thread(self._get_cfg)
+        cfg = await self._cfg_snapshot()
         if cfg.get("globalNotifyEnabled") is False:
             return None
         life_safety = is_life_safety_notification(level, source)
@@ -177,7 +204,7 @@ class NotificationDispatchHelper:
             level != "danger"
             and not opts.get("bypassDnd")
             and not life_safety
-            and is_dnd_active_now(cfg, timezone_name=await asyncio.to_thread(self._get_timezone))
+            and is_dnd_active_now(cfg, timezone_name=await self._timezone_snapshot())
         )
 
         channels = resolve_lan_channels(opts.get("channels"))

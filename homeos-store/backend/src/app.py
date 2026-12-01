@@ -12,9 +12,9 @@ from datetime import UTC, datetime
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from sqlalchemy.exc import IntegrityError
 
+from homeos_shared.precompressed_static import PrecompressedStaticFiles
 from homeos_shared.schema_core import mark_clean_shutdown
 from homeos_shared.single_process import assert_single_process
 
@@ -391,8 +391,11 @@ def _make_provider_resolver(runtime: _StoreRuntime):
 def _mount_routes(app: FastAPI, runtime: _StoreRuntime) -> None:
     """挂载静态素材与各 API 资源组（注册顺序即匹配优先级，勿调整）。"""
     static_dir = runtime.settings.static_dir
-    app.mount("/store-static", StaticFiles(directory=static_dir), name="store-static")
-    app.mount("/fonts", StaticFiles(directory=static_dir / "fonts"), name="fonts")
+    # 用预压缩直出：构建收尾会给每个可压缩产物写 .br / .gz（ops/scripts/precompress-static.mjs
+    # 的 DEFAULT_DIRS 已包含商店）。挂普通 StaticFiles 时那些 sidecar 完全白做 ——
+    # 每个 CSS/JS 请求都退化成运行时现压（实测 33–42ms/大 chunk，且发生在事件循环/线程池里）。
+    app.mount("/store-static", PrecompressedStaticFiles(directory=static_dir), name="store-static")
+    app.mount("/fonts", PrecompressedStaticFiles(directory=static_dir / "fonts"), name="fonts")
 
     app.include_router(license_api.router)
     app.include_router(store_api.router)

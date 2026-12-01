@@ -3304,7 +3304,9 @@ export function bootStudio(): void {
             dracoLoader.setDecoderConfig({
               type: 'wasm',
             }),
-            dracoLoader.setWorkerLimit(1),
+            // 340/340 个 `-lite` 模型都是 Draco：单 worker 会把解码串行化（40 类型 0.2–0.8s）。
+            // 3 个 worker 与 `maxConcurrentLoads=2` 匹配，再多只会争抢主线程回调。
+            dracoLoader.setWorkerLimit(3),
             dracoLoader
           )
         },

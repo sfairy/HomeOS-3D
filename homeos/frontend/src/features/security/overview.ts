@@ -30,7 +30,7 @@ import type { SecurityMode } from '@/kernel/layout-config'
 import { hapticAlert } from '@/kernel/ui/haptics'
 import { formatHazardBindingSummaryText, hasAnyHazardSensorBinding } from '@homeos/shared'
 import { AlertTriangle, Shield, ShieldCheck } from '@lucide/vue'
-import { Component, computed, onMounted, ref, type ComputedRef, type Ref, watch } from 'vue'
+import { type Component, computed, onMounted, ref, type ComputedRef, type Ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 /* ===== 以下来自 overview-actions.ts ===== */

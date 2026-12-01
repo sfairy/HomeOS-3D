@@ -144,7 +144,7 @@ import type * as EchartsModuleNS from '@/kernel/chart'
 import { useDeviceUsageStats } from '@/features/device/device'
 import DeviceChartHeader from './DeviceChartHeader.vue'
 import { formatLocaleDate, formatDurationMs } from '@/kernel/format'
-import { DEVICE_CHART_COPY, formatDualMetricTooltip } from '@/kernel/chart'
+import { DEVICE_CHART_COPY, MERGE_CHART_OPTION, formatDualMetricTooltip } from '@/kernel/chart'
 import {
   deviceChartBase,
   deviceChartGrid,
@@ -340,7 +340,7 @@ async function renderChart() {
     ],
   }
 
-  chartInstance.setOption(option, true)
+  chartInstance.setOption(option, MERGE_CHART_OPTION)
   chartInstance.resize()
 }
 

@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 from typing import Any
@@ -239,14 +240,20 @@ async def save_studio3d_export(request: Request, database: DatabaseSession, _use
     temporary_archive = request.app.state.settings.studio3d_exports_dir / f".upload-{uuid4().hex}.zip"
     written = 0
     try:
-        with temporary_archive.open("xb") as output:
+        # 写盘与 fsync 放进工作线程：512MB 的 ZIP 在 eMMC 上 fsync 可以是 0.3–1s，
+        # 而这是单事件循环进程 —— 期间所有 HTTP / WebSocket 帧（每块墙屏）都会被卡住。
+        # `request.stream()` 仍是异步读取（网络侧不能阻塞），只是落盘交给线程。
+        sink = await asyncio.to_thread(temporary_archive.open, "xb")
+        try:
             async for chunk in request.stream():
                 written += len(chunk)
                 if written > MAX_STUDIO3D_EXPORT_ARCHIVE_BYTES:
                     raise HTTPException(413, "导出 ZIP 超过 NAS 保存上限。")
-                output.write(chunk)
-            output.flush()
-            os.fsync(output.fileno())
+                await asyncio.to_thread(sink.write, chunk)
+            await asyncio.to_thread(sink.flush)
+            await asyncio.to_thread(os.fsync, sink.fileno())
+        finally:
+            await asyncio.to_thread(sink.close)
         temporary_archive.chmod(0o600)
         if written == 0:
             raise HTTPException(422, "导出 ZIP 为空。")

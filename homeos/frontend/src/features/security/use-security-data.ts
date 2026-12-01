@@ -15,6 +15,8 @@ import {
   shallowRef,
   onMounted,
   onUnmounted,
+  onActivated,
+  onDeactivated,
   toRaw,
 } from 'vue'
 import {
@@ -651,7 +653,17 @@ function onVisibilityChange() {
  */
 export function useSecurityPanelStatus() {
   const authStore = useAuthStore()
-  onMounted(() => {
+  /**
+   * 订阅/退订必须幂等：`onMounted` 与 `onActivated` 在首次进入会**都触发**，
+   * 而 `<KeepAlive>` 切走时只触发 `deactivated`、不触发 `unmounted`。
+   * 只挂 mounted/unmounted 时，用户切到别的 Tab 后 `subscriberCount` 永远 > 0，
+   * 安防状态列每 10s 仍在后台请求（回到设置的其它页面也一样）。幂等的
+   * subscribe/unsubscribe 让四条生命周期钩子可以安全地都挂上。
+   */
+  let isSubscribed = false
+  const subscribe = () => {
+    if (isSubscribed) return
+    isSubscribed = true
     subscriberCount++
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', onVisibilityChange)
@@ -661,14 +673,20 @@ export function useSecurityPanelStatus() {
     if (ready.value) {
       loading.value = false
     }
-  })
-  onUnmounted(() => {
+  }
+  const unsubscribe = () => {
+    if (!isSubscribed) return
+    isSubscribed = false
     subscriberCount--
     if (subscriberCount === 0 && typeof document !== 'undefined') {
       document.removeEventListener('visibilitychange', onVisibilityChange)
     }
     syncPollingForSubscribers()
-  })
+  }
+  onMounted(subscribe)
+  onActivated(subscribe)
+  onUnmounted(unsubscribe)
+  onDeactivated(unsubscribe)
   watch(
     () => authStore.isAuthenticated,
     (ok: boolean) => {

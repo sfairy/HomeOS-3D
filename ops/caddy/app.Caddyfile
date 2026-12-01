@@ -133,32 +133,54 @@
 		}
 	}
 
-	reverse_proxy 127.0.0.1:{$APP_PORT:8801} {
-		# ── 健康检查 / 超时 / 流式（性能报告 B16）────────────────────────────────────
-		# 主动探测上游 /health/ready：应用启动中或崩溃重启期间，反代快速失败而不是把请求
-		# 打到一个半死的上游（与 depends_on、容器 HEALTHCHECK 互补，后者管容器生命周期）。
-		health_uri /health/ready
-		health_interval 15s
-		health_timeout 5s
-		# WebSocket / SSE / go2rtc 流：不缓冲、立即转发；反代层面不设 read timeout，
-		# 长连接存活由上游心跳决定（Caddy 不会截断已升级的 WebSocket）。
-		flush_interval -1
-		transport http {
-			# 建连上限 5s；3D 大资源 / 慢接口的响应头等待上限 60s（默认 0=不限，
-			# 给个上限避免慢查询长期占住连接）。
-			dial_timeout 5s
-			response_header_timeout 60s
+	# ── 反向代理：按「是否需要逐条冲刷」拆两段 ────────────────────────────────
+	#
+	# `flush_interval -1` 是给 SSE / WebSocket / go2rtc 长连接用的：每条写入立刻发出，
+	# 不能攒。但它对**静态大文件**是反效果 —— 100KB–1MB 的 chunk 会被切成很多次小
+	# `write()`，且完全放弃响应缓冲。整站统一 `-1` 的结果是静态资源多付 syscall 与
+	# 小包开销。这里只给 `/api/*`（含实时通道与 go2rtc 代理）保留 `-1`，其余走默认缓冲；
+	# 静态资源本来就由 `encode` + 预压缩 sidecar 处理，不需要逐条冲刷。
+	handle /api/* {
+		reverse_proxy 127.0.0.1:{$APP_PORT:8801} {
+			# 主动探测上游 /health/ready：应用启动中或崩溃重启期间，反代快速失败而不是把
+			# 请求打到一个半死的上游（与 depends_on、容器 HEALTHCHECK 互补）。
+			health_uri /health/ready
+			health_interval 15s
+			health_timeout 5s
+			# WebSocket / SSE / go2rtc 流：不缓冲、立即转发。
+			flush_interval -1
+			transport http {
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+			header_up Host {http.request.hostport}
+			header_up X-Real-IP {remote_host}
 		}
-		# 上游端口来自 APP_PORT（与 ops/docker/start_app.py 给 uvicorn 的 --port 同源）。
-		# 不能写死 8801：APP_PORT 是可配的（.env.example 就写着「镜像入口读 APP_PORT」），
-		# 改了端口而这里不变，反代就永久盯着一个没人监听的端口 —— 全站 502，而症状
-		# （connection refused）和「应用还没起来」一模一样，很难查到根因。
-		# 必须用 hostport，不能写 {host}：{host} 等价于 {http.request.host}，Caddy 会做
-		# net.SplitHostPort 把端口摘掉。于是上游收到的 Host 是「192.168.1.20」，而浏览器
-		# 发来的 Origin 是「https://192.168.1.20:8803」—— 应用的来源校验按 netloc 逐字比对
-		# （platform/security/request_origin.py、api/ha/routes.py 的 WebSocket 校验），
-		# 结果是 8803 入口下写操作 / HA / go2rtc 实时通道 403，而 8801 与 443 都正常。
-		header_up Host {http.request.hostport}
-		header_up X-Real-IP {remote_host}
+	}
+
+	handle {
+		# 非 /api 路径：静态文件与 SPA 外壳。默认缓冲即可，无需逐条冲刷。
+		reverse_proxy 127.0.0.1:{$APP_PORT:8801} {
+			health_uri /health/ready
+			health_interval 15s
+			health_timeout 5s
+			transport http {
+				# 建连上限 5s；3D 大资源 / 慢接口的响应头等待上限 60s（默认 0=不限，
+				# 给个上限避免慢查询长期占住连接）。
+				dial_timeout 5s
+				response_header_timeout 60s
+			}
+			# 上游端口来自 APP_PORT（与 ops/docker/start_app.py 给 uvicorn 的 --port 同源）。
+			# 不能写死 8801：APP_PORT 是可配的（.env.example 就写着「镜像入口读 APP_PORT」），
+			# 改了端口而这里不变，反代就永久盯着一个没人监听的端口 —— 全站 502，而症状
+			# （connection refused）和「应用还没起来」一模一样，很难查到根因。
+			# 必须用 hostport，不能写 {host}：{host} 等价于 {http.request.host}，Caddy 会做
+			# net.SplitHostPort 把端口摘掉。于是上游收到的 Host 是「192.168.1.20」，而浏览器
+			# 发来的 Origin 是「https://192.168.1.20:8803」—— 应用的来源校验按 netloc 逐字比对
+			# （platform/security/request_origin.py、api/ha/routes.py 的 WebSocket 校验），
+			# 结果是 8803 入口下写操作 / HA / go2rtc 实时通道 403，而 8801 与 443 都正常。
+			header_up Host {http.request.hostport}
+			header_up X-Real-IP {remote_host}
+		}
 	}
 }
