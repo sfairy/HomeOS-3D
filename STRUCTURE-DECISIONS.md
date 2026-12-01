@@ -134,8 +134,15 @@ bun run audit:frontend:check # 动过 CSS / .vue / 审计白名单时必跑
 ### 7.1 目标与现状
 
 - 起点：381 个目录 / 2867 个代码文件，深度峰值 8 层（studio/app/renderer/panel-seams/controls）
-- 现在：333 个目录 / 2745 个文件，深度峰值 6 层
+- 第一轮（§7）：333 个目录 / 2745 个文件
+- 第二轮（§8）：见 §8.2 的簇清单
+- **第三轮后（§9，当前）**：342 个目录 / 2576 个代码文件，深度 ≥ 8 的目录 1 个
+  （仅剩 `studio/runtime/config-ui/config-editor/rendering`，属 URL 契约区）
 - 目标：约 1355 文件 / 219 目录（自下而上估，非拍数）
+
+> 数字口径：只统计代码文件（`.ts/.tsx/.js/.jsx/.mjs/.cjs/.py/.pyi/.vue/.css/.html/.sh`），
+> 排除 `node_modules`/`dist`/`build`/`data`/`.venv-store`/`public/static/vendor`。
+> 复算：`node docs/analysis/refactor/audit.mjs --print`。
 
 ### 7.2 冻结清单（811 项，不可合并）
 
