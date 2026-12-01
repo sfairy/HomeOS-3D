@@ -24,11 +24,13 @@ from .config import (
 )
 from .cursor import cursor_of_row, decode_cursor
 from .dedupe import NotificationDeduplicator
-from .dispatch import NotificationDispatchHelper
-from .event_handlers import NotificationEventHandlersHelper
-from .prune import NotificationPruneHelper
-from .rules import NotificationRulesHelper
-from .settings import NotificationSettingsHelper
+from .pipeline import (
+    NotificationDispatchHelper,
+    NotificationEventHandlersHelper,
+    NotificationPruneHelper,
+    NotificationRulesHelper,
+    NotificationSettingsHelper,
+)
 from .stats import (
     build_notification_source_conditions,
     build_notification_stats,

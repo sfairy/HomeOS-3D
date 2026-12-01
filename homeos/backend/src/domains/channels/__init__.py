@@ -6,15 +6,11 @@
 
 from __future__ import annotations
 
-from .config import ChannelConfigService
-from .email_service import EmailService
 from .mock_guide import MOCK_AGENT_CONFIG_GUIDE
 from .reply import format_channel_reply, strip_markdown_for_channel
-from .service import ChannelsService
+from .services import ChannelConfigService, ChannelsService, EmailService, WebPushService, WecomService
 from .types import ChannelMessage
-from .webpush_service import WebPushService
 from .wecom_crypto import compute_msg_signature, decrypt_wecom
-from .wecom_service import WecomService
 from .wecom_utils import markdown_to_wecom_text, split_wecom_text
 
 __all__ = [

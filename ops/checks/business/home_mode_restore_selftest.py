@@ -13,8 +13,7 @@ from homeos.backend.src.domains.home_mode.actions import (
     HomeModeActivateState,
     deactivate_home_mode,
 )
-from homeos.backend.src.domains.home_mode.execution_record import check_mode_conditions
-from homeos.backend.src.domains.home_mode.persistence import build_mode_row, normalize_mode_fields
+from homeos.backend.src.domains.home_mode.engine import build_mode_row, normalize_mode_fields, settle_home_mode
 from homeos.backend.src.domains.home_mode.presence_rules import (
     away_conflict_result,
     collect_evictions,
@@ -23,6 +22,7 @@ from homeos.backend.src.domains.home_mode.presence_rules import (
     mode_implies_away,
 )
 from homeos.backend.src.domains.home_mode.presets import is_security_downgrade
+from homeos.backend.src.domains.home_mode.records import check_mode_conditions, should_skip_security_downgrade
 from homeos.backend.src.domains.home_mode.restore import (
     build_activation_preview,
     collect_owned_targets,
@@ -31,8 +31,6 @@ from homeos.backend.src.domains.home_mode.restore import (
     summarize_pending_restore,
     target_covers,
 )
-from homeos.backend.src.domains.home_mode.security_actions import should_skip_security_downgrade
-from homeos.backend.src.domains.home_mode.settle import settle_home_mode
 
 
 class FakeDeps:

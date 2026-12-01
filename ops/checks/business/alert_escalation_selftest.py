@@ -29,7 +29,7 @@ from homeos.backend.src.domains.earthquake.types import (
     EewDedupeState,
     EewRawMessage,
 )
-from homeos.backend.src.domains.notification.rules import _RULE_FIELD_APPLIERS
+from homeos.backend.src.domains.notification.pipeline import _RULE_FIELD_APPLIERS
 
 CHECKS: list[str] = []
 

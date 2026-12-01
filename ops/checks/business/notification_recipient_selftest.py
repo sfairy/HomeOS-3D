@@ -20,7 +20,7 @@ from _selftest_support import check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 
-from homeos.backend.src.domains.notification.dispatch import _single_target_user
+from homeos.backend.src.domains.notification.pipeline import _single_target_user
 from homeos.backend.src.domains.notification.service import NotificationService
 from homeos.backend.src.platform.core.db.migrations import (
     MIGRATIONS,

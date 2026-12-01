@@ -135,7 +135,7 @@ def test_occurrence_blocks_replay() -> None:
     """
     from datetime import UTC, datetime
 
-    from homeos.backend.src.domains.home_mode.triggers import (
+    from homeos.backend.src.domains.home_mode.engine import (
         HomeModeTriggerBinding,
         HomeModeTriggersState,
         _handle_time_binding,
@@ -177,8 +177,8 @@ def test_caller_ignores_yesterday_occurrences() -> None:
     """``_restore_time_occurrences`` 只还原当天：昨天的记录不能压制今天的触发。"""
     import asyncio
 
+    from homeos.backend.src.domains.home_mode.engine import HomeModeTriggersState
     from homeos.backend.src.domains.home_mode.service import HomeModeService
-    from homeos.backend.src.domains.home_mode.triggers import HomeModeTriggersState
 
     class FakeOccurrences:
         def __init__(self, day: str, keys: dict[str, int]) -> None:

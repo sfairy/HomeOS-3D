@@ -22,19 +22,21 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
-from .cache import AUDIO_SUFFIX, TtsCacheService, compute_cache_key
-from .config import (
+from .text_normalizer import normalize_for_speech
+from .tts import (
+    AUDIO_SUFFIX,
     DEFAULT_VOICE,
     ENGINE_EDGE,
     ENGINE_OPENAI,
     MAX_INPUT_CHARS,
+    EdgeTtsProvider,
+    OpenAiTtsProvider,
+    TtsCacheService,
     TtsOptions,
     build_tts_options,
+    compute_cache_key,
+    load_signing_secret,
 )
-from .edge_tts import EdgeTtsProvider
-from .openai_tts import OpenAiTtsProvider
-from .signing import load_signing_secret
-from .text_normalizer import normalize_for_speech
 from ....platform.core.runtime.background import spawn_background
 
 logger = logging.getLogger("homeos.agent.tts")

@@ -1,14 +1,3 @@
-"""家庭模式的执行记录与条件上下文（从 ``actions.py`` 拆出）。
-
-两块内容都不属于「激活状态机」本身：
-
-- **条件上下文**：按条件里引用的实体去取状态，交给 ``conditions.evaluate_conditions``；
-- **执行记录**：把触发上下文 + 逐动作结果整理成一条可查询的历史（含 ``runId`` 与 trace）。
-
-拆出来的动机：``actions.py`` 已经很大，而这两块是「数据整形」，与激活的
-四阶段逻辑不是同一类知识。
-"""
-
 from __future__ import annotations
 
 import logging
@@ -17,9 +6,12 @@ import uuid
 from typing import Any
 
 from .conditions import evaluate_mode_condition_group
+from .presets import is_security_downgrade
+from ..security.zones import security_mode_label
 
-logger = logging.getLogger("homeos.home_mode.execution_record")
+logger = logging.getLogger("homeos.home_mode.records")
 
+# ===== execution_record.py =====
 _MISSING_FAILED_ITEMS: Any = object()
 
 
@@ -160,10 +152,78 @@ def skipped_result(
     }
 
 
-__all__ = [
-    "build_action_trace",
-    "check_mode_conditions",
-    "execution_record",
-    "new_run_id",
-    "skipped_result",
-]
+# ===== notify_result.py =====
+def build_notify_action_result(sent: Any) -> dict[str, Any]:
+    """``deps.notify`` 返回值：非 ``None`` 视为已发送。"""
+    ok = sent is not None
+    return {
+        "entity_id": "notify:app",
+        "service": "notify.send_message",
+        "success": ok,
+        "error": None if ok else "通知未发送（勿扰或已关闭）",
+    }
+
+
+def build_security_action_result(ref: str, ok: bool) -> dict[str, Any]:
+    return {
+        "entity_id": f"security:{ref}",
+        "service": "security.set_mode",
+        "success": bool(ok),
+        "error": None if ok else "安防模式切换失败（需安防模块授权）",
+    }
+
+
+# ===== security_actions.py =====
+def should_skip_security_downgrade(action: dict[str, Any], current: str | None, source: str | None) -> bool:
+    """该安防动作是否会降低当前布防强度（自动来源才拦）。"""
+    if str(source or "") == "manual":
+        return False
+    return is_security_downgrade(current, str(action.get("entity_id") or "").strip())
+
+
+def _skipped_result(action: dict[str, Any], held: str) -> dict[str, Any]:
+    """被降级保护跳过的动作：成功但标记 ``skipped``（不计失败、不触发回滚）。"""
+    return {
+        "entity_id": str(action.get("entity_id") or ""),
+        "service": "security.arm",
+        "success": True,
+        "skipped": "security_armed_stricter",
+        "reason": f"当前布防 {held} 更强，自动触发不降级",
+    }
+
+
+async def run_security_actions(
+    deps: Any,
+    *,
+    mode_name: str,
+    current_mode: str | None,
+    source: str | None,
+    configs: list[dict[str, Any]],
+    execute: Any,
+) -> list[dict[str, Any]]:
+    """串行执行安防动作（必须先行且不并发：否则最终模式取决于最后一次 ``set_mode``）。
+
+    Args:
+        deps: 领域依赖（只需 ``warn`` / ``notify``）。
+        mode_name: 模式名（日志与通知用）。
+        current_mode: 执行前的布防档位，用于判定降级。
+        source: 触发来源（``manual`` 允许降级）。
+        configs: 本次要执行的安防动作。
+        execute: 执行单条动作的协程（由 ``actions`` 注入，避免循环依赖）。
+    """
+    results: list[dict[str, Any]] = []
+    held: str | None = None
+    for config in configs:
+        if should_skip_security_downgrade(config, current_mode, source):
+            held = str(current_mode or "")
+            deps.warn(f"模式 {mode_name} 的安防动作 {config.get('entity_id')} 会降级 {held}，已跳过")
+            results.append(_skipped_result(config, held))
+            continue
+        results.append(await execute(config))
+    if held:
+        await deps.notify(
+            "info",
+            f"模式 {mode_name} 已应用，但安防保持「{security_mode_label(held)}」：自动触发不会降低布防等级",
+            "home-mode",
+        )
+    return results

@@ -1,9 +1,3 @@
-"""家庭模式触发器解析与自动触发（对齐 home-mode/triggers.internals.ts）。
-
-包含时间触发（按家庭时区分钟匹配）、HA 状态变更触发（门锁解锁 / state to-from）、
-在场回家触发、日历外出联动、全员离家触发；均由 leader 副本执行并做冷却去重。
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -14,7 +8,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+from .actions import HomeModeActivateState, HomeModeDeactivateResult, HomeModeSnapshotOutcome
+from .linkage import HomeModeLinkageArbiter
 from .presets import resolve_action_kind  # noqa: F401  (保持模块语义对齐，供调用方复用)  # pyright: ignore[reportUnusedImport]
+from .runtime import assert_mode_actions_allowed, normalize_execution_mode, normalize_home_mode_json_array
+from ...platform.core.db.db_exec import run_db
+from ...platform.core.http.errors import bad_request
 from ...platform.core.runtime.params import non_negative_seconds
 from ...platform.core.runtime.zoned_time import (
     date_from_zoned_wall_clock,
@@ -23,8 +22,388 @@ from ...platform.core.runtime.zoned_time import (
     zoned_date_parts,
 )
 
-logger = logging.getLogger("homeos.home_mode")
+logger = logging.getLogger("homeos.home_mode.engine")
 
+
+# ===== deps.py =====
+class HomeModeDeps:
+    """激活 / 触发编排所需依赖集合（对齐 actions.internals / triggers.internals 的 deps）。
+
+    ``request_activate`` / ``request_deactivate`` 是**回调进服务**（转换锁与「同组互斥 +
+    快照恢复」那套编排只在服务里）：命名刻意带 ``request_`` —— 写成 ``activate`` 时，
+    调用方很容易以为这是「另一条独立的激活通路」。
+    """
+
+    def __init__(self, service: Any) -> None:
+        self._service = service
+
+    # 日志
+    def log(self, message: str) -> None:
+        logger.info(message)
+
+    def warn(self, message: str) -> None:
+        logger.warning(message)
+
+    # 数据访问
+    async def find_mode(self, mode_id: str) -> dict[str, Any] | None:
+        return await run_db(self._service._find_mode_row, mode_id)
+
+    async def list_active_modes(self) -> list[dict[str, Any]]:
+        return await run_db(self._service._list_active_modes)
+
+    async def persist_time_occurrences(self, day: str, keys: dict[str, int]) -> None:
+        """落盘「今日已触发的时间触发器」：重启后不再重放（见 runtime 的 occurrence store）。"""
+        await self._service.persist_time_occurrences(day, keys)
+
+    async def find_first_active(self) -> dict[str, Any] | None:
+        return await run_db(self._service._find_first_active)
+
+    async def switch_active_group(
+        self,
+        conflicting_modes: list[dict[str, Any]],
+        conflict_restore: dict[str, HomeModeSnapshotOutcome],
+        mode_id: str,
+        snapshot: dict[str, Any],
+    ) -> None:
+        await run_db(
+            self._service._switch_active_group,
+            conflicting_modes,
+            conflict_restore,
+            mode_id,
+            snapshot,
+        )
+
+    async def deactivate_in_db(
+        self,
+        mode_id: str,
+        *,
+        keep_snapshot: bool = False,
+        snapshot: dict[str, Any] | None = None,
+    ) -> None:
+        await run_db(
+            self._service._deactivate_in_db,
+            mode_id,
+            keep_snapshot=keep_snapshot,
+            snapshot=snapshot,
+        )
+
+    async def clear_group_active(self, group_ids: list[str], incomplete: bool) -> None:
+        await run_db(self._service._clear_group_active, group_ids, incomplete)
+
+    async def get_active_mode(self) -> dict[str, Any] | None:
+        return await run_db(self._service.get_active)
+
+    async def get_active_modes(self) -> list[dict[str, Any]]:
+        """全部激活模式（可跨互斥组）。
+
+        触发器优先级必须按「同组」比较：只用 ``get_active_mode()``（全局主模式）时，
+        多互斥组下目标组的真实对手常被漏掉，让位逻辑会整个失效。
+        """
+        return await run_db(self._service.get_active_modes)
+
+    def get_active_mode_id(self) -> str | None:
+        return self._service.get_active_mode_id()
+
+    # 执行 / 集成
+    async def call_service(self, domain: str, service: str, entity_id: str, data: dict[str, Any]) -> Any:
+        return await self._service._call_service(domain, service, entity_id, data)
+
+    async def fetch_entity_state(self, entity_id: str) -> dict[str, Any] | None:
+        return await self._service._fetch_entity_state(entity_id)
+
+    async def get_ha_status(self) -> dict[str, Any]:
+        return await self._service._ha_connector.get_status()
+
+    async def notify(self, level: str, message: str, source: str) -> Any:
+        return await self._service._notify(level, message, source)
+
+    async def set_security_mode(self, mode: str, source: str) -> bool:
+        return await self._service._apply_security_mode(mode, source)
+
+    async def get_security_mode(self) -> str | None:
+        return await self._service._read_security_mode()
+
+    def is_away_simulated_entity(self, entity_id: str) -> bool:
+        return self._service.is_away_simulated_entity(entity_id)
+
+    def get_presence_context(self) -> dict[str, Any]:
+        """在场上下文：``presence`` 条件靠它求值（没有它条件永远不成立）。"""
+        probe = self._service._is_anyone_home
+        return {"atHome": bool(probe())} if callable(probe) else {}
+
+    def is_baseline_settling(self) -> bool:
+        """HA 连接静置期内返回真；触发链据此整体跳过（见 HomeModeService 同名方法）。"""
+        return self._service.is_baseline_settling()
+
+    async def emit_home_mode_event(self, name: str, payload: dict[str, Any]) -> None:
+        await self._service._emit_home_mode_event(name, payload)
+
+    def push_trigger_log(self, entry: dict[str, Any]) -> None:
+        self._service._runtime_logs.push_trigger_log(entry)
+
+    def record_execution(self, entry: dict[str, Any]) -> None:
+        self._service._runtime_logs.record_execution(entry)
+
+    # 配置 / 触发器
+    @property
+    def linkage_arbiter(self) -> HomeModeLinkageArbiter:
+        return self._service.linkage_arbiter
+
+    def get_home_mode_config(self) -> dict[str, Any]:
+        return self._service._home_mode_cfg
+
+    def get_security_config(self) -> dict[str, Any]:
+        return self._service._security_cfg
+
+    def get_apply_max_retries(self) -> int:
+        return int(self._service._home_mode_cfg.get("applyMaxRetries") or 0)
+
+    def get_trigger_cooldown_ms(self) -> int:
+        return int(self._service._home_mode_cfg.get("triggerCooldownMs") or 60_000)
+
+    def get_home_timezone(self) -> str | None:
+        return self._service._home_timezone
+
+    def is_leader(self) -> bool:
+        return bool(self._service._is_leader())
+
+    async def request_activate(self, mode_id: str, meta: dict[str, Any] | None = None) -> Any:
+        """触发器路径请求激活：回调进服务的 ``activate``（那里有转换锁与同组互斥编排）。"""
+        return await self._service.activate(mode_id, meta)
+
+    async def request_deactivate(self, mode_id: str | None = None) -> Any:
+        """触发器路径请求停用：回调进服务的 ``deactivate``。
+
+        ``mode_id`` 必须显式传给「只退某一个组」的调用方：不传会退回内存指针指向的
+        主模式（多互斥组下常常是另一个组），把不该退的模式退掉、该退的却还留着。
+        """
+        return await self._service.deactivate(mode_id)
+
+
+# ===== notify_dispatch.py =====
+async def dispatch_home_mode_notify(
+    notification: Any | None,
+    level: str,
+    message: str,
+    source: str,
+) -> Any:
+    """发送通知；返回通知结果。DND/关闭/失败返回 ``None``，调用方不得当成功。"""
+    if notification is None:
+        logger.info("[notify:%s] %s (%s)", level, message, source)
+        return {"logged": True}
+    try:
+        result = notification.notify(level, message, source)
+        if asyncio.iscoroutine(result):
+            result = await result
+        return result
+    except Exception as exc:
+        logger.warning("家庭模式通知发送失败: %s", exc)
+        return None
+
+
+async def apply_security_mode_or_fail(
+    security_mode_setter: Any | None,
+    mode: str,
+    source: str,
+) -> bool:
+    """安防未注入时不能假成功，否则模式会「激活」却从未布防。"""
+    if security_mode_setter is None:
+        logger.warning("家庭模式安防动作失败: 安防模块未注入 (mode=%s source=%s)", mode, source)
+        return False
+    result = security_mode_setter(mode, source)
+    if asyncio.iscoroutine(result):
+        result = await result
+    if isinstance(result, dict):
+        return bool(result.get("success", True))
+    return bool(result)
+
+
+# ===== persistence.py =====
+def _iso(value: Any) -> str | None:
+    if value is None:
+        return None
+    return value.strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"
+
+
+def _parse_json(raw: Any, fallback: Any) -> Any:
+    if raw is None or raw == "":
+        return fallback
+    if isinstance(raw, (list, dict)):
+        return raw
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):  # fmt: skip
+        logger.debug("JSON 字段解析失败，按兜底值处理: %r", str(raw)[:80])
+        return fallback
+
+
+def _parse_json_loud(raw: Any, fallback: Any, *, field: str, mode_id: str) -> Any:
+    """与 ``_parse_json`` 同口径，但解析失败**留日志**，不再静默返回兜底值。
+
+    ``config`` 解析失败 = 这个模式的动作全丢了（激活后什么都不会发生）；
+    ``triggers`` / ``conditions`` 解析失败 = 自动化静默失效。界面上它们看起来都正常，
+    所以必须留下可查的线索。
+    """
+    if raw is None or raw == "":
+        return fallback
+    if isinstance(raw, (list, dict)):
+        return raw
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError) as error:
+        logger.error(
+            "家庭模式 %s 的 %s 字段不是合法 JSON（%s），已按兜底值处理",
+            mode_id or "<unknown>",
+            field,
+            error,
+        )
+        return fallback
+
+
+def coerce_int_field(raw: Any, key: str, default: int) -> int:
+    """可选整数字段：非法值给 400 而不是让 ``int()`` 炸成 500。"""
+    if raw is None or raw == "":
+        return default
+    if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+        bad_request(f"{key} 须为整数")
+    try:
+        return int(str(raw).strip()) if isinstance(raw, str) else int(raw)
+    except (TypeError, ValueError):  # fmt: skip
+        logger.warning("%s 不是整数，已拒绝写入: %r", key, raw)
+        bad_request(f"{key} 须为整数")
+    return default
+
+
+def mode_to_dict(mode: Any) -> dict[str, Any]:
+    """ORM 行 → 对外视图。"""
+    mode_id = str(mode.id)
+    return {
+        "id": mode.id,
+        "name": mode.name,
+        "icon": mode.icon,
+        "config": _parse_json_loud(mode.config, [], field="config", mode_id=mode_id),
+        "triggers": _parse_json_loud(mode.triggers, None, field="triggers", mode_id=mode_id),
+        "isActive": bool(mode.is_active),
+        "deviceSnapshot": _parse_json(mode.device_snapshot, None),
+        "sortOrder": mode.sort_order,
+        "exclusiveGroup": mode.exclusive_group,
+        "priority": mode.priority,
+        # 自动回落分钟数（0 = 不回落）：过渡模式到期退回「日常」，不还原设备。
+        "settleMinutes": int(getattr(mode, "settle_minutes", 0) or 0),
+        # 条件组：None 表示无条件（旧行为）。
+        "conditions": _parse_json_loud(mode.conditions, None, field="conditions", mode_id=mode_id),
+        "executionMode": mode.execution_mode or "queued",
+        "createdAt": _iso(mode.created_at),
+        "updatedAt": _iso(mode.updated_at),
+    }
+
+
+def normalize_mode_fields(data: dict[str, Any]) -> dict[str, Any]:
+    """写入前的字段归一（JSON 数组 + 动作白名单校验）。
+
+    校验放在这里而不是 API 层：实体解绑后重写 ``config`` 走的是同一条路径，
+    只在 API 层校验会漏掉它。
+    """
+    fields = dict(data)
+    if "config" in fields:
+        fields["config"] = normalize_home_mode_json_array(fields["config"], "config", True)
+        assert_mode_actions_allowed(fields["config"])
+    if "triggers" in fields:
+        fields["triggers"] = normalize_home_mode_json_array(fields["triggers"], "triggers", False)
+    if "conditions" in fields:
+        fields["conditions"] = normalize_home_mode_json_array(fields["conditions"], "conditions", False)
+    return fields
+
+
+def build_mode_row(fields: dict[str, Any]) -> dict[str, Any]:
+    """请求字段 → ``HomeMode(...)`` 的关键字参数。"""
+    return {
+        "name": str(fields.get("name") or ""),
+        "icon": fields.get("icon") or "home",
+        "config": json.dumps(fields.get("config") or [], ensure_ascii=False),
+        "triggers": (
+            json.dumps(fields["triggers"], ensure_ascii=False) if fields.get("triggers") is not None else None
+        ),
+        "sort_order": coerce_int_field(fields.get("sortOrder"), "sortOrder", 0),
+        "exclusive_group": fields.get("exclusiveGroup") or "default",
+        "priority": coerce_int_field(fields.get("priority"), "priority", 50),
+        "settle_minutes": coerce_int_field(fields.get("settleMinutes"), "settleMinutes", 0),
+        "conditions": json.dumps(fields["conditions"], ensure_ascii=False) if fields.get("conditions") else None,
+        "execution_mode": normalize_execution_mode(fields.get("executionMode")),
+    }
+
+
+def _json_or_none(value: Any) -> str | None:
+    return json.dumps(value, ensure_ascii=False) if value is not None else None
+
+
+#: 部分更新：字段名 → 写入 ORM 行的函数（``fields`` 已归一）。
+_MODE_FIELD_APPLIERS: dict[str, Any] = {
+    "name": lambda row, value: setattr(row, "name", str(value)),
+    "icon": lambda row, value: setattr(row, "icon", value),
+    "config": lambda row, value: setattr(row, "config", json.dumps(value or [], ensure_ascii=False)),
+    "triggers": lambda row, value: setattr(row, "triggers", _json_or_none(value)),
+    "sortOrder": lambda row, value: setattr(row, "sort_order", coerce_int_field(value, "sortOrder", 0)),
+    "exclusiveGroup": lambda row, value: setattr(row, "exclusive_group", value or "default"),
+    "priority": lambda row, value: setattr(row, "priority", coerce_int_field(value, "priority", 50)),
+    "settleMinutes": lambda row, value: setattr(row, "settle_minutes", coerce_int_field(value, "settleMinutes", 0)),
+    "conditions": lambda row, value: setattr(row, "conditions", _json_or_none(value or None)),
+    "executionMode": lambda row, value: setattr(row, "execution_mode", normalize_execution_mode(value)),
+}
+
+
+def apply_mode_fields(row: Any, fields: dict[str, Any]) -> None:
+    """把已归一的部分更新字段写进 ORM 行。"""
+    for key, apply_field in _MODE_FIELD_APPLIERS.items():
+        if key in fields:
+            apply_field(row, fields[key])
+
+
+# ===== settle.py =====
+async def settle_home_mode(state: HomeModeActivateState, deps: Any, mode_id: str) -> HomeModeDeactivateResult:
+    """让过渡模式到期失效：清激活标记与快照，不还原设备。
+
+    快照必须一起清：回落不还原设备，留着快照只会变成无法解释的「待恢复设备」。
+    回落是正常生命周期终点，不是失败 —— 日志记成功、不触发回滚、不发 warning。
+    """
+    mode = await deps.find_mode(mode_id)
+    if mode is None or not mode.get("isActive"):
+        return {"success": True, "modeId": mode_id, "active": False, "message": "模式已不在生效"}
+    group = mode.get("exclusiveGroup") or "default"
+    active_modes = await deps.list_active_modes()
+    group_ids = [m["id"] for m in active_modes if (m.get("exclusiveGroup") or "default") == group]
+    await deps.clear_group_active(group_ids, False)
+    still_active = await deps.find_first_active()
+    state.set_active_mode_id(still_active["id"] if still_active else None)
+    if not still_active:
+        deps.linkage_arbiter.release()
+    minutes = int(mode.get("settleMinutes") or 0)
+    message = f"「{mode['name']}」{minutes} 分钟已到，自动回落（设备保持现状）"
+    deps.push_trigger_log(
+        {"modeId": mode_id, "modeName": mode["name"], "source": "auto_settle", "reason": message, "success": True}
+    )
+    await deps.emit_home_mode_event(
+        "homeMode.deactivated",
+        {
+            "modeId": mode_id,
+            "exclusiveGroup": group,
+            "settled": True,
+            "remainingActiveModeIds": [m["id"] for m in await deps.list_active_modes() if m["id"] != mode_id],
+        },
+    )
+    deps.log(f"模式 {mode['name']} 自动回落，设备保持当前状态")
+    return {
+        "success": True,
+        "modeId": mode_id,
+        "modeName": mode["name"],
+        "active": False,
+        "settled": True,
+        "exclusiveGroup": group,
+        "message": message,
+    }
+
+
+# ===== triggers.py =====
 #: 时间触发器的补偿窗口：定时检查若被阻塞 / 服务重启跨过了 HH:MM，
 #: 在这个窗口内仍会补触发一次；超过窗口视为「已经错过」，不再回放几小时前的模式。
 TIME_TRIGGER_GRACE_MINUTES = 10

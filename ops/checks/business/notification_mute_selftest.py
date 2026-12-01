@@ -17,7 +17,7 @@ from _selftest_support import FakeBus, check, ensure_repo_on_path, report
 ensure_repo_on_path()
 
 from homeos.backend.src.domains.alerts.dnd import is_dnd_active_now
-from homeos.backend.src.domains.notification.dispatch import (
+from homeos.backend.src.domains.notification.pipeline import (
     NotificationDispatchHelper,
     _is_muted_source,
 )

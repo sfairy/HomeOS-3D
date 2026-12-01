@@ -18,41 +18,35 @@ from .core import (
     validate_entity_id_list,
     validate_optional_entity_id,
 )
-from .energy import (
-    _validate_energy,
-    _validate_pricing,
-    clock_ranges_overlap,
-    normalize_pricing_patch,
-)
-from .sections_ops import (
+from .sections import (
+    _validate_circadian,
     _validate_client_power,
     _validate_command_proxy,
+    _validate_energy,
     _validate_env_sensor_map,
     _validate_external,
+    _validate_frontend,
     _validate_ha_connector,
     _validate_home_mode,
+    _validate_iaq,
+    _validate_media_playlists,
+    _validate_notification,
     _validate_ops,
     _validate_other,
+    _validate_pricing,
     _validate_profiles,
     _validate_retention,
-    _validate_state_store,
-    _validate_webrtc,
-    _validate_ws_push,
-)
-from .sections_ui import (
-    _validate_frontend,
-    _validate_media_playlists,
     _validate_screensaver,
+    _validate_security,
+    _validate_state_store,
     _validate_ui,
     _validate_voice,
-    validate_voice_commands_array,
-)
-from .security import (
-    _validate_circadian,
-    _validate_iaq,
-    _validate_notification,
-    _validate_security,
     _validate_water,
+    _validate_webrtc,
+    _validate_ws_push,
+    clock_ranges_overlap,
+    normalize_pricing_patch,
+    validate_voice_commands_array,
 )
 from ..constants import PUBLIC_CONFIG_SECTIONS  # noqa: F401 - 保持既有 re-export 便利  # pyright: ignore[reportUnusedImport]
 from ....platform.core.http.errors import bad_request
