@@ -211,14 +211,6 @@
       "why": "公开页日志/错误上报启动脚本（非 module，需独立加载）"
     },
     {
-      "path": "/static/display/display-boot.js",
-      "why": "中控展示页启动脚本（非 module，需独立加载）"
-    },
-    {
-      "path": "/static/display/display-startup.js",
-      "why": "中控展示页启动脚本（非 module，需独立加载）"
-    },
-    {
       "path": "/static/3d-studio/export/draco-decoder-worker.js",
       "why": "3D 导出 Worker（由代码以字面量 URL 加载，HTML 不引用）"
     }

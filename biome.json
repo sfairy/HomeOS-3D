@@ -117,10 +117,10 @@
   "overrides": [
     {
       "includes": [
-        "homeos/frontend/src/studio/app/3d-studio/authoring/studio-app/boot.ts",
+        "homeos/frontend/src/studio/authoring/app-boot.ts",
         "homeos/frontend/src/studio/app/editor/home/lifecycle/boot.ts",
-        "homeos/frontend/src/studio/app/3d-studio/authoring/items/studio-item-model.ts",
-        "homeos/frontend/src/studio/app/3d-studio/authoring/items/item-model/**"
+        "homeos/frontend/src/studio/authoring/items/studio-item-model.ts",
+        "homeos/frontend/src/studio/authoring/items/item-model/**"
       ],
       "formatter": {
         "enabled": false
@@ -325,6 +325,16 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.d.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noExplicitAny": "off"
           }
         }
       }

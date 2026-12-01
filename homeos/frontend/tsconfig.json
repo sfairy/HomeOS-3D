@@ -72,7 +72,7 @@
     "types": ["vite/client"]
   },
 
-  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "src/**/*.d.ts", "src/env.d.ts"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue", "src/**/*.d.ts"],
 
   "exclude": ["node_modules", "dist"]
 }

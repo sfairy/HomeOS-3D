@@ -101,6 +101,9 @@ const GATE_GROUPS = {
     // ---- contract ----------------------------------------------------
     // 入户场景静态资源：真源在 packages/shared/scene/static，两个前端只是 `sync:scene` 的产物。
     { name: 'check:scene', ...bun('run', 'check:scene') },
+    // 手抄兜底件 `public/static/auth/scene/scene-depth.js` 与真源的判据必须一致：
+    // 它不能 import，只能人肉同步；漂了会让开发态与线上落到不同动效档位。
+    { name: 'check:scene-depth-drift', ...bun('run', 'check:scene-depth-drift') },
     // 运行期 Python 依赖锁：与 requirements.txt 指纹漂移时，镜像里装的包与代码假设不一致。
     { name: 'check:python-lock', ...bun('run', 'check:python-lock') },
     // 镜像包的导入门禁：源码里的绝对 `src.` 导入在镜像里不存在。
@@ -346,7 +349,14 @@ function portResponding(port) {
 const TAG_GROUPS = {
   types: ['typecheck', 'typecheck:node'],
   lint: ['lint:biome', 'check:css-syntax', 'lint:py'],
-  contract: ['check:scene', 'check:python-lock', 'check:image-imports', 'check:event-contract', 'check:camera-frame'],
+  contract: [
+    'check:scene',
+    'check:scene-depth-drift',
+    'check:python-lock',
+    'check:image-imports',
+    'check:event-contract',
+    'check:camera-frame',
+  ],
   business: ['check:selftests', 'check:acceptance'],
 }
 

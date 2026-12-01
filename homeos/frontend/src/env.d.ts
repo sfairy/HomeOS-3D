@@ -1,12 +1,28 @@
-/** 全局环境类型声明文件 */
+/**
+ * 全局环境类型声明（主应用唯一的 `.d.ts` 环境入口）。
+ *
+ * ## 为什么只有一份
+ *
+ * 这里原本是 `src/env.d.ts` 与 `src/studio/vite-env.d.ts` 两份，两者都被
+ * `tsconfig.json` 的 `include`（`src/**\/*.d.ts` + `src/env.d.ts`）纳入，
+ * 且**都**声明了 `declare module '*.vue'`、**都**写了 `/// <reference types="vite/client" />`、
+ * 还**都**扩展了 `Navigator.deviceMemory`。重复声明因为 `skipLibCheck: true` 而不报错，
+ * 实际生效的是「先加载的那份」—— 改一处不生效、又查不出原因，是典型的静默陷阱。
+ * 现在合并为一处，`studio/` 下不再保留 `.d.ts`。
+ */
 
 /// <reference types="vite/client" />
 
 declare module '*.vue' {
   import type { DefineComponent } from 'vue'
-  const component: DefineComponent<object, object, unknown>
+
+  const component: DefineComponent<Record<string, unknown>, Record<string, unknown>, unknown>
   export default component
 }
+
+/* ------------------------------------------------------------------ *
+ * 主应用：Window 注入
+ * ------------------------------------------------------------------ */
 
 interface Window {
   /** HomeOS 暴露的最小 Vue 运行时 API 集合，供 CustomHtmlWidget 动态编译使用 */
@@ -16,6 +32,10 @@ interface Window {
   /** Web Speech API 语音识别构造器（WebKit 前缀，Safari/旧 Chrome 兼容） */
   webkitSpeechRecognition?: new () => SpeechRecognition
 }
+
+/* ------------------------------------------------------------------ *
+ * 主应用：Web Speech API
+ * ------------------------------------------------------------------ */
 
 /**
  * Web Speech API 语音识别实例接口
@@ -70,6 +90,10 @@ interface SpeechRecognitionEvent extends Event {
   results: SpeechRecognitionResultList
 }
 
+/* ------------------------------------------------------------------ *
+ * 主应用：Navigator / Performance 扩展（浏览器实验性 API）
+ * ------------------------------------------------------------------ */
+
 /**
  * Navigator 接口扩展（浏览器实验性 API）
  * 用于设备性能探测与网络状况感知，驱动智能性能模式决策
@@ -87,3 +111,76 @@ interface Navigator {
 interface Performance {
   memory?: { usedJSHeapSize: number; totalJSHeapSize: number; jsHeapSizeLimit: number }
 }
+
+/* ------------------------------------------------------------------ *
+ * Studio：日志桥与展示页启动/预热钩子
+ * ------------------------------------------------------------------ */
+
+/** 全局日志桥接对象（由 client-log / global-log 系列注入）。 */
+interface HomeOSLog {
+  info?: (...args: unknown[]) => void
+  warn?: (...args: unknown[]) => void
+  error?: (...args: unknown[]) => void
+  debug?: (...args: unknown[]) => void
+  linkError?: (error: Error, response?: Response | null) => Error
+  /** display 启动时写入上下文（项目 id 等）。 */
+  setContext?: (context: { [key: string]: unknown }) => void
+  report?: (level: string, category?: string, message?: string, details?: unknown) => void
+  [key: string]: unknown
+}
+
+interface HomeOSDisplayBoot {
+  mark?: (phase: string) => void
+  done?: () => void
+  fail?: (reason?: unknown) => void
+  /** 拿到项目草稿后交给渲染器。 */
+  setDocument?: (document: unknown) => void
+  /** 首屏渲染完成。 */
+  ready?: (rootElement: HTMLElement) => void
+  /**
+   * 收起启动 splash 并放行外壳（不改写 splash 文案）。
+   * 供「总览尚无仪表盘」等空状态使用：提示文案要求用户去「设置 → 布局」，
+   * 必须让 MainLayout 的导航可见可点，不能被整屏 splash 挡住。
+   */
+  reveal?: () => void
+  [key: string]: unknown
+}
+
+/** display 首屏预热请求：按路径取走已发起的请求，避免重复请求。 */
+interface HomeOSDisplayStartup {
+  take?: (requestPath: string) =>
+    | {
+        controller?: AbortController
+        result: Promise<{ response: Response; payload: any }>
+      }
+    | null
+    | undefined
+}
+
+interface Window {
+  HomeOSLog?: HomeOSLog
+  HomeOSDisplayBoot?: HomeOSDisplayBoot
+  HomeOSDisplayStartup?: HomeOSDisplayStartup
+  /** 外模型是否走延后加载（studio-app 置位，外模型管理器读取）。 */
+  externalModelLoadsDeferred?: boolean
+  /** 正在释放延后加载的模型：避免同一帧又被排回队列。 */
+  __homeosReleasingDeferredModels?: boolean
+  /** 把某个外模型类型排进延后加载队列。 */
+  __homeosDeferExternalModel?: (modelTypeName: string) => void
+  /** 导出家具 JSON 的桥接钩子（由 bridge 侧注入）。 */
+  __homeosExportFurnitureJson?: (exportType: string, presets: any) => any
+  [key: string]: unknown
+}
+
+/** User-Agent Client Hints（UA-CH）还没有进入 TS 的 lib.dom，renderer 用 navigator.userAgentData.platform 判平台，这里按实际用到的字段补齐。 */
+interface Navigator {
+  standalone?: boolean
+  userAgentData?: {
+    platform?: string
+    mobile?: boolean
+    brands?: { brand: string; version: string }[]
+  }
+}
+
+declare const HomeOSLog: HomeOSLog | undefined
+declare const HomeOSDisplayBoot: HomeOSDisplayBoot | undefined

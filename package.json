@@ -15,6 +15,7 @@
     "build:app": "bun run --cwd packages/shared sync:scene && bun run --cwd homeos build",
     "build:store": "bun run --cwd packages/shared sync:scene && bun run --cwd homeos-store build",
     "check:scene": "bun run --cwd packages/shared check:scene",
+    "check:scene-depth-drift": "node ops/checks/frontend/scene-depth-drift.mjs",
     "check:css-syntax": "bun run --cwd homeos/frontend check:css && bun run --cwd homeos-store check:css && bun run --cwd packages/shared check:css",
     "setup:hooks": "git config core.hooksPath .githooks",
     "set-version": "bun ops/release/set-version.mjs",
@@ -66,7 +67,8 @@
     "audit:frontend:check": "node ops/checks/frontend/style-audit.mjs --check && node ops/checks/frontend/layout-audit.mjs --check && node ops/checks/frontend/perf-audit.mjs --check",
     "audit:frontend:baseline": "node ops/checks/frontend/audit-baseline.mjs",
     "audit:frontend:diff": "node ops/checks/frontend/audit-baseline.mjs --diff",
-    "analyze:upstream": "node ops/release/upstream-diff.mjs"
+    "analyze:upstream": "node ops/release/upstream-diff.mjs",
+    "analyze:modules": "node ops/scripts/module-clusters.mjs"
   },
   "workspaces": [
     "homeos",

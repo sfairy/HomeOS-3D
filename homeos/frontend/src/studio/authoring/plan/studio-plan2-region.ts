@@ -8,13 +8,9 @@
 import { REGION_GRID_SIZE, WALL_VISIBILITY_SIZE, fillRegionGrid, createRegionWallVisibility } from './studio-region'
 import { REGION_LIGHT_HIGHLIGHTS, REGION_LIGHT_PROGRAM, regionLightingProfile } from './studio-region-lighting-profile'
 
-/**
- * `plan2` 光照补丁用到的 GLSL 片段（方向光阴影 + 墙面朝向补偿）。
- *
- * 都是「拼进 `#include <lights_fragment_end>` 之后」的字符串常量与纯函数，和
- * `studio-plan2-region-lights.ts` 的灯光组装配没有关系；放在那边只会让那个文件继续变长
- * （它已经贴着文件规模门禁）。
- */
+// 以下是 `plan2` 光照补丁用到的 GLSL 片段（方向光阴影 + 墙面朝向补偿）。
+// 都是「拼进 `#include <lights_fragment_end>` 之后」的字符串常量与纯函数，
+// 与 `studio-region.ts` 的灯光组装配无关，因此与它们放在同一文件，按段分隔。
 
 /**
  * 太阳方向（`normalize` 后的世界/布局方向，指向光源）的缺省值。
