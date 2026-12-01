@@ -81,7 +81,7 @@ def _js_stringify(value: Any) -> str | None:
     """对齐 JS ``JSON.stringify``（序列化失败返回 None，等价 undefined）。"""
     try:
         return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
-    except (TypeError, ValueError):  # fmt: skip - 括号不能省，Cython 会把 PEP 758 形式误解析
+    except TypeError, ValueError:  # fmt: skip - 括号不能省，Cython 会把 PEP 758 形式误解析
         return None
 
 

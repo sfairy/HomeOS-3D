@@ -183,7 +183,7 @@ def _status_and_scene_schemas() -> list[LlmToolSchema]:
                 "media_playing / fans_on / climate_on）只统计**常用设备**里配置的实体，"
                 "与首页快捷组角标同口径；未配置的类别按全屋统计。\n"
                 "`unavailable` 是**离线设备台数**（按设备归组，不含 device_tracker 与设备自身的"
-                '诊断读数），回答时要说「N 台设备离线」；`unavailable_entities` 是同一批设备涉及的'
+                "诊断读数），回答时要说「N 台设备离线」；`unavailable_entities` 是同一批设备涉及的"
                 "实体条数，仅在用户追问细节时才提，不要拿它当台数。"
             ),
             parameters={"type": "object", "properties": {}},

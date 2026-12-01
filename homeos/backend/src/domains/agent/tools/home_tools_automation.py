@@ -481,9 +481,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
         if not draft_id:
             return {"error": "缺少 draftId"}
         patch = args.get("patch") if isinstance(args.get("patch"), dict) else {}
-        return await asyncio.to_thread(
-            service.revise_draft, draft_id, patch, principal_id=self._draft_principal(actor)
-        )
+        return await asyncio.to_thread(service.revise_draft, draft_id, patch, principal_id=self._draft_principal(actor))
 
     async def _automation_draft_get(self, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
         service = self._automation_drafts
@@ -502,9 +500,7 @@ class HomeToolsAutomationMixin(HomeToolsHost):
             return {"error": "自动化草案未启用"}
         limit = _clamped_int(args.get("limit"), 10, 1, 50)
         session_key = _s(args.get("sessionKey") or args.get("session_key")).strip() or None
-        items = await asyncio.to_thread(
-            service.list_drafts, session_key, limit, self._draft_principal(actor)
-        )
+        items = await asyncio.to_thread(service.list_drafts, session_key, limit, self._draft_principal(actor))
         return {
             "count": len(items),
             "items": [
