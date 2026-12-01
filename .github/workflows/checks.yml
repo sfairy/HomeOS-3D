@@ -73,6 +73,13 @@ jobs:
       - name: Install ruff
         run: pip install "ruff==0.17.6"
 
+      # 内置字体自检要读 woff2 的 cmap（`font_glyph_coverage_selftest`），需要 fontTools +
+      # brotli；两者都不是运行期依赖，所以不在 requirements.txt / requirements.lock 里，
+      # 只由 `homeos/backend/requirements-dev.txt` 声明、在这里按版本装上（与开发机
+      # `.venv-store` 对齐）。漏装不会静默放过：本自检在 CI 上下文里缺工具即失败。
+      - name: Install font tools for font selftest
+        run: pip install "fonttools==4.68.0" "brotli==1.2.1"
+
       # `check:selftests`（业务规则自检）会导入真实后端模块（fastapi / sqlalchemy 在
       # 导入链上），装开区间的 requirements.txt，不碰 requirements.lock（镜像用的才是那份锁）。
       - name: Install backend deps for selftests

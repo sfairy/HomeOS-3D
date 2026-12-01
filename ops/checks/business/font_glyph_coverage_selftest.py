@@ -12,14 +12,24 @@
 
 字体清单以 ``assets-default/fonts/catalog.json`` 为准 —— 它是前端与后端共同消费的
 唯一真源（``/fonts`` 接口的内置段直接读它）。
+
+依赖：读 woff2 的 cmap 需要 fontTools + brotli（``homeos/backend/requirements-dev.txt``，
+CI 的 static job 也会装）。两者都不是运行期依赖，镜像里不装；本机缺工具时本自检跳过
+cmap 比对并打印安装命令，CI 里则直接失败 —— 不允许「装了依赖却静默少一条断言」。
 """
 
 from __future__ import annotations
 
 import json
+import os
+import sys
 from pathlib import Path
 
 from _selftest_support import ROOT, check, report
+
+#: cmap 校验的工具链：fontTools 读表、brotli 解 woff2 容器。两者都**不是**运行期依赖
+#: （镜像不装），只由 ``homeos/backend/requirements-dev.txt`` 与 CI 的 static job 装上。
+_FONT_TOOLS_HINT = "pip install -r homeos/backend/requirements-dev.txt"
 
 FONT_DIR = ROOT / "homeos" / "assets-default" / "fonts"
 CATALOG = FONT_DIR / "catalog.json"
@@ -45,6 +55,25 @@ def _fonts(catalog: dict) -> list[dict]:
     fonts = catalog.get("fonts") if isinstance(catalog, dict) else catalog
     check("清单里有字体条目", bool(fonts), repr(type(fonts)))
     return list(fonts or [])
+
+
+def _font_tools_available() -> bool:
+    """cmap 校验需要 fontTools（+ brotli 解 woff2 容器）。缺失时按门禁约定分流。
+
+    - CI（``HOMEOS_GATE_CONTEXT=ci``）：直接失败。CI 的 static job 会装这两个包，
+      装完还缺就是门禁配置断了 —— 放过等于把「掉字」这条断言静默删掉。
+    - 本机：打印安装命令后跳过。干净检出不该因为「没装 dev 工具」变成红灯（同
+      shellcheck / actionlint 缺工具的口径）。
+    """
+    try:
+        import brotli  # noqa: F401
+        import fontTools.ttLib  # noqa: F401
+    except ModuleNotFoundError:
+        if os.environ.get("HOMEOS_GATE_CONTEXT") == "ci":
+            check("fontTools 与 brotli 可用", False, _FONT_TOOLS_HINT)
+        print(f"  跳过 cmap 覆盖校验：{_FONT_TOOLS_HINT}", file=sys.stderr)
+        return False
+    return True
 
 
 def _fingerprint(path: Path) -> dict:
@@ -80,10 +109,15 @@ def test_files_and_format() -> None:
         check(f"字体是 woff2 容器 {name}", path.suffix.lower() in {".woff2", ".woff"}, path.suffix)
 
 
-def test_cjk_coverage() -> None:
-    """中文字体必须覆盖抽查字符集：任何一个缺失都说明转换掉了字。"""
+def test_cjk_coverage() -> bool:
+    """中文字体必须覆盖抽查字符集：任何一个缺失都说明转换掉了字。
+
+    返回是否真的做了 cmap 比对：没有 fontTools 时只能验「文件存在 + 是 woff2」。
+    """
     cjk_entries = [entry for entry in _fonts(_catalog()) if _is_cjk(entry)]
     check("清单里有中文字体", len(cjk_entries) > 0, repr([entry.get("id") for entry in _fonts(_catalog())]))
+    if not _font_tools_available():
+        return False
     for entry in cjk_entries:
         path = FONT_DIR / str(entry.get("file"))
         if not path.is_file():
@@ -103,6 +137,7 @@ def test_cjk_coverage() -> None:
             missing == [],
             f"缺失 {len(missing)} 个：{''.join(missing[:20])}",
         )
+    return True
 
 
 def test_ids_unique() -> None:
@@ -113,9 +148,11 @@ def test_ids_unique() -> None:
 
 def main() -> int:
     test_files_and_format()
-    test_cjk_coverage()
+    covered = test_cjk_coverage()
     test_ids_unique()
-    report("内置字体字形覆盖")
+    # 跳过时把「只验了哪些」写进 report 那一行：门禁日志里 PASS 的项数会立刻显示缺口，
+    # 而不是让人以为 cmap 覆盖也过了。
+    report("内置字体字形覆盖" + ("" if covered else "（未装 fontTools，仅验文件与格式）"))
     return 0
 
 
