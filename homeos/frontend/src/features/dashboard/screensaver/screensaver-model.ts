@@ -1,11 +1,24 @@
 import { computed, onMounted, onUnmounted, ref, type ComputedRef, type Ref, watch } from 'vue'
-import { formatLunarFullLine, formatLunarMonthDayLine, formatZonedDate, getZonedParts, getZonedWallDate, solarToLunar } from '@/kernel/format'
+import {
+  formatLunarFullLine,
+  formatLunarMonthDayLine,
+  formatZonedDate,
+  getZonedParts,
+  getZonedWallDate,
+  solarToLunar,
+} from '@/kernel/format'
 import { domainIndexToArray } from '@/domain/entity/derived'
 import { weatherStateLabel } from '@/domain/weather/labels'
-import { collectSensorEntityIds, computeFeelsLike, normalizeWindSpeedMs, numOr, readAqiNumber } from '@/domain/weather/metrics'
+import {
+  collectSensorEntityIds,
+  computeFeelsLike,
+  normalizeWindSpeedMs,
+  numOr,
+  readAqiNumber,
+} from '@/domain/weather/metrics'
 import { SS_DEFAULTS, WEATHER_ICON_EMOJI } from './defaults'
-import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useLayoutStore } from '@/domain/layout/store/layout.store'
+import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
+import type { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { configEpoch, getConfigSection, loadFrontendConfig, onConfigChange } from '@/kernel/config/frontend-config'
 import { computeScreensaverLayout, readViewportBox } from '@/kernel/ui/use-scaling'
 import { resolveDesignMetrics } from '@/kernel/layout'
@@ -17,7 +30,7 @@ import { useTtsSpeak } from '@/domain/voice/use-tts-speak'
 import { executeVoiceCommand } from '@/kernel/http/index'
 import { getClientDeviceId } from '@/domain/client/system'
 import { resolveChargerSwitchWakeEntityIdForDevice, shouldDismissScreensaverOnChargerSwitch } from '@homeos/shared'
-import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
+import type { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
 
 // ===== clock-weather.ts =====
 /**
@@ -350,7 +363,6 @@ function createSsStyle(
  * @file screensaver-lifecycle.internals.ts
  * @module frontend/src/composables/ui
  */
-
 
 type EarthquakeStore = ReturnType<typeof useEarthquakeStore>
 

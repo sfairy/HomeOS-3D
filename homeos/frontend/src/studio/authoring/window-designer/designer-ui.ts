@@ -308,7 +308,6 @@ export const WINDOW_DESIGNER_TEMPLATE = `<dialog class="window-designer" id="wd-
 // 写成裸 `three` 会在产物里留下裸标识符，浏览器没有 import map，整条模块图会报
 // `Failed to resolve module specifier "three"`，舞台/编辑器一起白屏。
 
-
 const VERTICAL_FOV_DEGREES = 38
 const PREVIEW_BACKGROUND = 0x111820
 
