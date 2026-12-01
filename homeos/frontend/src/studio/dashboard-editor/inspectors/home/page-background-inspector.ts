@@ -20,6 +20,7 @@ import {
   type PageBackgroundPosition,
 } from '@/studio/shared/page-background'
 
+import { readPosition } from '@/kernel/page-background-impl'
 import {
   applyPageBackgroundEdit,
   pageBackgroundLegacyBox,
@@ -171,17 +172,6 @@ function resolvePositionBox(
   // 旧文档的组件盒还是「铺满画布」；此时百分比盒才是用户真正设过的位置。
   if (legacyPosition && (!componentPosition || isFullCanvas(componentPosition, canvas))) return legacyPosition
   return componentPosition
-}
-
-function readPosition(value: unknown): PageBackgroundPosition | undefined {
-  if (!value || typeof value !== 'object') return undefined
-  const source = value as Record<string, unknown>
-  const x = Number(source.x)
-  const y = Number(source.y)
-  const width = Number(source.width)
-  const height = Number(source.height)
-  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return undefined
-  return { x, y, width, height }
 }
 
 function isFullCanvas(position: PageBackgroundPosition, canvas?: { width?: number; height?: number }): boolean {

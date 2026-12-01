@@ -6,6 +6,7 @@ import {
   type PageBackgroundPosition,
 } from '@/studio/shared/page-background'
 
+import { readPosition } from '@/kernel/page-background-impl'
 /** 用户素材的 URL 生成（与其它控件共用同一套口径：`user:` 前缀走资产接口）。 */
 export type ResolveAssetUrl = (assetId: string) => string | undefined
 
@@ -29,17 +30,6 @@ const DEFAULT_CANVAS_HEIGHT = 1940
 
 function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value
-}
-
-function readPosition(value: unknown): PageBackgroundPosition | undefined {
-  if (!value || typeof value !== 'object') return undefined
-  const source = value as Record<string, unknown>
-  const x = Number(source.x)
-  const y = Number(source.y)
-  const width = Number(source.width)
-  const height = Number(source.height)
-  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return undefined
-  return { x, y, width, height }
 }
 
 /**

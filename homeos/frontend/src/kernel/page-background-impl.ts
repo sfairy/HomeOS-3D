@@ -190,3 +190,21 @@ export function pageBackgroundCss(
 export function samePageBackground(left: unknown, right: unknown): boolean {
   return JSON.stringify(normalizePageBackground(left)) === JSON.stringify(normalizePageBackground(right))
 }
+
+/**
+ * 从任意值读出「自由布局的像素盒」；非法（缺字段 / 非正尺寸）返回 `undefined`。
+ *
+ * 唯一实现：检查器（`page-background-inspector`）与渲染层（`page-background-layer`）
+ * 原先各有一份逐字相同的版本。两处口径必须一致 —— 一边放宽、一边收紧时，
+ * 检查器会显示一个「渲染层拒绝应用」的位置，用户拖动却看不到变化。
+ */
+export function readPosition(value: unknown): PageBackgroundPosition | undefined {
+  if (!value || typeof value !== 'object') return undefined
+  const source = value as Record<string, unknown>
+  const x = Number(source.x)
+  const y = Number(source.y)
+  const width = Number(source.width)
+  const height = Number(source.height)
+  if (![x, y, width, height].every(Number.isFinite) || width <= 0 || height <= 0) return undefined
+  return { x, y, width, height }
+}
