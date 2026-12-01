@@ -32,7 +32,7 @@ from .gateway_broadcasts import BroadcastMixin
 from .gateway_lifecycle import ConnectionLifecycleMixin
 from .gateway_subscriptions import SubscriptionIndexMixin
 from .msgpack_compat import install_msgpack_ext_hook
-from .payloads import to_ws_state_change_payload
+from .state_delta import to_ws_state_change_payload
 from .state_store import StateStore
 from .subscription import is_entity_visible_to_client
 from .ws_buffer import resolve_ws_max_buffer_bytes, resolve_ws_push_backpressure_frames

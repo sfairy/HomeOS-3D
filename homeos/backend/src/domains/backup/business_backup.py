@@ -1063,10 +1063,10 @@ def restore_business(
         reset_log_database(settings)
 
         # 5) 补齐缺失的表并校验结构与完整性。
-        # metadata 来自组合根（src/db_models.py）：platform 是叶子层，不持有模型清单。
-        from ... import db_models
+        # metadata 来自组合根（src/schema_assembly.py）：platform 是叶子层，不持有模型清单。
+        from ... import schema_assembly
 
-        prepare_schema(settings, metadata=db_models.main_metadata(), log_metadata=db_models.log_metadata())
+        prepare_schema(settings, metadata=schema_assembly.main_metadata(), log_metadata=schema_assembly.log_metadata())
 
         _apply_local_license(settings.database_path, kept_license)
         _restore_auth_files(settings, kept_auth_files)

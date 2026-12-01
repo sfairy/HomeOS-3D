@@ -56,7 +56,7 @@ from ..platform.core.db.db_exec import run_db
 from ..platform.core.entity.entity_refs import document_entity_ids
 from ..platform.core.http.diagnostics import update_request_context
 from ..platform.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
-from ..schemas import (
+from ..api_payloads import (
     ProjectBindingCheckRequest,
     ProjectCreateRequest,
     ProjectDeleteRequest,

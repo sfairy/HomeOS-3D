@@ -59,7 +59,7 @@ from ...platform.core.runtime.atomic_write import restrict_private_file
 from ...platform.http_cache import request_etag_matches
 from ...platform.security.request_origin import require_same_origin_write
 from ...platform.security.viewer_scope import require_viewer_entity
-from ...schemas import HAServiceCallRequest
+from ...api_payloads import HAServiceCallRequest
 
 router = APIRouter(prefix='/modules/interaction3d', tags=['3D interaction'])
 # 路由（配置诊断 / 按场景下发装饰模型）单独成文件，见 studio_additions.py。

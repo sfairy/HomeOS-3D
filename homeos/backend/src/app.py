@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse, Response
 
 from homeos_shared.single_process import assert_single_process
 
-from . import db_models, load_app_version
+from . import load_app_version, schema_assembly
 from .bootstrap.exception_handlers import iso_timestamp, register_exception_handlers
 from .bootstrap.lifespan import create_lifespan
 from .bootstrap.middleware import (
@@ -160,13 +160,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="HomeOS",
         version=version,
-        # metadata 提供者由组合根给出（`db_models`）：`platform` 是叶子层，不能持有
+        # metadata 提供者由组合根给出（`schema_assembly`）：`platform` 是叶子层，不能持有
         # 域层表定义；而 `lifespan` 也不该为了这件事多一条 import 扇出。
         lifespan=create_lifespan(
             app_settings,
             version,
-            metadata_provider=db_models.main_metadata,
-            log_metadata_provider=db_models.log_metadata,
+            metadata_provider=schema_assembly.main_metadata,
+            log_metadata_provider=schema_assembly.log_metadata,
         ),
         docs_url=None,
         redoc_url=None,

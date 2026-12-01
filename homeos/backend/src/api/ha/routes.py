@@ -85,7 +85,7 @@ from ...platform.core.http.fast_json import dumps_text, json_response
 from ...platform.security.request_origin import browser_origin_allowed
 from ...platform.security.session_store import session_token_hash
 from ...platform.security.viewer_scope import require_viewer_entity
-from ...schemas import (
+from ...api_payloads import (
     HAAreaCreateRequest,
     HAAreaEntitiesRequest,
     HAAreaEntitySortRequest,

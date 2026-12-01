@@ -68,7 +68,7 @@ TARGETS: dict[str, AppTarget] = {
         name="homeos",
         default_db=ROOT / "homeos" / "data" / "homeos.db",
         sys_path=None,
-        metadata_module="homeos.backend.src.db_models",
+        metadata_module="homeos.backend.src.schema_assembly",
         baseline_module="homeos.backend.src.platform.core.db.migrations",
         app_key="homeos",
     ),

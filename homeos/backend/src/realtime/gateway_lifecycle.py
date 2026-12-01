@@ -18,7 +18,7 @@ import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
 
-from .payloads import parse_state_replay_params, should_replay_state, to_ws_state_change_payload
+from .state_delta import parse_state_replay_params, should_replay_state, to_ws_state_change_payload
 from .state_store import REPLAY_TRUNCATION_CURSOR_STALE
 from .subscription import resolve_user_room_key
 from .ws_buffer import resolve_ws_max_buffer_bytes

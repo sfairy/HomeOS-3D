@@ -16,7 +16,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
 
-from homeos.backend.src.db_models import create_all_schemas
+from homeos.backend.src.schema_assembly import create_all_schemas
 from homeos.backend.src.domains.logs import event_log as event_log_module
 from homeos.backend.src.domains.logs import event_log_report as report_module
 from homeos.backend.src.domains.logs.event_log import EventLogService

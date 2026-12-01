@@ -1,4 +1,16 @@
-"""WS 载荷构造（对齐 ws-push/delta.util.ts）。
+"""WS **状态增量**载荷：把一条实体状态事件压成 `state_changed` 的 delta。
+
+与 `ws_payloads.py` 的分工（两个名字曾经只差 `ws_` 前缀，读不出来）：
+
+- 本文件：**状态增量**——挑出变化的属性、80ms 短窗口 diff 缓存、replay 参数解析。
+- `ws_payloads.py`：**信封与形状**——`ws_event` 外层、各广播事件的 TypedDict、
+  时间戳工具、`as_set`/`resync_suggested_payload` 这类与具体事件无关的辅助。
+
+原文件名 `payloads.py` 与 `ws_payloads.py` 只差一个前缀，且两者被 `gateway.py`
+与 `gateway_lifecycle.py` **同时** import —— 读代码时分不出哪个装的是增量、
+哪个装的是信封。
+
+对齐 ws-push/delta.util.ts。
 
 含 80ms 短窗口 diff 缓存：高频同值事件复用 diff 结果，减少重复计算与带宽。
 """
