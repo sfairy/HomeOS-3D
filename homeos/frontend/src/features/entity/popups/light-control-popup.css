@@ -135,3 +135,67 @@
   transform: scale(1.2);
   border-color: white;
 }
+
+/* ---- 纯开关灯的说明文案 ---- */
+.lcp-hint {
+  font-size: var(--premium-fs-micro);
+  line-height: 1.5;
+  color: var(--hos-text-tertiary);
+}
+
+/* ---- 色温 / 色彩页签 ---- */
+.lcp-mode-switch {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--hos-radius-pill);
+  background: var(--hos-surface-1);
+  border: var(--hos-hairline) solid var(--premium-border);
+}
+
+.lcp-mode-btn {
+  flex: 1;
+  padding: 5px 10px;
+  border: none;
+  border-radius: var(--hos-radius-pill);
+  background: transparent;
+  color: var(--hos-text-tertiary);
+  font-size: var(--premium-fs-micro);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    color var(--hos-dur-base) var(--hos-ease-out),
+    background var(--hos-dur-base) var(--hos-ease-out);
+}
+
+.lcp-mode-btn.is-active {
+  background: var(--hos-surface-3);
+  color: var(--hos-text-primary);
+}
+
+/* ---- 色温滑块两端的冷暖刻度 ---- */
+.lcp-ct-scale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+  font-size: var(--premium-fs-micro);
+  color: var(--hos-text-tertiary);
+}
+
+/* ---- 灯效下拉 ---- */
+.lcp-effect-select {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--hos-radius-control);
+  border: var(--hos-hairline) solid var(--premium-border);
+  background: var(--hos-surface-1);
+  color: var(--hos-text-primary);
+  font-size: var(--premium-fs-micro);
+  cursor: pointer;
+}
+
+.lcp-effect-select:focus-visible {
+  outline: 2px solid var(--accent, #fbbf24);
+  outline-offset: 1px;
+}

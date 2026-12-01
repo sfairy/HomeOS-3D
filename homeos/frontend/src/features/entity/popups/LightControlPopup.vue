@@ -1,6 +1,6 @@
 /** - 基于 EntityPopupShell 渲染 light 域控制面板 */
 <template>
-  <!-- LightControlPopup 灯光控制弹窗：控制灯光实体，支持亮度、色温、颜色调节 -->
+  <!-- LightControlPopup 灯光控制弹窗：按实体真实能力裁剪亮度 / 色温 / 彩色 / 灯效 / 渐入 -->
   <EntityPopupShell
     v-if="liveEntity"
     :entity="liveEntity"
@@ -33,7 +33,10 @@
       </button>
     </div>
 
-    <div class="space-y-3 mb-4">
+    <!-- 纯开关灯：没有亮度 / 色温 / 彩色通道，说明一下为什么只剩电源 -->
+    <p v-if="switchOnly" class="lcp-hint mb-4">{{ '此灯具仅支持开关，没有亮度或色彩通道' }}</p>
+
+    <div v-if="supportsBrightness" class="space-y-3 mb-4">
       <div class="flex justify-between items-center">
         <span class="text-xs lcp-section-label font-bold uppercase tracking-widest">{{
           '亮度'
@@ -58,7 +61,25 @@
       </div>
     </div>
 
-    <div v-if="hasColorTemp && !hasRgb" class="space-y-3 mb-4">
+    <!-- 同时支持色温与彩色时才出现「色温 / 色彩」页签 -->
+    <div v-if="hasColorModeSwitch" class="lcp-mode-switch mb-4" role="group" aria-label="色彩控制方式">
+      <button type="button"
+        :class="['lcp-mode-btn', { 'is-active': activeColorMode === 'temperature' }]"
+        :aria-pressed="activeColorMode === 'temperature'"
+        @click.stop="selectColorMode('temperature')"
+      >
+        色温
+      </button>
+      <button type="button"
+        :class="['lcp-mode-btn', { 'is-active': activeColorMode === 'color' }]"
+        :aria-pressed="activeColorMode === 'color'"
+        @click.stop="selectColorMode('color')"
+      >
+        色彩
+      </button>
+    </div>
+
+    <div v-if="hasColorTemp && activeColorMode === 'temperature'" class="space-y-3 mb-4">
       <div class="flex justify-between items-center">
         <span class="text-xs lcp-section-label font-bold uppercase tracking-widest">{{
           '色温'
@@ -86,10 +107,14 @@
           @mouseup="commitColorTemp"
           @touchend="commitColorTemp"
         />
+        <div class="lcp-ct-scale">
+          <span>{{ '暖' }}</span>
+          <span>{{ '冷' }}</span>
+        </div>
       </div>
     </div>
 
-    <div v-if="hasRgb" class="mb-4">
+    <div v-if="hasRgb && activeColorMode === 'color'" class="mb-4">
       <div class="flex justify-between items-center mb-2">
         <span class="text-xs lcp-section-label font-bold uppercase tracking-widest">{{
           '颜色'
@@ -127,13 +152,34 @@
             :key="c"
             class="color-preset-dot"
             :style="{ background: c }"
+            :aria-label="`预设颜色 ${c}`"
             @click="applyPresetColor(c)"
           />
         </div>
       </div>
     </div>
 
-    <div class="flex items-center gap-3 pt-1 border-t border-white/5">
+    <!-- 灯效：仅在设备真的上报 effect_list 时出现 -->
+    <div v-if="effects.length" class="space-y-2 mb-4">
+      <div class="flex justify-between items-center">
+        <span class="text-xs lcp-section-label font-bold uppercase tracking-widest">{{
+          '灯效'
+        }}</span>
+        <span class="text-xs text-white/40 font-mono">{{ effectValue || '无' }}</span>
+      </div>
+      <select
+        class="lcp-effect-select"
+        aria-label="选择灯效"
+        :value="effectValue"
+        @change="onEffectChange"
+      >
+        <option value="">无</option>
+        <option v-for="name in effects" :key="name" :value="name">{{ name }}</option>
+      </select>
+    </div>
+
+    <!-- 渐入：设备未声明 transition 能力位时不展示（避免拖了没反应） -->
+    <div v-if="supportsTransition" class="flex items-center gap-3 pt-1 border-t border-white/5">
       <span class="text-xs lcp-section-label font-bold uppercase tracking-widest shrink-0">{{
         '渐入'
       }}</span>
@@ -158,13 +204,14 @@
 <script setup>
 /**
  * LightControlPopup - 灯光控制弹窗组件
- * 功能特性：
- * - 控制灯光开关
- * - 调节亮度
- * - 调节色温（支持的设备）
- * - RGB 颜色选择（支持的设备）
- * - 渐入时间设置
- * - 颜色预设
+ * 功能特性（按实体能力裁剪，不做「全都有」的固定面板）：
+ * - 开关（所有灯具）
+ * - 亮度（color_modes 含除 onoff 外的模式）
+ * - 色温（color_modes 含 color_temp）
+ * - RGB 颜色选择 / 颜色预设（color_modes 含 rgb/hs/xy/rgbw/rgbww）
+ * - 色温 ↔ 色彩页签（两者同时支持时才出现）
+ * - 灯效（设备上报 effect_list）
+ * - 渐入时间（supported_features 含 transition 位）
  * - 弹出式面板
  */
 import { Sun, Power } from '@lucide/vue'
@@ -185,8 +232,17 @@ const {
   entityName,
   isOn,
   popupHeight,
+  supportsBrightness,
   hasRgb,
   hasColorTemp,
+  hasColorModeSwitch,
+  activeColorMode,
+  selectColorMode,
+  effects,
+  effectValue,
+  setEffect,
+  supportsTransition,
+  switchOnly,
   minKelvin,
   maxKelvin,
   colorTempStep,
@@ -216,6 +272,11 @@ const {
   togglePower,
   applyTransition,
 } = useLightControlPopup(props)
+
+/** 灯效下拉：选中即下发（空值 = 关闭灯效） */
+function onEffectChange(event) {
+  setEffect(event.target.value)
+}
 </script>
 
 <style src="./popup-accents.css"></style>

@@ -6,6 +6,9 @@
 /** 灯光能力相关 attributes key（REST 刷新时只 pick 这些字段） */
 const LIGHT_CAPABILITY_ATTR_KEYS = [
   'supported_color_modes',
+  // HA 新版只用 supported_features 表达灯效 / 过渡等能力，WS 推送常缺这一项
+  'supported_features',
+  'effect_list',
   'min_color_temp_kelvin',
   'max_color_temp_kelvin',
   'min_mireds',
@@ -13,6 +16,14 @@ const LIGHT_CAPABILITY_ATTR_KEYS = [
   'min_mired',
   'max_mired',
 ] as const
+
+/** HA light supported_features 位掩码（新版只保留 effect / flash / transition，COLOR 位供老集成回退） */
+const LIGHT_FEATURE_EFFECT = 0x4
+const LIGHT_FEATURE_COLOR = 0x10
+const LIGHT_FEATURE_TRANSITION = 0x20
+
+/** 明确表示「只能开关」的颜色模式；其余模式都暗含亮度通道 */
+const LIGHT_MODE_ONOFF = 'onoff'
 
 /** 预设颜色调色板（HEX） */
 export const LIGHT_COLOR_PRESETS = [
@@ -55,6 +66,100 @@ export function lightSupportsRgb(modes: unknown): boolean {
 export function lightSupportsColorTemp(modes: unknown): boolean {
   if (!Array.isArray(modes)) return false
   return modes.some((mode) => String(mode).includes('color_temp'))
+}
+
+/** 归一化 supported_color_modes：去空白、转小写、去重 */
+function normalizeColorModes(modes: unknown): string[] {
+  if (!Array.isArray(modes)) return []
+  const normalized = modes.map((mode) => String(mode).trim().toLowerCase()).filter(Boolean)
+  return [...new Set(normalized)]
+}
+
+/** 读取第一个有限数值属性；缺失或非法返回 null */
+function readNumericAttr(attrs: Record<string, unknown>, ...keys: string[]): number | null {
+  for (const key of keys) {
+    if (attrs[key] == null || attrs[key] === '') continue
+    const numericValue = Number(attrs[key])
+    if (Number.isFinite(numericValue)) return numericValue
+  }
+  return null
+}
+
+/**
+ * supported_features → 位掩码。
+ * 设备从未上报时返回 null，用于区分「上报了 0（没有任何可选能力）」和「不知道」。
+ */
+export function lightFeatureFlags(attributes: Record<string, unknown> | undefined): number | null {
+  const raw = attributes?.supported_features
+  if (raw == null || raw === '') return null
+  const parsed = Number(raw)
+  return Number.isFinite(parsed) ? Math.trunc(parsed) : null
+}
+
+/** 灯光实体能力：弹窗按这份结果裁剪功能区块 */
+export type LightCapabilities = {
+  /** 设备上报的 supported_color_modes（已归一化） */
+  colorModes: string[]
+  /** 可调亮度 */
+  brightness: boolean
+  /** 可调色温 */
+  colorTemp: boolean
+  /** 可调彩色 */
+  color: boolean
+  /** 支持过渡（渐入） */
+  transition: boolean
+  /** 可用灯效名列表（不支持时为空） */
+  effects: string[]
+  /** 纯开关灯：既无亮度也无色温 / 彩色 */
+  switchOnly: boolean
+}
+
+/**
+ * 解析灯光实体能力。
+ *
+ * 判定优先级：`supported_color_modes` 是 HA 的权威能力声明，只要设备上报了它
+ * （哪怕只有一个 `onoff`）就不再猜；只有该字段整体缺失的老旧集成才回退到
+ * `supported_features` 位掩码 / 属性探测。
+ *
+ * 注意亮度不能再依赖 `supported_features & 1`：HA 2022.12 起已废弃该位，
+ * 现在「有亮度」= 颜色模式里出现任意非 `onoff` 项。
+ */
+export function resolveLightCapabilities(attributes: Record<string, unknown> | undefined): LightCapabilities {
+  const attrs = attributes ?? {}
+  const colorModes = normalizeColorModes(attrs.supported_color_modes)
+  const flags = lightFeatureFlags(attrs)
+  const hasModes = colorModes.length > 0
+  const hasColorFeature = flags != null && (flags & LIGHT_FEATURE_COLOR) !== 0
+
+  // 上报了 modes → 以 modes 为准；否则保持亮度条（未知能力时退回旧行为，避免误删功能）
+  const brightness = hasModes ? colorModes.some((mode) => mode !== LIGHT_MODE_ONOFF) : true
+  // 色温：modes 含 color_temp，或老集成只给了 Kelvin / mireds 上下限
+  const colorTemp = hasModes
+    ? lightSupportsColorTemp(colorModes)
+    : readNumericAttr(attrs, 'color_temp_kelvin', 'color_temp', 'min_color_temp_kelvin', 'max_color_temp_kelvin') !=
+      null
+  // 彩色：modes 含 rgb/hs/xy/rgbw/rgbww；老集成看 supported_features 位或已有颜色属性
+  const color = hasModes
+    ? lightSupportsRgb(colorModes)
+    : hasColorFeature || Array.isArray(attrs.rgb_color) || Array.isArray(attrs.hs_color)
+
+  // 过渡：设备上报了 supported_features 却置不上 32 位时不显示（部分设备确实忽略 transition）
+  const transition = flags == null ? true : (flags & LIGHT_FEATURE_TRANSITION) !== 0
+  // 灯效：effect_list 才是能下发的具体名字；报了 EFFECT 位却没有名单则无从展示
+  const effectNames = Array.isArray(attrs.effect_list)
+    ? attrs.effect_list.map((name) => String(name)).filter(Boolean)
+    : []
+  const supportsEffect = flags == null || (flags & LIGHT_FEATURE_EFFECT) !== 0
+
+  return {
+    colorModes,
+    brightness,
+    colorTemp,
+    color,
+    transition,
+    effects: supportsEffect ? effectNames : [],
+    switchOnly: !brightness && !colorTemp && !color,
+  }
 }
 
 export function brightnessToPercent(brightness: unknown): number | null {

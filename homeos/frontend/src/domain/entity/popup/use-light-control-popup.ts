@@ -18,17 +18,36 @@ import {
 import {
   LIGHT_COLOR_PRESETS as COLOR_PRESETS,
   pickLightCapabilityAttrs,
-  lightSupportsRgb,
-  lightSupportsColorTemp,
+  resolveLightCapabilities,
   lightBrightnessPct,
   lightBrightnessFromPct,
   hsvToRgb,
   rgbToHs,
   buildLightTurnOnData,
+  type LightCapabilities,
 } from '@/domain/entity/control/light'
 // `hexToRgb` 的**唯一实现**在 `@/shared/utils/ui/color.util`（3/6 位校验 + 非法回落黑）；
 // `domain/entity/control/light` 里那份不校验的副本已删（非法输入会产出 NaN 通道）。
 import { hexToRgbOrBlack as hexToRgb } from '@/kernel/ui/color'
+
+/**
+ * 弹窗高度估算用的区块高度（px，按实测渲染值取整）：外壳内边距 + 标题 + 电源行 +
+ * 倒计时芯片为基准，之后按实际渲染能力逐块累加。
+ * 仅参与贴边翻转 / 钳制计算，不参与真实布局。
+ */
+const POPUP_BASE_HEIGHT = 190
+/** 只有灯亮着才渲染倒计时芯片，所以单独计入 */
+const POPUP_COUNTDOWN_HEIGHT = 56
+const POPUP_SLIDER_HEIGHT = 70
+/** 色温区块比普通滑块多一行「暖 / 冷」刻度与双行读数 */
+const POPUP_COLOR_TEMP_HEIGHT = 106
+const POPUP_TAB_HEIGHT = 52
+const POPUP_PALETTE_HEIGHT = 206
+const POPUP_EFFECT_HEIGHT = 58
+const POPUP_TRANSITION_HEIGHT = 44
+
+/** HA color_mode 里表示「真彩色」的模式名（用于把面板页签同步成色彩） */
+const COLOR_MODE_NAMES = new Set(['hs', 'rgb', 'xy', 'rgbw', 'rgbww'])
 
 /**
  * 灯光控制弹窗组合式函数。
@@ -82,19 +101,69 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
   // 是否点亮
   const isOn = computed(() => liveEntity.value?.state === 'on')
 
-  // 是否支持 RGB/HS/XY/RGBW/RGBWW 颜色模式
-  const hasRgb = computed(() => lightSupportsRgb(lightAttrs.value?.supported_color_modes))
+  // 实体能力（亮度 / 色温 / 彩色 / 灯效 / 过渡）：决定弹窗展示哪些控制区块
+  const capabilities = computed<LightCapabilities>(() => resolveLightCapabilities(lightAttrs.value))
+  /** 可调亮度 */
+  const supportsBrightness = computed(() => capabilities.value.brightness)
+  /** 支持 RGB/HS/XY/RGBW/RGBWW 彩色 */
+  const hasRgb = computed(() => capabilities.value.color)
+  /** 支持色温（color_temp 模式） */
+  const hasColorTemp = computed(() => capabilities.value.colorTemp)
+  /** 设备可用灯效名列表 */
+  const effects = computed(() => capabilities.value.effects)
+  /** 支持过渡（渐入） */
+  const supportsTransition = computed(() => capabilities.value.transition)
+  /** 纯开关灯：没有任何可调参数，只保留电源按钮与定时 */
+  const switchOnly = computed(() => capabilities.value.switchOnly)
+  /** 同时支持色温与彩色时才需要「色温 / 色彩」页签 */
+  const hasColorModeSwitch = computed(() => hasRgb.value && hasColorTemp.value)
 
-  // 是否支持色温（color_temp 模式）
-  const hasColorTemp = computed(() => lightSupportsColorTemp(lightAttrs.value?.supported_color_modes))
-
-  // 弹窗高度：RGB 模式最高（含色盘），色温模式中等，纯亮度最低
-  const popupHeight = computed(() => (hasRgb.value ? 460 : hasColorTemp.value ? 320 : 260))
-
-  // 亮度百分比：brightness(0-255) → 0-100，关灯时为 1（避免滑块完全归零）
-  const brightnessPct = computed(() =>
-    lightBrightnessPct(liveEntity.value?.state, liveEntity.value?.attributes?.brightness),
+  /**
+   * 色彩控制页签：色温 / 彩色。
+   * 只有同时具备两种能力才可切换；单一能力时由 activeColorMode 直接锁定。
+   */
+  const colorModeTab = ref<'temperature' | 'color'>('temperature')
+  // 跟随实体上报的 color_mode：别的终端切到色温时，本面板也切过去
+  watch(
+    () => lightAttrs.value?.color_mode,
+    (mode) => {
+      // brightness / white 模式既不是色温也不是彩色，保持用户当前页签不动
+      if (mode === 'color_temp' && hasColorTemp.value) colorModeTab.value = 'temperature'
+      else if (mode && COLOR_MODE_NAMES.has(String(mode)) && hasRgb.value) colorModeTab.value = 'color'
+    },
+    { immediate: true },
   )
+  const activeColorMode = computed<'temperature' | 'color'>(() =>
+    hasColorModeSwitch.value ? colorModeTab.value : hasRgb.value ? 'color' : 'temperature',
+  )
+
+  /**
+   * 弹窗高度估算（只用于贴边时的翻转 / 钳制）。
+   * 按实际渲染的区块累加：色盘最高，滑块次之，纯开关最低。
+   */
+  const popupHeight = computed(() => {
+    let height = POPUP_BASE_HEIGHT + (isOn.value ? POPUP_COUNTDOWN_HEIGHT : 0)
+    if (supportsBrightness.value) height += POPUP_SLIDER_HEIGHT
+    if (hasColorModeSwitch.value) height += POPUP_TAB_HEIGHT
+    if (activeColorMode.value === 'color') height += POPUP_PALETTE_HEIGHT
+    else if (hasColorTemp.value) height += POPUP_COLOR_TEMP_HEIGHT
+    if (effects.value.length) height += POPUP_EFFECT_HEIGHT
+    if (supportsTransition.value) height += POPUP_TRANSITION_HEIGHT
+    return height
+  })
+
+  // 关灯后 HA 不再上报 brightness，记住上次亮度避免滑块掉到 1%
+  const rememberedBrightnessPct = ref<number | null>(null)
+  const rawBrightnessPct = computed(() => lightBrightnessPct(liveEntity.value?.state, lightAttrs.value?.brightness))
+  watch(
+    rawBrightnessPct,
+    (pct) => {
+      if (isOn.value && pct > 1) rememberedBrightnessPct.value = pct
+    },
+    { immediate: true },
+  )
+  // 亮度百分比：亮着取实体值，关灯回退到上次亮度（再兜底 100%）
+  const brightnessPct = computed(() => (isOn.value ? rawBrightnessPct.value : (rememberedBrightnessPct.value ?? 100)))
 
   // 是否使用 Kelvin API（部分灯具支持 color_temp_kelvin 而非 mireds）
   const usesKelvinApi = computed(() => {
@@ -145,6 +214,8 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
 
   // 过渡时间（秒）、色盘 DOM 引用、色盘坐标（hueX 0-100，satY 0-100 自上而下）
   const transitionTime = ref(0)
+  /** 渐入时长：>0 时随每次 turn_on 一起下发，0 表示不下发（设备走默认） */
+  const transition = computed(() => (transitionTime.value > 0 ? transitionTime.value : 0))
   const paletteRef = ref<HTMLElement | null>(null)
   const hueX = ref(50)
   const satY = ref(50)
@@ -325,8 +396,43 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
       'light',
       'turn_on',
       entityId,
-      buildLightTurnOnData({ rgbColor: [red, green, blue] }),
+      buildLightTurnOnData({ rgbColor: [red, green, blue], ...transitionPayload() }),
       '设置颜色失败',
+    )
+  }
+
+  /**
+   * 切换「色温 / 色彩」页签。
+   * 灯亮着时立即把设备切到对应色彩模式（HA 里 mode 本身就是设备状态）；
+   * 关灯时只切面板，避免用户只是想看看颜色就把灯点亮。
+   * @param mode 目标色彩模式
+   */
+  function selectColorMode(mode: 'temperature' | 'color') {
+    if (mode === 'temperature' && !hasColorTemp.value) return
+    if (mode === 'color' && !hasRgb.value) return
+    if (activeColorMode.value === mode) return
+    colorModeTab.value = mode
+    if (!isOn.value) return
+    if (mode === 'temperature') void setColorTemp(colorTempLocal.value)
+    else void applyRgbColor(rgbColor.value)
+  }
+
+  /** 当前灯效名（空串表示无灯效） */
+  const effectValue = computed(() => String(lightAttrs.value?.effect ?? ''))
+
+  /**
+   * 切换灯效。HA 约定用 `effect: 'off'` 关闭灯效。
+   * @param nextEffect 灯效名；空串表示关闭
+   */
+  async function setEffect(nextEffect: string) {
+    const entityId = liveEntity.value?.entity_id
+    if (!entityId) return
+    await callService(
+      'light',
+      'turn_on',
+      entityId,
+      { effect: nextEffect || 'off', ...transitionPayload() },
+      '灯效设置失败',
     )
   }
 
@@ -362,9 +468,14 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
       'light',
       'turn_on',
       entityId,
-      { brightness_pct: brightnessValue, brightness: lightBrightnessFromPct(brightnessValue) },
+      { brightness_pct: brightnessValue, brightness: lightBrightnessFromPct(brightnessValue), ...transitionPayload() },
       '亮度设置失败',
     )
+  }
+
+  /** 通用附加参数：把「渐入」时长带给每一次 turn_on，否则渐入只对开关那一次生效 */
+  function transitionPayload() {
+    return transition.value > 0 ? { transition: transition.value } : {}
   }
   /**
    * 构建色温 service data：支持 Kelvin API 的设备用 color_temp_kelvin，
@@ -404,7 +515,8 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
   async function setColorTemp(colorTempValue: number) {
     const entityId = liveEntity.value?.entity_id
     if (!entityId) return
-    await callService('light', 'turn_on', entityId, buildColorTempServiceData(colorTempValue), '色温设置失败')
+    const data = { ...buildColorTempServiceData(colorTempValue), ...transitionPayload() }
+    await callService('light', 'turn_on', entityId, data, '色温设置失败')
   }
 
   /** 应用过渡时间到灯光 */
@@ -419,8 +531,17 @@ export function useLightControlPopup(props: { entityId?: string; entity?: { enti
     entityName,
     isOn,
     popupHeight,
+    supportsBrightness,
     hasRgb,
     hasColorTemp,
+    hasColorModeSwitch,
+    activeColorMode,
+    selectColorMode,
+    effects,
+    effectValue,
+    setEffect,
+    supportsTransition,
+    switchOnly,
     minKelvin,
     maxKelvin,
     colorTempStep,
