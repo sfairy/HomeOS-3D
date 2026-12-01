@@ -7,7 +7,7 @@ import { getConfigSection } from '@/kernel/config/frontend-config'
 import { computeScreensaverLayout, readViewportBox } from '@/kernel/ui/use-scaling'
 import { resolveDesignMetrics } from '@/kernel/layout'
 import { screensaverBackgroundIdle } from '@/kernel/ui/screensaver-background-idle'
-import { SS_DEFAULTS } from './screensaver.defaults'
+import { SS_DEFAULTS } from './defaults'
 import type { useLayoutStore } from '@/domain/layout/store/layout.store'
 
 type LayoutStore = ReturnType<typeof useLayoutStore>

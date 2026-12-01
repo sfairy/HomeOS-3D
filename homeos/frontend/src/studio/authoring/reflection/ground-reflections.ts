@@ -4,15 +4,15 @@ import {
   groundReflectionQuality,
   normalizeGroundReflection,
 } from '@app/bridge/scene/reflection-settings'
-import { createReflectionCulling } from './studio-reflection-culling'
-import { selectFrameCaptures } from './studio-reflection-capture-budget'
-import { createReflectionSignature } from './studio-reflection-signature'
-import { buildReflectionPersistenceStamp, REFLECTION_IDLE_CAPTURE_FPS } from './studio-reflection-runtime'
-import { captureReflectionSnapshot, restoreReflectionSnapshot } from './reflection-persistent-cache'
+import { createReflectionCulling } from './culling'
+import { selectFrameCaptures } from './capture-budget'
+import { createReflectionSignature } from './signature'
+import { buildReflectionPersistenceStamp, REFLECTION_IDLE_CAPTURE_FPS } from './runtime'
+import { captureReflectionSnapshot, restoreReflectionSnapshot } from './persistent-cache'
 import { createMatrixPoseTracker } from '../../app/shared/util/matrix-pose'
-import { isFloorTransitionLeaving, isVisibleWithin, readOwnFloorId, resolveFloorId } from './reflection-scene-queries'
+import { isFloorTransitionLeaving, isVisibleWithin, readOwnFloorId, resolveFloorId } from './scene-queries'
 import { createRefractionMaterialResolver } from './refraction-materials'
-import { createReflectionResolve } from './reflection-resolve'
+import { createReflectionResolve } from './resolve'
 import {
   createReceiverViewTest,
   adoptLiveCapture,
@@ -22,12 +22,12 @@ import {
   resolveReflectionTargetSize,
   snapshotMatchesTarget,
   syncRecordOverlaySampling,
-} from './reflection-overlay'
+} from './overlay'
 import {
   beginReflectionCaptureState,
   captureReflectionRendererDiff,
   restoreReflectionRendererDiff,
-} from './reflection-renderer-diff'
+} from './renderer-diff'
 export function createGroundReflections({
   THREE: three,
   renderer: renderer,

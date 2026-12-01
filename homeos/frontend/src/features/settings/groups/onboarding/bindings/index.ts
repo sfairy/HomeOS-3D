@@ -54,7 +54,7 @@ import {
   applyLifeAccountsLayoutSlice,
   liveLifeAccountsLayoutSlice,
   pickLifeAccountsLayoutSlice,
-} from '../appearance/use-layout'
+} from '../../appearance/use-layout'
 import {
   buildEnergyConfigPatch,
   isCumulativeEnergyMeter,

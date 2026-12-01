@@ -10,8 +10,8 @@ import { useSettingsSave } from '@/domain/layout/settings-save'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'
 import { computed } from 'vue'
 import { useHomeModeEditor } from './editor'
-import { useHomeModePanelContext } from './home-mode-panel-context'
-import { createHomeModePanelDerived, createHomeModePanelHandlers } from './home-mode-panel-actions'
+import { useHomeModePanelContext } from './panel-context'
+import { createHomeModePanelDerived, createHomeModePanelHandlers } from './panel-actions'
 
 function buildHomeModePanelApi(parts: {
   loading: unknown

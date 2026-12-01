@@ -133,7 +133,7 @@
 <script setup>
 import { toRef } from 'vue'
 import { LayoutGrid, Shield } from '@lucide/vue'
-import { useSecurityZoneMonitor } from '@/features/security/security-zone'
+import { useSecurityZoneMonitor } from '@/features/security/zone'
 import { sensorStateLabel } from '@/features/security/zone-mode'
 import './security.css'
 

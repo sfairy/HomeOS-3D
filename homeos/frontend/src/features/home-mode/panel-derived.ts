@@ -7,7 +7,7 @@ import { computed, ref } from 'vue'
 import { CalendarDays, Link2, Radio, Users, Zap } from '@lucide/vue'
 import type { ActionTemplate, ModeActionDraft } from './draft'
 import type { useHomeModeEditor } from './editor'
-import type { useHomeModePanelContext } from './home-mode-panel-context'
+import type { useHomeModePanelContext } from './panel-context'
 import type { useHomeModes } from './use-home-modes'
 import type { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 

@@ -2,7 +2,7 @@
 import { computed, onScopeDispose } from 'vue'
 import { RouterLink } from 'vue-router'
 import { setHomeModePanelBridge } from '../editor'
-import { useHomeModePanel } from '../home-mode-panel'
+import { useHomeModePanel } from '../panel'
 import HomeModeEmptyState from './HomeModeEmptyState.vue'
 import HomeModeTabsToolbar from './HomeModeTabsToolbar.vue'
 import HomeModeContextBar from './HomeModeContextBar.vue'

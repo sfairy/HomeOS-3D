@@ -1,6 +1,6 @@
 import { courtyardPalette } from './courtyard-palette'
 import { decorateWarmFloor } from '../scene-parts/studio-scene-style'
-import { activeNaturalWoodLibrary } from '../materials/natural-wood/natural-wood-model-theme'
+import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 import {
   localPoints,
   pathPoints,

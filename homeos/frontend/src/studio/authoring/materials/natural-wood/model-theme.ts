@@ -7,14 +7,14 @@
  * 幂等：已经带 `userData.naturalWoodKind` 的材质直接跳过（缓存命中时会被复用）。
  */
 
-import { naturalWoodModelCoverage, type NaturalWoodMaterialLibrary } from './natural-wood-materials'
+import { naturalWoodModelCoverage, type NaturalWoodMaterialLibrary } from './materials'
 import {
   NATURAL_CABINET_TYPES,
   NATURAL_HOME_FINISHES,
   naturalCabinetSurface,
   naturalHomeSurface,
   type NaturalWoodSurface,
-} from './natural-wood-finishes'
+} from './finishes'
 
 /** 材质名里出现的部位关键词 → 部位语义（柜类 / 家具共用）。 */
 const ROLE_KEYWORDS: ReadonlyArray<readonly [RegExp, string]> = [

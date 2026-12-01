@@ -11,10 +11,7 @@ import { pipelineDispenserModelType } from '../items/pipeline-dispenser'
 import { storageSectionModelType } from '../items/studio-storage-sections'
 import { tvExternalModelType } from '../items/model/television-proportions'
 import { enlargeWarmLeaves } from '../materials/studio-warm-foliage'
-import {
-  applyNaturalWoodCurtainCloth,
-  applyNaturalWoodThemeIfActive,
-} from '../materials/natural-wood/natural-wood-model-theme'
+import { applyNaturalWoodCurtainCloth, applyNaturalWoodThemeIfActive } from '../materials/natural-wood/model-theme'
 import { applyCarFinish, smoothCarSurfaceNormals } from '../materials/studio-car-finish'
 import {
   repairGlassCabinetBack,

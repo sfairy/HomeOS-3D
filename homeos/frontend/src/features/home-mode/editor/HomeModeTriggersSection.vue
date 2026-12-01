@@ -216,7 +216,7 @@ import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
 import RecommendInsightCard from '@/domain/recommend/RecommendInsightCard.vue'
 import HomeModeItemNav from '@/features/home-mode/HomeModeItemNav.vue'
 import { useHomeModeItemExpansion, useHomeModeItemFocus } from '../editor'
-import { useHomeModeRecommend } from '../home-mode-panel'
+import { useHomeModeRecommend } from '../panel'
 import { normalizeHomeModeTimeAt } from '@homeos/shared'
 import { describeTriggerSubtitle, normalizeSunOffset } from '@/features/home-mode/trigger-summary'
 

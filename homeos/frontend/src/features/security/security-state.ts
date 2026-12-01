@@ -47,7 +47,7 @@ import {
   isSameCalendarDay,
   resolveSecurityEventVideo,
   type SecurityDoorEvent,
-} from '@/features/security/security-view'
+} from '@/features/security/view'
 import { useAuthStore } from '@/domain/auth/auth.store'
 import {
   registerSecurityPanelRefreshHandler,

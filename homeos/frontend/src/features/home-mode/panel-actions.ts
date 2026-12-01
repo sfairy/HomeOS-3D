@@ -9,14 +9,8 @@ import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import type { useSettingsSave } from '@/domain/layout/settings-save'
 import type { ModeActionDraft } from './draft'
-import type {
-  ChromeStore,
-  HomeModeContextApi,
-  HomeModeEditor,
-  HomeModesApi,
-  HomeModeTabs,
-} from './home-mode-panel-derived'
-import type { createHomeModePanelDerived } from './home-mode-panel-derived'
+import type { ChromeStore, HomeModeContextApi, HomeModeEditor, HomeModesApi, HomeModeTabs } from './panel-derived'
+import type { createHomeModePanelDerived } from './panel-derived'
 
 export function createHomeModePanelHandlers(deps: {
   chrome: ChromeStore
@@ -352,4 +346,4 @@ export function createHomeModePanelHandlers(deps: {
   }
 }
 
-export { createHomeModePanelDerived } from '@/features/home-mode/home-mode-panel-derived'
+export { createHomeModePanelDerived } from '@/features/home-mode/panel-derived'

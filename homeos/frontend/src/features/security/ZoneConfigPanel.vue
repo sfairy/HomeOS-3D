@@ -68,7 +68,7 @@ import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { postSecurityZones, prepareZonesForSave } from '@/domain/security/zones-api'
 import { getSecurityPanelZonesFromLayout, mirrorSecurityPanelZonesToLayout } from '@/domain/security/panel-layout'
-import { useSecurityZoneRooms } from '@/features/security/security-zone'
+import { useSecurityZoneRooms } from '@/features/security/zone'
 
 const props = defineProps({
   backendZones: { type: Array, default: () => [] },

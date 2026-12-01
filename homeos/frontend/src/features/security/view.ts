@@ -3,7 +3,11 @@ import { useRouter, useRoute } from 'vue-router'
 import { Shield, Video, Clock } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useSecuritySensors, useSecurityPanelStatus, useSecurityEventsCalendar } from '@/features/security/security'
+import {
+  useSecuritySensors,
+  useSecurityPanelStatus,
+  useSecurityEventsCalendar,
+} from '@/features/security/security-state'
 import { useRouteEntityProjection } from '@/domain/entity/use-route-entity-projection'
 import { useEnsureVisibleEntities } from '@/domain/entity/use-ensure-visible-entities'
 import { useHaDegrade } from '@/domain/entity/ha'

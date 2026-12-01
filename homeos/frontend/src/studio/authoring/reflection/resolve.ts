@@ -6,7 +6,7 @@
  * 按画布比例分配、4× MSAA 时单条约 26MB（512 档）/ 57MB（768 档），十几个房间的地面
  * 就能把 GPU 显存顶到上下文丢失，浏览器随后会拒绝再创建 WebGL 上下文。
  */
-import { ensureReflectionTargetSize, type ReflectionTargetSize } from './reflection-overlay'
+import { ensureReflectionTargetSize, type ReflectionTargetSize } from './overlay'
 
 /**
  * 步长写在 UV 空间，实际模糊半径 = step × 贴图边长，因此「固定 /512」等价于

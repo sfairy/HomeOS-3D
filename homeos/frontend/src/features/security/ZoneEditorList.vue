@@ -230,8 +230,8 @@ import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { X, Map, Sparkles, Plus } from '@lucide/vue'
 import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
 import { HomeModeItemNav } from '@/features/home-mode'
-import { useSecurityZoneRooms } from '@/features/security/security-zone'
-import { useSecurityZoneEditorList } from '@/features/security/security-zone'
+import { useSecurityZoneRooms } from '@/features/security/zone'
+import { useSecurityZoneEditorList } from '@/features/security/zone'
 import './security.css'
 
 const props = defineProps({

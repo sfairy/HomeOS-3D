@@ -9,8 +9,8 @@
  *
  * 表的键是「材质角色」，值是「种类 + 相对调色板的取色 + 参数」。
  */
-import type { NaturalWoodKind } from './natural-wood-materials'
-import { NATURAL_WOOD_PALETTE as palette } from './natural-wood-materials'
+import type { NaturalWoodKind } from './materials'
+import { NATURAL_WOOD_PALETTE as palette } from './materials'
 
 /** 一条饰面规则：种类 + 取色 + 可选的参数覆盖。 */
 export interface NaturalWoodSurface {

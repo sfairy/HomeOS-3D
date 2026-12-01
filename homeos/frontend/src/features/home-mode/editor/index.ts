@@ -16,14 +16,14 @@ import {
   type ActionTemplate,
   type HomeModeRecord,
   type ModeDraft,
-} from './draft'
-import { useHomeModeEditorBatch } from './editor-batch'
-import { useHomeModeActionsSection } from './editor-actions'
+} from '../draft'
+import { useHomeModeEditorBatch } from '../editor-batch'
+import { useHomeModeActionsSection } from '../editor-actions'
 export { useHomeModeActionsSection }
 export {
   useHomeModeItemExpansion,
   useHomeModeItemFocus,
-} from './editor-expansion'
+} from '../editor-expansion'
 
 interface HomeModePanelBridge {
   pendingCount: Ref<number> | ComputedRef<number>
