@@ -1,3 +1,5 @@
+@import "../layout-panels.css";
+
 /* color-debt: 36 个色相是「每个浮动组件一种强调色」的设计调色板，彼此无语义归属；共享的 --afh-mint / --afh-rose 已抽取并复用，其余色相若合并只会得到一个无意义的色名。 */
 
 /* ===== inlined: features/settings/groups/appearance/floating/widget-settings.css ===== */
@@ -37,7 +39,6 @@
 /* ── 危险操作区 ── */
 
 /* ===== end: features/settings/groups/appearance/floating/widget-settings.css ===== */
-@import "../layout-panels.css";
 /* 合并自：floating.css, floating-panel.css */
 
 /* 浮动组件设置面板的 token 契约：本文件 `.afh-*` 样式统一经这族令牌取值，

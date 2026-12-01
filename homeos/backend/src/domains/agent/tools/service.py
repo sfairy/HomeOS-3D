@@ -1,7 +1,7 @@
 """智能管家工具集服务：宿主类（构造 / ACL 闸门 / schema / execute 分发）。
 
-工具族见 ``home_tools_entities.py`` / ``home_tools_areas.py`` / ``home_tools_scenes.py``，
-模块级原语见 ``home_tools_primitives.py``，宿主契约见 ``home_tools_base.py``。
+工具族见 ``entities.py`` / ``areas.py`` / ``scenes.py``，
+模块级原语见 ``support.py``，宿主契约见 ``support.py``。
 """
 
 from __future__ import annotations
@@ -10,26 +10,24 @@ import inspect
 from collections.abc import Callable
 from typing import Any
 
+from .areas import HomeToolsAreasMixin
+from .automation import AUTOMATION_TOOL_NAMES, HomeToolsAutomationMixin
+from .entities import HomeToolsEntitiesMixin
 from .high_risk_denylist import SceneVoiceControlGate
-from .home_tools_areas import HomeToolsAreasMixin
-from .home_tools_automation import AUTOMATION_TOOL_NAMES, HomeToolsAutomationMixin
-from .home_tools_base import HomeToolsHost
-from .home_tools_entities import HomeToolsEntitiesMixin
-from .home_tools_insights import HomeToolsInsightsMixin
-from .home_tools_notes import HomeToolsListsMixin, HomeToolsMemoryMixin
-from .home_tools_primitives import (
+from .insights import HomeToolsInsightsMixin
+from .notes import HomeToolsListsMixin, HomeToolsMemoryMixin
+from .scenes import HomeToolsScenesMixin
+from .schedule import HomeToolsCalendarMixin, HomeToolsNotifyMixin, _NotifyRateLimiter
+from .schemas import build_home_tool_schemas
+from .support import (
     MAX_ATTRIBUTE_VALUE_LENGTH,
     SENSITIVE_ATTRIBUTE_KEYS,
+    HomeToolsHost,
     _error_message,
     _s,
+    extract_domain,
     logger,
     sanitize_entity_attributes,
-)
-from .home_tools_scenes import HomeToolsScenesMixin
-from .home_tools_schedule import HomeToolsCalendarMixin, HomeToolsNotifyMixin, _NotifyRateLimiter
-from .home_tools_schemas import build_home_tool_schemas
-from .tool_args_validator import (
-    extract_domain,
     sanitize_service_data,
     validate_entity_id,
 )
@@ -266,7 +264,7 @@ class HomeToolsService(
         return ""
 
     def get_tool_schemas(self) -> list[Any]:
-        """返回暴露给 LLM 的工具 schema 列表（定义见 home_tools_schemas.py）。"""
+        """返回暴露给 LLM 的工具 schema 列表（定义见 schemas.py）。"""
         return build_home_tool_schemas()
 
     async def execute(

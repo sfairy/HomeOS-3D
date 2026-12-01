@@ -2,11 +2,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from .home_tools_base import HomeToolsHost
-from .home_tools_primitives import _error_message, _or, _s, logger
+from .support import HomeToolsHost, _error_message, _or, _s, logger
 from ..memory.memory_store import MAX_PREFERENCES
 
-# ===== home_tools_lists.py =====
+# ===== lists =====
 #: 清单条目文本上限（HA 侧没有硬限制，但列表展示会撑破，先收敛）
 MAX_ITEM_CHARS = 200
 #: 单次返回条目上限
@@ -191,7 +190,7 @@ def _extract_todo_items(data: Any) -> list[dict[str, Any]]:
     return items
 
 
-# ===== home_tools_memory.py =====
+# ===== memory =====
 #: 单条偏好内容长度上限（系统提示里会逐条拼接，太长会挤占工具 schema）
 MAX_CONTENT_CHARS = 200
 

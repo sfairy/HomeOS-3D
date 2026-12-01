@@ -442,7 +442,7 @@ bfcache 交接在 `shared/utils/page-cache-lifecycle.ts`：`pagehide(persisted)`
 | 唤醒词真源在语音网关，本地只镜像；写入带 `expectedVersion` CAS | `domains/voice_device/wake_words.py` |
 | 「允许语音添加唤醒词」逐台开关；加词是**追加**不是替换 | `wake_word_flow.py` |
 | 「退下 / 结束对话 / 晚安」→ `terminalActions: [end_conversation]` | `domains/agent/runtime/service.py` |
-| 「发到手机」按终端默认接收人 / 点名，只推该账号的 WebPush 设备 | `home_tools_notify.py` + `webpush_service.send_text(user_ids=…)` |
+| 「发到手机」按终端默认接收人 / 点名，只推该账号的 WebPush 设备 | `agent/tools/schedule.py` + `webpush_service.send_text(user_ids=…)` |
 
 网关未配置时唤醒词只在「语音交互 → 唤醒词」本地保存，配对与对话不受影响。变量见 `.env.example` 的 G 段。
 

@@ -89,6 +89,73 @@ function check(code, file, lineBase) {
 }
 
 /**
+ * 前置 at-rule：只有这些允许出现在普通规则之前。`@import` 排在它们之后仍然合法。
+ *
+ * `@config` / `@theme` / `@tailwind` 是 Tailwind 的前导指令，按同一位置对待。
+ */
+const PREAMBLE_AT_RULE = /^@(charset|import|use|layer|namespace|config|theme|tailwind)\b/i
+
+/**
+ * 去掉 `/* … *\/` 注释，保留换行以便行号对得上。
+ *
+ * 必须做这一步：`popup-base.css` 的注释里写着用法示例 `@import '@/kernel/ui/popup-base.css';`，
+ * 不剥注释会把示例当成真的自引用。
+ * @param {string} code
+ */
+function stripComments(code) {
+  let out = ''
+  let index = 0
+  while (index < code.length) {
+    if (code.startsWith('/*', index)) {
+      const end = code.indexOf('*/', index + 2)
+      const chunk = end < 0 ? code.slice(index) : code.slice(index, end + 2)
+      out += '\n'.repeat(chunk.split('\n').length - 1)
+      index = end < 0 ? code.length : end + 2
+      continue
+    }
+    out += code[index]
+    index += 1
+  }
+  return out
+}
+
+/**
+ * 检查 `@import` 的位置。
+ *
+ * 背景：CSS 规定 `@import` 必须位于所有普通规则之前，**排在规则之后会被整条丢弃**，
+ * 而且浏览器/构建器都不报错 —— 是一类完全静默的样式丢失。本仓真实踩过两次：
+ * `settings-theme.css` 里 `@import "./settings-cards.css"` 排在 2300 行规则之后
+ * （629 行样式全部没生效）、`floating.css` 里 `@import "../layout-panels.css"` 同理。
+ *
+ * esbuild 只会给 `invalid-@import` 告警，而那条告警为兼容 Tailwind 被整类放行了
+ * （见 IGNORED_WARNING_IDS），所以这里单独用位置规则判一次。
+ *
+ * @param {string} code 样式源码
+ * @param {string} file 所属文件
+ * @param {number} lineBase 该段在文件中的起始行偏移
+ */
+function checkImportPosition(code, file, lineBase) {
+  let seenRule = false
+  const lines = stripComments(code).split('\n')
+  for (const [index, line] of lines.entries()) {
+    const text = line.trim()
+    if (!text) continue
+    if (text.startsWith('@import')) {
+      if (seenRule) {
+        problems.push({
+          file,
+          line: lineBase + index + 1,
+          text: '@import 排在普通规则之后，会被整条丢弃（CSS 规定 @import 必须先于所有规则）',
+        })
+      }
+      continue
+    }
+    if (PREAMBLE_AT_RULE.test(text)) continue
+    seenRule = true
+  }
+}
+
+/**
  * 遍历源码树。
  * @param {string} dir 当前目录
  */
@@ -101,7 +168,9 @@ function walk(dir) {
     }
     if (entry.name.endsWith('.css')) {
       cssFiles += 1
-      check(readFileSync(path, 'utf8'), path, 0)
+      const source = readFileSync(path, 'utf8')
+      check(source, path, 0)
+      checkImportPosition(source, path, 0)
       continue
     }
     if (!entry.name.endsWith('.vue')) continue
@@ -112,6 +181,7 @@ function walk(dir) {
       const bodyStart = block.index + block[0].indexOf('>') + 1
       const lineBase = source.slice(0, bodyStart).split('\n').length - 1
       check(block[2], path, lineBase)
+      checkImportPosition(block[2], path, lineBase)
     }
   }
 }

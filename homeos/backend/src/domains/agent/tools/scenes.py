@@ -7,10 +7,10 @@ from typing import Any
 from sqlalchemy import select
 
 from .high_risk_denylist import is_scene_voice_allowed
-from .home_tools_base import HomeToolsHost
-from .home_tools_primitives import (
+from .support import (
     SCENE_QUERY_ACTION_PREFIX,
     SCENE_QUERY_CATEGORY_SUFFIX,
+    HomeToolsHost,
     _error_message,
     _or,
     _s,

@@ -49,7 +49,7 @@ from ..providers.llm_provider_interface import (
     LlmToolCall,
 )
 from ..state.store import MemoryStateStore, SharedStateStore
-from ..tools.home_tools_service import HomeToolsService
+from ..tools.service import HomeToolsService
 from ...media.choices import parse_choice_index
 from ....platform.core.http.errors import BusinessException, ErrorCode, api_error
 

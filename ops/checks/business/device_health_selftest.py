@@ -355,7 +355,7 @@ def test_agent_status_uses_favorite_scope() -> None:
     这是「管家说 4 盏灯、角标说 2 盏」的直接防线：用户配了 22 盏常用灯、其中 2 盏开着，
     全屋另有 2 盏没配进来的灯也开着 —— 角标写 2，管家也必须写 2。
     """
-    from homeos.backend.src.domains.agent.tools.home_tools_entities import _collect_entity_stats
+    from homeos.backend.src.domains.agent.tools.entities import _collect_entity_stats
 
     favorites = {'light': ['light.a', 'light.b'], 'switch': ['switch.x']}
     entities = [

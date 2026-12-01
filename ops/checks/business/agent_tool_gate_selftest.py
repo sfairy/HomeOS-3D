@@ -25,7 +25,7 @@ if str(ROOT) not in sys.path:
 
 from homeos.backend.src.domains.agent.providers.llm_provider_interface import LlmToolCall
 from homeos.backend.src.domains.agent.runtime.service_support import _filter_effective_calls
-from homeos.backend.src.domains.agent.tools.home_tools_entities import HomeToolsEntitiesMixin
+from homeos.backend.src.domains.agent.tools.entities import HomeToolsEntitiesMixin
 
 CHECKS: list[str] = []
 

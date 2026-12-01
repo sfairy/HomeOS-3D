@@ -923,7 +923,7 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     from ..domains.agent.runtime.fast_path import FastPathService
     from ..domains.agent.runtime.lang_template_service import LangTemplateService
     from ..domains.agent.runtime.service import AgentService
-    from ..domains.agent.tools.home_tools_service import HomeToolsService
+    from ..domains.agent.tools.service import HomeToolsService
 
     app_config = startup.app_config
 

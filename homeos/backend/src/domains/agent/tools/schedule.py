@@ -4,10 +4,9 @@ import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from .home_tools_base import HomeToolsHost
-from .home_tools_primitives import _error_message, _or, _s, logger
+from .support import HomeToolsHost, _error_message, _or, _s, logger
 
-# ===== home_tools_calendar.py =====
+# ===== calendar =====
 #: 单次查询最长天数（超过按 31 天截断，避免把一年的事件塞进上下文）
 MAX_RANGE_DAYS = 31
 #: 单次返回事件上限
@@ -222,7 +221,7 @@ def _extract_calendar_events(data: Any) -> list[dict[str, Any]]:
     return events
 
 
-# ===== home_tools_notify.py =====
+# ===== notify =====
 #: 管家主动推送的默认来源标识（通知中心按来源分类 / 过滤）
 NOTIFY_SOURCE = "agent-notify"
 

@@ -228,7 +228,7 @@ node    /tmp/tsmerge.mjs      <目录> --out <新名> --files a,b,c
 | `ha/integration` | service_idempotency/timeouts/states_snapshot → 并入 `service_support.py` |
 | `security` | entry_delay/linkage_actions/linkage_allowlist → `linkage_policy.py` |
 | `studio3d` | doors/floor_regions/windows → `geometry_parts.py` |
-| `agent/tools` | lists+memory → `home_tools_notes.py`；calendar+notify → `home_tools_schedule.py` |
+| `agent/tools` | lists+memory → `notes.py`；calendar+notify → `schedule.py`（另见 8.6） |
 | `realtime` | state_delta/subscription/ws_buffer → `push_support.py` |
 | 前端 `window-designer` | designer-canvas/designer-template/preview/tutorial → `designer-ui.ts` |
 | 前端 `studio/authoring/ui` | 4 → `preview-panels.ts` |
@@ -273,3 +273,24 @@ node    /tmp/tsmerge.mjs      <目录> --out <新名> --files a,b,c
 | `studio/authoring` 的 preview-transforms/render/scene-assembly | 同上：`render.ts` 已 6775 行 |
 | `homeos-store/backend/api/store`、`api/admin` | 每组都是独立 `APIRouter` 分别 `include_router`，并了会打乱路由前缀与 tag |
 | `ops/**`、`homeos/frontend/scripts/models` | 分析器按「共享 importer」聚合，但实际是 CLI 按**路径**逐个调用，并了就断 |
+
+### 8.6 `agent/tools` 的二次整理（去掉目录名重复的 `home_tools_` 前缀）
+
+这一批第一轮只并了两组，前缀也没动 —— 目录就叫 `tools`，`home_tools_areas.py` 里的
+`home_tools_` 是纯粹的重复信息（全仓搜过：店端没有任何 `HomeTools`，前缀没有区分对象）。
+
+| 原 | 现 | 理由 |
+| --- | --- | --- |
+| `home_tools_base.py`(94) + `home_tools_primitives.py`(111) + `tool_args_validator.py`(130) | `support.py`(334) | 三者 importer 集合是同一批 mixin，都是「宿主契约/原语/参数校验」 |
+| `home_tools_schemas_automation.py`(346) | 并入 `schemas.py`(939) | 只有 `schemas.py` 一个消费者，且是纯字面量 |
+| 其余 `home_tools_*.py` | 去掉前缀（`areas/automation/entities/insights/notes/schedule/scenes/service`） | 目录已表达「工具」 |
+
+**不并**各工具族 mixin 本身（324~842 行）：并起来是一个 3400 行的类，与「不造 godfile」
+冲突。它们各自对应一族用户意图，读代码时按族跳转比按行号跳转快。
+
+`high_risk_denylist.py` 保留原名独立：它是**准入策略表**，被 `command_proxy_auth.py`
+与两个自检按路径引用，名字本身就是它的用途。
+
+顺带修掉的工具缺陷：合并时把 donor 的 `logger = ...` 当噪声删掉了。`primitives.py`
+定义 `logger` 却不使用它，于是「正文里用到 logger 才补一个」的判据失效，下游
+`from .support import logger` 立刻 `ImportError`。判据改成「donor 有定义就沿用」。

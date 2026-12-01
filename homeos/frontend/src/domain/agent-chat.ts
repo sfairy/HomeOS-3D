@@ -352,7 +352,7 @@ export function agentFootTitle(ms: number, tokens: number): string {
  * 后续新增但没来得及补标签的）回落成「去下划线的原名」，至少不露出蛇形命名。
  */
 
-/** 工具名 → 中文短标签；与后端 `home_tools_schemas.py` 的工具名一一对应 */
+/** 工具名 → 中文短标签；与后端 `agent/tools/schemas.py` 的工具名一一对应 */
 const TOOL_LABELS: Record<string, string> = {
   search_entities: '搜索设备',
   get_entity_state: '设备状态',
