@@ -35,7 +35,7 @@ import {
 } from '@lucide/vue'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { clonePlain } from '@/kernel/core/clone-plain'
+import { clonePlain } from '@/kernel/core/values'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'
 import { getDefaultLayout } from '@/domain/layout/store/defaults'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'

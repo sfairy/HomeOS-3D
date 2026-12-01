@@ -4,7 +4,7 @@ import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useProfileManagement, useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { downloadBlob } from '@/kernel/core/misc'
+import { downloadBlob } from '@/kernel/core/browser'
 import { navigateAfterRestore, resolvePostRestoreDestination } from '@/domain/license'
 import {
   fetchServerBackupFiles,

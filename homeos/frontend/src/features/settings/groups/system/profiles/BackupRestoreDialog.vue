@@ -187,7 +187,7 @@ import {
   inspectEncryptedBusinessBackup,
   restoreEncryptedBusinessBackup,
 } from '@/domain/api/backups'
-import { downloadBlob } from '@/kernel/core/misc'
+import { downloadBlob } from '@/kernel/core/browser'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { navigateAfterRestore, resolvePostRestoreDestination } from '@/domain/license'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'

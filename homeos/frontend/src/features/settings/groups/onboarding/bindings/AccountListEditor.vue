@@ -70,7 +70,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
-import { stableKey } from '@/kernel/core/stable-key'
+import { stableKey } from '@/kernel/core/values'
 import {
   expandAccountRowsFromInput,
   findAccountSuffixConflicts,

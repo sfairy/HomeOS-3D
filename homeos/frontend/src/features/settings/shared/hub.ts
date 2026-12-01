@@ -3,7 +3,7 @@ import { useAuthStore } from '@/domain/auth/auth.store'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
-import { downloadBlob } from '@/kernel/core/misc'
+import { downloadBlob } from '@/kernel/core/browser'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import type { NotifyType } from '@/kernel/notify'
 import {
@@ -18,7 +18,7 @@ import { getEnvSensorFields, useEnvSensorMap } from '@/features/settings/shared/
 import { useSettingsSidebarReentryReset } from '@/kernel/ui/hub-viewport'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { envRoomTabEmoji } from '@/kernel/settings'
-import { clonePlain } from '@/kernel/core/clone-plain'
+import { clonePlain } from '@/kernel/core/values'
 import {
   countQuickActionBatteryLow,
   countQuickActionClimateActive,

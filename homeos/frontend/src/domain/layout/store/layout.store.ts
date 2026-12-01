@@ -13,7 +13,7 @@ import { createLayoutProfileActions } from '@/domain/layout/store/create-layout-
 import { createLayoutDraftState } from '@/domain/layout/store/create-layout-draft-state'
 import { createEditModeActions } from '@/domain/layout/store/create-edit-mode-actions'
 import { applyTabletDefaultPerformanceMode } from '@/kernel/perf/tablet-default-perf'
-import { clonePlain } from '@/kernel/core/clone-plain'
+import { clonePlain } from '@/kernel/core/values'
 import { lockSettingsNow, verifySettingsPin } from '@/kernel/http/system-api'
 import { invalidateSettingsLockStatus, rememberSettingsLockStatus } from '@/kernel/settings-lock'
 

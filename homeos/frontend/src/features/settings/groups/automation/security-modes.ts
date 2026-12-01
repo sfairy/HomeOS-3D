@@ -20,7 +20,7 @@ import {
 } from '@/kernel/index'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { downloadBlob } from '@/kernel/core/misc'
+import { downloadBlob } from '@/kernel/core/browser'
 import { securityModeTabEmoji } from '@/kernel/settings'
 import { servicesForDomain } from '@/kernel/registry/widget-catalog'
 import {

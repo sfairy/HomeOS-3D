@@ -48,7 +48,7 @@ import {
 } from '@/domain/notifications/dnd'
 import { applyEarthquakeLayoutSlice, type pickEarthquakeLayoutSlice } from '../appearance/use-layout'
 import { createDefaultEarthquakeConfig } from '@/kernel/earthquake'
-import { clonePlain } from '@/kernel/core/clone-plain'
+import { clonePlain } from '@/kernel/core/values'
 import { useEventLogStats } from '@/domain/recommend/use-event-log-stats'
 import { buildAlertRulesRecommendations } from '@/domain/recommend/alert-rules-recommend'
 import type { RecommendChip } from '@/domain/recommend/recommend-types'

@@ -5,7 +5,7 @@ import { nextTick, type Ref } from 'vue'
 import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
 import { useAuthStore } from '@/domain/auth/auth.store'
 import { logger } from '@/kernel/core/logger'
-import { clonePlain } from '@/kernel/core/clone-plain'
+import { clonePlain } from '@/kernel/core/values'
 import type { UILayoutConfig } from '@/kernel/layout-config'
 
 /** localStorage 中草稿 key 的前缀。 */

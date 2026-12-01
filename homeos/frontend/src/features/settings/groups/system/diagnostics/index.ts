@@ -50,7 +50,7 @@ import {
   tickPerfBaselineCounters,
   recordFpsSample,
 } from '@/kernel/perf/baseline'
-import { downloadBlob } from '@/kernel/core/misc'
+import { downloadBlob } from '@/kernel/core/browser'
 import { schedulePoll } from '@/kernel/core/poll-scheduler'
 
 /** 后端堆内存占 V8 上限超过此值时告警 */

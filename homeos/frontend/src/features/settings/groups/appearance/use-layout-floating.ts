@@ -21,7 +21,7 @@ import { mirrorSecurityPanelZonesToLayout } from '@/domain/security/panel-layout
 import type { FloatingWidget, UILayoutConfig } from '@/kernel/layout-config'
 import { type Ref, computed, ref, watch, reactive } from 'vue'
 import { useRouter } from 'vue-router'
-import { clampPct } from '@/kernel/core/misc'
+import { clampPct } from '@/kernel/core/values'
 import { getFloatingHubTabOptions, FLOATING_HUB_DEFAULT_TAB } from '@/kernel/registry/floating-hub-tab-options'
 
 /* ── 原 layout-floating-afh-actions.internals.ts 的实现 ── */

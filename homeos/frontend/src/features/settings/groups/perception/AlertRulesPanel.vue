@@ -518,7 +518,7 @@
 
 <script setup>
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
-import { stableKey } from '@/kernel/core/stable-key'
+import { stableKey } from '@/kernel/core/values'
 import { toRef, ref, watch, computed, provide } from 'vue'
 import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
 import SettingsHubSubnav from '@/features/settings/shared/layout/SettingsHubSubnav.vue'

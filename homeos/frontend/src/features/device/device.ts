@@ -19,7 +19,7 @@ import { copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 import { getDomainLabel } from '@/domain/device/labels'
 import { buildEntityAttrEntries, HVAC_ACTION_LABELS, HVAC_MODE_LABELS } from '@/domain/entity/attr-format'
 import { displayClimateOperatingLabel, displayEntityStateLabel } from '@/kernel/index'
-import { createFetchSequence } from '@/kernel/core/misc'
+import { createFetchSequence } from '@/kernel/core/browser'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import {
   ENTITY_REFERENCE_KIND_LABELS,
