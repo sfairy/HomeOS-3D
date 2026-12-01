@@ -774,7 +774,7 @@ type ThreeNamespace = {
 
 const three = ns as unknown as ThreeNamespace
 
-/** 分区板材质参数（由 `plan/studio-floor-render.ts` 产出）。 */
+/** 分区板材质参数（由 `plan/floor-finish.ts` 产出）。 */
 export type FloorRegionMaterialParams = { brightness: number; roughness: number }
 
 /**

@@ -19,7 +19,7 @@ import {
   type FloorVector4,
 } from './studio-floor-lights'
 import { createShadowParameterBuffer, type ShadowParameterBuffer } from './studio-shadow-parameters'
-import { createShadowTextureCopy, type ShadowTextureCopy } from './studio-shadow-copy'
+import { createShadowTextureCopy, type ShadowTextureCopy } from './shadow-texture-copy'
 import {
   buildAtlasFragmentChunk,
   buildAtlasVertexParsChunk,

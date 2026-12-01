@@ -68,7 +68,7 @@ export const PLAN2_GEOMETRY_SCOPE_DECLARATIONS =
 /**
  * 区域灯（轻量柔光）的纯数据与着色片段。
  *
- * 从 `studio-plan2-region-lights.ts` 拆出来的一半：只放不依赖渲染器状态的东西 ——
+ * 从 `region-lights.ts` 的灯光装配部分拆出来的一半：只放不依赖渲染器状态的东西 ——
  * 标定常量、灯键/覆盖清洗、受光体分类、注入材质的 GLSL 片段，以及给 `sample()`
  * 和体检用的 CPU 版体积采样。放在一起是因为 shader 与 CPU 采样必须逐字对应，
  * 分到两个文件后就没人拦得住它们漂移了。

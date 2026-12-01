@@ -1,7 +1,7 @@
 /**
  * 「墙面」的表面参数 —— 唯一来源。
  *
- * 为什么必须抽出这一份：墙体不是一块「只吃灯光的漆面」。`authoring/scene/studio-walls.ts`
+ * 为什么必须抽出这一份：墙体不是一块「只吃灯光的漆面」。`authoring/scene-parts/walls.ts`
  * 里的墙体同时具备
  * 1. 常规 PBR：`roughness 2` / `metalness 0` / `clearcoat 0.05`；
  * 2. **自发光 0.15（暖木 0.17）**：把墙面垫到一个基础亮度，
@@ -51,7 +51,7 @@ export function wallEmissiveIntensity(warmWood: boolean): number {
  * 「跟随墙体」的实体件（柱体）该用的单层 alpha —— 与墙的**膜厚**等价。
  *
  * 墙体是闭合壳、`side: DoubleSide`、`transparent` 且 `depthWrite: false`
- * （见 `authoring/scene/studio-walls.ts` 的 `buildWallBandMesh`）：同一像素上会先后叠到墙的近面与远面，
+ * （见 `authoring/scene-parts/walls.ts` 的 `buildWallBandMesh`）：同一像素上会先后叠到墙的近面与远面，
  * 所以墙看起来的浓度不是 `wallOpacity` 本身，而是
  *
  *     film = 1 - (1 - wallOpacity)²      // 0.36 → 0.59

@@ -9,7 +9,7 @@ import {
   applyCollectionLayerOrder as applyCollectionLayerOrder2,
   syncSharedComponentReferenceOrder as syncSharedComponentReferenceOrder2,
 } from '../editor'
-import { copyComponentTargets as copyComponentTargets2 } from '../component-page-copy'
+import { copyComponentTargets as copyComponentTargets2 } from '../component-page-clone'
 import { duplicateComponent } from '../editor'
 import { listComponentTemplates as listComponentTemplates2 } from '../component-templates'
 import { appendTemplatePreview } from './template-preview'

@@ -51,7 +51,7 @@ import { createDefaultEarthquakeConfig } from '@/kernel/earthquake'
 import { clonePlain } from '@/kernel/core/clone-plain'
 import { useEventLogStats } from '@/domain/recommend/use-event-log-stats'
 import { buildAlertRulesRecommendations } from '@/domain/recommend/alert-rules-recommend'
-import type { RecommendChip } from '@/domain/recommend/recommend.types'
+import type { RecommendChip } from '@/domain/recommend/recommend-types'
 import { ChevronDown, Inbox, Loader2, Moon, Plus, Save, Sun, Trash2, Volume2 } from '@lucide/vue'
 
 /* ── 原 alert-rules-condition.internals.ts 的实现 ── */

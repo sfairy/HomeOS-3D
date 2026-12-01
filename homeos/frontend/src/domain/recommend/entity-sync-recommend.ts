@@ -1,5 +1,5 @@
 /** 实体同步推荐模块。 */
-import type { RecommendInsightResult } from '@/domain/recommend/recommend.types'
+import type { RecommendInsightResult } from '@/domain/recommend/recommend-types'
 import { formatLocaleNumber } from '@/kernel/format'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 

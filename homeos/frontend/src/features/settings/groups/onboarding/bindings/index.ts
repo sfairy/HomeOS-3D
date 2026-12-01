@@ -34,7 +34,7 @@ import {
   ACCOUNT_BINDING_FIELD_META,
   ACCOUNT_BINDING_TABS,
 } from '@/domain/energy/account-binding-meta'
-import type { RecommendChip } from '@/domain/recommend/recommend.types'
+import type { RecommendChip } from '@/domain/recommend/recommend-types'
 import {
   buildBindingsRecommendations,
   collectBoundHazardIds,

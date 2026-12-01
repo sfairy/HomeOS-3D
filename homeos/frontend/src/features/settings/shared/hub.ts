@@ -33,7 +33,7 @@ import {
   FAVORITE_CATEGORIES,
   FAVORITE_CATEGORY_GROUPS,
   FAVORITE_CATEGORY_MAP,
-} from '@/kernel/registry/favorites-categories.config'
+} from '@/kernel/registry/favorites-categories-data'
 import { useRoute, useRouter } from 'vue-router'
 
 /* ── 原 hub-backup-orchestrator.internals.ts 的实现 ── */

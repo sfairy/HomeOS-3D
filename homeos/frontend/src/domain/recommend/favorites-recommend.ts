@@ -1,6 +1,6 @@
 /** 常用设备（收藏）推荐模块。 */
 import { getEntityDomain } from '@homeos/shared'
-import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/recommend.types'
+import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/recommend-types'
 import { buildRecommendInsight } from '@/domain/recommend/insight'
 
 /**

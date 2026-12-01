@@ -1,5 +1,5 @@
 /** 家庭模式推荐模块。 */
-import type { RecommendInsightResult } from '@/domain/recommend/recommend.types'
+import type { RecommendInsightResult } from '@/domain/recommend/recommend-types'
 import { homeModeLogSourceLabel, type HomeModeTriggerLogLike } from '@homeos/shared'
 
 /** 家庭模式触发日志条目（与 @homeos/shared HomeModeTriggerLogLike 对齐） */

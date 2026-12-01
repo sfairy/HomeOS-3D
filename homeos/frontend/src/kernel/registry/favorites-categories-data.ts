@@ -13,7 +13,7 @@ export interface FavoriteCategoryMeta {
   color: string
   orbClass: string
   group: FavoriteCategoryGroup
-  /** 快捷组角标活跃状态（与 quick-actions.config 对齐） */
+  /** 快捷组角标活跃状态（与 quick-actions-data 对齐） */
   activeStates?: string[]
 }
 

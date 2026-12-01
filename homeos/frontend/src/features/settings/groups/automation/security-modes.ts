@@ -45,7 +45,7 @@ import { domainIndexToArray, getEntityDisplayName } from '@/domain/entity/derive
 import { sliderTrackStyle } from '@/kernel/ui/progress-bar'
 import { createDefaultWholeHomeOff } from '@/kernel/index'
 import { fetchAdvisorForgotten } from '@/kernel/http/index'
-import type { RecommendChip } from '@/domain/recommend/recommend.types'
+import type { RecommendChip } from '@/domain/recommend/recommend-types'
 import { buildWholeHomeOffRecommendations } from '@/domain/recommend/whole-home-off-recommend'
 import { useHomeosSceneOptions } from '@/features/home-mode/index'
 import { useHazardBindingStatus } from '@/features/security'

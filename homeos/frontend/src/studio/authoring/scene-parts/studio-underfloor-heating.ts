@@ -165,9 +165,9 @@ export function shouldShowUnderfloorHeating(options: {
 /**
  * 盘管的一条折线（世界坐标，米）。
  *
- * 与 `resolveHeatingPolylines` / `shouldRenderHeating` 一起从 `plan/studio-floor.ts`
+ * 与 `resolveHeatingPolylines` / `shouldRenderHeating` 一起从 `plan/floor-finish.ts`
  * 搬到这里：它们算的是「渲染要用的盘管折线」，属于场景层；留在数据层会让
- * `plan/` 反向 import `scene/`（`plan/studio-floor` ↔ `scene/studio-underfloor-heating`
+ * `plan/` 反向 import `scene-parts/`（`plan/floor-finish` ↔ `scene-parts/studio-underfloor-heating`
  * 因此成环，跨 chunk 的循环 import 会让被 import 的 `const` 在初始化前读到 undefined）。
  */
 export type HeatingPolyline = { points: Array<{ x: number; z: number }> }

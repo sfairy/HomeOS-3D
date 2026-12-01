@@ -61,7 +61,7 @@
  *  - @/stores/entities.store: 实体状态
  *  - @/stores/layout.store: 布局配置（读取快捷按钮选择）
  *  - @/composables/device/group-counts.util: 各类快捷计数工具
- *  - ./quick-actions.config.ts: 按钮元数据
+ *  - ./quick-actions-data.ts: 按钮元数据
  */
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -76,7 +76,7 @@ import {
   countQuickActionOffline,
   countQuickActionDomainActive,
 } from '@/domain/entity/device-group-model'
-import { QUICK_BUTTON_META, normalizeQuickButtons } from '@/domain/widget/quick-actions.config'
+import { QUICK_BUTTON_META, normalizeQuickButtons } from '@/domain/widget/quick-actions-data'
 
 const props = defineProps({ config: {} })
 const emit = defineEmits(['open-group'])

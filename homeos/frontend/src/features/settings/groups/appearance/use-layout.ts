@@ -24,7 +24,7 @@ import {
 } from '@/domain/energy/dashboard-footer'
 import { ENERGY_FIELD_DEFS, type EnergyFieldDef } from '@/domain/energy/energy-fields'
 import type { DashboardFooterItem, FooterFieldOption } from '@/kernel/dashboard-footer'
-import { MAX_QUICK_BUTTONS, QUICK_BUTTON_OPTIONS, normalizeQuickButtons } from '@/domain/widget/quick-actions.config'
+import { MAX_QUICK_BUTTONS, QUICK_BUTTON_OPTIONS, normalizeQuickButtons } from '@/domain/widget/quick-actions-data'
 import { FLOATING_HUB_DEFAULT_TAB } from '@/kernel/registry/floating-hub-tab-options'
 import {
   cloneHomeClimateChartConfig,

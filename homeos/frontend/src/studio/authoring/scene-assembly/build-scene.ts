@@ -168,7 +168,7 @@ export function buildItemModel(runtime: StudioAppRuntime, modelItem: any, modelS
   return buildItemModelCore(runtime.studioItemModelDeps(), modelItem, modelShadowIds)
 }
 
-/** 门平面符号（原 studio-app 直系声明，P4 搬进 `plan/studio-plan-item-drawing`，此处只转发句柄）。 */
+/** 门平面符号（原 studio-app 直系声明，P4 搬进 `plan/item-drawing`，此处只转发句柄）。 */
 export function drawDoor(runtime: StudioAppRuntime, doorRecord: any, doorView: PlanEditPreviewFlags = {}) {
   return drawDoorCore(runtime.studioPlanItemDrawingDeps(), doorRecord, doorView)
 }

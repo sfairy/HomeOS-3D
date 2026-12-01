@@ -184,7 +184,7 @@ import AgentMechaAvatar from './agent-companion/AgentMechaAvatar.vue'
 import CompanionA11yMenu from './agent-companion/CompanionA11yMenu.vue'
 import { askCompanionSpoken } from './agent-companion/use-companion-speech'
 import { useCompanionWake } from './agent-companion/use-companion-wake'
-import { GREETING, TIPS, WAVE_WEIGHTS } from './agent-companion/companion-copy'
+import { GREETING, TIPS, WAVE_WEIGHTS } from './agent-companion/companion-text'
 import {
   AGENT_COMPANION_FACE_SIZE,
   clampCompanionPercent,

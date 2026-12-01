@@ -7,7 +7,7 @@ import { getEventLogConfig } from '@/kernel/config/frontend-config'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import { buildEventLogPerfRecommendations } from '@/domain/recommend/event-log-perf-recommend'
-import type { EventLogStatsSnapshot } from '@/domain/recommend/recommend.types'
+import type { EventLogStatsSnapshot } from '@/domain/recommend/recommend-types'
 import {
   fetchSystemConfigFresh,
   handleSystemConfigPatchError,

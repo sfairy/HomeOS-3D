@@ -497,7 +497,11 @@ function auditNaming(files) {
 
   const asAliasPattern = /\bas\s+[A-Za-z_$][\w$]*2\b/g
   const vaguePattern = /-(?:shared|helpers|helper|utils|util|common|misc|temp)\.(?:ts|tsx|vue|mjs|js)$/
+  // `-copy` 有歧义：文案 / 复制对象 / GPU 拷贝三种语义都叫 copy。
+  // 带限定词的（`-gpu-copy` / `-texture-copy` / `-clone` / `-text`）已经能读出语义，
+  // 不算问题；只有裸 `-copy` 才是要改的。
   const copyPattern = /-copy\.(?:ts|tsx|vue)$/
+  const disambiguatedCopy = /-(?:gpu|texture|text|clone)-copy\.(?:ts|tsx|vue)$/
 
   const byDir = new Map()
   for (const file of files) {
@@ -538,7 +542,7 @@ function auditNaming(files) {
     }
 
     if (vaguePattern.test(base)) vagueSuffixes.push(file)
-    if (copyPattern.test(base)) copyAmbiguous.push(file)
+    if (copyPattern.test(base) && !disambiguatedCopy.test(base)) copyAmbiguous.push(file)
     if (/-2\.(?:ts|tsx|vue|mjs)$/.test(base)) vagueSuffixes.push(file)
     if (/\.util\.(?:ts|tsx)$/.test(base)) utilDotted.push(file)
     if (base.endsWith('.config.ts') && file.includes('/src/')) configInSrc.push(file)
