@@ -1,13 +1,21 @@
-import { showRuntimeDialog } from './runtime-dialogs'
+import { createCameraAudio, mountCameraAudioButton } from '@/studio/shared/camera'
+import type { CameraAudioHandle } from '@/studio/shared/camera'
+import { mountCameraMedia } from '@/studio/panel-renderer/registry/camera-media'
+import { domElement } from '@/studio/shared/util/dom'
 import {
   COVER_CLOSED_POSITION_EPSILON,
+  compactTargetOccupancy,
+  componentDialogTitle,
   createAirerVisual,
   createSwitchVisual,
+  defaultTargetOccupancy,
   entityStateText,
   popupModuleDialogTitle,
-} from '../../renderer-helpers'
-import type { ClimateVisualSyncPayload, ComponentControllerElement, ComponentPayload } from '../../renderer-types'
-import type { PanelRenderer } from '../../panel-renderer'
+  runtimeDialogLayout,
+  runtimeDialogViewport,
+} from './renderer-helpers'
+import { ClimateVisualSyncPayload, ComponentControllerElement, ComponentPayload } from './renderer-types'
+import { PanelRenderer } from './panel-renderer'
 import {
   airerPositionCalibration as airerPositionCalibration2,
   airerVisualDrop as airerVisualDrop2,
@@ -24,28 +32,198 @@ import {
   relatedAirerMotorSpeedSensor as relatedAirerMotorSpeedSensor2,
   relatedAirerPositionNumberEntity as relatedAirerPositionNumberEntity2,
   relatedDeviceDomainEntity as relatedDeviceDomainEntity2,
-} from '../../controls/cover-runtime'
-import { applyXiaomiDeviceProfile as applyXiaomiDeviceProfile2 } from '../../../platform/entity-role-profiles'
+} from './controls/cover-runtime'
+import { applyXiaomiDeviceProfile as applyXiaomiDeviceProfile2 } from '../platform/entity-role-profiles'
 import {
   bathHeaterModeUsesAirflow as bathHeaterModeUsesAirflow2,
   climateIsPoweredOn as climateIsPoweredOn2,
   climateModeLabel as climateModeLabel2,
   climatePowerCommand as climatePowerCommand2,
+  entityMetadataIsAvailable as entityMetadataIsAvailable2,
+  lightColorRgb,
+  lightSupportsColor,
   resolveClimateDeviceType as resolveClimateDeviceType2,
 } from '@/studio/shared/device'
 import { formatLineChartValue as formatLineChartValue2 } from '@/studio/panel-renderer/controls/line-chart-runtime'
 import { renderLineChartDetails as renderLineChartDetails2 } from '@/studio/panel-renderer/registry/line-chart-details'
-import { lightColorRgb, lightSupportsColor } from '@/studio/shared/device'
 import {
   playFixedDeviceDropEntrance as playFixedDeviceDropEntrance2,
   playMediaSpeakerEntrance as playMediaSpeakerEntrance2,
-} from '../../panel-dialog-motion'
-import { popupLayoutMetrics as popupLayoutMetrics2 } from '../../../shared/popup-layout'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../../../shared/util/range-progress'
-import { syncedLineChartProperties as syncedLineChartProperties2 } from '../../panel-document'
+  playStableRuntimeDialogEntrance as playStableRuntimeDialogEntrance2,
+  runtimeDialogUsesStableMotion as runtimeDialogUsesStableMotion2,
+} from './panel-dialog-motion'
+import { popupLayoutMetrics as popupLayoutMetrics2 } from '../shared/popup-layout'
+import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../shared/util/range-progress'
+import { syncedLineChartProperties as syncedLineChartProperties2 } from './panel-document'
+import { createUiIconSlot } from '../shared/ui'
+import { shellOpenMediaPlayer } from '@/studio/platform/shell-chrome'
+import { createSceneActionRequests } from './scene-mode'
+import { createScenePopupView } from './scene-popup'
+import { SCENE_POPUP_LAYOUT, scenePopupEnabled, scenePopupItems, scenePopupTitle } from './scene-popup-model'
+import { createWeatherForecast, requestWeatherForecast, weatherSceneStyle } from './weather-forecast'
 
-import { domElement } from '@/studio/shared/util/dom'
-import { createPopupCameraStage } from './custom-popup-camera'
+/**
+ * 组合弹窗摄像头模块的声音开关。
+ *
+ * 抽成模块而不是留在 `custom-popup.ts` 里内联：那个文件已经贴着 2,100 行的体量基线，
+ * 而且这段逻辑与「普通弹窗」「3D 附加面板」是同一套生命周期
+ * （视频就绪 → 建控制器 → 挂按钮 → 就绪/不可用同步 → 清理随弹窗销毁）。
+ *
+ * 组合弹窗的宿主机位与普通弹窗不同：标题行里已经有标题和状态标签，
+ * 声音按钮直接并进去，不额外占一行。
+ */
+
+export interface PopupCameraAudioOptions {
+  /** 视频挂载容器：用来判断弹窗是否还活着。 */
+  stage: HTMLElement
+  /** 声音按钮的宿主（模块标题行）。 */
+  heading: HTMLElement
+  /** 状态文案元素：开启失败时给出中文提示。 */
+  status: HTMLElement
+  /** 弹窗级清理回调收集器。 */
+  cleanups: Array<() => void>
+}
+
+export interface PopupCameraAudioHandlers {
+  onVideoReady: (video: HTMLVideoElement) => void
+  onAudioAvailability: (supported: boolean, hasAudio: boolean | null) => void
+  setReady: (ready: boolean) => void
+}
+
+export function createPopupCameraAudioHandlers({
+  stage,
+  heading,
+  status,
+  cleanups,
+}: PopupCameraAudioOptions): PopupCameraAudioHandlers {
+  let audio: CameraAudioHandle | null = null
+  return {
+    onVideoReady: (video) => {
+      audio = createCameraAudio({
+        video,
+        isCurrent: () => stage.isConnected,
+        onError: () => {
+          if (stage.isConnected) status.textContent = '声音开启失败'
+        },
+      })
+      mountCameraAudioButton({
+        host: heading,
+        audio,
+        cleanup: (cleanup: () => void) => cleanups.push(cleanup),
+      })
+    },
+    onAudioAvailability: (supported, hasAudio) => audio?.setMedia(supported, hasAudio),
+    setReady: (ready) => audio?.setReady(ready),
+  }
+}
+
+/**
+ * 组合弹窗里的摄像头模块（含声音开关）。
+ *
+ * 从 `custom-popup.ts` 抽出：那个文件贴着 2,100 行体量基线，而这段是**自成一体的子树**
+ * （舞台 + 遮罩 + 占位提示 + 媒体挂载 + 状态/就绪切换），只依赖调用方给的几个句柄。
+ * 抽出来之后主文件只留一行「建舞台 → append」。
+ */
+
+export interface PopupCameraStageOptions {
+  /** 是否处于「预览模式」：此时不请求实时流，只显示提示。 */
+  preview: boolean
+  entityId: string
+  /** HA 设备档案（`cameraSource` / `go2rtcUrl` 从这里取）。 */
+  profile: { properties?: Record<string, unknown> }
+  title: HTMLElement
+  status: HTMLElement
+  /** 声音按钮宿主（模块标题行）。 */
+  heading: HTMLElement
+  /** 设备示意图：就绪/不可用时同步它的状态类。 */
+  visual: HTMLElement
+  cleanups: Array<() => void>
+  projectId: string
+  componentId: string
+}
+
+/** 构建摄像头舞台并挂载媒体；返回舞台元素，由调用方 append 到模块容器。 */
+export function createPopupCameraStage(options: PopupCameraStageOptions): HTMLElement {
+  const { status, preview } = options
+  const stage = document.createElement('div')
+  stage.className = 'hb-custom-popup-camera-stage is-connecting'
+  status.textContent = preview ? '预览模式' : '正在连接'
+  status.classList.add('is-connecting')
+  stage.append(domElement(document, 'i', 'hb-camera-preview-reveal-veil'))
+  const scanLine = document.createElement('i')
+  scanLine.className = 'hb-camera-preview-scan-line'
+  stage.append(scanLine)
+
+  const placeholder = document.createElement('span')
+  placeholder.textContent = preview ? '预览模式不获取实时画面' : '正在载入摄像头实时预览'
+  stage.append(placeholder)
+  if (preview) {
+    status.classList.remove('is-connecting')
+    stage.classList.remove('is-connecting')
+    stage.classList.add('is-ready')
+    return stage
+  }
+
+  const audio = createPopupCameraAudioHandlers({
+    stage,
+    heading: options.heading,
+    status,
+    cleanups: options.cleanups,
+  })
+  mountCameraMedia({
+    container: stage,
+    entityId: options.entityId,
+    label: options.title.textContent,
+    objectFit: 'fill',
+    placeholder,
+    // 弹窗模块按 HA 设备档案（实体）驱动，默认走 HLS；只有显式配了 go2rtc 才透传地址。
+    go2rtcUrl:
+      options.profile.properties?.cameraSource === 'go2rtc' ? String(options.profile.properties?.go2rtcUrl || '') : '',
+    projectId: options.projectId,
+    componentId: options.componentId,
+    onVideoReady: audio.onVideoReady,
+    onAudioAvailability: audio.onAudioAvailability,
+    ...readyHandlers(options, stage, audio.setReady),
+    cleanup: (cleanup: () => void) => options.cleanups.push(cleanup),
+  })
+  return stage
+}
+
+/** 重连 / 就绪 / 不可用：同步状态文案、舞台类与设备示意图类。 */
+function readyHandlers(
+  options: PopupCameraStageOptions,
+  stage: HTMLElement,
+  setAudioReady: (ready: boolean) => void,
+): Record<string, unknown> {
+  const { status, visual } = options
+  return {
+    onStateChange: (state: string) => {
+      if (state === 'reconnecting') status.textContent = '正在重连'
+      else if (state === 'suspended') status.textContent = '后台已暂停'
+    },
+    onReady: () => {
+      setAudioReady(true)
+      status.textContent = '实时画面'
+      status.classList.remove('is-connecting', 'is-unavailable')
+      status.classList.add('is-live')
+      visual.classList.remove('is-unavailable')
+      visual.classList.add('is-live')
+      stage.classList.remove('is-connecting', 'is-unavailable', 'is-revealing')
+      stage.classList.add('is-ready')
+    },
+    onUnavailable: () => {
+      setAudioReady(false)
+      status.textContent = '画面不可用'
+      status.classList.remove('is-connecting', 'is-live')
+      status.classList.add('is-unavailable')
+      visual.classList.remove('is-live')
+      visual.classList.add('is-unavailable')
+      stage.classList.remove('is-connecting', 'is-revealing')
+      stage.classList.add('is-unavailable')
+    },
+  }
+}
+
 export function showCustomPopup(
   this: PanelRenderer,
   customPopupModule: any,
@@ -2069,4 +2247,1174 @@ export function showCustomPopup(
     const popupEntranceAnimation = playFixedDeviceDropEntrance2(popupEntranceTarget.visual, popupEntranceTarget)
     popupEntranceAnimation && popupCleanupCallbacks.push(() => popupEntranceAnimation.cancel())
   }
+}
+
+export function popupComponentForEntity(self: PanelRenderer, popupEntityId: any, popupLabel = '') {
+  let resolvedEntityId = String(popupEntityId || ''),
+    entityDomain = resolvedEntityId.split('.')[0]
+  const targetDeviceProfile = self.deviceProfile(resolvedEntityId)
+  targetDeviceProfile?.deviceType === 'air-purifier' &&
+    targetDeviceProfile.roles?.fan &&
+    entityDomain !== 'fan' &&
+    ((resolvedEntityId = targetDeviceProfile.roles.fan), (entityDomain = 'fan'))
+  const roleEntityId = targetDeviceProfile?.roles?.climate || targetDeviceProfile?.roles?.fan || ''
+  ;['air-conditioner', 'bath-heater'].includes(targetDeviceProfile?.deviceType!) &&
+    roleEntityId &&
+    !['climate', 'light'].includes(entityDomain) &&
+    ((resolvedEntityId = roleEntityId), (entityDomain = resolvedEntityId.split('.')[0]))
+  const entityMetadataEntry = self.entityMetadata.get(resolvedEntityId)
+  if (
+    entityDomain === 'sensor' &&
+    entityMetadataEntry?.deviceId &&
+    ['state', 'status', 'task_status'].includes(entityMetadataEntry.translationKey)
+  ) {
+    const vacuumMetadataEntry = [...self.entityMetadata.values()].find(
+      (metadataCandidate) =>
+        metadataCandidate.deviceId === entityMetadataEntry.deviceId &&
+        metadataCandidate.domain === 'vacuum' &&
+        entityMetadataIsAvailable2(metadataCandidate),
+    )
+    vacuumMetadataEntry?.entityId && ((resolvedEntityId = vacuumMetadataEntry.entityId), (entityDomain = 'vacuum'))
+  }
+  const popupComponentPayload =
+    targetDeviceProfile?.deviceType === 'electric-bed'
+      ? 'electric-bed'
+      : targetDeviceProfile?.deviceType === 'air-purifier' && entityDomain === 'fan'
+        ? 'air-purifier'
+        : (['air-conditioner', 'bath-heater'].includes(targetDeviceProfile?.deviceType!) &&
+              ['climate', 'fan'].includes(entityDomain)) ||
+            entityDomain === 'climate'
+          ? 'air-conditioner'
+          : entityDomain === 'water_heater'
+            ? 'water-heater'
+            : entityDomain === 'camera'
+              ? 'camera'
+              : entityDomain === 'media_player'
+                ? 'media-player'
+                : ['fan', 'select', 'number', 'input_number'].includes(entityDomain)
+                  ? 'device-button'
+                  : ['light', 'switch', 'input_boolean'].includes(entityDomain)
+                    ? 'icon-button'
+                    : entityDomain === 'sensor'
+                      ? 'line-chart'
+                      : entityDomain === 'vacuum'
+                        ? 'vacuum-control'
+                        : 'device-button'
+  return {
+    id: 'popup-' + resolvedEntityId,
+    type: popupComponentPayload,
+    bindings: {
+      entity: {
+        entityId: resolvedEntityId,
+      },
+    },
+    properties: {
+      label: popupLabel || '',
+      ...(['air-conditioner', 'bath-heater'].includes(targetDeviceProfile?.deviceType!)
+        ? {
+            deviceType: targetDeviceProfile!.deviceType,
+          }
+        : {}),
+      ...(targetDeviceProfile?.deviceType === 'air-purifier'
+        ? {
+            deviceType: 'air-purifier',
+          }
+        : {}),
+      ...(targetDeviceProfile?.deviceType === 'electric-bed'
+        ? {
+            deviceType: 'electric-bed',
+          }
+        : {}),
+      ...(targetDeviceProfile?.coverKind
+        ? {
+            coverKind: targetDeviceProfile.coverKind,
+          }
+        : {}),
+    },
+    actions: {} as Record<string, any>,
+  }
+}
+export function showActionPopup(
+  self: PanelRenderer,
+  popupComponent: any,
+  popupActionRecord: any,
+  { preview: isPopupPreview = false } = {},
+) {
+  const popupSourceMode = popupActionRecord?.data?.popupSource || 'current'
+  // 天气控件必须在这里就分流：否则会继续走「按实体构造弹窗」，weather 域被映射成
+  // device-button，最终弹出的是普通实体详情而不是天气预报（同一分支）。
+  if (
+    popupSourceMode === 'current' &&
+    popupComponent?.type === 'weather' &&
+    popupComponent?.properties?.forecastEnabled === true
+  ) {
+    self.showWeatherForecast(popupComponent)
+    return
+  }
+  if (popupSourceMode === 'custom') {
+    const customPopupRecord = (self.document?.customPopups || []).find(
+      (customPopupCandidate: any) => customPopupCandidate.id === popupActionRecord.data?.popupId,
+    )
+    if (!customPopupRecord) throw new Error('选择的组合弹窗不存在。')
+    self.showCustomPopup(customPopupRecord, {
+      preview: isPopupPreview,
+    })
+    return
+  }
+  const popupEntityIdValue = popupComponent?.bindings?.entity?.entityId,
+    isPopupTypeSupported =
+      String(popupEntityIdValue || '').split('.', 1)[0] === 'cover' ||
+      ['camera', 'line-chart', 'air-conditioner', 'icon-button'].includes(popupComponent?.type)
+  let popupComponentForEntity =
+    popupSourceMode === 'entity'
+      ? self.popupComponentForEntity(
+          popupActionRecord.data?.entityId,
+          // 卡片标题只用设备名：`sensor.xxx` 这类实体 ID 不进弹窗标题。
+          componentDialogTitle(popupComponent, popupActionRecord.data?.title || ''),
+        )
+      : isPopupTypeSupported
+        ? popupComponent
+        : self.popupComponentForEntity(popupEntityIdValue, componentDialogTitle(popupComponent, ''))
+  if (
+    (popupSourceMode !== 'entity' &&
+      popupComponentForEntity !== popupComponent &&
+      popupComponent?.properties?.relatedEntities &&
+      (popupComponentForEntity = {
+        ...popupComponentForEntity,
+        properties: {
+          ...(popupComponentForEntity.properties || {}),
+          relatedEntities: structuredClone(popupComponent.properties.relatedEntities),
+        },
+      }),
+    !popupComponentForEntity?.bindings?.entity?.entityId)
+  )
+    throw new Error('该弹窗没有可用实体。')
+  popupComponentForEntity.type === 'camera'
+    ? self.showCameraPreview(popupComponentForEntity, {
+        preview: isPopupPreview,
+      })
+    : self.showEntityDetails(popupComponentForEntity, {
+        preview: isPopupPreview,
+      })
+}
+export function showCapabilityDetails(
+  self: PanelRenderer,
+  capabilityComponent: any,
+  { preview: isPreviewMode = false, title: dialogTitle = '' } = {},
+) {
+  const detailsEntityId = capabilityComponent.bindings?.entity?.entityId
+  if (!detailsEntityId) throw new Error('该控件没有关联实体。')
+  self.closeRuntimeDialog()
+  const capabilityStateSnapshot = self.states.get(detailsEntityId)?.newState ||
+      self.states.get(detailsEntityId) || {
+        entityId: detailsEntityId,
+        state: 'unknown',
+        attributes: {} as Record<string, any>,
+      },
+    capabilityDeviceProfile = self.deviceProfile(detailsEntityId),
+    isAirPurifier = capabilityDeviceProfile?.deviceType === 'air-purifier',
+    capabilityDialog = document.createElement('dialog')
+  capabilityDialog.className =
+    'hb-entity-details-dialog capability-details' + (isAirPurifier ? ' air-purifier-details' : '')
+  const capabilityDialogCard = domElement(document, 'div', 'hb-entity-details-card')
+  const capabilityDialogHeading = domElement(document, 'div', 'hb-entity-details-heading')
+  const capabilityDialogTitleBox = document.createElement('div'),
+    capabilityDialogTitle = document.createElement('strong')
+  capabilityDialogTitle.textContent =
+    dialogTitle ||
+    capabilityComponent.properties?.label ||
+    capabilityStateSnapshot.attributes?.friendly_name ||
+    detailsEntityId
+  const capabilityDialogStatus = document.createElement('span')
+  ;(capabilityDialogStatus.textContent = capabilityStateSnapshot.state === 'unavailable' ? '当前不可用' : '设备控制'),
+    capabilityDialogTitleBox.append(capabilityDialogTitle, capabilityDialogStatus)
+  const capabilityDialogCloseButton = document.createElement('button')
+  ;(capabilityDialogCloseButton.type = 'button'),
+    (capabilityDialogCloseButton.textContent = '×'),
+    capabilityDialogCloseButton.setAttribute('aria-label', '关闭弹窗'),
+    capabilityDialogHeading.append(capabilityDialogTitleBox, capabilityDialogCloseButton)
+  const capabilityDetailsBody = domElement(document, 'div', 'hb-capability-details-body')
+  const capabilityDetailsControls = self.createCapabilityDetailsControls(detailsEntityId, capabilityStateSnapshot, {
+    interactive: !isPreviewMode,
+    variant: isAirPurifier ? 'air-purifier' : '',
+  })
+  capabilityDetailsBody.append(capabilityDetailsControls),
+    capabilityDialogCard.append(capabilityDialogHeading, capabilityDetailsBody),
+    capabilityDialog.append(capabilityDialogCard)
+  const metricRoleLabels = {
+      pm25: 'PM2.5',
+      airQuality: '空气质量',
+      temperature: '温度',
+      humidity: '湿度',
+      filterLife: '滤芯寿命',
+    },
+    slice2 = isAirPurifier
+      ? ['pm25', 'airQuality', 'temperature', 'humidity', 'filterLife']
+          .map((deviceRoleName) => ({
+            role: deviceRoleName,
+            id: capabilityDeviceProfile.roles?.[deviceRoleName],
+          }))
+          .filter(({ id: metricEntityId }) => metricEntityId)
+          .map(({ role: metricRole, id: metricId }) => ({
+            role: metricRole,
+            item: self.entityMetadata.get(metricId),
+          }))
+          .filter(
+            ({ item: metricItem }) =>
+              ['sensor', 'binary_sensor'].includes(metricItem?.domain) && entityMetadataIsAvailable2(metricItem),
+          )
+          .slice(0, 5)
+      : [],
+    metricValueByEntityId = new Map()
+  if (slice2.length) {
+    const capabilityMetricsBox = domElement(document, 'div', 'hb-capability-metrics')
+    for (const { role: metricRoleKey, item: metricEntity } of slice2) {
+      const capabilityMetricRow = document.createElement('div')
+      capabilityMetricRow.className = 'hb-capability-metric hb-capability-metric--' + metricRoleKey
+      const metricRoleLabel = document.createElement('small')
+      metricRoleLabel.textContent =
+        (metricRoleLabels as any)[metricRoleKey] ||
+        metricEntity.name ||
+        metricEntity.originalName ||
+        metricEntity.entityId
+      const metricValueLabel = document.createElement('strong')
+      capabilityMetricRow.append(metricRoleLabel, metricValueLabel),
+        capabilityMetricsBox.append(capabilityMetricRow),
+        metricValueByEntityId.set(metricEntity.entityId, metricValueLabel)
+    }
+    capabilityDetailsBody.prepend(capabilityMetricsBox)
+  }
+  const capabilityDialogOverlay = document.createElement('div')
+  ;(capabilityDialogOverlay.className =
+    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
+    (capabilityDialogOverlay.tabIndex = -1),
+    capabilityDialogOverlay.append(capabilityDialog),
+    self.container.append(capabilityDialogOverlay),
+    (self.detailsDialog = capabilityDialog)
+  const syncCapabilityHandler = (capabilitySyncStateArg: any) => {
+      capabilityDetailsControls.syncCapabilityState?.(capabilitySyncStateArg),
+        (capabilityDialogStatus.textContent = ['unknown', 'unavailable'].includes(
+          String(capabilitySyncStateArg?.state || '').toLowerCase(),
+        )
+          ? '当前不可用'
+          : '设备控制')
+    },
+    capabilityHandlerByEntityId = new Map([[detailsEntityId, [syncCapabilityHandler]]])
+  for (const { item: metricEntityItem } of slice2) {
+    const syncMetricHandler = (metricState: any) => {
+      const metricValueText = metricValueByEntityId.get(metricEntityItem.entityId)
+      metricValueText &&
+        (metricValueText.textContent =
+          metricState?.state === 'unknown' || metricState?.state === 'unavailable'
+            ? '--'
+            : ((metricState?.state ?? '--') + ' ' + (metricState?.attributes?.unit_of_measurement || '')).trim())
+    }
+    syncMetricHandler(
+      self.states.get(metricEntityItem.entityId)?.newState || self.states.get(metricEntityItem.entityId),
+    ),
+      capabilityHandlerByEntityId.set(metricEntityItem.entityId, [syncMetricHandler])
+  }
+  ;(self.detailsStateSync = {
+    dialog: capabilityDialog,
+    handlers: capabilityHandlerByEntityId,
+  }),
+    self.registerRuntimeDialogScale(
+      capabilityDialogOverlay,
+      capabilityDialog,
+      isAirPurifier ? 620 : 560,
+      isAirPurifier ? 560 : 500,
+    ),
+    capabilityDialogCloseButton.addEventListener('click', () => capabilityDialog.close()),
+    self.bindRuntimeDialogOutsideDismiss(capabilityDialogOverlay, capabilityDialog, capabilityDialogCard),
+    capabilityDialogOverlay.addEventListener('keydown', (capabilityKeyEvent) => {
+      capabilityKeyEvent.key === 'Escape' && capabilityDialog.close()
+    }),
+    capabilityDialog.addEventListener(
+      'close',
+      () => {
+        capabilityDetailsControls.cleanupCapabilityDetails?.(),
+          self.clearRuntimeDialogScale(capabilityDialog),
+          self.detailsDialog === capabilityDialog && (self.detailsDialog = null),
+          self.detailsStateSync?.dialog === capabilityDialog && (self.detailsStateSync = null),
+          capabilityDialogOverlay.remove()
+      },
+      {
+        once: true,
+      },
+    ),
+    showRuntimeDialog(capabilityDialog)
+}
+export function showMediaPlayerDetails(
+  self: PanelRenderer,
+  mediaComponent: any,
+  { preview: _isMediaDetailsPreview = false } = {},
+) {
+  const mediaPlayerEntityId = mediaComponent.bindings?.entity?.entityId
+  if (!mediaPlayerEntityId) throw new Error('该控件没有关联实体。')
+  // 栈 C more-info → 栈 B MediaPlayerModal（与 MiniWidget / 紧凑弹窗展开共用），不再维护手写 DOM dialog。
+  self.closeRuntimeDialog()
+  shellOpenMediaPlayer(String(mediaPlayerEntityId))
+}
+export function createBathHeaterLightControl(
+  self: PanelRenderer,
+  createBathHeaterLightControlToggleEntityId: any,
+  bathLightState: any,
+  { interactive: isBathLightInteractive = true, onStateChange: onBathLightStateChange = null }: any = {},
+): ComponentControllerElement {
+  const bathHeaterLightSection: ComponentControllerElement = document.createElement('section')
+  bathHeaterLightSection.className = 'hb-bath-heater-light-control'
+  const bathLightHeading = document.createElement('span'),
+    bathLightIcon = createUiIconSlot(document, 'lightbulb-outline')
+  const bathLightLabel = document.createElement('strong')
+  bathLightLabel.textContent = String(bathLightState?.attributes?.friendly_name || '浴霸灯')
+  const bathLightBadge = document.createElement('output')
+  bathLightHeading.append(bathLightIcon, bathLightLabel, bathLightBadge)
+  const bathLightToggleButton = document.createElement('button')
+  ;(bathLightToggleButton.type = 'button'), (bathLightToggleButton.disabled = !isBathLightInteractive)
+  let currentBathLightState = bathLightState,
+    isBathLightBusy = false
+  const syncBathLightState = (nextBathLightState = currentBathLightState) => {
+      currentBathLightState = nextBathLightState || currentBathLightState
+      const isBathLightUnavailable = ['unknown', 'unavailable'].includes(String(currentBathLightState?.state || '')),
+        isBathLightOn = currentBathLightState?.state === 'on'
+      bathHeaterLightSection.classList.toggle('is-on', isBathLightOn && !isBathLightUnavailable),
+        bathHeaterLightSection.classList.toggle('is-unavailable', isBathLightUnavailable),
+        (bathLightBadge.textContent = isBathLightUnavailable ? '不可用' : isBathLightOn ? '已开启' : '已关闭'),
+        (bathLightToggleButton.textContent = isBathLightOn ? '关闭灯光' : '开启灯光'),
+        (bathLightToggleButton.disabled = !isBathLightInteractive || isBathLightBusy || isBathLightUnavailable),
+        bathLightToggleButton.setAttribute('aria-pressed', String(isBathLightOn)),
+        onBathLightStateChange?.({
+          isOn: isBathLightOn,
+          unavailable: isBathLightUnavailable,
+        })
+    },
+    toggleBathLight = async () => {
+      if (!isBathLightInteractive || isBathLightBusy) return
+      isBathLightBusy = true
+      const previousBathLightState = currentBathLightState
+      syncBathLightState({
+        ...(currentBathLightState || {}),
+        state: currentBathLightState?.state === 'on' ? 'off' : 'on',
+      })
+      try {
+        await self.callEntityService('homeassistant', 'toggle', createBathHeaterLightControlToggleEntityId)
+      } catch (bathLightUpdateError: any) {
+        syncBathLightState(previousBathLightState), self.options.onError?.(bathLightUpdateError)
+      } finally {
+        ;(isBathLightBusy = false), syncBathLightState(currentBathLightState)
+      }
+    }
+  return (
+    bathLightToggleButton.addEventListener('click', toggleBathLight),
+    bathHeaterLightSection.append(bathLightHeading, bathLightToggleButton),
+    (bathHeaterLightSection.syncBathLightState = syncBathLightState),
+    (bathHeaterLightSection.toggleBathLight = toggleBathLight),
+    syncBathLightState(bathLightState),
+    bathHeaterLightSection
+  )
+}
+export function showElectricBedLoadingDetails(
+  self: PanelRenderer,
+  electricBedComponent: any,
+  { preview: _isElectricBedPreview = false } = {},
+) {
+  if (!electricBedComponent.bindings?.entity?.entityId) return
+  const pendingEntityDetails2 = self.pendingEntityDetails,
+    detailsDialog2 = self.detailsDialog
+  ;(self.detailsDialog = null),
+    self.closeRuntimeDialog(detailsDialog2, {
+      preservePending: true,
+    })
+  const electricBedLoadingDialog = document.createElement('dialog')
+  ;(electricBedLoadingDialog.className = 'hb-entity-details-dialog electric-bed-details electric-bed-loading-details'),
+    (electricBedLoadingDialog.tabIndex = -1)
+  const electricBedLoadingCard = domElement(document, 'div', 'hb-entity-details-card')
+  const electricBedLoadingHeading = domElement(document, 'div', 'hb-entity-details-heading')
+  const electricBedLoadingTitle = document.createElement('strong')
+  ;(electricBedLoadingTitle.textContent = componentDialogTitle(electricBedComponent, '电动床')),
+    electricBedLoadingHeading.append(electricBedLoadingTitle)
+  const electricBedLoadingBody = domElement(document, 'section', 'hb-electric-bed-loading-body')
+  const electricBedLoadingStateSection = domElement(document, 'section', 'hb-climate-details-loading is-loading')
+  const electricBedLoadingIcon = document.createElement('i')
+  electricBedLoadingIcon.setAttribute('aria-hidden', 'true')
+  const electricBedLoadingLabel = domElement(document, 'strong', null, '—')
+  const electricBedLoadingHint = document.createElement('span')
+  ;(electricBedLoadingHint.textContent = ''),
+    electricBedLoadingStateSection.append(electricBedLoadingIcon, electricBedLoadingLabel, electricBedLoadingHint),
+    electricBedLoadingBody.append(electricBedLoadingStateSection),
+    electricBedLoadingCard.append(electricBedLoadingHeading, electricBedLoadingBody),
+    electricBedLoadingDialog.append(electricBedLoadingCard)
+  const electricBedLoadingOverlay = document.createElement('div')
+  ;(electricBedLoadingOverlay.className =
+    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
+    (electricBedLoadingOverlay.tabIndex = -1),
+    electricBedLoadingOverlay.append(electricBedLoadingDialog),
+    self.container.append(electricBedLoadingOverlay),
+    (self.detailsDialog = electricBedLoadingDialog),
+    self.registerRuntimeDialogScale(electricBedLoadingOverlay, electricBedLoadingDialog, 760, 420),
+    self.bindRuntimeDialogOutsideDismiss(electricBedLoadingOverlay, electricBedLoadingDialog, electricBedLoadingCard),
+    electricBedLoadingOverlay.addEventListener('keydown', (loadingOverlayKeyEvent) => {
+      loadingOverlayKeyEvent.key === 'Escape' && electricBedLoadingDialog.close()
+    }),
+    electricBedLoadingDialog.addEventListener(
+      'close',
+      () => {
+        self.detailsDialog === electricBedLoadingDialog &&
+          self.pendingEntityDetails === pendingEntityDetails2 &&
+          self.cancelPendingEntityDetails(),
+          self.clearRuntimeDialogScale(electricBedLoadingDialog),
+          self.detailsDialog === electricBedLoadingDialog && (self.detailsDialog = null),
+          electricBedLoadingOverlay.remove()
+      },
+      {
+        once: true,
+      },
+    ),
+    showRuntimeDialog(electricBedLoadingDialog)
+}
+export function showElectricBedDetails(
+  self: PanelRenderer,
+  electricBedDetailsComponent: any,
+  { preview: isElectricBedDetailsPreview = false } = {},
+) {
+  const electricBedEntityId = electricBedDetailsComponent.bindings?.entity?.entityId
+  if (!electricBedEntityId) throw new Error('该电动床控件没有关联实体。')
+  const electricBedProfile = self.deviceProfile(electricBedEntityId),
+    electricBedRoles = electricBedProfile?.roles || {},
+    angleControls = [
+      ['backrest', '靠背角度'],
+      ['leg', '腿部角度'],
+      ['waist', '腰部角度'],
+    ]
+      .map(([roleName, roleLabel]) => ({
+        role: roleName,
+        label: roleLabel,
+        entityId: String(electricBedRoles[roleName] || ''),
+      }))
+      .filter((roleEntry) => roleEntry.entityId),
+    modeEntityId = String(electricBedRoles.mode || ''),
+    electricBedMetadata = self.entityMetadata.get(electricBedEntityId),
+    siblingEntityIds = electricBedMetadata?.deviceId
+      ? [...self.entityMetadata.values()]
+          .filter(
+            (siblingMetadata) =>
+              siblingMetadata.deviceId === electricBedMetadata.deviceId &&
+              ['button', 'select'].includes(
+                String(siblingMetadata.domain || siblingMetadata.entityId || '').split('.', 1)[0],
+              ) &&
+              siblingMetadata.entityId !== electricBedRoles.mode &&
+              entityMetadataIsAvailable2(siblingMetadata),
+          )
+          .sort((metadataA, metadataB) =>
+            String(metadataA.entityId || '').localeCompare(String(metadataB.entityId || '')),
+          )
+          .map((siblingEntityId) => siblingEntityId.entityId)
+      : [],
+    slice6 = [
+      ...new Set(
+        [String(electricBedRoles.memory1 || ''), String(electricBedRoles.memory2 || ''), ...siblingEntityIds].filter(
+          Boolean,
+        ),
+      ),
+    ].slice(0, 2)
+  self.closeRuntimeDialog()
+  const electricBedDialog = domElement(document, 'dialog', 'hb-entity-details-dialog electric-bed-details')
+  const electricBedCard = domElement(document, 'div', 'hb-entity-details-card')
+  const electricBedHeading = domElement(document, 'div', 'hb-entity-details-heading')
+  const electricBedTitleRow = document.createElement('div'),
+    electricBedTitle = document.createElement('strong')
+  electricBedTitle.textContent = componentDialogTitle(
+    electricBedDetailsComponent,
+    electricBedProfile?.deviceName || '电动床',
+  )
+  const electricBedUnavailableHint = document.createElement('span')
+  electricBedTitleRow.append(electricBedTitle, electricBedUnavailableHint)
+  const electricBedCloseButton = document.createElement('button')
+  ;(electricBedCloseButton.type = 'button'),
+    (electricBedCloseButton.textContent = '×'),
+    electricBedCloseButton.setAttribute('aria-label', '关闭电动床详情'),
+    electricBedHeading.append(electricBedTitleRow, electricBedCloseButton)
+  const electricBedBody = domElement(document, 'div', 'hb-electric-bed-details-body')
+  const electricBedVisualSection = domElement(document, 'section', 'hb-electric-bed-visual')
+  const electricBedModelElement = domElement(document, 'div', 'hb-electric-bed-model')
+  const bedMattressElement = domElement(document, 'i', 'hb-electric-bed-mattress')
+  const bedBackElement = domElement(document, 'i', 'hb-electric-bed-back')
+  const bedWaistElement = domElement(document, 'i', 'hb-electric-bed-waist')
+  const bedLegsElement = domElement(document, 'i', 'hb-electric-bed-legs')
+  const bedBaseElement = document.createElement('i')
+  ;(bedBaseElement.className = 'hb-electric-bed-base'),
+    electricBedModelElement.append(bedMattressElement, bedBackElement, bedWaistElement, bedLegsElement, bedBaseElement)
+  const createAngleReadout = (readoutClassName: any, readoutLabel: any) => {
+      const angleReadoutElement = domElement(document, 'span', 'hb-electric-bed-angle-readout ' + readoutClassName)
+      const angleReadoutValueLabel = document.createElement('strong'),
+        angleReadoutLabel = document.createElement('small')
+      return (
+        (angleReadoutLabel.textContent = readoutLabel),
+        angleReadoutElement.append(angleReadoutValueLabel, angleReadoutLabel),
+        {
+          readout: angleReadoutElement,
+          value: angleReadoutValueLabel,
+        }
+      )
+    },
+    backAngleReadoutElement = createAngleReadout('back', '靠背'),
+    waistAngleReadoutElement = createAngleReadout('waist', '腰部'),
+    legsAngleReadoutElement = createAngleReadout('legs', '腿部'),
+    deviceStatusLabel = document.createElement('strong'),
+    deviceStatusHint = document.createElement('small')
+  electricBedVisualSection.append(
+    electricBedModelElement,
+    backAngleReadoutElement.readout,
+    waistAngleReadoutElement.readout,
+    legsAngleReadoutElement.readout,
+    deviceStatusLabel,
+    deviceStatusHint,
+  )
+  const electricBedUtilitiesSection = domElement(document, 'section', 'hb-electric-bed-utilities')
+  const electricBedMainSection = domElement(document, 'section', 'hb-electric-bed-main')
+  const angleControlsSection = domElement(document, 'section', 'hb-electric-bed-angle-controls')
+  const syncHandlersByEntityId = new Map(),
+    controlCleanups: any = [],
+    resolveAngleState = (angleEntityId: any) => {
+      const resolvedAngleState = self.states.get(angleEntityId)
+      return (
+        resolvedAngleState?.newState ||
+        resolvedAngleState || {
+          entityId: angleEntityId,
+          state: 'unknown',
+          attributes: {} as Record<string, any>,
+        }
+      )
+    },
+    createAngleControl = (
+      controlLabel: any,
+      controlEntityId: any,
+      controlVariant = '',
+      controlContainer = angleControlsSection,
+    ) => {
+      const controlAngleState = resolveAngleState(controlEntityId),
+        angleControlSection = document.createElement('section')
+      ;(angleControlSection.className = 'hb-electric-bed-control'),
+        controlLabel === '模式' && angleControlSection.classList.add('hb-electric-bed-mode')
+      const angleControlLabel = domElement(document, 'strong', null, controlLabel)
+      const capabilityDetailsControls5 = self.createCapabilityDetailsControls(controlEntityId, controlAngleState, {
+        interactive: !isElectricBedDetailsPreview,
+        variant: controlVariant,
+      })
+      capabilityDetailsControls5.classList.add('hb-electric-bed-capability'),
+        angleControlSection.append(angleControlLabel, capabilityDetailsControls5),
+        controlContainer.append(angleControlSection)
+      const syncAngleControl = (angleState: any) => capabilityDetailsControls5.syncCapabilityState?.(angleState)
+      syncHandlersByEntityId.set(controlEntityId, [syncAngleControl]),
+        controlCleanups.push({
+          role: controlLabel,
+          entityId: controlEntityId,
+          sync: syncAngleControl,
+          cleanup: () => capabilityDetailsControls5.cleanupCapabilityDetails?.(),
+        })
+    }
+  for (const angleControlEntry of angleControls) createAngleControl(angleControlEntry.label, angleControlEntry.entityId)
+  if (modeEntityId) createAngleControl('模式', modeEntityId, 'electric-bed', electricBedUtilitiesSection)
+  else {
+    const modeControlSection = document.createElement('section')
+    modeControlSection.className = 'hb-electric-bed-control hb-electric-bed-mode is-unavailable'
+    const modeControlLabel = domElement(document, 'strong', null, '模式')
+    const modeSelect = document.createElement('select')
+    ;(modeSelect.className = 'hb-capability-select'),
+      (modeSelect.disabled = true),
+      modeSelect.setAttribute('aria-label', '模式')
+    const modePlaceholderOptionElement = document.createElement('option')
+    ;(modePlaceholderOptionElement.textContent = '未识别到模式实体'),
+      modeSelect.append(modePlaceholderOptionElement),
+      modeControlSection.append(modeControlLabel, modeSelect),
+      electricBedUtilitiesSection.append(modeControlSection)
+  }
+  const memoryControlSection = domElement(document, 'section', 'hb-electric-bed-memory')
+  const memoryControlLabel = domElement(document, 'strong', null, '记忆姿势')
+  const memoryControlList = domElement(document, 'div', 'hb-electric-bed-memory-list')
+  for (let memorySlotIndex = 0; memorySlotIndex < 2; memorySlotIndex += 1) {
+    const memoryEntityId = slice6[memorySlotIndex] || '',
+      memoryEntityMetadata = memoryEntityId ? self.entityMetadata.get(memoryEntityId) : null
+    if (String(memoryEntityId).split('.', 1)[0] === 'select') {
+      const memorySlotSection = document.createElement('section')
+      memorySlotSection.className = 'hb-electric-bed-memory-control hb-electric-bed-control'
+      const memorySlotLabel = domElement(document, 'strong', null, '记忆姿势 ' + (memorySlotIndex + 1))
+      const capabilityDetailsControls6 = self.createCapabilityDetailsControls(
+        memoryEntityId,
+        resolveAngleState(memoryEntityId),
+        {
+          interactive: !isElectricBedDetailsPreview,
+          variant: 'electric-bed-memory',
+          selectLabel: '姿势',
+        },
+      )
+      capabilityDetailsControls6.classList.add('hb-electric-bed-capability'),
+        memorySlotSection.append(memorySlotLabel, capabilityDetailsControls6),
+        memoryControlList.append(memorySlotSection)
+      const syncMemorySlot = (memoryState: any) => capabilityDetailsControls6.syncCapabilityState?.(memoryState)
+      syncHandlersByEntityId.set(memoryEntityId, [syncMemorySlot]),
+        controlCleanups.push({
+          role: 'memory' + (memorySlotIndex + 1),
+          entityId: memoryEntityId,
+          sync: syncMemorySlot,
+          cleanup: () => capabilityDetailsControls6.cleanupCapabilityDetails?.(),
+        })
+      continue
+    }
+    const memorySlotButton = document.createElement('button')
+    ;(memorySlotButton.type = 'button'),
+      (memorySlotButton.className = 'hb-electric-bed-memory-button'),
+      (memorySlotButton.textContent =
+        memoryEntityMetadata?.name || memoryEntityMetadata?.originalName || '记忆姿势 ' + (memorySlotIndex + 1)),
+      (memorySlotButton.disabled = isElectricBedDetailsPreview || !memoryEntityId),
+      memorySlotButton.classList.toggle('is-unavailable', !memoryEntityId),
+      memorySlotButton.addEventListener('click', async () => {
+        if (!(isElectricBedDetailsPreview || !memoryEntityId || memorySlotButton.disabled)) {
+          ;(memorySlotButton.disabled = true), memorySlotButton.classList.add('is-pending')
+          try {
+            await self.callEntityService('button', 'press', memoryEntityId),
+              memorySlotButton.classList.add('is-success'),
+              window.setTimeout(() => memorySlotButton.classList.remove('is-success'), 900)
+          } catch (memoryUpdateError: any) {
+            self.options.onError?.(memoryUpdateError)
+          } finally {
+            memorySlotButton.classList.remove('is-pending'),
+              (memorySlotButton.disabled = isElectricBedDetailsPreview || !memoryEntityId)
+          }
+        }
+      }),
+      memoryControlList.append(memorySlotButton)
+  }
+  if (
+    (memoryControlSection.append(memoryControlLabel, memoryControlList),
+    electricBedUtilitiesSection.append(memoryControlSection),
+    !angleControls.length)
+  ) {
+    const angleEmptyHint = document.createElement('p')
+    ;(angleEmptyHint.className = 'hb-electric-bed-empty'),
+      (angleEmptyHint.textContent = '暂未识别到角度实体'),
+      angleControlsSection.append(angleEmptyHint)
+  }
+  electricBedMainSection.append(electricBedVisualSection, angleControlsSection),
+    electricBedBody.append(electricBedUtilitiesSection, electricBedMainSection),
+    electricBedCard.append(electricBedHeading, electricBedBody),
+    electricBedDialog.append(electricBedCard)
+  const anglePercentForState = (_angleRoleEntityId: any, angleEntityState: any) => {
+      const angleRawValue = Number(angleEntityState?.state),
+        angleMinimum = Number(angleEntityState?.attributes?.min),
+        angleMaximum = Number(angleEntityState?.attributes?.max)
+      return Number.isFinite(angleRawValue)
+        ? !Number.isFinite(angleMinimum) || !Number.isFinite(angleMaximum) || angleMaximum <= angleMinimum
+          ? Math.max(0, Math.min(100, angleRawValue))
+          : Math.max(0, Math.min(100, ((angleRawValue - angleMinimum) / (angleMaximum - angleMinimum)) * 100))
+        : 0
+    },
+    syncAngleVisuals = () => {
+      const backAngleState = resolveAngleState(electricBedRoles.backrest),
+        legAngleState = resolveAngleState(electricBedRoles.leg),
+        waistAngleState = resolveAngleState(electricBedRoles.waist),
+        formatAngleValue = (angleValueState: any) => {
+          const angleNumericValue = Number(angleValueState?.state)
+          if (!Number.isFinite(angleNumericValue)) return '--'
+          const angleUnit = String(angleValueState?.attributes?.unit_of_measurement || '°')
+          return '' + angleNumericValue + angleUnit
+        }
+      ;(backAngleReadoutElement.value.textContent = formatAngleValue(backAngleState)),
+        (waistAngleReadoutElement.value.textContent = formatAngleValue(waistAngleState)),
+        (legsAngleReadoutElement.value.textContent = formatAngleValue(legAngleState)),
+        electricBedVisualSection.style.setProperty(
+          '--hb-bed-backrest-angle',
+          anglePercentForState(electricBedRoles.backrest, backAngleState) * -0.42 + 'deg',
+        ),
+        electricBedVisualSection.style.setProperty(
+          '--hb-bed-leg-angle',
+          anglePercentForState(electricBedRoles.leg, legAngleState) * -0.28 + 'deg',
+        ),
+        electricBedVisualSection.style.setProperty(
+          '--hb-bed-waist-angle',
+          anglePercentForState(electricBedRoles.waist, waistAngleState) * -0.1 + 'deg',
+        )
+      const angleStateStrings = [backAngleState, legAngleState, waistAngleState].map((angleStateString) =>
+          String(angleStateString?.state || '').toLowerCase(),
+        ),
+        some = angleStateStrings.some((unavailableAngleState) => unavailableAngleState === 'unavailable'),
+        some2 =
+          !some && angleStateStrings.some((unknownAngleState) => unknownAngleState === 'unknown' || !unknownAngleState)
+      ;(deviceStatusLabel.textContent = some ? '部分实体不可用' : some2 ? '—' : '设备在线'),
+        (deviceStatusHint.textContent = angleControls.length === 3 ? '三个角度独立控制' : ''),
+        (electricBedUnavailableHint.textContent = some ? '部分功能不可用' : '')
+    }
+  syncAngleVisuals()
+  for (const entityControlEntry of angleControls)
+    syncHandlersByEntityId.get(entityControlEntry.entityId)?.push(() => {
+      syncAngleVisuals()
+    })
+  modeEntityId && syncHandlersByEntityId.get(modeEntityId)?.push(() => syncAngleVisuals()),
+    (self.detailsStateSync = {
+      dialog: electricBedDialog,
+      handlers: syncHandlersByEntityId,
+    })
+  const electricBedOverlay = document.createElement('div')
+  ;(electricBedOverlay.className =
+    'hb-renderer-runtime-dialog-layer' + (self.options.editable ? '' : ' hb-runtime-no-select')),
+    (electricBedOverlay.tabIndex = -1),
+    electricBedOverlay.append(electricBedDialog),
+    self.container.append(electricBedOverlay),
+    (self.detailsDialog = electricBedDialog),
+    self.registerRuntimeDialogScale(electricBedOverlay, electricBedDialog, 760, 560),
+    electricBedCloseButton.addEventListener('click', () => electricBedDialog.close()),
+    self.bindRuntimeDialogOutsideDismiss(electricBedOverlay, electricBedDialog, electricBedCard),
+    electricBedOverlay.addEventListener('keydown', (electricBedOverlayKeyEvent) => {
+      electricBedOverlayKeyEvent.key === 'Escape' && electricBedDialog.close()
+    }),
+    electricBedDialog.addEventListener(
+      'close',
+      () => {
+        for (const controlCleanup of controlCleanups) controlCleanup.cleanup?.()
+        self.clearRuntimeDialogScale(electricBedDialog),
+          self.detailsDialog === electricBedDialog && (self.detailsDialog = null),
+          self.detailsStateSync?.dialog === electricBedDialog && (self.detailsStateSync = null),
+          electricBedOverlay.remove()
+      },
+      {
+        once: true,
+      },
+    ),
+    showRuntimeDialog(electricBedDialog)
+}
+export function openInteraction3dVacuumDetails(
+  self: PanelRenderer,
+  vacuumDetailsOptions: any,
+  onDialogClose: any,
+  {
+    states: stateSnapshot = {},
+    root: rootHost,
+    frame: frameHost,
+    popupOpacity: popupOpacity = 74,
+    getPresentationLayout: getPresentationLayout,
+    getPopupLayout: getPopupLayout,
+  }: {
+    states?: ComponentPayload
+    root?: any
+    frame?: any
+    popupOpacity?: number
+    getPresentationLayout?: any
+    getPopupLayout?: any
+  } = {},
+): any {
+  const statusEntityIdSet = new Set([vacuumDetailsOptions.entityId, ...(vacuumDetailsOptions.relatedEntityIds || [])])
+  let vacuumDialogElement: any = null
+  const updateVacuumStates = (stateMap: any) => {
+    for (const statusEntityId of statusEntityIdSet) {
+      const entityState = stateMap[statusEntityId] || {
+        entityId: statusEntityId,
+        state: 'unavailable',
+        attributes: {} as Record<string, any>,
+      }
+      if ((self.states.set(statusEntityId, entityState), self.detailsStateSync?.dialog === vacuumDialogElement)) {
+        for (const stateHandler of self.detailsStateSync!.handlers.get(statusEntityId) || []) stateHandler(entityState)
+      }
+    }
+  }
+  updateVacuumStates(stateSnapshot)
+  const findVacuumComponent = (componentList: any) => {
+      for (const componentRecordCandidate of componentList || []) {
+        if (
+          componentRecordCandidate.type === 'vacuum-control' &&
+          componentRecordCandidate.bindings?.entity?.entityId === vacuumDetailsOptions.entityId
+        )
+          return componentRecordCandidate
+        const nestedComponent: any = findVacuumComponent(componentRecordCandidate.children)
+        if (nestedComponent) return nestedComponent
+      }
+      return null
+    },
+    pageComponent = (self.document?.pages || [])
+      .map((documentPage: any) => findVacuumComponent(documentPage.components))
+      .find(Boolean),
+    selectedStatusEntityIds =
+      pageComponent?.properties?.relatedEntities?.mode === 'selected'
+        ? (pageComponent.properties.relatedEntities.entityIds || []).filter((selectedEntityId: any) =>
+            statusEntityIdSet.has(selectedEntityId),
+          )
+        : [],
+    vacuumSnapshotOptions = {
+      id: 'vacuum:' + vacuumDetailsOptions.id,
+      type: 'vacuum-control',
+      properties: {
+        label: vacuumDetailsOptions.label,
+        relatedEntities: {
+          mode: 'selected',
+          entityIds: selectedStatusEntityIds,
+        },
+      },
+      bindings: {
+        entity: {
+          entityId: vacuumDetailsOptions.entityId,
+        },
+      },
+    }
+  return (
+    (() => {
+      vacuumDialogElement?.removeEventListener('close', onDialogClose),
+        self.showVacuumDetails(vacuumSnapshotOptions, {
+          preview: !!self.options.editable,
+          interaction3d: {
+            root: rootHost,
+            frame: frameHost,
+            popupOpacity: popupOpacity,
+            getPresentationLayout: getPresentationLayout,
+            getPopupLayout: getPopupLayout,
+            statusEntities: [...statusEntityIdSet]
+              .filter((sensorEntityId) => sensorEntityId.startsWith('sensor.'))
+              .map((statusSensorEntityId) => ({
+                entityId: statusSensorEntityId,
+                role: vacuumDetailsOptions.statusEntityRoles
+                  ? vacuumDetailsOptions.statusEntityRoles[statusSensorEntityId] || ''
+                  : undefined,
+              })),
+          },
+        }),
+        (vacuumDialogElement = self.detailsDialog),
+        vacuumDialogElement?.addEventListener('close', onDialogClose, {
+          once: true,
+        })
+    })(),
+    {
+      updateStates: updateVacuumStates,
+      updateLayout: () => vacuumDialogElement?.resizeInteraction3d?.(),
+      close: () => {
+        vacuumDialogElement?.removeEventListener('close', onDialogClose), vacuumDialogElement?.close()
+      },
+      contains: (containedEntityId: any) => vacuumDialogElement?.contains(containedEntityId),
+    }
+  )
+}
+
+/** 运行时弹窗统一打开：焦点落在弹窗本身，首个按钮不会一打开就出现焦点框。 */
+export function showRuntimeDialog(dialog: HTMLDialogElement) {
+  dialog.tabIndex = -1
+  dialog.show()
+  dialog.focus({ preventScroll: true })
+}
+
+export function registerRuntimeDialogScale(
+  self: PanelRenderer,
+  dialogLayerElement: any,
+  dialogElement: any,
+  dialogDesignWidth: any,
+  dialogDesignHeight: any,
+) {
+  const hasStableMotion = runtimeDialogUsesStableMotion2()
+  dialogLayerElement.classList.toggle('hb-runtime-stable-motion', hasStableMotion),
+    dialogLayerElement.classList.toggle(
+      'hb-runtime-simplified-motion',
+      hasStableMotion && dialogElement.classList.contains('hb-custom-popup-dialog'),
+    )
+  const dialogScaleRecord = {
+    dialogLayer: dialogLayerElement,
+    dialog: dialogElement,
+    designWidth: Math.max(1, Number(dialogDesignWidth) || 1),
+    designHeight: Math.max(1, Number(dialogDesignHeight) || 1),
+    fillAvailable:
+      dialogElement.dataset.runtimeDialogLayout === 'fill' || dialogElement.classList.contains('media-player-details'),
+    tightFill: dialogElement.classList.contains('media-player-details'),
+    targetOccupancy:
+      dialogElement.dataset.runtimeDialogLayout === 'compact' ? compactTargetOccupancy : defaultTargetOccupancy,
+    measureFrame: 0,
+    layoutObserver: null as any,
+    entranceAnimations: [] as any[],
+  }
+  ;(self.runtimeDialogScaleContext = dialogScaleRecord),
+    dialogElement.classList.add('hb-runtime-scaled-dialog'),
+    (dialogElement.style.width = dialogScaleRecord.designWidth + 'px'),
+    (dialogElement.style.minWidth = dialogScaleRecord.designWidth + 'px'),
+    (dialogElement.style.maxWidth = 'none'),
+    (dialogElement.style.height = 'auto'),
+    (dialogElement.style.minHeight = '0'),
+    (dialogElement.style.maxHeight = 'none'),
+    (dialogElement.style.boxSizing = 'border-box'),
+    dialogElement.style.setProperty('--hb-runtime-dialog-design-height', dialogScaleRecord.designHeight + 'px')
+  const dialogCardElement = dialogElement.querySelector(':scope > .hb-custom-popup-card')
+  dialogCardElement &&
+    ((dialogCardElement.style.width = dialogScaleRecord.designWidth + 'px'),
+    (dialogCardElement.style.minWidth = dialogScaleRecord.designWidth + 'px'),
+    (dialogCardElement.style.maxWidth = 'none')),
+    self.updateRuntimeDialogScale(),
+    (dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
+      ;(dialogScaleRecord.measureFrame = 0),
+        self.runtimeDialogScaleContext === dialogScaleRecord &&
+          (self.updateRuntimeDialogScale(),
+          dialogElement.open &&
+            (dialogScaleRecord.entranceAnimations = playStableRuntimeDialogEntrance2(
+              dialogLayerElement,
+              dialogElement,
+            )))
+    })),
+    (dialogScaleRecord.layoutObserver = new ResizeObserver(() => {
+      self.runtimeDialogScaleContext !== dialogScaleRecord ||
+        dialogScaleRecord.measureFrame ||
+        (dialogScaleRecord.measureFrame = window.requestAnimationFrame(() => {
+          ;(dialogScaleRecord.measureFrame = 0),
+            self.runtimeDialogScaleContext === dialogScaleRecord && self.updateRuntimeDialogScale()
+        }))
+    })),
+    dialogScaleRecord.layoutObserver.observe(dialogElement),
+    dialogCardElement && dialogScaleRecord.layoutObserver.observe(dialogCardElement)
+}
+export function updateRuntimeDialogScale(self: PanelRenderer) {
+  const runtimeDialogScaleContext = self.runtimeDialogScaleContext
+  if (!runtimeDialogScaleContext?.dialog?.isConnected || !runtimeDialogScaleContext.dialogLayer?.isConnected) return
+  const dialogLayerRect = runtimeDialogScaleContext.dialogLayer.getBoundingClientRect(),
+    viewportRect = self.viewport?.getBoundingClientRect(),
+    // 画布按容器尺寸等比缩放（`canvas.style.transform = scale(…)`，或展示页用 `zoom`），
+    // 于是 layer 的 `getBoundingClientRect()` 是**屏幕像素**，而 `left/top`、`offsetWidth`
+    // 是**布局像素**。两者差一个缩放系数：混用会让弹窗整体往左上角偏、并且比设计尺寸小一圈
+    // （76% 占位算出 68%）。这里先统一折回 layer 的布局坐标系再算。
+    layerLayoutWidth = Math.max(
+      1,
+      Number(runtimeDialogScaleContext.dialogLayer.clientWidth || dialogLayerRect.width || 0) || 1,
+    ),
+    layerLayoutHeight = Math.max(
+      1,
+      Number(runtimeDialogScaleContext.dialogLayer.clientHeight || dialogLayerRect.height || 0) || 1,
+    ),
+    screenPerLayoutX = dialogLayerRect.width / layerLayoutWidth,
+    screenPerLayoutY = dialogLayerRect.height / layerLayoutHeight,
+    runtimeDialogViewport2 = runtimeDialogViewport({
+      layerLeft: 0,
+      layerTop: 0,
+      layerWidth: layerLayoutWidth,
+      layerHeight: layerLayoutHeight,
+      dashboardLeft: viewportRect ? (viewportRect.left - dialogLayerRect.left) / screenPerLayoutX : 0,
+      dashboardTop: viewportRect ? (viewportRect.top - dialogLayerRect.top) / screenPerLayoutY : 0,
+      dashboardWidth: viewportRect?.width ? viewportRect.width / screenPerLayoutX : layerLayoutWidth,
+      dashboardHeight: viewportRect?.height ? viewportRect.height / screenPerLayoutY : layerLayoutHeight,
+    }),
+    width = runtimeDialogViewport2.width,
+    height = runtimeDialogViewport2.height,
+    measuredDialogWidth = Math.max(
+      Number(runtimeDialogScaleContext.dialog.offsetWidth || 0),
+      Number(runtimeDialogScaleContext.dialog.scrollWidth || 0),
+    ),
+    measuredDialogHeight = Math.max(
+      Number(runtimeDialogScaleContext.dialog.offsetHeight || 0),
+      Number(runtimeDialogScaleContext.dialog.scrollHeight || 0),
+    ),
+    designWidth = measuredDialogWidth > 1 ? measuredDialogWidth : runtimeDialogScaleContext.designWidth,
+    designHeight = measuredDialogHeight > 1 ? measuredDialogHeight : runtimeDialogScaleContext.designHeight,
+    runtimeDialogLayout2 = runtimeDialogLayout({
+      layerWidth: width,
+      layerHeight: height,
+      layoutWidth: designWidth,
+      layoutHeight: designHeight,
+      fillAvailable: runtimeDialogScaleContext.fillAvailable,
+      tightFill: runtimeDialogScaleContext.tightFill,
+      targetOccupancy: runtimeDialogScaleContext.targetOccupancy,
+    }),
+    scale5 = runtimeDialogLayout2.scale
+  ;(runtimeDialogScaleContext.dialog.style.position = 'absolute'),
+    (runtimeDialogScaleContext.dialog.style.inset = 'auto'),
+    (runtimeDialogScaleContext.dialog.style.top = runtimeDialogViewport2.centerY + 'px'),
+    (runtimeDialogScaleContext.dialog.style.left = runtimeDialogViewport2.centerX + 'px'),
+    (runtimeDialogScaleContext.dialog.style.margin = '0'),
+    (runtimeDialogScaleContext.dialog.style.transform = 'translate(-50%, -50%) scale(' + scale5 + ')'),
+    (runtimeDialogScaleContext.dialog.style.transformOrigin = 'center'),
+    runtimeDialogScaleContext.dialog.style.setProperty('--hb-runtime-dialog-scale', String(scale5)),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogScale = scale5.toFixed(4)),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutWidth = String(Math.round(designWidth))),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutHeight = String(Math.round(designHeight))),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = runtimeDialogLayout2.safeInset.toFixed(2)),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(
+      Math.round(runtimeDialogViewport2.width),
+    )),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(
+      Math.round(runtimeDialogViewport2.height),
+    ))
+}
+export function clearRuntimeDialogScale(self: PanelRenderer, closingDialogElement: any) {
+  if (self.runtimeDialogScaleContext?.dialog === closingDialogElement) {
+    window.cancelAnimationFrame(self.runtimeDialogScaleContext.measureFrame || 0),
+      self.runtimeDialogScaleContext.layoutObserver?.disconnect()
+    for (const entranceAnimation of self.runtimeDialogScaleContext.entranceAnimations || []) entranceAnimation.cancel()
+    closingDialogElement.classList.remove('hb-runtime-scaled-dialog'), (self.runtimeDialogScaleContext = null)
+  }
+}
+export function closeRuntimeDialog(
+  self: PanelRenderer,
+  targetDialogElement = self.detailsDialog,
+  { preservePending: shouldPreservePending = false } = {},
+) {
+  shouldPreservePending || self.cancelPendingEntityDetails(),
+    targetDialogElement &&
+      (targetDialogElement.open ? targetDialogElement.close() : targetDialogElement.dispatchEvent(new Event('close')),
+      targetDialogElement.isConnected && targetDialogElement.remove(),
+      self.detailsDialog === targetDialogElement && (self.detailsDialog = null),
+      self.detailsStateSync?.dialog === targetDialogElement && (self.detailsStateSync = null))
+}
+export function bindRuntimeDialogOutsideDismiss(
+  _self: PanelRenderer,
+  outsideDismissLayer: any,
+  outsideClickDialog: any,
+  outsideDismissCardElement: any,
+) {
+  const outsideClickGraceUntilMs = performance.now() + 320
+  outsideDismissLayer.addEventListener('click', (outsideClickEvent: any) => {
+    outsideDismissCardElement.contains(outsideClickEvent.target) ||
+      (outsideClickEvent.preventDefault(),
+      outsideClickEvent.stopPropagation(),
+      !(performance.now() < outsideClickGraceUntilMs) && outsideClickDialog.close())
+  })
+}
+
+function scenePopupStateHandlerMap(
+  scenePopupComponent: unknown,
+  scenePopupView: { syncState: (entityId: string, nextState: unknown) => void },
+) {
+  const stateHandlers = new Map<string, ((nextState: any) => void)[]>()
+  for (const popupItem of scenePopupItems(scenePopupComponent)) {
+    const popupEntityId = popupItem.bindings?.entity?.entityId
+    popupEntityId &&
+      !stateHandlers.has(popupEntityId) &&
+      stateHandlers.set(popupEntityId, [(nextState: any) => scenePopupView.syncState(popupEntityId, nextState)])
+  }
+  return stateHandlers
+}
+
+export function showScenePopup(
+  this: PanelRenderer,
+  scenePopupComponent: any,
+  { preview: isScenePreview = this.options.editable === true } = {},
+): HTMLDialogElement | null {
+  if (!scenePopupEnabled(scenePopupComponent)) return null
+  this.closeRuntimeDialog()
+  this.sceneActionRequests ||= createSceneActionRequests()
+  const scenePopupDialog = document.createElement('dialog')
+  ;(scenePopupDialog.className = 'hb-scene-popup-dialog'),
+    (scenePopupDialog.dataset.componentId = String(scenePopupComponent.id || '')),
+    scenePopupDialog.setAttribute('aria-label', scenePopupTitle(scenePopupComponent))
+  const sceneStyle = weatherSceneStyle(this.document, this.page)
+  const scenePopupView = createScenePopupView({
+      component: scenePopupComponent,
+      sceneStyle,
+      editable: isScenePreview,
+      onClose: () => scenePopupDialog.close(),
+      context: {
+        states: this.states,
+        callEntityService: (...serviceCallArgs: [any, any, any, any?]) => this.callEntityService(...serviceCallArgs),
+        sceneActionRequests: this.sceneActionRequests,
+        sceneActionScope: this.document?.projectId,
+        onError: (sceneError: any) => this.options.onError?.(sceneError),
+      },
+    }),
+    scenePopupOverlay = document.createElement('div')
+  ;(scenePopupOverlay.className = 'hb-renderer-runtime-dialog-layer hb-runtime-no-select'),
+    (scenePopupOverlay.tabIndex = -1),
+    (scenePopupOverlay.dataset.runtimeDialogTheme = sceneStyle),
+    scenePopupDialog.append(scenePopupView.card),
+    scenePopupOverlay.append(scenePopupDialog),
+    this.container.append(scenePopupOverlay),
+    (this.detailsDialog = scenePopupDialog)
+  // 每条情景的实体都要登记状态回调，否则弹窗里的「已开启 / 已关闭 / 不可用」永远停在打开时的快照。
+  const scenePopupStateHandlers = scenePopupStateHandlerMap(scenePopupComponent, scenePopupView)
+  this.detailsStateSync = {
+    dialog: scenePopupDialog,
+    handlers: scenePopupStateHandlers,
+    reconcileSnapshot: () => {
+      for (const snapshotEntityId of scenePopupStateHandlers.keys())
+        scenePopupView.syncState(snapshotEntityId, this.states.get(snapshotEntityId) || { state: 'unavailable' })
+    },
+  }
+  this.registerRuntimeDialogScale(
+    scenePopupOverlay,
+    scenePopupDialog,
+    SCENE_POPUP_LAYOUT.width,
+    SCENE_POPUP_LAYOUT.height,
+  )
+  this.bindRuntimeDialogOutsideDismiss(scenePopupOverlay, scenePopupDialog, scenePopupView.card)
+  const handleScenePopupKeydown = (scenePopupKeyEvent: KeyboardEvent) => {
+    scenePopupKeyEvent.key === 'Escape' &&
+      scenePopupDialog.open &&
+      this.detailsDialog === scenePopupDialog &&
+      (scenePopupKeyEvent.preventDefault(), scenePopupKeyEvent.stopPropagation(), scenePopupDialog.close())
+  }
+  document.addEventListener('keydown', handleScenePopupKeydown, true),
+    scenePopupDialog.addEventListener(
+      'close',
+      () => {
+        document.removeEventListener('keydown', handleScenePopupKeydown, true),
+          scenePopupView.dispose(),
+          this.clearRuntimeDialogScale(scenePopupDialog),
+          this.detailsDialog === scenePopupDialog && (this.detailsDialog = null),
+          this.detailsStateSync?.dialog === scenePopupDialog && (this.detailsStateSync = null),
+          scenePopupOverlay.remove()
+      },
+      { once: true },
+    ),
+    showRuntimeDialog(scenePopupDialog)
+  return scenePopupDialog
+}
+
+/** 天气预报弹窗接缝：把 `weather-forecast.ts` 的会话挂到面板渲染器的弹窗生命周期上。 */
+
+/** 弹窗设计尺寸（上游 760×540）：卡片 CSS 高 538，缩放基准必须一致，否则会被裁切/拉伸。 */
+const WEATHER_DIALOG_DESIGN_WIDTH = 760
+const WEATHER_DIALOG_DESIGN_HEIGHT = 540
+
+export function showWeatherForecast(
+  this: PanelRenderer,
+  weatherDetailsComponent: any,
+  // `preview` 只为调用方签名兼容保留：上游天气弹窗没有预览分支，一律挂在渲染器容器里。
+  _options: { preview?: boolean } = {},
+) {
+  this.closeRuntimeDialog()
+  const weatherEntityId = weatherDetailsComponent?.bindings?.entity?.entityId
+  if (!/^weather\.[a-z0-9_]+$/.test(weatherEntityId || '')) throw new Error('请先为天气控件选择天气实体。')
+  const weatherSceneTheme = weatherSceneStyle(this.document, this.page),
+    weatherForecast = createWeatherForecast({
+      component: weatherDetailsComponent,
+      state: this.states.get(weatherEntityId),
+      sceneStyle: weatherSceneTheme,
+      fetchForecast: requestWeatherForecast,
+    }),
+    { dialog: weatherDialog, card: weatherCard } = weatherForecast,
+    weatherOverlay = document.createElement('div')
+  ;(weatherOverlay.className = 'hb-renderer-runtime-dialog-layer hb-runtime-no-select'),
+    (weatherOverlay.dataset.runtimeDialogTheme = weatherSceneTheme),
+    (weatherOverlay.tabIndex = -1),
+    weatherOverlay.append(weatherDialog),
+    this.container.append(weatherOverlay),
+    (this.detailsDialog = weatherDialog)
+  this.detailsStateSync = {
+    dialog: weatherDialog,
+    handlers: new Map([[weatherEntityId, [weatherForecast.syncState]]]),
+  }
+  this.registerRuntimeDialogScale(
+    weatherOverlay,
+    weatherDialog,
+    WEATHER_DIALOG_DESIGN_WIDTH,
+    WEATHER_DIALOG_DESIGN_HEIGHT,
+  )
+  this.bindRuntimeDialogOutsideDismiss(weatherOverlay, weatherDialog, weatherCard)
+  const handleWeatherKeydown = (weatherKeyEvent: KeyboardEvent) => {
+    weatherKeyEvent.key === 'Escape' &&
+      weatherDialog.open &&
+      this.detailsDialog === weatherDialog &&
+      (weatherKeyEvent.preventDefault(), weatherKeyEvent.stopPropagation(), weatherDialog.close())
+  }
+  document.addEventListener('keydown', handleWeatherKeydown, true),
+    weatherDialog.addEventListener(
+      'close',
+      () => {
+        document.removeEventListener('keydown', handleWeatherKeydown, true),
+          weatherForecast.dispose(),
+          this.clearRuntimeDialogScale(weatherDialog),
+          this.detailsDialog === weatherDialog && (this.detailsDialog = null),
+          this.detailsStateSync?.dialog === weatherDialog && (this.detailsStateSync = null),
+          weatherOverlay.remove()
+      },
+      { once: true },
+    ),
+    showRuntimeDialog(weatherDialog),
+    void weatherForecast.load()
 }

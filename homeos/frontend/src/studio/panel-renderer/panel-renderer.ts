@@ -113,24 +113,25 @@ import {
 } from './renderer-types'
 import { componentDialogTitle } from './renderer-helpers'
 import * as geometryMethods from './renderer-geometry'
-// 面板 mixin 方法按 seam 拆分（每个功能域一刀，见 app/renderer/panel-seams/）。
+// 面板 mixin 方法按功能域拆分（panel-controls / panel-details / panel-popups /
+// panel-runtime / panel-selection 五个接缝，各自只被本文件引用）。
 // 这里显式列出、不再立一层 barrel：桶会立刻退化成「纯 re-export 桩」，而 `import * as ns`
 // + `Object.assign(proto, ns as any)` 的组合在漏一个名字时 **tsc 一声不吭**（`as any`），
 // 只有运行期点开对应面板才炸。清单式 import 让漏项在 typecheck 阶段就显形。
-import { createCapabilityDetailsControls } from './panel-seams/controls/capability-controls'
-import { createClimateDetailsControls } from './panel-seams/controls/climate-controls'
-import { createCoverDetailsControls } from './panel-seams/controls/cover-controls'
-import { createLightDetailsControls } from './panel-seams/controls/light-controls'
-import { createWaterHeaterExtensionControls } from './panel-seams/controls/water-heater-controls'
-import { connectRuntime, resumeRuntime, suspendRuntime } from './panel-seams/runtime/runtime-connect'
-import { renderComponent } from './panel-seams/render-component'
-import { showAirPurifierDetails } from './panel-seams/details/air-purifier-details'
-import { showCustomPopup } from './panel-seams/popups/custom-popup'
-import { showEntityDetails } from './panel-seams/details/entity-details'
-import { showWeatherForecast } from './panel-seams/popups/weather-popup'
-import { showScenePopup } from './panel-seams/popups/scene-popup-dialog'
-import { showPresenceDetails } from './panel-seams/details/presence-details'
-import { showVacuumDetails } from './panel-seams/details/vacuum-details'
+import { createCapabilityDetailsControls } from './panel-controls'
+import { createClimateDetailsControls } from './panel-controls'
+import { createCoverDetailsControls } from './panel-controls'
+import { createLightDetailsControls } from './panel-controls'
+import { createWaterHeaterExtensionControls } from './panel-controls'
+import { connectRuntime, resumeRuntime, suspendRuntime } from './panel-runtime'
+import { renderComponent } from './render-component'
+import { showAirPurifierDetails } from './panel-details'
+import { showCustomPopup } from './panel-popups'
+import { showEntityDetails } from './panel-details'
+import { showWeatherForecast } from './panel-popups'
+import { showScenePopup } from './panel-popups'
+import { showPresenceDetails } from './panel-details'
+import { showVacuumDetails } from './panel-details'
 import { domElement } from '@/studio/shared/util/dom'
 import {
   startComponentsScale,
@@ -142,7 +143,7 @@ import {
   startAirflowRotate,
   startComponentScale,
   startComponentRotate,
-} from './panel-seams/selection/transform-interaction'
+} from './panel-selection'
 import {
   createComponentSelectionOverlay,
   createAirflowSelectionOverlay,
@@ -158,7 +159,7 @@ import {
   appendDoorWindowPerspectiveHandles,
   updateAirflowHandleScale,
   updateTransformHandleScale,
-} from './panel-seams/selection/selection-overlay'
+} from './panel-selection'
 import {
   updateAirConditionerButtonSelectionBounds,
   updateDeviceButtonSelectionBounds,
@@ -166,7 +167,7 @@ import {
   updateLightStatisticsSelectionBounds,
   updateTextSelectionBounds,
   updateImageSelectionBounds,
-} from './panel-seams/selection/selection-bounds'
+} from './panel-selection'
 import {
   scheduleInteraction3dPrewarm,
   releaseRetainedInteraction3d,
@@ -190,7 +191,7 @@ import {
   refreshHistorySeries,
   scheduleHistoryRetry,
   refreshHistorySeriesPass,
-} from './panel-seams/runtime/runtime-refresh'
+} from './panel-runtime'
 import {
   popupComponentForEntity,
   showActionPopup,
@@ -200,32 +201,28 @@ import {
   showElectricBedLoadingDetails,
   showElectricBedDetails,
   openInteraction3dVacuumDetails,
-} from './panel-seams/popups/details-popups'
+} from './panel-popups'
 import {
   browseMedia,
   createMediaBrowserControl,
   openInteraction3dCameraPreview,
   showCameraPreview,
-} from './panel-seams/controls/media-camera'
+} from './panel-controls'
 import {
   registerRuntimeDialogScale,
   updateRuntimeDialogScale,
   clearRuntimeDialogScale,
   closeRuntimeDialog,
   bindRuntimeDialogOutsideDismiss,
-} from './panel-seams/popups/runtime-dialogs'
+} from './panel-popups'
 import {
   bindRuntimeActions,
   triggerRuntimeAction,
   previewAction,
   dispatchAction,
   callEntityService,
-} from './panel-seams/runtime/runtime-actions'
-import {
-  optimisticStateIsConfirmed,
-  updateOptimisticToggleVisuals,
-  applyOptimisticToggle,
-} from './panel-seams/runtime/optimistic-state'
+} from './panel-runtime'
+import { optimisticStateIsConfirmed, updateOptimisticToggleVisuals, applyOptimisticToggle } from './panel-runtime'
 export { setBuiltinAssetVersions2 as setBuiltinAssetVersions }
 export {
   airflowCanvasOffsetBounds2 as airflowCanvasOffsetBounds,
