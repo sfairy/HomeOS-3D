@@ -8,7 +8,7 @@ import {
   GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
   isGenericDeviceKind as isGenericDeviceKind2,
 } from '../../device/device'
-import { isMediaDeviceKind } from '@app/bridge/presets'
+import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { postHostMessage } from './stage-shared'
 import { vacuumStatusPresentation as vacuumStatusPresentation2 } from '../../vacuum/vacuum'
 

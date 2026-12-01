@@ -1,12 +1,12 @@
-import { drawContainedScreenImage, screenUploadSource } from '@app/shared/display-image-source'
+import { drawContainedScreenImage, screenUploadSource } from '@/studio/shared/display-image-source'
 import { createPurifierExtras } from '../climate/climate'
 import { carState } from '../vehicle/vehicle'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
-import { createPopupFeedback } from '@app/shared/util/popup-feedback'
-import { domElement } from '@app/shared/util/dom'
-import { enhancePopupSelects } from '@app/shared/util/select-picker'
+import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
+import { domElement } from '@/studio/shared/util/dom'
+import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
 import { televisionArtwork } from '../television/television'
-import { normalizeModelRemark } from '@app/shared/model-remarks'
+import { normalizeModelRemark } from '@/studio/shared/model-remarks'
 
 /**
  * 电脑屏幕贴图（`computer-screen`）。

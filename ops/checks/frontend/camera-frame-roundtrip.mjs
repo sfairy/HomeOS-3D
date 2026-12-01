@@ -42,7 +42,9 @@ const { normalizeCameraSettings, normalizeFixedCameraView } = await import(
   path.join(SRC, 'authoring/loaders/studio-normalization.ts')
 )
 const { normalizeExportPreset } = await import(path.join(SRC, 'authoring/export/export-presets.ts'))
-const { normalizeAutoDiagramCamera } = await import(path.join(SRC, 'app/editor/home/lifecycle/auto-diagram-camera.ts'))
+const { normalizeAutoDiagramCamera } = await import(
+  path.join(SRC, 'dashboard-editor/home/lifecycle/auto-diagram-camera.ts')
+)
 
 const failures = []
 let checks = 0

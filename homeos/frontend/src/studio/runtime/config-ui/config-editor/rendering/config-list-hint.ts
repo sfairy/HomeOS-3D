@@ -1,4 +1,4 @@
-import { mediaDeviceProfile } from '@app/bridge/presets'
+import { mediaDeviceProfile } from '@/studio/bridge/presets'
 
 import type { PickerEditorHost } from './picker-row'
 

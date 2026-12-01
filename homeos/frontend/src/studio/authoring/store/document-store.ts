@@ -11,12 +11,12 @@
  *   interaction3d 运行时快照轮询（C4）**只能**读它，不能改写它。
  */
 
-import type { WindowRecord } from '@app/shared/scene/window/layout'
+import type { WindowRecord } from '@/studio/shared/scene/window/layout'
 import {
   restoreWindowDeletion as restoreWindowDeletion2,
   windowDeletionChange as windowDeletionChange2,
   windowSashTargets as windowSashTargets2,
-} from '@app/shared/scene/window/window-deletion'
+} from '@/studio/shared/scene/window/window-deletion'
 
 export interface StudioDraftPayload {
   revision: number

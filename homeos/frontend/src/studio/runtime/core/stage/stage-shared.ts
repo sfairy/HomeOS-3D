@@ -1,4 +1,4 @@
-import { windowModels } from '@app/shared/scene/window/window-models'
+import { windowModels } from '@/studio/shared/scene/window/window-models'
 import { warnIfStageLocatorLeaks } from './entry-id'
 
 /**
@@ -47,7 +47,7 @@ export const lampIconSvgMarkup =
       temperaturePercent: 100,
     },
   ]
-/** 普通按钮的图标尺寸：按固定的「图标 / 按钮」比例（见 @app/bridge/button-icon-size），让按钮放大时图标跟着放大，又不会顶到圆形描边。 */
+/** 普通按钮的图标尺寸：按固定的「图标 / 按钮」比例（见 `@/studio/bridge/button-icon-size`），让按钮放大时图标跟着放大，又不会顶到圆形描边。 */
 export function resolveMarkerIconSize(markerItem: any, markerSize: any, isVacuumDevice: any, buttonIconSize: any) {
   const rawIconSize = Number.isFinite(markerItem.iconSize) && markerItem.iconSize > 0 ? markerItem.iconSize : 0,
     usesIconSizeAsFont =

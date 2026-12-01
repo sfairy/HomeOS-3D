@@ -1,5 +1,5 @@
 import type { StudioAppRuntime } from '../app-runtime/contract'
-import { cacheObjectTransforms as cacheObjectTransforms2 } from '@app/bridge/scene/scene-matrices'
+import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/scene-matrices'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import type { SceneRefreshOptions } from '../app-types'
 

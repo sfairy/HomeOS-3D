@@ -1,10 +1,10 @@
-import { domElement } from '@app/shared/util/dom'
+import { domElement } from '@/studio/shared/util/dom'
 
 const {
   hsToRgbColor: hsToRgbColor,
   lightColorPickerHsFromPoint: hsFromPoint,
   lightColorPickerPointFromHs: pointFromHs,
-} = await import('@app/shared/device')
+} = await import('@/studio/shared/device')
 export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommit, onCancel: onCancel }: any) {
   const pickerElement = document.createElement('div')
   ;(pickerElement.className = 'i3d-color-picker'),
@@ -250,7 +250,7 @@ const {
     lightColorServiceData: buildColorServicePayload,
     lightRealtimeCapabilities: lightRealtimeCapabilities,
     hsToRgbColor: j,
-  } = await import('@app/shared/device'),
+  } = await import('@/studio/shared/device'),
   isColorHsPair = (colorHsCandidate: any) =>
     Array.isArray(colorHsCandidate) &&
     colorHsCandidate.length === 2 &&

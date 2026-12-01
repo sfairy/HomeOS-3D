@@ -19,7 +19,7 @@ import {
 import {
   createCurtainTrack as createCurtainTrack2,
   curtainPanelRanges as curtainPanelRanges2,
-} from '@app/shared/scene/studio-curtain-track'
+} from '@/studio/shared/scene/studio-curtain-track'
 import { doorMaterialPartRolesForType, doorPlanMaterialRoleFor } from '../materials/studio-model-material-roles'
 import { drawTrackedText as drawTrackedText2 } from './canvas-primitives'
 import {
@@ -42,7 +42,7 @@ import {
   type PlanSuspendStyleDeps,
 } from './item-overlays'
 import { planLabelThemeColors } from '../scene/payload/studio-scene-payload'
-import { dashboardCanvasFont } from '../../app/shared/dashboard-fonts'
+import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
 /**
  * 管线机的两种模型类型共用同一套平面符号（机身轮廓 + 出水口）。

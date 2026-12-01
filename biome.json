@@ -118,7 +118,7 @@
     {
       "includes": [
         "homeos/frontend/src/studio/authoring/app-boot.ts",
-        "homeos/frontend/src/studio/app/editor/home/lifecycle/boot.ts",
+        "homeos/frontend/src/studio/dashboard-editor/home/lifecycle/boot.ts",
         "homeos/frontend/src/studio/authoring/items/studio-item-model.ts",
         "homeos/frontend/src/studio/authoring/items/item-model/**"
       ],
@@ -238,7 +238,7 @@
                       "@/stores/**",
                       "@/services/**"
                     ],
-                    "message": "domain 是 L1 共享领域层：只能依赖 kernel 与 domain 自身，不得 import features/studio/app"
+                    "message": "domain 是 L1 共享领域层：只能依赖 kernel 与 domain 自身，不得 import features/studio 应用层"
                   }
                 ]
               }
@@ -276,7 +276,7 @@
       }
     },
     {
-      "includes": ["homeos/frontend/src/studio/app/shared/**"],
+      "includes": ["homeos/frontend/src/studio/shared/**"],
       "linter": {
         "rules": {
           "style": {
@@ -286,12 +286,12 @@
               "options": {
                 "patterns": [
                   {
-                    "group": ["**/editor/**", "../editor/**", "../../editor/**", "@app/editor/**"],
-                    "message": "app/shared 禁止 import app/editor；下沉到 editor 或 platform"
+                    "group": ["@/studio/dashboard-editor/**", "**/dashboard-editor/**"],
+                    "message": "studio/shared 禁止 import dashboard-editor；下沉到 editor 或 platform"
                   },
                   {
-                    "group": ["**/renderer/**", "../renderer/**", "../../renderer/**", "@app/renderer/**"],
-                    "message": "app/shared 禁止 import app/renderer；下沉到 renderer 或 platform"
+                    "group": ["@/studio/panel-renderer/**", "**/panel-renderer/**"],
+                    "message": "studio/shared 禁止 import panel-renderer；下沉到 renderer 或 platform"
                   }
                 ]
               }
@@ -312,13 +312,11 @@
                 "patterns": [
                   {
                     "group": [
-                      "@app/editor/**",
-                      "@app/renderer/**",
-                      "@app/3d-studio/**",
-                      "@app/display/**",
-                      "**/app/editor/**",
-                      "**/app/renderer/**",
-                      "**/app/3d-studio/**"
+                      "@/studio/dashboard-editor/**",
+                      "@/studio/panel-renderer/**",
+                      "@/studio/display/**",
+                      "**/dashboard-editor/**",
+                      "**/panel-renderer/**"
                     ],
                     "message": "platform 禁止 import creator/panel 应用层"
                   }

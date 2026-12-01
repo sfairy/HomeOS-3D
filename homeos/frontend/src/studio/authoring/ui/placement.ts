@@ -1,5 +1,5 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../../app/shared/util/range-progress'
+import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
 import { clamp as clamp2 } from '../plan/geometry'
 import { syncControlValue as syncControlValue2 } from './ui-controls'
 import { finite as finite2 } from '../loaders/studio-normalization'

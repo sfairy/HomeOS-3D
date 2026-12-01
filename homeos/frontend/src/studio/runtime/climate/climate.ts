@@ -15,11 +15,11 @@ import {
 import { bathHeaterState as bathHeaterState2 } from '../bath-heater/bath-heater'
 import { purifierState as purifierState2 } from '../purifier/purifier-state'
 import { fanSpeedColumns, resolveFanBindingState } from '../fan/fan'
-import { domElement } from '@app/shared/util/dom'
-import { syncHtmlRangeProgress } from '@app/shared/util/range-progress'
-import { createRangeFeedback as createRangeFeedback2 } from '@app/shared/util/control-timeout'
-import { createPopupPickers } from '@app/shared/util/select-picker'
-import { createPopupFeedback } from '@app/shared/util/popup-feedback'
+import { domElement } from '@/studio/shared/util/dom'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
+import { createRangeFeedback as createRangeFeedback2 } from '@/studio/shared/util/control-timeout'
+import { createPopupPickers } from '@/studio/shared/util/select-picker'
+import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { createStageDeviceVisual, resolveClimateVisualKind } from '../core/stage-device-visual'
 import {
   haNumber,
@@ -30,9 +30,9 @@ import {
   deviceStatusChoices,
   brightnessModes,
 } from '../device/device'
-import * as climateRendererModule from '@app/shared/device'
-import * as waterHeaterRendererModule from '@app/shared/device'
-import { formatEntityNumber } from '@app/shared/util/ha-number'
+import * as climateRendererModule from '@/studio/shared/device'
+import * as waterHeaterRendererModule from '@/studio/shared/device'
+import { formatEntityNumber } from '@/studio/shared/util/ha-number'
 import { createNativeExtraPanel, nativeExtraKind, nativeExtraMinimumWidth } from '../panels/panels'
 
 /**

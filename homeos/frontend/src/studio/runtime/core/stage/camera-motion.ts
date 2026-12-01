@@ -18,7 +18,7 @@ import {
 } from '../../device/device'
 import { postHostMessage } from './stage-shared'
 import { documentIdOf } from './entry-id'
-import { isMediaDeviceKind, mediaDeviceProfile } from '@app/bridge/presets'
+import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { resolvePageBehavior as resolvePageBehavior2 } from '../idle-rotation'
 import { televisionPower as televisionPower2 } from '../../television/television'
 import { vacuumStatusPresentation as vacuumStatusPresentation2 } from '../../vacuum/vacuum'

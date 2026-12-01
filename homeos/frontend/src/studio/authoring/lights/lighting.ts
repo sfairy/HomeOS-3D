@@ -10,7 +10,7 @@ import {
   normalizeBaseLightingByTheme as normalizeBaseLightingByTheme2,
   normalizeLabelText as normalizeLabelText2,
 } from '../loaders/studio-normalization'
-import { normalizeSceneStyle } from '../../app/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import {
   minTextureSize,
   maxTextureUnitLimit,
@@ -28,8 +28,8 @@ import { lampItemTypeSet } from '../items/item-catalog'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { lightPresetCatalog } from './studio-app-light-data'
 import { addStripFixture } from './strip-light'
-import { lightEffectColorHex } from '../../app/bridge/light-motion'
-import { dashboardCanvasFont } from '../../app/shared/dashboard-fonts'
+import { lightEffectColorHex } from '@/studio/bridge/light-motion'
+import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
 export function refreshBaseLighting(runtime: StudioAppRuntime) {
   const yt2 = runtime.backgroundSettings(),

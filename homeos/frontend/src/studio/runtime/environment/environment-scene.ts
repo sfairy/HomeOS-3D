@@ -4,7 +4,7 @@ import {
   GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
   genericDeviceProfile as genericDeviceProfile2,
 } from '../device/device'
-import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@app/bridge/presets'
+import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { SPEAKER_MODEL_TYPES } from '../speaker/speaker'
 export function pageDimming(config: any, activeModule: any, isFocusMode = false) {
   const moduleKey =

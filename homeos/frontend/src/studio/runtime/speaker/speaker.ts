@@ -1,9 +1,9 @@
 import { televisionTime, televisionState } from '../television/television'
-import { domElement } from '@app/shared/util/dom'
-import { syncHtmlRangeProgress } from '@app/shared/util/range-progress'
+import { domElement } from '@/studio/shared/util/dom'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
-import { createPopupFeedback } from '@app/shared/util/popup-feedback'
-import { enhancePopupSelects } from '@app/shared/util/select-picker'
+import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
+import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
 import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device'
 
 /** 音响造型（`speaker-models.js`）。设备种类仍是 speaker，模型类型有三种。 */

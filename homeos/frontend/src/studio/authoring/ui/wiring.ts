@@ -11,7 +11,7 @@ import {
   doorInteriorSide,
   pointInRotatedRectangle as pointInRotatedRectangle2,
 } from '../plan/geometry'
-import { isCustomWindow, windowWallLimits } from '@app/shared/scene/window/layout'
+import { isCustomWindow, windowWallLimits } from '@/studio/shared/scene/window/layout'
 import { windowSceneError } from '../window-designer/window-scene-guard'
 import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/studio-item-posture'
 import {

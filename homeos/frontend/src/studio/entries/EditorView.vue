@@ -25,7 +25,7 @@ import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
 import { useChromeStore } from "@/kernel/ui/chrome/chrome-store";
 import pkg from "../../../package.json";
-import { useStudioEditorStore } from "@app/state/studio-editor.store";
+import { useStudioEditorStore } from "@/studio/state/studio-editor.store";
 import {
   EDITOR_SHORTCUT_ROWS,
   StudioShortcutsOverlay,
@@ -45,7 +45,7 @@ import EditorButtonInspectors from "@/studio/chrome/editor/EditorButtonInspector
 import EditorLayoutInspectors from "@/studio/chrome/editor/EditorLayoutInspectors.vue";
 import EditorDialogs from "@/studio/chrome/editor/EditorDialogs.vue";
 import EditorOverlays from "@/studio/chrome/editor/EditorOverlays.vue";
-import { disposeEditorCanvasWelcome } from "@app/editor/home/welcome/editor-canvas-welcome";
+import { disposeEditorCanvasWelcome } from "@/studio/dashboard-editor/home/welcome/editor-canvas-welcome";
 
 const router = useRouter();
 const editorStore = useStudioEditorStore();
@@ -105,10 +105,10 @@ onMounted(async () => {
   document.documentElement.style.setProperty("--sc-canvas-zoom", String(editorStore.canvasZoom));
   // hls.min.js 不再在编辑器引导阶段阻塞加载：相机预览创建播放器前由
   // @/shared/camera/hls-loader 按需加载，无摄像头页面完全不下发该脚本。
-  await import("@app/logging/global-log");
+  await import("@/studio/logging/global-log");
   // 编辑器的坞脚没有商店入口（那里只有一个购买提示文案），因此不再在引导路径上
   // 打一次 /public/config：登录/注册/激活三页各自用 useStoreLinks 拿地址。
-  const editor = await import("@app/editor/boot");
+  const editor = await import("@/studio/dashboard-editor/boot");
   if (disposed) return;
   editor.bootEditor();
   teardownEditor = editor.teardownEditor;

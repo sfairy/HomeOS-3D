@@ -28,7 +28,7 @@ import { fanDimensions as fanDimensions2 } from '../items/model/fan'
 import {
   normalizeCurtainTrack as normalizeCurtainTrack2,
   curtainFootprintDepth as curtainFootprintDepth2,
-} from '@app/shared/scene/studio-curtain-track'
+} from '@/studio/shared/scene/studio-curtain-track'
 import {
   finite as finite2,
   itemMinimumHeight as itemMinimumHeight2,

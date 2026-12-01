@@ -3,7 +3,7 @@
  *
  * 为什么集中在这里
  * ----------------
- * 这套表原本长在 `studio/app/shared/device/climate.ts`（那个文件同时包含能力归一、温度
+ * 这套表原本长在 `@/studio/shared/device/climate.ts`（那个文件同时包含能力归一、温度
  * 回填、命令构造与图标选择），而 `shared/constants/climate-labels.ts` 又有一份
  * `HVAC_MODE_LABELS` 与它部分重叠。同一个模式名在两处出现两个值，就等于「下拉里写制冷、
  * 弹窗里写冷气」这类不一致有了生长空间。

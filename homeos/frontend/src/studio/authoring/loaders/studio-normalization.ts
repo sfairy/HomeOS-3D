@@ -6,7 +6,7 @@ export {
 // 通用的 10cm / 5cm。`collection-models.ts` 只有一条 `import type`，不会形成运行期环。
 import { COLLECTION_MODELS } from './external-models/collection-models'
 import { finite, normalizeFullRotation } from './studio-number'
-import { clampNumber } from '../../app/shared/util/number'
+import { clampNumber } from '@/studio/shared/util/number'
 import {
   CAMERA_FOCAL_LENGTH_DEFAULT,
   CAMERA_FOCAL_LENGTH_MAX,

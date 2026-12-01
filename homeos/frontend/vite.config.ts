@@ -701,7 +701,6 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
         // 子路径一律交给共享包自己的 `exports` 映射；两条路径都指向源码，不依赖共享包先 build。
         { find: /^@homeos\/shared$/, replacement: resolve(sharedRoot, 'src/index.ts') },
         // 3D Studio 源码别名。
-        { find: '@app', replacement: resolve(__dirname, 'src/studio/app') },
         { find: '@runtime', replacement: resolve(__dirname, 'src/studio/runtime') },
         // 只把 `controls.css` 这一条 `@import` 指到磁盘，**不要**通配整个 `/static/**`。
         //

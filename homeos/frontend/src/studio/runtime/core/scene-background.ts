@@ -1,5 +1,5 @@
 import { createBackgroundTheme } from './background-theme'
-import { isWarmSceneStyle } from '@app/shared/scene-styles'
+import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 
 /** 背景外观配置：只列本模块读的键。 */
 type BackgroundAppearanceConfig = {

@@ -1,5 +1,5 @@
-import { domElement } from '@app/shared/util/dom'
-import { formatHANumber } from '@app/shared/util/ha-number'
+import { domElement } from '@/studio/shared/util/dom'
+import { formatHANumber } from '@/studio/shared/util/ha-number'
 import { createPurifierExtras } from '../climate/climate'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 

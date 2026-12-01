@@ -7,7 +7,7 @@
  */
 
 import { clamp as clamp2 } from '../../plan/geometry'
-import { normalizeSceneStyle } from '../../../app/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { createStudioDocument, normalizeScenePayload } from './studio-scene-payload'
 import {
   finite as finite2,

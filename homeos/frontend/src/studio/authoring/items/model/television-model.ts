@@ -8,8 +8,8 @@ import { applyTextureQuality } from '../../render-kit/texture-quality'
  * `backgroundSettings`（warm-wood 主题下的玻璃材质替换）。
  */
 
-import { createWarmTelevisionGlass as createWarmTelevisionGlass2 } from '@app/shared/scene/studio-television-glass'
-import { drawTelevisionPoster as drawTelevisionPoster2 } from '@app/shared/scene/studio-television-poster'
+import { createWarmTelevisionGlass as createWarmTelevisionGlass2 } from '@/studio/shared/scene/studio-television-glass'
+import { drawTelevisionPoster as drawTelevisionPoster2 } from '@/studio/shared/scene/studio-television-poster'
 import { computeTelevisionProportions } from './television-proportions'
 import { box } from '../mesh-shorthand'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'

@@ -9,13 +9,16 @@ import { createCarOpeningMotion } from '../vehicle/car-openings'
 import { createCarTires } from '../vehicle/vehicle'
 import { createSpeakerPanel as createSpeakerPanel2 } from '../speaker/speaker'
 import { createSpeakerRings as createSpeakerRings2 } from '../speaker/speaker'
-import { interaction3dControlTimeout } from '@app/shared/util/control-timeout'
-import { createMatrixPoseTracker } from '@app/shared/util/matrix-pose'
-import { withPageAppearancePreset as applyPageAppearancePreset } from '@app/bridge/presets'
-import { withRegionLightingPreset as applyRegionLightingPreset } from '@app/bridge/presets'
-import { withInteractionLightEffects as applyInteractionLightEffects } from '@app/bridge/presets'
-import { popupPlacement as computePopupPlacement } from '@app/bridge/presets'
-import { buttonIconSize as resolveButtonIconSize, DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@app/bridge/presets'
+import { interaction3dControlTimeout } from '@/studio/shared/util/control-timeout'
+import { createMatrixPoseTracker } from '@/studio/shared/util/matrix-pose'
+import { withPageAppearancePreset as applyPageAppearancePreset } from '@/studio/bridge/presets'
+import { withRegionLightingPreset as applyRegionLightingPreset } from '@/studio/bridge/presets'
+import { withInteractionLightEffects as applyInteractionLightEffects } from '@/studio/bridge/presets'
+import { popupPlacement as computePopupPlacement } from '@/studio/bridge/presets'
+import {
+  buttonIconSize as resolveButtonIconSize,
+  DEFAULT_BUTTON_SIZE as defaultButtonSize,
+} from '@/studio/bridge/presets'
 import {
   createPresenceScene as createPresenceScene2,
   createPresenceWaves as createPresenceWaves2,
@@ -47,7 +50,7 @@ import { createTelevisionScreens as createTelevisionScreens2 } from '../televisi
 import { mediaDeviceIndicator } from '../television/television'
 import { speakerIndicator } from '../speaker/speaker'
 import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../speaker/speaker'
-import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@app/bridge/presets'
+import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { createDevicePanel as createDevicePanel2 } from '../device/device'
 import { createDeviceStatusReader } from '../device/device'
 import {

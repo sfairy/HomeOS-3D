@@ -1,8 +1,8 @@
-import { domElement } from '@app/shared/util/dom'
-import type { PopupPlacement, PopupPlacementSettings } from '@app/bridge/presets'
-import { popupPlacement } from '@app/bridge/presets'
-import { cameraPopupLayout } from '@app/bridge/presets'
-import { createDashboardFonts, type DashboardFontDocument } from '@app/shared/dashboard-fonts'
+import { domElement } from '@/studio/shared/util/dom'
+import type { PopupPlacement, PopupPlacementSettings } from '@/studio/bridge/presets'
+import { popupPlacement } from '@/studio/bridge/presets'
+import { cameraPopupLayout } from '@/studio/bridge/presets'
+import { createDashboardFonts, type DashboardFontDocument } from '@/studio/shared/dashboard-fonts'
 export interface PopupPreviewOptions {
   /** 是否按「画布最大高度」收口并在标题上标出百分比；默认 `true`。 */
   showHeightLimit?: boolean
@@ -224,7 +224,7 @@ export function createFocusDevicePopup(
   const getPopupLayout = () => getSettings()?.[popupKind === 'camera' ? 'camera' : 'general'],
     resizePreview = () => panelHandle?.updateLayout?.()
   return {
-    ready: import('@app/renderer/panel-renderer').then(({ PanelRenderer: PanelRenderer }) => {
+    ready: import('@/studio/panel-renderer/panel-renderer').then(({ PanelRenderer: PanelRenderer }) => {
       if (isDisposed) return
       ;(renderer = new PanelRenderer(rendererHostElement, {
         editable: true,

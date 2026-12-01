@@ -6,21 +6,21 @@ import {
   stringOptions,
   brightnessModes,
 } from '../device/device'
-import { createCameraAudio, mountCameraAudioButton, type CameraAudioHandle } from '@app/shared/camera'
-import { createRangeFeedback } from '@app/shared/util/control-timeout'
-import { enhancePopupSelects } from '@app/shared/util/select-picker'
-import { formatEntityNumber } from '@app/shared/util/ha-number'
-import { domElement } from '@app/shared/util/dom'
+import { createCameraAudio, mountCameraAudioButton, type CameraAudioHandle } from '@/studio/shared/camera'
+import { createRangeFeedback } from '@/studio/shared/util/control-timeout'
+import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
+import { formatEntityNumber } from '@/studio/shared/util/ha-number'
+import { domElement } from '@/studio/shared/util/dom'
 import { createClimatePanel } from '../climate/climate'
 import { createSpeakerPanel } from '../speaker/speaker'
-import * as lightRuntime from '@app/shared/device'
+import * as lightRuntime from '@/studio/shared/device'
 import { createLightColorPicker } from '../light/light'
 import { createLockPanel } from '../security/security'
 
 /**
  * 摄像头附加面板：开关按钮 + 可见时才挂载实时流/快照。
  *
- * 实时流由 `@app/renderer/registry/camera-media` 统一处理（go2rtc / HLS / 快照回退）；
+ * 实时流由 `@/studio/panel-renderer/registry/camera-media` 统一处理（go2rtc / HLS / 快照回退）；
  * 面板只负责决定"该不该播"：编辑态、实体关闭、滚动出视口都主动卸载。
  * 媒体模块属于面板渲染器，按需加载（runtime 不静态依赖 renderer）。
  */
@@ -49,7 +49,7 @@ export function createCameraExtraPanel(
     element: hostElement,
     feedbackSlot,
     onControl = async () => {},
-    loadMedia = () => import('@app/renderer/registry/camera-media'),
+    loadMedia = () => import('@/studio/panel-renderer/registry/camera-media'),
   }: CameraExtraPanelOptions = {} as any,
 ) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document

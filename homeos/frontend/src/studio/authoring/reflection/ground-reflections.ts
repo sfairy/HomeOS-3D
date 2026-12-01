@@ -3,13 +3,13 @@ import {
   GROUND_REFLECTION_FADE_HEIGHT,
   groundReflectionQuality,
   normalizeGroundReflection,
-} from '@app/bridge/scene/reflection-settings'
+} from '@/studio/bridge/scene/reflection-settings'
 import { createReflectionCulling } from './culling'
 import { selectFrameCaptures } from './capture-budget'
 import { createReflectionSignature } from './signature'
 import { buildReflectionPersistenceStamp, REFLECTION_IDLE_CAPTURE_FPS } from './runtime'
 import { captureReflectionSnapshot, restoreReflectionSnapshot } from './persistent-cache'
-import { createMatrixPoseTracker } from '../../app/shared/util/matrix-pose'
+import { createMatrixPoseTracker } from '@/studio/shared/util/matrix-pose'
 import { isFloorTransitionLeaving, isVisibleWithin, readOwnFloorId, resolveFloorId } from './scene-queries'
 import { createRefractionMaterialResolver } from './refraction-materials'
 import { createReflectionResolve } from './resolve'

@@ -1,7 +1,7 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { clamp as clamp2 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import { writeStudioPanelRatios } from '@app/shared/panel-ratios'
+import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'
 import { cancelEditor3D } from './editor-3d'
 import { dismissOverlapPicker } from './wiring'
 import { registerOverlayObstacles } from './overlay-obstacles'

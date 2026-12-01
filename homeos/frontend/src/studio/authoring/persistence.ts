@@ -1,12 +1,12 @@
 import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
 import { normalizeBaseLightingByTheme as normalizeBaseLightingByTheme2 } from './loaders/studio-normalization'
-import { normalizeSceneStyle as normalizeSceneStyle2 } from '../app/shared/scene-styles'
+import { normalizeSceneStyle as normalizeSceneStyle2 } from '@/studio/shared/scene-styles'
 import { previewStyleOrDefault, syncPreviewStyleSelect, syncNaturalWoodForAppCtx } from './ui/preview-style'
 import { syncLightingRow } from './ui/lighting'
 import { type StudioAppContext } from './app-context'
 import { type StudioAppRuntime } from './app-runtime/contract'
 import { remapOpeningsToWalls } from './plan/wall-segments'
-import { domElement } from '@app/shared/util/dom'
+import { domElement } from '@/studio/shared/util/dom'
 import {
   clampWindowT as clampWindowT2,
   mergeCollinearWallSegments as mergeCollinearWallSegments2,
@@ -15,7 +15,7 @@ import {
 import {
   remapWindowOrientation as remapWindowOrientation2,
   type WindowWallSegment,
-} from '@app/shared/scene/window/window-deletion'
+} from '@/studio/shared/scene/window/window-deletion'
 import { syncCourtyardGates as syncCourtyardGates2 } from './plan/courtyard-geometry'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { urlFlag } from './render-kit/url-flags'

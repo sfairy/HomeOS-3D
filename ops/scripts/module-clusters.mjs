@@ -48,7 +48,7 @@ const TS_EXT = new Set(['.ts', '.tsx', '.vue', '.js', '.mjs'])
 /** 不参与「死代码」判定的目录：它们是**契约区**，靠 URL / 构建映射加载，静态扫描必然看不见。 */
 const CONTRACT_AREAS = [
   'homeos/frontend/src/studio/runtime/',
-  'homeos/frontend/src/studio/app/bridge/',
+  'homeos/frontend/src/studio/bridge/',
   'homeos/frontend/src/studio/shims/',
   'homeos/frontend/src/workers/',
 ]
@@ -58,8 +58,6 @@ const PACKAGE_ENTRIES = ['packages/shared/src/index.ts']
 
 const ALIASES = [
   ['@/', 'homeos/frontend/src/'],
-  ['@app/', 'homeos/frontend/src/studio/app/'],
-  ['@runtime/', 'homeos/frontend/src/studio/runtime/'],
   ['@store/', 'homeos-store/frontend/src/'],
   ['@shared/', 'packages/shared/src/'],
 ]

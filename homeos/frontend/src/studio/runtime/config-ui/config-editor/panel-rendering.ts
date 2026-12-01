@@ -1,8 +1,11 @@
-import { buttonIconSize } from '@app/bridge/presets'
+import { buttonIconSize } from '@/studio/bridge/presets'
 import { extraTypes as extraTypes2 } from '../../climate/climate'
 import { validCurtainGroups as validCurtainGroups2 } from '../../cover/cover'
-import { interaction3dPreviewSize as interaction3dPreviewSize2, observeInteraction3dPreview } from '@app/bridge/presets'
-import { requestInteraction3dAccess as requestInteraction3dAccess2 } from '@app/bridge/bridge'
+import {
+  interaction3dPreviewSize as interaction3dPreviewSize2,
+  observeInteraction3dPreview,
+} from '@/studio/bridge/presets'
+import { requestInteraction3dAccess as requestInteraction3dAccess2 } from '@/studio/bridge/bridge'
 import { carChargingMappingError as carChargingMappingError2 } from '../../vehicle/vehicle'
 import { createConfigurationFeedback } from '../configuration-feedback'
 import {

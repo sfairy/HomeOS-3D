@@ -1,5 +1,5 @@
-import { createRenderLightIndex } from '@app/bridge/scene/render-light-index'
-import { layerLightFailed, layerLightRecovered } from '@app/shared/diagnostics/degradation'
+import { createRenderLightIndex } from '@/studio/bridge/scene/render-light-index'
+import { layerLightFailed, layerLightRecovered } from '@/studio/shared/diagnostics/degradation'
 import {
   createFloorDirectionalShadow,
   floorDirectionalShader,

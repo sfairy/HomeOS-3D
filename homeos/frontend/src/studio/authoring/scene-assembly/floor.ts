@@ -1,4 +1,4 @@
-import { isWarmSceneStyle } from '../../app/shared/scene-styles'
+import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import {
   courtyardFootprintLoops as courtyardFootprintLoops2,

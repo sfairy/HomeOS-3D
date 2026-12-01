@@ -35,8 +35,8 @@ import { doorMaterialPartRoleFor } from '../materials/studio-model-material-role
 import { finite as finite2 } from '../loaders/studio-normalization'
 import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/plan-annotations'
 import { addCustomWindow } from '../window-designer/model'
-import { isCustomWindow } from '@app/shared/scene/window/layout'
-import { windowModelId } from '@app/shared/scene/window/window-models'
+import { isCustomWindow } from '@/studio/shared/scene/window/layout'
+import { windowModelId } from '@/studio/shared/scene/window/window-models'
 import { collectExhaustFanOpenings } from '../items/model/exhaust-fan'
 
 /**

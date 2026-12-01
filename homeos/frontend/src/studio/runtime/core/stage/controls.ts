@@ -9,10 +9,10 @@ import {
   genericDeviceProfile as genericDeviceProfile2,
   isGenericDeviceKind as isGenericDeviceKind2,
 } from '../../device/device'
-import { isMediaDeviceKind } from '@app/bridge/presets'
+import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { createStageElement, expandGroupMembers } from './stage-shared'
 import { entryMatchesId, withStagePrefix } from './entry-id'
-import { syncHtmlRangeProgress } from '@app/shared/util/range-progress'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名

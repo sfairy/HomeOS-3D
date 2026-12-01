@@ -5,10 +5,10 @@
  * `fieldDefs` / `baselineItemsById` 是 `editorSession.*` 上的可变单元（见接口注释）。
  */
 
-import { CARD_TEXT_SIZE_PX } from '@app/bridge/presets'
-import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@app/bridge/presets'
+import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
+import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2 } from '../../../device/device'
-import { MEDIA_DEVICE_KINDS } from '@app/bridge/presets'
+import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { readNestedPath } from '../config-editor-shared'
 import { ENVIRONMENT_CATEGORY_LABELS } from './picker-row'
 

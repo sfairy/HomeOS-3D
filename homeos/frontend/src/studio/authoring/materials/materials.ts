@@ -20,8 +20,8 @@ import { doorMaterialPartRolesForType, materialRoleLabel } from './studio-model-
 import { materialSlotGroupOf } from './studio-material'
 import { materialSlabLabel } from '../ui/naming'
 import { materialSlotGroupView } from '../ui/asset-library'
-import { domElement } from '@app/shared/util/dom'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../../app/shared/util/range-progress'
+import { domElement } from '@/studio/shared/util/dom'
+import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
 
 /** 把当前物件的出图结果存成一档个人预设（同名同组覆盖）。 */
 export function saveCurrentItemMaterialStyle(runtime: StudioAppRuntime, label: any) {

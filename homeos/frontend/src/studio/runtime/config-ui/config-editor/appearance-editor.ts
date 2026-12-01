@@ -1,10 +1,10 @@
 import {
   requestInteraction3dAccess as requestInteraction3dAccess2,
   getInteraction3dEditorView as getInteraction3dEditorView2,
-} from '@app/bridge/bridge'
-import { isWarmSceneStyle } from '@app/shared/scene-styles'
-import { runtimeStyleHref } from '@app/shared/util/asset-revision'
-import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@app/bridge/definition'
+} from '@/studio/bridge/bridge'
+import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
+import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
+import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@/studio/bridge/definition'
 
 const APPEARANCE_GROUPS: [string, [string, string, number, number, number][]][] = [
   [

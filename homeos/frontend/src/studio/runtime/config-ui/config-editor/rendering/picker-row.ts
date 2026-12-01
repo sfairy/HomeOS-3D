@@ -9,7 +9,7 @@
  */
 
 import { genericDeviceProfile } from '../../../device/device'
-import { mediaDeviceProfile } from '@app/bridge/presets'
+import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { configurationProgress, type ConfigurationProgress } from '../../configuration-progress'
 import { openConfigurationPicker } from '../../configuration-picker'
 import { deviceCategoryGroups, resolveDeviceCategoryProfile } from './device-category-choices'

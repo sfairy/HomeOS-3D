@@ -12,7 +12,7 @@
  *      **一个**已知产物：3D studio 的懒加载子图（实测 1500KB / gzip 468KB）。它不在首屏
  *      （`index.html` 14 条 modulepreload 合计 608KB），打开 3D 场景 / 编辑器时才 `import()`。
  *      拆它试过两条路，都是负优化，别再试：
- *       · 加 `studio3d` 命名组（`studio/app/3d-studio|renderer` + `studio/runtime`）：
+ *       · 加 `studio3d` 命名组（`studio/panel-renderer` + `studio/runtime`）：
  *         1500KB → 2210KB，且被提升成入口的**静态**依赖，首屏预载 608KB → 2790KB（+2.18MB）；
  *       · `entriesAwareMergeThreshold` 28_000 → 20_000：JS chunk 111 → 132，该块仍 1500KB
  *         —— 它是自洽子图，不是被兜底组硬拼起来的碎模块。
@@ -54,8 +54,8 @@ export function isRuntimeExternal(id: string): boolean {
  * URL 加载，因此必须输出到固定路径、且文件名可预测。
  */
 const classicEntries: Record<string, string> = {
-  'logging/client-log': path.join(studioRoot, 'app/logging/client-log.ts'),
-  'auth/scene/scene-depth': path.join(studioRoot, 'app/auth/scene/scene-depth.ts'),
+  'logging/client-log': path.join(studioRoot, 'logging/client-log.ts'),
+  'auth/scene/scene-depth': path.join(studioRoot, 'auth/scene/scene-depth.ts'),
   // studio-app 以字面量 URL 经 new Worker 加载。
   // 源文件在压平目录时从 `app/3d-studio/export/` 迁到 `authoring/export/`，
   // 这里必须跟着改：路径写错时 Vite 不会报错、只是**不产出**这个文件，

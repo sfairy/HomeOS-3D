@@ -1,7 +1,7 @@
 import { createAnimationCadence } from '../core/animation-work'
 import { createExtractorAirflow } from '../environment/exhaust-airflow'
 import { exhaustFanState } from '../climate/climate'
-import { finiteNumberOrCoerced } from '../../app/shared/util/number'
+import { finiteNumberOrCoerced } from '@/studio/shared/util/number'
 
 const FAN_MODEL_TYPES = new Set(['fan', 'ceiling-fan', 'exhaust-fan']),
   /**

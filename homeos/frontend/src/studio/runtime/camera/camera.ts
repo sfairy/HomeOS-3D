@@ -1,4 +1,4 @@
-import { clampNumber, finiteNumberOr } from '@app/shared/util/number'
+import { clampNumber, finiteNumberOr } from '@/studio/shared/util/number'
 import { cameraSourceConfigured } from '../../platform/camera-binding-source'
 
 /** 公网模块 URL 契约：实现位于 `platform/camera/camera-budget.ts`（platform 叶子层）。 */

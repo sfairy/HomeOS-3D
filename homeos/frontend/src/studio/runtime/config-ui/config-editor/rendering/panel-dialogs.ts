@@ -11,8 +11,8 @@
  * 已在读它 → 零新增 deps）；`baselineItemsById` 收进 `editorSession` 单元。
  */
 
-import { CARD_TEXT_SIZE_PX } from '@app/bridge/presets'
-import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@app/bridge/presets'
+import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
+import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { openConfigurationPicker } from '../../configuration-picker'
 import { bindPickerRow, openDeviceCategoryPicker } from './picker-row'
 import { resolveDeviceCategoryProfile } from './device-category-choices'
@@ -22,16 +22,16 @@ import {
   curtainGroupCandidates as curtainGroupCandidates2,
   curtainGroupEntryId as curtainGroupEntryId2,
 } from '../../../cover/cover'
-import { windowBindingHint } from '@app/shared/scene/window/window-models'
+import { windowBindingHint } from '@/studio/shared/scene/window/window-models'
 import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
-import { withFixedLightEffects as withFixedLightEffects2 } from '@app/bridge/presets'
+import { withFixedLightEffects as withFixedLightEffects2 } from '@/studio/bridge/presets'
 import {
   DEFAULT_LABEL_ICON_SIZE as DEFAULT_LABEL_ICON_SIZE2,
   DEFAULT_LABEL_SIZE as DEFAULT_LABEL_SIZE2,
-} from '@app/bridge/temperature-humidity'
+} from '@/studio/bridge/temperature-humidity'
 import { copyBatchFields as copyBatchFields2, openBatchApply as openBatchApply2 } from '../../batch-apply'
 import { nasGroups as nasGroups2 } from '../../../nas/nas'
-import { requestInteraction3dAccess as requestInteraction3dAccess2 } from '@app/bridge/bridge'
+import { requestInteraction3dAccess as requestInteraction3dAccess2 } from '@/studio/bridge/bridge'
 
 /**
  * 面板弹窗需要的外部句柄（**只读**，无 `let` 捕获、无重赋值）。

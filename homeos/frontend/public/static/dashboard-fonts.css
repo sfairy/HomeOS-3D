@@ -1,6 +1,6 @@
 /*
  仪表盘全局字体：渲染容器上的 data-hb-fonts / --hb-dashboard-font 由
- src/studio/app/shared/dashboard-fonts.ts 写入；其余是编辑器「全局字体」区块与字体管理弹窗。
+ src/studio/shared/dashboard-fonts.ts 写入；其余是编辑器「全局字体」区块与字体管理弹窗。
  */
 [data-hb-fonts],
 [data-hb-fonts] :where(*) {

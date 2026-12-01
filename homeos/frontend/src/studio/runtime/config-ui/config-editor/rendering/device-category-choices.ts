@@ -4,7 +4,7 @@
  */
 
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../../../device/device'
-import { MEDIA_DEVICE_KINDS, mediaDeviceProfile } from '@app/bridge/presets'
+import { MEDIA_DEVICE_KINDS, mediaDeviceProfile } from '@/studio/bridge/presets'
 
 export interface DeviceCategoryProfile {
   label: string

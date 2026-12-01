@@ -103,8 +103,8 @@ import { readLocalStorageFlag, writeLocalStorage } from '@/kernel/core/local-sto
  * 「恢复预设」与保存同一数值时主页高度一致。时钟无自定义时按内容自适应。
  */
 import { onBeforeUnmount, onMounted, ref, computed, watch, type Component, type PropType } from 'vue'
-import { mountPageBackgroundLayer } from '@app/renderer/controls/page-background-layer'
-import { staticAssetImageSource } from '@app/renderer/registry/asset-state'
+import { mountPageBackgroundLayer } from '@/studio/panel-renderer/controls/page-background-layer'
+import { staticAssetImageSource } from '@/studio/panel-renderer/registry/asset-state'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
 import ErrorBoundary from '@/kernel/ui/ErrorBoundary.vue'
 import WidgetPanelSlot from '@/features/dashboard/WidgetPanelSlot.vue'

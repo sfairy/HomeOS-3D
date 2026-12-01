@@ -4,8 +4,8 @@ import { contactShadowPreparationKey } from './plan/contact-shadow-cache'
 import { createReflectionPersistentCache } from './reflection/persistent-cache'
 import { createScenePersistentCache, scenePreparationKey } from './cache/scene-persistent-cache'
 import { isLegacyEmbedStageLighting } from './scene/studio-stage-lighting-mode'
-import { createLoadTiming } from '@app/bridge/scene/load-timing'
-import { createDashboardFonts } from '../app/shared/dashboard-fonts'
+import { createLoadTiming } from '@/studio/bridge/scene/load-timing'
+import { createDashboardFonts } from '@/studio/shared/dashboard-fonts'
 
 const STAGE_MODULE_PATH = '/api/v1/modules/interaction3d/core/stage.js'
 

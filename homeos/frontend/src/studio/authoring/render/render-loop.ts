@@ -16,7 +16,7 @@ import {
   normalizeBaseLighting as normalizeBaseLighting2,
 } from '../loaders/studio-normalization'
 import { trimRetainedFloors as trimRetainedFloors2 } from '../scene/floor/studio-floor-cache-budget'
-import { normalizeSceneStyle } from '../../app/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-geometry'
 import { createInteractionBatches as createInteractionBatches2 } from '../interaction-batches'
 import { stageStartup as stageStartup2 } from '../stage-startup'
@@ -38,11 +38,11 @@ import { overviewFloorId as overviewFloorId2 } from '../scene/overview/studio-ov
 import { createFloorTransition as createFloorTransition2 } from '../scene/floor/studio-floor-transition'
 import { createGroundReflections as createGroundReflections2 } from '../reflection/ground-reflections'
 import { createMotionPresentation as createMotionPresentation2 } from '../scene/studio-motion-presentation'
-import { transformSceneCamera as transformSceneCamera2 } from '@app/bridge/scene/scene-frame'
-import { normalizeGroundReflection as normalizeGroundReflection2 } from '@app/bridge/scene/reflection-settings'
-import { sceneUpdatePlan as sceneUpdatePlan2, sceneSyncFailureMessage } from '@app/bridge/scene/scene-update'
-import { createDemandFrameLoop as createDemandFrameLoop2 } from '@app/bridge/scene/frame-loop'
-import { withRequestTimeout as withRequestTimeout2 } from '../../app/shared/util/request-timeout'
+import { transformSceneCamera as transformSceneCamera2 } from '@/studio/bridge/scene/scene-frame'
+import { normalizeGroundReflection as normalizeGroundReflection2 } from '@/studio/bridge/scene/reflection-settings'
+import { sceneUpdatePlan as sceneUpdatePlan2, sceneSyncFailureMessage } from '@/studio/bridge/scene/scene-update'
+import { createDemandFrameLoop as createDemandFrameLoop2 } from '@/studio/bridge/scene/frame-loop'
+import { withRequestTimeout as withRequestTimeout2 } from '@/studio/shared/util/request-timeout'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import {
   createLightTransition as createLightTransition2,
@@ -50,7 +50,7 @@ import {
   lightTransitionDurationMs as lightTransitionDurationMs2,
   mapLightEffectState as mapLightEffectState2,
   lightEffectColorHex as lightEffectColorHex2,
-} from '../../app/bridge/light-motion'
+} from '@/studio/bridge/light-motion'
 import { lightBrightnessResponse } from '../lights/studio-app-light-data'
 import { syncStripFixture } from '../lights/strip-light'
 import { lampItemTypeSet } from '../items/item-catalog'

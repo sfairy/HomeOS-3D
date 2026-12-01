@@ -20,7 +20,7 @@ import {
   hedgeSamples,
 } from './courtyard-geometry'
 import { courtyardPalette } from './courtyard-palette'
-import { dashboardCanvasFont } from '../../app/shared/dashboard-fonts'
+import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 /** 编辑器面板里的控件都是用 innerHTML 运行时拼出来的，选择器又是 data-* / 标签名动态查找，逐个写死具体元素类型不现实。 */
 type PanelControlElement = HTMLElement & {
   disabled?: boolean

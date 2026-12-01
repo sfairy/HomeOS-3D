@@ -1,5 +1,5 @@
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { lightEffectColorHex as lightEffectColorHex2 } from '../../app/bridge/light-motion'
+import { lightEffectColorHex as lightEffectColorHex2 } from '@/studio/bridge/light-motion'
 import { clamp as clamp2, localSpotShadowSettings as localSpotShadowSettings2 } from '../plan/geometry'
 
 import { finite as finite2 } from '../loaders/studio-normalization'

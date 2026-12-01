@@ -9,7 +9,7 @@
  */
 
 import { addTelevisionModel } from './model/television-model'
-import { addTrackCurtain as addTrackCurtain2 } from '@app/shared/scene/studio-curtain-track'
+import { addTrackCurtain as addTrackCurtain2 } from '@/studio/shared/scene/studio-curtain-track'
 import { squareEdgeItemTypeSet } from './item-catalog'
 import { exhaustFanInstallation } from './model/exhaust-fan'
 import { applyItemPosture as applyItemPosture2 } from './studio-item-posture'

@@ -23,7 +23,7 @@ type ThreeLike = {
   DoubleSide: number
 }
 
-import { NATURAL_WOOD_RENDER_PROFILE, naturalWoodPhase } from '../../../app/shared/scene/natural-wood-render-profile'
+import { NATURAL_WOOD_RENDER_PROFILE, naturalWoodPhase } from '@/studio/shared/scene/natural-wood-render-profile'
 
 /** 环境贴图的烘焙参数：与渲染档位同一份来源，避免两处数值漂移。 */
 export const NATURAL_WOOD_ENVIRONMENT = Object.freeze({

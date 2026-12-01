@@ -10,7 +10,7 @@ import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/
 import {
   normalizeCurtainTrack as normalizeCurtainTrack2,
   curtainFootprintDepth as curtainFootprintDepth2,
-} from '@app/shared/scene/studio-curtain-track'
+} from '@/studio/shared/scene/studio-curtain-track'
 import {
   clamp as clamp2,
   clampWindowT as clampWindowT2,
@@ -26,7 +26,7 @@ import {
   normalizeLabelText as normalizeLabelText2,
   isCourtyardDrawing as isCourtyardDrawing2,
 } from '../loaders/studio-normalization'
-import { normalizeModelRemark as normalizeModelRemark2 } from '../../app/shared/model-remarks'
+import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
 import {
   normalizePillarAxis as normalizePillarAxis2,
   normalizePillarShape as normalizePillarShape2,

@@ -22,7 +22,7 @@ function scheduleStudioTeardown(teardown: (() => Promise<void> | void) | null | 
 /** Vue 壳层（顶栏 / 工作流 / 平面聚焦 / 撤销）+ DOM 契约供 bootStudio 操作。 */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
-import { useStudioFloorplanStore } from "@app/state/studio-floorplan.store";
+import { useStudioFloorplanStore } from "@/studio/state/studio-floorplan.store";
 import { useChromeStore } from "@/kernel/ui/chrome/chrome-store";
 import {
   STUDIO_SHORTCUT_ROWS,
@@ -33,7 +33,7 @@ import "@/studio/chrome/studio-chrome.css";
 import "@/studio/chrome/studio-native-dialogs.css";
 import { Undo2, Redo2, Focus, PanelsTopLeft } from "@lucide/vue";
 import { studioStartupFail, studioStartupPhase } from '@/kernel/ui/studio-startup'
-import { applyStudioPanelRatios } from '@app/shared/panel-ratios'
+import { applyStudioPanelRatios } from '@/studio/shared/panel-ratios'
 // bootStudio 在 onMounted 同步读 #plan-canvas / 对话框等节点：这些壳必须同步挂载，不能 defineAsyncComponent。
 import StudioPlanPanel from "@/studio/chrome/creator/StudioPlanPanel.vue";
 import StudioPlacedPanel from "@/studio/chrome/creator/StudioPlacedPanel.vue";

@@ -31,7 +31,7 @@ export const isCourtyardDrawing = (candidateDrawing: any) => COURTYARD_DRAWING_T
       hedge: '连续绿篱',
     },
   }
-import { clampNumber as clamp, finiteNumberOrCoerced as finiteOr } from '@app/shared/util/number'
+import { clampNumber as clamp, finiteNumberOrCoerced as finiteOr } from '@/studio/shared/util/number'
 export function normalizeCourtyardDrawing(drawingInput: any) {
   if (!isCourtyardDrawing(drawingInput)) return {}
   const normalizePoints = (pointSource: any) =>

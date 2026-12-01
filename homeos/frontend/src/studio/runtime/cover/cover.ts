@@ -1,4 +1,4 @@
-import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@app/bridge/presets'
+import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { createPurifierExtras } from '../climate/climate'
 import {
   airerMapControlPosition,
@@ -6,10 +6,10 @@ import {
   airerVisualPosition,
   normalizeAirerDirection,
 } from '../airer/airer'
-import { domElement } from '@app/shared/util/dom'
-import { applyRangeProgressCss } from '@app/shared/util/range-progress'
+import { domElement } from '@/studio/shared/util/dom'
+import { applyRangeProgressCss } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
-import { createPopupFeedback } from '@app/shared/util/popup-feedback'
+import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { attributesOf, haNumber } from '../device/device'
 import { doorContactMismatchNotice, doorPanelTitle } from './door-panel-state'
 
@@ -3183,7 +3183,7 @@ const {
     createDreamBladeGeometry: createBladeGeometry,
     poseDreamBlades: poseBladeGeometry,
     createRollerCurtain: createRollerCurtain,
-  } = await import('@app/shared/scene/studio-curtain-track'),
+  } = await import('@/studio/shared/scene/studio-curtain-track'),
   coverDirectionSet = new Set(['left', 'right', 'split']),
   clothPartSet = new Set(['cloth', 'band']),
   trackPartSet = new Set(['rod', 'cap', ...clothPartSet]),

@@ -11,7 +11,7 @@ import { lockState as lockState2 } from '../../security/security'
 import { vacuumQuip as vacuumQuip2, vacuumBirdCamera as vacuumBirdCamera2 } from '../../vacuum/vacuum'
 import { vacuumStatusPresentation as vacuumStatusPresentation2 } from '../../vacuum/vacuum'
 import { televisionState as televisionState2 } from '../../television/television'
-import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@app/bridge/presets'
+import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { deviceStatus as deviceStatus2 } from '../../device/device'
 import {
   GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
@@ -38,12 +38,12 @@ import {
   MAX_LABEL_ICON_SIZE as maxLabelIconSize,
   MIN_LABEL_SIZE as minLabelSize,
   MIN_LABEL_ICON_SIZE as minLabelIconSize,
-} from '@app/bridge/temperature-humidity'
+} from '@/studio/bridge/temperature-humidity'
 import { createMarkerTouch, nearestMarkerTarget } from '../marker-input'
 import { bindMarkerLongPress, type MarkerLongPressHost } from './marker-long-press'
-import { buttonIconSize as resolveButtonIconSize } from '@app/bridge/presets'
-import { CARD_TEXT_SIZE_PX as cardTextSizePx } from '@app/bridge/presets'
-import { withRegionLightingPreset as applyRegionLightingPreset } from '@app/bridge/presets'
+import { buttonIconSize as resolveButtonIconSize } from '@/studio/bridge/presets'
+import { CARD_TEXT_SIZE_PX as cardTextSizePx } from '@/studio/bridge/presets'
+import { withRegionLightingPreset as applyRegionLightingPreset } from '@/studio/bridge/presets'
 import {
   securityAlarmReadings,
   overlayEligibleAlarms,
@@ -56,10 +56,10 @@ import { backgroundOpacity as labelBackgroundOpacity } from '../label-appearance
 import {
   ENVIRONMENT_METRICS as environmentMetricNames,
   layoutEnvironmentReadings,
-} from '@app/bridge/temperature-humidity'
-import { DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@app/bridge/presets'
+} from '@/studio/bridge/temperature-humidity'
+import { DEFAULT_BUTTON_SIZE as defaultButtonSize } from '@/studio/bridge/presets'
 import { applyLabelConfigPatch, labelPatchAffects } from '../state-update-plan'
-import { isWarmSceneStyle, normalizeSceneStyle } from '@app/shared/scene-styles'
+import { isWarmSceneStyle, normalizeSceneStyle } from '@/studio/shared/scene-styles'
 
 export interface StageHandlersHost {
   [key: string]: any

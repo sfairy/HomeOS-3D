@@ -7,16 +7,16 @@
  * 只有一个调用点（宿主闭包末尾的 `startupStudio();`），所以不需要源侧薄绑定。
  */
 
-import { ensureRegistryComponents } from '../../app/renderer/registry/index'
+import { ensureRegistryComponents } from '@/studio/panel-renderer/registry/index'
 import {
   createDashboardFonts,
   reportDashboardFontError,
   type DashboardFontsController,
-} from '../../app/shared/dashboard-fonts'
+} from '@/studio/shared/dashboard-fonts'
 import { prepareSceneDocument as prepareSceneDocument2 } from '../cache/scene-persistent-cache'
 import { stageStartup as stageStartup2 } from '../stage-startup'
-import { describeStageFailure } from '../../app/shared/util/stage-failure-message'
-import { writeStudioPanelRatios } from '../../app/shared/panel-ratios'
+import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
+import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'
 import { STUDIO_COMPAT_NOTICE, studioCompatModeSource } from '../gpu-compat'
 import {
   studioStartupActive,

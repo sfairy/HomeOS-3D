@@ -1,4 +1,4 @@
-import { clampNumber, finiteNumberOrCoerced } from '../../app/shared/util/number'
+import { clampNumber, finiteNumberOrCoerced } from '@/studio/shared/util/number'
 import {
   CAMERA_FOCAL_LENGTH_MAX,
   CAMERA_FOCAL_LENGTH_MIN,

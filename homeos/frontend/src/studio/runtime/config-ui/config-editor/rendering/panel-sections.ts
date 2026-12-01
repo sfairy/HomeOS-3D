@@ -12,7 +12,7 @@
  * 跨函数调用要透传 `deps`（`renderAirPurifierBindingSection(deps, ...)`）。
  */
 
-import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@app/bridge/presets'
+import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { catalogEntityLabel } from './catalog-entity-label'
 import {
   defaultDeviceStatusRule as defaultDeviceStatusRule2,
@@ -24,9 +24,9 @@ import {
   indicatorConditionFields as indicatorConditionFields2,
   indicatorEntitySupport as indicatorEntitySupport2,
 } from './indicator-condition-editor'
-import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@app/bridge/definition'
+import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@/studio/bridge/definition'
 import { appendConfigListSummary } from '../../config-list-summary'
-import { withInteractionLightEffects as withInteractionLightEffects2 } from '@app/bridge/presets'
+import { withInteractionLightEffects as withInteractionLightEffects2 } from '@/studio/bridge/presets'
 import {
   normalizeTemperatureHumidity as normalizeTemperatureHumidity2,
   DEFAULT_LABEL_ICON_SIZE as DEFAULT_LABEL_ICON_SIZE2,
@@ -38,7 +38,7 @@ import {
   MIN_LABEL_ICON_SIZE as MIN_LABEL_ICON_SIZE2,
   MIN_LABEL_SIZE as MIN_LABEL_SIZE2,
   temperatureHumidityFloorCenter as temperatureHumidityFloorCenter2,
-} from '@app/bridge/temperature-humidity'
+} from '@/studio/bridge/temperature-humidity'
 import { appendBackgroundOpacityControl as appendBackgroundOpacityControl2 } from '../../../core/label-appearance'
 import { curtainGroupEntryId as curtainGroupEntryId2 } from '../../../cover/cover'
 import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'

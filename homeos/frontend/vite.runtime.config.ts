@@ -218,8 +218,6 @@ export default defineConfig({
   publicDir: false,
   resolve: {
     alias: {
-      '@app': path.join(studioRoot, 'app'),
-      '@runtime': path.join(studioRoot, 'runtime'),
       three: THREE_VENDOR,
     },
   },

@@ -1,8 +1,8 @@
 import { mountInteraction3d } from '../core/runtime'
 import { randomUUID } from '@/kernel/core/random-uuid'
-import { domElement } from '@app/shared/util/dom'
-import { createSvgElement as createSvgNode } from '@app/shared/util/dom'
-import { interaction3dPreviewSize, observeInteraction3dPreview } from '@app/bridge/presets'
+import { domElement } from '@/studio/shared/util/dom'
+import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
+import { interaction3dPreviewSize, observeInteraction3dPreview } from '@/studio/bridge/presets'
 
 export const DESIGNS = {
   traveler: {

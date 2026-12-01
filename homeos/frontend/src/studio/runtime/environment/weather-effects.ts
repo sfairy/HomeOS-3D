@@ -16,7 +16,7 @@
  * - **尊重减弱动效**：`prefers-reduced-motion: reduce` 时只画一帧静态画面，不循环。
  * - **真实地面**：舞台发来的地板四边形在这里下发给地面层，水花因此贴地。
  */
-import { createDemandFrameLoop } from '@app/bridge/scene/frame-loop'
+import { createDemandFrameLoop } from '@/studio/bridge/scene/frame-loop'
 
 import { weatherEffectKey, weatherWindSpeed, type WeatherEffectKey } from '@/studio/platform/weather-settings'
 
@@ -33,7 +33,7 @@ import { createSpriteCache } from './weather/sprites'
 import { createStarRenderer } from './weather/stars'
 import { createThunderRenderer } from './weather/thunder'
 
-import { domElement } from '@app/shared/util/dom'
+import { domElement } from '@/studio/shared/util/dom'
 /** 设备像素比上限与「画布总像素」预算。 */
 const MAX_DEVICE_PIXEL_RATIO = 1.5
 /**

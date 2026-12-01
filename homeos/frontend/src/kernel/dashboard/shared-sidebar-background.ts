@@ -18,7 +18,7 @@
  * RightSidebar.vue
  * ```
  *
- * 为什么用「快照 + 订阅」而不是 Pinia：这个 store 由 `studio/app/display/display.ts`
+ * 为什么用「快照 + 订阅」而不是 Pinia：这个 store 由 `@/studio/display/display.ts`
  * 写入，而 display 引导脚本不依赖 Vue 运行时（它是纯 DOM 引导）。放一个无框架的
  * 小 store 在 kernel，两边都能用，也不用把 Vue 拉进展示端的首屏。
  *

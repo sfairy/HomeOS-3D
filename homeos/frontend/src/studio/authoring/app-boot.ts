@@ -639,15 +639,15 @@ let effectCache: any = null,
 
 import { materialStyleGroupFor, materialStyleLabel, normalizeMaterialStyle } from './materials/studio-material'
 
-import { createLoadTiming as createLoadTiming2 } from '@app/bridge/scene/load-timing'
+import { createLoadTiming as createLoadTiming2 } from '@/studio/bridge/scene/load-timing'
 import { stageStartup as stageStartup2 } from './stage-startup'
 import { createPreviewTransformCache } from './preview-transforms'
 
 const stageLoadTiming = createLoadTiming2('stage')
 stageLoadTiming('module-ready')
 
-import { createRenderCache as createRenderCache2 } from '@app/bridge/scene/render-cache'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../app/shared/util/range-progress'
+import { createRenderCache as createRenderCache2 } from '@/studio/bridge/scene/render-cache'
+import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { SameOriginDRACOLoader as SameOriginDRACOLoader2 } from './export/draco-loader'
 import { createModelAssetLoader as createModelAssetLoader2 } from './loaders/model-asset-loader'

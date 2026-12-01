@@ -6,21 +6,21 @@ import { curtainGroupEntryId as curtainGroupEntryId2 } from '../cover/cover'
 import {
   requestInteraction3dAccess as requestInteraction3dAccess2,
   subscribeInteraction3dAccess as subscribeInteraction3dAccess2,
-} from '@app/bridge/bridge'
+} from '@/studio/bridge/bridge'
 export { openInteraction3dAppearanceEditor } from './config-editor/appearance-editor'
 import { attachEditorPanelRendering } from './config-editor/panel-rendering'
-import { normalizeTemperatureHumidity as normalizeTemperatureHumidity2 } from '@app/bridge/temperature-humidity'
-import { runtimeStyleHref } from '@app/shared/util/asset-revision'
+import { normalizeTemperatureHumidity as normalizeTemperatureHumidity2 } from '@/studio/bridge/temperature-humidity'
+import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 
 import {
   GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
   genericDeviceProfile as genericDeviceProfile2,
   isGenericDeviceKind as isGenericDeviceKind2,
 } from '../device/device'
-import { domElement } from '@app/shared/util/dom'
+import { domElement } from '@/studio/shared/util/dom'
 import { ENVIRONMENT_CATEGORY_LABELS } from './config-editor/rendering/picker-row'
-import { modelChoiceLabel } from '@app/shared/model-remarks'
-import { isMediaDeviceKind, mediaDeviceProfile } from '@app/bridge/presets'
+import { modelChoiceLabel } from '@/studio/shared/model-remarks'
+import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 /** 走通用设备目录的 kind（含 nas / 电视 / 投影仪 / 音箱等没有 HA domain 的种类）。 */
 function isCatalogDeviceKind(kind: string): boolean {
   return (

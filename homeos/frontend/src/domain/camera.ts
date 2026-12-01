@@ -214,7 +214,7 @@ export function supportedMseCodecType(isTypeSupported: (mediaType: string) => bo
  * - `{type:'error'}` 直接把中继给的原因透传给用户（后端已把地址打码成 `[视频源]`），
  * 末尾补“（正在重连）”；`fail` 缺省文案是“摄像头连接中断，正在重连”。
  *
- * Studio 侧由 `studio/app/renderer/registry/camera-media.ts` 继续导出复用，避免两份协议漂移。
+ * Studio 侧由 `@/studio/panel-renderer/registry/camera-media.ts` 继续导出复用，避免两份协议漂移。
  */
 
 /** 同源中继路径（后端 `api/go2rtc.py` 挂在 API 前缀 `/api/v1` 下）。 */

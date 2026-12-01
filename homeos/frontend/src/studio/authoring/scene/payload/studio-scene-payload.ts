@@ -14,7 +14,7 @@ import { clamp as clamp2, distance as distance2 } from '../../plan/geometry'
 import {
   curtainFootprintDepth as curtainFootprintDepth2,
   normalizeCurtainTrack as normalizeCurtainTrack2,
-} from '@app/shared/scene/studio-curtain-track'
+} from '@/studio/shared/scene/studio-curtain-track'
 import { defaultViewSettings } from './studio-view-settings'
 import { fanDimensions as fanDimensions2 } from '../../items/model/fan'
 import {
@@ -41,7 +41,7 @@ import { normalizePipelineDispenserStyle } from '../../items/pipeline-dispenser'
 import { STORAGE_SECTION_TYPES } from '../../items/studio-storage-sections'
 import { lightAngleLimitForType, lightPresetCatalog } from '../../lights/studio-app-light-data'
 import { normalizeFeatureWallStyle, normalizeMuralArtStyle } from '../../materials/studio-surface'
-import { normalizeModelRemark as normalizeModelRemark2 } from '../../../app/shared/model-remarks'
+import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
 import {
   normalizePillarAxis as normalizePillarAxis2,
   normalizePillarShape as normalizePillarShape2,

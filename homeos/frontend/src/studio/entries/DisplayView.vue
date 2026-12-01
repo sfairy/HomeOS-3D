@@ -75,13 +75,13 @@ let bootedInActiveCycle = false
 
 async function ensureModules(): Promise<DisplayModules> {
   if (modules) return modules
-  // 四个子模块各自独立懒加载：写 `@app/display/index` 四次会解析成同一个模块（功能等价），
+  // 四个子模块各自独立懒加载：写 `@/studio/display/index` 四次会解析成同一个模块（功能等价），
   // 但丢掉了「这里在拉哪四件东西」的信息；直接指到子模块后，chunk 边界也按职责分开。
   const [bootModule, startupModule, displayModule, guideModule] = await Promise.all([
-    import('@app/display/display-boot'),
-    import('@app/display/display-startup'),
-    import('@app/display/display'),
-    import('@app/display/apple-install-guide'),
+    import('@/studio/display/display-boot'),
+    import('@/studio/display/display-startup'),
+    import('@/studio/display/display'),
+    import('@/studio/display/apple-install-guide'),
   ])
   modules = {
     bootDisplayBoot: bootModule.bootDisplayBoot,

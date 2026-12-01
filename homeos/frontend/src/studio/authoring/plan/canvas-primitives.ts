@@ -1,4 +1,4 @@
-import { dashboardCanvasFont } from '../../app/shared/dashboard-fonts'
+import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
 /** 平面图坐标（米）：planToScreen / screenToPlan 在同一套坐标系里来回换算。 */
 type PlanPoint = { x: number; y: number }

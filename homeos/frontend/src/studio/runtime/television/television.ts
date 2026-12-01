@@ -1,11 +1,11 @@
-import { domElement } from '@app/shared/util/dom'
-import { mediaDeviceProfile } from '@app/bridge/presets'
+import { domElement } from '@/studio/shared/util/dom'
+import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
-import { isWarmSceneStyle } from '@app/shared/scene-styles'
-import { drawCoveredScreenImage, screenUploadSource } from '@app/shared/display-image-source'
-import { drawTelevisionGlass as drawGlass } from '@app/shared/scene/studio-television-glass'
-import { drawTelevisionPoster as drawPosterArt } from '@app/shared/scene/studio-television-poster'
-import { dashboardCanvasFont } from '@app/shared/dashboard-fonts'
+import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
+import { drawCoveredScreenImage, screenUploadSource } from '@/studio/shared/display-image-source'
+import { drawTelevisionGlass as drawGlass } from '@/studio/shared/scene/studio-television-glass'
+import { drawTelevisionPoster as drawPosterArt } from '@/studio/shared/scene/studio-television-poster'
+import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device'
 
 export function createTelevisionPanel({

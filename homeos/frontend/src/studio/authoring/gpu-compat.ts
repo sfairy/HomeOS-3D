@@ -27,7 +27,7 @@ import {
   GPU_RESTORE_FAILED_KEY as RESTORE_FAILED_STORAGE_KEY,
   GPU_RESTORE_PROBATION_KEY as RESTORE_PROBATION_STORAGE_KEY,
   GPU_RESTORE_PROBATION_MS as RESTORE_PROBATION_MS_SHARED,
-} from '../app/bridge/scene/gpu-compat-state'
+} from '@/studio/bridge/scene/gpu-compat-state'
 
 export type StudioGpuIncidentKind = 'webgl-unavailable' | 'context-lost'
 

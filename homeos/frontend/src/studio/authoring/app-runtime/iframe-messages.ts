@@ -1,4 +1,4 @@
-import { normalizeSceneStyle as normalizeSceneStyle2 } from '../../app/shared/scene-styles'
+import { normalizeSceneStyle as normalizeSceneStyle2 } from '@/studio/shared/scene-styles'
 import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/studio-camera-constraints'
 import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightingTarget } from '../lights/lighting'
 

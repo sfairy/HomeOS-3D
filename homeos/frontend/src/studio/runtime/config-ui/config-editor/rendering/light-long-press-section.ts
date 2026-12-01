@@ -8,7 +8,7 @@
  * 放在这里也便于「只改文案与一个字段」的评审。
  */
 
-import { LIGHT_LONG_PRESS_SECONDS, lightLongPressSeconds } from '@app/shared/util/light-long-press'
+import { LIGHT_LONG_PRESS_SECONDS, lightLongPressSeconds } from '@/studio/shared/util/light-long-press'
 
 /** 只声明本分区用到的宿主能力（真实实现来自配置编辑器，结构上满足）。 */
 export interface LightLongPressSectionDeps {

@@ -6,7 +6,7 @@
  * 塞回标记创建闭包会把那个已经有 10+ 分支的函数再顶高一档；
  * 2. 这段逻辑只依赖宿主的少量成员，独立成文件后可以直接对着它写断言。
  */
-import { lightLongPressSeconds } from '@app/shared/util/light-long-press'
+import { lightLongPressSeconds } from '@/studio/shared/util/light-long-press'
 
 /** 长按接线只需要宿主上的这些成员（`StageHandlersHost` 的索引签名满足它）。 */
 export interface MarkerLongPressHost {

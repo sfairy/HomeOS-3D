@@ -1,10 +1,10 @@
 import { floorNavigationChoices } from '../floor-navigation'
 import { doorModels } from '../../security/security'
 import { genericDeviceMetadata } from '../../device/device'
-import { MEDIA_DEVICE_PROFILES } from '@app/bridge/presets'
+import { MEDIA_DEVICE_PROFILES } from '@/studio/bridge/presets'
 import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../../speaker/speaker'
-import { normalizeModelRemark } from '@app/shared/model-remarks'
-import { windowModels } from '@app/shared/scene/window/window-models'
+import { normalizeModelRemark } from '@/studio/shared/model-remarks'
+import { windowModels } from '@/studio/shared/scene/window/window-models'
 import { heatingPanelStyleOf } from '../../climate/climate'
 
 /** 本项目的壁挂炉绑定记录长这样（只取归一需要的那三个字段）。 */

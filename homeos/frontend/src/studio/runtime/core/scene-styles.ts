@@ -1,7 +1,7 @@
 /**
  * 运行时侧的风格表入口（公开 URL `/api/v1/modules/interaction3d/core/scene-styles.js`）。
  *
- * 实现在 `@app/shared/scene-styles`：户型绘制、运行时舞台与编辑器必须共用同一份 id 与
+ * 实现在 `@/studio/shared/scene-styles`：户型绘制、运行时舞台与编辑器必须共用同一份 id 与
  * 背景选项，另建一份实现就会出现「编辑器能选、舞台不认」。这里只做公开路径的转发，
  * 让运行时的 `.js` 入口与主应用共用同一模块实例。
  */
@@ -19,4 +19,4 @@ export {
   sceneStyleLabel,
   warmBackgroundChoices,
   type SceneStyleId,
-} from '@app/shared/scene-styles'
+} from '@/studio/shared/scene-styles'

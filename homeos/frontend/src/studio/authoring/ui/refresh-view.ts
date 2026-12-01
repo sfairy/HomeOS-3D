@@ -14,12 +14,12 @@ import { refreshEditor3D } from './editor-3d'
 import { drawItemHandles } from '../plan/plan-annotations'
 import { editNumberText, itemDimensionPolicy as itemDimensionPolicy2, rememberNumberValue } from '../edit-metrics'
 import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
-import { normalizeModelRemark as normalizeModelRemark2 } from '../../app/shared/model-remarks'
+import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
 import { airerDimensions as airerDimensions2 } from '../items/model/airer'
 import { normalizePipelineDispenserStyle } from '../items/pipeline-dispenser'
 import { fanDimensions as fanDimensions2 } from '../items/model/fan'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/studio-surface'
-import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@app/shared/scene/studio-curtain-track'
+import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@/studio/shared/scene/studio-curtain-track'
 import { syncControlValue as syncControlValue2 } from './ui-controls'
 import { syncStudioSelect as syncStudioSelect2 } from './studio-widgets'
 import {
@@ -42,7 +42,7 @@ import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/studio-stor
 import { type StudioControlElement } from '../app-types'
 import { isTurntableRoundTable } from './naming'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
-import { isCustomWindow as isCustomWindow2 } from '@app/shared/scene/window/layout'
+import { isCustomWindow as isCustomWindow2 } from '@/studio/shared/scene/window/layout'
 
 /**
  * 对齐引导配色。画布 2D 拿不到 CSS 自定义属性（`getComputedStyle` 每帧一次不值），

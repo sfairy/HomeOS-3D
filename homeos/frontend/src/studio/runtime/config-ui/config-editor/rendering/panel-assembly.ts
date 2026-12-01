@@ -8,8 +8,8 @@
  * 快照解构在这里不等价（本区间有 `await`，且赋值必须回写宿主）。
  */
 
-import { DEFAULT_BUTTON_SIZE } from '@app/bridge/presets'
-import { mediaDeviceProfile } from '@app/bridge/presets'
+import { DEFAULT_BUTTON_SIZE } from '@/studio/bridge/presets'
+import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { catalogEntityLabel } from './catalog-entity-label'
 import { resolveDeviceCategoryProfile } from './device-category-choices'
 import {
@@ -32,7 +32,7 @@ import {
   imageUploadError,
   isUserImageFile,
   uploadUserImage,
-} from '@app/shared/user-image-upload'
+} from '@/studio/shared/user-image-upload'
 import { configurationProgress } from '../../configuration-progress'
 import { appendLightLongPressSettings } from './light-long-press-section'
 import { appendBackgroundOpacityControl as appendBackgroundOpacityControl2 } from '../../../core/label-appearance'
@@ -56,7 +56,7 @@ import {
 import { deviceEntityCatalog as deviceEntityCatalog2 } from '../../device-entity-config'
 import { purifierDeviceChanged as purifierDeviceChanged2 } from '../../../climate/climate'
 import { fanReverseStateOptions, fanSourceAllowed, resolveFanBindingState } from '../../../fan/fan'
-import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@app/bridge/definition'
+import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@/studio/bridge/definition'
 import { createStandardLightEffectsEditor } from '../../light-effects-editor'
 import { openInteraction3dRangeEditor as openInteraction3dRangeEditor2 } from '../../range-dialog'
 import { openVacuumMapEditor as openVacuumMapEditor2 } from '../../../vacuum/vacuum'

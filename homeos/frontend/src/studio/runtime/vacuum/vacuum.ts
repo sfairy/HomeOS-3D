@@ -1,6 +1,6 @@
 import { createVacuumMapImageLoader } from './vacuum'
-import { domElement } from '@app/shared/util/dom'
-import { createSvgElement as createSvgElementFromFactory } from '@app/shared/util/dom'
+import { domElement } from '@/studio/shared/util/dom'
+import { createSvgElement as createSvgElementFromFactory } from '@/studio/shared/util/dom'
 import { createConfigurationFeedback } from '../config-ui/configuration-feedback'
 import {
   vacuumStatus as resolveVacuumStatus,
@@ -8,7 +8,7 @@ import {
   vacuumMapRequestable as R,
   vacuumMapSource as resolveVacuumMapSource,
   createVacuumMapImageLoader as $,
-} from '@app/shared/device'
+} from '@/studio/shared/device'
 
 function planFurniture(
   plan: {

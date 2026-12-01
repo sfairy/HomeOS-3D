@@ -1,5 +1,5 @@
-import { domElement } from '@app/shared/util/dom'
-import { createPopupFeedback } from '@app/shared/util/popup-feedback'
+import { domElement } from '@/studio/shared/util/dom'
+import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import {
   GAS_ENUM_STATES,
@@ -7,9 +7,9 @@ import {
   SMOKE_EVENT_TYPE,
   securityAlarmEntityMode,
 } from '@/studio/platform/security-alarm-profile'
-import { isWarmSceneStyle } from '@app/shared/scene-styles'
+import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { openConfigurationPicker, type ConfigurationChoice } from '../config-ui/configuration-picker'
-import { lockState } from '@app/bridge/lock-state-runtime'
+import { lockState } from '@/studio/bridge/lock-state-runtime'
 
 /** 铰链枢轴的最小结构：本文件只碰 `rotation.y` / `position.x` / `scale.x`。 */
 interface HingePivotLike {
@@ -741,7 +741,7 @@ export {
   identifyLockEntities,
   lockEntityRole,
   LOCK_ENTITY_FIELDS,
-} from '@app/bridge/lock-state-runtime'
+} from '@/studio/bridge/lock-state-runtime'
 
 const MDI_SVG = '/static/vendor/mdi/7.4.47/svg/'
 
