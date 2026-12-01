@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { baseLightingForCurrentStyle } from '../lights/lighting'
 import { normalizeSceneStyle, sceneStyleLabel, type SceneStyleId } from '../../app/shared/scene-styles'
 import * as three from '/static/vendor/three/0.187.0/three.module.min.js'

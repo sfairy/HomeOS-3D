@@ -6,7 +6,7 @@ import {
   carOpeningsModelType,
   mountCarOpeningParts,
 } from '../items/model/vehicle-models'
-import { decorateWarmFloor } from '../scene/studio-scene-style'
+import { decorateWarmFloor } from '../scene-parts/studio-scene-style'
 import { pipelineDispenserModelType } from '../items/pipeline-dispenser'
 import { storageSectionModelType } from '../items/studio-storage-sections'
 import { tvExternalModelType } from '../items/model/television-proportions'

@@ -1,9 +1,9 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2 } from '../plan/geometry'
 import { syncControlValue as syncControlValue2 } from '../ui/ui-controls'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import { type CameraSnapshotOptions, type CameraModeOptions, type CameraViewChangeOptions } from '../studio-app-types'
+import { type CameraSnapshotOptions, type CameraModeOptions, type CameraViewChangeOptions } from '../app-types'
 import {
   MAX_CAMERA_POLAR_ANGLE as MAX_CAMERA_POLAR_ANGLE2,
   CAMERA_FRAME_SIZE_DEFAULT,
@@ -16,9 +16,9 @@ import {
   ORBIT_MAX_ZOOM,
   ORBIT_MIN_ZOOM,
   orthoFrustumBounds,
-} from '../scene/studio-camera-constraints'
+} from '../scene-parts/studio-camera-constraints'
 import { OrbitControls as OrbitControls2 } from '/static/vendor/three/0.187.0/OrbitControls.js'
-import { createStudioOrbitControls } from '../studio-orbit-controls'
+import { createStudioOrbitControls } from '../orbit-controls'
 import { normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2 } from '../export/export-presets'
 
 export function cameraSettings(runtime: StudioAppRuntime) {

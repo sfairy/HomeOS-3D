@@ -1,5 +1,5 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
-import { applySunShadowTuning } from '../scene/studio-sun-shadow-tuning'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { applySunShadowTuning } from '../scene-parts/studio-sun-shadow-tuning'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2, selectShadowCastingLightIds as selectShadowCastingLightIds2 } from '../plan/geometry'
 import { syncControlValue as syncControlValue2 } from '../ui/ui-controls'
@@ -17,10 +17,10 @@ import {
   planLabelAccentAlpha,
   normalizePlanLabelColor,
   planLabelThemeColors,
-} from '../scene/payload/studio-scene-payload'
+} from '../scene-parts/payload/studio-scene-payload'
 import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/export-utils'
 import { type StudioAppContext } from '../app-context'
-import { precompileShaderPrograms } from '../scene/studio-shader-precompile'
+import { precompileShaderPrograms } from '../scene-parts/studio-shader-precompile'
 import { lightSignatureOf } from '../ui/lighting'
 import { applyTextureQuality } from '../render-kit/texture-quality'
 import { drawTrackedText as drawTrackedText2 } from '../plan/canvas-primitives'

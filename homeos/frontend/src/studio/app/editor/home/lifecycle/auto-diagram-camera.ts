@@ -20,7 +20,7 @@ import {
   clampCameraFocalLength,
   clampCameraZoom,
   clampFrameSize,
-} from '../../../../authoring/scene/studio-camera-constraints'
+} from '../../../../authoring/scene-parts/studio-camera-constraints'
 
 /** 一份可持久化的构图：机位 + 目标点 + 投影参数。 */
 export interface AutoDiagramCameraSnapshot {

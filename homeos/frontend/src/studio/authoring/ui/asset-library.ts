@@ -1,12 +1,12 @@
 import { materialSlotGroupOf } from '../materials/studio-material'
 import { type StudioAppContext } from '../app-context'
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { courtyardToolAllowed as courtyardToolAllowed2 } from '../plan/courtyard-palette'
 import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { libraryCardVisible, normalizeLibraryCategory } from '../items/studio-model-library'
 import { refreshDecorationLibrary } from './decoration-library'
-import { type StudioControlElement } from '../studio-app-types'
+import { type StudioControlElement } from '../app-types'
 
 /**
  * 素材库页签模式的只读镜像（`vo`）。

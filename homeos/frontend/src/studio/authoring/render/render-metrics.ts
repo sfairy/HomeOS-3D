@@ -1,12 +1,12 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
-import { idleRenderPixelRatio, interactionResourcePolicy } from '../studio-resource-policy'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { idleRenderPixelRatio, interactionResourcePolicy } from '../resource-policy'
 import {
   adaptiveDeviceLightBudget as adaptiveDeviceLightBudget2,
   adaptiveLightRenderCost as adaptiveLightRenderCost2,
   assessAdaptiveRenderFrames as assessAdaptiveRenderFrames2,
   clamp as clamp2,
 } from '../plan/geometry'
-import { inspectShadowReceiverTrial as inspectShadowReceiverTrial2 } from '../studio-shadow-receiver-trial'
+import { inspectShadowReceiverTrial as inspectShadowReceiverTrial2 } from '../shadow-receiver-trial'
 import { finite as finite2 } from '../loaders/studio-normalization'
 
 export function assessRenderBudget(runtime: StudioAppRuntime) {

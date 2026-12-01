@@ -2,7 +2,7 @@ import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { type StudioAppContext } from './app-context'
 import { segmentIntersection as segmentIntersection2, clamp as clamp2 } from './plan/geometry'
-import { type CylinderMeshOptions } from './studio-app-types'
+import { type CylinderMeshOptions } from './app-types'
 import { finite as finite2 } from './loaders/studio-normalization'
 import {
   lightIntensityFactor,

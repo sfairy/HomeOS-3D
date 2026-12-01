@@ -6,7 +6,7 @@ import {
   splitWallSegments,
   validatedUnionPolygonLoops as validatedUnionPolygonLoops2,
 } from './geometry'
-import { type WallSpanPadding } from '../studio-app-types'
+import { type WallSpanPadding } from '../app-types'
 import { validGeometryLoops as validGeometryLoops2 } from '../cache/geometry-persistent-cache'
 
 /** 把窗 / 门 / 栏杆**重映射到拆段后的墙**：墙先按交点切段，再按 `t` 落到所属段的局部参数。

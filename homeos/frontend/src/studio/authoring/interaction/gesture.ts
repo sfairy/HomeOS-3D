@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { distance as distance2, pointInRotatedRectangle as pointInRotatedRectangle2 } from '../plan/geometry'
 import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
 import {
@@ -6,7 +6,7 @@ import {
   itemPlanFootprintCenter as itemPlanFootprintCenter2,
   itemWithPlanFootprint as itemWithPlanFootprint2,
 } from '../items/studio-item-posture'
-import { isPointInBounds, boundsIntersectSegment } from '../geometry'
+import { isPointInBounds, boundsIntersectSegment } from '../scene-geometry'
 
 /**
  * 3D 视口编辑的几何计算（`studio-editor-3d.js` 中 `verticalRayParameter` /

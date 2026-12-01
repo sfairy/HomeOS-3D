@@ -1,5 +1,5 @@
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { type WallBandOptions, type WallTopSurfaceOptions, type WallSurfaceMaterialOptions } from '../studio-app-types'
+import { type WallBandOptions, type WallTopSurfaceOptions, type WallSurfaceMaterialOptions } from '../app-types'
 import {
   mergeGeometries,
   mergeGeometries as mergeGeometries2,

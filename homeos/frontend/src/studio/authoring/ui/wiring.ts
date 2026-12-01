@@ -1,10 +1,10 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { armEditor3D, disposeEditor3D, exactHeightBoundsOf, refreshEditor3D } from './editor-3d'
 import { bindPreviewStyleSelect } from './preview-style'
 import { bindWorkspaceView } from './workspace'
 import { installPreviewCameraPanel } from './preview-camera-panel'
 import { installLightingRow } from './lighting'
-import { type StudioControlElement } from '../studio-app-types'
+import { type StudioControlElement } from '../app-types'
 import {
   clampWindowT as clampWindowT2,
   closedWallFloorPolygons,

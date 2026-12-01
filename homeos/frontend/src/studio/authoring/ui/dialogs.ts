@@ -1,5 +1,5 @@
 import { shellConfirm } from '@/studio/platform/shell-chrome'
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 
 /**
  * 把页面内 `<dialog>` 的「确认 / 取消 / ESC」收敛成一个 Promise。

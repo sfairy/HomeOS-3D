@@ -20,8 +20,8 @@
  * 同一引用），因此不存在「绕过注入点」的行为差异。
  */
 
-import type { BoxMeshOptions, CylinderMeshOptions } from '../studio-app-types'
-import { addCylinderMesh } from '../geometry'
+import type { BoxMeshOptions, CylinderMeshOptions } from '../app-types'
+import { addCylinderMesh } from '../scene-geometry'
 import { addBoxMesh } from './batch/mesh-primitives'
 
 /** 三维尺寸 / 坐标：`[宽, 高, 深]`、`[x, y, z]`；圆柱为 `[上半径, 下半径, 高]`。 */

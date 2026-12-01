@@ -9,10 +9,10 @@ import { DEFAULT_STRIP_MOUNT, defaultStripElevation } from '../lights/strip-ligh
 import { itemTypeCatalog, lampItemTypeSet, openStairTypeSet, roundTableTypeSet } from '../items/item-catalog'
 import { snapExhaustFan } from '../items/model/exhaust-fan'
 
-import type { SceneItemSizeOverrides } from '../studio-app-types'
+import type { SceneItemSizeOverrides } from '../app-types'
 import { generateId } from '../ui/studio-app-helpers'
 import { lightPresetCatalog, autoLightKelvin } from '../lights/studio-app-light-data'
-import { planLabelDefaultColor } from '../scene/payload/studio-scene-payload'
+import { planLabelDefaultColor } from '../scene-parts/payload/studio-scene-payload'
 
 import type { StudioAppContext } from '../app-context'
 export interface CreateSceneItemDeps {

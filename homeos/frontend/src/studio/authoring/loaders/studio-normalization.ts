@@ -15,7 +15,7 @@ import {
   CAMERA_FRAME_SIZE_MAX,
   CAMERA_FRAME_SIZE_MIN,
   clampCameraZoom,
-} from '../scene/studio-camera-constraints'
+} from '../scene-parts/studio-camera-constraints'
 export { finite, normalizeFullRotation }
 /**
  * 这些「小件 / 挂墙件」按 1cm 级别下限处理。

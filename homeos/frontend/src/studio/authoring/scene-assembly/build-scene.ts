@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { RoundedBoxGeometry as RoundedBoxGeometry2 } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import {
@@ -6,13 +6,13 @@ import {
   polygonArea as polygonArea2,
   subtractPolygonLoops as subtractPolygonLoops2,
 } from '../plan/geometry'
-import { type ArchitectureMeshOptions, type PlanEditPreviewFlags } from '../studio-app-types'
+import { type ArchitectureMeshOptions, type PlanEditPreviewFlags } from '../app-types'
 import { collectChildMeshes } from '../items/batch/furniture-batching'
 import { buildMaterialSignature, collectSharedMeshRecords } from '../items/batch/shared-mesh-records'
 import {
   addArchitectureMesh as addArchitectureMeshCore,
   addWindowFrames as addWindowFramesCore,
-} from '../scene/studio-box-mesh'
+} from '../scene-parts/studio-box-mesh'
 import { buildItemModel as buildItemModelCore } from '../items/studio-item-model'
 import { drawDoor as drawDoorCore, drawCourtyardArea as drawCourtyardAreaCore } from '../plan/item-drawing'
 import {
@@ -22,7 +22,7 @@ import {
   createWallTopMaterial as createWallTopMaterialCore,
   expandPolygonOutward as expandPolygonOutwardCore,
   buildInteriorScene as buildInteriorSceneCore,
-} from '../scene/walls'
+} from '../scene-parts/walls'
 import { wallUnionFallbackCount } from '../plan/wall-segments'
 import { finite as finite2, isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
 import { mergeStaticItemMeshesCore } from '../items/batch/static-item-meshes'
@@ -31,14 +31,14 @@ import { BATCH_FALLBACK, reportDegradation, reportDegradationRecovered } from '.
 import { compactStaticDeviceParts as compactStaticDeviceParts2 } from '../items/batch/device-batching'
 import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
 import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-geometry'
-import { applyShadowReceiverTrial as applyShadowReceiverTrial2 } from '../studio-shadow-receiver-trial'
+import { applyShadowReceiverTrial as applyShadowReceiverTrial2 } from '../shadow-receiver-trial'
 import { buildStaticMaterialKey } from '../materials/studio-static-material-key'
 import { compactRuntimeFurniture as compactRuntimeFurniture2 } from '../items/studio-runtime-furniture'
 import { cacheObjectTransforms as cacheObjectTransforms2 } from '@app/bridge/scene/scene-matrices'
 import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { lampItemTypeSet, tvMountStyleSet } from '../items/item-catalog'
 import { isPlacedItemHidden, placedVisibilityKey, placedVisibilityKeyFor } from '../items/placement/placed-item-state'
-import { applyItemOrientation } from '../geometry'
+import { applyItemOrientation } from '../scene-geometry'
 import { isWarmSceneStyle } from '../../app/shared/scene-styles'
 import { MATERIAL_STYLE_AUTO, materialStylePaletteColors, normalizeMaterialStyle } from '../materials/studio-material'
 import { userDecorationModelDefinition } from '../loaders/external-models/user-decoration-models'
@@ -51,12 +51,12 @@ import {
 import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from '../loaders/studio-external-models'
 import { normalizePillarShape as normalizePillarShape2 } from '../items/studio-item-posture'
 import { STORAGE_SECTION_TYPES, storageSectionModelType } from '../items/studio-storage-sections'
-import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
-import { normalizeStudioDocument } from '../scene/payload/studio-document-payload'
+import { normalizeMaterialSurfaceOverrides } from '../scene-parts/payload/studio-scene-payload'
+import { normalizeStudioDocument } from '../scene-parts/payload/studio-document-payload'
 import { validGeometryLoops as validGeometryLoops2 } from '../cache/geometry-persistent-cache'
 import { floorOpeningPolygon as floorOpeningPolygon2 } from '../plan/floor-finish'
 import { mergeWallBands as mergeWallBands2 } from '../materials/studio-wall'
-import { createGroundGrid } from '../geometry'
+import { createGroundGrid } from '../scene-geometry'
 import { type StudioAppContext } from '../app-context'
 
 export function disposeObjectTree(runtime: StudioAppRuntime, disposedRoot: any) {

@@ -12,11 +12,11 @@ import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-nor
 import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/studio-item-posture'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { type StudioAppContext } from '../app-context'
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { classifyLightingScope } from '../ui/lighting'
-import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/studio-preview-scope'
+import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene-parts/studio-preview-scope'
 
 /**
  * 3D 视口内的拾取（`pickEditorItems` 的对应实现）。

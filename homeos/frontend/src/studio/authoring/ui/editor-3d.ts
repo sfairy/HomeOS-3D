@@ -7,7 +7,7 @@
  */
 
 import * as three from '/static/vendor/three/0.187.0/three.module.min.js'
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { pickEditorItems, type EditorPick } from '../interaction/picking'
 import {
   screenToNdc,
@@ -22,7 +22,7 @@ import {
 } from '../interaction/gesture'
 import { sceneModelOrigin as sceneModelOriginOf, isCourtyardDrawing } from '../plan/courtyard-geometry'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
-import { applyItemOrientation } from '../geometry'
+import { applyItemOrientation } from '../scene-geometry'
 import { adoptSceneItemTags, createSurfaceIndex } from '../interaction/scene-tags'
 import { itemMinimumElevation, itemElevationMeaning } from '../loaders/studio-normalization'
 import {
@@ -36,7 +36,7 @@ import {
   type GestureKind,
 } from '../interaction/drag-and-drop'
 import { collectOverlayObstacles } from './overlay-obstacles'
-import { editNumberText } from '../studio-edit-metrics'
+import { editNumberText } from '../edit-metrics'
 import { itemTypeCatalog, lampItemTypeSet } from '../items/item-catalog'
 import { isItemEditable, isItemInLibraryScope, isItemShown } from '../items/placement/placed-item-visibility'
 import { layoutEditorLabels, type EditorLabelAnchor, type EditorLabelPlacement } from './editor-labels'

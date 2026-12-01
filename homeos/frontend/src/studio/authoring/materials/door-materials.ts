@@ -9,8 +9,11 @@ import {
   materialStyleRecipeFor,
   normalizeMaterialStyle,
 } from './studio-material'
-import { normalizeMaterialOverrides, normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
-import { type DoorPartMaterial } from '../studio-app-types'
+import {
+  normalizeMaterialOverrides,
+  normalizeMaterialSurfaceOverrides,
+} from '../scene-parts/payload/studio-scene-payload'
+import { type DoorPartMaterial } from '../app-types'
 
 export function resolveDoorPartMaterials(doorRecord: any, themePalette: any): Record<string, DoorPartMaterial> {
   const doorType = doorRecord?.doorType || 'solid',

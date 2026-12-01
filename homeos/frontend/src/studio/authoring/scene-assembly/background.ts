@@ -1,14 +1,14 @@
-import { type BackgroundViewSettings, type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type BackgroundViewSettings, type StudioAppRuntime } from '../app-runtime/runtime'
 import {
   prepareBackground as prepareBackground2,
   loadImportedImage as loadImportedImage2,
   backgroundFailure as backgroundFailure2,
   type BackgroundImportDiagnostics,
 } from '../plan/background-import'
-import { WARM_WOOD_STYLE as WARM_WOOD_STYLE2 } from '../scene/studio-scene-style'
-import { NATURAL_WOOD_STYLE } from '../scene/studio-natural-wood-style'
+import { WARM_WOOD_STYLE as WARM_WOOD_STYLE2 } from '../scene-parts/studio-scene-style'
+import { NATURAL_WOOD_STYLE } from '../scene-parts/studio-natural-wood-style'
 import { withRequestTimeout as withRequestTimeout2 } from '../../app/shared/util/request-timeout'
-import { defaultViewSettings } from '../scene/payload/studio-view-settings'
+import { defaultViewSettings } from '../scene-parts/payload/studio-view-settings'
 import { syncControlValue as syncControlValue2 } from '../ui/ui-controls'
 import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
 import { refreshStepChecklist } from '../ui/onboarding'

@@ -1,18 +1,18 @@
 import { sha256 as sha2562, stableCacheJSON as stableCacheJSON2 } from '@app/bridge/scene/render-cache'
 import { type StudioAppContext } from '../app-context'
-import { createEffectCache as createEffectCache2 } from '../studio-effect-cache'
-import { createPreviewResourceHandoff as createPreviewResourceHandoff2 } from '../studio-preview-resources'
-import { createContextResourceTracker } from '../studio-context-resources'
+import { createEffectCache as createEffectCache2 } from '../effect-cache'
+import { createPreviewResourceHandoff as createPreviewResourceHandoff2 } from '../preview-resources'
+import { createContextResourceTracker } from '../context-resources'
 import { createRenderInfoSnapshot, syncRenderInfoDataset } from '../render-kit/render-info'
 import { urlFlag } from '../render-kit/url-flags'
-import { createMotionBuffer as createMotionBuffer2 } from '../scene/studio-motion-buffer'
-import { createBackgroundCache as createBackgroundCache2 } from '../scene/studio-background-cache'
+import { createMotionBuffer as createMotionBuffer2 } from '../scene-parts/studio-motion-buffer'
+import { createBackgroundCache as createBackgroundCache2 } from '../scene-parts/studio-background-cache'
 import { stageStartup as stageStartup2 } from '../stage-startup'
 import {
   interactionResourcePolicy,
   resolveSunShadowMapSize,
   EDITOR_CONTACT_SHADOW_CAPTURES_PER_SYNC,
-} from '../studio-resource-policy'
+} from '../resource-policy'
 import {
   installLightingShaderFailsafe,
   restoreLightingShaderChecksIfReady,
@@ -30,17 +30,17 @@ import {
   isStudioCompatMode,
   recordStudioGpuIncident,
   studioCompatModeSource,
-} from '../studio-gpu-compat'
+} from '../gpu-compat'
 import { scheduleShaderWarmup } from './studio-shader-compile-warmup'
-import { createOverviewStack as createOverviewStack2 } from '../scene/overview/studio-overview-stack'
+import { createOverviewStack as createOverviewStack2 } from '../scene-parts/overview/studio-overview-stack'
 import { createWeatherAtmosphereController, installWeatherHostMessages } from '../lights/weather-atmosphere'
 import { createDemandFrameLoop as createDemandFrameLoop2 } from '@app/bridge/scene/frame-loop'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { createSpotShadowAtlasController as createSpotShadowAtlasController2 } from '../scene/shadow/studio-shadow-atlas'
+import { createSpotShadowAtlasController as createSpotShadowAtlasController2 } from '../scene-parts/shadow/studio-shadow-atlas'
 import { createRegionLightController as createRegionLightController2 } from '../plan/region-lights'
 import { createContactShadowController as createContactShadowController2 } from '../plan/contact-shadow-controller'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { clamp as clamp2 } from '../plan/geometry'
 import { syncControlValue as syncControlValue2 } from '../ui/ui-controls'
 import { disposeStudioFonts } from '../boot/studio-boot'

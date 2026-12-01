@@ -1,5 +1,5 @@
-import { moveStepMeters as moveStepMeters2, planDirectionForScreenArrow } from './studio-edit-metrics'
-import { resolveStageLightingPipeline } from './scene/studio-stage-lighting-mode'
+import { moveStepMeters as moveStepMeters2, planDirectionForScreenArrow } from './edit-metrics'
+import { resolveStageLightingPipeline } from './scene-parts/studio-stage-lighting-mode'
 import { courtyardPlanColor as courtyardPlanColor2 } from './plan/courtyard-palette'
 
 import {
@@ -55,7 +55,7 @@ import {
   openPresetRenameDialog as openPresetRenameDialogImpl,
   openPresetDeleteDialog as openPresetDeleteDialogImpl,
 } from '@/studio/authoring/export/export'
-import { addCylinderMesh } from './geometry'
+import { addCylinderMesh } from './scene-geometry'
 import {
   handlePointerUp as handlePointerUpImpl,
   type HandlePointerUpDeps,
@@ -448,9 +448,9 @@ import {
 import {
   waitForStageReady as waitForStageReadyImpl,
   jumpWorkflowStep as jumpWorkflowStepImpl,
-} from '@/studio/authoring/runtime/studio-app-runtime'
-import { bindAutoDiagramMessages } from '@/studio/authoring/runtime/messages'
-import { bindGlobalShortcuts } from '@/studio/authoring/runtime/shortcuts'
+} from './app-runtime/runtime'
+import { bindAutoDiagramMessages } from './app-runtime/iframe-messages'
+import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
 import {
   buildStudioScene as buildStudioSceneImpl,
   type BuildStudioSceneDeps,
@@ -504,7 +504,7 @@ import {
   mergeStaticItemMeshes as mergeStaticItemMeshesImpl,
   collectSharedMaterials as collectSharedMaterialsImpl,
   updateExternalModelDataset as updateExternalModelDatasetImpl,
-} from '@/studio/authoring/scene-build/build-scene'
+} from './scene-assembly/build-scene'
 import {
   uniqueFloorName as uniqueFloorNameImpl,
   hideFloorActionMenu as hideFloorActionMenuImpl,
@@ -528,8 +528,8 @@ import {
   buildFloorAtIndex as buildFloorAtIndexImpl,
   buildLayerForFloor as buildLayerForFloorImpl,
   buildFloorsAsync as buildFloorsAsyncImpl,
-} from '@/studio/authoring/scene-build/floor'
-import { syncGlobalControls as syncGlobalControlsImpl } from '@/studio/authoring/scene-build/global-controls'
+} from './scene-assembly/floor'
+import { syncGlobalControls as syncGlobalControlsImpl } from './scene-assembly/global-controls'
 import {
   requestSceneRebuild as requestSceneRebuildImpl,
   getSceneContentBounds as getSceneContentBoundsImpl,
@@ -539,7 +539,7 @@ import {
   waitForSceneReady as waitForSceneReadyImpl,
   postBridgeState as postBridgeStateImpl,
   postBridgeFloors as postBridgeFloorsImpl,
-} from '@/studio/authoring/scene-build/scene-lifecycle'
+} from './scene-assembly/scene-lifecycle'
 import {
   isDescendantOfRoot as isDescendantOfRootImpl,
   computeSceneBounds as computeSceneBoundsImpl,
@@ -547,14 +547,14 @@ import {
   updateCameraView as updateCameraViewImpl,
   axisLockedDistance as axisLockedDistanceImpl,
   formatMeasurement as formatMeasurementImpl,
-} from '@/studio/authoring/scene-build/camera-bounds'
+} from './scene-assembly/camera-bounds'
 import {
   refreshBackground as refreshBackgroundImpl,
   refreshStudioUi as refreshStudioUiImpl,
   loadBackgroundImage as loadBackgroundImageImpl,
   importBackgroundFile as importBackgroundFileImpl,
   backgroundSettings as backgroundSettingsImpl,
-} from '@/studio/authoring/scene-build/background'
+} from './scene-assembly/background'
 import {
   refreshStudioUiInner as refreshStudioUiInnerImpl,
   type RefreshStudioUiInnerDeps,
@@ -616,7 +616,7 @@ import { installOverlapAndPreview, overlapDragTarget } from './ui/wiring'
 import { exactHeightBoundsOf } from './ui/editor-3d'
 import { refreshEditor3D } from './ui/editor-3d'
 import { positionLightFromAngles as positionLightFromAnglesImpl } from './lights/studio-light-placement'
-import type { StudioAppRuntime } from './runtime/studio-app-runtime'
+import type { StudioAppRuntime } from './app-runtime/runtime'
 let planPainter: any = null,
   gardenGateItemType = 'garden-gate',
   gardenGateSnapCandidate: any = null
@@ -641,7 +641,7 @@ import { materialStyleGroupFor, materialStyleLabel, normalizeMaterialStyle } fro
 
 import { createLoadTiming as createLoadTiming2 } from '@app/bridge/scene/load-timing'
 import { stageStartup as stageStartup2 } from './stage-startup'
-import { createPreviewTransformCache } from './studio-preview-transforms'
+import { createPreviewTransformCache } from './preview-transforms'
 
 const stageLoadTiming = createLoadTiming2('stage')
 stageLoadTiming('module-ready')
@@ -653,7 +653,7 @@ import { SameOriginDRACOLoader as SameOriginDRACOLoader2 } from './export/draco-
 import { createModelAssetLoader as createModelAssetLoader2 } from './loaders/model-asset-loader'
 
 import { clamp as clamp2, distance as distance2 } from './plan/geometry'
-import { clampCameraFocalLength } from './scene/studio-camera-constraints'
+import { clampCameraFocalLength } from './scene-parts/studio-camera-constraints'
 
 import {
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
@@ -678,20 +678,20 @@ import {
 
 import { itemTypeCatalog, lampItemTypeSet, stairItemTypeSet } from './items/item-catalog'
 import { installLibraryNameScroll } from './items/studio-model-library'
-import { defaultViewSettings } from './scene/payload/studio-view-settings'
+import { defaultViewSettings } from './scene-parts/payload/studio-view-settings'
 window.__homeosStudioModuleVersion = STUDIO_MODULE_VERSION
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { patchStudioFacadeState, registerStudioCommandHandler, resetStudioFacade } from '@/studio/engine/studio-facade'
-import type { StudioControlElement } from './studio-app-types'
+import type { StudioControlElement } from './app-types'
 import { generateId } from './ui/studio-app-helpers'
 import {
   lightPropertyFields,
   normalizeLightPropertyValue,
   formatLightPropertyValue,
 } from './lights/studio-app-light-data'
-import { createStudioDocument } from './scene/payload/studio-scene-payload'
-import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
+import { createStudioDocument } from './scene-parts/payload/studio-scene-payload'
+import { normalizeStudioDocument } from './scene-parts/payload/studio-document-payload'
 
 import { startupStudio } from './boot/studio-boot'
 import { StudioDocumentStore, applyDocumentPatch } from '@/studio/authoring/store/document-store'
@@ -769,7 +769,7 @@ export function bootStudio(): void {
           return activateListDrag
         },
         get activeDoorType() {
-          return activeDoorType as keyof typeof import('./scene/payload/studio-scene-payload').doorTypeCatalog
+          return activeDoorType as keyof typeof import('./scene-parts/payload/studio-scene-payload').doorTypeCatalog
         },
         get activeToolLabel() {
           return activeToolLabel

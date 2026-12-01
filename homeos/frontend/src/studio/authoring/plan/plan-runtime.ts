@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { sceneContentBounds as sceneContentBounds2 } from './courtyard-geometry'
 import {
   clamp as clamp2,
@@ -13,7 +13,7 @@ import {
   itemPlanFootprint as itemPlanFootprint2,
   itemPlanFootprintOffset as itemPlanFootprintOffset2,
 } from '../items/studio-item-posture'
-import { type PlanEditPreviewFlags } from '../studio-app-types'
+import { type PlanEditPreviewFlags } from '../app-types'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { finite as finite2 } from '../loaders/studio-normalization'
 

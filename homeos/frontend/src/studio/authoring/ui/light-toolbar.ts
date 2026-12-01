@@ -20,9 +20,9 @@ import {
   lightFrame,
   lightGizmoHandles,
 } from '../interaction/light-gizmo'
-import { editNumberText } from '../studio-edit-metrics'
+import { editNumberText } from '../edit-metrics'
 import { type Ray, type Vec3 } from '../interaction/gesture'
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import {
   findItem,
   planPointOf,

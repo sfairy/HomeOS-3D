@@ -6,17 +6,13 @@ import {
   roundTableTypeSet,
   tvMountStyleSet,
 } from '../items/item-catalog'
-import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/studio-scene-payload'
+import { doorTypeCatalog, normalizePlanLabelColor } from '../scene-parts/payload/studio-scene-payload'
 import { type StudioAppContext } from '../app-context'
 import { refreshPlacedItemsPanel } from './wiring'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { refreshEditor3D } from './editor-3d'
 import { drawItemHandles } from '../plan/plan-annotations'
-import {
-  editNumberText,
-  itemDimensionPolicy as itemDimensionPolicy2,
-  rememberNumberValue,
-} from '../studio-edit-metrics'
+import { editNumberText, itemDimensionPolicy as itemDimensionPolicy2, rememberNumberValue } from '../edit-metrics'
 import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
 import { normalizeModelRemark as normalizeModelRemark2 } from '../../app/shared/model-remarks'
 import { airerDimensions as airerDimensions2 } from '../items/model/airer'
@@ -43,7 +39,7 @@ import {
 } from '../items/studio-item-posture'
 import { resolveStripMount } from '../lights/strip-light'
 import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/studio-storage-sections'
-import { type StudioControlElement } from '../studio-app-types'
+import { type StudioControlElement } from '../app-types'
 import { isTurntableRoundTable } from './studio-app-helpers'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
 import { isCustomWindow as isCustomWindow2 } from '@app/shared/scene/window/layout'

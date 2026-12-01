@@ -11,7 +11,7 @@ import {
   STUDIO_COMPAT_REFLECTION_RESOLUTION,
   STUDIO_COMPAT_SUN_SHADOW_MAP_SIZE,
   isStudioCompatMode,
-} from './studio-gpu-compat'
+} from './gpu-compat'
 
 export const interactionResourcePolicy = Object.freeze({
   contactShadows: Object.freeze({

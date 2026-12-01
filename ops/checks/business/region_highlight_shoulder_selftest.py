@@ -28,8 +28,8 @@ from pathlib import Path
 
 from _selftest_support import ROOT, check, report
 
-PROFILE = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "studio-region-lighting-profile.ts"
-REGION = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "studio-plan2-region.ts"
+PROFILE = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "region-lighting-profile.ts"
+REGION = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "region-lights.ts"
 
 _EPS = 1e-9
 

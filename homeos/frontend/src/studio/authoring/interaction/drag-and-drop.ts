@@ -10,8 +10,8 @@ import {
   verticalRayParameter,
   worldToPlan,
 } from './gesture'
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
-import { type ListDragRowSession } from '../studio-app-types'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type ListDragRowSession } from '../app-types'
 import { resolveListDragDrop } from '../ui/studio-list-drag-drop'
 import {
   decorationPlacementFields,

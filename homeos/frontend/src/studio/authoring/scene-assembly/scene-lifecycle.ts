@@ -1,10 +1,10 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import {
   courtyardBoundaryPoints as courtyardBoundaryPoints2,
   sceneContentBounds as sceneContentBounds2,
   sceneModelOrigin as sceneModelOrigin2,
 } from '../plan/courtyard-geometry'
-import { decorateWarmFloor as decorateWarmFloor2 } from '../scene/studio-scene-style'
+import { decorateWarmFloor as decorateWarmFloor2 } from '../scene-parts/studio-scene-style'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import {
   isCourtyardDrawing as isCourtyardDrawing2,
@@ -12,12 +12,12 @@ import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   normalizeBaseLighting as normalizeBaseLighting2,
 } from '../loaders/studio-normalization'
-import { type SceneRebuildOptions } from '../studio-app-types'
+import { type SceneRebuildOptions } from '../app-types'
 import {
   precompileShaderPrograms,
   scheduleIdleShaderPrecompileFill,
   visiblePrecompileBudgetMs,
-} from '../scene/studio-shader-precompile'
+} from '../scene-parts/studio-shader-precompile'
 import { scheduleNearbyModelUpgradesAfterReady } from '../persistence'
 
 export function requestSceneRebuild(runtime: StudioAppRuntime, rebuildOptions: SceneRebuildOptions = {}) {

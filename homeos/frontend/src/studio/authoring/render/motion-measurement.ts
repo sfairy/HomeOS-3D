@@ -1,4 +1,4 @@
-import type { StudioAppRuntime } from '../runtime/studio-app-runtime'
+import type { StudioAppRuntime } from '../app-runtime/runtime'
 
 export function beginMotionMeasurement(runtime: StudioAppRuntime, motionActivity: any) {
   if (!runtime.isPerformanceDiagnostics || !motionActivity) return false

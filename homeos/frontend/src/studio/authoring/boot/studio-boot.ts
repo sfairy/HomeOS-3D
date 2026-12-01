@@ -17,7 +17,7 @@ import { prepareSceneDocument as prepareSceneDocument2 } from '../cache/scene-pe
 import { stageStartup as stageStartup2 } from '../stage-startup'
 import { describeStageFailure } from '../../app/shared/util/stage-failure-message'
 import { writeStudioPanelRatios } from '../../app/shared/panel-ratios'
-import { STUDIO_COMPAT_NOTICE, studioCompatModeSource } from '../studio-gpu-compat'
+import { STUDIO_COMPAT_NOTICE, studioCompatModeSource } from '../gpu-compat'
 import {
   studioStartupActive,
   studioStartupFail,

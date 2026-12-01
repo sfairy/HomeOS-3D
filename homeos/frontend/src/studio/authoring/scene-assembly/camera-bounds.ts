@@ -1,4 +1,4 @@
-import type { StudioAppRuntime } from '../runtime/studio-app-runtime'
+import type { StudioAppRuntime } from '../app-runtime/runtime'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import {
   axisLockedPoint as axisLockedPoint2,
@@ -7,8 +7,8 @@ import {
   snapPoint as snapPoint2,
 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import type { UpdateCameraViewOptions } from '../studio-app-types'
-import { minPointDistance } from '../scene/payload/studio-scene-payload'
+import type { UpdateCameraViewOptions } from '../app-types'
+import { minPointDistance } from '../scene-parts/payload/studio-scene-payload'
 
 export function isDescendantOfRoot(runtime: StudioAppRuntime, ancestorStartNode: any, ancestorStopSet: any) {
   for (

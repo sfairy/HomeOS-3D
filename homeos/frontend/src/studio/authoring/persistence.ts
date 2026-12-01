@@ -1,10 +1,10 @@
-import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
+import { normalizeStudioDocument } from './scene-parts/payload/studio-document-payload'
 import { normalizeBaseLightingByTheme as normalizeBaseLightingByTheme2 } from './loaders/studio-normalization'
 import { normalizeSceneStyle as normalizeSceneStyle2 } from '../app/shared/scene-styles'
 import { previewStyleOrDefault, syncPreviewStyleSelect, syncNaturalWoodForAppCtx } from './ui/preview-style'
 import { syncLightingRow } from './ui/lighting'
 import { type StudioAppContext } from './app-context'
-import { type StudioAppRuntime } from './runtime/studio-app-runtime'
+import { type StudioAppRuntime } from './app-runtime/runtime'
 import { remapOpeningsToWalls } from './plan/wall-segments'
 import { domElement } from '@app/shared/util/dom-factory'
 import {
@@ -32,10 +32,10 @@ import { type SceneSyncOutcome } from '@/studio/authoring/store/scene-sync-contr
 import { applyDocumentPatch, canApplyDocumentPatch, type DocumentPatch } from '@/studio/authoring/store/document-store'
 import { diffDocumentPatches, describeDocumentPatch } from '@/studio/authoring/store/document-diff'
 import { refreshStepChecklist } from './ui/onboarding'
-import { type StudioApiRequestOptions } from './studio-app-types'
+import { type StudioApiRequestOptions } from './app-types'
 import { validatePlacementChange as validatePlacementChange2 } from './items/placement/placement'
 import { buildStudioHistoryPatch } from './ui/studio-history'
-import { historyChangePreviewScope, itemPreviewScope, type PreviewScope } from './scene/studio-preview-scope'
+import { historyChangePreviewScope, itemPreviewScope, type PreviewScope } from './scene-parts/studio-preview-scope'
 import { previewScopeOptions } from './interaction/picking'
 
 export interface ApplyLoadedDraftDeps {

@@ -9,7 +9,7 @@
  * 标签避让用「候选评分 + 障碍分档」：网格 25 档与贴边候选里挑「压得最少、离首选点最近」
  * 的那个。压住选中件手柄框才隐藏（挡操作），压住另一条标尺只扣分（读数不该因此消失）。
  */
-import type { StudioAppRuntime } from '../runtime/studio-app-runtime'
+import type { StudioAppRuntime } from '../app-runtime/runtime'
 import {
   bestLabelPlacement,
   createViewRotation,

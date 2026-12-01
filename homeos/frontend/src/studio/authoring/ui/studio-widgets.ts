@@ -1,4 +1,4 @@
-import { editNumberText, numberEditValue, rememberNumberValue, steppedNumber } from '../studio-edit-metrics'
+import { editNumberText, numberEditValue, rememberNumberValue, steppedNumber } from '../edit-metrics'
 
 import { domElement } from '@app/shared/util/dom-factory'
 /** 浮动菜单与视口边缘 / 触发器之间留的间距。 */

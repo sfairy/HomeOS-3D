@@ -16,7 +16,7 @@
  * 在它支持按 URL 取件之前，卡片故意不可拖 —— 拖进去只会得到一件看不见的物品。
  */
 
-import type { StudioAppRuntime } from '../runtime/studio-app-runtime'
+import type { StudioAppRuntime } from '../app-runtime/runtime'
 import {
   DECORATION_NAME_LIMIT,
   decorationErrorMessage,

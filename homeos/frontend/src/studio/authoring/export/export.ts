@@ -3,8 +3,8 @@
  * 导出一条链路的每一步都依赖前一步的产物，分散在 6 个文件里无法一次核对。
  */
 
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
-import { clampCameraFocalLength, clampCameraZoom } from '../scene/studio-camera-constraints'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { clampCameraFocalLength, clampCameraZoom } from '../scene-parts/studio-camera-constraints'
 import {
   courtyardSurfaceRise as courtyardSurfaceRise2,
   sceneModelOrigin as sceneModelOrigin2,
@@ -36,7 +36,7 @@ import {
   type ExportImageResult,
   type ExportDialogOptions,
   type ApplyExportOptions,
-} from '../studio-app-types'
+} from '../app-types'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../ui/studio-export-layers'
 import { elementsById, openDialogPromise } from '../ui/dialogs'

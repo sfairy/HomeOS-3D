@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
+import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { describeDoorMaterials } from './door-materials'
 import {
   buildCustomMaterialStyleRecord,
@@ -15,7 +15,7 @@ import {
   materialStyleOptionsSignature,
   materialStylePresetSwatchColors,
 } from './studio-material'
-import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
+import { normalizeMaterialSurfaceOverrides } from '../scene-parts/payload/studio-scene-payload'
 import { doorMaterialPartRolesForType, materialRoleLabel } from './studio-model-material-roles'
 import { materialSlotGroupOf } from './studio-material'
 import { materialSlabLabel } from '../ui/studio-app-helpers'

@@ -1,7 +1,7 @@
 import { patchStudioFacadeState } from '@/studio/engine/studio-facade'
 import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
 import { lampItemTypeSet } from '../items/item-catalog'
-import { type StudioControlElement } from '../studio-app-types'
+import { type StudioControlElement } from '../app-types'
 import { type StudioAppContext } from '../app-context'
 
 export function refreshStepChecklist(appCtx: StudioAppContext) {

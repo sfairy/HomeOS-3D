@@ -5,7 +5,7 @@
  * `StudioPlanItemDrawingDeps` 显式传入。
  */
 
-import type { PlanEditPreviewFlags } from '../studio-app-types'
+import type { PlanEditPreviewFlags } from '../app-types'
 import {
   clamp as clamp2,
   distance as distance2,
@@ -41,7 +41,7 @@ import {
   drawStripLightPlanGlyph as drawStripLightPlanGlyph2,
   type PlanSuspendStyleDeps,
 } from './item-overlays'
-import { planLabelThemeColors } from '../scene/payload/studio-scene-payload'
+import { planLabelThemeColors } from '../scene-parts/payload/studio-scene-payload'
 import { dashboardCanvasFont } from '../../app/shared/dashboard-fonts'
 
 /**

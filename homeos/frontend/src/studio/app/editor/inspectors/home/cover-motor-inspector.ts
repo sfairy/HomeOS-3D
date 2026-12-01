@@ -9,13 +9,13 @@ import { findComponent as findComponent2 } from '../../component-tree'
 import { documentSignature as documentSignature2 } from '../../editor'
 import { componentLabel as componentLabel2 } from '../../editor'
 import { clampNumber as clampNumber2, roundField as roundField2 } from '../../editor'
-import { clampCameraFocalLength } from '../../../../authoring/scene/studio-camera-constraints'
+import { clampCameraFocalLength } from '../../../../authoring/scene-parts/studio-camera-constraints'
 import {
   setInspectorToggle as setInspectorToggle2,
   iconButtonEffectInspectorLayer as iconButtonEffectInspectorLayer2,
 } from '../basic'
 import { renderPercentageBarInspector as renderPercentageBarInspector2 } from '../percentage-bar-inspector'
-import { syncPageBackgroundInspector as syncPageBackgroundInspectorTo } from './home-page-background-inspector'
+import { syncPageBackgroundInspector as syncPageBackgroundInspectorTo } from './page-background-inspector'
 
 import { domElement } from '@app/shared/util/dom-factory'
 export interface CoverMotorInspectorContext {

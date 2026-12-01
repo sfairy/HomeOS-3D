@@ -21,10 +21,10 @@ from pathlib import Path
 from _selftest_support import ROOT, check, report
 
 STUDIO_AUTHORING = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring"
-PROFILE = STUDIO_AUTHORING / "plan" / "studio-region-lighting-profile.ts"
-REGION = STUDIO_AUTHORING / "plan" / "studio-plan2-region.ts"
-SHADOWS = STUDIO_AUTHORING / "plan" / "studio-plan2-contact-shadows.ts"
-CONTACT = STUDIO_AUTHORING / "plan" / "contact-shadow.ts"
+PROFILE = STUDIO_AUTHORING / "plan" / "region-lighting-profile.ts"
+REGION = STUDIO_AUTHORING / "plan" / "region-lights.ts"
+SHADOWS = STUDIO_AUTHORING / "plan" / "contact-shadow-controller.ts"
+CONTACT = STUDIO_AUTHORING / "plan" / "contact-shadow-cache.ts"
 
 
 def _read(path: Path) -> str:

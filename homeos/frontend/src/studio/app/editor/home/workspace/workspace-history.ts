@@ -13,7 +13,7 @@ import {
   recordRecoverySaveAttempt as recordRecoverySaveAttempt2,
   resolveUnsavedRecovery as resolveUnsavedRecovery2,
 } from '../../editor'
-import { clearCoverMotorDirectionValueById } from '../../inspectors/home/home-cover-motor-inspector'
+import { clearCoverMotorDirectionValueById } from '../../inspectors/home/cover-motor-inspector'
 import {
   nasProfiles as nasProfiles2,
   reconcileNasDocument as reconcileNasDocument2,

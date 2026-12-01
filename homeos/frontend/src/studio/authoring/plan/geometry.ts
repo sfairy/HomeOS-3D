@@ -1,4 +1,4 @@
-import { snapEditDelta } from '../studio-edit-metrics'
+import { snapEditDelta } from '../edit-metrics'
 
 export function clamp(rawValue: unknown, minValue: number, maxValue: number): number {
   const value = Number(rawValue)
