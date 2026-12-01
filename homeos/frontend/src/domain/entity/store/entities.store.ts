@@ -30,19 +30,15 @@ import {
   haStateChanged,
   isStaleState,
 } from '@/domain/entity/entity-state'
-import { createEntityCacheHelpers } from '@/domain/entity/store/entity-store-cache'
-import { createStoreDerivedState } from '@/domain/entity/store/entity-store-derived'
-import { createEntityActions } from '@/domain/entity/store/entity-store-actions'
+import { createEntityCacheHelpers } from './store-internals'
+import { createStoreDerivedState } from './store-internals'
+import { createEntityActions } from './store-internals'
 import {
   setProjectionScope,
   patchProjectionsFromChanges,
   clearProjections,
 } from '@/domain/entity/store/entity-projection'
-import {
-  createEntityWsState,
-  type EntityCachePersistBridge,
-  type EntityInitLoadReadyBridge,
-} from '@/domain/entity/store/create-entity-ws-state'
+import { createEntityWsState, type EntityCachePersistBridge, type EntityInitLoadReadyBridge } from './store-internals'
 
 /**
  * 实体状态管理 Store

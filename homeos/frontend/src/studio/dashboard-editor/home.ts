@@ -47,7 +47,7 @@ import {
 import {
   createNavigationStyleApplyOption,
   renderNavigationStyleApplyTargets as runVariantLowerCore,
-} from './nav-style-target-options'
+} from './editor-tools'
 import { confirmAction } from '../shared/ui'
 import { TOGGLE_ENTITY_DOMAINS as TOGGLE_ENTITY_DOMAINS2 } from '../shared/action-rules'
 import { updateRelatedPopup } from './home-related-popup'
@@ -74,11 +74,11 @@ import {
   AirConditionerInspectorContext,
   syncAirConditionerInspector as syncAirConditionerInspectorExternal,
 } from './inspectors/home/air-conditioner-inspector'
-import { createScenePopupEditor } from './scene-popup-editor'
+import { createScenePopupEditor } from './editor-tools'
 import { scenePopupEnabled } from '../panel-renderer/scene-popup-model'
 import { openScenePopupEntityPicker, openScenePopupIconPicker } from './home/entity'
-import { requestJson as requestJsonCore } from './request-json'
-import { formatLastSeen as formatLastSeenCore } from './number-stepper'
+import { requestJson as requestJsonCore } from './editor-tools'
+import { formatLastSeen as formatLastSeenCore } from './editor-tools'
 import { hexToRgbOrBlack as hexToRgb2 } from '@/kernel/ui/color'
 import {
   beginEditorCanvasWelcome,
@@ -109,20 +109,20 @@ import {
   FLOW_LINE_FIELDS as FLOW_LINE_FIELDS2,
   normalizeFlowLine as normalizeFlowLine2,
 } from '../shared/flow-line-model'
-import { renderPagedPickerDialog } from './run-copy-backup'
+import { renderPagedPickerDialog } from './editor-tools'
 import {
   iconTooltipElementValueCore,
   loadNavigationIconOptionsCore,
   positionTitleButtonIconMenuCore,
   stopHoverScrollCore,
-} from './title-button-menu'
+} from './editor-tools'
 import {
   applyTransformToInspectorCore,
   previewModeForIconCore,
   sharedReferenceIdCore,
   syncComponentActionControlsCore,
 } from './inspectors/inspector-sync'
-import { nudgeDeltaXCore } from './nudge'
+import { nudgeDeltaXCore } from './editor-tools'
 import { lightStatisticsEntitySupport as lightStatisticsEntitySupport2 } from '@/studio/panel-renderer/controls/light-statistics-runtime'
 import { PanelRenderer as PanelRenderer2 } from '../panel-renderer/panel-renderer'
 import { patchEditorFacadeState } from '@/studio/engine/facades'
