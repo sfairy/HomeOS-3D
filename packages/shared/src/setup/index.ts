@@ -7,7 +7,7 @@ export {
   collectBindingGaps,
   resolveBindingGapSection,
   filterBindingGapsBySection,
-} from './bindings-gaps-util'
+} from './model'
 export {
   parseHazardEntityIdList,
   hasAnyHazardSensorBinding,
@@ -23,7 +23,7 @@ export {
   type HazardBindingConflict,
   type HazardActionKind,
   type HazardActionResult,
-} from './hazard-config-util'
+} from './model'
 export {
   type DashboardFooterItemLike,
   ACCOUNT_BINDING_SOURCE_LABELS,
@@ -34,11 +34,11 @@ export {
   formatAccountBindingLabel,
   isCommAccountBindingCategory,
   resolveAccountBindingSettingsRoute,
-} from './account-binding-categories-util'
+} from './model'
 export {
   type StatsSensorsLike,
   type EnergySourceConfig,
   getFirstAccount,
   normalizeEnergySource,
   hasEnergyConfig,
-} from './energy-config-util'
+} from './model'

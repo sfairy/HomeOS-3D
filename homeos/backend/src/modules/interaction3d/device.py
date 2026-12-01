@@ -25,7 +25,7 @@ from .config_ctx import (
     EnumSpec,
     ValidationContext,
 )
-from .extra_sources import validate_extra_sources
+from .extra_commands import validate_extra_sources
 from .extra_types import EXTRA_TYPES
 from .field_sets import WIDGET_COMMON_FIELDS
 

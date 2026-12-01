@@ -17,6 +17,6 @@
  * 其余四个页面是**懒加载**的：经 barrel 转出会把它们并进同一个 chunk，路由级分包当场失效，
  * 所以路由表按门禁 R6 的例外深引用各域页面文件。
  */
-export { default as StoreLayout } from "./layout/StoreLayout.vue";
+export { default as StoreLayout } from "./StoreLayout.vue";
 export { default as HomeView } from "./home/HomeView.vue";
 export { default as AuthView } from "./auth/AuthView.vue";

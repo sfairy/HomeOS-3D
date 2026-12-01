@@ -1,4 +1,251 @@
 /**
+ * `config` 域的实现：前端公开配置的形状与分节归一。
+ *
+ * 这些模块只被同目录 `index.ts` 一起转出（唯一消费者），合成一处后 `index.ts`
+ * 仍是唯一公开面，调用方写法不变。
+ */
+
+/* ------------------------------------------------------------------
+ * client-power-wake-util
+ * ------------------------------------------------------------------ */
+
+/** - 判定充电器开关由关变开（isSwitchOffToOn，仅认明确 off→on）； */
+/** 抽取人来亮屏公开配置时只需 id / 充电器实体 / 开关；其余字段可缺省 */
+export type ClientPowerWakeSourceClient = {
+  id?: string
+  chargerSwitchEntityId?: string
+  presenceWakeEnabled?: boolean
+}
+
+/** 完整 ClientPowerSettings.clients，或仅含唤醒字段的宽松结构 */
+export type ClientPowerWakeSource =
+  | Pick<ClientPowerSettings, 'clients'>
+  | {
+      clients?: ClientPowerWakeSourceClient[] | null
+    }
+
+/** 公开配置中的人来亮屏绑定（无密钥） */
+export interface ClientPowerWakeClientPublic {
+  id: string
+  chargerSwitchEntityId: string
+  presenceWakeEnabled: boolean
+}
+
+/**
+ * 对外公开的「人来亮屏」绑定配置（剔除 reportToken 等私密字段）。
+ * 后端下发给前端做屏保唤醒判断的只读结构；clients 已按 presenceWakeEnabled=false 过滤。
+ */
+export interface ClientPowerWakePublic {
+  /** 客户端人来亮屏绑定列表（空数组表示未配置任何客户端） */
+  clients: ClientPowerWakeClientPublic[]
+}
+
+function normState(state: string | null | undefined): string {
+  return String(state || '')
+    .trim()
+    .toLowerCase()
+}
+
+/** 仅认明确的关 → 开；首次快照 / unavailable / 保持 on 都不算 */
+export function isSwitchOffToOn(oldState: string | null | undefined, newState: string | null | undefined): boolean {
+  return normState(oldState) === 'off' && normState(newState) === 'on'
+}
+
+/**
+ * 屏保可见时，充电器开关由关变开则应退出屏保。
+ * 开关保持开启时返回 false，空闲超时仍按原逻辑进入屏保。
+ */
+export function shouldDismissScreensaverOnChargerSwitch(opts: {
+  screensaverVisible: boolean
+  oldState?: string | null
+  newState?: string | null
+}): boolean {
+  if (!opts.screensaverVisible) return false
+  return isSwitchOffToOn(opts.oldState, opts.newState)
+}
+
+/**
+ * 从完整的客户端电源配置中抽取对外公开（无密钥）的人来亮屏绑定子集。
+ * 过滤掉 presenceWakeEnabled 显式为 false 的客户端，以及 id 或充电器实体缺失的无效项。
+ *
+ * @param clientPower 完整 ClientPowerSettings 的 clients 子集，或仅含唤醒字段的宽松结构
+ * @returns 公开的 ClientPowerWakePublic（clients 数组永不为 null；空时返回 { clients: [] }）
+ * @throws 不抛异常；任何非法输入均返回空 clients 的结构
+ */
+export function buildClientPowerWakePublic(
+  clientPower: ClientPowerWakeSource | null | undefined,
+): ClientPowerWakePublic {
+  const clients: ClientPowerWakeClientPublic[] = []
+  for (const row of clientPower?.clients || []) {
+    const id = String(row?.id || '').trim()
+    const chargerSwitchEntityId = String(row?.chargerSwitchEntityId || '').trim()
+    if (!id || !chargerSwitchEntityId) continue
+    if (row.presenceWakeEnabled === false) continue
+    clients.push({
+      id,
+      chargerSwitchEntityId,
+      presenceWakeEnabled: true,
+    })
+  }
+  return { clients }
+}
+
+/**
+ * 按 clientId 解析其绑定的充电器开关 entity_id（用于屏保唤醒订阅）。
+ * 客户端不存在或 presenceWakeEnabled === false 时返回空串。
+ */
+export function resolveChargerSwitchWakeEntityId(
+  wake: ClientPowerWakePublic | null | undefined,
+  clientId: string,
+): string {
+  const id = String(clientId || '').trim()
+  if (!id) return ''
+  const row = (wake?.clients || []).find((c) => c.id === id)
+  if (!row || row.presenceWakeEnabled === false) return ''
+  return String(row.chargerSwitchEntityId || '').trim()
+}
+
+/** 本机人来亮屏开关解析结果（精确匹配 / 单机回退 / 未匹配） */
+export type ChargerWakeResolveKind = 'exact' | 'single_client_fallback' | 'unmatched'
+
+/** 本机人来亮屏绑定解析：entityId 为空时不应订阅 */
+export interface ChargerWakeResolveResult {
+  entityId: string
+  kind: ChargerWakeResolveKind
+}
+
+function wakeEnabledClients(wake: ClientPowerWakePublic | null | undefined): ClientPowerWakeClientPublic[] {
+  const out: ClientPowerWakeClientPublic[] = []
+  for (const row of wake?.clients || []) {
+    if (row.presenceWakeEnabled === false) continue
+    const chargerSwitchEntityId = String(row.chargerSwitchEntityId || '').trim()
+    if (!chargerSwitchEntityId) continue
+    out.push({ ...row, chargerSwitchEntityId, presenceWakeEnabled: true })
+  }
+  return out
+}
+
+/**
+ * 解析本机应订阅的人来亮屏充电器开关。
+ * 先按 clientId 精确匹配；对不上且仅一台启用了人来亮屏时回退到那台（墙屏清缓存/换 kiosk 常见）。
+ * 多台终端不回退，避免客厅开关误亮卧室屏。
+ */
+export function resolveChargerSwitchWakeForDevice(
+  wake: ClientPowerWakePublic | null | undefined,
+  clientId: string,
+): ChargerWakeResolveResult {
+  const exact = resolveChargerSwitchWakeEntityId(wake, clientId)
+  if (exact) return { entityId: exact, kind: 'exact' }
+  const enabled = wakeEnabledClients(wake)
+  if (enabled.length === 1) {
+    return { entityId: enabled[0].chargerSwitchEntityId, kind: 'single_client_fallback' }
+  }
+  return { entityId: '', kind: 'unmatched' }
+}
+
+/**
+ * 按本机 clientId 解析人来亮屏开关 entity_id（含单机回退）。
+ * 多终端且 ID 对不上时返回空串。
+ */
+export function resolveChargerSwitchWakeEntityIdForDevice(
+  wake: ClientPowerWakePublic | null | undefined,
+  clientId: string,
+): string {
+  return resolveChargerSwitchWakeForDevice(wake, clientId).entityId
+}
+
+/* ------------------------------------------------------------------
+ * client-power
+ * ------------------------------------------------------------------ */
+
+/**
+ * @file client-power.ts
+ * @module @homeos/shared/config
+ * @brief 客户端智能充放电配置契约（backend app-config clientPower 分区的权威定义）。
+ *
+ * 前端管理页（@/shared/types/client-power）与后端 AppConfigData.clientPower 均引用本文件，
+ * 新增字段时双侧同步修改，避免契约漂移。
+ */
+
+/** 客户端自充放电策略（含峰谷错峰与应急充电阈值） */
+export interface ClientPowerSelfCharge {
+  /** 是否启用自充放电 */
+  enabled: boolean
+  /** 低电量阈值（百分比，低于则开始充电） */
+  lowPercent: number
+  /** 高电量阈值（百分比，达到则停止充电） */
+  highPercent: number
+  /** 峰谷错峰充电：高峰时段暂缓充电（低于 criticalPercent 时仍应急充电） */
+  touEnabled?: boolean
+  /** 应急充电阈值：低于该值时即使处于高峰也强制充电 */
+  criticalPercent?: number
+}
+
+/** 单个客户端配置 */
+export interface ClientPowerClient {
+  /** 客户端唯一 ID */
+  id: string
+  /** 客户端展示名称 */
+  label: string
+  chargerSwitchEntityId?: string
+  /**
+   * 人来亮屏：屏保显示时，该充电器开关由关变开则退出屏保。
+   * 开关保持开启时仍按空闲超时进入屏保。默认开启；非屏保时不改动开关。
+   */
+  presenceWakeEnabled?: boolean
+  /** 是否启用该客户端的智能充放电 */
+  enabled: boolean
+  /** 客户端电量上报令牌（识别上报来源，首次配置后由后端签发） */
+  reportToken?: string
+  /** 自充放电策略 */
+  selfCharge: ClientPowerSelfCharge
+}
+
+/** 客户端智能充放电整体设置（对应 AppConfigData.clientPower 分区） */
+export interface ClientPowerSettings {
+  /** 全局开关 */
+  enabled: boolean
+  /** 客户端电量上报间隔（秒） */
+  reportIntervalSec: number
+  /** 客户端失联判定超时（秒） */
+  staleTimeoutSec: number
+  /** 充放电动作冷却时间（分钟） */
+  cooldownMin: number
+  /** 联动动作失败重试次数（默认 2） */
+  linkageRetryCount: number
+  /** 联动动作失败重试间隔（毫秒，默认 5000） */
+  linkageRetryDelayMs: number
+  /** 已配置的客户端列表 */
+  clients: ClientPowerClient[]
+}
+
+/**
+ * 自充放电默认阈值（前后端共用权威值）。
+ * 后端 DEFAULT_APP_CONFIG / client-power 服务阈值兜底与前端表单归一化均引用此常量，避免双侧硬编码漂移。
+ */
+export const DEFAULT_CLIENT_POWER_SELF_CHARGE: ClientPowerSelfCharge = {
+  enabled: true,
+  lowPercent: 20,
+  highPercent: 80,
+  touEnabled: false,
+  criticalPercent: 15,
+}
+
+/** 客户端智能充放电全局默认（不含客户端列表；enabled 默认关闭，由用户显式启用） */
+export const DEFAULT_CLIENT_POWER_SETTINGS: Omit<ClientPowerSettings, 'clients'> = {
+  enabled: false,
+  reportIntervalSec: 10,
+  staleTimeoutSec: 300,
+  cooldownMin: 5,
+  linkageRetryCount: 2,
+  linkageRetryDelayMs: 5000,
+}
+
+/* ------------------------------------------------------------------
+ * sections
+ * ------------------------------------------------------------------ */
+
+/**
  * @file sections.ts
  * @module @homeos/shared/config
  * @brief 前后端共享的 AppConfig 分区契约（渐进收紧 FE soft Record）。

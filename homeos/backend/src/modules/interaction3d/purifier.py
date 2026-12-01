@@ -146,19 +146,19 @@ def _dispatch_category_validator(domain, service, data, state) -> bool:
     """
     # 服务型域：服务名 / 参数各不相同，交给 extra_services。
     if domain in SERVICE_DOMAINS:
-        from .extra_services import validate_service_extra
+        from .extra_commands import validate_service_extra
 
         validate_service_extra(domain, service, data, state)
         return True
     # 列表 / 预报 / 更新：能力位与字段组合按域拆开。
     if domain in LIST_DOMAINS:
-        from .extra_lists import validate_list_extra
+        from .extra_commands import validate_list_extra
 
         validate_list_extra(domain, service, data, state)
         return True
     # 复合设备；气候域的 set_humidity 也走同一套湿度范围校验。
     if domain in DEVICE_DOMAINS or (domain == 'climate' and service == 'set_humidity'):
-        from .extra_devices import validate_device_extra
+        from .extra_commands import validate_device_extra
 
         validate_device_extra(domain, service, data, state)
         return True
@@ -201,13 +201,13 @@ def _run_domain_validator(domain, kind, attrs, service, data, state) -> bool:
         return True
     # 灯：完整颜色 / 色温 / 亮度面。
     if domain == 'light':
-        from .extra_light import validate_light_extra
+        from .extra_commands import validate_light_extra
 
         validate_light_extra(domain, service, data, state)
         return True
     # 文本 / 日期 / 时间 / 日期时间：由 extra_inputs 判格式。
     if domain in ('date', 'text', 'time', 'datetime'):
-        from .extra_inputs import validate_input_command
+        from .extra_commands import validate_input_command
 
         validate_input_command(domain, service, data, state)
         return True

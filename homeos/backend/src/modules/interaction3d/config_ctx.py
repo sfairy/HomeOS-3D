@@ -30,7 +30,7 @@ from typing import Any, NamedTuple, NoReturn
 
 from fastapi import HTTPException
 
-from .extra_sources import validate_extra_sources
+from .extra_commands import validate_extra_sources
 from .extra_types import EXTRA_TYPES
 
 #: 附加控制的网格档位（列 / 行）。

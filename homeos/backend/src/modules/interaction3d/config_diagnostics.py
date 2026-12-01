@@ -29,12 +29,15 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
 from .config_ctx import ValidationContext
-from .config_sections_appearance import validate_appearance_sections
-from .config_sections_core import validate_core_sections, validate_navigation_defaults
-from .config_sections_devices import validate_devices_section
-from .config_sections_environment import validate_environment_section
-from .config_sections_lights import validate_lights_section
-from .config_sections_security import validate_security_section
+from .config_sections import (
+    validate_appearance_sections,
+    validate_core_sections,
+    validate_devices_section,
+    validate_environment_section,
+    validate_lights_section,
+    validate_navigation_defaults,
+    validate_security_section,
+)
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 logger = logging.getLogger("homeos.interaction3d.config")

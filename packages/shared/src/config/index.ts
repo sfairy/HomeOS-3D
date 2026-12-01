@@ -27,16 +27,16 @@ export type {
   SharedVoiceConfig,
   SharedOtherConfig,
   SharedAppConfigSections,
-} from './sections'
+} from './model'
 export type {
   ClientPowerClient,
   ClientPowerSelfCharge,
   ClientPowerSettings,
-} from './client-power'
+} from './model'
 export {
   DEFAULT_CLIENT_POWER_SELF_CHARGE,
   DEFAULT_CLIENT_POWER_SETTINGS,
-} from './client-power'
+} from './model'
 export type {
   ChargerWakeResolveKind,
   ChargerWakeResolveResult,
@@ -44,7 +44,7 @@ export type {
   ClientPowerWakePublic,
   ClientPowerWakeSource,
   ClientPowerWakeSourceClient,
-} from './client-power-wake-util'
+} from './model'
 export {
   buildClientPowerWakePublic,
   isSwitchOffToOn,
@@ -52,4 +52,4 @@ export {
   resolveChargerSwitchWakeEntityIdForDevice,
   resolveChargerSwitchWakeForDevice,
   shouldDismissScreensaverOnChargerSwitch,
-} from './client-power-wake-util'
+} from './model'

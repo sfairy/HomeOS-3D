@@ -1,6 +1,6 @@
 /** `entity` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-export { getEntityDomain, getEntityLeaf } from './domain'
+export { getEntityDomain, getEntityLeaf } from './model'
 export {
   CLIMATE_KINDS,
   CLIMATE_RENDER_TYPES,
@@ -10,20 +10,20 @@ export {
   isClimateDeviceKind,
   climateRenderTypeFromKind,
 } from './device-kind'
-export { attrValueEquals } from './attr-value-equals-util'
-export { isControllableEntityDomain, isControllableEntityId } from './controllable'
+export { attrValueEquals } from './model'
+export { isControllableEntityDomain, isControllableEntityId } from './model'
 export {
   type JwtUserLike,
   resolveEntityRestrictions,
   isEntityAllowed,
   filterEntitiesByAccess,
-} from './access'
+} from './model'
 export {
   type EntityAreaAttrs,
   type EntityAreaInfo,
   resolveEntityArea,
   entityMatchesAreaFilter,
-} from './area'
+} from './model'
 export {
   type EntityReferenceKind,
   type EntityReferenceRole,
@@ -38,10 +38,10 @@ export {
   LAYOUT_ENTITY_REFERENCE_KINDS,
   SYSTEM_CONFIG_ENTITY_REFERENCE_KINDS,
   UNLINKABLE_ENTITY_REFERENCE_KINDS,
-} from './references'
+} from './model'
 export {
   DEFAULT_CRITICAL_DOMAINS,
   WS_PUSH_CRITICAL_DOMAINS,
   type EntityIdLike,
   sortEntitiesBySyncPriority,
-} from './sync-priority'
+} from './model'

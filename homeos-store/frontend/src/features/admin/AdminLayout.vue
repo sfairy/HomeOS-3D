@@ -171,20 +171,20 @@ const toast = useToastStore();
 
 /** 面板按 `:page` 懒加载；未知 page 渲染空白。 */
 const PANELS: Record<string, Component> = {
-  overview: defineAsyncComponent(() => import("../overview/OverviewView.vue")),
-  products: defineAsyncComponent(() => import("../views/catalog/ProductsView.vue")),
-  orders: defineAsyncComponent(() => import("../views/settlement/OrdersView.vue")),
-  licenses: defineAsyncComponent(() => import("../views/accounts/LicensesView.vue")),
-  bindings: defineAsyncComponent(() => import("../views/accounts/BindingsView.vue")),
-  coupons: defineAsyncComponent(() => import("../views/catalog/CouponsView.vue")),
-  withdrawals: defineAsyncComponent(() => import("../views/settlement/WithdrawalsView.vue")),
-  accounts: defineAsyncComponent(() => import("../views/accounts/AccountsView.vue")),
-  settings: defineAsyncComponent(() => import("../settings/SettingsView.vue")),
-  audits: defineAsyncComponent(() => import("../views/ops/AuditsView.vue")),
-  entitlements: defineAsyncComponent(() => import("../views/catalog/EntitlementsView.vue")),
-  ledger: defineAsyncComponent(() => import("../views/settlement/LedgerView.vue")),
-  customers: defineAsyncComponent(() => import("../views/accounts/CustomersView.vue")),
-  diagnostics: defineAsyncComponent(() => import("../diagnostics/DiagnosticsView.vue")),
+  overview: defineAsyncComponent(() => import("./OverviewView.vue")),
+  products: defineAsyncComponent(() => import("./views/catalog/ProductsView.vue")),
+  orders: defineAsyncComponent(() => import("./views/settlement/OrdersView.vue")),
+  licenses: defineAsyncComponent(() => import("./views/accounts/LicensesView.vue")),
+  bindings: defineAsyncComponent(() => import("./views/accounts/BindingsView.vue")),
+  coupons: defineAsyncComponent(() => import("./views/catalog/CouponsView.vue")),
+  withdrawals: defineAsyncComponent(() => import("./views/settlement/WithdrawalsView.vue")),
+  accounts: defineAsyncComponent(() => import("./views/accounts/AccountsView.vue")),
+  settings: defineAsyncComponent(() => import("./settings/SettingsView.vue")),
+  audits: defineAsyncComponent(() => import("./views/ops/AuditsView.vue")),
+  entitlements: defineAsyncComponent(() => import("./views/catalog/EntitlementsView.vue")),
+  ledger: defineAsyncComponent(() => import("./views/settlement/LedgerView.vue")),
+  customers: defineAsyncComponent(() => import("./views/accounts/CustomersView.vue")),
+  diagnostics: defineAsyncComponent(() => import("./DiagnosticsView.vue")),
 };
 
 const loginEmail = ref("");
