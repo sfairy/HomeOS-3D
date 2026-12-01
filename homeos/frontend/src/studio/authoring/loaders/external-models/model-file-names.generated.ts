@@ -176,6 +176,7 @@ export const MODEL_FILE_STEMS: Readonly<Record<string, string>> = Object.freeze(
   'pillar-semicircle': '半圆柱',
   scooter: '踏板车',
   'smallcar-openings': '小汽车-开合件',
+  'spiral-stairs': '旋转楼梯',
   stairs: '楼梯',
   'steel-stairs': '钢楼梯',
   suv: '越野车',

@@ -12,6 +12,16 @@ FLOOR_FINISHES = frozenset({"theme", "wood", "tile"})
 #: 前端在 +5 以上会按基色剩余亮度压缩明度，后端只管范围，不复制压缩曲线。
 FLOOR_TONE_LIMIT = 20
 
+#: 色档挂载的风格。与前端 `FLOOR_TONE_STYLES` 逐项一致。
+#:
+#: 0.9.1 起色档是**分区级 × 主题级**的：同一块地面在三种风格下可以各存一档，
+#: 切换风格不会互相覆盖。旧文档里的楼层级 `floorFinishTones{wood,tile}` 仍然接受
+#: （见 :func:`_validate_tones`），由前端在读取时按 `toneKind` 展开。
+FLOOR_TONE_STYLES = ("default", "warm-wood", "natural-wood")
+
+#: 旧口径的两个色档键。只用于兼容读取，新写入一律走分区 `tones`。
+_LEGACY_TONE_KINDS = ("wood", "tile")
+
 #: 单层分区数 / 单环点数 / 单层洞口环数上限（与前端同口径，防外部注入撑爆载荷）。
 MAX_REGIONS = 128
 MAX_RING_POINTS = 512
@@ -28,6 +38,30 @@ def _invalid(reason: str) -> BusinessException:
 
 def _is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _valid_tone(value: Any) -> bool:
+    """色档必须是**整数**（`bool` 不算）且在 ±``FLOOR_TONE_LIMIT`` 内。
+
+    整数而不是浮点：档位是给用户点的离散刻度，接受 2.5 会让「同一档」在
+    不同写入方之间产生无意义的漂移（前端夹取时又会取整，等于悄悄改用户数据）。
+    """
+    if isinstance(value, bool) or not isinstance(value, int):
+        return False
+    return -FLOOR_TONE_LIMIT <= value <= FLOOR_TONE_LIMIT
+
+
+def _validate_region_tones(tones: object, floor_label: str, index: int) -> None:
+    """分区级色档：``{style: int}``，键必须落在 :data:`FLOOR_TONE_STYLES`。"""
+    if tones is None:
+        return
+    if not isinstance(tones, dict):
+        raise _invalid(f"{floor_label}第 {index + 1} 块地面分区的深浅格式无效。")
+    for style, value in tones.items():
+        if style not in FLOOR_TONE_STYLES:
+            raise _invalid(f"{floor_label}第 {index + 1} 块地面分区存在未知的主题色档：{style}。")
+        if not _valid_tone(value):
+            raise _invalid(f"{floor_label}的铺面深浅超出 ±{FLOOR_TONE_LIMIT}，且必须是整数。")
 
 
 def _valid_ring(ring: object) -> bool:
@@ -69,19 +103,29 @@ def _validate_region(region: object, index: int) -> None:
     for ring in holes:
         if not _valid_ring(ring):
             raise _invalid(f"第 {index + 1} 块地面分区有无效的洞口轮廓。")
+    _validate_region_tones(region.get("tones"), "", index)
 
 
 def _validate_tones(tones: object, floor_label: str) -> None:
+    """楼层级色档（旧口径，只读兼容）。
+
+    键不限定为 ``wood`` / ``tile``：外部写入方可能已经按主题存了三键。
+    这里只校验「值必须是 ±LIMIT 内的整数」，键的语义由前端换算。
+
+    与分区级 :func:`_valid_tone` 的唯一差别：这里**容忍整数值的浮点**
+    （旧写入方序列化过 `2.0`）。新写入的分区色档不接受浮点。
+    """
     if tones is None:
         return
     if not isinstance(tones, dict):
         raise _invalid(f"{floor_label}的铺面深浅格式无效。")
-    for key in ("wood", "tile"):
-        value = tones.get(key)
+    for _key, value in tones.items():
         if value is None:
             continue
-        if not _is_number(value) or not (-FLOOR_TONE_LIMIT <= value <= FLOOR_TONE_LIMIT):
-            raise _invalid(f"{floor_label}的铺面深浅超出 ±{FLOOR_TONE_LIMIT}。")
+        if isinstance(value, float) and value.is_integer():
+            value = int(value)
+        if not _valid_tone(value):
+            raise _invalid(f"{floor_label}的铺面深浅超出 ±{FLOOR_TONE_LIMIT}，且必须是整数。")
 
 
 def iter_floor_scenes(scene: object) -> list[tuple[dict, dict]]:
@@ -129,6 +173,37 @@ def _copy_with(floor: dict, key: str, value: Any) -> dict:
     return merged
 
 
+def _retain_region_tones(previous_regions: object, regions: list[Any]) -> tuple[list[Any], bool]:
+    """把「新写入省略了、但上一版同 id 分区有」的 ``tones`` 补回去。
+
+    与楼层级字段同一语义：**缺失才补，显式存在（含 ``{}``）尊重写入方**。
+    分区按 ``id`` 对齐；新分区不补。
+    """
+    if not isinstance(previous_regions, list):
+        return regions, False
+    previous = {
+        str(region.get("id")): region
+        for region in previous_regions
+        if isinstance(region, dict) and isinstance(region.get("id"), str)
+    }
+    if not previous:
+        return regions, False
+    changed = False
+    retained: list[Any] = []
+    for region in regions:
+        if not isinstance(region, dict) or "tones" in region:
+            retained.append(region)
+            continue
+        source = previous.get(str(region.get("id")))
+        tones = source.get("tones") if source is not None else None
+        if not isinstance(tones, dict) or not tones:
+            retained.append(region)
+            continue
+        retained.append({**region, "tones": tones})
+        changed = True
+    return retained, changed
+
+
 def retain_omitted_floor_finishes(previous_scene: object, scene: dict) -> dict:
     """把「新写入省略了、但上一版有」的分区 / 色档补回去。
 
@@ -156,7 +231,15 @@ def retain_omitted_floor_finishes(previous_scene: object, scene: dict) -> dict:
             retained.append(floor)
             continue
         merged = floor
-        if "floorRegions" not in merged and "floorRegions" in source:
+        if "floorRegions" in merged:
+            # 分区本身显式存在：只补「同一分区缺 tones」的情况（见 `_retain_region_tones`）。
+            regions = merged.get("floorRegions")
+            if isinstance(regions, list):
+                retained_regions, regions_changed = _retain_region_tones(source.get("floorRegions"), regions)
+                if regions_changed:
+                    merged = _copy_with(merged, "floorRegions", retained_regions)
+                    changed = True
+        elif "floorRegions" in source:
             merged = _copy_with(merged, "floorRegions", source.get("floorRegions"))
             changed = True
         if "floorFinishTones" not in merged and "floorFinishTones" in source:
@@ -173,6 +256,7 @@ def retain_omitted_floor_finishes(previous_scene: object, scene: dict) -> dict:
 __all__ = [
     "FLOOR_FINISHES",
     "FLOOR_TONE_LIMIT",
+    "FLOOR_TONE_STYLES",
     "iter_floor_scenes",
     "retain_omitted_floor_finishes",
     "validate_floor_regions",

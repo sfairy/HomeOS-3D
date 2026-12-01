@@ -232,6 +232,17 @@ export const FLOOR_FINISHES = Object.freeze(['theme', 'wood', 'tile'] as const)
 export type FloorFinish = (typeof FLOOR_FINISHES)[number]
 
 /**
+ * 色档挂载的主题。与后端 `FLOOR_TONE_STYLES` 逐项一致。
+ *
+ * 0.9.1 起色档是**分区级 × 主题级**：同一块地面在三种风格下各存一档，
+ * 切换风格不会互相覆盖（旧口径是楼层级 `{wood,tile}`，两种铺面各一档）。
+ * `default` 是「默认风格」，`warm-wood` / `natural-wood` 是另外两套主题。
+ */
+export const FLOOR_TONE_STYLES = Object.freeze(['default', 'warm-wood', 'natural-wood'] as const)
+
+export type FloorToneStyle = (typeof FLOOR_TONE_STYLES)[number]
+
+/**
  * 色档上下限（`-20..20`，0 为「默认」）。
  *
  * 从 ±5 扩到 ±20：+5 以内仍是线性明度（`FLOOR_TONE_STEP` 一档 6%），
@@ -257,10 +268,19 @@ export type FloorRegion = {
   outline: FloorPoint[]
   /** 洞口环；空数组表示没有洞。 */
   holes: FloorPoint[][]
+  /**
+   * 分区级色档（0.9.1 口径）：每种主题一个档位，缺省 0。
+   *
+   * 只写「用户真正调过」的键：`0` 与缺省等价，写满三键只会把文档撑大。
+   */
+  tones?: Partial<Record<FloorToneStyle, number>>
 }
 
-/** 单层色档：`wood` / `tile` 各一个，缺省 0。 */
+/** 单层色档：旧口径（`wood` / `tile` 各一个），只用于读取老文档。 */
 export type FloorTone = Record<FloorToneKind, number>
+
+/** 一块分区的完整三主题色档（读取时补齐缺省 0，不落盘）。 */
+export type FloorRegionTones = Record<FloorToneStyle, number>
 
 /** 单区块允许的最大点数（防外部注入撑爆载荷）。 */
 const MAX_RING_POINTS = 512
@@ -354,7 +374,15 @@ function normalizeRegion(rawRegion: unknown, seen: ReadonlySet<string>): FloorRe
   if (!REGION_ID.test(id) || seen.has(id)) return null
   const outline = normalizeFloorRing(source.outline)
   if (!outline) return null
-  return { id, finish: normalizeFinish(source.finish), outline, holes: normalizeHoles(source.holes) }
+  const region: FloorRegion = {
+    id,
+    finish: normalizeFinish(source.finish),
+    outline,
+    holes: normalizeHoles(source.holes),
+  }
+  const tones = normalizeRegionTones(source.tones)
+  if (hasNonZeroTone(tones)) region.tones = compactRegionTones(tones)
+  return region
 }
 
 /**
@@ -381,6 +409,58 @@ export function normalizeFloorTones(rawTones: unknown): FloorTone {
   const pick = (value: unknown): number =>
     clampNumber(Math.round(finiteNumber(value, 0)), -FLOOR_TONE_LIMIT, FLOOR_TONE_LIMIT)
   return { wood: pick(source.wood), tile: pick(source.tile) }
+}
+
+/**
+ * 分区级色档净化：三主题各一档，缺省 0。
+ *
+ * 与旧口径的关键差别：这里**不按铺面类型分档**，一块分区在每种主题下各有一个值。
+ * 非法值（非数、越界、非整数）一律夹取到合法区间，不抛错 —— 与分区几何的处理一致：
+ * 坏草稿宁可降级，也不能让整层打不开。
+ */
+export function normalizeRegionTones(rawTones: unknown): FloorRegionTones {
+  const source = (rawTones && typeof rawTones === 'object' ? rawTones : {}) as Partial<FloorRegionTones>
+  const pick = (style: FloorToneStyle): number =>
+    clampNumber(Math.round(finiteNumber(source[style], 0)), -FLOOR_TONE_LIMIT, FLOOR_TONE_LIMIT)
+  return { default: pick('default'), 'warm-wood': pick('warm-wood'), 'natural-wood': pick('natural-wood') }
+}
+
+/** 是否有任一主题被调过（判断要不要落盘 `tones`）。 */
+export function hasNonZeroTone(tones: FloorRegionTones): boolean {
+  return FLOOR_TONE_STYLES.some((style) => tones[style] !== 0)
+}
+
+/**
+ * 落盘用的紧凑形态：只保留非 0 的键。
+ *
+ * `0` 与「没有这个键」在读取侧等价，写满三键只会让每份文档多出两倍的无用字段。
+ */
+export function compactRegionTones(tones: FloorRegionTones): Partial<Record<FloorToneStyle, number>> {
+  const compact: Partial<Record<FloorToneStyle, number>> = {}
+  for (const style of FLOOR_TONE_STYLES) {
+    const value = clampFloorTone(tones[style])
+    if (value !== 0) compact[style] = value
+  }
+  return compact
+}
+
+/**
+ * 一块分区在某主题下实际生效的色档。
+ *
+ * 读取顺序（0.9.1 的兼容口径）：
+ * 1. 分区自己的 `tones[style]`（新口径）；
+ * 2. 旧文档的楼层级 `floorFinishTones[toneKind]`（`theme` 铺面按风格落的那个档）；
+ * 3. 0。
+ */
+export function regionToneForStyle(
+  region: Pick<FloorRegion, 'tones' | 'finish'>,
+  style: string,
+  legacyTones: Partial<Record<FloorToneKind, number>> = {},
+): number {
+  const own = region.tones?.[(style as FloorToneStyle) || 'default']
+  if (typeof own === 'number' && Number.isFinite(own)) return clampFloorTone(own)
+  if (!floorFinishSupportsTone(region.finish)) return 0
+  return clampFloorTone(legacyTones[floorFinishToneKind(region.finish, style)] ?? 0)
 }
 
 /**
@@ -417,9 +497,11 @@ export function selectFloorRegion(regions: readonly FloorRegion[], point: FloorP
   return null
 }
 
-/** 两个色档是否等价（保存前用于跳过无变化的写入）。 */
-export function sameFloorTones(left: FloorTone, right: FloorTone): boolean {
-  return left.wood === right.wood && left.tile === right.tile
+/** 两套色档是否等价（保存前用于跳过无变化的写入）。 */
+export function sameFloorTones(left: unknown, right: unknown): boolean {
+  const a = normalizeRegionTones(left)
+  const b = normalizeRegionTones(right)
+  return FLOOR_TONE_STYLES.every((style) => a[style] === b[style])
 }
 
 /**
@@ -438,17 +520,33 @@ export function floorFinishLayers(finish: FloorFinish): Array<{ key: string; fin
 }
 
 /**
- * 保存后「哪些铺面色档变了」（`savedFloorToneChanges`）。
+ * 保存后「哪些分区/主题的色档变了」（`savedFloorToneChanges`）。
  *
- * 返回变化的分区 key（`wood` / `tile`），空数组表示没变。用途：只重建受影响的分区板，
- * 而不是整层地面 —— 与 `savedLightRangesOnlyChanged` 是同一类优化。
+ * 返回形如 `regionId@style` 的键，空数组表示没变。用途：只重建受影响的
+ * 分区板，而不是整层地面 —— 与 `savedLightRangesOnlyChanged` 是同一类优化。
+ *
+ * 旧口径（楼层级 `{wood,tile}`）会折成 `*@style` 返回，让调用方照旧能触发重建。
  */
 export function savedFloorToneChanges(previous: unknown, next: unknown): string[] {
-  const before = normalizeFloorTones(previous)
-  const after = normalizeFloorTones(next)
-  return (Object.keys(after) as string[]).filter(
-    (key) => before[key as keyof typeof before] !== after[key as keyof typeof after],
-  )
+  const changed: string[] = []
+  const before = new Map<string, number>()
+  const after = new Map<string, number>()
+  for (const record of [previous, next]) {
+    const target = record === previous ? before : after
+    const floor = (record && typeof record === 'object' ? record : {}) as FloorRenderRecord
+    for (const region of normalizeFloorRegions(floor.floorRegions)) {
+      const tones = normalizeRegionTones(region.tones)
+      for (const style of FLOOR_TONE_STYLES) target.set(`${region.id}@${style}`, tones[style])
+    }
+    const legacy = normalizeFloorTones(floor.floorFinishTones)
+    for (const kind of Object.keys(legacy) as FloorToneKind[]) {
+      target.set(`*@${kind}`, legacy[kind])
+    }
+  }
+  for (const key of new Set([...before.keys(), ...after.keys()])) {
+    if ((before.get(key) ?? 0) !== (after.get(key) ?? 0)) changed.push(key)
+  }
+  return changed
 }
 
 /** 一个分区最终要画的板。 */
@@ -474,9 +572,10 @@ export function resolveFloorRegionPlates(
 ): FloorRegionPlate[] | null {
   const regions = normalizeFloorRegions(floorRecord?.floorRegions)
   if (regions.length === 0) return null
-  const tones = normalizeFloorTones(floorRecord?.floorFinishTones)
+  // 旧文档只有楼层级色档：读出来当兜底，新文档的分区自己有 `tones` 时优先用它。
+  const legacyTones = normalizeFloorTones(floorRecord?.floorFinishTones)
   return regions.map((region) => {
-    const tone = floorToneForFinish(tones, region.finish, sceneStyle)
+    const tone = regionToneForStyle(region, sceneStyle, legacyTones)
     return {
       outline: region.outline,
       holes: region.holes,

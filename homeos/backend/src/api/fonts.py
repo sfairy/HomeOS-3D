@@ -30,6 +30,7 @@ from ..panel.asset_refs import document_asset_ids, saved_project_documents
 from ..platform.core.fonts import FONT_TYPES, MAX_FONT_BYTES
 from ..platform.core.http.asset_paths import get_fonts_dir
 from ..platform.core.http.frontend_static import FONTS_MOUNT_PREFIX
+from ..platform.core.http.upload_stream import spool_upload
 from ..platform.core.runtime.async_work import durable_work
 
 logger = logging.getLogger("homeos.api.fonts")
@@ -37,6 +38,16 @@ logger = logging.getLogger("homeos.api.fonts")
 router = APIRouter(prefix="/fonts")
 
 _IMMUTABLE_CACHE = "private, max-age=31536000, immutable"
+
+
+def _font_staging_path(_filename: str) -> Path:
+    """上传暂存路径：放字体目录下的临时区，``FontStore.save`` 之前就会被删掉。
+
+    不用 ``tempfile``（会落到 ``/tmp``，可能与数据卷不在同一分区：跨设备 rename
+    会退化成拷贝，32 MB 字体多一次全量 IO）。
+    """
+    staging_dir = get_fonts_dir() / ".staging"
+    return staging_dir / f"upload-{Path(_filename).suffix.lower() or '.bin'}"
 
 
 def _builtin_fonts() -> list[dict[str, Any]]:
@@ -97,11 +108,17 @@ async def upload_font(request: Request, _user: LicensedUser) -> dict:
         raise HTTPException(status_code=422, detail="字体文件名无效。") from error
     if not _valid_upload_name(filename) or Path(filename).suffix.lower() not in FONT_TYPES:
         raise HTTPException(status_code=422, detail="字体文件名无效。")
-    data = bytearray()
-    async for chunk in request.stream():
-        data.extend(chunk)
-        if len(data) > MAX_FONT_BYTES:
-            raise HTTPException(status_code=413, detail="字体文件最大为 32 MB。")
+    # 32 MB 字体不再整个读进内存：流式落到临时名，超限/断流自动清理。
+    # `FontStore.save` 仍然收 bytes（它要做字形校验），所以这里读回落盘结果 ——
+    # 差别是「先落盘再读」把峰值内存从「并发数 × 32 MB」压回单份文件。
+    spooled = await spool_upload(
+        request,
+        _font_staging_path(filename),
+        limit=MAX_FONT_BYTES,
+        empty_detail="请选择需要上传的字体文件。",
+    )
+    data = spooled.path.read_bytes()
+    spooled.path.unlink(missing_ok=True)
     catalog = request.app.state.asset_catalog
 
     def save() -> dict:

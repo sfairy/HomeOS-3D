@@ -65,6 +65,7 @@ from ..platform.core.http.asset_paths import (
     user_asset_file,
 )
 from ..platform.core.http.display_images import parse_display_request, supports_display_derivative
+from ..platform.core.http.upload_stream import spool_upload
 from ..platform.core.runtime.async_work import durable_work
 from ..platform.core.runtime.atomic_write import (
     PRIVATE_DIR_MODE,
@@ -847,20 +848,9 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
     ensure_private_dir(directory)
     path = directory / filename
     try:
-        has_content = False
-        written = 0
-        with path.open('xb') as descriptor:
-            async for chunk in request.stream():
-                if not chunk:
-                    continue
-                has_content = True
-                written += len(chunk)
-                if written > MAX_UPLOAD_BYTES:
-                    raise HTTPException(status_code = 413, detail = '图片文件过大，请压缩后再上传。')
-                descriptor.write(chunk)
-            descriptor.flush()
-        if not has_content:
-            raise HTTPException(status_code = 422, detail = '请选择需要上传的图片。')
+        # 流式落盘统一走 `spool_upload`：边收边写、超限/断流自动清理、
+        # 同目录 rename 落位，不会让读者看到半个文件。
+        await spool_upload(request, path, limit=MAX_UPLOAD_BYTES, empty_detail='请选择需要上传的图片。')
         try:
             # Pillow/HEIF 解码放到线程池，避免阻塞事件循环；用 durable_work 而不是
             # to_thread：客户端断开时线程仍在写这个目录，直接放弃等待会留下半写素材。
@@ -870,11 +860,8 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
         path = _finalize_normalized_upload(path, suffix)
         restrict_private_file(path)
     except Exception:
-        if path.exists():
-            path.unlink()
-        png_fallback = directory / (Path(filename).stem + '.png')
-        if png_fallback.exists():
-            png_fallback.unlink()
+        for leftover in directory.glob('*'):
+            leftover.unlink(missing_ok=True)
         directory.rmdir()
         raise
     return request.app.state.asset_catalog.register_user(asset_id, path, dimensions)

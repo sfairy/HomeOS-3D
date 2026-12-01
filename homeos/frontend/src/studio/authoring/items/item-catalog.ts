@@ -562,6 +562,14 @@ export const furnitureCatalog = {
     height: 2.59010673,
     color: '#8b95a6',
   },
+  'spiral-stairs': {
+    name: '旋转楼梯',
+    glyph: '↻',
+    width: 2,
+    depth: 2,
+    height: 3.72,
+    color: '#8b95a6',
+  },
   chair: {
     name: '椅子',
     glyph: '◇',
@@ -2192,7 +2200,7 @@ export const applianceItemTypeSet = new Set([
 
 export const lampItemTypeSet = new Set(['downlight', 'ceilinglight', 'striplight'])
 
-export const stairItemTypeSet = new Set(['stairs', 'steelstairs', 'glassstairs', 'floatingstairs'])
+export const stairItemTypeSet = new Set(['stairs', 'steelstairs', 'glassstairs', 'floatingstairs', 'spiral-stairs'])
 
 export const openStairTypeSet = new Set(['steelstairs', 'glassstairs', 'floatingstairs'])
 

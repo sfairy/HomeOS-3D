@@ -876,12 +876,33 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           passive: true,
         })
       document.addEventListener('visibilitychange', handlePageVisibility)
+      // 手机 PWA 旋转：iOS 在旋转瞬间会把 `innerHeight` 换掉而元素尺寸晚一拍才更新，
+      // ResizeObserver 因此只收到一次「中间态」尺寸，画布按旧比例拉伸后就再没有人纠正 ——
+      // 表现是「旋转后 3D 画面停住 / 比例不对」。这里在旋转事件后连等两帧再算尺寸与取景，
+      // 第二帧拿到的是最终布局；同时强制重绘一次，避免 rAF 在后台被节流后停在旧帧。
+      let viewportTurnFrame = 0
+      const handleViewportTurn = () => {
+        cancelAnimationFrame(viewportTurnFrame)
+        viewportTurnFrame = requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            viewportTurnFrame = 0
+            resizeStudioRenderer()
+            lastStatsPublishMs = performance.now()
+            renderStudioFrame()
+          }),
+        )
+      }
+      window.addEventListener('orientationchange', handleViewportTurn)
+      screen.orientation?.addEventListener?.('change', handleViewportTurn)
       disposeRendererEvents = () => {
         if (rendererEventsDisposed) return
         rendererEventsDisposed = true
         // 先摘本实例登记过的 pagehide（含它自己）：否则闭包把 appCtx / deps 钉住。
         removePageHideListeners()
         ev2()
+        cancelAnimationFrame(viewportTurnFrame)
+        window.removeEventListener('orientationchange', handleViewportTurn)
+        screen.orientation?.removeEventListener?.('change', handleViewportTurn)
         document.removeEventListener('visibilitychange', handlePageVisibility)
         rendererDomElement.removeEventListener('hb-i3d-parent-visibility', handleParentVisibility)
         for (const removeEventName of [

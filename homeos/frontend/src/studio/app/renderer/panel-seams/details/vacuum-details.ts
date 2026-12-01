@@ -161,11 +161,19 @@ export function showVacuumDetails(
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '_')
         .replace(/^_|_$/g, ''),
-    fanSpeedLabels = {
+    // 清洁模式：前四键是「机器人形态」的老值，后五键是石头机型 0.9.1 才补齐的
+    // `cleaning_mode` 选项（vacuum / vac_and_mop / mop / smart_mode / custom）。
+    // 两套并存：不同机型上报的词表不一样，缺哪套就回落成原始值。
+    cleaningModeLabels = {
       sweeping: '扫地',
       mopping: '拖地',
       sweeping_and_mopping: '扫拖同步',
       mopping_after_sweeping: '先扫后拖',
+      vacuum: '仅吸尘',
+      vac_and_mop: '吸尘和拖地',
+      mop: '仅拖地',
+      smart_mode: '智能清洁',
+      custom: '自定义',
     },
     suctionLevelLabels = {
       silent: '静音',
@@ -173,6 +181,14 @@ export function showVacuumDetails(
       standard: '标准',
       strong: '强力',
       turbo: '超强',
+      // 石头机型吸力档（0.9.1）：`balanced/max/max_plus` 是三档，`smart_mode`
+      // 是「智能计划」而不是「智能清洁」—— 两个表里同名词的中文不同，别合并。
+      balanced: '均衡',
+      max: '最大',
+      max_plus: '超速',
+      off: '关闭',
+      smart_mode: '智能计划',
+      custom: '自定义',
     },
     createVacuumOption = ({
       label: optionLabelText,
@@ -292,7 +308,7 @@ export function showVacuumDetails(
   modeOptionSync = createVacuumOption({
     label: '清洁模式',
     detail: hasCleaningModeEntity ? '选择本次任务方式' : '当前设备未提供模式切换实体',
-    labels: fanSpeedLabels,
+    labels: cleaningModeLabels,
     onSelect: async (selectedModeValue: any) => {
       const confirmedCleaningMode = cleaningModeStateValue
       if (

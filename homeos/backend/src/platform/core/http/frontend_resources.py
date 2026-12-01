@@ -20,7 +20,11 @@ import json
 import logging
 import re
 from pathlib import Path
+from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from .revision_cache import RevisionCache, frontend_revision_cache
+from ..fs.file_versions import file_identity
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +36,9 @@ _REVISION_PATTERN = re.compile(r"[0-9a-f]{16}")
 
 #: ``(绝对路径, mtime_ns, size) -> revision``。
 #: 重建产物会换 mtime 与 size，键自然失效；不需要额外的失效信号。
-_revision_cache: dict[tuple[str, int, int], str] = {}
+#: 0.9.1 起共用 `revision_cache` 的有界 LRU：0.9.0 这里是个不设上限的 dict，
+#: 长期运行会随产物轮换只涨不落（同一个进程跑多次热更新时尤其明显）。
+_revision_cache: RevisionCache[Any, str] = frontend_revision_cache
 
 
 def read_resource_revision(frontend_dir: Path) -> str:
@@ -46,7 +52,8 @@ def read_resource_revision(frontend_dir: Path) -> str:
     """
     manifest_path = Path(frontend_dir) / RESOURCE_VERSION_FILE
     stat = manifest_path.stat()
-    cache_key = (str(manifest_path), stat.st_mtime_ns, stat.st_size)
+    cache_key = file_identity(stat)
+    cache_key = (str(manifest_path), cache_key[2], cache_key[3])
     cached = _revision_cache.get(cache_key)
     if cached is not None:
         return cached
@@ -54,8 +61,7 @@ def read_resource_revision(frontend_dir: Path) -> str:
     revision = payload["revision"]
     if not isinstance(revision, str) or not _REVISION_PATTERN.fullmatch(revision):
         raise ValueError("Invalid frontend resource revision")
-    _revision_cache[cache_key] = revision
-    return revision
+    return _revision_cache.put(cache_key, revision)
 
 
 def frontend_resource_url(frontend_dir: Path, url: str) -> str:

@@ -110,6 +110,13 @@ MODULES: tuple[str, ...] = (
     "settings_lock_selftest",
     "state_divergence_selftest",
     "safety_regressions_selftest",
+    "floor_tone_by_style_selftest",
+    "spiral_stairs_registry_selftest",
+    "upload_stream_selftest",
+    "backup_restore_state_selftest",
+    "baked_surface_program_selftest",
+    "font_glyph_coverage_selftest",
+    "region_highlight_shoulder_selftest",
 )
 
 

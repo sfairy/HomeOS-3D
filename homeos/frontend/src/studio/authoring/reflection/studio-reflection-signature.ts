@@ -114,8 +114,11 @@ export function createReflectionSignature(three: any) {
     const programCacheKey = material.customProgramCacheKey(),
       normalizedProgramCacheKey = programCacheKey
         .replace(/\|hb-environment-saturation-v8:(?:ordinary|wall-top)/g, '')
+        // 版本段用 `v\d+` 通配：烘焙令牌的 slug 会随版本变（v17-sloped-duvet →
+        // v29-compact-lookup-…）。写死某一版的字面量会让「升版」直接变成
+        // 「所有材质都被判为自定义 → 反射整体关闭」，且现场看不出根因。
         .replace(
-          /\|plan2-baked-surface-v17-sloped-duvet\|[01]\|[01]\|[01]\|[01]\|[01]\|(?:floor|wall|furniture)\|\d+\|[01]\|(?:true|false)$/,
+          /\|plan2-baked-surface-v\d+-[a-z0-9-]+\|[01]\|[01]\|[01]\|[01]\|[01]\|(?:floor|wall|furniture)\|\d+\|[01]\|(?:true|false)$/,
           '',
         )
     if (

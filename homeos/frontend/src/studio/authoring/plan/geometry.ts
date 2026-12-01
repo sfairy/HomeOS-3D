@@ -709,8 +709,32 @@ export const traceFilledPolygonLoops = validatedUnionPolygonLoops
  * 消费方仍从 `./geometry` 导入（那里 `export *` 转发），调用点无需改动。
  */
 
+/**
+ * 亮度响应顶端的软膝位置：85% 以下逐字线性（平方曲线不动），越往上越压。
+ *
+ * 为什么需要：亮度滑块上限就是 100%，而 100% 恰好等于「渲染白点」——
+ * 灯本身打满 1.0，再叠加基底照明（主光 2.05 + 半球 0.58 + 环境 0.16）与曝光 1.05，
+ * 合计越过 1.0 就被 `NeutralToneMapping` 截成平白，光斑内部失去层次。
+ * 顶端压出 5–8% 的余量，灯「亮」的观感保留，但不再打满白点。
+ */
+const BRIGHTNESS_KNEE = 0.85
+
+/**
+ * 顶端软膝：与区域光的 `plan2HighlightShoulder` 同一族（斜率连续、单调、有上界 1）。
+ *
+ * 只在 `> BRIGHTNESS_KNEE` 生效，因此 0–85% 的所有档位**逐字不变**，
+ * 画质调优不会动到用户已经调好的中低亮度。
+ */
+export function brightnessTopKnee(normalizedBrightness: number) {
+  if (normalizedBrightness <= BRIGHTNESS_KNEE) return normalizedBrightness
+  const room = Math.max(1 - BRIGHTNESS_KNEE, 1e-6),
+    over = Math.min(normalizedBrightness, 1) - BRIGHTNESS_KNEE
+  return BRIGHTNESS_KNEE + (room * over) / (over + room)
+}
+
 export function spotLightBrightnessResponse(lightType = 'downlight', rawBrightness = 0) {
-  const normalizedBrightness = clamp(Number(rawBrightness) || 0, 0, 1),
+  // 先压顶端再平方：平方会把 100% 精确送到 1.0，而压过之后是 0.918（约 -8%）。
+  const normalizedBrightness = brightnessTopKnee(clamp(Number(rawBrightness) || 0, 0, 1)),
     squaredBrightness = normalizedBrightness * normalizedBrightness
   if (lightType !== 'ceilinglight' || normalizedBrightness <= 0 || normalizedBrightness >= 0.35)
     return squaredBrightness

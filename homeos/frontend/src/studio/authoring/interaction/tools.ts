@@ -76,10 +76,18 @@ import {
   type FloorPoint,
   type FloorRegion,
   type FloorToneKind,
+  type FloorToneStyle,
   clampFloorTone,
-  floorToneKind,
+  compactRegionTones,
+  hasNonZeroTone,
+  normalizeRegionTones,
+  regionToneForStyle,
 } from '../plan/studio-floor'
-import { floorRegionInspectorView, paintFloorRegionInspector } from '../plan/floor-region-inspector'
+import {
+  floorRegionInspectorView,
+  normalizedToneStyle,
+  paintFloorRegionInspector,
+} from '../plan/floor-region-inspector'
 import { pointInPolygon, polygonArea, subtractPolygonLoops } from '../plan/geometry'
 
 /**
@@ -1449,8 +1457,12 @@ function applySplit(
  地面分区的「铺面 / 深浅」落盘
 
  与切分同一条提交链：`pushUndoEntry → 改楼层记录 → markDocumentDirty`。
- 色档是**层级**的（同层同 `toneKind` 共用一个档位），所以它写在楼层的
- `floorFinishTones` 上，而不是挂到分区上 —— 面板上「本层同类铺面一起调整」就是这条。
+色档是**分区 × 主题**的（0.9.1 口径）：同一块地面在「默认风格 / 暖阳原木 /
+自然木语」下各存一档，切换风格不会互相覆盖。所以它写在分区的 `tones` 上，
+面板文案也从「本层同类铺面一起调整」改成「深浅仅作用于当前所选区域」。
+
+旧文档的楼层级 `floorFinishTones{wood,tile}` 仍然读（见 `regionToneForStyle`），
+但新写入一律走分区字段。
  -------------------------------------------------------------------------
  */
 
@@ -1517,24 +1529,38 @@ export function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, fin
 }
 
 /**
- * 设置本层某色档（`wood` / `tile`），范围夹到 ±20。
+ * 设置**选中分区**在当前主题下的色档，范围夹到 ±20。
  *
- * `0` 会**删键**而不是写 0：文档越小越好，且 `normalizeFloorTones` 缺省就是 0。
+ * `0` 会从 `tones` 里删掉该主题键：`0` 与缺省等价，写满三键会把文档撑大
+ * （与 `normalizeRegionTones` 的读取口径一致）。
  */
-export function commitFloorRegionTone(host: FloorRegionCommitHost, toneKind: FloorToneKind, tone: number): boolean {
+export function commitFloorRegionTone(host: FloorRegionCommitHost, style: FloorToneStyle, tone: number): boolean {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
   if (!activeFloor) {
     host.notify('没有找到当前楼层，无法调整铺面深浅。', 'warning')
     return false
   }
-  const nextTone = clampFloorTone(tone),
-    currentTone = clampFloorTone(activeFloor.floorFinishTones?.[toneKind] ?? 0)
-  if (currentTone === nextTone) return false
+  const selection = state.selection
+  // 未落盘的房间没有 `tones` 可写：深浅只作用在已经选了木地板/瓷砖的分区上
+  // （铺面是 `theme` 时深浅由场景风格决定，本来也不允许调）。
+  const storedRegion = selection?.recordId
+    ? activeFloor.floorRegions?.find((region) => region.id === selection.recordId)
+    : undefined
+  if (!storedRegion) {
+    host.notify('请先为该区域选择木地板或瓷砖，再调整深浅。', 'warning')
+    return false
+  }
+  if (storedRegion.finish !== 'wood' && storedRegion.finish !== 'tile') {
+    host.notify('跟随主题的铺面不支持单独调深浅。', 'warning')
+    return false
+  }
+  const nextTones = normalizeRegionTones(storedRegion.tones),
+    nextTone = clampFloorTone(tone)
+  if (nextTones[style] === nextTone) return false
   host.pushUndoEntry()
-  const nextTones = { ...(activeFloor.floorFinishTones || {}) }
-  if (nextTone === 0) delete nextTones[toneKind]
-  else nextTones[toneKind] = nextTone
-  activeFloor.floorFinishTones = nextTones
+  nextTones[style] = nextTone
+  if (hasNonZeroTone(nextTones)) storedRegion.tones = compactRegionTones(nextTones)
+  else delete storedRegion.tones
   host.markDocumentDirty()
   return true
 }
@@ -1592,12 +1618,16 @@ export function currentFloorRegionInspectorView(
   host: FloorRegionCommitHost & { sceneStyle: () => string },
 ): ReturnType<typeof floorRegionInspectorView> {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId),
-    region = selectedFloorRegionOf(host)
+    region = selectedFloorRegionOf(host),
+    sceneStyle = host.sceneStyle(),
+    // 色档是分区 × 主题的：面板显示的是「这块地在当前主题下的档位」，
+    // 旧文档没有分区 `tones` 时由 `regionToneForStyle` 回落到楼层级色档。
+    tone = region ? regionToneForStyle(region, sceneStyle, activeFloor?.floorFinishTones ?? {}) : 0
   return floorRegionInspectorView(
     // 未落盘的房间没有 record 可删：此时「移除分区」应禁用（删它等于删空气）。
     region ? { finish: region.finish, canRemove: !!state.selection?.recordId } : null,
-    activeFloor?.floorFinishTones ?? {},
-    host.sceneStyle(),
+    tone,
+    sceneStyle,
   )
 }
 
@@ -1630,7 +1660,7 @@ export function bindFloorRegionInspector(host: FloorRegionInspectorHost): () => 
       return
     }
     if (clickTarget.closest('[data-floor-tone-reset]')) {
-      commitAndRefresh(() => commitFloorRegionTone(host, currentFloorRegionToneKind(host), 0))()
+      commitAndRefresh(() => commitFloorRegionTone(host, currentFloorRegionToneStyle(host), 0))()
       return
     }
     if (clickTarget.closest('[data-floor-region-remove]')) {
@@ -1662,7 +1692,7 @@ export function bindFloorRegionInspector(host: FloorRegionInspectorHost): () => 
       refreshFloorRegionInspector(host)
       return
     }
-    commitAndRefresh(() => commitFloorRegionTone(host, currentFloorRegionToneKind(host), parsedTone))()
+    commitAndRefresh(() => commitFloorRegionTone(host, currentFloorRegionToneStyle(host), parsedTone))()
   }
 
   const handleChange = (changeEvent: Event) => {
@@ -1695,8 +1725,7 @@ export function bindFloorRegionInspector(host: FloorRegionInspectorHost): () => 
   }
 }
 
-/** 当前深浅该写哪个色档键（跟随选中分区的铺面）。 */
-function currentFloorRegionToneKind(host: FloorRegionCommitHost): FloorToneKind {
-  const selectedRegion = selectedFloorRegionOf(host)
-  return floorToneKind(selectedRegion?.finish ?? 'wood')
+/** 当前深浅该写到哪个主题键（跟随场景风格，未知风格按 `default`）。 */
+function currentFloorRegionToneStyle(host: FloorRegionInspectorHost): FloorToneStyle {
+  return normalizedToneStyle(host.sceneStyle())
 }

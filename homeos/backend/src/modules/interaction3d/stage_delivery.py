@@ -20,6 +20,7 @@ import orjson
 from fastapi import HTTPException, Request, Response
 from fastapi.responses import FileResponse
 
+from . import scene_cache as _scene_cache
 from ...config import Settings
 from ...platform.core.http.frontend_resources import frontend_resource_url
 from ...platform.core.http.precompressed_static import fresh_sidecar
@@ -37,18 +38,12 @@ SAVE_PENDING_DETAIL = "户型保存尚未完成，稍后自动重试。"
 
 
 def scene_cache_scope(light_scope: str, viewer, project_id: str) -> str:
-    """浏览器侧场景/几何准备缓存的作用域。
+    """浏览器侧场景/几何准备缓存的作用域（实现在 `scene_cache`，这里保留入口名）。
 
-    有 HA 连接时与灯光历史作用域相同（缓存键不变）；HA 未连接时灯光历史作用域为空，
-    但几何准备与 HA 无关，按「用户 + 项目」退回一个稳定值，避免每次打开都整场景冷构建。
+    之所以留下这个转发而不是直接改调用方：`api.py` 与模板场景模块都按
+    ``stage_delivery.scene_cache_scope`` 引用，改签名会让它们一起红。
     """
-    if light_scope:
-        return light_scope
-    principal = viewer.user
-    if not project_id or principal is None or not principal.id:
-        return ""
-    identity = ["i3d-scene-cache-v1", "user", principal.id, project_id]
-    return hashlib.sha256(json.dumps(identity, separators=(",", ":")).encode("utf-8")).hexdigest()
+    return _scene_cache.scene_cache_scope(light_scope, viewer, project_id)
 
 
 def inject_background_urls(scene: dict, scene_id: str, project_id: str) -> None:

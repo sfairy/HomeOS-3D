@@ -1586,7 +1586,31 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                       Math.PI * 2,
                                     ),
                                     planCanvasRenderer.stroke()
-                                else {
+                                else if (planItem.type === 'spiral-stairs') {
+                                  // 旋转楼梯俯视是圆：外接椭圆 + 四道放射线下分踏步，
+                                  // 与「直跑楼梯横线 + 上行箭头」区分开，避免平面图上看混。
+                                  planCanvasRenderer.beginPath(),
+                                    planCanvasRenderer.ellipse(
+                                      0,
+                                      0,
+                                      itemPixelWidth / 2,
+                                      itemPixelDepth / 2,
+                                      0,
+                                      0,
+                                      Math.PI * 2,
+                                    ),
+                                    planCanvasRenderer.stroke()
+                                  for (let spokeIndex = 0; spokeIndex < 4; spokeIndex += 1) {
+                                    const spokeAngle = (Math.PI / 2) * spokeIndex + Math.PI / 4
+                                    planCanvasRenderer.beginPath(),
+                                      planCanvasRenderer.moveTo(0, 0),
+                                      planCanvasRenderer.lineTo(
+                                        Math.cos(spokeAngle) * (itemPixelWidth / 2),
+                                        Math.sin(spokeAngle) * (itemPixelDepth / 2),
+                                      ),
+                                      planCanvasRenderer.stroke()
+                                  }
+                                } else {
                                   if (stairItemTypeSet.has(planItem.type)) {
                                     for (let stripeIndex = 1; stripeIndex < 10; stripeIndex += 1) {
                                       const stripeY = -itemPixelDepth / 2 + (itemPixelDepth * stripeIndex) / 10

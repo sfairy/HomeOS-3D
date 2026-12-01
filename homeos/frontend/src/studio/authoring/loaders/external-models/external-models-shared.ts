@@ -395,6 +395,18 @@ export const EXTERNAL_ITEM_MODELS = Object.freeze({
     scaleBasis: [0.97254264, 2.59010673, 2.2483418],
     preserveOrigin: true,
   },
+  // 旋转楼梯（0.9.1）：原模型以自身轴心为原点建模，`preserveOrigin` 必须开，
+  // 否则落位时会按包围盒底部中心重新定基，踏步与扶手会绕着外接圆偏半格。
+  'spiral-stairs': {
+    url: withModelAssetCacheKey(modelAssetUrl('spiral-stairs', 'lite'), MODEL_ASSET_CACHE_KEYS.modelOptimization),
+    fallbackUrl: withModelAssetCacheKey(
+      modelAssetUrl('spiral-stairs', 'full'),
+      MODEL_ASSET_CACHE_KEYS.modelOptimization,
+    ),
+    scaleBasis: [2, 3.72, 2],
+    preserveOrigin: true,
+    optimized: true,
+  },
   piano: {
     url: withModelAssetCacheKey(modelAssetUrl('piano', 'lite'), MODEL_ASSET_CACHE_KEYS.modelOptimization),
     fallbackUrl: withModelAssetCacheKey(modelAssetUrl('piano', 'full'), MODEL_ASSET_CACHE_KEYS.modelOptimization),

@@ -6,6 +6,7 @@
  */
 
 import { REGION_GRID_SIZE, WALL_VISIBILITY_SIZE, fillRegionGrid, createRegionWallVisibility } from './studio-region'
+import { REGION_LIGHT_HIGHLIGHTS, REGION_LIGHT_PROGRAM, regionLightingProfile } from './studio-region-lighting-profile'
 
 /**
  * `plan2` 光照补丁用到的 GLSL 片段（方向光阴影 + 墙面朝向补偿）。
@@ -283,7 +284,7 @@ export function buildShaderChunk(volumeGroup: any) {
     '\n#define PLAN2_VISIBILITY_SIZE ' +
     WALL_VISIBILITY_SIZE +
     '.0\n#if PLAN2_WALL_VISIBILITY\nuniform sampler2D plan2Visibility;\n#endif' +
-    '\nuniform int plan2LightCount;\n#if PLAN2_SPATIAL_GRID\nuniform sampler2D plan2Grid;\nuniform vec4 plan2GridBounds;\nuniform bool plan2GridEnabled;\n#endif\nuniform float plan2Gain;\nuniform float plan2ShadowPresentation;\nuniform float plan2AlbedoLift;\nuniform float plan2SunShadowStrength;\nuniform float plan2SunShadowScale;\nuniform vec3 plan2SunDirection;\nuniform mat4 plan2MotionToLayout;\nvarying vec3 vPlan2WorldPosition;\n#if PLAN2_TEXTURE_DATA\nuniform sampler2D plan2LightData;\nvec4 plan2ReadData(int slot, float column) {\n  return texture2D(plan2LightData, vec2((column + 0.5) / 4.0, (float(slot) + 0.5) / float(PLAN2_LIGHT_CAPACITY)));\n}\n#else\nuniform vec4 plan2Centers[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Extents[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Colors[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Axes[PLAN2_LIGHT_CAPACITY];\n#endif\nvec3 plan2SurfaceLight(vec3 worldPoint, vec3 layoutNormal) {\n  worldPoint = (plan2MotionToLayout * vec4(worldPoint, 1.0)).xyz;\n  // 只有立面吃「朝向灯」的权重：地板/墙顶的水平法线扫过全部灯位，按灯位加权等于\n  // 把灯池挪走。`1 - |n.y|` 是那个开关。\n  float plan2VerticalWeight = 1.0 - clamp(abs(layoutNormal.y), 0.0, 1.0);\n  vec3 weightedColor = vec3(0.0);\n  float totalWeight = 0.0;\n  float coverage = 0.0;\n  int candidates = plan2LightCount;\n  #if PLAN2_SPATIAL_GRID\n    float row = 0.0;\n    if (plan2GridEnabled) {\n      vec2 cell = floor((worldPoint.xz - plan2GridBounds.xy) * plan2GridBounds.zw);\n      if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, vec2(' +
+    '\nuniform int plan2LightCount;\n#if PLAN2_SPATIAL_GRID\nuniform sampler2D plan2Grid;\nuniform vec4 plan2GridBounds;\nuniform bool plan2GridEnabled;\n#endif\nuniform float plan2Gain;\nuniform float plan2ShadowPresentation;\nuniform float plan2AlbedoLift;\nuniform float plan2HighlightKnee;\nuniform float plan2HighlightCeiling;\nuniform float plan2SunShadowStrength;\nuniform float plan2SunShadowScale;\nuniform vec3 plan2SunDirection;\nuniform mat4 plan2MotionToLayout;\nvarying vec3 vPlan2WorldPosition;\n#if PLAN2_TEXTURE_DATA\nuniform sampler2D plan2LightData;\nvec4 plan2ReadData(int slot, float column) {\n  return texture2D(plan2LightData, vec2((column + 0.5) / 4.0, (float(slot) + 0.5) / float(PLAN2_LIGHT_CAPACITY)));\n}\n#else\nuniform vec4 plan2Centers[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Extents[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Colors[PLAN2_LIGHT_CAPACITY];\nuniform vec4 plan2Axes[PLAN2_LIGHT_CAPACITY];\n#endif\nfloat plan2HighlightShoulder(float value, float knee) {\n  if (value <= knee) return value;\n  float room = max(plan2HighlightCeiling - knee, 0.000001);\n  return knee + room * (value - knee) / (value - knee + room);\n}\nvec3 plan2SurfaceLight(vec3 worldPoint, vec3 layoutNormal) {\n  worldPoint = (plan2MotionToLayout * vec4(worldPoint, 1.0)).xyz;\n  // 只有立面吃「朝向灯」的权重：地板/墙顶的水平法线扫过全部灯位，按灯位加权等于\n  // 把灯池挪走。`1 - |n.y|` 是那个开关。\n  float plan2VerticalWeight = 1.0 - clamp(abs(layoutNormal.y), 0.0, 1.0);\n  vec3 weightedColor = vec3(0.0);\n  float totalWeight = 0.0;\n  float coverage = 0.0;\n  int candidates = plan2LightCount;\n  #if PLAN2_SPATIAL_GRID\n    float row = 0.0;\n    if (plan2GridEnabled) {\n      vec2 cell = floor((worldPoint.xz - plan2GridBounds.xy) * plan2GridBounds.zw);\n      if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, vec2(' +
     REGION_GRID_SIZE +
     '.0)))) return vec3(0.0);\n      row = (cell.y * ' +
     REGION_GRID_SIZE +
@@ -428,6 +429,10 @@ export function createRegionLightController({
     albedoLiftUniform = {
       value: 0.6,
     },
+    /** 高光肩部的膝点。提成 uniform 便于运行期微调（不必重编译着色器）。 */
+    highlightKneeUniform = {
+      value: REGION_LIGHT_HIGHLIGHTS.knee,
+    },
     contactContrastUniform = {
       value: 0,
     },
@@ -527,6 +532,10 @@ export function createRegionLightController({
           plan2Gain: { value: 1 },
           plan2ShadowPresentation: shadowPresentationUniform,
           plan2AlbedoLift: albedoLiftUniform,
+          // 高光肩部的两个常量：一次性写入，不随主题变化（它是「显示上限」的
+          // 物理约束，而不是风格系数 —— 换主题不该改变过曝阈值）。
+          plan2HighlightKnee: { value: highlightKneeUniform.value },
+          plan2HighlightCeiling: { value: REGION_LIGHT_HIGHLIGHTS.ceiling },
           plan2ContactContrast: contactContrastUniform,
           plan2SunDirection: sunDirectionUniform,
           plan2SunShadowScale: sunShadowScaleUniform,
@@ -739,7 +748,10 @@ export function createRegionLightController({
             wallOrientationSnippet +
             "\n          #ifdef HB_CAR_GLASS_FINISH\n            // Keep moderate fill on glass while avoiding the full furniture\n            // albedo lift, which exaggerates the atlas' photographed lighting.\n            plan2ReceivingColor = mix(plan2ReceivingColor, diffuseColor.rgb, hbCarGlass * 0.6);\n          #endif" +
             bakedSurfaceTerms +
-            '\n          reflectedLight.indirectDiffuse += plan2ReceivingColor * plan2SurfaceLight(vPlan2WorldPosition, plan2LayoutNormal) * plan2Gain;',
+            // 高光肩部：灯芯线性亮度先过软膝再乘 albedo/增益。放在这里而不是
+            // `plan2SurfaceLight` 里面，是因为它要压的是「这盏灯这一帧能贡献多少」，
+            // 与灯的数量、叠加方式无关；多灯叠加仍由 `plan2SurfaceLight` 的有界并集负责。
+            '\n          reflectedLight.indirectDiffuse += plan2ReceivingColor * plan2HighlightShoulder(plan2SurfaceLight(vPlan2WorldPosition, plan2LayoutNormal), plan2HighlightKnee) * plan2Gain;',
         )),
           contactShadows &&
             ((shader.fragmentShader =
@@ -777,7 +789,10 @@ export function createRegionLightController({
       const baseProgramCacheKey = sourceMaterial.customProgramCacheKey?.call(sourceMaterial) || ''
       ;(cloneMaterial.customProgramCacheKey = () =>
         baseProgramCacheKey +
-        '|plan2-baked-surface-v25-begin-token-fallback|' +
+        // 烘焙面/查找表的**布局版本**参与程序缓存键：布局算法一改，旧程序必须重新编译，
+        // 否则画面上用的是上一版采样约定（表现是「参数改了但阴影形状没变」）。
+        // 版本源在 `studio-region-lighting-profile`，与 profile 系数同一处升版。
+        `|${REGION_LIGHT_PROGRAM}-begin-token-fallback|` +
         +(sourceMaterial.userData?.plan2SurfaceContact !== false) +
         '|' +
         +(sourceMaterial.userData?.plan2SurfaceSlope === true) +
@@ -1418,13 +1433,16 @@ export function createRegionLightController({
       : ((floorBrightnessUniform.value = brightnessRatio), (stats.uniformUpdates += 1), true)
   }
   function setSceneStyle(sceneStyleName: any) {
-    const isWarmWoodStyle = sceneStyleName === 'warm-wood',
+    // 系数从 `studio-region-lighting-profile` 取，和墙面材质 / 接触阴影共用同一张表。
+    // 0.9.0 这里写的是两个三元表达式，改一处、另一个模块就对不上。
+    const profile = regionLightingProfile(String(sceneStyleName || 'default')),
+      isWarmWoodStyle = sceneStyleName === 'warm-wood',
       nextSceneStyleGain = isWarmWoodStyle ? 0.65 : 0.8
     return sceneStyleGain === nextSceneStyleGain
       ? false
       : ((sceneStyleGain = nextSceneStyleGain),
-        (albedoLiftUniform.value = isWarmWoodStyle ? 0 : 0.6),
-        (contactContrastUniform.value = isWarmWoodStyle ? 0.28 : 0),
+        (albedoLiftUniform.value = profile.albedoLift),
+        (contactContrastUniform.value = profile.contactContrast),
         requestFrame(),
         true)
   }

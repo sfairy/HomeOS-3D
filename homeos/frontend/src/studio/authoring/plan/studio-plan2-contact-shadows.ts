@@ -5,6 +5,7 @@ import {
   restoreContactShadowSnapshot,
 } from './contact-shadow'
 import { createContactShadowPoseResolver } from './studio'
+import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './studio-contact-surface-layout'
 import { stableModelTextureKey } from '../cache/model-texture-cache'
 
 /**
@@ -34,7 +35,7 @@ export function isContactCasterMaterial(candidateMaterial: any) {
   )
 }
 
-export function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLimit = 32) {
+export function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLimit = SURFACE_MAX_LEVELS) {
   const map = new Map(),
     vector = new threeApi.Vector3(),
     vertexB = new threeApi.Vector3(),
@@ -95,6 +96,9 @@ export function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, 
     .map((levelEntry) => ({
       height: levelEntry.height / levelEntry.area,
       top: levelEntry.top,
+      // 面积要留给上层做「保底 + 权重」选层：丢掉它就只能按高度一刀切，
+      // 桌面摆件（面积极小、位置最高）会被地面家具的阴影挤掉。
+      area: levelEntry.area,
     }))
     .sort((levelLeft, levelRight) => levelLeft.height - levelRight.height)
 }
@@ -104,7 +108,7 @@ type ContactShadowPersistentCache = ReturnType<typeof createContactShadowPersist
 
 /** 平面扫描只关心 caster 的几何/材质，缓存表也只需要对象身份。 */
 type SurfaceCaster = { material?: unknown }
-type SurfaceLevel = { height: number; top: number }
+type SurfaceLevel = { height: number; top: number; area?: number }
 type SurfaceLevelsMemoEntry = {
   floorBaseY: number
   levelLimit: number
@@ -553,7 +557,13 @@ export function createContactShadowController({
       stats.surfaceReuses++
       return cachedLevels.levels
     }
-    const levels = computeSurfaceLevels(THREE, casterMeshes, floorBaseY, settings.maxSurfaceLevels)
+    // 先把候选放宽到 3 倍，再交给「保底 + 权重」选层：`computeSurfaceLevels` 自己按
+    // 面积切会让桌面摆件（面积极小、位置最高）直接出局；保底名额必须在这里留出来。
+    const candidateLimit = Math.max(settings.maxSurfaceLevels, settings.maxSurfaceLevels * 3)
+    const levels = selectSurfacePlanes(
+      computeSurfaceLevels(THREE, casterMeshes, floorBaseY, candidateLimit),
+      settings.maxSurfaceLevels,
+    )
     stats.surfaceScans++,
       surfaceLevelsMemo.set(memoKey, {
         floorBaseY: floorBaseY,

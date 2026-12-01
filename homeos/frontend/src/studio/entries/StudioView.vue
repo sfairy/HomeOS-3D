@@ -945,6 +945,9 @@ onBeforeUnmount(() => {
                     <button class="asset-card" type="button" draggable="true" data-item-type="floatingstairs"
                         data-library-category="home" data-library-group="architecture" data-library-name="悬空楼梯"
                         data-asset-subcategory="structure"><i>⇧</i><span>悬空楼梯</span><small>0.97 × 2.25m</small></button>
+                    <button class="asset-card" type="button" draggable="true" data-item-type="spiral-stairs"
+                        data-library-category="home" data-library-group="architecture" data-library-name="旋转楼梯"
+                        data-asset-subcategory="structure"><i>↻</i><span>旋转楼梯</span><small>2.00 × 2.00m</small></button>
                     <button class="asset-card" type="button" draggable="true" data-item-type="pillar"
                         data-library-category="home" data-library-group="architecture" data-library-name="柱子"
                         data-asset-subcategory="structure"><i>▣</i><span>柱子</span><small>0.45 × 0.45m</small></button>

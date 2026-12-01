@@ -219,6 +219,7 @@ export const MODEL_ASSETS_BY_FOLDER = Object.freeze({
     'pillar-semicircle',
     'scooter',
     'smallcar-openings',
+    'spiral-stairs',
     'stairs',
     'steel-stairs',
     'suv',

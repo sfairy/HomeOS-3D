@@ -100,6 +100,20 @@ class HASyncMixin(HAConnectorHost):
             await self.ensure_entity_states(added)
         return retained
 
+    async def reset_persistent_entity_ids(self) -> set[str]:
+        """整库替换后丢掉内存里的关注集合，再按新库重建（上游 0.9.1 同名方法）。
+
+        为什么不能只 ``refresh``：``refresh`` 是「求并集 + ``retain``」，还原后旧库里
+        有、新库里没有的实体**永远不会被移除**（``retain`` 收到的是超集）。表现就是
+        「恢复备份后设备状态/相机快照还是旧的」——订阅的仍是恢复前那批实体。
+        这里先把持久集合清空、只保留运行期订阅（页面正在看的那几个），再全量重建。
+        """
+        async with self._watch_lock:
+            self._persistent_entity_ids = set()
+            retained = set(self._runtime_entity_watch_counts)
+        await self.state_hub.retain(retained)
+        return await self.refresh_persistent_entity_ids()
+
     async def add_runtime_entity_watch(self, entity_ids: set[str], *, ensure_states: bool = True) -> None:
         normalized = {str(value) for value in entity_ids if str(value)}
         if not normalized:

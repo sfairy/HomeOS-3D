@@ -127,15 +127,26 @@ function createRendererContext(): { renderer: three.WebGLRenderer; scene: three.
 }
 
 /** 按包围盒居中 + 正交取景，返回相机（同一套公式）。 */
-function frameObject(object: three.Object3D): three.OrthographicCamera | null {
+function frameObject(object: three.Object3D, modelType = ''): three.OrthographicCamera | null {
   const box = new three.Box3().setFromObject(object)
   if (box.isEmpty()) return null
   const center = box.getCenter(new three.Vector3())
   const size = box.getSize(new three.Vector3())
   object.position.sub(center)
   const extent = Math.max(size.x, size.y, size.z, 0.05) * 1.1
+  // 细高件（旋转楼梯 / 浴霸）按正方形包围盒取景会留大片空白：把视口收进去，
+  // 让缩略图里主体占满画面（上游同一组 zoom 值）。
+  const zoom = modelType === 'spiral-stairs' || modelType === 'bath-heater' ? 1.65 : 1
   const aspect = THUMBNAIL_WIDTH / THUMBNAIL_HEIGHT
-  const camera = new three.OrthographicCamera(-extent * aspect, extent * aspect, extent, -extent, 0.001, extent * 30)
+  const halfHeight = extent / zoom
+  const camera = new three.OrthographicCamera(
+    -halfHeight * aspect,
+    halfHeight * aspect,
+    halfHeight,
+    -halfHeight,
+    0.001,
+    extent * 30,
+  )
   camera.position.set(extent * 4, extent * 3, extent * 4)
   camera.lookAt(0, 0, 0)
   camera.updateProjectionMatrix()
@@ -177,7 +188,7 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
     if (!object) throw new Error('模型尚未就绪')
     const { renderer, scene } = ensureContext()
     try {
-      const camera = frameObject(object)
+      const camera = frameObject(object, item.type)
       if (!camera) throw new Error('模型未就绪')
       scene.add(object)
       renderer.render(scene, camera)
