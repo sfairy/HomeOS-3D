@@ -5,10 +5,10 @@ import {
   clampNumberWithFallback,
   createHoverLineChart,
   normalizeCssColor,
-} from './registry-shared'
+} from './render-primitives'
 import { formatLineChartValue, lineChartGeometry } from '../controls/line-chart-runtime'
 import { resolvedThresholds, smoothChartPath, thresholdColor } from '../controls/weather-chart-runtime'
-import type { ComponentControllerHooks } from './registry-shared'
+import type { ComponentControllerHooks } from './render-primitives'
 
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('line-chart', {

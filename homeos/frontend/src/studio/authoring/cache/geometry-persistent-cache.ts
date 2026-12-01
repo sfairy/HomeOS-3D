@@ -1,4 +1,4 @@
-import { createCacheLogger, executeTaskWithTimeout, readCacheEntries, writeCacheRecord } from './cache-shared'
+import { createCacheLogger, executeTaskWithTimeout, readCacheEntries, writeCacheRecord } from './cache-store'
 
 /** 几何/中间结果持久缓存：把可复用的几何（墙 union、楼板开洞、家具批量网格等）落盘，热启动时直接取回。 */
 const GEOMETRY_CACHE_VERSION = '20261022-v1'

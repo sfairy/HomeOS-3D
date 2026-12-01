@@ -1,7 +1,7 @@
 /** 统一输出弹窗 style、popupClass、箭头 style。 */
 import { computed } from 'vue'
 import { useFixedPopupPosition, usePopupPosition } from '@/kernel/ui/popup/use-popup-position'
-import type { PopupNumericInput } from '@/kernel/ui/popup/popup-position-shared'
+import type { PopupNumericInput } from '@/kernel/ui/popup/popup-bounds'
 
 /** 弹窗锚点 props：anchorX/Y 为像素锚点，xPct/yPct 为百分比锚点 */
 interface EntityPopupAnchorProps {

@@ -12,7 +12,7 @@ import {
   normalizeCssColor,
   appendSvgElement,
   createCameraVisualState,
-} from './registry-shared'
+} from './render-primitives'
 import { cameraStreamBudget, withCameraHttpSlot } from '@/studio/platform/camera/camera-budget'
 import { createCameraMjpegStream } from '@/studio/platform/camera/camera-mjpeg'
 import { cameraPlaybackDiagnostic } from '@app/shared/camera'

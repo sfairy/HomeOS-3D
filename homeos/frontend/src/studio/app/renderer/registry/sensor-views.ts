@@ -1,4 +1,4 @@
-import { normalizeCssColor } from './registry-shared'
+import { normalizeCssColor } from './render-primitives'
 import { doorWindowPerspectiveMatrix } from '../controls/door-window-runtime'
 
 import { domElement } from '@app/shared/util/dom'

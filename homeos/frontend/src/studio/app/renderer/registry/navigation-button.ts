@@ -1,6 +1,6 @@
-import { clampNumberWithFallback, normalizeCssColor, resolveMdiIconUrl } from './registry-shared'
+import { clampNumberWithFallback, normalizeCssColor, resolveMdiIconUrl } from './render-primitives'
 import { navigationButtonIsActive, createNavigationEffectsSvg } from './navigation-effects'
-import { navigationContentUnitPx } from './registry-shared'
+import { navigationContentUnitPx } from './render-primitives'
 import { isEntityComponentActive } from './cover-climate-state'
 
 export function navigationComponentRenderer(navigationButtonComponent: any, navigationButtonRenderEnvironment: any) {

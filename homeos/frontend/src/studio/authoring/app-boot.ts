@@ -684,7 +684,7 @@ import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { patchStudioFacadeState, registerStudioCommandHandler, resetStudioFacade } from '@/studio/engine/facades'
 import type { StudioControlElement } from './app-types'
-import { generateId } from './ui/studio-app-helpers'
+import { generateId } from './ui/naming'
 import {
   lightPropertyFields,
   normalizeLightPropertyValue,

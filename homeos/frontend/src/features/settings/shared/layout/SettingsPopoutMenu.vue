@@ -42,7 +42,7 @@ import {
 import { useKeepAliveGate } from '@/kernel/ui/use-keep-alive-gate'
 import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
-import { getTeleportContainerSize } from '@/kernel/ui/popup/popup-position-shared'
+import { getTeleportContainerSize } from '@/kernel/ui/popup/popup-bounds'
 import { clampNum as clamp } from '@/kernel/core/values'
 
 const props = defineProps({

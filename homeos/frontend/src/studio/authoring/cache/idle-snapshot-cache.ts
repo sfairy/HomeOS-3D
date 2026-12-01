@@ -4,7 +4,7 @@ import {
   preloadCacheEntries,
   restoreCacheEntries,
   writeCacheRecord,
-} from './cache-shared'
+} from './cache-store'
 
 /**
  * 「首帧烘焙结果」类持久缓存的公共状态机（接触阴影、地面反射）。

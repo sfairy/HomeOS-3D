@@ -40,7 +40,7 @@ import {
 import { resolveStripMount } from '../lights/strip-light'
 import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/studio-storage-sections'
 import { type StudioControlElement } from '../app-types'
-import { isTurntableRoundTable } from './studio-app-helpers'
+import { isTurntableRoundTable } from './naming'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
 import { isCustomWindow as isCustomWindow2 } from '@app/shared/scene/window/layout'
 

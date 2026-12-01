@@ -19,7 +19,7 @@ import {
 import { itemTypeCatalog } from '../items/item-catalog'
 import { isPlacedItemLocked, isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { floorOpeningPolygon } from '../plan/floor-finish'
-import { generateId } from '../ui/studio-app-helpers'
+import { generateId } from '../ui/naming'
 import { doorTypeCatalog } from '../scene/payload/studio-scene-payload'
 import { handleFloorRegionPointer } from './tools'
 import { patchStudioFacadeState } from '../../engine/facades'

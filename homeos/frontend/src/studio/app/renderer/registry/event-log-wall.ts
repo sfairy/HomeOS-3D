@@ -10,8 +10,8 @@ import {
   resolveStateSnapshot,
 } from '../controls/event-log-runtime'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { clampNumberWithFallback, normalizeCssColor } from './registry-shared'
-import { componentContentUnitsPx } from './registry-shared'
+import { clampNumberWithFallback, normalizeCssColor } from './render-primitives'
+import { componentContentUnitsPx } from './render-primitives'
 
 import { domElement } from '@app/shared/util/dom'
 type ComponentControllerHooks = {

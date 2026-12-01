@@ -18,7 +18,7 @@ import {
   normalizePlanLabelColor,
   planLabelThemeColors,
 } from '../scene/payload/studio-scene-payload'
-import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/export-utils'
+import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/export-encoding'
 import { type StudioAppContext } from '../app-context'
 import { precompileShaderPrograms } from '../scene/studio-shader-precompile'
 import { lightSignatureOf } from '../ui/lighting'

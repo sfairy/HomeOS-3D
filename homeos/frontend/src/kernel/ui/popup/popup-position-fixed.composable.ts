@@ -5,7 +5,7 @@ import {
   getTeleportContainerSize,
   resolvePopupNumeric,
   type PopupNumericInput,
-} from '@/kernel/ui/popup/popup-position-shared'
+} from '@/kernel/ui/popup/popup-bounds'
 import { pickPopupPlacementDirection } from '@/kernel/ui/popup-placement'
 import { clampNum as clamp } from '@/kernel/core/values'
 

@@ -56,7 +56,7 @@ import {
 } from '../plan/courtyard-palette'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
-import { generateId } from '../ui/studio-app-helpers'
+import { generateId } from '../ui/naming'
 import { FLOOR_REGION_ERROR, FLOOR_REGION_PROMPT } from '../plan/floor-region'
 import {
   MIN_SPLIT_LENGTH,

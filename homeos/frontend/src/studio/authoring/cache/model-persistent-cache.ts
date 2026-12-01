@@ -1,5 +1,5 @@
 import { packModelTemplate, restoreModelTemplate } from './model-template-codec'
-import { createCacheLogger, executeTaskWithTimeout } from './cache-shared'
+import { createCacheLogger, executeTaskWithTimeout } from './cache-store'
 const MODEL_CACHE_DB_NAME = 'homeos-templates',
   TEMPLATE_STORE = 'templates',
   METADATA_STORE = 'metadata',

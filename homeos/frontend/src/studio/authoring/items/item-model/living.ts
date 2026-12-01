@@ -8,7 +8,7 @@ import { box, cyl } from '../mesh-shorthand'
 
 import { addFurnitureAssembly } from '../batch/mesh-primitives'
 import { roundTableTypeSet } from '../item-catalog'
-import { isTurntableRoundTable } from '../../ui/studio-app-helpers'
+import { isTurntableRoundTable } from '../../ui/naming'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import type { ItemModelScope } from './types'
 

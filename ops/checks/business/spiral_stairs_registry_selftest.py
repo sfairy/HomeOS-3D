@@ -31,7 +31,7 @@ GENERATED = (
     FRONTEND / "src" / "studio" / "authoring" / "loaders" / "external-models" / "model-file-names.generated.ts"
 )
 DESCRIPTORS = (
-    FRONTEND / "src" / "studio" / "authoring" / "loaders" / "external-models" / "external-models-shared.ts"
+    FRONTEND / "src" / "studio" / "authoring" / "loaders" / "external-models" / "model-geometry-fixes.ts"
 )
 
 ITEM_TYPE = "spiral-stairs"

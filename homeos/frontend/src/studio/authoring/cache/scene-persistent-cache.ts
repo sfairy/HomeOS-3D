@@ -1,4 +1,4 @@
-import { createCacheLogger, executeTaskWithTimeout } from './cache-shared'
+import { createCacheLogger, executeTaskWithTimeout } from './cache-store'
 const SCENE_PREPARATION_VERSION = '20260923-v1'
 const SCENE_STORE = 'scenes'
 export function scenePreparationKey(lightHistoryScope: any, projectId: any, sceneId: any, source = '') {

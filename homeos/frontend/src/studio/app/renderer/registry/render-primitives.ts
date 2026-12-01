@@ -2,6 +2,15 @@
 import { clampNumber as clampNumberCore, finiteNumberOrCoerced } from '../../shared/util/number'
 
 /** 带 fallback 的夹取：非有限输入先落到 fallback，再夹到区间（口径统一到 app/utils/number）。 */
+/**
+ * 面板渲染器的**共用绘制原语**：数值收敛、CSS 颜色归一、文字描边、SVG/MDI 图标、
+ * 内联折线图与相机视觉状态。
+ *
+ * 原名 `registry-shared.ts` —— `-shared` 是读不出职责的后缀（「和谁共享？共享什么？」）。
+ * 它服务的是 `registry/` 下所有面板渲染器，内容是「画任何一个面板都要用到的东西」，
+ * 所以按 `render-primitives` 命名。
+ */
+
 export function clampNumberWithFallback(rawNumber: any, lowerBound: any, upperBound: any, fallbackNumber: any) {
   return clampNumberCore(finiteNumberOrCoerced(rawNumber, fallbackNumber), lowerBound, upperBound)
 }

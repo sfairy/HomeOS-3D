@@ -1,4 +1,4 @@
-import { clampNumberWithFallback } from './registry-shared'
+import { clampNumberWithFallback } from './render-primitives'
 import { effectVariantByAssetId, resolveAssetSource } from './asset-state'
 import {
   iconButtonEffectLightVisualAwaiting,

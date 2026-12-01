@@ -12,7 +12,7 @@ import {
   formatProgressPct,
 } from './progress-bar-gradient'
 export * from './progress-bar-gradient'
-export * from './progress-bar-color-temp'
+export * from './color-temperature'
 
 /** 滑块轨道样式参数：含值域、variant、自定义起止色等 */
 type SliderTrackStyleOpts = {

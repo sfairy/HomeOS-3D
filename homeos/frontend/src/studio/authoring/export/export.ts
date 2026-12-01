@@ -19,7 +19,7 @@ import {
   buildStoredZip as buildStoredZip2,
   EXPORT_RENDER_SCALE as EXPORT_RENDER_SCALE2,
   scaledExportResolution as scaledExportResolution2,
-} from './export-utils'
+} from './export-encoding'
 import {
   MAX_EXPORT_PRESET_COUNT as MAX_EXPORT_PRESET_COUNT2,
   normalizeExportPresetSlots as normalizeExportPresetSlots2,

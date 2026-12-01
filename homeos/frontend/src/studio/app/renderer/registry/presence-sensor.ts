@@ -1,5 +1,5 @@
 /** 人在传感器渲染器（从 register-all 拆出，按组件族懒加载）。 */
-import { clampNumberWithFallback, normalizeCssColor } from './registry-shared'
+import { clampNumberWithFallback, normalizeCssColor } from './render-primitives'
 import {
   presenceAnimationPhase,
   presenceMotionEventConfig,
@@ -12,7 +12,7 @@ import {
   createSmokeSensorView,
   createNaturalGasSensorView,
 } from './sensor-views'
-import { componentContentUnitsPx } from './registry-shared'
+import { componentContentUnitsPx } from './render-primitives'
 
 import { domElement } from '@app/shared/util/dom'
 export function register(registerComponent: (type: any, def: any) => void) {

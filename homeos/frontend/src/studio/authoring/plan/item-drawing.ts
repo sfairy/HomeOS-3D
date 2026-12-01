@@ -27,7 +27,7 @@ import {
   isCourtyardDrawing as isCourtyardDrawing2,
   kelvinToRgbHex as kelvinToRgbHex2,
 } from '../loaders/studio-normalization'
-import { isTurntableRoundTable } from '../ui/studio-app-helpers'
+import { isTurntableRoundTable } from '../ui/naming'
 import {
   itemPlanFootprint as itemPlanFootprint2,
   itemPlanFootprintOffset as itemPlanFootprintOffset2,

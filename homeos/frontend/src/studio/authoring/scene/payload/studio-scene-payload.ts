@@ -29,7 +29,7 @@ import {
   normalizeLabelText as normalizeLabelText2,
   normalizePoint as normalizePoint2,
 } from '../../loaders/studio-normalization'
-import { generateId } from '../../ui/studio-app-helpers'
+import { generateId } from '../../ui/naming'
 import {
   itemTypeCatalog,
   lampItemTypeSet,

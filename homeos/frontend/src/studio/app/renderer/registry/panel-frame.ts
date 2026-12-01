@@ -1,4 +1,4 @@
-import { clampNumberWithFallback, normalizeCssColor, appendSvgElement } from './registry-shared'
+import { clampNumberWithFallback, normalizeCssColor, appendSvgElement } from './render-primitives'
 
 export function registerPanelFrameComponent(registerComponent: (type: any, def: any) => void) {
   registerComponent('panel-frame', {

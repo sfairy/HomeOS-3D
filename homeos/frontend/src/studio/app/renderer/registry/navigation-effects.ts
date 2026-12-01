@@ -1,4 +1,4 @@
-import { clampNumberWithFallback, normalizeCssColor } from './registry-shared'
+import { clampNumberWithFallback, normalizeCssColor } from './render-primitives'
 import { randomUUID } from '@/kernel/core/random-uuid'
 
 export function createNavigationEffectsSvg(

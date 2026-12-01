@@ -1,5 +1,5 @@
 import { finite } from '../loaders/studio-normalization'
-import { generateId } from '../ui/studio-app-helpers'
+import { generateId } from '../ui/naming'
 import {
   clamp,
   clampWindowT,
