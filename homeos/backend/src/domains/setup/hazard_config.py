@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 from typing import Any, Literal
 
+from ..alerts.messages import format_security_alarm_message
+
 HazardSensorKind = Literal["smoke", "gas", "leak"]
 
 HAZARD_BINDING_FIELDS: tuple[tuple[HazardSensorKind, str], ...] = (
@@ -64,30 +66,6 @@ def format_hazard_binding_summary_text(ha_config: dict[str, Any] | None) -> str:
     if summary["leak"]:
         parts.append(f"水浸 {len(summary['leak'])}")
     return "、".join(parts)
-
-
-def format_security_alarm_message(data: dict[str, Any] | None) -> str:
-    """根据安防告警事件参数构造中文告警消息文本。"""
-    payload = data or {}
-    name = payload.get("friendlyName") or payload.get("entityId") or "传感器"
-    alarm_type = payload.get("type")
-    if alarm_type == "smoke":
-        base = f"烟雾告警：{name} 检测到烟雾，请立即检查"
-    elif alarm_type == "gas_leak":
-        base = f"燃气泄漏：{name} 触发告警，请立即通风并检查燃气阀"
-    elif alarm_type == "water_leak":
-        base = f"漏水告警：{name} 检测到漏水，水阀已尝试自动关闭"
-    elif payload.get("message"):
-        base = str(payload["message"])
-    else:
-        zone = f" ({payload['zoneNames']})" if payload.get("zoneNames") else ""
-        base = f"{name} 触发告警{zone}"
-    failures = payload.get("actionFailures")
-    if isinstance(failures, list) and failures:
-        base += f"（联动失败：{'、'.join(str(f) for f in failures)}）"
-    if payload.get("drillMode"):
-        return f"【演习】{base}"
-    return base
 
 
 def detect_hazard_binding_conflicts(ha_config: dict[str, Any] | None) -> list[dict[str, Any]]:
