@@ -11,19 +11,13 @@
  * 试听一律 `manual`：关掉总开关时也要能试音色，这是用户调音的前提。
  */
 import { ref } from 'vue'
+import { parseSignedNumber } from './speech-number'
 import { previewAgentTts } from '@/domain/api/agent'
 import { useServerTts } from '@/features/voice/use-server-tts'
 import { useTtsSpeak, type TtsSpeakResult } from '@/domain/voice/use-tts-speak'
 import { logger } from '@/kernel/core/logger'
 
 /** 与滑杆一致的 `+10%` / `+2Hz` 解析 */
-function parseSignedNumber(raw: unknown): number {
-  const matched = String(raw ?? '').match(/^[+-]?\d+(?:\.\d+)?/)
-  if (!matched) return 0
-  const value = Number(matched[0])
-  return Number.isFinite(value) ? Math.round(value) : 0
-}
-
 /** 语音草稿里参与合成的字段（设置页直接传 `voice.value`） */
 interface SpeechDraft {
   ttsEngine?: string

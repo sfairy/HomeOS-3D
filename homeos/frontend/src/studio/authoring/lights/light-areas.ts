@@ -4,7 +4,7 @@ import { finite as finite2 } from '../loaders/studio-normalization'
 import { type ListDragRowSession } from '../app-types'
 import { showDrawingLightNotice } from '../ui/dialogs'
 import { clamp as clamp2 } from '../plan/geometry'
-import { lightAngleLimitForType, lightPresetCatalog } from './studio-app-light-data'
+import { lightAngleLimitForType, lightPresetFor } from './studio-app-light-data'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app-context'
 
@@ -291,13 +291,6 @@ export async function maybeShowDrawingLightNotice(runtime: StudioAppRuntime) {
  */
 
 /** 按灯型取预设（未知灯型按筒灯处理，与 `addLightModel` 同口径）。 */
-function lightPresetFor(lightType: string) {
-  return (
-    (lightPresetCatalog as unknown as Record<string, typeof lightPresetCatalog.downlight>)[lightType] ??
-    lightPresetCatalog.downlight
-  )
-}
-
 interface LightShapeTarget {
   distance: number
   halfAngleRad: number

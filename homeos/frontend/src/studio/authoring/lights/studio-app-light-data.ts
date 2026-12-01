@@ -218,7 +218,7 @@ function roomLightKelvin(lightGroupName: unknown): number | null {
  * 用户手调过的（或者从其他灯复制过来的）一律不覆盖。
  */
 /** 按灯型取预设；未知灯型按筒灯处理。 */
-function lightPresetFor(lightTypeKey: string) {
+export function lightPresetFor(lightTypeKey: string) {
   return (
     (lightPresetCatalog as unknown as Record<string, typeof lightPresetCatalog.downlight>)[lightTypeKey] ??
     lightPresetCatalog.downlight

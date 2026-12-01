@@ -22,6 +22,7 @@ import {
   type PageBackgroundPosition,
 } from '@/studio/shared/page-background'
 
+import { clampNumberWithFallback } from '@/kernel/math'
 /** 检查器里的一行输入描述（宿主据此渲染 input / select / 分段按钮）。 */
 export type PageBackgroundField = {
   key: string
@@ -119,12 +120,6 @@ export type PageBackgroundEdit = {
   value: unknown
 }
 
-function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
-  const parsed = typeof value === 'number' ? value : Number(value)
-  if (!Number.isFinite(parsed)) return fallback
-  return parsed < min ? min : parsed > max ? max : parsed
-}
-
 /** 位置四格的百分比：x/y 是中心点，width/height 是尺寸（与检查器一致）。 */
 export function pageBackgroundPositionPercentages(
   position: PageBackgroundPosition | undefined,
@@ -156,7 +151,7 @@ export function pageBackgroundPositionAxisValue(
   const isHorizontal = axis === 'x' || axis === 'width'
   const canvasSize = Number((isHorizontal ? canvas?.width : canvas?.height) || (isHorizontal ? 2778 : 1940))
   const box = position ?? { x: 0, y: 0, width: 100, height: 100 }
-  const clamped = clampNumber(percent, axis === 'width' || axis === 'height' ? 0.1 : 0, 100, 0)
+  const clamped = clampNumberWithFallback(percent, axis === 'width' || axis === 'height' ? 0.1 : 0, 100, 0)
   if (axis === 'width' || axis === 'height') return (canvasSize * clamped) / 100
   const offset = axis === 'x' ? box.width / 2 : box.height / 2
   return (canvasSize * clamped) / 100 - offset

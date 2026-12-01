@@ -53,6 +53,18 @@ export function stepDecimals(step: number): number {
   return text.length - dot - 1
 }
 
+/**
+ * 把值收敛到 `[min, max]`，非有限数时回退到 `fallback`。
+ *
+ * 与 `kernel/core/values.ts` 的 `clampNum` 的分工：那个在「非法值」时回退到 `min`，
+ * 这个回退到调用方给的 `fallback`（背景位置这类场景需要「非法就保持原值」）。
+ */
+export function clampNumberWithFallback(value: unknown, min: number, max: number, fallback: number): number {
+  const parsed = typeof value === 'number' ? value : Number(value)
+  if (!Number.isFinite(parsed)) return fallback
+  return parsed < min ? min : parsed > max ? max : parsed
+}
+
 /* ------------------------------------------------------------------ *
  * 矩形
  * ------------------------------------------------------------------ */

@@ -12,6 +12,7 @@
  * 失败不该把一天的机会用掉。
  */
 import { onScopeDispose, ref } from 'vue'
+import { parseSignedNumber } from './speech-number'
 import { getConfigSection } from '@/kernel/config/frontend-config'
 import { previewAgentTts } from '@/domain/api/agent'
 import { useServerTts } from '@/features/voice/use-server-tts'
@@ -55,13 +56,6 @@ export function greetedToday(): boolean {
 }
 
 /** 与滑杆一致的 `+10%` / `+2Hz` 解析。 */
-function parseSignedNumber(raw: unknown): number {
-  const matched = String(raw ?? '').match(/^[+-]?\d+(?:\.\d+)?/)
-  if (!matched) return 0
-  const value = Number(matched[0])
-  return Number.isFinite(value) ? Math.round(value) : 0
-}
-
 /**
  * 按当前时刻与配置算出今天该说的那句话；不满足条件返回 `null`。
  */

@@ -6,6 +6,7 @@ import type {
   PageBackgroundSource,
 } from '@/kernel/page-background'
 
+import { clampNumberWithFallback } from './math'
 /** 文档组件类型（主页面宿主）。 */
 export const PAGE_BACKGROUND_TYPE = 'page-background'
 
@@ -65,12 +66,6 @@ export function createPageBackground(overrides: Partial<PageBackground> = {}): P
   }
 }
 
-function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
-  const parsed = typeof value === 'number' ? value : Number(value)
-  if (!Number.isFinite(parsed)) return fallback
-  return parsed < min ? min : parsed > max ? max : parsed
-}
-
 /**
  * 透明度归一化：文档是 0–1。
  *
@@ -81,7 +76,7 @@ export function normalizePageBackgroundOpacity(value: unknown): number {
   const parsed = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(parsed)) return DEFAULT_PAGE_BACKGROUND_OPACITY
   const ratio = parsed > 1 ? parsed / 100 : parsed
-  return clampNumber(ratio, 0, 1, DEFAULT_PAGE_BACKGROUND_OPACITY)
+  return clampNumberWithFallback(ratio, 0, 1, DEFAULT_PAGE_BACKGROUND_OPACITY)
 }
 
 /** 是不是页面背景组件 / 配置。 */
@@ -139,10 +134,10 @@ function readLegacyPosition(
   if (!position || typeof position !== 'object') return undefined
   const source = position as Record<string, unknown>
   return {
-    x: clampNumber(source.x, 0, 100, 0),
-    y: clampNumber(source.y, 0, 100, 0),
-    width: clampNumber(source.width, 0.1, 100, 100),
-    height: clampNumber(source.height, 0.1, 100, 100),
+    x: clampNumberWithFallback(source.x, 0, 100, 0),
+    y: clampNumberWithFallback(source.y, 0, 100, 0),
+    width: clampNumberWithFallback(source.width, 0.1, 100, 100),
+    height: clampNumberWithFallback(source.height, 0.1, 100, 100),
   }
 }
 
@@ -180,7 +175,7 @@ export function pageBackgroundCss(
     backgroundSize: '100% 100%',
     backgroundRepeat: 'no-repeat',
     backgroundPosition: '0 0',
-    opacity: String(clampNumber(background.opacity, 0, 1, DEFAULT_PAGE_BACKGROUND_OPACITY)),
+    opacity: String(clampNumberWithFallback(background.opacity, 0, 1, DEFAULT_PAGE_BACKGROUND_OPACITY)),
   }
   if (box) {
     style.left = `${box.x}px`
