@@ -51,8 +51,7 @@ def _filter_sim_targets(entities: list[str]) -> list[str]:
     return [
         str(entity).strip()
         for entity in entities
-        if str(entity or "").strip()
-        and get_entity_domain(str(entity)) not in _FORBIDDEN_SIM_DOMAINS
+        if str(entity or "").strip() and get_entity_domain(str(entity)) not in _FORBIDDEN_SIM_DOMAINS
     ]
 
 
@@ -481,9 +480,7 @@ class AwaySimulationService:
                     random.random() * (int(sec.get("awaySimBrightnessRange") or 50))
                 )
                 try:
-                    await self._ha.call_service(
-                        "light", "turn_on", next_light, {"brightness_pct": brightness}
-                    )
+                    await self._ha.call_service("light", "turn_on", next_light, {"brightness_pct": brightness})
                     self._last_toggled = next_light
                     logger.debug("离家模拟:点亮 %s (%s%%)", next_light, brightness)
                 except Exception as exc:
@@ -506,20 +503,11 @@ class AwaySimulationService:
                 self._last_toggled = None
 
             bucket = self._current_bucket()
-            if (
-                self._is_active_hour()
-                and self._cover_pool
-                and bucket
-                and float(bucket.get("lightOnProb") or 0) > 0.3
-            ):
+            if self._is_active_hour() and self._cover_pool and bucket and float(bucket.get("lightOnProb") or 0) > 0.3:
                 if self._last_cover_toggled and self._last_cover_action:
-                    revert = (
-                        "close_cover" if self._last_cover_action == "open_cover" else "open_cover"
-                    )
+                    revert = "close_cover" if self._last_cover_action == "open_cover" else "open_cover"
                     try:
-                        await self._ha.call_service(
-                            "cover", revert, self._last_cover_toggled, {}
-                        )
+                        await self._ha.call_service("cover", revert, self._last_cover_toggled, {})
                         logger.debug("离家模拟:回收 %s %s", revert, self._last_cover_toggled)
                     except Exception as exc:
                         schedule_security_event(

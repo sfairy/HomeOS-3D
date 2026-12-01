@@ -31,8 +31,12 @@ from sqlalchemy.orm import Session
 
 from . import cleanup as cleanup_service
 from . import draft_repository
-from .doors import validate_door_openings
-from .floor_regions import retain_omitted_floor_finishes, validate_floor_regions
+from .geometry_parts import (
+    retain_omitted_floor_finishes,
+    validate_door_openings,
+    validate_floor_regions,
+    validate_window_designs,
+)
 from .lighting import (
     valid_base_lighting_by_theme,
     valid_light_range_archive,
@@ -40,7 +44,6 @@ from .lighting import (
 )
 from .projects.schema import Project, ProjectDraft
 from .schemas import Studio3DDraftUpdate
-from .windows import validate_window_designs
 from ...panel.asset_refs import validate_assets
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 

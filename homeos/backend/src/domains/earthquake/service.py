@@ -10,7 +10,12 @@ from typing import Any
 import httpx
 
 from .eew_diagnostics import EewDiagnosticsBuffer
-from .eew_eval import evaluate_eew_for_alert
+from .eval_parts import (
+    EarthquakeStatusMixin,
+    PlaceLocalizeDeps,
+    enrich_usgs_places_with_chinese,
+    evaluate_eew_for_alert,
+)
 from .feeds import (
     WOLFX_CENC_EQ_LIST_URL,
     is_valid_home_coordinate,
@@ -32,10 +37,6 @@ from .geo import (
     haversine_distance_km,
     is_eew_simulation_event_id,
     normalize_eew_countdown_lead,
-)
-from .place_localize import PlaceLocalizeDeps, enrich_usgs_places_with_chinese
-from .service_status import (
-    EarthquakeStatusMixin,
 )
 from .state import (
     append_alert_history_prisma,

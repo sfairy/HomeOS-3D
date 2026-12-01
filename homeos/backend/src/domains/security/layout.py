@@ -32,7 +32,7 @@ def _read_json_object(raw: Any) -> dict[str, Any]:
 
     try:
         parsed = json.loads(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return {}
     return parsed if isinstance(parsed, dict) else {}
 
@@ -50,9 +50,7 @@ def resolve_active_project_id(session) -> str:
 
 def load_project_layout_json(session, project_id: str) -> dict[str, Any]:
     try:
-        row = session.execute(
-            select(ProjectConfig).where(ProjectConfig.project_id == project_id)
-        ).scalar_one_or_none()
+        row = session.execute(select(ProjectConfig).where(ProjectConfig.project_id == project_id)).scalar_one_or_none()
         if row is None or not row.layout:
             return {}
         return _read_json_object(row.layout)
@@ -147,9 +145,7 @@ def parse_hazard_layout_bindings(layout: dict[str, Any] | None) -> HazardLayoutB
     )
 
 
-def resolve_bound_hazard_kind(
-    entity_id: str, bindings: HazardLayoutBindings
-) -> str | None:
+def resolve_bound_hazard_kind(entity_id: str, bindings: HazardLayoutBindings) -> str | None:
     value = str(entity_id or "").strip()
     if not value:
         return None
@@ -162,9 +158,7 @@ def resolve_bound_hazard_kind(
     return None
 
 
-def resolve_numeric_hazard_threshold(
-    entity_id: str, bindings: HazardLayoutBindings
-) -> float | None:
+def resolve_numeric_hazard_threshold(entity_id: str, bindings: HazardLayoutBindings) -> float | None:
     """数值型实体的显式阈值；没有配置就返回 ``None``（不参与危险判定）。"""
     return bindings.numeric_thresholds.get(str(entity_id or "").strip())
 
@@ -325,9 +319,7 @@ def _schedule_persist(
         return
     from ...platform.core.runtime.background import spawn_awaitable
 
-    spawn_awaitable(
-        asyncio.to_thread(persist_security_event, session_factory, event_type, detail, **kwargs)
-    )
+    spawn_awaitable(asyncio.to_thread(persist_security_event, session_factory, event_type, detail, **kwargs))
 
 
 def schedule_security_event(

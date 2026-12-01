@@ -121,9 +121,7 @@ class WolfxWsClient:
         # ``proxy=None``：同 HaWsClient —— 显式禁用代理，否则 websockets 会经
         # ``urllib.request.getproxies()`` 读取到的 macOS 系统 SOCKS 代理连接，
         # 缺少 python-socks 时直接抛 ImportError 导致无限重连。
-        self._ws = await websockets.connect(
-            WOLFX_WS_URL, ping_interval=None, proxy=None
-        )
+        self._ws = await websockets.connect(WOLFX_WS_URL, ping_interval=None, proxy=None)
         self._state = "open"
         self._connected_at = _now_ms()
         self._last_activity_at = self._connected_at
@@ -165,7 +163,7 @@ class WolfxWsClient:
                 continue
             try:
                 msg = json.loads(text)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 logger.error("Wolfx EEW 消息解析失败（上游格式可能已变化）：%s", text[:200])
                 continue
             if isinstance(msg, dict):

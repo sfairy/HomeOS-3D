@@ -19,15 +19,71 @@ logger = logging.getLogger("homeos.security.frigate")
 FRIGATE_DISMISSED_ID = "security-frigate-dismissed"
 
 _KNOWN_LABELS = [
-    "person", "car", "dog", "cat", "bicycle", "motorcycle", "bus", "truck", "bird",
-    "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe", "backpack",
-    "umbrella", "handbag", "tie", "suitcase", "frisbee", "skis", "snowboard",
-    "sports_ball", "kite", "baseball_bat", "baseball_glove", "skateboard", "surfboard",
-    "tennis_racket", "bottle", "wine_glass", "cup", "fork", "knife", "spoon", "bowl",
-    "banana", "apple", "sandwich", "orange", "broccoli", "carrot", "hot_dog", "pizza",
-    "donut", "cake", "cell_phone", "mouse", "remote", "keyboard", "laptop", "microwave",
-    "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors",
-    "teddy_bear", "hair_drier", "toothbrush",
+    "person",
+    "car",
+    "dog",
+    "cat",
+    "bicycle",
+    "motorcycle",
+    "bus",
+    "truck",
+    "bird",
+    "horse",
+    "sheep",
+    "cow",
+    "elephant",
+    "bear",
+    "zebra",
+    "giraffe",
+    "backpack",
+    "umbrella",
+    "handbag",
+    "tie",
+    "suitcase",
+    "frisbee",
+    "skis",
+    "snowboard",
+    "sports_ball",
+    "kite",
+    "baseball_bat",
+    "baseball_glove",
+    "skateboard",
+    "surfboard",
+    "tennis_racket",
+    "bottle",
+    "wine_glass",
+    "cup",
+    "fork",
+    "knife",
+    "spoon",
+    "bowl",
+    "banana",
+    "apple",
+    "sandwich",
+    "orange",
+    "broccoli",
+    "carrot",
+    "hot_dog",
+    "pizza",
+    "donut",
+    "cake",
+    "cell_phone",
+    "mouse",
+    "remote",
+    "keyboard",
+    "laptop",
+    "microwave",
+    "oven",
+    "toaster",
+    "sink",
+    "refrigerator",
+    "book",
+    "clock",
+    "vase",
+    "scissors",
+    "teddy_bear",
+    "hair_drier",
+    "toothbrush",
 ]
 
 
@@ -108,9 +164,7 @@ class FrigateService:
             return
         import re
 
-        camera = re.sub(
-            r"_person$|_car$|_dog$|_cat$|_motion$", "", str(attrs.get("friendly_name") or entity_id)
-        )
+        camera = re.sub(r"_person$|_car$|_dog$|_cat$|_motion$", "", str(attrs.get("friendly_name") or entity_id))
 
         dedup_key = f"{camera}:{label}"
         now = int(asyncio.get_running_loop().time() * 1000)
@@ -174,9 +228,7 @@ class FrigateService:
 
         self._dedup_timestamps[dedup_key] = now
 
-    def _process_score_update(
-        self, entity_id: str, state: Any, _attrs: dict[str, Any]
-    ) -> None:
+    def _process_score_update(self, entity_id: str, state: Any, _attrs: dict[str, Any]) -> None:
         detection_id = entity_id.replace("_score", "").replace("sensor.", "binary_sensor.")
         existing = self._active_detections.get(detection_id)
         if existing is not None:
@@ -238,7 +290,7 @@ class FrigateService:
 def _parse_float(value: Any) -> float | None:
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

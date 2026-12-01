@@ -26,8 +26,7 @@ class EewDiagnosticsBuffer:
     def __init__(self) -> None:
         self._filters: list[dict[str, Any]] = []
         self._sources: dict[str, dict[str, Any]] = {
-            source_id: {"lastPollAt": None, "lastSuccessAt": None, "lastError": None}
-            for source_id in SOURCE_IDS
+            source_id: {"lastPollAt": None, "lastSuccessAt": None, "lastError": None} for source_id in SOURCE_IDS
         }
 
     def record_filter(self, entry: dict[str, Any]) -> None:

@@ -51,18 +51,20 @@ def encode_webp(image_bytes: bytes) -> bytes:
         with Image.open(io.BytesIO(image_bytes)) as opened:
             (width, height) = opened.size
             if width <= 0 or height <= 0:
-                raise ValueError('导出图像尺寸无效。')
+                raise ValueError("导出图像尺寸无效。")
             if width > MAX_EXPORT_IMAGE_EDGE or height > MAX_EXPORT_IMAGE_EDGE:
-                raise ValueError('导出图像超过尺寸上限。')
+                raise ValueError("导出图像超过尺寸上限。")
             # 动图（极少见）取第一帧：导出图本来就该是静态的。
-            if getattr(opened, 'is_animated', False):
+            if getattr(opened, "is_animated", False):
                 opened.seek(0)
-            frame = opened.convert('RGBA') if opened.mode in {'RGBA', 'LA', 'P'} else opened.convert('RGB')
+            frame = opened.convert("RGBA") if opened.mode in {"RGBA", "LA", "P"} else opened.convert("RGB")
             buffer = io.BytesIO()
-            frame.save(buffer, format='WEBP', quality=EXPORT_WEBP_QUALITY, method=4)
+            frame.save(buffer, format="WEBP", quality=EXPORT_WEBP_QUALITY, method=4)
             return buffer.getvalue()
     except (Image.DecompressionBombError, UnidentifiedImageError, OSError) as error:
-        raise ValueError('导出图像无法解码，请重试。') from error
+        raise ValueError("导出图像无法解码，请重试。") from error
+
+
 _storage_lock = RLock()
 #: 目录名校验的非法字符；反斜杠本身在字符串里需要转义。
 INVALID_NAME_CHARACTERS = '<>:"/\\|?*'
@@ -255,11 +257,11 @@ def _register_export_assets(request: Request, name: str, target: Path, entries: 
 
 def export_in_use(usages: list[str]) -> HTTPException:
     return HTTPException(
-        status_code = status.HTTP_409_CONFLICT,
-        detail = {
-            'code': 'STUDIO3D_EXPORT_IN_USE',
-            'message': f'该文件夹中的图片正在被“{'、'.join(usages)}”使用，请先替换或移除后再删除。',
-            'projects': usages,
+        status_code=status.HTTP_409_CONFLICT,
+        detail={
+            "code": "STUDIO3D_EXPORT_IN_USE",
+            "message": f"该文件夹中的图片正在被“{'、'.join(usages)}”使用，请先替换或移除后再删除。",
+            "projects": usages,
         },
     )
 
@@ -290,8 +292,8 @@ def _draft_scene(database: Session) -> dict:
     except HTTPException as error:
         # 与仪表盘草稿同一口径：读不出引用面就无法证明安全，必须让调用方先恢复草稿。
         raise HTTPException(
-            status_code = status.HTTP_409_CONFLICT,
-            detail = '无法核对户型图的图片引用，请先恢复草稿后再删除或覆盖。',
+            status_code=status.HTTP_409_CONFLICT,
+            detail="无法核对户型图的图片引用，请先恢复草稿后再删除或覆盖。",
         ) from error
     return snapshot.scene if snapshot is not None else {}
 

@@ -78,16 +78,12 @@ class PresenceService:
     async def _check_loop(self) -> None:
         while True:
             await asyncio.sleep(CHECK_INTERVAL_SECONDS)
-            await self._run_monitored(
-                "presence-check", "人员存在周期检查", 30_000, self.periodic_check
-            )
+            await self._run_monitored("presence-check", "人员存在周期检查", 30_000, self.periodic_check)
 
     async def _persist_loop(self) -> None:
         while True:
             await asyncio.sleep(PERSIST_INTERVAL_SECONDS)
-            await self._run_monitored(
-                "presence-persist", "人员存在状态落库", 15_000, self._flush_persisted_state
-            )
+            await self._run_monitored("presence-persist", "人员存在状态落库", 15_000, self._flush_persisted_state)
 
     async def _run_monitored(
         self, name: str, description: str, interval_ms: int, monitored_fn: Callable[[], Any]
@@ -96,9 +92,7 @@ class PresenceService:
         try:
             if self._jobs is None:
                 return await monitored_fn()
-            return await self._jobs.run(
-                name, {"description": description, "intervalMs": interval_ms}, monitored_fn
-            )
+            return await self._jobs.run(name, {"description": description, "intervalMs": interval_ms}, monitored_fn)
         except Exception as exc:
             logger.warning("%s 执行失败: %s", description, exc)
             return None
@@ -319,11 +313,7 @@ class PresenceService:
         configured = self.get_configured_entity_ids()
         entities: list[dict[str, Any]] = []
         if configured and self._state_store is not None:
-            entities = [
-                entity
-                for entity in (self._state_store.get(i) for i in configured)
-                if isinstance(entity, dict)
-            ]
+            entities = [entity for entity in (self._state_store.get(i) for i in configured) if isinstance(entity, dict)]
         elif self.is_auto_track_mode() and self._state_store is not None:
             entities = [
                 entity
@@ -348,13 +338,9 @@ class PresenceService:
         if entity_id.startswith("device_tracker."):
             attrs = entity.get("attributes") or {}
             name = attrs.get("friendly_name") or entity_id.split(".")[1] or "unknown"
-            self._apply_presence_entity_update(
-                entity_id, str(name), "device_tracker", entity.get("state")
-            )
+            self._apply_presence_entity_update(entity_id, str(name), "device_tracker", entity.get("state"))
 
-    def _handle_person_update(
-        self, entity_id: str, new_state: str, new_state_obj: dict[str, Any] | None
-    ) -> None:
+    def _handle_person_update(self, entity_id: str, new_state: str, new_state_obj: dict[str, Any] | None) -> None:
         attributes = (new_state_obj or {}).get("attributes") or {}
         raw_name = attributes.get("friendly_name")
         name = (
@@ -368,9 +354,7 @@ class PresenceService:
         else:
             logger.debug("实体更新: %s → 状态未知(%s),保持原判定", name, new_state)
 
-    def _apply_presence_entity_update(
-        self, entity_id: str, name: str, source: str, raw_state: Any
-    ) -> bool | None:
+    def _apply_presence_entity_update(self, entity_id: str, name: str, source: str, raw_state: Any) -> bool | None:
         parsed = self._parse_at_home_state(raw_state)
         if parsed is None:
             prev = self._entity_states.get(entity_id)
@@ -385,9 +369,7 @@ class PresenceService:
         self._update_entity_state(entity_id, name, source, parsed)
         return parsed
 
-    def _update_entity_state(
-        self, entity_id: str, name: str, source: str, at_home: bool
-    ) -> None:
+    def _update_entity_state(self, entity_id: str, name: str, source: str, at_home: bool) -> None:
         self._entity_states[entity_id] = {
             "entityId": entity_id,
             "name": name,
@@ -406,18 +388,14 @@ class PresenceService:
                 if not self.should_track_entity(state["entityId"]):
                     continue
                 member_id = self._entity_id_to_member_id(state["entityId"], state["source"])
-                self._apply_aggregate_change(
-                    member_id, state["name"], bool(state["atHome"]), emit_events
-                )
+                self._apply_aggregate_change(member_id, state["name"], bool(state["atHome"]), emit_events)
             return
         for person in self.get_presence_persons():
             member_id = f"person:{person['id']}"
             at_home = self._person_at_home_from_entities(person["entityIds"])
             self._apply_aggregate_change(member_id, person["name"], at_home, emit_events)
 
-    def _apply_aggregate_change(
-        self, member_id: str, name: str, at_home: bool, emit_events: bool
-    ) -> None:
+    def _apply_aggregate_change(self, member_id: str, name: str, at_home: bool, emit_events: bool) -> None:
         prev = self._person_aggregates.get(member_id)
         was_home = prev.get("atHome") if prev else None
         self._person_aggregates[member_id] = {"name": name, "atHome": at_home}
@@ -504,17 +482,13 @@ class PresenceService:
                 continue
             if ts > latest_away:
                 latest_away = ts
-                last_member_name = (self._person_aggregates.get(member_id) or {}).get(
-                    "name", last_member_name
-                )
+                last_member_name = (self._person_aggregates.get(member_id) or {}).get("name", last_member_name)
         if latest_away == 0:
             return
         if now - latest_away >= self._away_threshold_ms:
             self._everyone_left_emitted = True
             self._mark_dirty()
-            await self._bus.emit(
-                "presence.everyoneLeft", {"lastMember": last_member_name, "timestamp": _iso_now()}
-            )
+            await self._bus.emit("presence.everyoneLeft", {"lastMember": last_member_name, "timestamp": _iso_now()})
             logger.info("所有成员已离家")
 
     def remove_member(self, entity_id: str) -> None:
@@ -608,9 +582,7 @@ class PresenceService:
         }
         try:
             payload = json.loads(json.dumps(payload, ensure_ascii=False, default=str))
-            await asyncio.to_thread(
-                persist_runtime_kv, self._session_factory, PRESENCE_CONFIG_ID, payload
-            )
+            await asyncio.to_thread(persist_runtime_kv, self._session_factory, PRESENCE_CONFIG_ID, payload)
         except Exception as exc:
             logger.warning("人员状态写入失败,将在下次重试: %s", exc)
             self._dirty = True

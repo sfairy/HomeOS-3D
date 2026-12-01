@@ -68,12 +68,13 @@ def iso_now() -> str:
 
 def ms_to_iso(milliseconds: float) -> str:
     """epoch 毫秒 → ISO8601（毫秒精度）。"""
-    return datetime.fromtimestamp(milliseconds / 1000, tz=UTC).strftime("%Y-%m-%dT%H:%M:%S.") + f"{int(milliseconds) % 1000:03d}Z"
+    return (
+        datetime.fromtimestamp(milliseconds / 1000, tz=UTC).strftime("%Y-%m-%dT%H:%M:%S.")
+        + f"{int(milliseconds) % 1000:03d}Z"
+    )
 
 
-def ws_event(
-    event_name: str, payload: Mapping[str, Any] | None = None, **extra: Any
-) -> dict[str, Any]:
+def ws_event(event_name: str, payload: Mapping[str, Any] | None = None, **extra: Any) -> dict[str, Any]:
     """组装 WS 载荷：先摊平调用方载荷，再由服务端决定 ``type`` 与补充字段。
 
     ``payload`` 里的 ``type`` **不会**生效（这是刻意设计：事件名只能由服务端代码指定）。
@@ -123,9 +124,7 @@ def entity_visible(user: dict[str, Any], entity_id: str) -> bool:
     return is_entity_allowed(entity_id, user)
 
 
-def visibility_cache_for(
-    cache: dict[Any, dict[str, bool]], user: dict[str, Any]
-) -> dict[str, bool]:
+def visibility_cache_for(cache: dict[Any, dict[str, bool]], user: dict[str, Any]) -> dict[str, bool]:
     """取（或建）某个用户的可见性缓存分桶。
 
     同一账号常有多个连接（多端 / 多标签 / 断线重连并存）；``is_entity_allowed``

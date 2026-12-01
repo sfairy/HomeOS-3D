@@ -19,9 +19,7 @@ def load_dismissed_id_set(session_factory, config_id: str) -> set[str]:
     return out
 
 
-def persist_dismissed_id_set(
-    session_factory, label: str, config_id: str, ids: set[str]
-) -> None:
+def persist_dismissed_id_set(session_factory, label: str, config_id: str, ids: set[str]) -> None:
     try:
         persist_runtime_kv(session_factory, config_id, {"ids": list(ids)})
     except Exception as exc:

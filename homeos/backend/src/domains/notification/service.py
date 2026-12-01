@@ -12,7 +12,20 @@ from typing import Any, TypeVar
 
 from sqlalchemy import and_, delete, func, or_, select
 
-from .config import (
+from .cursor import cursor_of_row, decode_cursor
+from .pipeline import (
+    NotificationDispatchHelper,
+    NotificationEventHandlersHelper,
+    NotificationPruneHelper,
+    NotificationRulesHelper,
+    NotificationSettingsHelper,
+)
+from .pipeline_support import (
+    NotificationDeduplicator,
+    build_notification_source_conditions,
+    build_notification_stats,
+    clamp_notification_stats_hours,
+    combine_conditions,
     load_energy_config,
     load_env_sensor_map,
     load_home_timezone,
@@ -21,21 +34,6 @@ from .config import (
     load_other_config,
     load_security_section,
     load_water_config,
-)
-from .cursor import cursor_of_row, decode_cursor
-from .dedupe import NotificationDeduplicator
-from .pipeline import (
-    NotificationDispatchHelper,
-    NotificationEventHandlersHelper,
-    NotificationPruneHelper,
-    NotificationRulesHelper,
-    NotificationSettingsHelper,
-)
-from .stats import (
-    build_notification_source_conditions,
-    build_notification_stats,
-    clamp_notification_stats_hours,
-    combine_conditions,
     map_notification_row,
 )
 from ..alerts.dnd import is_dnd_active_now
@@ -812,11 +810,7 @@ class NotificationService:
             condition = self._visible_to(user_id)
             with self._session_factory() as session:
                 rows = (
-                    session.execute(
-                        select(Notification).where(Notification.read.is_(False), condition)
-                    )
-                    .scalars()
-                    .all()
+                    session.execute(select(Notification).where(Notification.read.is_(False), condition)).scalars().all()
                 )
                 for row in rows:
                     row.read = True

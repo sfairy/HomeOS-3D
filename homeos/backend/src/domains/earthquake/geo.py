@@ -32,13 +32,9 @@ def haversine_distance_km(lat1: float, lon1: float, lat2: float, lon2: float) ->
         return float("nan")
     d_lat = math.radians(lat2 - lat1)
     d_lon = math.radians(lon2 - lon1)
-    a = (
-        math.sin(d_lat / 2) * math.sin(d_lat / 2)
-        + math.cos(math.radians(lat1))
-        * math.cos(math.radians(lat2))
-        * math.sin(d_lon / 2)
-        * math.sin(d_lon / 2)
-    )
+    a = math.sin(d_lat / 2) * math.sin(d_lat / 2) + math.cos(math.radians(lat1)) * math.cos(
+        math.radians(lat2)
+    ) * math.sin(d_lon / 2) * math.sin(d_lon / 2)
     clamped = min(1.0, max(0.0, a))
     c = 2 * math.atan2(math.sqrt(clamped), math.sqrt(1 - clamped))
     return EARTH_RADIUS_KM * c
@@ -67,7 +63,7 @@ def is_in_sichuan_basin(lat: Any, lon: Any) -> bool:
     """坐标是否落在四川盆地近似范围内（非数返回 False）。"""
     try:
         lat_f, lon_f = float(lat), float(lon)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False
     if math.isnan(lat_f) or math.isnan(lon_f) or math.isinf(lat_f) or math.isinf(lon_f):
         return False
@@ -82,7 +78,7 @@ def _opt_coord(value: Any) -> float | None:
         return None
     try:
         num = float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     if math.isnan(num) or math.isinf(num):
         return None
@@ -101,19 +97,13 @@ def estimate_local_intensity(
     opts = opts or {}
     home_lat = _opt_coord(opts.get("homeLat"))
     home_lon = _opt_coord(opts.get("homeLon"))
-    home_in_basin = (
-        home_lat is not None and home_lon is not None and is_in_sichuan_basin(home_lat, home_lon)
-    )
+    home_in_basin = home_lat is not None and home_lon is not None and is_in_sichuan_basin(home_lat, home_lon)
     log_coef = 3.15 if home_in_basin else 3.49
     raw = 0.92 + 1.63 * magnitude - log_coef * math.log10(max(0.0, distance_km) + 6)
     if home_in_basin:
         epi_lat = _opt_coord(opts.get("epicenterLat"))
         epi_lon = _opt_coord(opts.get("epicenterLon"))
-        epi_in_basin = (
-            epi_lat is not None
-            and epi_lon is not None
-            and is_in_sichuan_basin(epi_lat, epi_lon)
-        )
+        epi_in_basin = epi_lat is not None and epi_lon is not None and is_in_sichuan_basin(epi_lat, epi_lon)
         raw += 0.5 if epi_in_basin else 0.3
     return max(1.0, min(12.0, round(raw * 10) / 10))
 
@@ -126,7 +116,7 @@ def normalize_eew_countdown_lead(raw: Any) -> int:
         return 60
     try:
         num = float(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 60
     if num in EEW_COUNTDOWN_LEAD_OPTIONS:
         return int(num)

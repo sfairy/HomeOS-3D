@@ -49,16 +49,8 @@ class MmWavePresenceService:
         room = self._infer_room(entity_id, attrs)
         now = time.time()
         occupied = state in ("on", "detected", "occupied", "home")
-        moving = (
-            attrs.get("moving") is True
-            or attrs.get("motion_detected") is True
-            or state in ("moving", "motion")
-        )
-        stationary = (
-            attrs.get("stationary") is True
-            or attrs.get("still") is True
-            or state in ("stationary", "still")
-        )
+        moving = attrs.get("moving") is True or attrs.get("motion_detected") is True or state in ("moving", "motion")
+        stationary = attrs.get("stationary") is True or attrs.get("still") is True or state in ("stationary", "still")
         distance = _parse_float(attrs.get("distance"))
         if distance is None:
             distance = _parse_float(attrs.get("target_distance"))
@@ -92,9 +84,7 @@ class MmWavePresenceService:
             }
             if not was_room_occupied:
                 logger.info("👤 %s 人员入场 (%s)", room, model)
-                await self._bus.emit(
-                    "presence.roomChanged", {"room": room, "occupied": True, "sensor": model}
-                )
+                await self._bus.emit("presence.roomChanged", {"room": room, "occupied": True, "sensor": model})
             return
 
         self._sensors[entity_id] = {
@@ -110,9 +100,7 @@ class MmWavePresenceService:
             "lastChanged": now,
             "occupiedDuration": float(existing.get("occupiedDuration") or 0) if existing else 0.0,
         }
-        self._off_timers[entity_id] = asyncio.get_running_loop().create_task(
-            self._off_timeout(entity_id, room, model)
-        )
+        self._off_timers[entity_id] = asyncio.get_running_loop().create_task(self._off_timeout(entity_id, room, model))
 
     async def _off_timeout(self, entity_id: str, room: str, model: str) -> None:
         try:
@@ -128,9 +116,7 @@ class MmWavePresenceService:
         self._off_timers.pop(entity_id, None)
         if not self._is_room_occupied(room):
             logger.info("🚶 %s 人员离场 (%s)", room, model)
-            await self._bus.emit(
-                "presence.roomChanged", {"room": room, "occupied": False, "sensor": model}
-            )
+            await self._bus.emit("presence.roomChanged", {"room": room, "occupied": False, "sensor": model})
 
     def _clear_off_timer(self, entity_id: str) -> None:
         task = self._off_timers.pop(entity_id, None)
@@ -172,9 +158,7 @@ class MmWavePresenceService:
             return "aqara_fp2"
         if "fp1" in lowered or "fp1" in model or "aqara_fp" in model:
             return "aqara_fp1"
-        if "tuya" in lowered and (
-            "presence" in lowered or "mmwave" in lowered or "人体" in entity_id
-        ):
+        if "tuya" in lowered and ("presence" in lowered or "mmwave" in lowered or "人体" in entity_id):
             return "tuya_mmwave"
         if "mmwave" in lowered or "presence_sensor" in lowered or "人体存在" in entity_id:
             if device_class in ("motion", "occupancy", "presence"):
@@ -223,7 +207,7 @@ def _parse_float(value: Any) -> float | None:
         return None
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

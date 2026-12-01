@@ -1,26 +1,3 @@
-"""安防「进入延时」：布防后开门进屋先进 pending，给用户 N 秒撤防窗口。
-
-## 为什么单独一层
-
-报警派发路径（``SecurityAlarmHelper.handle_sensor_trigger``）本来就长；把「起定时器、
-撤防取消、到点复核」三件事塞进去会同时抬高圈复杂度与文件规模。这里只依赖
-``config_reader`` / ``get_current_mode`` / ``bus`` 与一个「真正派发」的回调，可以独立
-演进与自检（见 ``ops/checks/business/security_entry_delay_selftest.py``）。
-
-## 与「撤离宽限」的区别
-
-``armExitGraceSeconds`` 管的是**布防后出门**（开门离开不算入侵）；进入延时管的是
-**布防后进门**（开门进屋先给撤防窗口）。两者方向相反，窗口互不重叠，不能合并成
-一个计时器 —— 合并会让「出门」与「进门」共用一个倒计时，语义立刻错乱。
-
-## 三件对外协议（前端倒计时依赖它们，缺一条 UI 就会卡住或没有提示）
-
-1. 起步 / 合并时发 ``security.entryPending``（带截止时刻与剩余秒数）；
-2. 撤防取消、或到点派发后发 ``security.entryResolved``（``reason`` 区分
-   ``cancelled`` / ``expired``）—— 没有这一条，前端倒计时永远清不掉；
-3. ``status()`` 同步暴露同一份状态，页面刷新/重进时能恢复倒计时。
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -29,8 +6,11 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
-logger = logging.getLogger("homeos.security.entry_delay")
+from ...platform.core.entity.entity_domain import get_entity_domain
 
+logger = logging.getLogger("homeos.security.linkage_policy")
+
+# ===== entry_delay.py =====
 #: 属于「有人进门」的 ``device_class``（门窗类）。
 _ENTRY_DEVICE_CLASSES = frozenset({"door", "garage_door", "opening", "window"})
 
@@ -276,4 +256,91 @@ class EntryDelayController:
         )
 
 
-__all__ = ["EVENT_ENTRY_PENDING", "EVENT_ENTRY_RESOLVED", "EntryDelayController"]
+# ===== linkage_actions.py =====
+#: 联动动作的幂等逆操作。只收「不需要知道原状态就能安全撤销」的成对服务：
+#: 布防时关了水阀就开回来、开了摄像头就关掉、锁了门就解锁。
+INVERSE_SERVICES: dict[str, str] = {
+    "turn_on": "turn_off",
+    "turn_off": "turn_on",
+    "open_cover": "close_cover",
+    "close_cover": "open_cover",
+    "open_valve": "close_valve",
+    "close_valve": "open_valve",
+    "lock": "unlock",
+    "unlock": "lock",
+}
+
+#: 没有逆操作的域：scene/script/automation 的 turn_on 是「执行」而不是「打开状态」，
+#: button/notify/tts 更没有反方向。它们一旦执行就无法撤销，只能如实列进 irreversibleItems。
+IRREVERSIBLE_DOMAINS = frozenset(
+    {"scene", "script", "automation", "button", "input_button", "notify", "tts", "shell_command"}
+)
+
+
+def build_inverse_action(domain: str, service: str, entity_id: str) -> dict[str, Any] | None:
+    """构造一条联动动作的逆操作；不可逆时返回 ``None``。"""
+    if domain in IRREVERSIBLE_DOMAINS:
+        return None
+    inverse = INVERSE_SERVICES.get(service)
+    if inverse is None:
+        return None
+    return {"domain": domain, "service": inverse, "entity_id": entity_id, "data": {}}
+
+
+def is_replayable_action(action: dict[str, Any]) -> bool:
+    """该联动动作是否可以在「HA 重连」时安全重放。
+
+    判据与「能不能撤销」一致：只有成对的**状态型**服务（开/关、锁/解锁、开阀/关阀）
+    重放是幂等的。``scene`` / ``script`` / ``notify`` / ``tts`` / ``shell_command``
+    重放会再执行一次副作用（再跑脚本、再发通知），所以只在进程启动时执行一次。
+    """
+    entity_id = str(action.get("entity_id") or "")
+    domain = str(action.get("domain") or get_entity_domain(entity_id)).strip().lower()
+    if domain in IRREVERSIBLE_DOMAINS:
+        return False
+    return str(action.get("service") or "") in INVERSE_SERVICES
+
+
+# ===== linkage_allowlist.py =====
+#: 按域放行的服务（并集：任一条命中即允许）。
+#:
+#: 只列「目标态明确、可逆、可后置校验」的动作。``toggle`` 刻意不在列：
+#: 它的结果取决于执行瞬间的状态，无人值守时无法预测，也无法做三态校验。
+ALLOWED_LINKAGE_SERVICES: dict[str, frozenset[str]] = {
+    "light": frozenset({"turn_on", "turn_off"}),
+    "switch": frozenset({"turn_on", "turn_off"}),
+    "fan": frozenset({"turn_on", "turn_off"}),
+    "cover": frozenset({"open_cover", "close_cover", "stop_cover"}),
+    "valve": frozenset({"open_valve", "close_valve"}),
+    "lock": frozenset({"lock"}),  # 只允许「上锁」：开门是人工动作
+    "climate": frozenset({"turn_on", "turn_off", "set_hvac_mode"}),
+    "media_player": frozenset({"turn_on", "turn_off"}),
+    "humidifier": frozenset({"turn_on", "turn_off"}),
+    "siren": frozenset({"turn_on", "turn_off"}),
+    "input_boolean": frozenset({"turn_on", "turn_off"}),
+    "automation": frozenset({"turn_on", "turn_off"}),  # 启停自动化，不是触发
+}
+
+#: 任何情况下都不允许联动执行的域（即使同名服务在别处合法）。
+DENIED_LINKAGE_DOMAINS: frozenset[str] = frozenset(
+    {
+        "scene",
+        "script",
+        "shell_command",
+        "python_script",
+        "notify",
+        "persistent_notification",
+        "homeassistant",
+    }
+)
+
+
+def linkage_service_allowed(domain: str, service: str) -> bool:
+    """联动动作是否允许执行。未知域 / 未知服务一律拒绝（fail-closed）。"""
+    domain_text = str(domain or "").strip().lower()
+    service_text = str(service or "").strip().lower()
+    if not domain_text or not service_text:
+        return False
+    if domain_text in DENIED_LINKAGE_DOMAINS:
+        return False
+    return service_text in ALLOWED_LINKAGE_SERVICES.get(domain_text, frozenset())

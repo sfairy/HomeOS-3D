@@ -14,7 +14,7 @@ from .geo import estimate_local_intensity, haversine_distance_km, hypocentral_di
 def _to_float(value: Any) -> float:
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return float("nan")
 
 
@@ -25,9 +25,7 @@ def _fmt(value: float) -> str:
     return str(int(value)) if float(value).is_integer() else str(value)
 
 
-def evaluate_local_quake_thresholds(
-    input_data: dict[str, Any], cfg: dict[str, Any]
-) -> dict[str, Any]:
+def evaluate_local_quake_thresholds(input_data: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     """判定事件是否达到本地关注阈值。
 
     返回 ``{pass, distanceKm, localIntensity, reason?}``。

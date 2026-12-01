@@ -8,7 +8,7 @@ from _selftest_support import check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 
-from homeos.backend.src.domains.notification.stats import build_notification_time_series_in_zone
+from homeos.backend.src.domains.notification.pipeline_support import build_notification_time_series_in_zone
 
 TZ = "Asia/Shanghai"
 

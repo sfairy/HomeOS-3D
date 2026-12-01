@@ -13,9 +13,7 @@ from typing import Any, ClassVar
 
 from sqlalchemy import delete, func, select
 
-from .config import merge_notification_settings
-from .dedupe import NotificationDeduplicator
-from .stats import parse_json_array
+from .pipeline_support import NotificationDeduplicator, merge_notification_settings, parse_json_array
 from ..alerts.channels import resolve_alert_rule_channels, resolve_lan_channels
 from ..alerts.condition import evaluate_condition, normalize_operator
 from ..alerts.dnd import DEFAULT_DND_END, DEFAULT_DND_START, current_hour_in, is_dnd_active, is_dnd_active_now

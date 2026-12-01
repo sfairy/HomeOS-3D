@@ -51,6 +51,7 @@ def _active_time_zone(timezone: Any = None) -> str:
                 return from_provider
     return PUSH_TIME_ZONE
 
+
 _TIMESTAMP_PREFIX_RE = re.compile(r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\]")
 
 
@@ -64,7 +65,7 @@ def _to_valid_datetime(value: Any) -> datetime | None:
     if isinstance(value, (int, float)):
         try:
             return datetime.fromtimestamp(value / 1000, tz=UTC)
-        except (OverflowError, OSError, ValueError):
+        except OverflowError, OSError, ValueError:
             return None
     if isinstance(value, str):
         text = value.strip()

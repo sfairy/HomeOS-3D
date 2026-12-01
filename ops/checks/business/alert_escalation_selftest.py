@@ -23,7 +23,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from homeos.backend.src.domains.alerts.lifecycle import AlertLifecycle
-from homeos.backend.src.domains.earthquake.eew_eval import evaluate_eew_for_alert
+from homeos.backend.src.domains.earthquake.eval_parts import evaluate_eew_for_alert
 from homeos.backend.src.domains.earthquake.types import (
     EarthquakeRuntimeConfig,
     EewDedupeState,

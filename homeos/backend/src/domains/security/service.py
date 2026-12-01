@@ -45,7 +45,7 @@ def _parse_events_text(text: str, ha_url: str, limit: int) -> list[dict[str, Any
 
         try:
             return datetime.fromisoformat(f"{item.get('date')}T{item.get('time')}").timestamp()
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return 0.0
 
     # 小顶堆：(排序键, 行号, 事件)。行号只做同键时的确定性兜底，避免堆比较落到 dict 上。
@@ -56,7 +56,7 @@ def _parse_events_text(text: str, ha_url: str, limit: int) -> list[dict[str, Any
             continue
         try:
             event = json.loads(line)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         if not isinstance(event, dict):
             continue
@@ -94,9 +94,7 @@ class SecurityService:
         with self._session_factory() as session:
             # 跟随连接器的活跃端点，否则安防事件在「内网不可达已切外网」时会取不到。
             endpoints = load_active_ha_endpoints(session, cipher=self._cipher)
-            live_url = (
-                endpoints.ha_url_primary or os.getenv("HA_URL", "") or "http://localhost:8123"
-            ).rstrip("/")
+            live_url = (endpoints.ha_url_primary or os.getenv("HA_URL", "") or "http://localhost:8123").rstrip("/")
 
             ttl_ms = int(load_security_config(session).get("configCacheTtlMs") or 60_000)
             cached = self._cache
@@ -116,11 +114,7 @@ class SecurityService:
                     select(ProjectConfig).where(ProjectConfig.project_id == active_profile_id)
                 ).scalar_one_or_none()
                 if record is not None and record.layout:
-                    layout = (
-                        record.layout
-                        if isinstance(record.layout, dict)
-                        else json.loads(record.layout)
-                    )
+                    layout = record.layout if isinstance(record.layout, dict) else json.loads(record.layout)
                     ha_config = layout.get("haConfig") if isinstance(layout, dict) else None
                     if isinstance(ha_config, dict) and "eventsPath" in ha_config:
                         events_path = str(ha_config.get("eventsPath") or "").strip()
@@ -158,9 +152,7 @@ class SecurityService:
             if response.status_code != 200:
                 # 不能静默返回空列表：上游 5xx / 反代 502 时界面会显示「路径可读但暂无事件」，
                 # 用户被引去改 eventsPath，真正的原因却没有任何地方留下痕迹。
-                logger.warning(
-                    "从 HA 获取事件返回非 200：HTTP %s（%s）", response.status_code, events_url
-                )
+                logger.warning("从 HA 获取事件返回非 200：HTTP %s（%s）", response.status_code, events_url)
                 return []
             text = response.text
             return await asyncio.to_thread(_parse_events_text, text, ha_url, effective)
@@ -194,16 +186,14 @@ class SecurityService:
                 try:
                     json.loads(line)
                     parsed += 1
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     continue
             return {
                 "ok": parsed > 0 or len(lines) == 0,
                 "configured": True,
                 "url": events_url,
                 "lineCount": len(lines),
-                "message": (
-                    "文件为空，尚无事件" if len(lines) == 0 else f"连通正常，约 {len(lines)} 条记录"
-                ),
+                "message": ("文件为空，尚无事件" if len(lines) == 0 else f"连通正常，约 {len(lines)} 条记录"),
             }
         except Exception as exc:
             return {"ok": False, "configured": True, "url": events_url, "message": str(exc)}

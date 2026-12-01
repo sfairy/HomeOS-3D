@@ -36,10 +36,16 @@ from socketio import msgpack_packet, packet
 from socketio.async_manager import AsyncManager
 from sqlalchemy.orm import Session
 
-from .state_delta import parse_state_replay_params, should_replay_state, to_ws_state_change_payload
+from .push_support import (
+    is_entity_visible_to_client,
+    parse_state_replay_params,
+    resolve_user_room_key,
+    resolve_ws_max_buffer_bytes,
+    resolve_ws_push_backpressure_frames,
+    should_replay_state,
+    to_ws_state_change_payload,
+)
 from .state_store import REPLAY_TRUNCATION_CURSOR_STALE, StateStore
-from .subscription import is_entity_visible_to_client, resolve_user_room_key
-from .ws_buffer import resolve_ws_max_buffer_bytes, resolve_ws_push_backpressure_frames
 from .ws_payloads import (
     REPLAY_ONLY_MAX_CHANGES,
     DomainBroadcastEvent,
@@ -157,7 +163,7 @@ class BroadcastMixin:
             else:
                 delivered = len(self.connected)
         else:
-            from .subscription import resolve_user_room_key
+            from .push_support import resolve_user_room_key
 
             rooms: set[str] = set()
             for sid in list(self.connected):

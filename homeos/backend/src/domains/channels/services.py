@@ -28,17 +28,18 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlalchemy import delete, select
 
-from .mock_guide import MOCK_AGENT_CONFIG_GUIDE
 from .reply import format_channel_reply
-from .types import (
+from .support import (
+    MOCK_AGENT_CONFIG_GUIDE,
     ChannelConfig,
     ChannelMessage,
     EmailChannelConfig,
     MessageHandler,
     WebPushChannelConfig,
     WecomChannelConfig,
+    markdown_to_wecom_text,
+    split_wecom_text,
 )
-from .wecom_utils import markdown_to_wecom_text, split_wecom_text
 from ...platform.core.db.json_field import read_json_object
 from ...platform.core.db.models import WebPushSubscription
 from ...platform.core.http.errors import (

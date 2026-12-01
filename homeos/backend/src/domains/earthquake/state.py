@@ -74,9 +74,7 @@ def append_alert_history_prisma(session_factory: Any, event: EarthquakeAlertPayl
             .all()
         )
         if overflow:
-            session.execute(
-                delete(EarthquakeAlertHistory).where(EarthquakeAlertHistory.id.in_(list(overflow)))
-            )
+            session.execute(delete(EarthquakeAlertHistory).where(EarthquakeAlertHistory.id.in_(list(overflow))))
             session.commit()
 
 
@@ -85,9 +83,7 @@ def load_alert_history_prisma(session_factory: Any, limit: int = 50) -> list[dic
     with session_factory() as session:
         rows = (
             session.execute(
-                select(EarthquakeAlertHistory)
-                .order_by(EarthquakeAlertHistory.saved_at.desc())
-                .limit(capped)
+                select(EarthquakeAlertHistory).order_by(EarthquakeAlertHistory.saved_at.desc()).limit(capped)
             )
             .scalars()
             .all()
@@ -119,16 +115,13 @@ def delete_simulation_history_prisma(session_factory: Any, event_id: str | None 
         if target_id:
             if not is_eew_simulation_event_id(target_id):
                 return 0
-            result = session.execute(
-                delete(EarthquakeAlertHistory).where(EarthquakeAlertHistory.event_id == target_id)
-            )
+            result = session.execute(delete(EarthquakeAlertHistory).where(EarthquakeAlertHistory.event_id == target_id))
             session.commit()
             return int(result.rowcount or 0)
 
         result = session.execute(
             delete(EarthquakeAlertHistory).where(
-                (EarthquakeAlertHistory.source == "test")
-                | (EarthquakeAlertHistory.event_id.like("test_%"))
+                (EarthquakeAlertHistory.source == "test") | (EarthquakeAlertHistory.event_id.like("test_%"))
             )
         )
         session.commit()
@@ -153,9 +146,7 @@ def parse_earthquake_layout(layout: dict[str, Any]) -> EarthquakeRuntimeConfig:
 
     max_distance = _num_or(nested.get("maxDistance"), _num_or(layout.get("eewMaxDistance"), 500))
     min_magnitude = _num_or(nested.get("minMagnitude"), _num_or(layout.get("eewMinMagnitude"), 3))
-    min_local_intensity = _num_or(
-        nested.get("minLocalIntensity"), _num_or(layout.get("eewMinLocalIntensity"), 2)
-    )
+    min_local_intensity = _num_or(nested.get("minLocalIntensity"), _num_or(layout.get("eewMinLocalIntensity"), 2))
     countdown_lead_raw = (
         nested.get("countdownLeadSec")
         if nested.get("countdownLeadSec") is not None
@@ -207,8 +198,7 @@ def format_catalog_notify_message(quake: dict[str, Any]) -> str:
     intensity = f"，烈度 {quake.get('intensity')}" if quake.get("intensity") is not None else ""
     origin = format_time_only(quake.get("originTime"), "—")
     return (
-        f"🌍 地震速报（官方正式测定·非预警）：发震时间 {origin}，{place} M{mag_text}，"
-        f"深度 {depth}{distance}{intensity}"
+        f"🌍 地震速报（官方正式测定·非预警）：发震时间 {origin}，{place} M{mag_text}，深度 {depth}{distance}{intensity}"
     )
 
 
@@ -216,9 +206,7 @@ def resolve_catalog_notify_level(quake: dict[str, Any]) -> str:
     """根据震级、烈度、距离判定目录通知级别。"""
     magnitude = _num(quake.get("magnitude"))
     intensity = _num(quake.get("intensity"))
-    if (math.isfinite(magnitude) and magnitude >= 6) or (
-        math.isfinite(intensity) and intensity >= 7
-    ):
+    if (math.isfinite(magnitude) and magnitude >= 6) or (math.isfinite(intensity) and intensity >= 7):
         return "danger"
     distance = quake.get("distanceKm")
     if (
@@ -283,7 +271,7 @@ def _to_ms(value: Any) -> float:
 def _num(value: Any) -> float:
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return float("nan")
 
 

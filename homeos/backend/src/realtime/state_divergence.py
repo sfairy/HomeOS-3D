@@ -128,10 +128,7 @@ def _entity_updated_ms(entity: dict[str, Any]) -> float:
     那是能跑但永远报错的静默故障。
     """
     return _parse_iso_ms(
-        entity.get("last_updated")
-        or entity.get("last_changed")
-        or entity.get("updatedAt")
-        or entity.get("lastUpdated")
+        entity.get("last_updated") or entity.get("last_changed") or entity.get("updatedAt") or entity.get("lastUpdated")
     )
 
 

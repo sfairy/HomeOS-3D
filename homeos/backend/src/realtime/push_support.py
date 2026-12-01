@@ -1,27 +1,17 @@
-"""WS **状态增量**载荷：把一条实体状态事件压成 `state_changed` 的 delta。
-
-与 `ws_payloads.py` 的分工（两个名字曾经只差 `ws_` 前缀，读不出来）：
-
-- 本文件：**状态增量**——挑出变化的属性、80ms 短窗口 diff 缓存、replay 参数解析。
-- `ws_payloads.py`：**信封与形状**——`ws_event` 外层、各广播事件的 TypedDict、
-  时间戳工具、`as_set`/`resync_suggested_payload` 这类与具体事件无关的辅助。
-
-原文件名 `payloads.py` 与 `ws_payloads.py` 只差一个前缀，且两者被 `gateway.py`
-与 `gateway_lifecycle.py` **同时** import —— 读代码时分不出哪个装的是增量、
-哪个装的是信封。
-
-对齐 ws-push/delta.util.ts。
-
-含 80ms 短窗口 diff 缓存：高频同值事件复用 diff 结果，减少重复计算与带宽。
-"""
-
 from __future__ import annotations
 
 import json
+import logging
 import math
+import os
 import time
 from typing import Any
 
+from ..platform.core.entity.entity_domain import get_entity_domain
+
+logger = logging.getLogger("homeos.realtime.push_support")
+
+# ===== state_delta.py =====
 DELTA_ATTR_SKIP = frozenset({"last_changed", "last_updated", "last_reported"})
 _DELTA_DIFF_CACHE_TTL_MS = 80
 _DELTA_DIFF_CACHE_MAX = 4096
@@ -108,7 +98,7 @@ def _fingerprint_attributes(attrs: dict[str, Any] | None) -> str:
 def _stable_json(value: Any) -> str:
     try:
         return json.dumps(value, ensure_ascii=False, sort_keys=False, separators=(",", ":"))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return str(value)
 
 
@@ -197,14 +187,10 @@ def to_ws_state_change_payload(event: dict[str, Any]) -> dict[str, Any]:
     new_count = len(new_state.get("attributes") or {})
 
     if delta_attr_count > 0 and delta_attr_count < min(old_count, new_count) * 0.6:
-        return _build_delta_payload(
-            event, new_state.get("state"), changed_attrs, removed_attrs, pipeline_ts
-        )
+        return _build_delta_payload(event, new_state.get("state"), changed_attrs, removed_attrs, pipeline_ts)
 
     if diff["stateChanged"] and delta_attr_count <= 8:
-        return _build_delta_payload(
-            event, new_state.get("state"), changed_attrs, removed_attrs, pipeline_ts
-        )
+        return _build_delta_payload(event, new_state.get("state"), changed_attrs, removed_attrs, pipeline_ts)
 
     return base
 
@@ -228,10 +214,97 @@ def parse_state_replay_params(since_raw: Any, last_event_id_raw: Any) -> tuple[f
     if last_event_id_raw:
         try:
             last_event_id = int(str(last_event_id_raw), 10)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             last_event_id = 0
     return (since_ms if not math.isnan(since_ms) else 0.0), last_event_id
 
 
 def should_replay_state(since_ms: float, last_event_id: int) -> bool:
     return since_ms > 0 or last_event_id > 0
+
+
+# ===== subscription.py =====
+def resolve_user_room_key(user: dict[str, Any], fallback_id: str | None = None) -> str:
+    value = user.get("userId") or user.get("username") or fallback_id or "anon"
+    return f"user:{value}"
+
+
+def _is_entity_domain_subscribed(entity_id: str, subscribed: set[str] | None, critical_domains: Any) -> bool:
+    if not subscribed:
+        return True
+    domain = get_entity_domain(entity_id)
+    critical = critical_domains if isinstance(critical_domains, set) else set(critical_domains)
+    if domain in critical:
+        return True
+    return domain in subscribed
+
+
+def is_entity_visible_to_client(
+    entity_id: str,
+    subscribed: set[str] | None,
+    pinned: set[str] | None,
+    critical_domains: Any,
+    cold_on_demand: bool,
+    scope_entities: set[str] | None = None,
+) -> bool:
+    if pinned and entity_id in pinned:
+        return True
+    if scope_entities is not None and entity_id not in scope_entities:
+        return False
+    if not cold_on_demand:
+        return True
+    return _is_entity_domain_subscribed(entity_id, subscribed, critical_domains)
+
+
+# ===== ws_buffer.py =====
+WS_BUFFER_MIN_BYTES = 8 * 1024 * 1024
+WS_BUFFER_MAX_BYTES = 50 * 1024 * 1024
+WS_BUFFER_ENV = "WS_PUSH_MAX_BUFFER_MB"
+
+#: 单连接写队列背压帧上限（Koa/engineio 的 queue + write_buffer 帧数）。
+WS_PUSH_BACKPRESSURE_FRAMES_ENV = "HOMEOS_WS_PUSH_BACKPRESSURE_FRAMES"
+WS_PUSH_BACKPRESSURE_FRAMES_DEFAULT = 512
+WS_PUSH_BACKPRESSURE_FRAMES_MIN = 16
+#: 上限从 65536 降到 2048：配到 65536 等于把「内存保护」关掉 —— 单客户端积压
+#: 512 帧就已经是 100–300MB 量级，误配一次就把进程推向 OOM。
+WS_PUSH_BACKPRESSURE_FRAMES_MAX = 2048
+
+
+def compute_ws_max_buffer_bytes(entity_count: int = 0) -> int:
+    if entity_count <= 2000:
+        return WS_BUFFER_MIN_BYTES
+    if entity_count <= 5000:
+        return 32 * 1024 * 1024
+    return WS_BUFFER_MAX_BYTES
+
+
+def resolve_ws_max_buffer_bytes(entity_count: int = 0) -> int:
+    """环境变量 ``WS_PUSH_MAX_BUFFER_MB`` 优先（需在 8~50 范围），否则按实体数分档。"""
+    raw = os.getenv(WS_BUFFER_ENV)
+    if raw is not None and raw.strip():
+        try:
+            env_mb = float(raw.strip())
+        except ValueError:
+            env_mb = float("nan")
+        if not math.isnan(env_mb) and 8 <= env_mb <= 50:
+            return round(env_mb * 1024 * 1024)
+    return compute_ws_max_buffer_bytes(entity_count)
+
+
+def resolve_ws_push_backpressure_frames() -> int:
+    """单连接写队列背压帧上限：环境变量优先，非法值回退 512，并夹进安全区间。
+
+    下限 16 防止配置成 0 后每条变更都触发「丢包 + 建议重同步」的风暴；上限 65536
+    防止误配成天文数字把内存保护变成无界队列。
+    """
+    raw = os.getenv(WS_PUSH_BACKPRESSURE_FRAMES_ENV)
+    if raw is not None and raw.strip():
+        try:
+            frames = int(float(raw.strip()))
+        except ValueError:
+            logger.debug("背压帧上限配置非法,回退默认 %s: %r", WS_PUSH_BACKPRESSURE_FRAMES_DEFAULT, raw)
+            frames = WS_PUSH_BACKPRESSURE_FRAMES_DEFAULT
+        if frames < WS_PUSH_BACKPRESSURE_FRAMES_MIN or frames > WS_PUSH_BACKPRESSURE_FRAMES_MAX:
+            frames = WS_PUSH_BACKPRESSURE_FRAMES_DEFAULT
+        return frames
+    return WS_PUSH_BACKPRESSURE_FRAMES_DEFAULT

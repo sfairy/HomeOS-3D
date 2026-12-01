@@ -66,7 +66,7 @@ def parse_ceic_speedsearch_text(text: str) -> list[dict[str, Any]]:
         if not isinstance(shuju, list):
             return []
         return [row for row in shuju if isinstance(row, dict)]
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return []
 
 
@@ -89,9 +89,7 @@ def parse_ceic_speedsearch(rows: list[dict[str, Any]], opts: dict[str, Any]) -> 
     return items
 
 
-def _parse_ceic_row(
-    row: dict[str, Any], home_lat: Any, home_lon: Any
-) -> dict[str, Any] | None:
+def _parse_ceic_row(row: dict[str, Any], home_lat: Any, home_lon: Any) -> dict[str, Any] | None:
     magnitude = _num(row.get("M"))
     latitude = _num(row.get("EPI_LAT"))
     longitude = _num(row.get("EPI_LON"))
@@ -147,9 +145,7 @@ def parse_cenc_wolfx_eqlist(body: Any, opts: dict[str, Any]) -> list[dict[str, A
     return items
 
 
-def _parse_cenc_wolfx_row(
-    row: dict[str, Any], home_lat: Any, home_lon: Any
-) -> dict[str, Any] | None:
+def _parse_cenc_wolfx_row(row: dict[str, Any], home_lat: Any, home_lon: Any) -> dict[str, Any] | None:
     magnitude = _num(row.get("magnitude"))
     latitude = _num(row.get("latitude"))
     longitude = _num(row.get("longitude"))
@@ -162,11 +158,7 @@ def _parse_cenc_wolfx_row(
     event_id = str(row.get("EventID") or "").strip()
     place = str(row.get("location") if row.get("location") is not None else row.get("placeName") or "未知位置").strip()
     intensity_raw = row.get("intensity")
-    intensity = (
-        _num(intensity_raw)
-        if intensity_raw is not None and str(intensity_raw).strip() != ""
-        else None
-    )
+    intensity = _num(intensity_raw) if intensity_raw is not None and str(intensity_raw).strip() != "" else None
 
     return {
         "id": event_id or f"{origin_time}-{latitude}-{longitude}",
@@ -202,9 +194,7 @@ def resolve_usgs_feed_url(period: str, min_magnitude: float = 4) -> str:
     if period == "month":
         mag = min_magnitude if math.isfinite(_num(min_magnitude)) else 4
         # USGS 的月报只提供三档曲线，按阈值取最近且不低于请求值的那一档。
-        tier = next(
-            (label for threshold, label in _MONTH_MAGNITUDE_TIERS if mag >= threshold), "1.0"
-        )
+        tier = next((label for threshold, label in _MONTH_MAGNITUDE_TIERS if mag >= threshold), "1.0")
         return f"{USGS_FEED_BASE}/{tier}_month.geojson"
     return f"{USGS_FEED_BASE}/{_PERIOD_PATH.get(period, _PERIOD_PATH['day'])}"
 
@@ -282,9 +272,7 @@ def _parse_usgs_feature(feature: Any, home_lat: Any, home_lon: Any) -> dict[str,
 
 # ── WolfX parse ────────────────────────────────────────────────────────
 JMA_EEW_TYPES = {"jma_eew"}
-_DATE_TIME_RE = re.compile(
-    r"^(\d{4})[/-](\d{1,2})[/-](\d{1,2})[:\s]+(\d{1,2}):(\d{2}):(\d{2})$"
-)
+_DATE_TIME_RE = re.compile(r"^(\d{4})[/-](\d{1,2})[/-](\d{1,2})[:\s]+(\d{1,2}):(\d{2}):(\d{2})$")
 
 
 def read_bool(value: Any) -> bool:
@@ -383,9 +371,7 @@ def read_number(value: Any) -> float:
 
 
 def _read_epicenter(msg: dict[str, Any]) -> str:
-    raw = _first_present(
-        msg, "epicenter", "Epicenter", "HypoCenter", "hypoCenter", "location", "region", "Title"
-    )
+    raw = _first_present(msg, "epicenter", "Epicenter", "HypoCenter", "hypoCenter", "location", "region", "Title")
     text = str(raw).strip() if raw is not None else ""
     return text or "未知震中"
 
@@ -439,9 +425,7 @@ def parse_wolfx_message(msg: dict[str, Any]) -> EewRawMessage | None:
     # 阈值过滤，但这是错误数据而不是「远震」）。
     latitude = _num(_pick((msg, "latitude"), (msg, "Latitude"), (hypocenter, "latitude")))
     longitude = _num(_pick((msg, "longitude"), (msg, "Longitude"), (hypocenter, "longitude")))
-    magnitude = read_number(
-        _first_present(msg, "magnitude", "Magnitude", "mag", "Magunitude")
-    )
+    magnitude = read_number(_first_present(msg, "magnitude", "Magnitude", "mag", "Magunitude"))
     depth_raw = _pick((msg, "depth"), (msg, "Depth"), (hypocenter, "depth"))
     depth = 0.0 if depth_raw is None else read_number(depth_raw)
 
@@ -535,7 +519,7 @@ def _distance_km(home_lat: Any, home_lon: Any, latitude: float, longitude: float
 def _num(value: Any) -> float:
     try:
         return float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return float("nan")
 
 

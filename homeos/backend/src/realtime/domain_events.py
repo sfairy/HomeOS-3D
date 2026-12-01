@@ -85,9 +85,7 @@ class DomainEventBridge:
         await self._safe("家庭模式停用", self._gateway.broadcast_home_mode_deactivated, event)
 
     async def _handle_home_mode_restore_incomplete(self, event: Any) -> None:
-        await self._safe(
-            "家庭模式恢复不完整", self._gateway.broadcast_home_mode_restore_incomplete, event
-        )
+        await self._safe("家庭模式恢复不完整", self._gateway.broadcast_home_mode_restore_incomplete, event)
 
     async def _handle_automation_executed(self, event: Any) -> None:
         await self._safe("自动化执行", self._gateway.broadcast_automation_executed, event)
@@ -112,9 +110,7 @@ class DomainEventBridge:
         await self._safe("紧急求助", self._gateway.broadcast_security_emergency, event)
 
     async def _handle_security_emergency_completed(self, event: Any) -> None:
-        await self._safe(
-            "紧急求助结束", self._gateway.broadcast_security_emergency_completed, event
-        )
+        await self._safe("紧急求助结束", self._gateway.broadcast_security_emergency_completed, event)
 
     # 在场 / 能耗 / 检测 / 儿童模式
     async def _handle_presence_changed(self, event: Any) -> None:

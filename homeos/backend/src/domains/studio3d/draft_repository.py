@@ -84,13 +84,16 @@ def read_fingerprint(database: Session) -> tuple[int, str, int] | None:
 
     供只读路径做「草稿是否变化」的廉价判定（响应缓存键）；无行返回 None。
     """
-    row = database.execute(
-        text(
-            "SELECT revision, updated_at, length(scene_json) AS scene_length "
-            "FROM studio_drafts WHERE id = :row_id"
-        ),
-        {"row_id": STUDIO_DRAFT_ROW_ID},
-    ).mappings().first()
+    row = (
+        database.execute(
+            text(
+                "SELECT revision, updated_at, length(scene_json) AS scene_length FROM studio_drafts WHERE id = :row_id"
+            ),
+            {"row_id": STUDIO_DRAFT_ROW_ID},
+        )
+        .mappings()
+        .first()
+    )
     if row is None:
         return None
     return int(row["revision"]), str(row["updated_at"] or ""), int(row["scene_length"] or 0)
@@ -98,13 +101,14 @@ def read_fingerprint(database: Session) -> tuple[int, str, int] | None:
 
 def read_snapshot(database: Session) -> StudioDraftSnapshot | None:
     """读单行草稿；无行返回 None（不是 revision 0 —— 0 与「没有草稿」语义不同）。"""
-    row = database.execute(
-        text(
-            "SELECT revision, schema_version, scene_json, updated_at "
-            "FROM studio_drafts WHERE id = :row_id"
-        ),
-        {"row_id": STUDIO_DRAFT_ROW_ID},
-    ).mappings().first()
+    row = (
+        database.execute(
+            text("SELECT revision, schema_version, scene_json, updated_at FROM studio_drafts WHERE id = :row_id"),
+            {"row_id": STUDIO_DRAFT_ROW_ID},
+        )
+        .mappings()
+        .first()
+    )
     if row is None:
         return None
     try:
@@ -148,7 +152,7 @@ def insert_initial(
         },
     )
     # DML 一定返回 CursorResult，而 Session.execute 的标注是宽泛的 Result（没有 rowcount）。
-    return cast('CursorResult[Any]', result).rowcount == 1
+    return cast("CursorResult[Any]", result).rowcount == 1
 
 
 def update_with_cas(
@@ -179,7 +183,7 @@ def update_with_cas(
         },
     )
     # 同 insert_initial：DML 的结果是 CursorResult，Session.execute 的标注里没有 rowcount。
-    return cast('CursorResult[Any]', result).rowcount == 1
+    return cast("CursorResult[Any]", result).rowcount == 1
 
 
 def read_sync_document(database: Session) -> dict:
@@ -189,7 +193,7 @@ def read_sync_document(database: Session) -> dict:
         return {}
     try:
         value = json.loads(state.document_json)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         logger.warning("studio_interaction_sync.document_json 无法解析，按空文档处理")
         return {}
     return value if isinstance(value, dict) else {}

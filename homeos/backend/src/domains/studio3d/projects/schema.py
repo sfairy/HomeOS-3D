@@ -48,7 +48,6 @@ class ProjectDraft(Base):
 
 
 class ProjectDraftEntityRef(Base):
-
     __tablename__ = "project_draft_entity_refs"
 
     project_id: Mapped[str] = mapped_column(
