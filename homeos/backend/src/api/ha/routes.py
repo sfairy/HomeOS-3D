@@ -17,6 +17,17 @@ from fastapi import APIRouter, HTTPException, Query, Request, WebSocket, WebSock
 from fastapi.responses import Response
 from sqlalchemy import func, or_, select
 
+from ...api_payloads import (
+    HAAreaCreateRequest,
+    HAAreaEntitiesRequest,
+    HAAreaEntitySortRequest,
+    HAAreaSortRequest,
+    HAAreaUpdateRequest,
+    HABrowseMediaRequest,
+    HAConnectionInput,
+    HAServiceCallRequest,
+    HATestRequest,
+)
 from ...config import DEFAULT_RUNTIME_ACCESS_CACHE_SECONDS
 from ...dependencies import (
     DatabaseSession,
@@ -85,17 +96,6 @@ from ...platform.core.http.fast_json import dumps_text, json_response
 from ...platform.security.request_origin import browser_origin_allowed
 from ...platform.security.session_store import session_token_hash
 from ...platform.security.viewer_scope import require_viewer_entity
-from ...api_payloads import (
-    HAAreaCreateRequest,
-    HAAreaEntitiesRequest,
-    HAAreaEntitySortRequest,
-    HAAreaSortRequest,
-    HAAreaUpdateRequest,
-    HABrowseMediaRequest,
-    HAConnectionInput,
-    HAServiceCallRequest,
-    HATestRequest,
-)
 
 logger = logging.getLogger(__name__)
 

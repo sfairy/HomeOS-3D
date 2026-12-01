@@ -16,12 +16,12 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import create_engine, func, select
 from sqlalchemy.orm import sessionmaker
 
-from homeos.backend.src.schema_assembly import create_all_schemas
 from homeos.backend.src.domains.logs import event_log as event_log_module
 from homeos.backend.src.domains.logs import event_log_report as report_module
 from homeos.backend.src.domains.logs.event_log import EventLogService
 from homeos.backend.src.platform.core.db import models  # noqa: F401
 from homeos.backend.src.platform.core.db.models import EventLog
+from homeos.backend.src.schema_assembly import create_all_schemas
 
 # 时间点必须**相对当前时刻**算：查询窗口上限是保留天数（默认 7 天），
 # 写死某一天会让这条自检在几天后无声变成「窗口内 0 条」—— 2026-11-18 的常量

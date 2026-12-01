@@ -35,6 +35,7 @@ from .momentary_switch import MomentarySwitchBlocked
 from .render_cache import MAX_ENTRY_BYTES, cache_path, read_cache, write_cache
 from .scene_io import current_scene_payload, decode_draft_document, load_scene_document, scene_path
 from .studio_additions import router as studio_additions_router
+from ...api_payloads import HAServiceCallRequest
 from ...config import Settings
 from ...dependencies import (
     DatabaseSession,
@@ -59,7 +60,6 @@ from ...platform.core.runtime.atomic_write import restrict_private_file
 from ...platform.http_cache import request_etag_matches
 from ...platform.security.request_origin import require_same_origin_write
 from ...platform.security.viewer_scope import require_viewer_entity
-from ...api_payloads import HAServiceCallRequest
 
 router = APIRouter(prefix='/modules/interaction3d', tags=['3D interaction'])
 # 路由（配置诊断 / 按场景下发装饰模型）单独成文件，见 studio_additions.py。

@@ -14,6 +14,13 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
 from .proxy.go2rtc import validate_camera_source_addresses
+from ..api_payloads import (
+    ProjectBindingCheckRequest,
+    ProjectCreateRequest,
+    ProjectDeleteRequest,
+    ProjectDraftUpdate,
+    ProjectDuplicateRequest,
+)
 from ..dependencies import (
     DatabaseSession,
     LicensedUser,
@@ -56,13 +63,6 @@ from ..platform.core.db.db_exec import run_db
 from ..platform.core.entity.entity_refs import document_entity_ids
 from ..platform.core.http.diagnostics import update_request_context
 from ..platform.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
-from ..api_payloads import (
-    ProjectBindingCheckRequest,
-    ProjectCreateRequest,
-    ProjectDeleteRequest,
-    ProjectDraftUpdate,
-    ProjectDuplicateRequest,
-)
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
