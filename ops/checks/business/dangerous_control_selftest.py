@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """「HA 离线时拦截哪些动作」的规则表自检。
 
-这份规则被写了两次：
+判定只有**一处**实现：`domains/proxy/command_proxy_auth.py::is_dangerous_ha_control`
+（fail-closed 兜底，离线队列的前置闸门）。前端不再另写一份规则表 —— 早期版本在
+`domains/security/dangerous_control.py` 里有一份镜像，随 0.9.1 收敛到后端；
+前端改为调 `POST /api/v1/system/security/control-check` 拿结论，避免「前端放行并排队、
+后端补发时拒绝」这类双源分叉。
 
-- 前端 `packages/shared/src/ha/dangerous-control.util.ts`（即时提示，避免用户白点）；
-- 后端 `domains/proxy/command_proxy_auth.py::is_dangerous_ha_control`（fail-closed 兜底，
-  离线队列的前置闸门）。
-
-两份**必须逐条一致**。不一致的后果是「前端放行并排队、后端在补发时拒绝」，或者更糟：
-「前端提示被拦、后端其实放行了」。这里把后端侧的判定表钉住，前端改动时对照本文件即可。
+本文件把后端判定表逐条钉住；改动规则时先跑这里。
 
 容易被混淆的另一张表是 `agent/tools/high_risk_denylist.py`（智能管家工具准入，额外拦
 scene/script/automation 全域）。本自检刻意验证「它**不**属于这里」——否则会有人

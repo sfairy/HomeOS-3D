@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""业务规则自检的批量入口：一个解释器跑完 ``ops/checks/business/*_selftest.py``。
+"""业务规则自检的批量入口：一个解释器跑完 `ops/checks/business 下的 *_selftest.py`。
 
 ## 为什么合并
 

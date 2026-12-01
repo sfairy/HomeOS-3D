@@ -176,7 +176,7 @@ export function createChunkNameAllocator() {
  *   1. 那段逻辑与 Vite 配置无关，只依赖两个目录路径 —— 留在配置里会让本已很大的
  *      配置文件继续膨胀；
  *   2. sidecar 复用的正确性条件（逐字节相同 + mtime 口径一致）值得单独成文件写清楚，见
- *      `ops/vite/sidecar-reuse.ts`。
+ *      `ops/vite/vite-helpers.ts 的 sidecar 段`。
  *
  * 发布顺序不能变：先拷贝资源、最后 `index.html`（新外壳上线时新 hash chunk 必须已经在了），
  * 再按旁路清单修剪旧 hash 文件 / 旧 sidecar。全程线上根目录常在，不能先 rename 掉 —— 空窗期

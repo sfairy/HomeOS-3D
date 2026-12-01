@@ -12,7 +12,7 @@
  */
 
 export * from './config/index'
-export * from './earthquake/model'
+export * from './earthquake/index'
 export * from './embed/index'
 export * from './entity/index'
 export * from './errors/index'

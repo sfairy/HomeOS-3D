@@ -1,4 +1,4 @@
-"""MoviePilot 透明代理服务（对齐 ``ops/system-moviepilot-proxy.service.ts``）。"""
+"""MoviePilot 透明代理服务（对齐 ``上游 system-moviepilot-proxy.service.ts``）。"""
 
 from __future__ import annotations
 

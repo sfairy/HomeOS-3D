@@ -109,7 +109,7 @@ async function publishStagingToLive(): Promise<void> {
       ...entries.filter((name) => name === 'index.html'),
     ]
     // sidecar（`.br` / `.gz`）是构建收尾才生成的，旁路里永远没有；拷贝 + 修剪时复用线上
-    // 「内容未变」的那份，细节见 ops/vite/publish-frontend.ts。
+    // 「内容未变」的那份，细节见 ops/vite/vite-helpers.ts 的 publish 段。
     publishFrontendEntries({ staging: outDir, live: finalOutDir, ordered })
     const publishedTop = new Set(ordered)
     for (const dirent of fs.readdirSync(finalOutDir, { withFileTypes: true })) {
@@ -129,7 +129,7 @@ function mirrorPublicDirIntoStaging(): void {
 
 /**
  * 剥掉 CSS 注释（保留字符串里的内容与 `/*!` 许可声明），实现见
- * `ops/vite/build-helpers.ts`：纯文本变换、无配置耦合，而本文件已经很大。
+ * `ops/vite/vite-helpers.ts`：纯文本变换、无配置耦合，而本文件已经很大。
  */
 function stripStagingCssComments(): void {
   for (const file of walkFiles(resolve(outDir, 'static'))) {
@@ -140,7 +140,7 @@ function stripStagingCssComments(): void {
   }
 }
 
-/** SPA 唯一入口（`SPA_ENTRY` 与商店共用，见 ops/vite/build-helpers.ts）。 */
+/** SPA 唯一入口（`SPA_ENTRY` 与商店共用，见 ops/vite/vite-helpers.ts）。 */
 
 /**
  * 构建期资源版本清单：`resource-version.json`（16 位小写十六进制内容哈希）。

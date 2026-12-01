@@ -1,4 +1,4 @@
-"""外部 API 集成服务（对齐 ``ops/external-api.service.ts``）。
+"""外部 API 集成服务（对齐 ``上游 external-api.service.ts``）。
 
 整合三类外部数据源：
  1. 天气预警（OpenWeatherMap Alerts，内存缓存 + 熔断器）；

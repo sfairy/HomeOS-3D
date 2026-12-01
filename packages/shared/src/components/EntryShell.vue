@@ -9,7 +9,7 @@
  * 「同一个组件在 A 应用是玻璃、在 B 应用是实底」的差异，而这种差异在排查闪烁时极难定位。
  *
  * 本组件只负责**结构与槽位**，不含任何视觉规则：
- *   · 尺寸 / 间距 / 玻璃 / 动效来自 `packages/shared/scene/static/{page,panel,scene}.css`；
+ *   · 尺寸 / 间距 / 玻璃 / 动效来自 `packages/shared/scene/static/page.css 等`；
  *   · 场景由调用方通过 `#scene` 槽传入 —— 两端的页面字典与版本号来源不同
  *     （主应用读 package.json，商店读 `/healthz`），把「背景是什么」留给各自的薄适配层；
  *   · 步骤轨道、抬头附加块、坞脚各有一个槽，页面只声明内容。

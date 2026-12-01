@@ -4,7 +4,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
  * 按钮与标题类检查器（图标按钮 / 图标特效 / 标题按钮）。
  *
  * 从 `entries/EditorView.vue` 模板整段切出。切分脚本
- * `ops/studio/studio_template_seam.mjs` 已随「拆除自定义门禁 / 冒烟体系」删除且无替代品，
+ * `studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除） 已随「拆除自定义门禁 / 冒烟体系」删除且无替代品，
  * 现在这些模板是手写维护的源文件 —— 不要再去找那个脚本。
  * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
  * 本组件自身仍是零 Vue 指令、无 props / emits，用多根模板渲染，DOM 结构与切片前一致

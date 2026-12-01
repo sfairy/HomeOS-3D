@@ -7,7 +7,7 @@ FastAPI 对**没有** ``response_model`` 的路由，会把返回值整个交给
 遍历 + 逐层复制（为 datetime / UUID / Pydantic 等类型准备可 JSON 化的副本）。
 而我们绝大多数业务接口返回的本来就是「纯 dict / list / str / int / bool / None」
 （服务层直接从 DB 行拼出来），这一步等于把 90KB 的布局文档复制一遍，再交给
-``json.dumps`` 编码。实测（``ops/bench/bench_json.py``）：
+``json.dumps`` 编码。实测（``ops/bench 基准脚本（已随 2026-11-28 瘦身删除）``）：
 
 | 路径 | 90KB 布局文档 | 78KB 场景 |
 | --- | --- | --- |

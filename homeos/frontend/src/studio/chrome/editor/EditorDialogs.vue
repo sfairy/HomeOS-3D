@@ -2,7 +2,7 @@
 /**
  * 编辑器对话框壳（弹出模块 / 项目 / 页面 / 复制 / 删除 / 错误与恢复）。
  *
- * 从 `entries/EditorView.vue` 模板整段切出（`ops/studio/studio_template_seam.mjs`）。
+ * 从 `entries/EditorView.vue` 模板整段切出（`studio_template_seam` 一次性脚本（已随 2026-11-28 瘦身删除））。
  * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
  * 零 Vue 指令，故无需 props / emits；用多根模板渲染，DOM 结构与切片前一致（不新增包裹元素）。
  *
