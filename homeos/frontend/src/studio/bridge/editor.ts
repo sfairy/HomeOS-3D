@@ -23,7 +23,7 @@ import {
   configuredModuleKinds,
   defaultFloorCategory,
   defaultOpeningFloor,
-} from '@/studio/platform/navigation/navigation-defaults'
+} from '@/studio/platform/navigation/defaults'
 import {
   INTERACTION3D_LIGHTING_MODES,
   normalizeInteraction3dLightingMode,

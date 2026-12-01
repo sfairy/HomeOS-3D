@@ -172,7 +172,7 @@ import DeviceAnalyticsOverviewTab from './analytics/DeviceAnalyticsOverviewTab.v
 import DeviceAnalyticsActivityTab from './analytics/DeviceAnalyticsActivityTab.vue'
 import DeviceAnalyticsHealthTab from './analytics/DeviceAnalyticsHealthTab.vue'
 import DeviceAnalyticsAlertsTab from './analytics/DeviceAnalyticsAlertsTab.vue'
-import { useDeviceAnalyticsDashboardShell } from '@/features/device/device-analytics-dashboard'
+import { useDeviceAnalyticsDashboardShell } from '@/features/device/analytics-dashboard'
 
 // 组件属性：visible 控制是否加载数据与初始化图表。
 const props = withDefaults(
@@ -235,5 +235,5 @@ const {
 </script>
 
 <style>
-@import './device-panels.css';
+@import './panels.css';
 </style>

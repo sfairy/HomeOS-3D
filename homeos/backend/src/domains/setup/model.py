@@ -583,7 +583,7 @@ from ..client_power.energy_meter import (
     suggest_meter_scope,
 )
 from ..studio3d.projects.schema import Project
-from ...platform.core.db.db_exec import run_db
+from ...platform.core.db.exec import run_db
 from ...platform.core.db.json_field import object_field, read_json_object
 from ...platform.core.db.models import ProjectConfig, SecurityEvent
 from ...platform.core.http.errors import api_error, bad_request

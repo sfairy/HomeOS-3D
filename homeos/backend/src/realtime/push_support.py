@@ -7,7 +7,7 @@ import os
 import time
 from typing import Any
 
-from ..platform.core.entity.entity_domain import get_entity_domain
+from ..platform.core.entity.domain import get_entity_domain
 
 logger = logging.getLogger("homeos.realtime.push_support")
 

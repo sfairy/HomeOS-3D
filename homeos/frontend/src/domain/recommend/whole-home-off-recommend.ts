@@ -1,4 +1,4 @@
-import type { RecommendInsightResult } from '@/domain/recommend/recommend-types'
+import type { RecommendInsightResult } from '@/domain/recommend/types'
 
 /** 全屋关闭推荐输入 */
 interface WholeHomeOffRecommendInput {

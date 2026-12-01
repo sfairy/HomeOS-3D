@@ -10,7 +10,7 @@
  * | --- | --- |
  * | {@link readCsrfCookie} | `kernel/http/client.ts`（getCsrfToken）+ `kernel/http/csrf.ts`（csrfToken）|
  * | {@link stepDecimals} | `kernel/settings.ts`（rangeStepDecimals）+ `kernel/ui/progress-bar-gradient.ts`（sliderStepDecimals）|
- * | {@link overlapArea} | `studio/authoring/ui/editor-labels.ts` + `studio/authoring/plan/plan-annotations.ts` |
+ * | {@link overlapArea} | `studio/authoring/ui/editor-labels.ts` + `studio/authoring/plan/annotations.ts` |
  *
  * 重复的代价不是行数，而是**改一处漏一处**：三对里有 1 对（`csrfToken`）已经出现了
  * 行为分叉的风险 —— 两处各自维护 `document.cookie` 的正则，任何一处调整解析规则，

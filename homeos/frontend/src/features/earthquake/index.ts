@@ -14,12 +14,12 @@ export { default as SetupWizard } from './SetupWizard.vue'
 // `EewSafetyTips` / `EewSlideUnlock` 是 `AlertOverlay` 的内部子块，不走域根。
 
 // composables
-export { useEarthquakeBootstrap, reopenEarthquakeWizard } from './use-earthquake-bootstrap'
-export { useEarthquakeStatusQuery } from './use-earthquake-status-query'
+export { useEarthquakeBootstrap, reopenEarthquakeWizard } from './use-earthquake'
+export { useEarthquakeStatusQuery } from './use-earthquake'
 // `useEarthquake*` 其余成员消费者在域内，不外借。
 
 // 纯函数（域根只留真的被跨域取用的）
-export { earthquakeMagnitudeTone, formatEarthquakeMagnitude } from '@/domain/earthquake/earthquake-layout'
+export { earthquakeMagnitudeTone, formatEarthquakeMagnitude } from '@/domain/earthquake/layout'
 export { syncEarthquakeHomeCoordsFromHa } from './ha-coords'
 export {
   buildFixedPageSlots,

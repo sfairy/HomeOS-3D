@@ -21,24 +21,19 @@ import type {
 import { buildEntityCacheKey } from '@/domain/entity/idb-cache'
 import { createEntityOptimisticState } from '@/domain/entity/store/entity-store-optimistic'
 import { clearColdFetchMissing, fetchEntitiesByIds, fetchEntityById } from '@/domain/entity/cold-fetch'
-import { getPendingListenerCount, getStateListenerStats } from '@/domain/entity/entity-state'
+import { getPendingListenerCount, getStateListenerStats } from '@/domain/entity/state'
 import { applyEntityStateUpdate } from './ws'
-import type { WsDeltaChange } from '@/domain/entity/entity-state'
-import {
-  shouldNotifyStateChange,
-  resolveListenerOldState,
-  haStateChanged,
-  isStaleState,
-} from '@/domain/entity/entity-state'
-import { createEntityCacheHelpers } from './store-internals'
-import { createStoreDerivedState } from './store-internals'
-import { createEntityActions } from './store-internals'
+import type { WsDeltaChange } from '@/domain/entity/state'
+import { shouldNotifyStateChange, resolveListenerOldState, haStateChanged, isStaleState } from '@/domain/entity/state'
+import { createEntityCacheHelpers } from './internals'
+import { createStoreDerivedState } from './internals'
+import { createEntityActions } from './internals'
 import {
   setProjectionScope,
   patchProjectionsFromChanges,
   clearProjections,
 } from '@/domain/entity/store/entity-projection'
-import { createEntityWsState, type EntityCachePersistBridge, type EntityInitLoadReadyBridge } from './store-internals'
+import { createEntityWsState, type EntityCachePersistBridge, type EntityInitLoadReadyBridge } from './internals'
 
 /**
  * 实体状态管理 Store

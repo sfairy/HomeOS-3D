@@ -39,12 +39,12 @@ import {
   enqueueStateListenerNotifications,
   notifyStateListener,
   stateListenerPayloadFingerprint,
-} from '@/domain/entity/entity-state'
+} from '@/domain/entity/state'
 import { EVENT_LOG_OVERLAY_DOMAINS } from '@/domain/entity/event-log-domains'
 import { notificationLevelToToastType, shouldSkipNotificationToast } from '@/domain/notifications/ws-sync'
 import { refreshEnergyFromSocket } from '@/kernel/bridge/store-bridge'
 import { speakLocal } from '@/domain/voice/local-speech'
-import { isEarthquakeAlertEnabled } from '@/domain/earthquake/earthquake-layout'
+import { isEarthquakeAlertEnabled } from '@/domain/earthquake/layout'
 import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
 import type { EarthquakeAlertPayload } from '@/kernel/earthquake'
 import { handleEntityFallbackFailure } from '@/domain/entity/sync-guards'

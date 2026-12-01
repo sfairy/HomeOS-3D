@@ -20,7 +20,7 @@ from .router import NestRouter
 from ..dependencies import license_feature
 from ..domains.agent.learning.habits import habit_draft_spec
 from ..domains.license import features as feature_codes
-from ..platform.core.db.db_exec import run_db
+from ..platform.core.db.exec import run_db
 from ..platform.core.http.errors import BusinessException, ErrorCode
 from ..platform.security.auth_context import require_user
 

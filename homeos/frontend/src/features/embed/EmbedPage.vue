@@ -235,4 +235,4 @@ onDeactivated(leaveEmbedPage)
 onUnmounted(leaveEmbedPage)
 </script>
 
-<style scoped src="./embed-page.css"></style>
+<style scoped src="./page.css"></style>

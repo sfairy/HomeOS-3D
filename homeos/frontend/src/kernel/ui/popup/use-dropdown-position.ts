@@ -6,8 +6,8 @@ import {
   expandDropdownMaxHeight,
   measureDropdownFitWidth,
 } from '@/kernel/ui/popup/use-popup-position'
-import { collectOverflowScrollParents, getTeleportContainerSize } from '@/kernel/ui/popup/popup-bounds'
-import type { DropdownPosition } from '@/kernel/ui/popup/popup-position-dropdown'
+import { collectOverflowScrollParents, getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
+import type { DropdownPosition } from '@/kernel/ui/popup/position-dropdown'
 import { useKeepAliveGate } from '@/kernel/ui/use-keep-alive-gate'
 import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'

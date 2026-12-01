@@ -698,4 +698,4 @@ async function refreshEntity() {
 }
 </script>
 
-<style src="./device-panels.css"></style>
+<style src="./panels.css"></style>

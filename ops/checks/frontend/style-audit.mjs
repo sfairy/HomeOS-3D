@@ -128,7 +128,7 @@ const INTENTIONAL_LAYOUT_TRANSITIONS = new Map([
 const INTENTIONAL_DUPLICATES = new Map([
   [
     '.eew-c-warn-soft',
-    '告警层（earthquake.css）与设置面板（alert-rules-earthquake-section.css）各自挂载，谁先加载不确定；合并到任一方都会在另一方单独出现时掉色',
+    '告警层（earthquake.css）与设置面板（earthquake-section.css）各自挂载，谁先加载不确定；合并到任一方都会在另一方单独出现时掉色',
   ],
   ['.hidden-scrollbar', '安防监控面板与安防主视图各自可独立挂载；这是两行工具类，合并需要一个双方都必然加载的公共表'],
   [

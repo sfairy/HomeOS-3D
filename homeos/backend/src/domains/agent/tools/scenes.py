@@ -18,10 +18,10 @@ from .support import (
 )
 from ..runtime.agent_actor import AgentActor
 from ...proxy.command_proxy import is_control_success
-from ....platform.core.db.db_exec import run_db
+from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import object_field
 from ....platform.core.db.models import HomeMode
-from ....platform.core.entity.entity_domain import get_entity_domain
+from ....platform.core.entity.domain import get_entity_domain
 
 
 def _scene_not_found(query: str, explicit_id: str, candidates: list[dict[str, Any]]) -> dict[str, Any]:

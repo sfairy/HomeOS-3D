@@ -26,7 +26,7 @@ import {
   Music,
   AlertTriangle,
 } from '@lucide/vue'
-import { climateHasDualSetpoint } from '@/domain/entity/control/climate-control-core'
+import { climateHasDualSetpoint } from '@/domain/entity/control/climate'
 import { resolveTemperatureUnit } from '@/domain/entity/temperature-unit'
 import { entityDomainColor } from '@/kernel/index'
 import { getEntityDomain } from '@homeos/shared'

@@ -26,7 +26,7 @@ from .service_support import (
     remote_learning_timeout,
     slow_service_timeout,
 )
-from ....platform.core.ha import ha_errors
+from ....platform.core.ha import errors as ha_errors
 
 
 def _websockets():

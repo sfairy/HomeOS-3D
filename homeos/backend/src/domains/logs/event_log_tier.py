@@ -14,7 +14,7 @@ from typing import Any
 
 from ..client_power.energy_meter import is_cumulative_energy_meter
 from ..energy.sgcc import is_utility_account_entity
-from ...platform.core.entity.entity_domain import get_entity_domain
+from ...platform.core.entity.domain import get_entity_domain
 
 TIER_FULL_DOMAINS = frozenset(
     {

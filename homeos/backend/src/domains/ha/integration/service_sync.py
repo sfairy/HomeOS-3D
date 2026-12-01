@@ -38,7 +38,7 @@ from ....platform.core.db.models import (
     HASyncState,
     utc_now,
 )
-from ....platform.core.entity.entity_refs import document_entity_ids
+from ....platform.core.entity.refs import document_entity_ids
 from ....platform.core.runtime.observability import record_ha_counter, record_ha_sync_latency
 
 #: 单次 ``IN (...)`` 参数上限：SQLite 旧版本变量上限 999，取 400 留出其余条件的位置。

@@ -508,4 +508,4 @@ onUnmounted(() => {
 })
 </script>
 
-<style scoped src="./device-analytics-panel.css"></style>
+<style scoped src="./analytics-panel.css"></style>

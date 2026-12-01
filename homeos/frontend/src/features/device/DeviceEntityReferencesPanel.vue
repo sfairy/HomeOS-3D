@@ -229,4 +229,4 @@ const filteredItems = computed(() => {
 })
 </script>
 
-<style scoped src="./device-entity-references-panel.css"></style>
+<style scoped src="./entity-references-panel.css"></style>

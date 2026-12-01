@@ -22,7 +22,7 @@ from typing import Any
 logger = logging.getLogger("homeos.ha.weather")
 
 from .client import HAClient, HAClientError
-from ....platform.core.ha.ha_errors import forecast_invalid, forecast_missing, forecast_unavailable
+from ....platform.core.ha.errors import forecast_invalid, forecast_missing, forecast_unavailable
 
 #: 预报类型 → HA ``WeatherEntityFeature`` 位。
 FORECAST_FEATURES: dict[str, int] = {

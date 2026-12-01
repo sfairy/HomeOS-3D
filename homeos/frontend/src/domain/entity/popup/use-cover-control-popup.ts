@@ -1,5 +1,5 @@
 /**
- * 窗帘控制弹窗组合式函数：壳层状态 + 调用 cover-control-core。
+ * 窗帘控制弹窗组合式函数：壳层状态 + 调用 `domain/entity/control/cover`。
  */
 import { computed } from 'vue'
 import {
@@ -13,7 +13,7 @@ import {
   coverIsMoving,
   coverPositionFromAttributes,
   coverActionErrorMessage,
-} from '@/domain/entity/control/cover-control-core'
+} from '@/domain/entity/control/cover'
 
 export function useCoverControlPopup(props: EntityPopupBaseProps) {
   const { liveEntity, entityRef, entityName, callService } = useEntityPopupBase(props)

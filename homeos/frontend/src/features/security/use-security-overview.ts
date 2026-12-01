@@ -8,9 +8,9 @@ import { executeSecurityPanelArm } from '@/features/security/panel-arm'
 import { useReduceSecuritySensitivity } from '@/features/security/use-reduce-security-sensitivity'
 import { useSecuritySensors } from '@/features/security/use-security-data'
 import { useSecurityAuditEvents } from '@/features/security/use-security-data'
-import { createSecurityOverviewHazard } from './overview-hazard'
+import { createSecurityOverviewHazard } from './overview'
 import { createSecurityOverviewSensorView } from './overview-sensors'
-import { createSecurityOverviewActions } from './overview-actions'
+import { createSecurityOverviewActions } from './overview'
 
 /** 安防模式到强调色的映射 */
 const MODE_ACCENTS: Record<string, string> = {

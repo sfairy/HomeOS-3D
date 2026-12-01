@@ -1,7 +1,7 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
 import { clamp as clamp2 } from '../plan/geometry'
-import { syncControlValue as syncControlValue2 } from './ui-controls'
+import { syncControlValue as syncControlValue2 } from './controls'
 import { finite as finite2 } from '../loaders/studio-normalization'
 import { setUserDecorationStageContext, decorationPlacementFields, registerUserDecorationModel } from './wiring'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'

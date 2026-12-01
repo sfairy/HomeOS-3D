@@ -48,7 +48,7 @@ from ...platform.core.db.retention import (
     clamp_event_log_query_hours,
     resolve_event_log_retention_days,
 )
-from ...platform.core.entity.entity_domain import get_entity_domain
+from ...platform.core.entity.domain import get_entity_domain
 from ...platform.core.runtime.app_config import load_raw_config
 from ...platform.security.entity_access import is_entity_allowed
 

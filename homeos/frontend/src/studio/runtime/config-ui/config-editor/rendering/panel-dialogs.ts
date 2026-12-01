@@ -22,7 +22,7 @@ import {
   curtainGroupCandidates as curtainGroupCandidates2,
   curtainGroupEntryId as curtainGroupEntryId2,
 } from '../../../cover/cover'
-import { windowBindingHint } from '@/studio/shared/scene/window/window-models'
+import { windowBindingHint } from '@/studio/shared/scene/window/models'
 import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
 import { withFixedLightEffects as withFixedLightEffects2 } from '@/studio/bridge/presets'
 import {

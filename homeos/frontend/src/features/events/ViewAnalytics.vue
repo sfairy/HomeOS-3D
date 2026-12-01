@@ -273,5 +273,5 @@ watch(
 )
 </script>
 
-<style src="@/kernel/ui/list-page/list-page-analytics.css"></style>
+<style src="@/kernel/ui/list-page/analytics.css"></style>
 <style scoped src="./view-analytics.css"></style>

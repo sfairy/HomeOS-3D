@@ -1,5 +1,5 @@
 /** UI 布局默认配置数据模块 */
-import { createDefaultEnergySources } from '@/domain/energy/energy-fields'
+import { createDefaultEnergySources } from '@/domain/energy/fields'
 import { createDefaultDashboardFooter } from '@/domain/energy/dashboard-footer'
 import { createDefaultWholeHomeOff } from '@/kernel/index'
 import { createDefaultEarthquakeConfig } from '@/kernel/earthquake'

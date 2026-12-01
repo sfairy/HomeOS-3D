@@ -195,4 +195,4 @@ export {
   defaultFloorCategory,
   floorSwitchMode,
   enteringFloorCategory,
-} from '../../platform/navigation/navigation-defaults'
+} from '../../platform/navigation/defaults'

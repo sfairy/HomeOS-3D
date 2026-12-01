@@ -6,7 +6,7 @@ import {
   balanceAttrCandidatesForField,
   type EnergyCategory,
   type EnergyFieldDef,
-} from '@/domain/energy/energy-fields'
+} from '@/domain/energy/fields'
 import { readEntityAttr } from '@/domain/energy/entity-read'
 import {
   resolveAccountNumbers,

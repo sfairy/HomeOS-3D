@@ -9,7 +9,7 @@ import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import SearchableSelect from '@/domain/entity/entity-select/SearchableSelect.vue'
 import { getDomainLabel } from '@/domain/device/labels'
 import ListPageQueryToolbar from '@/kernel/ui/list-page/ListPageQueryToolbar.vue'
-import './events-toolbar.css'
+import './toolbar.css'
 
 const props = defineProps({
   hours: { type: Number, required: true },

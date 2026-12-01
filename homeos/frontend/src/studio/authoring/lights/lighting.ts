@@ -2,7 +2,7 @@ import { type StudioAppRuntime } from '../app-runtime/contract'
 import { applySunShadowTuning } from '../scene/studio-sun-shadow-tuning'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2, selectShadowCastingLightIds as selectShadowCastingLightIds2 } from '../plan/geometry'
-import { syncControlValue as syncControlValue2 } from '../ui/ui-controls'
+import { syncControlValue as syncControlValue2 } from '../ui/controls'
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,
@@ -18,7 +18,7 @@ import {
   normalizePlanLabelColor,
   planLabelThemeColors,
 } from '../scene/payload/studio-scene-payload'
-import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/export-encoding'
+import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/encoding'
 import { type StudioAppContext } from '../app-context'
 import { precompileShaderPrograms } from '../scene/studio-shader-precompile'
 import { lightSignatureOf } from '../ui/lighting'

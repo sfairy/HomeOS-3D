@@ -11,8 +11,8 @@ import {
   createEventsViewLoaders,
   createEventsViewSummaries,
   clearAllEventRecords,
-} from './events-view-data'
-import { createEventsViewFilters } from './events-view-filters'
+} from './view'
+import { createEventsViewFilters } from './view'
 
 function buildEventsViewApi(parts: {
   hours: ReturnType<typeof ref<number>>

@@ -19,11 +19,11 @@ import {
 } from '../../loaders/studio-normalization'
 import { floorDisplayName, generateId } from '../../ui/naming'
 import { normalizeFloorRegions, normalizeFloorTones } from '../../plan/floor-finish'
-import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/plan-annotations'
+import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/annotations'
 import {
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
   normalizeExportPresetSlots as normalizeExportPresetSlots2,
-} from '../../export/export-presets'
+} from '../../export/presets'
 
 /** 文档净化需要的外部状态：外部模型注册表 + 当前项目（只读默认层高）。 */
 interface StudioDocumentDeps {

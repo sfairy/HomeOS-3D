@@ -19,9 +19,9 @@ from sqlalchemy import select
 from .bus import LocalEventBus
 from .config import load_home_timezone
 from .layout import schedule_security_event
-from ...platform.core.db.db_exec import run_db
+from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import AwayPatternBucket
-from ...platform.core.entity.entity_domain import get_entity_domain
+from ...platform.core.entity.domain import get_entity_domain
 from ...platform.core.runtime.zoned_time import zoned_date_parts
 
 logger = logging.getLogger("homeos.security.away_sim")

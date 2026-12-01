@@ -37,7 +37,7 @@ from ..domains.license.store import (
     VerificationPurpose,
     verification_client_from_settings,
 )
-from ..platform.core.db.db_exec import run_db
+from ..platform.core.db.exec import run_db
 from ..platform.core.db.models import LoginSession, User
 from ..platform.core.http.diagnostics import update_request_context
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error, unauthorized

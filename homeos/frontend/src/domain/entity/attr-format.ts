@@ -1,7 +1,7 @@
 /** 实体属性值友好格式化工具 */
 import { HVAC_MODE_LABELS as CLIMATE_HVAC_MODE_LABELS, PRESET_MODE_LABELS } from '@/kernel/index'
-import { brightnessToPercent } from '@/domain/entity/control/light-control-core'
-import { volumeLevelToPercent } from '@/domain/entity/control/media-player-control-core'
+import { brightnessToPercent } from '@/domain/entity/control/light'
+import { volumeLevelToPercent } from '@/domain/entity/control/media-player'
 import { formatLocaleString } from '@/kernel/format'
 import { resolveTemperatureUnit } from '@/domain/entity/temperature-unit'
 

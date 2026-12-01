@@ -13,7 +13,7 @@ import {
 import { NATURAL_WOOD_STYLE } from './scene/studio-natural-wood-style'
 import { withRequestTimeout as withRequestTimeout2 } from '@/studio/shared/util/request-timeout'
 import { defaultViewSettings } from './scene/payload/studio-view-settings'
-import { syncControlValue as syncControlValue2 } from './ui/ui-controls'
+import { syncControlValue as syncControlValue2 } from './ui/controls'
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,

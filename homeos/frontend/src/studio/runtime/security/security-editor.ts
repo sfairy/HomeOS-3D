@@ -4,7 +4,7 @@ import { PRESENCE_TRIGGER_MODES, presenceTriggerIsTimed } from '../presence/pres
 import { doorModels, identifyLockEntities, lockEntityRole } from '@/studio/bridge/lock-state-runtime'
 import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
 import { modelChoiceLabel } from '@/studio/shared/model-remarks'
-import { windowBindingHint, windowModels } from '@/studio/shared/scene/window/window-models'
+import { windowBindingHint, windowModels } from '@/studio/shared/scene/window/models'
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { temperatureHumidityFloorCenter } from '@/studio/bridge/temperature-humidity'
 import { validateGo2rtcUrl } from '../camera/camera'

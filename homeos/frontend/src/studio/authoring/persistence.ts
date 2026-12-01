@@ -15,7 +15,7 @@ import {
 import {
   remapWindowOrientation as remapWindowOrientation2,
   type WindowWallSegment,
-} from '@/studio/shared/scene/window/window-deletion'
+} from '@/studio/shared/scene/window/deletion'
 import { syncCourtyardGates as syncCourtyardGates2 } from './plan/courtyard-geometry'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { urlFlag } from './render-kit/url-flags'

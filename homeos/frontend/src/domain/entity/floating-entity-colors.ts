@@ -2,7 +2,7 @@
 import { getEntityDomain } from '@homeos/shared'
 import type { FloatingWidget, FloatingWidgetConfig } from '@/kernel/layout-config'
 import { entityDomainColor } from '@/kernel/index'
-import { isCommEntity, isElectricityEntity, isGasEntity, isWaterEntity } from '@/domain/entity/entity-state'
+import { isCommEntity, isElectricityEntity, isGasEntity, isWaterEntity } from '@/domain/entity/state'
 
 interface EntityFloatingCustomColors {
   enabled: boolean

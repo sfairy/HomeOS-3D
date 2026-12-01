@@ -20,11 +20,11 @@ import {
   type DistanceGap,
   type LabelMetrics,
   type LabelObstacles,
-} from '../plan/plan-annotations'
+} from '../plan/annotations'
 import { itemTypeCatalog, lampItemTypeSet } from '../items/item-catalog'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { isCourtyardDrawing } from '../plan/courtyard-geometry'
-import { POINT_MARKER_FILL } from '../plan/plan-annotations'
+import { POINT_MARKER_FILL } from '../plan/annotations'
 import { isEditor3DGestureActive } from './editor-3d'
 
 /** 标尺线的颜色与线宽（与画布其它标注区分开）。 */

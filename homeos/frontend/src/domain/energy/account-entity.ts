@@ -1,4 +1,4 @@
-import { ENERGY_CONVENTION_PREFIX } from '@/domain/energy/energy-fields'
+import { ENERGY_CONVENTION_PREFIX } from '@/domain/energy/fields'
 import {
   resolvePrimaryAccountRowIndex,
   type EnergyAccountEntityEntry,

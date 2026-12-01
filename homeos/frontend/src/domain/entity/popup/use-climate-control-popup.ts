@@ -17,7 +17,7 @@ import {
   climateAttrStringList,
   climateHasDualSetpoint,
   climateHasTargetTemp,
-} from '@/domain/entity/control/climate-control-core'
+} from '@/domain/entity/control/climate'
 
 /** HVAC 模式展示信息：图标、图标色 class、激活态 class（UI 壳层，标签在 control core）。 */
 const modeMap = {

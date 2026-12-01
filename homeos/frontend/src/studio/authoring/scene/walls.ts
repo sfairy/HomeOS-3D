@@ -33,10 +33,10 @@ import * as wallUnion from '../plan/wall-segments'
 import { buildWallSpanFootprint } from '../plan/wall-segments'
 import { doorMaterialPartRoleFor } from '../materials/studio-model-material-roles'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/plan-annotations'
+import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/annotations'
 import { addCustomWindow } from '../window-designer/model'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'
-import { windowModelId } from '@/studio/shared/scene/window/window-models'
+import { windowModelId } from '@/studio/shared/scene/window/models'
 import { collectExhaustFanOpenings } from '../items/models'
 
 /**

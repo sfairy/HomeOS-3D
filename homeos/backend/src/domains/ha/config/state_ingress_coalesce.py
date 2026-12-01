@@ -10,7 +10,7 @@ from typing import Any
 
 from .perf_windows import resolve_ingress_coalesce_window_ms
 from ...app_config.defaults import DEFAULT_APP_CONFIG
-from ....platform.core.entity.entity_domain import get_entity_domain
+from ....platform.core.entity.domain import get_entity_domain
 from ....platform.core.runtime.app_config import load_raw_config
 from ....platform.core.runtime.observability import record_ha_sync_latency
 

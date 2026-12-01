@@ -432,4 +432,4 @@ async function onSave() {
 }
 </script>
 
-<style scoped src="./entity-modals.css"></style>
+<style scoped src="./modals.css"></style>

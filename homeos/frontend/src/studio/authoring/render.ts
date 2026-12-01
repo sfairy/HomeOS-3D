@@ -6,7 +6,7 @@ import {
   assessAdaptiveRenderFrames as assessAdaptiveRenderFrames2,
   clamp as clamp2,
 } from './plan/geometry'
-import { syncControlValue as syncControlValue2 } from './ui/ui-controls'
+import { syncControlValue as syncControlValue2 } from './ui/controls'
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,
@@ -37,7 +37,7 @@ import {
 } from './scene/studio-camera-constraints'
 import { OrbitControls as OrbitControls2 } from '/static/vendor/three/0.187.0/OrbitControls.js'
 import { createStudioOrbitControls } from './app-resources'
-import { normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2 } from './export/export-presets'
+import { normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2 } from './export/presets'
 import { isPerformanceDiagnostics as hasPerformanceDiagnosticsFlag, urlFlag } from './render-kit/url-flags'
 import {
   STUDIO_COMPAT_CAPTURES_PER_SYNC,
@@ -110,7 +110,7 @@ import type { LightingShaderFailsafe } from './lights/lighting'
 import { probeWebglAvailability, webglUnavailableMessage } from '@/kernel/perf/webgl-availability'
 import type { WebglAvailability } from '@/kernel/perf/webgl-availability'
 import { createWeatherAtmosphereController, installWeatherHostMessages } from './lights/weather-atmosphere'
-import { createSpotShadowAtlasController as createSpotShadowAtlasController2 } from './scene/shadow/shadow'
+import { createSpotShadowAtlasController as createSpotShadowAtlasController2 } from './scene/shadow'
 import { createRegionLightController as createRegionLightController2 } from './plan/region-lights'
 import { createContactShadowController as createContactShadowController2 } from './plan/contact-shadow-controller'
 import { disposeStudioFonts } from './boot/studio-boot'

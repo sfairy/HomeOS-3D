@@ -19,15 +19,15 @@ import {
   buildStoredZip as buildStoredZip2,
   EXPORT_RENDER_SCALE as EXPORT_RENDER_SCALE2,
   scaledExportResolution as scaledExportResolution2,
-} from './export-encoding'
+} from './encoding'
 import {
   MAX_EXPORT_PRESET_COUNT as MAX_EXPORT_PRESET_COUNT2,
   normalizeExportPresetSlots as normalizeExportPresetSlots2,
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
   exportPresetIsEmpty as exportPresetIsEmpty2,
   normalizeExportPreset as normalizeExportPreset2,
-} from './export-presets'
-import { syncControlValue as syncControlValue2 } from '../ui/ui-controls'
+} from './presets'
+import { syncControlValue as syncControlValue2 } from '../ui/controls'
 import { syncStudioSelect as syncStudioSelect2 } from '../ui/studio-widgets'
 import { finite as finite2, normalizeLabelText as normalizeLabelText2 } from '../loaders/studio-normalization'
 import { stripExportFields } from '../lights/strip-light'

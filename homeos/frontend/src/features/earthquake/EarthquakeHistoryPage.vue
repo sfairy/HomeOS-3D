@@ -338,7 +338,7 @@ import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { buildFixedPageSlots, computeAnalyticsSummary, shortenPlace } from '@/features/earthquake/history-analytics'
-import { formatEarthquakeMagnitude, earthquakeMagnitudeTone } from '@/domain/earthquake/earthquake-layout'
+import { formatEarthquakeMagnitude, earthquakeMagnitudeTone } from '@/domain/earthquake/layout'
 import { formatLocaleString } from '@/kernel/format'
 import {
   EEW_MAGNITUDE_OPTIONS,
@@ -349,7 +349,7 @@ import {
   eewAlertKindLabel,
   eewSourceLabel,
 } from '@/kernel/earthquake'
-import './earthquake-history.css'
+import './history.css'
 
 const PAGE_SIZE = 8
 

@@ -1,4 +1,4 @@
-import { windowModels } from '@/studio/shared/scene/window/window-models'
+import { windowModels } from '@/studio/shared/scene/window/models'
 import { warnIfStageLocatorLeaks } from './entry-id'
 
 /**
@@ -62,7 +62,7 @@ export function resolveMarkerIconSize(markerItem: any, markerSize: any, isVacuum
   return buttonIconSize(markerSize)
 }
 
-export { configuredModuleKinds } from '@/studio/platform/navigation/navigation-defaults'
+export { configuredModuleKinds } from '@/studio/platform/navigation/defaults'
 
 export function createStageModelIndex(mountOptions: any) {
   let indexedDocument: any,

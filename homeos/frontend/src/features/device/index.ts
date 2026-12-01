@@ -10,9 +10,9 @@
  * 全量 barrel 会把设备列表 / 画像 / 图表面板整片拖进任何引用方的 chunk
  * （最典型的是设置页只想要一个取流组件，却连带拉走设备页的 analytics 与 CSS）。
  *
- * 纯域内使用的实现（`DeviceRow.vue`、`devices-view.ts`、`device-analytics-dashboard.ts` …）
+ * 纯域内使用的实现（`DeviceRow.vue`、`devices-view.ts`、`analytics-dashboard.ts` …）
  * 一律不在此列出；它们的落位见 `domain/device/labels.ts` 与
- * `domain/device/device-profile-kind-cache.ts` 这两个已下沉的域设施。
+ * `domain/device/profile-kind-cache.ts` 这两个已下沉的域设施。
  */
 
 // ── 摄像头取流（features/security 的 MonitorPanel / CameraTile 复用）──

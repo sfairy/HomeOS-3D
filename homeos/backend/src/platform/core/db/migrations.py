@@ -213,7 +213,7 @@ def _draft_entity_refs_table(connection: sqlite3.Connection, _context: Migration
     if existing:
         return
     # 延迟导入：迁移模块在启动早期被导入，避免把实体遍历的依赖一并拉进这条链路。
-    from ..entity.entity_refs import document_entity_ids
+    from ..entity.refs import document_entity_ids
 
     rows = connection.execute("SELECT project_id, document_json FROM project_drafts").fetchall()
     payload: list[tuple[str, str]] = []

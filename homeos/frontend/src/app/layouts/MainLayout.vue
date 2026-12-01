@@ -48,11 +48,11 @@ import {
   rectToDropdownPosition,
   viewportPointToPopupAnchor,
   measureDropdownFitWidth,
-} from '@/kernel/ui/popup/popup-position-dropdown'
+} from '@/kernel/ui/popup/position-dropdown'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 import { isLicenseFeatureGranted } from '@/domain/license'
-import { getTeleportContainerSize } from '@/kernel/ui/popup/popup-bounds'
+import { getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
 import Screensaver from '@/features/dashboard/screensaver/Screensaver.vue'
 // 仪表盘外壳：浮动组件 / 右侧栏 / 页脚。
 const FloatingHub = defineAsyncComponent(() => import('@/app/shell/FloatingHub.vue'))

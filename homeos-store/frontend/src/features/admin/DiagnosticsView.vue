@@ -12,8 +12,8 @@ import { adminApi } from "@store/shared/api/http";
 import { asListItems, errorMessage } from "@store/shared/store";
 import { useToastStore } from "@store/shared/toast";
 import { useConfirmStore } from "@store/shared/confirm";
-import { useAdminDialogsStore } from "@store/features/admin/admin-dialogs";
-import { useAdminRefreshStore } from "@store/features/admin/admin-refresh";
+import { useAdminDialogsStore } from "@store/features/admin/dialogs";
+import { useAdminRefreshStore } from "@store/features/admin/refresh";
 import { dt, money, num } from "@store/features/admin/format";
 
 interface Column {

@@ -18,7 +18,7 @@ from .llm_provider_interface import (
     LlmUsage,
 )
 from ..shared_http import shared_http_client
-from ....platform.core.entity.entity_domain import get_entity_domain
+from ....platform.core.entity.domain import get_entity_domain
 from ....platform.core.http.errors import BusinessException, ErrorCode, api_error
 
 logger = logging.getLogger("homeos.agent.providers.implementations")

@@ -19,7 +19,7 @@ import {
   computeAnalyticsSummary,
   shortenPlace,
 } from '@/features/earthquake/history-analytics'
-import { formatEarthquakeMagnitude } from '@/domain/earthquake/earthquake-layout'
+import { formatEarthquakeMagnitude } from '@/domain/earthquake/layout'
 
 /**
  * 地震预警历史分析 composable

@@ -140,7 +140,7 @@ import {
 import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
 import { viewportPointToPopupAnchor } from '@/kernel/ui/popup/use-popup-position'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
-import { getTeleportContainerSize } from '@/kernel/ui/popup/popup-bounds'
+import { getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
 import type { DeviceListItem } from '@/kernel/device'
 import { copyTextWithNotify } from '@/kernel/ui/notify'
 import { getDomainLabel } from '@/domain/device/labels'
@@ -265,4 +265,4 @@ function getBatteryIcon(level: number) {
 useEscLayer(menuVisible, () => closeMenu())
 </script>
 
-<style scoped src="./device-row.css"></style>
+<style scoped src="./row.css"></style>

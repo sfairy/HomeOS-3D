@@ -13,8 +13,8 @@ from sqlalchemy import select
 
 from ...platform.core.db.json_field import object_field
 from ...platform.core.db.models import ProjectConfig, SecurityEvent
-from ...platform.core.entity.entity_domain import get_entity_domain
-from ...platform.core.ha.ha_service_catalog import service_allowed
+from ...platform.core.entity.domain import get_entity_domain
+from ...platform.core.ha.service_catalog import service_allowed
 from ...platform.core.runtime.app_config import load_raw_config
 
 logger = logging.getLogger("homeos.security")

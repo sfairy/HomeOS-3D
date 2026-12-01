@@ -5,7 +5,7 @@ import type {
   RecommendGroup,
   RecommendInsightResult,
   EventLogStatsSnapshot,
-} from '@/domain/recommend/recommend-types'
+} from '@/domain/recommend/types'
 
 export type { EventLogStatsSnapshot }
 

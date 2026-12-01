@@ -4,7 +4,7 @@ import { genericDeviceMetadata } from '../../device/device'
 import { MEDIA_DEVICE_PROFILES } from '@/studio/bridge/presets'
 import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../../speaker/speaker'
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
-import { windowModels } from '@/studio/shared/scene/window/window-models'
+import { windowModels } from '@/studio/shared/scene/window/models'
 import { heatingPanelStyleOf } from '../../climate/climate'
 
 /** 本项目的壁挂炉绑定记录长这样（只取归一需要的那三个字段）。 */

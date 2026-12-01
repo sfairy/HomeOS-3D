@@ -47,7 +47,7 @@ from ..client_power.energy_meter import (
     reading_to_kwh,
 )
 from ..logs.event_log_tier import is_energy_meter_entity
-from ...platform.core.db.db_exec import run_db
+from ...platform.core.db.exec import run_db
 from ...platform.core.ha.statistics import fetch_statistics
 
 logger = logging.getLogger("homeos.energy_backfill")

@@ -340,7 +340,7 @@ import {
   drawRailing as drawRailingImpl,
   rotateLocalPoint as rotateLocalPointImpl,
   buildHandleGeometry as buildHandleGeometryImpl,
-} from '@/studio/authoring/plan/plan-bindings'
+} from '@/studio/authoring/plan/bindings'
 import {
   runStudioRenderLoop as runStudioRenderLoopImpl,
   type StudioRenderDeps,
@@ -658,7 +658,7 @@ import { clampCameraFocalLength } from './scene/studio-camera-constraints'
 import {
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
   normalizeExportPresetSlots as normalizeExportPresetSlots2,
-} from './export/export-presets'
+} from './export/presets'
 import {
   initializeNumberInputs as initializeNumberInputs2,
   initializeStudioSelects as initializeStudioSelects2,

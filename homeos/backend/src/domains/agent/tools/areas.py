@@ -18,8 +18,8 @@ from .support import (
 )
 from ..runtime.agent_actor import AgentActor
 from ...proxy.outcome import outcome_from_tool_result
-from ....platform.core.entity.entity_domain import get_entity_domain
-from ....platform.core.ha.ha_service_catalog import agent_service_allowed
+from ....platform.core.entity.domain import get_entity_domain
+from ....platform.core.ha.service_catalog import agent_service_allowed
 from ....platform.security.entity_access import is_entity_allowed
 
 

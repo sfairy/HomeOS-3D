@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...platform.core.entity.entity_domain import get_entity_domain
+from ...platform.core.entity.domain import get_entity_domain
 from ...platform.core.http.errors import api_error, forbidden
 from ...platform.security.entity_access import is_entity_allowed
 

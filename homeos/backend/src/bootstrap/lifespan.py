@@ -916,7 +916,7 @@ async def _build_agent_domain(app: FastAPI, startup: _StartupContext) -> None:
     """构造智能管家域：LLM 工具调用 / 快路径 / 命令缓存 / 会话记忆 + MCP 网关。"""
     # 智能管家域的服务模块在此按需导入：它们是启动期最重的一串 import，
     # 放在阶段内导入可让 `import src.app` 只付「应用骨架」的钱。
-    from ..domains.agent.mcp.mcp_service import McpGatewayService
+    from ..domains.agent.mcp.service import McpGatewayService
     from ..domains.agent.memory.command_cache import CommandCacheService
     from ..domains.agent.runtime.area_service import AgentAreaService
     from ..domains.agent.runtime.config_service import AgentConfigService

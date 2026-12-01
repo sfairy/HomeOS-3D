@@ -7,7 +7,7 @@ import {
   VERTICAL_SWING_LABELS,
   WATER_HEATER_MODE_LABELS,
 } from '@/kernel/index'
-import { deviceProfileKind } from '@/domain/device/device-profile-kind-cache'
+import { deviceProfileKind } from '@/domain/device/profile-kind-cache'
 import {
   bathHeaterModeUsesAirflow,
   climateAirflowMode,

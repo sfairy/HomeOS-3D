@@ -25,7 +25,7 @@ import math
 import re
 from typing import Any, NoReturn
 
-from .ha_service_catalog import (
+from .service_catalog import (
     ALLOWED_SERVICES,
     TOGGLE_ENTITY_DOMAINS,
     agent_service_allowed,

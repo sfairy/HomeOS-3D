@@ -6,7 +6,7 @@ from typing import Any
 
 from ...platform.core.db.json_field import object_field
 from ...platform.core.entity.controllable import CONTROLLABLE_DOMAINS
-from ...platform.core.entity.entity_domain import get_entity_domain
+from ...platform.core.entity.domain import get_entity_domain
 
 #: 每类采样上限，避免响应体过大
 SAMPLE_LIMIT = 8

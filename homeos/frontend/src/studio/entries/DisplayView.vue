@@ -78,8 +78,8 @@ async function ensureModules(): Promise<DisplayModules> {
   // 四个子模块各自独立懒加载：写 `@/studio/display/index` 四次会解析成同一个模块（功能等价），
   // 但丢掉了「这里在拉哪四件东西」的信息；直接指到子模块后，chunk 边界也按职责分开。
   const [bootModule, startupModule, displayModule, guideModule] = await Promise.all([
-    import('@/studio/display/display-boot'),
-    import('@/studio/display/display-startup'),
+    import('@/studio/display/boot'),
+    import('@/studio/display/startup'),
     import('@/studio/display/display'),
     import('@/studio/display/apple-install-guide'),
   ])

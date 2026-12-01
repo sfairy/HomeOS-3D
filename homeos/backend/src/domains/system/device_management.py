@@ -31,7 +31,7 @@ from .zombie_scan import (
     remove_entity_at_path,
     should_skip_zombie_scan,
 )
-from ...platform.core.db.db_exec import run_db
+from ...platform.core.db.exec import run_db
 from ...platform.core.db.json_field import object_field
 from ...platform.core.db.models import AlertRule, ProjectConfig
 

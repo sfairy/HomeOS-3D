@@ -60,4 +60,4 @@ function dismiss() {
 }
 </script>
 
-<style scoped src="./setup-banners.css"></style>
+<style scoped src="./banners.css"></style>

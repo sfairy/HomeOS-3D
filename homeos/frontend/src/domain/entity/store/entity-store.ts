@@ -33,7 +33,7 @@ import {
   mergeChunkIntoNewerEntity,
   registerStateListener,
   setStateListenerVisibilityHandler,
-} from '@/domain/entity/entity-state'
+} from '@/domain/entity/state'
 import { applyAdaptiveFrontendPerf } from '@/kernel/perf/adaptive-perf'
 import { applyTabletDefaultPerformanceMode } from '@/kernel/perf/tablet-default-perf'
 import { sortEntitiesBySyncPriority } from '@homeos/shared'

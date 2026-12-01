@@ -28,7 +28,7 @@ import {
   lampIconSvgMarkup,
   postHostMessage,
 } from './stage-shared'
-import { defaultFloorCategory, defaultOpeningFloor } from '@/studio/platform/navigation/navigation-defaults'
+import { defaultFloorCategory, defaultOpeningFloor } from '@/studio/platform/navigation/defaults'
 import {
   temperatureHumidityReading as readTemperatureHumidity,
   temperatureHumidityEntities,

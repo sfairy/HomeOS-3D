@@ -7,13 +7,7 @@ import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { viewportPointToPopupAnchor } from '@/kernel/ui/popup/use-popup-position'
 import { usePerfClock } from '@/domain/layout/use-perf-clock'
 import { useEntityDisplayEpoch } from '@/domain/entity/entity'
-import {
-  isElectricityEntity,
-  isGasEntity,
-  isWaterEntity,
-  isCommEntity,
-  isUtilityEntity,
-} from '@/domain/entity/entity-state'
+import { isElectricityEntity, isGasEntity, isWaterEntity, isCommEntity, isUtilityEntity } from '@/domain/entity/state'
 import { isFloatingPanelType, FLOATING_HUB_WIDTH_MAP } from '@/kernel/registry/widget-registry-meta'
 import type { FloatingWidget } from '@/kernel/layout-config'
 import type { FloatingHubContext } from '@/kernel/floating-hub'

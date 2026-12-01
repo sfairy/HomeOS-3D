@@ -3,7 +3,7 @@ import {
   restoreWindowDeletion as restoreWindowDeletion2,
   windowDeletionChange as windowDeletionChange2,
   windowSashTargets as windowSashTargets2,
-} from '@/studio/shared/scene/window/window-deletion'
+} from '@/studio/shared/scene/window/deletion'
 import { sceneUpdatePlan } from '@/studio/bridge/scene/scene-update'
 import { syncModelRemarks } from '@/studio/shared/model-remarks'
 import { withCsrf } from '@/kernel/http/csrf'

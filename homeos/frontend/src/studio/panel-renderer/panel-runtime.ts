@@ -51,7 +51,7 @@ import {
 } from '@/studio/shared/device'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { presenceMotionEventConfig as presenceMotionEventConfig2 } from '@/studio/panel-renderer/controls/presence-runtime'
-import { isOlderFrameTimestamp } from '@/domain/entity/entity-state'
+import { isOlderFrameTimestamp } from '@/domain/entity/state'
 import {
   HISTORY_FETCH_TIMEOUT_MS as HISTORY_FETCH_TIMEOUT_MS2,
   cacheHistorySeries as cacheHistorySeries2,

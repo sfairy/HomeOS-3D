@@ -62,7 +62,7 @@ from .ws_payloads import (
 )
 from ..domains.license import features as feature_codes
 from ..platform.core.db.json_field import object_field
-from ..platform.core.entity.entity_domain import get_entity_domain
+from ..platform.core.entity.domain import get_entity_domain
 from ..platform.core.runtime.app_config import load_raw_config
 from ..platform.core.runtime.observability import record_ha_sync_fe_latency_samples, record_ha_sync_latency
 from ..platform.security.entity_access import (
@@ -983,7 +983,7 @@ class SubscriptionIndexMixin:
 
     def _candidate_sids_for_changes(self, changes: list[dict[str, Any]], critical_domains: set[str]) -> set[str]:
         """按域/钉选收窄广播候选；含 critical 域时退回全量 baseline（语义不变）。"""
-        from ..platform.core.entity.entity_domain import get_entity_domain
+        from ..platform.core.entity.domain import get_entity_domain
 
         if not self._baseline_ready:
             return set()

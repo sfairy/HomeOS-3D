@@ -184,7 +184,7 @@ const ExitEditConfirmDialog = defineAsyncComponent(() => import('@/domain/layout
 
 // 同步引入而不是 defineAsyncComponent：侧栏账号条是一进来就可见的，
 // 异步组件的模板 ref 要等解析完成才拿得到 open()，会让第一次点击落空。
-import ChangePasswordDialog from './groups/appearance/ChangePasswordDialog.vue'
+import ChangePasswordDialog from './appearance/ChangePasswordDialog.vue'
 
 /** 修改密码弹窗句柄：`ref="changePasswordDialog"` 需要同名变量才拿得到实例。 */
 const changePasswordDialog = ref(null)

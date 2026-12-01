@@ -8,7 +8,7 @@ export {
   createCameraStreamBudget,
   cameraStreamBudget,
   withCameraHttpSlot,
-} from '../../platform/camera/camera-budget'
+} from '../../platform/camera/budget'
 
 /** 公网模块 URL 契约：实现位于 `platform/camera/camera-mjpeg.ts`（platform 叶子层）。 */
 export {
@@ -17,7 +17,7 @@ export {
   parseMultipartBoundary,
   readMjpegFrames,
   createCameraMjpegStream,
-} from '../../platform/camera/camera-mjpeg'
+} from '../../platform/camera/mjpeg'
 
 function clonePose(pose: any) {
   return Object.fromEntries(

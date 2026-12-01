@@ -80,7 +80,7 @@ from ...domains.ha.integration.service_call import (
 from ...domains.license import features as feature_codes
 from ...domains.logs.global_log import event_context
 from ...platform.core.db.database import Database
-from ...platform.core.db.db_exec import run_db
+from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import (
     HAArea,
     HAAreaEntityOrder,

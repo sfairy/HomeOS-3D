@@ -1,5 +1,5 @@
 /** 推荐结果组装工具。 */
-import type { RecommendBanner, RecommendGroup, RecommendInsightResult } from '@/domain/recommend/recommend-types'
+import type { RecommendBanner, RecommendGroup, RecommendInsightResult } from '@/domain/recommend/types'
 
 interface BuildRecommendInsightInput {
   domain: string

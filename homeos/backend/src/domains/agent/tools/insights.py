@@ -19,7 +19,7 @@ from .support import HomeToolsHost, _error_message, _s, logger
 from ..runtime.agent_actor import AgentActor
 from ...client_power.energy_meter import business_day_key, business_month_key
 from ...energy.history import select_energy_candidates
-from ....platform.core.db.db_exec import run_db
+from ....platform.core.db.exec import run_db
 from ....platform.core.db.models import EnergyUsageDaily, EventLog, Notification
 
 #: 能耗查询最大回溯天数

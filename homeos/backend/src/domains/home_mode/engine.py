@@ -12,7 +12,7 @@ from .actions import HomeModeActivateState, HomeModeDeactivateResult, HomeModeSn
 from .linkage import HomeModeLinkageArbiter
 from .presets import resolve_action_kind  # noqa: F401  (保持模块语义对齐，供调用方复用)  # pyright: ignore[reportUnusedImport]
 from .runtime import assert_mode_actions_allowed, normalize_execution_mode, normalize_home_mode_json_array
-from ...platform.core.db.db_exec import run_db
+from ...platform.core.db.exec import run_db
 from ...platform.core.http.errors import bad_request
 from ...platform.core.runtime.params import non_negative_seconds
 from ...platform.core.runtime.zoned_time import (

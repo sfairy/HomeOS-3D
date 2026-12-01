@@ -59,8 +59,8 @@ from ..modules.interaction3d.access import (
 from ..panel.asset_refs import validate_assets
 from ..panel.documents import create_blank_project
 from ..panel.schema import validate_panel_document
-from ..platform.core.db.db_exec import run_db
-from ..platform.core.entity.entity_refs import document_entity_ids
+from ..platform.core.db.exec import run_db
+from ..platform.core.entity.refs import document_entity_ids
 from ..platform.core.http.diagnostics import update_request_context
 from ..platform.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 

@@ -26,7 +26,7 @@ from typing import Any
 
 from sqlalchemy import delete, select
 
-from ....platform.core.db.db_exec import run_db
+from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import read_json_object
 from ....platform.core.db.models import AgentContextTimeline
 from ....platform.core.runtime.background import spawn_background

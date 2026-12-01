@@ -22,7 +22,7 @@ from homeos.backend.src.domains.security.layout import (
     close_service_for_domain,
     run_hazard_auto_actions,
 )
-from homeos.backend.src.platform.core.ha.ha_service_catalog import service_allowed
+from homeos.backend.src.platform.core.ha.service_catalog import service_allowed
 
 CHECKS: list[str] = []
 

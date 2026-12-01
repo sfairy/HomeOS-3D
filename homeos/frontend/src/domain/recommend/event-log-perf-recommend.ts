@@ -1,5 +1,5 @@
 /** EventLog 性能调优推荐模块。 */
-import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/recommend-types'
+import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/types'
 import { buildRecommendInsight } from '@/domain/recommend/insight'
 import { formatRecommendShare } from '@/domain/recommend/event-log-record-recommend'
 import { formatLocaleNumber } from '@/kernel/format'

@@ -5,7 +5,7 @@
  */
 
 import { resolveRuntimeFloor } from './floor-navigation'
-import { enteringFloorCategory } from '@/studio/platform/navigation/navigation-defaults'
+import { enteringFloorCategory } from '@/studio/platform/navigation/defaults'
 import { GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2 } from '../../device/device'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { buildMetadata } from './build-metadata'

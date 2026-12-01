@@ -23,7 +23,7 @@ from ..runtime.agent_actor import AgentActor
 from ...device_profile.climate import validate_climate_command
 from ...system.device_health import device_key, is_offline_entity
 from ....platform.core.db.json_field import object_field
-from ....platform.core.ha.ha_service_catalog import agent_service_allowed
+from ....platform.core.ha.service_catalog import agent_service_allowed
 from ....platform.security.entity_access import is_entity_allowed
 
 _OPENING_DEVICE_CLASSES = frozenset({"window", "door", "garage_door", "opening"})

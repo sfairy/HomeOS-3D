@@ -54,7 +54,7 @@ from .runtime import (
     run_with_execution_mode,
     seconds_until_next_minute,
 )
-from ...platform.core.db.db_exec import run_db
+from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import HomeMode
 from ...platform.core.http.errors import api_error, bad_request, not_found
 from ...platform.core.runtime.app_config import load_raw_config

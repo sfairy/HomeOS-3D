@@ -5,7 +5,7 @@ export {
   expandDropdownMaxHeight,
   viewportPointToPopupAnchor,
   measureDropdownFitWidth,
-} from '@/kernel/ui/popup/popup-position-dropdown'
+} from '@/kernel/ui/popup/position-dropdown'
 
-export { usePopupPosition } from '@/kernel/ui/popup/popup-position-percent.composable'
-export { useFixedPopupPosition } from '@/kernel/ui/popup/popup-position-fixed.composable'
+export { usePopupPosition } from '@/kernel/ui/popup/position.composable'
+export { useFixedPopupPosition } from '@/kernel/ui/popup/position.composable'

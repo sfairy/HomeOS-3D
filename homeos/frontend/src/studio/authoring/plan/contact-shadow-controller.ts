@@ -4,7 +4,7 @@ import {
   createContactShadowPersistentCache,
   restoreContactShadowSnapshot,
 } from './contact-shadow-cache'
-import { createContactShadowPoseResolver } from './plan-annotations'
+import { createContactShadowPoseResolver } from './annotations'
 import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './contact-shadow-surfaces'
 import { stableModelTextureKey } from '../cache'
 

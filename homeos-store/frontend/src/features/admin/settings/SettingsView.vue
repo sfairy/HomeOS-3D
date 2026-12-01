@@ -10,7 +10,7 @@ import { adminApi } from "@store/shared/api/http";
 import { errorMessage } from "@store/shared/store";
 import { useConfirmStore } from "@store/shared/confirm";
 import { useToastStore } from "@store/shared/toast";
-import { useAdminRefreshStore } from "@store/features/admin/admin-refresh";
+import { useAdminRefreshStore } from "@store/features/admin/refresh";
 import InvitePanel from "@store/features/admin/settings/InvitePanel.vue";
 import MailPanel from "@store/features/admin/settings/MailPanel.vue";
 import PaletteSettings from "@store/features/admin/settings/PaletteSettings.vue";

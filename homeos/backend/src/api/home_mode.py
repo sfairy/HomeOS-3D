@@ -15,7 +15,7 @@ from .schemas.base import StrictModel
 from ..dependencies import license_feature
 from ..domains.home_mode.restore import build_activation_preview
 from ..domains.license import features as feature_codes
-from ..platform.core.db.db_exec import run_db
+from ..platform.core.db.exec import run_db
 from ..platform.core.db.pagination import parse_crud_pagination
 from ..platform.security.auth_context import require_user
 
