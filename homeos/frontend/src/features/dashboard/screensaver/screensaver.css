@@ -1,3 +1,14 @@
+/**
+ * 屏保的全部样式。
+ *
+ * 原本四张表（base / clock / weather / responsive），但只被 `Screensaver.vue`
+ * 一个文件按固定顺序 import —— 合并后层叠顺序与原 `import` 顺序一致。
+ */
+
+/* ======================================================================
+ * base.css
+ * ====================================================================== */
+
 .ss-overlay {
   --ss-scale: 1.35;
   --ss-design-w: 1366px;
@@ -341,5 +352,258 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* ======================================================================
+ * clock.css
+ * ====================================================================== */
+
+/* ---- 时钟排版 ---- */
+.ss-time-block {
+  position: relative;
+  z-index: 1;
+}
+
+.ss-time-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+}
+
+.ss-time {
+  font-size: min(calc(var(--ss-time-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.34));
+  font-weight: 200;
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+  font-family: "SF Pro Display", -apple-system, "Helvetica Neue", sans-serif;
+  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.88) 45%, rgba(255, 255, 255, 0.42) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ss-time-sep {
+  font-size: min(calc(var(--ss-sep-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.24));
+  font-weight: 100;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.22);
+  animation: ss-blink 1s step-end infinite;
+  margin: 0 2px;
+  transform: translateY(-0.06em);
+}
+
+@keyframes ss-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.08;
+  }
+}
+
+.ss-sec-row {
+  margin-top: 6px;
+}
+
+.ss-sec {
+  font-size: min(calc(var(--ss-sec-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.1));
+  font-weight: 100;
+  letter-spacing: 0.35em;
+  padding-left: 0.35em;
+  color: rgba(255, 255, 255, 0.22);
+  font-variant-numeric: tabular-nums;
+  font-family: "SF Pro Display", -apple-system, sans-serif;
+}
+
+/* ======================================================================
+ * weather.css
+ * ====================================================================== */
+
+/* ---- 天气 ---- */
+.ss-wx-hero {
+  position: relative;
+  z-index: 1;
+}
+
+.ss-weather-glyph {
+  font-size: min(calc(var(--ss-wx-icon-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.14));
+  margin-bottom: 8px;
+  filter: drop-shadow(0 16px 40px rgba(255, 200, 100, 0.12));
+  animation: ss-glyph-float 5s ease-in-out infinite;
+}
+
+@keyframes ss-glyph-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.ss-wx-temp-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+}
+
+.ss-wx-temp {
+  font-size: min(calc(var(--ss-wx-temp-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.3));
+  font-weight: 200;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  font-family: "SF Pro Display", -apple-system, sans-serif;
+  background: linear-gradient(180deg, #fff 0%, rgba(255, 255, 255, 0.75) 50%, rgba(255, 255, 255, 0.38) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ss-wx-unit {
+  font-size: min(
+    calc(var(--ss-wx-temp-pct) / 100 * var(--ss-canvas-w) * 0.42 * var(--ss-scale)),
+    calc(var(--ss-vh) * 0.12)
+  );
+  font-weight: 200;
+  color: rgba(255, 255, 255, 0.28);
+  margin-top: 0.15em;
+}
+
+.ss-wx-desc {
+  margin: 10px 0 0;
+  font-size: min(calc(var(--ss-meta-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.045));
+  font-weight: 300;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.32);
+}
+
+.ss-wx-stats {
+  margin: clamp(16px, 3vh, 28px) 0 0;
+  font-size: var(--ss-wx-stats-px);
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.28);
+}
+
+.ss-wx-stat-sep {
+  margin: 0 0.6em;
+  opacity: 0.35;
+}
+
+.ss-meta--wx {
+  margin-top: clamp(24px, 4vh, 40px);
+}
+
+/* ======================================================================
+ * responsive.css
+ * ====================================================================== */
+
+/* 手机锁屏 fluid 模式 */
+@container hos-canvas (max-width: 640px) {
+  .ss-overlay--fluid .ss-shell {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100%;
+  }
+
+  .ss-brand {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+  .ss-brand-text {
+    letter-spacing: 0.04em;
+    font-size: min(var(--ss-brand-px), calc(var(--ss-vmin) * 0.042));
+  }
+  .ss-sec {
+    letter-spacing: 0.28em;
+  }
+
+  .ss-time {
+    font-size: min(calc(var(--ss-time-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vmin) * 0.38));
+  }
+
+  .ss-time-sep {
+    font-size: min(calc(var(--ss-sep-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vmin) * 0.28));
+  }
+
+  .ss-date-primary {
+    font-size: min(calc(var(--ss-meta-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vmin) * 0.048));
+  }
+
+  .ss-date-secondary {
+    font-size: min(
+      calc(var(--ss-sub-meta-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)),
+      calc(var(--ss-vmin) * 0.034)
+    );
+    letter-spacing: 0.12em;
+  }
+
+  .ss-stage {
+    padding: 8px 20px 12px;
+  }
+
+  .ss-meta {
+    max-width: calc(100% - 24px);
+  }
+}
+
+@container hos-canvas (max-width: 480px) {
+  .ss-brand {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* 平板横屏（如小米 Pad）：收紧时钟、保证日期跟在时钟下方 */
+@media (orientation: landscape) {
+  @container hos-canvas (min-width: 768px) {
+    .ss-time {
+      font-size: min(calc(var(--ss-time-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale)), calc(var(--ss-vh) * 0.42));
+    }
+
+    .ss-stage {
+      padding-bottom: 8px;
+    }
+
+    .ss-meta {
+      margin-top: clamp(10px, 2.5vh, 28px);
+    }
+  }
+}
+
+@media (orientation: landscape) and (max-height: 900px) {
+  .ss-time {
+    font-size: min(
+      calc(var(--ss-time-pct) / 100 * var(--ss-canvas-w) * var(--ss-scale) * 0.88),
+      calc(var(--ss-vh) * 0.36)
+    );
+  }
+}
+
+/* 竖屏专用的屏保时钟放大已删除：产品定位是「大屏横屏 + 手机横屏」，竖屏不再排版。
+   （`orientation: landscape` 的两条规则必须保留 —— 大屏与手机横屏都吃它们。） */
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-glow,
+  .ss-time-sep,
+  .ss-weather-glyph,
+  .ss-panel {
+    animation: none !important;
+  }
+
+  .ss-fade-0,
+  .ss-fade-1,
+  .ss-fade-2,
+  .ss-fade-3 {
+    opacity: 1;
+    animation: none;
   }
 }
