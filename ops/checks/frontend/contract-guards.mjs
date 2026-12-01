@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+/**
+ * 三条**契约检查**：防「路径写死、改名后静默失效」。
+ *
+ * 这些不是计数门禁（本仓库 2026-11-28 已明确不设行数/文件数门槛，见 README 的
+ * 「行数不作任何判据」）。它们检查的是**引用是否仍然成立**：
+ *
+ * - `runtime-manifest`：`src/studio/runtime/**` 每个 `.ts` 都是 public entry，
+ *   文件名即 URL 段落。`manifest.json` 必须与文件集合一一对应 —— 文件改名/合并
+ *   而不改后端放行清单时，运行期 403/404，构建期不报。
+ * - `package-exports`：`packages/shared/package.json` 有 11 条 `exports` 直接指向
+ *   `./src/xxx.ts` 单文件。合并文件而不同批改 exports，`homeos-store` 运行期
+ *   import 失败而**构建期不报**（消费方是另一个应用）。
+ * - `biome-guards`：`biome.json` 里 5 条 `noRestrictedImports` 全按路径键控。
+ *   目录改名后 `includes` 匹配不到任何文件 → 守卫静默消失，`format:check` 照样全绿。
+ *   这是**仅剩的架构分层约束**（kernel/domain/features 之间的依赖方向）。
+ *
+ * 用法：`node ops/checks/frontend/contract-guards.mjs <runtime-manifest|package-exports|biome-guards>`
+ * 退出码：0 通过 / 1 失败 / 3 环境不具备（如未构建，门禁按 SKIP 处理）
+ */
+import fs from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
+
+const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
+
+const EXIT_OK = 0
+const EXIT_FAIL = 1
+const EXIT_SKIP = 3
+
+function fail(title, details) {
+  console.error(`${title}`)
+  for (const line of details) console.error(`  - ${line}`)
+  process.exit(EXIT_FAIL)
+}
+
+function ok(message) {
+  console.log(message)
+  process.exit(EXIT_OK)
+}
+
+/* ------------------------------------------------------------------ *
+ * 1. runtime-manifest：runtime 源文件集合 ↔ manifest 条目集合
+ * ------------------------------------------------------------------ */
+
+function checkRuntimeManifest() {
+  const runtimeRoot = path.join(REPO_ROOT, 'homeos/frontend/src/studio/runtime')
+  const manifestPath = path.join(REPO_ROOT, 'dist/homeos/frontend/modules/runtime/manifest.json')
+
+  if (!fs.existsSync(manifestPath)) {
+    console.log('SKIP：dist 里没有 runtime manifest（未构建）。先跑 `bun run build`。')
+    process.exit(EXIT_SKIP)
+  }
+
+  const sourceEntries = []
+  const stack = [runtimeRoot]
+  while (stack.length) {
+    const dir = stack.pop()
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        stack.push(full)
+        continue
+      }
+      if (!entry.name.endsWith('.ts') || entry.name.endsWith('.d.ts')) continue
+      sourceEntries.push(path.relative(runtimeRoot, full).replace(/\\/g, '/').replace(/\.ts$/, '.js'))
+    }
+  }
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  const manifestEntries = new Set(
+    (manifest.files ?? []).filter((file) => file.endsWith('.js') && !file.startsWith('chunks/')),
+  )
+
+  const missingInManifest = sourceEntries.filter((file) => !manifestEntries.has(file))
+  const extraInManifest = [...manifestEntries].filter((file) => !sourceEntries.includes(file))
+
+  if (missingInManifest.length || extraInManifest.length) {
+    const details = []
+    if (missingInManifest.length) {
+      details.push(`源码有但 manifest 没有（后端会 403）：${missingInManifest.slice(0, 8).join('、')}`)
+    }
+    if (extraInManifest.length) {
+      details.push(`manifest 有但源码没有（陈旧条目）：${extraInManifest.slice(0, 8).join('、')}`)
+    }
+    details.push('runtime 文件名就是公开 URL 的一段 —— 改名必须同批改后端放行清单。')
+    fail('runtime-manifest 契约不一致：', details)
+  }
+
+  ok(`runtime-manifest 一致（${sourceEntries.length} 个 public entry 逐条对应）。`)
+}
+
+/* ------------------------------------------------------------------ *
+ * 2. package-exports：shared 的 exports 必须指向真实文件
+ * ------------------------------------------------------------------ */
+
+function checkPackageExports() {
+  const pkgPath = path.join(REPO_ROOT, 'packages/shared/package.json')
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'))
+  const broken = []
+
+  const visit = (target, exportKey) => {
+    if (typeof target === 'string') {
+      // 只校验指向源码的条目：dist 是构建产物，未构建时不存在属正常。
+      if (!target.startsWith('./src/')) return
+      const abs = path.join(REPO_ROOT, 'packages/shared', target)
+      if (!fs.existsSync(abs)) broken.push(`${exportKey} -> ${target}`)
+      return
+    }
+    if (target && typeof target === 'object') {
+      for (const nested of Object.values(target)) visit(nested, exportKey)
+    }
+  }
+
+  for (const [exportKey, target] of Object.entries(pkg.exports ?? {})) visit(target, exportKey)
+
+  if (broken.length) {
+    fail('package-exports 失效：', [
+      ...broken,
+      '合并/改名 shared 下的文件时必须同批改 package.json 的 exports',
+      '否则 homeos-store 会在运行期 import 失败，而构建期不一定报。',
+    ])
+  }
+
+  const srcExports = Object.entries(pkg.exports ?? {}).filter(([, target]) => {
+    if (typeof target === 'string') return target.startsWith('./src/')
+    return JSON.stringify(target).includes('./src/')
+  })
+  ok(`package-exports 全部可解析（${srcExports.length} 条指向 src 的入口）。`)
+}
+
+/* ------------------------------------------------------------------ *
+ * 3. biome-guards：每条分层守卫必须仍匹配到文件
+ * ------------------------------------------------------------------ */
+
+function checkBiomeGuards() {
+  const biomePath = path.join(REPO_ROOT, 'biome.json')
+  const config = JSON.parse(fs.readFileSync(biomePath, 'utf8'))
+  const guards = []
+
+  for (const override of config.overrides ?? []) {
+    const restricted = override.linter?.rules?.style?.noRestrictedImports
+    if (!restricted) continue
+    const includes = override.includes ?? []
+    const patterns = restricted.options?.patterns ?? []
+    guards.push({ includes, patterns, message: patterns[0]?.message ?? '(无说明)' })
+  }
+
+  if (!guards.length) fail('biome-guards：没有找到任何 noRestrictedImports 守卫。', ['分层约束整批消失了？'])
+
+  const dead = []
+  for (const guard of guards) {
+    const matched = guard.includes.filter((include) => expandInclude(include).length > 0)
+    if (!matched.length) {
+      dead.push(`守卫「${guard.message}」的 includes 全部匹配不到文件：${guard.includes.join('、')}`)
+      continue
+    }
+    // patterns 里的路径式 pattern（`**/app/editor/**`）也必须在仓库里存在
+    for (const pattern of guard.patterns) {
+      for (const group of pattern.group ?? []) {
+        if (!group.startsWith('**/')) continue
+        const probe = group.replace(/\*\*.*$/, '').replace(/^\*\*\//, '')
+        if (!probe) continue
+        if (!matched.some((include) => include.includes(probe))) {
+          dead.push(`守卫「${pattern.message}」的 pattern \`${group}\` 在仓库里找不到对应目录（改名后成了死字符串？）`)
+        }
+      }
+    }
+  }
+
+  if (dead.length) {
+    fail('biome-guards 有死守卫：', [
+      ...dead,
+      '守卫生效时 format:check 是全绿的 —— 匹配不到任何文件也不会报错。',
+      '改名/移动目录后必须同批改写这里的 includes 与 patterns。',
+    ])
+  }
+
+  ok(`biome-guards 全部有效（${guards.length} 条分层守卫都能匹配到文件）。`)
+}
+
+/** 把一个 biome include 展开成实际文件（`dir/**` 形式足够，本仓库的 include 都很直白）。 */
+function expandInclude(include) {
+  if (!include.includes('*')) {
+    const abs = path.join(REPO_ROOT, include)
+    return fs.existsSync(abs) ? [include] : []
+  }
+  const base = include.split('**')[0].replace(/\/$/, '')
+  const absBase = path.join(REPO_ROOT, base)
+  if (!fs.existsSync(absBase)) return []
+  const out = []
+  const stack = [absBase]
+  while (stack.length) {
+    const dir = stack.pop()
+    let entries
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true })
+    } catch {
+      continue
+    }
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === 'dist') continue
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) {
+        stack.push(full)
+        continue
+      }
+      if (entry.isFile()) out.push(path.relative(REPO_ROOT, full))
+    }
+  }
+  return out
+}
+
+/* ------------------------------------------------------------------ *
+ * 入口
+ * ------------------------------------------------------------------ */
+
+const CHECKS = {
+  'runtime-manifest': checkRuntimeManifest,
+  'package-exports': checkPackageExports,
+  'biome-guards': checkBiomeGuards,
+}
+
+const name = process.argv[2]
+if (!name || !CHECKS[name]) {
+  console.error(`contract-guards：未知检查 \`${name ?? ''}\`。可用：${Object.keys(CHECKS).join(' / ')}`)
+  process.exit(EXIT_FAIL)
+}
+
+CHECKS[name]()

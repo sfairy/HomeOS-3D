@@ -104,6 +104,10 @@ const GATE_GROUPS = {
     // 手抄兜底件 `public/static/auth/scene/scene-depth.js` 与真源的判据必须一致：
     // 它不能 import，只能人肉同步；漂了会让开发态与线上落到不同动效档位。
     { name: 'check:scene-depth-drift', ...bun('run', 'check:scene-depth-drift') },
+    // 三条契约检查：防「路径写死、改名后静默失效」。
+    // runtime 文件名 = 公开 URL、shared 的 exports 指向单文件、biome 的分层守卫按路径键控 ——
+    // 三者失效时 format:check / typecheck 都是全绿的，只能靠这几条兜住。
+    { name: 'check:contract-guards', ...bun('run', 'check:contract-guards'), skipExitCodes: [3] },
     // 运行期 Python 依赖锁：与 requirements.txt 指纹漂移时，镜像里装的包与代码假设不一致。
     { name: 'check:python-lock', ...bun('run', 'check:python-lock') },
     // 镜像包的导入门禁：源码里的绝对 `src.` 导入在镜像里不存在。
@@ -352,6 +356,7 @@ const TAG_GROUPS = {
   contract: [
     'check:scene',
     'check:scene-depth-drift',
+    'check:contract-guards',
     'check:python-lock',
     'check:image-imports',
     'check:event-contract',

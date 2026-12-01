@@ -671,8 +671,150 @@ function auditBuildCoupling() {
 }
 
 /* ------------------------------------------------------------------ *
- * 主流程
+ * 合并可行性：同调用方簇 / 目录深度 / lazy 边界 / 冻结清单
  * ------------------------------------------------------------------ */
+
+/**
+ * 文件名被契约钉死的清单。
+ *
+ * 这些文件**不能改名也不能合并**，理由各不相同，所以逐类写进工具而不是靠人记：
+ * 合并候选一旦命中就跳过，避免把公开 URL 面或按名加载的入口当真欠债去改。
+ */
+function frozenReason(file) {
+  const base = path.basename(file)
+  const ext = path.extname(base)
+  if (ext === '.vue') return 'SFC：一文件一组件'
+  if (base.endsWith('.d.ts')) return '类型声明'
+  if (base === '__init__.py') return 'Python 包骨架'
+  if (base.endsWith('_selftest.py')) return 'selftest 按模块名发现'
+  for (const prefix of FROZEN_AREAS) if (file.startsWith(prefix)) return 'URL / 构建映射'
+  if (file.startsWith('homeos/frontend/scripts/models/items/')) return '模型 id（按 ${id}.mjs 装配）'
+  return null
+}
+
+const FROZEN_AREAS = [
+  'homeos/frontend/src/studio/runtime/',
+  'homeos/frontend/src/studio/shims/',
+  'homeos/frontend/src/workers/',
+  'homeos/frontend/public/static/',
+  'homeos-store/frontend/public/static/',
+]
+
+/**
+ * 同目录「同一调用方」簇：importer 集合完全相同的文件事实上已是一个单元。
+ *
+ * 只有**全部** importer 都在同一目录内时才算「可合并」——跨目录的相同 importer
+ * 说明它们服务的是别的地方，合并会把两个概念的边界抹掉。
+ */
+function coConsumerClusters(files, inbound) {
+  const byDir = new Map()
+  for (const file of files) {
+    if (frozenReason(file)) continue
+    const dir = path.dirname(file)
+    if (!byDir.has(dir)) byDir.set(dir, [])
+    byDir.get(dir).push(file)
+  }
+  const clusters = []
+  for (const [dir, members] of byDir) {
+    if (members.length < 3) continue
+    const grouped = new Map()
+    for (const file of members) {
+      const key = [...(inbound.get(file) ?? [])].sort().join('\n')
+      if (!grouped.has(key)) grouped.set(key, [])
+      grouped.get(key).push(file)
+    }
+    for (const [key, group] of grouped) {
+      if (group.length < 3) continue
+      const consumers = key ? key.split('\n') : []
+      const sameDir = consumers.every((consumer) => path.dirname(consumer) === dir)
+      clusters.push({
+        dir,
+        size: group.length,
+        consumers: consumers.length,
+        sameDir,
+        mergeable: sameDir && group.every((file) => !frozenReason(file)),
+        files: group.sort(),
+      })
+    }
+  }
+  return clusters.sort((a, b) => b.size - a.size)
+}
+
+/** 目录深度与「只装一个文件」的目录。 */
+function auditDirectoryShape(files) {
+  const byDir = new Map()
+  for (const file of files) {
+    const dir = path.dirname(file)
+    byDir.set(dir, (byDir.get(dir) ?? 0) + 1)
+  }
+  const rows = [...byDir].map(([dir, count]) => ({
+    dir,
+    count,
+    depth: dir.split('/').length,
+    frozen: frozenReason(path.join(dir, 'placeholder.ts')),
+  }))
+  return {
+    directories: rows.length,
+    maxDepth: Math.max(...rows.map((row) => row.depth)),
+    depthHistogram: rows.reduce((acc, row) => {
+      acc[row.depth] = (acc[row.depth] ?? 0) + 1
+      return acc
+    }, {}),
+    singleFileDirs: rows.filter((row) => row.count === 1).map((row) => row.dir),
+    deepDirs: rows.filter((row) => row.depth >= 7).map((row) => ({ dir: row.dir, depth: row.depth })),
+  }
+}
+
+/**
+ * lazy 边界：每个文件属于哪条加载边界。
+ *
+ * 合并规则里最硬的一条是「跨 lazy 边界不许合」——把懒加载模块并进首屏模块会让
+ * 首屏 preload 成倍增长（本仓库实测过 717KB → 1.98MB）。
+ *
+ * 算法：
+ * 1. 从 app 入口做静态可达闭包，得到 **eager 集合**（首屏会加载的）；
+ * 2. 从每个 `import('…')` 的目标出发再做静态闭包，得到该动态入口的**懒加载子树**；
+ * 3. 一个文件的边界 = 「第一个把它纳入闭包的动态入口」；在 eager 集合里则记 `eager`。
+ *
+ * 边界相同意味着两者本来就一起加载/一起不加载，合并不会改变加载时机。
+ */
+function lazyBoundaries(files, graph, textOf) {
+  const eager = new Set()
+  const queue = [...APP_ENTRIES].filter((entry) => graph.has(entry))
+  while (queue.length) {
+    const node = queue.pop()
+    if (eager.has(node)) continue
+    eager.add(node)
+    for (const child of graph.get(node) ?? []) if (!eager.has(child)) queue.push(child)
+  }
+
+  const boundaryOf = new Map()
+  for (const file of eager) boundaryOf.set(file, 'eager')
+
+  const dynamicRoots = []
+  for (const file of files) {
+    if (!TS_EXT.has(path.extname(file))) continue
+    for (const match of textOf(file).matchAll(/\bimport\s*\(\s*['"]([^'"]+)['"]/g)) {
+      const target = resolveSpecifier(file, match[1])
+      if (target && graph.has(target)) dynamicRoots.push(target)
+    }
+  }
+
+  for (const target of new Set(dynamicRoots)) {
+    const seen = new Set()
+    const stack = [target]
+    while (stack.length) {
+      const node = stack.pop()
+      if (seen.has(node)) continue
+      seen.add(node)
+      // 已在 eager 里 → 它属于首屏，不因某个动态入口而变成懒加载
+      if (!boundaryOf.has(node)) boundaryOf.set(node, target)
+      for (const child of graph.get(node) ?? []) if (!seen.has(child)) stack.push(child)
+    }
+  }
+
+  return { boundaryOf, dynamicRootCount: new Set(dynamicRoots).size }
+}
 
 function main() {
   const files = [...new Set(SCAN_ROOTS.flatMap((root) => walk(root)))].sort()
@@ -700,6 +842,18 @@ function main() {
   )
 
   const naming = auditNaming(files)
+  // 合并可行性三节 + 冻结清单
+  const coConsumed = coConsumerClusters(files, inbound)
+  const directoryShape = auditDirectoryShape(files)
+  const { boundaryOf, dynamicRootCount } = lazyBoundaries(files, runtimeGraph, textOf)
+  // 跨 lazy 边界的候选标记出来：它们**不许合**
+  for (const cluster of coConsumed) {
+    const boundaries = new Set(cluster.files.map((file) => boundaryOf.get(file) ?? 'unreached'))
+    cluster.boundaries = [...boundaries]
+    cluster.crossesLazyBoundary = boundaries.size > 1
+    if (cluster.crossesLazyBoundary) cluster.mergeable = false
+  }
+  const frozen = files.map((file) => ({ file, reason: frozenReason(file) })).filter((entry) => entry.reason)
   const asAliasHits = []
   for (const file of files) {
     if (!TS_EXT.has(path.extname(file))) continue
@@ -776,6 +930,16 @@ function main() {
         files: component,
       })),
       deadCandidates,
+      coConsumed: coConsumed.slice(0, 120),
+      directoryShape,
+      lazyBoundaries: { dynamicRootCount, eagerCount: [...boundaryOf.values()].filter((v) => v === 'eager').length },
+      frozen: {
+        total: frozen.length,
+        byReason: frozen.reduce((acc, entry) => {
+          acc[entry.reason] = (acc[entry.reason] ?? 0) + 1
+          return acc
+        }, {}),
+      },
       unresolvedImports: unresolved.slice(0, 200),
       workerRefs,
       asAlias: asAliasHits,
