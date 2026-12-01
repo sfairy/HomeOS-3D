@@ -189,3 +189,87 @@ store/export/lights/render/interaction/window-designer/external-models 七组，
 
 `@app/*` → `@/studio/*`（172 文件 / 360 处），`@runtime/*` 全仓 0 使用已删除。
 `tsconfig.json` 与两处 vite config 的 `@app` 定义同步移除。
+
+---
+
+## 八、第二轮合并（2026-12-01 晚）
+
+### 8.1 做法：按「簇」合并，不按目录
+
+第一轮按目录整体并，代价是 `domains/license` 差点把 FastAPI 路由 `endpoints.py`
+一起并进业务模块。这一轮改成**只并分析器给出的簇内文件**，且合并工具的用法固定为：
+
+```
+python3 /tmp/pymodmerge.py <包目录> --out <新名> --files a,b,c   # 目标不存在
+python3 /tmp/prepend_merge.py <包目录> <目标.py> <被并入.py...>   # 目标已存在
+node    /tmp/tsmerge.mjs      <目录> --out <新名> --files a,b,c
+```
+
+`pymodmerge` 拒绝在「目标文件已存在且不在簇内」时动手 —— 这条保护是拿两次事故换的：
+先覆盖了 `agent/runtime/fast_path.py`（丢掉 `FastPathService`），后覆盖了
+`realtime/gateway.py`（丢掉 `create_realtime_gateway`）。
+
+### 8.2 本轮并掉的 20 个簇（51 → 20 个文件）
+
+| 位置 | 结果 |
+| --- | --- |
+| `domains/license` | allow_cache/grace/hardware/heartbeat/status_view/trust → `lifecycle.py`（`endpoints.py` 路由保留） |
+| `realtime` | gateway_* + msgpack_compat + ws_config/ws_manager → 并入既有 `gateway.py` |
+| `bootstrap` | agent_services/energy_wiring/ha_state_effects/lifecycle/monitors → `wiring.py` |
+| `domains/setup` | 5 → `model.py` |
+| `agent/runtime` | 4 个 `fast_path_*` mixin → `fast_path.py`；batch_ops/evidence/tool_result → `tool_runtime.py` |
+| `agent/speech` | cache/config/edge_tts/openai_tts/signing → `tts.py` |
+| `agent/providers` | deepseek/mock/unavailable → `implementations.py` |
+| `app_config/validate` | energy/sections_ops/sections_ui/security → `sections.py` |
+| `home_mode` | 5 → `engine.py`；3 → `records.py`；activation/policy/runtime → `runtime.py` |
+| `earthquake` | catalog_notify/eew_poll/global_service/leader/service → `service.py`；3 → `eval_parts.py` |
+| `notification` | dispatch/event_handlers/prune/rules/settings → `pipeline.py`；3 → `pipeline_support.py` |
+| `channels` | config/email/service/webpush/wecom → `services.py`；3 → `support.py` |
+| `ha/integration` | service_idempotency/timeouts/states_snapshot → 并入 `service_support.py` |
+| `security` | entry_delay/linkage_actions/linkage_allowlist → `linkage_policy.py` |
+| `studio3d` | doors/floor_regions/windows → `geometry_parts.py` |
+| `agent/tools` | lists+memory → `home_tools_notes.py`；calendar+notify → `home_tools_schedule.py` |
+| `realtime` | state_delta/subscription/ws_buffer → `push_support.py` |
+| 前端 `window-designer` | designer-canvas/designer-template/preview/tutorial → `designer-ui.ts` |
+| 前端 `studio/authoring/ui` | 4 → `preview-panels.ts` |
+| 前端 `dashboard/screensaver` | clock-weather/layout/lifecycle → `screensaver-model.ts` |
+
+### 8.3 合并逼出来的七个真实问题
+
+1. **同名常量语义不同**（第二轮）：`DEFAULT_VOICE` 在 `config` 是「按引擎的字典」、
+   在 `openai_tts` 是字符串 `"alloy"` —— 工具丢弃后者后 openai 段会拿到整个 dict。
+   改 `DEFAULT_VOICE[ENGINE_OPENAI]`。
+2. **同名常量值不同**：`BOOT_DELAY_MS` 在 `catalog_notify` 是 15s、`eew_poll` 是 8s。
+   拆成 `CATALOG_BOOT_DELAY_MS` / `EEW_BOOT_DELAY_MS`。这类**静默覆盖**是最危险的，
+   现在用「同名定义逐对比较源码」的脚本兜底（见 8.4）。
+3. **再导出被 lint 删掉**：`config.py` 只是 `from ..security.config import load_home_timezone`，
+   下游却按 `config.load_home_timezone` 引用。合并后 ruff 的 F401 把它删了 → 运行时
+   `ImportError`。改为显式 `__all__`。
+4. **循环依赖换了个方向**：`service_support` ↔ `client`。原有代码靠「谁先 import」侥幸成立，
+   合并把顺序固定成死循环。把 `service_support` 对 `client` 异常类的引用改成函数内延迟导入。
+5. **`from __future__` 位置**：多文件拼接后它跑到中间，Python 直接 SyntaxError。
+6. **`<style scoped src>` 不能并**：CSS 合并只在「同一组件用普通 `import './x.css'`」
+   时安全；`scoped src` 的文件并进别处会丢掉作用域，`@import` 链里的文件并进去会重复注入。
+   本轮只剩 `home-mode` 的 4 个 switcher 样式与 `security-view.css` 两处可并。
+7. **重复 `logger`**：donor 已从兄弟模块 `import logger`，工具又补了一个定义 → F811。
+
+### 8.4 每批必跑的三件事
+
+1. `node ops/lib/py.mjs -m ruff check . --fix && ruff format <改动目录>`
+2. `python3 /tmp/audit_reexports.py <每个合并产物>` —— 抓「再导出丢失」，
+   这是 `ruff` 与 `typecheck` 都发现不了的一类回归（Python 没有静态导入校验）。
+3. `bun run check:selftests` + `node ops/gates.mjs --group static`
+
+### 8.5 明确不并的剩余项
+
+分析器报告里其余候选全部有确定阻碍，逐条记录以免下一轮重复尝试：
+
+| 候选 | 为什么不并 |
+| --- | --- |
+| `features/**` 的 CSS 组（8/7/6/5/4/3 个） | 全部是 `<style scoped src>`，并了丢作用域 |
+| `kernel/ui`、`features/settings/shared` 的 CSS | 已被 `@import` 链引用，并进去会重复注入 |
+| `domain/entity/entity-multi-select` | 簇内含 `.vue`，SFC 不动 |
+| `studio/panel-renderer`（6 文件 11.9k 行） | 单文件已 3953 行，并成 12k 行违背「不造 godfile」 |
+| `studio/authoring` 的 preview-transforms/render/scene-assembly | 同上：`render.ts` 已 6775 行 |
+| `homeos-store/backend/api/store`、`api/admin` | 每组都是独立 `APIRouter` 分别 `include_router`，并了会打乱路由前缀与 tag |
+| `ops/**`、`homeos/frontend/scripts/models` | 分析器按「共享 importer」聚合，但实际是 CLI 按**路径**逐个调用，并了就断 |
