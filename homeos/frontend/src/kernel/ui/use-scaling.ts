@@ -2,7 +2,7 @@
  * 视口整页等比缩放 composable。
  *
  * 以设计稿宽高为基准，把画布按 contain 等比铺满当前窗口（两个方向都铺满，不留黑边），
- * 再通过 `transform: scale()` 呈现。缩放数学见 `shared/utils/layout/canvas-layout.util.ts`，
+ * 再通过 `transform: scale()` 呈现。缩放数学见 `shared/utils/layout/canvas-layout-util.ts`，
  * 这里只负责响应式接线、DOM 测量与全局量发布。
  */
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'

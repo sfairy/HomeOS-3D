@@ -1,5 +1,5 @@
 /**
- * @file entity-store-optimistic.util.ts
+ * @file entity-store-optimistic-util.ts
  * @module frontend/src/stores
  * 实体 store 乐观更新（Optimistic UI）：domain/service 预测纯函数 + 有状态应用/回滚。
  * 原由独立的 optimistic 纯函数模块与 entity-store-support.ts 的

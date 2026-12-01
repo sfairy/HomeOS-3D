@@ -13,7 +13,7 @@ export {
   type HomeModeTriggerLogEntry,
   type HomeModeTriggerLogLike,
 } from './mode-trigger-log'
-export { normalizeHomeModeTimeAt, homeModeMinuteKey } from './mode-time.util'
+export { normalizeHomeModeTimeAt, homeModeMinuteKey } from './mode-time-util'
 export {
   type SecurityArmingMode,
   type SecurityZoneType,
@@ -33,4 +33,4 @@ export {
   getPresencePersonsFromSecurity,
   collectPresenceEntityIds,
   computePersonAtHome,
-} from './presence-person.util'
+} from './presence-person-util'

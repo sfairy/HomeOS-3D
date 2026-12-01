@@ -14,7 +14,7 @@
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { ROOT, reportDir } from './_audit-lib.mjs'
+import { ROOT, reportDir } from './audit-lib.mjs'
 
 const AUDITS = ['style-audit', 'layout-audit', 'perf-audit']
 const diffMode = process.argv.includes('--diff')

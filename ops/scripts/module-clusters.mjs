@@ -880,7 +880,7 @@ function renderMarkdown(report) {
   push('### 4.5 `-copy` 三义候选', '')
   for (const file of report.signals.naming.copyAmbiguous) push(`- \`${file}\``)
   push('')
-  push('### 4.6 `.util.ts` 点号后缀', '')
+  push('### 4.6 `-util.ts` 点号后缀', '')
   for (const file of report.signals.naming.utilDotted) push(`- \`${file}\``)
   push('')
   push('### 4.7 业务目录里的 `.config.ts`', '')

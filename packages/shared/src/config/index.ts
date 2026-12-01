@@ -44,7 +44,7 @@ export type {
   ClientPowerWakePublic,
   ClientPowerWakeSource,
   ClientPowerWakeSourceClient,
-} from './client-power-wake.util'
+} from './client-power-wake-util'
 export {
   buildClientPowerWakePublic,
   isSwitchOffToOn,
@@ -52,4 +52,4 @@ export {
   resolveChargerSwitchWakeEntityIdForDevice,
   resolveChargerSwitchWakeForDevice,
   shouldDismissScreensaverOnChargerSwitch,
-} from './client-power-wake.util'
+} from './client-power-wake-util'

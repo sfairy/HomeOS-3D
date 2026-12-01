@@ -1,5 +1,5 @@
 /**
- * @file optimistic-expectation.util.ts
+ * @file optimistic-expectation-util.ts
  * @module frontend/src/stores
  * 乐观更新「目标态是否已满足」判定（纯函数，无 Vue / store 依赖）。
  *

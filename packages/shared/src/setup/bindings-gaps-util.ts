@@ -3,9 +3,9 @@ import {
   collectRequiredAccountBindingCategories,
   formatAccountBindingLabel,
   resolveAccountBindingSettingsRoute,
-} from './account-binding-categories.util'
-import { hasEnergyConfig, type StatsSensorsLike } from './energy-config.util'
-import { detectHazardBindingConflicts, hasAnyHazardSensorBinding, parseHazardEntityIdList } from './hazard-config.util'
+} from './account-binding-categories-util'
+import { hasEnergyConfig, type StatsSensorsLike } from './energy-config-util'
+import { detectHazardBindingConflicts, hasAnyHazardSensorBinding, parseHazardEntityIdList } from './hazard-config-util'
 
 /** 绑定缺口项（集成绑定 / 能源与环境 / 首装健康检查） */
 export interface BindingGapItem {

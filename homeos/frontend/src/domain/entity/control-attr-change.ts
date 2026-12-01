@@ -7,7 +7,7 @@ type EntityAttributes = NonNullable<EntitySnapshot['attributes']>
 
 /**
  * 各域「控制/设定类」属性白名单：state 未变但这些属性变化时也应记录为一条事件
- * （与后端 event-log-tier.util.ts ATTR_CHANGE_TRIGGERS 保持一致）。
+ * （与后端 event-log-tier-util.ts ATTR_CHANGE_TRIGGERS 保持一致）。
  * 导出给 studio 即时消息墙派生「有白名单的域」清单用 —— 域名单只有这一份，不再各抄一张。
  */
 export const ATTR_CHANGE_TRIGGERS: Record<string, readonly string[]> = {

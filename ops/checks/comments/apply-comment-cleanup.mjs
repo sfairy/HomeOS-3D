@@ -2,12 +2,12 @@
 /**
  * 按审计报告与 approvals.json 应用注释清理。
  *
- * 三步里最后一步（前两步见 `audit_comments.mjs` 的头部注释）。默认 dry-run：
+ * 三步里最后一步（前两步见 `audit-comments.mjs` 的头部注释）。默认 dry-run：
  * 只有在显式 `--write` 时才落盘。每个文件在改动前校验报告记录的哈希，报告生成后
  * 源码又被改过就跳过该文件 —— 报告里的行号一旦漂移，按行号删除会删错内容。
  *
  * `--audit-dir` 可以一次性指定当次审计目录（报告与批准清单都在里面）；
- * 不给时按**当天**日期派生，与 `audit_comments.mjs` 的默认输出同源。
+ * 不给时按**当天**日期派生，与 `audit-comments.mjs` 的默认输出同源。
  */
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -18,7 +18,7 @@ import process from 'node:process'
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 
 /**
- * 默认审计目录：与 `audit_comments.mjs` 的 `defaultOutDir()` 保持同一派生规则。
+ * 默认审计目录：与 `audit-comments.mjs` 的 `defaultOutDir()` 保持同一派生规则。
  *
  * 两处曾经都写死 `comment-audit-2026-11-29`（那一次审计的日期），于是第二次审计
  * 必须手动给 `--report` / `--approvals` 才能对上新报告。改成按日期派生后，

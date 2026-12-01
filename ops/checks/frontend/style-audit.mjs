@@ -36,7 +36,7 @@ import {
   scanTags,
   splitCssRules,
   stripCssComments,
-} from './_audit-lib.mjs'
+} from './audit-lib.mjs'
 
 /** 令牌化 z-index 的合法上界：主应用令牌表覆盖 -1..50（壳层）与 100+（浮层带）。 */
 const SHELL_Z_TOKEN_RANGE = 60
@@ -155,7 +155,7 @@ const INTENTIONAL_DUPLICATES = new Map([
   ],
 ])
 
-/** @type {import('./_audit-lib.mjs').Issue[]} */
+/** @type {import('./audit-lib.mjs').Issue[]} */
 const issues = []
 
 const files = collectAuditFiles().filter((entry) => !SKIP_FILE.test(entry.rel))

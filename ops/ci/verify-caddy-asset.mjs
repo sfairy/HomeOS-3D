@@ -10,7 +10,7 @@
  * 格式检查，挡不住被替换的 release 资产，也挡不住会重打包的 TLS 中间层。
  *
  * 用法：
- *   node ops/ci/verify_caddy_asset.mjs <tarball> <version> <os> <arch>
+ *   node ops/ci/verify-caddy-asset.mjs <tarball> <version> <os> <arch>
  *
  * 退出码：0 校验通过；1 摘要不匹配或白名单缺条目（均为 fail-closed）。
  */
@@ -25,7 +25,7 @@ const PINS_PATH = join(HERE, 'caddy_asset_pins.json')
 
 const [tarball, version, osName, arch] = process.argv.slice(2)
 if (!tarball || !version || !osName || !arch) {
-  console.error('用法：node ops/ci/verify_caddy_asset.mjs <tarball> <version> <os> <arch>')
+  console.error('用法：node ops/ci/verify-caddy-asset.mjs <tarball> <version> <os> <arch>')
   process.exit(1)
 }
 

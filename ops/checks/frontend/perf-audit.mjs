@@ -27,9 +27,9 @@ import {
   splitCssRules,
   stripCssComments,
   walk,
-} from './_audit-lib.mjs'
+} from './audit-lib.mjs'
 
-/** @type {import('./_audit-lib.mjs').Issue[]} */
+/** @type {import('./audit-lib.mjs').Issue[]} */
 const issues = []
 
 const files = collectAuditFiles()

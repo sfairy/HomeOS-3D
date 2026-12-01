@@ -16,7 +16,7 @@
  * ## 为什么要 `preventDefault`
  *
  * 不阻止默认行为，浏览器**不会**派发 `webglcontextrestored`（规范如此）。编辑器侧的
- * `webgl-context-loss-guard.util.ts` 已经这么做了；这里对运行时宿主再做一次，
+ * `webgl-context-loss-guard-util.ts` 已经这么做了；这里对运行时宿主再做一次，
  * 因为两处挂载路径互不依赖（独立渲染器可能没有装那个守卫）。
  */
 

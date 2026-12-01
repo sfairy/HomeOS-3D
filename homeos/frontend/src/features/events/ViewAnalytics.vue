@@ -100,7 +100,7 @@ const { schedule, get, getChartBase } = useEchartsHost({
   onRendered: bindChartClicks,
 })
 
-// 数据加工：把后端 stats 规整为图表桶与 KPI 汇总（见 analytics.util.ts）
+// 数据加工：把后端 stats 规整为图表桶与 KPI 汇总（见 analytics-util.ts）
 const domainBuckets = computed(() => buildDomainBuckets(props.stats?.byDomain))
 const timeBuckets = computed(() => buildTimeBuckets(props.stats?.byTime))
 const entityBuckets = computed(() => buildEntityBuckets(props.stats?.topEntities, props.entityDisplayName, 8))

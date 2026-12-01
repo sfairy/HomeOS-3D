@@ -1,5 +1,5 @@
 /* ── 原 home-mode-draft.internals.ts 的实现 ── */
-/** composables：自 home-mode.internals.ts 拆出 — 草稿解析/序列化（原 home-mode-draft.util.ts） */
+/** composables：自 home-mode.internals.ts 拆出 — 草稿解析/序列化（原 home-mode-draft-util.ts） */
 import { getEntityDomain, normalizeHomeModeTimeAt } from '@homeos/shared'
 import { normalizeSunOffset } from '@/features/home-mode/trigger-summary'
 

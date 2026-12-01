@@ -11,7 +11,7 @@
  *   点了就有确定结果：全关灯 / 设温度 / 窗帘半开 / 家庭模式 / 全屋状态 / 用电统计。
  *
  * 这份常量只是**内置默认**。真正生效的清单来自 `ui.agentQuickPrompts`（见
- * `shared/agent/utils/quick-prompts.util.ts`）：用户在设置里改过就用配置，
+ * `shared/agent/utils/quick-prompts-util.ts`）：用户在设置里改过就用配置，
  * 没配过（字段缺省）才回落到这里。
  */
 

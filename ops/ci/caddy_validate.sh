@@ -97,7 +97,7 @@ if [ -z "$caddy_bin" ]; then
   # ops/ci/caddy_asset_pins.json，缺失即失败（fail-closed，不提供「校验不了就跳过」）。
   # 校验逻辑放在独立脚本里：内联 `node -e '...'` 里出现 `${}` 会触发 shellcheck SC2016，
   # 而禁用该告警会让「真的写错引号」永远看不见。
-  node ops/ci/verify_caddy_asset.mjs "$caddy_tarball" "$caddy_version" "$caddy_os" "$caddy_arch"
+  node ops/ci/verify-caddy-asset.mjs "$caddy_tarball" "$caddy_version" "$caddy_os" "$caddy_arch"
   tar -xzf "$caddy_tarball" -C "$caddy_work" caddy
   caddy_bin="$caddy_work/caddy"
 fi

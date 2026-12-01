@@ -1,5 +1,5 @@
 /**
- * @file axis.util.ts
+ * @file axis-util.ts
  * @module widgets/climate/home-climate-chart
  * @description 家居气候图表 Y 轴自适应工具：依据数据范围动态计算温度/湿度坐标轴上下界，
  *              保证单点或窄幅数据不会导致轴线塌缩，并预留约 12% 视觉边距。

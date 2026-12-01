@@ -41,5 +41,5 @@ export {
   isDndActive,
   isDndActiveNow,
   dndDurationHours,
-} from './dnd.util'
+} from './dnd-util'
 export type { AlertRule } from './alert-rule'

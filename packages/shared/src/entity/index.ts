@@ -10,7 +10,7 @@ export {
   isClimateDeviceKind,
   climateRenderTypeFromKind,
 } from './device-kind'
-export { attrValueEquals } from './attr-value-equals.util'
+export { attrValueEquals } from './attr-value-equals-util'
 export { isControllableEntityDomain, isControllableEntityId } from './controllable'
 export {
   type JwtUserLike,

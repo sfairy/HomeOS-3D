@@ -176,7 +176,7 @@ function finalizeMergedEntity(mergedNew: HaEntityState | null | undefined): HaEn
 
 /**
  * B4: 复合值递归浅比较已下沉到 @homeos/shared 的 attrValueEquals（前端乐观匹配与后端共享同一真相源）。
- * 维护点统一到 packages/shared/src/entity/attr-value-equals.util.ts，避免两处实现漂移。
+ * 维护点统一到 packages/shared/src/entity/attr-value-equals-util.ts，避免两处实现漂移。
  * 乐观匹配本身见 entity-store-optimistic.util 的 optimisticExpectationSatisfied。
  */
 

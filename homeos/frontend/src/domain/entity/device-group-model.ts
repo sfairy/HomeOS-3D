@@ -4,7 +4,7 @@ import type { HaEntityState } from '@/kernel/entity'
 import { touchEntityStoreDisplayDeps } from '@/domain/entity/entity'
 import { getEntityDomain, isControllableEntityId } from '@homeos/shared'
 
-/* ── 原 group-battery.util.ts 的实现 ── */
+/* ── 原 group-battery-util.ts 的实现 ── */
 
 export type DeviceGroupEntitiesStoreLike = {
   entities: Record<string, HaEntityState | undefined>

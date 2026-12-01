@@ -8,9 +8,9 @@
  *
  * 完整流程（设计上分三步，每步都要人看一眼再进下一步）：
  *
- *   1. `bun ops/checks/comments/audit_comments.mjs`          → 生成 report.jsonl 与 inventory.json
+ *   1. `bun ops/checks/comments/audit-comments.mjs`          → 生成 report.jsonl 与 inventory.json
  *   2. 逐文件复核 `review/*.md`，把确认要删的写进 `approvals.json`（格式见 apply 的注释）
- *   3. `bun ops/checks/comments/apply_comment_cleanup.mjs --report <dir>/report.jsonl \
+ *   3. `bun ops/checks/comments/apply-comment-cleanup.mjs --report <dir>/report.jsonl \
  *         --approvals <dir>/approvals.json [--write]`
  *
  * 注意：
@@ -64,7 +64,7 @@ const MERGEABLE_KINDS = new Set(['line-comment', 'field-doc'])
  * 默认输出目录按**当天**日期生成。
  *
  * 这里原先写死 `comment-audit-2026-11-29`（那一次审计的日期），于是第二次运行时
- * 要么覆盖上次的报告、要么得记得手写 `--out-dir`；而 `apply_comment_cleanup.mjs`
+ * 要么覆盖上次的报告、要么得记得手写 `--out-dir`；而 `apply-comment-cleanup.mjs`
  * 的默认输入目录也是同一个硬编码值 —— 两边都不改就只能对着旧报告干活。
  * 改成按日期派生后，两处默认值天然指向同一次审计。
  */
