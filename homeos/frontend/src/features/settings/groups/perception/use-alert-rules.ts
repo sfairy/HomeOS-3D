@@ -9,10 +9,10 @@ import type {
   AlertLevel,
 } from '@/kernel/alert-rules'
 import { useSettingsHubPending, afterLayoutCancelSync, syncGlobalLayoutPendingSnapshot } from '@/domain/layout/pending'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useAuthStore } from '../../../../domain/auth-store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getEntityDisplayName } from '@/domain/entity/derived'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { ALERT_RULE_PRESETS, ALERT_TEMPLATE_VARIABLES, type AlertRulePreset } from '@/kernel/index'
 import { sliderTrackStyle } from '@/kernel/ui/progress-bar'

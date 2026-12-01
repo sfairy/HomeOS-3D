@@ -4,8 +4,8 @@ import { syncIconButtonInspector as syncIconButtonInspectorExternal } from '../i
 import { syncNavigationInspector as syncNavigationInspectorExternal } from '../inspectors/home/navigation-inspector'
 import { syncLineChartInspector as syncLineChartInspectorExternal } from '../inspectors/home/line-chart-inspector'
 import { syncAirConditionerInspector as syncAirConditionerInspectorExternal } from '../inspectors/home/air-conditioner-inspector'
-import { requestJson as requestJsonCore } from '../net/request-json'
-import { formatLastSeen as formatLastSeenCore } from '../controls/number-stepper'
+import { requestJson as requestJsonCore } from '../request-json'
+import { formatLastSeen as formatLastSeenCore } from '../number-stepper'
 import {
   normalizedHexColor as normalizedHexColor2,
   rgbToHsv as rgbToHsv2,

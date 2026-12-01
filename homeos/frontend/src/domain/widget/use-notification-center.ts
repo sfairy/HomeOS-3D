@@ -3,8 +3,8 @@ import { ref, computed, onMounted, onUnmounted, watch, type ComponentPublicInsta
 import { useRouter } from 'vue-router'
 import { Bell, AlertTriangle, Info, CheckCircle2 } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useAuthStore } from '@/domain/auth/auth.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useAuthStore } from '../auth-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { registerNotificationRefreshHandler } from '@/kernel/bridge/store-bridge'
 import {
   markNotificationRead,

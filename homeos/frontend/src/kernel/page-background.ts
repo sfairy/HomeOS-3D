@@ -3,7 +3,7 @@
  *
  * 放在 `shared/types` 的原因：布局配置（`UILayoutConfig.sidebarBackground`）在 store 层
  * 就要引用它，而 store 层不该依赖 `studio/**` 的实现。实现（预设表 / 归一化 / 取图）
- * 在 `kernel/widget/page-background.ts`，这里只描述形状。
+ * 在 `kernel/page-background-impl.ts`，这里只描述形状。
  */
 
 /** 背景来源：内置预设 / 自选图片（用户素材）。 */

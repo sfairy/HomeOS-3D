@@ -25,7 +25,7 @@ import { fetchSystemConfigFresh } from '@/domain/layout/system-config-core'
 import { dismissSetupChecklist, fetchSetupChecklist } from '@/kernel/http/index'
 import { logger } from '@/kernel/core/logger'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 
 const props = defineProps({
   wizardSteps: { type: Array, default: () => [] },

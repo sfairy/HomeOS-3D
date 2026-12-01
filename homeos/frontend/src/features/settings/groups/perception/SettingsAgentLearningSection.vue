@@ -168,7 +168,7 @@ import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
 import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { formatFullDateTime } from '@/kernel/format'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import {
   actOnAgentHabit,
   deleteAgentCommandCache,

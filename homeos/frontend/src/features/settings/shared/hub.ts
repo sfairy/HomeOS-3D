@@ -1,6 +1,6 @@
 import { exportSystemConfig, importSystemConfig } from '@/kernel/http/index'
-import { useAuthStore } from '@/domain/auth/auth.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useAuthStore } from '../../../domain/auth-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
 import { downloadBlob } from '@/kernel/core/browser'

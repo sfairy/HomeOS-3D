@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import axios from 'axios'
 import { fetchSystemConfig, reportClientPower } from '@/kernel/http/system-api'
 import type { ApiRequestConfig } from '@/kernel/http/index'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useAuthStore } from '../../domain/auth-store'
 import {
   buildClientSystemReport,
   ensureBatteryManager,

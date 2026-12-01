@@ -3,10 +3,7 @@ import { componentFamiliesForDocument, ensureRegistryComponents } from '../panel
 import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
-import {
-  clearSharedSidebarBackground,
-  publishSharedSidebarBackground,
-} from '@/kernel/dashboard/shared-sidebar-background'
+import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '../../kernel/sidebar-background'
 
 /**
  * iPhone 主屏 PWA 的画布高度校正（`display.js` 的 `Y`）。

@@ -128,7 +128,7 @@ import { RefreshCw, AlertCircle, CheckSquare, Trash2 } from '@lucide/vue'
 import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { fetchDevicesOverview, unbindZombieBindings } from '@/kernel/http/index'
 
 defineProps({ activeTab: { type: String, default: 'devices' } })

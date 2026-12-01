@@ -197,7 +197,7 @@ import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import BackupRestoreDialog from './BackupRestoreDialog.vue'
 import { useProfilesSection } from '../profiles'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 
 const chrome = useChromeStore()
 

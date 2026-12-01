@@ -1,4 +1,4 @@
-import { createUiIcon } from '../../shared/ui'
+import { createUiIcon } from '../shared/ui'
 
 import { domElement } from '@/studio/shared/util/dom'
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。

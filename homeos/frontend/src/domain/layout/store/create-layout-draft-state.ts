@@ -2,8 +2,8 @@
 import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 import { nextTick, type Ref } from 'vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
+import { useAuthStore } from '../../auth-store'
 import { logger } from '@/kernel/core/logger'
 import { clonePlain } from '@/kernel/core/values'
 import type { UILayoutConfig } from '@/kernel/layout-config'

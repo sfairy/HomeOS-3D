@@ -153,7 +153,7 @@
  */
 import { ref, computed, watch } from 'vue'
 import { ShieldCheck, Shield, ShieldOff, Home, Moon, Loader2, ChevronDown } from '@lucide/vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useSecurityPanelStatus } from '@/features/security/use-security-data'
 import { executeSecurityPanelArm } from '@/features/security/panel-arm'

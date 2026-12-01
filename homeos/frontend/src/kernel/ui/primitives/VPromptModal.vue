@@ -66,7 +66,7 @@
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
 import { PencilLine } from '@lucide/vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../chrome-store'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
 import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'

@@ -10,7 +10,7 @@ import { runHazardDrill as runHazardDrillApi } from '@/domain/api/security'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { hasAnyHazardSensorBinding, formatHazardBindingSummaryText } from '@homeos/shared'
 import type { useLayoutStore } from '@/domain/layout/store/layout.store'
-import type { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import type { useChromeStore } from '../../kernel/ui/chrome-store'
 
 type LayoutStore = ReturnType<typeof useLayoutStore>
 type ChromeStore = ReturnType<typeof useChromeStore>

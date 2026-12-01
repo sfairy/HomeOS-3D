@@ -1,5 +1,5 @@
 import { confirmRemoveWidget, useWidgetEditorState } from '@/features/settings/groups/appearance/use-layout'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { Code } from '@lucide/vue'

@@ -25,7 +25,7 @@ import {
 } from '@/domain/api/security'
 import { logger } from '@/kernel/core/logger'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { getMaxRemoteNotifications } from '@/kernel/config/frontend-config'
 import {
   mapSecurityEventRow,
@@ -54,7 +54,7 @@ import {
   resolveSecurityEventVideo,
   type SecurityDoorEvent,
 } from '@/features/security/view'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useAuthStore } from '../../domain/auth-store'
 import {
   registerSecurityPanelRefreshHandler,
   registerSecurityPanelModeHandler,

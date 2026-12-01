@@ -32,12 +32,12 @@ import { DEFAULT_PERSPECTIVE_CORNERS } from '../metadata/editor-perspective-cons
 import {
   renderNavigationStyleApplyTargets as runVariantLowerCore,
   createNavigationStyleApplyOption,
-} from '../navigation-style-apply/target-options'
+} from '../nav-style-target-options'
 import {
   normalizeFlowLine as normalizeFlowLine2,
   FLOW_LINE_FIELDS as FLOW_LINE_FIELDS2,
 } from '../../shared/flow-line-model'
-import { renderPagedPickerDialog } from '../copy-backup/run-copy-backup'
+import { renderPagedPickerDialog } from '../run-copy-backup'
 
 /* 灯光面板（灯光输入、自动灯光、资源删除、弹窗） */
 

@@ -263,7 +263,7 @@ import { Info, ListChecks, Play, Plus, RefreshCw, ShieldAlert, Timer, TriangleAl
 import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import SettingsActiveAutomationsSection from '@/features/settings/groups/automation/SettingsActiveAutomationsSection.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import {
   applyAutomationDraft,
   exportAutomationDraftToHa,

@@ -4,12 +4,12 @@
  */
 import { ref, computed, watch, type Ref } from 'vue'
 import { fetchEventStats, fetchEvents, fetchEventMeta, clearEvents } from '@/domain/api/entities'
-import type { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import type { useChromeStore } from '../../kernel/ui/chrome-store'
 import { logger } from '@/kernel/core/logger'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { notifyError } from '@/kernel/ui/notify'
 import { configEpoch, getEventLogConfig } from '@/kernel/config/frontend-config'
-import { formatCount, hoursLabel, normalizeByDomain } from '@/domain/events/display'
+import { formatCount, hoursLabel, normalizeByDomain } from '../../domain/events-display'
 import { getEntityDisplayName, hasEntityFriendlyName } from '@/domain/entity/derived'
 import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
 

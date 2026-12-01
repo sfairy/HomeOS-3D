@@ -7,7 +7,7 @@ import {
   applyPercentageBarChange as applyPercentageBarChange2,
   percentageBarDefaults as percentageBarDefaults2,
 } from '../../shared/percentage-bar-model'
-import { createNavigationStyleApplyOption } from '../navigation-style-apply/target-options'
+import { createNavigationStyleApplyOption } from '../nav-style-target-options'
 import { confirmAction } from '../../shared/ui'
 import { TOGGLE_ENTITY_DOMAINS as TOGGLE_ENTITY_DOMAINS2 } from '../../shared/action-rules'
 import { updateRelatedPopup } from '../home-related-popup'

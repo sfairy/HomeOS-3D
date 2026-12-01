@@ -247,7 +247,7 @@ import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
 import { fetchVoiceSttStatus, processVoiceConversation } from '@/kernel/http/index'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 import { useAudioDevices } from '@/features/voice/index'
 
 defineProps({

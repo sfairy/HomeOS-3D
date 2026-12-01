@@ -217,7 +217,7 @@ import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import SettingsPendingSaveAction from '@/features/settings/shared/SettingsPendingSaveAction.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'
 import {

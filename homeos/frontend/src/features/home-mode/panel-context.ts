@@ -20,7 +20,7 @@ import type { Ref } from 'vue'
 import { computed, ref } from 'vue'
 import type { ActionTemplate } from './draft'
 import type { useHomeModes } from './use-home-modes'
-import type { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import type { useChromeStore } from '../../kernel/ui/chrome-store'
 
 type HomeModesApi = Pick<ReturnType<typeof useHomeModes>, 'modes' | 'fetchModes' | 'createMode'>
 

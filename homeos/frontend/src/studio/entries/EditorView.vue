@@ -23,7 +23,7 @@ function scheduleEditorTeardown(teardown: (() => Promise<void> | void) | null | 
  */
 import { computed, onBeforeUnmount, onMounted, watch } from "vue";
 import { onBeforeRouteLeave, useRouter } from "vue-router";
-import { useChromeStore } from "@/kernel/ui/chrome/chrome-store";
+import { useChromeStore } from "../../kernel/ui/chrome-store";
 import pkg from "../../../package.json";
 import { useStudioEditorStore } from "@/studio/state/studio-editor.store";
 import {

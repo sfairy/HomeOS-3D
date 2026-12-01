@@ -136,7 +136,7 @@ import { Pencil, Speaker, Trash, Tv } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { deleteDeviceProfileDefault, listDeviceProfileDefaults, setDeviceProfileDefault } from '@/domain/api/device'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 

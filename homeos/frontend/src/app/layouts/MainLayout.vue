@@ -13,7 +13,7 @@
 <script setup>
 import { computed, defineAsyncComponent, watch, onMounted, onUnmounted, ref, provide, nextTick } from 'vue'
 import { Bell, Ellipsis, ChevronDown, MessageCircle } from '@lucide/vue'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useAuthStore } from '../../domain/auth-store'
 import { getWidgetComponent, getWidgetProps } from '@/app/widget-registry'
 import { useNotificationCenter } from '@/domain/widget/use-notification-center'
 import { NOTIFICATION_CENTER_KEY } from '@/domain/widget/notification-center.context'

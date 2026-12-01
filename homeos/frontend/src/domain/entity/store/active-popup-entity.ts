@@ -5,7 +5,7 @@
  * 取代从未写入的 layout.activeFloorplanPopupId。
  */
 import { getActivePinia } from 'pinia'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 
 export function resolveActivePopupEntityId(): string | null {
   try {

@@ -342,7 +342,7 @@ import { useDashboardFooterEditor } from '@/features/settings/groups/appearance/
 import { useScaling } from '@/kernel/ui/use-scaling'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
 import { handleSystemConfigPatchError, useSystemConfig } from '@/domain/layout/system-config-core'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import NavTabEditor from './NavTabEditor.vue'
 import { markPerformanceModeUserSet } from '@/kernel/perf/tablet-default-perf'

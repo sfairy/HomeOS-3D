@@ -29,7 +29,7 @@ import {
 import { fetchVoiceMeta, fetchVoicePresets } from '@/kernel/http/index'
 import { logger } from '@/kernel/core/logger'
 import { servicesForDomainBuilder } from '@/kernel/registry/widget-catalog'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { useSettingsSave } from '@/domain/layout/settings-save'

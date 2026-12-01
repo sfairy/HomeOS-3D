@@ -30,7 +30,7 @@ import {
   getSystemConfigSectionPendingMap,
   toEditableSections,
 } from '@/domain/layout/system-config-edit'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { resetSystemConfig, fetchConfigAudit } from '@/kernel/http/index'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
 import { getApiErrorMessage } from '@/kernel/core/error-message'

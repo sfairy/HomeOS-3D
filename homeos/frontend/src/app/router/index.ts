@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useAuthStore } from '../../domain/auth-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { logger } from '@/kernel/core/logger'
 import { isNavigationLockedAfterRestore } from '@/kernel/core/post-restore-lock'
 import { getBackendUnreachableHint, isBackendUnreachableError } from '@/kernel/core/error-message'
@@ -24,7 +24,7 @@ const loadAuthEntry = () => import('@/features/auth/views/index')
 import { prefetchStoreLinks } from '@/kernel/store-links'
 import { readSettingsLockStatus } from '@/kernel/settings-lock'
 import { rememberLicenseAvailability } from '@/domain/license'
-import { getSystemInitialized, setSystemInitialized } from '../../domain/system/system-init.state'
+import { getSystemInitialized, setSystemInitialized } from '../../domain/system-init-state'
 
 /** 离线通知去重标记，避免每次导航都弹 toast */
 let offlineNotified = false

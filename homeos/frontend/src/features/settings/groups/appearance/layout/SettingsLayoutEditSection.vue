@@ -89,7 +89,7 @@ import { PenLine, Shapes, ToggleRight, PencilRuler, CloudUpload } from '@lucide/
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
 import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 import { logger } from '@/kernel/core/logger'
 
 const router = useRouter()

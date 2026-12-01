@@ -13,7 +13,7 @@ import {
 } from '@/kernel/http/index'
 import { agentPing } from '@/domain/api/agent'
 import { extractErrorMessage } from '@/kernel/core/error-message'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 import { useApiQuery } from '@/kernel/http/use-api-query'
 import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 import {
@@ -32,7 +32,7 @@ import {
   Archive,
 } from '@lucide/vue'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
-import { getPageTraceId } from '@/kernel/telemetry/trace'
+import { getPageTraceId } from '../../../../../kernel/trace'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { fps, memoryMb, startFrontendPerfMonitor, stopFrontendPerfMonitor } from '@/kernel/perf/frontend-perf-monitor'

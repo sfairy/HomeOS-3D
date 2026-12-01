@@ -256,7 +256,7 @@
 import { computed, ref } from 'vue'
 import { Minus, Plus, Power } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { usePausableStateListener } from '@/domain/entity/use-pausable-state-listener'
 import { getEntityFromStore } from '@/domain/entity/device-group'
 import { getEntityDisplayName } from '@/domain/entity/derived'

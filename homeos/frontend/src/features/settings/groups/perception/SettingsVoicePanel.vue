@@ -141,7 +141,7 @@ import SettingsVoiceCommandsSection from '@/features/settings/groups/perception/
 import SettingsVoiceSpeakersSection from '@/features/settings/groups/perception/voice/SettingsVoiceSpeakersSection.vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getEntityDisplayName, domainIndexToArray } from '@/domain/entity/derived'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { fetchVoiceMeta } from '@/kernel/http/index'
 import { getVoiceRoomLabels } from '@/kernel/index'
 import { parseWakeWordsText } from '@/kernel/index'

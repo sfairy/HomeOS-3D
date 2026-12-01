@@ -1,7 +1,7 @@
 import { computed, nextTick, ref, watch, type Ref, type ComponentPublicInstance, onMounted, reactive } from 'vue'
 import { useAgentSpeech } from '@/features/voice/index'
 import { useSpeechToText } from '@/features/voice/index'
-import { clipAgentChatMessage, AGENT_CHAT_MAX_LENGTH } from '@/domain/agent/chat'
+import { clipAgentChatMessage, AGENT_CHAT_MAX_LENGTH } from '../../../../domain/agent-chat'
 import {
   agentChatStream,
   clearAgentSession,
@@ -14,7 +14,7 @@ import {
   type ChannelsStatusResult,
 } from '@/domain/api/agent'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { AGENT_PROVIDER_LABELS, agentProviderLabel } from '@/domain/agent/chat'
+import { AGENT_PROVIDER_LABELS, agentProviderLabel } from '../../../../domain/agent-chat'
 import {
   Activity,
   BellRing,
@@ -33,7 +33,7 @@ import {
   Wrench,
   Zap,
 } from '@lucide/vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { clonePlain } from '@/kernel/core/values'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'
@@ -47,7 +47,7 @@ import type {
   SceneVoiceControl,
 } from '@/kernel/layout-config'
 import { normalizeAgentCompanion, resolveAgentCompanionPosition } from '@/kernel/layout'
-import { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '@/domain/agent/chat'
+import { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '../../../../domain/agent-chat'
 
 /* ── 原 agent-panel-chat.internals.ts 的实现 ── */
 /** 智能管家设置面板：对话 / 语音输入 */
@@ -518,7 +518,7 @@ export const AGENT_PROVIDER_PRESETS = [
   { id: 'mock', label: '演示（无密钥）', apiBase: '', model: '' },
 ]
 
-export { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '@/domain/agent/chat'
+export { readAgentQuickPrompts as AGENT_CHAT_QUICK_PROMPTS } from '../../../../domain/agent-chat'
 
 /**
  * 快捷指令子卡（存在 app config `ui` 分区）的未保存状态与回滚入口。

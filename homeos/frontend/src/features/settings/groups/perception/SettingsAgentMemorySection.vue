@@ -119,7 +119,7 @@ import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import {
   clearAgentMemories,
   forgetAgentMemory,

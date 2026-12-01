@@ -230,7 +230,7 @@ import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useNotificationCenter } from '@/domain/widget/use-notification-center'
 import { NOTIFICATION_CENTER_KEY } from '@/domain/widget/notification-center.context'
 import { useFixedPagePagination } from '@/kernel/ui/hub-viewport'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import './notification-center.css'
 
 const PAGE_SIZE = 7

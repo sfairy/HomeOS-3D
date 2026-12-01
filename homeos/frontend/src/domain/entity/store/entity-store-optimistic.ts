@@ -6,7 +6,7 @@
  * createEntityOptimisticState 合并为完整模块（从 entity-store-support.ts 拆回）；现统一在本文件导出。
  */
 import { toRaw } from 'vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import {
   decideOptimisticExpiry,
   optimisticExpectationSatisfied,

@@ -1,7 +1,7 @@
 /** 媒体播放器控制组合式函数模块。 */
 import { ref, computed, watch, onUnmounted, unref, type MaybeRef, type Ref } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useHaConnectionStore } from '@/domain/ha/ha-connection.store'
+import { useHaConnectionStore } from '../../ha-connection-store'
 import { notifyError } from '@/kernel/ui/notify'
 import { resolveHaEntityPicture } from '@/kernel/ha'
 import { useSliderCommit } from '@/domain/entity/use-slider-commit'

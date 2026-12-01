@@ -67,7 +67,7 @@
 import { onMounted, ref } from 'vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { fetchEntities } from '@/domain/api/entities'
 import { listHaAreas, sortHaAreaEntities } from '@/domain/api/ha'
 import { getApiErrorMessage } from '@/kernel/core/error-message'

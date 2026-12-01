@@ -23,7 +23,7 @@ function scheduleStudioTeardown(teardown: (() => Promise<void> | void) | null | 
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { onBeforeRouteLeave, useRoute, useRouter } from "vue-router";
 import { useStudioFloorplanStore } from "@/studio/state/studio-floorplan.store";
-import { useChromeStore } from "@/kernel/ui/chrome/chrome-store";
+import { useChromeStore } from "../../kernel/ui/chrome-store";
 import {
   STUDIO_SHORTCUT_ROWS,
   StudioShortcutsOverlay,

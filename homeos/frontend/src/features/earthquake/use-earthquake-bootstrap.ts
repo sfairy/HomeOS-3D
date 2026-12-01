@@ -6,7 +6,7 @@ import { fetchEarthquakeLatest } from '@/domain/api/earthquake'
 import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
 import { isEarthquakeAlertEnabled } from '@/domain/earthquake/earthquake-layout'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useHaConnectionStore } from '@/domain/ha/ha-connection.store'
+import { useHaConnectionStore } from '../../domain/ha-connection-store'
 import { logger } from '@/kernel/core/logger'
 
 /**

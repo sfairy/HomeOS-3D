@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../chrome-store'
 
 defineProps({
   /**

@@ -1,6 +1,6 @@
 import { useDropdownPosition } from '@/kernel/ui/popup/use-dropdown-position'
 import { useClickOutside } from '@/kernel/ui/use-click-outside'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { EMBED_ICON_LABELS, embedIconMap, embedLucidIcons, resolveEmbedIconByIndex } from '@/kernel/layout'
 import { EMBED_TAB_ACCENTS, resolveEmbedIconAccent, resolveEmbedTabAccent } from '@/kernel/layout'

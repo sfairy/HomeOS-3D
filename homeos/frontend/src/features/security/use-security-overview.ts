@@ -1,6 +1,6 @@
 /* ── 原 useSecurityOverview.ts 的实现 ── */
 import { computed, ref } from 'vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useSecurityPanelStatus } from '@/features/security/use-security-data'

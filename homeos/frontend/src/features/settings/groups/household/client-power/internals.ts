@@ -3,7 +3,7 @@
 import { useRegisterSettingsTabPending, useSettingsHubPending } from '@/domain/layout/pending'
 import { handleSystemConfigPatchError, patchSystemConfig, useSystemConfig } from '@/domain/layout/system-config-core'
 import { dismissClientPowerOffline, dismissClientPowerPending, fetchClientPowerStatus } from '@/kernel/http/index'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 import type {
   ClientPowerClient,
   ClientPowerPendingClient,

@@ -63,7 +63,7 @@
 import { ref, watch, onMounted } from 'vue'
 import { Plus, RefreshCw, Sparkles } from '@lucide/vue'
 import SecurityZoneEditorList from '@/features/security/ZoneEditorList.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { postSecurityZones, prepareZonesForSave } from '@/domain/security/zones-api'

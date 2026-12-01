@@ -5,14 +5,14 @@ import {
   positionTitleButtonIconMenuCore,
   stopHoverScrollCore,
   iconTooltipElementValueCore,
-} from '../../menus/title-button-menu'
+} from '../../title-button-menu'
 import {
   syncComponentActionControlsCore,
   applyTransformToInspectorCore,
   previewModeForIconCore,
   sharedReferenceIdCore,
 } from '../../inspectors/inspector-sync'
-import { nudgeDeltaXCore } from '../../selection/nudge'
+import { nudgeDeltaXCore } from '../../nudge'
 import {
   EDITOR_PICKER_PAGE_SIZES as EDITOR_PICKER_PAGE_SIZES2,
   editorEntityPickerInitialPage as editorEntityPickerInitialPage2,

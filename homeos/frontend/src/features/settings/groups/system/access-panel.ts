@@ -8,7 +8,7 @@
  */
 import { computed, ref } from 'vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { apiPut } from '@/kernel/http/client'
 import { invalidateSettingsLockStatus, rememberSettingsLockStatus } from '@/kernel/settings-lock'
 

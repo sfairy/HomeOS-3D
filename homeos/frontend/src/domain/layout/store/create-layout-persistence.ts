@@ -1,9 +1,9 @@
 /* ── 原 布局配置加载/保存 的实现 ── */
 import { nextTick, type Ref } from 'vue'
 import { fetchProject, saveProject, setActiveProject } from '@/domain/api/config'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useAuthStore } from '../../auth-store'
 import { getDefaultLayout } from '@/domain/layout/store/defaults'
-import { normalizePageBackground } from '@/kernel/widget/page-background'
+import { normalizePageBackground } from '../../../kernel/page-background-impl'
 import { NAV_TAB_ORDER_DEFAULT, normalizeEmbedNavTabLayoutFields } from '@/kernel/layout'
 import { normalizeDashboardFooter } from '@/domain/energy/dashboard-footer'
 import { normalizeSecurityEmergency } from '@/domain/layout/security-emergency'

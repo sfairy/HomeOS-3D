@@ -1,9 +1,9 @@
 // 从 studio/dashboard-editor 拆分前的 home.ts 迁出（P4 studio 拆分，声明级切片）。
 // 选中组件的方向键微调（nudge）。
 
-import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../panel-renderer/panel-renderer'
-import { clampNumber as clampNumber2 } from '../editor'
-import { findComponent as findComponent2 } from '../component-tree'
+import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../panel-renderer/panel-renderer'
+import { clampNumber as clampNumber2 } from './editor'
+import { findComponent as findComponent2 } from './component-tree'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名

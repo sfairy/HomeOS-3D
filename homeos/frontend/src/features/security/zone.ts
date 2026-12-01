@@ -16,7 +16,7 @@ import { shouldZoneAlarmInMode, zoneModeHint, isSensorAlertState, type ArmingMod
 import type { SecurityZoneType } from '@/features/security/zone-room'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { countOfflineDevices } from '@/domain/entity/device-group-model'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useEnvSensorMap } from '@/features/settings/index'
 
 /* ── 原 useSecurityZoneEditorList.ts 的实现 ── */

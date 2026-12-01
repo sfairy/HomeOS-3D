@@ -4,7 +4,7 @@
  */
 /** composables：useHomeModePanel / useHomeModeRecommend */
 import { useHomeModes } from './use-home-modes'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { buildHomeModeRecommendations } from '@/domain/recommend/home-mode-recommend'
 import { useSettingsSave } from '@/domain/layout/settings-save'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'

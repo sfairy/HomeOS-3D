@@ -17,7 +17,7 @@ import {
   useSystemConfig,
 } from '@/domain/layout/system-config-core'
 import { fetchAreasList } from '@/domain/api/entities'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'

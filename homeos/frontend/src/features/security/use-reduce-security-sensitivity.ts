@@ -1,7 +1,7 @@
 /* ── 原 useReduceSecuritySensitivity.ts 的实现 ── */
 import { ref } from 'vue'
 import { reduceSetupSecuritySensitivity } from '@/kernel/http/index'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { logger } from '@/kernel/core/logger'
 
 /**

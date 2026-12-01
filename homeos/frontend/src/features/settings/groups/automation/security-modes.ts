@@ -18,7 +18,7 @@ import {
   getSecurityLinkageParamRows,
   getSecurityLinkagePresets,
 } from '@/kernel/index'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { downloadBlob } from '@/kernel/core/browser'
 import { securityModeTabEmoji } from '@/kernel/settings'

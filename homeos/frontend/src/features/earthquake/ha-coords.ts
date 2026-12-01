@@ -1,6 +1,6 @@
 /** 流程：调用 fetchEarthquakeHaConfig 获取 HA 中的家庭坐标 → 通过 applyCoords 回调写入 → 弹出通知。 */
 import { fetchEarthquakeHaConfig } from '@/domain/api/earthquake'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 
 /**
  * 从 HA 同步家庭经纬度，并弹出通知。

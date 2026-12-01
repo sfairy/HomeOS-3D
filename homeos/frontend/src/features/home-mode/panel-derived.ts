@@ -9,7 +9,7 @@ import type { ActionTemplate, ModeActionDraft } from './draft'
 import type { useHomeModeEditor } from './editor'
 import type { useHomeModePanelContext } from './panel-context'
 import type { useHomeModes } from './use-home-modes'
-import type { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import type { useChromeStore } from '../../kernel/ui/chrome-store'
 
 export type HomeModeTabs = ReturnType<typeof useHomeModeEditor>['modeTabs']
 export type HomeModeEditor = ReturnType<typeof useHomeModeEditor>

@@ -26,7 +26,7 @@ import { type Ref, computed, ref, watch, toRaw } from 'vue'
 import type { UILayoutConfig, SecurityCameraBinding } from '@/kernel/layout-config'
 import { clearDoorbellCamera, toggleDoorbellCamera } from '@/kernel/layout'
 import { normalizeSecurityCameras } from '@/kernel/layout'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../../kernel/ui/chrome-store'
 import { systemConfigRef, handleSystemConfigPatchError, useSystemConfig } from '@/domain/layout/system-config-core'
 import {
   ACCOUNT_BINDING_SOURCE_LABELS,

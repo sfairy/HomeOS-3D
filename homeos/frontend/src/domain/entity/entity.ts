@@ -20,7 +20,7 @@ import { usePausableStateListener } from '@/domain/entity/use-pausable-state-lis
 import type { HaEntityState } from '@/kernel/entity'
 import { useRoute } from 'vue-router'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import {
   resolveSubscribeDomains,
   setActiveSubscribeDomains,

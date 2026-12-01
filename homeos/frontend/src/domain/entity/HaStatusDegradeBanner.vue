@@ -39,7 +39,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { WifiOff, Loader2, Database } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 
 const props = defineProps({
   /** 自定义标题，留空则按状态自动推导 */

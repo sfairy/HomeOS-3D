@@ -1,6 +1,6 @@
 /** 设置编排内核 · 保存编排 */
 import { handleSystemConfigPatchError } from '@/domain/layout/system-config-core'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { notifyError } from '@/kernel/ui/notify'
 import { ref } from 'vue'

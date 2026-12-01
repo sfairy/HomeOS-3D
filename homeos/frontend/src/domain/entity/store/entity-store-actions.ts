@@ -18,7 +18,7 @@ import { predictOptimistic } from '@/domain/entity/store/entity-store-optimistic
 import { optimisticExpectationSatisfied } from '@/domain/entity/store/optimistic-expectation'
 import { getWsPushPublicConfig } from '@/kernel/config/frontend-config'
 import { blockDangerousHaServiceWhenOffline, HA_OFFLINE_DANGEROUS_CONTROL_MSG } from '@/kernel/ha'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { fetchEntityById } from '@/domain/entity/cold-fetch'
 import { isStaleState } from '@/domain/entity/entity-state'
 import type { EntityActionsDeps, HaEntityState } from '@/kernel/entity'

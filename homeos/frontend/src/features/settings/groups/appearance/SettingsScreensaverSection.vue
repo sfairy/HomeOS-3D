@@ -76,7 +76,7 @@ import {
   onConfigChange,
   reloadFrontendConfig,
 } from '@/kernel/config/frontend-config'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 
 const router = useRouter()
 const chrome = useChromeStore()

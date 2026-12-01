@@ -88,8 +88,8 @@ import { ref, useId } from 'vue'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyCompliant } from '@homeos/shared/security/password-policy'
-import { useAuthStore } from '@/domain/auth/auth.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useAuthStore } from '../../../../domain/auth-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 
 const authStore = useAuthStore()
 const chrome = useChromeStore()

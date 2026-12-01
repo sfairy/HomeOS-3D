@@ -1,6 +1,6 @@
 /** 智能管家对话的本地会话管理（历史归档 / 切换 / 新建 / 删除） */
 import type { Ref } from 'vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import {
   AGENT_CHAT_HISTORY_LIMIT,
   buildAgentChatSession,
@@ -8,7 +8,7 @@ import {
   writeAgentChatCurrentId,
   writeAgentChatSessions,
   type AgentChatSession,
-} from '@/domain/agent/chat'
+} from '../../../domain/agent-chat'
 import type { ChatMessage } from './agent-chat-model'
 
 /** 会话管理依赖：都是面板自己的 ref 与副作用，集中注入便于测试与复用 */

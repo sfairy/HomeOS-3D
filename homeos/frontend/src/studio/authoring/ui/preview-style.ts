@@ -5,7 +5,7 @@ import * as three from '/static/vendor/three/0.187.0/three.module.min.js'
 import { type StudioAppContext } from '../app-context'
 import { createNaturalWoodMaterials, type NaturalWoodMaterialLibrary } from '../materials/natural-wood/materials'
 import { createNaturalWoodEnvironment } from '../materials/natural-wood/environment'
-import { reportDegradation } from '@/studio/shared/diagnostics/degradation'
+import { reportDegradation } from '../../shared/degradation'
 import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 
 /**

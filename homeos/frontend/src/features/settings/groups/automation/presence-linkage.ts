@@ -17,7 +17,7 @@
  */
 import { computed, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import { handleSystemConfigPatchError, patchSystemConfig, useSystemConfig } from '@/domain/layout/system-config-core'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { loadPresenceHome } from '@/domain/presence/load-presence-home'
 import { invalidateAndReloadPresenceEntityIds } from '@/domain/presence/entity-filter'

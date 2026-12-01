@@ -5,7 +5,7 @@ import { hapticAlert } from '@/kernel/ui/haptics'
 import { resolveDoorbellRoutes } from '@/kernel/layout'
 import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { useLayoutStore } from '@/domain/layout/store/layout.store'
-import type { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import type { useChromeStore } from '../../kernel/ui/chrome-store'
 
 /**
  * 判断实体是否为“瞬时触发器”。

@@ -10,7 +10,7 @@ import {
 } from '@/domain/api/entities'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { hasEntityControlPopup } from '@/domain/entity/popup-registry'
 import { useRouteEntityProjection } from '@/domain/entity/use-route-entity-projection'
 import { useEntityProjection } from '@/domain/entity/entity'

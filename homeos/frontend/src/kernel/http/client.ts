@@ -11,7 +11,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios'
 import { appNotify, runUnauthorizedHandler, runNavigateToLogin, runSessionRefresh } from '@/kernel/bridge/store-bridge'
-import { getPageTraceId } from '@/kernel/telemetry/trace'
+import { getPageTraceId } from '../trace'
 import { getFrontendConfig } from '@/kernel/config/frontend-config'
 import { logger } from '@/kernel/core/logger'
 import { isLicenseInactiveError } from '@/kernel/core/error-message'

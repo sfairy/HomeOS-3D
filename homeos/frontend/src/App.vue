@@ -64,7 +64,7 @@
 /** HomeOS 应用根组件 */
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAuthStore } from '@/domain/auth/auth.store'
+import { useAuthStore } from './domain/auth-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useAppTheme } from '@/kernel/ui/use-app-theme'
 import { logger } from '@/kernel/core/logger'
@@ -75,7 +75,7 @@ import VConfirmModal from '@/kernel/ui/primitives/VConfirmModal.vue'
 import VPromptModal from '@/kernel/ui/primitives/VPromptModal.vue'
 import VNotification from '@/kernel/ui/primitives/VNotification.vue'
 import LandscapePrompt from '@/app/shell/LandscapePrompt.vue'
-import { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
+import { useChromeStore } from './kernel/ui/chrome-store'
 import {
   applyPageAssets,
   arePageStylesheetsReady,
