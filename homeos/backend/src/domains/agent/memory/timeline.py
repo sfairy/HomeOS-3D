@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import asyncio
+import itertools
 import json
 import logging
 import math
@@ -86,6 +87,11 @@ PRUNE_BATCH_SIZE = 2000
 PRUNE_MAX_BATCHES = 20
 #: 单次查询上限
 MAX_QUERY_ROWS = 100
+#: ``last_on_since`` 回退扫描的行数上限。
+#:
+#: 正常路径走「未结束行」（每台设备一行），只有没有未结束记录的实体才回退到这里；
+#: 上限的作用是给历史脏数据兜底，不让一次调用把某台设备的历史全捞出来。
+LAST_ON_FALLBACK_ROWS = 2000
 
 
 def _resolve_retention_days() -> int:
@@ -604,8 +610,18 @@ class AgentTimelineService:
                 .scalars()
                 .all()
             )
-            for previous in existing:
-                pending[previous.entity_id] = previous
+            # 同一实体可能已经有多条「未结束」记录（并发写升级 / 旧版本遗留：实测 787 台
+            # 设备共 1051 条，单台最多 70 条）。只结算最新那条会让更旧的一直停在
+            # ``endedAt = NULL``，而**每一次**写这批实体都要把它们重新捞出来 —— 这是这条
+            # 写路径唯一会只增不减的成本。这里按 ``changedAt`` 升序把整条链逐条接通，
+            # 顺带把历史脏数据修好。
+            open_chains: dict[str, list[AgentContextTimeline]] = {}
+            for previous in existing:  # 已按 changedAt 升序
+                open_chains.setdefault(previous.entity_id, []).append(previous)
+            for chain in open_chains.values():
+                for earlier, later in itertools.pairwise(chain):
+                    self._settle(earlier, later.changed_at)
+                pending[chain[0].entity_id] = chain[-1]
 
             created: list[AgentContextTimeline] = []
             for row in rows:
@@ -613,8 +629,7 @@ class AgentTimelineService:
                 changed_at = _aware_to_naive_utc(row["changed_at"])
                 previous = pending.get(entity_id)
                 if previous is not None:
-                    previous.ended_at = changed_at
-                    previous.duration_seconds = max(0, int((changed_at - previous.changed_at).total_seconds()))
+                    self._settle(previous, changed_at)
                 record = AgentContextTimeline(
                     entity_id=entity_id,
                     domain=row["domain"],
@@ -632,6 +647,18 @@ class AgentTimelineService:
                 pending[entity_id] = record
             session.add_all(created)
             session.commit()
+
+    @staticmethod
+    def _settle(previous: AgentContextTimeline, boundary: datetime) -> None:
+        """用下一条记录的时刻结算一条「未结束」记录。
+
+        边界夹到不早于自身的 ``changed_at``：HA 补发批量事件时确实出现过乱序（库里实测
+        8 行 ``endedAt < changedAt``），时长本来就会被压成 0，但留下一个「负区间」会让
+        因果复盘看到一段根本不存在的时间。
+        """
+        moment = max(boundary, previous.changed_at)
+        previous.ended_at = moment
+        previous.duration_seconds = max(0, int((moment - previous.changed_at).total_seconds()))
 
     # 查询
     async def query(
@@ -693,24 +720,59 @@ class AgentTimelineService:
             return {}
 
     def _last_on_sync(self, entity_ids: list[str]) -> dict[str, datetime]:
+        """取每个实体最近一次「变为开启」的时间（看门狗判断空转时长用）。
+
+        两段式，原因是一条语句扫全历史会随库体积劣化：
+
+        - 调用方（看门狗）传进来的都是**当前处于开启态**的设备，它们在时序里的
+          「当前状态」就是那条 ``endedAt IS NULL`` 的记录 —— 一次 ``open_idx``
+          索引 seek 就能拿到，每台一行；
+        - 老实现是 ``WHERE entityId IN (...) AND newState IN (...)`` 再
+          ``ORDER BY changedAt DESC``：没有能同时满足这两个条件的索引，只能对每台设备
+          沿实体索引扫**全部历史**再用临时 B 树排序。实测对一台 11.5 万行的实体单独
+          跑就是 0.25s，几家店的热门实体凑一起 4–7s。
+        - 没有未结束记录的实体（新装 / 行被保留期清掉了）才回退扫历史，且只扫这些实体、
+          带上限 —— 正常情况下这个集合是空的。
+        """
         if self._log_session_factory is None:
             return {}
+        ids = [str(item) for item in entity_ids if item]
+        if not ids:
+            return {}
         on_states = ("on", "open", "playing", "heat", "cool", "auto", "heat_cool", "dry", "fan_only")
-        with self._log_session_factory() as session:
-            rows = list(
-                session.execute(
-                    select(AgentContextTimeline)
-                    .where(
-                        AgentContextTimeline.entity_id.in_(entity_ids),
-                        AgentContextTimeline.new_state.in_(on_states),
-                    )
-                    .order_by(AgentContextTimeline.changed_at.desc())
-                    .limit(2000)
-                ).scalars()
-            )
         result: dict[str, datetime] = {}
-        for row in rows:
-            result.setdefault(row.entity_id, row.changed_at)
+        with self._log_session_factory() as session:
+            open_rows = session.execute(
+                select(
+                    AgentContextTimeline.entity_id,
+                    AgentContextTimeline.changed_at,
+                )
+                .where(
+                    AgentContextTimeline.entity_id.in_(ids),
+                    AgentContextTimeline.new_state.in_(on_states),
+                    AgentContextTimeline.ended_at.is_(None),
+                )
+                .order_by(AgentContextTimeline.changed_at.desc())
+            ).all()
+            for entity_id, changed_at in open_rows:
+                result.setdefault(entity_id, changed_at)
+            missing = [item for item in ids if item not in result]
+            if not missing:
+                return result
+            rows = session.execute(
+                select(
+                    AgentContextTimeline.entity_id,
+                    AgentContextTimeline.changed_at,
+                )
+                .where(
+                    AgentContextTimeline.entity_id.in_(missing),
+                    AgentContextTimeline.new_state.in_(on_states),
+                )
+                .order_by(AgentContextTimeline.changed_at.desc())
+                .limit(LAST_ON_FALLBACK_ROWS)
+            ).all()
+        for entity_id, changed_at in rows:
+            result.setdefault(entity_id, changed_at)
         return result
 
     # 保留期

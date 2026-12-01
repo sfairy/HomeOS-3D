@@ -30,10 +30,20 @@ def build_area_name_map(areas: list[dict[str, Any]]) -> dict[str, str]:
 
 
 def build_device_area_map(devices: list[dict[str, Any]]) -> dict[str, str]:
+    """设备 ID → 区域 ID（来自 ``config/device_registry/list``）。
+
+    两个 key 都要认：HA 设备注册表的字段名是 **``id``**，只有本仓库入库后的归一形态
+    （``service_sync`` 写 ``ha_devices.device_id``）才叫 ``device_id``。此前这里只读
+    ``device_id``，而调用方喂进来的是注册表原始条目 —— 映射永远为空，于是
+    ``build_entity_area_index`` 让每台设备覆盖的实体都拿到 ``area_id = ""``：
+    实体级 ``area_id`` 在 HA 里本来几乎全为 null（区域挂在设备上），两条路一起断，
+    ``areaId`` / ``peerSnapshot`` 就整列写空且不报任何错（线上 316 万行全空）。
+    """
     out: dict[str, str] = {}
     for device in devices or []:
-        device_id = str((device or {}).get("device_id") or "").strip()
-        area_id = str((device or {}).get("area_id") or "").strip()
+        entry = device or {}
+        device_id = str(entry.get("device_id") or entry.get("id") or "").strip()
+        area_id = str(entry.get("area_id") or "").strip()
         if device_id and area_id:
             out[device_id] = area_id
     return out
@@ -139,6 +149,8 @@ class EntityAreaEnrichmentService:
         self._session_factory = session_factory
         self._index: dict[str, dict[str, str]] = {}
         self._index_at = 0.0
+        #: 上一次记录过的索引形状（注册表/区域/设备/索引/有区域），用于只打一次日志。
+        self._index_shape: tuple[int, ...] | None = None
         self._inflight: asyncio.Task[dict[str, dict[str, str]]] | None = None
         self._load_gen = 0
 
@@ -294,8 +306,7 @@ class EntityAreaEnrichmentService:
                 device_area_by_id = build_device_area_map(devices)
                 self._index = build_entity_area_index(registry, area_name_by_id, device_area_by_id)
                 self._index_at = time.monotonic() * 1000
-                if self._index:
-                    logger.debug("实体区域索引已加载: %s 条", len(self._index))
+                self._log_index_shape(registry, areas, devices)
                 return self._index
             except Exception as exc:
                 if gen != self._load_gen:
@@ -304,6 +315,40 @@ class EntityAreaEnrichmentService:
                 self._index = {}
                 self._index_at = time.monotonic() * 1000
                 return self._index
+
+    def _log_index_shape(self, registry: list[dict[str, Any]], areas: list[dict[str, Any]], devices: list[dict[str, Any]]) -> None:
+        """打一行「索引长什么样」，只在形状变化时记录。
+
+        为什么不能只留 debug：索引为空、或索引里有实体但一条区域归属都没有，这两种情况下
+        ``enrich_entity_sync`` 都**原样返回**实体 —— ``areaId`` 与 ``peerSnapshot`` 静默
+        整列写空，看起来像「这台设备本来就没配房间」。线上实测 316 万行 areaId 全空、
+        peerSnapshot 全为 ``{}``，日志里一个字都没有。把三个来源的条数一起打出来，才能
+        分辨是「实体注册表没拉到」「设备注册表没拉到（区域其实挂在设备上）」还是「真没配」。
+        """
+        with_area = sum(1 for info in self._index.values() if info.get("area_id"))
+        shape = (len(registry), len(areas), len(devices), len(self._index), with_area)
+        if shape == self._index_shape:
+            logger.debug("实体区域索引已加载: %s 条（有区域 %s 条）", len(self._index), with_area)
+            return
+        self._index_shape = shape
+        if with_area:
+            logger.info(
+                "实体区域索引已加载: %s 条（有区域 %s 条；注册表 %s 条 / 区域 %s 个 / 设备 %s 台）",
+                shape[3],
+                with_area,
+                shape[0],
+                shape[1],
+                shape[2],
+            )
+            return
+        logger.warning(
+            "实体区域索引没有一条区域归属（注册表 %s 条 / 区域 %s 个 / 设备 %s 台 / 索引 %s 条）："
+            "设备时序的 areaId 与 peerSnapshot 会整列写空，因果复盘不可用",
+            shape[0],
+            shape[1],
+            shape[2],
+            shape[3],
+        )
 
     def _load_areas_from_catalog(self) -> list[dict[str, str]]:
         """从 3D ``ha_areas`` 表读取区域清单（连接器的注册表同步结果）。"""

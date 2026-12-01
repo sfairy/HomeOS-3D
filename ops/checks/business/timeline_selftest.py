@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 import tempfile
 from datetime import datetime, timedelta
@@ -96,6 +97,85 @@ def test_batch_keeps_entities_independent(tmp: Path) -> None:
     check("不同实体各留一条未结束", open_count == 2, str(open_count))
 
 
+def test_stale_open_rows_are_healed(tmp: Path) -> None:
+    """同一实体遗留的多条未结束记录：写一次新的就整条链结算掉。
+
+    线上实测 787 台设备共 1051 条 ``endedAt IS NULL``（单台最多 70 条）。旧实现只结算
+    最新那条，更旧的永远不结算 —— 而每次写这批实体都要把它们全捞出来，是这条写路径
+    唯一只增不减的成本。这里复现脏数据并确认一次写入就修好。
+    """
+    service, factory = build(tmp)
+    base = datetime(2026, 11, 22, 12, 0, 0)
+    with factory() as session:
+        for offset in (0, 10, 20):
+            session.add(
+                AgentContextTimeline(
+                    entity_id="light.a",
+                    domain="light",
+                    area_id="",
+                    area_name="",
+                    old_state="off",
+                    new_state="on",
+                    changed_at=base + timedelta(seconds=offset),
+                    trigger_source="EXTERNAL_DEVICE",
+                    actor="",
+                    context="{}",
+                    peer_snapshot="{}",
+                )
+            )
+        session.commit()
+
+    service._write_many_sync([row("light.a", "on", "off", base + timedelta(seconds=60))])
+    with factory() as session:
+        rows = list(session.execute(select(AgentContextTimeline).order_by(AgentContextTimeline.changed_at)).scalars())
+    open_rows = [item for item in rows if item.ended_at is None]
+    check("脏数据被修好：只剩一条未结束", len(open_rows) == 1, str(len(open_rows)))
+    check("未结束的是刚写的那条", open_rows[0].new_state == "off", str(open_rows[0].new_state))
+    check("链式结算：第一条结束于 10s", rows[0].ended_at == base + timedelta(seconds=10), str(rows[0].ended_at))
+    check("链式结算：第二条结束于 20s", rows[1].ended_at == base + timedelta(seconds=20), str(rows[1].ended_at))
+    check("链式结算：第三条结束于 60s", rows[2].ended_at == base + timedelta(seconds=60), str(rows[2].ended_at))
+    check("时长按相邻两条之差结算", rows[0].duration_seconds == 10 and rows[1].duration_seconds == 10, "时长错误")
+
+
+def test_out_of_order_event_does_not_go_negative(tmp: Path) -> None:
+    """乱序事件不产生「结束早于开始」的负区间（库里实测 8 行）。"""
+    service, factory = build(tmp)
+    base = datetime(2026, 11, 22, 12, 30, 0)
+    service._write_many_sync([row("light.a", "off", "on", base)])
+    service._write_many_sync([row("light.a", "on", "off", base - timedelta(seconds=30))])
+    with factory() as session:
+        rows = list(session.execute(select(AgentContextTimeline).order_by(AgentContextTimeline.changed_at)).scalars())
+    check(
+        "乱序不产生 endedAt < changedAt",
+        all(item.ended_at is None or item.ended_at >= item.changed_at for item in rows),
+        str(rows[0].ended_at),
+    )
+    check("乱序时时长不为负", all(item.duration_seconds is None or item.duration_seconds >= 0 for item in rows), "")
+
+
+def test_last_on_since_uses_open_rows(tmp: Path) -> None:
+    """``last_on_since`` 的主路径只读未结束行，已关闭的设备才回退扫历史。"""
+    service, _factory = build(tmp)
+    base = datetime(2026, 11, 22, 13, 0, 0)
+    service._write_many_sync(
+        [
+            row("light.a", "off", "on", base),
+            row("light.a", "on", "off", base + timedelta(minutes=5)),
+            row("light.a", "off", "on", base + timedelta(minutes=10)),
+            row("light.b", "off", "on", base + timedelta(minutes=20)),
+            row("light.b", "on", "off", base + timedelta(minutes=30)),
+        ]
+    )
+    result = asyncio.run(service.last_on_since(["light.a", "light.b", "light.never"]))
+    check("开启中的设备取未结束行", result.get("light.a") == base + timedelta(minutes=10), str(result.get("light.a")))
+    check(
+        "已关闭的设备回退历史（最后一次开启）",
+        result.get("light.b") == base + timedelta(minutes=20),
+        str(result.get("light.b")),
+    )
+    check("从没开启过的设备不返回", "light.never" not in result, str(result.get("light.never")))
+
+
 def test_numeric_jump() -> None:
     check("0 → 3000 视为突变", _numeric_jump("0", "3000"))
     check("100 → 102 视为抖动", not _numeric_jump("100", "102"))
@@ -158,6 +238,9 @@ def main() -> int:
         base = Path(tmp)
         test_batch_closes_previous_row(base / "a")
         test_batch_keeps_entities_independent(base / "b")
+        test_stale_open_rows_are_healed(base / "f")
+        test_out_of_order_event_does_not_go_negative(base / "g")
+        test_last_on_since_uses_open_rows(base / "h")
         test_numeric_jump()
         test_throttle_keeps_jumps(base / "c")
         test_context_is_slimmed(base / "e")

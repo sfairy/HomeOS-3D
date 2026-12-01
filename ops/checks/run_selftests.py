@@ -88,6 +88,7 @@ MODULES: tuple[str, ...] = (
     "store_money_flow_selftest",
     "ui_assets_selftest",
     "entity_room_order_selftest",
+    "entity_area_index_selftest",
     "timeline_selftest",
     "security_selftest",
     "socketio_origin_selftest",

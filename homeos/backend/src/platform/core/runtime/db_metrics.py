@@ -85,6 +85,24 @@ def _thread_counters() -> dict[str, int]:
     return counters
 
 
+#: 慢查询日志里保留的语句长度。
+#:
+#: 400 字符不是随手取的：一条 ``select(Model)`` 展开成十几列后光列清单就约 370 字符，
+#: 只截前半段的话，日志里永远只有列名、看不到 ``WHERE`` / ``ORDER BY`` ——
+#: 而定位慢查询要的恰恰是后半段（「哪张表、哪个条件、有没有 LIMIT」）。
+SLOW_SQL_SNAPSHOT_CHARS = 400
+
+
+def _statement_snapshot(statement: str | None) -> str:
+    """压成单行的语句快照：超长时保留头 + 尾（尾部才是 WHERE / ORDER BY）。"""
+    text = " ".join((statement or "").split())
+    if len(text) <= SLOW_SQL_SNAPSHOT_CHARS:
+        return text
+    head = SLOW_SQL_SNAPSHOT_CHARS // 3
+    tail = SLOW_SQL_SNAPSHOT_CHARS - head - 1
+    return f"{text[:head]}…{text[-tail:]}"
+
+
 def record_db_query(statement: str | None, *, duration_ms: float | None = None) -> None:
     """累加一条语句；``duration_ms`` 超过阈值时额外计入慢查询并记一条 WARNING。"""
     _thread_counters()[_statement_kind(statement)] += 1
@@ -94,7 +112,7 @@ def record_db_query(statement: str | None, *, duration_ms: float | None = None) 
     if duration_ms < threshold:
         return
     global _slow_query_total, _slow_query_max_ms
-    snapshot = " ".join((statement or "").split())[:400]
+    snapshot = _statement_snapshot(statement)
     with _slow_query_lock:
         _slow_query_total += 1
         _slow_query_max_ms = max(_slow_query_max_ms, duration_ms)
