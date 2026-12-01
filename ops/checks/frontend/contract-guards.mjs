@@ -215,10 +215,118 @@ function expandInclude(include) {
  * 入口
  * ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ *
+ * 4. unresolved-imports：所有相对/别名说明符必须能解析到真实文件
+ * ------------------------------------------------------------------ */
+
+/**
+ * 为什么需要它：`typecheck` 看不见字符串里的路径。
+ *
+ * 本项目有大量「按路径写死」的引用，它们失效时**类型检查完全不报**：
+ * - `router/index.ts` 的 `lazyPage(() => import('@store/features/setup/SetupView.vue'))`
+ * - `.vue` 里 `import("./OverviewView.vue")` 这类动态组件
+ * - `??` 之外，`defineAsyncComponent` 的工厂
+ *
+ * 2026-12-01 那轮目录扁平化里，同一类漏改出现四次：store router 的 5 条、
+ * `AdminLayout.vue` 的 6 条、`camera-frame-roundtrip.mjs` 的 1 条、
+ * `spiral_stairs` selftest 的 1 条 —— 全靠构建或运行期才炸出来。
+ *
+ * 本检查按**文本**扫所有说明符并逐条解析，比构建快两个数量级，且能给出精确路径。
+ */
+function checkUnresolvedImports() {
+  const SRC_ROOTS = ['homeos/frontend/src', 'homeos-store/frontend/src', 'packages/shared/src']
+  const ALIASES = [
+    ['@/', 'homeos/frontend/src/'],
+    ['@store/', 'homeos-store/frontend/src/'],
+    ['@shared/', 'packages/shared/src/'],
+    ['@homeos/shared/', 'packages/shared/src/'],
+  ]
+  const SPEC_RE = /(?:from\s*|import\s*\(\s*|import\s+)['"]([^'"]+)['"]/g
+
+  const exists = (base) =>
+    [
+      base,
+      `${base}.ts`,
+      `${base}.tsx`,
+      `${base}.vue`,
+      `${base}.css`,
+      `${base}.mjs`,
+      `${base}.js`,
+      path.join(base, 'index.ts'),
+      path.join(base, 'index.js'),
+    ].some((candidate) => fs.existsSync(path.join(REPO_ROOT, candidate)))
+
+  const files = []
+  for (const root of SRC_ROOTS) {
+    const stack = [path.join(REPO_ROOT, root)]
+    while (stack.length) {
+      const dir = stack.pop()
+      if (!fs.existsSync(dir)) continue
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+          stack.push(full)
+          continue
+        }
+        if (entry.isFile() && /\.(ts|tsx|vue|mjs|js)$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
+          files.push(full)
+        }
+      }
+    }
+  }
+
+  const broken = []
+  for (const file of files) {
+    const rel = path.relative(REPO_ROOT, file).replace(/\\/g, '/')
+    // 去掉注释后再扫：注释里会写示例说明符（`'...'`、`'./<域>/<文件>'`），
+    // 以及「别写成 `import './x'`」这类反例 —— 它们不是真引用。
+    const text = fs
+      .readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '')
+      .replace(/^\s*\*.*$/gm, '')
+    for (const match of text.matchAll(SPEC_RE)) {
+      const specifier = match[1]
+      // 占位符（含 `...` / 尖括号）不是真路径
+      if (specifier === '...' || /[<>]/.test(specifier)) continue
+      let base = null
+      for (const [prefix, target] of ALIASES) {
+        if (specifier.startsWith(prefix)) {
+          base = path.join(REPO_ROOT, target, specifier.slice(prefix.length))
+          break
+        }
+      }
+      if (!base) {
+        if (!specifier.startsWith('.')) continue
+        base = path.resolve(path.dirname(file), specifier)
+      }
+      if (!exists(path.relative(REPO_ROOT, base).replace(/\\/g, '/'))) {
+        broken.push(`${rel}  →  ${specifier}`)
+      }
+    }
+  }
+
+  if (broken.length) {
+    fail(
+      'unresolved-imports：以下说明符解析不到文件（typecheck 看不见它们）：',
+      [
+        ...broken.slice(0, 30),
+        broken.length > 30 ? `… 另有 ${broken.length - 30} 条` : '',
+        '',
+        '常见原因：目录扁平化后路径没跟着改（router 的 import()、.vue 的异步组件、',
+        '按路径读源码的 ops 检查）。这些在 typecheck 里全是绿的，只在构建/运行期炸。',
+      ].filter(Boolean),
+    )
+  }
+
+  ok(`unresolved-imports 全部可解析（${files.length} 个文件）。`)
+}
+
 const CHECKS = {
   'runtime-manifest': checkRuntimeManifest,
   'package-exports': checkPackageExports,
   'biome-guards': checkBiomeGuards,
+  'unresolved-imports': checkUnresolvedImports,
 }
 
 const name = process.argv[2]
