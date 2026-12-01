@@ -68,6 +68,7 @@ const ALIASES = [
 const APP_ENTRIES = new Set([
   'homeos/frontend/src/main.ts',
   'homeos-store/frontend/src/main.ts',
+  'homeos-store/frontend/src/auth-bootstrap.ts',
   'homeos/frontend/src/studio/index.ts',
   'homeos/backend/src/run.py',
   'homeos-store/backend/src/run.py',
@@ -252,17 +253,23 @@ function resolveSpecifier(sourceRel, specifier) {
 function buildGraph(files, textOf) {
   const graph = new Map()
   const inbound = new Map()
+  // 运行期图：去掉「仅类型」import 之后的边。SCC 用它判「真环」。
+  const runtimeGraph = new Map()
+  const runtimeInbound = new Map()
   const unresolved = []
   const workerRefs = []
   for (const file of files) {
     graph.set(file, new Set())
     inbound.set(file, new Set())
+    runtimeGraph.set(file, new Set())
+    runtimeInbound.set(file, new Set())
   }
   for (const file of files) {
     const ext = path.extname(file)
     if (!TS_EXT.has(ext) && ext !== '.py') continue
     const raw = textOf(file)
-    const text = ext === '.py' ? stripPyComments(raw) : stripComments(raw)
+    // `import.meta` 先替换掉：`import\b` 会命中它，导致语句边界判断串到下一个 import。
+    const text = ext === '.py' ? stripPyComments(raw) : stripComments(raw).replace(/import\.meta/g, '__import_meta__')
 
     if (ext === '.py') {
       // Python 走点分模块名，不能用相对路径解析。
@@ -299,12 +306,21 @@ function buildGraph(files, textOf) {
       continue
     }
 
-    for (const match of text.matchAll(importPattern)) {
-      const target = resolveSpecifier(file, match[1])
-      if (!target || target === file) continue
-      if (!graph.has(target)) continue
+    // TS 的 import：分「运行期」与「仅类型」两类。
+    //
+    // 为什么必须分开：`import type` / `import { type X }` 在编译后整条消失，
+    // 不参与运行期的模块求值顺序 —— 由它形成的「环」不会导致初始化前读到 undefined。
+    // 早先不区分时，`loadPresenceHome`（import type）↔ `usePresenceHome` 这类
+    // 纯类型环与真正的运行期环混在同一张表里，读报告的人无法判断该不该改。
+    for (const edge of collectTsImports(text)) {
+      const target = resolveSpecifier(file, edge.specifier)
+      if (!target || target === file || !graph.has(target)) continue
       graph.get(file).add(target)
       inbound.get(target).add(file)
+      if (!edge.typeOnly) {
+        runtimeGraph.get(file).add(target)
+        runtimeInbound.get(target).add(file)
+      }
     }
     // 相对路径的 import 若解析失败，记录下来 —— 这通常是改名漏改的信号。
     for (const match of text.matchAll(importPattern)) {
@@ -320,12 +336,89 @@ function buildGraph(files, textOf) {
         if (target) {
           graph.get(file)?.add(target)
           inbound.get(target)?.add(file)
+          runtimeGraph.get(file)?.add(target)
+          runtimeInbound.get(target)?.add(file)
         }
       }
     }
   }
-  return { graph, inbound, unresolved, workerRefs }
+  return { graph, inbound, runtimeGraph, runtimeInbound, unresolved, workerRefs }
 }
+
+/** 整条 import 语句（含被导入的说明符），用于判定「是否仅类型」。 */
+/**
+ * 从 TS/Vue 源码里抽 import / re-export 的边。
+ *
+ * ## 为什么不用一条通配正则
+ *
+ * 试过 `import|export` + 任意文本 + 引号的写法，它会从 `export function f() { ... }`
+ * 一路扫到函数体里的字符串字面量（实测把 `'.'`、`'light.living'` 当成模块说明符，
+ * 于是凭空多出 `access.ts → index.ts` 这种假环）。这里改成按 import 语法逐类匹配，
+ * 每类都把「关键字到 `from` 之间」限制成不含引号与分号的片段，越界就不会发生。
+ *
+ * 三类来源：
+ * 1. `import type … from '<spec>'` / `import { type A, type B } from '<spec>'` —— 仅类型
+ * 2. `import … from '<spec>'` / `import('<spec>')` —— 运行期
+ * 3. `export … from '<spec>'` —— 运行期（barrel 全靠它，漏掉会让被转出的模块被判零引用）
+ */
+function collectTsImports(text) {
+  // 同一说明符可能被多类语法命中（`import type { X } from` 也会被 `import … from` 匹配），
+  // 合并时「只要有一次是运行期引用就算运行期」—— 漏判运行期会低估真实依赖。
+  const edges = new Map()
+  const add = (specifier, typeOnly) => {
+    if (!specifier) return
+    const previous = edges.get(specifier)
+    edges.set(specifier, previous === undefined ? typeOnly : previous && typeOnly)
+  }
+
+  // 1. import type … from
+  for (const m of text.matchAll(/\bimport\s+type\s[^;'"]*?\sfrom\s*(['"])([^'"]+)\1/g)) {
+    add(m[2], true)
+  }
+  // 2. export type … from
+  for (const m of text.matchAll(/\bexport\s+type\s[^;'"]*?\sfrom\s*(['"])([^'"]+)\1/g)) {
+    add(m[2], true)
+  }
+  // 3. import … from（排除 `import type`，它在第 1 类里已经算过；具名说明符全带 type 时视为仅类型）
+  for (const m of text.matchAll(/\bimport\s+(?!type\s)([^;'"]*?)\sfrom\s*(['"])([^'"]+)\2/g)) {
+    add(m[3], isAllTypeNamedImport(m[1]))
+  }
+  // 4. export … from（`export * from` / `export { a } from` / `export * as ns from`；排除 `export type`）
+  for (const m of text.matchAll(
+    /\bexport\s+(?!type\s)(?:\*(?:\s+as\s+[\w$]+)?|\{[^}]*\})\s*from\s*(['"])([^'"]+)\1/g,
+  )) {
+    add(m[2], false)
+  }
+  // 5. 动态 import('…')
+  for (const m of text.matchAll(/\bimport\s*\(\s*(['"])([^'"]+)\1/g)) {
+    add(m[2], false)
+  }
+  // 6. 副作用导入 `import 'x'`（`app/auth/scene/scene-depth.ts` 就靠这一行）
+  for (const m of text.matchAll(/\bimport\s+(['"])([^'"]+)\1/g)) {
+    add(m[2], false)
+  }
+  return [...edges].map(([specifier, typeOnly]) => ({ specifier, typeOnly }))
+}
+
+/** `{ type A, type B }` → 仅类型；`{ A, type B }` → 运行期（整段会保留）。 */
+function isAllTypeNamedImport(clause) {
+  const braces = clause.match(/\{([\s\S]*)\}/)
+  if (!braces) return false
+  const names = braces[1]
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean)
+  if (!names.length) return false
+  return names.every((name) => /^type\s/.test(name))
+}
+
+/**
+ * 这条 import 是否**只导入类型**。
+ *
+ * 命中两种写法：整条 `import type ...`、以及全部具名说明符都带 `type` 前缀
+ * （`import { type A, type B } from '...'`）。默认导入 / 命名空间导入 / 动态
+ * `import()` 都算运行期引用。
+ */
 
 /* ------------------------------------------------------------------ *
  * Tarjan SCC
@@ -593,8 +686,14 @@ function main() {
     lineCount.set(file, text === '' ? 0 : text.split('\n').length)
   }
 
-  const { graph, inbound, unresolved, workerRefs } = buildGraph(files, textOf)
-  const cycles = stronglyConnected(graph)
+  const { graph, inbound, runtimeGraph, unresolved, workerRefs } = buildGraph(files, textOf)
+  // 「含类型」环：连 `import type` 也算边。纯类型环不参与运行期求值，属于良性。
+  const typeCycles = stronglyConnected(graph)
+  // 「运行期」环：去掉仅类型 import 后仍成立的环 —— 这些才会真的读到未初始化的绑定。
+  const cycles = stronglyConnected(runtimeGraph)
+  const typeOnlyCycles = typeCycles.filter(
+    (component) => !cycles.some((runtimeCycle) => runtimeCycle.join('\n') === component.join('\n')),
+  )
 
   const naming = auditNaming(files)
   const asAliasHits = []
@@ -663,6 +762,12 @@ function main() {
     },
     signals: {
       cycles: cycles.map((component) => ({
+        kind: 'runtime',
+        size: component.length,
+        files: component,
+      })),
+      typeOnlyCycles: typeOnlyCycles.map((component) => ({
+        kind: 'type-only',
         size: component.length,
         files: component,
       })),
@@ -717,12 +822,19 @@ function renderMarkdown(report) {
   )
 
   push('## 1. 循环依赖', '')
-  if (!report.signals.cycles.length) push('未发现循环依赖。', '')
+  push('### 1.1 运行期环（会真的读到未初始化绑定）', '')
+  if (!report.signals.cycles.length) push('未发现运行期循环依赖。', '')
   for (const component of report.signals.cycles) {
-    push(`### ${component.size} 个文件成环`, '')
+    push(`#### ${component.size} 个文件成环`, '')
     for (const file of component.files) push(`- \`${file}\``)
     push('')
   }
+  push('### 1.2 仅类型环（`import type` 形成，编译后消失，良性）', '')
+  if (!report.signals.typeOnlyCycles.length) push('无。', '')
+  for (const component of report.signals.typeOnlyCycles) {
+    push(`- ${component.size} 个文件：${component.files.map((file) => `\`${file}\``).join('、')}`)
+  }
+  push('')
 
   push('## 2. 零引用候选（需动态复核）', '')
   push('已排除：URL/构建契约区、包入口、应用入口、`*.worker.*`、`public/` 静态脚本。', '')

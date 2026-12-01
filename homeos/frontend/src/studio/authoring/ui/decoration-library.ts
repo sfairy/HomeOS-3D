@@ -28,7 +28,7 @@ import {
 import { deleteStudioModel, listStudioModels, uploadStudioModel } from '@/domain/api/studio'
 import { USER_DECORATION_DRAG_TYPE } from '../interaction/drag-and-drop'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
-import { installAssetNameScroll } from './asset-library'
+import { installAssetNameScroll } from './asset-name-scroll'
 import {
   forgetDecorationModelName,
   registerDecorationModelNames,
