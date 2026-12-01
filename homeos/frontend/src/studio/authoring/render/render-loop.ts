@@ -3,7 +3,7 @@
  * 这些环节共享同一份帧状态与同一处 rAF 调度，拆开后每加一个环节都要改 6 个文件。
  */
 
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { urlFlag, isPerformanceDiagnostics as hasPerformanceDiagnosticsFlag } from '../render-kit/url-flags'
 import { forgiveStudioGpuIncident, invalidateStudioCompatDecisionCache, recordStudioGpuIncident } from '../gpu-compat'
 import { applyTreeTextureAnisotropy, isLegacyTextureQuality, textureAnisotropyFor } from '../render-kit/texture-quality'

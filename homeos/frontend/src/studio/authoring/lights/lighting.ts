@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { applySunShadowTuning } from '../scene/studio-sun-shadow-tuning'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2, selectShadowCastingLightIds as selectShadowCastingLightIds2 } from '../plan/geometry'

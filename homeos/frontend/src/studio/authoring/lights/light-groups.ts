@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { syncStudioSelect as syncStudioSelect2 } from '../ui/studio-widgets'
 import { lampItemTypeSet, itemTypeCatalog } from '../items/item-catalog'
 import { type ListDragRowSession } from '../app-types'

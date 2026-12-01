@@ -1,6 +1,6 @@
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app-context'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 
 export function lightSignatureOf(lightList: any) {
   let lightListSpotLightCount = 0,

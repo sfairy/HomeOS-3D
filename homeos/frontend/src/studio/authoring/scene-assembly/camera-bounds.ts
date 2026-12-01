@@ -1,4 +1,4 @@
-import type { StudioAppRuntime } from '../app-runtime/runtime'
+import type { StudioAppRuntime } from '../app-runtime/contract'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import {
   axisLockedPoint as axisLockedPoint2,

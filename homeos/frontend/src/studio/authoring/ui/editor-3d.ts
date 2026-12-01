@@ -7,7 +7,7 @@
  */
 
 import * as three from '/static/vendor/three/0.187.0/three.module.min.js'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { pickEditorItems, type EditorPick } from '../interaction/picking'
 import {
   screenToNdc,

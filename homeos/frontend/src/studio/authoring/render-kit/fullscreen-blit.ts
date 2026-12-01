@@ -1,3 +1,9 @@
+/**
+ * 全屏 **blit**：把一张已渲染的纹理整屏搬到一个目标上（可选只取 R 通道）。
+ *
+ * 「blit」是图形学里「整块像素搬运」的固定说法，用它而不是 `copy` 是为了和
+ * 「复制对象」「用户文案」两类 copy 分开 —— 本仓库这三种语义都出现过。
+ */
 import { captureRendererTargetState, restoreRendererTargetState } from './renderer-state'
 
 export type CopyChannel = 'rgba' | 'red'

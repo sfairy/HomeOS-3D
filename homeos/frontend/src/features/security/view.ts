@@ -7,7 +7,7 @@ import {
   useSecuritySensors,
   useSecurityPanelStatus,
   useSecurityEventsCalendar,
-} from '@/features/security/security-state'
+} from '@/features/security/use-security-data'
 import { useRouteEntityProjection } from '@/domain/entity/use-route-entity-projection'
 import { useEnsureVisibleEntities } from '@/domain/entity/use-ensure-visible-entities'
 import { useHaDegrade } from '@/domain/entity/ha'

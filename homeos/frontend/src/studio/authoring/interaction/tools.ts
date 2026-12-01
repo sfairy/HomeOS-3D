@@ -47,7 +47,7 @@ import { type StudioControlElement } from '../app-types'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
 import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/studio-scene-payload'
 import { type StudioAppContext } from '../app-context'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { snapItemToSurface as snapItemToSurface2 } from '../items/placement/surface-snap'
 import { snapExhaustFan } from '../items/model/exhaust-fan'
 import {

@@ -1,5 +1,10 @@
 /**
- * 平面摆放的公共几何（`studio-placement-guides.js` 的 `itemPlanCorners` /
+ * 平面摆放的**数学**：OBB 四角、投影区间、吸附、标尺几何。
+ *
+ * 名字里的 `math` 是为了与同目录的 `geometry.ts` 区分：后者是通用的二维原语
+ * （点距 / 线段求交 / 多边形面积），本文件是**摆放**这个业务场景下的几何装配。
+ *
+ * 上游对应 `studio-placement-guides.js` 的 `itemPlanCorners` /
  * `placementTolerance` / 投影工具，以及 `studio-distance-rulers.js` 的凸包与射线求交）。
  *
  * 为什么把标尺和吸附的几何放在一个文件：两者用的是同一套「旋转后四角（OBB）」语义 ——

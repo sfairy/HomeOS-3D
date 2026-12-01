@@ -31,7 +31,7 @@ import {
 import {
   copyComponentsAcrossDocuments as copyComponentsAcrossDocuments2,
   copyComponentsToTarget as copyComponentsToTarget2,
-} from "../../component-page-clone";
+} from "../../component-transfer";
 import {
   manualRelatedEntityConfig as manualRelatedEntityConfig2,
   relatedPopupContext as relatedPopupContext2,

@@ -3,7 +3,7 @@
  * 导出一条链路的每一步都依赖前一步的产物，分散在 6 个文件里无法一次核对。
  */
 
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { clampCameraFocalLength, clampCameraZoom } from '../scene/studio-camera-constraints'
 import {
   courtyardSurfaceRise as courtyardSurfaceRise2,

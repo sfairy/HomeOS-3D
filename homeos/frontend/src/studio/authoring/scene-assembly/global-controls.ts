@@ -1,4 +1,4 @@
-import type { StudioAppRuntime } from '../app-runtime/runtime'
+import type { StudioAppRuntime } from '../app-runtime/contract'
 
 export function syncGlobalControls(runtime: StudioAppRuntime) {
   if (runtime.appCtx.studioProject) {

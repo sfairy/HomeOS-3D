@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { sceneContentBounds as sceneContentBounds2 } from './courtyard-geometry'
 import {
   clamp as clamp2,

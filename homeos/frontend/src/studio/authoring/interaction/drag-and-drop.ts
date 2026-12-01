@@ -10,7 +10,7 @@ import {
   verticalRayParameter,
   worldToPlan,
 } from './gesture'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { type ListDragRowSession } from '../app-types'
 import { resolveListDragDrop } from '../ui/studio-list-drag-drop'
 import {
@@ -19,8 +19,8 @@ import {
 } from '../loaders/external-models/user-decoration-models'
 import { type StudioAppContext } from '../app-context'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
-import { itemPlanCorners, placementTolerance, type Point, type PlanRectLike } from '../plan/placement-geometry'
-import { snapPlacement, type PlacementGuide } from '../plan/placement-geometry'
+import { itemPlanCorners, placementTolerance, type Point, type PlanRectLike } from '../plan/placement-math'
+import { snapPlacement, type PlacementGuide } from '../plan/placement-math'
 
 /**
  * 3D 视口编辑的拖动状态机（从 `editor-3d-overlay.ts` 抽出）。

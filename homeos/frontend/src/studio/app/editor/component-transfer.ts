@@ -1,3 +1,11 @@
+/**
+ * 组件在**文档之间**搬运（跨页复制 / 粘贴到目标页）。
+ *
+ * 名字用 `transfer` 而不是 `copy`：`-copy` 在本仓库已同时被用于「用户文案」
+ * （`companion-text` 一类）与「GPU 拷贝」（`fullscreen-blit`），继续用 `copy`
+ * 会让「这份是复制组件还是复制字符串」读不出来。
+ */
+
 function findComponentInTree(componentTree: any, targetComponentId: any): any {
   for (const childComponent of componentTree || []) {
     if (childComponent.id === targetComponentId) return childComponent

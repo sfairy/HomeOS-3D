@@ -12,7 +12,7 @@ import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-nor
 import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/studio-item-posture'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { type StudioAppContext } from '../app-context'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { classifyLightingScope } from '../ui/lighting'

@@ -1,3 +1,9 @@
+/**
+ * 创作态应用运行时的**契约**：`StudioAppRuntime` 的形状 + 少量只依赖它类型的助手。
+ *
+ * 文件名用 `contract` 而不是 `runtime`：它导出的主体是接口（运行时的实现由
+ * `app-boot.ts` 装配），叫 `runtime` 会让人以为这里是入口。
+ */
 import { type StudioAppContext } from '../app-context'
 import { type defaultViewSettings } from '../scene/payload/studio-view-settings'
 import { type doorTypeCatalog } from '../scene/payload/studio-scene-payload'

@@ -22,7 +22,7 @@ import {
 } from '../interaction/light-gizmo'
 import { editNumberText } from '../edit-metrics'
 import { type Ray, type Vec3 } from '../interaction/gesture'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import {
   findItem,
   planPointOf,

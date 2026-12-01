@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { clamp as clamp2 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/studio-normalization'
 import { writeStudioPanelRatios } from '@app/shared/panel-ratios'

@@ -1,4 +1,4 @@
-import { type BackgroundViewSettings, type StudioAppRuntime } from '../app-runtime/runtime'
+import { type BackgroundViewSettings, type StudioAppRuntime } from '../app-runtime/contract'
 import {
   prepareBackground as prepareBackground2,
   loadImportedImage as loadImportedImage2,

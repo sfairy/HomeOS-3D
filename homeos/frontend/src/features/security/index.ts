@@ -32,7 +32,7 @@ export * from './use-reduce-security-sensitivity'
 export * from './use-yaml-validation'
 
 // ── 域内实现（域外不需要，但既有调用方按名引用，保持可达）──
-export * from './security-state'
+export * from './use-security-data'
 export * from './view'
 export * from './zone'
 export * from './use-security-overview'

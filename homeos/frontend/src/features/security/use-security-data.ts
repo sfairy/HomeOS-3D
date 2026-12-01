@@ -1,3 +1,9 @@
+/**
+ * 安防页的**数据组合式函数**：审计事件 / 事件日历 / 面板状态 / 传感器。
+ *
+ * 文件名用 `use-security-data` 而不是 `security-state`：这里没有任何状态定义，
+ * 全是 `useXxx()` —— 按本仓库惯例，组合式函数文件以 `use-` 开头。
+ */
 import { formatSecurityTime, formatLocaleDate } from '@/kernel/format'
 import {
   ref,

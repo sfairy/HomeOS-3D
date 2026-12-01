@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import {
   selectShadowCastingLightIds as selectShadowCastingLightIds2,
   spotShadowTextureUnitLimit as spotShadowTextureUnitLimit2,

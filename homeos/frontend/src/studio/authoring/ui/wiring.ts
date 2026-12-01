@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { armEditor3D, disposeEditor3D, exactHeightBoundsOf, refreshEditor3D } from './editor-3d'
 import { bindPreviewStyleSelect } from './preview-style'
 import { bindWorkspaceView } from './workspace'

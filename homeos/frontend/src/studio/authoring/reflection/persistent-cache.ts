@@ -1,5 +1,5 @@
 import { createIdleSnapshotCache } from '../cache/idle-snapshot-cache'
-import { readTexturePixels, yieldToMain } from '../render-kit/fullscreen-gpu-copy'
+import { readTexturePixels, yieldToMain } from '../render-kit/fullscreen-blit'
 
 /** 地面反射的持久缓存：把第一帧反射的浮点贴图（半精度）落盘，热启动时先还原再逐帧校正。 */
 const REFLECTION_CACHE_VERSION = '20261110-v2'

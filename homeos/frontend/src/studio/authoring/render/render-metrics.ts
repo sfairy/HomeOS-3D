@@ -1,4 +1,4 @@
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { idleRenderPixelRatio, interactionResourcePolicy } from '../resource-policy'
 import {
   adaptiveDeviceLightBudget as adaptiveDeviceLightBudget2,

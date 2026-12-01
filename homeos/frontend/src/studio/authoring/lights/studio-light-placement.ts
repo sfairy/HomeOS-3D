@@ -6,7 +6,7 @@
  * 对齐太阳方向时（见 `studio-plan2-wall-shading`）也照这份算。
  */
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import type { StudioAppRuntime } from '../app-runtime/runtime'
+import type { StudioAppRuntime } from '../app-runtime/contract'
 
 export function positionLightFromAngles(
   _runtime: StudioAppRuntime,

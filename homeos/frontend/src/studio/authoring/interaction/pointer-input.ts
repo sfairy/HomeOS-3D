@@ -39,8 +39,8 @@ import {
   itemWithPlanFootprint as itemWithPlanFootprint2,
 } from '../items/studio-item-posture'
 import { applyPlacementSnap, applyPointSnap, quantizePlanDelta } from './drag-and-drop'
-import { type PlacementGuide } from '../plan/placement-geometry'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type PlacementGuide } from '../plan/placement-math'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { offerOverlapPickerFor } from '../ui/wiring'
 import { restorePlacementScene as restorePlacementScene2 } from '../items/placement/placement'
 

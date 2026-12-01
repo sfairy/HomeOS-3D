@@ -40,7 +40,7 @@ import { createSpotShadowAtlasController as createSpotShadowAtlasController2 } f
 import { createRegionLightController as createRegionLightController2 } from '../plan/region-lights'
 import { createContactShadowController as createContactShadowController2 } from '../plan/contact-shadow-controller'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { clamp as clamp2 } from '../plan/geometry'
 import { syncControlValue as syncControlValue2 } from '../ui/ui-controls'
 import { disposeStudioFonts } from '../boot/studio-boot'

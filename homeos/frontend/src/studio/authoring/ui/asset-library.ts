@@ -1,6 +1,6 @@
 import { materialSlotGroupOf } from '../materials/studio-material'
 import { type StudioAppContext } from '../app-context'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import { courtyardToolAllowed as courtyardToolAllowed2 } from '../plan/courtyard-palette'
 import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
 import { lampItemTypeSet } from '../items/item-catalog'

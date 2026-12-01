@@ -4,7 +4,7 @@ import { normalizeSceneStyle as normalizeSceneStyle2 } from '../app/shared/scene
 import { previewStyleOrDefault, syncPreviewStyleSelect, syncNaturalWoodForAppCtx } from './ui/preview-style'
 import { syncLightingRow } from './ui/lighting'
 import { type StudioAppContext } from './app-context'
-import { type StudioAppRuntime } from './app-runtime/runtime'
+import { type StudioAppRuntime } from './app-runtime/contract'
 import { remapOpeningsToWalls } from './plan/wall-segments'
 import { domElement } from '@app/shared/util/dom'
 import {

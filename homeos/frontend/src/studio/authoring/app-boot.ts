@@ -340,7 +340,7 @@ import {
   drawRailing as drawRailingImpl,
   rotateLocalPoint as rotateLocalPointImpl,
   buildHandleGeometry as buildHandleGeometryImpl,
-} from '@/studio/authoring/plan/plan-runtime'
+} from '@/studio/authoring/plan/plan-bindings'
 import {
   runStudioRenderLoop as runStudioRenderLoopImpl,
   type StudioRenderDeps,
@@ -448,7 +448,7 @@ import {
 import {
   waitForStageReady as waitForStageReadyImpl,
   jumpWorkflowStep as jumpWorkflowStepImpl,
-} from './app-runtime/runtime'
+} from './app-runtime/contract'
 import { bindAutoDiagramMessages } from './app-runtime/iframe-messages'
 import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
 import {
@@ -616,7 +616,7 @@ import { installOverlapAndPreview, overlapDragTarget } from './ui/wiring'
 import { exactHeightBoundsOf } from './ui/editor-3d'
 import { refreshEditor3D } from './ui/editor-3d'
 import { positionLightFromAngles as positionLightFromAnglesImpl } from './lights/studio-light-placement'
-import type { StudioAppRuntime } from './app-runtime/runtime'
+import type { StudioAppRuntime } from './app-runtime/contract'
 let planPainter: any = null,
   gardenGateItemType = 'garden-gate',
   gardenGateSnapCandidate: any = null

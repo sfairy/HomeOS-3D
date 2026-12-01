@@ -18,7 +18,7 @@ import type { SecurityMode } from '@/kernel/layout-config'
 import type { SecurityOverviewSensor } from './overview-sensors'
 import type { useLayoutStore } from '@/domain/layout/store/layout.store'
 import type { useChromeStore } from '@/kernel/ui/chrome/chrome-store'
-import type { useSecurityPanelStatus } from '@/features/security/security-state'
+import type { useSecurityPanelStatus } from '@/features/security/use-security-data'
 import type { useReduceSecuritySensitivity } from './use-reduce-security-sensitivity'
 import type { Component } from 'vue'
 

@@ -9,7 +9,7 @@ import {
   vectorLength,
   type PlanRectLike,
   type Point,
-} from './placement-geometry'
+} from './placement-math'
 import type {
   LightRangeArchiveEntry,
   LightRangeArchiveStore,

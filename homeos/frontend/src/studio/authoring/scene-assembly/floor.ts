@@ -1,5 +1,5 @@
 import { isWarmSceneStyle } from '../../app/shared/scene-styles'
-import { type StudioAppRuntime } from '../app-runtime/runtime'
+import { type StudioAppRuntime } from '../app-runtime/contract'
 import {
   courtyardFootprintLoops as courtyardFootprintLoops2,
   outerPerimeterLine as outerPerimeterLine2,
