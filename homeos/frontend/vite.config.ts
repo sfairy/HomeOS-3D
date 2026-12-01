@@ -10,8 +10,8 @@ import { resolve } from 'path'
 import { fileURLToPath } from 'url'
 import devServerPlugin from './vite-plugin-dev-server.ts'
 import { ensureLockParent, pidAlive, withFileLock } from './vite-file-lock.ts'
-import { SPA_ENTRY, assertSpaShellPresent, stripCssComments } from '../../ops/vite/build-helpers.js'
-import { publishFrontendEntries } from '../../ops/vite/publish-frontend.js'
+import { SPA_ENTRY, assertSpaShellPresent, stripCssComments } from '../../ops/vite/vite-helpers'
+import { publishFrontendEntries } from '../../ops/vite/vite-helpers'
 import {
   CLASSIC_IIFE_OUTPUTS,
   THREE_VENDOR,

@@ -11,7 +11,7 @@ import {
   bundleClassicIife,
   quietLogger,
   createChunkNameAllocator,
-} from "../../ops/vite/build-helpers.js";
+} from "../../ops/vite/vite-helpers";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const storeRoot = __dirname;

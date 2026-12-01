@@ -23,7 +23,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
-import { bundleClassicIife } from '../../ops/vite/build-helpers.js'
+import { bundleClassicIife } from '../../ops/vite/vite-helpers'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
