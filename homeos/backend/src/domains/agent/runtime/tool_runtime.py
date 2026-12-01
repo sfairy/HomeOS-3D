@@ -1,17 +1,3 @@
-"""批量操作确认与撤销。
-
-设计目标：
-- **确认**：整房间 / 全屋 / 多设备在一次指令里被批量控制时，先暂存调用计划，
-  等用户下一句明确确认后再执行，避免「关灯」误关整屋；
-- **撤销**：执行批量控制前记录受影响实体的开关 / 亮度 / 窗帘位置快照，
-  用户说「撤销刚才的操作」时按快照反向执行；
-- **只读路径无感**：单设备控制与查询不会进入这里。
-
-状态放在 :class:`~..state.store.SharedStateStore` 里（默认进程内、可切文件库）：
-多 worker 部署时，确认提示与用户的「确认」可能落在不同进程上，计划必须能互相看见，
-否则确认会丢、或更糟地在另一个 worker 上被当成「无待确认」而重新走 LLM。
-"""
-
 from __future__ import annotations
 
 import logging
@@ -22,8 +8,9 @@ from typing import Any
 
 from ..state.store import MemoryStateStore, SharedStateStore
 
-logger = logging.getLogger("homeos.agent.batch_ops")
+logger = logging.getLogger("homeos.agent.runtime.tool_runtime")
 
+# ===== batch_ops.py =====
 #: 确认口令：只接受短句，避免「好的，那再打开客厅灯」被误当成确认
 CONFIRM_PATTERN = re.compile(
     r"^(确认|确定|执行|好的|好|可以|行|嗯|是的|对|yes|ok|okay|confirm|do it|go ahead)[。.!！]?$",
@@ -270,18 +257,126 @@ def build_undo_calls(snapshot: list[dict[str, Any]]) -> list[tuple[str, dict[str
     return calls
 
 
-__all__ = [
-    "CANCEL_PATTERN",
-    "CONFIRM_PATTERN",
-    "MAX_SESSIONS",
-    "PENDING_NAMESPACE",
-    "PENDING_TTL_MS",
-    "UNDOABLE_DOMAINS",
-    "UNDO_NAMESPACE",
-    "UNDO_PATTERN",
-    "UNDO_TTL_MS",
-    "BatchOperationService",
-    "PendingBatch",
-    "UndoRecord",
-    "build_undo_calls",
-]
+# ===== evidence.py =====
+VERIFIED = "VERIFIED"
+ACCEPTED = "ACCEPTED"
+FAILED = "FAILED"
+
+#: 观察窗口（毫秒）：命令通道的 ``verification`` 是同步返回的，这里只用于记录语义。
+OBSERVATION_WINDOW_MS = 1500
+#: 纠错引用窗口（秒）：纠正上一句时，只认这个窗口内的执行记录。
+CORRECTION_WINDOW_SECONDS = 300
+
+_ACCEPTED_REASONS = {
+    "already_at_target_state",
+    "observation_timeout",
+    "unlinkedObservation",
+    "no_derivable_target",
+    "entity_not_in_response",
+}
+
+
+@dataclass(frozen=True)
+class EvidenceResult:
+    """一次工具的实证结论。``verified`` 为 True 时才允许写「可命中」缓存。"""
+
+    status: str
+    reason: str
+
+    @property
+    def verified(self) -> bool:
+        return self.status == VERIFIED
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"status": self.status, "reason": self.reason, "verified": self.verified}
+
+
+def _reason(result: dict[str, Any]) -> str:
+    verification = result.get("verification")
+    if isinstance(verification, dict):
+        return str(verification.get("reason") or "").strip()
+    return str(result.get("reason") or "").strip()
+
+
+def _from_verification(verification: dict[str, Any], *, already_at_target: bool) -> EvidenceResult:
+    """``command_proxy`` 的 verification 三态 → 实证结论。"""
+    verified = verification.get("verified")
+    reason = str(verification.get("reason") or "").strip()
+    if verified is True:
+        return EvidenceResult(VERIFIED, reason or "state_confirmed")
+    if verified is False:
+        return EvidenceResult(FAILED, reason or "state_mismatch")
+    if already_at_target:
+        return EvidenceResult(ACCEPTED, "already_at_target_state")
+    if verification.get("supported") is False:
+        return EvidenceResult(ACCEPTED, reason or "no_derivable_target")
+    return EvidenceResult(ACCEPTED, reason or "observation_timeout")
+
+
+def evaluate_tool_result(
+    result: Any, *, already_at_target: bool = False, context_linked: bool = True
+) -> EvidenceResult:
+    """从工具结果推断实证结论（纯函数）。"""
+    if not isinstance(result, dict):
+        return EvidenceResult(ACCEPTED, "unlinkedObservation")
+    if result.get("ok") is False or result.get("error"):
+        return EvidenceResult(FAILED, _reason(result) or "tool_failed")
+
+    verification = result.get("verification")
+    if isinstance(verification, dict):
+        outcome = _from_verification(verification, already_at_target=already_at_target)
+        if not context_linked and outcome.status == ACCEPTED:
+            return EvidenceResult(ACCEPTED, "unlinkedObservation")
+        return outcome
+
+    # 没有 verification 包装时看顶层 verified。
+    verified = result.get("verified")
+    if verified is True:
+        return EvidenceResult(VERIFIED, _reason(result) or "state_confirmed")
+    if verified is False:
+        return EvidenceResult(FAILED, _reason(result) or "state_mismatch")
+    if already_at_target:
+        return EvidenceResult(ACCEPTED, "already_at_target_state")
+    reason = _reason(result)
+    if reason in _ACCEPTED_REASONS:
+        return EvidenceResult(ACCEPTED, reason)
+    return EvidenceResult(ACCEPTED, "observation_timeout")
+
+
+# ===== tool_result.py =====
+#: 失败时可以用作 ``error`` 文案的备选字段（按优先级）
+_MESSAGE_KEYS = ("message", "detail", "reason")
+
+
+def _has_text(value: Any) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def is_failed(result: Any) -> bool:
+    """工具结果是否失败（三种标记归一）。被拦截也算失败，另见 :func:`is_blocked`。"""
+    if not isinstance(result, dict) or not result:
+        return False
+    if result.get("ok") is False or result.get("success") is False:
+        return True
+    if result.get("blocked") is True:
+        return True
+    return bool(result.get("error"))
+
+
+def normalize_tool_result(result: Any) -> Any:
+    """给工具结果补 ``ok``（失败时再补 ``error``），返回新的 dict，不改原对象。
+
+    非 dict 结果（字符串 / 列表，如搜索摘要）原样返回：它们没有成功语义可言。
+    """
+    if not isinstance(result, dict) or not result:
+        return result
+    normalized = dict(result)
+    failed = is_failed(normalized)
+    normalized["ok"] = not failed
+    if failed and not _has_text(normalized.get("error")) and normalized.get("blocked") is not True:
+        for key in _MESSAGE_KEYS:
+            text = normalized.get(key)
+            if _has_text(text):
+                normalized["error"] = str(text).strip()
+                break
+    return normalized

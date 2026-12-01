@@ -27,13 +27,12 @@ from .audit import (
     describe_plan,
     is_blocked,
 )
-from .batch_ops import BatchOperationService, build_undo_calls
 from .config_service import AgentConfigService
 from .diagnostics import KIND_EVIDENCE, KIND_INTENT, KIND_LEARNING
 from .fast_path import FastPathService
 from .lang_template_service import LangTemplateService
 from .tool_i18n import agent_text, localize_tool_schemas
-from .tool_result import normalize_tool_result
+from .tool_runtime import BatchOperationService, build_undo_calls, normalize_tool_result
 from ..learning.habits import CANDIDATE_SCHEDULED_CONTROL, habit_observe_key
 from ..memory.command_cache import CommandCacheService
 from ..memory.memory_store import AgentMemoryService, parse_memory_command
@@ -626,7 +625,7 @@ class AgentService:
 
     def _evidence_for(self, ctx: _ChatRunContext, tool_name: str, tool_args: dict[str, Any], result: Any) -> Any:
         """计算一次工具的实证结论，并把结论写进诊断（含本轮 contextId）。"""
-        from .evidence import evaluate_tool_result
+        from .tool_runtime import evaluate_tool_result
 
         outcome = evaluate_tool_result(result)
         self._record_diagnostic(
