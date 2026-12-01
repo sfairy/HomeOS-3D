@@ -479,7 +479,6 @@ import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
 import './security.css'
-import './security-view.css'
 
 const {
   router,

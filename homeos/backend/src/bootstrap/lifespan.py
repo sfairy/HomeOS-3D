@@ -14,8 +14,8 @@ from typing import TYPE_CHECKING, Any
 from fastapi import FastAPI
 
 from . import studio3d_plane
-from .agent_services import build_agent_shared_state
-from .energy_wiring import (
+from .wiring import (
+    build_agent_shared_state,
     make_energy_attrs_provider,
     make_energy_bindings_provider,
     make_energy_circuit_provider,
@@ -26,12 +26,13 @@ from ..config import Settings
 if TYPE_CHECKING:
     from ..domains.agent.runtime.service import AgentService
 
-from .ha_state_effects import (
+from .wiring import (
     _apply_initial_snapshot,
     _run_state_change_effects,
     apply_state_changed_batch,
+    record_lifecycle_failure,
+    shutdown_all,
 )
-from .lifecycle import record_lifecycle_failure, shutdown_all
 from ..domains.app_config import AppConfigBackupService, AppConfigService
 from ..domains.awareness import AdvisorUsageService, TtsSpeakService, VoiceService
 from ..domains.backup import AutoBackupService, ServerBackupService
@@ -1482,7 +1483,7 @@ async def _build_business_monitors(app: FastAPI, startup: _StartupContext) -> No
     依赖顺序即约束：状态仓、配置、事件总线、冷却、通知都已就绪（``awareness_events``
     之后）。监测器启动失败只降级对应功能并留警告，不阻断整机启动。
     """
-    from .monitors import build_monitors
+    from .wiring import build_monitors
 
     monitors = build_monitors(app, startup)
     starts = [service.start() for service in monitors.values()]

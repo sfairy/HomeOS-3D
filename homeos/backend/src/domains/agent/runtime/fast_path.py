@@ -4,19 +4,954 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import re
 import time
+import unicodedata
 from typing import Any
 
 from .area_service import AgentAreaService
 from .config_service import AgentConfigService
-from .fast_path_attributes import AttributeFastPathMixin
-from .fast_path_media import MediaFastPathMixin
-from .fast_path_profile import ProfileFastPathMixin
-from .fast_path_scene import SceneFastPathMixin, looks_like_scene_intent
 from .lang_template_service import LangTemplateService
+from ..tools.high_risk_denylist import SceneVoiceControlGate, is_scene_voice_allowed
 from ....platform.core.entity.entity_domain import get_entity_domain
 from ....platform.core.runtime.config_events import CONFIG_UPDATED
+
+# ===== fast_path_attributes.py =====
+#: 中文数字 → 阿拉伯数字（只覆盖常见调整幅度）
+
+#: 灯光亮度绝对值：「客厅灯亮度调到 50%」
+_BRIGHTNESS_SET = re.compile(
+    r"^(?P<target>.*?)(?:的)?(?:亮度)?(?:调到|设为|设置|调成|调至)\s*(?P<value>\d{1,3})\s*(?:%|百分比)?$"
+)
+#: 灯光亮度相对调整：「调亮一点 / 太暗了」
+_BRIGHTNESS_REL = re.compile(r"(调亮|亮一点|亮一些|太暗了|调暗|暗一点|暗一些|太亮了)")
+#: 色温绝对值：「色温调到 4000K」
+_COLOR_TEMP_SET = re.compile(r"(?:色温)?(?:调到|设为|设置|调成|调至)\s*(?P<value>\d{3,5})\s*[kK]\s*$")
+#: 色温相对调整：「暖一点 / 冷一点」
+_COLOR_TEMP_REL = re.compile(r"(调暖|暖一点|暖一些|调冷|冷一点|冷一些)")
+#: 窗帘位置：「窗帘开到 30% / 打开一半」
+_COVER_POSITION = re.compile(
+    r"^(?P<target>.*?)(?:窗帘|遮光帘|卷帘|百叶窗|帘子)?"
+    r"(?:开到|调到|设为|设置|调成|调至|打开到)\s*(?P<value>\d{1,3})\s*%?$"
+)
+#: 窗帘半开
+_COVER_HALF = re.compile(r"(一半|半开)")
+#: 风扇百分比：「风扇调到 60%」
+_FAN_PERCENT = re.compile(r"(?:风速|风扇)(?:调到|设为|调成|调至|开到)?\s*(?P<value>\d{1,3})\s*%")
+#: 风扇档位：「风速调到 3 档」
+_FAN_LEVEL = re.compile(r"(?:风速|风扇)(?:调到|设为|调成|调至)?\s*(?P<level>[一二三四五1-5])\s*档")
+#: 风扇相对调整：「风大一点 / 调小」
+_FAN_REL = re.compile(r"(风大一点|风小一点|风速调大|风速调小|风量大一点|风量小一点)")
+#: 空调模式
+_CLIMATE_MODES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"制冷|冷风"), "cool"),
+    (re.compile(r"制热|加热|暖风"), "heat"),
+    (re.compile(r"除湿"), "dry"),
+    (re.compile(r"送风"), "fan_only"),
+    (re.compile(r"自动"), "auto"),
+)
+#: 温度相对调整：「调高两度 / 低一点」
+_TEMP_REL = re.compile(
+    r"(?:温度)?(调高|调低|升高|降低|高一点|低一点|高一些|低一些)\s*(?P<delta>\d+|[一二两三四五])?\s*[度°]?"
+)
+
+
+class AttributeFastPathMixin:
+    """确定性属性控制（宿主需提供 ``_resolve_single_device`` / ``_entity_attributes`` 等）。"""
+
+    _state_store: Any = None
+    _strip_target_prefix: Any = None
+    _resolve_single_device: Any = None
+    _entity_attributes: Any = None
+    _entity_state: Any = None
+
+    async def _try_parse_light_brightness(
+        self, cleaned: str, original_text: str, hints: list[str] | None
+    ) -> dict[str, Any] | None:
+        """灯光亮度（绝对值 / 相对调整）。"""
+        has_light = "灯" in cleaned or "亮度" in cleaned
+        hinted_light = any(str(eid).startswith("light.") for eid in (hints or []))
+        if not (has_light or hinted_light):
+            return None
+
+        match = _BRIGHTNESS_SET.search(cleaned)
+        if match:
+            value = int(match.group("value"))
+            if not 1 <= value <= 100:
+                return None
+            target = self._strip_target_prefix(match.group("target"))
+            entity_id = await self._resolve_single_device(target, "light", hints)
+            if not entity_id:
+                return None
+            logger.info('快路径命中(亮度): "%s" → %s %s%%', original_text, entity_id, value)
+            return {
+                "kind": "tool",
+                "tool": "set_light_brightness",
+                "args": {"entity_id": entity_id, "brightness": value},
+                "summary": f"把亮度调到 {value}%",
+            }
+
+        match = _BRIGHTNESS_REL.search(cleaned)
+        if match:
+            target = self._strip_target_prefix(cleaned[: match.start()])
+            entity_id = await self._resolve_single_device(target, "light", hints)
+            if not entity_id:
+                return None
+            attributes = self._entity_attributes(entity_id)
+            raw = attributes.get("brightness")
+            if isinstance(raw, (int, float)):
+                current = round(float(raw) / 255 * 100)
+            else:
+                current = 100 if self._entity_state(entity_id) == "on" else 0
+            step = 20
+            up = match.group(0) in ("调亮", "亮一点", "亮一些", "太暗了")
+            value = max(1, min(100, current + step if up else current - step))
+            logger.info('快路径命中(相对亮度): "%s" → %s %s%%', original_text, entity_id, value)
+            return {
+                "kind": "tool",
+                "tool": "set_light_brightness",
+                "args": {"entity_id": entity_id, "brightness": value},
+                "summary": f"把亮度调到 {value}%",
+            }
+        return None
+
+    async def _try_parse_color_temp(
+        self, cleaned: str, original_text: str, hints: list[str] | None
+    ) -> dict[str, Any] | None:
+        """灯光色温（K 绝对值 / 暖冷相对调整）。"""
+        if "色温" not in cleaned and not _COLOR_TEMP_REL.search(cleaned):
+            return None
+
+        match = _COLOR_TEMP_SET.search(cleaned)
+        if match:
+            kelvin = int(match.group("value"))
+            if not 2000 <= kelvin <= 6500:
+                return None
+            target = self._strip_target_prefix(
+                cleaned[: cleaned.find("色温")] if "色温" in cleaned else cleaned[: match.start()]
+            )
+            entity_id = await self._resolve_single_device(target, "light", hints)
+            if not entity_id:
+                return None
+            logger.info('快路径命中(色温): "%s" → %s %sK', original_text, entity_id, kelvin)
+            return {
+                "kind": "device",
+                "service": "turn_on",
+                "entityId": entity_id,
+                "serviceData": {"color_temp_kelvin": kelvin},
+                "summary": f"把色温调到 {kelvin}K",
+            }
+
+        match = _COLOR_TEMP_REL.search(cleaned)
+        if not match:
+            return None
+        target = self._strip_target_prefix(cleaned[: match.start()])
+        entity_id = await self._resolve_single_device(target, "light", hints)
+        if not entity_id:
+            return None
+        attributes = self._entity_attributes(entity_id)
+        kelvin = attributes.get("color_temp_kelvin")
+        if not isinstance(kelvin, (int, float)):
+            mired = attributes.get("color_temp")
+            kelvin = 1_000_000 / float(mired) if isinstance(mired, (int, float)) and mired else 3500
+        warm = match.group(0) in ("调暖", "暖一点", "暖一些")
+        value = max(2000, min(6500, int(kelvin) - 500 if warm else int(kelvin) + 500))
+        logger.info('快路径命中(相对色温): "%s" → %s %sK', original_text, entity_id, value)
+        return {
+            "kind": "device",
+            "service": "turn_on",
+            "entityId": entity_id,
+            "serviceData": {"color_temp_kelvin": value},
+            "summary": f"把色温调到 {value}K",
+        }
+
+    async def _try_parse_cover_position(
+        self, cleaned: str, original_text: str, hints: list[str] | None
+    ) -> dict[str, Any] | None:
+        """窗帘位置（0-100），支持「打开一半」。"""
+        if not ("窗帘" in cleaned or "帘" in cleaned):
+            return None
+
+        match = _COVER_POSITION.search(cleaned)
+        if match:
+            position = int(match.group("value"))
+        else:
+            half = _COVER_HALF.search(cleaned)
+            if not half:
+                return None
+            position = 50
+            match = half
+        if not 0 <= position <= 100:
+            return None
+        target = self._strip_target_prefix(cleaned[: match.start()])
+        entity_id = await self._resolve_single_device(target, "cover", hints)
+        if not entity_id:
+            return None
+        logger.info('快路径命中(窗帘位置): "%s" → %s %s%%', original_text, entity_id, position)
+        return {
+            "kind": "tool",
+            "tool": "set_cover_position",
+            "args": {"entity_id": entity_id, "position": position},
+            "summary": f"把窗帘调到 {position}%",
+        }
+
+    async def _try_parse_fan(self, cleaned: str, original_text: str, hints: list[str] | None) -> dict[str, Any] | None:
+        """风扇风速（百分比 / 档位 / 相对调整）。"""
+        if "风扇" not in cleaned and "风速" not in cleaned and "风量" not in cleaned:
+            return None
+
+        match = _FAN_PERCENT.search(cleaned) or _FAN_LEVEL.search(cleaned)
+        if match:
+            if match.re is _FAN_LEVEL:
+                level = match.group("level")
+                value = (_CN_DIGITS.get(level) or int(level)) * 20
+            else:
+                value = int(match.group("value"))
+            if not 1 <= value <= 100:
+                return None
+            target = self._strip_target_prefix(cleaned[: match.start()])
+            entity_id = await self._resolve_single_device(target, "fan", hints)
+            if not entity_id:
+                return None
+            logger.info('快路径命中(风速): "%s" → %s %s%%', original_text, entity_id, value)
+            return {
+                "kind": "device",
+                "service": "set_percentage",
+                "entityId": entity_id,
+                "serviceData": {"percentage": value},
+                "summary": f"把风速调到 {value}%",
+            }
+
+        match = _FAN_REL.search(cleaned)
+        if not match:
+            return None
+        target = self._strip_target_prefix(cleaned[: match.start()])
+        entity_id = await self._resolve_single_device(target, "fan", hints)
+        if not entity_id:
+            return None
+        raw = self._entity_attributes(entity_id).get("percentage")
+        current = int(raw) if isinstance(raw, (int, float)) else (50 if self._entity_state(entity_id) == "on" else 0)
+        up = "大" in match.group(0)
+        value = max(1, min(100, current + (20 if up else -20)))
+        logger.info('快路径命中(相对风速): "%s" → %s %s%%', original_text, entity_id, value)
+        return {
+            "kind": "device",
+            "service": "set_percentage",
+            "entityId": entity_id,
+            "serviceData": {"percentage": value},
+            "summary": f"把风速调到 {value}%",
+        }
+
+    async def _try_parse_climate_mode(
+        self, cleaned: str, original_text: str, hints: list[str] | None
+    ) -> dict[str, Any] | None:
+        """空调模式：制冷 / 制热 / 除湿 / 送风 / 自动。"""
+        climate_keywords = ("空调", "冷气", "暖气", "hvac")
+        if not any(word in cleaned for word in climate_keywords):
+            return None
+        for pattern, mode in _CLIMATE_MODES:
+            match = pattern.search(cleaned)
+            if not match:
+                continue
+            # 模式词必须落在句尾（允许「制冷模式」），避免「自动打开…」被误判
+            tail = cleaned[match.end() :].strip()
+            if tail not in ("", "模式"):
+                continue
+            target = self._strip_target_prefix(cleaned[: match.start()])
+            target = target.replace("空调", "").replace("的", "").strip()
+            entity_id = await self._resolve_single_device(target, "climate", hints)
+            if not entity_id:
+                return None
+            logger.info('快路径命中(空调模式): "%s" → %s %s', original_text, entity_id, mode)
+            return {
+                "kind": "device",
+                "service": "set_hvac_mode",
+                "entityId": entity_id,
+                "serviceData": {"hvac_mode": mode},
+                "summary": f"切换到 {mode} 模式",
+            }
+        return None
+
+    async def _try_parse_relative_temperature(
+        self, cleaned: str, original_text: str, hints: list[str] | None
+    ) -> dict[str, Any] | None:
+        """温度相对调整：「调高两度 / 低一点」。"""
+        match = _TEMP_REL.search(cleaned)
+        if not match:
+            return None
+        if "音量" in cleaned:
+            return None
+        if not ("空调" in cleaned or "温度" in cleaned or "冷气" in cleaned or "暖气" in cleaned):
+            return None
+        target = self._strip_target_prefix(cleaned[: match.start()])
+        target = target.replace("空调", "").replace("温度", "").strip()
+        entity_id = await self._resolve_single_device(target, "climate", hints)
+        if not entity_id:
+            return None
+        attributes = self._entity_attributes(entity_id)
+        current = attributes.get("temperature")
+        if not isinstance(current, (int, float)):
+            return None
+        raw_delta = match.group("delta")
+        delta = _CN_DIGITS.get(raw_delta or "", 0) or (int(raw_delta) if raw_delta and raw_delta.isdigit() else 1)
+        up = match.group(1) in ("调高", "升高", "高一点", "高一些")
+        value = max(10, min(35, round(float(current) + (delta if up else -delta))))
+        logger.info('快路径命中(相对温度): "%s" → %s %s°C', original_text, entity_id, value)
+        return {
+            "kind": "device",
+            "service": "set_temperature",
+            "entityId": entity_id,
+            "serviceData": {"temperature": value},
+            "summary": f"温度调到 {value}°C",
+        }
+
+
+# ===== fast_path_media.py =====
+#: 媒体动作（顺序敏感：先匹配「暂停播放」再匹配「播放」）
+MEDIA_ACTIONS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r"暂停(播放)?"), "pause"),
+    (re.compile(r"(继续|恢复|接着)(播放)?"), "play"),
+    (re.compile(r"停止(播放)?"), "stop"),
+    (re.compile(r"(下一首|下一曲|下一集|切歌)"), "next"),
+    (re.compile(r"(上一首|上一曲|上一集)"), "previous"),
+)
+#: 媒体音量绝对值：「音量调到 40%」
+MEDIA_VOLUME = re.compile(r"音量(?:调到|设为|设置|调成|调至|开到)?\s*(?P<value>\d{1,3})\s*%?")
+#: 媒体音量相对调整：「音量调大 / 小一点」
+MEDIA_VOLUME_REL = re.compile(r"音量(调大|大一点|大一些|调小|小一点|小一些)")
+
+#: 电视应用：「打开电视上的 Netflix」/「在电视上打开 B站」
+TV_APP_PATTERNS = (
+    re.compile(r"^(?:在)?(?:电视|苹果电视|apple\s*tv)\s*上\s*(?:打开|开启|启动|播放)\s*(.+?)$", re.IGNORECASE),
+    re.compile(r"^(?:打开|开启|启动|播放)\s*(?:电视|苹果电视|apple\s*tv)\s*上的?\s*(.+?)$", re.IGNORECASE),
+)
+#: 含这些词的句子属于规则 / 延时，不是「现在打开应用」
+TV_APP_BLOCKERS = re.compile(r"分钟|小时|稍后|明天|如果|以后|之后|然后|[,，;；]")
+TV_APP_INVALID_NAMES = frozenset({"机", "的", "上", "一下", "吧", "谢谢"})
+
+#: 点歌口令
+MUSIC_REQUEST = re.compile(r"^(?:点歌|点播|播放歌曲|播放音乐|播放一首)\s*[《<]?(?P<track>.+?)[》>]?$")
+MUSIC_QUOTED = re.compile(r"^播放[《<](?P<track>.+?)[》>]$")
+#: 带房间限定的点歌：「在客厅点歌 稻香」「卧室播放歌曲 晴天」
+MUSIC_ROOM_REQUEST = re.compile(
+    r"^(?:在)?(?P<room>[^，。,.!?《<]{1,12}?)(?:里|中|的)?\s*"
+    r"(?:点歌|点播|播放歌曲|播放音乐|播放一首)\s*[《<]?(?P<track>.+?)[》>]?$"
+)
+#: 房间词里常见的非房间前缀（避免把「给我」当成房间）
+_MUSIC_ROOM_STOPWORDS = ("给我", "帮我", "请", "麻烦", "替我", "来一首", "来首")
+#: 点歌时排除的规则 / 延时词
+_MUSIC_BLOCKERS = ("每天", "每次", "如果", "分钟", "小时", "明天", "之后", "提醒")
+
+#: 媒体 kind 推断：说「电视」时优先 tv / apple_tv；说「音箱」时优先 speaker / receiver
+_MEDIA_TV_WORDS = ("电视", "apple tv", "appletv", "苹果电视")
+_MEDIA_SPEAKER_WORDS = ("音箱", "音响", "speaker", "homepod", "功放", "回音壁", "soundbar")
+
+
+def normalize_app_name(value: str) -> str:
+    """应用名归一：NFKC + 去空白 + 小写（与设备画像的 app 比较口径一致）。"""
+    return unicodedata.normalize("NFKC", str(value or "")).replace(" ", "").strip().lower()
+
+
+def strip_play_politeness(text: str) -> str:
+    """点歌专用礼貌前缀：``请 / 帮我 / 麻烦 / 给我``（不影响其它快路径的既有前缀表）。"""
+    return re.sub(r"^(?:请|帮我|麻烦|给我|替我)\s*", "", str(text or "").strip())
+
+
+class MediaFastPathMixin:
+    """媒体相关解析器（宿主需提供 ``_resolve_single_device`` / ``_entity_attributes`` 等）。"""
+
+    _state_store: Any = None
+    _device_profiles: Any = None
+    _strip_target_prefix: Any = None
+    _resolve_single_device: Any = None
+    _entity_attributes: Any = None
+    _get_areas: Any = None
+
+    @staticmethod
+    def _media_kinds_of(text: str) -> tuple[str, ...] | None:
+        """从用户措辞推断媒体 kind（电视 vs 音箱）；都没有提及时返回 None（不收窄）。"""
+        lowered = str(text or "").lower()
+        if any(word in lowered for word in _MEDIA_TV_WORDS):
+            return ("tv", "apple_tv")
+        if any(word in lowered for word in _MEDIA_SPEAKER_WORDS):
+            return ("speaker", "receiver")
+        return None
+
+    async def _try_parse_media(
+        self, cleaned: str, original_text: str, hints: list[str] | None
+    ) -> dict[str, Any] | None:
+        """媒体控制：播放 / 暂停 / 切歌 / 音量。"""
+        media_words = ("电视", "音响", "音箱", "播放器", "媒体", "音乐")
+        hinted_media = any(str(eid).startswith("media_player.") for eid in (hints or []))
+        if not (any(word in cleaned for word in media_words) or hinted_media):
+            return None
+        kinds = self._media_kinds_of(cleaned)
+
+        for pattern, action in MEDIA_ACTIONS:
+            match = pattern.search(cleaned)
+            if not match:
+                continue
+            target = self._strip_target_prefix(cleaned[: match.start()])
+            entity_id = await self._resolve_single_device(target, "media_player", hints, kinds=kinds)
+            if not entity_id:
+                return None
+            logger.info('快路径命中(媒体): "%s" → %s %s', original_text, entity_id, action)
+            return {
+                "kind": "tool",
+                "tool": "media_control",
+                "args": {"entity_id": entity_id, "action": action},
+                "summary": f"媒体 {action}",
+            }
+
+        match = MEDIA_VOLUME_REL.search(cleaned)
+        if match:
+            target = self._strip_target_prefix(cleaned[: match.start()])
+            entity_id = await self._resolve_single_device(target, "media_player", hints, kinds=kinds)
+            if not entity_id:
+                return None
+            raw = self._entity_attributes(entity_id).get("volume_level")
+            current = float(raw) if isinstance(raw, (int, float)) else 0.3
+            up = "大" in match.group(0)
+            volume = max(0.0, min(1.0, current + (0.1 if up else -0.1)))
+            logger.info('快路径命中(相对音量): "%s" → %s %.0f%%', original_text, entity_id, volume * 100)
+            return {
+                "kind": "tool",
+                "tool": "media_control",
+                "args": {"entity_id": entity_id, "action": "volume", "volume": round(volume, 2)},
+                "summary": f"音量调到 {round(volume * 100)}%",
+            }
+
+        match = MEDIA_VOLUME.search(cleaned)
+        if match:
+            value = int(match.group("value"))
+            if not 0 <= value <= 100:
+                return None
+            target = self._strip_target_prefix(cleaned[: match.start()])
+            entity_id = await self._resolve_single_device(target, "media_player", hints, kinds=kinds)
+            if not entity_id:
+                return None
+            logger.info('快路径命中(音量): "%s" → %s %s%%', original_text, entity_id, value)
+            return {
+                "kind": "tool",
+                "tool": "media_control",
+                "args": {"entity_id": entity_id, "action": "volume", "volume": round(value / 100, 2)},
+                "summary": f"音量调到 {value}%",
+            }
+        return None
+
+    async def _try_parse_tv_app(self, text: str, hints: list[str] | None = None) -> dict[str, Any] | None:
+        """打开电视上的某个应用：``打开电视上的 Netflix`` / ``在电视上打开 B站``。
+
+        目标优先级：会话临时选择 → 房间默认 → ``source_list`` 唯一含该 app 的画像 → 唯一画像。
+        含时间 / 条件词（``分钟``、``以后``…）一律跳过，避免把规则当动作。
+        """
+        if self._device_profiles is None:
+            return None
+        room_name, cleaned = await self._split_tv_app_room(text)
+        match = self._match_tv_app_text(cleaned)
+        if match is None:
+            return None
+        app = match.strip(" 《》<>\"'")
+        if not app or len(app) > 80 or app in TV_APP_INVALID_NAMES:
+            return None
+        candidates = await self._tv_app_candidates(app, hints, room_name)
+        if isinstance(candidates, list):
+            if len(candidates) == 1:
+                entity_id, name = candidates[0]
+                logger.info('快路径命中(电视应用): "%s" → %s/%s', text, name, app)
+                return {
+                    "kind": "tool",
+                    "tool": "media_control",
+                    "args": {"action": "open_tv_app", "entity_id": entity_id, "app": app},
+                }
+            return {
+                "kind": "ambiguous",
+                "reason": "tv_app_ambiguous",
+                "roomName": room_name or "",
+                "action": "on",
+                "candidates": [name for _, name in candidates[:5]],
+            }
+        # 无可用目标（画像为空 / 读取失败 / 指定房间没有电视）：交给 LLM，不猜
+        return None
+
+    async def _split_tv_app_room(self, text: str) -> tuple[str | None, str]:
+        """剥离房间限定：「在客厅的电视上打开 Netflix」「打开卧室电视上的 Netflix」。
+
+        房间名来自 HA 区域名（长名优先），只认「紧挨着电视」的那一次出现 —— 否则
+        「打开小客厅灯」这类句子里的房间名会把无关指令改写掉。
+        """
+        raw = str(text or "").strip()
+        try:
+            areas = await self._get_areas()
+        except Exception as exc:
+            logger.debug("读取房间失败: %s", exc)
+            return None, raw
+        for area in sorted(areas, key=lambda item: -len(str(item.get("name") or ""))):
+            name = str(area.get("name") or "").strip()
+            if not name:
+                continue
+            identifier = str(area.get("id") or name)
+            index = raw.find(name)
+            while index != -1:
+                rest = raw[index + len(name) :].lstrip("的")
+                if rest.lower().startswith(("电视", "苹果电视", "apple tv", "appletv")):
+                    stripped = (raw[:index] + rest).strip()
+                    return identifier, stripped
+                index = raw.find(name, index + 1)
+        return None, raw
+
+    @staticmethod
+    def _match_tv_app_text(text: str) -> str | None:
+        cleaned = str(text or "").strip()
+        if not cleaned or TV_APP_BLOCKERS.search(cleaned):
+            return None
+        for pattern in TV_APP_PATTERNS:
+            match = pattern.match(cleaned)
+            if match:
+                return match.group(1).strip()
+        return None
+
+    async def _tv_app_candidates(
+        self, app: str, hints: list[str] | None, room: str | None = None
+    ) -> list[tuple[str, str]] | dict[str, Any]:
+        """返回候选 ``[(entityId, name)]``；无可用目标时返回带 ``error`` 的字典。"""
+        try:
+            profiles = await asyncio.to_thread(self._device_profiles.list)
+        except Exception as exc:
+            logger.debug("读取设备画像失败: %s", exc)
+            return {"error": "profile_unavailable"}
+        tv_like = [
+            item
+            for item in (profiles or [])
+            if isinstance(item, dict) and item.get("kind") in ("apple_tv", "tv") and item.get("usable")
+        ]
+        if room:
+            # 指定了房间就只在该房间内选：跨房间兜底等于控制错设备。
+            tv_like = [
+                item
+                for item in tv_like
+                if str(item.get("areaId") or "") == room or str(item.get("areaName") or "") == room
+            ]
+            if not tv_like:
+                logger.info("电视应用: 房间 %s 内没有可用电视，交回 LLM", room)
+                return {"error": "room_no_tv"}
+        hinted = [eid for eid in (hints or []) if str(eid).startswith("media_player.")]
+        if len(hinted) == 1:
+            hit = next((item for item in tv_like if item.get("entityId") == hinted[0]), None)
+            if hit is not None:
+                return [(str(hit["entityId"]), str(hit.get("name") or hit["entityId"]))]
+        # 只有一台电视明确列出了这个应用时，它比「房间默认」更精确。
+        with_source = [item for item in tv_like if self._source_list_has(item.get("entityId"), app)]
+        if len(with_source) == 1:
+            return [(str(with_source[0]["entityId"]), str(with_source[0].get("name") or with_source[0]["entityId"]))]
+        default_target = await self._tv_default_target(tv_like)
+        if default_target is not None:
+            return [(str(default_target["entityId"]), str(default_target.get("name") or default_target["entityId"]))]
+        chosen = with_source or tv_like
+        return [(str(item["entityId"]), str(item.get("name") or item["entityId"])) for item in chosen]
+
+    async def _tv_default_target(self, tv_like: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """房间默认设备里唯一的电视 / Apple TV；多条默认时不擅自替用户选。"""
+        try:
+            defaults = await asyncio.to_thread(self._device_profiles.defaults)
+        except Exception as exc:
+            logger.debug("读取房间默认设备失败: %s", exc)
+            return None
+        ids = {
+            str(row.get("entityId"))
+            for row in (defaults or [])
+            if isinstance(row, dict) and row.get("kind") in ("tv", "apple_tv") and row.get("entityId")
+        }
+        matched = [item for item in tv_like if str(item.get("entityId")) in ids]
+        return matched[0] if len(matched) == 1 else None
+
+    def _source_list_has(self, entity_id: Any, app: str) -> bool:
+        sources = self._entity_attributes(str(entity_id or "")).get("source_list")
+        if not isinstance(sources, list):
+            return False
+        target = normalize_app_name(app)
+        return any(normalize_app_name(str(item)) == target for item in sources)
+
+    async def _try_parse_music_request(self, text: str) -> dict[str, Any] | None:
+        """点歌：「点歌 稻香」「在客厅点歌 稻香」「播放歌曲 周杰伦的稻香」。
+
+        动态意图（「每天」「分钟后」）在 ``try_parse`` 入口已由 IntentGate / 长度约束挡住；
+        这里再排一次时间/条件词，避免把规则当成点歌。房间限定会解析成 ``area_id``，
+        多房间各配了默认音箱时不再反问「在哪个房间」。
+        """
+        cleaned = strip_play_politeness(text)
+        if any(word in cleaned for word in _MUSIC_BLOCKERS):
+            return None
+        matched = self._match_music_case(cleaned)
+        if matched is None:
+            return None
+        body, room_text = matched
+        parts = self._split_music_body(body)
+        if parts is None:
+            return None
+        artist, track = parts
+        args: dict[str, Any] = {"action": "play_music", "artist": artist, "track": track}
+        if room_text:
+            area_id = await self._resolve_area_id(room_text)
+            if area_id:
+                args["area_id"] = area_id
+        return {"kind": "tool", "tool": "media_control", "args": args}
+
+    @staticmethod
+    def _match_music_case(cleaned: str) -> tuple[str, str] | None:
+        """返回 ``(曲目片段, 房间词)``；不是点歌口令返回 ``None``。"""
+        match = MUSIC_QUOTED.match(cleaned)
+        if match is not None:
+            return match.group("track").strip(), ""
+        room_match = MUSIC_ROOM_REQUEST.match(cleaned)
+        if room_match is not None:
+            room_text = room_match.group("room").strip()
+            if any(word in room_text for word in _MUSIC_ROOM_STOPWORDS):
+                room_text = ""
+            return room_match.group("track").strip(), room_text
+        plain = MUSIC_REQUEST.match(cleaned)
+        return (plain.group("track").strip(), "") if plain is not None else None
+
+    @staticmethod
+    def _split_music_body(body: str) -> tuple[str, str] | None:
+        """把「周杰伦的稻香」拆成 ``(artist, track)``；空曲目或过长返回 ``None``。"""
+        if not body or len(body) > 80:
+            return None
+        artist = ""
+        track = body
+        for separator in ("的《", "的", " - ", "—"):
+            if separator in body:
+                artist, track = body.split(separator, 1)
+                track = track.strip(" 《》<>")
+                break
+        track = track.strip()
+        return (artist.strip(), track) if track else None
+
+    async def _resolve_area_id(self, text: str) -> str:
+        """房间名 → area id（长名优先；识别不到返回空串，由后端给「请说明房间」）。"""
+        try:
+            areas = await self._get_areas()
+        except Exception as exc:
+            logger.debug("点歌解析房间失败: %s", exc)
+            return ""
+        lowered = str(text or "").lower()
+        for area in sorted(areas, key=lambda item: -len(str(item.get("name") or ""))):
+            name = str(area.get("name") or "").strip()
+            if name and (name.lower() == lowered or name.lower() in lowered or lowered in name.lower()):
+                return str(area.get("id") or name)
+        return ""
+
+
+# ===== fast_path_profile.py =====
+def _normalize_target(value: str) -> str:
+    """设备名 / 别名比较口径：小写并去掉空白、下划线、连字符。"""
+    return re.sub(r"[\s_-]+", "", str(value or "").lower())
+
+
+def _name_hit(name: str, text: str) -> bool:
+    """设备名是否与描述互相包含（归一后比较；短名不参与避免误判）。"""
+    needle = _normalize_target(text)
+    target = _normalize_target(name)
+    if len(target) < 2 or len(needle) < 2:
+        return False
+    return target in needle or needle in target
+
+
+def _as_number(value: Any) -> float | None:
+    try:
+        number = float(value)
+    except (TypeError, ValueError):  # fmt: skip
+        logger.debug("温度属性不是数字: %r", value)
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _temperature_in_range(attributes: dict[str, Any], value: int) -> bool:
+    """温度是否落在实体的 min_temp / max_temp 内；属性缺失时 fail-open。"""
+    minimum = _as_number(attributes.get("min_temp"))
+    maximum = _as_number(attributes.get("max_temp"))
+    if minimum is not None and value < minimum:
+        return False
+    return not (maximum is not None and value > maximum)
+
+
+class ProfileFastPathMixin:
+    """宿主需提供房间 / 实体查询与画像、状态库。"""
+
+    _device_profiles: Any = None
+    _state_store: Any = None
+    _get_areas: Any = None
+    _get_areas_with_entities: Any = None
+    _resolve_room: Any = None
+    _get_room_devices: Any = None
+    _entity_attributes: Any = None
+    #: 语言模板（``_L`` 由宿主提供为 property）
+    _L: Any = None
+
+    async def _room_alias_hit(self, hint: str, devices: list[dict[str, Any]]) -> bool:
+        """hint 是否指向房间内某台设备 —— 别名或设备名任一命中即可。
+
+        「客厅地暖调到 26 度」不含「空调」关键词，但「地暖」既是设备名也可能是用户教的别名，
+        两种都该认为是气候意图；都不命中才交回后续解析。
+        """
+        if not hint:
+            return False
+        needle = _normalize_target(hint)
+        if any(needle and needle in _normalize_target(str(device.get("name") or "")) for device in devices):
+            return True
+        matched = set(await self._profile_alias_targets(hint, None))
+        return any(str(device.get("entityId")) in matched for device in devices)
+
+    async def _temperature_devices(self, room: dict[str, Any] | None) -> list[dict[str, Any]]:
+        """房间内（或全屋）可调温的设备：``climate`` + ``water_heater``。"""
+        if room is not None:
+            return [
+                *await self._get_room_devices(room["id"], "climate"),
+                *await self._get_room_devices(room["id"], "water_heater"),
+            ]
+        devices: list[dict[str, Any]] = []
+        for area in await self._get_areas_with_entities():
+            devices.extend(await self._get_room_devices(area.id, "climate"))
+            devices.extend(await self._get_room_devices(area.id, "water_heater"))
+        return devices
+
+    def _temperature_keywords(self) -> list[str]:
+        """可用于「调温度」的设备关键词（空调 + 热水器）。"""
+        words: list[str] = []
+        for domain in ("climate", "water_heater"):
+            keyword = next((item for item in self._L.domain_keywords if item.domain == domain), None)
+            if keyword is not None:
+                words.extend(str(item) for item in keyword.keywords)
+        return words
+
+    async def _profile_alias_targets(
+        self, description: str, domain: str | None = None, kinds: tuple[str, ...] | None = None
+    ) -> list[str]:
+        """命中「已确认画像别名」的实体 ID 列表（去重保序）。"""
+        if self._device_profiles is None or not str(description or "").strip():
+            return []
+        try:
+            hits = await asyncio.to_thread(self._device_profiles.match_aliases, description, domain, kinds)
+        except Exception as exc:
+            logger.debug("读取设备画像别名失败: %s", exc)
+            return []
+        return list(dict.fromkeys(str(item) for item in (hits or [])))
+
+    async def _profile_alias_target(
+        self, description: str, domain: str, kinds: tuple[str, ...] | None = None
+    ) -> str | None:
+        """按别名解析唯一目标；多台命中时返回 None，交给房间 / 名称匹配消歧。"""
+        unique = await self._profile_alias_targets(description, domain, kinds)
+        return unique[0] if len(unique) == 1 else None
+
+    def _climate_hint(self, before: str, room: dict[str, Any] | None, keywords: Any) -> str:
+        """从「客厅空调」里剥掉房间名与领域关键词，得到用于别名匹配的修饰词。"""
+        hint = str(before or "").strip()
+        marker = self._L.object_marker
+        if marker and hint.startswith(marker):
+            hint = hint[len(marker) :].strip()
+        room_name = str((room or {}).get("name") or "").strip()
+        if room_name:
+            hint = hint.replace(room_name, "")
+        for keyword in keywords or ():
+            if str(keyword).lower() in hint.lower():
+                hint = re.sub(re.escape(str(keyword)), "", hint, flags=re.IGNORECASE)
+        return self._L.strip_pattern.sub("", hint).strip()
+
+    async def _narrow_climate_devices(
+        self, devices: list[dict[str, Any]], hint: str, temperature: int, before: str = ""
+    ) -> list[dict[str, Any]]:
+        """多台可调温设备消歧：画像别名 → 设备名 → 温度是否落在 min/max 内。
+
+        ``hint`` 是剥掉房间 / 关键词后的修饰词；它为空时（「客厅空调」整句就是设备名）
+        再用整段描述比设备名，否则两台空调都会被当成候选。
+        """
+        target = hint or before
+        if target:
+            alias_ids = set(await self._profile_alias_targets(target, None))
+            named = [device for device in devices if device["entityId"] in alias_ids] or [
+                device for device in devices if _name_hit(device["name"], target)
+            ]
+            if named:
+                devices = named
+        if len(devices) <= 1:
+            return devices
+        in_range = [
+            device
+            for device in devices
+            if _temperature_in_range(self._entity_attributes(device["entityId"]), temperature)
+        ]
+        return in_range or devices
+
+    async def _profile_filtered(self, devices: Any, kinds: tuple[str, ...] | None) -> list[dict[str, Any]]:
+        """按设备画像的 kind / 可用性收窄候选。
+
+        只有「完全没有画像」时才 fail-open 回退原列表；一旦有画像但都不自动可用
+        （类型未确认 / 离线），就返回空列表，让调用方反问，而不是靠名字瞎选一台。
+        """
+        items = await devices if asyncio.iscoroutine(devices) else devices
+        rows = [item for item in (items or []) if isinstance(item, dict)]
+        if not kinds or self._device_profiles is None:
+            return rows
+        try:
+            profiles = await asyncio.to_thread(self._device_profiles.list)
+        except Exception as exc:
+            logger.debug("读取设备画像失败，按全部候选处理: %s", exc)
+            return rows
+        by_entity = {
+            str(item.get("entityId")): (str(item.get("kind") or ""), bool(item.get("usable")))
+            for item in (profiles or [])
+            if isinstance(item, dict)
+        }
+        if not any(str(item.get("entityId")) in by_entity for item in rows):
+            # 完全没有画像（新装机）：保持原候选，让名称 / 房间匹配正常工作。
+            return rows
+        narrowed = [item for item in rows if by_entity.get(str(item.get("entityId")), ("", False))[0] in kinds]
+        usable = [item for item in narrowed if by_entity.get(str(item.get("entityId")), ("", False))[1]]
+        # 有画像但都不可用 / 类型未确认：**不再**退回全部候选 —— 那正是画像要拦住的误控
+        # （房间两台空调都没确认时，靠名字瞎选一台比反问更糟）。空列表让调用方走歧义/反问。
+        return usable
+
+
+# ===== fast_path_scene.py =====
+#: 整句为「晚安」等纯口令
+SCENE_WHOLE_PHRASES = re.compile(r"^(晚安|我睡了|出门了|我出门了)$")
+#: 出现「模式 / 场景 / 脚本」字样
+SCENE_INTENT_WORDS = re.compile(r"(模式|场景|脚本)")
+#: 以执行类动词开头
+SCENE_INTENT_VERBS = re.compile(r"^(执行|激活|启动|运行|触发)")
+#: 动作词 + 常见场景口令词
+SCENE_INTENT_PHRASES = re.compile(
+    r"^(开启|打开|关闭|关掉|进入)(回家|离家|观影|睡眠|起床|会客|就餐|就寝|离开|晚安|上班|度假)"
+)
+#: 词干提取：剥离句首动作词
+SCENE_ACTION_PREFIX = re.compile(
+    r"^(执行|激活|启动|运行|触发|开启|打开|关闭|关掉|进入|run|activate|start|execute|turn on)\s*"
+)
+#: 词干提取：剥离句尾「场景 / 模式 / 脚本」等类别后缀
+SCENE_CATEGORY_SUFFIX = re.compile(r"(场景|模式|脚本|scene|script|mode)\s*$")
+
+
+def looks_like_scene_intent(text: str) -> bool:
+    """判断是否像场景 / 脚本触发指令（避免对普通开关做场景匹配）。"""
+    cleaned = str(text or "").strip()
+    if not cleaned:
+        return False
+    if SCENE_WHOLE_PHRASES.match(cleaned):
+        return True
+    if SCENE_INTENT_VERBS.match(cleaned):
+        return True
+    if SCENE_INTENT_PHRASES.match(cleaned):
+        return True
+    return bool(SCENE_INTENT_WORDS.search(cleaned))
+
+
+class SceneFastPathMixin:
+    """场景 / 脚本快路径（宿主需提供 ``_state_store`` / ``_agent_config``）。"""
+
+    _state_store: Any = None
+    _agent_config: Any = None
+
+    async def _match_scene_fast_path(self, text: str) -> dict[str, Any] | None:
+        """场景 / 脚本快路径：把「执行回家模式」这类指令直接解析为 activate_scene 调用。
+
+        安全约束（fail-closed）：候选实体必须同时满足总开关启用且实体 ID 在允许清单内。
+        """
+        if not looks_like_scene_intent(text):
+            return None
+        candidates = [
+            e for e in self._state_store.get_all() if str(e.get("entity_id") or "").startswith(("scene.", "script."))
+        ]
+        if not candidates:
+            return None
+
+        cfg = None
+        if self._agent_config is not None:
+            try:
+                cfg = await self._agent_config.get_scene_voice_control()
+            except Exception as exc:  # 配置读取失败按全禁处理（fail-closed）
+                logger.debug("读取场景语音控制配置失败，按全禁处理: %s", exc)
+                cfg = None
+        if cfg is None or not cfg.enabled or not cfg.allow:
+            return None
+        gate = SceneVoiceControlGate(
+            enabled=True,
+            allow=frozenset(ident for ident in (id_.strip().lower() for id_ in cfg.allow) if ident),
+        )
+
+        allowed = [
+            e
+            for e in candidates
+            if is_scene_voice_allowed(
+                get_entity_domain(str(e.get("entity_id") or "")), str(e.get("entity_id") or ""), gate
+            )
+        ]
+        if not allowed:
+            return None
+
+        hit = self._match_scene_by_text(allowed, text)
+        if hit is None:
+            return None
+        entity_id = str(hit.get("entity_id") or "")
+        domain = get_entity_domain(entity_id) or "scene"
+        if not is_scene_voice_allowed(domain, entity_id, gate):
+            return None
+        logger.info('快路径命中(场景): "%s" → %s', text, entity_id)
+        attributes = hit.get("attributes")
+        friendly = (attributes or {}).get("friendly_name") if isinstance(attributes, dict) else None
+        return {
+            "kind": "scene",
+            "entityId": entity_id,
+            "sceneName": str(friendly if friendly is not None else entity_id),
+            "domain": domain,
+        }
+
+    @staticmethod
+    def _match_scene_by_text(allowed: list[dict[str, Any]], text: str) -> dict[str, Any] | None:
+        """在允许清单内的场景 / 脚本中按名称匹配用户意图。
+
+        逐级放宽：整句精确 → 词干精确 → friendly_name 后缀 → friendly_name 包含。
+        每一级抽成独立小函数，便于单独读与单独改。
+        """
+        lower = text.lower()
+        exact = _first_by(allowed, lambda entity: _name_of(entity) == lower)
+        if exact is not None:
+            return exact
+
+        stem = _stem_of(lower)
+        if stem is None:
+            return None
+        for probe in (
+            lambda entity: _name_of(entity) == stem,
+            lambda entity: str(entity.get("entity_id") or "").lower() == stem,
+            lambda entity: _name_of(entity).endswith(stem),
+            lambda entity: stem.endswith(_name_of(entity)) and len(_name_of(entity)) >= 2,
+            lambda entity: stem in _name_of(entity),
+        ):
+            hit = _first_by(allowed, probe)
+            if hit is not None:
+                return hit
+        return None
+
+
+def _name_of(entity: dict[str, Any]) -> str:
+    """场景实体的展示名（friendly_name 优先，回落 entity_id），小写。"""
+    attributes = entity.get("attributes")
+    friendly = (attributes or {}).get("friendly_name") if isinstance(attributes, dict) else None
+    return str(friendly if friendly is not None else entity.get("entity_id") or "").lower()
+
+
+def _stem_of(lower: str) -> str | None:
+    """剥离动作词与类别后缀得到词干；过短（<2 字）视为无法匹配。"""
+    stem = SCENE_ACTION_PREFIX.sub("", lower, count=1)
+    stem = SCENE_CATEGORY_SUFFIX.sub("", stem, count=1).strip()
+    return stem if len(stem) >= 2 else None
+
+
+def _first_by(allowed: list[dict[str, Any]], predicate: Any) -> dict[str, Any] | None:
+    return next((entity for entity in allowed if predicate(entity)), None)
+
 
 logger = logging.getLogger("homeos.agent.fast_path")
 

@@ -1,31 +1,155 @@
-"""HA 状态变更的落库与副作用扇出（从 ``bootstrap.lifespan`` 拆出）。
-
-这里只关心「一条 HA 状态变更/对账快照进来之后要做什么」：
-
-- 热路径：把单条变更写进 L1 与环形缓冲（``_apply_state_change``）；
-- 删除：从 L1 摘掉实体并交给网关广播删除（``_apply_entity_removal``）；
-- 冷路径：家庭模式 / 安防域 / 通知 / 顾问用量的独立副作用（``_run_state_change_effects``）；
-- 对账：初始与周期快照的整体写入与全量广播（``_apply_initial_snapshot``）。
-
-拆出的原因是 ``lifespan`` 已经是「装配宿主」，这些纯业务判定放进去只会继续把它撑长；
-本模块不持有任何全局状态，``app`` 只作为 service locator 使用。
-"""
-
 from __future__ import annotations
 
 import asyncio
 import logging
+import os
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 from fastapi import FastAPI
 
+from homeos_shared.schema_core import mark_clean_shutdown
+
+from . import studio3d_plane
 from ..domains.energy.backfill import EnergyBackfillService
+from ..platform.core.runtime.background_tasks import background_tasks
 from ..platform.core.runtime.observability import record_ha_counter
 from ..realtime.state_divergence import compare_state_models, record_divergence
 from ..realtime.ws_payloads import REPLAY_ONLY_MAX_CHANGES
 
-logger = logging.getLogger("homeos.app")
+logger = logging.getLogger("homeos.bootstrap.wiring")
 
+
+# ===== agent_services.py =====
+async def build_agent_shared_state(
+    app: FastAPI,
+    startup: Any,
+    agent_config: Any,
+    home_tools: Any,
+) -> tuple[Any, Any, Any, Any]:
+    """装配跨进程状态 / 记忆 / 预算 / LLM / TTS。
+
+    ``startup`` 是 ``lifespan._StartupContext``，但这里不 import 它（类型注解一律 ``Any``）：
+    ``lifespan → agent_services`` 是真实依赖，反过来再加一条即使只在 ``TYPE_CHECKING``
+    里也会被判成文件级循环（后端分层约定）。
+
+    返回 ``(agent_memory, llm_provider, agent_tts, agent_state_store)``；其余服务挂到
+    ``app.state``，由 ``lifespan._build_agent_domain`` 组装 ``AgentService`` 时读取。
+    """
+    from ..domains.agent.memory.memory_store import AgentMemoryService
+    from ..domains.agent.memory.session_store import AgentSessionStoreService
+    from ..domains.agent.memory.short_term_memory import AgentShortTermMemoryService
+    from ..domains.agent.policy.budget import AgentBudgetService
+    from ..domains.agent.providers.resolving_llm_provider import ResolvingLlmProvider
+    from ..domains.agent.speech import TtsService
+    from ..domains.agent.state.store import build_shared_store
+
+    # 跨进程共享状态（短时记忆 / 批量确认 / 日预算 / MCP 限流共用一份）
+    # 默认落在 <data_dir>/agent-state.sqlite3；AGENT_STATE_BACKEND=memory 可退回进程内
+    agent_state_store = build_shared_store(startup.app_settings.data_dir, env=os.environ)
+    app.state.agent_state_store = agent_state_store
+
+    # 会话记忆分两层：10 分钟长会话（内存 LRU + DB 持久化）+ 90s 短时滑窗（共享状态）
+    app.state.agent_sessions = AgentSessionStoreService(app.state.database.session_factory)
+    app.state.agent_short_term = AgentShortTermMemoryService(agent_state_store)
+    # 长期记忆：设备 / 房间别名与用户偏好
+    agent_memory = AgentMemoryService(app.state.database.session_factory)
+    app.state.agent_memory = agent_memory
+    # 工具层与对话链路共用同一份记忆：偏好学习工具写、系统提示与别名展开读
+    home_tools.bind_memory(agent_memory)
+    # 每日用量预算（token / 成本，按登录用户累计；环境变量可调）
+    app.state.agent_budget = AgentBudgetService(store=agent_state_store)
+
+    llm_provider = ResolvingLlmProvider(agent_config, event_bus=startup.security_bus)
+    llm_provider.bind_events()
+    await llm_provider.refresh()
+    app.state.agent_llm_provider = llm_provider
+
+    # 服务端 TTS：对话只签 URL，浏览器取音频时才合成（详见 speech/service.py）
+    agent_tts = TtsService(startup.app_config, startup.app_settings.data_dir, env=os.environ)
+    app.state.agent_tts = agent_tts
+    return agent_memory, llm_provider, agent_tts, agent_state_store
+
+
+# ===== energy_wiring.py =====
+def make_energy_primary_provider(app_config: Any) -> Callable[[], set[str]]:
+    """「本次应计入总耗的电表集合」回调（能耗聚合只认绑定值）。
+
+    HA 里同一块物理表经常同时暴露日累计、月累计、年累计三四个 sensor，再叠加各回路
+    电量表。全部当作候选实体聚合会把同一度电重复计费。这里只返回主电表；日/月累计是
+    同一块表的另一个统计口径，回路表是主表的下游拆分，二者都不能再加一遍。
+    没有绑定主电表时返回空集合，调用方回退到全量识别（老装机不丢数据）。
+    """
+
+    def _energy_primary_entities() -> set[str]:
+        energy = app_config.get("energy") or {}
+        meter_id = str(energy.get("meterEntityId") or "").strip()
+        return {meter_id} if meter_id else set()
+
+    return _energy_primary_entities
+
+
+def make_energy_bindings_provider(app_config: Any) -> Callable[[], dict[str, str]]:
+    """「能源绑定全貌」回调，决定每一档粒度的权威读数来源。
+
+    主表口径（``meterScope``）决定它自己在哪一档能直接读表；``dayMeterEntityId`` /
+    ``monthMeterEntityId`` 是对应粒度的佐证表。聚合按「有权威读数用读数，没有才差分」
+    合并，既拿到账本级精度，又不会把同一度电算两遍。
+    """
+
+    def _energy_bindings() -> dict[str, str]:
+        energy = app_config.get("energy") or {}
+        return {
+            "primary": str(energy.get("meterEntityId") or "").strip(),
+            "scope": str(energy.get("meterScope") or "total").strip(),
+            "day": str(energy.get("dayMeterEntityId") or "").strip(),
+            "month": str(energy.get("monthMeterEntityId") or "").strip(),
+        }
+
+    return _energy_bindings
+
+
+def make_energy_circuit_provider(app_config: Any) -> Callable[[], set[str]]:
+    """「分回路电量表」回调（``energy.circuitEntityIds``）。
+
+    与主表刻意分开：回路表要各自记账（否则回路排行永远是空的），但**绝不能**并进总耗
+    —— 回路是主表的下游拆分，加一遍就是同一度电算两次。
+    """
+
+    def _energy_circuits() -> set[str]:
+        energy = app_config.get("energy") or {}
+        raw = energy.get("circuitEntityIds")
+        items = raw if isinstance(raw, list) else []
+        return {str(item).strip() for item in items if str(item).strip()}
+
+    return _energy_circuits
+
+
+def make_energy_attrs_provider(
+    resolve_store: Callable[[], Any],
+) -> Callable[[str], dict[str, Any] | None]:
+    """能源实体属性解析器，供配置保存时的实体角色校验使用。
+
+    ``resolve_store`` 用回调而不是直接给 state_store：配置服务在状态仓之前构造，
+    这里必须延迟到真正校验时再去取。查不到实体（未同步 / 刚删除）时返回 None，
+    让校验跳过该字段，避免把「暂时没同步」误判成「填错了」。
+    """
+
+    def _resolve(entity_id: str) -> dict[str, Any] | None:
+        try:
+            state = resolve_store().get(entity_id)
+        except Exception as error:  # 状态仓未就绪 / 已关闭：跳过角色校验
+            logger.debug("能源实体属性读取失败，跳过角色校验: %s", error)
+            return None
+        if not state:
+            return None
+        attrs = state.get("attributes") if isinstance(state, dict) else None
+        return attrs if isinstance(attrs, dict) else None
+
+    return _resolve
+
+
+# ===== ha_state_effects.py =====
 #: 对账差异超过这个条数就不再逐条补推，改为让前端整表重拉。
 #:
 #: 逐条补推要跑完整套冷路径副作用（家庭模式 / 安防域 / 通知规则）并逐个广播，几百条
@@ -403,3 +527,292 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
         await bus.emit("ha.resync_suggested", {"reason": "resync_too_large", "count": len(changes)})
     # 广播全量事件
     await bus.emit("ha.initial_states", {"entities": broadcast_entities})
+
+
+# ===== lifecycle.py =====
+#: 单个组件停机的等待上限（秒）。超过就放弃等待并记一条 warning —— 卡住的组件不应该
+#: 让整机停机拖到看门狗都超时。
+SHUTDOWN_TIMEOUT = 5.0
+
+
+async def record_lifecycle_failure(event_log: Any, what: str, message: str) -> None:
+    """生命周期故障留痕：进程日志 + 全局日志（用户能在「系统后台」里看到）。
+
+    走 ``append_async``：停机路径上写日志不能同步占住事件循环（此时其它组件正在等
+    超时，主循环被拖住会把 5s 的预算变成更长的假死）。写失败只降级成进程日志 ——
+    停机阶段的收尾日志永远不能反过来打断停机。
+    """
+    logger.warning("%s", message)
+    if event_log is None:
+        return
+    try:
+        await event_log.append_async("warning", "系统后台", "生命周期", message, context={"phase": what})
+    except Exception:
+        logger.debug("生命周期故障写入全局日志失败: %s", what, exc_info=True)
+
+
+async def shutdown_component(
+    what: str,
+    stopper: Callable[[], Awaitable[Any]],
+    *,
+    event_log: Any = None,
+) -> None:
+    """停机一个组件：超时/异常只记日志，绝不打断停机流程。
+
+    旧写法是十几段复制粘贴的 `try: await asyncio.wait_for(x.stop(), timeout=5) except
+    Exception: pass`，两个问题：
+
+    1. `pass` 把失败彻底吞掉 —— 停机为什么慢、哪个组件卡住，日志里一点痕迹都没有；
+    2. 地震那组把四个组件塞进同一个 `try`，第一个失败会让后面三个**根本不执行**。
+    """
+    try:
+        await asyncio.wait_for(stopper(), SHUTDOWN_TIMEOUT)
+    except TimeoutError:
+        logger.warning("%s停机超时（%ss），已放弃等待", what, SHUTDOWN_TIMEOUT)
+        await record_lifecycle_failure(event_log, what, f"{what}停机超时（{SHUTDOWN_TIMEOUT}s），已放弃等待")
+    except Exception as exc:
+        logger.warning("%s停机失败：%s", what, exc)
+        await record_lifecycle_failure(event_log, what, f"{what}停机失败: {exc}")
+
+
+async def shutdown_business_monitors(app: FastAPI, shutdown: Callable[..., Awaitable[None]]) -> None:
+    """停掉业务监测器与倒计时（顺序无所谓，各自的 stop 都是幂等的）。"""
+    for attr, label in (
+        ("water_monitor", "用水监测"),
+        ("energy_monitor", "用能监测"),
+        ("iaq_monitor", "室内环境监测"),
+        ("circadian", "昼夜节律"),
+        ("device_timer", "设备倒计时"),
+    ):
+        service = getattr(app.state, attr, None)
+        stopper = getattr(service, "stop", None)
+        if callable(stopper):
+            await shutdown(label, stopper)
+
+
+async def shutdown_agent_timeline(app: FastAPI, shutdown: Callable[..., Awaitable[Any]]) -> None:
+    """把设备时序的写入队列落盘（必须在数据库 dispose 之前）。"""
+    timeline = getattr(app.state, "agent_timeline", None)
+    if timeline is not None:
+        await shutdown("设备时序刷盘", timeline.close)
+
+
+async def shutdown_agent_automation(app: FastAPI, shutdown: Callable[..., Awaitable[Any]]) -> None:
+    """停止看门狗、计划任务与草案清理（先停巡检，避免停机过程中再触发设备控制）。"""
+    for service, label in (
+        (getattr(app.state, "agent_watchdog", None), "看门狗"),
+        (getattr(app.state, "agent_scheduler", None), "计划任务"),
+        (getattr(app.state, "automation_drafts", None), "自动化草案清理"),
+    ):
+        if service is not None:
+            await shutdown(label, service.stop)
+
+
+async def shutdown_media_services(app: FastAPI, shutdown: Any) -> None:
+    """媒体入库轮询与影音场景（各自可能未启用）。"""
+    media_poller = getattr(app.state, "media_poller", None)
+    if media_poller is not None:
+        await shutdown("媒体入库轮询", media_poller.stop)
+    media_scene = getattr(app.state, "media_scene", None)
+    if media_scene is not None and hasattr(media_scene, "stop"):
+        await shutdown("影音场景", media_scene.stop)
+
+
+async def dispose_databases_after_shutdown(app: FastAPI, startup: Any) -> None:
+    """收尾释放两个库的连接池（业务库 + 日志库）。
+
+    调度器停掉不代表正在跑的备份线程已经结束；先等协调器锁空闲再释放数据库，
+    否则备份线程可能在 VACUUM/zip 时撞上已 dispose 的连接。等待有上界，
+    超时则不 dispose（进程即将退出，交给 OS 回收），避免制造 use-after-dispose。
+    日志库不参与备份，但同样只在「干净收尾」时 dispose —— 否则它的 WAL 会留在盘上。
+    """
+    dispose_database = True
+    coordinator = getattr(app.state, "business_backup", None)
+    if coordinator is not None:
+        try:
+            await asyncio.wait_for(coordinator.wait_idle(), 10.0)
+        except TimeoutError:
+            dispose_database = False
+            logger.warning("备份作业仍在执行，跳过数据库 dispose 以免中途释放连接")
+    database = getattr(app.state, "database", None)
+    if database is not None and dispose_database:
+        database.dispose()
+        # 收尾真跑完（含 WAL 归并）才落「干净关闭」标记：下次启动据此只做 quick_check。
+        # dispose 被跳过时（备份线程还在跑）不落标记 —— 那种收尾本来就不算干净，
+        # 下次启动必须逐页全查。
+        mark_clean_shutdown(startup.app_settings.database_path)
+    log_database = getattr(app.state, "log_database", None)
+    if log_database is not None and dispose_database:
+        log_database.dispose()
+
+
+async def shutdown_all(app: FastAPI, startup: Any) -> None:
+    """停机全部组件：逐个隔离超时 / 异常，最后释放数据库。
+
+    **顺序即约束**（与启动顺序大致相反）：
+
+    - 先停采样与授权（它们只读状态，早停能少一批日志）；
+    - 业务监测 / 家庭模式 / Agent 巡检 / 通知 / 媒体 / 通道：这些都会**发命令**，
+      必须在 HA 连接器之前停，否则停机过程中还会往外发设备控制；
+    - 事件日志刷盘 → 设备时序刷盘 → 全局日志刷盘 → 后台任务：写者先关，读侧最后关；
+    - 数据库 dispose 收尾。
+    """
+    loop_lag = getattr(app.state, "loop_lag", None)
+    event_log = getattr(app.state, "global_log", None)
+
+    async def shutdown(what: str, stopper: Callable[[], Awaitable[Any]]) -> None:
+        # 统一带上全局日志：停机失败既要进进程日志，也要让用户在「系统后台」看得到。
+        await shutdown_component(what, stopper, event_log=event_log)
+
+    if loop_lag is not None:
+        await shutdown("事件循环延迟采样", loop_lag.stop)
+    agent_tts = getattr(app.state, "agent_tts", None)
+    if agent_tts is not None:
+        await shutdown("TTS 缓存清理", agent_tts.stop)
+    await shutdown("3D 平面", lambda: studio3d_plane.shutdown(app))
+    await shutdown("授权服务", startup.license_service.stop)
+    await shutdown("数据库保留调度", startup.database_retention.stop_schedule)
+    await shutdown("外部 API", startup.external_api.stop)
+    for service, label in (
+        (startup.presence, "在场检测"),
+        (startup.mmwave, "毫米波"),
+        (startup.away_sim, "离家模拟"),
+    ):
+        await shutdown(label, service.stop)
+    await shutdown_business_monitors(app, shutdown)
+    await shutdown("家庭模式", startup.home_mode.stop)
+    proactive = getattr(app.state, "agent_proactive", None)
+    if proactive is not None:
+        await shutdown("主动管家", proactive.stop)
+    await shutdown_agent_automation(app, shutdown)
+    await shutdown("通知", startup.notification.stop)
+    await shutdown_media_services(app, shutdown)
+    channels_service = getattr(app.state, "channels_service", None)
+    if channels_service is not None:
+        await shutdown("消息通道", channels_service.stop)
+    for service, label in (
+        (startup.catalog_notify, "目录通知"),
+        (startup.eew_poll, "地震预警轮询"),
+        (startup.earthquake, "地震服务"),
+        (startup.eew_leader, "地震预警主节点"),
+    ):
+        await shutdown(label, service.stop)
+    for service, label in (
+        (startup.weather_watch, "天气监视"),
+        (startup.advisor_usage, "顾问用量"),
+    ):
+        await shutdown(label, service.stop)
+    await shutdown("HA 连接器", startup.ha_connector.stop)
+    await shutdown("状态汇聚", startup.state_ingress_coalesce.close)
+    from ..api.ha.proxy import close_shared_media_clients
+    from ..domains.agent.shared_http import close_shared_http_client
+
+    await shutdown("媒体代理连接池", close_shared_media_clients)
+    await shutdown("Agent 共享 HTTP 连接池", close_shared_http_client)
+    await shutdown("事件日志刷盘", startup.event_log_service.flush)
+    # 设备时序的写入队列要先落盘再释放数据库（否则关停窗口里的状态变更会丢）。
+    await shutdown_agent_timeline(app, shutdown)
+    # 全局日志最后刷盘：必须等所有组件停止后再关写线程，否则停机期间产生的诊断日志
+    # 会滞留在内存队列里丢掉。
+    if event_log is not None:
+        await shutdown("全局日志刷盘", lambda: asyncio.to_thread(event_log.close, 5.0))
+    # 兜底收尾用 background_tasks.spawn 起的后台任务（不属于任何具体服务，服务 stop() 覆盖不到）。
+    await shutdown("后台任务", background_tasks.shutdown)
+    startup.auto_backup.stop()
+    await dispose_databases_after_shutdown(app, startup)
+
+
+# ===== monitors.py =====
+def build_monitors(app: Any, startup: Any) -> dict[str, Any]:
+    """构造（不启动）四个监测器与三个按需服务，挂到 ``app.state``。"""
+    from ..domains.device_timer.service import DeviceTimerService
+    from ..domains.energy.monitor import EnergyMonitor
+    from ..domains.environment.circadian.engine import CircadianEngine
+    from ..domains.environment.iaq.monitor import IaqMonitor
+    from ..domains.water.monitor import WaterMonitor
+    from ..domains.water.usage import WaterUsageStore
+    from ..domains.water.valve import WaterValveService
+
+    database = app.state.database
+    state_store = startup.state_store
+    bus = startup.security_bus
+    cooldown = startup.cooldown
+    config = startup.app_config
+    notification = getattr(startup, "notification", None)
+    # 通知在 channels_notification 阶段才装配，监测器在之后启动时再取一次。
+    notification = getattr(app.state, "notification", None) or notification
+
+    usage_store = WaterUsageStore(database.session_factory)
+    app.state.water_usage = usage_store
+
+    monitors: dict[str, Any] = {}
+    try:
+        monitors["water_monitor"] = WaterMonitor(
+            state_store=state_store,
+            app_config=config,
+            event_bus=bus,
+            cooldown=cooldown,
+            presence=getattr(startup, "presence", None),
+            usage=usage_store,
+        )
+    except Exception:
+        logger.warning("用水监测器构造失败，用水安全功能不可用", exc_info=True)
+    try:
+        monitors["energy_monitor"] = EnergyMonitor(
+            database=database,
+            state_store=state_store,
+            app_config=config,
+            event_bus=bus,
+            cooldown=cooldown,
+            primary_entities=startup.event_log_service.energy_primary_entities,
+        )
+    except Exception:
+        logger.warning("用能监测器构造失败，能耗异常/预算告警不可用", exc_info=True)
+    try:
+        monitors["iaq_monitor"] = IaqMonitor(
+            state_store=state_store,
+            app_config=config,
+            event_bus=bus,
+            cooldown=cooldown,
+        )
+    except Exception:
+        logger.warning("室内环境监测器构造失败，霉菌/IAQ 告警不可用", exc_info=True)
+    try:
+        monitors["circadian"] = CircadianEngine(
+            state_store=state_store,
+            app_config=config,
+            command_proxy=app.state.command_proxy,
+        )
+    except Exception:
+        logger.warning("昼夜节律引擎构造失败（不影响其它功能）", exc_info=True)
+
+    # 按需服务（随请求使用，不需要后台循环）。
+    app.state.water_valve = WaterValveService(
+        app_config=config,
+        command_proxy=app.state.command_proxy,
+        session_factory=database.session_factory,
+        notification=notification,
+        event_bus=bus,
+    )
+    app.state.device_timer = DeviceTimerService(
+        database=database,
+        command_proxy=app.state.command_proxy,
+        notification=notification,
+        event_bus=bus,
+    )
+
+    for name, service in monitors.items():
+        setattr(app.state, name, service)
+    return monitors
+
+
+def diagnostics(app: Any) -> dict[str, Any]:
+    """监测器存活状态（排错用：一眼看出「告警为什么没响」）。"""
+    out: dict[str, Any] = {}
+    for name in ("water_monitor", "energy_monitor", "iaq_monitor", "circadian"):
+        service = getattr(app.state, name, None)
+        probe = getattr(service, "diagnostics", None)
+        out[name] = probe() if callable(probe) else None
+    timer = getattr(app.state, "device_timer", None)
+    out["device_timer"] = {"tasks": len(getattr(timer, "_tasks", {}) or {}) if timer is not None else None}
+    return out

@@ -1,3 +1,562 @@
+"""
+`domains/setup` 的实现。
+
+这些模块此前各自一个文件，但只被本包/本域一起引用（importer 集合相同）、
+符号无冲突、无相对自引用 —— 合并前后对外形状不变。
+各模块的分节注释保留，便于按原文件检索。
+"""
+
+from __future__ import annotations
+
+# ======================================================================
+# account_binding.py
+# ======================================================================
+
+"""生活账户绑定类别标签 / 底栏账户引用聚合（对齐 ``@homeos/shared/setup/account-binding-categories.util``）。"""
+
+
+from typing import Any
+
+#: 生活账户绑定类别 → 简短中文标签映射（电网/燃气/水务/电信/联通）
+ACCOUNT_BINDING_SOURCE_LABELS: dict[str, str] = {
+    "grid": "电网",
+    "gas": "燃气",
+    "water": "水务",
+    "ct": "电信",
+    "cu": "联通",
+}
+
+#: 通信运营商账户类别（ct=中国电信、cu=中国联通）
+COMM_ACCOUNT_BINDING_CATEGORIES: tuple[str, ...] = ("ct", "cu")
+
+#: 能源与公用事业账户类别（grid=电网、gas=燃气、water=水务）
+ENERGY_ACCOUNT_BINDING_CATEGORIES: tuple[str, ...] = ("grid", "gas", "water")
+
+
+def is_comm_account_binding_category(cat: str) -> bool:
+    return cat in COMM_ACCOUNT_BINDING_CATEGORIES
+
+
+def resolve_account_binding_settings_route(_cat: str) -> str:
+    """账户绑定缺口 / 深链 → 生活账户。"""
+    return "/settings?tab=life-accounts"
+
+
+def collect_footer_account_sources(items: list[Any] | None) -> list[str]:
+    """底栏中启用且使用账户绑定的 source 集合。"""
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in items or []:
+        if not isinstance(item, dict):
+            continue
+        if (
+            item.get("enabled")
+            and item.get("kind") != "entity"
+            and str(item.get("primaryField") or "").strip()
+            and item.get("source")
+        ):
+            source = str(item["source"])
+            if source not in seen:
+                seen.add(source)
+                result.append(source)
+    return result
+
+
+def collect_required_account_binding_categories(items: list[Any] | None) -> list[str]:
+    """完整性检查：能源 Widget 默认电网 + 底栏引用的账户类别。"""
+    ordered = ["grid"]
+    for src in collect_footer_account_sources(items):
+        if src not in ordered:
+            ordered.append(src)
+    return ordered
+
+
+def format_account_binding_label(cat: str) -> str:
+    return ACCOUNT_BINDING_SOURCE_LABELS.get(cat, cat)
+
+
+__all__ = [
+    "ACCOUNT_BINDING_SOURCE_LABELS",
+    "COMM_ACCOUNT_BINDING_CATEGORIES",
+    "ENERGY_ACCOUNT_BINDING_CATEGORIES",
+    "collect_footer_account_sources",
+    "collect_required_account_binding_categories",
+    "format_account_binding_label",
+    "is_comm_account_binding_category",
+    "resolve_account_binding_settings_route",
+]
+
+# ======================================================================
+# energy_config.py
+# ======================================================================
+
+"""跨端最小能源配置契约（对齐 ``@homeos/shared/setup/energy-config.util``）。
+
+convention / entity / multi 三模式；用于判断能源账户类别是否已配置。
+"""
+
+
+
+MODE_CONVENTION = "convention"
+MODE_ENTITY = "entity"
+MODE_MULTI = "multi"
+
+
+def create_default_energy_source() -> dict[str, Any]:
+    return {"mode": MODE_CONVENTION, "account": "", "entityId": "", "entityMap": {}}
+
+
+def get_first_account(raw: Any) -> str:
+    """从户号字符串（可能逗号拼接多个）中取第一个非空户号。"""
+    if not raw:
+        return ""
+    return str(raw).split(",")[0].strip()
+
+
+def _first_configured_account_number(cfg: dict[str, Any]) -> str:
+    entries = cfg.get("accountEntries")
+    if isinstance(entries, list):
+        for entry in entries:
+            number = str((entry or {}).get("number") or "").strip() if isinstance(entry, dict) else ""
+            if number:
+                return number
+    return get_first_account(cfg.get("account"))
+
+
+def normalize_energy_source(
+    stats_sensors: dict[str, Any] | None, cat: str
+) -> dict[str, Any]:
+    """从 ``statsSensors.energySources`` 解析类别配置（setup 最小契约）。"""
+    stats = stats_sensors or {}
+    sources = stats.get("energySources")
+    raw = sources.get(cat) if isinstance(sources, dict) else None
+    base: dict[str, Any] = {**create_default_energy_source(), **(raw if isinstance(raw, dict) else {})}
+    if base.get("mode") == MODE_CONVENTION:
+        base = {**base, "account": str(base.get("account") or "").strip()}
+    return base
+
+
+def has_energy_config(cat: str, stats_sensors: dict[str, Any] | None) -> bool:
+    """类别是否已配置（convention / entity / multi 三模式）。"""
+    cfg = normalize_energy_source(stats_sensors, cat)
+    mode = cfg.get("mode")
+    if mode == MODE_CONVENTION:
+        return bool(_first_configured_account_number(cfg))
+    if mode == MODE_ENTITY:
+        rows = cfg.get("accountEntities")
+        if isinstance(rows, list) and any(
+            str((r or {}).get("entityId") or "").strip() for r in rows if isinstance(r, dict)
+        ):
+            return True
+        return bool(str(cfg.get("entityId") or "").strip())
+    if mode == MODE_MULTI:
+        rows = cfg.get("multiAccounts")
+        if isinstance(rows, list):
+            for row in rows:
+                if not isinstance(row, dict):
+                    continue
+                if str(row.get("entityId") or "").strip():
+                    return True
+                entity_map = row.get("entityMap")
+                if isinstance(entity_map, dict) and any(
+                    str(v or "").strip() for v in entity_map.values()
+                ):
+                    return True
+        entity_map = cfg.get("entityMap")
+        return isinstance(entity_map, dict) and any(
+            str(v or "").strip() for v in entity_map.values()
+        )
+    return False
+
+
+__all__ = [
+    "MODE_CONVENTION",
+    "MODE_ENTITY",
+    "MODE_MULTI",
+    "create_default_energy_source",
+    "get_first_account",
+    "has_energy_config",
+    "normalize_energy_source",
+]
+
+# ======================================================================
+# hazard_config.py
+# ======================================================================
+
+"""危险传感器（烟感 / 燃气 / 水浸）绑定解析与安防告警消息构造。
+
+对齐 ``@homeos/shared/setup/hazard-config.util``：
+- 仅识别复数数组字段（hazardSmokeEntityIds / hazardGasEntityIds / hazardLeakEntityIds）；
+- 关阀 / 排风字段为单值或逗号分隔字符串，由本模块归一化为数组。
+"""
+
+
+import re
+from typing import Literal
+
+from ..alerts.messages import format_security_alarm_message
+
+HazardSensorKind = Literal["smoke", "gas", "leak"]
+
+HAZARD_BINDING_FIELDS: tuple[tuple[HazardSensorKind, str], ...] = (
+    ("smoke", "hazardSmokeEntityIds"),
+    ("gas", "hazardGasEntityIds"),
+    ("leak", "hazardLeakEntityIds"),
+)
+
+_SPLIT_RE = re.compile(r"[,;\s]+")
+
+
+def parse_hazard_entity_id_list(ha_config: dict[str, Any] | None, plural_key: str) -> list[str]:
+    """从 haConfig 中解析指定复数数组字段为去空 trim 后的 entityId 列表。"""
+    ha = ha_config or {}
+    raw = ha.get(plural_key)
+    if not isinstance(raw, list):
+        return []
+    return [str(item if item is not None else "").strip() for item in raw if str(item or "").strip()]
+
+
+def collect_hazard_binding_summary(ha_config: dict[str, Any] | None) -> dict[str, list[str]]:
+    """汇总三类危险传感器的绑定实体（烟/燃气/水浸）。"""
+    summary: dict[str, list[str]] = {"smoke": [], "gas": [], "leak": []}
+    for kind, plural in HAZARD_BINDING_FIELDS:
+        summary[kind] = parse_hazard_entity_id_list(ha_config, plural)
+    return summary
+
+
+def build_hazard_binding_map(ha_config: dict[str, Any] | None) -> dict[str, str]:
+    """构建 entityId → 绑定类别（烟/燃气/水浸）的快速查找表。"""
+    mapping: dict[str, str] = {}
+    summary = collect_hazard_binding_summary(ha_config)
+    for kind in ("smoke", "gas", "leak"):
+        for entity_id in summary[kind]:
+            mapping[entity_id] = kind
+    return mapping
+
+
+def has_any_hazard_sensor_binding(ha_config: dict[str, Any] | None) -> bool:
+    summary = collect_hazard_binding_summary(ha_config)
+    return bool(summary["smoke"] or summary["gas"] or summary["leak"])
+
+
+def format_hazard_binding_summary_text(ha_config: dict[str, Any] | None) -> str:
+    """格式化为一行中文摘要（如「烟感 3、燃气 2」）。"""
+    summary = collect_hazard_binding_summary(ha_config)
+    parts: list[str] = []
+    if summary["smoke"]:
+        parts.append(f"烟感 {len(summary['smoke'])}")
+    if summary["gas"]:
+        parts.append(f"燃气 {len(summary['gas'])}")
+    if summary["leak"]:
+        parts.append(f"水浸 {len(summary['leak'])}")
+    return "、".join(parts)
+
+
+def detect_hazard_binding_conflicts(ha_config: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """检测同一实体被绑定到多个危险传感器类别的配置冲突。"""
+    summary = collect_hazard_binding_summary(ha_config)
+    kind_by_entity: dict[str, list[str]] = {}
+    for kind in ("smoke", "gas", "leak"):
+        for entity_id in summary[kind]:
+            kind_by_entity.setdefault(entity_id, []).append(kind)
+    return [
+        {"entityId": entity_id, "kinds": kinds}
+        for entity_id, kinds in kind_by_entity.items()
+        if len(kinds) > 1
+    ]
+
+
+def collect_hazard_watched_entity_ids(ha_config: dict[str, Any] | None) -> list[str]:
+    """收集安防页需实时订阅的 HA 实体 ID（传感器 + 关阀 + 排风，去重）。"""
+    ha = ha_config or {}
+    ids: list[str] = []
+    seen: set[str] = set()
+
+    def _add(value: str) -> None:
+        if value and value not in seen:
+            seen.add(value)
+            ids.append(value)
+
+    summary = collect_hazard_binding_summary(ha)
+    for key in ("smoke", "gas", "leak"):
+        for entity_id in summary[key]:
+            _add(entity_id)
+    _add(str(ha.get("hazardGasValveEntityId") or "").strip())
+    _add(str(ha.get("hazardWaterValveEntityId") or "").strip())
+    for fan in _SPLIT_RE.split(str(ha.get("hazardExhaustFanEntityIds") or "")):
+        _add(fan.strip())
+    return ids
+
+
+def summarize_hazard_action_failures(results: list[dict[str, Any]] | None) -> list[str]:
+    """汇总联动动作执行结果，返回失败项的人类可读描述列表。"""
+    out: list[str] = []
+    for item in results or []:
+        if not isinstance(item, dict) or item.get("ok"):
+            continue
+        action = "关阀" if item.get("action") == "close_valve" else "排风"
+        out.append(f"{item.get('target')}({action})")
+    return out
+
+
+__all__ = [
+    "HAZARD_BINDING_FIELDS",
+    "HazardSensorKind",
+    "build_hazard_binding_map",
+    "collect_hazard_binding_summary",
+    "collect_hazard_watched_entity_ids",
+    "detect_hazard_binding_conflicts",
+    "format_hazard_binding_summary_text",
+    "format_security_alarm_message",
+    "has_any_hazard_sensor_binding",
+    "parse_hazard_entity_id_list",
+    "summarize_hazard_action_failures",
+]
+
+# ======================================================================
+# bindings_gaps.py
+# ======================================================================
+
+"""首装绑定缺口检测与子域归类（对齐 ``@homeos/shared/setup/bindings-gaps.util``）。
+
+汇总各类绑定缺口项（天气 / 摄像头 / 门铃 / 危险传感器 / 燃气与漏水关阀 / 环境房间 /
+紧急场景 / 能源账户等），并提供缺口 id → 子域归类与子域过滤。
+"""
+
+
+
+
+
+def resolve_binding_gap_section(gap_id: str) -> str:
+    """按缺口 id 解析归属子域（不改检测语义，仅供展示过滤）。"""
+    gid = str(gap_id or "").strip()
+    if gid == "weather":
+        return "weather"
+    if gid == "cameras":
+        return "cameras"
+    if gid == "env" or gid.startswith("energy-"):
+        return "external"
+    if gid in ("doorbell", "hazard") or gid.startswith("hazard-"):
+        return "security"
+    return "external"
+
+
+def has_camera_binding(cameras: Any) -> bool:
+    """判断安防摄像头绑定是否至少有一路有效。
+
+    ``securityCameras`` 的项为 ``{entityId, go2rtcUrl?}``：只填 go2rtc 局域网地址也算已绑定。
+    """
+    if not isinstance(cameras, list):
+        return False
+    for cam in cameras:
+        if isinstance(cam, dict):
+            if str(cam.get("entityId") or "").strip() or str(cam.get("go2rtcUrl") or "").strip():
+                return True
+    return False
+
+
+def filter_binding_gaps_by_section(
+    gaps: list[dict[str, Any]], section: str
+) -> list[dict[str, Any]]:
+    """过滤某子域缺口；section=overview 返回全量。"""
+    if section == "overview":
+        return list(gaps)
+    return [gap for gap in gaps if resolve_binding_gap_section(gap["id"]) == section]
+
+
+def _append_weather_and_energy_gaps(
+    gaps: list[dict[str, Any]],
+    *,
+    pick,
+    input_config: dict[str, Any],
+    stats: dict[str, Any],
+) -> None:
+    """天气实体与能源账户缺口。"""
+    if not pick("weatherEntityId"):
+        gaps.append(
+            {
+                "id": "weather",
+                "label": "天气实体",
+                "route": "/settings?tab=bindings&section=weather",
+                "severity": "warn",
+            }
+        )
+
+    format_energy_label = input_config.get("formatEnergyLabel") or format_account_binding_label
+    check_energy = input_config.get("hasEnergyConfig") or (
+        lambda category: has_energy_config(category, stats)
+    )
+    categories = input_config.get("requiredAccountCategories")
+    if not isinstance(categories, list):
+        categories = collect_required_account_binding_categories(
+            input_config.get("dashboardFooterItems")
+        )
+    for category in categories:
+        if not check_energy(category):
+            gaps.append(
+                {
+                    "id": f"energy-{category}",
+                    "label": f"{format_energy_label(category)}账户",
+                    "route": resolve_account_binding_settings_route(category),
+                    "severity": "info",
+                }
+            )
+
+
+def _append_camera_doorbell_gaps(
+    gaps: list[dict[str, Any]], *, ha_config: dict[str, Any], pick
+) -> None:
+    """摄像头与门铃缺口。"""
+    cameras = ha_config.get("securityCameras")
+    if not has_camera_binding(cameras) and not pick("securityCamera"):
+        gaps.append(
+            {
+                "id": "cameras",
+                "label": "安防摄像头",
+                "route": "/settings?tab=bindings&section=cameras",
+                "severity": "info",
+            }
+        )
+
+    doorbells = ha_config.get("doorbells")
+    has_doorbell = isinstance(doorbells, list) and any(
+        str((doorbell or {}).get("triggerEntityId") or "").strip()
+        for doorbell in doorbells
+        if isinstance(doorbell, dict)
+    )
+    if not has_doorbell:
+        gaps.append(
+            {
+                "id": "doorbell",
+                "label": "门铃触发实体",
+                "route": "/settings?tab=bindings&section=security",
+                "severity": "warn",
+            }
+        )
+
+
+def _append_hazard_gaps(
+    gaps: list[dict[str, Any]], *, ha_config: dict[str, Any], pick
+) -> None:
+    """危险传感器、关阀、冲突与紧急场景缺口。"""
+    if not has_any_hazard_sensor_binding(ha_config):
+        gaps.append(
+            {
+                "id": "hazard",
+                "label": "危险传感器（烟/气/水浸）",
+                "route": "/settings?tab=bindings&section=security",
+                "severity": "warn",
+            }
+        )
+
+    has_smoke_or_gas = bool(
+        parse_hazard_entity_id_list(ha_config, "hazardSmokeEntityIds")
+        or parse_hazard_entity_id_list(ha_config, "hazardGasEntityIds")
+    )
+    has_leak = bool(parse_hazard_entity_id_list(ha_config, "hazardLeakEntityIds"))
+    if has_smoke_or_gas and not pick("hazardGasValveEntityId"):
+        gaps.append(
+            {
+                "id": "hazard-gas-valve",
+                "label": "燃气紧急关阀实体",
+                "route": "/settings?tab=bindings&section=security",
+                "severity": "info",
+            }
+        )
+    if has_leak and not pick("hazardWaterValveEntityId"):
+        gaps.append(
+            {
+                "id": "hazard-water-valve",
+                "label": "漏水紧急关阀实体",
+                "route": "/settings?tab=bindings&section=security",
+                "severity": "info",
+            }
+        )
+
+    if detect_hazard_binding_conflicts(ha_config):
+        gaps.append(
+            {
+                "id": "hazard-conflict",
+                "label": "危险传感器绑定冲突",
+                "route": "/settings?tab=bindings&section=security",
+                "severity": "warn",
+            }
+        )
+
+
+def _append_env_sensor_gaps(
+    gaps: list[dict[str, Any]], *, input_config: dict[str, Any]
+) -> None:
+    """环境传感器房间缺口。"""
+    env_sensor_map_raw = input_config.get("envSensorMap")
+    env_map: dict[str, Any] = env_sensor_map_raw if isinstance(env_sensor_map_raw, dict) else {}
+    env_rooms = 0
+    for room_entry in env_map.values():
+        if not isinstance(room_entry, dict) or room_entry.get("_hidden"):
+            continue
+        if str(room_entry.get("temperature") or "").strip() or str(
+            room_entry.get("humidity") or ""
+        ).strip():
+            env_rooms += 1
+    if env_rooms < 1:
+        gaps.append(
+            {
+                "id": "env",
+                "label": "环境传感器房间",
+                "route": "/settings?tab=env-health",
+                "severity": "info",
+            }
+        )
+
+
+def _append_hazard_scene_gap(
+    gaps: list[dict[str, Any]], *, ha_config: dict[str, Any], pick
+) -> None:
+    if not pick("hazardEmergencySceneId") and has_any_hazard_sensor_binding(ha_config):
+        gaps.append(
+            {
+                "id": "hazard-scene",
+                "label": "紧急场景 ID",
+                "route": "/settings?tab=bindings&section=security",
+                "severity": "info",
+            }
+        )
+
+
+def collect_binding_gaps(input_data: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """检测当前配置下的各类首装绑定缺口。"""
+    input_config = input_data or {}
+    gaps: list[dict[str, Any]] = []
+    # 一律「先绑定再收窄」：写成 `x.get(K) if isinstance(x.get(K), dict) else {}` 时，静态分析
+    # 给出的是 `Any | dict | None`，于是下面每个把 ha_config / stats 传下去的调用都被判成
+    # 类型不匹配（6 条噪声），而 `x.get(K)` 还要读两遍。
+    ha_config_raw = input_config.get("haConfig")
+    ha_config: dict[str, Any] = ha_config_raw if isinstance(ha_config_raw, dict) else {}
+    stats_raw = input_config.get("statsSensors")
+    stats: dict[str, Any] = stats_raw if isinstance(stats_raw, dict) else {}
+
+    def pick(key: str) -> str:
+        return str(ha_config.get(key) or "").strip()
+
+    _append_weather_and_energy_gaps(gaps, pick=pick, input_config=input_config, stats=stats)
+    _append_camera_doorbell_gaps(gaps, ha_config=ha_config, pick=pick)
+    _append_hazard_gaps(gaps, ha_config=ha_config, pick=pick)
+    _append_env_sensor_gaps(gaps, input_config=input_config)
+    _append_hazard_scene_gap(gaps, ha_config=ha_config, pick=pick)
+
+    return gaps
+
+
+__all__ = [
+    "collect_binding_gaps",
+    "filter_binding_gaps_by_section",
+    "resolve_binding_gap_section",
+]
+
+# ======================================================================
+# wizard.py
+# ======================================================================
+
 """首装向导服务（对齐 ``modules/system/setup/wizard.service.ts``）。
 
 - ``get_status``：各步骤完成度（connection / security / energy / environment / dashboard / complete）
@@ -8,18 +567,15 @@
 - ``get_binding_gaps`` / ``get_config_health_score``：集成绑定缺口与配置健康评分
 """
 
-from __future__ import annotations
 
 import asyncio
 import logging
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import Any
 
 from sqlalchemy import func, select
 
-from .bindings_gaps import collect_binding_gaps
 from ..client_power.energy_meter import (
     describe_energy_entity,
     describe_meter_scope,

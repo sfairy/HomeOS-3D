@@ -17,7 +17,6 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
-from .allow_cache import cached_allow
 from .crypto import LeaseVerifier, LicenseCryptoError, LicenseTransportCipher, SecretCipher, parse_timestamp
 from .endpoints import LICENSE_RETRY_SECONDS, LicenseEndpoint, LicenseEndpointPool
 from .features import (
@@ -28,21 +27,23 @@ from .features import (
     expand,
     granted,
 )
-from .hardware import hardware_instance_id
-from .heartbeat import heartbeat_seconds, min_heartbeat_seconds
-from .process_lock import LicenseProcessLock
-from .status_view import (
+from .lifecycle import (
     TERMINAL_STATES as TERMINAL_STATES_VIEW,
 )
-from .status_view import (
+from .lifecycle import (
     aware,
+    cached_allow,
     decide_effective_status,
     downgrade_if_unverified,
+    hardware_instance_id,
+    heartbeat_seconds,
     lease_features_and_products,
     mask_email,
+    min_heartbeat_seconds,
     signed_timestamp,
+    verify_license_trust_anchors,
 )
-from .trust import verify_license_trust_anchors
+from .process_lock import LicenseProcessLock
 from ...config import Settings
 from ...platform.core.db.database import Database
 from ...platform.core.db.models import LicenseState
@@ -1546,7 +1547,7 @@ class LicenseService:
 
     def expired_grace_active(self) -> bool:
         """租约**刚过期**但仍在宽限窗口内（判定见 :mod:`.grace`；关闭开关时恒为 False）。"""
-        from .grace import evaluate
+        from .lifecycle import evaluate
 
         return evaluate(self)
 
