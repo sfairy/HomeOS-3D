@@ -1,6 +1,6 @@
 import { CARD_TEXT_SIZE_PX } from '@app/bridge/presets'
 import { formatEntityNumber } from '@app/shared/util/ha-number'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 
 export function updateCarCard(containerElement: any, carConfig: any, carOptions: any) {
   let cardElement = containerElement.querySelector('.i3d-car-card')

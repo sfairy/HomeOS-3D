@@ -1,7 +1,7 @@
 import { normalizeCssColor } from './registry-shared'
 import { doorWindowPerspectiveMatrix } from '../controls/door-window-runtime'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createDoorWindowSensorView(
   sensorComponent: any,
   doorWindowProperties: any,

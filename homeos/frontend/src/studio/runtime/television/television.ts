@@ -1,4 +1,4 @@
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { mediaDeviceProfile } from '@app/bridge/presets'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { isWarmSceneStyle } from '@app/shared/scene-styles'

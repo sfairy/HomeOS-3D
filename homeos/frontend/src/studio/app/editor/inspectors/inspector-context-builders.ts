@@ -29,7 +29,7 @@ import {
 } from '../editor'
 import { renderEntityOptionButtons } from '../home/entity'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export interface InspectorContextsDeps {
   editorCtx: EditorContext
   bindingRepair?: any

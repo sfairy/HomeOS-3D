@@ -16,7 +16,7 @@ import {
   ORBIT_MAX_ZOOM,
   ORBIT_MIN_ZOOM,
   orthoFrustumBounds,
-} from '../scene-parts/studio-camera-constraints'
+} from '../scene/studio-camera-constraints'
 import { OrbitControls as OrbitControls2 } from '/static/vendor/three/0.187.0/OrbitControls.js'
 import { createStudioOrbitControls } from '../orbit-controls'
 import { normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2 } from '../export/export-presets'

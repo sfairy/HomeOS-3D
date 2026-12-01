@@ -1,4 +1,4 @@
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { formatHANumber } from '@app/shared/util/ha-number'
 import { createPurifierExtras } from '../climate/climate'
 import { createStageDeviceVisual } from '../core/stage-device-visual'

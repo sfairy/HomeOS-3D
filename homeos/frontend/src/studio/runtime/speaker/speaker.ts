@@ -1,5 +1,5 @@
 import { televisionTime, televisionState } from '../television/television'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { syncHtmlRangeProgress } from '@app/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createPopupFeedback } from '@app/shared/util/popup-feedback'

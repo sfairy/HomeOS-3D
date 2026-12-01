@@ -3,7 +3,7 @@ import {
   findComponentLocation as findComponentLocation2,
 } from './component-tree'
 import { sha256 } from '@app/bridge/scene/render-cache'
-import { randomUuid } from '../shared/util/random-id'
+import { randomUUID } from '@/kernel/core/random-uuid'
 import { clampNumber } from '../shared/util/number'
 
 /**
@@ -825,7 +825,7 @@ export function clone(sourceValue: any) {
   return structuredClone(sourceValue)
 }
 export function newId(idPrefix: any) {
-  return idPrefix + '-' + randomUuid()
+  return idPrefix + '-' + randomUUID()
 }
 export function slugify(sourceText: any) {
   return (
@@ -834,7 +834,7 @@ export function slugify(sourceText: any) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
-      .slice(0, 72) || 'page-' + randomUuid().slice(0, 8)
+      .slice(0, 72) || 'page-' + randomUUID().slice(0, 8)
   )
 }
 export function normalizedHexColor(colorInput: any) {

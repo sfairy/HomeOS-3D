@@ -5,7 +5,7 @@ import { type ListDragRowSession } from '../app-types'
 import { generateId, composeKey, composeItemKey } from '../ui/studio-app-helpers'
 import { isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { normalizeLightPropertyValue, formatLightPropertyValue } from './studio-app-light-data'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 
 export function getLightGroups(runtime: StudioAppRuntime) {
   const lightGroups = runtime.appCtx.studioState.lightGroups || (runtime.appCtx.studioState.lightGroups = [])

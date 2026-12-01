@@ -12,7 +12,7 @@ import { buildMaterialSignature, collectSharedMeshRecords } from '../items/batch
 import {
   addArchitectureMesh as addArchitectureMeshCore,
   addWindowFrames as addWindowFramesCore,
-} from '../scene-parts/studio-box-mesh'
+} from '../scene/studio-box-mesh'
 import { buildItemModel as buildItemModelCore } from '../items/studio-item-model'
 import { drawDoor as drawDoorCore, drawCourtyardArea as drawCourtyardAreaCore } from '../plan/item-drawing'
 import {
@@ -22,7 +22,7 @@ import {
   createWallTopMaterial as createWallTopMaterialCore,
   expandPolygonOutward as expandPolygonOutwardCore,
   buildInteriorScene as buildInteriorSceneCore,
-} from '../scene-parts/walls'
+} from '../scene/walls'
 import { wallUnionFallbackCount } from '../plan/wall-segments'
 import { finite as finite2, isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
 import { mergeStaticItemMeshesCore } from '../items/batch/static-item-meshes'
@@ -51,8 +51,8 @@ import {
 import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from '../loaders/studio-external-models'
 import { normalizePillarShape as normalizePillarShape2 } from '../items/studio-item-posture'
 import { STORAGE_SECTION_TYPES, storageSectionModelType } from '../items/studio-storage-sections'
-import { normalizeMaterialSurfaceOverrides } from '../scene-parts/payload/studio-scene-payload'
-import { normalizeStudioDocument } from '../scene-parts/payload/studio-document-payload'
+import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
+import { normalizeStudioDocument } from '../scene/payload/studio-document-payload'
 import { validGeometryLoops as validGeometryLoops2 } from '../cache/geometry-persistent-cache'
 import { floorOpeningPolygon as floorOpeningPolygon2 } from '../plan/floor-finish'
 import { mergeWallBands as mergeWallBands2 } from '../materials/studio-wall'

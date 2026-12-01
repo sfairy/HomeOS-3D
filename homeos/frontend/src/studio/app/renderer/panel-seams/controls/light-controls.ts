@@ -24,7 +24,7 @@ import {
 } from '@app/shared/device'
 import type { PanelRenderer } from '../../panel-renderer'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createLightDetailsControls(
   this: PanelRenderer,
   lightEntityId: any,

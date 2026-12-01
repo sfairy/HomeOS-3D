@@ -6,7 +6,7 @@ import { entityMetadataIsAvailable as entityMetadataIsAvailable2 } from '@app/sh
 import { shellOpenMediaPlayer } from '@/studio/platform/shell-chrome'
 import type { PanelRenderer } from '../../panel-renderer'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function popupComponentForEntity(self: PanelRenderer, popupEntityId: any, popupLabel = '') {
   let resolvedEntityId = String(popupEntityId || ''),
     entityDomain = resolvedEntityId.split('.')[0]

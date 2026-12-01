@@ -6,7 +6,7 @@ import {
   roundTableTypeSet,
   tvMountStyleSet,
 } from '../items/item-catalog'
-import { doorTypeCatalog, normalizePlanLabelColor } from '../scene-parts/payload/studio-scene-payload'
+import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/studio-scene-payload'
 import { type StudioAppContext } from '../app-context'
 import { refreshPlacedItemsPanel } from './wiring'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'

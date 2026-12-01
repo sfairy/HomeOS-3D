@@ -1,4 +1,4 @@
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import type { PopupPlacement, PopupPlacementSettings } from '@app/bridge/presets'
 import { popupPlacement } from '@app/bridge/presets'
 import { cameraPopupLayout } from '@app/bridge/presets'

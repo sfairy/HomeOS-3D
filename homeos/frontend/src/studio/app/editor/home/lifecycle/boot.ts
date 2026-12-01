@@ -92,7 +92,7 @@ import { floorplanAutoDiagramExportResolution as floorplanAutoDiagramExportResol
 import { createLegacyScope } from '@/studio/platform/legacy-scope';
 import { navigateInShell } from '@/studio/platform/shell-navigation';
 import { schedulePoll } from '@/kernel/core/poll-scheduler'
-import { patchEditorFacadeState, registerEditorCommandHandler, resetEditorFacade } from '@/studio/engine/editor-facade'
+import { patchEditorFacadeState, registerEditorCommandHandler, resetEditorFacade } from '@/studio/engine/facades'
 import { setupEventLogWallInspector } from "../../home-event-log-wall";
 import { setupPanelFrameInspector } from "../../home-panel-frame";
 

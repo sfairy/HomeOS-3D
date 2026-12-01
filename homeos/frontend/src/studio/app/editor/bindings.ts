@@ -4,13 +4,13 @@ import {
   componentActionIsSupported as componentActionIsSupported2,
 } from '../shared/action-rules'
 import { clone as clone2, clampNumber as clampNumber2 } from './editor'
-import { clampCameraFocalLength } from '../../authoring/scene-parts/studio-camera-constraints'
+import { clampCameraFocalLength } from '../../authoring/scene/studio-camera-constraints'
 import { findComponent as findComponent2 } from './component-tree'
 import {
   manualRelatedEntityConfig as manualRelatedEntityConfig2,
   relatedPopupContext as relatedPopupContext2,
 } from '../shared/related-entities'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 
 // 从 studio/app/editor/home.ts 迁出（P4 studio 拆分，语句级切片）。
 // 日期/时间检视面板提交按钮的批量注册（.component-action-controls）

@@ -9,7 +9,7 @@ import {
 import { formatEntityState, isCoverComponentActive, resolveEntityIcon } from './cover-climate-state'
 import { componentContentUnitsPx } from './registry-shared'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export const buttonComponentRenderers = {
   render(buttonComponent: any, buttonRenderEnvironment: any) {
     const buttonProperties = buttonComponent.properties || {},

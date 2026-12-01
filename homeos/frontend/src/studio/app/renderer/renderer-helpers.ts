@@ -1,7 +1,7 @@
-import { randomUuid } from '../shared/util/random-id'
+import { randomUUID } from '@/kernel/core/random-uuid'
 import { componentActionIsSupported } from '../shared/action-rules'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export const maxRuntimeEntitySubscriptions = 1000,
   defaultTargetOccupancy = 0.76,
   compactTargetOccupancy = 0.7
@@ -87,7 +87,7 @@ export function runtimeDialogViewport({
   }
 }
 export function assignComponentIdentifiers(componentNodeRecord: any) {
-  componentNodeRecord.id = 'component-' + randomUuid()
+  componentNodeRecord.id = 'component-' + randomUUID()
   for (const childNodeRecord of componentNodeRecord.children || []) assignComponentIdentifiers(childNodeRecord)
   return componentNodeRecord
 }

@@ -24,7 +24,7 @@ import { syncWeatherInspector as syncWeatherInspectorExternal } from './home/wea
 import { renderEntityOptionButtons } from '../home/entity'
 import { positionFloatingMenu } from '../../shared/util/editor-floating-layout'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export interface PopupInspectorsDeps {
   editorCtx: EditorContext
   assetDisplayName: any

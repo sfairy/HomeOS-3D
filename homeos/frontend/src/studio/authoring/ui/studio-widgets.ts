@@ -1,6 +1,6 @@
 import { editNumberText, numberEditValue, rememberNumberValue, steppedNumber } from '../edit-metrics'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 /** 浮动菜单与视口边缘 / 触发器之间留的间距。 */
 const FLOATING_MENU_EDGE = 8
 const FLOATING_MENU_GAP = 4

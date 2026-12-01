@@ -1,7 +1,7 @@
 import { LIGHT_RANGE_COPY } from './light-range-text'
 import { mountInteraction3d } from '../core/runtime'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@app/bridge/bridge'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { runtimeStyleHref } from '@app/shared/util/asset-revision'
 export async function openInteraction3dRangeEditor({
   component: component,

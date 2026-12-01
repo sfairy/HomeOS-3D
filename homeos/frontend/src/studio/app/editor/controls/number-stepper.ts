@@ -8,7 +8,7 @@
 
 import { clampNumber as clampNumber2 } from '../editor'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 function stepNumberInput(changedPagePathElement: any, stepDelta: any) {
   if (!changedPagePathElement || !changedPagePathElement.isConnected) return false
   if (changedPagePathElement.disabled || changedPagePathElement.readOnly) return false

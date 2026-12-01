@@ -14,7 +14,7 @@ import {
 } from './sensor-views'
 import { componentContentUnitsPx } from './registry-shared'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('presence-sensor', {
     render(sensorViewComponent: any, sensorViewRenderEnvironment: any) {

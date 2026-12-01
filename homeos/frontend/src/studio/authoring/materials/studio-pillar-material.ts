@@ -1,5 +1,5 @@
 import { materialStylePresetRoleColorFor } from './studio-material'
-import { defaultViewSettings } from '../scene-parts/payload/studio-view-settings'
+import { defaultViewSettings } from '../scene/payload/studio-view-settings'
 import { WALL_SURFACE_FINISH, wallEmissiveIntensity, wallFilmOpacity } from './studio-wall'
 
 interface PillarMaterialSpec {

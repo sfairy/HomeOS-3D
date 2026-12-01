@@ -1,7 +1,7 @@
 import { mountInteraction3d } from '../core/runtime'
-import { randomUuid } from '@app/shared/util/random-id'
-import { domElement } from '@app/shared/util/dom-factory'
-import { createSvgElement as createSvgNode } from '@app/shared/util/svg-factory'
+import { randomUUID } from '@/kernel/core/random-uuid'
+import { domElement } from '@app/shared/util/dom'
+import { createSvgElement as createSvgNode } from '@app/shared/util/dom'
 import { interaction3dPreviewSize, observeInteraction3dPreview } from '@app/bridge/presets'
 
 export const DESIGNS = {
@@ -797,7 +797,7 @@ export async function openPresenceEditor({
       )
     const addSensorButton = createActionButton('＋ 添加人在传感器', () => {
       ;(selectedSensor = {
-        id: randomUuid(),
+        id: randomUUID(),
         label: '',
         entityId: '',
         floorId:

@@ -1,8 +1,8 @@
 import { normalizeFlowLine as normalizeFlowLine2, flowClamp as flowClamp2 } from '../../shared/flow-line-model'
 import { inspectorComponentMetrics as inspectorComponentMetrics2 } from './basic'
 import { openFlowLinePathEditor as openFlowLinePathEditor2 } from '../../renderer/flow-line-editor'
-import type { DomControl } from '@app/shared/util/dom-control'
-import { domElement } from '@app/shared/util/dom-factory'
+import type { DomControl } from '@app/shared/util/dom'
+import { domElement } from '@app/shared/util/dom'
 const inspectorStateByHost = new WeakMap(),
   numericRangeByProperty = {
     width: [1, 40, 1],

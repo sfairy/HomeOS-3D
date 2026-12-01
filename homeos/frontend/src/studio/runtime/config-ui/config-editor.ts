@@ -17,7 +17,7 @@ import {
   genericDeviceProfile as genericDeviceProfile2,
   isGenericDeviceKind as isGenericDeviceKind2,
 } from '../device/device'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { ENVIRONMENT_CATEGORY_LABELS } from './config-editor/rendering/picker-row'
 import { modelChoiceLabel } from '@app/shared/model-remarks'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@app/bridge/presets'

@@ -13,7 +13,7 @@ import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { clampNumberWithFallback, normalizeCssColor } from './registry-shared'
 import { componentContentUnitsPx } from './registry-shared'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 type ComponentControllerHooks = {
   pushEvent?: (...eventArgs: any[]) => any
 }

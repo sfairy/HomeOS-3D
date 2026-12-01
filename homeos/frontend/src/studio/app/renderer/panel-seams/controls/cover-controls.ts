@@ -12,7 +12,7 @@ import {
 } from '../../controls/cover-runtime'
 import { applyRangeProgressCss as applyRangeProgressCss2 } from '../../../shared/util/range-progress'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createCoverDetailsControls(
   this: PanelRenderer,
   coverDetailsEntityId: any,

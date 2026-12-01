@@ -10,7 +10,7 @@
  * 约束与后端 `domains/studio3d/windows.py` 一一对应，两边都校验，谁先拒绝都不算错。
  */
 
-import { randomUuid } from '@app/shared/util/random-id'
+import { randomUUID } from '@/kernel/core/random-uuid'
 
 /** 支持的窗扇类型；`fixed` 是固定扇。 */
 export const WINDOW_KINDS = Object.freeze(['fixed', 'casement', 'top-hung', 'bottom-hung', 'sliding'] as const)
@@ -124,7 +124,7 @@ interface WindowSegment {
 /** 一次「删除窗扇」的可撤销快照。 */
 const clone = <T>(value: T): T => structuredClone(value)
 
-const id = () => 'sash-' + randomUuid()
+const id = () => 'sash-' + randomUUID()
 
 const isRecord = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object'
 

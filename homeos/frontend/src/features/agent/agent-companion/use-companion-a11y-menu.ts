@@ -5,11 +5,11 @@
  * 抽成 composable：`AgentCompanion.vue` 已经很大。
  */
 import { computed, nextTick, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import { onCompanionMenuKeydown, onCompanionTriggerKeydown, type CompanionA11yKeyDeps } from './companion-a11y-keydown'
-import { COMPANION_A11Y_MENU_ITEMS, type CompanionA11yAction } from './companion-a11y-shared'
+import { onCompanionMenuKeydown, onCompanionTriggerKeydown, type CompanionA11yKeyDeps } from './companion-a11y'
+import { COMPANION_A11Y_MENU_ITEMS, type CompanionA11yAction } from './companion-a11y'
 
-export type { CompanionA11yAction } from './companion-a11y-shared'
-export { COMPANION_A11Y_MENU_ITEMS } from './companion-a11y-shared'
+export type { CompanionA11yAction } from './companion-a11y'
+export { COMPANION_A11Y_MENU_ITEMS } from './companion-a11y'
 
 interface CompanionA11yMenuOptions {
   /** 触发器：Esc 关闭菜单后回焦 */

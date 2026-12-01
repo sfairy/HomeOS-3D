@@ -1,6 +1,6 @@
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { type DomControl } from '@app/shared/util/dom-control'
-import { domElement } from '@app/shared/util/dom-factory'
+import { type DomControl } from '@app/shared/util/dom'
+import { domElement } from '@app/shared/util/dom'
 
 async function apiFetch(path: any, options: { body?: any; headers?: Record<string, string> } = {}) {
   const response = await fetch('/api/v1' + path, {

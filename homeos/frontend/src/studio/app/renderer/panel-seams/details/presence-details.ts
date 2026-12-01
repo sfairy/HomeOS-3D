@@ -1,7 +1,7 @@
 import { showRuntimeDialog } from '../popups/runtime-dialogs'
 import type { PanelRenderer } from '../../panel-renderer'
 import { componentDialogTitle } from '../../renderer-helpers'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import {
   formatPresenceDuration as formatPresenceDuration2,
   presenceHistoryBuckets as presenceHistoryBuckets2,

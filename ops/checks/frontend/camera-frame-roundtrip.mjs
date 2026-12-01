@@ -37,7 +37,7 @@ const {
   clampCameraZoom,
   clampFrameSize,
   orthoFrustumBounds,
-} = await import(path.join(SRC, 'authoring/scene-parts/studio-camera-constraints.ts'))
+} = await import(path.join(SRC, 'authoring/scene/studio-camera-constraints.ts'))
 const { normalizeCameraSettings, normalizeFixedCameraView } = await import(
   path.join(SRC, 'authoring/loaders/studio-normalization.ts')
 )

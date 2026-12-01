@@ -203,7 +203,7 @@ export function sanitizeRegionOverrides(rawOverrides: any) {
  * `contact-shadow-controller.ts` 共用同一份（两处各写一遍时对 `visible` 的判定
  * 口径曾不一致）。这里保留同名再导出，调用点不必改。
  */
-import { findAncestorField, isVisibleWithin } from './three-helpers'
+import { findAncestorField, isVisibleWithin } from './scene-graph'
 
 export { findAncestorField, isVisibleWithin }
 /**

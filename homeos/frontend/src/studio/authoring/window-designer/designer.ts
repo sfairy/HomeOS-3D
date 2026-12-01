@@ -45,7 +45,7 @@ import { WindowPreview, createPreviewMotion } from './preview'
 import { drawWindowCanvas } from './designer-canvas'
 import { openWindowTutorial } from './tutorial'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 /** 窗型名称（检查器 / 窗格列表 / 提示文案共用）。 */
 const WINDOW_KIND_LABELS: Record<string, string> = {
   fixed: '固定玻璃',

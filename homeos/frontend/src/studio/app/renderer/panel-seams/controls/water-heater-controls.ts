@@ -16,7 +16,7 @@ import {
 } from '../../controls/cover-runtime'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createWaterHeaterExtensionControls(
   this: PanelRenderer,
   primaryEntityId: any,

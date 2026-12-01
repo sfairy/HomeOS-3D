@@ -1,4 +1,4 @@
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { configurationProgress, type ConfigurationProgress } from './configuration-progress'
 import { configurationSummary } from './configuration-picker'
 import { kindConfigurationProgress, type PickerEditorHost } from './config-editor/rendering/picker-row'

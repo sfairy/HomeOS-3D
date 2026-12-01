@@ -15,7 +15,7 @@ import {
 } from '../shared/popup-layout'
 import { syncedLineChartProperties as syncedLineChartProperties2 } from '../renderer/panel-renderer'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export interface CustomPopupEditorContext {
   activeProject: any
   currentPage: any

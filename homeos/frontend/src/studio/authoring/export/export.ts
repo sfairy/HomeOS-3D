@@ -4,7 +4,7 @@
  */
 
 import { type StudioAppRuntime } from '../app-runtime/runtime'
-import { clampCameraFocalLength, clampCameraZoom } from '../scene-parts/studio-camera-constraints'
+import { clampCameraFocalLength, clampCameraZoom } from '../scene/studio-camera-constraints'
 import {
   courtyardSurfaceRise as courtyardSurfaceRise2,
   sceneModelOrigin as sceneModelOrigin2,

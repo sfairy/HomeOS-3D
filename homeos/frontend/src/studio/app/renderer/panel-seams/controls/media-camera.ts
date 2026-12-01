@@ -9,7 +9,7 @@ import { mountCameraMedia as mountCameraMedia2 } from '@app/renderer/registry/ca
 import { popupPlacement as popupPlacement2 } from '../../../bridge/presets'
 import type { PanelRenderer } from '../../panel-renderer'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { createCameraAudio, mountCameraAudioButton, type CameraAudioHandle } from '@app/shared/camera'
 export async function browseMedia(
   _self: PanelRenderer,

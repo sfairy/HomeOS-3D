@@ -33,7 +33,7 @@ import { createSpriteCache } from './weather/sprites'
 import { createStarRenderer } from './weather/stars'
 import { createThunderRenderer } from './weather/thunder'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 /** 设备像素比上限与「画布总像素」预算。 */
 const MAX_DEVICE_PIXEL_RATIO = 1.5
 /**

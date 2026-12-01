@@ -1,8 +1,23 @@
 /**
- * 悬浮伴侣键盘菜单的按键处理（从 useCompanionA11yMenu 拆出，压长度棘轮）。
+ * 悬浮伴侣键盘菜单：菜单条目 + 按键处理。
+ *
+ * 条目与处理函数放在一起：两者都是「键盘菜单」的组成部分，拆成两个文件时
+ * 调用方要同时记住 `companion-a11y` 与 `companion-a11y`
+ * 两个名字，而后者只是个 12 行的纯数据文件（`-shared` 读不出任何职责）。
+ * 依赖方向保持不变：`use-companion-a11y-menu → 本文件 → vue`，无边。
  */
 import { nextTick } from 'vue'
-import { COMPANION_A11Y_MENU_ITEMS, type CompanionA11yAction } from './companion-a11y-shared'
+
+export type CompanionA11yAction = 'tips' | 'voice' | 'chat'
+
+export const COMPANION_A11Y_MENU_ITEMS: ReadonlyArray<{
+  id: CompanionA11yAction
+  label: string
+}> = [
+  { id: 'tips', label: '灵感指令' },
+  { id: 'voice', label: '语音输入' },
+  { id: 'chat', label: '打开对话' },
+]
 
 export interface CompanionA11yKeyDeps {
   menuOpen: { value: boolean }

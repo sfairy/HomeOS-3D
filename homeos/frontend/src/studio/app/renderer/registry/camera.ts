@@ -3,7 +3,7 @@ import { resolveStatePayload } from './registry-shared'
 import { appendCameraFrame, cameraRadiusRatio, mountCameraMedia, mountCameraSnapshot } from './camera-media'
 import { cameraSourceConfigured } from '@/studio/platform/camera-binding-source'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('camera', {
     render(cameraComponent: any, cameraRenderEnvironment: any) {

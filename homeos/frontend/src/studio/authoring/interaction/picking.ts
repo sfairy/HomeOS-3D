@@ -16,7 +16,7 @@ import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { classifyLightingScope } from '../ui/lighting'
-import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene-parts/studio-preview-scope'
+import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/studio-preview-scope'
 
 /**
  * 3D 视口内的拾取（`pickEditorItems` 的对应实现）。

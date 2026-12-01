@@ -15,12 +15,12 @@ import {
   materialStyleOptionsSignature,
   materialStylePresetSwatchColors,
 } from './studio-material'
-import { normalizeMaterialSurfaceOverrides } from '../scene-parts/payload/studio-scene-payload'
+import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
 import { doorMaterialPartRolesForType, materialRoleLabel } from './studio-model-material-roles'
 import { materialSlotGroupOf } from './studio-material'
 import { materialSlabLabel } from '../ui/studio-app-helpers'
 import { materialSlotGroupView } from '../ui/asset-library'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../../app/shared/util/range-progress'
 
 /** 把当前物件的出图结果存成一档个人预设（同名同组覆盖）。 */

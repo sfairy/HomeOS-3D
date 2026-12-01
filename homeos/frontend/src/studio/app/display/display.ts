@@ -1,6 +1,6 @@
 import { PanelRenderer } from '../renderer/panel-renderer'
 import { componentFamiliesForDocument, ensureRegistryComponents } from '../renderer/registry/index'
-import type { DomControl } from '@app/shared/util/dom-control'
+import type { DomControl } from '@app/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
 import {

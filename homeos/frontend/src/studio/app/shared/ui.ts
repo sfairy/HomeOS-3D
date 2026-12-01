@@ -1,5 +1,5 @@
 import { shellConfirm } from '@/studio/platform/shell-chrome'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 
 /**
  * 站内统一确认框（薄封装）。

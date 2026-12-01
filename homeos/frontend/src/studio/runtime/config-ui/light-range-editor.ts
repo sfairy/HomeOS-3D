@@ -1,6 +1,6 @@
 import { clampNumber } from '../../app/shared/util/number'
 import { syncHtmlRangeProgress } from '../../app/shared/util/range-progress'
-import { createSvgElement as createSvgNode } from '../../app/shared/util/svg-factory'
+import { createSvgElement as createSvgNode } from '../../app/shared/util/dom'
 
 const coercedFiniteNumberOr = (inputValue: any, fallback = 0) =>
     Number.isFinite(Number(inputValue)) ? Number(inputValue) : fallback,

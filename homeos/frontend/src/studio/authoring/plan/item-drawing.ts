@@ -41,7 +41,7 @@ import {
   drawStripLightPlanGlyph as drawStripLightPlanGlyph2,
   type PlanSuspendStyleDeps,
 } from './item-overlays'
-import { planLabelThemeColors } from '../scene-parts/payload/studio-scene-payload'
+import { planLabelThemeColors } from '../scene/payload/studio-scene-payload'
 import { dashboardCanvasFont } from '../../app/shared/dashboard-fonts'
 
 /**

@@ -8,7 +8,7 @@
 
 import { componentLabel as componentLabel2 } from '../editor'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createNavigationStyleApplyOption({
   value: optionValue,
   label: optionLabel,

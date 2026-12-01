@@ -4,11 +4,7 @@ import {
   spotShadowTextureUnitLimit as spotShadowTextureUnitLimit2,
 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import {
-  maxTextureUnitLimit,
-  shadowTextureUnits,
-  reservedTextureUnits,
-} from '../scene-parts/payload/studio-scene-payload'
+import { maxTextureUnitLimit, shadowTextureUnits, reservedTextureUnits } from '../scene/payload/studio-scene-payload'
 import {
   trimSharedGeometryCache as trimSharedGeometryCache2,
   trimSharedMaterialCache as trimSharedMaterialCache2,

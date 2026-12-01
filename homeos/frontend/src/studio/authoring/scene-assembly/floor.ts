@@ -10,17 +10,13 @@ import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import { polygonArea as polygonArea2, subtractPolygonLoops as subtractPolygonLoops2 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/studio-normalization'
 import { buildFloorEdgeOutline } from '../scene-geometry'
-import { reorderFloors as reorderFloors2 } from '../plan/floor-ops'
-import { createFloorCopy } from '../plan/floor-ops'
+import { reorderFloors as reorderFloors2 } from '../plan/floor-actions'
+import { createFloorCopy } from '../plan/floor-actions'
 import { generateId } from '../ui/studio-app-helpers'
-import { createFloorRecord } from '../scene-parts/payload/studio-document-payload'
+import { createFloorRecord } from '../scene/payload/studio-document-payload'
 import { confirmFloorDeletion } from '../ui/dialogs'
 import { type FloorRenderRecord, resolveFloorRegionPlates } from '../plan/floor-finish'
-import {
-  resolveHeatingPolylines,
-  shouldRenderHeating,
-  type HeatingPolyline,
-} from '../scene-parts/studio-underfloor-heating'
+import { resolveHeatingPolylines, shouldRenderHeating, type HeatingPolyline } from '../scene/studio-underfloor-heating'
 
 export function buildCourtyardFoundation(
   runtime: StudioAppRuntime,

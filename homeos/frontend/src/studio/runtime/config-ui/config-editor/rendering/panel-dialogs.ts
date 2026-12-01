@@ -23,7 +23,7 @@ import {
   curtainGroupEntryId as curtainGroupEntryId2,
 } from '../../../cover/cover'
 import { windowBindingHint } from '@app/shared/scene/window/window-models'
-import { randomUuid as randomUuid2 } from '@app/shared/util/random-id'
+import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
 import { withFixedLightEffects as withFixedLightEffects2 } from '@app/bridge/presets'
 import {
   DEFAULT_LABEL_ICON_SIZE as DEFAULT_LABEL_ICON_SIZE2,
@@ -190,7 +190,7 @@ function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent:
         chosenModel = addableModels.find((addableModelEntry) => addableModelEntry.key === chosenOption)
       if (!chosenModel) throw new Error('该对象已添加或不再可用，请重新选择。')
       const newItem = {
-        id: randomUuid2(),
+        id: randomUUID2(),
         floorId: chosenModel.floor.id,
         [editorHost.modelIdKey]: chosenModel.group.id,
         entityId: '',
@@ -369,7 +369,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
         )
         if (!chosenModel) throw new Error('该对象已添加或不再可用，请重新选择。')
         const newItem = {
-          id: randomUuid2(),
+          id: randomUUID2(),
           floorId: chosenModel.floor.id,
           [editorHost.modelIdKey]: chosenModel.group.id,
           entityId: '',
@@ -470,7 +470,7 @@ export async function openVacuumRoomPicker(deps: PanelDialogsDeps, roomPickerTri
                 flatMap.length
               : roomVacuumModel?.[axisKey] || 0,
           roomShortcutItem = {
-            id: randomUuid2(),
+            id: randomUUID2(),
             entityId: pickedRoomEntityId,
             // 标签会画在场景上：只印名字，解析不到给通用文案，绝不回落实体 ID。
             label: entityMetadataEntry?.name || entityStateSnapshot?.attributes?.friendly_name || '房间快捷按钮',
@@ -563,7 +563,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
           editorHost.structuredClone2.environment,
           onCancel.id,
           statusBodyElement.value,
-          randomUuid2(),
+          randomUUID2(),
         )
         // 弹窗打开期间对方窗帘可能已被删除/改绑：`createCurtainGroup` 会抛错，
         // 但「找不到那扇窗帘」要单独给一句明确的文案（原文）。

@@ -11,7 +11,7 @@ import {
 } from './registry/index'
 import { onPageCacheResume, onPageCacheSuspend } from '../../../kernel/page-cache-lifecycle'
 import { createDashboardFonts, reportDashboardFontError } from '../shared/dashboard-fonts'
-import { randomUuid as randomUuid2 } from '../shared/util/random-id'
+import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
 
 import {
   applyXiaomiDeviceProfile as applyXiaomiDeviceProfile2,
@@ -131,7 +131,7 @@ import { showWeatherForecast } from './panel-seams/popups/weather-popup'
 import { showScenePopup } from './panel-seams/popups/scene-popup-dialog'
 import { showPresenceDetails } from './panel-seams/details/presence-details'
 import { showVacuumDetails } from './panel-seams/details/vacuum-details'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import {
   startComponentsScale,
   startComponentsRotate,
@@ -445,7 +445,7 @@ export class PanelRenderer {
             rendererOptions.onError?.(errorObject)!
         },
       }),
-      (this.renderNamespace = 'renderer-' + randomUuid2().replace(/[^a-z0-9]/gi, '')),
+      (this.renderNamespace = 'renderer-' + randomUUID2().replace(/[^a-z0-9]/gi, '')),
       (this.document = null),
       (this.page = null),
       (this.states = rendererOptions.runtimeStateCache instanceof Map ? rendererOptions.runtimeStateCache : new Map()),

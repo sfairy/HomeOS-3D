@@ -8,7 +8,7 @@ import {
 import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../../../shared/util/range-progress'
 import { positionScaledPopupMenu } from '../../../shared/util/editor-floating-layout'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createCapabilityDetailsControls(
   this: PanelRenderer,
   capabilityEntityId: any,

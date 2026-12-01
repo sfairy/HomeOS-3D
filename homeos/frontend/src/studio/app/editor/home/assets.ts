@@ -12,7 +12,7 @@ import { confirmAction } from '../../shared/ui'
 import { TOGGLE_ENTITY_DOMAINS as TOGGLE_ENTITY_DOMAINS2 } from '../../shared/action-rules'
 import { updateRelatedPopup } from '../home-related-popup'
 import { positionFloatingMenu } from '../../shared/util/editor-floating-layout'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 
 /* 资源管理（文件夹/删除、弹窗模块、会话、颜色选择器） */
 

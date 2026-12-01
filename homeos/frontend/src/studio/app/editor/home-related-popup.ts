@@ -1,6 +1,6 @@
 /** Device popup related-entity picker. */
 import { findComponent as findComponent2 } from './component-tree'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import {
   RELATED_ENTITY_DOMAIN_LABELS as RELATED_ENTITY_DOMAIN_LABELS2,
   manualRelatedEntityConfig as manualRelatedEntityConfig2,

@@ -44,7 +44,7 @@ import { popupLayoutMetrics as popupLayoutMetrics2 } from '../../../shared/popup
 import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../../../shared/util/range-progress'
 import { syncedLineChartProperties as syncedLineChartProperties2 } from '../../panel-document'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { createPopupCameraStage } from './custom-popup-camera'
 export function showCustomPopup(
   this: PanelRenderer,

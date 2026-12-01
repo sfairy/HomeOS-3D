@@ -13,7 +13,7 @@ import { copyComponentTargets as copyComponentTargets2 } from '../component-page
 import { duplicateComponent } from '../editor'
 import { listComponentTemplates as listComponentTemplates2 } from '../component-templates'
 import { appendTemplatePreview } from './template-preview'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import {
   renderInteraction3dThumbnail as renderInteraction3dThumbnail2,
   updateInteraction3dCard as updateInteraction3dCard2,

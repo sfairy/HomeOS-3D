@@ -15,7 +15,7 @@ import {
 } from '@app/shared/device'
 import { selectedRelatedEntityIds as selectedRelatedEntityIds2 } from '../../../shared/related-entities'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function showVacuumDetails(
   this: PanelRenderer,
   vacuumComponent: any,

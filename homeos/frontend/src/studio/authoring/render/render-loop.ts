@@ -15,12 +15,12 @@ import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   normalizeBaseLighting as normalizeBaseLighting2,
 } from '../loaders/studio-normalization'
-import { trimRetainedFloors as trimRetainedFloors2 } from '../scene-parts/floor/studio-floor-cache-budget'
+import { trimRetainedFloors as trimRetainedFloors2 } from '../scene/floor/studio-floor-cache-budget'
 import { normalizeSceneStyle } from '../../app/shared/scene-styles'
 import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-geometry'
 import { createInteractionBatches as createInteractionBatches2 } from '../interaction-batches'
 import { stageStartup as stageStartup2 } from '../stage-startup'
-import { createStartupPresentation as createStartupPresentation2 } from '../scene-parts/studio-startup-presentation'
+import { createStartupPresentation as createStartupPresentation2 } from '../scene/studio-startup-presentation'
 import {
   MAX_CAMERA_POLAR_ANGLE as MAX_CAMERA_POLAR_ANGLE2,
   CAMERA_ZOOM_MAX,
@@ -30,14 +30,14 @@ import {
   clampCameraZoom,
   constrainCameraPosition as constrainCameraPosition2,
   constrainCameraPose as constrainCameraPose2,
-} from '../scene-parts/studio-camera-constraints'
+} from '../scene/studio-camera-constraints'
 import { createReflectionPasses as createReflectionPasses2 } from '../reflection/passes'
 import { createReflectionDetail as createReflectionDetail2 } from '../reflection/studio-reflection-detail'
-import { createOverviewDetail as createOverviewDetail2 } from '../scene-parts/overview/studio-overview-detail'
-import { overviewFloorId as overviewFloorId2 } from '../scene-parts/overview/studio-overview-stack'
-import { createFloorTransition as createFloorTransition2 } from '../scene-parts/floor/studio-floor-transition'
+import { createOverviewDetail as createOverviewDetail2 } from '../scene/overview/studio-overview-detail'
+import { overviewFloorId as overviewFloorId2 } from '../scene/overview/studio-overview-stack'
+import { createFloorTransition as createFloorTransition2 } from '../scene/floor/studio-floor-transition'
 import { createGroundReflections as createGroundReflections2 } from '../reflection/ground-reflections'
-import { createMotionPresentation as createMotionPresentation2 } from '../scene-parts/studio-motion-presentation'
+import { createMotionPresentation as createMotionPresentation2 } from '../scene/studio-motion-presentation'
 import { transformSceneCamera as transformSceneCamera2 } from '@app/bridge/scene/scene-frame'
 import { normalizeGroundReflection as normalizeGroundReflection2 } from '@app/bridge/scene/reflection-settings'
 import { sceneUpdatePlan as sceneUpdatePlan2, sceneSyncFailureMessage } from '@app/bridge/scene/scene-update'
@@ -56,7 +56,7 @@ import { syncStripFixture } from '../lights/strip-light'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type LightEffectOptions, type CameraInteractionOptions } from '../app-types'
 import { composeItemKey } from '../ui/studio-app-helpers'
-import { normalizeStudioDocument } from '../scene-parts/payload/studio-document-payload'
+import { normalizeStudioDocument } from '../scene/payload/studio-document-payload'
 import { mergeFloors } from '@/studio/authoring/store/scene-sync-controller'
 import { createStudioRenderContext } from '../render-context'
 import { computeDownlightRange } from '../scene-geometry'

@@ -18,7 +18,7 @@ import { createCameraMjpegStream } from '@/studio/platform/camera/camera-mjpeg'
 import { cameraPlaybackDiagnostic } from '@app/shared/camera'
 import { createCameraLiveSync, type CameraLiveSyncHandle } from '@app/shared/camera'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 /**
  * Studio 侧复用共享的 go2rtc MSE 实现（`shared/camera/composables/useGo2RtcMseTransport`），
  * 这里再导出一次，视频弹窗/安全检查器等别的渲染子模块从本文件取，避免两份协议漂移。

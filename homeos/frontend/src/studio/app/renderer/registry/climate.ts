@@ -10,7 +10,7 @@ import { climateDefaultIcon, resolveClimateDeviceType } from '@app/shared/device
 import { formatClimateStateLabel, isClimatePoweredOn } from './cover-climate-state'
 import { componentContentUnitsPx } from './registry-shared'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('air-conditioner', {
     render(airConditionerComponent: any, airConditionerRenderEnvironment: any) {

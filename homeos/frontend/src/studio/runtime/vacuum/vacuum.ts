@@ -1,6 +1,6 @@
 import { createVacuumMapImageLoader } from './vacuum'
-import { domElement } from '@app/shared/util/dom-factory'
-import { createSvgElement as createSvgElementFromFactory } from '@app/shared/util/svg-factory'
+import { domElement } from '@app/shared/util/dom'
+import { createSvgElement as createSvgElementFromFactory } from '@app/shared/util/dom'
 import { createConfigurationFeedback } from '../config-ui/configuration-feedback'
 import {
   vacuumStatus as resolveVacuumStatus,

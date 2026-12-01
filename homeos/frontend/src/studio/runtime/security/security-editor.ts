@@ -47,14 +47,14 @@ interface SecurityChoiceRecord {
 import { mountInteraction3d } from '../core/runtime'
 import { openPresenceEditor } from '../presence/presence'
 import { openWindowConfigMergeDialog, type WindowModelEntry, type WindowSecurityConfig } from './security'
-import { randomUuid } from '@app/shared/util/random-id'
+import { randomUUID } from '@/kernel/core/random-uuid'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@app/bridge/bridge'
 import { interaction3dPreviewSize, observeInteraction3dPreview } from '@app/bridge/presets'
 import { createConfigurationFeedback } from '../config-ui/configuration-feedback'
 import { openConfigurationPicker } from '../config-ui/configuration-picker'
 import { configurationProgress } from '../config-ui/configuration-progress'
 import { appendConfigurationCounts } from '../config-ui/config-list-summary'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { runtimeStyleHref } from '@app/shared/util/asset-revision'
 import { normalizeSecurityDraftProperties } from '@app/shared/util/security-draft'
 import { isWarmSceneStyle } from '@app/shared/scene-styles'
@@ -579,7 +579,7 @@ export async function openSecurityEditor({
         )
           throw new Error('该对象已添加或不再可用，请重新选择。')
         const newItem = {
-          id: randomUuid(),
+          id: randomUUID(),
           floorId: selectedFloorId,
           modelId: getCandidateModelId(addableModel),
           entityId: '',
@@ -1129,7 +1129,7 @@ export async function openSecurityEditor({
         if (!selectedFloorId || !isAccessAllowed || draftProperties.security.alarms.length >= 100) return
         const floorCenter = temperatureHumidityFloorCenter(findSelectedFloor() || {})
         const newItem = {
-          id: randomUuid(),
+          id: randomUUID(),
           kind: securityKind,
           floorId: selectedFloorId,
           entityId: '',

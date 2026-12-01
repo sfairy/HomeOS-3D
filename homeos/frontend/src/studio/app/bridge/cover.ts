@@ -1,4 +1,4 @@
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 const COVER_MESSAGES = ['请移步商店购买3D交互包', '购买后请重启本项目']
 export function updateInteraction3dCoverMessage(hostElement: any, messages = COVER_MESSAGES) {
   const messageElement = hostElement?.querySelector?.('.interaction3d-cover-message')

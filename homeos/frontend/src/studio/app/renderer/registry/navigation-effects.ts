@@ -1,5 +1,5 @@
 import { clampNumberWithFallback, normalizeCssColor } from './registry-shared'
-import { randomUuid } from '../../shared/util/random-id'
+import { randomUUID } from '@/kernel/core/random-uuid'
 
 export function createNavigationEffectsSvg(
   navigationComponent: any,
@@ -29,7 +29,7 @@ export function createNavigationEffectsSvg(
     intensityDivisor = isActiveState ? 0.98 : 0.48,
     scaleOpacity = (opacityInput: any) =>
       Math.max(0, Math.min(1, (opacityInput * intensityMultiplier) / intensityDivisor)),
-    gradientId = 'navigation-' + randomUuid(),
+    gradientId = 'navigation-' + randomUUID(),
     svgElement = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
   return (
     svgElement.classList.add('hb-navigation-effects'),

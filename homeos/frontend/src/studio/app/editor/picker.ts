@@ -1,5 +1,5 @@
 import { USER_IMAGE_HINT } from '../shared/user-image-upload'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
 
 export function createEditorAssetMatcher({

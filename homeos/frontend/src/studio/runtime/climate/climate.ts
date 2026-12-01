@@ -15,7 +15,7 @@ import {
 import { bathHeaterState as bathHeaterState2 } from '../bath-heater/bath-heater'
 import { purifierState as purifierState2 } from '../purifier/purifier-state'
 import { fanSpeedColumns, resolveFanBindingState } from '../fan/fan'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { syncHtmlRangeProgress } from '@app/shared/util/range-progress'
 import { createRangeFeedback as createRangeFeedback2 } from '@app/shared/util/control-timeout'
 import { createPopupPickers } from '@app/shared/util/select-picker'

@@ -4,7 +4,7 @@
  * 为什么要教程：「画分隔线 / 点选窗格 / 预览开合」这套交互在户型图里没有先例，
  * 纯文字说明用户会直接跳过。图是内联 SVG（不依赖静态图片），跟着弹窗一起走。
  */
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 interface TutorialStep {
   title: string
   tab: string

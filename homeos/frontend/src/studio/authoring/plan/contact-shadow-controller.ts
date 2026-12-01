@@ -8,10 +8,7 @@ import { createContactShadowPoseResolver } from './plan-annotations'
 import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './contact-shadow-surfaces'
 import { stableModelTextureKey } from '../cache/model-texture-cache'
 
-import {
-  findAncestorField as findUserFieldInAncestors,
-  isVisibleWithin as isVisibleWithAncestors,
-} from './three-helpers'
+import { findAncestorField as findUserFieldInAncestors, isVisibleWithin as isVisibleWithAncestors } from './scene-graph'
 
 /**
  * 接触阴影的处理器：地面支撑层探测 + 生命周期。

@@ -1,6 +1,6 @@
 import type { ConfigurationProgress } from './configuration-progress'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export interface ConfigurationSummaryOptions {
   document: Document
   /** 「模型 / 灯组 / 按钮」，只影响提示文案。 */

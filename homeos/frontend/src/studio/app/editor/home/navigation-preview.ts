@@ -16,7 +16,7 @@ import {
 } from '../metadata/editor-navigation-style-metadata'
 import { findComponent as findComponent2 } from '../component-tree'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export interface NavigationPreviewDeps {
   editorCtx: EditorContext
   airConditionerPreviewStateByComponentId: any

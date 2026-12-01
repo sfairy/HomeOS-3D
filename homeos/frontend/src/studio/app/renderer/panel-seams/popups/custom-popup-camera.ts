@@ -6,7 +6,7 @@
  * 抽出来之后主文件只留一行「建舞台 → append」。
  */
 import { mountCameraMedia } from '@app/renderer/registry/camera-media'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { createPopupCameraAudioHandlers } from './camera-module-audio'
 
 export interface PopupCameraStageOptions {

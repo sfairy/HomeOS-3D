@@ -30,8 +30,8 @@ import {
   BACKGROUND_THEMES,
   normalizeBackgroundTheme,
 } from './definition'
-import type { DomControl } from '@app/shared/util/dom-control'
-import { domElement } from '@app/shared/util/dom-factory'
+import type { DomControl } from '@app/shared/util/dom'
+import { domElement } from '@app/shared/util/dom'
 /**
  * 分组图标的 SVG 根目录（`/static/vendor/mdi/<版本>/svg/`）。
  *

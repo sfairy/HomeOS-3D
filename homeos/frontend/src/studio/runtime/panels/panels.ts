@@ -10,7 +10,7 @@ import { createCameraAudio, mountCameraAudioButton, type CameraAudioHandle } fro
 import { createRangeFeedback } from '@app/shared/util/control-timeout'
 import { enhancePopupSelects } from '@app/shared/util/select-picker'
 import { formatEntityNumber } from '@app/shared/util/ha-number'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { createClimatePanel } from '../climate/climate'
 import { createSpeakerPanel } from '../speaker/speaker'
 import * as lightRuntime from '@app/shared/device'

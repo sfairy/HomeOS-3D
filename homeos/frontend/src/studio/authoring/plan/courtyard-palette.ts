@@ -1,5 +1,5 @@
 import { DECOR_THEMES } from '../items/decor-models'
-import { WARM_WOOD_STYLE } from '../scene-parts/studio-scene-style'
+import { WARM_WOOD_STYLE } from '../scene/studio-scene-style'
 
 const COURTYARD_THEMES = Object.freeze({
   default: Object.freeze({

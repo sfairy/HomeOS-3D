@@ -6,7 +6,7 @@ import {
 import { syncInteraction3dUiScale as syncInteraction3dUiScale2 } from '../../../bridge/bridge'
 import type { PanelRenderer } from '../../panel-renderer'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createComponentSelectionOverlay(
   self: PanelRenderer,
   overlayHostElement: any,

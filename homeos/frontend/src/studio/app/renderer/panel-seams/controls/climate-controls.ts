@@ -17,10 +17,10 @@ import {
   normalizeClimateCapabilities as normalizeClimateCapabilities2,
   reconcileClimateTargetTemperature as reconcileClimateTargetTemperature2,
 } from '@app/shared/device'
-import { randomUuid as randomUuid2 } from '../../../shared/util/random-id'
+import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
 import { positionScaledPopupMenu } from '../../../shared/util/editor-floating-layout'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function createClimateDetailsControls(
   this: PanelRenderer,
   climateDetailsEntityId: any,
@@ -453,7 +453,7 @@ export function createClimateDetailsControls(
           selectTriggerButton.append(selectTriggerLabel, selectCaretIcon)
         const selectMenuElement = document.createElement('div')
         ;(selectMenuElement.className = 'hb-climate-select-menu'),
-          (selectMenuElement.id = 'hb-climate-select-' + randomUuid2()),
+          (selectMenuElement.id = 'hb-climate-select-' + randomUUID2()),
           selectMenuElement.setAttribute('role', 'listbox'),
           selectMenuElement.setAttribute('aria-label', groupLabel),
           selectMenuElement.setAttribute('popover', 'auto'),

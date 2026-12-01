@@ -1,4 +1,4 @@
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import {
   percentageBarSeries as percentageBarSeries2,
   percentageBarDimensions as percentageBarDimensions2,

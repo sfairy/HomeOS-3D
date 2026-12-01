@@ -1,7 +1,7 @@
 import { type StudioAppContext } from '../app-context'
-import { type defaultViewSettings } from '../scene-parts/payload/studio-view-settings'
-import { type doorTypeCatalog } from '../scene-parts/payload/studio-scene-payload'
-import { patchStudioFacadeState } from '@/studio/engine/studio-facade'
+import { type defaultViewSettings } from '../scene/payload/studio-view-settings'
+import { type doorTypeCatalog } from '../scene/payload/studio-scene-payload'
+import { patchStudioFacadeState } from '@/studio/engine/facades'
 
 export type BackgroundViewSettings = typeof defaultViewSettings & Record<string, any>
 

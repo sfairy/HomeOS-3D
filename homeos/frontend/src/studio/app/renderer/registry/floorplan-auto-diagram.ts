@@ -12,7 +12,7 @@ import { isEntityStateActive } from './registry-shared'
 import { componentContentUnitsPx } from './registry-shared'
 import type { RenderPropertyBag, ComponentControllerHooks } from './registry-shared'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export function registerFloorplanAutoDiagramComponent(registerComponent: (type: any, def: any) => void) {
   registerComponent('floorplan-auto-diagram', {
     render(diagramComponent: any, diagramRenderEnvironment: RenderPropertyBag = {}) {

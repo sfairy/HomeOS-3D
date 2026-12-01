@@ -16,9 +16,9 @@ import {
   scenePopupTitle,
 } from '../renderer/scene-popup-model'
 import { resolveSceneControlMode } from '../renderer/scene-mode'
-import { randomUuid } from '../shared/util/random-id'
+import { randomUUID } from '@/kernel/core/random-uuid'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 /** 可编辑属性：`[键, 标签, 控件类型, min?, max?, step?]`。 */
 const SCENE_PROPERTY_FIELDS: ReadonlyArray<readonly [string, string, string, number?, number?, number?]> = [
   ['mainText', '主文字', 'text'],
@@ -418,7 +418,7 @@ export function createScenePopupEditor(scenePopupEditorHost: ScenePopupEditorHos
         : scenePopupEditorHost.pickIcon(triggerButton, targetItem, pickHandler)
       return
     }
-    const newItem = clickedAction === 'add' ? createScenePopupItem('scene-' + randomUuid()) : null
+    const newItem = clickedAction === 'add' ? createScenePopupItem('scene-' + randomUUID()) : null
     newItem && (selectedItemId = newItem.id)
     commitChange((owner: any) => {
       const popupItems = scenePopupItems(owner)

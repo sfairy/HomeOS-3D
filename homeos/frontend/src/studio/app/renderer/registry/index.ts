@@ -45,7 +45,7 @@ export { renderIconButtonEffectLayer } from './icon-button-effect-layer'
 
 import { installRegistryComponents, loadComponentFamilies } from './register-all'
 
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 export {
   componentFamilyByType,
   componentFamiliesForDocument,

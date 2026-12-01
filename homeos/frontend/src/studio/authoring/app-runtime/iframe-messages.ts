@@ -1,5 +1,5 @@
 import { normalizeSceneStyle as normalizeSceneStyle2 } from '../../app/shared/scene-styles'
-import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene-parts/studio-camera-constraints'
+import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/studio-camera-constraints'
 import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightingTarget } from '../lights/lighting'
 
 /* 户型图自动导图的 iframe 桥接消息（楼层/灯光/相机/生成）。

@@ -1,5 +1,5 @@
 import { moveStepMeters as moveStepMeters2, planDirectionForScreenArrow } from './edit-metrics'
-import { resolveStageLightingPipeline } from './scene-parts/studio-stage-lighting-mode'
+import { resolveStageLightingPipeline } from './scene/studio-stage-lighting-mode'
 import { courtyardPlanColor as courtyardPlanColor2 } from './plan/courtyard-palette'
 
 import {
@@ -653,7 +653,7 @@ import { SameOriginDRACOLoader as SameOriginDRACOLoader2 } from './export/draco-
 import { createModelAssetLoader as createModelAssetLoader2 } from './loaders/model-asset-loader'
 
 import { clamp as clamp2, distance as distance2 } from './plan/geometry'
-import { clampCameraFocalLength } from './scene-parts/studio-camera-constraints'
+import { clampCameraFocalLength } from './scene/studio-camera-constraints'
 
 import {
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
@@ -678,11 +678,11 @@ import {
 
 import { itemTypeCatalog, lampItemTypeSet, stairItemTypeSet } from './items/item-catalog'
 import { installLibraryNameScroll } from './items/studio-model-library'
-import { defaultViewSettings } from './scene-parts/payload/studio-view-settings'
+import { defaultViewSettings } from './scene/payload/studio-view-settings'
 window.__homeosStudioModuleVersion = STUDIO_MODULE_VERSION
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { patchStudioFacadeState, registerStudioCommandHandler, resetStudioFacade } from '@/studio/engine/studio-facade'
+import { patchStudioFacadeState, registerStudioCommandHandler, resetStudioFacade } from '@/studio/engine/facades'
 import type { StudioControlElement } from './app-types'
 import { generateId } from './ui/studio-app-helpers'
 import {
@@ -690,8 +690,8 @@ import {
   normalizeLightPropertyValue,
   formatLightPropertyValue,
 } from './lights/studio-app-light-data'
-import { createStudioDocument } from './scene-parts/payload/studio-scene-payload'
-import { normalizeStudioDocument } from './scene-parts/payload/studio-document-payload'
+import { createStudioDocument } from './scene/payload/studio-scene-payload'
+import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
 
 import { startupStudio } from './boot/studio-boot'
 import { StudioDocumentStore, applyDocumentPatch } from '@/studio/authoring/store/document-store'
@@ -769,7 +769,7 @@ export function bootStudio(): void {
           return activateListDrag
         },
         get activeDoorType() {
-          return activeDoorType as keyof typeof import('./scene-parts/payload/studio-scene-payload').doorTypeCatalog
+          return activeDoorType as keyof typeof import('./scene/payload/studio-scene-payload').doorTypeCatalog
         },
         get activeToolLabel() {
           return activeToolLabel

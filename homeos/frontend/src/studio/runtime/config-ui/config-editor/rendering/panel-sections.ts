@@ -41,7 +41,7 @@ import {
 } from '@app/bridge/temperature-humidity'
 import { appendBackgroundOpacityControl as appendBackgroundOpacityControl2 } from '../../../core/label-appearance'
 import { curtainGroupEntryId as curtainGroupEntryId2 } from '../../../cover/cover'
-import { randomUuid as randomUuid2 } from '@app/shared/util/random-id'
+import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
 import { bindPickerRow } from './picker-row'
 import { openConfigurationPicker } from '../../configuration-picker'
 
@@ -923,7 +923,7 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   const addLabelButtonElement = editorHost.createButton('添加环境标签', () => {
     if (!currentFloor || !editorHost.isAccessAllowed) return
     const newLabelDraft = {
-      id: randomUuid2(),
+      id: randomUUID2(),
       floorId: currentFloor.id,
       label: '环境标签',
       temperatureEntityId: '',

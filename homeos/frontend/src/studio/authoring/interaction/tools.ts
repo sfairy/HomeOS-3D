@@ -45,7 +45,7 @@ import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/studio-stor
 import { setTvMountStyle } from '../items/model/television-proportions'
 import { type StudioControlElement } from '../app-types'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/studio-app-light-data'
-import { doorTypeCatalog, normalizePlanLabelColor } from '../scene-parts/payload/studio-scene-payload'
+import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/studio-scene-payload'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/runtime'
 import { snapItemToSurface as snapItemToSurface2 } from '../items/placement/surface-snap'
@@ -55,7 +55,7 @@ import {
   courtyardToolAllowed as courtyardToolAllowed2,
 } from '../plan/courtyard-palette'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { patchStudioFacadeState } from '@/studio/engine/studio-facade'
+import { patchStudioFacadeState } from '@/studio/engine/facades'
 import { generateId } from '../ui/studio-app-helpers'
 import { FLOOR_REGION_ERROR, FLOOR_REGION_PROMPT } from '../plan/floor-region'
 import {

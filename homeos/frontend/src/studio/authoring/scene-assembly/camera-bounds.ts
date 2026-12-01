@@ -8,7 +8,7 @@ import {
 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/studio-normalization'
 import type { UpdateCameraViewOptions } from '../app-types'
-import { minPointDistance } from '../scene-parts/payload/studio-scene-payload'
+import { minPointDistance } from '../scene/payload/studio-scene-payload'
 
 export function isDescendantOfRoot(runtime: StudioAppRuntime, ancestorStartNode: any, ancestorStopSet: any) {
   for (

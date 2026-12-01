@@ -5,7 +5,7 @@ import {
 } from '@app/renderer/controls/light-statistics-runtime'
 import { findComponent as findComponent2 } from '../component-tree'
 import { createIconVisibilityVirtualEntity as createIconVisibilityVirtualEntity2 } from '../../shared/virtual-entities'
-import { domElement } from '@app/shared/util/dom-factory'
+import { domElement } from '@app/shared/util/dom'
 import { EDITOR_PICKER_PAGE_SIZES, editorEntityPickerPage } from '@app/shared/picker/editor-picker-pagination'
 
 /* 实体与标签（实体命名/解析、灯光统计、组件树遍历） */
