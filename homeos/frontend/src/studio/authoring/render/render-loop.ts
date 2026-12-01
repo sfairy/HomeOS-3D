@@ -25,7 +25,7 @@ import {
 } from '../loaders/studio-normalization'
 import { trimRetainedFloors as trimRetainedFloors2 } from '../scene/floor/studio-floor-cache-budget'
 import { normalizeSceneStyle } from '../../app/shared/scene-styles'
-import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-drawing'
+import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-geometry'
 import { createInteractionBatches as createInteractionBatches2 } from '../studio-interaction-batches'
 import { stageStartup as stageStartup2 } from '../stage-startup'
 import { createStartupPresentation as createStartupPresentation2 } from '../scene/studio-startup-presentation'

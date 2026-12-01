@@ -99,7 +99,7 @@ export interface StudioAppRuntime {
   readonly clearDropIndicator: any
   readonly clearLightGroupDropIndicator: any
   readonly closeDrawingToolGroups: any
-  readonly closedWallLoops: any
+  readonly cachedWallPolygons: any
   readonly collectActiveLightEntries: any
   readonly collectActiveLightGroupKeys: any
   readonly collectLampEntries: any
@@ -121,7 +121,7 @@ export interface StudioAppRuntime {
   readonly computeSceneBounds: any
   readonly computeSceneExtent: any
   readonly computeVisibleHeight: any
-  readonly computeWallIntersections: any
+  readonly cachedWallIntersections: any
   readonly configureLightSourcePreview: any
   readonly countInspectorGroupFields: any
   readonly countMaterialTextures: any

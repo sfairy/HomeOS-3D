@@ -9,7 +9,7 @@ import {
   vectorLength,
   type PlanRectLike,
   type Point,
-} from './studio-placement'
+} from './placement-geometry'
 import type {
   LightRangeArchiveEntry,
   LightRangeArchiveStore,
@@ -665,7 +665,7 @@ export const STUDIO_RANGE_SCENE_ID = '__studio-floorplan__'
 
 /**
  * 柔光范围的合约类型真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。
- * 这里再导出，既有 `from './studio'` 的相对引用无需改动。
+ * 这里再导出，既有 `from './plan-annotations'` 的相对引用无需改动。
  */
 export type {
   LightRangeArchiveEntry,

@@ -16,7 +16,7 @@ import {
   type Scratch,
   type VisibilityRenderer,
   type VisibilityThree,
-} from '../plan/studio-region'
+} from '../plan/region-grid'
 
 /**
  * 面光（灯带）的 LTC 查找表。

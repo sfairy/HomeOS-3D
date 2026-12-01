@@ -2,7 +2,7 @@ import {
   anchorGate as anchorGate2,
   remapCourtyardAttachments as remapCourtyardAttachments2,
   isCourtyardGate as isCourtyardGate2,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 import {
   axisLockedPoint as axisLockedPoint2,
   clampWindowT as clampWindowT2,
@@ -18,7 +18,7 @@ import {
 } from '../plan/geometry'
 import { itemTypeCatalog } from '../items/item-catalog'
 import { isPlacedItemLocked, isPlacedItemHidden } from '../items/placement/placed-item-state'
-import { floorOpeningPolygon } from '../plan/studio-floor'
+import { floorOpeningPolygon } from '../plan/floor-finish'
 import { generateId } from '../ui/studio-app-helpers'
 import { doorTypeCatalog } from '../scene/payload/studio-scene-payload'
 import { handleFloorRegionPointer } from './tools'
@@ -39,7 +39,7 @@ import {
   itemWithPlanFootprint as itemWithPlanFootprint2,
 } from '../items/studio-item-posture'
 import { applyPlacementSnap, applyPointSnap, quantizePlanDelta } from './drag-and-drop'
-import { type PlacementGuide } from '../plan/studio-placement'
+import { type PlacementGuide } from '../plan/placement-geometry'
 import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
 import { offerOverlapPickerFor } from '../ui/wiring'
 import { restorePlacementScene as restorePlacementScene2 } from '../items/placement/placement'

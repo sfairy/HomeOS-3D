@@ -1,4 +1,5 @@
-import { type FloorPoint, type FloorRegion } from './studio-floor'
+import { pointInPolygon } from './geometry'
+import { type FloorPoint, type FloorRegion } from './floor-finish'
 
 /**
  * 地面分区工具的**全部用户文案**（`studio-floor-region-editor.js`）。
@@ -102,11 +103,12 @@ export function createFloorRegionInteraction(): FloorRegionInteraction {
 }
 
 /**
- * 射线法点包含判定（与 `pointInPolygon` 同口径，但带**容差**）。
+ * 命中测试：点在分区内（**含容差**）。
  *
  * 容差的意义：用户点在墙体中心线上（正好压在区域边界）时，严格的射线法结果
- * 取决于浮点奇偶，表现为「同一块地有时能选、有时选不中」。这里把边界附近
- * `tolerance` 内的点都算命中。
+ * 取决于浮点奇偶，表现为「同一块地有时能选、有时选不中」。`pointInPolygon` 的
+ * `edgeTolerance` 已经把「到任一按边的距离 ≤ 容差」算作命中，所以这里直接复用，
+ * 不再自己维护一份射线法 + 到边距离的实现（两份同口径实现迟早会漂）。
  */
 export function pointHitsRegion(
   point: PlanPoint,
@@ -114,53 +116,7 @@ export function pointHitsRegion(
   tolerance = REGION_HIT_TOLERANCE,
 ): boolean {
   if (polygon.length < 3) return false
-  if (pointInsidePolygon(point, polygon)) return true
-  return distanceToPolygonSquared(point, polygon) <= tolerance * tolerance
-}
-
-/**
- * 点到多边形**边**的最短距离平方。
- *
- * 注意是「到边」而不是「到顶点」：矩形的一边长 4m，两个顶点都离得远，
- * 但边中点离点只有 0 —— 只比顶点会让「点长墙中心线」时有时无地选不中。
- */
-export function distanceToPolygonSquared(point: PlanPoint, polygon: ReadonlyArray<PlanPoint>): number {
-  let best = Number.POSITIVE_INFINITY
-  for (let index = 0; index < polygon.length; index += 1) {
-    const start = polygon[index]
-    const end = polygon[(index + 1) % polygon.length]
-    if (!start || !end) continue
-    best = Math.min(best, distanceToSegmentSquared(point, start, end))
-  }
-  return best
-}
-
-function distanceToSegmentSquared(point: PlanPoint, start: PlanPoint, end: PlanPoint): number {
-  const dx = end.x - start.x
-  const dz = end.y - start.y
-  const lengthSquared = dx * dx + dz * dz
-  if (lengthSquared === 0) return distanceSquared(start, point)
-  // 投影参数 t 夹到 [0,1]：线段两端之外的最近点就是端点。
-  const rawT = ((point.x - start.x) * dx + (point.y - start.y) * dz) / lengthSquared
-  const t = Math.min(1, Math.max(0, rawT))
-  return distanceSquared({ x: start.x + dx * t, y: start.y + dz * t }, point)
-}
-
-/**
- * 点包含（射线法）。
- */
-export function pointInsidePolygon(point: PlanPoint, polygon: ReadonlyArray<PlanPoint>): boolean {
-  let inside = false
-  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
-    const current = polygon[index]
-    const prior = polygon[previous]
-    if (!current || !prior) continue
-    const straddles = current.y > point.y !== prior.y > point.y
-    if (!straddles) continue
-    const crossX = ((prior.x - current.x) * (point.y - current.y)) / (prior.y - current.y) + current.x
-    if (point.x < crossX) inside = !inside
-  }
-  return inside
+  return pointInPolygon(point, polygon, tolerance)
 }
 
 /**
@@ -213,9 +169,9 @@ export function regionBounds(polygon: ReadonlyArray<PlanPoint>): RegionBounds | 
  *
  * 两段判定：
  * 1. 包围盒快速排除 —— 点在盒外直接跳过，省掉逐边距离；
- * 2. 盒内再跑射线法；射线法不中时，用「到边界距离」兜底（容差放大一倍）。
+ * 2. 盒内跑 `pointInPolygon`，容差放大一倍（`tolerance * 2`）。
  *
- * 第 2 步的兜底是修「闭合地面无法点选」的关键：自相交多边形上射线法不可靠，
+ * 第 2 步的放大是修「闭合地面无法点选」的关键：自相交多边形上射线法不可靠，
  * 但用户点的位置确实在这块地面内（离边不远），不该判成未命中。
  */
 export function regionHitsWithBounds(
@@ -227,8 +183,7 @@ export function regionHitsWithBounds(
   if (!bounds) return false
   if (point.x < bounds.minX - tolerance || point.x > bounds.maxX + tolerance) return false
   if (point.y < bounds.minY - tolerance || point.y > bounds.maxY + tolerance) return false
-  if (pointInsidePolygon(point, polygon)) return true
-  return distanceToPolygonSquared(point, polygon) <= tolerance * 2 * (tolerance * 2)
+  return pointInPolygon(point, polygon, tolerance * 2)
 }
 
 /** 交互的下一步。 */

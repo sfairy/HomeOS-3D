@@ -1,4 +1,4 @@
-import { COURTYARD_MODELS, courtyardPalette } from '../plan/courtyard'
+import { COURTYARD_MODELS, courtyardPalette } from '../plan/courtyard-palette'
 import {
   prepareVehicleChargeGeometry,
   prepareSuvRoofGlass,

@@ -8,7 +8,7 @@ import { clampCameraFocalLength, clampCameraZoom } from '../scene/studio-camera-
 import {
   courtyardSurfaceRise as courtyardSurfaceRise2,
   sceneModelOrigin as sceneModelOrigin2,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2 } from '../plan/geometry'
 import {

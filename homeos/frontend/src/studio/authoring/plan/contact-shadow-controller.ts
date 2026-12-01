@@ -3,28 +3,23 @@ import {
   captureContactShadowSnapshot,
   createContactShadowPersistentCache,
   restoreContactShadowSnapshot,
-} from './contact-shadow'
-import { createContactShadowPoseResolver } from './studio'
-import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './studio-contact-surface-layout'
+} from './contact-shadow-cache'
+import { createContactShadowPoseResolver } from './plan-annotations'
+import { SURFACE_MAX_LEVELS, selectSurfacePlanes } from './contact-shadow-surfaces'
 import { stableModelTextureKey } from '../cache/model-texture-cache'
 
-/**
- * 接触阴影的地面支撑层探测。
- *
- * 从 `studio-plan2-contact-shadows.ts` 拆出来的纯几何部分：把一层楼里所有可作
- * 投影接收面的三角形按高度聚成若干「支撑层」，供接触阴影选最近的落地高度。
- * 只吃 threeApi 与 mesh 列表，不碰渲染器状态，拆开之后那边就只剩生命周期了。
- */
+import {
+  findAncestorField as findUserFieldInAncestors,
+  isVisibleWithin as isVisibleWithAncestors,
+} from './three-helpers'
 
-export function findUserFieldInAncestors(startObject: any, userFieldKey: any) {
-  for (let ancestorObject = startObject; ancestorObject; ancestorObject = ancestorObject.parent)
-    if (ancestorObject.userData?.[userFieldKey] !== undefined) return ancestorObject.userData[userFieldKey]
-}
-export function isVisibleWithAncestors(rootObject3d: any) {
-  for (let ancestorNode = rootObject3d; ancestorNode; ancestorNode = ancestorNode.parent)
-    if (!ancestorNode.visible) return false
-  return true
-}
+/**
+ * 接触阴影的处理器：地面支撑层探测 + 生命周期。
+ *
+ * 祖先链查询（找 `userData` 字段、判可见性）已收进 `./three-helpers` ——
+ * 与 `region-lights.ts` 共用同一份实现，避免两处对 `visible` 的判定口径分叉。
+ */
+export { findUserFieldInAncestors, isVisibleWithAncestors }
 export function isContactCasterMaterial(candidateMaterial: any) {
   return !!(
     candidateMaterial &&

@@ -1,6 +1,6 @@
 import { createGeometryPersistentCache } from './cache/geometry-persistent-cache'
-import { createContactShadowPersistentCache } from './plan/contact-shadow'
-import { contactShadowPreparationKey } from './plan/contact-shadow'
+import { createContactShadowPersistentCache } from './plan/contact-shadow-cache'
+import { contactShadowPreparationKey } from './plan/contact-shadow-cache'
 import { createReflectionPersistentCache } from './reflection/reflection-persistent-cache'
 import { createScenePersistentCache, scenePreparationKey } from './cache/scene-persistent-cache'
 import { isLegacyEmbedStageLighting } from './scene/studio-stage-lighting-mode'

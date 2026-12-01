@@ -5,8 +5,8 @@
  * shader 与 CPU 采样必须逐字对应 —— 拆成两个文件后没人拦得住它们漂移，故合为一处。
  */
 
-import { REGION_GRID_SIZE, WALL_VISIBILITY_SIZE, fillRegionGrid, createRegionWallVisibility } from './studio-region'
-import { REGION_LIGHT_HIGHLIGHTS, REGION_LIGHT_PROGRAM, regionLightingProfile } from './studio-region-lighting-profile'
+import { REGION_GRID_SIZE, WALL_VISIBILITY_SIZE, fillRegionGrid, createRegionWallVisibility } from './region-grid'
+import { REGION_LIGHT_HIGHLIGHTS, REGION_LIGHT_PROGRAM, regionLightingProfile } from './region-lighting-profile'
 
 // 以下是 `plan2` 光照补丁用到的 GLSL 片段（方向光阴影 + 墙面朝向补偿）。
 // 都是「拼进 `#include <lights_fragment_end>` 之后」的字符串常量与纯函数，
@@ -198,10 +198,14 @@ export function sanitizeRegionOverrides(rawOverrides: any) {
   }
   return normalizedOverrides
 }
-export function findAncestorField(startObject: any, fieldName: any) {
-  for (let ancestorObject = startObject; ancestorObject; ancestorObject = ancestorObject.parent)
-    if (ancestorObject.userData?.[fieldName] !== undefined) return ancestorObject.userData[fieldName]
-}
+/**
+ * 沿祖先链找 `userData` 字段 / 判可见性：实现在 `./three-helpers`，与
+ * `contact-shadow-controller.ts` 共用同一份（两处各写一遍时对 `visible` 的判定
+ * 口径曾不一致）。这里保留同名再导出，调用点不必改。
+ */
+import { findAncestorField, isVisibleWithin } from './three-helpers'
+
+export { findAncestorField, isVisibleWithin }
 /**
  * 该受光体要不要注入「上方家具顶面」的烘焙阴影采样。
  *
@@ -224,15 +228,8 @@ export function isRegionReceiverMaterial(materialCandidate: any) {
       materialCandidate.isMeshLambertMaterial)
   )
 }
-export function isVisibleWithin(startNode: any, rootNode: any) {
-  for (let currentNode = startNode; currentNode; currentNode = currentNode.parent) {
-    if (currentNode.visible === false) return false
-    if (currentNode === rootNode) return true
-  }
-  return false
-}
 export function classifyReceiverKind(candidateMesh: any) {
-  const declaredKind = findAncestorField(candidateMesh, 'regionReceiverKind')
+  const declaredKind = String(findAncestorField(candidateMesh, 'regionReceiverKind') ?? '')
   if (REGION_KINDS.includes(declaredKind)) return declaredKind
   const modelLayer = findAncestorField(candidateMesh, 'modelLayer')
   if (modelLayer === 'items' || modelLayer === 'lights') return 'furniture'
@@ -787,7 +784,7 @@ export function createRegionLightController({
         baseProgramCacheKey +
         // 烘焙面/查找表的**布局版本**参与程序缓存键：布局算法一改，旧程序必须重新编译，
         // 否则画面上用的是上一版采样约定（表现是「参数改了但阴影形状没变」）。
-        // 版本源在 `studio-region-lighting-profile`，与 profile 系数同一处升版。
+        // 版本源在 `region-lighting-profile.ts`，与 profile 系数同一处升版。
         `|${REGION_LIGHT_PROGRAM}-begin-token-fallback|` +
         +(sourceMaterial.userData?.plan2SurfaceContact !== false) +
         '|' +
@@ -869,7 +866,11 @@ export function createRegionLightController({
     const liveMaterialSet = new Set<SurfaceMaterialLike>(),
       swappedMeshSet = new Set()
     for (const mesh of meshNodes) {
-      if (['background', 'grid', 'outline', 'light-source-preview'].includes(findAncestorField(mesh, 'exportRole')))
+      if (
+        ['background', 'grid', 'outline', 'light-source-preview'].includes(
+          String(findAncestorField(mesh, 'exportRole') ?? ''),
+        )
+      )
         continue
       const meshFloorId = String(
         findAncestorField(mesh, 'regionFloorId') ?? findAncestorField(mesh, 'floorId') ?? defaultFloorId,
@@ -1429,7 +1430,7 @@ export function createRegionLightController({
       : ((floorBrightnessUniform.value = brightnessRatio), (stats.uniformUpdates += 1), true)
   }
   function setSceneStyle(sceneStyleName: any) {
-    // 系数从 `studio-region-lighting-profile` 取，和墙面材质 / 接触阴影共用同一张表。
+    // 系数从 `region-lighting-profile.ts` 取，和墙面材质 / 接触阴影共用同一张表。
     // 0.9.0 这里写的是两个三元表达式，改一处、另一个模块就对不上。
     const profile = regionLightingProfile(String(sceneStyleName || 'default')),
       isWarmWoodStyle = sceneStyleName === 'warm-wood',

@@ -5,7 +5,7 @@ import {
   FLOOR_TONE_STYLES,
   clampFloorTone,
   floorFinishToneKind,
-} from './studio-floor'
+} from './floor-finish'
 
 /** 检查器里三个铺面按钮的顺序（与标记一致）。 */
 export const FLOOR_FINISH_BUTTONS: readonly FloorFinish[] = Object.freeze(['theme', 'wood', 'tile'])

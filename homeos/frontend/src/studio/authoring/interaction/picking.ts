@@ -3,7 +3,7 @@ import {
   buildingFootprints as buildingFootprints2,
   surfaceExclusions as surfaceExclusions2,
   isCourtyardGate as isCourtyardGate2,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 import {
   pointInRotatedRectangle as pointInRotatedRectangle2,
   projectPointToSegment as projectPointToSegment2,
@@ -13,7 +13,7 @@ import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/studio
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
-import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard'
+import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { classifyLightingScope } from '../ui/lighting'
 import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/studio-preview-scope'
@@ -285,14 +285,14 @@ function boxPickPoint(
 
 export interface HitTestPlanItemDeps {
   appCtx: StudioAppContext
-  closedWallLoops: any
+  cachedWallPolygons: any
   getPixelsPerMeter: any
   isPlanItemVisible: any
   wallWindowSpan: any
 }
 
 export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
-  const { appCtx, closedWallLoops, getPixelsPerMeter, isPlanItemVisible, wallWindowSpan } = deps
+  const { appCtx, cachedWallPolygons, getPixelsPerMeter, isPlanItemVisible, wallWindowSpan } = deps
 
   const itemPixelsPerMeter = getPixelsPerMeter() || 100,
     isLightCategoryHit = appCtx.activeLibraryCategory === 'light'
@@ -331,7 +331,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
           surfaceExclusions2(
             surfaceCandidate,
             appCtx.studioState.items,
-            buildingFootprints2(appCtx.studioState.walls, closedWallLoops(itemPixelsPerMeter), itemPixelsPerMeter),
+            buildingFootprints2(appCtx.studioState.walls, cachedWallPolygons(itemPixelsPerMeter), itemPixelsPerMeter),
             itemPixelsPerMeter,
           ),
         )
@@ -392,7 +392,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
         surfaceExclusions2(
           surfaceExclusionItem,
           appCtx.studioState.items,
-          buildingFootprints2(appCtx.studioState.walls, closedWallLoops(itemPixelsPerMeter), itemPixelsPerMeter),
+          buildingFootprints2(appCtx.studioState.walls, cachedWallPolygons(itemPixelsPerMeter), itemPixelsPerMeter),
           itemPixelsPerMeter,
         ),
       )
@@ -448,7 +448,7 @@ export function selectSceneObject(runtime: StudioAppRuntime, objectKind: any, ob
 }
 
 export function getDefaultSelectionScope(runtime: StudioAppRuntime) {
-  return runtime.appCtx.studioState.walls?.length >= 3 && runtime.closedWallLoops(runtime.getPixelsPerMeter()).length
+  return runtime.appCtx.studioState.walls?.length >= 3 && runtime.cachedWallPolygons(runtime.getPixelsPerMeter()).length
     ? 'items'
     : 'all'
 }

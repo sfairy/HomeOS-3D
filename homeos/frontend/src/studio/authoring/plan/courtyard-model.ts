@@ -1,4 +1,4 @@
-import { courtyardPalette } from './courtyard'
+import { courtyardPalette } from './courtyard-palette'
 import { decorateWarmFloor } from '../scene/studio-scene-style'
 import { activeNaturalWoodLibrary } from '../materials/natural-wood/natural-wood-model-theme'
 import {
@@ -11,7 +11,7 @@ import {
   surfaceRegions,
   hedgeSamples,
   courtyardSurfaceRise,
-} from './courtyard-drawing'
+} from './courtyard-geometry'
 /**
  * 庭院构件 → 自然木语的**地表种类**（`naturalCourtyardSurface` 的收敛版）。
  *

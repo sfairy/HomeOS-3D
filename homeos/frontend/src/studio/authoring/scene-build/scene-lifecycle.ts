@@ -3,7 +3,7 @@ import {
   courtyardBoundaryPoints as courtyardBoundaryPoints2,
   sceneContentBounds as sceneContentBounds2,
   sceneModelOrigin as sceneModelOrigin2,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 import { decorateWarmFloor as decorateWarmFloor2 } from '../scene/studio-scene-style'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import {

@@ -90,8 +90,11 @@ export function lerpPoint(startPoint: any, endPoint: any, ratio: any) {
  * 依赖面只有三个几何原语与 `clamp`，与墙体的吸附/拖拽/尺寸调整没有交集。
  *
  * 调用方仍从 `./geometry` 导入（那里 `export *` 转发），因此没有任何调用点需要改。
- * 这组函数的正确性由 `check:plan-geometry` / `check:studio-placement` /
- * `check:scene-payload` 三条不变量门禁守着。
+ *
+ * 注意：这里原本写「这组函数的正确性由 `check:plan-geometry` / `check:studio-placement` /
+ * `check:scene-payload` 三条不变量门禁守着」—— 那三条门禁已在 2026-11-28 的瘦身里随
+ * `ops/checks` 全量移除（见 `README.md` 的「行数不作任何判据」一节）。现在没有自动
+ * 兜底，改这些纯函数时请手工核对调用点。
  */
 
 export function polygonArea(polygonPoints: any) {

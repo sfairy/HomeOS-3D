@@ -1,5 +1,5 @@
 import { DECOR_MODELS } from '../items/decor-models'
-import { COURTYARD_MODELS } from '../plan/courtyard'
+import { COURTYARD_MODELS } from '../plan/courtyard-palette'
 import { COLLECTION_MODELS } from '../loaders/external-models/collection-models'
 import { hasSemanticSlotRoles } from './model-slot-roles'
 import { isStructuralModelFamily, resolveModelFamily } from './studio-model-material-roles'

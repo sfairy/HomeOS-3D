@@ -1,7 +1,7 @@
 export {
   isCourtyardDrawing,
   normalizeCourtyardDrawing,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 // 收藏模型（98 款新增 + 12 款改写）要按自己的尺寸下限摆放，不能一律套用
 // 通用的 10cm / 5cm。`collection-models.ts` 只有一条 `import type`，不会形成运行期环。
 import { COLLECTION_MODELS } from './external-models/collection-models'

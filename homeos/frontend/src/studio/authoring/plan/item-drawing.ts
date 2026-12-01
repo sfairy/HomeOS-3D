@@ -12,13 +12,16 @@ import {
   planLabelProjectionMetrics as planLabelProjectionMetrics2,
   slidingDoorPanelCenters as slidingDoorPanelCenters2,
 } from './geometry'
-import { courtyardPlanColor as courtyardPlanColor2, isCourtyardPlanItem as isCourtyardPlanItem2 } from './courtyard'
+import {
+  courtyardPlanColor as courtyardPlanColor2,
+  isCourtyardPlanItem as isCourtyardPlanItem2,
+} from './courtyard-palette'
 import {
   createCurtainTrack as createCurtainTrack2,
   curtainPanelRanges as curtainPanelRanges2,
 } from '@app/shared/scene/studio-curtain-track'
 import { doorMaterialPartRolesForType, doorPlanMaterialRoleFor } from '../materials/studio-model-material-roles'
-import { drawTrackedText as drawTrackedText2 } from './studio-plan'
+import { drawTrackedText as drawTrackedText2 } from './canvas-primitives'
 import {
   finite as finite2,
   isCourtyardDrawing as isCourtyardDrawing2,
@@ -33,8 +36,11 @@ import {
   tracePillarPlanPath as tracePillarPlanPath2,
 } from '../items/studio-item-posture'
 import { itemTypeCatalog, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from '../items/item-catalog'
-import { drawStripLightPlanGlyph as drawStripLightPlanGlyph2 } from './strip-light-glyph'
-import { applySuspendedItemStyle, type PlanSuspendStyleDeps } from './studio-plan-item-ghosting'
+import {
+  applySuspendedItemStyle,
+  drawStripLightPlanGlyph as drawStripLightPlanGlyph2,
+  type PlanSuspendStyleDeps,
+} from './item-overlays'
 import { planLabelThemeColors } from '../scene/payload/studio-scene-payload'
 import { dashboardCanvasFont } from '../../app/shared/dashboard-fonts'
 

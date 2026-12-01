@@ -1,5 +1,11 @@
 import { ShapeUtils, Vector2 } from '/static/vendor/three/0.187.0/three.module.min.js'
-import { subtractPolygonLoops, validatedUnionPolygonLoops, polygonArea, modelBounds } from './geometry'
+import {
+  modelBounds,
+  polygonArea,
+  projectPointToSegment,
+  subtractPolygonLoops,
+  validatedUnionPolygonLoops,
+} from './geometry'
 const COURTYARD_DRAWING_TYPES = ['courtyard-area', 'courtyard-path', 'courtyard-fence']
 export const isCourtyardDrawing = (candidateDrawing: any) => COURTYARD_DRAWING_TYPES.includes(candidateDrawing?.type),
   courtyardSurfaceRise = (riseDrawing: any) =>
@@ -129,19 +135,16 @@ function inside(testPoint: any, polygonLoop: any) {
   }
   return isInsidePolygon
 }
+/**
+ * 点到线段的距离。
+ *
+ * 与 `geometry.projectPointToSegment` 是同一件事 —— 那里返回投影点与 `t`，
+ * 这里只要距离。保留薄包装是为了让本文件里 6 处调用点读起来短一些，
+ * 但**实现只有一份**（早先这里自己算投影比例，`geometry` 里再算一遍，
+ * 两处对 `t` 的夹取写得不一致时「点到线」的判定就会分叉）。
+ */
 export function segmentDistance(distancePoint: any, segmentStart: any, segmentEnd: any) {
-  const deltaX = segmentEnd.x - segmentStart.x,
-    deltaY = segmentEnd.y - segmentStart.y,
-    projectionRatio = clamp(
-      ((distancePoint.x - segmentStart.x) * deltaX + (distancePoint.y - segmentStart.y) * deltaY) /
-        (deltaX * deltaX + deltaY * deltaY || 1),
-      0,
-      1,
-    )
-  return Math.hypot(
-    distancePoint.x - segmentStart.x - deltaX * projectionRatio,
-    distancePoint.y - segmentStart.y - deltaY * projectionRatio,
-  )
+  return projectPointToSegment(distancePoint, segmentStart, segmentEnd).distance
 }
 function crossProduct2d(originPoint: any, pointA: any, pointB: any) {
   return (

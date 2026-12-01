@@ -2,7 +2,7 @@ import {
   anchorGate as anchorGate2,
   syncCourtyardGates as syncCourtyardGates2,
   remapCourtyardAttachments as remapCourtyardAttachments2,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 import { airerDimensions as airerDimensions2 } from '../items/model/airer'
 import { setPipelineDispenserStyle } from '../items/pipeline-dispenser'
 import { fanDimensions as fanDimensions2 } from '../items/model/fan'
@@ -53,24 +53,23 @@ import { snapExhaustFan } from '../items/model/exhaust-fan'
 import {
   isCourtyardPlanItem as isCourtyardPlanItem2,
   courtyardToolAllowed as courtyardToolAllowed2,
-} from '../plan/courtyard'
+} from '../plan/courtyard-palette'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { patchStudioFacadeState } from '@/studio/engine/studio-facade'
 import { generateId } from '../ui/studio-app-helpers'
-import { FLOOR_REGION_ERROR, FLOOR_REGION_PROMPT } from '../plan/studio-floor-region'
+import { FLOOR_REGION_ERROR, FLOOR_REGION_PROMPT } from '../plan/floor-region'
 import {
   MIN_SPLIT_LENGTH,
   armSplit,
   cancelSplit,
   createFloorRegionInteraction,
   floorRegionTitle,
-  pointInsidePolygon,
   regionHitsWithBounds,
   setSplitStart,
   type FloorRegionInteraction,
   type PlanPoint,
-} from '../plan/studio-floor-region'
-import { splitFloorRegionByLine, type FloorRegionSplitSide } from '../plan/studio-floor-region'
+} from '../plan/floor-region'
+import { splitFloorRegionByLine, type FloorRegionSplitSide } from '../plan/floor-region'
 import {
   type FloorFinish,
   type FloorPoint,
@@ -82,7 +81,7 @@ import {
   hasNonZeroTone,
   normalizeRegionTones,
   regionToneForStyle,
-} from '../plan/studio-floor'
+} from '../plan/floor-finish'
 import {
   floorRegionInspectorView,
   normalizedToneStyle,
@@ -1144,7 +1143,7 @@ function pickFloorRegion(
     if (!region) continue
     if (!regionHitsWithBounds(point, region.outline)) continue
     // 洞口是挖空区域：点到里面不命中任何一块地面。
-    if ((region.holes || []).some((hole) => pointInsidePolygon(point, hole))) return 'void'
+    if ((region.holes || []).some((hole) => pointInPolygon(point, hole))) return 'void'
     return { recordId: region.id, area: region, display: { index, count: storedRegions.length } }
   }
   for (let index = rooms.length - 1; index >= 0; index -= 1) {
@@ -1155,7 +1154,7 @@ function pickFloorRegion(
     for (let areaIndex = areas.length - 1; areaIndex >= 0; areaIndex -= 1) {
       const area = areas[areaIndex]
       if (!area || !regionHitsWithBounds(point, area.outline)) continue
-      if (area.holes.some((hole) => pointInsidePolygon(point, hole))) continue
+      if (area.holes.some((hole) => pointInPolygon(point, hole))) continue
       return {
         recordId: null,
         area: { id: '', finish: 'theme', outline: area.outline, holes: area.holes },

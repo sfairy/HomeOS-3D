@@ -1,5 +1,5 @@
 import type { StudioAppRuntime } from '../runtime/studio-app-runtime'
-import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-drawing'
+import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-geometry'
 import { cacheObjectTransforms as cacheObjectTransforms2 } from '@app/bridge/scene/scene-matrices'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2 } from '../plan/geometry'

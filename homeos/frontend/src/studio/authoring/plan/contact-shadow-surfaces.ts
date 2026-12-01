@@ -13,7 +13,7 @@
  * ## 为什么这里只有「选层」
  *
  * 上游同一模块还导出了查找表规划（`planSurfaceTiles` / `buildSurfaceLookup`）与
- * 受光面参数。本项目的查找表构建在 `studio-plan2-contact-shadows.ts`（按 `ceil`
+ * 受光面参数。本项目的查找表构建在 `contact-shadow-controller.ts`（按 `ceil`
  * 分块打包 + 持久快照），已工作且与快照格式绑定 —— 再实现一套只会出现两个真源。
  * 所以这里只保留「本仓库确实需要、且上游新增」的那一件事。
  */

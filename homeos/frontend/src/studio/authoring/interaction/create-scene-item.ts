@@ -1,6 +1,6 @@
-import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard'
+import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
 
-import { anchorGate as anchorGate2, syncCourtyardGates as syncCourtyardGates2 } from '../plan/courtyard-drawing'
+import { anchorGate as anchorGate2, syncCourtyardGates as syncCourtyardGates2 } from '../plan/courtyard-geometry'
 
 import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@app/shared/scene/studio-curtain-track'
 

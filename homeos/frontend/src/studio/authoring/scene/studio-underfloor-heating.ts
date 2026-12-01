@@ -20,8 +20,8 @@
  * 再合并成若干段。这比逐条横线做多边形裁剪简单，也够用（分区是房间，不是自交图形）。
  */
 
-import { dedupeRing } from '../plan/studio-floor-region'
-import type { FloorPoint, FloorRegion } from '../plan/studio-floor'
+import { dedupeRing } from '../plan/floor-region'
+import { type FloorPoint, type FloorRegion, type FloorRenderRecord, normalizeFloorRegions } from '../plan/floor-finish'
 
 /** 管间距（米）。 */
 export const UNDERFLOOR_HEATING_SPACING = 0.2
@@ -160,6 +160,43 @@ export function shouldShowUnderfloorHeating(options: {
   regionCount: number
 }): boolean {
   return options.hasBoiler && options.boilerHeating && options.regionCount > 0
+}
+
+/**
+ * 盘管的一条折线（世界坐标，米）。
+ *
+ * 与 `resolveHeatingPolylines` / `shouldRenderHeating` 一起从 `plan/studio-floor.ts`
+ * 搬到这里：它们算的是「渲染要用的盘管折线」，属于场景层；留在数据层会让
+ * `plan/` 反向 import `scene/`（`plan/studio-floor` ↔ `scene/studio-underfloor-heating`
+ * 因此成环，跨 chunk 的循环 import 会让被 import 的 `const` 在初始化前读到 undefined）。
+ */
+export type HeatingPolyline = { points: Array<{ x: number; z: number }> }
+
+/**
+ * 盘管折线：每个分区一段蛇形，转到世界坐标。
+ *
+ * 与分区板共用同一份 `floorRegions`，所以「切分区域后盘管自动跟着分成两套」，
+ * 不需要额外同步逻辑。
+ */
+export function resolveHeatingPolylines(
+  floorRecord: FloorRenderRecord | null | undefined,
+  toWorld: (point: FloorPoint) => { x: number; z: number },
+): HeatingPolyline[] {
+  const regions = normalizeFloorRegions(floorRecord?.floorRegions)
+  if (regions.length === 0) return []
+  const segments = buildUnderfloorHeatingPaths(regions as readonly Pick<FloorRegion, 'outline'>[])
+  return segments.map((segment) => ({
+    points: [toWorld(segment.from), toWorld(segment.to)],
+  }))
+}
+
+/**
+ * 这一层是否该画盘管。
+ *
+ * 三个条件缺一不可：楼层开关打开、有分区、盘管段数为正（区域太小铺不下时为空）。
+ */
+export function shouldRenderHeating(floorRecord: FloorRenderRecord | null | undefined, polylineCount: number): boolean {
+  return floorRecord?.underfloorHeating === true && polylineCount > 0
 }
 
 /**

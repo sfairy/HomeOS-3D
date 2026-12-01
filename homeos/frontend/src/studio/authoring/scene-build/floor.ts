@@ -4,24 +4,19 @@ import {
   courtyardFootprintLoops as courtyardFootprintLoops2,
   outerPerimeterLine as outerPerimeterLine2,
   sceneModelOrigin as sceneModelOrigin2,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import { polygonArea as polygonArea2, subtractPolygonLoops as subtractPolygonLoops2 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/studio-normalization'
 import { buildFloorEdgeOutline } from '../geometry'
-import { reorderFloors as reorderFloors2 } from '../plan/floor'
-import { createFloorCopy } from '../plan/floor'
+import { reorderFloors as reorderFloors2 } from '../plan/floor-ops'
+import { createFloorCopy } from '../plan/floor-ops'
 import { generateId } from '../ui/studio-app-helpers'
 import { createFloorRecord } from '../scene/payload/studio-document-payload'
 import { confirmFloorDeletion } from '../ui/dialogs'
-import {
-  resolveFloorRegionPlates,
-  resolveHeatingPolylines,
-  shouldRenderHeating,
-  type FloorRenderRecord,
-  type HeatingPolyline,
-} from '../plan/studio-floor'
+import { type FloorRenderRecord, resolveFloorRegionPlates } from '../plan/floor-finish'
+import { resolveHeatingPolylines, shouldRenderHeating, type HeatingPolyline } from '../scene/studio-underfloor-heating'
 
 export function buildCourtyardFoundation(
   runtime: StudioAppRuntime,
@@ -408,7 +403,7 @@ export function createFloorWorldMapper(runtime: StudioAppRuntime) {
     // 否则调用方只能再推导一遍（两处推导迟早会漂移）。
     origin: { x: floorMapperOriginX, y: floorMapperOriginY },
     floorSurfaceY: -0.008,
-    floorPolygons: runtime.closedWallLoops(floorMapperPpm),
+    floorPolygons: runtime.cachedWallPolygons(floorMapperPpm),
     toWorld: (mapperPoint: any) => ({
       x: (mapperPoint.x - floorMapperOriginX) / floorMapperPpm,
       z: (mapperPoint.y - floorMapperOriginY) / floorMapperPpm,
@@ -712,7 +707,7 @@ export async function addNewFloor(runtime: StudioAppRuntime) {
 /**
  * 地面分区板与地暖盘管的**挂载器**。
  *
- * 与 `plan/studio-floor-render.ts` 的分工：那边只算规格（纯函数、可断言），
+ * 与 `plan/floor-finish.ts` 的分工：那边只算规格（纯函数、可断言），
  * 这边唯一职责是把规格变成 three 对象并挂进场景根。
  *
  * ## 必须保持的三件事

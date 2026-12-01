@@ -18,9 +18,9 @@ import {
   buildingFootprints as buildingFootprints2,
   fenceOpenings as fenceOpenings2,
   surfaceExclusions as surfaceExclusions2,
-} from '../plan/courtyard-drawing'
+} from '../plan/courtyard-geometry'
 import { createAirerModel as createAirerModel2 } from './model/airer'
-import { createCourtyardDrawingModel as createCourtyardDrawingModel2 } from '../plan/courtyard-drawing-model'
+import { createCourtyardDrawingModel as createCourtyardDrawingModel2 } from '../plan/courtyard-model'
 import { createFanModel as createFanModel2 } from './model/fan'
 import { createFeaturewallModel } from '../materials/studio-feature-wall'
 import { createMuralModel } from '../materials/studio-mural'
@@ -53,7 +53,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     createWallTopMaterial,
     applyItemOptimization,
     getPixelsPerMeter,
-    closedWallLoops,
+    cachedWallPolygons,
     backgroundSettings,
     studioState,
     studioTelevisionDeps,
@@ -82,7 +82,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
           ? surfaceExclusions2(
               modelItem,
               studioState.items,
-              buildingFootprints2(studioState.walls, closedWallLoops(getPixelsPerMeter()), getPixelsPerMeter()),
+              buildingFootprints2(studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
               getPixelsPerMeter(),
             )
           : [],
@@ -185,7 +185,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     createWallTopMaterial,
     applyItemOptimization,
     getPixelsPerMeter,
-    closedWallLoops,
+    cachedWallPolygons,
     backgroundSettings,
     studioState,
     studioTelevisionDeps,

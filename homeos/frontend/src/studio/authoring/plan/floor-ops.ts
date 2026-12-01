@@ -1,4 +1,4 @@
-import { remapCourtyardAttachments } from './courtyard-drawing'
+import { remapCourtyardAttachments } from './courtyard-geometry'
 
 type CopyableRecord = { id: string }
 type CopyableItem = CopyableRecord & { lightGroupId?: string }

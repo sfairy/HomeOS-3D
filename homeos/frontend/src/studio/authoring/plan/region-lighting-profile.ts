@@ -15,7 +15,7 @@
  * 上游同模块还导出了受光面积分参数（`REGION_LIGHT_RECEIVERS` / `OVERLAP` / `PEAK` /
  * `HIGHLIGHTS` / `FURNITURE_SHADING` / `WALL_SHADING`）与 `regionFixtureGain`。
  * 那些是**上游着色器**的输入；本项目的区域光照 shader 有自己一套已经调好的常量
- * 与几何作用域（`studio-plan2-region.ts` 的 GLSL 片段）。只搬数字不接线等于死常量，
+ * 与几何作用域（`region-lights.ts` 的 GLSL 片段）。只搬数字不接线等于死常量，
  * 反而会造成「以为已经对齐」的错觉 —— 本项目一直按「零引用即删」清理这类东西。
  * 需要时按 profile 的字段名逐个接，而不是整块复制。
  *

@@ -14,7 +14,7 @@ import {
   addWindowFrames as addWindowFramesCore,
 } from '../scene/studio-box-mesh'
 import { buildItemModel as buildItemModelCore } from '../items/studio-item-model'
-import { drawDoor as drawDoorCore, drawCourtyardArea as drawCourtyardAreaCore } from '../plan/studio-plan-item-drawing'
+import { drawDoor as drawDoorCore, drawCourtyardArea as drawCourtyardAreaCore } from '../plan/item-drawing'
 import {
   createOutlinePath as createOutlinePathCore,
   buildShapesWithHoles as buildShapesWithHolesCore,
@@ -23,14 +23,14 @@ import {
   expandPolygonOutward as expandPolygonOutwardCore,
   buildInteriorScene as buildInteriorSceneCore,
 } from '../scene/walls'
-import { wallUnionFallbackCount } from '../plan/studio-wall'
+import { wallUnionFallbackCount } from '../plan/wall-segments'
 import { finite as finite2, isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/studio-normalization'
 import { mergeStaticItemMeshesCore } from '../items/batch/static-item-meshes'
 import { finishWallFurniture, mountFloorRegionVisualsForScene } from './floor'
 import { BATCH_FALLBACK, reportDegradation, reportDegradationRecovered } from '../../app/shared/diagnostics/degradation'
 import { compactStaticDeviceParts as compactStaticDeviceParts2 } from '../items/batch/device-batching'
-import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard'
-import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-drawing'
+import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
+import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-geometry'
 import { applyShadowReceiverTrial as applyShadowReceiverTrial2 } from '../studio-shadow-receiver-trial'
 import { buildStaticMaterialKey } from '../materials/studio-static-material-key'
 import { compactRuntimeFurniture as compactRuntimeFurniture2 } from '../items/studio-runtime-furniture'
@@ -54,7 +54,7 @@ import { STORAGE_SECTION_TYPES, storageSectionModelType } from '../items/studio-
 import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
 import { normalizeStudioDocument } from '../scene/payload/studio-document-payload'
 import { validGeometryLoops as validGeometryLoops2 } from '../cache/geometry-persistent-cache'
-import { floorOpeningPolygon as floorOpeningPolygon2 } from '../plan/studio-floor'
+import { floorOpeningPolygon as floorOpeningPolygon2 } from '../plan/floor-finish'
 import { mergeWallBands as mergeWallBands2 } from '../materials/studio-wall'
 import { createGroundGrid } from '../geometry'
 import { type StudioAppContext } from '../app-context'
@@ -1264,7 +1264,7 @@ export interface BuildStudioSceneDeps {
   buildInteriorScene: any
   buildItemModel: any
   buildShapesWithHoles: any
-  closedWallLoops: any
+  cachedWallPolygons: any
   collectLightSourceSpecs: any
   createFloorMaterial: any
   createSelectionRef: any
@@ -1307,7 +1307,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     buildInteriorScene,
     buildItemModel,
     buildShapesWithHoles,
-    closedWallLoops,
+    cachedWallPolygons,
     collectLightSourceSpecs,
     createFloorMaterial,
     createSelectionRef,
@@ -1371,7 +1371,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     appCtx.sceneRootNode.add(groundPlane),
     createGroundGrid(appCtx, groundPlaneSize, yt7, groundShadowPlaneY)
   const mg2 = createFloorMaterial(),
-    mr2 = closedWallLoops(buildStudioSceneScenePixelsPerMeter)
+    mr2 = cachedWallPolygons(buildStudioSceneScenePixelsPerMeter)
   ;(appCtx.sceneRootNode.userData.floorEdgeIndoorLoops = []), delete appCtx.sceneRootNode.userData.floorEdgeKey
   const floorOpeningLoops = appCtx.studioState.items
     .filter(

@@ -187,7 +187,7 @@ export function axisLockedDistance(
     preferVerticalAxis: settings.snapOrthogonal !== false,
     angleStepDegrees: 15,
     gridSize: measurePpm * 0.1,
-    intersections: settings.snapIntersections === false ? [] : runtime.computeWallIntersections(measurePpm),
+    intersections: settings.snapIntersections === false ? [] : runtime.cachedWallIntersections(measurePpm),
     snapEndpoints: settings.snapEndpoints !== false,
     snapIntersections: settings.snapIntersections !== false,
     snapSegments: settings.snapSegments !== false,

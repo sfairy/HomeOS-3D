@@ -12,7 +12,7 @@ import {
   pointInRotatedRectangle as pointInRotatedRectangle2,
 } from '../plan/geometry'
 import { isCustomWindow, windowWallLimits } from '@app/shared/scene/window/layout'
-import { windowSceneError } from '../plan/window/window-scene-guard'
+import { windowSceneError } from '../window-designer/window-scene-guard'
 import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/studio-item-posture'
 import {
   isPlacedItemHidden,
@@ -400,7 +400,7 @@ export function bindWindowDesignerWiring(deps: Record<string, any>): void {
           )) ||
         1
     openingDesigner = true
-    import('../plan/window/designer')
+    import('../window-designer/designer')
       .then(({ openWindowDesigner }) => {
         const latestWindow = appCtx.studioState.windows.find((windowEntry: any) => windowEntry.id === openedWindow.id)
         if (

@@ -1,5 +1,5 @@
 import { type StudioAppRuntime } from '../runtime/studio-app-runtime'
-import { sceneContentBounds as sceneContentBounds2 } from './courtyard-drawing'
+import { sceneContentBounds as sceneContentBounds2 } from './courtyard-geometry'
 import {
   clamp as clamp2,
   clampWindowT as clampWindowT2,
@@ -16,6 +16,23 @@ import {
 import { type PlanEditPreviewFlags } from '../studio-app-types'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { finite as finite2 } from '../loaders/studio-normalization'
+
+/**
+ * 绑定 `StudioAppRuntime` 的**平面图运行时门面**。
+ *
+ * 本文件里的函数都吃一个 `runtime`：坐标换算用它的 `planView`，墙体几何用它的
+ * `buildSnapIndex` 缓存。与 `geometry.ts` 的分工是「缓存层 / 纯函数层」：
+ *
+ * | 本文件（带缓存） | `geometry.ts`（纯函数） |
+ * | --- | --- |
+ * | `cachedWallPolygons` | `closedWallFloorPolygons` |
+ * | `cachedWallIntersections` | `wallIntersections` |
+ * | `cachedWallJoinExtensions` | `wallJoinExtensions` |
+ *
+ * 早先这三个缓存包装沿用了底层函数的名字（`closedWallLoops` / `computeWallIntersections`
+ * / `computeSurfaceExclusions`），调用点看不出「这里读的是缓存、底层还有一份纯函数」，
+ * 于是同一个几何量在两层各被改过一次。现在 `cached*` 前缀把层次写在名字上。
+ */
 
 export function planToScreen(runtime: StudioAppRuntime, planPointInput: any) {
   return {
@@ -145,19 +162,19 @@ export function buildSnapIndex(runtime: StudioAppRuntime, snapTolerancePx: any) 
   )
 }
 
-export function closedWallLoops(runtime: StudioAppRuntime, wallLoopList: any) {
+export function cachedWallPolygons(runtime: StudioAppRuntime, wallLoopList: any) {
   const _l2 = runtime.buildSnapIndex(wallLoopList)
   return (
     (_l2.floorPolygons ||= closedWallFloorPolygons2(runtime.appCtx.studioState.walls, _l2.tolerance)), _l2.floorPolygons
   )
 }
 
-export function computeWallIntersections(runtime: StudioAppRuntime, intersectWallList: any) {
+export function cachedWallIntersections(runtime: StudioAppRuntime, intersectWallList: any) {
   const _l3 = runtime.buildSnapIndex(intersectWallList)
   return ((_l3.intersections ||= wallIntersections2(runtime.appCtx.studioState.walls)), _l3.intersections)
 }
 
-export function computeSurfaceExclusions(runtime: StudioAppRuntime, exclusionWallList: any) {
+export function cachedWallJoinExtensions(runtime: StudioAppRuntime, exclusionWallList: any) {
   const _l4 = runtime.buildSnapIndex(exclusionWallList)
   return ((_l4.joinExtensions ||= wallJoinExtensions2(runtime.appCtx.studioState.walls)), _l4.joinExtensions)
 }
@@ -168,7 +185,7 @@ export function computeWallPolygons(runtime: StudioAppRuntime, polygonWallList: 
     (_l5.unclosedEndpoints ||= unclosedWallEndpoints2(
       runtime.appCtx.studioState.walls,
       _l5.tolerance,
-      runtime.closedWallLoops(polygonWallList),
+      runtime.cachedWallPolygons(polygonWallList),
     )),
     _l5.unclosedEndpoints
   )

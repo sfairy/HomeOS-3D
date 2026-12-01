@@ -29,12 +29,12 @@ import {
   wallLengthMeters as wallLengthMeters2,
   wallSolidPieces as wallSolidPieces2,
 } from '../plan/geometry'
-import * as wallUnion from '../plan/studio-wall'
-import { buildWallSpanFootprint } from '../plan/studio-wall'
+import * as wallUnion from '../plan/wall-segments'
+import { buildWallSpanFootprint } from '../plan/wall-segments'
 import { doorMaterialPartRoleFor } from '../materials/studio-model-material-roles'
 import { finite as finite2 } from '../loaders/studio-normalization'
-import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/studio'
-import { addCustomWindow } from '../plan/window/model'
+import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/plan-annotations'
+import { addCustomWindow } from '../window-designer/model'
 import { isCustomWindow } from '@app/shared/scene/window/layout'
 import { windowModelId } from '@app/shared/scene/window/window-models'
 import { collectExhaustFanOpenings } from '../items/model/exhaust-fan'
@@ -520,7 +520,7 @@ export interface StudioWallsDeps {
   addArchitectureMesh: any
   addWindowFrames: any
   backgroundSettings: any
-  computeSurfaceExclusions: any
+  cachedWallJoinExtensions: any
   createSelectionRef: any
   defaultWallRuntimeProfile: any
   doorPartDisplayColor: any
@@ -871,7 +871,7 @@ export function buildInteriorScene(
     ],
     wallVolumes: WallVolumeSlice[] = [],
     wallVolumeKeySet = new Set(),
-    iy2 = deps.computeSurfaceExclusions(interiorPixelsPerMeter)
+    iy2 = deps.cachedWallJoinExtensions(interiorPixelsPerMeter)
   for (const currentWall of deps.studioState.walls) {
     const wallOpacity =
       deps.wallOpacityValue ??

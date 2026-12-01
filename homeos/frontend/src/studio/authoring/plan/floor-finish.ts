@@ -1,5 +1,3 @@
-import { buildUnderfloorHeatingPaths } from '../scene/studio-underfloor-heating'
-
 /**
  * 地面铺面的**材质参数**（`studio-floor-finish.js`）。
  *
@@ -509,7 +507,7 @@ export function sameFloorTones(left: unknown, right: unknown): boolean {
  *
  * 返回「一项铺面由哪几层组成」：底材 + 表层贴图键 + 是否可调深浅。
  * 上游返回 three 层对象；本项目返回**描述**，three 构造留在渲染层
- * （`plan/studio-floor-render.ts`），保证本模块可在 node 里断言。
+ * （`scene-build/floor.ts` 的挂载器），保证本模块可在 node 里断言。
  */
 export function floorFinishLayers(finish: FloorFinish): Array<{ key: string; finish: FloorFinish; tone: boolean }> {
   const kind = floorToneKind(finish)
@@ -594,34 +592,4 @@ export function sharedToneKindFor(plates: readonly FloorRegionPlate[], sceneStyl
   const kinds = new Set<string>()
   for (const plate of plates) kinds.add(floorFinishToneKind(plate.finish, sceneStyle))
   return [...kinds]
-}
-
-/** 盘管的一条折线（世界坐标，米）。 */
-export type HeatingPolyline = { points: Array<{ x: number; z: number }> }
-
-/**
- * 盘管折线：每个分区一段蛇形，转到世界坐标。
- *
- * 与分区板共用同一份 `floorRegions`，所以「切分区域后盘管自动跟着分成两套」，
- * 不需要额外同步逻辑。
- */
-export function resolveHeatingPolylines(
-  floorRecord: FloorRenderRecord | null | undefined,
-  toWorld: (point: FloorPoint) => { x: number; z: number },
-): HeatingPolyline[] {
-  const regions = normalizeFloorRegions(floorRecord?.floorRegions)
-  if (regions.length === 0) return []
-  const segments = buildUnderfloorHeatingPaths(regions as readonly Pick<FloorRegion, 'outline'>[])
-  return segments.map((segment) => ({
-    points: [toWorld(segment.from), toWorld(segment.to)],
-  }))
-}
-
-/**
- * 这一层是否该画盘管。
- *
- * 三个条件缺一不可：楼层开关打开、有分区、盘管段数为正（区域太小铺不下时为空）。
- */
-export function shouldRenderHeating(floorRecord: FloorRenderRecord | null | undefined, polylineCount: number): boolean {
-  return floorRecord?.underfloorHeating === true && polylineCount > 0
 }

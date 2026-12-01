@@ -1,13 +1,13 @@
 import { moveStepMeters as moveStepMeters2, planDirectionForScreenArrow } from './studio-edit-metrics'
 import { resolveStageLightingPipeline } from './scene/studio-stage-lighting-mode'
-import { courtyardPlanColor as courtyardPlanColor2 } from './plan/courtyard'
+import { courtyardPlanColor as courtyardPlanColor2 } from './plan/courtyard-palette'
 
 import {
   buildingFootprints as buildingFootprints2,
   anchorGate as anchorGate2,
   isCourtyardGate as isCourtyardGate2,
-} from './plan/courtyard-drawing'
-import { createCourtyardDrawingEditor as createCourtyardDrawingEditor2 } from './plan/courtyard-drawing-editor'
+} from './plan/courtyard-geometry'
+import { createCourtyardDrawingEditor as createCourtyardDrawingEditor2 } from './plan/courtyard-editor'
 
 import {
   generateExportBundle as generateExportBundleImpl,
@@ -332,15 +332,15 @@ import {
   rotatePlanView as rotatePlanViewImpl,
   resizePlanStage as resizePlanStageImpl,
   buildSnapIndex as buildSnapIndexImpl,
-  closedWallLoops as closedWallLoopsImpl,
-  computeWallIntersections as computeWallIntersectionsImpl,
-  computeSurfaceExclusions as computeSurfaceExclusionsImpl,
+  cachedWallPolygons as closedWallLoopsImpl,
+  cachedWallIntersections as computeWallIntersectionsImpl,
+  cachedWallJoinExtensions as computeSurfaceExclusionsImpl,
   computeWallPolygons as computeWallPolygonsImpl,
   wallWindowSpan as wallWindowSpanImpl,
   drawRailing as drawRailingImpl,
   rotateLocalPoint as rotateLocalPointImpl,
   buildHandleGeometry as buildHandleGeometryImpl,
-} from '@/studio/authoring/plan/plan'
+} from '@/studio/authoring/plan/plan-runtime'
 import {
   runStudioRenderLoop as runStudioRenderLoopImpl,
   type StudioRenderDeps,
@@ -667,7 +667,7 @@ import {
   createExternalModelManager as createExternalModelManager2,
   ALL_ITEM_MODELS as ALL_ITEM_MODELS2,
 } from './loaders/studio-external-models'
-import { createPlanDrawingTools as createPlanDrawingTools2 } from './plan/studio-plan'
+import { createPlanDrawingTools as createPlanDrawingTools2 } from './plan/canvas-primitives'
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,
@@ -1014,8 +1014,8 @@ export function bootStudio(): void {
         get closeDrawingToolGroups() {
           return closeDrawingToolGroups
         },
-        get closedWallLoops() {
-          return closedWallLoops
+        get cachedWallPolygons() {
+          return cachedWallPolygons
         },
         get collectActiveLightEntries() {
           return collectActiveLightEntries
@@ -1080,8 +1080,8 @@ export function bootStudio(): void {
         get computeVisibleHeight() {
           return computeVisibleHeight
         },
-        get computeWallIntersections() {
-          return computeWallIntersections
+        get cachedWallIntersections() {
+          return cachedWallIntersections
         },
         get configureLightSourcePreview() {
           return configureLightSourcePreview
@@ -2633,10 +2633,10 @@ export function bootStudio(): void {
       const rotatePlanView = (...args: any[]): any => (rotatePlanViewImpl as any)(studioRuntime, ...args)
       const resizePlanStage = (...args: any[]): any => (resizePlanStageImpl as any)(studioRuntime, ...args)
       const buildSnapIndex = (...args: any[]): any => (buildSnapIndexImpl as any)(studioRuntime, ...args)
-      const closedWallLoops = (...args: any[]): any => (closedWallLoopsImpl as any)(studioRuntime, ...args)
-      const computeWallIntersections = (...args: any[]): any =>
+      const cachedWallPolygons = (...args: any[]): any => (closedWallLoopsImpl as any)(studioRuntime, ...args)
+      const cachedWallIntersections = (...args: any[]): any =>
         (computeWallIntersectionsImpl as any)(studioRuntime, ...args)
-      const computeSurfaceExclusions = (...args: any[]): any =>
+      const cachedWallJoinExtensions = (...args: any[]): any =>
         (computeSurfaceExclusionsImpl as any)(studioRuntime, ...args)
       const computeWallPolygons = (...args: any[]): any => (computeWallPolygonsImpl as any)(studioRuntime, ...args)
       const wallWindowSpan = (...args: any[]): any => (wallWindowSpanImpl as any)(studioRuntime, ...args)
@@ -3804,7 +3804,7 @@ export function bootStudio(): void {
       function hitTestPlanItemDeps(): HitTestPlanItemDeps {
         return {
           appCtx,
-          closedWallLoops,
+          cachedWallPolygons,
           getPixelsPerMeter,
           isPlanItemVisible,
           wallWindowSpan,
@@ -4173,7 +4173,7 @@ export function bootStudio(): void {
         addArchitectureMesh,
         addWindowFrames,
         backgroundSettings,
-        computeSurfaceExclusions,
+        cachedWallJoinExtensions,
         createSelectionRef,
         defaultWallRuntimeProfile,
         doorPartDisplayColor,
@@ -4204,7 +4204,7 @@ export function bootStudio(): void {
         createWallTopMaterial,
         applyItemOptimization,
         getPixelsPerMeter,
-        closedWallLoops,
+        cachedWallPolygons,
         backgroundSettings,
         studioState: appCtx.studioState,
         studioTelevisionDeps,
@@ -4218,7 +4218,7 @@ export function bootStudio(): void {
         applianceOptimizationTypeSet,
       })
       /**
-       * 平面图物品绘制的外部句柄（见 `plan/studio-plan-item-drawing`）：平面画布与坐标换算
+       * 平面图物品绘制的外部句柄（见 `plan/item-drawing`）：平面画布与坐标换算
        * （`planCanvasRenderer` / `planView` / `planToScreen` / `getPixelsPerMeter`）+ 宿主从
        * `createPlanDrawingTools` 解构出的三个画笔别名 + 灯具判据 / 铭牌配色 / 门部件材质通道。
        *
@@ -4327,7 +4327,7 @@ export function bootStudio(): void {
           buildInteriorScene,
           buildItemModel,
           buildShapesWithHoles,
-          closedWallLoops,
+          cachedWallPolygons,
           collectLightSourceSpecs,
           createFloorMaterial,
           createSelectionRef,
@@ -4814,7 +4814,7 @@ export function bootStudio(): void {
         axisLockedDistance,
         buildingFootprints2,
         captureUndoSnapshot,
-        closedWallLoops,
+        cachedWallPolygons,
         courtyardPlanColor2,
         createCourtyardDrawingEditor2,
         createSceneItem,

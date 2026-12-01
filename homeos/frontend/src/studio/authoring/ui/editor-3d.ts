@@ -20,7 +20,7 @@ import {
   verticalRayParameter,
   snapEditorRotation,
 } from '../interaction/gesture'
-import { sceneModelOrigin as sceneModelOriginOf, isCourtyardDrawing } from '../plan/courtyard-drawing'
+import { sceneModelOrigin as sceneModelOriginOf, isCourtyardDrawing } from '../plan/courtyard-geometry'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { applyItemOrientation } from '../geometry'
 import { adoptSceneItemTags, createSurfaceIndex } from '../interaction/scene-tags'
@@ -131,7 +131,7 @@ export function createFrameReader(runtime: StudioAppRuntime): { frame: () => Flo
   }
   const frame = (): FloorFrame => {
     const pixelsPerMeter = Number(runtime.getPixelsPerMeter() || 100)
-    // 与 `createFloorWorldMapper` 同源，但不触发 `closedWallLoops`（那个才是真正贵的部分）。
+    // 与 `createFloorWorldMapper` 同源，但不触发 `cachedWallPolygons`（那个才是真正贵的部分）。
     const state = runtime.appCtx.studioState
     const origin = runtime.appCtx.sceneModelOrigin ||
       (state ? sceneModelOriginOf(state, runtime.getActiveFloor()) : null) || {

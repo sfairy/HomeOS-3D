@@ -18,8 +18,8 @@ import {
   normalizeLabelText as normalizeLabelText2,
 } from '../../loaders/studio-normalization'
 import { floorDisplayName, generateId } from '../../ui/studio-app-helpers'
-import { normalizeFloorRegions, normalizeFloorTones } from '../../plan/studio-floor'
-import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/studio'
+import { normalizeFloorRegions, normalizeFloorTones } from '../../plan/floor-finish'
+import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/plan-annotations'
 import {
   normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
   normalizeExportPresetSlots as normalizeExportPresetSlots2,

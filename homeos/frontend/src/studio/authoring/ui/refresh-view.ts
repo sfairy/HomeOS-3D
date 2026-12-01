@@ -11,13 +11,13 @@ import { type StudioAppContext } from '../app-context'
 import { refreshPlacedItemsPanel } from './wiring'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { refreshEditor3D } from './editor-3d'
-import { drawItemHandles } from '../plan/studio'
+import { drawItemHandles } from '../plan/plan-annotations'
 import {
   editNumberText,
   itemDimensionPolicy as itemDimensionPolicy2,
   rememberNumberValue,
 } from '../studio-edit-metrics'
-import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-drawing'
+import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
 import { normalizeModelRemark as normalizeModelRemark2 } from '../../app/shared/model-remarks'
 import { airerDimensions as airerDimensions2 } from '../items/model/airer'
 import { normalizePipelineDispenserStyle } from '../items/pipeline-dispenser'

@@ -9,7 +9,7 @@
 - 缺省即旧行为：字段缺失不报错，``retain_omitted_floor_finishes`` 用上一版补回。
 
 这里钉住的是**后端校验与保留语义**；前端的展开规则在
-``homeos/frontend/src/studio/authoring/plan/studio-floor.ts`` 的单测里。
+``homeos/frontend/src/studio/authoring/plan/floor-finish.ts`` 的单测里。
 """
 
 from __future__ import annotations

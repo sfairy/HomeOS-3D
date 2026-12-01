@@ -47,7 +47,7 @@ import {
   normalizePillarShape as normalizePillarShape2,
 } from '../../items/studio-item-posture'
 import { stripLoadRecord } from '../../lights/strip-light'
-import { remapOpeningsToWalls } from '../../plan/studio-wall'
+import { remapOpeningsToWalls } from '../../plan/wall-segments'
 
 /**
  * 智能屏安装方式字段：只有智能屏才有；缺失时按 type 反推（老文档只有 `smart-display-wall`）。

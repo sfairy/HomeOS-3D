@@ -44,7 +44,7 @@ export interface StudioItemModelDeps {
   /** 标定比例（像素 / 米）。 */
   getPixelsPerMeter: () => number
   /** 封闭墙体回路（缓存进 `studioState.walls`）。 */
-  closedWallLoops: (wallLoopList: any) => any
+  cachedWallPolygons: (wallLoopList: any) => any
   /** 当前主题的视图设置。 */
   backgroundSettings: () => { warmWood?: boolean } & Record<string, any>
   /** 项目文档（只读遍历；可变的是它的字段，不是这个绑定）。 */

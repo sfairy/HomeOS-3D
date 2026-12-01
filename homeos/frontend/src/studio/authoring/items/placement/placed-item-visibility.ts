@@ -19,8 +19,8 @@ import type { StudioAppContext } from '../../app-context'
 import { isPlacedItemHidden, isPlacedItemLocked } from './placed-item-state'
 import { lampItemTypeSet } from '../item-catalog'
 import { libraryModeOf } from '../../ui/asset-library'
-import { isCourtyardDrawing, isCourtyardGate } from '../../plan/courtyard-drawing'
-import { isCourtyardPlanItem } from '../../plan/courtyard'
+import { isCourtyardDrawing, isCourtyardGate } from '../../plan/courtyard-geometry'
+import { isCourtyardPlanItem } from '../../plan/courtyard-palette'
 
 type ItemLike = Record<string, unknown> | null | undefined
 

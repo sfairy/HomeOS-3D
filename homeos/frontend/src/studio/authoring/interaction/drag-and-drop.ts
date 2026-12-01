@@ -19,8 +19,8 @@ import {
 } from '../loaders/external-models/user-decoration-models'
 import { type StudioAppContext } from '../app-context'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
-import { itemPlanCorners, placementTolerance, type Point, type PlanRectLike } from '../plan/studio-placement'
-import { snapPlacement, type PlacementGuide } from '../plan/studio-placement'
+import { itemPlanCorners, placementTolerance, type Point, type PlanRectLike } from '../plan/placement-geometry'
+import { snapPlacement, type PlacementGuide } from '../plan/placement-geometry'
 
 /**
  * 3D 视口编辑的拖动状态机（从 `editor-3d-overlay.ts` 抽出）。
@@ -550,7 +550,7 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
     axisLockedDistance,
     buildingFootprints2,
     captureUndoSnapshot,
-    closedWallLoops,
+    cachedWallPolygons,
     courtyardPlanColor2,
     createCourtyardDrawingEditor2,
     createSceneItem,
@@ -679,7 +679,7 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
       panning: () => appCtx.isMiddleButtonPanning,
       planColor: (courtyardPlanColor: any) => courtyardPlanColor2(courtyardPlanColor, itemTypeCatalog),
       buildings: () =>
-        buildingFootprints2(appCtx.studioState.walls, closedWallLoops(getPixelsPerMeter()), getPixelsPerMeter()),
+        buildingFootprints2(appCtx.studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
       clone: captureUndoSnapshot,
       snapshot: deselectAll,
       push: applyPlacementChange,

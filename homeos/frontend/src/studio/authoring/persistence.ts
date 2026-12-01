@@ -5,7 +5,7 @@ import { previewStyleOrDefault, syncPreviewStyleSelect, syncNaturalWoodForAppCtx
 import { syncLightingRow } from './ui/lighting'
 import { type StudioAppContext } from './app-context'
 import { type StudioAppRuntime } from './runtime/studio-app-runtime'
-import { remapOpeningsToWalls } from './plan/studio-wall'
+import { remapOpeningsToWalls } from './plan/wall-segments'
 import { domElement } from '@app/shared/util/dom-factory'
 import {
   clampWindowT as clampWindowT2,
@@ -16,7 +16,7 @@ import {
   remapWindowOrientation as remapWindowOrientation2,
   type WindowWallSegment,
 } from '@app/shared/scene/window/window-deletion'
-import { syncCourtyardGates as syncCourtyardGates2 } from './plan/courtyard-drawing'
+import { syncCourtyardGates as syncCourtyardGates2 } from './plan/courtyard-geometry'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { urlFlag } from './render-kit/url-flags'
 import { shellNotify } from '@/studio/platform/shell-chrome'
