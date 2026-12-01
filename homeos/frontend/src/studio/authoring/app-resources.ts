@@ -1,4 +1,605 @@
 /**
+ * 创作态应用的**运行时单例资源**：上下文资源、效果缓存、交互批处理、轨道控制、
+ * 预览资源、渲染上下文、资源策略。
+ *
+ * 这七个模块的共同点：都由 `app-boot.ts` 在装配时创建、随应用生命周期存在，
+ * 彼此共享 `StudioAppContext`，且 import 集合相同（唯一消费方是装配层）。
+ * 合并后 `app-boot` 只需一条导入。
+ */
+
+/* ======================================================================
+ * context-resources
+ * ====================================================================== */
+
+/**
+ * WebGL 上下文资源追踪（`studio-context-resources.js`）。
+ *
+ * 大户型/反复切楼层时会不停重建几何与材质。正常 `dispose` 由 three 自己释放 GPU 侧对象；
+ * 但**上下文丢失**（驱动重置、显存压力、长时间切后台）之后 three 不会替我们走一遍 dispose，
+ * 那些仍占着显存的对象就变成悬空资源，恢复上下文时还得整批重建 —— 这正是「再进大户型特别慢」
+ * 的来源之一。
+ *
+ * 做法：给 `EventDispatcher.prototype.addEventListener` 打一层**引用计数**补丁。在 renderer 的
+ * 渲染入口（`render` / `compile` / `setRenderTarget` 等）执行期间，把对象上注册的 `dispose`
+ * 监听截获下来 —— 凡是渲染期间挂过 dispose 监听、且属于几何/材质/贴图/渲染目标/实例化网格的
+ * 对象，都算上下文相关资源；`releaseLostContext` 时就地替它们触发一次 `dispose`。
+ *
+ * 三条实现约束：
+ * - 补丁必须引用计数：多实例/热更新会重复创建 tracker，最后一个走时才还原原函数；
+ * - 只在 renderer 的渲染入口内记账，不把页面其它 three 用法的资源算进来；
+ * - `releaseLostContext` 只在 `isContextLost` 为真时动手，正常销毁一律走 `dispose`。
+ */
+import { EventDispatcher } from '/static/vendor/three/0.187.0/three.module.min.js'
+
+/** 渲染期被登记的资源：`callbacks` 是挂在它身上的 dispose 监听集合。 */
+interface TrackedResourceRecord {
+  callbacks: Set<(event: { type: string; target: unknown }) => void>
+  forget: () => void
+}
+
+/** 渲染期记账回调：`owner` 在渲染入口执行期间被指向它。 */
+type ResourceOwner = (
+  resource: unknown,
+  listener: (event: { type: string; target: unknown }) => void,
+  originalAddEventListener: (this: unknown, type: string, listener: unknown) => void,
+) => void
+
+interface DispatcherPatch {
+  users: number
+  owner: ResourceOwner | null
+  originalAddEventListener: (this: unknown, type: string, listener: unknown) => void
+  wrapper: (this: unknown, type: string, listener: unknown) => void
+}
+
+interface ContextResourceTracker {
+  /** 上下文丢失时立即释放渲染期登记的资源（补丁本身保留）。 */
+  releaseLostContext(): void
+  /** 彻底卸载：清空登记并还原 `addEventListener`（最后一个 tracker 才真正还原）。 */
+  dispose(): void
+}
+
+/** 补丁是 three 单例原型上的，跨 tracker 实例共享。 */
+let dispatcherPatch: DispatcherPatch | null = null
+
+/** 这些对象才值得在上下文丢失时提前 dispose：纯数据对象（Object3D 等）释放了也白释放。 */
+function isContextGpuResource(candidateTarget: unknown): boolean {
+  const resource = candidateTarget as Record<string, unknown> | null
+  if (!resource) return false
+  return (
+    resource.isBufferGeometry === true ||
+    resource.isMaterial === true ||
+    resource.isTexture === true ||
+    resource.isRenderTarget === true ||
+    resource.isInstancedMesh === true
+  )
+}
+
+function acquireDispatcherPatch(): DispatcherPatch {
+  if (dispatcherPatch) {
+    dispatcherPatch.users += 1
+    return dispatcherPatch
+  }
+  const dispatcherPrototype = EventDispatcher.prototype as unknown as Record<string, unknown>,
+    originalAddEventListener = dispatcherPrototype.addEventListener as (
+      this: unknown,
+      type: string,
+      listener: unknown,
+    ) => void,
+    nextPatch: DispatcherPatch = {
+      users: 1,
+      owner: null,
+      originalAddEventListener,
+      wrapper: () => undefined,
+    }
+  nextPatch.wrapper = function (this: unknown, type: string, listener: unknown) {
+    const activeOwner = nextPatch.owner
+    if (activeOwner && type === 'dispose' && isContextGpuResource(this)) {
+      const hasListener = (this as { hasEventListener?: (a: string, b: unknown) => boolean }).hasEventListener
+      // 已经挂过的监听不重复登记：three 的 hasEventListener 只比 type + listener。
+      if (!hasListener || !hasListener.call(this, type, listener))
+        activeOwner(this, listener as (event: { type: string; target: unknown }) => void, originalAddEventListener)
+    }
+    return originalAddEventListener.call(this, type, listener)
+  }
+  dispatcherPrototype.addEventListener = nextPatch.wrapper
+  dispatcherPatch = nextPatch
+  return nextPatch
+}
+
+function releaseDispatcherPatch(activePatch: DispatcherPatch) {
+  activePatch.users -= 1
+  if (activePatch.users > 0) return
+  const dispatcherPrototype = EventDispatcher.prototype as unknown as Record<string, unknown>
+  if (dispatcherPrototype.addEventListener === activePatch.wrapper)
+    dispatcherPrototype.addEventListener = activePatch.originalAddEventListener
+  activePatch.owner = null
+  if (dispatcherPatch === activePatch) dispatcherPatch = null
+}
+
+/**
+ * 为一个 `WebGLRenderer` 建立上下文资源追踪。
+ *
+ * 只包装渲染入口（存在才包），这样其它 three 用法（离屏烘焙、缩略图渲染）不会被误记账。
+ */
+export function createContextResourceTracker(renderer: Record<string, unknown>): ContextResourceTracker {
+  const activePatch = acquireDispatcherPatch(),
+    trackedResources = new Map<unknown, TrackedResourceRecord>(),
+    wrappedEntries: {
+      name: string
+      original: (this: unknown, ...callArguments: unknown[]) => unknown
+      wrapped: (this: unknown, ...callArguments: unknown[]) => unknown
+    }[] = []
+  let isDisposed = false
+
+  function forgetResource(trackedResource: unknown) {
+    const resourceRecord = trackedResources.get(trackedResource)
+    if (!resourceRecord) return
+    ;(trackedResource as { removeEventListener?: (type: string, listener: unknown) => void }).removeEventListener?.(
+      'dispose',
+      resourceRecord.forget,
+    )
+    trackedResources.delete(trackedResource)
+  }
+
+  /** 渲染期登记：同一资源只挂一个 forget，监听按 Set 累积，便于 release 时逐个比对。 */
+  const trackResource: ResourceOwner = (trackedResource, listener, originalAddEventListener) => {
+    let resourceRecord = trackedResources.get(trackedResource)
+    if (!resourceRecord) {
+      resourceRecord = {
+        callbacks: new Set(),
+        forget: () => forgetResource(trackedResource),
+      }
+      trackedResources.set(trackedResource, resourceRecord)
+      originalAddEventListener.call(trackedResource, 'dispose', resourceRecord.forget)
+    }
+    resourceRecord.callbacks.add(listener)
+  }
+
+  for (const renderEntryName of [
+    'render',
+    'renderBufferDirect',
+    'compile',
+    'compileAsync',
+    'initTexture',
+    'setRenderTarget',
+    'initRenderTarget',
+  ]) {
+    const originalEntry = renderer[renderEntryName]
+    if (typeof originalEntry !== 'function') continue
+    const originalMethod = originalEntry as (this: unknown, ...callArguments: unknown[]) => unknown,
+      wrappedMethod = function (this: unknown, ...callArguments: unknown[]) {
+        // 其它 tracker 正在记账时直接透传，避免抢走别人的 owner。
+        if (activePatch.owner !== null) return originalMethod.apply(this, callArguments)
+        activePatch.owner = trackResource
+        try {
+          return originalMethod.apply(this, callArguments)
+        } finally {
+          activePatch.owner = null
+        }
+      }
+    renderer[renderEntryName] = wrappedMethod
+    wrappedEntries.push({ name: renderEntryName, original: originalMethod, wrapped: wrappedMethod })
+  }
+
+  return {
+    releaseLostContext() {
+      if (isDisposed) return
+      const rendererContext = (
+        renderer as { getContext?: () => { isContextLost?: () => boolean } | null }
+      ).getContext?.()
+      if (!rendererContext?.isContextLost?.()) return
+      for (const [trackedResource, resourceRecord] of trackedResources) {
+        const disposableResource = trackedResource as {
+          hasEventListener?: (type: string, listener: unknown) => boolean
+          removeEventListener?: (type: string, listener: unknown) => void
+        }
+        for (const disposeCallback of resourceRecord.callbacks) {
+          if (!disposableResource.hasEventListener?.('dispose', disposeCallback)) continue
+          disposeCallback({ type: 'dispose', target: trackedResource }),
+            disposableResource.removeEventListener?.('dispose', disposeCallback)
+        }
+        forgetResource(trackedResource)
+      }
+    },
+    dispose() {
+      if (isDisposed) return
+      isDisposed = true
+      for (const trackedResource of trackedResources.keys()) forgetResource(trackedResource)
+      for (const { name, original, wrapped } of wrappedEntries)
+        renderer[name] === wrapped && (renderer[name] = original)
+      releaseDispatcherPatch(activePatch)
+    },
+  }
+}
+
+/* ======================================================================
+ * effect-cache
+ * ====================================================================== */
+
+/**
+ * 静态画面效果缓存（`studio-effect-cache`）。
+ *
+ * 相机、背景与场景都没变化时，把「不透明体 + 光照」那一帧缓存到带深度纹理的
+ * RenderTarget 里，后续帧只重绘动态体（电视画面、喷雾、充电流光等），再贴回缓存帧。
+ * 这样静态空镜不再每帧重算整套平面光照 shader，交互中的动画仍然实时。
+ *
+ * 失败即回退：帧缓冲不完整、超预算、渲染期有改动都会退化成一帧普通渲染，
+ * 并把 `failed` 记住，避免在坏驱动上反复尝试。
+ */
+
+type EffectCacheStats = {
+  captures: number
+  replays: number
+  fullFrames: number
+  failures: number
+  bytes: number
+}
+
+type EffectCacheOptions = {
+  THREE: any
+  renderer: any
+  /** 读取当前时间（毫秒）；测试可注入。 */
+  now?: () => number
+  /** 缓存帧允许占用的显存上限，默认 32 MiB。 */
+  maxBytes?: number
+}
+
+const CACHE_SETTLE_MS = 200
+
+export function createEffectCache({
+  THREE: three,
+  renderer: webglRenderer,
+  now: readNowMs = () => performance.now(),
+  maxBytes = 32 * 1024 * 1024,
+}: EffectCacheOptions) {
+  const fullscreenScene = new three.Scene(),
+    backgroundScene = new three.Scene(),
+    fullscreenCamera = new three.Camera(),
+    drawingBufferSize = new three.Vector2(),
+    fullscreenGeometry = new three.BufferGeometry()
+  fullscreenGeometry.setAttribute('position', new three.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))
+  const fullscreenMaterial = new three.ShaderMaterial({
+    depthTest: true,
+    depthFunc: three.AlwaysDepth,
+    depthWrite: true,
+    blending: three.NoBlending,
+    toneMapped: false,
+    uniforms: {
+      colorMap: { value: null },
+      depthMap: { value: null },
+      cacheSize: { value: new three.Vector2(1, 1) },
+    },
+    vertexShader: 'void main(){gl_Position=vec4(position,1.);}',
+    fragmentShader:
+      'uniform sampler2D colorMap; uniform sampler2D depthMap; uniform vec2 cacheSize; void main(){vec2 cacheUv=gl_FragCoord.xy/cacheSize;gl_FragColor=texture2D(colorMap,cacheUv);gl_FragDepth=texture2D(depthMap,cacheUv).r;}',
+  })
+  const fullscreenMesh = new three.Mesh(fullscreenGeometry, fullscreenMaterial)
+  ;(fullscreenMesh.frustumCulled = false), fullscreenScene.add(fullscreenMesh)
+
+  let renderTarget: any = null,
+    lastBackground: any = null,
+    backgroundClone: any = null,
+    previousCameraKey: number[] | null = null,
+    isCacheValid = false,
+    hasCaptureFailed = false,
+    isDisposed = false,
+    isScreenPass = false,
+    cacheChangeCounter = 0,
+    lastInvalidateTimestampMs = -Infinity
+
+  const dynamicObjectsByScene = new Map<any, Set<any>>()
+  let dynamicObjectSet = new Set<any>()
+
+  const stats: EffectCacheStats = {
+    captures: 0,
+    replays: 0,
+    fullFrames: 0,
+    failures: 0,
+    bytes: 0,
+  }
+
+  function invalidate() {
+    ;(isCacheValid = false), cacheChangeCounter++, (lastInvalidateTimestampMs = readNowMs())
+  }
+
+  /** 同步某一场景的动态对象集合；变了就整体失效一次缓存。 */
+  function setDynamicObjects(sceneKey: any, objects: any[] = []) {
+    if (isDisposed) return false
+    const nextSet = new Set(objects.filter((object) => object?.isObject3D)),
+      currentSet = dynamicObjectsByScene.get(sceneKey) || new Set<any>()
+    if (nextSet.size === currentSet.size && [...nextSet].every((object) => currentSet.has(object))) return false
+    nextSet.size ? dynamicObjectsByScene.set(sceneKey, nextSet) : dynamicObjectsByScene.delete(sceneKey),
+      (dynamicObjectSet = new Set([...dynamicObjectsByScene.values()].flatMap((set) => [...set]))),
+      invalidate()
+    return true
+  }
+
+  function isDynamicObject(object: any) {
+    for (let node = object; node; node = node.parent) if (dynamicObjectSet.has(node)) return true
+    return false
+  }
+
+  function clear() {
+    invalidate(),
+      renderTarget?.dispose?.(),
+      (renderTarget = null),
+      (lastBackground = null),
+      (backgroundClone = null),
+      (stats.bytes = 0),
+      (fullscreenMaterial.uniforms.colorMap.value = null),
+      (fullscreenMaterial.uniforms.depthMap.value = null)
+  }
+
+  function ensureRenderTarget() {
+    webglRenderer.getDrawingBufferSize(drawingBufferSize)
+    const sampleCount = Math.min(4, webglRenderer.capabilities.maxSamples || 0),
+      requiredBytes = drawingBufferSize.x * drawingBufferSize.y * 8 * (sampleCount + 1)
+    if (
+      !Number.isFinite(requiredBytes) ||
+      requiredBytes > maxBytes ||
+      drawingBufferSize.x < 1 ||
+      drawingBufferSize.y < 1
+    )
+      return (clear(), false)
+    if (
+      renderTarget?.width === drawingBufferSize.x &&
+      renderTarget?.height === drawingBufferSize.y &&
+      renderTarget.texture.colorSpace === webglRenderer.outputColorSpace
+    )
+      return true
+    clear(),
+      (renderTarget = new three.WebGLRenderTarget(drawingBufferSize.x, drawingBufferSize.y, {
+        samples: sampleCount,
+        // 与画布的 antialias 保持一致：画布开了 MSAA 而缓存没开，回放边缘会明显发硬。
+        antialias: webglRenderer.getContext?.()?.getContextAttributes?.()?.antialias === true,
+        depthBuffer: true,
+        stencilBuffer: false,
+        colorSpace: webglRenderer.outputColorSpace,
+        depthTexture: new three.DepthTexture(drawingBufferSize.x, drawingBufferSize.y, three.UnsignedIntType),
+      })),
+      (renderTarget.texture.needsUpdate = true),
+      (renderTarget.texture.internalFormat = 'RGBA8'),
+      webglRenderer.initRenderTarget(renderTarget),
+      (stats.bytes = requiredBytes)
+    const glContext = webglRenderer.getContext?.()
+    if (glContext) {
+      let isFramebufferComplete = false
+      try {
+        webglRenderer.setRenderTarget(renderTarget),
+          (isFramebufferComplete =
+            glContext.checkFramebufferStatus(glContext.FRAMEBUFFER) === glContext.FRAMEBUFFER_COMPLETE)
+      } finally {
+        webglRenderer.setRenderTarget(null)
+      }
+      if (!isFramebufferComplete) throw new Error('Effect cache framebuffer unavailable')
+    }
+    ;(fullscreenMaterial.uniforms.colorMap.value = renderTarget.texture),
+      (fullscreenMaterial.uniforms.depthMap.value = renderTarget.depthTexture),
+      webglRenderer.compile(fullscreenScene, fullscreenCamera)
+    return true
+  }
+
+  function matchesCameraKey(previousKey: number[] | null, nextKey: number[]) {
+    return (
+      previousKey?.length === nextKey.length &&
+      nextKey.every(
+        (value, index) =>
+          value === previousKey[index] ||
+          (index < 16 &&
+            Number.isFinite(value) &&
+            Number.isFinite(previousKey[index]) &&
+            Math.abs(value - previousKey[index]) <=
+              16 * Number.EPSILON * Math.max(1, Math.abs(value), Math.abs(previousKey[index]))),
+      )
+    )
+  }
+
+  function saveRendererState() {
+    const viewport = webglRenderer.getViewport(new three.Vector4()),
+      scissor = webglRenderer.getScissor(new three.Vector4()),
+      scissorTest = webglRenderer.getScissorTest(),
+      autoClear = webglRenderer.autoClear,
+      shadowAutoUpdate = webglRenderer.shadowMap.autoUpdate,
+      shadowNeedsUpdate = webglRenderer.shadowMap.needsUpdate,
+      clearAlpha = webglRenderer.getClearAlpha()
+    return {
+      viewport,
+      scissor,
+      scissorTest,
+      clearAlpha,
+      restore() {
+        webglRenderer.setClearAlpha?.(clearAlpha),
+          webglRenderer.setRenderTarget(null),
+          webglRenderer.setViewport(viewport),
+          webglRenderer.setScissor(scissor),
+          webglRenderer.setScissorTest(scissorTest),
+          (webglRenderer.autoClear = autoClear),
+          (webglRenderer.shadowMap.autoUpdate = shadowAutoUpdate),
+          (webglRenderer.shadowMap.needsUpdate = shadowNeedsUpdate),
+          (isScreenPass = false)
+      },
+    }
+  }
+
+  function render(
+    scene: any,
+    camera: any,
+    { enabled = false, background = null }: { enabled?: boolean; background?: any } = {},
+  ) {
+    if (!background?.visible || !background.material?.visible) background = null
+    const renderFullFrame = () => {
+      stats.fullFrames++, webglRenderer.render(scene, camera)
+    }
+    if (
+      isDisposed ||
+      hasCaptureFailed ||
+      !enabled ||
+      webglRenderer.getRenderTarget() ||
+      (!isCacheValid && readNowMs() - lastInvalidateTimestampMs < CACHE_SETTLE_MS)
+    ) {
+      renderFullFrame()
+      return
+    }
+
+    camera.updateWorldMatrix(true, false)
+    const cameraKey = [
+      ...camera.matrixWorld.elements,
+      ...camera.projectionMatrix.elements,
+      webglRenderer.toneMapping,
+      webglRenderer.toneMappingExposure,
+      webglRenderer.outputColorSpace,
+      camera.layers.mask,
+      background?.layers?.mask,
+      background?.uuid || '',
+      ...webglRenderer.getViewport(new three.Vector4()).toArray(),
+    ] as number[]
+    if (!matchesCameraKey(previousCameraKey, cameraKey)) isCacheValid = false
+
+    const opaqueEntries: [any, number][] = [],
+      effectEntries: [any, number][] = []
+    let hasTransmissiveMaterial = false
+    scene.traverseVisible((visibleNode: any) => {
+      if (visibleNode === background || !visibleNode.material) return
+      if (!visibleNode.layers.test(camera.layers)) return
+      const materials = Array.isArray(visibleNode.material) ? visibleNode.material : [visibleNode.material]
+      hasTransmissiveMaterial ||= materials.some((material: any) => material.transmission > 0)
+      ;(isDynamicObject(visibleNode) ||
+      visibleNode.userData.environmentEffect ||
+      // transparent 才是「必须逐帧重绘」的判据：transmission 材质可能完全不透明。
+      materials.some((material: any) => material.transparent) ||
+      !visibleNode.isMesh ||
+      visibleNode.isSkinnedMesh
+        ? effectEntries
+        : opaqueEntries
+      ).push([visibleNode, visibleNode.layers.mask])
+    })
+    if (!hasTransmissiveMaterial || !opaqueEntries.length || (!effectEntries.length && !background)) {
+      clear(), renderFullFrame()
+      return
+    }
+
+    const rendererState = saveRendererState(),
+      previousOnBeforeRender = scene.onBeforeRender,
+      previousBackground = scene.background,
+      previousBackgroundLayerMask = background?.layers.mask
+    let capturedInfo: any = null
+    try {
+      if (!ensureRenderTarget()) {
+        renderFullFrame()
+        return
+      }
+      if (!isCacheValid) {
+        const captureChangeCounter = cacheChangeCounter
+        scene.onBeforeRender = function (...args: any[]) {
+          previousOnBeforeRender?.apply(this, args),
+            webglRenderer.getRenderTarget() === renderTarget &&
+              args[2] === camera &&
+              (effectEntries.forEach(([effectNode]) => (effectNode.layers.mask = 0)),
+              (webglRenderer.shadowMap.autoUpdate = false),
+              (webglRenderer.shadowMap.needsUpdate = false),
+              background && ((background.layers.mask = 0), (scene.background = null), webglRenderer.setClearAlpha(0)))
+        }
+        isScreenPass = true
+        webglRenderer.setRenderTarget(renderTarget)
+        webglRenderer.render(scene, camera)
+        isScreenPass = false
+        scene.onBeforeRender = previousOnBeforeRender
+        capturedInfo = { ...webglRenderer.info.render }
+        if (background) {
+          ;(background.layers.mask = previousBackgroundLayerMask),
+            (scene.background = previousBackground),
+            webglRenderer.setClearAlpha(rendererState.clearAlpha)
+        }
+        effectEntries.forEach(([effectNode, layerMask]) => (effectNode.layers.mask = layerMask))
+        webglRenderer.setRenderTarget(null),
+          webglRenderer.setViewport(rendererState.viewport),
+          webglRenderer.setScissor(rendererState.scissor)
+        // 捕获期间发生过失效（模型/材质/相机变了）：这一帧作废，直接重绘。
+        if (cacheChangeCounter !== captureChangeCounter) {
+          rendererState.restore()
+          renderFullFrame()
+          return
+        }
+        ;(isCacheValid = true), (previousCameraKey = cameraKey), stats.captures++
+      }
+
+      webglRenderer.setScissorTest(false)
+      webglRenderer.autoClear = true
+      if (background) {
+        if (lastBackground !== background) {
+          backgroundClone?.removeFromParent(),
+            (lastBackground = background),
+            (backgroundClone = background.clone(false)),
+            (backgroundClone.matrixAutoUpdate = false),
+            backgroundScene.add(backgroundClone)
+        }
+        backgroundClone.matrix.copy(background.matrixWorld),
+          (backgroundClone.layers.mask = previousBackgroundLayerMask ?? 0),
+          (backgroundClone.visible = true),
+          webglRenderer.render(backgroundScene, camera),
+          (webglRenderer.autoClear = false),
+          (fullscreenMaterial.blending = three.CustomBlending),
+          (fullscreenMaterial.blendSrc = three.OneFactor),
+          (fullscreenMaterial.blendDst = three.OneMinusSrcAlphaFactor),
+          (fullscreenMaterial.blendEquation = three.AddEquation)
+      } else {
+        fullscreenMaterial.blending = three.NoBlending
+      }
+      webglRenderer.render(fullscreenScene, fullscreenCamera)
+      if (background) background.layers.mask = 0
+      opaqueEntries.forEach(([opaqueNode]) => (opaqueNode.layers.mask = 0))
+      ;(scene.onBeforeRender = () => {}),
+        (scene.background = null),
+        (webglRenderer.autoClear = false),
+        (webglRenderer.shadowMap.autoUpdate = false),
+        (webglRenderer.shadowMap.needsUpdate = false),
+        webglRenderer.setViewport(rendererState.viewport),
+        webglRenderer.setScissor(rendererState.scissor),
+        webglRenderer.setScissorTest(rendererState.scissorTest),
+        webglRenderer.render(scene, camera)
+      webglRenderer.info.render.calls += (background ? 2 : 1) + (capturedInfo?.calls || 0)
+      webglRenderer.info.render.triangles += (background ? 3 : 1) + (capturedInfo?.triangles || 0)
+      stats.replays++
+    } catch {
+      stats.failures++, (hasCaptureFailed = true), rendererState.restore(), clear()
+      renderFullFrame()
+    } finally {
+      rendererState.restore()
+    }
+  }
+
+  return {
+    render,
+    invalidate,
+    clear,
+    stats,
+    setDynamicObjects,
+    isDynamicObject,
+    get active() {
+      return isCacheValid && !isDisposed && !hasCaptureFailed
+    },
+    resetContext() {
+      ;(hasCaptureFailed = false), clear()
+    },
+    get isScreenPass() {
+      return isScreenPass && webglRenderer.getRenderTarget() === renderTarget
+    },
+    dispose() {
+      ;(isDisposed = true),
+        clear(),
+        dynamicObjectsByScene.clear(),
+        dynamicObjectSet.clear(),
+        fullscreenGeometry.dispose(),
+        fullscreenMaterial.dispose()
+    },
+  }
+}
+
+/* ======================================================================
+ * interaction-batches
+ * ====================================================================== */
+
+/**
  * 交互渲染代理（上游 `studio-interaction-batches.js`，整体重写）。
  *
  * ## 与版本的区别
@@ -1366,4 +1967,513 @@ export function createInteractionBatches({
         renderer.render === wrappedRender && (renderer.render = originalRender)
     },
   }
+}
+
+/* ======================================================================
+ * orbit-controls
+ * ====================================================================== */
+
+/**
+ * OrbitControls 本地包装（B6）。
+ *
+ * vendor 的 0.187.0 没有 `rotateSmoothing` / `rotateSmoothingThreshold` /
+ * `touchDragThreshold` 这三个字段，直接赋值等于写进对象但没人读：
+ * 视觉上就是「没有平滑」，触屏还会被 1px 抖动带跑。这里在包装层实现：
+ *
+ * - `_rotateLeft/_rotateUp` 只累积目标增量，由 `update(dt)` 按指数平滑消费；
+ * - damping 按 `dt` 归一化，120Hz 与 60Hz 的手感一致；
+ * - 触摸移动小于 `touchDragThreshold` 时拦截事件，避免误触旋转。
+ */
+type StudioOrbitControlsOptions = {
+  rotateSmoothing?: number
+  rotateSmoothingThreshold?: number
+  touchDragThreshold?: number
+}
+
+/**
+ * 松手后的惯性滑行剩余量低于这两个值就直接停：剩下的总位移约 1px，肉眼看不出「提前停」，
+ * 但 vendor 只在每帧位移 < 1e-3 世界单位时才报静止，按阻尼衰减要多渲染约 2s 的亚像素帧。
+ */
+const GLIDE_STOP_RADIANS = 0.002
+const GLIDE_STOP_PAN = 0.001
+/** vendor `_STATE.NONE`：没有按住的指针（拖拽中剩余增量里还有未消费的输入，不能截断）。 */
+const ORBIT_STATE_NONE = -1
+
+/** 包装层与调用方读写的 vendor 私有字段：@types/three 只声明公开 API（其余字段由泛型 C 原样透传）。 */
+type RotatableOrbitControls = {
+  dampingFactor?: number
+  state?: number
+  _sphericalDelta: { theta: number; phi: number }
+  _panOffset?: { lengthSq(): number; set(x: number, y: number, z: number): unknown }
+  _quat: { identity(): unknown }
+  _quatInverse: { identity(): unknown }
+  _rotateLeft: (angle: number) => void
+  _rotateUp: (angle: number) => void
+  update: (deltaSeconds?: number | null) => unknown
+  dispose?: () => void
+}
+
+type OrbitControlsConstructor = new (camera: never, domElement: HTMLElement) => object
+
+function settleSphericalGlide(sphericalDelta: RotatableOrbitControls['_sphericalDelta']) {
+  sphericalDelta &&
+    Math.abs(sphericalDelta.theta) < GLIDE_STOP_RADIANS &&
+    Math.abs(sphericalDelta.phi) < GLIDE_STOP_RADIANS &&
+    (sphericalDelta.theta = sphericalDelta.phi = 0)
+}
+
+export function createStudioOrbitControls<C extends OrbitControlsConstructor>(
+  OrbitControlsClass: C,
+  camera: ConstructorParameters<C>[0],
+  domElement: HTMLElement,
+  { rotateSmoothing = 8, rotateSmoothingThreshold = 0.000001, touchDragThreshold = 0 }: StudioOrbitControlsOptions = {},
+) {
+  const controls = new OrbitControlsClass(camera, domElement) as InstanceType<C> & RotatableOrbitControls,
+    baseDampingFactor = Number(controls.dampingFactor) || 0.22,
+    baseRotateLeft = controls._rotateLeft.bind(controls),
+    baseRotateUp = controls._rotateUp.bind(controls),
+    baseUpdate = controls.update.bind(controls)
+  let pendingTheta = 0,
+    pendingPhi = 0,
+    touchStart: { x: number; y: number; moved: boolean } | null = null
+
+  // 输入只入队，统一在 update 里按时间消费。
+  controls._rotateLeft = (angle: number) => {
+    pendingTheta += angle
+  }
+  controls._rotateUp = (angle: number) => {
+    pendingPhi += angle
+  }
+
+  controls.update = (deltaSeconds: number | null = null) => {
+    const deltaTime = Math.max(
+        1 / 240,
+        Math.min(1 / 20, Number.isFinite(deltaSeconds as number) ? Number(deltaSeconds) : 1 / 60),
+      ),
+      smoothingAlpha = rotateSmoothing > 0 ? 1 - Math.exp(-rotateSmoothing * deltaTime) : 1,
+      appliedTheta = pendingTheta * smoothingAlpha,
+      appliedPhi = pendingPhi * smoothingAlpha
+    ;(pendingTheta -= appliedTheta), (pendingPhi -= appliedPhi)
+    Math.abs(pendingTheta) < rotateSmoothingThreshold && (pendingTheta = 0)
+    Math.abs(pendingPhi) < rotateSmoothingThreshold && (pendingPhi = 0)
+    appliedTheta && baseRotateLeft(appliedTheta), appliedPhi && baseRotateUp(appliedPhi)
+    // 阻尼原本按「每次 update 衰减 22%」写死，帧率翻倍衰减也翻倍；
+    // 用 60Hz 等效换算回本帧的衰减系数。
+    controls.dampingFactor =
+      deltaTime === 1 / 60 ? baseDampingFactor : 1 - Math.pow(1 - baseDampingFactor, deltaTime * 60)
+    try {
+      return baseUpdate(deltaSeconds)
+    } finally {
+      controls.dampingFactor = baseDampingFactor
+      stopSubPixelGlide()
+    }
+  }
+
+  function stopSubPixelGlide() {
+    if (controls.state !== ORBIT_STATE_NONE || pendingTheta || pendingPhi) return
+    settleSphericalGlide(controls._sphericalDelta)
+    const panOffset = controls._panOffset
+    panOffset && panOffset.lengthSq() < GLIDE_STOP_PAN * GLIDE_STOP_PAN && panOffset.set(0, 0, 0)
+  }
+
+  if (touchDragThreshold > 0) {
+    const handleTouchPointerDown = (pointerEvent: PointerEvent) => {
+        pointerEvent.pointerType === 'touch' &&
+          (touchStart = { x: pointerEvent.clientX, y: pointerEvent.clientY, moved: false })
+      },
+      handleTouchPointerMove = (pointerEvent: PointerEvent) => {
+        if (!touchStart || pointerEvent.pointerType !== 'touch' || touchStart.moved) return
+        // 捕获阶段先于 OrbitControls 的监听器执行：阈值内直接吞掉，防止误旋转。
+        if (Math.hypot(pointerEvent.clientX - touchStart.x, pointerEvent.clientY - touchStart.y) < touchDragThreshold) {
+          pointerEvent.stopImmediatePropagation()
+          return
+        }
+        touchStart.moved = true
+      },
+      handleTouchPointerEnd = () => {
+        touchStart = null
+      },
+      touchListenerOptions = { capture: true } as const
+    domElement.addEventListener('pointerdown', handleTouchPointerDown, touchListenerOptions)
+    domElement.addEventListener('pointermove', handleTouchPointerMove, touchListenerOptions)
+    domElement.addEventListener('pointerup', handleTouchPointerEnd, touchListenerOptions)
+    domElement.addEventListener('pointercancel', handleTouchPointerEnd, touchListenerOptions)
+    const baseDispose = controls.dispose?.bind(controls)
+    controls.dispose = () => {
+      domElement.removeEventListener('pointerdown', handleTouchPointerDown, touchListenerOptions),
+        domElement.removeEventListener('pointermove', handleTouchPointerMove, touchListenerOptions),
+        domElement.removeEventListener('pointerup', handleTouchPointerEnd, touchListenerOptions),
+        domElement.removeEventListener('pointercancel', handleTouchPointerEnd, touchListenerOptions),
+        baseDispose?.()
+    }
+  }
+
+  return Object.assign(controls, {
+    rotateSmoothing,
+    rotateSmoothingThreshold,
+    touchDragThreshold,
+  }) as InstanceType<C> &
+    Pick<RotatableOrbitControls, '_quat' | '_quatInverse' | '_sphericalDelta'> &
+    Required<StudioOrbitControlsOptions>
+}
+
+/* ======================================================================
+ * preview-resources
+ * ====================================================================== */
+
+/**
+ * 预览资源的延后回收（`studio-preview-resources`）。
+ *
+ * 编辑器重建预览场景时，旧资源不能立刻释放（正在渲染的帧还持有引用），
+ * 统一挂到交接队列，等下一次安全的空闲点再销毁。
+ */
+
+type PreviewResourceHandoff = {
+  /** 把资源排进回收队列；交接阶段已结束则返回 false。 */
+  retire: (resource: any) => boolean
+  /** 在交接区内执行任务；任务抛错时仍会清理队列。 */
+  run: <T>(task: () => T, flushAfter?: boolean) => T
+  /** 立即清空队列。 */
+  release: () => void
+}
+
+export function createPreviewResourceHandoff(disposeResource: (resource: any) => void): PreviewResourceHandoff {
+  let isHandingOff = false
+  const pendingResources = new Set<any>()
+
+  function flushPending() {
+    const resources = [...pendingResources]
+    pendingResources.clear()
+    for (const resource of resources) disposeResource(resource)
+  }
+
+  return {
+    retire(resource) {
+      if (isHandingOff) return false
+      pendingResources.add(resource)
+      return true
+    },
+    run(task, flushAfter = true) {
+      // 已在交接中，或明确要求「先回收再直接跑」，都不再包裹一层交接。
+      if (isHandingOff || (flushPending(), !flushAfter)) return task()
+      isHandingOff = true
+      let didSucceed = false
+      try {
+        const result = task()
+        didSucceed = true
+        return result
+      } finally {
+        isHandingOff = false
+        didSucceed || flushPending()
+      }
+    },
+    release: flushPending,
+  }
+}
+
+/* ======================================================================
+ * render-context
+ * ====================================================================== */
+
+/**
+ * StudioRenderContext —— `studio-app.ts` 的 `runStudioRenderLoop` 宿主闭包里可变状态的显式上下文。
+ *
+ * 由 `ops/studio/studio_state_context.mjs --emit-ctx` 依据宿主 `let` 声明生成（可手工润色）：
+ * 字段顺序 / 类型 / 初值一一对应。**纯字面量初值**已搬进工厂；**初值依赖宿主作用域**的字段
+ * 只放占位值（`undefined` / `false` / `0` / `""`），由宿主在**原 `let` 位置**写回真值，
+ * 因此不会出现「先读到占位值」的窗口。
+ *
+ * 显式字段类型（禁止 `{[key:string]: any}` 开放袋子）。类型按「能精确就精确」推导：
+ * 29/72 个字段是精确类型（原注解 / `ReturnType<typeof f>` / `InstanceType<typeof X>` / 字面量）；
+ * 其余 43 个退 `any`：宿主里本就不自足（原文件自己的 `: any` 注解，或本地私有类型）。
+ * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
+ * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
+ */
+interface StudioRenderContext {
+  unusedRenderHandle: any
+  lastRenderSignature: string
+  cacheEpoch: number
+  lastStateJson: string
+  unusedRenderState: any
+  unusedRenderCounter: number
+  floorRetentionService: any
+  sceneRetentionService: any
+  releaseCurtains: any
+  releaseTelevisionScreens: any
+  releaseStartupDeviceSync: any
+  shouldRefreshGeometry: boolean
+  geometryRootRef: any
+  geometryKeyRef: any
+  shadowLights: any
+  geometryBoxes: any
+  backgroundBoundaries: any
+  invalidationBounds: any
+  isBackgroundVisible: any
+  isOrbitEnabled: boolean
+  cameraRootRef: any
+  cameraFirstChildRef: any
+  syncTargets: any
+  cameraRestoreState: any
+  savedCameraState: any
+  orbitTargetVector: any
+  orbitTargetAnchor: any
+  hasBaseLightingApplied: boolean
+  renderRootRef: any
+  renderKeyRef: any
+  renderViewRef: any
+  viewportBaseCamera: any
+  overviewStackOption: any
+  transitionRange: any
+  cameraViewMode: string
+  shouldEnablePan: boolean
+  shouldEnableZoom: boolean
+  isPerspectiveCameraMode: boolean
+  cameraForwardVector: any
+  isSnapshotMode: boolean
+  isRenderLoopOverviewMode: boolean
+  isViewTransitioning: boolean
+  stereoSampleIndex: number
+  lastViewOffsetSignature: string
+  cameraMotionSpec: any
+  renderTickCounter: number
+  reflectionPassCounter: number
+  overviewTimeoutHandle: any
+  isEntranceComplete: boolean
+  hasControlsRestored: boolean
+  isPresentationRunning: boolean
+  presentationHandle: any
+  pendingCameraState: any
+  pendingTransitionSpec: any
+  shouldResetCamera: boolean
+  runStudioRenderLoopLightsByItemKey: any
+  lightRecordsByItemKey: any
+  reflectionModeIndex: any
+  isReflectionEnabled: any
+  previousReflectionEnabled: any
+  isReflectionDisabled: any
+  reflectionDetailMode: any
+  isShadowReady: boolean
+  hasEffectsPrepared: boolean
+  isStartupPresentationDone: boolean
+  shouldStartPresentation: any
+  isReflectionsSuspended: boolean
+  shouldSuspendReflections: boolean
+  hasShadowBoost: boolean
+  shadowBoostStart: any
+  isShadowBoostActive: boolean
+  previousSceneSnapshot: any
+  /** 外观面板未夹紧的地面反射设置（闲/动预算夹紧前的基准）。 */
+  appearanceGroundReflection: Record<string, unknown> | null
+}
+
+export function createStudioRenderContext(): StudioRenderContext {
+  return {
+    unusedRenderHandle: null,
+    lastRenderSignature: '',
+    cacheEpoch: 0,
+    lastStateJson: '{}',
+    unusedRenderState: null,
+    unusedRenderCounter: 1,
+    floorRetentionService: null,
+    sceneRetentionService: null,
+    releaseCurtains: null,
+    releaseTelevisionScreens: null,
+    releaseStartupDeviceSync: null,
+    shouldRefreshGeometry: false,
+    geometryRootRef: undefined,
+    geometryKeyRef: undefined,
+    shadowLights: [],
+    geometryBoxes: [],
+    backgroundBoundaries: [],
+    invalidationBounds: [],
+    isBackgroundVisible: undefined,
+    isOrbitEnabled: false,
+    cameraRootRef: undefined,
+    cameraFirstChildRef: undefined,
+    syncTargets: [],
+    cameraRestoreState: undefined,
+    savedCameraState: undefined,
+    orbitTargetVector: undefined,
+    orbitTargetAnchor: undefined,
+    hasBaseLightingApplied: false,
+    renderRootRef: undefined,
+    renderKeyRef: undefined,
+    renderViewRef: undefined,
+    viewportBaseCamera: null,
+    overviewStackOption: undefined,
+    transitionRange: null,
+    cameraViewMode: 'free',
+    shouldEnablePan: true,
+    shouldEnableZoom: true,
+    isPerspectiveCameraMode: false,
+    cameraForwardVector: null,
+    isSnapshotMode: false,
+    isRenderLoopOverviewMode: false,
+    isViewTransitioning: false,
+    stereoSampleIndex: 0,
+    lastViewOffsetSignature: '',
+    cameraMotionSpec: null,
+    renderTickCounter: 0,
+    reflectionPassCounter: 0,
+    overviewTimeoutHandle: null,
+    isEntranceComplete: false,
+    hasControlsRestored: false,
+    isPresentationRunning: false,
+    presentationHandle: null,
+    pendingCameraState: undefined,
+    pendingTransitionSpec: undefined,
+    shouldResetCamera: false,
+    runStudioRenderLoopLightsByItemKey: undefined,
+    lightRecordsByItemKey: undefined,
+    reflectionModeIndex: undefined,
+    isReflectionEnabled: undefined,
+    previousReflectionEnabled: undefined,
+    isReflectionDisabled: undefined,
+    reflectionDetailMode: undefined,
+    isShadowReady: false,
+    hasEffectsPrepared: false,
+    isStartupPresentationDone: false,
+    shouldStartPresentation: undefined,
+    isReflectionsSuspended: false,
+    shouldSuspendReflections: false,
+    hasShadowBoost: false,
+    shadowBoostStart: null,
+    isShadowBoostActive: true,
+    previousSceneSnapshot: [],
+    appearanceGroundReflection: null,
+  }
+}
+
+/* ======================================================================
+ * resource-policy
+ * ====================================================================== */
+
+/**
+ * 交互式预览（3D 场景）的资源策略：按设备能力给接触阴影、反射、动效定预算。
+ * 桌面端（G=true）才启用这些预算，移动端走更保守的默认值。
+ *
+ * WaveUI-C：运动路径保持锐利/省预算；闲时/近场可升 anisotropy、反射分辨率与接触影。
+ * 禁止默认 perf-low / 永久全局砍阴影。
+ */
+import { urlFlag } from './render-kit/url-flags'
+import {
+  STUDIO_COMPAT_MAX_PIXEL_RATIO,
+  STUDIO_COMPAT_REFLECTION_RESOLUTION,
+  STUDIO_COMPAT_SUN_SHADOW_MAP_SIZE,
+  isStudioCompatMode,
+} from './gpu-compat'
+
+export const interactionResourcePolicy = Object.freeze({
+  contactShadows: Object.freeze({
+    /** 运动 / 冷启动预算（嵌入式舞台）。 */
+    resolution: 512,
+    surfaceResolution: 128,
+    maxSurfaceLevels: 16,
+    /** 闲时升一档：脚下接触影更软，不改运动路径。 */
+    idleResolution: 1024,
+    idleSurfaceResolution: 256,
+  }),
+  reflections: Object.freeze({
+    /** 运动中上限（低端/拖拽时保帧）。 */
+    maxResolution: 256,
+    /** 闲时 / 高端墙板：大墙面地板清晰到 512（外观设置仍可自行选 256/512/768）。 */
+    idleMaxResolution: 512,
+    inactiveBudget: 8388608,
+    maxInactiveRecords: 2,
+    insideIdleMs: 10000,
+  }),
+  textures: Object.freeze({
+    motionAnisotropy: 4,
+    idleAnisotropy: 16,
+  }),
+  motion: Object.freeze({
+    // 桌面清晰优先；低端墙板仍可通过 appearance.motionRenderScale / performanceMode 下调。
+    maxPixelRatio: 1.5,
+    maxSamples: 2,
+  }),
+  reuseLightMatrices: true,
+  stageSunShadow: Object.freeze({
+    enabled: true,
+    mapSize: 1024,
+    // VSM 在 1m 级墙面上很容易出漏光条纹：负 bias 收一点自阴影，normalBias 撑开
+    // 大平面的采样偏移。
+    bias: -0.0006,
+    normalBias: 0.02,
+  }),
+})
+
+/**
+ * 反射分辨率预算：运动压到 maxResolution；闲时恢复外观档（含 512/768，不压低用户更高档）。
+ * 低端设备全程卡在 maxResolution。`idleMaxResolution` 文档化为闲时目标上限参考。
+ *
+ * 兼容模式（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）再压到 256：反射是每帧多一趟
+ * 全屏捕获 + 一条额外的 resolve，是最容易把 GPU 看门狗拖超时的可选项。
+ */
+export function resolveReflectionResolution(isIdle: boolean, appearanceResolution: number): number {
+  const { maxResolution } = interactionResourcePolicy.reflections
+  if (isStudioCompatMode()) {
+    return Math.min(appearanceResolution || STUDIO_COMPAT_REFLECTION_RESOLUTION, STUDIO_COMPAT_REFLECTION_RESOLUTION)
+  }
+  if (isLowEndDevice() || !isIdle) return Math.min(appearanceResolution, maxResolution)
+  return appearanceResolution
+}
+
+/** 贴图各向异性：闲时升到设备上限夹紧后的 idle 档；运动维持较低预算。 */
+export function resolveTextureAnisotropy(isIdle: boolean, deviceMax = 1): number {
+  const budget = isIdle
+    ? interactionResourcePolicy.textures.idleAnisotropy
+    : interactionResourcePolicy.textures.motionAnisotropy
+  return Math.min(Math.max(1, deviceMax || 1), budget)
+}
+
+/**
+ * 太阳光阴影贴图分辨率（B12）。
+ *
+ * 舞台沿用 `stageSunShadow` 的静态预算；编辑器默认 2048，移动端/低端设备降到 1024
+ * （阴影边缘略糊，但首帧阴影图渲染成本减半）。
+ */
+export function resolveSunShadowMapSize(isEmbedStageMode: boolean): number {
+  if (isEmbedStageMode) return interactionResourcePolicy.stageSunShadow.mapSize
+  // 兼容模式：阴影图渲染是场景重建里最贵的一趟，先降到 1024（边缘略糊，但先不崩）。
+  if (isStudioCompatMode()) return STUDIO_COMPAT_SUN_SHADOW_MAP_SIZE
+  return isLowEndDevice() ? 1024 : 2048
+}
+
+/**
+ * 编辑器（非嵌入舞台）一帧内允许烘焙几层接触阴影。
+ *
+ * 旧值 `Infinity`：多层户型的冷启动会在**一帧**里连做 N 次「1024² 接触图 + 表面图集」
+ * 全屏烘焙。GPU 看门狗按「单次提交耗时」判超时，这种一帧几十毫秒起步的提交正是它的
+ * 目标，崩了之后浏览器还会把 GPU 进程降级成 `--use-gl=disabled`（3D 直接不可用）。
+ * 拆帧对最终结果没有影响：控制器把剩余楼层放回待办并 requestFrame，只是多几帧才补齐。
+ */
+export const EDITOR_CONTACT_SHADOW_CAPTURES_PER_SYNC = 2
+
+/** 移动端 / 低端设备判定：粗指针、<=4GB 内存或 <=4 逻辑核都按低端处理。 */
+function isLowEndDevice(): boolean {
+  if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) return true
+  if (typeof navigator === 'undefined') return false
+  const memoryGb = Number(navigator.deviceMemory)
+  const logicalCores = Number(navigator.hardwareConcurrency)
+  return (memoryGb > 0 && memoryGb <= 4) || (logicalCores > 0 && logicalCores <= 4)
+}
+
+export function idleRenderPixelRatio(renderScale: number): number {
+  const devicePixelRatio = globalThis.devicePixelRatio || 1
+  const flag = urlFlag('dpr-cap')
+  if (flag === 'legacy') return clampCompatPixelRatio(Math.min(devicePixelRatio, 1.6) * renderScale)
+  const cap = Number(flag)
+  const limit = flag !== null && Number.isFinite(cap) && cap >= 0.5 ? cap : 2
+  return clampCompatPixelRatio(Math.min(Math.min(devicePixelRatio, limit) * renderScale, limit))
+}
+
+/**
+ * 兼容模式的像素比封顶（GPU 崩溃熔断，见 `studio-gpu-compat.ts`）。
+ *
+ * DPR 2 时像素数是 DPR 1 的 4 倍，是 GPU 负载最直接的一阶项；放在这里是因为所有
+ * 渲染档位最终都经过 `idleRenderPixelRatio`，一处收口比在每个调用点各写一次可靠。
+ */
+function clampCompatPixelRatio(ratio: number): number {
+  if (!isStudioCompatMode()) return ratio
+  return Math.min(ratio, STUDIO_COMPAT_MAX_PIXEL_RATIO)
 }

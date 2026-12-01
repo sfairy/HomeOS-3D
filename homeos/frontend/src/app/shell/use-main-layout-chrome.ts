@@ -1,27 +1,33 @@
-/** - 聚合主布局壳层所需的全部状态与操作：导航菜单、HA 连接状态、门铃、天气导航。 */
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
-
-import { computed, ref, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { type RouteLocationNormalizedLoaded, useRoute, useRouter } from 'vue-router'
 import { Loader2, Maximize2, PowerOff, Settings } from '@lucide/vue'
 import { useAuthStore } from '../../domain/auth-store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useHaConnectionStore } from '../../domain/ha-connection-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { turnOffWholeHome } from '../../domain/status-composables'
-import { canUseWholeHomeOff, buildWholeHomeOffConfirmText, getWholeHomeOffConfig } from '@/kernel/whole-home-off'
-import { useSystemDiagnostics } from '../../domain/status-composables'
+import { turnOffWholeHome, useSystemDiagnostics } from '../../domain/status-composables'
+import { buildWholeHomeOffConfirmText, canUseWholeHomeOff, getWholeHomeOffConfig } from '@/kernel/whole-home-off'
 import { useHaDegrade } from '@/domain/entity/ha'
 import { logger } from '@/kernel/core/logger'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
-import { DEFAULT_BRAND_LOGO_URL } from '@/kernel/layout'
-import { mainLayoutIconMap } from '@/kernel/ui/main-layout-nav'
-import { useMainLayoutNavMenu } from '@/app/shell/use-main-layout-nav-menu'
-import { useMainLayoutDoorbell } from '@/app/shell/use-main-layout-doorbell'
-import { useMainLayoutWeatherNav } from '@/app/shell/use-main-layout-weather-nav'
+import {
+  DEFAULT_BRAND_LOGO_URL,
+  isNavTabRouteActive,
+  resolveDoorbellRoutes,
+  resolveMoviePilotUrl,
+} from '@/kernel/layout'
+import { buildMainLayoutNavMenu, capBarItemsForViewport, mainLayoutIconMap } from '@/kernel/ui/main-layout-nav'
 import { hapticAlert } from '@/kernel/ui/haptics'
 import { readSettingsLockStatus } from '@/kernel/settings-lock'
+import { getEntityDomain } from '@homeos/shared'
+import { useLicenseFeatureAccess } from '@/domain/license'
+import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
+import { useCanvasMetrics } from '@/kernel/ui/use-canvas-metrics'
+import { weatherVisualKey } from '@/domain/weather/labels'
+import { domainIndexToArray } from '@/domain/entity/derived'
+/** - 聚合主布局壳层所需的全部状态与操作：导航菜单、HA 连接状态、门铃、天气导航。 */
 
 /** 主布局壳层：导航、HA 状态、儿童模式、门铃。聚合各子 composable 的状态与操作。 */
 export function useMainLayoutChrome() {
@@ -334,5 +340,441 @@ export function useMainLayoutChrome() {
     Maximize2,
     Loader2,
     PowerOff,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * use-main-layout-doorbell
+ * ------------------------------------------------------------------ */
+
+/** - 解析当前布局配置中的门铃路由（摄像头/触发器/锁实体）； */
+
+/**
+ * 判断实体是否为“瞬时触发器”。
+ * button / input_button 的状态为上次按下时间戳，没有 on/off 状态，
+ * 因此通过对比前后状态值的变化来判定是否被按下。
+ *
+ * @param entityId 实体 ID（如 button.front_door）
+ * @returns 是否为瞬时触发器
+ */
+function isMomentaryTrigger(entityId: string) {
+  const domain = getEntityDomain(entityId)
+  return domain === 'button' || domain === 'input_button'
+}
+
+/**
+ * 判断瞬时触发器的状态值是否可用（非 unknown/unavailable/null）。
+ * 只有可用状态才有意义参与“前后变化”比对。
+ *
+ * @param state 实体当前 state
+ * @returns 状态值是否可参与比对
+ */
+function isUsableMomentaryState(state: string | null | undefined) {
+  return state != null && state !== 'unknown' && state !== 'unavailable'
+}
+
+/**
+ * 门铃布局 composable：聚合当前活跃门铃的摄像头/触发器/锁实体 ID 与显示标签。
+ *
+ * 调用场景：主布局组件在初始化时调用，监听门铃触发并联动 UI 模态框。
+ *
+ * @param options.layoutStore 布局 store（仅 layoutConfig）
+ * @param options.chrome chrome store（门铃模态开关）
+ * @param options.entitiesStore 实体 store（读取门铃触发实体状态）
+ * @returns 门铃相关计算属性：摄像头/触发器/锁 ID 与标签
+ */
+export function useMainLayoutDoorbell(options: {
+  layoutStore: Pick<ReturnType<typeof useLayoutStore>, 'layoutConfig'>
+  chrome: Pick<ReturnType<typeof useChromeStore>, 'isDoorbellModalOpen' | 'openDoorbellModal' | 'closeDoorbellModal'>
+  entitiesStore: ReturnType<typeof useEntitiesStore>
+}) {
+  const { layoutStore, chrome, entitiesStore } = options
+  // 当前布局配置解析出的所有门铃路由（按配置顺序）
+  const doorbellRoutes = computed(() => resolveDoorbellRoutes(layoutStore.layoutConfig.haConfig))
+  // 当前活跃的门铃路由（被触发的那一个），未触发时为 null
+  const activeDoorbell = ref<ReturnType<typeof resolveDoorbellRoutes>[number] | null>(null)
+  // 通知点击指定的摄像头覆盖（优先于门铃路由）；空串表示无覆盖
+  const overrideCameraId = ref<string>('')
+  // 门铃摄像头实体 ID：优先取通知覆盖，其次活跃门铃，最后回退到第一个路由
+  const doorbellCameraId = computed(
+    () =>
+      overrideCameraId.value || activeDoorbell.value?.cameraEntityId || doorbellRoutes.value[0]?.cameraEntityId || null,
+  )
+  // 门铃触发器实体 ID：通知覆盖场景无触发器（关闭弹窗时无需复位实体）
+  const doorbellTriggerEntityId = computed(() =>
+    overrideCameraId.value
+      ? null
+      : activeDoorbell.value?.triggerEntityId || doorbellRoutes.value[0]?.triggerEntityId || null,
+  )
+  // 门铃锁实体 ID：优先取活跃门铃，否则回退到第一个路由（可能为空字符串）
+  const doorbellLockEntityId = computed(
+    () => activeDoorbell.value?.lockEntityId || doorbellRoutes.value[0]?.lockEntityId || '',
+  )
+  // 当前活跃门铃的显示标签；通知覆盖场景不传 label，交由弹窗按实体名展示
+  const doorbellLabel = computed(() => (overrideCameraId.value ? '' : activeDoorbell.value?.label || ''))
+  // 已经“稳定”过的触发器 ID 集合：状态从 on 回到 off 后才认为稳定，避免初始化时即 on 的误报
+  const seenSettledIds = new Set<string>()
+  // 当前处于 on 状态的门铃触发器集合
+  const ringingDoorbellIds = new Set<string>()
+  /** 用户手动关闭后忽略，直到触发器重新空闲/再次按下 */
+  const dismissedIds = new Set<string>()
+  // 瞬时触发器上一帧状态值，用于检测按下事件（状态变化即视为按下）
+  const prevMomentaryStates = new Map<string, string | undefined>()
+  // 上一帧模态框是否打开，用于检测“由开到关”的边沿
+  const wasModalOpen = ref(false)
+
+  // 监听模态框关闭事件：用户主动关闭后，将该门铃加入 dismissedIds，避免持续 on 状态反复弹窗
+  watch(
+    () => chrome.isDoorbellModalOpen,
+    (open) => {
+      if (wasModalOpen.value && !open) {
+        const id = activeDoorbell.value?.triggerEntityId
+        if (id) dismissedIds.add(id)
+      }
+      wasModalOpen.value = open
+      // 弹窗关闭后清空通知覆盖，恢复门铃路由驱动的摄像头
+      if (!open) overrideCameraId.value = ''
+    },
+  )
+
+  // 监听所有门铃触发器状态拼接串的变化（任一状态变化都会触发）
+  watch(
+    () =>
+      doorbellRoutes.value
+        .map((d) => `${d.triggerEntityId}:${entitiesStore.entities[d.triggerEntityId]?.state}`)
+        .join('|'),
+    () => {
+      const onIds = new Set<string>()
+      let momentaryHit: (typeof doorbellRoutes.value)[number] | null = null
+
+      for (const d of doorbellRoutes.value) {
+        const id = d.triggerEntityId
+        const state = entitiesStore.entities[id]?.state
+
+        if (isMomentaryTrigger(id)) {
+          // 瞬时触发器：状态值变化即视为按下事件
+          const prev = prevMomentaryStates.get(id)
+          if (isUsableMomentaryState(state) && prev !== undefined && prev !== state) {
+            // 新按下：清除 dismissed，使该门铃可以再次弹窗
+            dismissedIds.delete(id)
+            if (!momentaryHit) momentaryHit = d
+          }
+          prevMomentaryStates.set(id, state)
+          continue
+        }
+
+        // 普通触发器：on 表示门铃被按下，off/其他表示空闲
+        if (state === 'on') {
+          onIds.add(id)
+        } else if (state != null) {
+          // 状态回到非 on：清除 dismissed 并标记为已稳定
+          dismissedIds.delete(id)
+          seenSettledIds.add(id)
+        }
+      }
+
+      // 清理已不在配置中的瞬时触发器历史状态，避免内存泄漏
+      for (const id of [...prevMomentaryStates.keys()]) {
+        if (!doorbellRoutes.value.some((d) => d.triggerEntityId === id)) {
+          prevMomentaryStates.delete(id)
+        }
+      }
+
+      const newlyOn = doorbellRoutes.value.find(
+        (d) =>
+          onIds.has(d.triggerEntityId) &&
+          seenSettledIds.has(d.triggerEntityId) &&
+          !ringingDoorbellIds.has(d.triggerEntityId) &&
+          !dismissedIds.has(d.triggerEntityId),
+      )
+      // 优先使用瞬时触发命中，否则使用普通 on 命中
+      const newlyFiring =
+        (momentaryHit && !dismissedIds.has(momentaryHit.triggerEntityId) ? momentaryHit : null) || newlyOn
+
+      if (newlyFiring) {
+        activeDoorbell.value = newlyFiring
+        if (!chrome.isDoorbellModalOpen) {
+          // 触觉反馈 + 打开门铃模态框
+          hapticAlert()
+          chrome.openDoorbellModal()
+        }
+      } else if (chrome.isDoorbellModalOpen && onIds.size === 0) {
+        // 所有门铃已恢复空闲：关闭模态框（但瞬时触发器保持打开由 dismiss 控制）
+        const activeId = activeDoorbell.value?.triggerEntityId
+        if (!activeId || !isMomentaryTrigger(activeId)) {
+          chrome.closeDoorbellModal()
+          activeDoorbell.value = null
+        }
+      }
+
+      // 更新当前响铃集合为本帧的所有 on 状态门铃
+      ringingDoorbellIds.clear()
+      onIds.forEach((id) => ringingDoorbellIds.add(id))
+    },
+    { immediate: true },
+  )
+
+  // 监听原生（iOS/Android 伴侣端）派发的打开摄像头事件，弹出实时画面
+  function onOpenCamera(e: Event) {
+    const detail = (e as CustomEvent)?.detail
+    const cameraId = String(detail?.cameraEntityId || '').trim()
+    if (!cameraId) return
+    overrideCameraId.value = cameraId
+    if (!chrome.isDoorbellModalOpen) chrome.openDoorbellModal()
+  }
+
+  onMounted(() => window.addEventListener('homeos:open-camera', onOpenCamera))
+  onUnmounted(() => window.removeEventListener('homeos:open-camera', onOpenCamera))
+
+  return {
+    doorbellCameraId,
+    doorbellTriggerEntityId,
+    doorbellLockEntityId,
+    doorbellLabel,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * use-main-layout-nav-menu
+ * ------------------------------------------------------------------ */
+
+/** - 根据布局配置构建导航菜单项； */
+
+/**
+ * 主布局导航菜单 composable。
+ *
+ * 调用场景：主布局组件初始化时调用，返回菜单项与下拉展开状态。
+ *
+ * @param options.layoutStore UI 状态 store（读取布局配置）
+ * @param options.route 当前路由对象（用于高亮判断与切换收起）
+ * @returns 菜单项列表与展开/高亮状态
+ */
+export function useMainLayoutNavMenu(options: {
+  layoutStore: ReturnType<typeof useLayoutStore>
+  route: RouteLocationNormalizedLoaded
+}) {
+  const { layoutStore, route } = options
+
+  // 功能码门禁明细（响应式 ref）：导航项按它显隐，拿到新授权后自动重建菜单
+  const licenseFeatureAccess = useLicenseFeatureAccess()
+
+  // 顶栏 Tab 的收纳宽度基准 = 画布宽度（不是窗口宽度）：缩放开启后画布可能远宽于窗口，
+  // 用 window.innerWidth 会把本该平铺的 Tab 错收进「更多」。
+  const { canvasWidth: viewportWidth } = useCanvasMetrics()
+
+  // 导航构建选项：功能码门禁只影响界面显隐（后端仍是权威执行点）。
+  const navOptions = computed(() => ({
+    featureAccess: licenseFeatureAccess.value,
+  }))
+  // 导航菜单整体（shallowRef：整体替换而非深层响应，避免高频 diff）
+  const navMenu = shallowRef(
+    capBarItemsForViewport(buildMainLayoutNavMenu(layoutStore.layoutConfig, navOptions.value), viewportWidth.value),
+  )
+  // 顶栏直接显示的菜单项
+  const menuItems = computed(() => navMenu.value.barItems)
+  // 顶栏“更多”下拉中的菜单项
+  const dropdownMenuItems = computed(() => navMenu.value.dropdownItems)
+  // 桌面端“更多”下拉是否展开
+  const navMoreOpen = ref(false)
+  useExclusiveDropdown(navMoreOpen)
+  // “更多”下拉中是否有当前路由对应的活跃项（用于高亮“更多”按钮）
+  const navMoreActive = computed(() =>
+    dropdownMenuItems.value.some((item) => isNavTabRouteActive(item.path, route.path)),
+  )
+
+  function rebuildNavMenu() {
+    navMenu.value = capBarItemsForViewport(
+      buildMainLayoutNavMenu(layoutStore.layoutConfig, navOptions.value),
+      viewportWidth.value,
+    )
+  }
+
+  // 监听布局配置中影响菜单的字段变化：任一变化即整体重建菜单（deep 监听数组/对象）
+  watch(
+    () => ({
+      order: layoutStore.layoutConfig.navTabOrder,
+      visibility: layoutStore.layoutConfig.navTabVisibility,
+      placement: layoutStore.layoutConfig.navTabPlacement,
+      embeds: layoutStore.layoutConfig.customEmbeds,
+      moviePilot: resolveMoviePilotUrl(layoutStore.layoutConfig),
+      featureAccess: navOptions.value.featureAccess,
+      width: viewportWidth.value,
+    }),
+    () => {
+      rebuildNavMenu()
+    },
+    { deep: true },
+  )
+  // 路由切换时收起“更多”下拉，避免离开当前页后下拉残留
+  watch(
+    () => route.path,
+    () => {
+      navMoreOpen.value = false
+    },
+  )
+
+  return {
+    menuItems,
+    dropdownMenuItems,
+    navMoreOpen,
+    navMoreActive,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * use-main-layout-weather-nav
+ * ------------------------------------------------------------------ */
+
+/** - 读取 HA 天气实体状态，映射为天气主题； */
+
+/**
+ * 主布局天气导航 composable。
+ *
+ * 调用场景：主布局组件初始化时调用，用于驱动导航栏天气配色。
+ *
+ * @param options.layoutStore UI 状态 store（天气配置）
+ * @param options.entitiesStore 实体 store（读取天气实体状态）
+ * @returns 全屏切换、导航配色与样式
+ */
+export function useMainLayoutWeatherNav(options: {
+  layoutStore: ReturnType<typeof useLayoutStore>
+  entitiesStore: ReturnType<typeof useEntitiesStore>
+}) {
+  const { layoutStore, entitiesStore } = options
+
+  /**
+   * 切换浏览器全屏模式。
+   * 已全屏则退出，未全屏则请求进入；requestFullscreen 失败时静默忽略。
+   */
+  function toggleFullscreen() {
+    const el = document.documentElement
+    if (document.fullscreenElement) document.exitFullscreen?.()
+    else el.requestFullscreen?.().catch((err) => logger.debug('进入全屏失败', err))
+  }
+
+  // 当前天气主题：从天气实体状态映射
+  const weatherTheme = computed(() => {
+    void entitiesStore.getDomainEpoch('weather')
+    const weatherEid = layoutStore.layoutConfig.haConfig?.weatherEntityId
+    let state = ''
+    if (weatherEid) state = entitiesStore.getEntity(weatherEid)?.state || ''
+    if (!state || state === 'unavailable' || state === 'unknown') {
+      const weatherIds = domainIndexToArray(entitiesStore.domainEntityIndex.get('weather'))
+      if (weatherIds.length) state = entitiesStore.getEntity(weatherIds[0])?.state || ''
+    }
+    const visual = weatherVisualKey(state || 'sunny')
+    if (visual === 'clear-night') return 'night'
+    return visual
+  })
+
+  // 各天气主题对应的导航配色（brand 主色 / glow 辉光 / tint 底色）
+  const navColors = computed(() => {
+    const map: Record<string, { brand: string; glow: string; tint: string }> = {
+      sunny: {
+        brand: 'rgba(255,191,36,0.18)',
+        glow: 'rgba(255,191,36,0.12)',
+        tint: 'rgba(251,191,36,0.06)',
+      },
+      cloudy: {
+        brand: 'rgba(148,163,184,0.20)',
+        glow: 'rgba(148,163,184,0.14)',
+        tint: 'rgba(148,163,184,0.07)',
+      },
+      rainy: {
+        brand: 'rgba(56,189,248,0.20)',
+        glow: 'rgba(56,189,248,0.14)',
+        tint: 'rgba(56,189,248,0.07)',
+      },
+      snowy: {
+        brand: 'rgba(255,255,255,0.22)',
+        glow: 'rgba(255,255,255,0.15)',
+        tint: 'var(--hos-line-3)',
+      },
+      lightning: {
+        brand: 'rgba(168,85,247,0.24)',
+        glow: 'rgba(168,85,247,0.18)',
+        tint: 'rgba(168,85,247,0.09)',
+      },
+      fog: {
+        brand: 'rgba(156,163,175,0.20)',
+        glow: 'rgba(156,163,175,0.14)',
+        tint: 'rgba(156,163,175,0.07)',
+      },
+      windy: {
+        brand: 'rgba(34,211,238,0.18)',
+        glow: 'rgba(34,211,238,0.12)',
+        tint: 'rgba(34,211,238,0.06)',
+      },
+      night: {
+        brand: 'rgba(129,140,248,0.22)',
+        glow: 'rgba(129,140,248,0.15)',
+        tint: 'rgba(129,140,248,0.08)',
+      },
+      drizzle: {
+        brand: 'rgba(125,211,252,0.18)',
+        glow: 'rgba(125,211,252,0.12)',
+        tint: 'rgba(125,211,252,0.06)',
+      },
+      pouring: {
+        brand: 'rgba(37,99,235,0.22)',
+        glow: 'rgba(37,99,235,0.16)',
+        tint: 'rgba(37,99,235,0.08)',
+      },
+      hail: {
+        brand: 'rgba(186,230,253,0.22)',
+        glow: 'rgba(186,230,253,0.15)',
+        tint: 'rgba(186,230,253,0.07)',
+      },
+      sleet: {
+        brand: 'rgba(165,180,210,0.22)',
+        glow: 'rgba(165,180,210,0.14)',
+        tint: 'rgba(165,180,210,0.07)',
+      },
+      haze: {
+        brand: 'rgba(180,160,130,0.20)',
+        glow: 'rgba(180,160,130,0.14)',
+        tint: 'rgba(180,160,130,0.07)',
+      },
+      sandstorm: {
+        brand: 'rgba(214,163,84,0.22)',
+        glow: 'rgba(214,163,84,0.16)',
+        tint: 'rgba(214,163,84,0.08)',
+      },
+      partlycloudy: {
+        brand: 'rgba(148,163,184,0.18)',
+        glow: 'rgba(148,163,184,0.12)',
+        tint: 'rgba(148,163,184,0.06)',
+      },
+    }
+    return map[weatherTheme.value] || map.sunny
+  })
+  // 导航栏内联样式（CSS 变量）：仅在实际变化时更新，避免无谓重渲染
+  const navFrameStyle = ref<Record<string, string>>({})
+  watch(
+    navColors,
+    (colors) => {
+      const next = {
+        '--nav-brand': colors.brand,
+        '--nav-glow': colors.glow,
+        '--nav-tint': colors.tint,
+      }
+      const cur = navFrameStyle.value
+      // 三个变量都未变则跳过赋值，减少样式抖动
+      if (
+        cur['--nav-brand'] === next['--nav-brand'] &&
+        cur['--nav-glow'] === next['--nav-glow'] &&
+        cur['--nav-tint'] === next['--nav-tint']
+      ) {
+        return
+      }
+      navFrameStyle.value = next
+    },
+    { immediate: true },
+  )
+
+  return {
+    toggleFullscreen,
+    navColors,
+    navFrameStyle,
   }
 }

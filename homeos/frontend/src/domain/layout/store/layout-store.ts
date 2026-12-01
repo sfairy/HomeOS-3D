@@ -1,31 +1,716 @@
-/* ── 原 布局配置加载/保存 的实现 ── */
-import { nextTick, type Ref } from 'vue'
-import { fetchProject, saveProject, setActiveProject } from '@/domain/api/config'
-import { useAuthStore } from '../../auth-store'
+import { type Ref, computed, nextTick, reactive, ref } from 'vue'
+import type { FloatingWidget, HaConfig, PanelWidget, UILayoutConfig } from '@/kernel/layout-config'
 import { getDefaultLayout } from '@/domain/layout/store/defaults'
+import {
+  KNOWN_PANEL_WIDGET_TYPES,
+  readStoredProfileId,
+  writeStoredProfileId,
+} from '@/domain/layout/store/create-layout-state'
+import { createLayoutDirtyTracking } from '@/domain/layout/store/create-layout-dirty-tracking'
+import { pruneMissingLayoutKeys } from '@/domain/layout/store/prune-layout-keys'
+import { applyTabletDefaultPerformanceMode } from '@/kernel/perf/tablet-default-perf'
+import { clonePlain } from '@/kernel/core/values'
+import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+import { useChromeStore } from '../../../kernel/ui/chrome-store'
+import { useAuthStore } from '../../auth-store'
+import { logger } from '@/kernel/core/logger'
+import { deleteProject, fetchConfigProfiles, fetchProject, saveProject, setActiveProject } from '@/domain/api/config'
 import { normalizePageBackground } from '../../../kernel/page-background-impl'
-import { NAV_TAB_ORDER_DEFAULT, normalizeEmbedNavTabLayoutFields } from '@/kernel/layout'
+import {
+  NAV_TAB_ORDER_DEFAULT,
+  ensureDoorbellList,
+  normalizeEmbedNavTabLayoutFields,
+  normalizeSecurityCameras,
+} from '@/kernel/layout'
 import { normalizeDashboardFooter } from '@/domain/energy/dashboard-footer'
 import { normalizeSecurityEmergency } from '@/domain/layout/security-emergency'
 import { normalizeWholeHomeOff } from '@/kernel/index'
-import { logger } from '@/kernel/core/logger'
 import {
   getApiErrorMessage,
   isConflictError,
   isLicenseInactiveError,
   isUnauthorizedError,
 } from '@/kernel/core/error-message'
-import { applyTabletDefaultPerformanceMode } from '@/kernel/perf/tablet-default-perf'
 import type { NotifyType } from '@/kernel/notify'
-import { KNOWN_PANEL_WIDGET_TYPES } from './create-layout-state'
-import { pruneMissingLayoutKeys } from './prune-layout-keys'
-import { WIDGET_REGISTRY_META, FLOATING_HUB_TYPE_SET } from '@/kernel/registry/widget-registry-meta'
-import { ensureDoorbellList } from '@/kernel/layout'
-import { normalizeSecurityCameras } from '@/kernel/layout'
-import { clonePlain } from '@/kernel/core/values'
+import { FLOATING_HUB_TYPE_SET, WIDGET_REGISTRY_META } from '@/kernel/registry/widget-registry-meta'
 import { pushServerAccessConfig } from '@/kernel/bridge/native-bridge'
 import { fetchSystemNetworkInfo } from '@/kernel/http/system-api'
-import type { HaConfig, PanelWidget, FloatingWidget } from '@/kernel/layout-config'
+import { activateHomeMode } from '@/domain/api/home-modes'
+import { bindSelfTerminalProfile } from './resolve-active-profile'
+import { inferTerminalLabel } from '@/domain/client/infer-terminal-label'
+/**
+ * 布局 store 的工厂族：核心状态、草稿、持久化、档案动作、编辑模式与历史、楼层组件动作。
+ *
+ * 这些模块只被同目录的单个消费者一起引用（importer 集合完全相同），且符号无冲突、
+ * 无 `from '.'` 自引用 —— 合并前后加载时机不变。
+ */
+
+/* ------------------------------------------------------------------
+ * create-edit-history-state
+ * ------------------------------------------------------------------ */
+
+/* ── 原 布局编辑历史（撤销 / 重做） 的实现 ── */
+
+/** 单步快照：顶层浮动组件。 */
+interface EditSnapshot {
+  /** 浮动部件列表（深拷贝） */
+  floatingWidgets: FloatingWidget[]
+}
+
+/** createEditHistoryState 的依赖注入参数 */
+interface EditHistoryDeps {
+  /** 布局配置 */
+  layoutConfig: UILayoutConfig
+  /** 脏标志 ref */
+  layoutDirty: Ref<boolean>
+  /** 深拷贝工具函数 */
+  clonePlain: <T>(value: T) => T
+}
+
+/** 编辑历史最大快照数，超出时丢弃最旧快照 */
+const MAX_EDIT_HISTORY = 40
+
+/**
+ * 编辑模式 undo/redo（单栈）。
+ *
+ * @param deps 依赖注入参数
+ * @returns pushEditHistory / undoEdit / redoEdit / canUndoEdit / canRedoEdit / clearEditHistory
+ */
+export function createEditHistoryState(deps: EditHistoryDeps) {
+  const { layoutConfig, layoutDirty, clonePlain } = deps
+
+  // past 栈（已应用的历史快照，栈顶为当前状态）
+  const editHistoryPast = ref<EditSnapshot[]>([])
+  // future 栈（撤销后可重做的快照）
+  const editHistoryFuture = ref<EditSnapshot[]>([])
+  // 防抖定时器句柄，用于合并连续编辑操作
+  let editHistoryDebounce: ReturnType<typeof setTimeout> | null = null
+
+  /** 对当前顶层浮动组件做深拷贝快照。 */
+  function snapshot(): EditSnapshot {
+    return {
+      floatingWidgets: clonePlain(layoutConfig.floatingWidgets || []),
+    }
+  }
+
+  /** 将快照恢复到顶层（深拷贝写入，断开引用）。 */
+  function restore(snap: EditSnapshot | undefined) {
+    layoutConfig.floatingWidgets = clonePlain(snap?.floatingWidgets || [])
+  }
+
+  /**
+   * 推送当前快照到 past 栈。
+   * @param immediate 是否跳过防抖立即推送
+   * @param force 是否跳过相同快照去重
+   */
+  function pushEditHistory(immediate = false, force = false) {
+    const snap = JSON.stringify(snapshot())
+    const push = () => {
+      const past = editHistoryPast.value
+      const last = past[past.length - 1]
+      // 去重：与栈顶完全相同则不重复入栈
+      if (!force && last && JSON.stringify(last) === snap) return
+      past.push(JSON.parse(snap))
+      // 超出上限丢弃最旧快照
+      if (past.length > MAX_EDIT_HISTORY) past.shift()
+      // 新操作清空 future，使既有 redo 链失效
+      editHistoryFuture.value = []
+    }
+    if (immediate) {
+      if (editHistoryDebounce) {
+        clearTimeout(editHistoryDebounce)
+        editHistoryDebounce = null
+      }
+      push()
+      return
+    }
+    if (editHistoryDebounce) clearTimeout(editHistoryDebounce)
+    editHistoryDebounce = setTimeout(() => {
+      editHistoryDebounce = null
+      push()
+    }, 300)
+  }
+
+  /** 清空 past/future 栈并取消待执行的防抖定时器 */
+  function clearEditHistory() {
+    editHistoryPast.value = []
+    editHistoryFuture.value = []
+    if (editHistoryDebounce) {
+      clearTimeout(editHistoryDebounce)
+      editHistoryDebounce = null
+    }
+  }
+
+  /** 是否可撤销：past 栈至少需要 2 个快照（栈顶为当前态，撤销回到前一个） */
+  const canUndoEdit = computed(() => editHistoryPast.value.length > 1)
+  /** 是否可重做：future 栈非空即可 */
+  const canRedoEdit = computed(() => editHistoryFuture.value.length > 0)
+
+  /**
+   * 撤销：将当前状态压入 future，弹出 past 栈顶并恢复前一个快照。
+   * past.length <= 1 时无可撤销历史，直接返回。
+   */
+  function undoEdit() {
+    const past = editHistoryPast.value
+    if (past.length <= 1) return
+    // 当前状态入 future 栈供后续 redo
+    editHistoryFuture.value.push(snapshot())
+    // 弹出当前态，恢复到 past 新栈顶
+    past.pop()
+    restore(past[past.length - 1])
+    layoutDirty.value = true
+  }
+
+  /**
+   * 重做：从 future 弹出顶部快照，将当前状态压入 past，再恢复该快照。
+   * future 为空时无可重做历史，直接返回。
+   */
+  function redoEdit() {
+    const future = editHistoryFuture.value
+    if (future.length === 0) return
+    const next = future.pop()!
+    // 当前状态入 past 栈
+    editHistoryPast.value.push(snapshot())
+    // 恢复 future 顶部快照
+    restore(next)
+    layoutDirty.value = true
+  }
+
+  return {
+    pushEditHistory,
+    undoEdit,
+    redoEdit,
+    canUndoEdit,
+    canRedoEdit,
+    clearEditHistory,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * create-edit-mode-actions
+ * ------------------------------------------------------------------ */
+
+/* ── 原 编辑模式行为 的实现 ── */
+
+/** 放置实体载荷：id 为 entity_id，type 为可选 widget 类型提示 */
+interface PlacementEntityPayload {
+  id: string
+  type?: string
+}
+
+interface EditModeActionsDeps {
+  /** 布局配置（调用方仍传入以保持签名一致；当前实现只读 ref 与回调） */
+  layoutConfig: UILayoutConfig
+  /** 脏标志 ref */
+  layoutDirty: Ref<boolean>
+  /** 编辑模式开关 ref */
+  isEditMode: Ref<boolean>
+  selectedWidgetId: Ref<string | null>
+  /** 当前放置实体 ref */
+  placementEntity: Ref<PlacementEntityPayload | null>
+  /** 退出编辑确认弹窗开关 ref */
+  showExitEditConfirm: Ref<boolean>
+  /** 临时抑制 dirty 跟踪的回调（批量操作时使用；调用方仍传入，当前实现未读取） */
+  setSuppressDirtyTracking: (v: boolean) => void
+  /** 推送编辑历史的回调 */
+  pushEditHistory: (immediate?: boolean, force?: boolean) => void
+  /** 清空编辑历史的回调 */
+  clearEditHistory: () => void
+  /** 重新加载配置的回调（丢弃本地修改） */
+  loadConfig: () => Promise<void>
+}
+
+/**
+ * 编辑模式：进入/退出、放置实体（layout 拆分模块）。
+ *
+ * 集中管理编辑模式的生命周期与放置实体状态，
+ * 确保编辑历史的初始化与清理时机正确。
+ *
+ * @param deps 依赖注入参数
+ * @returns 编辑模式开关、放置实体控制等行为函数
+ */
+export function createEditModeActions(deps: EditModeActionsDeps) {
+  const {
+    layoutDirty,
+    isEditMode,
+    selectedWidgetId,
+    placementEntity,
+    showExitEditConfirm,
+    pushEditHistory,
+    clearEditHistory,
+    loadConfig,
+  } = deps
+
+  /**
+   * 切换编辑模式开关。
+   * 退出时若有未保存修改，弹出退出确认框而不直接退出；
+   * 进入时清空历史并推送初始快照；正常退出时重置选中/放置/脏标志。
+   */
+  function toggleEditMode() {
+    if (isEditMode.value && layoutDirty.value) {
+      showExitEditConfirm.value = true
+      return
+    }
+    const entering = !isEditMode.value
+    isEditMode.value = entering
+    if (entering) {
+      clearEditHistory()
+      pushEditHistory(true)
+    } else {
+      selectedWidgetId.value = null
+      placementEntity.value = null
+      layoutDirty.value = false
+      clearEditHistory()
+    }
+  }
+
+  /**
+   * 确认退出编辑模式：丢弃本地修改并重新加载远端配置。
+   * 清空所有编辑态（选中/放置/历史/脏标志）后 await loadConfig 恢复。
+   */
+  async function confirmExitEditMode() {
+    showExitEditConfirm.value = false
+    isEditMode.value = false
+    selectedWidgetId.value = null
+    placementEntity.value = null
+    layoutDirty.value = false
+    clearEditHistory()
+    await loadConfig()
+  }
+
+  /**
+   * 设置当前放置实体。仅在编辑模式下生效。
+   * @param payload 实体载荷，id 为必填
+   */
+  function setPlacementEntity(payload: PlacementEntityPayload): void {
+    if (!isEditMode.value || !payload?.id) return
+    placementEntity.value = { id: payload.id, type: payload.type }
+  }
+
+  /** 清除当前放置实体 */
+  function clearPlacementEntity() {
+    placementEntity.value = null
+  }
+
+  /**
+   * 切换放置实体：若已选中同一实体则取消，否则设置为该实体。
+   * 仅在编辑模式下生效。
+   * @param payload 实体载荷
+   */
+  function togglePlacementEntity(payload: PlacementEntityPayload): void {
+    if (!isEditMode.value || !payload?.id) return
+    if (placementEntity.value?.id === payload.id) {
+      placementEntity.value = null
+    } else {
+      placementEntity.value = { id: payload.id, type: payload.type }
+    }
+  }
+
+  /** 取消退出编辑模式（用户在确认框点击"取消"） */
+  function cancelExitEditMode() {
+    showExitEditConfirm.value = false
+  }
+
+  return {
+    toggleEditMode,
+    confirmExitEditMode,
+    setPlacementEntity,
+    clearPlacementEntity,
+    togglePlacementEntity,
+    cancelExitEditMode,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * create-floor-widget-actions
+ * ------------------------------------------------------------------ */
+
+/* ── 原 悬浮组件增删改行为 的实现 ── */
+
+/** createFloorWidgetActions 的依赖注入参数 */
+interface FloorWidgetActionsDeps {
+  /** 布局配置 */
+  layoutConfig: UILayoutConfig
+  /** 脏标志 ref */
+  layoutDirty: Ref<boolean>
+  /** 推送编辑历史的回调 */
+  pushEditHistory: (immediate?: boolean, force?: boolean) => void
+}
+
+/**
+ * 顶层浮动部件增删改（layout 拆分模块）。
+ *
+ * @param deps 依赖注入参数
+ * @returns 浮动部件的增删改函数集合
+ */
+export function createFloorWidgetActions(deps: FloorWidgetActionsDeps) {
+  const { layoutConfig, layoutDirty } = deps
+
+  /** 确保顶层浮动部件数组存在 */
+  function ensureFloatingWidgets(): FloatingWidget[] {
+    if (!Array.isArray(layoutConfig.floatingWidgets)) {
+      layoutConfig.floatingWidgets = []
+    }
+    return layoutConfig.floatingWidgets
+  }
+
+  /**
+   * 新增浮动部件。
+   * @param widget 浮动部件对象
+   */
+  function addFloatingWidget(widget: FloatingWidget): void {
+    ensureFloatingWidgets().push(widget)
+    layoutDirty.value = true
+  }
+
+  /**
+   * 合并更新指定浮动部件。
+   * @param id 部件 ID
+   * @param updates 部分字段更新
+   */
+  function updateFloatingWidget(id: string, updates: Partial<FloatingWidget>): void {
+    const widgets = ensureFloatingWidgets()
+    const idx = widgets.findIndex((w) => w.id === id)
+    if (idx === -1) return
+    widgets[idx] = { ...widgets[idx], ...updates }
+    layoutDirty.value = true
+  }
+
+  /**
+   * 按 ID 删除浮动部件。
+   * @param id 部件 ID
+   */
+  function removeFloatingWidget(id: string): void {
+    layoutConfig.floatingWidgets = ensureFloatingWidgets().filter((w) => w.id !== id)
+    layoutDirty.value = true
+  }
+
+  return {
+    addFloatingWidget,
+    updateFloatingWidget,
+    removeFloatingWidget,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * create-layout-core-state
+ * ------------------------------------------------------------------ */
+
+/** - 持有 layoutConfig 主状态（reactive，深 watch 触发 dirty） */
+
+/**
+ * 创建布局核心响应式状态切片
+ * @returns layoutConfig / layoutDirty / activeProfileId / 各种加载旗标 / setSuppressDirtyTracking
+ */
+export function createLayoutCoreState() {
+  // 脏标志：任何对 layoutConfig 的修改都会触发 dirty watch 标记 true
+  const layoutDirty = ref(false)
+  // 布局配置主状态（reactive 深响应，由 dirty watch 跟踪）
+  const layoutConfig = reactive<UILayoutConfig>(clonePlain(getDefaultLayout()))
+  // 应用平板默认性能模式（如调低渲染模式、关闭玻璃效果等）
+  applyTabletDefaultPerformanceMode(layoutConfig)
+
+  // 当前激活方案 ID（从 localStorage 读取，默认 'default'）
+  const activeProfileId = ref(readStoredProfileId())
+  // 方案列表加载中标志
+  const isProfilesLoading = ref(false)
+  // 方案列表加载失败文案
+  const profilesLoadError = ref('')
+  // 当前方案配置是否已加载完成（dirty watch 需等加载完成后才生效）
+  const isConfigLoaded = ref(false)
+  // 当前方案配置是否正在加载
+  const isConfigLoading = ref(false)
+
+  // dirty 跟踪抑制标志（楼层切换 / 批量覆盖等场景临时关闭，避免误标脏）
+  let suppressDirtyTracking = false
+  /** 设置 dirty 跟踪抑制开关；批量操作期间调用 true，结束后 nextTick 内调用 false */
+  function setSuppressDirtyTracking(v: boolean) {
+    suppressDirtyTracking = v
+  }
+
+  // 注册 dirty 跟踪 watch：深 watch layoutConfig，未抑制且配置已加载时标记 dirty
+  createLayoutDirtyTracking({
+    layoutConfig,
+    layoutDirty,
+    isConfigLoaded,
+    isSuppressing: () => suppressDirtyTracking,
+  })
+
+  /**
+   * 认证变更（登出 / 401）时重置核心布局状态：
+   * 配置回默认布局、清除加载/脏标志与激活方案，避免沿用上一个用户的方案与编辑态。
+   */
+  function resetCoreState(): void {
+    isConfigLoading.value = false
+    isConfigLoaded.value = false
+    layoutDirty.value = false
+    isProfilesLoading.value = false
+    profilesLoadError.value = ''
+    activeProfileId.value = 'default'
+    const defaults = clonePlain(getDefaultLayout()) as unknown as Record<string, unknown>
+    // 先删掉默认布局里没有的键：`Object.assign` 只覆盖不删除，上一个账号 / 方案
+    // 独有的顶层配置会残留内存，等下一次保存时又被写回服务端。
+    pruneMissingLayoutKeys(layoutConfig as unknown as Record<string, unknown>, defaults)
+    Object.assign(layoutConfig, defaults)
+    applyTabletDefaultPerformanceMode(layoutConfig)
+  }
+
+  return {
+    layoutConfig,
+    layoutDirty,
+    activeProfileId,
+    isProfilesLoading,
+    profilesLoadError,
+    isConfigLoaded,
+    isConfigLoading,
+    setSuppressDirtyTracking,
+    resetCoreState,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * create-layout-draft-state
+ * ------------------------------------------------------------------ */
+
+/* ── 布局未保存草稿持久化（按用户 + 方案隔离） ── */
+
+/** localStorage 中草稿 key 的前缀。 */
+const DRAFT_PREFIX = 'homeos_layout_draft'
+
+interface LayoutDraftStateDeps {
+  /** 布局配置对象（响应式） */
+  layoutConfig: UILayoutConfig
+  /** 脏标志（true 表示有未保存修改） */
+  layoutDirty: Ref<boolean>
+  /** 当前激活方案 ID（草稿按方案隔离） */
+  activeProfileId: Ref<string>
+  /** 临时抑制 dirty 跟踪（恢复草稿时避免把整段覆盖当作一次编辑） */
+  setSuppressDirtyTracking: (v: boolean) => void
+}
+
+/** 草稿载荷：带方案与用户标识，读取时据此拒绝「别人的 / 别的方案的」草稿。 */
+export type LayoutDraftPayload = {
+  layoutConfig: Record<string, unknown>
+  profileId: string
+  userId: string
+  timestamp: number
+}
+
+/**
+ * 草稿 key：**按用户 + 方案隔离**。
+ *
+ * 为什么不能用一个全局 key：
+ * - 同一浏览器里管理员会切换显示方案，A 方案的草稿被 B 方案读出来就是「布局串台」；
+ * - 换账号登录时上一账号的布局会留在 localStorage 里，下一个账号有机会把它恢复出来。
+ * 两者都不是理论问题：草稿是**整份布局**，串一次就等于把别人的首页配置搬过来。
+ */
+export function layoutDraftKey(userId: string, profileId: string): string {
+  return `${DRAFT_PREFIX}:${userId || 'anonymous'}:${profileId || 'default'}`
+}
+
+/** 当前登录用户名（未登录时用 anonymous，保证不与其他用户共享同一个 key）。 */ function currentUserId(): string {
+  try {
+    return String(useAuthStore().user || '').trim()
+  } catch {
+    return ''
+  }
+}
+
+/** 清掉本机所有布局草稿（登出 / 401 / 切换账号时调用）。存储不可用或退出中失败都静默跳过。 */
+export function clearAllLayoutDrafts(): void {
+  if (typeof localStorage === 'undefined') return
+  const doomedKeys: string[] = []
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index)
+      if (key?.startsWith(`${DRAFT_PREFIX}:`)) doomedKeys.push(key)
+    }
+  } catch {
+    return
+  }
+  for (const key of doomedKeys) removeLocalStorage(key)
+}
+
+/**
+ * 解析草稿并校验归属：JSON 损坏、方案对不上、用户对不上都返回 `null`。
+ *
+ * 抽成纯函数是为了能在 node 里断言「换方案/换账号不会读到别人的草稿」——
+ * 这一段一旦写错，表现只是「恢复出来的首页不对」，很难在浏览器里复现。
+ */
+export function parseLayoutDraft(raw: string | null, userId: string, profileId: string): LayoutDraftPayload | null {
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw) as Partial<LayoutDraftPayload> | null
+    if (!parsed || typeof parsed !== 'object' || !parsed.layoutConfig) return null
+    if (parsed.profileId !== (profileId || 'default')) return null
+    if (parsed.userId !== (userId || 'anonymous')) return null
+    if (typeof parsed.layoutConfig !== 'object') return null
+    return {
+      layoutConfig: parsed.layoutConfig as Record<string, unknown>,
+      profileId: parsed.profileId,
+      userId: parsed.userId,
+      timestamp: Number(parsed.timestamp) || 0,
+    }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 稳定序列化（递归按 key 排序）。
+ *
+ * 直接 `JSON.stringify` 比较「草稿 vs 服务端」会受键顺序影响：合并默认值时对象的
+ * 键序与保存时可能不同，内容其实一样却判成「有未保存修改」，于是每次载入都弹一次
+ * 「恢复未保存的修改」—— 用户会以为保存没生效。
+ */
+export function stableLayoutString(value: unknown): string {
+  const walk = (node: unknown): string => {
+    if (node === null || node === undefined) return 'null'
+    if (Array.isArray(node)) return `[${node.map(walk).join(',')}]`
+    if (typeof node === 'object') {
+      const record = node as Record<string, unknown>
+      return `{${Object.keys(record)
+        .sort()
+        .map((key) => `${JSON.stringify(key)}:${walk(record[key])}`)
+        .join(',')}}`
+    }
+    return JSON.stringify(node) ?? 'null'
+  }
+  return walk(value)
+}
+
+/**
+ * 布局未保存草稿 localStorage 持久化（layout 拆分模块）。
+ *
+ * 草稿只作为**异常退出**兜底：页面关闭前把脏布局写进本地，下次载入同一方案时
+ * 询问是否恢复。它不替代正式保存 —— 保存成功后必须 `clearDraft()`，
+ * 否则下一次进入会拿一份「已经存过」的旧草稿去覆盖服务端的新内容。
+ */
+export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
+  const { layoutConfig, layoutDirty, activeProfileId, setSuppressDirtyTracking } = deps
+
+  function keyForCurrent(): string {
+    return layoutDraftKey(currentUserId(), activeProfileId.value)
+  }
+
+  /**
+   * 保存当前布局为草稿到 localStorage。
+   * 仅在脏标志为 true 时执行；失败时仅记录调试日志，不抛出异常。
+   */
+  async function saveDraft(): Promise<void> {
+    try {
+      if (!layoutDirty.value) return
+      const payload: LayoutDraftPayload = {
+        layoutConfig: clonePlain(layoutConfig) as unknown as Record<string, unknown>,
+        profileId: activeProfileId.value || 'default',
+        userId: currentUserId() || 'anonymous',
+        timestamp: Date.now(),
+      }
+      writeLocalStorage(keyForCurrent(), JSON.stringify(payload))
+    } catch (e: unknown) {
+      logger.debug('布局草稿保存失败', e instanceof Error ? e.message : e)
+    }
+  }
+
+  /**
+   * 恢复草稿（由载入完成后的询问流程调用）。
+   *
+   * 覆盖整份配置时必须抑制 dirty 跟踪：否则 `Object.assign` 会先触发一次深 watch，
+   * 把「恢复」误记成一次用户编辑；恢复后由本函数显式置脏，语义才正确。
+   */
+  function applyDraft(draft: LayoutDraftPayload): void {
+    setSuppressDirtyTracking(true)
+    try {
+      Object.assign(layoutConfig, clonePlain(draft.layoutConfig))
+      layoutDirty.value = true
+    } finally {
+      nextTick(() => setSuppressDirtyTracking(false))
+    }
+  }
+
+  /** 读取当前方案 + 当前用户的草稿（不消费、不改状态）。 */
+  function readDraft(): LayoutDraftPayload | null {
+    return parseLayoutDraft(readLocalStorage(keyForCurrent()), currentUserId(), activeProfileId.value)
+  }
+
+  /**
+   * 载入完成后询问是否恢复上次未保存的草稿。
+   *
+   * 三个前提缺一不可：有草稿、草稿与刚载入的配置**确实不同**、用户选择恢复。
+   * 「确实不同」这一条是必需的：保存成功但 `beforeunload` 竞态留下了草稿时，
+   * 内容与服务端一致，再弹一次「恢复未保存修改」只会让用户怀疑保存没生效。
+   *
+   * @returns 是否恢复了草稿
+   */
+  async function maybeRestoreDraft(): Promise<boolean> {
+    const draft = readDraft()
+    if (!draft) return false
+    const currentSignature = stableLayoutString(clonePlain(layoutConfig))
+    if (stableLayoutString(draft.layoutConfig) === currentSignature) {
+      clearDraft()
+      return false
+    }
+    const when = draft.timestamp ? new Date(draft.timestamp) : null
+    const confirmed = await useChromeStore().confirm(
+      `检测到上次离开时还有未保存的布局修改${when ? `（${when.toLocaleString()}）` : ''}。` +
+        '恢复会覆盖当前已保存的布局，之后仍需点击「保存布局」写回服务端。',
+      '恢复未保存的布局修改？',
+      { confirmText: '恢复修改', cancelText: '丢弃草稿', type: 'warning' },
+    )
+    if (!confirmed) {
+      clearDraft()
+      return false
+    }
+    applyDraft(draft)
+    return true
+  }
+
+  /** 清除当前方案 + 当前用户的草稿（保存成功 / 用户放弃 / 账号切换时调用）。 */
+  function clearDraft(): void {
+    removeLocalStorage(keyForCurrent())
+  }
+
+  /** 清除指定方案的草稿（删除方案时清理遗留，避免 localStorage 里堆永远读不到的整份布局）。 */
+  function clearDraftFor(profileId: string): void {
+    removeLocalStorage(layoutDraftKey(currentUserId(), profileId))
+  }
+
+  /**
+   * 清掉本机上**所有**账号 / 方案的布局草稿（登出 / 401 时调用）。
+   *
+   * 按用户隔离的 key 已经避免串号，但登出后上一账号的整份布局没有理由继续留在本机；
+   * 而且登出时当前用户已不可靠（token 已清），无法只按「当前用户」清。
+   */
+  function clearAllDrafts(): void {
+    clearAllLayoutDrafts()
+  }
+
+  // 注册 beforeunload 钩子：页面卸载前若有未保存修改则抢救性保存草稿。
+  // 应用级单例监听（页面生命周期即其生命周期），触发点之后进程就结束了，不配对移除。
+  if (typeof window !== 'undefined') {
+    window.addEventListener('beforeunload', () => {
+      if (layoutDirty.value) {
+        void saveDraft()
+      }
+    })
+  }
+
+  return {
+    saveDraft,
+    readDraft,
+    applyDraft,
+    maybeRestoreDraft,
+    clearDraft,
+    clearDraftFor,
+    clearAllDrafts,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * create-layout-persistence
+ * ------------------------------------------------------------------ */
+
+/* ── 原 布局配置加载/保存 的实现 ── */
 
 /**
  * 把服务端访问配置推送给原生端（fire-and-forget）。
@@ -737,5 +1422,178 @@ export function createLayoutPersistence({
     loadConfig,
     saveConfig,
     saveLayout,
+  }
+}
+
+/* ------------------------------------------------------------------
+ * create-layout-profile-actions
+ * ------------------------------------------------------------------ */
+
+/* ── 原 布局方案 CRUD 与切换 的实现 ── */
+
+/** 方案摘要信息 */
+interface LayoutProfileSummary {
+  /** 方案 ID */
+  projectId: string
+  /** 最后更新时间（可选） */
+  updatedAt?: string
+}
+
+/** createLayoutProfileActions 的依赖注入参数 */
+interface LayoutProfileActionsDeps {
+  /** 布局配置 */
+  layoutConfig: UILayoutConfig
+  activeProfileId: Ref<string>
+  /** 方案列表加载中标志 ref */
+  isProfilesLoading: Ref<boolean>
+  /** 方案列表加载失败文案 */
+  profilesLoadError: Ref<string>
+  /** 配置是否已加载标志 ref */
+  isConfigLoaded: Ref<boolean>
+  /** 统一 API 错误处理回调 */
+  handleApiError: (err: unknown, fallbackMsg: string) => void
+  /** 重新加载配置的回调 */
+  loadConfig: () => Promise<void>
+}
+
+/**
+ * 布局方案 CRUD 与切换（layout 拆分模块）。
+ *
+ * @param deps 依赖注入参数
+ * @returns availableProfiles / fetchProfiles / createProfile / deleteProfile / switchProfile / maybeActivateProfileHomeMode
+ */
+export function createLayoutProfileActions(deps: LayoutProfileActionsDeps) {
+  const {
+    layoutConfig,
+    activeProfileId,
+    isProfilesLoading,
+    profilesLoadError,
+    isConfigLoaded,
+    handleApiError,
+    loadConfig,
+  } = deps
+
+  /** 可用方案列表 */
+  const availableProfiles = ref<LayoutProfileSummary[]>([])
+
+  /** success:false 时按 active/failedCount 选 toast 文案。 */
+  function homeModeActivateFailureMessage(data: { error?: string; active?: boolean; failedCount?: number }): string {
+    if (data?.error) return data.error
+    if (data?.active !== true) return '方案已切换，但绑定的家庭模式激活失败'
+    const failed = Number(data?.failedCount ?? 0)
+    if (failed > 0) return `方案已切换，模式已激活但 ${failed} 个设备执行失败`
+    return '方案已切换，模式已激活但部分设备执行失败'
+  }
+
+  function notifyHomeModeActivateFailure(data: { error?: string; active?: boolean; failedCount?: number }): void {
+    useChromeStore().notify(homeModeActivateFailureMessage(data), data?.active === true ? 'warning' : 'error')
+    logger.warn('方案切换后家庭模式激活未成功', data)
+  }
+
+  function profileHomeModeToActivate(): string | null {
+    const binding = layoutConfig.profileHomeMode
+    if (!binding?.autoActivate) return null
+    const mode = String(binding.onSwitch || '').trim()
+    return mode || null
+  }
+
+  /**
+   * 若当前方案绑定了自动激活家庭模式，则触发激活。
+   * 仅在 autoActivate=true 且 onSwitch 非空时执行；失败仅警告不阻断流程。
+   */
+  async function maybeActivateProfileHomeMode() {
+    const modeId = profileHomeModeToActivate()
+    if (!modeId) return
+    try {
+      const { data } = await activateHomeMode(modeId)
+      if (data?.success === false) notifyHomeModeActivateFailure(data)
+    } catch (err) {
+      useChromeStore().notify('方案已切换，但绑定的家庭模式激活失败', 'error')
+      logger.warn('方案切换后家庭模式激活失败', err)
+    }
+  }
+
+  /**
+   * 拉取服务端方案列表并更新 availableProfiles。
+   * 失败时通过 handleApiError 统一处理。
+   */
+  async function fetchProfiles() {
+    isProfilesLoading.value = true
+    profilesLoadError.value = ''
+    try {
+      const res = await fetchConfigProfiles()
+      availableProfiles.value = res.data?.data || []
+    } catch (err) {
+      profilesLoadError.value = '获取显示方案列表失败'
+      handleApiError(err, '获取显示方案列表失败')
+    } finally {
+      isProfilesLoading.value = false
+    }
+  }
+
+  /**
+   * 以当前布局创建新方案。
+   * @param name 新方案名称
+   * @returns 是否创建成功
+   */
+  async function createProfile(name: string): Promise<boolean> {
+    try {
+      await saveProject(name, { layout: { ...layoutConfig } })
+      await fetchProfiles()
+      return true
+    } catch (err) {
+      handleApiError(err, '创建方案失败')
+      return false
+    }
+  }
+
+  /**
+   * 删除指定方案。default 方案不可删除。
+   * 删除当前激活方案时自动切换回 default。
+   * @param id 方案 ID
+   * @returns 是否删除成功
+   */
+  async function deleteProfile(id: string): Promise<boolean> {
+    if (id === 'default') return false
+    try {
+      await deleteProject(id)
+      await fetchProfiles()
+      if (activeProfileId.value === id) {
+        await switchProfile('default')
+      }
+      return true
+    } catch (err) {
+      handleApiError(err, '删除方案失败')
+      return false
+    }
+  }
+
+  /**
+   * 切换到指定方案。
+   * 依次：更新本地 ID -> 写入存储 -> 标记配置未加载 -> 同步服务端激活态 ->
+   * 重载配置 -> 按绑定激活家庭模式 -> 绑定当前终端到该方案。
+   * @param id 目标方案 ID
+   */
+  async function switchProfile(id: string): Promise<void> {
+    activeProfileId.value = id
+    writeStoredProfileId(id)
+    isConfigLoaded.value = false
+    try {
+      await setActiveProject(id)
+    } catch (err) {
+      logger.warn('同步激活配置方案到服务端失败', err)
+    }
+    await loadConfig()
+    await maybeActivateProfileHomeMode()
+    void bindSelfTerminalProfile(id, inferTerminalLabel())
+  }
+
+  return {
+    availableProfiles,
+    fetchProfiles,
+    createProfile,
+    deleteProfile,
+    switchProfile,
+    maybeActivateProfileHomeMode,
   }
 }

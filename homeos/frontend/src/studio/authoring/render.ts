@@ -36,7 +36,7 @@ import {
   orthoFrustumBounds,
 } from './scene/studio-camera-constraints'
 import { OrbitControls as OrbitControls2 } from '/static/vendor/three/0.187.0/OrbitControls.js'
-import { createStudioOrbitControls } from './orbit-controls'
+import { createStudioOrbitControls } from './app-resources'
 import { normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2 } from './export/export-presets'
 import { isPerformanceDiagnostics as hasPerformanceDiagnosticsFlag, urlFlag } from './render-kit/url-flags'
 import {
@@ -57,12 +57,12 @@ import {
   resolveReflectionResolution,
   resolveSunShadowMapSize,
   resolveTextureAnisotropy,
-} from './resource-policy'
+} from './app-resources'
 import type { StudioAppContext } from './app-context'
 import { trimRetainedFloors as trimRetainedFloors2 } from './scene/floor/studio-floor-cache-budget'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { sceneModelOrigin as sceneModelOrigin2 } from './plan/courtyard-geometry'
-import { createInteractionBatches as createInteractionBatches2 } from './interaction-batches'
+import { createInteractionBatches as createInteractionBatches2 } from './app-resources'
 import { stageStartup as stageStartup2 } from './stage-startup'
 import { createStartupPresentation as createStartupPresentation2 } from './scene/studio-startup-presentation'
 import {
@@ -95,13 +95,13 @@ import { lampItemTypeSet } from './items/item-catalog'
 import { composeItemKey } from './ui/naming'
 import { normalizeStudioDocument } from './scene/payload/studio-document-payload'
 import { mergeFloors } from './store'
-import { createStudioRenderContext } from './render-context'
+import { createStudioRenderContext } from './app-resources'
 import { computeDownlightRange } from './scene-geometry'
 import { inspectShadowReceiverTrial as inspectShadowReceiverTrial2 } from './shadow-receiver-trial'
 import { sha256 as sha2562, stableCacheJSON as stableCacheJSON2 } from '@/studio/bridge/scene/render-cache'
-import { createEffectCache as createEffectCache2 } from './effect-cache'
-import { createPreviewResourceHandoff as createPreviewResourceHandoff2 } from './preview-resources'
-import { createContextResourceTracker } from './context-resources'
+import { createEffectCache as createEffectCache2 } from './app-resources'
+import { createPreviewResourceHandoff as createPreviewResourceHandoff2 } from './app-resources'
+import { createContextResourceTracker } from './app-resources'
 import { createRenderInfoSnapshot, syncRenderInfoDataset } from './render-kit/render-info'
 import { createMotionBuffer as createMotionBuffer2 } from './scene/studio-motion-buffer'
 import { createBackgroundCache as createBackgroundCache2 } from './scene/studio-background-cache'
