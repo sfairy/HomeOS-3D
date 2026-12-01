@@ -5,10 +5,10 @@ import {
   normalizeCssColor,
   resolveMdiIconUrl,
   resolveStatePayload,
-} from './render-primitives'
+} from './sync-family'
 import { climateDefaultIcon, resolveClimateDeviceType } from '@/studio/shared/device'
 import { formatClimateStateLabel, isClimatePoweredOn } from './cover-climate-state'
-import { componentContentUnitsPx } from './render-primitives'
+import { componentContentUnitsPx } from './sync-family'
 
 import { domElement } from '@/studio/shared/util/dom'
 export function register(registerComponent: (type: any, def: any) => void) {

@@ -1,7 +1,7 @@
 /** 扫地机实时地图渲染器（从 register-all 拆出）。 */
-import { clampNumberWithFallback, resolveStatePayload } from './render-primitives'
+import { clampNumberWithFallback, resolveStatePayload } from './sync-family'
 import { createVacuumMapImageLoader } from '@/studio/shared/device'
-import type { ComponentControllerHooks } from './render-primitives'
+import type { ComponentControllerHooks } from './sync-family'
 
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('vacuum-map', {

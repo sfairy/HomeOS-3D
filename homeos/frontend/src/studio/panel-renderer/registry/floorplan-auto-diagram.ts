@@ -4,13 +4,13 @@ import {
   applyTextOutline,
   resolveMdiIconUrl,
   appendSvgElement,
-} from './render-primitives'
+} from './sync-family'
 import { lightStatisticsSummary } from '../controls/light-statistics-runtime'
 import { resolveAssetSource } from './asset-state'
 import { isCoverAuthoredActive } from './cover-climate-state'
-import { isEntityStateActive } from './render-primitives'
-import { componentContentUnitsPx } from './render-primitives'
-import type { RenderPropertyBag, ComponentControllerHooks } from './render-primitives'
+import { isEntityStateActive } from './sync-family'
+import { componentContentUnitsPx } from './sync-family'
+import type { RenderPropertyBag, ComponentControllerHooks } from './sync-family'
 
 import { domElement } from '@/studio/shared/util/dom'
 export function registerFloorplanAutoDiagramComponent(registerComponent: (type: any, def: any) => void) {

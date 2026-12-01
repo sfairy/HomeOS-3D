@@ -1,5 +1,5 @@
 /** 人在传感器渲染器（从 register-all 拆出，按组件族懒加载）。 */
-import { clampNumberWithFallback, normalizeCssColor } from './render-primitives'
+import { clampNumberWithFallback, normalizeCssColor } from './sync-family'
 import {
   presenceAnimationPhase,
   presenceMotionEventConfig,
@@ -11,8 +11,8 @@ import {
   createWaterLeakSensorView,
   createSmokeSensorView,
   createNaturalGasSensorView,
-} from './sensor-views'
-import { componentContentUnitsPx } from './render-primitives'
+} from './sync-family'
+import { componentContentUnitsPx } from './sync-family'
 
 import { domElement } from '@/studio/shared/util/dom'
 export function register(registerComponent: (type: any, def: any) => void) {

@@ -5,9 +5,9 @@ import {
   resolveMdiIconUrl,
   resolveStatePayload,
   appendSvgElement,
-} from './render-primitives'
+} from './sync-family'
 import { formatEntityState, isCoverComponentActive, resolveEntityIcon } from './cover-climate-state'
-import { componentContentUnitsPx } from './render-primitives'
+import { componentContentUnitsPx } from './sync-family'
 
 import { domElement } from '@/studio/shared/util/dom'
 export const buttonComponentRenderers = {

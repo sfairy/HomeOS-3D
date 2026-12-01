@@ -1,5 +1,5 @@
 /** 摄像头渲染器（从 register-all 拆出）。 */
-import { resolveStatePayload } from './render-primitives'
+import { resolveStatePayload } from './sync-family'
 import { appendCameraFrame, cameraRadiusRatio, mountCameraMedia, mountCameraSnapshot } from './camera-media'
 import { cameraSourceConfigured } from '@/studio/platform/camera-binding-source'
 

@@ -40,17 +40,17 @@ export {
   iconButtonEffectLightVisualState,
   vacuumMapImageSource,
 } from './cover-climate-state'
-export { renderAirConditionerAirflowLayer } from './airflow'
-export { renderIconButtonEffectLayer } from './icon-button-effect-layer'
+export { renderAirConditionerAirflowLayer } from './sync-family'
+export { renderIconButtonEffectLayer } from './sync-family'
 
-import { installRegistryComponents, loadComponentFamilies } from './register-all'
+import { installRegistryComponents, loadComponentFamilies } from './sync-family'
 
 import { domElement } from '@/studio/shared/util/dom'
 export {
   componentFamilyByType,
   componentFamiliesForDocument,
   componentFamiliesForTypes,
-} from './register-all'
+} from './sync-family'
 const rendererByComponentType = new Map<string, any>()
 
 function registerComponent(componentType: any, componentDefinition: any) {
