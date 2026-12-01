@@ -1,5 +1,42 @@
 /* color-debt: 36 个色相是「每个浮动组件一种强调色」的设计调色板，彼此无语义归属；共享的 --afh-mint / --afh-rose 已抽取并复用，其余色相若合并只会得到一个无意义的色名。 */
-@import "./widget-settings.css";
+
+/* ===== inlined: features/settings/groups/appearance/floating/widget-settings.css ===== */
+/* 轨道与滑块外观由全局滑块系统统一接管（main.css），
+   此处仅控制布局；进度填充经 --progress-pct 变量驱动 */
+
+.ws-hint-action {
+  font-size: var(--premium-fs-micro);
+  font-weight: 700;
+  color: #4ade80;
+  background: rgba(52, 199, 89, 0.12);
+  border: var(--hos-hairline) solid rgba(52, 199, 89, 0.22);
+  border-radius: 8px;
+  padding: 3px 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ws-state-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.ws-btn-add {
+  font-size: var(--premium-fs-micro);
+  font-weight: 700;
+  color: #60a5fa;
+  background: rgba(10, 132, 255, 0.08);
+  border: var(--hos-hairline) solid rgba(10, 132, 255, 0.18);
+  border-radius: var(--hos-radius-card);
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+/* ── 危险操作区 ── */
+
+/* ===== end: features/settings/groups/appearance/floating/widget-settings.css ===== */
 @import "../layout-panels.css";
 /* 合并自：floating.css, floating-panel.css */
 
