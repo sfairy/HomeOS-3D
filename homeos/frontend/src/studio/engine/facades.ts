@@ -17,8 +17,7 @@
  *
  * 各 facade 的注释保留在对应段落上，因为它们说的是**业务语义**而不是形状。
  */
-import type { EventBus } from './event-bus'
-import { createFacadeRuntime } from './facade-runtime'
+import { type EventBus, createFacadeRuntime } from './facade-runtime'
 import type {
   ClipboardStateSnapshot,
   DisplayCommand,
