@@ -1,5 +1,5 @@
-import { DEVICE_STYLES, KITCHEN_STYLES, STEEL_APPLIANCE_STYLES } from './presets/appliances'
-import { DOOR_STYLES } from './presets/door'
+import { DEVICE_STYLES, KITCHEN_STYLES, STEEL_APPLIANCE_STYLES } from './presets'
+import { DOOR_STYLES } from './presets'
 import {
   AQUARIUM_STYLES,
   ORNAMENT_STYLES,
@@ -8,28 +8,21 @@ import {
   SCREEN_STYLES,
   SHOWER_STYLES,
   TEA_TABLE_STYLES,
-} from './presets/feature-pieces'
-import {
-  FITNESS_STYLES,
-  GARDEN_STYLES,
-  KIDS_STYLES,
-  MEDIA_STYLES,
-  PET_STYLES,
-  TABLEWARE_STYLES,
-} from './presets/lifestyle'
+} from './presets'
+import { FITNESS_STYLES, GARDEN_STYLES, KIDS_STYLES, MEDIA_STYLES, PET_STYLES, TABLEWARE_STYLES } from './presets'
 import {
   type MaterialStylePreset,
   MATERIAL_STYLE_AUTO,
   completeFurnitureRamp,
   deriveStyleRoles,
   styleRoleRecipeFor,
-} from './presets/preset-core'
-import { presetGroupFor } from './presets/preset-group-lookup'
-import { BASIN_STYLES, CERAMIC_STYLES, GLASS_STYLES } from './presets/sanitary'
-import { CURTAIN_STYLES, DECOR_STYLES, LAMP_STYLES, RUG_STYLES } from './presets/soft-decor'
-import { STONE_FURNITURE_STYLES } from './presets/stone'
-import { UPHOLSTERY_STYLES } from './presets/upholstery'
-import { JOINERY_STYLES, PILLAR_STYLES, WOOD_FURNITURE_STYLES } from './presets/woodwork'
+} from './presets'
+import { presetGroupFor } from './presets'
+import { BASIN_STYLES, CERAMIC_STYLES, GLASS_STYLES } from './presets'
+import { CURTAIN_STYLES, DECOR_STYLES, LAMP_STYLES, RUG_STYLES } from './presets'
+import { STONE_FURNITURE_STYLES } from './presets'
+import { UPHOLSTERY_STYLES } from './presets'
+import { JOINERY_STYLES, PILLAR_STYLES, WOOD_FURNITURE_STYLES } from './presets'
 import {
   type MaterialSurface,
   type RoleRecipe,
@@ -48,7 +41,7 @@ import { stoneSlabSwatchHex } from './studio-surface'
 
 /** 逐物件的「材质风格」预设档位（对齐参考实现的 `studio/studio-material-styles.ts`）。档位表按组拆在 `presets/` 下。 */
 
-export { MATERIAL_STYLE_AUTO, STRUCTURAL_OR_SOFT_ROLES } from './presets/preset-core'
+export { MATERIAL_STYLE_AUTO, STRUCTURAL_OR_SOFT_ROLES } from './presets'
 
 const PRESET_GROUPS: Readonly<Record<string, readonly MaterialStylePreset[]>> = Object.freeze({
   upholstery: UPHOLSTERY_STYLES,
