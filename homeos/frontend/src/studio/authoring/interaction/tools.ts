@@ -42,6 +42,7 @@ import {
 } from '../items/item-catalog'
 import { syncLightShapeAndRepaint } from '../lights/light-areas'
 import { STORAGE_SECTION_TYPES, storageSectionStyle } from '../items/storage-sections'
+import { supportsItemThreeRotation } from '../items/item-pose'
 import { setTvMountStyle } from '../items/models'
 import { type StudioControlElement } from '../app-types'
 import { lightPresetCatalog, lightAngleLimitForType } from '../lights/app-light-data'
@@ -470,12 +471,24 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               )),
               (toolPlacedElement.height = lampItemHeight(toolPlacedElement))
           } else
-            ['camera', 'presence'].includes(toolPlacedElement.type) &&
+            ['camera', 'presence', 'outdoor-camera'].includes(toolPlacedElement.type) &&
               (toolPlacedElement.verticalRotation = clamp2(
                 finite2(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
                 -180,
                 180,
               ))
+          // 三轴物件（0.9.2）：同一对输入框承载「左右倾斜 / 前后俯仰」。
+          // 灯类走上面的分支（`verticalRotation` 是安装倾斜 / 出光角度，语义不同）。
+          if (!lampItemTypeSet.has(toolPlacedElement.type) && supportsItemThreeRotation(toolPlacedElement)) {
+            toolPlacedElement.verticalRotation = clamp2(
+              finite2(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
+              -90,
+              90,
+            )
+            toolPlacedElement.rollRotation = normalizeFullRotation2(
+              finite2(itemStripRollInput.value, toolPlacedElement.rollRotation || 0),
+            )
+          }
         }
       }
     }

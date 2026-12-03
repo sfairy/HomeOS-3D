@@ -951,6 +951,9 @@ onBeforeUnmount(() => {
                     <button class="asset-card" type="button" draggable="true" data-item-type="pillar"
                         data-library-category="home" data-library-group="architecture" data-library-name="柱子"
                         data-asset-subcategory="structure"><i>▣</i><span>柱子</span><small>0.45 × 0.45m</small></button>
+                    <button class="asset-card" type="button" draggable="true" data-item-type="beam"
+                        data-library-category="home" data-library-group="architecture" data-library-name="梁"
+                        data-asset-subcategory="structure" title="横梁：可调长宽高与离地高度，支持两点放置与墙柱吸附"><i>▬</i><span>横梁</span><small>3.00 × 0.24m</small></button>
                     <button class="asset-card" type="button" draggable="true" data-item-type="smallcar"
                         data-library-category="home" data-library-group="architecture" data-library-name="小汽车"
                         data-asset-subcategory="structure"><i>◆</i><span>小汽车</span><small>2.19 × 5.01m</small></button>
@@ -1426,6 +1429,10 @@ onBeforeUnmount(() => {
                     <button class="asset-card" type="button" draggable="true" data-item-type="garden-firepit"
                         data-library-category="courtyard" data-library-group="courtyard-5" data-library-name="庭院火盆"
                         data-asset-subcategory="courtyard-5"><i>◉</i><span>庭院火盆</span><small>0.95 × 0.95m</small></button>
+                    <!-- 户外摄像头（0.9.2）：装在本层檐口 / 外墙，可调安装高度与俯仰，并绑定摄像头实体。 -->
+                    <button class="asset-card" type="button" draggable="true" data-item-type="outdoor-camera"
+                        data-library-category="courtyard" data-library-group="courtyard-5" data-library-name="户外摄像头"
+                        data-asset-subcategory="courtyard-5"><i>◉</i><span>户外摄像头</span><small>0.17 × 0.17m</small></button>
                 </div>
             </section>
         </aside>
@@ -1468,11 +1475,13 @@ onBeforeUnmount(() => {
                                  不会把「默认风格」和「进阶设置」拆到两行去。 -->
                             <div class="preview-lighting-tail">
                                 <select data-floating-menu id="editor-scene-style" aria-label="编辑预览风格">
-                                    <option value="default">默认风格</option>
+                                    <option value="default">深蓝静境</option>
                                     <option value="warm-wood">暖阳原木</option>
                                     <option value="natural-wood">自然木语</option>
                                 </select>
                                 <div class="preview-lighting-options">
+                                    <button id="open-material-theme-studio" type="button" aria-haspopup="dialog"
+                                        title="DIY 材质主题：自定义墙面、地面、家具与设备外壳材质">材质工作台</button>
                                     <button id="open-base-lighting" type="button" aria-controls="base-light-controls"
                                         title="调节标准光影的基础光与阴影">进阶设置</button>
                                     <button id="open-drawing-light-ranges" type="button" aria-haspopup="dialog"
@@ -1920,8 +1929,9 @@ onBeforeUnmount(() => {
                                 id="item-vertical-rotation-field" title="灯带以自身中心调整横向、竖向或任意斜向；其他灯具保持原有出光角度" hidden><span
                                     id="item-vertical-rotation-label">出光角度（°）</span><input id="item-vertical-rotation"
                                     type="number" min="-90" max="90" step="1" value="0"></label><label
-                                id="item-strip-roll-field" title="灯带围绕自身长度轴调整照射方向，支持完整 360°" hidden>出光方向（°）<input
-                                    id="item-strip-roll" type="number" min="0" max="360" step="1" value="0"></label>
+                                id="item-strip-roll-field" title="灯带围绕自身长度轴调整照射方向，支持完整 360°" hidden><span
+                                    id="item-strip-roll-label">出光方向（°）</span><input id="item-strip-roll" type="number"
+                                    min="0" max="360" step="1" value="0"></label>
                         </div>
                         <p id="item-height-explanation" class="item-height-explanation"></p>
                         <button id="item-place-surface" type="button">贴合台面</button>

@@ -302,7 +302,7 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   .hos-range
 ):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
   .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range) {
+):not(.i3d-opacity-range):not(.vox-range):not(.mts-range) {
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
@@ -317,7 +317,7 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   .hos-range
 ):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
   .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range)::-webkit-slider-runnable-track {
+):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-runnable-track {
   appearance: none;
   height: 6px;
   border-radius: var(--hos-radius-pill);
@@ -334,7 +334,7 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   .hos-range
 ):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
   .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range)::-moz-range-track {
+):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-moz-range-track {
   height: 6px;
   border-radius: var(--hos-radius-pill);
   background: var(--track-bg, rgba(255, 255, 255, 0.04));
@@ -345,7 +345,7 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   .hos-range
 ):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
   .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range)::-moz-range-progress {
+):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-moz-range-progress {
   height: 6px;
   border-radius: var(--hos-radius-pill);
   background: linear-gradient(
@@ -363,7 +363,7 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   .hos-range
 ):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
   .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range)::-webkit-slider-thumb {
+):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-thumb {
   appearance: none;
   cursor: pointer;
   background: #ffffff; /* 必要硬编码：滑块手柄纯白圆点，保证在彩色轨道上的高对比 */
@@ -387,7 +387,7 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   .hos-range
 ):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
   .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range)::-webkit-slider-thumb:hover {
+):not(.i3d-opacity-range):not(.vox-range):not(.mts-range)::-webkit-slider-thumb:hover {
   transform: scale(1.1);
   box-shadow:
     0 3px 12px rgba(0, 0, 0, 0.28),
@@ -399,7 +399,7 @@ input[type="range"]:not(.wr-range):not(.slider-range):not(.temp-slider):not(.num
   .hos-range
 ):not(.hos-range-ui):not(.media-range):not(.sm-emergency-range):not(.cover-slider):not(.hb-range):not(
   .i3d-control-range
-):not(.i3d-opacity-range):not(.vox-range):active::-webkit-slider-thumb {
+):not(.i3d-opacity-range):not(.vox-range):not(.mts-range):active::-webkit-slider-thumb {
   transform: scale(1.18);
   box-shadow:
     0 4px 16px rgba(0, 0, 0, 0.32),

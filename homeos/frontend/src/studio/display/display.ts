@@ -4,6 +4,7 @@ import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
 import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '../../kernel/sidebar-background'
+import { createDisplayRecovery, isTemporaryDisplayError } from './recovery'
 
 /**
  * iPhone 主屏 PWA 的画布高度校正（`display.js` 的 `Y`）。
@@ -637,8 +638,7 @@ export function bootDisplay(): void {
       project && (await refreshDisplay())
   }
   function refreshIfVisible() {
-    document.visibilityState === 'visible' &&
-      (window.HomeOSDisplayBoot?.failed || refreshDisplay().catch(handleDisplayError))
+    document.visibilityState === 'visible' && (window.HomeOSDisplayBoot?.failed || safeRefresher.refreshNow())
   }
   function handleLifecycleResume() {
     if (document.visibilityState === 'hidden') {
@@ -667,6 +667,27 @@ export function bootDisplay(): void {
     ;(displayErrorElement.className = 'display-error'),
       (displayErrorElement.textContent = displayError.message),
       displayRootElement?.replaceChildren(displayErrorElement)
+  }
+  // 弱网 / 断线「原页恢复」：临时性失败按退避重试，确定性失败交回 handleDisplayError。
+  // 不再整页 `location.reload()` —— 那会重建 3D 场景，墙屏上是一次几秒的黑屏。
+  const recovery = createDisplayRecovery({
+    refresh: async () => {
+      await refreshDisplay()
+      window.dispatchEvent(new CustomEvent('hb-display-recovery', { detail: { interrupted: false } }))
+    },
+    notify: (interrupted) => window.dispatchEvent(new CustomEvent('hb-display-recovery', { detail: { interrupted } })),
+    block: (error) => handleDisplayError(error),
+    isStarting: () => Boolean(window.HomeOSDisplayBoot?.pending),
+  })
+  const safeRefresher = {
+    refreshNow: () =>
+      refreshDisplay()
+        .then(() => recovery.snapshot('display', true))
+        .catch((error: any) => {
+          if (isTemporaryDisplayError(error)) recovery.lost('display')
+          else handleDisplayError(error)
+        }),
+    check: () => recovery.check(),
   }
   const handleOrientationChange = () => window.setTimeout(syncViewportSize, 100)
   let viewportObserver: IntersectionObserver | null = null

@@ -1,0 +1,733 @@
+/**
+ * DIY 材质工作台样式（对应上游 `theme-studio.css`）。
+ *
+ * 三列布局：**槽位列表 / 户型实时预览 / 槽位参数**，中间列吃满剩余空间。
+ * 只用设计令牌与 `--hb-*` 变量，不写死颜色：浮层压在 3D 画布上，
+ * 三套主题（深蓝静境 / 暖阳原木 / 自然木语）切换时不能变成一块扎眼的白面板。
+ */
+
+.material-theme-studio {
+  width: min(1440px, 97vw);
+  height: min(880px, 94vh);
+  padding: 0;
+  border: 1px solid var(--hb-border, #2a3444);
+  border-radius: 14px;
+  background: var(--hb-panel-bg, #0d1218);
+  color: var(--hb-text, #e6ebf2);
+  overflow: hidden;
+}
+
+.material-theme-studio::backdrop {
+  background: rgba(4, 8, 14, 0.78);
+  backdrop-filter: blur(3px);
+}
+
+.material-theme-studio[open] {
+  display: grid;
+  /* 头部 + 整块工作区。 */
+  grid-template-rows: auto 1fr;
+}
+
+/* ── 头部 ─────────────────────────────────────────────────────────────── */
+
+.mts-header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--hb-border, #2a3444);
+  background: var(--hb-input-bg, #12181f);
+}
+
+.mts-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mts-heading h1 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+  white-space: nowrap;
+}
+
+.mts-back {
+  background: none;
+  border: none;
+  color: var(--hb-text-dim, #9aa9b7);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 4px 2px;
+}
+
+.mts-back:hover {
+  color: var(--hb-text, #e6ebf2);
+}
+
+.mts-identity {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.mts-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  color: var(--hb-text-dim, #8c98a6);
+}
+
+.mts-field input,
+.mts-field select {
+  min-width: 132px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--hb-border, #2a3444);
+  background: var(--hb-panel-bg, #0d1218);
+  color: inherit;
+  font-size: 12px;
+}
+
+.mts-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  flex-wrap: wrap;
+}
+
+.mts-actions button,
+.mts-actions summary,
+.mts-quiet {
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--hb-border, #2a3444);
+  background: var(--hb-panel-bg, #0d1218);
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  list-style: none;
+}
+
+.mts-actions button:hover:not(:disabled),
+.mts-quiet:hover:not(:disabled) {
+  border-color: var(--hb-accent, #f2a20d);
+}
+
+.mts-actions button:disabled,
+.mts-quiet:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+
+.mts-primary {
+  background: var(--hb-accent, #f2a20d) !important;
+  border-color: transparent !important;
+  color: #14181f !important;
+  font-weight: 600;
+}
+
+/* 「更多」下拉。 */
+.mts-more {
+  position: relative;
+}
+
+.mts-more-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.mts-more-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 4;
+  display: grid;
+  gap: 4px;
+  min-width: 132px;
+  padding: 6px;
+  border: 1px solid var(--hb-border, #2a3444);
+  border-radius: 9px;
+  background: var(--hb-input-bg, #12181f);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.mts-more-menu .mts-quiet {
+  border: none;
+  text-align: left;
+}
+
+/* ── 工作区 ───────────────────────────────────────────────────────────── */
+
+.mts-workspace {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr) 300px;
+  min-height: 0;
+}
+
+.mts-slots {
+  overflow: auto;
+  padding: 10px 8px 16px;
+  border-right: 1px solid var(--hb-border, #2a3444);
+  background: var(--hb-panel-bg, #0d1218);
+}
+
+.mts-slot-group + .mts-slot-group {
+  margin-top: 10px;
+}
+
+.mts-slot-group h2 {
+  font-size: 11px;
+  color: var(--hb-text-dim, #8c98a6);
+  margin: 8px 6px 4px;
+  font-weight: 500;
+}
+
+.mts-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  font-size: 12.5px;
+}
+
+.mts-slot:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mts-slot[aria-pressed="true"] {
+  background: rgba(242, 162, 13, 0.16);
+  color: var(--hb-accent, #f2a20d);
+}
+
+.mts-slot-swatch {
+  width: 13px;
+  height: 13px;
+  border-radius: 3px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  flex: none;
+}
+
+/* 已覆盖的槽位点一个标记：未覆盖的槽跟着基底走，扫一眼要能分辨。 */
+.mts-slot.is-overridden::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--hb-accent, #f2a20d);
+  flex: none;
+}
+
+/* ── 中列：实时预览 ───────────────────────────────────────────────────── */
+
+.mts-center {
+  position: relative;
+  min-width: 0;
+  background: #070b10;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+}
+
+.mts-preview {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 编辑器画布挂进来后铺满整块预览区（与导出面板同口径）。 */
+.mts-preview canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.mts-scene-status {
+  margin: 0;
+  padding: 6px 14px;
+  font-size: 11.5px;
+  color: var(--hb-text-dim, #8c98a6);
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.mts-scene-status.is-error {
+  color: var(--hb-danger, #e06c75);
+}
+
+.mts-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--hb-border, #2a3444);
+}
+
+.mts-view-bar button {
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--hb-border, #2a3444);
+  background: var(--hb-input-bg, #12181f);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mts-view-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ── 右列：槽位参数 ───────────────────────────────────────────────────── */
+
+.mts-properties {
+  overflow: auto;
+  padding: 14px 16px 22px;
+  border-left: 1px solid var(--hb-border, #2a3444);
+  background: var(--hb-input-bg, #12181f);
+}
+
+.mts-property-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.mts-property-title h2 {
+  font-size: 13.5px;
+  margin: 0;
+}
+
+.mts-property-subtitle {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--hb-text-dim, #8c98a6);
+  margin: 0 0 8px;
+}
+
+.mts-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.mts-tabs button {
+  flex: 1;
+  padding: 6px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--hb-text-dim, #8c98a6);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mts-tabs button[aria-pressed="true"] {
+  background: var(--hb-panel-bg, #0d1218);
+  color: var(--hb-text, #e6ebf2);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.mts-inherit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  margin-bottom: 10px;
+  border: 1px solid var(--hb-border, #2a3444);
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.mts-inherit-row input {
+  accent-color: var(--hb-accent, #f2a20d);
+}
+
+.mts-inherit-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  flex: none;
+}
+
+.mts-inherit-value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--hb-text-dim, #8c98a6);
+}
+
+.mts-color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.mts-color-input {
+  width: 46px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--hb-border, #2a3444);
+  border-radius: 7px;
+  background: none;
+  cursor: pointer;
+}
+
+.mts-color-input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.mts-color-readout {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--hb-text-dim, #8c98a6);
+}
+
+.mts-colors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.mts-swatch {
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mts-swatch.is-active {
+  outline: 2px solid var(--hb-accent, #f2a20d);
+  outline-offset: 1px;
+}
+
+/* ── 微调滑块 ─────────────────────────────────────────────────────────
+ *
+ * 这套滑块**刻意不复用**全局 `input[type=range]` 的样式（24px 白点 + 大光晕 +
+ * `--progress-pct` 填充）：工作台面板宽只有 300px，24px 拇指会把轨道压得几乎看不见，
+ * 而且全局规则没设进度变量时填充是 0，看不出当前值。这里按面板尺寸重画：
+ * 4px 轨道、14px 拇指、填充用 `--mts-range-fill`。
+ */
+
+.mts-slider {
+  margin: 14px 0;
+}
+
+.mts-slider-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.mts-slider-label {
+  font-size: 12px;
+  color: var(--hb-text, #e6ebf2);
+}
+
+/* 数值胶囊：既是读数也是「恢复继承」按钮。 */
+.mts-value-pill {
+  margin-left: auto;
+  padding: 2px 8px;
+  min-width: 42px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--hb-text, #e6ebf2);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: default;
+}
+
+button.mts-value-pill {
+  cursor: pointer;
+}
+
+button.mts-value-pill:hover {
+  border-color: var(--hb-accent, #f2a20d);
+}
+
+/* 未覆盖：胶囊变「幽灵」，和已覆盖的字段一眼区分。 */
+.mts-value-pill.is-inherited {
+  background: transparent;
+  border-color: var(--hb-border, #2a3444);
+  color: var(--hb-text-dim, #8c98a6);
+}
+
+.mts-range {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+/* 轨道：4px，未填充段落用极低对比，填充段用强调色。 */
+.mts-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    var(--hb-accent, #f2a20d) 0 var(--mts-range-fill, 50%),
+    rgba(255, 255, 255, 0.13) var(--mts-range-fill, 50%) 100%
+  );
+}
+
+.mts-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+}
+
+.mts-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--hb-accent, #f2a20d);
+}
+
+/* 拇指：14px 白芯 + 强调色描边；没有外发光，避免在小面板里糊成一团。 */
+.mts-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #f7f9fb;
+  border: 2px solid var(--hb-accent, #f2a20d);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  transition:
+    transform 0.12s ease,
+    background 0.12s ease;
+}
+
+.mts-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f7f9fb;
+  border: 2px solid var(--hb-accent, #f2a20d);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+.mts-range:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+
+.mts-range:active::-webkit-slider-thumb {
+  transform: scale(1.14);
+}
+
+.mts-range:focus-visible {
+  outline: none;
+}
+
+.mts-range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.45),
+    0 0 0 3px rgba(242, 162, 13, 0.35);
+}
+
+/* 继承态：轨道虚线感、拇指空心 —— 「这一项还没动过」。 */
+.mts-range.is-inherited::-webkit-slider-runnable-track {
+  background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px 7px);
+}
+
+.mts-range.is-inherited::-moz-range-track {
+  background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px 7px);
+}
+
+.mts-range.is-inherited::-webkit-slider-thumb {
+  background: var(--hb-panel-bg, #0d1218);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.mts-range.is-inherited::-moz-range-thumb {
+  background: var(--hb-panel-bg, #0d1218);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.mts-inline-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.mts-inline-field select {
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--hb-border, #2a3444);
+  background: var(--hb-panel-bg, #0d1218);
+  color: inherit;
+  font-size: 12px;
+}
+
+.mts-switch {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.mts-switch input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  margin: 0;
+}
+
+.mts-switch-track {
+  width: 34px;
+  height: 18px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background 0.15s ease;
+}
+
+.mts-switch-track::after {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 2px;
+  border-radius: 50%;
+  background: #eef1f5;
+  transition: transform 0.15s ease;
+}
+
+.mts-switch input:checked + .mts-switch-track {
+  background: var(--hb-accent, #f2a20d);
+}
+
+.mts-switch input:checked + .mts-switch-track::after {
+  transform: translateX(16px);
+}
+
+/* 材质库网格。 */
+.mts-library {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  max-height: 208px;
+  overflow: auto;
+  padding: 2px;
+  margin-bottom: 10px;
+}
+
+.mts-material {
+  padding: 0;
+  border: 1px solid var(--hb-border, #2a3444);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--hb-panel-bg, #0d1218);
+  cursor: pointer;
+  aspect-ratio: 1;
+}
+
+.mts-material img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mts-material.is-active {
+  outline: 2px solid var(--hb-accent, #f2a20d);
+}
+
+.mts-upload-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mts-upload-button {
+  display: block;
+  padding: 7px 10px;
+  border: 1px dashed var(--hb-border, #2a3444);
+  border-radius: 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--hb-text-dim, #8c98a6);
+  cursor: pointer;
+}
+
+.mts-upload-button:hover {
+  border-color: var(--hb-accent, #f2a20d);
+  color: var(--hb-text, #e6ebf2);
+}
+
+.mts-muted {
+  margin: 6px;
+  font-size: 11px;
+  color: var(--hb-text-dim, #8c98a6);
+  line-height: 1.5;
+}
+
+/* ── 窄屏：收成两列（预览留够，参数叠到下方）────────────────────────── */
+
+@media (max-width: 1080px) {
+  .mts-workspace {
+    grid-template-columns: 180px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .mts-properties {
+    grid-column: 1 / -1;
+    max-height: 42vh;
+    border-left: none;
+    border-top: 1px solid var(--hb-border, #2a3444);
+  }
+}
+
+@media (max-width: 720px) {
+  .material-theme-studio {
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+  }
+
+  .mts-header {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .mts-workspace {
+    grid-template-columns: 132px minmax(0, 1fr);
+  }
+
+  .mts-slot {
+    font-size: 11.5px;
+    padding: 5px 6px;
+  }
+
+  .mts-colors {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

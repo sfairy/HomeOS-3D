@@ -628,6 +628,20 @@ export const furnitureCatalog = {
     pillarShape: DEFAULT_PILLAR_SHAPE,
     pillarAxis: DEFAULT_PILLAR_AXIS,
   },
+  /**
+   * 横梁（结构构件）。作为普通 item 存放：`width` = 沿朝向的长度，
+   * `depth` = 梁厚，`height` = 梁高，`elevation` = 离地高度。
+   * 默认离地 2.2 m（吊顶下沿附近），两点放置会覆盖 width/rotation/elevation。
+   */
+  beam: {
+    name: '梁',
+    glyph: '▬',
+    width: 3,
+    depth: 0.24,
+    height: 0.35,
+    elevation: 2.2,
+    color: '#9099aa',
+  },
   wallcabinet: {
     name: '吊柜',
     glyph: '▧',
@@ -691,6 +705,20 @@ export const furnitureCatalog = {
     depth: 0.12,
     height: 0.16,
     elevation: 1.2,
+    color: '#5d6978',
+  },
+  /**
+   * 户外摄像头（0.9.2）：GLB 模型，安装高度 = `elevation`、俯仰 = `verticalRotation`。
+   * 默认装在 2.6 m（檐口附近）并向下俯 25°，模拟真实的「看院子」视角。
+   */
+  'outdoor-camera': {
+    name: '户外摄像头',
+    glyph: '◉',
+    width: 0.1717,
+    depth: 0.1717,
+    height: 0.1717,
+    elevation: 2.6,
+    verticalRotation: 25,
     color: '#5d6978',
   },
   presence: {

@@ -29,6 +29,8 @@ from ..api.ha.webrtc import router as ha_webrtc_router
 from ..api.home_mode import router as home_mode_router
 from ..api.icons import router as icons_router
 from ..api.license import router as license_router
+from ..api.material_themes import router as material_themes_router
+from ..api.materials import router as materials_router
 from ..api.mcp import router as mcp_router
 from ..api.media import router as media_router
 from ..api.notification import router as notification_router
@@ -108,6 +110,8 @@ def register_homeos_routers(app: FastAPI) -> None:
 def register_studio3d_routers(app: FastAPI) -> None:
     """3D Studio 数据面路由（原 ``studio3d_plane.mount`` 顺序）。"""
     app.include_router(assets_router, prefix=API_PREFIX)
+    app.include_router(materials_router, prefix=API_PREFIX)
+    app.include_router(material_themes_router, prefix=API_PREFIX)
     app.include_router(fonts_router, prefix=API_PREFIX)
     app.include_router(ha_router, prefix=API_PREFIX)
     app.include_router(runtime_router, prefix=API_PREFIX)

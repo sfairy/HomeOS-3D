@@ -5209,6 +5209,12 @@ body.auto-diagram-embedded .export-preview-frame {
   padding-top: 5px;
   border-top: 1px solid #263440;
 }
+/* 三轴物件没有工具行：此时轴行是唯一一行，去掉上边框与上间距，
+   否则会留一条悬空的横线。 */
+.editor-light-toolbar-row.is-tools[hidden] + .editor-light-toolbar-row.is-axes {
+  padding-top: 0;
+  border-top: 0;
+}
 /* 折叠时必须真正消失：`display: grid` 会覆盖 `[hidden]` 的 `display: none`。 */
 /* ===== 灯带三轴 gizmo（SVG 圆环） ===== */
 .editor-light-gizmo {

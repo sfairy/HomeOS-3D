@@ -350,6 +350,15 @@ API_ERROR: dict[str, str | _F] = {
     "STUDIO3D_EXPORT_IMAGE_TOO_LARGE": "导出图像超过体积上限，请缩小画布后重试。",
     "STUDIO3D_LIGHT_RANGE_INVALID": lambda reason: f"柔光范围无效：{reason}",
     "STUDIO3D_FLOOR_REGION_INVALID": lambda reason: f"地面分区无效：{reason}",
+    # 材质纹理库与材质主题（独立持久化，见 domains/studio3d/materials.py）
+    "MATERIAL_INVALID": lambda reason: f"材质无效：{reason}",
+    "MATERIAL_TOO_LARGE": lambda limit: f"材质图片超过 {limit} 上限。",
+    "MATERIAL_NOT_FOUND": "材质不存在。",
+    "MATERIAL_QUOTA": lambda reason: reason or "材质库已满。",
+    "MATERIAL_THEME_INVALID": lambda reason: f"材质主题无效：{reason}",
+    "MATERIAL_THEME_NOT_FOUND": "材质主题不存在。",
+    "MATERIAL_THEME_REVISION_CONFLICT": "此主题已在其他窗口更新，请重新获取最新版本。",
+    "MATERIAL_THEME_IN_USE": "该主题仍被仪表盘引用，无法删除。",
     # interaction3d：结构化配置诊断
     "INTERACTION3D_CONFIG_INVALID": "3D 交互配置中有无法保存的设置，请检查具体位置。",
     "INTERACTION3D_CONFIG_UNSUPPORTED": "包含此版本无法识别的 3D 设置。",

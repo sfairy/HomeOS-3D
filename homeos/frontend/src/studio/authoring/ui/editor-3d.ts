@@ -23,6 +23,8 @@ import {
 import { sceneModelOrigin as sceneModelOriginOf, isCourtyardDrawing } from '../plan/courtyard-geometry'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { applyItemOrientation } from '../scene-geometry'
+import { applyItemTiltPivot } from '../items/item-pose'
+import { normalizeDegrees, supportsItemThreeRotation } from '../items/item-pose'
 import { adoptSceneItemTags, createSurfaceIndex } from '../interaction/scene-tags'
 import { itemMinimumElevation, itemElevationMeaning } from '../loaders/normalization'
 import {
@@ -527,9 +529,37 @@ function afterSelection(runtime: StudioAppRuntime, state: IndexState): void {
   runtime.refreshStudioView?.()
 }
 
+/**
+ * 全楼视图轻点进楼层：返回 `true` 表示「这次点击被楼层切换消费掉了」。
+ *
+ * 只在 `previewFloorMode === 'all'` 且命中的对象属于**其它楼层**时生效；
+ * 同层点击仍然按普通选中处理，否则在总览里点自己楼层的家具会突然跳层。
+ */
+function enterPickedFloor(runtime: StudioAppRuntime, pick: EditorPick): boolean {
+  if (runtime.getPreviewFloorMode?.() !== 'all') return false
+  const activeFloorId = String(runtime.appCtx.activeFloorId || '')
+  let node: any = null
+  runtime.appCtx.sceneRootNode?.traverse?.((candidate: any) => {
+    if (!node && candidate?.userData?.editorItemId === pick.id) node = candidate
+  })
+  while (node) {
+    const floorId = node.userData?.floorId
+    if (typeof floorId === 'string' && floorId) {
+      if (!activeFloorId || floorId === activeFloorId) return false
+      runtime.selectPreviewFloor?.(floorId)
+      return true
+    }
+    node = node.parent
+  }
+  return false
+}
+
 export function createSelectionBridge(runtime: StudioAppRuntime, mapper: () => PlanMapper): SelectionBridge {
   const state: IndexState = { entries: new Map(), dirty: true }
   const select = (pick: EditorPick | null, additive: boolean): void => {
+    // 全楼视图：轻点任意一层的模型 → 直接进入该层（0.9.2）。必须早于「选中 item」，
+    // 否则会先选中一个不属于当前层的对象，属性面板与 2D 画布跟着切到别层。
+    if (!additive && pick && enterPickedFloor(runtime, pick)) return
     if (!pick) runtime.refreshSelection()
     else if (additive) toggleSelection(runtime, pick)
     else runtime.selectSceneObject('item', pick.id)
@@ -561,7 +591,11 @@ export function writeItemState(
   if (!item) return
   write(item)
   const object = selection.liveObject(id)
-  if (object) applyItemOrientation(object, item)
+  if (object) {
+    applyItemOrientation(object, item)
+    // 拖动/键盘微调后的实时反馈也要补位置补偿，否则松手重建前会闪一下「绕地面转」。
+    applyItemTiltPivot(object, item)
+  }
 }
 
 /**
@@ -765,6 +799,57 @@ function createBindingOptions(deps: OverlayOptionDeps) {
     showToast: (message: string, level?: 'warning' | 'error') => runtime.showToast?.(message, level ?? 'warning'),
     isEditable: () => !runtime.isEmbeddedStage && !runtime.appCtx.isInteractionLocked,
     focusItem: (id: string) => focusSceneItem(runtime, geometry, id),
+    /**
+     * `Alt + 方向键` 的倾斜微调：写文档 + 立刻修正现场对象。
+     *
+     * 三条约束：
+     * - 只对三轴物件生效（灯 / 安防 / 结构件有各自的自由度）；
+     * - 走同一个事务，撤销能回退；
+     * - 写完立刻对 `liveObject` 重算朝向与枢轴 —— 只改状态的话，
+     *   下一帧重建之前画面不会动，用户会以为「按键没反应」。
+     */
+    tiltBy: (axis: 'verticalRotation' | 'rollRotation', deltaDegrees: number) => {
+      const id = selection.ids()[0]
+      const item = id ? findItem(runtime, id) : null
+      if (!id || !item || !supportsItemThreeRotation(item as { type?: string })) return
+      const current = Number((item as Record<string, unknown>)[axis]) || 0
+      const next = normalizeDegrees(current + deltaDegrees)
+      withTransaction(
+        {
+          runtime,
+          beginInteraction,
+          commit: () => void commit(),
+          endInteraction,
+        } as unknown as Parameters<typeof withTransaction>[0],
+        () =>
+          writeItemState(runtime, selection, id, (target) => {
+            ;(target as Record<string, unknown>)[axis] = next
+          }),
+      )
+      // 现场对象由 `writeItemState` 统一处理（朝向 + 枢轴补偿）；
+      // 但倾斜会累计平移（每次补偿都相对当前位置），所以这里把它**先拨回锚点**再重算一次，
+      // 避免连按方向键时物件一点点漂走。
+      const object = selection.liveObject(id) as {
+        position?: { set: (x: number, y: number, z: number) => void }
+      } | null
+      if (object?.position) {
+        // 倾斜补偿是相对当前位置累加的：连按方向键会把物件一点点挪走。
+        // 每次先把现场对象拨回「平面锚点」，再重算朝向与枢轴，位置就不会漂。
+        const mapper = geometry.mapper()
+        const ppm = Math.max(1e-6, mapper.pixelsPerMeter)
+        object.position.set(
+          ((Number(item.x) || 0) - mapper.origin.x) / ppm,
+          Number(item.elevation) || 0,
+          ((Number(item.y) || 0) - mapper.origin.y) / ppm,
+        )
+        applyItemOrientation(object, item)
+        applyItemTiltPivot(object, item)
+      }
+      // 两个刷新缺一不可：`refreshStudioUi` 更新右侧检查器里的角度读数，
+      // `refreshStudioView` 重绘 2D 平面。只刷平面时数字停在 0，用户会以为按键没生效。
+      runtime.refreshStudioUi?.()
+      runtime.refreshStudioView?.()
+    },
     orbitPoint: () => orbitPointOf(runtime, geometry, selection),
     obstacles: () => obstaclesOf(runtime, host),
     onError: (message: string) => runtime.showToast?.(message, 'error'),
@@ -1250,6 +1335,13 @@ export interface Editor3DOverlayOptions extends DragControllerOptions {
   orbitPoint?: () => { x: number; y: number; label: string } | null
   /** 标签避让的障碍物（切换条 / 灯带工具条），坐标相对宿主。 */
   obstacles?: () => Array<{ left: number; right: number; top: number; bottom: number }>
+  /**
+   * 三轴物件的倾斜微调（`Alt + 方向键`）。
+   *
+   * 由宿主提供：倾斜要写文档 + 立即修正现场对象的枢轴，两者都只有装配层拿得到
+   * （`runtime` / `selection`）。
+   */
+  tiltBy?: (axis: 'verticalRotation' | 'rollRotation', deltaDegrees: number) => void
   onError?: (message: string) => void
 }
 
@@ -1594,7 +1686,14 @@ function createHandlers(
       '[': () => stepRotation(options, -ROTATE_STEP_DEGREES),
       ']': () => stepRotation(options, ROTATE_STEP_DEGREES),
     }
-    const action = actions[event.key]
+    // `Alt + 方向键`：三轴物件的两个倾斜自由度（灯类不参与，`stepTilt` 自己会判）。
+    const tiltActions: Record<string, () => void> = {
+      ArrowLeft: () => stepTilt(options, 'verticalRotation', -ROTATE_STEP_DEGREES),
+      ArrowRight: () => stepTilt(options, 'verticalRotation', ROTATE_STEP_DEGREES),
+      ArrowUp: () => stepTilt(options, 'rollRotation', -ROTATE_STEP_DEGREES),
+      ArrowDown: () => stepTilt(options, 'rollRotation', ROTATE_STEP_DEGREES),
+    }
+    const action = event.altKey && tiltActions[event.key] ? tiltActions[event.key] : actions[event.key]
     if (!action) return
     event.preventDefault()
     event.stopPropagation()
@@ -1733,6 +1832,16 @@ function stepRotation(options: Editor3DOverlayOptions, delta: number): void {
   const plan = primaryId ? options.itemPlanPoint(primaryId) : null
   if (!primaryId || !plan) return
   withTransaction(options, () => options.rotateItem(primaryId, snapEditorRotation(plan.rotation + delta)))
+}
+
+/**
+ * 三轴物件的「方向键微调」（0.9.2）：`Alt + ←/→` 调左右倾斜、`Alt + ↑/↓` 调前后俯仰。
+ *
+ * 为什么用 Alt：裸方向键已经是平面移动，改成倾斜会让「挪位置」突然变「翻家具」。
+ * 具体写入（文档 + 现场对象枢轴补偿）交给宿主的 `tiltBy`。
+ */
+function stepTilt(options: Editor3DOverlayOptions, axis: 'verticalRotation' | 'rollRotation', delta: number): void {
+  options.tiltBy?.(axis, delta)
 }
 
 /** 指针捕获在合成事件 / 已失效的 pointerId 上会抛，捕获失败不该打断拖动手势。 */

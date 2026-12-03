@@ -4,6 +4,7 @@ import { genericDeviceMetadata } from '../../device/device'
 import { MEDIA_DEVICE_PROFILES } from '@/studio/bridge/presets'
 import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../../speaker/speaker'
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
+import { CAMERA_MODEL_TYPES, cameraLabelHeight } from '@/studio/shared/camera-models'
 import { windowModels } from '@/studio/shared/scene/window/models'
 import { heatingPanelStyleOf } from '../../climate/climate'
 
@@ -143,14 +144,16 @@ export function buildMetadata(
             ),
           },
           cameras: metadataFloorItem.scene.items
-            .filter((cameraSceneItem: any) => cameraSceneItem.type === 'camera')
+            // 户外摄像头（0.9.2）与室内摄像头同属「摄像头」类别：面板、状态点、绑定共用一条链路。
+            .filter((cameraSceneItem: any) => CAMERA_MODEL_TYPES.includes(cameraSceneItem.type))
             .map((cameraMetadataItem: any, cameraMetadataIndex: any) => ({
               id: cameraMetadataItem.id,
               remark: normalizeModelRemark(cameraMetadataItem.remark),
               name: cameraMetadataItem.name || '摄像头 ' + (cameraMetadataIndex + 1),
               x: cameraMetadataItem.x,
               y: cameraMetadataItem.y,
-              height: (Number(cameraMetadataItem.elevation) || 0) + (Number(cameraMetadataItem.height) || 0.3) / 2,
+              // 标签高度按类型算：户外机型有俯仰角，几何中心会往下偏（见 `cameraLabelHeight`）。
+              height: cameraLabelHeight(cameraMetadataItem),
             })),
           presenceSensors: metadataFloorItem.scene.items
             .filter((sensorSceneItem: any) => sensorSceneItem.type === 'presence')

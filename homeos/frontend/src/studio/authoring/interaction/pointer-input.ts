@@ -19,6 +19,7 @@ import {
 import { itemTypeCatalog } from '../items/item-catalog'
 import { isPlacedItemLocked, isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { floorOpeningPolygon } from '../plan/floor-finish'
+import { beamFromEndpoints, snapBeamPointToPillars } from '../plan/structure-geometry'
 import { generateId } from '../ui/naming'
 import { doorTypeCatalog } from '../scene/payload/studio-scene-payload'
 import { handleFloorRegionPointer } from './tools'
@@ -267,6 +268,43 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       scaleDialogElement.showModal(),
       requestAnimationFrame(() => referenceMetersInput.select()),
       refreshStudioView()
+    return
+  }
+  if (appCtx.activeToolName === 'beam') {
+    // 横梁两点放置：起点 → 终点，两端都吸附（墙端点/投影由 snapPoint 负责，立柱由本模块负责）。
+    if (!ensureCalibrationReady()) return
+    const ppm = getPixelsPerMeter(),
+      axisPoint = axisLockedDistance(pr3, appCtx.segmentStartPoint, handlePointerDownPointerDownEvent.shiftKey),
+      pillarSnapped = snapBeamPointToPillars(
+        axisPoint.point,
+        appCtx.studioState.items.filter((item: any) => item.type === 'pillar'),
+        ppm,
+        16 / appCtx.planView.zoom,
+      )
+    if (!appCtx.segmentStartPoint) {
+      appCtx.segmentStartPoint = { ...pillarSnapped }
+      appCtx.snapEndpointPoint = { ...pillarSnapped }
+      refreshStudioView()
+      return
+    }
+    if (distance2(appCtx.segmentStartPoint, pillarSnapped) < ppm * 0.08) {
+      showToast('横梁太短，请选择更远的终点。', 'error')
+      return
+    }
+    const beamPlacement = beamFromEndpoints(appCtx.segmentStartPoint, pillarSnapped, ppm),
+      beamDefaults = (itemTypeCatalog as any).beam || {}
+    createSceneItem('beam', {
+      ...beamDefaults,
+      type: 'beam',
+      x: beamPlacement.x,
+      y: beamPlacement.y,
+      width: beamPlacement.width,
+      rotation: beamPlacement.rotation,
+      elevation: beamDefaults.elevation ?? 2.2,
+    })
+    appCtx.segmentStartPoint = null
+    appCtx.snapEndpointPoint = null
+    refreshStudioView()
     return
   }
   if (appCtx.activeToolName === 'wall') {

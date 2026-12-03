@@ -6,6 +6,7 @@ import {
   CAMERA_FRAME_SIZE_MIN,
   clampCameraZoom,
 } from '../scene/camera-constraints'
+import { normalizeMaterialThemeId } from '../materials/material-theme-source'
 
 //: 新建户型时的存档数量：4 个刚好铺满一行，再多用户就得横向滚动。
 const DEFAULT_EXPORT_PRESET_COUNT = 4
@@ -115,6 +116,9 @@ export function normalizeExportPreset(sourcePreset: any) {
     floorId: String(sourcePreset.floorId || '').slice(0, 180),
     floorGap: clampNumber(toFiniteNumber(sourcePreset.floorGap, 3), 0, 20),
     camera: normalizeCameraConfig(sourcePreset.camera),
+    // 材质主题随导出档位保存（0.9.2）：同一档位重导出必须用同一套观感，
+    // 否则「导出两次、两张图不一样」会被当成渲染漂移。
+    materialThemeId: normalizeMaterialThemeId(sourcePreset.materialThemeId),
     folderName: String(sourcePreset.folderName || '').slice(0, 60),
     selectedFiles: normalizeSelectedFiles(sourcePreset.selectedFiles),
   }

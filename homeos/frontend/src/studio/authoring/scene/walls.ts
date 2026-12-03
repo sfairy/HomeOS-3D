@@ -32,6 +32,7 @@ import {
 import * as wallUnion from '../plan/wall-segments'
 import { buildWallSpanFootprint } from '../plan/wall-segments'
 import { doorMaterialPartRoleFor } from '../materials/model-material-roles'
+import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import { finite as finite2 } from '../loaders/normalization'
 import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/annotations'
 import { addCustomWindow } from '../window-designer/model'
@@ -704,6 +705,9 @@ function buildWallBandMesh(
     const hiddenWallBandMaterial = createHiddenBasicMaterial(deps),
       hg3 = createSceneWallSideMaterial(deps, wallBandColor, wallBandOpacity, resolvedWallBandOptions),
       wallBandMesh = new ns2.Mesh(wallBandGeometry, [hiddenWallBandMaterial, hg3])
+    // 材质主题槽位：墙体是「室内墙面／横梁／立柱」这一槽。标在材质上，
+    // 共享材质的多个网格只会被套用一次（见 material-theme-batches）。
+    tagMaterialThemeSlot(hg3, 'wall')
     ;(wallBandMesh.userData.hbMergeWallBand =
       wallBandOptions.polygonOffset !== true && (wallBandOptions.renderOrder ?? 4) === 4),
       (wallBandMesh.userData.reflectionRole = 'wall'),
@@ -744,7 +748,7 @@ function createWallCapBuilder(deps: StudioWallsDeps) {
       }
     },
     (capColor: number, capOpacity: number, capOptions: WallTopSurfaceOptions) =>
-      createWallTopMaterial(deps, capColor, capOpacity, capOptions),
+      tagMaterialThemeSlot(createWallTopMaterial(deps, capColor, capOpacity, capOptions), 'wallTop'),
   )
 }
 

@@ -1,0 +1,725 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "id": "builtin-mat:pale-oak",
+      "file": "textures/pale-oak.webp",
+      "thumbnail": "thumbs/pale-oak.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "d709e508323f9c25783919c7c83f4de727e0d1484414119bd2b70c05c2233bfc",
+      "thumbnailSha256": "33c7a1bf75a7390016ae9010e6e5b7e5b447d23d8d675e8b18cb0a4599c3cddd"
+    },
+    {
+      "id": "builtin-mat:white-oak",
+      "file": "textures/white-oak.webp",
+      "thumbnail": "thumbs/white-oak.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "acf59ca1f64ff22d3df8c2731ca2680b1c9efbd8c98aea5768e873f4ba7a330a",
+      "thumbnailSha256": "1622cfeb238b227b12d3a7224591f8a9e38cd43f596b05026b173a1b52c9aeb4"
+    },
+    {
+      "id": "builtin-mat:honey-oak",
+      "file": "textures/honey-oak.webp",
+      "thumbnail": "thumbs/honey-oak.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "e68869721f76c76c10302193ec4c1e39488f1cb77d5e5412f0c8b3e32377c9d0",
+      "thumbnailSha256": "02586e05ec262f90709f660d6faad9daa3cb0fc099fd8b16c8ce2b2fce0736fd"
+    },
+    {
+      "id": "builtin-mat:light-walnut",
+      "file": "textures/light-walnut.webp",
+      "thumbnail": "thumbs/light-walnut.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b01989c9650cfbcf6e4ef717e7dbe8afa03ce7000748b279149628587e9bfb2c",
+      "thumbnailSha256": "1862c7659072eae048c0b7699d0b3436b5182c98ca9ed771b67ee5a1d25853cf"
+    },
+    {
+      "id": "builtin-mat:dark-walnut",
+      "file": "textures/dark-walnut.webp",
+      "thumbnail": "thumbs/dark-walnut.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "11e736403afa4e39259bade8d19aa77922fead43356cdf4cc15ad48c01cd95fc",
+      "thumbnailSha256": "15a66bddd49774b0a421bd17144ba50c924563f626cd08064fd12d00377a8f51"
+    },
+    {
+      "id": "builtin-mat:smoked-oak",
+      "file": "textures/smoked-oak.webp",
+      "thumbnail": "thumbs/smoked-oak.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "e3df4608f96a41df8dea9c17f534a7a216a94c93187117c8afb6ee3c8a0acab1",
+      "thumbnailSha256": "fbcf3ead5f69b363eaf8c60bbacf9763ea95ed3f84aaa673beaac43435791e2c"
+    },
+    {
+      "id": "builtin-mat:charcoal-ash",
+      "file": "textures/charcoal-ash.webp",
+      "thumbnail": "thumbs/charcoal-ash.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "2e4bda9dd4355c8bee25f5e9eb8135420095f2402a7a376cc7d687eb621de7f5",
+      "thumbnailSha256": "510ebdc92258751fec695402dbdf26887be2815d68bc6292003bbfbeb1e80baa"
+    },
+    {
+      "id": "builtin-mat:herringbone-oak",
+      "file": "textures/herringbone-oak.webp",
+      "thumbnail": "thumbs/herringbone-oak.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "5acb659ceaec8ea20e377c2eebd81ffe772e34a0d307342169a795566da88912",
+      "thumbnailSha256": "c468a28b9b3b6c64722cbefd6c5092487ee50ad5521d74d2cf310f708b0f4625"
+    },
+    {
+      "id": "builtin-mat:light-chevron",
+      "file": "textures/light-chevron.webp",
+      "thumbnail": "thumbs/light-chevron.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b9cc0b4784f0361e3b0f679589d2a3d1672ddfbe3742dc1c1e02edcb605e208f",
+      "thumbnailSha256": "31398a50e47035d78444312cb2ed649922f889f22f1e0ac909f44a2541768b4d"
+    },
+    {
+      "id": "builtin-mat:dark-chevron",
+      "file": "textures/dark-chevron.webp",
+      "thumbnail": "thumbs/dark-chevron.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "4135708468f0b76d43f97c6dce8e4aa9982a71ca1d6dd5b4ed68dd45217eeaa6",
+      "thumbnailSha256": "3b6c4b9a5a7c4cfb074225a98303f89ea33c8edc7f8921d64dba1a725d63eff5"
+    },
+    {
+      "id": "builtin-mat:wide-plank",
+      "file": "textures/wide-plank.webp",
+      "thumbnail": "thumbs/wide-plank.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "31fb785b2f88527e641adb7332921fda001d6f87597ba3ee1d463d836d1aec5b",
+      "thumbnailSha256": "8b3d50ce91f66407bac05e425fb59648007df5422494a95897969ecb85e7875a"
+    },
+    {
+      "id": "builtin-mat:maple",
+      "file": "textures/maple.webp",
+      "thumbnail": "thumbs/maple.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "06fac311236caf99992a08c5b0f8f4b01b6a968069619d82902055119ed4091e",
+      "thumbnailSha256": "311a0e3a0275d6d88a829ec786b90d3ebb450223e82b5654e2e918b348293587"
+    },
+    {
+      "id": "builtin-mat:cherry",
+      "file": "textures/cherry.webp",
+      "thumbnail": "thumbs/cherry.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "7c916bcd0ffc4d4882d546a2f63707e6e9faeec0adc44e19116b2faa5a677297",
+      "thumbnailSha256": "6ce16193d39bf64d86635cb599969c1d7e19ee034faaf10f2c8e1c0c09b3c120"
+    },
+    {
+      "id": "builtin-mat:teak",
+      "file": "textures/teak.webp",
+      "thumbnail": "thumbs/teak.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "fb4c612310dc551065ee9114e3914e26e85eb663e0be2c90e235bab7ca67f081",
+      "thumbnailSha256": "7c6880e826567c19650d8f5e008fdf2be81ceb24880df45fdbfa644d3947242b"
+    },
+    {
+      "id": "builtin-mat:deck-wood-light",
+      "file": "textures/deck-wood-light.webp",
+      "thumbnail": "thumbs/deck-wood-light.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "fdba1f394e85afa4fd40286c0aed57b8a6fd0f5c2f308a743fcaacc681399c92",
+      "thumbnailSha256": "755421d1b292c448fe4a78eaccff37359b52031cbe1aad6cfd6d46d7af486265"
+    },
+    {
+      "id": "builtin-mat:deck-wood-dark",
+      "file": "textures/deck-wood-dark.webp",
+      "thumbnail": "thumbs/deck-wood-dark.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "bfbacf499d21f07d742ed28ff6713abef707faa7ce10eb9a1b6f49ea3b5e8586",
+      "thumbnailSha256": "c35fd65a580e20eaca0aa003bc7699b43b2eba4f1cd5db3bb59246b26494b51b"
+    },
+    {
+      "id": "builtin-mat:warm-matte-tile",
+      "file": "textures/warm-matte-tile.webp",
+      "thumbnail": "thumbs/warm-matte-tile.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "eeb91e9e871d1f85198af069b600ff5adee3180c9917cc21eedb156d851fd15c",
+      "thumbnailSha256": "b521f20824bb97c044663c788e5e2199030f7245b22f2bc5dbd69cc41284dfc0"
+    },
+    {
+      "id": "builtin-mat:gray-matte-tile",
+      "file": "textures/gray-matte-tile.webp",
+      "thumbnail": "thumbs/gray-matte-tile.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "dbcdaf48f663ea0084cd2ad356b8c3a45718417f53613c323f53a084fcc11e62",
+      "thumbnailSha256": "c73ccf14e91cccb222d627dbd0f6b55330d46f419e602a54e76543ade493c6e5"
+    },
+    {
+      "id": "builtin-mat:microcement-tile",
+      "file": "textures/microcement-tile.webp",
+      "thumbnail": "thumbs/microcement-tile.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "383693c514fa97632de5f35fd47e486436a6ccf44a3ad982f7185eb9654b1512",
+      "thumbnailSha256": "e161c5f8a93c2e22313bc5ed7ea5e1c4f7f71618fe5600cf812277efcd544426"
+    },
+    {
+      "id": "builtin-mat:ivory-polished-tile",
+      "file": "textures/ivory-polished-tile.webp",
+      "thumbnail": "thumbs/ivory-polished-tile.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "802763a5cdf8365ee25bdeb4e2a02cbdea53d708f0aa882f5b21beaebfdce194",
+      "thumbnailSha256": "ac59039f9446f364309307fcf8727f26aa40f0f44788abfaebfc1306fa1ae713"
+    },
+    {
+      "id": "builtin-mat:ivory-terrazzo",
+      "file": "textures/ivory-terrazzo.webp",
+      "thumbnail": "thumbs/ivory-terrazzo.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "44a5f8c7069dceb7a5ac5e833c4debdc313fce507ffe51a376fbc6eda5eb1e1e",
+      "thumbnailSha256": "4146457ee3ddc727dc3ff2028e1db848c9ba6de6107f7a524e737a123a582530"
+    },
+    {
+      "id": "builtin-mat:gray-terrazzo",
+      "file": "textures/gray-terrazzo.webp",
+      "thumbnail": "thumbs/gray-terrazzo.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b4bbb584aa83049fc0b233942b0f96e05bd3cbea210d3d8e3fe124da4cc6e59f",
+      "thumbnailSha256": "381ba0a24841537426e3d1aa15d0f4b6caddd77bb8ca8ad2608c1b28e0a0671d"
+    },
+    {
+      "id": "builtin-mat:vintage-terrazzo",
+      "file": "textures/vintage-terrazzo.webp",
+      "thumbnail": "thumbs/vintage-terrazzo.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "8cbeeb5463f570bf9ad89372912caf35c38b458993941c95c8d55258aff5562c",
+      "thumbnailSha256": "52e680f92a098c446607e605770fdadc6c4fa6c233fc06d73c2975787a6d4b15"
+    },
+    {
+      "id": "builtin-mat:carrara",
+      "file": "textures/carrara.webp",
+      "thumbnail": "thumbs/carrara.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "31ed35abe8bd449447edaae892ba8a1251c34bf8198525083397530a09f4e693",
+      "thumbnailSha256": "39b01a271253dadfed9e8a08599a75be694a3998c7de812b5fb2bd62ff9851de"
+    },
+    {
+      "id": "builtin-mat:calacatta",
+      "file": "textures/calacatta.webp",
+      "thumbnail": "thumbs/calacatta.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "80914e7e023d6cc4ed4ab8f02d869d6e50af859902061d79ed98434c5820a42d",
+      "thumbnailSha256": "5bfdb50019a5a5db862ce364085f9d53f75d854968c45bab73bce102bec28485"
+    },
+    {
+      "id": "builtin-mat:travertine",
+      "file": "textures/travertine.webp",
+      "thumbnail": "thumbs/travertine.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "faab06c712fc9f03374ca710389b1be2b1eedf6db04f6ce3a4b3da8a1648105b",
+      "thumbnailSha256": "0aea2bdb85fc68b8f5fee56d3ed670d0be986edc4f39a455768560f8f712fa5b"
+    },
+    {
+      "id": "builtin-mat:slate",
+      "file": "textures/slate.webp",
+      "thumbnail": "thumbs/slate.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "6ad3a0bc541a10049fb000a0238d40271c99af09143b87c8b892b97ee2f9954f",
+      "thumbnailSha256": "69ffd4fd03734383994b8cb5016e91f03f35929a356b2ce175b3f4e31b1915a9"
+    },
+    {
+      "id": "builtin-mat:charcoal-slab",
+      "file": "textures/charcoal-slab.webp",
+      "thumbnail": "thumbs/charcoal-slab.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b15e728f74aebcdc1bcbfd33aebc51a4f0cfc1d515dd69ac93d40874012ac1ae",
+      "thumbnailSha256": "5afbfd6a34e4dda3380afe7ce3f28d0325a4387a6539dbaffae99ba73e09aecd"
+    },
+    {
+      "id": "builtin-mat:concrete",
+      "file": "textures/concrete.webp",
+      "thumbnail": "thumbs/concrete.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "39a094a0b488494b6bd99773df65e357c4981265bb98b9aff3b9242417a4e815",
+      "thumbnailSha256": "0faed6d4bbeeef04276b3210aad7958318d967b22ffba43915da841b9724b13d"
+    },
+    {
+      "id": "builtin-mat:bluestone",
+      "file": "textures/bluestone.webp",
+      "thumbnail": "thumbs/bluestone.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "811a15bfbc37d2f77dc54eea632088477aa802b7d2d013a84c9e6bf9a8448ac4",
+      "thumbnailSha256": "7f4cbbacc2141ff9268c0f7b23bd2123d5fdeeca746354847c1fa919e8068416"
+    },
+    {
+      "id": "builtin-mat:flamed-stone",
+      "file": "textures/flamed-stone.webp",
+      "thumbnail": "thumbs/flamed-stone.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "89f408c845bab55ee3ef26298a78088a718b2ecf81953ccf76b16f95d21acfe9",
+      "thumbnailSha256": "cb217796eeb6424b0d70bead222a5dff0166429e1e96a39ac25a625412e28099"
+    },
+    {
+      "id": "builtin-mat:hex-pavers",
+      "file": "textures/hex-pavers.webp",
+      "thumbnail": "thumbs/hex-pavers.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "30ec9675d93fda9704146933ed6084af57c380432378b147bfb065ab0dddef26",
+      "thumbnailSha256": "584ec9baed309e6da7192732c78ce471c9e7a06c5b470dac9054f5e2bed418a0"
+    },
+    {
+      "id": "builtin-mat:cream-microcement",
+      "file": "textures/cream-microcement.webp",
+      "thumbnail": "thumbs/cream-microcement.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "ceb4b8d9c4c934e3f4d5fc501d8c37b80586e0e69e3336855103f123d66f4eb3",
+      "thumbnailSha256": "e24993b8cd20ebed9ae12e913473cdfc4f14433703fd20298440ae6852284ba9"
+    },
+    {
+      "id": "builtin-mat:warm-gray-plaster",
+      "file": "textures/warm-gray-plaster.webp",
+      "thumbnail": "thumbs/warm-gray-plaster.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "1ae3387d4fb40cd41dc5030fa5f42e85bf73b5be4394deea659bb4e625f2d68e",
+      "thumbnailSha256": "05e99ff9de207310af6c367e2c49376d6b30d857e8f82ca00ebfe6bd87590bb7"
+    },
+    {
+      "id": "builtin-mat:limewash",
+      "file": "textures/limewash.webp",
+      "thumbnail": "thumbs/limewash.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "0ecd4d111b7d808bf8d087fd1fdb0a407438fb6c033d1b6f071fddf79470e6e0",
+      "thumbnailSha256": "025791e85a5d6921c82c778486a96689e5bcb5e290c6d0b1336c291036b8e515"
+    },
+    {
+      "id": "builtin-mat:sage-plaster",
+      "file": "textures/sage-plaster.webp",
+      "thumbnail": "thumbs/sage-plaster.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "434332bf55da8402bcea4f315be24926a4f4f6782b13723539002799b417b1d5",
+      "thumbnailSha256": "1f83ff50d4af7caab3b04f43210d77fd7a2201257e7f86e4ebaf858a6eb01132"
+    },
+    {
+      "id": "builtin-mat:clay",
+      "file": "textures/clay.webp",
+      "thumbnail": "thumbs/clay.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "f2895995063ac3c6ca77adb9aa1bc92aa57d6816ad27f251e77b721599c462b2",
+      "thumbnailSha256": "2fecd6eb2e95f4d665f12c1da2a828d04a62bfd24411321228151a74d1bc2bb9"
+    },
+    {
+      "id": "builtin-mat:diatom",
+      "file": "textures/diatom.webp",
+      "thumbnail": "thumbs/diatom.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "80669f7d72b1af717e365dab84f641394dfaf3949b3016f997cdf6075a23f513",
+      "thumbnailSha256": "47bb18ba958541bf505c7105ab08ce4d93fa33368151462d9f6d61aad6f30b56"
+    },
+    {
+      "id": "builtin-mat:linen-wall",
+      "file": "textures/linen-wall.webp",
+      "thumbnail": "thumbs/linen-wall.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "e52ff8f5b65e2f58f2b966fbfe0c79cd3e122be11b899f6380a8202d678a345c",
+      "thumbnailSha256": "daa71255da2d9009f135fa5afd99109556eb52ba02f3771b3f72c9baf7c03e77"
+    },
+    {
+      "id": "builtin-mat:ink-blue",
+      "file": "textures/ink-blue.webp",
+      "thumbnail": "thumbs/ink-blue.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "8ed10cd565aef4f40386637a684807b44e6cee159460d4a9a79b63b3992dd34f",
+      "thumbnailSha256": "450a41fdfdec8825f9dd2d516228ea0901fb6c84e350bc6fe06be65fa48dfa3a"
+    },
+    {
+      "id": "builtin-mat:wood-slat",
+      "file": "textures/wood-slat.webp",
+      "thumbnail": "thumbs/wood-slat.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "39099d1b62824cb6029fbfe058a2610c0c326e5a0020bf9b3bd1ecb63f512fd3",
+      "thumbnailSha256": "82e1948bdd19a1ee7f381824eb040449da641370916ed8a33aa9f093b2abfa3b"
+    },
+    {
+      "id": "builtin-mat:chalk-gypsum",
+      "file": "textures/chalk-gypsum.webp",
+      "thumbnail": "thumbs/chalk-gypsum.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "a5a578faa2bdfe34c0fd322d4d9c473ac2542643407e00b91059c2240f699ae3",
+      "thumbnailSha256": "48b0af6aa1ee05c07c497f3e9e5d0b25c4e4c94895a661fe4d741599dd84412f"
+    },
+    {
+      "id": "builtin-mat:linen-ivory",
+      "file": "textures/linen-ivory.webp",
+      "thumbnail": "thumbs/linen-ivory.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "814355bddfd32fae0241a2f819eb92184b0d605e90bd6e4b96a13a3dc36693ba",
+      "thumbnailSha256": "29c07985af8ff8b2a050ce660d22e043988fbd07ac1464d5ce00685a2c40d307"
+    },
+    {
+      "id": "builtin-mat:oat-boucle",
+      "file": "textures/oat-boucle.webp",
+      "thumbnail": "thumbs/oat-boucle.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "83c914265dc9f5cfcef386b7acdc54d7824ccdda2d4fcf033c829f6c8fbfeedf",
+      "thumbnailSha256": "576f8e9c9ec27f0873a06e59e87517dc7050fc436b8261e5aec7cf9fca696f40"
+    },
+    {
+      "id": "builtin-mat:gray-wool",
+      "file": "textures/gray-wool.webp",
+      "thumbnail": "thumbs/gray-wool.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "f5251faebf5e9e7c2d80869a6404351b1a2950171bc6a406e8b84174100bc755",
+      "thumbnailSha256": "690f0070a83abbc58c0ca0dc2129a4d74ad271ae0904edaafbc54d5f14801806"
+    },
+    {
+      "id": "builtin-mat:warm-twill",
+      "file": "textures/warm-twill.webp",
+      "thumbnail": "thumbs/warm-twill.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "7e577274392d09a2cc9ec53826f53919368e4462abab0a78e64f7a60ec72e5fa",
+      "thumbnailSha256": "25ea5c135f3b50dcac7da58f7995d6ab56ae9aa447af6838d768ff9877ec4600"
+    },
+    {
+      "id": "builtin-mat:milk-coffee-corduroy",
+      "file": "textures/milk-coffee-corduroy.webp",
+      "thumbnail": "thumbs/milk-coffee-corduroy.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "2cbc57f36a4259c7c186469ee03532fbe06ed8fbe8911d12200681accbc2973a",
+      "thumbnailSha256": "79927f27cecc78bc4ff7e851371f80d72f9fd57fff6f7d8e1da94c97a623bb38"
+    },
+    {
+      "id": "builtin-mat:navy-velvet",
+      "file": "textures/navy-velvet.webp",
+      "thumbnail": "thumbs/navy-velvet.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "3abc29b4de07a45e5c3106c8f5c080fd0bae1322c54fabefc4093552e02e0724",
+      "thumbnailSha256": "d4b250b3eb251d86aed56c0030001d595c1816f7d2802f0c6686ed5120fc6a52"
+    },
+    {
+      "id": "builtin-mat:ochre-velvet",
+      "file": "textures/ochre-velvet.webp",
+      "thumbnail": "thumbs/ochre-velvet.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "cf02746a2fd440b5ca09a347cc6932ef2dc32974cf689d88e6ecbfd7e6c24242",
+      "thumbnailSha256": "882b1666d01372b229a58cce8c5667ed061b9b4154aa3b3698bf16373c11637c"
+    },
+    {
+      "id": "builtin-mat:russet-wool",
+      "file": "textures/russet-wool.webp",
+      "thumbnail": "thumbs/russet-wool.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b908b44b81edd1682caa70ee9582d306fa705dec464fbbfeec6f924b4a431066",
+      "thumbnailSha256": "4c12e49901e8217ced6c08e55483582b80de922ad762af8903e5f41ac863b251"
+    },
+    {
+      "id": "builtin-mat:forest-velvet",
+      "file": "textures/forest-velvet.webp",
+      "thumbnail": "thumbs/forest-velvet.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "0ab431e8013aa7f57f2e87e249f29197d18e225fdc7c46d93c75039b27d826c9",
+      "thumbnailSha256": "642e88d99d0745ee70e3076d1e78d1ad3a5909d6595b7253e89d97933d3014be"
+    },
+    {
+      "id": "builtin-mat:saddle-leather",
+      "file": "textures/saddle-leather.webp",
+      "thumbnail": "thumbs/saddle-leather.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "fa0340febcb046572310f6172e8bc080a118565dc781b0df1c5c0aaa97d80fd4",
+      "thumbnailSha256": "ef0cfa819428a02cef1d095e8cfb306eefc869651ef9fd7d60949b5671fcf571"
+    },
+    {
+      "id": "builtin-mat:waxed-leather",
+      "file": "textures/waxed-leather.webp",
+      "thumbnail": "thumbs/waxed-leather.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "64a6b0b064d80d1fbb49158a65b124412c0551e0d7c0ec46cbd7448dc9780ef6",
+      "thumbnailSha256": "a6921bafdcb1b68082c38f793da38ae23a74070ad52bfdd239190730013dc8a7"
+    },
+    {
+      "id": "builtin-mat:pebbled-leather",
+      "file": "textures/pebbled-leather.webp",
+      "thumbnail": "thumbs/pebbled-leather.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "7e12b6c63820e2e3ec2e75f59431081f45029b3701673eb629a0f4c68b4d62b1",
+      "thumbnailSha256": "cf09aa4f627b4e16f2f3e8f1b050de4292cfb3b1c6b0c53ff1655e058b88f49c"
+    },
+    {
+      "id": "builtin-mat:charcoal-felt",
+      "file": "textures/charcoal-felt.webp",
+      "thumbnail": "thumbs/charcoal-felt.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "57f1fe8a3237f83353d100c7863ead5a0ea541e8ebb44be7bdc87927ee5de49d",
+      "thumbnailSha256": "5adf69666d359154e732bf4043f0883007f2e2a693c568d2034c030bd87a5746"
+    },
+    {
+      "id": "builtin-mat:fog-blue",
+      "file": "textures/fog-blue.webp",
+      "thumbnail": "thumbs/fog-blue.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "13a0fbbd3e797079c65fb2e2858043ecde64adfffd3094a2ce6f2582cc5c022b",
+      "thumbnailSha256": "0d0a04e5ea06ab0c9c37d7ac583a926d61d794c51a063ffa6884e8234de92990"
+    },
+    {
+      "id": "builtin-mat:dusty-rose",
+      "file": "textures/dusty-rose.webp",
+      "thumbnail": "thumbs/dusty-rose.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "e2154595095ba33b9dcf8c9b5bb1aaceebe307b5d4811db0011f063e1c33f4c8",
+      "thumbnailSha256": "1c1854cb71f834e8cb9ddae9d8d5b7d34541275183642f361929461dad0e6254"
+    },
+    {
+      "id": "builtin-mat:checked-fabric",
+      "file": "textures/checked-fabric.webp",
+      "thumbnail": "thumbs/checked-fabric.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "0f238d84c70463aa86cb5b3e3908e0b3bff92322b853088d3ec520b7f8118924",
+      "thumbnailSha256": "5f11042090aee451bdccaed3e527fe5b1b28244230fd6cfa85f088b884d79d11"
+    },
+    {
+      "id": "builtin-mat:oat-knit-rug",
+      "file": "textures/oat-knit-rug.webp",
+      "thumbnail": "thumbs/oat-knit-rug.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b61534f1b3aae0f8136e93a9dc581a379621b8bc46eb7d622dbb0e1f1a837176",
+      "thumbnailSha256": "f569bca2777bdd3a7867e30e69ac1578d948c85e73b25bd6e4fa0bfe24baed14"
+    },
+    {
+      "id": "builtin-mat:short-pile-rug",
+      "file": "textures/short-pile-rug.webp",
+      "thumbnail": "thumbs/short-pile-rug.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "53e66ee6278eec96d7af10c66c0d94ae4c916bd3a00a03b94a320ce1ead2c1b5",
+      "thumbnailSha256": "c644abb6afb7af73e7e5946aab47a87dd9f0dc4bed9d7b74ea4854f2db3ebb8a"
+    },
+    {
+      "id": "builtin-mat:geometric-rug",
+      "file": "textures/geometric-rug.webp",
+      "thumbnail": "thumbs/geometric-rug.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "d0fffce961622f10b506ad6ed2cf0be3471e56f8c77ccf134c379f8f54165860",
+      "thumbnailSha256": "71ae5205d42d99815420d48f0e382135a0bb10ee2b357137638bad9e28e9a201"
+    },
+    {
+      "id": "builtin-mat:sisal-rug",
+      "file": "textures/sisal-rug.webp",
+      "thumbnail": "thumbs/sisal-rug.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "a42745cb9068466d701d1b04dcf2887addaef9ff42620c70883ba69bceb0cadc",
+      "thumbnailSha256": "e426f31116352420631800caa5f1d4b827b6617473831e85c20cc4b3c42a28ce"
+    },
+    {
+      "id": "builtin-mat:voile",
+      "file": "textures/voile.webp",
+      "thumbnail": "thumbs/voile.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "196a9f8881be61ce3bfaaeaaf88a230d154f6017202847bfc793a4815d7c5ab9",
+      "thumbnailSha256": "c69d025fce1b1120e0670d0f75006c84266767058e8efdbe2b4bc8e7a53f8524"
+    },
+    {
+      "id": "builtin-mat:linen-curtain",
+      "file": "textures/linen-curtain.webp",
+      "thumbnail": "thumbs/linen-curtain.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "afcbef378fdaf915216a92ed5dc74399c47e39db2479860957f49eeb0a97629d",
+      "thumbnailSha256": "2358252d1c64c5778f0ff4b483e499e1e1c9d51ab4bc372c883a47e9619eebd4"
+    },
+    {
+      "id": "builtin-mat:gray-blackout",
+      "file": "textures/gray-blackout.webp",
+      "thumbnail": "thumbs/gray-blackout.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "9b2f5408c9688f1fbee2303665d05cd796eb0438313961e9d48fe8a95e70901a",
+      "thumbnailSha256": "6690012b8aa4310f3a7ec07a27944a937f01bbf508589359ce3c943f1289be47"
+    },
+    {
+      "id": "builtin-mat:coffee-curtain",
+      "file": "textures/coffee-curtain.webp",
+      "thumbnail": "thumbs/coffee-curtain.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b2db1e305e67dde03fc306386760ae2307ea6981ee30dd65a20691268ef0afcc",
+      "thumbnailSha256": "977da22a2db1f21d0788631aa024f1bcdd87e69099838d2c3732a1fbbc1a0203"
+    },
+    {
+      "id": "builtin-mat:green-lawn",
+      "file": "textures/green-lawn.webp",
+      "thumbnail": "thumbs/green-lawn.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "84bdbbd41a002c38624ebeffb0c54334a0e2c552ed39c466256908f563f9f888",
+      "thumbnailSha256": "390b333b732f28dfbdf6275c960c350ffce2ea39e047bbea3b982b9b0c589ddb"
+    },
+    {
+      "id": "builtin-mat:autumn-lawn",
+      "file": "textures/autumn-lawn.webp",
+      "thumbnail": "thumbs/autumn-lawn.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "b884994fb6db53a055e563f2983f7adb04c15fd87f42fdc051c7c2cf026e68c9",
+      "thumbnailSha256": "f07f671eafecb036284f4ba5c0000744aaefa5971392407c534fe112afe64610"
+    },
+    {
+      "id": "builtin-mat:golf-lawn",
+      "file": "textures/golf-lawn.webp",
+      "thumbnail": "thumbs/golf-lawn.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "0843f166b93b089a2590d29cc0004bdc047d064ffdc923d5a0a20b86710be609",
+      "thumbnailSha256": "472c542b892b88695b4b4e3b0ffd6a37b1995f47fdf69afa46600b5e152b8257"
+    },
+    {
+      "id": "builtin-mat:gravel",
+      "file": "textures/gravel.webp",
+      "thumbnail": "thumbs/gravel.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "59372d2350c0b9b0b893e220a7cbae18771b276f148ec32c4c16316e346ee7ab",
+      "thumbnailSha256": "db6c4e6cf968647c66dca848ccb0b4075b56eb6b2bb8c6b1c4a732f0d47f8217"
+    },
+    {
+      "id": "builtin-mat:pebbles",
+      "file": "textures/pebbles.webp",
+      "thumbnail": "thumbs/pebbles.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "28f03f5ac0ad94bdeee9c19c8c495ab1dd248befa8a084d5c57294df169d12f6",
+      "thumbnailSha256": "a745adad4c9af2ba348964650682accb412e1b7af200cb3ab342ddad38a99e79"
+    },
+    {
+      "id": "builtin-mat:coarse-granite",
+      "file": "textures/coarse-granite.webp",
+      "thumbnail": "thumbs/coarse-granite.webp",
+      "source": "HA Bridge first-party procedural texture",
+      "generator": "release/generate_material_library.py",
+      "license": "LicenseRef-HA-Bridge-Proprietary",
+      "sha256": "f4ef0b9bc0ef123749c4d1c85394d5dea8f44fb8b559ee53bf902b2db3f1b29f",
+      "thumbnailSha256": "0272ac319950c77fb5f241d1a1cbd3ef8157a07c238c64a75a31a3476afa64da"
+    }
+  ]
+}

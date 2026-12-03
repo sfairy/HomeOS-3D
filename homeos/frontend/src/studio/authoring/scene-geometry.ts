@@ -13,6 +13,7 @@ import {
 } from './lights/app-light-data'
 import { stripLuminance } from './lights/strip-light'
 import { lampItemTypeSet, openStairTypeSet } from './items/item-catalog'
+import { normalizeDegrees, supportsItemThreeRotation } from './items/item-pose'
 
 export function buildFloorEdgeOutline(
   appCtx: StudioAppContext,
@@ -283,6 +284,16 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
       const degToRad6 = ns2.MathUtils.degToRad(clamp2(finite2(itemDescriptor.verticalRotation, 0), -90, 90))
       ;(orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = degToRad6)
     }
+    return
+  }
+  // 三轴旋转（0.9.2）：普通家具 / 上传模型 / 独立庭院模型。
+  // 顺序 yaw(Y) → 安装角(Z) → 滚转(X)，与 `item-pose.ts` 的合成顺序一致。
+  // 这里只写欧拉角；倾斜后的「绕包围盒中心」位置补偿在 `item-pose.ts` 的
+  // `applyItemThreeTilt` 里做（它需要先量包围盒，不能在纯朝向函数里算）。
+  if (supportsItemThreeRotation(itemDescriptor)) {
+    orientedItemGroup.rotation.order = 'YXZ'
+    orientedItemGroup.rotation.x = ns2.MathUtils.degToRad(normalizeDegrees(itemDescriptor.rollRotation))
+    orientedItemGroup.rotation.z = ns2.MathUtils.degToRad(normalizeDegrees(itemDescriptor.verticalRotation))
   }
 }
 

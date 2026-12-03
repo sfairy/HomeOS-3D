@@ -10,7 +10,7 @@ export type SceneStyleId = 'default' | 'warm-wood' | 'natural-wood'
 
 /** id 与中文标签。顺序即选择器顺序，第一个是默认值。 */
 export const SCENE_STYLES: ReadonlyArray<readonly [SceneStyleId, string]> = Object.freeze([
-  ['default', '默认风格'],
+  ['default', '深蓝静境'],
   ['warm-wood', '暖阳原木'],
   ['natural-wood', '自然木语'],
 ]) as ReadonlyArray<readonly [SceneStyleId, string]>
@@ -30,10 +30,15 @@ export function isWarmSceneStyle(value: unknown): boolean {
   return style === 'warm-wood' || style === 'natural-wood'
 }
 
+/** 自然木语的白天/傍晚档：只认 `warm-dusk`，其余（含缺省）一律白天。 */
+export function normalizeNaturalPhase(value: unknown): 'warm-sunlight' | 'warm-dusk' {
+  return value === 'warm-dusk' ? 'warm-dusk' : 'warm-sunlight'
+}
+
 /** 选择器/面板上显示的风格名。 */
 export function sceneStyleLabel(value: unknown): string {
   const style = normalizeSceneStyle(value)
-  return SCENE_STYLES.find(([id]) => id === style)?.[1] ?? '默认风格'
+  return SCENE_STYLES.find(([id]) => id === style)?.[1] ?? '深蓝静境'
 }
 
 /**

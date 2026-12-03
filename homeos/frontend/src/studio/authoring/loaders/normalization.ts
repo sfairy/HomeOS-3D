@@ -82,7 +82,9 @@ export function itemElevationMeaning(elevationItemType: unknown): { label: strin
   if (itemMinimumElevation(elevationItemType) < 0) {
     return { label: '安装偏移', hint: '相对模型原有安装高度的偏移；允许负值，保留旧户型含义。' }
   }
-  if (['camera', 'presence'].includes(elevationItemType as string)) {
+  // 摄像头 / 人体感应 / 户外摄像头：`elevation` 是**底座安装点**的高度。
+  // 户外机型还带俯仰角，几何上下界会随姿态变化，「底部离地」的说法在这里是错的。
+  if (['camera', 'presence', 'outdoor-camera'].includes(elevationItemType as string)) {
     return { label: '底座安装高度', hint: '底座安装点距本层地面的高度；旋转后几何上下界随姿态变化。' }
   }
   return { label: '底部离地', hint: '保留模型原点的离地值；下方实际高度范围按已加载的三维几何显示。' }

@@ -18,7 +18,10 @@ from ..api.assets import read_builtin_asset
 from ..config import Settings
 from ..domains.license import features as feature_codes
 from ..platform.core.fonts import FONT_TYPES
-from ..platform.core.http.frontend_resources import frontend_resource_url
+from ..platform.core.http.frontend_resources import (
+    frontend_resource_url,
+    stamp_frontend_integrity,
+)
 from ..platform.core.http.frontend_static import (
     APPLE_TOUCH_ICON_PATHS,
     BACKGROUNDS_MOUNT_PREFIX,
@@ -373,6 +376,8 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
     #: SPA 外壳模板缓存（index.html 是构建产物，进程内基本不变）。
     #: 原来每次前端路由跳转都同步 read_text 一次；改后只在 (mtime, size) 变化时重读。
     index_cache: dict[str, Any] = {"fingerprint": None, "html": ""}
+    #: 补过 `integrity=` 的版本。与模板同源同指纹：模板不变就不必重复算 SRI。
+    integrity_cache: dict[str, Any] = {"fingerprint": None, "html": ""}
 
     def _read_index_template() -> str | None:
         index = _spa_index()
@@ -390,6 +395,17 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
         index_cache["fingerprint"] = fingerprint
         index_cache["html"] = html
         return html
+
+    def _read_index_with_integrity() -> str | None:
+        """外壳模板 + SRI。清单缺失时原样返回（开发态与 0.9.1 行为一致）。"""
+        html = _read_index_template()
+        if html is None:
+            return None
+        fingerprint = index_cache["fingerprint"]
+        if integrity_cache["fingerprint"] != fingerprint:
+            integrity_cache["fingerprint"] = fingerprint
+            integrity_cache["html"] = stamp_frontend_integrity(html, settings.frontend_dir)
+        return integrity_cache["html"] or html
 
     def _has_login_cookie(request: Request) -> bool:
         """是否携带登录 Cookie（只看存在性；资源门禁仍由 ``signed_in`` 做完整校验）。"""
@@ -436,7 +452,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
         ``data-license-status="<状态码>"``：前端据此决定是在**原地址**就地渲染授权恢复页
         （等待重连），还是把「未激活」交给路由守卫送去注册 / 登录 / 激活。
         """
-        html = _read_index_template()
+        html = _read_index_with_integrity()
         if html is None:
             raise HTTPException(status_code=404)
         # 登录态提示必须在任何别的 `<html>` 改写**之前**注入：下面授权拦截那条分支也做

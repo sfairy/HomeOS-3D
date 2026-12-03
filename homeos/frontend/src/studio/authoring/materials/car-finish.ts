@@ -135,7 +135,22 @@ export function smoothCarSurfaceNormals(three: any, inputGeometry: any) {
 const sceneLightUniform = {
   value: 0.85,
 }
-export function applyCarFinish(material: any, { pearlWhite: isPearlWhite = false } = {}) {
+/**
+ * 「高度参考是否可信」：1 = 顶点 `position` 与建模时一致（直接加载的 GLB），
+ * 0 = 几何被烘焙/合批过（`position` 已经带了平移），高度值不可信。
+ *
+ * 为什么需要这个开关：车身的 `carUpper` 高光带按 `vHbCarHeight` 分档，而合批会把
+ * 平移烘进 `position`。首次加载（未合批）与重复导图（已合批）于是得到不同的高度，
+ * 观感上就是「车的位置/高光带忽上忽下」。0.9.2 用独立属性彻底解耦，本仓库的车
+ * 模型没有 UV 图集、也不带该属性，因此退化为「不可信时用固定值」——
+ * 首次与重复渲染逐像素一致，不会漂移。
+ *
+ * 注意：uniform 必须**每份材质一份**（下面在 `applyCarFinish` 里新建），
+ * 模块级单例会让最后一份材质的取值覆盖所有车。
+ */
+const CAR_HEIGHT_UNTRUSTED_SAMPLE = 0.86
+
+export function applyCarFinish(material: any, { pearlWhite: isPearlWhite = false, heightTrusted = true } = {}) {
   if (!material?.isMeshStandardMaterial || material.userData.hbCarFinish) return material
   const previousOnBeforeCompile = material.onBeforeCompile,
     previousProgramCacheKey = material.customProgramCacheKey?.call(material) || ''
@@ -143,13 +158,14 @@ export function applyCarFinish(material: any, { pearlWhite: isPearlWhite = false
     (material.onBeforeCompile = function (shader: any, renderer: any) {
       previousOnBeforeCompile?.call(this, shader, renderer),
         (shader.uniforms.hbCarSceneLight = sceneLightUniform),
+        (shader.uniforms.hbCarHeightTrusted = { value: heightTrusted ? 1 : 0 }),
         (shader.vertexShader = 'varying float vHbCarHeight;\nvarying float vHbCarLength;\n' + shader.vertexShader),
         (shader.vertexShader = shader.vertexShader.replace(
           '#include <begin_vertex>',
           '#include <begin_vertex>\nvHbCarHeight = position.z;\nvHbCarLength = position.y;',
         )),
         (shader.fragmentShader =
-          '#define HB_CAR_GLASS_FINISH\n      uniform float hbCarSceneLight;\n      varying float vHbCarHeight;\n      varying float vHbCarLength;\n      vec3 hbCarRoofTex(sampler2D atlas, vec2 uv) {\n        vec3 center = mix(texture2D(atlas, vec2(uv.x, 0.770)).rgb,\n          texture2D(atlas, vec2(uv.x, 0.895)).rgb,\n          smoothstep(0.770, 0.895, uv.y));\n        float band = smoothstep(0.765, 0.795, uv.y)\n          * (1.0 - smoothstep(0.875, 0.902, uv.y));\n        return mix(texture2D(atlas, uv).rgb, center, band);\n      }\n      float hbCarLensEdge(vec2 uv, vec2 a, vec2 b) {\n        vec2 edge = b - a, offset = uv - a;\n        float distance = (edge.x * offset.y - edge.y * offset.x) / length(edge);\n        return smoothstep(-0.0005, 0.001, distance);\n      }\n      ' +
+          '#define HB_CAR_GLASS_FINISH\n      uniform float hbCarSceneLight;\n      uniform float hbCarHeightTrusted;\n      varying float vHbCarHeight;\n      varying float vHbCarLength;\n      vec3 hbCarRoofTex(sampler2D atlas, vec2 uv) {\n        vec3 center = mix(texture2D(atlas, vec2(uv.x, 0.770)).rgb,\n          texture2D(atlas, vec2(uv.x, 0.895)).rgb,\n          smoothstep(0.770, 0.895, uv.y));\n        float band = smoothstep(0.765, 0.795, uv.y)\n          * (1.0 - smoothstep(0.875, 0.902, uv.y));\n        return mix(texture2D(atlas, uv).rgb, center, band);\n      }\n      float hbCarLensEdge(vec2 uv, vec2 a, vec2 b) {\n        vec2 edge = b - a, offset = uv - a;\n        float distance = (edge.x * offset.y - edge.y * offset.x) / length(edge);\n        return smoothstep(-0.0005, 0.001, distance);\n      }\n      ' +
           shader.fragmentShader),
         (shader.fragmentShader = shader.fragmentShader.replace(
           '#include <color_fragment>',
@@ -179,7 +195,9 @@ export function applyCarFinish(material: any, { pearlWhite: isPearlWhite = false
           )),
         (shader.fragmentShader = shader.fragmentShader.replace(
           '#include <opaque_fragment>',
-          '\n      float carDark = 1.0 - smoothstep(0.035, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));\n      float carUpper = smoothstep(0.68, 1.02, vHbCarHeight);\n      vec3 carView = normalize(vViewPosition);\n      vec3 carReflection = inverseTransformDirection(reflect(-carView, normal), viewMatrix);\n      float carSky = smoothstep(-0.15, 0.85, carReflection.y);\n      float carSoftbox = pow(max(dot(carReflection, normalize(vec3(-0.35, 0.8, 0.48))), 0.0), 12.0);\n      float carFresnel = pow(1.0 - max(dot(normal, carView), 0.0), 4.0);\n      ' +
+          '\n      float carDark = 1.0 - smoothstep(0.035, 0.16, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)));\n      float carUpper = smoothstep(0.68, 1.02, mix(' +
+            CAR_HEIGHT_UNTRUSTED_SAMPLE +
+            ', vHbCarHeight, hbCarHeightTrusted));\n      vec3 carView = normalize(vViewPosition);\n      vec3 carReflection = inverseTransformDirection(reflect(-carView, normal), viewMatrix);\n      float carSky = smoothstep(-0.15, 0.85, carReflection.y);\n      float carSoftbox = pow(max(dot(carReflection, normalize(vec3(-0.35, 0.8, 0.48))), 0.0), 12.0);\n      float carFresnel = pow(1.0 - max(dot(normal, carView), 0.0), 4.0);\n      ' +
             (isPearlWhite
               ? '\n      #ifdef USE_MAP\n        // Retain most of the real lighting/shadow contrast on pearl paint.\n        // Strong fixed fill previously flattened the body into a uniform white.\n        vec3 pearlNormal = inverseTransformDirection(normal, viewMatrix);\n        float pearlFill = 0.64 + 0.20 * max(pearlNormal.y, 0.0)\n          + 0.12 * max(dot(pearlNormal, normalize(vec3(-0.4, 0.85, 0.32))), 0.0);\n        outgoingLight = mix(outgoingLight, diffuseColor.rgb * pearlFill, pearlPaint * 0.45);\n      #endif'
               : '') +
@@ -191,7 +209,11 @@ export function applyCarFinish(material: any, { pearlWhite: isPearlWhite = false
         ))
     }),
     (material.customProgramCacheKey = () =>
-      previousProgramCacheKey + '|hb-car-finish-v11-guarded-roof-band|pearl-' + Number(isPearlWhite)),
+      previousProgramCacheKey +
+      '|hb-car-finish-v12-stable-height|pearl-' +
+      Number(isPearlWhite) +
+      '|trusted-' +
+      Number(heightTrusted)),
     (material.userData.hbCarFinish = true),
     (material.userData.plan2SurfaceContact = false),
     material

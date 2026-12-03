@@ -56,6 +56,8 @@ const floorplanStore = useStudioFloorplanStore()
                                 title="将门吸附到墙上"><i class="hb-ui-icon" aria-hidden="true"></i><span>门</span><small>吸附到墙上</small></button>
                             <button class="tool-button" type="button" data-tool="railing" aria-pressed="false"
                                 title="将玻璃栏杆吸附到墙上"><i class="hb-ui-icon" aria-hidden="true"></i><span>栏杆</span><small>玻璃栏杆吸附到墙上</small></button>
+                            <button class="tool-button" type="button" data-tool="beam" aria-pressed="false"
+                                title="两点放置横梁，两端吸附墙体与立柱"><i class="hb-ui-icon" aria-hidden="true"></i><span>横梁</span><small>两点放置，吸附墙柱</small></button>
                             <button class="tool-button" type="button" data-tool="flooropening" aria-pressed="false"
                                 title="拖出矩形，仅切除当前层楼板"><i class="hb-ui-icon" aria-hidden="true"></i><span>楼板洞口</span><small>仅切除当前层楼板</small></button>
                             <!-- 地面分区：点选地面后换铺面，或画一条线把它切成两块。 -->

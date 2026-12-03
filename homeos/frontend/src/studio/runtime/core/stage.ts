@@ -1,4 +1,5 @@
 import { createDeviceStateMemo } from './state-update-plan'
+import { cameraLabelHeight } from '@/studio/shared/camera-models'
 import { createAirerMotion as createAirerMotion2 } from '../airer/airer'
 import { createAnimationVisibility as createAnimationVisibility2 } from './animation-work'
 import { createCategoryTransitionDiagnostics as createCategoryTransitionDiagnostics2 } from '../navigation/navigation'
@@ -45,6 +46,7 @@ import {
   vacuumStatusPresentation as vacuumStatusPresentation2,
   vacuumBindingsForMap as vacuumBindingsForMap2,
 } from '../vacuum/vacuum'
+import { createRoborockPositionPoller, roborockPositionTargets } from '../vacuum/vacuum-position'
 import { createTelevisionPanel as createTelevisionPanel2 } from '../television/television'
 import { createTelevisionScreens as createTelevisionScreens2 } from '../television/television'
 import { mediaDeviceIndicator } from '../television/television'
@@ -2243,6 +2245,14 @@ export function mountStage(mountOptions: any) {
       mountOptions.requestRender?.(), wakeBackgroundAnimation()
     }),
     vacuumMotion = createVacuumMotion2(mountOptions, wakeSceneBackground),
+    // 石头位置轮询（0.9.2）：结果只补状态副本里的 `hb_roborock_*`，不改事实源。
+    polledRoborockPositions = new Map<string, { x: number; y: number; heading?: number | null }>(),
+    roborockPoller = createRoborockPositionPoller((item: any, result: any) => {
+      polledRoborockPositions.set(item.entityId, result)
+      ctx.vacuumSyncSignature = null
+      syncVacuumMotion()
+      mountOptions.requestRender?.()
+    }),
     presenceScene = createPresenceScene2(mountOptions, wakeSceneBackground, undefined),
     presenceWaves = createPresenceWaves2(mountOptions, wakeBackgroundAnimation)
   const presenceHitLayerElement = createStageElement('div', 'i3d-presence-hit-layer')
@@ -2340,11 +2350,62 @@ export function mountStage(mountOptions: any) {
           vacuumSignatureValue === ctx.vacuumSyncSignature[vacuumSignatureIndex],
       )) ||
       ((ctx.vacuumSyncSignature = vacuumSyncSignatureParts),
+      syncRoborockPolling(isVacuumSyncEnabled),
       vacuumMotion.sync(
         vacuumBindingsForMap2(ctx.options.devices?.vacuums || [], ctx.deviceStates),
-        ctx.deviceStates,
+        vacuumStatesWithPolledPositions(),
         isVacuumSyncEnabled,
       ))
+  }
+
+  /**
+   * 石头位置轮询（0.9.2）：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。
+   *
+   * 取回的位置写进**状态副本**（`hb_roborock_position`），由 `vacuumTelemetry` 优先使用；
+   * 不改 `ctx.deviceStates` 本体 —— 那是 HA 推送的事实源，轮询只是补一个属性缺口。
+   */
+  function syncRoborockPolling(isEnabled: boolean) {
+    if (!isEnabled) {
+      roborockPoller.sync('stage', [])
+      return
+    }
+    const bindings = vacuumBindingsForMap2(ctx.options.devices?.vacuums || [], ctx.deviceStates)
+    const targets = roborockPositionTargets(
+      bindings as any,
+      ctx.deviceStates as any,
+      new Set(bindings.map((binding: any) => binding.id)),
+      (_item, mapState) => {
+        const calibration = mapState?.attributes?.calibration_points
+        const standard = Array.isArray(calibration) && calibration.length >= 3
+        const platform = String(mapState?.attributes?.vacuum_platform || '')
+        return { standard, ecovacs: platform === 'ecovacs' }
+      },
+    )
+    roborockPoller.sync('stage', targets as any)
+  }
+
+  /** 把轮询到的石头位置合进状态副本（只补 `hb_roborock_*`，不动原属性）。 */
+  function vacuumStatesWithPolledPositions() {
+    if (!polledRoborockPositions.size) return ctx.deviceStates
+    const merged: Record<string, any> = { ...ctx.deviceStates }
+    for (const binding of ctx.options.devices?.vacuums || []) {
+      const polled = polledRoborockPositions.get(binding.entityId)
+      const mapEntityId = binding.map?.entityId
+      if (!polled || !mapEntityId) continue
+      const stateEntry = merged[mapEntityId]
+      const state = stateEntry?.newState || stateEntry
+      if (!state?.attributes) continue
+      const polledAttributes = {
+        ...state.attributes,
+        hb_roborock_position: { x: polled.x, y: polled.y, a: polled.heading ?? undefined },
+      }
+      // 状态条目可能有两种形状：扁平的 `{attributes}` 或包一层 `{newState:{attributes}}`。
+      // 两种都要写，否则 `newState` 那条路径读到的还是旧属性（轮询等于没生效）。
+      merged[mapEntityId] = stateEntry?.newState
+        ? { ...stateEntry, newState: { ...stateEntry.newState, attributes: polledAttributes } }
+        : { ...stateEntry, attributes: polledAttributes }
+    }
+    return merged
   }
   const vacuumOverlayByKey = new Map()
   function syncVacuumMap() {
@@ -3159,7 +3220,7 @@ export function mountStage(mountOptions: any) {
           y: Number.isFinite(securityCameraSourceEntry.y) ? securityCameraSourceEntry.y : (securityCameraModel?.y ?? 0),
           height: Number.isFinite(securityCameraSourceEntry.height)
             ? securityCameraSourceEntry.height
-            : (Number(securityCameraModel?.elevation) || 0) + (Number(securityCameraModel?.height) || 0.3) / 2,
+            : cameraLabelHeight(securityCameraModel),
         }
       }),
     alarmBindings = () =>
@@ -4938,6 +4999,7 @@ export function mountStage(mountOptions: any) {
         window.removeEventListener('message', handleHostMessage),
         vacuumMaps.dispose(),
         vacuumMotion.dispose(),
+        roborockPoller.dispose(),
         presenceScene.dispose(),
         presenceWaves.dispose(),
         ctx.followVacuumId && stopVacuumFollow(false)

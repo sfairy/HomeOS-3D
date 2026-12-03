@@ -350,4 +350,5 @@ export const MODEL_FILE_STEMS: Readonly<Record<string, string>> = Object.freeze(
   'garden-outdoor-sink': '户外水槽台',
   'garden-retaining-wall': '挡土墙',
   'garden-storage-shed': '户外储物屋',
+  'outdoor-camera': '户外摄像头',
 })

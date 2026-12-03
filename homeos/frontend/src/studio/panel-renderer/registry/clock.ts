@@ -1,6 +1,7 @@
 /** 时钟 / 日期渲染器（从 register-all 拆出）。 */
 import { applyTextOutline, clampNumberWithFallback, normalizeCssColor } from './sync-family'
 import { formatLocalDate, formatLocalTime, formatLunarDate } from '../controls/date-time-runtime'
+import { createTimeCalendar } from '../controls/time-calendar'
 
 export function register(registerComponent: (type: any, def: any) => void) {
   registerComponent('time', {
@@ -31,6 +32,47 @@ export function register(registerComponent: (type: any, def: any) => void) {
       }
       updateClockDisplay()
       const clockTimerId = window.setInterval(updateClockDisplay, timeProperties.showSeconds === true ? 250 : 1000)
+      // 离线万年历（0.9.2）：`calendarEnabled` 为真时点击时间打开日历。
+      // 这里直接挂 click 而不是走 action-rules：日历是**查看型**交互，
+      // 不该占用组件动作位（用户仍可给 tap 配置其它动作）。
+      let calendarHandle: { dispose: () => void } | null = null
+      if (timeProperties.calendarEnabled === true) {
+        timeComponentElement.classList.add('is-calendar-enabled')
+        timeComponentElement.setAttribute('role', 'button')
+        timeComponentElement.setAttribute('tabindex', '0')
+        timeComponentElement.setAttribute('title', '查看万年历')
+        const openCalendar = () => {
+          if (calendarHandle) return
+          const handle = createTimeCalendar({
+            sceneStyle: String(timeRenderEnvironment?.sceneStyle || 'default'),
+          })
+          calendarHandle = handle
+          document.body.append(handle.dialog)
+          handle.dialog.addEventListener('close', () => {
+            handle.dispose()
+            if (calendarHandle === handle) calendarHandle = null
+          })
+          handle.dialog.showModal()
+        }
+        const onKeydown = (event: KeyboardEvent) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            openCalendar()
+          }
+        }
+        timeComponentElement.addEventListener('click', openCalendar)
+        timeComponentElement.addEventListener('keydown', onKeydown)
+        return (
+          timeRenderEnvironment.cleanup(() => {
+            window.clearInterval(clockTimerId)
+            timeComponentElement.removeEventListener('click', openCalendar)
+            timeComponentElement.removeEventListener('keydown', onKeydown)
+            calendarHandle?.dispose()
+            calendarHandle = null
+          }),
+          timeComponentElement
+        )
+      }
       return (timeRenderEnvironment.cleanup(() => window.clearInterval(clockTimerId)), timeComponentElement)
     },
   })

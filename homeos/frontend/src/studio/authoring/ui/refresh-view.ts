@@ -10,12 +10,14 @@ import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/studi
 import { type StudioAppContext } from '../app-context'
 import { refreshPlacedItemsPanel } from './wiring'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
+import { supportsItemThreeRotation } from '../items/item-pose'
 import { refreshEditor3D } from './editor-3d'
 import { drawItemHandles } from '../plan/annotations'
 import { editNumberText, itemDimensionPolicy as itemDimensionPolicy2, rememberNumberValue } from '../edit-metrics'
 import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
 import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
 import { airerDimensions as airerDimensions2 } from '../items/models'
+import { materialThemeController } from '../materials/material-theme'
 import { normalizePipelineDispenserStyle } from '../items/pipeline-dispenser'
 import { fanDimensions as fanDimensions2 } from '../items/models'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
@@ -224,6 +226,10 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
   }
   planCanvasRenderer.save(), isLightCategory && (planCanvasRenderer.globalAlpha = 0.48)
   drawVisibleCourtyardAreas(appCtx, drawCourtyardArea)
+  // 材质主题：2D 导图与 3D 用同一份槽位取色（`wall` 槽），避免「3D 改了墙色、平面图没变」。
+  // 没有启用主题时保持原配色（#c7d0d7），不能让「没选主题」也换一套观感。
+  const themeController = materialThemeController()
+  const planWallColor = themeController.current() ? themeController.planColor('wall') : '#c7d0d7'
   for (const hitWallRecord of appCtx.studioState.walls) {
     const ne4 = createSelectionRef('wall', hitWallRecord.id),
       wallLineWidth = Math.max(hitWallRecord.thickness * wallPixelsPerMeter * appCtx.planView.zoom, 4)
@@ -234,7 +240,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
         cap: 'square',
       }),
       drawGuideSegment(hitWallRecord.start, hitWallRecord.end, {
-        color: ne4 ? '#f1d7b9' : '#c7d0d7',
+        color: ne4 ? '#f1d7b9' : planWallColor,
         width: wallLineWidth,
         cap: 'square',
       }),
@@ -840,13 +846,24 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
               (selectElement('#item-depth').readOnly =
                 at4.type === 'fan' ||
                 (at4.type === 'curtain' && normalizeCurtainTrack2(at4).curtainTrack !== 'straight'))
-            const includes = ['camera', 'presence'].includes(at4.type)
-            ;(itemVerticalRotationFieldElement.hidden = !(isLightItem || includes)),
+            const includes = ['camera', 'presence', 'outdoor-camera'].includes(at4.type)
+            // 三轴物件（0.9.2）：两个倾斜自由度复用同一对字段，文案换成「左右倾斜 / 前后俯仰」。
+            const threeAxisTilt = supportsItemThreeRotation(at4)
+            ;(itemVerticalRotationFieldElement.hidden = !(isLightItem || includes || threeAxisTilt)),
               (itemVerticalRotationFieldElement.title = includes
                 ? '0° 正装，±90° 侧装，180° 倒装；离地高度为底座安装点高度'
-                : ''),
-              (itemStripRollFieldElement.hidden = at4.type !== 'striplight'),
-              (itemStripOrientationHeadingElement.hidden = at4.type !== 'striplight'),
+                : threeAxisTilt
+                  ? '绕自身深度轴左右倾斜；Alt + ←/→ 可按键微调'
+                  : ''),
+              (itemStripRollFieldElement.hidden = !(at4.type === 'striplight' || threeAxisTilt)),
+              (itemStripOrientationHeadingElement.hidden = !(at4.type === 'striplight' || threeAxisTilt)),
+              // 三轴物件的「前后俯仰」与灯带的「出光方向」共用同一输入框，但含义不同。
+              (selectElement('#item-strip-roll-label').textContent = threeAxisTilt ? '前后俯仰（°）' : '出光方向（°）'),
+              (selectElement('#item-strip-roll-field').title = threeAxisTilt
+                ? '绕自身宽度轴前后俯仰；Alt + ↑/↓ 可按键微调'
+                : '灯带围绕自身长度轴调整照射方向，支持完整 360°'),
+              (selectElement('#item-strip-roll').min = threeAxisTilt ? '-90' : '0'),
+              (selectElement('#item-strip-roll').max = threeAxisTilt ? '90' : '360'),
               syncPlaceSurfaceVisibility(selectElement, isLightItem, isPlanLabel),
               (itemLightSourceVisibilityFieldElement.hidden = at4.type !== 'striplight'),
               (pillarShapeFieldElement.hidden = at4.type !== 'pillar'),
@@ -874,12 +891,17 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 at4.type === 'striplight' ? '平面旋转（°）' : isLightItem ? '平面方向（°）' : '旋转角度（°）'),
               (selectElement('#item-rotation').min = at4.type === 'striplight' ? '0' : '-360'),
               (selectElement('#item-rotation').max = '360'),
-              (itemVerticalRotationLabelElement.textContent =
-                at4.type === 'striplight' ? '安装倾斜（°）' : includes ? '安装翻转／侧装（°）' : '出光角度（°）'),
+              (itemVerticalRotationLabelElement.textContent = threeAxisTilt
+                ? '左右倾斜（°）'
+                : at4.type === 'striplight'
+                  ? '安装倾斜（°）'
+                  : includes
+                    ? '安装翻转／侧装（°）'
+                    : '出光角度（°）'),
               (selectElement('#item-vertical-rotation').min =
-                at4.type === 'striplight' ? '0' : includes ? '-180' : '-90'),
+                at4.type === 'striplight' ? '0' : includes ? '-180' : threeAxisTilt ? '-90' : '-90'),
               (selectElement('#item-vertical-rotation').max =
-                at4.type === 'striplight' ? '360' : includes ? '180' : '90')
+                at4.type === 'striplight' ? '360' : includes ? '180' : threeAxisTilt ? '90' : '90')
             for (const lightControlElement of applyLightPropertyControls) lightControlElement.hidden = !isLightItem
             syncStripInspectorFields(at4, selectElement)
             if (
@@ -944,13 +966,27 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
               const itemVerticalRotation =
                 at4.type === 'striplight'
                   ? normalizeFullRotation2(at4.verticalRotation)
-                  : clamp2(finite2(at4.verticalRotation, 0), -90, 90)
+                  : threeAxisTilt
+                    ? clamp2(finite2(at4.verticalRotation, 0), -90, 90)
+                    : clamp2(finite2(at4.verticalRotation, 0), -90, 90)
               setControlValue(selectElement('#item-vertical-rotation'), Math.round(itemVerticalRotation * 100) / 100),
                 setControlValue(
                   itemStripRollInput,
-                  Math.round(clamp2(finite2(at4.stripRollRotation, 0), 0, 360) * 100) / 100,
+                  Math.round(
+                    clamp2(finite2(at4.type === 'striplight' ? at4.stripRollRotation : at4.rollRotation, 0), 0, 360) *
+                      100,
+                  ) / 100,
                 ),
                 (itemLightSourceVisibleInput.checked = at4.lightSourceVisible !== false)
+            }
+            if (threeAxisTilt) {
+              // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。
+              // 这段必须**在灯类分支之外**：家具不是灯，走不到上面那个 `if`。
+              setControlValue(
+                selectElement('#item-vertical-rotation'),
+                Math.round(clamp2(finite2(at4.verticalRotation, 0), -90, 90) * 100) / 100,
+              )
+              setControlValue(itemStripRollInput, Math.round(clamp2(finite2(at4.rollRotation, 0), -90, 90) * 100) / 100)
             }
             if (
               (includes &&

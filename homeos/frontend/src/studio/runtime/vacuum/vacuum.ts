@@ -1,4 +1,5 @@
 import { createVacuumMapImageLoader } from './vacuum'
+import { vacuumMapPoint as vacuumMapPointFromCoordinates, roborockFloorOffset } from './vacuum-coordinates'
 import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgElementFromFactory } from '@/studio/shared/util/dom'
 import { createConfigurationFeedback } from '../config-ui/configuration-feedback'
@@ -840,6 +841,8 @@ export function createVacuumMaps(sceneHost: any, requestRender: any) {
     ) {
       for (const refreshEntry of entriesByItemId.values()) {
         if (refreshEntry.loading) continue
+        // `traceOnly`：用轨迹替代底图 —— 不取位图，只留清扫轨迹（0.9.2）。
+        if (refreshEntry.traceOnly) continue
         ;(refreshEntry.loading = true), (refreshEntry.pending = false), (lastLoadTimestamp = performance.now())
         const generation = ++refreshEntry.generation,
           mapImage = new Image()
@@ -962,6 +965,7 @@ export function createVacuumMaps(sceneHost: any, requestRender: any) {
               height: number
               opacity: number
               fading: boolean
+              traceOnly: boolean
               positioned?: any
             } = {
               mesh: mapMesh,
@@ -976,6 +980,7 @@ export function createVacuumMaps(sceneHost: any, requestRender: any) {
               height: 0.025 + itemIndex * 0.001,
               opacity: (visibleItem.map.opacity ?? 45) / 100,
               fading: false,
+              traceOnly: visibleItem.map.traceOnly === true,
             }
             ;(mapEntry.positioned = positionMesh(mapEntry)), entriesByItemId.set(visibleItem.id, mapEntry)
           })
@@ -1072,45 +1077,9 @@ const isFiniteNumber = (candidateValue: any) => typeof candidateValue == 'number
   asValidMapPoint = (pointCandidate: any) =>
     pointCandidate && isFiniteNumber(pointCandidate.x) && isFiniteNumber(pointCandidate.y) ? pointCandidate : null
 function vacuumMapPoint(mapPoint: any, calibrationPoints: any, mapPixelSize: any, mapConfig: any) {
-  if (
-    !asValidMapPoint(mapPoint) ||
-    !Array.isArray(calibrationPoints) ||
-    calibrationPoints.length < 3 ||
-    !(mapPixelSize?.width > 0 && mapPixelSize?.height > 0 && mapConfig?.width > 0 && mapConfig?.depth > 0)
-  )
-    return null
-  const [firstCalibration, secondCalibration, thirdCalibration] = calibrationPoints
-  if (
-    ![firstCalibration, secondCalibration, thirdCalibration].every(
-      (calibrationPoint) => asValidMapPoint(calibrationPoint?.vacuum) && asValidMapPoint(calibrationPoint?.map),
-    )
-  )
-    return null
-  const vacuumDelta2X = secondCalibration.vacuum.x - firstCalibration.vacuum.x,
-    vacuumDelta2Y = secondCalibration.vacuum.y - firstCalibration.vacuum.y,
-    vacuumDelta3X = thirdCalibration.vacuum.x - firstCalibration.vacuum.x,
-    vacuumDelta3Y = thirdCalibration.vacuum.y - firstCalibration.vacuum.y,
-    barycentricDeterminant = vacuumDelta2X * vacuumDelta3Y - vacuumDelta2Y * vacuumDelta3X
-  if (Math.abs(barycentricDeterminant) < 1e-8) return null
-  const pointDeltaX = mapPoint.x - firstCalibration.vacuum.x,
-    pointDeltaY = mapPoint.y - firstCalibration.vacuum.y,
-    secondWeight = (pointDeltaX * vacuumDelta3Y - pointDeltaY * vacuumDelta3X) / barycentricDeterminant,
-    thirdWeight = (vacuumDelta2X * pointDeltaY - vacuumDelta2Y * pointDeltaX) / barycentricDeterminant,
-    mapX =
-      firstCalibration.map.x +
-      secondWeight * (secondCalibration.map.x - firstCalibration.map.x) +
-      thirdWeight * (thirdCalibration.map.x - firstCalibration.map.x),
-    mapY =
-      firstCalibration.map.y +
-      secondWeight * (secondCalibration.map.y - firstCalibration.map.y) +
-      thirdWeight * (thirdCalibration.map.y - firstCalibration.map.y),
-    localX = (mapX / mapPixelSize.width - 0.5) * mapConfig.width,
-    localY = (mapY / mapPixelSize.height - 0.5) * mapConfig.depth,
-    rotationRad = ((mapConfig.rotation || 0) * Math.PI) / 180
-  return {
-    x: (mapConfig.x || 0) + localX * Math.cos(rotationRad) - localY * Math.sin(rotationRad),
-    y: (mapConfig.y || 0) + localX * Math.sin(rotationRad) + localY * Math.cos(rotationRad),
-  }
+  // 换算统一走 `vacuum-coordinates`（0.9.2 抽出）：三点标定 + 像素 → 楼层局部米坐标。
+  // 与内联版本逐位等价，抽出来是为了让追觅/石头的偏移量有唯一落点。
+  return vacuumMapPointFromCoordinates(mapPoint, calibrationPoints, mapPixelSize, mapConfig)
 }
 function vacuumTelemetry(vacuumBinding: any, statesByEntityId: any, mapResolution: any) {
   if (vacuumBinding.map?.sourceMapId && !vacuumBindingsForMap([vacuumBinding], statesByEntityId).length) return null
@@ -1123,7 +1092,27 @@ function vacuumTelemetry(vacuumBinding: any, statesByEntityId: any, mapResolutio
   const isDocked = statusPresentation.docked,
     posePoint = isDocked ? chargerPoint : robotPoint,
     chargerMapPoint = vacuumMapPoint(chargerPoint, mapAttributes.calibration_points, mapResolution, vacuumBinding.map),
-    poseMapPoint = vacuumMapPoint(posePoint, mapAttributes.calibration_points, mapResolution, vacuumBinding.map)
+    poseMapPoint = vacuumMapPoint(posePoint, mapAttributes.calibration_points, mapResolution, vacuumBinding.map),
+    // 石头（Roborock）诊断坐标：没有三点标定时走 `(x-25500)/1000` 的局部米坐标。
+    // 只在「本机轮询到了位置」时生效，且优先于 `vacuum_position` 属性（后者常常缺失）。
+    roborockPoint = vacuumBinding.roborockPolling === true ? asValidMapPoint(mapAttributes.hb_roborock_position) : null,
+    roborockChargerPoint =
+      vacuumBinding.roborockPolling === true ? asValidMapPoint(mapAttributes.hb_roborock_charger) : null
+  if ((!chargerMapPoint || !poseMapPoint) && roborockPoint) {
+    const offset = roborockFloorOffset(roborockPoint, vacuumBinding.map, 1, false)
+    if (!offset) return null
+    const chargerOffset = roborockChargerPoint
+      ? roborockFloorOffset(roborockChargerPoint, vacuumBinding.map, 1, false)
+      : null
+    return {
+      x: offset.x - (chargerOffset?.x ?? 0),
+      y: offset.y - (chargerOffset?.y ?? 0),
+      angle: isFiniteNumber((roborockPoint as any).a) ? ((roborockPoint as any).a * Math.PI) / 180 : 0,
+      docked: isDocked,
+      paused: statusPresentation.paused,
+      active: statusPresentation.active,
+    }
+  }
   if (!chargerMapPoint || !poseMapPoint) return null
   const headingAngle = (headingSource: any) => {
       if (!isFiniteNumber(headingSource?.a)) return null
@@ -1208,6 +1197,84 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
       foundObject
     )
   }
+
+  /* ── 透明清扫轨迹（0.9.2）─────────────────────────────────────────────
+   *
+   * 机器人走过的点攒成一条半透明折线，画在 `overlayScene` 里（与地图贴片同一个层，
+   * 不吃光照、不写深度）。三条约束：
+   *
+   * 1. **只在真的移动时记点**：`>= 2 cm` 才追加，否则一秒 60 帧会把缓冲区灌满；
+   * 2. **有上限**：超过 `TRAIL_MAX_POINTS` 从头部丢，保持「最近一段路」；
+   * 3. **按楼层挂载**：`worldPoint(floorId, …)` 已经处理了楼层偏移，所以同一缓冲区
+   *    只服务同一条机器人（一个 item 一台机），不存在跨楼层串线。
+   */
+  const TRAIL_MAX_POINTS = 600
+  const TRAIL_MIN_STEP = 0.02
+  const trailByItemId = new Map<string, { line: any; points: number[]; lastX: number; lastY: number }>()
+
+  function ensureTrailEntry(trailItem: any) {
+    const existing = trailByItemId.get(trailItem.id)
+    if (existing) return existing
+    if (!sceneHost.overlayScene || !sceneHost.THREE) return null
+    const THREE = sceneHost.THREE
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(TRAIL_MAX_POINTS * 3), 3))
+    geometry.setDrawRange(0, 0)
+    const material = new THREE.LineBasicMaterial({
+      color: 0x6fd3ff,
+      transparent: true,
+      // 「透明轨迹」：低不透明度，压在墙地之间也不抢戏。
+      opacity: 0.38,
+      depthWrite: false,
+      toneMapped: false,
+    })
+    const line = new THREE.Line(geometry, material)
+    line.name = 'vacuum-cleaning-trail'
+    line.userData.environmentEffect = true
+    line.frustumCulled = false
+    line.raycast = () => {}
+    line.visible = false
+    sceneHost.overlayScene.add(line)
+    const entry = { line, points: [] as number[], lastX: Number.NaN, lastY: Number.NaN }
+    trailByItemId.set(trailItem.id, entry)
+    return entry
+  }
+
+  function appendTrailPoint(trailItem: any, planX: number, planY: number) {
+    const entry = ensureTrailEntry(trailItem)
+    if (!entry) return
+    if (Number.isFinite(entry.lastX) && Math.hypot(planX - entry.lastX, planY - entry.lastY) < TRAIL_MIN_STEP) return
+    const world = sceneHost.worldPoint(trailItem.floorId, planX, planY, 0.032)
+    if (!world) return
+    entry.lastX = planX
+    entry.lastY = planY
+    entry.points.push(world.x, world.y, world.z)
+    // 超长时从头部丢一整段（保留最近的路）。
+    if (entry.points.length > TRAIL_MAX_POINTS * 3) entry.points.splice(0, (TRAIL_MAX_POINTS * 3) / 3)
+    const attribute = entry.line.geometry.getAttribute('position')
+    const count = entry.points.length / 3
+    for (let pointIndex = 0; pointIndex < count; pointIndex += 1) {
+      attribute.setXYZ(
+        pointIndex,
+        entry.points[pointIndex * 3],
+        entry.points[pointIndex * 3 + 1],
+        entry.points[pointIndex * 3 + 2],
+      )
+    }
+    attribute.needsUpdate = true
+    entry.line.geometry.setDrawRange(0, count)
+    entry.line.visible = count > 1
+    entry.line.geometry.computeBoundingSphere()
+  }
+
+  function disposeTrail(trailItemId: string) {
+    const entry = trailByItemId.get(trailItemId)
+    if (!entry) return
+    entry.line.removeFromParent()
+    entry.line.geometry.dispose()
+    entry.line.material.dispose()
+    trailByItemId.delete(trailItemId)
+  }
   function createMotionEntry(modelRoot: any, motionItem: any) {
     modelRoot.updateWorldMatrix(true, true)
     const inverseWorldMatrix = modelRoot.matrixWorld.clone().invert(),
@@ -1285,6 +1352,8 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
         transform.mesh.scale.copy(transform.scale)
     motionEntry.mobile.removeFromParent(),
       delete motionEntry.model.userData.vacuumMobileRoot,
+      // 机器人被移走/换模型时轨迹也要一起收掉，否则地上留一条无主的线。
+      disposeTrail(motionEntry.item.id),
       sceneHost.invalidateReflections?.([motionEntry.item.floorId]),
       sceneHost.setVacuumMoving?.(true),
       sceneHost.requestRender?.()
@@ -1462,6 +1531,9 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
           (animatedEntry.mobile.rotation.y = -animatedEntry.angle),
           animatedEntry.mobile.updateWorldMatrix(true, true),
           sceneHost.invalidateReflections?.([animatedEntry.item.floorId])
+        // 走过一段就记一个点：只在「正在清扫」时记，回充路上不留痕。
+        !animatedEntry.item.traceOnlyTrailDisabled &&
+          appendTrailPoint(animatedEntry.item, animatedEntry.x, animatedEntry.y)
       }
       return (
         sceneHost.setVacuumMoving?.(isMoving || hasUpdated),
@@ -1475,6 +1547,7 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
     dispose() {
       isDisposed = true
       for (const disposedEntry of motionEntriesByItemId.values()) disposeMotionEntry(disposedEntry)
+      for (const trailItemId of [...trailByItemId.keys()]) disposeTrail(trailItemId)
       motionEntriesByItemId.clear()
       for (const cacheEntry of mapSizesByEntityId.values())
         clearTimeout(cacheEntry.timer),

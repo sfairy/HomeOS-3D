@@ -2012,6 +2012,40 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       })
     }),
     createLabeledField(displaySection, '材质风格', sceneStyleSelect)
+
+  // 材质主题（0.9.2）：在「材质风格」之上再叠一层用户自定义覆盖。
+  // 异步拉列表，拉不到就只留「跟随材质风格」——不能因为接口挂了让面板报错。
+  const materialThemeSelect = createElement('select')
+  ;(materialThemeSelect.name = 'i3d-material-theme'), materialThemeSelect.setAttribute('aria-label', '材质主题')
+  const applyMaterialThemeOptions = (themes: Array<{ id: string; name: string; revision: number }>) => {
+    const followOption = createElement('option', '', '跟随材质风格')
+    ;(followOption.value = ''), materialThemeSelect.append(followOption)
+    for (const theme of themes) {
+      const themeOption = createElement('option', '', `${theme.name}（r${theme.revision}）`)
+      ;(themeOption.value = theme.id), materialThemeSelect.append(themeOption)
+    }
+    materialThemeSelect.value =
+      typeof properties.materialThemeId === 'string' && themes.some((theme) => theme.id === properties.materialThemeId)
+        ? properties.materialThemeId
+        : ''
+  }
+  applyMaterialThemeOptions([])
+  void import('@/studio/authoring/materials/material-theme-source')
+    .then((module) => module.listMaterialThemes())
+    .then((themes) => {
+      if (programmaticControlSet.has(materialThemeSelect)) return
+      applyMaterialThemeOptions(themes.map((theme) => ({ id: theme.id, name: theme.name, revision: theme.revision })))
+    })
+    .catch(() => {})
+  materialThemeSelect.addEventListener('change', () => {
+    if (programmaticControlSet.has(materialThemeSelect)) return
+    commitChange({
+      properties: {
+        materialThemeId: materialThemeSelect.value || null,
+      },
+    })
+  })
+  createLabeledField(displaySection, '材质主题', materialThemeSelect)
   const backgroundThemeSelect = createElement('select')
   ;(backgroundThemeSelect.name = 'i3d-background-theme'), backgroundThemeSelect.setAttribute('aria-label', '背景主题')
   for (const [themeValue, themeLabel] of isWarmWood ? warmBackgroundChoices(currentSceneStyle) : BACKGROUND_THEMES) {

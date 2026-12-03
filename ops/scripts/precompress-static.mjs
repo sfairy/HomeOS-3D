@@ -101,6 +101,17 @@ const SKIP_EXTENSIONS = new Set([
   '.map',
 ])
 
+/**
+ * 按**文件名**跳过的产物。
+ *
+ * `frontend-integrity.json` / `frontend.sha256` 是构建收尾才生成的指纹清单，
+ * 它们本身不在清单的 ``files`` 里，也不能带 sidecar：
+ * 生成顺序是「先预压缩、后算清单」，清单永远拿不到 sidecar，
+ * `--check` 就会把它们当成「缺 sidecar」报红（而给它们加 sidecar 又会让
+ * 「校验清单」读到一份被压缩过的清单）。两份文件都只有几十 KB，不压更省事。
+ */
+const SKIP_FILE_NAMES = new Set(['frontend-integrity.json', 'frontend.sha256'])
+
 /** 默认产物目录（vite 的真实输出，见 homeos/frontend/vite.config.ts 与 homeos-store/frontend/vite.config.ts）。 */
 const DEFAULT_DIRS = ['dist/homeos/frontend', 'dist/homeos-store/frontend']
 
@@ -199,6 +210,7 @@ function collectFiles(dir, out) {
       continue
     }
     if (!entry.isFile()) continue
+    if (SKIP_FILE_NAMES.has(entry.name)) continue
     const extension = extname(entry.name).toLowerCase()
     if (SKIP_EXTENSIONS.has(extension) || !COMPRESSIBLE_EXTENSIONS.has(extension)) continue
     if (statSync(path).size < MIN_COMPRESS_BYTES) continue

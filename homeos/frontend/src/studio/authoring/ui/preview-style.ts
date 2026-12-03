@@ -96,6 +96,13 @@ export function applyPreviewStyle(runtime: StudioAppRuntime, requested: unknown)
   if (style === normalizeSceneStyle(appCtx.sceneStyle)) return
   const heldCamera = holdCamera(runtime)
   appCtx.sceneStyle = style
+  // 回写草稿：0.9.1 之前风格只存在本机 localStorage，导出的文档里 `sceneStyle` 永远是旧值，
+  // 换设备 / 重新载入后观感会「自己变回去」。这里与草稿字段对齐并标记脏，
+  // 让「当前风格」成为文档的一部分（设备偏好仍然存在，作为首屏兜底）。
+  if (appCtx.studioProject && typeof appCtx.studioProject === 'object') {
+    appCtx.studioProject.sceneStyle = style
+    runtime.markDocumentDirty()
+  }
   // 暴露给 CSS / 诊断：画布外的壳层文字与提示会按风格微调配色，也便于在控制台确认当前档位。
   globalThis.document.documentElement.dataset.studioStyle = style
   appCtx.regionLightController?.setSceneStyle?.(style)

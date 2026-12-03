@@ -36,6 +36,7 @@ import {
   type TransactionState,
 } from './editor-3d'
 import { applyPlacementSnap } from '../interaction/drag-and-drop'
+import { supportsItemThreeRotation } from '../items/item-pose'
 import {
   isGizmoEligibleItem,
   isItemEditable,
@@ -101,9 +102,39 @@ export interface ToolbarDom {
   status: HTMLOutputElement
   /** 「旋转轴」分组标签。 */
   axisLabel: HTMLSpanElement
+  /** 工具按钮那一行（三轴物件要整行藏起来，只留轴）。 */
+  toolsRow: HTMLDivElement
 }
 
 export const AXIS_ORDER: readonly LightAxis[] = ['rotation', 'verticalRotation', 'stripRollRotation']
+
+/**
+ * 轴按钮文案：灯具与三轴物件各用一套说法。
+ *
+ * 同一根环在两处的语义完全不同：
+ * - 灯带：平面方向 / 安装倾斜 / **出光方向**（`stripRollRotation`）；
+ * - 家具等三轴物件：水平旋转 / 左右倾斜 / **前后俯仰**（`rollRotation`）。
+ * 用一套文案会让人以为「出光方向」能调家具。
+ */
+const STRIP_AXIS_LABELS: Readonly<Record<LightAxis, string>> = {
+  rotation: '平面方向',
+  verticalRotation: '安装倾斜',
+  stripRollRotation: '出光方向',
+  rollRotation: '前后俯仰',
+}
+const THREE_AXIS_LABELS: Readonly<Record<LightAxis, string>> = {
+  rotation: '水平旋转',
+  verticalRotation: '左右倾斜',
+  stripRollRotation: '出光方向',
+  rollRotation: '前后俯仰',
+}
+
+/** 三轴物件用的环顺序（不含灯带专属的出光方向）。 */
+const THREE_AXIS_ORDER: readonly LightAxis[] = ['rotation', 'verticalRotation', 'rollRotation']
+/** 按物件类型取轴文案。 */
+export function axisLabelFor(axis: LightAxis, threeAxis: boolean): string {
+  return (threeAxis ? THREE_AXIS_LABELS : STRIP_AXIS_LABELS)[axis] ?? LIGHT_AXIS_LABELS[axis]
+}
 
 /** 四个工具按钮的顺序与文案（上游数组顺序，含「旋转」）。 */
 const MODE_ITEMS: ReadonlyArray<readonly [LightMode, string]> = [
@@ -157,11 +188,14 @@ function createToolButtons(documentNode: Document, callbacks: ShellCallbacks) {
   return { modeButtons, spaceButtons }
 }
 
-/** 三个旋转轴按钮（平面方向 / 安装倾斜 / 出光方向），带颜色点和角度读数。 */
+/** 四个轴按钮（每个自由度一个），带颜色点和角度读数；文案与显隐由 `syncAxisButtons` 决定。 */
 function createAxisButtons(documentNode: Document, callbacks: ShellCallbacks) {
   const axisButtons = new Map<LightAxis, HTMLButtonElement>()
   const axisValues = new Map<LightAxis, HTMLSpanElement>()
-  for (const axis of AXIS_ORDER) {
+  // 按钮一次建全（四个自由度），按当前物件类型显隐 —— 只建三个的话，
+  // 从灯带切到家具时「前后俯仰」根本不存在。
+  const allAxes: readonly LightAxis[] = ['rotation', 'verticalRotation', 'stripRollRotation', 'rollRotation']
+  for (const axis of allAxes) {
     const label = LIGHT_AXIS_LABELS[axis]
     const button = documentNode.createElement('button')
     button.type = 'button'
@@ -223,6 +257,7 @@ export function createToolbarDom(documentNode: Document, host: HTMLElement, call
     axisValues: axes.axisValues,
     status,
     axisLabel,
+    toolsRow,
   }
 }
 
@@ -1145,16 +1180,34 @@ function axisValueText(pose: LightPoseLike | null, axis: LightAxis): string {
   return `${editNumberText(((value % 360) + 360) % 360)}°`
 }
 
-/** 三个轴按钮的态与读数（单独成函数，避免主同步函数继续变长）。 */
+/**
+ * 轴按钮的态、文案与读数。
+ *
+ * 显隐规则：
+ * - 灯带：平面方向 / 安装倾斜 / 出光方向；
+ * - 三轴物件（家具 / 上传模型 / 庭院模型）：水平旋转 / 左右倾斜 / 前后俯仰；
+ * - 普通灯具：只有平面方向。
+ *
+ * 文案必须跟着换：同一枚 `verticalRotation` 按钮在灯带上叫「安装倾斜」、在家具上叫
+ * 「左右倾斜」，不换的话用户会以为选错了物件。
+ */
 function syncAxisButtons(
   dom: ToolbarDom,
   pose: LightPoseLike | null,
-  options: { isStrip: boolean; effectiveAxis: LightAxis; rotating: boolean; editable: boolean },
+  options: { isStrip: boolean; isThreeAxis: boolean; effectiveAxis: LightAxis; rotating: boolean; editable: boolean },
 ): void {
+  const visibleAxes = options.isStrip ? AXIS_ORDER : options.isThreeAxis ? THREE_AXIS_ORDER : (['rotation'] as const)
   for (const [candidate, button] of dom.axisButtons) {
-    button.hidden = candidate !== 'rotation' && !options.isStrip
+    const visible = visibleAxes.includes(candidate)
+    button.hidden = !visible
     button.disabled = !options.editable
     button.setAttribute('aria-pressed', String(options.rotating && candidate === options.effectiveAxis))
+    if (!visible) continue
+    const label = axisLabelFor(candidate, options.isThreeAxis)
+    const nameNode = button.querySelector('.editor-light-toolbar-axis-name')
+    if (nameNode && nameNode.textContent !== label) nameNode.textContent = label
+    button.title = `选择${label}轴（自动进入旋转模式），拖动圆环即可调整`
+    button.setAttribute('aria-label', `选择${label}旋转轴`)
     const value = dom.axisValues.get(candidate)
     if (!value) continue
     const text = axisValueText(pose, candidate)
@@ -1178,12 +1231,14 @@ function syncButtons(
   editable: boolean,
 ): void {
   const isStrip = pose?.type === 'striplight'
-  // 非灯带只有「平面方向」一个自由度：默认轴要落到它身上，否则 aria-pressed 会指向一个看不见的按钮。
-  const effectiveAxis: LightAxis = isStrip ? state.axis : 'rotation'
+  const isThreeAxis = !isStrip && Boolean(pose && supportsItemThreeRotation(pose as { type?: string }))
+  // 非灯带 / 非三轴物件只有「平面方向」一个自由度：默认轴要落到它身上，
+  // 否则 aria-pressed 会指向一个看不见的按钮。
+  const effectiveAxis: LightAxis = isStrip || isThreeAxis ? state.axis : 'rotation'
   const rotating = state.mode === 'rotate'
   for (const [candidate, button] of dom.modeButtons) {
-    // 上游：只有灯带才有「旋转」（三轴圆环）；非灯带只有平移。
-    if (candidate === 'rotate') button.hidden = !isStrip
+    // 「旋转」只对灯带与三轴物件有意义；普通灯只有平移。
+    if (candidate === 'rotate') button.hidden = !isStrip && !isThreeAxis
     button.disabled = !editable
     button.setAttribute('aria-pressed', String(candidate === state.mode))
   }
@@ -1192,12 +1247,15 @@ function syncButtons(
     button.disabled = !editable || rotating
     button.setAttribute('aria-pressed', String(rotating ? false : candidate === state.space))
   }
-  syncAxisButtons(dom, pose, { isStrip, effectiveAxis, rotating, editable })
+  syncAxisButtons(dom, pose, { isStrip, isThreeAxis, effectiveAxis, rotating, editable })
 }
 
 /** 工具条的长提示放在 `title` 上（上游同）：写进 `output` 会把容器撑到画布整宽。 */
 const TOOLBAR_TITLE =
   '拖动箭头移动；点「旋转轴」里的彩色按钮直接进入旋转，再拖动加粗圆环。Alt 精调，S 暂停吸附，Esc 取消。'
+/** 三轴物件没有箭头，只有三根环。 */
+const THREE_AXIS_TOOLBAR_TITLE =
+  '点「水平旋转 / 左右倾斜 / 前后俯仰」切换要调的轴，再拖动加粗圆环；Alt 精调，Esc 取消。'
 
 /**
  * 状态条的静止文案（`fS.text`）：类型化离地，例如 `光源安装高度 3.50 m`。
@@ -1286,21 +1344,27 @@ function renderToolbar(
     return
   }
   const isLight = options.isLight?.(pose) ?? true
-  // 工具条只属于灯具；家具只借 gizmo 的旋转环（同上）。
-  dom.root.hidden = !isLight
+  const isThreeAxis = !isLight && supportsItemThreeRotation(pose as { type?: string })
+  // 工具条：灯具全量；三轴物件只要「旋转轴」那一行（家具没有箭头、也不切世界/自身轴）。
+  dom.root.hidden = !isLight && !isThreeAxis
+  dom.toolsRow?.toggleAttribute('hidden', !isLight)
   // `c0`：非灯具没有 move 模式，圆环固定为 rotate（标签「平面旋转」）。
   // 非灯带灯具的「旋转」按钮藏起来（三轴里只剩平面方向），但点「平面方向」轴按钮
   // 仍可进入 rotate 看平面圆环；换选到非灯带时 `update` 会把模式复位成 move，
   // 所以不会出现「在灯带上切到 rotate 后再选吸顶灯、画面只剩圆环」的情况。
   const mode: LightMode = isLight ? state.mode : 'rotate'
   /*
-   * 轴按钮与圆环必须用**同一个**生效轴：非灯带只剩「平面方向」一根环，
+   * 轴按钮与圆环必须用**同一个**生效轴：单自由度物件只剩「平面方向」一根环，
    * 若这里仍传 `state.axis`（默认还是 `stripRollRotation`），那唯一的一根环会被
    * gizmo 判成「非当前轴」而变灰、不可拖 —— 看起来就是「旋转模式没反应」。
    */
-  const rotationAxis: LightAxis = pose.type === 'striplight' ? state.axis : 'rotation'
+  const rotationAxis: LightAxis = pose.type === 'striplight' || isThreeAxis ? state.axis : 'rotation'
   const editable = options.editable?.() ?? true
-  if (isLight) syncLightChrome(dom, pose, state, mode, dragging, editable)
+  if (isLight || isThreeAxis) {
+    // 三轴物件也要同步按钮态（旋转轴那一行），只是没有工具行（已在上方藏掉）。
+    syncLightChrome(dom, pose, state, mode, dragging, editable)
+    if (!isLight) dom.root.title = THREE_AXIS_TOOLBAR_TITLE
+  }
   gizmo.render({
     handles: gizmoHandlesOf(options, pose, mode, isLight, state.space),
     mode,
@@ -1374,8 +1438,16 @@ export function createLightToolbar(options: LightToolbarOptions): LightToolbar {
       const key = `${options.itemId?.() ?? ''}|${String(pose.type ?? '')}`
       if (key !== lastPoseKey) {
         lastPoseKey = key
-        // 非灯带只剩「平面方向」一个环，先给回移动箭头；想转再点那个轴按钮。
-        if (pose.type !== 'striplight') state.mode = 'move'
+        // 灯带默认给「移动」箭头；三轴物件没有箭头，直接进旋转（否则选中家具后
+        // 工具条亮着却没有可拖的东西，要再点一次轴按钮才出现圆环）。
+        if (pose.type === 'striplight') state.mode = 'move'
+        else if (supportsItemThreeRotation(pose as { type?: string })) {
+          state.mode = 'rotate'
+          // 默认落在「水平旋转」：多数人先转朝向，而不是先倾斜。
+          if (state.axis !== 'rotation' && state.axis !== 'verticalRotation' && state.axis !== 'rollRotation') {
+            state.axis = 'rotation'
+          }
+        } else state.mode = 'move'
       }
     }
     renderToolbar(options, dom, gizmo, state, machine.dragging)

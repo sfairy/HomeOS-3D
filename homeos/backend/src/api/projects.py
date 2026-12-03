@@ -56,7 +56,7 @@ from ..modules.interaction3d.access import (
 from ..modules.interaction3d.access import (
     require_ha_source,
 )
-from ..panel.asset_refs import validate_assets
+from ..panel.asset_refs import material_theme_ids_in_document, validate_assets
 from ..panel.documents import create_blank_project
 from ..panel.schema import validate_panel_document
 from ..platform.core.db.exec import run_db
@@ -96,6 +96,30 @@ def validate_document_assets(request: Request, document: dict) -> set[str]:
     这里只保留「从 request 取 catalog」这一层绑定。
     """
     return validate_assets(request.app.state.asset_catalog, document)
+
+
+def validate_document_material_themes(request: Request, document: dict) -> None:
+    """校验文档里引用的材质主题仍然存在。
+
+    主题是**独立持久化**的（``mtheme:`` 文件），删主题前已拦截「仍被引用」，
+    但草稿可能来自另一个窗口/备份，仍可能指向已删主题。这里只拒绝「确实不存在」的
+    主题 id；格式不对的字段由 ``panel.schema`` 的组件属性校验负责。
+    """
+    store = getattr(request.app.state, "material_themes", None)
+    if store is None:
+        return
+    theme_ids = material_theme_ids_in_document(document)
+    missing = sorted(theme_id for theme_id in theme_ids if not store.exists(theme_id))
+    if not missing:
+        return
+    raise HTTPException(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        detail={
+            "code": "MATERIAL_THEME_NOT_FOUND",
+            "message": "文档引用的材质主题已被删除，请重新选择。",
+            "themes": missing,
+        },
+    )
 
 
 def serialize_document(document: object) -> str:
@@ -403,6 +427,7 @@ def get_project_revision(
         "globalPopupRevision": global_popup_state(database).revision,
         "updatedAt": draft.updated_at,
     }
+    add_material_theme_revision(request, draft.document_json, payload)
     if display_assets:
         versions = request.app.state.asset_catalog.versions()
         payload["assetVersions"] = {"builtin": versions["builtin"], "user": versions["user"]}
@@ -598,6 +623,46 @@ async def _publish_project_revision(hub: Any, project_id: str, revision: int) ->
         _logger.warning("仪表盘草稿变更广播失败：%s", project_id, exc_info=True)
 
 
+#: 草稿 JSON 里出现的主题 id（直接字符串扫描，避免为一次 revision 轮询解析整份文档）。
+_THEME_ID_IN_DOCUMENT = re.compile(r"mtheme:[0-9a-f]{32}")
+
+
+def add_material_theme_revision(request: Request, document_json: str | None, payload: dict[str, Any]) -> None:
+    """把「本文档引用的材质主题修订号」汇总进 revision 载荷。
+
+    主题独立持久化，不随草稿 revision 变化；不挂这一项，改了主题的展示端要等
+    下一次草稿保存才会刷新。无主题引用时不写字段（与「主题功能未启用」区分）。
+    """
+    store = getattr(request.app.state, "material_themes", None)
+    if store is None or not document_json:
+        return
+    theme_ids = set(_THEME_ID_IN_DOCUMENT.findall(document_json))
+    if not theme_ids:
+        return
+    revision = store.revision_for(theme_ids)
+    if revision:
+        payload["materialThemeRevision"] = revision
+
+
+async def publish_material_themes_changed(request: Request, project_id: str | None) -> None:
+    """广播「材质主题（或材质库）变了」，让已打开的展示端立即重拉主题。
+
+    与 :func:`_publish_project_revision` 同一路通道（``StateHub``）。未装配时静默跳过：
+    写入本身已经成功，广播只影响「墙板多久看到」。
+    """
+    hub = getattr(request.app.state, "studio_ha", None)
+    state_hub = getattr(hub, "state_hub", None) if hub is not None else None
+    if state_hub is None:
+        return
+    event: dict[str, Any] = {"type": "material_themes_changed"}
+    if project_id:
+        event["projectId"] = project_id
+    try:
+        await state_hub.publish(event)
+    except Exception:
+        _logger.warning("材质主题变更广播失败：%s", project_id, exc_info=True)
+
+
 def _draft_update_response(
     request: Request,
     background_tasks: BackgroundTasks,
@@ -678,6 +743,7 @@ def update_project_draft(
     except ValueError as error:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(error)) from error
     previous_document = hydrate_document_popups(database, json.loads(draft.document_json))
+    validate_document_material_themes(request, document)
     require_interaction3d_changes(
         request,
         document,

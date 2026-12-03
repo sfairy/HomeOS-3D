@@ -51,6 +51,11 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                             aria-label="导图楼层">
                             <option value="">载入3D画面后选择</option>
                         </select></div>
+                    <!-- 材质主题（0.9.2）：跟随场景风格，或选一套自定义材质。切换只改观感、不动视角。 -->
+                    <div class="navigation-property-control"><span>材质主题</span><select
+                            id="floorplan-auto-diagram-material-theme" aria-label="材质主题">
+                            <option value="">跟随场景风格</option>
+                        </select></div>
                     <div class="navigation-property-control"><span>视图</span>
                         <div id="floorplan-auto-diagram-camera-view" class="navigation-segmented-options" role="group"
                             aria-label="3D视图"><button type="button" data-floorplan-camera-view="free">自由</button><button

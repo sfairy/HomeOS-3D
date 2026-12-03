@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Iterator
 from typing import Any
 
@@ -112,3 +113,58 @@ def saved_project_documents(database: Session) -> Iterator[tuple[str, dict]]:
                 detail='无法核对仪表盘的图片引用，请先恢复草稿后再删除或覆盖。',
             ) from error
         yield draft.project_id, document
+
+
+#: 材质主题 id：``mtheme:<32 位小写 hex>``（与 ``domains.studio3d.material_themes`` 同口径）。
+_THEME_ID_FIELD = 'materialThemeId'
+_THEME_ID_PATTERN = re.compile(r'^mtheme:[0-9a-f]{32}$')
+
+
+def material_theme_ids_in_document(value: Any) -> set[str]:
+    """递归收集文档里引用的材质主题 id。
+
+    两个来源都要扫：
+    - 组件属性上的 ``materialThemeId``（3D 组件 / 户型图导图组件）；
+    - 任何字符串值里形如 ``mtheme:`` 的 id（导图外观快照 ``autoDiagramComposition``
+      是嵌套结构，按字段名扫会漏）。
+    """
+    result: set[str] = set()
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key == _THEME_ID_FIELD and isinstance(item, str) and _THEME_ID_PATTERN.match(item):
+                result.add(item)
+                continue
+            result.update(material_theme_ids_in_document(item))
+    elif isinstance(value, list):
+        for item in value:
+            result.update(material_theme_ids_in_document(item))
+    elif isinstance(value, str) and _THEME_ID_PATTERN.match(value):
+        result.add(value)
+    return result
+
+
+def projects_using_material_theme(database: Session, theme_id: str) -> list[str]:
+    """哪些仪表盘引用了该主题（删主题前的引用拦截）。
+
+    读不出来的草稿按「引用了」处理（409 更安全的对偶：宁可拒绝删除，也不让
+    别人的仪表盘在不知情时丢配置）。
+    """
+    if not _THEME_ID_PATTERN.match(theme_id):
+        return []
+    names: list[str] = []
+    for project_id, document in saved_project_documents(database):
+        if theme_id in material_theme_ids_in_document(document):
+            names.append(str(document.get('name') or project_id))
+    return names
+
+
+def theme_texture_ids(themes: Any, theme_ids: set[str]) -> set[str]:
+    """把主题 id 展开成贴图 id（``theme_texture_ids``，供 viewer 投影使用）。"""
+    from ..domains.studio3d.material_themes import texture_ids
+
+    result: set[str] = set()
+    for theme_id in theme_ids:
+        theme = themes.get(theme_id)
+        if theme is not None:
+            result.update(texture_ids(theme.as_summary()))
+    return result

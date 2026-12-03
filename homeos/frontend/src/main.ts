@@ -73,6 +73,7 @@ import { studioStartupReady } from '@/kernel/ui/studio-startup'
 import { ensureStudioLoadingStyle } from '@/kernel/ui/studio-loading-style'
 import { forgetLicenseAvailability } from '@/domain/license'
 import { adoptPreloadedStylesheets } from '@/studio/index'
+import { defineChoiceControl } from '@/studio/shared/picker/choice-control'
 
 // CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用
 // `services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。
@@ -95,6 +96,10 @@ window.__homeos_vue__ = {
 // 若等到路由守卫（冷启动时可能阻塞十几秒）放行后才挂，Chrome 会在 load 后数秒报
 // 「preloaded but not used」并把同一张表再下一次。入口模块求值早于任何守卫 await。
 adoptPreloadedStylesheets()
+
+// 共用下拉控件 `<hb-choice>`：上游 0.9.2 把它挂在 3d-studio / index / display 三页。
+// 本仓库是单 SPA 入口，在入口模块求值期注册一次即可覆盖全部路由；重复调用安全。
+defineChoiceControl()
 
 // 优先加载系统配置（阻塞直到完成，确保 stores 使用正确参数）
 const app = createApp(App)

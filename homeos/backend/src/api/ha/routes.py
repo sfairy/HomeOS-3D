@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import threading
 import time
 import traceback
@@ -77,6 +78,7 @@ from ...domains.ha.integration.service_call import (
     execute_service_call,
     load_ha_entity_context,
 )
+from ...domains.ha.integration.vacuum_position import VacuumPositionReads
 from ...domains.license import features as feature_codes
 from ...domains.logs.global_log import event_context
 from ...platform.core.db.database import Database
@@ -507,6 +509,39 @@ async def weather_forecast(
     except (HAClientError, CredentialCipherError) as error:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(error)) from error
     # 预报载荷常有几百个点：用 orjson 直接编码，绕开 jsonable_encoder 的递归复制。
+    return json_response(payload, headers={"Cache-Control": "no-store"})
+
+
+#: 扫地机实体（位置接口与交互配置共用同一形状）。
+VACUUM_ENTITY_PATTERN = re.compile(r"vacuum\.[a-z0-9_]+")
+
+
+@router.get("/vacuum/position")
+async def vacuum_position(
+    request: Request,
+    database: DatabaseSession,
+    viewer: LicensedViewer,
+    entity_id: str = Query(alias="entityId", min_length=3, max_length=128),
+    project_id: str = Query("", alias="projectId", max_length=128),
+) -> Response:
+    """扫地机当前位置（只读，带共享限流）。
+
+    数据来源优先是 HA 状态属性 `vacuum_position` / `robot_position`（多数集成在清扫时
+    会推）；没有属性时返回 `available: false`，由前端决定是否改用厂商轮询。
+    同一实体 8 秒内只真正读一次快照 —— 多开几个墙屏不会把 HA 打满。
+    """
+    connection = await asyncio.to_thread(active_connection, database)
+    if connection is None:
+        raise BusinessException(ErrorCode.CONFLICT, api_error("HA_CONNECTION_REQUIRED"))
+    if not VACUUM_ENTITY_PATTERN.fullmatch(entity_id):
+        raise BusinessException(ErrorCode.VALIDATION_FAILED, api_error("HA_ENTITY_UNAVAILABLE"))
+    require_viewer_entity(database, viewer, entity_id)
+    reader = getattr(request.app.state, "vacuum_position_reads", None)
+    if reader is None:
+        reader = VacuumPositionReads()
+        request.app.state.vacuum_position_reads = reader
+    payload = await reader.read(request.app.state.state_hub, entity_id, project_id)
+    payload["entityId"] = entity_id
     return json_response(payload, headers={"Cache-Control": "no-store"})
 
 

@@ -70,6 +70,7 @@ import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.
 import { lampItemTypeSet, tvMountStyleSet } from './items/item-catalog'
 import { isPlacedItemHidden, placedVisibilityKey, placedVisibilityKeyFor } from './items/placement/placed-item-state'
 import { applyItemOrientation, buildFloorEdgeOutline, createGroundGrid } from './scene-geometry'
+import { applyItemTiltPivot } from './items/item-pose'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { MATERIAL_STYLE_AUTO, materialStylePaletteColors, normalizeMaterialStyle } from './materials/material'
 import { userDecorationModelDefinition } from './loaders/external-models/user-decoration-models'
@@ -86,8 +87,12 @@ import { minPointDistance, normalizeMaterialSurfaceOverrides } from './scene/pay
 import { createFloorRecord, normalizeStudioDocument } from './scene/payload/document-payload'
 import { validGeometryLoops as validGeometryLoops2 } from './cache'
 import { floorOpeningPolygon as floorOpeningPolygon2, resolveFloorRegionPlates } from './plan/floor-finish'
+import { floorSlabGeometry } from './plan/floor-slab'
 import type { FloorRenderRecord } from './plan/floor-finish'
 import { mergeWallBands as mergeWallBands2 } from './materials/wall'
+import { tagMaterialThemeSlot } from './materials/material-theme-batches'
+import { applyMaterialThemeToTree } from './materials/material-theme-batches'
+import { materialThemeController } from './materials/material-theme'
 import type { StudioAppContext } from './app-context'
 import { createFloorCopy, reorderFloors as reorderFloors2 } from './plan/floor-actions'
 import { generateId } from './ui/naming'
@@ -841,7 +846,9 @@ export function applyPreviewTransforms(
   if (!movedTransforms) return false
   for (const { item: movedItem, group: movedGroup } of movedTransforms) {
     const world = worldMapper.toWorld(movedItem)
-    movedGroup.position.set(world.x, movedItem.elevation || 0, world.z), applyItemOrientation(movedGroup, movedItem)
+    movedGroup.position.set(world.x, movedItem.elevation || 0, world.z),
+      applyItemOrientation(movedGroup, movedItem),
+      applyItemTiltPivot(movedGroup, movedItem)
   }
   return (
     runtime.previewTransformCache.commitReplacements(runtime.appCtx.sceneRootNode, movedTransforms),
@@ -954,6 +961,7 @@ export function buildLayerGroup(
           })),
       vu3.position.set(world.x, layerItem.elevation || 0, world.z),
       applyItemOrientation(vu3, layerItem),
+      applyItemTiltPivot(vu3, layerItem),
       /*
        * 3D 视口编辑的拾取依据。
        * 合批时原件会被移除、只剩 InstancedMesh 的 `instanceItemIds`，所以两处都要能定位物件：
@@ -1015,6 +1023,14 @@ export function buildArchitectureLayer(
       floorSurfaceY: mg4.floorSurfaceY,
       floorColor: runtime.backgroundSettings().floor,
     }),
+    // 材质主题：墙体 / 墙顶 / 地面分区是按「槽位标记 + 统一套用」上色的，
+    // 模型材质在 `resolveSharedMaterial` 里已经逐材质套过，这里只补建筑层。
+    applyMaterialThemeToTree(
+      three,
+      runtime.appCtx.sceneRootNode,
+      materialThemeController(),
+      runtime.backgroundSettings(),
+    ),
     preserveArchitectureLightCache || runtime.appCtx.contactShadowController?.invalidate(),
     runtime.setupSceneShadows(architectureShadowRoot, {
       rebuildAtlas: !preserveArchitectureLightCache,
@@ -1707,11 +1723,8 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     ms6.length
       ? addGroundPlateMesh(
           [],
-          new ns2.ExtrudeGeometry(ms6, {
-            depth: groundPlaneGap,
-            bevelEnabled: false,
-            steps: 1,
-          }),
+          // 楼板几何按「轮廓规范键 + 深度」复用（0.9.2）：全楼预览下同户型楼层不再重复挤出。
+          floorSlabGeometry(ns2, ms6, floorOpeningSubtractLoops, groundPlaneGap, geometryCacheHandle),
           true,
         )
       : mg2.dispose()
@@ -1742,11 +1755,8 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         })
       addGroundPlateMesh(
         modelWorldLoops[0],
-        new ns2.ExtrudeGeometry(modelShapeList, {
-          depth: groundPlaneGap,
-          bevelEnabled: false,
-          steps: 1,
-        }),
+        // 同上：多环楼板也走「规范键 + 深度」缓存。
+        floorSlabGeometry(ns2, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle),
         true,
       )
       for (const extraModelLoop of modelWorldLoops.slice(1)) addFloorIndoorLoop(extraModelLoop)
@@ -1865,6 +1875,8 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
           })),
       vu2.position.set(placedItemWorldPoint.x, placedItem.elevation || 0, placedItemWorldPoint.z),
       applyItemOrientation(vu2, placedItem),
+      // 三轴倾斜：朝向量完再按包围盒中心补偿位置（否则会绕地面锚点甩出去）。
+      applyItemTiltPivot(vu2, placedItem),
       (vu2.userData.modelLayer = lampItemTypeSet.has(placedItem.type) ? 'lights' : 'items'),
       (vu2.userData.exportRole = placedItem.type === 'planlabel' ? 'label' : 'plan'),
       appCtx.sceneRootNode.add(vu2),
@@ -1892,6 +1904,10 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         },
       ),
     mergeStaticItemMeshes(appCtx.sceneRootNode, placedItemRecords),
+    // 材质主题：墙体（着色器 uniform）、墙顶、整块楼板与分区板是按槽位标记统一套用的。
+    // 单层模式走 `buildStudioScene`（不经过 `buildArchitectureLayer`），所以这里也要调用一次，
+    // 否则「改了墙面颜色，3D 里没反应」。
+    applyMaterialThemeToTree(three, appCtx.sceneRootNode, materialThemeController(), yt7),
     appCtx.sceneRootNode.traverse((sceneNodeForFlags: any) => {
       sceneNodeForFlags !== appCtx.sceneRootNode &&
         !sceneNodeForFlags.userData.exportRole &&
@@ -2969,7 +2985,15 @@ export function mountFloorRegionVisuals(options: MountFloorRegionOptions): Three
   group.name = 'floor-region-plates'
   for (const plate of plates) {
     const mesh = buildPlateMesh(plate, toWorld, floorSurfaceY, createMaterial)
-    if (mesh) group.add(mesh)
+    if (mesh) {
+      // 地面分区按铺面类型挂主题槽：木地板 / 瓷砖石材各一槽。
+      // 单块板一份材质（`createMaterial` 每板新建），所以按板打标记不会串色。
+      tagMaterialThemeSlot(
+        (mesh as unknown as { material?: object }).material,
+        plate.finish === 'tile' ? 'floorTile' : 'floorWood',
+      )
+      group.add(mesh)
+    }
   }
   const coils = buildHeatingGroup(floorRecord, toWorld, floorSurfaceY)
   if (coils) group.add(coils)
@@ -3471,7 +3495,9 @@ export function createFloorMaterial(runtime: StudioAppRuntime) {
       emissive: yt5.floor,
       emissiveIntensity: 0.025,
     })
-  return (decorateWarmFloor2(floorMaterial, yt5), floorMaterial)
+  // 材质主题：整块楼板也属于「室内木地板 / 瓷砖石材」槽。
+  // 不标的话，没有手工分区的户型里换地面材质完全没反应（分区板才走 floorWood/floorTile）。
+  return (decorateWarmFloor2(floorMaterial, yt5), tagMaterialThemeSlot(floorMaterial, 'floorWood'))
 }
 
 /**

@@ -116,6 +116,8 @@ import { createRegionLightController as createRegionLightController2 } from './p
 import { createContactShadowController as createContactShadowController2 } from './plan/contact-shadow-controller'
 import { disposeStudioFonts } from './boot/studio-boot'
 import { releaseMetalEnvironmentTextures } from './materials/metal-environment'
+import { materialThemeController } from './materials/material-theme'
+import { fetchMaterialTheme } from './materials/material-theme-source'
 import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './materials/surface'
 import { disposeOverlapAndPreview } from './ui/wiring'
 import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/scene-matrices'
@@ -4313,6 +4315,24 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           typeof appearanceSettings.wallOpacity == 'number' && Number.isFinite(appearanceSettings.wallOpacity)
             ? clamp2(appearanceSettings.wallOpacity, 0, 1)
             : null
+      // 材质主题（0.9.2）：展示端与编辑器共用同一套场景装配，主题在这里落地。
+      // 异步取一次（主题独立持久化），回来时再校验「这期间有没有被切走」。
+      const requestedThemeId =
+        typeof appearanceSettings.materialThemeId === 'string' ? appearanceSettings.materialThemeId : null
+      if ((appCtx as any).__appliedMaterialThemeId !== requestedThemeId) {
+        ;(appCtx as any).__appliedMaterialThemeId = requestedThemeId
+        void (async () => {
+          try {
+            const theme = requestedThemeId ? await fetchMaterialTheme(requestedThemeId) : null
+            if ((appCtx as any).__appliedMaterialThemeId !== requestedThemeId) return
+            if (!materialThemeController().setTheme(theme)) return
+            rebuildFloorLayers()
+            refreshSceneRender({ scene: true, shadows: false })
+          } catch {
+            // 主题不可用（已删除 / 网络）：保持基底风格，不打断展示。
+          }
+        })()
+      }
       if (
         (appCtx.regionLightController?.setSceneStyle?.(appearanceSceneStyle),
         appearanceSceneStyle !== appCtx.sceneStyle || appearanceWallOpacity !== appCtx.wallOpacityValue)

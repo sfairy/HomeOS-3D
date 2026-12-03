@@ -450,6 +450,7 @@ import {
   jumpWorkflowStep as jumpWorkflowStepImpl,
 } from './app-runtime/contract'
 import { bindAutoDiagramMessages } from './app-runtime/iframe-messages'
+import { applyEditorMaterialTheme } from './materials/material-theme-binding'
 import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
 import {
   buildStudioScene as buildStudioSceneImpl,
@@ -4917,6 +4918,9 @@ export function bootStudio(): void {
         applyBaseLighting,
         applyCameraFocalLength,
         applyCameraState,
+        // 外观（材质主题）落地：预览 iframe 收到主题消息时走同一条重建链路。
+        applyEditorMaterialTheme,
+        applyMaterialThemeRuntime: studioRuntime,
         autoDiagramComponentId,
         baseLightControlsElement,
         cameraSettings,

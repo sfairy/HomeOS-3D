@@ -12,6 +12,8 @@ import { storageSectionModelType } from '../items/storage-sections'
 import { tvExternalModelType } from '../items/models'
 import { enlargeWarmLeaves } from '../materials/warm-foliage'
 import { applyNaturalWoodCurtainCloth, applyNaturalWoodThemeIfActive } from '../materials/natural-wood/model-theme'
+import { materialThemeController } from '../materials/material-theme'
+import { modelMaterialThemeSlot } from '../materials/model-material-theme-roles'
 import { applyCarFinish, smoothCarSurfaceNormals } from '../materials/car-finish'
 import {
   repairGlassCabinetBack,
@@ -2317,6 +2319,10 @@ export function createExternalModelManager({
         (resolvedMaterial.emissiveIntensity = 0.08)),
       applyCarFinish(resolvedMaterial, {
         pearlWhite: palette.warmWood === true,
+        // 车模型按「是否走合批」区分高度参考可信度（0.9.2 的相机漂移修复）：
+        // 合批会把平移烘进 `position`，此时 shader 按 `vHbCarHeight` 分档的高光带
+        // 会与首次加载不一致。合批路径统一标记为不可信，取固定值保证两次渲染一致。
+        heightTrusted: resolvedMaterial.userData?.hbCarBatched !== true,
       })),
       ((itemType === 'glasscabinet' && /^glasscabinet-material-(0|10)$/.test(sourceMaterial.name)) ||
         (itemType === 'bookcase' && /^bookcase-material-(0|7)$/.test(sourceMaterial.name))) &&
@@ -2345,6 +2351,15 @@ export function createExternalModelManager({
     applyMaterialOverride(resolvedMaterial, sourceMaterial.name, palette)
 
     applyMaterialSurfaceOverride(resolvedMaterial, sourceMaterial.name, palette)
+
+    // 材质主题：用户显式选择的主题覆盖内置预设，但低于上面的「单件手动覆盖」。
+    // 放在自然木语之前 —— 自然木语是整套材质库替换，主题只覆盖它认识的槽位。
+    materialThemeController().applyToMaterial(
+      threeNamespace,
+      resolvedMaterial,
+      modelMaterialThemeSlot(itemType, sourceMaterial.name),
+      palette,
+    )
 
     applyNaturalWoodThemeIfActive(itemType, sourceMaterial.name, resolvedMaterial) // 自然木语：最后盖一层
 

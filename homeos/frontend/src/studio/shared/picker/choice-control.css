@@ -1,0 +1,23 @@
+/**
+ * `<hb-choice>` 的宿主样式。
+ *
+ * 富下拉本身沿用 `.i3d-climate-picker`（由 `select-picker.ts` 加类），所以这里只管
+ * 「宿主元素不要吃掉布局」与「增强前的原生 select 别闪一下」两件事。
+ */
+
+hb-choice {
+  display: inline-block;
+  min-width: 0;
+}
+
+/* 增强器会把原生 select 设为 hidden；在增强完成前先按原生外观显示，避免空白。
+   用 :has 判断是否已经生成了内部 select —— 没有内部 select 时不隐藏任何东西。 */
+hb-choice > select:not([hidden]) {
+  max-width: 100%;
+}
+
+/* 增强后 picker 是宿主里唯一的可见子节点，撑满宿主宽度。 */
+hb-choice > .i3d-climate-picker {
+  display: flex;
+  width: 100%;
+}

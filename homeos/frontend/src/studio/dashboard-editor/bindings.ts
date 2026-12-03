@@ -1417,7 +1417,75 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
             })
         }),
         deps.findDiagramPreviewFrame(rotateTopComponentId, 'rotate-top'))
+    }),
+    bindAutoDiagramMaterialTheme(deps)
+}
+
+/**
+ * 导图「材质主题」下拉（0.9.2）。
+ *
+ * 独立绑定：只在编辑器壳里存在这个 select，缺元素时静默跳过（舞台/展示端没有它）。
+ * 切换只改观感 —— 往组件属性写 `materialThemeId`，再给预览 iframe 推一条消息；
+ * 不动相机那个 revision 序列。
+ */
+function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): void {
+  const select = document.getElementById('floorplan-auto-diagram-material-theme') as HTMLSelectElement | null
+  if (!select || select.dataset.bound === '1') return
+  select.dataset.bound = '1'
+  let optionsReady = false
+
+  const syncValue = () => {
+    const component = deps.removedComponent()
+    const themeId = component?.type === 'floorplan-auto-diagram' ? component.properties?.materialThemeId : null
+    select.value = typeof themeId === 'string' ? themeId : ''
+  }
+
+  const populate = async () => {
+    if (optionsReady) return
+    optionsReady = true
+    try {
+      const { listMaterialThemes } = await import('../authoring/materials/material-theme-source')
+      const themes = await listMaterialThemes()
+      for (const theme of themes) {
+        const option = document.createElement('option')
+        option.value = theme.id
+        option.textContent = `${theme.name}（r${theme.revision}）`
+        select.append(option)
+      }
+    } catch {
+      // 主题库不可用（未登录/离线）：只保留「跟随场景风格」。
+    }
+    syncValue()
+  }
+
+  // 打开下拉前再同步一次：选中项随组件切换而变化，而这段代码不在渲染链路里。
+  select.addEventListener('pointerdown', () => void populate())
+  select.addEventListener('keydown', () => void populate())
+  void populate()
+
+  select.addEventListener('change', () => {
+    const componentId = deps.selectedComponentId
+    const component = deps.removedComponent()
+    if (!componentId || component?.type !== 'floorplan-auto-diagram') return
+    const themeId = select.value || null
+    deps.mutateDocument((draftDocument: any) => {
+      const draftComponent = findComponent2(draftDocument, componentId)?.component
+      if (draftComponent?.type !== 'floorplan-auto-diagram') return
+      draftComponent.properties = { ...(draftComponent.properties || {}), materialThemeId: themeId }
     })
+    const frame = document.querySelector<HTMLIFrameElement>(
+      '.hb-component[data-component-id="' + CSS.escape(componentId) + '"] .hb-floorplan-auto-diagram-preview',
+    )
+    frame?.contentWindow?.postMessage(
+      {
+        type: 'homeos-floorplan-auto-diagram-appearance',
+        componentId,
+        command: 'apply',
+        materialThemeId: themeId,
+      },
+      window.location.origin,
+    )
+  })
 }
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：宿主按 getter 传入，模块**惰性读取** ——

@@ -24,6 +24,8 @@ from .router_registry import register_studio3d_routers
 from ..api.assets import AssetCatalog
 from ..domains.ha.integration.service import HAConnectorService as StudioHAConnectorService
 from ..domains.logs.global_log import GlobalLogStore
+from ..domains.studio3d.material_themes import MaterialThemeStore
+from ..domains.studio3d.materials import MaterialStore
 from ..domains.studio3d.models import ModelLibrary
 from ..platform.core.http.display_images import DisplayImageCache
 from ..platform.security.login_limiter import LoginAttemptLimiter
@@ -55,6 +57,8 @@ async def install(
     for directory in (
         settings.data_dir,
         settings.user_assets_dir,
+        settings.user_assets_dir / "materials",
+        settings.user_assets_dir / "material-themes",
         settings.studio3d_dir,
         settings.studio3d_exports_dir,
         settings.effect_variants_dir,
@@ -73,8 +77,26 @@ async def install(
         settings.effect_variants_dir,
         settings.fonts_dir,
     )
-    # 装饰模型库（「自定义」）：目录 + JSON 索引 + 一把写锁。
-    # 启动自愈：清临时文件、摘掉「索引有但文件丢了」的条目、补登记「文件有但索引没记」的。
+    # 材质纹理库 + 材质主题库：文件型存储（目录 + 一把写锁），不进数据库。
+    # 内置材质直接读前端产物里的 `catalog.json`，所以 store 需要 frontend_dir。
+    app.state.material_store = MaterialStore(settings.user_assets_dir / "materials", settings.frontend_dir)
+    app.state.material_themes = MaterialThemeStore(
+        settings.user_assets_dir / "material-themes", app.state.material_store
+    )
+    for label, recover in (
+        ("材质库", app.state.material_store.recover),
+        ("材质主题", app.state.material_themes.recover),
+    ):
+        stats = await asyncio.to_thread(recover)
+        if any(stats.values()):
+            app.state.global_log.append(
+                "warning",
+                "3D户型图编辑器",
+                "配置",
+                f"{label}已自愈：清理临时 {stats.get('temporary', 0)} 个，"
+                f"丢弃异常 {stats.get('incomplete', 0) + stats.get('invalid', 0)} 个。",
+            )
+    # 装饰模型库（「自定义」）：目录 + JSON 索引 + 一把写锁。    # 启动自愈：清临时文件、摘掉「索引有但文件丢了」的条目、补登记「文件有但索引没记」的。
     app.state.studio_models = ModelLibrary(settings.studio3d_models_dir)
     # 目录扫描 + JSON 索引对账是**同步**文件 IO：模型多时（数百个 GLB）要几十到几百毫秒。
     # 这是启动路径上的事件循环，直接跑会把所有并发请求（含 /health）一起卡住。

@@ -14,6 +14,7 @@ from __future__ import annotations
 # appearance
 # ======================================================================
 import json
+import re
 from typing import Any
 
 from fastapi import HTTPException
@@ -70,7 +71,9 @@ REGION_SHAPES = ('circle', 'square', 'ellipse', 'strip')
 #: 背景与场景风格枚举。
 LAYOUT_MODES = ('fill', 'free')
 BACKGROUND_THEMES = ('dots', 'grid', 'contours', 'warm-dusk', 'warm-sunlight')
-SCENE_STYLES = ('default', 'warm-wood')
+SCENE_STYLES = ('default', 'warm-wood', 'natural-wood')
+#: 材质主题 id（`mtheme:<32 hex>`）；与 `panel.schema.MATERIAL_THEME_ID` 同口径。
+MATERIAL_THEME_ID = re.compile(r'mtheme:[0-9a-f]{32}')
 
 
 def validate_appearance_sections(ctx: ValidationContext, properties: dict) -> None:
@@ -339,6 +342,12 @@ def _validate_background(ctx: ValidationContext, properties: dict) -> None:
     scene_style = properties.get('sceneStyle', 'default')
     if not isinstance(scene_style, str) or scene_style not in SCENE_STYLES:
         ctx.fail()
+    # 材质主题：可选引用，格式固定 `mtheme:<32 hex>`（主题本体另存，不随组件属性下发）。
+    material_theme_id = properties.get('materialThemeId')
+    if material_theme_id is not None and (
+        not isinstance(material_theme_id, str) or not MATERIAL_THEME_ID.fullmatch(material_theme_id)
+    ):
+        raise HTTPException(status_code=422, detail='材质主题无效')
     if properties.get('wallOpacity') is not None and not ctx.number(properties['wallOpacity'], 0, 1):
         ctx.fail()
     if not isinstance(properties.get('backgroundMotion', True), bool):
@@ -431,6 +440,8 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
         'viewGesturesEnabled',
         # 取暖壁挂炉面板样式：温控卡 / 空调卡。
         'heatingPanelStyle',
+        # 材质主题引用（0.9.2）：主题本体另存，这里只允许一个 `mtheme:` id。
+        'materialThemeId',
         'navigationDefaults'}:
         ctx.fail()
     # 天气实体绑定：空表示不绑定（现场天气仍可用），只接受 weather.* 实体。
@@ -575,6 +586,9 @@ VACUUM_FIELDS = frozenset(
         'extraDevices',
         'relatedEntityIds',
         'backgroundOpacity',
+        # 扫地机厂商适配（0.9.2）：地图跟随 / 石头位置轮询。
+        'vacuumPlatform',
+        'roborockPolling',
     }
 )
 VACUUM_ENTITY = re.compile(r'vacuum\.[a-z0-9_]+')
@@ -590,6 +604,8 @@ VACUUM_MAP_FIELDS = frozenset(
         'entityId',
         'rotation',
         'sourceMapId',
+        # `traceOnly`：用厂商轨迹替代地图底图（0.9.2），不是叠加开关。
+        'traceOnly',
     }
 )
 VACUUM_MAP_ENTITY = re.compile(r'(?:camera|image)\.[a-z0-9_]+')
@@ -794,6 +810,11 @@ def _validate_vacuum(ctx: ValidationContext, vacuum: Any) -> None:
     validate_layout_widget(ctx, vacuum, VACUUM_RULES)
     # 跟随相机独立于 focusCamera。
     ctx.validate_camera(vacuum.get('followCamera'))
+    # 厂商适配（0.9.2）：平台枚举 + 石头轮询开关。
+    if 'vacuumPlatform' in vacuum and vacuum.get('vacuumPlatform') not in ('dreame', 'ecovacs', 'roborock'):
+        ctx.fail()
+    if 'roborockPolling' in vacuum and not isinstance(vacuum.get('roborockPolling'), bool):
+        ctx.fail()
     _validate_vacuum_map(ctx, vacuum.get('map', {}))
     _validate_vacuum_shortcuts(ctx, vacuum.get('shortcuts', []))
     related_entity_ids = vacuum.get('relatedEntityIds', [])
@@ -822,6 +843,8 @@ def _validate_vacuum_map(ctx: ValidationContext, mapping: Any) -> None:
     if not ctx.numbers_within(mapping, VACUUM_MAP_BOUNDS):
         ctx.fail()
     if 'visible' in mapping and not isinstance(mapping['visible'], bool):
+        ctx.fail()
+    if 'traceOnly' in mapping and not isinstance(mapping['traceOnly'], bool):
         ctx.fail()
 
 

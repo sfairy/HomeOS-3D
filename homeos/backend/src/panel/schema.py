@@ -216,7 +216,31 @@ class PanelComponent(ExtensibleModel):
     def validate_id(self) -> PanelComponent:
         if not IDENTIFIER.fullmatch(self.id):
             raise ValueError(f"无效组件 ID：{self.id}")
+        validate_component_properties(self)
         return self
+
+
+#: 材质主题 id（与 `domains.studio3d.material_themes.THEME_ID` 同口径）。
+MATERIAL_THEME_ID = re.compile(r"^mtheme:[0-9a-f]{32}$")
+
+
+def validate_component_properties(component: PanelComponent) -> None:
+    """组件属性的**形状**校验。
+
+    只校验少数「后端一定知道语义」的字段，其余保持自由 dict：组件属性由前端模板定义，
+    后端硬编码全部 schema 会让模板演进必须同时发后端版本。目前只管两处：
+
+    - ``materialThemeId``（3D / 户型图导图共用）：必须是合法 `mtheme:` 或 `null`；
+    - ``time`` 组件的 ``calendarEnabled``：必须是布尔。
+    """
+    properties = component.properties or {}
+    theme_id = properties.get("materialThemeId")
+    if theme_id is not None and (not isinstance(theme_id, str) or not MATERIAL_THEME_ID.match(theme_id)):
+        raise ValueError(f"无效材质主题 ID：{theme_id}")
+    if component.type == "time":
+        calendar_enabled = properties.get("calendarEnabled")
+        if calendar_enabled is not None and not isinstance(calendar_enabled, bool):
+            raise ValueError("时间组件的 calendarEnabled 必须是布尔值")
 
 
 class PanelPage(ExtensibleModel):

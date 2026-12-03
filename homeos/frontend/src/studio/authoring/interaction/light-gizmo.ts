@@ -1,5 +1,5 @@
 import { type Ray, type Vec3 } from './gesture'
-
+import { supportsItemThreeRotation } from '../items/item-pose'
 /**
  * 灯带的三轴方向操作（`studio-editor-light-gizmo.js` 的几何部分）。
  *
@@ -13,12 +13,13 @@ import { type Ray, type Vec3 } from './gesture'
  * 顺序必须与 `strip-light-spec.ts` 的渲染顺序一致，否则工具条上的「正角度」会与实际方向相反。
  */
 
-export type LightAxis = 'rotation' | 'verticalRotation' | 'stripRollRotation'
+export type LightAxis = 'rotation' | 'verticalRotation' | 'stripRollRotation' | 'rollRotation'
 
 export const LIGHT_AXIS_LABELS: Record<LightAxis, string> = {
   rotation: '平面方向',
   verticalRotation: '安装倾斜',
   stripRollRotation: '出光方向',
+  rollRotation: '滚转',
 }
 
 /** 灯带位姿字段（只读需要的）。 */
@@ -27,6 +28,7 @@ export interface LightPoseLike {
   rotation?: unknown
   verticalRotation?: unknown
   stripRollRotation?: unknown
+  rollRotation?: unknown
   stripMount?: unknown
   elevation?: unknown
   x?: unknown
@@ -42,6 +44,8 @@ export type LightFrame = {
   upAxis: Vec3
   /** 安装倾斜环的旋转轴。 */
   tiltAxis: Vec3
+  /** 滚转环的旋转轴（三轴旋转物件的「前后俯仰」）。 */
+  rollAxis: Vec3
 }
 
 function finite(value: unknown, fallback = 0): number {
@@ -111,15 +115,24 @@ export function axisRayParameter(ray: Ray, point: Vec3, axis: Vec3): number | nu
 
 const LONG_AXIS_LOCAL: Vec3 = { x: 1, y: 0, z: 0 }
 
-/** 灯带的三个基向量（上游 `lightFrame` 的等价实现）。 */
+/** 灯带 / 灯具 / 三轴物件共享的基向量（上游 `lightFrame` 的等价实现）。 */
 export function lightFrame(pose: LightPoseLike): LightFrame {
   const isStrip = pose.type === 'striplight'
+  // 三轴物件（家具 / 上传模型 / 庭院模型）：`verticalRotation` 绕自身 **Z**（左右倾斜）、
+  // `rollRotation` 绕自身 **X**（前后俯仰），与 `item-pose.ts` 的合成顺序一致。
+  const isThreeAxis = !isStrip && supportsItemThreeRotation(pose as { type?: string })
   const yawRadians = (-finite(pose.rotation) * Math.PI) / 180
   const tiltRadians = (finite(pose.verticalRotation) * Math.PI) / 180
-  const rollRadians = isStrip ? (finite(pose.stripRollRotation) * Math.PI) / 180 : 0
-  // 倾斜轴：灯带绕自身 Z（截面轴）倾，其它灯具绕自身 X。
-  const tiltAxisLocal: Vec3 = isStrip ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 }
+  const rollRadians = isStrip
+    ? (finite(pose.stripRollRotation) * Math.PI) / 180
+    : isThreeAxis
+      ? (finite(pose.rollRotation) * Math.PI) / 180
+      : 0
+  // 倾斜轴：灯带与三轴物件绕自身 Z（截面轴）倾，普通灯具绕自身 X。
+  const tiltAxisLocal: Vec3 = isStrip || isThreeAxis ? { x: 0, y: 0, z: 1 } : { x: 1, y: 0, z: 0 }
   const tiltAxis = rotateAroundAxis(tiltAxisLocal, WORLD_UP, yawRadians)
+  // 滚转轴：灯带 / 三轴物件都用自身 X；普通灯具没有这个自由度（返回倾斜轴占位）。
+  const rollAxis = rotateAroundAxis(LONG_AXIS_LOCAL, WORLD_UP, yawRadians)
   const install = (vector: Vec3): Vec3 =>
     rotateAroundAxis(rotateAroundAxis(vector, tiltAxisLocal, tiltRadians), WORLD_UP, yawRadians)
   const emit = (vector: Vec3): Vec3 => install(rotateAroundAxis(vector, LONG_AXIS_LOCAL, rollRadians))
@@ -128,17 +141,28 @@ export function lightFrame(pose: LightPoseLike): LightFrame {
     normalAxis: emit(WORLD_UP),
     upAxis: install(WORLD_UP),
     tiltAxis,
+    rollAxis,
   }
 }
 
-/** 三根旋转轴（世界空间）：平面方向 = 世界竖轴；倾斜 = 安装倾斜轴；出光 = 长度轴。 */
+/** 三根旋转轴（世界空间）：平面方向 = 世界竖轴；倾斜 = 安装倾斜轴；滚转 = 自身 X。 */
 export function lightRingAxes(pose: LightPoseLike): Array<{ field: LightAxis; axis: Vec3 }> {
   const frame = lightFrame(pose)
   const axes: Array<{ field: LightAxis; axis: Vec3 }> = [{ field: 'rotation', axis: WORLD_UP }]
-  // 只有灯带才有「安装倾斜 / 出光方向」两个自由度（上游同）。
+  // 灯带：安装倾斜 + 出光方向（长轴）。
   if (pose.type === 'striplight') {
     axes.push({ field: 'verticalRotation', axis: frame.tiltAxis })
     axes.push({ field: 'stripRollRotation', axis: frame.longAxis })
+    return axes
+  }
+  // 三轴旋转（0.9.2）：普通家具 / 上传模型 / 独立庭院模型给两个额外环。
+  // 用自身坐标系的两根轴（Z 左右倾斜、X 前后俯仰），与 `item-pose.ts` 的合成顺序一致；
+  // 灯类与安防模型不在合格集合里，走各自的分支。
+  if (supportsItemThreeRotation(pose as { type?: string })) {
+    axes.push({ field: 'verticalRotation', axis: frame.tiltAxis })
+    // 滚转用**独立的 rollAxis**（自身 X）：`longAxis` 已经叠了滚转，拿它当旋转轴会让
+    // 「俯仰环」自己绕着自己转，拖起来像原地打转。
+    axes.push({ field: 'rollRotation', axis: frame.rollAxis })
   }
   return axes
 }
@@ -277,6 +301,7 @@ export const LIGHT_AXIS_COLORS: Record<LightAxis, string> = {
   rotation: '#73c9ef',
   verticalRotation: '#7cd3aa',
   stripRollRotation: '#f19786',
+  rollRotation: '#e0b06a',
 }
 
 const MOVE_AXIS_COLORS: Record<string, string> = { X: '#f19786', Y: '#ffd097', Z: '#7cd3aa' }

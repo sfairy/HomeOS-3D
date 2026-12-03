@@ -15,6 +15,7 @@ import {
   normalizePillarShape as normalizePillarShape2,
 } from './item-posture'
 import { setWallGradientHeight as setWallGradientHeight2 } from '../materials/wall'
+import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 
 /**
  * 物品模型分派族：bath。
@@ -3706,6 +3707,29 @@ export function buildStorageUpper(scope: ItemModelScope): boolean {
       )
       shelfDiagonalBrace.rotation.z = shelfBraceSign * Math.atan2(shelfClearWidth, shelfTotalHeight)
     }
+    return true
+  } else if (modelItem.type === 'beam') {
+    // 横梁：与柱子同一套墙体材质（配墙），但只是闭合盒子 —— 不做截面/交并。
+    // `elevation` 由 item 组的位置负责，这里只把盒子抬到自身半高。
+    const beamWallOpacity = yt4.wallOpacity,
+      beamSide = createWallSideMaterial(yt4.wall, beamWallOpacity, { depthWrite: false, depthFunc: ns2.LessDepth }),
+      beamCap = createWallTopMaterial(yt4.wall, beamWallOpacity, { topColor: yt4.wallTop ?? yt4.wall }),
+      beamMesh = new ns2.Mesh(new ns2.BoxGeometry(width6, height6, depth), [
+        beamSide,
+        beamSide,
+        beamCap,
+        beamSide,
+        beamSide,
+        beamSide,
+      ])
+    ;(beamMesh.position.y = height6 * 0.5),
+      (beamMesh.castShadow = true),
+      (beamMesh.receiveShadow = true),
+      (beamMesh.renderOrder = 4),
+      (beamMesh.userData.reflectionRole = 'wall'),
+      beamMesh.layers.set(lampsLayerIndex),
+      tagMaterialThemeSlot(beamSide, 'wall'),
+      itemModelNode.add(beamMesh)
     return true
   } else if (modelItem.type === 'pillar') {
     /**

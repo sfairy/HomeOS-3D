@@ -1,4 +1,6 @@
 import { normalizeSceneStyle as normalizeSceneStyle2 } from '@/studio/shared/scene-styles'
+import { fetchMaterialTheme } from '../materials/material-theme-source'
+import { AUTO_DIAGRAM_APPEARANCE_MESSAGE } from '../plan/auto-diagram-state'
 import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/camera-constraints'
 import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightingTarget } from '../lights/lighting'
 
@@ -57,6 +59,13 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
   window.addEventListener('message', (cameraBridgeEvent) => {
     if (!isAutoDiagramEmbed || cameraBridgeEvent.origin !== window.location.origin) return
     const cameraBridgeData = cameraBridgeEvent.data
+    if (cameraBridgeData?.type === AUTO_DIAGRAM_APPEARANCE_MESSAGE) {
+      if (cameraBridgeData.componentId !== autoDiagramComponentId) return
+      if (cameraBridgeEvent.source !== window.parent) return
+      // 外观（材质主题）：只换观感，不动视角，所以不进相机那个 revision 序列。
+      void applyAutoDiagramAppearanceMessage(deps as unknown as AutoDiagramAppearanceDeps, cameraBridgeData)
+      return
+    }
     if (cameraBridgeData?.type !== 'homeos-floorplan-auto-diagram-camera') return
     if (cameraBridgeData.componentId !== autoDiagramComponentId) return
     if (cameraBridgeEvent.source !== window.parent) return
@@ -132,8 +141,31 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
   })
 }
 
-/** 桥接依赖里 `saveEmbeddedLighting` 实际用到的字段（其余键由调用方保留）。 */
-interface EmbeddedLightingBridge {
+/**
+ * 外观消息落地：把材质主题应用到预览场景。
+ *
+ * 主题是**独立持久化**的，这里现取一次（不缓存）：切主题的频率极低，
+ * 而缓存会让「主题在另一个标签页被改」在预览里看不到。
+ */
+interface AutoDiagramAppearanceDeps {
+  applyEditorMaterialTheme: (runtime: unknown, theme: unknown) => void
+  applyMaterialThemeRuntime: unknown
+}
+
+async function applyAutoDiagramAppearanceMessage(
+  deps: AutoDiagramAppearanceDeps,
+  message: Record<string, unknown>,
+): Promise<void> {
+  const themeId = typeof message.materialThemeId === 'string' ? message.materialThemeId : ''
+  try {
+    const theme = themeId ? await fetchMaterialTheme(themeId) : null
+    deps.applyEditorMaterialTheme(deps.applyMaterialThemeRuntime, theme)
+  } catch {
+    // 主题拉不到（网络 / 已删除）：保持当前观感，不打断预览。
+  }
+}
+
+/** 桥接依赖里 `saveEmbeddedLighting` 实际用到的字段（其余键由调用方保留）。 */ interface EmbeddedLightingBridge {
   appCtx: {
     sceneStyle?: unknown
     studioProject?: EmbeddedBaseLightingTarget['project']

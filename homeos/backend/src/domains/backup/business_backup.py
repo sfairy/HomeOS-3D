@@ -998,6 +998,37 @@ def _require_plain_data_dir(settings: Any) -> None:
         raise BackupError("当前业务数据目录含符号链接，无法安全恢复。")
 
 
+def _validate_restored_business_data(settings: Any) -> None:
+    """恢复后的**嵌套业务根**校验（材质库 / 材质主题）。
+
+    为什么需要单独一步：恢复按 ``data_dir`` 的**顶层条目**整块替换，``assets/`` 是
+    一个条目，于是 ``assets/materials`` 与 ``assets/material-themes`` 这两个嵌套根
+    没有自己的回滚点，也没有任何校验 —— 旧包里可能带着 `.upload-*` 临时目录、
+    半个 ``texture.webp``、或引用了已不存在贴图的主题。
+
+    这里做三件事（都只删「明显不可用」的东西，不删用户数据）：
+    1. 清临时目录/文件（``.upload-*`` / ``.theme-*.tmp``）；
+    2. 丢掉缺 ``texture.webp`` 的材质目录；
+    3. 丢掉无法解析的主题文件（缺贴图的主题保留，降级为「该槽回落到基底」）。
+    """
+    user_assets = Path(getattr(settings, "user_assets_dir", None) or "")
+    if not str(user_assets):
+        return
+    from ..studio3d.material_themes import validate_restored_themes
+    from ..studio3d.materials import MaterialStore, validate_restored_materials
+
+    frontend_dir = Path(getattr(settings, "frontend_dir", None) or "")
+    removed_materials = validate_restored_materials(user_assets / "materials")
+    store = MaterialStore(user_assets / "materials", frontend_dir)
+    removed_themes = validate_restored_themes(user_assets / "material-themes", store)
+    if removed_materials or removed_themes:
+        logger.warning(
+            "恢复后清理了不可用的材质数据：材质 %d 项、主题 %d 项",
+            len(removed_materials),
+            len(removed_themes),
+        )
+
+
 def restore_business(
     settings: Any,
     directory: Path,
@@ -1061,6 +1092,10 @@ def restore_business(
 
         # 4) 日志库不在备份里：还原后清空，由 prepare_schema 重建（见 reset_log_database）。
         reset_log_database(settings)
+
+        # 4.5) 业务数据里的嵌套根（材质库 / 材质主题）校验：清掉半成品目录、
+        # 丢掉不可解析的主题，避免 ``prepare_schema`` 之前就带着坏数据启动。
+        _validate_restored_business_data(settings)
 
         # 5) 补齐缺失的表并校验结构与完整性。
         # metadata 来自组合根（src/schema_assembly.py）：platform 是叶子层，不持有模型清单。

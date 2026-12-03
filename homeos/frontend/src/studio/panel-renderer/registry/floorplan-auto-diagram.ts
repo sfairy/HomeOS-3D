@@ -48,6 +48,10 @@ export function registerFloorplanAutoDiagramComponent(registerComponent: (type: 
           })
         diagramProperties.floorSelection &&
           previewSearchParams.set('floor-selection', String(diagramProperties.floorSelection)),
+          // 材质主题：首屏就带上，子窗口启动时直接选中，不必等一条 postMessage。
+          diagramProperties.materialThemeId &&
+            /^mtheme:[0-9a-f]{32}$/.test(String(diagramProperties.materialThemeId)) &&
+            previewSearchParams.set('material-theme', String(diagramProperties.materialThemeId)),
           (previewFrameElement.src = '/3d-studio?' + previewSearchParams),
           previewFrameElement.setAttribute('allow', 'fullscreen'),
           diagramContainerElement.append(previewFrameElement)

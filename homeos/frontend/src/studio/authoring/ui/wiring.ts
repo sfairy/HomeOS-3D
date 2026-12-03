@@ -1,6 +1,7 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { armEditor3D, disposeEditor3D, exactHeightBoundsOf, refreshEditor3D } from './editor-3d'
 import { bindPreviewStyleSelect } from './preview-style'
+import { openEditorMaterialThemeStudio, restoreEditorMaterialTheme } from '../materials/material-theme-binding'
 import { bindWorkspaceView } from './workspace'
 import { installPreviewCameraPanel } from './preview-panels'
 import { installLightingRow } from './lighting'
@@ -77,6 +78,7 @@ export interface StudioChromeBindings {
 export function bindStudioChrome(runtime: StudioAppRuntime): StudioChromeBindings {
   armEditor3D(runtime)
   bindPreviewStyleSelect(runtime)
+  bindMaterialThemeStudio(runtime)
   // 相机设置折叠面板（点击 / Esc / aria-expanded 三处同步都在模块内）。
   installPreviewCameraPanel()
   // 标准光影 / 轻量柔光切换（换渲染管线 + 重建灯光层，见 lighting-row-install）。
@@ -90,8 +92,24 @@ export function bindStudioChrome(runtime: StudioAppRuntime): StudioChromeBinding
   }
 }
 
-/* 工具面板选项（门/窗/栏杆/家具/电器/庭院/灯光/楼梯…）与「轻量变更」入口。
+/**
+ * 「DIY 材质主题」入口：工具栏按钮 + 打开工作台。
  *
+ * 选择器每次 boot 重新渲染，所以每次重新绑定；`dataset` 上打标记避免重复挂监听。
+ */
+export function bindMaterialThemeStudio(runtime: StudioAppRuntime): void {
+  const button = globalThis.document.getElementById('open-material-theme-studio')
+  if (!button || button.dataset.bound === '1') return
+  button.dataset.bound = '1'
+  button.addEventListener('click', () => {
+    if (runtime.isEmbeddedStage) return
+    openEditorMaterialThemeStudio(runtime)
+  })
+  // 首屏恢复：文档优先，其次本机偏好。异步且失败静默，不阻塞编辑。
+  void restoreEditorMaterialTheme(runtime)
+}
+
+/* 工具面板选项（门/窗/栏杆/家具/电器/庭院/灯光/楼梯…）与「轻量变更」入口。 *
  * 从 `studio-app/boot.ts` 整块搬出：读 `appCtx` 与 DOM 句柄，写 `appCtx.*` / 文档，
  * 不回写闭包里的可变绑定。
  */

@@ -55,6 +55,12 @@ from ...domains.ha.integration.service_call import (
 from ...domains.studio3d.projects.schema import ProjectDraft
 from ...platform.core.db.models import HAEntity
 from ...platform.core.http.asset_paths import UPLOAD_CONTENT_TYPES, user_asset_file
+from ...platform.core.http.frontend_resources import (
+    MODIFIED_FRONTEND,
+    FrontendIntegrityError,
+    frontend_integrity_for,
+    verify_frontend_asset,
+)
 from ...platform.core.http.frontend_static import strip_auth_scene_assets
 from ...platform.core.runtime.atomic_write import restrict_private_file
 from ...platform.http_cache import request_etag_matches
@@ -1431,13 +1437,24 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
         delivery.versioned_runtime_url(settings, 'core/stage.css'),
         delivery.versioned_runtime_url(settings, 'core/stage.js'),
     )
+    # 完整性：先校验舞台产物没有被替换（半更新/被改），再决定是否带 `integrity=` 下发。
+    # 清单缺失（开发态）时两步都是 no-op，行为与 0.9.1 一致。
+    try:
+        verify_frontend_asset(settings.frontend_dir, 'modules/runtime/core/stage.js')
+        verify_frontend_asset(settings.frontend_dir, 'modules/runtime/core/stage.css')
+    except FrontendIntegrityError as exc:
+        raise HTTPException(503, detail=f'{MODIFIED_FRONTEND}：前端产物校验失败，请重新构建或重新部署。') from exc
+    stage_style_integrity = frontend_integrity_for(settings.frontend_dir, 'modules/runtime/core/stage.css')
+    stage_script_integrity = frontend_integrity_for(settings.frontend_dir, 'modules/runtime/core/stage.js')
+    style_integrity_attr = f' integrity="{stage_style_integrity}"' if stage_style_integrity else ''
+    script_integrity_attr = f' integrity="{stage_script_integrity}"' if stage_script_integrity else ''
     # stage.css 头部 ``@import`` 主应用的 controls.css（另一条构建，不能展开）：同 URL 预加载，
     # 与 stage.css 并行下载，而不是等 stage.css 解析完再串行发起。
     html = html.replace(
         '</head>',
         f'<link rel="preload" as="style" href="{delivery.STAGE_CONTROLS_CSS}">'
-        f'<link rel="stylesheet" href="{visible_stage_urls[0]}">'
-        f'<link rel="modulepreload" href="{visible_stage_urls[1]}">'
+        f'<link rel="stylesheet" href="{visible_stage_urls[0]}"{style_integrity_attr}>'
+        f'<link rel="modulepreload" href="{visible_stage_urls[1]}"{script_integrity_attr}>'
         '</head>',
     )
     html = html.replace(

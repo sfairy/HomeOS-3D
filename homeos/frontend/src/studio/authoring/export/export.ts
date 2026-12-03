@@ -28,6 +28,7 @@ import {
   normalizeExportPreset as normalizeExportPreset2,
 } from './presets'
 import { syncControlValue as syncControlValue2 } from '../ui/controls'
+import { materialThemeController } from '../materials/material-theme'
 import { syncStudioSelect as syncStudioSelect2 } from '../ui/widgets'
 import { finite as finite2, normalizeLabelText as normalizeLabelText2 } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
@@ -996,7 +997,29 @@ export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName 
     },
     folderName: runtime.exportFolderNameInput.value,
     selectedFiles: [...runtime.collectSelectedExportFiles()],
+    // 材质主题随档位保存：同一档位重导出必须用同一套观感（0.9.2）。
+    materialThemeId: materialThemeController().current()?.id ?? null,
   })
+}
+
+/**
+ * 把导出档位里的材质主题恢复到场景。
+ *
+ * 主题是独立持久化的，这里现取一次；失败静默 —— 档位里的主题被删掉时，
+ * 场景保持当前观感比报错更合理（导出本身不受影响）。
+ */
+async function applyExportPresetMaterialTheme(runtime: StudioAppRuntime, themeId: unknown): Promise<void> {
+  if (typeof themeId !== 'string' || !/^mtheme:[0-9a-f]{32}$/.test(themeId)) return
+  try {
+    const [{ fetchMaterialTheme }, { applyEditorMaterialTheme }] = await Promise.all([
+      import('../materials/material-theme-source'),
+      import('../materials/material-theme-binding'),
+    ])
+    const theme = await fetchMaterialTheme(themeId)
+    if (theme) applyEditorMaterialTheme(runtime, theme)
+  } catch {
+    // 主题不可用：保持当前观感。
+  }
 }
 
 export function importCameraPreset(runtime: StudioAppRuntime, cameraPresetSpec: any) {
@@ -1071,6 +1094,9 @@ export function applyExportPreset(
   }
   return (
     runtime.importCameraPreset(appliedPreset.camera),
+    // 主题随档位恢复：不 await，避免把导出面板的切换卡在网络上；
+    // 拉不到时保持当前观感（不影响导出本身）。
+    void applyExportPresetMaterialTheme(runtime, appliedPreset.materialThemeId),
     runtime.refreshCanvasSizeUi(),
     runtime.refreshFloorControls(),
     applyOptions.silent ||
