@@ -105,13 +105,37 @@ export type CarPresenceOptions = {
   setRenderObjects?: (renderObjects: unknown[]) => void
   /** 车长（米）。上游从摆放物品的 depth 取，这里让调用方注入。 */
   vehicleLength?: (binding: CarPresenceBinding) => number | null | undefined
+  /** 接触阴影需要重烘焙（车影修复：移动中/离场后不能保留旧影子）。 */
+  onShadowChange?: () => void
   now?: () => number
+}
+
+/**
+ * 车影与接触阴影的开关（上游 0.9.4 `disableContactShadow`）。
+ *
+ * 车在移动中或已驶离时，脚底那圈烘焙影子不能停留在原车位：
+ * - 移动中：影子会拖在车后，观感像「车在冰上滑」；
+ * - 驶离后：车没了、影子还在，就是发布说明里的「车影留在原车位」。
+ * 接触阴影控制器按祖先上的 `disableContactShadow` 过滤 caster，这里只负责打标记。
+ */
+export function disableContactShadow(model: any, disabled: boolean): boolean {
+  if (!model?.userData) return false
+  const nextDisabled = disabled === true
+  if (model.userData.disableContactShadow === nextDisabled) return false
+  model.userData.disableContactShadow = nextDisabled
+  return true
+}
+
+/** 该对象是否属于「正在移动的车辆」（阴影控制器可据此跳过一次重烘焙）。 */
+export function vehiclePresenceMoving(model: any): boolean {
+  return model?.userData?.vehiclePresenceMoving === true
 }
 
 export function createCarPresence({
   requestFrame: requestFrame = () => {},
   setRenderObjects: setRenderObjects = () => {},
   vehicleLength: vehicleLengthOf = () => null,
+  onShadowChange: onShadowChange = () => {},
   now: now = () => performance.now(),
 }: CarPresenceOptions = {}) {
   let entries = new Map<string, CarPresenceEntry>(),
@@ -186,7 +210,13 @@ export function createCarPresence({
     }
     // 驶离到位即隐藏：车不留在远处。回来途中（amount < 1）已经可见。
     const visible = amount < 1
-    if (model.visible === visible && model.position.equals(targetPosition) && pose.moving === isMoving) return false
+    // 移动中与已驶离都要把接触阴影标记为禁用，否则车影会拖在车后 / 留在原车位。
+    const shadowFlagChanged = disableContactShadow(model, isMoving || !visible)
+    const movingFlagChanged = model.userData.vehiclePresenceMoving !== isMoving
+    movingFlagChanged && (model.userData.vehiclePresenceMoving = isMoving)
+    shadowFlagChanged && onShadowChange()
+    if (model.visible === visible && model.position.equals(targetPosition) && pose.moving === isMoving)
+      return shadowFlagChanged || movingFlagChanged
     return (
       model.position.copy(targetPosition),
       (model.visible = visible),

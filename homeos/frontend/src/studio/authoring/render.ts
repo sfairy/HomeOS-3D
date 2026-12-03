@@ -3739,6 +3739,15 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     setDynamicRenderObjects(renderObjectKey: any, renderObjects: any[] = []) {
       effectCache?.setDynamicObjects(renderObjectKey, renderObjects) && renderStudioFrame()
     },
+    /**
+     * 车辆停稳 / 驶离后重烘焙一次接触阴影（上游 0.9.4 `refreshPose`）。
+     *
+     * 只重算影子，不动布局缓存：车影只影响它所在楼层的接收面，
+     * 整份布局重建会让切层时多一次全量烘焙。
+     */
+    refreshContactShadow(floorIds: any = null) {
+      appCtx.contactShadowController?.refreshPose?.(floorIds)
+    },
     requestDynamicRender() {
       isEmbeddedStage
         ? (appCtx.compiledShaderCache?.clear(),
@@ -4569,6 +4578,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         const size4 = floorBoundsBox.getSize(new ns2.Vector3())
         unionBounds = Math.max(20, size4.x, size4.z) * 1.5
       }
+      // 切层预准备（上游 `prepareFloorTravel`）：目标层模型先插队，
+      // 过渡动画期间不再一层层「长出来」；目标是全楼层时按全部楼层排序。
+      ;(appCtx as any).prioritizeFloorModels?.(transitionFloorId === 'all' ? sortedFloorIds : [transitionFloorId])
       const normalize4 = isSingleFloorTransition
           ? new ns2.Vector3(0, 1, 0).applyQuaternion(appCtx.threeCamera.quaternion).normalize()
           : null,

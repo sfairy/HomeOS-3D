@@ -3,6 +3,8 @@ type AccessMonitorState = {
   allowed: boolean
   status: string
   message: string
+  /** 失败短码（`3D-A01` / `3D-A02` / `3D-A03`），供屏上提示与客服复述。 */
+  code?: string
   deadline?: number
 }
 export function createAccessMonitor({
@@ -67,11 +69,13 @@ export function createAccessMonitor({
             ? {
                 allowed: false,
                 status: 'denied',
+                code: '3D-A02',
                 message: '3D 交互授权不可用，请在授权信息中查看。',
               }
             : {
                 allowed: false,
                 status: 'unavailable',
+                code: grantError?.status === 401 ? '3D-A01' : '3D-A03',
                 message: grantError?.status === 401 ? '登录状态已失效，请重新登录。' : '连接暂时中断，正在重新验证…',
               },
         ),
@@ -100,6 +104,10 @@ export function createAccessMonitor({
     },
     resume() {
       ;(isSuspended = false), clearTimers(), publishState(checkingState()), refreshGrant()
+    },
+    /** 手动重试（权威校验失败后的「重试」按钮与短码 `3D-A03` 的自动重试用）。 */
+    retry() {
+      clearTimers(), publishState(checkingState()), refreshGrant()
     },
   }
 }

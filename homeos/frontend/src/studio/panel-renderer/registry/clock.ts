@@ -54,18 +54,25 @@ export function register(registerComponent: (type: any, def: any) => void) {
           })
           handle.dialog.showModal()
         }
+        timeComponentElement.classList.add('hb-calendar-trigger')
+        // 指针点开：打开后立刻 blur 触发元素，避免关闭日历时屏上留一圈焦点框；
+        // 键盘打开（Enter/Space）不 blur，焦点提示照常保留。
+        const onTriggerClick = (event: MouseEvent) => {
+          openCalendar()
+          event.detail > 0 && (event.currentTarget as HTMLElement | null)?.blur?.()
+        }
         const onKeydown = (event: KeyboardEvent) => {
           if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault()
             openCalendar()
           }
         }
-        timeComponentElement.addEventListener('click', openCalendar)
+        timeComponentElement.addEventListener('click', onTriggerClick)
         timeComponentElement.addEventListener('keydown', onKeydown)
         return (
           timeRenderEnvironment.cleanup(() => {
             window.clearInterval(clockTimerId)
-            timeComponentElement.removeEventListener('click', openCalendar)
+            timeComponentElement.removeEventListener('click', onTriggerClick)
             timeComponentElement.removeEventListener('keydown', onKeydown)
             calendarHandle?.dispose()
             calendarHandle = null

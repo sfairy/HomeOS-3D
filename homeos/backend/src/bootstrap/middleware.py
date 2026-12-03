@@ -9,7 +9,6 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers, MutableHeaders, QueryParams
-from starlette.middleware.gzip import DEFAULT_EXCLUDED_CONTENT_TYPES, GZipMiddleware
 from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -32,6 +31,7 @@ from ..platform.core.http.diagnostics import (
     round_ms,
 )
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error
+from ..platform.core.http.text_compression import TextGZipMiddleware
 from ..platform.core.http.upload_limits import PATH_BODY_LIMIT_OVERRIDES
 from ..platform.core.runtime.observability import (
     get_trace_id,
@@ -415,61 +415,18 @@ def register_backup_maintenance_middleware(app: FastAPI) -> None:
     app.add_middleware(BackupMaintenanceASGI, fastapi_app=app)
 
 
-# 长连接媒体绝不能走 GZip：Starlette GZipMiddleware 会缓冲 body，
-# multipart MJPEG / HLS 分片首帧到不了 <img>/<video>，表现为 naturalWidth 一直为 0。
+# 长连接媒体绝不能走 GZip：压缩会缓冲 body，multipart MJPEG / HLS 分片首帧到不了
+# <img>/<video>，表现为 naturalWidth 一直为 0。这里与 `api/ha/proxy.py` 的白名单同源，
+# 并补上 `camera_hls` 与即将接入的 `camera_map_data_proxy`。
 _GZIP_SKIP_PREFIXES = (
     "/api/camera_proxy_stream/",
     "/api/camera_proxy/",
-    "/api/hls/",
+    "/api/camera_hls/",
     "/api/media_player_proxy/",
+    "/api/image_proxy/",
+    "/api/hls/",
+    "/api/camera_map_data_proxy/",
 )
-
-
-class SelectiveGZipMiddleware:
-    """对摄像头/HLS 长连接绕过 GZip，其余路径仍走 Starlette GZipMiddleware。"""
-
-    #: 压缩级别：9 对 API JSON 只比 5 小约 1–2%，CPU 却高一个数量级；高 QPS 下
-    #: 这是每个响应都要付的阻塞成本，故取 5（对齐 nginx/compression 的常用默认）。
-    def __init__(
-        self,
-        app: ASGIApp,
-        minimum_size: int = 1024,
-        compresslevel: int = 5,
-        thread_minimum_size: int = 0,
-    ) -> None:
-        self.app = app
-        # Starlette 默认只把 >=128KiB 的响应丢进线程池，128KiB 以下在事件循环里同步 zlib。
-        # 静态 chunk 常见 30KB–1.3MB，正好落在同步区间；统一 thread_minimum_size=0，
-        # 让所有压缩离开事件循环（代价是一次线程切换，远小于 1.3MB 现压的毫秒数）。
-        self.gzip = GZipMiddleware(
-            app,
-            minimum_size=minimum_size,
-            compresslevel=compresslevel,
-            thread_minimum_size=thread_minimum_size,
-            # Starlette 的默认排除表只有 png/jpeg/webp/gif/avif/fonts/video/zip，**没有**
-            # `model/gltf-binary` 这类二进制资产：12MiB 的 GLB 每次下载都要现压一遍
-            # （约 100–250ms 的线程 CPU，首字节也被拖住），而压缩收益接近 0（GLB 里是
-            # 已经打包的二进制几何）。这里显式补齐上传入口允许的全部二进制类型。
-            exclude_content_types=(
-                *DEFAULT_EXCLUDED_CONTENT_TYPES,
-                "model/gltf-binary",
-                "model/gltf+json",
-                "application/octet-stream",
-                "image/bmp",
-                "image/tiff",
-                "image/x-icon",
-                "image/heic",
-                "application/wasm",
-            ),
-        )
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] == "http":
-            path = scope.get("path") or ""
-            if any(path.startswith(prefix) for prefix in _GZIP_SKIP_PREFIXES):
-                await self.app(scope, receive, send)
-                return
-        await self.gzip(scope, receive, send)
 
 
 class UnhandledExceptionShield:
@@ -562,13 +519,9 @@ def register_outer_middleware(app: FastAPI, settings: Settings) -> None:
         header_name=settings.csrf_header_name,
     )
     app.add_middleware(CorsMiddleware)
-    # 对齐 Nest ``compression()``：默认阈值 1KB；媒体流必须排除（见 SelectiveGZipMiddleware）。
-    app.add_middleware(
-        SelectiveGZipMiddleware,
-        minimum_size=1024,
-        compresslevel=5,
-        thread_minimum_size=0,
-    )
+    # 文本 gzip：只压已校验的静态文本前缀，补 Vary 并降弱 ETag（见 text_compression）。
+    # 媒体长连接前缀走 excluded_prefixes，不缓冲首帧。
+    app.add_middleware(TextGZipMiddleware, excluded_prefixes=_GZIP_SKIP_PREFIXES)
     # 对齐 Nest body-parser limit：公共端点 1MB、其余 50MB。
     # 但「其余 50MB」不能一刀切：有些端点的处理器自己就声明了更大的上限（3D 草稿 64MB、
     # 导出包 512MB），门禁不放行的话那些上限永远走不到，用户拿到的是与「文件太大」无关的

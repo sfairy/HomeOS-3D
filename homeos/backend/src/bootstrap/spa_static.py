@@ -359,10 +359,19 @@ def _mount_replaceable_asset_dirs(app: FastAPI, settings: Settings) -> None:
 
 
 def _spa_shell_response(html: str, request: Request) -> Response:
-    """按最终 HTML 计算 ETag；If-None-Match 命中时回 304，省掉重复导航的外壳 body。"""
+    """按最终 HTML 计算 ETag；If-None-Match 命中时回 304，省掉重复导航的外壳 body。
+
+    外壳是 ``text/html``，会被 ``TextGZipMiddleware`` 压成 gzip 并把 ETag 降为 ``W/…``；
+    条件请求回来的是弱校验，因此比较时必须先剥掉 ``W/``，否则每次导航都会重新下载外壳。
+    """
     etag = '"' + hashlib.sha256(html.encode("utf-8")).hexdigest()[:16] + '"'
     headers = {"Cache-Control": "private, no-cache", "Vary": "Cookie", "ETag": etag}
-    if request.headers.get("if-none-match") == etag:
+    incoming = request.headers.get("if-none-match") or ""
+    if any(
+        (part.strip().removeprefix("W/")) == etag
+        for part in incoming.split(",")
+        if part.strip()
+    ):
         return Response(status_code=304, headers=headers)
     return HTMLResponse(html, headers=headers)
 

@@ -276,7 +276,11 @@ export function createTimeCalendar({
     item.dataset.calendarMove = String(offset)
     navigation.append(item)
   }
-  header.append(heading, navigation)
+  const closeButton = create('button', 'hb-calendar-close', '关闭')
+  closeButton.type = 'button'
+  closeButton.setAttribute('aria-label', '关闭万年历')
+  closeButton.addEventListener('click', () => dialog.close())
+  header.append(heading, navigation, closeButton)
   const weekdays = create('div', 'hb-calendar-weekdays')
   for (const [index, label] of [...WEEKDAYS].entries()) {
     weekdays.append(create('span', index >= 5 ? 'hb-calendar-weekend' : '', `周${label}`))
@@ -378,6 +382,22 @@ export function createTimeCalendar({
     if (focus) cells[focusCellIndex]?.cell.focus({ preventScroll: true })
   }
 
+  /**
+   * 最近一次交互是鼠标/触屏还是键盘。
+   *
+   * 指针点击后浏览器会把焦点留在被点的按钮上，屏幕上多一圈「残留焦点框」；
+   * 键盘导航必须保留焦点提示。这里只记录来源，由 `onClick` 决定要不要 `blur()`。
+   */
+  let lastActivation: 'pointer' | 'keyboard' = 'keyboard'
+  const onPointerDown = () => {
+    lastActivation = 'pointer'
+  }
+  const onKeyDown = () => {
+    lastActivation = 'keyboard'
+  }
+  card.addEventListener('pointerdown', onPointerDown, { passive: true })
+  card.addEventListener('keydown', onKeyDown)
+
   const onClick = (event: MouseEvent) => {
     event.stopPropagation()
     const target = event.target as Element | null
@@ -386,12 +406,15 @@ export function createTimeCalendar({
     if (day?.dataset.calendarDate) {
       focusDate = new Date(day.dataset.calendarDate)
       render(true)
+      // 指针点击不保留焦点框；键盘操作保留（`:focus-visible` 仍生效）。
+      lastActivation === 'pointer' && day.blur()
       return
     }
     if (move && !move.disabled) {
       const offset = Number(move.dataset.calendarMove)
       focusDate = offset ? addMonths(focusDate, offset) : today
       render(!offset)
+      lastActivation === 'pointer' && move.blur()
     }
   }
   card.addEventListener('click', onClick)
@@ -410,6 +433,8 @@ export function createTimeCalendar({
     dispose() {
       timers.clearInterval(ticker)
       card.removeEventListener('click', onClick)
+      card.removeEventListener('pointerdown', onPointerDown)
+      card.removeEventListener('keydown', onKeyDown)
       lunarCache.clear()
       termCache.clear()
       dialog.remove()

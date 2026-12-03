@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import zlib
 from collections.abc import Mapping
 from dataclasses import dataclass
 from time import monotonic
@@ -70,7 +71,12 @@ ALLOWED_MEDIA_PROXY_PREFIXES = (
     "/api/image_proxy/",
     "/api/media_player_proxy/",
     "/api/hls/",
+    "/api/camera_map_data_proxy/",
 )
+
+#: 扫地机地图数据的上限（解压后）。单张地图 JSON 常见几十 KB～几 MB；
+#: 超过这个量说明不是地图数据，直接拒绝，避免解压炸弹吃掉进程内存。
+CAMERA_MAP_DATA_MAX_BYTES = 8 * 1024 * 1024
 REQUEST_HEADERS_TO_DROP = {
     "te",
     "via",
@@ -529,6 +535,72 @@ async def proxy_http(request: Request, viewer: ViewerPrincipal | None) -> Respon
             with CancelScope(shield=True):
                 await client.aclose()
         raise
+
+
+def _decode_map_data(payload: bytes, content_encoding: str) -> bytes:
+    """按 ``Content-Encoding`` 解压扫地机地图数据，并限制解压后大小。
+
+    HA 的部分扫地机集成会直接返回 gzip/zlib 压缩的 ``map_data``；浏览器侧
+    ``DecompressionStream`` 兼容性不稳，统一在这里解。
+    """
+    encoding = (content_encoding or "").split(",")[-1].strip().lower()
+    if encoding == "gzip":
+        decompressor = zlib.decompressobj(16 + zlib.MAX_WBITS)
+    elif encoding in {"deflate", "zlib"}:
+        decompressor = zlib.decompressobj(zlib.MAX_WBITS)
+    else:
+        if len(payload) > CAMERA_MAP_DATA_MAX_BYTES:
+            raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="扫地机地图数据过大。")
+        return payload
+    decoded = decompressor.decompress(payload, CAMERA_MAP_DATA_MAX_BYTES + 1)
+    if len(decoded) > CAMERA_MAP_DATA_MAX_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="扫地机地图数据过大。")
+    return decoded
+
+
+@router.get("/api/camera_map_data_proxy/{path:path}")
+async def camera_map_data_proxy(path: str, request: Request, viewer: ShortLivedLicensedViewer) -> Response:
+    """扫地机地图数据代理（上游 0.9.4 `camera_map_data_response`）。
+
+    与图片代理的区别：响应体可能是 gzip/zlib 压缩的 JSON，这里先解压再原样下发，
+    并对解压后的体量设上限。请求本身仍走同一套授权与路径白名单校验。
+    """
+    await _guard_media_request(request)
+    connection = await _proxy_connection(request, viewer)
+    client_config = await _proxy_client_config(request, connection)
+    headers = _proxy_headers(request, client_config)
+    target = f"{client_config.base_url}{upstream_path(request)}"
+    client, owns_client = _media_client(client_config, False)
+    try:
+        upstream_request = client.build_request("GET", target, headers=headers)
+        upstream = await client.send(upstream_request, stream=True)
+        try:
+            if upstream.status_code >= 400:
+                # 404 是「该集成不支持地图数据」的正常答复，前端据此退回轨迹解析。
+                return Response(status_code=upstream.status_code)
+            body = bytearray()
+            async for chunk in upstream.aiter_raw():
+                body.extend(chunk)
+                # 压缩体的上限放宽到 2 倍，真正的门禁在解压后。
+                if len(body) > CAMERA_MAP_DATA_MAX_BYTES * 2:
+                    raise HTTPException(
+                        status_code=status.HTTP_413_CONTENT_TOO_LARGE, detail="扫地机地图数据过大。"
+                    )
+            payload = _decode_map_data(bytes(body), upstream.headers.get("content-encoding", ""))
+            return Response(
+                content=payload,
+                media_type="application/json",
+                headers={"Cache-Control": "private, no-store"},
+            )
+        finally:
+            await upstream.aclose()
+    except httpx.HTTPError as error:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY, detail=f"无法载入 Home Assistant 后台：{error}"
+        ) from error
+    finally:
+        if owns_client:
+            await client.aclose()
 
 
 @router.get("/api/camera_hls/{entity_id}")

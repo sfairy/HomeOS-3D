@@ -125,6 +125,51 @@ function placeShellPlugin(): Plugin {
 /** 场景 CSS 的四个入口（`index.html` 逐张引用，缺一张就是整页样式走样）。 */
 const SCENE_STYLES = ["fonts.css", "page.css", "scene.css", "panel.css"];
 
+//: 与 `homeos-store/backend/src/api/page_shell.py` 的 `ROUTE_STYLES_PLACEHOLDER` 逐字一致。
+const ROUTE_STYLES_PLACEHOLDER = "<!--{{ROUTE_STYLES}}-->";
+//: 与 `page_shell.HOME_ROUTE_STYLES` 逐字一致（两段：延迟加载 + 无 JS 兜底）。
+const HOME_ROUTE_STYLES =
+  '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>' +
+  '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>';
+
+/**
+ * dev 下补「首页专属样式」注入（生产由后端 `page_shell` 渲染时做）。
+ *
+ * ## 为什么需要
+ *
+ * `store-home.css`（28 KB）只被首页使用，因此它不在 `index.html` 的静态
+ * `data-defer-style` 清单里，而是留一个 `<!--{{ROUTE_STYLES}}-->` 占位符，
+ * 由后端按请求路径决定要不要输出。**dev 走 Vite 直出原始模板，不经过那个渲染**，
+ * 于是首页拿到的是一个空注释 —— 非首页都正常，唯独首页丢掉 hero/布局样式，
+ * 屏幕上是「内容都在、排版没了」。
+ *
+ * ## 为什么必须 `apply: "serve"`
+ *
+ * 构建产物里的占位符要**留到运行时**由后端按路由替换。若在 build 阶段注入，
+ * `dist/index.html` 会永久带上这张表，所有路由都白付 28 KB —— 正是这次改造要避免的。
+ *
+ * ## 顺序
+ *
+ * 就地替换占位符（而不是 append 到 head 末尾）：`index.html` 里的揭幕脚本会收集
+ * `link[data-defer-style]`，注入的节点必须出现在它**之前**才会被纳入同一次切 media。
+ */
+function devRouteStylesPlugin(): Plugin {
+  return {
+    name: "homeos-store-dev-route-styles",
+    apply: "serve",
+    transformIndexHtml(html: string, ctx: any) {
+      // **必须用 `originalUrl`**：SPA 回退下每个路由的 `ctx.path` 都是 `/index.html`，
+      // 拿它判断会把这张表注入到所有路由（正是这次改造要避免的 28 KB 白付）。
+      // `originalUrl` 是浏览器真正请求的路径（`/products`、`/item/x`…）。
+      const rawUrl = ctx?.originalUrl ?? ctx?.path ?? "/";
+      const pathname = String(rawUrl).split("?")[0].split("#")[0];
+      // 非首页替换成空串（与后端同口径）：占位符是构建期标记，不该漏进 view-source。
+      const styles = pathname === "/" || pathname === "/index.html" ? HOME_ROUTE_STYLES : "";
+      return html.replace(ROUTE_STYLES_PLACEHOLDER, styles);
+    },
+  };
+}
+
 /**
  * 入户场景 CSS / 字体是 `packages/shared/scene/static/` 的**生成物**：`public/scene/` 不入库，
  * 由 `bun run --cwd packages/shared sync:scene` 铺出来（`build` / `dev` 脚本已代为执行）。
@@ -296,6 +341,7 @@ export default defineConfig(({ command }) => {
     plugins: [
       vue({ template: { transformAssetUrls: false } }),
       placeShellPlugin(),
+      devRouteStylesPlugin(),
       classicIifePlugin(),
       assertSceneStaticPlugin(),
     ],

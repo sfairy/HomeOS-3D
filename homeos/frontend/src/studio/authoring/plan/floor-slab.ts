@@ -66,3 +66,57 @@ export function floorSlabGeometry(
     return build()
   }
 }
+
+/**
+ * 一次楼层构建的上下文（上游 `createFloorBuildContext`）。
+ *
+ * 楼板是每层最大的一块几何；「全楼」模式会连续构建多层。上下文把「当前在构建哪一层、
+ * 构建原点、代数、是否仍然有效」收在一处，避免闭包里散落同名变量。
+ *
+ * `generation` 用 `Symbol` 做「同一层被重建了几次」的标记：异步回调（材质、烘焙）
+ * 落地前必须用 `isCurrent()` 复核，否则会把上一代的结果贴到新楼层上。
+ */
+export interface FloorBuildContext {
+  floorRoot: any
+  floorId: string
+  sceneData: any
+  buildOrigin: Readonly<{ x: number; y: number }>
+  generation: symbol
+  isCurrent: () => boolean
+}
+
+export function createFloorBuildContext(
+  floorRoot: any,
+  floor: { id?: unknown; scene?: unknown },
+  {
+    origin = { x: 0, y: 0 },
+    generation = Symbol('floor build'),
+    isCurrent = () => true,
+  }: { origin?: { x: number; y: number }; generation?: symbol; isCurrent?: () => boolean } = {},
+): FloorBuildContext {
+  return Object.freeze({
+    floorRoot,
+    floorId: String(floor?.id ?? ''),
+    sceneData: floor?.scene ?? null,
+    buildOrigin: Object.freeze({ x: Number(origin.x) || 0, y: Number(origin.y) || 0 }),
+    generation,
+    isCurrent,
+  })
+}
+
+/**
+ * 楼板装配器（上游 `createFloorSlabAssembler` 的本仓库口径）。
+ *
+ * 与上游的差别：上游把「主楼板 + 分区盖板 + 材质 + userData」全部塞进装配器；本仓库的
+ * 铺装/盖板与材质各有独立链路（`scene-assembly`），这里只统一**主楼板几何**的构建与
+ * 代数校验，避免两套「要不要重建」的判据。
+ *
+ * @param buildSlab 实际产出几何的函数（通常就是 `floorSlabGeometry`）
+ * @returns 构建函数；`isCurrent()` 为 false 时返回 `null`（调用方应丢弃这次结果）
+ */
+export function createFloorSlabAssembler(
+  context: FloorBuildContext,
+  buildSlab: (shapes: readonly any[], loops: readonly SlabLoop[], depth: number) => any,
+): (shapes: readonly any[], loops: readonly SlabLoop[], depth: number) => any | null {
+  return (shapes, loops, depth) => (context.isCurrent() ? buildSlab(shapes, loops, depth) : null)
+}

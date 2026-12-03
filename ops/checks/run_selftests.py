@@ -118,6 +118,8 @@ MODULES: tuple[str, ...] = (
     "spiral_stairs_registry_selftest",
     "upload_stream_selftest",
     "backup_restore_state_selftest",
+    "text_compression_selftest",
+    "vacuum_map_data_selftest",
     "baked_surface_program_selftest",
     "font_glyph_coverage_selftest",
     "region_highlight_shoulder_selftest",

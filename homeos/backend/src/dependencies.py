@@ -1,9 +1,12 @@
 from __future__ import annotations
 
-from typing import Annotated
+import json
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request, Response, status
 
+from .domains.studio3d.projects.schema import ProjectDraft
+from .panel.asset_refs import document_asset_ids, theme_texture_ids
 from .platform.core.db.models import User
 from .platform.core.http.errors import unauthorized
 from .platform.security.auth_context import get_current_user
@@ -217,13 +220,73 @@ def viewer_asset_ids(
     database: DatabaseSession,
     viewer: ViewerPrincipal,
     prefixes: tuple[str, ...] = ("user:", "studio3d:", "font:"),
+    material_themes: Any = None,
 ) -> set[str] | None:
-    """查看者可见的可变素材白名单；``None`` 表示不限制。
+    """查看者可见的可变素材白名单；``None`` 表示不限制（对齐上游 0.9.4）。
 
-    与 :func:`viewer_user_asset_ids` 同源，区别只在默认前缀包含 ``studio3d:`` / ``font:``。
-    删除 / 覆盖侧用它判断「这张图是不是仪表盘自己的」。
+    上游语义有两条分支，本仓库照原样保留：
+
+    1. **没有仪表盘作用域**（``viewer.project_id is None``）→ 返回 ``None``（不限制）。
+       本仓库的查看者恒为登录会话（配对机制已移除，见 ``ViewerPrincipal`` 说明），
+       因此**当前所有调用都走这一支** —— 与上游「编辑器会话」完全一致。
+    2. **有仪表盘作用域**（展示设备）→ 该仪表盘文档里引用的素材 + 主题纹理，
+       即「只认自己这份仪表盘用到的素材」。
+    3. 传了 ``material_themes``（主题库快照）时，把 ``mtheme:`` 引用展开成纹理 id 一并放行，
+       否则换了主题的展示端会因为纹理不在白名单里而被 403。
     """
-    return viewer_user_asset_ids(database, viewer, prefixes=prefixes)
+    if viewer_project_id(viewer) is None:
+        return None
+    allowed = set(_viewer_document_projection(database, viewer, 'assets', _document_asset_projection))
+    if material_themes is not None:
+        theme_ids = {item for item in allowed if item.startswith('mtheme:')}
+        allowed.update(theme_texture_ids(material_themes, theme_ids))
+    return allowed
+
+
+#: 素材投影允许的前缀：用户素材 / 3D 素材 / 字体 / 材质主题。
+_ASSET_PROJECTION_PREFIXES = ('user:', 'studio3d:', 'font:', 'mtheme:')
+
+
+def viewer_project_id(viewer: ViewerPrincipal) -> str | None:
+    """查看者绑定的仪表盘 id；登录会话（无展示设备）返回 ``None``。
+
+    上游同名属性是 ``viewer.project_id``（来自 ``DisplayDevice``）。本仓库没有展示设备，
+    单独抽一个函数是为了让 :func:`viewer_asset_ids` 与 :func:`_viewer_document_projection`
+    保持上游的调用形状，同时不必给 ``ViewerPrincipal`` 塞一个恒为 ``None`` 的字段。
+    """
+    display = getattr(viewer, 'display', None)
+    project_id = getattr(display, 'project_id', None)
+    return project_id if isinstance(project_id, str) and project_id else None
+
+
+def _document_asset_projection(document: Any) -> frozenset[str]:
+    """文档 → 素材 id 集合（只保留投影前缀，``frozenset`` 便于缓存）。"""
+    return frozenset(item for item in document_asset_ids(document) if item.startswith(_ASSET_PROJECTION_PREFIXES))
+
+
+def _viewer_document_projection(
+    database: DatabaseSession,
+    viewer: ViewerPrincipal,
+    kind: str,
+    projector: Any,
+) -> set[str]:
+    """把「查看者可见的仪表盘文档」投影成素材集合（上游同名函数）。
+
+    只投影 :func:`viewer_project_id` 指向的那一份文档；没有作用域时返回空集
+    （调用方已在 :func:`viewer_asset_ids` 里先行返回 ``None``）。
+    """
+    del kind  # 目前只有 'assets' 一种投影；保留参数以对齐上游签名。
+    project_id = viewer_project_id(viewer)
+    if not project_id:
+        return set()
+    draft = database.get(ProjectDraft, project_id)
+    if draft is None or not draft.document_json:
+        return set()
+    try:
+        document = json.loads(draft.document_json)
+    except (TypeError, ValueError):
+        return set()
+    return set(projector(document))
 
 
 def require_viewer_asset(

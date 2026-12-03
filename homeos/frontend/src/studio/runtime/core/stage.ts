@@ -173,6 +173,7 @@ import { runStageDisposeSteps } from './stage/dispose-pagehide'
 import { installStageViewGestures } from './stage/view-gestures-wiring'
 import { settleControlRequest, trackControlRequest } from './stage/control-requests'
 import { createFocusExitListeners } from './stage/focus-exit-listeners'
+import { controlErrorText } from '@/studio/shared/util/control-error'
 
 /**
  * 注入依赖袋的 `getComputedStyle` 必须**钉死接收者**：消费者写成 `deps.getComputedStyle(el)` 时
@@ -609,7 +610,10 @@ export function mountStage(mountOptions: any) {
             !climateBinding?.modelId ||
             !climateBinding.modelAvailable
           ) {
-            climateReject(new Error('当前设备不可控制。'))
+            // 连接没就绪与「设备不可控」是两件事：前者要说清楚命令有没有发出去。
+            ctx.isControlReady
+              ? climateReject(new Error('当前设备不可控制。'))
+              : climateReject(refuseDisconnectedControl())
             return
           }
           const climateRequestId = 'climate-' + ++ctx.num
@@ -1024,7 +1028,7 @@ export function mountStage(mountOptions: any) {
               (genericDeviceExtraControl: any) => genericDeviceExtraControl.entityId === genericDeviceControl.entityId,
             )
           ) {
-            genericDeviceReject(new Error('当前设备不可控制。'))
+            genericDeviceReject(ctx.isControlReady ? new Error('当前设备不可控制。') : refuseDisconnectedControl())
             return
           }
           const deviceRequestId = 'device-' + ++ctx.num
@@ -1600,6 +1604,13 @@ export function mountStage(mountOptions: any) {
       },
       setRenderObjects: (presenceRenderObjects: unknown[]) =>
         mountOptions.setDynamicRenderObjects?.('car-presence', presenceRenderObjects),
+      // 车影修复：车影/移动标记变化时让接触阴影重烘焙（离场后不保留原车位的影子）。
+      onShadowChange: () => {
+        mountOptions.requestRender?.()
+        // 渲染环暴露的显式入口（`appCtx` 不在 mountStage 的选项里，不能直接取）。
+        mountOptions.refreshContactShadow?.()
+        mountOptions.invalidateContactShadow?.()
+      },
       // 车长取摆放物品的 depth：同一套车模可以按用户缩放，位移要跟着变。
       vehicleLength: (presenceBinding: any) =>
         stageModelIndex.item(presenceBinding.floorId, presenceBinding.modelId)?.depth ?? null,
@@ -4113,6 +4124,17 @@ export function mountStage(mountOptions: any) {
       previewToken: nextPreviewToken,
     }),
       vector.hold(nextCommand.entityId, nextPreviewToken)
+  }
+  /**
+   * 连接未就绪时拒绝控制：把「命令没发出去」写进屏上提示，并返回同名 `Error`。
+   *
+   * 与「设备不可控」分开：前者是网络/连接状态，重试或等待都能恢复；
+   * 后者是设备本身不能操作，说法不同才不会误导。
+   */
+  function refuseDisconnectedControl() {
+    const message = controlErrorText({ controlsAvailable: false })
+    controlErrorElement.textContent = message
+    return new Error(message)
   }
   function settleControlCommand(settledRequestId: any, errorMessage = '', isTimedOut = false) {
     const settledEntry = lightGroupByKey.get(settledRequestId)

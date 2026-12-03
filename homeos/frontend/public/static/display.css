@@ -91,6 +91,28 @@ html.display-embedded #display-splash {
     13px system-ui,
     sans-serif;
 }
+/* 弱网/断线恢复横幅：悬浮在顶部，不参与布局，避免挤压仪表盘网格。 */
+#display-connection-status {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 30;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgb(20 24 30 / 82%);
+  color: #e6e9ec;
+  font:
+    13px system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  transform: translateX(-50%);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+#display-connection-status[hidden] {
+  display: none;
+}
 .capture-preview .hb-camera-component {
   isolation: isolate;
 }

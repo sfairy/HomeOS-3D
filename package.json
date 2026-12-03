@@ -1,7 +1,7 @@
 {
   "name": "homeos-monorepo",
   "private": true,
-  "version": "0.9.2",
+  "version": "0.9.4",
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {
@@ -54,6 +54,7 @@
     "check:image-imports": "node ops/lib/py.mjs ops/ci/image_imports.py",
     "check:event-contract": "node ops/checks/contract/check-event-contract.mjs",
     "check:camera-frame": "bun ops/checks/frontend/camera-frame-roundtrip.mjs",
+    "check:vacuum-trace": "bun ops/checks/frontend/vacuum-trace-roundtrip.mjs",
     "check:cython": "node ops/lib/py.mjs ops/ci/cython_check.py",
     "check:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --check",
     "generate:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --write",
@@ -81,27 +82,28 @@
   ],
   "overrides": {
     "form-data": "4.0.6",
-    "ws": "8.23.0",
+    "ws": "8.23.1",
     "body-parser": "2.4.0",
-    "brace-expansion": "5.0.13",
+    "brace-expansion": "5.1.2",
     "js-yaml": "5.5.0",
     "valibot": "1.5.0",
     "find-my-way": "9.10.2",
-    "fast-uri": "4.2.3",
+    "fast-uri": "4.2.4",
     "follow-redirects": "1.16.3",
-    "minimatch": "11.0.9",
+    "minimatch": "11.0.10",
     "file-type": "22.3.0",
     "socket.io-parser": "4.2.7",
     "multer": "2.5.0",
     "nanoid": "3.3.20",
     "pg": "8.23.1",
-    "postcss": "8.5.33",
+    "postcss": "8.5.34",
     "typescript": "6.0.3",
     "pinia": "4.1.0",
-    "vue-router": "5.5.1"
+    "vue-router": "5.6.1",
+    "vite": "8.4.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
@@ -110,10 +112,10 @@
     "esbuild": "^0.28.2",
     "lightningcss": "^1.33.0",
     "pinia": "^4.1.0",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "three": "0.187.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.0",
+    "vite": "8.4.1",
     "vue-tsc": "^3.3.14"
   }
 }

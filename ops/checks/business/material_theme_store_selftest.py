@@ -21,6 +21,8 @@ from _selftest_support import check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 
+from homeos.backend.src.api.material_themes import _theme_id
+from homeos.backend.src.api.material_themes import router as theme_router
 from homeos.backend.src.domains.studio3d.material_themes import (
     MATERIAL_THEME_SLOTS,
     MaterialThemeConflict,
@@ -112,11 +114,49 @@ def test_delete_and_recover() -> None:
         check('恢复丢弃坏文件', stats['invalid'] == 1, repr(stats))
 
 
+def test_path_id_normalization() -> None:
+    """路径里的 id 必须能省略 `mtheme:` 前缀（上游 `_theme_id` 同口径）。
+
+    回归背景：前端 `fetchMaterialTheme` / 工作台都用 `id.slice(7)` 请求裸 hex
+    （`/api/v1/material-themes/1ff1…`），而上游 `_path` 用 `^mtheme:[a-f0-9]{32}$`
+    匹配。漏掉归一化时**每次读取都 404**，前端又把 404 当「主题已删」静默降级 ——
+    症状是「材质主题选了不生效」，控制台只有一行 404，很难定位。
+    """
+    with tempfile.TemporaryDirectory() as raw:
+        _materials, themes = _stores(Path(raw))
+        theme = themes.create({'name': 'A', 'baseStyle': 'default', 'slots': {}})
+        bare_id = theme.theme_id.removeprefix('mtheme:')
+
+        # 归一化本身：两种写法得到同一个完整 id，且已带前缀时**不重复叠加**。
+        check('裸 hex 补前缀', _theme_id(bare_id) == theme.theme_id, _theme_id(bare_id))
+        check('完整 id 原样', _theme_id(theme.theme_id) == theme.theme_id)
+
+        # 真实失败路径：裸 hex 直接给 store 读不到（这就是 404 的成因）。
+        check('裸 hex 直接读 store 读不到', themes.get(bare_id) is None)
+
+        # 修复后的行为：归一化后能读到同一份主题。
+        loaded = themes.get(_theme_id(bare_id))
+        check('归一化后能读到', loaded is not None and loaded.theme_id == theme.theme_id)
+
+        # 路由必须覆盖读/写/删三条，且都带 `{theme_id}` 路径参数。
+        theme_routes = [
+            (route.path, sorted(getattr(route, 'methods', None) or ()))
+            for route in theme_router.routes
+            if '{theme_id}' in getattr(route, 'path', '')
+        ]
+        methods = {method for _path, methods_for_route in theme_routes for method in methods_for_route}
+        check('主题详情路由覆盖 GET/PUT/DELETE', {'GET', 'PUT', 'DELETE'} <= methods, repr(theme_routes))
+
+        # 前端调用形状（`slice(7)`）必须与路由参数对得上：裸 hex 不含 `/` 与 `:`。
+        check('裸 hex 可作单段路径', '/' not in bare_id and ':' not in bare_id)
+
+
 def main() -> int:
     test_slot_whitelist()
     test_clamp_and_revision()
     test_texture_ids()
     test_delete_and_recover()
+    test_path_id_normalization()
     report('材质主题库')
     return 0
 

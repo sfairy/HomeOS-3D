@@ -79,6 +79,28 @@
   line-height: 1.6;
   letter-spacing: 0.02em;
 }
+/* 失败块里的「重试此户型」：块本身是 grid 居中，按钮单独一行且保持可点区域。 */
+.hb-interaction3d-host .i3d-access-pending.is-load-error {
+  gap: 10px;
+  justify-items: center;
+  text-align: center;
+}
+.hb-interaction3d-host .i3d-load-retry {
+  padding: 6px 14px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hb-interaction3d-host .i3d-load-retry:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.hb-interaction3d-host .i3d-load-retry:focus-visible {
+  outline: 2px solid var(--hos-color-accent, currentColor);
+  outline-offset: 2px;
+}
 #interaction3d-inspector .i3d-view-options {
   display: grid;
   gap: 12px;

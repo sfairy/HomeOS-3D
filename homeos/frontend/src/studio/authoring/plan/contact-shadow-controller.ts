@@ -1540,6 +1540,13 @@ export function createContactShadowController({
     sync: syncFloors,
     invalidate: invalidate,
     invalidateContext: invalidateAllFloors,
+    /**
+     * 车辆停稳后重新烘焙一次影子（上游 0.9.4 `refreshPose`）。
+     * 保留布局缓存：只有车影所在楼层的接收面需要重算，整份布局重建没有收益。
+     */
+    refreshPose(floorIds: any = null) {
+      isDisposed || invalidate(floorIds, true)
+    },
     dispose: disposeAll,
     stats: stats,
     settings: settings,

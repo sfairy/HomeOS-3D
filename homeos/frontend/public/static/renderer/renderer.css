@@ -1891,6 +1891,133 @@
   background: #1a2026;
   box-shadow: 0 28px 88px #000000c2;
 }
+/* 万年历：弹窗本体沿用实体详情的外壳，内部网格在这里定。 */
+.hb-calendar-card {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px 16px;
+}
+.hb-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hb-calendar-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.hb-calendar-month {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+.hb-calendar-year {
+  color: #8d99a3;
+  font-size: 12px;
+}
+.hb-calendar-navigation {
+  display: flex;
+  gap: 4px;
+}
+.hb-calendar-nav-button {
+  padding: 3px 8px;
+  border: 1px solid #3d4852;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.hb-calendar-nav-button:hover {
+  background: #ffffff12;
+}
+.hb-calendar-nav-button:focus-visible,
+.hb-calendar-day:focus-visible,
+.hb-calendar-close:focus-visible {
+  outline: 2px solid #7fb2ff;
+  outline-offset: 1px;
+}
+.hb-calendar-close {
+  margin-left: 6px;
+  padding: 3px 10px;
+  border: 1px solid #3d4852;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.hb-calendar-close:hover {
+  background: #ffffff12;
+}
+.hb-calendar-weekdays,
+.hb-calendar-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+.hb-calendar-weekdays > span {
+  color: #8d99a3;
+  font-size: 11px;
+  text-align: center;
+}
+.hb-calendar-weekend {
+  color: #b9947f;
+}
+.hb-calendar-day {
+  display: grid;
+  place-items: center;
+  gap: 1px;
+  min-height: 38px;
+  padding: 3px 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hb-calendar-day:hover {
+  background: #ffffff10;
+}
+.hb-calendar-day-number {
+  font-size: 13px;
+  line-height: 1.1;
+}
+.hb-calendar-day-caption {
+  color: #8d99a3;
+  font-size: 9px;
+  line-height: 1.1;
+}
+.hb-calendar-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #2e373f;
+  font-size: 12px;
+}
+.hb-calendar-relative,
+.hb-calendar-lunar-detail {
+  color: #8d99a3;
+}
+.hb-calendar-badges {
+  display: flex;
+  gap: 4px;
+}
+.hb-calendar-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ffffff14;
+  font-size: 11px;
+}
+/* 时间控件可点开万年的触发态：指针/键盘都能开，指针点完不留焦点框。 */
+.hb-calendar-trigger {
+  cursor: pointer;
+}
 .hb-entity-details-dialog.line-chart-details {
   width: min(760px, calc(100% - 24px));
   max-height: min(540px, calc(100% - 20px));

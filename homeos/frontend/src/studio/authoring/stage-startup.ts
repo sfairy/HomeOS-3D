@@ -65,10 +65,39 @@ function loadStageFonts(env: typeof globalThis, searchParams: URLSearchParams): 
  * 额外 query 不影响命中；`?v=` 不再匹配时它只把缓存策略降为 `no-cache`（仍然 200）。
  * 只重试一次：真断网时第二次也失败，立即让调用方给出可操作文案，而不是无限重试。
  */
+/**
+ * 把「舞台程序起不来」告诉宿主（上游 0.9.4 `3D-S02`）。
+ *
+ * 舞台 iframe 里 `import()` 失败时，父窗口只看到「iframe 一直空白」，
+ * 分不清是样式没到、程序没下载，还是程序执行时崩了。这里在重试也失败后补一条诊断，
+ * 宿主据此显示 `3D-S02`（舞台程序未能启动）并给出「重试此户型」。
+ */
+function reportStageStartupFailure(env: typeof globalThis, error: any) {
+  try {
+    const parentWindow = env.parent as any
+    if (!parentWindow || parentWindow === env) return
+    parentWindow.postMessage(
+      {
+        channel: 'hb-i3d-v1',
+        type: 'runtime-diagnostic',
+        code: '3D-S02',
+        message: error?.message || '',
+      },
+      env.location.origin,
+    )
+  } catch {
+    /* 诊断上报 best-effort：跨域或已卸载时投递失败不应影响主流程 */
+  }
+}
+
 function loadStageModule(env: typeof globalThis = globalThis) {
   const url = preloadedStageModuleUrl(env)
-  return import(/* @vite-ignore */ url).catch(
-    () => import(/* @vite-ignore */ `${url}${url.includes('?') ? '&' : '?'}retry=1`),
+  return import(/* @vite-ignore */ url).catch(() =>
+    import(/* @vite-ignore */ `${url}${url.includes('?') ? '&' : '?'}retry=1`).catch((retryError: any) => {
+      // 两次都失败才算「程序未能启动」：第一次失败常常只是 preload 污染。
+      reportStageStartupFailure(env, retryError)
+      throw retryError
+    }),
   )
 }
 
@@ -126,10 +155,33 @@ function beginStageStartup({
       })
     : null
   reflectionCache?.preload()
+  // 场景预读可取消（上游 0.9.4 `cancelSceneRead`）：页面被隐藏/卸载时不该继续
+  // 白占带宽；`pageshow.persisted` 回来再重新发起。
+  const sceneReadController = new AbortController()
+  let sceneReadFinished = false
+  const sceneReadOwners = (env as any).__homeosStageSceneReads || new Set<AbortController>()
+  ;(env as any).__homeosStageSceneReads = sceneReadOwners
+  sceneReadOwners.add(sceneReadController)
+  const finishSceneRead = () => {
+    sceneReadFinished = true
+    sceneReadOwners.delete(sceneReadController)
+  }
+  const cancelSceneRead = () => {
+    if (sceneReadFinished) return
+    sceneReadOwners.delete(sceneReadController)
+    sceneReadController.abort(Object.assign(new Error('场景预读已取消'), { name: 'AbortError' }))
+  }
+  env.addEventListener?.('pagehide', cancelSceneRead)
+  env.addEventListener?.('pageshow', () => {
+    // bfcache 恢复：旧请求已被 abort，标记收尾即可（不整页重载，见 display 恢复口径）。
+    finishSceneRead()
+  })
   const preparationResponse = env.fetch('/api/v1' + scenePath, {
     cache: 'no-store',
     credentials: 'same-origin',
+    signal: sceneReadController.signal,
   })
+  preparationResponse.then(finishSceneRead, finishSceneRead)
   preparationResponse.catch(() => {})
   const stageModule = loadModule()
   preloadStageLoaderModules(env)

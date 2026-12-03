@@ -10,7 +10,7 @@
  * 踢脚线一起刷成墙色。显式标槽位是唯一不会误伤的做法。
  */
 
-import { isMaterialThemeSlot, type MaterialThemeSlotId } from './material-theme-slots'
+import { isMaterialThemeSlot, type MaterialThemeSlotId, pickMaterialThemeSlot } from './material-theme-slots'
 import type { MaterialThemeController } from './material-theme'
 
 /** 给网格（或几何组）标一个材质主题槽位。 */
@@ -26,7 +26,9 @@ export function readMaterialThemeSlot(mesh: any): MaterialThemeSlotId | null {
   if (isMaterialThemeSlot(fromMesh)) return fromMesh
   const material = Array.isArray(mesh?.material) ? mesh.material[0] : mesh?.material
   const fromMaterial = material?.userData?.hbMaterialSlot
-  return isMaterialThemeSlot(fromMaterial) ? fromMaterial : null
+  if (isMaterialThemeSlot(fromMaterial)) return fromMaterial
+  // 多槽（合批）网格：按顶点属性 `hbMaterialRole` 选第一个角色。
+  return pickMaterialThemeSlot(mesh, 0)
 }
 
 export interface MaterialThemeTreeResult {

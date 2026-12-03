@@ -41,6 +41,10 @@ const FONT_DIR = join(FRONTEND, "public", "static", "fonts");
 const FULL_WOFF2 = join(FONT_DIR, "font.woff2");
 const SUBSET_WOFF2 = join(FONT_DIR, "font-subset.woff2");
 const SCAN_ROOTS = [join(FRONTEND, "src"), join(FRONTEND, "index.html")];
+/** 外壳模板：里面有一条按路由决定是否发出的字体预载。 */
+const SHELL_HTML = join(FRONTEND, "index.html");
+/** `font.min.css` 在站点里的访问路径（决定 `@font-face` 相对 URL 的解析基准）。 */
+const CSS_URL_PATH = "/store-static/font.min.css";
 
 /** 只作为修饰符、不承载 codepoint 的类名，永远不算「用到的图标」。 */
 const MODIFIER_CLASSES = new Set([
@@ -346,7 +350,36 @@ function main() {
           .join(","),
     );
   }
+  /** check 模式：预载 URL 是否与 `@font-face` 解析结果一致。
+   *
+   * 两个路径都能 200（`/fonts` 是后端单独 mount 的），所以「预载没用上」不会报任何错，
+   * 只会白下一遍字体 + 控制台一条警告。这里把两边算出来逐字比。
+   */
+  function checkPreloadMatchesFontFace() {
+    if (!existsSync(OUT_CSS) || !existsSync(SHELL_HTML)) return null;
+    const css = readFileSync(OUT_CSS, "utf8");
+    const faceUrl = /src:url\(([^)]+?)\)/.exec(css)?.[1];
+    if (!faceUrl) return "font.min.css 里找不到 @font-face 的 src";
+    // 用真实的访问路径作基准解析相对 URL（`../fonts/...` → `/fonts/...`）。
+    const resolved = new URL(faceUrl.replace(/["']/g, ""), "http://local" + CSS_URL_PATH).pathname;
+    const shell = readFileSync(SHELL_HTML, "utf8");
+    const preloadUrl = /link\.href\s*=\s*["']([^"']+)["']/.exec(shell)?.[1];
+    if (!preloadUrl) return "index.html 里找不到字体预载的 link.href";
+    if (preloadUrl !== resolved) {
+      return (
+        `字体预载 URL 与 @font-face 不一致：预载 ${preloadUrl}，实际取 ${resolved}` +
+        "（浏览器会当成两个资源：预载白下、字体再下一遍，并报 preloaded but not used）"
+      );
+    }
+    return null;
+  }
+
   const cssBytes = existsSync(OUT_CSS) ? statSync(OUT_CSS).size : 0;
+  // 预载 URL 必须与 `@font-face` 的解析结果一致，否则浏览器当成两个资源：
+  // 预载白下、字体再下一遍，控制台还会报 "preloaded but not used"。
+  // 两个路径都能 200（`/fonts` 是后端单独 mount 的），所以只能靠这条断言兜住。
+  const preloadProblem = checkPreloadMatchesFontFace();
+  if (preloadProblem) problems.push(preloadProblem);
   console.log(
     `图标 ${used.size} 个 / codepoint ${built.codepoints.length} 个 / CSS ${cssBytes}B / 子集字体 ${report.subsetBytes || 0}B` +
       (coverage ? "（已校验 cmap 覆盖）" : "（无 fontTools，跳过 cmap 覆盖校验）"),

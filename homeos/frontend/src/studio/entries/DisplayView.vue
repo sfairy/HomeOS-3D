@@ -202,6 +202,7 @@ watch(bootKey, async () => {
 <template>
   <div class="display-chrome-host" style="position: relative; width: 100%; height: 100%">
 <main id="display-shell" :key="bootKey" tabindex="-1">
+        <p id="display-connection-status" role="status" aria-live="polite" hidden></p>
         <div id="display-root" tabindex="-1"></div>
     </main>
     <section

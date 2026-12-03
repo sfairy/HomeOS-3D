@@ -84,6 +84,8 @@ class HbChoiceElement extends HTMLElement implements ChoiceElement {
 
   private enhancer: EnhanceResult | null = null
 
+  private lateOptionObserver: MutationObserver | null = null
+
   connectedCallback(): void {
     if (!this.select) {
       const doc = this.ownerDocument
@@ -103,11 +105,31 @@ class HbChoiceElement extends HTMLElement implements ChoiceElement {
       select.addEventListener('change', () => {
         this.dispatchEvent(new (doc.defaultView?.Event || Event)('change', { bubbles: true }))
       })
+      /**
+       * 选项是**异步补进来**的场景（主题库拉回来才 append）必须也能 work。
+       *
+       * 调用方拿到的仍是这个宿主元素，`append(option)` 落在 light DOM 上；
+       * 不搬进内部 `<select>` 的话，选项永远不显示。观察 childList 把后到的
+       * `option` / `optgroup` 就地搬过去，并同步一次富下拉。
+       */
+      this.lateOptionObserver = new (doc.defaultView?.MutationObserver || MutationObserver)((records) => {
+        let moved = false
+        for (const record of records)
+          for (const node of [...record.addedNodes]) {
+            if (node === select) continue
+            const tag = (node as Element).tagName
+            if (tag === 'OPTION' || tag === 'OPTGROUP') select.append(node), (moved = true)
+          }
+        moved && this.enhancer?.sync()
+      })
+      this.lateOptionObserver.observe(this, { childList: true })
     }
     this.enhancer = enhanceChoiceControls(this)
   }
 
   disconnectedCallback(): void {
+    this.lateOptionObserver?.disconnect()
+    this.lateOptionObserver = null
     this.enhancer?.dispose()
     this.enhancer = null
   }

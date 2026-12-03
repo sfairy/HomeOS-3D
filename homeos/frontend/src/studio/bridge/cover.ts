@@ -10,7 +10,13 @@ export function updateInteraction3dCoverMessage(hostElement: any, messages = COV
       }),
     )
 }
-export function createInteraction3dCover({ showTitle = true } = {}) {
+export function createInteraction3dCover({
+  showTitle = true,
+  lines = COVER_MESSAGES,
+}: {
+  showTitle?: boolean
+  lines?: readonly string[]
+} = {}) {
   const coverElement = domElement(document, 'span', 'interaction3d-cover')
   const imageElement = document.createElement('img')
   ;(imageElement.src = '/static/component-thumbnails/interaction3d.webp'),
@@ -20,7 +26,7 @@ export function createInteraction3dCover({ showTitle = true } = {}) {
   const lockElement = document.createElement('span')
   ;(lockElement.className = 'interaction3d-cover-lock'), lockElement.setAttribute('aria-hidden', 'true')
   const coverMessageElement = domElement(document, 'span', 'interaction3d-cover-message')
-  for (const messageText of COVER_MESSAGES) {
+  for (const messageText of lines) {
     const messageTextElement = document.createElement('span')
     ;(messageTextElement.textContent = messageText), coverMessageElement.append(messageTextElement)
   }

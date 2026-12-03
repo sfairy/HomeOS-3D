@@ -87,7 +87,7 @@ import { minPointDistance, normalizeMaterialSurfaceOverrides } from './scene/pay
 import { createFloorRecord, normalizeStudioDocument } from './scene/payload/document-payload'
 import { validGeometryLoops as validGeometryLoops2 } from './cache'
 import { floorOpeningPolygon as floorOpeningPolygon2, resolveFloorRegionPlates } from './plan/floor-finish'
-import { floorSlabGeometry } from './plan/floor-slab'
+import { createFloorBuildContext, createFloorSlabAssembler, floorSlabGeometry } from './plan/floor-slab'
 import type { FloorRenderRecord } from './plan/floor-finish'
 import { mergeWallBands as mergeWallBands2 } from './materials/wall'
 import { tagMaterialThemeSlot } from './materials/material-theme-batches'
@@ -1361,6 +1361,7 @@ export function emitRuntimeDiagnostic(
         'gpu-restored',
         'models-loading-resumed',
         'models-completion-resumed',
+        'material-warning',
       ].includes(eventName)
     )
       return
@@ -1628,6 +1629,13 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     planHeight = Math.max(qu2.height / buildStudioSceneScenePixelsPerMeter + 1, 3),
     groundPlaneY = -0.008,
     groundPlaneGap = 0.16,
+    // 楼板构建上下文：把「当前层 / 构建原点 / 代数」收在一处，装配器据此丢弃过期结果。
+    floorBuildContext = createFloorBuildContext(null, getActiveFloor(), {
+      origin: { x: planOriginX, y: planOriginY },
+    }),
+    buildFloorSlab = createFloorSlabAssembler(floorBuildContext, (shapes, loops, depth) =>
+      floorSlabGeometry(ns2, shapes, loops, depth, geometryCacheHandle),
+    ),
     groundShadowPlaneY = groundPlaneY - groundPlaneGap - 0.035,
     groundPlaneSize = Math.max(Math.max(planWidth, planHeight) * 16, 260),
     groundPlane = new ns2.Mesh(
@@ -1724,7 +1732,8 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       ? addGroundPlateMesh(
           [],
           // 楼板几何按「轮廓规范键 + 深度」复用（0.9.2）：全楼预览下同户型楼层不再重复挤出。
-          floorSlabGeometry(ns2, ms6, floorOpeningSubtractLoops, groundPlaneGap, geometryCacheHandle),
+          buildFloorSlab(ms6, floorOpeningSubtractLoops, groundPlaneGap) ??
+            floorSlabGeometry(ns2, ms6, floorOpeningSubtractLoops, groundPlaneGap, geometryCacheHandle),
           true,
         )
       : mg2.dispose()
@@ -1756,7 +1765,8 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       addGroundPlateMesh(
         modelWorldLoops[0],
         // 同上：多环楼板也走「规范键 + 深度」缓存。
-        floorSlabGeometry(ns2, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle),
+        buildFloorSlab(modelShapeList, modelWorldLoops.flat(), groundPlaneGap) ??
+          floorSlabGeometry(ns2, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle),
         true,
       )
       for (const extraModelLoop of modelWorldLoops.slice(1)) addFloorIndoorLoop(extraModelLoop)
@@ -1817,9 +1827,30 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       (sceneItemCandidate: { type?: string; id: string }) =>
         sceneItemCandidate.type !== 'flooropening' && !isPlacedItemHidden(appCtx, sceneItemCandidate.id),
     )
+  // 梁的柱体交并需要「同层全部柱子」：在建场景循环外收一次，梁构建时按需注入。
+  const sceneStructurePillars = drawableItemRecords
+    .filter((scenePillarCandidate: any) => scenePillarCandidate.type === 'pillar')
+    .map((scenePillar: any) => ({
+      x: scenePillar.x,
+      y: scenePillar.y,
+      width: scenePillar.width,
+      depth: scenePillar.depth,
+      height: scenePillar.height,
+      elevation: scenePillar.elevation,
+      rotation: scenePillar.rotation,
+    }))
   for (const placedItem of drawableItemRecords) {
     const placedItemWorldPoint = planPointToWorld(placedItem)
-    const vu2 = buildItemModel(placedItem, $u2)
+    const vu2 = buildItemModel(
+      placedItem.type === 'beam' && sceneStructurePillars.length
+        ? {
+            ...placedItem,
+            structurePillars: sceneStructurePillars,
+            pixelsPerMeter: buildStudioSceneScenePixelsPerMeter,
+          }
+        : placedItem,
+      $u2,
+    )
     isEmbeddedStage &&
       !createSelectionRef('item', placedItem.id) &&
       compactStaticDeviceParts2(ns2, vu2, placedItem.type, buildStaticMaterialKey),

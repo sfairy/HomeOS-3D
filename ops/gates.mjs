@@ -118,6 +118,9 @@ const GATE_GROUPS = {
     // 相机数值契约：正交取景 frameSize / zoom / 焦段的「写 → normalize → 读回」往返，
     // 以及后端 `validate_camera` 的区间漂移。丢字段（自动导图丢缩放）就靠这条兜住。
     { name: 'check:camera-frame', ...bun('run', 'check:camera-frame') },
+    // 扫地机轨迹契约：SVG viewBox 原点、JSON 三种形状、贴片 uv 顺序、两条路径的 flipY，
+    // 以及「控制被 stale 中断时按连接状态回报」。画歪不报错，只能靠这条兜住。
+    { name: 'check:vacuum-trace', ...bun('run', 'check:vacuum-trace') },
     // ---- business ----------------------------------------------------
     // 业务规则自检：该告警的告警、该静默的静默（语义正确性，不依赖运行时）。
     { name: 'check:selftests', ...bun('run', 'check:selftests') },
@@ -364,6 +367,7 @@ const TAG_GROUPS = {
     'check:image-imports',
     'check:event-contract',
     'check:camera-frame',
+    'check:vacuum-trace',
   ],
   business: ['check:selftests', 'check:acceptance'],
 }

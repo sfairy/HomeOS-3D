@@ -17,5 +17,5 @@ pyright>=1.1.414
 # **刻意不进 requirements.txt**：镜像跑服务不需要它们，塞进去只多一个包和一份 SBOM 升级面；
 # 因此下面这两项也不在 requirements.lock 里，CI 的 static job 另行按版本安装
 # （见 .github/workflows/checks.yml）。
-fonttools>=4.68.0
+fonttools>=4.69.1
 brotli>=1.2.1

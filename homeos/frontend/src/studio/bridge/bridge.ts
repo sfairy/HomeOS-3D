@@ -3,6 +3,7 @@ import { createInteraction3dCover } from './cover'
 import { createInteraction3dFocusLayout } from './presets'
 import { hostLoadTiming } from '@/studio/bridge/scene/load-timing'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
+import { loadDiagnosticText, refreshStageResource } from '@/studio/shared/util/load-diagnostics'
 /** 在 Error 上挂 HTTP 状态码：授权校验失败时调用方按它分支。 */
 type AccessError = Error & { status?: number }
 
@@ -22,6 +23,8 @@ type Interaction3dHostElement = HTMLElement & {
    * 编辑器欢迎叠层据此决定是否继续等这一块 3D 出画面。
    */
   isInteraction3dPresentationPending?: () => boolean
+  /** 当前失败短码与重试入口（编辑器/欢迎层可据此就地重试，而不是整页刷新）。 */
+  getInteraction3dLoadIssue?: () => { code: string; text: string; retry: () => void } | null | undefined
 }
 
 /** 3D 交互实例（runtime.mountInteraction3d 的返回值）。 */
@@ -197,6 +200,7 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
   // 欢迎叠层的探针：只有「已挂载 + 还没呈现」才算待定。授权中/失败、已销毁都返回 false，
   // 否则授权被拒时欢迎层会一直盖着画布（上游同样只在真正等画面时返回 true）。
   hostElement.isInteraction3dPresentationPending = () => isMounted && !isPresented
+  hostElement.getInteraction3dLoadIssue = describeLoadIssue
   hostElement.setInteraction3dPageVisible = (shouldShowPage) => {
     ;(isPageVisible = shouldShowPage !== false), interaction3dInstance?.setPageVisible?.(isPageVisible)
   }
@@ -225,26 +229,102 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         interaction3dInstance?.update(component.properties || {}, undefined, null, component),
         focusLayout.refresh()
     })
-  function lockInteraction3d(_lockReason = '') {
+  // 当前失败短码：屏上提示、编辑器欢迎层与客服工单都读它，而不是原始英文错误。
+  let loadIssueCode = ''
+  function describeLoadIssue() {
+    return loadIssueCode
+      ? { code: loadIssueCode, text: loadDiagnosticText(loadIssueCode), retry: retryLoadIssue }
+      : interaction3dInstance?.getLoadIssue?.()
+  }
+  /**
+   * 就地重试：样式/程序/舞台类失败先带 integrity 复核资源再重新挂载；
+   * 授权类失败重新走一次授权校验。重试成功后订阅回调会重新触发挂载。
+   */
+  function retryLoadIssue() {
+    const issueCode = loadIssueCode
+    if (!issueCode) return
+    loadIssueCode = ''
+    if (issueCode === '3D-H01' || issueCode === '3D-H02' || issueCode === '3D-S01' || issueCode === '3D-S02') {
+      // 资源复核按失败环节选目标：样式 → style，程序 → studio，舞台页面/程序 → startup。
+      const kind =
+        issueCode === '3D-H01' ? 'style' : issueCode === '3D-S01' || issueCode === '3D-S02' ? 'startup' : 'studio'
+      void refreshStageResource(hostElement.ownerDocument, kind)
+        .catch(() => false)
+        .then(() => {
+          // chunk 可能被缓存成坏副本：清掉动态 import 缓存再挂载。
+          interaction3dRuntimePromise = null
+          getAccessMonitor().retry()
+        })
+      return
+    }
+    getAccessMonitor().retry()
+  }
+  /** 渲染「失败 + 短码 + 重试此户型」，并同步给编辑器。 */
+  function renderLoadError(code: string, detail?: any) {
+    loadIssueCode = code
+    const messageText = loadDiagnosticText(code) || '户型暂时无法载入，请稍候重试。'
+    const errorElement = document.createElement('div')
+    ;(errorElement.className = 'i3d-access-pending is-load-error'),
+      (errorElement.textContent = messageText),
+      errorElement.setAttribute('role', 'status')
+    const retryButton = document.createElement('button')
+    ;(retryButton.type = 'button'),
+      (retryButton.className = 'i3d-load-retry'),
+      (retryButton.textContent = '重试此户型'),
+      (retryButton.onclick = (retryEvent: Event) => {
+        retryEvent.stopPropagation(), retryLoadIssue()
+      }),
+      errorElement.append(retryButton)
+    syncInteraction3dUiScale(hostElement)
+    hostElement.replaceChildren(errorElement)
+    hostElement.dataset.access = 'pending'
+    hostElement.setAttribute('aria-busy', 'false')
+    try {
+      window.HomeOSLog?.error?.(
+        detail instanceof Error ? detail : new Error(messageText),
+        {
+          projectId: options.document?.projectId || '',
+          componentId: component.id,
+          phase: 'interaction3d-load',
+          code,
+        },
+        messageText,
+      )
+    } catch {
+      /* 错误上报 best-effort：上报失败不应掩盖原始加载失败 */
+    }
+    isDisposed || !options.editable || emitEditorViewEvent(component.id, new Error(messageText))
+  }
+  function lockInteraction3d(lockCode = '3D-A02') {
+    loadIssueCode = lockCode
     focusLayout.setActive(false),
       (operationCount += 1),
       (isMounting = false),
       (isMounted = false),
       (isPresented = false),
       editorViewsById.get(component.id) === interaction3dInstance && editorViewsById.delete(component.id),
-      isDisposed || emitEditorViewEvent(component.id, new Error('3D 户型暂不可用，请检查授权或重新载入。')),
+      isDisposed ||
+        emitEditorViewEvent(
+          component.id,
+          new Error(loadDiagnosticText(lockCode) || '3D 户型暂不可用，请检查授权或重新载入。'),
+        ),
       interaction3dInstance?.(),
       (interaction3dInstance = null),
       styleLinkElement?.remove(),
       (styleLinkElement = null),
-      hostElement.dataset.access !== 'locked' && hostElement.replaceChildren(createInteraction3dCover()),
+      hostElement.dataset.access !== 'locked' &&
+        hostElement.replaceChildren(
+          createInteraction3dCover({
+            lines: [loadDiagnosticText(lockCode) || '请移步商店购买3D交互包', '购买后请重启本项目'],
+          }),
+        ),
       (hostElement.dataset.access = 'locked'),
       hostElement.setAttribute('aria-busy', 'false')
   }
   const unsubscribeAccess = subscribeInteraction3dAccess(async (accessState: any) => {
     if (isDisposed) return
     if (!accessState.allowed) {
-      if (accessState.status === 'denied') return lockInteraction3d(accessState.message)
+      if (accessState.status === 'denied') return lockInteraction3d(accessState.code || '3D-A02')
       if ((interaction3dInstance?.setAuthorized(false), hostElement.dataset.access === 'locked')) {
         hostElement.setAttribute('aria-busy', accessState.status === 'checking' ? 'true' : 'false')
         return
@@ -262,6 +342,7 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       return
     }
     if (isMounted) {
+      loadIssueCode = ''
       interaction3dInstance?.setAuthorized(true),
         (hostElement.dataset.access = 'allowed'),
         hostElement.setAttribute('aria-busy', 'false'),
@@ -287,22 +368,14 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         (styleLinkElement.onerror = () => {
           if (isDisposed || !styleLinkElement?.isConnected) return
           ;(operationCount += 1), (isMounting = false), (isMounted = false)
-          const styleError = new Error('3D 户型样式载入失败，请重新载入。'),
-            mountedInstance = interaction3dInstance
+          const mountedInstance = interaction3dInstance
           interaction3dInstance?.(),
             (interaction3dInstance = null),
             mountedInstance &&
               editorViewsById.get(component.id) === mountedInstance &&
-              editorViewsById.delete(component.id)
-          const errorElement = document.createElement('div')
-          ;(errorElement.className = 'i3d-access-pending is-load-error'),
-            (errorElement.textContent = styleError.message),
-            errorElement.setAttribute('role', 'status'),
-            syncInteraction3dUiScale(hostElement),
-            hostElement.replaceChildren(errorElement),
-            (hostElement.dataset.access = 'pending'),
-            (hostElement.dataset.styleState = 'error'),
-            options.editable && emitEditorViewEvent(component.id, styleError)
+              editorViewsById.delete(component.id),
+            (hostElement.dataset.styleState = 'error')
+          renderLoadError('3D-H01')
         }),
         hostElement.append(styleLinkElement)
       // 编辑器/编辑工作区里用 <dialog open> 承载，供读屏与焦点语义；只读预览仍是普通 div。
@@ -335,30 +408,8 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         (isMounted = true)
     } catch (runtimeLoadError: any) {
       if (!isDisposed && operationToken === operationCount) {
-        try {
-          window.HomeOSLog?.error!(
-            runtimeLoadError,
-            {
-              projectId: options.document?.projectId || '',
-              componentId: component.id,
-              phase: 'interaction3d-runtime-load',
-              code: 'INTERACTION3D_RUNTIME_LOAD_FAILED',
-            },
-            '3D 户型运行模块载入失败',
-          )!
-        } catch {
-          /* 错误上报 best-effort：上报失败不应掩盖原始加载失败 */
-        }
         styleLinkElement?.remove(), (styleLinkElement = null)
-        const errorElement = document.createElement('div')
-        ;(errorElement.className = 'i3d-access-pending'),
-          errorElement.classList.add('is-load-error'),
-          (errorElement.textContent = '户型暂时无法载入，请稍候重试。'),
-          errorElement.setAttribute('role', 'status'),
-          syncInteraction3dUiScale(hostElement),
-          hostElement.replaceChildren(errorElement),
-          (hostElement.dataset.access = 'pending'),
-          options.editable && emitEditorViewEvent(component.id, new Error(errorElement.textContent))
+        renderLoadError('3D-H02', runtimeLoadError)
       }
     } finally {
       if (operationToken === operationCount) {
@@ -367,6 +418,21 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       }
     }
   })
+  /**
+   * 页面重新可见时自动重试（上游 0.9.4：`3D-A03` 这类「暂时无法验证」会自愈）。
+   *
+   * 只重试**可恢复**的短码：授权暂时不可用、样式/程序/舞台资源失败。
+   * `3D-A01`/`3D-A02` 是确定性拒绝（登录失效 / 授权未开放），自动重试只会刷失败请求；
+   * `3D-G01` 是设备没有图形能力，重试无用。
+   */
+  const AUTO_RETRY_CODES = new Set(['3D-A03', '3D-H01', '3D-H02', '3D-S01', '3D-S02'])
+  const retryWhenVisible = () => {
+    if (isDisposed || document.hidden || !AUTO_RETRY_CODES.has(loadIssueCode)) return
+    retryLoadIssue()
+  }
+  document.addEventListener('visibilitychange', retryWhenVisible)
+  window.addEventListener('pageshow', retryWhenVisible)
+  window.addEventListener('online', retryWhenVisible)
   return (
     options.cleanup?.(() => {
       // 组件被删除/卸载时广播，编辑器借此收掉借用的 3D 预览会话。
@@ -380,6 +446,9 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       ),
         (isDisposed = true),
         unsubscribeAccess(),
+        document.removeEventListener('visibilitychange', retryWhenVisible),
+        window.removeEventListener('pageshow', retryWhenVisible),
+        window.removeEventListener('online', retryWhenVisible),
         lockInteraction3d('3D 交互已停止。'),
         focusLayout.dispose()
     }),

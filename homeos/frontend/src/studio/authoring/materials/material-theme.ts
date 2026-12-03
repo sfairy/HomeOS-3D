@@ -21,10 +21,14 @@
 
 import {
   MATERIAL_THEME_SLOTS,
+  MATERIAL_THEME_SURFACE_SAMPLER_BUDGET,
   colorToHex,
+  createMaterialThemeSurfaces,
   hexToColor,
   materialThemeSlotBaseColor,
+  nativeMaterialSamplerCount,
   type MaterialThemeSlotId,
+  type MaterialThemeSurfaces,
 } from './material-theme-slots'
 import { createMaterialTexturePool, type MaterialTexturePool } from './material-texture-pool'
 import type { MaterialThemeDocument, MaterialThemeSlotValue } from './material-theme-source'
@@ -86,6 +90,23 @@ export function createMaterialThemeController({
     return pool
   }
 
+  /**
+   * 多槽（合批）材质的 surface 控制器：与逐材质直写共用同一个贴图池，
+   * 避免同一张贴图被加载两遍。
+   */
+  const surfacesByThree = new WeakMap<object, MaterialThemeSurfaces>()
+  function surfacesFor(three: any): MaterialThemeSurfaces {
+    let surfaces = surfacesByThree.get(three)
+    if (!surfaces) {
+      surfaces = createMaterialThemeSurfaces(three, {
+        acquireTexture: (textureId: string) => poolFor(three).acquire(three, textureId),
+        requestFrame,
+      })
+      surfacesByThree.set(three, surfaces)
+    }
+    return surfaces
+  }
+
   function resolveSlot(
     slotId: MaterialThemeSlotId,
     palette?: Record<string, unknown> | null,
@@ -122,11 +143,25 @@ export function createMaterialThemeController({
     // 否则家具/玻璃/发光体的专属配色会被统一压成基底色（观感整体变平）。
     if (!override) return false
 
+    // 合批/多槽材质走 palette 注入（一次 draw call 内按角色选槽），单槽走逐材质直写。
+    if (Array.isArray(material.userData?.hbMaterialSlots)) {
+      const surfaces = surfacesFor(three)
+      surfaces.prepare(material, slotId)
+      surfaces.update(active)
+      return true
+    }
+
     const resolved = resolveSlot(slotId, palette)
     let changed = false
 
     if (resolved.textureId) {
       if (three?.TextureLoader) {
+        // 采样器预算：一份材质已经占满上限时再挂贴图会让整份 shader 链接失败
+        // （移动端 fragment texture units 常见 16）。超预算时不挂贴图、保留基色。
+        if (nativeMaterialSamplerCount(material) >= MATERIAL_THEME_SURFACE_SAMPLER_BUDGET) {
+          onTextureError?.(new Error('材质采样器预算已满，跳过贴图'), resolved.textureId)
+          return changed
+        }
         const lease = poolFor(three).acquire(three, resolved.textureId)
         if (material.userData?.__materialThemeLease) material.userData.__materialThemeLease.release()
         material.userData ||= {}
@@ -222,8 +257,22 @@ function applyTextureTransform(three: any, texture: any, resolved: ResolvedMater
 
 /** 进程级单例：3D 场景与 2D 导图读同一份主题，避免两套口径。 */
 let sharedController: MaterialThemeController | null = null
+/**
+ * 材质贴图失败的旁路上报（上游 `material-warning` → 短码 `3D-M01`）。
+ *
+ * 主题里某张贴图挂不上时，画面会退回基色但**不会**报错 —— 用户看到的是「颜色不对」
+ * 而不是「加载失败」。这里留一个注入点，由 3D 舞台把失败汇总成一条诊断。
+ */
+let sharedTextureErrorReporter: ((textureId: string) => void) | null = null
+
+export function setMaterialThemeTextureErrorReporter(reporter: ((textureId: string) => void) | null): void {
+  sharedTextureErrorReporter = reporter
+}
 
 export function materialThemeController(): MaterialThemeController {
-  if (!sharedController) sharedController = createMaterialThemeController()
+  if (!sharedController)
+    sharedController = createMaterialThemeController({
+      onTextureError: (_error, textureId) => sharedTextureErrorReporter?.(textureId),
+    })
   return sharedController
 }

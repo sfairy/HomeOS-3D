@@ -9,9 +9,9 @@
 # 无需额外驱动。本地开发 `pip install -r requirements.txt`。
 # 版本下限已于 2026-11 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
 
-fastapi>=0.165.0
-uvicorn[standard]>=0.54.0
-python-socketio>=5.18.1
+fastapi>=0.165.1
+uvicorn[standard]>=0.55.0
+python-socketio>=5.19.0
 msgpack>=1.2.4
 pydantic>=2.14.4
 # 响应体序列化：FastAPI 的 JSONResponse 走标准库 json + jsonable_encoder（纯 Python 递归
@@ -21,13 +21,13 @@ pydantic>=2.14.4
 orjson>=3.13.0
 python-multipart>=0.0.34
 sqlalchemy>=2.1.9
-httpx>=0.28.1
+httpx>=0.29.0
 # HA 实时订阅需要较新的 websockets API。
 websockets>=17.4
 PyJWT>=2.15.1
 argon2-cffi>=25.1.0
-pyotp>=2.12.1
-cryptography>=50.0.2
+pyotp>=2.12.4
+cryptography>=51.0.0
 prometheus-client>=0.26.0
 APScheduler>=3.11.3
 qrcode>=8.2
@@ -38,7 +38,7 @@ python-socks[asyncio]>=3.2.2
 # 图片素材缩放/缩略图与 interaction3d 渲染缓存。
 Pillow>=13.0.0
 # HEIC/HEIF 解码（素材上传；由 Pillow 注册 opener）。
-pillow-heif>=1.8.1
+pillow-heif>=1.9.0
 # api/ha.py 的跨线程调度。
 anyio>=4.16.0
 # 不可信 XML（企微回调、SVG 上传）统一用 defusedxml 解析，关闭 DTD/实体能力。

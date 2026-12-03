@@ -46,12 +46,18 @@ export type GraphicsRecoveryOptions = {
   host: HTMLElement
   /** 重新载入的动作；缺省整页刷新。 */
   onReload?: () => void
+  /** 阶段变化（`lost` / `reloading` / `failed` / `null`），宿主据此同步加载短码。 */
+  onPhase?: (phase: GraphicsRecoveryPhase | null) => void
   /** 延迟窗口（测试可缩短）。 */
   graceMs?: number
 }
 
 /** 覆盖层的三阶段控制器：只管 DOM 与阶段切换，不关心事件从哪来。 */
-function createRecoveryOverlay(host: HTMLElement, requestReload: () => void) {
+function createRecoveryOverlay(
+  host: HTMLElement,
+  requestReload: () => void,
+  onPhase?: (phase: GraphicsRecoveryPhase | null) => void,
+) {
   let overlay: HTMLElement | null = null
   let reloadTimer: ReturnType<typeof setTimeout> | null = null
   let phase: GraphicsRecoveryPhase | null = null
@@ -112,6 +118,7 @@ function createRecoveryOverlay(host: HTMLElement, requestReload: () => void) {
     phase = nextPhase
     if (nextPhase === null) return hide()
     paint(buildOverlay(), nextPhase)
+    onPhase?.(nextPhase)
   }
 
   return {
@@ -126,10 +133,15 @@ function createRecoveryOverlay(host: HTMLElement, requestReload: () => void) {
   }
 }
 
-export function createGraphicsRecovery({ host, onReload, graceMs = RESTORE_GRACE_MS }: GraphicsRecoveryOptions) {
+export function createGraphicsRecovery({
+  host,
+  onReload,
+  onPhase,
+  graceMs = RESTORE_GRACE_MS,
+}: GraphicsRecoveryOptions) {
   let graceTimer: ReturnType<typeof setTimeout> | null = null
   let disposed = false
-  const overlay = createRecoveryOverlay(host, () => (onReload ? onReload() : window.location.reload()))
+  const overlay = createRecoveryOverlay(host, () => (onReload ? onReload() : window.location.reload()), onPhase)
 
   const show = () => {
     if (!disposed) overlay.setPhase('lost')

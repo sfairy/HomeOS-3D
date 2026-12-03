@@ -115,11 +115,37 @@ def test_home_styles_shape() -> None:
     check("HOME_ROUTE_STYLES 只声明一次 link", HOME_ROUTE_STYLES.count('<link') == 2, HOME_ROUTE_STYLES)
 
 
+def test_dev_server_injects_same_markup() -> None:
+    """dev（Vite 直出）必须与后端注入同一份标记。
+
+    回归背景：dev 走 Vite，不经过 `page_shell` 渲染，`<!--{{ROUTE_STYLES}}-->` 保留成
+    空注释 —— 非首页都正常，**唯独首页**丢掉 hero/布局样式（屏幕上「内容都在、排版没了」）。
+    修法是在 `vite.config.ts` 加一个 serve-only 插件补做这次替换；这里断言两处标记
+    与占位符**逐字一致**，避免改了一边漏了另一边。
+
+    另外必须钉住 `apply: "serve"`：构建产物里的占位符要留到运行时由后端按路由替换，
+    若构建期就注入，dist 的外壳会永久带上这张表，所有路由白付 28 KB。
+    """
+    vite_config = (ROOT / 'homeos-store' / 'frontend' / 'vite.config.ts').read_text(encoding='utf-8')
+    check("vite dev 注入占位符一致", ROUTE_STYLES_PLACEHOLDER in vite_config)
+    # 逐字比对两个片段（Python 常量就是它们拼起来的）。
+    for fragment in (
+        '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>',
+        '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>',
+    ):
+        check(f"vite dev 注入片段一致：{fragment[:42]}…", fragment in vite_config)
+    check("vite dev 插件是 serve-only", 'apply: "serve"' in vite_config)
+    check("vite dev 插件已登记", 'devRouteStylesPlugin()' in vite_config)
+    # 用真实请求路径判断（SPA 回退下 ctx.path 恒为 /index.html）。
+    check("vite dev 按 originalUrl 判断路由", 'originalUrl' in vite_config)
+
+
 def main() -> int:
     test_home_route_gets_styles()
     test_other_routes_get_nothing()
     test_missing_placeholder_degrades()
     test_home_styles_shape()
+    test_dev_server_injects_same_markup()
     report("商店页面外壳（路由样式注入）")
     return 0
 

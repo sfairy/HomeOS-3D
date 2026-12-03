@@ -1429,6 +1429,8 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
  * 不动相机那个 revision 序列。
  */
 function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): void {
+  // `#floorplan-auto-diagram-material-theme` 是 `<hb-choice>`：它对外与原生 select 同构
+  // （`value` 读写 + `change` 事件），脚本异步 append 的 option 由元素的观察器搬进内层 select。
   const select = document.getElementById('floorplan-auto-diagram-material-theme') as HTMLSelectElement | null
   if (!select || select.dataset.bound === '1') return
   select.dataset.bound = '1'

@@ -821,6 +821,36 @@ def sync_status(request: Request, database: DatabaseSession, _viewer: LicensedVi
     }
 
 
+def ha_catalog_status(request: Request, database: DatabaseSession) -> dict[str, Any]:
+    """展示端 revision 轮询附带的 HA 目录摘要（上游 0.9.4 `ha_catalog_status`）。
+
+    只给「来源 + 修订 + 连接 + 计数」：展示端拿到这份摘要就知道 HA 目录有没有变，
+    没变就不必再开一条 ``/ha/sync/status`` 加全量实体请求。这是「减少公网仪表盘传输量」
+    的后端兑现方式。
+    """
+    connection = active_connection(database)
+    if connection is None:
+        return {
+            "configured": False,
+            "connected": False,
+            "source": "",
+            "revision": 0,
+            "counts": {"entities": 0, "devices": 0, "areas": 0},
+        }
+    state = database.get(HASyncState, connection.id)
+    return {
+        "configured": True,
+        "connected": request.app.state.studio_ha.connected,
+        "source": connection.ha_source or "",
+        "revision": state.catalog_revision if state else 0,
+        "counts": {
+            "entities": state.entity_count if state else 0,
+            "devices": state.device_count if state else 0,
+            "areas": state.area_count if state else 0,
+        },
+    }
+
+
 @router.post("/sync")
 async def run_sync(request: Request, _database: DatabaseSession, _user: LicensedUser) -> dict[str, Any]:
     if not request.app.state.license_service.allows(feature_codes.FEATURE_HA_SYNC):

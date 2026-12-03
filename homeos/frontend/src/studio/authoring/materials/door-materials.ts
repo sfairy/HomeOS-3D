@@ -10,6 +10,7 @@ import {
   normalizeMaterialStyle,
 } from './material'
 import { normalizeMaterialOverrides, normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
+import { materialThemeSlotBaseColor } from './material-theme-slots'
 import { type DoorPartMaterial } from '../app-types'
 
 export function resolveDoorPartMaterials(doorRecord: any, themePalette: any): Record<string, DoorPartMaterial> {
@@ -103,5 +104,16 @@ export function doorPartThemeColor(doorType: string, role: string, palette: any)
     const colorValue = palette?.[themeKey]
     if (typeof colorValue === 'number') return colorValue
   }
-  return resolveMaterialPaletteColor(palette, themeKeys[themeKeys.length - 1])
+  // 主题槽兜底：调色板里没有门的专属键时，用材质主题的 `interiorDoor` / `entryDoor`
+  // 基底色，而不是笼统的家具色 —— 否则门窗永远不跟材质主题走。
+  return (
+    materialThemeDoorColor(isEntryDoor ? 'entryDoor' : 'interiorDoor') ??
+    resolveMaterialPaletteColor(palette, themeKeys[themeKeys.length - 1])
+  )
+}
+
+/** 主题槽基底色 → number（供程序化门几何使用）。 */
+function materialThemeDoorColor(slotId: 'interiorDoor' | 'entryDoor'): number | null {
+  const value = materialThemeSlotBaseColor(slotId)
+  return Number.isFinite(value) ? value : null
 }

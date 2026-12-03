@@ -13,6 +13,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response
 from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 
+from .ha.routes import ha_catalog_status
 from .proxy.go2rtc import validate_camera_source_addresses
 from ..api_payloads import (
     ProjectBindingCheckRequest,
@@ -410,12 +411,17 @@ def get_project_revision(
     database: DatabaseSession,
     viewer: LicensedViewer,
     display_assets: bool = False,
+    display_review: bool = False,
 ) -> dict:
     """返回 display 客户端使用的轻量仪表盘修订版本。
 
     `display_assets=1` 时附带 `assetVersions`：中控设备不加载编辑器，
     但要判断「内置/用户素材有没有换过」，因此把版本摘要挂在这条**同一份轮询**
     里，避免它再开一条素材请求（上游 `display.js` 正是这样消费的）。
+
+    `display_review=1`（0.9.4）再附带 `displayReview` 与 `haCatalog`：
+    展示端据此判断 HA 目录有没有变化，没变就跳过第二次目录请求，
+    这是「减少公网仪表盘传输量」的落点。
     """
     require_viewer_project(viewer, project_id)
     draft = database.get(ProjectDraft, project_id)
@@ -431,6 +437,9 @@ def get_project_revision(
     if display_assets:
         versions = request.app.state.asset_catalog.versions()
         payload["assetVersions"] = {"builtin": versions["builtin"], "user": versions["user"]}
+    if display_review:
+        payload["displayReview"] = 1
+        payload["haCatalog"] = ha_catalog_status(request, database)
     return payload
 
 

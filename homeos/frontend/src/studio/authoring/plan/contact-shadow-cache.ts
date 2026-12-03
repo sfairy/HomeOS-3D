@@ -16,11 +16,13 @@ export function contactShadowPreparationKey(
     ? ''
     : legacy || typeof algorithmRevision != 'string' || !/^[a-f0-9]{64}$/.test(algorithmRevision)
       ? scenePreparationKey(lightHistoryScope, projectId, sceneId, source)
-      : JSON.stringify(['contact-shadow-scope-v1', lightHistoryScope, projectId, sceneId, algorithmRevision])
+      : JSON.stringify(['contact-shadow-scope-v2', lightHistoryScope, projectId, sceneId, algorithmRevision])
 }
 
 /** 接触阴影的持久缓存：把烘焙好的 target/surface 贴图 + 查询纹理 + 参数快照落盘，热启动时直接还原。 */
-const CONTACT_SHADOW_CACHE_VERSION = '20261022-v1'
+// v2：车影修复（移动中/离场禁用接触阴影）改变了同一场景的烘焙结果，
+// 旧快照会把「车影留在原车位」的坏影子原样还原回来。
+const CONTACT_SHADOW_CACHE_VERSION = '20261204-v2'
 
 /** 长度为 length 的有限数元组。 */
 const isFiniteTuple = (value: any, tupleLength: any) =>

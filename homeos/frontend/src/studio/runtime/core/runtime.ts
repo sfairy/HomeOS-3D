@@ -27,6 +27,8 @@ import { vacuumStatusBinding } from '@/studio/shared/device'
 import { entityNumberFormats, temperatureHumidityEntities } from '@/studio/bridge/temperature-humidity'
 import { stageFontParams } from '@/studio/shared/dashboard-fonts'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
+import { loadDiagnosticText } from '@/studio/shared/util/load-diagnostics'
+import { controlErrorText } from '@/studio/shared/util/control-error'
 
 type HostLogger = HomeOSLog & {
   report?: (level: string, category?: string, message?: string, details?: unknown, detailsText?: string) => void
@@ -204,6 +206,12 @@ export function mountInteraction3d(
   // 3D 图形中断恢复层：上下文丢失且未在宽限期内恢复时给出「重新载入」出口。
   const graphicsRecovery = createGraphicsRecovery({
     host: hostElement,
+    // 图形中断/恢复同步到加载短码：`3D-G02` 等恢复、`3D-G01` 为恢复失败。
+    onPhase: (recoveryPhase) => {
+      if (recoveryPhase === 'lost') currentLoadCode = '3D-G02'
+      else if (recoveryPhase === 'failed') currentLoadCode = '3D-G01'
+      else if (recoveryPhase === null && currentLoadCode.startsWith('3D-G')) currentLoadCode = ''
+    },
     // 「人工重载」要单独记一条生命周期事件（`load-graphics-recovery`）：上报器在下面才创建，
     // 这个闭包晚绑定，调用时才取值，所以顺序无碍。
     onReload: () => {
@@ -219,6 +227,8 @@ export function mountInteraction3d(
     isAuthorized = true,
     showAllLabels = editingShowAllLabels === true,
     selectedId = '',
+    // 当前加载失败短码（`3D-D01` 等）：屏上提示与 `getLoadIssue` 都读它。
+    currentLoadCode = '',
     loadingTimeoutId: any,
     componentMetadata: any,
     isPageHidden = false
@@ -1537,8 +1547,10 @@ export function mountInteraction3d(
   function friendly3dErrorMessage(failureMessage: any) {
     return describeStageFailure(failureMessage) || '3D 画布初始化失败，请重试或改用 2D 控件。'
   }
-  function failSceneLoad(failureMessage: any) {
-    const friendlyMessage = friendly3dErrorMessage(failureMessage)
+  function failSceneLoad(failureMessage: any, code = '3D-D01') {
+    const diagnosticText = loadDiagnosticText(code)
+    const friendlyMessage = diagnosticText || friendly3dErrorMessage(failureMessage)
+    currentLoadCode = code
     ;(hasLoadFailed = true),
       (isScenePresented = false),
       (hasPresentedStage = false),
@@ -1550,7 +1562,8 @@ export function mountInteraction3d(
         open: false,
       }),
       setRangeEditingState(false),
-      activeRequestsSet.forEach((abortableController) => abortableController.abort('stale')),
+      // 场景失败与「连接代次变化」不是同一件事：单独一个 reason，回报时给专属文案。
+      activeRequestsSet.forEach((abortableController) => abortableController.abort('scene-failed')),
       rejectPendingEdits('户型加载失败，请重新载入后调整视角。'),
       dismissFocus(true),
       clearTimeout(loadingTimeoutId),
@@ -1558,7 +1571,7 @@ export function mountInteraction3d(
       hostElement.classList.add('is-load-error'),
       (loadingElement.hidden = false),
       (loadingElement.textContent = friendlyMessage || '3D 户型加载失败，请重新载入户型。'),
-      onLoadError(new Error(loadingElement.textContent))
+      onLoadError(Object.assign(new Error(loadingElement.textContent), { code }))
   }
   function reloadStageFrame(reloadReason = '') {
     if (
@@ -1644,7 +1657,14 @@ export function mountInteraction3d(
     ;(stageFrameUrl = nextStageFrameUrl), stageFrameMountGate?.begin(assignFrameSrc)
   }
   function scheduleLoadTimeout() {
-    loadingTimeoutId = scheduleSlowLoadHint(loadingElement, () => isDisposed || hasLoadFailed || isScenePresented)
+    loadingTimeoutId = scheduleSlowLoadHint(
+      loadingElement,
+      () => isDisposed || hasLoadFailed || isScenePresented,
+      () => {
+        // 舞台一直没出图：已经响应过就报 `3D-T02`（画面仍在准备），否则 `3D-T01`（没响应）。
+        currentLoadCode = hasPresentedStage ? '3D-T02' : '3D-T01'
+      },
+    )
   }
   const activeRequestsSet = new Set<AbortController>()
   async function handleStageMessage(messageEvent: any) {
@@ -1671,6 +1691,10 @@ export function mountInteraction3d(
     )
       return
     if (stageMessage.type === 'runtime-diagnostic') {
+      // 舞台自报的加载短码（`3D-S02` 程序未启动）直接采用，其余仍走既有诊断名单。
+      typeof stageMessage.code === 'string' &&
+        stageMessage.code.startsWith('3D-') &&
+        (currentLoadCode = stageMessage.code)
       ;[
         'category-switch-start',
         'category-switch-applied',
@@ -1681,12 +1705,19 @@ export function mountInteraction3d(
         'gpu-restored',
         'models-loading-resumed',
         'models-completion-resumed',
+        'material-warning',
       ].includes(stageMessage.code) &&
         reportRuntimeLifecycle(stageMessage.code, {
           ...stageMessage.counts,
           loadSequence: reloadGeneration,
         })
-      applyStageGpuHint(loadingElement, stageMessage.code)
+      applyStageGpuHint(loadingElement, stageMessage.code),
+        stageMessage.code === 'gpu-lost'
+          ? ((currentLoadCode = '3D-G02'), (loadingElement.textContent = loadDiagnosticText('3D-G02')))
+          : stageMessage.code === 'gpu-restored'
+            ? (currentLoadCode = '')
+            : // 主题贴图挂了会静默退回基色：提示一次「已使用基础外观」，但不挡住画面。
+              stageMessage.code === 'material-warning' && (currentLoadCode = '3D-M01')
       return
     }
     if (
@@ -1871,7 +1902,11 @@ export function mountInteraction3d(
           onPresented()),
         (hasPresentedStage = true),
         refreshActivityState()),
-      stageMessage.type === 'error' && failSceneLoad(stageMessage.message)
+      stageMessage.type === 'error' &&
+        failSceneLoad(
+          stageMessage.message,
+          typeof stageMessage.code === 'string' && stageMessage.code.startsWith('3D-') ? stageMessage.code : '3D-D01',
+        )
     const isRangeEditorAvailable =
       isAuthorized &&
       isScenePresented &&
@@ -2051,15 +2086,32 @@ export function mountInteraction3d(
         })
       } catch (controlError: any) {
         const abortReason = controlAbortController.signal.reason,
-          isLifecycleAbort =
-            controlError.name === 'AbortError' && (isDisposed || abortReason === 'lifecycle' || abortReason === 'stale')
-        isLifecycleAbort ||
+          // 只有「组件已销毁 / 舞台主动收尾」才该静默：此时没有界面可以提示。
+          isSilentAbort = controlError.name === 'AbortError' && (isDisposed || abortReason === 'lifecycle')
+        /**
+         * `stale` = 连接代次已变（舞台重载、场景失败、授权丢失），在途控制被中断。
+         *
+         * 以前这里把 `stale` 和生命周期一起静默丢弃，舞台收不到结果，2 秒后自己超时报
+         * 「请求超时」—— 明明是断线却报超时。现在按**上报这一刻**的连接状态回报，
+         * 正好对应上游 `controlsAvailable` 的两条文案（见 `controlErrorText`）。
+         */
+        if (!isSilentAbort) {
+          const isAbort = controlError.name === 'AbortError'
+          const errorMessage = !isAbort
+            ? controlError.message
+            : abortReason === 'stale' || abortReason === 'scene-failed'
+              ? abortReason === 'scene-failed'
+                ? '户型画面已关闭，请重新打开后再操作。'
+                : controlErrorText({ controlsAvailable: isAuthorized && isScenePresented })
+              : '请求超时，请检查设备状态。'
           postFrameMessage({
             type: 'control-result',
             requestId: stageMessage.requestId,
-            error: controlError.name === 'AbortError' ? '请求超时，请检查设备状态。' : controlError.message,
-            timedOut: controlError.name === 'AbortError',
+            error: errorMessage,
+            // `stale` 不是超时：别让舞台的分支误判成「设备没响应」。
+            timedOut: isAbort && abortReason !== 'stale' && abortReason !== 'scene-failed',
           })
+        }
       } finally {
         clearTimeout(controlTimeoutId), activeRequestsSet.delete(controlAbortController)
       }
@@ -2548,6 +2600,18 @@ export function mountInteraction3d(
      * 因此保存前要能读到**舞台真源**，而不是再读一次组件属性（那就是同一份过期数据）。
      */
     (runtimeHandle.getSceneStyle = () => String(hostElement.dataset.sceneStyle || '')),
+    /**
+     * 加载失败短码与就地重试（上游 `getLoadIssue`）。
+     * 没有失败返回 `null`，调用方据此决定是否显示「重试」。
+     */
+    (runtimeHandle.getLoadIssue = () =>
+      currentLoadCode
+        ? {
+            code: currentLoadCode,
+            text: loadDiagnosticText(currentLoadCode),
+            retry: () => reloadStageFrame('load-retry'),
+          }
+        : null),
     (runtimeHandle.previewWeather = weatherPreview.preview),
     (runtimeHandle.onWeatherPreviewChange = (listener: unknown) =>
       typeof listener === 'function' ? weatherPreview.subscribe(listener as (state: string) => void) : () => {}),

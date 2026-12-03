@@ -29,8 +29,11 @@ export interface DisplayRecoveryResource {
 export interface DisplayRecoveryOptions {
   /** 重新拉取一次展示内容；抛错表示仍失败。 */
   refresh: (interrupted: boolean) => Promise<void>
-  /** 恢复状态变化（横幅/提示用）。`true` 表示「当前处于中断恢复中」。 */
-  notify: (interrupted: boolean) => void
+  /**
+   * 恢复状态变化（横幅/提示用）。
+   * `interrupted` = 正在中断恢复；`haOffline` = 只是 Home Assistant 侧断开（本地内容仍可看）。
+   */
+  notify: (interrupted: boolean, haOffline: boolean) => void
   /** 确定性失败（授权/许可）：交回上层，停止重试。 */
   block: (error: unknown) => void
   /** 是否仍在首屏加载阶段（决定退避区间）。 */
@@ -41,12 +44,18 @@ export interface DisplayRecoveryOptions {
 export interface DisplayRecovery {
   /** 立即尝试一次恢复（幂等：并发调用会复用同一次）。 */
   check: () => Promise<void> | undefined
+  /** 0.9.4 名字：重新校验一次（`check` 的同义词，语义是「网络/前台恢复」）。 */
+  revalidate: () => Promise<void> | undefined
   /** 某个资源失败（可选传 key，用于按资源重试）。 */
   lost: (key?: string) => void
   /** 确定性拒绝：停止一切重试。 */
   deny: (error: unknown) => void
   readonly stopped: boolean
   readonly interrupted: boolean
+  /** 是否有待执行的重试（横幅/提示可据此显示「正在重连」）。 */
+  readonly retryPending: boolean
+  /** 是否只缺 Home Assistant 连接（本地内容仍可展示）。 */
+  readonly haOffline: boolean
   readonly epoch: number
   readonly controlsAvailable: boolean
   /** 资源开始加载；返回 `false` 表示当前处于恢复态，调用方应先挂起。 */
@@ -87,12 +96,20 @@ export function createDisplayRecovery({
 
   const hasDeadResources = () => retrying || [...resources.values()].some((item) => item.state !== 'live')
 
+  /** 只缺 HA 连接：没有任何资源因为「非 HA」原因失败。 */
+  const onlyHaOffline = () =>
+    !stopped &&
+    !paused &&
+    !retrying &&
+    [...resources.entries()].some(([key]) => key.startsWith('ha')) &&
+    [...resources.values()].every((item) => item.state === 'live' || item.state === 'retry')
+
   function publish(): void {
     if (!hasDeadResources()) {
       interrupted = false
       attempts = 0
     }
-    notify(interrupted)
+    notify(interrupted, onlyHaOffline())
   }
 
   function clearTimer(): void {
@@ -157,6 +174,7 @@ export function createDisplayRecovery({
 
   return {
     check: run,
+    revalidate: run,
     lost,
     deny,
     get stopped() {
@@ -164,6 +182,12 @@ export function createDisplayRecovery({
     },
     get interrupted() {
       return interrupted
+    },
+    get retryPending() {
+      return timer !== null
+    },
+    get haOffline() {
+      return onlyHaOffline()
     },
     get epoch() {
       return epoch

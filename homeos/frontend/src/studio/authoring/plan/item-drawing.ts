@@ -1374,6 +1374,18 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
       }
     }
   }
+  if (planItem.type === 'beam') {
+    // 横梁 2D 图元：实心矩形由通用路径画出，这里补一条虚线中线表示梁的轴线
+    // （与 3D 的梁走向、两端点放置一致；上游 0.9.4 同口径）。
+    ;(planCanvasRenderer.strokeStyle = 'rgba(17, 24, 31, .55)'),
+      (planCanvasRenderer.lineWidth = 1),
+      planCanvasRenderer.setLineDash([5, 3]),
+      planCanvasRenderer.beginPath(),
+      planCanvasRenderer.moveTo(-itemPixelWidth / 2, 0),
+      planCanvasRenderer.lineTo(itemPixelWidth / 2, 0),
+      planCanvasRenderer.stroke(),
+      planCanvasRenderer.setLineDash([])
+  }
   if (
     ((planCanvasRenderer.strokeStyle = 'rgba(17, 24, 31, .5)'),
     (planCanvasRenderer.lineWidth = 1),

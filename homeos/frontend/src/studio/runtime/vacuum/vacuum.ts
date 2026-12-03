@@ -1,5 +1,6 @@
 import { createVacuumMapImageLoader } from './vacuum'
 import { vacuumMapPoint as vacuumMapPointFromCoordinates, roborockFloorOffset } from './vacuum-coordinates'
+import { loadVacuumTraceFrame, type VacuumTraceFrame } from './vacuum-map-frame'
 import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgElementFromFactory } from '@/studio/shared/util/dom'
 import { createConfigurationFeedback } from '../config-ui/configuration-feedback'
@@ -731,6 +732,75 @@ export function vacuumBindingsForMap(bindings: any, statesByEntityId: any) {
         : []
   })
 }
+/**
+ * 把厂商轨迹帧画成一张贴图（`traceOnly` 用）。
+ *
+ * 复用位图地图的同一块 mesh：轨迹只是「换一张底图」，位置/透明度/可见性都不用另写一套。
+ *
+ * ## 方向
+ *
+ * 位图走 `new THREE.Texture(img)`、这里走 `new THREE.CanvasTexture(canvas)`，两者都是
+ * `Texture` 子类、`flipY` 默认 `true`、都经 `UNPACK_FLIP_Y_WEBGL` 上传，且共用同一份
+ * uv 数组与顶点，因此方向天然一致 —— **不需要额外翻转**。调用方仍显式写 `flipY = true`
+ * 把这条不变量钉住，避免将来换 three 版本时只坏一条路径。
+ *
+ * ## 比例
+ *
+ * canvas 用**贴片**的比例（`aspect`，即 `map.width / map.depth`），轨迹按 `contain`
+ * 等比缩放居中。直接用轨迹自身比例会在地图不是同比例时把轨迹拉伸。
+ */
+export function renderTraceCanvas(
+  frame: VacuumTraceFrame,
+  {
+    size = 512,
+    lineWidth = 3,
+    color = '#6fd3ff',
+    aspect,
+  }: { size?: number; lineWidth?: number; color?: string; aspect?: number } = {},
+): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null
+  const frameWidth = Number(frame.size?.width) || 0
+  const frameHeight = Number(frame.size?.height) || 0
+  if (!(frameWidth > 0 && frameHeight > 0)) return null
+  const canvas = document.createElement('canvas')
+  const canvasAspect = aspect && Number.isFinite(aspect) && aspect > 0 ? aspect : frameWidth / frameHeight
+  canvas.width = Math.max(64, Math.round(canvasAspect >= 1 ? size : size * canvasAspect))
+  canvas.height = Math.max(64, Math.round(canvasAspect >= 1 ? size / canvasAspect : size))
+  const context = canvas.getContext('2d')
+  if (!context) return null
+  // 透明底：轨迹只留线条，底图不参与（与「透明清扫轨迹」一致）。
+  context.clearRect(0, 0, canvas.width, canvas.height)
+
+  // contain：保证整条轨迹都在画布内，且 x/y 用**同一个**缩放系数（不拉伸）。
+  const scale = Math.min(canvas.width / frameWidth, canvas.height / frameHeight)
+  const drawWidth = frameWidth * scale
+  const drawHeight = frameHeight * scale
+  const offsetX = (canvas.width - drawWidth) / 2
+  const offsetY = (canvas.height - drawHeight) / 2
+
+  context.strokeStyle = color
+  context.lineWidth = lineWidth
+  context.lineJoin = 'round'
+  context.lineCap = 'round'
+  context.save()
+  // 超出贴片的点直接裁掉：viewBox 与数据不一致时不该画到别处去。
+  context.beginPath()
+  context.rect(offsetX, offsetY, drawWidth, drawHeight)
+  context.clip()
+  for (const polyline of frame.polylines) {
+    if (polyline.length < 2) continue
+    context.beginPath()
+    polyline.forEach((point, index) => {
+      const x = offsetX + point.x * drawWidth
+      const y = offsetY + point.y * drawHeight
+      index === 0 ? context.moveTo(x, y) : context.lineTo(x, y)
+    })
+    context.stroke()
+  }
+  context.restore()
+  return canvas
+}
+
 export function mapCorners(mapConfig: any) {
   const rotationRad = ((mapConfig.rotation || 0) * Math.PI) / 180,
     cosRotation = Math.cos(rotationRad),
@@ -841,8 +911,53 @@ export function createVacuumMaps(sceneHost: any, requestRender: any) {
     ) {
       for (const refreshEntry of entriesByItemId.values()) {
         if (refreshEntry.loading) continue
-        // `traceOnly`：用轨迹替代底图 —— 不取位图，只留清扫轨迹（0.9.2）。
-        if (refreshEntry.traceOnly) continue
+        // `traceOnly`：用轨迹替代底图 —— 不取位图，把厂商轨迹画成贴图（上游 0.9.4）。
+        // 取不到（集成不支持 / 404）时保持「没有底图」，不退回位图，避免与「只留轨迹」的语义冲突。
+        if (refreshEntry.traceOnly) {
+          ;(refreshEntry.loading = true), (refreshEntry.pending = false)
+          const traceGeneration = ++refreshEntry.generation
+          void loadVacuumTraceFrame(refreshEntry.entityId).then(
+            (outcome) => {
+              if (isDisposed || !isActive || traceGeneration !== refreshEntry.generation) return
+              refreshEntry.loading = false
+              const frame = outcome.frame
+              if (!frame || !frame.polylines.length) {
+                refreshEntry.pending && rescheduleRefresh()
+                return
+              }
+              const traceCanvas = renderTraceCanvas(frame, {
+                // 用贴片的真实比例画（`map.width / map.depth`），轨迹按 contain 等比缩放，
+                // 不按轨迹自身比例铺满 —— 否则地图不是同比例时轨迹会被拉伸。
+                aspect:
+                  Number(refreshEntry.map?.depth) > 0
+                    ? Number(refreshEntry.map.width) / Number(refreshEntry.map.depth)
+                    : undefined,
+              })
+              if (!traceCanvas) return
+              const hasExistingTrace = !!refreshEntry.mesh.material.map
+              refreshEntry.mesh.material.map?.dispose()
+              const traceTexture = new THREE.CanvasTexture(traceCanvas)
+              ;(traceTexture.colorSpace = THREE.SRGBColorSpace),
+                // 与位图路径保持同一条不变量（两者都默认 true，这里显式钉住）。
+                (traceTexture.flipY = true),
+                (traceTexture.needsUpdate = true),
+                (refreshEntry.mesh.material.map = traceTexture),
+                (refreshEntry.mesh.material.needsUpdate = true),
+                hasExistingTrace || applyVisibility(refreshEntry),
+                refreshEntry.pending && rescheduleRefresh(),
+                requestRender()
+            },
+            () => {
+              if (isDisposed || !isActive || traceGeneration !== refreshEntry.generation) return
+              refreshEntry.loading = false
+              refreshEntry.pending && rescheduleRefresh()
+            },
+          )
+          refreshEntry.timeout = setTimeout(() => {
+            if (refreshEntry.generation === traceGeneration) refreshEntry.loading = false
+          }, 15000)
+          continue
+        }
         ;(refreshEntry.loading = true), (refreshEntry.pending = false), (lastLoadTimestamp = performance.now())
         const generation = ++refreshEntry.generation,
           mapImage = new Image()
@@ -854,6 +969,8 @@ export function createVacuumMaps(sceneHost: any, requestRender: any) {
             refreshEntry.mesh.material.map?.dispose()
             const texture = new THREE.Texture(mapImage)
             ;(texture.colorSpace = THREE.SRGBColorSpace),
+              // 与轨迹路径保持同一条不变量（两者都默认 true，这里显式钉住）。
+              (texture.flipY = true),
               (texture.needsUpdate = true),
               (refreshEntry.mesh.material.map = texture),
               (refreshEntry.mesh.material.needsUpdate = true),

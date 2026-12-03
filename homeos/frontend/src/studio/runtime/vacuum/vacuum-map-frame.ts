@@ -131,9 +131,16 @@ export function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
     ?.trim()
     .split(/[\s,]+/)
     .map(Number)
+  let originX = 0
+  let originY = 0
   let width = Number(SVG_WIDTH.exec(svgText)?.[1])
   let height = Number(SVG_HEIGHT.exec(svgText)?.[1])
-  if (viewBox && viewBox.length === 4 && Number.isFinite(viewBox[2]) && Number.isFinite(viewBox[3])) {
+  if (viewBox && viewBox.length === 4 && viewBox.every((value) => Number.isFinite(value))) {
+    // viewBox = `minX minY width height`：**原点必须一起减**。
+    // 只除以宽高会让 `viewBox="100 200 400 300"` 这类完全合法的 SVG 整体偏移并越界出贴片
+    // （实测首点会从 0.0/0.0 变成 0.25/0.67，轨迹和房间对不上，且画在 mesh 上不报错）。
+    originX = viewBox[0]
+    originY = viewBox[1]
     width = viewBox[2]
     height = viewBox[3]
   }
@@ -156,7 +163,9 @@ export function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
   if (!raw.length) return null
   return {
     size: { width, height },
-    polylines: raw.map((polyline) => polyline.map((point) => ({ x: point.x / width, y: point.y / height }))),
+    polylines: raw.map((polyline) =>
+      polyline.map((point) => ({ x: (point.x - originX) / width, y: (point.y - originY) / height })),
+    ),
   }
 }
 
@@ -199,11 +208,41 @@ export async function loadVacuumFrame(
   url: string,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<VacuumTraceFrame | null> {
-  const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store', signal })
+  // 裸实体 id（或 `camera./image.` 开头）走后台 map_data 代理：HA 集成常把地图数据
+  // 压成 gzip/zlib 的 JSON，浏览器侧不能稳定解压，统一由后端解。
+  const target =
+    url.startsWith('/') || url.includes('//') ? url : '/api/camera_map_data_proxy/' + encodeURIComponent(url)
+  const response = await fetch(target, { credentials: 'same-origin', cache: 'no-store', signal })
   if (!response.ok) return null
   const contentType = response.headers.get('content-type') || ''
   if (contentType.includes('json')) return dreameTracePaths(await response.json().catch(() => null))
   return parseVacuumMapSvg(await response.text())
+}
+
+export interface VacuumTraceOutcome {
+  /** 该集成明确不支持地图数据（404）—— 调用方应退回位图/轨迹的通用解析。 */
+  unsupported: boolean
+  frame: VacuumTraceFrame | null
+}
+
+/**
+ * 通过 `camera_map_data_proxy` 取扫地机轨迹帧（上游 0.9.4）。
+ *
+ * `404` 是正常答复：说明这个相机实体没有地图数据接口，不是故障，也不该重试。
+ */
+export async function loadVacuumTraceFrame(
+  entityId: string,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<VacuumTraceOutcome> {
+  const response = await fetch('/api/camera_map_data_proxy/' + encodeURIComponent(entityId), {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal,
+  })
+  if (response.status === 404) return { unsupported: true, frame: null }
+  if (!response.ok) return { unsupported: false, frame: null }
+  const payload = await response.json().catch(() => null)
+  return { unsupported: false, frame: dreameTracePaths(payload) }
 }
 
 export async function loadDreameTrace(url: string, options: { signal?: AbortSignal } = {}) {

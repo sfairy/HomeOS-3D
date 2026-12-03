@@ -36,19 +36,42 @@
        完整 font.woff2 634,548B 仍留在 @font-face 的 src 里兜底，但 woff2 可用时不会被请求。
        preload 是为了让子集与 font.min.css 同时到达：那张表是 media=print 延后加载的，
        不预载的话图标会在样式揭幕后再多一跳。
-       但只有前台页面用这套图标（后台是内联 SVG，唯一的 FA 图标是 DataTable 错误行），
-       在后台 / 初始化 / 登录页 preload 出去的东西永远没人取用，Chrome 会在 load 之后
-       报一条 "preloaded using link preload but not used"。所以在 head 里同步按路径决定
-       要不要发这条 preload —— 等 main.ts / 路由跑起来再判断，请求早就发出去了。
-       加了新的图标消费方（尤其后台）要同步这份路径表。 -->
+       但只有**真正渲染 FA 图标**的页面才值得预载：在无图标的页面 preload 出去的东西永远
+       没人取用，Chrome 会在 load 之后报 "preloaded using link preload but not used"。
+       所以在 head 里同步按路径决定要不要发这条 preload —— 等 main.ts / 路由跑起来再判断，
+       请求早就发出去了。
+
+       路由 × 图标（逐条 grep 核过，`fa-duotone|fa-regular|fa-solid`）：
+         用   /                        HomeView（自身 0，子组件 HomeHero/HomeCta/HomeCapabilityIndex 共 18）
+         用   /item/:productId        ItemView 10
+         用   /user/dashboard/index   AccountView 8
+         不用 /products               ProductsView 0（无子组件）
+         不用 /user/referrals         ReferralsView 0（无子组件）
+         不用 /admin/* /setup /user/authentication/*（后台是内联 SVG，FA 只用于 DataTable 错误行）
+       新增路由或给某页加图标时，重新跑一遍上面的 grep 再改这份名单：
+         grep -rc 'fa-duotone\|fa-regular\|fa-solid' homeos-store/frontend/src/features/storefront
+       名单错了的后果不对称：漏掉一个「用图标」的页面 = 图标晚一跳；多加一个「不用图标」的
+       页面 = 控制台常驻一条未使用警告 + 白下 9.5KB。 -->
   <script nonce="{{NONCE}}">
     (function () {
-      if (/^\/(?:admin|setup|user\/authentication)(?:\/|$)/.test(location.pathname)) return;
+      // 只有以下页面不渲染 FA 图标，其余一律预载。
+      if (
+        /^\/(?:admin|setup|user\/authentication|user\/referrals|products)(?:\/|$)/.test(location.pathname)
+      )
+        return;
       var link = document.createElement("link");
       link.rel = "preload";
       link.as = "font";
       link.type = "font/woff2";
-      link.href = "/store-static/fonts/font-subset.woff2";
+      // **必须与 font.min.css 里 `@font-face` 的 src 解析结果逐字相同**，否则浏览器认为是
+      // 两个资源：预载白下、字体再下一遍，并且控制台报
+      // "preloaded using link preload but not used"。
+      //
+      // `font.min.css` 在 `/store-static/font.min.css`，其中写的是 `../fonts/font-subset.woff2`，
+      // 解析后是 `/fonts/font-subset.woff2`（后端 `app.py` 专门 mount 了 `/fonts`，
+      // 不是 `/store-static/fonts/`）。这里以前写成 `/store-static/fonts/...`，
+      // 两个路径都能 200，所以问题一直不显眼，只是预载一直没用上。
+      link.href = "/fonts/font-subset.woff2";
       link.crossOrigin = "anonymous";
       document.head.appendChild(link);
     })();

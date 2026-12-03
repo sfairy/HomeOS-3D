@@ -364,11 +364,11 @@ export function bootDisplay(): void {
       window.clearTimeout(abortTimeoutId!)
     }
   }
-  async function refreshCatalog() {
+  async function refreshCatalog(knownStatus?: any) {
     return (
       syncPromise ||
       ((syncPromise = (async () => {
-        const syncStatus = await apiRequest('/ha/sync/status')
+        const syncStatus = knownStatus || (await apiRequest('/ha/sync/status'))
         if (!syncStatus) return
         const fingerprint = syncStatus.configured
             ? JSON.stringify([
@@ -524,7 +524,7 @@ export function bootDisplay(): void {
       return (
         refreshPromise ||
         ((refreshPromise = (async () => {
-          refreshCatalog().catch(() => null)
+          if (!panelRenderer) refreshCatalog().catch(() => null)
           const assetsPromise = panelRenderer
             ? null
             : Promise.all([apiRequest('/assets/version'), apiRequest('/assets/builtin'), apiRequest('/assets/user')])
@@ -544,11 +544,16 @@ export function bootDisplay(): void {
             // 时每次都要多开一条 `/assets/version` 请求。
             if (
               ((revisionResponse = await apiRequest(
-                '/projects/' + encodeURIComponent(project.id) + '/revision?display_assets=1',
+                '/projects/' + encodeURIComponent(project.id) + '/revision?display_review=1&display_assets=1',
               )),
               !revisionResponse)
             )
               return
+            // 0.9.4：revision 轮询顺带带回 HA 目录摘要。用它驱动目录刷新，
+            // 避免再开一条 `/ha/sync/status`（指纹未变时整段请求都省掉）。
+            refreshCatalog(revisionResponse.displayReview === 1 ? revisionResponse.haCatalog : undefined).catch(
+              () => null,
+            )
             const assetsOutcome = await resolveAssetsVersionOutcome(revisionResponse, lastAssetsCheckAt, apiRequest)
             if (assetsOutcome.kind === 'failed') return
             if (assetsOutcome.kind === 'key') {
@@ -673,9 +678,17 @@ export function bootDisplay(): void {
   const recovery = createDisplayRecovery({
     refresh: async () => {
       await refreshDisplay()
-      window.dispatchEvent(new CustomEvent('hb-display-recovery', { detail: { interrupted: false } }))
     },
-    notify: (interrupted) => window.dispatchEvent(new CustomEvent('hb-display-recovery', { detail: { interrupted } })),
+    // 与上游 0.9.4 一致：双参数驱动横幅 —— `interrupted` 是网络恢复中，
+    // `haOffline` 只是 HA 侧断开（本地内容仍可看，不该说「连接已中断」）。
+    notify: (interrupted, haOffline) => {
+      const connectionStatus = document.querySelector<HTMLElement>('#display-connection-status')
+      if (connectionStatus) {
+        connectionStatus.hidden = !interrupted
+        connectionStatus.textContent = haOffline ? 'Home Assistant 连接已断开，等待恢复…' : '连接已中断，正在重连…'
+      }
+      window.dispatchEvent(new CustomEvent('hb-display-recovery', { detail: { interrupted, haOffline } }))
+    },
     block: (error) => handleDisplayError(error),
     isStarting: () => Boolean(window.HomeOSDisplayBoot?.pending),
   })

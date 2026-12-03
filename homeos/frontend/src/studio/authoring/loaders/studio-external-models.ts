@@ -13,6 +13,7 @@ import { tvExternalModelType } from '../items/models'
 import { enlargeWarmLeaves } from '../materials/warm-foliage'
 import { applyNaturalWoodCurtainCloth, applyNaturalWoodThemeIfActive } from '../materials/natural-wood/model-theme'
 import { materialThemeController } from '../materials/material-theme'
+import { materialThemeSurfaceRoughness } from '../materials/material-theme-slots'
 import { modelMaterialThemeSlot } from '../materials/model-material-theme-roles'
 import { applyCarFinish, smoothCarSurfaceNormals } from '../materials/car-finish'
 import {
@@ -226,18 +227,49 @@ export function createExternalModelManager({
           })
     }
   }
-  function enqueueLoadTask(loadTaskRunner: any) {
+  function enqueueLoadTask(loadTaskRunner: any, loadKey: string | null = null) {
     return isDisposed
       ? Promise.resolve(null)
       : new Promise((resolveLoadTask, rejectLoadTask) => {
           loadQueue.push({
             run: loadTaskRunner,
+            key: loadKey,
             resolve: resolveLoadTask,
             reject: rejectLoadTask,
           }),
             notifyLoadStateChange(),
             pumpLoadQueue()
         })
+  }
+  /**
+   * 让指定模型类型**插队**（楼层预准备）。
+   *
+   * 点楼层时目标层的模型还在队尾，过渡动画期间就会一层层「长出来」。这里把目标层
+   * 用到的类型提到队首，已有的相对顺序不变（稳定排序），避免饿死其他层。
+   */
+  function prioritizeItemTypes(itemTypes: readonly string[]) {
+    if (isDisposed || !itemTypes.length) return
+    const priorityKeys = new Set(itemTypes)
+    if (!loadQueue.some((queuedEntry: any) => priorityKeys.has(queuedEntry.key))) return
+    const prioritized = loadQueue.filter((queuedEntry: any) => priorityKeys.has(queuedEntry.key))
+    const rest = loadQueue.filter((queuedEntry: any) => !priorityKeys.has(queuedEntry.key))
+    loadQueue.splice(0, loadQueue.length, ...prioritized, ...rest)
+    notifyLoadStateChange()
+    pumpLoadQueue()
+  }
+  /**
+   * 丢掉还没开始的排队加载（切走楼层时取消预热）。
+   * 已被 `pumpLoadQueue` 取走的任务无法中断（GLTF 解析不可取消），这里只清队列。
+   */
+  function cancelPendingLoads(keepKeys: ReadonlySet<string> | null = null) {
+    if (isDisposed) return
+    const kept: any[] = []
+    for (const queuedEntry of loadQueue.splice(0)) {
+      if (keepKeys && queuedEntry.key && keepKeys.has(queuedEntry.key)) kept.push(queuedEntry)
+      else queuedEntry.resolve(null)
+    }
+    loadQueue.push(...kept)
+    notifyLoadStateChange()
   }
   /**
    * 车辆开合件的挂载。
@@ -690,7 +722,7 @@ export function createExternalModelManager({
         } catch (applyPreparedError: any) {
           throw (releaseModelAsset(preparedTemplateFromLoad), applyPreparedError)
         }
-      }))
+      }, modelItemType))
     let settleInFlightLoad: any
     const inFlightLoadPromise = new Promise((resolveInFlightLoad) => {
       settleInFlightLoad = (inFlightResult: any) => {
@@ -2661,7 +2693,7 @@ export function createExternalModelManager({
           /** 该槽位自带图集贴图：颜色来自贴图，面板只允许调表面参数。 */
           hasAtlas: materialHasAtlas(resolvedMaterial),
           color: resolvedMaterial?.color ? '#' + resolvedMaterial.color.getHexString() : '',
-          roughness: finite(resolvedMaterial?.roughness, 0),
+          roughness: materialThemeSurfaceRoughness(resolvedMaterial) ?? finite(resolvedMaterial?.roughness, 0),
           metalness: finite(resolvedMaterial?.metalness, 0),
           transparent: resolvedMaterial?.transparent === true,
           opacity: finite(resolvedMaterial?.opacity, 1),
@@ -2687,6 +2719,8 @@ export function createExternalModelManager({
   return {
     addExternalItemModel: addExternalItemModel,
     loadExternalItemModel: loadExternalItemModel,
+    prioritizeItemTypes: prioritizeItemTypes,
+    cancelPendingLoads: cancelPendingLoads,
     upgradeExternalModelToFull: upgradeExternalModelToFull,
     upgradeModelsNearCamera: upgradeModelsNearCamera,
     upgradeAllModelsInScene: upgradeAllModelsInScene,

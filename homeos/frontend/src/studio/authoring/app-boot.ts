@@ -451,6 +451,7 @@ import {
 } from './app-runtime/contract'
 import { bindAutoDiagramMessages } from './app-runtime/iframe-messages'
 import { applyEditorMaterialTheme } from './materials/material-theme-binding'
+import { setMaterialThemeTextureErrorReporter as setMaterialThemeTextureErrorReporter2 } from './materials/material-theme'
 import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
 import {
   buildStudioScene as buildStudioSceneImpl,
@@ -2440,6 +2441,14 @@ export function bootStudio(): void {
       const finishModelLoad = (...args: any[]): any => (finishModelLoadImpl as any)(studioRuntime, ...args)
       const publishModelLoadState = (...args: any[]): any => (publishModelLoadStateImpl as any)(studioRuntime, ...args)
       const emitRuntimeDiagnostic = (...args: any[]): any => (emitRuntimeDiagnosticImpl as any)(studioRuntime, ...args)
+      // 材质贴图失败 → 诊断（宿主机收敛成短码 `3D-M01`「部分材质未能载入，已使用基础外观」）。
+      setMaterialThemeTextureErrorReporter2((textureId: string) => {
+        try {
+          emitRuntimeDiagnostic('material-warning', { materialTextureId: textureId })
+        } catch {
+          /* 诊断上报 best-effort：失败不能反过来影响渲染 */
+        }
+      })
       const updateModelLoadIndicator = (...args: any[]): any =>
         (updateModelLoadIndicatorImpl as any)(studioRuntime, ...args)
       const materialLoadOptionsForItem = (...args: any[]): any =>
@@ -3351,6 +3360,31 @@ export function bootStudio(): void {
           preloadPersistentModels: preloadPersistentModels,
           modelTypeForItem: modelTypeForItem,
         } = externalModelRegistry
+      /**
+       * 楼层预准备（上游 0.9.4 `prepareFloorTravel` / `enableFloorModelWarmup`）。
+       *
+       * 切层过渡开始前把目标层用到的模型类型提到加载队列队首；切走时用
+       * `cancelFloorModelWarmup` 丢掉还没开始的排队任务。渲染层在 `floorTransition`
+       * 之前调用这两支，避免过渡动画期间模型一层层「长出来」。
+       */
+      const floorModelTypes = (floorIds: readonly string[]) => {
+        const modelTypes = new Set<string>()
+        for (const floorId of floorIds) {
+          const floor = appCtx.studioProject?.floors?.find((entry: any) => entry.id === floorId)
+          for (const item of floor?.scene?.items || []) {
+            const modelType = externalModelRegistry.modelTypeForItem(item)
+            modelType && modelTypes.add(modelType)
+          }
+        }
+        return modelTypes
+      }
+      ;(appCtx as any).prioritizeFloorModels = (floorIds: readonly string[]) => {
+        externalModelRegistry.prioritizeItemTypes([...floorModelTypes(floorIds)])
+      }
+      ;(appCtx as any).cancelFloorModelWarmup = (keepFloorIds: readonly string[] = []) => {
+        const keepTypes = floorModelTypes(keepFloorIds)
+        externalModelRegistry.cancelPendingLoads(keepTypes.size ? keepTypes : null)
+      }
       /** 楼层文档净化需要的外部状态（见 `scene/studio-document-payload`）：注册表 + 当前项目（只读默认层高）。 */
       // `studioProject` 用 getter 转发：它在 `let` 声明（约 1222 行）之前就可能被这里**构造** deps，
       // 取值必须推迟到目标函数真正读它的那一刻，否则会把「只读一次」变成「构造即读」，

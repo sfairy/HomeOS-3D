@@ -423,6 +423,78 @@ function acquireBuildLockSync(): number {
   }
 }
 
+/**
+ * 裁掉「入口运行时按需加载」的 CSS 阻塞链接。
+ *
+ * 背景：vite 8.4.1 的 `getCssFilesForChunk` 会沿 chunk.imports **递归**收集 CSS，
+ * 而 8.4.1 起 CSS 也算静态边。结果是：懒加载路由的样式表（本仓库 12 个 / 255KB）
+ * 被写成 render-blocking 的 `<link rel=stylesheet>`，同时它们又已经出现在入口的
+ * `__vite__mapDeps` 里（运行时按需插入）。同一份资源被计了两次：
+ * 首屏白等 255KB，而真正需要它的时候还得再查一次缓存。
+ *
+ * 判据：入口代码里只出现在 `__vite__mapDeps` 数组中的 CSS —— 那说明它由
+ * `__vitePreload` 在运行时按需插入，不该在首屏阻塞。
+ */
+function pruneRuntimeOnlyCss(indexHtmlPath: string): void {
+  if (!fs.existsSync(indexHtmlPath)) return
+  const html = fs.readFileSync(indexHtmlPath, 'utf8')
+  const entrySrc = /<script[^>]+type="module"[^>]+src="([^"]+)"/.exec(html)?.[1]
+  if (!entrySrc) return
+  const entryPath = resolve(outDir, entrySrc.replace(/^\//, ''))
+  if (!fs.existsSync(entryPath)) return
+  const entryCode = fs.readFileSync(entryPath, 'utf8')
+  // `__vite__mapDeps` 的依赖表是入口里那段 `mapping` 数组；取出其中所有 .css。
+  const runtimeCss = new Set<string>()
+  for (const match of entryCode.matchAll(/"(static\/assets\/[^"]+\.css)"/g))
+    runtimeCss.add(match[1].split('/').pop() as string)
+  if (!runtimeCss.size) return
+  let removed = 0
+  const pruned = html.replace(/<link[^>]+rel="stylesheet"[^>]*>/g, (tag) => {
+    const href = /href="([^"]+)"/.exec(tag)?.[1]
+    if (!href || !/^\/static\/assets\/[^"]+\.css$/.test(href)) return tag
+    const basename = href.slice(href.lastIndexOf('/') + 1)
+    if (!runtimeCss.has(basename)) return tag
+    removed += 1
+    return ''
+  })
+  if (removed > 0) fs.writeFileSync(indexHtmlPath, pruned, 'utf8')
+  console.log(`[prune-css] 去掉 ${removed} 条运行时按需加载的 CSS 阻塞链接（mapDeps 里共 ${runtimeCss.size} 个）`)
+}
+
+/**
+ * 把 `index.html` 的 `modulepreload` 裁到「入口 chunk 真正静态 import 的那些」。
+ *
+ * vite 8.4.0 给 `resolveDependencies` 的是入口的**直接**静态依赖；8.4.1 起是**传递闭包**，
+ * 于是入口的 12 条 import 被展开成 48 条 preload，懒加载路由的 chunk 被拉进首屏。
+ * 这里按入口文件里真实写着的 `from"./x.js"` 过滤，口径与 8.4.0 一致。
+ *
+ * 传递依赖不抢跑也不会慢：浏览器解析入口后会立刻按 import 图并行发起。
+ */
+function pruneOverPreloadedChunks(indexHtmlPath: string): void {
+  if (!fs.existsSync(indexHtmlPath)) return
+  const html = fs.readFileSync(indexHtmlPath, 'utf8')
+  const preloadRe = /<link[^>]+rel="modulepreload"[^>]*>/g
+  if (!(html.match(preloadRe) || []).length) return
+  const entrySrc = /<script[^>]+type="module"[^>]+src="([^"]+)"/.exec(html)?.[1]
+  if (!entrySrc) return
+  const entryPath = resolve(outDir, entrySrc.replace(/^\//, ''))
+  if (!fs.existsSync(entryPath)) return
+  const entryCode = fs.readFileSync(entryPath, 'utf8')
+  const directImports = new Set<string>()
+  for (const match of entryCode.matchAll(/from\s*["']\.\/([^"']+\.js)["']/g)) directImports.add(match[1])
+  if (!directImports.size) return
+  let removed = 0
+  const pruned = html.replace(preloadRe, (tag) => {
+    const href = /href="([^"]+)"/.exec(tag)?.[1]
+    if (!href) return tag
+    if (directImports.has(href.slice(href.lastIndexOf('/') + 1))) return tag
+    removed += 1
+    return ''
+  })
+  if (removed > 0) fs.writeFileSync(indexHtmlPath, pruned, 'utf8')
+  console.log(`[prune-preload] 去掉 ${removed} 条非直接依赖的 modulepreload（入口直接依赖 ${directImports.size} 个）`)
+}
+
 function finalizeBuildPlugin(): Plugin {
   let buildLockFd: number | null = null
   let finalized = false
@@ -435,6 +507,11 @@ function finalizeBuildPlugin(): Plugin {
     finalized = true
     mirrorPublicDirIntoStaging()
     stripStagingCssComments()
+    // vite 8.4.1 起 CSS 也算 chunk 的静态边，懒加载路由的样式表会被提成 render-blocking
+    // 的 `<link rel=stylesheet>`（同时又已在入口 __vite__mapDeps 里）。
+    // vite 8.4.1 起 modulepreload 是传递闭包、CSS 也算静态边：两处都要裁回 8.4.0 的口径。
+    pruneOverPreloadedChunks(resolve(outDir, SPA_ENTRY))
+    pruneRuntimeOnlyCss(resolve(outDir, SPA_ENTRY))
     await writeClassicIifeBundles(outDir)
     updatePublicStaticManifest()
     // 资源版本必须在白名单之后：`public-static.json` 也要参与哈希，revision 才是「整个
@@ -946,6 +1023,38 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                 // 「不值得单独成 chunk」并退回兜底组，本组等于静默失效。
                 minSize: 0,
                 priority: 32,
+              },
+              {
+                /**
+                 * 纯 CSS 模块单独成组（vite 8.4.1 起必须）。
+                 *
+                 * 背景：`entriesAware` 的 `shared` 组会把「被多个入口共享」的模块合进
+                 * `shared-*` chunk。8.4.0 判定依赖边时**不把 CSS 算进去**；8.4.1 把 CSS
+                 * 也当成 chunk 的静态边（实测 `shared-C9vBSpR8.js` 里同时有
+                 * `devices-theme-loader.ts` 与 `devices-theme.css`），于是
+                 * `devices-theme.css`（51KB）连同其它 25 个懒加载路由的样式表一起
+                 * 被递归进入口静态闭包、提成 render-blocking 的 `<link rel=stylesheet>`：
+                 * 首屏 raw 900KB → 2141KB（`check:dist-budget` 拦下）。
+                 *
+                 * 让 CSS 单独成组后，它们不再与业务模块混在同一个 chunk 里，
+                 * 从而不会被 `entriesAware` 的提升逻辑顺带拖进入口闭包；
+                 * 运行时由各懒 chunk 按需 `__vite__mapDeps` 取，与 8.4.0 行为一致。
+                 */
+                name: 'styles',
+                // 入口自己的 CSS 必须留在 `index-*.css`：`ops/ci/build_frontend_verify.sh`
+                // 直接断言这个文件名存在（入口样式表是该契约的一部分）。本组只收
+                // **非入口** 的样式表，目的仅是把它们与业务模块解耦，避免被
+                // `entriesAware` 连带提升进首屏静态闭包。
+                // 排除 `src/app/**` 与 `src/kernel/ui/**`：入口 `main.ts` 的样式表都在
+                // 这两处（`app/main.css`、`hos-design-system.css`、`hos-panel.css`…），
+                // 它们必须留在入口 chunk 里产出 `index-*.css`
+                // （`ops/ci/build_frontend_verify.sh` 直接断言该文件名存在）。
+                test: /^(?!.*(?:src[\\/]app[\\/]|src[\\/]kernel[\\/]ui[\\/])).*\.css($|\?)/,
+                minSize: 0,
+                // 不要把所有 CSS 合成一坨：`maxSize` 让它按体积切成多个 styles-*，
+                // 懒路由的样式仍留在各自的 chunk 里按需取。
+                maxSize: 40_000,
+                priority: 60,
               },
               {
                 name: 'shared-registry',
