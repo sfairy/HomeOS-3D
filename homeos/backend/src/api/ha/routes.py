@@ -95,6 +95,7 @@ from ...platform.core.db.models import (
 )
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ...platform.core.http.fast_json import dumps_text, json_response
+from ...platform.core.http.websocket_transport import send_websocket_handshake
 from ...platform.security.request_origin import browser_origin_allowed
 from ...platform.security.session_store import session_token_hash
 from ...platform.security.viewer_scope import require_viewer_entity
@@ -1002,6 +1003,19 @@ async def runtime_websocket(websocket: WebSocket) -> None:
         event_context.reset(token)
 
 
+def _runtime_log_source(context: dict) -> str:
+    """长连接日志的「来源」：展示设备 / 仪表盘编辑器 / 系统后台。
+
+    单列一个函数是因为它同时被两处使用：``_runtime_log``（关闭原因等带 details 的
+    记录）与 ``run_until_closed`` 里「实时连接已建立」那条非阻塞记录。
+    """
+    if context.get("displayId"):
+        return "展示设备"
+    if context.get("actor"):
+        return "仪表盘编辑器"
+    return "系统后台"
+
+
 async def _runtime_log(
     websocket: WebSocket,
     level: str,
@@ -1012,8 +1026,9 @@ async def _runtime_log(
 ) -> None:
     log = getattr(websocket.app.state, "global_log", None)
     if log is not None:
-        source = "展示设备" if context.get("displayId") else ("仪表盘编辑器" if context.get("actor") else "系统后台")
-        await log.append_async(level, source, "实时连接", message, context=context, details=details)
+        await log.append_async(
+            level, _runtime_log_source(context), "实时连接", message, context=context, details=details
+        )
 
 
 async def _runtime_send_json(websocket: WebSocket, command: dict) -> None:
@@ -1050,7 +1065,10 @@ async def _runtime_close_with_log(
         f"实时连接已关闭：{close_explanations.get(reason, reason)}",
         {**context, "code": str(code), "phase": "rejected"},
     )
-    await websocket.close(code=code, reason=reason if send_reason else None)
+    # close 也可能撞上「对端先走」：握手窗口内的异常不该冒泡成后台错误。
+    await send_websocket_handshake(
+        websocket.close(code=code, reason=reason if send_reason else None), "websocket.close"
+    )
 
 
 async def _runtime_authorize(websocket: WebSocket, context: dict) -> ViewerPrincipal | None:
@@ -1318,8 +1336,20 @@ async def _runtime_websocket(websocket: WebSocket, context: dict) -> None:
     viewer = await _runtime_authorize(websocket, context)
     if viewer is None:
         return
-    await websocket.accept()
-    await _runtime_log(websocket, "info", "实时连接已建立", {**context, "phase": "accepted"})
+    # 握手应答与页面离开可能撞车：客户端在 accept 之前就断开时，这几条异常属于
+    # 「对端先走」而不是故障，交给 helper 收敛，别在后台留一坨 traceback。
+    if not await send_websocket_handshake(websocket.accept(), "websocket.accept"):
+        return
+    # 「已建立」是每条长连都会写的一条：入队即返回，不与写盘锁抢同一个事件循环。
+    runtime_log = getattr(websocket.app.state, "global_log", None)
+    if runtime_log is not None:
+        runtime_log.append_deferred(
+            "info",
+            _runtime_log_source(context),
+            "实时连接",
+            "实时连接已建立",
+            context={**context, "phase": "accepted"},
+        )
     subscription = _RuntimeSubscriptionState(websocket.app.state.studio_ha.state_hub.subscribe())
     # 授权与登录态在长连期间仍会变化：access_closed 记住「已经因为授权/登录问题关过连接」，
     # 之后所有发送一律短路，避免在关闭途中继续往外推数据。

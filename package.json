@@ -1,7 +1,7 @@
 {
   "name": "homeos-monorepo",
   "private": true,
-  "version": "0.9.4",
+  "version": "0.9.5",
   "type": "module",
   "packageManager": "bun@1.4.5",
   "scripts": {
@@ -17,7 +17,7 @@
     "build:store": "bun run --cwd packages/shared sync:scene && bun run --cwd homeos-store build",
     "check:scene": "bun run --cwd packages/shared check:scene",
     "check:scene-depth-drift": "node ops/checks/frontend/scene-depth-drift.mjs",
-    "check:contract-guards": "node ops/checks/frontend/contract-guards.mjs runtime-manifest && node ops/checks/frontend/contract-guards.mjs package-exports && node ops/checks/frontend/contract-guards.mjs biome-guards && node ops/checks/frontend/contract-guards.mjs unresolved-imports",
+    "check:contract-guards": "node ops/checks/frontend/contract-guards.mjs runtime-manifest && node ops/checks/frontend/contract-guards.mjs package-exports && node ops/checks/frontend/contract-guards.mjs biome-guards && node ops/checks/frontend/contract-guards.mjs unresolved-imports && node ops/checks/frontend/contract-guards.mjs vue-custom-elements",
     "check:css-syntax": "bun run --cwd homeos/frontend check:css && bun run --cwd homeos-store check:css && bun run --cwd packages/shared check:css",
     "setup:hooks": "git config core.hooksPath .githooks",
     "set-version": "bun ops/release/set-version.mjs",
@@ -55,6 +55,7 @@
     "check:event-contract": "node ops/checks/contract/check-event-contract.mjs",
     "check:camera-frame": "bun ops/checks/frontend/camera-frame-roundtrip.mjs",
     "check:vacuum-trace": "bun ops/checks/frontend/vacuum-trace-roundtrip.mjs",
+    "check:display-recovery": "bun ops/checks/frontend/display-recovery-roundtrip.mjs",
     "check:cython": "node ops/lib/py.mjs ops/ci/cython_check.py",
     "check:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --check",
     "generate:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --write",

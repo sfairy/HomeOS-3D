@@ -21,6 +21,7 @@ from ..domains.license.guard import (
     is_expired_grace_path,
     is_license_exempt_path,
 )
+from ..domains.logs.global_log import event_context
 from ..platform.core.http.diagnostics import (
     DEFERRED_KEY,
     SLOW_REQUEST_MILLISECONDS,
@@ -132,7 +133,12 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            self._finish(scope, started, outcome.get("status", 0))
+            # 诊断落日志失败绝不能改变响应结果：停机窗口里队列/线程池已收尾时，
+            # 这里抛出去只会把一个正常返回变成 500。
+            try:
+                await self._finish(scope, started, outcome.get("status", 0))
+            except Exception:
+                logger.debug("请求诊断落日志失败，已跳过", exc_info=True)
             reset_trace_id(token)
 
     @staticmethod
@@ -141,8 +147,13 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
             return False
         return not path.startswith(_DIAGNOSTIC_SKIP_PREFIXES)
 
-    def _finish(self, scope: Scope, started: float, status: int) -> None:
-        """按状态码 / 耗时落一条诊断，并把延后事件一并写出。"""
+    async def _finish(self, scope: Scope, started: float, status: int) -> None:
+        """按状态码 / 耗时落一条诊断，并把延后事件一并写出。
+
+        这里跑在事件循环线程上：写日志一律走「线程池」或「延迟队列」，绝不同步拿
+        全局日志的写锁 —— 日志文件贴着容量上限时，prune 会持锁重写整份文件，
+        同步写一条就会把整个事件循环（以及所有实时连接）一起卡住。
+        """
         request = Request(scope)
         store = getattr(getattr(scope.get("app"), "state", None), "global_log", None)
         if store is None:
@@ -151,34 +162,57 @@ class RequestDiagnosticsMiddleware(_HttpPassthroughMiddleware):
         context = dict(getattr(request.state, STATE_KEY, None) or {})
         context["status"] = status
         context["durationMs"] = round_ms(duration)
-        self._append_summary(store, request.url.path, status, duration, context)
-        self._flush_deferred(store, request, context)
+        await self._append_summary(store, request.url.path, status, duration, context)
+        await self._flush_deferred(store, request, context)
 
-    def _append_summary(self, store: Any, path: str, status: int, duration: float, context: dict) -> None:
+    async def _append_summary(self, store: Any, path: str, status: int, duration: float, context: dict) -> None:
         if not self._should_log(path):
             return
         operation = str(context.get("operation") or "接口请求")
         if status >= 500:
-            store.append("error", "系统后台", "接口", f"接口运行异常：{operation} · HTTP {status}", context=context)
+            await store.append_async(
+                "error",
+                "系统后台",
+                "接口",
+                f"接口运行异常：{operation} · HTTP {status}",
+                context=context,
+                correlate=True,
+            )
             return
         if status >= 400:
-            store.append("warning", "系统后台", "接口", f"接口返回错误：{operation} · HTTP {status}", context=context)
+            await store.append_async(
+                "warning",
+                "系统后台",
+                "接口",
+                f"接口返回错误：{operation} · HTTP {status}",
+                context=context,
+                correlate=True,
+            )
             return
         if duration >= SLOW_REQUEST_MILLISECONDS:
             context["code"] = "HTTP_REQUEST_SLOW"
             context["hint"] = "本次接口已返回；若反复耗时较长，检查服务负载与网络，操作结果以对应状态为准。"
-            store.append(
+            # 慢请求是唯一「可能每分钟都出现」的一类：入队即返回，不占线程池。
+            store.append_deferred(
                 "warning", "系统后台", "性能", f"接口响应缓慢：{operation} · {round(duration)} 毫秒", context=context
             )
 
     @staticmethod
-    def _flush_deferred(store: Any, request: Request, context: dict) -> None:
+    async def _flush_deferred(store: Any, request: Request, context: dict) -> None:
         queued = getattr(request.state, DEFERRED_KEY, None)
         dropped = int(getattr(request.state, "deferred_diagnostics_dropped", 0) or 0)
+        # 逐条写时把请求上下文隔离掉：这些事件自带 `context` 快照，若继续继承
+        # `event_context`，后续记录的 requestId 会被串到别的请求上。
         for item in queued or []:
-            store.append(item["level"], "系统后台", "请求阶段诊断", item["message"], context=item["context"])
+            token = event_context.set({})
+            try:
+                await store.append_async(
+                    item["level"], "系统后台", "请求阶段诊断", item["message"], context=item["context"]
+                )
+            finally:
+                event_context.reset(token)
         if dropped:
-            store.append(
+            store.append_deferred(
                 "warning",
                 "系统后台",
                 "日志采集",

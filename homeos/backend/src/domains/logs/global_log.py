@@ -10,6 +10,8 @@ import sys
 import threading
 import time
 from collections import deque
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import ExitStack, asynccontextmanager, closing
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -187,6 +189,17 @@ def _utc_now() -> datetime:
     return datetime.now(UTC)
 
 
+#: 一次性业务票据：备份检查单路径与备份工作目录都带可重放的凭据。
+#: 两个分支共用一个正则，`_mask_backup_ticket` 只在**读路径**（`_mask_event`）复用，
+#: 保证「写时遮盖」与「读时兜底遮盖」用的是同一套规则，不会一边漏一边补。
+_BACKUP_TICKET = re.compile(r"(/api/v1/backups/jobs/)[A-Za-z0-9_-]+|([/\\]backup-work[/\\])[0-9a-f]{32}")
+
+
+def _mask_backup_ticket(text: str) -> str:
+    """把备份检查单 / 备份工作目录里的票据换成 ``[inspection]``。"""
+    return _BACKUP_TICKET.sub(lambda match: f"{match.group(1) or match.group(2)}[inspection]", text)
+
+
 def _collect_event(events: dict[str, dict[str, Any]], event: Any) -> None:
     """按 id 去重合并（后写覆盖先写、保持插入顺序）。"""
     if not isinstance(event, dict) or not isinstance(event.get("timestamp"), str):
@@ -210,42 +223,11 @@ def _safe_text(value: Any, *, limit: int) -> str:
     for pattern in _SECRET_PATTERNS:
         text = pattern.sub(lambda match: f"{match.group(1) if match.lastindex else ''}***", text)
     # 一次性的业务票据同样是凭据：备份检查单、备份工作目录都不该进日志。
-    text = re.sub("(/api/v1/backups/jobs/)[A-Za-z0-9_-]+", "\\1[inspection]", text)
-    text = re.sub("([/\\\\]backup-work[/\\\\])[0-9a-f]{32}", "\\1[inspection]", text)
+    text = _mask_backup_ticket(text)
     # 协议从 http/rtsp 扩到含 ws/wss：实时通道的地址同样带一次性凭据。
     text = re.sub("((?:https?|rtsps?|wss?)://[^\\s?#]+)[?#][^\\s]*", "\\1?***", text, flags=re.IGNORECASE)
     text = re.sub("/api/hls/[^\\s\\\"'<>]*", "/api/hls/[stream]", text)
     return text[:limit]
-
-
-def _event_matches(
-    event: dict[str, Any],
-    *,
-    cutoff: datetime,
-    level: str | None,
-    category: str | None,
-    search_key: str,
-) -> bool:
-    """单条事件是否落在保留期内且满足 level/category/search 过滤。"""
-    try:
-        timestamp = datetime.fromisoformat(str(event.get("lastTimestamp") or event["timestamp"]))
-    except (TypeError, ValueError, KeyError):  # fmt: skip
-        return False
-    if timestamp.tzinfo is None:
-        timestamp = timestamp.replace(tzinfo=UTC)
-    if timestamp < cutoff:
-        return False
-    if level and event.get("level") != level:
-        return False
-    if category and event.get("category") != category:
-        return False
-    if search_key:
-        haystack = " ".join(
-            str(event.get(key) or "") for key in ("source", "category", "message", "context", "details")
-        ).casefold()
-        if search_key not in haystack:
-            return False
-    return True
 
 
 def safe_context(value: dict[str, Any] | None) -> dict[str, Any]:
@@ -368,8 +350,40 @@ def _accumulate_aggregates(event: dict[str, Any], previous: dict[str, Any]) -> N
         event["context"] = context
 
 
+def _encode_event(event: dict[str, Any]) -> bytes:
+    """把一条事件编码成一行 JSONL（含行尾换行）。
+
+    追加与全量重写共用同一份编码规则：写入口径不一致时，「重写后的文件比原来短」
+    这类现象无法解释，也没法用字节数做容量判断。
+    """
+    return (json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
+
+
+def _mask_event(stored: dict[str, Any]) -> dict[str, Any]:
+    """读路径的兜底遮盖：旧版本写下的记录可能还没做过票据遮盖。
+
+    写时已经由 ``_safe_text`` 遮盖过，这里只处理「历史数据 / 其它写入方」。返回副本，
+    不改动调用方手里的事件对象。
+    """
+    event = dict(stored)
+    for key in ("message", "details"):
+        value = event.get(key)
+        if isinstance(value, str):
+            event[key] = _mask_backup_ticket(value)
+    context = event.get("context")
+    if isinstance(context, dict):
+        event["context"] = {
+            key: _mask_backup_ticket(value) if isinstance(value, str) else value for key, value in context.items()
+        }
+    return event
+
+
 class GlobalLogStore:
     """存储在持久化数据目录中的 JSONL 事件日志。"""
+
+    #: 延迟写入队列容量。满即丢弃并计数：热路径（中间件、长连接）宁可少一条诊断，
+    #: 也不能把事件循环卡在写盘上。
+    DEFERRED_CAPACITY = 200
 
     def __init__(self, data_dir: Path, *, retention_days: int = 7, max_bytes: int = 5242880) -> None:
         self.directory = Path(data_dir) / "logs"
@@ -388,6 +402,14 @@ class GlobalLogStore:
         self._last_pruned_at = None
         self._recent_events = {}
         self._pending = deque(maxlen=2000)
+        #: 延迟写入队列（只在 ``deferred_writes()`` 作用域内非空）。热路径把「写一条
+        #: 诊断」变成 ``put_nowait``，真正的落盘由单个 asyncio 任务顺序完成。
+        self._deferred: asyncio.Queue[Any] | None = None
+        #: 延迟队列满时的丢弃计数（与 ``_dropped_events`` 一起报进 ``storage_status``）。
+        self._deferred_dropped = 0
+        #: ``clear()`` 的代数：延迟队列里取号时的代际与当前不一致，说明这条事件是在
+        #: 「日志已被清空」之前入队的，必须丢弃 —— 否则清空后旧事件又冒出来。
+        self._clear_generation = 0
         #: ``(mtime_ns, size) → 解析后的文件事件``：轮询读时避免每次重解析整个 JSONL。
         self._parsed_cache: tuple[tuple[int, int], list[dict[str, Any]]] | None = None
         self._write_failures = 0
@@ -476,9 +498,69 @@ class GlobalLogStore:
                 "maxBytes": self.max_bytes,
                 "writeFailures": self._write_failures,
                 "pendingEvents": len(self._pending),
-                "droppedEvents": self._dropped_events,
+                # 两处丢弃都要算上：内存队列满了丢的、延迟队列满了丢的，对用户是同一件事。
+                "droppedEvents": self._dropped_events + self._deferred_dropped,
                 "lastError": self._last_error,
             }
+
+    @asynccontextmanager
+    async def deferred_writes(self) -> Any:
+        """在整个 lifespan 内提供一个「尽力而为」的诊断写入口。
+
+        热路径（中间件摘要、长连接状态、慢请求提示）不该在事件循环里等写盘锁：
+        ``append_deferred`` 只做 ``put_nowait``，真正的 ``append`` 由这里的单个任务顺序
+        执行。退出时先 ``queue.join()`` 把队列排空，再取消任务 —— 停机那几条日志不能丢。
+        """
+        queue: asyncio.Queue[Any] = asyncio.Queue(maxsize=self.DEFERRED_CAPACITY)
+        self._deferred = queue
+        writer = asyncio.create_task(self._write_deferred(queue), name="global-log-writer")
+        try:
+            yield None
+        finally:
+            self._deferred = None
+            await queue.join()
+            writer.cancel()
+            await asyncio.gather(writer, return_exceptions=True)
+
+    async def _write_deferred(self, queue: asyncio.Queue[Any]) -> None:
+        """延迟队列的唯一消费者：逐条转换成一次普通写入。"""
+        while True:
+            args, context, generation = await queue.get()
+            try:
+                await self.append_async(*args, context=context, _generation=generation)
+            except Exception as error:
+                self._deferred_dropped += 1
+                _storage_diagnostic(f"后台诊断事件写入失败：{_safe_text(error, limit=500)}")
+            finally:
+                queue.task_done()
+
+    def append_deferred(
+        self,
+        level: str,
+        source: str,
+        category: str,
+        message: str,
+        *,
+        context: dict[str, Any] | None = None,
+    ) -> None:
+        """非阻塞写一条诊断：入队即返回，队列满时丢弃并计数。
+
+        不能在 worker 线程里调用（``asyncio.Queue`` 不是线程安全的）；需要跨线程的路径
+        继续用 ``append`` / ``append_async``。
+        """
+        queue = self._deferred
+        if queue is None:
+            return
+        try:
+            queue.put_nowait(
+                (
+                    (level, source, category, message),
+                    {**event_context.get({}), **(context or {})},
+                    self._clear_generation,
+                )
+            )
+        except asyncio.QueueFull:
+            self._deferred_dropped += 1
 
     def _merge_recent_event(self, signature: str, event: dict[str, Any], now: datetime) -> None:
         """5 秒内的同签名事件合并计数（保留首条 id / 时间戳），并顺带裁剪缓存。"""
@@ -516,10 +598,9 @@ class GlobalLogStore:
             with os.fdopen(descriptor, "ab") as output:
                 if separate_partial_line:
                     output.write(b"\n")
-                for pending in self._pending:
-                    output.write(
-                        (json.dumps(pending, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
-                    )
+                # 编码规则与 prune 共用 `_encode_event`：两处各写一份 JSON 参数，
+                # 迟早出现「全量重写后的行比追加的短/长」这类不可解释的字节差。
+                output.writelines(_encode_event(pending) for pending in self._pending)
                 output.flush()
             self._pending.clear()
             self._tail_checked = True
@@ -541,13 +622,25 @@ class GlobalLogStore:
         context: dict[str, Any] | None = None,
         details: str | None = None,
         client_timestamp: str | None = None,
+        correlate: bool = False,
+        _generation: int | None = None,
     ) -> dict[str, Any]:
         event, metadata = _build_log_event(level, source, category, message, context, details, client_timestamp)
 
         with self._lock:
+            # 清空之前入队的延迟事件在这里被挡掉：否则「清空日志」之后旧事件会再冒出来。
+            if _generation is not None and _generation != self._clear_generation:
+                return {}
             signature = _event_signature(event, metadata)
             now = _utc_now()
             self._merge_recent_event(signature, event, now)
+            if correlate:
+                # 同一条故障的多条记录用这条事件的 id 串起来；签名在它之前算好，
+                # 否则每条都带唯一 correlationId，合并计数与关联查询同时失效。
+                metadata["correlationId"] = event["id"]
+                # 空上下文时 `_build_log_event` 不会挂 `context`，这里要补上，
+                # 否则 correlationId 只写进一个没人引用的局部字典。
+                event["context"] = metadata
             if len(self._pending) == self._pending.maxlen:
                 self._dropped_events += 1
             self._pending.append(event)
@@ -555,17 +648,7 @@ class GlobalLogStore:
             self._wake.set()
         return event
 
-    async def append_async(
-        self,
-        level: str,
-        source: str,
-        category: str,
-        message: str,
-        *,
-        context: dict[str, Any] | None = None,
-        details: str | None = None,
-        client_timestamp: str | None = None,
-    ) -> dict[str, Any]:
+    async def append_async(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
         """在事件循环里安全地写一条日志（把同步写入搬到线程池）。
 
         - 用 ``asyncio.to_thread`` 而不是 ``run_in_executor``：前者会把当前
@@ -573,17 +656,10 @@ class GlobalLogStore:
           字段才不会丢；
         - 不 ``create_task``：写入已经开始就让它写完（它持有锁）。取消一个正持锁的任务会
           留下「锁没人释放」，而下一次写入会永久等下去。
+        - 形参透传：``append`` 的签名演进（``correlate`` / ``_generation``）不必在这里
+          再抄一遍，抄漏一个关键字就会出现「延迟写入丢关联字段」。
         """
-        return await asyncio.to_thread(
-            self.append,
-            level,
-            source,
-            category,
-            message,
-            context=context,
-            details=details,
-            client_timestamp=client_timestamp,
-        )
+        return await asyncio.to_thread(self.append, *args, **kwargs)
 
     def list_events(
         self,
@@ -594,11 +670,18 @@ class GlobalLogStore:
         limit: int | None = 500,
         offset: int = 0,
     ) -> list[dict[str, Any]]:
-        with self._lock:
-            events = self._read_events()
-        return self._filter_events(events, level=level, category=category, search=search, limit=limit, offset=offset)
+        """取一页事件（最新在前）；给调用方只需要列表、不需要总数的场景。"""
+        items, _total, _categories = self._scan_events(
+            level=level,
+            category=category,
+            search=search,
+            limit=limit,
+            offset=offset,
+            count_all=False,
+        )
+        return items
 
-    def list_events_with_categories(
+    def event_page(
         self,
         *,
         level: str | None = None,
@@ -606,43 +689,150 @@ class GlobalLogStore:
         search: str | None = None,
         limit: int | None = 500,
         offset: int = 0,
-    ) -> tuple[list[dict[str, Any]], list[str]]:
-        with self._lock:
-            events = self._read_events()
-        categories = sorted({str(item.get("category") or "") for item in events if item.get("category")})
-        filtered = self._filter_events(
-            events, level=level, category=category, search=search, limit=limit, offset=offset
-        )
-        return filtered, categories
+        related: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> tuple[list[dict[str, Any]], int, list[str]]:
+        """日志页需要的那一页：命中总数、分类清单与当前页一起给出。
 
-    def _filter_events(
+        与 0.9.4 的 ``list_events_with_categories`` 不同：``total`` 是**过滤后**的命中数，
+        不再靠先取全量再 ``len()``；分类清单也只统计保留期内的事件。
+        """
+        return self._scan_events(
+            level=level,
+            category=category,
+            search=search,
+            limit=limit,
+            offset=offset,
+            count_all=True,
+            related=related,
+        )
+
+    def _scan_events(
         self,
-        events: list[dict[str, Any]],
         *,
-        level: str | None,
-        category: str | None,
-        search: str | None,
-        limit: int | None,
-        offset: int,
-    ) -> list[dict[str, Any]]:
+        level: str | None = None,
+        category: str | None = None,
+        search: str | None = None,
+        limit: int | None = None,
+        offset: int = 0,
+        count_all: bool = False,
+        related: Callable[[dict[str, Any]], bool] | None = None,
+    ) -> tuple[list[dict[str, Any]], int, list[str]]:
+        """按「新 → 旧」扫描并过滤，返回 ``(当前页, 命中总数, 分类)``。
+
+        与旧实现的差别：数据源换成 ``_newest_events``（从文件尾按块反向读），
+        不再先把整份 JSONL 解析、去重、排序成一个大列表。``count_all=False`` 时
+        够 ``limit`` 条就停，导出/诊断这类不需要总数的调用方少了整轮遍历。
+        """
         search_key = _safe_text(search, limit=128).casefold() if search else ""
+        if limit is not None:
+            limit = max(1, min(int(limit), 2000))
         result: list[dict[str, Any]] = []
+        total = 0
+        categories: set[str] = set()
         cutoff = _utc_now() - timedelta(days=self.retention_days)
-        max_items = max(1, min(int(limit), 2000)) if limit is not None else None
-        for event in reversed(events):
-            if not _event_matches(event, cutoff=cutoff, level=level, category=category, search_key=search_key):
-                continue
-            if offset > 0:
-                offset -= 1
-                continue
-            result.append(event)
-            if max_items is not None and len(result) >= max_items:
-                break
-        return result
+        with closing(self._newest_events()) as events:
+            for event in events:
+                try:
+                    timestamp = datetime.fromisoformat(str(event.get("lastTimestamp") or event["timestamp"]))
+                except (TypeError, ValueError, KeyError):  # fmt: skip
+                    continue
+                if timestamp.tzinfo is None:
+                    timestamp = timestamp.replace(tzinfo=UTC)
+                if timestamp < cutoff:
+                    continue
+                if count_all and event.get("category"):
+                    categories.add(str(event["category"]))
+                if level and event.get("level") != level:
+                    continue
+                if category and event.get("category") != category:
+                    continue
+                if related is not None and not related(event):
+                    continue
+                if search_key:
+                    # 搜索与输出必须看同一份文本：先在遮盖后的副本上匹配，再原样返回它。
+                    # 否则「搜到了但显示里没有这个词」（票据被遮掉）会让人以为是串页。
+                    event = _mask_event(event)
+                    haystack = " ".join(
+                        str(event.get(key) or "") for key in ("source", "category", "message", "context", "details")
+                    ).casefold()
+                    if search_key not in haystack:
+                        continue
+                total += 1
+                if total > offset and (limit is None or len(result) < limit):
+                    # 不搜索时也要过一遍读时遮盖：历史记录里的备份票据不能因为
+                    # 「只是翻了一下日志页」就整条回显出来。
+                    result.append(event if search_key else _mask_event(event))
+                if count_all:
+                    continue
+                if limit is None:
+                    continue
+                if len(result) >= limit:
+                    break
+        return result, total, sorted(categories)
+
+    def _newest_events(self) -> Iterator[dict[str, Any]]:
+        """从文件尾按 64 KB 块反向产出事件（最新在前）。
+
+        只读这块文件的尾部，不必先把整份 JSONL 解析成列表；跨块的半行用 ``first_line``
+        接到下一块的行首，坏行跳过（半行写入 / 历史坏数据不该让整页失败）。
+        ``_pending``（还没落盘的事件）先产出，按 id 去重后不会与文件内容重复。
+        """
+        seen: set[str] = set()
+
+        def unique(event: Any) -> bool:
+            if not (isinstance(event, dict) and isinstance(event.get("timestamp"), str)):
+                return False
+            identity = str(event.get("id") or "")
+            if not identity:
+                return True
+            if identity in seen:
+                return False
+            seen.add(identity)
+            return True
+
+        with ExitStack() as files:
+            with self._lock:
+                pending = tuple(self._pending)
+                position = 0
+                try:
+                    source = files.enter_context(self.path.open("rb"))
+                    position = source.seek(0, os.SEEK_END)
+                except FileNotFoundError:
+                    # 首次启动还没有文件：只有内存里的事件。
+                    pass
+                except OSError as error:
+                    self._io_failure(error)
+            for event in reversed(pending):
+                if unique(event):
+                    yield event
+            first_line = b""
+            try:
+                while position:
+                    size = min(position, 65536)
+                    position -= size
+                    source.seek(position)
+                    # 块首是上一块（更靠后）留下的半行尾段，接在本块尾部才能拼回整行：
+                    # 顺序必须是「本块 + 半行」，反过来会把两条不相干的内容粘在一起。
+                    lines = (source.read(size) + first_line).split(b"\n")
+                    # 块首多半是半行：留到下一块（更靠前的那块）拼回去；position 归零时
+                    # 它就是文件的第一行，直接用。
+                    first_line = lines.pop(0) if position else b""
+                    for line in reversed(lines):
+                        try:
+                            event = json.loads(line, parse_constant=lambda _value: None)
+                        except (TypeError, json.JSONDecodeError, UnicodeDecodeError):  # fmt: skip
+                            continue
+                        if unique(event):
+                            yield event
+            except OSError as error:
+                with self._lock:
+                    self._io_failure(error)
 
     def clear(self) -> None:
         with self._lock:
             self._write_events([])
+            # 代数 +1：延迟队列里取号更早的事件在 ``append`` 里被丢弃。
+            self._clear_generation += 1
             self._recent_events.clear()
             self._pending.clear()
             self._parsed_cache = None
@@ -702,27 +892,36 @@ class GlobalLogStore:
             self._io_failure(error)
         return parsed
 
-    def _write_events(self, events: list[dict[str, Any]]) -> None:
+    def _write_events(self, lines: Iterable[bytes]) -> None:
+        """原子重写整份日志：``lines`` 是已经编码好的 JSONL 行（按写入顺序）。"""
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         temporary = self.path.with_suffix(".tmp")
         descriptor = os.open(temporary, os.O_WRONLY | os.O_TRUNC | os.O_CREAT, 0o600)
-        with os.fdopen(descriptor, "w", encoding="utf-8") as output:
-            for event in events:
-                output.write(json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n")
+        with os.fdopen(descriptor, "wb") as output:
+            output.writelines(lines)
             output.flush()
             os.fsync(output.fileno())
         os.replace(temporary, self.path)
         os.chmod(self.path, 0o600)
 
     def _prune_if_needed(self) -> None:
+        """按保留期与容量裁剪；超限时一次砍到 3/4，避免每写一条都触发全量重写。
+
+        旧实现按 ``max_bytes`` 卡线：一旦超过就每条日志重写一次整份文件，
+        容量贴着上限时正好是最卡的区间（0.9.5 修的就是这个）。
+        """
         now = _utc_now()
         oversized = self.path.exists() and self.path.stat().st_size > self.max_bytes
         if not oversized and self._last_pruned_at and now - self._last_pruned_at < timedelta(minutes=5):
             return
         cutoff = now - timedelta(days=self.retention_days)
-        retained = []
+        retained: list[dict[str, Any]] = []
+        lines: list[bytes] = []
         retained_bytes = 0
-        for event in reversed(self._read_events(strict=True)):
+        # 留 25% 余量：下次超限要等新写入再攒够 1/4 容量，而不是立刻又触发一次重写。
+        low_water = self.max_bytes * 3 // 4
+        events = self._read_events(strict=True)
+        for event in reversed(events):
             try:
                 timestamp = datetime.fromisoformat(str(event.get("lastTimestamp") or event.get("timestamp")))
                 if timestamp.tzinfo is None:
@@ -731,12 +930,18 @@ class GlobalLogStore:
                     continue
             except (TypeError, ValueError):  # fmt: skip
                 continue
-            event_bytes = len(json.dumps(event, ensure_ascii=False).encode("utf-8")) + 1
-            if retained and retained_bytes + event_bytes > self.max_bytes:
-                break
-            retained.append(event)
-            retained_bytes += event_bytes
-        retained.reverse()
-        self._write_events(retained)
+            if oversized:
+                line = _encode_event(event)
+                if lines and retained_bytes + len(line) > low_water:
+                    break
+                retained_bytes += len(line)
+                lines.append(line)
+            else:
+                retained.append(event)
+        if oversized:
+            self._write_events(reversed(lines))
+        elif len(retained) != len(events):
+            # 只有真的删掉了过期事件才重写：单纯超时不该造成一次全量落盘。
+            self._write_events(map(_encode_event, reversed(retained)))
         self._parsed_cache = None
         self._last_pruned_at = now

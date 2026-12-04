@@ -36,6 +36,7 @@ from ...domains.license import features as feature_codes
 from ...domains.proxy.go2rtc_target import normalize_go2rtc_target
 from ...domains.proxy.ws_proxy import ssl_context_for
 from ...domains.studio3d.projects.schema import ProjectDraft
+from ...platform.core.http.websocket_transport import send_websocket_handshake
 
 # websockets 只在真正中转摄像流 / 翻译上游错误码时需要（源码态导入链约 20 ms）。
 # 模块级 import 会把它算进每次冷启动，所以本模块只在使用点局部导入，不要加回顶部。
@@ -365,11 +366,9 @@ def _resolve_camera_target(websocket: WebSocket, viewer: Any) -> str | None:
 
 
 async def _close(websocket: WebSocket, code: int, reason: str) -> None:
-    try:
-        await websocket.close(code=code, reason=reason)
-    except RuntimeError:
-        # 已经关过了：close 会抛 RuntimeError，这里只当幂等处理。
-        pass
+    # 页面提前离开时 close 会以 `RuntimeError` / `WebSocketDisconnect` 失败：
+    # 握手窗口内的这类失败不是故障，helper 负责收敛（幂等语义不变）。
+    await send_websocket_handshake(websocket.close(code=code, reason=reason), "websocket.close")
 
 
 async def _pump_client_to_upstream(websocket: WebSocket, upstream: Any) -> None:
@@ -493,7 +492,9 @@ async def go2rtc_websocket(websocket: WebSocket) -> None:
     if target is None:
         await _close(websocket, CLOSE_FORBIDDEN, "camera source not allowed")
         return
-    await websocket.accept()
+    # 摄像机画面常在墙屏上被快速切走：accept 之前对端先离开是常态，不是故障。
+    if not await send_websocket_handshake(websocket.accept(), "websocket.accept"):
+        return
     await _relay_go2rtc_stream(websocket, target)
 
 

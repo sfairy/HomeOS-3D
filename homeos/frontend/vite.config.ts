@@ -727,7 +727,19 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
     // 浏览器随即报 `Failed to load module script: Expected a JavaScript-or-Wasm module
     // script but the server responded with a MIME type of "image/svg+xml"`。
     // 这些路径本来就该原样保留（public 下的稳定 URL），不参与模块图。
-    vue({ template: { transformAssetUrls: { includeAbsolute: false } } }),
+    // `compilerOptions.isCustomElement`：`<hb-choice>` 是**运行期注册的自定义元素**
+    // （`shared/picker/choice-control.ts` 的 `defineChoiceControl()`），不是 Vue 组件。
+    // 少了这条，模板标签不在 HTML 原生标签表里，编译器会把它当成待解析组件，生成
+    // `resolveComponent("hb-choice")` —— 控制台每次渲染都报
+    // 「Failed to resolve component: hb-choice」，元素本身仍能渲染，但警告会把真正的
+    // 页面错误淹掉。只放行这一个标签：`hb-` 前缀若整体放行，将来真有名为 `hb-*` 的
+    // Vue 组件会被静默降级成原生元素。
+    vue({
+      template: {
+        transformAssetUrls: { includeAbsolute: false },
+        compilerOptions: { isCustomElement: (tag: string) => tag === 'hb-choice' },
+      },
+    }),
     tailwindcss(),
   ]
   if (analyzeBundle) {

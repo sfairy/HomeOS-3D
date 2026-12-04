@@ -97,59 +97,42 @@ def _require_same_origin(request: Request) -> None:
 
 
 def _matches_request_id(item: dict, request_id: str) -> bool:
-    context = item.get('context') or {}
-    if item.get('id') == request_id:
-        return True
-    if request_id in {context.get('requestId'), context.get('firstRequestId'), context.get('lastRequestId')}:
+    """这条事件是否由该请求产生（含合并计数后的首次 / 最近 / 近期编号）。
+
+    ``context`` 必须是 dict：老记录或外部写入方可能把它写成字符串/数组，
+    旧实现的 ``(item.get('context') or {}).get(...)`` 遇到 truthy 非 dict 会
+    ``AttributeError`` —— 整个日志页 500，而不是「这一条不匹配」。
+    """
+    context = item.get('context')
+    if not isinstance(context, dict):
+        return False
+    if request_id in {str(context.get(key) or '') for key in ('requestId', 'firstRequestId', 'lastRequestId')}:
         return True
     recent = context.get('requestIds')
-    return isinstance(recent, list) and request_id in recent
+    if isinstance(recent, list):
+        # 本仓库（含 0.9.4 及更早）写的是数组；保留这条分支，历史记录才不会失去关联能力。
+        return request_id in {str(value) for value in recent if value}
+    # 上游 0.9.5 的存法：逗号拼接的字符串。
+    return request_id in str(recent or '').split(',')
 
 
 def _matches_correlation(item: dict, correlation_id: str) -> bool:
     if item.get('id') == correlation_id:
         return True
-    return (item.get('context') or {}).get('correlationId') == correlation_id
+    context = item.get('context')
+    return isinstance(context, dict) and context.get('correlationId') == correlation_id
 
 
-def _event_request_ids(item: dict) -> set[str]:
-    """一条事件里出现过的全部请求编号（含合并后的首次 / 最近 / 近期）。"""
-    context = item.get('context') or {}
-    found = {str(context[key]) for key in ('requestId', 'firstRequestId', 'lastRequestId') if context.get(key)}
-    recent = context.get('requestIds')
-    if isinstance(recent, list):
-        found.update(str(value) for value in recent if value)
-    return found
+def _is_related(item: dict, request_id: str | None, correlation_id: str | None) -> bool:
+    """这条事件是否属于「同一次故障」（编号直接命中）。
 
-
-def _related_items(items: list[dict], request_id: str | None, correlation_id: str | None) -> list[dict]:
-    """按 `requestId` / `correlationId` 取「同一次故障」的完整事件组。
-
-    先选中锚点（编号直接命中），再把锚点里的关联编号与近期请求编号展开一轮 —— 这样
-    一条被合并计数的事件能把它合并过的所有请求一起带出来。
+    只要「请求编号」或「关联编号」任一命中就算相关。调用方把本函数包成 ``related``
+    谓词交给 ``event_page``，由存储层在扫描时短路 —— 不必先把全部事件取回内存再筛。
     """
-    if not request_id and not correlation_id:
-        return items
-    selected = {
-        index
-        for index, item in enumerate(items)
-        if (request_id and _matches_request_id(item, request_id))
+    return bool(
+        (request_id and _matches_request_id(item, request_id))
         or (correlation_id and _matches_correlation(item, correlation_id))
-    }
-    if not selected:
-        return []
-    correlations = {
-        (items[index].get('context') or {}).get('correlationId') for index in selected
-    }
-    correlations.discard(None)
-    request_ids: set[str] = set()
-    for index in selected:
-        request_ids.update(_event_request_ids(items[index]))
-    for index, item in enumerate(items):
-        context = item.get('context') or {}
-        if context.get('correlationId') in correlations or context.get('requestId') in request_ids:
-            selected.add(index)
-    return [item for index, item in enumerate(items) if index in selected]
+    )
 
 
 def _export_heading(store, *, version: str, revision: str | None, count: int) -> str:
@@ -243,7 +226,8 @@ def _append_client_event(payload: ClientLogEvent, request: Request, viewer=None)
 @router.get('/export', response_class=PlainTextResponse)
 def export_global_logs(request: Request, _user: CurrentUser, level: str | None = Query(None, pattern='^(info|success|warning|error)$'), category: str | None = Query(None, max_length=64), search: str | None = Query(None, max_length=128), requestId: str | None = Query(None, max_length=64), correlationId: str | None = Query(None, max_length=64)) -> PlainTextResponse:
     items = list(reversed(request.app.state.global_log.list_events(limit=None, level=level, category=category, search=search)))
-    items = _related_items(items, requestId, correlationId)
+    if requestId or correlationId:
+        items = [item for item in items if _is_related(item, requestId, correlationId)]
     level_labels = {'info': '信息', 'success': '成功', 'warning': '警告', 'error': '错误'}
     content = '\n'.join(
         ' | '.join(
@@ -285,22 +269,26 @@ def _frontend_revision(settings) -> str | None:
 
 @router.get('')
 def list_global_logs(request: Request, _user: CurrentUser, level: str | None = Query(None, pattern='^(info|success|warning|error)$'), category: str | None = Query(None, max_length=64), search: str | None = Query(None, max_length=128), limit: int = Query(500, ge=1, le=2000), offset: int = Query(0, ge=0, le=1000000), requestId: str | None = Query(None, max_length=64), correlationId: str | None = Query(None, max_length=64)) -> dict:
-    matching, categories = request.app.state.global_log.list_events_with_categories(
+    store = request.app.state.global_log
+    # 关联查询在存储层就短路：不必把整页全量事件取回内存再筛，total 也只算命中项。
+    related = (
+        (lambda item: _is_related(item, requestId, correlationId)) if (requestId or correlationId) else None
+    )
+    items, total, categories = store.event_page(
         level=level,
         category=category,
         search=search,
-        limit=None,
+        limit=limit,
+        offset=offset,
+        related=related,
     )
-    matching = _related_items(matching, requestId, correlationId)
-    items = matching[offset:offset + limit]
-    store = request.app.state.global_log
     return {
         'items': items,
         'categories': categories,
         'retentionDays': store.retention_days,
-        'total': len(matching),
+        'total': total,
         'offset': offset,
-        'hasMore': offset + len(items) < len(matching),
+        'hasMore': offset + len(items) < total,
         'nextOffset': offset + len(items),
         'storage': store.storage_status(),
         'related': bool(requestId or correlationId),

@@ -67,14 +67,27 @@ type Interaction3dRenderOptions = {
   [optionName: string]: any
 }
 
-export async function requestInteraction3dAccess() {
+/**
+ * 取一次 3D 交互授权。
+ *
+ * @param lifecycle 授权监视器 / 页面生命周期的取消信号：页面切走或重新校验时，
+ *   这次请求要能被主动放弃，而不是留一个 12 秒的悬挂连接。
+ *
+ * 超时 0.9.5 从 5s 放宽到 12s：墙屏/平板上首帧渲染会把主线程占满几百毫秒到数秒，
+ * 5 秒在这个窗口里误判超时的概率不低，而误判的代价是「授权暂时无法验证」把户型盖住。
+ */
+export async function requestInteraction3dAccess(lifecycle?: AbortSignal) {
   const abortController = new AbortController(),
-    accessTimeoutId = setTimeout(() => abortController.abort(), 5000)
+    accessTimeoutId = setTimeout(() => abortController.abort(), 12000),
+    forwardAbort = () => abortController.abort(lifecycle?.reason || 'lifecycle'),
+    accessSignal = abortController.signal
+  lifecycle?.addEventListener('abort', forwardAbort, { once: true })
   try {
+    if (lifecycle?.aborted) throw new Error('3D access request cancelled')
     const accessResponse = await fetch('/api/v1/modules/interaction3d/access', {
       cache: 'no-store',
       credentials: 'same-origin',
-      signal: abortController.signal,
+      signal: accessSignal,
     })
     if (!accessResponse.ok) {
       const accessError = new Error(
@@ -97,6 +110,7 @@ export async function requestInteraction3dAccess() {
     }
     return responseBody
   } finally {
+    lifecycle?.removeEventListener('abort', forwardAbort)
     clearTimeout(accessTimeoutId)
   }
 }
@@ -329,7 +343,15 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         hostElement.setAttribute('aria-busy', accessState.status === 'checking' ? 'true' : 'false')
         return
       }
-      if (((hostElement.dataset.access = 'pending'), hostElement.setAttribute('aria-busy', 'true'), !isMounted)) {
+      // 「暂时无法验证」是临时态：已经呈现出来的户型不能被错误块盖掉（0.9.5），
+      // 只有还没呈现时才需要告诉用户「稍后重试」以及给一个重试入口。
+      hostElement.dataset.access = 'pending'
+      hostElement.setAttribute('aria-busy', accessState.status === 'checking' ? 'true' : 'false')
+      if (accessState.status === 'unavailable') {
+        if (!isPresented) renderLoadError('3D-A03')
+        return
+      }
+      if (!isMounted) {
         ;(operationCount += 1), (isMounting = false)
         const pendingElement = document.createElement('div')
         ;(pendingElement.className = 'i3d-access-pending'),

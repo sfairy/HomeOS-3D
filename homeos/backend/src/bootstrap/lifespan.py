@@ -7,7 +7,7 @@ import logging
 import os
 import time
 from collections.abc import Awaitable, Callable
-from contextlib import asynccontextmanager
+from contextlib import AsyncExitStack, asynccontextmanager
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -261,6 +261,10 @@ class _StartupContext:
     #: 启动前的备份包校验结论（``{"state": "ok"|"failed"|"empty", ...}``）。
     #: 不阻断启动，只供日志与系统诊断读取。
     backup_verification: dict[str, Any] = _pending()
+    #: 全局日志「延迟写入」队列的退出栈。作用域是**整个 lifespan**（而不是某个服务），
+    #: 因为退出时它要 ``await queue.join()`` 把队列排空；放在某个服务的 stop() 里
+    #: 会把「还没跑完的写任务」留在已关闭的写线程之后。
+    log_deferred_stack: AsyncExitStack = _pending()
     home_mode: HomeModeService = _pending()
     agent_service: AgentService = _pending()
     notification: NotificationService = _pending()
@@ -382,6 +386,13 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
     # 3D Studio 后端平面：必须早于下方 HA 块，以把 ``app.state.ha_connector``
     # 指向 3D HA 连接器本身。
     await studio3d_plane.install(app, app_settings, app.state.database)
+
+    # 全局日志的延迟写入队列（0.9.5）：中间件摘要、慢请求提示、长连接状态这些热路径
+    # 只入队，落盘由单个 asyncio 任务顺序执行 —— 日志文件贴着容量上限、prune 持锁
+    # 重写时，事件循环不再被写盘卡住。
+    log_deferred_stack = AsyncExitStack()
+    await log_deferred_stack.enter_async_context(app.state.global_log.deferred_writes())
+    startup.log_deferred_stack = log_deferred_stack
 
     # 数据保留：策略面板 + 分批清理（首次延迟 + 周期调度在此接入）
     database_retention = DatabaseRetentionService(

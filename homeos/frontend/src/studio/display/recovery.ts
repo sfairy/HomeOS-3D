@@ -89,18 +89,23 @@ export function createDisplayRecovery({
   let stopped = false
   let paused = false
   let interrupted = false
+  //: 0.9.5：连续失败次数。第一次临时失败只静默重试，第二次才进入「中断」态。
+  let consecutiveFailures = 0
+  //: 0.9.5：本轮恢复是否已经降级（只用于「没有任何内容可展示」的场景）。
+  let haDegraded = false
   let epoch = 0
   let attempts = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   let inflight: Promise<void> | null = null
 
-  const hasDeadResources = () => retrying || [...resources.values()].some((item) => item.state !== 'live')
+  const hasDeadResources = () => retrying || haDegraded || [...resources.values()].some((item) => item.state !== 'live')
 
   /** 只缺 HA 连接：没有任何资源因为「非 HA」原因失败。 */
   const onlyHaOffline = () =>
     !stopped &&
     !paused &&
     !retrying &&
+    !haDegraded &&
     [...resources.entries()].some(([key]) => key.startsWith('ha')) &&
     [...resources.values()].every((item) => item.state === 'live' || item.state === 'retry')
 
@@ -156,18 +161,41 @@ export function createDisplayRecovery({
         await refresh(interrupted)
         if (snapshotEpoch !== epoch || stopped || paused) return
         retrying = false
+        consecutiveFailures = 0
+        haDegraded = false
         for (const [key, resource] of [...resources]) {
           if (resource.state === 'retry' && resources.get(key) === resource) resource.state = 'opening'
         }
         publish()
       } catch (error) {
         if (stopped || paused) return
-        if (isTemporaryDisplayError(error)) lost()
-        else deny(error)
+        if (!isTemporaryDisplayError(error)) {
+          deny(error)
+          return
+        }
+        consecutiveFailures += 1
+        // 连续两次才判定「连接已中断」：一次网络抖动就打断横幅、暂停设备控制，
+        // 在墙屏上是比失败本身更糟的体验（0.9.5）。
+        if (consecutiveFailures >= 2) {
+          lost()
+          return
+        }
+        // 首次失败：只有「本来就没有可展示内容」时才进入中断态。
+        // 已加载的户型继续展示，`controlsAvailable` 也保持为真。
+        //
+        // 判据用 `isStarting()` 而不是上游的「没有登记资源」：本仓库的渲染器不向
+        // 恢复控制器登记资源（`resources` 常为空），照抄 `!resources.size` 会让每一次
+        // 网络抖动都被判成中断 —— 那正是 0.9.5 要修的现象。
+        if (hasDeadResources() || isStarting()) {
+          haDegraded = true
+          interrupted = true
+          epoch += 1
+          publish()
+        }
       }
     })().finally(() => {
       inflight = null
-      if (retrying && !stopped && !paused) schedule()
+      if ((retrying || consecutiveFailures > 0) && !stopped && !paused) schedule()
     })
     return inflight
   }
@@ -196,7 +224,9 @@ export function createDisplayRecovery({
       return !stopped && !paused && !hasDeadResources()
     },
     opening(key, retire) {
-      if (stopped || paused || retrying) {
+      // 恢复期间（含「首次失败、正在静默重试」）不接新的资源加载：否则每张图都会
+      // 发起一次注定失败的请求，把退避节奏打乱。
+      if (stopped || paused || retrying || consecutiveFailures > 0) {
         if (!stopped) resources.set(key, { state: 'retry', retire })
         return false
       }

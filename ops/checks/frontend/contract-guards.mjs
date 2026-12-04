@@ -331,11 +331,78 @@ function checkUnresolvedImports() {
   ok(`unresolved-imports 全部可解析（${files.length} 个文件）。`)
 }
 
+/* ------------------------------------------------------------------ *
+ * 5. vue-custom-elements：SFC 模板里的 `hb-*` 标签 ↔ vite isCustomElement 声明
+ * ------------------------------------------------------------------ */
+
+/**
+ * `.vue` 模板里写 `<hb-choice>` 这类**运行期注册的自定义元素**时，必须在
+ * `vite.config.ts` 的 `vue({ template: { compilerOptions: { isCustomElement } } })`
+ * 里放行。漏了不会构建失败，而是每次渲染在浏览器控制台打一条
+ * 「Failed to resolve component: hb-choice」—— 元素仍会渲染，所以没人当回事，
+ * 直到真正的页面错误被这条噪声淹没（2026-12-05 实测）。
+ */
+function checkVueCustomElements() {
+  const APPS = [
+    { root: 'homeos/frontend/src', config: 'homeos/frontend/vite.config.ts' },
+    { root: 'homeos-store/frontend/src', config: 'homeos-store/frontend/vite.config.ts' },
+  ]
+  // 只认 `hb-` 前缀：这是本仓库自定义元素的命名约定（choice-control）。
+  const TAG_RE = /<(hb-[a-z0-9-]+)/g
+  const DECLARED_RE = /tag\s*===\s*['"]([^'"]+)['"]/g
+
+  const problems = []
+  let scanned = 0
+  for (const app of APPS) {
+    const rootAbs = path.join(REPO_ROOT, app.root)
+    if (!fs.existsSync(rootAbs)) continue
+    const configAbs = path.join(REPO_ROOT, app.config)
+    const configText = fs.existsSync(configAbs) ? fs.readFileSync(configAbs, 'utf8') : ''
+    const declared = new Set([...configText.matchAll(DECLARED_RE)].map((match) => match[1]))
+
+    const files = []
+    const stack = [rootAbs]
+    while (stack.length) {
+      const dir = stack.pop()
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name)
+        if (entry.isDirectory()) {
+          stack.push(full)
+          continue
+        }
+        if (entry.isFile() && entry.name.endsWith('.vue')) files.push(full)
+      }
+    }
+
+    for (const file of files) {
+      scanned += 1
+      const text = fs.readFileSync(file, 'utf8')
+      const used = new Set([...text.matchAll(TAG_RE)].map((match) => match[1]))
+      for (const tag of used) {
+        if (declared.has(tag)) continue
+        problems.push(`${path.relative(REPO_ROOT, file).replace(/\\/g, '/')} 用了 <${tag}>，但 ${app.config} 没有声明`)
+      }
+    }
+  }
+
+  if (problems.length) {
+    fail(`vue-custom-elements：${problems.length} 处自定义元素未在编译器放行（浏览器只会打一条警告）`, [
+      ...problems,
+      '',
+      '修法：在对应 vite.config.ts 的 `vue({ template: { compilerOptions: ... } })` 里加',
+      "  isCustomElement: (tag) => tag === '<标签名>'",
+      '只放行具体标签，不要整体放行 `hb-` 前缀 —— 将来真有同名 Vue 组件会被静默降级成原生元素。',
+    ])
+  }
+  ok(`vue-custom-elements：${scanned} 个 .vue 模板里的 hb-* 标签都已在编译器放行。`)
+}
+
 const CHECKS = {
   'runtime-manifest': checkRuntimeManifest,
   'package-exports': checkPackageExports,
   'biome-guards': checkBiomeGuards,
   'unresolved-imports': checkUnresolvedImports,
+  'vue-custom-elements': checkVueCustomElements,
 }
 
 const name = process.argv[2]

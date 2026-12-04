@@ -32,6 +32,7 @@ from ...platform.core.http.embed_proxy_util import (
     strip_homeos_cookies,
 )
 from ...platform.core.http.errors import BusinessException
+from ...platform.core.http.websocket_transport import send_websocket_handshake
 from ...platform.security.request_origin import browser_origin_allowed
 
 logger = logging.getLogger("homeos.api.ws-proxy")
@@ -48,8 +49,10 @@ CLOSE_UNAVAILABLE = 1013
 
 
 async def _reject(websocket: WebSocket, code: int) -> None:
+    # 拒绝握手时客户端也可能已经走了：先交给 helper 收敛「对端先走」的三种形态，
+    # 其余异常仍按「收尾动作失败无处可退」处理（保留原来的兜底语义）。
     try:
-        await websocket.close(code=code)
+        await send_websocket_handshake(websocket.close(code=code), "websocket.close")
     except Exception:  # 拒绝握手时关闭 socket 是收尾动作，失败无处可退
         logger.debug("_reject 忽略异常", exc_info=True)
 
@@ -87,7 +90,8 @@ async def ha_webrtc_ws(websocket: WebSocket) -> None:
         await _reject(websocket, CLOSE_UNAVAILABLE)
         return
 
-    await websocket.accept()
+    if not await send_websocket_handshake(websocket.accept(), "websocket.accept"):
+        return
     upstream = build_ha_webrtc_ws_url(ha_url, entity_id, token)
     try:
         await bridge_websockets(
@@ -167,7 +171,10 @@ async def _embed_proxy_ws(websocket: WebSocket, embed_id: str, sub_path: str) ->
         headers["user-agent"] = user_agent
 
     protocols = client_subprotocols(websocket.headers.get("sec-websocket-protocol"))
-    await websocket.accept(subprotocol=protocols[0] if protocols else None)
+    if not await send_websocket_handshake(
+        websocket.accept(subprotocol=protocols[0] if protocols else None), "websocket.accept"
+    ):
+        return
     try:
         await bridge_websockets(
             websocket,

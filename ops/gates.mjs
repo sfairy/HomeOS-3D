@@ -121,6 +121,9 @@ const GATE_GROUPS = {
     // 扫地机轨迹契约：SVG viewBox 原点、JSON 三种形状、贴片 uv 顺序、两条路径的 flipY，
     // 以及「控制被 stale 中断时按连接状态回报」。画歪不报错，只能靠这条兜住。
     { name: 'check:vacuum-trace', ...bun('run', 'check:vacuum-trace') },
+    // 展示页恢复 / 3D 授权状态机：一次抖动不算断线、连续两次才中断；授权有效期内
+    // 的临时失败不改状态、重试按 3/5/10/15s 递进。都是行为契约，类型检查看不见。
+    { name: 'check:display-recovery', ...bun('run', 'check:display-recovery') },
     // ---- business ----------------------------------------------------
     // 业务规则自检：该告警的告警、该静默的静默（语义正确性，不依赖运行时）。
     { name: 'check:selftests', ...bun('run', 'check:selftests') },
@@ -368,6 +371,7 @@ const TAG_GROUPS = {
     'check:event-contract',
     'check:camera-frame',
     'check:vacuum-trace',
+    'check:display-recovery',
   ],
   business: ['check:selftests', 'check:acceptance'],
 }

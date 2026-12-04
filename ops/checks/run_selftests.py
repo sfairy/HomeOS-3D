@@ -119,6 +119,8 @@ MODULES: tuple[str, ...] = (
     "upload_stream_selftest",
     "backup_restore_state_selftest",
     "text_compression_selftest",
+    "global_log_selftest",
+    "websocket_transport_selftest",
     "vacuum_map_data_selftest",
     "baked_surface_program_selftest",
     "font_glyph_coverage_selftest",

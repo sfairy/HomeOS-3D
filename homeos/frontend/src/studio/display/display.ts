@@ -4,7 +4,7 @@ import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
 import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '../../kernel/sidebar-background'
-import { createDisplayRecovery, isTemporaryDisplayError } from './recovery'
+import { createDisplayRecovery } from './recovery'
 
 /**
  * iPhone 主屏 PWA 的画布高度校正（`display.js` 的 `Y`）。
@@ -692,14 +692,12 @@ export function bootDisplay(): void {
     block: (error) => handleDisplayError(error),
     isStarting: () => Boolean(window.HomeOSDisplayBoot?.pending),
   })
+  // 所有刷新（周期兜底 / 页面恢复 / WS 事件）都必须走 `recovery.check()`：
+  // 「一次抖动不算断线、连续两次才中断」的判定在恢复控制器里，绕过它直接刷新
+  // 就等于把 0.9.5 的修复架空（0.9.5 之前 `refreshNow` 就是直接 `refreshDisplay()`
+  // 并在失败时立刻 `lost()`）。
   const safeRefresher = {
-    refreshNow: () =>
-      refreshDisplay()
-        .then(() => recovery.snapshot('display', true))
-        .catch((error: any) => {
-          if (isTemporaryDisplayError(error)) recovery.lost('display')
-          else handleDisplayError(error)
-        }),
+    refreshNow: () => recovery.check(),
     check: () => recovery.check(),
   }
   const handleOrientationChange = () => window.setTimeout(syncViewportSize, 100)
