@@ -165,15 +165,20 @@ def main() -> None:
     sent = asyncio.run(_run_with_app(_scope("/bridge-static/app.js", method="HEAD"), _app(big)))
     check("HEAD 不压缩", "content-encoding" not in _headers(sent))
 
-    # 12. 条件请求命中弱 ETag → 304。
+    # 12. 条件请求命中弱 ETag → 304，且内层继续推的 body 必须被丢弃。
+    #     回归点：304 没有 Content-Length，若把 FileResponse 后续的 body 块转发出去，
+    #     uvicorn 会抛 "Response content longer than Content-Length"（GET /sw.js）。
     sent = asyncio.run(
         _run_with_app(
             _scope("/bridge-static/app.js", extra=[(b"if-none-match", b'W/"abc123"')]),
-            _app(big),
+            _app(big, streaming=True),
         )
     )
     start = next(item for item in sent if item["type"] == "http.response.start")
     check("条件命中 304", start["status"] == 304)
+    bodies = [item for item in sent if item["type"] == "http.response.body"]
+    check("304 不转发内层 body", all(not item.get("body") for item in bodies), repr(_body(sent)[:40]))
+    check("304 以空 body 收尾", bool(bodies) and bodies[-1].get("more_body") is False)
 
     # 13. Vary 去重。
     headers_obj = MutableHeaders(raw=[(b"vary", b"Accept-Encoding")])

@@ -144,14 +144,19 @@ class TextGZipMiddleware:
         # 状态在 send_response 的各阶段之间传递：
         # - ``start_message``：已受理、但 body 还没决定怎么发的响应头；
         # - ``streaming``：未知长度，走流式压缩；
-        # - ``buffered``：已知长度且够大，等 body 收完再一次性压。
+        # - ``buffered``：已知长度且够大，等 body 收完再一次性压；
+        # - ``short_circuited``：条件请求命中，本层已直接写出 304。内层（例如
+        #   ``FileResponse``）并不知道响应已经结束，仍会继续读文件并推 body；这些帧
+        #   必须丢弃，否则 304 没有 Content-Length，uvicorn 会在第一个 body 块上抛
+        #   ``Response content longer than Content-Length``（GET /sw.js 的现场）。
         start_message: Message | None = None
         compressor: Any = None
         streaming = False
+        short_circuited = False
         buffered = bytearray()
 
         async def send_response(message: Message) -> None:
-            nonlocal start_message, compressor, streaming
+            nonlocal start_message, compressor, streaming, short_circuited
             if message["type"] == "http.response.start":
                 path = scope.get("path") or ""
                 headers = MutableHeaders(scope=message)
@@ -191,7 +196,13 @@ class TextGZipMiddleware:
                         for name in ("content-type", "content-length", "content-encoding"):
                             if name in expired:
                                 del expired[name]
+                        _vary_encoding(expired)
+                        short_circuited = True
                         await send(not_modified)
+                        # 304 也必须用一帧空 body 收尾：uvicorn 只有在收到
+                        # ``http.response.body`` 且 ``more_body=False`` 时才认为响应完成，
+                        # 否则会记 "ASGI callable returned without completing response"。
+                        await send({"type": "http.response.body", "body": b"", "more_body": False})
                         return
 
                 _vary_encoding(headers)
@@ -208,6 +219,10 @@ class TextGZipMiddleware:
                     compressor = zlib.compressobj(_LEVEL, zlib.DEFLATED, 16 + zlib.MAX_WBITS)
                     _gzip_headers(headers, None)
                     await send(message)
+                return
+
+            if short_circuited:
+                # 304 已经完整写出；内层后续的 body 帧一律丢弃（见 short_circuited 说明）。
                 return
 
             if message["type"] != "http.response.body" or start_message is None:

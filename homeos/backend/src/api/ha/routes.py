@@ -821,28 +821,39 @@ def sync_status(request: Request, database: DatabaseSession, _viewer: LicensedVi
     }
 
 
+def _runtime_ha_source(request: Request) -> str:
+    """当前 HA 连接的浏览器可见身份，与 ``access_grant`` 的 ``haSource`` 同源。
+
+    身份是**运行时派生值**（``StateHub`` 按 base_url + 凭据指纹算出），不是
+    ``ha_connections`` 表上的列：猜一个模型属性名会直接 AttributeError（此前这里写的是
+    ``connection.ha_source``，展示端每次 revision 轮询都 500）。未连接时为空串。
+    """
+    hub = getattr(request.app.state, "state_hub", None)
+    if hub is None:
+        hub = getattr(getattr(request.app.state, "studio_ha", None), "state_hub", None)
+    return str(getattr(hub, "runtime_source_identity", "") or "")
+
+
 def ha_catalog_status(request: Request, database: DatabaseSession) -> dict[str, Any]:
     """展示端 revision 轮询附带的 HA 目录摘要（上游 0.9.4 `ha_catalog_status`）。
 
     只给「来源 + 修订 + 连接 + 计数」：展示端拿到这份摘要就知道 HA 目录有没有变，
     没变就不必再开一条 ``/ha/sync/status`` 加全量实体请求。这是「减少公网仪表盘传输量」
     的后端兑现方式。
+
+    字段名与 ``/ha/sync/status`` 对齐（``haSource`` / ``catalogRevision`` / ``counts``）：
+    前端把这份摘要直接喂给同一个目录刷新函数（``display.ts`` 的 ``refreshCatalog``），
+    名字漂移会让修订号恒为 undefined，目录变化只能靠计数兜底。
     """
     connection = active_connection(database)
     if connection is None:
-        return {
-            "configured": False,
-            "connected": False,
-            "source": "",
-            "revision": 0,
-            "counts": {"entities": 0, "devices": 0, "areas": 0},
-        }
+        return {"configured": False, "status": "not_configured", "connected": False}
     state = database.get(HASyncState, connection.id)
     return {
         "configured": True,
         "connected": request.app.state.studio_ha.connected,
-        "source": connection.ha_source or "",
-        "revision": state.catalog_revision if state else 0,
+        "haSource": _runtime_ha_source(request),
+        "catalogRevision": state.catalog_revision if state else 0,
         "counts": {
             "entities": state.entity_count if state else 0,
             "devices": state.device_count if state else 0,
