@@ -116,7 +116,7 @@ import { createRegionLightController as createRegionLightController2 } from './p
 import { createContactShadowController as createContactShadowController2 } from './plan/contact-shadow-controller'
 import { disposeStudioFonts } from './boot/studio-boot'
 import { releaseMetalEnvironmentTextures } from './materials/metal-environment'
-import { materialThemeController } from './materials/material-theme'
+import { materialThemeController, releaseMaterialThemeTextures } from './materials/material-theme'
 import { fetchMaterialTheme } from './materials/material-theme-source'
 import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './materials/surface'
 import { disposeOverlapAndPreview } from './ui/wiring'
@@ -4325,20 +4325,37 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             ? clamp2(appearanceSettings.wallOpacity, 0, 1)
             : null
       // 材质主题（0.9.2）：展示端与编辑器共用同一套场景装配，主题在这里落地。
-      // 异步取一次（主题独立持久化），回来时再校验「这期间有没有被切走」。
+      //
+      // 判重不能只看 id：主题被编辑后 id 不变、revision 变，展示端的项目 revision
+      // 会跟着变（后端 `materialThemeRevision` 参与汇总），此时 `appearance()` 会带着
+      // **同一个 id** 再调一次 —— 只比 id 就永远拿不到新内容，仪表盘上看到的是旧材质。
+      // 这里改成「id 变了 → 立刻重取；id 没变但距上次取回已过 TTL → 再取一次」，
+      // 内容真的没变时 `setTheme` 会返回 false，不会触发重建。
       const requestedThemeId =
         typeof appearanceSettings.materialThemeId === 'string' ? appearanceSettings.materialThemeId : null
-      if ((appCtx as any).__appliedMaterialThemeId !== requestedThemeId) {
-        ;(appCtx as any).__appliedMaterialThemeId = requestedThemeId
+      const themeCache = appCtx as any
+      const themeTtlMs = 2000
+      const themeStale =
+        themeCache.__appliedMaterialThemeId !== requestedThemeId ||
+        (requestedThemeId !== null &&
+          Date.now() - Number(themeCache.__materialThemeFetchedAt || 0) > themeTtlMs &&
+          themeCache.__materialThemeFetchInFlight !== requestedThemeId)
+      if (themeStale) {
+        themeCache.__appliedMaterialThemeId = requestedThemeId
+        themeCache.__materialThemeFetchInFlight = requestedThemeId
         void (async () => {
           try {
             const theme = requestedThemeId ? await fetchMaterialTheme(requestedThemeId) : null
-            if ((appCtx as any).__appliedMaterialThemeId !== requestedThemeId) return
+            if (themeCache.__appliedMaterialThemeId !== requestedThemeId) return
+            themeCache.__materialThemeFetchedAt = Date.now()
             if (!materialThemeController().setTheme(theme)) return
             rebuildFloorLayers()
             refreshSceneRender({ scene: true, shadows: false })
           } catch {
             // 主题不可用（已删除 / 网络）：保持基底风格，不打断展示。
+          } finally {
+            if (themeCache.__materialThemeFetchInFlight === requestedThemeId)
+              themeCache.__materialThemeFetchInFlight = null
           }
         })()
       }
@@ -6602,6 +6619,7 @@ export function releaseStudioRenderer(appCtx: StudioRendererHandles): void {
     releaseMetalEnvironmentTextures()
     releaseSurfaceDetailTextures()
     releaseSurfaceStyleTextures()
+    releaseMaterialThemeTextures()
   } catch {
     /* 清理期失败无需处理：资源可能已释放 / 上下文已丢失，继续走后续清理 */
   }

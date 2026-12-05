@@ -3,12 +3,13 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { collectModelVariants, listModelFiles, modelsDir, repoRoot, specsDir } from './lib/glb-io.mjs'
 import { enumerateSlots } from './lib/material-slots.mjs'
-import { materialAuditFile, repoRelative } from './lib/model-audit-paths.mjs'
+import { materialAuditFile, repoRelative, resolveMaterialAuditFile } from './lib/model-audit-paths.mjs'
 import { OPEN_SHELL_ITEM_TYPES } from './lib/open-shell-models.mjs'
 
-const auditPath = materialAuditFile
 const specsPath = path.join(specsDir, 'model-specs.json')
 const outputPath = path.join(specsDir, 'model-slot-contracts.json')
+/** `--check`：不写盘，只比对「已提交的契约」是否等于「用当前 GLB 重新生成的结果」。 */
+const checkOnly = process.argv.includes('--check')
 
 const stdoutOnly = process.argv.includes('--stdout')
 
@@ -331,13 +332,14 @@ function basisFor(material) {
 }
 
 function main() {
-  if (!fs.existsSync(auditPath)) {
+  const auditSource = resolveMaterialAuditFile()
+  if (!auditSource) {
     console.error(
-      `缺少材质审计快照：${auditPath}\n（审计脚本已随 ops/checks 瘦身移除；请使用已提交的快照，或从外部流程重新生成）`,
+      `缺少材质审计快照：${materialAuditFile}\n请先运行 bun run build:material-audit（从磁盘 GLB + 运行时角色解析器合成）。`,
     )
     process.exit(1)
   }
-  const audit = JSON.parse(fs.readFileSync(auditPath, 'utf8'))
+  const audit = JSON.parse(fs.readFileSync(auditSource, 'utf8'))
   const specs = JSON.parse(fs.readFileSync(specsPath, 'utf8'))
   const specById = new Map(specs.models.map((spec) => [spec.id, spec]))
   const variants = collectModelVariants(listModelFiles())
@@ -361,7 +363,9 @@ function main() {
   const stats = { models: 0, slots: 0, noGeometry: 0, dead: [], rename: 0, sameRole: [] }
 
   for (const model of audit.models) {
-    const paths = variants.get(model.id)
+    // 磁盘 id 与运行时 itemType 可能不同（`steel-stairs` vs `steelstairs`）：
+    // 几何指纹按**磁盘 id** 找文件，契约按 **itemType** 建键。
+    const paths = variants.get(model.diskId ?? model.id)
     const fullPath = paths?.full ? path.join(modelsDir, paths.full) : null
     const litePath = paths?.lite ? path.join(modelsDir, paths.lite) : null
     let enumeration = null
@@ -457,8 +461,8 @@ function main() {
     )
     const topologyClass = spec.topologyClass ?? 'solid'
     contracts.push({
-      id: model.id,
-      itemType: model.itemType,
+      id: model.itemType ?? model.id,
+      itemType: model.itemType ?? model.id,
       family: model.family,
       topologyClass,
       expectedSlotCount: slots.length,
@@ -466,8 +470,10 @@ function main() {
       expectedRoles: uniqueRoles,
       exceptions: [],
       source: {
-        audit: repoRelative(auditPath),
-        generatedAt: new Date().toISOString(),
+        audit: repoRelative(auditSource),
+        // 时间戳取**审计快照**的时间：每次生成都用 `now()` 会让契约在内容未变时
+        // 也变成 dirty，仓库里的这份契约就再也没法做「是否最新」的比对。
+        generatedAt: audit.generatedAt ?? null,
         geometry: fullPath ? path.relative(repoRoot, fullPath) : litePath ? path.relative(repoRoot, litePath) : null,
       },
     })
@@ -476,7 +482,8 @@ function main() {
   }
 
   const payload = {
-    generatedAt: new Date().toISOString(),
+    // 与 `source.generatedAt` 同源：契约的「最新」是相对审计快照而言的。
+    generatedAt: audit.generatedAt ?? null,
     unit: 'm',
     note:
       '槽位契约：逐槽位锁定「原名 → 构件 → 角色 → 表面 → 外观目标」。角色来自运行时解析器，' +
@@ -496,6 +503,16 @@ function main() {
     console.log(JSON.stringify(payload.totals, null, 2))
     console.log('死材质示例：', stats.dead.slice(0, 12))
     console.log('全槽位同角色：', stats.sameRole)
+    return
+  }
+  if (checkOnly) {
+    const nextBytes = `${JSON.stringify(payload, null, 2)}\n`
+    const previousBytes = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, 'utf8') : ''
+    if (previousBytes !== nextBytes) {
+      console.error('✗ model-slot-contracts 与磁盘 GLB 不一致：请运行 bun run build:slot-contracts')
+      process.exit(1)
+    }
+    console.log('✓ model-slot-contracts 与磁盘 GLB 一致：' + stats.models + ' 款 / ' + stats.slots + ' 槽位')
     return
   }
   fs.writeFileSync(outputPath, JSON.stringify(payload, null, 2) + '\n')

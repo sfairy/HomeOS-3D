@@ -59,8 +59,15 @@ export interface MaterialThemeSlot {
   metalness: boolean
   /** 是否暴露明暗（±20）滑块。 */
   tone: boolean
-  /** 场景调色板里对应的键（取不到时用 `fallbackColor`）。 */
+  /** 场景调色板里对应的键（取不到时依次尝试 `fallbackPaletteKeys`，再退回 `fallbackColor`）。 */
   paletteKey: string
+  /**
+   * 调色板键的备选键。
+   *
+   * 有的槽在调色板里根本没有同名键（`curtain` / `entryDoorLeaf`），
+   * 只写 `paletteKey` 会永远吃兜底常量 —— 换了风格主题的窗帘 / 入户门也不会跟着变。
+   */
+  fallbackPaletteKeys: readonly string[]
   /** 兜底颜色（上游默认风格的基色）。 */
   fallbackColor: number
 }
@@ -78,6 +85,7 @@ function defineSlot(
   paletteKey: string,
   fallbackColor: number,
   flags: Partial<Pick<MaterialThemeSlot, 'texture' | 'rotate' | 'mirror' | 'metalness' | 'tone'>> = {},
+  fallbackPaletteKeys: readonly string[] = [],
 ): MaterialThemeSlot {
   return Object.freeze({
     id,
@@ -89,6 +97,7 @@ function defineSlot(
     metalness: flags.metalness ?? false,
     tone: flags.tone ?? true,
     paletteKey,
+    fallbackPaletteKeys: Object.freeze([...fallbackPaletteKeys]),
     fallbackColor,
   })
 }
@@ -112,9 +121,17 @@ export const MATERIAL_THEME_SLOTS: Readonly<Record<MaterialThemeSlotId, Material
   bedding: defineSlot('bedding', '床品主布艺', GROUP_SOFT, 'furnitureLight', 0xc0cbc8, { texture: true }),
   softAccent: defineSlot('softAccent', '餐椅与软装点缀', GROUP_SOFT, 'furnitureSoft', 0x9db0b8, { texture: true }),
   rug: defineSlot('rug', '地毯', GROUP_SOFT, 'furnitureSoft', 0xc8c2b4, { texture: true, rotate: true }),
-  curtain: defineSlot('curtain', '窗帘', GROUP_SOFT, 'curtain', 0xc0cbc8, { texture: true }),
+  curtain: defineSlot('curtain', '窗帘', GROUP_SOFT, 'curtain', 0xc0cbc8, { texture: true }, [
+    // 三套调色板都没有 `curtain` 键：退到卷帘色 → 软装浅色，否则换风格窗帘永远不变。
+    'rollerCurtain',
+    'furnitureSoft',
+  ]),
   interiorDoor: defineSlot('interiorDoor', '室内门与门套', GROUP_OPENINGS, 'doorLeaf', 0xa7b0bd),
-  entryDoor: defineSlot('entryDoor', '入户门', GROUP_OPENINGS, 'entryDoorLeaf', 0x526281),
+  entryDoor: defineSlot('entryDoor', '入户门', GROUP_OPENINGS, 'entryDoorLeaf', 0x526281, {}, [
+    // 调色板里入户门叫 `entryDoorFrame`（深色门框）；`entryDoorLeaf` 并不存在。
+    'entryDoorFrame',
+    'furnitureDark',
+  ]),
   metalFrame: defineSlot('metalFrame', '窗框与金属五金', GROUP_OPENINGS, 'windowFrame', 0x7d8799, {
     metalness: true,
     tone: false,
@@ -141,15 +158,34 @@ export function isMaterialThemeSlot(value: unknown): value is MaterialThemeSlotI
   return typeof value === 'string' && Object.hasOwn(MATERIAL_THEME_SLOTS, value)
 }
 
-/** 槽位基色：优先取场景调色板（跟随基底风格），取不到才用兜底常量。 */
+/**
+ * 当前场景调色板的读取口（由 3D 编辑器 / 展示端注册）。
+ *
+ * 放在槽位表这一层而不是控制器：工作台「继承基底」、程序化门、2D 导图都直接调
+ * `materialThemeSlotBaseColor(slotId)`，拿不到 runtime；没有这一层就会退回本文件的
+ * 兜底常量（`floor` 深蓝 `0x586174`、`wall` 橄榄 `0x90916a`），
+ * 与真实场景的米白墙 / 燕麦地板对不上，「继承基底」显示与 2D 墙色全错。
+ */
+let scenePaletteProvider: (() => Record<string, unknown> | null) | null = null
+
+export function setMaterialThemeScenePaletteProvider(provider: (() => Record<string, unknown> | null) | null): void {
+  scenePaletteProvider = provider
+}
+
+/** 槽位基色：优先取调用方给的调色板，其次场景调色板，最后用兜底常量。 */
 export function materialThemeSlotBaseColor(
   slotId: MaterialThemeSlotId,
   palette?: Record<string, unknown> | null,
 ): number {
   const slot = MATERIAL_THEME_SLOTS[slotId]
   if (!slot) return 0xffffff
-  const value = palette?.[slot.paletteKey]
-  return typeof value === 'number' && Number.isFinite(value) ? (value as number) : slot.fallbackColor
+  const effectivePalette = palette ?? scenePaletteProvider?.() ?? null
+  // 主键 → 备选键（`curtain` / `entryDoorLeaf` 在三套调色板里都不存在）→ 兜底常量。
+  for (const key of [slot.paletteKey, ...slot.fallbackPaletteKeys]) {
+    const value = effectivePalette?.[key]
+    if (typeof value === 'number' && Number.isFinite(value)) return value
+  }
+  return slot.fallbackColor
 }
 
 /** `0xrrggbb` → `#rrggbb`（工作台取色器与 2D 导图都用这个）。 */
@@ -165,12 +201,16 @@ export function hexToColor(value: unknown): number | null {
 }
 
 // ---------------------------------------------------------------------------
-// 多角色材质（上游 `createMaterialThemeSurfaces` 的采样器预算部分）
+// 采样器预算
 //
-// 上游把一批共享材质用顶点属性 `hbMaterialRole` 分成多个角色，一次 draw call 内按角色
-// 选槽。采样器数量因此是硬约束：WebGL 的 fragment texture units 有限（移动端常见
-// 16），20 个槽若每个都挂贴图会直接编译失败。这里给出「预算 + 计数 + 选槽」三个纯函数，
-// 让上层在挂贴图前先做判断，而不是等到 shader 链接失败。
+// WebGL 的 fragment texture units 有限（移动端常见 16）：一份材质已经挂了几张贴图时
+// 再追加主题贴图会让整份 shader 链接失败。这里给出「预算 + 计数」两个纯函数，
+// 让上层在挂贴图前先做判断，而不是等到链接失败。
+//
+// 注：上游还有一条「一次 draw call 内按顶点属性选多槽」的 `createMaterialThemeSurfaces`
+// 路径。本仓库的合批是按**材质键**分组的（合批后的网格恰好只有一份材质），
+// 不存在「一个网格多槽」的形态，也没有任何代码写 `userData.hbMaterialSlots`，
+// 这条路已于 2026-12 删除（保留 `pickMaterialThemeSlot` 读标记的能力）。
 // ---------------------------------------------------------------------------
 
 /** 单个着色器最多同时用几个贴图采样器（上游同值）。 */
@@ -199,163 +239,14 @@ export function pickMaterialThemeSlot(mesh: any, geometryIndex = 0): MaterialThe
   const slots = material?.userData?.hbMaterialSlots as MaterialThemeSlotId[] | undefined
   if (Array.isArray(slots)) {
     const attribute = mesh?.geometry?.getAttribute?.('hbMaterialRole')
-    const roleIndex = attribute?.getX ? attribute.getX(geometryIndex) : null
+    // `geometryIndex` 是**材质组**下标，不是顶点下标：顶点属性要按该组首个顶点的 `materialIndex`
+    // 去取（早期直接 `getX(geometryIndex)`，只要有合批网格就会选到错误的角色）。
+    const group = mesh?.geometry?.groups?.[geometryIndex]
+    const vertexIndex = group && Number.isFinite(group.start) ? group.start : geometryIndex
+    const roleIndex = attribute?.getX ? attribute.getX(vertexIndex) : null
     const picked = roleIndex === null ? slots.find(Boolean) : slots[roleIndex]
     return isMaterialThemeSlot(picked) ? picked : null
   }
   const direct = material?.userData?.hbMaterialSlot ?? mesh?.userData?.hbMaterialSlot
   return isMaterialThemeSlot(direct) ? direct : null
-}
-
-/** 着色器里实际生效的粗糙度（用于「检查器读回真实值」）；未注入时返回 `null`。 */
-const surfaceRoughnessByMaterial = new WeakMap<object, { value: number }>()
-
-export function materialThemeSurfaceRoughness(material: any): number | null {
-  const holder = material ? surfaceRoughnessByMaterial.get(material) : null
-  return holder && holder.value >= 0 ? holder.value : null
-}
-
-export interface MaterialThemeSurfaces {
-  /** 给一份材质注入主题 uniform 与 shader 片段（幂等）。 */
-  prepare: (material: any, slotId: MaterialThemeSlotId) => void
-  /** 遍历一棵树，给所有带槽位标记的材质注入。 */
-  prepareTree: (root: any) => void
-  /** 应用当前主题（颜色/贴图/粗糙度/金属度/明暗）。 */
-  update: (theme: { slots?: Record<string, any> } | null) => void
-  dispose: () => void
-}
-
-/**
- * 多角色材质表面（上游 `createMaterialThemeSurfaces` 的裁剪实现）。
- *
- * 与上游的差别：上游用 palette uniform 数组 + 顶点属性在**一次** draw call 里做多槽；
- * 本仓库绝大多数网格是「一份材质一个槽」，直接写材质参数更简单。这里保留多槽能力，
- * 给合批网格（`userData.hbMaterialSlots` 为数组）使用：通过 `onBeforeCompile` 注入
- * 一个 tint uniform 与贴图采样，并强制 `hb-material-theme-v3` 程序缓存键。
- */
-export function createMaterialThemeSurfaces(
-  threeNamespace: any,
-  {
-    acquireTexture,
-    requestFrame = () => {},
-  }: {
-    acquireTexture?: (textureId: string) => { promise: Promise<any> } | null
-    requestFrame?: () => void
-  } = {},
-): MaterialThemeSurfaces {
-  const prepared = new WeakSet<object>()
-  const preparedRefs = new Map<MaterialThemeSlotId, Set<any>>()
-
-  const uniformsFor = (slotId: MaterialThemeSlotId) => {
-    const slot = MATERIAL_THEME_SLOTS[slotId]
-    const base = hexToColor(materialThemeSlotBaseColor(slotId)) ?? 0xffffff
-    return {
-      hbMatTint: { value: new threeNamespace.Color(base) },
-      hbMatTintAlpha: { value: 0 },
-      hbMatRoughness: { value: -1 },
-      hbMatMetalness: { value: slot?.metalness ? -1 : -1 },
-      hbMatTone: { value: 0 },
-      hbMatMap: { value: null },
-      hbMatHasMap: { value: 0 },
-    }
-  }
-
-  function prepare(material: any, slotId: MaterialThemeSlotId): void {
-    if (!material || prepared.has(material) || !MATERIAL_THEME_SLOTS[slotId]) return
-    prepared.add(material)
-    const uniforms = uniformsFor(slotId)
-    material.userData ||= {}
-    material.userData.hbMaterialThemeUniforms = uniforms
-    surfaceRoughnessByMaterial.set(material, uniforms.hbMatRoughness)
-    const slotRefs = preparedRefs.get(slotId) ?? new Set()
-    slotRefs.add(uniforms)
-    preparedRefs.set(slotId, slotRefs)
-    const previousCompile = material.onBeforeCompile
-    const previousKey = material.customProgramCacheKey
-    material.onBeforeCompile = function (shader: any, renderer: any) {
-      previousCompile?.call(this, shader, renderer)
-      Object.assign(shader.uniforms, uniforms)
-      shader.fragmentShader = `
-        uniform vec3 hbMatTint;
-        uniform float hbMatTintAlpha;
-        uniform float hbMatRoughness;
-        uniform float hbMatMetalness;
-        uniform float hbMatTone;
-        uniform sampler2D hbMatMap;
-        uniform float hbMatHasMap;
-      \n${shader.fragmentShader}`
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>
-          {
-            vec3 themed = hbMatTint;
-            if (hbMatHasMap > 0.5) themed = texture2D(hbMatMap, vMapUv).rgb * hbMatTint;
-            diffuseColor.rgb = mix(diffuseColor.rgb, themed, hbMatTintAlpha);
-            diffuseColor.rgb *= 1.0 + hbMatTone * 0.015;
-          }`,
-        )
-        .replace(
-          '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
-          if (hbMatRoughness >= 0.0) roughnessFactor = hbMatRoughness;`,
-        )
-        .replace(
-          '#include <metalnessmap_fragment>',
-          `#include <metalnessmap_fragment>
-          if (hbMatMetalness >= 0.0) metalnessFactor = hbMatMetalness;`,
-        )
-    }
-    material.customProgramCacheKey = () => `${previousKey ? previousKey.call(material) : ''}|hb-material-theme-v3`
-    material.needsUpdate = true
-  }
-
-  function prepareTree(root: any): void {
-    root?.traverse?.((mesh: any) => {
-      if (!mesh?.isMesh || !mesh.material) return
-      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
-      materials.forEach((material: any, index: number) => {
-        const slotId = pickMaterialThemeSlot(mesh, index)
-        slotId && prepare(material, slotId)
-      })
-    })
-  }
-
-  function update(nextTheme: { slots?: Record<string, any> } | null): void {
-    for (const slotId of MATERIAL_THEME_SLOT_IDS) {
-      const override = nextTheme?.slots?.[slotId]
-      if (!override) continue
-      // 预算检查：超过采样器上限的贴图不挂，避免整份 shader 链接失败。
-      const wantsTexture = MATERIAL_THEME_SLOTS[slotId]?.texture && override.textureId
-      const lease = wantsTexture && acquireTexture ? acquireTexture(String(override.textureId)) : null
-      // 采样器预算：超过上限不挂贴图，避免整份 shader 链接失败（移动端常见 16 个单元）。
-      if (lease && nativeMaterialSamplerCount({}) + preparedRefs.size >= MATERIAL_THEME_SURFACE_SAMPLER_BUDGET) {
-        continue
-      }
-      preparedRefs.get(slotId)?.forEach((uniforms) => {
-        const color = hexToColor(override.color)
-        if (color !== null) uniforms.hbMatTint.value.setHex(color)
-        uniforms.hbMatTintAlpha.value = color !== null || lease ? 1 : 0
-        if (typeof override.roughness === 'number') uniforms.hbMatRoughness.value = override.roughness
-        if (typeof override.metalness === 'number') uniforms.hbMatMetalness.value = override.metalness
-        if (typeof override.tone === 'number') uniforms.hbMatTone.value = override.tone
-      })
-      lease?.promise.then(
-        (texture: any) => {
-          preparedRefs.get(slotId)?.forEach((uniforms) => {
-            uniforms.hbMatMap.value = texture
-            uniforms.hbMatHasMap.value = 1
-          })
-          requestFrame()
-        },
-        () => {},
-      )
-    }
-    requestFrame()
-  }
-
-  function dispose(): void {
-    preparedRefs.clear()
-  }
-
-  return { prepare, prepareTree, update, dispose }
 }

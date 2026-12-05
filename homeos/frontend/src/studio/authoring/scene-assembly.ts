@@ -3526,9 +3526,13 @@ export function createFloorMaterial(runtime: StudioAppRuntime) {
       emissive: yt5.floor,
       emissiveIntensity: 0.025,
     })
-  // 材质主题：整块楼板也属于「室内木地板 / 瓷砖石材」槽。
-  // 不标的话，没有手工分区的户型里换地面材质完全没反应（分区板才走 floorWood/floorTile）。
-  return (decorateWarmFloor2(floorMaterial, yt5), tagMaterialThemeSlot(floorMaterial, 'floorWood'))
+  // 材质主题：整块楼板同时对应「室内木地板 / 瓷砖石材」两个槽。
+  // 没有手工分区的户型只有这一块整板，而文档里并不存在「整层铺面类型」这个字段，
+  // 所以按「主槽 floorWood + 备选 floorTile」标记，由主题里实际改过的那个槽决定
+  // （见 `material-theme-batches` 的备选槽选择）。只标 floorWood 会让选瓷砖地面完全没反应。
+  tagMaterialThemeSlot(floorMaterial, 'floorWood')
+  floorMaterial.userData.hbMaterialSlotAlternatives = ['floorTile']
+  return (decorateWarmFloor2(floorMaterial, yt5), floorMaterial)
 }
 
 /**

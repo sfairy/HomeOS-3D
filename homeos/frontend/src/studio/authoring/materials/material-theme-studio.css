@@ -421,15 +421,15 @@
 
 /* ── 微调滑块 ─────────────────────────────────────────────────────────
  *
- * 这套滑块**刻意不复用**全局 `input[type=range]` 的样式（24px 白点 + 大光晕 +
- * `--progress-pct` 填充）：工作台面板宽只有 300px，24px 拇指会把轨道压得几乎看不见，
- * 而且全局规则没设进度变量时填充是 0，看不出当前值。这里按面板尺寸重画：
- * 4px 轨道、14px 拇指、填充用 `--mts-range-fill`。
+ * 几何与配色直接复用 `main.css` 的 `hos-range-ui`（8px 胶囊轨道 + 1px 描边 +
+ * 16px 实心圆点）—— 同屏的检查器、材质槽、吸附距离都是这套观感，工作台不再
+ * 单独画一条 4px 细轨。
+ *
+ * 这里只负责两件宿主该管的事：
+ * - 行距：`.mts-slider` 上下 14px；
+ * - 继承态：强调色换成中性灰（读数胶囊同时写着「继承基底」）。原先是虚线轨道 +
+ *   空心拇指，在 300px 宽的面板里看起来像控件坏了，已弃用。
  */
-
-.mts-slider {
-  margin: 14px 0;
-}
 
 .mts-slider-head {
   display: flex;
@@ -473,100 +473,17 @@ button.mts-value-pill:hover {
   color: var(--hb-text-dim, #8c98a6);
 }
 
+.mts-slider {
+  margin: 14px 0;
+}
+
+/* 16px 圆点会溢出 8px 轨道上下各 4px：留一点行内边距，别贴住胶囊和下一行。 */
 .mts-range {
-  display: block;
-  width: 100%;
-  height: 18px;
-  margin: 0;
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  cursor: pointer;
+  margin: 4px 0;
 }
 
-/* 轨道：4px，未填充段落用极低对比，填充段用强调色。 */
-.mts-range::-webkit-slider-runnable-track {
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(
-    to right,
-    var(--hb-accent, #f2a20d) 0 var(--mts-range-fill, 50%),
-    rgba(255, 255, 255, 0.13) var(--mts-range-fill, 50%) 100%
-  );
-}
-
-.mts-range::-moz-range-track {
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.13);
-}
-
-.mts-range::-moz-range-progress {
-  height: 4px;
-  border-radius: 999px;
-  background: var(--hb-accent, #f2a20d);
-}
-
-/* 拇指：14px 白芯 + 强调色描边；没有外发光，避免在小面板里糊成一团。 */
-.mts-range::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: #f7f9fb;
-  border: 2px solid var(--hb-accent, #f2a20d);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  transition:
-    transform 0.12s ease,
-    background 0.12s ease;
-}
-
-.mts-range::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #f7f9fb;
-  border: 2px solid var(--hb-accent, #f2a20d);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-}
-
-.mts-range:hover::-webkit-slider-thumb {
-  transform: scale(1.08);
-}
-
-.mts-range:active::-webkit-slider-thumb {
-  transform: scale(1.14);
-}
-
-.mts-range:focus-visible {
-  outline: none;
-}
-
-.mts-range:focus-visible::-webkit-slider-thumb {
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.45),
-    0 0 0 3px rgba(242, 162, 13, 0.35);
-}
-
-/* 继承态：轨道虚线感、拇指空心 —— 「这一项还没动过」。 */
-.mts-range.is-inherited::-webkit-slider-runnable-track {
-  background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px 7px);
-}
-
-.mts-range.is-inherited::-moz-range-track {
-  background: repeating-linear-gradient(to right, rgba(255, 255, 255, 0.16) 0 3px, transparent 3px 7px);
-}
-
-.mts-range.is-inherited::-webkit-slider-thumb {
-  background: var(--hb-panel-bg, #0d1218);
-  border-color: rgba(255, 255, 255, 0.34);
-}
-
-.mts-range.is-inherited::-moz-range-thumb {
-  background: var(--hb-panel-bg, #0d1218);
-  border-color: rgba(255, 255, 255, 0.34);
+.mts-range.is-inherited {
+  --hos-range-ui-accent: var(--muted, #8794a1);
 }
 
 .mts-inline-field {

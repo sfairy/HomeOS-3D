@@ -32,6 +32,7 @@ import {
   type MaterialThemeDocument,
   type MaterialThemeSlotValue,
 } from './material-theme-source'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import './material-theme-studio.css'
 
 const STYLE_OPTIONS: ReadonlyArray<readonly [string, string]> = [
@@ -69,6 +70,8 @@ export interface MaterialThemeStudioOptions {
   onApply: (theme: MaterialThemeDocument | null) => void
   /** 关闭（无论保存与否）。 */
   onClose?: () => void
+  /** 「清除当前主题」：把场景恢复成只用基底风格（主题本体不删）。 */
+  onCleared?: () => void
   /** 保存成功：调用方据此把「当前主题 id」写回文档。 */
   onSaved?: (theme: MaterialThemeDocument) => void
   /** 主题库或材质库变更后的通知（编辑器据此重建）。 */
@@ -88,6 +91,15 @@ function button(label: string, onClick: () => void, className = ''): HTMLButtonE
   node.type = 'button'
   node.addEventListener('click', onClick)
   return node
+}
+
+/** 槽位 → 材质库分类（与后端 `normalize_category` 的取值一致）。 */
+function materialCategoryForSlot(slotId: string): string {
+  if (slotId.startsWith('courtyard') || slotId === 'wall') return 'wall'
+  if (slotId === 'rug' || slotId === 'curtain' || slotId === 'sofaFabric' || slotId === 'bedding') return 'fabric'
+  if (slotId === 'countertop' || slotId === 'courtyardStone') return 'stone'
+  if (slotId === 'metalFrame' || slotId === 'appliance') return 'metal'
+  return 'wood'
 }
 
 function blankTheme(sceneStyle: string): MaterialThemeDocument {
@@ -178,6 +190,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     onApply,
     onClose,
     onSaved,
+    onCleared,
     onLibraryChange,
     signal,
   } = options
@@ -229,17 +242,14 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   })
   nameInput.addEventListener('change', () => applyDraft())
 
-  const styleSelect = el('select')
-  for (const [id, label] of STYLE_OPTIONS) {
-    const option = el('option', '', label)
-    option.value = id
-    styleSelect.append(option)
-  }
-  styleSelect.addEventListener('change', () => {
-    pushHistory()
-    draft = { ...draft, baseStyle: styleSelect.value }
-    applyDraft()
-  })
+  /**
+   * 「基底」不再给下拉：主题只是叠在**当前场景风格**之上的一层覆盖。
+   *
+   * 3D 工作台换了 `baseStyle` 并不会切换场景风格（那要走 `applyPreviewStyle` 并写脏文档，
+   * 取消工作台时无法原样恢复），此前表现为「切了基底，预览一点没变」。
+   * `baseStyle` 字段继续随主题保存给 2D 自动导图用（它靠这个字段选基底）。
+   */
+  const baseStyleNote = el('span', 'mts-muted', STYLE_OPTIONS.find(([id]) => id === draft.baseStyle)?.[1] || '默认')
 
   const themeSelect = el('select')
   themeSelect.addEventListener('change', () => {
@@ -250,7 +260,11 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   })
 
   const identity = el('div', 'mts-identity')
-  identity.append(field('主题名称', nameInput), field('基底', styleSelect), field('主题库', themeSelect))
+  identity.append(
+    field('主题名称', nameInput),
+    field('基底（跟随当前场景风格）', baseStyleNote),
+    field('主题库', themeSelect),
+  )
 
   const actions = el('div', 'mts-actions')
   const more = el('details', 'mts-more')
@@ -277,6 +291,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
       draft = { ...draft, slots: {} }
       applyDraft()
     }),
+    moreItem('清除当前主题', () => clearTheme()),
     moreItem('删除主题', () => void removeTheme()),
   )
   more.append(moreTrigger, moreMenu)
@@ -347,7 +362,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
 
   function renderIdentity(): void {
     nameInput.value = draft.name
-    styleSelect.value = draft.baseStyle
+    baseStyleNote.textContent = STYLE_OPTIONS.find(([id]) => id === draft.baseStyle)?.[1] || '默认'
     themeSelect.replaceChildren()
     const none = el('option', '', '（未保存的新主题）')
     none.value = ''
@@ -402,8 +417,13 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   function updateSlot(patch: MaterialThemeSlotValue | null): void {
     pushHistory()
     const slots = { ...draft.slots }
-    if (!patch || Object.keys(patch).length === 0) delete slots[selectedSlot]
-    else slots[selectedSlot] = patch
+    // `color: undefined` 这类「显式置空」的键必须剔除：留着会让 `Object.keys().length` 为 1，
+    // 「重置此槽位」按钮显示为可点，但槽位其实什么都没写（保存后还是继承基底）。
+    const cleanedPatch = patch
+      ? Object.fromEntries(Object.entries(patch).filter(([, patchValue]) => patchValue !== undefined))
+      : null
+    if (!cleanedPatch || Object.keys(cleanedPatch).length === 0) delete slots[selectedSlot]
+    else slots[selectedSlot] = cleanedPatch as MaterialThemeSlotValue
     draft = { ...draft, slots }
     applyDraft()
     renderSlots()
@@ -528,7 +548,13 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
       const thumb = el('img')
       thumb.src = material.thumbUrl || material.url || ''
       thumb.alt = material.name
-      thumb.loading = 'lazy'
+      /*
+       * 不用 `loading="lazy"`：材质库一屏最多几十张小图，外层又是 208px 高的滚动容器，
+       * Chromium 会先把它们换成占位符（控制台那条 "Images loaded lazily and replaced
+       * with placeholders. Load events are deferred." 就是它），打开工作台时整片灰块、
+       * 滚动才逐张补图。这里直接加载，解码仍放异步线程，不阻塞渲染。
+       */
+      thumb.decoding = 'async'
       item.append(thumb)
       if (value.textureId === material.id) item.classList.add('is-active')
       library.append(item)
@@ -551,7 +577,8 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
    *
    * 每行是「标签 + 数值胶囊」上排、滑块下排：
    * - 数值胶囊是**按钮**：点一下把这个字段退回「继承基底」（比再点一次滑块猜值快）；
-   * - 未设置时滑块轨道变虚、拇指空心，一眼能看出「这一项还没覆盖」；
+   * - 滑块复用全站 `hos-range-ui`；未设置时只把强调色换成中性灰（胶囊同时写着「继承基底」），
+   *   不再画虚线轨道 + 空心拇指 —— 300px 宽的面板里那个样子更像控件坏了；
    * - 拖动时胶囊实时显示当前值，松手才写进主题（避免每像素一次历史）。
    */
   function adjustmentSection(
@@ -584,7 +611,9 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     ) => {
       const raw = value[key]
       const hasValue = typeof raw === 'number'
-      const input = el('input', 'mts-range')
+      // 几何与配色统一走 `main.css` 的 `hos-range-ui`：同屏检查器 / 材质槽 / 吸附距离
+      // 都是这套 8px 胶囊轨道 + 16px 圆点，工作台不再自带一条细轨。
+      const input = el('input', 'mts-range hos-range-ui')
       input.type = 'range'
       input.min = String(min)
       input.max = String(max)
@@ -597,7 +626,8 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
       )
       const paint = (live: boolean) => {
         const numeric = Number(input.value)
-        input.style.setProperty('--mts-range-fill', `${((numeric - min) / (max - min)) * 100}%`)
+        // `hos-range-ui` 的左侧填充靠 `--progress-pct` 裁切，由这条工具同步。
+        syncHtmlRangeProgress(input)
         input.classList.toggle('is-inherited', !hasValue && !live)
         pill.textContent = hasValue || live ? format(numeric) : '继承基底'
         pill.classList.toggle('is-inherited', !hasValue && !live)
@@ -689,7 +719,8 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     }
     const params = new URLSearchParams({
       name: file.name,
-      category: 'wood',
+      // 分类按槽位推断：一律写 `wood` 会让上传的布艺 / 石材在材质库筛选里全被标成木纹。
+      category: materialCategoryForSlot(selectedSlot),
       target: String(selectedSlot).startsWith('floor') ? 'floor' : 'standard',
     })
     try {
@@ -766,6 +797,15 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     } catch (error) {
       setStatus(error instanceof Error ? error.message : '保存失败，请重试。', true)
     }
+  }
+
+  function clearTheme(): void {
+    draft = blankTheme(draft.baseStyle)
+    originalId = null
+    onApply(null)
+    onCleared?.()
+    render()
+    setStatus('已清除当前主题，场景回到基底风格。')
   }
 
   async function removeTheme(): Promise<void> {

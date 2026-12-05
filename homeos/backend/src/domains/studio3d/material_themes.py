@@ -82,13 +82,42 @@ MATERIAL_THEME_SLOTS: frozenset[str] = frozenset(
     }
 )
 
+#: 槽位能力（与前端 `MATERIAL_THEME_SLOTS` 的 `texture` / `rotate` / `mirror` 逐项一致）。
+#:
+#: 为什么后端也要这份：前端 `resolveSlot` 对「槽位不支持的能力」是**静默忽略**的，
+#: 用户在工作台里存了 `wallTop.textureId` 之后「保存成功、画面没变」，只剩一行 404 级别的
+#: 疑惑。这里把不支持的能力直接判为非法，写入口就给出可读的错误。
+SLOT_FLAGS: dict[str, dict[str, bool]] = {
+    "floorWood": {"texture": True, "rotate": True, "mirror": True},
+    "floorTile": {"texture": True, "rotate": True, "mirror": True},
+    "wall": {"texture": True, "rotate": False, "mirror": False},
+    "wallTop": {"texture": False, "rotate": False, "mirror": False},
+    "cabinetWood": {"texture": True, "rotate": True, "mirror": True},
+    "furnitureWood": {"texture": True, "rotate": True, "mirror": True},
+    "woodDark": {"texture": True, "rotate": True, "mirror": True},
+    "countertop": {"texture": True, "rotate": True, "mirror": True},
+    "sofaFabric": {"texture": True, "rotate": False, "mirror": False},
+    "bedding": {"texture": True, "rotate": False, "mirror": False},
+    "softAccent": {"texture": True, "rotate": False, "mirror": False},
+    "rug": {"texture": True, "rotate": True, "mirror": False},
+    "curtain": {"texture": True, "rotate": False, "mirror": False},
+    "interiorDoor": {"texture": False, "rotate": False, "mirror": False},
+    "entryDoor": {"texture": False, "rotate": False, "mirror": False},
+    "metalFrame": {"texture": False, "rotate": False, "mirror": False},
+    "appliance": {"texture": False, "rotate": False, "mirror": False},
+    "courtyardGrass": {"texture": True, "rotate": False, "mirror": False},
+    "courtyardStone": {"texture": True, "rotate": True, "mirror": True},
+    "courtyardWood": {"texture": True, "rotate": True, "mirror": True},
+}
+
 #: 主题名上限（工作台输入框 `maxLength` 同口径）。
 THEME_NAME_LIMIT = 80
 
 #: 数值范围（超出夹取，不报错）。
 SLOT_BOUNDS = {
     "scaleMeters": (0.05, 8.0),
-    "rotation": (-180.0, 180.0),
+    # 与工作台 0/90/180/270 一致：夹到 ±180 会把 270° 变成 180°（看起来「旋转没生效」）。
+    "rotation": (0.0, 360.0),
     "roughness": (-1.0, 1.0),
     "metalness": (-1.0, 1.0),
     "tone": (-20.0, 20.0),
@@ -187,7 +216,10 @@ def normalize_theme(
             if not isinstance(color, str) or not _COLOR.match(color):
                 raise theme_error(f"材质槽 {slot_name} 的颜色必须是 #RRGGBB。")
             entry["color"] = color.lower()
+        flags = SLOT_FLAGS.get(slot_name, {})
         if texture_id is not None:
+            if not flags.get("texture"):
+                raise theme_error(f"材质槽 {slot_name} 不支持贴图，请改用纯色。")
             if not isinstance(texture_id, str) or not (
                 MATERIAL_ID.match(texture_id) or BUILTIN_MATERIAL_ID.match(texture_id)
             ):
@@ -197,9 +229,17 @@ def normalize_theme(
             entry["textureId"] = texture_id
         for key, (low, high) in SLOT_BOUNDS.items():
             value = _clamp(raw.get(key), low, high)
-            if value is not None:
-                entry[key] = round(value, 4)
+            if value is None:
+                continue
+            if key == "rotation" and value and not flags.get("rotate"):
+                raise theme_error(f"材质槽 {slot_name} 不支持旋转。")
+            if key == "scaleMeters" and value != 1.0 and not flags.get("texture"):
+                # 平铺尺寸只对贴图有意义：不允许贴图的槽存它只会误导后续读取方。
+                continue
+            entry[key] = round(value, 4)
         if raw.get("mirror") is True:
+            if not flags.get("mirror"):
+                raise theme_error(f"材质槽 {slot_name} 不支持镜像平铺。")
             entry["mirror"] = True
         if entry:
             slots[slot_name] = entry

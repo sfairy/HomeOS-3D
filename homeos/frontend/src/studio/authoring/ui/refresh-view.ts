@@ -228,6 +228,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
   drawVisibleCourtyardAreas(appCtx, drawCourtyardArea)
   // 材质主题：2D 导图与 3D 用同一份槽位取色（`wall` 槽），避免「3D 改了墙色、平面图没变」。
   // 没有启用主题时保持原配色（#c7d0d7），不能让「没选主题」也换一套观感。
+  // 调色板由 `materialThemeController` 的场景调色板提供器补上（不传会退回橄榄兜底色）。
   const themeController = materialThemeController()
   const planWallColor = themeController.current() ? themeController.planColor('wall') : '#c7d0d7'
   for (const hitWallRecord of appCtx.studioState.walls) {

@@ -13,6 +13,29 @@
 import { isMaterialThemeSlot, type MaterialThemeSlotId, pickMaterialThemeSlot } from './material-theme-slots'
 import type { MaterialThemeController } from './material-theme'
 
+/**
+ * 整块楼板这类「一块面可能对应多个槽」的材质：主槽没被主题覆盖时，退回备选槽。
+ *
+ * 现状：没有手工分区的户型只有一块整板，铺面类型（木地板 / 瓷砖）在文档里并不存在
+ * （只有分区板带 `finish`）。所以整板同时声明 `floorWood` 与备选 `floorTile`，
+ * 主题改哪个就跟着哪个，不会出现「选了瓷砖地面完全没反应」。
+ */
+function resolveThemeSlotForMaterial(
+  material: any,
+  fallbackSlot: MaterialThemeSlotId | null,
+  controller: MaterialThemeController,
+): MaterialThemeSlotId | null {
+  const primary = material?.userData?.hbMaterialSlot
+  const slot = isMaterialThemeSlot(primary) ? primary : fallbackSlot
+  if (!slot || controller.hasSlotOverride(slot)) return slot
+  const alternatives = material?.userData?.hbMaterialSlotAlternatives
+  if (!Array.isArray(alternatives)) return slot
+  for (const alternative of alternatives) {
+    if (isMaterialThemeSlot(alternative) && controller.hasSlotOverride(alternative)) return alternative
+  }
+  return slot
+}
+
 /** 给网格（或几何组）标一个材质主题槽位。 */
 export function tagMaterialThemeSlot<T>(object: T, slotId: MaterialThemeSlotId | null): T {
   const target = object as { userData?: Record<string, unknown> } | null
@@ -61,7 +84,8 @@ export function applyMaterialThemeToTree(
       // 槽位**逐材质**判：墙体的材质数组是 `[隐藏遮罩, 墙面]`，只有第二份标了槽；
       // 只看 `materials[0]` 会把整面墙判成「没标槽位」而跳过（改了墙色没反应）。
       const materialSlot = material.userData?.hbMaterialSlot
-      const slot = isMaterialThemeSlot(materialSlot) ? materialSlot : readMaterialThemeSlot(object)
+      const fallbackSlot = isMaterialThemeSlot(materialSlot) ? materialSlot : readMaterialThemeSlot(object)
+      const slot = resolveThemeSlotForMaterial(material, fallbackSlot, controller)
       if (!slot) {
         result.skipped += 1
         continue

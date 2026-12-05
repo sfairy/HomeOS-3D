@@ -13,7 +13,6 @@ import { tvExternalModelType } from '../items/models'
 import { enlargeWarmLeaves } from '../materials/warm-foliage'
 import { applyNaturalWoodCurtainCloth, applyNaturalWoodThemeIfActive } from '../materials/natural-wood/model-theme'
 import { materialThemeController } from '../materials/material-theme'
-import { materialThemeSurfaceRoughness } from '../materials/material-theme-slots'
 import { modelMaterialThemeSlot } from '../materials/model-material-theme-roles'
 import { applyCarFinish, smoothCarSurfaceNormals } from '../materials/car-finish'
 import {
@@ -1961,6 +1960,12 @@ export function createExternalModelManager({
       customProgramKey,
       materialToSign?.userData?.plan2SurfaceContact !== false,
       materialToSign?.userData?.plan2SurfaceSlope === true,
+      // 这几个 userData 会进入着色器 / 后续收尾（布艺标记、石材板、跟随墙体），
+      // 不参与签名会让「同色同参数但不同标记」的材质互相复用，丢掉 bump / 石板 / 配墙。
+      materialToSign?.userData?.warmDiningFabric === true,
+      materialToSign?.userData?.homeosStoneSlab || '',
+      materialToSign?.userData?.homeosWallFollow === true,
+      materialToSign?.userData?.homeosCarFinish === true,
       MATERIAL_PROPERTY_NAMES.map((propertyName) => [
         propertyName,
         normalizeMaterialValue(materialToSign?.[propertyName]),
@@ -1971,12 +1976,23 @@ export function createExternalModelManager({
       ]),
     ])
   }
+  /**
+   * 加载选项签名。
+   *
+   * 调用方必须用 `materialOptionsSignature` 而不是这个裸签名：材质变体缓存还要拼上
+   * **当前主题内容签名**。主题是模块级单例、`addOptions` 里没有它，只靠选项签名会在
+   * 换主题后命中旧变体缓存 —— 表现就是「墙和地板变了，家具/设备完全不动」。
+   */
   function optionsSignature(optionsObject: any) {
     return JSON.stringify(
       Object.keys(optionsObject)
         .sort()
         .map((optionName) => [optionName, normalizeMaterialValue(optionsObject[optionName])]),
     )
+  }
+  /** 材质变体缓存的风格键 = 加载选项 + **当前主题内容签名**。 */
+  function materialOptionsSignature(optionsObject: any) {
+    return optionsSignature(optionsObject) + '|theme:' + materialThemeController().contentSignature()
   }
   /** 该（模型，材质名）是否走 `applyItemDetailMaterial` 的调色板 / 角色表出图。 */
   function usesDetailMaterialPipeline(itemType: any, materialName: any, palette: any) {
@@ -2056,7 +2072,9 @@ export function createExternalModelManager({
   function applySurfaceDetailFinish(targetMaterial: any, materialName: any, itemType: any, palette: any) {
     if (!targetMaterial?.isMeshStandardMaterial) return targetMaterial
     // 图集 / 石材板自带整块贴图与专属 UV 布局：再叠一张按米平铺的细节图会错位。
-    if (targetMaterial.map?.isTexture) return targetMaterial
+    // **主题贴图不算**：它是按米平铺的替换贴图，细节图仍然需要（否则贴了木纹的柜门
+    // 会失去 bump，近看是一块平板）。
+    if (targetMaterial.map?.isTexture && !targetMaterial.userData?.__materialThemeLease) return targetMaterial
     // 半透明件（玻璃 / 纱帘）先不挂：细节在透射里收益很低，还会干扰 reflection pass。
     if (targetMaterial.transparent || targetMaterial.opacity < 1) return targetMaterial
     const materialRole = resolveModelMaterialRole(itemType, materialName)?.role
@@ -2136,8 +2154,16 @@ export function createExternalModelManager({
       : stoneSlabFlavorForMaterial(itemType, materialName, materialIndex)
   }
   /** 逐物件「材质风格」档位（`item.materialStyle`）的最后一手，**紧挨在逐槽覆盖色之前**：· 档位 = 整套角色换料，所以它要盖住家族底表 / 模型专用配方 / 暖木收尾算出来的颜色； */
-  function applyMaterialStyleRecipe(resolvedMaterial: any, materialName: any, itemType: any, palette: any) {
-    const styleRecipe = materialStyleRecipeFor(itemType, materialName, palette)
+  function applyMaterialStyleRecipe(
+    resolvedMaterial: any,
+    materialName: any,
+    itemType: any,
+    palette: any,
+    materialIndex = 0,
+  ) {
+    // 必须带 `materialIndex`：`MODEL_MATERIAL_ORDER_ROLES` 那批模型（出风口 / 管线机 /
+    // 电梯…）的槽位号只存在于 GLB 顺序里，漏传会一律按 index 0 判角色。
+    const styleRecipe = materialStyleRecipeFor(itemType, materialName, palette, materialIndex)
     if (!styleRecipe || !resolvedMaterial) return resolvedMaterial
     if (styleRecipe.colorValue !== undefined && resolvedMaterial.color?.setHex) {
       const previousColorHex = resolvedMaterial.color.getHex()
@@ -2164,7 +2190,21 @@ export function createExternalModelManager({
     applyStoneSlabFinish(resolvedMaterial, isStoneSlabFlavor(styleRecipe.slab) ? styleRecipe.slab : null)
     return resolvedMaterial
   }
-  function resolveSharedMaterial(sourceMaterial: any, palette: any, itemType: any, styleKey: any, partKey = '') {
+  /**
+   * @param allowCache `false` 时只**计算**材质、不写变体缓存与签名缓存。
+   *   材质面板（`describeItemMaterials`）会为每个槽位算一遍出图结果，但那些材质
+   *   并不会上场（没被任何网格引用）。把它们塞进缓存等于用「没用的材质」挤掉真正
+   *   在用的条目，还会让面板读到的材质一直持有旧贴图。
+   */
+  function resolveSharedMaterial(
+    sourceMaterial: any,
+    palette: any,
+    itemType: any,
+    styleKey: any,
+    partKey = '',
+    materialIndex = 0,
+    allowCache = true,
+  ) {
     if (!sourceMaterial) return sourceMaterial
     let variantCacheByStyle = materialVariantsBySource.get(sourceMaterial)
     variantCacheByStyle ||
@@ -2378,27 +2418,43 @@ export function createExternalModelManager({
         (resolvedMaterial.customProgramCacheKey = threeNamespace.Material.prototype.customProgramCacheKey),
         delete resolvedMaterial.userData.warmFloorTread)
 
-    applyMaterialStyleRecipe(resolvedMaterial, sourceMaterial.name, itemType, palette)
+    /**
+     * 材质叠加顺序（从「通用」到「具体」，后写的覆盖先写的）：
+     *
+     * 1. 基底：调色板 / 角色配方 / 模型专用收尾（本段之前）；
+     * 2. **自然木语**：整套材质库替换，等价于「基底风格」，所以最先落；
+     * 3. **材质主题**：用户给整个场景显式选的一套，覆盖基底与自然木语；
+     * 4. **单件材质档位**：逐物件的显式选择，比场景主题更具体；
+     * 5. **逐槽手动覆盖**：用户对这个槽的最终决定，优先级最高。
+     *
+     * 早期实现把主题放在覆盖之后、自然木语之前，导致两个反向问题：
+     * - 主题无条件写颜色 → 单件改色 / 选档位被顶掉（与文档「主题低于单件覆盖」相反）；
+     * - 自然木语最后无条件写色 / 粗糙度 / 金属度 → 自然木语基底下主题对 57 个模型族失效。
+     */
+    applyNaturalWoodThemeIfActive(itemType, sourceMaterial.name, resolvedMaterial)
+
+    materialThemeController().applyToMaterial(
+      threeNamespace,
+      resolvedMaterial,
+      modelMaterialThemeSlot(itemType, sourceMaterial.name, materialIndex, resolvedMaterial),
+      palette,
+    )
+
+    applyMaterialStyleRecipe(resolvedMaterial, sourceMaterial.name, itemType, palette, materialIndex)
 
     applyMaterialOverride(resolvedMaterial, sourceMaterial.name, palette)
 
     applyMaterialSurfaceOverride(resolvedMaterial, sourceMaterial.name, palette)
 
-    // 材质主题：用户显式选择的主题覆盖内置预设，但低于上面的「单件手动覆盖」。
-    // 放在自然木语之前 —— 自然木语是整套材质库替换，主题只覆盖它认识的槽位。
-    materialThemeController().applyToMaterial(
-      threeNamespace,
-      resolvedMaterial,
-      modelMaterialThemeSlot(itemType, sourceMaterial.name),
-      palette,
-    )
-
-    applyNaturalWoodThemeIfActive(itemType, sourceMaterial.name, resolvedMaterial) // 自然木语：最后盖一层
-
     applySurfaceDetailFinish(resolvedMaterial, sourceMaterial.name, itemType, palette)
     // 最后一道：所有颜色 / 粗糙度 / 档位都算完之后，只按最终 metalness 决定要不要补 IBL 替身。
     applyMetalEnvironmentFinish(resolvedMaterial, threeNamespace, itemType)
-    const resolvedSignature = materialSignature(resolvedMaterial)
+    // 主题贴图是异步挂上的：刚算完签名的材质可能还没拿到 map，两份来自不同主题、
+    // 颜色恰好相同的材质会算出同一个签名而互相复用（后一份会突然长出前一份的木纹）。
+    // 把主题内容签名一起拼进缓存键就能排除这种跨主题命中。
+    if (!allowCache) return resolvedMaterial
+    const resolvedSignature =
+      materialSignature(resolvedMaterial) + '|theme:' + materialThemeController().contentSignature()
     if (materialCacheBySignature.has(resolvedSignature)) {
       ;(materialReuseCount += 1), resolvedMaterial !== sourceMaterial && resolvedMaterial.dispose?.()
       const cachedSharedMaterial = materialCacheBySignature.get(resolvedSignature)
@@ -2457,7 +2513,7 @@ export function createExternalModelManager({
     const modelType = resolveModelTypeForItem(targetSize),
       loadedModel = preparedTemplatesByItemType.get(modelType)
     if (!loadedModel) return (loadExternalItemModel(modelType), false)
-    const optionsKey = optionsSignature(addOptions),
+    const optionsKey = materialOptionsSignature(addOptions),
       modelClone = loadedModel.source.clone(true),
       curtainPart = /^curtain_(left|right|split)$/.exec(modelType)?.[1]
     curtainPart && (modelClone.userData.curtainRigRoot = true)
@@ -2672,7 +2728,7 @@ export function createExternalModelManager({
     const modelType = resolveModelTypeForItem(targetSize),
       preparedModel = preparedTemplatesByItemType.get(modelType)
     if (!preparedModel) return null
-    const optionsKey = optionsSignature(addOptions),
+    const optionsKey = materialOptionsSignature(addOptions),
       rawSlotEntries: any = []
     preparedModel.source.traverse((templateMesh: any) => {
       if (!templateMesh.isMesh) return
@@ -2681,7 +2737,16 @@ export function createExternalModelManager({
       meshMaterials.forEach((templateMaterial: any, materialIndexInMesh: any) => {
         const slotName = templateMaterial?.name
         if (!slotName || rawSlotEntries.some((slotEntry: any) => slotEntry.name === slotName)) return
-        const resolvedMaterial = resolveSharedMaterial(templateMaterial, addOptions, modelType, optionsKey),
+        const resolvedMaterial = resolveSharedMaterial(
+            templateMaterial,
+            addOptions,
+            modelType,
+            optionsKey,
+            '',
+            materialIndexInMesh,
+            // 面板读不发上场：只算不缓存，避免未使用的材质挤掉真正在用的缓存条目。
+            false,
+          ),
           roleResolution = resolveModelMaterialRole(modelType, slotName, materialIndexInMesh)
         rawSlotEntries.push({
           name: slotName,
@@ -2693,7 +2758,9 @@ export function createExternalModelManager({
           /** 该槽位自带图集贴图：颜色来自贴图，面板只允许调表面参数。 */
           hasAtlas: materialHasAtlas(resolvedMaterial),
           color: resolvedMaterial?.color ? '#' + resolvedMaterial.color.getHexString() : '',
-          roughness: materialThemeSurfaceRoughness(resolvedMaterial) ?? finite(resolvedMaterial?.roughness, 0),
+          // 主题 / 档位都是直接写 `material.roughness`（不再有 shader uniform 覆盖），
+          // 所以读材质本身即可 —— 旧的 `materialThemeSurfaceRoughness` 已随多槽路径删除。
+          roughness: finite(resolvedMaterial?.roughness, 0),
           metalness: finite(resolvedMaterial?.metalness, 0),
           transparent: resolvedMaterial?.transparent === true,
           opacity: finite(resolvedMaterial?.opacity, 1),

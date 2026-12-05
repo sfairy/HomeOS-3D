@@ -17,7 +17,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from _selftest_support import check, ensure_repo_on_path, report
+from _selftest_support import ROOT, check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 
@@ -116,11 +116,44 @@ def test_recover_cleanup() -> None:
         check('清理后目录为空', not any(store.root.iterdir()))
 
 
+def test_real_catalog_integrity() -> None:
+    """逐项校验产物里的内置材质目录（不是只验一条样例）。
+
+    回归背景：纹理重新生成后 `catalog.json` 的 sha256 与磁盘字节必须一起变。
+    只验一条样例时，其它 71 张「文件缺失 / sha 不匹配」会一直到用户看到
+    「材质贴不上」才暴露。这里对每一项都做文件存在 + sha256 匹配。
+    """
+    import hashlib
+
+    library = ROOT / 'homeos/frontend/public/static/3d-studio/materials/library'
+    catalog_path = library / 'catalog.json'
+    check('产物目录存在', catalog_path.is_file(), str(catalog_path))
+    payload = json.loads(catalog_path.read_text(encoding='utf-8'))
+    materials = payload.get('materials') or []
+    check('内置材质 72 项', len(materials) == 72, str(len(materials)))
+    broken: list[str] = []
+    for item in materials:
+        for key in ('file', 'thumbnail'):
+            relative = item.get(key)
+            target = library / str(relative or '')
+            if not relative or not target.is_file():
+                broken.append(f"{item.get('id')}:{key}")
+                continue
+            expected = item.get('sha256' if key == 'file' else 'thumbnailSha256')
+            if not expected:
+                continue
+            digest = hashlib.sha256(target.read_bytes()).hexdigest()
+            if digest != expected:
+                broken.append(f"{item.get('id')}:{key}:sha")
+    check('每项纹理 / 缩略图都存在且 sha256 匹配', not broken, ', '.join(broken[:8]))
+
+
 def main() -> int:
     test_id_rules()
     test_builtin_catalog()
     test_upload_roundtrip()
     test_recover_cleanup()
+    test_real_catalog_integrity()
     report('材质纹理库')
     return 0
 

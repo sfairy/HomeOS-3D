@@ -38,6 +38,7 @@ import {
   VEHICLE_MATERIAL_SLOTS,
 } from './model-material-roles'
 import { stoneSlabSwatchHex } from './surface'
+import { semanticRoleAppearance } from './semantic-roles'
 
 /** 逐物件的「材质风格」预设档位（对齐参考实现的 `studio/studio-material-styles.ts`）。档位表按组拆在 `presets/` 下。 */
 
@@ -547,6 +548,10 @@ const MATERIAL_SLOT_GROUPS = [
       'cushion',
       'linen',
       'runner',
+      // 排气扇 / 吊扇这类「构件名不在老词表里」的角色（面板别落「其它部件」）。
+      'soft',
+      'blade',
+      'edge',
     ],
   },
   {
@@ -566,6 +571,9 @@ const MATERIAL_SLOT_GROUPS = [
       'dark',
       'light',
       'accent',
+      'bore',
+      'fastener',
+      'emissive',
     ],
   },
   {
@@ -587,9 +595,49 @@ const MATERIAL_SLOT_GROUPS = [
 const MATERIAL_SLOT_GROUP_ROLE_INDEX = new Map(
   MATERIAL_SLOT_GROUPS.flatMap((slotGroup) => slotGroup.roles.map((roleName) => [roleName, slotGroup])),
 )
+
+/**
+ * 语义角色大类 → 面板分组。
+ *
+ * 旧表只登记了 60 来个「老角色」，语义角色体系上线后柜体 / 洁具 / 家电的真实构件
+ * （`carcass` / `countertop` / `shell` / `rim` / `mattress` / `rugPile`…）全部落进
+ * 「其它部件」，分组筛选形同虚设。这里按 `semantic-roles.ts` 的 category 补一层。
+ */
+const SEMANTIC_CATEGORY_SLOT_GROUP: Readonly<Record<string, string>> = Object.freeze({
+  plant: 'decor',
+  decor: 'decor',
+  lighting: 'decor',
+  sanitary: 'appliance',
+  appliance: 'appliance',
+  device: 'appliance',
+  kitchen: 'body',
+  woodwork: 'body',
+  furniture: 'body',
+  fabric: 'body',
+  sport: 'body',
+  kids: 'body',
+  pet: 'body',
+  tableware: 'body',
+  structure: 'body',
+  generic: 'body',
+})
+
+const OTHER_SLOT_GROUP = Object.freeze({ id: 'other', label: '其它部件' })
+
+/** 取角色所属分组（老角色表 → 语义角色 category → 其它）。 */
+export function slotGroupForRole(role: string | undefined) {
+  if (!role) return OTHER_SLOT_GROUP
+  const legacyGroup = MATERIAL_SLOT_GROUP_ROLE_INDEX.get(role)
+  if (legacyGroup) return legacyGroup
+  const category = semanticRoleAppearance(role)?.category
+  if (!category) return OTHER_SLOT_GROUP
+  const groupId = SEMANTIC_CATEGORY_SLOT_GROUP[category]
+  return MATERIAL_SLOT_GROUPS.find((slotGroup) => slotGroup.id === groupId) || OTHER_SLOT_GROUP
+}
+
 /** 槽位属于哪个角色族； */
 export function materialSlotGroupOf(slotEntry: any) {
-  return MATERIAL_SLOT_GROUP_ROLE_INDEX.get(slotEntry.role) || { id: 'other', label: '其它部件' }
+  return slotGroupForRole(slotEntry?.role)
 }
 
 /**

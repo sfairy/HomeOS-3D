@@ -13,9 +13,11 @@
  */
 
 import type { StudioAppRuntime } from '../app-runtime/contract'
+import * as threeNamespace from '/static/vendor/three/0.187.0/three.module.min.js'
 import { materialThemeController } from './material-theme'
 import {
   fetchMaterialTheme,
+  MATERIAL_THEMES_CHANGED_KEY,
   normalizeMaterialThemeId,
   notifyMaterialThemesChanged,
   readDrawingMaterialThemeId,
@@ -47,15 +49,50 @@ function writeBackMaterialThemeId(runtime: StudioAppRuntime, themeId: string | n
 /** 套用一份主题（`null` = 只用基底风格），并重建场景。 */
 export function applyEditorMaterialTheme(runtime: StudioAppRuntime, theme: MaterialThemeDocument | null): void {
   const controller = materialThemeController()
-  if (!controller.setTheme(theme)) return
+  if (!controller.setTheme(theme))
+    return // 把当前主题 id 同步到运行上下文：`documentMaterialThemeId` 的第一分支读它，
+    // 工作台重新打开 / 「当前主题」判定才不会各拿一份（组件属性 vs 项目字段）。
+  ;(runtime.appCtx as unknown as Record<string, unknown>).materialThemeId = theme?.id ?? null
+  // 预取主题贴图：重建期间纹理已在下载，首帧就不会先出现一片基色再突然长出木纹。
+  void controller.preload(threeNamespace, theme).catch(() => {
+    /* 预取失败不影响渲染：真实材质会各自重试并上报 3D-M01 */
+  })
   runtime.rebuildFloorLayers()
   runtime.refreshSceneRender({ scene: true, shadows: false })
   runtime.refreshStudioUi()
   runtime.refreshStudioView()
 }
 
+/**
+ * 跨标签页 / 同页广播的「主题库变了」监听：主题被别的窗口改过时，当前场景要重取一次。
+ *
+ * 只在恢复阶段绑定一次（`appCtx` 上打标记），事件里现取当前 id、重新 fetch 再套用；
+ * `setTheme` 自带内容签名，内容没变时不会触发重建。
+ */
+function bindMaterialThemeChangeListener(runtime: StudioAppRuntime): void {
+  const appCtx = runtime.appCtx as unknown as Record<string, unknown>
+  if (appCtx.materialThemeChangeBound === true) return
+  appCtx.materialThemeChangeBound = true
+  const refresh = () => {
+    const themeId = materialThemeController().current()?.id
+    if (!themeId) return
+    void fetchMaterialTheme(themeId)
+      .then((theme) => {
+        if (theme) applyEditorMaterialTheme(runtime, theme)
+      })
+      .catch(() => {
+        /* 主题已删 / 网络问题：保持当前观感 */
+      })
+  }
+  globalThis.addEventListener?.('hb-material-themes-changed', refresh)
+  globalThis.addEventListener?.('storage', (storageEvent) => {
+    if (storageEvent.key === MATERIAL_THEMES_CHANGED_KEY) refresh()
+  })
+}
+
 /** 从文档 / 本机偏好 / 预览查询串恢复主题；失败静默（主题是增强项，不能阻断打开户型图）。 */
 export async function restoreEditorMaterialTheme(runtime: StudioAppRuntime): Promise<void> {
+  bindMaterialThemeChangeListener(runtime)
   // 自动导图预览：父页面把主题放进查询串（首屏就选中，不必等一条消息）。
   const queryThemeId = normalizeMaterialThemeId(
     new URLSearchParams(globalThis.location?.search || '').get('material-theme'),
@@ -85,6 +122,10 @@ export function openEditorMaterialThemeStudio(runtime: StudioAppRuntime): void {
     onSaved: (theme) => {
       writeBackMaterialThemeId(runtime, theme?.id ?? null)
       rememberEditorMaterialTheme(runtime, theme)
+    },
+    // 「清除当前主题」：只把文档里的引用去掉（主题本体留在库里），场景已由 `onApply(null)` 还原。
+    onCleared: () => {
+      writeBackMaterialThemeId(runtime, null)
     },
     onLibraryChange: () => {
       notifyMaterialThemesChanged()

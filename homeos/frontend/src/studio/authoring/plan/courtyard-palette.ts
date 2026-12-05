@@ -1,5 +1,8 @@
 import { DECOR_THEMES } from '../items/decor-models'
 import { WARM_WOOD_STYLE } from '../scene/studio-scene-style'
+import { materialThemeController } from '../materials/material-theme'
+import { courtyardThemeSlot } from '../materials/model-material-theme-roles'
+import { colorToHex, hexToColor } from '../materials/material-theme-slots'
 
 const COURTYARD_THEMES = Object.freeze({
   default: Object.freeze({
@@ -193,6 +196,24 @@ export const COURTYARD_MODELS = Object.freeze(
   ),
 )
 
+/**
+ * 平面图庭院填色的主题覆盖。
+ *
+ * 只处理**构筑 / 铺装类**（铺装区域、汀步、围栏、院门）：它们的 3D 版本跟
+ * `courtyardStone` / `courtyardWood` / `courtyardGrass` 三个槽，平面图必须一致。
+ * 植被 / 水景返回 `null`，继续走原有配色 —— 主题不该给树叶换色。
+ */
+function themedCourtyardPlanColor(planItem: any, variantBase: string): string | null {
+  const controller = materialThemeController()
+  const slotId = courtyardThemeSlot(String(planItem?.type || ''), planItem?.drawing?.style)
+  if (!slotId || !controller.hasSlotOverride(slotId)) return null
+  // 植被与水体不跟主题（与 3D 的 `SKIP_ROLES` 同口径）。
+  if (/^garden-(tree|conifer|shrub|hedge|bamboo|grass|flower|vegetable|raised)/.test(variantBase)) return null
+  if (/^garden-(pond|fountain|pool|rock-water)/.test(variantBase)) return null
+  const color = hexToColor(controller.resolveSlot(slotId).color)
+  return color === null ? null : colorToHex(color)
+}
+
 export const isCourtyardPlanItem = (candidateItem: any) =>
     candidateItem?.type?.startsWith('garden-') || candidateItem?.type?.startsWith('courtyard-'),
   courtyardToolAllowed = (tool: any) =>
@@ -208,6 +229,9 @@ export function courtyardPlanColor(planItem: any, palette: any) {
           : ['wall', 'brick'].includes(planItem.drawing.style)
             ? 'garden-low-wall'
             : 'garden-fence')
+  // 材质主题：平面图的庭院填色跟 3D 的室外槽保持一致（改了铺装，平面图也变）。
+  const themedColor = themedCourtyardPlanColor(planItem, variantBase)
+  if (themedColor !== null) return themedColor
   let role = 'pillar'
   return (
     [

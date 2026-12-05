@@ -17,6 +17,7 @@ import {
 } from './material'
 import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
 import { doorMaterialPartRolesForType, materialRoleLabel } from './model-material-roles'
+import { materialThemeController } from './material-theme'
 import { materialSlotGroupOf } from './material'
 import { materialSlabLabel } from '../ui/naming'
 import { materialSlotGroupView } from '../ui/asset-library'
@@ -69,17 +70,28 @@ export function saveCurrentItemMaterialStyle(runtime: StudioAppRuntime, label: a
 /** 删除一档个人预设； */
 export function deleteCustomMaterialStyle(runtime: StudioAppRuntime, styleId: any) {
   if (!String(styleId).startsWith('custom:')) return
-  const nextRecords = runtime
-    .loadCustomMaterialStyles()
-    .filter((customStyleRecord: any) => customStyleRecord.id !== styleId)
-  runtime.writeStoredCustomMaterialStyles(nextRecords),
-    runtime.loadCustomMaterialStyles(),
-    (runtime.appCtx.materialStyleOptionSignature = '')
-
   const affectedItems = runtime.appCtx.studioState.items.filter((sceneItem) => sceneItem.materialStyle === styleId),
     affectedDoors = runtime.appCtx.studioState.doors.filter((sceneDoor) => sceneDoor.materialStyle === styleId)
-  if (!affectedItems.length && !affectedDoors.length) return void (runtime.appCtx.materialSlotPanelSignature = '')
+
+  /**
+   * 撤销快照要**先于**存储写入拍。
+   *
+   * 早期先写 localStorage 再 capture：撤销只把物件上的 `materialStyle` 还原，被删掉的
+   * 个人预设本身回不来，于是「撤销」之后档位 id 指向一个不存在的预设（被
+   * `normalizeMaterialStyle` 静默打回 `auto`），用户看到的是「撤销没用」。
+   * 快照必须在写存储之前拍，撤销时连存储一起回滚。
+   */
   const undoSnapshot = runtime.captureUndoSnapshot()
+  const previousRecords = runtime.loadCustomMaterialStyles()
+  const nextRecords = previousRecords.filter((customStyleRecord: any) => customStyleRecord.id !== styleId)
+  runtime.writeStoredCustomMaterialStyles(nextRecords)
+  runtime.loadCustomMaterialStyles()
+  runtime.appCtx.materialStyleOptionSignature = ''
+
+  if (!affectedItems.length && !affectedDoors.length) {
+    runtime.appCtx.materialSlotPanelSignature = ''
+    return
+  }
   for (const affectedItem of affectedItems) delete affectedItem.materialStyle
   for (const affectedDoor of affectedDoors) delete affectedDoor.materialStyle
   runtime.applyPlacementChange(undoSnapshot),
@@ -336,6 +348,9 @@ export function materialSlotPanelSignatureFor(runtime: StudioAppRuntime, modelIt
   return [
     modelItem?.id || '',
     runtime.appCtx.sceneStyle,
+    // 主题身份也算面板签名：应用 / 切换主题会改每个槽的实际显色，
+    // 不参与签名的话已选物件的「材质属性」面板会停在旧颜色上。
+    materialThemeController().contentSignature(),
     materialSlotEntries === null ? 'pending' : 'ready',
     JSON.stringify(modelItem?.materialOverrides || {}),
     JSON.stringify(normalizeMaterialSurfaceOverrides(modelItem?.materialSurfaceOverrides)),
@@ -352,9 +367,13 @@ export function materialStyleSwatchColors(
   preset: any,
   fallbackPalette: any,
   slotRoles: any,
+  modelType?: string,
 ) {
   return materialStylePresetSwatchColors(preset, fallbackPalette || runtime.backgroundSettings(), {
     roles: slotRoles,
+    // 必须带模型类型：`vanity` 的立式镜、`tv_standard` 的机身、`side-table` 的台面
+    // 都是逐模型覆写，不带类型色卡只会画通用角色色，和实际出图对不上。
+    modelType,
   })
 }
 
@@ -371,7 +390,7 @@ export function syncMaterialStyleStrip(runtime: StudioAppRuntime, modelItem: any
       autoChip = createMaterialStyleChip(
         MATERIAL_STYLE_AUTO,
         materialStyleAutoLabel(modelType),
-        runtime.materialStyleSwatchColors(null, itemPalette, slotRoles),
+        runtime.materialStyleSwatchColors(null, itemPalette, slotRoles, modelType),
         false,
       )
     chipFragment.append(autoChip)
@@ -380,7 +399,7 @@ export function syncMaterialStyleStrip(runtime: StudioAppRuntime, modelItem: any
         createMaterialStyleChip(
           presetOption.id,
           presetOption.label,
-          runtime.materialStyleSwatchColors(presetOption, itemPalette, slotRoles),
+          runtime.materialStyleSwatchColors(presetOption, itemPalette, slotRoles, modelType),
           presetOption.id.startsWith('custom:'),
         ),
       )

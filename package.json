@@ -56,6 +56,10 @@
     "check:camera-frame": "bun ops/checks/frontend/camera-frame-roundtrip.mjs",
     "check:vacuum-trace": "bun ops/checks/frontend/vacuum-trace-roundtrip.mjs",
     "check:display-recovery": "bun ops/checks/frontend/display-recovery-roundtrip.mjs",
+    "check:material-coverage": "bun ops/checks/frontend/material-coverage.mjs --check",
+    "build:material-audit": "bun homeos/frontend/scripts/models/build-material-audit.mjs --write",
+    "check:model-artifacts":
+      "bun homeos/frontend/scripts/models/build-material-audit.mjs --check && bun homeos/frontend/scripts/models/build-slot-contracts.mjs --check && bun homeos/frontend/scripts/models/build-model-specs.mjs --check",
     "check:cython": "node ops/lib/py.mjs ops/ci/cython_check.py",
     "check:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --check",
     "generate:font-subset": "node homeos-store/frontend/scripts/build-font-subset.mjs --write",

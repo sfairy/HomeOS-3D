@@ -193,8 +193,9 @@ export function applyMetalEnvironmentFinish(targetMaterial: any, threeApi: any, 
   if (itemType && METAL_ENVIRONMENT_EXEMPT_ITEM_TYPES.has(itemType)) return targetMaterial
   // 车漆自带假环境，叠一层 envMap 会洗掉它自己的天空与灯箱。
   if (targetMaterial.userData?.hbCarFinish) return targetMaterial
-  // 图集贴图负责显色，环境贴图会把它压成一层灰。
-  if (targetMaterial.map?.isTexture) return targetMaterial
+  // 图集贴图负责显色，环境贴图会把它压成一层灰。主题贴图是按米平铺的替换贴图，
+  // 不在此列 —— 金属槽贴上主题木纹后仍需要 IBL，否则会回到「只反射不发光」的黑板子。
+  if (targetMaterial.map?.isTexture && !targetMaterial.userData?.__materialThemeLease) return targetMaterial
   // 半透明件（玻璃 / 纱帘）走 transmission，不吃金属 IBL。
   if (targetMaterial.transparent || targetMaterial.opacity < 1) return targetMaterial
   if (!(targetMaterial.metalness >= METAL_ENVIRONMENT_MIN_METALNESS)) return targetMaterial

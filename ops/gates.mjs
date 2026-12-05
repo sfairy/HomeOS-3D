@@ -108,6 +108,12 @@ const GATE_GROUPS = {
     // runtime 文件名 = 公开 URL、shared 的 exports 指向单文件、biome 的分层守卫按路径键控 ——
     // 三者失效时 format:check / typecheck 都是全绿的，只能靠这几条兜住。
     { name: 'check:contract-guards', ...bun('run', 'check:contract-guards'), skipExitCodes: [3] },
+    // 材质契约链：审计快照 / 槽位契约 / 模型规格三份生成物必须与磁盘 GLB 一致。
+    // 三者都是「改了模型不回填」也不会编译报错的产物，只能靠这条兜住。
+    { name: 'check:model-artifacts', ...bun('run', 'check:model-artifacts') },
+    // 材质覆盖门禁：主题槽覆盖率、零覆盖模型、错配进 wall 的槽、面板「其它部件」角色、
+    // 主题槽的调色板键。改角色表 / 档位组而忘了同步主题映射时，画面「选了没反应」。
+    { name: 'check:material-coverage', ...bun('run', 'check:material-coverage') },
     // 运行期 Python 依赖锁：与 requirements.txt 指纹漂移时，镜像里装的包与代码假设不一致。
     { name: 'check:python-lock', ...bun('run', 'check:python-lock') },
     // 镜像包的导入门禁：源码里的绝对 `src.` 导入在镜像里不存在。
@@ -366,6 +372,8 @@ const TAG_GROUPS = {
     'check:scene',
     'check:scene-depth-drift',
     'check:contract-guards',
+    'check:model-artifacts',
+    'check:material-coverage',
     'check:python-lock',
     'check:image-imports',
     'check:event-contract',

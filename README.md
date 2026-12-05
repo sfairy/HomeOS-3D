@@ -469,16 +469,28 @@ bfcache 交接在 `shared/utils/page-cache-lifecycle.ts`：`pagehide(persisted)`
 
 | 文件 | 生成方式 |
 | --- | --- |
-| `model-slot-contracts.json` | `build:slot-contracts`（**输入** `docs/model-audit/glb-material-audit.json` 不在仓库里，需先由外部流程生成） |
+| `specs/model-material-audit.json`（**入库**） | `build:material-audit`（从磁盘 GLB + 运行时角色解析器合成；`target` 沿用上一版契约；内容未变时输出逐字节不变） |
+| `model-slot-contracts.json` | `build:slot-contracts`（**输入**上一行的审计快照） |
+| `specs/model-specs.json` | `build-model-specs.mjs --write` |
 | `model-slot-roles.generated.ts` / `legacy-material-aliases.generated.ts` | 生成器已随 `ops/checks/studio` 移除；文件保持已提交版本 |
 
 2026-11-28 的瘦身移除了 GLB 审计与槽位修复工具（`audit_glb_*` / `repair_glb_material_slots`）
-及其基线。日常构建只需已提交的 `model-slot-contracts.json` 与两个 generated 文件；
-如需重新生成审计快照，需从外部流程恢复工具。
+及其基线。`build:material-audit` 是 2026-12 补回的**最小替代品**：它只重建「角色 / 表面 /
+嵌入 PBR / 几何指纹」这些可推导的事实，不复制人工裁定 —— 所以新增模型（如
+`outdoor-camera` / `spiral-stairs`）现在可以自己走进契约。
 
-> `docs/` 整体在 `.gitignore` 里（本地分析产物，不入库）。因此
-> `build:slot-contracts` 在干净检出上必然报「缺少材质审计快照」，
-> 已提交的 `model-slot-contracts.json` 才是日常构建的真源。
+> 审计快照已从 `docs/model-audit/`（整个 `docs/` 在 `.gitignore` 里）**挪到 `specs/` 入库**：
+> 放在 `docs/` 意味着干净检出时 `build:slot-contracts` 永远报「缺少审计快照」，契约就
+> 只能停在旧版本。现在两个生成器的输出都是确定性的（`generatedAt` 默认沿用已有快照），
+> 因此可以用 `bun run check:model-artifacts` 在 CI 里比对「已提交的三份产物是否与磁盘 GLB 一致」。
+>
+> 材质角色 / 主题槽 / 面板分组的一致性由 `bun run check:material-coverage` 把关
+> （覆盖率、零覆盖模型、错配进 `wall` 的槽、面板「其它部件」角色、主题槽的调色板键）。
+>
+> **已退役的资产**登记在 `model-asset-folders.ts` 的 `RETIRED_MODEL_ASSET_IDS`
+> （目前只有 `floor-lamp` —— 落地灯旧版，已被 `floorlamp` 顶替）。文件留在磁盘备查，
+> 但不再进契约 / 规格 / 审计；用显式清单而不是「注册表里没有就跳过」，是为了让
+> **漏登记**仍然报错。
 
 ### 模型工具
 

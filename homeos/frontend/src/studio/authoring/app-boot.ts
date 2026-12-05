@@ -451,7 +451,10 @@ import {
 } from './app-runtime/contract'
 import { bindAutoDiagramMessages } from './app-runtime/iframe-messages'
 import { applyEditorMaterialTheme } from './materials/material-theme-binding'
-import { setMaterialThemeTextureErrorReporter as setMaterialThemeTextureErrorReporter2 } from './materials/material-theme'
+import {
+  setMaterialThemeScenePaletteProvider as setMaterialThemeScenePaletteProvider2,
+  setMaterialThemeTextureErrorReporter as setMaterialThemeTextureErrorReporter2,
+} from './materials/material-theme'
 import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
 import {
   buildStudioScene as buildStudioSceneImpl,
@@ -2447,6 +2450,15 @@ export function bootStudio(): void {
           emitRuntimeDiagnostic('material-warning', { materialTextureId: textureId })
         } catch {
           /* 诊断上报 best-effort：失败不能反过来影响渲染 */
+        }
+      })
+      // 主题取色用的场景调色板：工作台「继承基底」、2D 导图墙色、程序化门都只有 slotId，
+      // 不注册会退回槽位兜底常量（`floor` 深蓝 / `wall` 橄榄）。
+      setMaterialThemeScenePaletteProvider2(() => {
+        try {
+          return studioRuntime.backgroundSettings()
+        } catch {
+          return null
         }
       })
       const updateModelLoadIndicator = (...args: any[]): any =>

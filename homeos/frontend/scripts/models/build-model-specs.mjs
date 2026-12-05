@@ -17,6 +17,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+import { resolveModelFamily } from '../../src/studio/authoring/materials/model-material-roles.ts'
 import {
   collectModelVariants,
   listModelFiles,
@@ -95,6 +96,7 @@ function seedSpec({
   collectionModels,
   itemTypeCatalog,
   declaredExceptions,
+  previousFamily,
 }) {
   const override = specOverrides[id] ?? {}
   // 旗舰的联网查证与面数预算集中在 `FLAGSHIP_SPECS`：reference 以人工查证件优先，
@@ -138,7 +140,8 @@ function seedSpec({
     sizeSource,
     registrySize,
     topologyClass: override.topologyClass ?? topologyClassOf({ id, folder }),
-    materialFamily: override.materialFamily ?? materialFamilyOf({ id, folder, primaryType }),
+    materialFamily:
+      override.materialFamily ?? materialFamilyOf({ id, folder, primaryType, previousFamily: previousFamily }),
     shading: shadingOf({ id, topologyClass: override.topologyClass ?? topologyClassOf({ id, folder }) }),
     animated: override.animated ?? false,
     variants,
@@ -169,22 +172,47 @@ function seedSpec({
   }
 }
 
-function materialFamilyOf({ id, folder, primaryType }) {
-  if (folder.startsWith('courtyard/plants') || folder === 'home/plants') return 'plant'
-  if (folder.startsWith('appliance')) return 'device'
-  if (folder === 'home/bathroom') return 'sanitary'
-  if (['glasspartition', 'full-length-mirror', 'wall-art', 'projection-screen'].includes(id)) return 'glass'
-  if (['rug', 'round-rug', 'curtain_left', 'curtain_right', 'curtain_split', 'sofa-throw', 'pillow-set'].includes(id))
-    return 'textile'
-  if (
-    /^(garden-(fence|gate|deck|paving|stepping|steps|low-wall|retaining-wall|arch|pergola|trellis|carport|gazebo))/.test(
+/**
+ * 规格表用的材质大类（`plant` / `device` / `sanitary` / `glass` / `textile` /
+ * `structure` / `furniture`）。
+ *
+ * **不要另建一套判断**：审计 / 契约脚本与运行时必须读同一份家族事实，否则
+ * `coffeetable` 那种「脚本以为要回填、运行时其实整块重建」的判岔会再次出现。
+ * 这里只把运行时的 26 个家族收敛成规格表用的 7 个大类。
+ */
+/** 庭院里的**植被**（其余 `garden-*` 是家具 / 构筑，不能一刀切当植物）。 */
+const GARDEN_VEGETATION_PATTERN =
+  /^garden-(tree|conifer|shrub|hedge|bamboo|grass|flower|flowers|vegetable|raised-bed|planter|round-planter|large-planter|planter-square|planter-trough)/
+
+/**
+ * 运行时家族 → 规格表大类时**语义不确定**的几族。
+ *
+ * `media` / `fitness` / `decor` / `pet` 里既有电器（跑步机、长条音响、音箱）
+ * 又有纯装饰 / 家具（鼓架、抱枕、猫爬架），规格表的 7 个大类表达不了。
+ * 这些族沿用上一版分类，避免把「跑步机」改成家具这类无意义漂移。
+ */
+const AMBIGUOUS_FAMILIES = new Set(['media', 'fitness', 'decor', 'pet', 'tableware', 'misc'])
+
+function materialFamilyOf({ id, primaryType, previousFamily }) {
+  const family = resolveModelFamily(id)
+  // 未在运行时注册表登记的磁盘文件（重复导出 / 旧名）：保留上一版分类。
+  if (family === 'misc') return previousFamily ?? 'furniture'
+  if (AMBIGUOUS_FAMILIES.has(family) && previousFamily) return previousFamily
+  if (family === 'plant') return 'plant'
+  if (family === 'garden') {
+    if (GARDEN_VEGETATION_PATTERN.test(id)) return 'plant'
+    return /^(garden-(fence|gate|deck|paving|stepping|steps|low-wall|retaining-wall|arch|pergola|trellis|carport|gazebo|bollard|storage))/.test(
       id,
     )
-  )
-    return 'structure'
-  if (['car', 'suv', 'scooter', 'elevator', 'stairs', 'steel-stairs', 'glass-stairs', 'floating-stairs'].includes(id))
-    return 'structure'
+      ? 'structure'
+      : 'furniture'
+  }
+  if (family === 'appliance' || family === 'device' || family === 'lamp') return 'device'
+  if (family === 'ceramic') return 'sanitary'
+  if (family === 'curtain' || family === 'rug' || family === 'upholstery') return 'textile'
+  if (family === 'stair' || family === 'vehicle' || family === 'pillar' || family === 'structure') return 'structure'
   if (primaryType && /^(toilet|basin|bathtub|shower|urinal|squattoilet)/.test(primaryType)) return 'sanitary'
+  if (['glasspartition', 'full-length-mirror', 'wall-art', 'projection-screen'].includes(id)) return 'glass'
   return 'furniture'
 }
 
@@ -228,6 +256,15 @@ async function main() {
   const variants = collectModelVariants()
   const files = listModelFiles()
   const specs = []
+  // 上一版分类：未在运行时注册表登记的磁盘条目（重复导出 / 旧名）沿用旧分类，
+  // 避免重新生成时把一批 `misc` 统一改写成 furniture。
+  const previousFamilies = new Map()
+  try {
+    const previous = JSON.parse(fs.readFileSync(path.join(specsDir, 'model-specs.json'), 'utf8'))
+    for (const spec of previous.models ?? []) previousFamilies.set(spec.id, spec.materialFamily)
+  } catch {
+    /* 首次生成：没有上一版 */
+  }
 
   for (const [id, variantMap] of [...variants].sort(([left], [right]) => left.localeCompare(right))) {
     const relativePath = variantMap.full ?? variantMap.lite
@@ -243,6 +280,7 @@ async function main() {
         collectionModels,
         itemTypeCatalog,
         declaredExceptions,
+        previousFamily: previousFamilies.get(id),
       }),
     )
   }
@@ -267,8 +305,12 @@ async function main() {
     const failures = []
     if (specs.length !== variants.size) failures.push(`specs 条数 ${specs.length} ≠ 模型数 ${variants.size}`)
     if (missing.length) failures.push(`${missing.length} 条缺尺寸：${missing.map((spec) => spec.id).join(', ')}`)
+    // 旗舰清单里可能包含**已退役**的资产（`floor-lamp` 旧件只留作参考、不在注册表里）。
+    // 期望值按「磁盘上真的存在变体」计算，否则退役一件就会把门禁判失败。
+    const expectedFlagship = FLAGSHIP_IDS.filter((flagshipId) => variants.has(flagshipId)).length
     const flagged = specs.filter((spec) => spec.flagship).length
-    if (flagged !== FLAGSHIP_IDS.length) failures.push(`旗舰条目 ${flagged} ≠ 清单 ${FLAGSHIP_IDS.length}`)
+    if (flagged !== expectedFlagship)
+      failures.push(`旗舰条目 ${flagged} ≠ 清单 ${expectedFlagship}（FLAGSHIP_IDS 中在磁盘上存在的）`)
     if (failures.length) {
       console.error('✗ model-specs 不完整：')
       for (const failure of failures) console.error('  - ' + failure)

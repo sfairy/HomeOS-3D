@@ -314,7 +314,7 @@ export const MODEL_ASSETS_BY_FOLDER = Object.freeze({
   ],
   'appliance/fitness': ['arcade-machine', 'elliptical', 'treadmill'],
   'appliance/pets': ['pet-dryer'],
-  /** 装饰灯具：`floor-lamp` 与 `floorlamp` 是两个历史键，文件都在这里。 */
+  /** 装饰灯具：`floor-lamp` 是退役的旧件，`floorlamp` 才是现役模型。 */
   'appliance/lighting-decor': ['floor-lamp', 'floorlamp', 'table-lamp', 'up-down-wall-lamp', 'walllamp'],
 
   'courtyard/plants': [
@@ -469,9 +469,28 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER) as [Mode
   for (const assetId of assetIds) folderByAssetId.set(assetId, folder)
 }
 
+/**
+ * 运行时 itemType → 资产目录 id 的别名。
+ *
+ * 楼梯这类模型在**运行时**用无连字符的 id（`steelstairs` / `glassstairs` / `floatingstairs`，
+ * 与 `item-catalog` / `EXTERNAL_ITEM_MODELS` 的键一致），而资产目录与中文名索引按
+ * 连字符登记（`steel-stairs`…）。早期只靠 `EXTERNAL_ITEM_MODELS` 里写死 `steel-stairs`
+ * 兜住，任何按运行时 id 反查路径的调用（后续新增模型、导出脚本）都会拼出
+ * `/models/steelstairs-lite.glb` 这种不存在的 URL。
+ */
+const MODEL_ASSET_ID_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+  steelstairs: 'steel-stairs',
+  glassstairs: 'glass-stairs',
+  floatingstairs: 'floating-stairs',
+})
+
+function canonicalAssetId(assetId: string): string {
+  return MODEL_ASSET_ID_ALIASES[assetId] ?? assetId
+}
+
 /** 模型 id 所在的分区目录；未登记返回 `undefined`（由 `check:models-layout` 报错）。 */
 export function modelAssetFolder(assetId: string): ModelAssetFolder | undefined {
-  return folderByAssetId.get(assetId)
+  return folderByAssetId.get(canonicalAssetId(assetId))
 }
 
 /** 分区 id → 磁盘目录（中文）。 */
@@ -496,7 +515,8 @@ export function modelAssetFolderFromPath(folderPath: string): ModelAssetFolder |
 
 /** 模型 id → GLB 文件名主干（中文）。还没登记中文名时退回 id 本身。 */
 export function modelAssetFileStem(assetId: string): string {
-  return MODEL_FILE_STEMS[assetId] ?? assetId
+  const canonicalId = canonicalAssetId(assetId)
+  return MODEL_FILE_STEMS[canonicalId] ?? canonicalId
 }
 
 const assetIdByStem = new Map<string, string>()
@@ -510,6 +530,23 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER) as [Mode
     if (previous === undefined) assetIdByStem.set(stem, assetId)
     else if (previous !== assetId) assetIdByStem.set(stem, '')
   }
+}
+
+/**
+ * **已退役**的模型资产 id：文件保留在磁盘（便于回溯 / 复用贴图），但不再作为
+ * 可摆放模型参与契约、规格与审计。
+ *
+ * 为什么需要这张显式清单，而不是靠「注册表里没有」来推断：推断会把**漏登记**和
+ * **故意退役**混为一谈 —— 新模型忘了登记时，脚本应该报错而不是静默跳过。
+ *
+ * - `floor-lamp`（落地灯（旧版））：`floorlamp` 已用重出件顶替（2026-10-23 恢复批），
+ *   旧件只留作参考，运行时不再加载。
+ */
+export const RETIRED_MODEL_ASSET_IDS: ReadonlySet<string> = new Set(['floor-lamp'])
+
+/** 该模型 id 是否是「故意退役」（不是漏登记）。 */
+export function isRetiredModelAssetId(assetId: string): boolean {
+  return RETIRED_MODEL_ASSET_IDS.has(assetId)
 }
 
 /**
@@ -534,7 +571,7 @@ export function modelAssetIdForStem(stem: string, folder?: ModelAssetFolder): st
  * 但门禁会把这条当成错误。`-lite` 后缀与完整件的命名规则保持不变。
  */
 export function modelAssetUrl(assetId: string, variant: ModelAssetVariant): string {
-  const folder = folderByAssetId.get(assetId)
+  const folder = modelAssetFolder(assetId)
   const fileName = '/' + modelAssetFileStem(assetId) + (variant === 'lite' ? '-lite.glb' : '.glb')
   return folder ? `${MODELS_ROOT}/${modelAssetFolderPath(folder)}${fileName}` : MODELS_ROOT + fileName
 }

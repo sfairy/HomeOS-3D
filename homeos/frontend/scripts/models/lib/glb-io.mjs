@@ -27,7 +27,7 @@ export const specsDir = path.join(scriptsDir, 'specs')
  * 磁盘上是中文目录 / 中文文件名，代码里是英文 id。翻译表只有一份
  * （`model-asset-folders.ts`），这里按需加载，避免各脚本各写一套正则。
  */
-const { modelAssetFolderFromPath, modelAssetIdForStem } = await import(
+const { modelAssetFolderFromPath, modelAssetIdForStem, isRetiredModelAssetId } = await import(
   pathToFileURL(path.join(frontendDir, 'src/studio/authoring/loaders/external-models/model-asset-folders.ts')).href
 )
 
@@ -90,11 +90,13 @@ export function modelIdFromUrl(url) {
   return modelAssetIdForStem(stem, folder) ?? stem
 }
 
-/** 模型 id → { lite, full } 相对路径（缺的变体不出现）。 */
+/** 模型 id → { lite, full } 相对路径（缺的变体不出现）。已退役的资产不参与。 */
 export function collectModelVariants(files = listModelFiles()) {
   const byId = new Map()
   for (const relativePath of files) {
     const parsed = parseModelPath(relativePath)
+    // 退役资产（如落地灯旧版）跳过：文件还在磁盘，但不再进契约 / 规格 / 审计。
+    if (isRetiredModelAssetId(parsed.id)) continue
     const entry = byId.get(parsed.id) ?? {}
     entry[parsed.variant] = relativePath
     byId.set(parsed.id, entry)

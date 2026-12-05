@@ -69,6 +69,26 @@ def test_slot_whitelist() -> None:
         check('颜色与贴图互斥', _rejects(materials, {**base, 'slots': {'wall': {'color': '#112233', 'textureId': 'builtin-mat:oak'}}}))
         check('不存在的贴图拒绝', _rejects(materials, {**base, 'slots': {'wall': {'textureId': 'builtin-mat:nope'}}}))
         check('非法颜色拒绝', _rejects(materials, {**base, 'slots': {'wall': {'color': 'red'}}}))
+        # 槽位能力：前端 `resolveSlot` 会静默忽略不支持的能力，入口必须拒绝（否则「保存成功、画面没变」）。
+        check(
+            '不支持贴图的槽拒绝贴图',
+            _rejects(materials, {**base, 'slots': {'wallTop': {'textureId': 'builtin-mat:oak'}}}),
+        )
+        check(
+            '不支持旋转的槽拒绝旋转',
+            _rejects(materials, {**base, 'slots': {'wall': {'rotation': 90}}}),
+        )
+        check(
+            '不支持镜像的槽拒绝镜像',
+            _rejects(materials, {**base, 'slots': {'rug': {'textureId': 'builtin-mat:oak', 'mirror': True}}}),
+        )
+        check(
+            '支持镜像的槽通过',
+            not _rejects(
+                materials,
+                {**base, 'slots': {'floorWood': {'textureId': 'builtin-mat:oak', 'mirror': True, 'rotation': 270}}},
+            ),
+        )
 
 
 def test_clamp_and_revision() -> None:
@@ -82,7 +102,7 @@ def test_clamp_and_revision() -> None:
             }
         )
         check('创建 revision=1', theme.revision == 1)
-        check('旋转被夹到 180', theme.slots['floorWood']['rotation'] == 180.0, repr(theme.slots))
+        check('旋转被夹到 360（270° 不再变 180°）', theme.slots['floorWood']['rotation'] == 360.0, repr(theme.slots))
         check('明暗被夹到 -20', theme.slots['floorWood']['tone'] == -20.0, repr(theme.slots))
         updated = themes.update(theme.theme_id, {**theme.as_document(), 'name': '改名'})
         check('更新后 revision=2', updated.revision == 2)

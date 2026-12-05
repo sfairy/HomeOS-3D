@@ -33,6 +33,7 @@ import * as wallUnion from '../plan/wall-segments'
 import { buildWallSpanFootprint } from '../plan/wall-segments'
 import { doorMaterialPartRoleFor } from '../materials/model-material-roles'
 import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
+import { materialThemeSlotColorOr } from '../materials/material-theme'
 import { finite as finite2 } from '../loaders/normalization'
 import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/annotations'
 import { addCustomWindow } from '../window-designer/model'
@@ -973,7 +974,7 @@ export function buildInteriorScene(
         if (currentWindow.windowDesign?.wallDirection === -1) windowGroup.rotation.y += Math.PI
         const customWindowAccent = deps.createSelectionRef('window', currentWindow.id)
           ? yt6.accent
-          : (yt6.windowFrame ?? yt6.furniture)
+          : materialThemeSlotColorOr('metalFrame', yt6.windowFrame ?? yt6.furniture, yt6)
         try {
           addCustomWindow({
             group: windowGroup,
@@ -1038,7 +1039,9 @@ export function buildInteriorScene(
       deps.addArchitectureMesh(windowGroup, windowParts.glass, yt6.glass, WINDOW_GLASS_MESH_OPTIONS)
       const accent = deps.createSelectionRef('window', currentWindow.id)
         ? yt6.accent
-        : (yt6.windowFrame ?? yt6.furniture)
+        : // 「窗框与金属五金」主题槽：窗框是程序化盒子，不在 GLB 材质流水线里，
+          // 只能在这里取一次主题色，否则工作台改这一槽窗框完全不动。
+          materialThemeSlotColorOr('metalFrame', yt6.windowFrame ?? yt6.furniture, yt6)
       deps.addArchitectureMesh(windowGroup, windowParts.frames, accent, WINDOW_FRAME_MESH_OPTIONS),
         (windowGroup.userData.optimizationStats = {
           type: windowParts.divided ? 'window-divided' : 'window-plain',

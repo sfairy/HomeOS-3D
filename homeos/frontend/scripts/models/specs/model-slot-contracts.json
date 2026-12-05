@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-11-28T01:33:16.732Z",
+  "generatedAt": "2026-12-05T02:19:22.022Z",
   "unit": "m",
   "note": "槽位契约：逐槽位锁定「原名 → 构件 → 角色 → 表面 → 外观目标」。角色来自运行时解析器，几何证据来自 GLB 实测；审计脚本只比对契约，不改名、不回写 GLB。",
   "totals": {
-    "models": 339,
-    "slots": 1612,
+    "models": 340,
+    "slots": 1616,
     "withoutGeometry": 438,
     "renamePending": 0,
     "deadMaterials": 274,
@@ -323,8 +323,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.398Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/3D打印机.glb"
       }
     },
@@ -580,8 +580,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.399Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/空气炸锅.glb"
       }
     },
@@ -837,13 +837,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.400Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/桌上冰球.glb"
       }
     },
     {
-      "id": "air-outlet",
+      "id": "airoutlet",
       "itemType": "airoutlet",
       "family": "appliance",
       "topologyClass": "solid",
@@ -914,8 +914,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.400Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/空调出风口.glb"
       }
     },
@@ -1231,8 +1231,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.403Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/空气净化器.glb"
       }
     },
@@ -1728,8 +1728,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.405Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/鱼缸.glb"
       }
     },
@@ -2045,8 +2045,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.407Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/游戏街机.glb"
       }
     },
@@ -2302,8 +2302,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.410Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/拱形玻璃玄关台.glb"
       }
     },
@@ -2679,8 +2679,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.411Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/香氛机.glb"
       }
     },
@@ -2876,8 +2876,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.413Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/婴儿床.glb"
       }
     },
@@ -3132,8 +3132,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.417Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/小型球池.glb"
       }
     },
@@ -3407,8 +3407,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.417Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/吧台.glb"
       }
     },
@@ -3604,8 +3604,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.419Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/吧台椅.glb"
       }
     },
@@ -3801,8 +3801,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.420Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/杠铃架.glb"
       }
     },
@@ -4178,8 +4178,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.421Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/台盆.glb"
       }
     },
@@ -4375,8 +4375,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.422Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/浴缸.glb"
       }
     },
@@ -4692,8 +4692,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.422Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/双人床.glb"
       }
     },
@@ -4829,8 +4829,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.423Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床尾凳.glb"
       }
     },
@@ -5086,8 +5086,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.423Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床尾储物箱.glb"
       }
     },
@@ -5223,8 +5223,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.424Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床上托盘.glb"
       }
     },
@@ -5480,8 +5480,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.427Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/自行车＋停放架.glb"
       }
     },
@@ -6217,8 +6217,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.428Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/书架.glb"
       }
     },
@@ -6534,8 +6534,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.428Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/面包机.glb"
       }
     },
@@ -6790,8 +6790,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.429Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/积木桌.glb"
       }
     },
@@ -7107,8 +7107,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.431Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/上下铺.glb"
       }
     },
@@ -7252,8 +7252,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.431Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/储物柜.glb"
       }
     },
@@ -7389,8 +7389,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.431Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/双段储物柜.glb"
       }
     },
@@ -7645,8 +7645,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.431Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/烛台.glb"
       }
     },
@@ -7961,13 +7961,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.433Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/咖啡胶囊架.glb"
       }
     },
     {
-      "id": "car",
+      "id": "smallcar",
       "itemType": "smallcar",
       "family": "vehicle",
       "topologyClass": "solid",
@@ -8033,8 +8033,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.437Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/小汽车.glb"
       }
     },
@@ -8170,8 +8170,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.437Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/猫抓板.glb"
       }
     },
@@ -8427,8 +8427,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.439Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/猫爬架.glb"
       }
     },
@@ -8624,8 +8624,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.441Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/吊扇.glb"
       }
     },
@@ -8881,8 +8881,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.445Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/大提琴＋支架.glb"
       }
     },
@@ -9137,8 +9137,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.446Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电陶炉.glb"
       }
     },
@@ -9403,8 +9403,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.446Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/椅子.glb"
       }
     },
@@ -9719,8 +9719,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.447Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/儿童餐椅.glb"
       }
     },
@@ -9916,8 +9916,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.449Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/衣帽架.glb"
       }
     },
@@ -10233,8 +10233,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.450Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/咖啡磨豆机.glb"
       }
     },
@@ -10550,8 +10550,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.451Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/咖啡机.glb"
       }
     },
@@ -10687,8 +10687,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.452Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/组合茶几.glb"
       }
     },
@@ -10943,8 +10943,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.454Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/锅具组合.glb"
       }
     },
@@ -11020,8 +11020,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.454Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/台面.glb"
       }
     },
@@ -11291,8 +11291,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.454Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（左片）.glb"
       }
     },
@@ -11562,8 +11562,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.454Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（右片）.glb"
       }
     },
@@ -11833,8 +11833,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.454Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/窗帘（对开）.glb"
       }
     },
@@ -11970,8 +11970,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.455Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/砧板架.glb"
       }
     },
@@ -12287,8 +12287,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.459Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/飞镖靶.glb"
       }
     },
@@ -12484,8 +12484,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.460Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/书本组合.glb"
       }
     },
@@ -12681,8 +12681,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.460Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/小盆栽.glb"
       }
     },
@@ -12878,8 +12878,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.461Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/托盘杯子.glb"
       }
     },
@@ -13075,8 +13075,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.461Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/纸巾盒.glb"
       }
     },
@@ -13272,8 +13272,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.462Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/陶瓷花瓶.glb"
       }
     },
@@ -13527,8 +13527,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.462Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/装饰灯笼.glb"
       }
     },
@@ -13784,8 +13784,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.463Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/装饰盘.glb"
       }
     },
@@ -14041,8 +14041,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.464Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/除湿机.glb"
       }
     },
@@ -14187,8 +14187,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.464Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/桌子.glb"
       }
     },
@@ -14504,8 +14504,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.465Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/台式电脑.glb"
       }
     },
@@ -14821,8 +14821,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.465Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/桌面相框.glb"
       }
     },
@@ -15078,8 +15078,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.466Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/碗碟沥水架.glb"
       }
     },
@@ -15335,8 +15335,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.467Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/洗碗机.glb"
       }
     },
@@ -15651,8 +15651,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.469Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/消毒柜.glb"
       }
     },
@@ -15848,8 +15848,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.470Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/狗笼.glb"
       }
     },
@@ -16164,8 +16164,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.473Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩偶收纳架.glb"
       }
     },
@@ -16420,8 +16420,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.473Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/双列开放衣柜.glb"
       }
     },
@@ -16677,8 +16677,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.473Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/斗柜.glb"
       }
     },
@@ -16873,8 +16873,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.474Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/绘图板.glb"
       }
     },
@@ -17070,8 +17070,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.476Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/干花花束.glb"
       }
     },
@@ -17387,8 +17387,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.480Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/架子鼓.glb"
       }
     },
@@ -17704,8 +17704,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.483Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/洗衣烘干/烘干机.glb"
       }
     },
@@ -17901,8 +17901,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.483Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/落地晾衣架.glb"
       }
     },
@@ -18098,8 +18098,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.485Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/双屏显示器.glb"
       }
     },
@@ -18355,8 +18355,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.488Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/哑铃架＋哑铃.glb"
       }
     },
@@ -18671,8 +18671,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.489Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/画架＋画板.glb"
       }
     },
@@ -18985,8 +18985,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.490Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/电壁炉.glb"
       }
     },
@@ -19182,8 +19182,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.491Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电热水壶.glb"
       }
     },
@@ -19439,8 +19439,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.492Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电动阀门.glb"
       }
     },
@@ -19813,8 +19813,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.492Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/电梯.glb"
       }
     },
@@ -20130,8 +20130,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.494Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/椭圆机.glb"
       }
     },
@@ -20391,8 +20391,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.495Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/玄关到顶柜.glb"
       }
     },
@@ -20708,8 +20708,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.499Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/排气扇.glb"
       }
     },
@@ -21022,13 +21022,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.500Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/手办组合.glb"
       }
     },
     {
-      "id": "floating-stairs",
+      "id": "floatingstairs",
       "itemType": "floatingstairs",
       "family": "stair",
       "topologyClass": "solid",
@@ -21338,380 +21338,9 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.501Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/悬空楼梯.glb"
-      }
-    },
-    {
-      "id": "floor-lamp",
-      "itemType": "floor-lamp",
-      "family": "lamp",
-      "topologyClass": "solid",
-      "expectedSlotCount": 6,
-      "slots": [
-        {
-          "index": 0,
-          "name": "floor-lamp-lit",
-          "legacyName": "frosted-white",
-          "action": "keep",
-          "targetName": "floor-lamp-lit",
-          "component": "lacquer（面积占比 2.4%（小件），顶部(y=0.9)）",
-          "role": "lit",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "lacquer",
-          "required": true,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#CFC6B6",
-            "roughness": 0.36,
-            "metalness": 0.06,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.949,
-              0.902,
-              0.949,
-              1
-            ],
-            "roughness": 0.36,
-            "metalness": 0.06,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": {
-            "triangles": 576,
-            "areaShare": 0.024,
-            "thinness": 0.886,
-            "shells": 291,
-            "yBand": 0.9,
-            "offset": [
-              0.596,
-              0.816,
-              0.004
-            ],
-            "size": [
-              0.107,
-              0.121,
-              0.107
-            ],
-            "inverted": false
-          },
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 1,
-          "name": "floor-lamp-metal",
-          "legacyName": "Metal_Corrogated_Shiny",
-          "action": "keep",
-          "targetName": "floor-lamp-metal",
-          "component": "金属件（面积占比 0.3%（小件），顶部(y=0.93)）",
-          "role": "metal",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "metal",
-          "required": true,
-          "alphaMode": "MASK",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#8E939A",
-            "roughness": 0.32,
-            "metalness": 0.72,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": null,
-            "roughness": 0.32,
-            "metalness": 0.72,
-            "alphaMode": "MASK",
-            "alphaCutoff": 0.5,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": {
-            "triangles": 1726,
-            "areaShare": 0.003,
-            "thinness": 0.588,
-            "shells": 836,
-            "yBand": 0.93,
-            "offset": [
-              0.595,
-              0.87,
-              -0.003
-            ],
-            "size": [
-              0.048,
-              0.071,
-              0.042
-            ],
-            "inverted": false
-          },
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 2,
-          "name": "floor-lamp-body",
-          "legacyName": "white_ppc1",
-          "action": "keep",
-          "targetName": "floor-lamp-body",
-          "component": "主体外壳（面积占比 0.0%（小件），顶部(y=0.92)）",
-          "role": "body",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "metal",
-          "required": true,
-          "alphaMode": "MASK",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#D9DBDE",
-            "roughness": 0.32,
-            "metalness": 0.72,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.918,
-              0.918,
-              0.918,
-              1
-            ],
-            "roughness": 0.32,
-            "metalness": 0.72,
-            "alphaMode": "MASK",
-            "alphaCutoff": 0.5,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": {
-            "triangles": 276,
-            "areaShare": 0,
-            "thinness": 0.155,
-            "shells": 144,
-            "yBand": 0.92,
-            "offset": [
-              0.595,
-              0.866,
-              -0.002
-            ],
-            "size": [
-              0.053,
-              0.008,
-              0.047
-            ],
-            "inverted": false
-          },
-          "confidence": 0.85,
-          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 3,
-          "name": "floor-lamp-trim",
-          "legacyName": "[<0011_Seashell>]",
-          "action": "keep",
-          "targetName": "floor-lamp-trim",
-          "component": "收边饰条（面积占比 0.0%（小件），薄板，顶部(y=0.9)）",
-          "role": "trim",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "wood",
-          "required": true,
-          "alphaMode": "MASK",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#6F747A",
-            "roughness": 0.72,
-            "metalness": 0.02,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              1,
-              0.961,
-              0.933,
-              1
-            ],
-            "roughness": 0.72,
-            "metalness": 0.02,
-            "alphaMode": "MASK",
-            "alphaCutoff": 0.5,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": {
-            "triangles": 2,
-            "areaShare": 0,
-            "thinness": 0,
-            "shells": 4,
-            "yBand": 0.9,
-            "offset": [
-              0.596,
-              0.82,
-              0.004
-            ],
-            "size": [
-              0.004,
-              0,
-              0.004
-            ],
-            "inverted": false
-          },
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 4,
-          "name": "floor-lamp-lit-2",
-          "legacyName": "*5",
-          "action": "keep",
-          "targetName": "floor-lamp-lit-2",
-          "component": "lacquer（面积占比 87%（主体），中部(y=0.5)）",
-          "role": "lit",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "lacquer",
-          "required": true,
-          "alphaMode": "MASK",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#CFC6B6",
-            "roughness": 0.36,
-            "metalness": 0.06,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.318,
-              0.318,
-              0.318,
-              1
-            ],
-            "roughness": 0.36,
-            "metalness": 0.06,
-            "alphaMode": "MASK",
-            "alphaCutoff": 0.5,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": {
-            "triangles": 4820,
-            "areaShare": 0.866,
-            "thinness": 0.217,
-            "shells": 2270,
-            "yBand": 0.5,
-            "offset": [
-              0,
-              0.003,
-              0
-            ],
-            "size": [
-              1.636,
-              2.039,
-              0.442
-            ],
-            "inverted": false
-          },
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 5,
-          "name": "floor-lamp-base",
-          "legacyName": "[Color_008]1",
-          "action": "keep",
-          "targetName": "floor-lamp-base",
-          "component": "底座 / 基座（薄板，贴地(y=0)）",
-          "role": "base",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "metal",
-          "required": true,
-          "alphaMode": "MASK",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#9D9384",
-            "roughness": 0.32,
-            "metalness": 0.72,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.118,
-              0.118,
-              0.118,
-              1
-            ],
-            "roughness": 0.32,
-            "metalness": 0.72,
-            "alphaMode": "MASK",
-            "alphaCutoff": 0.5,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": {
-            "triangles": 92,
-            "areaShare": 0.107,
-            "thinness": 0.017,
-            "shells": 48,
-            "yBand": 0,
-            "offset": [
-              -0.65,
-              -1.02,
-              0.002
-            ],
-            "size": [
-              0.335,
-              0.006,
-              0.335
-            ],
-            "inverted": false
-          },
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        }
-      ],
-      "expectedRoles": [
-        "lit",
-        "metal",
-        "body",
-        "trim",
-        "base"
-      ],
-      "exceptions": [],
-      "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.506Z",
-        "geometry": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/落地灯（旧版）.glb"
       }
     },
     {
@@ -21905,8 +21534,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.507Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/落地雕塑.glb"
       }
     },
@@ -22222,8 +21851,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.508Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/洗地机.glb"
       }
     },
@@ -22539,8 +22168,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.509Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/柜机空调.glb"
       }
     },
@@ -22771,8 +22400,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.509Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/落地灯.glb"
       }
     },
@@ -23208,8 +22837,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.511Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/红掌.glb"
       }
     },
@@ -23645,8 +23274,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.515Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绣球花.glb"
       }
     },
@@ -24082,8 +23711,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.518Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/蝴蝶兰.glb"
       }
     },
@@ -24519,8 +24148,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.520Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/白掌.glb"
       }
     },
@@ -24715,8 +24344,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.520Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/屏风.glb"
       }
     },
@@ -25032,8 +24661,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.521Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电蒸锅.glb"
       }
     },
@@ -25348,8 +24977,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.524Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/桌上足球.glb"
       }
     },
@@ -25605,8 +25234,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.525Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/足浴盆.glb"
       }
     },
@@ -26162,8 +25791,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.526Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/冰柜.glb"
       }
     },
@@ -26308,8 +25937,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.526Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/冰箱.glb"
       }
     },
@@ -26563,8 +26192,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.528Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/水果篮.glb"
       }
     },
@@ -26820,8 +26449,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.528Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/穿衣镜.glb"
       }
     },
@@ -27129,8 +26758,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.529Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/花园拱门.glb"
       }
     },
@@ -27472,8 +27101,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.530Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/竹丛.glb"
       }
     },
@@ -27815,8 +27444,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.532Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/浓密竹丛.glb"
       }
     },
@@ -28141,8 +27770,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.532Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外烧烤台.glb"
       }
     },
@@ -28450,8 +28079,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.533Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/球形烧烤炉.glb"
       }
     },
@@ -28759,8 +28388,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.533Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外长椅.glb"
       }
     },
@@ -29068,8 +28697,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.533Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/无靠背长凳.glb"
       }
     },
@@ -29377,8 +29006,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.533Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/弧形景观长凳.glb"
       }
     },
@@ -29686,8 +29315,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.533Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/草坪灯.glb"
       }
     },
@@ -30012,8 +29641,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.534Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/庭院车棚.glb"
       }
     },
@@ -30338,8 +29967,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.534Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外扶手椅.glb"
       }
     },
@@ -30647,8 +30276,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.535Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/圆背庭院椅.glb"
       }
     },
@@ -30990,8 +30619,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.536Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/景观松树.glb"
       }
     },
@@ -31333,8 +30962,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.537Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/层叠景松.glb"
       }
     },
@@ -31642,8 +31271,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.538Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/木平台.glb"
       }
     },
@@ -31968,8 +31597,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.538Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/围栏.glb"
       }
     },
@@ -32294,8 +31923,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.538Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/横条围栏.glb"
       }
     },
@@ -32586,8 +32215,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.538Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/格栅围栏.glb"
       }
     },
@@ -32878,8 +32507,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.539Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/金属围栏.glb"
       }
     },
@@ -33187,8 +32816,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.539Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院火盆.glb"
       }
     },
@@ -33530,8 +33159,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.540Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/花坛.glb"
       }
     },
@@ -33856,8 +33485,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.541Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/花朵组团.glb"
       }
     },
@@ -34182,8 +33811,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.542Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/野花组团.glb"
       }
     },
@@ -34491,8 +34120,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.543Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/水景/庭院喷泉.glb"
       }
     },
@@ -34817,8 +34446,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.543Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/水景/壁泉水景.glb"
       }
     },
@@ -35143,8 +34772,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.543Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院门.glb"
       }
     },
@@ -35452,8 +35081,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.544Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/拱形铁艺院门.glb"
       }
     },
@@ -35778,8 +35407,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.544Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/独立门柱.glb"
       }
     },
@@ -36104,8 +35733,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.545Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/双扇实木院门.glb"
       }
     },
@@ -36430,8 +36059,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.545Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/四角凉亭.glb"
       }
     },
@@ -36756,8 +36385,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.545Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/六角凉亭.glb"
       }
     },
@@ -37082,8 +36711,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.546Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/丛生草.glb"
       }
     },
@@ -37408,8 +37037,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.547Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/低矮草.glb"
       }
     },
@@ -37734,8 +37363,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.547Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/支架吊床.glb"
       }
     },
@@ -38060,8 +37689,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.548Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/鸟巢吊椅.glb"
       }
     },
@@ -38386,8 +38015,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.549Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/绿篱.glb"
       }
     },
@@ -38712,8 +38341,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.549Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/圆形绿篱.glb"
       }
     },
@@ -39021,8 +38650,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.549Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院灯柱.glb"
       }
     },
@@ -39347,8 +38976,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.550Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/高盆观叶植物.glb"
       }
     },
@@ -39639,8 +39268,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.550Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/草坪.glb"
       }
     },
@@ -39836,8 +39465,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.550Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/日光躺椅.glb"
       }
     },
@@ -40145,8 +39774,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.551Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/矮墙.glb"
       }
     },
@@ -40454,8 +40083,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.551Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/砖砌矮墙.glb"
       }
     },
@@ -40797,8 +40426,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.552Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/板条矮墙.glb"
       }
     },
@@ -41106,8 +40735,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.552Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外茶几.glb"
       }
     },
@@ -41432,8 +41061,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.553Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外水槽台.glb"
       }
     },
@@ -41775,8 +41404,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.553Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外双人沙发.glb"
       }
     },
@@ -42067,8 +41696,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.553Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/地面铺装.glb"
       }
     },
@@ -42376,8 +42005,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.554Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/庭院廊架.glb"
       }
     },
@@ -42685,8 +42314,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.554Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/遮阳布廊架.glb"
       }
     },
@@ -43028,8 +42657,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.555Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/长条花箱.glb"
       }
     },
@@ -43354,8 +42983,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.555Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/方形花盆.glb"
       }
     },
@@ -43680,8 +43309,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.555Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/石质长花槽.glb"
       }
     },
@@ -44023,8 +43652,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.555Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/水景/景观水池.glb"
       }
     },
@@ -44349,8 +43978,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.556Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/水景/圆形景观池.glb"
       }
     },
@@ -44675,8 +44304,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.556Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/水景/庭院泳池.glb"
       }
     },
@@ -45001,8 +44630,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.556Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/高架花床.glb"
       }
     },
@@ -45310,8 +44939,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.556Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/挡土墙.glb"
       }
     },
@@ -45636,8 +45265,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.557Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/水景/假山水景.glb"
       }
     },
@@ -45928,8 +45557,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.557Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/水景/景石组合.glb"
       }
     },
@@ -46254,8 +45883,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.557Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/圆形灌木花盆.glb"
       }
     },
@@ -46580,8 +46209,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.558Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/灌木丛.glb"
       }
     },
@@ -46923,8 +46552,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.559Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/开花灌木.glb"
       }
     },
@@ -47249,8 +46878,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.560Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/低矮圆灌木.glb"
       }
     },
@@ -47592,8 +47221,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.561Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外滑梯.glb"
       }
     },
@@ -47884,8 +47513,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.561Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/汀步.glb"
       }
     },
@@ -48193,8 +47822,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.561Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/台阶.glb"
       }
     },
@@ -48502,8 +48131,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.561Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外储物屋.glb"
       }
     },
@@ -48828,8 +48457,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.562Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/庭院秋千.glb"
       }
     },
@@ -49137,8 +48766,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.562Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/户外餐桌.glb"
       }
     },
@@ -49446,8 +49075,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.562Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/连体野餐桌.glb"
       }
     },
@@ -49755,8 +49384,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.562Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/家具与铺装/圆形庭院桌.glb"
       }
     },
@@ -50098,8 +49727,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.563Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/庭院乔木.glb"
       }
     },
@@ -50441,8 +50070,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.564Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/柱形乔木.glb"
       }
     },
@@ -50784,8 +50413,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.565Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/多干小乔木.glb"
       }
     },
@@ -51127,8 +50756,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.566Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/植物/圆冠乔木.glb"
       }
     },
@@ -51436,8 +51065,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.567Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/格栅廊架.glb"
       }
     },
@@ -51762,8 +51391,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.567Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/遮阳伞.glb"
       }
     },
@@ -52088,8 +51717,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.567Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/构筑物/方形遮阳伞.glb"
       }
     },
@@ -52414,8 +52043,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.569Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/菜圃模块.glb"
       }
     },
@@ -52731,13 +52360,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.569Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气热水器.glb"
       }
     },
     {
-      "id": "glass-stairs",
+      "id": "glassstairs",
       "itemType": "glassstairs",
       "family": "stair",
       "topologyClass": "solid",
@@ -53047,8 +52676,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.570Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/玻璃楼梯.glb"
       }
     },
@@ -53827,8 +53456,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.570Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/玻璃柜.glb"
       }
     },
@@ -53973,8 +53602,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.570Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/玻璃隔断.glb"
       }
     },
@@ -54230,8 +53859,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.573Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/吉他＋支架.glb"
       }
     },
@@ -54427,8 +54056,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.573Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/吹风机支架.glb"
       }
     },
@@ -54744,8 +54373,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.574Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/养生壶.glb"
       }
     },
@@ -55001,8 +54630,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.575Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/电热毛巾架.glb"
       }
     },
@@ -55258,8 +54887,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.576Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/取暖器.glb"
       }
     },
@@ -55575,8 +55204,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.577Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/家用网络机柜.glb"
       }
     },
@@ -55832,8 +55461,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.578Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/加湿器.glb"
       }
     },
@@ -56029,8 +55658,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.579Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电磁炉.glb"
       }
     },
@@ -56345,8 +55974,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.579Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/首饰收纳盒.glb"
       }
     },
@@ -56722,8 +56351,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.580Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/榨汁机.glb"
       }
     },
@@ -57039,8 +56668,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.581Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/电子琴＋支架.glb"
       }
     },
@@ -57235,8 +56864,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.581Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/滑梯.glb"
       }
     },
@@ -57432,8 +57061,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.582Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/秋千.glb"
       }
     },
@@ -57747,8 +57376,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.582Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/儿童帐篷.glb"
       }
     },
@@ -58181,8 +57810,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.584Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/岛台.glb"
       }
     },
@@ -58413,8 +58042,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.584Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/厨房地柜.glb"
       }
     },
@@ -58908,8 +58537,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.585Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/地柜带燃气灶.glb"
       }
     },
@@ -59285,8 +58914,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.585Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/岛台（旧版）.glb"
       }
     },
@@ -59780,8 +59409,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.587Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/地柜带水盆.glb"
       }
     },
@@ -59977,8 +59606,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.588Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/刀具架.glb"
       }
     },
@@ -60294,8 +59923,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.588Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/笔记本电脑.glb"
       }
     },
@@ -60431,8 +60060,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.589Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/洗衣篮.glb"
       }
     },
@@ -60627,8 +60256,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.589Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/普通猫砂盆.glb"
       }
     },
@@ -60884,8 +60513,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.591Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆孔高架床.glb"
       }
     },
@@ -61199,8 +60828,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.592Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/杂志架.glb"
       }
     },
@@ -61515,8 +61144,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.594Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/麻将桌.glb"
       }
     },
@@ -61772,8 +61401,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.596Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/微波炉.glb"
       }
     },
@@ -61969,8 +61598,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.596Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/拖把池.glb"
       }
     },
@@ -62106,8 +61735,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.597Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/杯架.glb"
       }
     },
@@ -62363,8 +61992,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.598Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/多功能料理锅.glb"
       }
     },
@@ -62684,8 +62313,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.598Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/网络存储.glb"
       }
     },
@@ -62916,8 +62545,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.598Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/床头柜.glb"
       }
     },
@@ -63216,9 +62845,390 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.600Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/书房家具/办公椅.glb"
+      }
+    },
+    {
+      "id": "outdoor-camera",
+      "itemType": "outdoor-camera",
+      "family": "appliance",
+      "topologyClass": "solid",
+      "expectedSlotCount": 7,
+      "slots": [
+        {
+          "index": 0,
+          "name": "outdoor-camera-shell",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "outdoor-camera-shell",
+          "component": "metal（面积占比 65%（主体），中部(y=0.5)）",
+          "role": "shell",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.894,
+              0.902,
+              0.89,
+              1
+            ],
+            "roughness": 0.65,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 984,
+            "areaShare": 0.651,
+            "thinness": 0.47,
+            "shells": 506,
+            "yBand": 0.5,
+            "offset": [
+              0,
+              0,
+              0
+            ],
+            "size": [
+              0.081,
+              0.165,
+              0.172
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 1,
+          "name": "outdoor-camera-fascia",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "outdoor-camera-fascia",
+          "component": "面板 / 门板（下部(y=0.25)）",
+          "role": "panel",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.09,
+              0.102,
+              0.11,
+              1
+            ],
+            "roughness": 0.32,
+            "metalness": 0.1,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 328,
+            "areaShare": 0.193,
+            "thinness": 0.16,
+            "shells": 170,
+            "yBand": 0.25,
+            "offset": [
+              0,
+              -0.041,
+              0.078
+            ],
+            "size": [
+              0.076,
+              0.078,
+              0.013
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 2,
+          "name": "outdoor-camera-rim",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "outdoor-camera-rim",
+          "component": "收边饰条（下部(y=0.25)）",
+          "role": "trim",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.255,
+              0.267,
+              0.259,
+              1
+            ],
+            "roughness": 0.3,
+            "metalness": 0.45,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 420,
+            "areaShare": 0.13,
+            "thinness": 0.137,
+            "shells": 218,
+            "yBand": 0.25,
+            "offset": [
+              0,
+              -0.041,
+              0.079
+            ],
+            "size": [
+              0.078,
+              0.079,
+              0.011
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 3,
+          "name": "outdoor-camera-glass",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "outdoor-camera-glass",
+          "component": "玻璃 / 透明面（面积占比 2.2%（小件），下部(y=0.25)）",
+          "role": "glass",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "glass",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.078,
+              0.137,
+              0.165,
+              1
+            ],
+            "roughness": 0.12,
+            "metalness": 0.3,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 280,
+            "areaShare": 0.022,
+            "thinness": 0.084,
+            "shells": 146,
+            "yBand": 0.25,
+            "offset": [
+              0,
+              -0.041,
+              0.083
+            ],
+            "size": [
+              0.036,
+              0.054,
+              0.005
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 4,
+          "name": "outdoor-camera-lens",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "outdoor-camera-lens",
+          "component": "镜头 / 透光罩（面积占比 0.2%（小件），薄板，下部(y=0.31)）",
+          "role": "lens",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "glass",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.192,
+              0.173,
+              0.259,
+              1
+            ],
+            "roughness": 0.1,
+            "metalness": 0.4,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 96,
+            "areaShare": 0.002,
+            "thinness": 0.043,
+            "shells": 50,
+            "yBand": 0.31,
+            "offset": [
+              0,
+              -0.031,
+              0.085
+            ],
+            "size": [
+              0.012,
+              0.012,
+              0.001
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 5,
+          "name": "outdoor-camera-illuminator",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "outdoor-camera-illuminator",
+          "component": "lacquer（面积占比 0.1%（小件），薄板，贴地(y=0.11)）",
+          "role": "indicator",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.945,
+              0.922,
+              0.82,
+              1
+            ],
+            "roughness": 0.25,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 368,
+            "areaShare": 0.001,
+            "thinness": 0.022,
+            "shells": 192,
+            "yBand": 0.11,
+            "offset": [
+              0,
+              -0.065,
+              0.082
+            ],
+            "size": [
+              0.022,
+              0.005,
+              0.001
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 6,
+          "name": "outdoor-camera-hardware",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "outdoor-camera-hardware",
+          "component": "金属件（面积占比 0.1%（小件），薄板，顶部(y=1)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.376,
+              0.392,
+              0.396,
+              1
+            ],
+            "roughness": 0.3,
+            "metalness": 0.7,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 144,
+            "areaShare": 0.001,
+            "thinness": 0.013,
+            "shells": 78,
+            "yBand": 1,
+            "offset": [
+              0,
+              0.083,
+              -0.029
+            ],
+            "size": [
+              0.039,
+              0.001,
+              0.034
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        }
+      ],
+      "expectedRoles": [
+        "shell",
+        "panel",
+        "trim",
+        "glass",
+        "lens",
+        "indicator",
+        "metal"
+      ],
+      "exceptions": [],
+      "source": {
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
+        "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/设施/户外摄像头.glb"
       }
     },
     {
@@ -63473,8 +63483,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.601Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/碎纸机.glb"
       }
     },
@@ -63849,8 +63859,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.603Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物窝＋食盆.glb"
       }
     },
@@ -64166,8 +64176,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.605Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/宠物用品/宠物烘干机.glb"
       }
     },
@@ -64423,8 +64433,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.605Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/自动喂食器.glb"
       }
     },
@@ -64739,8 +64749,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.606Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物饮水机.glb"
       }
     },
@@ -64876,8 +64886,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.607Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物围栏.glb"
       }
     },
@@ -65013,8 +65023,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.607Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物台阶.glb"
       }
     },
@@ -65270,8 +65280,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.608Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/宠物推车.glb"
       }
     },
@@ -65467,8 +65477,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.612Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/影音设备/钢琴.glb"
       }
     },
@@ -65784,8 +65794,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.613Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/普拉提床.glb"
       }
     },
@@ -65844,13 +65854,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.613Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/柱子.glb"
       }
     },
     {
-      "id": "pillar-quarter",
+      "id": "pillar_quarter",
       "itemType": "pillar_quarter",
       "family": "pillar",
       "topologyClass": "solid",
@@ -66041,13 +66051,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.613Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/四分之一圆柱.glb"
       }
     },
     {
-      "id": "pillar-quarterinner",
+      "id": "pillar_quarterinner",
       "itemType": "pillar_quarterinner",
       "family": "pillar",
       "topologyClass": "solid",
@@ -66238,13 +66248,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.613Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/四分之一圆柱（内弧）.glb"
       }
     },
     {
-      "id": "pillar-round",
+      "id": "pillar_round",
       "itemType": "pillar_round",
       "family": "pillar",
       "topologyClass": "solid",
@@ -66435,13 +66445,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.613Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/圆柱.glb"
       }
     },
     {
-      "id": "pillar-semicircle",
+      "id": "pillar_semicircle",
       "itemType": "pillar_semicircle",
       "family": "pillar",
       "topologyClass": "solid",
@@ -66632,8 +66642,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.614Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/半圆柱.glb"
       }
     },
@@ -66828,8 +66838,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.615Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/独立抱枕组合.glb"
       }
     },
@@ -67145,13 +67155,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.616Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/乒乓球桌.glb"
       }
     },
     {
-      "id": "pipeline-water-purifier",
+      "id": "pipelinewaterpurifier",
       "itemType": "pipelinewaterpurifier",
       "family": "appliance",
       "topologyClass": "solid",
@@ -67282,8 +67292,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.617Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/管线机.glb"
       }
     },
@@ -67599,8 +67609,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.620Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绿植.glb"
       }
     },
@@ -67916,8 +67926,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.624Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/龟背竹.glb"
       }
     },
@@ -68233,8 +68243,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.628Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/散尾葵.glb"
       }
     },
@@ -68550,8 +68560,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.630Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/绿萝.glb"
       }
     },
@@ -68867,8 +68877,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.632Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/橡皮树.glb"
       }
     },
@@ -69124,8 +69134,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.633Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/室内植物/虎皮兰.glb"
       }
     },
@@ -69498,8 +69508,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.634Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩具厨房.glb"
       }
     },
@@ -69815,8 +69825,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.637Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/台球桌.glb"
       }
     },
@@ -70132,8 +70142,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.637Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/破壁机.glb"
       }
     },
@@ -70448,8 +70458,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.639Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电压力锅.glb"
       }
     },
@@ -70705,8 +70715,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.639Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/打印机.glb"
       }
     },
@@ -70902,8 +70912,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.640Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/投影幕布.glb"
       }
     },
@@ -71159,8 +71169,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.641Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/投影仪.glb"
       }
     },
@@ -71476,8 +71486,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.642Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/PS5游戏机.glb"
       }
     },
@@ -71732,8 +71742,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.642Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/拳击沙袋.glb"
       }
     },
@@ -71989,8 +71999,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.643Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/赛车模拟座舱.glb"
       }
     },
@@ -72245,8 +72255,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.645Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/油烟机.glb"
       }
     },
@@ -72502,8 +72512,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.646Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/方形管线饮水机.glb"
       }
     },
@@ -72759,8 +72769,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.646Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/米桶.glb"
       }
     },
@@ -73016,8 +73026,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.647Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/电饭煲.glb"
       }
     },
@@ -73333,8 +73343,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.648Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/清洁设备/扫地机器人.glb"
       }
     },
@@ -73530,8 +73540,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.649Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/摇椅.glb"
       }
     },
@@ -73786,8 +73796,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.650Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/儿童用品/玩具木马.glb"
       }
     },
@@ -74103,8 +74113,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.657Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆形双人床.glb"
       }
     },
@@ -74240,8 +74250,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.658Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/圆形地毯.glb"
       }
     },
@@ -74523,8 +74533,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.659Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/圆形餐桌.glb"
       }
     },
@@ -74840,8 +74850,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.661Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/圆形餐桌（转盘）.glb"
       }
     },
@@ -75097,8 +75107,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.661Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/路由器.glb"
       }
     },
@@ -75293,8 +75303,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.662Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/划船机.glb"
       }
     },
@@ -75396,8 +75406,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.662Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/地毯.glb"
       }
     },
@@ -75713,8 +75723,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.662Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/扫描仪.glb"
       }
     },
@@ -76275,8 +76285,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.666Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/踏板车.glb"
       }
     },
@@ -76421,8 +76431,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.666Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/货架.glb"
       }
     },
@@ -76678,8 +76688,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.669Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/换鞋凳.glb"
       }
     },
@@ -76910,8 +76920,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.669Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/鞋柜.glb"
       }
     },
@@ -77056,8 +77066,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.669Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/花洒.glb"
       }
     },
@@ -77253,8 +77263,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.670Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/淋浴凳.glb"
       }
     },
@@ -77450,8 +77460,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.670Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/边几.glb"
       }
     },
@@ -77639,8 +77649,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.670Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/餐边柜.glb"
       }
     },
@@ -77896,8 +77906,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.671Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/单列玻璃展示柜.glb"
       }
     },
@@ -78093,8 +78103,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.672Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/洗衣烘干/单杆晾衣架.glb"
       }
     },
@@ -78290,8 +78300,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.672Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/窄高置物柜.glb"
       }
     },
@@ -79033,8 +79043,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.672Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/小汽车-开合件-lite.glb"
       }
     },
@@ -79350,8 +79360,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.673Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/智慧屏.glb"
       }
     },
@@ -79667,8 +79677,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.674Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/智慧屏上墙.glb"
       }
     },
@@ -79924,8 +79934,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.674Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/智能猫砂盆.glb"
       }
     },
@@ -80181,8 +80191,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.675Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/办公数码/86型智能插座.glb"
       }
     },
@@ -80481,8 +80491,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.677Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/沙发.glb"
       }
     },
@@ -80781,8 +80791,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.678Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/L型沙发.glb"
       }
     },
@@ -81081,8 +81091,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.680Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/L型沙发（左）.glb"
       }
     },
@@ -81381,8 +81391,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.680Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/单人沙发.glb"
       }
     },
@@ -81518,8 +81528,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.681Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/沙发毯.glb"
       }
     },
@@ -81775,8 +81785,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.682Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/长条音响.glb"
       }
     },
@@ -82031,8 +82041,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.683Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房用品/调味瓶组合.glb"
       }
     },
@@ -82228,9 +82238,182 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.683Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/动感单车.glb"
+      }
+    },
+    {
+      "id": "spiral-stairs",
+      "itemType": "spiral-stairs",
+      "family": "stair",
+      "topologyClass": "solid",
+      "expectedSlotCount": 3,
+      "slots": [
+        {
+          "index": 0,
+          "name": "spiral-stairs-detail-tread",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "spiral-stairs-detail-tread",
+          "component": "踏步（面积占比 63%（主体），下部(y=0.39)）",
+          "role": "tread",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "wood",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.337,
+              0.392,
+              0.491,
+              1
+            ],
+            "roughness": 0.82,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 1216,
+            "areaShare": 0.632,
+            "thinness": 0.748,
+            "shells": 640,
+            "yBand": 0.39,
+            "offset": [
+              0,
+              -0.405,
+              0
+            ],
+            "size": [
+              2,
+              2.673,
+              2
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 1,
+          "name": "spiral-stairs-detail-frame",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "spiral-stairs-detail-frame",
+          "component": "框架 / 骨架（中部(y=0.5)）",
+          "role": "frame",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.084,
+              0.109,
+              0.165,
+              1
+            ],
+            "roughness": 0.82,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 704,
+            "areaShare": 0.279,
+            "thinness": 0.525,
+            "shells": 612,
+            "yBand": 0.5,
+            "offset": [
+              0,
+              -0.018,
+              0
+            ],
+            "size": [
+              1.935,
+              3.685,
+              1.935
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 2,
+          "name": "spiral-stairs-detail-handrail",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "spiral-stairs-detail-handrail",
+          "component": "扶手（上部(y=0.62)）",
+          "role": "handrail",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.205,
+              0.242,
+              0.319,
+              1
+            ],
+            "roughness": 0.82,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 1300,
+            "areaShare": 0.089,
+            "thinness": 0.704,
+            "shells": 652,
+            "yBand": 0.62,
+            "offset": [
+              -0.001,
+              0.461,
+              0
+            ],
+            "size": [
+              1.971,
+              2.799,
+              1.971
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        }
+      ],
+      "expectedRoles": [
+        "tread",
+        "frame",
+        "handrail"
+      ],
+      "exceptions": [],
+      "source": {
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
+        "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/旋转楼梯.glb"
       }
     },
     {
@@ -82511,8 +82694,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.684Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/方茶几.glb"
       }
     },
@@ -82708,8 +82891,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.686Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/蹲便.glb"
       }
     },
@@ -82854,8 +83037,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.686Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/楼梯.glb"
       }
     },
@@ -83051,8 +83234,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.687Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/厨师机.glb"
       }
     },
@@ -83308,13 +83491,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.687Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/蒸烤箱.glb"
       }
     },
     {
-      "id": "steel-stairs",
+      "id": "steelstairs",
       "itemType": "steelstairs",
       "family": "stair",
       "topologyClass": "solid",
@@ -83445,8 +83628,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.690Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/钢楼梯.glb"
       }
     },
@@ -83642,8 +83825,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.690Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/收纳箱.glb"
       }
     },
@@ -83839,8 +84022,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.692Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/三层收纳推车.glb"
       }
     },
@@ -84156,8 +84339,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.693Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/储水式热水器.glb"
       }
     },
@@ -84413,8 +84596,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.694Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/行李箱.glb"
       }
     },
@@ -85093,8 +85276,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.703Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/越野车.glb"
       }
     },
@@ -86060,8 +86243,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.703Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/建筑与交通/越野车-开合件-lite.glb"
       }
     },
@@ -86377,8 +86560,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.704Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/Switch游戏机.glb"
       }
     },
@@ -86660,8 +86843,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.706Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/厨房家具/餐桌组合.glb"
       }
     },
@@ -86856,8 +87039,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.706Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/台灯.glb"
       }
     },
@@ -87173,13 +87356,13 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.707Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/榻榻米.glb"
       }
     },
     {
-      "id": "tea-bar-machine",
+      "id": "tea_bar_machine",
       "itemType": "tea_bar_machine",
       "family": "appliance",
       "topologyClass": "solid",
@@ -87310,8 +87493,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.709Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/茶吧机.glb"
       }
     },
@@ -87627,8 +87810,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.711Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/组合茶桌.glb"
       }
     },
@@ -87884,8 +88067,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.712Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/吐司机.glb"
       }
     },
@@ -88081,8 +88264,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.713Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/马桶.glb"
       }
     },
@@ -88338,8 +88521,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.713Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/洗漱用品组合.glb"
       }
     },
@@ -88594,8 +88777,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.714Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/壁挂牙刷架.glb"
       }
     },
@@ -88909,8 +89092,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.715Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/立式音响.glb"
       }
     },
@@ -89166,8 +89349,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.716Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/清洁设备/垃圾桶.glb"
       }
     },
@@ -89483,8 +89666,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.717Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/健身娱乐/跑步机.glb"
       }
     },
@@ -89679,8 +89862,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.718Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/奖杯.glb"
       }
     },
@@ -89936,8 +90119,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.720Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/唱片机.glb"
       }
     },
@@ -90211,8 +90394,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.720Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/移动电视.glb"
       }
     },
@@ -90271,8 +90454,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.720Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/标准电视.glb"
       }
     },
@@ -90460,8 +90643,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.720Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/桌面电视.glb"
       }
     },
@@ -90743,8 +90926,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.721Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/客厅家具/电视柜.glb"
       }
     },
@@ -91000,8 +91183,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.722Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/雨伞架.glb"
       }
     },
@@ -91137,8 +91320,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.722Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/上下出光壁灯.glb"
       }
     },
@@ -91393,8 +91576,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.723Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卫浴用品/小便斗.glb"
       }
     },
@@ -91710,8 +91893,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.723Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/卧室家具/梳妆台.glb"
       }
     },
@@ -92027,8 +92210,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.723Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/挂画.glb"
       }
     },
@@ -92224,8 +92407,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.724Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/宠物用品/壁挂猫跳台.glb"
       }
     },
@@ -92481,8 +92664,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.725Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/生活装饰/挂钟.glb"
       }
     },
@@ -92618,8 +92801,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.725Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/玄关用品/壁挂衣钩.glb"
       }
     },
@@ -92768,8 +92951,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.725Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/挂机空调.glb"
       }
     },
@@ -92957,8 +93140,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.725Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/吊柜.glb"
       }
     },
@@ -93214,8 +93397,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.726Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/装饰灯具/壁灯.glb"
       }
     },
@@ -93471,8 +93654,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.727Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/衣柜.glb"
       }
     },
@@ -93668,8 +93851,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.727Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/柜架收纳/双段衣柜.glb"
       }
     },
@@ -93985,8 +94168,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.729Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/洗衣烘干/洗衣机.glb"
       }
     },
@@ -94242,8 +94425,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.730Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/厨房电器/净水器主机.glb"
       }
     },
@@ -94379,8 +94562,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.730Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/健身长凳.glb"
       }
     },
@@ -94696,8 +94879,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.731Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/影音设备/Xbox游戏机.glb"
       }
     },
@@ -94951,8 +95134,8 @@
       ],
       "exceptions": [],
       "source": {
-        "audit": "docs/model-audit/glb-material-audit.json",
-        "generatedAt": "2026-11-28T01:33:16.732Z",
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/家居/健身娱乐/瑜伽垫＋健身球.glb"
       }
     }

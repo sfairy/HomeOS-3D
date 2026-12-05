@@ -218,6 +218,17 @@ const MATERIAL_ROLE_LABELS: Readonly<Record<string, string>> = Object.freeze({
 
   shutter: '卷帘',
   slat: '帘片',
+  // 语义角色体系里出现、但没有中文名的构件（面板曾直接显示英文原名）。
+  soft: '浅色软饰',
+  blade: '扇叶',
+  edge: '包边',
+  bore: '内筒',
+  fastener: '紧固件',
+  emissive: '发光件',
+  bodywork: '车身漆面',
+  grille: '格栅',
+  display: '显示屏',
+  lens: '镜头',
 })
 
 /** 取角色的中文标签；语义层（`semantic-roles.ts`）优先，再回落到旧标签表。 */
@@ -660,6 +671,15 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   treadmill: 'fitness',
   elliptical: 'fitness',
   'dumbbell-rack': 'fitness',
+  // 手工登记的基础模型里没有前缀规律的那几件健身器械：不登记会落 `misc`，
+  // 材质角色 / 档位组 / 主题槽三张表都命中不了（sportFrame / weight / grip 全成孤儿）。
+  'barbell-rack': 'fitness',
+  'weight-bench': 'fitness',
+  'rowing-machine': 'fitness',
+  'bicycle-rack': 'fitness',
+  dartboard: 'fitness',
+  /** 户外摄像头（0.9.2）：机身 / 面板 / 镜片 / 补光 / 五金，按家电整机取配方。 */
+  'outdoor-camera': 'appliance',
   'mahjong-table': 'woodwork',
   'ping-pong-table': 'fitness',
   'drum-kit': 'media',
@@ -677,8 +697,6 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   'aroma-diffuser': 'device',
   'desktop-frame': 'decor',
   'easel-board': 'woodwork',
-  'bicycle-rack': 'fitness',
-  dartboard: 'fitness',
 
   // 参考模型批：四件 home 家具 + 管线机变体（GLB 材质名直写构件名）。
   'loft-bed-circle': 'upholstery',
@@ -1139,6 +1157,21 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
     green_light: 'emissive',
     white_light: 'emissive',
     red_light: 'emissive',
+  },
+  /**
+   * 户外摄像头（0.9.2）：七个槽全部直写构件名（`outdoor-camera-shell` / `-fascia` /
+   * `-rim` / `-glass` / `-lens` / `-illuminator` / `-hardware`）。这些词不在
+   * `MODEL_SUFFIX_ROLE_VOCABULARY` 里，不登记就整只摄像头塌成 `body`（家具灰 / 家电色），
+   * 材质面板也只有一个「主体」可改。
+   */
+  'outdoor-camera': {
+    'outdoor-camera-shell': 'shell',
+    'outdoor-camera-fascia': 'panel',
+    'outdoor-camera-rim': 'trim',
+    'outdoor-camera-glass': 'glass',
+    'outdoor-camera-lens': 'lens',
+    'outdoor-camera-illuminator': 'indicator',
+    'outdoor-camera-hardware': 'metal',
   },
 })
 
