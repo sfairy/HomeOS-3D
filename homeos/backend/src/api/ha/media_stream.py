@@ -475,7 +475,11 @@ class LicensedCameraStreamingResponse(StreamingResponse):
                 tasks.cancel_scope.cancel()
 
             tasks.start_soon(deliver)
-            tasks.start_soon(self._watch_stream(tasks))
+            # start_soon 收的是「可调用 + 参数」，不是协程对象：直接传
+            # `self._watch_stream(tasks)` 会先建出协程再被当成函数调用，抛
+            # `TypeError: 'coroutine' object is not callable`，同时留下一条
+            # "was never awaited" 警告 —— 每个摄像头流都会 500。
+            tasks.start_soon(self._watch_stream, tasks)
         if failure is not None:
             raise failure
         if self._stop_reason is not None and started and not finished:
