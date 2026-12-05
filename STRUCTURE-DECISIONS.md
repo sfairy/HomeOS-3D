@@ -95,6 +95,8 @@
   `domains/system/network_info.py`、`platform/core/http/deps.py`）。静态扫描确认无人
   import，但后端删除没有前端那样的 `typecheck` 兜底；它们的价值是「提示曾有一份
   同名实现被搬走」。要删请单独提交并跑 `check:selftests` + 启动。
+  —— **2026-12-05 已按这条要求删除**，单独提交、`check:selftests` 75/75 与逐模块
+  import 冒烟都过了，判据见 §十。
 - **不改深层相对路径**（仅 6 个文件）。
 
 ## 五、改名时必查的耦合点
@@ -425,3 +427,67 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 同类陷阱：`lightningcss` 的 `TransformResult.code` 是 `Uint8Array` 而非 Buffer ——
 `code.toString('utf8')` 得到的是字节列表而非文本，而且 `Uint8Array#toString()` 不接受
 编码参数（`tsc` 会报 `Expected 0 arguments`）。
+
+## 十、2026-12-05 清理轮次：删了什么、留了什么
+
+这一轮的目标是「死代码 / 注释 / 性能 / 无关文件」，口径与前三轮治理不同：前三轮在
+**结构**上判（合并、改名、扁平化），这一轮在**可达性**上判（有没有人用）。
+
+### 10.1 实际删除
+
+| 类别 | 数量 | 判据 |
+| --- | ---: | --- |
+| 只在本文件内使用、却带 `export` 的符号 | 910 | 全仓 import 方为 0 → 只删 `export` 关键字 |
+| 全仓零引用的顶层声明（含 32 行级类型别名） | 137 | import 方与本文件引用都为 0 → 整段删 |
+| 因上面两项失去唯一消费者的私有辅助 | 41 | 以 `tsc` 的 `TS6133/TS6196` 为真源迭代删 |
+| 后端零引用整模块 | 3 | 同 §四 的约定，单独提交 + 自检 + import 冒烟 |
+| 后端零引用模块级定义 | 16 | `ast` 精确区间删除；前向引用字符串的条目保留 |
+| 注释里的版本号标注 | 124 | 版本号对读者无信息量，约束本身保留 |
+| 合并遗留的分段横幅（`# ===== x.py =====`） | 9 | §8 合并的副产物，函数并入后已无指向 |
+
+### 10.2 明确**不删**的东西（都是踩过或差点踩到的）
+
+| 对象 | 为什么不删 |
+| --- | --- |
+| 契约区（`studio/runtime｜bridge｜shims｜workers`）的 51 条未使用导出 | 这些文件靠公开 URL 与 `manifest.json` 白名单加载，静态导入图看不见。`docs/analysis/tools/url-contract.mjs` 复核：170 个契约区文件里只有 1 个既无 URL 也无导入方（`runtime/security/door-motion-source.ts`），其余全部可达 |
+| 195 条「历史叙述」注释 | 分类器按 `此前／旧实现` 命中，但它们几乎都在**解释当前形状的成因**（「旧实现这里静默 pass，于是磁盘上留明文引导密钥而运维毫无线索」）。这类注释是本仓库最有价值的部分，整条删会把约束一起丢掉 |
+| 29 个纯转发文件 | 多数是 `features/*/index.ts` 这样的域 barrel：删掉会把内部文件路径泄漏成公共 API。`shims/*` 是 `tsconfig.paths` 的解析目标，删了 three 整条导入链失效 |
+| 2 个薄包装 `.vue` | 包一层是为了保留「在设置页里叫 PaletteSettings」这层语境（同 §9.5.3） |
+| `as xxx2` 别名（1107 处 / 108 文件） | 根因是 godfile 的同名导出扇出。这一轮清完未使用导出后重算，冲突集没有变小，说明它们来自**仍在使用的**同名导出，不是残留 |
+| MDI 图标（7472 个） | 图标名来自 HA 实体的 `icon` 属性，是**运行期数据**而不是代码常量。按静态引用判死会删掉用户正在用的图标 |
+| 680 个 GLB | 全部能在 `specs/model-file-names.json` 的 341 个 stem 里找到归属（含 `-lite`），零孤儿 |
+
+### 10.3 这一轮新增的审计入口（一次性脚本，在 `docs/analysis/tools/`）
+
+`docs/` 整体 gitignore，这些脚本随目录销毁，结论留在本节与提交说明里：
+
+| 脚本 | 作用 |
+| --- | --- |
+| `unused-exports.mjs` | 名字级穿透 barrel 找零导入导出；区分「整段可删」与「只删 export」 |
+| `unused-python.py` | `ast` 找后端零引用模块级定义；跳过含动态取名的模块 |
+| `url-contract.mjs` | 把 URL / classicEntries / warmup / Worker / tsconfig paths 五类引用解析成可达性 |
+| `hot-path.mjs` | 静态定位 rAF 分配、未清理监听、轮询、deep 侦听、async 里的同步 IO |
+| `strip-export.mjs` / `remove-unused-symbols.mjs` / `cleanup-unused-locals.mjs` / `remove-python-symbols.py` | 四步删除的执行端，都以编译器的报错为最终判据 |
+
+### 10.4 两个必须记住的坑
+
+1. **再导出语句本身是硬约束**：`export { x } from './y'` 要求 y 真的导出 x，哪怕这个
+   barrel 名字没人用。只看「y 的 x 有没有消费者」就会把构建打断（本轮补回 31 处）。
+   `typecheck` 是这个方向的**完整**检查，删完必须跑。
+2. **自检里的 `export function` 断言会误伤**：`region_highlight_shoulder_selftest` 用
+   `"export function brightnessTopKnee" in source` 判存在。公开面收窄后断言失效，
+   判据已改成只查 `function brightnessTopKnee` —— 自检要钉的是「函数在」，不是「它导出」。
+
+### 10.5 性能：这一轮的结论是「几乎不用改」
+
+`audit:frontend:check` 的结构层（CSS 跨 chunk 重复、全站私有样式、perf 分档够不到 body
+浮层）三项**本来就是 0**。热路径静态扫描 40 条，逐条看下来只有 2 处是真问题：
+
+- `api/fonts.py` / `api/studio3d.py` 在 `async def` 里同步 `read_bytes()` 整个上传文件
+  （上限 32 MB），阻塞事件循环。已改为 `asyncio.to_thread`。
+- `DeviceUsageStats.vue` 的 `watch(usageData, …, { deep: true })`：`usageData` 派生自
+  整体替换的 ref，浅侦听已足够。已改浅侦听。
+
+其余命中都是**判据噪音**，已在工具侧修正（而不是改代码）：`deep: true` 出现在
+「说明为什么不用 deep」的注释里；监听器用 `AbortController` 的 `signal` 卸载但键序
+没被识别；rAF 回调是一次性的却按「每帧分配」记账。
