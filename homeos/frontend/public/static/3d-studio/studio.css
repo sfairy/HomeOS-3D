@@ -6819,94 +6819,143 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .apply-floorplan-branches {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 18px;
 }
 
 .apply-floorplan-branches > section {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
   /* `min-width: 0` 是 grid 子项能真正收缩的前提：缺了它，窄屏下两栏会被内容顶宽而不是让位。 */
   min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  /* 比弹窗底色再压一档：卡片边界不靠描边也站得住。 */
-  background: #0000001f;
+  padding: 18px 16px 16px;
+  border: 1px solid #ffffff12;
+  border-radius: 12px;
+  /* 比弹窗底色（#18222c）再压一档并带一点冷调：卡片边界不靠描边也站得住。 */
+  background: linear-gradient(180deg, #ffffff08, #ffffff03);
+}
+
+.apply-floorplan-branches > section:focus-within {
+  border-color: var(--hos-color-accent-line, #4d8ce059);
 }
 
 .apply-floorplan-branches h3 {
-  /* 两栏内容量差得多（左栏只有标题 + 一句说明），等高拉伸后左栏会空出一大片。
-     标题与底部按钮各吃一份 auto 上边距，正文就落在「顶边到按钮」之间的中间位置，
-     而不是紧贴顶边、把空白全堆在下方。内容撑满的右栏自由空间为 0，不受影响。 */
-  margin: auto 0 0;
-  font-size: 14px;
+  /* 标题留在卡片顶部、按钮钉在底部（由 `button { margin-top: auto }` 实现）。
+     曾试过让标题也吃一份 auto 上边距「均分空白」，实测反而更差：正文组被推到卡片
+     正中，上下各留一段，读起来像浮在卡片中间，而卡片标题的惯例本来就在顶部。 */
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.005em;
+}
+
+/* 标题前的一小段强调色竖线：短卡片正文少，靠这条把标题与卡片左缘绑在一起，
+   避免「标题孤零零贴在顶部、下方一片空」的观感。 */
+.apply-floorplan-branches h3::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--hos-color-accent, #d6ae65);
 }
 
 .apply-floorplan-branches p {
   margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
+  color: #9aa8b4;
+  font-size: 12.5px;
+  line-height: 1.65;
 }
 
-/* 「画面效果 → 灯光模式」是路径提示，做成代码样式便于照做。 */
+/* 「画面效果 → 灯光模式」是**路径提示**，不是链接。
+   原先只上了强调色，视觉上等于一个可点的蓝字；改成标签式小块，既去掉假的可点击暗示，
+   也让这段操作说明从正文里立起来。 */
 .apply-floorplan-branches .apply-floorplan-mode-path {
-  color: var(--hos-color-accent, #d6ae65);
-  font-variant-numeric: tabular-nums;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border: 1px solid var(--hos-color-accent-line, #d6ae6545);
+  border-radius: 6px;
+  background: var(--hos-color-accent-faint, #d6ae6514);
+  color: var(--hos-color-accent-strong, #e8c98f);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
 }
 
 .apply-floorplan-branches dl {
   display: grid;
-  gap: 6px;
+  /* 让 dt / dd 直接参与这张 grid 的列宽计算（见下面 `dl > div { display: contents }`）。
+     每个 `div` 各自成一层 grid 时，两行会各算一份 max-content，标签列宽度不一致，
+     第二列起点就错开了 —— 那比固定列宽更难看。 */
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 10px 12px;
   margin: 0;
 }
 
 .apply-floorplan-branches dl > div {
-  display: grid;
-  /* 标签列按内容取宽：写死 `5em` 在用户调大字号或换语言后会切字。 */
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 4px 10px;
+  /* 去掉包裹层对布局的参与：dt / dd 成为 `dl` 的直接网格项，
+     因此两行的标签列共享同一份 `max-content` 宽度，正文起点天然对齐。 */
+  display: contents;
 }
 
 .apply-floorplan-branches dt {
-  font-size: 12px;
+  color: #cdd8e2;
+  font-size: 12.5px;
   font-weight: 600;
+  line-height: 1.5;
 }
 
 .apply-floorplan-branches dd {
   margin: 0;
-  color: var(--muted);
+  color: #94a2ae;
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.6;
 }
 
 .apply-floorplan-branches button {
   margin-top: auto;
-  padding: 7px 10px;
+  padding: 0 12px;
   /* 下面三行是**重置**：`.primary-action`（0,1,0）声明的 min-height / font-weight /
      box-shadow 不会被本选择器的 padding / background 覆盖 —— 它们在本规则里没有对应声明。
      泄漏的后果：左右两颗按钮不等高、左边字更粗，并且左按钮带着一枚写死的**橙色**外发光
      （主题强调色由 use-app-theme 在运行期注入，换成蓝色时就成了「蓝描边 + 橙光晕」）。 */
-  min-height: 34px;
-  font-weight: 500;
+  min-height: 36px;
+  font-weight: 550;
   box-shadow: none;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font-size: 12px;
+  border: 1px solid #ffffff1f;
+  border-radius: 9px;
+  /* 透明底会让次要按钮看起来像禁用态：给一档极淡的实底明确「这是按钮」。 */
+  background: #ffffff0a;
+  color: #d3dde6;
+  font-size: 12.5px;
   cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .apply-floorplan-branches button:is(:hover, :focus-visible) {
   border-color: var(--line-strong);
-  background: #ffffff0a;
+  background: #ffffff14;
+  color: #eef3f7;
 }
 
 .apply-floorplan-branches button.primary-action {
-  border-color: var(--hos-color-accent, #d6ae65);
+  border-color: var(--hos-color-accent-line, #d6ae65);
+  background: var(--hos-color-accent-faint, #d6ae6514);
   color: var(--hos-color-accent, #d6ae65);
+}
+
+.apply-floorplan-branches button.primary-action:is(:hover, :focus-visible) {
+  border-color: var(--hos-color-accent, #d6ae65);
+  background: var(--hos-color-accent-soft, #d6ae6521);
+  color: var(--hos-color-accent-strong, #e8c98f);
 }
 
 /* 单列断点。
@@ -7155,8 +7204,10 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 /* 应用户型对话框：标题右侧要给关闭按钮留 32px；表单自身负责内边距，
    两个分支卡片等宽并排（单列时塌成满宽）。卡片本体与按钮样式在上面主块里，
    这里只补弹窗自身的两处（此前这里重复声明了一份 section 规则，值还和主块冲突）。 */
-.apply-floorplan-dialog h2 { margin: 0 32px 16px 0 }
-.apply-floorplan-dialog form { padding: 16px }
+.apply-floorplan-dialog h2 { margin: 0 32px 18px 0 }
+/* 基础 `.scale-dialog form` 是 28px；这个弹窗内容多、两栏并排，收到 22px 留出栏宽，
+   但不能再往 16px 压 —— 那会让标题几乎贴住卡片。 */
+.apply-floorplan-dialog form { padding: 20px 22px 22px }
 
 /* 资产分类页签现在是五个一行（含「自定义」）；布局与字号见 `.asset-category-tabs`。 */
 
