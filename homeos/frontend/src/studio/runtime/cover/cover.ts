@@ -987,15 +987,32 @@ export function observeCoverMemoryState(
   return next.position || next.tilt || next.closedAt || Object.keys(next.estimates).length ? next : current
 }
 
+export interface AttachCoverMemoryOptions {
+  /**
+   * 状态表里没有、但记忆里有的实体，是否补一条 `unavailable` 占位。
+   *
+   * 只对**整表**下发成立：整表是「全部已知实体」的快照，缺条目才说明没订阅/没数据。
+   * 增量 patch 是子集，缺条目只代表「本轮没变化」——占位会把没变化的窗帘刷成不可用，
+   * 而且它们本身回报稀疏，被刷掉后要等下一次整表才恢复，看起来就像永久离线。
+   */
+  fillMissing?: boolean
+}
+
 /** 把记忆挂到实体状态上（与上游 `{...state, coverMemory}` 同口径）。 */
-export function attachCoverMemory(states: Record<string, any>, memory: CoverMemoryMap) {
+export function attachCoverMemory(
+  states: Record<string, any>,
+  memory: CoverMemoryMap,
+  options: AttachCoverMemoryOptions = {},
+) {
   if (!states || typeof states != 'object') return states
+  const fillMissing = options.fillMissing !== false
   let patchedStates: Record<string, any> | null = null
   for (const entityId of Object.keys(memory)) {
     const entry = memory[entityId],
       stateValue = states[entityId]
     if (!entry) continue
     if (!stateValue) {
+      if (!fillMissing) continue
       patchedStates ||= { ...states }
       patchedStates[entityId] = {
         entityId: entityId,
@@ -1026,8 +1043,12 @@ export interface CoverMemoryClientOptions {
 export interface CoverMemoryClient {
   /** 记录一批 HA 状态（不传 `patch` 时按整表替换实体集合）。 */
   observe(states: Record<string, any> | null | undefined, options?: { patch?: boolean }): void
-  /** 按实体状态生成带 `coverMemory` 的副本；没有记忆时原样返回。 */
-  hydrate(states: Record<string, any>): Record<string, any>
+  /**
+   * 按实体状态生成带 `coverMemory` 的副本；没有记忆时原样返回。
+   *
+   * `fillMissing` 只在整表下发时打开（见 `AttachCoverMemoryOptions`）。
+   */
+  hydrate(states: Record<string, any>, options?: AttachCoverMemoryOptions): Record<string, any>
   /** 拉取后端快照；`force` 时忽略节流。返回是否成功（失败静默）。 */
   load(force?: boolean): Promise<boolean>
   /** `cover_memory_changed` 推送：合并后重新拉取（单飞 + 40ms 合并窗口）。 */
@@ -1158,10 +1179,10 @@ export function createCoverMemoryClient({
       }
       if (!isPatch) pruneMemory()
     },
-    hydrate(states) {
+    hydrate(states, options = {}) {
       if (isDisposed) return states
       rebuildMemory()
-      return attachCoverMemory(states, memory)
+      return attachCoverMemory(states, memory, options)
     },
     load(force = false) {
       return startLoad(force)

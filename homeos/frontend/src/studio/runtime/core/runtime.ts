@@ -1280,7 +1280,7 @@ export function mountInteraction3d(
     if (!lightStream || !isStageReady || isDisposed || !incomingStates) return
     postToStageFrame({
       type: 'status-history-states',
-      states: coverMemoryClient.hydrate(incomingStates),
+      states: coverMemoryClient.hydrate(incomingStates, { fillMissing: !isPatch }),
       ...(isPatch
         ? {
             patch: true,
@@ -1300,6 +1300,8 @@ export function mountInteraction3d(
     const shouldSendPatch = !!lightStream && supportsStatePatches && incomingPatch !== null
     const outgoingStates = coverMemoryClient.hydrate(
       mergeMotorReverseStates(currentStates, shouldSendPatch ? incomingPatch : null),
+      // patch 是子集：不能给「本轮没变」的窗帘补 unavailable 占位，否则会盖掉真实状态。
+      { fillMissing: !shouldSendPatch },
     )
     // 常驻计数：整表下发 vs 增量下发。整表下发次数一旦随批量帧增长，就是
     // 「批量帧丢了 patch 标志」的回归信号（见 stage-handlers 的 plan 分支）。
