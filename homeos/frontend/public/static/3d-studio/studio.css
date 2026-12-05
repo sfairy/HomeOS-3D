@@ -6825,14 +6825,21 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .apply-floorplan-branches > section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px;
+  gap: 9px;
+  /* `min-width: 0` 是 grid 子项能真正收缩的前提：缺了它，窄屏下两栏会被内容顶宽而不是让位。 */
+  min-width: 0;
+  padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
+  /* 比弹窗底色再压一档：卡片边界不靠描边也站得住。 */
+  background: #0000001f;
 }
 
 .apply-floorplan-branches h3 {
-  margin: 0;
+  /* 两栏内容量差得多（左栏只有标题 + 一句说明），等高拉伸后左栏会空出一大片。
+     标题与底部按钮各吃一份 auto 上边距，正文就落在「顶边到按钮」之间的中间位置，
+     而不是紧贴顶边、把空白全堆在下方。内容撑满的右栏自由空间为 0，不受影响。 */
+  margin: auto 0 0;
   font-size: 14px;
 }
 
@@ -6857,8 +6864,9 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 
 .apply-floorplan-branches dl > div {
   display: grid;
-  grid-template-columns: 5em minmax(0, 1fr);
-  gap: 8px;
+  /* 标签列按内容取宽：写死 `5em` 在用户调大字号或换语言后会切字。 */
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 10px;
 }
 
 .apply-floorplan-branches dt {
@@ -6876,6 +6884,13 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .apply-floorplan-branches button {
   margin-top: auto;
   padding: 7px 10px;
+  /* 下面三行是**重置**：`.primary-action`（0,1,0）声明的 min-height / font-weight /
+     box-shadow 不会被本选择器的 padding / background 覆盖 —— 它们在本规则里没有对应声明。
+     泄漏的后果：左右两颗按钮不等高、左边字更粗，并且左按钮带着一枚写死的**橙色**外发光
+     （主题强调色由 use-app-theme 在运行期注入，换成蓝色时就成了「蓝描边 + 橙光晕」）。 */
+  min-height: 34px;
+  font-weight: 500;
+  box-shadow: none;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: transparent;
@@ -6884,14 +6899,29 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   cursor: pointer;
 }
 
+.apply-floorplan-branches button:is(:hover, :focus-visible) {
+  border-color: var(--line-strong);
+  background: #ffffff0a;
+}
+
 .apply-floorplan-branches button.primary-action {
   border-color: var(--hos-color-accent, #d6ae65);
   color: var(--hos-color-accent, #d6ae65);
 }
 
-@container hos-canvas (max-width: 720px) {
+/* 单列断点。
+   原写法是 `@container hos-canvas (max-width: 720px)`，但全仓没有任何元素声明
+   `container-name: hos-canvas`，这条查询**从来没有匹配过** —— 窄屏下两栏一直并排被压。
+   对话框宽 `min(760px, 92vw)`：视口 780px 时约 718px、每栏 ~343px 已经偏挤，
+   因此按视口宽度收口（对话框本身视口居中，这个信号比容器更准）。 */
+@media (max-width: 780px) {
   .apply-floorplan-branches {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 单列时每张卡各自按内容定高，没有需要填充的空白，标题的 auto 上边距反而会凭空顶出一段。 */
+  .apply-floorplan-branches h3 {
+    margin-top: 0;
   }
 }
 
@@ -7123,19 +7153,10 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
  */
 
 /* 应用户型对话框：标题右侧要给关闭按钮留 32px；表单自身负责内边距，
-   两个分支卡片等宽并排（单列时塌成满宽）。 */
+   两个分支卡片等宽并排（单列时塌成满宽）。卡片本体与按钮样式在上面主块里，
+   这里只补弹窗自身的两处（此前这里重复声明了一份 section 规则，值还和主块冲突）。 */
 .apply-floorplan-dialog h2 { margin: 0 32px 16px 0 }
 .apply-floorplan-dialog form { padding: 16px }
-.apply-floorplan-branches section {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #0000001f;
-}
 
 /* 资产分类页签现在是五个一行（含「自定义」）；布局与字号见 `.asset-category-tabs`。 */
 
