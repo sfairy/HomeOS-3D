@@ -153,14 +153,6 @@ function filterDecorationCards(searchText: string): number {
   return matches
 }
 
-/**
- * 兼容入口：分组标题不可点击（没有手风琴），保留导出是为了不打断既有调用点。
- * 若将来要恢复折叠，请先把 `3d-studio.html` 的对照搭起来，确认用户能接受「默认收起」。
- */
-export function toggleAssetGroup(_runtime: StudioAppRuntime, _assetGroupHeading: StudioControlElement): void {
-  /* 上游无折叠 */
-}
-
 export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) {
   // 合法大类只在模型库里定义一次：非法值回落 `home`，卡片过滤与按钮态都用收窄后的值。
   const selectedAssetCategory = normalizeLibraryCategory(assetCategory),

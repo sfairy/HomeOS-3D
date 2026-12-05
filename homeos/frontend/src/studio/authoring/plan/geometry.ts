@@ -695,16 +695,6 @@ export function closedWallFloorPolygons(floorSourceWalls: any, floorTolerance = 
 }
 
 /**
- * 上游导出名别名（`geometry.js`）。
- *
- * `closedWallRoomPolygons` 在本项目拆成了「按墙」与「按楼层地面」两个入口，
- * 同名入口取按墙那个（上游也只吃墙数组）。`traceFilledPolygonLoops` 在本项目叫
- * `validatedUnionPolygonLoops`（它同时做自交与洞校验，名字按「运算」取的）。
- */
-export const closedWallRoomPolygons = closedWallPolygons
-export const traceFilledPolygonLoops = validatedUnionPolygonLoops
-
-/**
  * 灯光 / 阴影预算：按灯类型与设备能力决定「渲染多少、用多大阴影贴图」。
  *
  * 从 `geometry.ts` 拆出（纯移动，无逻辑改动）：这一组只依赖 `clamp`，与墙体/多边形

@@ -215,13 +215,3 @@ export function lightStatisticsSummary(entityIds: any, stateByEntityId = new Map
     items: entitySummaries,
   }
 }
-
-/**
- * 统计状态（`lightStatisticsState`）：把三个纯函数收口成上游形状。
- *
- * 上游是一个大函数返回整块状态；本项目拆成「支持判定 / 单实体状态 / 汇总」三块，
- * 便于对每一层单独断言（尤其是 `assumed_state` 与 `abnormal` 的边界）。
- */
-export function lightStatisticsState(entityIds: unknown, stateByEntityId = new Map(), metadataByEntityId = new Map()) {
-  return lightStatisticsSummary(entityIds, stateByEntityId, metadataByEntityId)
-}

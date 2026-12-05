@@ -53,10 +53,6 @@ function finite(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-function normalizeDegrees(value: number): number {
-  return ((value % 360) + 360) % 360
-}
-
 function cross(first: Vec3, second: Vec3): Vec3 {
   return {
     x: first.y * second.z - first.z * second.y,
@@ -167,11 +163,6 @@ function lightRingAxes(pose: LightPoseLike): Array<{ field: LightAxis; axis: Vec
   return axes
 }
 
-/** 把角度差收拢到 [-180, 180]，避免从 359° 拖到 1° 时整圈倒转。 */
-export function unwrapRingDelta(deltaDegrees: number): number {
-  return (((deltaDegrees % 360) + 540) % 360) - 180
-}
-
 /** 两个弧度的最小差值（上游 `unwrapRingDelta(last, current)` 的弧度版）。 */
 export function unwrapRingRadians(lastRadians: number, currentRadians: number): number {
   const delta = currentRadians - lastRadians
@@ -218,25 +209,6 @@ export function lightMovePosition(
     y: finite(pose.y) + axis.z * distance * scale,
     elevation: startElevation + axis.y * distance,
   }
-}
-
-/** 把某个轴的角度加上增量（已归一化到 0–360）。 */
-export function applyLightAxisDelta(pose: LightPoseLike, axis: LightAxis, deltaDegrees: number): number {
-  return normalizeDegrees(finite(pose[axis]) + deltaDegrees)
-}
-
-/**
- * 拖动期间的角度增量：用指针在画布上的水平位移换算，1 像素 = 1°（Shift 精细到 0.25°）。
- * 比三维圆环投影更稳：相机几乎侧视时圆环会退化成一条线，水平拖动仍然可靠。
- */
-export function dragAngleDelta(deltaPixels: number, fine = false): number {
-  return deltaPixels * (fine ? 0.25 : 1)
-}
-
-/** 轴是否接近侧视（用于「当前轴接近侧视」的提示）。 */
-export function axisNearlyParallel(ray: Ray, axis: Vec3): boolean {
-  const along = dot(ray.direction, axis)
-  return 1 - along * along < 0.00001
 }
 
 /**

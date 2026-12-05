@@ -575,18 +575,3 @@ export function modelMaterialThemeSlot(
   if (mapped === 'metalFrame' && isApplianceThemeModel(itemType) && role === 'metal') return 'appliance'
   return mapped
 }
-
-/**
- * 该角色在当前族下是否会被主题接管。供检查面板 / 审计判断「这个槽改了会不会生效」。
- */
-export function isMaterialThemeMappedRole(itemType: string, role: string): boolean {
-  const family = resolveModelFamily(itemType)
-  if (family === 'vehicle') return false
-  if (SKIP_ROLES.has(role)) return false
-  const perModelSlot = modelRoleSlot(itemType, role)
-  if (perModelSlot !== undefined) return perModelSlot !== null
-  if (family === 'garden') return gardenThemeSlotForRole(itemType, role) !== null
-  const familySlots = FAMILY_ROLE_SLOTS[family]
-  if (familySlots && Object.hasOwn(familySlots, role)) return familySlots[role] !== null
-  return Boolean(ROLE_TO_SLOT[role])
-}

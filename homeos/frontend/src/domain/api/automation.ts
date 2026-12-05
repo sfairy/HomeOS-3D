@@ -79,10 +79,6 @@ export function listAutomationDrafts(sessionKey?: string, config?: AxiosRequestC
   })
 }
 
-export function getAutomationDraft(draftId: string, config?: AxiosRequestConfig) {
-  return apiGet<AutomationDraft>(`/automation/drafts/${draftId}`, config)
-}
-
 export function deleteAutomationDraft(draftId: string, config?: AxiosRequestConfig) {
   return apiDelete<{ success: boolean; status?: string }>(`/automation/drafts/${draftId}`, config)
 }

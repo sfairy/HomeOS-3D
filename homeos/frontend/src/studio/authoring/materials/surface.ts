@@ -107,8 +107,7 @@ const SURFACE_TILE_METERS: Readonly<Record<MaterialSurface, number>> = Object.fr
 })
 
 const TEXTURE_SIZE = 256
-/** 纹理边长（导出给审计 M7：用它换算「一个细节周期占几个纹素」）。 */
-export const SURFACE_DETAIL_TEXTURE_SIZE = TEXTURE_SIZE
+
 /**
  * 一个纹理单元内允许的**最高细节周期数**。
  *
@@ -122,8 +121,7 @@ export const SURFACE_DETAIL_TEXTURE_SIZE = TEXTURE_SIZE
  * 每个单元最多 10 个周期，配合 256px 纹理 = 25 个纹素一个周期。
  */
 const MAX_DETAIL_CYCLES = 10
-/** 一个纹理单元内的最高周期数（导出给审计 M7：`纹素/周期 = 纹理边长 / 本值`）。 */
-export const SURFACE_DETAIL_MAX_CYCLES = MAX_DETAIL_CYCLES
+
 /** 限频并保证整数（整数频率是「纹理可平铺」的前提）。 */
 const detailCycles = (frequency: number) => Math.max(1, Math.min(MAX_DETAIL_CYCLES, Math.round(frequency)))
 
@@ -275,12 +273,6 @@ export function createSurfaceDetailTexture(
   cache.set(painter, texture)
   return texture
 }
-
-/**
- * 兼容旧名：一期别名，实际返回的是**高度图**（给 `bumpMap` 用）。
- * 审计 M3 会同时检查新旧两个名字是否导出，避免外部脚本在同一轮里断掉。
- */
-export const createSurfaceNormalTexture = createSurfaceDetailTexture
 
 const MURAL_ART_STYLES = Object.freeze(['bauhaus', 'colorfield', 'linework', 'blocks', 'ink', 'terrazzo'])
 

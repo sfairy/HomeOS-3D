@@ -749,10 +749,6 @@ function dismissAssetPreview(runtime: StudioAppRuntime): void {
   wirings.get(runtime.appCtx)?.preview.hide()
 }
 
-export function bindAssetHoverPreview(runtime: StudioAppRuntime): void {
-  installOverlapAndPreview(runtime)
-}
-
 export function disposeOverlapAndPreview(runtime: StudioAppRuntime): void {
   const wiring = wirings.get(runtime.appCtx)
   if (!wiring) return

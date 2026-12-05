@@ -30,11 +30,6 @@ export function isWarmSceneStyle(value: unknown): boolean {
   return style === 'warm-wood' || style === 'natural-wood'
 }
 
-/** 自然木语的白天/傍晚档：只认 `warm-dusk`，其余（含缺省）一律白天。 */
-export function normalizeNaturalPhase(value: unknown): 'warm-sunlight' | 'warm-dusk' {
-  return value === 'warm-dusk' ? 'warm-dusk' : 'warm-sunlight'
-}
-
 /** 选择器/面板上显示的风格名。 */
 export function sceneStyleLabel(value: unknown): string {
   const style = normalizeSceneStyle(value)

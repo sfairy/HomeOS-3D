@@ -236,15 +236,6 @@ export function normalizeBaseLightingByTheme(
   return result
 }
 
-/** 取某个主题的光照；该主题还没调过时回落到当前编辑用的那份。 */
-export function baseLightingForTheme(byTheme: unknown, theme: unknown, fallback: unknown) {
-  const normalized = normalizeBaseLightingByTheme(byTheme)
-  const key: LightingTheme = (LIGHTING_THEMES as readonly string[]).includes(String(theme))
-    ? (theme as LightingTheme)
-    : 'default'
-  return normalized[key] ?? fallback
-}
-
 export function normalizeBaseLighting(baseLighting: any) {
   const lightingConfig = baseLighting && typeof baseLighting == 'object' ? baseLighting : {}
   return {

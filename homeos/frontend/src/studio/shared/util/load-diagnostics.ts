@@ -36,9 +36,6 @@ const DIAGNOSTIC_TEXT: Readonly<Record<string, string>> = Object.freeze({
   '3D-T02': '3D 舞台已响应，户型画面仍在准备。',
 })
 
-/** 3D 加载短码的联合类型（便于调用方收敛，而不是到处写裸字符串）。 */
-export type LoadDiagnosticCode = keyof typeof DIAGNOSTIC_TEXT
-
 /** 短码 → 「文案（短码）」；未知码返回空串（调用方各自决定兜底文案）。 */
 export function loadDiagnosticText(code: string | null | undefined): string {
   return code && Object.hasOwn(DIAGNOSTIC_TEXT, code) ? `${DIAGNOSTIC_TEXT[code]}（${code}）` : ''

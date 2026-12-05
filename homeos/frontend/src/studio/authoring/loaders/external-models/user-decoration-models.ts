@@ -108,11 +108,6 @@ function userDecorationModelKey(assetId: string): string {
   return USER_DECORATION_MODEL_PREFIX + assetId
 }
 
-/** 这个键是否指向用户装饰模型。 */
-export function isUserDecorationModelKey(key: unknown): boolean {
-  return typeof key === 'string' && key.startsWith(USER_DECORATION_MODEL_PREFIX)
-}
-
 /**
  * 注册（或刷新）一条用户装饰模型。
  *
@@ -151,11 +146,6 @@ export function userDecorationModelDefinition(key: unknown): UserDecorationModel
   return typeof key === 'string' ? definitionsByKey.get(key) : undefined
 }
 
-/** 释放某个 assetId 的登记（模型被删除时调用，避免继续尝试加载 404 的 URL）。 */
-export function unregisterUserDecorationModel(assetId: string): void {
-  definitionsByKey.delete(userDecorationModelKey(assetId))
-}
-
 /**
  * 让一个物品记录可被渲染：`user-decoration` 物品在这里就地注册并返回模型键。
  *
@@ -185,14 +175,6 @@ export function modelKeyForDecorationItem(item: {
 function positive(value: unknown, fallback: number): number {
   const parsed = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
-}
-
-/** 测试钩子：清空登记表（用例之间不互相污染）。 */
-export function resetUserDecorationModelsForTest(): void {
-  definitionsByKey.clear()
-  nameByAssetId.clear()
-  stageContext.sceneId = ''
-  stageContext.projectId = ''
 }
 
 export function decorationPlacementFields(assetId: string, explicitName?: unknown): Record<string, unknown> {

@@ -234,16 +234,6 @@ export function getActiveSubscribeDomains(): string[] | null {
  */
 let activeScope: { areaIds: string[]; deviceIds: string[] } | null = null
 
-export function setActiveSubscriptionScope(scope: { areaIds?: string[]; deviceIds?: string[] } | null): void {
-  if (!scope) {
-    activeScope = null
-    return
-  }
-  const areaIds = (scope.areaIds || []).map((item) => String(item).trim()).filter(Boolean)
-  const deviceIds = (scope.deviceIds || []).map((item) => String(item).trim()).filter(Boolean)
-  activeScope = areaIds.length || deviceIds.length ? { areaIds, deviceIds } : null
-}
-
 export function getActiveSubscriptionScope(): { areaIds: string[]; deviceIds: string[] } | null {
   return activeScope
 }

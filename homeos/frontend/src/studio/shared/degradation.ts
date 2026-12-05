@@ -122,16 +122,6 @@ export function reportDegradationRecovered(descriptor: DegradationDescriptor): n
   return recoveredCount
 }
 
-/** 当前是否处于降级态（供面板 / 诊断读取）。 */
-export function isDegraded(code: string): boolean {
-  return stateFor(code).fallbackCount > 0
-}
-
-/** 测试用：清空全部状态。 */
-export function resetDegradationState(): void {
-  degradationStates.clear()
-}
-
 /** 几何合批降级：失败时保留原模型绘制。 */
 export const BATCH_FALLBACK: DegradationDescriptor = {
   code: 'STUDIO_BATCH_FALLBACK',

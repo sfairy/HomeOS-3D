@@ -290,12 +290,6 @@ interface HandleStateOptions extends SnapSensingOptions {
   onStatus: (text: string) => void
 }
 
-/** 归一化到 0–360 并对齐到 `step`。 */
-export function snapDegrees(degrees: number, step: number): number {
-  const normalized = ((degrees % 360) + 360) % 360
-  return step > 0 ? (Math.round(normalized / step) * step) % 360 : normalized
-}
-
 type HandleDrag =
   | { kind: 'rotate'; spec: GizmoHandleSpec; lastAngle: number; accumulated: number; startDegrees: number }
   | { kind: 'move'; spec: GizmoHandleSpec; startT: number; startPose: { x: number; y: number; elevation: number } }

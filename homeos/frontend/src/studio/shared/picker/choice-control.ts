@@ -45,20 +45,6 @@ function enhanceChoiceControls(host: Element | null | undefined): EnhanceResult 
   return enhancer
 }
 
-/** 兼容上游调用形状：容器里出现新 `<select>` 时重扫。 */
-export function syncChoiceControls(host: Element | null | undefined): void {
-  enhancedHosts.get(host as Element)?.sync()
-}
-
-/** 容器卸载时拆掉富下拉，把原生 `<select>` 放回原位。 */
-export function disposeChoiceControls(host: Element | null | undefined): void {
-  if (!host) return
-  const enhancer = enhancedHosts.get(host)
-  if (!enhancer) return
-  enhancedHosts.delete(host)
-  enhancer.dispose()
-}
-
 type ChoiceElement = HTMLElement & {
   select: HTMLSelectElement | null
   syncOptions: () => void

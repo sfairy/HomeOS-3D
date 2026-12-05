@@ -620,11 +620,6 @@ function unclassified(input: CameraDiagnosticInput): CameraDiagnostic {
   }
 }
 
-/** 展示用的单行文案：`原因（编码）` 这种组合在面板里只该占一行。 */
-export function cameraDiagnosticText(diagnostic: CameraDiagnostic): string {
-  return diagnostic.reason
-}
-
 /**
  * 摄像头「跟上直播」的手势式纠偏（修复：Go2 摄像头重新打开或断流恢复时连续跳帧追赶）。
  *

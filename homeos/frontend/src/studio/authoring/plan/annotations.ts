@@ -1,12 +1,9 @@
 import {
   closestReachPoint,
   convexHull,
-  crossProduct,
   itemPlanCorners,
-  normalizeVector,
   rayPolygonDistance,
   subtract,
-  vectorLength,
   type PlanRectLike,
   type Point,
 } from './placement-math'
@@ -63,8 +60,6 @@ export function createContactShadowPoseResolver() {
 
 /** 本体的四条局部方向（`key` 与中文名）。 */
 type RulerSideKey = 'width-' | 'width+' | 'depth-' | 'depth+'
-
-export const RULER_SIDE_KEYS: readonly RulerSideKey[] = ['width-', 'width+', 'depth-', 'depth+']
 
 /** 方向 → 中文（面板与标尺标签共用）。 */
 const RULER_SIDE_LABELS: Record<RulerSideKey, string> = {
@@ -313,24 +308,6 @@ export function positionForGap(
   }
 }
 
-/** 方向单位向量（供吸附 / 测试复用）。 */
-export function rulerDirectionUnit(gap: Pick<DistanceGap, 'direction'>): Point {
-  return normalizeVector(gap.direction)
-}
-
-/** 方向向量的叉积（诊断用：判断两条标尺是否互相垂直）。 */
-export function rulerDirectionsPerpendicular(
-  first: Pick<DistanceGap, 'direction'>,
-  second: Pick<DistanceGap, 'direction'>,
-): boolean {
-  return Math.abs(crossProduct(first.direction, second.direction)) > 0.999
-}
-
-/** 线段长度（诊断 / 测试用）。 */
-export function gapLengthPixels(gap: Pick<DistanceGap, 'start' | 'end'>): number {
-  return vectorLength(subtract(gap.end, gap.start))
-}
-
 /**
  * 屏幕坐标的视图旋转：`planToScreen` 之后再做一次**绕视口中心**的 `+rotation`。
  *
@@ -393,15 +370,6 @@ const turnOneQuarter = (x: number, y: number): [number, number] => [-y, x]
 const turnHalf = (x: number, y: number): [number, number] => [-x, -y]
 /** 绕中心 +270°（等价 -90°）。 */
 const turnThreeQuarters = (x: number, y: number): [number, number] => [y, -x]
-
-/** 单点的便捷包装（测试 / 一次性换算用；批量请用 `createViewRotation`）。 */
-export function rotateScreenForView(
-  point: Point,
-  rotationDegrees: number,
-  viewport: { width: number; height: number },
-): Point {
-  return createViewRotation(rotationDegrees, viewport)(point)
-}
 
 /* ---------------------------------------------------------------- 标签排版 */
 
@@ -638,27 +606,6 @@ export function drawItemHandles(deps: HandleDrawingDeps): void {
 }
 
 /**
- * 绘制页与 3D 交互控件**共用**的柔光范围存储（`studio-light-ranges.js`）。
- *
- * 背景：之前，柔光范围只存在 3D 控件的 `properties.lightRegionOverrides` 里，
- * 户型绘制页的「轻量柔光」预览看不到它；把它上提成**按场景（sceneId）共享**的
- * 一份数据，绘制页写入、控件读取并同步，反之亦然。
- *
- * 存储位置（studio 草稿 / 文档）：
- * - `lightRegionOverrides[sceneId][regionKey] = descriptor`
- * - `lightRangeArchive[sceneId] = [{ floorId, itemId, previous, at }, …]`
- *
- * `regionKey` 由运行时范围编辑器生成（不透明字符串），本模块只做**净化**与**按场景解析**，
- * 不解析键的内部结构 —— 这样编辑器换键格式不会波及存储层。
- *
- * 注意：`theme` 之外的场景风格（如自然木语）没有柔光支持，由 `FLOOR`/光照层判断，
- * 本模块不参与。
- */
-
-/** 绘制页自身的柔光范围所用的保留 scene id。与 `STUDIO_RANGE_SCENE_ID` 同义。 */
-const STUDIO_RANGE_SCENE_ID = '__studio-floorplan__'
-
-/**
  * 柔光范围的合约类型真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。
  * 这里再导出，既有 `from './annotations'` 的相对引用无需改动。
  */
@@ -824,92 +771,6 @@ export function normalizeLightRangeArchive(raw: unknown): LightRangeArchiveStore
     store[sceneId] = entries
   }
   return store
-}
-
-/**
- * 解析某个场景实际生效的柔光范围。
- *
- * 优先级：`sceneId` → `STUDIO_RANGE_SCENE_ID`（绘制页写入的公共范围）。
- * 内置模板没有自己的场景记录，始终走兜底（与 「内置模板沿用控件自己的范围」一致）。
- */
-function resolveLightRanges(
-  store: LightRegionOverrideStore | undefined,
-  sceneId: string | null | undefined,
-  { allowDefault = true }: { allowDefault?: boolean } = {},
-): LightRegionOverrides {
-  if (!store) return {}
-  const explicit = sceneId ? store[sceneId] : undefined
-  if (explicit && Object.keys(explicit).length) return explicit
-  if (!allowDefault) return explicit || {}
-  return store[STUDIO_RANGE_SCENE_ID] || explicit || {}
-}
-
-/** 写入某场景的范围（返回新表，不改入参 —— 便于 React/Vue 侧比较引用）。 */
-export function withLightRanges(
-  store: LightRegionOverrideStore | undefined,
-  sceneId: string,
-  overrides: LightRegionOverrides,
-): LightRegionOverrideStore {
-  const next: LightRegionOverrideStore = { ...(store || {}) }
-  const normalized = normalizeLightRegionOverridesForScene(overrides)
-  if (Object.keys(normalized).length) next[sceneId] = normalized
-  else delete next[sceneId]
-  return next
-}
-
-/** 附一条撤销记录（返回新表）。 */
-export function withArchivedLightRange(
-  store: LightRangeArchiveStore | undefined,
-  sceneId: string,
-  entry: Omit<LightRangeArchiveEntry, 'at'> & { at?: number },
-): LightRangeArchiveStore {
-  const next: LightRangeArchiveStore = { ...(store || {}) }
-  const entries = [...(next[sceneId] || [])]
-  entries.push({
-    floorId: entry.floorId,
-    itemId: entry.itemId,
-    previous: entry.previous === null ? null : normalizeLightRegionDescriptor(entry.previous),
-    at: entry.at ?? Date.now(),
-  })
-  next[sceneId] = entries.slice(-MAX_ARCHIVE_ENTRIES)
-  return next
-}
-
-/** 取出并移除最后一条撤销记录；返回 `{ store, entry }`（`entry` 为 null 表示无可撤销）。 */
-export function popArchivedLightRange(
-  store: LightRangeArchiveStore | undefined,
-  sceneId: string,
-): { store: LightRangeArchiveStore; entry: LightRangeArchiveEntry | null } {
-  const next: LightRangeArchiveStore = { ...(store || {}) }
-  const entries = [...(next[sceneId] || [])]
-  const entry = entries.pop() ?? null
-  if (entries.length) next[sceneId] = entries
-  else delete next[sceneId]
-  return { store: next, entry }
-}
-
-/** 只比较柔光相关字段是否变化（保存前跳过无变化写入）。 */
-function sameLightRegionOverrides(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left ?? {}) === JSON.stringify(right ?? {})
-}
-
-/**
- * 柔光范围通道（`studioLightRangeChannel`）。
- *
- * 上游用「通道」把「场景级共享范围」与「控件级覆盖」分开取；本项目
- * `resolveLightRanges` 已经把两者合成一份结果，这里只导出上游名字作为
- * 语义别名，避免调用方以为有两套数据源。
- */
-export const studioLightRangeChannel = resolveLightRanges
-
-/**
- * 保存后「只改了柔光范围」的判定（`savedLightRangesOnlyChanged`）。
- *
- * 用途：保存成功后决定要不要重建整层灯光。只为柔光范围而重建全场景是最常见
- * 的性能浪费（一次保存几百毫秒）。
- */
-export function savedLightRangesOnlyChanged(previous: unknown, next: unknown): boolean {
-  return sameLightRegionOverrides(previous, next)
 }
 
 /** 框料向洞口内收一圈，避免和墙面共面闪烁。 */

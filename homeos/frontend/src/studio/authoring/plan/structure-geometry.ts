@@ -44,21 +44,6 @@ export function beamFromEndpoints(start: BeamEndpoint, end: BeamEndpoint, pixels
   }
 }
 
-/** 中点 + 长度 + 朝向 → 两个端点（画 2D 图元与命中用）。 */
-function beamEndpoints(
-  beam: { x: number; y: number; width: number; rotation?: number },
-  pixelsPerMeter: number,
-): [BeamEndpoint, BeamEndpoint] {
-  const half = (Math.max(0, Number(beam.width) || 0) * Math.max(1e-6, pixelsPerMeter)) / 2
-  const radians = ((Number(beam.rotation) || 0) * Math.PI) / 180
-  const deltaX = Math.cos(radians) * half
-  const deltaY = Math.sin(radians) * half
-  return [
-    { x: beam.x - deltaX, y: beam.y - deltaY },
-    { x: beam.x + deltaX, y: beam.y + deltaY },
-  ]
-}
-
 interface PillarLike {
   x: number
   y: number
@@ -109,25 +94,6 @@ export function snapBeamPointToPillars(
     }
   }
   return best ?? point
-}
-
-/** 梁的平面命中：点到梁轴线距离 ≤ 半梁厚（像素）。 */
-export function beamHitTest(
-  point: BeamEndpoint,
-  beam: { x: number; y: number; width: number; depth: number; rotation?: number },
-  pixelsPerMeter: number,
-): boolean {
-  const [start, end] = beamEndpoints(beam, pixelsPerMeter)
-  const axisX = end.x - start.x
-  const axisY = end.y - start.y
-  const lengthSquared = axisX * axisX + axisY * axisY
-  if (lengthSquared <= 1e-9) return false
-  // 投影参数夹到 [0,1]：命中区是「梁轴线段 + 半梁厚」的胶囊。
-  const t = Math.min(1, Math.max(0, ((point.x - start.x) * axisX + (point.y - start.y) * axisY) / lengthSquared))
-  const closestX = start.x + axisX * t
-  const closestY = start.y + axisY * t
-  const halfThickness = (Math.max(0.02, Number(beam.depth) || 0) * pixelsPerMeter) / 2
-  return Math.hypot(point.x - closestX, point.y - closestY) <= Math.max(halfThickness, 2)
 }
 
 // ---------------------------------------------------------------------------

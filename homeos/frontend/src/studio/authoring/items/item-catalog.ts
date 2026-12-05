@@ -2100,13 +2100,6 @@ export const itemTypeCatalog = {
   ...COLLECTION_ITEM_CATALOG,
 }
 
-export const itemTypeCatalogParts = {
-  furniture: furnitureCatalog,
-  kitchenBath: kitchenBathCatalog,
-  decorLight: decorLightCatalog,
-  garden: gardenCatalog,
-}
-
 /** 类型集合 / 常量（与 `itemTypeCatalog` 同源；拆分前它们是同一条 const 声明的多个 declarator）。 */
 export const squareEdgeItemTypeSet = new Set([
   'mural',

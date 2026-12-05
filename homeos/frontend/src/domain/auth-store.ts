@@ -19,7 +19,6 @@ import {
   register as apiRegister,
   resetPassword as apiResetPassword,
   sendVerificationCode as apiSendVerificationCode,
-  clearMediaTicketCache,
 } from '@/domain/api/auth'
 import type {
   PasswordChangePayload,
@@ -160,8 +159,6 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(null)
     isAuthenticated.value = false
     stopSessionRefresh()
-    // 短票据与旧会话绑定：不清掉会把上一个账号的媒体访问权带给下一个登录者。
-    clearMediaTicketCache()
     // 功能码明细随会话失效：留着会让下一个登录者的导航按上一个账号的授权渲染。
     setLicenseFeatureAccess(null)
     // 派生索引 worker 持有上一账号的实体快照：**必须**在这里终止，

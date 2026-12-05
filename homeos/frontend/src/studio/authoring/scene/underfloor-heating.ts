@@ -29,9 +29,6 @@ const UNDERFLOOR_HEATING_SPACING = 0.2
 /** 离墙边距（米）。 */
 const UNDERFLOOR_HEATING_MARGIN = 0.15
 
-/** 管半径（米，仅用于渲染，路径生成不依赖它）。 */
-export const UNDERFLOOR_HEATING_RADIUS = 0.008
-
 /** 单个分区允许的最大折线数（防病态输入卡死渲染）。 */
 const UNDERFLOOR_HEATING_MAX_LINES = 200
 
@@ -149,20 +146,6 @@ function buildUnderfloorHeatingPaths(
 }
 
 /**
- * 是否应该显示盘管。
- *
- * 公告写的是「壁挂炉**制热时**可显示」：所以需要 (a) 有壁挂炉、(b) 它在制热、
- * (c) 当前层有分区。三者缺一都不显示 —— 常驻显示会让画面变成一团管子。
- */
-export function shouldShowUnderfloorHeating(options: {
-  hasBoiler: boolean
-  boilerHeating: boolean
-  regionCount: number
-}): boolean {
-  return options.hasBoiler && options.boilerHeating && options.regionCount > 0
-}
-
-/**
  * 盘管的一条折线（世界坐标，米）。
  *
  * 与 `resolveHeatingPolylines` / `shouldRenderHeating` 一起从 `plan/floor-finish.ts`
@@ -197,24 +180,4 @@ export function resolveHeatingPolylines(
  */
 export function shouldRenderHeating(floorRecord: FloorRenderRecord | null | undefined, polylineCount: number): boolean {
   return floorRecord?.underfloorHeating === true && polylineCount > 0
-}
-
-/**
- * 地暖盘管的完整构造（`createUnderfloorHeating`）。
- *
- * 本项目把「算路径」与「建 three 对象」拆开：这里只返回路径集合与是否显示，
- * `LineSegments` 的构造在 `scene-build/floor-region-visuals.ts`。分离后
- * 「盘管越出墙外」这类错可以在 node 里直接断言。
- */
-export function createUnderfloorHeating(options: {
-  regions: ReadonlyArray<{ outline: ReadonlyArray<FloorPoint> }>
-  spacing?: number
-  margin?: number
-}): { visible: boolean; paths: UnderfloorSegment[] } {
-  const paths = buildUnderfloorHeatingPaths(
-    options.regions.map((region) => ({ outline: [...region.outline] })),
-    options.spacing,
-    options.margin,
-  )
-  return { visible: paths.length > 0, paths }
 }

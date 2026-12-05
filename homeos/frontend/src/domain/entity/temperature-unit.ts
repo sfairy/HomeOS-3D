@@ -32,17 +32,3 @@ export function resolveTemperatureUnit(attributes: unknown): string {
   if (measuredUnit) return measuredUnit
   return DEFAULT_TEMPERATURE_UNIT
 }
-
-/**
- * 数值 + 单位（无值时返回 `--`）。
- *
- * @param value 数值或数值字符串；``null`` / ``undefined`` / 非有限数视为无值
- * @param unit 单位文本（应来自 :func:`resolveTemperatureUnit`）
- * @returns 例如 `23.5 °C` 或 `--`
- */
-export function formatTemperature(value: unknown, unit: string): string {
-  if (value === null || value === undefined || value === '') return '--'
-  const numeric = Number(value)
-  if (!Number.isFinite(numeric)) return '--'
-  return `${numeric}${unit}`
-}

@@ -185,17 +185,6 @@ export function deleteDeviceProfileDefault(areaId: string, kind: string, config?
   })
 }
 
-export function openTvApp(entityId: string, app: string, config?: AxiosRequestConfig) {
-  return apiPost<{
-    success: boolean
-    accepted?: boolean
-    phase?: string
-    reason?: string
-    message?: string
-    candidates?: string[]
-  }>('/device-profiles/tv/open', { entityId, app }, config)
-}
-
 /** 设备倒计时 API（服务端是唯一真源）。 */
 
 interface DeviceTimerItem {

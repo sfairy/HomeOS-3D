@@ -439,8 +439,6 @@ export function createWeatherAtmosphereController({
   }
 }
 
-export type WeatherAtmosphereController = ReturnType<typeof createWeatherAtmosphereController>
-
 /**
  * 舞台侧天气消息入口：把宿主发来的 `weather-atmosphere` / `weather-flash` 交给天气大气控制器。
  *

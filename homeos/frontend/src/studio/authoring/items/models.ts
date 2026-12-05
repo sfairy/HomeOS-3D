@@ -28,9 +28,6 @@ const AIRER_PLATE_HOLE_SPACING = 0.085
 /** 孔径半径（米）。 */
 const AIRER_PLATE_HOLE_RADIUS = 0.0075
 
-/** 孔数：-10 … 10 共 21 个，奇数保证正中一个孔且左右对称。 */
-export const AIRER_PLATE_HOLE_COUNT = 21
-
 /** 21 个孔的 X 偏移，从 -0.85 到 0.85。 */
 function singleAirerPlateHoleOffsets(): number[] {
   const offsets: number[] = []

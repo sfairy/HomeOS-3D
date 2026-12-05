@@ -53,25 +53,6 @@ export function itemPreviewScope(item: SceneItemLike | null | undefined, options
   return options.lightTypes.has(String(item.type)) ? 'lights' : 'items'
 }
 
-export function entriesPreviewScope(
-  entries: ReadonlyArray<SceneEntryLike>,
-  items: ReadonlyArray<SceneItemLike>,
-  options: PreviewScopeOptions,
-): PreviewScope {
-  if (entries.length && entries.every((entry) => ARCHITECTURE_ENTRY_KINDS.includes(String(entry.kind))))
-    return 'architecture'
-  if (!entries.length || entries.some((entry) => entry.kind !== 'item')) return 'all'
-  const entryIdSet = new Set(entries.map((entry) => entry.id)),
-    matchedItems = items.filter((item) => entryIdSet.has(item.id))
-  if (!matchedItems.length) return 'all'
-  if (matchedItems.some((item) => WHOLE_SCENE_ITEM_TYPES.includes(String(item.type)))) return 'all'
-  // 庭院图元：只要混进任何一个非庭院物件，就不能按「庭院」这一档收窄。
-  if (matchedItems.some((item) => options.isCourtyardItem(item)))
-    return matchedItems.some((item) => options.lightTypes.has(String(item.type))) ? 'all' : options.courtyardScope()
-  const lightItemCount = matchedItems.filter((item) => options.lightTypes.has(String(item.type))).length
-  return lightItemCount === matchedItems.length ? 'lights' : lightItemCount === 0 ? 'items' : 'all'
-}
-
 interface SelectionScopeOptions extends Pick<PreviewScopeOptions, 'lightTypes'> {
   /** 庭院图元的判定与作用域；不传时按普通物品处理。 */
   isCourtyardItem?: (item: SceneItemLike) => boolean

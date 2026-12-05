@@ -190,8 +190,3 @@ export function weatherAtmosphereProfile(effectKey: unknown): WeatherAtmosphereP
   const profile = (WEATHER_ATMOSPHERE_PROFILES as Record<string, WeatherAtmosphereProfile | undefined>)[effectKey]
   return profile || NEUTRAL_WEATHER_ATMOSPHERE
 }
-
-/** 该天气是否会出现雷电（舞台据此决定要不要为闪光留出渲染预算）。 */
-export function weatherAtmosphereHasLightning(effectKey: unknown): boolean {
-  return effectKey === 'lightning-rainy'
-}

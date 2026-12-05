@@ -81,6 +81,3 @@ export const NATURAL_WOOD_STYLE = Object.freeze({
   exposure: 1.0,
   accentIntensity: 3.4,
 } as const)
-
-/** 主题背景的默认叶影版本（改它即让背景缓存失效）。 */
-export const NATURAL_WOOD_BACKDROP_REVISION = 'natural-leaf-responsive-v6'

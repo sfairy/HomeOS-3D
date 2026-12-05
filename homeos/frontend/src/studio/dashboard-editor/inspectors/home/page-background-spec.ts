@@ -15,7 +15,6 @@
 
 import {
   PAGE_BACKGROUND_LABEL_LIMIT,
-  PAGE_BACKGROUND_PRESETS,
   normalizePageBackground,
   normalizePageBackgroundOpacity,
   type PageBackground,
@@ -23,96 +22,13 @@ import {
 } from '@/studio/shared/page-background'
 
 import { clampNumberWithFallback } from '@/kernel/math'
-/** 检查器里的一行输入描述（宿主据此渲染 input / select / 分段按钮）。 */
-type PageBackgroundField = {
-  key: string
-  label: string
-  kind: 'text' | 'number' | 'percent' | 'select' | 'segmented'
-  /** 数值输入的范围与步长（`kind` 为 number/percent 时有效）。 */
-  min?: number
-  max?: number
-  step?: number
-  /** 当前配置下这一行是否应显示。 */
-  visible: (background: PageBackground) => boolean
-}
 
 /** 位置四格的分组名（检查器按「布局与位置」分区显示）。 */
 const PAGE_BACKGROUND_POSITION_FIELDS = ['x', 'y', 'width', 'height'] as const
 export type PageBackgroundPositionAxis = (typeof PAGE_BACKGROUND_POSITION_FIELDS)[number]
 
-/** 位置字段的中文标签。x/y 是**中心点**百分比，width/height 是尺寸百分比。 */
-export const PAGE_BACKGROUND_POSITION_LABELS: Record<PageBackgroundPositionAxis, string> = {
-  x: '左侧（%）',
-  y: '顶部（%）',
-  width: '宽度（%）',
-  height: '高度（%）',
-}
-
 /** 画布尺寸（缺省与渲染器一致：2778×1940）。 */
 type PageBackgroundCanvas = { width?: number; height?: number }
-
-/** 预设下拉的选项（value → 中文名）。 */
-export function pageBackgroundPresetOptions(): Array<{ value: string; label: string }> {
-  return PAGE_BACKGROUND_PRESETS.map(([value, label]) => ({ value, label }))
-}
-
-/** 检查器字段表。顺序即界面顺序。 */
-const PAGE_BACKGROUND_FIELDS: readonly PageBackgroundField[] = Object.freeze([
-  {
-    key: 'label',
-    label: '备注',
-    kind: 'text',
-    visible: () => true,
-  },
-  {
-    key: 'backgroundSource',
-    label: '背景来源',
-    kind: 'segmented',
-    visible: () => true,
-  },
-  {
-    key: 'preset',
-    label: '背景主题',
-    kind: 'select',
-    // 选了「图片」时预设没有意义：显示出来只会让人以为两处都生效。
-    visible: (background) => background.backgroundSource === 'preset',
-  },
-  {
-    key: 'assetId',
-    label: '选择背景图片',
-    kind: 'text',
-    visible: (background) => background.backgroundSource === 'image',
-  },
-  {
-    key: 'opacity',
-    label: '透明度（%）',
-    kind: 'percent',
-    min: 0,
-    max: 100,
-    step: 1,
-    visible: () => true,
-  },
-  {
-    key: 'layoutMode',
-    label: '背景布局',
-    kind: 'segmented',
-    visible: () => true,
-  },
-  {
-    key: 'position',
-    label: '布局与位置',
-    kind: 'number',
-    // 铺满模式下位置由布局决定，四个输入框应当整组隐藏（而不是禁用）。
-    visible: (background) => background.layoutMode === 'free',
-  },
-])
-
-/** 某个字段在当前配置下是否可见。未知字段一律可见（避免新增字段默认被藏起来）。 */
-export function pageBackgroundFieldVisible(key: string, background: unknown): boolean {
-  const field = PAGE_BACKGROUND_FIELDS.find((candidate) => candidate.key === key)
-  if (!field) return true
-  return field.visible(normalizePageBackground(background))
-}
 
 /** 一次编辑：字段名 + 新值。 */
 type PageBackgroundEdit = {
@@ -205,13 +121,6 @@ export function applyPageBackgroundEdit(background: unknown, edit: PageBackgroun
   const current = normalizePageBackground(background)
   const editor = SIMPLE_EDITORS[edit.key]
   return editor ? normalizePageBackground(editor(current, edit.value)) : current
-}
-
-export function applyPageBackgroundEdits(background: unknown, edits: readonly PageBackgroundEdit[]): PageBackground {
-  return edits.reduce<PageBackground>(
-    (accumulated, edit) => applyPageBackgroundEdit(accumulated, edit),
-    normalizePageBackground(background),
-  )
 }
 
 function round1(value: number): number {

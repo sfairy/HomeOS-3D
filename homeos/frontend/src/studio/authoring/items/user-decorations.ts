@@ -32,16 +32,6 @@ import {
 export type { DecorationLibraryState, DecorationModel, DecorationUploadLimits }
 export { DECORATION_MODELS_PATH }
 
-/** 全零的 `uploadLimits`（服务端未声明时使用）。 */
-export const EMPTY_UPLOAD_LIMITS: DecorationUploadLimits = Object.freeze({
-  triangles: 0,
-  meshParts: 0,
-  nodes: 0,
-  images: 0,
-  imageSide: 0,
-  imagePixels: 0,
-})
-
 /**
  * 模型 id 形状（32 位小写 hex），与后端同一正则。
  *
@@ -144,17 +134,6 @@ export function normalizeDecorationLibrary(raw: unknown): DecorationLibraryState
   }
 }
 
-/** 模型下载地址（编辑器预览）。 */
-export function decorationModelUrl(assetId: string): string {
-  return `${DECORATION_MODELS_PATH}/${assetId}`
-}
-
-/** 按场景引用下发的地址（3D 舞台用；要求该模型被该场景引用）。 */
-export function decorationSceneModelUrl(sceneId: string, assetId: string, projectId = ''): string {
-  const query = projectId ? `?projectId=${encodeURIComponent(projectId)}` : ''
-  return `/api/v1/modules/interaction3d/scenes/${encodeURIComponent(sceneId)}/models/${assetId}${query}`
-}
-
 /** 一次上传的校验结果。`null` 表示可以上传。 */
 export function decorationUploadIssue(
   file:
@@ -195,35 +174,6 @@ export function decorationErrorMessage(error: unknown, fallback = '操作失败�
   if (typeof detail === 'string' && detail.trim()) return detail.trim()
   if (error instanceof Error && error.message.trim()) return error.message.trim()
   return fallback
-}
-
-/** 从错误里取 `apiErrorCode`（前端按码分派，不靠文案）。 */
-export function decorationErrorCode(error: unknown): string | null {
-  const code = (error as { response?: { data?: { apiErrorCode?: unknown } } })?.response?.data?.apiErrorCode
-  return typeof code === 'string' && code ? code : null
-}
-
-/**
- * 把库里的一件模型变成「可摆放的物品记录」。
- *
- * 尺寸给一个保守的默认占位（0.4m 立方）：真实包围盒要等 GLB 加载后由渲染层写回，
- * 但摆放的一瞬间就需要一个尺寸，否则物体会以 0 尺寸出现在场景里（看不见）。
- */
-export function decorationToItem(model: DecorationModel, id: string): Record<string, unknown> {
-  return {
-    id,
-    type: 'user-decoration',
-    assetId: model.assetId,
-    name: model.name,
-    modelScale: 1,
-    width: 0.4,
-    depth: 0.4,
-    height: 0.4,
-    elevation: 0,
-    x: 0,
-    y: 0,
-    rotation: 0,
-  }
 }
 
 /** 装饰库的用户文案（`studio-user-decorations.js`）；与 `ui/decoration-library.ts` 共用同一份。 */

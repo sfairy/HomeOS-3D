@@ -1,5 +1,5 @@
 import type { AxiosResponse } from 'axios'
-import { apiPost, apiPut, apiDelete, apiGet } from '../../kernel/http/index'
+import { apiPost, apiDelete, apiGet } from '../../kernel/http/index'
 
 /**
  * 3D 户型相关的增量接口：**柔光范围局部保存** 与 **配置只读诊断**。
@@ -105,66 +105,6 @@ export type DecorationLibraryState = {
  * 「请求的资源不存在」而接口本身是好的。
  */
 export const DECORATION_MODELS_PATH = '/studio3d/models'
-
-/** 柔光范围局部保存的请求体。 */
-type StudioLightRangesUpdate = {
-  /** 当前草稿 revision（不匹配 → 409）。 */
-  revision: number
-  /** 要更新的场景（`changes` 为 `null` 表示清空该场景）。 */
-  sceneId: string
-  changes: Record<string, unknown> | null
-  /** 可选的撤销记录追加（与 changes 一起提交，省一次往返）。 */
-  archive?: unknown[]
-}
-
-/** 柔光范围局部保存的响应。 */
-type StudioLightRangesResult = {
-  revision: number
-  lightRegionOverrides: LightRegionOverrideStore
-  lightRangeArchive: LightRangeArchiveStore
-}
-
-/**
- * 只保存柔光范围（不重传整份户型）。
- *
- * 返回 `AxiosResponse` 而不是解包后的 body：与其它服务（`device-profiles` 等）保持同一口径，
- * 调用方按需取 `.data` —— 有些地方要在拦截器里读响应头。
- */
-export function saveLightRanges(payload: StudioLightRangesUpdate): Promise<AxiosResponse<StudioLightRangesResult>> {
-  return apiPut<StudioLightRangesResult>('/studio3d/light-ranges', payload)
-}
-
-/** 一条配置诊断结论（`scope` 是分区名，`reason` 可直接展示）。 */
-type ConfigDiagnosticFinding = {
-  scope: string
-  reason: string
-}
-
-/** 配置诊断结果。 */
-type ConfigDiagnosticResult = {
-  valid: boolean
-  findings: ConfigDiagnosticFinding[]
-}
-
-/**
- * 只读检查一份 3D 控件配置。
- *
- * 调用方拿到的永远是 200（除非未授权）：`valid: false` 时把 `findings` 逐条列给用户，
- * 而不是抛错 —— 这正是「检查失效配置」与「保存失败」的区别。
- */
-export function diagnoseInteractionConfig(
-  properties: Record<string, unknown>,
-): Promise<AxiosResponse<ConfigDiagnosticResult>> {
-  return apiPost<ConfigDiagnosticResult>('/api/v1/modules/interaction3d/config-diagnostics', { properties })
-}
-
-export async function convertExportImageToWebp(png: Blob): Promise<Blob> {
-  const response = await apiPost<Blob>('/studio3d/exports/webp-fallback', png, {
-    responseType: 'blob',
-    headers: { 'content-type': png.type || 'image/png' },
-  })
-  return response.data
-}
 
 /**
  * 装饰模型库（「自定义」）的接口客户端。

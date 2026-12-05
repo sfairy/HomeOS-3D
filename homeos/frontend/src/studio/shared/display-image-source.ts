@@ -202,30 +202,3 @@ export function drawCoveredScreenImage(
 ): void {
   drawScreenImage(context, image, width, height, 'cover')
 }
-
-/**
- * 屏幕图加载器工厂（`createScreenImageLoader`）。
- *
- * 电视屏与电脑屏各自写了「new Image + 退避重试 + 离屏暂停」，两份策略细节不同
- * （电视固定 2 次退避、电脑屏指数退避且离线暂停）。这里只统一**可统一的部分**：
- * 生成带 `displaySize` 的源、按画布尺寸绘制、取消加载。重试策略仍由各自宿主决定 ——
- * 强行合并会把两套策略压成最大公倍数，反而退化。
- */
-export function createScreenImageLoader(options: { createImage?: () => HTMLImageElement } = {}) {
-  const createImage = options.createImage ?? (() => new Image())
-  return {
-    /** 取源（带 displaySize / displayStill），调用方决定何时赋给 img.src。 */
-    source(url: string, canvasWidth: number, canvasHeight: number, fit: 'cover' | 'contain' = 'contain') {
-      return screenUploadSource(url, canvasWidth, canvasHeight, { fit, still: true })
-    },
-    /** 加载一帧：成功给 image，失败给 error；`signal` 中止时不回调。 */
-    load(url: string, canvasWidth: number, canvasHeight: number, fit: 'cover' | 'contain' = 'contain') {
-      return new Promise<HTMLImageElement>((resolve, reject) => {
-        const image = createImage()
-        image.onload = () => resolve(image)
-        image.onerror = () => reject(new Error('screen image load failed'))
-        image.src = screenUploadSource(url, canvasWidth, canvasHeight, { fit, still: true })
-      })
-    },
-  }
-}

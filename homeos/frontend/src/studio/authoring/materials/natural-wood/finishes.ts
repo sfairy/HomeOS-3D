@@ -51,9 +51,6 @@ export const NATURAL_CABINET_TYPES = new Set([
   'vanity',
 ])
 
-/** 原生设备类型（`NATURAL_NATIVE_MODEL_TYPES`）：这些模型的材质在建模期就固定。 */
-export const NATURAL_NATIVE_MODEL_TYPES = new Set(['airer', 'fan', 'speaker', 'camera', 'presence'])
-
 /**
  * 柜类饰面：柜体/门板用同色不同名，台面走石材，把手走金属。
  *
@@ -99,52 +96,6 @@ export const NATURAL_HOME_FINISHES: Readonly<Record<string, NaturalWoodSurface>>
   soil: { kind: 'soil', color: palette.bronze, roughness: 0.98 },
 })
 
-/**
- * 原生设备饰面（`natural-wood-native-materials.js` 的 `l` 表）。
- *
- * 设备的外壳一律米白（`ivory`），只有少量部件用木色或织物：
- * 晾衣架的杆是拉丝钢、风扇的叶片是鼠尾草绿织物、音响的网布是亚麻。
- */
-const NATURAL_NATIVE_FINISHES: Readonly<Record<string, Readonly<Record<string, NaturalWoodSurface>>>> = Object.freeze({
-  airer: {
-    body: { kind: 'ceramic', color: palette.cream, roughness: 0.42 },
-    soft: { kind: 'metal', color: palette.metal },
-    dark: { kind: 'metal', color: palette.bronze },
-    trim: { kind: 'metal', color: palette.metal },
-    metal: { kind: 'metal', color: palette.metal },
-    cable: { kind: 'metal', color: palette.bronze },
-  },
-  fan: {
-    body: { kind: 'ceramic', color: palette.cream, roughness: 0.42 },
-    soft: { kind: 'linen', color: palette.leaf },
-    dark: { kind: 'metal', color: palette.bronze },
-    accent: { kind: 'metal', color: palette.metal },
-    stem: { kind: 'metal', color: palette.metal },
-    base: { kind: 'ceramic', color: palette.cream },
-    blade: { kind: 'linen', color: palette.leaf, roughness: 0.88 },
-  },
-  speaker: {
-    fabric: { kind: 'linen', color: palette.linen, roughness: 0.92 },
-    trim: { kind: 'wood', color: palette.walnut },
-    top: { kind: 'ceramic', color: palette.cream },
-    seam: { kind: 'metal', color: palette.bronze },
-    icons: { kind: 'metal', color: palette.metal },
-  },
-  camera: {
-    shell: { kind: 'ceramic', color: palette.cream, roughness: 0.38 },
-    trim: { kind: 'metal', color: palette.metal },
-    dark: { kind: 'metal', color: palette.bronze },
-    lens: { kind: 'glass', color: palette.glass, opacity: 0.35 },
-  },
-  presence: {
-    shell: { kind: 'ceramic', color: palette.cream, roughness: 0.4 },
-    trim: { kind: 'wood', color: palette.walnut },
-    dark: { kind: 'metal', color: palette.bronze },
-    lens: { kind: 'glass', color: palette.glass, opacity: 0.3 },
-    window: { kind: 'ceramic', color: palette.cream, roughness: 0.82 },
-  },
-})
-
 /** 取柜类某部位的饰面；未登记的部位回落到柜体色（保证不会出现纯白洞）。 */
 export function naturalCabinetSurface(role: string): NaturalWoodSurface {
   return NATURAL_CABINET_FINISHES[role] ?? NATURAL_CABINET_FINISHES.body
@@ -153,11 +104,4 @@ export function naturalCabinetSurface(role: string): NaturalWoodSurface {
 /** 取家具某部位的饰面；未登记的部位回落到木材。 */
 export function naturalHomeSurface(role: string): NaturalWoodSurface {
   return NATURAL_HOME_FINISHES[role] ?? NATURAL_HOME_FINISHES.wood
-}
-
-/** 取原生设备某部位的饰面；未登记时返回 `null`（由调用方保留原材质）。 */
-export function naturalNativeSurface(modelType: string, role: string): NaturalWoodSurface | null {
-  const finishes = NATURAL_NATIVE_FINISHES[modelType]
-  if (!finishes) return null
-  return finishes[role] ?? null
 }

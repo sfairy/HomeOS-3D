@@ -25,8 +25,3 @@ export function controlErrorText({ haOffline = false, controlsAvailable = true }
   if (haOffline) return 'Home Assistant 连接已断开，等待恢复…'
   return controlsAvailable ? '连接已更新，请重新操作。' : '当前未连接，设备操作未发送。'
 }
-
-/** 把文案包成 `Error`（调用方直接 reject / throw，消息即屏上提示）。 */
-export function controlError(state: ControlErrorState = {}): Error {
-  return new Error(controlErrorText(state))
-}

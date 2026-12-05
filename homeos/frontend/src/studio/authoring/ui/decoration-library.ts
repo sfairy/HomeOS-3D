@@ -584,31 +584,9 @@ function writeStatus(panel: HTMLElement, text: string, isError = false): void {
   status.classList.toggle('error', isError)
 }
 
-/** 测试钩子：重置模块状态（避免用例之间互相污染）。 */
-export function resetDecorationPanelForTest(): void {
-  panelState.library = null
-  panelState.bound = false
-  panelState.loading = false
-}
-
 /** `querySelector` 结果收窄（`.map` 之后过滤掉 null）。 */
 function isElement(value: HTMLElement | null): value is HTMLElement {
   return value !== null
-}
-
-/**
- * 装饰库工厂（`createDecorationLibrary`）。
- *
- * 本项目把「面板与交互」放在本模块、「网络」放在 `services/api/studio-models.ts`，
- * 所以这里只把已经导出的纯助手收口成上游形状（宿主若按上游写法调用也能拿到同一套行为）。
- */
-export function createDecorationLibrary() {
-  return {
-    sizeLabel: decorationSizeLabel,
-    statusText: decorationStatusText,
-    uploadBlocked: decorationUploadBlocked,
-    limitsText: decorationLimitsText,
-  }
 }
 
 /**

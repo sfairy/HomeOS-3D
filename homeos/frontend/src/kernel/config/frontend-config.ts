@@ -298,15 +298,6 @@ export function primeFrontendConfigFromCache(): boolean {
   return true
 }
 
-export function clearFrontendConfigCache(): void {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.removeItem(CONFIG_CACHE_KEY)
-  } catch {
-    // 同 readCachedConfig：缓存不可用时无需处理。
-  }
-}
-
 async function fetchAndApplyPublicConfig(): Promise<FrontendSection> {
   // API 客户端同步读本模块的重试配置：静态引用 system 会形成 client → config → system → client 的值循环。
   const { fetchPublicSystemConfig } = await import('@/kernel/http/index')

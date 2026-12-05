@@ -131,65 +131,6 @@ function floorMaterialParams(
   }
 }
 
-/**
- * 铺面切换时的色档处理（§3.2 的「缺省即旧行为」）。
- *
- * 从 `theme` 切到 `wood` / `tile`：沿用当前层该 `toneKind` 的色档（用户的深浅偏好已表达过）。
- * 切回 `theme`：色档不再生效，但**不清零** —— 用户可能只是临时看一眼默认铺面。
- */
-export function floorToneForFinish(
-  tones: Readonly<Record<FloorToneKind, number>>,
-  finish: FloorFinish,
-  sceneStyle = 'default',
-): number {
-  if (!floorFinishSupportsTone(finish)) return 0
-  return clampFloorTone(tones[floorFinishToneKind(finish, sceneStyle)])
-}
-
-/**
- * 上游导出名别名（`studio-floor-finish.js`）。
- *
- * 本项目的边界是「纯函数只出参数，three 构造留在渲染层」，所以下面四个函数
- * 都返回**描述**而不是 three 对象。名字保留是为了让排障时能按上游名检索到。
- */
-export const createFloorFinishMaterial = floorMaterialParams
-
-/** 「去掉顶面的整板」（`floorSlabWithoutTop`）：分区铺面时隐藏原整板顶面。 */
-export function floorSlabWithoutTop<T extends { userData?: Record<string, unknown> }>(slab: T): T {
-  const userData = (slab.userData ??= {})
-  userData.regionReceiverKind = 'floor'
-  userData.slabTopVisible = false
-  return slab
-}
-
-/** 分区板的顶面几何描述（`floorTopGeometry`）：环 + 洞 + 色档参数。 */
-export function floorTopGeometry(
-  outline: ReadonlyArray<{ x: number; y: number }>,
-  holes: ReadonlyArray<ReadonlyArray<{ x: number; y: number }>> = [],
-  finish: FloorFinish = 'theme',
-  tone = 0,
-  sceneStyle = 'default',
-): {
-  outline: Array<{ x: number; y: number }>
-  holes: Array<Array<{ x: number; y: number }>>
-  params: FloorMaterialParams
-} {
-  return {
-    outline: outline.map((point) => ({ x: point.x, y: point.y })),
-    holes: holes.map((ring) => ring.map((point) => ({ x: point.x, y: point.y }))),
-    params: floorMaterialParams(finish, tone, sceneStyle),
-  }
-}
-
-/**
- * 实心铺面色档（`setSolidFloorTone`）：返回某一档位下的参数，不改任何对象。
- *
- * 纯函数化是必须的：色档要参与撤销/重做与「按层聚合」，直接改材质会让这两条都失效。
- */
-export function setSolidFloorTone(finish: FloorFinish, tone: number, sceneStyle = 'default'): FloorMaterialParams {
-  return floorMaterialParams(finish, clampFloorTone(tone), sceneStyle)
-}
-
 export function floorOpeningPolygon(opening: any, scale: any) {
   const rotationRad = (opening.rotation * Math.PI) / 180,
     cosRotation = Math.cos(rotationRad),
@@ -292,15 +233,6 @@ const MAX_COORD = 1e6
 
 /** 分区 id 的合法形状：前端生成，后端按同一正则校验。 */
 const REGION_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$/
-
-const floorToneKind = (finish: FloorFinish): FloorToneKind => (finish === 'tile' ? 'tile' : 'wood')
-
-/** 该铺面是否允许调深浅。 */
-function supportsFloorTone(finish: FloorFinish): boolean {
-  return finish === 'wood' || finish === 'tile'
-}
-
-export const DEFAULT_FLOOR_TONES: FloorTone = Object.freeze({ wood: 0, tile: 0 })
 
 function finiteNumber(value: unknown, fallback = 0): number {
   const parsed = typeof value === 'number' ? value : Number(value)
@@ -462,92 +394,6 @@ export function regionToneForStyle(
   return clampFloorTone(legacyTones[floorFinishToneKind(region.finish, style)] ?? 0)
 }
 
-/**
- * 分区在 3D 里需要的「挖洞」层：返回该分区相对整层的洞口环。
- *
- * 目前分区不互挖，只有自身 holes；保留独立函数是为了让渲染端只依赖这里，
- * 将来支持「分区之间扣减」时改一处即可。
- */
-export function floorRegionVoids(region: FloorRegion): FloorPoint[][] {
-  return region.holes
-}
-
-/** 点是否落在环内（射线法，uv 坐标与场景同单位）。 */
-function floorRingContainsPoint(ring: readonly FloorPoint[], point: FloorPoint): boolean {
-  let inside = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i]!
-    const b = ring[j]!
-    const intersects =
-      a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y || 1e-9) + a.x
-    if (intersects) inside = !inside
-  }
-  return inside
-}
-
-/** 命中测试：先查外环再扣掉洞口。返回最上层命中的分区。 */
-export function selectFloorRegion(regions: readonly FloorRegion[], point: FloorPoint): FloorRegion | null {
-  for (let index = regions.length - 1; index >= 0; index--) {
-    const region = regions[index]!
-    if (!floorRingContainsPoint(region.outline, point)) continue
-    if (region.holes.some((hole) => floorRingContainsPoint(hole, point))) continue
-    return region
-  }
-  return null
-}
-
-/** 两套色档是否等价（保存前用于跳过无变化的写入）。 */
-export function sameFloorTones(left: unknown, right: unknown): boolean {
-  const a = normalizeRegionTones(left)
-  const b = normalizeRegionTones(right)
-  return FLOOR_TONE_STYLES.every((style) => a[style] === b[style])
-}
-
-/**
- * 铺面分层（`floorFinishLayers`）。
- *
- * 返回「一项铺面由哪几层组成」：底材 + 表层贴图键 + 是否可调深浅。
- * 上游返回 three 层对象；本项目返回**描述**，three 构造留在渲染层
- * （`scene-build/floor.ts` 的挂载器），保证本模块可在 node 里断言。
- */
-export function floorFinishLayers(finish: FloorFinish): Array<{ key: string; finish: FloorFinish; tone: boolean }> {
-  const kind = floorToneKind(finish)
-  return [
-    { key: `${kind}:base`, finish, tone: false },
-    { key: `${kind}:surface`, finish, tone: supportsFloorTone(finish) },
-  ]
-}
-
-/**
- * 保存后「哪些分区/主题的色档变了」（`savedFloorToneChanges`）。
- *
- * 返回形如 `regionId@style` 的键，空数组表示没变。用途：只重建受影响的
- * 分区板，而不是整层地面 —— 与 `savedLightRangesOnlyChanged` 是同一类优化。
- *
- * 旧口径（楼层级 `{wood,tile}`）会折成 `*@style` 返回，让调用方照旧能触发重建。
- */
-export function savedFloorToneChanges(previous: unknown, next: unknown): string[] {
-  const changed: string[] = []
-  const before = new Map<string, number>()
-  const after = new Map<string, number>()
-  for (const record of [previous, next]) {
-    const target = record === previous ? before : after
-    const floor = (record && typeof record === 'object' ? record : {}) as FloorRenderRecord
-    for (const region of normalizeFloorRegions(floor.floorRegions)) {
-      const tones = normalizeRegionTones(region.tones)
-      for (const style of FLOOR_TONE_STYLES) target.set(`${region.id}@${style}`, tones[style])
-    }
-    const legacy = normalizeFloorTones(floor.floorFinishTones)
-    for (const kind of Object.keys(legacy) as FloorToneKind[]) {
-      target.set(`*@${kind}`, legacy[kind])
-    }
-  }
-  for (const key of new Set([...before.keys(), ...after.keys()])) {
-    if ((before.get(key) ?? 0) !== (after.get(key) ?? 0)) changed.push(key)
-  }
-  return changed
-}
-
 /** 一个分区最终要画的板。 */
 type FloorRegionPlate = {
   outline: FloorPoint[]
@@ -582,15 +428,4 @@ export function resolveFloorRegionPlates(
       params: floorMaterialParams(region.finish, tone, sceneStyle),
     }
   })
-}
-
-/**
- * 色档是否会让同一 `toneKind` 的分区一起变 —— 供 UI 提示「本层一起调整」。
- *
- * 与 `floorFinishToneKind` 同口径：`theme` 铺面跟随场景风格落的那个档。
- */
-export function sharedToneKindFor(plates: readonly FloorRegionPlate[], sceneStyle = 'default'): string[] {
-  const kinds = new Set<string>()
-  for (const plate of plates) kinds.add(floorFinishToneKind(plate.finish, sceneStyle))
-  return [...kinds]
 }

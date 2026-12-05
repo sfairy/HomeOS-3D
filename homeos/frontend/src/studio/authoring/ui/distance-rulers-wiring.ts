@@ -581,12 +581,3 @@ function clearDistanceRulers(runtime: StudioAppRuntime): void {
   layer.host.hidden = true
   layer.lastBasis = ''
 }
-
-/** 卸载（路由离开）：标签是追加到 #plan-stage 的节点，不清理会跟着下一个户型残留。 */
-export function disposeDistanceRulers(runtime: StudioAppRuntime): void {
-  const layer = layers.get(runtime.appCtx)
-  if (!layer) return
-  layer.host.remove()
-  layer.labels.clear()
-  layers.delete(runtime.appCtx)
-}

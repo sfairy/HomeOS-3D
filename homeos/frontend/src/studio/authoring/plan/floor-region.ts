@@ -29,28 +29,6 @@ export const FLOOR_REGION_ERROR = Object.freeze({
   tooComplex: '分区边界过于复杂，或已达到本层分区上限。',
 })
 
-/** 面板按钮与图例。 */
-const FLOOR_REGION_LABEL = Object.freeze({
-  cut: '画分割线',
-  cancel: '取消画线',
-  remove: '移除分区',
-  wood: '原色',
-  tile: '浅色',
-  /** 平面图图例（与按钮同档，但用材质名而不是色档名）。 */
-  legendWood: '木地板',
-  legendTile: '瓷砖',
-  /** 深浅滑条的档位说明。 */
-  woodTone: '原色深浅',
-  tileTone: '浅色深浅',
-})
-
-/** 铺面按钮 → 深浅档位的说明文案。 */
-export function floorRegionToneLabel(finish: string): string {
-  if (finish === 'wood') return FLOOR_REGION_LABEL.woodTone
-  if (finish === 'tile') return FLOOR_REGION_LABEL.tileTone
-  return '深浅'
-}
-
 /**
  * 地面分区的**交互状态机**。
  *
@@ -67,12 +45,6 @@ export function floorRegionToneLabel(finish: string): string {
 
 /** 平面点（米，与 plan 坐标 / FloorPoint 同形：{x, y}）。 */
 export type PlanPoint = { x: number; y: number }
-
-/** 地面区域（与 `studio-floor-regions.ts` 的几何字段同形，但只取交互需要的部分）。 */
-type FloorRegionLike = {
-  id?: string
-  polygon: ReadonlyArray<PlanPoint>
-}
 
 /** 状态机阶段。 */
 type FloorRegionPhase = 'select' | 'split'
@@ -100,42 +72,6 @@ export const MIN_SPLIT_LENGTH = 0.3
 
 export function createFloorRegionInteraction(): FloorRegionInteraction {
   return { phase: 'select', splitStart: null, selectedIndex: null }
-}
-
-/**
- * 命中测试：点在分区内（**含容差**）。
- *
- * 容差的意义：用户点在墙体中心线上（正好压在区域边界）时，严格的射线法结果
- * 取决于浮点奇偶，表现为「同一块地有时能选、有时选不中」。`pointInPolygon` 的
- * `edgeTolerance` 已经把「到任一按边的距离 ≤ 容差」算作命中，所以这里直接复用，
- * 不再自己维护一份射线法 + 到边距离的实现（两份同口径实现迟早会漂）。
- */
-export function pointHitsRegion(
-  point: PlanPoint,
-  polygon: ReadonlyArray<PlanPoint>,
-  tolerance = REGION_HIT_TOLERANCE,
-): boolean {
-  if (polygon.length < 3) return false
-  return pointInPolygon(point, polygon, tolerance)
-}
-
-/**
- * 命中测试：返回**最上面**（数组中最后声明）的那块地面。
- *
- * 为什么取最后一块而不是第一块：后画的区域总是覆盖在先画的上面（铺面渲染同口径），
- * 用户看到的是上层那块，点选也应当选它。
- */
-function resolveRegionAt(
-  point: PlanPoint,
-  regions: ReadonlyArray<FloorRegionLike>,
-): { index: number; region: FloorRegionLike } | null {
-  for (let index = regions.length - 1; index >= 0; index -= 1) {
-    const region = regions[index]
-    if (!region) continue
-    // 走带包围盒兜底的版本：旧户型里的自相交地面靠射线法会判成未命中。
-    if (regionHitsWithBounds(point, region.polygon)) return { index, region }
-  }
-  return null
 }
 
 /** 一个区域在平面上的包围盒（与 `FloorPoint` 同单位：场景米）。 */
@@ -186,67 +122,6 @@ export function regionHitsWithBounds(
   return pointInPolygon(point, polygon, tolerance * 2)
 }
 
-/** 交互的下一步。 */
-type FloorRegionStep =
-  | { kind: 'select'; index: number }
-  | { kind: 'split-armed'; start: PlanPoint }
-  | { kind: 'split'; start: PlanPoint; end: PlanPoint; index: number }
-  | { kind: 'error'; message: string }
-
-/**
- * 处理一次单击。
- *
- * `phase = select`：命中则选中；没命中 → `error`（不静默，否则用户不知道「点了没反应」）。
- * `phase = split`：这是第二个点 → 产出分割线；太短或与第一点重合 → `error` 并**保留**第一点，
- * 让用户可以直接重画第二个点，而不是从头再来。
- */
-function clickFloorRegion(
-  interaction: FloorRegionInteraction,
-  point: PlanPoint,
-  regions: ReadonlyArray<FloorRegionLike>,
-): { interaction: FloorRegionInteraction; step: FloorRegionStep } {
-  if (interaction.phase === 'split') {
-    const start = interaction.splitStart
-    if (!start) {
-      const selection = resolveRegionAt(point, regions)
-      return selection
-        ? finishSelect(interaction, selection.index, selection.region)
-        : { interaction, step: { kind: 'error', message: FLOOR_REGION_PROMPT.idle } }
-    }
-    if (distanceSquared(start, point) < MIN_SPLIT_LENGTH * MIN_SPLIT_LENGTH) {
-      return {
-        interaction,
-        step: { kind: 'error', message: `分割线太短（需 ≥ ${MIN_SPLIT_LENGTH}m），请重新选择终点。` },
-      }
-    }
-    const index = interaction.selectedIndex
-    if (index === null) {
-      return { interaction: createFloorRegionInteraction(), step: { kind: 'error', message: FLOOR_REGION_PROMPT.idle } }
-    }
-    return {
-      interaction: { phase: 'select', splitStart: null, selectedIndex: index },
-      step: { kind: 'split', start, end: point, index },
-    }
-  }
-  const selection = resolveRegionAt(point, regions)
-  if (!selection) {
-    return { interaction, step: { kind: 'error', message: FLOOR_REGION_ERROR.noFloor } }
-  }
-  return finishSelect(interaction, selection.index, selection.region)
-}
-
-function finishSelect(
-  interaction: FloorRegionInteraction,
-  index: number,
-  region: FloorRegionLike,
-): { interaction: FloorRegionInteraction; step: FloorRegionStep } {
-  void region
-  return {
-    interaction: { ...interaction, selectedIndex: index },
-    step: { kind: 'select', index },
-  }
-}
-
 /**
  * 进入切分模式（选中区域后才允许）。
  */
@@ -270,61 +145,11 @@ export function setSplitStart(interaction: FloorRegionInteraction, point: PlanPo
 }
 
 /**
- * 检查面板是否该显示。
- */
-export function shouldShowFloorRegionInspector(interaction: FloorRegionInteraction): boolean {
-  return interaction.selectedIndex !== null
-}
-
-/**
  * 面板标题：带序号，避免用户不知道改的是哪一块。
  */
 export function floorRegionTitle(interaction: FloorRegionInteraction, regionCount: number): string {
   if (interaction.selectedIndex === null) return '地面分区'
   return `地面分区 ${interaction.selectedIndex + 1}/${regionCount}`
-}
-
-function distanceSquared(first: PlanPoint, second: PlanPoint): number {
-  const dx = first.x - second.x
-  const dz = first.y - second.y
-  return dx * dx + dz * dz
-}
-
-/**
- * 分区编辑器工厂（`createFloorRegionEditor`）。
- *
- * 上游是「一个对象 + 一堆方法」；本项目用显式步骤函数（`clickFloorRegion` /
- * `armSplit` / `setSplitStart` / `cancelSplit`），因为每一步都要能单独断言。
- * 这个工厂只是把步骤函数收口成上游形状，供需要「拿到编辑器再调用」的宿主使用。
- */
-export function createFloorRegionEditor() {
-  let interaction = createFloorRegionInteraction()
-  return {
-    get state() {
-      return interaction
-    },
-    click(point: PlanPoint, regions: ReadonlyArray<FloorRegionLike>) {
-      const outcome = clickFloorRegion(interaction, point, regions)
-      interaction = outcome.interaction
-      return outcome.step
-    },
-    armSplit() {
-      interaction = armSplit(interaction)
-      return interaction
-    },
-    setStart(point: PlanPoint) {
-      interaction = setSplitStart(interaction, point)
-      return interaction
-    },
-    cancel() {
-      interaction = cancelSplit(interaction)
-      return interaction
-    },
-    reset() {
-      interaction = createFloorRegionInteraction()
-      return interaction
-    },
-  }
 }
 
 /**
@@ -548,67 +373,4 @@ function clipHolesByLine(
     if (ring.length >= 3) clipped.push(ring)
   }
   return clipped
-}
-
-/** 点到线段的最短距离。 */
-function distanceToSegment(point: FloorPoint, start: FloorPoint, end: FloorPoint): number {
-  const dx = end.x - start.x
-  const dy = end.y - start.y
-  const lengthSquared = dx * dx + dy * dy
-  if (lengthSquared < SPLIT_EPSILON) return Math.hypot(point.x - start.x, point.y - start.y)
-  const raw = ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
-  const t = raw < 0 ? 0 : raw > 1 ? 1 : raw
-  return Math.hypot(point.x - (start.x + dx * t), point.y - (start.y + dy * t))
-}
-
-/** 吸附结果：落到边上的点 + 它离原点多远 + 是哪条边（索引）。 */
-type FloorRegionSnap = {
-  point: FloorPoint
-  distance: number
-  edgeIndex: number
-}
-
-/**
- * 把点吸附到分区轮廓上最近的位置（`snapFloorRegionEdge`）。
- *
- * 用于「点击所选区域的边界，标记分割起点」：用户点得不可能精确，必须吸附到边上，
- * 否则分割线的一端落在区域外，切分必然失败。
- *
- * 超过 `maxDistance` 返回 `null`，让 UI 提示「请靠近所选区域的边界」。
- */
-export function snapToFloorRegionEdge(
-  region: Pick<FloorRegion, 'outline'>,
-  point: FloorPoint,
-  maxDistance = Infinity,
-): FloorRegionSnap | null {
-  const ring = region.outline
-  if (ring.length < 3) return null
-  let best: FloorRegionSnap | null = null
-  for (let index = 0; index < ring.length; index += 1) {
-    const start = ring[index]!
-    const end = ring[(index + 1) % ring.length]!
-    const distance = distanceToSegment(point, start, end)
-    if (best && distance >= best.distance) continue
-    const dx = end.x - start.x
-    const dy = end.y - start.y
-    const lengthSquared = dx * dx + dy * dy
-    const raw =
-      lengthSquared < SPLIT_EPSILON ? 0 : ((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared
-    const t = raw < 0 ? 0 : raw > 1 ? 1 : raw
-    best = { point: { x: start.x + dx * t, y: start.y + dy * t }, distance, edgeIndex: index }
-  }
-  if (!best || best.distance > maxDistance) return null
-  return best
-}
-
-/**
- * 刀切之后给两块分区分配 id（保留原 id 给面积更大的一侧，另一侧派生）。
- *
- * 派生 id 只用后端 `_REGION_ID` 允许的字符：早先用 `~` 拼后缀，服务端校验
- * `^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$` 会直接 422，整份户型都存不进去。
- */
-export function splitRegionIds(regionId: string, leftArea: number, rightArea: number): { left: string; right: string } {
-  // 后端 id 上限 64 字符：截断基 id，保证加上 `-<后缀>` 后仍然合法。
-  const derived = `${regionId.slice(0, 55)}-${Date.now().toString(36)}`
-  return leftArea >= rightArea ? { left: regionId, right: derived } : { left: derived, right: regionId }
 }

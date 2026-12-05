@@ -74,11 +74,6 @@ export function verticalRayParameter(ray: Ray, point: Vec3): number | null {
   return axisRayParameter(ray, point, { x: 0, y: 1, z: 0 })
 }
 
-/** 世界高度 → 状态里的 `elevation`（米）。两者同量纲，保留函数是为了语义清楚。 */
-export function elevationFromWorldY(worldY: number): number {
-  return worldY
-}
-
 export type ElevationTarget = { value: number; label: string }
 
 type SnapElevationInput = {

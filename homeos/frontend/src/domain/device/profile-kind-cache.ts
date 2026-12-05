@@ -34,8 +34,3 @@ export function deviceProfileKind(entityId: unknown): string {
 export function resetDeviceProfileKinds(): void {
   kindByEntityId.clear()
 }
-
-/** 已投影条数（自检与诊断用）。 */
-export function deviceProfileKindCount(): number {
-  return kindByEntityId.size
-}

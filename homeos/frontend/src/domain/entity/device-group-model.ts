@@ -227,22 +227,6 @@ export function countQuickActionOffline(
   return groupOfflineByDevice(ids, entitiesStore.entities).length
 }
 
-/**
- * 离线设备（按设备聚合）：传给弹窗展示，与 `countQuickActionOffline` 同源。
- *
- * 弹窗此前按实体逐个列卡片，同一台设备会重复出现；这里返回「一台设备一条」，
- * `entityIds` 仍保留明细，供展开查看。
- */
-export function listOfflineDevices(
-  entitiesStore: EntityStoreSlice,
-  uiStore: UiStoreSlice,
-  statsSensors?: Record<string, string | undefined> | null,
-) {
-  touchEntityStoreDisplayDeps(entitiesStore)
-  const ids = resolveDeviceGroupEntityIds('offline', entitiesStore, uiStore, statsSensors)
-  return groupOfflineByDevice(ids, entitiesStore.entities)
-}
-
 /** 低电量数：与弹窗「低电量告警」分区一致 */
 export function countQuickActionBatteryLow(entitiesStore: EntityStoreSlice, uiStore: UiStoreSlice) {
   touchEntityStoreDisplayDeps(entitiesStore)
@@ -339,11 +323,6 @@ export function computeOfflineCriticalSet(
     }
   }
   return new Set([...favIds, ...floatingCritical])
-}
-export function splitOfflineEntityIds(criticalSet: Set<string>, entityIds: string[]) {
-  const critical = [...criticalSet]
-  const others = entityIds.filter((eid) => !criticalSet.has(eid))
-  return { critical, others }
 }
 
 /** 一台「设备」的离线聚合结果。 */

@@ -193,9 +193,3 @@ export function installLibraryNameScroll(
  * 这里补一个只读常量让「类型名」有单一来源，避免各处手写 `'user-decoration'`。
  */
 export const USER_DECORATION = Object.freeze({ type: 'user-decoration', prefix: 'model:' })
-
-/** 装饰目录项定义（`decorationModelDefinition`）：同一份字段构造，杜绝多处漂移。 */
-export function decorationModelDefinition(assetId: string, name = '') {
-  const key = assetId.replace(/^model:/i, '').toLowerCase()
-  return { assetId: key, name: name.trim() || '自定义', modelScale: 1, type: 'user-decoration' }
-}

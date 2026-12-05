@@ -150,16 +150,3 @@ export const REGION_LIGHT_HIGHLIGHTS = Object.freeze({
   /** 渐近上限。严格小于 1，留出基底照明的余量。 */
   ceiling: 0.95,
 })
-
-/**
- * 高光肩部（CPU 版，与着色器里那几行逐字对应）。
- *
- * 存在的意义是让「膝点在哪、上界是多少、斜率是否连续」可以被断言，
- * 而不是只能靠肉眼看。
- */
-export function regionHighlightShoulder(value: number, knee = REGION_LIGHT_HIGHLIGHTS.knee): number {
-  if (!Number.isFinite(value) || value <= knee) return Number.isFinite(value) ? Math.max(0, value) : 0
-  const ceiling = REGION_LIGHT_HIGHLIGHTS.ceiling
-  const room = Math.max(ceiling - knee, 1e-6)
-  return knee + (room * (value - knee)) / (value - knee + room)
-}

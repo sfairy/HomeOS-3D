@@ -659,13 +659,3 @@ function resolveHour12(): boolean {
 function hour12Option(): { hour12: boolean } {
   return { hour12: resolveHour12() }
 }
-
-/** 写入显式偏好；传 ``null`` 表示恢复「跟随语言」。 */
-export function setTimeFormatPreference(preference: TimeFormatPreference): void {
-  try {
-    if (preference === null) globalThis.localStorage?.removeItem(TIME_FORMAT_STORAGE_KEY)
-    else globalThis.localStorage?.setItem(TIME_FORMAT_STORAGE_KEY, preference)
-  } catch {
-    // 存储不可用：静默忽略（偏好只在本次会话内无效，不影响功能）
-  }
-}

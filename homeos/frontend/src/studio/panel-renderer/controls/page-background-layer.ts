@@ -1,5 +1,4 @@
 import {
-  DEFAULT_PAGE_BACKGROUND_OPACITY,
   normalizePageBackground,
   pageBackgroundPresetSource,
   type PageBackground,
@@ -188,6 +187,3 @@ const LAYER_CLASS = 'hb-page-background'
 
 /** 文档组件类型别名（真源在 `@/studio/shared/page-background`，这里只做转出，不再写第二份字符串）。 */
 export { PAGE_BACKGROUND_TYPE as PAGE_BACKGROUND_COMPONENT_TYPE } from '@/studio/shared/page-background'
-
-/** 默认透明度（导出给宿主做兜底）。 */
-export const PAGE_BACKGROUND_DEFAULT_OPACITY = DEFAULT_PAGE_BACKGROUND_OPACITY

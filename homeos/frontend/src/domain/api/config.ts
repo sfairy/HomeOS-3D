@@ -70,11 +70,6 @@ export function listConfigAssets(base: string, path: string, config?: AxiosReque
   return apiGet(`/config/${base}?path=${encodeURIComponent(path)}`, config)
 }
 
-/** 在配置资产目录中创建文件夹。 */
-export function mkdirConfigAsset(base: string, path: string, config?: AxiosRequestConfig) {
-  return apiPost(`/config/${base}/mkdir`, { path }, config)
-}
-
 /** 上传配置资产文件。 */
 export function uploadConfigAsset(_base: string, url: string, formData: FormData, config?: AxiosRequestConfig) {
   return apiPost(url, formData, config)

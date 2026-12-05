@@ -76,17 +76,6 @@ const SHADED_KINDS = new Set<NaturalWoodKind>([
 
 /** 贴图目录（相对站点根）。 */
 const TEXTURE_BASE = '/static/3d-studio/materials/natural-wood'
-export const NATURAL_WOOD_TEXTURE_FILES = Object.freeze([
-  'oak-color.jpg',
-  'oak-roughness.jpg',
-  'oak-height.jpg',
-  'leather-color.jpg',
-  'leather-roughness.jpg',
-  'leather-height.jpg',
-])
-
-/** 材质版本：贴图或 shader 变化时递增，用于让持久化缓存失效。 */
-export const NATURAL_WOOD_MATERIAL_REVISION = 'natural-wood-materials-v1'
 
 type ThreeLike = {
   MeshPhysicalMaterial: new (params: Record<string, unknown>) => any
@@ -145,31 +134,6 @@ export interface NaturalWoodMaterialLibrary {
   /** 释放贴图与材质。 */
   dispose: () => void
   readonly palette: typeof NATURAL_WOOD_PALETTE
-}
-
-/** 各「部位」对应的材质种类：把语义（model role）映射到种类。 */
-/** 部位语义 → 材质种类（单表查起来比 switch 短，也便于后续加部位）。 */
-const ROLE_TO_KIND: Readonly<Record<string, NaturalWoodKind>> = Object.freeze({
-  wood: 'wood',
-  legs: 'wood',
-  frame: 'wood',
-  fabric: 'linen',
-  upholstery: 'linen',
-  bedding: 'linen',
-  rug: 'rug',
-  leather: 'leather',
-  top: 'stone',
-  stone: 'stone',
-  countertop: 'stone',
-  plant: 'leaf',
-  leaf: 'leaf',
-  grass: 'grass',
-  ground: 'grass',
-  soil: 'soil',
-})
-
-export function naturalWoodKindForRole(role: string): NaturalWoodKind | null {
-  return ROLE_TO_KIND[role] ?? null
 }
 
 /** 该模型类型是否由自然木语接管（`naturalWoodModelCoverage` 语义）。 */

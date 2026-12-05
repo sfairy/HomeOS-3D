@@ -253,28 +253,6 @@ export function exactHeightBoundsOf(
 }
 
 /**
- * 直接按 id 从场景里取物件的真实高度包围盒（「已放置」清单与服务端无关地复用）。
- *
- * 为什么不让清单自己算 `elevation + height`：挂墙柜 / 电视的模型原点不在底面，
- * 用元数据算出来的 `min` 会比真实底面高出一截，「实际高度 1.20–1.20 m」这类读数就错了。
- * 这里按 `userData.editorItemId` 找对象再取 Box3，找不到才退回元数据。
- */
-export function sceneHeightBoundsOf(
-  runtime: StudioAppRuntime,
-  id: string,
-): { min: number; max: number; exact: boolean } | null {
-  const root = runtime.appCtx.sceneRootNode as { traverse?: (visit: (node: SceneObjectLike) => void) => void } | null
-  if (!root?.traverse) return heightBoundsOf(runtime, id, () => null)
-  let found: SceneObjectLike | null = null
-  root.traverse((node) => {
-    if (found) return
-    const nodeId = (node.userData as Record<string, unknown> | undefined)?.editorItemId
-    if (nodeId === id) found = node
-  })
-  return heightBoundsOf(runtime, id, () => found)
-}
-
-/**
  * 叠层坐标系尺寸（**布局像素**，不是 `getBoundingClientRect` 的视觉像素）。
  *
  * 开启「整页等比缩放」时 `.app-shell` 带 `transform: scale(5)` 之类：画布布局宽仍是

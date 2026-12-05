@@ -19,7 +19,7 @@ import {
 } from '../loaders/external-models/user-decoration-models'
 import { type StudioAppContext } from '../app-context'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
-import { itemPlanCorners, placementTolerance, type Point, type PlanRectLike } from '../plan/placement-math'
+import { placementTolerance, type Point, type PlanRectLike } from '../plan/placement-math'
 import { snapPlacement, type PlacementGuide } from '../plan/placement-math'
 
 /**
@@ -919,18 +919,4 @@ export function quantizePlanDelta(
   const step = (altKey ? 0.01 : 0.05) * (pixelsPerMeter || 100)
   if (!(step > 0)) return delta
   return { x: Math.round(delta.x / step) * step, y: Math.round(delta.y / step) * step }
-}
-
-/** 组合包围盒（诊断 / 画布反馈用）：多选时把「组合」画成一个框。 */
-export function movingBounds(appCtx: StudioAppContext, draggedIds: string[], pixelsPerMeter: number) {
-  const idSet = new Set(draggedIds.map(String))
-  const moving = (appCtx.studioState.items as unknown as SnapItem[]).filter((item) => idSet.has(String(item.id)))
-  if (!moving.length) return null
-  const corners = moving.flatMap((item) => itemPlanCorners(item, itemPixelsPerMeter(appCtx, pixelsPerMeter)))
-  return {
-    minX: Math.min(...corners.map((corner) => corner.x)),
-    minY: Math.min(...corners.map((corner) => corner.y)),
-    maxX: Math.max(...corners.map((corner) => corner.x)),
-    maxY: Math.max(...corners.map((corner) => corner.y)),
-  }
 }

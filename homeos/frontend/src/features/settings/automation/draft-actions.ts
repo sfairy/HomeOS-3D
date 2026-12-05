@@ -8,25 +8,10 @@
  * 约定：本模块只做判定与「一次动作」，不持有任何 UI 状态；`confirm` / `notify`
  * 由调用方注入，这样调用方可以自己决定弹窗样式与刷新策略。
  */
-import {
-  applyAutomationDraft,
-  deleteAutomationDraft,
-  exportAutomationDraftToHa,
-  splitAutomationDraft,
-  type AutomationDraft,
-  type AutomationDraftConflict,
-  type AutomationDraftTarget,
-} from '@/domain/api/automation'
-import { getApiErrorMessage } from '@/kernel/core/error-message'
+import type { AutomationDraft, AutomationDraftConflict, AutomationDraftTarget } from '@/domain/api/automation'
 
 /** 当前能落成本机计划任务的触发类型（与后端 `landing.build_task_payload` 同口径）。 */
 const LANDABLE_TRIGGERS = new Set(['time', 'cron'])
-
-/** 注入的交互副作用。 */
-interface DraftActionDeps {
-  confirm: (message: string, title?: string, options?: Record<string, unknown>) => Promise<boolean>
-  notify: (message: string, tone?: 'info' | 'success' | 'warning' | 'error') => void
-}
 
 // ── 纯判定（无副作用） ────────────────────────────────────────────────
 
@@ -59,17 +44,6 @@ export function triggerText(draft: AutomationDraft): string {
     })
     .filter(Boolean)
   return lines.join('；') || '未指定触发条件'
-}
-
-export function conditionText(draft: AutomationDraft): string {
-  const spec = draft.preview?.triggerAndConditionSpec
-  if (!spec) return ''
-  const parts: string[] = []
-  if (spec.forDuration) parts.push(`持续 ${spec.forDuration}`)
-  if (Array.isArray(spec.conditions) && spec.conditions.length) {
-    parts.push(`${spec.conditions.length} 条前置条件`)
-  }
-  return parts.join(' · ')
 }
 
 export function actionService(draft: AutomationDraft): string {
@@ -168,90 +142,3 @@ export function applyConfirmMessage(draft: AutomationDraft): string {
 }
 
 // ── 动作（每次调用只做一件事，返回是否真的执行成功） ────────────────
-
-/** 落成本机计划任务。 */
-export async function applyDraftAction(draft: AutomationDraft, deps: DraftActionDeps): Promise<boolean> {
-  if (!canApply(draft)) {
-    deps.notify(landingReason(draft) || '这份草案暂时无法生成计划任务', 'warning')
-    return false
-  }
-  const confirmed = await deps.confirm(applyConfirmMessage(draft), '确认并生成计划任务', {
-    confirmText: '确认生成',
-    cancelText: '取消',
-  })
-  if (!confirmed) return false
-  try {
-    // 存在确定性冲突时必须带确认标记，否则后端会 409。
-    await applyAutomationDraft(draft.draftId, conflictsOf(draft, 'certain').length > 0)
-    deps.notify(`已创建计划任务「${draftTitle(draft)}」`, 'success')
-    return true
-  } catch (error) {
-    deps.notify(getApiErrorMessage(error, '生成计划任务失败'), 'error')
-    return false
-  }
-}
-
-/** 写成 HA 自动化（由 HA 执行，重复导出覆盖同一条）。 */
-export async function exportDraftAction(draft: AutomationDraft, deps: DraftActionDeps): Promise<boolean> {
-  if (!canApply(draft)) {
-    deps.notify(landingReason(draft) || '这份草案暂时无法导出到 HA', 'warning')
-    return false
-  }
-  const confirmed = await deps.confirm(
-    '这条规则会写进 Home Assistant 的自动化配置，之后由 HA 自己执行（不再是 HomeOS 计划任务）。重复导出会覆盖同一条自动化。继续？',
-    '写入 HA 自动化',
-    { confirmText: '写入 HA', cancelText: '取消' },
-  )
-  if (!confirmed) return false
-  try {
-    await exportAutomationDraftToHa(draft.draftId, conflictsOf(draft, 'certain').length > 0)
-    deps.notify(`已写入 HA 自动化「${draftTitle(draft)}」`, 'success')
-    return true
-  } catch (error) {
-    deps.notify(getApiErrorMessage(error, '写入 HA 自动化失败'), 'error')
-    return false
-  }
-}
-
-/** 按目标拆成多条单目标草案（原草案作废）。 */
-export async function splitDraftAction(draft: AutomationDraft, deps: DraftActionDeps): Promise<boolean> {
-  if (!canSplit(draft)) {
-    deps.notify('只有多个目标设备的草案才需要拆分', 'warning')
-    return false
-  }
-  const names = targetsOf(draft)
-    .map((target) => target.name || '未解析目标')
-    .filter(Boolean)
-  const confirmed = await deps.confirm(
-    `会按目标拆成 ${names.length} 条单目标草案（${names.join('、')}），原草案作废；拆出的每条可单独确认生成计划任务。`,
-    '拆分为多条草案',
-    { confirmText: '拆分', cancelText: '取消' },
-  )
-  if (!confirmed) return false
-  try {
-    const { data } = await splitAutomationDraft(draft.draftId)
-    deps.notify(`已拆成 ${data?.items?.length || names.length} 条草案`, 'success')
-    return true
-  } catch (error) {
-    deps.notify(getApiErrorMessage(error, '拆分失败'), 'error')
-    return false
-  }
-}
-
-/** 作废草案（不可恢复）。 */
-export async function discardDraftAction(draft: AutomationDraft, deps: DraftActionDeps): Promise<boolean> {
-  const confirmed = await deps.confirm('作废后这份草案会立即从列表移除，且不能恢复。', '作废自动化草案', {
-    confirmText: '作废',
-    cancelText: '取消',
-    type: 'danger',
-  })
-  if (!confirmed) return false
-  try {
-    await deleteAutomationDraft(draft.draftId)
-    deps.notify('草案已作废', 'success')
-    return true
-  } catch (error) {
-    deps.notify(getApiErrorMessage(error, '作废失败'), 'error')
-    return false
-  }
-}

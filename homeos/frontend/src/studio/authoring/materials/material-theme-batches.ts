@@ -97,21 +97,3 @@ export function applyMaterialThemeToTree(
   })
   return result
 }
-
-/** 收集树里所有已标槽位的材质（工作台预览与排障用）。 */
-export function collectMaterialThemeMaterials(root: any): Map<MaterialThemeSlotId, Set<object>> {
-  const collected = new Map<MaterialThemeSlotId, Set<object>>()
-  root?.traverse?.((object: any) => {
-    if (!object?.isMesh) return
-    const slot = readMaterialThemeSlot(object)
-    if (!slot) return
-    const materials = Array.isArray(object.material) ? object.material : [object.material]
-    let bucket = collected.get(slot)
-    if (!bucket) {
-      bucket = new Set()
-      collected.set(slot, bucket)
-    }
-    for (const material of materials) if (material) bucket.add(material)
-  })
-  return collected
-}
