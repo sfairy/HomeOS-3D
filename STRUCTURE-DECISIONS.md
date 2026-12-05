@@ -490,7 +490,20 @@ studio/authoring/scene/overview/studio-overview-stack.ts
    判据已写进 `docs/analysis/tools/restore-dynamic-imports.mjs`：扫 `ops/` 与各包
    `scripts/` 里像源码路径的字面量，后缀匹配到真实文件后，这些文件的导出面**一律不收窄**。
 
-3. **自检里的 `export function` 断言会误伤**：`region_highlight_shoulder_selftest` 用
+3. **装饰器就是注册，函数名不会出现在任何 import 里**：`products_cache.py` 的两个
+   SQLAlchemy 钩子
+
+   ```python
+   @event.listens_for(Session, "after_commit")
+   def _invalidate_after_commit(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
+   ```
+
+   在全仓零引用，`ruff` / `pyright` / `typecheck` 全都不会报错 —— 它们本来就被
+   `reportUnusedFunction` 显式压掉了。删掉后商品目录缓存**再也不会失效**（写库成功
+   但列表一直返回旧数据），而门禁全绿。已回滚。
+   判据已收紧：后端模块级函数**只要带装饰器就不作死代码判定**。
+
+4. **自检里的 `export function` 断言会误伤**：`region_highlight_shoulder_selftest` 用
    `"export function brightnessTopKnee" in source` 判存在。公开面收窄后断言失效，
    判据已改成只查 `function brightnessTopKnee` —— 自检要钉的是「函数在」，不是「它导出」。
 

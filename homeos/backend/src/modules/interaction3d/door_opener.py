@@ -119,25 +119,6 @@ def _fail_door_opener(detail: str | None = None) -> NoReturn:
     )
 
 
-def door_opener_targets(scene: Any) -> set[str]:
-    """**单个楼层场景**里所有可绑定的门模型身份（``door:{id}``）。
-
-    与 ``require_lock_model`` 同一口径：``frame-only``（纯门框）没有可动门扇，
-    ``wallId`` 指向的墙体已删除时那扇门在 3D 里画不出来，两者都跳过。
-    """
-    if not isinstance(scene, dict):
-        return set()
-    wall_ids = {wall.get("id") for wall in scene.get("walls") or [] if isinstance(wall, dict)}
-    return {
-        DOOR_MODEL_PREFIX + str(door.get("id"))
-        for door in scene.get("doors") or []
-        if isinstance(door, dict)
-        and door.get("id") is not None
-        and door.get("doorType") != "frame-only"
-        and door.get("wallId") in wall_ids
-    }
-
-
 def _check_fields(item: dict) -> None:
     """字段白名单 + 文本长度：不认识的键、超长文本一律拒绝。"""
     if set(item) - DOOR_OPENER_BINDING_FIELDS:
