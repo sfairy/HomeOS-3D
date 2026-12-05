@@ -31,9 +31,9 @@ function positionKey(x: number, y: number, z: number): string {
 }
 
 /** 实例矩阵的平移量（由调用方用 three 计算，避免本模块依赖 three）。 */
-export type InstanceOffset = (mesh: SceneNode, instanceIndex: number) => { x: number; y: number; z: number } | null
+type InstanceOffset = (mesh: SceneNode, instanceIndex: number) => { x: number; y: number; z: number } | null
 
-export interface AdoptSceneTagsOptions {
+interface AdoptSceneTagsOptions {
   sceneRoot: SceneNode | null | undefined
   items: Array<Record<string, unknown>>
   toWorld: (planX: number, planY: number) => { x: number; z: number }
@@ -127,14 +127,14 @@ interface SurfaceTriangle {
   normalY: number
 }
 
-export interface SurfaceHit {
+interface SurfaceHit {
   /** 该点台面的世界高度（米）。 */
   height: number
   /** 法线 Y 分量：越接近 1 越水平。 */
   normalY: number
 }
 
-export interface SurfaceIndex {
+interface SurfaceIndex {
   /** 重建索引（场景重建 / 物件增删后调用）。 */
   rebuild: (root: unknown) => void
   /** 给定平面坐标处、不高于 `maxHeight` 的最高台面。 */

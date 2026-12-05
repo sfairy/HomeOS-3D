@@ -7,7 +7,7 @@
  */
 
 /** 各向异性上限：8 已覆盖掠射角地面的主要收益，16 在墙板 GPU 上只多花带宽。 */
-export const TEXTURE_ANISOTROPY_CAP = 8
+const TEXTURE_ANISOTROPY_CAP = 8
 
 /** 本模块管理的材质贴图槽位（必须含 emissiveMap / alphaMap，否则动静切换会漏掉它们）。 */
 const MATERIAL_TEXTURE_SLOTS = Object.freeze([

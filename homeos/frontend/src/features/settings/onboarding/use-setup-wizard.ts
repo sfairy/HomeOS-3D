@@ -36,7 +36,7 @@ import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 // ── useSetupWizard ──
 const ENV_ROOM_MIN = 3
 
-export function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvStep(envMap)) {
+function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWizardEnvStep(envMap)) {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
   const entitiesStore = useEntitiesStore()
@@ -556,7 +556,7 @@ export function useSetupWizard(envMap = useEnvSensorMap(), envStep = useSetupWiz
 /* ── 原 setup-wizard-doorbell.internals.ts 的实现 ── */
 /** 首装向导：门铃绑定 */
 
-export function useSetupWizardDoorbells() {
+function useSetupWizardDoorbells() {
   const layoutStore = useLayoutStore()
   const doorbellList = computed({
     get(): DoorbellConfig[] {
@@ -708,10 +708,7 @@ export function useSetupWizardEnvStep(envMap: ReturnType<typeof useEnvSensorMap>
 /* ── 原 setup-wizard-presence.internals.ts 的实现 ── */
 /** 首装向导：在场 / 安防联动开关 */
 
-export function useSetupWizardPresence(opts: {
-  stepMeta: Ref<{ id: string }>
-  notify: (text: string, ok?: boolean) => void
-}) {
+function useSetupWizardPresence(opts: { stepMeta: Ref<{ id: string }>; notify: (text: string, ok?: boolean) => void }) {
   const { stepMeta, notify } = opts
   const chrome = useChromeStore()
   const { load: loadSystemConfig, save: saveSystemConfig } = useSystemConfig()

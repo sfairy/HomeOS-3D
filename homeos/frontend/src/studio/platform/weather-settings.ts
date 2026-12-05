@@ -302,7 +302,7 @@ function normalizeWeatherState(value: unknown): string {
  *
  * 非法值（缺省、域名写成了别的域、超长）一律返回空串，调用方据此判定「未绑定」。
  */
-export function weatherEntityId(properties: unknown): string {
+function weatherEntityId(properties: unknown): string {
   const entityId = (properties as { entityId?: unknown } | null | undefined)?.entityId
   return typeof entityId === 'string' && WEATHER_ENTITY_PATTERN.test(entityId) ? entityId : ''
 }

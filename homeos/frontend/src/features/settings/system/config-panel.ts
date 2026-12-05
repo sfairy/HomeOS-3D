@@ -45,9 +45,9 @@ import { useSettingsSave } from '@/domain/layout/settings-save'
 /** 高级参数面板：专家模式 / 开发键本地偏好 */
 
 const EXPERT_MODE_STORAGE_KEY = 'homeos_params_expert_mode'
-export const DEV_KEYS_STORAGE_KEY = 'homeos_params_show_dev_keys'
+const DEV_KEYS_STORAGE_KEY = 'homeos_params_show_dev_keys'
 
-export function readExpertModePref() {
+function readExpertModePref() {
   try {
     return readLocalStorageFlag(EXPERT_MODE_STORAGE_KEY)
   } catch {
@@ -55,7 +55,7 @@ export function readExpertModePref() {
   }
 }
 
-export function readDevKeysPref() {
+function readDevKeysPref() {
   try {
     return readLocalStorageFlag(DEV_KEYS_STORAGE_KEY)
   } catch {
@@ -63,7 +63,7 @@ export function readDevKeysPref() {
   }
 }
 
-export function writeExpertModePref(on: boolean) {
+function writeExpertModePref(on: boolean) {
   try {
     writeLocalStorage(EXPERT_MODE_STORAGE_KEY, on ? '1' : '0')
   } catch {
@@ -77,7 +77,7 @@ export function writeExpertModePref(on: boolean) {
  */
 /** 高级参数面板：字段标签 / 提示 / DOM id */
 
-export function createSystemConfigFieldHelpers(getActiveSectionKey: () => string | undefined) {
+function createSystemConfigFieldHelpers(getActiveSectionKey: () => string | undefined) {
   function sectionLabel(key: string) {
     return getSectionLabels()[key] || '运行参数'
   }
@@ -109,7 +109,7 @@ export function createSystemConfigFieldHelpers(getActiveSectionKey: () => string
  */
 /** 高级参数：分区跳转 / 校验定位 */
 
-export function createSystemConfigPanelNav(opts: {
+function createSystemConfigPanelNav(opts: {
   route: RouteLocationNormalizedLoaded
   globalSearch: Ref<string>
   sectionList: Ref<EditableConfigSection[]>
@@ -171,7 +171,7 @@ export function createSystemConfigPanelNav(opts: {
  */
 /** 高级参数面板：搜索与字段过滤派生 */
 
-export function useSystemConfigPanelSearch(opts: {
+function useSystemConfigPanelSearch(opts: {
   globalSearch: Ref<string>
   sectionFilter: Ref<string>
   visibleSectionList: Ref<EditableConfigSection[]>
@@ -232,7 +232,7 @@ type ConfigValidationError = { section: string; key: string; message?: string }
 type ChromeStore = ReturnType<typeof useChromeStore>
 type SystemConfigPatchSave = ReturnType<typeof useSystemConfig>['save']
 
-export function useSystemConfigPanelIo(opts: {
+function useSystemConfigPanelIo(opts: {
   chrome: ChromeStore
   runSave: (fn: () => unknown, hooks?: { onError?: (e: unknown) => unknown }) => Promise<unknown>
   load: (opts?: { force?: boolean }) => Promise<void>

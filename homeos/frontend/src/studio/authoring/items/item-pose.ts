@@ -37,7 +37,7 @@ const YAW_ONLY_TYPES = new Set([
 /** 安防模型（摄像头 / 存在感应）有专用俯仰语义，不参与通用三轴。 */
 const SECURITY_TYPES = new Set(['camera', 'presence', 'outdoor-camera'])
 
-export interface ItemPoseLike {
+interface ItemPoseLike {
   type?: string
   rotation?: number
   verticalRotation?: number
@@ -57,7 +57,7 @@ export function supportsItemThreeRotation(item: ItemPoseLike | null | undefined)
 }
 
 /** 是否有非零倾斜（用于「是否需要重设枢轴」的快速判断）。 */
-export function hasItemThreeTilt(item: ItemPoseLike | null | undefined): boolean {
+function hasItemThreeTilt(item: ItemPoseLike | null | undefined): boolean {
   if (!supportsItemThreeRotation(item)) return false
   return normalizeDegrees(item?.verticalRotation) !== 0 || normalizeDegrees(item?.rollRotation) !== 0
 }
@@ -69,14 +69,14 @@ export function normalizeDegrees(value: unknown): number {
   return normalized === 360 ? 0 : normalized
 }
 
-export interface ItemThreeRotationFrame {
+interface ItemThreeRotationFrame {
   yaw: InstanceType<typeof THREE.Quaternion>
   installation: InstanceType<typeof THREE.Quaternion>
   orientation: InstanceType<typeof THREE.Quaternion>
 }
 
 /** 合成三轴朝向：yaw（Y）→ 安装角（Z）→ 滚转（X）。 */
-export function itemThreeRotationFrame(item: ItemPoseLike): ItemThreeRotationFrame {
+function itemThreeRotationFrame(item: ItemPoseLike): ItemThreeRotationFrame {
   const yaw = new THREE.Quaternion().setFromAxisAngle(
     { x: 0, y: 1, z: 0 } as InstanceType<typeof THREE.Vector3>,
     -THREE.MathUtils.degToRad(Number(item.rotation) || 0),
@@ -98,7 +98,7 @@ export function itemThreeRotationFrame(item: ItemPoseLike): ItemThreeRotationFra
  *
  * 忽略环境特效/屏幕等附加网格（它们不参与轮廓，算进去会把枢轴拉偏）。
  */
-export function captureItemThreePivot(group: any): InstanceType<typeof THREE.Vector3> {
+function captureItemThreePivot(group: any): InstanceType<typeof THREE.Vector3> {
   const bounds = new THREE.Box3()
   const scratch = new THREE.Box3()
   const matrix = new THREE.Matrix4()
@@ -127,7 +127,7 @@ export function captureItemThreePivot(group: any): InstanceType<typeof THREE.Vec
  *
  * `pivot` 若是空向量（没有网格 / 还没挂模型），退化为绕原点旋转。
  */
-export function applyItemThreeTilt(group: any, item: ItemPoseLike, pivot: InstanceType<typeof THREE.Vector3>): void {
+function applyItemThreeTilt(group: any, item: ItemPoseLike, pivot: InstanceType<typeof THREE.Vector3>): void {
   const { yaw, orientation } = itemThreeRotationFrame(item)
   const scaledPivot = pivot.clone().multiply(group.scale ?? { x: 1, y: 1, z: 1 })
   group.position.add(scaledPivot.clone().applyQuaternion(yaw)).sub(scaledPivot.applyQuaternion(orientation))

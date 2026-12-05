@@ -708,7 +708,7 @@ export function createFurnitureBatchCache(threeApi: any, { geometryCache: geomet
   }
 }
 
-export function buildGeometryKey(geometryMesh: any) {
+function buildGeometryKey(geometryMesh: any) {
   const geometryAttributeEntries = Object.entries(geometryMesh.geometry?.attributes || {})
     .sort(([attributeKeyLeft], [attributeKeyRight]) => attributeKeyLeft.localeCompare(attributeKeyRight))
     .map(([attributeName, geometryAttribute]: [string, any]) => [

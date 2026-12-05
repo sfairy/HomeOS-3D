@@ -83,7 +83,7 @@ export interface HaEntity {
 /**
  * 单条状态变更事件（对应 HA WS event "state_changed"）。
  */
-export interface HaStateChangeEvent {
+interface HaStateChangeEvent {
   entity_id: string
   /** 变更前状态（实体刚创建时为 null） */
   old_state: HaEntity | null
@@ -130,7 +130,7 @@ export function normalizeHaUrl(haUrl: string | null | undefined): string {
  * 调用场景：Docker 部署时若用户填 localhost，容器内无法访问宿主机 HA，
  *  需提示改用宿主机 LAN IP 或 host.docker.internal。
  */
-export function isLocalhostHaUrl(url: string): boolean {
+function isLocalhostHaUrl(url: string): boolean {
   try {
     // Logic fix: URL.hostname 对 IPv6 返回带方括号的 "[::1]"（以及 IPv4 映射写法），
     // 需要剥离括号后比较，否则容器内回环地址漏检会误报"可访问"。

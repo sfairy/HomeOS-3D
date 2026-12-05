@@ -11,13 +11,13 @@
 import { HA_ERROR_CODES, readApiErrorCode } from './api-error-codes'
 
 /** 设备目录后台刷新时代替通用失败文案。 */
-export const HA_SOURCE_CHANGED_CATALOG_MESSAGE = 'HA 来源已变化，请重试实体目录刷新。'
+const HA_SOURCE_CHANGED_CATALOG_MESSAGE = 'HA 来源已变化，请重试实体目录刷新。'
 
 /** 实体选择器打开时发现来源已变。 */
-export const HA_SOURCE_CHANGED_PICKER_MESSAGE = 'HA 来源已变化，请稍后重新打开选择器。'
+const HA_SOURCE_CHANGED_PICKER_MESSAGE = 'HA 来源已变化，请稍后重新打开选择器。'
 
 /** 该错误是不是「HA 来源已变化」。 */
-export function isHaSourceChangedError(error: unknown): boolean {
+function isHaSourceChangedError(error: unknown): boolean {
   return readApiErrorCode(error) === HA_ERROR_CODES.sourceChanged
 }
 

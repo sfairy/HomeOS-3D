@@ -144,7 +144,7 @@ type ServerAuthHint = 'guest' | 'user' | 'unknown'
  *
  * @param value - `<html data-auth>` 的原始字符串
  */
-export function parseServerAuthHint(value: string | null | undefined): ServerAuthHint {
+function parseServerAuthHint(value: string | null | undefined): ServerAuthHint {
   if (value === 'guest') return 'guest'
   if (value === 'user') return 'user'
   return 'unknown'

@@ -25,7 +25,7 @@ export function applyEditorZoomCss(zoom: number, canvasEls: Array<Element | null
 }
 
 /** 空白拖拽框选矩形（画布坐标，调用方负责与组件 hit-test）。 */
-export interface MarqueeRect {
+interface MarqueeRect {
   x: number
   y: number
   width: number
@@ -43,7 +43,7 @@ export function normalizeMarquee(x0: number, y0: number, x1: number, y1: number)
   }
 }
 
-export function rectIntersects(
+function rectIntersects(
   leftRect: { x: number; y: number; width: number; height: number },
   rightRect: { x: number; y: number; width: number; height: number },
 ): boolean {
@@ -827,7 +827,7 @@ export function clone(sourceValue: any) {
 export function newId(idPrefix: any) {
   return idPrefix + '-' + randomUUID()
 }
-export function slugify(sourceText: any) {
+function slugify(sourceText: any) {
   return (
     String(sourceText || '')
       .normalize('NFKD')

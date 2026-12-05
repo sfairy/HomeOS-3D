@@ -45,7 +45,7 @@ export function remapWindowOrientation<T extends WindowRecord>(
 }
 
 /** 一片「可单独删除的窗扇」（推拉组的每一扇也算一片）。 */
-export interface WindowSashTarget {
+interface WindowSashTarget {
   id: string
   groupId: string
   kind: WindowKind
@@ -70,7 +70,7 @@ export function windowSashTargets(window: WindowRecord | null | undefined): Wind
 }
 
 /** 一次「删除窗扇」的可撤销快照。 */
-export interface WindowDeletionChange {
+interface WindowDeletionChange {
   id: string
   before: WindowDeletionSnapshot
   after: WindowDeletionSnapshot

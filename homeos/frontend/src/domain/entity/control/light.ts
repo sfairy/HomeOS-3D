@@ -57,13 +57,13 @@ export function pickLightCapabilityAttrs(attributes: Record<string, unknown> | u
 }
 
 /** 是否支持 RGB/HS/XY 类颜色模式 */
-export function lightSupportsRgb(modes: unknown): boolean {
+function lightSupportsRgb(modes: unknown): boolean {
   if (!Array.isArray(modes)) return false
   return modes.some((mode) => mode === 'rgb' || mode === 'hs' || mode === 'xy' || mode === 'rgbw' || mode === 'rgbww')
 }
 
 /** 是否支持色温模式 */
-export function lightSupportsColorTemp(modes: unknown): boolean {
+function lightSupportsColorTemp(modes: unknown): boolean {
   if (!Array.isArray(modes)) return false
   return modes.some((mode) => String(mode).includes('color_temp'))
 }
@@ -89,7 +89,7 @@ function readNumericAttr(attrs: Record<string, unknown>, ...keys: string[]): num
  * supported_features → 位掩码。
  * 设备从未上报时返回 null，用于区分「上报了 0（没有任何可选能力）」和「不知道」。
  */
-export function lightFeatureFlags(attributes: Record<string, unknown> | undefined): number | null {
+function lightFeatureFlags(attributes: Record<string, unknown> | undefined): number | null {
   const raw = attributes?.supported_features
   if (raw == null || raw === '') return null
   const parsed = Number(raw)

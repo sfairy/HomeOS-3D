@@ -1195,10 +1195,7 @@ type RenderLoopTeardownState = {
   hasEffectsPrepared?: boolean
 }
 
-export function applyOrbitControlSettingsTo(
-  appCtx: { orbitControls: OrbitControlsLike },
-  ctx: RenderLoopCameraState,
-): void {
+function applyOrbitControlSettingsTo(appCtx: { orbitControls: OrbitControlsLike }, ctx: RenderLoopCameraState): void {
   const orbitControls = appCtx.orbitControls
   orbitControls.enablePan = ctx.shouldEnablePan
   orbitControls.enableZoom = ctx.shouldEnableZoom
@@ -1213,7 +1210,7 @@ export function applyOrbitControlSettingsTo(
  *
  * 签名没变时只重算快照相机，避免每帧都 `setViewOffset`（three.js 会因此重建投影矩阵）。
  */
-export function syncViewOffsetFor(
+function syncViewOffsetFor(
   appCtx: { threeRenderer: { getSize: (target: ScreenSize) => unknown }; threeCamera: CameraLike },
   ctx: RenderLoopCameraState,
   projectedScreenPoint: ScreenSize,
@@ -1296,7 +1293,7 @@ function disposeRenderLoopSubsystems(subsystems: ({ dispose?: () => void } | nul
  * F04：具名 pagehide 必须在这里对称 removeEventListener；匿名 once 监听在 SPA 卸载路径
  * 上摘不掉，会在真 pagehide 时打到已释放的子系统上。
  */
-export function createRenderLoopTeardown(params: {
+function createRenderLoopTeardown(params: {
   state: RenderLoopTeardownState
   appCtx: { rendererLossHandler?: unknown }
   groundReflections: unknown
@@ -1451,7 +1448,7 @@ function capGroundReflectionForMotion(params: {
 }
 
 /** 配置外观地面反射并在变更时刷新。 */
-export function configureCappedGroundReflection(params: {
+function configureCappedGroundReflection(params: {
   appearanceGroundReflection: unknown
   normalizeGroundReflection: (value: unknown) => AppearanceGroundReflection
   isIdle: boolean
@@ -1470,7 +1467,7 @@ export function configureCappedGroundReflection(params: {
 }
 
 /** 创建「运动压画质 / 闲时抬回」回调，供 shadows / reflections 共用。 */
-export function createMotionIdleQualityApplier(params: {
+function createMotionIdleQualityApplier(params: {
   appCtx: IdleQualityAppCtx
   getAppearanceGroundReflection: () => AppearanceGroundReflection | null | undefined
   normalizeGroundReflection: (value: unknown) => AppearanceGroundReflection
@@ -1506,7 +1503,7 @@ type ShadowCasterNode = {
 const revisionKey = (appCtx: RevisionedSceneCtx) => `${appCtx.sceneRevisionCount}:${appCtx.modelRevisionCounter}`
 
 /** 场景/模型版本变化后的首帧之前补齐各向异性（只升不降、不触发重传）。 */
-export function createSceneTextureAnisotropySync(appCtx: RevisionedSceneCtx): () => void {
+function createSceneTextureAnisotropySync(appCtx: RevisionedSceneCtx): () => void {
   let appliedKey = ''
   return () => {
     const nextKey = revisionKey(appCtx)
@@ -1517,7 +1514,7 @@ export function createSceneTextureAnisotropySync(appCtx: RevisionedSceneCtx): ()
 }
 
 /** 运动起步要静音的投影灯：按场景/模型版本缓存，不在每次起步都遍历整棵场景树。 */
-export function createShadowCasterMuter(
+function createShadowCasterMuter(
   appCtx: RevisionedSceneCtx,
   baselineIntensities: Map<NonNullable<ShadowCasterNode['shadow']>, number>,
 ): () => void {
@@ -1541,14 +1538,14 @@ export function createShadowCasterMuter(
   }
 }
 
-export type PageHideBinding = {
+type PageHideBinding = {
   target?: EventTarget | null
   handler: EventListenerOrEventListenerObject
   options?: boolean | AddEventListenerOptions
 }
 
 /** F04：具名 pagehide（once）登记，teardown 时对称 remove。 */
-export function bindNamedPageHideOnce(
+function bindNamedPageHideOnce(
   bindings: PageHideBinding[],
   handler: EventListenerOrEventListenerObject,
   target: EventTarget | null | undefined = globalThis.window,
@@ -1582,7 +1579,7 @@ type ProbeNs = {
 }
 
 /** 挂接 curtain-shadow 刷新探针，并登记 pagehide dispose。 */
-export function attachReflectionProbeMesh(params: {
+function attachReflectionProbeMesh(params: {
   THREE: ProbeNs
   threeScene: {
     add: (mesh: ProbeMesh) => void
@@ -6855,12 +6852,7 @@ function idleCapableGlobal(): IdleCapableGlobal {
  * 在空闲时段预热 scene/camera 的 program；返回取消函数（渲染器销毁时调用）。
  * 失败静默：预热只影响流畅度，任何异常都不应打断渲染器初始化。
  */
-export function scheduleShaderWarmup({
-  renderer,
-  scene,
-  camera,
-  idleTimeoutMs = 1200,
-}: ShaderWarmupOptions): () => void {
+function scheduleShaderWarmup({ renderer, scene, camera, idleTimeoutMs = 1200 }: ShaderWarmupOptions): () => void {
   if (typeof renderer?.compileAsync !== 'function') return () => {}
   const idleGlobal = idleCapableGlobal()
   let canceled = false

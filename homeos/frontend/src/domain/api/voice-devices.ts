@@ -34,7 +34,7 @@ export interface VoicePairingCode {
 }
 
 /** 唤醒词快照；`source=local` 表示网关未配置、读的是本机镜像。 */
-export interface WakeWordSnapshot {
+interface WakeWordSnapshot {
   words: string[]
   version: number
   source?: 'local' | 'gateway'

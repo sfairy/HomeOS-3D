@@ -92,7 +92,7 @@ export function closeWebRtcSession(payload: Record<string, unknown>, config?: Ax
 }
 
 /** HA 区域（房间）条目。 */
-export interface HaArea {
+interface HaArea {
   areaId: string
   name: string
   icon?: string

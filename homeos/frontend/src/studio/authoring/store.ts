@@ -216,13 +216,13 @@ export function describeDocumentPatch(patch: DocumentPatch): string {
  *   interaction3d 运行时快照轮询（C4）**只能**读它，不能改写它。
  */
 
-export interface StudioDraftPayload {
+interface StudioDraftPayload {
   revision: number
   scene: any
   updatedAt?: string | null
 }
 
-export type FloorSceneField = string
+type FloorSceneField = string
 
 interface FloorScenePatch {
   floorId: string
@@ -295,7 +295,7 @@ function fnv1a32Hex(input: string, seed = 0x811c9dc5): string {
  * 稳定序列化：对象键排序、按 JSON 语义归一化（NaN/Infinity -> null、函数/undefined 丢弃），
  * 并跳过 `VOLATILE_DOCUMENT_KEYS`。同一份文档无论键顺序如何都得到同一字符串。
  */
-export function stableDocumentString(document: any, omittedKeys: ReadonlySet<string> = VOLATILE_DOCUMENT_KEYS): string {
+function stableDocumentString(document: any, omittedKeys: ReadonlySet<string> = VOLATILE_DOCUMENT_KEYS): string {
   const normalized = document === undefined ? null : JSON.parse(JSON.stringify(document))
   const walk = (node: any): string => {
     if (node === null) return 'null'
@@ -319,7 +319,7 @@ export function stableDocumentString(document: any, omittedKeys: ReadonlySet<str
 }
 
 /** 文档内容签名：忽略版本/时间戳字段；用于 local === remote 判定与 no-op 脏标记识别。 */
-export function documentSignature(document: any): string {
+function documentSignature(document: any): string {
   const serialized = stableDocumentString(document)
   return (
     'doc1:' + serialized.length.toString(36) + ':' + fnv1a32Hex(serialized) + ':' + fnv1a32Hex(serialized, 0x9e3779b9)
@@ -332,7 +332,7 @@ function findFloorRecord(document: any, floorId: string): any | null {
   return floorList.find((floor: any) => floor?.id === floorId) ?? null
 }
 
-export function patchSceneField(patch: FloorScenePatch): FloorSceneField {
+function patchSceneField(patch: FloorScenePatch): FloorSceneField {
   return typeof patch.field === 'string' && patch.field ? patch.field : 'items'
 }
 
@@ -478,7 +478,7 @@ function applyChangedItem(
 }
 
 /** 逆补丁：历史栈回退/重做使用的精确反向操作（add <-> remove，update/move/replace 交换 before/after，batch 逆序取逆）。 */
-export function invertDocumentPatch(patch: DocumentPatch): DocumentPatch {
+function invertDocumentPatch(patch: DocumentPatch): DocumentPatch {
   const carryFloorScene = (source: FloorScenePatch): FloorScenePatch =>
     typeof source.field === 'string' ? { floorId: source.floorId, field: source.field } : { floorId: source.floorId }
   switch (patch.kind) {
@@ -933,7 +933,7 @@ type SaveStatus =
   | 'blocked'
   | 'failed'
 
-export interface SaveRequestError {
+interface SaveRequestError {
   /** HTTP 状态码；网络错误时缺省。 */
   status?: number
   /** 后端返回的 detail（409/428 携带结构化字段）。 */
@@ -971,15 +971,15 @@ function computeAutosaveDelay(now: number, firstDirtyAt: number | null): number 
   return Math.max(0, Math.min(AUTOSAVE_DEBOUNCE_MS, deadline - now))
 }
 
-export interface SaveTransportPutRequest {
+interface SaveTransportPutRequest {
   revision: number
   scene: any
   interactionConfirmation?: string
 }
 
-export type SaveTransportResult = { ok: true; payload: StudioDraftPayload } | { ok: false; error: SaveRequestError }
+type SaveTransportResult = { ok: true; payload: StudioDraftPayload } | { ok: false; error: SaveRequestError }
 
-export interface SaveTransport {
+interface SaveTransport {
   /** GET /api/v1/studio3d；空场景返回 revision=0 / scene=null。 */
   load(): Promise<SaveTransportResult>
   /** PUT /api/v1/studio3d。 */

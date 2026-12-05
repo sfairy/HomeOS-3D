@@ -29,9 +29,9 @@ import {
   GPU_RESTORE_PROBATION_MS as RESTORE_PROBATION_MS_SHARED,
 } from '@/studio/bridge/scene/gpu-compat-state'
 
-export type StudioGpuIncidentKind = 'webgl-unavailable' | 'context-lost'
+type StudioGpuIncidentKind = 'webgl-unavailable' | 'context-lost'
 
-export interface StudioGpuIncident {
+interface StudioGpuIncident {
   at: number
   kind: StudioGpuIncidentKind
 }
@@ -138,7 +138,7 @@ function parseIncidents(raw: string | null): StudioGpuIncident[] {
 }
 
 /** 读取仍在有效期内的崩溃事件（新 → 旧）。 */
-export function readStudioGpuIncidents(): StudioGpuIncident[] {
+function readStudioGpuIncidents(): StudioGpuIncident[] {
   const store = storage()
   if (!store) return []
   try {
@@ -174,7 +174,7 @@ export function recordStudioGpuIncident(kind: StudioGpuIncidentKind): void {
 }
 
 /** 清空崩溃事件（用户显式关闭兼容模式时调用，等价于「我认为已经修好了」）。 */
-export function clearStudioGpuIncidents(): void {
+function clearStudioGpuIncidents(): void {
   try {
     storage()?.removeItem(INCIDENTS_STORAGE_KEY)
   } catch {
@@ -216,7 +216,7 @@ function markCompatOptOut(): void {
  * 同时开启 60s 观察期：满画质真的撑得住才算修好，撑不住会自动退回兼容模式
  *（见 `recordStudioGpuIncident`）。
  */
-export function exitStudioCompatMode(): void {
+function exitStudioCompatMode(): void {
   markCompatOptOut()
   clearStudioGpuIncidents()
   try {
@@ -259,7 +259,7 @@ function markRestoreFailed(): void {
 }
 
 /** 「还原完整画质」是否在冷却中（刚崩过，不建议马上再试）。 */
-export function isStudioCompatRestoreCoolingDown(): boolean {
+function isStudioCompatRestoreCoolingDown(): boolean {
   const failedAt = readTimestamp(RESTORE_FAILED_STORAGE_KEY)
   return failedAt > 0 && Date.now() - failedAt <= RESTORE_FAILED_COOLDOWN_MS
 }
@@ -291,7 +291,7 @@ export function forgiveStudioGpuIncident(kind: StudioGpuIncidentKind, withinMs =
 }
 
 /** 窗口内连续崩溃 → true。用户声明「已修好」之前的旧事件不参与判定。 */
-export function isStudioGpuCrashLoop(): boolean {
+function isStudioGpuCrashLoop(): boolean {
   const now = Date.now()
   const optOutAt = readCompatOptOutAt()
   const recent = readStudioGpuIncidents().filter(
@@ -304,7 +304,7 @@ export function isStudioGpuCrashLoop(): boolean {
  * 兼容模式判定结果（带短 TTL 缓存）。
  */
 /** 兼容模式来源，供日志 / 提示区分「用户强制」「自动熔断」「刚恢复就崩」。 */
-export type StudioCompatSource = 'url' | 'crash-loop' | 'restore-failed'
+type StudioCompatSource = 'url' | 'crash-loop' | 'restore-failed'
 
 function resolveCompatDecision(): { active: boolean; source: StudioCompatSource | null } {
   const now = Date.now()

@@ -87,7 +87,7 @@ function windowHinge(
 }
 
 /** 矩形边框的四根条：`[宽, 高, 厚, x, y, z]`。 */
-export function frameParts(
+function frameParts(
   width: number,
   height: number,
   x: number,

@@ -49,13 +49,13 @@ export const EMPTY_UPLOAD_LIMITS: DecorationUploadLimits = Object.freeze({
  * 本仓存裸 `<hex32>`。两种都要能读 —— 否则从导入的户型里，
  * 装饰会因为正则不匹配被清成空 assetId（物件还在原位，但画不出来）。
  */
-export const DECORATION_ASSET_ID = /^[0-9a-f]{32}$/
+const DECORATION_ASSET_ID = /^[0-9a-f]{32}$/
 
 /** 上游 assetId 的前缀。 */
-export const DECORATION_ASSET_PREFIX = 'model:'
+const DECORATION_ASSET_PREFIX = 'model:'
 
 /** 剥掉可能存在的 `model:` 前缀并小写（其它形态原样返回，交给正则去拒）。 */
-export function normalizeDecorationAssetId(raw: unknown): string {
+function normalizeDecorationAssetId(raw: unknown): string {
   const text = String(raw || '')
     .trim()
     .toLowerCase()

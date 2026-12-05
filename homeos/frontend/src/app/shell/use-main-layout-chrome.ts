@@ -383,7 +383,7 @@ function isUsableMomentaryState(state: string | null | undefined) {
  * @param options.entitiesStore 实体 store（读取门铃触发实体状态）
  * @returns 门铃相关计算属性：摄像头/触发器/锁 ID 与标签
  */
-export function useMainLayoutDoorbell(options: {
+function useMainLayoutDoorbell(options: {
   layoutStore: Pick<ReturnType<typeof useLayoutStore>, 'layoutConfig'>
   chrome: Pick<ReturnType<typeof useChromeStore>, 'isDoorbellModalOpen' | 'openDoorbellModal' | 'closeDoorbellModal'>
   entitiesStore: ReturnType<typeof useEntitiesStore>
@@ -549,7 +549,7 @@ export function useMainLayoutDoorbell(options: {
  * @param options.route 当前路由对象（用于高亮判断与切换收起）
  * @returns 菜单项列表与展开/高亮状态
  */
-export function useMainLayoutNavMenu(options: {
+function useMainLayoutNavMenu(options: {
   layoutStore: ReturnType<typeof useLayoutStore>
   route: RouteLocationNormalizedLoaded
 }) {
@@ -636,7 +636,7 @@ export function useMainLayoutNavMenu(options: {
  * @param options.entitiesStore 实体 store（读取天气实体状态）
  * @returns 全屏切换、导航配色与样式
  */
-export function useMainLayoutWeatherNav(options: {
+function useMainLayoutWeatherNav(options: {
   layoutStore: ReturnType<typeof useLayoutStore>
   entitiesStore: ReturnType<typeof useEntitiesStore>
 }) {

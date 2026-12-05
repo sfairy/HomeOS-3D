@@ -16,7 +16,7 @@ export interface EnergyHistoryPoint {
   cost?: number | null
 }
 
-export interface EnergyHistoryResult {
+interface EnergyHistoryResult {
   range: EnergyHistoryRange
   /** 用能单位：电为 kWh，燃气/水为 m³ */
   unit: string
@@ -71,7 +71,7 @@ export interface EnergyCircuitItem {
   share: number
 }
 
-export interface EnergyCircuitResult {
+interface EnergyCircuitResult {
   range: EnergyHistoryRange
   unit: string
   total: number

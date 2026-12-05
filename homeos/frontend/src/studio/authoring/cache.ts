@@ -6,7 +6,7 @@ function cacheDiagnosticsEnabled(env: any) {
 }
 
 /** 生成 `log(event)`：仅在诊断开关打开时打印 `[prefix]` 与当前 stats 快照。 */
-export function createCacheLogger(env: any, prefix: any, stats: any) {
+function createCacheLogger(env: any, prefix: any, stats: any) {
   const isEnabled = cacheDiagnosticsEnabled(env)
   return (event: any) => {
     isEnabled &&
@@ -21,7 +21,7 @@ export function createCacheLogger(env: any, prefix: any, stats: any) {
 }
 
 /** 跑一次性任务并加超时：任务用 `settle(result)` 交付结果； */
-export function executeTaskWithTimeout(env: any, task: any, { duration, onTimeout }: any) {
+function executeTaskWithTimeout(env: any, task: any, { duration, onTimeout }: any) {
   return new Promise((resolve) => {
     let isSettled = false
     const settle = (result: any) => {
@@ -48,7 +48,7 @@ const CACHE_METADATA_STORE = 'metadata'
  * 三处缓存的 preload 前置步骤逐句相同：打开库、两次可用性判定、按版本与 TTL 读条目。
  * 两次判定都不能省：第一次挡住库不可用，第二次挡住 await 期间被 dispose 的情况。
  */
-export async function preloadCacheEntries({
+async function preloadCacheEntries({
   openDatabase,
   isAvailable,
   storageKey,
@@ -70,7 +70,7 @@ export async function preloadCacheEntries({
  * `maxAgeMs > 0` 时才校验 `created` 的有限性与时效，`0` 表示不设 TTL
  * （几何缓存只按条数/字节淘汰，不按时间过期）。
  */
-export function readCacheEntries(
+function readCacheEntries(
   database: any,
   { storageKey, version, maxAgeMs = 0 }: any,
   runWithTimeout: any,
@@ -118,7 +118,7 @@ function selectEvictions(records: any[], { maxEntries, maxBytes }: any): string[
  *
  * 返回 `Promise<boolean>`：事务 complete 为 true，abort/error 为 false。
  */
-export function writeCacheRecord(
+function writeCacheRecord(
   database: any,
   { storageKey, version, bytes, entries, maxEntries, maxBytes }: any,
   runWithTimeout: any,
@@ -152,7 +152,7 @@ export function writeCacheRecord(
  * `store` 返回 false 或抛异常都记一次 fallback。`hasEntry` 由调用方组合
  * 「内存已缓存」与「本批次已入队」两个条件。
  */
-export function restoreCacheEntries(entries: any[], { maxEntries, hasEntry, store, onFallback }: any): void {
+function restoreCacheEntries(entries: any[], { maxEntries, hasEntry, store, onFallback }: any): void {
   for (const entry of entries.slice(0, maxEntries)) {
     if (!Array.isArray(entry) || entry.length !== 2 || hasEntry(entry[0])) continue
     try {
@@ -511,7 +511,7 @@ export function createGeometryPersistentCache({ env: env = globalThis, key: key 
  * 产出后写入 IndexedDB；`pagehide` 时自动 dispose。
  * 签名可以是字符串，也可以是延迟求值的函数；`done` 在条目结束（写入、作废、被挤出、dispose）时必定调用一次。
  */
-export type IdleSnapshotCacheOptions<TSnapshot> = {
+type IdleSnapshotCacheOptions<TSnapshot> = {
   env?: any
   key?: string
   version: string
@@ -1116,7 +1116,7 @@ export function captureModelTemplateBounds(source: any) {
     boundsByUuid
   )
 }
-export function packModelTemplate(threeApi: any, { source: source, size: size, bounds: bounds }: any) {
+function packModelTemplate(threeApi: any, { source: source, size: size, bounds: bounds }: any) {
   const packedGeometries: Record<string, any> = {},
     packedMaterialColors: Record<string, any> = {},
     serializationMeta = {
@@ -1317,7 +1317,7 @@ function unpackModelTemplate(threeModule: any, template: any, decodedTextures: R
     )
   }
 }
-export async function restoreModelTemplate(threeModule: any, template: any, options: any = {}) {
+async function restoreModelTemplate(threeModule: any, template: any, options: any = {}) {
   if (template?.revision !== MODEL_TEMPLATE_REVISION || template.three !== threeModule.REVISION)
     throw Error('Invalid template')
   if (!template.textures?.length) return unpackModelTemplate(threeModule, template)
@@ -1525,7 +1525,7 @@ export function stableModelTextureKey(texture: any) {
     : null
 }
 /** 把一组纹理打成物理贴图：图片按 source.uuid 去重存字节，另存每张纹理的 UV 变换矩阵。 */
-export function packModelTextures(textureSet: any, serializationMeta: any) {
+function packModelTextures(textureSet: any, serializationMeta: any) {
   const textureImagesBySourceUuid: Record<string, any> = {},
     textureMatricesByTextureUuid: Record<string, any> = {}
   let totalTextureBytes = 0,
@@ -1599,7 +1599,7 @@ function decodeTextureImage(textureImage: any, env: any, valid: any, timeoutMs: 
   })
 }
 /** 解码模板里的贴图字节并还原贴图集合；预算/时效/取消校验任一不满足就整体失败。 */
-export async function restoreModelTextures(
+async function restoreModelTextures(
   three: any,
   template: any,
   { env: env = globalThis, valid: valid = () => true, timeoutMs: timeoutMs = 1000 } = {},

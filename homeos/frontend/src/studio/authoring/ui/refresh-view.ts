@@ -577,7 +577,7 @@ function syncStripInspectorFields(item: { type?: string }, selectElement: (selec
  *
  * 拆成函数是为了不给 `refreshStudioUiInner` 那个超长函数再加分支。
  */
-export function itemSelectionTitle(
+function itemSelectionTitle(
   item: { type?: string; name?: unknown; modelName?: unknown },
   typeDefinition: { name?: string } | undefined,
 ): string {

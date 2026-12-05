@@ -489,7 +489,7 @@ interface LayoutDraftStateDeps {
 }
 
 /** 草稿载荷：带方案与用户标识，读取时据此拒绝「别人的 / 别的方案的」草稿。 */
-export type LayoutDraftPayload = {
+type LayoutDraftPayload = {
   layoutConfig: Record<string, unknown>
   profileId: string
   userId: string
@@ -504,7 +504,7 @@ export type LayoutDraftPayload = {
  * - 换账号登录时上一账号的布局会留在 localStorage 里，下一个账号有机会把它恢复出来。
  * 两者都不是理论问题：草稿是**整份布局**，串一次就等于把别人的首页配置搬过来。
  */
-export function layoutDraftKey(userId: string, profileId: string): string {
+function layoutDraftKey(userId: string, profileId: string): string {
   return `${DRAFT_PREFIX}:${userId || 'anonymous'}:${profileId || 'default'}`
 }
 
@@ -517,7 +517,7 @@ export function layoutDraftKey(userId: string, profileId: string): string {
 }
 
 /** 清掉本机所有布局草稿（登出 / 401 / 切换账号时调用）。存储不可用或退出中失败都静默跳过。 */
-export function clearAllLayoutDrafts(): void {
+function clearAllLayoutDrafts(): void {
   if (typeof localStorage === 'undefined') return
   const doomedKeys: string[] = []
   try {
@@ -537,7 +537,7 @@ export function clearAllLayoutDrafts(): void {
  * 抽成纯函数是为了能在 node 里断言「换方案/换账号不会读到别人的草稿」——
  * 这一段一旦写错，表现只是「恢复出来的首页不对」，很难在浏览器里复现。
  */
-export function parseLayoutDraft(raw: string | null, userId: string, profileId: string): LayoutDraftPayload | null {
+function parseLayoutDraft(raw: string | null, userId: string, profileId: string): LayoutDraftPayload | null {
   if (!raw) return null
   try {
     const parsed = JSON.parse(raw) as Partial<LayoutDraftPayload> | null
@@ -563,7 +563,7 @@ export function parseLayoutDraft(raw: string | null, userId: string, profileId: 
  * 键序与保存时可能不同，内容其实一样却判成「有未保存修改」，于是每次载入都弹一次
  * 「恢复未保存的修改」—— 用户会以为保存没生效。
  */
-export function stableLayoutString(value: unknown): string {
+function stableLayoutString(value: unknown): string {
   const walk = (node: unknown): string => {
     if (node === null || node === undefined) return 'null'
     if (Array.isArray(node)) return `[${node.map(walk).join(',')}]`
@@ -813,7 +813,7 @@ interface LayoutPersistenceDeps {
 }
 
 /** 布局持久化用到的 REST 能力（与 `@/domain/api/config` 的同名函数同形）。 */
-export type LayoutPersistenceApi = {
+type LayoutPersistenceApi = {
   fetchProject: (
     id: string,
   ) => Promise<{ data?: { data?: { layout?: unknown; layoutParseError?: boolean; updatedAt?: string } } }>

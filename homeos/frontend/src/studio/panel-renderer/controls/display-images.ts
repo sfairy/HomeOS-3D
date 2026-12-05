@@ -50,7 +50,7 @@ type ObservedTarget = {
  * `observe` 返回取消函数；元素离屏（`isConnected === false`）时自动跳过，
  * 因此列表虚拟化/弹窗关闭后残留的观察者不会继续跑。
  */
-export function createDisplayImageSizing(env: SizingEnv = {}) {
+function createDisplayImageSizing(env: SizingEnv = {}) {
   const targets = new Map<Element, ObservedTarget>()
   const schedule =
     env.requestAnimationFrame ??
@@ -130,7 +130,7 @@ export function createDisplayImageSizing(env: SizingEnv = {}) {
   }
 }
 
-export type DisplayImageSizingController = ReturnType<typeof createDisplayImageSizing>
+type DisplayImageSizingController = ReturnType<typeof createDisplayImageSizing>
 
 /**
  * 进程内共享的尺寸监听器。
@@ -144,7 +144,7 @@ export type DisplayImageSizingController = ReturnType<typeof createDisplayImageS
 const sharedSizing: { controller: DisplayImageSizingController | null } = { controller: null }
 
 /** 取（或惰性创建）共享控制器。只能在浏览器环境调用。 */
-export function sharedDisplayImageSizing(): DisplayImageSizingController {
+function sharedDisplayImageSizing(): DisplayImageSizingController {
   if (!sharedSizing.controller) {
     sharedSizing.controller = createDisplayImageSizing({
       devicePixelRatio: typeof window === 'undefined' ? 1 : window.devicePixelRatio,

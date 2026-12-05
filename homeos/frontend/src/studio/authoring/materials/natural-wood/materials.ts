@@ -38,7 +38,7 @@ export const NATURAL_WOOD_PALETTE = Object.freeze({
  * `0` 木、`1` 织物、`2` 地毯、`3` 皮革、`4` 石材、`5` 木地板（带板缝）、`6+` 叶簇。
  * 改顺序必须同步改 `NATURAL_WOOD_SHADER` 里的分支。
  */
-export const NATURAL_WOOD_KIND_INDEX = Object.freeze({
+const NATURAL_WOOD_KIND_INDEX = Object.freeze({
   wood: 0,
   linen: 1,
   rug: 2,
@@ -105,7 +105,7 @@ type ThreeLike = {
   ) => any
 }
 
-export interface NaturalWoodMaterialOptions {
+interface NaturalWoodMaterialOptions {
   /** 材质种类，决定 shader 分支与默认 PBR 参数。 */
   kind: NaturalWoodKind
   /** 基础色（十六进制）。 */

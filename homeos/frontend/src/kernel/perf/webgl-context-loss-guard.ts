@@ -32,7 +32,7 @@ function dispatchContextEvent(eventName: string, label: string): void {
   }
 }
 
-export type WebglContextLossGuardOptions = {
+type WebglContextLossGuardOptions = {
   label: string
   onLost?: () => void
   onRestored?: () => void

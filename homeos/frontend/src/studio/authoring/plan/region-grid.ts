@@ -101,7 +101,7 @@ export const WALL_VISIBILITY_SIZE = 32
 const MIN_OCCLUDER_HEIGHT = 1.2
 const FLOOR_TOLERANCE = 0.1
 
-export interface VisibilityMatrix {
+interface VisibilityMatrix {
   copy(matrix: VisibilityMatrix): VisibilityMatrix
   premultiply(matrix: VisibilityMatrix): VisibilityMatrix
 }
@@ -118,7 +118,7 @@ interface VisibilityVector {
   applyMatrix4(matrix: VisibilityMatrix): VisibilityVector
 }
 
-export interface VisibilityTexture {
+interface VisibilityTexture {
   image: { data: Uint8Array }
   minFilter: number
   magFilter: number
@@ -173,7 +173,7 @@ export interface Scratch {
 }
 
 /** `[minX, maxX, minZ, maxZ]` */
-export type Bounds = [number, number, number, number]
+type Bounds = [number, number, number, number]
 
 /** 三角形三个顶点投影后相距最远的一对，当作这块竖直墙面的 2D 线段。 */
 function longestEdge(corners: number[]) {
@@ -222,7 +222,7 @@ export function projectMeshTriangles(
 }
 
 /** 把本层墙带里够高、从地面起的竖直三角形投影成 `[ax, az, bx, bz]` 线段。 */
-export function collectSegments(meshes: OccluderMesh[], motionMatrix: VisibilityMatrix | null, scratch: Scratch) {
+function collectSegments(meshes: OccluderMesh[], motionMatrix: VisibilityMatrix | null, scratch: Scratch) {
   const triangles: number[] = [],
     segments: number[] = []
   for (const mesh of meshes) projectMeshTriangles(mesh, motionMatrix, scratch, triangles)
@@ -237,7 +237,7 @@ export function collectSegments(meshes: OccluderMesh[], motionMatrix: Visibility
 }
 
 /** 从 (originX, originZ) 到 (pointX, pointZ) 的连线是否被墙挡住；终点 `tolerance` 以内的交点不算。 */
-export function isBlocked(segments: number[], origin: number[], pointX: number, pointZ: number, tolerance: number) {
+function isBlocked(segments: number[], origin: number[], pointX: number, pointZ: number, tolerance: number) {
   const [originX, originZ] = origin,
     rayX = pointX - originX,
     rayZ = pointZ - originZ,

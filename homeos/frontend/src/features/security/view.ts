@@ -87,7 +87,7 @@ export function resolveSecurityEventVideo(event: SecurityDoorEvent | undefined):
 }
 
 /** 安防总览 hero 色调：未布防 muted，有告警 red，否则 amber。 */
-export function resolveSecurityHeroTone(armed: boolean, alertCount: number): 'muted' | 'red' | 'amber' {
+function resolveSecurityHeroTone(armed: boolean, alertCount: number): 'muted' | 'red' | 'amber' {
   if (!armed) return 'muted'
   if (alertCount > 0) return 'red'
   return 'amber'

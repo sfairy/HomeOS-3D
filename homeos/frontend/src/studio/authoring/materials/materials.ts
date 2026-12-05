@@ -766,7 +766,7 @@ export function createMaterialSlotRow(runtime: StudioAppRuntime, slotEntry: any)
  * 归并行里的其余色块：一行「灯罩与灯组」里前灯罩是白的、尾灯罩是红的、灯组外壳是暗的，
  * 三格各自一格色块，改哪格只写哪格里的材质（不会把尾灯刷成前灯色）。
  */
-export function createMaterialSlotVariantList(runtime: StudioAppRuntime, slotVariants: any[]) {
+function createMaterialSlotVariantList(runtime: StudioAppRuntime, slotVariants: any[]) {
   const variantListElement = domElement(document, 'div', 'material-slot-variants')
   for (const slotVariant of slotVariants) {
     const variantElement = document.createElement('span'),
@@ -803,7 +803,7 @@ export function createMaterialSlotVariantList(runtime: StudioAppRuntime, slotVar
   return variantListElement
 }
 
-export function createMaterialSlotSurfacePanel(slotEntry: any, isSurfaceExpanded: any) {
+function createMaterialSlotSurfacePanel(slotEntry: any, isSurfaceExpanded: any) {
   const surfacePanelElement = domElement(document, 'div', 'material-slot-surface')
   surfacePanelElement.dataset.materialSlotSurface = slotEntry.name
   surfacePanelElement.hidden = !isSurfaceExpanded
@@ -842,7 +842,7 @@ export function createMaterialSlotSurfacePanel(slotEntry: any, isSurfaceExpanded
   )
 }
 
-export function createMaterialStyleChip(styleId: any, styleLabel: any, swatchColors: any, isCustom: any) {
+function createMaterialStyleChip(styleId: any, styleLabel: any, swatchColors: any, isCustom: any) {
   const styleChip = document.createElement('button'),
     swatchStrip = document.createElement('span'),
     labelElement = document.createElement('span')

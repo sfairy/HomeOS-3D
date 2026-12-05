@@ -48,7 +48,7 @@ export const HOME_MODE_LOG_SOURCE_LABELS: Record<string, string> = {
 /**
  * 家庭模式触发 reason → 中文标签映射（部分后端仍写英文 key）。
  */
-export const HOME_MODE_LOG_REASON_LABELS: Record<string, string> = {
+const HOME_MODE_LOG_REASON_LABELS: Record<string, string> = {
   automation: '自动化触发',
   manual: '手动切换',
   voice: '语音指令',
@@ -187,7 +187,7 @@ export function homeModeMinuteKey(date: Date, timeZone?: string): string {
  *  - presence / everyone_left / entity：基于实体状态判定
  *  - deactivate：模式被停用（非典型"切换"语义）
  */
-export type HomeModeTriggerLogSource =
+type HomeModeTriggerLogSource =
   | 'manual'
   | 'trigger'
   | 'calendar'
@@ -208,7 +208,7 @@ export type HomeModeTriggerLogSource =
 /**
  * 单条家庭模式触发日志（后端落库 / 前端展示统一形态）。
  */
-export interface HomeModeTriggerLogEntry {
+interface HomeModeTriggerLogEntry {
   /** 日志主键（后端生成，前端仅用于防重） */
   id: string
   /** 被触发的家庭模式 ID */
@@ -357,13 +357,13 @@ export type SecurityArmingMode = 'disarmed' | 'armed_home' | 'armed_away' | 'arm
  *  - interior：室内（动静 / 摄像头）
  *  - all：全区域（参与所有布防模式）
  */
-export type SecurityZoneType = 'perimeter' | 'interior' | 'all'
+type SecurityZoneType = 'perimeter' | 'interior' | 'all'
 
 /**
  * 全部布防模式（顺序用于设置页渲染与白名单校验）。
  * 注意 disarmed 排在末位，避免新建模式时默认命中撤防。
  */
-export const SECURITY_ARMING_MODES: readonly SecurityArmingMode[] = [
+const SECURITY_ARMING_MODES: readonly SecurityArmingMode[] = [
   'armed_home',
   'armed_away',
   'armed_night',
@@ -412,7 +412,7 @@ export function normalizeZoneType(raw: unknown): SecurityZoneType {
  * 安防模式 → 匹配家庭模式名称的正则（按优先级用于 find）。
  * 命中顺序：armed_away → armed_night → armed_home → disarmed（详见 inferSecurityModeFromHomeModeName）。
  */
-export const SECURITY_TO_HOME_MODE_NAME_PATTERN: Record<SecurityArmingMode, RegExp> = {
+const SECURITY_TO_HOME_MODE_NAME_PATTERN: Record<SecurityArmingMode, RegExp> = {
   armed_away: /离家|away|外出|度假/i,
   armed_home: /回家|在家|居家|home/i,
   armed_night: /睡眠|夜间|night|晚安/i,

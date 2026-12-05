@@ -10,7 +10,7 @@
 
 export type DashboardFontRole = 'chinese' | 'latin'
 
-export interface DashboardFontChoices {
+interface DashboardFontChoices {
   chinese: string
   latin: string
 }

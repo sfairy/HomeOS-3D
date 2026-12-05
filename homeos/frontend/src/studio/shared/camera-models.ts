@@ -10,7 +10,7 @@
  * 其余（是否贴墙/贴顶吸附、能否绑定实体）走同一套 `SECURITY_MOUNT_MODEL_TYPES`。
  */
 
-export const OUTDOOR_CAMERA_MODEL_TYPE = 'outdoor-camera'
+const OUTDOOR_CAMERA_MODEL_TYPE = 'outdoor-camera'
 
 /** 参与「安防摄像头」流程的模型类型（面板列表、状态点、点选命中）。 */
 export const CAMERA_MODEL_TYPES: ReadonlyArray<string> = Object.freeze(['camera', OUTDOOR_CAMERA_MODEL_TYPE])
@@ -18,7 +18,7 @@ export const CAMERA_MODEL_TYPES: ReadonlyArray<string> = Object.freeze(['camera'
 /** 需要「贴墙/贴顶」安装语义的模型类型（含存在感应）。 */
 export const SECURITY_MOUNT_MODEL_TYPES: ReadonlyArray<string> = Object.freeze([...CAMERA_MODEL_TYPES, 'presence'])
 
-export interface CameraModelLike {
+interface CameraModelLike {
   type?: string
   elevation?: number
   height?: number

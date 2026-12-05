@@ -13,10 +13,10 @@
 import { randomUUID } from '@/kernel/core/random-uuid'
 
 /** 支持的窗扇类型；`fixed` 是固定扇。 */
-export const WINDOW_KINDS = Object.freeze(['fixed', 'casement', 'top-hung', 'bottom-hung', 'sliding'] as const)
+const WINDOW_KINDS = Object.freeze(['fixed', 'casement', 'top-hung', 'bottom-hung', 'sliding'] as const)
 
 /** 单个窗格的最小短边（米）。再小五金件装不下，铰链开启也会互相打架。 */
-export const MIN_CELL = 0.26
+const MIN_CELL = 0.26
 
 /** 分格树节点上限：24 个叶子窗扇对应 47 个节点。 */
 const MAX_NODES = 47
@@ -225,7 +225,7 @@ export function createWindowDraft(window: WindowRecord, interiorSide: 1 | -1 = 1
 }
 
 /** 把分格树摊平成带绝对坐标的窗格列表（深度优先，先左后右 / 先上后下）。 */
-export function flatten(
+function flatten(
   node: WindowNode,
   width: number,
   height: number,
@@ -265,7 +265,7 @@ export const find = (window: WindowRecord, nodeId: string): WindowEntry | undefi
  * 分隔节点的需求由两侧比例反推：`max(左需求 / ratio, 右需求 / (1 - ratio))`；
  * 叶子节点是 `MIN_CELL`，推拉组在 x 方向还要按扇数翻倍。
  */
-export function minimum(node: WindowNode, axis: WindowAxis): number {
+function minimum(node: WindowNode, axis: WindowAxis): number {
   if (!node.children) {
     const leafNode = node as WindowLeaf
     return MIN_CELL * (leafNode.kind === 'sliding' && axis === 'x' ? leafNode.count : 1)
@@ -587,7 +587,7 @@ export function validateWindowDesign(design: WindowDesign | undefined, width: nu
 }
 
 /** 校验一扇窗户（带 `windowDesign` 才校验）。 */
-export interface WindowWallLimits {
+interface WindowWallLimits {
   width: number
   height: number
 }

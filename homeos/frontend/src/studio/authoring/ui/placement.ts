@@ -205,9 +205,9 @@ export function applyUserDecorationStageContext(isStage: boolean): void {
  */
 
 /** 用户装饰的占位尺寸（米）：真实包围盒由加载后的 GLB 写回。 */
-export const DECORATION_DEFAULT_SIZE = 0.4
+const DECORATION_DEFAULT_SIZE = 0.4
 
-export type UserDecorationPlacementDeps = {
+type UserDecorationPlacementDeps = {
   /** 屏幕坐标 → 平面坐标（宿主提供，含视图缩放与平移）。 */
   screenToPlan: (point: { x: number; y: number }) => { x: number; y: number }
   /** 视图中心（像素）。 */
@@ -252,7 +252,7 @@ export function placeUserDecorationAtViewCenter(
 /** 引擎依赖签名：这些绑定在 boot 里都是 `(...args) => impl(runtime, ...args)` 形态。 */
 type EngineCall = (...args: unknown[]) => unknown
 
-export type PlaceSurfaceDeps = {
+type PlaceSurfaceDeps = {
   appCtx: StudioAppRuntime['appCtx']
   getSelectedObject: EngineCall
   captureUndoSnapshot: EngineCall

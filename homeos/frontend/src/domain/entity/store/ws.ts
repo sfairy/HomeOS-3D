@@ -103,7 +103,7 @@ export function buildEntitySocketAuth(
 }
 
 /** 重连前刷新握手游标，使服务端 state_replay 更精确 */
-export function refreshEntitySocketAuth(
+function refreshEntitySocketAuth(
   socket: Socket | null | undefined,
   lastSocketEventAt: number | null | undefined,
   lastEventId: number | null | undefined,
@@ -485,7 +485,7 @@ export function applyEntityStatesBatch(deps: EntityStateUpdateDeps, changes: WsD
 
 /** entity WebSocket：家庭模式 / 通知 / 安防 / 在场 / 能源 / 地震等业务域事件 */
 
-export function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHandlerContext): void {
+function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHandlerContext): void {
   const { logger, actions, listeners } = ctx
 
   const dispatchToModeListeners = (arr: Array<(payload: unknown) => void>, data: unknown, label: string) => {
@@ -819,11 +819,7 @@ function filterDeltaBeforeFullSync(
   return applicable
 }
 
-export function bindEntitySocketHaSync(
-  socket: Socket,
-  ctx: EntitySocketHandlerContext,
-  sync: EntitySocketSyncState,
-): void {
+function bindEntitySocketHaSync(socket: Socket, ctx: EntitySocketHandlerContext, sync: EntitySocketSyncState): void {
   const { logger, refs, entities, track, actions } = ctx
 
   let replayResyncFallbackTimer: ReturnType<typeof setTimeout> | null = null
@@ -1214,11 +1210,7 @@ export function bindEntitySocketHaSync(
 /* ── 原 ws-bind-lifecycle.ts 的实现 ── */
 /** entity WebSocket：连接 / 断线 / 重连生命周期 */
 
-export function bindEntitySocketLifecycle(
-  socket: Socket,
-  ctx: EntitySocketHandlerContext,
-  sync: EntitySocketSyncState,
-): void {
+function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerContext, sync: EntitySocketSyncState): void {
   const { logger, getInitialStatesWaitMs, getPreloadPromise, refs, track, actions } = ctx
 
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null

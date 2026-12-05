@@ -170,7 +170,7 @@ export function installScrollbarReveal(): void {
  * 所以命令式重挂不会和渲染器打架。移动节点本身不会销毁 canvas，WebGL 上下文保留。
  */
 
-export type WorkspaceMode = 'plan' | 'three'
+type WorkspaceMode = 'plan' | 'three'
 
 const STORAGE_KEY = 'ha-bridge:studio:workspace-view'
 /** 标签：`plan` = 平面为主，`three` = 3D为主（注意存的是 `three`，不是 `model`）。 */
@@ -196,14 +196,14 @@ interface WorkspaceBar {
   note: HTMLElement
 }
 
-export interface Rect {
+interface Rect {
   left: number
   right: number
   top: number
   bottom: number
 }
 
-export interface WorkspaceViewOptions {
+interface WorkspaceViewOptions {
   /**
    * 切换前：结束进行中的手势、收起浮层、退出与新主视图冲突的编辑态。
    *
@@ -217,7 +217,7 @@ export interface WorkspaceViewOptions {
   canChange?: () => boolean
 }
 
-export interface WorkspaceView {
+interface WorkspaceView {
   readonly mode: WorkspaceMode
   /** 重新按当前状态摆放（例如楼层模式变化后刷新提示）。 */
   refresh: () => void
@@ -367,7 +367,7 @@ function overlayRectsOf(state: WorkspaceState, root: HTMLElement): Rect[] {
   ]
 }
 
-export function createWorkspaceView(runtime: StudioAppRuntime, options: WorkspaceViewOptions = {}): WorkspaceView {
+function createWorkspaceView(runtime: StudioAppRuntime, options: WorkspaceViewOptions = {}): WorkspaceView {
   /*
    * 嵌入舞台（`/api/v1/modules/interaction3d/stage.html`）只有一个全屏 `#preview-3d`：
    * `stage.css` 会把 `.details-panel` 里**除 `.preview-card` 以外**的子元素全部

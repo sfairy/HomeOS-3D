@@ -16,7 +16,7 @@
 
 const STORAGE_KEY = 'homeos.studio-floorplan.panel-ratios'
 
-export interface StudioPanelRatios {
+interface StudioPanelRatios {
   /** 右栏（平面 / 3D 预览那一列）宽度占比，0..1。 */
   detailsPanelWidthRatio: number
   /** 右栏内 3D 预览的高度占比，0..1。 */
@@ -35,7 +35,7 @@ function clampRatio(value: unknown, [min, max]: readonly [number, number]): numb
 }
 
 /** 读出上次落地的比例；没有缓存或缓存损坏时返回 `null`（调用方落回 CSS 兜底）。 */
-export function readStudioPanelRatios(): StudioPanelRatios | null {
+function readStudioPanelRatios(): StudioPanelRatios | null {
   if (typeof localStorage === 'undefined') return null
   try {
     const raw = localStorage.getItem(STORAGE_KEY)

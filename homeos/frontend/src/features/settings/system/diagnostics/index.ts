@@ -99,7 +99,7 @@ interface DiagnosticsRetention {
 }
 
 /** 诊断信息完整数据结构 */
-export interface DiagnosticsDiag {
+interface DiagnosticsDiag {
   /** 复制文本内容 */
   copyText?: string
   /** 时间戳 */
@@ -138,7 +138,7 @@ export interface DiagnosticsDiag {
 }
 
 /** 系统健康状态 */
-export interface DiagnosticsHealth {
+interface DiagnosticsHealth {
   /** HA 连接信息 */
   ha?: DiagnosticsHaInfo
   /** CPU 使用率 */
@@ -158,7 +158,7 @@ export interface DiagnosticsHealth {
 }
 
 /** 配置健康度检查结果 */
-export interface DiagnosticsConfigHealth {
+interface DiagnosticsConfigHealth {
   /** 占位符自动化数量 */
   placeholderAutomationCount?: number
   /** 占位符场景数量 */
@@ -374,7 +374,7 @@ export function useDiagnosticsPanel() {
   }
 }
 
-export function useDiagnosticsSummary(deps: {
+function useDiagnosticsSummary(deps: {
   loadError: Ref<string | null>
   loading: Ref<boolean>
   health: Ref<DiagnosticsHealth | null>
@@ -772,7 +772,7 @@ function perfModeLabel(mode: string): string {
   return PERF_MODE_LABELS[mode] || mode
 }
 
-export function useDiagnosticsPerf() {
+function useDiagnosticsPerf() {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
   const entitiesStore = useEntitiesStore()
@@ -933,7 +933,7 @@ export function useDiagnosticsPerf() {
   }
 }
 
-export function useDiagnosticsExport(deps: {
+function useDiagnosticsExport(deps: {
   diag: Ref<DiagnosticsDiag | null>
   health: Ref<DiagnosticsHealth | null>
   lastFetched: Ref<string>

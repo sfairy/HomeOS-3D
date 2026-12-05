@@ -23,7 +23,7 @@ import {
 export { isDynamicImportFailure, STALE_CHUNK_HINT } from '@homeos/shared/router/stale-chunk'
 
 /** 主应用的刷新预算键（与商店的键分开，互不占用对方的刷新机会）。 */
-export const RELOAD_GUARD_KEY = APP_RELOAD_GUARD_KEY
+const RELOAD_GUARD_KEY = APP_RELOAD_GUARD_KEY
 
 /**
  * 动态 import 持续失败时整页刷新一次（受窗口预算约束）。

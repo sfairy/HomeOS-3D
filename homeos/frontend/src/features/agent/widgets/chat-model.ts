@@ -24,7 +24,7 @@ export type ChatMessage = {
 export const BLOCKED_NOTICE = '出于安全考虑，这个操作被拦截了。'
 
 /** 流式结束后的兜底文案（无回复时） */
-export function fallbackReplyOf(outcome: string | undefined): string {
+function fallbackReplyOf(outcome: string | undefined): string {
   if (outcome === 'success') return '已执行'
   if (outcome === 'blocked') return '该指令未被执行。'
   return '无回复'

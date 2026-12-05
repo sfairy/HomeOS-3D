@@ -10,7 +10,7 @@
  * 一旦引入这些，冒烟就得先把浏览器环境搭起来，纯函数的意义就没了。
  */
 
-export const STORE_LOGIN_PATH = "/user/authentication/login";
+const STORE_LOGIN_PATH = "/user/authentication/login";
 
 /** 放行（`true`）或改道（`replace` 为 true 时不往历史里塞一条，避免「后退」回不去）。 */
 type GuardResult = true | { path: string; replace: true };

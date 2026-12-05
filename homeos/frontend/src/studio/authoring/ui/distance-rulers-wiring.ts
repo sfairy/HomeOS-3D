@@ -571,7 +571,7 @@ export function refreshDistanceRulers(runtime: StudioAppRuntime): void {
   renderRulers(runtime, layer, item)
 }
 
-export function clearDistanceRulers(runtime: StudioAppRuntime): void {
+function clearDistanceRulers(runtime: StudioAppRuntime): void {
   const layer = layers.get(runtime.appCtx)
   if (!layer) return
   for (const label of layer.labels.values()) {

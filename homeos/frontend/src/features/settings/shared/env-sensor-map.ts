@@ -223,7 +223,7 @@ function matchQuickRuleType(eid: string, entity: EnvSensorHaEntity): string | nu
 }
 
 /** 从实体列表智能推断各房间传感器（仅填充空槽位） */
-export function inferEnvSensorMap(
+function inferEnvSensorMap(
   entities: EntitiesMap | Record<string, EnvSensorHaEntity>,
   baseMap: EnvSensorMap = {},
   haAreas: HaAreaRef[] = [],
@@ -270,7 +270,7 @@ const CSV_COLUMNS = [
   '_hidden',
 ] as const
 
-export function exportEnvSensorMapCsv(roomList: RoomListItem[], sensorMap: Record<string, RuntimeEnvSensorEntry>) {
+function exportEnvSensorMapCsv(roomList: RoomListItem[], sensorMap: Record<string, RuntimeEnvSensorEntry>) {
   const rows: string[][] = [[...CSV_COLUMNS]]
   for (const room of roomList) {
     const s = sensorMap[room.id]
@@ -296,7 +296,7 @@ export function exportEnvSensorMapCsv(roomList: RoomListItem[], sensorMap: Recor
   return rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
 }
 
-export function importEnvSensorMapCsv(
+function importEnvSensorMapCsv(
   text: string,
   currentMap: Record<string, RuntimeEnvSensorEntry>,
   haAreas: HaAreaRef[],
@@ -355,7 +355,7 @@ interface RuntimeEnvSensorEntry {
 }
 
 /** 环境传感器字段定义：返回温度/湿度/PM2.5/CO2/TVOC 等字段的标签、占位符、提示与 device_class，供设置面板表单渲染 */
-export function normalizeEntry(cur: EnvSensorMapEntry | undefined | null, fallbackLabel = ''): RuntimeEnvSensorEntry {
+function normalizeEntry(cur: EnvSensorMapEntry | undefined | null, fallbackLabel = ''): RuntimeEnvSensorEntry {
   return {
     label: (cur?.label ?? fallbackLabel ?? '').trim() || fallbackLabel || '',
     temperature: cur?.temperature ?? '',
@@ -374,7 +374,7 @@ function isRoomHidden(map: EnvSensorMap, roomId: string) {
   return map?.[roomId]?._hidden === true
 }
 
-export function buildRoomList(map: EnvSensorMap = {}, haAreas: HaAreaRef[] = []): RoomListItem[] {
+function buildRoomList(map: EnvSensorMap = {}, haAreas: HaAreaRef[] = []): RoomListItem[] {
   if (haAreas.length) {
     return buildRoomListFromHaAreas(haAreas, map)
   }
@@ -393,7 +393,7 @@ export function buildRoomList(map: EnvSensorMap = {}, haAreas: HaAreaRef[] = [])
 }
 
 /** 持久化 envSensorMap：仅含非空字段；删除的房间不会出现在结果中 */
-export function serializeEnvSensorMapForPersist(map: EnvSensorMap = {}): EnvSensorMap {
+function serializeEnvSensorMapForPersist(map: EnvSensorMap = {}): EnvSensorMap {
   const source: EnvSensorMap = map && typeof map === 'object' ? map : {}
   const cleaned: EnvSensorMap = {}
   for (const [roomId, sensors] of Object.entries(source)) {
@@ -415,10 +415,7 @@ export function serializeEnvSensorMapForPersist(map: EnvSensorMap = {}): EnvSens
   return cleaned
 }
 
-export function ensureSensorMap(
-  map: EnvSensorMap = {},
-  roomList?: RoomListItem[],
-): Record<string, RuntimeEnvSensorEntry> {
+function ensureSensorMap(map: EnvSensorMap = {}, roomList?: RoomListItem[]): Record<string, RuntimeEnvSensorEntry> {
   const source: EnvSensorMap = map && typeof map === 'object' ? map : {}
   const list = roomList ?? buildRoomList(source)
   const next: Record<string, RuntimeEnvSensorEntry> = {}

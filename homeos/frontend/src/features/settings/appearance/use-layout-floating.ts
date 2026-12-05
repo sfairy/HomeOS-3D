@@ -27,7 +27,7 @@ import { getFloatingHubTabOptions, FLOATING_HUB_DEFAULT_TAB } from '@/kernel/reg
 /* ── 原 layout-floating-afh-actions.internals.ts 的实现 ── */
 /** 浮动组件：AFH 保存 / 删除 / 跳转 */
 
-export function useFloatingAfhActions(opts: {
+function useFloatingAfhActions(opts: {
   floatingWidgets: Ref<FloatingWidget[]>
   afhEditId: Ref<string | null>
   afhConfig: {

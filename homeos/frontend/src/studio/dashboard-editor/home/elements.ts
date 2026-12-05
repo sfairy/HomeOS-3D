@@ -4,7 +4,7 @@
  * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
  * 元素查询，新增元素请加到对应族而不是汇总文件里。
  */
-export function chromeEditorElements(findElement: ElementQuery) {
+function chromeEditorElements(findElement: ElementQuery) {
   const saveButtonElement = findElement('#save')
   const projectNewElement = findElement('#project-new')
   const projectSelectElement = findElement('#project-select')
@@ -372,7 +372,7 @@ export function queryEditorElements(findElement: ElementQuery) {
  * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
  * 元素查询，新增元素请加到对应族而不是汇总文件里。
  */
-export function inspectorsChartsElements(findElement: ElementQuery) {
+function inspectorsChartsElements(findElement: ElementQuery) {
   const imageInspectorElement = findElement('#image-inspector')
   const imageTypeElement = findElement('#image-type')
   const imageLabelElement = findElement('#image-label')
@@ -609,7 +609,7 @@ export function inspectorsChartsElements(findElement: ElementQuery) {
  * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
  * 元素查询，新增元素请加到对应族而不是汇总文件里。
  */
-export function inspectorsClimateElements(findElement: ElementQuery) {
+function inspectorsClimateElements(findElement: ElementQuery) {
   const presenceSensorKindLabelElement = findElement('#presence-sensor-kind-label')
   const presenceSensorKindElement = findElement('#presence-sensor-kind')
   const coverSettingsInspectorElement = findElement('#cover-settings-inspector')
@@ -858,7 +858,7 @@ export function inspectorsClimateElements(findElement: ElementQuery) {
  * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
  * 元素查询，新增元素请加到对应族而不是汇总文件里。
  */
-export function inspectorsDevicesElements(findElement: ElementQuery) {
+function inspectorsDevicesElements(findElement: ElementQuery) {
   const recoveryDialogElement = findElement('#recovery-dialog')
   const recoveryMessageTitleElement = findElement('#recovery-message-title')
   const recoveryMessageDetailElement = findElement('#recovery-message-detail')
@@ -1165,7 +1165,7 @@ export function inspectorsDevicesElements(findElement: ElementQuery) {
  * 由 `./editor-elements` 汇总为 `queryEditorElements`；本文件只负责这一族面板的
  * 元素查询，新增元素请加到对应族而不是汇总文件里。
  */
-export function inspectorsNavigationElements(findElement: ElementQuery) {
+function inspectorsNavigationElements(findElement: ElementQuery) {
   const iconButtonEffectInspectorElement = findElement('#icon-button-effect-inspector')
   const ibeLabelElement = findElement('#ibe-label')
   const ibeEntityButtonElement = findElement('#ibe-entity-button')
@@ -1806,4 +1806,4 @@ export function inspectorsNavigationElements(findElement: ElementQuery) {
  * 查询（含少量 `querySelectorAll` 与派生映射）。元素的具体类型由各检视面板自己收窄，
  * 这里只声明「选择器 → 元素」这一层，避免在 5 个面板族文件 + 汇总入口里各写一遍同样的签名。
  */
-export type ElementQuery = (selectorState: any) => any
+type ElementQuery = (selectorState: any) => any

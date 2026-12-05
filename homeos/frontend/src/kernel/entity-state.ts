@@ -181,7 +181,7 @@ const ENTITY_STATE_META: Record<string, EntityStateMeta> = {
  * @returns 对应的中文短标签；未命中映射或 state 为空时返回空字符串，
  *          再退而返回原始 state。
  */
-export function entityStateLabel(state: string | null | undefined): string {
+function entityStateLabel(state: string | null | undefined): string {
   if (!state) return ''
   return ENTITY_STATE_META[state]?.label ?? state
 }

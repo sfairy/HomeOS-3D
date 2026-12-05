@@ -470,7 +470,7 @@ export function useSecurityModes() {
 /* ── 原 security-modes-emergency.internals.ts 的实现 ── */
 /** 安防模式：紧急场景配置 */
 
-export function useSecurityModesEmergency() {
+function useSecurityModesEmergency() {
   const entitiesStore = useEntitiesStore()
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()

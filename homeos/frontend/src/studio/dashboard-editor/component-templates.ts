@@ -15,7 +15,7 @@ import { interaction3dTemplate as interaction3dTemplate2 } from '../bridge/defin
  *
  * 从 `component-templates.ts` 拆出（纯数据）。
  */
-export const sceneModeDefaults = {
+const sceneModeDefaults = {
   icon: 'mdi:home-import-outline',
   iconActiveOpacity: 0.9,
   iconColor: '#656565',
@@ -56,7 +56,7 @@ export const sceneModeDefaults = {
  * 全部组），因此新增模板只需在这里加一项。
  */
 
-export const layoutTemplates = [
+const layoutTemplates = [
   {
     id: 'floorplan-auto-diagram',
     name: '户型图自动导图',
@@ -171,7 +171,7 @@ export const layoutTemplates = [
  * 全部组），因此新增模板只需在这里加一项。
  */
 
-export const displayTemplates = [
+const displayTemplates = [
   {
     id: 'time',
     name: '时间',
@@ -535,7 +535,7 @@ export const displayTemplates = [
  * 全部组），因此新增模板只需在这里加一项。
  */
 
-export const controlTemplates = [
+const controlTemplates = [
   {
     id: 'air-conditioner',
     name: '空调 / 浴霸',
@@ -898,7 +898,7 @@ export const controlTemplates = [
  * 全部组），因此新增模板只需在这里加一项。
  */
 
-export const buttonTemplates = [
+const buttonTemplates = [
   {
     id: 'icon-button',
     name: '图标按钮',
@@ -1293,7 +1293,7 @@ export const buttonTemplates = [
  * scopes / create`），不含注册逻辑。注册点只有一处（`component-templates.ts` 遍历
  * 全部组），因此新增模板只需在这里加一项。
  */
-export const mediaTemplates = [
+const mediaTemplates = [
   {
     id: 'image',
     name: '图片',

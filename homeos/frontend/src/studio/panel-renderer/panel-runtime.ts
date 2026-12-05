@@ -77,7 +77,7 @@ import { createSceneActionRequests } from './scene-mode'
  */
 
 /** 结构类型：只声明本模块真正读写的字段，避免把 PanelRenderer 拖成依赖。 */
-export type HistoryRecoveryTarget = {
+type HistoryRecoveryTarget = {
   historySeries: Map<unknown, unknown>
   historySeriesCache: Map<string, unknown>
   historyRequestPolicy: { success(entityId: string): void }
@@ -97,7 +97,7 @@ const RECOVERY_REFRESH_DELAY_MS = 300
  * 与 `lineChartRuntimeStateNeedsHydration` 同口径，但**不**把 `0` / `off` 当成不可用：
  * 灯关着、电量为 0 都是正常状态，恢复判定只关心 unknown / unavailable / none。
  */
-export function entityIsAvailable(state: unknown): boolean {
+function entityIsAvailable(state: unknown): boolean {
   if (!state || typeof state !== 'object') return false
   const resolved = (state as { newState?: unknown }).newState || state
   if (!resolved || typeof resolved !== 'object') return false
@@ -132,7 +132,7 @@ function invalidateHistory(target: HistoryRecoveryTarget, entityId: string): voi
  * 首次观测不算恢复（`before` 是 undefined）：否则页面初次加载就会清一遍缓存，
  * 把「打开即命中缓存」这个正常收益丢掉。
  */
-export function noteEntityAvailability(owner: object, entityId: string, state: unknown): boolean {
+function noteEntityAvailability(owner: object, entityId: string, state: unknown): boolean {
   const map = availabilityMap(owner)
   const available = entityIsAvailable(state)
   const before = map.get(entityId)
@@ -145,7 +145,7 @@ export function noteEntityAvailability(owner: object, entityId: string, state: u
  *
  * @param refresh 触发历史刷新（通常是 `refreshHistorySeries` 的绑定版本）
  */
-export function handleEntityRecovered(
+function handleEntityRecovered(
   owner: object,
   entityId: string,
   target: HistoryRecoveryTarget,
@@ -170,7 +170,7 @@ export function handleEntityRecovered(
 }
 
 /** 断开连接 / 销毁时清理：不清会让同一批实体在下次连接里被误判成「恢复」。 */
-export function resetEntityRecovery(owner: object): void {
+function resetEntityRecovery(owner: object): void {
   availabilityByOwner.delete(owner)
   pendingByOwner.delete(owner)
   const timer = timerByOwner.get(owner)
@@ -2429,7 +2429,7 @@ function stateFor(owner: object): PauseState {
 }
 
 /** 元素当前是否「不可见」到可以暂停。 */
-export function hostIsHidden(host: HTMLElement | null | undefined): boolean {
+function hostIsHidden(host: HTMLElement | null | undefined): boolean {
   if (!host || !host.isConnected) return true
   if (host.getClientRects().length === 0) return true
   const view = host.ownerDocument?.defaultView
@@ -2465,12 +2465,7 @@ function hostIsHiddenWithinBatch(host: HTMLElement | null | undefined): boolean 
  * 同一控件重复标记只保留最后一次回调：恢复只需要跑最新的一次，
  * 把期间所有状态变化合并成一次重绘 —— 这正是暂停想要的效果。
  */
-export function deferComponentRefresh(
-  owner: object,
-  componentId: string,
-  host: HTMLElement,
-  resume: ResumeCallback,
-): void {
+function deferComponentRefresh(owner: object, componentId: string, host: HTMLElement, resume: ResumeCallback): void {
   const state = stateFor(owner)
   state.pending.set(componentId, resume)
   if (state.hosts.get(componentId) === host) return
@@ -2498,7 +2493,7 @@ function createObserver(state: PauseState): IntersectionObserver | null {
 }
 
 /** 控件被卸载 / 重新挂载时清掉它的观察与待刷新回调。 */
-export function forgetComponentRefresh(owner: object, componentId: string): void {
+function forgetComponentRefresh(owner: object, componentId: string): void {
   const state = stateByOwner.get(owner)
   if (!state) return
   const host = state.hosts.get(componentId)
@@ -2508,7 +2503,7 @@ export function forgetComponentRefresh(owner: object, componentId: string): void
 }
 
 /** 销毁渲染器时清空：观察器本身不持有 DOM，但待刷新回调会闭包住整棵组件树。 */
-export function resetComponentVisibilityPause(owner: object): void {
+function resetComponentVisibilityPause(owner: object): void {
   const state = stateByOwner.get(owner)
   if (!state) return
   state.observer?.disconnect()

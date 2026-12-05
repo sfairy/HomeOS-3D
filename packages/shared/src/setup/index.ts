@@ -24,7 +24,7 @@
 /** - 维护 source key → 简短中文标签（电网 / 燃气 / 水务 / 电信 / 联通）； */
 
 /** 底栏项最小接口（绑定缺口 / 账户类别推断） */
-export interface DashboardFooterItemLike {
+interface DashboardFooterItemLike {
   enabled?: boolean
   kind?: string
   primaryField?: string
@@ -45,7 +45,7 @@ export const ACCOUNT_BINDING_SOURCE_LABELS: Record<string, string> = {
 /**
  * 通信运营商账户类别（ct=中国电信、cu=中国联通），与账单解析模块共用分类。
  */
-export const COMM_ACCOUNT_BINDING_CATEGORIES = ['ct', 'cu'] as const
+const COMM_ACCOUNT_BINDING_CATEGORIES = ['ct', 'cu'] as const
 
 /**
  * 能源与公用事业账户类别（grid=电网、gas=燃气、water=水务），供首装健康检查缺口统计使用。
@@ -65,7 +65,7 @@ export function isCommAccountBindingCategory(cat: string): boolean {
 }
 
 /** 账户绑定缺口 / 深链 → 生活账户 */
-export function resolveAccountBindingSettingsRoute(_cat: string): string {
+function resolveAccountBindingSettingsRoute(_cat: string): string {
   return '/settings?tab=life-accounts'
 }
 
@@ -81,9 +81,7 @@ export function collectFooterAccountSources(items: DashboardFooterItemLike[] | n
 }
 
 /** 完整性检查：能源 Widget 默认电网 + 底栏引用的账户类别 */
-export function collectRequiredAccountBindingCategories(
-  footerItems: DashboardFooterItemLike[] | null | undefined,
-): string[] {
+function collectRequiredAccountBindingCategories(footerItems: DashboardFooterItemLike[] | null | undefined): string[] {
   const set = new Set<string>(['grid'])
   for (const src of collectFooterAccountSources(footerItems)) set.add(src)
   return [...set]
@@ -95,7 +93,7 @@ export function collectRequiredAccountBindingCategories(
  * @param cat 账户类别键，如 grid / gas / water / ct / cu
  * @returns 对应中文标签，如 "电网" / "燃气"；未知键直接返回原值
  */
-export function formatAccountBindingLabel(cat: string): string {
+function formatAccountBindingLabel(cat: string): string {
   return ACCOUNT_BINDING_SOURCE_LABELS[cat] || cat
 }
 
@@ -116,7 +114,7 @@ export interface BindingGapItem {
 export type BindingGapSection = 'weather' | 'cameras' | 'security' | 'external'
 
 /** 按缺口 id 解析归属子域（不改检测语义，仅供展示过滤） */
-export function resolveBindingGapSection(gapId: string): BindingGapSection {
+function resolveBindingGapSection(gapId: string): BindingGapSection {
   const id = String(gapId || '').trim()
   if (id === 'weather') return 'weather'
   if (id === 'cameras') return 'cameras'
@@ -139,7 +137,7 @@ export function filterBindingGapsBySection(
 /**
  * 首装绑定缺口收集的最小输入形状（含 HA 配置 / 环境映射 / 底栏 / 能源 / 扫地机 等字段；全部可选以便前端按需注入）。
  */
-export interface CollectBindingGapsInput {
+interface CollectBindingGapsInput {
   haConfig?: Record<string, unknown>
   statsSensors?: StatsSensorsLike
   envSensorMap?: Record<string, unknown>
@@ -288,7 +286,7 @@ export function collectBindingGaps(input: CollectBindingGapsInput): BindingGapIt
 
 /** - 定义能源源配置结构（EnergySourceConfig）与 statsSensors 形状（StatsSensorsLike）； */
 /** 能源绑定辅助函数使用的结构形状（避免 Record 索引签名摩擦）。 */
-export type StatsSensorsLike = {
+type StatsSensorsLike = {
   energySources?: unknown
 }
 
@@ -296,7 +294,7 @@ export type StatsSensorsLike = {
  * 单个能源类别的绑定配置（convention / entity / multi 三种模式，与前端表单字段一一对应）。
  * convention：户号（单值或多账户条目数组）；entity：单 entityId 或 accountEntities 数组；multi：多账户（entityId + entityMap）。
  */
-export type EnergySourceConfig = {
+type EnergySourceConfig = {
   mode: 'convention' | 'entity' | 'multi'
   account?: string
   /** convention 多账户条目（与前端 accountEntries 对齐） */
@@ -317,7 +315,7 @@ function createDefaultEnergySource(): EnergySourceConfig {
  * @param raw 户号原始字符串（可 null/undefined）
  * @returns 第一个户号 trim 后字符串；空/非法返回空串
  */
-export function getFirstAccount(raw: string | null | undefined) {
+function getFirstAccount(raw: string | null | undefined) {
   return raw ? String(raw).split(',')[0].trim() : ''
 }
 
@@ -328,10 +326,7 @@ function firstConfiguredAccountNumber(cfg: EnergySourceConfig): string {
 }
 
 /** 从 statsSensors.energySources 解析类别配置（setup 最小契约） */
-export function normalizeEnergySource(
-  statsSensors: StatsSensorsLike | null | undefined,
-  cat: string,
-): EnergySourceConfig {
+function normalizeEnergySource(statsSensors: StatsSensorsLike | null | undefined, cat: string): EnergySourceConfig {
   const stats = statsSensors || {}
   const raw = (stats.energySources as Record<string, Record<string, unknown> | undefined> | undefined)?.[cat]
   const base: Record<string, unknown> = { ...createDefaultEnergySource(), ...(raw || {}) }
@@ -382,7 +377,7 @@ export type HazardSensorKind = 'smoke' | 'gas' | 'leak'
  * 三类危险传感器的绑定汇总结果（entityId 字符串数组）。
  * 由 collectHazardBindingSummary 从 haConfig 复数数组字段解析得到，用于绑定展示与后续冲突检测。
  */
-export interface HazardBindingSummary {
+interface HazardBindingSummary {
   smoke: string[]
   gas: string[]
   leak: string[] /** 水浸实体 ID 列表 */
@@ -401,10 +396,7 @@ const HAZARD_BINDING_FIELDS: Array<{ kind: HazardSensorKind; plural: string }> =
  * @param pluralKey 字段名（须为复数数组键）
  * @returns entityId 字符串数组；raw 不是数组或空时返回空数组
  */
-export function parseHazardEntityIdList(
-  haConfig: Record<string, unknown> | null | undefined,
-  pluralKey: string,
-): string[] {
+function parseHazardEntityIdList(haConfig: Record<string, unknown> | null | undefined, pluralKey: string): string[] {
   const ha = haConfig || {}
   const raw = ha[pluralKey]
   if (!Array.isArray(raw)) return []
@@ -509,7 +501,7 @@ export function formatSecurityAlarmMessage(data: {
  * 同一实体被绑定到多个危险传感器类别的冲突条目（配置错误）。
  * 例如某 entityId 同时出现在 smoke 与 gas 数组中，会被本结构记录供设置页标红。
  */
-export interface HazardBindingConflict {
+interface HazardBindingConflict {
   entityId: string /** 冲突的实体 ID */
   kinds: HazardSensorKind[] /** 该实体被重复绑定到的传感器类别（长度 ≥2） */
 }
@@ -568,12 +560,12 @@ export function collectHazardWatchedEntityIds(haConfig: Record<string, unknown> 
  * 危险传感器告警联动动作类别：close_valve（关闭燃气/水阀）/ open_exhaust（开启排风扇）。
  * 与 HazardActionResult.ok 组合使用，用于报告联动成功/失败明细。
  */
-export type HazardActionKind = 'close_valve' | 'open_exhaust'
+type HazardActionKind = 'close_valve' | 'open_exhaust'
 
 /**
  * 单次危险传感器联动动作的执行结果（关阀或排风），供 summarizeHazardActionFailures 汇总后附加到告警消息。
  */
-export interface HazardActionResult {
+interface HazardActionResult {
   target: string /** 目标实体 ID 或标签（humanize 后展示） */
   action: HazardActionKind /** 联动动作类别：关阀 / 排风 */
   ok: boolean /** 本次调用是否成功；false 时计入失败列表 */

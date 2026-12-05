@@ -45,7 +45,7 @@ export function optimisticExpectationSatisfied(
 }
 
 /** TTL 到期时该做什么：静默收尾（服务端确认过）还是回滚并提示。 */
-export type OptimisticExpiryAction = 'settle' | 'rollback'
+type OptimisticExpiryAction = 'settle' | 'rollback'
 
 /**
  * TTL 到期决策（纯函数）。

@@ -25,7 +25,7 @@ import { beamCapGeometry, beamSideGeometry, pillarBeamJoint } from '../plan/stru
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildBath(scope: ItemModelScope): boolean {
+function buildBath(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, yt4, furnitureSoft, furnitureLight, furnitureDark } = scope
 
   if (modelItem.type === 'toilet') {
@@ -314,9 +314,9 @@ export function buildBath(scope: ItemModelScope): boolean {
  */
 
 /** 壁挂炉的默认尺寸（米）。卡片文案与模型都读这一份。 */
-export const HEATING_BOILER_SIZE = Object.freeze({ width: 0.46, depth: 0.25, height: 0.72 })
+const HEATING_BOILER_SIZE = Object.freeze({ width: 0.46, depth: 0.25, height: 0.72 })
 
-export function buildBoiler(scope: ItemModelScope): boolean {
+function buildBoiler(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, furnitureSoft, furnitureLight, furnitureDark } = scope
   if (modelItem.type !== 'heating-boiler') return false
 
@@ -375,7 +375,7 @@ export function buildBoiler(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildClimateSecurity(scope: ItemModelScope): boolean {
+function buildClimateSecurity(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, yt4, furnitureSoft, furnitureLight, furnitureDark } = scope
 
   if (modelItem.type === 'wallac') {
@@ -578,7 +578,7 @@ export function buildClimateSecurity(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildDecor(scope: ItemModelScope): boolean {
+function buildDecor(scope: ItemModelScope): boolean {
   const {
     addRugMeshes,
     itemModelNode,
@@ -813,7 +813,7 @@ export const ITEM_MODEL_FAMILIES: ReadonlyArray<ItemModelFamily> = [
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildKitchen(scope: ItemModelScope): boolean {
+function buildKitchen(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, furniture, furnitureSoft, furnitureLight, furnitureDark } =
     scope
 
@@ -1144,7 +1144,7 @@ export function buildKitchen(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildLaundry(scope: ItemModelScope): boolean {
+function buildLaundry(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, furniture, furnitureSoft, furnitureLight, furnitureDark } =
     scope
 
@@ -1478,7 +1478,7 @@ export function buildLaundry(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildLightingGlass(scope: ItemModelScope): boolean {
+function buildLightingGlass(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, yt4, furnitureSoft, furnitureLight } = scope
 
   if (modelItem.type === 'walllamp') {
@@ -1610,7 +1610,7 @@ export function buildLightingGlass(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildLiving(scope: ItemModelScope): boolean {
+function buildLiving(scope: ItemModelScope): boolean {
   const {
     itemModelNode,
     modelItem,
@@ -2175,7 +2175,7 @@ export function buildLiving(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildMediaBath(scope: ItemModelScope): boolean {
+function buildMediaBath(scope: ItemModelScope): boolean {
   const {
     itemModelNode,
     modelItem,
@@ -2413,7 +2413,7 @@ export function buildMediaBath(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildMisc(scope: ItemModelScope): boolean {
+function buildMisc(scope: ItemModelScope): boolean {
   const {
     createPlanLabel,
     addLightModel,
@@ -2611,7 +2611,7 @@ export function buildMisc(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildShowerBasin(scope: ItemModelScope): boolean {
+function buildShowerBasin(scope: ItemModelScope): boolean {
   const {
     itemModelNode,
     modelItem,
@@ -2801,7 +2801,7 @@ export function buildShowerBasin(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildStorageLower(scope: ItemModelScope): boolean {
+function buildStorageLower(scope: ItemModelScope): boolean {
   const {
     itemModelNode,
     modelItem,
@@ -3358,7 +3358,7 @@ export function buildStorageLower(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildStorageUpper(scope: ItemModelScope): boolean {
+function buildStorageUpper(scope: ItemModelScope): boolean {
   const {
     createWallSideMaterial,
     createWallTopMaterial,
@@ -3971,7 +3971,7 @@ interface ItemModelLocals {
 export type ItemModelScope = StudioItemModelDeps & ItemModelLocals
 
 /** 单个物品族的分派函数：命中返回 true，未命中返回 false。 */
-export type ItemModelFamily = (scope: ItemModelScope) => boolean
+type ItemModelFamily = (scope: ItemModelScope) => boolean
 
 /**
  * 物品模型分派族：water-tea。
@@ -3991,7 +3991,7 @@ const PIPELINE_DISPENSER_MODEL_TYPES: ReadonlySet<string> = new Set([
   'rectangular-pipeline-dispenser',
 ])
 
-export function buildWaterTea(scope: ItemModelScope): boolean {
+function buildWaterTea(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, furnitureSoft, furnitureLight, furnitureDark } = scope
 
   if (PIPELINE_DISPENSER_MODEL_TYPES.has(modelItem.type)) {
@@ -4194,7 +4194,7 @@ export function buildWaterTea(scope: ItemModelScope): boolean {
  * 命中任一分支返回 true，否则返回 false。正文从原单体逐字切出，仅追加 return。
  */
 
-export function buildWorkspace(scope: ItemModelScope): boolean {
+function buildWorkspace(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, furniture, furnitureSoft, furnitureLight, furnitureDark } =
     scope
 

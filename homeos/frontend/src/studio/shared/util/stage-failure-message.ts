@@ -29,11 +29,10 @@ const GRAPHICS_UNAVAILABLE =
   /webgl|webgpu|context lost|contextlost|disabled|renderer|three\.|reading 'render'|cannot read propert/i
 
 /** 模块加载失败时给用户的动作建议（重试 / 重新登录都在这句话里）。 */
-export const MODULE_LOAD_FAILURE_MESSAGE =
-  '3D 户型资源未能载入。请检查网络后点「重新加载」；若一直如此，请重新登录后再试。'
+const MODULE_LOAD_FAILURE_MESSAGE = '3D 户型资源未能载入。请检查网络后点「重新加载」；若一直如此，请重新登录后再试。'
 
 /** WebGL 不可用时给用户的动作建议。 */
-export const GRAPHICS_UNAVAILABLE_MESSAGE =
+const GRAPHICS_UNAVAILABLE_MESSAGE =
   '当前设备无法创建 3D 画面（WebGL 不可用）。请开启浏览器「使用图形加速」并重启浏览器，或改用 2D 控件。'
 
 /**

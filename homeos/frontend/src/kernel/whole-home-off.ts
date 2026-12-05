@@ -17,7 +17,7 @@ export interface WholeHomeOffConfig {
 }
 
 /** 布局配置中全屋关闭的部分字段（合并用） */
-export interface LayoutWithWholeHomeOff {
+interface LayoutWithWholeHomeOff {
   wholeHomeOff?: Partial<WholeHomeOffConfig> // 全屋关闭配置（部分字段）
 }
 

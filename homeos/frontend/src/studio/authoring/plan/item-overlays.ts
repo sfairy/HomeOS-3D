@@ -23,7 +23,7 @@ import { stripIsStanding } from '../items/item-posture'
  * 悬空件虚化
  * ------------------------------------------------------------------ */
 
-export interface PlanSuspendBounds {
+interface PlanSuspendBounds {
   min: number
   max: number
   /** 是否真的取到了模型几何（拿不到时不能凭空虚化）。 */
@@ -41,11 +41,11 @@ export interface PlanSuspendStyleDeps {
 }
 
 /** 悬空判定阈值（米）：`rc` 的 `min > 0.08`。 */
-export const SUSPENDED_MIN_ELEVATION = 0.08
+const SUSPENDED_MIN_ELEVATION = 0.08
 /** 悬空件的整体透明度（`globalAlpha *= 0.42`）。 */
-export const SUSPENDED_ALPHA = 0.42
+const SUSPENDED_ALPHA = 0.42
 /** 悬空件的边框节奏（`setLineDash([5,3])`）。 */
-export const SUSPENDED_DASH = [5, 3]
+const SUSPENDED_DASH = [5, 3]
 
 export function applySuspendedItemStyle(
   deps: PlanSuspendStyleDeps,

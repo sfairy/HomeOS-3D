@@ -24,7 +24,7 @@ const CACHE_LIMIT = 64
 /** 发光材质的默认颜色（同值）。 */
 const LIGHT_EMISSIVE_COLOR = 0xffdcaa
 
-export interface ThumbnailItem {
+interface ThumbnailItem {
   type: string
   width?: number
   depth?: number
@@ -260,7 +260,7 @@ export interface AssetPreviewRecord {
   [key: string]: unknown
 }
 
-export interface AssetPreviewOptions {
+interface AssetPreviewOptions {
   /** `#asset-preview`（已挂在 body 上）。 */
   host: HTMLElement
   /** 指针下的元素 → 物件记录；返回 `null` 表示不预览。 */
@@ -280,7 +280,7 @@ export interface AssetPreview {
 }
 
 /** 缓存键：剔除会随手改的字段，否则改个备注就重渲染。 */
-export function assetPreviewImageKey(themeKey: string, record: AssetPreviewRecord): string {
+function assetPreviewImageKey(themeKey: string, record: AssetPreviewRecord): string {
   const { remark, previewName, previewGroup, lightGroupId, ...rest } = record as Record<string, unknown>
   void remark
   void previewName
@@ -513,7 +513,7 @@ const PANEL_ID = 'preview-camera-panel'
 const BOUND_FLAG = 'previewCameraPanelBound'
 
 /** 面板当前是否展开（只读，供宿主同步其它 UI）。 */
-export function isPreviewCameraPanelOpen(): boolean {
+function isPreviewCameraPanelOpen(): boolean {
   const panel = document.getElementById(PANEL_ID)
   return panel ? !panel.hidden : false
 }
@@ -523,7 +523,7 @@ export function isPreviewCameraPanelOpen(): boolean {
  *
  * 返回最终状态；面板或按钮缺失时返回 `false`（旧 DOM / 嵌入态没有这组控件）。
  */
-export function setPreviewCameraPanelOpen(open: boolean): boolean {
+function setPreviewCameraPanelOpen(open: boolean): boolean {
   const panel = document.getElementById(PANEL_ID)
   const toggle = document.getElementById(TOGGLE_ID)
   if (!panel || !toggle) return false
@@ -582,7 +582,7 @@ export type OverlapCandidate = {
   height?: string
 }
 
-export type OverlapPickerOptions = {
+type OverlapPickerOptions = {
   host: HTMLElement
   onPick: (id: string) => void
   /** 关闭时回调（点到面板外 / Esc / 选完）。 */
@@ -781,9 +781,9 @@ export function createOverlapPicker(options: OverlapPickerOptions): OverlapPicke
  */
 
 /** 单件物品的编辑期状态。 */
-export type PlacedItemFlags = { hidden: boolean; locked: boolean }
+type PlacedItemFlags = { hidden: boolean; locked: boolean }
 
-export type PlacedItemsSession = {
+type PlacedItemsSession = {
   get(floorId: string, itemId: string): PlacedItemFlags
   toggle(floorId: string, itemId: string, flag: 'hidden' | 'locked'): void
   /** 隐藏集合的指纹：渲染时用它判断「可见性变了没」。 */
@@ -810,7 +810,7 @@ export type PlacedItemsState = {
 }
 
 /** 一个折叠分组：`key` 只用于状态与 DOM 标识，`label` 是给用户看的分类名。 */
-export type PlacedItemGroup = { key: string; label: string; rank?: number }
+type PlacedItemGroup = { key: string; label: string; rank?: number }
 
 /**
  * 分组开合的整体状态，供表头的「全部展开 / 全部收起」按钮同步文案与可用性。
@@ -820,7 +820,7 @@ export type PlacedItemGroup = { key: string; label: string; rank?: number }
  */
 export type PlacedGroupsState = { total: number; expanded: number; searching: boolean }
 
-export type PlacedItemsPanelOptions = {
+type PlacedItemsPanelOptions = {
   host: HTMLElement
   search: HTMLInputElement
   /** 滚动容器（默认就是 host）：定位时滚这里，不是滚整页。 */
@@ -966,7 +966,7 @@ function baseNameOf(item: Record<string, unknown>, type: string, catalog: NameLo
   return nameOf(catalog[type]) || modelName || type
 }
 
-export function placedItemName(
+function placedItemName(
   item: Record<string, unknown>,
   catalog: NameLookup,
   groups: Array<{ id?: unknown; name?: unknown }> = [],

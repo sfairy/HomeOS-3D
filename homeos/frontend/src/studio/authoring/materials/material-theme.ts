@@ -32,7 +32,7 @@ import { createMaterialTexturePool, type MaterialTexturePool } from './material-
 import type { MaterialThemeDocument, MaterialThemeSlotValue } from './material-theme-source'
 
 /** 主题解析后的一槽：最终颜色 + 可选 PBR 覆盖 + 可选贴图。 */
-export interface ResolvedMaterialThemeSlot {
+interface ResolvedMaterialThemeSlot {
   slotId: MaterialThemeSlotId
   color: string
   textureId: string | null
@@ -78,7 +78,7 @@ export interface MaterialThemeController {
 /** 贴图缩放的默认值（米/贴图重复）。 */
 const DEFAULT_SCALE_METERS = 1
 
-export function createMaterialThemeController({
+function createMaterialThemeController({
   requestFrame,
   onTextureError,
 }: {

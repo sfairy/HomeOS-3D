@@ -38,7 +38,7 @@ const CHINESE_DIGITS: Readonly<Record<string, number>> = {
  * 解析农历日：`Intl` 的 chinese calendar 会输出「初一」「十二」「廿三」「三十」
  * 这类中文数字，直接 `Number()` 是 NaN。也兼容少数实现输出阿拉伯数字。
  */
-export function parseChineseLunarDay(dayText: unknown) {
+function parseChineseLunarDay(dayText: unknown) {
   if (typeof dayText === 'number') return Number.isInteger(dayText) ? dayText : NaN
   if (typeof dayText !== 'string') return NaN
   const normalizedDayText = dayText.trim()

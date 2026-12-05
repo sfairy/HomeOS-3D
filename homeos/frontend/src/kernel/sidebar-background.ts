@@ -40,7 +40,7 @@ import { normalizePageBackground, type PageBackground, type PageBackgroundLegacy
 const PAGE_BACKGROUND_COMPONENT_TYPE = 'page-background'
 
 /** 侧边栏背景快照：`background` 为 `null` 表示当前仪表盘没有共享背景。 */
-export type SharedSidebarBackgroundSnapshot = {
+type SharedSidebarBackgroundSnapshot = {
   /** 已折算成「侧边栏坐标系」的背景配置；`null` = 没有共享背景。 */
   background: PageBackground | null
   /** 来源仪表盘 id（切项目时用于指纹去重，也方便排查）。 */
@@ -75,7 +75,7 @@ function canvasSize(canvas?: { width?: number; height?: number }) {
  * 与检查器的换算口径一致：`x/y` 是左上角，宽度/高度按画布折算。侧边栏尺寸未知，
  * 所以只保留相对比例 —— 百分比是相对量，天然免疫容器尺寸差异。
  */
-export function sharedSidebarPositionPercentages(
+function sharedSidebarPositionPercentages(
   position: { x?: unknown; y?: unknown; width?: unknown; height?: unknown } | null | undefined,
   canvas?: { width?: number; height?: number },
 ): PageBackgroundLegacyPosition | undefined {
@@ -100,7 +100,7 @@ export function sharedSidebarPositionPercentages(
  * 只认 `sharedComponents` 顶层：后端也只允许共享组件顶层与页面顶层，
  * 嵌套的那一份会被保存期校验拒绝，前端没必要替它兜底。
  */
-export function sidebarBackgroundFromSharedComponent(
+function sidebarBackgroundFromSharedComponent(
   documentPayload: unknown,
   canvas?: { width?: number; height?: number },
 ): PageBackground | null {

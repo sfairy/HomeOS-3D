@@ -69,7 +69,7 @@ export type ChatLogEntry = {
   confirmationAnswered?: boolean
 }
 
-export function useAgentPanelChat(opts: {
+function useAgentPanelChat(opts: {
   isMockProvider: Ref<boolean>
   pending: Ref<number>
   pingInfo: Ref<AgentPingResult | null>
@@ -455,7 +455,7 @@ export function useAgentPanelChat(opts: {
 /** 智能管家设置面板：纯辅助 / 常量 */
 
 /** 统计卡片色调（与 SettingsFlowStat.vue 的 FlowStatTone 保持对齐） */
-export type FlowStatTone = 'accent' | 'secondary' | 'emerald' | 'amber' | 'sky' | 'rose' | 'violet'
+type FlowStatTone = 'accent' | 'secondary' | 'emerald' | 'amber' | 'sky' | 'rose' | 'violet'
 
 function mapFlowStatTone(cls: string): FlowStatTone {
   if (cls.includes('emerald') || cls.includes('green')) return 'emerald'
@@ -468,16 +468,16 @@ function mapFlowStatTone(cls: string): FlowStatTone {
 }
 
 /** GET 脱敏占位符（与后端 CONFIG_MASK_PLACEHOLDER 对齐） */
-export const AGENT_SECRET_MASK = '••••••••'
+const AGENT_SECRET_MASK = '••••••••'
 
 /** 是否为脱敏占位（接口不会回传明文密钥） */
-export function isAgentSecretMasked(val: unknown): boolean {
+function isAgentSecretMasked(val: unknown): boolean {
   const key = String(val ?? '').trim()
   return key === AGENT_SECRET_MASK || key === '********'
 }
 
 /** Agent Mock / 演示模式判定（设置页与单测共用） */
-export function isAgentMockProvider(opts: {
+function isAgentMockProvider(opts: {
   draftProvider?: string | null
   pingProvider?: string | null
   pingReady?: boolean | null
@@ -493,7 +493,7 @@ export function isAgentMockProvider(opts: {
 }
 
 /** 厂商展示名与对话面板顶栏共用一张表，避免同一家在两个页面叫不同名字 */
-export const AGENT_PROVIDER_PRESETS = [
+const AGENT_PROVIDER_PRESETS = [
   {
     id: 'deepseek',
     label: AGENT_PROVIDER_LABELS.deepseek,
@@ -547,7 +547,7 @@ export function chatOutcomeTone(outcome?: string): FlowStatTone {
   return 'sky'
 }
 
-export function toneFromAgentClass(cls: string): FlowStatTone {
+function toneFromAgentClass(cls: string): FlowStatTone {
   if (cls.includes('emerald')) return 'emerald'
   if (cls.includes('amber')) return 'amber'
   if (cls.includes('violet') || cls.includes('indigo') || cls.includes('purple')) return 'violet'
@@ -568,7 +568,7 @@ function usagePercentOf(usage: AgentUsageToday | null | undefined): number | nul
   return budget > 0 && usage ? Math.round((usage.totalTokens / budget) * 100) : null
 }
 
-export function useAgentModelStats(opts: {
+function useAgentModelStats(opts: {
   pending: Ref<number>
   pingInfo: Ref<AgentPingResult | null>
   providerLabel: Ref<string>
@@ -656,9 +656,9 @@ type ChannelDraft = {
 }
 
 /** 意图门模式白名单：非法值一律回落 shadow（与后端 normalize_mode 同义）。 */
-export type IntentGateMode = 'off' | 'shadow' | 'enforce'
+type IntentGateMode = 'off' | 'shadow' | 'enforce'
 
-export function normalizeIntentGateMode(value: unknown): IntentGateMode {
+function normalizeIntentGateMode(value: unknown): IntentGateMode {
   const mode = String(value ?? '')
   return mode === 'off' || mode === 'enforce' ? mode : 'shadow'
 }

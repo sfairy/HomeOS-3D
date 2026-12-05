@@ -142,7 +142,7 @@ export const WS_PUSH_CRITICAL_DOMAINS = [...DEFAULT_CRITICAL_DOMAINS, 'lock'] as
 /**
  * 实体最小形状：仅需 entity_id 字段即可参与优先级排序。
  */
-export type EntityIdLike = { entity_id?: string }
+type EntityIdLike = { entity_id?: string }
 
 /**
  * 按关键域优先排序实体列表。
@@ -215,7 +215,7 @@ const CONTROLLABLE_DOMAINS = new Set([
  *
  * 调用场景：自动化编辑器过滤可选动作实体、语音控制候选筛选。
  */
-export function isControllableEntityDomain(domain: string): boolean {
+function isControllableEntityDomain(domain: string): boolean {
   return CONTROLLABLE_DOMAINS.has(String(domain || '').toLowerCase())
 }
 
@@ -241,7 +241,7 @@ export function isControllableEntityId(entityId: string): boolean {
 /**
  * 实体 attributes 中与房间相关的字段（弱类型，来自 HA 原始数据）。
  */
-export interface EntityAreaAttrs {
+interface EntityAreaAttrs {
   /** HA area_registry 中的房间 ID（如 "living_room"） */
   area_id?: unknown
   /** HA area_registry 中的房间显示名（如 "客厅"） */
@@ -305,7 +305,7 @@ export function entityMatchesAreaFilter(attrs: EntityAreaAttrs | undefined, filt
  * JWT 用户最小形状，仅包含访问控制所需字段。
  * 与后端鉴权中间件下发的 token claim 对齐。
  */
-export interface JwtUserLike {
+interface JwtUserLike {
   /** 实体可见性白名单（domain 或 entity_id 前缀），为空表示不受限 */
   restrictions?: string[]
   /** HomeOS 用户 ID */
@@ -322,7 +322,7 @@ export interface JwtUserLike {
  *  - `null`：无过滤，调用方应放行全部实体。
  *  - `string[]`：生效的限制前缀列表。
  */
-export function resolveEntityRestrictions(user?: JwtUserLike | null): string[] | null {
+function resolveEntityRestrictions(user?: JwtUserLike | null): string[] | null {
   const r = user?.restrictions
   return Array.isArray(r) && r.length > 0 ? r : null
 }
@@ -471,7 +471,7 @@ export type EntityReferenceKind =
  *  - member / watch / binding：归属 / 监视 / 绑定关系
  *  - display / favorite / config / reference：展示 / 收藏 / 配置 / 一般引用
  */
-export type EntityReferenceRole =
+type EntityReferenceRole =
   | 'trigger'
   | 'condition'
   | 'action'
@@ -536,7 +536,7 @@ export interface EntityReferenceUnlinkRequest {
  *  - deleted_rule / deleted_widget：删除了整条规则 / 组件
  *  - updated：更新了配置
  */
-export type EntityReferenceUnlinkAction =
+type EntityReferenceUnlinkAction =
   | 'cleared'
   | 'filtered'
   | 'removed_item'

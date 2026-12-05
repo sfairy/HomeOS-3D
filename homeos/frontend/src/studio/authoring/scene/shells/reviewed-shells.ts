@@ -82,7 +82,7 @@ const FNV_OFFSET_BASIS = 2166136261,
  * userData：这类节点会重新成为作用域根，路径归零。这样风扇的扇叶、扫地机的刷盘在
  * 模型增删子节点时不会让路径整体错位。
  */
-export function shellScopes(modelRoot: ShellNode): Map<ShellNode, ShellScopeNode[]> {
+function shellScopes(modelRoot: ShellNode): Map<ShellNode, ShellScopeNode[]> {
   modelRoot.updateMatrixWorld(true)
   const scopes = new Map<ShellNode, ShellScopeNode[]>()
   const visitNode = (node: ShellNode, scopeRoot: ShellNode, path: string) => {
@@ -104,7 +104,7 @@ export function shellScopes(modelRoot: ShellNode): Map<ShellNode, ShellScopeNode
  * 统计顺序与上游一致（路径字符 → 矩阵 → 材质透明度 → 顶点 → 索引）。顺序就是契约：
  * 改顺序会让所有已有掩码失效，等价于「全部不生效」，所以别动。
  */
-export function shellSignature(scopeNodes: ReadonlyArray<ShellScopeNode>): string {
+function shellSignature(scopeNodes: ReadonlyArray<ShellScopeNode>): string {
   let hash = FNV_OFFSET_BASIS
   const floatView = new Float32Array(1),
     uintView = new Uint32Array(floatView.buffer)

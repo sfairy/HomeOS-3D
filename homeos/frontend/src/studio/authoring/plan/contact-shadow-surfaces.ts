@@ -22,7 +22,7 @@
 export const SURFACE_MAX_LEVELS = 16
 
 /** 一个台面层：`height` 是相对地面的平均高度，`area` 是三角面权重（可缺省）。 */
-export type SurfacePlane = { height: number; area?: number }
+type SurfacePlane = { height: number; area?: number }
 
 /**
  * 按「保底 + 权重」挑选要保留的层。

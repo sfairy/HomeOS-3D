@@ -15,7 +15,7 @@ import { activeCanvasHeight, activeCanvasWidth, currentScale } from '@/kernel/ui
  *
  * 只用 `uiux-breakpoints` 契约里的统一刻度，不要另起魔法数字。
  */
-export const CANVAS_BREAKPOINT = {
+const CANVAS_BREAKPOINT = {
   phone: 640,
   tablet: 768,
   compact: 900,

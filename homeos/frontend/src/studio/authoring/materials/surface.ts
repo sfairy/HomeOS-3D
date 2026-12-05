@@ -33,7 +33,7 @@ import { createCachedCanvasTexture } from './texture-cache'
  */
 
 /** 表面族 → 法线缩放清单（与材质审计的 `NORMAL_SCALE_BY_SURFACE` 同一口径）。 */
-export type MaterialSurface =
+type MaterialSurface =
   | 'fabric'
   | 'leather'
   | 'wood'
@@ -92,7 +92,7 @@ export const SURFACE_DETAIL_BUMP_UNIT = 0.12
  * `1 / 米数` 作为 `texture.repeat`：同一表面族的所有材质共享同一张纹理，
  * repeat 是纹理级常量，不会出现「同一个木纹在不同柜子上疏密不同」。
  */
-export const SURFACE_TILE_METERS: Readonly<Record<MaterialSurface, number>> = Object.freeze({
+const SURFACE_TILE_METERS: Readonly<Record<MaterialSurface, number>> = Object.freeze({
   fabric: 0.16,
   leather: 0.12,
   wood: 0.8,

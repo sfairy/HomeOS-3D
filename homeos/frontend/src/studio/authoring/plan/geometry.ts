@@ -65,18 +65,18 @@ export function segmentIntersection(firstStart: any, firstEnd: any, secondStart:
       }
 }
 
-export function cross2d(firstVector: any, secondVector: any) {
+function cross2d(firstVector: any, secondVector: any) {
   return firstVector.x * secondVector.y - firstVector.y * secondVector.x
 }
 
-export function pointDelta(tipPoint: any, originPoint: any) {
+function pointDelta(tipPoint: any, originPoint: any) {
   return {
     x: tipPoint.x - originPoint.x,
     y: tipPoint.y - originPoint.y,
   }
 }
 
-export function lerpPoint(startPoint: any, endPoint: any, ratio: any) {
+function lerpPoint(startPoint: any, endPoint: any, ratio: any) {
   return {
     x: startPoint.x + (endPoint.x - startPoint.x) * ratio,
     y: startPoint.y + (endPoint.y - startPoint.y) * ratio,
@@ -728,7 +728,7 @@ const BRIGHTNESS_KNEE = 0.85
  * 只在 `> BRIGHTNESS_KNEE` 生效，因此 0–85% 的所有档位**逐字不变**，
  * 画质调优不会动到用户已经调好的中低亮度。
  */
-export function brightnessTopKnee(normalizedBrightness: number) {
+function brightnessTopKnee(normalizedBrightness: number) {
   if (normalizedBrightness <= BRIGHTNESS_KNEE) return normalizedBrightness
   const room = Math.max(1 - BRIGHTNESS_KNEE, 1e-6),
     over = Math.min(normalizedBrightness, 1) - BRIGHTNESS_KNEE
@@ -907,7 +907,7 @@ export function localSpotShadowSettings(fixtureType = 'downlight', shadowRangeMe
 }
 
 /** 玻璃推拉门的**展示开度**（0 = 两扇对齐合拢，1 = 活动扇完全叠到固定扇上）。 */
-export const SLIDING_DOOR_DISPLAY_OPEN_RATIO = 0.8
+const SLIDING_DOOR_DISPLAY_OPEN_RATIO = 0.8
 
 export function slidingDoorPanelCenters(
   doorWidth: any,
@@ -1859,7 +1859,7 @@ function rotatedCenterFromSpan(
 }
 
 /** 边手柄缩放（`resizeItemFromEdge`）：只改拖的那一个方向，另一个维度保持。 */
-export interface PlanResizePoint {
+interface PlanResizePoint {
   x: number
   y: number
 }

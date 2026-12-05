@@ -24,7 +24,7 @@ import {
 
 import { clampNumberWithFallback } from '@/kernel/math'
 /** 检查器里的一行输入描述（宿主据此渲染 input / select / 分段按钮）。 */
-export type PageBackgroundField = {
+type PageBackgroundField = {
   key: string
   label: string
   kind: 'text' | 'number' | 'percent' | 'select' | 'segmented'
@@ -37,7 +37,7 @@ export type PageBackgroundField = {
 }
 
 /** 位置四格的分组名（检查器按「布局与位置」分区显示）。 */
-export const PAGE_BACKGROUND_POSITION_FIELDS = ['x', 'y', 'width', 'height'] as const
+const PAGE_BACKGROUND_POSITION_FIELDS = ['x', 'y', 'width', 'height'] as const
 export type PageBackgroundPositionAxis = (typeof PAGE_BACKGROUND_POSITION_FIELDS)[number]
 
 /** 位置字段的中文标签。x/y 是**中心点**百分比，width/height 是尺寸百分比。 */
@@ -49,7 +49,7 @@ export const PAGE_BACKGROUND_POSITION_LABELS: Record<PageBackgroundPositionAxis,
 }
 
 /** 画布尺寸（缺省与渲染器一致：2778×1940）。 */
-export type PageBackgroundCanvas = { width?: number; height?: number }
+type PageBackgroundCanvas = { width?: number; height?: number }
 
 /** 预设下拉的选项（value → 中文名）。 */
 export function pageBackgroundPresetOptions(): Array<{ value: string; label: string }> {
@@ -57,7 +57,7 @@ export function pageBackgroundPresetOptions(): Array<{ value: string; label: str
 }
 
 /** 检查器字段表。顺序即界面顺序。 */
-export const PAGE_BACKGROUND_FIELDS: readonly PageBackgroundField[] = Object.freeze([
+const PAGE_BACKGROUND_FIELDS: readonly PageBackgroundField[] = Object.freeze([
   {
     key: 'label',
     label: '备注',
@@ -115,7 +115,7 @@ export function pageBackgroundFieldVisible(key: string, background: unknown): bo
 }
 
 /** 一次编辑：字段名 + 新值。 */
-export type PageBackgroundEdit = {
+type PageBackgroundEdit = {
   key: string
   value: unknown
 }

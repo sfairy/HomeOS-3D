@@ -71,7 +71,7 @@ export {
   setUserDecorationStageContext,
 } from '../loaders/external-models/user-decoration-models'
 
-export interface StudioChromeBindings {
+interface StudioChromeBindings {
   dispose: () => void
 }
 
@@ -97,7 +97,7 @@ export function bindStudioChrome(runtime: StudioAppRuntime): StudioChromeBinding
  *
  * 选择器每次 boot 重新渲染，所以每次重新绑定；`dataset` 上打标记避免重复挂监听。
  */
-export function bindMaterialThemeStudio(runtime: StudioAppRuntime): void {
+function bindMaterialThemeStudio(runtime: StudioAppRuntime): void {
   const button = globalThis.document.getElementById('open-material-theme-studio')
   if (!button || button.dataset.bound === '1') return
   button.dataset.bound = '1'
@@ -523,7 +523,7 @@ function hitBoxFor(item: PlanItemLike, pixelsPerMeter: number, zoom: number) {
  * 抽成函数是为了与属性面板标题（`itemSelectionTitle`）、已放置清单
  * （`placedItemName`）保持同一口径 —— 三处各写一份必然漂移。
  */
-export function overlapCandidateLabel(
+function overlapCandidateLabel(
   item: Pick<PlanItemLike, 'type' | 'name' | 'modelName'>,
   typeNames: Record<string, string>,
 ): string {
@@ -562,10 +562,7 @@ function candidateDetail(runtime: StudioAppRuntime, item: PlanItemLike): string 
  * 判定与 `hitTestPlanItem` 同源：同样的 `itemWithPlanFootprint` 与
  * `pointInRotatedRectangle`，所以「看起来选得到」和「这里列出来」永远一致。
  */
-export function collectOverlapCandidates(
-  runtime: StudioAppRuntime,
-  planPoint: { x: number; y: number },
-): OverlapCandidate[] {
+function collectOverlapCandidates(runtime: StudioAppRuntime, planPoint: { x: number; y: number }): OverlapCandidate[] {
   const appCtx = runtime.appCtx
   const pixelsPerMeter = runtime.getPixelsPerMeter() || 100
   const zoom = appCtx.planView.zoom
@@ -719,7 +716,7 @@ export function overlapDragTarget(runtime: StudioAppRuntime, planPoint: unknown)
  * 不能在按下时弹：那一刻画布已经 `setPointerCapture`，捕获期间的点击到不了浮层，
  * 于是按下只弹窗、拖动永远起不来。放到松手之后，拖动照常，单击仍能选到被压住的那件。
  */
-export function offerOverlapPicker(runtime: StudioAppRuntime, planPoint: unknown, screenPoint: unknown): boolean {
+function offerOverlapPicker(runtime: StudioAppRuntime, planPoint: unknown, screenPoint: unknown): boolean {
   const wiring = wirings.get(runtime.appCtx)
   if (!wiring) return false
   const candidates = collectOverlapCandidates(runtime, planPoint as { x: number; y: number })
@@ -748,7 +745,7 @@ export function dismissOverlapPicker(runtime: StudioAppRuntime): void {
 }
 
 /** 隐藏 / 锁定后收起悬停预览（`oo?.hide`）：预览的是旧位姿，留着会误导。 */
-export function dismissAssetPreview(runtime: StudioAppRuntime): void {
+function dismissAssetPreview(runtime: StudioAppRuntime): void {
   wirings.get(runtime.appCtx)?.preview.hide()
 }
 

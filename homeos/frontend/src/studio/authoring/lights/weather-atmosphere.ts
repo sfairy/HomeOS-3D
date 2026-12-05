@@ -55,14 +55,14 @@ const FLASH_MIN_RENDER_GAP_MS = 130
 const LIGHTNING_TINT_RGB = '233,242,255'
 
 /** 只用到 three 的雾与颜色两件事，按结构声明即可，避免把这个模块绑死在 three 的类型上。 */
-export type ThreeColorLike = {
+type ThreeColorLike = {
   setStyle(style: string): void
   setHex(hex: number): void
   getHex(): number
   lerp(color: ThreeColorLike, alpha: number): void
 }
-export type ThreeFogLike = { color: ThreeColorLike; density: number; isFogExp2?: boolean }
-export type ThreeNamespaceLike = {
+type ThreeFogLike = { color: ThreeColorLike; density: number; isFogExp2?: boolean }
+type ThreeNamespaceLike = {
   Color: new () => ThreeColorLike
   FogExp2: new (color: number, density: number) => ThreeFogLike
 }
@@ -95,7 +95,7 @@ type AtmosphereState = {
   baseline: LightBaseline | null
 }
 
-export type WeatherAtmosphereControllerOptions = {
+type WeatherAtmosphereControllerOptions = {
   appCtx: StudioAppContext
   /** three 命名空间（必须与场景同一个实例，不要另起一份 import）。 */
   THREE: ThreeNamespaceLike

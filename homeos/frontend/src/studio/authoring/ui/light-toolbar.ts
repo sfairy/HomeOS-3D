@@ -52,8 +52,8 @@ import { itemElevationMeaning } from '../loaders/normalization'
  * 单独一个文件是为了避免 `editor-light-toolbar` ↔ `editor-light-toolbar-dom`
  * 互相 import 形成环：两边都只依赖类型定义。
  */
-export type LightMode = 'move' | 'rotate'
-export type LightSpace = 'world' | 'local'
+type LightMode = 'move' | 'rotate'
+type LightSpace = 'world' | 'local'
 
 /**
  * 吸附相关的读取口（工具条选项与拖动状态机共用同一组签名）。
@@ -61,7 +61,7 @@ export type LightSpace = 'world' | 'local'
  * 单独抽出来是因为两份接口逐字重复没有必要，
  * 而它们本来就该是同一个契约：状态机只读、装配层负责提供。
  */
-export interface SnapSensingOptions {
+interface SnapSensingOptions {
   /** 轴向平移的贴墙 / 贴边吸附；用拖动中的探针位姿参与计算。 */
   placementSnap?: (
     pose: { x: number; y: number; elevation: number },
@@ -92,7 +92,7 @@ export interface SnapSensingOptions {
  * 这里只建节点、绑最基础的点击回调，不碰状态机。
  */
 
-export interface ToolbarDom {
+interface ToolbarDom {
   root: HTMLElement
   modeButtons: Map<LightMode, HTMLButtonElement>
   spaceButtons: Map<LightSpace, HTMLButtonElement>
@@ -106,7 +106,7 @@ export interface ToolbarDom {
   toolsRow: HTMLDivElement
 }
 
-export const AXIS_ORDER: readonly LightAxis[] = ['rotation', 'verticalRotation', 'stripRollRotation']
+const AXIS_ORDER: readonly LightAxis[] = ['rotation', 'verticalRotation', 'stripRollRotation']
 
 /**
  * 轴按钮文案：灯具与三轴物件各用一套说法。
@@ -132,7 +132,7 @@ const THREE_AXIS_LABELS: Readonly<Record<LightAxis, string>> = {
 /** 三轴物件用的环顺序（不含灯带专属的出光方向）。 */
 const THREE_AXIS_ORDER: readonly LightAxis[] = ['rotation', 'verticalRotation', 'rollRotation']
 /** 按物件类型取轴文案。 */
-export function axisLabelFor(axis: LightAxis, threeAxis: boolean): string {
+function axisLabelFor(axis: LightAxis, threeAxis: boolean): string {
   return (threeAxis ? THREE_AXIS_LABELS : STRIP_AXIS_LABELS)[axis] ?? LIGHT_AXIS_LABELS[axis]
 }
 
@@ -229,7 +229,7 @@ function createRow(documentNode: Document, className: string) {
 }
 
 /** 建整套工具条 DOM 并挂到宿主上。 */
-export function createToolbarDom(documentNode: Document, host: HTMLElement, callbacks: ShellCallbacks): ToolbarDom {
+function createToolbarDom(documentNode: Document, host: HTMLElement, callbacks: ShellCallbacks): ToolbarDom {
   const root = documentNode.createElement('div')
   root.className = 'editor-light-toolbar'
   root.setAttribute('role', 'group')
@@ -277,7 +277,7 @@ const ANGLE_SNAP_FINE_DEGREES = 1
 /** 平面移动求交用的水平面法线（`move-center` 的平面）。 */
 const PLANE_NORMAL: Vec3 = { x: 0, y: 1, z: 0 }
 
-export interface HandleStateOptions extends SnapSensingOptions {
+interface HandleStateOptions extends SnapSensingOptions {
   pose: () => LightPoseLike | null
   center: () => Vec3 | null
   pointerRay?: (clientX: number, clientY: number) => Ray | null
@@ -399,7 +399,7 @@ function rotateDragStep(
   options.onStatus(`${active.spec.short} ${editNumberText(deltaDegrees)}°`)
 }
 
-export interface HandleStateMachine {
+interface HandleStateMachine {
   handlePointer: (spec: GizmoHandleSpec, phase: 'begin' | 'move' | 'end', event: PointerEvent) => void
   cancel: () => void
   readonly dragging: boolean
@@ -560,7 +560,7 @@ function cancelDrag(state: MachineState, options: HandleStateOptions): void {
   options.onEnd()
 }
 
-export function createHandleStateMachine(options: HandleStateOptions): HandleStateMachine {
+function createHandleStateMachine(options: HandleStateOptions): HandleStateMachine {
   const state: MachineState = { drag: null }
   return {
     handlePointer: (spec, phase, event) => handlePointerEvent(state, options, spec, phase, event),
@@ -580,7 +580,7 @@ export function createHandleStateMachine(options: HandleStateOptions): HandleSta
  * 角度换算与拖动状态机在 `editor-light-gizmo*.ts` 与 `editor-light-toolbar.ts` 里。
  */
 
-export interface ToolbarOptionDeps {
+interface ToolbarOptionDeps {
   runtime: StudioAppRuntime
   geometry: Geometry
   selection: SelectionBridge
@@ -825,13 +825,13 @@ export function createToolbarOptions(deps: ToolbarOptionDeps): LightToolbarOptio
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
-export interface LightGizmoMarker {
+interface LightGizmoMarker {
   id: string
   name: string
   screen: { x: number; y: number }
 }
 
-export interface LightGizmoRenderState {
+interface LightGizmoRenderState {
   /** `null` / 空数组表示这次不画手柄（例如 move 模式下轴不可用），但灯位圆点仍可保留。 */
   handles: GizmoHandleSpec[] | null
   mode: 'move' | 'rotate'
@@ -844,7 +844,7 @@ export interface LightGizmoRenderState {
   height: number
 }
 
-export interface LightGizmoViewOptions {
+interface LightGizmoViewOptions {
   host: HTMLElement
   /** 当前楼层的灯位（屏幕坐标）。 */
   markers: () => LightGizmoMarker[]
@@ -855,7 +855,7 @@ export interface LightGizmoViewOptions {
   onAxisFocus: (axis: LightAxis) => void
 }
 
-export interface LightGizmoView {
+interface LightGizmoView {
   render: (state: LightGizmoRenderState | null) => void
   dispose: () => void
 }
@@ -1064,7 +1064,7 @@ function hideAllHandles(gizmo: GizmoNodes): void {
   for (const nodes of gizmo.handles.values()) nodes.group.style.display = 'none'
 }
 
-export function createLightGizmoView(options: LightGizmoViewOptions): LightGizmoView {
+function createLightGizmoView(options: LightGizmoViewOptions): LightGizmoView {
   const documentNode = options.host.ownerDocument
   const svg = documentNode.createElementNS(SVG_NS, 'svg')
   svg.classList.add('editor-light-gizmo')
@@ -1125,7 +1125,7 @@ export function createLightGizmoView(options: LightGizmoViewOptions): LightGizmo
  * 本文件只做「状态默认值 + 按钮同步 + 渲染」。
  */
 
-export interface LightToolbarOptions extends SnapSensingOptions {
+interface LightToolbarOptions extends SnapSensingOptions {
   host: HTMLElement
   /**
    * 当前单选的物件位姿；没有单选时返回 `null`。
@@ -1166,7 +1166,7 @@ export interface LightToolbarOptions extends SnapSensingOptions {
   editable?: () => boolean
 }
 
-export interface LightToolbar {
+interface LightToolbar {
   update: () => void
   /** 中止进行中的拖动（Esc / 工作区切换 / 场景重建）：位姿回到按下前，无拖动时是空操作。 */
   cancel: () => void

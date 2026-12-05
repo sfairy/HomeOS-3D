@@ -3,14 +3,14 @@ import { apiGet, apiPost } from '../../kernel/http/index'
 
 /** 媒体库 API：Music Assistant 点歌 + MoviePilot 入库（与既有 media.ts 的播放列表区分）。 */
 
-export interface MusicPlayer {
+interface MusicPlayer {
   playerId: string
   name: string
   available: boolean
   type: string
 }
 
-export interface MusicTrack {
+interface MusicTrack {
   uri: string
   name: string
   artists: Array<{ uri: string; name: string }>
@@ -18,7 +18,7 @@ export interface MusicTrack {
   duration?: number
 }
 
-export interface MediaArrival {
+interface MediaArrival {
   id: string
   source: string
   remoteId: string
@@ -46,7 +46,7 @@ export function searchMusic(query: string, type: 'track' | 'artist' = 'track', l
 }
 
 /** 点歌结果：成功时带 `playerId` / `track`，多结果或无音箱时带 `message` / `candidates`。 */
-export interface MusicPlayResult {
+interface MusicPlayResult {
   success: boolean
   phase?: string
   message?: string

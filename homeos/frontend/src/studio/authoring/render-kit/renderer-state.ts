@@ -20,7 +20,7 @@ type TargetStateRenderer<V> = {
   setRenderTarget(target: unknown, face?: number, mip?: number): void
 }
 
-export type RendererTargetState<V> = {
+type RendererTargetState<V> = {
   target: unknown
   face: number
   mip: number

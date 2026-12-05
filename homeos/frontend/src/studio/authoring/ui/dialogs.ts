@@ -9,7 +9,7 @@ import { type StudioAppRuntime } from '../app-runtime/contract'
  * 而 `openDialog` / `showModal` 的结算逻辑（含 ESC、点遮罩、重复打开）写三遍必然是复制粘贴。
  */
 
-export interface DialogPromiseBinding {
+interface DialogPromiseBinding {
   dialog: HTMLDialogElement
   /** 确认按钮；提示类弹窗可以传同一个「知道了」按钮。 */
   confirm: Element | null
@@ -149,7 +149,7 @@ export function prepareSaveConflictDialog(dialog: unknown): void {
 }
 
 /** 打开 409 冲突对话框；节点游离时改查直播 DOM，失败只 toast，绝不抛进 autosave。 */
-export function openSaveConflictDialog(runtime: StudioAppRuntime): void {
+function openSaveConflictDialog(runtime: StudioAppRuntime): void {
   const dialog = resolveLiveSaveConflictDialog(runtime)
   if (!dialog) {
     runtime.showToast('保存冲突：找不到冲突对话框，请刷新页面后重试。', 'error')

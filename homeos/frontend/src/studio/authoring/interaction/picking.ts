@@ -87,7 +87,7 @@ function instancePickOf(object: SceneObject, instanceId: unknown): EditorPick | 
 }
 
 /** 从命中的网格往上找物件标识；合批实例优先用实例表。 */
-export function pickIdFromObject(object: SceneObject | null | undefined, instanceId?: unknown): EditorPick | null {
+function pickIdFromObject(object: SceneObject | null | undefined, instanceId?: unknown): EditorPick | null {
   let cursor = object
   // 深度上限防止异常场景图（自引用）把拾取卡死。
   for (let depth = 0; cursor && depth < 12; depth += 1) {
@@ -134,7 +134,7 @@ function toPick(hit: Intersection, pick: EditorPick): EditorPick {
     : { ...pick, distance }
 }
 
-export interface PickEditorItemsOptions {
+interface PickEditorItemsOptions {
   raycaster: Raycaster
   /** 场景根（第一策略）。 */
   root?: SceneObject | null

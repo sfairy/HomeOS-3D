@@ -16,7 +16,7 @@
  */
 
 /** 失败时给用户看的话：只讲可执行的动作，不复述浏览器内部报错。 */
-export const WEBGL_UNAVAILABLE_MESSAGE =
+const WEBGL_UNAVAILABLE_MESSAGE =
   '当前浏览器无法创建 3D 画面：WebGL 已被禁用（常见于浏览器关闭了「使用图形加速」，或 GPU 进程崩溃后被降级）。请开启浏览器图形加速并重启浏览器；仍不行请改用 Chrome / Safari。'
 
 type WebglProbeApi = 'webgl2' | 'webgl'

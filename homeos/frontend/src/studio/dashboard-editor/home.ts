@@ -1221,7 +1221,7 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
  * `runSnapshot`（`formatEntityLabel`）已经按「设备名 → 实体名」解析，但它的最后一级
  * 仍是实体 ID；这里把它判掉，让调用方统一退到「已绑定实体」这类占位文案。
  */
-export function pickerEntityDisplayText(deps: AssetPickerDeps, entity: any): string {
+function pickerEntityDisplayText(deps: AssetPickerDeps, entity: any): string {
   const displayedName = String(deps.runSnapshot(entity) || '').trim()
   const entityId = String(entity?.entityId || '')
   return displayedName && displayedName !== entityId ? displayedName : ''

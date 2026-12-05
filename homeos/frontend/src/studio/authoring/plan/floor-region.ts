@@ -30,7 +30,7 @@ export const FLOOR_REGION_ERROR = Object.freeze({
 })
 
 /** 面板按钮与图例。 */
-export const FLOOR_REGION_LABEL = Object.freeze({
+const FLOOR_REGION_LABEL = Object.freeze({
   cut: '画分割线',
   cancel: '取消画线',
   remove: '移除分区',
@@ -69,13 +69,13 @@ export function floorRegionToneLabel(finish: string): string {
 export type PlanPoint = { x: number; y: number }
 
 /** 地面区域（与 `studio-floor-regions.ts` 的几何字段同形，但只取交互需要的部分）。 */
-export type FloorRegionLike = {
+type FloorRegionLike = {
   id?: string
   polygon: ReadonlyArray<PlanPoint>
 }
 
 /** 状态机阶段。 */
-export type FloorRegionPhase = 'select' | 'split'
+type FloorRegionPhase = 'select' | 'split'
 
 /** 一次交互的完整状态。 */
 export type FloorRegionInteraction = {
@@ -93,7 +93,7 @@ export type FloorRegionInteraction = {
 }
 
 /** 「点在哪块地面里」的判定误差（米）：墙厚以内都算命中，避免点墙中心线落空。 */
-export const REGION_HIT_TOLERANCE = 0.05
+const REGION_HIT_TOLERANCE = 0.05
 
 /** 分割线最短长度（米）：短于此视为误触。 */
 export const MIN_SPLIT_LENGTH = 0.3
@@ -125,7 +125,7 @@ export function pointHitsRegion(
  * 为什么取最后一块而不是第一块：后画的区域总是覆盖在先画的上面（铺面渲染同口径），
  * 用户看到的是上层那块，点选也应当选它。
  */
-export function resolveRegionAt(
+function resolveRegionAt(
   point: PlanPoint,
   regions: ReadonlyArray<FloorRegionLike>,
 ): { index: number; region: FloorRegionLike } | null {
@@ -139,7 +139,7 @@ export function resolveRegionAt(
 }
 
 /** 一个区域在平面上的包围盒（与 `FloorPoint` 同单位：场景米）。 */
-export type RegionBounds = { minX: number; maxX: number; minY: number; maxY: number }
+type RegionBounds = { minX: number; maxX: number; minY: number; maxY: number }
 
 /**
  * 算区域的包围盒；点数不足 3 时返回 `null`。
@@ -148,7 +148,7 @@ export type RegionBounds = { minX: number; maxX: number; minY: number; maxY: num
  * 会因为奇偶计数错乱而判成「点在区域外」——表现就是「这块地面怎么点都选不中」。
  * 包围盒命中作为**兜底**：射线法说不中、但点在包围盒内且离边界够近时仍然算命中。
  */
-export function regionBounds(polygon: ReadonlyArray<PlanPoint>): RegionBounds | null {
+function regionBounds(polygon: ReadonlyArray<PlanPoint>): RegionBounds | null {
   if (polygon.length < 3) return null
   let minX = Infinity,
     maxX = -Infinity,
@@ -187,7 +187,7 @@ export function regionHitsWithBounds(
 }
 
 /** 交互的下一步。 */
-export type FloorRegionStep =
+type FloorRegionStep =
   | { kind: 'select'; index: number }
   | { kind: 'split-armed'; start: PlanPoint }
   | { kind: 'split'; start: PlanPoint; end: PlanPoint; index: number }
@@ -200,7 +200,7 @@ export type FloorRegionStep =
  * `phase = split`：这是第二个点 → 产出分割线；太短或与第一点重合 → `error` 并**保留**第一点，
  * 让用户可以直接重画第二个点，而不是从头再来。
  */
-export function clickFloorRegion(
+function clickFloorRegion(
   interaction: FloorRegionInteraction,
   point: PlanPoint,
   regions: ReadonlyArray<FloorRegionLike>,
@@ -348,13 +348,13 @@ export function createFloorRegionEditor() {
  */
 
 /** 面积下限（平方场景单位）。低于它的碎块视为「没切开」。 */
-export const MIN_REGION_AREA = 0.01
+const MIN_REGION_AREA = 0.01
 
 /** 顶点离分割线多近才算「在线上」（场景单位）。 */
-export const SPLIT_EPSILON = 1e-6
+const SPLIT_EPSILON = 1e-6
 
 /** 环的有向面积（格林公式；正负只表示绕向）。 */
-export function ringArea(ring: readonly FloorPoint[]): number {
+function ringArea(ring: readonly FloorPoint[]): number {
   let total = 0
   for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
     const point = ring[index]!
@@ -365,7 +365,7 @@ export function ringArea(ring: readonly FloorPoint[]): number {
 }
 
 /** 无向面积。 */
-export function ringAreaAbs(ring: readonly FloorPoint[]): number {
+function ringAreaAbs(ring: readonly FloorPoint[]): number {
   return Math.abs(ringArea(ring))
 }
 
@@ -418,7 +418,7 @@ function pushClippedVertex(
  *
  * `keepLeft` 决定保留哪一侧；`direction` 是线的方向向量（不需要归一化）。
  */
-export function clipRingByLine(
+function clipRingByLine(
   ring: readonly FloorPoint[],
   lineStart: FloorPoint,
   lineEnd: FloorPoint,
@@ -483,7 +483,7 @@ function segmentsCross(a1: FloorPoint, a2: FloorPoint, b1: FloorPoint, b2: Floor
  * 切分结果必须过这一关：半平面裁剪对深度凹区域可能产出自交环，
  * 那种环进渲染会变成碎片，比「切分失败」难排查得多。
  */
-export function hasSelfIntersection(ring: readonly FloorPoint[]): boolean {
+function hasSelfIntersection(ring: readonly FloorPoint[]): boolean {
   const count = ring.length
   if (count < 4) return false
   for (let first = 0; first < count; first += 1) {
@@ -551,7 +551,7 @@ function clipHolesByLine(
 }
 
 /** 点到线段的最短距离。 */
-export function distanceToSegment(point: FloorPoint, start: FloorPoint, end: FloorPoint): number {
+function distanceToSegment(point: FloorPoint, start: FloorPoint, end: FloorPoint): number {
   const dx = end.x - start.x
   const dy = end.y - start.y
   const lengthSquared = dx * dx + dy * dy
@@ -562,7 +562,7 @@ export function distanceToSegment(point: FloorPoint, start: FloorPoint, end: Flo
 }
 
 /** 吸附结果：落到边上的点 + 它离原点多远 + 是哪条边（索引）。 */
-export type FloorRegionSnap = {
+type FloorRegionSnap = {
   point: FloorPoint
   distance: number
   edgeIndex: number

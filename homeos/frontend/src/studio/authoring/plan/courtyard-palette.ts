@@ -41,7 +41,7 @@ const pavingOrWaterBaseSet = new Set([
     'garden-large-planter',
   ])
 
-export const COURTYARD_VARIANT_BASES = Object.freeze({
+const COURTYARD_VARIANT_BASES = Object.freeze({
   'garden-tree-rounded': 'garden-tree',
   'garden-tree-columnar': 'garden-tree',
   'garden-tree-multistem': 'garden-tree',

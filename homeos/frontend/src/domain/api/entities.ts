@@ -95,7 +95,7 @@ export interface HaHistoryPoint {
 }
 
 /** HA 单实体历史查询结果（对齐 ``GET /ha/history`` 响应） */
-export interface HaHistoryResult {
+interface HaHistoryResult {
   entityId: string
   hours: number
   points: HaHistoryPoint[]

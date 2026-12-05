@@ -62,12 +62,12 @@ export function createContactShadowPoseResolver() {
  */
 
 /** 本体的四条局部方向（`key` 与中文名）。 */
-export type RulerSideKey = 'width-' | 'width+' | 'depth-' | 'depth+'
+type RulerSideKey = 'width-' | 'width+' | 'depth-' | 'depth+'
 
 export const RULER_SIDE_KEYS: readonly RulerSideKey[] = ['width-', 'width+', 'depth-', 'depth+']
 
 /** 方向 → 中文（面板与标尺标签共用）。 */
-export const RULER_SIDE_LABELS: Record<RulerSideKey, string> = {
+const RULER_SIDE_LABELS: Record<RulerSideKey, string> = {
   'width-': '本体左侧',
   'width+': '本体右侧',
   'depth-': '本体后侧',
@@ -95,7 +95,7 @@ export type DistanceGap = {
   end: Point
 }
 
-export type MeasureInput = {
+type MeasureInput = {
   item: PlanRectLike
   items: PlanRectLike[]
   /** 墙面：`start / end` 已是平面像素，`thickness` 是米。 */
@@ -122,7 +122,7 @@ type TargetPolygon = {
  * 为什么整条序列化而不是挑几个字段：上游连 `remark`（备注）都算进去 —— 标尺输入框
  * 正在编辑时改备注，旧读数就该作废。少挑字段会让「改完备注按旧读数移动」这种情况溜过去。
  */
-export function targetStampOf(target: Record<string, unknown> | undefined | null): string {
+function targetStampOf(target: Record<string, unknown> | undefined | null): string {
   if (!target) return ''
   try {
     return JSON.stringify(target)
@@ -261,8 +261,8 @@ export function measureItemGaps({
 }
 
 /** 标尺可接受的输入范围（毫米）：与提示一致。 */
-export const RULER_MIN_MM = 0
-export const RULER_MAX_MM = 100000
+const RULER_MIN_MM = 0
+const RULER_MAX_MM = 100000
 
 /**
  * 输入校验：返回 `null` 表示非法（提示文案由调用方给）。
@@ -417,12 +417,12 @@ export type LabelMetrics = {
   fullHeight: number
 }
 
-export type ScreenRect = { left: number; right: number; top: number; bottom: number }
+type ScreenRect = { left: number; right: number; top: number; bottom: number }
 
 /** 障碍分档：`hard` 压住就藏（挡住手柄操作），`soft` 只扣分（另一条标尺的标签）。 */
 export type LabelObstacles = { hard: ScreenRect[]; soft: ScreenRect[] }
 
-export type LabelPlacement = {
+type LabelPlacement = {
   point: Point
   rect: ScreenRect
   /** 与 `hard` 障碍的重叠面积：> 0 表示「这条标签该藏起来」。 */
@@ -431,13 +431,13 @@ export type LabelPlacement = {
 }
 
 /** 候选落点的网格阶数（`[0,-1,1,-2,2]`，两个方向各五档）。 */
-export const LABEL_CANDIDATE_STEPS: readonly number[] = [0, -1, 1, -2, 2]
+const LABEL_CANDIDATE_STEPS: readonly number[] = [0, -1, 1, -2, 2]
 /** 候选之间的步距留白（`+6`）。 */
-export const LABEL_STEP_GAP = 6
+const LABEL_STEP_GAP = 6
 /** 压住手柄框的权重：任何正面积都远大于「软遮挡 + 距离」，保证能躲就躲。 */
-export const HARD_OBSTACLE_WEIGHT = 1e8
+const HARD_OBSTACLE_WEIGHT = 1e8
 /** 软遮挡的权重：仍优先错开，但不会因此整条消失。 */
-export const SOFT_OBSTACLE_WEIGHT = 4e3
+const SOFT_OBSTACLE_WEIGHT = 4e3
 
 function rectAt(point: Point, metrics: LabelMetrics): ScreenRect {
   return {
@@ -564,7 +564,7 @@ const FRAME_DASH: number[] = [5, 3]
 /** 短边小于该屏幕像素数时收起缩放手柄（0x12）。 */
 const MIN_SIDE_PX = 18
 
-export interface HandleDrawingDeps {
+interface HandleDrawingDeps {
   context: CanvasRenderingContext2D
   planToScreen: (point: { x: number; y: number }) => { x: number; y: number }
   /** `buildHandleGeometry` 的返回（corners / edges / rotationStem / rotationHandle）。 */
@@ -656,7 +656,7 @@ export function drawItemHandles(deps: HandleDrawingDeps): void {
  */
 
 /** 绘制页自身的柔光范围所用的保留 scene id。与 `STUDIO_RANGE_SCENE_ID` 同义。 */
-export const STUDIO_RANGE_SCENE_ID = '__studio-floorplan__'
+const STUDIO_RANGE_SCENE_ID = '__studio-floorplan__'
 
 /**
  * 柔光范围的合约类型真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。
@@ -738,7 +738,7 @@ function normalizeHeightOrder(descriptor: LightRegionDescriptor): void {
  * 只保留已知字段（`PROFILE_KEYS`），数值按绘制面板的输入范围夹取 —— 与后端
  * `valid_light_region_overrides` 同一口径，避免「前端能存、后端拒收」。
  */
-export function normalizeLightRegionDescriptor(raw: unknown): LightRegionDescriptor | null {
+function normalizeLightRegionDescriptor(raw: unknown): LightRegionDescriptor | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null
   const source = raw as Record<string, unknown>
   // 全是未知键时视为「没有描述符」：存档里不堆无用对象。
@@ -754,7 +754,7 @@ export function normalizeLightRegionDescriptor(raw: unknown): LightRegionDescrip
 }
 
 /** 单个场景的 `regionKey → descriptor` 净化。 */
-export function normalizeLightRegionOverridesForScene(raw: unknown): LightRegionOverrides {
+function normalizeLightRegionOverridesForScene(raw: unknown): LightRegionOverrides {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
   const overrides: LightRegionOverrides = {}
   let count = 0
@@ -832,7 +832,7 @@ export function normalizeLightRangeArchive(raw: unknown): LightRangeArchiveStore
  * 优先级：`sceneId` → `STUDIO_RANGE_SCENE_ID`（绘制页写入的公共范围）。
  * 内置模板没有自己的场景记录，始终走兜底（与 「内置模板沿用控件自己的范围」一致）。
  */
-export function resolveLightRanges(
+function resolveLightRanges(
   store: LightRegionOverrideStore | undefined,
   sceneId: string | null | undefined,
   { allowDefault = true }: { allowDefault?: boolean } = {},
@@ -889,7 +889,7 @@ export function popArchivedLightRange(
 }
 
 /** 只比较柔光相关字段是否变化（保存前跳过无变化写入）。 */
-export function sameLightRegionOverrides(left: unknown, right: unknown): boolean {
+function sameLightRegionOverrides(left: unknown, right: unknown): boolean {
   return JSON.stringify(left ?? {}) === JSON.stringify(right ?? {})
 }
 

@@ -2908,7 +2908,7 @@ type ThreeNamespace = {
 const three = ns as unknown as ThreeNamespace
 
 /** 分区板材质参数（由 `plan/floor-finish.ts` 产出）。 */
-export type FloorRegionMaterialParams = { brightness: number; roughness: number }
+type FloorRegionMaterialParams = { brightness: number; roughness: number }
 
 /**
  * 分区板材质工厂。
@@ -2920,7 +2920,7 @@ export type FloorRegionMaterialParams = { brightness: number; roughness: number 
  * 砖缝一起推成白色、纹理消失；夹取后亮基色在 +20 档只是「不再更亮」，砖缝保留。
  * 贴图仍然参与（`color` 与 `map` 相乘），所以木纹/砖缝不会丢。
  */
-export function createFloorRegionMaterialFactory(baseColor: unknown) {
+function createFloorRegionMaterialFactory(baseColor: unknown) {
   const color = new three.Color(baseColor)
   return (params: FloorRegionMaterialParams) => {
     // three 的 shim 只声明了 Color 的构造，取通道要放宽到结构类型；这里不引入 any。
@@ -2940,7 +2940,7 @@ export function createFloorRegionMaterialFactory(baseColor: unknown) {
   }
 }
 
-export type MountFloorRegionOptions = {
+type MountFloorRegionOptions = {
   /** 场景根（通常 `appCtx.sceneRootNode`）。 */
   root: ThreeObject | null | undefined
   /** 当前楼层记录（含 `floorRegions` / `floorFinishTones` / `underfloorHeating`）。 */
@@ -2969,7 +2969,7 @@ type FloorSceneAppCtx = {
  * 两个调用点（`buildStudioScene` 单层 / `buildArchitectureLayer` 多层）都用它，
  * 避免各自推导一遍楼层记录 —— 推导写两遍必然会在某次重构后不一致。
  */
-export function mountFloorRegionVisualsForScene(options: {
+function mountFloorRegionVisualsForScene(options: {
   appCtx: FloorSceneAppCtx
   toWorld: (point: PlanPt) => { x: number; z: number }
   floorSurfaceY: number
@@ -2995,7 +2995,7 @@ export function mountFloorRegionVisualsForScene(options: {
  * 返回挂上的分组（没有手工分区时返回 `null`，调用方什么都不要做）。
  * 挂之前会清掉上一轮的同类节点 —— 重建楼层时不能叠加。
  */
-export function mountFloorRegionVisuals(options: MountFloorRegionOptions): ThreeObject | null {
+function mountFloorRegionVisuals(options: MountFloorRegionOptions): ThreeObject | null {
   const { root, floorRecord, sceneStyle = 'default', toWorld, floorSurfaceY, createMaterial } = options
   if (!root) return null
 
@@ -3162,7 +3162,7 @@ function heatingPositions(polylines: readonly HeatingPolyline[], floorSurfaceY: 
 const ITEM_MODEL_LAYER = 'items'
 
 /** three 的 Object3D 在本模块里被用到的部分。 */
-export type SceneNodeLike = {
+type SceneNodeLike = {
   id?: unknown
   userData?: Record<string, unknown> | null
   material?: unknown
@@ -3202,7 +3202,7 @@ function coveredItemIds(node: SceneNodeLike): string[] {
   return typeof single === 'string' && single ? [single] : []
 }
 
-export type WallFurniturePlan = {
+type WallFurniturePlan = {
   /** 被节点覆盖的物品 id。 */
   ids: Set<string>
   /** 参与收尾的节点（物品层）。 */
@@ -3219,7 +3219,7 @@ export type WallFurniturePlan = {
  * @param visibleIds 本次声明要参与合批的物品 id
  * @returns 覆盖完整时返回计划；缺件/无可见件时返回 `null`（调用方保持原状）
  */
-export function planWallFurniture(root: unknown, visibleIds: Iterable<string>): WallFurniturePlan | null {
+function planWallFurniture(root: unknown, visibleIds: Iterable<string>): WallFurniturePlan | null {
   const wanted = new Set(Array.from(visibleIds, String).filter(Boolean))
   const sceneRoot = root as SceneNodeLike | null | undefined
   if (!wanted.size || typeof sceneRoot?.traverse !== 'function') return null
@@ -3253,7 +3253,7 @@ export function planWallFurniture(root: unknown, visibleIds: Iterable<string>): 
  *
  * @returns 写入了多少个排序键（0 表示没有透明件或覆盖不完整）
  */
-export function finishWallFurniture(root: unknown, visibleIds: Iterable<string>): number {
+function finishWallFurniture(root: unknown, visibleIds: Iterable<string>): number {
   const plan = planWallFurniture(root, visibleIds)
   if (!plan) return 0
   const transparent: SceneNodeLike[] = []
@@ -3544,7 +3544,7 @@ export function createFloorMaterial(runtime: StudioAppRuntime) {
 type WarmupRuntime = Parameters<typeof scheduleNearbyModelUpgradesAfterReady>[0]['runtime']
 
 /** 可见优先预编译 → idle fill → 近场模型升级。 */
-export async function completeSceneReadyWarmup(params: {
+async function completeSceneReadyWarmup(params: {
   runtime: WarmupRuntime
   floors: Parameters<typeof precompileShaderPrograms>[0]
   scene: Parameters<typeof precompileShaderPrograms>[1]

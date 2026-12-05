@@ -10,7 +10,7 @@
  * 单图 PBR 在观感上已经足够，而多图会让「8 个采样器上限」提前撞到。
  */
 
-export interface MaterialTextureLease {
+interface MaterialTextureLease {
   /** 贴图**加载完成**后才 resolve（不是「已创建」）。 */
   readonly promise: Promise<any>
   release: () => void
@@ -24,7 +24,7 @@ export interface MaterialTexturePool {
 }
 
 /** 内置材质库的静态路径：`builtin-mat:pale-oak` → `textures/pale-oak.webp`。 */
-export function materialTextureURL(
+function materialTextureURL(
   textureId: string,
   builtinFiles?: Map<string, string>,
   builtinVersions?: Map<string, string> | null,

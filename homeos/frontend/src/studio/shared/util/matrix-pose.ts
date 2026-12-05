@@ -1,6 +1,6 @@
 type MatrixLike = { elements: ArrayLike<number> }
 
-export type MatrixPoseTracker = {
+type MatrixPoseTracker = {
   /** 读入当前矩阵；与上次读入不同则版本号 +1。返回当前版本号。 */
   observe: (first: MatrixLike, second?: MatrixLike | null) => number
   /** 当前版本号（未 observe 过时为 0）。 */

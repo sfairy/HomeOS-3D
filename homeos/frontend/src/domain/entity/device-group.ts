@@ -642,7 +642,7 @@ export function getEntityFromStore(entities: Record<string, unknown>, eid: strin
  * 与 `offlineReason` 的区别：那个按 domain 猜原因（措辞必须写「可能原因」），
  * 这个是从实体集合直接数出来的事实。
  */
-export interface OfflineStateLabel {
+interface OfflineStateLabel {
   label: string
   /** 供 CSS 选色：整台掉线与部分失效的处置优先级不同。 */
   tone: 'down' | 'partial' | 'unknown' | 'missing'

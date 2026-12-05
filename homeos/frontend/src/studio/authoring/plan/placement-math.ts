@@ -67,7 +67,7 @@ export function subtract(first: Point, second: Point): Point {
   return { x: first.x - second.x, y: first.y - second.y }
 }
 
-export function dotProduct(first: Point, second: Point): number {
+function dotProduct(first: Point, second: Point): number {
   return first.x * second.x + first.y * second.y
 }
 
@@ -85,7 +85,7 @@ export function normalizeVector(vector: Point): Point {
 }
 
 /** 物件的两根局部轴（单位向量）：长度轴与进深轴。 */
-export function itemAxes(item: PlanRectLike): [Point, Point] {
+function itemAxes(item: PlanRectLike): [Point, Point] {
   const rotation = ((Number(item.rotation) || 0) * Math.PI) / 180
   return [
     { x: Math.cos(rotation), y: Math.sin(rotation) },
@@ -94,7 +94,7 @@ export function itemAxes(item: PlanRectLike): [Point, Point] {
 }
 
 /** 点集在某轴上的投影区间 `[最小, 中心, 最大]`。 */
-export function projectRange(points: Point[], axis: Point): [number, number, number] {
+function projectRange(points: Point[], axis: Point): [number, number, number] {
   const projections = points.map((point) => dotProduct(point, axis))
   const minimum = Math.min(...projections)
   const maximum = Math.max(...projections)
@@ -237,7 +237,7 @@ export type PlacementGuide = {
   label: string
 }
 
-export type SnapPlacementInput = {
+type SnapPlacementInput = {
   /** 被拖动的物件（多选时是整组，吸附按组合包围盒整体平移）。 */
   moving?: PlanRectLike[]
   /** 单点吸附（缩放时用被拖的那条边作为点）；与 `moving` 二选一。 */
@@ -255,7 +255,7 @@ export type SnapPlacementInput = {
   freedom?: Point | null
 }
 
-export type SnapPlacementResult = {
+type SnapPlacementResult = {
   /** 需要加到所有被拖物件上的像素位移。 */
   x: number
   y: number

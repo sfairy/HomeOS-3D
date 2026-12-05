@@ -9,7 +9,7 @@ import { COLLECTION_ITEM_CATALOG, COLLECTION_ITEM_CATALOG_APPLIANCE_TYPES } from
  * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
  * `类型 → 名称` 映射，与键顺序无关）。
  */
-export const decorLightCatalog = {
+const decorLightCatalog = {
   // 用户上传的静态 GLB 装饰（「自定义」分类）。尺寸只是新建时的默认占位，
   // 真实包围盒由模型加载后按 `width/depth/height` 写入；`assetId` 指向模型库条目。
   'user-decoration': {
@@ -237,7 +237,7 @@ export const decorLightCatalog = {
  * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
  * `类型 → 名称` 映射，与键顺序无关）。
  */
-export const furnitureCatalog = {
+const furnitureCatalog = {
   'smart-socket-86': {
     name: '86 型智能插座',
     glyph: '▣',
@@ -1136,7 +1136,7 @@ export const furnitureCatalog = {
  * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
  * `类型 → 名称` 映射，与键顺序无关）。
  */
-export const kitchenBathCatalog = {
+const kitchenBathCatalog = {
   kitchenisland: {
     name: '岛台（简版）',
     glyph: '▭',
@@ -1409,7 +1409,7 @@ export const kitchenBathCatalog = {
  * `itemTypeCatalog` 的内容与拆分前逐键相同（`Object.entries` 的两个消费方都只建
  * `类型 → 名称` 映射，与键顺序无关）。
  */
-export const gardenCatalog = {
+const gardenCatalog = {
   'courtyard-area': {
     name: '庭院地面',
     glyph: '▧',

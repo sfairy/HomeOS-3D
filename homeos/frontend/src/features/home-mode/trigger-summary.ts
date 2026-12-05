@@ -9,7 +9,7 @@
  */
 
 /** 触发器数据的宽松形状：不同来源（后端记录 / 草稿）字段不一定齐全。 */
-export interface TriggerLike {
+interface TriggerLike {
   type?: string
   at?: string
   entityId?: string
@@ -19,7 +19,7 @@ export interface TriggerLike {
 }
 
 /** 日出/日落事件的中文名（未知值按日出处理，与后端默认一致）。 */
-export function sunEventLabel(event?: string | null): string {
+function sunEventLabel(event?: string | null): string {
   return event === 'sunset' ? '日落' : '日出'
 }
 
@@ -31,7 +31,7 @@ export function normalizeSunOffset(raw?: number | string | null): number {
 }
 
 /** 偏移的中文描述：0 不显示，正为推后、负为提前。 */
-export function describeSunOffset(raw?: number | string | null): string {
+function describeSunOffset(raw?: number | string | null): string {
   const offset = normalizeSunOffset(raw)
   if (offset === 0) return ''
   return `${offset > 0 ? '+' : ''}${offset} 分钟`

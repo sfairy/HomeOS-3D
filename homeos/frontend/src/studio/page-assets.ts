@@ -324,7 +324,7 @@ function setMeta(id: string, attr: 'content', value: string): void {
   if (el) el.setAttribute(attr, value)
 }
 
-export type ApplyPageAssetsOptions = {
+type ApplyPageAssetsOptions = {
   /**
    * 跨页过渡期间额外保留的上一页样式表。
    * 新路由样式立刻装上，被替换的样式表延后到 leave 结束再卸，避免滑动背景露出无样式 HTML。

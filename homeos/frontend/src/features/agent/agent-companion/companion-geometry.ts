@@ -12,23 +12,23 @@
 import { AGENT_COMPANION_FACE_SIZE, roundCompanionPercent } from '@/kernel/layout'
 
 /** 拖动/定位时圆脸离视口边缘的最小间距（px，设计坐标系）。 */
-export const DRAG_EDGE_MARGIN = 8
+const DRAG_EDGE_MARGIN = 8
 /** 气泡与视口边缘的最小留白（px，设计坐标系）。 */
-export const BUBBLE_EDGE_GAP = 10
+const BUBBLE_EDGE_GAP = 10
 /** 气泡宽度区间（px，设计坐标系）。 */
-export const BUBBLE_MIN_WIDTH = 236
-export const BUBBLE_MAX_WIDTH = 300
+const BUBBLE_MIN_WIDTH = 236
+const BUBBLE_MAX_WIDTH = 300
 /** 机器人中心低于该高度（px）就认为上方放不下气泡，改到下方展开。 */
-export const BUBBLE_FLIP_TOP = 236
+const BUBBLE_FLIP_TOP = 236
 /** 箭头离气泡左右边缘的最小距离（px），避免箭头压到圆角上。 */
-export const BUBBLE_ARROW_INSET = 18
+const BUBBLE_ARROW_INSET = 18
 
-export interface Size {
+interface Size {
   width: number
   height: number
 }
 
-export interface Center {
+interface Center {
   x: number
   y: number
 }

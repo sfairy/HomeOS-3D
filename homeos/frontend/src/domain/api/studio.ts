@@ -107,7 +107,7 @@ export type DecorationLibraryState = {
 export const DECORATION_MODELS_PATH = '/studio3d/models'
 
 /** 柔光范围局部保存的请求体。 */
-export type StudioLightRangesUpdate = {
+type StudioLightRangesUpdate = {
   /** 当前草稿 revision（不匹配 → 409）。 */
   revision: number
   /** 要更新的场景（`changes` 为 `null` 表示清空该场景）。 */
@@ -118,7 +118,7 @@ export type StudioLightRangesUpdate = {
 }
 
 /** 柔光范围局部保存的响应。 */
-export type StudioLightRangesResult = {
+type StudioLightRangesResult = {
   revision: number
   lightRegionOverrides: LightRegionOverrideStore
   lightRangeArchive: LightRangeArchiveStore
@@ -135,13 +135,13 @@ export function saveLightRanges(payload: StudioLightRangesUpdate): Promise<Axios
 }
 
 /** 一条配置诊断结论（`scope` 是分区名，`reason` 可直接展示）。 */
-export type ConfigDiagnosticFinding = {
+type ConfigDiagnosticFinding = {
   scope: string
   reason: string
 }
 
 /** 配置诊断结果。 */
-export type ConfigDiagnosticResult = {
+type ConfigDiagnosticResult = {
   valid: boolean
   findings: ConfigDiagnosticFinding[]
 }

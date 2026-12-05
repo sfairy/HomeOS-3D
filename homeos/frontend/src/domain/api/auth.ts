@@ -10,7 +10,7 @@ export function getSetupStatus(config?: ApiRequestConfig) {
 }
 
 /** 发送注册邮箱验证码（由商店服务器代发）的响应。对应 endpoint：POST /auth/verification */
-export interface VerificationResult {
+interface VerificationResult {
   email: string
   delivered: boolean
   resendAfter?: number | null
@@ -83,14 +83,14 @@ export function getMe(config?: ApiRequestConfig) {
 }
 
 /** 短票据响应：`expiresIn` 为秒。 */
-export interface MediaTicketResult {
+interface MediaTicketResult {
   success: boolean
   ticket: string
   expiresIn: number
 }
 
 /** 申请 60 秒短票据（`<img>` / MJPEG / SSE 用 `?ticket=` 鉴权）。 */
-export function getMediaTicket(config?: ApiRequestConfig) {
+function getMediaTicket(config?: ApiRequestConfig) {
   return apiGet<MediaTicketResult>('/auth/ticket', { dedupe: false, ...config })
 }
 

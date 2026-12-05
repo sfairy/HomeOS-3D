@@ -62,7 +62,7 @@ function scopeOf(element: Element): Element {
  * 与上游 `D()` 同口径：宿主自己或其祖先 `[hidden]` 一律不算；还要求宿主与容器矩形相交
  * （在别的页签里的 3D 组件不应该把欢迎层一直吊着）。
  */
-export function isPresentationPending(container: Element | null): boolean {
+function isPresentationPending(container: Element | null): boolean {
   if (!container || (container as HTMLElement).hidden) return false
   const containerBounds = container.getBoundingClientRect()
   return Array.from(container.querySelectorAll('.hb-interaction3d-host')).some((hostElement) => {
@@ -85,7 +85,7 @@ function overlaps(hostBounds: DOMRect, containerBounds: DOMRect) {
   )
 }
 
-export interface EditorCanvasWelcome {
+interface EditorCanvasWelcome {
   /** 开始等待：返回的结束函数由调用方在文档就绪后调用。 */
   begin: () => (readyRoot?: Element | null) => void
   /** 无仪表盘等场景下立刻收尾。 */
@@ -380,7 +380,7 @@ function waitForPresentation(state: WelcomeState, container: Element | null, exp
  *
  * 状态全在 `WelcomeState` 里，逻辑在模块级小函数上；这个工厂只负责装配。
  */
-export function createEditorCanvasWelcome(rootElement: HTMLElement | null): EditorCanvasWelcome {
+function createEditorCanvasWelcome(rootElement: HTMLElement | null): EditorCanvasWelcome {
   if (!rootElement) return { begin: () => () => {}, clear: () => {}, dispose: () => {} }
   const view = rootElement.ownerDocument.defaultView ?? window
   const canvas = rootElement.querySelector('canvas')

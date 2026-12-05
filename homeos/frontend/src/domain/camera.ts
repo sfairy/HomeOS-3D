@@ -176,7 +176,7 @@ export function prefetchHlsOnIdle(): void {
 /** 只把编解码列表里独立的 `flac` 记号换成规范写法 `fLaC`。 */
 const FLAC_CODEC_TOKEN = /([=",]\s*)flac(?=\s*(?:[,"]|$))/gi
 
-export function normalizeMseCodecType(mediaType: string): string {
+function normalizeMseCodecType(mediaType: string): string {
   return mediaType.replace(FLAC_CODEC_TOKEN, '$1fLaC')
 }
 
@@ -188,7 +188,7 @@ export function normalizeMseCodecType(mediaType: string): string {
  * @param mediaType 完整 MIME，例如 `video/mp4; codecs="avc1.640029,flac"`。
  * @returns 可用的 MIME 串；不支持时返回空串（与上游一致，便于直接当布尔用）。
  */
-export function supportedMseCodecType(isTypeSupported: (mediaType: string) => boolean, mediaType: string): string {
+function supportedMseCodecType(isTypeSupported: (mediaType: string) => boolean, mediaType: string): string {
   if (typeof mediaType !== 'string') return ''
   const normalizedType = normalizeMseCodecType(mediaType)
   if (isTypeSupported(normalizedType)) return normalizedType

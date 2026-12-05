@@ -15,7 +15,7 @@ export const MAX_CAMERA_POLAR_ANGLE = Math.PI * 0.49
 export const CAMERA_FRAME_SIZE_MIN = 0.001
 export const CAMERA_FRAME_SIZE_MAX = 20000
 export const CAMERA_FRAME_SIZE_DEFAULT = 10
-export const CAMERA_ZOOM_MIN = 0.01
+const CAMERA_ZOOM_MIN = 0.01
 export const CAMERA_ZOOM_MAX = 100
 export const CAMERA_FOCAL_LENGTH_MIN = 18
 export const CAMERA_FOCAL_LENGTH_MAX = 120
@@ -46,7 +46,7 @@ export function clampCameraFocalLength(value: unknown, fallback = CAMERA_FOCAL_L
 }
 
 /** 正交视锥边界（世界单位）。`size` 是短边，`aspect` = 宽 / 高。 */
-export interface OrthoFrustumBounds {
+interface OrthoFrustumBounds {
   left: number
   right: number
   top: number

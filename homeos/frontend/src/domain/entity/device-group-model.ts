@@ -95,7 +95,7 @@ function collectBatterySensorIdsFromIndex(entitiesStore: DeviceGroupEntitiesStor
 }
 
 /** 弹窗展示用的电池实体 ID 列表（优先域索引，回退全表扫描） */
-export function listBatteryEntityIds(entitiesStore: DeviceGroupEntitiesStoreLike, uiStore: DeviceGroupUiStoreLike) {
+function listBatteryEntityIds(entitiesStore: DeviceGroupEntitiesStoreLike, uiStore: DeviceGroupUiStoreLike) {
   const favoriteIds = uiStore.layoutConfig.favoriteEntities?.battery || []
   const entityIds = new Set(favoriteIds)
   for (const entityId of collectBatterySensorIdsFromIndex(entitiesStore)) {
@@ -115,7 +115,7 @@ export function listBatteryEntityIds(entitiesStore: DeviceGroupEntitiesStoreLike
 }
 
 /** 低电量计数（使用 batteryDevices 派生索引，避免全表扫描） */
-export function countBatteryLow(
+function countBatteryLow(
   entitiesStore: DeviceGroupEntitiesStoreLike,
   uiStore: DeviceGroupUiStoreLike,
   threshold: number = BATTERY_LOW_THRESHOLD,
@@ -445,7 +445,7 @@ export function countOfflineDevices(
  * @param criticalSet 首页收藏与浮动组件构成的严重告警集合
  * @returns 离线实体 ID 列表（稳定顺序：先派生索引，再域索引补齐）
  */
-export function listOfflineOtherEntityIds(entitiesStore: DeviceGroupEntitiesStoreLike, criticalSet: Set<string>) {
+function listOfflineOtherEntityIds(entitiesStore: DeviceGroupEntitiesStoreLike, criticalSet: Set<string>) {
   const ids: string[] = []
   const seen = new Set<string>()
   const consider = (rawEid: string | null | undefined) => {

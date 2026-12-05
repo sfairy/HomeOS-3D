@@ -1,7 +1,7 @@
 /** 首次失败的等待时长（毫秒）。 */
-export const REPORT_BACKOFF_BASE_MS = 10_000
+const REPORT_BACKOFF_BASE_MS = 10_000
 /** 退避上限（毫秒）:不无限增长,避免网络恢复后还要等太久才回到正常上报。 */
-export const REPORT_BACKOFF_MAX_MS = 120_000
+const REPORT_BACKOFF_MAX_MS = 120_000
 
 export function nextReportBackoffMs(currentMs: number): number {
   if (!Number.isFinite(currentMs) || currentMs <= 0) return REPORT_BACKOFF_BASE_MS

@@ -1,6 +1,6 @@
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 
-export interface BindingRepairIssue {
+interface BindingRepairIssue {
   componentLabel?: string
   label?: string
   reason?: string
@@ -131,7 +131,7 @@ export function hasInteractionBindings(bindingTree: any): boolean {
  *
  * 返回 `null` 表示路径不在已知分组里：调用方不应据此跳转，只提示文案即可。
  */
-export function bindingInspectorGroup(issue: BindingRepairIssue): string | null {
+function bindingInspectorGroup(issue: BindingRepairIssue): string | null {
   const head = Array.isArray(issue?.path) ? String(issue.path[0] ?? '') : ''
   return head in INSPECTOR_GROUP_LABELS ? head : null
 }
@@ -141,7 +141,7 @@ export function bindingInspectorGroup(issue: BindingRepairIssue): string | null 
  *
  * 未知层级的处理：**跳过**而不是猜一个名字 —— 指错入口比不给入口更糟。
  */
-export function configurationRepairHint(path: readonly unknown[] = []): string {
+function configurationRepairHint(path: readonly unknown[] = []): string {
   // 复用 `bindingInspectorGroup`：分组名与「能否跳转」必须同一套判定，
   // 否则会出现「文案说有这个分组、点击却跳不过去」。
   const groupKey = bindingInspectorGroup({ path: [...path] })

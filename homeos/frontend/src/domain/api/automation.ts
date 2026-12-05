@@ -25,7 +25,7 @@ export interface AutomationDraftConflict {
   refs?: string[]
 }
 
-export interface AutomationDraftTriggerSpec {
+interface AutomationDraftTriggerSpec {
   type?: string
   at?: string
   cron?: string
@@ -42,7 +42,7 @@ export interface AutomationDraftTriggerSpec {
   [key: string]: unknown
 }
 
-export interface AutomationDraftPreview {
+interface AutomationDraftPreview {
   targetBackend?: string
   targetEntities?: AutomationDraftTarget[]
   intentSummary?: string
@@ -87,7 +87,7 @@ export function deleteAutomationDraft(draftId: string, config?: AxiosRequestConf
   return apiDelete<{ success: boolean; status?: string }>(`/automation/drafts/${draftId}`, config)
 }
 
-export interface AutomationDraftApplyResult {
+interface AutomationDraftApplyResult {
   success: boolean
   draftId: string
   taskId?: string

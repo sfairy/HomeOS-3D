@@ -30,7 +30,7 @@ import {
 } from './page-background-spec'
 
 /** 检查器用到的宿主能力（显式传入，避免依赖宽类型上下文）。 */
-export type PageBackgroundInspectorHost = {
+type PageBackgroundInspectorHost = {
   /** 当前选中的组件；不是页面背景时同步函数整体 no-op。 */
   component: unknown
   /** 当前画布尺寸（位置百分比换算的基准，缺省 2778×1940）。 */

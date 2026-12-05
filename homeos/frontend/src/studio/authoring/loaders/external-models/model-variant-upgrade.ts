@@ -30,7 +30,7 @@ type ThreeVector3Ns = {
   }
 }
 
-export type ModelVariantUpgradeDeps = {
+type ModelVariantUpgradeDeps = {
   threeNamespace: ThreeVector3Ns
   allItemModels: Record<string, ModelDefinition | undefined>
   isDisposed: () => boolean
@@ -47,10 +47,7 @@ export type ModelVariantUpgradeDeps = {
 }
 
 /** 单类型 lite→full；不做 Draco full；失败则保持 lite。 */
-export async function upgradeExternalModelToFull(
-  deps: ModelVariantUpgradeDeps,
-  modelItemType: string,
-): Promise<boolean> {
+async function upgradeExternalModelToFull(deps: ModelVariantUpgradeDeps, modelItemType: string): Promise<boolean> {
   if (deps.isDisposed() || !modelItemType) return false
   if (deps.preparedVariantByItemType.get(modelItemType) === 'full') return false
   const targetModelDefinition = deps.allItemModels[modelItemType]
@@ -159,7 +156,7 @@ function collectUsedModelTypes(params: {
  * 所以每轮只升 `batchSize` 个，用 `requestIdleCallback` 接着下一轮，直到没有剩的。
  * 返回本轮升级的类型名（调用方据此决定要不要重建）。
  */
-export async function upgradeAllModelsInScene(
+async function upgradeAllModelsInScene(
   deps: ModelVariantUpgradeDeps,
   {
     root,
@@ -180,7 +177,7 @@ export async function upgradeAllModelsInScene(
 }
 
 /** 相机近场内的外部模型类型升 full；每轮最多 maxUpgrades 个，避免卡顿。 */
-export async function upgradeModelsNearCamera(
+async function upgradeModelsNearCamera(
   deps: ModelVariantUpgradeDeps,
   {
     camera,

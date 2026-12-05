@@ -8,9 +8,9 @@ import {
 
 import { readPosition } from '@/kernel/page-background'
 /** 用户素材的 URL 生成（与其它控件共用同一套口径：`user:` 前缀走资产接口）。 */
-export type ResolveAssetUrl = (assetId: string) => string | undefined
+type ResolveAssetUrl = (assetId: string) => string | undefined
 
-export type MountPageBackgroundOptions = {
+type MountPageBackgroundOptions = {
   /** 背景配置（任何来源都要先过 `normalizePageBackground`）。 */
   background: unknown
   /** 组件自身盒（px）。自由布局用它决定背景层的实际尺寸；缺省按画布 / 16:9。 */
@@ -37,7 +37,7 @@ function clamp(value: number, min: number, max: number): number {
  *
  * 只用于「挑预设横/竖/方版本」，不负责定位 —— 定位由渲染器给组件宿主的几何决定。
  */
-export function resolvePageBackgroundBox(options: {
+function resolvePageBackgroundBox(options: {
   background: unknown
   component?: { position?: PageBackgroundPosition } | null
   canvas?: { width?: number; height?: number }
@@ -74,7 +74,7 @@ function isFullCanvas(position: PageBackgroundPosition, canvas: PageBackgroundPo
 }
 
 /** 解析出最终要用的图片地址；没有可用地址时返回 `null`。 */
-export function resolvePageBackgroundImage(
+function resolvePageBackgroundImage(
   background: PageBackground,
   options: Pick<MountPageBackgroundOptions, 'resolveAssetUrl' | 'component' | 'canvas'> = {},
 ): string | null {
@@ -184,7 +184,7 @@ function drawPageBackgroundImage(
 }
 
 /** 背景层的稳定类名（CSS 与测试都依赖它）。 */
-export const LAYER_CLASS = 'hb-page-background'
+const LAYER_CLASS = 'hb-page-background'
 
 /** 文档组件类型别名（真源在 `@/studio/shared/page-background`，这里只做转出，不再写第二份字符串）。 */
 export { PAGE_BACKGROUND_TYPE as PAGE_BACKGROUND_COMPONENT_TYPE } from '@/studio/shared/page-background'

@@ -44,7 +44,7 @@ export function tagMaterialThemeSlot<T>(object: T, slotId: MaterialThemeSlotId |
 }
 
 /** 读网格上标的槽位（材料上标的也认，便于共享材质只标一次）。 */
-export function readMaterialThemeSlot(mesh: any): MaterialThemeSlotId | null {
+function readMaterialThemeSlot(mesh: any): MaterialThemeSlotId | null {
   const fromMesh = mesh?.userData?.hbMaterialSlot
   if (isMaterialThemeSlot(fromMesh)) return fromMesh
   const material = Array.isArray(mesh?.material) ? mesh.material[0] : mesh?.material
@@ -54,7 +54,7 @@ export function readMaterialThemeSlot(mesh: any): MaterialThemeSlotId | null {
   return pickMaterialThemeSlot(mesh, 0)
 }
 
-export interface MaterialThemeTreeResult {
+interface MaterialThemeTreeResult {
   /** 真正被改写的材质数（同材质共享，只记一次）。 */
   applied: number
   /** 没有标槽位、因而被跳过的网格数。 */

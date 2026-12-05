@@ -60,7 +60,7 @@ export const NATURAL_NATIVE_MODEL_TYPES = new Set(['airer', 'fan', 'speaker', 'c
  * 关键约定：`body` 与 `door` 必须是**同一色号的两个明度档**（`oak` / `lightOak`），
  * 否则门板一开一关会有明显色差（柜类就是这样处理的）。
  */
-export const NATURAL_CABINET_FINISHES: Readonly<Record<string, NaturalWoodSurface>> = Object.freeze({
+const NATURAL_CABINET_FINISHES: Readonly<Record<string, NaturalWoodSurface>> = Object.freeze({
   body: { kind: 'wood', color: palette.oak },
   door: { kind: 'wood', color: palette.lightOak, verticalGrain: true },
   panel: { kind: 'wood', color: palette.lightOak, verticalGrain: true },
@@ -105,46 +105,45 @@ export const NATURAL_HOME_FINISHES: Readonly<Record<string, NaturalWoodSurface>>
  * 设备的外壳一律米白（`ivory`），只有少量部件用木色或织物：
  * 晾衣架的杆是拉丝钢、风扇的叶片是鼠尾草绿织物、音响的网布是亚麻。
  */
-export const NATURAL_NATIVE_FINISHES: Readonly<Record<string, Readonly<Record<string, NaturalWoodSurface>>>> =
-  Object.freeze({
-    airer: {
-      body: { kind: 'ceramic', color: palette.cream, roughness: 0.42 },
-      soft: { kind: 'metal', color: palette.metal },
-      dark: { kind: 'metal', color: palette.bronze },
-      trim: { kind: 'metal', color: palette.metal },
-      metal: { kind: 'metal', color: palette.metal },
-      cable: { kind: 'metal', color: palette.bronze },
-    },
-    fan: {
-      body: { kind: 'ceramic', color: palette.cream, roughness: 0.42 },
-      soft: { kind: 'linen', color: palette.leaf },
-      dark: { kind: 'metal', color: palette.bronze },
-      accent: { kind: 'metal', color: palette.metal },
-      stem: { kind: 'metal', color: palette.metal },
-      base: { kind: 'ceramic', color: palette.cream },
-      blade: { kind: 'linen', color: palette.leaf, roughness: 0.88 },
-    },
-    speaker: {
-      fabric: { kind: 'linen', color: palette.linen, roughness: 0.92 },
-      trim: { kind: 'wood', color: palette.walnut },
-      top: { kind: 'ceramic', color: palette.cream },
-      seam: { kind: 'metal', color: palette.bronze },
-      icons: { kind: 'metal', color: palette.metal },
-    },
-    camera: {
-      shell: { kind: 'ceramic', color: palette.cream, roughness: 0.38 },
-      trim: { kind: 'metal', color: palette.metal },
-      dark: { kind: 'metal', color: palette.bronze },
-      lens: { kind: 'glass', color: palette.glass, opacity: 0.35 },
-    },
-    presence: {
-      shell: { kind: 'ceramic', color: palette.cream, roughness: 0.4 },
-      trim: { kind: 'wood', color: palette.walnut },
-      dark: { kind: 'metal', color: palette.bronze },
-      lens: { kind: 'glass', color: palette.glass, opacity: 0.3 },
-      window: { kind: 'ceramic', color: palette.cream, roughness: 0.82 },
-    },
-  })
+const NATURAL_NATIVE_FINISHES: Readonly<Record<string, Readonly<Record<string, NaturalWoodSurface>>>> = Object.freeze({
+  airer: {
+    body: { kind: 'ceramic', color: palette.cream, roughness: 0.42 },
+    soft: { kind: 'metal', color: palette.metal },
+    dark: { kind: 'metal', color: palette.bronze },
+    trim: { kind: 'metal', color: palette.metal },
+    metal: { kind: 'metal', color: palette.metal },
+    cable: { kind: 'metal', color: palette.bronze },
+  },
+  fan: {
+    body: { kind: 'ceramic', color: palette.cream, roughness: 0.42 },
+    soft: { kind: 'linen', color: palette.leaf },
+    dark: { kind: 'metal', color: palette.bronze },
+    accent: { kind: 'metal', color: palette.metal },
+    stem: { kind: 'metal', color: palette.metal },
+    base: { kind: 'ceramic', color: palette.cream },
+    blade: { kind: 'linen', color: palette.leaf, roughness: 0.88 },
+  },
+  speaker: {
+    fabric: { kind: 'linen', color: palette.linen, roughness: 0.92 },
+    trim: { kind: 'wood', color: palette.walnut },
+    top: { kind: 'ceramic', color: palette.cream },
+    seam: { kind: 'metal', color: palette.bronze },
+    icons: { kind: 'metal', color: palette.metal },
+  },
+  camera: {
+    shell: { kind: 'ceramic', color: palette.cream, roughness: 0.38 },
+    trim: { kind: 'metal', color: palette.metal },
+    dark: { kind: 'metal', color: palette.bronze },
+    lens: { kind: 'glass', color: palette.glass, opacity: 0.35 },
+  },
+  presence: {
+    shell: { kind: 'ceramic', color: palette.cream, roughness: 0.4 },
+    trim: { kind: 'wood', color: palette.walnut },
+    dark: { kind: 'metal', color: palette.bronze },
+    lens: { kind: 'glass', color: palette.glass, opacity: 0.3 },
+    window: { kind: 'ceramic', color: palette.cream, roughness: 0.82 },
+  },
+})
 
 /** 取柜类某部位的饰面；未登记的部位回落到柜体色（保证不会出现纯白洞）。 */
 export function naturalCabinetSurface(role: string): NaturalWoodSurface {

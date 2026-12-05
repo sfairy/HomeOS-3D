@@ -10,7 +10,7 @@ export const CAMERA_MJPEG_ERRORS = {
   interrupted: '摄像头视频流已中断，请重新连接。',
 } as const
 
-export type CameraMjpegErrorCode = keyof typeof CAMERA_MJPEG_ERRORS
+type CameraMjpegErrorCode = keyof typeof CAMERA_MJPEG_ERRORS
 
 export class CameraMjpegError extends Error {
   code: CameraMjpegErrorCode

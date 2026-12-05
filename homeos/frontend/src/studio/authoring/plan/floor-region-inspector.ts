@@ -8,10 +8,10 @@ import {
 } from './floor-finish'
 
 /** 检查器里三个铺面按钮的顺序（与标记一致）。 */
-export const FLOOR_FINISH_BUTTONS: readonly FloorFinish[] = Object.freeze(['theme', 'wood', 'tile'])
+const FLOOR_FINISH_BUTTONS: readonly FloorFinish[] = Object.freeze(['theme', 'wood', 'tile'])
 
 /** 全部铺面按钮的文案与显隐。 */
-export type FloorFinishButtonCopy = {
+type FloorFinishButtonCopy = {
   finish: FloorFinish
   label: string
   hidden: boolean
@@ -19,7 +19,7 @@ export type FloorFinishButtonCopy = {
 }
 
 /** 检查器要贴到 DOM 上的全部内容。 */
-export type FloorRegionInspectorView = {
+type FloorRegionInspectorView = {
   /** 三个铺面按钮（顺序同 `FLOOR_FINISH_BUTTONS`）。 */
   buttons: FloorFinishButtonCopy[]
   /** 深浅输入是否可见（未选中分区 / 铺面不支持调色时隐藏）。 */
@@ -40,7 +40,7 @@ export type FloorRegionInspectorView = {
 }
 
 /** 该场景风格是否使用自然木语那套木纹 / 瓷砖配方。 */
-export function isNaturalWoodStyle(sceneStyle: string | null | undefined): boolean {
+function isNaturalWoodStyle(sceneStyle: string | null | undefined): boolean {
   return sceneStyle === 'natural-wood'
 }
 
@@ -50,7 +50,7 @@ export function isNaturalWoodStyle(sceneStyle: string | null | undefined): boole
  * `theme` 在自然木语下叫「跟随主题」（它跟随的就是这套自然木语），
  * 其它风格下叫「原色」（跟随的是默认木色）。混用会让用户点错。
  */
-export function floorFinishButtonLabel(finish: FloorFinish, sceneStyle: string | null | undefined): string {
+function floorFinishButtonLabel(finish: FloorFinish, sceneStyle: string | null | undefined): string {
   const naturalWood = isNaturalWoodStyle(sceneStyle)
   if (finish === 'wood') return '木地板'
   if (finish === 'tile') return naturalWood ? '瓷砖' : '浅色'
@@ -58,7 +58,7 @@ export function floorFinishButtonLabel(finish: FloorFinish, sceneStyle: string |
 }
 
 /** 瓷砖只在自然木语下可选（其它风格没有对应的瓷砖色档配方）。 */
-export function floorFinishButtonHidden(finish: FloorFinish, sceneStyle: string | null | undefined): boolean {
+function floorFinishButtonHidden(finish: FloorFinish, sceneStyle: string | null | undefined): boolean {
   return finish === 'tile' && !isNaturalWoodStyle(sceneStyle)
 }
 

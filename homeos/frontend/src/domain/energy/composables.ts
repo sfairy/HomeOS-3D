@@ -222,7 +222,7 @@ export function useUtilityBalanceFields({
  * @param dataDate ``YYYY-MM-DD`` 的抄表日期
  * @param today 参照的「今天」（默认由调用方传入，便于测试）
  */
-export function calendarDaysAgo(dataDate: string, today: Date): number {
+function calendarDaysAgo(dataDate: string, today: Date): number {
   const parts = String(dataDate || '').split('-')
   if (parts.length !== 3) return Number.NaN
   const year = Number(parts[0])
@@ -281,7 +281,7 @@ export function parseDateParts(label: string | null | undefined) {
  * @param {string} costField - 费用字段名（如 'dayEleCost'）
  * @returns {{ remDays, remDate }}
  */
-export function useRemainingDays(
+function useRemainingDays(
   entity: Ref<HaEntityState | null | undefined> | ComputedRef<HaEntityState | null | undefined>,
   getAttr: (entityState: HaEntityState | null | undefined, key: string) => unknown,
   parseJson: (json: unknown) => unknown,

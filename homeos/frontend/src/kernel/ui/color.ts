@@ -60,7 +60,7 @@ export function hexToRgbChannels(hex: string | null | undefined, fallback = '148
 }
 
 /** `#RRGGBB` 颜色的 WCAG 相对亮度；非法输入返回 null。 */
-export function relativeLuminance(hex: string | null | undefined): number | null {
+function relativeLuminance(hex: string | null | undefined): number | null {
   const rgb = hexToRgb(normalizeHexColor(hex) || hex || '')
   if (!rgb) return null
   const channel = (value: number) => {
@@ -71,10 +71,7 @@ export function relativeLuminance(hex: string | null | undefined): number | null
 }
 
 /** 两个 `#RRGGBB` 颜色的 WCAG 对比度（1–21）；任一非法输入返回 null。 */
-export function contrastRatio(
-  foreground: string | null | undefined,
-  background: string | null | undefined,
-): number | null {
+function contrastRatio(foreground: string | null | undefined, background: string | null | undefined): number | null {
   const a = relativeLuminance(foreground)
   const b = relativeLuminance(background)
   if (a === null || b === null) return null

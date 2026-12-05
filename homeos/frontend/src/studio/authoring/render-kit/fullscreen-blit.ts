@@ -6,7 +6,7 @@
  */
 import { captureRendererTargetState, restoreRendererTargetState } from './renderer-state'
 
-export type CopyChannel = 'rgba' | 'red'
+type CopyChannel = 'rgba' | 'red'
 
 type CopyMaterial = { uniforms: { source: { value: unknown } } }
 type CopyPass = { scene: object; camera: object; material: CopyMaterial }

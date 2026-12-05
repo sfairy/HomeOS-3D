@@ -8,7 +8,7 @@ const AUDIO_LABEL_ON = '关闭摄像头声音'
 const AUDIO_LABEL_OFF = '开启摄像头声音'
 const AUDIO_FAILED_TEXT = '声音未能开启，请再次点击。'
 
-export type CameraAudioState = {
+type CameraAudioState = {
   /** 当前媒体是否支持音频（浏览器能力，不是本路流）。 */
   supported: boolean
   /** 视频元素已就绪（可以尝试播放）。 */
@@ -436,7 +436,7 @@ export function mountCameraAudioButton({
  * 返回值只用于**展示与日志**，不改传输层分支：降级/重试仍由 `camera-media` 决定。
  */
 
-export type CameraDiagnosticInput = {
+type CameraDiagnosticInput = {
   /** 失败发生的阶段：`hls-setup` / `hls-playback` / `go2rtc` / `snapshot`。 */
   phase?: string
   /** HLS 或播放器给的分类（`networkError` / `mediaError` / `manifestLoadError` …）。 */
@@ -451,7 +451,7 @@ export type CameraDiagnosticInput = {
   reason?: string
 }
 
-export type CameraDiagnostic = {
+type CameraDiagnostic = {
   /** 稳定分类，用于日志聚合与去重。 */
   code: string
   /** 一句话中文原因（直接展示给用户）。 */

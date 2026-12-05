@@ -21,12 +21,12 @@
  * 重试逻辑处理，两者互不吞噬。
  */
 
-export interface DisplayRecoveryResource {
+interface DisplayRecoveryResource {
   state: 'opening' | 'live' | 'retry'
   retire?: () => void
 }
 
-export interface DisplayRecoveryOptions {
+interface DisplayRecoveryOptions {
   /** 重新拉取一次展示内容；抛错表示仍失败。 */
   refresh: (interrupted: boolean) => Promise<void>
   /**
@@ -41,7 +41,7 @@ export interface DisplayRecoveryOptions {
   clock?: { setTimeout: typeof setTimeout; clearTimeout: typeof clearTimeout }
 }
 
-export interface DisplayRecovery {
+interface DisplayRecovery {
   /** 立即尝试一次恢复（幂等：并发调用会复用同一次）。 */
   check: () => Promise<void> | undefined
   /** 名字：重新校验一次（`check` 的同义词，语义是「网络/前台恢复」）。 */
@@ -68,7 +68,7 @@ export interface DisplayRecovery {
 }
 
 /** 是否属于「过一会儿自己会好」的错误。 */
-export function isTemporaryDisplayError(error: unknown): boolean {
+function isTemporaryDisplayError(error: unknown): boolean {
   const record = error as { code?: unknown; status?: unknown; displayTransport?: unknown } | null
   // 授权 / 许可类：重试没有意义（越试越像在爆破）。
   if (record?.code === 'UI_PACK_RESTRICTED' || record?.code === 'LICENSE_RESTRICTED') return false

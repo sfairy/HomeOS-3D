@@ -19,10 +19,10 @@ import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/model-the
  * 编辑器里的预览偏好优先级更高。没选过时回落到草稿值，再回落到默认。
  */
 
-export const PREVIEW_STYLE_STORAGE_KEY = 'ha-bridge:studio:preview-style'
+const PREVIEW_STYLE_STORAGE_KEY = 'ha-bridge:studio:preview-style'
 
 /** 读取预览风格；未设置或不可用时返回 `null`（调用方决定回落到草稿还是默认）。 */
-export function readPreviewStyle(): SceneStyleId | null {
+function readPreviewStyle(): SceneStyleId | null {
   try {
     const raw = localStorage.getItem(PREVIEW_STYLE_STORAGE_KEY)
     if (!raw) return null
@@ -90,7 +90,7 @@ function restoreCamera(runtime: StudioAppRuntime, held: CameraHold | null): void
   controls.update()
 }
 
-export function applyPreviewStyle(runtime: StudioAppRuntime, requested: unknown): void {
+function applyPreviewStyle(runtime: StudioAppRuntime, requested: unknown): void {
   const style = normalizeSceneStyle(requested)
   const appCtx = runtime.appCtx
   if (style === normalizeSceneStyle(appCtx.sceneStyle)) return
@@ -168,7 +168,7 @@ export function bindPreviewStyleSelect(runtime: StudioAppRuntime): void {
  * 「自然木语开着就加载 / 关掉就释放」这一个判断，不参与 UI 状态。
  */
 
-export interface NaturalWoodRuntime {
+interface NaturalWoodRuntime {
   /** 材质库；未启用时为 `null`（调用方用可选链）。 */
   readonly library: NaturalWoodMaterialLibrary | null
   /** 按当前风格启停：`natural-wood` 时预载贴图并打开环境反射。 */
@@ -176,7 +176,7 @@ export interface NaturalWoodRuntime {
   dispose: () => void
 }
 
-export function createNaturalWoodRuntime(appCtx: StudioAppContext): NaturalWoodRuntime {
+function createNaturalWoodRuntime(appCtx: StudioAppContext): NaturalWoodRuntime {
   let library: NaturalWoodMaterialLibrary | null = null
   let environment: ReturnType<typeof createNaturalWoodEnvironment> | null = null
   let activeStyle: string | null = null

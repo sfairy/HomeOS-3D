@@ -16,12 +16,12 @@
  * 立柱由本模块负责），再把两点折算成「中点 + 长度 + 朝向」。
  */
 
-export interface BeamEndpoint {
+interface BeamEndpoint {
   x: number
   y: number
 }
 
-export interface BeamPlacement {
+interface BeamPlacement {
   /** 平面中点（与场景 item 的 `x/y` 同口径）。 */
   x: number
   y: number
@@ -45,7 +45,7 @@ export function beamFromEndpoints(start: BeamEndpoint, end: BeamEndpoint, pixels
 }
 
 /** 中点 + 长度 + 朝向 → 两个端点（画 2D 图元与命中用）。 */
-export function beamEndpoints(
+function beamEndpoints(
   beam: { x: number; y: number; width: number; rotation?: number },
   pixelsPerMeter: number,
 ): [BeamEndpoint, BeamEndpoint] {
@@ -59,7 +59,7 @@ export function beamEndpoints(
   ]
 }
 
-export interface PillarLike {
+interface PillarLike {
   x: number
   y: number
   width?: number
@@ -145,28 +145,28 @@ export function beamHitTest(
 const STRUCTURE_EPS = 1e-7
 const STRUCTURE_TOUCH = 2e-5
 
-export interface StructureBounds {
+interface StructureBounds {
   minX: number
   maxX: number
   minY: number
   maxY: number
 }
 
-export interface StructurePrism {
+interface StructurePrism {
   footprint: Array<{ x: number; y: number }>
   bottom: number
   top: number
   bounds: StructureBounds
 }
 
-export interface StructurePatch {
+interface StructurePatch {
   start: { x: number; y: number }
   end: { x: number; y: number }
   bottom: number
   top: number
 }
 
-export interface BeamJoint {
+interface BeamJoint {
   sides: StructurePatch[]
   top: Array<Array<{ x: number; y: number }>>
   bottom: Array<Array<{ x: number; y: number }>>
@@ -185,16 +185,12 @@ function boundsOverlap(a: StructureBounds, b: StructureBounds, margin = 0): bool
   )
 }
 
-export function structurePrism(
-  footprint: Array<{ x: number; y: number }>,
-  bottom: number,
-  top: number,
-): StructurePrism {
+function structurePrism(footprint: Array<{ x: number; y: number }>, bottom: number, top: number): StructurePrism {
   return { footprint, bottom, top, bounds: boundsOf(footprint) }
 }
 
 /** item 的平面四角（未旋转 → 按 `rotation` 旋转，绕自身中点）。 */
-export function itemPlanCorners(
+function itemPlanCorners(
   item: { x: number; y: number; width?: number; depth?: number; rotation?: number },
   pixelsPerMeter: number,
 ): Array<{ x: number; y: number }> {
@@ -215,7 +211,7 @@ export function itemPlanCorners(
   }))
 }
 
-export function itemStructurePrism(
+function itemStructurePrism(
   item: any,
   pixelsPerMeter: number,
   toWorld: (point: { x: number; y: number }) => { x: number; z: number },
@@ -337,7 +333,7 @@ function clipEdgeByPillars(
 }
 
 /** 侧壁裁剪：梁的每条边按柱体切成段；无交返回 `null`。 */
-export function clipStructureSides(
+function clipStructureSides(
   loops: Array<Array<{ x: number; y: number }>>,
   bottom: number,
   top: number,
@@ -422,7 +418,7 @@ function subtractPrism(
 }
 
 /** 顶/底盖裁剪：把梁 footprint 减掉柱体的平面轮廓；无交返回 `null`。 */
-export function clipStructureCaps(
+function clipStructureCaps(
   footprint: Array<Array<{ x: number; y: number }>>,
   prisms: StructurePrism[],
 ): Array<Array<{ x: number; y: number }>> | null {

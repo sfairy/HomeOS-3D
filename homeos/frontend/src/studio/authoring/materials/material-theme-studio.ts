@@ -53,7 +53,7 @@ interface BuiltinMaterial {
   builtin?: boolean
 }
 
-export interface MaterialThemeStudioOptions {
+interface MaterialThemeStudioOptions {
   /** 当前场景风格（新建主题的默认基底）。 */
   sceneStyle: string
   /** 当前生效的主题 id（打开时定位到它）。 */

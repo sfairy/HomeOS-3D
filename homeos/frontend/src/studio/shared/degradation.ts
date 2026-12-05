@@ -12,7 +12,7 @@
  */
 
 /** 一类可降级能力的诊断描述（文案沿用原文）。 */
-export interface DegradationDescriptor {
+interface DegradationDescriptor {
   /** 稳定事件码，例如 `STUDIO_BATCH_FALLBACK`。 */
   code: string
   /** 恢复事件的稳定事件码。 */
@@ -145,7 +145,7 @@ export const BATCH_FALLBACK: DegradationDescriptor = {
 }
 
 /** 分层光照参数降级：失败时回退原生光照。 */
-export const LAYER_LIGHT_FALLBACK: DegradationDescriptor = {
+const LAYER_LIGHT_FALLBACK: DegradationDescriptor = {
   code: 'STUDIO_LAYER_LIGHT_FALLBACK',
   recoveredCode: 'STUDIO_LAYER_LIGHT_RECOVERED',
   category: '灯光',

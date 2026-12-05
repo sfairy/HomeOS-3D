@@ -45,7 +45,7 @@ export function loadDiagnosticText(code: string | null | undefined): string {
 }
 
 /** 资源类别：舞台程序 / 启动脚本 / 舞台样式。 */
-export type StageResourceKind = 'studio' | 'startup' | 'style'
+type StageResourceKind = 'studio' | 'startup' | 'style'
 
 interface ResourceSelector {
   /** 元素标签：脚本或样式。 */

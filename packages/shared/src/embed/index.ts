@@ -51,7 +51,7 @@ const STATIC_RESOURCE_EXTENSIONS = new Set([
  * 与 HTTP 框架无关的兜底请求最小形状。
  * 供 spa-fallback.middleware 与 Vite dev 插件共用，避免对框架 Request 类型的强耦合。
  */
-export type EmbedFallbackRequestLike = {
+type EmbedFallbackRequestLike = {
   /** HTTP 方法（大写；缺省按 GET 处理） */
   method?: string
   /** URL path（不含 query，如 /assets/logo.svg） */
@@ -72,7 +72,7 @@ function headerValue(value: string | string[] | undefined): string {
  * 判断路径是否为 HomeOS 前端自有静态资源（前缀命中或根文件命中）。
  * 命中则不应被内嵌反代兜底重定向劫持。
  */
-export function isHomeosFrontendResourcePath(urlPath: string): boolean {
+function isHomeosFrontendResourcePath(urlPath: string): boolean {
   const path = String(urlPath || '').split('?')[0]
   if (!path.startsWith('/')) return false
   if (HOMEOS_FRONTEND_ROOT_FILES.has(path)) return true
@@ -89,7 +89,7 @@ function pathExtname(urlPath: string): string {
 }
 
 /** 顶层文档/子框架导航不应被内嵌反代兜底劫持 */
-export function isEmbedFallbackNavigationDest(req: EmbedFallbackRequestLike): boolean {
+function isEmbedFallbackNavigationDest(req: EmbedFallbackRequestLike): boolean {
   const dest = headerValue(req.headers['sec-fetch-dest']).toLowerCase()
   if (dest === 'document' || dest === 'iframe' || dest === 'frame') return true
   if (!dest && (req.method || 'GET').toUpperCase() === 'GET') {
@@ -103,7 +103,7 @@ export function isEmbedFallbackNavigationDest(req: EmbedFallbackRequestLike): bo
  * 从 Referer 头解析内嵌反代 embedId（匹配 /api/v1/embed-proxy/:id 段）。
  * @returns 解码后的 embedId；未命中返回 null。解码失败时回退原始值。
  */
-export function parseEmbedIdFromReferer(referer: string): string | null {
+function parseEmbedIdFromReferer(referer: string): string | null {
   const match = String(referer || '').match(/\/api\/v1\/embed-proxy\/([^/?#]+)/)
   if (!match?.[1]) return null
   try {
@@ -117,7 +117,7 @@ export function parseEmbedIdFromReferer(referer: string): string | null {
  * 从 embed_ctx__{id} Cookie 解析内嵌上下文 embedId。
  * @returns 解码后的 embedId；未命中返回 null。解码失败时回退原始值。
  */
-export function parseEmbedIdFromContextCookie(cookieHeader: string | undefined): string | null {
+function parseEmbedIdFromContextCookie(cookieHeader: string | undefined): string | null {
   const match = String(cookieHeader || '').match(/(?:^|;\s*)embed_ctx__([^=;]+)=/)
   if (!match?.[1]) return null
   try {

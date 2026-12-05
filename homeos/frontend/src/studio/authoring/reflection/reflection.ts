@@ -15,7 +15,7 @@ import { readTexturePixels, yieldToMain } from '../render-kit/fullscreen-blit'
  * 只有签名变了才需要重渲反射；材质/几何都按引用与版本号做缓存，避免每帧重算。
  * 遇到无法稳定描述的材质（自定义 shader、动态网格等）直接返回 null，表示放弃缓存。
  */
-export function createReflectionSignature(three: any) {
+function createReflectionSignature(three: any) {
   const geometrySignatureByGeometry = new WeakMap(),
     defaultProgramCacheKey = new three.Material().customProgramCacheKey(),
     hashBytes = (arrayBufferView: any) => {
@@ -314,7 +314,7 @@ interface CaptureSelection<T> {
  * @param rotation 轮转起点。
  * @param cameraChanged 相机位姿是否变化：为真时整批捕获，不能轮转。
  */
-export function selectFrameCaptures<T>(
+function selectFrameCaptures<T>(
   records: readonly T[],
   { budget, rotation, cameraChanged }: { budget: number; rotation: number; cameraChanged: boolean },
 ): CaptureSelection<T> {
@@ -332,7 +332,7 @@ export function selectFrameCaptures<T>(
   }
 }
 
-export function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
+function createReflectionCulling(THREE: any, planeCullThreshold = 0) {
   const boundsCacheByGeometry = new WeakMap(),
     boxCacheByMesh = new WeakMap(),
     entryCacheByMesh = new WeakMap(),
@@ -1994,7 +1994,7 @@ export function createGroundReflections({
  *   否则低 alpha 边缘的 rgb/a 会被放大成亮锯齿。
  */
 
-export type ReflectionTargetSize = { width: number; height: number }
+type ReflectionTargetSize = { width: number; height: number }
 
 type SizedTarget = { width: number; height: number; setSize: (width: number, height: number) => void }
 
@@ -2015,7 +2015,7 @@ type OverlayUniforms = {
 const SMOOTH_TAPS_MIN_SHORT_SIDE = 256
 
 /** 短边 = 清晰度档，长边跟随画布宽高比，且不超过绘制缓冲 / 最大纹理尺寸。 */
-export function resolveReflectionTargetSize(
+function resolveReflectionTargetSize(
   renderer: TargetRenderer,
   resolutionPx: number,
   scratch: Vector2Like,
@@ -2039,7 +2039,7 @@ function isReflectionTargetStale(target: SizedTarget, size: ReflectionTargetSize
 }
 
 /** 只看屏幕内的记录：屏幕外记录尺寸过期不触发刷新（它们回到视野时会随位姿变化重捕）。 */
-export function hasStaleOnScreenTarget(
+function hasStaleOnScreenTarget(
   records: readonly { onScreen?: boolean; map: SizedTarget }[],
   size: ReflectionTargetSize,
 ): boolean {
@@ -2047,11 +2047,11 @@ export function hasStaleOnScreenTarget(
 }
 
 /** setSize 会释放 GL 纹理：只在这条记录马上要重画（或本来就不显示）时调用。 */
-export function ensureReflectionTargetSize(target: SizedTarget, size: ReflectionTargetSize): void {
+function ensureReflectionTargetSize(target: SizedTarget, size: ReflectionTargetSize): void {
   if (isReflectionTargetStale(target, size)) target.setSize(size.width, size.height)
 }
 
-export function snapshotMatchesTarget(
+function snapshotMatchesTarget(
   snapshot: { width?: number; height?: number } | null | undefined,
   size: ReflectionTargetSize,
 ): boolean {
@@ -2098,7 +2098,7 @@ type OverlayNamespace = {
 }
 
 /** 地面上那层把反射贴图按屏幕空间投影贴回去的透明网格材质。 */
-export function createReflectionOverlayMaterial(
+function createReflectionOverlayMaterial(
   three: OverlayNamespace,
   {
     texture,
@@ -2134,12 +2134,12 @@ type OverlayRecord = {
   pendingSnapshot?: unknown
 }
 
-export function syncRecordOverlaySampling(record: OverlayRecord): void {
+function syncRecordOverlaySampling(record: OverlayRecord): void {
   syncReflectionOverlaySampling(record.overlay.material.uniforms, record.map)
 }
 
 /** 记录刚完成一次真实捕获：丢掉持久缓存还原的旧快照，改显示实时贴图（否则倒影停在冷启动位姿）。 */
-export function adoptLiveCapture(record: OverlayRecord): void {
+function adoptLiveCapture(record: OverlayRecord): void {
   if (!record.restoredTexture || record.pendingSnapshot) return
   record.restoredTexture.dispose()
   record.restoredTexture = null
@@ -2163,7 +2163,7 @@ type ReceiverMesh = {
 }
 
 /** 受体地面是否落在主相机视锥内：屏幕外的倒影画了也看不到，不必整场景重捕。 */
-export function createReceiverViewTest(three: FrustumNamespace) {
+function createReceiverViewTest(three: FrustumNamespace) {
   const frustum = new three.Frustum(),
     viewProjection = new three.Matrix4(),
     sphere = new three.Sphere()
@@ -2811,7 +2811,7 @@ export function createReflectionPersistentCache({ env = globalThis, key = '' } =
   })
 }
 /** 抓取当前反射贴图为半精度快照（要求 EXT_color_buffer_float，宽高各 128..2048）。 */
-export async function captureReflectionSnapshot(three: any, renderer: any, source: any, canCapture: any) {
+async function captureReflectionSnapshot(three: any, renderer: any, source: any, canCapture: any) {
   if (
     !renderer.readRenderTargetPixelsAsync ||
     !canCapture() ||
@@ -2849,7 +2849,7 @@ export async function captureReflectionSnapshot(three: any, renderer: any, sourc
   }
 }
 /** 用快照重建可贴回地面的半精度 DataTexture。 */
-export function restoreReflectionSnapshot(three: any, snapshot: any) {
+function restoreReflectionSnapshot(three: any, snapshot: any) {
   if (!validReflectionSnapshot(snapshot)) return null
   const dataTexture = new three.DataTexture(
     snapshot.pixels.slice(),
@@ -2898,7 +2898,7 @@ type MaterialLike = {
   removeEventListener: (type: string, listener: () => void) => void
 }
 
-export function createRefractionMaterialResolver({
+function createRefractionMaterialResolver({
   material: resolveMaterial = (sourceMaterial: MaterialLike) => sourceMaterial,
 }: {
   material?: (sourceMaterial: MaterialLike) => MaterialLike
@@ -2968,7 +2968,7 @@ export function createRefractionMaterialResolver({
  * 只记录本轮实际改动的字段，避免每帧全量 save/restore viewport/scissor。
  */
 
-export type ReflectionRendererDiff = {
+type ReflectionRendererDiff = {
   target: unknown
   cubeFace: number
   mipmap: number
@@ -3011,7 +3011,7 @@ type ReflectionScene = {
 }
 
 /** 捕获开始前快照当前 renderer/scene 相关字段。 */
-export function captureReflectionRendererDiff(
+function captureReflectionRendererDiff(
   renderer: ReflectionRenderer,
   scene: ReflectionScene,
   clearColorScratch: unknown,
@@ -3040,7 +3040,7 @@ export function captureReflectionRendererDiff(
 }
 
 /** 进入捕获态：关 XR/阴影/背景，开 autoClear，关 scissor。 */
-export function beginReflectionCaptureState(
+function beginReflectionCaptureState(
   renderer: ReflectionRenderer,
   scene: ReflectionScene,
   diff: ReflectionRendererDiff,
@@ -3062,7 +3062,7 @@ export function beginReflectionCaptureState(
 }
 
 /** 按差分位恢复 renderer/scene（未改动的字段跳过）。 */
-export function restoreReflectionRendererDiff(
+function restoreReflectionRendererDiff(
   renderer: ReflectionRenderer,
   scene: ReflectionScene,
   diff: ReflectionRendererDiff,
@@ -3130,7 +3130,7 @@ type ResolveRenderer = {
   render: (scene: unknown, camera: unknown) => void
 }
 
-export function createReflectionResolve(
+function createReflectionResolve(
   three: ResolveNamespace,
   renderer: ResolveRenderer,
   createTarget: (size: ReflectionTargetSize, options: { capture: boolean }) => ResolveTarget,
@@ -3213,14 +3213,14 @@ export function createReflectionResolve(
  * 相机/场景静止时的反射捕获帧率：此时只有灯光渐变、状态收敛等「非相机」变化在推动
  * 重捕，不需要 30fps 全速重绘。
  */
-export const REFLECTION_IDLE_CAPTURE_FPS = 12
+const REFLECTION_IDLE_CAPTURE_FPS = 12
 
 /**
  * 持久化缓存戳：替代每记录一次的 `JSON.stringify([...])`。对对象按 key 排序展开成
  * 扁平字符串（深度上限 2），浮点用 String() 保持与 JSON 一致的精度，避免对象 key
  * 顺序抖动导致缓存键失效。
  */
-export function buildReflectionPersistenceStamp(parts: unknown[]): string {
+function buildReflectionPersistenceStamp(parts: unknown[]): string {
   const stampEntries: string[] = []
   const flattenStampValue = (value: unknown, path: string, depth: number): void => {
     if (value === null || typeof value !== 'object') {
@@ -3268,7 +3268,7 @@ type SceneNodeLike = {
  * 反射通道遍历场景时会自顶向下缓存父节点的楼层 ID，所以那里必须只读自身 ——
  * 逐节点爬父链会让整趟遍历从 O(节点数) 退化成 O(节点数 × 深度)。
  */
-export function readOwnFloorId(ownNode: SceneNodeLike | null | undefined): string {
+function readOwnFloorId(ownNode: SceneNodeLike | null | undefined): string {
   return String(
     ownNode?.userData?.floorId ||
       ownNode?.userData?.regionFloorId ||
@@ -3279,7 +3279,7 @@ export function readOwnFloorId(ownNode: SceneNodeLike | null | undefined): strin
 }
 
 /** 沿父链向上找最近的楼层 ID；找不到时返回空串（口径同 ``readOwnFloorId``）。 */
-export function resolveFloorId(startObject: SceneNodeLike | null | undefined): string {
+function resolveFloorId(startObject: SceneNodeLike | null | undefined): string {
   for (let currentObject = startObject; currentObject; currentObject = currentObject.parent) {
     const userDataFloorId = readOwnFloorId(currentObject)
     if (userDataFloorId) return userDataFloorId
@@ -3291,7 +3291,7 @@ export function resolveFloorId(startObject: SceneNodeLike | null | undefined): s
  *
  * 过渡中的旧楼层整体在往下掉，此时把它拍进倒影会得到一层残影。
  */
-export function isFloorTransitionLeaving(transitionSource: SceneNodeLike | null | undefined): boolean {
+function isFloorTransitionLeaving(transitionSource: SceneNodeLike | null | undefined): boolean {
   for (let transitionNode = transitionSource; transitionNode; transitionNode = transitionNode.parent)
     if (transitionNode.userData?.floorTransitionLeaving) return true
   return false
@@ -3302,7 +3302,7 @@ export function isFloorTransitionLeaving(transitionSource: SceneNodeLike | null 
  * 室外背景面挂在父节点下、由父节点开关可见性，所以调用方对「室外」要传父节点
  * （见 studio-ground-reflections）。
  */
-export function isVisibleWithin(startNode: SceneNodeLike | null | undefined): boolean {
+function isVisibleWithin(startNode: SceneNodeLike | null | undefined): boolean {
   for (let checkedNode = startNode; checkedNode; checkedNode = checkedNode.parent)
     if (!checkedNode.visible) return false
   return true

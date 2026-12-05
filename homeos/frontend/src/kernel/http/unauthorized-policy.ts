@@ -16,7 +16,7 @@ export interface UnauthorizedCircuitOptions {
 }
 
 /** 熔断计数器状态（调用方持有，便于跨请求累计）。 */
-export interface UnauthorizedCircuitState {
+interface UnauthorizedCircuitState {
   count: number
   /** 计数窗口起点（毫秒时间戳）；0 表示尚未开始。 */
   windowStartedAt: number
@@ -55,9 +55,9 @@ export function resetUnauthorizedCircuit(state: UnauthorizedCircuitState): void 
 }
 
 /** 401 处理动作：刷新后重试 / 直接拒绝 / 走熔断提示 / 登出跳登录。 */
-export type UnauthorizedAction = 'refresh-and-retry' | 'reject' | 'circuit-open' | 'sign-out'
+type UnauthorizedAction = 'refresh-and-retry' | 'reject' | 'circuit-open' | 'sign-out'
 
-export interface UnauthorizedDecisionInput {
+interface UnauthorizedDecisionInput {
   /** 该请求是否已做过一次刷新重试（``_authRetried``）。 */
   authRetried: boolean
   /** 静默刷新是否成功；未尝试时为 ``null``。 */

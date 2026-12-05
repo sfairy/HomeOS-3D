@@ -12,7 +12,7 @@
  */
 
 /** studio3d 装饰模型库 / 柔光范围 / 绑定冲突。 */
-export const STUDIO3D_ERROR_CODES = {
+const STUDIO3D_ERROR_CODES = {
   /** 模型本身不合法（结构、网格、内嵌贴图、尺寸等）；具体原因在 `message` 里。 */
   modelInvalid: 'STUDIO3D_MODEL_INVALID',
   /** 模型超过体积上限。 */
@@ -30,7 +30,7 @@ export const STUDIO3D_ERROR_CODES = {
 } as const
 
 /** interaction3d 配置诊断。 */
-export const INTERACTION3D_ERROR_CODES = {
+const INTERACTION3D_ERROR_CODES = {
   /** 配置存在无法保存的设置；用诊断接口取 `findings` 定位。 */
   configInvalid: 'INTERACTION3D_CONFIG_INVALID',
   configUnsupported: 'INTERACTION3D_CONFIG_UNSUPPORTED',
@@ -39,7 +39,7 @@ export const INTERACTION3D_ERROR_CODES = {
 } as const
 
 /** 显示图片按需缩放。 */
-export const DISPLAY_IMAGE_ERROR_CODES = {
+const DISPLAY_IMAGE_ERROR_CODES = {
   /** 不支持的图片格式（svg 直通，不走缩放）。 */
   unsupported: 'DISPLAY_IMAGE_UNSUPPORTED',
   /** 源图超过像素/边长上限。 */

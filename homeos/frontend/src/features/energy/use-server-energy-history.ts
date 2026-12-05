@@ -18,7 +18,7 @@ import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 import { getEnergyHistory, type EnergyHistoryPoint } from '@/domain/api/energy'
 
 /** 与属性列表同形状的原始条目（交给 parseDayItem / parseMonthItem 解析）。 */
-export type ServerListItems = Record<string, unknown>[]
+type ServerListItems = Record<string, unknown>[]
 
 /**
  * 服务端曲线点 → 弹窗条目。
@@ -33,7 +33,7 @@ function toServerItem(point: EnergyHistoryPoint, dateKey: 'day' | 'month'): Reco
   return item
 }
 
-export interface ServerEnergyLists {
+interface ServerEnergyLists {
   dayItems: Ref<ServerListItems>
   monthItems: Ref<ServerListItems>
   /** 近 30 天费用（元）：服务端按 pricing 分区算出；无电价/非电时为 null */

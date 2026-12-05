@@ -7,8 +7,8 @@
  *
  * 这里只放一个 WeakMap：创建方 `register`，使用方 `collect`。两边都只依赖本模块。
  */
-export type OverlayObstacleRect = { left: number; right: number; top: number; bottom: number }
-export type OverlayObstacleProvider = (root: HTMLElement) => OverlayObstacleRect[]
+type OverlayObstacleRect = { left: number; right: number; top: number; bottom: number }
+type OverlayObstacleProvider = (root: HTMLElement) => OverlayObstacleRect[]
 
 const providers = new WeakMap<object, Set<OverlayObstacleProvider>>()
 

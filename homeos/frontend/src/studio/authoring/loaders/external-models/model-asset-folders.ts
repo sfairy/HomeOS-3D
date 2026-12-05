@@ -29,7 +29,7 @@ const MODELS_ROOT = '/static/3d-studio/models'
  * （`smallcar` 用 `car`、`airoutlet` 用 `air-outlet`）继续保留，
  * 目录归属按**id** 算，不按注册表 key 猜。
  */
-export const MODEL_ASSETS_BY_FOLDER = Object.freeze({
+const MODEL_ASSETS_BY_FOLDER = Object.freeze({
   'home/living': [
     'bicycle-rack',
     'coffeetable',
@@ -426,7 +426,7 @@ type ModelAssetFolder = keyof typeof MODEL_ASSETS_BY_FOLDER
  * `courtyard` → 庭院；第二级沿用模型库界面分区名。目录名只影响磁盘与 URL，
  * 代码里仍然用左边的英文 id。
  */
-export const MODEL_FOLDER_PATHS: Readonly<Record<ModelAssetFolder, string>> = Object.freeze({
+const MODEL_FOLDER_PATHS: Readonly<Record<ModelAssetFolder, string>> = Object.freeze({
   'home/living': '家居/客厅家具',
   'home/storage': '家居/柜架收纳',
   'home/entry': '家居/玄关用品',
@@ -489,12 +489,12 @@ function canonicalAssetId(assetId: string): string {
 }
 
 /** 模型 id 所在的分区目录；未登记返回 `undefined`（由 `check:models-layout` 报错）。 */
-export function modelAssetFolder(assetId: string): ModelAssetFolder | undefined {
+function modelAssetFolder(assetId: string): ModelAssetFolder | undefined {
   return folderByAssetId.get(canonicalAssetId(assetId))
 }
 
 /** 分区 id → 磁盘目录（中文）。 */
-export function modelAssetFolderPath(folder: ModelAssetFolder): string {
+function modelAssetFolderPath(folder: ModelAssetFolder): string {
   return MODEL_FOLDER_PATHS[folder]
 }
 
@@ -514,7 +514,7 @@ export function modelAssetFolderFromPath(folderPath: string): ModelAssetFolder |
 }
 
 /** 模型 id → GLB 文件名主干（中文）。还没登记中文名时退回 id 本身。 */
-export function modelAssetFileStem(assetId: string): string {
+function modelAssetFileStem(assetId: string): string {
   const canonicalId = canonicalAssetId(assetId)
   return MODEL_FILE_STEMS[canonicalId] ?? canonicalId
 }
@@ -542,7 +542,7 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER) as [Mode
  * - `floor-lamp`（落地灯（旧版））：`floorlamp` 已用重出件顶替（2026-10-23 恢复批），
  *   旧件只留作参考，运行时不再加载。
  */
-export const RETIRED_MODEL_ASSET_IDS: ReadonlySet<string> = new Set(['floor-lamp'])
+const RETIRED_MODEL_ASSET_IDS: ReadonlySet<string> = new Set(['floor-lamp'])
 
 /** 该模型 id 是否是「故意退役」（不是漏登记）。 */
 export function isRetiredModelAssetId(assetId: string): boolean {

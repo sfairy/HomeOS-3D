@@ -10,7 +10,7 @@
  */
 
 /** 用户装饰模型的键前缀。 */
-export const USER_DECORATION_MODEL_PREFIX = 'model:'
+const USER_DECORATION_MODEL_PREFIX = 'model:'
 
 /** 编辑器预览用的下载路径（只判登录）。 */
 const EDITOR_MODEL_PATH = '/api/v1/studio3d/models/'
@@ -64,7 +64,7 @@ export function registerDecorationModelNames(models: ReadonlyArray<{ assetId: st
 }
 
 /** 取某个 assetId 的展示名（未登记返回空串，调用方自行兜底）。 */
-export function decorationModelName(assetId: unknown): string {
+function decorationModelName(assetId: unknown): string {
   const key = typeof assetId === 'string' ? assetId.replace(/^model:/i, '').toLowerCase() : ''
   return nameByAssetId.get(key) || ''
 }
@@ -104,7 +104,7 @@ function modelUrlFor(assetId: string): string {
 }
 
 /** 拼出某个 assetId 的模型键。 */
-export function userDecorationModelKey(assetId: string): string {
+function userDecorationModelKey(assetId: string): string {
   return USER_DECORATION_MODEL_PREFIX + assetId
 }
 

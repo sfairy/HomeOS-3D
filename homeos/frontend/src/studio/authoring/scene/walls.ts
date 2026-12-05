@@ -72,7 +72,7 @@ function readDebugParts(): Set<WallDebugPart> | null {
  * 没带 `?wall-debug` 时一律可见；带参数时是**并集**语义（`side,top` 只留这两层），
  * 方便逐层截对比图。
  */
-export function isWallPartVisible(part: WallDebugPart): boolean {
+function isWallPartVisible(part: WallDebugPart): boolean {
   const debugParts = readDebugParts()
   return !debugParts || debugParts.has(part)
 }
@@ -92,7 +92,7 @@ export function isWallPartVisible(part: WallDebugPart): boolean {
 const LEVEL_EPSILON = 0.000001
 
 /** 墙带体块：一面墙被洞口和高度层切出来的一个矩形块（`bottom`/`top` 为世界高度）。 */
-export interface WallVolumeSlice {
+interface WallVolumeSlice {
   wallId: string
   footprint: WallCapLoop[]
   bottom: number
@@ -120,7 +120,7 @@ type BuildWallBandMesh = (
   options?: WallBandOptions,
 ) => void
 
-export interface WallLevelContext {
+interface WallLevelContext {
   deps: StudioWallsDeps
   /** 顶盖 / soffit 共用的盖面上下文（并集缓存 + 墙顶材质）。 */
   capBuilder: WallCapContext
@@ -260,7 +260,7 @@ function buildAccentLayers(
 }
 
 /** 画一层墙：[lowerWallLevel, upperWallLevel] 之间所有体块。 */
-export function buildWallLevelLayers(context: WallLevelContext, lowerWallLevel: number, upperWallLevel: number) {
+function buildWallLevelLayers(context: WallLevelContext, lowerWallLevel: number, upperWallLevel: number) {
   if (upperWallLevel - lowerWallLevel <= LEVEL_EPSILON) return
   const baseHeight = resolveWallBandBaseHeight(lowerWallLevel, context.floorSurfaceY),
     levelVolumes = collectLevelVolumes(context.wallVolumes, lowerWallLevel, upperWallLevel)
@@ -270,7 +270,7 @@ export function buildWallLevelLayers(context: WallLevelContext, lowerWallLevel: 
 }
 
 /** 墙体平面环（世界米制）。 */
-export type WallCapLoop = { x: number; y: number }
+type WallCapLoop = { x: number; y: number }
 
 /**
  * three 的 `Shape`。浏览器直载模块在编译期只有影子声明（`ShapeGeometry` 无类型），
@@ -289,7 +289,7 @@ interface WallCapShapes {
   unionValid: boolean
 }
 
-export interface WallCapContext {
+interface WallCapContext {
   deps: StudioWallsDeps
   /** 并集 + 带洞形状（由 `studio-walls` 注入，含并集失败回退）。 */
   resolveShapes: (loops: WallCapLoop[][]) => WallCapShapes
@@ -297,7 +297,7 @@ export interface WallCapContext {
   createMaterial: (color: number, opacity: number, options: WallTopSurfaceOptions) => WallCapMaterial
 }
 
-export function createWallCapContext(
+function createWallCapContext(
   deps: StudioWallsDeps,
   resolveShapes: WallCapContext['resolveShapes'],
   createMaterial: WallCapContext['createMaterial'],
@@ -306,7 +306,7 @@ export function createWallCapContext(
 }
 
 /** 按比例压暗一个 sRGB 色值（过梁底面比顶面暗一档，符合「朝下的面吃不到天光」）。 */
-export function shadeTint(colorValue: number, factor: number) {
+function shadeTint(colorValue: number, factor: number) {
   return new ns2.Color(colorValue).multiplyScalar(factor).getHex()
 }
 
@@ -366,7 +366,7 @@ function attachCapMesh(
  * 材质是 `DoubleSide`，所以 `up` / `down` 的差别只在高度 epsilon 与压暗，不在朝向 ——
  * 保持与原顶盖完全一致的朝向，避免改变既有观感。
  */
-export function buildWallCapSurface(
+function buildWallCapSurface(
   context: WallCapContext,
   {
     loops,
@@ -411,7 +411,7 @@ export function buildWallCapSurface(
  * `plan2SurfaceLight`，半球光 / 太阳光 / 射灯一概不读 —— 区域光没烘上的时候，
  * 整面墙就是一块死黑。所以它只作为「对比旧观感」的手动开关保留。
  */
-export function isWallTrialShaderEnabled(deps: StudioWallsDeps) {
+function isWallTrialShaderEnabled(deps: StudioWallsDeps) {
   return (
     deps.isEmbedStageMode &&
     (new URLSearchParams(window.location.search).get('wall-trial') ?? deps.defaultWallRuntimeProfile)
@@ -517,7 +517,7 @@ const METAL_PART_MESH_OPTIONS = {
 }
 
 /** 墙体构件族的外部状态（只读：本族不写入任何外部可变绑定）。 */
-export interface StudioWallsDeps {
+interface StudioWallsDeps {
   activeFloorId: any
   addArchitectureMesh: any
   addWindowFrames: any

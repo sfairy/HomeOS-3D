@@ -435,7 +435,7 @@ function yearDays(year: number) {
   return sum + leapDays(year)
 }
 
-export type LunarDate = {
+type LunarDate = {
   year: number
   month: number
   day: number
@@ -616,10 +616,10 @@ export function formatLunarFullLine(
 }
 
 /** 显式偏好的存储键。 */
-export const TIME_FORMAT_STORAGE_KEY = 'homeos.timeFormat'
+const TIME_FORMAT_STORAGE_KEY = 'homeos.timeFormat'
 
 /** 显式偏好：``'12'`` / ``'24'`` / ``null``（跟随语言）。 */
-export type TimeFormatPreference = '12' | '24' | null
+type TimeFormatPreference = '12' | '24' | null
 
 /**
  * 使用 12 小时制的语言（按 ``navigator.language`` 的主标签匹配）。
@@ -641,14 +641,14 @@ function readStoredPreference(): TimeFormatPreference {
 }
 
 /** 浏览器语言是否倾向 12 小时制（SSR / 无 navigator 时返回 false）。 */
-export function languagePrefersHour12(language?: string): boolean {
+function languagePrefersHour12(language?: string): boolean {
   const raw = (language ?? globalThis.navigator?.language ?? '').trim().toLowerCase()
   if (!raw) return false
   return HOUR12_LANGUAGES.has(raw)
 }
 
 /** 当前是否使用 12 小时制（显式偏好优先，其次语言推断）。 */
-export function resolveHour12(): boolean {
+function resolveHour12(): boolean {
   const stored = readStoredPreference()
   if (stored === '12') return true
   if (stored === '24') return false
@@ -656,7 +656,7 @@ export function resolveHour12(): boolean {
 }
 
 /** 供 ``Intl.DateTimeFormatOptions`` 展开使用：``{ hour12: boolean }``。 */
-export function hour12Option(): { hour12: boolean } {
+function hour12Option(): { hour12: boolean } {
   return { hour12: resolveHour12() }
 }
 

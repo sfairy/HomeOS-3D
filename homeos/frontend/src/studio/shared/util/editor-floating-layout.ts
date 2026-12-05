@@ -53,7 +53,7 @@ interface FloatingPlacement {
 }
 
 /** 浮层需要透传的颜色变量：弹窗主题把它们定义在容器上，浮层挂到 body 后会丢。 */
-export const FLOATING_COLOR_VARIABLES = [
+const FLOATING_COLOR_VARIABLES = [
   '--hb-bed-accent',
   '--hb-climate-accent',
   '--hb-climate-accent-soft',
@@ -76,7 +76,7 @@ function intersect(left: FloatingViewport, right: FloatingViewport | null | unde
 }
 
 /** 视口（含 `visualViewport` 偏移）与可选容器的交集，浮层只允许落在这里面。 */
-export function floatingViewport(
+function floatingViewport(
   view: (Window & typeof globalThis) | null | undefined,
   containerRect?: FloatingRect | null,
 ): FloatingViewport {
@@ -98,7 +98,7 @@ export function floatingViewport(
  *
  * 纯 DOM 读取，不写样式，便于单测与「先判再算」。
  */
-export function floatingVisibilityProblem(
+function floatingVisibilityProblem(
   anchor: HTMLElement | null | undefined,
   ownerDocument: Document = globalThis.document,
 ): string | null {
@@ -118,7 +118,7 @@ export function floatingVisibilityProblem(
 }
 
 /** 计算浮层位置：容器内 clamp + 上下翻转。宽度取锚点宽（`matchAnchorWidth`）或自身宽。 */
-export function clampFloatingRect({
+function clampFloatingRect({
   anchorRect,
   panelWidth,
   panelHeight,
@@ -297,13 +297,13 @@ function registryFor(ownerDocument: Document): FloatingRegistry {
 }
 
 /** 同一个 document 只允许一个浮层展开：开新的会先让旧的 `stop()`。 */
-export function claimFloatingLayout(ownerDocument: Document, layout: FloatingLayout) {
+function claimFloatingLayout(ownerDocument: Document, layout: FloatingLayout) {
   const registry = registryFor(ownerDocument)
   if (registry.active && registry.active !== layout) registry.active.stop()
   registry.active = layout
 }
 
-export function releaseFloatingLayout(ownerDocument: Document, layout: FloatingLayout) {
+function releaseFloatingLayout(ownerDocument: Document, layout: FloatingLayout) {
   const registry = registryFor(ownerDocument)
   if (registry.active === layout) registry.active = null
 }
@@ -459,13 +459,7 @@ interface FloatingSpaceMeasurement {
 }
 
 /** 纯换算（无 DOM 读取），供 `editorFloatingSpace` 与单测共用。 */
-export function floatingSpaceFrom({
-  originLeft,
-  originTop,
-  scaleX,
-  scaleY,
-  bounds,
-}: FloatingSpaceMeasurement): FloatingSpace {
+function floatingSpaceFrom({ originLeft, originTop, scaleX, scaleY, bounds }: FloatingSpaceMeasurement): FloatingSpace {
   const safeScaleX = ratio(scaleX),
     safeScaleY = ratio(scaleY)
   return {
@@ -601,7 +595,7 @@ interface ScaledPopupPlacement {
  * 直接用 `clampFloatingRect` 会把菜单排成「锚点视觉宽」再被 CSS 缩放一次，
  * 结果是 0.6 倍弹窗里菜单只有 0.36 倍宽。
  */
-export function scaledPopupPlacement({
+function scaledPopupPlacement({
   anchorRect,
   bounds,
   scaleX = 1,

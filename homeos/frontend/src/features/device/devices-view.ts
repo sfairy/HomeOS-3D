@@ -28,7 +28,7 @@ type DeviceToggleCommand = { ok: true; domain: string; service: string } | { ok:
  * 根据域与当前状态解析 toggle 要调用的 HA service。
  * cover 状态未知时返回失败；lock 解锁为高危（调用方需二次确认）。
  */
-export function resolveDeviceToggleCommand(domain: string, state: string): DeviceToggleCommand {
+function resolveDeviceToggleCommand(domain: string, state: string): DeviceToggleCommand {
   if (domain === 'cover') {
     const service = coverToggleService(state)
     if (!service) return { ok: false, reason: 'unknown-state' }
@@ -64,7 +64,7 @@ type DevicesMemoryFilterInput = {
 /**
  * 对内存态设备列表做前端过滤与排序（REST 分页模式不应调用）。
  */
-export function filterMemoryDeviceItems(input: DevicesMemoryFilterInput): DeviceListItem[] {
+function filterMemoryDeviceItems(input: DevicesMemoryFilterInput): DeviceListItem[] {
   const q = input.query.trim().toLowerCase()
   const status = input.filter.status
   const room = input.roomAreaId
@@ -138,7 +138,7 @@ type DevicesDomainTab = {
 }
 
 /** 构建域 Tab：优先常用域，再按数量补其余域。 */
-export function buildDevicesDomainTabs(memoryItems: DeviceListItem[], useRestList: boolean): DevicesDomainTab[] {
+function buildDevicesDomainTabs(memoryItems: DeviceListItem[], useRestList: boolean): DevicesDomainTab[] {
   if (useRestList) {
     const tabs: DevicesDomainTab[] = [{ id: 'all', label: '全部', count: null }]
     for (const domain of DEVICES_PREFERRED_DOMAINS) {
@@ -171,7 +171,7 @@ type MapDeviceEntityRowOptions = {
 }
 
 /** 将 HA 实体视图映射为设备列表行；缺 id / 投影失败返回 null。 */
-export function mapDeviceEntityRow(
+function mapDeviceEntityRow(
   entity: HaEntityView & { entity_id: string },
   options: MapDeviceEntityRowOptions,
 ): DeviceListItem | null {
@@ -209,8 +209,8 @@ export function mapDeviceEntityRow(
  */
 
 /** query 里允许出现的筛选键。 */
-export const DEVICE_QUERY_DOMAIN = 'domain'
-export const DEVICE_QUERY_STATUS = 'status'
+const DEVICE_QUERY_DOMAIN = 'domain'
+const DEVICE_QUERY_STATUS = 'status'
 
 /** `DeviceFilterState['status']` 的合法取值。 */
 const VALID_STATUS = new Set<string>(['all', 'online', 'offline', 'low-battery'])
@@ -221,7 +221,7 @@ function readQueryValue(raw: unknown): string {
   return String(value ?? '').trim()
 }
 
-export interface DeviceQueryFilters {
+interface DeviceQueryFilters {
   domain: string | null
   status: DeviceFilterState['status'] | null
   /** 至少有一个键被解析出来（调用方据此决定要不要动 `controllableOnly`）。 */
@@ -234,7 +234,7 @@ export interface DeviceQueryFilters {
  * `null` 表示「query 里没有该键」或「值非法」—— 两者对调用方都是「不应用」，
  * 非法值不做任何提示、也不改变现状。
  */
-export function parseDeviceQueryFilters(query: Record<string, unknown> | undefined): DeviceQueryFilters {
+function parseDeviceQueryFilters(query: Record<string, unknown> | undefined): DeviceQueryFilters {
   const rawDomain = readQueryValue(query?.[DEVICE_QUERY_DOMAIN])
   const rawStatus = readQueryValue(query?.[DEVICE_QUERY_STATUS])
   const domain = rawDomain || null
@@ -248,7 +248,7 @@ export function parseDeviceQueryFilters(query: Record<string, unknown> | undefin
  * 默认值（`all` / 空串）返回 `null`，由调用方删除键，而不是写成 `?status=all`：
  * URL 只表达非默认值，链接才短。
  */
-export function toDeviceQueryParams(state: { domain: string; status: DeviceFilterState['status'] }): {
+function toDeviceQueryParams(state: { domain: string; status: DeviceFilterState['status'] }): {
   domain: string | null
   status: string | null
 } {

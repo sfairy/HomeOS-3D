@@ -20,7 +20,7 @@ import {
 const MAX_FONT_BYTES = 32 * 1024 * 1024
 const UPLOAD_TIMEOUT_MS = 120_000
 
-export interface DashboardFontSettingsOptions {
+interface DashboardFontSettingsOptions {
   root: HTMLElement
   getDocument: () => DashboardFontDocument
   isVisible?: () => boolean

@@ -25,7 +25,7 @@ import { addCylinderMesh } from '../scene-geometry'
 import { addBoxMesh } from './batching'
 
 /** 三维尺寸 / 坐标：`[宽, 高, 深]`、`[x, y, z]`；圆柱为 `[上半径, 下半径, 高]`。 */
-export type MeshTriple = readonly [number, number, number]
+type MeshTriple = readonly [number, number, number]
 
 /** 盒体：`box(父节点, [宽, 高, 深], [x, y, z], 颜色, 选项?)`。 */
 export function box(parent: unknown, size: MeshTriple, at: MeshTriple, color: unknown, options?: BoxMeshOptions) {

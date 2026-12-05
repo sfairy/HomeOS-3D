@@ -28,7 +28,7 @@ export function memberTone(idx: number) {
 }
 
 /** 停用态但还留着设备快照的模式（顶替 / 强制退出后恢复未完成），可直接重试回放。 */
-export interface PendingRestoreMode {
+interface PendingRestoreMode {
   id: string
   name?: string
   entities?: number

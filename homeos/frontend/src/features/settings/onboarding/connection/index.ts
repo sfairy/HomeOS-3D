@@ -18,7 +18,7 @@ import { useSettingsSidebarReentryReset } from '@/kernel/ui/hub-viewport'
 
 /* ── 原 connection-credentials.internals.ts 的实现 ── */
 
-export function useConnectionCredentials(onReconnectSuccess?: () => void | Promise<void>) {
+function useConnectionCredentials(onReconnectSuccess?: () => void | Promise<void>) {
   const haStore = useHaConnectionStore()
   const chrome = useChromeStore()
   const entitiesStore = useEntitiesStore()
@@ -250,7 +250,7 @@ export function useConnectionCredentials(onReconnectSuccess?: () => void | Promi
 
 /* ── 原 connection-display.internals.ts 的实现 ── */
 
-export function useConnectionDisplay() {
+function useConnectionDisplay() {
   const entitiesStore = useEntitiesStore()
   const { loadDiagnostics } = useSystemDiagnostics()
   const backendReachable = ref<boolean | null>(null)
@@ -369,7 +369,7 @@ export function useConnectionDisplay() {
 
 /* ── 原 connection-entities.internals.ts 的实现 ── */
 
-export function useConnectionEntities(onRefreshSuccess?: () => void | Promise<void>) {
+function useConnectionEntities(onRefreshSuccess?: () => void | Promise<void>) {
   const entitiesStore = useEntitiesStore()
   const chrome = useChromeStore()
   const { load: loadSystemConfig, getCached } = useSystemConfig()

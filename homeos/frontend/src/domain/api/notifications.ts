@@ -8,7 +8,7 @@ export function fetchNotifications(params?: { limit?: number }, config?: AxiosRe
 }
 
 /** 分页响应的载荷形状（``paged=1``）。 */
-export interface NotificationPage<T = Record<string, unknown>> {
+interface NotificationPage<T = Record<string, unknown>> {
   items: T[]
   nextBefore: string | null
   hasMore: boolean

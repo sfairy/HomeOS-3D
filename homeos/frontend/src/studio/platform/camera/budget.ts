@@ -24,7 +24,7 @@ interface QueuedRequest {
   cancel?: () => void
 }
 
-export type CameraRequestBudget = <Result>(run: () => Promise<Result>, signal?: AbortSignal) => Promise<Result>
+type CameraRequestBudget = <Result>(run: () => Promise<Result>, signal?: AbortSignal) => Promise<Result>
 
 /** 同源顶层窗口；跨域 iframe 退回自身，拿不到 `top` 也不抛。 */
 function sharedBudgetHost(): typeof globalThis & { [key: symbol]: unknown } {
@@ -91,7 +91,7 @@ export function cameraRequestBudget(): CameraRequestBudget {
 
 const STREAM_BUDGET_SYMBOL = Symbol.for('ha-bridge.camera-stream-budget')
 
-export type CameraStreamLease = { release: () => void }
+type CameraStreamLease = { release: () => void }
 
 interface QueuedStream {
   priority: number

@@ -20,26 +20,26 @@ import * as THREE from 'three'
  */
 
 /** 板长（米）。挤出后按 `width / plateWidth` 整体缩放。 */
-export const AIRER_PLATE_WIDTH = 1.9
+const AIRER_PLATE_WIDTH = 1.9
 
 /** 相邻两个孔的间距（米）。 */
-export const AIRER_PLATE_HOLE_SPACING = 0.085
+const AIRER_PLATE_HOLE_SPACING = 0.085
 
 /** 孔径半径（米）。 */
-export const AIRER_PLATE_HOLE_RADIUS = 0.0075
+const AIRER_PLATE_HOLE_RADIUS = 0.0075
 
 /** 孔数：-10 … 10 共 21 个，奇数保证正中一个孔且左右对称。 */
 export const AIRER_PLATE_HOLE_COUNT = 21
 
 /** 21 个孔的 X 偏移，从 -0.85 到 0.85。 */
-export function singleAirerPlateHoleOffsets(): number[] {
+function singleAirerPlateHoleOffsets(): number[] {
   const offsets: number[] = []
   for (let holeIndex = -10; holeIndex <= 10; holeIndex++) offsets.push(holeIndex * AIRER_PLATE_HOLE_SPACING)
   return offsets
 }
 
 /** 板体宽度方向缩放：保持孔与杆的相对位置，不逐孔重排。 */
-export function airerPlateScale(airerWidth: number): number {
+function airerPlateScale(airerWidth: number): number {
   return Number.isFinite(airerWidth) && airerWidth > 0 ? airerWidth / AIRER_PLATE_WIDTH : 1
 }
 
@@ -1477,7 +1477,7 @@ interface TelevisionMountItem {
 export const TV_FLOOR_STAND = 'floor-stand'
 
 /** 四种安装方式。 */
-export type TvMountStyle = 'standard' | 'tabletop' | 'mobile' | 'floor-stand'
+type TvMountStyle = 'standard' | 'tabletop' | 'mobile' | 'floor-stand'
 
 /** 一档安装方式的比例参数；`floorSize` 只有「落地件」才有。 */
 type TvMountRatio = {
@@ -1487,7 +1487,7 @@ type TvMountRatio = {
 }
 
 /** 四种安装方式的比例参数（机身占高比 / 屏幕中心占高比 / 落地最小尺寸）。 */
-export const TV_MOUNT_RATIOS: Readonly<Record<TvMountStyle, TvMountRatio>> = Object.freeze({
+const TV_MOUNT_RATIOS: Readonly<Record<TvMountStyle, TvMountRatio>> = Object.freeze({
   standard: Object.freeze({ bodyRatio: 0.62, centerRatio: 0.62 }),
   tabletop: Object.freeze({ bodyRatio: 0.56, centerRatio: 0.67 }),
   mobile: Object.freeze({
@@ -1503,7 +1503,7 @@ export const TV_MOUNT_RATIOS: Readonly<Record<TvMountStyle, TvMountRatio>> = Obj
 })
 
 /** 归一化安装方式：未知值一律按 `standard`（与「未知风格按默认渲染」的既有口径一致）。 */
-export function normalizeTvMountStyle(mountStyle: unknown): TvMountStyle {
+function normalizeTvMountStyle(mountStyle: unknown): TvMountStyle {
   return typeof mountStyle === 'string' && Object.hasOwn(TV_MOUNT_RATIOS, mountStyle)
     ? (mountStyle as TvMountStyle)
     : 'standard'
@@ -1556,7 +1556,7 @@ export function setTvMountStyle(
 }
 
 /** 屏幕与机身的几何描述（`tvScreenLayout`，上游同名字段）。 */
-export type TvScreenLayout = {
+type TvScreenLayout = {
   bodyHeight: number
   centerY: number
   panelDepth: number
@@ -1598,7 +1598,7 @@ export function tvScreenLayout({
 }
 
 /** 一条落地支腿：腿顶（贴机身）与脚（贴地）的平面坐标。 */
-export type TvFloorStandLeg = { topX: number; topZ: number; footX: number; footZ: number }
+type TvFloorStandLeg = { topX: number; topZ: number; footX: number; footZ: number }
 
 /**
  * 四脚落地支架的四条腿（前后各两条，X 左右、Z 前后）。

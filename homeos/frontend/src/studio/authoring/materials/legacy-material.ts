@@ -1,4 +1,4 @@
-export const LEGACY_MATERIAL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
+const LEGACY_MATERIAL_ALIASES: Readonly<Record<string, string>> = Object.freeze({
   'airoutlet-grille': 'M03_Pewter_Shine',
   'bar-base': 'bar-material-2',
   'bar-body': 'bar-material-1',

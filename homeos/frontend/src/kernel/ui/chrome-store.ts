@@ -85,7 +85,7 @@ interface PromptState {
  *
  * @returns 包含编辑模式标志、选中部件 ID、各类弹窗开关、通知与确认/输入框控制函数的状态切片
  */
-export function createUIChromeState() {
+function createUIChromeState() {
   // 编辑模式总开关：true 表示当前处于布局编辑态
   const isEditMode = ref(false)
   // 当前选中的部件 ID（编辑模式高亮使用）

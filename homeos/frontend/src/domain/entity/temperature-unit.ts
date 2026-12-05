@@ -16,7 +16,7 @@
 const CLIMATE_TEMPERATURE_UNITS = new Set(['°C', '°F', 'K'])
 
 /** 默认单位：与后端默认交付地区（中国）一致。 */
-export const DEFAULT_TEMPERATURE_UNIT = '°C'
+const DEFAULT_TEMPERATURE_UNIT = '°C'
 
 /**
  * 从实体属性解析温度单位。

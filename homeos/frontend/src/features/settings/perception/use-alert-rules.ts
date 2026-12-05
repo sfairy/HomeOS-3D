@@ -61,7 +61,7 @@ export function defaultAlertClause(): ConditionClause {
   return { join: '&&', condType: 'state', condAttr: 'brightness', condOp: '>', condValue: 'on' }
 }
 
-export function clauseToExpr(clause: ConditionClause) {
+function clauseToExpr(clause: ConditionClause) {
   if (clause.condType === 'state') return (clause.condValue || 'on').trim()
   if (clause.condType === 'contains') return `contains ${clause.condValue ?? ''}`.trim()
   if (clause.condType === 'numeric') return `${clause.condOp || '>'} ${clause.condValue ?? ''}`.trim()
@@ -71,7 +71,7 @@ export function clauseToExpr(clause: ConditionClause) {
   return `attr:${clause.condAttr || 'brightness'} ${clause.condOp || '>'} ${clause.condValue ?? ''}`.trim()
 }
 
-export function parseSingleClause(expr: string): ConditionClause {
+function parseSingleClause(expr: string): ConditionClause {
   const trimmed = (expr || 'on').trim()
   const contains = trimmed.match(/^contains\s+(.+)$/i)
   if (contains) {
@@ -108,7 +108,7 @@ export function parseSingleClause(expr: string): ConditionClause {
   return { join: '&&', condType: 'state', condAttr: '', condOp: '==', condValue: trimmed }
 }
 
-export function parseCompoundCondition(condition: string): ConditionClause[] {
+function parseCompoundCondition(condition: string): ConditionClause[] {
   const tokens = (condition || 'on')
     .trim()
     .split(/(\|\||&&)/)
@@ -129,7 +129,7 @@ export function parseCompoundCondition(condition: string): ConditionClause[] {
   return clauses.length ? clauses : [defaultAlertClause()]
 }
 
-export function parseConditionToVisual(condition: string) {
+function parseConditionToVisual(condition: string) {
   const expr = (condition || 'on').trim()
   if (expr.includes('||') || expr.includes('&&')) {
     return {
@@ -143,26 +143,26 @@ export function parseConditionToVisual(condition: string) {
 }
 
 /** 冷却时长归一化：0 保留为"不抑制"，非法值回退默认 60 分钟 */
-export function normalizeCooldownMinutes(value: unknown): number {
+function normalizeCooldownMinutes(value: unknown): number {
   const n = Number(value)
   return Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 60
 }
 
 /** 默认推送渠道：仅站内 + 实时推送 */
-export const DEFAULT_ALERT_RULE_CHANNELS = ['in_app', 'socket']
+const DEFAULT_ALERT_RULE_CHANNELS = ['in_app', 'socket']
 
 /**
  * 推送渠道归一化：未勾选任何外部渠道时落为「仅站内 + 实时」。
  * 后端空数组语义为「全选」，故保存前显式收敛。
  */
-export function normalizeAlertRuleChannels(value: unknown): string[] {
+function normalizeAlertRuleChannels(value: unknown): string[] {
   const list = Array.isArray(value)
     ? value.filter((channel): channel is string => typeof channel === 'string' && channel.length > 0)
     : []
   return list.length ? [...new Set(list)] : [...DEFAULT_ALERT_RULE_CHANNELS]
 }
 
-export function serializeEditingForm(form: AlertRuleEditForm | null) {
+function serializeEditingForm(form: AlertRuleEditForm | null) {
   if (!form) return null
   return JSON.stringify({
     id: form.id ?? null,
@@ -195,7 +195,7 @@ const SECTION_LABELS: Record<string, string> = {
 }
 
 /** 设置 → 告警规则面板内部逻辑 */
-export function useAlertRulesPanelContext(activeTabSource: Ref<string | undefined> | string) {
+function useAlertRulesPanelContext(activeTabSource: Ref<string | undefined> | string) {
   const route = useRoute()
   const entitiesStore = useEntitiesStore()
   const chrome = useChromeStore()
@@ -418,7 +418,7 @@ export function useAlertRulesPanelContext(activeTabSource: Ref<string | undefine
 /* ── 原 alert-rules-crud.internals.ts 的实现 ── */
 /** 告警规则：列表 CRUD */
 
-export function useAlertRulesCrud(initOptions: {
+function useAlertRulesCrud(initOptions: {
   chrome: {
     notify: (msg: string, type?: NotifyType, duration?: number) => void
     confirm: (
@@ -586,7 +586,7 @@ export function useAlertRulesCrud(initOptions: {
 /** 告警规则面板：免打扰时段编辑 */
 
 /** 告警规则面板：免打扰时段编辑 */
-export function useAlertRulesPanelDnd(options: { alertSection: Ref<string> }) {
+function useAlertRulesPanelDnd(options: { alertSection: Ref<string> }) {
   const chrome = useChromeStore()
   const dndSettings = ref<NotificationSettingsParsed | null>(null)
   const dndForm = ref({ dndStart: DEFAULT_DND_START, dndEnd: DEFAULT_DND_END })
@@ -714,7 +714,7 @@ export function useAlertRulesPanelDnd(options: { alertSection: Ref<string> }) {
 /* ── 原 alert-rules-earthquake.internals.ts 的实现 ── */
 /** 告警规则：地震预警布局切片 */
 
-export function useAlertRulesEarthquake() {
+function useAlertRulesEarthquake() {
   const chrome = useChromeStore()
   const layoutStore = useLayoutStore()
   const initialEarthquakeSnapshot = ref<string | null>(null)
@@ -789,7 +789,7 @@ export function useAlertRulesEarthquake() {
 /** 告警规则面板：规则编辑与条件表达式 */
 
 /** 告警规则面板：规则编辑与条件表达式 */
-export function useAlertRulesPanelRuleEditor(options: {
+function useAlertRulesPanelRuleEditor(options: {
   notify: (msg: string, type?: string) => void
   confirm: (
     message: string,

@@ -90,7 +90,7 @@ export const DEFAULT_DND_START = 22
 export const DEFAULT_DND_END = 8
 
 /** 免打扰时段配置结构 */
-export interface DndWindowConfig {
+interface DndWindowConfig {
   dndStart?: number
   dndEnd?: number
 }
@@ -137,7 +137,7 @@ export function dndDurationHours(dndStart: number, dndEnd: number): number {
  * 通知来源 → 简短中文标签（列表 / 抽屉 / 筛选 Tab）。
  * 命中规则：精确匹配 source key；带前缀变体在 notificationSourceLabel 中处理。
  */
-export const NOTIFICATION_SOURCE_SHORT_LABELS: Record<string, string> = {
+const NOTIFICATION_SOURCE_SHORT_LABELS: Record<string, string> = {
   'alert-rule': '告警',
   system: '系统',
   energy: '能耗',
@@ -170,7 +170,7 @@ const ADVISOR_CATEGORY_LABELS: Record<string, string> = {
 }
 
 /** 筛选 Tab 排序（不含 all） */
-export const NOTIFICATION_FILTER_PRIORITY = [
+const NOTIFICATION_FILTER_PRIORITY = [
   'alert-rule',
   'security',
   'environment-health',
@@ -219,7 +219,7 @@ export function normalizeNotificationSource(source?: string | null): string {
 }
 
 /** 筛选 Tab 用：保留更细粒度（如 energy-anomaly） */
-export function normalizeNotificationFilterKey(source?: string | null): string {
+function normalizeNotificationFilterKey(source?: string | null): string {
   const filterSource = String(source || '').trim()
   if (!filterSource || filterSource === 'system') return 'system'
   if (filterSource === 'alert-rule' || filterSource.startsWith('alert-rule')) return 'alert-rule'
@@ -352,7 +352,7 @@ export function matchesNotificationSourceFilter(source: string | null | undefine
 }
 
 /** 前端筛选 Tab 项（key 用于匹配，label 用于展示中文标题） */
-export type NotificationSourceFilter = { key: string; label: string }
+type NotificationSourceFilter = { key: string; label: string }
 
 /**
  * 从通知数组动态构建前端筛选 Tab（按出现次数 + 优先级排序）。
@@ -404,7 +404,7 @@ export function buildNotificationSourceFilters(
  *  - startsWith：source 以 value 开头（如 earthquake 匹配 earthquake-*）；
  *  - or：子句的逻辑或（用于 security = security* + emergency + hazard* + drill* 组合）。
  */
-export type NotificationSourceDbFilter =
+type NotificationSourceDbFilter =
   | { kind: 'exact'; value: string }
   | { kind: 'startsWith'; value: string }
   | { kind: 'or'; clauses: Array<{ exact?: string; startsWith?: string }> }

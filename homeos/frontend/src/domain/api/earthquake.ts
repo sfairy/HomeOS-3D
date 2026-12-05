@@ -40,7 +40,7 @@ export interface EarthquakeStatusPayload {
 }
 
 /** HA 地震坐标配置响应 */
-export interface EarthquakeHaConfigResponse {
+interface EarthquakeHaConfigResponse {
   success: boolean
   message?: string
   data?: { latitude?: number; longitude?: number }

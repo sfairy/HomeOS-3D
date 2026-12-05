@@ -7,7 +7,7 @@
  */
 
 /** 账号角色：与后端 `users.role` 同名同值。 */
-export type AuthRole = 'ADMIN' | 'MEMBER'
+type AuthRole = 'ADMIN' | 'MEMBER'
 
 /**
  * 认证用户载荷（``id`` / ``username`` / ``role``）。

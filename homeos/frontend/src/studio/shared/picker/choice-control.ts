@@ -19,7 +19,7 @@ import { enhancePopupSelects } from '../util/select-picker'
 import './choice-control.css'
 
 /** 自定义元素标签名（与上游一致，便于将来对齐 DOM 契约）。 */
-export const CHOICE_TAG = 'hb-choice'
+const CHOICE_TAG = 'hb-choice'
 
 type EnhanceResult = ReturnType<typeof enhancePopupSelects>
 
@@ -32,7 +32,7 @@ const enhancedHosts = new WeakMap<Element, EnhanceResult>()
  * 幂等：同一个容器重复调用只返回同一份增强器；容器重建后需要重新调用（与
  * `enhancePopupSelects` 的 `sync()` 语义一致）。
  */
-export function enhanceChoiceControls(host: Element | null | undefined): EnhanceResult | null {
+function enhanceChoiceControls(host: Element | null | undefined): EnhanceResult | null {
   if (!host) return null
   const existing = enhancedHosts.get(host)
   if (existing) {

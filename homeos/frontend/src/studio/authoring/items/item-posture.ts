@@ -27,7 +27,7 @@ export function normalizePillarAxis(rawAxis: any) {
   return itemAxisSet.has(rawAxis) ? rawAxis : DEFAULT_PILLAR_AXIS
 }
 
-export function normalizeStripAxis(rawAxis: any) {
+function normalizeStripAxis(rawAxis: any) {
   return itemAxisSet.has(rawAxis) ? rawAxis : DEFAULT_STRIP_AXIS
 }
 

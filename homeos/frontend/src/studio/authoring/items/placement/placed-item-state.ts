@@ -14,7 +14,7 @@
 import type { StudioAppContext } from '../../app-context'
 
 /** 只声明读取需要的那几个方法，避免把面板实现拖进引擎依赖图。 */
-export type PlacedVisibilitySource = {
+type PlacedVisibilitySource = {
   get(floorId: string, itemId: string): { hidden: boolean; locked: boolean }
   /** 隐藏集合的指纹；场景缓存用它判断「可见性变了没」（`visibilityKey`）。 */
   visibilityKey?: (floorId: string) => string
@@ -28,7 +28,7 @@ export function registerPlacedVisibilitySource(appCtx: StudioAppContext, source:
 
 const NEVER = { hidden: false, locked: false } as const
 
-export function placedItemFlags(appCtx: StudioAppContext, itemId: unknown): { hidden: boolean; locked: boolean } {
+function placedItemFlags(appCtx: StudioAppContext, itemId: unknown): { hidden: boolean; locked: boolean } {
   const source = sources.get(appCtx)
   if (!source) return { ...NEVER }
   return source.get(String(appCtx.activeFloorId ?? ''), String(itemId ?? ''))

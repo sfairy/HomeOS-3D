@@ -29,7 +29,7 @@ interface EventLogRecordFilterState {
 }
 
 /** 从 GET /system/config 读取 EventLog 筛选状态；ops 缺失时返回 null（避免误重置为关闭） */
-export function readEventLogRecordFilterState(cfg: SystemConfig | null | undefined): EventLogRecordFilterState | null {
+function readEventLogRecordFilterState(cfg: SystemConfig | null | undefined): EventLogRecordFilterState | null {
   const ops = cfg?.ops as SharedOpsConfig | undefined
   if (!ops || typeof ops !== 'object') return null
   return {

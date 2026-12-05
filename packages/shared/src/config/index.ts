@@ -24,21 +24,21 @@ import type { EnvSensorMap, EnvSensorMapEntry } from '../room/catalog'
 
 /** - 判定充电器开关由关变开（isSwitchOffToOn，仅认明确 off→on）； */
 /** 抽取人来亮屏公开配置时只需 id / 充电器实体 / 开关；其余字段可缺省 */
-export type ClientPowerWakeSourceClient = {
+type ClientPowerWakeSourceClient = {
   id?: string
   chargerSwitchEntityId?: string
   presenceWakeEnabled?: boolean
 }
 
 /** 完整 ClientPowerSettings.clients，或仅含唤醒字段的宽松结构 */
-export type ClientPowerWakeSource =
+type ClientPowerWakeSource =
   | Pick<ClientPowerSettings, 'clients'>
   | {
       clients?: ClientPowerWakeSourceClient[] | null
     }
 
 /** 公开配置中的人来亮屏绑定（无密钥） */
-export interface ClientPowerWakeClientPublic {
+interface ClientPowerWakeClientPublic {
   id: string
   chargerSwitchEntityId: string
   presenceWakeEnabled: boolean
@@ -60,7 +60,7 @@ function normState(state: string | null | undefined): string {
 }
 
 /** 仅认明确的关 → 开；首次快照 / unavailable / 保持 on 都不算 */
-export function isSwitchOffToOn(oldState: string | null | undefined, newState: string | null | undefined): boolean {
+function isSwitchOffToOn(oldState: string | null | undefined, newState: string | null | undefined): boolean {
   return normState(oldState) === 'off' && normState(newState) === 'on'
 }
 
@@ -107,10 +107,7 @@ export function buildClientPowerWakePublic(
  * 按 clientId 解析其绑定的充电器开关 entity_id（用于屏保唤醒订阅）。
  * 客户端不存在或 presenceWakeEnabled === false 时返回空串。
  */
-export function resolveChargerSwitchWakeEntityId(
-  wake: ClientPowerWakePublic | null | undefined,
-  clientId: string,
-): string {
+function resolveChargerSwitchWakeEntityId(wake: ClientPowerWakePublic | null | undefined, clientId: string): string {
   const id = String(clientId || '').trim()
   if (!id) return ''
   const row = (wake?.clients || []).find((c) => c.id === id)
@@ -119,10 +116,10 @@ export function resolveChargerSwitchWakeEntityId(
 }
 
 /** 本机人来亮屏开关解析结果（精确匹配 / 单机回退 / 未匹配） */
-export type ChargerWakeResolveKind = 'exact' | 'single_client_fallback' | 'unmatched'
+type ChargerWakeResolveKind = 'exact' | 'single_client_fallback' | 'unmatched'
 
 /** 本机人来亮屏绑定解析：entityId 为空时不应订阅 */
-export interface ChargerWakeResolveResult {
+interface ChargerWakeResolveResult {
   entityId: string
   kind: ChargerWakeResolveKind
 }
@@ -181,7 +178,7 @@ export function resolveChargerSwitchWakeEntityIdForDevice(
  */
 
 /** 客户端自充放电策略（含峰谷错峰与应急充电阈值） */
-export interface ClientPowerSelfCharge {
+interface ClientPowerSelfCharge {
   /** 是否启用自充放电 */
   enabled: boolean
   /** 低电量阈值（百分比，低于则开始充电） */
@@ -460,7 +457,7 @@ export type SharedFrontendConfig = {
 }
 
 /** UI 缩放 / 强调色 / 管家快捷指令（后端 AppConfig.ui） */
-export type SharedUiConfig = {
+type SharedUiConfig = {
   scaleBaseWidth?: number
   scaleBaseHeight?: number
   accentColor?: string
@@ -473,7 +470,7 @@ export type SharedUiConfig = {
  * 单条快捷指令：`label` 是按钮短文案，`prompt` 才是真正下发的指令。
  * 两者分开是因为停靠栏最窄只有 280~300px，完整指令放不进按钮。
  */
-export type SharedAgentQuickPromptConfig = {
+type SharedAgentQuickPromptConfig = {
   /** 按钮上的短文案（≤ 12 字） */
   label: string
   /** 点击后真正发送给管家的完整指令（≤ 120 字） */
@@ -483,7 +480,7 @@ export type SharedAgentQuickPromptConfig = {
 }
 
 /** 锁屏 / 屏保（启用开关、空闲超时与视觉；后端 AppConfig.screensaver） */
-export type SharedScreensaverConfig = {
+type SharedScreensaverConfig = {
   screensaverEnabled?: boolean
   screensaverIdleMs?: number
   scale?: number
@@ -504,7 +501,7 @@ export type SharedScreensaverConfig = {
 }
 
 /** 房间环境传感器映射（与 room/catalog EnvSensorMap 结构完全对齐，用于 config 分区命名空间） */
-export type SharedEnvSensorMap = EnvSensorMap
+type SharedEnvSensorMap = EnvSensorMap
 /** 单个房间的环境传感器映射条目（与 room/catalog EnvSensorMapEntry 对齐） */
 export type SharedEnvSensorMapEntry = EnvSensorMapEntry
 

@@ -73,7 +73,7 @@ import { createWeatherForecast, requestWeatherForecast, weatherSceneStyle } from
  * 声音按钮直接并进去，不额外占一行。
  */
 
-export interface PopupCameraAudioOptions {
+interface PopupCameraAudioOptions {
   /** 视频挂载容器：用来判断弹窗是否还活着。 */
   stage: HTMLElement
   /** 声音按钮的宿主（模块标题行）。 */
@@ -84,13 +84,13 @@ export interface PopupCameraAudioOptions {
   cleanups: Array<() => void>
 }
 
-export interface PopupCameraAudioHandlers {
+interface PopupCameraAudioHandlers {
   onVideoReady: (video: HTMLVideoElement) => void
   onAudioAvailability: (supported: boolean, hasAudio: boolean | null) => void
   setReady: (ready: boolean) => void
 }
 
-export function createPopupCameraAudioHandlers({
+function createPopupCameraAudioHandlers({
   stage,
   heading,
   status,
@@ -125,7 +125,7 @@ export function createPopupCameraAudioHandlers({
  * 抽出来之后主文件只留一行「建舞台 → append」。
  */
 
-export interface PopupCameraStageOptions {
+interface PopupCameraStageOptions {
   /** 是否处于「预览模式」：此时不请求实时流，只显示提示。 */
   preview: boolean
   entityId: string
@@ -143,7 +143,7 @@ export interface PopupCameraStageOptions {
 }
 
 /** 构建摄像头舞台并挂载媒体；返回舞台元素，由调用方 append 到模块容器。 */
-export function createPopupCameraStage(options: PopupCameraStageOptions): HTMLElement {
+function createPopupCameraStage(options: PopupCameraStageOptions): HTMLElement {
   const { status, preview } = options
   const stage = document.createElement('div')
   stage.className = 'hb-custom-popup-camera-stage is-connecting'

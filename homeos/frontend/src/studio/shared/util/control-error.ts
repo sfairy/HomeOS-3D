@@ -13,7 +13,7 @@
  * 是设备问题还是网络问题。这里的优先级与上游一致：HA 断开优先于其余两种。
  */
 
-export interface ControlErrorState {
+interface ControlErrorState {
   /** Home Assistant 连接已断开（本地仪表盘仍可看）。 */
   haOffline?: boolean
   /** 连接可用且控制链路就绪；false 表示命令没有发出去。 */

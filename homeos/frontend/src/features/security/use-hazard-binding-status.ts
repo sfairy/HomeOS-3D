@@ -177,7 +177,7 @@ export function useHazardBindingStatus(
  * @param rows 危险源状态行（每行是一个实体）
  * @param entities 实体表（读 `attributes.device_id`）
  */
-export function countOfflineRowsByDevice(
+function countOfflineRowsByDevice(
   rows: Array<{ entityId: string; status: string }>,
   entities: Record<string, { attributes?: Record<string, unknown> } | undefined>,
 ): number {

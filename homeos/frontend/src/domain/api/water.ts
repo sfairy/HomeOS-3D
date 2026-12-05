@@ -2,7 +2,7 @@
 import type { AxiosRequestConfig } from 'axios'
 import { apiGet, apiPost } from '../../kernel/http/index'
 
-export interface WaterFlowItem {
+interface WaterFlowItem {
   entityId: string
   name: string
   lpm: number

@@ -300,7 +300,7 @@ function scheduleAutoDiagramCameraStatePost(
  * `restore` 的 `snapshot` 是保存过的构图；没有 snapshot 的旧文档退回按
  * view/mode/topRotation/focalLength 重建，保证老草稿也能打开。
  */
-export function handleAutoDiagramCameraCommand(
+function handleAutoDiagramCameraCommand(
   deps: AutoDiagramCameraCommandDeps,
   bridgeDeps: AutoDiagramCameraBridgeDeps,
   state: AutoDiagramCameraBridgeState,

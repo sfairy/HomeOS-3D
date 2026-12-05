@@ -152,7 +152,7 @@ function deltaSeconds(year: number): number {
 }
 
 /** 某年 24 节气的日期（`'YYYY-MM-DD' → 节气名`）。超出 1900–2100 返回空表。 */
-export function calendarSolarTerms(year: number): Map<string, string> {
+function calendarSolarTerms(year: number): Map<string, string> {
   const terms = new Map<string, string>()
   if (!Number.isInteger(year) || year < 1900 || year > 2100) return terms
   const daysPerJulianMillennia = (Date.UTC(year, 0, 5) - J2000) / DAY_MS
@@ -168,7 +168,7 @@ export function calendarSolarTerms(year: number): Map<string, string> {
   return terms
 }
 
-export interface CalendarLunarParts {
+interface CalendarLunarParts {
   month: string
   dayName: string
   yearName: string
@@ -177,7 +177,7 @@ export interface CalendarLunarParts {
 }
 
 /** 农历分解（月份名里的「十一月/十二月」按民俗改为「冬月/腊月」）。 */
-export function chineseCalendarParts(date: Date): CalendarLunarParts | null {
+function chineseCalendarParts(date: Date): CalendarLunarParts | null {
   try {
     const formatter = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
       numberingSystem: 'latn',
@@ -222,14 +222,14 @@ function relativeDays(date: Date, today: Date): string {
   return `${Math.abs(diff)} 天${diff < 0 ? '前' : '后'}`
 }
 
-export interface TimeCalendarOptions {
+interface TimeCalendarOptions {
   sceneStyle?: string
   document?: Document
   now?: () => Date
   timers?: { setInterval: typeof setInterval; clearInterval: typeof clearInterval }
 }
 
-export interface TimeCalendarHandle {
+interface TimeCalendarHandle {
   dialog: HTMLDialogElement
   dispose: () => void
 }

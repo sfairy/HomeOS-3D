@@ -33,7 +33,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, type ComputedRef, type
  * @module frontend/src/composables/energy
  */
 
-export function createUtilityMeterCalendar(opts: {
+function createUtilityMeterCalendar(opts: {
   daylist: ComputedRef<UtilityMeterParsedItem[]>
   calClassPrefix: string
   unitLabelKey: string
@@ -146,7 +146,7 @@ export function createUtilityMeterCalendar(opts: {
 
 type ChartEl = HTMLElement & { _chart?: ECharts | null }
 
-export function createUtilityMeterCharts(opts: {
+function createUtilityMeterCharts(opts: {
   color1: string
   color2: string
   unitLabel: ComputedRef<string>
@@ -440,7 +440,7 @@ function markMinMax(arr: UtilityMeterParsedItem[]) {
   return arr
 }
 
-export function createUtilityMeterAccountState(opts: {
+function createUtilityMeterAccountState(opts: {
   props: { entityId?: string; [key: string]: unknown }
   sourceKey: EnergyCategory | string
   es: EntitiesStore
@@ -571,7 +571,7 @@ function rowDateKey(row: Record<string, unknown>): string {
  * 合并时条目本身（用量/日期）以服务端为准，属性只补服务端没有的字段（如 `dayEleCost`），
  * 这样费用列不会因为切换数据源而变成 `--`。
  */
-export function preferServerList(attrRaw: unknown, serverRaw: unknown, serverWins: boolean): unknown {
+function preferServerList(attrRaw: unknown, serverRaw: unknown, serverWins: boolean): unknown {
   const attrList = Array.isArray(attrRaw) ? attrRaw : []
   const serverList = Array.isArray(serverRaw) ? serverRaw : []
   if (!serverList.length) return attrList.length ? attrList : attrRaw
@@ -591,7 +591,7 @@ export function preferServerList(attrRaw: unknown, serverRaw: unknown, serverWin
   })
 }
 
-export function createUtilityMeterLists(opts: {
+function createUtilityMeterLists(opts: {
   popField: (key: string) => unknown
   popNum: (key: string) => number | null
   ent: ComputedRef<HaEntityState | null | undefined>

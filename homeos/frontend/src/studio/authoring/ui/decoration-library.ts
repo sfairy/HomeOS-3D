@@ -53,7 +53,7 @@ function invalidate(): void {
 }
 
 /** 人类可读的体积（1 位小数，MiB）。 */
-export function decorationSizeLabel(bytes: number): string {
+function decorationSizeLabel(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '—'
   const mib = bytes / (1024 * 1024)
   return mib >= 1 ? `${mib.toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -66,13 +66,13 @@ export function decorationSizeLabel(bytes: number): string {
  * 比「已上传 0 件」有用得多：新用户看到的是下一步该做什么，而不是一个为零的计数。
  * 有条目时报条数与额度占用百分比（用户关心「还能不能传」，不是精确字节数）。
  */
-export function decorationStatusText(library: DecorationLibraryState): string {
+function decorationStatusText(library: DecorationLibraryState): string {
   if (library.models.length > 0) return ''
   return '上传一个 GLB 后，即可将它放入户型。'
 }
 
 /** 上传是否已达上限（用于禁用按钮，不用于判定能否选文件）。 */
-export function decorationUploadBlocked(library: DecorationLibraryState): boolean {
+function decorationUploadBlocked(library: DecorationLibraryState): boolean {
   return library.maxModels > 0 && library.models.length >= library.maxModels
 }
 
@@ -290,7 +290,7 @@ function bindMenuAction(runtime: StudioAppRuntime, panel: HTMLElement, menu: HTM
  *
  * 只看**当前项目**的楼层：跨项目引用在别的项目里由后端 409 兜住（前端拿不到那些文档）。
  */
-export function decorationUsageCount(runtime: StudioAppRuntime, assetId: string): number {
+function decorationUsageCount(runtime: StudioAppRuntime, assetId: string): number {
   const floors = runtime.appCtx.studioProject?.floors || []
   let count = 0
   for (const floor of floors) {
@@ -411,7 +411,7 @@ function openHelpDialog(): void {
  * 而真正撞的是某条没写出来的限制。数字用千分位（与上游 `toLocaleString` 一致），
  * 六位数以上不加分隔很难一眼读出量级。
  */
-export function decorationLimitsText(library: DecorationLibraryState): string {
+function decorationLimitsText(library: DecorationLibraryState): string {
   const lines = [
     singleFileLine(library),
     geometryLine(library.uploadLimits),

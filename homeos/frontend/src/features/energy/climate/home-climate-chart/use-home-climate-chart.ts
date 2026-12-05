@@ -44,7 +44,7 @@ interface UseHomeClimateChartOptions {
 }
 
 /** 卡片底部文字摘要的一行：同一房间的温度与湿度并排显示 */
-export interface ClimateSummaryRow {
+interface ClimateSummaryRow {
   key: string
   name: string
   temperature: number | null

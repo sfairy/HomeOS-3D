@@ -171,12 +171,12 @@ export function createPlanDrawingTools({
   }
 }
 
-export interface PlanCentre {
+interface PlanCentre {
   x: number
   y: number
 }
 
-export interface PlanViewportSize {
+interface PlanViewportSize {
   width: number
   height: number
 }
@@ -212,7 +212,7 @@ export function planCentreAtViewCenter(
 }
 
 /** 画布尺寸变化倍率上限：超过它就别硬套旧偏移了，直接「适应画布」。 */
-export const PLAN_CENTRE_SIZE_LIMIT = 3
+const PLAN_CENTRE_SIZE_LIMIT = 3
 
 /**
  * 尺寸剧变时放弃保持：从极小的副视图放大到主视图（或反之）时，同一 zoom 下

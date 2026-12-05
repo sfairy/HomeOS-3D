@@ -41,7 +41,7 @@ type WindowBindingProperties =
   | undefined
 
 /** 这条窗扇模型可接受的身份集合：整组 id + 旧扇 id。 */
-export function windowModelIdSet(windowModel: {
+function windowModelIdSet(windowModel: {
   modelId?: string
   id?: string
   legacyModels?: ReadonlyArray<{ modelId?: string; id?: string }>

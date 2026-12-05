@@ -138,7 +138,7 @@ export interface AgentMemoryItem {
 }
 
 /** 新增 / 覆盖一条长期记忆 */
-export interface AgentMemoryPayload {
+interface AgentMemoryPayload {
   kind: 'alias' | 'preference'
   /** 偏好可省略：后端按内容前 40 字生成稳定 key */
   alias?: string
@@ -182,7 +182,7 @@ export async function clearAgentMemories() {
  */
 
 /** 流式对话回调：token 增量 / 工具轨迹 / 最终结果 / 错误 */
-export interface AgentStreamCallbacks {
+interface AgentStreamCallbacks {
   onToken?: (text: string) => void
   onTool?: (call: AgentToolCallTrace) => void
   onDone?: (result: AgentChatResult) => void
@@ -274,7 +274,7 @@ function normalizeConfirmation(raw: unknown): AgentChatConfirmation | undefined 
   }
 }
 
-export function normalizeResult(raw: unknown): AgentChatResult {
+function normalizeResult(raw: unknown): AgentChatResult {
   if (!raw || typeof raw !== 'object') return emptyResult()
   const data = raw as Record<string, unknown>
   return emptyResult({
@@ -500,14 +500,14 @@ export interface AgentPingResult {
 }
 
 /** 单次工具调用轨迹 */
-export interface AgentToolCallTrace {
+interface AgentToolCallTrace {
   name: string
   arguments: Record<string, unknown>
   resultPreview: string
 }
 
 /** 代理对话结局 */
-export type AgentOutcome = 'answer' | 'success' | 'failed' | 'blocked'
+type AgentOutcome = 'answer' | 'success' | 'failed' | 'blocked'
 
 /** 操作音效类型（后端 `earcon` 字段；confirm 表示「正在等用户确认」） */
 export type AgentEarcon = 'success' | 'error' | 'confirm' | null
@@ -598,7 +598,7 @@ export async function agentPing() {
 }
 
 /** 服务端 TTS 试听参数（省略字段表示沿用当前语音配置） */
-export interface AgentTtsPreviewOptions {
+interface AgentTtsPreviewOptions {
   text?: string
   engine?: 'edge' | 'openai'
   voice?: string
@@ -613,7 +613,7 @@ export interface AgentTtsPreviewOptions {
 }
 
 /** 服务端 TTS 试听结果 */
-export interface AgentTtsPreviewResult {
+interface AgentTtsPreviewResult {
   ok: boolean
   /** 可直接喂给 `<audio src>` 的签名 URL */
   ttsUrl: string
@@ -807,7 +807,7 @@ interface AgentPatrolAction {
 }
 
 /** 手动巡检结果 */
-export interface AgentPatrolResult {
+interface AgentPatrolResult {
   ok: boolean
   /** disabled：看门狗未开启时整次跳过 */
   skipped?: string
@@ -943,7 +943,7 @@ export async function runAgentScheduleNow(taskId: string) {
 }
 
 /** 主动巡检结果（手动触发） */
-export interface AgentProactiveRunResult {
+interface AgentProactiveRunResult {
   ok: boolean
   /** disabled / quiet_hours / dnd / cooldown */
   skipped?: string

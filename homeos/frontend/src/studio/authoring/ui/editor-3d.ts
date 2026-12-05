@@ -54,14 +54,14 @@ import { createLightToolbar, createToolbarOptions } from './light-toolbar'
  * 这些函数只做换算，不做决策。
  */
 
-export type SceneObjectLike = Record<string, unknown>
-export type PlanPoint = { x: number; y: number; elevation: number; rotation: number }
+type SceneObjectLike = Record<string, unknown>
+type PlanPoint = { x: number; y: number; elevation: number; rotation: number }
 
 /** three 的矩阵最小子集：只用到 clone / invert / applyMatrix4。 */
-export type MatrixLike = { clone: () => MatrixLike; invert: () => MatrixLike }
+type MatrixLike = { clone: () => MatrixLike; invert: () => MatrixLike }
 
 /** 楼层世界坐标系：原点（平面像素）、比例尺、楼层组的世界矩阵。 */
-export interface FloorFrame {
+interface FloorFrame {
   origin: { x: number; y: number }
   pixelsPerMeter: number
   matrix: MatrixLike | null
@@ -85,7 +85,7 @@ export interface Geometry {
   clearCache: () => void
 }
 
-export interface GeometryDeps {
+interface GeometryDeps {
   /** 取某物件的三维对象（已加载模型）。 */
   liveObject: (id: string) => SceneObjectLike | null
   /** 拾取前确保 id 索引是最新的。 */
@@ -97,7 +97,7 @@ export interface GeometryDeps {
   host?: HTMLElement
 }
 
-export function itemsOf(runtime: StudioAppRuntime): SceneObjectLike[] {
+function itemsOf(runtime: StudioAppRuntime): SceneObjectLike[] {
   return (runtime.appCtx.studioState?.items || []) as SceneObjectLike[]
 }
 
@@ -127,7 +127,7 @@ function floorNodeOf(runtime: StudioAppRuntime) {
  * 灯位圆点、旋转环、高度手柄与拾取框整体偏移 `Δorigin / ppm`，且不会自愈。
  * 全楼视图里楼层组的 `matrixWorld` 又被总览叠层动画连续改写，同样不能缓存。
  */
-export function createFrameReader(runtime: StudioAppRuntime): { frame: () => FloorFrame; clear: () => void } {
+function createFrameReader(runtime: StudioAppRuntime): { frame: () => FloorFrame; clear: () => void } {
   const clear = (): void => {
     /* 无缓存可清；保留接口以免调用方（提交后 clearCache）还要判空。 */
   }
@@ -171,7 +171,7 @@ function matrixMatches(snapshot: number[], elements: ArrayLike<number> | undefin
 }
 
 /** 真实几何高度范围：优先用已加载对象的包围盒，没有就按状态里的高（米）估算。 */
-export function heightBoundsOf(
+function heightBoundsOf(
   runtime: StudioAppRuntime,
   id: string,
   liveObject: (id: string) => SceneObjectLike | null,
@@ -375,7 +375,7 @@ function pickWithFrame(
   return hit ?? null
 }
 
-export function createGeometry(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, deps: GeometryDeps): Geometry {
+function createGeometry(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, deps: GeometryDeps): Geometry {
   const frames = createFrameReader(runtime)
   const camera = createCameraApi(runtime, canvas, deps.host)
 
@@ -554,7 +554,7 @@ function enterPickedFloor(runtime: StudioAppRuntime, pick: EditorPick): boolean 
   return false
 }
 
-export function createSelectionBridge(runtime: StudioAppRuntime, mapper: () => PlanMapper): SelectionBridge {
+function createSelectionBridge(runtime: StudioAppRuntime, mapper: () => PlanMapper): SelectionBridge {
   const state: IndexState = { entries: new Map(), dirty: true }
   const select = (pick: EditorPick | null, additive: boolean): void => {
     // 全楼视图：轻点任意一层的模型 → 直接进入该层。必须早于「选中 item」，
@@ -613,7 +613,7 @@ export interface TransactionState {
   snapshot: unknown
 }
 
-export interface OverlayOptionDeps {
+interface OverlayOptionDeps {
   runtime: StudioAppRuntime
   geometry: Geometry
   selection: SelectionBridge
@@ -766,7 +766,7 @@ function obstaclesOf(runtime: StudioAppRuntime, host: HTMLElement) {
 }
 
 /** 拖动中心十字的锚点：物件中心 / 光源中心 / 视图中心。 */
-export function orbitPointOf(runtime: StudioAppRuntime, geometry: Geometry, selection: SelectionBridge) {
+function orbitPointOf(runtime: StudioAppRuntime, geometry: Geometry, selection: SelectionBridge) {
   const id = selection.ids()[0]
   const item = id ? findItem(runtime, id) : null
   const plan = id ? planPointOf(runtime, id) : null
@@ -856,7 +856,7 @@ function createBindingOptions(deps: OverlayOptionDeps) {
   }
 }
 
-export function createOverlayOptions(deps: OverlayOptionDeps): Editor3DOverlayOptions {
+function createOverlayOptions(deps: OverlayOptionDeps): Editor3DOverlayOptions {
   return {
     ...createTransformOptions(deps),
     ...createElevationOptions(deps),
@@ -889,7 +889,7 @@ export function modelPendingOf(runtime: StudioAppRuntime): boolean {
  * 是水平方向的尺度，俯视时两者相差数倍，吸附半径会明显偏小或偏大。
  * 而高度**手柄的臂长**用的是右向 px/m（上游 `fS`），两者不能混用。
  */
-export function verticalScreenPixelsPerMeter(geometry: Geometry, world: Vec3): number {
+function verticalScreenPixelsPerMeter(geometry: Geometry, world: Vec3): number {
   return projectedPixelsPerMeter(geometry.project, world, { x: world.x, y: world.y + 1, z: world.z })
 }
 
@@ -956,7 +956,7 @@ function heightHandleAllowed(runtime: StudioAppRuntime, item: SceneObjectLike): 
 }
 
 /** 叠层读取状态（`fS`）：`null` 表示不显示手柄。 */
-export function readOverlayState(
+function readOverlayState(
   runtime: StudioAppRuntime,
   geometry: Geometry,
   selectedIds: string[],
@@ -1019,7 +1019,7 @@ function supportOfSurface(runtime: StudioAppRuntime, geometry: Geometry, height:
  *
  * 「只往上吸」：物件从桌面拖走时应该跟手下降，而不是被下方某张桌子吸住。
  */
-export function elevationTargetsOf(
+function elevationTargetsOf(
   runtime: StudioAppRuntime,
   geometry: Geometry,
   surfaceAt: (x: number, z: number) => { height: number } | null,
@@ -1046,7 +1046,7 @@ export function elevationTargetsOf(
 }
 
 /** 手势校验（`gw` 的中文化）：层 / 选择 / 锁定 / 模型就绪。 */
-export function validateGestureOf(runtime: StudioAppRuntime, id: string): string | null {
+function validateGestureOf(runtime: StudioAppRuntime, id: string): string | null {
   const item = findItem(runtime, id)
   if (!item) return '当前分类已变化，操作已取消'
   const selected = runtime.appCtx.selectedItem as EditorPick | null | undefined
@@ -1059,7 +1059,7 @@ export function validateGestureOf(runtime: StudioAppRuntime, id: string): string
 }
 
 /** 双击聚焦：把 orbit 目标移到物件中心，相机保持相对偏移（距离与视角不变）。 */
-export function focusSceneItem(runtime: StudioAppRuntime, geometry: Geometry, id: string): void {
+function focusSceneItem(runtime: StudioAppRuntime, geometry: Geometry, id: string): void {
   const item = findItem(runtime, id)
   const plan = planPointOf(runtime, id)
   const controls = runtime.appCtx.orbitControls as
@@ -1110,9 +1110,9 @@ export function isLightItem(item: SceneObjectLike | undefined): boolean {
  * 早期版本每 tick 都 `push` 出一个 51 元素数组 —— 看门狗按帧跑，等于每秒 60 次纯分配。
  */
 const SIGNATURE_SCALARS = 3
-export const SIGNATURE_LENGTH = SIGNATURE_SCALARS + 3 * 16
+const SIGNATURE_LENGTH = SIGNATURE_SCALARS + 3 * 16
 
-export function writeCameraSignature(runtime: StudioAppRuntime, out: number[]): number[] {
+function writeCameraSignature(runtime: StudioAppRuntime, out: number[]): number[] {
   const camera = runtime.appCtx.threeCamera as {
     matrixWorld?: { elements?: ArrayLike<number> }
     matrixWorldInverse?: { elements?: ArrayLike<number> }
@@ -1136,7 +1136,7 @@ export function writeCameraSignature(runtime: StudioAppRuntime, out: number[]): 
   return out
 }
 
-export function signatureChanged(previous: number[], next: number[]): boolean {
+function signatureChanged(previous: number[], next: number[]): boolean {
   if (previous.length !== next.length) return true
   for (let index = 0; index < next.length; index += 1) {
     // 相机矩阵有浮点抖动，1e-6 以内视为没动（否则松手后每帧都重排一次叠层）。
@@ -1195,7 +1195,7 @@ function bindWatchdogListeners(
   }
 }
 
-export interface OverlayWatchdog {
+interface OverlayWatchdog {
   start: () => void
   /** 叠层刚被刷新过（由 `update()` 调用）。 */
   touch: () => void
@@ -1210,7 +1210,7 @@ export interface OverlayWatchdog {
  * 场景重建）都会有主相机出图，`installOverlayRefreshHook` 会先一步调用 `update()` 并
  * `touch()` 这里，所以降频不会让叠层变迟钝。
  */
-export function createOverlayWatchdog(
+function createOverlayWatchdog(
   runtime: StudioAppRuntime,
   doc: Document | undefined,
   canvas: HTMLCanvasElement,
@@ -1287,7 +1287,7 @@ const LABEL_OFFSET_X = 12
 const LABEL_OFFSET_Y = 5
 
 /** 叠层读取的状态（`fS` 的返回值）。 */
-export interface EditorOverlayRead {
+interface EditorOverlayRead {
   item: unknown
   /** 物件（顶面）中心的世界坐标。 */
   point: Vec3
@@ -1313,7 +1313,7 @@ export interface EditorOverlayRead {
  *
  * 直接继承而不是重抄一遍：两边字段名完全一致，抄两份只会在改签名时漏掉一处。
  */
-export interface Editor3DOverlayOptions extends DragControllerOptions {
+interface Editor3DOverlayOptions extends DragControllerOptions {
   /** 叠层的宿主（通常是 `#preview-3d`）。 */
   host: HTMLElement
   /** 事件源（three 的 canvas）。 */
@@ -1345,7 +1345,7 @@ export interface Editor3DOverlayOptions extends DragControllerOptions {
   onError?: (message: string) => void
 }
 
-export interface Editor3DOverlay {
+interface Editor3DOverlay {
   update: () => void
   /** 结束进行中的拖动（工作区切换 / 场景重建 / 窗口失焦）；无手势时是空操作。 */
   cancel: () => void
@@ -1712,7 +1712,7 @@ function createHandlers(
   return { pointerDown, pointerUp, dblClick, keyDown, handlePointerDown }
 }
 
-export function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3DOverlay {
+function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3DOverlay {
   const dom = createOverlayDom(options.host.ownerDocument, options.host)
   const drag = createDragController(options)
   let disposed = false
@@ -1877,7 +1877,7 @@ function releasePointer(canvas: HTMLElement, pointerId: number): void {
  * 本文件只剩「事务 + 绑定生命周期」：不含算法，也不含回调拼装。
  */
 
-export interface Editor3DBinding {
+interface Editor3DBinding {
   update: () => void
   cancel: () => void
   /** 是否有 3D 拖动手势进行中（平面标尺据此整层收起）。 */
@@ -2074,7 +2074,7 @@ function createToolbarBinding(runtime: StudioAppRuntime, core: BindingCore) {
   )
 }
 
-export function bindEditor3D(runtime: StudioAppRuntime): Editor3DBinding {
+function bindEditor3D(runtime: StudioAppRuntime): Editor3DBinding {
   const host = globalThis.document.getElementById('preview-3d')
   const canvas = runtime.appCtx.threeRenderer?.domElement as HTMLCanvasElement | undefined
   if (!host || !canvas) return emptyBinding()

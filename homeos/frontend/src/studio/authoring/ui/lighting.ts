@@ -56,15 +56,15 @@ export function classifyLightingScope(appCtx: StudioAppContext, lightSelectionLi
  */
 
 /** 光影模式。与后端 `lightingMode` 白名单同口径。 */
-export type StageLightingMode = 'standard' | 'region'
+type StageLightingMode = 'standard' | 'region'
 
 /** `lightingModeVersion`：上游每次切换 +1，用于让旧组件知道要迁移。 */
-export const LIGHTING_MODE_VERSION = 2
+const LIGHTING_MODE_VERSION = 2
 
 /** 覆盖表里一条分区描述（只读用到的字段）。 */
 type OverrideEntry = { adjusted?: boolean } | undefined
 
-export type FixtureLightingHost = {
+type FixtureLightingHost = {
   /** 当前光影模式。 */
   lightingMode: StageLightingMode
   /**
@@ -93,7 +93,7 @@ const EDIT_ID = 'edit-drawing-fixture-range'
 const BOUND_FLAG = 'lightingRowBound'
 
 /** 一次同步的**纯判定结果**（可脱离 DOM 断言）。 */
-export type FixtureLightingView = {
+type FixtureLightingView = {
   /** 光影模式行是否显示（常显）。 */
   showModeRow: boolean
   /** 逐灯柔光入口是否显示。 */
@@ -108,7 +108,7 @@ export type FixtureLightingView = {
  * 与 DOM 分离的原因：宿主里没有 `document`（单测 / SSR 预处理）时也要能验证
  * 「标准光影下逐灯入口必须消失」这条规则 —— 它错的表现是「按钮还在、点了没反应」。
  */
-export function fixtureLightingView(host: FixtureLightingHost): FixtureLightingView {
+function fixtureLightingView(host: FixtureLightingHost): FixtureLightingView {
   const showModeRow = host.hideModeRow !== true,
     showFixtureRow = showModeRow && host.lightingMode === 'region' && host.isLamp && Boolean(host.fixture?.id)
   return {
@@ -123,7 +123,7 @@ export function fixtureLightingView(host: FixtureLightingHost): FixtureLightingV
  *
  * 返回 `true` 表示「当前有逐灯柔光入口」——宿主据此决定是否保留属性栏那一行空间。
  */
-export function syncFixtureLightingRow(host: FixtureLightingHost): boolean {
+function syncFixtureLightingRow(host: FixtureLightingHost): boolean {
   const view = fixtureLightingView(host)
   if (typeof document === 'undefined') return view.showFixtureRow
   const modeRow = document.getElementById(ROW_ID)
@@ -154,7 +154,7 @@ export function syncFixtureLightingRow(host: FixtureLightingHost): boolean {
  * 用户看到的是「按下去没反应，然后按钮和画面一起跳」。先在当前任务里把选中态画上，
  * 再把重活推到下一帧之后，按下即有反馈。
  */
-export function paintLightingModeButtons(mode: StageLightingMode): void {
+function paintLightingModeButtons(mode: StageLightingMode): void {
   const row = document.getElementById(ROW_ID)
   if (!row) return
   for (const button of row.querySelectorAll<HTMLButtonElement>('[data-drawing-lighting]')) {
@@ -210,7 +210,7 @@ function bindOnce(host: FixtureLightingHost): void {
  * 两个嵌入标志是可选字段：`applyLoadedDraft` 与 `installLightingRow` 传进来的对象
  * （deps / runtime）字段名不同，任一为真都算「不该出现这行」。
  */
-export type LightingModeHost = {
+type LightingModeHost = {
   appCtx: {
     studioState?: { settings?: { lightingMode?: unknown } } | null
     previewLightingMode?: unknown
@@ -222,7 +222,7 @@ export type LightingModeHost = {
 }
 
 /** 从草稿里读当前模式（缺省标准光影）。 */
-export function readDraftLightingMode(host: LightingModeHost): StageLightingMode {
+function readDraftLightingMode(host: LightingModeHost): StageLightingMode {
   const settings = host.appCtx?.studioState?.settings as { lightingMode?: unknown } | undefined
   return settings?.lightingMode === 'region' ? 'region' : 'standard'
 }
@@ -258,7 +258,7 @@ function rowShouldHide(host: LightingModeHost): boolean {
  * 失败要**回滚整条管线**（上游 catch 分支同样 `wh(previous) + ln() + ur(snapshot)`）：
  * 两条管线互斥，只改草稿字段会让按钮显示新模式、画面停在旧模式（或半新半旧＝双倍亮度）。
  */
-export function applyPreviewLightingMode(runtime: StudioAppRuntime, mode: StageLightingMode): void {
+function applyPreviewLightingMode(runtime: StudioAppRuntime, mode: StageLightingMode): void {
   const settings = runtime.appCtx.studioState?.settings as
     | { lightingMode?: StageLightingMode; lightingModeVersion?: number }
     | undefined

@@ -43,14 +43,14 @@ const ROLE_KEYWORDS: ReadonlyArray<readonly [RegExp, string]> = [
 ]
 
 /** 从材质名推断部位；推不出时返回空串（调用方按主体处理）。 */
-export function naturalWoodRoleForMaterial(materialName: unknown): string {
+function naturalWoodRoleForMaterial(materialName: unknown): string {
   const text = String(materialName || '')
   for (const [pattern, role] of ROLE_KEYWORDS) if (pattern.test(text)) return role
   return ''
 }
 
 /** 按模型类型取饰面：柜类查柜表，其余查家具表。 */
-export function naturalWoodSurfaceFor(itemType: string, materialName: unknown): NaturalWoodSurface | null {
+function naturalWoodSurfaceFor(itemType: string, materialName: unknown): NaturalWoodSurface | null {
   const role = naturalWoodRoleForMaterial(materialName)
   if (NATURAL_CABINET_TYPES.has(itemType)) return naturalCabinetSurface(role || 'body')
   if (naturalWoodModelCoverage(itemType)) return naturalHomeSurface(role || 'wood')
@@ -134,7 +134,7 @@ export function applyNaturalWoodCurtainCloth(
   return true
 }
 
-export interface NaturalWoodThemeContext {
+interface NaturalWoodThemeContext {
   itemType: string
   materialName: unknown
   /** 已经算好的材质（会被就地改色 / 换粗糙度）。 */
@@ -171,7 +171,7 @@ function applySurfaceNumbers(material: any, surface: NaturalWoodSurface): void {
  *
  * @returns 是否真的改过（供诊断 / 测试断言）
  */
-export function applyNaturalWoodTheme({
+function applyNaturalWoodTheme({
   itemType,
   materialName,
   material,

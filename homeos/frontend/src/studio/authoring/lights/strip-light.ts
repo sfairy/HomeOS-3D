@@ -67,7 +67,7 @@ type StripObject = {
 }
 
 /** 把对象摆到灯带发光面的位姿上（局部 X = 长度，局部 −Z = 出光方向）。 */
-export function applyStripPose(object: StripObject, item: StripLightLike) {
+function applyStripPose(object: StripObject, item: StripLightLike) {
   const pose = stripLightPose(item),
     lengthAxis = new THREE.Vector3(...pose.lengthAxis).normalize(),
     backAxis = new THREE.Vector3(...pose.emitDirection).normalize().negate(),
@@ -123,7 +123,7 @@ export function applyLightOnState(
   syncStripFixture(light)
 }
 
-export interface StripLightBuildContext {
+interface StripLightBuildContext {
   colorHex: number
   isOn: boolean
   isEmbedStage: boolean
@@ -241,7 +241,7 @@ function createStripArrow(colorHex: number, emitLength: number, emitWidth: numbe
  */
 
 const STRIP_MOUNTS = ['ceiling-down', 'cove-up', 'wall-wash', 'under-cabinet', 'vertical', 'custom'] as const
-export type StripMount = (typeof STRIP_MOUNTS)[number]
+type StripMount = (typeof STRIP_MOUNTS)[number]
 export const DEFAULT_STRIP_MOUNT: StripMount = 'ceiling-down'
 
 const stripMountSet = new Set<string>(STRIP_MOUNTS)
@@ -258,10 +258,10 @@ const STRIP_SIZE_MAX = 8
 /** 发光面离安装面的距离：贴得太近会和天花 / 槽底共面闪烁。 */
 const STRIP_SURFACE_GAP = 0.01
 
-export type Vec3 = [number, number, number]
+type Vec3 = [number, number, number]
 
 /** 灯带口径只读到的物件字段。 */
-export type StripLightLike = {
+type StripLightLike = {
   type?: string
   width?: unknown
   depth?: unknown
@@ -275,7 +275,7 @@ export type StripLightLike = {
 }
 
 /** 物件宽 = 灯带长度，物件深 = 发光宽度；发光面再各乘 0.94。 */
-export function stripLightSize(item: StripLightLike) {
+function stripLightSize(item: StripLightLike) {
   const length = clamp2(finite2(item.width, 2), STRIP_SIZE_MIN, STRIP_SIZE_MAX),
     width = clamp2(finite2(item.depth, 0.28), STRIP_SIZE_MIN, STRIP_SIZE_MAX)
   return {
@@ -300,7 +300,7 @@ const legacyAxisOf = (item: StripLightLike) => (item.stripAxis === 'vertical' ? 
  * 吸顶 / 洗墙 / 灯槽 / 反向洗墙，反向洗墙把 180° 并进平面旋转；立装的翻滚是绕竖轴转，
  * 同样并进平面旋转。其余组合（带倾斜、斜角翻滚）一律落到「自定义」，保持原样。
  */
-export function migrateLegacyStripPose(item: StripLightLike) {
+function migrateLegacyStripPose(item: StripLightLike) {
   const rotation = normalizeFullRotation(item.rotation),
     tilt = normalizeFullRotation(item.verticalRotation),
     roll = normalizeFullRotation(item.stripRollRotation),
@@ -340,7 +340,7 @@ function stripLegacyFields(mount: StripMount) {
  * 读档时的灯带位姿字段：没有 `stripMount` 的旧档按位姿迁移；
  * 有的话非自定义安装把旧字段收拢成该安装方式的值（防止手改存档后两套口径打架）。
  */
-export function normalizeStripPoseRecord(item: StripLightLike) {
+function normalizeStripPoseRecord(item: StripLightLike) {
   const mount = normalizeStripMount(item.stripMount)
   if (!mount) return migrateLegacyStripPose(item)
   const rotation = normalizeFullRotation(item.rotation)
@@ -474,7 +474,7 @@ function customAxes(item: StripLightLike): { lengthAxis: Vec3; emitDirection: Ve
  * - `emitDirection`：出光方向（RectAreaLight 只向局部 −Z 一侧发光）；
  * - `center`：发光面中心。立装与自定义立装以顶端为锚点，向下延伸一个长度。
  */
-export function stripLightPose(item: StripLightLike) {
+function stripLightPose(item: StripLightLike) {
   const mount = resolveStripMount(item),
     { length } = stripLightSize(item),
     axes =
@@ -520,7 +520,7 @@ function stripBrightnessRatio(item: StripLightLike, isEmbedStage = false) {
 }
 
 /** 当前亮度下的面光强度（`RectAreaLight.intensity`）。 */
-export function stripLightIntensity(item: StripLightLike, isEmbedStage = false) {
+function stripLightIntensity(item: StripLightLike, isEmbedStage = false) {
   return (
     stripLuminance(item) * lightBrightnessResponse('striplight', stripBrightnessRatio(item, isEmbedStage), isEmbedStage)
   )
@@ -534,7 +534,7 @@ const STRIP_INFLUENCE_MAX = 12
  * 影响半径（米）：全亮时照度降到 `STRIP_INFLUENCE_FLOOR` 的距离，加上半个长度。
  * 墙体可见性图按这个半径（再被本层墙体范围截断）取瓦片大小。
  */
-export function stripInfluenceRadius(item: StripLightLike) {
+function stripInfluenceRadius(item: StripLightLike) {
   const { emitLength, emitWidth, length } = stripLightSize(item),
     equivalentCandela = stripLuminance(item) * emitLength * emitWidth
   return clamp2(Math.sqrt(equivalentCandela / STRIP_INFLUENCE_FLOOR) + length / 2, 2, STRIP_INFLUENCE_MAX)
@@ -551,7 +551,7 @@ export function defaultStripElevation(wallHeight: unknown) {
  * 吸顶贴着天花往下 2 cm；灯槽留 15 cm 槽深；洗墙在天花下 10 cm；
  * 柜底灯在吊柜底（约 1.45 m）；竖装以顶端为锚点，同样贴近天花。
  */
-export function suggestedStripElevation(mount: StripMount, wallHeight: unknown) {
+function suggestedStripElevation(mount: StripMount, wallHeight: unknown) {
   const ceiling = clamp2(finite2(wallHeight, 2.4), 1.8, 6)
   return mount === 'ceiling-down'
     ? defaultStripElevation(wallHeight)
@@ -567,9 +567,9 @@ export function suggestedStripElevation(mount: StripMount, wallHeight: unknown) 
 }
 
 /** 每行开头存射线起点的像素数：`(o0.xz, o1.xz)`、`(o2.xz, 起点数, 影响半径)`。 */
-export const STRIP_VISIBILITY_HEADER = 2
+const STRIP_VISIBILITY_HEADER = 2
 /** 方位角分格数；行宽 = 表头 + 分格 = 2048，WebGL2 保证的最小纹理边长。 */
-export const STRIP_VISIBILITY_ANGLES = 2046
+const STRIP_VISIBILITY_ANGLES = 2046
 const STRIP_VISIBILITY_WIDTH = STRIP_VISIBILITY_HEADER + STRIP_VISIBILITY_ANGLES
 /** 这个方向上没有墙。 */
 const STRIP_NO_HIT = 1e4
@@ -597,7 +597,7 @@ const MIN_WALL_HIT = 0.05
 
 type Elements = ArrayLike<number>
 
-export interface StripVisibilityLight {
+interface StripVisibilityLight {
   uuid?: string
   width?: number
   matrixWorld?: { elements: Elements }
@@ -610,7 +610,7 @@ interface StripVisibilityMesh {
 }
 
 /** 灯带在图集里的行号。 */
-export interface StripVisibilityTile {
+interface StripVisibilityTile {
   tile: number
 }
 
@@ -701,7 +701,7 @@ function meshesSignature(meshes: OccluderMesh[]) {
  * 灯带的射线起点（世界 xz）：中心 + 两端（各往里收一点）；竖装灯带两端在同一竖线上，只留中心。
  * 起点沿出光方向的水平分量前移一点，避免贴墙安装时起点落进墙体。
  */
-export function stripRayOrigins(elements: Elements, width: number) {
+function stripRayOrigins(elements: Elements, width: number) {
   const axisX = elements[0],
     axisY = elements[1],
     axisZ = elements[2],

@@ -16,7 +16,7 @@ export interface DeviceHealthDomainCount {
   count: number
 }
 
-export interface DeviceHealthSummary {
+interface DeviceHealthSummary {
   offline: { count: number; samples: DeviceHealthSample[]; byDomain?: DeviceHealthDomainCount[] }
   firmwareUpdates: { count: number; samples: DeviceHealthSample[] }
   /** 参与统计的实体总数：面板用它做离线率的分母。 */
@@ -49,9 +49,9 @@ export function installFirmwareUpdate(entityId: string, config?: AxiosRequestCon
  * 失败一律由 4xx 表达：调用方用 `getApiErrorMessage` 取后端文案，不再解析 `success` 字段。
  */
 
-export type DeviceProfileDomain = 'media_player' | 'climate' | 'water_heater'
+type DeviceProfileDomain = 'media_player' | 'climate' | 'water_heater'
 
-export interface DeviceProfile {
+interface DeviceProfile {
   entityId: string
   domain: string
   kind: string
@@ -74,7 +74,7 @@ export interface DeviceProfile {
   lastClassifiedAt: string | null
 }
 
-export interface DeviceProfileDefault {
+interface DeviceProfileDefault {
   id: string
   areaId: string
   kind: string
@@ -86,7 +86,7 @@ export interface DeviceProfileDefault {
   name: string
 }
 
-export interface DeviceProfileAudit {
+interface DeviceProfileAudit {
   id: string
   entityId: string
   action: string
@@ -97,7 +97,7 @@ export interface DeviceProfileAudit {
   createdAt: string | null
 }
 
-export interface ListDeviceProfilesParams {
+interface ListDeviceProfilesParams {
   areaId?: string
   domain?: DeviceProfileDomain
   pending?: boolean
@@ -198,7 +198,7 @@ export function openTvApp(entityId: string, app: string, config?: AxiosRequestCo
 
 /** 设备倒计时 API（服务端是唯一真源）。 */
 
-export interface DeviceTimerItem {
+interface DeviceTimerItem {
   id: string
   entityId: string
   domain: string
@@ -207,7 +207,7 @@ export interface DeviceTimerItem {
   remainingSeconds: number
 }
 
-export interface DeviceTimerCreateResult {
+interface DeviceTimerCreateResult {
   id: string
   entityId: string
   service: string

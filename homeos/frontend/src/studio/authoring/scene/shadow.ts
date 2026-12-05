@@ -33,7 +33,7 @@ interface ShadowCopyRenderer {
   ): void
 }
 
-export interface ShadowTextureCopy {
+interface ShadowTextureCopy {
   /** 把 `source` 的 `sourceBox` 区域拷到 `target` 的 `targetOrigin`（`z` 为数组层）。 */
   copy(
     source: ShadowCopyTexture,
@@ -52,7 +52,7 @@ function createFallbackCopy(renderer: ShadowCopyRenderer): ShadowTextureCopy {
   }
 }
 
-export function createShadowTextureCopy(renderer: ShadowCopyRenderer): ShadowTextureCopy {
+function createShadowTextureCopy(renderer: ShadowCopyRenderer): ShadowTextureCopy {
   const gl = renderer.getContext?.() as WebGL2RenderingContext | undefined
   // WebGL1（或上下文已销毁）没有 blit，直接给 three 的逐纹理路径。
   if (!gl || typeof gl.blitFramebuffer !== 'function') return createFallbackCopy(renderer)
@@ -274,7 +274,7 @@ interface ShadowArrayRenderTarget extends ShadowRenderTarget {
 }
 
 /** `THREE.DirectionalLight` 的最小契约（含 `shadow` 子系统）。 */
-export interface FloorDirectionalLight extends Omit<FloorLightNode, 'target'> {
+interface FloorDirectionalLight extends Omit<FloorLightNode, 'target'> {
   position: { set(x: number, y: number, z: number): void; clone(): unknown; applyMatrix4(matrix: unknown): unknown }
   target: {
     position: { set(x: number, y: number, z: number): void; clone(): unknown; applyMatrix4(matrix: unknown): unknown }
@@ -332,7 +332,7 @@ interface FloorDirectionalShadowOptions {
   copyTexture?(source: unknown, target: unknown, sourceBox: unknown, targetOrigin: unknown): void
 }
 
-export interface FloorDirectionalShadow {
+interface FloorDirectionalShadow {
   entries: Map<string, FloorShadowSource>
   stats: {
     captures: number
@@ -377,7 +377,7 @@ const CROP_ALIGN = 32
  * - 某层没有任何投影物体 → 给 1×1 的最小矩形（保证着色器采样不越界）；
  * - 顶点坐标出现 `NaN` / `Infinity`（模型矩阵坏了）→ 给整张图的矩形（宁可糊，不可黑屏）。
  */
-export function planFloorShadowCrops(
+function planFloorShadowCrops(
   sources: ReadonlyArray<FloorShadowSource>,
   fallbackProjection: FloorMatrix4,
   mapSize: ShadowVec2,
@@ -444,7 +444,7 @@ export function planFloorShadowCrops(
   return { width, height, crops }
 }
 
-export function createFloorDirectionalShadow({
+function createFloorDirectionalShadow({
   THREE,
   renderer,
   scene,
@@ -925,7 +925,7 @@ export function createFloorDirectionalShadow({
  * 用 variance shadow map：单层 RG16F 存「深度均值 + 方差」，靠一次 `texture()` 就能软阴影，
  * 省掉 PCF 的多次采样（层数一多，PCF 的采样成本会翻倍）。
  */
-export function floorDirectionalShader(): string {
+function floorDirectionalShader(): string {
   return `
 #ifdef HB_FLOOR_LIGHTS
 uniform highp sampler2DArray userFloorDirectionalMap;
@@ -957,7 +957,7 @@ float userFloorDirectionalShadow() {
 }
 
 /** `THREE.Matrix4` 的最小契约。 */
-export interface FloorMatrix4 {
+interface FloorMatrix4 {
   elements: ArrayLike<number> & { [index: number]: number }
   copy(matrix: FloorMatrix4): FloorMatrix4
   clone(): FloorMatrix4
@@ -971,12 +971,12 @@ export interface FloorMatrix4 {
   equals(matrix: FloorMatrix4): boolean
 }
 
-export interface FloorVector4 {
+interface FloorVector4 {
   toArray(array: Float32Array, offset?: number): number[]
 }
 
 /** 场景里会被本模块读写的节点（灯光 / 网格 / 楼层锚点）。 */
-export interface FloorLightNode {
+interface FloorLightNode {
   userData?: Record<string, unknown>
   parent?: FloorLightNode | null
   children?: FloorLightNode[]
@@ -1009,14 +1009,14 @@ interface FloorChildEvent {
 }
 
 /** `THREE.PerspectiveCamera` 的最小契约。 */
-export interface FloorCamera {
+interface FloorCamera {
   matrixWorldInverse: FloorMatrix4
   matrixWorld: FloorMatrix4
   layers: { mask: number }
 }
 
 /** 射灯阴影条目（由 `studio-floor-directional-shadow` / `studio-shadow-atlas` 产出）。 */
-export interface FloorShadowEntry {
+interface FloorShadowEntry {
   matrix: FloorMatrix4
   rect: FloorVector4
   lightWorld?: FloorMatrix4 | null
@@ -1026,7 +1026,7 @@ export interface FloorShadowEntry {
 }
 
 /** 方向光条目（同上）。 */
-export interface FloorSunEntry {
+interface FloorSunEntry {
   light: FloorLightNode
   layer: number
   anchor: FloorLightNode
@@ -1066,7 +1066,7 @@ interface FloorBuffer {
   lights: FloorLightNode[]
 }
 
-export interface FloorLightBuffer {
+interface FloorLightBuffer {
   readonly capacity: number
   /** 硬件支持且每层灯数都没超容量。 */
   readonly available: boolean
@@ -1105,7 +1105,7 @@ const RESERVED_FLOATS = 40
  * （室外环境）、`regionFloorId`（区域划分）。灯常常挂在「楼层 → 区域 → 灯具」三层里，
  * 所以必须一路往上找，而不是只看自己。
  */
-export function objectFloorId(object: FloorLightNode | null | undefined): string {
+function objectFloorId(object: FloorLightNode | null | undefined): string {
   for (let node = object; node; node = node.parent) {
     const userData = node.userData || {},
       floorId = userData.lightFloorId || userData.floorId || userData.environmentFloorId || userData.regionFloorId
@@ -1119,7 +1119,7 @@ export function objectFloorId(object: FloorLightNode | null | undefined): string
  * `prepare` 在楼层缓冲重扫场景时拿到全部网格；`lookup` 返回这盏面光在遮挡距离图集里的行，
  * 写进面光槽位里空着的分量（27 / 31 / 35 / 39）。
  */
-export interface FloorAreaVisibility {
+interface FloorAreaVisibility {
   prepare(meshes: ReadonlyArray<{ object: FloorLightNode; floor: string }>): void
   lookup(light: FloorLightNode, floorId: string): { tile: number } | null
   dispose(): void
@@ -1154,7 +1154,7 @@ function writeAreaVisibility(
   data[base + 39] = 0
 }
 
-export function createFloorLightBuffer({
+function createFloorLightBuffer({
   THREE,
   gl,
   areaVisibility,
@@ -1608,7 +1608,7 @@ export function createFloorLightBuffer({
  * `capacity` 必须与 `createFloorLightBuffer` 里的容量一致：`std140` 的数组长度是编译期常量，
  * 数组开小了，灯多的楼层会在着色器里读到相邻块的数据（表现为颜色乱跳）。
  */
-export function floorLightShaderPars(capacity: number): string {
+function floorLightShaderPars(capacity: number): string {
   return `
 #ifdef HB_FLOOR_LIGHTS
 layout(std140) uniform UserFloorLights { vec4 userFloorHeader; vec4 userFloorData[${capacity * 10}]; vec4 userFloorSun[9]; };
@@ -1669,7 +1669,7 @@ float userFloorAreaVisibility(int index,vec3 worldPosition,vec3 worldNormal) {
  * 射灯用 `header.x` 做上界、面光区间从 `header.x` 到 `header.x + header.y`
  * ——这就是上面「射灯必须排在前面」的着色器侧契约。
  */
-export function floorLightShaderLoop(): string {
+function floorLightShaderLoop(): string {
   return `
 #if defined(HB_FLOOR_LIGHTS) && defined(RE_Direct)
   for(int floorLightIndex=0;floorLightIndex<int(userFloorHeader.x);floorLightIndex++) {
@@ -1723,7 +1723,7 @@ type ThreeShaderChunkOwner = { ShaderChunk: Record<string, string> }
  * 分层路径下 `NUM_SPOT_LIGHTS` 往往是 0（灯都被楼层缓冲接管、`layers.mask` 已清零），
  * 只用 `NUM_SPOT_LIGHTS > 0` 会把这几个函数整段裁掉，分层灯光循环就编不过。
  */
-export function buildAtlasFragmentChunk() {
+function buildAtlasFragmentChunk() {
   return `
 #if NUM_SPOT_LIGHTS > 0 || defined(HB_FLOOR_LIGHTS)
   uniform sampler2D userSpotShadowAtlas;
@@ -1798,7 +1798,7 @@ export function buildAtlasFragmentChunk() {
 #endif
 `
 }
-export function buildAtlasVertexParsChunk() {
+function buildAtlasVertexParsChunk() {
   return `
 #if NUM_SPOT_LIGHTS > 0 || defined(HB_FLOOR_LIGHTS)
   #if NUM_SPOT_LIGHTS > USER_SPOT_SHADOW_VERTEX_LIMIT || defined(HB_FLOOR_LIGHTS)
@@ -1812,7 +1812,7 @@ export function buildAtlasVertexParsChunk() {
 #endif
 `
 }
-export function buildAtlasVertexChunk() {
+function buildAtlasVertexChunk() {
   return `
 #if NUM_SPOT_LIGHTS > 0 || defined(HB_FLOOR_LIGHTS)
   #if NUM_SPOT_LIGHTS > USER_SPOT_SHADOW_VERTEX_LIMIT || defined(HB_FLOOR_LIGHTS)
@@ -1847,7 +1847,7 @@ export function buildAtlasVertexChunk() {
  *
  * LTC 查找表改名成 `userLtc1` / `userLtc2`（见 `renameLtcSamplers`）。
  */
-export function patchLightsParsBegin(THREE: ThreeShaderChunkOwner) {
+function patchLightsParsBegin(THREE: ThreeShaderChunkOwner) {
   return renameLtcSamplers(THREE.ShaderChunk.lights_pars_begin)
     .replace('#if NUM_SPOT_LIGHTS > 0', '#if NUM_SPOT_LIGHTS > 0 || defined(HB_FLOOR_LIGHTS)')
     .replace('#if NUM_RECT_AREA_LIGHTS > 0', '#if NUM_RECT_AREA_LIGHTS > 0 || defined(HB_FLOOR_AREA_LIGHTS)')
@@ -1874,7 +1874,7 @@ export function patchLightsParsBegin(THREE: ThreeShaderChunkOwner) {
 function renameLtcSamplers(chunk: string) {
   return chunk.replaceAll('ltc_1', 'userLtc1').replaceAll('ltc_2', 'userLtc2')
 }
-export function patchLightsPhysicalPars(THREE: ThreeShaderChunkOwner) {
+function patchLightsPhysicalPars(THREE: ThreeShaderChunkOwner) {
   return renameLtcSamplers(THREE.ShaderChunk.lights_physical_pars_fragment).replaceAll(
     '#if NUM_RECT_AREA_LIGHTS > 0',
     '#if NUM_RECT_AREA_LIGHTS > 0 || defined(HB_FLOOR_AREA_LIGHTS)',
@@ -1930,10 +1930,7 @@ function guardZeroContributionSpotLights(lightsShader: string) {
  *
  * @param onIncompatible 补丁被跳过时的回调（消息给日志/诊断用，不抛）。
  */
-export function patchLightsFragmentBegin(
-  THREE: ThreeShaderChunkOwner,
-  onIncompatible: (message: string) => void = () => {},
-) {
+function patchLightsFragmentBegin(THREE: ThreeShaderChunkOwner, onIncompatible: (message: string) => void = () => {}) {
   const spotShadowLoopSnippet =
       '\n\t\t#if defined( USE_SHADOWMAP ) && ( UNROLLED_LOOP_INDEX < NUM_SPOT_LIGHT_SHADOWS )',
     atlasShadowPatch = `
@@ -2009,17 +2006,17 @@ interface PackingTile {
   size: number
 }
 
-export interface PlacedAtlasTile extends PackingTile {
+interface PlacedAtlasTile extends PackingTile {
   x: number
   y: number
 }
 
-export function toPositiveInt(input: unknown, fallback = 0) {
+function toPositiveInt(input: unknown, fallback = 0) {
   const parsed = Math.floor(Number(input))
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback
 }
 
-export function nextPowerOfTwo(requestedValue: unknown) {
+function nextPowerOfTwo(requestedValue: unknown) {
   let result = 1
   const powerOfTwo = Math.max(1, Math.ceil(Number(requestedValue) || 1))
   for (; result < powerOfTwo; ) result *= 2
@@ -2050,7 +2047,7 @@ function packTilesIntoAtlas(tiles: PackingTile[], atlasSize: number, gutter: num
   return placed
 }
 
-export function packSpotShadowAtlasTiles(
+function packSpotShadowAtlasTiles(
   tileSizes: unknown[] = [],
   maxAtlasSize = 4096,
   tileGutter = DEFAULT_TILE_GUTTER,
@@ -3316,7 +3313,7 @@ interface ShadowParameterSink {
   toArray(array: number[] | Float32Array, offset?: number): number[] | Float32Array
 }
 
-export interface ShadowParameterBuffer {
+interface ShadowParameterBuffer {
   /** 能容纳多少盏灯；0 表示该设备不支持 UBO 路径。 */
   readonly capacity: number
   /** 写入并上传；参数越界、上下文丢失时返回 false（不抛）。 */
@@ -3330,7 +3327,7 @@ export interface ShadowParameterBuffer {
   release(): void
 }
 
-export function createShadowParameterBuffer(gl: ShadowParameterGL | null | undefined): ShadowParameterBuffer {
+function createShadowParameterBuffer(gl: ShadowParameterGL | null | undefined): ShadowParameterBuffer {
   // 只有同时具备 `bindBufferBase`（WebGL2）与 `bufferSubData` 才走 UBO；
   // WebGL1 的 `getParameter` 也没有 `MAX_UNIFORM_BLOCK_SIZE`，容量必然是 0。
   const bindBufferBase = gl?.bindBufferBase

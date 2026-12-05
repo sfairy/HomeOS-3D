@@ -10,7 +10,7 @@
 import { removeLocalStorage } from '@/kernel/core/local-storage'
 
 /** 当前唯一主题名（供设置页展示 / 埋点使用）。 */
-export type HomeOsResolvedTheme = 'slate-navy'
+type HomeOsResolvedTheme = 'slate-navy'
 
 const STORAGE_KEY = 'homeos_ui_theme'
 

@@ -19,13 +19,13 @@ import { REGION_LIGHT_HIGHLIGHTS, REGION_LIGHT_PROGRAM, regionLightingProfile } 
  * `mainAzimuth / mainElevation` 用 `setSunDirection` 覆盖它。取的是出厂预设
  * （方位 139°、高度 55°）的单位向量，和 `positionLightFromAngles` 同一份公式。
  */
-export const PLAN2_SUN_DIRECTION_DEFAULT = Object.freeze({
+const PLAN2_SUN_DIRECTION_DEFAULT = Object.freeze({
   x: -0.4338823,
   y: 0.819152,
   z: 0.3760907,
 })
 
-export const PLAN2_SUN_SHADOW_SNIPPET =
+const PLAN2_SUN_SHADOW_SNIPPET =
   "\n          #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\n            if (receiveShadow && plan2SunShadowStrength > 0.0 && directionalLightShadows[0].shadowIntensity > 0.0) {\n              // The studio's single shadow-casting directional light is the\n              // first shadow slot. Reuse its resident VSM map; no new capture.\n              DirectionalLightShadow plan2SunShadowData = directionalLightShadows[0];\n              plan2SunShadow = getShadow(directionalShadowMap[0], plan2SunShadowData.shadowMapSize,\n                min(1.0, plan2SunShadowData.shadowIntensity * plan2SunShadowStrength / max(plan2SunShadowScale, 0.02)),\n                plan2SunShadowData.shadowBias, plan2SunShadowData.shadowRadius, vDirectionalShadowCoord[0]);\n            }\n          #endif"
 
 /**
@@ -40,7 +40,7 @@ export const PLAN2_SUN_SHADOW_SNIPPET =
  * 一起乘会让同一面墙被拉两次（实测朝向比会到 2.3:1）。所以调用方只在明细材质上传
  * `isDetailedSurface = true`。
  */
-export function plan2WallOrientationSnippet(isDetailedSurface: boolean, isWallSurface: boolean) {
+function plan2WallOrientationSnippet(isDetailedSurface: boolean, isWallSurface: boolean) {
   if (!isDetailedSurface || !isWallSurface) return ''
   // 复用调用方刚算好的 `plan2LayoutNormal`（布局空间法线），不再重复 normalize。
   return '\n          float plan2WallSun = max(dot(plan2LayoutNormal, plan2SunDirection), 0.0);\n          plan2ReceivingColor *= mix(0.80, 1.16, plan2WallSun);'
@@ -75,7 +75,7 @@ export const PLAN2_GEOMETRY_SCOPE_DECLARATIONS =
  */
 
 /** 单个区域的覆盖参数； */
-export type RegionLightOverride = {
+type RegionLightOverride = {
   /** 形状标识：circle / square / ellipse / strip，白名单在下面用 includes 校验。 */
   shape?: string
   width?: number
@@ -90,20 +90,19 @@ export type RegionLightOverride = {
   heightMax?: number
   moveCenterEnabled?: boolean
 }
-export const REGION_KINDS = ['floor', 'wall', 'furniture'],
+const REGION_KINDS = ['floor', 'wall', 'furniture'],
   coercedFiniteNumberOr = (numericInput: any, fallbackNumber = 0) =>
     Number.isFinite(Number(numericInput)) ? Number(numericInput) : fallbackNumber,
   clamp = (clampedInput: any, lowerBound: any, upperBound: any) =>
     Math.min(upperBound, Math.max(lowerBound, clampedInput)),
   alignTo16 = (sizeValue: any) => Math.max(16, Math.ceil(sizeValue / 16) * 16)
 
-export const PLAIN_BASE_LEVEL = '0.72'
-export const PLAIN_WALL_SUN_GAIN = '0.30'
-export const PLAIN_BASE_SHADOW_WEIGHT = '0.40'
+const PLAIN_BASE_LEVEL = '0.72'
+const PLAIN_WALL_SUN_GAIN = '0.30'
+const PLAIN_BASE_SHADOW_WEIGHT = '0.40'
 
-export const regionLightKey = (floorKeyId: any, lightKeyId: any) =>
-  JSON.stringify([String(floorKeyId), String(lightKeyId)])
-export function isRegionLightKey(keyString: any) {
+const regionLightKey = (floorKeyId: any, lightKeyId: any) => JSON.stringify([String(floorKeyId), String(lightKeyId)])
+function isRegionLightKey(keyString: any) {
   try {
     const parsedKey = JSON.parse(keyString)
     return (
@@ -116,7 +115,7 @@ export function isRegionLightKey(keyString: any) {
     return false
   }
 }
-export function sanitizeRegionOverrides(rawOverrides: any) {
+function sanitizeRegionOverrides(rawOverrides: any) {
   const normalizedOverrides = Object.create(null)
   if (!rawOverrides || typeof rawOverrides != 'object' || Array.isArray(rawOverrides)) return normalizedOverrides
   for (const [regionKey, override] of Object.entries(rawOverrides as Record<string, RegionLightOverride>)) {
@@ -212,13 +211,13 @@ export { findAncestorField, isVisibleWithin }
  * 墙面只吃地面接触图里的低带（踢脚/墙根暗部），不吃顶面 LUT —— 那张表是给桌面、床面
  * 准备的，拿它去查 1.2m 以上的墙面只会把衣柜顶的影子糊到整面墙上。
  */
-export function usesSurfaceCaptureLookup(
+function usesSurfaceCaptureLookup(
   materialKind: string,
   sourceMaterial: { userData?: { plan2SurfaceContact?: boolean } },
 ) {
   return materialKind !== 'wall' && sourceMaterial.userData?.plan2SurfaceContact !== false
 }
-export function isRegionReceiverMaterial(materialCandidate: any) {
+function isRegionReceiverMaterial(materialCandidate: any) {
   return (
     materialCandidate &&
     (materialCandidate.userData?.hbDedicatedWall ||
@@ -228,7 +227,7 @@ export function isRegionReceiverMaterial(materialCandidate: any) {
       materialCandidate.isMeshLambertMaterial)
   )
 }
-export function classifyReceiverKind(candidateMesh: any) {
+function classifyReceiverKind(candidateMesh: any) {
   const declaredKind = String(findAncestorField(candidateMesh, 'regionReceiverKind') ?? '')
   if (REGION_KINDS.includes(declaredKind)) return declaredKind
   const modelLayer = findAncestorField(candidateMesh, 'modelLayer')
@@ -250,13 +249,7 @@ export function classifyReceiverKind(candidateMesh: any) {
   }
   return modelLayer ? 'furniture' : 'wall'
 }
-export function setVector4IfChanged(
-  targetVector: any,
-  xComponent: any,
-  yComponent: any,
-  zComponent: any,
-  wComponent: any,
-) {
+function setVector4IfChanged(targetVector: any, xComponent: any, yComponent: any, zComponent: any, wComponent: any) {
   const didChange =
     targetVector.x !== xComponent ||
     targetVector.y !== yComponent ||
@@ -264,7 +257,7 @@ export function setVector4IfChanged(
     targetVector.w !== wComponent
   return (targetVector.set(xComponent, yComponent, zComponent, wComponent), didChange)
 }
-export function buildShaderChunk(volumeGroup: any) {
+function buildShaderChunk(volumeGroup: any) {
   return (
     '\n#define PLAN2_LIGHT_CAPACITY ' +
     volumeGroup.capacity +
@@ -286,7 +279,7 @@ export function buildShaderChunk(volumeGroup: any) {
     '.0;\n      candidates = int(texture2D(plan2Grid, vec2(.5 / float(PLAN2_LIGHT_CAPACITY + 1), row)).r + .5);\n    }\n  #endif\n  for (int candidate = 0; candidate < PLAN2_LIGHT_CAPACITY; candidate++) {\n    if (candidate >= candidates) break;\n    int slot = candidate;\n    #if PLAN2_SPATIAL_GRID\n      if (plan2GridEnabled) slot = int(texture2D(plan2Grid, vec2((float(candidate) + 1.5) / float(PLAN2_LIGHT_CAPACITY + 1), row)).r + .5);\n    #endif\n    #if PLAN2_TEXTURE_DATA\n      vec4 center = plan2ReadData(slot, 0.0);\n    #else\n      vec4 center = plan2Centers[slot];\n    #endif\n    if (center.w < 0.00001) continue;\n    #if PLAN2_TEXTURE_DATA\n      vec4 extent = plan2ReadData(slot, 1.0);\n      vec4 axis = plan2ReadData(slot, 3.0);\n    #else\n      vec4 extent = plan2Extents[slot];\n      vec4 axis = plan2Axes[slot];\n    #endif\n    vec3 offset = worldPoint - center.xyz;\n    vec3 localPoint = vec3(dot(offset.xz, axis.xy), offset.y, dot(offset.xz, vec2(-axis.y, axis.x)));\n    float verticalDistance = max(abs(localPoint.y) - extent.y, 0.0);\n    if (verticalDistance >= extent.w) continue;\n    float fadeStart = axis.w > 0.0 ? 1.0 - clamp(axis.w, 0.05, 1.0) : 0.0;\n    float squareFalloff = 1.0;\n    float radialDistance;\n    if (axis.z > 3.5) {\n      // Retain straight zero-light edges, but fade each axis independently.\n      // Using max(x,z) for brightness changes derivatives on the diagonals,\n      // making four visible triangular wedges. max is only a bounds check.\n      vec2 fromCenter = abs(localPoint.xz) / max(extent.xz, vec2(0.001));\n      radialDistance = max(fromCenter.x, fromCenter.y);\n      vec2 edgeFade = vec2(1.0) - smoothstep(vec2(fadeStart), vec2(1.0), fromCenter);\n      squareFalloff = edgeFade.x * edgeFade.y;\n    } else if (axis.z > 2.5) {\n      // Edited strips are rounded rectangles with their zero-light boundary\n      // exactly at the requested width/depth, including both rounded ends.\n      float radius = max(min(extent.x, extent.z), 0.001);\n      vec2 fromCore = max(abs(localPoint.xz) - (extent.xz - vec2(radius)), vec2(0.0));\n      radialDistance = length(fromCore) / radius;\n    } else if (axis.z > 0.5 && axis.z < 1.5) {\n      // A strip is a line source. Brightness falls away from the line, rather\n      // than remaining constant throughout a wide rectangular room volume.\n      vec2 fromSegment = vec2(max(abs(localPoint.x) - extent.x, 0.0), localPoint.z);\n      radialDistance = length(fromSegment) / max(extent.z, 0.001);\n    } else {\n      radialDistance = length(localPoint.xz / max(extent.xz, vec2(0.001)));\n    }\n    if (radialDistance >= 1.0) continue;\n    float horizontalFalloff = axis.z > 3.5 ? squareFalloff : 1.0 - smoothstep(fadeStart, 1.0, radialDistance);\n    // 立面朝向灯的一侧更亮：只对水平法线生效，且下限 0.60 —— 背对灯的一面仍然有光\n    // （柔光里墙面不能被算成黑的），但与正对灯的一面拉开 ~1.7:1。同一面墙内部的空间\n    // 梯度（射灯锥）完全不动。\n    float plan2FaceWeight = 1.0;\n    if (plan2VerticalWeight > 0.0001) {\n      vec2 plan2ToLamp = center.xz - worldPoint.xz;\n      float plan2ToLampLength = length(plan2ToLamp);\n      if (plan2ToLampLength > 0.0001) {\n        plan2FaceWeight = mix(1.0, mix(0.60, 1.0, clamp(dot(normalize(layoutNormal.xz), plan2ToLamp / plan2ToLampLength), 0.0, 1.0)), plan2VerticalWeight);\n      }\n    }\n    #if PLAN2_WALL_VISIBILITY\n      #if PLAN2_TEXTURE_DATA\n        float visibilityHalf = plan2ReadData(slot, 2.0).w;\n      #else\n        float visibilityHalf = plan2Colors[slot].w;\n      #endif\n      if (visibilityHalf > 0.0) {\n        // 墙面本身就落在墙体轮廓上：沿法线往房间里推 0.75 格再采样，否则会采到墙后那一格。\n        vec2 visibilityPoint = worldPoint.xz + layoutNormal.xz * (visibilityHalf * 1.5 / PLAN2_VISIBILITY_SIZE);\n        vec2 visibilityUv = clamp((visibilityPoint - center.xz) / (2.0 * visibilityHalf) + 0.5,\n          vec2(0.5 / PLAN2_VISIBILITY_SIZE), vec2(1.0 - 0.5 / PLAN2_VISIBILITY_SIZE));\n        float wallVisibility = texture2D(plan2Visibility,\n          vec2(visibilityUv.x, (float(slot) + visibilityUv.y) / float(PLAN2_LIGHT_CAPACITY))).r;\n        if (wallVisibility < 0.002) continue;\n        horizontalFalloff *= wallVisibility;\n      }\n    #endif\n    float influence = horizontalFalloff\n      * (1.0 - smoothstep(0.0, extent.w, verticalDistance)) * clamp(center.w, 0.0, 1.5) * plan2FaceWeight;\n    #if PLAN2_TEXTURE_DATA\n      vec3 lightColor = plan2ReadData(slot, 2.0).rgb;\n    #else\n      vec3 lightColor = plan2Colors[slot].rgb;\n    #endif\n    weightedColor += lightColor * influence;\n    totalWeight += influence;\n    coverage += (1.0 - coverage) * influence;\n  }\n  // Smooth bounded union: max() produced a derivative crease wherever two\n  // lamps exchanged dominance. This preserves single-lamp falloff and blends\n  // overlaps continuously, with coverage capped at one rather than added HDR.\n  return weightedColor / max(totalWeight, 0.00001) * coverage;\n}\n'
   )
 }
-export function sampleRegionVolumes(
+function sampleRegionVolumes(
   volumes: any,
   worldPoint: any,
   gain = 1,

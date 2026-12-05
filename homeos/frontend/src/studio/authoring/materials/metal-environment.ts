@@ -29,10 +29,10 @@ const ENVIRONMENT_WIDTH = 512
 const ENVIRONMENT_HEIGHT = 256
 
 /** `envMapIntensity` 初值：由离线渲染探针的 darkRatio / mean 标定。 */
-export const METAL_ENVIRONMENT_INTENSITY = 0.85
+const METAL_ENVIRONMENT_INTENSITY = 0.85
 
 /** 低于这个金属度就不算「金属」：`0.5` 与审计 M4 规则同口径。 */
-export const METAL_ENVIRONMENT_MIN_METALNESS = 0.5
+const METAL_ENVIRONMENT_MIN_METALNESS = 0.5
 
 /**
  * 自带假环境的模型：再挂一张 envMap 会叠成两层反射 / 洗掉自身高光。
@@ -47,7 +47,7 @@ export const METAL_ENVIRONMENT_MIN_METALNESS = 0.5
  * metalness 0.72）。按「楼梯 = 玻璃件」整件豁免，金属框架就退化成没有 IBL 的纯黑轮廓 ——
  * 探针实测 darkRatio 0.108、metalDark 0.885，挂上环境贴图后是 0 / 0.499。
  */
-export const METAL_ENVIRONMENT_EXEMPT_ITEM_TYPES: ReadonlySet<string> = new Set([
+const METAL_ENVIRONMENT_EXEMPT_ITEM_TYPES: ReadonlySet<string> = new Set([
   'smallcar',
   'suv',
   'scooter',
@@ -93,7 +93,7 @@ function azimuthDistance(u: number, center: number) {
  * 坐标：`u` 为方位角（0..1，接缝在 +X 轴），`up` 为方向余弦（+1 天顶、0 地平线、-1 地面）。
  * 输出为 sRGB 8 位，写入时按行优先（第 0 行 = 天顶，`CanvasTexture` 默认 flipY）。
  */
-export function paintMetalEnvironmentPixels(): {
+function paintMetalEnvironmentPixels(): {
   width: number
   height: number
   pixels: Uint8ClampedArray
@@ -160,7 +160,7 @@ export function paintMetalEnvironmentPixels(): {
  * 失败（没有 DOM / 拿不到 2d 上下文 / 没有 `EquirectangularReflectionMapping`）返回 `null`，
  * 调用方直接不挂 `envMap`，退回修复前的表现，不影响渲染。
  */
-export function createMetalEnvironmentTexture(threeApi: any): any {
+function createMetalEnvironmentTexture(threeApi: any): any {
   if (!threeApi?.CanvasTexture || !threeApi?.EquirectangularReflectionMapping) return null
   const cached = environmentCacheByThree.get(threeApi)
   if (cached !== undefined) return cached

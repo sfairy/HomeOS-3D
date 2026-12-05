@@ -20,10 +20,10 @@ import {
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 
 /** 当前能落成本机计划任务的触发类型（与后端 `landing.build_task_payload` 同口径）。 */
-export const LANDABLE_TRIGGERS = new Set(['time', 'cron'])
+const LANDABLE_TRIGGERS = new Set(['time', 'cron'])
 
 /** 注入的交互副作用。 */
-export interface DraftActionDeps {
+interface DraftActionDeps {
   confirm: (message: string, title?: string, options?: Record<string, unknown>) => Promise<boolean>
   notify: (message: string, tone?: 'info' | 'success' | 'warning' | 'error') => void
 }

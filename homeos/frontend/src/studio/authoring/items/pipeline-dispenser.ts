@@ -34,7 +34,7 @@ export function normalizePipelineDispenserStyle(style: unknown): PipelineDispens
 }
 
 /** 物品当前的款式（缺省 / 非法值 → `original`）。 */
-export function pipelineDispenserStyle(item: any): PipelineDispenserStyle {
+function pipelineDispenserStyle(item: any): PipelineDispenserStyle {
   return item?.pipelineDispenserStyle === 'rectangular' ? 'rectangular' : 'original'
 }
 

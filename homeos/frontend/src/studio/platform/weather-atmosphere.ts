@@ -109,7 +109,7 @@ export const WEATHER_LIGHTNING_BOOST = Object.freeze({
  * - 多云：几乎不动基线，只压一点点主光；
  * - 晴夜：主光与环境光明显下调（夜里没有太阳），但不至于让房间看不清。
  */
-export const WEATHER_ATMOSPHERE_PROFILES: Readonly<Record<WeatherEffectKey, WeatherAtmosphereProfile>> = Object.freeze({
+const WEATHER_ATMOSPHERE_PROFILES: Readonly<Record<WeatherEffectKey, WeatherAtmosphereProfile>> = Object.freeze({
   rainy: {
     hemisphere: 0.82,
     ambient: 0.88,

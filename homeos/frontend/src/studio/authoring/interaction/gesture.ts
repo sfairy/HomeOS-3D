@@ -55,7 +55,7 @@ function dotProduct(first: Vec3, second: Vec3): number {
  * 轴与射线几乎平行时返回 `null`：那时整条轴退化成屏幕上的一个点，
  * 任何屏幕位移都对应无穷大的世界位移，拖动会直接飞掉。
  */
-export function axisRayParameter(ray: Ray, point: Vec3, axis: Vec3): number | null {
+function axisRayParameter(ray: Ray, point: Vec3, axis: Vec3): number | null {
   const along = dotProduct(ray.direction, axis)
   const denominator = 1 - along * along
   if (denominator < 0.00001) return null
@@ -81,7 +81,7 @@ export function elevationFromWorldY(worldY: number): number {
 
 export type ElevationTarget = { value: number; label: string }
 
-export type SnapElevationInput = {
+type SnapElevationInput = {
   /** 未吸附的目标高度（米）。 */
   raw: number
   /** 拖动开始时的原始高度：按步长取整时以它为基准，避免累积误差。 */

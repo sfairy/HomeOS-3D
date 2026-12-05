@@ -18,7 +18,7 @@
  */
 
 /** 能沿 `parent` 上溯的最小形状（three 的 `Object3D` 与自建节点都满足）。 */
-export interface AncestorNode {
+interface AncestorNode {
   parent?: AncestorNode | null
   visible?: boolean
   userData?: Record<string, unknown> | null

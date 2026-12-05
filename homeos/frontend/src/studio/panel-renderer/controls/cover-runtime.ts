@@ -675,7 +675,7 @@ type CoverReportLike = {
 export const REPORTED_COVER_STATE = Object.freeze(['open', 'opening', 'closed', 'closing'] as const)
 
 /** 上报位置（`reportedCoverPosition`）：优先 `position`，退回 `current_position`。 */
-export function reportedCoverPosition(state: CoverReportLike | null | undefined): number | null {
+function reportedCoverPosition(state: CoverReportLike | null | undefined): number | null {
   const raw = (state?.attributes ?? state?.raw?.attributes ?? state ?? {}) as Record<string, unknown>
   for (const key of ['current_position', 'position', 'currentPosition']) {
     const value = Number(raw?.[key])

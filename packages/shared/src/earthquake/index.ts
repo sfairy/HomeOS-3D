@@ -103,7 +103,7 @@ const SICHUAN_BASIN = { latMin: 28, latMax: 33, lonMin: 102, lonMax: 108 }
  * 烈度估算的可选坐标输入。
  * 传入家庭与震中坐标时启用四川盆地缓衰修正。
  */
-export type IntensityEstimateOpts = {
+type IntensityEstimateOpts = {
   /** 家庭纬度（启用盆地修正时必填） */
   homeLat?: number | null
   /** 家庭经度（启用盆地修正时必填） */
@@ -144,7 +144,7 @@ export function haversineDistanceKm(lat1: number, lon1: number, lat2: number, lo
  * @param nowMs       当前时间（默认 Date.now()，测试可注入）
  * @returns 倒计时秒数；负值表示横波已到达
  */
-export function computeSWaveCountdown(distanceKm: number, originTimeMs: number, nowMs = Date.now()): number {
+function computeSWaveCountdown(distanceKm: number, originTimeMs: number, nowMs = Date.now()): number {
   const travelTime = distanceKm / S_WAVE_SPEED_KM_S
   const elapsed = (nowMs - originTimeMs) / 1000
   return travelTime - elapsed
@@ -157,7 +157,7 @@ export function computeSWaveCountdown(distanceKm: number, originTimeMs: number, 
  * @param lon 经度
  * @returns true 表示坐标在盆地 bbox 内（非数返回 false）
  */
-export function isInSichuanBasin(lat: number, lon: number): boolean {
+function isInSichuanBasin(lat: number, lon: number): boolean {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return false
   return (
     lat >= SICHUAN_BASIN.latMin &&
@@ -176,7 +176,7 @@ export function isInSichuanBasin(lat: number, lon: number): boolean {
  * @param opts       家庭 / 震中坐标（启用盆地修正）
  * @returns 烈度数值（保留 1 位小数，范围 [1.0, 12.0]）
  */
-export function estimateLocalIntensity(magnitude: number, distanceKm: number, opts?: IntensityEstimateOpts): number {
+function estimateLocalIntensity(magnitude: number, distanceKm: number, opts?: IntensityEstimateOpts): number {
   const homeInBasin = opts?.homeLat != null && opts?.homeLon != null && isInSichuanBasin(opts.homeLat, opts.homeLon)
   const logCoef = homeInBasin ? 3.15 : 3.49
   let raw = 0.92 + 1.63 * magnitude - logCoef * Math.log10(Math.max(0, distanceKm) + 6)
@@ -229,7 +229,7 @@ export function refineAlertCountdown(
  *  - early：横波到达前的全屏预警（抢占屏保，倒计时大字）；
  *  - confirmation：迟到确认通报（横波已到达或已过，不全屏，仅通知）。
  */
-export type EarthquakeAlertKind = 'early' | 'confirmation'
+type EarthquakeAlertKind = 'early' | 'confirmation'
 
 /**
  * EEW / 本地预警数据源标识。
@@ -239,7 +239,7 @@ export type EarthquakeAlertKind = 'early' | 'confirmation'
  *  - usgs：USGS 兜底；
  *  - test：模拟演练事件（前缀 test_）。
  */
-export type EarthquakeEewSource = 'wolfx' | 'sc_eew' | 'cenc_eew' | 'cenc' | 'usgs' | 'test'
+type EarthquakeEewSource = 'wolfx' | 'sc_eew' | 'cenc_eew' | 'cenc' | 'usgs' | 'test'
 
 /**
  * 单次地震预警推送 payload（WS event: earthquake_alert）。
@@ -286,7 +286,7 @@ export type GlobalEarthquakeSource = 'cenc' | 'usgs'
 /**
  * 单条全球震情目录事件。
  */
-export interface GlobalEarthquakeEvent {
+interface GlobalEarthquakeEvent {
   /** 事件 ID（数据源 + originTime + 坐标生成） */
   id: string
   /** 震级 */

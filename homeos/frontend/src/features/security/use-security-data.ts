@@ -391,7 +391,7 @@ const entryTickAt = ref(0)
 let entryTickTimer: ReturnType<typeof setInterval> | null = null
 
 /** 进入延时视图模型（字段与后端 `EntryDelayController.status()` 对齐） */
-export interface EntryPendingState {
+interface EntryPendingState {
   /** 触发进门的实体 ID（窗口内合并后可能多个） */
   entityIds: string[]
   /** 实体展示名，与 entityIds 一一对应 */

@@ -40,7 +40,7 @@ export function describeControlOutcome(payload: ControlPayload | null): ControlO
   return { skipped, verifyFailed, shouldRollback: !pending && (skipped || verifyFailed || rejected) }
 }
 
-export interface ControlNotice {
+interface ControlNotice {
   message: string
   level: 'info' | 'warning'
 }

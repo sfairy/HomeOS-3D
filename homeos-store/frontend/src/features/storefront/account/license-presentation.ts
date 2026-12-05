@@ -45,7 +45,7 @@ export function orderStatusLabel(item: StoreOrder): string {
   return item.statusLabel || item.status || "";
 }
 
-export function policyDeadlineMs(policy: NonNullable<StoreLicense["deviceReleasePolicy"]>): number | null {
+function policyDeadlineMs(policy: NonNullable<StoreLicense["deviceReleasePolicy"]>): number | null {
   if (policy.nextAllowedAt != null && policy.nextAllowedAt !== "") {
     const parsed =
       typeof policy.nextAllowedAt === "number" ? policy.nextAllowedAt : Date.parse(String(policy.nextAllowedAt));

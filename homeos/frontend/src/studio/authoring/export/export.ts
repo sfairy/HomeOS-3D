@@ -87,7 +87,7 @@ function failedDecorationAssetIds(issues: IssueLike[]): Set<string> {
  * 写成声明式（flatMap → filter → map）而不是双层 for + continue：这条判定将来还会长出
  * 新的排除项，嵌套分支每加一条就把复杂度顶到棘轮线上（这个目录的基线是 0）。
  */
-export function missingDecorationNames(floors: FloorLike[] | null | undefined, issues: IssueLike[]): string[] {
+function missingDecorationNames(floors: FloorLike[] | null | undefined, issues: IssueLike[]): string[] {
   const failed = failedDecorationAssetIds(issues)
   if (!failed.size) return []
   const items = (floors || []).flatMap((floor) => floor?.scene?.items || [])
@@ -111,7 +111,7 @@ function decorationNameOf(item: { name?: string }): string {
  *
  * @returns 非法时返回给用户看的文案，合法返回 `null`。
  */
-export function exportFolderNameError(rawFolderName: string): string | null {
+function exportFolderNameError(rawFolderName: string): string | null {
   const folderName = rawFolderName.trim()
   if (!folderName) return '请输入有效的文件夹名'
   // biome-ignore lint/suspicious/noControlCharactersInRegex: 导出名校验：控制字符属于必须拒绝的非法文件名范围
@@ -842,7 +842,7 @@ function confirmPresetDeletion(presetLabel: string): Promise<boolean> {
   })
 }
 
-export function confirmDeletePreset(runtime: StudioAppRuntime) {
+function confirmDeletePreset(runtime: StudioAppRuntime) {
   const updatedPresetSlots = normalizeExportPresetSlots2(runtime.appCtx.studioProject?.exportPresets)
   if (updatedPresetSlots.length <= 1) return
   const deletedSlotIndex = normalizeActiveExportPresetSlot2(

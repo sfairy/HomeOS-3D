@@ -44,7 +44,7 @@ export interface SetupWizardStatus {
 }
 
 /** 能源绑定实体类型：energy=累计电量（kWh/Wh）/ power=瞬时功率（W）/ other=其它 */
-export type EnergyEntityKind = 'energy' | 'power' | 'other'
+type EnergyEntityKind = 'energy' | 'power' | 'other'
 
 /** 实体类型描述（由后端 attributes 判定，供能源绑定给出即时反馈） */
 interface EntityTypeInfo {

@@ -35,7 +35,7 @@ export interface LightPoseLike {
   y?: unknown
 }
 
-export type LightFrame = {
+type LightFrame = {
   /** 长度轴（出光方向环的旋转轴）。 */
   longAxis: Vec3
   /** 发光面法线（平面方向环的参考轴）。 */
@@ -70,7 +70,7 @@ function dot(first: Vec3, second: Vec3): number {
 }
 
 /** 罗德里格斯公式：把向量绕单位轴转 `angleRadians`。 */
-export function rotateAroundAxis(vector: Vec3, axis: Vec3, angleRadians: number): Vec3 {
+function rotateAroundAxis(vector: Vec3, axis: Vec3, angleRadians: number): Vec3 {
   const cos = Math.cos(angleRadians)
   const sin = Math.sin(angleRadians)
   const term1 = { x: vector.x * cos, y: vector.y * cos, z: vector.z * cos }
@@ -146,7 +146,7 @@ export function lightFrame(pose: LightPoseLike): LightFrame {
 }
 
 /** 三根旋转轴（世界空间）：平面方向 = 世界竖轴；倾斜 = 安装倾斜轴；滚转 = 自身 X。 */
-export function lightRingAxes(pose: LightPoseLike): Array<{ field: LightAxis; axis: Vec3 }> {
+function lightRingAxes(pose: LightPoseLike): Array<{ field: LightAxis; axis: Vec3 }> {
   const frame = lightFrame(pose)
   const axes: Array<{ field: LightAxis; axis: Vec3 }> = [{ field: 'rotation', axis: WORLD_UP }]
   // 灯带：安装倾斜 + 出光方向（长轴）。
@@ -264,7 +264,7 @@ const ARROW_START_RATIO = 0.1
 /** 移动箭头的屏幕长度（像素）：上游按 `58px / 每米像素` 反推世界长度，保证恒为 58px。 */
 const MOVE_ARROW_LENGTH_PX = 58
 
-export type GizmoHandleKind = 'move' | 'rotate' | 'plane'
+type GizmoHandleKind = 'move' | 'rotate' | 'plane'
 
 export interface GizmoHandleSpec {
   /** `data-light-handle` 的值。 */
@@ -334,7 +334,7 @@ function round(value: number): number {
 }
 
 /** 折线 → SVG path（`Z` 闭合，避免首尾各显出一条断口）。 */
-export function toRingPath(points: Array<{ x: number; y: number }>): string {
+function toRingPath(points: Array<{ x: number; y: number }>): string {
   if (points.length < 2) return ''
   const head = `M ${round(points[0].x)} ${round(points[0].y)}`
   const rest = points.slice(1).map((point) => `L ${round(point.x)} ${round(point.y)}`)
@@ -342,7 +342,7 @@ export function toRingPath(points: Array<{ x: number; y: number }>): string {
 }
 
 /** 菱形手柄路径（用 path 而不是 circle：缩放时笔画宽度不跟着变）。 */
-export function toDiamondPath(center: { x: number; y: number }, radius = HEAD_RADIUS_PX): string {
+function toDiamondPath(center: { x: number; y: number }, radius = HEAD_RADIUS_PX): string {
   const { x, y } = center
   return `M ${round(x)} ${round(y - radius)} L ${round(x + radius)} ${round(y)} L ${round(x)} ${round(y + radius)} L ${round(x - radius)} ${round(y)} Z`
 }
@@ -357,7 +357,7 @@ function toArrowHead(tip: { x: number; y: number }, direction: { x: number; y: n
   )} Z`
 }
 
-export interface RingInput {
+interface RingInput {
   center: Vec3
   axis: Vec3
   /** 世界半径（米）。 */
@@ -366,9 +366,7 @@ export interface RingInput {
 }
 
 /** 世界圆环 → 屏幕折线；任一点投影失败（在相机背后）就整体放弃，避免画出横穿屏幕的假线。 */
-export function projectRing(
-  input: RingInput,
-): { path: string; head: string; labelPoint: { x: number; y: number } } | null {
+function projectRing(input: RingInput): { path: string; head: string; labelPoint: { x: number; y: number } } | null {
   const { u, v } = orthoBasis(input.axis)
   const points: Array<{ x: number; y: number }> = []
   for (let index = 0; index < RING_SAMPLES; index += 1) {
@@ -451,7 +449,7 @@ function rotateHandles(input: {
  * 家具的旋转环里没有三根轴箭头，用户仍需要一个「按住这里在平面上拖」的抓手；
  * 画一个 12px 的 `#ffc071` 十字，命中后按水平面求交移动物件。
  */
-export function planeCenterHandle(
+function planeCenterHandle(
   center: Vec3,
   project: (world: Vec3) => { x: number; y: number } | null,
 ): GizmoHandleSpec | null {

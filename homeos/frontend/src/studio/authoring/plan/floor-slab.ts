@@ -24,15 +24,15 @@
 import { canonicalPolygonKey } from './geometry'
 
 /** 世界坐标环（与场景里的平面环同构：只读 `x` / `y`）。 */
-export type SlabLoop = Array<{ x: number; y: number }>
+type SlabLoop = Array<{ x: number; y: number }>
 
 /** 几何缓存的**结构类型**：只声明用到的那一个方法，避免与 `cache.ts` 形成类型环。 */
-export interface SlabGeometryCache {
+interface SlabGeometryCache {
   geometry: (three: any, primaryKey: string, secondaryKey: unknown, produce: () => unknown) => unknown
 }
 
 /** 环 → 规范键（浮点按 1e-4 对齐：同一户型两次构建的坐标会有末位误差）。 */
-export function slabLoopKey(loops: readonly SlabLoop[]): string {
+function slabLoopKey(loops: readonly SlabLoop[]): string {
   return loops.map((loop) => canonicalPolygonKey(loop, 4)).join('|')
 }
 
@@ -76,7 +76,7 @@ export function floorSlabGeometry(
  * `generation` 用 `Symbol` 做「同一层被重建了几次」的标记：异步回调（材质、烘焙）
  * 落地前必须用 `isCurrent()` 复核，否则会把上一代的结果贴到新楼层上。
  */
-export interface FloorBuildContext {
+interface FloorBuildContext {
   floorRoot: any
   floorId: string
   sceneData: any

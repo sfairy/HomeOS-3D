@@ -15,7 +15,7 @@
 import { normalizeMaterialThemeId, type MaterialThemeDocument } from '../materials/material-theme-source'
 
 /** 导图组件上的外观属性（写进 `component.properties`）。 */
-export interface AutoDiagramAppearance {
+interface AutoDiagramAppearance {
   /** 材质主题 id；`null` = 用组件自身的场景风格。 */
   materialThemeId: string | null
   /** 主题被删除/不可用时的兜底基底风格（缺省 `default`）。 */
@@ -23,7 +23,7 @@ export interface AutoDiagramAppearance {
 }
 
 /** 预览 iframe 的查询参数名（子窗口启动时据此首屏选中主题）。 */
-export const AUTO_DIAGRAM_THEME_PARAM = 'material-theme'
+const AUTO_DIAGRAM_THEME_PARAM = 'material-theme'
 
 /** 父窗口 → 子窗口：外观变更。 */
 export const AUTO_DIAGRAM_APPEARANCE_MESSAGE = 'homeos-floorplan-auto-diagram-appearance'
@@ -31,7 +31,7 @@ export const AUTO_DIAGRAM_APPEARANCE_MESSAGE = 'homeos-floorplan-auto-diagram-ap
 const BASE_STYLES = new Set(['default', 'warm-wood', 'natural-wood'])
 
 /** 归一化外观：非法值一律回落，不抛错（历史草稿里可能什么都没有）。 */
-export function normalizeAutoDiagramAppearance(raw: unknown): AutoDiagramAppearance {
+function normalizeAutoDiagramAppearance(raw: unknown): AutoDiagramAppearance {
   const record = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const baseStyle =
     typeof record.baseStyle === 'string' && BASE_STYLES.has(record.baseStyle)
@@ -92,7 +92,7 @@ export function postAutoDiagramAppearance(
 }
 
 /** 处理一条外观消息所需的上下文（显式传入，模块函数不读闭包）。 */
-export interface AutoDiagramAppearanceStateContext {
+interface AutoDiagramAppearanceStateContext {
   componentId: string
   source: MessageEventSource | null
   appearance: unknown

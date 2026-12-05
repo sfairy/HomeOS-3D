@@ -9,7 +9,7 @@
  * marker 写次数这类最该防回退的指标完全没有基线可比 —— 回归时没人看得见。
  */
 
-export interface RenderCounters {
+interface RenderCounters {
   /** 累计 marker 元素重写次数（每个被写到的 marker 计 1，与帧数无关）。 */
   markerWrites: number
   /** 累计跨 iframe 下发的实体状态条数（不是字节数；条数已足够发现「全表克隆」）。 */

@@ -32,7 +32,7 @@ type BuildEntityInputGroupsOptions = {
 }
 
 /** 将实体条目按域分组、过滤、建议置顶与排序。 */
-export function buildEntityInputGroups(options: BuildEntityInputGroupsOptions): EntityInputGroup[] {
+function buildEntityInputGroups(options: BuildEntityInputGroupsOptions): EntityInputGroup[] {
   const q = options.query
   const filterSet = options.filterDomainSet
   const groups = new Map<string, EntityInputItem[]>()

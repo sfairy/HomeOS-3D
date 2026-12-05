@@ -125,7 +125,7 @@ export type NormalizedWsBatchItem = WsDeltaChange | NormalizedWsBatchChange
  * 到毫秒，Safari 等引擎会直接返回 ``Invalid Date``。先截到 3 位再交给 ``Date.parse``，
  * 各引擎行为才一致。
  */
-export function parseHaTimestamp(value: unknown): number | null {
+function parseHaTimestamp(value: unknown): number | null {
   if (typeof value !== 'string') return null
   const text = value.trim()
   if (!text) return null

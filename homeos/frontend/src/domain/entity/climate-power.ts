@@ -153,7 +153,7 @@ function asNumber(value: unknown): number | null {
  * 弹窗图标完全一样 —— 用户按了除湿却看不出和送风的区别。档位只回答
  * 「这一档的气流长什么样」，不参与开关/运行判定。
  */
-export type ClimateAirflowMode = 'off' | 'cool' | 'heat' | 'dry' | 'fan' | 'other'
+type ClimateAirflowMode = 'off' | 'cool' | 'heat' | 'dry' | 'fan' | 'other'
 
 /** 除湿档：HA 常见 `dry` / `drying`，中文集成会直接下发「除湿」「抽湿」。 */
 const DRY_MODE_KEYS: ReadonlySet<string> = new Set(['dry', 'drying', 'dehumidify', 'dehumidification', '除湿', '抽湿'])

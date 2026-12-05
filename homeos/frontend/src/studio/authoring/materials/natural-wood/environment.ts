@@ -26,7 +26,7 @@ type ThreeLike = {
 import { NATURAL_WOOD_RENDER_PROFILE, naturalWoodPhase } from '@/studio/shared/scene/natural-wood-render-profile'
 
 /** 环境贴图的烘焙参数：与渲染档位同一份来源，避免两处数值漂移。 */
-export const NATURAL_WOOD_ENVIRONMENT = Object.freeze({
+const NATURAL_WOOD_ENVIRONMENT = Object.freeze({
   background: NATURAL_WOOD_RENDER_PROFILE.environment.background,
   blur: NATURAL_WOOD_RENDER_PROFILE.environment.blur,
   near: NATURAL_WOOD_RENDER_PROFILE.environment.near,
@@ -34,7 +34,7 @@ export const NATURAL_WOOD_ENVIRONMENT = Object.freeze({
   intensity: NATURAL_WOOD_RENDER_PROFILE.day.environmentIntensity,
 })
 
-export interface NaturalWoodEnvironment {
+interface NaturalWoodEnvironment {
   /** 开启 / 关闭环境反射；`enabled=false` 时还原进入前的状态。 */
   configure: (enabled: boolean, options?: { intensity?: number; phase?: string }) => void
   dispose: () => void

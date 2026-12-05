@@ -22,7 +22,7 @@ import { type StudioControlElement } from '../app-types'
  *
  * 用 WeakMap 而不是往 `appCtx` 塞字段：引擎的状态形状不为一个只读判定而改动。
  */
-export type LibraryMode = 'assets' | 'placed'
+type LibraryMode = 'assets' | 'placed'
 
 const modes = new WeakMap<object, LibraryMode>()
 

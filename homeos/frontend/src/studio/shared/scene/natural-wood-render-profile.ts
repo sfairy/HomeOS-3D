@@ -22,7 +22,7 @@ const MAIN_ANGLE = angleFromVector(-5, 8, 5.5)
 const FILL_ANGLE = angleFromVector(5, 5, 3)
 
 /** 阴影参数：VSM + 20m 覆盖盒。 */
-export const NATURAL_WOOD_SHADOW = Object.freeze({
+const NATURAL_WOOD_SHADOW = Object.freeze({
   type: 'VSMShadowMap',
   mapSize: 2048,
   bias: -0.00012,
@@ -33,7 +33,7 @@ export const NATURAL_WOOD_SHADOW = Object.freeze({
 })
 
 /** 光照颜色（白天 / 傍晚切换的是强度，色只换主光一盏）。 */
-export const NATURAL_WOOD_COLORS = Object.freeze({
+const NATURAL_WOOD_COLORS = Object.freeze({
   sky: 0xfff9ef,
   ground: 0xa7967e,
   ambient: 0xfff9ef,
@@ -99,7 +99,7 @@ export const NATURAL_WOOD_RENDER_PROFILE = Object.freeze({
   }),
 })
 
-export type NaturalWoodPhase = 'day' | 'evening'
+type NaturalWoodPhase = 'day' | 'evening'
 
 /** 背景主题 → 光照相位：暮色用傍晚档，其余用白天档。 */
 export function naturalWoodPhase(backgroundTheme: unknown): NaturalWoodPhase {

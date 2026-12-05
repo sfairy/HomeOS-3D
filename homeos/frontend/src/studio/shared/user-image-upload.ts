@@ -23,12 +23,12 @@
  */
 
 /** SVG 没有像素，只能按体积设上限（口径：5 MB）。 */
-export const USER_IMAGE_MAX_SVG_BYTES = 5_000_000
+const USER_IMAGE_MAX_SVG_BYTES = 5_000_000
 /** 单张上传的等待上限：大图解码 + 写盘，超过就按超时处理（服务端可能已经收下）。 */
 const USER_IMAGE_UPLOAD_TIMEOUT_MS = 120_000
 
 /** 用户能看懂的上限说明（提示语与错误文案共用一段，避免两处写岔）。 */
-export const USER_IMAGE_UPLOAD_LIMITS = '总像素不超过 1000 万，单边不超过 8192 像素；SVG 最大 5 MB。'
+const USER_IMAGE_UPLOAD_LIMITS = '总像素不超过 1000 万，单边不超过 8192 像素；SVG 最大 5 MB。'
 
 /** `accept` 属性：与 `USER_IMAGE_EXTENSIONS` 保持一致，避免「选择器能选、后端拒收」。 */
 export const USER_IMAGE_ACCEPT =
@@ -87,7 +87,7 @@ export function isUserImageFile(file: { name?: string; type?: string } | null | 
  * 只拦「一定会被服务端拒」的情况，并给出可执行的下一步（转换格式 / 精简 / 重选），
  * 而不是笼统的「文件有问题」。
  */
-export function userImageFileProblem(file: { name?: string; size?: number }): string | null {
+function userImageFileProblem(file: { name?: string; size?: number }): string | null {
   if (!isUserImageFile(file)) return '仅支持 PNG、JPG/JPEG、WebP 和 SVG，请转换格式后重试。'
   const size = Number(file.size ?? 0)
   if (size <= 0) return '文件为空，请重新选择图片。'

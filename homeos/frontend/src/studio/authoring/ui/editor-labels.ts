@@ -23,7 +23,7 @@ export interface EditorLabelAnchor {
   preferred?: { x: number; y: number }
 }
 
-export interface Rect {
+interface Rect {
   left: number
   right: number
   top: number
@@ -39,7 +39,7 @@ export interface EditorLabelPlacement {
   score: number
 }
 
-export interface EditorLabelLayoutOptions {
+interface EditorLabelLayoutOptions {
   width: number
   height: number
   obstacles?: Rect[]

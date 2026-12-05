@@ -215,7 +215,7 @@ type LegacyRelatedEntityConfig = {
   relatedEntityIds?: unknown
 }
 
-export function legacyRelatedEntityIds(componentConfig: unknown) {
+function legacyRelatedEntityIds(componentConfig: unknown) {
   const config = (componentConfig || {}) as LegacyRelatedEntityConfig,
     legacyConfig =
       config.properties?.relatedEntities ??

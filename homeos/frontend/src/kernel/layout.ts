@@ -255,7 +255,7 @@ export function isPhoneViewport(vw: number, vh: number) {
 }
 
 /** 设计宽高的来源：布局配置的页面最大宽度 + 系统配置的缩放基准。 */
-export interface DesignMetricsSource {
+interface DesignMetricsSource {
   /** `layoutConfig.pageMaxWidth`；缺省 / 非法时回退到 `ui.scaleBaseWidth` */
   pageMaxWidth?: number | null
   /** `ui` 配置段（`scaleBaseWidth` / `scaleBaseHeight`） */
@@ -273,7 +273,7 @@ export interface DesignMetricsSource {
 }
 
 /** 超宽屏的设计基准档位（按宽高比从大到小匹配）。 */
-export const ULTRAWIDE_BASELINES = [
+const ULTRAWIDE_BASELINES = [
   { minAspect: 3.0, width: 3840, height: 1080 },
   { minAspect: 2.0, width: 2560, height: 1080 },
 ] as const
@@ -285,7 +285,7 @@ export const ULTRAWIDE_BASELINES = [
  * @param viewportH 视口高（CSS px）
  * @returns 命中的基准档位，未命中返回 `null`
  */
-export function pickUltrawideBaseline(viewportW: number, viewportH: number) {
+function pickUltrawideBaseline(viewportW: number, viewportH: number) {
   const width = Number(viewportW)
   const height = Number(viewportH)
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null
@@ -444,7 +444,7 @@ export const embedLucidIcons = EMBED_ICON_REGISTRY.map((item) => item.key)
 export const embedIconMap = Object.fromEntries(EMBED_ICON_REGISTRY.map((item) => [item.key, item.icon]))
 
 /** key → 主题色 的映射表 */
-export const EMBED_ICON_ACCENTS = Object.fromEntries(EMBED_ICON_REGISTRY.map((item) => [item.key, item.accent]))
+const EMBED_ICON_ACCENTS = Object.fromEntries(EMBED_ICON_REGISTRY.map((item) => [item.key, item.accent]))
 
 /** key → 中文标签 的映射表 */
 export const EMBED_ICON_LABELS = Object.fromEntries(EMBED_ICON_REGISTRY.map((item) => [item.key, item.label]))
@@ -728,7 +728,7 @@ export function clearAllEmbedCtxCookies() {
  * 只填一处就会出现「能打开页面但轮询不到入库」或反过来。
  */
 
-export type MoviePilotUrlSource =
+type MoviePilotUrlSource =
   | {
       mediaConfig?: { mpUrl?: string | null } | null
     }

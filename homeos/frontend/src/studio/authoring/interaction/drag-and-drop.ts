@@ -85,7 +85,7 @@ const DRAG_THRESHOLD_PX = 3
 /** 帧间位移小于该值时不重算（`dS` 的 0.25px 免抖分支）。 */
 const POINTER_EPSILON_PX = 0.25
 
-export interface DragGesture {
+interface DragGesture {
   kind: GestureKind
   pointerId: number
   startClientX: number
@@ -534,7 +534,7 @@ export function beginListRowDrag(
 export const USER_DECORATION_DRAG_TYPE = 'application/x-ha-bridge-3d-item'
 
 /** 拖拽是否带了本画布认识的有效负载（任一约定 MIME 命中即可）。 */
-export function hasDraggablePayload(dragEvent: { dataTransfer?: DataTransfer | null }): boolean {
+function hasDraggablePayload(dragEvent: { dataTransfer?: DataTransfer | null }): boolean {
   const types = dragEvent.dataTransfer?.types
   if (!types) return false
   return [...types].includes(USER_DECORATION_DRAG_TYPE) || [...types].includes('application/x-homeos-item')
@@ -750,7 +750,7 @@ type SnapWalls = NonNullable<Parameters<typeof snapPlacement>[0]['walls']>
 /** 不参与吸附的物件：洞口与铭牌在平面上是「标注」而不是可摆放的家具。 */
 const NON_SNAPPABLE_TYPES = new Set(['flooropening', 'planlabel'])
 
-export type PlacementSnapOptions = {
+type PlacementSnapOptions = {
   /** 本次吸附的缩放（容差随缩放变化）。 */
   zoom?: number
   /** 上一次命中的候选键，用于迟滞。 */
@@ -766,7 +766,7 @@ export type PlacementSnapOptions = {
   moving?: SnapItem[]
 }
 
-export type PlacementSnapResult = {
+type PlacementSnapResult = {
   /** 需要加到所有被拖物件上的像素位移。 */
   delta: Point
   guides: PlacementGuide[]

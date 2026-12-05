@@ -1215,7 +1215,7 @@ export function collectLightSourceSpecs(runtime: StudioAppRuntime) {
  */
 
 /** 草稿响应里本模块真正用到的字段（其余原样透传，不在这里建模）。 */
-export interface StudioDraftResponse {
+interface StudioDraftResponse {
   revision?: number
   scene?: {
     baseLightingByTheme?: Record<string, Record<string, unknown>>
@@ -1228,7 +1228,7 @@ export interface StudioDraftResponse {
 export type StudioApiFetch = (path: string, options?: Record<string, unknown>) => Promise<StudioDraftResponse>
 
 /** 两份光照是否逐键相同（键集合也要一致，少一个键不等于「没变」）。 */
-export function sameBaseLighting(left: unknown, right: unknown): boolean {
+function sameBaseLighting(left: unknown, right: unknown): boolean {
   if (!left || !right || typeof left !== 'object' || typeof right !== 'object') return false
   const leftRecord = left as Record<string, unknown>
   const rightRecord = right as Record<string, unknown>
@@ -1243,7 +1243,7 @@ export function sameBaseLighting(left: unknown, right: unknown): boolean {
  * 返回服务器响应（未改动时返回读到的草稿）；中途被取消（`signal` 中止 / `isCurrent`
  * 变 false）返回 `null`，调用方据此不提示成功。
  */
-export async function saveAutoDiagramLighting(
+async function saveAutoDiagramLighting(
   fetchStudioApi: StudioApiFetch,
   theme: string,
   lighting: Record<string, unknown>,

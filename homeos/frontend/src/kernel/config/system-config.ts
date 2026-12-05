@@ -65,7 +65,7 @@ export function filterSectionsForExpert(sectionList: EditableConfigSection[], ex
 
 /** 系统配置字段生效范围映射表 */
 /** 字段生效范围：用于高级参数面板补充说明 */
-export const FIELD_APPLY_SCOPE = {
+const FIELD_APPLY_SCOPE = {
   // 前端热更新（save 后 reloadFrontendConfig）
   apiTimeoutMs: 'frontendHot',
   apiRetryMax: 'frontendHot',

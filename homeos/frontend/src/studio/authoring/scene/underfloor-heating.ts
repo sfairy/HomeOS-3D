@@ -24,16 +24,16 @@ import { dedupeRing } from '../plan/floor-region'
 import { type FloorPoint, type FloorRegion, type FloorRenderRecord, normalizeFloorRegions } from '../plan/floor-finish'
 
 /** 管间距（米）。 */
-export const UNDERFLOOR_HEATING_SPACING = 0.2
+const UNDERFLOOR_HEATING_SPACING = 0.2
 
 /** 离墙边距（米）。 */
-export const UNDERFLOOR_HEATING_MARGIN = 0.15
+const UNDERFLOOR_HEATING_MARGIN = 0.15
 
 /** 管半径（米，仅用于渲染，路径生成不依赖它）。 */
 export const UNDERFLOOR_HEATING_RADIUS = 0.008
 
 /** 单个分区允许的最大折线数（防病态输入卡死渲染）。 */
-export const UNDERFLOOR_HEATING_MAX_LINES = 200
+const UNDERFLOOR_HEATING_MAX_LINES = 200
 
 /** 一条水平线与环的交点 x 坐标（升序）。 */
 function horizontalCrossings(ring: readonly FloorPoint[], y: number): number[] {
@@ -51,7 +51,7 @@ function horizontalCrossings(ring: readonly FloorPoint[], y: number): number[] {
 }
 
 /** 把一条水平线裁剪成「环内的若干线段」。 */
-export function clipHorizontalSpan(ring: readonly FloorPoint[], y: number): Array<[number, number]> {
+function clipHorizontalSpan(ring: readonly FloorPoint[], y: number): Array<[number, number]> {
   const crossings = horizontalCrossings(ring, y)
   const spans: Array<[number, number]> = []
   for (let index = 0; index + 1 < crossings.length; index += 2) {
@@ -63,7 +63,7 @@ export function clipHorizontalSpan(ring: readonly FloorPoint[], y: number): Arra
 }
 
 /** 环的包围盒。 */
-export function ringBounds(ring: readonly FloorPoint[]): { minX: number; maxX: number; minY: number; maxY: number } {
+function ringBounds(ring: readonly FloorPoint[]): { minX: number; maxX: number; minY: number; maxY: number } {
   let minX = Number.POSITIVE_INFINITY
   let maxX = Number.NEGATIVE_INFINITY
   let minY = Number.POSITIVE_INFINITY
@@ -78,7 +78,7 @@ export function ringBounds(ring: readonly FloorPoint[]): { minX: number; maxX: n
 }
 
 /** 一条管段（世界坐标，端点顺序即走向）。 */
-export type UnderfloorSegment = { from: FloorPoint; to: FloorPoint }
+type UnderfloorSegment = { from: FloorPoint; to: FloorPoint }
 
 /** 一行盘管的一段：按边距裁掉两端，方向由 `reverse` 决定（蛇形）。 */
 function rowSegments(
@@ -108,7 +108,7 @@ function rowSegments(
  * @param spacing    管间距（米）
  * @param margin     离墙边距（米）
  */
-export function buildRegionHeatingPaths(
+function buildRegionHeatingPaths(
   region: Pick<FloorRegion, 'outline'>,
   spacing = UNDERFLOOR_HEATING_SPACING,
   margin = UNDERFLOOR_HEATING_MARGIN,
@@ -136,7 +136,7 @@ export function buildRegionHeatingPaths(
 }
 
 /** 一层楼的全部盘管路径（按分区拼接）。 */
-export function buildUnderfloorHeatingPaths(
+function buildUnderfloorHeatingPaths(
   regions: readonly Pick<FloorRegion, 'outline'>[],
   spacing = UNDERFLOOR_HEATING_SPACING,
   margin = UNDERFLOOR_HEATING_MARGIN,

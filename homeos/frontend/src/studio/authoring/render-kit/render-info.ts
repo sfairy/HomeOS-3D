@@ -1,6 +1,6 @@
 type RenderInfoLike = { calls: number; triangles: number; lines: number }
 
-export type RenderInfoSnapshot = RenderInfoLike
+type RenderInfoSnapshot = RenderInfoLike
 
 export function createRenderInfoSnapshot(): RenderInfoSnapshot {
   return { calls: -1, triangles: -1, lines: -1 }

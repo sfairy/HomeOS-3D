@@ -329,7 +329,7 @@ export interface ChannelConfig {
 }
 
 /** 媒体库连接配置（Music Assistant / MoviePilot，存于 layout.mediaConfig） */
-export interface MediaConfig {
+interface MediaConfig {
   /** Music Assistant 地址（如 http://192.168.1.10:8095） */
   maUrl?: string
   /** Music Assistant 长期令牌（GET 时为脱敏占位符） */

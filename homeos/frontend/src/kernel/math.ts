@@ -70,7 +70,7 @@ export function clampNumberWithFallback(value: unknown, min: number, max: number
  * ------------------------------------------------------------------ */
 
 /** 轴对齐矩形的最小形状（`left/right/top/bottom`，各域自己的 Rect 都能传进来）。 */
-export interface OverlapRect {
+interface OverlapRect {
   left: number
   right: number
   top: number
