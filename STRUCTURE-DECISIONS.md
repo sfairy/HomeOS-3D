@@ -469,12 +469,28 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 | `hot-path.mjs` | 静态定位 rAF 分配、未清理监听、轮询、deep 侦听、async 里的同步 IO |
 | `strip-export.mjs` / `remove-unused-symbols.mjs` / `cleanup-unused-locals.mjs` / `remove-python-symbols.py` | 四步删除的执行端，都以编译器的报错为最终判据 |
 
-### 10.4 两个必须记住的坑
+### 10.4 三个必须记住的坑
 
 1. **再导出语句本身是硬约束**：`export { x } from './y'` 要求 y 真的导出 x，哪怕这个
    barrel 名字没人用。只看「y 的 x 有没有消费者」就会把构建打断（本轮补回 31 处）。
    `typecheck` 是这个方向的**完整**检查，删完必须跑。
-2. **自检里的 `export function` 断言会误伤**：`region_highlight_shoulder_selftest` 用
+
+2. **`*/scripts` 与 `ops/` 会用算出来的路径动态导入前端源码**：
+
+   ```js
+   const { modelAssetFolder, modelPbrIsReplaced } = await import(
+     path.join(frontendSrc, 'materials/material-pipeline.ts')
+   )
+   ```
+
+   specifier 是 `path.join` 的结果，名字级静态分析解析不到；而这些 `.mjs` 又不在 TS
+   工程里，`typecheck` 也不会报。后果是**静默**的：删掉的符号在解构时变成 `undefined`，
+   只有在跑 `check:model-artifacts` / `check:material-coverage` 时才会炸成
+   `X is not a function`。本轮因此回滚了 10 个「被脚本消费」的文件。
+   判据已写进 `docs/analysis/tools/restore-dynamic-imports.mjs`：扫 `ops/` 与各包
+   `scripts/` 里像源码路径的字面量，后缀匹配到真实文件后，这些文件的导出面**一律不收窄**。
+
+3. **自检里的 `export function` 断言会误伤**：`region_highlight_shoulder_selftest` 用
    `"export function brightnessTopKnee" in source` 判存在。公开面收窄后断言失效，
    判据已改成只查 `function brightnessTopKnee` —— 自检要钉的是「函数在」，不是「它导出」。
 

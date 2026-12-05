@@ -30,7 +30,7 @@ import type { MaterialThemeSlotId } from './material-theme-slots'
  * 解析时能读到的材质状态。只用于「该不该让主题接管」的早退判定，
  * 不参与选槽（选槽只看角色 + 族）。
  */
-interface MaterialThemeSlotCandidate {
+export interface MaterialThemeSlotCandidate {
   transmission?: number
   emissiveMap?: unknown
   transparent?: boolean
@@ -482,7 +482,7 @@ function modelRoleSlot(itemType: string, role: string): MaterialThemeSlotId | nu
   return slots && Object.hasOwn(slots, role) ? slots[role] : undefined
 }
 
-function isApplianceThemeModel(itemType: string): boolean {
+export function isApplianceThemeModel(itemType: string): boolean {
   return (
     DEVICE_FAMILY.has(resolveModelFamily(itemType)) || /^(fridge|washer|dryer|oven|microwave|dishwasher)/.test(itemType)
   )
@@ -574,4 +574,19 @@ export function modelMaterialThemeSlot(
   }
   if (mapped === 'metalFrame' && isApplianceThemeModel(itemType) && role === 'metal') return 'appliance'
   return mapped
+}
+
+/**
+ * 该角色在当前族下是否会被主题接管。供检查面板 / 审计判断「这个槽改了会不会生效」。
+ */
+export function isMaterialThemeMappedRole(itemType: string, role: string): boolean {
+  const family = resolveModelFamily(itemType)
+  if (family === 'vehicle') return false
+  if (SKIP_ROLES.has(role)) return false
+  const perModelSlot = modelRoleSlot(itemType, role)
+  if (perModelSlot !== undefined) return perModelSlot !== null
+  if (family === 'garden') return gardenThemeSlotForRole(itemType, role) !== null
+  const familySlots = FAMILY_ROLE_SLOTS[family]
+  if (familySlots && Object.hasOwn(familySlots, role)) return familySlots[role] !== null
+  return Boolean(ROLE_TO_SLOT[role])
 }

@@ -78,6 +78,14 @@ const PRESET_GROUPS: Readonly<Record<string, readonly MaterialStylePreset[]>> = 
   garden: GARDEN_STYLES,
 })
 
+/**
+ * 全部内置档位（组名 → 档位数组）。
+ *
+ * 导出给审计 **M6「档位把结构 / 软装角色刷成金属」**：审计遍历同一份表，
+ * 用同一份 `STRUCTURAL_OR_SOFT_ROLES` 词表判定，保证「运行时收口」与「审计口径」一致。
+ */
+export const MATERIAL_STYLE_PRESET_GROUPS = PRESET_GROUPS
+
 /** `auto` 档在下拉里的显示名：柱体不是「跟随全局风格」，而是配墙。 */
 const MATERIAL_STYLE_AUTO_LABEL_BY_MODEL_TYPE: Readonly<Record<string, string>> = Object.freeze({
   pillar: '配墙（跟随墙体）',
@@ -617,7 +625,7 @@ const SEMANTIC_CATEGORY_SLOT_GROUP: Readonly<Record<string, string>> = Object.fr
 const OTHER_SLOT_GROUP = Object.freeze({ id: 'other', label: '其它部件' })
 
 /** 取角色所属分组（老角色表 → 语义角色 category → 其它）。 */
-function slotGroupForRole(role: string | undefined) {
+export function slotGroupForRole(role: string | undefined) {
   if (!role) return OTHER_SLOT_GROUP
   const legacyGroup = MATERIAL_SLOT_GROUP_ROLE_INDEX.get(role)
   if (legacyGroup) return legacyGroup

@@ -44,3 +44,14 @@ export function usesDetailMaterialPipeline(itemType: any, materialName: any, war
     (warmWood && warmWoodFurnitureItemTypes.has(itemType))
   )
 }
+
+/**
+ * 审计 / 修复侧用：只要**任意**配色档位下会被重建，该槽位的 PBR 数值就不该被脚本改写
+ * （两种档位都走 clone 的槽位才真正吃 GLB 里的值）。
+ */
+export function materialPbrIsReplaced(itemType: any, materialName: any): boolean {
+  return (
+    usesDetailMaterialPipeline(itemType, materialName, true) ||
+    usesDetailMaterialPipeline(itemType, materialName, false)
+  )
+}
