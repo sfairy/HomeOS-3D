@@ -146,14 +146,6 @@ class MaterialThemeConflict(Exception):
         super().__init__(api_error("MATERIAL_THEME_REVISION_CONFLICT"))
 
 
-class MaterialThemeInUse(Exception):
-    """主题仍被仪表盘引用（删除被拒）。API 层转成 409 + `projects`。"""
-
-    def __init__(self, projects: list[str]) -> None:
-        self.projects = list(projects)
-        super().__init__(api_error("MATERIAL_THEME_IN_USE"))
-
-
 def texture_ids(theme: dict[str, Any] | None) -> set[str]:
     """主题里引用到的贴图 id 集合（引用计数用）。"""
     ids: set[str] = set()

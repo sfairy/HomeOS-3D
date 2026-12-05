@@ -30,12 +30,6 @@ def load_raw_config(session: Session) -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def write_raw_config_section(session_factory, section: str, value: dict[str, Any]) -> None:
-    """写入（合并）SystemConfig 单例中的指定分区，供子模块持久化自身配置。"""
-    with session_factory() as session:
-        _write_raw(session, {**load_raw_config(session), section: value})
-
-
 def _write_raw(session: Session, raw: dict[str, Any]) -> None:
     """把整份配置写回单例行并提交（调用方负责组织 ``raw``）。"""
     row = session.get(SystemConfig, "default")

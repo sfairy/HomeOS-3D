@@ -11,7 +11,6 @@ from __future__ import annotations
 import logging
 import os
 import re
-from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import Depends, Header, Query, Request
@@ -22,11 +21,6 @@ from ...platform.security.auth_context import require_owner, require_user
 logger = logging.getLogger("homeos.api.system_ops")
 
 router = NestRouter(prefix="/system", tags=["system"])
-
-
-def _iso_now() -> str:
-    now = datetime.now(UTC)
-    return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
 
 _PREFIXED_FLOAT = re.compile(r"^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")

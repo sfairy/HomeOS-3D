@@ -25,24 +25,6 @@ WORKER_ENV_NAMES: tuple[str, ...] = (
 )
 
 
-def configured_worker_count(env: Mapping[str, str] | None = None) -> int:
-    """返回已配置的 worker 数；未配置或无法解析时返回 1。"""
-    source = os.environ if env is None else env
-    for name in WORKER_ENV_NAMES:
-        raw = (source.get(name) or "").strip().lower()
-        if not raw:
-            continue
-        if raw == "auto":
-            return 2
-        try:
-            count = int(raw)
-        except ValueError:
-            continue
-        if count > 1:
-            return count
-    return 1
-
-
 def assert_single_process(service: str, env: Mapping[str, str] | None = None) -> None:
     """发现多 worker 配置时抛 RuntimeError，阻止应用启动。"""
     source = os.environ if env is None else env

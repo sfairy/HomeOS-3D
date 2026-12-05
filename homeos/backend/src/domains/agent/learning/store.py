@@ -41,12 +41,6 @@ CACHE_TTL_SECONDS = 30
 MAX_EXPAND_ALIASES = 200
 
 
-def _iso_now() -> str:
-    from datetime import UTC, datetime
-
-    return datetime.now(UTC).isoformat()
-
-
 class LearningStore:
     """学习配置的读写入口（同步；调用方按需 ``asyncio.to_thread``）。"""
 

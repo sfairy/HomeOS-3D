@@ -263,19 +263,3 @@ def verify_frontend_asset(frontend_dir: Path, relative_path: str) -> None:
         raise FrontendIntegrityError(MODIFIED_FRONTEND)
 
 
-def verify_frontend(frontend_dir: Path) -> list[str]:
-    """全量校验：返回不一致的相对路径列表（自检与运维排查用，不在请求路径上跑）。"""
-    integrity = read_frontend_integrity(frontend_dir)
-    if integrity is None:
-        return []
-    mismatched: list[str] = []
-    for relative, expected in integrity.files.items():
-        absolute = Path(frontend_dir) / relative
-        try:
-            actual = hashlib.sha256(absolute.read_bytes()).hexdigest()
-        except OSError:
-            mismatched.append(relative)
-            continue
-        if actual != expected:
-            mismatched.append(relative)
-    return mismatched

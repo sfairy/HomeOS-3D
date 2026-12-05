@@ -91,10 +91,6 @@ class GlbSummary:
     unknown_extensions: tuple[str, ...] = ()
 
 
-def _read_uint32(buffer: bytes, offset: int) -> int:
-    return struct.unpack_from("<I", buffer, offset)[0]
-
-
 def _iter_chunks(buffer: bytes):
     """逐块产出 ``(chunk_type, chunk_bytes)``；长度越界立即失败。"""
     offset = 12

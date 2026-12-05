@@ -138,18 +138,6 @@ def door_opener_targets(scene: Any) -> set[str]:
     }
 
 
-def require_door_opener_model(binding: dict, scene: dict) -> None:
-    """落库前确认门模型仍在场景里（否则 409，带可操作提示）。"""
-    floor_id = binding.get("floorId")
-    model_id = binding.get("modelId")
-    floors = [
-        floor for floor in (scene or {}).get("floors") or [] if isinstance(floor, dict) and floor.get("id") == floor_id
-    ]
-    if len(floors) == 1 and model_id and model_id in door_opener_targets(floors[0].get("scene")):
-        return
-    raise HTTPException(409, detail="开门器关联的门模型已移除或更改，请重新配置。")
-
-
 def _check_fields(item: dict) -> None:
     """字段白名单 + 文本长度：不认识的键、超长文本一律拒绝。"""
     if set(item) - DOOR_OPENER_BINDING_FIELDS:

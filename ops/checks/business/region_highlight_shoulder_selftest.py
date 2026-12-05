@@ -134,7 +134,7 @@ def test_standard_path_top_knee() -> None:
     geometry = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "geometry.ts"
     source = geometry.read_text(encoding="utf-8")
     check("声明了顶端膝点", "const BRIGHTNESS_KNEE = 0." in source)
-    check("顶端膝点函数存在", "export function brightnessTopKnee" in source)
+    check("顶端膝点函数存在", "function brightnessTopKnee" in source)
     check("平方曲线改走膝点", "brightnessTopKnee(clamp(Number(rawBrightness) || 0, 0, 1))" in source)
 
     knee_match = re.search(r"const BRIGHTNESS_KNEE = (0\.[0-9]+)", source)

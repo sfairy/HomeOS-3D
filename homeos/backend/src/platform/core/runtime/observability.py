@@ -64,23 +64,6 @@ _LEVEL_ORDER = {"debug": 10, "info": 20, "warn": 30, "error": 40}
 _configured_level = os.getenv("LOG_LEVEL", "info").strip().lower()
 
 
-def log(level: str, message: str, **context: Any) -> None:
-    """输出单行结构化日志；traceId 自动附加。"""
-    if _LEVEL_ORDER.get(level, 20) < _LEVEL_ORDER.get(_configured_level, 20):
-        return
-    trace_id = get_trace_id()
-    parts = [f"[{level.upper()}]", message]
-    if trace_id:
-        parts.append(f"trace={trace_id}")
-    for key, value in context.items():
-        if value is not None:
-            parts.append(f"{key}={value}")
-    try:
-        print(" ".join(parts), flush=True)
-    except OSError:
-        pass
-
-
 # HA 同步延迟快照（供 /metrics）
 @dataclass
 class LatencySnapshot:

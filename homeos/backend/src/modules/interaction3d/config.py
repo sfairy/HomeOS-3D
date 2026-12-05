@@ -3,17 +3,7 @@
 分区校验实现见 ``config_sections_*.py``，上下文与共享原语见 ``config_ctx.py``。
 保存路径的**结构化诊断**（按分区回报失败原因）见 ``config_diagnostics.py``。
 """
-from .config_ctx import ValidationContext
 from .config_diagnostics import configured_validate_config
-from .config_sections import (
-    validate_appearance_sections,
-    validate_core_sections,
-    validate_devices_section,
-    validate_environment_section,
-    validate_lights_section,
-    validate_navigation_defaults,
-    validate_security_section,
-)
 
 
 def validate_config(properties: dict) -> None:
@@ -25,17 +15,3 @@ def validate_config(properties: dict) -> None:
     configured_validate_config(properties)
 
 
-def validate_config_sections(properties: dict) -> None:
-    """逐分区裸校验（失败抛原始 422）。
-
-    保留这份实现是为了让「诊断」与「分区单测」能在不引入错误码封装的前提下复用；
-    保存路径请用 :func:`validate_config`。
-    """
-    ctx = ValidationContext()
-    validate_core_sections(ctx, properties)
-    validate_navigation_defaults(ctx, properties)
-    validate_security_section(ctx, properties)
-    validate_appearance_sections(ctx, properties)
-    validate_lights_section(ctx, properties)
-    validate_environment_section(ctx, properties)
-    validate_devices_section(ctx, properties)

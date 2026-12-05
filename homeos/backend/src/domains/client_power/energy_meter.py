@@ -147,16 +147,6 @@ def _meter_values(old_state: Any, new_state: Any) -> tuple[float, float, dict[st
     return reading_to_kwh(old_val, attrs), reading_to_kwh(new_val, attrs), attrs
 
 
-def latest_reading_kwh(state: Any) -> float:
-    """单条状态的表底读数（kWh）；状态无效或不是累计电量表时返回 0。
-
-    供能耗聚合在「同一周期取最大读数」时使用：不复用差分口径，避免把清零前后的
-    两次读数当成一次增量。
-    """
-    values = _meter_values(state, state)
-    return max(values[1], 0.0) if values is not None else 0.0
-
-
 def reading_kwh_or_none(state: Any) -> float | None:
     """单条状态的表底读数；不可解析 / 非累计电量返回 ``None``。
 

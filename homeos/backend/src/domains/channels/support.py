@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any, Literal, Protocol
+from typing import Any, Literal
 
 #: 通道在 Agent Mock 时的固定引导文案
 MOCK_AGENT_CONFIG_GUIDE = (
@@ -45,25 +45,6 @@ class ChannelMessage:
 
 #: 消息处理回调：可同步或异步。
 MessageHandler = Callable[[ChannelMessage], Any | Awaitable[Any]]
-
-
-class ChannelProvider(Protocol):
-    """通道提供者契约。
-
-    每个具体通道（EmailService、WebPushService 等）需实现该接口，
-    由 ChannelsService 统一调度：注册消息回调、回发文本。
-    """
-
-    #: 通道名称，与 ChannelKind 对应
-    name: str
-
-    def on_message(self, handler: MessageHandler) -> None:
-        """注册消息处理回调。通道收到用户消息时调用 handler。"""
-        ...
-
-    async def send_text(self, to: str | int, text: str, title: str | None = None) -> None:
-        """向指定会话回发文本消息。"""
-        ...
 
 
 @dataclass

@@ -21,7 +21,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import event, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from homeos_shared.http_cache import etag_value_matches
@@ -118,12 +118,3 @@ def mark_products_changed(session: Session) -> None:
 etag_matches = etag_value_matches
 
 
-@event.listens_for(Session, "after_commit")
-def _invalidate_after_commit(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
-    if session.info.pop(_DIRTY_KEY, False):
-        invalidate_products_cache()
-
-
-@event.listens_for(Session, "after_rollback")
-def _discard_marker_after_rollback(session: Session) -> None:  # pyright: ignore[reportUnusedFunction]
-    session.info.pop(_DIRTY_KEY, None)
