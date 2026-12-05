@@ -344,8 +344,10 @@ async function renderChart() {
   chartInstance.resize()
 }
 
-// 监听使用数据变化，重新渲染图表
-watch(usageData, () => nextTick(renderChart), { deep: true })
+// 监听使用数据变化，重新渲染图表。
+// `usageData` 派生自整体替换的 `report` ref，数组身份每次都会变，浅侦听已足够；
+// `deep` 会逐层遍历整份日统计，而回调只需要知道「换了一份数据」。
+watch(usageData, () => nextTick(renderChart))
 
 // 监听组件可见性变化
 watch(

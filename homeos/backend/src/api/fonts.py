@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from pathlib import Path
@@ -111,13 +112,14 @@ async def upload_font(request: Request, _user: LicensedUser) -> dict:
     # 32 MB 字体不再整个读进内存：流式落到临时名，超限/断流自动清理。
     # `FontStore.save` 仍然收 bytes（它要做字形校验），所以这里读回落盘结果 ——
     # 差别是「先落盘再读」把峰值内存从「并发数 × 32 MB」压回单份文件。
+    # 读文件本身也要离线程跑：32 MB 的同步读在事件循环上会卡住所有并发请求。
     spooled = await spool_upload(
         request,
         _font_staging_path(filename),
         limit=MAX_FONT_BYTES,
         empty_detail="请选择需要上传的字体文件。",
     )
-    data = spooled.path.read_bytes()
+    data = await asyncio.to_thread(spooled.path.read_bytes)
     spooled.path.unlink(missing_ok=True)
     catalog = request.app.state.asset_catalog
 

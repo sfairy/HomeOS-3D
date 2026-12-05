@@ -448,7 +448,7 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
                 api_error("STUDIO3D_MODEL_INVALID", "文件为空，请重新选择模型。"),
                 422,
             )
-        payload = temporary.read_bytes()
+        payload = await asyncio.to_thread(temporary.read_bytes)
         summary = validate_glb(payload, max_bytes=MAX_STUDIO3D_MODEL_BYTES)
         asset_id = uuid4().hex
         record = library.store(asset_id, name, payload)

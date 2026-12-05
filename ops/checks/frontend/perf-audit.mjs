@@ -140,9 +140,13 @@ for (const entry of files) {
 }
 
 // ── 清单：deep: true 侦听 ──
+// 必须先去注释再匹配：`// 原写法 deep: true 会…` 这种「说明为什么不用 deep」的注释
+// 会被当成真的用了 deep，报出来就是纯噪音（`use-floating-hub.ts` 就是实例）。
+const tsBlockComment = /\/\*[\s\S]*?\*\//g
+const tsLineComment = /(^|\n)[ \t]*\/\/[^\n]*/g
 for (const entry of files) {
   if (!/\.(vue|ts)$/.test(entry.rel)) continue
-  const source = readFileSync(entry.file, 'utf8')
+  const source = readFileSync(entry.file, 'utf8').replace(tsBlockComment, '').replace(tsLineComment, '$1')
   const count = (source.match(/deep\s*:\s*true/g) ?? []).length
   if (!count) continue
   issues.push({
