@@ -406,7 +406,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
         return html
 
     def _read_index_with_integrity() -> str | None:
-        """外壳模板 + SRI。清单缺失时原样返回（开发态与 0.9.1 行为一致）。"""
+        """外壳模板 + SRI。清单缺失时原样返回（开发态与行为一致）。"""
         html = _read_index_template()
         if html is None:
             return None

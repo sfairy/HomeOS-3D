@@ -9,14 +9,14 @@
 - ``api/go2rtc`` 的摄像头配置指纹；
 - ``modules/interaction3d/scene_cache`` 的场景同步键。
 
-0.9.0 里它们是**各自的 dict**，且都不设上限：每次请求读盘算一次哈希、键随文件
-身份增长，长期运行就是「内存只涨不落」。0.9.1 抽成一个带容量上限的 LRU，
+里它们是**各自的 dict**，且都不设上限：每次请求读盘算一次哈希、键随文件
+身份增长，长期运行就是「内存只涨不落」。抽成一个带容量上限的 LRU，
 键失效靠 ``file_identity``（``st_dev/st_ino/st_size/st_mtime_ns``）自然完成 ——
 文件被替换或改写，键就变了，旧条目随 LRU 淘汰。
 
 ## 契约
 
-- ``get_or_compute(key, factory)``：命中直接返回；否则调用 ``factory()`` 并缓存结果。
+- ``get_or_compute(key, factory)``：命中直接返回；否则调用 ``factory`` 并缓存结果。
   ``factory`` 抛错时**不缓存**（下一次重新尝试，避免把一次偶发 IO 失败钉成永久值）。
 - 容量满时按插入顺序淘汰最旧一条（``OrderedDict.move_to_end``），读也移到队尾，
   所以是真正的 LRU 而不是 FIFO。

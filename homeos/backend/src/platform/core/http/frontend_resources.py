@@ -39,7 +39,7 @@ _REVISION_PATTERN = re.compile(r"[0-9a-f]{16}")
 
 #: ``(绝对路径, mtime_ns, size) -> revision``。
 #: 重建产物会换 mtime 与 size，键自然失效；不需要额外的失效信号。
-#: 0.9.1 起共用 `revision_cache` 的有界 LRU：0.9.0 这里是个不设上限的 dict，
+#: 共用 `revision_cache` 的有界 LRU：这里是个不设上限的 dict，
 #: 长期运行会随产物轮换只涨不落（同一个进程跑多次热更新时尤其明显）。
 _revision_cache: RevisionCache[Any, str] = frontend_revision_cache
 
@@ -93,16 +93,16 @@ def frontend_resource_url(frontend_dir: Path, url: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 前端完整性（SRI）：对应上游 0.9.2 的 `FrontendIntegrity` / `verify_frontend`。
+# 前端完整性（SRI）：对应上游 `FrontendIntegrity` / `verify_frontend`。
 #
 # `resource-version.json` 解决「缓存混用」，但证明不了「浏览器拿到的字节就是构建时那份」。
 # 构建期（`ops/scripts/frontend-integrity.mjs`）写出 `frontend-integrity.json`：
-#   - `files`：`相对路径 → sha256`，覆盖 `static/**` 与 `modules/**`；
-#   - `sri`  ：后端注入 HTML 的运行时资源 `名称 → sha384-base64`。
+# - `files`：`相对路径 → sha256`，覆盖 `static/**` 与 `modules/**`；
+# - `sri`：后端注入 HTML 的运行时资源 `名称 → sha384-base64`。
 # 后端据此给 `<script>` / `<link>` 补 `integrity=`，并在注入运行时资源前校验文件指纹。
 #
 # 降级口径：清单不存在（开发态 / 未走构建）→ 一律返回 `None`，不注入、不报错，
-# 行为与 0.9.1 完全一致。清单存在但损坏 → 让异常抛出去（静默降级会重新打开混用口子）。
+# 行为与完全一致。清单存在但损坏 → 让异常抛出去（静默降级会重新打开混用口子）。
 # ---------------------------------------------------------------------------
 
 #: 构建期写出的完整性清单（与 `ops/scripts/frontend-integrity.mjs` 互为契约）。

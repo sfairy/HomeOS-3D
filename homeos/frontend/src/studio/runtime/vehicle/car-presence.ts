@@ -111,7 +111,7 @@ export type CarPresenceOptions = {
 }
 
 /**
- * 车影与接触阴影的开关（上游 0.9.4 `disableContactShadow`）。
+ * 车影与接触阴影的开关（上游 `disableContactShadow`）。
  *
  * 车在移动中或已驶离时，脚底那圈烘焙影子不能停留在原车位：
  * - 移动中：影子会拖在车后，观感像「车在冰上滑」；

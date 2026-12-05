@@ -3740,7 +3740,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       effectCache?.setDynamicObjects(renderObjectKey, renderObjects) && renderStudioFrame()
     },
     /**
-     * 车辆停稳 / 驶离后重烘焙一次接触阴影（上游 0.9.4 `refreshPose`）。
+     * 车辆停稳 / 驶离后重烘焙一次接触阴影（上游 `refreshPose`）。
      *
      * 只重算影子，不动布局缓存：车影只影响它所在楼层的接收面，
      * 整份布局重建会让切层时多一次全量烘焙。
@@ -4324,10 +4324,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           typeof appearanceSettings.wallOpacity == 'number' && Number.isFinite(appearanceSettings.wallOpacity)
             ? clamp2(appearanceSettings.wallOpacity, 0, 1)
             : null
-      // 材质主题（0.9.2）：展示端与编辑器共用同一套场景装配，主题在这里落地。
+      // 材质主题：展示端与编辑器共用同一套场景装配，主题在这里落地。
       //
       // 判重不能只看 id：主题被编辑后 id 不变、revision 变，展示端的项目 revision
-      // 会跟着变（后端 `materialThemeRevision` 参与汇总），此时 `appearance()` 会带着
+      // 会跟着变（后端 `materialThemeRevision` 参与汇总），此时 `appearance` 会带着
       // **同一个 id** 再调一次 —— 只比 id 就永远拿不到新内容，仪表盘上看到的是旧材质。
       // 这里改成「id 变了 → 立刻重取；id 没变但距上次取回已过 TTL → 再取一次」，
       // 内容真的没变时 `setTheme` 会返回 false，不会触发重建。

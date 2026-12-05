@@ -226,7 +226,7 @@ export interface VacuumTraceOutcome {
 }
 
 /**
- * 通过 `camera_map_data_proxy` 取扫地机轨迹帧（上游 0.9.4）。
+ * 通过 `camera_map_data_proxy` 取扫地机轨迹帧（上游）。
  *
  * `404` 是正常答复：说明这个相机实体没有地图数据接口，不是故障，也不该重试。
  */

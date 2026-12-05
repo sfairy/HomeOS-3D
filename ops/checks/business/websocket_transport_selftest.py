@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""WebSocket 握手应答收尾保护的自检（上游 0.9.5 ``websocket_transport``）。
+"""WebSocket 握手应答收尾保护的自检（上游 ``websocket_transport``）。
 
 ``send_websocket_handshake`` 的唯一职责是：把「客户端在握手应答前离开」的三种形态
 收敛成 ``False``，其它 ``RuntimeError`` 一律原样抛出。后者尤其重要 —— 把编程错误

@@ -549,7 +549,7 @@ export function bootDisplay(): void {
               !revisionResponse)
             )
               return
-            // 0.9.4：revision 轮询顺带带回 HA 目录摘要。用它驱动目录刷新，
+            // revision 轮询顺带带回 HA 目录摘要。用它驱动目录刷新，
             // 避免再开一条 `/ha/sync/status`（指纹未变时整段请求都省掉）。
             refreshCatalog(revisionResponse.displayReview === 1 ? revisionResponse.haCatalog : undefined).catch(
               () => null,
@@ -679,7 +679,7 @@ export function bootDisplay(): void {
     refresh: async () => {
       await refreshDisplay()
     },
-    // 与上游 0.9.4 一致：双参数驱动横幅 —— `interrupted` 是网络恢复中，
+    // 与上游一致：双参数驱动横幅 —— `interrupted` 是网络恢复中，
     // `haOffline` 只是 HA 侧断开（本地内容仍可看，不该说「连接已中断」）。
     notify: (interrupted, haOffline) => {
       const connectionStatus = document.querySelector<HTMLElement>('#display-connection-status')
@@ -692,10 +692,10 @@ export function bootDisplay(): void {
     block: (error) => handleDisplayError(error),
     isStarting: () => Boolean(window.HomeOSDisplayBoot?.pending),
   })
-  // 所有刷新（周期兜底 / 页面恢复 / WS 事件）都必须走 `recovery.check()`：
+  // 所有刷新（周期兜底 / 页面恢复 / WS 事件）都必须走 `recovery.check`：
   // 「一次抖动不算断线、连续两次才中断」的判定在恢复控制器里，绕过它直接刷新
-  // 就等于把 0.9.5 的修复架空（0.9.5 之前 `refreshNow` 就是直接 `refreshDisplay()`
-  // 并在失败时立刻 `lost()`）。
+  // 就等于把修复架空（之前 `refreshNow` 就是直接 `refreshDisplay`
+  // 并在失败时立刻 `lost`）。
   const safeRefresher = {
     refreshNow: () => recovery.check(),
     check: () => recovery.check(),

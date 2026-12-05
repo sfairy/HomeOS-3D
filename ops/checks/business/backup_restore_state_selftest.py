@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """备份恢复的目录守卫：符号链接与「快照缓存沿用旧内容」两件事。
 
-回归背景（0.9.1 的两条修复）：
+回归背景（两条修复）：
 
 1. **特殊目录名**：``data_dir`` 本身是符号链接时，恢复会按顶层条目整块移动，
    而回滚按旧路径操作 —— 数据既不在原位也不在链接目标里。备份侧同样要拒绝
@@ -96,7 +96,7 @@ def test_reset_hook_present() -> None:
 
 
 def test_revision_cache_bounded() -> None:
-    """修订号缓存必须有上限：0.9.0 的无界 dict 会在热更新后只涨不落。"""
+    """修订号缓存必须有上限：无界 dict 会在热更新后只涨不落。"""
     from homeos.backend.src.platform.core.http.revision_cache import DEFAULT_LIMIT, RevisionCache
 
     cache: RevisionCache[str, int] = RevisionCache(limit=4)

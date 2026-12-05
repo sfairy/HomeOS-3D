@@ -419,7 +419,7 @@ def get_project_revision(
     但要判断「内置/用户素材有没有换过」，因此把版本摘要挂在这条**同一份轮询**
     里，避免它再开一条素材请求（上游 `display.js` 正是这样消费的）。
 
-    `display_review=1`（0.9.4）再附带 `displayReview` 与 `haCatalog`：
+    `display_review=1`再附带 `displayReview` 与 `haCatalog`：
     展示端据此判断 HA 目录有没有变化，没变就跳过第二次目录请求，
     这是「减少公网仪表盘传输量」的落点。
     """

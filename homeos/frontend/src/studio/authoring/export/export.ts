@@ -997,7 +997,7 @@ export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName 
     },
     folderName: runtime.exportFolderNameInput.value,
     selectedFiles: [...runtime.collectSelectedExportFiles()],
-    // 材质主题随档位保存：同一档位重导出必须用同一套观感（0.9.2）。
+    // 材质主题随档位保存：同一档位重导出必须用同一套观感。
     materialThemeId: materialThemeController().current()?.id ?? null,
   })
 }

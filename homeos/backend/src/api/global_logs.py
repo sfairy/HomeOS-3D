@@ -110,9 +110,9 @@ def _matches_request_id(item: dict, request_id: str) -> bool:
         return True
     recent = context.get('requestIds')
     if isinstance(recent, list):
-        # 本仓库（含 0.9.4 及更早）写的是数组；保留这条分支，历史记录才不会失去关联能力。
+        # 本仓库早期版本写的是数组；保留这条分支，历史记录才不会失去关联能力。
         return request_id in {str(value) for value in recent if value}
-    # 上游 0.9.5 的存法：逗号拼接的字符串。
+    # 上游存法：逗号拼接的字符串。
     return request_id in str(recent or '').split(',')
 
 

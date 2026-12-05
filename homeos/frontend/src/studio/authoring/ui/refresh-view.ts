@@ -848,7 +848,7 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 at4.type === 'fan' ||
                 (at4.type === 'curtain' && normalizeCurtainTrack2(at4).curtainTrack !== 'straight'))
             const includes = ['camera', 'presence', 'outdoor-camera'].includes(at4.type)
-            // 三轴物件（0.9.2）：两个倾斜自由度复用同一对字段，文案换成「左右倾斜 / 前后俯仰」。
+            // 三轴物件：两个倾斜自由度复用同一对字段，文案换成「左右倾斜 / 前后俯仰」。
             const threeAxisTilt = supportsItemThreeRotation(at4)
             ;(itemVerticalRotationFieldElement.hidden = !(isLightItem || includes || threeAxisTilt)),
               (itemVerticalRotationFieldElement.title = includes

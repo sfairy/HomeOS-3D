@@ -2013,7 +2013,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
     }),
     createLabeledField(displaySection, '材质风格', sceneStyleSelect)
 
-  // 材质主题（0.9.2）：在「材质风格」之上再叠一层用户自定义覆盖。
+  // 材质主题：在「材质风格」之上再叠一层用户自定义覆盖。
   // 异步拉列表，拉不到就只留「跟随材质风格」——不能因为接口挂了让面板报错。
   const materialThemeSelect = createElement('select')
   ;(materialThemeSelect.name = 'i3d-material-theme'), materialThemeSelect.setAttribute('aria-label', '材质主题')

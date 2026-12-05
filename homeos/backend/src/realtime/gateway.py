@@ -1141,7 +1141,6 @@ def load_state_store_config(session: Session) -> StateStoreConfig:
     )
 
 
-# ===== ws_manager.py =====
 WS_MANAGER_MODE_ENV = "HOMEOS_WS_MANAGER"
 
 

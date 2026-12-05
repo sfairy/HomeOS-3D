@@ -1429,7 +1429,7 @@ onBeforeUnmount(() => {
                     <button class="asset-card" type="button" draggable="true" data-item-type="garden-firepit"
                         data-library-category="courtyard" data-library-group="courtyard-5" data-library-name="庭院火盆"
                         data-asset-subcategory="courtyard-5"><i>◉</i><span>庭院火盆</span><small>0.95 × 0.95m</small></button>
-                    <!-- 户外摄像头（0.9.2）：装在本层檐口 / 外墙，可调安装高度与俯仰，并绑定摄像头实体。 -->
+                    <!-- 户外摄像头：装在本层檐口 / 外墙，可调安装高度与俯仰，并绑定摄像头实体。 -->
                     <button class="asset-card" type="button" draggable="true" data-item-type="outdoor-camera"
                         data-library-category="courtyard" data-library-group="courtyard-5" data-library-name="户外摄像头"
                         data-asset-subcategory="courtyard-5"><i>◉</i><span>户外摄像头</span><small>0.17 × 0.17m</small></button>

@@ -48,7 +48,7 @@ FLOOR_TONE_LIMIT = 20
 
 #: 色档挂载的风格。与前端 `FLOOR_TONE_STYLES` 逐项一致。
 #:
-#: 0.9.1 起色档是**分区级 × 主题级**的：同一块地面在三种风格下可以各存一档，
+#: 色档是**分区级 × 主题级**的：同一块地面在三种风格下可以各存一档，
 #: 切换风格不会互相覆盖。旧文档里的楼层级 `floorFinishTones{wood,tile}` 仍然接受
 #: （见 :func:`_validate_tones`），由前端在读取时按 `toneKind` 展开。
 FLOOR_TONE_STYLES = ("default", "warm-wood", "natural-wood")

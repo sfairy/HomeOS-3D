@@ -3,7 +3,7 @@
 
 判定只有**一处**实现：`domains/proxy/command_proxy_auth.py::is_dangerous_ha_control`
 （fail-closed 兜底，离线队列的前置闸门）。前端不再另写一份规则表 —— 早期版本在
-`domains/security/dangerous_control.py` 里有一份镜像，随 0.9.1 收敛到后端；
+`domains/security/dangerous_control.py` 里有一份镜像，后来收敛到后端；
 前端改为调 `POST /api/v1/system/security/control-check` 拿结论，避免「前端放行并排队、
 后端补发时拒绝」这类双源分叉。
 

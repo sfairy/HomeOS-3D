@@ -693,8 +693,8 @@ class GlobalLogStore:
     ) -> tuple[list[dict[str, Any]], int, list[str]]:
         """日志页需要的那一页：命中总数、分类清单与当前页一起给出。
 
-        与 0.9.4 的 ``list_events_with_categories`` 不同：``total`` 是**过滤后**的命中数，
-        不再靠先取全量再 ``len()``；分类清单也只统计保留期内的事件。
+        与 ``list_events_with_categories`` 不同：``total`` 是**过滤后**的命中数，
+        不再靠先取全量再 ``len``；分类清单也只统计保留期内的事件。
         """
         return self._scan_events(
             level=level,
@@ -908,7 +908,7 @@ class GlobalLogStore:
         """按保留期与容量裁剪；超限时一次砍到 3/4，避免每写一条都触发全量重写。
 
         旧实现按 ``max_bytes`` 卡线：一旦超过就每条日志重写一次整份文件，
-        容量贴着上限时正好是最卡的区间（0.9.5 修的就是这个）。
+        容量贴着上限时正好是最卡的区间（修的就是这个）。
         """
         now = _utc_now()
         oversized = self.path.exists() and self.path.stat().st_size > self.max_bytes

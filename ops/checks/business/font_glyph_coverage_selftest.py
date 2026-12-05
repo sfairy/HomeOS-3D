@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """内置中文字体的字形覆盖：比「文件存在」更强的唯一有用断言。
 
-回归背景：0.9.1 把内置字体从 ``.ttf`` 换成 ``.woff2``（体积从 17.8 MB/25.9 MB
+回归背景：把内置字体从 ``.ttf`` 换成 ``.woff2``（体积从 17.8 MB/25.9 MB
 降到 8.5 MB/8.1 MB）。这类「换格式 / 重新压缩」最容易出的事故是**悄悄掉字**：
 
 - 转换时用了子集化工具却没保留全量字符 → 生僻字变豆腐块，且只有用户输入时才暴露；
@@ -105,7 +105,7 @@ def test_files_and_format() -> None:
         check(f"条目声明了 file（{entry.get('id')}）", bool(name), repr(entry))
         path = FONT_DIR / str(name)
         check(f"字体文件存在 {name}", path.is_file(), str(path))
-        # 0.9.1 起内置字体一律 woff2：留 .ttf 会让首屏多传一倍字节。
+        # 内置字体一律 woff2：留.ttf 会让首屏多传一倍字节。
         check(f"字体是 woff2 容器 {name}", path.suffix.lower() in {".woff2", ".woff"}, path.suffix)
 
 

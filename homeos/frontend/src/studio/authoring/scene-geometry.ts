@@ -286,7 +286,7 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
     }
     return
   }
-  // 三轴旋转（0.9.2）：普通家具 / 上传模型 / 独立庭院模型。
+  // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型。
   // 顺序 yaw(Y) → 安装角(Z) → 滚转(X)，与 `item-pose.ts` 的合成顺序一致。
   // 这里只写欧拉角；倾斜后的「绕包围盒中心」位置补偿在 `item-pose.ts` 的
   // `applyItemThreeTilt` 里做（它需要先量包围盒，不能在纯朝向函数里算）。

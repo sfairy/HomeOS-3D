@@ -65,12 +65,12 @@ export function floorFinishButtonHidden(finish: FloorFinish, sceneStyle: string 
 /**
  * 算出检查器要显示的全部内容。
  *
- * 0.9.1 起色档是「分区 × 主题」的，所以入参直接是**当前主题下这块分区的档位**
+ * 色档是「分区 × 主题」的，所以入参直接是**当前主题下这块分区的档位**
  * （由 `regionToneForStyle` 解析），而不是整层的 `{wood,tile}` 表 —— 面板文案
  * 也从「本层同类铺面一起调整」改成「仅作用于当前所选区域」。
  *
  * @param selected 选中分区的状态；`null` 表示没选中（检查器整体已隐藏，这里只给出安全默认）
- * @param tone     当前主题下该分区实际生效的档位
+ * @param tone 当前主题下该分区实际生效的档位
  */
 export function floorRegionInspectorView(
   selected: { finish: FloorFinish; canRemove: boolean } | null,

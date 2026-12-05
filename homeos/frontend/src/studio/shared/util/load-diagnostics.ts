@@ -1,5 +1,5 @@
 /**
- * 3D 加载失败的**短码**文案与资源复核（上游 0.9.4 `load-diagnostics.js`）。
+ * 3D 加载失败的**短码**文案与资源复核（上游 `load-diagnostics.js`）。
  *
  * ## 为什么不直接显示 error.message
  *

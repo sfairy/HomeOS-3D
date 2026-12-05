@@ -1431,7 +1431,7 @@ export function createRegionLightController({
   }
   function setSceneStyle(sceneStyleName: any) {
     // 系数从 `region-lighting-profile.ts` 取，和墙面材质 / 接触阴影共用同一张表。
-    // 0.9.0 这里写的是两个三元表达式，改一处、另一个模块就对不上。
+    // 这里写的是两个三元表达式，改一处、另一个模块就对不上。
     const profile = regionLightingProfile(String(sceneStyleName || 'default')),
       isWarmWoodStyle = sceneStyleName === 'warm-wood',
       nextSceneStyleGain = isWarmWoodStyle ? 0.65 : 0.8

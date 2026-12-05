@@ -155,7 +155,7 @@ export function lightRingAxes(pose: LightPoseLike): Array<{ field: LightAxis; ax
     axes.push({ field: 'stripRollRotation', axis: frame.longAxis })
     return axes
   }
-  // 三轴旋转（0.9.2）：普通家具 / 上传模型 / 独立庭院模型给两个额外环。
+  // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型给两个额外环。
   // 用自身坐标系的两根轴（Z 左右倾斜、X 前后俯仰），与 `item-pose.ts` 的合成顺序一致；
   // 灯类与安防模型不在合格集合里，走各自的分支。
   if (supportsItemThreeRotation(pose as { type?: string })) {

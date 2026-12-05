@@ -154,7 +154,6 @@ def remote_learning_timeout(data: dict[str, Any]) -> float:
     return float(min(REMOTE_LEARNING_MAX_TIMEOUT, min(60, wait) * count * phases + 15))
 
 
-# ===== states_snapshot.py =====
 #: 在途任务挂在 client 上（缺省）或调用方提供的共享登记表里的键名。
 _INFLIGHT_ATTR = "_states_snapshot_task"
 

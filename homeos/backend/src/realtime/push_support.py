@@ -256,7 +256,6 @@ def is_entity_visible_to_client(
     return _is_entity_domain_subscribed(entity_id, subscribed, critical_domains)
 
 
-# ===== ws_buffer.py =====
 WS_BUFFER_MIN_BYTES = 8 * 1024 * 1024
 WS_BUFFER_MAX_BYTES = 50 * 1024 * 1024
 WS_BUFFER_ENV = "WS_PUSH_MAX_BUFFER_MB"

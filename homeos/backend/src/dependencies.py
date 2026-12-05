@@ -222,7 +222,7 @@ def viewer_asset_ids(
     prefixes: tuple[str, ...] = ("user:", "studio3d:", "font:"),
     material_themes: Any = None,
 ) -> set[str] | None:
-    """查看者可见的可变素材白名单；``None`` 表示不限制（对齐上游 0.9.4）。
+    """查看者可见的可变素材白名单；``None`` 表示不限制（对齐上游）。
 
     上游语义有两条分支，本仓库照原样保留：
 

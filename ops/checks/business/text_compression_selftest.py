@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`TextGZipMiddleware` 的边界自检（上游 0.9.4 `text_compression.py`）。
+"""`TextGZipMiddleware` 的边界自检（上游 `text_compression.py`）。
 
 覆盖点：q=0 拒绝、Range 跳过、低于阈值、非文本类型、已校验前缀判定、
 `Vary` 去重、弱 ETag、流式分块、HEAD、条件请求 304、排除的媒体前缀。

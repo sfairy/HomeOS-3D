@@ -248,7 +248,7 @@ export const ALL_ITEM_MODELS = Object.freeze({
     scaleBasis: [0.55, 0.85, 0.5],
     preserveOrigin: true,
   }),
-  // 户外摄像头（0.9.2）：按模型库惯例放在 `庭院/设施/户外摄像头.glb`，
+  // 户外摄像头：按模型库惯例放在 `庭院/设施/户外摄像头.glb`，
   // URL 由 `modelAssetUrl` 拼（含 lite/full 两个变体），不写死路径。
   'outdoor-camera': createApplianceAssetDescriptor('outdoor-camera', {
     scaleBasis: [0.1717, 0.1717, 0.1717],

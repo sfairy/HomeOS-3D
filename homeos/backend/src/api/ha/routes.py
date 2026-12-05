@@ -836,7 +836,7 @@ def _runtime_ha_source(request: Request) -> str:
 
 
 def ha_catalog_status(request: Request, database: DatabaseSession) -> dict[str, Any]:
-    """展示端 revision 轮询附带的 HA 目录摘要（上游 0.9.4 `ha_catalog_status`）。
+    """展示端 revision 轮询附带的 HA 目录摘要（上游 `ha_catalog_status`）。
 
     只给「来源 + 修订 + 连接 + 计数」：展示端拿到这份摘要就知道 HA 目录有没有变，
     没变就不必再开一条 ``/ha/sync/status`` 加全量实体请求。这是「减少公网仪表盘传输量」

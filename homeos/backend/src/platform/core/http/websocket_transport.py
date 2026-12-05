@@ -1,9 +1,9 @@
-"""WebSocket 握手应答的收尾保护（对齐上游 0.9.5 ``websocket_transport.py``）。
+"""WebSocket 握手应答的收尾保护（对齐上游 ``websocket_transport.py``）。
 
 ## 解决什么
 
-页面在握手应答**发出之前**就离开（关标签、切路由、弱网断连）时，``websocket.accept()``
-与 ``websocket.close()`` 会以三种形态失败：
+页面在握手应答**发出之前**就离开（关标签、切路由、弱网断连）时，``websocket.accept``
+与 ``websocket.close`` 会以三种形态失败：
 
 - ``starlette.websockets.WebSocketDisconnect``：客户端已断开；
 - ``uvicorn.protocols.utils.ClientDisconnected``：ASGI 层观察到对端消失；

@@ -387,7 +387,7 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
     # 指向 3D HA 连接器本身。
     await studio3d_plane.install(app, app_settings, app.state.database)
 
-    # 全局日志的延迟写入队列（0.9.5）：中间件摘要、慢请求提示、长连接状态这些热路径
+    # 全局日志的延迟写入队列：中间件摘要、慢请求提示、长连接状态这些热路径
     # 只入队，落盘由单个 asyncio 任务顺序执行 —— 日志文件贴着容量上限、prune 持锁
     # 重写时，事件循环不再被写盘卡住。
     log_deferred_stack = AsyncExitStack()

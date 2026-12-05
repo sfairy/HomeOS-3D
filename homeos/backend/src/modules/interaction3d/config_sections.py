@@ -440,7 +440,7 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
         'viewGesturesEnabled',
         # 取暖壁挂炉面板样式：温控卡 / 空调卡。
         'heatingPanelStyle',
-        # 材质主题引用（0.9.2）：主题本体另存，这里只允许一个 `mtheme:` id。
+        # 材质主题引用：主题本体另存，这里只允许一个 `mtheme:` id。
         'materialThemeId',
         'navigationDefaults'}:
         ctx.fail()
@@ -586,7 +586,7 @@ VACUUM_FIELDS = frozenset(
         'extraDevices',
         'relatedEntityIds',
         'backgroundOpacity',
-        # 扫地机厂商适配（0.9.2）：地图跟随 / 石头位置轮询。
+        # 扫地机厂商适配：地图跟随 / 石头位置轮询。
         'vacuumPlatform',
         'roborockPolling',
     }
@@ -604,7 +604,7 @@ VACUUM_MAP_FIELDS = frozenset(
         'entityId',
         'rotation',
         'sourceMapId',
-        # `traceOnly`：用厂商轨迹替代地图底图（0.9.2），不是叠加开关。
+        # `traceOnly`：用厂商轨迹替代地图底图，不是叠加开关。
         'traceOnly',
     }
 )
@@ -810,7 +810,7 @@ def _validate_vacuum(ctx: ValidationContext, vacuum: Any) -> None:
     validate_layout_widget(ctx, vacuum, VACUUM_RULES)
     # 跟随相机独立于 focusCamera。
     ctx.validate_camera(vacuum.get('followCamera'))
-    # 厂商适配（0.9.2）：平台枚举 + 石头轮询开关。
+    # 厂商适配：平台枚举 + 石头轮询开关。
     if 'vacuumPlatform' in vacuum and vacuum.get('vacuumPlatform') not in ('dreame', 'ecovacs', 'roborock'):
         ctx.fail()
     if 'roborockPolling' in vacuum and not isinstance(vacuum.get('roborockPolling'), bool):

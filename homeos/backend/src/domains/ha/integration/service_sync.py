@@ -101,7 +101,7 @@ class HASyncMixin(HAConnectorHost):
         return retained
 
     async def reset_persistent_entity_ids(self) -> set[str]:
-        """整库替换后丢掉内存里的关注集合，再按新库重建（上游 0.9.1 同名方法）。
+        """整库替换后丢掉内存里的关注集合，再按新库重建（上游同名方法）。
 
         为什么不能只 ``refresh``：``refresh`` 是「求并集 + ``retain``」，还原后旧库里
         有、新库里没有的实体**永远不会被移除**（``retain`` 收到的是超集）。表现就是

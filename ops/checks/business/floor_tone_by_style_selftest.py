@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """地面铺面深浅：分区 × 三主题的契约、越界拒绝、旧档兼容与「缺省才补」。
 
-回归背景：0.9.1 把色档从「楼层级 ``floorFinishTones{wood,tile}``」改成
+回归背景：把色档从「楼层级 ``floorFinishTones{wood,tile}``」改成
 「**分区级** ``tones{default,warm-wood,natural-wood}``」。两种形态必须同时在读路径上成立：
 
 - 新档：``region.tones`` 按主题各存一档，切风格互不覆盖；

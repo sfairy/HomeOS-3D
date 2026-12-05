@@ -71,9 +71,9 @@ type Interaction3dRenderOptions = {
  * 取一次 3D 交互授权。
  *
  * @param lifecycle 授权监视器 / 页面生命周期的取消信号：页面切走或重新校验时，
- *   这次请求要能被主动放弃，而不是留一个 12 秒的悬挂连接。
+ * 这次请求要能被主动放弃，而不是留一个 12 秒的悬挂连接。
  *
- * 超时 0.9.5 从 5s 放宽到 12s：墙屏/平板上首帧渲染会把主线程占满几百毫秒到数秒，
+ * 超时从 5s 放宽到 12s：墙屏/平板上首帧渲染会把主线程占满几百毫秒到数秒，
  * 5 秒在这个窗口里误判超时的概率不低，而误判的代价是「授权暂时无法验证」把户型盖住。
  */
 export async function requestInteraction3dAccess(lifecycle?: AbortSignal) {
@@ -343,7 +343,7 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
         hostElement.setAttribute('aria-busy', accessState.status === 'checking' ? 'true' : 'false')
         return
       }
-      // 「暂时无法验证」是临时态：已经呈现出来的户型不能被错误块盖掉（0.9.5），
+      // 「暂时无法验证」是临时态：已经呈现出来的户型不能被错误块盖掉，
       // 只有还没呈现时才需要告诉用户「稍后重试」以及给一个重试入口。
       hostElement.dataset.access = 'pending'
       hostElement.setAttribute('aria-busy', accessState.status === 'checking' ? 'true' : 'false')
@@ -441,7 +441,7 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
     }
   })
   /**
-   * 页面重新可见时自动重试（上游 0.9.4：`3D-A03` 这类「暂时无法验证」会自愈）。
+   * 页面重新可见时自动重试（上游 `3D-A03` 这类「暂时无法验证」会自愈）。
    *
    * 只重试**可恢复**的短码：授权暂时不可用、样式/程序/舞台资源失败。
    * `3D-A01`/`3D-A02` 是确定性拒绝（登录失效 / 授权未开放），自动重试只会刷失败请求；

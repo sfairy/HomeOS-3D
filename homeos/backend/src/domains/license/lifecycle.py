@@ -20,7 +20,6 @@ from ...config import Settings
 logger = logging.getLogger("homeos.license.lifecycle")
 
 
-# ===== allow_cache.py =====
 def cached_allow(
     allow_cache: dict[tuple[str, int, str], tuple[float, bool]],
     identity_snapshot: tuple[float, str, int] | None,

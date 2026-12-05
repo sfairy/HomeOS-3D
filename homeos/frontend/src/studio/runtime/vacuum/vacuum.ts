@@ -911,7 +911,7 @@ export function createVacuumMaps(sceneHost: any, requestRender: any) {
     ) {
       for (const refreshEntry of entriesByItemId.values()) {
         if (refreshEntry.loading) continue
-        // `traceOnly`：用轨迹替代底图 —— 不取位图，把厂商轨迹画成贴图（上游 0.9.4）。
+        // `traceOnly`：用轨迹替代底图 —— 不取位图，把厂商轨迹画成贴图（上游）。
         // 取不到（集成不支持 / 404）时保持「没有底图」，不退回位图，避免与「只留轨迹」的语义冲突。
         if (refreshEntry.traceOnly) {
           ;(refreshEntry.loading = true), (refreshEntry.pending = false)
@@ -1194,7 +1194,7 @@ const isFiniteNumber = (candidateValue: any) => typeof candidateValue == 'number
   asValidMapPoint = (pointCandidate: any) =>
     pointCandidate && isFiniteNumber(pointCandidate.x) && isFiniteNumber(pointCandidate.y) ? pointCandidate : null
 function vacuumMapPoint(mapPoint: any, calibrationPoints: any, mapPixelSize: any, mapConfig: any) {
-  // 换算统一走 `vacuum-coordinates`（0.9.2 抽出）：三点标定 + 像素 → 楼层局部米坐标。
+  // 换算统一走 `vacuum-coordinates`（抽出）：三点标定 + 像素 → 楼层局部米坐标。
   // 与内联版本逐位等价，抽出来是为了让追觅/石头的偏移量有唯一落点。
   return vacuumMapPointFromCoordinates(mapPoint, calibrationPoints, mapPixelSize, mapConfig)
 }
@@ -1315,15 +1315,16 @@ export function createVacuumMotion(sceneHost: any, requestRender: any) {
     )
   }
 
-  /* ── 透明清扫轨迹（0.9.2）─────────────────────────────────────────────
-   *
-   * 机器人走过的点攒成一条半透明折线，画在 `overlayScene` 里（与地图贴片同一个层，
-   * 不吃光照、不写深度）。三条约束：
-   *
-   * 1. **只在真的移动时记点**：`>= 2 cm` 才追加，否则一秒 60 帧会把缓冲区灌满；
-   * 2. **有上限**：超过 `TRAIL_MAX_POINTS` 从头部丢，保持「最近一段路」；
-   * 3. **按楼层挂载**：`worldPoint(floorId, …)` 已经处理了楼层偏移，所以同一缓冲区
-   *    只服务同一条机器人（一个 item 一台机），不存在跨楼层串线。
+  /*
+   ── 透明清扫轨迹──────────────────────────────────────────────────
+
+   机器人走过的点攒成一条半透明折线，画在 `overlayScene` 里（与地图贴片同一个层，
+   不吃光照、不写深度）。三条约束：
+
+   1. **只在真的移动时记点**：`>= 2 cm` 才追加，否则一秒 60 帧会把缓冲区灌满；
+   2. **有上限**：超过 `TRAIL_MAX_POINTS` 从头部丢，保持「最近一段路」；
+   3. **按楼层挂载**：`worldPoint(floorId, …)` 已经处理了楼层偏移，所以同一缓冲区
+   只服务同一条机器人（一个 item 一台机），不存在跨楼层串线。
    */
   const TRAIL_MAX_POINTS = 600
   const TRAIL_MIN_STEP = 0.02

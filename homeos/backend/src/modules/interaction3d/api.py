@@ -1438,7 +1438,7 @@ def get_stage(request: Request, viewer: LicensedViewer, sceneId: str, projectId:
         delivery.versioned_runtime_url(settings, 'core/stage.js'),
     )
     # 完整性：先校验舞台产物没有被替换（半更新/被改），再决定是否带 `integrity=` 下发。
-    # 清单缺失（开发态）时两步都是 no-op，行为与 0.9.1 一致。
+    # 清单缺失（开发态）时两步都是 no-op，与开发态行为一致。
     try:
         verify_frontend_asset(settings.frontend_dir, 'modules/runtime/core/stage.js')
         verify_frontend_asset(settings.frontend_dir, 'modules/runtime/core/stage.css')

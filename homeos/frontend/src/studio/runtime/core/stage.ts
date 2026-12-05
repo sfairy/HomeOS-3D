@@ -2256,7 +2256,7 @@ export function mountStage(mountOptions: any) {
       mountOptions.requestRender?.(), wakeBackgroundAnimation()
     }),
     vacuumMotion = createVacuumMotion2(mountOptions, wakeSceneBackground),
-    // 石头位置轮询（0.9.2）：结果只补状态副本里的 `hb_roborock_*`，不改事实源。
+    // 石头位置轮询：结果只补状态副本里的 `hb_roborock_*`，不改事实源。
     polledRoborockPositions = new Map<string, { x: number; y: number; heading?: number | null }>(),
     roborockPoller = createRoborockPositionPoller((item: any, result: any) => {
       polledRoborockPositions.set(item.entityId, result)
@@ -2370,7 +2370,7 @@ export function mountStage(mountOptions: any) {
   }
 
   /**
-   * 石头位置轮询（0.9.2）：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。
+   * 石头位置轮询：只对「开了轮询、没有三点标定、正在清扫/回充」的绑定取数。
    *
    * 取回的位置写进**状态副本**（`hb_roborock_position`），由 `vacuumTelemetry` 优先使用；
    * 不改 `ctx.deviceStates` 本体 —— 那是 HA 推送的事实源，轮询只是补一个属性缺口。

@@ -56,7 +56,7 @@ def get_scene_model(
     record = library.get(asset_id)
     if record is None:
         raise BusinessException(ErrorCode.NOT_FOUND, api_error("STUDIO3D_MODEL_NOT_FOUND"), 404)
-    # 0.9.1：不再把整份 GLB 读进内存再用 Response 吐出去，而是让 FileResponse 走
+    # 不再把整份 GLB 读进内存再用 Response 吐出去，而是让 FileResponse 走
     # 内核 ``sendfile``（零拷贝 + 支持单段 Range 断点续传）。多楼层同屏十几件装饰时，
     # 「每份模型先变成 bytes」是打开关卡最明显的常驻内存峰值。
     # 模型 id 不可变（上传即固定），可长缓存；`private` 避免共享缓存把授权资源发给别人。

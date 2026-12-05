@@ -1,5 +1,5 @@
 /**
- * 设备控制被拒时的三条文案（上游 0.9.4 `display.js` 的 `controlError()`）。
+ * 设备控制被拒时的三条文案（上游 `display.js` 的 `controlError`）。
  *
  * ## 为什么单独抽出来
  *

@@ -708,7 +708,7 @@ export const furnitureCatalog = {
     color: '#5d6978',
   },
   /**
-   * 户外摄像头（0.9.2）：GLB 模型，安装高度 = `elevation`、俯仰 = `verticalRotation`。
+   * 户外摄像头：GLB 模型，安装高度 = `elevation`、俯仰 = `verticalRotation`。
    * 默认装在 2.6 m（檐口附近）并向下俯 25°，模拟真实的「看院子」视角。
    */
   'outdoor-camera': {

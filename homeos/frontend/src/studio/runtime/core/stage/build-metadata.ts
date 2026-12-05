@@ -144,7 +144,7 @@ export function buildMetadata(
             ),
           },
           cameras: metadataFloorItem.scene.items
-            // 户外摄像头（0.9.2）与室内摄像头同属「摄像头」类别：面板、状态点、绑定共用一条链路。
+            // 户外摄像头与室内摄像头同属「摄像头」类别：面板、状态点、绑定共用一条链路。
             .filter((cameraSceneItem: any) => CAMERA_MODEL_TYPES.includes(cameraSceneItem.type))
             .map((cameraMetadataItem: any, cameraMetadataIndex: any) => ({
               id: cameraMetadataItem.id,

@@ -678,7 +678,7 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   'rowing-machine': 'fitness',
   'bicycle-rack': 'fitness',
   dartboard: 'fitness',
-  /** 户外摄像头（0.9.2）：机身 / 面板 / 镜片 / 补光 / 五金，按家电整机取配方。 */
+  /** 户外摄像头：机身 / 面板 / 镜片 / 补光 / 五金，按家电整机取配方。 */
   'outdoor-camera': 'appliance',
   'mahjong-table': 'woodwork',
   'ping-pong-table': 'fitness',
@@ -1031,7 +1031,7 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
     sacfdsa001_1: 'glass',
     sacfdsa001_2: 'glass',
   },
-  // 旋转楼梯（0.9.1）：三个材质槽与上游命名一致 —— 踏步 / 结构框 / 扶手。
+  // 旋转楼梯：三个材质槽与上游命名一致 —— 踏步 / 结构框 / 扶手。
   // 槽名必须与 GLB 里的 `materials[].name` 逐字相同，改一处就换不上材质。
   'spiral-stairs': {
     'spiral-stairs-detail-tread': 'tread',
@@ -1159,7 +1159,7 @@ const MODEL_ROLE_BY_MATERIAL_NAME: Readonly<Record<string, Readonly<Record<strin
     red_light: 'emissive',
   },
   /**
-   * 户外摄像头（0.9.2）：七个槽全部直写构件名（`outdoor-camera-shell` / `-fascia` /
+   * 户外摄像头：七个槽全部直写构件名（`outdoor-camera-shell` / `-fascia` /
    * `-rim` / `-glass` / `-lens` / `-illuminator` / `-hardware`）。这些词不在
    * `MODEL_SUFFIX_ROLE_VOCABULARY` 里，不登记就整只摄像头塌成 `body`（家具灰 / 家电色），
    * 材质面板也只有一个「主体」可改。

@@ -2391,7 +2391,7 @@ export function createExternalModelManager({
         (resolvedMaterial.emissiveIntensity = 0.08)),
       applyCarFinish(resolvedMaterial, {
         pearlWhite: palette.warmWood === true,
-        // 车模型按「是否走合批」区分高度参考可信度（0.9.2 的相机漂移修复）：
+        // 车模型按「是否走合批」区分高度参考可信度（相机漂移修复）：
         // 合批会把平移烘进 `position`，此时 shader 按 `vHbCarHeight` 分档的高光带
         // 会与首次加载不一致。合批路径统一标记为不可信，取固定值保证两次渲染一致。
         heightTrusted: resolvedMaterial.userData?.hbCarBatched !== true,

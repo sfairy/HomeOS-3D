@@ -477,7 +477,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                 -180,
                 180,
               ))
-          // 三轴物件（0.9.2）：同一对输入框承载「左右倾斜 / 前后俯仰」。
+          // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。
           // 灯类走上面的分支（`verticalRotation` 是安装倾斜 / 出光角度，语义不同）。
           if (!lampItemTypeSet.has(toolPlacedElement.type) && supportsItemThreeRotation(toolPlacedElement)) {
             toolPlacedElement.verticalRotation = clamp2(
@@ -1469,12 +1469,12 @@ function applySplit(
  地面分区的「铺面 / 深浅」落盘
 
  与切分同一条提交链：`pushUndoEntry → 改楼层记录 → markDocumentDirty`。
-色档是**分区 × 主题**的（0.9.1 口径）：同一块地面在「默认风格 / 暖阳原木 /
-自然木语」下各存一档，切换风格不会互相覆盖。所以它写在分区的 `tones` 上，
-面板文案也从「本层同类铺面一起调整」改成「深浅仅作用于当前所选区域」。
+ 色档是**分区 × 主题**的（同口径）：同一块地面在「默认风格 / 暖阳原木 /
+ 自然木语」下各存一档，切换风格不会互相覆盖。所以它写在分区的 `tones` 上，
+ 面板文案也从「本层同类铺面一起调整」改成「深浅仅作用于当前所选区域」。
 
-旧文档的楼层级 `floorFinishTones{wood,tile}` 仍然读（见 `regionToneForStyle`），
-但新写入一律走分区字段。
+ 旧文档的楼层级 `floorFinishTones{wood,tile}` 仍然读（见 `regionToneForStyle`），
+ 但新写入一律走分区字段。
  -------------------------------------------------------------------------
  */
 

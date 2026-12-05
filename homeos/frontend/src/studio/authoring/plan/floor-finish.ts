@@ -232,7 +232,7 @@ export type FloorFinish = (typeof FLOOR_FINISHES)[number]
 /**
  * 色档挂载的主题。与后端 `FLOOR_TONE_STYLES` 逐项一致。
  *
- * 0.9.1 起色档是**分区级 × 主题级**：同一块地面在三种风格下各存一档，
+ * 色档是**分区级 × 主题级**：同一块地面在三种风格下各存一档，
  * 切换风格不会互相覆盖（旧口径是楼层级 `{wood,tile}`，两种铺面各一档）。
  * `default` 是「默认风格」，`warm-wood` / `natural-wood` 是另外两套主题。
  */
@@ -267,7 +267,7 @@ export type FloorRegion = {
   /** 洞口环；空数组表示没有洞。 */
   holes: FloorPoint[][]
   /**
-   * 分区级色档（0.9.1 口径）：每种主题一个档位，缺省 0。
+   * 分区级色档（同口径）：每种主题一个档位，缺省 0。
    *
    * 只写「用户真正调过」的键：`0` 与缺省等价，写满三键只会把文档撑大。
    */
@@ -445,7 +445,7 @@ export function compactRegionTones(tones: FloorRegionTones): Partial<Record<Floo
 /**
  * 一块分区在某主题下实际生效的色档。
  *
- * 读取顺序（0.9.1 的兼容口径）：
+ * 读取顺序（兼容口径）：
  * 1. 分区自己的 `tones[style]`（新口径）；
  * 2. 旧文档的楼层级 `floorFinishTones[toneKind]`（`theme` 铺面按风格落的那个档）；
  * 3. 0。

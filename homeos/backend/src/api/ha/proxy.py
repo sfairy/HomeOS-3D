@@ -560,7 +560,7 @@ def _decode_map_data(payload: bytes, content_encoding: str) -> bytes:
 
 @router.get("/api/camera_map_data_proxy/{path:path}")
 async def camera_map_data_proxy(path: str, request: Request, viewer: ShortLivedLicensedViewer) -> Response:
-    """扫地机地图数据代理（上游 0.9.4 `camera_map_data_response`）。
+    """扫地机地图数据代理（上游 `camera_map_data_response`）。
 
     与图片代理的区别：响应体可能是 gzip/zlib 压缩的 JSON，这里先解压再原样下发，
     并对解压后的体量设上限。请求本身仍走同一套授权与路径白名单校验。

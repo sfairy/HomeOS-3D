@@ -97,7 +97,7 @@ window.__homeos_vue__ = {
 // 「preloaded but not used」并把同一张表再下一次。入口模块求值早于任何守卫 await。
 adoptPreloadedStylesheets()
 
-// 共用下拉控件 `<hb-choice>`：上游 0.9.2 把它挂在 3d-studio / index / display 三页。
+// 共用下拉控件 `<hb-choice>`：上游把它挂在 3d-studio / index / display 三页。
 // 本仓库是单 SPA 入口，在入口模块求值期注册一次即可覆盖全部路由；重复调用安全。
 defineChoiceControl()
 

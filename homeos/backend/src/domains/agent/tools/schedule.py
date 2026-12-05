@@ -221,7 +221,6 @@ def _extract_calendar_events(data: Any) -> list[dict[str, Any]]:
     return events
 
 
-# ===== notify =====
 #: 管家主动推送的默认来源标识（通知中心按来源分类 / 过滤）
 NOTIFY_SOURCE = "agent-notify"
 

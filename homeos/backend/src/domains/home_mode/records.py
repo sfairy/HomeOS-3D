@@ -152,7 +152,6 @@ def skipped_result(
     }
 
 
-# ===== notify_result.py =====
 def build_notify_action_result(sent: Any) -> dict[str, Any]:
     """``deps.notify`` 返回值：非 ``None`` 视为已发送。"""
     ok = sent is not None

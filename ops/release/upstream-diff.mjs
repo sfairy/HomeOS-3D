@@ -4,7 +4,7 @@
  *
  * 为什么需要它：上游两个发布包都不是源码。
  * - 后端是 PyArmor 加密产物，每份 `.py` 旁边多出三个文件：
- *   `.1shot.seq`（加密字节流）、`.1shot.das`（pycdas 反汇编）、`.1shot.cdc.py`（pycdc 反编译）；
+ * `.1shot.seq`（加密字节流）、`.1shot.das`（pycdas 反汇编）、`.1shot.cdc.py`（pycdc 反编译）；
  * - 前端是「字符串数组 + 下标取值」混淆后的 ESM，没有 sourcemap。
  *
  * 直接 `diff -r` 的结果是 700+ 个文件「有差异」，其中绝大多数是加密随机数、
@@ -13,25 +13,25 @@
  *
  * 三种归一化：
  * 1. 后端反汇编 `.1shot.das`：删 `__pyarmor_*` 标记行、`<COAddr>` 常量、
- *    行号 / 指令偏移 / 跳转目标（`(to N)`）、十六进制常量，再去掉全局的行号前缀。
- *    标准化之后同一份源码的两个密文产物会得到**逐行相同**的文本。
+ * 行号 / 指令偏移 / 跳转目标（`(to N)`）、十六进制常量，再去掉全局的行号前缀。
+ * 标准化之后同一份源码的两个密文产物会得到**逐行相同**的文本。
  * 2. 前端 ESM：在 `vm` 里执行文件头部的混淆序幕，把「解码函数 + 字符串数组」
- *    变成真实的 `acc(0xHH) -> "字符串"` 映射，替换掉全部调用点；随后统一
- *    标识符（`_0x…` → `_v`）、十六进制字面量、引号、`?v=<构建戳>`。
- * 3. 资产：按内容哈希比对，`.png → .webp` 这类同图换格式的迁移要能识别出来。
+ * 变成真实的 `acc(0xHH) -> "字符串"` 映射，替换掉全部调用点；随后统一
+ * 标识符（`_0x…` → `_v`）、十六进制字面量、引号、`?v=<构建戳>`。
+ * 3. 资产：按内容哈希比对，`.png →.webp` 这类同图换格式的迁移要能识别出来。
  *
  * 用法（仓库根）：
- *   node ops/release/upstream-diff.mjs                 # 全量报告 + 落盘清单
- *   node ops/release/upstream-diff.mjs --from 0.9.0 --to 0.9.1
- *   node ops/release/upstream-diff.mjs --json          # 机器可读（stdout 只有 JSON）
- *   node ops/release/upstream-diff.mjs --check          # 只校验工具自身（同一版本必 0 差异）
+ * node ops/release/upstream-diff.mjs # 全量报告 + 落盘清单
+ * node ops/release/upstream-diff.mjs --from --to
+ * node ops/release/upstream-diff.mjs --json # 机器可读（stdout 只有 JSON）
+ * node ops/release/upstream-diff.mjs --check # 只校验工具自身（同一版本必 0 差异）
  *
  * 产物（默认写到 `build/upstream-diff/`，已被 `.gitignore` 覆盖）：
- * - `inventory.json`   文件库存：新增 / 删除 / 语义变更 / 噪声
- * - `backend.json`     后端函数级差异（按差异行数排序）
- * - `frontend.json`    前端语义差异（按差异行数排序）
- * - `assets.json`      资产哈希与迁移映射
- * - `normalized/`      归一化后的源码，便于人工 `diff -u`
+ * - `inventory.json` 文件库存：新增 / 删除 / 语义变更 / 噪声
+ * - `backend.json` 后端函数级差异（按差异行数排序）
+ * - `frontend.json` 前端语义差异（按差异行数排序）
+ * - `assets.json` 资产哈希与迁移映射
+ * - `normalized/` 归一化后的源码，便于人工 `diff -u`
  */
 
 import fs from 'node:fs'
@@ -268,8 +268,8 @@ function sliceFunctionDeclaration(source, startIndex) {
  * 混淆器这两个函数有一个共同特征 —— 属于「自我重定义」形态
  * （`_0xNAME=function(...){...}`），用它做筛子既准又便宜。
  *
- * 还有一个必须剔除的理由：混淆器会把字符串数组函数**换位置**（0.9.0 在序幕、
- * 0.9.1 在模块中部），不剔除就会把「数组挪了个地方」记成一处改动。
+ * 还有一个必须剔除的理由：混淆器会把字符串数组函数**换位置**（在序幕、
+ * 在模块中部），不剔除就会把「数组挪了个地方」记成一处改动。
  */
 function collectObfuscationFunctions(source) {
   const items = []
@@ -484,7 +484,7 @@ function readText(filePath) {
  * 从（已解码的）源码里抽「可读信号」：字符串字面量 + import 说明符。
  *
  * 为什么不能只看行级 diff：混淆器会给**非 `_0x` 的短标识符**重新洗牌
- * （`et` 在 0.9.0、`ot` 在 0.9.1），这类改写不出现在语义上但会让整行不相等。
+ * （`et` 在、`ot` 在），这类改写不出现在语义上但会让整行不相等。
  * 字符串与 import 路径不受洗牌影响，才是判断「这个文件真的改了什么」的依据。
  */
 function collectSignals(source) {

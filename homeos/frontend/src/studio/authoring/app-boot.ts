@@ -3373,7 +3373,7 @@ export function bootStudio(): void {
           modelTypeForItem: modelTypeForItem,
         } = externalModelRegistry
       /**
-       * 楼层预准备（上游 0.9.4 `prepareFloorTravel` / `enableFloorModelWarmup`）。
+       * 楼层预准备（上游 `prepareFloorTravel` / `enableFloorModelWarmup`）。
        *
        * 切层过渡开始前把目标层用到的模型类型提到加载队列队首；切走时用
        * `cancelFloorModelWarmup` 丢掉还没开始的排队任务。渲染层在 `floorTransition`

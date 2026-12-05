@@ -1272,7 +1272,7 @@ const PRESET_GROUP_BY_MODEL_TYPE: Readonly<Record<string, string>> = Object.free
   glasscabinet: 'joinery',
   tv: 'screen',
   tv_standard: 'screen',
-  /** 户外摄像头（0.9.2）：深灰 / 银灰设备外壳档位，与智能设备同组。 */
+  /** 户外摄像头：深灰 / 银灰设备外壳档位，与智能设备同组。 */
   'outdoor-camera': 'device',
   tv_tabletop: 'screen',
   tv_mobile: 'screen',

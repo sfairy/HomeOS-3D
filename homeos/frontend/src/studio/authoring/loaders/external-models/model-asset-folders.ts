@@ -411,7 +411,7 @@ export const MODEL_ASSETS_BY_FOLDER = Object.freeze({
     'garden-outdoor-sink',
     'garden-retaining-wall',
     'garden-storage-shed',
-    // 户外摄像头（0.9.2）：装在本层檐口 / 外墙，属于庭院设施而不是室内安防。
+    // 户外摄像头：装在本层檐口 / 外墙，属于庭院设施而不是室内安防。
     'outdoor-camera',
   ],
 })

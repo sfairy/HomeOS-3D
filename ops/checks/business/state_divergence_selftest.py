@@ -113,7 +113,7 @@ def test_subset_gap_is_expected() -> None:
 def test_missing_timestamps_fail_loud() -> None:
     """时间戳缺失时判不了先后，必须按真差异报 —— 诊断工具宁多报不漏报。"""
     l1 = [
-        {'entity_id': 'sensor.no_ts', 'state': 'old'},  # 完全没有 last_updated
+        {'entity_id': 'sensor.no_ts', 'state': 'old'},
         {'entity_id': 'sensor.bad_ts', 'state': 'old', 'last_updated': 'not-a-date'},
     ]
     hub = {'sensor.no_ts': 'new', 'sensor.bad_ts': 'new'}

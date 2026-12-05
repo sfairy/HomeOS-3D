@@ -1731,7 +1731,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     ms6.length
       ? addGroundPlateMesh(
           [],
-          // 楼板几何按「轮廓规范键 + 深度」复用（0.9.2）：全楼预览下同户型楼层不再重复挤出。
+          // 楼板几何按「轮廓规范键 + 深度」复用：全楼预览下同户型楼层不再重复挤出。
           buildFloorSlab(ms6, floorOpeningSubtractLoops, groundPlaneGap) ??
             floorSlabGeometry(ns2, ms6, floorOpeningSubtractLoops, groundPlaneGap, geometryCacheHandle),
           true,

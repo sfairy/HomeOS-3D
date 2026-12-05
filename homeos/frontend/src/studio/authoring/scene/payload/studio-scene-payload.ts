@@ -531,7 +531,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                 6,
               ),
               ...(rawItemRecord?.type === 'airer' ? airerDimensions2(rawItemRecord) : {}),
-              // 三轴旋转（0.9.2）：普通家具 / 上传模型 / 独立庭院模型都可带两个额外自由度。
+              // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型都可带两个额外自由度。
               // `verticalRotation` 表示「绕自身 Z 轴的安装倾角」、`rollRotation` 表示「绕 X 轴的滚转」，
               // 与 `rotation`（yaw）一起构成 YXZ 顺序的朝向；范围全角，超界归一化。
               ...(supportsItemThreeRotation(rawItemRecord)

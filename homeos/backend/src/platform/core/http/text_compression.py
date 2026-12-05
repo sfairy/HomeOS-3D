@@ -1,4 +1,4 @@
-"""对「有限大小的文本响应」协商 gzip（对齐上游 0.9.4 ``text_compression.py``）。
+"""对「有限大小的文本响应」协商 gzip（对齐上游 ``text_compression.py``）。
 
 ## 为什么不用 Starlette 的 ``GZipMiddleware``
 

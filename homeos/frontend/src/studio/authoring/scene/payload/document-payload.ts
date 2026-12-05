@@ -119,7 +119,7 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
     // 「分主题基础光照」：每个风格各自一份。没调过的主题不写键，读取时回落到 baseLighting。
     baseLightingByTheme: normalizeBaseLightingByTheme2(rawDocument?.baseLightingByTheme),
     sceneStyle: normalizeSceneStyle(rawDocument?.sceneStyle),
-    // 材质主题引用（0.9.2）：主题本体独立持久化，草稿只存 id；非法/缺失一律置空。
+    // 材质主题引用：主题本体独立持久化，草稿只存 id；非法/缺失一律置空。
     materialThemeId:
       typeof rawDocument?.materialThemeId === 'string' && /^mtheme:[0-9a-f]{32}$/.test(rawDocument.materialThemeId)
         ? rawDocument.materialThemeId

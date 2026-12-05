@@ -180,7 +180,6 @@ class HomeModeDeps:
         return await self._service.deactivate(mode_id)
 
 
-# ===== notify_dispatch.py =====
 async def dispatch_home_mode_notify(
     notification: Any | None,
     level: str,

@@ -12738,8 +12738,10 @@
 @media (max-width:600px) {
   .hb-weather-forecast-card {padding:26px 30px 20px}
 }
-/* 竖屏 / 窄高屏（0.9.2）：按**方向**而不只是宽度重排 —— 手机横屏时宽度足够但高度很矮，
-   只按 `max-width` 判断会保留 538px 定高，上下被裁。这里收紧卡片高度并按列数重排小时预报。 */
+/*
+ 竖屏 / 窄高屏：按**方向**而不只是宽度重排 —— 手机横屏时宽度足够但高度很矮，
+ 只按 `max-width` 判断会保留 538px 定高，上下被裁。这里收紧卡片高度并按列数重排小时预报。
+ */
 @media (orientation:portrait) {
   .hb-weather-forecast-card {height:auto;min-height:0;max-height:min(78vh,640px);overflow:auto;padding:22px 24px 18px}
   .hb-weather-forecast-hour-labels {grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -100,7 +100,7 @@ export const layoutTemplates = [
           floorSelection: '',
           cameraTopRotation: 0,
           cameraFocalLength: 50,
-          // 材质主题（0.9.2）：导图可选用一套自定义材质，`null` = 跟随场景风格。
+          // 材质主题：导图可选用一套自定义材质，`null` = 跟随场景风格。
           materialThemeId: null as string | null,
           generated: false,
           lightLayers: [] as any[],
@@ -190,7 +190,7 @@ export const displayTemplates = [
           fontWeight: 0.4,
           letterSpacing: 2.2,
           opacity: 1,
-          // 离线万年历（0.9.2）：默认关闭；开启后点击时间打开公历/农历/节气面板。
+          // 离线万年历：默认关闭；开启后点击时间打开公历/农历/节气面板。
           calendarEnabled: false,
         },
         { width: timeComponentDimensions2, height: timeComponentDimensions3 } = timeComponentDimensions(timeProperties)

@@ -66,9 +66,9 @@ function loadStageFonts(env: typeof globalThis, searchParams: URLSearchParams): 
  * 只重试一次：真断网时第二次也失败，立即让调用方给出可操作文案，而不是无限重试。
  */
 /**
- * 把「舞台程序起不来」告诉宿主（上游 0.9.4 `3D-S02`）。
+ * 把「舞台程序起不来」告诉宿主（上游 `3D-S02`）。
  *
- * 舞台 iframe 里 `import()` 失败时，父窗口只看到「iframe 一直空白」，
+ * 舞台 iframe 里 `import` 失败时，父窗口只看到「iframe 一直空白」，
  * 分不清是样式没到、程序没下载，还是程序执行时崩了。这里在重试也失败后补一条诊断，
  * 宿主据此显示 `3D-S02`（舞台程序未能启动）并给出「重试此户型」。
  */
@@ -155,7 +155,7 @@ function beginStageStartup({
       })
     : null
   reflectionCache?.preload()
-  // 场景预读可取消（上游 0.9.4 `cancelSceneRead`）：页面被隐藏/卸载时不该继续
+  // 场景预读可取消（上游 `cancelSceneRead`）：页面被隐藏/卸载时不该继续
   // 白占带宽；`pageshow.persisted` 回来再重新发起。
   const sceneReadController = new AbortController()
   let sceneReadFinished = false

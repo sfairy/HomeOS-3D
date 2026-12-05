@@ -5,7 +5,6 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal, Protocol
 
-# ===== mock_guide.py =====
 #: 通道在 Agent Mock 时的固定引导文案
 MOCK_AGENT_CONFIG_GUIDE = (
     "智能管家当前为演示模式（未配置有效 API Key），无法执行远程控家。"

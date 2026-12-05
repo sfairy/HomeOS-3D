@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 生成前端完整性清单（对应上游 0.9.2 的 `frontend-integrity.json` + `frontend.sha256`）。
+ * 生成前端完整性清单（对应上游 `frontend-integrity.json` + `frontend.sha256`）。
  *
  * ## 为什么需要
  *
@@ -12,19 +12,19 @@
  * ## 产物
  *
  * - `frontend-integrity.json`
- *   - `files`：`相对路径 → sha256(hex)`，覆盖 `static/**` 与 `modules/**`；
- *   - `sri`：后端注入用到的几个入口 `名称 → sha384-base64`（`stage` / `stageStyle` / `entry`）。
+ * - `files`：`相对路径 → sha256(hex)`，覆盖 `static/**` 与 `modules/**`；
+ * - `sri`：后端注入用到的几个入口 `名称 → sha384-base64`（`stage` / `stageStyle` / `entry`）。
  * - `frontend.sha256`：`{"manifestSha256": sha256(清单原始字节)}`，给镜像与部署校验用。
  *
  * ## 口径
  *
  * - **包含**：`static/**`、`modules/**`（运行时产物）下的所有文件，含 `.br`/`.gz` sidecar；
  * - **排除**：`static/assets/**`（Vite 内容哈希 chunk，名字即指纹，逐文件登记会让清单
- *   随构建抖动且没有消费方）、`*.map`、以及本脚本自己的两个产物；
+ * 随构建抖动且没有消费方）、`*.map`、以及本脚本自己的两个产物；
  * - `--check` 只校验已有清单与磁盘一致（不是「重新生成再比」，避免因遍历顺序变化误报）。
  *
  * 用法：
- *   node ops/scripts/frontend-integrity.mjs [--dir dist/homeos/frontend] [--check]
+ * node ops/scripts/frontend-integrity.mjs [--dir dist/homeos/frontend] [--check]
  */
 
 import crypto from 'node:crypto'

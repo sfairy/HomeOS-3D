@@ -4,14 +4,14 @@
  * ## 解决什么
  *
  * 墙屏 / 平板在弱网或路由器重启后，REST 刷新会连续失败。旧行为是弹一个「重新加载」
- * 或直接 `location.reload()`：整页重来意味着 3D 场景重建（几秒黑屏），而且会丢掉
- * 用户正在看的弹窗与楼层。0.9.2 改成**在原页内退避重试**：临时性错误（网关 5xx、
+ * 或直接 `location.reload`：整页重来意味着 3D 场景重建（几秒黑屏），而且会丢掉
+ * 用户正在看的弹窗与楼层。改成**在原页内退避重试**：临时性错误（网关 5xx、
  * 传输中断）自动重试；确定性拒绝（未授权 / UI 方案受限）才交回上层处理。
  *
  * ## 边界
  *
  * - 「临时」= 没有 HTTP 状态码的传输失败，或 502/503/504；408/429 不在此列（它们
- *   带明确的等待语义，由调用方决定）；
+ * 带明确的等待语义，由调用方决定）；
  * - 授权/许可类错误**绝不重试**：重试只会把「未激活」刷成一片失败请求；
  * - 退避：启动阶段（仍在首屏加载）1–2 s 快速重试最多 4 次，之后 2–6 s，封顶 6 s。
  *
@@ -44,7 +44,7 @@ export interface DisplayRecoveryOptions {
 export interface DisplayRecovery {
   /** 立即尝试一次恢复（幂等：并发调用会复用同一次）。 */
   check: () => Promise<void> | undefined
-  /** 0.9.4 名字：重新校验一次（`check` 的同义词，语义是「网络/前台恢复」）。 */
+  /** 名字：重新校验一次（`check` 的同义词，语义是「网络/前台恢复」）。 */
   revalidate: () => Promise<void> | undefined
   /** 某个资源失败（可选传 key，用于按资源重试）。 */
   lost: (key?: string) => void
@@ -89,9 +89,9 @@ export function createDisplayRecovery({
   let stopped = false
   let paused = false
   let interrupted = false
-  //: 0.9.5：连续失败次数。第一次临时失败只静默重试，第二次才进入「中断」态。
+  //: 连续失败次数。第一次临时失败只静默重试，第二次才进入「中断」态。
   let consecutiveFailures = 0
-  //: 0.9.5：本轮恢复是否已经降级（只用于「没有任何内容可展示」的场景）。
+  //: 本轮恢复是否已经降级（只用于「没有任何内容可展示」的场景）。
   let haDegraded = false
   let epoch = 0
   let attempts = 0
@@ -175,7 +175,7 @@ export function createDisplayRecovery({
         }
         consecutiveFailures += 1
         // 连续两次才判定「连接已中断」：一次网络抖动就打断横幅、暂停设备控制，
-        // 在墙屏上是比失败本身更糟的体验（0.9.5）。
+        // 在墙屏上是比失败本身更糟的体验。
         if (consecutiveFailures >= 2) {
           lost()
           return
@@ -183,9 +183,9 @@ export function createDisplayRecovery({
         // 首次失败：只有「本来就没有可展示内容」时才进入中断态。
         // 已加载的户型继续展示，`controlsAvailable` 也保持为真。
         //
-        // 判据用 `isStarting()` 而不是上游的「没有登记资源」：本仓库的渲染器不向
+        // 判据用 `isStarting` 而不是上游的「没有登记资源」：本仓库的渲染器不向
         // 恢复控制器登记资源（`resources` 常为空），照抄 `!resources.size` 会让每一次
-        // 网络抖动都被判成中断 —— 那正是 0.9.5 要修的现象。
+        // 网络抖动都被判成中断 —— 那正是要修的现象。
         if (hasDeadResources() || isStarting()) {
           haDegraded = true
           interrupted = true

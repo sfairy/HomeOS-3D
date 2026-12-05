@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""扫地机地图数据代理的自检（上游 0.9.4 `camera_map_data_response`）。
+"""扫地机地图数据代理的自检（上游 `camera_map_data_response`）。
 
 只测**纯函数与注册表**：`_decode_map_data` 的编码分支、解压上限、路由登记与白名单；
 HTTP 链路（授权/连接/流式读取）由集成测试覆盖。

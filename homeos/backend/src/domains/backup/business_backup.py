@@ -989,7 +989,7 @@ def _require_plain_data_dir(settings: Any) -> None:
     为什么在恢复入口就拦：恢复会按顶层条目整块移动 ``data_dir`` 下的东西。如果
     ``data_dir`` 是个符号链接（用户把数据卷软链到别处、或升级脚本留下的残留），
     移动目标就落到了链接指向的目录之外 —— 一旦中途失败，回滚会按旧路径操作，
-    数据既不在原位也不在链接目标里（上游 0.9.1 用同一条文案拦在这里）。
+    数据既不在原位也不在链接目标里（上游用同一条文案拦在这里）。
     """
     data_dir = Path(getattr(settings, "data_dir", None) or "")
     if not str(data_dir):
@@ -1181,7 +1181,7 @@ async def refresh_runtime_after_restore(app: Any) -> None:
         except Exception:
             logger.warning("还原后重连 Home Assistant 失败", exc_info=True)
     # 订阅集合按**旧库**算出来的：`restart` 只重连，不会摘掉旧实体。这里显式重置，
-    # 否则恢复后仍在推旧设备的 state / 相机快照（0.9.1 的「恢复后沿用旧内容」）。
+    # 否则恢复后仍在推旧设备的 state / 相机快照（「恢复后沿用旧内容」）。
     reset_ids = getattr(connector, "reset_persistent_entity_ids", None)
     if inspect.iscoroutinefunction(reset_ids):
         try:

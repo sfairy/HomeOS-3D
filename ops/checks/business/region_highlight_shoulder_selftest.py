@@ -9,7 +9,7 @@
 - 灯芯 1.0 → 受光色 0.55 × 增益 0.68 ≈ 0.37，叠加基底照明后越过显示上限；
 - tone mapping 只能把越界部分压成同一个白值 → **核心一圈没有梯度**，即「过曝」。
 
-0.9.1 的「清亮柔光」在数值表里带了明暗过渡参数（`whiteStart` / `whiteKnee` /
+「清亮柔光」在数值表里带了明暗过渡参数（`whiteStart` / `whiteKnee` /
 `smoothExponent`），本项目此前只接了 `albedoLift` 与 `contactContrast`。
 这里把「软膝」补上，并用自检钉住四个性质：
 

@@ -32,7 +32,7 @@ export function register(registerComponent: (type: any, def: any) => void) {
       }
       updateClockDisplay()
       const clockTimerId = window.setInterval(updateClockDisplay, timeProperties.showSeconds === true ? 250 : 1000)
-      // 离线万年历（0.9.2）：`calendarEnabled` 为真时点击时间打开日历。
+      // 离线万年历：`calendarEnabled` 为真时点击时间打开日历。
       // 这里直接挂 click 而不是走 action-rules：日历是**查看型**交互，
       // 不该占用组件动作位（用户仍可给 tap 配置其它动作）。
       let calendarHandle: { dispose: () => void } | null = null

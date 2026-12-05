@@ -557,7 +557,7 @@ function enterPickedFloor(runtime: StudioAppRuntime, pick: EditorPick): boolean 
 export function createSelectionBridge(runtime: StudioAppRuntime, mapper: () => PlanMapper): SelectionBridge {
   const state: IndexState = { entries: new Map(), dirty: true }
   const select = (pick: EditorPick | null, additive: boolean): void => {
-    // 全楼视图：轻点任意一层的模型 → 直接进入该层（0.9.2）。必须早于「选中 item」，
+    // 全楼视图：轻点任意一层的模型 → 直接进入该层。必须早于「选中 item」，
     // 否则会先选中一个不属于当前层的对象，属性面板与 2D 画布跟着切到别层。
     if (!additive && pick && enterPickedFloor(runtime, pick)) return
     if (!pick) runtime.refreshSelection()
@@ -1835,7 +1835,7 @@ function stepRotation(options: Editor3DOverlayOptions, delta: number): void {
 }
 
 /**
- * 三轴物件的「方向键微调」（0.9.2）：`Alt + ←/→` 调左右倾斜、`Alt + ↑/↓` 调前后俯仰。
+ * 三轴物件的「方向键微调」：`Alt + ←/→` 调左右倾斜、`Alt + ↑/↓` 调前后俯仰。
  *
  * 为什么用 Alt：裸方向键已经是平面移动，改成倾斜会让「挪位置」突然变「翻家具」。
  * 具体写入（文档 + 现场对象枢轴补偿）交给宿主的 `tiltBy`。

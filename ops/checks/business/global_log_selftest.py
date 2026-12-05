@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""全局日志存储的读路径 / 延迟写入 / 裁剪自检（上游 0.9.5）。
+"""全局日志存储的读路径 / 延迟写入 / 裁剪自检（上游）。
 
-覆盖的是 0.9.5 真正改动的那几处行为，而不是把实现抄一遍：
+覆盖的是真正改动的那几处行为，而不是把实现抄一遍：
 
 - ``event_page`` 的 ``total`` / ``offset`` / ``categories`` / ``related`` 谓词；
 - ``_newest_events`` 的**尾块反向读**：跨越 64 KB 块边界时行不能断、顺序必须是新→旧，
   同一条事件不能在「文件 + 待写队列」里出现两次；
-- ``append_deferred`` 在队列满时计数丢弃、``clear()`` 之后旧代际事件被丢弃；
+- ``append_deferred`` 在队列满时计数丢弃、``clear`` 之后旧代际事件被丢弃；
 - ``_prune_if_needed`` 超限时砍到 3/4（而不是贴着上限反复重写）；
-- ``storage_status().droppedEvents`` 合并延迟队列的丢弃数。
+- ``storage_status.droppedEvents`` 合并延迟队列的丢弃数。
 
 反向验证（写完后手工做一次）：把 ``_scan_events`` 换回「全量读 + 内存过滤」，
 第 2 组断言里的块边界用例仍然能过 —— 所以这里额外断言「超过一块的读取顺序」，
@@ -221,13 +221,13 @@ def test_mask_search_consistency(tmp: Path) -> None:
 
 
 def test_related_matching_tolerates_shapes() -> None:
-    """关联匹配对 ``context`` 的形态必须宽容（0.9.5 的 isinstance 加固）。"""
+    """关联匹配对 ``context`` 的形态必须宽容（isinstance 加固）。"""
     from homeos.backend.src.api.global_logs import _is_related, _matches_correlation, _matches_request_id
 
     # 旧记录：requestIds 是数组。
     legacy = {'id': 'e1', 'context': {'requestIds': ['r1', 'r2']}}
     check('数组形态 requestIds 可匹配', _matches_request_id(legacy, 'r2') is True)
-    # 上游 0.9.5 的存法：逗号字符串。
+    # 上游存法：逗号字符串。
     modern = {'id': 'e2', 'context': {'requestIds': 'r3,r4'}}
     check('逗号形态 requestIds 可匹配', _matches_request_id(modern, 'r4') is True)
     # context 不是 dict：返回 False，而不是抛 AttributeError。

@@ -1422,7 +1422,7 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
 }
 
 /**
- * 导图「材质主题」下拉（0.9.2）。
+ * 导图「材质主题」下拉。
  *
  * 独立绑定：只在编辑器壳里存在这个 select，缺元素时静默跳过（舞台/展示端没有它）。
  * 切换只改观感 —— 往组件属性写 `materialThemeId`，再给预览 iframe 推一条消息；
