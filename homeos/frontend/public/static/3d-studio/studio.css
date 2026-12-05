@@ -3063,6 +3063,12 @@ select option:disabled {
 .shoe-cabinet-actions[hidden] {
   display: none;
 }
+/* 注意：`scale-dialog` 的**外观真源是 `src/studio/chrome/native-dialogs.css`**
+   （它对这条选择器重定义了 width / max-height / border / border-radius / color /
+   background / box-shadow，且作为打包 CSS 在文档里晚于本文件，同优先级下由它胜出）。
+   这里保留的是不与之冲突的项（定位、内边距、滚动），以及万一打包 CSS 未加载时的兜底。
+   实证清单见 `docs/analysis/cleanup-2026-12-06/css-overrides.md`（工具：
+   `docs/analysis/tools/css-override-audit.mjs`）。改这里的外观属性不会生效，别白改。 */
 .scale-dialog {
   position: fixed;
   inset: 0;
@@ -6966,12 +6972,11 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   color: var(--hos-color-accent-strong, #e8c98f);
 }
 
-/* 单列断点。
-   原写法是 `@container hos-canvas (max-width: 720px)`，但全仓没有任何元素声明
-   `container-name: hos-canvas`，这条查询**从来没有匹配过** —— 窄屏下两栏一直并排被压。
-   对话框宽 `min(760px, 92vw)`：视口 780px 时约 718px、每栏 ~343px 已经偏挤，
-   因此按视口宽度收口（对话框本身视口居中，这个信号比容器更准）。 */
-@media (max-width: 780px) {
+/* 单列断点。用 `@container hos-canvas` 而不是 `@media`：本仓库已把宽度断点统一
+   迁到该容器（见 `app/main.css` 里 `body` 的 `container-type`），弹窗走 body 这一层
+   兜底容器。`@media` 在开缩放的机型上量的是窗口宽度、而容器量的是画布宽度，两者会分叉。
+   阈值 780px：弹窗宽 760px，视口低于它时每栏会掉到 320px 以下，照明释义会碎成三行。 */
+@container hos-canvas (max-width: 780px) {
   .apply-floorplan-branches {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -7132,20 +7137,10 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   transform: translateY(-1px) rotate(45deg);
 }
 
-/* 顶栏紧凑入口：宽屏隐藏（步骤条里已经有），窄屏/步骤条被收起时才出现。 */
-.studio-apply-compact {
-  display: none;
-  white-space: nowrap;
-}
-
-@container studio-header (max-width: 720px) {
-  .studio-apply-compact {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding-inline: 7px;
-  }
-}
+/* 顶栏紧凑入口 `.studio-apply-compact` 的两条规则已删除：该 class 在模板里不存在
+   （本文件下方「增量选择器」一节的注释也写明它属「本项目未移植」），且它挂的
+   `@container studio-header` 从未有元素声明容器名 —— 那条查询永不匹配，
+   于是「窄屏才显示」这层意图连一次都没生效过。 */
 
 /* 1. 光影分段开关：内外间距/圆角与上游逐值一致（2px / 2px / 8px） */
 .preview-lighting-switch {
@@ -7209,12 +7204,11 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
  （`.workflow-apply` / `.studio-apply-compact`）不在此列。
  */
 
-/* 应用户型对话框：标题右侧要给关闭按钮留 32px；表单自身负责内边距，
-   两个分支卡片等宽并排（单列时塌成满宽）。卡片本体与按钮样式在上面主块里，
-   这里只补弹窗自身的两处（此前这里重复声明了一份 section 规则，值还和主块冲突）。 */
-/* 应用户型对话框：标题与两栏卡片之间留得更开一些；右侧让位由 `.scale-dialog h2`
-   的 68px 统一负责（这里不能写 `margin` 简写，会把右边距一起清零）。 */
-.apply-floorplan-dialog form { padding: 20px 22px 22px }
+/* 应用户型对话框的自身取值只保留 `--native-dialog-w`（在上一节的主块里）。
+   这里不再声明 `form { padding }` / `h2 { margin }` —— 它们会被晚加载的
+   `src/studio/chrome/native-dialogs.css` 同优先级覆盖（`.scale-dialog form` 的
+   `padding: 22px 26px 20px` 实测一直生效），写了只会让人以为改了有效果。
+   该弹窗需要的标题间距见 native-dialogs.css 里的 `.apply-floorplan-dialog h2`。 */
 
 /* 资产分类页签现在是五个一行（含「自定义」）；布局与字号见 `.asset-category-tabs`。 */
 

@@ -122,15 +122,30 @@
 .settings-dialog .dialog-heading h2,
 .settings-dialog.i3d-unsaved-dialog > h3,
 .hos-modal-native-dialog .hos-modal-title {
-  /* 右侧必须让开关闭按钮：内缩 16px + 宽 44px = 占去 60px，再留 8px 呼吸。
-     此前这里是 `margin: 0 0 10px`，把 `studio.css` 里给标题留的右边距一起清零 ——
-     两处规则对同一条属性的静默覆盖，长标题会直接压到关闭按钮底下。 */
+  /* 右侧让位只对**真有**关闭按钮的弹窗有意义。本组里前两条的对话框都带
+     `.dialog-close` / `.icon-button`，故给 68px（内缩 16 + 宽 44 + 呼吸 8）。
+     后两条见下面的单独覆盖 —— 它们靠 footer 按钮收尾，没有关闭按钮。 */
   margin: 0 68px 10px 0;
   color: rgba(255, 255, 255, 0.95);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.3;
+}
+
+/* 没有关闭按钮的弹窗不预留右侧：`i3d-unsaved-dialog` 与 `hos-modal-native-dialog`
+   都由 footer 的按钮收尾，标题占满宽度才不会被凭空折行。 */
+.settings-dialog.i3d-unsaved-dialog > h3,
+.hos-modal-native-dialog .hos-modal-title {
+  margin-right: 0;
+}
+
+/* `scale-dialog` 里这两只在 footer 收尾、无 `.dialog-close`，同样不预留。
+   注意不能按 `hos-modal-title` 这个 class 排除：`export-complete-dialog` 的标题
+   也带这个 class，但它**有**关闭按钮，必须保留让位。 */
+.studio-exit-dialog h2,
+.save-conflict-dialog h2 {
+  margin-right: 0;
 }
 
 /* 应用户型：标题与两栏卡片之间留得更开。写在这里而不是 `studio.css`，
