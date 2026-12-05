@@ -26,6 +26,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, select
+from sqlalchemy.orm import load_only
 
 from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import read_json_object
@@ -598,9 +599,22 @@ class AgentTimelineService:
         with self._log_session_factory() as session:
             pending: dict[str, Any] = {}
             entity_ids = {str(row["entity_id"]) for row in rows}
+            # 只取结算需要的五列。整行实体会把 ``context`` / ``peerSnapshot`` /
+            # ``oldState`` / ``newState`` 四个 TEXT 一起读出来（``peerSnapshot`` 平均 176B），
+            # 而这个查询在**每一次**状态批次写入时都要跑一遍；实体本身在下面一个都不复用。
+            # 慢查询日志里这条实测 226ms，其中很大一块是这些列的多余回表。
             existing = (
                 session.execute(
                     select(AgentContextTimeline)
+                    .options(
+                        load_only(
+                            AgentContextTimeline.id,
+                            AgentContextTimeline.entity_id,
+                            AgentContextTimeline.changed_at,
+                            AgentContextTimeline.ended_at,
+                            AgentContextTimeline.duration_seconds,
+                        )
+                    )
                     .where(
                         AgentContextTimeline.entity_id.in_(entity_ids),
                         AgentContextTimeline.ended_at.is_(None),
@@ -812,6 +826,77 @@ class AgentTimelineService:
             if len(ids) < PRUNE_BATCH_SIZE:
                 break
         return total
+
+    #: 未结束链路修复一次最多处理多少行。超过就整批跳过并告警 —— 该量级的脏数据应
+    #: 走单独的维护脚本，不该在启动期顺手做掉。
+    REPAIR_MAX_ROWS = 20000
+
+    async def repair_open_chains(self) -> int:
+        """把同一实体的多条「未结束」记录收敛成一条（返回被结算掉的条数）。
+
+        写路径 ``_write_many_sync`` 已经会在**下一次**写到该实体时把整条链接通，但它
+        只能修「还会继续变化」的实体：已经停更的实体（换掉的传感器、删掉的设备）会一直
+        把 ``endedAt = NULL`` 留着。实测 787 个实体共 1044 条未结束记录，其中一个实体积了
+        70 条 —— 这些行既让下面那条按 ``(entityId, endedAt)`` 的查询多返回 25% 的行，
+        也让时长统计失真（除最后一条外，每条都停在一个不存在的「永远持续」状态）。
+
+        保守落点：
+        - 只动 ``endedAt IS NULL`` 的行，不碰任何已结算的历史；
+        - 超过 ``REPAIR_MAX_ROWS`` 整批跳过，不拖慢启动；
+        - 失败只记 debug，绝不影响启动。
+        """
+        if self._log_session_factory is None:
+            return 0
+        try:
+            return await run_db(self._repair_open_chains_sync)
+        except Exception as exc:
+            logger.debug("未结束时序链路修复失败: %s", exc)
+            return 0
+
+    def _repair_open_chains_sync(self) -> int:
+        if self._log_session_factory is None:
+            return 0
+        with self._log_session_factory() as session:
+            rows = (
+                session.execute(
+                    select(AgentContextTimeline)
+                    .options(
+                        load_only(
+                            AgentContextTimeline.id,
+                            AgentContextTimeline.entity_id,
+                            AgentContextTimeline.changed_at,
+                            AgentContextTimeline.ended_at,
+                            AgentContextTimeline.duration_seconds,
+                        )
+                    )
+                    .where(AgentContextTimeline.ended_at.is_(None))
+                    .order_by(
+                        AgentContextTimeline.entity_id.asc(),
+                        AgentContextTimeline.changed_at.asc(),
+                    )
+                    .limit(self.REPAIR_MAX_ROWS + 1)
+                )
+                .scalars()
+                .all()
+            )
+            if len(rows) > self.REPAIR_MAX_ROWS:
+                logger.warning(
+                    "未结束时序记录超过 %s 条，跳过启动期修复（请用维护脚本处理）", self.REPAIR_MAX_ROWS
+                )
+                return 0
+            settled = 0
+            previous: AgentContextTimeline | None = None
+            for row in rows:
+                # 已按 (entity_id, changed_at) 升序：同实体的相邻两行构成一条链。
+                if previous is not None and previous.entity_id == row.entity_id:
+                    self._settle(previous, row.changed_at)
+                    settled += 1
+                previous = row
+            if not settled:
+                return 0
+            session.commit()
+            logger.info("未结束时序链路修复：收敛 %s 条重复记录", settled)
+            return settled
 
     #: 当前生效的保留天数（环境变量可覆盖）。
     @property
