@@ -6816,8 +6816,12 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   font-variant-numeric: tabular-nums;
 }
 
+/* 两栏并排需要比默认 520px 更宽：520px 时每栏只有约 229px，正文会碎成很短的行。
+   760px → 每栏约 340px，正好是「一句释义一行半」的宽度。
+   只设自定义属性（见 native-dialogs.css 的 `--native-dialog-w`）：那里同时管着
+   `width` 与 `max-width`，在本文件直接写 `width` 会被级联覆盖掉（此前就是这样失效的）。 */
 .apply-floorplan-dialog {
-  width: min(760px, 92vw);
+  --native-dialog-w: 760px;
 }
 
 .apply-floorplan-branches {

@@ -28,9 +28,15 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(520px, calc(var(--hos-screen-w, 100vw) - 40px));
+  /* 宽度走自定义属性：默认 520px 适合「标题 + 一两句话 + 一个动作」的小型弹窗，
+     但两栏并排的弹窗需要更宽。此前这里把 width / max-width 都写死 520px，
+     而本文件在级联里晚于外观 CSS（studio.css），于是外观层写的
+     `.apply-floorplan-dialog { width: min(760px, 92vw) }` **从来没有生效过** ——
+     那个弹窗一直按 520px 渲染，两栏各约 229px，正文频繁折行。
+     max-width 也必须一起走变量，否则光放开 width 仍会被它截回 520px。 */
+  width: min(var(--native-dialog-w, 520px), calc(var(--hos-screen-w, 100vw) - 40px));
   height: fit-content;
-  max-width: min(520px, calc(var(--hos-screen-w, 100vw) - 40px));
+  max-width: min(var(--native-dialog-w, 520px), calc(var(--hos-screen-w, 100vw) - 40px));
   max-height: calc(var(--hos-screen-h, 100dvh) - 40px);
   padding: 0;
   overflow: auto;
