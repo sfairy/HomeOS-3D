@@ -1,5 +1,5 @@
 /**
- * 本文件由 2 个模块合并而成（台账见 docs/analysis/refactor/report.md）。
+ * 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。
  *
  * 合并依据：index.ts 对 fallback-core-util.ts 做了完整转发（具名清单逐项覆盖全部导出），合并后公共导出面不变，只是去掉一层 barrel 转发。原文件：
  *   - index.ts

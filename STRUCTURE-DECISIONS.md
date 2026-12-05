@@ -127,7 +127,8 @@ bun run audit:frontend:check # 动过 CSS / .vue / 审计白名单时必跑
 ```
 
 前端**没有单元测试**（0 个），所有验证靠以上命令 + 手点。冒烟清单见
-`docs/analysis/module-clusters/report.md` 与本次提交说明。
+`bun run analyze:modules` 生成的 `docs/analysis/module-clusters/report.md`（本地产物，
+不入库，随时可删可重建）与本次提交说明。
 
 ## 七、扁平化与合并（2026-12-01 起）
 
@@ -142,7 +143,8 @@ bun run audit:frontend:check # 动过 CSS / .vue / 审计白名单时必跑
 
 > 数字口径：只统计代码文件（`.ts/.tsx/.js/.jsx/.mjs/.cjs/.py/.pyi/.vue/.css/.html/.sh`），
 > 排除 `node_modules`/`dist`/`build`/`data`/`.venv-store`/`public/static/vendor`。
-> 复算：`node docs/analysis/refactor/audit.mjs --print`。
+> 复算：按上面的口径数 `git ls-files` 里的代码文件与目录即可。当时的一次性统计脚本
+> 放在 `docs/analysis/refactor/` 里，属本地分析产物（不入库），已随该目录删除。
 
 ### 7.2 冻结清单（811 项，不可合并）
 

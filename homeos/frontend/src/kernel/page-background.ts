@@ -1,5 +1,5 @@
 /**
- * 本文件由 2 个模块合并而成（台账见 docs/analysis/refactor/report.md）。
+ * 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。
  *
  * 合并依据：类型契约只被实现文件本身引用（唯一 importer），拆分已成空壳；且布局
  * store 本就直连实现，「store 不依赖实现」的约束早已不成立。原文件：
