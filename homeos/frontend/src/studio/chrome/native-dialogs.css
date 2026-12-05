@@ -103,7 +103,8 @@
 .settings-dialog .dialog-heading > div > span:first-child {
   display: block;
   margin: 0 0 6px;
-  padding-right: 48px;
+  /* 与标题同一口径（16 + 44 + 8）：眉标比正文更容易写长，留窄了会钻到按钮底下。 */
+  padding-right: 68px;
   color: var(--hos-text-secondary, rgba(255, 255, 255, 0.48));
   font-size: 10px;
   font-weight: 800;
@@ -115,12 +116,21 @@
 .settings-dialog .dialog-heading h2,
 .settings-dialog.i3d-unsaved-dialog > h3,
 .hos-modal-native-dialog .hos-modal-title {
-  margin: 0 0 10px;
+  /* 右侧必须让开关闭按钮：内缩 16px + 宽 44px = 占去 60px，再留 8px 呼吸。
+     此前这里是 `margin: 0 0 10px`，把 `studio.css` 里给标题留的右边距一起清零 ——
+     两处规则对同一条属性的静默覆盖，长标题会直接压到关闭按钮底下。 */
+  margin: 0 68px 10px 0;
   color: rgba(255, 255, 255, 0.95);
   font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.3;
+}
+
+/* 应用户型：标题与两栏卡片之间留得更开。写在这里而不是 `studio.css`，
+   因为本文件（打包 CSS）在文档里晚于外观 CSS，同优先级下由它胜出。 */
+.apply-floorplan-dialog h2 {
+  margin-bottom: 16px;
 }
 
 .scale-dialog p,
@@ -137,8 +147,13 @@
 .scale-dialog .dialog-close,
 .settings-dialog .dialog-heading .icon-button {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  /* 与弹窗圆角的距离必须大于「看起来贴合」的那条线。
+     弹窗圆角是 `--hos-radius-card`（24px），按钮自身的圆角若也接近它，
+     两条弧线就会平行贴合、看上去像相互切割（实测 14px 内缩 + 12px 圆角 = 最糟的组合）。
+     这里把内缩拉到 16px、按钮圆角收到 10px：按钮读作「方角图标按钮」，
+     与弹窗的圆角明确分开，同时 44px 的触控目标不变。 */
+  top: 16px;
+  right: 16px;
   z-index: 3;
   width: 44px;
   height: 44px;
@@ -147,7 +162,7 @@
   place-items: center;
   padding: 0;
   border: var(--hos-hairline, 1px) solid var(--premium-border, rgba(255, 255, 255, 0.08));
-  border-radius: var(--hos-radius-card, 12px);
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.04);
   color: var(--hos-text-secondary, rgba(255, 255, 255, 0.55));
   font-size: 20px;

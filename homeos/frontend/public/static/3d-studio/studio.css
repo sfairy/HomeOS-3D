@@ -3089,16 +3089,20 @@ select option:disabled {
   padding: 28px;
 }
 .scale-dialog h2 {
-  margin: 8px 0 10px;
+  /* 标题必须让开关闭按钮的落位：按钮内缩 16px + 宽 44px = 占去右侧 60px，
+     再留 8px 呼吸。此前这里完全没留右边距，长标题会直接压到按钮底下
+     （`.apply-floorplan-dialog` 曾单独补 32px，也小于 60px，属同一个漏算）。 */
+  margin: 8px 68px 10px 0;
   font-size: 20px;
   line-height: 1.35;
   letter-spacing: -0.01em;
 }
-/* 眉标是行内 span，单独给右边留出关闭按钮的位置，长眉标换行时也不会被压住。 */
+/* 眉标是行内 span，单独给右边留出关闭按钮的位置，长眉标换行时也不会被压住。
+   数值与上面的标题同一口径（16 + 44 + 8），避免两处各自漂移。 */
 .scale-dialog .dialog-index {
   display: block;
   margin: 0 0 2px;
-  padding-right: 44px;
+  padding-right: 68px;
 }
 /* 正文从 10px 提到 12px：这类弹窗只有一两句话，字号过小是主要可读性问题。 */
 .scale-dialog p {
@@ -7204,9 +7208,8 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 /* 应用户型对话框：标题右侧要给关闭按钮留 32px；表单自身负责内边距，
    两个分支卡片等宽并排（单列时塌成满宽）。卡片本体与按钮样式在上面主块里，
    这里只补弹窗自身的两处（此前这里重复声明了一份 section 规则，值还和主块冲突）。 */
-.apply-floorplan-dialog h2 { margin: 0 32px 18px 0 }
-/* 基础 `.scale-dialog form` 是 28px；这个弹窗内容多、两栏并排，收到 22px 留出栏宽，
-   但不能再往 16px 压 —— 那会让标题几乎贴住卡片。 */
+/* 应用户型对话框：标题与两栏卡片之间留得更开一些；右侧让位由 `.scale-dialog h2`
+   的 68px 统一负责（这里不能写 `margin` 简写，会把右边距一起清零）。 */
 .apply-floorplan-dialog form { padding: 20px 22px 22px }
 
 /* 资产分类页签现在是五个一行（含「自定义」）；布局与字号见 `.asset-category-tabs`。 */
