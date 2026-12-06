@@ -91,7 +91,6 @@ from ..platform.core.db.database import Database
 from ..platform.core.db.log_database import LogDatabase
 from ..platform.core.http.embed_proxy_util import embed_origin_problem
 from ..platform.core.http.resource_publication import recover_resource_publications
-from ..platform.core.runtime.background import spawn_background
 from ..platform.core.runtime.config_events import subscribe as subscribe_config_updates
 from ..platform.core.runtime.distributed_lock import DistributedLockService
 from ..platform.core.runtime.log import configure_app_logging
@@ -1096,10 +1095,6 @@ def _build_agent_automation(
     from ..domains.notification.push_time import configure_default_timezone_provider
 
     configure_default_timezone_provider(app.state.app_config.get_home_timezone)
-    # 先把历史遗留的「同实体多条未结束记录」收敛掉，再开始订阅状态变更 —— 已停更的
-    # 实体不会再有写入替它们修数据，而这些行会一直进入状态批次写入的 open-row 查询。
-    # 后台执行、失败不阻塞启动（详见 ``AgentTimelineService.repair_open_chains``）。
-    spawn_background(agent_timeline.repair_open_chains())
     agent_timeline.bind_events()
     app.state.agent_timeline = agent_timeline
 
