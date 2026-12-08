@@ -520,3 +520,17 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 其余命中都是**判据噪音**，已在工具侧修正（而不是改代码）：`deep: true` 出现在
 「说明为什么不用 deep」的注释里；监听器用 `AbortController` 的 `signal` 卸载但键序
 没被识别；rAF 回调是一次性的却按「每帧分配」记账。
+
+### 10.6 2026-12-08：缺陷修复 + 安全清死代码
+
+本轮不做结构扁平化，只修正确性与可达性清理：
+
+| 类别 | 做了什么 |
+| --- | --- |
+| 门动画 `motionSource` | `security.ts` 经 `resolveDoorMotion` / `doorOpenerReading` 接到开门器+门磁；`buildLockMotionInput` 给门锁挂同扇开门器，并纳入「仅开门器」的门 |
+| 店端退款升级拦截 | `_later_paid_upgrade_orders` 改为拦 `REFUNDABLE_STATUSES`（含已收款未履约），不再只看 `fulfilled_at` |
+| studio3d 模型上传 | `upload_studio3d_model` 写盘/fsync 与导出 ZIP 一样进 `asyncio.to_thread` |
+| 非契约区死导出 | 再收窄一批 `export-unnecessary`，删除一批非契约 `unused-symbol`；**保留** scripts 动态导入的 `material-pipeline` / `model-asset-folders` 符号 |
+| 店端 race-smoke | 补回 `homeos-store/frontend/scripts/_store_frontend_race_smoke.mjs`，并修正 feature 路径注释 |
+
+**仍不删**：契约区 URL 模块、godfile、已知环、`scene-depth` 手抄件、MDI/GLB、装饰器注册。

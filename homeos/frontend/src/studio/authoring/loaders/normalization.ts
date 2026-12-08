@@ -224,8 +224,8 @@ export const DEFAULT_BASE_LIGHTING = Object.freeze({
  * 「基础光照」按主题分别保存：默认风格、暖阳原木、自然木语各自独立，
  * 互不影响。这份键表是前端唯一的真源，后端 `domains/studio3d/lighting.py` 与本表同源。
  */
-export const LIGHTING_THEMES = ['default', 'warm-wood', 'natural-wood'] as const
-export type LightingTheme = (typeof LIGHTING_THEMES)[number]
+const LIGHTING_THEMES = ['default', 'warm-wood', 'natural-wood'] as const
+type LightingTheme = (typeof LIGHTING_THEMES)[number]
 
 /** `{theme: baseLighting}` 的收敛：未知名丢弃、每份光照按同一套区间规整。 */
 export function normalizeBaseLightingByTheme(
@@ -237,15 +237,6 @@ export function normalizeBaseLightingByTheme(
     if (source[theme] !== undefined) result[theme] = normalizeBaseLighting(source[theme])
   }
   return result
-}
-
-/** 取某个主题的光照；该主题还没调过时回落到当前编辑用的那份。 */
-export function baseLightingForTheme(byTheme: unknown, theme: unknown, fallback: unknown) {
-  const normalized = normalizeBaseLightingByTheme(byTheme)
-  const key: LightingTheme = (LIGHTING_THEMES as readonly string[]).includes(String(theme))
-    ? (theme as LightingTheme)
-    : 'default'
-  return normalized[key] ?? fallback
 }
 
 export function normalizeBaseLighting(baseLighting: any) {

@@ -71,15 +71,15 @@ function dotProduct(first: Point, second: Point): number {
   return first.x * second.x + first.y * second.y
 }
 
-export function crossProduct(first: Point, second: Point): number {
+function crossProduct(first: Point, second: Point): number {
   return first.x * second.y - first.y * second.x
 }
 
-export function vectorLength(vector: Point): number {
+function vectorLength(vector: Point): number {
   return Math.hypot(vector.x, vector.y)
 }
 
-export function normalizeVector(vector: Point): Point {
+function normalizeVector(vector: Point): Point {
   const length = vectorLength(vector) || 1
   return { x: vector.x / length, y: vector.y / length }
 }

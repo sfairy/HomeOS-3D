@@ -87,7 +87,7 @@ export const useOrderStore = defineStore("order", () => {
    * 在途的订单查询响应会带上取号时的世代，世代不一致说明弹窗已关闭或已换单，
    * 该响应必须整体丢弃——否则会出现「用户已关闭支付弹窗，仍在途的轮询把订单写回
    * currentOrder，并在 fulfilled 时把整页跳转到账号中心」。
-   * 判定本身在 `utils/async-guard.ts`（纯函数，冒烟直接驱动它，不需要浏览器）。
+   * 判定本身在 `features/storefront/catalog/async-guard.ts`（纯函数，冒烟直接驱动它，不需要浏览器）。
    */
   const pollGuard = createEpochGuard();
 

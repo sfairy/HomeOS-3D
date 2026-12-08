@@ -3291,7 +3291,42 @@ export function mountStage(mountOptions: any) {
       : securityBindingEntries
   }
   function buildLockMotionInput() {
-    const lockBindingList = ctx.options.security?.locks || []
+    const lockBindingList = ctx.options.security?.locks || [],
+      doorOpenerList = ctx.options.environment?.doorOpeners || [],
+      doorKey = (floorId: unknown, modelId: unknown) => JSON.stringify([floorId || '', modelId || '']),
+      openerByDoorKey = new Map<string, any>()
+    for (const doorOpenerEntry of doorOpenerList)
+      openerByDoorKey.set(doorKey(doorOpenerEntry.floorId, doorOpenerEntry.modelId), doorOpenerEntry)
+    /**
+     * 门锁绑定挂上同扇开门器；仅有开门器、没有门磁的门也要进动画列表，
+     * 否则 `motionSource=opener` 永远进不了 `createLockMotion`。
+     */
+    const withDoorOpeners = (bindings: any[]) => {
+      const coveredDoorKeys = new Set<string>(),
+        enriched = bindings.map((lockBinding: any) => {
+          const key = doorKey(lockBinding.floorId, lockBinding.modelId)
+          coveredDoorKeys.add(key)
+          return {
+            ...lockBinding,
+            doorOpener: openerByDoorKey.get(key) || null,
+          }
+        })
+      for (const doorOpenerEntry of doorOpenerList) {
+        const key = doorKey(doorOpenerEntry.floorId, doorOpenerEntry.modelId)
+        if (coveredDoorKeys.has(key)) continue
+        coveredDoorKeys.add(key)
+        enriched.push({
+          id: doorOpenerEntry.id,
+          floorId: doorOpenerEntry.floorId,
+          modelId: doorOpenerEntry.modelId,
+          motionSource: doorOpenerEntry.motionSource,
+          openPercent: doorOpenerEntry.openPercent,
+          duration: doorOpenerEntry.travelSeconds ? Math.max(0.2, Number(doorOpenerEntry.travelSeconds) || 0.7) : 0.7,
+          doorOpener: doorOpenerEntry,
+        })
+      }
+      return enriched
+    }
     if (ctx.isEditing && !ctx.selectedLockEntry)
       return {
         bindings: [] as any[],
@@ -3299,14 +3334,14 @@ export function mountStage(mountOptions: any) {
       }
     if (!ctx.isEditing || ctx.selectedSecurityKind !== 'lock' || !ctx.selectedLockEntry?.id)
       return {
-        bindings: lockBindingList,
+        bindings: withDoorOpeners(lockBindingList),
         states: ctx.deviceStates,
       }
     const replace = ctx.selectedLockEntry.id.replace(/^lock:/, ''),
       selectedLockBinding = lockBindingList.find((matchedLock: any) => matchedLock.id === replace)
     if (!selectedLockBinding)
       return {
-        bindings: lockBindingList,
+        bindings: withDoorOpeners(lockBindingList),
         states: ctx.deviceStates,
       }
     const lockPreviewEntityId = selectedLockBinding.doorEntityId || '__hb_lock_motion_preview__',
@@ -3315,8 +3350,10 @@ export function mountStage(mountOptions: any) {
         doorEntityId: lockPreviewEntityId,
       }
     return {
-      bindings: lockBindingList.map((lockPreviewBinding: any) =>
-        lockPreviewBinding === selectedLockBinding ? lockPreviewEntry : lockPreviewBinding,
+      bindings: withDoorOpeners(
+        lockBindingList.map((lockPreviewBinding: any) =>
+          lockPreviewBinding === selectedLockBinding ? lockPreviewEntry : lockPreviewBinding,
+        ),
       ),
       states: {
         ...ctx.deviceStates,

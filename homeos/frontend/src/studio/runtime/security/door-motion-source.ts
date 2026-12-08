@@ -35,6 +35,60 @@ export function legacyMotionSource(doorSource: unknown): DoorMotionSource {
 /** 一路来源的读数：`openRatio` 为 `null` 表示这一路给不出确定答案。 */
 export type DoorSourceReading = { identity: string; openRatio: number | null }
 
+/** 开门器绑定里驱动动画需要的最小字段。 */
+export type DoorOpenerMotionBinding = {
+  entityId?: string
+  openPercent?: number
+  switchOpenState?: string
+  motionSource?: unknown
+  /** 无位置回报时是否用 open/closed 估算；默认 true。 */
+  estimateMotion?: boolean
+}
+
+/**
+ * 从设备态拼开门器一路读数（不依赖 cover 大模块，避免与 security 环依赖）。
+ *
+ * - `cover.*`：优先 `current_position`；否则在允许估算时用 open/closed。
+ * - `switch.*`：按 `switchOpenState` 把 on/off 映射成全开或全关比例。
+ */
+export function doorOpenerReading(
+  opener: DoorOpenerMotionBinding | null | undefined,
+  states: Record<string, any> | Map<string, any> = {},
+): DoorSourceReading | null {
+  const entityId = typeof opener?.entityId === 'string' ? opener.entityId : ''
+  if (!entityId) return null
+  const entry = states instanceof Map ? states.get(entityId) : (states as any)[entityId]
+  const raw = entry?.newState || entry
+  if (!raw || raw.available === false) return { identity: entityId, openRatio: null }
+  const maxOpen = Math.max(0, Math.min(100, Number(opener?.openPercent) || 100)) / 100
+  const allowEstimate = opener?.estimateMotion !== false
+  if (entityId.startsWith('cover.')) {
+    const position = Number(raw.attributes?.current_position)
+    if (Number.isFinite(position))
+      return {
+        identity: entityId,
+        openRatio: (Math.max(0, Math.min(100, position)) / 100) * maxOpen,
+      }
+    if (!allowEstimate) return { identity: entityId, openRatio: null }
+    const state = String(raw.state || '')
+      .trim()
+      .toLowerCase()
+    if (state === 'open' || state === 'opening') return { identity: entityId, openRatio: maxOpen }
+    if (state === 'closed' || state === 'closing') return { identity: entityId, openRatio: 0 }
+    return { identity: entityId, openRatio: null }
+  }
+  if (entityId.startsWith('switch.')) {
+    const state = String(raw.state || '')
+      .trim()
+      .toLowerCase()
+    if (state !== 'on' && state !== 'off') return { identity: entityId, openRatio: null }
+    const openWhenOn = opener?.switchOpenState !== 'off'
+    const isOpen = openWhenOn ? state === 'on' : state === 'off'
+    return { identity: entityId, openRatio: isOpen ? maxOpen : 0 }
+  }
+  return { identity: entityId, openRatio: null }
+}
+
 export type DoorMotionResolution = {
   /** 最终采用哪一路；`none` = 两路都不可用，动画保持当前姿态。 */
   source: 'opener' | 'contact' | 'none'

@@ -10,6 +10,7 @@ import {
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { openConfigurationPicker, type ConfigurationChoice } from '../config-ui/configuration-picker'
 import { lockState } from '@/studio/bridge/lock-state-runtime'
+import { doorOpenerReading, resolveDoorMotion, type DoorOpenerMotionBinding } from './door-motion-source'
 
 /** 铰链枢轴的最小结构：本文件只碰 `rotation.y` / `position.x` / `scale.x`。 */
 interface HingePivotLike {
@@ -24,11 +25,21 @@ interface HingePoseSnapshot {
   hingeScaleX?: number
 }
 
-/** 门模型里与铰链方向有关的字段（其余配置项本文件不读）。 */
+/** 门模型里与铰链方向 / 动画来源有关的字段。 */
 interface DoorHingeConfig {
   hinge?: string
   openAngle?: number
   openDirection?: number
+  floorId?: string
+  modelId?: string
+  motionSource?: unknown
+  doorSource?: unknown
+  doorEntityId?: unknown
+  doorOpenEntityId?: unknown
+  doorEventEntityId?: unknown
+  openPercent?: number
+  /** `buildLockMotionInput` 挂上的同扇开门器。 */
+  doorOpener?: DoorOpenerMotionBinding | null
 }
 
 export function createLockMotion(options: any) {
@@ -124,7 +135,27 @@ export function createLockMotion(options: any) {
     const animationType = parent.userData?.doorAnimationType || 'entry'
     if (animationType === 'static') return null
 
-    const doorOpenRatio = lockState(doorModel, entityStates).doorOpenRatio
+    // 动画来源与开窗器同口径：开门器（连续位置）+ 门磁（开合），由 motionSource 钉死或 auto 挑选。
+    const contactSnapshot = lockState(doorModel, entityStates),
+      contactIdentity =
+        (typeof doorModel.doorEntityId === 'string' && doorModel.doorEntityId) ||
+        (typeof doorModel.doorOpenEntityId === 'string' && doorModel.doorOpenEntityId) ||
+        (typeof doorModel.doorEventEntityId === 'string' && doorModel.doorEventEntityId) ||
+        '',
+      contactReading = contactIdentity ? { identity: contactIdentity, openRatio: contactSnapshot.doorOpenRatio } : null,
+      openerBinding = doorModel.doorOpener || null,
+      openerReading = doorOpenerReading(openerBinding, entityStates),
+      motionResolution = resolveDoorMotion(
+        {
+          // 配置 UI 把 motionSource 写在开门器条目上；无开门器时回退门锁上的遗留字段。
+          motionSource: openerBinding?.motionSource ?? doorModel.motionSource,
+          doorSource: doorModel.doorSource,
+          doorEntityId: doorModel.doorEntityId,
+        },
+        { opener: openerReading, contact: contactReading },
+      ),
+      doorOpenRatio = motionResolution.openRatio
+    // `none` / 未知比例：保留当前姿态，不把门扇硬掰到关。
     if (doorOpenRatio === null) return null
     const interpolate = (closedValue: any, openValue: any) => closedValue + (openValue - closedValue) * doorOpenRatio
     if (animationType === 'sliding') {

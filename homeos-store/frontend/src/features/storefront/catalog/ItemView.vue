@@ -70,7 +70,7 @@ let couponTimer: number | undefined;
 /**
  * 试算竞态守卫：每次发起试算都作废上一次在途请求。
  * 用户继续打字（或清空输入、离开页面）之后，旧响应回来会把已经过期的折扣价盖回表单上
- * ——「防抖」只保证少发请求，挡不住「后发先至」的响应乱序。判定在 `utils/async-guard.ts`
+ * ——「防抖」只保证少发请求，挡不住「后发先至」的响应乱序。判定在 `catalog/async-guard.ts`
  * （纯函数，冒烟直接驱动它，不需要浏览器）。
  */
 const couponGuard = createLatestGuard();
@@ -330,7 +330,7 @@ async function submit() {
     if (!payload) return;
     await order.createOrder(item.id, payload, priceCents.value);
   } catch (error) {
-    // 下单失败**已经**由 `stores/order.ts` 的 `createOrder` 弹过提示（它 toast 之后才 rethrow），
+    // 下单失败**已经**由 `checkout/store.ts` 的 `createOrder` 弹过提示（它 toast 之后才 rethrow），
     // 这里只负责把按钮恢复可点。记一条日志只为「不要让人以为这段是静默吞错」——
     // 下一条注释里的 `finally` 就是这个 catch 存在的全部理由。
     reportBestEffort("下单失败（用户提示已由 order store 给出）", error);

@@ -3,9 +3,9 @@
  *
  * 商店前端有两处典型竞态，各写一份守卫只能靠手点浏览器才会发现回归：
  *
- * 1. 下单轮询（`stores/order.ts`）：用户关掉支付弹窗 / 换了单之后，在途的订单查询回来
+ * 1. 下单轮询（`features/storefront/checkout/store.ts`）：用户关掉支付弹窗 / 换了单之后，在途的订单查询回来
  *    仍会写回 `currentOrder`，状态是 `fulfilled` 时还会把整页跳去账号中心；
- * 2. 优惠码试算（`views/store/ItemView.vue`）：防抖 450ms 之后发请求，用户继续打字时
+ * 2. 优惠码试算（`features/storefront/catalog/ItemView.vue`）：防抖 450ms 之后发请求，用户继续打字时
  *    旧响应回来会把已经过期的折扣价盖回表单上。
  *
  * 两种场景的判定其实同一条：**这次响应是不是最新一次请求的**。区别只在「何时作废」——

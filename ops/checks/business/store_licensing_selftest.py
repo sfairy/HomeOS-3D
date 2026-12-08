@@ -191,7 +191,7 @@ def test_refund_blocks_when_later_upgrade_paid() -> None:
     check("升级单已退款后不再阻塞", _later_paid_upgrade_orders(session, base_order) == [])
 
 
-def test_refund_check_ignores_unfulfilled_upgrade() -> None:
+def test_refund_check_ignores_unpaid_upgrade() -> None:
     session = make_session()
     license_row = make_license(session, expires_at=utcnow() + timedelta(days=365))
     base_order = make_order(session, license_row, order_no="ORD-BASE2")
@@ -200,8 +200,27 @@ def test_refund_check_ignores_unfulfilled_upgrade() -> None:
     pending.license_action = "upgrade"
     pending.status = "pending"
     pending.fulfilled_at = None
+    pending.paid_at = None
     session.flush()
-    check("未履约的升级单不阻塞退款", _later_paid_upgrade_orders(session, base_order) == [])
+    check("未付款的升级单不阻塞退款", _later_paid_upgrade_orders(session, base_order) == [])
+
+
+def test_refund_blocks_paid_but_unfulfilled_upgrade() -> None:
+    session = make_session()
+    license_row = make_license(session, expires_at=utcnow() + timedelta(days=365))
+    base_order = make_order(session, license_row, order_no="ORD-BASE3")
+    paid_upgrade = make_order(session, license_row, order_no="ORD-PAID-UP", amount_cents=5000)
+    paid_upgrade.target_license_id = license_row.id
+    paid_upgrade.license_action = "upgrade"
+    paid_upgrade.status = "paid"
+    paid_upgrade.fulfilled_at = None
+    session.flush()
+    found = _later_paid_upgrade_orders(session, base_order)
+    check(
+        "已付款未履约的升级单也阻塞退款",
+        [row.order_no for row in found] == ["ORD-PAID-UP"],
+        str([row.order_no for row in found]),
+    )
 
 
 def main() -> int:
@@ -211,7 +230,8 @@ def main() -> int:
     test_renewal_noop_when_expiry_unchanged()
     test_lease_expiry_never_exceeds_license()
     test_refund_blocks_when_later_upgrade_paid()
-    test_refund_check_ignores_unfulfilled_upgrade()
+    test_refund_check_ignores_unpaid_upgrade()
+    test_refund_blocks_paid_but_unfulfilled_upgrade()
     report("商店资金与授权口径")
     return 0
 

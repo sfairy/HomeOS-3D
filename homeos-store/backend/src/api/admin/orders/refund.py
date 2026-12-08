@@ -528,12 +528,16 @@ def _audit_refund(
 
 
 def _later_paid_upgrade_orders(session: Session, order: Order) -> list[Order]:
-    """该订单签发的授权上，是否存在**之后**已付费的升级 / 追加订单。
+    """该订单签发的授权上，是否存在**之后**已收钱的升级 / 追加订单。
 
     升级是原地改写授权（``upgrade_license_in_place`` 不重写 ``License.order_id``），
     所以等到 ``_revoke_order_entitlements`` 里按 ``order_id`` 找授权时，命中的是当初
     那张试用/基础单。若这里不先拦一道，退款那张老单会把客户后来**付过钱**的升级一并
     作废：钱收了、授权没了。
+
+    拦截口径是「钱已提交且未全额退款」——``paid`` / ``fulfillment_failed`` /
+    ``partially_refunded`` / 已履约，而不是只看 ``fulfilled_at``。否则已收款但尚未发货
+    的升级单会被漏掉，退基础单仍会吊销授权。
     """
     if not order.license_id:
         return []
@@ -543,8 +547,7 @@ def _later_paid_upgrade_orders(session: Session, order: Order) -> list[Order]:
                 Order.target_license_id == order.license_id,
                 Order.id != order.id,
                 Order.license_action.in_(("upgrade", "patch")),
-                Order.fulfilled_at.is_not(None),
-                Order.status != "refunded",
+                Order.status.in_(ORDER_REFUNDABLE_STATUSES),
             )
         )
     )

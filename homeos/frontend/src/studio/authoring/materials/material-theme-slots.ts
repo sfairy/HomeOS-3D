@@ -18,7 +18,7 @@
  */
 
 /** 20 个材质槽位（顺序即工作台里的展示顺序）。 */
-export const MATERIAL_THEME_SLOT_IDS = Object.freeze([
+const MATERIAL_THEME_SLOT_IDS = Object.freeze([
   'floorWood',
   'floorTile',
   'wall',
@@ -43,7 +43,7 @@ export const MATERIAL_THEME_SLOT_IDS = Object.freeze([
 
 export type MaterialThemeSlotId = (typeof MATERIAL_THEME_SLOT_IDS)[number]
 
-export interface MaterialThemeSlot {
+interface MaterialThemeSlot {
   id: MaterialThemeSlotId
   /** 工作台里的展示名。 */
   name: string

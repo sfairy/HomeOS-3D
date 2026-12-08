@@ -430,7 +430,10 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
     written = 0
     try:
         library.ensure_dirs()
-        with temporary.open("xb") as output:
+        # 与导出 ZIP 同口径：网络侧异步读流，落盘 / fsync 进工作线程，避免 32MB GLB
+        # 在慢盘上卡住整条事件循环（墙屏 WebSocket 帧一并卡住）。
+        sink = await asyncio.to_thread(temporary.open, "xb")
+        try:
             async for chunk in request.stream():
                 written += len(chunk)
                 if written > MAX_STUDIO3D_MODEL_BYTES:
@@ -439,9 +442,11 @@ async def upload_studio3d_model(request: Request, _user: LicensedUser) -> dict:
                         api_error("STUDIO3D_MODEL_TOO_LARGE", f"{MAX_STUDIO3D_MODEL_BYTES // (1024 * 1024)} MiB"),
                         413,
                     )
-                output.write(chunk)
-            output.flush()
-            os.fsync(output.fileno())
+                await asyncio.to_thread(sink.write, chunk)
+            await asyncio.to_thread(sink.flush)
+            await asyncio.to_thread(os.fsync, sink.fileno())
+        finally:
+            await asyncio.to_thread(sink.close)
         if written == 0:
             raise BusinessException(
                 ErrorCode.VALIDATION_FAILED,
