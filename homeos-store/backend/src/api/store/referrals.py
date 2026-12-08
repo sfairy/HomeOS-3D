@@ -12,6 +12,7 @@ from .catalog import (
     _withdrawal_payload,
 )
 from ...commerce import money, referrals
+from ...core.clock import iso_z
 from ...core.deps import AuthedAccount, DbSession
 from ...core.models import (
     Account,
@@ -23,7 +24,6 @@ from ...core.schemas import (
     WithdrawalRequest,
 )
 from ...ops import site_settings as site_config
-from ...core.clock import iso_z
 
 router = APIRouter()
 

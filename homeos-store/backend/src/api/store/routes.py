@@ -37,7 +37,10 @@ from .. import telemetry
 from ..admin.shared import _drop_account_sessions
 from ...commerce import delivery
 from ...config import StoreSettings
+from ...core import features
+from ...core.clock import utcnow
 from ...core.deps import AuthedAccount, CurrentAccount, DbSession, SettingsDep
+from ...core.ids import code_hash, new_code_salt, new_verification_code, token_hash
 from ...core.models import (
     Account,
     Customer,
@@ -59,16 +62,13 @@ from ...core.schemas import (
     VerifyEmailRequest,
 )
 from ...core.serializers import device_release_policy
-from ...core import features
+from ...core.text import is_valid_email
 from ...infra import incidents, mail_settings, mailer
 from ...ops import site_settings as site_config
 from ...security import password_gate
 from ...security.limiter import SlidingWindowLimiter
-from ...security.request_security import request_origin
-from ...core.ids import code_hash, new_code_salt, new_verification_code, token_hash
-from ...core.text import is_valid_email
-from ...core.clock import utcnow
 from ...security.passwords import verify_password
+from ...security.request_security import request_origin
 
 router = APIRouter(prefix="/store/v1", tags=["store"])
 

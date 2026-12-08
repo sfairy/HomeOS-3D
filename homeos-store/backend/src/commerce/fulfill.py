@@ -13,6 +13,8 @@ from sqlalchemy.orm import Session
 
 from ..commerce import coupons, referrals
 from ..commerce.order_status import RESERVING_STATUSES as RESERVING_STATUS_FROM_ORDER
+from ..core.clock import utcnow
+from ..core.ids import activation_code_hint, new_activation_code
 from ..core.models import (
     Customer,
     Entitlement,
@@ -23,8 +25,6 @@ from ..core.models import (
 )
 from ..core.serializers import json_list, list_json
 from ..infra import incidents
-from ..core.ids import activation_code_hint, new_activation_code
-from ..core.clock import utcnow
 
 logger = logging.getLogger("src.commerce.fulfill")
 

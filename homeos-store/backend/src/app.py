@@ -32,6 +32,7 @@ from .core.bootstrap import ensure_default_products, ensure_default_settings
 from .core.console_log import configure_console_logging
 from .core.persistence.database import Database
 from .core.persistence.schema import prepare_schema
+from .infra import incidents
 from .licensing import keys
 from .licensing.crypto import (
     KeyGeneration,
@@ -41,7 +42,6 @@ from .licensing.crypto import (
     as_naive_utc,
 )
 from .licensing.service import LicenseAuthority
-from .infra import incidents
 from .ops.appearance import AppearanceStore
 from .ops.site_settings import get_setting
 from .payments import resolve_provider

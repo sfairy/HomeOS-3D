@@ -10,6 +10,8 @@ from sqlalchemy.orm import Session
 
 from ..config import StoreSettings
 from ..core import site_settings as site_config
+from ..core.clock import iso_z
+from ..core.ids import log_fingerprint, new_token, new_uuid, token_hash
 from ..core.models import (
     Account,
     Customer,
@@ -29,8 +31,6 @@ from ..licensing.crypto import (
     KeyRegistry,
     LicenseServerError,
 )
-from ..core.clock import iso_z
-from ..core.ids import log_fingerprint, new_token, new_uuid, token_hash
 
 logger = logging.getLogger("src.license")
 

@@ -33,7 +33,9 @@ from .shared import (
 )
 from ...commerce import coupons, delivery, fulfill
 from ...commerce.expiry import expire_stale_orders
+from ...core.clock import utcnow
 from ...core.deps import AuthedAccount, CurrentAccount, DbSession, SettingsDep, order_or_404
+from ...core.ids import new_order_no, new_token, token_matches
 from ...core.models import (
     License,
     Order,
@@ -56,8 +58,6 @@ from ...payments import (
 )
 from ...payments.common.base import PaymentError
 from ...payments.common.settlement import _mark_fulfillment_failed
-from ...core.ids import new_order_no, new_token, token_matches
-from ...core.clock import utcnow
 
 router = APIRouter()
 

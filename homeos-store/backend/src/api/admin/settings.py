@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 from fastapi import APIRouter, HTTPException, Request, status
 
 from ...config import ALIPAY_ORDER_TTL_FLOOR_SECONDS
+from ...core.clock import utcnow
 from ...core.deps import AdminAccount, DbSession, SettingsDep
 from ...core.models import (
     DEFAULT_SUPPORT_EMAIL,
@@ -18,6 +19,7 @@ from ...core.schemas import (
     AdminMailTestRequest,
     AdminSettingsRequest,
 )
+from ...core.text import is_valid_email, normalize_email
 from ...infra import mail_settings, mailer
 from ...ops import site_settings as site_config
 from ...payments import (
@@ -38,8 +40,6 @@ from ...payments.common.credentials import (
     wechat_credentials_summary,
 )
 from ...payments.wechat import signing
-from ...core.text import is_valid_email, normalize_email
-from ...core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 

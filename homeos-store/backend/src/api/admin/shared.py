@@ -17,6 +17,7 @@ from ...commerce.order_status import (
     FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
 )
 from ...commerce.order_status import ORDER_STATUS_LABELS
+from ...core.clock import iso, iso_z, utcnow
 from ...core.deps import AdminAccount, SettingsDep
 from ...core.models import (
     Account,
@@ -32,7 +33,6 @@ from ...core.models import (
 )
 from ...core.serializers import license_payload, product_payload
 from ...ops import site_settings as site_config
-from ...core.clock import iso, iso_z, utcnow
 
 logger = logging.getLogger(__name__)
 

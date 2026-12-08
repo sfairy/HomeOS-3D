@@ -35,13 +35,13 @@ from ....commerce.order_status import (
     FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
 )
 from ....commerce.order_status import order_status_label
+from ....core.clock import utcnow
 from ....core.deps import AdminAccount, DbSession, order_or_404
 from ....core.models import Order, StoreSetting
 from ....core.schemas import AdminOrderReviewRequest
 from ....core.serializers import order_payload
 from ....ops import site_settings as site_config
 from ....payments.common.channels import provider_label
-from ....core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 

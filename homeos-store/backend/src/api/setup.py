@@ -11,16 +11,17 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import Boolean, DateTime, String, exists, func, insert, literal, select
 
+from homeos_shared.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
+
 from .store.shared import _customer_for, _set_session_cookies
+from ..core.clock import utcnow
 from ..core.deps import DbSession
+from ..core.ids import new_token, new_uuid, token_hash
 from ..core.models import Account, AccountSession
 from ..core.schemas import StrongPassword
-from ..security.request_security import resolve_client_ip
-from homeos_shared.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
-from ..security.passwords import hash_password
 from ..core.text import is_valid_email, normalize_username
-from ..core.ids import new_token, new_uuid, token_hash
-from ..core.clock import utcnow
+from ..security.passwords import hash_password
+from ..security.request_security import resolve_client_ip
 
 logger = logging.getLogger("src.setup")
 

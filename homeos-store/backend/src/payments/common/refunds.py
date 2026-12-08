@@ -13,9 +13,9 @@ from sqlalchemy import func, insert, select, update
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
+from ...core.clock import utcnow
 from ...core.models import Order, OrderRefund
 from ...infra import incidents
-from ...core.clock import utcnow
 
 logger = logging.getLogger("src.payments.refunds")
 

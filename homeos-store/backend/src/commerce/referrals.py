@@ -10,6 +10,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..commerce import money
+from ..core.ids import new_referral_code, new_uuid
 from ..core.models import (
     Account,
     Order,
@@ -18,7 +19,6 @@ from ..core.models import (
     ReferralWithdrawal,
     utcnow,
 )
-from ..core.ids import new_referral_code, new_uuid
 
 logger = logging.getLogger("src.commerce.referrals")
 

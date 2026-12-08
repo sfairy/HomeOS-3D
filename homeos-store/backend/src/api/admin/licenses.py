@@ -12,7 +12,9 @@ from ..store.catalog import (
     _license_meta,
 )
 from ...commerce import fulfill
+from ...core.clock import iso_z, utcnow
 from ...core.deps import AdminAccount, DbSession, SettingsDep
+from ...core.ids import activation_code_hint
 from ...core.models import (
     Account,
     Customer,
@@ -30,8 +32,6 @@ from ...core.serializers import (
     list_json,
 )
 from ...ops import site_settings as site_config
-from ...core.ids import activation_code_hint
-from ...core.clock import iso_z, utcnow
 
 logger = logging.getLogger("src.admin")
 

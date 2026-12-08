@@ -8,8 +8,8 @@ import logging
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from ..core.models import Account, Coupon, CouponRedemption, Order
 from ..core.clock import utcnow
+from ..core.models import Account, Coupon, CouponRedemption, Order
 
 logger = logging.getLogger("src.commerce.coupons")
 

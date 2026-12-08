@@ -7,6 +7,8 @@ import logging
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import and_, or_, select
 
+from ...core import features
+from ...core.clock import utcnow
 from ...core.deps import AdminAccount, DbSession
 from ...core.models import (
     Entitlement,
@@ -16,8 +18,6 @@ from ...core.schemas import (
     AdminEntitlementPatch,
     AdminEntitlementRequest,
 )
-from ...core import features
-from ...core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 

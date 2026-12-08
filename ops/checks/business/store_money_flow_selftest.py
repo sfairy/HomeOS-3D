@@ -23,6 +23,7 @@ if str(ROOT) not in sys.path:
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from src.commerce import fulfill
+from src.core.clock import utcnow
 from src.core.models import (
     Account,
     Base,
@@ -33,7 +34,6 @@ from src.core.models import (
     Product,
     StoreSetting,
 )
-from src.core.clock import utcnow
 
 
 def make_session() -> Session:

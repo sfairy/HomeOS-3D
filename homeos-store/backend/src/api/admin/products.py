@@ -12,6 +12,8 @@ from sqlalchemy import event, or_, select
 from sqlalchemy.orm import Session
 
 from ...commerce import catalog
+from ...core import features
+from ...core.clock import utcnow
 from ...core.deps import AdminAccount, DbSession, SettingsDep
 from ...core.models import (
     Product,
@@ -25,8 +27,6 @@ from ...core.serializers import (
     json_list,
     list_json,
 )
-from ...core import features
-from ...core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 
