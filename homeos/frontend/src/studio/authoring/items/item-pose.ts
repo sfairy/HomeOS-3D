@@ -28,6 +28,7 @@ const YAW_ONLY_TYPES = new Set([
   'pillar',
   'flooropening',
   'exhaust-fan',
+  'bath-heater',
   'planlabel',
   'curtain',
   'airer',

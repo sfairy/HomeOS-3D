@@ -107,7 +107,7 @@
 | `kitchen-island` | `岛台` | 岛台 | 模型库 |
 | `kitchenbase` | `厨房地柜` | 厨房地柜 | 模型库 |
 | `kitchencooktop` | `地柜带燃气灶` | 地柜带燃气灶 | 模型库 |
-| `kitchenisland` | `岛台（旧版）` | 岛台 | 文件名单列 |
+| `kitchenisland` | `岛台（旧版）` | 岛台（旧版） | 文件名单列 |
 | `kitchensink` | `地柜带水盆` | 地柜带水盆 | 模型库 |
 | `rounddiningtable` | `圆形餐桌` | 圆形餐桌 | 模型库 |
 | `table` | `餐桌组合` | 餐桌组合 | 模型库 |

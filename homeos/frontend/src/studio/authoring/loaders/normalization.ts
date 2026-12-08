@@ -73,6 +73,9 @@ export function itemElevationMeaning(elevationItemType: unknown): { label: strin
   if (elevationItemType === 'ceilingfan' || elevationItemType === 'ceiling-fan') {
     return { label: '顶部安装高度', hint: '吊扇顶部安装面距本层地面的高度，扇体向下延伸。' }
   }
+  if (elevationItemType === 'bath-heater') {
+    return { label: '顶部安装高度', hint: '浴霸顶部安装面距本层地面的高度，灯面和出风格栅朝下。' }
+  }
   if (['downlight', 'ceilinglight', 'striplight'].includes(elevationItemType as string)) {
     return { label: '光源安装高度', hint: '沿用当前灯具的安装基准；发光尺寸和出光角度独立调整。' }
   }

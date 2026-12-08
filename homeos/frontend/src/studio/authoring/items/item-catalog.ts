@@ -322,6 +322,19 @@ export const furnitureCatalog = {
     height: 0.59,
     color: '#9aa5b7',
   },
+  /**
+   * 浴霸：吊顶安装的程序化件（无 GLB），原点即**顶部安装面**，
+   * `elevation` 是安装面距本层地面的高度，几何全部向下延伸。
+   */
+  'bath-heater': {
+    name: '浴霸',
+    glyph: '▤',
+    width: 0.6,
+    depth: 0.3,
+    height: 0.1,
+    elevation: 2.8,
+    color: '#c0cad7',
+  },
   'bunk-bed': {
     name: '上下铺',
     glyph: '▤',
@@ -1201,6 +1214,21 @@ export const kitchenBathCatalog = {
     height: 0.48,
     elevation: 1.65,
     color: '#e5e9ec',
+  },
+  /**
+   * 取暖壁挂炉：程序化件（无 GLB），与 `builders.ts` 的 `HEATING_BOILER_SIZE` 同源。
+   *
+   * 缺这条是硬伤：悬停预览先查目录尺寸，查不到就直接不弹浮层；
+   * 放置时也只能退到通用默认尺寸。尺寸改动务必两处同步。
+   */
+  'heating-boiler': {
+    name: '取暖壁挂炉',
+    glyph: '▤',
+    width: 0.46,
+    depth: 0.25,
+    height: 0.72,
+    elevation: 1.45,
+    color: '#dce3e7',
   },
   gaswaterheater: {
     name: '燃气热水器',
@@ -2174,6 +2202,8 @@ export const applianceItemTypeSet = new Set([
   'humidifier',
   'dehumidifier',
   'heater',
+  'bath-heater',
+  'heating-boiler',
   'fridge',
   'freezer',
   'storagewaterheater',

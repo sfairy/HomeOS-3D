@@ -4,7 +4,13 @@ import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { addSecurityModel as addSecurityModel2 } from '../loaders/security-models'
 import { clamp as clamp2 } from '../plan/geometry'
 import { addFurnitureAssembly } from './batching'
-import { applianceItemTypeSet, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from './item-catalog'
+import {
+  applianceItemTypeSet,
+  itemTypeCatalog,
+  lampItemTypeSet,
+  roundTableTypeSet,
+  stairItemTypeSet,
+} from './item-catalog'
 import { isTurntableRoundTable } from '../ui/naming'
 import { TV_FLOOR_STAND, computeTelevisionProportions, tvFloorStandLegs, tvScreenLayout } from './models'
 import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from '../loaders/studio-external-models'
@@ -301,28 +307,28 @@ function buildBath(scope: ItemModelScope): boolean {
 /**
  * 物品模型分派族：boiler（取暖壁挂炉，）。
  *
- * 为什么**程序化建模**而不是加 GLB：浴霸/壁挂炉面板都没有引入新资产
+ * 为什么**程序化建模**而不是加 GLB：壁挂炉没有引入新资产
  * （`approved-models.js` 里查不到 `heating-boiler`），而这台设备的可见差异只在
  * 「挂墙方箱 + 顶部烟管 + 底部两根水管 + 一个小显示屏」；为它引入一个 GLB 会让
  * 三份模型生成物会一起变，收益不成比例。
  *
- * 尺寸口径取上游图例 `0.46 × 0.25m`（宽 × 深），高度按壁挂炉常见规格 2m。
- * 卡片上的 `<small>` 也读这一份，避免「卡片写一套、模型是另一套」。
+ * 尺寸口径**只认模型库目录**（`item-catalog.ts` 的 `heating-boiler`）：
+ * 卡片文案、悬停预览、放置默认值与这里的几何读同一份，避免「卡片写一套、模型是另一套」。
  *
  * 由 `items/item-model.ts` 的 `buildItemModel` 按固定顺序调用；
  * 命中返回 true，否则 false。
  */
 
-/** 壁挂炉的默认尺寸（米）。卡片文案与模型都读这一份。 */
-const HEATING_BOILER_SIZE = Object.freeze({ width: 0.46, depth: 0.25, height: 0.72 })
-
 function buildBoiler(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, furnitureSoft, furnitureLight, furnitureDark } = scope
   if (modelItem.type !== 'heating-boiler') return false
 
-  const width = Number(modelItem.width) || HEATING_BOILER_SIZE.width
-  const depth = Number(modelItem.depth) || HEATING_BOILER_SIZE.depth
-  const height = Number(modelItem.height) || HEATING_BOILER_SIZE.height
+  const catalogSize = (itemTypeCatalog as Record<string, { width: number; depth: number; height: number }>)[
+    'heating-boiler'
+  ]
+  const width = Number(modelItem.width) || catalogSize.width
+  const depth = Number(modelItem.depth) || catalogSize.depth
+  const height = Number(modelItem.height) || catalogSize.height
   const centerY = height * 0.5
 
   // 机身：圆角方箱。
@@ -364,6 +370,107 @@ function buildBoiler(scope: ItemModelScope): boolean {
       furnitureDark,
       { roughness: 0.45 },
     )
+  }
+  return true
+}
+
+/**
+ * 浴霸的默认尺寸（米）：宽 × 深 × 机身厚。卡片文案与几何都读这一份，
+ * 避免「卡片写一套、模型是另一套」。
+ *
+ * 原点 = **顶部安装面**（与 `item-catalog` 的 `elevation` 口径一致），
+ * 所有构件沿 -Y 向下堆叠：外壳 → 接缝 → 面板边框 → 灯面 / 送风口 / 回风口 → 百叶。
+ */
+const BATH_HEATER_SIZE = Object.freeze({ width: 0.6, depth: 0.3, height: 0.1 })
+
+/**
+ * 物品模型分派族：bath-heater（0.9.5 的 `pb()` 移植）。
+ *
+ * 为什么程序化建模而不是 GLB：浴霸的可识别特征只有「吊顶方盒 + 发光灯面 + 两组百叶」，
+ * 与壁挂炉同理，为它引入资产会让三份模型生成物一起变。
+ *
+ * 出风元数据（`bathHeaterOutlet` / `bathHeaterDiffuser`）保留上游字段名，
+ * 供气流特效按安装面定位，当前没有消费方也不产生额外开销。
+ */
+function buildBathHeater(scope: ItemModelScope): boolean {
+  const { itemModelNode, modelItem, yt4 } = scope
+  if (modelItem.type !== 'bath-heater') return false
+
+  const width = Number(modelItem.width) || BATH_HEATER_SIZE.width
+  const depth = Number(modelItem.depth) || BATH_HEATER_SIZE.depth
+  const height = Number(modelItem.height) || BATH_HEATER_SIZE.height
+  const warmWood = Boolean(yt4.warmWood)
+
+  // 暖木色下灯面偏暖、风口偏棕，冷色主题保持中性灰绿；与上游 `pb()` 同口径。
+  const diffuserColor = warmWood ? 0xffefe8 : 0xe8f0e2
+  const diffuserEmissive = warmWood ? 0xfff2e0 : 0xdff0e6
+  const recessColor = yt4.applianceDark
+  const louverColor = warmWood ? 0x94897a : 0x83909a
+
+  // 外壳：主机身，略小于安装尺寸，留出面板边框。
+  box(itemModelNode, [width * 0.91, height * 0.76, depth * 0.83], [0, -height * 0.38, 0], yt4.appliance, {
+    radius: Math.min(width * 0.91, height * 0.76, depth * 0.83) * 0.2,
+    roughness: 0.57,
+  })
+  // 接缝：机身与面板之间的深色分模线。
+  box(itemModelNode, [width * 0.98, height * 0.075, depth * 0.96], [0, -height * 0.735, 0], yt4.applianceDark, {
+    rounded: false,
+    roughness: 0.64,
+  })
+  // 面板边框：与吊顶贴合的外圈。
+  box(itemModelNode, [width, height * 0.175, depth], [0, -height * 0.82, 0], yt4.applianceSoft, {
+    radius: Math.min(width, height * 0.175, depth) * 0.2,
+    roughness: 0.35,
+  })
+  // 灯面：偏前（-Z 方向），自带微弱自发光，运行时靠它表现「正在照明」。
+  box(
+    itemModelNode,
+    [width * 0.94, height * 0.0925, depth * 0.46],
+    [0, -height * 0.95375, -depth * 0.082],
+    diffuserColor,
+    {
+      radius: Math.min(width * 0.94, height * 0.0925, depth * 0.46) * 0.2,
+      roughness: 0.52,
+      emissive: diffuserEmissive,
+      emissiveIntensity: 0.35,
+    },
+  )
+  // 送风口 / 回风口：两块凹槽，夹在灯面两侧。
+  box(itemModelNode, [width * 0.94, height * 0.044, depth * 0.29], [0, -height * 0.91, depth * 0.315], recessColor, {
+    radius: Math.min(width * 0.94, height * 0.044, depth * 0.29) * 0.2,
+    roughness: 0.76,
+    metalness: 0.1,
+  })
+  box(itemModelNode, [width * 0.94, height * 0.044, depth * 0.13], [0, -height * 0.91, -depth * 0.4], recessColor, {
+    radius: Math.min(width * 0.94, height * 0.044, depth * 0.13) * 0.2,
+    roughness: 0.76,
+    metalness: 0.1,
+  })
+  // 百叶：每个风口 5 片薄板，间隔取风口进深的 1/5。
+  for (const [zoneCenterZ, zoneDepth] of [
+    [depth * 0.315, depth * 0.29],
+    [-depth * 0.4, depth * 0.13],
+  ]) {
+    for (const louverOffset of [-0.34, -0.17, 0, 0.17, 0.34]) {
+      box(
+        itemModelNode,
+        [width * 0.94, height * 0.045, zoneDepth * 0.077],
+        [0, -height * 0.962, zoneCenterZ + zoneDepth * louverOffset],
+        louverColor,
+        { rounded: false, roughness: 0.43, metalness: 0.24 },
+      )
+    }
+  }
+
+  // 出风 / 散流位置按顶部安装面换算，供气流特效绑定（与上游字段名一致）。
+  const outletY = -height - 0.005
+  itemModelNode.userData.bathHeaterOutlet = {
+    position: [0, outletY, depth * 0.315],
+    width: width * 0.94,
+  }
+  itemModelNode.userData.bathHeaterDiffuser = {
+    position: [0, outletY, -depth * 0.082],
+    width: width * 0.94,
   }
   return true
 }
@@ -801,6 +908,7 @@ export const ITEM_MODEL_FAMILIES: ReadonlyArray<ItemModelFamily> = [
   buildWorkspace,
   buildBath,
   buildBoiler,
+  buildBathHeater,
   buildLightingGlass,
   buildShowerBasin,
   buildDecor,

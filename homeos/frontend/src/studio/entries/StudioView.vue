@@ -631,8 +631,8 @@ onBeforeUnmount(() => {
                         data-library-category="home" data-library-group="kitchen-furniture" data-library-name="地柜带燃气灶"
                         data-asset-subcategory="kitchen-bath"><i>▦</i><span>地柜带燃气灶</span><small>1.20 × 0.60m</small></button>
                     <button class="asset-card" type="button" draggable="true" data-item-type="kitchenisland"
-                        data-library-category="home" data-library-group="kitchen-furniture" data-library-name="岛台"
-                        data-asset-subcategory="kitchen-furniture"><i>▭</i><span>岛台</span><small>2.40 × 0.80m</small></button>
+                        data-library-category="home" data-library-group="kitchen-furniture" data-library-name="岛台（旧版）"
+                        data-asset-subcategory="kitchen-furniture"><i>▭</i><span>岛台（旧版）</span><small>2.40 × 0.80m</small></button>
                     <div class="asset-group-heading" data-asset-heading-category="home" data-library-group="kitchen-tools">厨房用品</div>
                     <button class="asset-card" type="button" draggable="true" data-item-type="dish-rack"
                         data-library-category="home" data-library-group="kitchen-tools" data-library-name="碗碟沥水架"
@@ -1215,6 +1215,10 @@ onBeforeUnmount(() => {
                     <button class="asset-card" type="button" draggable="true" data-item-type="airoutlet"
                         data-library-category="appliance" data-library-group="environment" data-library-name="空调出风口"
                         data-asset-subcategory="environment"><i>▥</i><span>空调出风口</span><small>0.19 × 2.00m</small></button>
+                    <!-- 浴霸：程序化建模（无 GLB），原点为顶部安装面，几何向下延伸。 -->
+                    <button class="asset-card" type="button" draggable="true" data-item-type="bath-heater"
+                        data-library-category="appliance" data-library-group="environment" data-library-name="浴霸"
+                        data-asset-subcategory="environment"><i>▤</i><span>浴霸</span><small>0.60 × 0.30m</small></button>
                     <button class="asset-card" type="button" draggable="true" data-item-type="ceiling-fan"
                         data-library-category="appliance" data-library-group="environment" data-library-name="吊扇"
                         data-asset-subcategory="environment"><i>◉</i><span>吊扇</span><small>1.32 × 1.32m</small></button>

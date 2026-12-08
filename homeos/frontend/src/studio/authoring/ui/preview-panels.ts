@@ -110,6 +110,13 @@ type RuntimeLike = {
   externalModelRegistry?: ModelManagerLike
   /** 与场景里同一套材质取参（场景风格 / 材质风格 / 逐槽覆盖）。 */
   materialLoadOptionsForItem?: (item: unknown) => unknown
+  /**
+   * 程序化件（无 GLB）的真实几何：与场景同一套 `buildItemModel` 分派。
+   *
+   * 没有它时这些卡片只能画一块按尺寸缩放的灰盒子 —— 壁挂炉 / 浴霸 / 吊扇 / 摄像头
+   * 这类「外形全靠几何细节说话」的件，盒子预览等于没有预览。
+   */
+  buildItemModel?: (item: unknown) => unknown
 }
 
 function createRendererContext(): { renderer: three.WebGLRenderer; scene: three.Scene } {
@@ -166,11 +173,30 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
     return context
   }
 
-  /** 取模型：外部 GLB 优先，程序化 / 灯光走几何体。返回可直接加进 scene 的对象。 */
+  /**
+   * 程序化件：直接借用场景的 `buildItemModel`。
+   *
+   * 只有「没有外部模型」的类型会走到这里；返回空组（比如分派族全未命中）时
+   * 退回按尺寸画的盒子，保证任何一张卡都有预览。
+   */
+  const buildProceduralObject = (item: ThumbnailItem): three.Object3D | null => {
+    if (typeof runtime.buildItemModel !== 'function') return null
+    try {
+      const object = runtime.buildItemModel(item) as three.Object3D | null
+      return object && object.children.length ? object : null
+    } catch {
+      // 程序化构建依赖运行期状态（楼层 / 墙体），异常时宁可退回盒子也不要空着。
+      return null
+    }
+  }
+
+  /** 取模型：外部 GLB 优先，程序化件用真实几何，灯光走发光示意图。 */
   const buildObject = async (item: ThumbnailItem): Promise<three.Object3D | null> => {
     if (lampItemTypeSet.has(item.type)) return buildLightAreaPreview(item)
     const manager = runtime.externalModelRegistry
-    if (!manager || !manager.hasExternalModelForItem(item)) return buildFallbackBox(item)
+    if (!manager || !manager.hasExternalModelForItem(item)) {
+      return buildProceduralObject(item) ?? buildFallbackBox(item)
+    }
     try {
       await manager.loadExternalItemModel(manager.modelTypeForItem(item))
     } catch {
