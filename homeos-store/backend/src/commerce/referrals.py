@@ -18,7 +18,7 @@ from ..core.models import (
     ReferralWithdrawal,
     utcnow,
 )
-from ..security.security import new_referral_code, new_uuid
+from ..core.ids import new_referral_code, new_uuid
 
 logger = logging.getLogger("src.commerce.referrals")
 

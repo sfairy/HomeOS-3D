@@ -41,7 +41,7 @@ from .licensing.crypto import (
     as_naive_utc,
 )
 from .licensing.service import LicenseAuthority
-from .ops import incidents
+from .infra import incidents
 from .ops.appearance import AppearanceStore
 from .ops.site_settings import get_setting
 from .payments import resolve_provider

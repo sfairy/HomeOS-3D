@@ -16,7 +16,7 @@ from ...core import site_settings as site_config
 from ...core.models import Order, utcnow
 from ...core.persistence.database import Database
 from ...infra import incidents
-from ...security.security import iso_z
+from ...core.clock import iso_z
 
 logger = logging.getLogger("src.payments.sweeper")
 

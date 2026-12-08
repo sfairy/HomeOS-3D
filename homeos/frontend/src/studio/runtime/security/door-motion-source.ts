@@ -3,23 +3,11 @@ export const DOOR_MOTION_SOURCES = ['auto', 'opener', 'contact'] as const
 
 export type DoorMotionSource = (typeof DOOR_MOTION_SOURCES)[number]
 
-/** 动画类型：平开 / 推拉 / 卷帘 / 不动。 */
-export const DOOR_ANIMATION_TYPES = ['entry', 'sliding', 'roller', 'static'] as const
-
-export type DoorAnimationType = (typeof DOOR_ANIMATION_TYPES)[number]
-
 /** 归一化 `motionSource`：未知值按 `auto`（与后端默认一致）。 */
 export function normalizeDoorMotionSource(motionSource: unknown): DoorMotionSource {
   return typeof motionSource === 'string' && (DOOR_MOTION_SOURCES as readonly string[]).includes(motionSource)
     ? (motionSource as DoorMotionSource)
     : 'auto'
-}
-
-/** 归一化 `doorAnimationType`：未知值按 `entry`（门全是平开）。 */
-export function normalizeDoorAnimationType(animationType: unknown): DoorAnimationType {
-  return typeof animationType === 'string' && (DOOR_ANIMATION_TYPES as readonly string[]).includes(animationType)
-    ? (animationType as DoorAnimationType)
-    : 'entry'
 }
 
 /**
@@ -165,38 +153,4 @@ export function resolveDoorMotion(
         automatic: true,
       }
   return { source: 'none', identity: '', openRatio: null, automatic: true }
-}
-
-/** 卷帘的两种收放姿态。 */
-export type DoorRollerPose = {
-  /** 竖直平移量（米，向下为正）——无 pivot 时用。 */
-  translation: number
-  /** 绕顶部轴的转角（弧度）——有 pivot 时用。 */
-  rotation: number
-  /** 竖直缩放：平移模式用缩高假装「卷上去」，pivot 模式恒为 1。 */
-  scaleY: number
-}
-
-/**
- * 卷帘按比例算姿态。
- *
- * 平移 + 缩高只是**近似**：真实卷帘是帘片绕顶部轴一圈圈卷起来，中段会看到弧度。
- * 带 `doorRollerPivot` 的模型改真转（`rotation`），没有 pivot 的旧模型继续
- * 用平移近似 —— 否则旧模型会绕错轴、看起来像整扇门在翻。
- *
- * @param openRatio 0 = 全关、1 = 全开
- * @param openTranslation 全开时的竖直位移（米）
- * @param openRotation 全开时的转角（弧度），只有 pivot 模式用
- * @param hasRollerPivot 模型是否带顶部枢轴
- */
-export function rollerPose(
-  openRatio: number,
-  openTranslation: number,
-  openRotation: number,
-  hasRollerPivot: boolean,
-): DoorRollerPose {
-  const clampedRatio = Math.min(1, Math.max(0, Number.isFinite(openRatio) ? openRatio : 0)),
-    translation = (Number.isFinite(openTranslation) ? openTranslation : 0) * clampedRatio
-  if (!hasRollerPivot) return { translation, rotation: 0, scaleY: Math.max(0.001, 1 - clampedRatio) }
-  return { translation: 0, rotation: (Number.isFinite(openRotation) ? openRotation : 0) * clampedRatio, scaleY: 1 }
 }

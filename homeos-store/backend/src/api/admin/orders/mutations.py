@@ -17,7 +17,7 @@ from ....core.models import Product
 from ....core.schemas import AdminOrderActionRequest
 from ....core.serializers import order_payload
 from ....payments.common.reconcile import RECONCILE_LOOKBACK_HOURS, channel_still_payable
-from ....security.security import utcnow
+from ....core.clock import utcnow
 
 router = APIRouter()
 

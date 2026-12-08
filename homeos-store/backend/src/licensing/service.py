@@ -29,13 +29,8 @@ from ..licensing.crypto import (
     KeyRegistry,
     LicenseServerError,
 )
-from ..security.security import (
-    iso_z,
-    log_fingerprint,
-    new_token,
-    new_uuid,
-    token_hash,
-)
+from ..core.clock import iso_z
+from ..core.ids import log_fingerprint, new_token, new_uuid, token_hash
 
 logger = logging.getLogger("src.license")
 

@@ -16,10 +16,7 @@ from ...core.models import (
 from ...core.schemas import (
     AdminOrderActionRequest,
 )
-from ...security.security import (
-    iso_z,
-    utcnow,
-)
+from ...core.clock import iso_z, utcnow
 
 logger = logging.getLogger("src.admin")
 

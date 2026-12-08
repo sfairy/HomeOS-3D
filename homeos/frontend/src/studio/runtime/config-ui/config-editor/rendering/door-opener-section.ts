@@ -17,6 +17,15 @@
  * 安防里配了门磁」，否则会以为开门器能独立确认关闭。
  */
 
+import {
+  appendEstimateMotionRow,
+  appendMotionSourceSelect,
+  appendTravelAndOpenPercent,
+  buildOpenerPreviewControls,
+  contactPresenceNote,
+  type OpenerSectionChrome,
+} from './opener-section-shared'
+
 /** 一条安防门磁记录（只声明本段读到的字段）。 */
 type DoorContactRecord = {
   floorId?: string
@@ -27,13 +36,7 @@ type DoorContactRecord = {
 }
 
 /** 本段真正用到的宿主能力（窄接口，避免把整个编辑器上下文传进来）。 */
-export type DoorOpenerEditorHost = {
-  createElement: <K extends keyof HTMLElementTagNameMap>(
-    tag: K,
-    className?: string,
-    text?: string,
-  ) => HTMLElementTagNameMap[K]
-  createButton: (label: string, onClick: () => unknown) => HTMLButtonElement
+export type DoorOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
   structuredClone2: { environment?: { security?: { locks?: DoorContactRecord[] } } & Record<string, unknown> }
   /** 舞台下发的「预览开 / 关」动作；没有就禁用预览按钮。 */
   previewDoorMotion?: (itemId: string, opening: boolean) => unknown
@@ -52,14 +55,9 @@ export type DoorOpenerItem = {
   estimateMotion?: boolean
 }
 
-export type DoorOpenerSectionDeps = {
+export type DoorOpenerSectionDeps = OpenerSectionChrome & {
   editorHost: DoorOpenerEditorHost
   createConfigSection: (sectionTitle: string) => HTMLElement
-  createConfigRow: (parentSectionElement: HTMLElement) => HTMLElement
-  createSelectRow: (...args: unknown[]) => HTMLSelectElement
-  createNumberRow: (...args: unknown[]) => HTMLInputElement
-  refreshEditorPreview: (markChanged?: boolean) => unknown
-  renderPanel: () => unknown
 }
 
 /** 本层已配置门磁的门（按楼层过滤；与安防 `security.locks` 同口径）。 */
@@ -74,19 +72,14 @@ export function floorDoorContacts(
   )
 }
 
-/** 门磁记录的展示名：只用 label；没有名字时给占位文案，不回落实体 ID。 */
-export function doorContactLabel(contact: DoorContactRecord): string {
-  return contact.label || '未命名门磁'
-}
-
 /** 首行说明：已有门磁时列出名字，否则说明可以单用开门器。 */
 export function doorContactNote(contacts: ReadonlyArray<DoorContactRecord>): string {
-  // 只列门磁的名字：`binary_sensor.xxx` 这类实体 ID 对用户没有语义。
-  const contactNames = contacts.map((contact) => String(contact.label || '').trim()).filter(Boolean)
-  return contacts.length
-    ? (contactNames.length ? '已在安防配置门磁：' + contactNames.join('、') + '。' : '已在安防配置门磁（门未命名）。') +
-        '开门器负责控制，同一模型使用一路动画反馈。'
-    : '可单独使用开门器；需要独立确认开关时，可在安防中为此门配置门磁。'
+  return contactPresenceNote(contacts, {
+    empty: '可单独使用开门器；需要独立确认开关时，可在安防中为此门配置门磁。',
+    namedPrefix: '已在安防配置门磁：',
+    unnamed: '已在安防配置门磁（门未命名）。',
+    suffix: '开门器负责控制，同一模型使用一路动画反馈。',
+  })
 }
 
 /** 开关方式的说明文案（第二行提示，随模式变化）。 */
@@ -113,17 +106,12 @@ export function normalizeDoorSwitchMode(switchMode: unknown): 'maintained' | 'mo
  * 只在「点动型」这一档上分叉：那档不显示「开门对应状态」。
  */
 export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorOpenerItem): HTMLElement {
-  const { editorHost, createConfigSection, createConfigRow, createSelectRow, createNumberRow } = deps,
+  const { editorHost, createConfigSection, createConfigRow, createSelectRow } = deps,
     sectionElement = createConfigSection('开门器'),
     settingsRow = createConfigRow(sectionElement),
-    switchMode = normalizeDoorSwitchMode(item.switchMode)
-  sectionElement.append(
-    editorHost.createElement(
-      'p',
-      'i3d-note',
-      doorContactNote(floorDoorContacts(editorHost.structuredClone2.environment, String(item.floorId || ''))),
-    ),
-  )
+    switchMode = normalizeDoorSwitchMode(item.switchMode),
+    floorContacts = floorDoorContacts(editorHost.structuredClone2.environment, String(item.floorId || ''))
+  sectionElement.append(editorHost.createElement('p', 'i3d-note', doorContactNote(floorContacts)))
   // 开关动作：方式 + 极性。点动型隐藏极性（复位语义下不成立）。
   // `cover` 域的门机自己带行程，没有「开关方式」这一档 —— 与上游「绑定 cover 或 switch 实体」同口径。
   const switchRow = createConfigRow(sectionElement),
@@ -167,47 +155,17 @@ export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorO
         },
       )
   }
-  // 动画来源：自动优先有位置回报的一路（与开窗器同口径）。
-  createSelectRow(
-    settingsRow,
-    '动画来源',
-    [
-      ['auto', '自动：有位置用开门器，无位置用门磁'],
-      ['opener', '开门器'],
-      ['contact', '安防门磁'],
-    ],
-    ['auto', 'opener', 'contact'].includes(String(item.motionSource)) ? item.motionSource : 'auto',
-    (pickedMotionSource: unknown) => {
-      item.motionSource = String(pickedMotionSource)
-      deps.refreshEditorPreview()
-      deps.renderPanel()
-    },
-  )
-  appendEstimateMotionRow(deps, sectionElement, item, switchMode)
-  createNumberRow(
-    settingsRow,
-    '全行程时间（秒）',
-    Number.isFinite(item.travelSeconds) ? item.travelSeconds : 20,
-    5,
-    180,
-    1,
-    (pickedTravelSeconds: unknown) => {
-      item.travelSeconds = Number(pickedTravelSeconds)
-      deps.refreshEditorPreview()
-    },
-  )
-  createNumberRow(
-    settingsRow,
-    '最大显示开度（%）',
-    Number.isFinite(item.openPercent) ? item.openPercent : 100,
-    0,
-    100,
-    1,
-    (pickedOpenPercent: unknown) => {
-      item.openPercent = Number(pickedOpenPercent)
-      deps.refreshEditorPreview()
-    },
-  )
+  appendMotionSourceSelect(deps, settingsRow, item, [
+    ['auto', '自动：有位置用开门器，无位置用门磁'],
+    ['opener', '开门器'],
+    ['contact', '安防门磁'],
+  ])
+  appendEstimateMotionRow(deps, sectionElement, item, {
+    hasContactOnFloor: floorContacts.length > 0,
+    missingContactNote: '尚未配置门磁，动画会保留当前姿态。',
+    trailingHint: switchMode === 'momentary' ? ' 点动型只发脉冲，关门需等复位后重新触发。' : undefined,
+  })
+  appendTravelAndOpenPercent(deps, settingsRow, item)
   sectionElement.append(
     editorHost.createElement(
       'p',
@@ -215,51 +173,12 @@ export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorO
       '全行程时间用于估算动画。设备回报用于确认实际位置。最大显示开度只调整模型，不改变发给设备的目标。',
     ),
   )
-  sectionElement.append(...buildPreviewControls(deps, item))
+  sectionElement.append(
+    ...buildOpenerPreviewControls(deps, item, {
+      openLabel: '预览开门',
+      closeLabel: '预览关门',
+      preview: editorHost.previewDoorMotion,
+    }),
+  )
   return sectionElement
-}
-
-/** 「无位置回报时显示估算动画」；选门磁但本层没配门磁时给出提示。 */
-function appendEstimateMotionRow(
-  deps: DoorOpenerSectionDeps,
-  sectionElement: HTMLElement,
-  item: DoorOpenerItem,
-  switchMode: string,
-): void {
-  const { editorHost, createConfigRow } = deps
-  if (item.motionSource === 'contact') {
-    const configuredContacts = floorDoorContacts(editorHost.structuredClone2.environment, String(item.floorId || ''))
-    configuredContacts.length ||
-      sectionElement.append(editorHost.createElement('p', 'i3d-note', '尚未配置门磁，动画会保留当前姿态。'))
-  }
-  const estimateMotionRow = createConfigRow(sectionElement),
-    estimateMotionInput = editorHost.createElement('input')
-  estimateMotionInput.type = 'checkbox'
-  estimateMotionInput.checked = item.estimateMotion !== false
-  estimateMotionInput.onchange = () => {
-    item.estimateMotion = estimateMotionInput.checked
-    deps.refreshEditorPreview()
-    deps.renderPanel()
-  }
-  estimateMotionRow.append(editorHost.createElement('span', '', '无位置回报时显示估算动画'), estimateMotionInput)
-  // 点动型在这里补一句：用户最容易误以为「能开就能关」。
-  switchMode === 'momentary' &&
-    estimateMotionRow.append(editorHost.createElement('small', '', ' 点动型只发脉冲，关门需等复位后重新触发。'))
-}
-
-/** 预览开 / 关按钮；舞台没下发动作时禁用（只检查模型，不发指令）。 */
-function buildPreviewControls(deps: DoorOpenerSectionDeps, item: DoorOpenerItem): HTMLElement[] {
-  const { editorHost } = deps,
-    previewRow = editorHost.createElement('div', 'i3d-security-grid i3d-lock-motion-grid')
-  for (const [previewLabel, previewOpening] of [
-    ['预览开门', true],
-    ['预览关门', false],
-  ] as [string, boolean][]) {
-    const previewButton = editorHost.createButton(previewLabel, () =>
-      editorHost.previewDoorMotion?.(String(item.id || ''), previewOpening),
-    )
-    previewButton.disabled = !editorHost.previewDoorMotion
-    previewRow.append(previewButton)
-  }
-  return [previewRow, editorHost.createElement('p', 'i3d-note', '预览只检查模型动作，不发送设备指令。')]
 }

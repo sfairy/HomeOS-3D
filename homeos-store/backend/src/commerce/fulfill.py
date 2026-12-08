@@ -23,11 +23,8 @@ from ..core.models import (
 )
 from ..core.serializers import json_list, list_json
 from ..infra import incidents
-from ..security.security import (
-    activation_code_hint,
-    new_activation_code,
-    utcnow,
-)
+from ..core.ids import activation_code_hint, new_activation_code
+from ..core.clock import utcnow
 
 logger = logging.getLogger("src.commerce.fulfill")
 

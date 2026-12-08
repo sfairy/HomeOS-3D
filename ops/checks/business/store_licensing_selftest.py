@@ -30,7 +30,7 @@ from src.api.admin.orders.refund import _later_paid_upgrade_orders
 from src.api.admin.routes import _shift_entitlement_expiry
 from src.core.models import Account, Base, Customer, Entitlement, License, Order, Product
 from src.core.order_status import FAILURE_MARKABLE_STATUSES
-from src.security.security import utcnow
+from src.core.clock import utcnow
 
 
 def make_session() -> Session:

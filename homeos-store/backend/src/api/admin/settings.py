@@ -18,7 +18,7 @@ from ...core.schemas import (
     AdminMailTestRequest,
     AdminSettingsRequest,
 )
-from ...ops import mail_settings, mailer
+from ...infra import mail_settings, mailer
 from ...ops import site_settings as site_config
 from ...payments import (
     PROVIDER_NAMES,
@@ -38,11 +38,8 @@ from ...payments.common.credentials import (
     wechat_credentials_summary,
 )
 from ...payments.wechat import signing
-from ...security.security import (
-    is_valid_email,
-    normalize_email,
-    utcnow,
-)
+from ...core.text import is_valid_email, normalize_email
+from ...core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 

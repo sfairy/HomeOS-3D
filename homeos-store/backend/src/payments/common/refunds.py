@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ...core.models import Order, OrderRefund
 from ...infra import incidents
-from ...security.security import utcnow
+from ...core.clock import utcnow
 
 logger = logging.getLogger("src.payments.refunds")
 

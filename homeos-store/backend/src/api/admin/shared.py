@@ -32,7 +32,7 @@ from ...core.models import (
 )
 from ...core.serializers import license_payload, product_payload
 from ...ops import site_settings as site_config
-from ...security.security import iso, iso_z, utcnow
+from ...core.clock import iso, iso_z, utcnow
 
 logger = logging.getLogger(__name__)
 

@@ -33,7 +33,7 @@ from src.core.models import (
     Product,
     StoreSetting,
 )
-from src.security.security import utcnow
+from src.core.clock import utcnow
 
 
 def make_session() -> Session:

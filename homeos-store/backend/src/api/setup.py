@@ -16,17 +16,11 @@ from ..core.deps import DbSession
 from ..core.models import Account, AccountSession
 from ..core.schemas import StrongPassword
 from ..security.request_security import resolve_client_ip
-from ..security.security import (
-    PASSWORD_POLICY_MESSAGE,
-    hash_password,
-    is_password_policy_compliant,
-    is_valid_email,
-    new_token,
-    new_uuid,
-    normalize_username,
-    token_hash,
-    utcnow,
-)
+from homeos_shared.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
+from ..security.passwords import hash_password
+from ..core.text import is_valid_email, normalize_username
+from ..core.ids import new_token, new_uuid, token_hash
+from ..core.clock import utcnow
 
 logger = logging.getLogger("src.setup")
 

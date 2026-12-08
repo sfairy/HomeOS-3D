@@ -1,8 +1,8 @@
 """商店统一时间工具：时区换算与展示格式化。
 
-约定（与 core.models.utcnow / security.security.utcnow 一致）：
+约定（与 core.models.utcnow / core.clock.utcnow 一致）：
 - 库里存的一律是 naive UTC，比较与排序都按 UTC 做；
-- 对外序列化用带 Z 后缀的 ISO-8601（见 security.security.iso_z），让浏览器按 UTC 解析，避免 8 小时偏移；
+- 对外序列化用带 Z 后缀的 ISO-8601（见 core.clock.iso_z），让浏览器按 UTC 解析，避免 8 小时偏移；
 - 只给「人看」的地方（邮件正文、后台文案、订单号时间戳）才换算到商店本地时区；
 - 业务代码不要自己写 datetime.now() / date.today()，也不要各处手算 +timedelta(hours=8)，
   统一走本模块，才能保证时区口径只有一处定义。

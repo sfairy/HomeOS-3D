@@ -16,10 +16,8 @@ from ...core.schemas import (
     AdminEntitlementPatch,
     AdminEntitlementRequest,
 )
-from ...ops import features
-from ...security.security import (
-    utcnow,
-)
+from ...core import features
+from ...core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 

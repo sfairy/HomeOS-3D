@@ -534,3 +534,14 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 | 店端 race-smoke | 补回 `homeos-store/frontend/scripts/_store_frontend_race_smoke.mjs`，并修正 feature 路径注释 |
 
 **仍不删**：契约区 URL 模块、godfile、已知环、`scene-depth` 手抄件、MDI/GLB、装饰器注册。
+
+### 10.7 2026-12-08：同效减量（薄门面 + 开门器 UI）
+
+| 类别 | 做了什么 |
+| --- | --- |
+| 店端 `ops` 薄门面 | 删除 `ops/{features,incidents,mailer,mail_settings}.py`；调用改 `core.features` / `infra.*`；保留 `site_settings` / `appearance` |
+| 店端 `security.security` | 调用改 `core.clock|ids|text` / `security.passwords` / `homeos_shared.password_policy` 后删除门面文件 |
+| 开门器/开窗器配置 UI | 抽出 `opener-section-shared.ts`；删未用的 `doorContactLabel` |
+| `door-motion-source` | 删未接线的 `DOOR_ANIMATION_TYPES` / `normalizeDoorAnimationType` / `rollerPose`（保留 `resolveDoorMotion` / `doorOpenerReading`） |
+
+不合并门/窗运行时动画循环；不拆 godfile。

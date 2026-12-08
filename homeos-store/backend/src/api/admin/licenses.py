@@ -30,11 +30,8 @@ from ...core.serializers import (
     list_json,
 )
 from ...ops import site_settings as site_config
-from ...security.security import (
-    activation_code_hint,
-    iso_z,
-    utcnow,
-)
+from ...core.ids import activation_code_hint
+from ...core.clock import iso_z, utcnow
 
 logger = logging.getLogger("src.admin")
 

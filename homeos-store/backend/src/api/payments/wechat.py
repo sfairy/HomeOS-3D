@@ -23,7 +23,7 @@ from sqlalchemy import select
 
 from ...commerce import delivery, fulfill
 from ...core.models import Order
-from ...ops import incidents
+from ...infra import incidents
 from ...ops import site_settings as site_config
 from ...payments import normalize_provider_name
 from ...payments.common.base import PaymentError

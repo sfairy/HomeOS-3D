@@ -18,10 +18,7 @@ from ...core.models import (
     LicenseSession,
     RecoveryToken,
 )
-from ...security.security import (
-    iso,
-    utcnow,
-)
+from ...core.clock import iso, utcnow
 
 logger = logging.getLogger("src.admin")
 

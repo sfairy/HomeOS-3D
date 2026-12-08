@@ -40,7 +40,7 @@ from ....core.models import (
 )
 from ....core.schemas import AdminOrderActionRequest
 from ....core.serializers import order_payload
-from ....ops import incidents
+from ....infra import incidents
 from ....ops import site_settings as site_config
 from ....payments import PROVIDER_NAMES, normalize_provider_name
 from ....payments.common import refunds
@@ -50,7 +50,8 @@ from ....payments.common.refunds import (
     record_refund_audit,
     refund_lock,
 )
-from ....security.security import new_uuid, utcnow
+from ....core.ids import new_uuid
+from ....core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 

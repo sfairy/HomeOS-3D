@@ -9,7 +9,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from ..core.models import Account, Coupon, CouponRedemption, Order
-from ..security.security import utcnow
+from ..core.clock import utcnow
 
 logger = logging.getLogger("src.commerce.coupons")
 

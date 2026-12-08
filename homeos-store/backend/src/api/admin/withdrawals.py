@@ -16,9 +16,7 @@ from ...core.models import (
 from ...core.schemas import (
     AdminWithdrawalResolveRequest,
 )
-from ...security.security import (
-    iso_z,
-)
+from ...core.clock import iso_z
 
 logger = logging.getLogger("src.admin")
 

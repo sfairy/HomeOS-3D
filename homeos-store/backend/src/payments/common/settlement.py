@@ -15,7 +15,7 @@ from ...commerce.order_status import (
 )
 from ...core.models import Order, StoreSetting
 from ...infra import incidents
-from ...security.security import utcnow
+from ...core.clock import utcnow
 
 logger = logging.getLogger("src.payments.settlement")
 

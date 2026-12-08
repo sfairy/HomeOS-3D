@@ -41,7 +41,7 @@ from ....core.schemas import AdminOrderReviewRequest
 from ....core.serializers import order_payload
 from ....ops import site_settings as site_config
 from ....payments.common.channels import provider_label
-from ....security.security import utcnow
+from ....core.clock import utcnow
 
 logger = logging.getLogger("src.admin")
 
