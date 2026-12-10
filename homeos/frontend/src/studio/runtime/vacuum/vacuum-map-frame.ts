@@ -30,7 +30,7 @@ const PATH_D = /\bd\s*=\s*["']([^"']+)["']/g
 const POLYLINE_POINTS = /\bpoints\s*=\s*["']([^"']+)["']/g
 
 /** 把 SVG 路径串拆成折线（只认绝对/相对的 M/L/H/V/Z，其余命令跳过其参数）。 */
-function parseSvgPathData(data: string): VacuumTracePoint[][] {
+export function parseSvgPathData(data: string): VacuumTracePoint[][] {
   const polylines: VacuumTracePoint[][] = []
   const tokens = data.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || []
   let index = 0
@@ -125,7 +125,7 @@ function parseSvgPathData(data: string): VacuumTracePoint[][] {
 }
 
 /** SVG 文本 → 归一化轨迹帧。 */
-function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
+export function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
   if (typeof svgText !== 'string' || !svgText.includes('<svg')) return null
   const viewBox = SVG_VIEWBOX.exec(svgText)?.[1]
     ?.trim()
@@ -175,7 +175,7 @@ function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
  * 兼容两种常见形状：`{ trace: [[x,y], ...] }` 与 `{ path: [{x,y}] }`，
  * 坐标按 `size`（缺省 1000）归一化。
  */
-function dreameTracePaths(payload: unknown): VacuumTraceFrame | null {
+export function dreameTracePaths(payload: unknown): VacuumTraceFrame | null {
   const record = payload as Record<string, unknown> | null
   if (!record) return null
   const sizeRecord = (record.size || {}) as Record<string, unknown>
