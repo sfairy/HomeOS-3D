@@ -30,18 +30,18 @@ const RESTORE_GRACE_MS = 1500
  * `failed` 是重载后仍拿不到上下文。上游在同一处还有 4.5 秒后**自动**重载的行为，
  * 本项目保留「用户点按钮才重载」——中控页面上无人值守的自动刷新会打断正在看的画面。
  */
-export const GRAPHICS_RECOVERY_TEXT = Object.freeze({
+const GRAPHICS_RECOVERY_TEXT = Object.freeze({
   lost: '3D 画面暂时中断，正在等待恢复。',
   reloading: '正在重新加载 3D 画面…',
   failed: '3D 画面未能重新加载。',
 })
-export const GRAPHICS_RECOVERY_ACTION = '重新加载 3D'
+const GRAPHICS_RECOVERY_ACTION = '重新加载 3D'
 /** 点「重新加载 3D」后等多久算失败（够一次完整重编译着色器）。 */
 const RELOAD_TIMEOUT_MS = 10_000
 
-export type GraphicsRecoveryPhase = keyof typeof GRAPHICS_RECOVERY_TEXT
+type GraphicsRecoveryPhase = keyof typeof GRAPHICS_RECOVERY_TEXT
 
-export type GraphicsRecoveryOptions = {
+type GraphicsRecoveryOptions = {
   /** 运行时宿主（`.hb-interaction3d-runtime`）。 */
   host: HTMLElement
   /** 重新载入的动作；缺省整页刷新。 */

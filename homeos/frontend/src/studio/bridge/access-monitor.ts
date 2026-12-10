@@ -11,12 +11,6 @@ type AccessMonitorState = {
 /** 授权刷新上限：服务端最长给 60s，这里按 30s 折半刷新。 */
 const REFRESH_MAX_MS = 30_000
 
-/**
- * 校验失败后的重试间隔。
- *
- * 旧实现固定 30s：一次网络抖动要等半分钟才恢复，期间户型被「暂时无法验证」盖住。
- * 改成阶梯退避——前几次很快重试，连续失败才逐步放长，最长 15s。
- */
 const RETRY_BACKOFF_MS = [3_000, 5_000, 10_000, 15_000]
 
 export function createAccessMonitor({

@@ -172,11 +172,6 @@ def rebuild(connection: sqlite3.Connection, days: int | None, batch: int) -> int
 
 
 def _parse_created_at(raw: object) -> datetime | None:
-    """解析事件时间戳；不可解析时返回 ``None``（由调用方跳过并计数）。
-
-    旧实现把解析失败折成 ``datetime.now(UTC)``：一条脏时间戳会凭空在「今天」多出一个
-    统计尖峰，而 ``--verify`` 只比总行数，永远发现不了。
-    """
     if isinstance(raw, datetime):
         return raw
     text = str(raw or "").strip()

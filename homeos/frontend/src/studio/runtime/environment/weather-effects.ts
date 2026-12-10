@@ -91,7 +91,7 @@ function palettePreset(preset: WeatherEffectPreset, palette: WeatherPalette): We
 }
 
 /** 下发给 3D 舞台的天气消息（目前只有放电事件；天气态本身由宿主统一发布）。 */
-export type WeatherStageMessage = {
+type WeatherStageMessage = {
   type: string
   [key: string]: unknown
 }

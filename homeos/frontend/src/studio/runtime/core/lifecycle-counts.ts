@@ -10,7 +10,7 @@
  */
 
 /** 允许透传的数值计数白名单（不在表里的一律丢弃）。 */
-export const NUMERIC_COUNT_FIELDS = [
+const NUMERIC_COUNT_FIELDS = [
   'loadSequence',
   'frameLoads',
   'sourceRevision',

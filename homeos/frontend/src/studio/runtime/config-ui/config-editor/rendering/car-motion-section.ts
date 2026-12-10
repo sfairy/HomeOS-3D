@@ -34,10 +34,10 @@
 export const CAR_PRESENCE_KEYS = ['home', 'away'] as const
 
 /** 每组最多 16 个状态值（后端同值）。 */
-export const CAR_STATE_MAX_PER_GROUP = 16
+const CAR_STATE_MAX_PER_GROUP = 16
 
 /** 单个状态值最长 255 字符（后端同值）。 */
-export const CAR_STATE_MAX_LENGTH = 255
+const CAR_STATE_MAX_LENGTH = 255
 
 /** 六个开合件的展示名（顺序即面板顺序）。 */
 export const CAR_OPENING_PART_LABELS: ReadonlyArray<readonly [CarOpeningPart, string]> = Object.freeze([
@@ -49,7 +49,7 @@ export const CAR_OPENING_PART_LABELS: ReadonlyArray<readonly [CarOpeningPart, st
   ['tail', '后备箱'],
 ] as const)
 
-export type CarOpeningPart = 'leftFront' | 'leftRear' | 'rightFront' | 'rightRear' | 'hood' | 'tail'
+type CarOpeningPart = 'leftFront' | 'leftRear' | 'rightFront' | 'rightRear' | 'hood' | 'tail'
 
 /** 把多行文本切成状态数组：逐行 trim、丢空行、去重、截到上限。 */
 export function parseCarStateLines(rawText: string): string[] {
@@ -71,7 +71,7 @@ export function formatCarStateLines(stateList: ReadonlyArray<string> | undefined
 }
 
 /** 该组是否「填了东西」（用于提示「留空自动识别」）。 */
-export function hasCarStateValues(stateList: ReadonlyArray<string> | undefined): boolean {
+function hasCarStateValues(stateList: ReadonlyArray<string> | undefined): boolean {
   return !!stateList?.length
 }
 
@@ -122,7 +122,7 @@ export const CAR_REBIND_WARNING =
 export const CAR_OPENING_EMPTY_NOTE = '未配置的开合件不动作。只有轿车与 SUV 有可开合的四门两舱；电瓶车不支持。'
 
 /** 本段真正用到的宿主能力（窄接口）。 */
-export type CarMotionSectionDeps = {
+type CarMotionSectionDeps = {
   createElement: <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     className?: string,

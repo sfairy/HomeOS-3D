@@ -21,19 +21,14 @@ import type {
   LightEffectOptions,
 } from './app-types'
 import {
-  CAMERA_FRAME_SIZE_DEFAULT,
-  CAMERA_FRAME_SIZE_MAX,
-  CAMERA_FRAME_SIZE_MIN,
   CAMERA_ZOOM_MAX,
   MAX_CAMERA_POLAR_ANGLE as MAX_CAMERA_POLAR_ANGLE2,
   ORBIT_MAX_ZOOM,
   ORBIT_MIN_ZOOM,
   clampCameraFocalLength,
   clampCameraZoom,
-  clampFrameSize,
   constrainCameraPose as constrainCameraPose2,
   constrainCameraPosition as constrainCameraPosition2,
-  orthoFrustumBounds,
 } from './scene/camera-constraints'
 import { OrbitControls as OrbitControls2 } from '/static/vendor/three/0.187.0/OrbitControls.js'
 import { createStudioOrbitControls } from './app-resources'
@@ -49,14 +44,17 @@ import {
   recordStudioGpuIncident,
   studioCompatModeSource,
 } from './gpu-compat'
-import { applyTreeTextureAnisotropy, isLegacyTextureQuality, textureAnisotropyFor } from './render-kit/texture-quality'
+import {
+  configureCappedGroundReflection,
+  createMotionIdleQualityApplier,
+  createSceneTextureAnisotropySync,
+  createShadowCasterMuter,
+} from './render-kit/idle-quality'
 import {
   EDITOR_CONTACT_SHADOW_CAPTURES_PER_SYNC,
   idleRenderPixelRatio,
   interactionResourcePolicy,
-  resolveReflectionResolution,
   resolveSunShadowMapSize,
-  resolveTextureAnisotropy,
 } from './app-resources'
 import type { StudioAppContext } from './app-context'
 import { trimRetainedFloors as trimRetainedFloors2 } from './scene/floor/cache-budget'
@@ -122,162 +120,27 @@ import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './mat
 import { disposeOverlapAndPreview } from './ui/wiring'
 import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/scene-matrices'
 
-export function cameraSettings(runtime: StudioAppRuntime) {
-  return runtime.getPreviewFloorMode() === 'all'
-    ? runtime.appCtx.studioProject.combinedCameraSettings
-    : runtime.appCtx.studioState.settings
-}
-
-export function getCameraMode(runtime: StudioAppRuntime) {
-  const settingsMode = runtime.cameraSettings()?.cameraMode
-  if (settingsMode === 'perspective' || settingsMode === 'orthographic') return settingsMode
-  // 设置还没就绪（草稿未加载）时不能再编一个默认值：直接问相机对象。
-  // 否则会出现「按钮说透视、画面是正交」，而 `setCameraMode` 的模式比对是看相机的，
-  // 两者不一致时按钮点了像没反应。
-  return runtime.appCtx?.threeCamera && !runtime.appCtx.threeCamera.isPerspectiveCamera ? 'orthographic' : 'perspective'
-}
-
-export function getCameraView(runtime: StudioAppRuntime) {
-  return runtime.cameraSettings()?.cameraView === 'top' ? 'top' : 'free'
-}
-
-export function getCameraTopRotation(runtime: StudioAppRuntime) {
-  return (((Math.round(finite2(runtime.cameraSettings()?.cameraTopRotation, 0) / 90) * 90) % 360) + 360) % 360
-}
-
-export function buildCameraUpVector(runtime: StudioAppRuntime, topRotationDegrees = runtime.getCameraTopRotation()) {
-  const degToRad3 = ns2.MathUtils.degToRad(topRotationDegrees)
-  return new ns2.Vector3(Math.sin(degToRad3), 0, -Math.cos(degToRad3))
-}
-
-export function getCameraFocalLength(runtime: StudioAppRuntime) {
-  return clampCameraFocalLength(runtime.cameraSettings()?.cameraFocalLength)
-}
-
-export function syncCameraModeControls(runtime: StudioAppRuntime, cameraMode = runtime.getCameraMode()) {
-  for (const cameraModeButton of runtime.cameraModeControls) {
-    const isCameraModeActive = cameraModeButton.dataset.cameraMode === cameraMode
-    // 选中态与 `aria-pressed` 必须同帧落盘：导出弹窗里的投影按钮没有 `aria-pressed`，
-    // 读屏用户会一直拿到「都没选」的状态（预览头部的按钮本来就有这个属性）。
-    cameraModeButton.classList.toggle('active', isCameraModeActive)
-    cameraModeButton.setAttribute('aria-pressed', String(isCameraModeActive))
-  }
-  runtime.syncCameraFocalLengthControl(cameraMode)
-}
-
-export function syncCameraViewControls(runtime: StudioAppRuntime, cameraView = runtime.getCameraView()) {
-  for (const cameraViewButton of runtime.cameraViewControls) {
-    const isCameraViewActive = cameraViewButton.dataset.cameraView === cameraView
-    cameraViewButton.classList.toggle('active', isCameraViewActive),
-      cameraViewButton.setAttribute('aria-pressed', String(isCameraViewActive))
-  }
-  for (const cameraViewDependentButton of runtime.cameraRotateTopControls)
-    cameraViewDependentButton.disabled = cameraView !== 'top'
-}
-
-export function syncCameraFocalLengthControl(runtime: StudioAppRuntime, cameraModeName = runtime.getCameraMode()) {
-  for (const focalLengthInput of runtime.cameraFocalLengthControls)
-    syncControlValue2(focalLengthInput, Math.round(runtime.getCameraFocalLength())),
-      (focalLengthInput.disabled = cameraModeName !== 'perspective'),
-      focalLengthInput.closest('.camera-focal-control')?.classList.toggle('is-disabled', focalLengthInput.disabled)
-}
-
-export function applyCameraFocalLength(
-  runtime: StudioAppRuntime,
-  targetCamera = runtime.appCtx.threeCamera,
-  focalLengthValue = runtime.getCameraFocalLength(),
-) {
-  // 正交相机没有视锥张角：setFocalLength 不存在，写进去只会让人以为「生效了」。
-  targetCamera?.isPerspectiveCamera && targetCamera.setFocalLength(clampCameraFocalLength(focalLengthValue))
-}
-
-export function captureCameraView(runtime: StudioAppRuntime) {
-  return runtime.getPreviewFloorMode() === 'all'
-    ? runtime.appCtx.studioProject?.combinedFixedCameraView
-    : runtime.appCtx.studioState.settings?.fixedCameraView
-}
-
-export function storeFixedCameraView(runtime: StudioAppRuntime, cameraViewSnapshot: any) {
-  runtime.getPreviewFloorMode() === 'all'
-    ? (runtime.appCtx.studioProject.combinedFixedCameraView = cameraViewSnapshot)
-    : (runtime.appCtx.studioState.settings.fixedCameraView = cameraViewSnapshot)
-}
-
-export function updateCameraPlanes(
-  runtime: StudioAppRuntime,
-  planeCamera = runtime.appCtx.threeCamera,
-  planeTarget = runtime.appCtx.orbitControls?.target,
-) {
-  if (!planeCamera || !planeTarget) return false
-  const cameraTargetDistance = Math.max(planeCamera.position.distanceTo(planeTarget), 1),
-    computedCameraNear = planeCamera.isPerspectiveCamera
-      ? clamp2(cameraTargetDistance * runtime.cameraNearFactor, runtime.minCameraNear, runtime.maxCameraNear)
-      : 0.02,
-    computedCameraFar = Math.max(cameraTargetDistance * (planeCamera.isPerspectiveCamera ? 6 : 5), 100)
-  return Math.abs(planeCamera.near - computedCameraNear) < 0.000001 &&
-    Math.abs(planeCamera.far - computedCameraFar) < 0.0001
-    ? false
-    : ((planeCamera.near = computedCameraNear),
-      (planeCamera.far = computedCameraFar),
-      planeCamera.updateProjectionMatrix(),
-      true)
-}
-
-export function computeVisibleHeight(_runtime: StudioAppRuntime, heightCamera: any, heightTarget: any) {
-  if (heightCamera?.isOrthographicCamera)
-    return Math.abs(heightCamera.top - heightCamera.bottom) / Math.max(heightCamera.zoom || 1, 0.000001)
-  if (heightCamera?.isPerspectiveCamera) {
-    const cameraDistance = Math.max(heightCamera.position.distanceTo(heightTarget), 0.0001),
-      degToRad4 = ns2.MathUtils.degToRad(heightCamera.getEffectiveFOV())
-    return 2 * cameraDistance * Math.tan(degToRad4 / 2)
-  }
-  return CAMERA_FRAME_SIZE_DEFAULT
-}
-
-export function adjustFrameSize(
-  _runtime: StudioAppRuntime,
-  visibleHeight: any,
-  viewportAspectRatio = 1,
-  cameraZoomFactor = 1,
-) {
-  const clampedAspect = Math.max(finite2(viewportAspectRatio, 1), 0.1),
-    clampedZoom = clampCameraZoom(cameraZoomFactor)
-  return Math.min(
-    CAMERA_FRAME_SIZE_MAX,
-    Math.max(
-      CAMERA_FRAME_SIZE_MIN,
-      Math.max(finite2(visibleHeight, CAMERA_FRAME_SIZE_DEFAULT), 0.000001) * Math.min(1, clampedAspect) * clampedZoom,
-    ),
-  )
-}
-
-/**
- * 正交视锥的**短边**（世界单位，米）—— 唯一的 frameSize 语义。
- *
- * 正交相机上直接读 `userData.frameSize`（它由 `applyOrthoFrame` 写入，与 zoom 无关）；
- * 透视相机则由「可见高 × min(1, 宽高比)」推导。写入侧一律用本函数，
- * 恢复侧一律交给 `applyOrthoFrame` + 相机 zoom，不要再出现「除以 zoom」的第二套值。
- */
-export function computeFrameSize(runtime: StudioAppRuntime, frameCamera: any, frameTarget: any) {
-  const storedFrameSize = Number(frameCamera?.userData?.frameSize)
-  if (frameCamera?.isOrthographicCamera && Number.isFinite(storedFrameSize) && storedFrameSize > 0)
-    return clampFrameSize(storedFrameSize)
-  const cameraAspect = frameCamera?.userData?.viewportAspect || frameCamera?.aspect || 1,
-    cameraZoom = frameCamera?.isOrthographicCamera ? Math.max(frameCamera.zoom || 1, 0.000001) : 1
-  return runtime.adjustFrameSize(runtime.computeVisibleHeight(frameCamera, frameTarget), cameraAspect, cameraZoom)
-}
-
-export function resolveFrameSize(
-  runtime: StudioAppRuntime,
-  cameraViewSettings: any,
-  targetAspect: any,
-  targetZoom = 1,
-) {
-  const settingsFrameSize = Number(cameraViewSettings?.frameSize)
-  return Number.isFinite(settingsFrameSize) && settingsFrameSize > 0
-    ? clampFrameSize(settingsFrameSize)
-    : runtime.adjustFrameSize(cameraViewSettings?.visibleHeight, targetAspect, targetZoom)
-}
+export {
+  cameraSettings,
+  getCameraMode,
+  getCameraView,
+  getCameraTopRotation,
+  buildCameraUpVector,
+  getCameraFocalLength,
+  syncCameraModeControls,
+  syncCameraViewControls,
+  syncCameraFocalLengthControl,
+  applyCameraFocalLength,
+  captureCameraView,
+  storeFixedCameraView,
+  updateCameraPlanes,
+  computeVisibleHeight,
+  adjustFrameSize,
+  computeFrameSize,
+  resolveFrameSize,
+  applyOrthoFrame,
+  captureOverviewCamera,
+} from './render-kit/camera-view'
 
 export async function saveCameraView(runtime: StudioAppRuntime) {
   if (!runtime.appCtx.threeCamera || !runtime.appCtx.orbitControls) return
@@ -515,43 +378,6 @@ export function setCameraMode(
     (runtime.isEmbeddedStage && modeChangeOptions.deferControlUpdate === true) || runtime.appCtx.orbitControls.update()
 }
 
-export function applyOrthoFrame(
-  runtime: StudioAppRuntime,
-  orthoFrameSize: any,
-  orthoFrameAspect: any,
-  orthoFrameCamera = runtime.appCtx.threeCamera,
-) {
-  if (!orthoFrameCamera?.isOrthographicCamera) return
-  const bounds = orthoFrustumBounds(orthoFrameSize, orthoFrameAspect)
-  ;(orthoFrameCamera.left = bounds.left),
-    (orthoFrameCamera.right = bounds.right),
-    (orthoFrameCamera.top = bounds.top),
-    (orthoFrameCamera.bottom = bounds.bottom),
-    orthoFrameCamera.updateProjectionMatrix()
-}
-
-export function captureOverviewCamera(runtime: StudioAppRuntime) {
-  return !runtime.appCtx.threeCamera || !runtime.appCtx.orbitControls
-    ? null
-    : {
-        mode: runtime.appCtx.threeCamera.isPerspectiveCamera ? 'perspective' : 'orthographic',
-        cameraView: runtime.appCtx.threeCamera.userData.cameraView || runtime.getCameraView(),
-        topRotation: runtime.appCtx.threeCamera.userData.topRotation || 0,
-        position: runtime.appCtx.threeCamera.position.clone(),
-        target: runtime.appCtx.orbitControls.target.clone(),
-        up: runtime.appCtx.threeCamera.up.clone(),
-        zoom: runtime.appCtx.threeCamera.zoom,
-        visibleHeight: runtime.computeVisibleHeight(runtime.appCtx.threeCamera, runtime.appCtx.orbitControls.target),
-        frameSize: runtime.computeFrameSize(runtime.appCtx.threeCamera, runtime.appCtx.orbitControls.target),
-        viewportAspect: runtime.appCtx.threeCamera.userData.viewportAspect || 1,
-        fov: runtime.appCtx.threeCamera.isPerspectiveCamera ? runtime.appCtx.threeCamera.fov : 36,
-        // 焦段要随快照走：自动导图的组件属性只在创建时写过一次，之后不会再更新。
-        focalLength: runtime.getCameraFocalLength(),
-        near: runtime.appCtx.threeCamera.near,
-        far: runtime.appCtx.threeCamera.far,
-      }
-}
-
 export function applyCameraState(
   runtime: StudioAppRuntime,
   cameraStateSnapshot: any,
@@ -733,44 +559,7 @@ export function createOrbitControls(runtime: StudioAppRuntime, orbitCamera: any)
   )
 }
 
-export function beginMotionMeasurement(runtime: StudioAppRuntime, motionActivity: any) {
-  if (!runtime.isPerformanceDiagnostics || !motionActivity) return false
-  const xt2 = runtime.diagnosticsState,
-    gpuContext = xt2.gpuContext,
-    gpuExtension = xt2.gpuExtension
-  if (
-    !gpuContext ||
-    !gpuExtension ||
-    xt2.gpuQueryActive ||
-    xt2.gpuQueriesPending.length >= runtime.maxPendingGpuQueries
-  )
-    return false
-  try {
-    const query = gpuContext.createQuery()
-    return query
-      ? (gpuContext.beginQuery(gpuExtension.TIME_ELAPSED_EXT, query),
-        (xt2.gpuQueryActive = query),
-        (xt2.gpuStatus = '采样中'),
-        true)
-      : false
-  } catch {
-    return ((xt2.gpuStatus = '不可用'), false)
-  }
-}
-
-export function endMotionMeasurement(runtime: StudioAppRuntime, motionSession: any) {
-  if (!motionSession) return
-  const xt3 = runtime.diagnosticsState,
-    gpuContext2 = xt3.gpuContext,
-    gpuExtension2 = xt3.gpuExtension,
-    gpuQueryActive = xt3.gpuQueryActive
-  if (((xt3.gpuQueryActive = null), !(!gpuContext2 || !gpuExtension2 || !gpuQueryActive)))
-    try {
-      gpuContext2.endQuery(gpuExtension2.TIME_ELAPSED_EXT), xt3.gpuQueriesPending.push(gpuQueryActive)
-    } catch {
-      gpuContext2.deleteQuery?.(gpuQueryActive), (xt3.gpuStatus = '不可用')
-    }
-}
+export { beginMotionMeasurement, endMotionMeasurement, needsMotionPresentation } from './render-kit/camera-motion'
 
 export function updateMotionStats(runtime: StudioAppRuntime, motionTimestamp: any, isMotionActive: any) {
   runtime.isPerformanceDiagnostics &&
@@ -778,10 +567,6 @@ export function updateMotionStats(runtime: StudioAppRuntime, motionTimestamp: an
     isMotionActive || (runtime.diagnosticsState.lastMotionRenderAt = 0),
     runtime.flushGpuQueries(),
     runtime.publishRenderStats(motionTimestamp))
-}
-
-export function needsMotionPresentation(runtime: StudioAppRuntime) {
-  return !runtime.appCtx.isDisposed && !document.hidden && runtime.appCtx.isHighDetailQuality
 }
 
 /**
@@ -1316,225 +1101,6 @@ function createRenderLoopTeardown(params: {
     params.releaseInteractionBatches()
     state.isPresentationRunning = false
     state.hasEffectsPrepared = false
-  }
-}
-
-/**
- * Q02/U12：相机运动时压 anisotropy / 反射分辨率；闲时抬回。
- *
- * 从 `studio-render-loop.ts` 拆出，避免渲染循环宿主继续膨胀。
- */
-
-export { resolveReflectionResolution }
-
-type GroundReflectionLike = {
-  configure: (settings: Record<string, unknown>) => boolean
-  settings: unknown
-}
-
-type AppearanceGroundReflection = Record<string, unknown> & {
-  resolution?: number
-}
-
-type IdleTexture = {
-  anisotropy?: number
-  needsUpdate?: boolean
-}
-
-type IdleMaterial = Record<string, IdleTexture | undefined> | null | undefined
-
-type IdleSceneNode = {
-  material?: IdleMaterial | IdleMaterial[]
-}
-
-type IdleQualityAppCtx = {
-  threeRenderer?: {
-    capabilities?: { getMaxAnisotropy?: () => number }
-  }
-  threeScene?: {
-    traverse?: (cb: (node: IdleSceneNode) => void) => void
-  }
-  reflectionSettingsJson?: string
-  scheduleNearbyModelUpgrades?: () => void
-}
-
-const legacyTextureQuality = isLegacyTextureQuality()
-
-/**
- * 反射分辨率默认不随运动切换：256 ↔ 512 每次都要 setSize 重分配渲染目标并整批重捕，
- * 起步与停下各卡一拍。`?reflection-motion-resolution=cap` 恢复旧的运动压分辨率（计划 0.9 移除）。
- * 低端设备在 `resolveReflectionResolution` 里全程封顶，不受影响。
- */
-const capReflectionDuringMotion = urlFlag('reflection-motion-resolution') === 'cap'
-
-const reflectionBudgetIdle = (isIdle: boolean) => isIdle || !capReflectionDuringMotion
-
-function applyIdleTextureAnisotropy(
-  appCtx: Pick<IdleQualityAppCtx, 'threeRenderer' | 'threeScene'>,
-  isIdle: boolean,
-): void {
-  if (!legacyTextureQuality) return
-  const deviceMax = appCtx.threeRenderer?.capabilities?.getMaxAnisotropy?.() || 1
-  const nextAnisotropy = resolveTextureAnisotropy(isIdle, deviceMax)
-  appCtx.threeScene?.traverse?.((node) => {
-    const materials = Array.isArray(node.material) ? node.material : node.material ? [node.material] : []
-    for (const material of materials) {
-      for (const mapKey of ['map', 'bumpMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
-        const texture = material?.[mapKey]
-        if (texture && typeof texture.anisotropy === 'number' && texture.anisotropy !== nextAnisotropy) {
-          texture.anisotropy = nextAnisotropy
-          texture.needsUpdate = true
-        }
-      }
-    }
-  })
-}
-
-/** 运动压反射分辨率；闲时恢复/保留外观档。 */
-function applyIdleReflectionBudget(params: {
-  isIdle: boolean
-  appearanceGroundReflection: AppearanceGroundReflection | null | undefined
-  normalizeGroundReflection: (value: unknown) => AppearanceGroundReflection
-  groundReflections: GroundReflectionLike
-  appCtx: Pick<IdleQualityAppCtx, 'reflectionSettingsJson'>
-  renderStudioFrame: () => void
-}): void {
-  const base = params.normalizeGroundReflection(params.appearanceGroundReflection)
-  const next = {
-    ...base,
-    resolution: resolveReflectionResolution(reflectionBudgetIdle(params.isIdle), base.resolution ?? 0),
-  }
-  params.groundReflections.configure(next) &&
-    ((params.appCtx.reflectionSettingsJson = JSON.stringify(params.groundReflections.settings)),
-    params.renderStudioFrame())
-}
-
-/** 按运动态同步 anisotropy + 反射预算，闲时顺带触发近场模型升级。 */
-function syncIdleRenderQuality(params: {
-  isIdle: boolean
-  appCtx: IdleQualityAppCtx
-  appearanceGroundReflection: AppearanceGroundReflection | null | undefined
-  normalizeGroundReflection: (value: unknown) => AppearanceGroundReflection
-  groundReflections: GroundReflectionLike
-  renderStudioFrame: () => void
-}): void {
-  applyIdleTextureAnisotropy(params.appCtx, params.isIdle)
-  applyIdleReflectionBudget({
-    isIdle: params.isIdle,
-    appearanceGroundReflection: params.appearanceGroundReflection,
-    normalizeGroundReflection: params.normalizeGroundReflection,
-    groundReflections: params.groundReflections,
-    appCtx: params.appCtx,
-    renderStudioFrame: params.renderStudioFrame,
-  })
-  params.isIdle && params.appCtx.scheduleNearbyModelUpgrades?.()
-}
-
-/** 外观配置里的地面反射：按当前是否闲时压分辨率。 */
-function capGroundReflectionForMotion(params: {
-  appearanceGroundReflection: unknown
-  normalizeGroundReflection: (value: unknown) => AppearanceGroundReflection
-  isIdle: boolean
-  resolveReflectionResolution: (isIdle: boolean, resolution: number) => number
-}): { normalized: AppearanceGroundReflection; capped: AppearanceGroundReflection } {
-  const normalized = params.normalizeGroundReflection(params.appearanceGroundReflection)
-  return {
-    normalized,
-    capped: {
-      ...normalized,
-      resolution: params.resolveReflectionResolution(reflectionBudgetIdle(params.isIdle), normalized.resolution ?? 0),
-    },
-  }
-}
-
-/** 配置外观地面反射并在变更时刷新。 */
-function configureCappedGroundReflection(params: {
-  appearanceGroundReflection: unknown
-  normalizeGroundReflection: (value: unknown) => AppearanceGroundReflection
-  isIdle: boolean
-  groundReflections: GroundReflectionLike
-  appCtx: Pick<IdleQualityAppCtx, 'reflectionSettingsJson'>
-  assignAppearance: (normalized: AppearanceGroundReflection) => void
-  onConfigured: () => void
-}): void {
-  const { normalized, capped } = capGroundReflectionForMotion({
-    ...params,
-    resolveReflectionResolution,
-  })
-  params.assignAppearance(normalized)
-  params.groundReflections.configure(capped) &&
-    ((params.appCtx.reflectionSettingsJson = JSON.stringify(params.groundReflections.settings)), params.onConfigured())
-}
-
-/** 创建「运动压画质 / 闲时抬回」回调，供 shadows / reflections 共用。 */
-function createMotionIdleQualityApplier(params: {
-  appCtx: IdleQualityAppCtx
-  getAppearanceGroundReflection: () => AppearanceGroundReflection | null | undefined
-  normalizeGroundReflection: (value: unknown) => AppearanceGroundReflection
-  groundReflections: GroundReflectionLike
-  renderStudioFrame: () => void
-}): (isMoving: boolean) => void {
-  return (isMoving: boolean) =>
-    syncIdleRenderQuality({
-      isIdle: !isMoving,
-      appCtx: params.appCtx,
-      appearanceGroundReflection: params.getAppearanceGroundReflection(),
-      normalizeGroundReflection: params.normalizeGroundReflection,
-      groundReflections: params.groundReflections,
-      renderStudioFrame: params.renderStudioFrame,
-    })
-}
-
-type RevisionedSceneCtx = {
-  sceneRevisionCount?: number
-  modelRevisionCounter?: number
-  threeRenderer?: Parameters<typeof textureAnisotropyFor>[0]
-  threeScene?: {
-    traverse?: (visit: (node: ShadowCasterNode & IdleSceneNode) => void) => void
-  }
-}
-
-type ShadowCasterNode = {
-  isLight?: boolean
-  castShadow?: boolean
-  shadow?: { intensity?: number } | null
-}
-
-const revisionKey = (appCtx: RevisionedSceneCtx) => `${appCtx.sceneRevisionCount}:${appCtx.modelRevisionCounter}`
-
-/** 场景/模型版本变化后的首帧之前补齐各向异性（只升不降、不触发重传）。 */
-function createSceneTextureAnisotropySync(appCtx: RevisionedSceneCtx): () => void {
-  let appliedKey = ''
-  return () => {
-    const nextKey = revisionKey(appCtx)
-    if (legacyTextureQuality || nextKey === appliedKey) return
-    appliedKey = nextKey
-    applyTreeTextureAnisotropy(appCtx.threeScene, textureAnisotropyFor(appCtx.threeRenderer))
-  }
-}
-
-/** 运动起步要静音的投影灯：按场景/模型版本缓存，不在每次起步都遍历整棵场景树。 */
-function createShadowCasterMuter(
-  appCtx: RevisionedSceneCtx,
-  baselineIntensities: Map<NonNullable<ShadowCasterNode['shadow']>, number>,
-): () => void {
-  let casterKey = ''
-  let casters: ShadowCasterNode[] = []
-  return () => {
-    const nextKey = revisionKey(appCtx)
-    if (nextKey !== casterKey) {
-      casterKey = nextKey
-      casters = []
-      appCtx.threeScene?.traverse?.((node) => {
-        node.isLight && node.castShadow && node.shadow && casters.push(node)
-      })
-    }
-    for (const caster of casters) {
-      const shadow = caster.castShadow ? caster.shadow : null
-      if (!shadow) continue
-      baselineIntensities.has(shadow) || baselineIntensities.set(shadow, shadow.intensity ?? 1)
-      shadow.intensity = 0
-    }
   }
 }
 
@@ -2117,11 +1683,6 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         disposeObjectTree(releaseEntry.node)
     },
     trimRetainedFloors = (keepKeySet: any = null) => {
-      // 语义：``keepKeySet`` 是「**要保留**的楼层键」；为 ``null`` 表示全部淘汰（全量替换）。
-      //
-      // 此前这里是 `(keepKeySet && !keepKeySet.has(k)) || dispose(...)`：该保留的因为
-      // 左侧为 false 落到了右侧 → 被 dispose；该淘汰的左侧为 true 反而留下。
-      // 净效果是「切回改过的楼层要从零重建、没改过的楼层永远不释放」。
       keepKeySet || ctx.cacheEpoch++
       for (const [retainedKey, retainedEntry] of retainedFloorsByKey) {
         const shouldKeep = keepKeySet ? keepKeySet.has(retainedKey) : false
@@ -6417,9 +5978,6 @@ export function resizeStudioRenderer(
     viewportWidth = Math.max(shouldPreserveCanvasSize && size ? size.x : previewStageElement.clientWidth, 1),
     viewportHeight = Math.max(shouldPreserveCanvasSize && size ? size.y : previewStageElement.clientHeight, 1),
     isViewportSizeUnchanged = size?.x === viewportWidth && size?.y === viewportHeight,
-    // 投影矩阵快照：过去用 `elements.join(',')` 生成 16 个浮点的字符串再比较，
-    // 每次 resize 都要分配两次字符串（比较前后各一次）。改用定长缓冲逐元素比较。
-    // 非嵌入模式保持原语义（旧实现里 `join3` 恒为空串 ⇒ 恒判为「变了」）。
     projectionElementsSnapshot = runtime.isEmbeddedStage
       ? embedProjectionScratch.set(runtime.appCtx.threeCamera.projectionMatrix.elements)
       : null

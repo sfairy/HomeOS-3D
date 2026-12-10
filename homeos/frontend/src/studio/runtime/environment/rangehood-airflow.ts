@@ -128,7 +128,7 @@ const sceneModelKey = (binding: any) => JSON.stringify([binding.floorId, binding
     return true
   }
 
-export type RangehoodAirflowController = {
+type RangehoodAirflowController = {
   sync: (payload: { root: any; revision: any; bindings?: any[]; states?: any; enabled?: boolean }) => void
   tick: (nowMs: number) => boolean
   nextDelay: () => number

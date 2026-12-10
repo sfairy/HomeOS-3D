@@ -176,7 +176,6 @@ interface CalendarLunarParts {
   relatedYear: number | null
 }
 
-/** 农历分解（月份名里的「十一月/十二月」按民俗改为「冬月/腊月」）。 */
 function chineseCalendarParts(date: Date): CalendarLunarParts | null {
   try {
     const formatter = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {

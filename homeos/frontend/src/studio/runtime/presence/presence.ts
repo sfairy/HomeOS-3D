@@ -4,7 +4,7 @@ import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
 import { interaction3dPreviewSize, observeInteraction3dPreview } from '@/studio/bridge/presets'
 
-export const DESIGNS = {
+const DESIGNS = {
   traveler: {
     name: '软帽小旅人',
     en: 'THE SOFT-HAT TRAVELER',
@@ -27,7 +27,7 @@ export const DESIGNS = {
     pace: 0.82,
   },
 }
-export function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler') {
+function createWalker(THREE: any, outfitColor = 5421233, designKey = 'traveler') {
   ;(DESIGNS as any)[designKey] || (designKey = 'traveler')
   const walkerGroup = new THREE.Group()
   walkerGroup.name = 'HB-' + designKey
@@ -268,7 +268,7 @@ export function createWalker(THREE: any, outfitColor = 5421233, designKey = 'tra
   )
 }
 
-export function animateWalker(walkerRoot: any, walkPhase: any, walkAmount: any, elapsedSeconds: any) {
+function animateWalker(walkerRoot: any, walkPhase: any, walkAmount: any, elapsedSeconds: any) {
   const { body: bodyPivot, legs: legRigs, arms: armRigs, headRig: headRig } = walkerRoot.userData.parts,
     isBeanDesign = walkerRoot.userData.design === 'bean'
   ;(bodyPivot.position.y =
@@ -288,7 +288,7 @@ export function animateWalker(walkerRoot: any, walkPhase: any, walkAmount: any, 
     ((walkerRoot.userData.parts.glowMat.emissiveIntensity = 0.9 + Math.sin(elapsedSeconds * 1.7) * 0.13),
     (walkerRoot.userData.parts.shadeMat.emissiveIntensity = 0.38 + Math.sin(elapsedSeconds * 1.7) * 0.045))
 }
-export function disposeWalker(walkerToDispose: any) {
+function disposeWalker(walkerToDispose: any) {
   const geometrySet = new Set(),
     materialSet = new Set()
   walkerToDispose.traverse((childNode: any) => {
@@ -1235,7 +1235,7 @@ export async function openPresenceEditor({
   }
 }
 
-export function openPresenceFocusEditor({
+function openPresenceFocusEditor({
   component: component,
   properties: properties,
   item: item,
@@ -1442,14 +1442,14 @@ const PRESENCE_PAGES = [
   ['vacuum', '扫地机'],
   ['security', '安防'],
 ]
-export function presenceVisibleOnPage(presenceBinding: any, pageId: any) {
+function presenceVisibleOnPage(presenceBinding: any, pageId: any) {
   const displayPages = presenceBinding.displayPages ?? ['overview', 'light', 'security']
   return (
     PRESENCE_PAGES.some(([pageKey]) => pageKey === pageId) &&
     (displayPages === 'all' || (Array.isArray(displayPages) && displayPages.includes(pageId)))
   )
 }
-export function validPresenceRoute(route: any) {
+function validPresenceRoute(route: any) {
   if (
     !Array.isArray(route) ||
     route.length < 3 ||
@@ -1477,7 +1477,7 @@ export function validPresenceRoute(route: any) {
         )
       })
 }
-export function snapsToPresenceStart(routePoints: any, probePoint: any, screenScale: any, tolerancePx = 16) {
+function snapsToPresenceStart(routePoints: any, probePoint: any, screenScale: any, tolerancePx = 16) {
   return (
     validPresenceRoute(routePoints) &&
     !!probePoint &&
@@ -1501,7 +1501,7 @@ export function presenceTriggerIsTimed(triggerBinding: any) {
       triggerBinding.entityId?.startsWith('event.'))
   )
 }
-export function createPresenceTriggers(nowProvider = () => Date.now()) {
+function createPresenceTriggers(nowProvider = () => Date.now()) {
   const triggersByBindingId = new Map()
   return {
     sync(bindings: any, states: any) {
@@ -1599,7 +1599,7 @@ export function createPresenceTriggers(nowProvider = () => Date.now()) {
     },
   }
 }
-export function closedPath(points: any) {
+function closedPath(points: any) {
   const segments: any[] = []
   let totalLength = 0
   for (let edgeIndex = 0; edgeIndex < points.length; edgeIndex++) {
@@ -1620,7 +1620,7 @@ export function closedPath(points: any) {
     segments: segments,
   }
 }
-export function sampleClosedPath(path: any, distance: any) {
+function sampleClosedPath(path: any, distance: any) {
   if (!(path.length > 0)) return null
   const wrappedDistance = ((distance % path.length) + path.length) % path.length,
     segment =

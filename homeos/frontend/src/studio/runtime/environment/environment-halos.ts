@@ -79,7 +79,7 @@ type OutlineNode = {
  * 判定依据是**几何 userData**，不是模型类型 —— 早期实现拿 `environmentModelType`
  * 去比 `"curtainCloth"`，而模型类型只会是 `"curtain"`，整条分支从来没命中过。
  */
-export function orderedContourPointIndices(
+function orderedContourPointIndices(
   geometryUserData: Record<string, Record<string, unknown>> | null | undefined,
 ): number[][] | null {
   const cloth = geometryUserData?.['curtainCloth'],
@@ -108,7 +108,7 @@ export function orderedContourPointIndices(
  * 描边点来自几何顶点投影，动辄上千个：直接连成 path 会让每帧的字符串拼接和
  * SVG 重绘成为瓶颈，而肉眼看不出 0.45px 内的差别。误差用平方距离比较，省掉开方。
  */
-export function simplifyOutline(points: OutlinePoint[], epsilon = 0.45): OutlinePoint[] {
+function simplifyOutline(points: OutlinePoint[], epsilon = 0.45): OutlinePoint[] {
   // 上游从 5 个点起才简化：四边形以内做 RDP 只会把形状削没。
   if (!Array.isArray(points) || points.length < 5) return (points || []).slice()
   const epsilonSquared = epsilon * epsilon,

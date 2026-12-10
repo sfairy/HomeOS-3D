@@ -38,7 +38,7 @@ MAX_TOOL_RESULT_CHARS = 4000
 TOOL_RESULT_PREVIEW_CHARS = 200
 #: 单条历史消息进入上下文的字符上限
 MAX_HISTORY_MESSAGE_CHARS = 2000
-#: 历史上下文（不含 system prompt 与工具 schema）的字符预算。
+  #: 上下文（不含 system prompt 与工具 schema）的字符预算。
 MAX_HISTORY_PROMPT_CHARS = 8000
 #: 历史消息条数硬上限（兜底，避免极短消息堆满上下文）
 MAX_HISTORY_MESSAGES = 24

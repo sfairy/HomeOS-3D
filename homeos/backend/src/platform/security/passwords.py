@@ -64,11 +64,6 @@ def verify_password(password: str, hashed: str) -> bool:
         return False
 
 
-#: 固定哨兵哈希：账号不存在 / 已停用时也跑一次同等成本的校验。
-#:
-#: 登录原先对不存在的账号直接短路返回，真实账号则要跑 argon2id（约 64 MiB / 3 轮）——
-#: 响应时间可被用来判断「这个用户名/邮箱在本机是否存在」，而本机只有一个管理员账号。
-#: 惰性生成：模块导入时算一次 argon2 会拖慢每个导入方（含测试）。
 _DUMMY_HASH: list[str] = []
 
 

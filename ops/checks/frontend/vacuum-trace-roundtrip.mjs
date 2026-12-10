@@ -62,7 +62,6 @@ function allInUnitRange(frame) {
   check('零原点：size 等于 viewBox 宽高', frame.size.width === 400 && frame.size.height === 300)
 }
 
-// --- 2. viewBox 非零原点（回归：这条以前是错的） ------------------------------
 {
   const frame = parseVacuumMapSvg('<svg viewBox="100 200 400 300"><path d="M 100 200 L 500 500"/></svg>')
   check('非零原点：解析成功', !!frame)

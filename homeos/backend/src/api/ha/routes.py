@@ -823,12 +823,6 @@ def sync_status(request: Request, database: DatabaseSession, _viewer: LicensedVi
 
 
 def _runtime_ha_source(request: Request) -> str:
-    """当前 HA 连接的浏览器可见身份，与 ``access_grant`` 的 ``haSource`` 同源。
-
-    身份是**运行时派生值**（``StateHub`` 按 base_url + 凭据指纹算出），不是
-    ``ha_connections`` 表上的列：猜一个模型属性名会直接 AttributeError（此前这里写的是
-    ``connection.ha_source``，展示端每次 revision 轮询都 500）。未连接时为空串。
-    """
     hub = getattr(request.app.state, "state_hub", None)
     if hub is None:
         hub = getattr(getattr(request.app.state, "studio_ha", None), "state_hub", None)

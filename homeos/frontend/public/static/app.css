@@ -3958,9 +3958,6 @@ h2 {
 .i3d-floor-entry-dialog {
   width: min(400px, calc(100vw - 40px));
 }
-/* `.i3d-floor-entry-options` 的样式已统一到 runtime.css（该弹窗由 runtime 代码创建，
-   runtime.css 是它的硬依赖）。这里原先还有一份 42px 的旧副本，与 runtime 的 44px
-   触控标准冲突 —— 谁后加载谁赢，等于同一控件按路由不同高度。删掉，只留真源。 */
 .floorplan-auto-diagram-guide {
   display: grid;
   min-height: 240px;

@@ -351,11 +351,6 @@ def _accumulate_aggregates(event: dict[str, Any], previous: dict[str, Any]) -> N
 
 
 def _encode_event(event: dict[str, Any]) -> bytes:
-    """把一条事件编码成一行 JSONL（含行尾换行）。
-
-    追加与全量重写共用同一份编码规则：写入口径不一致时，「重写后的文件比原来短」
-    这类现象无法解释，也没法用字节数做容量判断。
-    """
     return (json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n").encode("utf-8")
 
 
@@ -717,12 +712,6 @@ class GlobalLogStore:
         count_all: bool = False,
         related: Callable[[dict[str, Any]], bool] | None = None,
     ) -> tuple[list[dict[str, Any]], int, list[str]]:
-        """按「新 → 旧」扫描并过滤，返回 ``(当前页, 命中总数, 分类)``。
-
-        与旧实现的差别：数据源换成 ``_newest_events``（从文件尾按块反向读），
-        不再先把整份 JSONL 解析、去重、排序成一个大列表。``count_all=False`` 时
-        够 ``limit`` 条就停，导出/诊断这类不需要总数的调用方少了整轮遍历。
-        """
         search_key = _safe_text(search, limit=128).casefold() if search else ""
         if limit is not None:
             limit = max(1, min(int(limit), 2000))

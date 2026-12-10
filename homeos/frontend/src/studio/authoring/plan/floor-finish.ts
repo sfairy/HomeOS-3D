@@ -15,10 +15,10 @@
  */
 
 /** 一档色档对应的明度偏移（相对 1.0 的乘数）。±5 档 → 约 ±30%。 */
-const FLOOR_TONE_STEP = 0.06
+export const FLOOR_TONE_STEP = 0.06
 
 /** 每种铺面的基线参数。`theme` 没有自己的基线：它由场景风格决定。 */
-type FloorFinishProfile = {
+export type FloorFinishProfile = {
   /** 贴图资源 id（由资源层解析成 URL；这里是稳定键）。 */
   texture: string
   /** 纹理在 1m × 1m 内的重复次数（木地板条 vs 瓷砖）。 */
@@ -30,7 +30,7 @@ type FloorFinishProfile = {
 }
 
 /** 木地板与瓷砖的基线。 */
-const FLOOR_FINISH_PROFILES: Readonly<Record<FloorToneKind, FloorFinishProfile>> = Object.freeze({
+export const FLOOR_FINISH_PROFILES: Readonly<Record<FloorToneKind, FloorFinishProfile>> = Object.freeze({
   wood: { texture: 'floor-wood', tileRepeat: 1, roughness: 0.72, brightness: 1 },
   tile: { texture: 'floor-tile', tileRepeat: 2, roughness: 0.38, brightness: 1 },
 })
@@ -41,16 +41,15 @@ const FLOOR_FINISH_PROFILES: Readonly<Record<FloorToneKind, FloorFinishProfile>>
  * 三种风格都落到「木地板」，但基线明度不同：暖阳原木整体偏暖亮，自然木语偏中性。
  * 没登记的风格回落到 `default`（与「未知风格按默认渲染」的既有口径一致）。
  */
-const THEME_FLOOR_BY_SCENE_STYLE: Readonly<Record<string, { kind: FloorToneKind; brightness: number }>> = Object.freeze(
-  {
+export const THEME_FLOOR_BY_SCENE_STYLE: Readonly<Record<string, { kind: FloorToneKind; brightness: number }>> =
+  Object.freeze({
     default: { kind: 'wood', brightness: 1 },
     'warm-wood': { kind: 'wood', brightness: 1.08 },
     'natural-wood': { kind: 'wood', brightness: 0.94 },
-  },
-)
+  })
 
 /** 该铺面是否允许调深浅（`theme` 由场景风格决定，不给用户调）。 */
-function floorFinishSupportsTone(finish: FloorFinish): boolean {
+export function floorFinishSupportsTone(finish: FloorFinish): boolean {
   return finish === 'wood' || finish === 'tile'
 }
 
@@ -75,7 +74,7 @@ export function clampFloorTone(tone: unknown): number {
  *
  * @param baseLightness 基色 HSL 明度（0–1，缺省 0 表示「按满量程线性」）。
  */
-function floorToneBrightness(tone: number, baseLightness = 0): number {
+export function floorToneBrightness(tone: number, baseLightness = 0): number {
   const clampedTone = clampFloorTone(tone),
     compressedTone =
       clampedTone > FLOOR_TONE_LINEAR_LIMIT
@@ -90,14 +89,14 @@ function floorToneBrightness(tone: number, baseLightness = 0): number {
  * 上游口径：`headroom = (1 − L − 0.029) × 100`（0.029 是瓷砖砖缝的暗部偏移），
  * 夹到 `[5, 20]` 后再摊到 15 档上。基色亮度未知时取 0 → 余量顶格 → 压缩比 1（纯线性）。
  */
-function floorToneCompressionRatio(baseLightness = 0): number {
+export function floorToneCompressionRatio(baseLightness = 0): number {
   const headroom = (1 - baseLightness - 0.029) * 100,
     allowedMaxTone = Math.max(FLOOR_TONE_LINEAR_LIMIT, Math.min(FLOOR_TONE_LIMIT, headroom))
   return Number(((allowedMaxTone - FLOOR_TONE_LINEAR_LIMIT) / (FLOOR_TONE_LIMIT - FLOOR_TONE_LINEAR_LIMIT)).toFixed(4))
 }
 
 /** 最终材质参数：铺面基线 × 场景风格亮度 × 色档亮度。 */
-type FloorMaterialParams = FloorFinishProfile & {
+export type FloorMaterialParams = FloorFinishProfile & {
   /** 最终明度乘数（已合成三者）。 */
   brightness: number
   /** 是否使用了自定义色档（供 UI 显示「已调整」）。 */
@@ -112,7 +111,7 @@ type FloorMaterialParams = FloorFinishProfile & {
  * @param sceneStyle    当前场景风格（只影响 `theme` 铺面）
  * @param baseLightness 基色 HSL 明度（0–1）；只有 `+5` 以上会用到，用于压缩亮部增量
  */
-function floorMaterialParams(
+export function floorMaterialParams(
   finish: FloorFinish,
   tone: number,
   sceneStyle = 'default',
@@ -167,7 +166,7 @@ export function floorOpeningPolygon(opening: any, scale: any) {
  */
 
 /** 可选铺面。顺序即 UI 顺序。 */
-const FLOOR_FINISHES = Object.freeze(['theme', 'wood', 'tile'] as const)
+export const FLOOR_FINISHES = Object.freeze(['theme', 'wood', 'tile'] as const)
 
 export type FloorFinish = (typeof FLOOR_FINISHES)[number]
 
@@ -192,7 +191,7 @@ export type FloorToneStyle = (typeof FLOOR_TONE_STYLES)[number]
 export const FLOOR_TONE_LIMIT = 20
 
 /** 线性区上界：`0..5` 一档 6%，与完全一致。 */
-const FLOOR_TONE_LINEAR_LIMIT = 5
+export const FLOOR_TONE_LINEAR_LIMIT = 5
 
 /** 只有木地板与瓷砖允许调深浅；`theme` 的深浅由场景风格决定。 */
 export type FloorToneKind = Exclude<FloorFinish, 'theme'>
@@ -217,10 +216,10 @@ export type FloorRegion = {
 }
 
 /** 单层色档：旧口径（`wood` / `tile` 各一个），只用于读取老文档。 */
-type FloorTone = Record<FloorToneKind, number>
+export type FloorTone = Record<FloorToneKind, number>
 
 /** 一块分区的完整三主题色档（读取时补齐缺省 0，不落盘）。 */
-type FloorRegionTones = Record<FloorToneStyle, number>
+export type FloorRegionTones = Record<FloorToneStyle, number>
 
 /** 单区块允许的最大点数（防外部注入撑爆载荷）。 */
 const MAX_RING_POINTS = 512
@@ -270,7 +269,7 @@ function dropClosingPoint(points: FloorPoint[]): void {
 }
 
 /** 环净化：丢弃非点项、夹取坐标、去掉连续重复点与首尾重合；点数不足 3 返回 null。 */
-function normalizeFloorRing(rawRing: unknown): FloorPoint[] | null {
+export function normalizeFloorRing(rawRing: unknown): FloorPoint[] | null {
   if (!Array.isArray(rawRing)) return null
   const points: FloorPoint[] = []
   for (const rawPoint of rawRing) {
@@ -395,7 +394,7 @@ export function regionToneForStyle(
 }
 
 /** 一个分区最终要画的板。 */
-type FloorRegionPlate = {
+export type FloorRegionPlate = {
   outline: FloorPoint[]
   holes: FloorPoint[][]
   /** 该分区实际使用的材质参数（明度/粗糙度/贴图键）。 */

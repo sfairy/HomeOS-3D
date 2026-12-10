@@ -22,7 +22,7 @@ type WindowOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
 }
 
 /** 开窗器条目（只声明本段读写的字段）。 */
-export type WindowOpenerItem = {
+type WindowOpenerItem = {
   id?: string
   floorId?: string
   motionSource?: string
@@ -31,7 +31,7 @@ export type WindowOpenerItem = {
   openPercent?: number
 }
 
-export type WindowOpenerSectionDeps = OpenerSectionChrome & {
+type WindowOpenerSectionDeps = OpenerSectionChrome & {
   editorHost: WindowOpenerEditorHost
   createConfigSection: (sectionTitle: string) => HTMLElement
 }

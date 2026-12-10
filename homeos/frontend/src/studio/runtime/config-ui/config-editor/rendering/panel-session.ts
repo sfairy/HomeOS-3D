@@ -19,7 +19,7 @@ import { ENVIRONMENT_CATEGORY_LABELS } from './picker-row'
  * 与 `kindSessionsByKind`（各设备种类的会话快照）由宿主创建后按引用注入，模块内只读写字段、不重新绑定。
  * 其余都是宿主里的兄弟函数（函数声明，提升到函数体顶部）。
  */
-export interface PanelSessionDeps {
+interface PanelSessionDeps {
   /** 配置编辑器上下文对象（`editorHost.deviceKind` / `editorHost.usesModelBinding` / `editorHost.getItemList` 等）。 */
   editorHost: any
   /** 编辑会话基线（**可变单元**，宿主每实例一份）。 */

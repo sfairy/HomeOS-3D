@@ -8,7 +8,7 @@ import {
   type GlobalEarthquakeSource,
 } from '@homeos/shared'
 
-export type { EarthquakeAlertPayload, GlobalEarthquakePeriod, GlobalEarthquakeSource }
+export type { EarthquakeAlertPayload }
 export { EEW_COUNTDOWN_LEAD_OPTIONS, eewCountdownLeadLabel }
 
 /** 地震预警配置（与后端 earthquake 分区对齐） */

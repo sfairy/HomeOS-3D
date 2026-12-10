@@ -2,7 +2,7 @@
  * 焦点退出 / 显示层相机锁定相关的 window 监听（从 mountStage 拆出）。
  */
 
-export type FocusExitListeners = {
+type FocusExitListeners = {
   onFocusExitWindowBlur: () => void
   onDisplayViewLock: () => void
   onDisplayResetCamera: () => void

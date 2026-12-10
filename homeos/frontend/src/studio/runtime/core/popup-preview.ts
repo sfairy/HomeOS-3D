@@ -3,16 +3,16 @@ import type { PopupPlacement, PopupPlacementSettings } from '@/studio/bridge/pre
 import { popupPlacement } from '@/studio/bridge/presets'
 import { cameraPopupLayout } from '@/studio/bridge/presets'
 import { createDashboardFonts, type DashboardFontDocument } from '@/studio/shared/dashboard-fonts'
-export interface PopupPreviewOptions {
+interface PopupPreviewOptions {
   /** 是否按「画布最大高度」收口并在标题上标出百分比；默认 `true`。 */
   showHeightLimit?: boolean
 }
 /** 预览设置 = 摆放设置 + 面板底色不透明度（`--i3d-panel-opacity` 的百分比来源）。 */
-export interface PopupPreviewSettings extends PopupPlacementSettings {
+interface PopupPreviewSettings extends PopupPlacementSettings {
   opacity?: number
 }
 /** 预览摆放 = 通用摆放结果 + 面板自身的逻辑尺寸（标题要给高度上限用）。 */
-export interface PopupPreviewPlacement extends PopupPlacement {
+interface PopupPreviewPlacement extends PopupPlacement {
   panelWidth: number
   panelHeight: number
 }
@@ -21,7 +21,7 @@ export interface PopupPreviewPlacement extends PopupPlacement {
  * 预览用的弹窗摆放：`showHeightLimit` 时面板高度压到画布最大高度以内，
  * 长内容在面板内部滚动；摄像头弹窗在不显示高度上限时按内容高度收口。
  */
-export function popupPreviewPlacement(
+function popupPreviewPlacement(
   kind: string,
   width: number,
   height: number,

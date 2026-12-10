@@ -21,14 +21,14 @@ export function nasGroups(
     .map((groupKey) => [groupKey, NAS_GROUP_LABELS[groupKey]])
 }
 
-export interface NasMetricPresentation {
+interface NasMetricPresentation {
   text: string
   available?: boolean
   warning?: boolean
   percent?: number | null
 }
 
-export function nasMetricValue(
+function nasMetricValue(
   metric: { kind?: string },
   stateUpdate: { newState?: unknown; attributes?: unknown } | null,
   displayPrecision: number | null = null,
@@ -96,7 +96,7 @@ export function nasMetricValue(
 }
 
 /** NAS 指标 = 「状态」类卡片；时间戳默认占两列，其余一列一行。 */
-export function nasMetricLayout(metric: Record<string, unknown>) {
+function nasMetricLayout(metric: Record<string, unknown>) {
   return {
     ...metric,
     type: 'state',

@@ -1,7 +1,7 @@
 import type { ConfigurationProgress } from './configuration-progress'
 
 import { domElement } from '@/studio/shared/util/dom'
-export interface ConfigurationSummaryOptions {
+interface ConfigurationSummaryOptions {
   document: Document
   /** 「模型 / 灯组 / 按钮」，只影响提示文案。 */
   unit?: string
@@ -24,12 +24,12 @@ export interface ConfigurationChoice {
   unit?: string
 }
 
-export interface ConfigurationPickerSection {
+interface ConfigurationPickerSection {
   label?: string
   options: readonly ConfigurationChoice[]
 }
 
-export interface ConfigurationPickerOptions {
+interface ConfigurationPickerOptions {
   document: Document
   title: string
   kicker?: string
@@ -51,7 +51,7 @@ export interface ConfigurationPickerOptions {
   onClose?: () => void
 }
 
-export interface ConfigurationPickerHandle {
+interface ConfigurationPickerHandle {
   close(): void
 }
 
@@ -100,7 +100,7 @@ function appendChoiceMeta(optionButton: HTMLElement, choice: ConfigurationChoice
   choice.detail && optionButton.append(createConfigurationDetail(ownerDocument, choice.detail, choice.state))
 }
 
-export interface ConfigurationSegmentedControlOptions {
+interface ConfigurationSegmentedControlOptions {
   document: Document
   /** 控件上方的小标题（为空则不渲染）。 */
   label?: string

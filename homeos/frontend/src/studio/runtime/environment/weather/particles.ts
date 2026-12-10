@@ -49,8 +49,8 @@ export const RAIN_MID_PARTICLES = 260
 export const RAIN_NEAR_PARTICLES = 90
 export const SNOW_FAR_PARTICLES = 300
 export const SNOW_NEAR_PARTICLES = 140
-export const STAR_PARTICLES = 160
-export const SPLASH_EVENTS = 200
+const STAR_PARTICLES = 160
+const SPLASH_EVENTS = 200
 
 /** 星点只铺在画面上部这个比例内：再往下就压到户型与家具上了。 */
 export const STAR_FIELD_HEIGHT = 0.52

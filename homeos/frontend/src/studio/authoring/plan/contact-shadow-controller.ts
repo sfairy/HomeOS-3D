@@ -13,11 +13,10 @@ import { findAncestorField as findUserFieldInAncestors, isVisibleWithin as isVis
 /**
  * 接触阴影的处理器：地面支撑层探测 + 生命周期。
  *
- * 祖先链查询（找 `userData` 字段、判可见性）已收进 `./three-helpers` ——
+ * 祖先链查询（找 `userData` 字段、判可见性）已收进 `./scene-graph` ——
  * 与 `region-lights.ts` 共用同一份实现，避免两处对 `visible` 的判定口径分叉。
  */
-export { findUserFieldInAncestors, isVisibleWithAncestors }
-function isContactCasterMaterial(candidateMaterial: any) {
+export function isContactCasterMaterial(candidateMaterial: any) {
   return !!(
     candidateMaterial &&
     candidateMaterial.visible !== false &&
@@ -27,7 +26,7 @@ function isContactCasterMaterial(candidateMaterial: any) {
   )
 }
 
-function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLimit = SURFACE_MAX_LEVELS) {
+export function computeSurfaceLevels(threeApi: any, meshList: any, floorY: any, levelLimit = SURFACE_MAX_LEVELS) {
   const map = new Map(),
     vector = new threeApi.Vector3(),
     vertexB = new threeApi.Vector3(),

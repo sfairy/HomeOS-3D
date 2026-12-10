@@ -55,9 +55,6 @@ DEVICE_COOLDOWN_NAMESPACE = "agent.watchdog.close"
 #: 提醒冷却 key（整户一个窗口，与主动管家同一语义）
 NOTIFY_COOLDOWN_KEY = "watchdog"
 
-#: 后台自动关停的系统执行身份。
-#: 后台循环没有登录用户，但「无身份即不做自动关停」会把整个能力废掉（此前正是如此）。
-#: 用固定系统身份走与手动巡检相同的 ACL / 高危拦截路径，而不是绕过工具层直接下发。
 WATCHDOG_ACTOR = AgentActor(user_id="system:agent-watchdog", username="智能管家看门狗")
 
 

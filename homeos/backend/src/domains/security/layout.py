@@ -83,9 +83,6 @@ class HazardLayoutBindings:
     #: 未列入的数值实体一律不参与危险判定：燃气表累计用量、水流量这类表计
     #: 任意 >0 的读数都不是泄漏，误判会直接关阀并触发紧急场景。
     numeric_thresholds: dict[str, float] = field(default_factory=dict)
-    #: 已废弃：演习曾是一个随布局持久化的开关，打开后会永久跳过真实告警的
-    #: 关阀 / 排风。现在演习由 ``HazardDrillService.run_drill`` 一次性触发，
-    #: 此字段只用于识别旧布局并留痕，不再影响真实触发。
     hazard_drill_mode: bool = False
 
 

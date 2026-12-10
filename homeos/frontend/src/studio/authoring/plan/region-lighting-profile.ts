@@ -30,7 +30,7 @@
 export const REGION_LIGHT_PROGRAM = 'plan2-baked-surface-v29-compact-lookup'
 
 /** 主题键。`natural-wood-evening` 不是用户可选风格，而是自然木语在傍晚时段的分档。 */
-type RegionLightingTheme = 'default' | 'warm-wood' | 'natural-wood' | 'natural-wood-evening'
+export type RegionLightingTheme = 'default' | 'warm-wood' | 'natural-wood' | 'natural-wood-evening'
 
 /** 单个受光面的增益三元组（地面 / 墙面 / 家具）。 */
 const receiverGain = (floor = 1, wall = 1, furniture = 1) => Object.freeze({ floor, wall, furniture })
@@ -41,7 +41,7 @@ const COOL_TINT = Object.freeze([0.82, 0.85, 0.91])
 const WARM_TINT = Object.freeze([0.98, 0.944, 0.89])
 
 /** 一套主题的完整系数。字段名与上游逐项一致，便于排障时对照。 */
-type RegionLightingProfile = {
+export type RegionLightingProfile = {
   /** 总光强。 */
   gain: number
   /** 地面反照率抬升。 */

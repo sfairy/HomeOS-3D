@@ -8,17 +8,17 @@
  * 纯函数、不依赖 three：可以单独断言（上游同）。
  */
 
-export interface VacuumPoint {
+interface VacuumPoint {
   x: number
   y: number
 }
 
-export interface VacuumCalibrationPoint {
+interface VacuumCalibrationPoint {
   vacuum: VacuumPoint
   map: VacuumPoint
 }
 
-export interface VacuumMapConfig {
+interface VacuumMapConfig {
   x?: number
   y?: number
   width?: number
@@ -27,7 +27,7 @@ export interface VacuumMapConfig {
 }
 
 /** 合法点：两个有限数。 */
-export function vacuumPoint(value: unknown): VacuumPoint | null {
+function vacuumPoint(value: unknown): VacuumPoint | null {
   const record = value as Partial<VacuumPoint> | null
   return Number.isFinite(record?.x) && Number.isFinite(record?.y)
     ? { x: record!.x as number, y: record!.y as number }
@@ -46,7 +46,7 @@ export function boundedVacuumMapPoint(value: unknown): VacuumPoint | null {
 }
 
 /** 三点标定是否可用（三个点都合法且不共线）。 */
-export function vacuumCalibrationValid(points: unknown): points is VacuumCalibrationPoint[] {
+function vacuumCalibrationValid(points: unknown): points is VacuumCalibrationPoint[] {
   if (!Array.isArray(points) || points.length < 3) return false
   const [first, second, third] = points as VacuumCalibrationPoint[]
   if (![first, second, third].every((point) => vacuumPoint(point?.vacuum) && vacuumPoint(point?.map))) return false
@@ -57,7 +57,7 @@ export function vacuumCalibrationValid(points: unknown): points is VacuumCalibra
 }
 
 /** 机器坐标 → 地图像素坐标（重心插值）。标定不可用时返回 `null`。 */
-export function vacuumPixelProjection(points: unknown): ((point: VacuumPoint) => VacuumPoint) | null {
+function vacuumPixelProjection(points: unknown): ((point: VacuumPoint) => VacuumPoint) | null {
   if (!vacuumCalibrationValid(points)) return null
   const [first, second, third] = points
   const secondX = second.vacuum.x - first.vacuum.x
@@ -78,7 +78,7 @@ export function vacuumPixelProjection(points: unknown): ((point: VacuumPoint) =>
   }
 }
 
-export function rotateVacuumPoint(x: number, y: number, degrees = 0): VacuumPoint {
+function rotateVacuumPoint(x: number, y: number, degrees = 0): VacuumPoint {
   const radians = (degrees * Math.PI) / 180
   const cos = Math.cos(radians)
   const sin = Math.sin(radians)
@@ -86,7 +86,7 @@ export function rotateVacuumPoint(x: number, y: number, degrees = 0): VacuumPoin
 }
 
 /** 归一化像素 → 楼层局部米坐标（地图贴片的中心 + 尺寸 + 旋转）。 */
-export function vacuumFloorPoint(
+function vacuumFloorPoint(
   normalizedX: number,
   normalizedY: number,
   config: VacuumMapConfig | null | undefined,

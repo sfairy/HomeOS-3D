@@ -36,14 +36,14 @@ type DoorContactRecord = {
 }
 
 /** 本段真正用到的宿主能力（窄接口，避免把整个编辑器上下文传进来）。 */
-export type DoorOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
+type DoorOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
   structuredClone2: { environment?: { security?: { locks?: DoorContactRecord[] } } & Record<string, unknown> }
   /** 舞台下发的「预览开 / 关」动作；没有就禁用预览按钮。 */
   previewDoorMotion?: (itemId: string, opening: boolean) => unknown
 }
 
 /** 开门器条目（只声明本段读写的字段）。 */
-export type DoorOpenerItem = {
+type DoorOpenerItem = {
   id?: string
   floorId?: string
   entityId?: string
@@ -55,7 +55,7 @@ export type DoorOpenerItem = {
   estimateMotion?: boolean
 }
 
-export type DoorOpenerSectionDeps = OpenerSectionChrome & {
+type DoorOpenerSectionDeps = OpenerSectionChrome & {
   editorHost: DoorOpenerEditorHost
   createConfigSection: (sectionTitle: string) => HTMLElement
 }
@@ -83,14 +83,14 @@ export function doorContactNote(contacts: ReadonlyArray<DoorContactRecord>): str
 }
 
 /** 开关方式的说明文案（第二行提示，随模式变化）。 */
-export function doorSwitchModeNote(switchMode: string): string {
+function doorSwitchModeNote(switchMode: string): string {
   return switchMode === 'momentary'
     ? '触发门机后，由设备自动复位开关。点动型只用于开门，等待复位期间不能再次触发。'
     : '门扇跟随安防门磁回报。配置门磁后可以确认门是否已关上。'
 }
 
 /** 该绑定是否 `cover` 域（此时没有「开关方式」可选）。 */
-export function isCoverDoorOpener(entityId: unknown): boolean {
+function isCoverDoorOpener(entityId: unknown): boolean {
   return typeof entityId === 'string' && entityId.startsWith('cover.')
 }
 

@@ -91,7 +91,7 @@ class AgentShortTermMemoryService:
     """
 
     def __init__(self, store: SharedStateStore | None = None) -> None:
-        #: 共享状态后端；缺省进程内（行为与旧实现一致）
+        #: 共享状态后端；缺省为进程内存储。
         self._store = store or MemoryStateStore()
         #: namespace 前缀：同一份库被多实例共用时也能隔离（如 MCP 与对话各一份）
         self._ns = STORE_NAMESPACE

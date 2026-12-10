@@ -75,8 +75,6 @@ INSTANCE_MISMATCH_CODES = frozenset({"INSTANCE_MISMATCH"})
 #: 「授权到期」码：商店不再用吊销语义回报到期，客户端据此按「续费即恢复」处理。
 ACCESS_EXPIRED_CODES = frozenset({"ACCESS_EXPIRED"})
 
-#: 商店重放保护拒收随机数时用的文案。线上协议的一部分：靠它才认得出
-#: 「上一次其实已经受理、只是响应丢了」这种可以换随机数自愈的情况。
 NONCE_REPLAY_DETAIL = "请求随机数已使用，请重新发起请求。"
 
 #: 租约商品里「附加项」的类型：它们描述的是加购模块 / 模板，不是授权版本本身。

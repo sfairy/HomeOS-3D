@@ -88,7 +88,6 @@ def test_orm_str_datetime_is_parsed() -> None:
     series_micro = build_notification_time_series_in_zone([micro], 4, TZ, now_ms=now)
     check("带微秒的 ORM 输出被计入", sum(item["count"] for item in series_micro) == 1, str(series_micro))
 
-    # 直接传 datetime 对象也要成立（调用方已改为透传 ORM 值）。
     series_obj = build_notification_time_series_in_zone([datetime(2026, 1, 1, 10, 30)], 4, TZ, now_ms=now)
     check("datetime 对象被计入", sum(item["count"] for item in series_obj) == 1, str(series_obj))
 

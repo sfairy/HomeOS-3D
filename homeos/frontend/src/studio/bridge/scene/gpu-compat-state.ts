@@ -13,7 +13,7 @@
 
 /** 键：GPU 故障事件列表（新 → 旧，最多 20 条）。 */
 export const GPU_INCIDENTS_KEY = 'homeos.studio.gpu-incidents.v1'
-/** 键：用户点过「还原完整画质」的时间点；此前的事件不再计入熔断。 */
+/** 键：用户点过「还原完整画质」的时间点；该时刻之前的事件不再计入熔断。 */
 export const GPU_COMPAT_OPTOUT_KEY = 'homeos.studio.gpu-compat-optout.v1'
 /** 键：正在观察满画质是否撑得住的时间点。 */
 export const GPU_RESTORE_PROBATION_KEY = 'homeos.studio.gpu-restore-probation.v1'
@@ -37,7 +37,7 @@ export const GPU_COMPAT_MAX_PIXEL_RATIO = 1
  * - `restore-failed`：上次点「还原完整画质」把 GPU 又搞崩了，已自动退回；
  * - `crash-loop`：近期真实崩溃累积触发熔断。
  */
-export type HostCompatReason = 'url' | 'restore-failed' | 'crash-loop'
+type HostCompatReason = 'url' | 'restore-failed' | 'crash-loop'
 
 function store(): Storage | null {
   try {
@@ -48,7 +48,7 @@ function store(): Storage | null {
 }
 
 /** 读一个时间戳键；缺失 / 脏数据按 0（= 从未发生）。 */
-export function readCompatTimestamp(key: string): number {
+function readCompatTimestamp(key: string): number {
   const storage = store()
   if (!storage) return 0
   try {
@@ -71,7 +71,7 @@ export function isCompatRestoreCoolingDown(now = Date.now()): boolean {
  * 在「其实已经被压」时说没事、或在「其实没事」时劝用户退出兼容模式。
  * 只读 localStorage 与地址栏，不需要 authoring 的任何运行时。
  */
-export function isCompatCrashLoopActive(now = Date.now()): boolean {
+function isCompatCrashLoopActive(now = Date.now()): boolean {
   const storage = store()
   if (!storage) return false
   let incidents: Array<{ at: number; kind: string }> = []
@@ -98,7 +98,7 @@ export function isCompatActive(now = Date.now()): boolean {
 }
 
 /** 地址栏 `?studio-compat=1` 是否强制开启（宿主页的查询串会按白名单透传给舞台）。 */
-export function isCompatUrlForced(_now = Date.now()): boolean {
+function isCompatUrlForced(_now = Date.now()): boolean {
   try {
     const flag = String(new URLSearchParams(globalThis.location?.search || '').get('studio-compat') || '').toLowerCase()
     return flag === '1' || flag === 'true' || flag === 'on'

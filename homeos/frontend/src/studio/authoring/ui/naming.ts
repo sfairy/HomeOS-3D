@@ -1,16 +1,8 @@
 /**
- * studio-app.ts 的纯工具函数集合。
- *
- * 仅依赖自身参数与全局 API（globalThis.crypto / Date / Math）。
- */
-
-/** 判断是否为转盘圆桌。 */
-/**
  * 创作面的**命名与标识**：楼层显示名、材料板名、id / key 生成。
  *
- * 原名 `studio-app-helpers.ts` —— `-helpers` 同样读不出职责。这里除
- * `isTurntableRoundTable`（一个几何判定，历史上顺手放进来）之外，都是
- * 「给某个东西起名字或造标识」。
+ * 仅依赖自身参数与全局 API（globalThis.crypto / Date / Math）。
+ * 同文件里的 `isTurntableRoundTable` 是顺带放在这里的几何判定。
  */
 
 export function isTurntableRoundTable(roundTableItem: any) {

@@ -40,16 +40,21 @@ type WindowBindingProperties =
   | null
   | undefined
 
-/** 这条窗扇模型可接受的身份集合：整组 id + 旧扇 id。 */
-function windowModelIdSet(windowModel: {
-  modelId?: string
-  id?: string
-  legacyModels?: ReadonlyArray<{ modelId?: string; id?: string }>
-}): Set<string> {
+/** 同一条窗模型可接受的身份集合（整组 id + 旧扇 id）。 */
+export function windowModelIdSet(
+  windowModel:
+    | {
+        modelId?: string
+        id?: string
+        legacyModels?: ReadonlyArray<{ modelId?: string; id?: string }>
+      }
+    | null
+    | undefined,
+): Set<string> {
   const ids = new Set<string>()
-  const groupId = String(windowModel.modelId || windowModel.id || '')
+  const groupId = String(windowModel?.modelId || windowModel?.id || '')
   groupId && ids.add(groupId)
-  for (const legacyModel of windowModel.legacyModels || []) {
+  for (const legacyModel of windowModel?.legacyModels || []) {
     const legacyId = String(legacyModel?.modelId || legacyModel?.id || '')
     legacyId && ids.add(legacyId)
   }

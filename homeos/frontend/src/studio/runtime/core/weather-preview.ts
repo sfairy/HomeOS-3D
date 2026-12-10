@@ -1,7 +1,7 @@
 import { WEATHER_EFFECTS, WEATHER_PREVIEW_TIMEOUT_MS, weatherEffectKey } from '@/studio/platform/weather-settings'
 
 /** 预览态订阅者：参数是当前预览键（空串表示没有预览）。 */
-export type WeatherPreviewListener = (previewState: string) => void
+type WeatherPreviewListener = (previewState: string) => void
 
 type WeatherPreviewOptions = {
   /** 运行时是否已销毁。 */

@@ -20,7 +20,7 @@ export interface MaterialStylePreset {
   roles: Readonly<Record<string, RoleRecipe>>
 }
 
-function shadeColor(color: number, amount: number): number {
+export function shadeColor(color: number, amount: number): number {
   const target = amount >= 0 ? 255 : 0
   const weight = Math.abs(amount)
   const channel = (shift: number) => {
@@ -55,7 +55,7 @@ export function completeFurnitureRamp(colors: Record<string, number>): Record<st
   }
 }
 
-function definePreset(
+export function definePreset(
   id: string,
   label: string,
   surface: MaterialSurface,
@@ -477,13 +477,13 @@ const STYLE_ROLE_RECIPES_BY_GROUP: Readonly<Record<string, Readonly<Record<strin
 
 /** 档位表：大理石桌面与石材台面。 */
 
-const STONE_SLAB_ON_WHITE = Object.freeze({
+export const STONE_SLAB_ON_WHITE = Object.freeze({
   slab: 'marble' as const,
   color: 0xffffff,
   roughness: 0.24,
   metalness: 0.03,
 })
-const STONE_SLAB_ON_DARK = Object.freeze({
+export const STONE_SLAB_ON_DARK = Object.freeze({
   slab: 'marble-dark' as const,
   color: 0xffffff,
   roughness: 0.18,
@@ -600,10 +600,10 @@ export const STONE_FURNITURE_STYLES: readonly MaterialStylePreset[] = Object.fre
 
 /** 材质风格档位的「角色 → 配方」组合器（布艺 / 木作 / 石材 / 电器 / 洁具等）。 */
 
-type Recipe = RoleRecipe
+export type Recipe = RoleRecipe
 
 /** 布艺座具 / 卧床：软包 + 框架 + 脚 + 可分离件。 */
-function fabricCombo({
+export function fabricCombo({
   upholstery,
   leg,
   frame,
@@ -647,7 +647,7 @@ function fabricCombo({
 }
 
 /** 柜类：柜体 / 柜面 / 台面 / 五金一次说清。 */
-function joineryCombo({
+export function joineryCombo({
   body,
   door,
   top,
@@ -731,7 +731,7 @@ function joineryCombo({
 }
 
 /** 木器家具：台面 / 腿 / 箱体 / 抽屉面 / 横撑 / 五金。 */
-function woodCombo({
+export function woodCombo({
   top,
   leg,
   metal,
@@ -772,7 +772,7 @@ function woodCombo({
 }
 
 /** 石材件：石板 / 石座 / 五金。 */
-function stoneCombo({
+export function stoneCombo({
   top,
   base,
   metal,
@@ -805,7 +805,7 @@ function stoneCombo({
  * 一律**沿用箱体的表面处理**：一台奶白冰箱配一扇金属门、或白漆箱体配一块金属踢脚，
  * 都会读成「几件不同材质拼起来的」，而真实家电的同一面漆 / 同一种拉丝是整套的。
  */
-function applianceShellTones(finish: MaterialSurface): {
+export function applianceShellTones(finish: MaterialSurface): {
   door: Recipe
   drawer: Recipe
   top: Recipe
@@ -826,7 +826,7 @@ function applianceShellTones(finish: MaterialSurface): {
  * @param finish 本档箱体的表面处理（皓白 / 石墨黑是 paint、金属灰是 metal），面板与底座
  * 沿用同一支表面处理，避免「塑料壳配金属面」的拼装感。
  */
-function deviceShellTones(finish: MaterialSurface): {
+export function deviceShellTones(finish: MaterialSurface): {
   panel: Recipe
   top: Recipe
   base: Recipe
@@ -841,7 +841,7 @@ function deviceShellTones(finish: MaterialSurface): {
 }
 
 /** 家电：箱体 / 门板 / 面板 / 五金 / 玻璃 / 屏 / 发光面 / 格栅 / 打印纸。 */
-function applianceCombo({
+export function applianceCombo({
   body,
   door,
   panel,
@@ -900,7 +900,7 @@ function applianceCombo({
 }
 
 /** 洁具：陶瓷本体 / 内腔 / **盆体** / 台面 / 柜体 / 五金。 */
-function sanitaryCombo({
+export function sanitaryCombo({
   body,
   top,
   sink,
@@ -967,7 +967,7 @@ function sanitaryCombo({
 }
 
 /** 玻璃隔断：玻璃 + 框（立柱 / 横梁）+ 拉手。 */
-function glazingCombo({
+export function glazingCombo({
   glass,
   frame,
   handle,
@@ -991,7 +991,7 @@ function glazingCombo({
 }
 
 /** 绿植 / 花艺：叶 / 浅色叶 / 盆 / 托 / 干 / 土 / 花 / 花蕊。 */
-function plantCombo({
+export function plantCombo({
   foliage,
   pot,
   saucer,
@@ -1026,19 +1026,27 @@ function plantCombo({
 }
 
 /** 地毯：毯面 + 包边 + 防滑底。 */
-function rugCombo({ fabric, trim, base }: { fabric: Recipe; trim?: Recipe; base?: Recipe }): Record<string, Recipe> {
+export function rugCombo({
+  fabric,
+  trim,
+  base,
+}: {
+  fabric: Recipe
+  trim?: Recipe
+  base?: Recipe
+}): Record<string, Recipe> {
   const derivedTrim: Recipe = { surface: 'fabric', color: shadeColor(fabric.color as number, -0.22) }
   const derivedBase: Recipe = { surface: 'fabric', color: shadeColor(fabric.color as number, -0.62) }
   return { fabric, trim: trim ?? derivedTrim, base: base ?? derivedBase }
 }
 
 /** 窗帘：帘布 + 顶轨 / 支架。 */
-function curtainCombo({ fabric, metal }: { fabric: Recipe; metal?: Recipe }): Record<string, Recipe> {
+export function curtainCombo({ fabric, metal }: { fabric: Recipe; metal?: Recipe }): Record<string, Recipe> {
   return { fabric, metal: metal ?? { surface: 'metal', color: 0x9aa1a8 } }
 }
 
 /** 鱼缸：柜体 / 柜门 / 台面 / 踢脚 / 拉手（下）+ 缸框 / 缸内背板 / 玻璃 / 灯板（上）+ **缸内造景与活体**（底砂 / 造景石 / 水草 / 鱼）。 */
-function aquariumCombo({
+export function aquariumCombo({
   body,
   door,
   top,
@@ -1096,7 +1104,7 @@ function aquariumCombo({
 }
 
 /** 钢琴：琴身 / 顶盖 / **白键** / **黑键与铸铁内板** / 键床盖板 / 琴腿 / 五金。 */
-function pianoCombo({
+export function pianoCombo({
   body,
   top,
   panel,
@@ -1135,12 +1143,20 @@ function pianoCombo({
 }
 
 /** 柱体：柱身 / 柱脚 / 柱帽三段。 */
-function pillarCombo({ body, base, trim }: { body: Recipe; base?: Recipe; trim?: Recipe }): Record<string, Recipe> {
+export function pillarCombo({
+  body,
+  base,
+  trim,
+}: {
+  body: Recipe
+  base?: Recipe
+  trim?: Recipe
+}): Record<string, Recipe> {
   return { body, base: base ?? body, trim: trim ?? body }
 }
 
 /** 台球桌：桌架 / 暗部 / 台面边轨 / 台呢 / 台球。 */
-function poolTableCombo({
+export function poolTableCombo({
   frame,
   fabric,
   surface,
@@ -1167,7 +1183,7 @@ function poolTableCombo({
 }
 
 /** 淋浴房：金属本体 / 内腔玻璃 / 五金。 */
-function showerCombo({
+export function showerCombo({
   body,
   interior,
   metal,
@@ -1186,7 +1202,7 @@ function showerCombo({
 }
 
 /** 茶台组合：桌架 / 台板 / 凹槽 / 瓷件 / 点缀。 */
-function teaTableCombo({
+export function teaTableCombo({
   frame,
   panel,
   recess,
@@ -1210,7 +1226,7 @@ function teaTableCombo({
 }
 
 /** 摆件（书本 / 花瓶 / 托盘 / 纸巾盒 / 小盆栽）：底色 + 浅色件 + 深色件 + 点缀 + 叶片。 */
-function ornamentCombo({
+export function ornamentCombo({
   base,
   light,
   dark,

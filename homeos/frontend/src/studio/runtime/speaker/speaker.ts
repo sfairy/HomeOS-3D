@@ -7,13 +7,13 @@ import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
 import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device'
 
 /** 音响造型（`speaker-models.js`）。设备种类仍是 speaker，模型类型有三种。 */
-export const SPEAKER_MODELS = Object.freeze({
+const SPEAKER_MODELS = Object.freeze({
   speaker: Object.freeze({ label: '智能音响', height: 0.2336 }),
   soundbar: Object.freeze({ label: '长条音响', height: 0.08 }),
   'tower-speaker': Object.freeze({ label: '立式音响', height: 0.97 }),
 })
 
-export type SpeakerModelType = keyof typeof SPEAKER_MODELS
+type SpeakerModelType = keyof typeof SPEAKER_MODELS
 
 export const SPEAKER_MODEL_TYPES: readonly SpeakerModelType[] = Object.freeze(
   Object.keys(SPEAKER_MODELS) as SpeakerModelType[],
@@ -847,12 +847,7 @@ export function speakerIndicator(entity: { visible?: boolean }, sourceStates: Pa
     brightness: ring === 'paused' ? 0.25 : 1,
   }
 }
-export function speakerCommand(
-  commandEntity: any,
-  commandStates: any,
-  service: any,
-  serviceData: Record<string, any> = {},
-) {
+function speakerCommand(commandEntity: any, commandStates: any, service: any, serviceData: Record<string, any> = {}) {
   const state = speakerState(commandEntity, commandStates)
   return {
     enabled: state.available && state.supports(service) && (state.on || ['turn_on', 'browse_media'].includes(service)),

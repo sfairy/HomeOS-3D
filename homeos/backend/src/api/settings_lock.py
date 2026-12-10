@@ -196,13 +196,6 @@ async def set_enabled(payload: TogglePayload, request: Request, database: Databa
 
 @router.post("/verify")
 async def verify_pin(payload: PinPayload, request: Request, database: DatabaseSession, user: CurrentUser) -> dict:
-    """校验 PIN 并签发短期解锁凭证。失败按「用户 + 会话」限流。
-
-    ``user`` 是 ORM 的 ``User`` 对象（``dependencies.CurrentUser``），**不是字典** ——
-    这里曾经写成 ``user.get("userId")``，于是每次校验都 ``AttributeError`` → 500。
-    后果比「报错」严重得多：``PUT /pin`` 与 ``PUT /enabled`` 都正常，用户可以打开
-    设置锁，然后**再也解不开**（没有任何一条路径能签发凭证）。
-    """
     key = f"{user.id}:{_session_key(request)}"
     if _PIN_LIMITER.blocked(key):
         raise HTTPException(

@@ -49,9 +49,6 @@ CLIMATE_RENDER_TYPE_BY_KIND: dict[str, str] = {
 DEFAULT_MEDIA_KINDS = ("speaker", "apple_tv", "tv")
 #: 可用阈值：confirmed 或 confidence >= 0.85 才算「可自动选目标」。
 AVAILABLE_CONFIDENCE = 0.85
-#: 分类规则版本：规则变更时递增，让存量画像在下一次刷新时重新分类。
-#: rule-v2：climate 的形态推断从「恒 unknown」改为「低置信推断 + 仍需确认」，
-#: 与前端旧启发式逐条等价（结论统一到这里，前端不再自己猜）。
 CLASSIFIER_VERSION = "rule-v2"
 #: 画像关心的实体域
 PROFILE_DOMAINS = ("media_player", "climate", "water_heater")

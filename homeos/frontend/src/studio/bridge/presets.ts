@@ -108,11 +108,7 @@ function applyHiddenState(memberElement: any, memberRecordElement: any, isHidden
  * 抽成纯函数是为了让这条换算能被单测钉住 —— 它错了只表现为「聚焦时位置有点偏」，
  * 光靠人眼和截图很难在回归时发现。
  */
-export function focusTranslationDistance(
-  distance: number,
-  amount: number,
-  zoomText: string | null | undefined,
-): number {
+function focusTranslationDistance(distance: number, amount: number, zoomText: string | null | undefined): number {
   const hostZoom = Math.max(0.01, Number.parseFloat(zoomText || '') || 1)
   return (distance * amount) / hostZoom
 }
@@ -357,7 +353,7 @@ const LIGHT_EFFECT_RANGE = Object.freeze({
 })
 
 /** 固定默认值（同上）。 */
-export const LIGHT_EFFECT_DEFAULTS = Object.freeze({
+const LIGHT_EFFECT_DEFAULTS = Object.freeze({
   brightness: 150,
   kelvin: 3500,
 })
@@ -447,7 +443,7 @@ export function withInteractionLightEffects(
  * 投影仪只有 0.129 m 高，仍然沿用电视那套标签高度会让标签浮在半空。
  */
 
-export interface MediaDeviceProfile {
+interface MediaDeviceProfile {
   /** `devices` 下的分类名。 */
   collection: string
   /** `scene` / `environment` 里的模型类型名（与建模、清理、锚点表对齐）。 */

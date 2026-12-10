@@ -39,7 +39,7 @@ import { requestInteraction3dAccess as requestInteraction3dAccess2 } from '@/stu
  * `e` 是 `attachEditorPanelRendering(e)` 的入参；另 7 项是宿主里的兄弟函数，同时挂在宿主末尾
  * `Object.assign(e, {...})` 的公开面上 —— 按 deps 注入与闭包捕获等价。
  */
-export interface PanelDialogsDeps {
+interface PanelDialogsDeps {
   /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.createElement` 等）。 */
   editorHost: any
   /** 关闭「新增」确认弹窗。 */

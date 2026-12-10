@@ -1,28 +1,28 @@
 /** 单指拖动超过这个距离才算旋转（否则仍按点击处理）。 */
-export const VIEW_GESTURE_DRAG_SLOP = 8
+const VIEW_GESTURE_DRAG_SLOP = 8
 
 /** 双指间距变化超过这个距离才开始缩放（避免两指轻触就缩放）。 */
-export const VIEW_GESTURE_PINCH_SLOP = 4
+const VIEW_GESTURE_PINCH_SLOP = 4
 
 /** 旋转灵敏度：像素 → 弧度。0.0045 约等于「拖 140px 转 36°」。 */
-export const VIEW_GESTURE_ROTATE_SPEED = 0.0045
+const VIEW_GESTURE_ROTATE_SPEED = 0.0045
 
 /** 平移灵敏度：像素 → 世界单位（正交视角下由宿主再乘缩放系数）。 */
-export const VIEW_GESTURE_PAN_SPEED = 0.18
+const VIEW_GESTURE_PAN_SPEED = 0.18
 
 /** 滚轮一格的缩放系数（指数缩放，保证连续滚动不突变）。 */
-export const VIEW_GESTURE_WHEEL_ZOOM = 0.0012
+const VIEW_GESTURE_WHEEL_ZOOM = 0.0012
 
 /** 触控板捏合（``wheel + ctrlKey``）的放大系数。 */
-export const VIEW_GESTURE_PINCH_WHEEL_ZOOM = 0.006
+const VIEW_GESTURE_PINCH_WHEEL_ZOOM = 0.006
 
 /** 单次手势事件的最小间隔（毫秒）：同一帧内的重复 ``pointermove`` 合并。 */
-export const VIEW_GESTURE_MIN_INTERVAL_MS = 16
+const VIEW_GESTURE_MIN_INTERVAL_MS = 16
 
-export type ViewGestureKind = 'rotate' | 'pan' | 'zoom'
+type ViewGestureKind = 'rotate' | 'pan' | 'zoom'
 
 /** 一次手势增量。宿主按 ``kind`` 决定改哪个相机参数。 */
-export type ViewGestureIntent = {
+type ViewGestureIntent = {
   kind: ViewGestureKind
   /** 水平位移（像素，已乘灵敏度）。 */
   dx: number
@@ -47,7 +47,7 @@ type PointerLike = {
   target?: unknown
 }
 
-export type InstallViewGesturesOptions = {
+type InstallViewGesturesOptions = {
   /** 手势监听的元素（通常是 3D 画布）。 */
   surface: Element
   /** 这次指针事件是否允许开始手势（例如编辑态、范围编辑中返回 false）。 */

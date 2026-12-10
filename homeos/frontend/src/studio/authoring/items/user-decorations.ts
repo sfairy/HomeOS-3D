@@ -22,15 +22,9 @@
  * 装饰模型库的合约类型与路径真源在 `@/domain/api/studio`（domain 不得反向依赖 studio）。
  * 这里再导出，既有 `from './user-decorations'` 的引用无需改动。
  */
-import {
-  DECORATION_MODELS_PATH,
-  type DecorationLibraryState,
-  type DecorationModel,
-  type DecorationUploadLimits,
-} from '@/domain/api/studio'
+import type { DecorationLibraryState, DecorationModel, DecorationUploadLimits } from '@/domain/api/studio'
 
-export type { DecorationLibraryState, DecorationModel, DecorationUploadLimits }
-export { DECORATION_MODELS_PATH }
+export type { DecorationLibraryState, DecorationModel }
 
 /**
  * 模型 id 形状（32 位小写 hex），与后端同一正则。

@@ -64,16 +64,6 @@ export function withStagePrefix(entry: any, prefix: string) {
   }
 }
 
-/**
- * 按 id 找条目时的统一比对：三种写法都认。
- *
- * - `id === lookup`：舞台内部的定位键（标记 DOM / 聚焦 / 拖动都用它）；
- * - `documentId === lookup`：配置编辑器传下来的一律是文档裸 id；
- * - `id === deviceKind + ':' + lookup`：宿主 / 预览只拿到裸 id，而条目已带前缀。
- *
- * 以前这段逻辑在 `stage.ts`（`matchesBindingId`）与 `controls.ts`（选中态同步）各写一份，
- * 两份一字之差就会让「点标签选不中设备」只在某一个分类下复现，所以收成一处。
- */
 export function entryMatchesId(entry: any, lookupId: any): boolean {
   if (!entry || typeof lookupId !== 'string' || !lookupId) return false
   if (entry.id === lookupId) return true

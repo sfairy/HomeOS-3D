@@ -46,12 +46,6 @@ export function useFloatingHub(rootRef: Ref<HTMLElement | null>) {
     return (layoutStore.layoutConfig.floatingWidgets || []).filter((w) => w.enabled && w.visible !== false)
   })
 
-  // 只盯「坐标是否为有限数」，不 deep-watch 整份悬浮部件配置。
-  //
-  // 原写法 `deep: true` 会在任何部件属性变化（标题、图标、透明度…）时进入回调，
-  // 而回调只需要看 xPct / yPct 两个数。改成派生出的标量签名后，触发条件收窄到
-  // 「坐标变了」或「增删了部件」，遍历成本从「整棵对象树」降到「每件两个数」。
-  // 签名里带上 id 与 enabled，保证增删/启停同样会触发一次校验。
   watch(
     () =>
       (layoutStore.layoutConfig.floatingWidgets || [])

@@ -18,7 +18,7 @@
  */
 
 /** 三维向量（只读用途；`three.Vector3` 满足这个形状）。 */
-export type Vec3Like = { x: number; y: number; z: number }
+type Vec3Like = { x: number; y: number; z: number }
 
 /** 相机控制的最小接口（`OrbitControls` 满足）。 */
 export type OrbitLike = { position: Vec3Like; target: Vec3Like }
@@ -30,12 +30,12 @@ export type OrbitLike = { position: Vec3Like; target: Vec3Like }
  * 因此上界取 `π/2 - 0.08`（离水平面 4.6°），**不是** `π - 0.08` ——
  * 后者会让相机翻到地面以下（y 变成负数），画面里地板消失、只剩背面。
  */
-export const VIEW_CAMERA_MIN_POLAR = 0.08
-export const VIEW_CAMERA_MAX_POLAR = Math.PI / 2 - 0.08
+const VIEW_CAMERA_MIN_POLAR = 0.08
+const VIEW_CAMERA_MAX_POLAR = Math.PI / 2 - 0.08
 
 /** 缩放的最近 / 最远距离（米）。太近会穿进墙体，太远整个户型变成一个小点。 */
-export const VIEW_CAMERA_MIN_DISTANCE = 1.2
-export const VIEW_CAMERA_MAX_DISTANCE = 240
+const VIEW_CAMERA_MIN_DISTANCE = 1.2
+const VIEW_CAMERA_MAX_DISTANCE = 240
 
 function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value
@@ -49,7 +49,7 @@ function writeVec(target: Vec3Like, x: number, y: number, z: number): void {
 }
 
 /** `position - target`。 */
-export function cameraOffset(orbit: OrbitLike): Vec3Like {
+function cameraOffset(orbit: OrbitLike): Vec3Like {
   return {
     x: orbit.position.x - orbit.target.x,
     y: orbit.position.y - orbit.target.y,
@@ -70,7 +70,7 @@ export function cameraDistance(orbit: OrbitLike): number {
  * @param polarDelta   俯仰增量（弧度，正为抬高相机）
  * @returns 是否真的改变（距离为 0 时无法确定方位角，返回 false）
  */
-export function rotateCamera(
+function rotateCamera(
   orbit: OrbitLike,
   azimuthDelta: number,
   polarDelta: number,
@@ -102,7 +102,7 @@ export function rotateCamera(
  *
  * 这样无论视角转到哪个方向，拖动都是「跟着手指推画布」。
  */
-export function panCamera(orbit: OrbitLike, dx: number, dy: number): boolean {
+function panCamera(orbit: OrbitLike, dx: number, dy: number): boolean {
   const offset = cameraOffset(orbit)
   const horizontalLength = Math.hypot(offset.x, offset.z)
   if (!(horizontalLength > 1e-6) || !Number.isFinite(dx) || !Number.isFinite(dy)) return false
@@ -127,7 +127,7 @@ export function panCamera(orbit: OrbitLike, dx: number, dy: number): boolean {
  * `factor > 1` 拉远、`< 1` 拉近。夹取到 `[MIN_DISTANCE, MAX_DISTANCE]`，
  * 因此连续滚轮到底后会停住，而不是把相机推到无穷远或穿进地面。
  */
-export function zoomCamera(
+function zoomCamera(
   orbit: OrbitLike,
   factor: number,
   minDistance = VIEW_CAMERA_MIN_DISTANCE,

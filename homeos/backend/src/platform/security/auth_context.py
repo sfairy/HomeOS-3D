@@ -142,20 +142,6 @@ def _settings(request: Request):
 
 
 def resolve_restrictions(preferences: Any = None) -> list[str] | None:
-    """实体级白名单限制：从用户偏好读取，缺省视为「不限制」。
-
-    这是与角色无关的独立维度（per-entity whitelist）。此前这里恒返回 ``None``，
-    导致下游所有 `is_entity_allowed` 判定与 `require_viewer_entity` 都退化成恒放行 ——
-    「实体归属校验」只写在注释里。
-
-    当前没有写入界面，所以实际部署里仍是 ``None``（无限制）；但一旦写入（应用偏好、
-    导入备份、脚本），判定立刻生效，不必再改代码。接受两种写法：
-
-    - ``preferences["entityRestrictions"] = ["light.", "switch.foo"]``
-    - ``preferences["access"]["restrictions"] = [...]``
-
-    空列表 / 缺键 / 非数组统一归一为 ``None``（两者语义相同 = 无过滤）。
-    """
     if isinstance(preferences, Mapping):
         raw = preferences.get("entityRestrictions")
         if raw is None:

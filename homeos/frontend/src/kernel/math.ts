@@ -1,25 +1,3 @@
-/**
- * 跨域共用的**纯数值 / 矩形原语**。
- *
- * ## 为什么这文件是按内容去重建出来的
- *
- * 这些函数此前在多个文件里各有一份**逐字相同**的实现，靠「按目录合并」发现不了 ——
- * 它们分散在不同目录、不同调用方下，只有对函数体做规范化比对才能看出来：
- *
- * | 函数 | 原先的重复位置 |
- * | --- | --- |
- * | {@link readCsrfCookie} | `kernel/http/client.ts`（getCsrfToken）+ `kernel/http/csrf.ts`（csrfToken）|
- * | {@link stepDecimals} | `kernel/settings.ts`（rangeStepDecimals）+ `kernel/ui/progress-bar-gradient.ts`（sliderStepDecimals）|
- * | {@link overlapArea} | `studio/authoring/ui/editor-labels.ts` + `studio/authoring/plan/annotations.ts` |
- *
- * 重复的代价不是行数，而是**改一处漏一处**：三对里有 1 对（`csrfToken`）已经出现了
- * 行为分叉的风险 —— 两处各自维护 `document.cookie` 的正则，任何一处调整解析规则，
- * CSRF 校验就会一边通过一边失败。
- *
- * 本模块只放「与业务无关、可独立断言」的原语。带业务语义的收敛（如枚举映射、
- * 主题色表）不放这里。
- */
-
 /* ------------------------------------------------------------------ *
  * CSRF
  * ------------------------------------------------------------------ */

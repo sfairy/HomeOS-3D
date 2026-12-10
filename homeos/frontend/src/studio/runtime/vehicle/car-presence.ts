@@ -21,40 +21,40 @@
 import { carPresenceMappingError, carPresenceReading } from './vehicle'
 
 /** 驶离（在家 → 离家）的基础时长。 */
-export const CAR_PRESENCE_AWAY_MS = 1350
+const CAR_PRESENCE_AWAY_MS = 1350
 
 /** 归来（离家 → 在家）的基础时长。比驶离长一档，视觉上更「稳」。 */
-export const CAR_PRESENCE_HOME_MS = 1600
+const CAR_PRESENCE_HOME_MS = 1600
 
 /** 车模位移长度上限（米）。 */
-export const CAR_PRESENCE_MAX_DISTANCE_M = 6
+const CAR_PRESENCE_MAX_DISTANCE_M = 6
 
 /** 车模位移长度下限（米）。 */
-export const CAR_PRESENCE_MIN_DISTANCE_M = 1.2
+const CAR_PRESENCE_MIN_DISTANCE_M = 1.2
 
 /** 位移 = 车长 × 该系数（留出一点余量，避免车头刚好顶到墙）。 */
-export const CAR_PRESENCE_DISTANCE_RATIO = 1.1
+const CAR_PRESENCE_DISTANCE_RATIO = 1.1
 
 /** 车型缺省车长（米）：没有注册表信息时的兜底。 */
-export const DEFAULT_VEHICLE_LENGTH_M = 4.8
+const DEFAULT_VEHICLE_LENGTH_M = 4.8
 
 /** 哪些模型类型算「车」。与 `supportsCarOpenings` 同源，但电瓶车也支持驶离。 */
-export const CAR_PRESENCE_MODEL_TYPES: readonly string[] = Object.freeze(['smallcar', 'suv', 'scooter'])
+const CAR_PRESENCE_MODEL_TYPES: readonly string[] = Object.freeze(['smallcar', 'suv', 'scooter'])
 
 /** 平滑缓动 `t²(3−2t)`：两端速度为 0，起步与收尾都不突兀。 */
-export function carPresenceEase(t: number): number {
+function carPresenceEase(t: number): number {
   const clamped = Math.min(1, Math.max(0, t))
   return clamped * clamped * (3 - 2 * clamped)
 }
 
 /** 驶离/归来的时长（毫秒），随位移比例开方缩放。 */
-export function carPresenceDuration(fromProgress: number, targetProgress: number): number {
+function carPresenceDuration(fromProgress: number, targetProgress: number): number {
   const baseMs = targetProgress === 1 ? CAR_PRESENCE_AWAY_MS : CAR_PRESENCE_HOME_MS
   return baseMs * Math.sqrt(Math.abs(targetProgress - fromProgress))
 }
 
 /** 车模驶离的位移（米）。 */
-export function carPresenceDistance(vehicleLength?: number | null): number {
+function carPresenceDistance(vehicleLength?: number | null): number {
   const length =
     Number.isFinite(vehicleLength) && (vehicleLength as number) > 0
       ? (vehicleLength as number)
@@ -66,7 +66,7 @@ export function carPresenceDistance(vehicleLength?: number | null): number {
 }
 
 /** 一条绑定（车辆配置）在舞台侧的输入。 */
-export type CarPresenceBinding = {
+type CarPresenceBinding = {
   id?: string
   floorId?: string
   modelId?: string
@@ -100,7 +100,7 @@ type CarPresenceEntry = {
   poses: Map<any, CarPresencePose>
 }
 
-export type CarPresenceOptions = {
+type CarPresenceOptions = {
   requestFrame?: () => void
   setRenderObjects?: (renderObjects: unknown[]) => void
   /** 车长（米）。上游从摆放物品的 depth 取，这里让调用方注入。 */
@@ -118,17 +118,12 @@ export type CarPresenceOptions = {
  * - 驶离后：车没了、影子还在，就是发布说明里的「车影留在原车位」。
  * 接触阴影控制器按祖先上的 `disableContactShadow` 过滤 caster，这里只负责打标记。
  */
-export function disableContactShadow(model: any, disabled: boolean): boolean {
+function disableContactShadow(model: any, disabled: boolean): boolean {
   if (!model?.userData) return false
   const nextDisabled = disabled === true
   if (model.userData.disableContactShadow === nextDisabled) return false
   model.userData.disableContactShadow = nextDisabled
   return true
-}
-
-/** 该对象是否属于「正在移动的车辆」（阴影控制器可据此跳过一次重烘焙）。 */
-export function vehiclePresenceMoving(model: any): boolean {
-  return model?.userData?.vehiclePresenceMoving === true
 }
 
 export function createCarPresence({

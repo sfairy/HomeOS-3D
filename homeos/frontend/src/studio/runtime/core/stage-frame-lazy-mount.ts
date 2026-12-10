@@ -34,7 +34,7 @@ function cancelIdleMount(handle: number | null): void {
   if (handle !== null) idleCapableGlobal().cancelIdleCallback?.(handle)
 }
 
-export type StageFrameLazyMountGate = {
+type StageFrameLazyMountGate = {
   /** 请求加载（首次 = 等可见 + idle；已挂载 = 立即执行，等价旧 reload 语义）。 */
   begin: (assign: () => void) => void
   dispose: () => void

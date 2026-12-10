@@ -20,9 +20,9 @@ export type WeatherGroundBounds = {
 }
 
 /** 世界坐标 → NDC（`z` 保留，用来剔除相机背后的点）。 */
-export type WeatherGroundProjector = (x: number, y: number, z: number) => readonly [number, number, number]
+type WeatherGroundProjector = (x: number, y: number, z: number) => readonly [number, number, number]
 
-export type WeatherGroundMessage = {
+type WeatherGroundMessage = {
   type: 'weather-ground'
   /** 四个角的归一化屏幕坐标，顺序与外层世界顺序一致。 */
   quad: readonly (readonly [number, number])[]

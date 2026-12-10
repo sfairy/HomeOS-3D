@@ -382,8 +382,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
     def _spa_index() -> Path:
         return settings.frontend_dir / "index.html"
 
-    #: SPA 外壳模板缓存（index.html 是构建产物，进程内基本不变）。
-    #: 原来每次前端路由跳转都同步 read_text 一次；改后只在 (mtime, size) 变化时重读。
+      # SPA 外壳模板缓存（index.html 是构建产物）：只在 (mtime, size) 变化时重读。
     index_cache: dict[str, Any] = {"fingerprint": None, "html": ""}
     #: 补过 `integrity=` 的版本。与模板同源同指纹：模板不变就不必重复算 SRI。
     integrity_cache: dict[str, Any] = {"fingerprint": None, "html": ""}

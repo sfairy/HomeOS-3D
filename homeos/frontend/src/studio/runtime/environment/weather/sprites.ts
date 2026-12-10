@@ -6,7 +6,7 @@
  * 又太贵。折中方案：**贴图只在参数变化时生成一次**，运行时只做 `drawImage`。
  */
 
-export type SpritePainter = (ctx: CanvasRenderingContext2D, width: number, height: number) => void
+type SpritePainter = (ctx: CanvasRenderingContext2D, width: number, height: number) => void
 
 /** 缓存上限：参数抖动（尺寸变化、画质切换）不该把贴图无限堆在内存里。 */
 const SPRITE_CACHE_LIMIT = 64
@@ -17,9 +17,9 @@ const SPRITE_CACHE_LIMIT = 64
  * 8 档而不是 4 档：阵风是连续变化的，档位太粗时倾角会在几个角度之间来回跳，
  * 观感是「雨丝每隔几十毫秒抖一下」。5px 一档后跳变幅度低于 1°，肉眼已经连续。
  */
-export const RAIN_TILT_BUCKETS = [0, 5, 10, 15, 20, 25, 30, 35] as const
+const RAIN_TILT_BUCKETS = [0, 5, 10, 15, 20, 25, 30, 35] as const
 /** 档位宽度：绘制端据此把连续倾角归到最近的档。 */
-export const RAIN_TILT_STEP = 5
+const RAIN_TILT_STEP = 5
 const RAIN_SPRITE_WIDTH = 48
 const RAIN_SPRITE_HEIGHT = 96
 

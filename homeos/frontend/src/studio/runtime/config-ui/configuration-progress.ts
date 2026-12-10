@@ -24,7 +24,7 @@ export interface ConfigurationProgress {
   missing?: number
 }
 
-export interface ConfigurationProgressOptions<TModel, TBinding> {
+interface ConfigurationProgressOptions<TModel, TBinding> {
   models?: readonly TModel[]
   bindings?: readonly TBinding[]
   modelKey?: (model: TModel) => string | number | null | undefined

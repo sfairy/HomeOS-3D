@@ -84,7 +84,7 @@ function applyCourtyardTheme(
   if (isWater) return palette
   const primaryKey = isLawn ? 'leaf' : 'base'
   const themedPalette: Record<string, number> = { ...palette, [primaryKey]: themeColor }
-  // 派生面：亮面提一档、暗面压一档，保留原来的「缝 / 边 / 阴影」层次。
+  // 派生面：亮面提一档、暗面压一档，保留缝 / 边 / 阴影层次。
   if (typeof palette.light === 'number') themedPalette.light = shadeCourtyardColor(themeColor, 1.16)
   if (typeof palette.dark === 'number') themedPalette.dark = shadeCourtyardColor(themeColor, 0.72)
   if (typeof palette.accent === 'number') themedPalette.accent = shadeCourtyardColor(themeColor, 1.08)

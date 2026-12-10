@@ -244,9 +244,6 @@ AGENT_TOGGLE_DOMAINS = frozenset(
     }
 )
 
-#: 前端实体面板「可切换」域（``homeassistant.toggle`` 只对这些域放行）。
-#: 原先住在 ``panel/action_rules.py``：那是面板动作规则的名字，但 ``/ha/services/call``
-#: 与 3D 模块的校验都要用它 —— 一次 toggle 判定不该把 ``api``/``modules`` 拉去 import ``panel``。
 TOGGLE_ENTITY_DOMAINS = frozenset(
     {
         'fan',

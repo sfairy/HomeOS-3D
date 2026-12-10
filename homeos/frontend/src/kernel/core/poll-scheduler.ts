@@ -56,8 +56,7 @@ function runDue() {
   for (const job of jobs.values()) {
     // 页面隐藏时仅暂停感知可见性的任务；后台常驻任务（如会话刷新）继续按周期运行
     if (hidden && job.visibilityAware) continue
-    // 上一次调用还没结束：跳过本轮。没有这一条时，一个慢于 interval 的请求会不断叠加
-    // （后端越慢、请求越多），而调用方通常只用一个「序号守卫」丢弃结果 —— 带宽和连接被白白吃掉。
+    // 上一次调用还没结束：跳过本轮，避免慢于 interval 的请求不断叠加。
     if (job.inFlight) continue
     if (now - job.lastRun < job.intervalMs) continue
     // 失败退避：上一次失败后按阶梯推迟，避免后端故障时每个刻度都打一遍。
@@ -227,7 +226,7 @@ function cleanupExpiredCache() {
       excess--
     }
   }
-  // 只要有条目就可能继续过期：无条件续排（旧实现要求本轮删过东西，删空后链就断了）。
+  // 只要有条目就可能继续过期：无条件续排，避免删空后调度链断开。
   if (sharedCache.size > 0) scheduleCacheCleanup()
 }
 

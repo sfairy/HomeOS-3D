@@ -503,14 +503,6 @@ export function deviceChartBase(): EChartsCoreOption {
   }
 }
 
-/**
- * 增量刷新用的 `setOption` 选项。
- *
- * 过去一律 `setOption(option, true)`（`notMerge`）：每次数据刷新都把坐标轴、图例、
- * 系列全部丢弃重建，并重播 600ms 入场动画（实体风暴下 8–20ms/次）。
- * 这里改成合并 + 只替换 `series`：视觉结果与「整份替换」一致（系列总是整组给出），
- * 但保留坐标轴/图例实例，走 200ms 的更新过渡而不是入场动画。
- */
 export const MERGE_CHART_OPTION = {
   notMerge: false,
   replaceMerge: ['series'],

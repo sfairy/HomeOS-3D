@@ -68,13 +68,6 @@ export async function* readMjpegFrames(
   const reader = body.getReader(),
     boundaryBytes = new TextEncoder().encode('--' + boundary),
     frameBoundaryBytes = concatBytes(CRLF, boundaryBytes)
-  /**
-   * 线性缓冲（可增长 + 读写游标）。
-   *
-   * 旧实现对**每个网络分片**都 `concatBytes`：1.5MB 的 4K JPEG 按 16KB 到达要拷贝
-   * ~94 次、累计 ~70MB memcpy（25fps 下 >1.7GB/s），还要新建同等数量的临时数组。
-   * 这里只追加到预分配缓冲、按游标消费；容量不足时按 2 倍增长（扩容次数是对数级）。
-   */
   let storage = new Uint8Array(64 * 1024),
     readOffset = 0,
     writeOffset = 0

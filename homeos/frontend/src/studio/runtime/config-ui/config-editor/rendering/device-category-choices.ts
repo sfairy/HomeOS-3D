@@ -6,7 +6,7 @@
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../../../device/device'
 import { MEDIA_DEVICE_KINDS, mediaDeviceProfile } from '@/studio/bridge/presets'
 
-export interface DeviceCategoryProfile {
+interface DeviceCategoryProfile {
   label: string
   icon: string
 }

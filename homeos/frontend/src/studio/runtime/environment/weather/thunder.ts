@@ -140,7 +140,7 @@ function drawCloudGlow(frame: WeatherFrame, set: BoltSet, intensity: number) {
 
 const WEATHER_RGB_GLOW = '255,246,221'
 
-export type ThunderRendererOptions = {
+type ThunderRendererOptions = {
   /** 每次放电开始时回调（0~1 强度）。宿主据此让 3D 舞台同步闪一次。 */
   onStrike?: (intensity: number) => void
 }

@@ -14,7 +14,7 @@
 import { standardLightEffectsDraft } from '@/studio/bridge/presets'
 
 /** 舞台回报的灯具能力（决定显示范围编辑，还是色温兜底下拉）。 */
-export interface StandardLightEffectsCapability {
+interface StandardLightEffectsCapability {
   capabilitiesKnown?: boolean
   brightnessSupported?: boolean
   temperatureSupported?: boolean
@@ -22,7 +22,7 @@ export interface StandardLightEffectsCapability {
 }
 
 /** 可供编辑的灯光条目（只声明本编辑器读写的字段）。 */
-export interface StandardLightEffectsItem {
+interface StandardLightEffectsItem {
   entityId?: string
   temperatureFallback?: string
   standardLightEffects?: StandardLightEffectsDraft
@@ -41,14 +41,14 @@ interface LightEffectDefaults {
   kelvin: number
 }
 
-export interface StandardLightEffectsDraft {
+interface StandardLightEffectsDraft {
   enabled: boolean
   effectRange: LightEffectRange
   effectDefaults: LightEffectDefaults
   temperatureFallback: 'default' | 'floorplan'
 }
 
-export interface StandardLightEffectsEditorOptions {
+interface StandardLightEffectsEditorOptions {
   document: Document
   host: HTMLElement
   item: StandardLightEffectsItem
@@ -59,7 +59,7 @@ export interface StandardLightEffectsEditorOptions {
   onRestore: () => Promise<unknown>
 }
 
-export interface StandardLightEffectsEditorHandle {
+interface StandardLightEffectsEditorHandle {
   /** 能力签名变化时才重绘，避免打断正在输入的数字。 */
   refresh(state: StandardLightEffectsCapability): void
 }

@@ -9,7 +9,7 @@ type ControlRequestEntry = {
   [extra: string]: unknown
 }
 
-export type PendingControlRequest = ControlRequestEntry & { timeout: ReturnType<typeof setTimeout> }
+type PendingControlRequest = ControlRequestEntry & { timeout: ReturnType<typeof setTimeout> }
 
 export function trackControlRequest(
   requests: Map<string, PendingControlRequest>,

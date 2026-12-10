@@ -282,8 +282,6 @@ def _validate_database_file(path: Path, *, require_all_tables: bool = True) -> N
         raise BackupError(f"数据库缺少业务表：{', '.join(missing)}")
 
 
-#: 历史备份包至少应该带的表：没有这些就不是一份能恢复的 HomeOS 库。
-#: 只放"从就存在"的骨架表，不放后来新增的域表（见 ``_validate_database_file``）。
 _CORE_TABLES = frozenset({"users", "sessions", "project_configs", "notifications"})
 
 

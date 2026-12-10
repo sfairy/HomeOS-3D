@@ -41,7 +41,7 @@ import { deviceEntityCatalog } from '../../device-entity-config'
 const EXTRA_PAGE_SIZE = 40
 
 /** 一条关联设备记录。 */
-export type ExtraSourceDevice = {
+type ExtraSourceDevice = {
   deviceId: string
   deviceName?: string
   /** 主设备（条目绑定的那台）：没有「移除设备」。 */
@@ -49,7 +49,7 @@ export type ExtraSourceDevice = {
 }
 
 /** 一条附加功能记录。 */
-export type ExtraControlRecord = {
+type ExtraControlRecord = {
   entityId?: string
   type?: string
   label?: string
@@ -71,7 +71,7 @@ type EntityEntry = {
 }
 
 /** 本段真正用到的宿主能力（窄接口）。 */
-export type ExtraSourcesEditorHost = {
+type ExtraSourcesEditorHost = {
   createElement: <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     className?: string,
@@ -95,7 +95,7 @@ export type ExtraSourcesEditorHost = {
 }
 
 /** 舞台条目：只声明本段读写的字段。 */
-export type ExtraSourcesItem = {
+type ExtraSourcesItem = {
   id?: string
   entityId?: string
   mainEntityId?: string
@@ -104,7 +104,7 @@ export type ExtraSourcesItem = {
   extraControls?: ExtraControlRecord[]
 }
 
-export type ExtraSourcesSectionOptions = {
+type ExtraSourcesSectionOptions = {
   editorHost: ExtraSourcesEditorHost
   createConfigSection: (sectionTitle: string) => HTMLElement
   item: ExtraSourcesItem
@@ -176,7 +176,7 @@ function sourceDeviceOf(control: ExtraControlRecord, primaryDeviceId: string): s
 }
 
 /** 设备清单：主设备 → 关联设备 → （有孤儿条目时）「原设备暂不可用」。 */
-export function buildExtraSourceList(options: ExtraSourcesSectionOptions): ExtraSourceDevice[] {
+function buildExtraSourceList(options: ExtraSourcesSectionOptions): ExtraSourceDevice[] {
   const { item, primaryDeviceId } = options,
     linkedDevices = Array.isArray(item.extraDevices) ? item.extraDevices : [],
     list: ExtraSourceDevice[] = []
@@ -193,7 +193,7 @@ export function buildExtraSourceList(options: ExtraSourcesSectionOptions): Extra
 }
 
 /** 某台设备可勾选的实体（已排除主实体与条目自身）。 */
-export function entitiesForDevice(options: ExtraSourcesSectionOptions, deviceId: string): EntityEntry[] {
+function entitiesForDevice(options: ExtraSourcesSectionOptions, deviceId: string): EntityEntry[] {
   const { item, editorHost, primaryDeviceId } = options,
     catalog = primaryDeviceId
       ? options.usesDeviceCatalog

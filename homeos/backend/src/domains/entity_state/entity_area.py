@@ -30,15 +30,6 @@ def build_area_name_map(areas: list[dict[str, Any]]) -> dict[str, str]:
 
 
 def build_device_area_map(devices: list[dict[str, Any]]) -> dict[str, str]:
-    """设备 ID → 区域 ID（来自 ``config/device_registry/list``）。
-
-    两个 key 都要认：HA 设备注册表的字段名是 **``id``**，只有本仓库入库后的归一形态
-    （``service_sync`` 写 ``ha_devices.device_id``）才叫 ``device_id``。此前这里只读
-    ``device_id``，而调用方喂进来的是注册表原始条目 —— 映射永远为空，于是
-    ``build_entity_area_index`` 让每台设备覆盖的实体都拿到 ``area_id = ""``：
-    实体级 ``area_id`` 在 HA 里本来几乎全为 null（区域挂在设备上），两条路一起断，
-    ``areaId`` / ``peerSnapshot`` 就整列写空且不报任何错（线上 316 万行全空）。
-    """
     out: dict[str, str] = {}
     for device in devices or []:
         entry = device or {}

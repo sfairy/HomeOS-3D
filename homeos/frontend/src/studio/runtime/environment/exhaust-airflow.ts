@@ -51,7 +51,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   }
 `
 
-export interface ExtractorAirflow {
+interface ExtractorAirflow {
   mesh: any
   /** 目标开关：只有「已开启且实体可用」时才渐显。 */
   configure(isOn: boolean, available: boolean): void

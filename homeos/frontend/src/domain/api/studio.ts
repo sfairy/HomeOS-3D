@@ -104,7 +104,7 @@ export type DecorationLibraryState = {
  * 写成绝对路径会让 axios 拼成 `/api/v1/api/v1/...` → 404，症状是面板上出现
  * 「请求的资源不存在」而接口本身是好的。
  */
-export const DECORATION_MODELS_PATH = '/studio3d/models'
+const DECORATION_MODELS_PATH = '/studio3d/models'
 
 /**
  * 装饰模型库（「自定义」）的接口客户端。

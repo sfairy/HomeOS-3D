@@ -920,7 +920,7 @@ function slotSubscribesEntity(slot: { ids: string[] }, entityId: string) {
   return cached.set.has(entityId)
 }
 
-export interface LightStreamOptions {
+interface LightStreamOptions {
   onStates?: (states: Record<string, any>) => void
   onPatch?: ((patch: Record<string, any>) => void) | null
   /** 订阅态被重置（鉴权失败 / 连接失败 / 重同步）时回调：舞台据此让历史失效。 */
@@ -1009,14 +1009,6 @@ export function createLightStream({
     emitPatchOf([patchedEntityId])
   }
 
-  /**
-   * 下发一批「只包含变化实体」的增量。
-   *
-   * 批量帧过去走 `emitStates()`（整表 + `structuredClone` 全部 N 个订阅实体），
-   * 而且不带 `patch` 标志 —— 下游 `stage-handlers` 因此拿不到变更集合，`plan` 退化成
-   * `null`，`syncMarkers(null)` 会把**每一个** marker 的完整写块重跑一遍。
-   * 批量帧本该最省，结果成了最贵的一条路径。这里改成只克隆 / 只下发变化的实体。
-   */
   function emitPatchOf(patchedEntityIds: Iterable<string>) {
     if (typeof onPatch == 'function') {
       const entityPatch: Record<string, any> = {}

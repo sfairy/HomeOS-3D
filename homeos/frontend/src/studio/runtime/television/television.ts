@@ -591,7 +591,7 @@ function mediaProfileOf(mediaConfig: { deviceKind?: string } | null | undefined)
 }
 
 /** ``screenImage.assetId`` 形如 ``user:<32hex>``。 */
-export function televisionScreenImage(televisionConfig: any = {}) {
+function televisionScreenImage(televisionConfig: any = {}) {
   const assetId = televisionConfig?.screenImage?.assetId
   if (typeof assetId == 'string' && /^user:[0-9a-f]{32}$/i.test(assetId.trim())) return assetId.trim().toLowerCase()
   return ''
@@ -775,7 +775,7 @@ function mediaServiceFor(mediaAction: string, isPlaying: boolean) {
   return isPlaying ? 'media_pause' : 'media_play'
 }
 
-export function televisionMediaControl(mediaConfig: any, mediaStateStore: any, mediaAction: any) {
+function televisionMediaControl(mediaConfig: any, mediaStateStore: any, mediaAction: any) {
   const mediaStateEntry = readEntityState(mediaStateStore, mediaConfig.entityId),
     mediaEntityState = mediaStateEntry?.newState || mediaStateEntry || {},
     televisionSnapshot = televisionState(mediaConfig, mediaStateStore),

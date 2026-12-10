@@ -1,4 +1,4 @@
-export type RuntimeFloorEntry = { id: string }
+type RuntimeFloorEntry = { id: string }
 
 export function resolveRuntimeFloor(
   floors: readonly RuntimeFloorEntry[] | null | undefined,

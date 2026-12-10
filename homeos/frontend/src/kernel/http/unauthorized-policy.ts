@@ -82,12 +82,6 @@ export function decideUnauthorizedAction(input: UnauthorizedDecisionInput): Unau
 /** 这些 URL 的 401 只表示「凭据/授权本身有问题」，不能按会话过期处理。 */
 const AUTH_ENTRY_PATTERNS = ['/auth/login', '/auth/setup', '/auth/mfa/', '/auth/refresh', '/license/'] as const
 
-/**
- * 该 URL 的 401 是否应跳过整条会话过期流程（刷新 / 登出 / 跳登录）。
- *
- * 登录接口返回 401 是「密码错」，不是「会话过期」；刷新接口自己就是刷新动作。
- * 旧实现靠 ``url.includes(...)`` 内联在拦截器里，这里抽出来并加断言覆盖。
- */
 export function isAuthEntryUrl(url: string | undefined | null): boolean {
   const text = String(url || '')
   return AUTH_ENTRY_PATTERNS.some((pattern) => text.includes(pattern))

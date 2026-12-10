@@ -1,38 +1,4 @@
 #!/usr/bin/env node
-/**
- * 上游发布包差异分析：`源代码/<旧版本>` 与 `源代码/<新版本>` 之间到底改了什么。
- *
- * 为什么需要它：上游两个发布包都不是源码。
- * - 后端是 PyArmor 加密产物，每份 `.py` 旁边多出三个文件：
- * `.1shot.seq`（加密字节流）、`.1shot.das`（pycdas 反汇编）、`.1shot.cdc.py`（pycdc 反编译）；
- * - 前端是「字符串数组 + 下标取值」混淆后的 ESM，没有 sourcemap。
- *
- * 直接 `diff -r` 的结果是 700+ 个文件「有差异」，其中绝大多数是加密随机数、
- * 分块文件名轮换（`startup-XXXXXX.js`）与混淆器重新洗牌造成的噪声。
- * 这个脚本把这些噪声去掉，只留下**真实语义差异**。
- *
- * 三种归一化：
- * 1. 后端反汇编 `.1shot.das`：删 `__pyarmor_*` 标记行、`<COAddr>` 常量、
- * 行号 / 指令偏移 / 跳转目标（`(to N)`）、十六进制常量，再去掉全局的行号前缀。
- * 标准化之后同一份源码的两个密文产物会得到**逐行相同**的文本。
- * 2. 前端 ESM：在 `vm` 里执行文件头部的混淆序幕，把「解码函数 + 字符串数组」
- * 变成真实的 `acc(0xHH) -> "字符串"` 映射，替换掉全部调用点；随后统一
- * 标识符（`_0x…` → `_v`）、十六进制字面量、引号、`?v=<构建戳>`。
- * 3. 资产：按内容哈希比对，`.png →.webp` 这类同图换格式的迁移要能识别出来。
- *
- * 用法（仓库根）：
- * node ops/release/upstream-diff.mjs # 全量报告 + 落盘清单
- * node ops/release/upstream-diff.mjs --from --to
- * node ops/release/upstream-diff.mjs --json # 机器可读（stdout 只有 JSON）
- * node ops/release/upstream-diff.mjs --check # 只校验工具自身（同一版本必 0 差异）
- *
- * 产物（默认写到 `build/upstream-diff/`，已被 `.gitignore` 覆盖）：
- * - `inventory.json` 文件库存：新增 / 删除 / 语义变更 / 噪声
- * - `backend.json` 后端函数级差异（按差异行数排序）
- * - `frontend.json` 前端语义差异（按差异行数排序）
- * - `assets.json` 资产哈希与迁移映射
- * - `normalized/` 归一化后的源码，便于人工 `diff -u`
- */
 
 import fs from 'node:fs'
 import path from 'node:path'

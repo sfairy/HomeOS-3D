@@ -610,9 +610,6 @@ function updatePublicStaticManifest(): void {
   }
   for (const stable of [
     '/static/logging/client-log.js',
-    // 只登记「真的按 URL 取」的静态脚本。`display/display-boot.js` 与
-    // `display-startup.js` 曾在这里：它们其实是 `@app/display/index` 的普通 ESM 模块，
-    // 没有任何页面请求那两个 URL，登记进来会在干净构建时因缺产物而整体失败。
     '/static/auth/scene/scene-depth.js',
     ...CLASSIC_IIFE_OUTPUTS,
     // 认证页样式表由 App.vue 在运行时插入 <head>，不在 SPA 入口里，需显式登记。

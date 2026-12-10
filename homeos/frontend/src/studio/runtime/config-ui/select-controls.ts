@@ -55,14 +55,14 @@ interface SelectControl {
   isOpen: boolean
 }
 
-export interface SelectControlsHandle {
+interface SelectControlsHandle {
   /** 面板重绘结束后对齐一次（装饰器自己也会用 MutationObserver 兜底）。 */
   refresh: () => void
   /** 收起展开中的菜单并停止观察（弹窗关闭时调用）。 */
   dispose: () => void
 }
 
-export interface SelectControlsOptions {
+interface SelectControlsOptions {
   /**
    * 只接管满足条件的选择器元素。
    *
@@ -77,7 +77,7 @@ export interface SelectControlsOptions {
  *
  * @param root 弹窗元素（面板与各弹窗的共同祖先），或 `document.body` + `accepts` 过滤。
  */
-export function attachSelectControls(root: HTMLElement, options: SelectControlsOptions = {}): SelectControlsHandle {
+function attachSelectControls(root: HTMLElement, options: SelectControlsOptions = {}): SelectControlsHandle {
   const controls = new WeakMap<HTMLSelectElement, SelectControl>()
   const ownerDocument = root.ownerDocument
   const ownerWindow = ownerDocument.defaultView

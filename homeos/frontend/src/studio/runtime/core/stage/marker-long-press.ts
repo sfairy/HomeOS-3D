@@ -29,7 +29,7 @@ export interface MarkerLongPressHost {
  *
  * 返回 `null` 表示「这一盏不接受长按」，调用方据此不做任何事（也不吞点击）。
  */
-export function resolveLongPressLight(host: MarkerLongPressHost, markerId: string) {
+function resolveLongPressLight(host: MarkerLongPressHost, markerId: string) {
   if (!isLongPressModeReady(host)) return null
   const lightEntry = findInteractiveLightEntry(host, markerId)
   return lightEntry?.longPressOpensPanel === true ? lightEntry : null

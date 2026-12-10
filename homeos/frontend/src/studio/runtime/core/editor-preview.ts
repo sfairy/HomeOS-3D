@@ -19,7 +19,7 @@ const BORROW_PROBE_TIMEOUT_MS = 5000
 /** 借用会话需要转发给调用方的回调；在池里包一层记录运行时状态。 */
 const FORWARDED_CALLBACKS = ['onReady', 'onStates', 'onLoadError', 'onEdit', 'onFocusChange'] as const
 
-export interface EditorPreviewHandle {
+interface EditorPreviewHandle {
   dialog: HTMLDialogElement
   header: HTMLElement
   body: HTMLElement
@@ -41,7 +41,7 @@ export interface EditorPreviewHandle {
   dispose(): void
 }
 
-export interface EditorPreviewAcquireOptions {
+interface EditorPreviewAcquireOptions {
   component: Record<string, any>
   /** 面板文档（含 `projectId`）；缺省视为不可借用。 */
   panelDocument?: Record<string, any> | null
@@ -54,7 +54,7 @@ export interface EditorPreviewAcquireOptions {
   editorView?: Record<string, any> | null
 }
 
-export interface EditorPreviewPool {
+interface EditorPreviewPool {
   acquire(options: EditorPreviewAcquireOptions): Promise<EditorPreviewHandle>
   dispose(): void
 }
@@ -185,7 +185,7 @@ function createBorrowedPreview(
  * `hostWindow` 只为单测注入（`setTimeout` / `fetch` / `addEventListener`）；
  * `idleDestroyMs` 是关窗后保留运行时的时长。
  */
-export function createEditorPreviewPool(
+function createEditorPreviewPool(
   hostWindow: any = globalThis,
   idleDestroyMs = DEFAULT_IDLE_DESTROY_MS,
 ): EditorPreviewPool {

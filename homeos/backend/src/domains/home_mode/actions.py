@@ -53,8 +53,7 @@ logger = logging.getLogger("homeos.home_mode")
 #: WS 状态回推通常 <100ms，留一点余量后仍读不到就按「未确认」处理，而不是伪造成功。
 HA_VERIFY_RETRY_DELAY_SECONDS = 0.25
 
-#: 激活失败阈值：失败动作占比达到这个比例就整体回滚（此前是「全部失败才回滚」，
-#: 于是 1/9 成功也会显示为「已激活」，房子停在没人预期的状态）。
+  # 激活失败阈值：失败动作占比达到该比例就整体回滚（不能只在「全部失败」时回滚）。
 MODE_ACTIVATION_FAILURE_RATIO = 0.5
 
 

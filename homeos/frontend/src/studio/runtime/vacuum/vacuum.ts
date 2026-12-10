@@ -749,7 +749,7 @@ export function vacuumBindingsForMap(bindings: any, statesByEntityId: any) {
  * canvas 用**贴片**的比例（`aspect`，即 `map.width / map.depth`），轨迹按 `contain`
  * 等比缩放居中。直接用轨迹自身比例会在地图不是同比例时把轨迹拉伸。
  */
-export function renderTraceCanvas(
+function renderTraceCanvas(
   frame: VacuumTraceFrame,
   {
     size = 512,
@@ -801,7 +801,7 @@ export function renderTraceCanvas(
   return canvas
 }
 
-export function mapCorners(mapConfig: any) {
+function mapCorners(mapConfig: any) {
   const rotationRad = ((mapConfig.rotation || 0) * Math.PI) / 180,
     cosRotation = Math.cos(rotationRad),
     sinRotation = Math.sin(rotationRad)
@@ -815,7 +815,7 @@ export function mapCorners(mapConfig: any) {
     y: mapConfig.y + unitX * mapConfig.width * sinRotation + unitY * mapConfig.depth * cosRotation,
   }))
 }
-export function mapSource(entityId: any, cacheBustTimestamp = Date.now()) {
+function mapSource(entityId: any, cacheBustTimestamp = Date.now()) {
   return resolveVacuumMapSource(entityId, cacheBustTimestamp)
 }
 export function createVacuumMaps(sceneHost: any, requestRender: any) {

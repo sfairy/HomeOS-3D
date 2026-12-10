@@ -126,8 +126,6 @@ const clone = <T>(value: T): T => structuredClone(value)
 
 const id = () => 'sash-' + randomUUID()
 
-const isRecord = (value: unknown): value is Record<string, any> => !!value && typeof value === 'object'
-
 /** 上下悬窗：铰链在横边，只能开 ≤90°。 */
 export function isHung(kind: WindowKind): boolean {
   return kind === 'top-hung' || kind === 'bottom-hung'
@@ -319,15 +317,6 @@ export function moveSplit(window: WindowRecord, nodeId: string, size: number): v
   const trailing = extent - minimum(split.children[1], split.axis)
   if (trailing < leading) throw Error('当前尺寸无法容纳这些分格。')
   split.ratio = Math.max(leading, Math.min(trailing, size)) / extent
-}
-
-/** 整块合并：把一个分隔节点直接换回单片窗扇。 */
-export function merge(window: WindowRecord, nodeId: string): string | undefined {
-  const entry = find(window, nodeId)
-  if (!entry?.node.children) return
-  const replacement = leaf()
-  replaceNode(window, entry, replacement)
-  return replacement.id
 }
 
 /**
@@ -708,4 +697,4 @@ export class WindowHistory {
   }
 }
 
-export { clone as cloneWindow, isRecord as isWindowRecord }
+export { clone as cloneWindow }

@@ -65,7 +65,7 @@ _DELETE_TIME_BUDGET = 120.0
 #: - ``off``：只删数据，不做任何附加维护。
 RETENTION_VACUUM_MODE_ENV = "HOMEOS_RETENTION_VACUUM_MODE"
 RETENTION_VACUUM_MIN_ROWS_ENV = "HOMEOS_RETENTION_VACUUM_MIN_ROWS"
-#: 本轮删除达到多少行才触发附加维护（与旧实现对齐的 1000 行）。
+#: 本轮删除达到多少行才触发附加维护（默认 1000 行）。
 DEFAULT_VACUUM_MIN_ROWS = 1000
 _VACUUM_MODES = frozenset({"light", "incremental", "full", "off"})
 
@@ -534,8 +534,7 @@ class DatabaseRetentionService:
             with self._session_factory() as session:
                 result = session.execute(delete(EnergyUsageHourly).where(EnergyUsageHourly.hour < cutoff_hour))
                 removed = int(result.rowcount or 0)
-                # 日用水同属「原始过程数据」：此前只进备份、没有保留策略，
-                # 表只增不减。与小时能耗同一轮、同一保留期，不新增配置键。
+                  # 日用水同属「原始过程数据」：与小时能耗同一轮、同一保留期，不新增配置键。
                 water_deleted = int(
                     session.execute(delete(WaterUsageDaily).where(WaterUsageDaily.day < cutoff_day)).rowcount or 0
                 )

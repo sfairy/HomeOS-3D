@@ -271,7 +271,6 @@
   font-size: 16px;
   color: var(--hos-ink);
   container-type: inline-size;
-  container-name: hos-page;
 }
 
 .hos-page > .hos-scene {

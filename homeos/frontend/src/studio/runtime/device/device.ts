@@ -27,7 +27,7 @@ function paintOffScreen(canvas: HTMLCanvasElement, context: CanvasRenderingConte
   ;(context.fillStyle = '#050609'), context.fillRect(0, 0, canvas.width, canvas.height)
 }
 
-export type ComputerScreensController = {
+type ComputerScreensController = {
   sync: (payload: { root: any; revision: any; bindings?: any[]; states?: any }) => void
   setAvailable: (isAvailable: boolean) => void
   dispose: () => void
@@ -263,7 +263,7 @@ export function createComputerScreens({
  * 开关机；其它域只读取状态，不提供控制入口。
  */
 
-export type ComputerState = {
+type ComputerState = {
   entityId: string
   domain: string
   on: boolean
@@ -291,7 +291,7 @@ const OFF_STATES = new Set(['off', 'standby', 'false', '0'])
  * 兼容两种历史形状：早期落库是裸字符串 `"user:<32hex>"`，编辑器写的是 `{ assetId }`。
  * 只读 `.assetId` 会让从旧备份恢复的电脑开机图不显示。
  */
-export function computerScreenImage(device: any) {
+function computerScreenImage(device: any) {
   const raw = device?.screenImage
   const assetId = typeof raw === 'string' ? raw : raw?.assetId
   return typeof assetId == 'string' && /^user:[0-9a-f]{32}$/.test(assetId)
@@ -299,11 +299,7 @@ export function computerScreenImage(device: any) {
     : ''
 }
 
-export function computerPower(
-  device: any,
-  states: any = {},
-  requestedOn?: boolean,
-): Omit<ComputerState, 'name' | 'status'> {
+function computerPower(device: any, states: any = {}, requestedOn?: boolean): Omit<ComputerState, 'name' | 'status'> {
   const entityId = device?.powerEntityId || '',
     domain = entityId.split('.')[0],
     rawState = readEntityState(states, entityId),
@@ -573,7 +569,7 @@ export function createDevicePanel({ onControl: onControl, onLayout: onLayout = (
  * 展示名、图标、默认高度与模型别名只在这里维护，避免两端各写一份白名单。
  */
 
-export type DeviceProfile = {
+type DeviceProfile = {
   collection: string
   modelType: string
   modelTypes?: readonly string[]
@@ -588,7 +584,7 @@ export type DeviceProfile = {
 }
 
 /** 绿植集合收纳的 11 种室内植物模型（`INDOOR_PLANT_MODEL_TYPES`）。 */
-export const INDOOR_PLANT_MODEL_TYPES = Object.freeze([
+const INDOOR_PLANT_MODEL_TYPES = Object.freeze([
   'decor-small-plant',
   'plant',
   'plant-monstera',
@@ -603,7 +599,7 @@ export const INDOOR_PLANT_MODEL_TYPES = Object.freeze([
 ])
 
 /** 床集合收纳的两种模型（`INDOOR_BED_MODEL_TYPES`）。 */
-export const INDOOR_BED_MODEL_TYPES = Object.freeze(['bed', 'round-double-bed'])
+const INDOOR_BED_MODEL_TYPES = Object.freeze(['bed', 'round-double-bed'])
 
 /**
  * 沙发集合收纳的三种模型（`INDOOR_SOFA_MODEL_TYPES`）。
@@ -611,7 +607,7 @@ export const INDOOR_BED_MODEL_TYPES = Object.freeze(['bed', 'round-double-bed'])
  * `sofa-l` 的贵妃位朝向由 `sofaChaiseSide`（`left` / `right`）决定，
  * 该字段与朝向逻辑在已存在，只是把沙发并入设备档案表。
  */
-export const INDOOR_SOFA_MODEL_TYPES = Object.freeze(['sofa', 'sofa-single', 'sofa-l'])
+const INDOOR_SOFA_MODEL_TYPES = Object.freeze(['sofa', 'sofa-single', 'sofa-l'])
 
 /** 场景模型（车、绿植、床、电脑）：高度取自模型自身，不参与状态灯扫描。 */
 const SCENE_DEVICE_PROFILES: Record<string, DeviceProfile> = {
@@ -955,7 +951,7 @@ export const DEVICE_PROFILE_TABLE: Readonly<Record<string, DeviceProfile>> = Obj
 /** 设备类型列表。 */
 export const DEVICE_KINDS = Object.freeze(Object.keys(DEVICE_PROFILE_TABLE))
 
-export function deviceProfile(deviceKind: any): DeviceProfile | null {
+function deviceProfile(deviceKind: any): DeviceProfile | null {
   return Object.hasOwn(DEVICE_PROFILE_TABLE, deviceKind) ? (DEVICE_PROFILE_TABLE as any)[deviceKind] : null
 }
 
@@ -1172,7 +1168,7 @@ const compareIndicatorNumber = (value: number, condition: any) => {
  * 避免「改完阈值仍沿用旧记忆」。设备数组刷新时用 {@link DeviceStatusReader.retain} 剪枝，
  * 实体被删除时用 {@link DeviceStatusReader.forgetEntities} 只清相关记忆。
  */
-export type DeviceStatusReader = {
+type DeviceStatusReader = {
   (device: any, entityStates?: Record<string, any> | Map<string, any>): any
   retain(devices: any[]): void
   clear(): void
@@ -1473,7 +1469,7 @@ export function fanCapabilities(attributes: any) {
  */
 
 /** 设备项的主设备 id：`deviceId` 优先，其次从实体目录里按主实体反查。 */
-export function primaryDeviceId(item: any, entityEntries: any = []): string {
+function primaryDeviceId(item: any, entityEntries: any = []): string {
   const matchedEntry = entityEntries?.get
     ? entityEntries.get(item.entityId)
     : entityEntries?.find((entityEntry: any) => entityEntry.entityId === item.entityId)
@@ -1499,7 +1495,7 @@ export function extraSourceId(control: any, item: any, entityEntries: any = []):
 }
 
 /** 该控件是否来自主设备（主设备的控件不写 `sourceDeviceId`）。 */
-export function isPrimaryExtra(control: any): boolean {
+function isPrimaryExtra(control: any): boolean {
   return !control.sourceDeviceId
 }
 
@@ -1555,7 +1551,7 @@ export function selectableExtraEntity(entityEntry: any): boolean {
 
 const CLOSED_OPENINGS = { left: false, right: false, top: false, bottom: false }
 
-export type FridgeOpenings = typeof CLOSED_OPENINGS
+type FridgeOpenings = typeof CLOSED_OPENINGS
 
 type OpeningSlot = 'left' | 'right' | 'top' | 'bottom'
 
@@ -1636,7 +1632,7 @@ function assignSlots(entries: OpeningEntry[], primary: OpeningSlot, secondary: O
   return slots
 }
 
-export function resolveFridgeOpenings(item: any, states: any): FridgeOpenings {
+function resolveFridgeOpenings(item: any, states: any): FridgeOpenings {
   const controls = Array.isArray(item?.extraControls) ? item.extraControls : []
   const openings = controls
     .map((control: any): OpeningEntry | null => {
@@ -1688,7 +1684,7 @@ const ALLOWED_IMAGE_TYPES = /^image\/(png|jpeg|webp|gif)$/
 /** 指令发出后等主机回报的上限。 */
 const COMMAND_ACK_TIMEOUT_MS = 14_000
 
-export function createGameConsoleMain({
+function createGameConsoleMain({
   element: hostElement,
   feedbackSlot: inheritedFeedbackSlot,
   onControl: onControl,
@@ -1988,7 +1984,7 @@ export function createGameConsoleMain({
  */
 
 /** 支持主机控制面板的设备类型。 */
-export const GAME_CONSOLE_KINDS = Object.freeze(['switch-console', 'playstation'])
+const GAME_CONSOLE_KINDS = Object.freeze(['switch-console', 'playstation'])
 
 export function isGameConsoleKind(deviceKind: any): boolean {
   return GAME_CONSOLE_KINDS.includes(deviceKind)
@@ -2056,7 +2052,7 @@ const MODE_COLORS: Record<string, string> = {
  * @param gameConfig 舞台上的设备项（`deviceKind` / `mainEntityId`）
  * @param stateSource HA 实体状态（Map 或普通对象）
  */
-export function gameConsoleState(gameConfig: any, stateSource: any = {}) {
+function gameConsoleState(gameConfig: any, stateSource: any = {}) {
   const deviceKind = gameConfig.deviceKind,
     mainState = readMainState(gameConfig, stateSource),
     stateAttributes = mainState.attributes || {},
@@ -2170,12 +2166,7 @@ export function gameConsoleIndicator(gameConfig: any, stateSource: any) {
  * `enabled` 同时校验：类型是 PlayStation（只有它有 `supported_features`）、实体可用、
  * 对应位图位已打开、本次调用没有多余参数、以及「开关」方向与当前状态相反。
  */
-export function gameConsoleCommand(
-  gameConfig: any,
-  stateSource: any,
-  service: any,
-  serviceData: Record<string, any> = {},
-) {
+function gameConsoleCommand(gameConfig: any, stateSource: any, service: any, serviceData: Record<string, any> = {}) {
   const consoleState = gameConsoleState(gameConfig, stateSource),
     featureBit = ({ turn_on: 0x80, turn_off: 0x100, select_source: 0x800 } as Record<string, number>)[service],
     hasValidData =

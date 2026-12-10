@@ -22,19 +22,19 @@
 import { CAR_OPENING_PARTS, carOpeningMappingError, carOpeningReading } from './vehicle'
 
 /** 舱盖（前备箱 / 后备箱）的单段时长。 */
-export const CAR_OPENING_LID_MS = 730
+const CAR_OPENING_LID_MS = 730
 
 /** 车门的单段时长。 */
-export const CAR_OPENING_DOOR_MS = 530
+const CAR_OPENING_DOOR_MS = 530
 
 /** 开合角度插值曲线：与驶离动画一致的两端平滑。 */
-export function carOpeningEase(t: number): number {
+function carOpeningEase(t: number): number {
   const clamped = Math.min(1, Math.max(0, t))
   return clamped * clamped * (3 - 2 * clamped)
 }
 
 /** 该部件的单段时长。 */
-export function carOpeningDuration(part: string): number {
+function carOpeningDuration(part: string): number {
   return part === 'hood' || part === 'tail' ? CAR_OPENING_LID_MS : CAR_OPENING_DOOR_MS
 }
 
@@ -62,14 +62,14 @@ type CarOpeningEntry = {
 }
 
 /** 一条车辆的绑定（含六块开合件配置）。 */
-export type CarOpeningBinding = {
+type CarOpeningBinding = {
   id?: string
   floorId?: string
   modelId?: string
   openings?: Partial<Record<string, { openingEntityId?: string; states?: { open?: string[]; closed?: string[] } }>>
 }
 
-export type CarOpeningOptions = {
+type CarOpeningOptions = {
   setRenderObjects?: (renderObjects: unknown[]) => void
   requestFrame?: () => void
   /** three 命名空间（只为 `Box3` 记录改前包围盒；缺省时不记录）。 */

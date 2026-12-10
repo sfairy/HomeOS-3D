@@ -23,13 +23,6 @@ interface CameraModelLike {
   verticalRotation?: number
 }
 
-/**
- * 标签 / 状态点应该挂在多高（米，与 `elevation` 同一世界刻度）。
- *
- * 室内半球：几何中心 = 安装高度 + 高度/2（原来就是这个口径）。
- * 户外机型：绕自身俯仰轴转之后，几何中心会往下跑一段 —— 用
- * `h/2·cos(θ) + depth·k·sin(θ)` 近似（`k = 0.024/0.1717` 取自上游对同一份 GLB 的标定）。
- */
 export function cameraLabelHeight(item: CameraModelLike | null | undefined): number {
   const elevation = Number(item?.elevation) || 0
   const height = Number(item?.height) || 0.3

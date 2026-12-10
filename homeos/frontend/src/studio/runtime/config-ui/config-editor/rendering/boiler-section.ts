@@ -27,7 +27,7 @@ import { catalogEntityLabel } from './catalog-entity-label'
  * 无关成员而类型不兼容。窄接口也让「本段依赖什么」一眼可见。
  */
 /** 一条壁挂炉绑定记录（与后端 `heatingBoilers[]` 的字段一一对应）。 */
-export type BoilerBinding = {
+type BoilerBinding = {
   deviceId: string
   deviceName: string
   floorId: string
@@ -67,7 +67,7 @@ type BoilerEditorHost = {
   createButton: (label: string, onClick: () => unknown) => HTMLButtonElement & { className?: string }
 }
 
-export type BoilerSectionDeps = {
+type BoilerSectionDeps = {
   editorHost: BoilerEditorHost
   createConfigSection: (sectionTitle: string) => HTMLElement
   createConfigRow: (parentSectionElement: HTMLElement) => HTMLElement
@@ -91,7 +91,7 @@ const PANEL_STYLES: ReadonlyArray<[string, string]> = [
  * 只在渲染时读、不在渲染时建：`buildRuntimeProperties` 会把 `structuredClone2` 整份展开，
  * 所以「打开配置面板」不该让文档变成脏的（否则用户什么都没改也会看到「有未保存修改」）。
  */
-export function boilerBindingFor(
+function boilerBindingFor(
   environment: { heatingBoilers?: BoilerBinding[] } | null | undefined,
   floorId: string,
 ): BoilerBinding | null {
@@ -105,7 +105,7 @@ export function boilerBindingFor(
  * 默认值取「与后端同一口径」的那一套：温控卡 + 制热时显示盘管。
  * 默认关会让人以为功能没做，默认开才是公告「制热时可显示本层盘管」的语义。
  */
-export function ensureBoilerBinding(
+function ensureBoilerBinding(
   environment: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown>,
   floorId: string,
 ): BoilerBinding {

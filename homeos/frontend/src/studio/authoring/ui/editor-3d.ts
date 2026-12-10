@@ -1812,12 +1812,6 @@ function stepRotation(options: Editor3DOverlayOptions, delta: number): void {
   withTransaction(options, () => options.rotateItem(primaryId, snapEditorRotation(plan.rotation + delta)))
 }
 
-/**
- * 三轴物件的「方向键微调」：`Alt + ←/→` 调左右倾斜、`Alt + ↑/↓` 调前后俯仰。
- *
- * 为什么用 Alt：裸方向键已经是平面移动，改成倾斜会让「挪位置」突然变「翻家具」。
- * 具体写入（文档 + 现场对象枢轴补偿）交给宿主的 `tiltBy`。
- */
 function stepTilt(options: Editor3DOverlayOptions, axis: 'verticalRotation' | 'rollRotation', delta: number): void {
   options.tiltBy?.(axis, delta)
 }

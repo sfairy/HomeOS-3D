@@ -57,7 +57,7 @@ interface WindowMotionBinding {
   openPercent?: number
 }
 
-export interface WindowMotionOptions {
+interface WindowMotionOptions {
   modelRoot?: any
   environmentRevision?: any
   sceneRevision?: any
@@ -322,7 +322,7 @@ export function createWindowMotion(options: WindowMotionOptions) {
  * 避免设备刚上电的瞬时错位也弹「状态不一致」。
  */
 
-export interface WindowBindingLike {
+interface WindowBindingLike {
   id?: any
   entityId?: any
   floorId?: any
@@ -331,7 +331,7 @@ export interface WindowBindingLike {
   openPercent?: number
 }
 
-export interface WindowContactLike {
+interface WindowContactLike {
   id?: any
   floorId?: any
   modelId?: any
@@ -340,7 +340,7 @@ export interface WindowContactLike {
   duration?: number
 }
 
-export interface WindowCoverStateLike {
+interface WindowCoverStateLike {
   position?: number | null
   positionReported?: boolean
   positionSupported?: boolean
@@ -350,13 +350,13 @@ export interface WindowCoverStateLike {
   raw?: any
 }
 
-export interface WindowPreviewStateLike {
+interface WindowPreviewStateLike {
   position?: number | null
   moving?: boolean
   preview?: boolean
 }
 
-export interface WindowOpenerResolution {
+interface WindowOpenerResolution {
   position: number | null
   direct: boolean
   moving: boolean

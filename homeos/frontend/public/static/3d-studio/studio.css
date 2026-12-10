@@ -5524,7 +5524,6 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 .studio-shell[data-editor-workspace] .preview-card {
   container-type: inline-size;
-  container-name: editor-preview;
 }
 /* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
 .studio-shell[data-editor-workspace] .preview-heading-actions {
@@ -5694,7 +5693,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 .studio-shell[data-editor-workspace] .preview-card {
   container-type: inline-size;
-  container-name: editor-preview;
 }
 /* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
 .studio-shell[data-editor-workspace] .preview-heading-actions {
@@ -5831,7 +5829,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 .studio-shell[data-editor-workspace] .preview-card {
   container-type: inline-size;
-  container-name: editor-preview;
 }
 /* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
 .studio-shell[data-editor-workspace] .preview-heading-actions {
@@ -5965,7 +5962,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 .studio-shell[data-editor-workspace] .preview-card {
   container-type: inline-size;
-  container-name: editor-preview;
 }
 /* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
 .studio-shell[data-editor-workspace] .preview-heading-actions {
@@ -6822,10 +6818,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   font-variant-numeric: tabular-nums;
 }
 
-/* 两栏并排需要比默认 520px 更宽：520px 时每栏只有约 229px，正文会碎成很短的行。
-   760px → 每栏约 340px，正好是「一句释义一行半」的宽度。
-   只设自定义属性（见 native-dialogs.css 的 `--native-dialog-w`）：那里同时管着
-   `width` 与 `max-width`，在本文件直接写 `width` 会被级联覆盖掉（此前就是这样失效的）。 */
 .apply-floorplan-dialog {
   --native-dialog-w: 760px;
 }
@@ -6854,9 +6846,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 
 .apply-floorplan-branches h3 {
-  /* 标题留在卡片顶部、按钮钉在底部（由 `button { margin-top: auto }` 实现）。
-     曾试过让标题也吃一份 auto 上边距「均分空白」，实测反而更差：正文组被推到卡片
-     正中，上下各留一段，读起来像浮在卡片中间，而卡片标题的惯例本来就在顶部。 */
   margin: 0;
   display: flex;
   align-items: center;
@@ -6885,9 +6874,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   line-height: 1.65;
 }
 
-/* 「画面效果 → 灯光模式」是**路径提示**，不是链接。
-   原先只上了强调色，视觉上等于一个可点的蓝字；改成标签式小块，既去掉假的可点击暗示，
-   也让这段操作说明从正文里立起来。 */
 .apply-floorplan-branches .apply-floorplan-mode-path {
   align-self: flex-start;
   padding: 3px 9px;

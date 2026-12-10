@@ -617,7 +617,7 @@ const SEMANTIC_CATEGORY_SLOT_GROUP: Readonly<Record<string, string>> = Object.fr
 const OTHER_SLOT_GROUP = Object.freeze({ id: 'other', label: '其它部件' })
 
 /** 取角色所属分组（老角色表 → 语义角色 category → 其它）。 */
-function slotGroupForRole(role: string | undefined) {
+export function slotGroupForRole(role: string | undefined) {
   if (!role) return OTHER_SLOT_GROUP
   const legacyGroup = MATERIAL_SLOT_GROUP_ROLE_INDEX.get(role)
   if (legacyGroup) return legacyGroup

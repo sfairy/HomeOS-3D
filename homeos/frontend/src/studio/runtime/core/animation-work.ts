@@ -9,7 +9,7 @@
  */
 
 /** 表现时钟状态（`runtime-document` 里保存的跨帧结构）。 */
-export type PresentationClock = {
+type PresentationClock = {
   started: number
   lastFrame: number | null
   firstFrame: boolean
@@ -35,7 +35,7 @@ export function advancePresentationTime(
   )
 }
 
-export type AnimationCadence = {
+type AnimationCadence = {
   take: (nowMs: number, frameIntervalMs?: number) => number | null
   /** 距下一个帧栅格还有多少毫秒（用于 `alignDeadlines` 的帧循环）。 */
   nextDelay: (nowMs: number, frameIntervalMs?: number) => number
@@ -85,7 +85,7 @@ export function createAnimationCadence(frameIntervalMs = 1000 / 30): AnimationCa
   }
 }
 
-export type AnimationVisibility = {
+type AnimationVisibility = {
   visible: (target: any, options?: { reflected?: boolean; padding?: number }) => boolean
   invalidate: () => void
 }

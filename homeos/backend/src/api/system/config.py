@@ -41,8 +41,7 @@ logger = logging.getLogger("homeos.api.system-config")
 #: ``UpdateSystemConfigDto`` 允许的分区键（其余键拒绝，等价 forbidNonWhitelisted）。
 _UPDATE_SECTIONS = (
     "notification",
-    # ``iaq`` 有默认值、有校验器、有真实消费者（环境监测），但此前漏在白名单里 ——
-    # 用户在设置页改空气质量阈值，保存必然 400，且提示只说「分区不支持」。
+      # ``iaq`` 有默认值、校验器与真实消费者，必须在白名单里，否则设置页保存会 400。
     "iaq",
     "security",
     "water",

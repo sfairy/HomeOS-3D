@@ -10,7 +10,7 @@ import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 export const isDeviceMistSource = (entityId: any) =>
   /^(switch|input_boolean|fan)\.[a-z0-9_]+$/.test(String(entityId || ''))
 
-export type DeviceMistState = {
+type DeviceMistState = {
   entityId: string
   available: boolean
   running: boolean
@@ -152,7 +152,7 @@ const sceneModelKey = (binding: any) => JSON.stringify([binding.floorId, binding
     return true
   }
 
-export type DeviceMistController = {
+type DeviceMistController = {
   sync: (payload: {
     root: any
     revision: any

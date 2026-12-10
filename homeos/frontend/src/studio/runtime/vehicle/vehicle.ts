@@ -362,13 +362,13 @@ export function standardCarBindings(entities: any[] = []) {
  */
 
 /** 每类状态值上限（上游 `CAR_PRESENCE_MAX_STATES`）。 */
-export const CAR_PRESENCE_MAX_STATES = 16
+const CAR_PRESENCE_MAX_STATES = 16
 
 /** 单个状态值字符上限（上游 `CAR_PRESENCE_STATE_LENGTH`）。 */
-export const CAR_PRESENCE_STATE_LENGTH = 255
+const CAR_PRESENCE_STATE_LENGTH = 255
 
 /** 六块可独立绑定的开合件。顺序即配置面板顺序。 */
-export type CarOpeningPart = 'leftFront' | 'leftRear' | 'rightFront' | 'rightRear' | 'hood' | 'tail'
+type CarOpeningPart = 'leftFront' | 'leftRear' | 'rightFront' | 'rightRear' | 'hood' | 'tail'
 
 export const CAR_OPENING_PARTS: Readonly<Record<CarOpeningPart, string>> = Object.freeze({
   leftFront: '左前门',
@@ -385,7 +385,7 @@ export function supportsCarOpenings(modelType: string | undefined | null): boole
 }
 
 /** 实体 id 合法性：`domain.object_id`，总长 ≤255。与后端 `car_presence_entity_id` 同口径。 */
-export function carPresenceEntityAllowed(entityId: unknown): boolean {
+function carPresenceEntityAllowed(entityId: unknown): boolean {
   return typeof entityId === 'string' && entityId.length <= 255 && /^[a-z_]+\.[a-z0-9_]+$/.test(entityId)
 }
 
@@ -464,7 +464,7 @@ const CAR_OPENING_OFF_MATCHERS = new Set(CAR_OPENING_LABELS.off.map((label) => l
 const CAR_OPENING_DOMAINS = new Set(['door', 'garage_door', 'opening', 'window'])
 
 /** 一类读数：`raw` 原始值、`available` 可用、`display` 首个显示文字、`matched` 三态。 */
-export type CarStateReading = {
+type CarStateReading = {
   raw: string
   available: boolean
   display?: string
@@ -480,7 +480,7 @@ function carStateLabels(rawState: string, displayLabel: string, extraLabels: rea
 }
 
 /** 在家/离家的显示文字：`binary_sensor` 按 device_class=presence，跟踪器按 home/not_home。 */
-export function carPresenceDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
+function carPresenceDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
   const rawState = entityState?.state == null ? '' : String(entityState.state).trim()
   if (!hasUsableState(entityState)) return []
   const domain = entityId.split('.')[0]
@@ -494,7 +494,7 @@ export function carPresenceDisplay(entityId: string, entityState: any, displayLa
 }
 
 /** 开合的显示文字：只有 `binary_sensor.door/window/...` 参与。 */
-export function carOpeningDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
+function carOpeningDisplay(entityId: string, entityState: any, displayLabel = ''): string[] {
   if (!hasUsableState(entityState)) return []
   const rawState = String(entityState.state).trim()
   const deviceClass = entityState.attributes?.device_class
@@ -561,10 +561,10 @@ function readCarStateGroup(
 }
 
 /** 在家/离家读数结果：三态 `home` 取代通用的 `matched`。 */
-export type CarPresenceReading = Omit<CarStateReading, 'matched'> & { home: boolean | null }
+type CarPresenceReading = Omit<CarStateReading, 'matched'> & { home: boolean | null }
 
 /** 单块开合件读数结果：三态 `open` 取代通用的 `matched`。 */
-export type CarOpeningReading = Omit<CarStateReading, 'matched'> & { open: boolean | null }
+type CarOpeningReading = Omit<CarStateReading, 'matched'> & { open: boolean | null }
 
 /** 在家/离家读数：`home === true` 在家、`false` 离家、`null` 未知。 */
 export function carPresenceReading(
@@ -637,7 +637,7 @@ export function carClickAction(
 
 /** 轮位轴：`side` 为车宽方向（左右轮），`front` 为车长方向（前后轮），
  *  `labelSide` 仅双轮车型使用 —— 前后轮都在中线上，靠这一侧把标签推到车身外侧。 */
-export type CarTireWheel = {
+type CarTireWheel = {
   key: string
   label: string
   side: number
@@ -645,7 +645,7 @@ export type CarTireWheel = {
   labelSide: number
 }
 
-export const CAR_TIRE_WHEELS: readonly CarTireWheel[] = Object.freeze([
+const CAR_TIRE_WHEELS: readonly CarTireWheel[] = Object.freeze([
   { key: 'fl', label: '左前', side: 1, front: 1, labelSide: 1 },
   { key: 'fr', label: '右前', side: -1, front: 1, labelSide: -1 },
   { key: 'rl', label: '左后', side: 1, front: -1, labelSide: 1 },
@@ -653,7 +653,7 @@ export const CAR_TIRE_WHEELS: readonly CarTireWheel[] = Object.freeze([
 ])
 
 /** 电瓶车：只有前后两只轮，且都落在车身中线上。 */
-export const SCOOTER_TIRE_WHEELS: readonly CarTireWheel[] = Object.freeze([
+const SCOOTER_TIRE_WHEELS: readonly CarTireWheel[] = Object.freeze([
   { key: 'front', label: '前轮', side: 0, front: 1, labelSide: 1 },
   { key: 'rear', label: '后轮', side: 0, front: -1, labelSide: -1 },
 ])
@@ -695,7 +695,7 @@ export function carTireModelType(
 }
 
 /** 场景元数据里只关心「楼层 → 车辆 → 型号」这一条链。 */
-export type CarSceneMetadata = {
+type CarSceneMetadata = {
   floors?: readonly {
     id?: string
     cars?: readonly { id?: string; type?: string }[]
@@ -703,7 +703,7 @@ export type CarSceneMetadata = {
 }
 
 /** 胎压配置（写进 `cars[]` 条目）：样式字段与四轮/双轮无关，轮位键由车型决定。 */
-export type CarTireConfig = {
+type CarTireConfig = {
   enabled: boolean
   mode: 'compact' | 'named'
   fontSize: number

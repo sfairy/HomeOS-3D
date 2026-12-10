@@ -1,10 +1,10 @@
 /** 动画来源枚举（与后端 `DOOR_OPENER_MOTION_SOURCES` 同值）。 */
-export const DOOR_MOTION_SOURCES = ['auto', 'opener', 'contact'] as const
+const DOOR_MOTION_SOURCES = ['auto', 'opener', 'contact'] as const
 
-export type DoorMotionSource = (typeof DOOR_MOTION_SOURCES)[number]
+type DoorMotionSource = (typeof DOOR_MOTION_SOURCES)[number]
 
 /** 归一化 `motionSource`：未知值按 `auto`（与后端默认一致）。 */
-export function normalizeDoorMotionSource(motionSource: unknown): DoorMotionSource {
+function normalizeDoorMotionSource(motionSource: unknown): DoorMotionSource {
   return typeof motionSource === 'string' && (DOOR_MOTION_SOURCES as readonly string[]).includes(motionSource)
     ? (motionSource as DoorMotionSource)
     : 'auto'
@@ -16,12 +16,12 @@ export function normalizeDoorMotionSource(motionSource: unknown): DoorMotionSour
  * `single-event` / `dual-event` 都是「靠事件实体判断开合」，语义上归 `contact`；
  * 其余（含缺省）交给 `auto` 自己挑。
  */
-export function legacyMotionSource(doorSource: unknown): DoorMotionSource {
+function legacyMotionSource(doorSource: unknown): DoorMotionSource {
   return doorSource === 'single-event' || doorSource === 'dual-event' ? 'contact' : 'auto'
 }
 
 /** 一路来源的读数：`openRatio` 为 `null` 表示这一路给不出确定答案。 */
-export type DoorSourceReading = { identity: string; openRatio: number | null }
+type DoorSourceReading = { identity: string; openRatio: number | null }
 
 /** 开门器绑定里驱动动画需要的最小字段。 */
 export type DoorOpenerMotionBinding = {
@@ -77,7 +77,7 @@ export function doorOpenerReading(
   return { identity: entityId, openRatio: null }
 }
 
-export type DoorMotionResolution = {
+type DoorMotionResolution = {
   /** 最终采用哪一路；`none` = 两路都不可用，动画保持当前姿态。 */
   source: 'opener' | 'contact' | 'none'
   /** 采纳的身份（实体 id）。 */

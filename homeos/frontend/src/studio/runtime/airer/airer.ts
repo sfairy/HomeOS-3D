@@ -28,7 +28,7 @@ export function airerVisualPosition(rawPosition: any, binding: any = {}) {
 }
 
 /** 3D 模型 pose 高度：仅 animationReversed */
-export function airerAnimationPosePosition(rawPosition: any, binding: any = {}) {
+function airerAnimationPosePosition(rawPosition: any, binding: any = {}) {
   const position = Number(rawPosition)
   if (!Number.isFinite(position)) return null
   const clamped = Math.max(0, Math.min(100, position))
@@ -74,7 +74,7 @@ interface AirerEntry {
   reports?: MotionReports | null
 }
 
-export interface AirerMotionOptions {
+interface AirerMotionOptions {
   requestFrame?: () => void
   requestAnimation?: () => void
   setRenderObjects?: (renderObjects: unknown[]) => void

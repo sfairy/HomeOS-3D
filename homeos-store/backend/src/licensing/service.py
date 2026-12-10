@@ -49,8 +49,6 @@ NONCE_HASH_PREFIX = "homeos-license-nonce-v1"
 #: 客户端重试留余量，到期后由 :meth:`LicenseAuthority.consume_nonce` 顺手清掉。
 NONCE_TTL_SECONDS = 24 * 3600
 
-#: 随机数被重放时的文案。**这是线上协议的一部分**：主应用靠「409 + 这句话」识别
-#: 「上一次其实已经受理了、只是响应丢了」，改文案会让它把可自愈的重发当成授权失败。
 NONCE_REPLAY_DETAIL = "请求随机数已使用，请重新发起请求。"
 
 #: 惰性清理的最小间隔（秒）。随机数按 ``expires_at`` 过期，清理动作没必要每个请求都跑：

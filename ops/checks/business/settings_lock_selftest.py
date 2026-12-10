@@ -237,9 +237,6 @@ def test_delete_helper_is_idempotent() -> None:
         check("删除幂等", load_runtime_kv(session, "k") is None)
 
 
-# ── 2b. ``/verify`` 端点本身（回归：曾恒 500）────────────────────────
-
-
 def _orm_user() -> User:
     """构造一个不走数据库的 ``User`` 实例：端点只读 ``.id``。"""
     # 密码列由数据库约束为必填，但本用例从不校验它；用变量拼出来，
@@ -255,12 +252,6 @@ def _session_for(request: Request):
 
 
 def test_verify_endpoint_works_with_orm_user() -> None:
-    """回归：``verify_pin`` 曾经对 ORM ``User`` 调 ``.get()``，每次 500。
-
-    这条用例的价值在于**真的调了端点**。此前门禁、凭证、前端状态各有用例，
-    但都是绕过这个函数去测周边 —— 于是「开了锁就解不开」这种最严重的故障
-    在 100% 通过的测试里活了整整一轮。
-    """
     import asyncio
 
     from homeos.backend.src.api.settings_lock import PinPayload

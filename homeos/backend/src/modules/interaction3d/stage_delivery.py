@@ -65,9 +65,6 @@ class CurrentSceneEntry:
     fallback: bool
 
 
-#: ``/scenes/{id}/current`` 的响应缓存：键含快照文件指纹与草稿 (revision, updated_at, 长度)，
-#: 任一变化即失效。原来每次都重新解析草稿与快照、``sort_keys`` 全量序列化求哈希、
-#: 再序列化约 160KB 的响应。
 _CURRENT_SCENE_CACHE_LIMIT = 8
 _current_scene_cache: dict[tuple, CurrentSceneEntry] = {}
 

@@ -17,11 +17,11 @@
  * 另外「同一实体挂在多个楼层」时不轮询：落点会分不清该算哪层。
  */
 
-export const ROBOROCK_POSITION_INTERVAL = 10_000
+const ROBOROCK_POSITION_INTERVAL = 10_000
 /** 单次请求超时（略大于后端的 8 s 共享窗口）。 */
 const REQUEST_TIMEOUT = 11_000
 
-export interface VacuumPositionTarget {
+interface VacuumPositionTarget {
   id: string
   entityId: string
   floorId?: string
@@ -32,7 +32,7 @@ export interface VacuumPositionTarget {
   map?: { entityId?: string; sourceMapId?: string }
 }
 
-export interface VacuumPositionResult {
+interface VacuumPositionResult {
   x: number
   y: number
   heading?: number | null
@@ -41,7 +41,7 @@ export interface VacuumPositionResult {
 type PositionFetcher = (item: VacuumPositionTarget, signal: AbortSignal) => Promise<VacuumPositionResult | null>
 
 /** 同一实体是否被多个可见楼层同时使用（此时落点楼层不可判定）。 */
-export function roborockFloorAmbiguous(item: VacuumPositionTarget, bindings: readonly VacuumPositionTarget[]): boolean {
+function roborockFloorAmbiguous(item: VacuumPositionTarget, bindings: readonly VacuumPositionTarget[]): boolean {
   return bindings.some(
     (other) =>
       other.entityId === item.entityId &&
@@ -99,7 +99,7 @@ async function defaultFetchPosition(
   return { x, y, heading: Number.isFinite(heading) ? heading : null }
 }
 
-export interface RoborockPositionPoller {
+interface RoborockPositionPoller {
   /** 同步轮询集合：新目标开始轮询，消失的目标停止。 */
   sync(scope: string, targets: readonly VacuumPositionTarget[]): void
   dispose(): void

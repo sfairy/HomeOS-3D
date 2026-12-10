@@ -6,7 +6,7 @@
  */
 
 /** 归一化 `labelMode`：三态取值之外回退到旧的 `labelHidden` 布尔。 */
-export function resolvedMarkerLabelMode(markerItem: any) {
+function resolvedMarkerLabelMode(markerItem: any) {
   const declaredLabelMode = markerItem?.labelMode
   return ['hidden', 'open', 'always'].includes(declaredLabelMode)
     ? declaredLabelMode

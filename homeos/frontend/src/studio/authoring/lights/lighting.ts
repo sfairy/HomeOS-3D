@@ -318,14 +318,6 @@ export function updateBaseLightingFromInput(runtime: StudioAppRuntime, lightingI
     }))
 }
 
-/**
- * 当前启用的灯具条目（已过滤「分组关闭 / 亮度为 0」）。
- *
- * 这条链是逐帧热路径：`areLightsEnabled() → canRenderScene() → assessRenderBudget()
- * → collectActiveLightEntries()`，一帧内被调 2–4 次。过去每次 `filter().map()` 都要
- * 新建两个数组；这里改为「单趟算指纹 + 命中即复用上一次结果」：
- * 指纹里带上亮度与分组开关，所以拖动亮度条也会正确失效，不会读到旧列表。
- */
 let activeLightEntriesKey = ''
 let activeLightEntriesCache: any[] = []
 

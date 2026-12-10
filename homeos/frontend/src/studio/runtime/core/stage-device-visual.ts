@@ -2,7 +2,7 @@
  * 栈 D 设备弹窗右上角 CSS 交互动态图工厂。
  * 与灯光 `i3d-lamp-*` 同定位语义；各面板注入 onActivate 承接开关等主操作。
  */
-export type StageDeviceVisualKind =
+type StageDeviceVisualKind =
   | 'climate'
   | 'water-heater'
   | 'bath-heater'
@@ -17,7 +17,7 @@ export type StageDeviceVisualKind =
   | 'fridge'
   | 'generic'
 
-export type StageDeviceVisualState = {
+type StageDeviceVisualState = {
   kind?: StageDeviceVisualKind
   on?: boolean
   running?: boolean

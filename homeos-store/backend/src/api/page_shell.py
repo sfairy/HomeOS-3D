@@ -11,15 +11,6 @@ APPEARANCE_PLACEHOLDER = '<!--{{APPEARANCE}}-->'
 
 APPEARANCE_PATH = '/store-appearance.css'
 
-#: 只服务首页的样式表插入点。
-#:
-#: `store-home.css`（1744 行 / 压缩后约 28 KB）里 88% 的选择器都在 `hm-` 命名空间下，
-#: 且只被 `features/storefront/home/` 使用；其余路由（商品、商品详情、账号、后台、初始化）
-#: 一个都用不到。原先它写在 `index.html` 的 `data-defer-style` 清单里，每页都要付这 28 KB。
-#:
-#: 这里改为按**请求路径**决定是否输出：只有首页把那张 `<link>` 吐出来，其余路径整体省掉。
-#: 保留原有的 `media="print" + data-defer-style` 形态 —— 首页的揭幕时序（等全部到位后
-#: 一帧内切 all）完全不变，不会重新出现「先无样式再跳一下」。
 ROUTE_STYLES_PLACEHOLDER = '<!--{{ROUTE_STYLES}}-->'
 
 #: 首页需要的那张表：延迟加载形态 + 无 JS 时的同步兜底。

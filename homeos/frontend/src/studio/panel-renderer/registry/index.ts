@@ -6,13 +6,8 @@ import type {
 } from '@/studio/shared/page-background'
 import { mountPageBackgroundLayer } from '../controls/page-background-layer'
 import { staticAssetImageSource } from './asset-state'
-import {
-  prewarmCameraMedia,
-  mountCameraMedia,
-  cameraRecordNeedsHlsPrewarm,
-  normalizeGo2rtcTarget,
-} from './camera-media'
-export { prewarmCameraMedia, mountCameraMedia, cameraRecordNeedsHlsPrewarm, normalizeGo2rtcTarget }
+import { prewarmCameraMedia, cameraRecordNeedsHlsPrewarm } from './camera-media'
+export { prewarmCameraMedia, cameraRecordNeedsHlsPrewarm }
 export { renderLineChartDetails } from './line-chart-details'
 
 export { setBuiltinAssetVersions, staticAssetImageSource } from './asset-state'

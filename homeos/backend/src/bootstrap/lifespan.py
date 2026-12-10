@@ -1087,11 +1087,9 @@ def _build_agent_automation(
         event_bus=startup.security_bus,
         log_session_factory=app.state.log_database.session_factory,
     )
-    # ``eventLogSkipSensorTimeline`` 的消费者：此前该配置只有默认值与设置页开关，
-    # 勾了不生效。注入 ``ops`` 读取器后才真正控制「sensor 域是否写入设备时序」。
+      # ``eventLogSkipSensorTimeline`` 的消费者：控制 sensor 域是否写入设备时序。
     agent_timeline.set_ops_provider(lambda: app.state.app_config.get("ops"))
-    # 推送时间戳改用家庭时区：此前写死 Asia/Shanghai，非东八区部署的推送正文时间
-    # 与通知中心 / 事件日志 / 报表全部对不上。用 provider 形式，配置热更新自动生效。
+      # 推送时间戳使用家庭时区（provider），配置热更新自动生效。
     from ..domains.notification.push_time import configure_default_timezone_provider
 
     configure_default_timezone_provider(app.state.app_config.get_home_timezone)

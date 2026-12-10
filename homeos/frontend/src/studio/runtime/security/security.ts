@@ -11,6 +11,7 @@ import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { openConfigurationPicker, type ConfigurationChoice } from '../config-ui/configuration-picker'
 import { lockState } from '@/studio/bridge/lock-state-runtime'
 import { doorOpenerReading, resolveDoorMotion, type DoorOpenerMotionBinding } from './door-motion-source'
+import { windowModelIdSet } from '@/studio/shared/scene/window/models'
 
 /** 铰链枢轴的最小结构：本文件只碰 `rotation.y` / `position.x` / `scale.x`。 */
 interface HingePivotLike {
@@ -1414,20 +1415,10 @@ export type WindowModelEntry = {
   legacyModels?: ReadonlyArray<{ modelId?: string; id?: string }>
 }
 
-/** 同一条窗模型可接受的身份集合（整组 id + 旧扇 id）。 */
-export function windowModelIdSet(windowModel: WindowModelEntry | null | undefined): Set<string> {
-  const ids = new Set<string>()
-  const groupId = String(windowModel?.modelId || windowModel?.id || '')
-  groupId && ids.add(groupId)
-  for (const legacyModel of windowModel?.legacyModels || []) {
-    const legacyId = String(legacyModel?.modelId || legacyModel?.id || '')
-    legacyId && ids.add(legacyId)
-  }
-  return ids
-}
+export { windowModelIdSet }
 
 /** 本层解析到同一组推拉窗的全部配置（>1 条即有重复需要合并）。 */
-export function duplicateWindowConfigs(
+function duplicateWindowConfigs(
   windows: ReadonlyArray<WindowSecurityConfig>,
   floorId: string,
   windowModel: WindowModelEntry | null | undefined,
@@ -1457,7 +1448,7 @@ function configDetail(
   return '窗磁：' + detailOf(windowConfig.doorEntityId) + '；电量：' + detailOf(windowConfig.batteryEntityId)
 }
 
-export type WindowConfigMergeOptions = {
+type WindowConfigMergeOptions = {
   document: Document
   /** 本层全部窗户配置（合并会从这里移除未保留的项）。 */
   windows: WindowSecurityConfig[]

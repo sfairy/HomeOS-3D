@@ -11,7 +11,7 @@
 import { LIGHT_LONG_PRESS_SECONDS, lightLongPressSeconds } from '@/studio/shared/util/light-long-press'
 
 /** 只声明本分区用到的宿主能力（真实实现来自配置编辑器，结构上满足）。 */
-export interface LightLongPressSectionDeps {
+interface LightLongPressSectionDeps {
   /** 当前设备种类：非 `light` 直接跳过（只有灯光有长按档）。 */
   deviceKind?: string
   createElement: (tag: string, className?: string, text?: string) => HTMLElement

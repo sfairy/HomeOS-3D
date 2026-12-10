@@ -158,7 +158,7 @@ const pin = ref('')
 const isError = ref(false)
 const isSuccess = ref(false)
 
-// 圆点数量固定：曾经按 PIN 长度渲染，等于把位数告诉站在平板前的人。
+// 圆点数量固定：不得按 PIN 长度渲染，否则会把位数泄露给旁观者。
 const PIN_MAX_LENGTH = 6
 const pinLength = computed(() => PIN_MAX_LENGTH)
 

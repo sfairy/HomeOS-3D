@@ -22,7 +22,7 @@ import {
 type IndicatorFieldFactory = (rowContainer: any, rowLabel: any, rowControl: any) => any
 type IndicatorNodeFactory = (tagName: string, className?: string, text?: string) => any
 
-export type IndicatorEntitySupport =
+type IndicatorEntitySupport =
   | { supported: false; reason: string; numeric?: undefined }
   | { supported: true; reason?: undefined; numeric: boolean }
 

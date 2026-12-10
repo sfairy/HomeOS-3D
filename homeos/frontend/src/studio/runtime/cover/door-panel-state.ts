@@ -15,7 +15,7 @@
  */
 
 /** 面板按钮的可用性。 */
-export type DoorPanelControls = {
+type DoorPanelControls = {
   canOpen: boolean
   canClose: boolean
   /** 点动型：只能触发，不能区分开/关。 */
@@ -24,7 +24,7 @@ export type DoorPanelControls = {
 }
 
 /** 面板状态输入的三个维度。 */
-export type DoorPanelInput = {
+type DoorPanelInput = {
   /** 门磁/开门器给出的开合（`null` = 未匹配）。 */
   doorOpen: boolean | null
   /** 是否有确定开度（门磁只给开关，没有百分比）。 */
@@ -46,7 +46,7 @@ export type DoorPanelInput = {
 }
 
 /** 面板主标题文案。 */
-export function doorPanelLabel(input: DoorPanelInput): string {
+function doorPanelLabel(input: DoorPanelInput): string {
   // 1) 在途指令优先：用户刚点了按钮，最想知道「到底发出去没有」。
   if (input.awaitingReport) return input.doorOpen === null ? '已发送 · 门状态未知' : '已发送 · 等待门磁回报'
   // 2) 门机不可用：这时谈开合没有意义，先把「点不动」的原因说清楚。
@@ -64,7 +64,7 @@ export function doorPanelLabel(input: DoorPanelInput): string {
 }
 
 /** 开关实体掉线时追加的后缀（与「开门器不可用」是两档）。 */
-export const DOOR_SWITCH_UNAVAILABLE_SUFFIX = ' · 开关不可用'
+const DOOR_SWITCH_UNAVAILABLE_SUFFIX = ' · 开关不可用'
 
 /**
  * 面板最终标题：`doorPanelLabel` + 可选的「开关不可用」后缀。

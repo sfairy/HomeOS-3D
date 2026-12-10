@@ -1502,8 +1502,6 @@ export function createGroundReflections({
         '|' +
         (floorLighting ? '' : buildLightingSignature(allFloorLights())),
       stateChanged = shouldRefresh || hasCameraChanged || lightingSignature !== lastLightingSignature
-    // 复用同一份 Map（每帧 clear + set）：原来每次都要 `[...keys].map()` 出一个数组
-    // 再构造一个新 Map，纯垃圾。这张表只在本帧内被读取（记录 → 状态键），跨帧不保留。
     lightingSignatureByFloor.clear()
     for (const perFloorKey of heightByFloorId.keys())
       lightingSignatureByFloor.set(

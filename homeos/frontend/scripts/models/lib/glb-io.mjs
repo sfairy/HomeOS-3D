@@ -95,7 +95,7 @@ export function collectModelVariants(files = listModelFiles()) {
   const byId = new Map()
   for (const relativePath of files) {
     const parsed = parseModelPath(relativePath)
-    // 退役资产（如落地灯旧版）跳过：文件还在磁盘，但不再进契约 / 规格 / 审计。
+    // 退役资产跳过：文件可仍在磁盘，但不再进契约 / 规格 / 审计。
     if (isRetiredModelAssetId(parsed.id)) continue
     const entry = byId.get(parsed.id) ?? {}
     entry[parsed.variant] = relativePath

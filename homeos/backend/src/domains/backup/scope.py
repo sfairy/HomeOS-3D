@@ -88,13 +88,6 @@ MATERIAL_ASSET_PREFIXES = (
     "assets/material-themes",
 )
 
-#: 商业授权状态表。
-#:
-#: **不进备份**：授权按本机实例（硬件指纹）绑定，换机恢复必然要重新激活；把激活码、
-#: 签名租约与会话令牌打进备份包，等于把「另一台机器的授权」连同密文一起搬走 ——
-#: 那既解不开（恢复侧会保持本机授权），也不该离开本机。恢复侧见
-#: :func:`domains.backup.business_backup._apply_local_license`：即使拿到旧版本仍含授权
-#: 的包，也只把恢复前的本机授权写回。
 LICENSE_TABLE = "license_state"
 
 #: 不进全量备份的历史 / 日志 / 时序 / 运行时缓存 / 授权表：快照后清空其数据（保留表结构）。
@@ -122,8 +115,7 @@ EXCLUDED_DB_TABLES: tuple[str, ...] = (
     # 小时行只服务 7 天峰谷拆分；不进包与日/月表的判据一致（换机后重新采）。
     # 此前它既没被排除、又有保留清理 —— 同一类数据的两个口径互相矛盾。
     "energy_usage_hourly",
-    # 日用水是纯观测历史（与 energy_usage_daily 同类）。
-    # 此前它进了包却没有保留策略：只增不减，且换机后带着一堆旧读数。
+      # 日用水是纯观测历史（与 energy_usage_daily 同类）；须有保留策略，避免只增不减。
     "water_usage_daily",
     "device_usage_stats",
     # 实体变化时间线（实测 2.2M 行 / 0.94 GB：表 + 3 个索引，漏排时备份体积主要靠它撑）

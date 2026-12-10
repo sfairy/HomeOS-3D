@@ -7,7 +7,7 @@ type SceneSyncTimerHandle = ReturnType<typeof setTimeout>
  * 之前整个参数表是 `any`：任何一处把 `eligible` / `read` / `apply` 写错（少传、传错签名）
  * 都只会在运行时表现成「户型永远不刷新」，类型检查完全看不见。这里把三个回调显式化。
  */
-export interface SceneSyncOptions {
+interface SceneSyncOptions {
   /** 是否允许本次拉取（忙碌 / 页面隐藏 / 编辑态时跳过）。 */
   eligible: () => boolean
   /** 拉取远端场景；`signal` 用于卸载时取消在途请求。 */

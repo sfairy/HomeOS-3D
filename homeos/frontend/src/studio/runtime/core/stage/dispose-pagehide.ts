@@ -6,7 +6,7 @@
  * `onPermanentPageHide` 闭包按子系统迁出。
  */
 
-export type StageDisposeStep = {
+type StageDisposeStep = {
   label: string
   run: () => void
 }

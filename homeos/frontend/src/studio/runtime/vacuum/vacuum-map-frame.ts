@@ -14,7 +14,7 @@
  * 追觅与科沃斯的输出；厂商专用增量等真有实机样本再补，避免按猜测写死一套坐标。
  */
 
-export type VacuumTracePoint = { x: number; y: number }
+type VacuumTracePoint = { x: number; y: number }
 
 export interface VacuumTraceFrame {
   /** 归一化后的折线（0..1，与地图贴片同一坐标系）。 */
@@ -30,7 +30,7 @@ const PATH_D = /\bd\s*=\s*["']([^"']+)["']/g
 const POLYLINE_POINTS = /\bpoints\s*=\s*["']([^"']+)["']/g
 
 /** 把 SVG 路径串拆成折线（只认绝对/相对的 M/L/H/V/Z，其余命令跳过其参数）。 */
-export function parseSvgPathData(data: string): VacuumTracePoint[][] {
+function parseSvgPathData(data: string): VacuumTracePoint[][] {
   const polylines: VacuumTracePoint[][] = []
   const tokens = data.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi) || []
   let index = 0
@@ -125,7 +125,7 @@ export function parseSvgPathData(data: string): VacuumTracePoint[][] {
 }
 
 /** SVG 文本 → 归一化轨迹帧。 */
-export function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
+function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
   if (typeof svgText !== 'string' || !svgText.includes('<svg')) return null
   const viewBox = SVG_VIEWBOX.exec(svgText)?.[1]
     ?.trim()
@@ -175,7 +175,7 @@ export function parseVacuumMapSvg(svgText: string): VacuumTraceFrame | null {
  * 兼容两种常见形状：`{ trace: [[x,y], ...] }` 与 `{ path: [{x,y}] }`，
  * 坐标按 `size`（缺省 1000）归一化。
  */
-export function dreameTracePaths(payload: unknown): VacuumTraceFrame | null {
+function dreameTracePaths(payload: unknown): VacuumTraceFrame | null {
   const record = payload as Record<string, unknown> | null
   if (!record) return null
   const sizeRecord = (record.size || {}) as Record<string, unknown>
@@ -204,7 +204,7 @@ export function ecovacsTraceSvg(svgText: string): VacuumTraceFrame | null {
 }
 
 /** 拉取一帧轨迹（SVG 或 JSON）。失败返回 `null`，由调用方决定是否重试。 */
-export async function loadVacuumFrame(
+async function loadVacuumFrame(
   url: string,
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<VacuumTraceFrame | null> {
@@ -219,7 +219,7 @@ export async function loadVacuumFrame(
   return parseVacuumMapSvg(await response.text())
 }
 
-export interface VacuumTraceOutcome {
+interface VacuumTraceOutcome {
   /** 该集成明确不支持地图数据（404）—— 调用方应退回位图/轨迹的通用解析。 */
   unsupported: boolean
   frame: VacuumTraceFrame | null

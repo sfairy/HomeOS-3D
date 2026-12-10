@@ -1,4 +1,4 @@
-export const bathEffects = {
+const bathEffects = {
   fan: '运行出风',
   light: '照明',
 }

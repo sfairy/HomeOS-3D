@@ -5,7 +5,7 @@
 
 import { HVAC_MODE_LABELS, FAN_MODE_LABELS, PRESET_MODE_LABELS } from '@/kernel/index'
 
-export { HVAC_MODE_LABELS, FAN_MODE_LABELS, PRESET_MODE_LABELS }
+export { HVAC_MODE_LABELS }
 
 /**
  * 开关态 / 运行态判据的**唯一实现**在 `@/shared/device/climate-power`。

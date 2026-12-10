@@ -1,20 +1,3 @@
-/**
- * 共用下拉控件 `<hb-choice>`（对应上游 `static/choice-control.js`）。
- *
- * 上游把「原生 `<select>` 换成可主题化的富下拉」抽成了一个 form-associated 自定义元素，
- * 并挂到 3d-studio / index / display 三个页面的 `<head>`。本仓库已经有等价能力：
- * `shared/util/select-picker.ts` 的 `enhancePopupSelects`（浮层定位、键盘、type-ahead、
- * 缩放补偿都在 `editor-floating-layout` 里）。
- *
- * 所以这里不重写第二套开合/焦点逻辑，只做两件事：
- * 1. `enhanceChoiceControls(host)` —— 给容器里所有原生 `<select>` 套上富下拉；
- * 2. `defineChoiceControl` —— 注册 `hb-choice`：把它当成 `<select>` 的声明式外壳，
- * 内部渲染原生 `<select>` 后走同一套增强。
- *
- * 为什么保留原生 `<select>` 作为数据源：`ElementInternals.setFormValue` 在部分
- * WebView（墙屏、旧版 iOS）不可用，而 `<select>` 天然参与表单与无障碍树；把富下拉
- * 只当视觉层，行为契约与原实现一致。
- */
 import { enhancePopupSelects } from '../util/select-picker'
 import './choice-control.css'
 

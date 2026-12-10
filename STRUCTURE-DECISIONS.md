@@ -545,3 +545,19 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 | `door-motion-source` | 删未接线的 `DOOR_ANIMATION_TYPES` / `normalizeDoorAnimationType` / `rollerPose`（保留 `resolveDoorMotion` / `doorOpenerReading`） |
 
 不合并门/窗运行时动画循环；不拆 godfile。
+
+### 10.8 2026-12-10：残余瘦身（A/B/C/D 加力）
+
+行为不变；门禁：`typecheck` / `format:check` / `lint:py` / `check:selftests`。
+
+| 类别 | 做了什么 |
+| --- | --- |
+| A 注释 | 重扫后删 **70** 条无 `why` 的 history；**124** 条 why/约束类保留 |
+| B reexport | 收窄 16 条非契约 `local-reexport`（climate/earthquake/setup-wizard/user-decorations/contact-shadow/region-lights/render/registry/layout 等） |
+| C godfile | `home.ts` 机械整文件拆分因相对路径/`noUnusedLocals` 失败已回滚；改为抽出 `render-kit/camera-view.ts`、`camera-motion.ts`、`idle-quality.ts`，`render.ts` 约 **6879→6437** |
+| D 导出收窄 | 含契约区共剥 **262** 处 `export-unnecessary`；随后 `restore-dynamic-imports --write` **补回 77** 处（ops/`scripts` 动态导入面）；本轮再收窄 `StatusSectionDeps` 等非契约本文件类型。剩余 `export-unnecessary`（~84）几乎全在动态导入消费面（presets / region-lights / floor-finish / model-asset-folders 等），**不可再机械剥** |
+| 其它死符号 | 删 `layout.ts#merge`、`isRecord`、`vehiclePresenceMoving`；`windowModelIdSet` 单点收敛 |
+
+**仍不删**：URL 契约区 `unused-symbol` 整段、why 型历史注释、MDI/GLB、装饰器注册、`model-asset-folders` / `material-pipeline` / presets 等脚本与自检面。`home.ts`/`lifecycle-boot.ts`/`stage.ts` 大拆需单独按导入图做，不可再整文件复制 preamble。
+
+**复核（同日，不拆 godfile）**：零引用文件 0；`export-unnecessary`/`unused-symbol` 开放面 0（余项均契约或动态导入/前向引用，如 `MediaPlaylistItemDto`）；注释候选 124 全带 `why`。额外清掉无人查询的 `container-name: editor-preview` / `hos-page`（保留 `container-type`，匿名 `@container` / `cqw` 不受影响），并更正 `studio-chrome.css` 里过时的具名容器说明。

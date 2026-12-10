@@ -370,11 +370,7 @@ class CommandProxyService:
         return self._idempotency_ttl_cache
 
     def _idempotency_cleanup_ms(self) -> float:
-        """剪枝间隔：``commandProxy.idempotencyCleanupIntervalMs``。
-
-        这个配置项此前只有默认值和校验，运行时完全不读（剪枝写死 1 秒）——
-        用户在设置页把它调大/调小都不生效。
-        """
+        """剪枝间隔：``commandProxy.idempotencyCleanupIntervalMs``（运行时必须读取该配置）。"""
         try:
             raw = self._config().get("idempotencyCleanupIntervalMs")
             value = float(raw)

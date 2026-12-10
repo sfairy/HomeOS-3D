@@ -77,8 +77,6 @@ SCENE_SOURCE_KEY = 'interaction3dSource'
 
 _runtime_media_type_cache: dict[tuple[str, int], dict[str, str]] = {}
 
-#: 舞台外壳模板缓存：(mtime_ns, size) → 已注入前的原始 index.html。
-#: 每个 3D iframe 都请求一次 stage.html；原来每次都同步重读整个 SPA 外壳。
 _STAGE_TEMPLATE_CACHE: dict[str, tuple[tuple[int, int], str]] = {}
 
 
@@ -963,14 +961,6 @@ def _require_media_binding_identity(command: Interaction3dControlRequest) -> Non
 
 
 def _bare_binding_id(binding_id: str, device_kind: str) -> str:
-    """去掉舞台侧的 ``<deviceKind>:`` 前缀。
-
-    3D 舞台在「设备」大类里给条目 id 加了 ``television:`` / ``speaker:`` 前缀（舞台内部
-    定位用）。旧版运行时把这串**带前缀**的 id 原样塞进 ``bindingId``，与这里的
-    ``binding.id`` 逐字比对永远落空，媒体/电视控制因此恒定 403（见
-    ``_control_television`` 的 "此电源实体未配置到当前电视。"）。前端已改为下发裸 id，
-    这里再兜一层：页面缓存里的旧运行时不会立刻换掉，晚到一步的请求不该再吃 403。
-    """
     text = str(binding_id or '')
     prefix = f'{device_kind}:' if device_kind else ''
     return text[len(prefix) :] if prefix and text.startswith(prefix) else text

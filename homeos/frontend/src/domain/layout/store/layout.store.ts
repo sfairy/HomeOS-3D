@@ -192,16 +192,6 @@ export const useLayoutStore = defineStore('layout', () => {
     }
   }
 
-  /**
-   * 校验 PIN 并解锁设置（与 chrome.isSettingsUnlocked 共享）。
-   *
-   * 判定在后端：PIN 只以 argon2 哈希存在于 `runtime_kv`，前端不再持有可比对的明文。
-   *
-   * **不再**按本地 `settingsLock.enabled` 短路放行：那个标志来自布局副本，而布局可被
-   * 任意写接口改写。真出现「服务端锁着、布局说没锁」时，旧实现会让任何输入都』解锁成功』，
-   * 用户随后每个保存都被后端 401 打回，界面上却显示已解锁 —— 比直接报错更难排查。
-   * 统一交给后端：未启用锁时它本来就对任意输入返回成功，只多一次往返。
-   */
   async function unlockSettings(pin: string): Promise<boolean> {
     try {
       const { data } = await verifySettingsPin(pin)

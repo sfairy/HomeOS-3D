@@ -34,7 +34,7 @@ function lightGroupProgress(host: PickerEditorHost): ConfigurationProgress {
 }
 
 /** 当前面板列表的配置进度（灯光 / 模型 / 纯计数三类口径）。 */
-export function configListProgress(host: PickerEditorHost): ConfigurationProgress {
+function configListProgress(host: PickerEditorHost): ConfigurationProgress {
   if (host.deviceKind === 'light') return lightGroupProgress(host)
   if (FLAT_COUNT_DEVICE_KINDS.has(host.deviceKind)) {
     const listItems = host.getItemList() || []

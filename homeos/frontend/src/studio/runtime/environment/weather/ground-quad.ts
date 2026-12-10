@@ -7,7 +7,7 @@
  */
 
 /** 归一化屏幕坐标点（0~1，y 向下）。 */
-export type GroundPoint = readonly [number, number]
+type GroundPoint = readonly [number, number]
 
 /**
  * 地面四边形，顺序固定为「近左 → 近右 → 远右 → 远左」。
@@ -124,7 +124,7 @@ function isConvexQuad(quad: WeatherGroundQuad) {
 }
 
 /** 鞋带公式面积（归一化单位²）。 */
-export function quadArea(quad: WeatherGroundQuad): number {
+function quadArea(quad: WeatherGroundQuad): number {
   let sum = 0
   for (let index = 0; index < 4; index++) {
     const [x1, y1] = quad[index]
@@ -145,7 +145,7 @@ export function pointOnQuad(quad: WeatherGroundQuad, u: number, v: number): Grou
 }
 
 /** 四边形的屏幕纵向范围 `[minY, maxY]`，用于把屏幕高度换算成「远近」。 */
-export function quadVerticalRange(quad: WeatherGroundQuad): readonly [number, number] {
+function quadVerticalRange(quad: WeatherGroundQuad): readonly [number, number] {
   const ys = quad.map((point) => point[1])
   const minY = Math.min(...ys)
   const maxY = Math.max(...ys)
@@ -160,7 +160,7 @@ export function quadVerticalRange(quad: WeatherGroundQuad): readonly [number, nu
  * （实测 x 分布 60%/40%/0%，用户反馈「水花挤在底部靠左」）。落点改用下面的
  * `v` 阈值控制，横向才是均匀铺满整条宽度的。
  */
-export const NEAR_GROUND_BAND_START = 0.68
+const NEAR_GROUND_BAND_START = 0.68
 
 /**
  * 水花落点的纵深上限（四边形参数 `v`，0 = 近边、1 = 远边）。
@@ -169,7 +169,7 @@ export const NEAR_GROUND_BAND_START = 0.68
  * **整条地板近边带**上（横跨整个画面宽度），而不是被透视压进画面某一个角。
  * 0.5 大致是地板靠镜头的一半，再远就会落到湿痕带以外。
  */
-export const NEAR_GROUND_V_MAX = 0.5
+const NEAR_GROUND_V_MAX = 0.5
 
 /**
  * 纵深分布的下压指数：`v = r^bias`，bias > 1 让落点向近边集中。
@@ -180,7 +180,7 @@ export const NEAR_GROUND_V_MAX = 0.5
 const NEAR_GROUND_V_BIAS = 1.8
 
 /** 一个地面落点：`u/v` 是四边形参数（相机变动后据此重新投影），`x/y` 是归一化屏幕坐标。 */
-export type GroundSample = {
+type GroundSample = {
   u: number
   v: number
   x: number

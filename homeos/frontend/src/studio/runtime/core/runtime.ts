@@ -1991,8 +1991,6 @@ export function mountInteraction3d(
           ...(componentProperties.environment?.exhaustFans || []),
           ...(componentProperties.environment?.waterHeaters || []),
           ...(componentProperties.environment?.curtains || []),
-          // 开窗器 / 开门器与电脑电源、游戏机主实体此前不在白名单里：
-          // 面板点得开，但控制请求会被这里当成「未绑定」直接拒。
           ...(componentProperties.environment?.windowOpeners || []),
           ...(componentProperties.environment?.doorOpeners || []),
           ...(componentProperties.environment?.windowOpeners || []).map((openerConfigEntry: any) => ({

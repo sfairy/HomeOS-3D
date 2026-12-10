@@ -100,7 +100,7 @@ interface PickerChoiceRecord {
   name?: string
 }
 
-export interface PanelAssemblyDeps {
+interface PanelAssemblyDeps {
   /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.createElement` / `editorHost.structuredClone2` 等）。 */
   editorHost: any
   /** 批处理按钮重建器的可变单元（代理到宿主 `let refreshBatchButtons`）。 */

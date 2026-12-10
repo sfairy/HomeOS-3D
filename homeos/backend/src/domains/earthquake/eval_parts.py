@@ -44,15 +44,6 @@ LATE_DATA_CUTOFF_SEC = -120
 
 
 def _is_simulation_eew(eew: EewRawMessage) -> bool:
-    """是否演练事件。
-
-    ``try_fire_simulated_alert`` 用 ``event_id="test_<ts>"`` + ``source="test"``，
-    坐标取 ``家庭坐标 + 0.15°``（约 20km），震级固定 6.0。
-
-    **两个都判**是刻意的：eventId 前缀是约定，``source`` 是数据本身自带的标记。
-    只看前缀的话，将来若改成别的 id 生成方式（或第三方回放数据）就漏了；
-    只看 source 的话，老版本发出去的 ``test_`` 事件仍可能从历史/重放里进来。
-    """
     return is_eew_simulation_event_id(eew.event_id) or str(eew.source or "").strip().lower() == "test"
 
 

@@ -22,17 +22,6 @@ def wal_size(db: Path) -> int:
 
 
 def assert_no_active_writer(db: Path, force: bool) -> None:
-    """确认数据库当前没有活动写入。
-
-    旧判据是「0.4 秒内 ``-wal`` 是否增长」，两个方向都不可靠：
-
-    - 文件为 0 字节时**直接放行**，而那正是 checkpoint 之后的常态（应用仍在跑）；
-    - SQLite 会复用已分配的 WAL 帧，连续提交很多次文件大小也不变，增长永远观察不到。
-
-    现在改为**真的去拿写锁**：``BEGIN IMMEDIATE`` 在别的连接持锁时会阻塞到
-    ``busy_timeout`` 后失败。拿到就立刻回滚释放，说明此刻没有活动写事务；
-    拿不到就拒绝继续（加 ``--force`` 只告警）。
-    """
     if not db.exists():
         return
     timeout_ms = 1000 if force else 3000

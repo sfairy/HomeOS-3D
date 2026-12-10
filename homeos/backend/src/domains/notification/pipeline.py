@@ -280,9 +280,6 @@ class NotificationDispatchHelper:
         key = str(opts.get("voiceKey") or "") or voice_alert_key(source, level)
         if key is None or not rules.get(key, False):
             return
-        # 自定义播报文案：``voice.ttsAlertTemplates[key]`` 此前**完全没有消费者** ——
-        # 设置页可以逐项编辑，播报出来却永远是默认文案。模板里可用 ``{{message}}``
-        # 引用原文案，其余变量按空串替换（与 ``apply_alert_template`` 同口径）。
         templates = voice.get("ttsAlertTemplates") if isinstance(voice, dict) else None
         spoken = message
         if isinstance(templates, dict):
@@ -1209,11 +1206,6 @@ class NotificationRulesHelper:
         self.rules_cache_stale = False
         self._condition_history: dict[str, list[dict[str, str]]] = {}
         self._match_state: dict[str, bool] = {}
-        #: 被冷却 / 免打扰拦下、等待窗口结束补投的告警。
-        #:
-        #: 键是 ``edge_key``，值带 ``due_at``（下次重试时刻）。此前这里直接
-        #: ``continue`` 且不锁存边沿：条件持续成立时**不会再有边沿**，告警就永久丢了
-        #: （夜间 DND 的门磁、漏水 warn 级最典型）。
         self._deferred: dict[str, dict[str, Any]] = {}
         #: 「条件开始成立」的时刻（monotonic 秒）：用于 ``forSeconds`` 持续判定。
         self._pending_since: dict[str, float] = {}

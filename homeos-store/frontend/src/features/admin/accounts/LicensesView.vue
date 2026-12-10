@@ -247,8 +247,7 @@ async function deactivate(license: License) {
 }
 
 async function setActive(license: License, next: boolean) {
-  // 启用同样需要确认：它会立刻把一张可能已退款/已停用的授权恢复成可用。
-  // 此前只有停用有确认，启用点一下就生效。
+  // 启用同样需要确认：会立刻把可能已退款/已停用的授权恢复成可用。
   if (next) {
     const ok = await confirm.confirm({
       title: "启用授权",

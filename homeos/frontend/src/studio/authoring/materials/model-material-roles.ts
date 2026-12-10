@@ -218,7 +218,7 @@ const MATERIAL_ROLE_LABELS: Readonly<Record<string, string>> = Object.freeze({
 
   shutter: '卷帘',
   slat: '帘片',
-  // 语义角色体系里出现、但没有中文名的构件（面板曾直接显示英文原名）。
+  // 语义角色体系里出现、但没有中文名的构件（面板不得直接显示英文标识）。
   soft: '浅色软饰',
   blade: '扇叶',
   edge: '包边',

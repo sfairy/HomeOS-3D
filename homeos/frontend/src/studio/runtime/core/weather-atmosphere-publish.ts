@@ -10,7 +10,7 @@
 import { weatherEffectKey, weatherWindSpeed } from '@/studio/platform/weather-settings'
 
 /** 下发给舞台的天气消息；`weather` 为空串表示「无天气」（舞台据此恢复基线光照）。 */
-export type WeatherAtmosphereMessage = {
+type WeatherAtmosphereMessage = {
   type: 'weather-atmosphere'
   weather: string
   windSpeed: number

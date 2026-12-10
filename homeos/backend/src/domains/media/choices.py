@@ -107,7 +107,7 @@ class MediaChoiceSlot:
             return None
         return {
             "choices": [item for item in choices if isinstance(item, dict)],
-            # 兼容旧条目（字段名曾是 areaName），90 秒 TTL 后自然消失。
+              #: 兼容仍带 areaName 字段的条目；90 秒 TTL 后自然消失。
             "areaId": str(payload.get("areaId") or payload.get("areaName") or ""),
         }
 

@@ -60,15 +60,15 @@ const LABEL_COLLECTIONS = new Set([
   ),
 ])
 
-export type LabelConfigPath = Array<string | number>
+type LabelConfigPath = Array<string | number>
 
-export interface LabelConfigChange {
+interface LabelConfigChange {
   path: LabelConfigPath
   value?: unknown
   remove?: true
 }
 
-export interface LabelConfigPatch {
+interface LabelConfigPatch {
   collection: LabelConfigPath
   index: number
   id: string

@@ -69,7 +69,7 @@ export interface PickerEditorHost {
   getItemList: () => ReadonlyArray<PickerRecord>
 }
 
-export interface PickerRowOptions {
+interface PickerRowOptions {
   /** 行容器（`createSettingRow` 会往里 append）。 */
   rowContainer: unknown
   /** 行标签（也会写进按钮的 `aria-label`）。 */
@@ -131,7 +131,7 @@ const DEVICE_KIND_COLLECTIONS: Readonly<Record<string, string>> = Object.freeze(
   'bath-heater': 'airConditioners',
 })
 
-export function deviceKindCollectionKey(deviceKind: string): string {
+function deviceKindCollectionKey(deviceKind: string): string {
   return (
     DEVICE_KIND_COLLECTIONS[deviceKind] ||
     genericDeviceProfile(deviceKind)?.collection ||
@@ -141,7 +141,7 @@ export function deviceKindCollectionKey(deviceKind: string): string {
 }
 
 /** 环境标签不需要选模型（上游 `requiresModel: kind !== 'temperature-humidity'`）。 */
-export function deviceKindRequiresModel(deviceKind: string): boolean {
+function deviceKindRequiresModel(deviceKind: string): boolean {
   return deviceKind !== 'temperature-humidity'
 }
 

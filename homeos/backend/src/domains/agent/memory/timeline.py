@@ -55,11 +55,6 @@ LOCAL_MARK_TTL_SECONDS = 10.0
 #: 11 天 208 万行 / 900MB 库）。这里只节流「数值 → 数值」的抖动；开关、不可用这类
 #: 语义翻转照常记录，因果复盘的可用性不受影响。
 NUMERIC_THROTTLE_SECONDS = 300.0
-#: 变化率阈值：超过它就**不再**节流。
-#:
-#: 只按时间间隔丢会让真实突变一起消失（300 秒内 0 → 3000W 的功率跳变不留痕），
-#: 排查「为什么跳闸 / 为什么全功率」时恰好缺那一条。所以改成双条件：
-#: 跨零 / 跨量级（变化率 ≥ 该值）必记，小幅抖动才按间隔节流。
 NUMERIC_RECORD_RATIO = 0.10
 #: 参与数值节流的域。
 NUMERIC_THROTTLE_DOMAINS = frozenset({"sensor", "number", "input_number"})
@@ -254,11 +249,6 @@ class AgentTimelineService:
         self._ops_provider: Any = None
 
     def set_ops_provider(self, provider: Any) -> None:
-        """注入 ``ops`` 分区读取器（``Callable[[], dict]``）。
-
-        ``eventLogSkipSensorTimeline`` 此前只有默认值与校验、设置页也有开关，
-        但**没有任何消费者** —— 用户勾上「跳过 sensor 时间线」完全没有效果。
-        """
         self._ops_provider = provider
 
     def _skip_sensor_timeline(self) -> bool:
@@ -334,8 +324,7 @@ class AgentTimelineService:
         if entity_id.startswith(CLOCK_ENTITY_PATTERNS):
             return True
         domain = entity_id.split(".", 1)[0]
-        # 「跳过 sensor 时间线」：配置项此前无消费者，勾了也不生效。
-        # sensor 是写入量最大的一类（实测占大头），跳过能显著降低时序表体积。
+          # 「跳过 sensor 时间线」：sensor 写入量最大，跳过能显著降低时序表体积。
         if domain == "sensor" and self._skip_sensor_timeline():
             return True
         if domain not in NUMERIC_THROTTLE_DOMAINS:

@@ -5,7 +5,7 @@
  * 抽到这里避免两份拷贝漂移。门专属的开关方式仍留在 door-opener-section。
  */
 
-export type OpenerEditorChrome = {
+type OpenerEditorChrome = {
   createElement: <K extends keyof HTMLElementTagNameMap>(
     tag: K,
     className?: string,
@@ -23,7 +23,7 @@ export type OpenerSectionChrome = {
   renderPanel: () => unknown
 }
 
-export type OpenerMotionFields = {
+type OpenerMotionFields = {
   id?: string
   motionSource?: string
   estimateMotion?: boolean

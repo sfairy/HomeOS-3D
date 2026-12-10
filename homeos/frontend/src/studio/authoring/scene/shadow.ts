@@ -2593,7 +2593,6 @@ export function createSpotShadowAtlasController({
         matrixUniforms.push(lightEntry.matrix),
           rectUniforms.push(lightEntry.rect),
           paramUniforms.push(
-            // 就地写入复用池：原来每灯每帧 new Matrix4/Vector4×3，灯光渐变时是一串持续分配。
             pooledScratch(spotParamPool, activeLightCount, () => new three.Vector4()).set(
               lightEntry.bias,
               lightEntry.intensity,

@@ -698,13 +698,6 @@ const FROZEN_AREAS = [
   'homeos-store/frontend/public/static/',
 ]
 
-/**
- * 反向决策检测：这些目录**曾经被合并过，然后被刻意拆开**。
- *
- * 拆分时都在 barrel 文件头写明了理由（「此前被合并成 xxx.ts（1300+ 行），但各自
- * 职责不同，混在一个文件里无法按职责定位」）。审计工具如果不认这段注释，就会把它们
- * 重新标成「可合并」，照着做就是回退一个已记录的架构决策。
- */
 const COUNTER_DECISION = /此前被合并|曾被合并|拆回独立文件|混在一个文件里/
 
 function hasCounterDecision(dir, textOf) {

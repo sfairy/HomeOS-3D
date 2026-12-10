@@ -18,7 +18,7 @@ export {
  */
 
 /** 一次采样的累计值；键名同时是上报负载的字段名。 */
-export type CategoryTransitionCounts = {
+type CategoryTransitionCounts = {
   fromCategory: number
   toCategory: number
   applyMs: number
@@ -44,7 +44,7 @@ type CategoryTransitionSession = {
   counts: CategoryTransitionCounts
 }
 
-export type CategoryTransitionDiagnostics = {
+type CategoryTransitionDiagnostics = {
   /** 开始一次过渡；若上一次还没收尾，先按 `endReason=1`（被取代）上报。 */
   begin: (fromCategory: number, toCategory: number) => void
   /** 分类状态已应用：记录 from→to 的纯应用耗时。 */

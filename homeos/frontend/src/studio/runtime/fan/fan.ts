@@ -311,7 +311,7 @@ export function fanSourceAllowed(
 }
 
 /** 把 HA fan / switch / input_* 归一化为可视运动状态。 */
-export function fanMotionState(entityState: any, binding: any = {}) {
+function fanMotionState(entityState: any, binding: any = {}) {
   // 未绑定模型的预览走单实体分支。
   entityState = entityState?.newState || entityState || {}
   const attributes = entityState.attributes || {}

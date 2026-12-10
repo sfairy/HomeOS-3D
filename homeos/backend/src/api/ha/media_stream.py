@@ -134,12 +134,6 @@ def cached_media_artwork(key: str) -> MediaArtworkCacheEntry | None:
         return None
     return entry
 
-#: 快照 / 短请求共享的连接池。
-#:
-#: ``hb_live=1`` 时墙屏每秒拉一帧，原来「每请求新建 ``AsyncClient``」等于每秒一次
-#: TCP + TLS 握手，HA 侧还会积一堆 TIME_WAIT。这里按 TLS 校验参数复用 keep-alive；
-#: 长连接的流式分支（camera_proxy_stream）仍然每请求独立 client —— 一条 MJPEG 流会
-#: 长期占住连接，放进共享池只会把池子撑爆。
 _SHARED_CLIENT_LIMITS = httpx.Limits(
     max_connections=16,
     max_keepalive_connections=8,

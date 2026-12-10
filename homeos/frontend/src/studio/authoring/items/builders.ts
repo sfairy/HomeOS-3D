@@ -384,7 +384,7 @@ function buildBoiler(scope: ItemModelScope): boolean {
 const BATH_HEATER_SIZE = Object.freeze({ width: 0.6, depth: 0.3, height: 0.1 })
 
 /**
- * 物品模型分派族：bath-heater（0.9.5 的 `pb()` 移植）。
+ * 物品模型分派族：bath-heater（`pb` 移植）。
  *
  * 为什么程序化建模而不是 GLB：浴霸的可识别特征只有「吊顶方盒 + 发光灯面 + 两组百叶」，
  * 与壁挂炉同理，为它引入资产会让三份模型生成物一起变。

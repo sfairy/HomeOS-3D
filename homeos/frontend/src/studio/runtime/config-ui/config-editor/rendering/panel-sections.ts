@@ -52,7 +52,7 @@ import { openConfigurationPicker } from '../../configuration-picker'
  * 另 4 项是宿主里的兄弟函数，同时挂在宿主末尾 `Object.assign(e, {...})` 的公开面上，
  * 所以按 deps 注入与闭包捕获等价。
  */
-export interface PanelSectionsDeps {
+interface PanelSectionsDeps {
   /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.structuredClone2` / `editorHost.createElement` 等）。 */
   editorHost: any
   /** 关闭「新增」确认弹窗。 */

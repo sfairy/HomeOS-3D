@@ -5,9 +5,9 @@
  * 避免配置了实体但没在面板上暴露导致动画自己转起来。
  */
 
-export const RANGEHOOD_ANIMATION_DOMAINS = Object.freeze(['switch', 'input_boolean', 'fan', 'binary_sensor'])
+const RANGEHOOD_ANIMATION_DOMAINS = Object.freeze(['switch', 'input_boolean', 'fan', 'binary_sensor'])
 
-export type RangehoodState = {
+type RangehoodState = {
   entityId: string
   available: boolean
   on: boolean

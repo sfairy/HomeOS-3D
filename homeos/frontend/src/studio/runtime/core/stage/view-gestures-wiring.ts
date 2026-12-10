@@ -12,7 +12,7 @@ import { applyViewGestureIntent, type OrbitLike } from './view-camera'
 import { installViewGestures } from '../view-gestures'
 
 /** 舞台手势装配的可注入依赖。 */
-export type StageViewGesturesOptions = {
+type StageViewGesturesOptions = {
   /** 手势监听的画布。 */
   surface: Element
   /** 是否允许开始手势（编辑态 / 面板编辑 / 照射范围编辑 / 跟随扫地机时返回 false）。 */

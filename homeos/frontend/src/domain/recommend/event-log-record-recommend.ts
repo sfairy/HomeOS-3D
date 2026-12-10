@@ -7,8 +7,6 @@ import type {
   EventLogStatsSnapshot,
 } from '@/domain/recommend/types'
 
-export type { EventLogStatsSnapshot }
-
 /** 常见噪声/高频变更域 */
 const EVENT_LOG_NOISE_DOMAINS = new Set([
   'sensor',

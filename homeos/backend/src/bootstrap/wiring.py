@@ -150,12 +150,6 @@ def make_energy_attrs_provider(
 
 
 # ===== ha_state_effects.py =====
-#: 对账差异超过这个条数就不再逐条补推，改为让前端整表重拉。
-#:
-#: 逐条补推要跑完整套冷路径副作用（家庭模式 / 安防域 / 通知规则）并逐个广播，几百条
-#: 会把这个本该是「后台修复」的路径拖成一次全屋事件风暴；而且这些变化多半发生在几小时
-#: 前的断连窗口里，边沿触发重放的意义已经不大。超过阈值时直接 ``resync_suggested``，
-#: 让客户端用一次 REST 拉取拿到权威结果。
 RESYNC_BROADCAST_MAX_CHANGES = min(REPLAY_ONLY_MAX_CHANGES, 200)
 
 

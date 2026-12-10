@@ -1013,11 +1013,6 @@
   color: var(--accent-bright, #f5bd53);
   font-size: 11px;
 }
-/*
- 字段标签与控件尺寸收敛：原来分组标题 12px / 章节 11px / 字段标签 9px 跳了三档，
- 9px 在墙面平板上已经读不清。这里把标签提到 11px，控件统一 32px 高、5px 圆角
-（与右侧配置弹窗、app.css 的 button 同一套值）。
- */
 #interaction3d-inspector .inspector-section,
 #interaction3d-inspector .inspector-section label {
   font-size: 11px;

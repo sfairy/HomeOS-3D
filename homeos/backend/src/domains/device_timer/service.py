@@ -97,11 +97,6 @@ def validate_timer_request(entity_id: str, service: str, seconds: Any) -> tuple[
     return domain, name, min(MAX_SECONDS, value)
 
 
-#: 到点执行失败后的重试次数与间隔。
-#:
-#: 设备离线、HA 重启、``valve`` 被高危拦截（503）都会让一次执行失败。此前失败即删行，
-#: 「30 分钟后关水阀」在断连窗口里 100% 丢失，只剩一条通知。改成有界重试后，
-#: 短暂断连能自愈，长期失败才进入"未执行"告警。
 MAX_FIRE_ATTEMPTS = 5
 RETRY_DELAY_SECONDS = 30.0
 

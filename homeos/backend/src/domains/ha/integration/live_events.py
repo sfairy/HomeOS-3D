@@ -154,9 +154,7 @@ class LiveStateEventQueue:
         critical_domains: frozenset[str] | set[str] | None = None,
     ) -> None:
         self._flush = flush
-        #: 积压超限丢弃时的回调 ``on_drop(delta, total)``（同步或协程），用于让前端知道
-        #: 「有一批状态没被推送」并触发重同步。此前只记内部计数、无人读取，前端那套
-        #: ``ha_queue_dropped`` 处理器等于永远收不到事件。
+          # 积压超限丢弃时的回调 ``on_drop(delta, total)``，供前端触发重同步（须真正派发）。
         self._on_drop = on_drop
         self._reported_dropped = 0
         self._window = max(float(window_seconds), 0.0)

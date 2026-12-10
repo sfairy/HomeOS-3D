@@ -1,5 +1,5 @@
 /** 状态文本的 `data-save-state`：样式与自动化走查都按它区分。 */
-export type ConfigurationFeedbackState = 'dirty' | 'saving' | 'saved' | 'error'
+type ConfigurationFeedbackState = 'dirty' | 'saving' | 'saved' | 'error'
 
 interface ConfigurationFeedbackOptions {
   /** 当前待保存数据的快照读取器（要能被 `JSON.stringify` 序列化）。 */
@@ -12,7 +12,7 @@ interface ConfigurationFeedbackOptions {
   savedMessage?: string
 }
 
-export interface ConfigurationFeedback {
+interface ConfigurationFeedback {
   readonly dirty: boolean
   readonly saving: boolean
   /** 数据被改过：之后按「已改动」口径判断脏。 */

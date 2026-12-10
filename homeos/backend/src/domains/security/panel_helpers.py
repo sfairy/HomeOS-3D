@@ -736,10 +736,6 @@ class SecurityAlarmHelper:
         if not is_security_alarm_trigger(
             entity_id,
             new_state,
-            # 出口宽限在**上面**已经判过了：走到这里说明 ``_is_in_arm_exit_grace()``
-            # 为 False，而这个标志的取值就来自同一个方法 —— 它在这里恒为 False。
-            # 原先单列一个 ``_is_lock_unlock_in_arm_exit_grace`` 看起来像「锁只对
-            # lock.unlocked 放宽」，实际从未生效过，只会误导后来人。
             False,
         ):
             return False

@@ -21,7 +21,7 @@ function deviceCapabilityAdapter(lookupDomain: any) {
   return capabilityAdapterByDomain.get(String(lookupDomain || '')) || null
 }
 const resolveDomain = (rawEntityId: any) => String(rawEntityId || '').split('.')[0]
-export function entityCapabilities(entity: any, state: any = null) {
+function entityCapabilities(entity: any, state: any = null) {
   const entityId = entity?.entityId || entity?.entity_id || '',
     entityDomain = entity?.domain || resolveDomain(entityId),
     liveState = state?.newState || state || {},

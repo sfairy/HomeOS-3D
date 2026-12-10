@@ -13,12 +13,12 @@ type GameConsoleEditorHost = {
   createButton: (label: string, onClick: () => unknown) => HTMLButtonElement
 }
 
-export type GameConsoleItem = {
+type GameConsoleItem = {
   mainEntityId?: string
   statusRules?: unknown
 }
 
-export type GameConsoleSectionDeps = {
+type GameConsoleSectionDeps = {
   editorHost: GameConsoleEditorHost
   createSettingRow: (rowContainer: HTMLElement, rowLabel: string, rowControl: HTMLElement) => unknown
 }
@@ -65,7 +65,7 @@ export function appendGameConsoleSection(
 }
 
 /** 游戏机主实体选择器（整段独立：`openItemPicker` 的分支已经很多，不能再往里塞）。 */
-export type GameMainPickerDeps = {
+type GameMainPickerDeps = {
   editorHost: {
     deviceKind: string
     entities: ReadonlyArray<{ entityId?: string; name?: string }>
@@ -131,11 +131,11 @@ export async function openGameMainEntityPicker(deps: GameMainPickerDeps): Promis
     : (editorHost.pickerHandle = pickerHandle ?? null)
 }
 
-/** 状态灯分区：上游 `else` 分支（`statusIndicator === false` 的种类直接清掉旧规则）。 */ export type StatusSectionDeps =
-  GameConsoleSectionDeps & {
-    createConfigSection: (sectionTitle: string) => HTMLElement
-    renderStatusRuleSection: (sectionElement: HTMLElement, item: GameConsoleItem) => unknown
-  }
+/** 状态灯分区：上游 `else` 分支（`statusIndicator === false` 的种类直接清掉旧规则）。 */
+type StatusSectionDeps = GameConsoleSectionDeps & {
+  createConfigSection: (sectionTitle: string) => HTMLElement
+  renderStatusRuleSection: (sectionElement: HTMLElement, item: GameConsoleItem) => unknown
+}
 
 /**
  * 「状态灯 / 游戏机主实体」二选一：游戏机读主实体，其余按档案决定是否给状态灯规则。

@@ -21,7 +21,7 @@ export interface MotionCurve {
   tangent?: number
 }
 
-export interface MotionSample {
+interface MotionSample {
   time: number
   position: number
 }
