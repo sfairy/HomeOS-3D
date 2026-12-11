@@ -76,6 +76,8 @@ HomeOS/
 │   │   ├── src/                   # app（路由/壳/指令）/ kernel（L0 设施）/ domain（L1 领域）
 │   │   │                          # features（L2 业务）/ studio（3D 与面板）/ workers（入口 main.ts / App.vue）
 │   │   ├── src/studio/            # 3D 创作、面板编辑器与渲染器、实时舞台（runtime/）
+│   │   │                          # dashboard-editor：canvas/（画布逻辑）+ boot/（引导与卸载）
+│   │   │                          # + inspectors/ popups/ shell/ workspace/ assets/ metadata/
 │   │   ├── scripts/models/        # 模型库工具：重建、目录归位、契约与名字索引
 │   │   ├── vite.config.ts         # 主应用构建（含资源版本戳、发布到 dist）
 │   │   ├── vite.runtime.config.ts # 第二条构建：runtime/** 每个 .ts 一个入口
@@ -97,14 +99,15 @@ HomeOS/
 │   ├── dev.mjs / build.py / ports.mjs   # 本地联调 / 镜像与后端构建 / 端口唯一真源
 │   ├── docker-pins.json           # 基础镜像 tag + digest 真源
 │   ├── contracts/                 # feature_codes.json（能力码唯一真源，18 项 / 2 组）
+│   │                              # artifact-versions.json（产物版本号唯一真源，生成两侧常量）
 │   ├── checks/                    # 检查脚本，按域分目录：
-│   │   ├── run_*.{mjs,py}          #   批量入口（一个进程跑完一类检查，`--module` 选子项）
-│   │   ├── business/               #   业务规则自检 + 共享骨架
-│   │   ├── python/ frontend/ contract/ studio/   # 各类静态检查
-│   │   ├── architecture/ security/ #   依赖方向 / WS 鉴权
-│   │   ├── e2e/ perf/              #   浏览器冒烟 / 长跑观测（手动或 ux 组）
-│   │   ├── baselines/              #   全部棘轮基线（按域再分一层）
-│   │   └── lib/ fixtures/          #   断言辅助、夹具
+│   │   ├── run_selftests.py        #   业务自检批量入口（`--module` / `--list`）
+│   │   ├── business/               #   业务规则自检 + 共享骨架（`_selftest_harness.py`）
+│   │   ├── frontend/               #   模板标签可达性、生命周期监听、契约守卫辅助
+│   │   ├── contract/               #   跨端事件契约
+│   │   ├── architecture/           #   工程台账断言 / 后端领域环
+│   │   ├── comments/               #   注释审计（手动）
+│   │   └── live/                   #   实机验收探针（需服务在跑，否则 SKIP）
 │   ├── scripts/                   # 构建期与离线工具：CSS 压缩、预压缩 sidecar、时序表瘦身
 │   ├── lib/                       # 解释器入口（py.mjs）、walk、vue-tsc 与 biome 包装
 │   ├── release/                   # set-version.mjs
@@ -155,7 +158,7 @@ HomeOS/
 面板约定（`features/settings/shared/` + `features/settings/shell/PageShell.vue`）：
 
 - 外壳统一 `PageShell`（页头 + actions + 单/双列 `layout`）+ `SettingsCard`；
-- 卡片开头优先用 `CardIntro`（图标球 + 眉标 + 标题 + 说明；已有 20 处采用，新面板照抄即可）；
+- 卡片开头优先用 `CardIntro`（图标球 + 眉标 + 标题 + 说明；26 处 / 19 个文件采用，新面板照抄即可）；
 - 按钮只用 `settings-btn-accent / settings-btn-ghost`（紧凑档加 `settings-btn--sm`），高度取 `--control-height-*`；
 - 颜色 / 时长只用 `--hos-*` / `--set-*` 令牌（约定，不再由门禁逐字面量扫描）；
 - 断点用 `@container hos-canvas`，不写窗口 `@media`（约定，同上）。
@@ -182,7 +185,7 @@ HomeOS/
 - `docs/` 不入库（`.gitignore` 忽略）：可重跑产物（模型审计、重复代码报告）与本地分析笔记都放这里，随时可删。
 - Python 解释器只走 `ops/lib/py.mjs`（`HOMEOS_PYTHON` → `.venv-store` → `python3`），脚本不写死路径。
 - 门禁只登记在 `ops/gates.mjs`，workflow 不另抄命令。
-- 三份「唯一真源」不要各写一份：端口 `ops/ports.mjs`、能力码 `ops/contracts/feature_codes.json`、基础镜像 `ops/docker-pins.json`。
+- 四份「唯一真源」不要各写一份：端口 `ops/ports.mjs`、能力码 `ops/contracts/feature_codes.json`、基础镜像 `ops/docker-pins.json`、产物版本号 `ops/contracts/artifact-versions.json`。
 
 ## 3. 本地开发
 
@@ -195,7 +198,7 @@ bun run dev
 bun run dev -- --lan     # 局域网
 ```
 
-`setup:hooks` 装 `.githooks/`：`pre-commit` 拦场景生成物，`pre-push` 就地跑 `gate:static`（约 60s，
+`setup:hooks` 装 `.githooks/`：`pre-commit` 拦场景生成物，`pre-push` 就地跑 `gate:static`（约 30s，
 失败中止推送；`git push --no-verify` 跳过）。pre-push 对「即将推送的提交」验证：工作区干净就地跑，
 否则在临时 worktree 里检出该提交再跑，避免被未提交的 WIP 误拦。
 
@@ -216,7 +219,7 @@ bun run dev -- --lan     # 局域网
 | `dev:runtime` | 只 watch runtime 构建 |
 | `build` | 前端（Vite + CSS 压缩 + 预压缩）+ 后端（Cython `.so`）→ `dist/` |
 | `build:app` / `build:store` | 单侧前端 |
-| `check:dist-assets` | 校验 `.br` / `.gz` sidecar 与压缩后的 static CSS 与 JS（`minify-dist-assets --check` + `precompress-static --check`） |
+| `check:dist-assets` | 校验 `.br` / `.gz` sidecar、压缩后的 static CSS/JS 与产物完整性（`minify-dist-assets --check` + `precompress-static --check` + `frontend-integrity --check`） |
 | `image:app` / `image:store` | 组装运行镜像 |
 | `set-version <x.y.z>` | 全仓版本槽位对齐 |
 | `typecheck` | shared 构建 + 两个前端 `vue-tsc` |
@@ -225,23 +228,30 @@ bun run dev -- --lan     # 局域网
 
 ### 门禁
 
-清单唯一来源 `ops/gates.mjs`（`--list` / `--list --json` 查）。2026-11-28 起只保留三组：
-运行/构建必需检查 + 业务规则自检；原 `model` 组与 `ops/checks` 下的工程门禁已移除。
+清单唯一来源 `ops/gates.mjs`（`--list` / `--list --json` 查）。共三组：
 
 | 组 | 管什么 |
 | --- | --- |
-| `static` | 类型 / lint / 静态产物一致性 / 依赖锁 / 业务自检 |
-| `build` | 清 `dist` → 构建与产物断言 → 字体子集 → 静态产物处理 |
-| `infra` | shellcheck / actionlint / compose / Caddy 格式与校验 / Cython |
+| `static` | 类型 / lint / 契约与结构守卫 / 依赖锁 / 业务自检（28 步） |
+| `build` | 清 `dist` → 构建与产物断言 → 字体子集 → 静态产物处理（6 步） |
+| `infra` | shellcheck / actionlint / compose / Caddy 格式与校验 / Cython（8 步） |
 
 static 的步骤按**标签**分四类（`--list` 按此打印，`--tag` 可整类跑）：`types` / `lint` /
 `contract` / `business`。新增 static 步骤必须在 `TAG_GROUPS` 里登记标签，
 否则启动即报错 —— 分类过期比没有分类更糟。
 
+`contract` 组在 2026-12 重新长出了一批**结构守卫**（它们断言的是「引用是否可达 / 契约是否
+仍成立」，不是「代码长什么样」）：`check:contract-guards`（runtime 清单 / 包导出 / 分层守卫
+本身有效 / 导入可解析 / 自定义元素已放行）、`check:studio-deps`（根代码不得深引 studio 内部）、
+`check:ledgers`（工程台账的可执行断言）、`check:import-cycles`（后端领域环只减不增）、
+`check:component-tags`（模板里的 PascalCase 标签必须能解析到绑定）、`check:lifecycle-listeners`、
+`check:artifact-versions`、`check:model-artifacts`、`check:material-coverage`、`check:event-contract`。
+
 ### 批量入口与单项调试
 
-`ops/checks/` 现在只剩业务自检：`business/*_selftest.py` + 顶层唯一入口
-`run_selftests.py`。单项调试用 `--module`（精确名优先、其余按子串）：
+`ops/checks/` 按域分 6 个目录（`architecture` / `business` / `comments` / `contract` /
+`frontend` / `live`）。业务自检是 `business/*_selftest.py`，唯一入口 `run_selftests.py`；
+单项调试用 `--module`（精确名优先、其余按子串）：
 `bun run check:selftests -- --module device_profile_selftest`。
 
 Python 脚本的 `PYTHONPATH`（仓库根 + 业务自检目录）由 `ops/lib/py.mjs` 统一注入 ——
@@ -272,11 +282,12 @@ node ops/gates.mjs --list --json          # 机器可读
 `check:acceptance` 在服务不可达时以退出码 3 结束，门禁记为 **SKIP** 而非 PASS ——
 「没跑」和「跑过了」必须能区分。
 
-2026-11-28 的瘦身把 `ops/checks` 下的工程门禁整体移除（前端分层/CSS 布局、模型 GLB 审计、
-跨语言契约、依赖方向、AST 守卫、WS 鉴权、浏览器冒烟、soak 及其全部基线 JSON）。保留的是
-构建/运行/部署真正需要的检查与业务规则自检。
+2026-11-28 的瘦身把 `ops/checks` 下的**计数与基线类**工程门禁整体移除（前端分层像素门槛、
+模型 GLB 审计基线、跨语言契约快照、AST 守卫、WS 鉴权扫描、浏览器冒烟、soak 及其全部基线
+JSON）。2026-12 又按「只断言可验证事实、不设数字门槛」的口径补回了一批结构守卫（见上一节的
+`contract` 组），但**没有**恢复任何需要重录基线的棘轮。
 
-已删除的门禁（连同脚本、基线、`package.json` 条目）：代码量总量（`check:code-size`）、
+已删除且未恢复的门禁（连同脚本、基线、`package.json` 条目）：代码量总量（`check:code-size`）、
 单文件行数审计（`audit:file-size`）、巨型文件扇出审计（`audit:giant-files`）、
 重复代码棘轮（`check:duplicates`）、别名 / 性能反模式计数（`check:aliases` /
 `check:perf-ratchet`）、命名与目录形态（`check:naming`）、覆盖率棘轮（`check:coverage`）、
@@ -392,7 +403,7 @@ bun run audit:frontend:diff     # 与基线逐项对比
 | 舞台流（原生 WS） | `/api/v1/ws/runtime` | 按订阅集合下快照 + 增量，一槽多分片、`update_subscription` |
 | MCP | `/api/v1/mcp`（+ `/sse`） | IP 白名单 + `x-homeos-mcp-key` |
 
-bfcache 交接在 `shared/utils/page-cache-lifecycle.ts`：`pagehide(persisted)` / `freeze` 断开并保留订阅，`pageshow(persisted)` / `resume` 重连。`Page entered Back-Forward Cache` 是 Chrome 149+ 预期行为，JS 侧消不掉。
+bfcache 交接在 `kernel/page-cache-lifecycle.ts`：`pagehide(persisted)` / `freeze` 断开并保留订阅，`pageshow(persisted)` / `resume` 重连。`Page entered Back-Forward Cache` 是 Chrome 149+ 预期行为，JS 侧消不掉。
 
 静态交付三层：
 
@@ -446,7 +457,7 @@ bfcache 交接在 `shared/utils/page-cache-lifecycle.ts`：`pagehide(persisted)`
 | 唤醒词真源在语音网关，本地只镜像；写入带 `expectedVersion` CAS | `domains/voice_device/wake_words.py` |
 | 「允许语音添加唤醒词」逐台开关；加词是**追加**不是替换 | `wake_word_flow.py` |
 | 「退下 / 结束对话 / 晚安」→ `terminalActions: [end_conversation]` | `domains/agent/runtime/service.py` |
-| 「发到手机」按终端默认接收人 / 点名，只推该账号的 WebPush 设备 | `agent/tools/schedule.py` + `webpush_service.send_text(user_ids=…)` |
+| 「发到手机」按终端默认接收人 / 点名，只推该账号的 WebPush 设备 | `agent/tools/notify.py` + `domains/channels/providers.py` 的 `send_text(user_ids=…)` |
 
 网关未配置时唤醒词只在「语音交互 → 唤醒词」本地保存，配对与对话不受影响。变量见 `.env.example` 的 G 段。
 
@@ -459,13 +470,13 @@ bfcache 交接在 `shared/utils/page-cache-lifecycle.ts`：`pagehide(persisted)`
 
 ### 模型库
 
-`homeos/frontend/public/static/3d-studio/models/`：3 个一级分区、32 个二级目录、336 个 id、672 个 GLB（29 MB）。
+`homeos/frontend/public/static/3d-studio/models/`：3 个一级分区、32 个二级目录、340 个 id、680 个 GLB（30 MB）。
 
 - 每 id 两文件：`<中文名>-lite.glb`（首选）、`<中文名>.glb`（兜底）。
-- 磁盘中文名、代码英文 id；映射在 `model-asset-folders.ts` + `model-file-names.generated.ts`。
+- 磁盘中文名、代码英文 id；映射在 `loaders/external-models/model-asset-folders.ts` + `model-file-names.generated.ts`。
 - `MODEL-NAMES.md` 由 `bun run index:model-names` 生成。
-- 物品模型 14 族 / 59 类型分支（`item-model/`），族序即命中优先级，重排前先确认没有交叠条件。
-- vendor：three 0.187.0、hls.js 1.7.4、meshoptimizer 0.25、mdi 7.4.47、meteocons。
+- 物品模型 16 族 / 64 类型分支（`items/builders.ts` 的 `ITEM_MODEL_FAMILIES` + `items/*.ts`），族序即命中优先级，重排前先确认没有交叠条件。
+- vendor：three 0.187.0、hls.js 1.7.5、meshoptimizer 0.25、mdi 7.4.47、meteocons。
 
 新增模型：`model-asset-folders.ts` 登记 id → 放两个 GLB → `StudioView.vue` 加 `data-library-name` 卡片 → `index:model-names`。
 
@@ -542,7 +553,7 @@ GLB 审计门禁与 `audit_glb_*` 已随 `ops/checks/studio` 移除；模型坏�
 
 前者商店与主应用同机（`http://homeos-store:8802`）；后者商店地址为公网域名。
 
-环境变量、内网 HTTPS 与 SNI、穿透、备份与升级、排错：见 `.env.example`（约 90 个变量，分 A–G 七段）与两个 compose 的注释。模板里不允许出现没有读取方的键。
+环境变量、内网 HTTPS 与 SNI、穿透、备份与升级、排错：见 `.env.example`（101 个变量，分 A–H 八段）与两个 compose 的注释。模板里不允许出现没有读取方的键。
 
 镜像：`bun run build` → `bun run image:app` / `image:store`。基础镜像按多架构 digest 钉死，真源 `ops/docker-pins.json`。
 
@@ -557,8 +568,9 @@ GLB 审计门禁与 `audit_glb_*` 已随 `ops/checks/studio` 移除；模型坏�
 | Python 依赖 | 两个 `requirements.txt` | `python_lock.py` → 根 `requirements.lock`（49 项 + sha256），构建按 `--require-hashes --only-binary=:all:` 装 |
 | 基础镜像 digest | `ops/docker-pins.json` | Dockerfile ARG / compose / `ops/build.py` |
 | 端口 | `ops/ports.mjs` | dev 脚本 / compose |
-| 设置页标签与文案 | `shared/utils/registry/settings-nav.util.ts` | 侧栏 / 页头 / 深链 |
+| 设置页标签与文案 | `features/settings/shell/nav.ts`（表本体在 `kernel/registry/settings-nav.ts`） | 侧栏 / 页头 / 深链 |
 | 能力码 | `ops/contracts/feature_codes.json` | 授权校验（18 项 / 2 组） |
+| 产物版本号 | `ops/contracts/artifact-versions.json` | 生成 `artifact-versions.ts` / `artifact_versions.py`；`check:artifact-versions` 比对生成物 |
 
 改 Python 依赖必须 `python3 ops/ci/python_lock.py generate`（单包 `--upgrade-package <名>`），否则 `check:python-lock` 与镜像的哈希校验都会失败。`overrides` 与子包声明要一起改。
 
@@ -571,14 +583,20 @@ GLB 审计门禁与 `audit_glb_*` 已随 `ops/checks/studio` 移除；模型坏�
 | `ops/gates.mjs` | 门禁清单 |
 | `ops/docker-pins.json` | 基础镜像 tag / digest |
 | `ops/ports.mjs` | 端口表（含归属 dev / proxy / debug） |
+| `ops/contracts/` | 能力码与产物版本号的唯一真源 |
 | `MODEL-NAMES.md` | 模型中文名索引（生成，`index:model-names`） |
+| `STRUCTURE-DECISIONS.md` | 结构治理的「不改清单」与判据（URL 契约区、刻意保留的形态、已做的合并） |
+| `docs/engineering/` | 命名与分层约定、桶名扫尾台账、Vue 改名映射（本地，不入库） |
 | [`meshoptimizer LICENSE`](homeos/frontend/public/static/vendor/meshoptimizer/0.25/LICENSE.md) | 第三方许可（勿改） |
 | `.env.example` | 全部环境变量 |
 
-**入库**的 `.md` 只有三个：本文件、`MODEL-NAMES.md`（生成）、`meshoptimizer LICENSE.md`（第三方）。不另维护文档副本：约定写在门禁脚本、部署信息写在 compose 与 `.env.example`。`docs/` 被 gitignore 忽略，只放可重跑产物与本地分析笔记，不入库、不作为契约。
+**入库**的 `.md` 只有四个：本文件、`STRUCTURE-DECISIONS.md`、`MODEL-NAMES.md`（生成）、
+`meshoptimizer LICENSE.md`（第三方）。不另维护文档副本：约定写在门禁脚本，部署信息写在
+compose 与 `.env.example`。`docs/` 被 gitignore 忽略，只放可重跑产物与本地分析笔记，不入库、
+不作为契约。
 
 | 工作流 | 触发 | 内容 |
 | --- | --- | --- |
-| `checks.yml` | push 到 main、PR、`workflow_call`、手动 | static / model / build / lint-infra 四个 job |
+| `checks.yml` | push 到 main、PR、`workflow_call`、手动 | static / build / lint-infra 三个 job |
 | `docker.yml` | 手动 | amd64 + arm64 → GHCR；发版前经 `workflow_call` 复用 checks |
 | `audit.yml` | 每周一 03:17 UTC、手动 | `bun audit --production`、`pip-audit`、`detect-secrets` |
