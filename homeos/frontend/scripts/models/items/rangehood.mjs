@@ -5,7 +5,7 @@
  * 壁挂件保留挂载语义：建模时以底面 y=0 为安装基准，`mount: 'wall'` 交给加载器抬升。
  */
 import { merge } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.9, 0.55, 0.45], mount: 'wall', topologyClass: 'solid' }
 

@@ -22,7 +22,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from _selftest_support import check, report
+from _selftest_harness import check, report
 
 ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:

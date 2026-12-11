@@ -14,7 +14,7 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from _selftest_support import CHECKS, check, ensure_repo_on_path, report
+from _selftest_harness import CHECKS, check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 

@@ -16,7 +16,7 @@ scene/script/automation 全域）。本自检刻意验证「它**不**属于这�
 
 from __future__ import annotations
 
-from _selftest_support import check, ensure_repo_on_path, report
+from _selftest_harness import check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 

@@ -4,7 +4,7 @@
  * 槽位：0 箱体 / 1 门体（含观察窗）/ 2 控制面板 / 3 拉手。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.52, 0.32, 0.42], mount: 'tabletop', topologyClass: 'solid' }
 

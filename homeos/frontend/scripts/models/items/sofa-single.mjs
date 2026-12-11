@@ -4,7 +4,7 @@
  * 规格 1050 × 820 × 900 mm；与 `sofa` 同一套构件规则，只是去掉中缝坐垫。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b, legs4 } from '../lib/parts.mjs'
+import { b, legs4 } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.05, 0.82, 0.9], mount: 'floor', topologyClass: 'solid' }
 

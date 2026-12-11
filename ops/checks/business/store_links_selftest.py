@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio
 from types import SimpleNamespace
 
-from _selftest_support import check, ensure_repo_on_path, report
+from _selftest_harness import check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 

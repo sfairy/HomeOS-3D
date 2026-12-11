@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from _selftest_support import ROOT, check, report
+from _selftest_harness import ROOT, check, report
 
 PROFILE = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "region-lighting-profile.ts"
 REGION = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring" / "plan" / "region-lights.ts"

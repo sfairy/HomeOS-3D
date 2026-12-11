@@ -5,7 +5,7 @@
  * 原模型是一个「陶瓷色方块」，座圈、水箱与出水口都没有分件。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.42, 0.52, 0.7], mount: 'floor', topologyClass: 'solid' }
 

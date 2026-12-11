@@ -5,7 +5,7 @@
  * 原模型门板与柜体共面，缝隙和拉手全靠贴图，深度也只有 0.4m。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b, carcassBox } from '../lib/parts.mjs'
+import { b, carcassBox } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.8, 2.2, 0.637], mount: 'floor', topologyClass: 'solid' }
 

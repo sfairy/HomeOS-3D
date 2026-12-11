@@ -5,7 +5,7 @@
  * 原模型是一个光面方盒，进风格栅、滤芯窗与出风盘都没有。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.34, 0.7, 0.34], mount: 'tabletop', topologyClass: 'solid' }
 

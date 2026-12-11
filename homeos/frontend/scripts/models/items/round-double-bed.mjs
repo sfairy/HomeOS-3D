@@ -5,7 +5,7 @@
  * 原模型是「圆柱 + 薄片床头」，坐高、圆角与软包层次都不对。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [2.07, 0.871, 2.161], mount: 'floor', topologyClass: 'solid' }
 

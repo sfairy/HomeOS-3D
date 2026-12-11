@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import asyncio
 
-from _selftest_support import (
+from _selftest_harness import (
     FakeBus,
     FakeCooldown,
     FakeSectionConfig,

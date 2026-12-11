@@ -5,7 +5,7 @@
  * 原模型高 480、深 420 的盒子只有 12 个面，抽屉缝与踢脚线全靠贴图。
  */
 import { merge } from '../lib/primitive-kit.mjs'
-import { b, legs4 } from '../lib/parts.mjs'
+import { b, legs4 } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.8, 0.48, 0.42], mount: 'floor', topologyClass: 'solid' }
 

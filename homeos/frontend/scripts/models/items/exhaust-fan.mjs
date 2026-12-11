@@ -5,7 +5,7 @@
  * 原模型是「一个方盒 + 圆形贴图」，叶片与风道都不存在。规格深度 0.21m。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.34, 0.34, 0.21], mount: 'wall', topologyClass: 'solid' }
 

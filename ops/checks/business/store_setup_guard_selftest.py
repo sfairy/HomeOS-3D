@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from _selftest_support import ROOT, check, report
+from _selftest_harness import ROOT, check, report
 
 # 商店后端的包根是 `homeos-store/backend`（其内部一律 `from ..security.xxx`），
 # 与主应用的 `homeos.backend.src` 是两套独立包，因此单独加路径、单独导入。

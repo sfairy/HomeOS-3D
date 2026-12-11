@@ -5,7 +5,7 @@
  * 原模型是一块「石头盒子」，台面厚度、门缝、踢脚和绿植都没有。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b, legs4, pullBar } from '../lib/parts.mjs'
+import { b, legs4, pullBar } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [2.143, 1.195, 0.78], mount: 'floor', topologyClass: 'solid' }
 

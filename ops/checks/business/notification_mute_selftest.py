@@ -12,7 +12,7 @@ from __future__ import annotations
 import asyncio
 from datetime import UTC, datetime
 
-from _selftest_support import FakeBus, check, ensure_repo_on_path, report
+from _selftest_harness import FakeBus, check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 

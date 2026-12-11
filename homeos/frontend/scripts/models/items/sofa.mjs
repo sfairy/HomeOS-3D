@@ -5,7 +5,7 @@
  * 靠背倾角与抱枕。槽位：0 布艺 / 1 接触阴影 / 2 木腿 / 3 抱枕。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b, legs4 } from '../lib/parts.mjs'
+import { b, legs4 } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [2.2, 0.82, 0.9], mount: 'floor', topologyClass: 'solid' }
 

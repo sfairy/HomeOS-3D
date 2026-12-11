@@ -4,7 +4,7 @@
  * 槽位：0 台面 / 1 框架（腿与望板）。原模型只有两块扁盒，没有厚度、倒角与层板。
  */
 import { merge } from '../lib/primitive-kit.mjs'
-import { b, legs4 } from '../lib/parts.mjs'
+import { b, legs4 } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.9, 0.5, 1.05], mount: 'floor', topologyClass: 'solid' }
 

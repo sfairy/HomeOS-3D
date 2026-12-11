@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 
-from _selftest_support import FakeSectionConfig, FakeStore, check, ensure_repo_on_path, report
+from _selftest_harness import FakeSectionConfig, FakeStore, check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 

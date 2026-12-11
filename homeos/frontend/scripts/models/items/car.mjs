@@ -6,7 +6,7 @@
  * 分支区分，这里保持单槽位不变，只把比例与体量做对。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [2.19, 1.43, 5.01], mount: 'floor', topologyClass: 'solid' }
 

@@ -5,7 +5,7 @@
  * 靠背、座面、腿部没有分离，坐高 0.45m 也看不出来。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b, legs4 } from '../lib/parts.mjs'
+import { b, legs4 } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.5, 0.86, 0.5], mount: 'floor', topologyClass: 'solid' }
 

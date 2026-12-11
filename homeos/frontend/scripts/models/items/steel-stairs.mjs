@@ -5,7 +5,7 @@
  * 原模型只有 2 个材质却几乎没有可辨认的踏步，规格高度 3.45m 基本靠包围盒撑着。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.86, 3.45, 2.93], mount: 'floor', topologyClass: 'solid' }
 

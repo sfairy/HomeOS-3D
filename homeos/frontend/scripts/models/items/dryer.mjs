@@ -5,7 +5,7 @@
  * 原模型的「圆形舱门」是贴在平面上的贴图，舱门厚度与内凹玻璃都没有。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.6, 0.85, 0.65], mount: 'floor', topologyClass: 'solid' }
 

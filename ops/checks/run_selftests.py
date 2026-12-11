@@ -5,7 +5,7 @@
 
 此前每条业务自检在门禁里都是一个独立步骤（清单见 ``MODULES``，数量以 ``--list`` 输出为准），每条都走一次
 ``node ops/lib/py.mjs <script>`` —— 也就是重新启动一个 Python、重新导入一遍
-``homeos.backend``。这些自检共用同一套 ``_selftest_support`` 骨架、彼此不依赖运行时
+``homeos.backend``。这些自检共用同一套 ``_selftest_harness`` 骨架、彼此不依赖运行时
 状态，为每条断言付一次解释器启动成本没有任何收益，只让门禁清单变长、日志变吵。
 
 ## 失败语义不变
@@ -44,7 +44,7 @@ for entry in (str(BUSINESS_DIR), str(CHECKS_DIR), str(ROOT)):
     if entry not in sys.path:
         sys.path.insert(0, entry)
 
-from _selftest_support import CHECKS, ensure_repo_on_path
+from _selftest_harness import CHECKS, ensure_repo_on_path
 
 ensure_repo_on_path()
 

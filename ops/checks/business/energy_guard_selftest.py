@@ -14,7 +14,7 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from _selftest_support import (
+from _selftest_harness import (
     FakeBus,
     FakeCooldown,
     FakeSectionConfig,

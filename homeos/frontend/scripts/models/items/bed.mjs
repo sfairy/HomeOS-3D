@@ -5,7 +5,7 @@
  * 原模型床垫直接贴在地板上，没有床架高度、床品下垂与床头板厚度。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b, legs4 } from '../lib/parts.mjs'
+import { b, legs4 } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.92, 1.02, 2.18], mount: 'floor', topologyClass: 'solid' }
 

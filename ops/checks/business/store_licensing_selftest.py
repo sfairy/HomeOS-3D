@@ -16,7 +16,7 @@ from __future__ import annotations
 import sys
 from datetime import timedelta
 
-from _selftest_support import ROOT, check, report
+from _selftest_harness import ROOT, check, report
 
 _STORE_BACKEND = ROOT / "homeos-store" / "backend"
 if str(_STORE_BACKEND) not in sys.path:

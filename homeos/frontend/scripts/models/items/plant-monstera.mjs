@@ -6,7 +6,7 @@
  * 叶片是薄片，已在 specs 登记 `open-sheet` 例外。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { axisScale, b } from '../lib/parts.mjs'
+import { axisScale, b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.5625, 1.12, 0.7112], mount: 'floor', topologyClass: 'open-sheet' }
 

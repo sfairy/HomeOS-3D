@@ -5,7 +5,7 @@
  * 原模型门板与箱体共面、没有踢脚与把手，正视图只剩一块深色贴片。
  */
 import { merge } from '../lib/primitive-kit.mjs'
-import { b, pullBar } from '../lib/parts.mjs'
+import { b, pullBar } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.6, 0.82, 0.6], mount: 'floor', topologyClass: 'solid' }
 

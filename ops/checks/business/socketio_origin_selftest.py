@@ -17,7 +17,7 @@ Origin（只有 POST 才带），因此不能简单拒绝缺 Origin 的请求 �
 
 from __future__ import annotations
 
-from _selftest_support import check, ensure_repo_on_path, report
+from _selftest_harness import check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 

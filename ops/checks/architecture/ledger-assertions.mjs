@@ -35,7 +35,7 @@ const ALLOWED_FILE_DIR_PAIRS = new Set([
 const KNOWN_BUCKET_FILES = new Set()
 
 const BUCKET_RE =
-  /(^|\/)(helpers|support|parts|shared|wiring|services|utils|tools)\.(ts|py)$|_(support|parts|helpers)\.py$|-(support|parts|wiring|helpers)\.(ts|py)$/
+  /(^|\/)(helpers|support|parts|shared|wiring|services|utils|tools)\.(ts|py|mjs|css)$|_(support|parts|helpers)\.py$|-(support|parts|wiring|helpers)\.(ts|py)$/
 
 const results = []
 
@@ -155,7 +155,19 @@ async function walk(relDir, out = []) {
 // 5) 桶名文件只能减少不能增加：新增即失败，删掉后请同步缩小已知集合。
 {
   const found = new Set()
-  for (const root of [FRONTEND_SRC, BACKEND_SRC, STORE_BACKEND_SRC, STORE_FRONTEND_SRC, SHARED_SRC]) {
+  // `homeos/frontend/scripts` 与 `ops` 也要扫：`scripts/models/lib/parts.mjs` 曾因
+  // 「只扫 src」且「正则只认 .ts/.py」两条同时漏掉，存活了很久。
+  const scanRoots = [
+    FRONTEND_SRC,
+    BACKEND_SRC,
+    STORE_BACKEND_SRC,
+    STORE_FRONTEND_SRC,
+    SHARED_SRC,
+    'homeos/frontend/scripts',
+    'homeos-store/frontend/scripts',
+    'ops',
+  ]
+  for (const root of scanRoots) {
     for (const file of await walk(root)) {
       if (BUCKET_RE.test(file)) found.add(file)
     }

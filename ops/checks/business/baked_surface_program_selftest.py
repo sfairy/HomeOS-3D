@@ -18,7 +18,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from _selftest_support import ROOT, check, report
+from _selftest_harness import ROOT, check, report
 
 STUDIO_AUTHORING = ROOT / "homeos" / "frontend" / "src" / "studio" / "authoring"
 PROFILE = STUDIO_AUTHORING / "plan" / "region-lighting-profile.ts"

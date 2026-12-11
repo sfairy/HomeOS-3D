@@ -5,7 +5,7 @@
  * 原模型高度只有规格的 70%，且所有叶子共面；这里按「盆 0.42 / 主干到 1.1 / 叶冠到 1.55」重建。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { axisScale, b } from '../lib/parts.mjs'
+import { axisScale, b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.0834, 1.55, 1.1074], mount: 'floor', topologyClass: 'open-sheet' }
 

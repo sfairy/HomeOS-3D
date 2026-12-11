@@ -5,7 +5,7 @@
  * 原模型是「一个实心盒子」，缸壁厚度、内胆与缸沿都是贴图。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.7, 0.58, 0.78], mount: 'floor', topologyClass: 'solid' }
 

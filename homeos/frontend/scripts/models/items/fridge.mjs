@@ -5,7 +5,7 @@
  * 门板厚度、把手外凸与底部散热踢脚都不存在。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [0.75, 1.85, 0.72], mount: 'floor', topologyClass: 'solid' }
 

@@ -6,7 +6,7 @@
  * 明显偏大；按「底座 450、弧臂到 1600、总高 2000」重建。
  */
 import { cylinder, merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.6, 2.0, 0.45], mount: 'floor', topologyClass: 'solid' }
 

@@ -22,7 +22,7 @@ from __future__ import annotations
 import sys
 from dataclasses import dataclass
 
-from _selftest_support import ROOT, check, report
+from _selftest_harness import ROOT, check, report
 
 # 商店后端的包根是 `homeos-store/backend`（内部一律 `from ..api.xxx`），与主应用的
 # `homeos.backend.src` 是两套独立包 —— 与 `store_setup_guard_selftest` 同一套加路径方式。

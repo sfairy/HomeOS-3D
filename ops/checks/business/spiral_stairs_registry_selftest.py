@@ -20,7 +20,7 @@ import re
 import struct
 from pathlib import Path
 
-from _selftest_support import ROOT, check, report
+from _selftest_harness import ROOT, check, report
 
 FRONTEND = ROOT / "homeos" / "frontend"
 MODEL_DIR = FRONTEND / "public" / "static" / "3d-studio" / "models" / "家居" / "建筑与交通"

@@ -29,7 +29,7 @@ if str(ROOT) not in sys.path:
 
 import tempfile
 
-from _selftest_support import check, report
+from _selftest_harness import check, report
 
 from homeos.backend.src.domains.logs.global_log import GlobalLogStore
 

@@ -25,7 +25,7 @@ import os
 import sys
 from pathlib import Path
 
-from _selftest_support import ROOT, check, report
+from _selftest_harness import ROOT, check, report
 
 #: cmap 校验的工具链：fontTools 读表、brotli 解 woff2 容器。两者都**不是**运行期依赖
 #: （镜像不装），只由 ``homeos/backend/requirements-dev.txt`` 与 CI 的 static job 装上。

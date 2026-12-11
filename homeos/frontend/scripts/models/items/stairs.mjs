@@ -5,7 +5,7 @@
  * 原模型是「斜着的一块板」，踏步、踢面、栏杆都没有，行人尺度完全读不出来。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b } from '../lib/parts.mjs'
+import { b } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [1.0, 1.65, 2.8], mount: 'floor', topologyClass: 'solid' }
 

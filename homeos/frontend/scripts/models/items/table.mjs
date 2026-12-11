@@ -5,7 +5,7 @@
  * 原模型是一块桌板 + 四条腿，椅子被并进同一个盒子，坐高与桌下净空都不存在。
  */
 import { merge, transform } from '../lib/primitive-kit.mjs'
-import { b, legs4 } from '../lib/parts.mjs'
+import { b, legs4 } from '../lib/furniture-parts.mjs'
 
 export const spec = { size: [2.4, 0.82, 1.8], mount: 'floor', topologyClass: 'solid' }
 
