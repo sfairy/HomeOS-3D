@@ -26,7 +26,7 @@ from ..admin_deps import (
     _admin_actor,
     _audit,
 )
-from ...store.session_auth import close_order_channel_best_effort
+from ...payments.order_close import close_order_channel_best_effort
 from ....commerce import delivery, fulfill
 from ....commerce.order_status import (
     FAILURE_MARKABLE_STATUSES as ORDER_FAILURE_MARKABLE_STATUSES,

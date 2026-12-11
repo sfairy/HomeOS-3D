@@ -8,10 +8,8 @@ from datetime import timedelta
 from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import func, or_, select
 
-from ..store.catalog import (
-    _license_meta,
-)
 from ...commerce import fulfill
+from ...commerce.catalog_queries import license_meta
 from ...core.clock import iso_z, utcnow
 from ...core.deps import AdminAccount, DbSession, SettingsDep
 from ...core.ids import activation_code_hint
@@ -91,7 +89,7 @@ def admin_list_licenses(
     size, skip = _page_bounds(limit, offset)
     total = _count_rows(session, base)
     rows = list(session.scalars(base.order_by(License.created_at.desc()).limit(size).offset(skip)))
-    meta = _license_meta(session, rows)
+    meta = license_meta(session, rows)
     setting = site_config.get_setting(session)
     return {
         "items": [

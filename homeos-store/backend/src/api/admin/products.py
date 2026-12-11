@@ -42,7 +42,7 @@ from .admin_deps import (
     _product_or_404,
     _safe_image_target,
 )
-from ..store.products_cache import mark_products_changed
+from ...commerce.products_cache import mark_products_changed
 
 router = APIRouter()
 

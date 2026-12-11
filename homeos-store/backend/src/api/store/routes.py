@@ -20,7 +20,6 @@ from .catalog import (
     _product_or_404,
     _release_snapshot_conflict,
 )
-from .products_cache import etag_matches, get_products_payload
 from .session_auth import (
     MAX_VERIFICATION_SENDS_PER_HOUR,
     _assert_purpose_allowed,
@@ -36,6 +35,7 @@ from .session_auth import (
 from .. import telemetry
 from ..admin.admin_deps import _drop_account_sessions
 from ...commerce import delivery
+from ...commerce.products_cache import etag_matches, get_products_payload
 from ...config import StoreSettings
 from ...core import features
 from ...core.clock import utcnow

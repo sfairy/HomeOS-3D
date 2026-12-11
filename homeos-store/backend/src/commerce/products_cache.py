@@ -26,9 +26,9 @@ from sqlalchemy.orm import Session
 
 from homeos_shared.http_cache import etag_value_matches
 
-from .catalog import _bundled_map, _image_map, _product_stats
-from ...core.models import Product
-from ...core.serializers import product_payload
+from .catalog_queries import bundled_map, image_map, product_stats
+from ..core.models import Product
+from ..core.serializers import product_payload
 
 #: 在 Session.info 里标记「本次事务改过商品目录」，提交后统一失效。
 _DIRTY_KEY = "store_products_cache_dirty"
@@ -50,12 +50,12 @@ _generation = 0
 
 
 def _build(session: Session) -> ProductsPayload:
-    images = _image_map(session)
-    bundled = _bundled_map(session)
+    images = image_map(session)
+    bundled = bundled_map(session)
     products = session.scalars(
         select(Product).where(Product.active.is_(True)).order_by(Product.sort_order, Product.created_at)
     ).all()
-    stats = _product_stats(session, [product.id for product in products])
+    stats = product_stats(session, [product.id for product in products])
     payload = {
         "items": [
             product_payload(

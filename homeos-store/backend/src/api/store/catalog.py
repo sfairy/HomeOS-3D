@@ -10,14 +10,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 
 from ...commerce import coupons, money
+from ...commerce.catalog_queries import (
+    license_meta,
+    product_stats,
+)
 from ...core.clock import iso_z, utcnow
 from ...core.models import (
     Account,
     Coupon,
     CouponRedemption,
-    Customer,
-    DeviceBinding,
-    DeviceReleaseEvent,
     Entitlement,
     License,
     Order,
@@ -103,46 +104,8 @@ def _product_or_404(session, product_id: str) -> Product:
     if product is None or not product.active:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="商品不存在或已下架。")
     return product
-def _product_stats(session, product_ids=None) -> dict[str, dict]:
-    """商品的「已售份数 / 拥有客户数」，只在商品卡片展示、不参与任何判定。
-    """
-    purchase_query = select(Order.product_id, func.count(Order.id)).where(
-        Order.status == "fulfilled"
-    )
-    customer_query = select(
-        License.product_id, func.count(func.distinct(License.customer_id))
-    ).where(License.active.is_(True))
-    if product_ids is not None:
-        wanted = {item for item in product_ids if item}
-        if not wanted:
-            return {"purchase": {}, "customer": {}}
-        purchase_query = purchase_query.where(Order.product_id.in_(wanted))
-        customer_query = customer_query.where(License.product_id.in_(wanted))
-    purchase_counts = dict(
-        session.execute(purchase_query.group_by(Order.product_id)).all()
-    )
-    customer_counts = dict(
-        session.execute(customer_query.group_by(License.product_id)).all()
-    )
-    return {
-        "purchase": purchase_counts,
-        "customer": customer_counts,
-    }
-
-
-def _image_map(session) -> dict[str, ProductImage]:
-    return {
-        image.product_id: image
-        for image in session.scalars(select(ProductImage))
-    }
-
-
-def _bundled_map(session) -> dict[str, Product]:
-    return {product.id: product for product in session.scalars(select(Product))}
-
-
 def _product_item(session, product: Product) -> dict:
-    stats = _product_stats(session, {product.id})
+    stats = product_stats(session, {product.id})
     image = session.scalars(
         select(ProductImage).where(ProductImage.product_id == product.id).limit(1)
     ).first()
@@ -256,39 +219,6 @@ def _flush_order(session, order: Order) -> str:
         logger.warning("下单遇到未归类的唯一约束冲突，原样抛出: %s", message)
         raise
     return "ok"
-def _license_meta(session, licenses: list[License]) -> dict[str, dict]:
-    meta: dict[str, dict] = {}
-    if not licenses:
-        return meta
-    license_ids = [item.id for item in licenses]
-    customer_ids = {item.customer_id for item in licenses if item.customer_id}
-    customers = {
-        customer.id: customer
-        for customer in session.scalars(select(Customer).where(Customer.id.in_(customer_ids)))
-    }
-    bindings: dict[str, DeviceBinding] = {}
-    for binding in session.scalars(
-        select(DeviceBinding)
-        .where(DeviceBinding.license_id.in_(license_ids))
-        .order_by(*DeviceBinding.liveness_order())
-    ):
-        if binding.is_live:
-            bindings.setdefault(binding.license_id, binding)
-    releases: dict[str, object] = {}
-    for license_id, created_at in session.execute(
-        select(DeviceReleaseEvent.license_id, func.max(DeviceReleaseEvent.created_at))
-        .where(DeviceReleaseEvent.license_id.in_(license_ids))
-        .group_by(DeviceReleaseEvent.license_id)
-    ).all():
-        releases[license_id] = created_at
-
-    for license in licenses:
-        meta[license.id] = {
-            "customer": customers.get(license.customer_id),
-            "binding": bindings.get(license.id),
-            "last_released_at": releases.get(license.id),
-        }
-    return meta
 def _account_licenses(session, account: Account) -> list[License]:
     return list(
         session.scalars(
@@ -342,7 +272,7 @@ def _center_payload(session, request: Request, account: Account) -> dict:
         setting=setting,
         settings=request.app.state.settings,
         licenses=licenses,
-        license_meta=_license_meta(session, licenses),
+        license_meta=license_meta(session, licenses),
         entitlements=entitlements,
         orders=_account_orders(session, account),
         orders_total=_account_orders_total(session, account),

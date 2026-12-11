@@ -11,8 +11,8 @@ from fastapi import HTTPException, status
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from ..store.catalog import _image_map, _license_meta, _product_stats
 from ...commerce import money
+from ...commerce.catalog_queries import image_map, license_meta, product_stats
 from ...commerce.order_status import (
     FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
 )
@@ -273,7 +273,7 @@ def _page_items(session: Session, base, order_by, *, limit: int, offset: int, bu
 
 def _license_detail(session, settings, license: License) -> dict:
     """按列表接口同一口径返回单条授权。"""
-    meta = _license_meta(session, [license])
+    meta = license_meta(session, [license])
     setting = site_config.get_setting(session)
     return license_payload(
         license,
@@ -410,8 +410,8 @@ def _product_delete_refs(session) -> tuple[dict[str, int], dict[str, int]]:
 def _admin_product_context(session, product_ids=None) -> dict:
     licenses, orders = _product_delete_refs(session)
     return {
-        "stats": _product_stats(session, product_ids),
-        "images": _image_map(session),
+        "stats": product_stats(session, product_ids),
+        "images": image_map(session),
         "bundled": {item.id: item for item in session.scalars(select(Product))},
         "licenses": licenses,
         "orders": orders,

@@ -23,16 +23,16 @@ from .catalog import (
     _reconcile_payments,
     _resolve_upgrade_target,
 )
-from .products_cache import mark_products_changed
 from .session_auth import (
     _base_url,
     _customer_for,
     _require_verified,
-    close_order_channel_best_effort,
     logger,
 )
+from ..payments.order_close import close_order_channel_best_effort
 from ...commerce import coupons, delivery, fulfill
 from ...commerce.expiry import expire_stale_orders
+from ...commerce.products_cache import mark_products_changed
 from ...core.clock import utcnow
 from ...core.deps import AuthedAccount, CurrentAccount, DbSession, SettingsDep, order_or_404
 from ...core.ids import new_order_no, new_token, token_matches
