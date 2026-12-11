@@ -17,18 +17,18 @@
     "check:css": "node ../ops/lib/check-css-syntax.mjs frontend/src frontend/public/static"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
     "@vitejs/plugin-vue": "^6.1.1",
     "esbuild": "^0.28.2",
     "typescript": "^6.0.3",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   },
   "dependencies": {
     "@homeos/shared": "workspace:*",
     "pinia": "^4.1.0",
     "qrcode": "^1.5.4",
     "vue": "^3.5.47",
-    "vue-router": "^5.6.1"
+    "vue-router": "^5.7.0"
   }
 }

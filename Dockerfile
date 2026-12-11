@@ -33,13 +33,13 @@
 #
 # 两个 ARG 整体指向镜像站/私有仓库（ops/build.py 的 --base-mirror）：镜像站是**另一个仓库**，
 # 摘要必然不同，所以走镜像站时会显式去掉 `@sha256:…` 并在构建期打印警告（见 ops/build.py）。
-ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:1c670c3568107e243bfd05457ad9ca0b11c35a855c985af73e4452db9a714e70
+ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:41ffdbb4535cfbbf0217721cee1e491b961b3e72f2bd53b5504317a11f3ad381
 #: 与 python 同样按 digest 钉死。曾试过跟随 `latest`，因它是 TLS 终止与全部路由入口、
 #: 浮动会让上游改默认值时静默改变线上行为而收回（见文件顶部说明）。
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 
 #: 版本号来自仓库根 package.json，构建期写成 <包>/_version.py 随源码编译。
-ARG CYTHON_VERSION=3.3.1
+ARG CYTHON_VERSION=3.3.2
 #: 构建期工具链版本。与基础镜像摘要同理：裸写包名（更别说 `pip install --upgrade pip`）
 #: 会让「同一份源码、不同时间构建」装上不同版本的 pip / setuptools，而这两者恰恰是
 #: 「昨天能编、今天编不过」的常客（setuptools 收紧过 `setuptools.command.*` 的兼容面，
@@ -47,7 +47,7 @@ ARG CYTHON_VERSION=3.3.1
 #: pip 大版本也会改依赖解析与元数据校验口径）。
 #: 升级方式：改这里的默认值 —— 四个值都在构建日志里可见，且被
 #: 构建期 pip 工具必须写成 `name==版本`，避免随时间装出不同产物。
-ARG PIP_VERSION=26.3
+ARG PIP_VERSION=26.3.1
 ARG SETUPTOOLS_VERSION=84.2.1
 
 # ─── 主应用内置反代：只取 caddy 静态二进制，运行镜像不依赖这个基础镜像 ─────

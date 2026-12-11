@@ -24,17 +24,17 @@
   },
   "dependencies": {
     "@homeos/shared": "workspace:*",
-    "@lucide/vue": "^1.87.0",
+    "@lucide/vue": "^1.90.0",
     "axios": "^1.22.0",
     "comlink": "^4.4.2",
     "echarts": "^6.1.0",
-    "hls.js": "^1.7.4",
+    "hls.js": "^1.7.5",
     "pinia": "^4.1.0",
     "socket.io-client": "^4.8.4",
     "socket.io-msgpack-parser": "^3.0.2",
     "three": "0.187.0",
     "vue": "^3.5.47",
-    "vue-router": "^5.6.1",
+    "vue-router": "^5.7.0",
     "web-vitals": "^6.2.3"
   },
   "devDependencies": {
@@ -47,6 +47,6 @@
     "rollup-plugin-visualizer": "^7.3.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "8.4.1"
+    "vite": "8.4.2"
   }
 }

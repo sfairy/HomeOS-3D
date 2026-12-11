@@ -9,7 +9,7 @@
 # 注意：类型检查**没有** `bun run` 入口（自定义门禁已拆除）。直接跑仓库根的
 # `.venv-store/bin/basedpyright`（配置见根 pyrightconfig.json）。
 
-ruff>=0.17.6
+ruff>=0.17.7
 pyright>=1.1.414
 
 # 内置字体字形覆盖自检（ops/checks/business/font_glyph_coverage_selftest.py）要读 woff2 的
