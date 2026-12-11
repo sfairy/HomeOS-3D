@@ -208,7 +208,7 @@ export function pieEmptyData(label = '暂无') {
 }
 
 /**
- * 设备侧 ECharts 容器就绪检测与懒加载初始化（与 DeviceAnalyticsPanel 等手写逻辑对齐）。
+ * 设备侧 ECharts 容器就绪检测与懒加载初始化（与 AnalyticsPanel 等手写逻辑对齐）。
  */
 
 function chartDomReady(el: HTMLElement | null): el is HTMLElement {

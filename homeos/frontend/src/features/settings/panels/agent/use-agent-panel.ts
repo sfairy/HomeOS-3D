@@ -454,7 +454,7 @@ function useAgentPanelChat(opts: {
 /* ── 原 agent-panel-helpers.internals.ts 的实现 ── */
 /** 智能管家设置面板：纯辅助 / 常量 */
 
-/** 统计卡片色调（与 SettingsFlowStat.vue 的 FlowStatTone 保持对齐） */
+/** 统计卡片色调（与 FlowStat.vue 的 FlowStatTone 保持对齐） */
 type FlowStatTone = 'accent' | 'secondary' | 'emerald' | 'amber' | 'sky' | 'rose' | 'violet'
 
 function mapFlowStatTone(cls: string): FlowStatTone {
@@ -647,7 +647,7 @@ function useAgentModelStats(opts: {
   }
 }
 
-/** 智能管家设置面板组合式函数（SettingsAgentPanel.vue 逻辑抽取）。 */
+/** 智能管家设置面板组合式函数（AgentPanel.vue 逻辑抽取）。 */
 
 type ChannelDraft = {
   email: NonNullable<ChannelConfig['email']>
@@ -701,7 +701,7 @@ function clampNumber(value: unknown, fallback: number, minimum: number, maximum:
   }
 }
 
-/** 智能管家设置面板：聚合模型配置草稿、通知渠道、管家对话与连通性检测，供 SettingsAgentPanel.vue 使用 */
+/** 智能管家设置面板：聚合模型配置草稿、通知渠道、管家对话与连通性检测，供 AgentPanel.vue 使用 */
 export function useSettingsAgentPanel(props: { activeTab: string }) {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()

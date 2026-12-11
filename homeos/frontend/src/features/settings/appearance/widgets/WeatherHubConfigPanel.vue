@@ -10,7 +10,7 @@
     :class="embedded ? 'weather-hub-config weather-hub-config--embedded' : undefined"
     v-bind="embedded ? {} : { static: true, extraClass: 'weather-hub-config-card' }"
   >
-    <SettingsCardIntro
+    <CardIntro
       v-if="!embedded"
       :icon="CloudSun"
       icon-class="whc-icon-info"
@@ -173,7 +173,7 @@ import { computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CloudSun } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
+import CardIntro from '@/features/settings/shell/CardIntro.vue'
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
 import WidgetConfigFooter from '@/features/settings/appearance/widgets/WidgetConfigFooter.vue'
 import { WEATHER_HUB_TABS } from '@/kernel/registry/weather-hub-options'

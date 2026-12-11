@@ -15,7 +15,7 @@
  *
  * 三个实现细节值得记：
  *
- * 1. **引用计数**：`AssetManagerModal` 里还嵌着 `AssetPickerModal` 这类叠层，
+ * 1. **引用计数**：`AssetManagerModal` 里还嵌着 `PickerModal` 这类叠层，
  *    两层都会把对方之外的兄弟标成 inert。没有计数，先关的那层会把后关那层
  *    仍然需要的隔离一起摘掉（背景又能动了）。
  * 2. **精确还原**：`aria-hidden` 可能是 `"false"` 这种「本来就写了」的值，

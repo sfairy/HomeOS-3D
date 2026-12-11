@@ -2551,7 +2551,7 @@ export function showMediaPlayerDetails(
 ) {
   const mediaPlayerEntityId = mediaComponent.bindings?.entity?.entityId
   if (!mediaPlayerEntityId) throw new Error('该控件没有关联实体。')
-  // 栈 C more-info → 栈 B MediaPlayerModal（与 MiniWidget / 紧凑弹窗展开共用），不再维护手写 DOM dialog。
+  // 栈 C more-info → 栈 B PlayerModal（与 MiniWidget / 紧凑弹窗展开共用），不再维护手写 DOM dialog。
   self.closeRuntimeDialog()
   shellOpenMediaPlayer(String(mediaPlayerEntityId))
 }

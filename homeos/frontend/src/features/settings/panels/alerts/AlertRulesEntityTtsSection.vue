@@ -4,7 +4,7 @@
 -->
 <template>
   <div class="alert-entity-tts">
-    <RecommendInsightCard
+    <InsightCard
       :title="recommendations.title || '告警规则推荐'"
       :summary="recommendations.summary"
       :loading="statsLoading"
@@ -19,7 +19,7 @@
     />
 
     <SettingsCard static>
-      <SettingsFlowBand
+      <FlowBand
         :steps="entityTtsFlowSteps"
         class="are-flow-band"
         collapsible
@@ -28,20 +28,20 @@
         :collapsed-summary="entityTtsFlowSummary"
       >
         <template #stats>
-          <SettingsFlowStat
+          <FlowStat
             :label="'实体规则'"
             :value="voice.entityTtsAlerts?.length || 0"
             tone="accent"
             val-tone="accent"
           />
-          <SettingsFlowStat
+          <FlowStat
             :label="'播报开关'"
             :value="voice.ttsAlerts?.enabled ? '已启用' : '已关闭'"
             :tone="voice.ttsAlerts?.enabled ? 'emerald' : 'rose'"
             :val-tone="voice.ttsAlerts?.enabled ? 'emerald' : 'rose'"
           />
         </template>
-      </SettingsFlowBand>
+      </FlowBand>
       <p class="alert-entity-var-hint">
         {{ '支持变量：' }}<code>{{ entityTtsVarHint }}</code>
       </p>
@@ -184,9 +184,9 @@ import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { ref, computed, unref } from 'vue'
 import { Trash2, MapPin, Activity, Filter, Volume2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
-import RecommendInsightCard from '@/domain/recommend/RecommendInsightCard.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
+import InsightCard from '@/domain/recommend/InsightCard.vue'
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
 import VoiceSpeechComposer from '@/features/settings/panels/voice/SpeechComposer.vue'
 import { getEntityTtsQuickDomains } from '@/kernel/index'

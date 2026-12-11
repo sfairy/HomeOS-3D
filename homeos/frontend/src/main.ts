@@ -262,7 +262,7 @@ function mountApp(): void {
   // 空闲时段预加载大体积模态/高频控制弹窗，减少首次打开/首点设备的延迟
   if (typeof requestIdleCallback === 'function') {
     requestIdleCallback(() => {
-      import('@/features/media/MediaPlayerModal.vue')
+      import('@/features/media/PlayerModal.vue')
       import('@/features/device/DoorbellAlertModal.vue')
       // 首点设备控制是墙屏核心交互，预取 popups 组 chunk，避免首点 150–600ms 现场加载
       import('@/features/entity/popups/LightControlPopup.vue')

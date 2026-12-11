@@ -35,10 +35,10 @@ import { Undo2, Redo2, Focus, PanelsTopLeft } from "@lucide/vue";
 import { studioStartupFail, studioStartupPhase } from '@/kernel/ui/studio-startup'
 import { applyStudioPanelRatios } from '@/studio/shared/panel-ratios'
 // bootStudio 在 onMounted 同步读 #plan-canvas / 对话框等节点：这些壳必须同步挂载，不能 defineAsyncComponent。
-import StudioPlanPanel from "@/studio/chrome/creator/StudioPlanPanel.vue";
-import StudioPlacedPanel from "@/studio/chrome/creator/StudioPlacedPanel.vue";
+import PlanPanel from "@/studio/chrome/creator/PlanPanel.vue";
+import PlacedPanel from "@/studio/chrome/creator/PlacedPanel.vue";
 import StudioDialogs from "@/studio/chrome/creator/StudioDialogs.vue";
-import StudioOverlays from "@/studio/chrome/creator/StudioOverlays.vue";
+import Overlays from "@/studio/chrome/creator/Overlays.vue";
 import { WORKFLOW_STEPS } from "./creator-async";
 import { shellNotify } from "@/studio/platform/shell-chrome";
 import { LEAVE_PLAN_FOCUS_EVENT } from "@/studio/authoring/editor-ui/workspace";
@@ -418,7 +418,7 @@ onBeforeUnmount(() => {
                     aria-pressed="true">素材库</button>
                 <button type="button" data-library-mode="placed" aria-pressed="false">已放置</button>
             </div>
-            <StudioPlacedPanel />
+            <PlacedPanel />
             <section class="asset-library-card">
                 <div class="section-heading">
                     <div><span class="eyebrow">OBJECTS</span>
@@ -1444,7 +1444,7 @@ onBeforeUnmount(() => {
              先放好，`.studio-shell` 就不会在首帧多出一个「只装空 `.editor-main-view` 的隐式行」，
              右栏也就不会先被压矮再弹回全高（编辑器 → 户型图绘制那一下的重排）。
              嵌入舞台同样必须挂载：boot 依赖 #plan-canvas 等 DOM，不能用 v-if 裁掉。 -->
-        <div class="editor-main-view"><div class="editor-primary-view"><StudioPlanPanel /></div></div>
+        <div class="editor-main-view"><div class="editor-primary-view"><PlanPanel /></div></div>
         <aside
           ref="detailsPanelEl"
           class="details-panel"
@@ -2021,6 +2021,6 @@ onBeforeUnmount(() => {
         </aside>
     </main>
     <StudioDialogs />
-    <StudioOverlays />
+    <Overlays />
   </div>
 </template>

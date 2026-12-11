@@ -1,11 +1,11 @@
 <!--
   SecurityPanelWidget.vue / components/widgets/security
-  全屋安防 Hub 总面板：顶部页签式 WidgetHubHeader，主 tab 分布防操作
+  全屋安防 Hub 总面板：顶部页签式 HubHeader，主 tab 分布防操作
   （在家/离家/睡眠/撤防）+ 区域勾选 + 告警事件列表与安防策略统计。
 -->
 <template>
   <article class="sp-card widget-hub-root">
-    <WidgetHubHeader
+    <HubHeader
       v-model="activeTab"
       title="全屋安防"
       accent="var(--hos-color-danger)"
@@ -26,7 +26,7 @@
           <span :class="['sp-mode-badge', modeBadgeClass]">{{ modeLabel }}</span>
         </template>
       </template>
-    </WidgetHubHeader>
+    </HubHeader>
 
     <div class="sp-card__body">
       <div v-if="activeTab === 'arm'" class="sp-tab-panel">
@@ -164,7 +164,7 @@ import { formatLocaleTime } from '@/kernel/format/text'
 import { hapticAlert } from '@/kernel/ui/haptics'
 import { notifyError } from '@/kernel/ui/toast'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
-import WidgetHubHeader from '@/domain/widget/WidgetHubHeader.vue'
+import HubHeader from '@/domain/widget/HubHeader.vue'
 import { useHubTabs } from '@/domain/widget/use-hub-tabs'
 
 const chrome = useChromeStore()

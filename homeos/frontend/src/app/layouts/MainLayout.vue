@@ -2,9 +2,9 @@
   横屏大屏主布局外壳。顶部 Tab 导航栏（品牌 Logo、连接状态点、家庭模式切换 HomeModeSwitcher、
   导航 Tab、门铃/管家/通知按钮），中部 router-view + keep-alive(max=8) 缓存页面视图，
   全屏装配全局浮层：门铃 DoorbellAlertModal、地震预警
-  EarthquakeAlertOverlay/SetupWizard、设置锁 SettingsLockModal、Entity 控制 EntityControlHost、
+  EarthquakeAlertOverlay/SetupWizard、设置锁 SettingsLockModal、Entity 控制 ControlHost、
   （媒体全屏 MediaPlayerModal 挂在 App.vue 根，供画布 more-info / 展示页共用）
-  屏保 Screensaver、引导 GuidedTourOverlay、智能管家 AgentChatPalette、
+  屏保 Screensaver、引导 GuidedTourOverlay、智能管家 ChatPalette、
   通知抽屉 NotificationDrawer，以及 HA 实时降级横幅 HaStatusDegradeBanner +
   SetupChecklistBanner + ColdEntityPerfBanner。
   注意事项：壳层浮层（MediaPlayer/Doorbell/Earthquake 等 8 项）统一懒加载 shell-overlays 合并 chunk，
@@ -18,11 +18,11 @@ import { getWidgetComponent, getWidgetProps } from '@/app/widget-registry'
 import { useNotificationCenter } from '@/domain/widget/use-notification-center'
 import { NOTIFICATION_CENTER_KEY } from '@/domain/widget/notification-center.context'
 import { useTeleportTargetGuard } from '@/kernel/ui/shell/use-teleport-target-guard'
-import EntityControlHost from '@/features/entity/EntityControlHost.vue'
+import ControlHost from '@/features/entity/ControlHost.vue'
 import ScaledViewport from '@/app/layouts/ScaledViewport.vue'
 import { AlertOverlay as EarthquakeAlertOverlay, CencBulletinCard } from '@/features/earthquake/index'
-import AgentChatPalette from '@/features/agent/widgets/AgentChatPalette.vue'
-import AgentCompanion from '@/features/agent/AgentCompanion.vue'
+import ChatPalette from '@/features/agent/widgets/ChatPalette.vue'
+import Companion from '@/features/agent/Companion.vue'
 /** 壳层浮层合并为同一动态 chunk，避免 8+ 次独立小请求（媒体全屏已挂 App 根） */
 const loadShellOverlays = () => import('@/app/layouts/shell-overlays')
 const DoorbellAlertModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.DoorbellAlertModal))
@@ -692,7 +692,7 @@ watch(
           @open-group="chrome.openGroupModal"
         >
           <template #agent>
-            <AgentChatPalette
+            <ChatPalette
               v-if="agentDocked"
               :open="showAgentChat"
               docked
@@ -727,7 +727,7 @@ watch(
           @success="onUnlockSuccess"
         />
         <!-- 实体快捷控制浮层宿主（灯/开关/空调等设备弹窗） -->
-        <EntityControlHost
+        <ControlHost
           :entity-id="chrome.entityControlEntityId"
           :open="chrome.isEntityControlOpen"
           @close="chrome.closeEntityControl()"
@@ -735,10 +735,10 @@ watch(
         <Screensaver />
         <!-- AI 悬浮伴侣：贴边停靠的小管家入口（点开对话 / 长按说话）。
              放在 teleport-target 之前，让对话面板与抽屉天然盖过它。 -->
-        <AgentCompanion v-if="showAgentChrome" />
+        <Companion v-if="showAgentChrome" />
         <!-- 智能管家对话面板：仪表盘且整页缩放未触底时停靠进右侧信息栏（见上面 RightSidebar
              的 agent 插槽）；其它情况（非仪表盘 / 窄窗缩放触底）仍以整屏浮层挂在 teleport-target。 -->
-        <AgentChatPalette
+        <ChatPalette
           v-if="showAgentChrome && !agentDocked"
           :open="showAgentChat"
           @close="showAgentChat = false"

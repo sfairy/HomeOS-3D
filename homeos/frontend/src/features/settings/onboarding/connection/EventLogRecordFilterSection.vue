@@ -10,7 +10,7 @@
 import { computed, onMounted } from 'vue'
 import { FileText, Loader2, CheckCircle2, AlertCircle, ShieldOff, Ban, ListFilter, Save } from '@lucide/vue'
 import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
-import RecommendInsightCard from '@/domain/recommend/RecommendInsightCard.vue'
+import InsightCard from '@/domain/recommend/InsightCard.vue'
 import { useRecommendInsight } from '@/domain/recommend/use-recommend-insight'
 import { formatCount, hoursLabel } from '../../../../domain/events/display'
 import { useEventLogRecordFilter } from '@/features/settings/onboarding/event-log-record-filter'
@@ -108,7 +108,7 @@ function applyQuickPreset() {
     </div>
 
     <div class="el-record-filter__insights">
-      <RecommendInsightCard
+      <InsightCard
         v-bind="recordCardProps"
         loading-text="正在分析 EventLog 高频记录…"
         apply-label="一键应用推荐"
@@ -118,7 +118,7 @@ function applyQuickPreset() {
         @chip-click="applyRecordChip"
       />
 
-      <RecommendInsightCard
+      <InsightCard
         v-bind="perfCardProps"
         loading-text="正在分析 EventLog 性能…"
         @refresh="loadStats"

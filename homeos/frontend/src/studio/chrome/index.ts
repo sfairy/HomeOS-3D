@@ -1,5 +1,5 @@
 export { default as StudioTopBar } from './StudioTopBar.vue'
-export { default as StudioShortcutsOverlay } from './StudioShortcutsOverlay.vue'
+export { default as StudioShortcutsOverlay } from './ShortcutsOverlay.vue'
 export { default as StudioZoomBar } from './StudioZoomBar.vue'
 
 export const EDITOR_SHORTCUT_ROWS = [

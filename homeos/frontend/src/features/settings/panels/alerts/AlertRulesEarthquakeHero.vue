@@ -7,7 +7,7 @@
     static
     :extra-class="`alert-eew-workspace ${enabled ? 'alert-eew-workspace--live' : 'alert-eew-workspace--idle'}`"
   >
-    <SettingsFlowBand
+    <FlowBand
       :steps="eewFlowSteps"
       collapsible
       default-collapsed
@@ -15,28 +15,28 @@
       :collapsed-summary="eewFlowSummary"
     >
       <template #stats>
-        <SettingsFlowStat
+        <FlowStat
           label="Wolfx"
           :value="wolfxStatusLabel"
           :tone="wolfxStatTone"
           :val-tone="wolfxStatTone"
         />
-        <SettingsFlowStat
+        <FlowStat
           label="家庭坐标"
           :value="coordsConfigured ? '已配置' : '待配置'"
           :tone="coordsConfigured ? 'amber' : 'rose'"
           :val-tone="coordsConfigured ? 'amber' : 'rose'"
         />
-        <SettingsFlowStat
+        <FlowStat
           label="预警"
           :value="enabled ? '已启用' : '已关闭'"
           :tone="enabled ? 'amber' : 'secondary'"
           :val-tone="enabled ? 'amber' : 'secondary'"
         />
       </template>
-    </SettingsFlowBand>
+    </FlowBand>
 
-    <SettingsFeatureMaster
+    <FeatureMaster
       class="settings-feature-master--stack"
       :icon="TriangleAlert"
       tone="amber"
@@ -73,7 +73,7 @@
           </span>
         </label>
       </template>
-    </SettingsFeatureMaster>
+    </FeatureMaster>
 
     <ul class="alert-eew-ready-row" aria-label="就绪检查">
       <li :class="['alert-eew-ready-chip', enabled ? 'is-ok' : 'is-off']">
@@ -100,10 +100,10 @@
 import { computed } from 'vue'
 import { Loader2, Radio, Filter, MapPin, Monitor, Volume2, TriangleAlert } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import type { SettingsFlowStep } from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
-import SettingsFeatureMaster from '@/features/settings/shared/layout/SettingsFeatureMaster.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import type { SettingsFlowStep } from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
+import FeatureMaster from '@/features/settings/shared/layout/FeatureMaster.vue'
 
 const props = defineProps<{
   enabled: boolean

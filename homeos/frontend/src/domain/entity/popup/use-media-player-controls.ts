@@ -17,9 +17,9 @@ type MediaPlayerSource =
   | undefined
 
 /**
- * MediaPlayerModal 与 MediaPlayerPopup 共用的 media_player 控制逻辑。
+ * PlayerModal 与 MediaPlayerPopup 共用的 media_player 控制逻辑。
  *
- * 调用场景：MediaPlayerModal/MediaPlayerPopup 组件 setup 中调用，
+ * 调用场景：PlayerModal/MediaPlayerPopup 组件 setup 中调用，
  * 提供播放控制、进度计算、音量调节、元数据/歌词展示等全部响应式状态。
  *
  * @param source entity_id 或实体对象

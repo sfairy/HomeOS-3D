@@ -38,13 +38,13 @@ import "@/studio/chrome/native-dialogs.css";
 import "@/studio/chrome/canvas-welcome.css";
 import { Undo2, Redo2, Shapes } from "@lucide/vue";
 import { SETTINGS_ROUTES } from "@/kernel/registry/settings-route";
-import EditorMediaInspectors from "@/studio/chrome/editor/EditorMediaInspectors.vue";
-import EditorChartInspectors from "@/studio/chrome/editor/EditorChartInspectors.vue";
-import EditorDeviceInspectors from "@/studio/chrome/editor/EditorDeviceInspectors.vue";
-import EditorButtonInspectors from "@/studio/chrome/editor/EditorButtonInspectors.vue";
-import EditorLayoutInspectors from "@/studio/chrome/editor/EditorLayoutInspectors.vue";
+import MediaInspectors from "@/studio/chrome/editor/MediaInspectors.vue";
+import ChartInspectors from "@/studio/chrome/editor/ChartInspectors.vue";
+import DeviceInspectors from "@/studio/chrome/editor/DeviceInspectors.vue";
+import ButtonInspectors from "@/studio/chrome/editor/ButtonInspectors.vue";
+import LayoutInspectors from "@/studio/chrome/editor/LayoutInspectors.vue";
 import EditorDialogs from "@/studio/chrome/editor/EditorDialogs.vue";
-import EditorOverlays from "@/studio/chrome/editor/EditorOverlays.vue";
+import Overlays from "@/studio/chrome/editor/Overlays.vue";
 import { disposeEditorCanvasWelcome } from "../dashboard-editor/canvas/welcome";
 
 const router = useRouter();
@@ -368,14 +368,14 @@ watch(
             <div id="inspector-empty" class="property-section inspector-empty">
                 <p>选择一个控件开始编辑。</p>
             </div>
-            <EditorMediaInspectors />
-            <EditorLayoutInspectors />
-            <EditorButtonInspectors />
-            <EditorChartInspectors />
-            <EditorDeviceInspectors />
+            <MediaInspectors />
+            <LayoutInspectors />
+            <ButtonInspectors />
+            <ChartInspectors />
+            <DeviceInspectors />
         </aside>
     </main>
     <EditorDialogs />
-    <EditorOverlays />
+    <Overlays />
   </div>
 </template>

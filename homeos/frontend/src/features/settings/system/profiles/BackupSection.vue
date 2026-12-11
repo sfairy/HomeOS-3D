@@ -6,7 +6,7 @@
 <template>
   <div class="settings-hub-section">
     <SettingsCard static>
-      <SettingsFlowBand
+      <FlowBand
         :steps="backupFlowSteps"
         class="pb-flow-band"
         band-class="pb-flow-band__shell"
@@ -193,7 +193,7 @@
 import { computed, ref, watch } from 'vue'
 import { Upload, Loader2, Settings, Package, HardDrive, Save, Clock, Archive } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import BackupRestoreDialog from './BackupRestoreDialog.vue'
 import { useProfilesSection } from './index'

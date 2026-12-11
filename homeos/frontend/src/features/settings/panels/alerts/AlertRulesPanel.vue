@@ -4,7 +4,7 @@
   编辑弹窗支持单条件/组合 AND-OR/高级 DSL 三种触发模式与多渠道推送。
 -->
 <template>
-  <SettingsPageShell
+  <PageShell
     :active-tab="activeTab"
     tab="alerts"
     icon-key="bell"
@@ -29,7 +29,7 @@
       >
         {{ '取消修改' }}
       </button>
-      <SettingsPendingSaveAction
+      <PendingSaveAction
         v-else-if="alertSection === 'voice'"
         :pending="voiceAlertsPending"
         :saving="voiceSaving"
@@ -37,7 +37,7 @@
         @save="onSaveVoiceAlerts"
         @cancel="cancelVoiceAlerts"
       />
-      <SettingsPendingSaveAction
+      <PendingSaveAction
         v-else-if="alertSection === 'dnd'"
         :pending="dndDirty ? 1 : 0"
         :saving="dndSaving"
@@ -45,7 +45,7 @@
         @save="saveDnd"
         @cancel="cancelDndChanges"
       />
-      <SettingsPendingSaveAction
+      <PendingSaveAction
         v-else-if="alertSection === 'earthquake'"
         :pending="earthquakePending"
         :saving="earthquakeSaving"
@@ -58,7 +58,7 @@
     </template>
 
     <template #subnav>
-      <SettingsHubSubnav v-model="alertSection" :sections="alertSubnavSections" />
+      <HubSubnav v-model="alertSection" :sections="alertSubnavSections" />
     </template>
 
     <p
@@ -513,16 +513,16 @@
         </div>
       </div>
     </template>
-  </SettingsPageShell>
+  </PageShell>
 </template>
 
 <script setup>
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { stableKey } from '@/kernel/format/values'
 import { toRef, ref, watch, computed, provide } from 'vue'
-import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
-import SettingsHubSubnav from '@/features/settings/shared/layout/SettingsHubSubnav.vue'
-import SettingsPendingSaveAction from '@/features/settings/shared/SettingsPendingSaveAction.vue'
+import PageShell from '@/features/settings/shell/PageShell.vue'
+import HubSubnav from '@/features/settings/shared/layout/HubSubnav.vue'
+import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
 import { useAlertRulesPanel } from '@/features/settings/panels/alerts/use-alert-rules'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'

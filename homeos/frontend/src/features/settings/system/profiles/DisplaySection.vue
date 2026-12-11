@@ -5,7 +5,7 @@
 <template>
   <div class="settings-hub-section">
     <SettingsCard full static extra-class="profiles-shell">
-      <SettingsFlowBand
+      <FlowBand
         :steps="profileFlowSteps"
         class="pd-flow-band"
         band-class="pd-flow-band__shell"
@@ -15,20 +15,20 @@
         :collapsed-summary="profileFlowSummary"
       >
         <template #stats>
-          <SettingsFlowStat
+          <FlowStat
             :label="'方案数量'"
             :value="layoutStore.availableProfiles?.length || 0"
             tone="accent"
             val-tone="accent"
           />
-          <SettingsFlowStat
+          <FlowStat
             :label="'当前方案'"
             :value="layoutStore.activeProfileId || '—'"
             tone="sky"
             val-tone="sky"
           />
         </template>
-      </SettingsFlowBand>
+      </FlowBand>
 
       <ApiQueryState
         :loading="layoutStore.isProfilesLoading"
@@ -279,8 +279,8 @@ import { computed } from 'vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { Copy, Monitor, RefreshCw, Smartphone, Trash2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { useProfilesSection } from './index'
 

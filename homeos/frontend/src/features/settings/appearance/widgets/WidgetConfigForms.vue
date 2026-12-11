@@ -2,7 +2,7 @@
   多变体微件配置聚合子面板，根据 variant 值渲染不同类型的配置表单：
   hubTabs（Hub Tab 视图）、security（安防面板 Tab）、mediaMini（媒体播放器）、
   height（高度微调滑块）。各自使用 WidgetConfigShell 外壳包裹并复用
-  HubTabsConfigField 与 SettingsRangeField 组件。
+  HubTabsConfigField 与 RangeField 组件。
   注意事项：variant 必须匹配其中一个分支，否则无内容渲染；实体字符串字段在内部桥接为
   多选数组方便与 EntityMultiSelect 对接。
 -->
@@ -11,7 +11,7 @@ import { LayoutGrid, Music2, Ruler, Shield } from '@lucide/vue'
 import { computed, inject } from 'vue'
 import EntityMultiSelect from '@/domain/entity/entity-multi-select/EntityMultiSelect.vue'
 import HubTabsConfigField from './HubTabsConfigField.vue'
-import SettingsRangeField from '@/features/settings/shared/layout/SettingsRangeField.vue'
+import RangeField from '@/features/settings/shared/layout/RangeField.vue'
 import { WIDGET_PANEL_CONFIG_KEY } from '@/features/settings/appearance/use-layout'
 import { joinCommaEntityIds, parseCommaEntityIds } from '@/domain/entity/comma-entity-ids'
 import WidgetConfigShell from './WidgetConfigShell.vue'
@@ -102,7 +102,7 @@ const playerEntitiesList = computed({
     title="卡片高度"
     :description="`类型预设 ${heightPreset}px。「恢复预设」与保存该数值使用同一高度，主页显示一致。`"
   >
-    <SettingsRangeField
+    <RangeField
       :model-value="heightDraft"
       label="卡片高度"
       :min="60"

@@ -105,7 +105,7 @@
     </SettingsCard>
 
     <SettingsCard v-else full>
-      <SettingsCardIntro
+      <CardIntro
         :icon="FileText"
         icon-class="dl-icon-info"
         orb-class="dl-orb-info"
@@ -128,7 +128,7 @@
 import { RefreshCw, Copy, FileText, AlertTriangle, Download, Link2 } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
+import CardIntro from '@/features/settings/shell/CardIntro.vue'
 import { useDiagnosticsSection } from './index'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 

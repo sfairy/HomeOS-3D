@@ -8,7 +8,7 @@ import { Activity, Clock, Flame, Search, Layers } from '@lucide/vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import SearchableSelect from '@/domain/entity/entity-select/SearchableSelect.vue'
 import { getDomainLabel } from '@/domain/device/labels'
-import ListPageQueryToolbar from '@/kernel/ui/list-page/ListPageQueryToolbar.vue'
+import QueryToolbar from '@/kernel/ui/list-page/QueryToolbar.vue'
 import './toolbar.css'
 
 const props = defineProps({
@@ -63,7 +63,7 @@ function onHotEntityChange(value) {
 </script>
 
 <template>
-  <ListPageQueryToolbar view-prefix="events-view">
+  <QueryToolbar view-prefix="events-view">
         <label class="events-view__field events-view__field--hours">
           <span class="events-view__label">
             <Clock class="events-view__label-icon" aria-hidden="true" />
@@ -190,5 +190,5 @@ function onHotEntityChange(value) {
             </option>
           </HosSelect>
         </label>
-  </ListPageQueryToolbar>
+  </QueryToolbar>
 </template>

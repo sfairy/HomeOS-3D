@@ -1,4 +1,4 @@
-/** 待配对终端发现/清除、电池与设备信息派生逻辑，供 SettingsClientPowerPanel 与子 Section 复用。 */
+/** 待配对终端发现/清除、电池与设备信息派生逻辑，供 ClientPowerPanel 与子 Section 复用。 */
 /** composables：客户端电源配置 / 面板 / 展示 */
 import { useRegisterSettingsTabPending, useSettingsHubPending } from '@/domain/layout/pending'
 import { handleSystemConfigPatchError, patchSystemConfig, useSystemConfig } from '@/domain/layout/use-system-config'

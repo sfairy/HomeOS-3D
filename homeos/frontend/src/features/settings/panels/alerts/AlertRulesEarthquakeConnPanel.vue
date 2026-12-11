@@ -4,7 +4,7 @@
 -->
 <template>
   <SettingsCard static extra-class="alert-eew-conn-card">
-    <SettingsSectionHead
+    <SectionHead
       :icon="Radio"
       icon-class="eew-ic-amber"
       orb-class="eew-orb-amber"
@@ -24,7 +24,7 @@
           刷新
         </button>
       </template>
-    </SettingsSectionHead>
+    </SectionHead>
 
     <p v-if="hint" class="alert-eew-conn-hint mt-3">{{ hint }}</p>
 
@@ -94,7 +94,7 @@
 import { computed } from 'vue'
 import { Loader2, Radio } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
+import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import type { EarthquakeStatusPayload } from '@/domain/api/earthquake'
 import { formatLocaleString, formatRelativeSecondsFromNow } from '@/kernel/format/text'
 

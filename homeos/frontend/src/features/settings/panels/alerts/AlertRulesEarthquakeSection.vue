@@ -10,7 +10,7 @@
       <span>{{ earthquakePendingLabel }}，请点击下方「保存地震预警」使配置生效。</span>
     </p>
     <div v-if="earthquakePending > 0" class="alert-hub-save-bar alert-eew-save-bar">
-      <SettingsPendingSaveAction
+      <PendingSaveAction
         :pending="earthquakePending"
         :saving="earthquakeSaving"
         :save-text="'保存地震预警'"
@@ -43,7 +43,7 @@
     />
 
     <SettingsCard static extra-class="alert-eew-card">
-      <SettingsSectionHead
+      <SectionHead
         icon-key="map-pin"
         icon-class="eew-ic-amber"
         orb-class="eew-orb-amber"
@@ -117,7 +117,7 @@
     </SettingsCard>
 
     <SettingsCard static extra-class="alert-eew-card">
-      <SettingsSectionHead
+      <SectionHead
         :icon="SlidersHorizontal"
         icon-class="eew-ic-warn-deep"
         orb-class="eew-orb-warn-deep"
@@ -185,7 +185,7 @@
     </SettingsCard>
 
     <SettingsCard static extra-class="alert-eew-card">
-      <SettingsSectionHead
+      <SectionHead
         :icon="Volume2"
         icon-class="eew-ic-rose"
         orb-class="eew-orb-rose"
@@ -212,7 +212,7 @@
     </SettingsCard>
 
     <SettingsCard static extra-class="alert-eew-card alert-eew-drill-shell">
-      <SettingsSectionHead
+      <SectionHead
         :icon="Zap"
         icon-class="eew-ic-danger"
         orb-class="eew-orb-danger"
@@ -344,10 +344,10 @@ import {
   Zap,
 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
+import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import AlertRulesEarthquakeHero from './AlertRulesEarthquakeHero.vue'
 import AlertRulesEarthquakeConnPanel from './AlertRulesEarthquakeConnPanel.vue'
-import SettingsPendingSaveAction from '@/features/settings/shared/SettingsPendingSaveAction.vue'
+import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'
 import { useAlertRulesSection } from './context'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useChromeStore } from '../../../../kernel/ui/chrome-store'

@@ -5,7 +5,7 @@
 <template>
   <div class="settings-hub-section diag-page">
     <div class="diag-overview-shell">
-      <SettingsOrchTabs
+      <OrchTabs
         v-model="overviewTab"
         :tabs="overviewTabs"
         plain
@@ -44,7 +44,7 @@
           </div>
         </div>
 
-        <SettingsFlowBand
+        <FlowBand
           :steps="diagFlowSteps"
           class="diag-flow-band"
           band-class="diag-flow-band__shell"
@@ -453,8 +453,8 @@ import { computed, ref } from 'vue'
 import { Activity, RefreshCw, AlertCircle, Database, Cpu, Copy } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsOrchTabs from '@/features/settings/shell/SettingsOrchTabs.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
+import OrchTabs from '@/features/settings/shell/OrchTabs.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
 import VProgressBar from '@/kernel/ui/primitives/VProgressBar.vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useDiagnosticsSection } from './index'

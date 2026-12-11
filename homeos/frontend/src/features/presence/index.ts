@@ -16,4 +16,4 @@
  */
 
 // ── 人员名单编辑器（features/settings 的自动化-在场实体分区复用）──
-export { default as PresencePersonListInput } from './PresencePersonListInput.vue'
+export { default as PresencePersonListInput } from './PersonListInput.vue'

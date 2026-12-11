@@ -6,7 +6,7 @@
 import { Clock, Filter } from '@lucide/vue'
 
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
-import ListPageQueryToolbar from '@/kernel/ui/list-page/ListPageQueryToolbar.vue'
+import QueryToolbar from '@/kernel/ui/list-page/QueryToolbar.vue'
 
 defineProps({
   hours: { type: Number, required: true },
@@ -26,7 +26,7 @@ const emit = defineEmits(['update:hours', 'update:active-level', 'reload'])
 </script>
 
 <template>
-  <ListPageQueryToolbar view-prefix="notifications-view">
+  <QueryToolbar view-prefix="notifications-view">
         <label class="notifications-view__field notifications-view__field--hours">
           <span class="notifications-view__label">
             <Clock class="notifications-view__label-icon" aria-hidden="true" />
@@ -83,5 +83,5 @@ const emit = defineEmits(['update:hours', 'update:active-level', 'reload'])
             {{ loading ? '刷新中…' : '刷新数据' }}
           </button>
         </div>
-  </ListPageQueryToolbar>
+  </QueryToolbar>
 </template>

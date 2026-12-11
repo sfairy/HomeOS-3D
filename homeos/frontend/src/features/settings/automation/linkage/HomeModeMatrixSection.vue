@@ -21,7 +21,7 @@
 import { onMounted, ref, computed } from 'vue'
 import { Home, Loader2 } from '@lucide/vue'
 import { HOME_SECURITY_LINK_ROWS } from '@homeos/shared'
-import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
+import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useChromeStore } from '../../../../kernel/ui/chrome-store'
@@ -91,7 +91,7 @@ function setLink(arming: string, value: unknown) {
 
 <template>
   <section class="linkage-workspace-block linkage-workspace-block--matrix">
-    <SettingsSectionHead
+    <SectionHead
       v-if="!hideHead"
       :icon="Home"
       icon-class="linkage-workspace-head__icon--automation"

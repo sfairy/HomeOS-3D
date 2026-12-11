@@ -188,7 +188,7 @@ export function formatRecommendShare(share: number): string {
   return '<1%'
 }
 
-/** 将筛选推荐结果映射为统一 RecommendInsightCard 结构 */
+/** 将筛选推荐结果映射为统一 InsightCard 结构 */
 export function mapEventLogRecordToInsight(
   rec: EventLogRecordRecommendResult,
   currentMode: 'block' | 'allow_domains',

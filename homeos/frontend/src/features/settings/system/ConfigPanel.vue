@@ -3,7 +3,7 @@
   支持全局搜索、专家模式、开发 key 显示、保存/重置与导出。
 -->
 <template>
-  <SettingsPageShell
+  <PageShell
     :active-tab="activeTab"
     tab="params"
     icon-key="sliders"
@@ -55,7 +55,7 @@
         />
 
         <div class="params-main">
-          <SystemConfigValidationBanner
+          <ValidationBanner
             v-if="validationErrors.length"
             :errors="validationErrors"
             :section-label="sectionLabel"
@@ -84,7 +84,7 @@
           </div>
 
           <div class="params-main__scroll" ref="mainScrollRef">
-            <SystemConfigSearchView
+            <SearchView
               v-if="isSearchMode"
               :results="searchResults"
               :show-dev-keys="showDevKeys"
@@ -97,7 +97,7 @@
               @jump-section="onOpenSectionFromSearch"
             />
 
-            <SystemConfigWorkspace
+            <ConfigWorkspace
               v-else-if="currentSection"
               :section="currentSection"
               :display-field-count="displayFields.length"
@@ -151,13 +151,13 @@
         </div>
       </div>
     </ApiQueryState>
-  </SettingsPageShell>
+  </PageShell>
 </template>
 
 <script setup>
 import { ref, toRef } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
+import PageShell from '@/features/settings/shell/PageShell.vue'
 import { SlidersHorizontal, RotateCcw } from '@lucide/vue'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useSystemConfigPanel } from '@/features/settings/system/config-panel'
@@ -166,9 +166,9 @@ import SystemConfigActionsBar from '@/features/settings/shared/config-fields/Sys
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import SystemConfigParamsSidebar from '@/features/settings/shared/config-fields/SystemConfigParamsSidebar.vue'
 import SystemConfigAuditCard from '@/features/settings/shared/config-fields/SystemConfigAuditCard.vue'
-import SystemConfigValidationBanner from './system-config/SystemConfigValidationBanner.vue'
-import SystemConfigSearchView from './system-config/SystemConfigSearchView.vue'
-import SystemConfigWorkspace from './system-config/SystemConfigWorkspace.vue'
+import ValidationBanner from './system-config/ValidationBanner.vue'
+import SearchView from './system-config/SearchView.vue'
+import ConfigWorkspace from './system-config/ConfigWorkspace.vue'
 import { useSystemConfigPanelShell } from './system-config/use-system-config-panel-shell'
 
 const props = defineProps({ activeTab: { type: String, default: '' } })

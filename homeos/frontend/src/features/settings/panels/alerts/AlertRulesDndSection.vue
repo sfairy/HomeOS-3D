@@ -9,7 +9,7 @@
       <span>免打扰有未保存修改，请点击下方「保存免打扰」使配置生效。</span>
     </p>
     <div v-if="dndDirty" class="alert-hub-save-bar">
-      <SettingsPendingSaveAction
+      <PendingSaveAction
         :pending="dndDirty ? 1 : 0"
         :saving="dndSaving"
         save-text="保存免打扰"
@@ -59,7 +59,7 @@
           </div>
         </div>
 
-        <SettingsFlowBand
+        <FlowBand
           :steps="dndFlowSteps"
           class="ard-flow-band"
           collapsible
@@ -68,23 +68,23 @@
           :collapsed-summary="dndFlowSummary"
         >
           <template #stats>
-            <SettingsFlowStat
+            <FlowStat
               :label="'当前状态'"
               :value="dndPreviewActive ? '静默中' : '可通知'"
               :tone="dndPreviewActive ? 'amber' : 'emerald'"
               :val-tone="dndPreviewActive ? 'amber' : 'emerald'"
             />
-            <SettingsFlowStat
+            <FlowStat
               :label="'静默时段'"
               :value="`${dndDurationHours}h`"
               tone="sky"
               val-tone="sky"
             />
           </template>
-        </SettingsFlowBand>
+        </FlowBand>
 
         <div class="ard-tabs-rail">
-          <SettingsOrchTabs v-model="alertDndTab" :tabs="alertDndTabs" plain />
+          <OrchTabs v-model="alertDndTab" :tabs="alertDndTabs" plain />
         </div>
 
         <div class="ard-body">
@@ -130,7 +130,7 @@
 
             <div class="ard-sliders-grid">
               <div class="ard-slider-cell">
-                <SettingsRangeField
+                <RangeField
                   v-model="dndForm.dndStart"
                   :label="'开始时间'"
                   :min="0"
@@ -142,7 +142,7 @@
                 />
               </div>
               <div class="ard-slider-cell">
-                <SettingsRangeField
+                <RangeField
                   v-model="dndForm.dndEnd"
                   :label="'结束时间'"
                   :min="0"
@@ -252,11 +252,11 @@ import { computed } from 'vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { BellOff, Clock, Filter, Moon, ShieldAlert, Sun } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsOrchTabs from '@/features/settings/shell/SettingsOrchTabs.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
-import SettingsRangeField from '@/features/settings/shared/layout/SettingsRangeField.vue'
-import SettingsPendingSaveAction from '@/features/settings/shared/SettingsPendingSaveAction.vue'
+import OrchTabs from '@/features/settings/shell/OrchTabs.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
+import RangeField from '@/features/settings/shared/layout/RangeField.vue'
+import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'
 import { SETTINGS_RANGE_STEP } from '@/kernel/settings'
 import { useAlertRulesSection } from './context'
 

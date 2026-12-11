@@ -10,7 +10,7 @@
       <span>语音告警有未保存修改，请点击下方「保存语音告警」使配置生效。</span>
     </p>
     <div v-if="voiceAlertsPending > 0" class="alert-hub-save-bar">
-      <SettingsPendingSaveAction
+      <PendingSaveAction
         :pending="voiceAlertsPending"
         :saving="voiceSaving"
         save-text="保存语音告警"
@@ -27,7 +27,7 @@
       @retry="initVoiceAlerts"
     >
       <SettingsCard extra-class="arv-workspace" static>
-        <SettingsFlowBand
+        <FlowBand
           :steps="voiceFlowSteps"
           class="arv-flow-band"
           collapsible
@@ -36,27 +36,27 @@
           :collapsed-summary="voiceAlertFlowSummary"
         >
           <template #stats>
-            <SettingsFlowStat
+            <FlowStat
               :label="'默认音箱'"
               :value="ttsMediaPlayerId?.trim() ? '已配置' : '未配置'"
               :tone="ttsMediaPlayerId?.trim() ? 'sky' : 'amber'"
               :val-tone="ttsMediaPlayerId?.trim() ? 'sky' : 'amber'"
             />
-            <SettingsFlowStat
+            <FlowStat
               :label="'播报项'"
               :value="enabledVoiceAlertCount"
               tone="accent"
               val-tone="accent"
             />
           </template>
-        </SettingsFlowBand>
+        </FlowBand>
 
         <div v-if="!ttsMediaPlayerId?.trim()" class="arv-warn-strip">
           {{ '尚未配置默认播报音箱。请先到 ' }}<strong>{{ '设置 → 语音 → 播报输出' }}</strong
           >{{ ' 选择 media_player，否则语音告警无法播报。' }}
         </div>
 
-        <SettingsFeatureMaster
+        <FeatureMaster
           class="arv-master-bar"
           :icon="Volume2"
           tone="accent"
@@ -80,10 +80,10 @@
               <span>{{ voice.ttsAlerts.enabled ? '已启用' : '已关闭' }}</span>
             </label>
           </template>
-        </SettingsFeatureMaster>
+        </FeatureMaster>
 
         <div class="arv-tabs-rail">
-          <SettingsOrchTabs v-model="alertVoiceTab" :tabs="alertVoiceTabs" plain />
+          <OrchTabs v-model="alertVoiceTab" :tabs="alertVoiceTabs" plain />
         </div>
 
         <div class="arv-body" :class="{ 'arv-body--dim': !voice.ttsAlerts.enabled }">
@@ -151,7 +151,7 @@
           </template>
 
           <div v-show="alertVoiceTab === 'custom'" class="arv-custom-panel">
-            <SettingsOrchTabs v-model="alertCustomSubTab" :tabs="alertCustomSubTabs" plain />
+            <OrchTabs v-model="alertCustomSubTab" :tabs="alertCustomSubTabs" plain />
             <AlertRulesEntityTtsSection v-show="alertCustomSubTab === 'entity'" />
             <AlertRulesNotifyTtsSection v-show="alertCustomSubTab === 'notify'" />
           </div>
@@ -166,14 +166,14 @@ import { computed } from 'vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { Activity, Bell, ChevronDown, Filter, Volume2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsOrchTabs from '@/features/settings/shell/SettingsOrchTabs.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
-import SettingsFeatureMaster from '@/features/settings/shared/layout/SettingsFeatureMaster.vue'
+import OrchTabs from '@/features/settings/shell/OrchTabs.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
+import FeatureMaster from '@/features/settings/shared/layout/FeatureMaster.vue'
 import VoiceSpeechComposer from '@/features/settings/panels/voice/SpeechComposer.vue'
 import AlertRulesEntityTtsSection from './AlertRulesEntityTtsSection.vue'
 import AlertRulesNotifyTtsSection from './AlertRulesNotifyTtsSection.vue'
-import SettingsPendingSaveAction from '@/features/settings/shared/SettingsPendingSaveAction.vue'
+import PendingSaveAction from '@/features/settings/shared/PendingSaveAction.vue'
 import { useAlertRulesSection } from './context'
 
 const voiceFlowSteps = [

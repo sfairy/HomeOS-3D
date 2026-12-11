@@ -1,6 +1,6 @@
 <template>
   <div ref="rootRef" class="afh-root">
-    <FloatingHubWidgetShell v-for="widget in enabledWidgets" :key="widget.id" :widget="widget" />
+    <WidgetShell v-for="widget in enabledWidgets" :key="widget.id" :widget="widget" />
 
     <!--
       `:key` 不能省。弹窗组件在 setup 里把 props.entityId 解析成能源类别，并据此选定
@@ -27,7 +27,7 @@
 import { provide, ref } from 'vue'
 import { FloatingHubContextKey } from '@/kernel/floating-hub'
 import { useFloatingHub } from '@/app/shell/floating-hub/use-floating-hub'
-import FloatingHubWidgetShell from '@/app/shell/floating-hub/FloatingHubWidgetShell.vue'
+import WidgetShell from '@/app/shell/floating-hub/WidgetShell.vue'
 import './floating-hub/index.css'
 
 // 根容器引用，传入组合式函数用于事件绑定与定位

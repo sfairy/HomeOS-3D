@@ -3,14 +3,14 @@
   HA 连接总览、流程带与部署提示
 -->
 <template>
-  <SettingsCardIntro
+  <CardIntro
     :icon="PlugZap"
     icon-class="conn-overview-intro__icon"
     orb-class="conn-overview-intro__orb"
     :description="'修改配置将写入数据库并驱动后端 WebSocket 即时重连。请填写本机可访问的 HA 地址（勿用 localhost）。'"
   />
 
-  <SettingsFlowBand
+  <FlowBand
     :steps="connectionFlowSteps"
     class="conn-overview-flow mt-4"
     band-class="conn-flow-band"
@@ -20,7 +20,7 @@
     :collapsed-summary="connectionFlowSummary"
   >
     <template #stats>
-      <SettingsFlowStat
+      <FlowStat
         v-for="cell in overviewCells"
         :key="cell.key"
         :label="cell.label"
@@ -29,7 +29,7 @@
         :val-tone="mapStatTone(cell.tone)"
       />
     </template>
-  </SettingsFlowBand>
+  </FlowBand>
 
   <div class="settings-deploy-notes settings-deploy-notes--full mt-2.5">
     <div class="settings-deploy-note settings-deploy-note--emerald">
@@ -94,9 +94,9 @@
 <script setup>
 import { computed } from 'vue'
 import { PlugZap, AlertCircle, Loader2, KeyRound, Radio, RefreshCw, CheckCircle } from '@lucide/vue'
-import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
+import CardIntro from '@/features/settings/shell/CardIntro.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 
 const props = defineProps({
   connectionStatCells: { type: Array, required: true },

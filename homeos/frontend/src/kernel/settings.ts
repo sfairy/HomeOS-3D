@@ -2,7 +2,7 @@ import { snapToSliderStep } from '@/kernel/ui/progress-bar-gradient'
 import { stepDecimals } from '@/kernel/format/numeric'
 import { roomTabEmoji as sharedRoomTabEmoji } from '@homeos/shared'
 
-/** 设置页滑块步长语义（与 SettingsRangeField 配合） */
+/** 设置页滑块步长语义（与 RangeField 配合） */
 
 /** SETTINGS_RANGE_STEP：对象常量，字段 / 方法语义见定义处。 */
 export const SETTINGS_RANGE_STEP = {

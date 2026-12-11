@@ -1,7 +1,7 @@
-/** 组合触发器（EntityMultiSelectTrigger）与下拉面板（EntityMultiSelectDropdown）， */
+/** 组合触发器（SelectTrigger）与下拉面板（SelectDropdown）， */
 <template>
   <div :ref="bindWrapRef" :class="['ems-wrap', wrapperClass]">
-    <EntityMultiSelectTrigger
+    <SelectTrigger
       :trigger-ref="bindTriggerRef"
       :show-dropdown="showDropdown"
       :selected-ids="selectedIds"
@@ -14,7 +14,7 @@
       :input-id="inputId"
     />
 
-    <EntityMultiSelectDropdown
+    <SelectDropdown
       :teleport-target="teleportTarget"
       :teleport-disabled="teleportDisabled"
       :show-dropdown="showDropdown"
@@ -48,8 +48,8 @@
 </template>
 
 <script setup lang="ts">
-import EntityMultiSelectTrigger from '@/domain/entity/entity-multi-select/EntityMultiSelectTrigger.vue'
-import EntityMultiSelectDropdown from '@/domain/entity/entity-multi-select/EntityMultiSelectDropdown.vue'
+import SelectTrigger from '@/domain/entity/entity-multi-select/SelectTrigger.vue'
+import SelectDropdown from '@/domain/entity/entity-multi-select/SelectDropdown.vue'
 import {
   type EntityMultiSelectStaticOption,
   useEntityMultiSelect,

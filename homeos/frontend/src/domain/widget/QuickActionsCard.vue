@@ -52,7 +52,7 @@
  * @file QuickActionsCard.vue
  * @module widgets
  * @description 快捷操作卡片：右侧面板中的设备状态概览与快捷入口，
- *              计数与 DeviceGroupModal 共用 resolveDeviceGroupEntityIds，随实体 WebSocket 推送实时更新。
+ *              计数与 GroupModal 共用 resolveDeviceGroupEntityIds，随实体 WebSocket 推送实时更新。
  * @dependencies
  *  - vue: computed 计算属性
  *  - vue-router: RouterLink 路由跳转

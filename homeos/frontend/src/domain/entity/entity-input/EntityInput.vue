@@ -25,7 +25,7 @@
         <X class="w-3 h-3" />
       </button>
     </div>
-    <EntityInputDropdown
+    <InputDropdown
       :show="showDropdown"
       :teleport-target="teleportTarget"
       :teleport-disabled="teleportDisabled"
@@ -65,7 +65,7 @@
 import { ref } from 'vue'
 import { X } from '@lucide/vue'
 import { useEntityInput } from '@/domain/entity/entity-input'
-import EntityInputDropdown from '@/domain/entity/entity-input/EntityInputDropdown.vue'
+import InputDropdown from '@/domain/entity/entity-input/InputDropdown.vue'
 import './index.css'
 
 const props = defineProps({

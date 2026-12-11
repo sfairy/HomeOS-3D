@@ -1,4 +1,4 @@
-/** 智能管家对话的数据模型与纯函数（从 AgentChatPalette.vue 拆出，控制单文件体积） */
+/** 智能管家对话的数据模型与纯函数（从 ChatPalette.vue 拆出，控制单文件体积） */
 import type { AgentChatAttachment, AgentChatConfirmation, AgentChatResult } from '@/domain/api/agent'
 
 type ChatRole = 'user' | 'assistant'

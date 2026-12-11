@@ -35,7 +35,7 @@ import { readLocalStorage, writeLocalStorageJson } from '@/kernel/core/local-sto
 import { countOfflineDevices } from '@/domain/entity/device-group-model'
 import { fetchAdvisorUsage } from '@/kernel/http/index'
 
-/** 设备详情页视图模型 —— `features/device/DeviceDetailPage.vue` 的领域逻辑层。 */
+/** 设备详情页视图模型 —— `features/device/DetailPage.vue` 的领域逻辑层。 */
 
 /** 合法的详情 Tab（来自 query.tab，非法值回落 overview）。 */
 const VALID_DETAIL_TABS = new Set(['overview', 'history', 'refs', 'usage', 'analytics', 'attrs'])

@@ -4,7 +4,7 @@
     class="security-hub page-enter-stagger list-page security-view security-shell"
     :class="[`security-hub--${secTab}`]"
   >
-    <ListPageHero :title="tabMeta.label" :hint="tabMeta.hint" :tone="tabMeta.tone">
+    <PageHero :title="tabMeta.label" :hint="tabMeta.hint" :tone="tabMeta.tone">
       <template #icon>
         <component :is="tabMeta.icon" class="w-5 h-5" />
       </template>
@@ -35,7 +35,7 @@
       <template v-if="heroMetrics.length" #stats>
         <ListPageMetrics :cells="heroMetrics" />
       </template>
-    </ListPageHero>
+    </PageHero>
 
     <section class="list-page__panel security-hub__panel">
       <div class="list-page__panel-toolbar security-hub__panel-toolbar">
@@ -464,7 +464,7 @@ import {
   Maximize2,
   X,
 } from '@lucide/vue'
-import ListPageHero from '@/kernel/ui/list-page/ListPageHero.vue'
+import PageHero from '@/kernel/ui/list-page/PageHero.vue'
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'
 import HaDegradeBanner from '@/domain/entity/HaDegradeBanner.vue'
 import MediaPagerControls from './MediaPagerControls.vue'

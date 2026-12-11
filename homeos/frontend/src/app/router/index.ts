@@ -162,7 +162,7 @@ const routes: RouteRecordRaw[] = [
         // 设备详情页
         path: 'device',
         name: 'device-detail',
-        component: lazyView(() => import('@/features/device/DeviceDetailPage.vue')),
+        component: lazyView(() => import('@/features/device/DetailPage.vue')),
       },
       {
         // 通知中心（功能码 module.notifications 门禁）
@@ -175,7 +175,7 @@ const routes: RouteRecordRaw[] = [
         // 地震历史记录页（功能码 module.earthquake 门禁）
         path: 'earthquake-history',
         name: 'earthquake-history',
-        component: lazyView(() => import('@/features/earthquake/EarthquakeHistoryPage.vue')),
+        component: lazyView(() => import('@/features/earthquake/HistoryPage.vue')),
         meta: { requiresFeature: 'module.earthquake' },
       },
       {
@@ -188,7 +188,7 @@ const routes: RouteRecordRaw[] = [
         // 模式触发日志页
         path: 'mode-logs',
         name: 'mode-logs',
-        component: lazyView(() => import('@/features/home-mode/ModeTriggerLogsPage.vue')),
+        component: lazyView(() => import('@/features/home-mode/TriggerLogsPage.vue')),
       },
       {
         // 安防中心（监控/告警等；功能码 module.security 门禁）

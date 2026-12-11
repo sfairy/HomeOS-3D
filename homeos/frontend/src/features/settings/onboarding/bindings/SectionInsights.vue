@@ -1,13 +1,13 @@
 <!--
   联动绑定大类各子页（Hazards/场景/房间等）的顶部推荐与缺口洞察聚合组件。
-  上半部分为 RecommendInsightCard：当存在 hazard-sensors 推荐组时展示「一键添加传感器
+  上半部分为 InsightCard：当存在 hazard-sensors 推荐组时展示「一键添加传感器
   绑定」推荐卡；下半部分为缺口卡片：列出当前绑定分区仍缺失的关键配置项并提供跳转。
   注意事项：当 recommendations 没有 hazard-sensors 组或 gapItems 为空时整个组件不渲染
   （v-if showRecommend || showGaps），不占据垂直空间。
 -->
 <template>
   <div v-if="showRecommend || showGaps" class="bindings-section-insights">
-    <RecommendInsightCard
+    <InsightCard
       v-if="showRecommend"
       :title="recommendations.title || '集成绑定推荐'"
       :meta="recommendations.meta"
@@ -24,7 +24,7 @@
     />
 
     <SettingsCard v-if="showGaps" static extra-class="bind-gaps-card">
-      <SettingsSectionHead
+      <SectionHead
         eyebrow="完整性检查"
         :title="gapsTitle"
         :description="gapsDescription"
@@ -36,7 +36,7 @@
         <template #actions>
           <span class="bind-gaps__badge">{{ `${gapItems.length} 项` }}</span>
         </template>
-      </SettingsSectionHead>
+      </SectionHead>
       <ul class="bind-gaps__list">
         <li v-for="gap in gapItems" :key="gap.id" class="bind-gaps__chip">
           <RouterLink v-if="gapNavTo(gap)" :to="gapNavTo(gap)" class="bind-gaps__link">{{
@@ -53,9 +53,9 @@
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { AlertTriangle } from '@lucide/vue'
-import RecommendInsightCard from '@/domain/recommend/RecommendInsightCard.vue'
+import InsightCard from '@/domain/recommend/InsightCard.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
+import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import { isDeepLinkCurrent } from '@/kernel/registry/settings-route'
 
 const route = useRoute()

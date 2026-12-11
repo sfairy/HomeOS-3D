@@ -5,7 +5,7 @@
 <template>
   <div class="settings-hub-section alert-inbox-hub">
     <SettingsCard static extra-class="!py-3 !px-4 ar-inbox-workspace">
-      <SettingsFlowBand
+      <FlowBand
         :steps="inboxFlowSteps"
         collapsible
         default-collapsed
@@ -13,15 +13,15 @@
         :collapsed-summary="inboxFlowSummary"
       >
         <template #stats>
-          <SettingsFlowStat :label="'应用内规则'" :value="rules.length" tone="accent" val-tone="accent" />
-          <SettingsFlowStat
+          <FlowStat :label="'应用内规则'" :value="rules.length" tone="accent" val-tone="accent" />
+          <FlowStat
             :label="'语音播报项'"
             :value="enabledVoiceAlertCount"
             tone="emerald"
             val-tone="emerald"
           />
         </template>
-      </SettingsFlowBand>
+      </FlowBand>
     </SettingsCard>
 
     <SettingsCard extra-class="ar-voice-card !py-3 !px-4">
@@ -143,8 +143,8 @@ import { computed } from 'vue'
 import { Activity, Bell, Filter, Trash2, Volume2 } from '@lucide/vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useAlertRulesSection } from './context'
 

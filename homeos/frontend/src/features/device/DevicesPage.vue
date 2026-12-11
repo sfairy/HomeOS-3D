@@ -1,16 +1,16 @@
 <!--
-  全部实体列表总览页。顶部 ListPageHero 展示标题「全部实体」与搜索框、
-  设备列表/数据分析双模式切换；列表模式分左右双栏，左侧 DeviceStatsDashboard 统计卡片 +
-  DeviceFilterPanel 筛选面板，右侧域 Tab 横滑 + 全选切换 + VirtualList 虚拟滚动渲染
-  设备行（每行支持选中、跳转详情、打开控制）；分析模式切换到 DeviceAnalyticsDashboard
-  多维图表分析面板，底部支持库分页与批量操作栏 DeviceBatchActions。
+  全部实体列表总览页。顶部 PageHero 展示标题「全部实体」与搜索框、
+  设备列表/数据分析双模式切换；列表模式分左右双栏，左侧 StatsDashboard 统计卡片 +
+  FilterPanel 筛选面板，右侧域 Tab 横滑 + 全选切换 + VirtualList 虚拟滚动渲染
+  设备行（每行支持选中、跳转详情、打开控制）；分析模式切换到 AnalyticsDashboard
+  多维图表分析面板，底部支持库分页与批量操作栏 BatchActions。
   注意事项：DeviceRow 行高固定 72px 供 VirtualList 使用；搜索/筛选/分页/批量选择均由
   useDevicesView 统一管理，避免视图层堆积状态；--page-accent 为 devices sky 主题。
   位置：本文件是页面本体，归属 device 域；`views/DevicesView.vue` 只是 7 行薄壳适配器。
 -->
 <template>
   <div class="list-page devices-view" :style="pageAccentStyle">
-    <ListPageHero :title="'全部实体'" :hint="'搜索、筛选与批量控制 Home Assistant 实体'" tone="sky">
+    <PageHero :title="'全部实体'" :hint="'搜索、筛选与批量控制 Home Assistant 实体'" tone="sky">
       <template #icon>
         <Layers class="w-5 h-5" />
       </template>
@@ -71,10 +71,10 @@
           </div>
         </div>
       </template>
-    </ListPageHero>
+    </PageHero>
 
     <section v-show="pageTab === 'analytics'" class="list-page__panel device-analytics-panel">
-      <DeviceAnalyticsDashboard
+      <AnalyticsDashboard
         :visible="pageTab === 'analytics'"
         @filter-domain="applyDomainFromAnalytics"
         @filter-entity="applyEntityFromAnalytics"
@@ -84,8 +84,8 @@
     <div v-show="pageTab === 'list'" class="devices-view__list-mode">
       <div class="devices-view__layout">
         <aside class="devices-view__sidebar">
-          <DeviceStatsDashboard :visible="pageTab === 'list'" />
-          <DeviceFilterPanel v-model="currentFilter" />
+          <StatsDashboard :visible="pageTab === 'list'" />
+          <FilterPanel v-model="currentFilter" />
         </aside>
 
         <main class="devices-view__main">
@@ -151,7 +151,7 @@
                 </div>
                 <span class="devices-view__list-count">{{ filtered.length }} {{ '项' }}</span>
               </div>
-              <DeviceBatchActions :selected-ids="selectedIds" @clear="clearSelection" />
+              <BatchActions :selected-ids="selectedIds" @clear="clearSelection" />
             </div>
 
             <div
@@ -231,14 +231,14 @@ import { computed, nextTick, ref, watch, type ComponentPublicInstance } from 'vu
 import { Layers, CheckSquare, Square, BarChart3, ChevronLeft, ChevronRight } from '@lucide/vue'
 // 域内子件用相对导入：域根 barrel 只服务跨域消费者，域内文件引用自己的 barrel
 // 会被 check-frontend-deps 的 feature-self-barrel 规则判违规。
-import DeviceAnalyticsDashboard from './DeviceAnalyticsDashboard.vue'
-import DeviceBatchActions from './DeviceBatchActions.vue'
-import DeviceFilterPanel from './DeviceFilterPanel.vue'
+import AnalyticsDashboard from './AnalyticsDashboard.vue'
+import BatchActions from './BatchActions.vue'
+import FilterPanel from './FilterPanel.vue'
 import DeviceRow from './DeviceRow.vue'
-import DeviceStatsDashboard from './DeviceStatsDashboard.vue'
+import StatsDashboard from './StatsDashboard.vue'
 import SearchableSelect from '@/domain/entity/entity-select/SearchableSelect.vue'
 import VirtualList from '@/kernel/ui/primitives/VirtualList.vue'
-import ListPageHero from '@/kernel/ui/list-page/ListPageHero.vue'
+import PageHero from '@/kernel/ui/list-page/PageHero.vue'
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'

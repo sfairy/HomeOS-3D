@@ -1,7 +1,7 @@
 /**
  * 解析当前打开的设备弹窗实体 ID，供 WS pinned 订阅使用。
  *
- * 优先栈 A（EntityControlHost），其次栈 B 媒体全屏（MediaPlayerModal）。
+ * 优先栈 A（ControlHost），其次栈 B 媒体全屏（PlayerModal）。
  * 取代从未写入的 layout.activeFloorplanPopupId。
  */
 import { getActivePinia } from 'pinia'

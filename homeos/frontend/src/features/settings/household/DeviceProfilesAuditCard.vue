@@ -5,7 +5,7 @@
 -->
 <template>
   <SettingsCard full static extra-class="dp-card">
-    <SettingsCardIntro
+    <CardIntro
       :icon="ScrollText"
       eyebrow="审计留痕"
       title="最近变更"
@@ -17,7 +17,7 @@
           {{ '刷新' }}
         </button>
       </template>
-    </SettingsCardIntro>
+    </CardIntro>
 
     <div v-if="rows.length" class="dp-audit">
       <div class="dp-audit__head">
@@ -55,7 +55,7 @@
 import { onMounted, ref } from 'vue'
 import { RefreshCw, ScrollText } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
+import CardIntro from '@/features/settings/shell/CardIntro.vue'
 import { listDeviceProfileAudit } from '@/domain/api/device'
 import { AUDIT_LABELS, kindTransition, relativeTime } from './device-profiles-display'
 

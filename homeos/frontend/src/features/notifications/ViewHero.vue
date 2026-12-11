@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { Bell } from '@lucide/vue'
 
-import ListPageHero from '@/kernel/ui/list-page/ListPageHero.vue'
+import PageHero from '@/kernel/ui/list-page/PageHero.vue'
 
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'
 
@@ -27,7 +27,7 @@ const emit = defineEmits(['reload', 'mark-all-read', 'clear-all'])
 </script>
 
 <template>
-  <ListPageHero :title="'通知中心'" :hint="pageHint" tone="pink">
+  <PageHero :title="'通知中心'" :hint="pageHint" tone="pink">
     <template #icon>
       <Bell class="w-5 h-5" />
     </template>
@@ -72,5 +72,5 @@ const emit = defineEmits(['reload', 'mark-all-read', 'clear-all'])
     <template #stats>
       <ListPageMetrics :cells="summaryMetrics" />
     </template>
-  </ListPageHero>
+  </PageHero>
 </template>

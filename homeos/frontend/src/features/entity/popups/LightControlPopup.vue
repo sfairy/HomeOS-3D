@@ -1,7 +1,7 @@
-/** - 基于 EntityPopupShell 渲染 light 域控制面板 */
+/** - 基于 PopupShell 渲染 light 域控制面板 */
 <template>
   <!-- LightControlPopup 灯光控制弹窗：按实体真实能力裁剪亮度 / 色温 / 彩色 / 灯效 / 渐入 -->
-  <EntityPopupShell
+  <PopupShell
     v-if="liveEntity"
     :entity="liveEntity"
     :x-pct="xPct"
@@ -198,7 +198,7 @@
 
     <!-- 倒计时只在灯亮着时才有意义：灯已经关了再设「30 分钟后关」是无效操作 -->
     <DeviceCountdownChip v-if="isOn" :entity-id="liveEntity.entity_id" service="turn_off" />
-  </EntityPopupShell>
+  </PopupShell>
 </template>
 
 <script setup>
@@ -215,7 +215,7 @@
  * - 弹出式面板
  */
 import { Sun, Power } from '@lucide/vue'
-import EntityPopupShell from '@/features/entity/popups/EntityPopupShell.vue'
+import PopupShell from '@/features/entity/popups/PopupShell.vue'
 import PopupHead from '@/features/entity/popups/PopupHead.vue'
 import DeviceCountdownChip from '@/features/entity/popups/DeviceCountdownChip.vue'
 import { defineEntityPopupProps } from '@/domain/entity/popup/use-entity-popup'

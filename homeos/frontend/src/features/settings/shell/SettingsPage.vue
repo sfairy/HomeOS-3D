@@ -108,7 +108,7 @@
         </div>
       </header>
       <div class="settings-main__stage">
-        <SettingsOverviewStrip
+        <OverviewStrip
           v-if="resolvedTab === 'general'"
           class="settings-main__overview"
         />
@@ -150,7 +150,7 @@ import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useSettingsSave } from '@/domain/layout/settings-save'
 import { resetAllSettingsTabDrafts, resetSettingsTabDraft, useSettingsPendingChanges } from '@/domain/layout/pending'
 import SettingsSidebar from '../shared/layout/SettingsSidebar.vue'
-import SettingsOverviewStrip from '../shared/layout/SettingsOverviewStrip.vue'
+import OverviewStrip from '../shared/layout/OverviewStrip.vue'
 import {
   PANEL_MAP,
   buildNavGroups,

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { nextTick, watch } from "vue";
 import { useRoute } from "vue-router";
-import HomeCapabilityIndex from "@store/features/storefront/home/HomeCapabilityIndex.vue";
+import CapabilityIndex from "@store/features/storefront/home/CapabilityIndex.vue";
 import HomeCta from "@store/features/storefront/home/HomeCta.vue";
 import HomeHero from "@store/features/storefront/home/HomeHero.vue";
-import HomeModuleBoard from "@store/features/storefront/home/HomeModuleBoard.vue";
+import ModuleBoard from "@store/features/storefront/home/ModuleBoard.vue";
 import HomePricing from "@store/features/storefront/home/HomePricing.vue";
 import HomeSetup from "@store/features/storefront/home/HomeSetup.vue";
 import HomeTrust from "@store/features/storefront/home/HomeTrust.vue";
@@ -38,8 +38,8 @@ watch(
   <main class="hb-store-main hb-store-main--flush" data-store-page="home">
     <HomeHero />
     <HomePricing />
-    <HomeCapabilityIndex />
-    <HomeModuleBoard />
+    <CapabilityIndex />
+    <ModuleBoard />
     <HomeSetup />
     <HomeTrust />
     <HomeCta />

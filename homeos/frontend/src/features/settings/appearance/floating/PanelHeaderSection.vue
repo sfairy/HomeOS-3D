@@ -3,14 +3,14 @@
   并提供跳转到生活账户/环境健康/安防场景等业务配置的链接。
 -->
 <script setup lang="ts">
-import type { SettingsFlowStep } from '@/features/settings/shared/layout/SettingsFlowBand.vue'
+import type { SettingsFlowStep } from '@/features/settings/shared/layout/FlowBand.vue'
 import { computed } from 'vue'
 import { Grip, Layers, Layout, Lock, Monitor, Unlock, Plus } from '@lucide/vue'
-import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
-import SettingsPopoutMenu from '@/features/settings/shared/layout/SettingsPopoutMenu.vue'
-import FloatingWidgetPickerMenu from './FloatingWidgetPickerMenu.vue'
+import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
+import PopoutMenu from '@/features/settings/shared/layout/PopoutMenu.vue'
+import WidgetPickerMenu from './WidgetPickerMenu.vue'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import './floating.css'
 
@@ -51,7 +51,7 @@ const floatingFlowSteps = computed((): SettingsFlowStep[] => [
 
 <template>
   <div class="fp-overview">
-    <SettingsSectionHead
+    <SectionHead
       :icon="Grip"
       icon-class="fp-overview-head__icon"
       orb-class="fp-overview-head__orb"
@@ -70,20 +70,20 @@ const floatingFlowSteps = computed((): SettingsFlowStep[] => [
             <Unlock v-else class="w-3.5 h-3.5" />
             <span>{{ isAfhLocked ? '解锁拖拽' : '锁定拖拽' }}</span>
           </button>
-          <SettingsPopoutMenu v-model="showAddFloating" :width="224" :max-height="320">
+          <PopoutMenu v-model="showAddFloating" :width="224" :max-height="320">
             <template #trigger>
               <button type="button" class="settings-btn-accent fp-overview-actions__add">
                 <Plus class="w-3.5 h-3.5" />
                 {{ '添加组件' }}
               </button>
             </template>
-            <FloatingWidgetPickerMenu :groups="floatingCatalogGroups" @select="onSelectWidget" />
-          </SettingsPopoutMenu>
+            <WidgetPickerMenu :groups="floatingCatalogGroups" @select="onSelectWidget" />
+          </PopoutMenu>
         </div>
       </template>
-    </SettingsSectionHead>
+    </SectionHead>
 
-    <SettingsFlowBand
+    <FlowBand
       :steps="floatingFlowSteps"
       class="fp-flow-band mt-4"
       band-class="fp-flow-band__shell"
@@ -93,20 +93,20 @@ const floatingFlowSteps = computed((): SettingsFlowStep[] => [
       :collapsed-summary="floatingFlowSummary"
     >
       <template #stats>
-        <SettingsFlowStat
+        <FlowStat
           :label="'组件总数'"
           :value="widgetCount"
           tone="accent"
           val-tone="accent"
         />
-        <SettingsFlowStat
+        <FlowStat
           :label="'户型图拖拽'"
           :value="isAfhLocked ? '锁定' : '解锁'"
           :tone="isAfhLocked ? 'amber' : 'emerald'"
           :val-tone="isAfhLocked ? 'amber' : 'emerald'"
         />
       </template>
-    </SettingsFlowBand>
+    </FlowBand>
 
     <div class="fp-insight-row">
       <p class="settings-note-callout settings-note-callout--sky fp-insight">

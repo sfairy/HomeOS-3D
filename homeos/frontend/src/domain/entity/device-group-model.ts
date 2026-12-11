@@ -35,7 +35,7 @@ interface BatteryDeviceEntry {
   level: number
 }
 
-/** 与 DeviceGroupModal 低电量告警分区一致 */
+/** 与 GroupModal 低电量告警分区一致 */
 export const BATTERY_LOW_THRESHOLD = 30
 
 /**
@@ -150,7 +150,7 @@ type StatsSensorEntity = HaEntityState & {
   attributes?: Record<string, unknown>
 }
 
-/** 从统计 sensor 属性解析实体列表（与 DeviceGroupModal 一致） */
+/** 从统计 sensor 属性解析实体列表（与 GroupModal 一致） */
 function entityIdsFromStatsSensor(
   ent: StatsSensorEntity | null | undefined,
   domain: string,
@@ -182,7 +182,7 @@ function entityIdsFromStatsSensor(
 }
 
 /**
- * 同步计算 DeviceGroupModal 实体列表（不含自定义 deviceGroup API）
+ * 同步计算 GroupModal 实体列表（不含自定义 deviceGroup API）
  */
 export function resolveDeviceGroupEntityIds(
   domain: string,

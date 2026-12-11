@@ -3,7 +3,7 @@
   支持添加/移除/重排，并通过 iframe 嵌入到大屏 Tab。
 -->
 <template>
-  <SettingsPageShell
+  <PageShell
     :active-tab="activeTab"
     tab="embeds"
     icon-key="globe"
@@ -29,7 +29,7 @@
 
     <div class="settings-hub-section embed-hub">
       <div class="embed-workspace">
-        <SettingsFlowBand
+        <FlowBand
           :steps="embedFlowSteps"
           class="embed-flow-band"
           band-class="embed-flow-band__shell"
@@ -39,27 +39,27 @@
           :collapsed-summary="embedFlowSummary"
         >
           <template #stats>
-            <SettingsFlowStat
+            <FlowStat
               :label="'页面'"
               :value="`${embedCount} 个`"
               tone="sky"
               val-tone="sky"
             />
-            <SettingsFlowStat
+            <FlowStat
               :label="'布局变更'"
               :value="pending ? '待保存' : '已同步'"
               :tone="pending ? 'amber' : 'emerald'"
               :val-tone="pending ? 'amber' : 'emerald'"
             />
           </template>
-        </SettingsFlowBand>
+        </FlowBand>
 
         <template v-if="embedCount">
           <div class="embed-workspace__tabs">
             <p v-if="embedCount > 1" class="embed-tabs-meta">
               {{ '选中后 ← → 调整顺序' }}
             </p>
-            <SettingsOrchTabs
+            <OrchTabs
               :key="embedTabsKey"
               v-model="activeEmbedId"
               :tabs="embedTabs"
@@ -211,16 +211,16 @@
       </div>
     </div>
 
-  </SettingsPageShell>
+  </PageShell>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
-import SettingsOrchTabs from '@/features/settings/shell/SettingsOrchTabs.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
+import PageShell from '@/features/settings/shell/PageShell.vue'
+import OrchTabs from '@/features/settings/shell/OrchTabs.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import { Globe, Layout, MonitorPlay, Plus, ChevronDown, Copy } from '@lucide/vue'
 import { useSettingsEmbeds } from '@/features/settings/appearance/use-layout'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'

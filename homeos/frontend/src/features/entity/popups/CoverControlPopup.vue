@@ -1,7 +1,7 @@
-/** - 基于 EntityPopupShell 渲染 cover 域控制面板（窗帘、卷帘、车库门等） */
+/** - 基于 PopupShell 渲染 cover 域控制面板（窗帘、卷帘、车库门等） */
 <template>
   <!-- CoverControlPopup 窗帘/盖板控制弹窗：控制窗帘、卷帘等 cover 实体 -->
-  <EntityPopupShell
+  <PopupShell
     :entity="liveEntity"
     :x-pct="xPct"
     :y-pct="yPct"
@@ -71,7 +71,7 @@
         <span class="text-xs font-black leading-normal">{{ '⬇ 关闭' }}</span>
       </button>
     </div>
-  </EntityPopupShell>
+  </PopupShell>
 </template>
 
 <script setup>
@@ -85,7 +85,7 @@
  * - 弹出式面板
  */
 import { ArrowUpFromLine, Square, ArrowDownToLine } from '@lucide/vue'
-import EntityPopupShell from '@/features/entity/popups/EntityPopupShell.vue'
+import PopupShell from '@/features/entity/popups/PopupShell.vue'
 import PopupHead from '@/features/entity/popups/PopupHead.vue'
 import { defineEntityPopupProps } from '@/domain/entity/popup/use-entity-popup'
 import { useCoverControlPopup } from '@/domain/entity/popup/use-cover-control-popup'

@@ -4,7 +4,7 @@
 -->
 <script setup>
 import { ChevronUp, ChevronDown } from '@lucide/vue'
-import SettingsRangeField from '@/features/settings/shared/layout/SettingsRangeField.vue'
+import RangeField from '@/features/settings/shared/layout/RangeField.vue'
 import { AFH_THEMES, clampPct, formatPct } from '@/features/settings/appearance/use-layout-floating'
 import { useDraftObjectField } from '@/features/settings/shared/hub'
 import './floating.css'
@@ -96,7 +96,7 @@ function onSizeKeydown(e, key) {
           </div>
 
           <div class="afh-pos-card__sliders">
-            <SettingsRangeField
+            <RangeField
               v-model="xPctModel"
               label="水平位置 X"
               :min="0"
@@ -106,7 +106,7 @@ function onSizeKeydown(e, key) {
               variant="plain"
               value-accent="green"
             />
-            <SettingsRangeField
+            <RangeField
               v-model="yPctModel"
               label="垂直位置 Y"
               :min="0"

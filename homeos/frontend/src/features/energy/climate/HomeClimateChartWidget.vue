@@ -6,7 +6,7 @@
  * @dependencies
  *  - vue: 提供 ref / computed 响应式 API
  *  - ./home-climate-chart/HomeClimateChartChrome.vue: 图表头部（视图切换 / 状态提示）
- *  - ./home-climate-chart/HomeClimateChartBody.vue: 图表主体容器
+ *  - ./home-climate-chart/ChartBody.vue: 图表主体容器
  *  - ./home-climate-chart/HomeClimateChartSummary.vue: 底部逐房间读数摘要
  *  - ./home-climate-chart/useHomeClimateChart: 图表数据与视图状态驱动 composable
  */
@@ -20,7 +20,7 @@
     />
 
     <!-- 图表主体：仅在无状态异常（stateVariant 为空）时渲染，避免重复渲染空态 -->
-    <HomeClimateChartBody
+    <ChartBody
       v-if="!stateVariant"
       :active-view="activeView"
       :set-chart-ref="setChartRef"
@@ -34,7 +34,7 @@
 <script setup lang="ts">
 import { ref, computed, type ComponentPublicInstance } from 'vue'
 import HomeClimateChartChrome from './home-climate-chart/HomeClimateChartChrome.vue'
-import HomeClimateChartBody from './home-climate-chart/HomeClimateChartBody.vue'
+import ChartBody from './home-climate-chart/ChartBody.vue'
 import HomeClimateChartSummary from './home-climate-chart/HomeClimateChartSummary.vue'
 import { useHomeClimateChart } from './home-climate-chart/use-home-climate-chart'
 import './home-climate-chart/home-climate-chart.css'
@@ -47,7 +47,7 @@ const props = defineProps({
 // 图表实例引用，供 composable 调用底层 ECharts API
 const chartRef = ref<HTMLElement | null>(null)
 /**
- * 设置图表 DOM 引用回调，由子组件 HomeClimateChartBody 在挂载时调用。
+ * 设置图表 DOM 引用回调，由子组件 ChartBody 在挂载时调用。
  * @param {HTMLElement|null} el 图表容器元素
  */
 const setChartRef = (el: Element | ComponentPublicInstance | null) => {

@@ -6,7 +6,7 @@
 -->
 <template>
   <SettingsCard full static extra-class="dp-card">
-    <SettingsCardIntro
+    <CardIntro
       :icon="Speaker"
       eyebrow="房间快捷入口"
       title="房间默认播放设备"
@@ -15,7 +15,7 @@
       <template v-if="editing" #actions>
         <span class="dp-badge dp-badge--warn">编辑中 · {{ areaLabel(editing.areaId) }}</span>
       </template>
-    </SettingsCardIntro>
+    </CardIntro>
 
     <div class="dp-form-grid">
       <div class="dp-field">
@@ -134,7 +134,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Pencil, Speaker, Trash, Tv } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsCardIntro from '@/features/settings/shell/SettingsCardIntro.vue'
+import CardIntro from '@/features/settings/shell/CardIntro.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { deleteDeviceProfileDefault, listDeviceProfileDefaults, setDeviceProfileDefault } from '@/domain/api/device'

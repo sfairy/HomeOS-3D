@@ -11,10 +11,10 @@
  *
  * | 使用场景 | 入口 | 位置 |
  * |----------|------|------|
- * | 壳层切换器 | `HomeModeSwitcher` | `layouts/MainLayout.vue` |
+ * | 壳层切换器 | `Switcher` | `layouts/MainLayout.vue` |
  * | 模式切换数据 | `useHomeModes` / `useHomeModeSwitcher` | 本域 |
- * | 触发日志分析 | `useModeLogsAnalytics` | `features/home-mode/ModeTriggerLogsPage.vue` |
- * | 模式编辑器（设置页内嵌） | `HomeModePanel` | `features/settings/automate/SettingsHomeModePanel.vue` |
+ * | 触发日志分析 | `useModeLogsAnalytics` | `features/home-mode/TriggerLogsPage.vue` |
+ * | 模式编辑器（设置页内嵌） | `HomeModePanel` | `features/settings/automate/HomeModePanel.vue` |
  * | 安防区域编辑器复用展开逻辑 | `useHomeModeItemExpansion` | `features/security/composables/` |
  *
  * ## 跨域方向（**单向**，勿反向）
@@ -26,16 +26,16 @@
  *
  * | 共享件 | 归宿 | 原因 |
  * |--------|------|------|
- * | `SettingsOrchTabs` 编排工具条 | `@/features/settings`（barrel 具名导出） | 组件本身属设置页；API 通用（tabs/modelValue/toolbar/sortable/plain）、无 store，故可安全跨域 |
+ * | `OrchTabs` 编排工具条 | `@/features/settings`（barrel 具名导出） | 组件本身属设置页；API 通用（tabs/modelValue/toolbar/sortable/plain）、无 store，故可安全跨域 |
  * | 待存登记 + 保存编排内核 | `@/domain/layout/pending` + `@/domain/layout/settings-save` | 绑 `useLayoutStore.saveConfig()`，进不了 `kernel/`；settings 与本域**平等**共用，故落 L1 domain |
  *
- * 留在 settings、由宿主 `SettingsHomeModePanel.vue` 承担的：`SettingsPageShell`、
- * `SettingsPendingSaveAction`、页内注入的嵌入适配层样式。
+ * 留在 settings、由宿主 `HomeModePanel.vue` 承担的：`PageShell`、
+ * `PendingSaveAction`、页内注入的嵌入适配层样式。
  *
  * ## 薄 barrel 原则
  *
  * 只导出被跨域真正用到的成员。纯域内使用（如 `useHomeModeSwitcher` 的
- * `memberInitial` / `memberTone`，只被域内 `HomeModePresenceBadge` 用）不在此列出。
+ * `memberInitial` / `memberTone`，只被域内 `PresenceBadge` 用）不在此列出。
  * 本批又收掉了 5 条未再被跨域取用的导出：`useHomeModes` / `useHomeModeSwitcher` /
  * `useHomeModeEditor` 与 `ActionTemplate` / `ModeActionDraft` 类型，全部只被域内相对引用。
  * 上面的「使用场景」表描述的是**谁在用这个概念**，不等于「域根必须导出它」——
@@ -46,17 +46,17 @@
  */
 
 // ── 壳层切换器 ──
-export { default as HomeModeSwitcher } from './HomeModeSwitcher.vue'
+export { default as HomeModeSwitcher } from './Switcher.vue'
 
 // ── 编辑器（设置页内嵌宿主用）──
 // `editor/` 子目录自持：11 个编辑分区组件 + 4 个样式表 + 状态内核
 // `composables/home-mode-panel.internals.ts`。跨域只借出这个入口组件。
-export { default as HomeModePanel } from './editor/HomeModePanelSection.vue'
+export { default as HomeModePanel } from './editor/PanelSection.vue'
 
 // ── 模式数据与切换 ──
 // `useHomeModes` / `useHomeModeSwitcher` **不在此导出**：消费者全在域内
-// （`HomeModeSwitcher.vue`、`HomeModePresenceBadge.vue`、`home-mode-panel.internals.ts`）。
-// 跨域只用壳层入口组件 `HomeModeSwitcher`。
+// （`Switcher.vue`、`PresenceBadge.vue`、`home-mode-panel.internals.ts`）。
+// 跨域只用壳层入口组件 `Switcher`。
 
 // ── 触发日志分析（views 用）──
 export {

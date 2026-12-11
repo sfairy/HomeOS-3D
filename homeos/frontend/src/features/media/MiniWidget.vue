@@ -1,6 +1,6 @@
 <template>
   <div :class="['media-mini-widget', 'widget-glass-card', !compact && 'media-mini-widget--hub']">
-    <WidgetHubHeader
+    <HubHeader
       v-if="!compact"
       v-model="activeTab"
       title="多媒体"
@@ -10,7 +10,7 @@
       <template #icon
         ><Music class="w-3.5 h-3.5" style="color: var(--hos-color-accent-deep)"
       /></template>
-    </WidgetHubHeader>
+    </HubHeader>
 
     <template v-if="activeTab === 'player'">
       <VEmptyState
@@ -138,7 +138,7 @@
 /**
  * 多媒体迷你控制器部件 MediaMiniWidget
  * 右侧信息面板中的音乐播放器缩略版控制界面，支持多播放器水平滑动切换（CSS snap 对齐），
- * 通过 WidgetHubHeader 提供「播放/场景/列表」Tab 切换。
+ * 通过 HubHeader 提供「播放/场景/列表」Tab 切换。
  */
 import { ref, computed, watch, defineAsyncComponent } from 'vue'
 import { Music, Pause, Play, SkipBack, SkipForward } from '@lucide/vue'
@@ -149,7 +149,7 @@ import { useEntityDisplayEpoch } from '@/domain/entity/entity'
 import { resolveHaEntityPicture } from '@/kernel/ha'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { useSwiperDraggable } from '@/kernel/ui/use-swiper-draggable'
-import WidgetHubHeader from '@/domain/widget/WidgetHubHeader.vue'
+import HubHeader from '@/domain/widget/HubHeader.vue'
 import { useHubTabs } from '@/domain/widget/use-hub-tabs'
 
 const MediaPlaylistWidget = defineAsyncComponent(() => import('./PlaylistWidget.vue'))

@@ -7,7 +7,7 @@
 -->
 <template>
   <div>
-    <RecommendInsightCard
+    <InsightCard
       :title="entitySyncInsight.title || '实体同步建议'"
       :meta="entitySyncInsight.meta"
       :summary="entitySyncInsight.summary"
@@ -130,7 +130,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RefreshCw, Loader2, CheckCircle2, AlertCircle, ListFilter, Database } from '@lucide/vue'
-import RecommendInsightCard from '@/domain/recommend/RecommendInsightCard.vue'
+import InsightCard from '@/domain/recommend/InsightCard.vue'
 import { buildEntitySyncRecommendations } from '@/domain/recommend/entity-sync-recommend'
 import { DEVICES_ROUTES } from '@/domain/device/labels'
 

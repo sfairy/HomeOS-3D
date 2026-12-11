@@ -3,7 +3,7 @@
   通过 useSetupWizardPanel 管理步骤状态、进度与各步表单，并向环境步骤 provide 上下文。
 -->
 <template>
-  <SettingsPageShell
+  <PageShell
     :active-tab="activeTab"
     tab="setup-wizard"
     icon-key="zap"
@@ -19,7 +19,7 @@
     </template>
 
     <div class="sw-workspace">
-      <SettingsFlowBand
+      <FlowBand
         :steps="wizardFlowSteps"
         class="sw-flow-band"
         band-class="sw-flow-band__shell"
@@ -29,22 +29,22 @@
         :collapsed-summary="wizardFlowSummary"
       >
         <template #stats>
-          <SettingsFlowStat
+          <FlowStat
             :label="'进度'"
             :value="`${progress}%`"
             tone="accent"
             val-tone="accent"
           />
-          <SettingsFlowStat
+          <FlowStat
             :label="'当前步骤'"
             :value="stepMeta?.label || '—'"
             tone="sky"
             val-tone="sky"
           />
         </template>
-      </SettingsFlowBand>
+      </FlowBand>
 
-      <SetupWizardProgress
+      <WizardProgress
         :progress="progress"
         :learning-started-at="learningStartedAt"
         :learning-days="learningDays"
@@ -55,14 +55,14 @@
         @go-to-step="goToStep"
       />
 
-      <SetupWizardStepHero :step-id="stepMeta.id" />
+      <StepHero :step-id="stepMeta.id" />
 
       <div :class="['sw-content', `sw-content--${stepTone}`]">
         <Transition name="sw-step" mode="out-in">
           <div :key="stepMeta.id" class="sw-content__inner">
-            <SetupWizardConnectionStep v-if="stepMeta.id === 'connection'" :status="status" />
+            <ConnectionStep v-if="stepMeta.id === 'connection'" :status="status" />
 
-            <SetupWizardSecurityStep
+            <SecurityStep
               v-else-if="stepMeta.id === 'security'"
               v-model:doorbell-list="doorbellList"
               v-model:motion-entity-id="motionEntityId"
@@ -85,7 +85,7 @@
               :member-tone="memberTone"
             />
 
-            <SetupWizardEnergyStep
+            <EnergyStep
               v-else-if="stepMeta.id === 'energy'"
               v-model:meter-entity-id="meterEntityId"
               v-model:main-power-entity-id="mainPowerEntityId"
@@ -101,18 +101,18 @@
               @suggest-scope="applySuggestedScope"
             />
 
-            <SetupWizardEnvironmentStep
+            <EnvironmentStep
               v-else-if="stepMeta.id === 'environment'"
               :status="status"
               :infer-env-map="inferEnvMap"
             />
 
-            <SetupWizardDashboardStep
+            <DashboardStep
               v-else-if="stepMeta.id === 'dashboard'"
               :status="status"
             />
 
-            <SetupWizardCompleteStep
+            <CompleteStep
               v-else
               :wizard-steps="wizardSteps"
               :status="status"
@@ -122,7 +122,7 @@
         </Transition>
       </div>
 
-      <SetupWizardNavigation
+      <Navigation
         :current-step="currentStep"
         :saving="saving"
         :step-id="stepMeta.id"
@@ -132,24 +132,24 @@
         @next="nextStep"
       />
     </div>
-  </SettingsPageShell>
+  </PageShell>
 </template>
 
 <script setup>
 import { provide, computed } from 'vue'
 import { PlugZap, Shield, Zap, Thermometer, LayoutTemplate, CheckCircle } from '@lucide/vue'
-import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
-import SetupWizardProgress from '@/features/settings/onboarding/setup-wizard/SetupWizardProgress.vue'
-import SetupWizardStepHero from '@/features/settings/onboarding/setup-wizard/SetupWizardStepHero.vue'
-import SetupWizardConnectionStep from '@/features/settings/onboarding/setup-wizard/SetupWizardConnectionStep.vue'
-import SetupWizardSecurityStep from '@/features/settings/onboarding/setup-wizard/SetupWizardSecurityStep.vue'
-import SetupWizardEnergyStep from '@/features/settings/onboarding/setup-wizard/SetupWizardEnergyStep.vue'
-import SetupWizardEnvironmentStep from '@/features/settings/onboarding/setup-wizard/SetupWizardEnvironmentStep.vue'
-import SetupWizardDashboardStep from '@/features/settings/onboarding/setup-wizard/SetupWizardDashboardStep.vue'
-import SetupWizardCompleteStep from '@/features/settings/onboarding/setup-wizard/SetupWizardCompleteStep.vue'
-import SetupWizardNavigation from '@/features/settings/onboarding/setup-wizard/SetupWizardNavigation.vue'
+import PageShell from '@/features/settings/shell/PageShell.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
+import WizardProgress from '@/features/settings/onboarding/setup-wizard/WizardProgress.vue'
+import StepHero from '@/features/settings/onboarding/setup-wizard/StepHero.vue'
+import ConnectionStep from '@/features/settings/onboarding/setup-wizard/ConnectionStep.vue'
+import SecurityStep from '@/features/settings/onboarding/setup-wizard/SecurityStep.vue'
+import EnergyStep from '@/features/settings/onboarding/setup-wizard/EnergyStep.vue'
+import EnvironmentStep from '@/features/settings/onboarding/setup-wizard/EnvironmentStep.vue'
+import DashboardStep from '@/features/settings/onboarding/setup-wizard/DashboardStep.vue'
+import CompleteStep from '@/features/settings/onboarding/setup-wizard/CompleteStep.vue'
+import Navigation from '@/features/settings/onboarding/setup-wizard/Navigation.vue'
 import { SETUP_WIZARD_ENV_STEP_KEY } from '@/features/settings/onboarding/setup-wizard/context'
 import { resolveEnergyScopeOption } from '@/features/settings/onboarding/setup-wizard/energy-scope.options'
 import { useSetupWizardPanel } from '@/features/settings/onboarding/use-setup-wizard'

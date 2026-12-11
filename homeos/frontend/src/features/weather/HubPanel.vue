@@ -1,13 +1,13 @@
 <!--
   WeatherHubPanel.vue
-  作为「天气中心」的容器面板，通过 WidgetHubHeader 提供多 Tab 切换，
+  作为「天气中心」的容器面板，通过 HubHeader 提供多 Tab 切换，
   聚合展示当前天气（WeatherWidget）、气象预报（WeatherForecast）、
   生活指数（LifeIndices）与日出日落（SunInfo）。
   其中 Forecast / LifeIndices / SunInfo 采用异步加载以减小首屏体积。
 -->
 <template>
   <div class="widget-hub-root weather-hub-root">
-    <WidgetHubHeader
+    <HubHeader
       v-if="hubTabs.length"
       v-model="activeTab"
       accent="var(--hos-color-accent-strong)"
@@ -60,7 +60,7 @@
  */
 import { computed, defineAsyncComponent } from 'vue'
 import WeatherWidget from '@/features/weather/Widget.vue'
-import WidgetHubHeader from '@/domain/widget/WidgetHubHeader.vue'
+import HubHeader from '@/domain/widget/HubHeader.vue'
 import { useHubTabs } from '@/domain/widget/use-hub-tabs'
 
 /** 气象预报部件（异步加载） */

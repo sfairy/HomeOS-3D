@@ -45,7 +45,7 @@ defineProps({
   selectAriaLabel: { type: String, default: '' },
   /**
    * `more-info` 那个按钮的文案。**默认「显示详情」，但 6 处原文写的是「打开弹窗」**
-   * （`EditorLayoutInspectors` 全部 3 处 + `EditorMediaInspectors` 后 3 处）。
+   * （`LayoutInspectors` 全部 3 处 + `MediaInspectors` 后 3 处）。
    *
    * 需要说清楚的是：**这个文案在实际运行时会被引擎覆盖**。
    * `@/studio/dashboard-editor/inspectors/popup-inspectors.ts` 的 `initActionPopupConfig()` 一上来就

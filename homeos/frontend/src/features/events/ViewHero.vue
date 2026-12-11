@@ -3,7 +3,7 @@
 -->
 <script setup lang="ts">
 import { History } from '@lucide/vue'
-import ListPageHero from '@/kernel/ui/list-page/ListPageHero.vue'
+import PageHero from '@/kernel/ui/list-page/PageHero.vue'
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 
@@ -18,7 +18,7 @@ const emit = defineEmits(['reload'])
 </script>
 
 <template>
-  <ListPageHero :title="'事件历史'" :hint="pageHint" tone="cyan">
+  <PageHero :title="'事件历史'" :hint="pageHint" tone="cyan">
     <template #icon>
       <History class="w-5 h-5" />
     </template>
@@ -44,5 +44,5 @@ const emit = defineEmits(['reload'])
     <template v-if="stats" #stats>
       <ListPageMetrics :cells="summaryMetrics" />
     </template>
-  </ListPageHero>
+  </PageHero>
 </template>

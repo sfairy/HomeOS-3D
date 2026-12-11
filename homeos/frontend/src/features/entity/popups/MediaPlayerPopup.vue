@@ -230,7 +230,7 @@ const chrome = useChromeStore()
 const { liveEntity } = useEntityPopupBase(props)
 const { speak: speakTtsMessage } = useTtsSpeak()
 
-/** 紧凑锚定 → 全屏 MediaPlayerModal（栈 A → 栈 B） */
+/** 紧凑锚定 → 全屏 PlayerModal（栈 A → 栈 B） */
 function expandToFullscreen() {
   const id = String(liveEntity.value?.entity_id || props.entityId || props.entity?.entity_id || '')
   if (!id.includes('.')) return

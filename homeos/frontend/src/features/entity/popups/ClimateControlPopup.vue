@@ -1,6 +1,6 @@
 /** 恒温/空调控制弹窗 */
 <template>
-  <EntityPopupShell
+  <PopupShell
     :entity="liveEntity"
     :x-pct="xPct"
     :y-pct="yPct"
@@ -263,12 +263,12 @@
       :entity-id="liveEntity.entity_id"
       service="turn_off"
     />
-  </EntityPopupShell>
+  </PopupShell>
 </template>
 
 <script setup>
 import { Fan, Power, Minus, Plus, Thermometer } from '@lucide/vue'
-import EntityPopupShell from '@/features/entity/popups/EntityPopupShell.vue'
+import PopupShell from '@/features/entity/popups/PopupShell.vue'
 import PopupHead from '@/features/entity/popups/PopupHead.vue'
 import DeviceCountdownChip from '@/features/entity/popups/DeviceCountdownChip.vue'
 import { defineEntityPopupProps } from '@/domain/entity/popup/use-entity-popup'

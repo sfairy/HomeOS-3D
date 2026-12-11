@@ -3,13 +3,13 @@
 <script setup lang="ts">
 import AnchoredPopupShell from '@/features/entity/popups/AnchoredPopupShell.vue'
 
-import CommInfoHeader from '@/features/entity/popups/comm-info/CommInfoHeader.vue'
+import InfoHeader from '@/features/entity/popups/comm-info/InfoHeader.vue'
 
 import CommInfoBalance from '@/features/entity/popups/comm-info/CommInfoBalance.vue'
 
-import CommInfoQuotaSection from '@/features/entity/popups/comm-info/CommInfoQuotaSection.vue'
+import QuotaSection from '@/features/entity/popups/comm-info/QuotaSection.vue'
 
-import CommInfoFlowBreakdown from '@/features/entity/popups/comm-info/CommInfoFlowBreakdown.vue'
+import FlowBreakdown from '@/features/entity/popups/comm-info/FlowBreakdown.vue'
 
 import { useCommInfoPopup } from '@/features/energy/index'
 
@@ -98,7 +98,7 @@ const {
 
   >
 
-    <CommInfoHeader
+    <InfoHeader
 
       v-model:active-entity-id="activeEntityId"
 
@@ -134,9 +134,9 @@ const {
 
     />
 
-    <CommInfoQuotaSection :quota-cards="quotaCards" />
+    <QuotaSection :quota-cards="quotaCards" />
 
-    <CommInfoFlowBreakdown :rows="flowBreakdown" />
+    <FlowBreakdown :rows="flowBreakdown" />
 
   </AnchoredPopupShell>
 

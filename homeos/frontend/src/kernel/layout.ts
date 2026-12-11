@@ -42,7 +42,7 @@ import {
  * 组件渲染与设置页滑块共用这里的归一化口径，避免两处换算结果对不上。
  */
 
-/** 机器人直径（px），与 AgentCompanion.vue 的 .companion-root / .companion-trigger 一致 */
+/** 机器人直径（px），与 Companion.vue 的 .companion-root / .companion-trigger 一致 */
 export const AGENT_COMPANION_FACE_SIZE = 66
 
 /** 默认配置：贴左 3%、垂直 60%（与 stores/defaults.ts 同源） */
@@ -299,7 +299,7 @@ function pickUltrawideBaseline(viewportW: number, viewportH: number) {
 /**
  * 解析生效的设计稿基准宽高。
  *
- * 此前 `ScaledViewport` / `useScaling` / `SettingsGeneralPanel` / `RightSidebar` / 屏保
+ * 此前 `ScaledViewport` / `useScaling` / `GeneralPanel` / `RightSidebar` / 屏保
  * 五处各写一份 fallback 链，顺序略有差异（有的把 `pageMaxWidth` 排在配置前，有的相反），
  * 导致设置页预览与真实壳层可能算出不同的设计基准。统一到这里。
  *

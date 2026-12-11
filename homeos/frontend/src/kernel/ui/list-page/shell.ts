@@ -6,8 +6,8 @@
  *
  * 消费方式：由「该路由一定会渲染的壳组件」做副作用导入 —— 只要这一份模块被
  * 任意一个懒路由引入，Vite 就会把这几张表打进按需 CSS chunk，路由首次进入时注入。
- * 目前是 `ListPageHero`（列表 / 详情 / 事件 / 通知 / 震情）与
- * `RecommendInsightCard`（设置页与模式编辑器的推荐卡）两处。
+ * 目前是 `PageHero`（列表 / 详情 / 事件 / 通知 / 震情）与
+ * `InsightCard`（设置页与模式编辑器的推荐卡）两处。
  *
  * 注意：首屏仍需的 `.list-page__btn*` / `.list-page__muted` 留在
  * `list-page-eager.css`，不要从入口移除。

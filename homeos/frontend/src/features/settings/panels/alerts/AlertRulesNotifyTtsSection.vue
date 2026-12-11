@@ -5,7 +5,7 @@
 <template>
   <div class="alert-notify-tts space-y-3">
     <SettingsCard static extra-class="arn-workspace">
-      <SettingsFlowBand
+      <FlowBand
         :steps="notifyFlowSteps"
         class="arn-flow-band"
         collapsible
@@ -14,20 +14,20 @@
         :collapsed-summary="notifyFlowSummary"
       >
         <template #stats>
-          <SettingsFlowStat
+          <FlowStat
             :label="'规则数'"
             :value="voice.customTtsAlerts.length"
             tone="accent"
             val-tone="accent"
           />
-          <SettingsFlowStat
+          <FlowStat
             :label="'播报开关'"
             :value="voice.ttsAlerts?.enabled ? '已启用' : '已关闭'"
             :tone="voice.ttsAlerts?.enabled ? 'emerald' : 'rose'"
             :val-tone="voice.ttsAlerts?.enabled ? 'emerald' : 'rose'"
           />
         </template>
-      </SettingsFlowBand>
+      </FlowBand>
       <header class="alert-notify__head">
         <span v-if="voice.customTtsAlerts.length" class="alert-notify__badge">{{
           `${voice.customTtsAlerts.length} 条`
@@ -136,8 +136,8 @@ import { computed, unref } from 'vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { Bell, Filter, MessageSquare, Plus, Trash2, Volume2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
-import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
-import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
+import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
+import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import VoiceSpeechComposer from '@/features/settings/panels/voice/SpeechComposer.vue'
 import { useAlertRulesSection } from './context'
 

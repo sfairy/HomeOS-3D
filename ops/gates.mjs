@@ -118,6 +118,9 @@ const GATE_GROUPS = {
     // 已迁到 EditorResources 的模块不得退回「直接对 document/window 注册」：
     // 那类注册跨路由存活，泄漏在 typecheck 里看不见。
     { name: 'check:lifecycle-listeners', ...bun('run', 'check:lifecycle-listeners') },
+    // Vue 对未解析的 PascalCase 标签只打运行期 warning：组件改名漏改模板时
+    // typecheck 与 biome 都是绿的，只有这条能抓住（本轮 180 个组件去前缀）。
+    { name: 'check:component-tags', ...bun('run', 'check:component-tags') },
     // 装饰素材库的绑定生命周期：模块级 `bound` 必须随卸载复位，否则二次进入路由后
     // 新面板绑不上处理；两条 document 监听也必须在 dispose 时解除。
     { name: 'check:decoration-library', ...bun('run', 'check:decoration-library') },
@@ -400,6 +403,7 @@ const TAG_GROUPS = {
     'check:ledgers',
     'check:import-cycles',
     'check:lifecycle-listeners',
+    'check:component-tags',
     'check:decoration-library',
     'check:artifact-versions',
     'check:editor-resources',

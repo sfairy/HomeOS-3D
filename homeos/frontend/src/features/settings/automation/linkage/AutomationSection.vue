@@ -5,7 +5,7 @@
  * 职责：全屋联动「跨模块联动」面板。展示联动预设卡片（离家布防等）与人员布防自动化开关，
  *      点击即写入系统配置；底部提供相关高级参数跳转入口。
  * 关键依赖：
- *  - SettingsSectionHead：分区标题
+ *  - SectionHead：分区标题
  *  - SETTINGS_ROUTES：参数路由
  * 数据来源：父级透传的 linkageSecurity / 预设 / 开关与参数行 + presetIcon / paramRoute 回调
 -->
@@ -19,7 +19,7 @@
  */
 import { RouterLink } from 'vue-router'
 import { Link2, ChevronRight, Loader2 } from '@lucide/vue'
-import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
+import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 
 // 入参：加载态、安防联动配置对象、预设/开关/参数行、图标与路由回调、是否隐藏标题
@@ -42,7 +42,7 @@ defineEmits(['toggle-preset', 'toggle-flag'])
 
 <template>
   <section class="linkage-workspace-block linkage-workspace-block--automation">
-    <SettingsSectionHead
+    <SectionHead
       v-if="!hideHead"
       :icon="Link2"
       icon-class="linkage-workspace-head__icon--automation"

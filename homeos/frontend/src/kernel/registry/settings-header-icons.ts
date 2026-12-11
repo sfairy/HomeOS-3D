@@ -30,7 +30,7 @@ import {
   KeyRound,
 } from '@lucide/vue'
 
-/** SettingsPageHeader 图标键 → 组件 */
+/** PageHeader 图标键 → 组件 */
 export const SETTINGS_HEADER_ICONS = {
   star: Star,
   settings: Settings,

@@ -41,7 +41,7 @@ interface BatchExecResultItem {
   error?: string
 }
 
-/** 批量执行结果汇总：供 DeviceGroupActions 展示 executed/total/service 与失败明细。 */
+/** 批量执行结果汇总：供 GroupActions 展示 executed/total/service 与失败明细。 */
 interface BatchExecResult {
   /** 是否全部成功 */
   success: boolean
@@ -63,7 +63,7 @@ interface BatchPayload {
 }
 
 /**
- * DeviceGroupModal 批量执行与重试。
+ * GroupModal 批量执行与重试。
  *
  * @param entityIds 当前分组涉及的实体 ID 列表 ref。
  * @param entitiesStore 实体 store（需提供 callService 与 entities 映射）。
@@ -87,7 +87,7 @@ export function useDeviceGroupBatch(
 
   /**
    * 执行一组批量调用并把完整结果写入 batchExecResult（成功数/总数/服务名/逐条 success+error）。
-   * 所有批量入口统一走此函数，保证 DeviceGroupActions 能拿到 executed/total/service 字段。
+   * 所有批量入口统一走此函数，保证 GroupActions 能拿到 executed/total/service 字段。
    * @param service 服务名（展示用）
    * @param calls 每条调用（含 entity_id 与延迟执行的闭包）
    */
@@ -373,7 +373,7 @@ function getFanModeLabels(): Record<string, string> {
   }
 }
 
-/** DeviceGroupModal 空调控制与展示辅助 */
+/** GroupModal 空调控制与展示辅助 */
 export function useDeviceGroupClimate(
   getEntity: (eid: string) => HaEntityState | null | undefined,
   entitiesStore: EntitiesStore,
@@ -559,7 +559,7 @@ export function useDeviceGroupClimate(
 /** 并维护"是否显示审计面板"开关。 */
 
 /**
- * 计算 DeviceGroupModal 展示的实体 ID 列表。
+ * 计算 GroupModal 展示的实体 ID 列表。
  *
  * @returns entityIds 当前实体 ID 列表 ref；showAudit 是否显示审计面板；computeEntityIds 主动重算方法
  */

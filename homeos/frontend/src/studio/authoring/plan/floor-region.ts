@@ -32,7 +32,7 @@ export const FLOOR_REGION_ERROR = Object.freeze({
 /**
  * 地面分区的**交互状态机**。
  *
- * 为什么单独一层：`handlePointerDown` / `StudioPlanPanel` 这类宿主文件已经很大，
+ * 为什么单独一层：`handlePointerDown` / `PlanPanel` 这类宿主文件已经很大，
  * 继续往里塞交互细节会越来越难读。把「点地面 → 选中哪块 → 要不要切成两块」抽成纯函数后，
  * 宿主只加 10 行左右的转发，而所有边界（点在墙外、线不穿过地面、两次点同一处）都能在这里断言。
  *

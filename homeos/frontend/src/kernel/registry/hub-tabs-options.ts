@@ -15,7 +15,7 @@ interface HubTabConfig {
   visibleTabs: string[]
 }
 
-/** 顶层 hub 微件 Tab 注册表（与组件 WidgetHubHeader 展示一致） */
+/** 顶层 hub 微件 Tab 注册表（与组件 HubHeader 展示一致） */
 const HUB_TAB_REGISTRY: Record<string, HubTabOption[]> = {
   mediaMini: [
     { id: 'player', label: '播放' },

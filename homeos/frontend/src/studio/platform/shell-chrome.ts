@@ -2,7 +2,7 @@
  * 命令式运行时 → 外壳 chrome（toast / confirm / media modal）的桥。
  *
  * 编辑器 / 户型图绘制 / 展示页统一走 Pinia ``chrome.store``，由 App 根挂载的
- * ``VNotification`` / ``VConfirmModal`` / ``MediaPlayerModal`` 渲染，
+ * ``VNotification`` / ``VConfirmModal`` / ``PlayerModal`` 渲染，
  * 和设备页等 shell 路由同一套原语。
  */
 
@@ -55,7 +55,7 @@ export async function shellConfirm(
 }
 
 /**
- * 打开全局媒体全屏弹窗（栈 B MediaPlayerModal）。
+ * 打开全局媒体全屏弹窗（栈 B PlayerModal）。
  * 画布 more-info / MiniWidget / 紧凑弹窗「展开」共用此入口，避免 renderer 手写第三套 UI。
  */
 export function shellOpenMediaPlayer(entityId: string): void {

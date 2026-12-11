@@ -22,6 +22,7 @@
     "check:ledgers": "node ops/checks/architecture/ledger-assertions.mjs",
     "check:import-cycles": "node ops/checks/architecture/import-cycles.mjs",
     "check:lifecycle-listeners": "node ops/checks/frontend/lifecycle-listeners.mjs",
+    "check:component-tags": "node ops/checks/frontend/component-tags.mjs",
     "check:decoration-library": "bun ops/checks/frontend/decoration-library-binding.selftest.ts",
     "check:artifact-versions": "node ops/scripts/sync-artifact-versions.mjs --check",
     "check:editor-resources": "bun ops/checks/frontend/editor-resources.selftest.ts",

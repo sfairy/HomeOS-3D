@@ -3,9 +3,9 @@
  *
  * 所属模块：frontend / src / features / settings / automate / linkage
  * 职责：全屋联动「人员在线判定」面板。展示人员在家汇总与模式提示，内嵌
- *      SettingsPresenceEntitiesSection 编辑人员列表，并提供刷新/保存操作。
+ *      PresenceEntitiesSection 编辑人员列表，并提供刷新/保存操作。
  * 关键依赖：
- *  - SettingsSectionHead / SettingsPresenceEntitiesSection
+ *  - SectionHead / PresenceEntitiesSection
  *  - usePresenceEntitiesDisplay：派生汇总文案与在家样式
  * 数据来源：父级透传的 presencePersons（双向）/ 状态 + composable 派生
 -->
@@ -13,12 +13,12 @@
 /**
  * 所属模块：frontend/features/settings/automate/linkage
  * 职责：渲染全屋联动人员判定面板，整合子组件与业务数据。
- * 关键依赖：SettingsSectionHead / SettingsPresenceEntitiesSection / presence composable。
+ * 关键依赖：SectionHead / PresenceEntitiesSection / presence composable。
  * 约定：数据读写与保存动作经 emit 上抛，不在视图层内直接写业务逻辑。
  */
 import { Users } from '@lucide/vue'
-import SettingsSectionHead from '@/features/settings/shared/layout/SettingsSectionHead.vue'
-import SettingsPresenceEntitiesSection from '@/features/settings/automation/SettingsPresenceEntitiesSection.vue'
+import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
+import PresenceEntitiesSection from '@/features/settings/automation/PresenceEntitiesSection.vue'
 import PresenceStatusMeta from '@/features/settings/automation/linkage/PresenceStatusMeta.vue'
 import PresenceActions from '@/features/settings/automation/linkage/PresenceActions.vue'
 import { usePresenceEntitiesDisplay } from '@/features/settings/automation/presence-linkage'
@@ -49,7 +49,7 @@ const { summaryText, modeHint, showHomeSummaryStyle } = usePresenceEntitiesDispl
 
 <template>
   <section class="linkage-workspace-block linkage-workspace-block--presence">
-    <SettingsSectionHead
+    <SectionHead
       v-if="!hideHead"
       :icon="Users"
       icon-class="linkage-workspace-head__icon--presence"
@@ -71,7 +71,7 @@ const { summaryText, modeHint, showHomeSummaryStyle } = usePresenceEntitiesDispl
       <template #actions>
         <PresenceActions :loading="loading" :saving="saving" @refresh="emit('refresh')" @save="emit('save')" />
       </template>
-    </SettingsSectionHead>
+    </SectionHead>
 
     <div v-else class="linkage-pane-toolbar">
       <div class="linkage-pane-toolbar__copy">
@@ -88,7 +88,7 @@ const { summaryText, modeHint, showHomeSummaryStyle } = usePresenceEntitiesDispl
       <PresenceActions :loading="loading" :saving="saving" @refresh="emit('refresh')" @save="emit('save')" />
     </div>
 
-    <SettingsPresenceEntitiesSection
+    <PresenceEntitiesSection
       v-model:presence-persons="presencePersons"
       :loading="loading"
       :saving="saving"
