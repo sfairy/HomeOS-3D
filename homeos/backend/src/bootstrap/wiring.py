@@ -487,6 +487,8 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
     diff = store.set_all(entities, preserve=preserve)
     # 快照点是「两边刚被灌入同一份权威数据」的时刻：此时仍不一致就是结构性漏写，
     # 而不是正常的传播窗口。漂移计数见 realtime/state_divergence 的模块说明。
+    # 前提：调用方（``sync_once``）必须先 ``state_hub.replace`` 再走本函数；
+    # 否则 Hub 仍是旧值，高频传感器会刷假阳性 WARNING。
     await _sample_state_divergence(app, store)
     app.state.ha_entity_count = len(broadcast_entities)
     # 能耗回填：按 attributes 发现电量实体并补齐近 N 天（旁路任务 + 节流，绝不阻塞快照）。

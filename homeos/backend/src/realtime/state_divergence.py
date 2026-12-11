@@ -43,9 +43,10 @@ L1 还没轮到」，属于窗口；``Hub 更早或时间相同`` 才是真差�
 
 ## 采样时机
 
-只在**快照点**（``_apply_initial_snapshot`` 里 ``set_all`` 之后）比较：此刻两边刚被
-灌入同一批权威数据，``state_mismatch`` 若仍非零就只能是应用顺序问题，而不是那个
-正常的传播窗口（HA 事件到达后 Hub 先更新、L1 要等 batch 应用完）。
+只在**快照点**（``_apply_initial_snapshot`` 里 ``set_all`` 之后）比较。调用方必须保证
+此时 **Hub 已经 ``replace`` 完同一份快照**（见 ``service_sync.sync_once``：先
+``state_hub.replace``，再 ``_notify_state("initial")``）。若颠倒顺序，L1 已是新快照、
+Hub 仍是旧值，高频传感器会整批落进 ``state_mismatch`` 且 ``pending_apply=0``。
 """
 
 from __future__ import annotations

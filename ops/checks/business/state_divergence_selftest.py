@@ -169,6 +169,25 @@ def test_hub_projection_carries_updates() -> None:
     check('两者对得上', states['light.a'] == 'on' and states['sensor.b'] == '7')
 
 
+def test_sync_once_replaces_hub_before_l1_snapshot() -> None:
+    """漂移采样挂在 L1 ``set_all`` 之后：Hub 必须先 ``replace``，否则 fnnas 类传感器刷假阳性。"""
+    from pathlib import Path
+
+    source = Path(__file__).resolve().parents[3] / 'homeos/backend/src/domains/ha/integration/service_sync.py'
+    text = source.read_text(encoding='utf-8')
+    # 只看 sync_once 里对账那段，避免命中其它 replace / notify。
+    start = text.find('async def sync_once')
+    check('能定位 sync_once', start >= 0)
+    body = text[start : text.find('\n    def _load_connection', start)]
+    replace_at = body.find('await self.state_hub.replace(')
+    notify_at = body.find('await self._notify_state(\n                        "initial"')
+    if notify_at < 0:
+        notify_at = body.find("await self._notify_state(\n                        'initial'")
+    check('sync_once 里有 Hub.replace', replace_at >= 0)
+    check('sync_once 里有 initial notify', notify_at >= 0)
+    check('Hub.replace 在 initial notify 之前', 0 <= replace_at < notify_at)
+
+
 def main() -> int:
     test_identical_models_are_clean()
     test_missing_in_l1_is_real_divergence()
@@ -179,6 +198,7 @@ def main() -> int:
     test_missing_timestamps_fail_loud()
     test_report_payload_shape()
     test_hub_projection_carries_updates()
+    test_sync_once_replaces_hub_before_l1_snapshot()
     report('状态模型漂移')
     return 0
 

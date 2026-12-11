@@ -258,18 +258,23 @@ class HASyncMixin(HAConnectorHost):
                     # ``preserve`` 必须一起带上：``fetch_snapshot()`` + 一次 SQLite 事务
                     # 期间的实时变更已经写进 L1，整表替换会把它们回退成快照时刻的旧值，
                     # 而且不广播、不 resync（表现为「状态每隔几分钟跳回一次」）。
+                    #
+                    # 顺序必须是「先 Hub.replace，再 L1 set_all」：
+                    # ``_apply_initial_snapshot`` 在 set_all 后立刻做漂移采样，若 Hub 还停在
+                    # 上一轮值，高频传感器（``sensor.fnnas_*``）几乎必报假阳性 stateMismatch
+                    # （L1 已是快照新值、Hub 仍是旧值，且 Hub 时间戳更早 → pendingApply=0）。
+                    await self.refresh_persistent_entity_ids(ensure_states=False)
+                    watched = await self.watched_entity_ids()
+                    await self.state_hub.replace(
+                        (raw for raw in snapshot.states if str(raw.get("entity_id") or "") in watched),
+                        invalidated=invalidated,
+                    )
                     await self._notify_state(
                         "initial",
                         {
                             "states": list(snapshot.states),
                             "preserve": sorted(invalidated.changed),
                         },
-                    )
-                    await self.refresh_persistent_entity_ids(ensure_states=False)
-                    watched = await self.watched_entity_ids()
-                    await self.state_hub.replace(
-                        (raw for raw in snapshot.states if str(raw.get("entity_id") or "") in watched),
-                        invalidated=invalidated,
                     )
                 await self._publish_catalog_changed(connection.id, "refreshed", counts)
 
