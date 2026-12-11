@@ -143,7 +143,7 @@ export function syncCameraInspector(ctx: CameraInspectorContext, cameraComponent
  * 挂一个「改属性」控件的交互（同元素只挂一次）。
  *
  * ⚠ 去重标记必须存在**元素自己**身上，不能用模块级 `let installed = false`：`bootEditor()`
- * 每次挂载都会重跑整个引导体（见 `home.ts` 顶部说明：卸载后回到同一文档，要「每次挂载重新
+ * 每次挂载都会重跑整个引导体（见 `editor-shell.ts` 顶部说明：卸载后回到同一文档，要「每次挂载重新
  * 采集 DOM 契约」），模块级闩在第二次进编辑器时依然为 `true` → 静默跳过注册 → 所有摄像头
  * 控件失灵（仓库里 `_request_json_smoke.ts` 守的就是这类「每实例状态被提到模块作用域」）。
  * 挂在元素上则随节点重建一起消失，语义正好等价于「每次挂载重挂一遍」，且同一次挂载里
@@ -159,7 +159,7 @@ function bindCameraInspectorControl(controlElement: any, eventName: string, hand
  * 挂摄像头检查器里所有「改属性」控件的交互：来源 / go2rtc 地址 / 填充方式 / 显示方式 /
  * 刷新间隔 / 画面显隐 / 边框显隐。
  *
- * 为什么在这里挂、且由 `syncCameraInspector` 每次同步时挂：`app/editor/home.ts` 是 KPI 门禁
+ * 为什么在这里挂、且由 `syncCameraInspector` 每次同步时挂：拆分前的编辑器单体（现 `@/studio/dashboard-editor/editor-shell.ts`）是 KPI 门禁
  * 盯着的 panel 宿主（只减不增），而这些控件与 `syncCameraInspector` 同属摄像头检查器。
  * 元素句柄仍由宿主用**页面根内查询**（`findElement`）解析后经 ctx 传进来 —— 这里不能改用全局
  * `document.getElementById`：路由 fade 期间户型页与编辑器会短暂共存，撞 id 会取到另一页的节点。

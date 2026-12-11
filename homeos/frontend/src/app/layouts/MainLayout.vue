@@ -13,7 +13,7 @@
 <script setup>
 import { computed, defineAsyncComponent, watch, onMounted, onUnmounted, ref, provide, nextTick } from 'vue'
 import { Bell, Ellipsis, ChevronDown, MessageCircle } from '@lucide/vue'
-import { useAuthStore } from '../../domain/auth-store'
+import { useAuthStore } from '../../domain/auth/store'
 import { getWidgetComponent, getWidgetProps } from '@/app/widget-registry'
 import { useNotificationCenter } from '@/domain/widget/use-notification-center'
 import { NOTIFICATION_CENTER_KEY } from '@/domain/widget/notification-center.context'
@@ -37,7 +37,7 @@ import { useMainLayoutChrome } from '@/app/shell/use-main-layout-chrome'
 import { useDailyAdvisorGreeting } from '@/features/voice/index'
 import { useEntityWsSubscriptionSync } from '@/domain/entity/entity'
 import { useEarthquakeBootstrap } from '@/features/earthquake/index'
-import { useDisplayLightBackdropState } from '@/features/dashboard/display-light-backdrop'
+import { useDisplayLightBackdropState } from '@/features/dashboard/shell/display-light-backdrop'
 import { setDerivedRoutePath } from '@/domain/entity/derived'
 import { resolvePerfShellClass } from '@/kernel/perf/adaptive-perf'
 import { autoPerformanceModeRef, resolveEffectivePerformanceMode } from '@/kernel/perf/runtime-perf-mode'
@@ -51,13 +51,13 @@ import {
 } from '@/kernel/ui/popup/position-dropdown'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 import { useEscLayer } from '@/kernel/ui/use-esc-stack'
-import { isLicenseFeatureGranted } from '@/domain/license'
+import { isLicenseFeatureGranted } from '@/domain/license/license'
 import { getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
 import Screensaver from '@/features/dashboard/screensaver/Screensaver.vue'
 // 仪表盘外壳：浮动组件 / 右侧栏 / 页脚。
 const FloatingHub = defineAsyncComponent(() => import('@/app/shell/FloatingHub.vue'))
-const RightSidebar = defineAsyncComponent(() => import('@/features/dashboard/RightSidebar.vue'))
-const DashboardFooter = defineAsyncComponent(() => import('@/features/dashboard/Footer.vue'))
+const RightSidebar = defineAsyncComponent(() => import('@/features/dashboard/shell/RightSidebar.vue'))
+const DashboardFooter = defineAsyncComponent(() => import('@/features/dashboard/shell/Footer.vue'))
 // 设备分组批量弹窗：右栏 quickActions 点击设备组时打开，
 // 状态源在 chrome store（isGroupModalOpen / groupModalDomain / groupModalSensors）。
 // 与其它壳层浮层合并进 shell-overlays chunk，避免额外小请求。

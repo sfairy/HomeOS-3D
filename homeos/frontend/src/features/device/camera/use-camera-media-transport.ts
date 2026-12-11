@@ -8,7 +8,7 @@
  */
 import { resolveCameraHlsPlayUrl } from '@/kernel/ha'
 import { logger } from '@/kernel/core/logger'
-import { ensureHls, isExpiredStreamAddressError, type HlsCtor } from '@/domain/camera'
+import { ensureHls, isExpiredStreamAddressError, type HlsCtor } from '@/domain/camera/camera'
 
 type HlsInstance = InstanceType<HlsCtor>
 type TransportMode = 'idle' | 'hls' | 'legacy' | 'snapshot'

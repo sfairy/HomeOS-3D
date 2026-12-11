@@ -21,7 +21,7 @@ import {
   type PageBackgroundPosition,
 } from '@/studio/shared/page-background'
 
-import { clampNumberWithFallback } from '@/kernel/math'
+import { clampNumberWithFallback } from '@/kernel/format/numeric'
 
 /** 位置四格的分组名（检查器按「布局与位置」分区显示）。 */
 const PAGE_BACKGROUND_POSITION_FIELDS = ['x', 'y', 'width', 'height'] as const

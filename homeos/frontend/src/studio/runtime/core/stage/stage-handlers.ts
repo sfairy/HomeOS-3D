@@ -1,7 +1,7 @@
 /** mountStage handler clusters — wired via explicit host from stage.ts */
 import { createMarkerStateIndex } from '../state-update-plan'
 import { countMarkerWrite } from '@/kernel/perf/render-counters'
-import { resolveRuntimeFloor } from './floor-navigation'
+import { resolveRuntimeFloor } from './floor-resolution'
 import { markerVisibilityHint } from './marker-visibility'
 import { placeMarker } from './marker-placement'
 import { bathHeaterState as bathHeaterState2 } from '../../bath-heater/bath-heater'

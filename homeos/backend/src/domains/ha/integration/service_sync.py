@@ -20,7 +20,7 @@ from .client import (
 )
 from .live_entities import build_state_seed
 from .service_contract import HAConnectorHost
-from .service_support import (
+from .service_retry import (
     INCREMENTAL_FLUSH_SECONDS,
     LOGGER,
     STATE_FETCH_RETRY_DELAYS,

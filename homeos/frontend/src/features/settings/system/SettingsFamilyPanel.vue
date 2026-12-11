@@ -247,11 +247,11 @@ import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { fetchActiveHomeMode, fetchHomeModeContext, deactivateHomeMode } from '@/domain/api/home-modes'
 import { fetchNotificationSettings } from '@/domain/api/notifications'
-import { useAuthStore } from '../../../domain/auth-store'
+import { useAuthStore } from '../../../domain/auth/store'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { logger } from '@/kernel/core/logger'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { formatShortDateTime } from '@/kernel/format'
+import { formatShortDateTime } from '@/kernel/format/text'
 
 defineProps({ activeTab: { type: String, default: 'family' } })
 

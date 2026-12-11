@@ -87,8 +87,8 @@ import {
   collectSelectedPlanItems as collectSelectedPlanItemsImpl,
   mirrorSelection as mirrorSelectionImpl,
   rotateSelection as rotateSelectionImpl,
-  bindFloorRegionInspector,
-} from '@/studio/authoring/interaction/tools'
+} from '@/studio/authoring/interaction/tool-selection'
+import { bindFloorRegionInspector } from '@/studio/authoring/interaction/floor-region-tools'
 import {
   createSceneItem as createSceneItemImpl,
   type CreateSceneItemDeps,
@@ -456,6 +456,7 @@ import {
   setMaterialThemeTextureErrorReporter as setMaterialThemeTextureErrorReporter2,
 } from './materials/material-theme'
 import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
+import { disposeDecorationLibrary } from './editor-ui/decoration-library'
 import {
   buildStudioScene as buildStudioSceneImpl,
   type BuildStudioSceneDeps,
@@ -565,12 +566,12 @@ import {
   type RefreshStudioUiInnerDeps,
   refreshStudioView as refreshStudioViewImpl,
   type RefreshStudioViewDeps,
-} from '@/studio/authoring/ui/refresh-view'
+} from '@/studio/authoring/editor-ui/refresh-view'
 import {
   recordSaveConflict as recordSaveConflictImpl,
   bindExportDialogWiring,
   prepareSaveConflictDialog,
-} from '@/studio/authoring/ui/dialogs'
+} from '@/studio/authoring/editor-ui/dialogs'
 import {
   readInspectorGroupCollapseState as readInspectorGroupCollapseStateImpl,
   writeInspectorGroupCollapseState as writeInspectorGroupCollapseStateImpl,
@@ -578,7 +579,7 @@ import {
   countInspectorGroupFields as countInspectorGroupFieldsImpl,
   syncInspectorGroups as syncInspectorGroupsImpl,
   toggleInspectorGroup as toggleInspectorGroupImpl,
-} from '@/studio/authoring/ui/inspector-groups'
+} from '@/studio/authoring/editor-ui/inspector-groups'
 import {
   getPanelRatioLimits as getPanelRatioLimitsImpl,
   applyPanelRatios as applyPanelRatiosImpl,
@@ -587,7 +588,7 @@ import {
   closeOpenPopovers as closeOpenPopoversImpl,
   applyLightGroupRename as applyLightGroupRenameImpl,
   createLightGroup as createLightGroupImpl,
-} from '@/studio/authoring/ui/workspace'
+} from '@/studio/authoring/editor-ui/workspace'
 import {
   isSnapEnabled as isSnapEnabledImpl,
   setSnapSettingsOpen as setSnapSettingsOpenImpl,
@@ -603,23 +604,23 @@ import {
   applyUserDecorationStageContext,
   placeUserDecorationAtViewCenter,
   planCanvasContext,
-} from '@/studio/authoring/ui/placement'
+} from '@/studio/authoring/editor-ui/placement'
 import {
   filterAssetList as filterAssetListImpl,
   setAssetCategory as setAssetCategoryImpl,
-} from '@/studio/authoring/ui/asset-library'
-import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authoring/ui/wiring'
-import { refreshStepChecklist, toolHelpMessages } from '@/studio/authoring/ui/onboarding'
-import { installPlacedItemsPanel } from './ui/wiring'
-import { installScrollbarReveal } from './ui/workspace'
-import { refreshDistanceRulers } from './ui/distance-rulers-wiring'
-import { bindStudioChrome, syncCameraFocalAvailability } from './ui/wiring'
-import { refreshWorkspaceViewFor } from './ui/workspace'
-import { naturalWoodRuntimeFor } from './ui/preview-style'
-import { placeSelectedItemOnSurface } from './ui/placement'
-import { installOverlapAndPreview, overlapDragTarget } from './ui/wiring'
-import { exactHeightBoundsOf } from './ui/editor-3d'
-import { refreshEditor3D } from './ui/editor-3d'
+} from '@/studio/authoring/editor-ui/asset-library'
+import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authoring/editor-ui/studio-chrome-bindings'
+import { refreshStepChecklist, toolHelpMessages } from '@/studio/authoring/editor-ui/onboarding'
+import { installPlacedItemsPanel } from './editor-ui/placed-items-panel'
+import { installScrollbarReveal } from './editor-ui/workspace'
+import { refreshDistanceRulers } from './editor-ui/distance-rulers'
+import { bindStudioChrome, syncCameraFocalAvailability } from './editor-ui/studio-chrome-bindings'
+import { refreshWorkspaceViewFor } from './editor-ui/workspace'
+import { naturalWoodRuntimeFor } from './editor-ui/preview-style'
+import { placeSelectedItemOnSurface } from './editor-ui/placement'
+import { installOverlapAndPreview, overlapDragTarget } from './editor-ui/overlap-and-preview'
+import { exactHeightBoundsOf } from './editor-ui/editor-3d'
+import { refreshEditor3D } from './editor-ui/editor-3d'
 import { positionLightFromAngles as positionLightFromAnglesImpl } from './lights/light-placement'
 import type { StudioAppRuntime } from './app-runtime/contract'
 let planPainter: any = null,
@@ -667,7 +668,7 @@ import {
 import {
   initializeNumberInputs as initializeNumberInputs2,
   initializeStudioSelects as initializeStudioSelects2,
-} from './ui/widgets'
+} from './editor-ui/widgets'
 import {
   createExternalModelManager as createExternalModelManager2,
   ALL_ITEM_MODELS as ALL_ITEM_MODELS2,
@@ -685,11 +686,12 @@ import { itemTypeCatalog, lampItemTypeSet, stairItemTypeSet } from './items/item
 import { installLibraryNameScroll } from './items/model-library'
 import { defaultViewSettings } from './scene/payload/view-settings'
 window.__homeosStudioModuleVersion = STUDIO_MODULE_VERSION
+import { createEditorResources } from '@/studio/platform/editor-resources'
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { patchStudioFacadeState, registerStudioCommandHandler, resetStudioFacade } from '@/studio/engine/facades'
 import type { StudioControlElement } from './app-types'
-import { generateId } from './ui/naming'
+import { generateId } from './editor-ui/naming'
 import {
   lightPropertyFields,
   normalizeLightPropertyValue,
@@ -735,6 +737,9 @@ export function bootStudio(): void {
     return
   }
   const scope = createLegacyScope('studio-app')
+  // 渐进迁移：本实例自有资源的显式回收器。已被迁移的模块（如键盘快捷键）经它登记，
+  // 未迁移的仍由上面的 legacy 窗口改写兜底 —— 两者并存，互不干扰。
+  const studioResources = createEditorResources('studio-app')
   let innerCleanup: (() => void) | null = null
   let flushBeforeTeardownRef: (() => Promise<void>) | null = null
   try {
@@ -5471,6 +5476,7 @@ export function bootStudio(): void {
             markDocumentDirty()
         })
       bindGlobalShortcuts({
+        resources: studioResources,
         anchorGate2,
         appCtx,
         applyPlacementChange,
@@ -5954,6 +5960,11 @@ export function bootStudio(): void {
       try {
         innerCleanup?.()
       } finally {
+        // 已经迁到显式登记的模块先释放；未迁移的仍由 legacy 窗口改写兜底。
+        studioResources.dispose()
+        // 装饰素材库：它的两条 document 监听注册在「用户点分类页签」时，发生在引导窗口之外，
+        // legacy 接管抓不到；同时要复位模块级 bound，否则二次进入路由后新面板绑不上处理。
+        disposeDecorationLibrary()
         // 无论显式回收是否成功，登记过的全局监听/定时器/观察器都必须释放
         scope.dispose()
         resetStudioFacade()

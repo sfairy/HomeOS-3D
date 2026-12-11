@@ -18,7 +18,7 @@
 import type { StudioAppContext } from '../../app-context'
 import { isPlacedItemHidden, isPlacedItemLocked } from './placed-item-state'
 import { lampItemTypeSet } from '../item-catalog'
-import { libraryModeOf } from '../../ui/asset-library'
+import { libraryModeOf } from '../../editor-ui/asset-library'
 import { isCourtyardDrawing, isCourtyardGate } from '../../plan/courtyard-geometry'
 import { isCourtyardPlanItem } from '../../plan/courtyard-palette'
 

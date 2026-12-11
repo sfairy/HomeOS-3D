@@ -4,7 +4,7 @@ import {
   flattenNavSearchResults,
   countNavTabs,
   highlightSearchParts,
-} from '@/features/settings/nav-search'
+} from '@/features/settings/shell/nav-search'
 import { tabLabel } from '@/kernel/registry/settings-nav'
 import { getIndependentPendingTabIds } from '@/domain/layout/pending'
 

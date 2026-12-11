@@ -678,7 +678,7 @@ export function resolveUnsavedRecovery(
 }
 
 /**
- * 仪表盘编辑器：框选几何 + 多选对齐/分布（纯函数，供 home.ts 调用）。
+ * 仪表盘编辑器：框选几何 + 多选对齐/分布（纯函数，供 `workspace/document.ts` 调用）。
  */
 
 export type AlignMode = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom' | 'distribute-x' | 'distribute-y'

@@ -95,7 +95,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { fetchMediaPlaylist, nextMediaPlaylist, startMediaPlaylist } from '@/domain/api/media'
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 
 /**

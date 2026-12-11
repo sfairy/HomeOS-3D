@@ -1,6 +1,6 @@
 /* ── 原 useFloatingHub.ts 的实现 ── */
 import { getEntityDisplayName } from '@/domain/entity/derived'
-import { formatLocaleTime } from '@/kernel/format'
+import { formatLocaleTime } from '@/kernel/format/text'
 import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch, type Ref } from 'vue'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'

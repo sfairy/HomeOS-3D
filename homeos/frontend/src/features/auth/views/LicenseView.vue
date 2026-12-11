@@ -26,9 +26,9 @@ import {
   retryLicense,
   type LicenseMessageState,
 } from '@/domain/api/license'
-import { useAuthStore } from '../../../domain/auth-store'
+import { useAuthStore } from '../../../domain/auth/store'
 import { isUnauthorizedError } from '@/kernel/core/error-message'
-import { peekLicenseAvailability } from '@/domain/license'
+import { peekLicenseAvailability } from '@/domain/license/license'
 import SceneStage from '@/kernel/ui/SceneStage.vue'
 import AuthShell from '@/features/auth/AuthShell.vue'
 import StatePanel from '@/kernel/ui/StatePanel.vue'

@@ -7,7 +7,7 @@ import math
 import os
 import time
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from .validation import ModeActionRejected, validate_mode_actions
@@ -455,9 +455,11 @@ class HomeModeRuntimeLogStore:
 
 
 def _iso_now() -> str:
-    from datetime import datetime
+    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``；此前本文件用 isoformat()
+    # 产出微秒 6 位，与其余写入方（毫秒 3 位）不一致。
+    from ...platform.core.runtime.clock import iso_now_ms
 
-    return datetime.now(UTC).isoformat().replace("+00:00", "Z")
+    return iso_now_ms()
 
 
 def normalize_home_mode_json_array(

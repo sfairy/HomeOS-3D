@@ -141,9 +141,9 @@ import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { BarChart3, RefreshCw, AlertCircle, Calendar, Zap, Clock, TrendingUp, List } from '@lucide/vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type * as EchartsModuleNS from '@/kernel/chart'
-import { useDeviceUsageStats } from '@/features/device/device'
+import { useDeviceUsageStats } from '@/features/device/model/device'
 import DeviceChartHeader from './DeviceChartHeader.vue'
-import { formatLocaleDate, formatDurationMs } from '@/kernel/format'
+import { formatLocaleDate, formatDurationMs } from '@/kernel/format/text'
 import { DEVICE_CHART_COPY, MERGE_CHART_OPTION, formatDualMetricTooltip } from '@/kernel/chart'
 import {
   deviceChartBase,

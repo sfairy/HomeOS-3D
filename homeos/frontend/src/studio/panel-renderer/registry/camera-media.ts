@@ -1,12 +1,12 @@
 /** registry 相机媒体子模块：负责摄像头快照/HLS 实时预览挂载。 */
-import { EntityRequestPolicy } from '../panel-caches'
+import { EntityRequestPolicy } from '../caches'
 import {
   createGo2RtcMseTransport,
   normalizeGo2rtcTarget,
   GO2RTC_TRANSPORT_NAME,
   type Go2RtcMseTransportHandle,
-} from '@/domain/camera'
-import { ensureHls, isExpiredStreamAddressError, prefetchHlsOnIdle, canPlayNativeHls } from '@/domain/camera'
+} from '@/domain/camera/camera'
+import { ensureHls, isExpiredStreamAddressError, prefetchHlsOnIdle, canPlayNativeHls } from '@/domain/camera/camera'
 import { clampNumberWithFallback, normalizeCssColor, appendSvgElement, createCameraVisualState } from './sync-family'
 import { cameraStreamBudget, withCameraHttpSlot } from '@/studio/platform/camera/budget'
 import { createCameraMjpegStream } from '@/studio/platform/camera/mjpeg'

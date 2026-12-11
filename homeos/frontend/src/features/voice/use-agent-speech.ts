@@ -7,7 +7,7 @@
  */
 import { useServerTts } from '@/features/voice/use-server-tts'
 import { useTtsSpeak } from '@/domain/voice/use-tts-speak'
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import { logger } from '@/kernel/core/logger'
 
 export function useAgentSpeech() {

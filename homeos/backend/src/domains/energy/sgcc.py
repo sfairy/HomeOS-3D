@@ -36,13 +36,21 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from .units import normalize_unit, unit_for_entity
+from ...platform.core.energy.accounts import (
+    BALANCE_SUFFIX,
+    DAILY_SUFFIX,
+    ENTITY_PREFIX,
+    LIST_SPECS,
+    MONTHLY_SUFFIX,
+    is_sgcc_daily,
+    is_sgcc_list,
+    is_sgcc_monthly,
+    is_utility_account_entity,
+    list_values,
+)
+from ...platform.core.energy.accounts import text as _text
 
 logger = logging.getLogger("homeos.energy_sgcc")
-
-ENTITY_PREFIX = "sensor.state_grid_"
-DAILY_SUFFIX = "_recent_30_daily_ele_list"
-MONTHLY_SUFFIX = "_recent_12_monthly_ele_list"
-BALANCE_SUFFIX = "_balance"
 
 #: 记录陈旧阈值：最新一天比今天早超过这个天数，就把「账户列表停更」记进日志。
 STALE_DAYS = 2
@@ -68,20 +76,10 @@ ACCOUNT_FIELD_SUFFIXES = (
     "_remaining_days",
     "_balance",
 )
-#: 列表属性 → (标签字段, 用量字段)，顺序即优先级。
-LIST_SPECS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
-    "daylist": (("day", "date"), ("dayEleNum", "ele")),
-    "monthlist": (("month", "date"), ("monthEleNum", "ele")),
-    "yearlist": (("year", "date"), ("yearEleNum", "ele")),
-}
 #: 电的常见单位（换算在读数归一里完成，这里只判「是不是电」）。
 _ELECTRIC_UNITS = frozenset({"kwh", "wh", "mwh"})
 #: 燃气 / 水的单位（立方米）。
 _UTILITY_VOLUME_UNITS = frozenset({"m³", "m3", "m^3", "立方米"})
-
-
-def _text(value: Any) -> str:
-    return str(value or "").strip()
 
 
 def sgcc_user_id(entity_id: str | None) -> str | None:
@@ -102,19 +100,6 @@ def sgcc_user_id(entity_id: str | None) -> str | None:
             user_id = user_id[len("sensor.") :]
         return user_id or None
     return None
-
-
-def is_sgcc_daily(entity_id: str | None) -> bool:
-    return _text(entity_id).endswith(DAILY_SUFFIX)
-
-
-def is_sgcc_monthly(entity_id: str | None) -> bool:
-    return _text(entity_id).endswith(MONTHLY_SUFFIX)
-
-
-def is_sgcc_list(entity_id: str | None) -> bool:
-    """是否为国网日/月列表（成品数据），用于把累计表的发现逻辑排除在外。"""
-    return is_sgcc_daily(entity_id) or is_sgcc_monthly(entity_id)
 
 
 def account_family_key(entity_id: str | None) -> str:
@@ -186,32 +171,6 @@ def account_member_rank(entity_id: str | None) -> tuple[int, str]:
 def pick_account_source(members: list[str] | set[str]) -> str:
     """从账户家族成员里挑一个稳定的代表实体（避免按快照顺序随机落点）。"""
     return min((_text(item) for item in members if _text(item)), key=account_member_rank)
-
-
-def _list_values(attributes: Any) -> dict[str, list[dict[str, Any]]]:
-    """取出非空的 ``daylist`` / ``monthlist`` / ``yearlist``（兼容 JSON 字符串）。"""
-    if not isinstance(attributes, dict):
-        return {}
-    found: dict[str, list[dict[str, Any]]] = {}
-    for key in LIST_SPECS:
-        raw = attributes.get(key)
-        if isinstance(raw, str):
-            try:
-                raw = json.loads(raw)
-            except (TypeError, ValueError):  # fmt: skip
-                continue
-        if isinstance(raw, list) and raw:
-            items = [item for item in raw if isinstance(item, dict)]
-            if items:
-                found[key] = items
-    return found
-
-
-def is_utility_account_entity(entity_id: str | None, attributes: Any = None) -> bool:
-    """是否为「带成品列表的电费账户实体」（任一列表属性非空即算）。"""
-    if is_sgcc_list(entity_id):
-        return True
-    return bool(_list_values(attributes))
 
 
 def account_unit(entity_id: str, attributes: dict[str, Any]) -> str:
@@ -396,7 +355,7 @@ def discover_utility_accounts(entities: list[dict[str, Any]] | None) -> dict[str
         if not entity_id or not isinstance(attributes, dict):
             continue
         is_list_entity = is_sgcc_list(entity_id)
-        lists = _list_values(attributes)
+        lists = list_values(attributes)
         if not is_list_entity and not lists:
             continue
         if not is_list_entity and not is_utility_account_name(entity_id, attributes):

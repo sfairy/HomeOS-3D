@@ -14,7 +14,6 @@ import time
 import zipfile
 from collections.abc import Callable
 from contextlib import closing
-from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 from uuid import uuid4
@@ -71,7 +70,10 @@ class BackupError(RuntimeError):
 
 
 def _now_iso() -> str:
-    return datetime.now(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
+    from ...platform.core.runtime.clock import iso_now_ms
+
+    return iso_now_ms()
 
 
 def _hash(path: Path) -> str:

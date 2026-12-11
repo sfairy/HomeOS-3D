@@ -15,7 +15,7 @@ import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
 import { lampItemTypeSet } from '../items/item-catalog'
-import { classifyLightingScope } from '../ui/lighting'
+import { classifyLightingScope } from '../editor-ui/lighting'
 import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/preview-scope'
 
 /**

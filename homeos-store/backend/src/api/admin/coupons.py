@@ -27,7 +27,7 @@ from ...core.serializers import (
 logger = logging.getLogger("src.admin")
 
 
-from .shared import (
+from .admin_deps import (
     _admin_actor,
     _audit,
     _count_rows,

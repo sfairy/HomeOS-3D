@@ -1,7 +1,7 @@
 /**
- * EditorContext —— `home.ts` 的 `arrow@217` 宿主闭包里可变状态的显式上下文。
+ * EditorContext —— 编辑器单体（原 `home.ts`，现 `editor-shell.ts`）的 `arrow@217` 宿主闭包里可变状态的显式上下文。
  *
- * 由 `ops/studio/studio_state_context.mjs --emit-ctx` 依据宿主 `let` 声明生成（可手工润色）：
+ * 由已删除的 `ops/studio/studio_state_context.mjs --emit-ctx` 依宿主 `let` 声明生成（生成器已不存在，现为手写维护）：
  * 字段顺序 / 类型 / 初值一一对应。**纯字面量初值**已搬进工厂；**初值依赖宿主作用域**的字段
  * 只放占位值（`undefined` / `false` / `0` / `""`），由宿主在**原 `let` 位置**写回真值，
  * 因此不会出现「先读到占位值」的窗口。

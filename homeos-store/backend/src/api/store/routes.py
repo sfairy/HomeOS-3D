@@ -21,7 +21,7 @@ from .catalog import (
     _release_snapshot_conflict,
 )
 from .products_cache import etag_matches, get_products_payload
-from .shared import (
+from .session_auth import (
     MAX_VERIFICATION_SENDS_PER_HOUR,
     _assert_purpose_allowed,
     _check_verification_code,
@@ -34,7 +34,7 @@ from .shared import (
     logger,
 )
 from .. import telemetry
-from ..admin.shared import _drop_account_sessions
+from ..admin.admin_deps import _drop_account_sessions
 from ...commerce import delivery
 from ...config import StoreSettings
 from ...core import features

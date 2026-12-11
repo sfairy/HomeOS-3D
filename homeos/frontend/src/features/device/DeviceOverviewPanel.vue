@@ -337,7 +337,7 @@
  * @emits control    - 打开设备控制面板
  * @emits copy-id    - 复制实体 ID
  */
-import { formatRelativeFromNow } from '@/kernel/format'
+import { formatRelativeFromNow } from '@/kernel/format/text'
 import { computed } from 'vue'
 import {
   Wifi,
@@ -368,9 +368,9 @@ import { getDomainLabel } from '@/domain/device/labels'
 import { formatEntityAttrValue } from '@/domain/entity/attr-format'
 import { formatEntityAttrLabel } from '@/domain/device/labels'
 import { displayClimateOperatingLabel, displayEntityStateLabel } from '@/kernel/index'
-import { displayEventState } from '../../domain/events-display'
-import { formatAuditTimestamp, formatLocaleTime } from '@/kernel/format'
-import { useDeviceOverview } from '@/features/device/device'
+import { displayEventState } from '../../domain/events/display'
+import { formatAuditTimestamp, formatLocaleTime } from '@/kernel/format/text'
+import { useDeviceOverview } from '@/features/device/model/device'
 import DeviceHealthScore from './DeviceHealthScore.vue'
 import { HVAC_ACTION_LABELS, HVAC_MODE_LABELS } from '@/domain/entity/attr-format'
 

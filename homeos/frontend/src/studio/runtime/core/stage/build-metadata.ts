@@ -1,4 +1,4 @@
-import { floorNavigationChoices } from '../floor-navigation'
+import { floorNavigationChoices } from '../floor-choices'
 import { doorModels } from '../../security/security'
 import { genericDeviceMetadata } from '../../device/device'
 import { MEDIA_DEVICE_PROFILES } from '@/studio/bridge/presets'

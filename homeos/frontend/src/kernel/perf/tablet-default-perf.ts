@@ -12,7 +12,7 @@ import { readLocalStorageFlag, writeLocalStorage } from '@/kernel/core/local-sto
  */
 import { probeDeviceProfile } from '@/kernel/perf/adaptive-perf'
 import { clearAutoPerformanceMode, setAutoPerformanceMode } from '@/kernel/perf/runtime-perf-mode'
-import { getWorkerDerivedThreshold } from '@/kernel/config/frontend-config'
+import { getWorkerDerivedThreshold } from '@/kernel/config/frontend-config.store'
 
 const USER_SET_KEY = 'homeos:performanceMode:userSet'
 

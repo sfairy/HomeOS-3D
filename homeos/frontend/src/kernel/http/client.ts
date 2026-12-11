@@ -10,10 +10,10 @@ import axios, {
   type AxiosResponse,
   type InternalAxiosRequestConfig,
 } from 'axios'
-import { readCsrfCookie } from '@/kernel/math'
+import { readCsrfCookie } from '@/kernel/http/csrf'
 import { appNotify, runUnauthorizedHandler, runNavigateToLogin, runSessionRefresh } from '@/kernel/bridge/store-bridge'
 import { getPageTraceId } from '../trace'
-import { getFrontendConfig } from '@/kernel/config/frontend-config'
+import { getFrontendConfig } from '@/kernel/config/frontend-config.store'
 import { logger } from '@/kernel/core/logger'
 import { isLicenseInactiveError } from '@/kernel/core/error-message'
 import { isNavigationLockedAfterRestore } from '@/kernel/core/post-restore-lock'

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING, Any
 from fastapi import FastAPI
 
 from . import studio3d_plane
-from .wiring import (
+from .state_pipeline import (
     build_agent_shared_state,
     make_energy_attrs_provider,
     make_energy_bindings_provider,
@@ -26,7 +26,7 @@ from ..config import Settings
 if TYPE_CHECKING:
     from ..domains.agent.runtime.service import AgentService
 
-from .wiring import (
+from .state_pipeline import (
     _apply_initial_snapshot,
     _run_state_change_effects,
     apply_state_changed_batch,
@@ -1090,7 +1090,7 @@ def _build_agent_automation(
       # ``eventLogSkipSensorTimeline`` 的消费者：控制 sensor 域是否写入设备时序。
     agent_timeline.set_ops_provider(lambda: app.state.app_config.get("ops"))
       # 推送时间戳使用家庭时区（provider），配置热更新自动生效。
-    from ..domains.notification.push_time import configure_default_timezone_provider
+    from ..platform.core.runtime.home_time import configure_default_timezone_provider
 
     configure_default_timezone_provider(app.state.app_config.get_home_timezone)
     agent_timeline.bind_events()
@@ -1492,7 +1492,7 @@ async def _build_business_monitors(app: FastAPI, startup: _StartupContext) -> No
     依赖顺序即约束：状态仓、配置、事件总线、冷却、通知都已就绪（``awareness_events``
     之后）。监测器启动失败只降级对应功能并留警告，不阻断整机启动。
     """
-    from .wiring import build_monitors
+    from .state_pipeline import build_monitors
 
     monitors = build_monitors(app, startup)
     starts = [service.start() for service in monitors.values()]

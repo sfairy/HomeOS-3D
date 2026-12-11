@@ -1,7 +1,7 @@
 /** - 申请浏览器通知权限并使用 VAPID 公钥创建推送订阅； */
 import { ref } from 'vue'
 import { fetchWebPushVapidPublicKey, subscribeWebPush, testWebPush } from '@/domain/api/notifications'
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 
 /**

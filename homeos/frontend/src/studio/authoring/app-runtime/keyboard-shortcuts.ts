@@ -1,12 +1,27 @@
+import type { EditorResources } from '@/studio/platform/editor-resources'
+
 import { type StudioControlElement } from '../app-types'
 
 /* 全局键盘/窗口消息短路（撤销重做、相机、导出快捷键等）。
  *
  * 从 `studio-app/boot.ts` 整块搬出：读 `appCtx` / DOM 句柄与选中的实现函数，
  * 写的是 `appCtx.*` 与文档对象，不回写闭包里的可变绑定。
+ *
+ * 注册方式：优先经 `deps.resources`（`EditorResources`）显式登记 —— 卸载时按实例释放，
+ * 不再依赖 `legacy-scope` 改写 `window.addEventListener`。未注入时退回直接注册，保证
+ * 既有调用方（以及 `legacy-scope` 的窗口接管）行为不变。这是「渐进迁移」的第一步：
+ * 迁完一个模块，窗口改写就少覆盖一处。
  */
 
 export function bindGlobalShortcuts(deps: Record<string, any>): void {
+  // 统一入口：注入 resources 时登记，否则直接监听（旧行为）。
+  // 事件参数保持宽松类型：调用方按具体事件读取字段（key / code / metaKey …），
+  // 与本文件其余部分一致（`deps: Record<string, any>`）。
+  const on = (target: EventTarget, type: string, listener: (event: any) => void, options?: AddEventListenerOptions) => {
+    const resources = deps.resources as EditorResources | undefined
+    if (resources) resources.on(target, type, listener as EventListener, options)
+    else target.addEventListener(type, listener as EventListener, options)
+  }
   const {
     anchorGate2,
     appCtx,
@@ -53,7 +68,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
     validateSelectionChange,
   } = deps
   if (
-    (window.addEventListener('keydown', (windowKeyDownEvent) => {
+    (on(window, 'keydown', (windowKeyDownEvent) => {
       if (isEmbeddedStage || windowKeyDownEvent.defaultPrevented || exportDialogElement.open) return
       if (windowKeyDownEvent.key === 'Escape' && !snapSettingsPanel.hidden) {
         setSnapSettingsOpen(false)
@@ -131,7 +146,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
           x: 0,
           y: 1,
         },
-      }[windowKeyDownEvent.key]
+      }[windowKeyDownEvent.key as 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown']
       if (arrowKeyDirections && !ctrlKey) {
         const selectedItemIds =
           appCtx.selectedItem?.kind === 'item'
@@ -191,43 +206,43 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
         refreshSelection(), refreshStudioUi(), refreshStudioView(), setPreviewScope(ao8)
       }
     }),
-    window.addEventListener('keyup', (windowKeyUpEvent) => {
+    on(window, 'keyup', (windowKeyUpEvent) => {
       windowKeyUpEvent.code === 'Space' && (appCtx.isMiddleButtonPanning = false),
         windowKeyUpEvent.key.toLowerCase() === 's' &&
           ((appCtx.isSnapTemporarilyOff = false), updateSnapIndicator(), refreshStudioView()),
         windowKeyUpEvent.key === 'Shift' &&
           ((appCtx.isForceSnapDisabled = false), updateSnapIndicator(), refreshStudioView())
     }),
-    window.addEventListener('blur', () => {
+    on(window, 'blur', () => {
       ;(appCtx.isMiddleButtonPanning = false),
         (appCtx.isForceSnapDisabled = false),
         (appCtx.isSnapTemporarilyOff = false)
     }),
-    window.addEventListener('online', () => {
+    on(window, 'online', () => {
       ;(appCtx.saveRetryDueAt = 0), deps.studioSaveStore?.setOnline(true), scheduleAutosave(0)
     }),
-    window.addEventListener('offline', () => {
+    on(window, 'offline', () => {
       deps.studioSaveStore?.setOnline(false),
         window.clearTimeout(appCtx.autosaveTimeoutId),
         (appCtx.autosaveTimeoutId = null)
     }),
-    window.addEventListener('pagehide', () => {
+    on(window, 'pagehide', () => {
       ;(appCtx.isPageSuspended = true),
         window.clearTimeout(appCtx.autosaveTimeoutId),
         (appCtx.autosaveTimeoutId = null),
         // pagehide 用 keepalive PUT 尽力而为；不乐观推进 revision，下次 GET 为准。
         !isEmbeddedStage && !appCtx.isLeavingStudio && deps.studioSaveStore?.flushOnPageHide()
     }),
-    window.addEventListener('pageshow', () => {
+    on(window, 'pageshow', () => {
       ;(appCtx.isPageSuspended = false), (appCtx.isLeavingStudio = false), scheduleAutosave()
     }),
-    window.addEventListener('beforeunload', (beforeUnloadEvent) => {
+    on(window, 'beforeunload', (beforeUnloadEvent) => {
       isEmbeddedStage ||
         appCtx.isLeavingStudio ||
         !hasUnsavedChanges() ||
         (beforeUnloadEvent.preventDefault(), (beforeUnloadEvent.returnValue = ''))
     }),
-    document.addEventListener('visibilitychange', () => {
+    on(document, 'visibilitychange', () => {
       document.hidden || refreshSceneRender(), scheduleAutosave()
     }),
     new URLSearchParams(window.location.search).has('model-export'))

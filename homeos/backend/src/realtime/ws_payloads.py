@@ -62,8 +62,10 @@ class DomainBroadcastEvent(TypedDict, total=False):
 
 def iso_now() -> str:
     """当前 UTC 时间（毫秒精度 ISO8601，带 ``Z``）。"""
-    now = datetime.now(UTC)
-    return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
+    # 实现单点在 ``platform.core.runtime.clock``。
+    from ..platform.core.runtime.clock import iso_now_ms
+
+    return iso_now_ms()
 
 
 def ms_to_iso(milliseconds: float) -> str:

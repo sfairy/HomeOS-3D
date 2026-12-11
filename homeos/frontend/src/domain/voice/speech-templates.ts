@@ -1,4 +1,4 @@
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import { getDefaultDailyAdvisorTtsDaytime, getDefaultDailyAdvisorTtsEvening } from '@/kernel/index'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 

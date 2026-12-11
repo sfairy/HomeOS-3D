@@ -31,7 +31,7 @@ import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import { getDeviceHealthSummary, installFirmwareUpdate } from '@/domain/api/device'
 import type { DeviceHealthDomainCount, DeviceHealthSample } from '@/domain/api/device'
 import { getDomainLabel } from '@/domain/device/labels'
-import { formatLocaleNumber, formatLocaleTime } from '@/kernel/format'
+import { formatLocaleNumber, formatLocaleTime } from '@/kernel/format/text'
 import '@/kernel/ui/hos-icon-btn.css'
 
 interface HealthBucket {

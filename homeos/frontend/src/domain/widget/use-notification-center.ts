@@ -3,7 +3,7 @@ import { ref, computed, onMounted, onUnmounted, watch, type ComponentPublicInsta
 import { useRouter } from 'vue-router'
 import { Bell, AlertTriangle, Info, CheckCircle2 } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useAuthStore } from '../auth-store'
+import { useAuthStore } from '../auth/store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { registerNotificationRefreshHandler } from '@/kernel/bridge/store-bridge'
 import {
@@ -16,10 +16,10 @@ import {
   fetchNotificationSettings,
 } from '@/domain/api/notifications'
 
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { useScheduledPoll } from '@/domain/widget/use-scheduled-poll'
 import { parseNotificationSettings } from '@/domain/notifications/dnd'
-import { getMaxRemoteNotifications } from '@/kernel/config/frontend-config'
+import { getMaxRemoteNotifications } from '@/kernel/config/frontend-config.store'
 import { logger } from '@/kernel/core/logger'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'

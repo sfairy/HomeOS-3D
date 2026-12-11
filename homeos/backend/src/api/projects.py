@@ -36,7 +36,6 @@ from ..domains.studio3d.cleanup import (
     require_current_binding_references,
 )
 from ..domains.studio3d.projects.schema import (
-    GlobalCustomPopupState,
     Project,
     ProjectDraft,
     ProjectDraftEntityRef,
@@ -48,6 +47,7 @@ from ..domains.ui_config.global_popups import (
     hydrate_document_popups,
     strip_document_popups,
 )
+from ..domains.ui_config.models import GlobalCustomPopupState
 from ..modules.interaction3d.access import (
     require_access as require_interaction3d_access,
 )
@@ -63,7 +63,7 @@ from ..panel.schema import validate_panel_document
 from ..platform.core.db.exec import run_db
 from ..platform.core.entity.refs import document_entity_ids
 from ..platform.core.http.diagnostics import update_request_context
-from ..platform.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
+from ..platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 

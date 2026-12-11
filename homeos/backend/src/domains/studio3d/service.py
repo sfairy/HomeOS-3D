@@ -31,7 +31,7 @@ from sqlalchemy.orm import Session
 
 from . import cleanup as cleanup_service
 from . import draft_repository
-from .geometry_parts import (
+from .geometry_rules import (
     retain_omitted_floor_finishes,
     validate_door_openings,
     validate_floor_regions,
@@ -44,6 +44,7 @@ from .lighting import (
 )
 from .projects.schema import Project, ProjectDraft
 from .schemas import Studio3DDraftUpdate
+from .versioning import resolve_scene_version
 from ...panel.asset_refs import validate_assets
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
@@ -319,12 +320,10 @@ def _apply_cleanup(database: Session, changed: dict, archive: list | None, updat
 
 
 def _schema_version(scene: dict, snapshot) -> int:
-    value = scene.get("schemaVersion")
-    if isinstance(value, int) and not isinstance(value, bool):
-        return value
-    if snapshot is not None:
-        return snapshot.schema_version
-    return draft_repository.DEFAULT_SCHEMA_VERSION
+    # 版本闸门单点在 ``versioning.resolve_scene_version``：此前这里信任客户端上报的任意整数，
+    # 旧客户端可以把 1 写进默认 8 的库；现在过高/过低都明确拒绝，未带版本仍按旧口径回落。
+    fallback = snapshot.schema_version if snapshot is not None else draft_repository.DEFAULT_SCHEMA_VERSION
+    return resolve_scene_version(scene, fallback)
 
 
 def _plan_interaction_cleanup(

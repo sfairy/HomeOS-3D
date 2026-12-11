@@ -1,6 +1,6 @@
 """「钱已经到账」侧的订单动作：人工补记、线下入账、履约、复核。
 
-``manual_settlement`` 是**是否排除出营收**的标记（与 ``api/admin/shared.py`` 的
+``manual_settlement`` 是**是否排除出营收**的标记（与 ``api/admin/admin_deps.py`` 的
 ``_billable_money_clause() = Order.manual_settlement.is_(False)`` 配套）：
 
 - 人工补记（``mark-paid``）→ ``manual_settlement=True``，**不计入营收**；
@@ -21,12 +21,12 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, status
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ..shared import (
+from ..admin_deps import (
     _FULFILLABLE_STATUS_TEXT,
     _admin_actor,
     _audit,
 )
-from ...store.shared import close_order_channel_best_effort
+from ...store.session_auth import close_order_channel_best_effort
 from ....commerce import delivery, fulfill
 from ....commerce.order_status import (
     FAILURE_MARKABLE_STATUSES as ORDER_FAILURE_MARKABLE_STATUSES,

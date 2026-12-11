@@ -111,7 +111,7 @@
 import { computed } from 'vue'
 import { Sunrise } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { formatLocaleTime } from '@/kernel/format'
+import { formatLocaleTime } from '@/kernel/format/text'
 import {
   computeSunProgress,
   formatDaylightDuration,

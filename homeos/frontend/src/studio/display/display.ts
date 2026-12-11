@@ -1,4 +1,4 @@
-import { PanelRenderer } from '../panel-renderer/panel-renderer'
+import { PanelRenderer } from '../panel-renderer/renderer'
 import { componentFamiliesForDocument, ensureRegistryComponents } from '../panel-renderer/registry/index'
 import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'

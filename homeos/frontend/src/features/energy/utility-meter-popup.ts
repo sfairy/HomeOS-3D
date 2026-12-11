@@ -9,7 +9,7 @@
  *   - use-utility-meter-popup.ts
  */
 import { useServerEnergyHistory } from './use-server-energy-history'
-import { resolveAccountLabelForEntityId } from '@/domain/energy/account'
+import { resolveAccountLabelForEntityId } from '@/domain/energy/account/index'
 import {
   type UtilityMeterParsedItem,
   parseDateParts,

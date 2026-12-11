@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Request, status
 
-from ..shared import _admin_actor, _audit
-from ...store.shared import close_order_channel_best_effort
+from ..admin_deps import _admin_actor, _audit
+from ...store.session_auth import close_order_channel_best_effort
 from ....commerce import fulfill
 from ....commerce.order_status import order_status_label
 from ....core.clock import utcnow

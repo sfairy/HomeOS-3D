@@ -35,28 +35,28 @@ import {
   type AgentStreamHandle,
 } from '@/domain/api/agent'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useFocusTrap } from '@/kernel/ui/use-focus-trap'
-import { stableKey } from '@/kernel/core/values'
+import { stableKey } from '@/kernel/format/values'
 import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useSpeechToText } from '@/features/voice/index'
 import { useAgentSpeech } from '@/features/voice/index'
 import { playEarcon } from '@/features/voice/index'
 import { isEmbeddedBrowser, probeMicrophone } from '@/features/voice/index'
-import { clipAgentChatMessage, AGENT_CHAT_MAX_LENGTH } from '../../../domain/agent-chat'
-import { quickPromptAria, quickPromptTitle, readAgentQuickPrompts } from '../../../domain/agent-chat'
-import { agentDurationLabel, agentFootTitle, agentReplyText } from '../../../domain/agent-chat'
-import { agentModelLabel } from '../../../domain/agent-chat'
+import { clipAgentChatMessage, AGENT_CHAT_MAX_LENGTH } from '../../../domain/agent/chat'
+import { quickPromptAria, quickPromptTitle, readAgentQuickPrompts } from '../../../domain/agent/chat'
+import { agentDurationLabel, agentFootTitle, agentReplyText } from '../../../domain/agent/chat'
+import { agentModelLabel } from '../../../domain/agent/chat'
 import {
   newAgentChatSessionId,
   readAgentChatCurrentId,
   readAgentChatSessions,
   writeAgentChatCurrentId,
   type AgentChatSession,
-} from '../../../domain/agent-chat'
-import { toolLabels } from '../../../domain/agent-chat'
+} from '../../../domain/agent/chat'
+import { toolLabels } from '../../../domain/agent/chat'
 import AgentMechaAvatar from '@/features/agent/agent-companion/AgentMechaAvatar.vue'
 import AgentVoiceHoldBar from './AgentVoiceHoldBar.vue'
 import {

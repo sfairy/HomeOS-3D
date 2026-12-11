@@ -12,9 +12,9 @@ import {
   resolveAccountDisplayRows,
   resolvePrimaryAccountIndex,
   resolveRawAccountRowCount,
-} from '@/domain/energy/account'
+} from '@/domain/energy/account/index'
 
-import { ACCOUNT_BINDING_SOURCE_OPTIONS } from '@/domain/energy/account-binding-meta'
+import { ACCOUNT_BINDING_SOURCE_OPTIONS } from '@/domain/energy/account/binding-meta'
 
 /** 底栏卡片可选图标（emoji） */
 export const DASHBOARD_FOOTER_ICONS = [

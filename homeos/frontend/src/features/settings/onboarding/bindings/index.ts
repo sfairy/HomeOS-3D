@@ -18,7 +18,7 @@ import {
   ensureEntityAccountsOnSource,
   ensureMultiAccountsOnSource,
   syncEntityAccounts,
-} from '@/domain/energy/account'
+} from '@/domain/energy/account/index'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { type BindingGapItem, collectBindingGaps, filterBindingGapsBySection, getEntityDomain } from '@homeos/shared'
@@ -33,7 +33,7 @@ import {
   type AccountBindingFieldMeta,
   ACCOUNT_BINDING_FIELD_META,
   ACCOUNT_BINDING_TABS,
-} from '@/domain/energy/account-binding-meta'
+} from '@/domain/energy/account/binding-meta'
 import type { RecommendChip } from '@/domain/recommend/types'
 import {
   buildBindingsRecommendations,

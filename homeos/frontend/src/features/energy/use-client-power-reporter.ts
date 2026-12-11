@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import axios from 'axios'
 import { fetchSystemConfig, reportClientPower } from '@/kernel/http/system-api'
 import type { ApiRequestConfig } from '@/kernel/http/index'
-import { useAuthStore } from '../../domain/auth-store'
+import { useAuthStore } from '../../domain/auth/store'
 import {
   buildClientSystemReport,
   ensureBatteryManager,
@@ -13,7 +13,7 @@ import {
 } from '@/domain/client/system'
 import { logger } from '@/kernel/core/logger'
 import { isLicenseInactiveError } from '@/kernel/core/error-message'
-import { getLicenseActivated } from '@/domain/license'
+import { getLicenseActivated } from '@/domain/license/license'
 import { schedulePoll } from '@/kernel/core/poll-scheduler'
 import { isReportBackedOff, nextReportBackoffMs } from '@/domain/client/power-backoff'
 

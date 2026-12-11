@@ -2,7 +2,7 @@
 import { handleSystemConfigPatchError } from '@/domain/layout/use-system-config'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { ref } from 'vue'
 
 export function useSettingsSave() {

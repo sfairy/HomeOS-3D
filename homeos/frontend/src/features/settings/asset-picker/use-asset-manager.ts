@@ -6,7 +6,7 @@
  */
 import { ref, computed, onMounted, watch } from 'vue'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
-import { copyTextWithNotify, notifyError } from '@/kernel/ui/notify'
+import { copyTextWithNotify, notifyError } from '@/kernel/ui/toast'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { deleteConfigAsset, listConfigAssets, uploadConfigAsset } from '@/domain/api/config'
 

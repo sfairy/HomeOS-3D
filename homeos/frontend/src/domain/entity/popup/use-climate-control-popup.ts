@@ -7,7 +7,7 @@ import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useSliderCommit } from '@/domain/entity/use-slider-commit'
 import { clampInRange } from '@/kernel/ui/progress-bar'
 import { resolveTemperatureUnit } from '@/domain/entity/temperature-unit'
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import {
   HVAC_MODE_LABELS,

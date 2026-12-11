@@ -24,7 +24,7 @@ from .live_events import (
     superseded_by_snapshot,
 )
 from .service_contract import HAConnectorHost
-from .service_support import (
+from .service_retry import (
     DISCONNECT_REASON_HINTS,
     FAILURE_DISCONNECTED,
     FAILURE_UNEXPECTED,

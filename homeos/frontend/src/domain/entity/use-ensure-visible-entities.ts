@@ -3,7 +3,7 @@
  */
 import { watch, type MaybeRefOrGetter } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { getWsPushPublicConfig } from '@/kernel/config/frontend-config'
+import { getWsPushPublicConfig } from '@/kernel/config/frontend-config.store'
 import { isColdFetchMissing } from '@/domain/entity/cold-fetch'
 const BATCH = 80
 

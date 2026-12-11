@@ -6,7 +6,6 @@ import asyncio
 import inspect
 import logging
 import time
-from datetime import UTC, datetime
 from typing import Any
 
 from ...platform.core.db.json_field import object_field
@@ -503,8 +502,10 @@ class EntityAreaEnrichmentService:
 
 
 def _iso_now() -> str:
-    now = datetime.now(UTC)
-    return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
+    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
+    from ...platform.core.runtime.clock import iso_now_ms
+
+    return iso_now_ms()
 
 
 def warm_area_index(enrichment: EntityAreaEnrichmentService) -> None:

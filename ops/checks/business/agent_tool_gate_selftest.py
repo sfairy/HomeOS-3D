@@ -24,7 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from homeos.backend.src.domains.agent.providers.llm_provider_interface import LlmToolCall
-from homeos.backend.src.domains.agent.runtime.service_support import _filter_effective_calls
+from homeos.backend.src.domains.agent.runtime.turn_budget import _filter_effective_calls
 from homeos.backend.src.domains.agent.tools.entities import HomeToolsEntitiesMixin
 
 CHECKS: list[str] = []

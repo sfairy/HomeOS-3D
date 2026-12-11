@@ -6,17 +6,17 @@
  *   - view-data.ts
  *   - view-filters.ts
  */
-import { formatCount, hoursLabel, normalizeByDomain } from '../../domain/events-display'
+import { formatCount, hoursLabel, normalizeByDomain } from '../../domain/events/display'
 import type { useChromeStore } from '../../kernel/ui/chrome-store'
 import { clearEvents, fetchEntities, fetchEventMeta, fetchEventStats, fetchEvents } from '@/domain/api/entities'
 import { getEntityDisplayName, hasEntityFriendlyName } from '@/domain/entity/derived'
 import { formatEntitySelectOption } from '@/domain/entity/select'
 import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { configEpoch, getEventLogConfig } from '@/kernel/config/frontend-config'
+import { configEpoch, getEventLogConfig } from '@/kernel/config/frontend-config.store'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import type { HaEntityState } from '@/kernel/entity'
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { getEntityDomain } from '@homeos/shared'
 import { computed, ref, type Ref, watch } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'

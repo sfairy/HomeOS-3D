@@ -27,7 +27,7 @@ import { Droplets, Leaf, Thermometer, Wind } from '@lucide/vue'
 import { envRoomTabEmoji } from '@/kernel/settings'
 import { loadPresenceHome } from '@/domain/presence/load-presence-home'
 import { formatPresenceDetailSummary } from '@/domain/presence/display'
-import { formatLocaleDate } from '@/kernel/format'
+import { formatLocaleDate } from '@/kernel/format/text'
 import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 
 /* ── 原 setup-wizard-core.internals.ts 的实现 ── */

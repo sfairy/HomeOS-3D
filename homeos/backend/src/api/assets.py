@@ -65,6 +65,7 @@ from ..platform.core.http.asset_paths import (
     user_asset_file,
 )
 from ..platform.core.http.display_images import parse_display_request, supports_display_derivative
+from ..platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 from ..platform.core.http.upload_stream import spool_upload
 from ..platform.core.runtime.async_work import durable_work
 from ..platform.core.runtime.atomic_write import (
@@ -73,7 +74,6 @@ from ..platform.core.runtime.atomic_write import (
     ensure_private_dir,
     restrict_private_file,
 )
-from ..platform.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 
 router = APIRouter(prefix = '/assets', tags = [
     'assets'])

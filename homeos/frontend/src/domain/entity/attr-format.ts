@@ -2,7 +2,7 @@
 import { HVAC_MODE_LABELS as CLIMATE_HVAC_MODE_LABELS, PRESET_MODE_LABELS } from '@/kernel/index'
 import { brightnessToPercent } from '@/domain/entity/control/light'
 import { volumeLevelToPercent } from '@/domain/entity/control/media-player'
-import { formatLocaleString } from '@/kernel/format'
+import { formatLocaleString } from '@/kernel/format/text'
 import { resolveTemperatureUnit } from '@/domain/entity/temperature-unit'
 
 const MEASUREMENT_ATTR_KEYS = new Set([

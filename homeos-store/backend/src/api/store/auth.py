@@ -12,7 +12,7 @@ from .catalog import (
     _account_license_state,
     _has_used_trial,
 )
-from .shared import (
+from .session_auth import (
     LOGIN_IP_MAX_ATTEMPTS,
     _check_verification_code,
     _clear_session_cookies,
@@ -27,7 +27,7 @@ from .shared import (
     _set_session_cookies,
     logger,
 )
-from ..admin.shared import _drop_account_sessions
+from ..admin.admin_deps import _drop_account_sessions
 from ...commerce import referrals
 from ...config import StoreSettings
 from ...core.clock import utcnow

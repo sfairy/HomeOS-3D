@@ -15,7 +15,7 @@ from _selftest_support import FakeBus, check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 
-from homeos.backend.src.domains.security.panel_helpers import SecurityAlarmHelper
+from homeos.backend.src.domains.security.panel_alarms import SecurityAlarmHelper
 
 
 class FakeStateHelper:

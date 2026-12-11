@@ -1,4 +1,14 @@
-import { readCsrfCookie } from '@/kernel/math'
+/**
+ * 读取浏览器里的 `csrf_token` Cookie。
+ *
+ * 无 `document`（SSR / worker / 构建期）时返回空串，调用方按「没有 token」处理。
+ */
+export function readCsrfCookie(): string {
+  if (typeof document === 'undefined') return ''
+  const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]+)/)
+  return match ? decodeURIComponent(match[1]) : ''
+}
+
 /**
  * CSRF 与裸 fetch 辅助（单一 HTTP 栈）。
  *

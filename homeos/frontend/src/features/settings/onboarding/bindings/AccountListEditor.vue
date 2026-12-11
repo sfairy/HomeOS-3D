@@ -70,7 +70,7 @@
 
 <script setup>
 import { computed, nextTick, ref } from 'vue'
-import { stableKey } from '@/kernel/core/values'
+import { stableKey } from '@/kernel/format/values'
 import {
   expandAccountRowsFromInput,
   findAccountSuffixConflicts,
@@ -80,7 +80,7 @@ import {
   resolveFocusRowAfterCommaSplit,
   sanitizeAccountNumberInput,
   syncAccountString,
-} from '@/domain/energy/account'
+} from '@/domain/energy/account/index'
 import { useBindingAccountListEditor } from './use-binding-account-list-editor'
 
 const props = defineProps({

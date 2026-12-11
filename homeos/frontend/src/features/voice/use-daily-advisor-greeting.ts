@@ -13,7 +13,7 @@
  */
 import { onScopeDispose, ref } from 'vue'
 import { parseSignedNumber } from './speech-number'
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import { previewAgentTts } from '@/domain/api/agent'
 import { useServerTts } from '@/features/voice/use-server-tts'
 import { useTtsSpeak } from '@/domain/voice/use-tts-speak'

@@ -3,7 +3,7 @@
 
 ## 为什么合并
 
-此前每条业务自检在门禁里都是一个独立步骤（当前为 24 条，清单见 ``MODULES``），每条都走一次
+此前每条业务自检在门禁里都是一个独立步骤（清单见 ``MODULES``，数量以 ``--list`` 输出为准），每条都走一次
 ``node ops/lib/py.mjs <script>`` —— 也就是重新启动一个 Python、重新导入一遍
 ``homeos.backend``。这些自检共用同一套 ``_selftest_support`` 骨架、彼此不依赖运行时
 状态，为每条断言付一次解释器启动成本没有任何收益，只让门禁清单变长、日志变吵。
@@ -112,6 +112,7 @@ MODULES: tuple[str, ...] = (
     "state_divergence_selftest",
     "safety_regressions_selftest",
     "floor_tone_by_style_selftest",
+    "scene_version_gate_selftest",
     "material_library_selftest",
     "material_theme_store_selftest",
     "vacuum_position_selftest",

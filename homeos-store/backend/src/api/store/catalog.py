@@ -44,7 +44,7 @@ from ...payments.common.reconcile import (
 from ...security import password_gate
 
 HISTORY_PAGE_SIZE = 20
-from .shared import logger, record_attempt_in_new_session
+from .session_auth import logger, record_attempt_in_new_session
 
 
 def _account_license_state(session, account: Account) -> tuple[bool, bool]:

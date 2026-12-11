@@ -7,7 +7,7 @@ from typing import Any
 from sqlalchemy import select
 
 from .high_risk_denylist import is_scene_voice_allowed
-from .support import (
+from .host import (
     SCENE_QUERY_ACTION_PREFIX,
     SCENE_QUERY_CATEGORY_SUFFIX,
     HomeToolsHost,

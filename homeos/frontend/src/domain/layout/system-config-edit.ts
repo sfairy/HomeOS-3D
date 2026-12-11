@@ -1,15 +1,15 @@
 /** 系统配置可编辑视图构建工具 */
 import { getSectionLabels } from '@/domain/layout/use-system-config'
-import { inferSystemConfigFieldType, NESTED_JSON_FIELDS } from '@/kernel/config/system-config'
-import { SYSTEM_CONFIG_FIELD_KEYS } from '@/kernel/config/system-config'
-import { isNumericMultiField } from '@/kernel/config/system-config'
-import type { SystemConfig } from '@/kernel/system-config'
+import { inferSystemConfigFieldType, NESTED_JSON_FIELDS } from '@/kernel/config/system-config.expert'
+import { SYSTEM_CONFIG_FIELD_KEYS } from '@/kernel/config/system-config.expert'
+import { isNumericMultiField } from '@/kernel/config/system-config.expert'
+import type { SystemConfig } from '@/kernel/config/system-config.types'
 import type {
   EditableConfigField,
   EditableConfigSection,
   EditableConfigSnapshot,
   SystemConfigPendingFieldKey,
-} from '@/kernel/system-config'
+} from '@/kernel/config/system-config.types'
 
 const CONFIG_MASK = '••••••••'
 

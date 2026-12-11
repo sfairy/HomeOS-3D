@@ -34,7 +34,7 @@ import {
   windowContacts as windowContacts2,
 } from '../window/window'
 import { createSceneBackground as createSceneBackground2 } from './scene-background'
-import { floorNavigationChoices as floorNavigationChoices2 } from './floor-navigation'
+import { floorNavigationChoices as floorNavigationChoices2 } from './floor-choices'
 import {
   createVacuumMotion as createVacuumMotion2,
   createVacuumFollowCamera as createVacuumFollowCamera2,
@@ -170,7 +170,7 @@ import { onPermanentPageHide } from './page-disposal'
 import { installNativeSelectionGuard } from './native-selection'
 import { createMarkerHold } from './marker-input'
 import { runStageDisposeSteps } from './stage/dispose-pagehide'
-import { installStageViewGestures } from './stage/view-gestures-wiring'
+import { installStageViewGestures } from './stage/view-gestures'
 import { settleControlRequest, trackControlRequest } from './stage/control-requests'
 import { createFocusExitListeners } from './stage/focus-exit-listeners'
 import { controlErrorText } from '@/studio/shared/util/control-error'

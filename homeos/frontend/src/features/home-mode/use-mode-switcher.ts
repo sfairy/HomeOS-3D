@@ -2,7 +2,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { Home } from '@lucide/vue'
 import { useHomeModes } from '@/features/home-mode/use-home-modes'
-import { useAuthStore } from '../../domain/auth-store'
+import { useAuthStore } from '../../domain/auth/store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useClickOutside } from '@/kernel/ui/use-click-outside'
 import { useDropdownPosition } from '@/kernel/ui/popup/use-dropdown-position'

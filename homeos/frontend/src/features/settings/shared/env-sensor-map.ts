@@ -18,7 +18,7 @@ import {
 } from '@/domain/layout/use-system-config'
 import { fetchAreasList } from '@/domain/api/entities'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
-import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
+import { reloadFrontendConfig } from '@/kernel/config/frontend-config.store'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import { invalidateSharedFetchPrefix } from '@/kernel/core/poll-scheduler'

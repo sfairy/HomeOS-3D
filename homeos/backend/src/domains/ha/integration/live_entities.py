@@ -27,7 +27,7 @@ from collections.abc import Iterable, Mapping
 from datetime import UTC, datetime
 from typing import Any
 
-from .service_support import LOGGER
+from .service_retry import LOGGER
 from ....platform.core.runtime.observability import record_ha_counter
 
 #: 压缩键（与 HA ``homeassistant.const.COMPRESSED_STATE_*`` 一致）。

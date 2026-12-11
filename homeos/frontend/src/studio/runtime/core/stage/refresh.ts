@@ -4,7 +4,7 @@
  * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageRefreshDeps`。
  */
 
-import { resolveRuntimeFloor } from './floor-navigation'
+import { resolveRuntimeFloor } from './floor-resolution'
 import { enteringFloorCategory } from '@/studio/platform/navigation/defaults'
 import { GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2 } from '../../device/device'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'

@@ -8,7 +8,7 @@ import time
 from typing import Any
 
 from .high_risk_denylist import is_high_risk
-from .support import (
+from .host import (
     MEDIA_ACTION_SERVICES,
     HomeToolsHost,
     _error_message,

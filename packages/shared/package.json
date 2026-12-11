@@ -22,7 +22,8 @@
     "./scene/touch-profile": "./src/scene/touch-profile.ts",
     "./security/password-policy": "./src/security/password-policy.ts",
     "./router/stale-chunk": "./src/router/stale-chunk.ts",
-    "./utils/clipboard": "./src/utils/clipboard.ts"
+    "./utils/clipboard": "./src/utils/clipboard.ts",
+    "./contracts/artifact-versions": "./src/contracts/artifact-versions.ts"
   },
   "scripts": {
     "sync:scene": "bun scripts/sync-scene-static.mjs",

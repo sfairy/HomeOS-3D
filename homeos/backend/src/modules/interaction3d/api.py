@@ -62,8 +62,8 @@ from ...platform.core.http.frontend_resources import (
     verify_frontend_asset,
 )
 from ...platform.core.http.frontend_static import strip_auth_scene_assets
+from ...platform.core.http.http_cache import request_etag_matches
 from ...platform.core.runtime.atomic_write import restrict_private_file
-from ...platform.http_cache import request_etag_matches
 from ...platform.security.request_origin import require_same_origin_write
 from ...platform.security.viewer_scope import require_viewer_entity
 

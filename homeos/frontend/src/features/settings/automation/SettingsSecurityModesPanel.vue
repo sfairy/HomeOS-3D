@@ -155,7 +155,7 @@ import SettingsSecurityModesLinkageSection from '@/features/settings/automation/
 import SettingsHubSubnav from '@/features/settings/shared/layout/SettingsHubSubnav.vue'
 import { Download, Upload, Loader2, Shield, ListChecks, Save, Radio } from '@lucide/vue'
 import { useSecurityModes } from '@/features/settings/automation/security-modes'
-import SettingsOrchTabs from '@/features/settings/SettingsOrchTabs.vue'
+import SettingsOrchTabs from '@/features/settings/shell/SettingsOrchTabs.vue'
 import SettingsPendingSaveAction from '@/features/settings/shared/SettingsPendingSaveAction.vue'
 import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
 import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'

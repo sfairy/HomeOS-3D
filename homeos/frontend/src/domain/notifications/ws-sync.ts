@@ -1,5 +1,5 @@
 /** 通知偏好与 WebSocket 通知同步工具。 */
-import type { NotifyType } from '@/kernel/notify'
+import type { NotifyType } from '@/kernel/notify-types'
 
 /** 防止同一通知在 Socket 重推或双通道到达时重复弹 toast */
 const recentToastKeys = new Map<string, number>()

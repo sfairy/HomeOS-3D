@@ -6,13 +6,13 @@ import { EMBED_ICON_LABELS, embedIconMap, embedLucidIcons, resolveEmbedIconByInd
 import { EMBED_TAB_ACCENTS, resolveEmbedIconAccent, resolveEmbedTabAccent } from '@/kernel/layout'
 import { getEmbedBlockReason } from '@/kernel/layout'
 import { pruneNavTabsForRemovedEmbed } from '@/kernel/layout'
-import { copyTextWithNotify } from '@/kernel/ui/notify'
+import { copyTextWithNotify } from '@/kernel/ui/toast'
 import { useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 import { computed, ref, watch, type Ref, reactive } from 'vue'
-import { clonePlain } from '@/kernel/core/values'
+import { clonePlain } from '@/kernel/format/values'
 import type { HaConfig, StatsSensorsConfig, UILayoutConfig, PanelWidget } from '@/kernel/layout-config'
 import { createDefaultEarthquakeConfig } from '@/kernel/earthquake'
-import { ACCOUNT_BINDING_SOURCE_OPTIONS } from '@/domain/energy/account-binding-meta'
+import { ACCOUNT_BINDING_SOURCE_OPTIONS } from '@/domain/energy/account/binding-meta'
 import {
   createDefaultDashboardFooterItems,
   createFooterItem,

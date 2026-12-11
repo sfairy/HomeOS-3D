@@ -142,7 +142,7 @@ import { viewportPointToPopupAnchor } from '@/kernel/ui/popup/use-popup-position
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 import { getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
 import type { DeviceListItem } from '@/kernel/device'
-import { copyTextWithNotify } from '@/kernel/ui/notify'
+import { copyTextWithNotify } from '@/kernel/ui/toast'
 import { getDomainLabel } from '@/domain/device/labels'
 import { displayEntityStateLabel } from '@/kernel/index'
 import { entityPopupOpensOnClick } from '@/domain/entity/popup-registry'

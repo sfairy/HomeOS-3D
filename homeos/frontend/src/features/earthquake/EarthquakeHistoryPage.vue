@@ -339,7 +339,7 @@ import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { buildFixedPageSlots, computeAnalyticsSummary, shortenPlace } from '@/features/earthquake/history-analytics'
 import { formatEarthquakeMagnitude, earthquakeMagnitudeTone } from '@/domain/earthquake/layout'
-import { formatLocaleString } from '@/kernel/format'
+import { formatLocaleString } from '@/kernel/format/text'
 import {
   EEW_MAGNITUDE_OPTIONS,
   GLOBAL_EARTHQUAKE_PERIODS,

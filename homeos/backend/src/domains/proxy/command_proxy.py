@@ -16,7 +16,6 @@ import random
 import time
 from collections import OrderedDict
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
 
 from .command_proxy_auth import is_dangerous_ha_control
@@ -703,8 +702,10 @@ def _offline_queued_result(message_id: str, entity_id: str) -> dict[str, Any]:
 
 
 def _iso_now() -> str:
-    now = datetime.now(UTC)
-    return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
+    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
+    from ...platform.core.runtime.clock import iso_now_ms
+
+    return iso_now_ms()
 
 
 def _rand_suffix() -> str:

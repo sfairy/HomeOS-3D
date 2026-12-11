@@ -6,7 +6,7 @@
  * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
  * 零 Vue 指令，故无需 props / emits；用多根模板渲染，DOM 结构与切片前一致（不新增包裹元素）。
  *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `app/editor/**` 里的取值方。
+ * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
  */
 </script>
 

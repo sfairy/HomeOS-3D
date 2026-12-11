@@ -1,7 +1,7 @@
 import type { PanelWidget } from '@/kernel/layout-config'
 import { getEntityDomain, resolveChargerSwitchWakeEntityIdForDevice } from '@homeos/shared'
 import { getClientDeviceId } from '@/domain/client/system'
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import type { EntitySocketSyncState } from '@/kernel/entity'
 
 /* ── 原 entity-ws-subscription.ts 的实现 ── */

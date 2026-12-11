@@ -7,10 +7,14 @@ import { defineStore } from 'pinia'
 import { ref, toRaw, shallowReactive, reactive, watch } from 'vue'
 import apiClient from '@/kernel/http/index'
 import { resyncEntities } from '@/domain/api/entities'
-import { useAuthStore } from '../../auth-store'
+import { useAuthStore } from '../../auth/store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { logger } from '@/kernel/core/logger'
-import { getFrontendConfig, getLargeEntityThreshold, getWorkerDerivedThreshold } from '@/kernel/config/frontend-config'
+import {
+  getFrontendConfig,
+  getLargeEntityThreshold,
+  getWorkerDerivedThreshold,
+} from '@/kernel/config/frontend-config.store'
 import type {
   DerivedBatteryEntry,
   DerivedOfflineEntry,

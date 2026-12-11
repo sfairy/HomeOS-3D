@@ -40,7 +40,7 @@ import logging
 # 本自检刻意触发「解析到本机」的拒绝路径，保留 WARNING 会淹没门禁输出。
 logging.getLogger("homeos.system.embed_proxy").setLevel(logging.CRITICAL)
 
-from homeos.backend.src.domains.earthquake.eval_parts import (
+from homeos.backend.src.domains.earthquake.eew_eval import (
     _is_simulation_eew,
     evaluate_eew_for_alert,
 )

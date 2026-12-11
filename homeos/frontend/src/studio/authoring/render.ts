@@ -6,7 +6,7 @@ import {
   assessAdaptiveRenderFrames as assessAdaptiveRenderFrames2,
   clamp as clamp2,
 } from './plan/geometry'
-import { syncControlValue as syncControlValue2 } from './ui/controls'
+import { syncControlValue as syncControlValue2 } from './editor-ui/controls'
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,
@@ -90,7 +90,7 @@ import {
 import { lightBrightnessResponse } from './lights/app-light-data'
 import { syncStripFixture } from './lights/strip-light'
 import { lampItemTypeSet } from './items/item-catalog'
-import { composeItemKey } from './ui/naming'
+import { composeItemKey } from './editor-ui/naming'
 import { normalizeStudioDocument } from './scene/payload/document-payload'
 import { mergeFloors } from './store'
 import { createStudioRenderContext } from './app-resources'
@@ -117,7 +117,7 @@ import { releaseMetalEnvironmentTextures } from './materials/metal-environment'
 import { materialThemeController, releaseMaterialThemeTextures } from './materials/material-theme'
 import { fetchMaterialTheme } from './materials/material-theme-source'
 import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './materials/surface'
-import { disposeOverlapAndPreview } from './ui/wiring'
+import { disposeOverlapAndPreview } from './editor-ui/overlap-and-preview'
 import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/scene-matrices'
 
 export {

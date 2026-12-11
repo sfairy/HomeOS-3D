@@ -36,7 +36,7 @@ from socketio import msgpack_packet, packet
 from socketio.async_manager import AsyncManager
 from sqlalchemy.orm import Session
 
-from .push_support import (
+from .state_delta import (
     is_entity_visible_to_client,
     parse_state_replay_params,
     resolve_user_room_key,
@@ -163,7 +163,7 @@ class BroadcastMixin:
             else:
                 delivered = len(self.connected)
         else:
-            from .push_support import resolve_user_room_key
+            from .state_delta import resolve_user_room_key
 
             rooms: set[str] = set()
             for sid in list(self.connected):

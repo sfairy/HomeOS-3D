@@ -6,7 +6,7 @@ import {
   getZonedParts,
   getZonedWallDate,
   solarToLunar,
-} from '@/kernel/format'
+} from '@/kernel/format/text'
 import { domainIndexToArray } from '@/domain/entity/derived'
 import { weatherStateLabel } from '@/domain/weather/labels'
 import {
@@ -19,7 +19,12 @@ import {
 import { SS_DEFAULTS, WEATHER_ICON_EMOJI } from './defaults'
 import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { configEpoch, getConfigSection, loadFrontendConfig, onConfigChange } from '@/kernel/config/frontend-config'
+import {
+  configEpoch,
+  getConfigSection,
+  loadFrontendConfig,
+  onConfigChange,
+} from '@/kernel/config/frontend-config.store'
 import { computeScreensaverLayout, readViewportBox } from '@/kernel/ui/use-scaling'
 import { resolveDesignMetrics } from '@/kernel/layout'
 import { screensaverBackgroundIdle, setScreensaverVisible } from '@/kernel/ui/screensaver-background-idle'

@@ -5,7 +5,7 @@ import {
   roundField as roundField2,
 } from '../../editor'
 import { setInspectorToggle as setInspectorToggle2 } from '../basic'
-import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../../panel-renderer/panel-renderer'
+import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../../panel-renderer/renderer'
 
 export interface AirConditionerInspectorContext {
   activeProject: any

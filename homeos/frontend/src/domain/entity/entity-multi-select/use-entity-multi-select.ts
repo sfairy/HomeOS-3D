@@ -20,7 +20,7 @@ import { useClickOutside } from '@/kernel/ui/use-click-outside'
 import { useEntityPickerSession } from '@/domain/entity/entity'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { getEntityDisplayName } from '@/domain/entity/derived'
-import { getLargeEntityThreshold } from '@/kernel/config/frontend-config'
+import { getLargeEntityThreshold } from '@/kernel/config/frontend-config.store'
 
 /** 静态选项配置（如 HomeOS 场景） */
 export interface EntityMultiSelectStaticOption {

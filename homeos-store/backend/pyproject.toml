@@ -1,0 +1,19 @@
+[project]
+name = "homeos-store-backend-py"
+version = "0.0.0"
+description = "HomeOS 授权商店后端（FastAPI / Python）"
+# 与主后端（homeos/backend/pyproject.toml）同构：下界 = 实际运行的解释器版本。
+# 本文件只声明解释器与包发现，不写 dependencies —— 运行期依赖的唯一真源是
+# 本目录的 requirements.txt（并与主后端合并解析出仓库根 requirements.lock）。
+requires-python = ">=3.15"
+dynamic = ["version"]
+
+[tool.setuptools.dynamic]
+version = { attr = "src.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+# Ruff / Pyright：唯一配置源分别是仓库根 ruff.toml 与 pyrightconfig.json，
+# 不要在此重复 [tool.ruff] / [tool.pyright]。

@@ -36,7 +36,7 @@ from ...ops import site_settings as site_config
 logger = logging.getLogger("src.admin")
 
 
-from .shared import (
+from .admin_deps import (
     _admin_actor,
     _audit,
     _cooldown,

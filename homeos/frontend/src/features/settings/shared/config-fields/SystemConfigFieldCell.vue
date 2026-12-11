@@ -141,10 +141,10 @@ import {
   systemConfigCellClass,
   systemConfigMultiOptions,
   systemConfigSelectOptions,
-} from '@/kernel/config/system-config'
+} from '@/kernel/config/system-config.expert'
 import { getNestedObjectEditorKind } from '@/features/settings/shared/config-fields/nested-editor'
 import { joinCommaEntityIds, parseCommaEntityIds } from '@/domain/entity/comma-entity-ids'
-import { parseOptionalNumber } from '@/kernel/core/values'
+import { parseOptionalNumber } from '@/kernel/format/values'
 const props = defineProps({
   field: { type: Object, required: true },
   inputId: { type: String, required: true },

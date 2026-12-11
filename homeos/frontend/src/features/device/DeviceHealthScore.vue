@@ -109,7 +109,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatRelativeFromNow } from '@/kernel/format'
+import { formatRelativeFromNow } from '@/kernel/format/text'
 import { ref, computed, onMounted, type Component } from 'vue'
 import { getEntityDomain } from '@homeos/shared'
 import { Heart, RefreshCw, Lightbulb, Wifi, Battery, Clock, Activity, AlertTriangle } from '@lucide/vue'

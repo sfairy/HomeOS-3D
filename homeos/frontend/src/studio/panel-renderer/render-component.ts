@@ -1,4 +1,4 @@
-import type { PanelRenderer } from './panel-renderer'
+import type { PanelRenderer } from './renderer'
 import {
   airflowLayerGeometry as airflowLayerGeometry2,
   componentHostGeometry as componentHostGeometry2,
@@ -12,7 +12,7 @@ import {
   effectSourceDimensions as effectSourceDimensions2,
   normalizeIconButtonEffectComponent as normalizeIconButtonEffectComponent2,
 } from './geometry/effect-geometry'
-import { componentSupportsAction } from './renderer-helpers'
+import { componentSupportsAction } from './renderer-primitives'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import {
   renderAirConditionerAirflowLayer as renderAirConditionerAirflowLayer2,

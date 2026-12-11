@@ -6,6 +6,7 @@
  * `externalModelRegistry`（转交 `normalizeScenePayload`）与 `studioProject`（只读 `defaultFloorHeight`）。
  */
 
+import { DASHBOARD_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { clamp as clamp2 } from '../../plan/geometry'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { createStudioDocument, normalizeScenePayload } from './studio-scene-payload'
@@ -17,7 +18,7 @@ import {
   normalizeFixedCameraView as normalizeFixedCameraView2,
   normalizeLabelText as normalizeLabelText2,
 } from '../../loaders/normalization'
-import { floorDisplayName, generateId } from '../../ui/naming'
+import { floorDisplayName, generateId } from '../../editor-ui/naming'
 import { normalizeFloorRegions, normalizeFloorTones } from '../../plan/floor-finish'
 import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/annotations'
 import {
@@ -106,7 +107,7 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
       parsedFloors.find((matchedFloor: any) => matchedFloor.id === requestedActiveFloorId) || parsedFloors[0],
     exportPresetSlots = normalizeExportPresetSlots2(rawDocument?.exportPresets)
   return {
-    schemaVersion: 8,
+    schemaVersion: DASHBOARD_SCHEMA_VERSION,
     activeFloorId: activeFloorRecord.id,
     defaultFloorHeight: clamp2(finite2(rawDocument?.defaultFloorHeight, 3), 1.8, 8),
     previewFloorGap: clamp2(finite2(rawDocument?.previewFloorGap, 3), 0, 20),

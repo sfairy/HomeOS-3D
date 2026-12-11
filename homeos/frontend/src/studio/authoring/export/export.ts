@@ -3,6 +3,7 @@
  * 导出一条链路的每一步都依赖前一步的产物，分散在 6 个文件里无法一次核对。
  */
 
+import { EXPORT_MANIFEST_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { clampCameraFocalLength, clampCameraZoom } from '../scene/camera-constraints'
 import {
@@ -27,9 +28,9 @@ import {
   exportPresetIsEmpty as exportPresetIsEmpty2,
   normalizeExportPreset as normalizeExportPreset2,
 } from './presets'
-import { syncControlValue as syncControlValue2 } from '../ui/controls'
+import { syncControlValue as syncControlValue2 } from '../editor-ui/controls'
 import { materialThemeController } from '../materials/material-theme'
-import { syncStudioSelect as syncStudioSelect2 } from '../ui/widgets'
+import { syncStudioSelect as syncStudioSelect2 } from '../editor-ui/widgets'
 import { finite as finite2, normalizeLabelText as normalizeLabelText2 } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
 import {
@@ -39,13 +40,13 @@ import {
   type ApplyExportOptions,
 } from '../app-types'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
-import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../ui/export-layers'
-import { elementsById, openDialogPromise } from '../ui/dialogs'
+import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../editor-ui/export-layers'
+import { elementsById, openDialogPromise } from '../editor-ui/dialogs'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { previewIssues } from '../loaders/preview-diagnostics'
-import { refreshStepChecklist } from '../ui/onboarding'
+import { refreshStepChecklist } from '../editor-ui/onboarding'
 import { type StudioAppContext } from '../app-context'
-import { syncExportSceneStyleLabel } from '../ui/preview-style'
+import { syncExportSceneStyleLabel } from '../editor-ui/preview-style'
 
 /**
  * 导出前的装饰模型体检（对齐）。
@@ -1522,7 +1523,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       })
     }
     const exportManifest = {
-      schemaVersion: 3,
+      schemaVersion: EXPORT_MANIFEST_SCHEMA_VERSION,
       exportName: trim,
       floorMode: getPreviewFloorMode(),
       floorPresentationGap: getPreviewFloorMode() === 'all' ? finite2(appCtx.studioProject.exportFloorGap, 3) : 0,

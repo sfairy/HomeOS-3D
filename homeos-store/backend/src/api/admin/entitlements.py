@@ -22,7 +22,7 @@ from ...core.schemas import (
 logger = logging.getLogger("src.admin")
 
 
-from .shared import (
+from .admin_deps import (
     _admin_actor,
     _audit,
     _entitlement_payload,

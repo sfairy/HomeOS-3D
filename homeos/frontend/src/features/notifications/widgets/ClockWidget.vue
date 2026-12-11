@@ -59,10 +59,10 @@ const WEEKDAY_LABELS = {
 import { computed, onMounted, onUnmounted } from 'vue'
 import { usePerfClock } from '@/domain/layout/use-perf-clock'
 import { onScreensaverBackgroundIdle } from '@/kernel/ui/screensaver-background-idle'
-import { solarToLunar } from '@/kernel/format'
-import { formatLunarMonthDayLine, formatLunarYearLine } from '@/kernel/format'
-import { pad2 } from '@/kernel/format'
-import { getZonedParts } from '@/kernel/format'
+import { solarToLunar } from '@/kernel/format/text'
+import { formatLunarMonthDayLine, formatLunarYearLine } from '@/kernel/format/text'
+import { pad2 } from '@/kernel/format/text'
+import { getZonedParts } from '@/kernel/format/text'
 
 const { now, start, stop } = usePerfClock({ autoStart: false, forceIntervalMs: 1000 })
 /** 屏保空闲订阅取消函数 */

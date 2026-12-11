@@ -20,7 +20,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from ..shared import _admin_actor, _audit
+from ..admin_deps import _admin_actor, _audit
 from ....commerce import coupons, fulfill, money, referrals
 from ....commerce.order_status import (
     REFUNDABLE_STATUSES as ORDER_REFUNDABLE_STATUSES,

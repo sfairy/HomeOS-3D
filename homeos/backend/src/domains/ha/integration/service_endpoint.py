@@ -21,7 +21,7 @@ from .endpoints import (
 )
 from .errors import endpoint_failure_reason
 from .service_contract import HAConnectorHost
-from .service_support import (
+from .service_retry import (
     ENDPOINT_PRIORITY_GRACE_SECONDS,
     HA_ENDPOINT_RECHECK_SECONDS,
     HISTORY_CACHE_SECONDS,

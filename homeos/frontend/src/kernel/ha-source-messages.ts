@@ -8,7 +8,7 @@
  * 同时出现，文案一旦分叉，排查「到底哪句才是真的」会非常费时。
  */
 
-import { HA_ERROR_CODES, readApiErrorCode } from './api-error-codes'
+import { HA_ERROR_CODES, readApiErrorCode } from './meta/api-error-codes'
 
 /** 设备目录后台刷新时代替通用失败文案。 */
 const HA_SOURCE_CHANGED_CATALOG_MESSAGE = 'HA 来源已变化，请重试实体目录刷新。'

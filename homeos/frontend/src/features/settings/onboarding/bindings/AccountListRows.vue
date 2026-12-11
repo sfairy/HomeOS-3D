@@ -69,7 +69,7 @@
 
 <script setup>
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
-import { stableKey } from '@/kernel/core/values'
+import { stableKey } from '@/kernel/format/values'
 
 defineProps({
   /** 标题文案（各来源对「账户」的叫法不同）。 */

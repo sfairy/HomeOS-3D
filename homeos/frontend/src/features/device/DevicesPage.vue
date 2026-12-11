@@ -242,7 +242,7 @@ import ListPageHero from '@/kernel/ui/list-page/ListPageHero.vue'
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
-import { useDevicesView } from './devices-view'
+import { useDevicesView } from './view/devices-view'
 import { useHorizontalScrollNav } from '@/kernel/ui/use-horizontal-scroll-nav'
 
 /** DeviceRow 单行渲染高度（px）：与 list-page__row 内 44px 触控元素 + 上下 padding 14px×2 对齐，
@@ -334,5 +334,5 @@ watch(activeDomain, (id) => {
 </script>
 
 <style>
-@import './devices-view.css';
+@import './view/devices-view.css';
 </style>

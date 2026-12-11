@@ -12,15 +12,7 @@ from typing import Any, TypeVar
 
 from sqlalchemy import and_, delete, func, or_, select
 
-from .cursor import cursor_of_row, decode_cursor
-from .pipeline import (
-    NotificationDispatchHelper,
-    NotificationEventHandlersHelper,
-    NotificationPruneHelper,
-    NotificationRulesHelper,
-    NotificationSettingsHelper,
-)
-from .pipeline_support import (
+from .config_loader import (
     NotificationDeduplicator,
     build_notification_source_conditions,
     build_notification_stats,
@@ -35,6 +27,14 @@ from .pipeline_support import (
     load_security_section,
     load_water_config,
     map_notification_row,
+)
+from .cursor import cursor_of_row, decode_cursor
+from .pipeline import (
+    NotificationDispatchHelper,
+    NotificationEventHandlersHelper,
+    NotificationPruneHelper,
+    NotificationRulesHelper,
+    NotificationSettingsHelper,
 )
 from ..alerts.dnd import is_dnd_active_now
 from ..alerts.sources import is_life_safety_notification  # noqa: F401  # pyright: ignore[reportUnusedImport] - 供外部/测试引用

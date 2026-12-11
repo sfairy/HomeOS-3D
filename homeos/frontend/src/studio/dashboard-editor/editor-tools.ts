@@ -1,6 +1,6 @@
 import { clampNumber as clampNumber2, componentLabel as componentLabel2 } from './editor'
 import { domElement } from '@/studio/shared/util/dom'
-import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../panel-renderer/panel-renderer'
+import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../panel-renderer/renderer'
 import { findComponent as findComponent2 } from './component-tree'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { withCsrf } from '@/kernel/http/index'
@@ -17,7 +17,7 @@ import { randomUUID } from '@/kernel/core/random-uuid'
 import { createUiIcon } from '../shared/ui'
 
 /**
- * 导航「套用到其它控件」弹窗的目标选项 —— 从 home.ts 单体切出。
+ * 导航「套用到其它控件」弹窗的目标选项 —— 从编辑器单体切出。
  *
  * `runVariantPeer` 是纯 DOM 构件（一个选项行，零依赖）；`runVariantLower` 把目标按页面分组渲染进
  * 「应用到同类型控件」列表，需要宿主的表单元素引用，按 ctx 注入（唯一外部依赖）。
@@ -177,7 +177,7 @@ export function renderNavigationStyleApplyTargets(
     navigationStyleApplyTargetsElement.replaceChildren(...onDeleteAssetFolderCloseButtonClickById.values())
 }
 
-// 从 studio/dashboard-editor 拆分前的 home.ts 迁出（P4 studio 拆分，声明级切片）。
+// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。
 // 选中组件的方向键微调（nudge）。
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
@@ -299,7 +299,7 @@ export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedCompone
 }
 
 /**
- * 检查器数字输入增强（± 步进器）—— 从 home.ts 单体切出。
+ * 检查器数字输入增强（± 步进器）—— 从编辑器单体切出。
  *
  * 语义提示：`formatLastSeen` 实为「给 inspector 数字输入套上 ± 步进器」（名字沿用历史），
  * `runRecord` 是单步加减的计算（纯函数、零依赖）。`enhancedNumberInputsSet` 是「已增强过」的
@@ -450,7 +450,7 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
 
 /**
  * studio 编辑器请求面：`requestJson`（超时 / 中止 / CSRF / 401-403 跳转）+ 认证跳转闩。
- * P4 从 `app/editor/home.ts` 切出（6e）。
+ * P4 从编辑器单体切出（6e）。
  */
 
 const DEFAULT_REQUEST_TIMEOUT_MS = 20000
@@ -551,7 +551,7 @@ export async function requestJson(deps: RequestJsonDeps, requestPath: any, reque
   return responseBody
 }
 
-// 从 studio/dashboard-editor 拆分前的 home.ts 迁出（P4 studio 拆分，声明级切片）。
+// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。
 // 备份/复制对话框装配与执行。
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
@@ -1394,7 +1394,7 @@ interface TitleButtonMenuDeps {
   canDeleteAssetFolder: any
   runState: any
   runConfig: any
-  errorPhase: any
+  closeProjectMenu: any
   value: any
   openCustomSelect: any
   runCopyLast: any
@@ -1546,7 +1546,7 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
     renderEntityPickerOptionsElement.addEventListener('click', () => {
       const hidden = renderLightStatisticsEntitiesElement.hidden
       deps.runState(),
-        deps.errorPhase(),
+        deps.closeProjectMenu(),
         deps.value(),
         hidden &&
           (loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),

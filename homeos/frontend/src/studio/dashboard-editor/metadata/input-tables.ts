@@ -9,15 +9,15 @@
  *   - inspector-submit-tables.ts
  *   - export-splice-tables.ts
  */
-import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../panel-renderer/panel-renderer'
+import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../panel-renderer/renderer'
 import type { queryEditorElements } from '../home/elements'
 
 /* ===== 以下来自 navigation-input-tables.ts ===== */
 /**
- * 导航检查器的「表单输入 → 属性」元数据表 —— 从 home.ts 单体切出。
+ * 导航检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。
  *
  * 纯查表数据（元素 → 属性名 / 数值范围 / 开关态），无闭包捕获、无 store：
- * 表单元素引用由宿主按 ctx 注入，取值与写回逻辑仍在 home.ts 的输入监听里。
+ * 表单元素引用由宿主按 ctx 注入，取值与写回逻辑仍在 `shell/controls.ts` 的输入监听里。
  * 多声明语句已整条随切片搬出（`--whole-statement`），调用点零改写。
  */
 
@@ -354,10 +354,10 @@ export function createNavigationInputTables(ctx: NavigationInputElementRefs) {
 
 /* ===== 以下来自 date-weather-linechart-input-tables.ts ===== */
 /**
- * 时间 / 天气 / 折线检查器的「表单输入 → 属性」元数据表 —— 从 home.ts 单体切出。
+ * 时间 / 天气 / 折线检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。
  *
  * 纯查表数据（元素 → 属性名 / 数值范围 / 变换输入集合），无闭包捕获、无 store：
- * 表单元素引用由宿主按 ctx 注入，取值与写回逻辑仍在 home.ts 的输入监听里。
+ * 表单元素引用由宿主按 ctx 注入，取值与写回逻辑仍在 `shell/controls.ts` 的输入监听里。
  * 多声明语句已整条随切片搬出（`--whole-statement`），调用点零改写。
  */
 
@@ -701,7 +701,7 @@ export function createDateTimeWeatherLineChartInputTables(ctx: DateTimeWeatherLi
 
 /* ===== 以下来自 effect-preview-input-tables.ts ===== */
 /**
- * 「预览态 / 效果可见性 / 图标预览」的「表单输入 → 元数据」表 —— 从 home.ts 单体切出。
+ * 「预览态 / 效果可见性 / 图标预览」的「表单输入 → 元数据」表 —— 从编辑器单体切出。
  *
  * 与 `navigation-input-tables` / `date-weather-linechart-input-tables` 同族：纯查表数据
  * （元素 → 属性名 / 预览键），无闭包捕获、无 store。源文件里它们是**一条多声明语句**，
@@ -2063,7 +2063,7 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
 
 /* ===== 以下来自 inspector-submit-tables.ts ===== */
 /**
- * 「检查器表单 → 提交事件」映射表 —— 从 home.ts 单体切出。
+ * 「检查器表单 → 提交事件」映射表 —— 从编辑器单体切出。
  *
  * 纯查表数据（元素 → 提交事件名 / 属性配置），无闭包捕获、无 store。
  * 元素引用按 ctx 注入，调用点零改写。与 `*-input-tables` 同族。
@@ -2332,7 +2332,7 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
 
 /* ===== 以下来自 export-splice-tables.ts ===== */
 /**
- * 「导出面板 → 属性 / 拼接错误」映射表 —— 从 home.ts 单体切出。
+ * 「导出面板 → 属性 / 拼接错误」映射表 —— 从编辑器单体切出。
  *
  * 纯查表数据（元素 → 属性名 / 数值范围），无闭包捕获、无 store。
  * 元素引用按 ctx 注入，调用点零改写。

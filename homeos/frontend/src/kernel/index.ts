@@ -7,10 +7,10 @@
  */
 export * from './agent-quick-prompts'
 export * from './alert-rule-presets'
-export * from './api-error-codes'
-export * from './climate-labels'
+export * from './meta/api-error-codes'
+export * from './meta/climate-labels'
 export * from './device-group'
-export * from './entity-domain-meta'
+export * from './meta/entity-domain'
 export * from './entity-state'
 export * from './scene-values'
 export * from './screensaver-defaults'

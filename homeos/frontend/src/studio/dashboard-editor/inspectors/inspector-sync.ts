@@ -1,4 +1,4 @@
-// 从 studio/dashboard-editor 拆分前的 home.ts 迁出（P4 studio 拆分，声明级切片）。
+// 从编辑器单体迁出（P4 studio 拆分，声明级切片）。
 // 检查器同步：变换回填、图标预览模式、共享引用预览按钮、动作控件同步。
 
 import {

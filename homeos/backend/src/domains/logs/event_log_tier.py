@@ -12,8 +12,8 @@ import json
 import random
 from typing import Any
 
-from ..client_power.energy_meter import is_cumulative_energy_meter
-from ..energy.sgcc import is_utility_account_entity
+from ...platform.core.energy.accounts import is_utility_account_entity
+from ...platform.core.energy.roles import is_cumulative_energy_meter
 from ...platform.core.entity.domain import get_entity_domain
 
 TIER_FULL_DOMAINS = frozenset(

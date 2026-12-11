@@ -1,9 +1,9 @@
 /** home-climate-chart-echarts.util - 家庭气候图表 ECharts 工具函数 */
 import { getEntityLeaf } from '@homeos/shared'
-import { pad2 } from '@/kernel/format'
+import { pad2 } from '@/kernel/format/text'
 import { getKioskAnimationOptions } from '@/domain/layout/kiosk-animation'
 import { chartLinearGradient } from '@/kernel/chart'
-import { formatAuditTimestamp } from '@/kernel/format'
+import { formatAuditTimestamp } from '@/kernel/format/text'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { TEMP_COLORS, HUM_COLORS } from './constants'
 import { adaptiveAxisBound } from './axis'

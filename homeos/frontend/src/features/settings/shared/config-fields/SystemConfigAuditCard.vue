@@ -30,7 +30,7 @@
 </template>
 
 <script setup>
-import { formatAuditTimestamp } from '@/kernel/format'
+import { formatAuditTimestamp } from '@/kernel/format/text'
 
 const props = defineProps({
   entries: { type: Array, default: () => [] },

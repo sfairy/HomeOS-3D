@@ -10,7 +10,7 @@ from typing import Any
 from sqlalchemy import select
 
 from .service_contract import HAConnectorHost
-from .service_support import (
+from .service_retry import (
     LOGGER,
     REGISTRY_REFRESH_DEBOUNCE_SECONDS,
 )

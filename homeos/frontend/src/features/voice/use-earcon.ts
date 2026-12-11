@@ -7,7 +7,7 @@
  * 为什么默认跟随 `voice.ttsEnabled`：音效属于「声音反馈」的一部分，用户关掉语音
  * 播报时通常也不想被叮一声。音量刻意压低（增益 0.05~0.12），只求可察觉。
  */
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import { logger } from '@/kernel/core/logger'
 
 /** 音效类型：与后端 `AgentChatResponse.earcon` 对齐 */

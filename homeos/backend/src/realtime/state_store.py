@@ -12,7 +12,7 @@ import json
 import time
 from collections import deque
 from collections.abc import Iterable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
 
 from ..platform.core.db.json_field import object_field
@@ -36,8 +36,10 @@ REPLAY_TRUNCATION_BUFFER_EVICTED = "buffer_evicted"
 
 
 def _iso_now() -> str:
-    now = datetime.now(UTC)
-    return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
+    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
+    from ..platform.core.runtime.clock import iso_now_ms
+
+    return iso_now_ms()
 
 
 def _estimate_state_bytes(entity_id: str, state: dict[str, Any] | None) -> int:

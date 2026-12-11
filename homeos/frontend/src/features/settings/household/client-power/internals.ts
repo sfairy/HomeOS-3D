@@ -10,7 +10,7 @@ import type {
   ClientPowerSettings,
   ClientPowerStatusSnapshot,
 } from '@/kernel/client-power'
-import type { SystemConfig } from '@/kernel/system-config'
+import type { SystemConfig } from '@/kernel/config/system-config.types'
 import { normalizeBatteryPercent } from '@/domain/client/power-battery-display'
 import {
   getClientBatteryState,
@@ -21,8 +21,8 @@ import {
   getSystemInfoFromClientRow,
 } from '@/domain/client/system-display'
 import { getClientDeviceId } from '@/domain/client/system'
-import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
-import { copyTextWithNotify } from '@/kernel/ui/notify'
+import { reloadFrontendConfig } from '@/kernel/config/frontend-config.store'
+import { copyTextWithNotify } from '@/kernel/ui/toast'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import {

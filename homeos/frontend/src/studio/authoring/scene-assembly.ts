@@ -13,14 +13,14 @@ import {
 import { NATURAL_WOOD_STYLE } from './scene/natural-wood-style'
 import { withRequestTimeout as withRequestTimeout2 } from '@/studio/shared/util/request-timeout'
 import { defaultViewSettings } from './scene/payload/view-settings'
-import { syncControlValue as syncControlValue2 } from './ui/controls'
+import { syncControlValue as syncControlValue2 } from './editor-ui/controls'
 import {
   DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
   finite as finite2,
   isCourtyardDrawing as isCourtyardDrawing2,
   normalizeBaseLighting as normalizeBaseLighting2,
 } from './loaders/normalization'
-import { refreshStepChecklist } from './ui/onboarding'
+import { refreshStepChecklist } from './editor-ui/onboarding'
 import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { RoundedBoxGeometry as RoundedBoxGeometry2 } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
@@ -95,8 +95,8 @@ import { applyMaterialThemeToTree } from './materials/material-theme-batches'
 import { materialThemeController } from './materials/material-theme'
 import type { StudioAppContext } from './app-context'
 import { createFloorCopy, reorderFloors as reorderFloors2 } from './plan/floor-actions'
-import { generateId } from './ui/naming'
-import { confirmFloorDeletion } from './ui/dialogs'
+import { generateId } from './editor-ui/naming'
+import { confirmFloorDeletion } from './editor-ui/dialogs'
 import { resolveHeatingPolylines, shouldRenderHeating } from './scene/underfloor-heating'
 import type { HeatingPolyline } from './scene/underfloor-heating'
 import {

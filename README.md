@@ -29,12 +29,12 @@
 | 3D 舞台 | `/api/v1/modules/interaction3d/stage.html` |
 | 认证外 | `/login`、`/register`、`/reset-password`、`/activate`、`/license-recovery` |
 
-后端领域（`homeos/backend/src/domains/`）：
+后端领域（`homeos/backend/src/domains/`，共 29 个）：
 
 | 领域 | 内容 |
 | --- | --- |
 | `ha` | HA WebSocket 订阅 + REST 回退、实体目录、状态中枢、实时事件合批 |
-| `state_store` | 共享状态（L1 内存 + SQLite），实体区域索引，热更新 |
+| `entity_state` | 实体区域索引与引用、告警观察索引、热更新（共享状态本体在 `realtime/state_store.py`） |
 | `security` / `alerts` | 布防、区域、告警规则与条件运算、安防事件 |
 | `earthquake` | 地震预警（中国地震台网 / 四川局 / Wolfx EEW）、跨源去重 |
 | `awareness` | STT / TTS / 语音指令 |
@@ -44,13 +44,17 @@
 | `automation` | 自动化草案（只预览不写 HA）、发现与落地 |
 | `notification` / `channels` | 通知持久化、去重与投递（Email / WebPush / 企微） |
 | `logs` | 操作日志、事件分层、能耗采集与自愈（SGCC、异常跳变护栏） |
-| `home_mode` / `home_exec` | 家庭模式、场景执行与回放 |
+| `energy` / `water` | 用能聚合与报表、用水 / 水阀监测 |
+| `home_mode` | 家庭模式、场景执行与回放 |
 | `proxy` | 命令代理唯一出口（白名单、幂等、三态后置校验） |
 | `backup` / `retention` | 自动备份、数据库留存清理 |
-| `weather` / `fonts` / `ui_config` / `app_config` | 天气、字体子集、界面配置、系统参数校验 |
-| `license` / `store` | 授权校验、商店客户端 |
+| `environment` | 室内环境子域容器：`circadian/`（昼夜节律）、`iaq/`（空气质量）、`weather/`（天气联动） |
+| `ui_config` / `app_config` | 界面配置、系统参数校验与导入归一 |
+| `license` | 授权校验与授权生命周期（商店侧客户端在 `license/store/`） |
 | `studio3d` | 场景存档与户型文档 |
-| 运行期服务 | `lifestyle`（生活账户）、`client_power`（终端电量与充放电）、`setup`（首装向导）、`system`（运维、网络信息、僵尸绑定扫描） |
+| `system` / `setup` / `device_timer` / `client_power` / `voice_device` | 运维与网络信息、首装向导、设备倒计时、终端电量与充放电、语音设备会话与唤醒 |
+
+领域之外的运行期设施与能力：`platform/core/fonts`（字体子集）、`realtime/`（共享状态与实时网关）、`modules/interaction3d/`（3D 运行时数据面），以及 `agent` 内的 `lifestyle`（生活账户）。
 
 另有 MCP 网关 `/api/v1/mcp`（+ `/sse`），鉴权为 IP 白名单 + `x-homeos-mcp-key`，不走 JWT/CSRF（见 CSRF 豁免表）。
 
@@ -69,8 +73,8 @@ HomeOS/
 │   │   ├── panel/ modules/        # 面板文档与 schema、interaction3d 运行时投放
 │   │   └── bootstrap/             # 装配、中间件、静态挂载、lifespan、HA 状态副作用
 │   ├── frontend/
-│   │   ├── src/                   # views / features / components / composables / stores
-│   │   │                          # shared / studio / router / services / layouts / styles / workers
+│   │   ├── src/                   # app（路由/壳/指令）/ kernel（L0 设施）/ domain（L1 领域）
+│   │   │                          # features（L2 业务）/ studio（3D 与面板）/ workers（入口 main.ts / App.vue）
 │   │   ├── src/studio/            # 3D 创作、面板编辑器与渲染器、实时舞台（runtime/）
 │   │   ├── scripts/models/        # 模型库工具：重建、目录归位、契约与名字索引
 │   │   ├── vite.config.ts         # 主应用构建（含资源版本戳、发布到 dist）
@@ -296,8 +300,8 @@ CSS 重复、CSS 令牌、画布断点、Studio 拆分预算、0.8.9 对齐、�
 超前等于放行跑不了的语法。
 
 业务规则层「跑断言」的门禁是 `ops/checks/business/*_selftest.py`（标准库 + 运行期依赖，不需要 pytest）。
-`check:selftests` 串起 `ops/checks/business/` 下全部业务自检模块（当前 43 个，以
-`node ops/lib/py.mjs ops/checks/run_selftests.py --list` 为准），单项调试用 `--module`
+`check:selftests` 串起 `ops/checks/business/` 下全部业务自检模块（数量以
+`node ops/lib/py.mjs ops/checks/run_selftests.py --list` 为准，不在文档里手写），单项调试用 `--module`
 （`bun run check:selftests -- --module device_profile_selftest`）：
 
 - 设备画像（58 项）：分类规则、别名归一与房间作用域、在线 / 可用二分、确认与审计、

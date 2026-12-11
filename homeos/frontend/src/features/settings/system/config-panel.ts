@@ -4,13 +4,13 @@ import type {
   EditableConfigSection,
   SystemConfig,
   SystemConfigLoadOptions,
-} from '@/kernel/system-config'
+} from '@/kernel/config/system-config.types'
 import {
   resolveSystemConfigFieldLabel,
   systemConfigFieldHint,
   systemConfigFieldMatchesQuery,
   filterSectionsForExpert,
-} from '@/kernel/config/system-config'
+} from '@/kernel/config/system-config.expert'
 import {
   getSectionLabels,
   categoryForSection,
@@ -32,7 +32,7 @@ import {
 } from '@/domain/layout/system-config-edit'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { resetSystemConfig, fetchConfigAudit } from '@/kernel/http/index'
-import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
+import { reloadFrontendConfig } from '@/kernel/config/frontend-config.store'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
 import { useSettingsHubRouteSection, useAppConfigBackup } from '@/features/settings/shared/hub'

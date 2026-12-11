@@ -30,7 +30,7 @@ import { climateHasDualSetpoint } from '@/domain/entity/control/climate'
 import { resolveTemperatureUnit } from '@/domain/entity/temperature-unit'
 import { entityDomainColor } from '@/kernel/index'
 import { getEntityDomain } from '@homeos/shared'
-import { formatRelativeFromNow } from '@/kernel/format'
+import { formatRelativeFromNow } from '@/kernel/format/text'
 
 /** - 对设备分组中的实体集合执行批量开/关、批量温控关机等操作。 */
 

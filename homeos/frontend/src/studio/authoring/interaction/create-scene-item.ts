@@ -10,7 +10,7 @@ import { itemTypeCatalog, lampItemTypeSet, openStairTypeSet, roundTableTypeSet }
 import { snapExhaustFan } from '../items/models'
 
 import type { SceneItemSizeOverrides } from '../app-types'
-import { generateId } from '../ui/naming'
+import { generateId } from '../editor-ui/naming'
 import { lightPresetCatalog, autoLightKelvin } from '../lights/app-light-data'
 import { planLabelDefaultColor } from '../scene/payload/studio-scene-payload'
 

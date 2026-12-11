@@ -4,7 +4,7 @@
  * 文件名用 `use-security-data` 而不是 `security-state`：这里没有任何状态定义，
  * 全是 `useXxx()` —— 按本仓库惯例，组合式函数文件以 `use-` 开头。
  */
-import { formatSecurityTime, formatLocaleDate } from '@/kernel/format'
+import { formatSecurityTime, formatLocaleDate } from '@/kernel/format/text'
 import {
   ref,
   computed,
@@ -28,7 +28,7 @@ import {
 import { logger } from '@/kernel/core/logger'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
-import { getMaxRemoteNotifications } from '@/kernel/config/frontend-config'
+import { getMaxRemoteNotifications } from '@/kernel/config/frontend-config.store'
 import {
   mapSecurityEventRow,
   filterSecurityEvents,
@@ -56,7 +56,7 @@ import {
   resolveSecurityEventVideo,
   type SecurityDoorEvent,
 } from '@/features/security/view'
-import { useAuthStore } from '../../domain/auth-store'
+import { useAuthStore } from '../../domain/auth/store'
 import {
   registerSecurityPanelRefreshHandler,
   registerSecurityPanelModeHandler,

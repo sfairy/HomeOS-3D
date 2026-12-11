@@ -15,7 +15,7 @@ import inspect
 import logging
 from typing import Any
 
-from .support import HomeToolsHost, _error_message, _s
+from .host import HomeToolsHost, _error_message, _s
 
 logger = logging.getLogger("homeos.agent.tools.automation")
 

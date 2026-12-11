@@ -15,7 +15,7 @@
 import { computed, watch } from 'vue'
 import type { Ref } from 'vue'
 import { useWakeWord } from '@/features/voice/index'
-import { configEpoch, getConfigSection } from '@/kernel/config/frontend-config'
+import { configEpoch, getConfigSection } from '@/kernel/config/frontend-config.store'
 
 interface CompanionWakeOptions {
   /** 伴侣是否可见（不可见时不该占用麦克风） */

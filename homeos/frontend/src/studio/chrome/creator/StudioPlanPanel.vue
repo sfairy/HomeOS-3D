@@ -6,7 +6,7 @@
  * 这些段落是**引擎命令式填充的静态 DOM 契约**（`getElementById` / `querySelector`），
  * 零 Vue 指令，故无需 props / emits；用多根模板渲染，DOM 结构与切片前一致（不新增包裹元素）。
  *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `app/editor/**` 里的取值方。
+ * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
  *
  * 例外：工具栏「撤销 / 重做」不走引擎直接操作 DOM —— 它读的是 facade 里的
  * `history.canUndo / canRedo`（引擎每次落历史都会 patch），所以这里保留 Vue 绑定：

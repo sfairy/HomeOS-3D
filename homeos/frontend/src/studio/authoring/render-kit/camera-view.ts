@@ -2,7 +2,7 @@
 import type { StudioAppRuntime } from '../app-runtime/contract'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2 } from '../plan/geometry'
-import { syncControlValue as syncControlValue2 } from '../ui/controls'
+import { syncControlValue as syncControlValue2 } from '../editor-ui/controls'
 import { finite as finite2 } from '../loaders/normalization'
 import {
   CAMERA_FRAME_SIZE_DEFAULT,

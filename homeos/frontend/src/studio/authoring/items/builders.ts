@@ -11,7 +11,7 @@ import {
   roundTableTypeSet,
   stairItemTypeSet,
 } from './item-catalog'
-import { isTurntableRoundTable } from '../ui/naming'
+import { isTurntableRoundTable } from '../editor-ui/naming'
 import { TV_FLOOR_STAND, computeTelevisionProportions, tvFloorStandLegs, tvScreenLayout } from './models'
 import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from '../loaders/studio-external-models'
 import { needsExternalModelAsset } from '../loaders/external-models/all-item-models'

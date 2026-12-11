@@ -19,7 +19,7 @@ import httpx
 from .control_pool import HAControlConfiguration, HAControlPool
 from .errors import endpoint_failure_reason
 from .http_pool import HAHttpClientPool, HAHttpConfiguration
-from .service_support import (
+from .service_retry import (
     _service_call_retry_safe,
     fetch_all_states_single_flight,
     is_slow_service,

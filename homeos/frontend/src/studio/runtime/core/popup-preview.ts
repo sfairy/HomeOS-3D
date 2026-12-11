@@ -224,7 +224,7 @@ export function createFocusDevicePopup(
   const getPopupLayout = () => getSettings()?.[popupKind === 'camera' ? 'camera' : 'general'],
     resizePreview = () => panelHandle?.updateLayout?.()
   return {
-    ready: import('@/studio/panel-renderer/panel-renderer').then(({ PanelRenderer: PanelRenderer }) => {
+    ready: import('@/studio/panel-renderer/renderer').then(({ PanelRenderer: PanelRenderer }) => {
       if (isDisposed) return
       ;(renderer = new PanelRenderer(rendererHostElement, {
         editable: true,

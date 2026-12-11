@@ -1,6 +1,6 @@
 import type { Ref } from 'vue'
 import { logger } from '@/kernel/core/logger'
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { getEntityDomain, DEFAULT_CRITICAL_DOMAINS, sortEntitiesBySyncPriority } from '@homeos/shared'
 import { collectPinnedEntityIds, resolveSubscribeDomains } from '@/domain/entity/ws-subscription'
 import type { HaEntityState } from '@/kernel/entity'

@@ -6,7 +6,7 @@ import { ENERGY_FIELD_DEFS, getFieldDef, type EnergyCategory, type EnergyFieldDe
 import { hasEnergyConfig } from '@homeos/shared'
 import { resolveFieldRaw, resolveFieldRawAggregated, formatNum } from '@/domain/energy/source'
 import { readEntityAttr } from '@/domain/energy/entity-read'
-import { collectFooterAccountSources } from '@/domain/energy/account-binding-meta'
+import { collectFooterAccountSources } from '@/domain/energy/account/binding-meta'
 import {
   hasEnabledFooterItems,
   normalizeDashboardFooter,
@@ -14,7 +14,7 @@ import {
   resolveFooterPrimaryLabel,
   resolveFooterSecondaryLabel,
 } from '@/domain/energy/dashboard-footer'
-import { FOOTER_ACCOUNT_INDEX_ALL } from '@/domain/energy/account'
+import { FOOTER_ACCOUNT_INDEX_ALL } from '@/domain/energy/account/index'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import type { DashboardFooterItem, FooterFieldOption } from '@/kernel/dashboard-footer'
 import type { EntitiesMap } from '@/kernel/entity'

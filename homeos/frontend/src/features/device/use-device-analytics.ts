@@ -10,7 +10,7 @@ import { getDomainLabel, resolveDomainId } from '@/domain/device/labels'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import type { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import type { useDeviceAnalyticsDashboard } from '@/features/device/analytics-dashboard'
-import type { useDeviceHealthTrend } from '@/features/device/device'
+import type { useDeviceHealthTrend } from '@/features/device/model/device'
 import type * as EchartsModuleNS from '@/kernel/chart'
 import {
   DEVICE_CHART_COLORS,

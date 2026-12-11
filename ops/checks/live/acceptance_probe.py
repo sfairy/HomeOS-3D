@@ -40,7 +40,7 @@ ROOT = Path(__file__).resolve().parents[3]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from homeos.backend.src.domains.notification.pipeline_support import (
+from homeos.backend.src.domains.notification.config_loader import (
     _parse_created_at,
     build_notification_time_series_in_zone,
 )

@@ -48,7 +48,7 @@ defineProps({
    * （`EditorLayoutInspectors` 全部 3 处 + `EditorMediaInspectors` 后 3 处）。
    *
    * 需要说清楚的是：**这个文案在实际运行时会被引擎覆盖**。
-   * `app/editor/home/inspectors/popup-inspectors.ts` 的 `initActionPopupConfig()` 一上来就
+   * `@/studio/dashboard-editor/inspectors/popup-inspectors.ts` 的 `initActionPopupConfig()` 一上来就
    * `document.querySelectorAll('[data-action-type="more-info"]')` 然后统一
    * `textContent = '打开弹窗'`。所以它只在「Vue 渲染完成、引擎 init 之前」的那一瞬可见。
    *

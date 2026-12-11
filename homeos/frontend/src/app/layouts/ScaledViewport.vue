@@ -50,7 +50,7 @@ import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { getDefaultLayout } from '@/domain/layout/store/defaults'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useScaling, holdScaledCanvasFlag } from '@/kernel/ui/use-scaling'
-import { getConfigSection, configEpoch, getWorkerDerivedThreshold } from '@/kernel/config/frontend-config'
+import { getConfigSection, configEpoch, getWorkerDerivedThreshold } from '@/kernel/config/frontend-config.store'
 import { resolveDesignMetrics } from '@/kernel/layout'
 import { adaptiveTier } from '@/kernel/perf/adaptive-perf'
 

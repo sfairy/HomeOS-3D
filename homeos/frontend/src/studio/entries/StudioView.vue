@@ -41,7 +41,7 @@ import StudioDialogs from "@/studio/chrome/creator/StudioDialogs.vue";
 import StudioOverlays from "@/studio/chrome/creator/StudioOverlays.vue";
 import { WORKFLOW_STEPS } from "./creator-async";
 import { shellNotify } from "@/studio/platform/shell-chrome";
-import { LEAVE_PLAN_FOCUS_EVENT } from "@/studio/authoring/ui/workspace";
+import { LEAVE_PLAN_FOCUS_EVENT } from "@/studio/authoring/editor-ui/workspace";
 
 const route = useRoute();
 const router = useRouter();
@@ -162,7 +162,7 @@ function syncFloorRegionInspector(selection: { label: string; regionCount: numbe
  */
 async function startFloorRegionSplit() {
   const { beginFloorRegionSplit } = await import(
-    "@/studio/authoring/interaction/tools"
+    "@/studio/authoring/interaction/floor-region-tools"
   );
   if (!beginFloorRegionSplit()) {
     shellNotify("请先在平面上点选一块地面（地面分区工具）。", "warning");
@@ -175,7 +175,7 @@ async function startFloorRegionSplit() {
  */
 async function cancelFloorRegionSplit() {
   const { cancelFloorRegionSplit: cancel } = await import(
-    "@/studio/authoring/interaction/tools"
+    "@/studio/authoring/interaction/floor-region-tools"
   );
   cancel();
 }

@@ -1,7 +1,7 @@
 /** - 读取后台 ui 配置中的 accentColor，将其应用到 document.documentElement 的 CSS 变量。 */
 import { onMounted, onUnmounted } from 'vue'
-import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config'
-import type { ConfigChangeListener } from '@/kernel/frontend-config'
+import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config.store'
+import type { ConfigChangeListener } from '@/kernel/config/frontend-config.types'
 import { hexToRgb, resolveReadableAccent } from '@/kernel/ui/color'
 
 /** 已提示过的不可读强调色，避免配置变更时刷屏。 */

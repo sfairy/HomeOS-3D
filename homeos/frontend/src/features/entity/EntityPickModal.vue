@@ -137,7 +137,7 @@ import { useBackgroundInert } from '@/kernel/ui/use-background-inert'
 import { useBodyScrollLock } from '@/kernel/ui/use-body-scroll-lock'
 import { fetchEntities } from '@/domain/api/entities'
 import { collectIndexedEntityIds, getEntityDisplayName } from '@/domain/entity/derived'
-import { getLargeEntityThreshold } from '@/kernel/config/frontend-config'
+import { getLargeEntityThreshold } from '@/kernel/config/frontend-config.store'
 import { isBatterySensorEntity } from '@/domain/entity/device-group-model'
 
 const props = defineProps({

@@ -94,7 +94,7 @@ ENTRY_LABELS = {
 }
 
 
-from .service_support import (
+from .turn_budget import (
     MAX_HISTORY_MESSAGE_CHARS,
     MAX_HISTORY_MESSAGES,
     MAX_HISTORY_PROMPT_CHARS,

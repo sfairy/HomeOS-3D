@@ -1,7 +1,7 @@
 /** - 按设置 voice.sttMode 走浏览器 Web Speech、HA STT 或自动回退； */
 import { computed, onUnmounted, ref } from 'vue'
 import { transcribeVoice } from '@/kernel/http/system-api'
-import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config'
+import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config.store'
 import { isEmbeddedBrowser, openAudioInputStream, probeMicrophone } from '@/features/voice/use-audio-devices'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'

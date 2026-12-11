@@ -1,7 +1,7 @@
 /** 小组件轮询调度组合式函数：走全局调度器，页面隐藏时暂停。 */
 import { onActivated, onDeactivated, onMounted, onUnmounted, unref, isRef, watch, type Ref } from 'vue'
 import { schedulePoll } from '@/kernel/core/poll-scheduler'
-import { getWidgetPollInterval, configEpoch } from '@/kernel/config/frontend-config'
+import { getWidgetPollInterval, configEpoch } from '@/kernel/config/frontend-config.store'
 // 轮询实例自增序号，用于在没有显式 key 时生成唯一 key
 let pollInstanceSeq = 0
 

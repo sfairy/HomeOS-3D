@@ -6,7 +6,7 @@
  *   - position-fixed.composable.ts
  *   - position-percent.composable.ts
  */
-import { clampNum as clamp } from '@/kernel/core/values'
+import { clampNum as clamp } from '@/kernel/format/values'
 import { pickPopupPlacementDirection } from '@/kernel/ui/popup-placement'
 import {
   getPopupPlacementBounds,

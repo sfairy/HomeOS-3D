@@ -8,7 +8,7 @@
 import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { getConfigSection, configEpoch } from '@/kernel/config/frontend-config'
+import { getConfigSection, configEpoch } from '@/kernel/config/frontend-config.store'
 import { logger } from '@/kernel/core/logger'
 import {
   buildCanvasVars,

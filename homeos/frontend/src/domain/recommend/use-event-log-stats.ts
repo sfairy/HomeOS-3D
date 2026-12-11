@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { fetchEventStats } from '@/domain/api/entities'
 import { logger } from '@/kernel/core/logger'
-import { getEventLogConfig } from '@/kernel/config/frontend-config'
+import { getEventLogConfig } from '@/kernel/config/frontend-config.store'
 import type { EventLogStatsSnapshot } from '@/domain/recommend/types'
 
 /**

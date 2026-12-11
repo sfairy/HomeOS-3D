@@ -1,5 +1,5 @@
 import { inject, isRef, toRef, ref, computed, onMounted, onUnmounted, type Ref, watch, type ComputedRef } from 'vue'
-import { formatFullDateTime, formatAuditTimestamp } from '@/kernel/format'
+import { formatFullDateTime, formatAuditTimestamp } from '@/kernel/format/text'
 import {
   fetchConfigHealth,
   fetchSystemDiagnostics,
@@ -39,8 +39,8 @@ import { fps, memoryMb, startFrontendPerfMonitor, stopFrontendPerfMonitor } from
 import { adaptiveTier } from '@/kernel/perf/adaptive-perf'
 import { isFpsSchedulerRunning, isDiagnosticsFpsSamplingActive } from '@/kernel/perf/fps-scheduler'
 import { getActiveSubscribeDomains } from '@/domain/entity/ws-subscription'
-import { getMaxStateListeners } from '@/kernel/config/frontend-config'
-import { copyTextWithNotify } from '@/kernel/ui/notify'
+import { getMaxStateListeners } from '@/kernel/config/frontend-config.store'
+import { copyTextWithNotify } from '@/kernel/ui/toast'
 import {
   startPerfBaselineSampling,
   stopPerfBaselineSampling,

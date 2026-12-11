@@ -108,6 +108,30 @@ const GATE_GROUPS = {
     // runtime 文件名 = 公开 URL、shared 的 exports 指向单文件、biome 的分层守卫按路径键控 ——
     // 三者失效时 format:check / typecheck 都是全绿的，只能靠这几条兜住。
     { name: 'check:contract-guards', ...bun('run', 'check:contract-guards'), skipExitCodes: [3] },
+    // studio 子系统的依赖边界（根代码只能 import "@/studio"）与工程台账断言。
+    // 两者此前只写在注释/文档里，没有执行体 —— 声明与实现脱节时无人发现。
+    { name: 'check:studio-deps', ...bun('run', 'check:studio-deps') },
+    { name: 'check:ledgers', ...bun('run', 'check:ledgers') },
+    // 后端领域环检测：环会让导入顺序变敏感（启动期读到半初始化对象），类型检查看不见。
+    // 已知环登记在脚本里并写明理由；新增环直接失败（环只减不增）。
+    { name: 'check:import-cycles', ...bun('run', 'check:import-cycles') },
+    // 已迁到 EditorResources 的模块不得退回「直接对 document/window 注册」：
+    // 那类注册跨路由存活，泄漏在 typecheck 里看不见。
+    { name: 'check:lifecycle-listeners', ...bun('run', 'check:lifecycle-listeners') },
+    // 装饰素材库的绑定生命周期：模块级 `bound` 必须随卸载复位，否则二次进入路由后
+    // 新面板绑不上处理；两条 document 监听也必须在 dispose 时解除。
+    { name: 'check:decoration-library', ...bun('run', 'check:decoration-library') },
+    // 产物版本号的生成物必须与 ops/contracts/artifact-versions.json 一致：
+    // 这些数字会写进用户数据，四处手抄时改一处不会有人发现。
+    { name: 'check:artifact-versions', ...bun('run', 'check:artifact-versions') },
+    // EditorResources 的释放契约（监听 / 定时器 / 帧回调 / 观察器 / 挂载节点）：
+    // 它是 legacy-scope 的替代方向，契约必须在接线之前先钉住。
+    { name: 'check:editor-resources', ...bun('run', 'check:editor-resources') },
+    // legacy-scope 的泄漏基线：四类资源「登记 → dispose 归零」，以及刻意的窗口语义。
+    // 拆 bootEditor 闭包前必须有这条断言，否则「卸载是否干净」只能靠人工点。
+    { name: 'check:legacy-scope', ...bun('run', 'check:legacy-scope') },
+    // 显式回收的顺序与幂等（从 bootEditor 抽出的 boot/teardown.ts）。
+    { name: 'check:editor-teardown', ...bun('run', 'check:editor-teardown') },
     // 材质契约链：审计快照 / 槽位契约 / 模型规格三份生成物必须与磁盘 GLB 一致。
     // 三者都是「改了模型不回填」也不会编译报错的产物，只能靠这条兜住。
     { name: 'check:model-artifacts', ...bun('run', 'check:model-artifacts') },
@@ -372,6 +396,15 @@ const TAG_GROUPS = {
     'check:scene',
     'check:scene-depth-drift',
     'check:contract-guards',
+    'check:studio-deps',
+    'check:ledgers',
+    'check:import-cycles',
+    'check:lifecycle-listeners',
+    'check:decoration-library',
+    'check:artifact-versions',
+    'check:editor-resources',
+    'check:legacy-scope',
+    'check:editor-teardown',
     'check:model-artifacts',
     'check:material-coverage',
     'check:python-lock',

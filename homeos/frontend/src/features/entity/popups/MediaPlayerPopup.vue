@@ -219,7 +219,7 @@ import { defineEntityPopupProps, useEntityPopupBase } from '@/domain/entity/popu
 import { useTtsSpeak } from '@/domain/voice/use-tts-speak'
 import { useMediaPlayerControls } from '@/domain/entity/popup/use-media-player-controls'
 import VProgressBar from '@/kernel/ui/primitives/VProgressBar.vue'
-import { notifyError } from '@/kernel/ui/notify'
+import { notifyError } from '@/kernel/ui/toast'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 
 const props = defineProps(defineEntityPopupProps())

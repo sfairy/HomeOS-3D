@@ -1,8 +1,8 @@
 import { type Ref, reactive, ref, toRaw } from 'vue'
 import type { Socket } from 'socket.io-client'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { useAuthStore } from '../../auth-store'
-import { refreshPinnedEntitiesAfterStale } from './entity-store'
+import { useAuthStore } from '../../auth/store'
+import { refreshPinnedEntitiesAfterStale } from './entity-factories'
 import { type EntityStateUpdateDeps, applyEntityStatesBatch } from './ws'
 import { type WsDeltaChange, isStaleState, normalizeWsBatchChangesSync } from '@/domain/entity/state'
 import { normalizeWsBatchChanges } from '@/workers/entity-ws-ingest-bridge'
@@ -15,7 +15,7 @@ import {
   refreshNotificationsFromSocket,
   refreshSecurityPanelFromSocket,
 } from '@/kernel/bridge/store-bridge'
-import { getFrontendConfig, getWsPushPublicConfig } from '@/kernel/config/frontend-config'
+import { getFrontendConfig, getWsPushPublicConfig } from '@/kernel/config/frontend-config.store'
 import { onPageCacheResume, onPageCacheSuspend } from '@/kernel/page-cache-lifecycle'
 import { WS_PUSH_CRITICAL_DOMAINS, getEntityDomain } from '@homeos/shared'
 import {
@@ -24,7 +24,7 @@ import {
   createEntityRestFallbackHelpers,
   createEntitySubscriptionHelpers,
   createEntityTransport,
-} from '@/domain/entity/store/entity-store'
+} from '@/domain/entity/store/entity-factories'
 import type {
   DerivedSnapshotTargets,
   EntitiesMap,
@@ -40,7 +40,7 @@ import type {
   HaLinkStatus,
 } from '@/kernel/entity'
 import { fetchHaHealth } from '@/domain/api/entities'
-import type { NotifyType } from '@/kernel/notify'
+import type { NotifyType } from '@/kernel/notify-types'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { predictOptimistic } from '@/domain/entity/store/optimistic'

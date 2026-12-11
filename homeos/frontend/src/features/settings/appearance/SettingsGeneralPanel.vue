@@ -340,7 +340,7 @@ import SettingsLayoutDisplaySection from '@/features/settings/appearance/layout/
 import SettingsLayoutFooterSection from '@/features/settings/appearance/layout/SettingsLayoutFooterSection.vue'
 import { useDashboardFooterEditor } from '@/features/settings/appearance/use-layout'
 import { useScaling } from '@/kernel/ui/use-scaling'
-import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
+import { reloadFrontendConfig } from '@/kernel/config/frontend-config.store'
 import { handleSystemConfigPatchError, useSystemConfig } from '@/domain/layout/use-system-config'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'

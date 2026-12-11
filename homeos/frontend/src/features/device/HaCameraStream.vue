@@ -26,7 +26,7 @@ import { ref, watch, onUnmounted, computed, nextTick } from 'vue'
 import { getEntityDisplayName } from '@/domain/entity/derived'
 import { startCameraWebRtc } from '@/features/device/camera/use-ha-web-rtc-player'
 import { startCameraMediaTransport } from '@/features/device/camera/use-camera-media-transport'
-import { useGo2RtcMseTransport } from '@/domain/camera'
+import { useGo2RtcMseTransport } from '@/domain/camera/camera'
 import { logger } from '@/kernel/core/logger'
 
 const props = defineProps({

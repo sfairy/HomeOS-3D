@@ -49,11 +49,18 @@
 它对应公开 URL 段 `/api/v1/modules/interaction3d/`，目录名与 URL 段一致反而是线索。
 并入 `domains/` 会让「名字里的 modules 到底指 URL 还是分层」更难分辨。
 
-### 2.4 文件 `X.ts` 与目录 `X/` 并存的三处
+### 2.4 文件 `X.ts` 与目录 `X/` 并存的四处
 
 `studio/runtime/core/stage.ts ↔ stage/`、`studio/runtime/config-ui/config-editor.ts ↔ config-editor/`
 是 **URL 契约的双入口**（一个是公开模块，一个是内部子模块目录）；`ops/dev.mjs ↔ ops/dev/`
-是 CLI 入口 + 助手目录。其余 7 处同名冲突已在本轮消除。
+是 CLI 入口 + 助手目录。
+
+以下两处**不属于**刻意保留，是待清理项（2026-12 全仓扫描实测共 4 处并存，此前「三处 + 其余 7 处已消除」的结论已过期）：
+
+| 位置 | 现状 | 处理 |
+| --- | --- | --- |
+| `studio/dashboard-editor/editor-shell.ts ↔ home/` | 已不再是同名冲突：`home.ts` 于 2026-12-11 改名 `editor-shell.ts`，四个 `home-*.ts` 已归位到 `popups/` 与 `inspectors/widgets/` | `editor-shell.ts` 仍需按职责拆入子目录，见 `docs/engineering/bucket-filename-sweep.md` |
+| `platform/core/db/models.py ↔ models/` | `models/` 目录只剩 `__pycache__` | 已删除空目录（`models.py` 仍是唯一实现） |
 
 ### 2.5 包内同名模块
 

@@ -6,9 +6,9 @@
 
 from __future__ import annotations
 
+from .messages import MOCK_AGENT_CONFIG_GUIDE, ChannelMessage, markdown_to_wecom_text, split_wecom_text
+from .providers import ChannelConfigService, ChannelsService, EmailService, WebPushService, WecomService
 from .reply import format_channel_reply, strip_markdown_for_channel
-from .services import ChannelConfigService, ChannelsService, EmailService, WebPushService, WecomService
-from .support import MOCK_AGENT_CONFIG_GUIDE, ChannelMessage, markdown_to_wecom_text, split_wecom_text
 from .wecom_crypto import compute_msg_signature, decrypt_wecom
 
 __all__ = [

@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
-import { useAuthStore } from '../../domain/auth-store'
+import { useAuthStore } from '../../domain/auth/store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { logger } from '@/kernel/core/logger'
@@ -17,14 +17,14 @@ import {
   setLicenseFeatureAccess,
   shouldRefreshLicenseFeatures,
   shouldRefreshLicenseStatus,
-} from '../../domain/license'
+} from '../../domain/license/license'
 import { getLicenseAvailability, getLicenseStatus } from '@/domain/api/license'
 import { ensurePageAssets, PAGE_ASSETS as STUDIO_ASSETS, type PageAssets } from '@/studio/index'
 const loadAuthEntry = () => import('@/features/auth/views/index')
 import { prefetchStoreLinks } from '@/kernel/store-links'
 import { readSettingsLockStatus } from '@/kernel/settings-lock'
-import { rememberLicenseAvailability } from '@/domain/license'
-import { getSystemInitialized, setSystemInitialized } from '../../domain/system-init-state'
+import { rememberLicenseAvailability } from '@/domain/license/license'
+import { getSystemInitialized, setSystemInitialized } from '../../domain/system/init-state'
 
 /** 离线通知去重标记，避免每次导航都弹 toast */
 let offlineNotified = false
@@ -200,7 +200,7 @@ const routes: RouteRecordRaw[] = [
       {
         path: 'settings',
         name: 'settings',
-        component: lazyView(() => import('@/features/settings/SettingsPage.vue')),
+        component: lazyView(() => import('@/features/settings/shell/SettingsPage.vue')),
       },
       {
         // MoviePilot 影视库：需 module.media；须写在通用 embed/:id 之前以免被吞掉

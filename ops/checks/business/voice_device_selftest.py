@@ -160,7 +160,7 @@ def test_session_ttl_is_90s() -> None:
 def test_voice_end_actions() -> None:
     """语音收麦：显式口令直接结束；「晚安」先跑场景再结束。"""
     from homeos.backend.src.domains.agent.runtime.service import AgentService
-    from homeos.backend.src.domains.agent.runtime.service_support import (
+    from homeos.backend.src.domains.agent.runtime.turn_budget import (
         AgentChatOptions,
         AgentChatResponse,
     )

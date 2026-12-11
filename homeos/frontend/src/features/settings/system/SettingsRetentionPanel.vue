@@ -190,7 +190,7 @@ import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'
 import { fetchRetentionConfig, updateRetentionConfig } from '@/kernel/http/index'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { formatFullDateTime } from '@/kernel/format'
+import { formatFullDateTime } from '@/kernel/format/text'
 
 defineProps({ activeTab: { type: String, default: 'retention' } })
 

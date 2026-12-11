@@ -27,7 +27,7 @@ from ...security.passwords import hash_password
 logger = logging.getLogger("src.admin")
 
 
-from .shared import (
+from .admin_deps import (
     _account_payload,
     _admin_actor,
     _audit,

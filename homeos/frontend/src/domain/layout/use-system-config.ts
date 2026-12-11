@@ -1,12 +1,12 @@
 /** 系统配置核心组合式函数 */
 import { fetchSystemConfig, updateSystemConfig } from '@/kernel/http/index'
-import type { NotifyType } from '@/kernel/notify'
+import type { NotifyType } from '@/kernel/notify-types'
 import type {
   SystemConfig,
   SystemConfigLoadOptions,
   SystemConfigPatch,
   SystemConfigSaveOptions,
-} from '@/kernel/system-config'
+} from '@/kernel/config/system-config.types'
 import { invalidateSharedFetch, sharedFetch } from '@/kernel/core/poll-scheduler'
 import {
   Bell,

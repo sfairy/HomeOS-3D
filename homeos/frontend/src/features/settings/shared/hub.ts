@@ -1,11 +1,11 @@
 import { exportSystemConfig, importSystemConfig } from '@/kernel/http/index'
-import { useAuthStore } from '../../../domain/auth-store'
+import { useAuthStore } from '../../../domain/auth/store'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { reloadFrontendConfig } from '@/kernel/config/frontend-config'
+import { reloadFrontendConfig } from '@/kernel/config/frontend-config.store'
 import { downloadBlob } from '@/kernel/core/browser'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import type { NotifyType } from '@/kernel/notify'
+import type { NotifyType } from '@/kernel/notify-types'
 import {
   getIndependentPendingTabIds,
   globalLayoutPendingCount,
@@ -18,7 +18,7 @@ import { getEnvSensorFields, useEnvSensorMap } from '@/features/settings/shared/
 import { useSettingsSidebarReentryReset } from '@/kernel/ui/hub-viewport'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { envRoomTabEmoji } from '@/kernel/settings'
-import { clonePlain } from '@/kernel/core/values'
+import { clonePlain } from '@/kernel/format/values'
 import {
   countQuickActionBatteryLow,
   countQuickActionClimateActive,

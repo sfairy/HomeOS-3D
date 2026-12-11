@@ -1,4 +1,4 @@
-import type { PanelRenderer } from './panel-renderer'
+import type { PanelRenderer } from './renderer'
 
 export function componentParentTransform(this: PanelRenderer, transformChainComponentId: any) {
   let ancestorComponentId = this.componentParentIds?.get(transformChainComponentId) || null,

@@ -82,7 +82,7 @@ import { computed, ref } from 'vue'
 import { ChevronUp, ChevronDown } from '@lucide/vue'
 
 import { sliderTrackStyle } from '@/kernel/ui/progress-bar'
-import { parseOptionalNumber } from '@/kernel/core/values'
+import { parseOptionalNumber } from '@/kernel/format/values'
 
 import { formatRangeDisplayValue, snapToRangeStep } from '@/kernel/settings'
 

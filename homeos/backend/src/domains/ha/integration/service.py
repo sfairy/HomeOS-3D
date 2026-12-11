@@ -25,7 +25,7 @@ from .service_contract import HAConnectorHost
 from .service_endpoint import HAEndpointMixin
 from .service_live import HALiveMixin
 from .service_registry import HARegistryMixin
-from .service_support import (
+from .service_retry import (
     _HA_TUNING_TTL_SECONDS,
     HISTORY_FETCH_CONCURRENCY,
     LOGGER,

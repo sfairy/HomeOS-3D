@@ -184,7 +184,7 @@ import DeviceEntityReferencesPanel from './DeviceEntityReferencesPanel.vue'
 import DeviceOverviewPanel from './DeviceOverviewPanel.vue'
 import DeviceStateHistoryPanel from './DeviceStateHistoryPanel.vue'
 import DeviceUsageStats from './DeviceUsageStats.vue'
-import { useDeviceDetailView } from './device'
+import { useDeviceDetailView } from './model/device'
 
 /**
  * 页面主色注入（DeviceDetail 与 Devices 共用 sky 主题）

@@ -211,14 +211,14 @@ import {
   hoursForRange,
   type DeviceHistoryRange,
   type DeviceStateHistoryEvent,
-} from '@/features/device/device'
-import { displayEventState } from '../../domain/events-display'
+} from '@/features/device/model/device'
+import { displayEventState } from '../../domain/events/display'
 import { displayEntityStateLabel } from '@/kernel/index'
-import { formatDetailedDateTimeOrDash } from '@/kernel/format'
+import { formatDetailedDateTimeOrDash } from '@/kernel/format/text'
 import DeviceChartHeader from './DeviceChartHeader.vue'
 import { DEVICE_CHART_COPY, MERGE_CHART_OPTION } from '@/kernel/chart'
 import { deviceChartBase, deviceChartTooltip, DEVICE_CHART_COLORS, chartVerticalGradient } from '@/kernel/chart'
-import { configEpoch, getEventLogConfig } from '@/kernel/config/frontend-config'
+import { configEpoch, getEventLogConfig } from '@/kernel/config/frontend-config.store'
 
 /** 图表实例类型：来自按需加载 echarts 入口模块的 init 返回值 */
 type EchartsModule = typeof EchartsModuleNS

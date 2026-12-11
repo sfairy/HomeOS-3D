@@ -6,7 +6,7 @@
  *   - page-background.ts（类型契约）
  *   - page-background-impl.ts（预设表 / 归一化 / 取图地址）
  */
-import { clampNumberWithFallback } from './math'
+import { clampNumberWithFallback } from './format/numeric'
 
 /* ===== 以下来自 page-background.ts ===== */
 /**

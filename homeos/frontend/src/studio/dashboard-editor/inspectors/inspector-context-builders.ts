@@ -10,7 +10,7 @@ import {
   coverMotorButtonElement as coverMotorButtonElementSync,
   collectChangedCoverMotorStyleKeys as runExtraLocalCover,
 } from './home/cover-motor-inspector'
-import { setBuiltinAssetVersions as setBuiltinAssetVersions2 } from '../../panel-renderer/panel-renderer'
+import { setBuiltinAssetVersions as setBuiltinAssetVersions2 } from '../../panel-renderer/renderer'
 import { entityDisplayName } from '@/studio/platform/entity-display'
 import {
   nasProfiles as nasProfiles2,

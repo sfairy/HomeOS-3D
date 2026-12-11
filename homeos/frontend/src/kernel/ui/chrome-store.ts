@@ -6,7 +6,7 @@
  */
 
 import { ref } from 'vue'
-import type { NotifyType } from '@/kernel/notify'
+import type { NotifyType } from '@/kernel/notify-types'
 import { createNotifyCoalescer } from '@/kernel/ui/notify-coalesce'
 import { defineStore } from 'pinia'
 

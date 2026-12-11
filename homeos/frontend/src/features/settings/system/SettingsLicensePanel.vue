@@ -268,7 +268,7 @@ import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import SettingsHubSubnav from '@/features/settings/shared/layout/SettingsHubSubnav.vue'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
-import { useAuthStore } from '../../../domain/auth-store'
+import { useAuthStore } from '../../../domain/auth/store'
 import {
   getLicenseStatus,
   licenseErrorMessage,
@@ -278,7 +278,7 @@ import {
   reactivateLicense,
   retryLicense,
 } from '@/domain/api/license'
-import { setLicenseFeatureAccess } from '@/domain/license'
+import { setLicenseFeatureAccess } from '@/domain/license/license'
 import { featureLabel } from '@/kernel/registry/feature-labels'
 import { isUnauthorizedError } from '@/kernel/core/error-message'
 

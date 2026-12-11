@@ -13,7 +13,7 @@
  */
 import { ref, computed } from 'vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import { speakVoice, speakVoiceMultiple } from '@/kernel/http/index'
 import { logger } from '@/kernel/core/logger'
 import { getApiErrorMessage } from '@/kernel/core/error-message'

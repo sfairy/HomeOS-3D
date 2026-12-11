@@ -12,7 +12,7 @@ import {
   optimisticExpectationSatisfied,
   OPTIMISTIC_TIMEOUT_MESSAGE,
 } from '@/domain/entity/store/optimistic-expectation'
-import { clonePlain } from '@/kernel/core/values'
+import { clonePlain } from '@/kernel/format/values'
 import { lightBrightnessFromPct } from '@/domain/entity/control/light'
 import type { EntityOptimisticDeps, HaEntityState, OptimisticPrediction } from '@/kernel/entity'
 

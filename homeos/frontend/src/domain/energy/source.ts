@@ -17,10 +17,10 @@ import {
   resolveConventionAccountAtIndex,
   resolvePrimaryAccountRowIndex,
   resolveRawAccountRowCount,
-} from '@/domain/energy/account'
+} from '@/domain/energy/account/index'
 import type { HaEntityState } from '@/kernel/entity'
-import type { EnergyAccountSourceLike } from '@/domain/energy/account-types'
-import { parseJsonLoose } from '@/kernel/core/values'
+import type { EnergyAccountSourceLike } from '@/domain/energy/account/types'
+import { parseJsonLoose } from '@/kernel/format/values'
 
 type StatsSensors = {
   energySources?: Partial<Record<EnergyCategory, Record<string, unknown>>>

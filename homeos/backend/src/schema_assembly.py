@@ -9,6 +9,7 @@ from .domains.automation import schema as _automation_schema
 from .domains.device_profile import schema as _device_profile_schema
 from .domains.media import schema as _media_schema
 from .domains.studio3d.projects import schema as _projects_schema
+from .domains.ui_config import models as _ui_config_models
 
 # 平台层的通用表（用户 / 会话 / 通知 / 系统配置 / 安全事件 / 能耗 / 项目 / HA 目录 / Agent）。
 from .platform.core.db import models as _platform_models  # 注册到 Base.metadata
@@ -17,7 +18,7 @@ from .platform.core.db.log_base import LogBase
 
 
 def main_metadata() -> MetaData:
-    """业务库的 metadata（48 张表）。"""
+    """业务库的 metadata。表数由装配结果决定，不在文档里写死（写死的数字必然漂移）。"""
     # 引用一次，明确「本函数依赖上面的 import 副作用」，避免被判定为无用导入而删除。
     assert _platform_models is not None
     assert _media_schema is not None
@@ -29,6 +30,7 @@ def main_metadata() -> MetaData:
     assert _device_profile_schema is not None
     assert _agent_learning_schema is not None
     assert _projects_schema is not None
+    assert _ui_config_models is not None
     return Base.metadata
 
 

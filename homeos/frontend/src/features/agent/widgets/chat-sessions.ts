@@ -8,7 +8,7 @@ import {
   writeAgentChatCurrentId,
   writeAgentChatSessions,
   type AgentChatSession,
-} from '../../../domain/agent-chat'
+} from '../../../domain/agent/chat'
 import type { ChatMessage } from './chat-model'
 
 /** 会话管理依赖：都是面板自己的 ref 与副作用，集中注入便于测试与复用 */

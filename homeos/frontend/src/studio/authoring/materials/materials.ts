@@ -19,8 +19,8 @@ import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene
 import { doorMaterialPartRolesForType, materialRoleLabel } from './model-material-roles'
 import { materialThemeController } from './material-theme'
 import { materialSlotGroupOf } from './material'
-import { materialSlabLabel } from '../ui/naming'
-import { materialSlotGroupView } from '../ui/asset-library'
+import { materialSlabLabel } from '../editor-ui/naming'
+import { materialSlotGroupView } from '../editor-ui/asset-library'
 import { domElement } from '@/studio/shared/util/dom'
 import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
 

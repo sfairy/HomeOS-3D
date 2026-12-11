@@ -84,19 +84,3 @@ class StudioDraft(Base):
     updated_by: Mapped[str | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
     )
-
-
-class GlobalCustomPopupState(Base):
-    """全局自定义弹窗（单例行，``id`` 恒为 1）。"""
-
-    __tablename__ = "global_custom_popup_state"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, default=1)
-    revision: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
-    popups_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
-    updated_by: Mapped[str | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
-    )

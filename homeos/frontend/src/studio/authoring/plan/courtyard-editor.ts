@@ -1,5 +1,5 @@
 import { validatePlacementChange } from '../items/placement/placement'
-import { enhanceStudioSelect, initializeNumberInputs, disposeStudioSelects } from '../ui/widgets'
+import { enhanceStudioSelect, initializeNumberInputs, disposeStudioSelects } from '../editor-ui/widgets'
 import {
   snapCourtyardPoint,
   trimCourtyardArea,

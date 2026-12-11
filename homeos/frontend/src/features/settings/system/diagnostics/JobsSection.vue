@@ -112,7 +112,7 @@ import { computed, onUnmounted, ref, watch } from 'vue'
 import { RefreshCw, AlertCircle, Clock3 } from '@lucide/vue'
 import { fetchSystemJobs } from '@/kernel/http/index'
 import { extractErrorMessage } from '@/kernel/core/error-message'
-import { formatDetailedDateTimeOrDash } from '@/kernel/format'
+import { formatDetailedDateTimeOrDash } from '@/kernel/format/text'
 import { useDiagnosticsSection } from './index'
 
 const props = defineProps({

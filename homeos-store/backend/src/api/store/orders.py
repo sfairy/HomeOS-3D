@@ -24,7 +24,7 @@ from .catalog import (
     _resolve_upgrade_target,
 )
 from .products_cache import mark_products_changed
-from .shared import (
+from .session_auth import (
     _base_url,
     _customer_for,
     _require_verified,

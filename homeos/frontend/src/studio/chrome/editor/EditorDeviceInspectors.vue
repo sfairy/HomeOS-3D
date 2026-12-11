@@ -14,7 +14,7 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
  * `<select data-action-target>` 子节点与 `.component-action-target` 的 hidden，
  * Vue 一旦重渲染就会把这些改动清掉。
  *
- * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `app/editor/**` 里的取值方。
+ * 改动约束：元素 id 属于对外契约，重命名/删除必须同步 `@/studio/dashboard-editor/**` 里的取值方。
  */
 </script>
 

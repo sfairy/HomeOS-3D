@@ -48,7 +48,7 @@ from .scheduler_time import (
     parse_iso,
     validate_recurring_interval,
 )
-from ..runtime.service_support import apply_device_allowlist
+from ..runtime.turn_budget import apply_device_allowlist
 from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import read_json_object
 from ....platform.core.db.models import AgentScheduledTask, AgentTaskExecutionLog

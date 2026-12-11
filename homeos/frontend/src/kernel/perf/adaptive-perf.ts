@@ -2,13 +2,13 @@
  * 按实体规模与设备能力自动调节前端性能参数
  */
 import { ref } from 'vue'
-import type { FrontendSection } from '@/kernel/frontend-config'
+import type { FrontendSection } from '@/kernel/config/frontend-config.types'
 import {
   getFrontendConfig,
   getLargeEntityThreshold,
   getWorkerDerivedThreshold,
   onConfigChange,
-} from '@/kernel/config/frontend-config'
+} from '@/kernel/config/frontend-config.store'
 import {
   registerAdaptiveFpsTick,
   startFpsScheduler,

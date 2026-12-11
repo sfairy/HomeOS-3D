@@ -19,7 +19,7 @@ ensure_repo_on_path()
 
 from homeos.backend.src.domains.backup.scope import EXCLUDED_DB_TABLES
 from homeos.backend.src.domains.media.service import _parse_time
-from homeos.backend.src.domains.notification import push_time
+from homeos.backend.src.platform.core.runtime import home_time as push_time
 
 
 def test_push_timezone_provider() -> None:

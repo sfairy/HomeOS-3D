@@ -13,7 +13,7 @@ from sqlalchemy import Boolean, DateTime, String, exists, func, insert, literal,
 
 from homeos_shared.password_policy import PASSWORD_POLICY_MESSAGE, is_password_policy_compliant
 
-from .store.shared import _customer_for, _set_session_cookies
+from .store.session_auth import _customer_for, _set_session_cookies
 from ..core.clock import utcnow
 from ..core.deps import DbSession
 from ..core.ids import new_token, new_uuid, token_hash

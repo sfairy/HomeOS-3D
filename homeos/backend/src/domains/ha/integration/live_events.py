@@ -23,7 +23,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from .live_entities import _timestamp_from_iso
-from .service_support import LOGGER
+from .service_retry import LOGGER
 from ..config.perf_windows import live_event_batch_window_ms, live_event_critical_window_ms
 
 #: 合并窗口（毫秒）：一个墙屏帧（16ms），合批最多多等一帧。

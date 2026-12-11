@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 
 from .eew_diagnostics import EewDiagnosticsBuffer
-from .eval_parts import (
+from .eew_eval import (
     EarthquakeStatusMixin,
     PlaceLocalizeDeps,
     enrich_usgs_places_with_chinese,

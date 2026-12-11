@@ -2,7 +2,7 @@
 
 import { isRef, type Ref } from 'vue'
 
-import { stepDecimals } from '@/kernel/math'
+import { stepDecimals } from '@/kernel/format/numeric'
 type ProgressGradient = { from: string; to: string; glow?: string }
 
 /** @type {Record<string, ProgressGradient>} */
@@ -71,7 +71,7 @@ export function snapToSliderStep(value: number, min: number, max: number, step: 
   return Math.min(max, Math.max(min, n))
 }
 
-import { clampNum } from '@/kernel/core/values'
+import { clampNum } from '@/kernel/format/values'
 
 /** 将数值钳制在 [min, max]；无效时返回 fallback */
 export function clampInRange(value: number | null | undefined, min: number, max: number, fallback: number = min) {

@@ -4,7 +4,7 @@ import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp as clamp2 } from '../plan/geometry'
 import { finite as finite2 } from '../loaders/normalization'
-import { composeItemKey } from '../ui/naming'
+import { composeItemKey } from '../editor-ui/naming'
 import { applyItemOrientation } from '../scene-geometry'
 import { applyLightOnState } from './strip-light'
 

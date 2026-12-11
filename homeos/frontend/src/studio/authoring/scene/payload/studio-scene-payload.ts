@@ -7,6 +7,7 @@
  * `externalModelRegistry`（外部模型注册表），按参数显式传入 —— 其余依赖都是 import。
  */
 
+import { SCENE_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { isVehicleModelType } from '../../items/models'
 import { MATERIAL_STYLE_AUTO, normalizeMaterialStyle } from '../../materials/material'
 import { airerDimensions as airerDimensions2 } from '../../items/models'
@@ -29,7 +30,7 @@ import {
   normalizeLabelText as normalizeLabelText2,
   normalizePoint as normalizePoint2,
 } from '../../loaders/normalization'
-import { generateId } from '../../ui/naming'
+import { generateId } from '../../editor-ui/naming'
 import { supportsItemThreeRotation } from '../../items/item-pose'
 import {
   itemTypeCatalog,
@@ -106,7 +107,7 @@ export const maxTextureUnitLimit = 8,
 
 export function createStudioDocument() {
   return {
-    schemaVersion: 2,
+    schemaVersion: SCENE_SCHEMA_VERSION,
     background: null as any,
     calibration: null as any,
     settings: {
@@ -701,7 +702,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
         : null,
     tf2 = remapOpeningsToWalls(wallRecords, windowRecords, doorRecords, pixelsPerMeterValue, railingRecords)
   return {
-    schemaVersion: 2,
+    schemaVersion: SCENE_SCHEMA_VERSION,
     background: backgroundAsset,
     calibration: calibrationSettings,
     settings: {

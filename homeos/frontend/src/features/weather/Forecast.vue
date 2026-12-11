@@ -68,7 +68,7 @@
  *  - @/shared/utils/format/locale-format.util: 本地日期格式化
  */
 import { weatherStateLabel, weatherVisualKey } from '@/domain/weather/labels'
-import { formatLocaleDate } from '@/kernel/format'
+import { formatLocaleDate } from '@/kernel/format/text'
 import { computed, onMounted, watch } from 'vue'
 import { useScheduledPoll } from '@/domain/widget/use-scheduled-poll'
 import { RouterLink } from 'vue-router'

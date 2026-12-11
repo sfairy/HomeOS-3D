@@ -1,6 +1,6 @@
 /** - 使用浏览器 SpeechRecognition 持续监听语音； */
 import { ref, onUnmounted } from 'vue'
-import { getConfigSection } from '@/kernel/config/frontend-config'
+import { getConfigSection } from '@/kernel/config/frontend-config.store'
 import { normalizeWakeWords } from '@/kernel/index'
 
 /**

@@ -58,7 +58,7 @@ from . import orders as admin_orders
 from . import products as admin_products
 from . import settings as admin_settings
 from . import withdrawals as admin_withdrawals
-from .shared import (
+from .admin_deps import (
     _OVERVIEW_WINDOWS,
     OVERVIEW_EXPIRING_DAYS,
     PAID_MONEY_STATUSES,

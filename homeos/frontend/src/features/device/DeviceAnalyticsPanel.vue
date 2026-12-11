@@ -143,8 +143,8 @@ import type { EChartsCoreOption } from 'echarts/core'
 import type * as EchartsModuleNS from '@/kernel/chart'
 import { fetchAdvisorUsageSummary } from '@/kernel/http/index'
 import { fetchEventStats } from '@/domain/api/entities'
-import { useDeviceUsageStats } from '@/features/device/device'
-import { useDeviceEventStats } from '@/features/device/device'
+import { useDeviceUsageStats } from '@/features/device/model/device'
+import { useDeviceEventStats } from '@/features/device/model/device'
 import DeviceChartHeader from './DeviceChartHeader.vue'
 import {
   DEVICE_CHART_COPY,

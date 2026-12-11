@@ -2,7 +2,7 @@
 import type { EventLogStatsSnapshot, RecommendInsightResult } from '@/domain/recommend/types'
 import { buildRecommendInsight } from '@/domain/recommend/insight'
 import { formatRecommendShare } from '@/domain/recommend/event-log-record-recommend'
-import { formatLocaleNumber } from '@/kernel/format'
+import { formatLocaleNumber } from '@/kernel/format/text'
 
 /** EventLog 性能调优相关配置项 */
 interface EventLogPerfConfig {

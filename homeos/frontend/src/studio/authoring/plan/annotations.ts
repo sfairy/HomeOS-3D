@@ -7,7 +7,7 @@ import {
   type PlanRectLike,
   type Point,
 } from './placement-math'
-import { overlapArea } from '@/kernel/math'
+import { overlapArea } from '@/kernel/format/numeric'
 import type {
   LightRangeArchiveEntry,
   LightRangeArchiveStore,

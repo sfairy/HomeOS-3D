@@ -22,13 +22,15 @@ from fastapi import HTTPException
 from sqlalchemy import CursorResult, text
 from sqlalchemy.orm import Session
 
+from homeos_shared.artifact_versions import DASHBOARD_SCHEMA_VERSION
+
 from .projects.schema import StudioInteractionSync
 from ...platform.core.http.upload_limits import MAX_STUDIO3D_DRAFT_BYTES
 
 logger = logging.getLogger(__name__)
 
 STUDIO_DRAFT_ROW_ID = 1
-DEFAULT_SCHEMA_VERSION = 8
+DEFAULT_SCHEMA_VERSION = DASHBOARD_SCHEMA_VERSION
 
 
 @dataclass(frozen=True)

@@ -143,7 +143,7 @@
 import { ref, computed, watch, defineAsyncComponent } from 'vue'
 import { Music, Pause, Play, SkipBack, SkipForward } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
-import { useHaConnectionStore } from '../../domain/ha-connection-store'
+import { useHaConnectionStore } from '../../domain/ha/connection.store'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { useEntityDisplayEpoch } from '@/domain/entity/entity'
 import { resolveHaEntityPicture } from '@/kernel/ha'

@@ -28,7 +28,7 @@ from .policy import AUTO_CLOSE_DOMAINS
 from .proactive import home_now, in_quiet_hours
 from ..runtime.agent_actor import AgentActor
 from ..runtime.config_service import AgentConfigService, AgentProactiveConfig
-from ..runtime.service_support import apply_device_allowlist
+from ..runtime.turn_budget import apply_device_allowlist
 from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import object_field
 from ....platform.core.db.models import DeviceUsageStat

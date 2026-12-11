@@ -218,7 +218,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import SettingsPageShell from '@/features/settings/shell/SettingsPageShell.vue'
-import SettingsOrchTabs from '@/features/settings/SettingsOrchTabs.vue'
+import SettingsOrchTabs from '@/features/settings/shell/SettingsOrchTabs.vue'
 import SettingsFlowBand from '@/features/settings/shared/layout/SettingsFlowBand.vue'
 import SettingsFlowStat from '@/features/settings/shared/layout/SettingsFlowStat.vue'
 import { Globe, Layout, MonitorPlay, Plus, ChevronDown, Copy } from '@lucide/vue'

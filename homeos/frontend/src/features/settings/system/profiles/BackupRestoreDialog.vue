@@ -189,7 +189,7 @@ import {
 } from '@/domain/api/backups'
 import { downloadBlob } from '@/kernel/core/browser'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
-import { navigateAfterRestore, resolvePostRestoreDestination } from '@/domain/license'
+import { navigateAfterRestore, resolvePostRestoreDestination } from '@/domain/license/license'
 import { useShellTeleportTarget } from '@/kernel/ui/shell/use-shell-teleport-target'
 
 const props = defineProps({

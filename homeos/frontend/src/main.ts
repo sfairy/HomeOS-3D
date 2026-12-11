@@ -50,7 +50,7 @@ import {
   loadFrontendConfig,
   primeFrontendConfigFromCache,
   setupFrontendConfigVisibilitySync,
-} from '@/kernel/config/frontend-config'
+} from '@/kernel/config/frontend-config.store'
 import { primeGlassEffectDocument, setupGlassEffectSync } from '@/kernel/ui/glass-effect'
 import { applyHomeOsTheme } from '@/kernel/ui/theme'
 import { setupSmartPerformanceMode } from '@/kernel/perf/smart-performance'
@@ -61,17 +61,17 @@ import {
   registerSessionRefreshHandler,
   registerUiNotifyHandler,
 } from '@/kernel/bridge/store-bridge'
-import { useAuthStore } from './domain/auth-store'
+import { useAuthStore } from './domain/auth/store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useChromeStore } from './kernel/ui/chrome-store'
 import VSkeleton from './kernel/ui/primitives/VSkeleton.vue'
 import VEmptyState from './kernel/ui/primitives/VEmptyState.vue'
 import VPanelSkeleton from './kernel/ui/primitives/VPanelSkeleton.vue'
-import { swipeClose } from './app/directives/swipe-close'
-import { scrollRegion } from './app/directives/scroll-region'
+import { swipeClose } from './app/directive/swipe-close'
+import { scrollRegion } from './app/directive/scroll-region'
 import { studioStartupReady } from '@/kernel/ui/studio-startup'
 import { ensureStudioLoadingStyle } from '@/kernel/ui/studio-loading-style'
-import { forgetLicenseAvailability } from '@/domain/license'
+import { forgetLicenseAvailability } from '@/domain/license/license'
 import { adoptPreloadedStylesheets } from '@/studio/index'
 import { defineChoiceControl } from '@/studio/shared/picker/choice-control'
 
@@ -202,7 +202,7 @@ registerAuthChangeHandler(() => {
     else forgetDeviceProfileKinds()
   })
   // 登出 / 401 时（isAuthenticated=false）额外清理用户态 store，避免下一个会话残留上一个用户的数据
-  void import('./domain/auth-store').then(({ useAuthStore }) => {
+  void import('./domain/auth/store').then(({ useAuthStore }) => {
     if (useAuthStore().isAuthenticated) return
     void import('./domain/layout/store/layout.store').then(({ useLayoutStore }) => {
       useLayoutStore().resetForAuthChange()
@@ -212,7 +212,7 @@ registerAuthChangeHandler(() => {
     })
     // HA 连接快照里带着 ``baseUrl``：摄像头快照 / HLS 用它拼绝对 URL。不清的话，
     // 下一个登录者首帧会请求到上一个账号的 HA 主机（可能是内网另一台设备）。
-    void import('./domain/ha-connection-store').then(({ useHaConnectionStore }) => {
+    void import('./domain/ha/connection.store').then(({ useHaConnectionStore }) => {
       useHaConnectionStore().reset()
     })
     // 授权可用性快照同样按会话失效：它是路由守卫写进模块级单例的，激活页在 setup 顶层

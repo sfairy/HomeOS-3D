@@ -18,7 +18,7 @@ from _selftest_support import check, ensure_repo_on_path, report
 
 ensure_repo_on_path()
 
-from homeos.backend.src.domains.studio3d.geometry_parts import (
+from homeos.backend.src.domains.studio3d.geometry_rules import (
     FLOOR_TONE_LIMIT,
     FLOOR_TONE_STYLES,
     retain_omitted_floor_finishes,

@@ -6,7 +6,7 @@
  *   - use-earthquake-bootstrap.ts
  *   - use-earthquake-status-query.ts
  */
-import { useHaConnectionStore } from '../../domain/ha-connection-store'
+import { useHaConnectionStore } from '../../domain/ha/connection.store'
 import { fetchEarthquakeLatest, fetchEarthquakeStatus, type EarthquakeStatusPayload } from '@/domain/api/earthquake'
 import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
 import { isEarthquakeAlertEnabled } from '@/domain/earthquake/layout'

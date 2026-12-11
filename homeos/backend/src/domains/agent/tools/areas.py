@@ -8,7 +8,7 @@ from .high_risk_denylist import (
     SAFE_BULK_CONTROL_DOMAINS,
     is_high_risk,
 )
-from .support import (
+from .host import (
     WHOLE_HOME_QUERY,
     HomeToolsHost,
     _error_message,

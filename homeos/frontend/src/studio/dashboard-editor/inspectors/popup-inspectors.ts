@@ -8,7 +8,7 @@ import {
 import {
   fitInspectorComponentToDimensions as fitInspectorComponentToDimensions2,
   inspectorComponentMetrics as inspectorComponentMetrics2,
-} from '../inspectors/basic'
+} from './basic'
 import {
   timeComponentDimensions as timeComponentDimensions2,
   dateComponentDimensions as dateComponentDimensions2,
@@ -18,7 +18,7 @@ import {
   type CustomPopupEditorContext,
   renderCustomPopupEditor as renderCustomPopupEditorExternal,
   syncCustomPopupStage as syncCustomPopupStageExternal,
-} from '../home-custom-popup-editor'
+} from '../popups/custom-popup-editor'
 import { syncTimeInspector as syncTimeInspectorExternal } from './home/time-inspector'
 import { syncWeatherInspector as syncWeatherInspectorExternal } from './home/weather-inspector'
 import { renderEntityOptionButtons } from '../home/entity'

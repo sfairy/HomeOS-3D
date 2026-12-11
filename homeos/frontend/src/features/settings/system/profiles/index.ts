@@ -1,11 +1,11 @@
 import { ref, computed, watch, onMounted, type Ref, inject, isRef, toRef } from 'vue'
-import { useAuthStore } from '../../../../domain/auth-store'
+import { useAuthStore } from '../../../../domain/auth/store'
 import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useProfileManagement, useSettingsHubRouteSection } from '@/features/settings/shared/hub'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { downloadBlob } from '@/kernel/core/browser'
-import { navigateAfterRestore, resolvePostRestoreDestination } from '@/domain/license'
+import { navigateAfterRestore, resolvePostRestoreDestination } from '@/domain/license/license'
 import {
   fetchServerBackupFiles,
   downloadServerBackupFile,
@@ -15,7 +15,7 @@ import {
   fetchAutoBackupStatus,
 } from '@/kernel/http/index'
 import { handleSystemConfigPatchError, patchSystemConfig } from '@/domain/layout/use-system-config'
-import { formatAuditTime, formatFullDateTime } from '@/kernel/format'
+import { formatAuditTime, formatFullDateTime } from '@/kernel/format/text'
 import {
   deleteTerminalBinding,
   fetchActiveProject,

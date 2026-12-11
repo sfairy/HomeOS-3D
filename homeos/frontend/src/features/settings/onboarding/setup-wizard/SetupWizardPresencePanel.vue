@@ -11,7 +11,7 @@ import { computed } from 'vue'
 import { Users, RefreshCw, Loader2, ExternalLink, ChevronRight } from '@lucide/vue'
 import { RouterLink } from 'vue-router'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
-import { formatRelativeFromNow } from '@/kernel/format'
+import { formatRelativeFromNow } from '@/kernel/format/text'
 
 const props = defineProps({
   presenceMembers: { type: Array, default: () => [] },
