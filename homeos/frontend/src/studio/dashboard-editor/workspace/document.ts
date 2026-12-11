@@ -1,7 +1,7 @@
 /**
  * 工作区文档：页面与组件增删改、分组、共享引用、坐标与尺寸、编辑模式与预览重绘。
  */
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { PanelRenderer as PanelRenderer2 } from '../../panel-renderer/renderer'
 import { applyCollectionLayerOrder as applyCollectionLayerOrder2 } from '../editor'
 import { canGroupComponents as canGroupComponents2 } from '../editor'

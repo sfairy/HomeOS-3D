@@ -117,7 +117,7 @@
     {
       "includes": [
         "homeos/frontend/src/studio/authoring/app-boot.ts",
-        "homeos/frontend/src/studio/dashboard-editor/home/lifecycle-boot.ts",
+        "homeos/frontend/src/studio/dashboard-editor/boot/lifecycle.ts",
         "homeos/frontend/src/studio/authoring/items/item-model.ts"
       ],
       "formatter": {

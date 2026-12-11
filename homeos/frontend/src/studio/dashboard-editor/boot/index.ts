@@ -5,4 +5,4 @@
  * 历史上它是与目录同名的 `boot.ts`，那构成了 `X.ts` + `X/` 并存；并入目录入口后
  * 调用方写法不变（`@/studio/dashboard-editor/boot` 自动解析到本文件）。
  */
-export { bootEditor, teardownEditor } from '../home/lifecycle-boot'
+export { bootEditor, teardownEditor } from './lifecycle'

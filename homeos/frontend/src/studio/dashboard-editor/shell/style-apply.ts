@@ -2,7 +2,7 @@
  * 样式套用：样式键收集与比较、字段格式化、一键应用到同类型控件、传感器种类归一。
  */
 import { DEFAULT_PERSPECTIVE_CORNERS } from '../metadata/editor-perspective-constants'
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { clone as clone2 } from '../editor'
 import { entryStateEntry } from '../metadata/editor-navigation-style-metadata'
 import { entryStateRef } from '../metadata/editor-navigation-style-metadata'

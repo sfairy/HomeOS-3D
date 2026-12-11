@@ -1,9 +1,9 @@
 /**
  * 编辑器壳层控制：视口适配、组件对话框缩放、检查器同步入口、请求封装、错误对话框与菜单收起。
  */
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { clampNumber as clampNumber2 } from '../editor'
-import { clearEditorCanvasWelcome as clearEditorCanvasWelcome2 } from '../home/editor-canvas-welcome'
+import { clearEditorCanvasWelcome as clearEditorCanvasWelcome2 } from '../canvas/welcome'
 import { formatLastSeen as formatLastSeenCore } from '../editor-tools'
 import { hexToRgbOrBlack as hexToRgb2 } from '@/kernel/ui/color'
 import { hsvToRgb255 as hsvToRgb2 } from '../editor'

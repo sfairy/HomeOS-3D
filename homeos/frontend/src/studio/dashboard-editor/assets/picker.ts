@@ -1,7 +1,7 @@
 /**
  * 素材选择器：实体候选、图标/图片菜单定位、大图预览、自然尺寸测量与文件夹选项。
  */
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { TOGGLE_ENTITY_DOMAINS as TOGGLE_ENTITY_DOMAINS2 } from '../../shared/action-rules'
 import { clampNumber as clampNumber2 } from '../editor'
 import { findComponent as findComponent2 } from '../component-tree'

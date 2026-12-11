@@ -2,10 +2,10 @@
  * 工作区历史与恢复：撤销栈、脏标记、恢复快照、草稿冲突与保存、HA 连接与实体加载状态。
  */
 import { AlignMode } from '../editor'
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { PanelRenderer as PanelRenderer2 } from '../../panel-renderer/renderer'
 import { applyEditorZoomCss } from '../editor'
-import { beginEditorCanvasWelcome } from '../home/editor-canvas-welcome'
+import { beginEditorCanvasWelcome } from '../canvas/welcome'
 import { clearCoverMotorDirectionValueById } from '../inspectors/home/cover-motor-inspector'
 import { clone as clone2 } from '../editor'
 import { computeAlignedPositions } from '../editor'

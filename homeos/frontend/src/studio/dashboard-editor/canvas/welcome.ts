@@ -1,4 +1,4 @@
-import { createPenWriter, type PenWriter } from './welcome-ink-pen'
+import { createPenWriter, type PenWriter } from './ink-pen'
 
 /** 书写时长（`E` = 2380）。上游就是这么长，慢到能看清每一笔走过去。 */
 const REVEAL_DURATION_MS = 2380

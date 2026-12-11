@@ -1,5 +1,5 @@
 /* 弹窗检查器（资源选项、弹窗/时间/天气检查器） */
-import type { EditorContext } from '../home/editor-context'
+import type { EditorContext } from '../canvas/editor-context'
 import {
   clampNumber as clampNumber2,
   roundField as roundField2,
@@ -21,7 +21,7 @@ import {
 } from '../popups/custom-popup-editor'
 import { syncTimeInspector as syncTimeInspectorExternal } from './home/time-inspector'
 import { syncWeatherInspector as syncWeatherInspectorExternal } from './home/weather-inspector'
-import { renderEntityOptionButtons } from '../home/entity'
+import { renderEntityOptionButtons } from '../canvas/entity'
 import { positionFloatingMenu } from '../../shared/util/editor-floating-layout'
 
 import { domElement } from '@/studio/shared/util/dom'

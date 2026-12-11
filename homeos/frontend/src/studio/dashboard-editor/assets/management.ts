@@ -2,7 +2,7 @@
  * 素材库与文件夹的管理动作：新建/删除/复制、弹窗模块、会话注销、全局取色器。
  */
 import { EDITOR_PICKER_PAGE_SIZES as EDITOR_PICKER_PAGE_SIZES2 } from '@/studio/shared/picker/editor-picker-pagination'
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { UserImageUploader } from '../../shared/user-image-upload'
 import { applyPercentageBarChange as applyPercentageBarChange2 } from '../../shared/percentage-bar-model'
 import { clone as clone2 } from '../editor'

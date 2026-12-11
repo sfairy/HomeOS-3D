@@ -22,4 +22,4 @@ export {
   normalizeAutoDiagramCamera,
   type AutoDiagramCameraSnapshot,
   type AutoDiagramCameraStateContext,
-} from '../../dashboard-editor/home/lifecycle-auto-diagram-camera'
+} from '../../dashboard-editor/lifecycle/auto-diagram-camera'

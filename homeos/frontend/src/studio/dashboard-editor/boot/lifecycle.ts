@@ -154,7 +154,7 @@ import {
   bindScenePopupEditorBoot,
   bindWeatherInspectorToggles,
   createInspectorContexts,
-} from '../lifecycle/editor-bindings'
+} from './bindings'
 import {
   applyTransformToInspector as applyTransformToInspectorImpl,
   clickPopupListOption as clickPopupListOptionImpl,
@@ -367,9 +367,9 @@ import { attachLineChartInspectorInput } from '../bindings'
 import { attachNavigationInspectorInput } from '../bindings'
 import { attachFloorplanDiagramInspectorInput } from '../bindings'
 import { attachPageshowDiagramPreviewRestore } from '../bindings'
-import { createEditorContext } from './editor-context'
+import { createEditorContext } from '../canvas/editor-context'
 
-import { queryEditorElements } from './elements'
+import { queryEditorElements } from '../canvas/elements'
 import {
   scaledSelectionPlacements as scaledSelectionPlacementsImpl,
   selectedComponentIdsFromDom as selectedComponentIdsFromDomImpl,
@@ -396,8 +396,8 @@ import {
   renderComponentTemplates as renderComponentTemplatesImpl,
   renderNavigationIconPreview as renderNavigationIconPreviewImpl,
   type ComponentEditingDeps,
-} from '@/studio/dashboard-editor/home/component-editing'
-import { deleteComponentIds as deleteComponentIdsImpl } from '@/studio/dashboard-editor/home/component-deletion'
+} from '@/studio/dashboard-editor/canvas/component-editing'
+import { deleteComponentIds as deleteComponentIdsImpl } from '@/studio/dashboard-editor/canvas/component-deletion'
 import {
   describeEntityDomain as describeEntityDomainImpl,
   normalizeWhitespace as normalizeWhitespaceImpl,
@@ -426,7 +426,7 @@ import {
   ensureInspectorPickerValueSpan as ensureInspectorPickerValueSpanImpl,
   setPickerButtonLabel as setPickerButtonLabelImpl,
   type EntityLabelsDeps,
-} from './entity'
+} from '../canvas/entity'
 import {
   createAssetOptionButton as createAssetOptionButtonImpl,
   renderImageAssetOptions as renderImageAssetOptionsImpl,
@@ -483,7 +483,7 @@ import {
   collectChangedComponents as collectChangedComponentsImpl,
   type InspectorContextsDeps,
 } from '../inspectors/inspector-context-builders'
-import { bindFloorplanAutoDiagramControls } from './floorplan-auto-diagram-bindings'
+import { bindFloorplanAutoDiagramControls } from '../canvas/floorplan-auto-diagram-bindings'
 import {
   closeAutoDiagramDialog as closeAutoDiagramDialogImpl,
   settleAutoDiagramDialog as settleAutoDiagramDialogImpl,
@@ -511,7 +511,7 @@ import {
   formatLineChartStyleValue as formatLineChartStyleValueImpl,
   resolveNavigationStyleValue as resolveNavigationStyleValueImpl,
   type NavigationPreviewDeps,
-} from './navigation-preview'
+} from '../canvas/navigation-preview'
 import { createBindingRepair } from '@/studio/platform/navigation/binding-repair'
 import { weatherSceneStyle as weatherSceneStyle2 } from '../../panel-renderer/weather-forecast'
 import { confirmAction } from '../../shared/ui'

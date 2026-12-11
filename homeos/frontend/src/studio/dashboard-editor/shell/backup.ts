@@ -2,7 +2,7 @@
  * 复制与备份选择器：实体/统计数据/弹窗实体的复制备份、标题按钮菜单与图标提示。
  */
 import { EDITOR_PICKER_PAGE_SIZES as EDITOR_PICKER_PAGE_SIZES2 } from '@/studio/shared/picker/editor-picker-pagination'
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { applyTransformToInspectorCore } from '../inspectors/inspector-sync'
 import { editorEntityPickerInitialPage as editorEntityPickerInitialPage2 } from '@/studio/shared/picker/editor-picker-pagination'
 import { editorEntityPickerPage as editorEntityPickerPage2 } from '@/studio/shared/picker/editor-picker-pagination'

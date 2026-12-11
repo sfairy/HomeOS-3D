@@ -712,7 +712,7 @@ function hasCounterDecision(dir, textOf) {
  * 目录内自引用检测：`from '.'` / `from './'`。
  *
  * 合并一个目录时，如果**留下的**文件之间用 `from '.'`（指向目录自身）互相引用，
- * 合并后这个「点」的语义就变了 —— 合 `dashboard-editor/home` 时，被排除的 3 个
+ * 合并后这个「点」的语义就变了 —— 合 `dashboard-editor/canvas` 时，被排除的 3 个
  * 文件全靠 `from '.'` 取彼此与 barrel 的导出，合并后立刻拆出 6 个错误。
  * 所以按「整个目录」判断，而不是只看被合并的那几个。
  */

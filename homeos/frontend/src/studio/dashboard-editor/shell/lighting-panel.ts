@@ -1,7 +1,7 @@
 /**
  * 灯光面板：面板打开/关闭、灯光字段读写、拖动定位、自动导图灯光重置。
  */
-import { EditorContext } from '../home/editor-context'
+import { EditorContext } from '../canvas/editor-context'
 import { clampNumber as clampNumber2 } from '../editor'
 import { confirmAction } from '../../shared/ui'
 import { findComponent as findComponent2 } from '../component-tree'

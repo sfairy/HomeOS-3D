@@ -7,12 +7,12 @@ import { IconButtonInspectorContext } from '../inspectors/home/icon-button-inspe
 import { LineChartInspectorContext } from '../inspectors/home/line-chart-inspector'
 import { LooseImpl } from '../assets/icons'
 import { NavigationInspectorContext } from '../inspectors/home/navigation-inspector'
-import { applyAutoDiagramCameraState } from '../home/lifecycle-auto-diagram-camera'
-import { autoDiagramCameraSignature } from '../home/lifecycle-auto-diagram-camera'
+import { applyAutoDiagramCameraState } from '../lifecycle/auto-diagram-camera'
+import { autoDiagramCameraSignature } from '../lifecycle/auto-diagram-camera'
 import { createScenePopupEditor } from '../editor-tools'
-import { normalizeAutoDiagramCamera } from '../home/lifecycle-auto-diagram-camera'
-import { openScenePopupEntityPicker } from '../home/entity'
-import { openScenePopupIconPicker } from '../home/entity'
+import { normalizeAutoDiagramCamera } from '../lifecycle/auto-diagram-camera'
+import { openScenePopupEntityPicker } from '../canvas/entity'
+import { openScenePopupIconPicker } from '../canvas/entity'
 import { scenePopupEnabled } from '../../panel-renderer/scene-popup-model'
 
 /**

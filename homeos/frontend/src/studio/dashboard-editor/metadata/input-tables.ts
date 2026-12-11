@@ -10,7 +10,7 @@
  *   - export-splice-tables.ts
  */
 import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../panel-renderer/renderer'
-import type { queryEditorElements } from '../home/elements'
+import type { queryEditorElements } from '../canvas/elements'
 
 /* ===== 以下来自 navigation-input-tables.ts ===== */
 /**
