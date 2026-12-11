@@ -1,7 +1,8 @@
 /**
  * 商店前台共享领域类型（API JSON 的宽松形状）。
  *
- * 归位说明：原 `shared/store-types.ts`（域根散件）→ `shared/types/store.ts`。
+ * 命名说明：文件名带 `-types` 以区别于 Pinia store（`shared/session.ts` 等）。
+ * 历史：曾是 `shared/store.ts`，与 store 同名容易误读成「Pinia store」。
  */
 
 import { retryAfterSeconds, withRetryHint } from "./api/error";

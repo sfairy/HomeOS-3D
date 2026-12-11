@@ -4,7 +4,7 @@ import { useAdminDialogsStore } from "@store/features/admin/dialogs";
 import { useAdminRefreshStore } from "@store/features/admin/refresh";
 import { useToastStore } from "@store/shared/toast";
 import { adminApi } from "@store/shared/api/http";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 
 const dialogs = useAdminDialogsStore();
 const refresh = useAdminRefreshStore();

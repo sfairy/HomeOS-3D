@@ -4,7 +4,7 @@ import { useOrderStore, orderCountdownText } from "@store/features/storefront/ch
 import { useCancelOrder, useOrderDialog } from "@store/features/storefront/checkout/use-order-dialog";
 import { api } from "@store/shared/api/http";
 import { formatCentsPlain as moneyAmount } from "@store/shared/money";
-import { errorMessage, type StoreOrder } from "@store/shared/store";
+import { errorMessage, type StoreOrder } from "@store/shared/store-types";
 import { useStoreToast } from "@store/shared/toast";
 
 const order = useOrderStore();

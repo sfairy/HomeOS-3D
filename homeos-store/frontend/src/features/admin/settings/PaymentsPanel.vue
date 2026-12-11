@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { adminApi } from "@store/shared/api/http";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 import { useToastStore } from "@store/shared/toast";
 import DiagnosticList from "./DiagnosticList.vue";
 import {

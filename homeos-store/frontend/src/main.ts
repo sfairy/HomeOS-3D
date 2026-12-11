@@ -3,7 +3,7 @@ import { createPinia } from "pinia";
 import { nextTick } from "vue";
 import App from "./App.vue";
 import router from "@store/router/index";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 import { useToastStore, useStoreToast } from "@store/shared/toast";
 import {
   ensureAdminStylesheet,

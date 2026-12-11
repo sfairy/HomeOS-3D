@@ -21,7 +21,7 @@ import {
   stateText,
   stateVariant,
 } from "./license-presentation";
-import { errorMessage, type StoreLicense, type StoreOrder } from "@store/shared/store";
+import { errorMessage, type StoreLicense, type StoreOrder } from "@store/shared/store-types";
 import { formatCents as money } from "@store/shared/money";
 import { copyText } from "@store/shared/clipboard";
 

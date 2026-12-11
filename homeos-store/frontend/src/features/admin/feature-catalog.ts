@@ -3,7 +3,7 @@
 import { defineStore } from "pinia";
 import { ref } from "vue";
 import { adminApi } from "@store/shared/api/http";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 
 interface FeatureCatalogItem {
   code: string;

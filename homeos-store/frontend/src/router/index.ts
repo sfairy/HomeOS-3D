@@ -25,7 +25,7 @@ const AccountView = lazyPage(() => import("@store/features/storefront/account/Ac
 const ReferralsView = lazyPage(() => import("@store/features/storefront/account/ReferralsView.vue"));
 
 const AdminLayout = lazyPage(() => import("@store/features/admin/AdminLayout.vue"));
-const SetupView = lazyPage(() => import("@store/features/SetupView.vue"));
+const SetupView = lazyPage(() => import("@store/features/setup"));
 
 /** 需要在挂载前就确认登录态的页面：`meta.requiresAuth`。 */
 const ACCOUNT_META = { storePage: "account", requiresAuth: true };

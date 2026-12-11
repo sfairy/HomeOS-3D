@@ -10,7 +10,7 @@ import DataTable from "@store/features/admin/DataTable.vue";
 import RowMenu from "@store/features/admin/RowMenu.vue";
 import FeaturePicker from "@store/features/admin/FeaturePicker.vue";
 import { adminApi } from "@store/shared/api/http";
-import { asListItems, errorMessage } from "@store/shared/store";
+import { asListItems, errorMessage } from "@store/shared/store-types";
 import { useToastStore } from "@store/shared/toast";
 import { useConfirmStore } from "@store/shared/confirm";
 import { useAdminRefreshStore } from "@store/features/admin/refresh";

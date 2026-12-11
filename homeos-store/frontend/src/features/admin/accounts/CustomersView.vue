@@ -4,7 +4,7 @@
 import { computed, ref } from "vue";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import DataTable from "@store/features/admin/DataTable.vue";
-import { asListItems } from "@store/shared/store";
+import { asListItems } from "@store/shared/store-types";
 import { d, num } from "@store/features/admin/format";
 
 interface Customer {

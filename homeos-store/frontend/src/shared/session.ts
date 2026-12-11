@@ -4,7 +4,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { api } from "@store/shared/api/http";
 import { onStoreUnauthorized } from "@store/shared/api/http";
-import type { StoreLicense, StoreOrder, StoreAccount, StoreProduct } from "@store/shared/store";
+import type { StoreLicense, StoreOrder, StoreAccount, StoreProduct } from "@store/shared/store-types";
 import { logAndIgnore } from "@store/shared/best-effort";
 import { useStoreToast } from "@store/shared/toast";
 

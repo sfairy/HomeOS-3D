@@ -30,7 +30,7 @@ import { useCatalogStore } from "@store/features/storefront/catalog/store";
 import { useSessionStore } from "@store/shared/session";
 import { useSiteStore } from "@store/shared/site";
 import { formatCents } from "@store/shared/money";
-import type { StoreProduct } from "@store/shared/store";
+import type { StoreProduct } from "@store/shared/store-types";
 
 /** 主授权档位的营销提示语。商品名与价格仍然来自接口。 */
 const TIER_HINTS: Record<string, string> = {

@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { useCatalogStore } from "@store/features/storefront/catalog/store";
 import { useSessionStore } from "@store/shared/session";
 import { formatCents as money } from "@store/shared/money";
-import type { StoreProduct } from "@store/shared/store";
+import type { StoreProduct } from "@store/shared/store-types";
 
 const catalog = useCatalogStore();
 const session = useSessionStore();

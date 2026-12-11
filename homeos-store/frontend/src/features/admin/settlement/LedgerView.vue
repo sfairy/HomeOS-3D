@@ -5,7 +5,7 @@ import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import DataTable from "@store/features/admin/DataTable.vue";
-import { asListItems } from "@store/shared/store";
+import { asListItems } from "@store/shared/store-types";
 import { useToastStore } from "@store/shared/toast";
 import { useAdminDialogsStore } from "@store/features/admin/dialogs";
 import { dt } from "@store/features/admin/format";

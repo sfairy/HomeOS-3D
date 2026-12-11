@@ -1,4 +1,4 @@
-import type { StoreLicense, StoreOrder } from "@store/shared/store";
+import type { StoreLicense, StoreOrder } from "@store/shared/store-types";
 
 export function activationCode(item: StoreLicense): string {
   return String(item.activationCode || item.codeHint || "");

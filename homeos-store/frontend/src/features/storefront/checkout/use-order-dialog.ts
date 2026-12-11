@@ -17,7 +17,7 @@
 import { onBeforeUnmount, ref, watch, type Ref } from "vue";
 import { useOrderStore } from "@store/features/storefront/checkout/store";
 import { useConfirmStore } from "@store/shared/confirm";
-import type { StoreOrder } from "@store/shared/store";
+import type { StoreOrder } from "@store/shared/store-types";
 
 interface OrderDialog {
   dialog: Ref<HTMLDialogElement | null>;

@@ -4,7 +4,7 @@ import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { api } from "@store/shared/api/http";
 import { logAndIgnore, reportBestEffort } from "@store/shared/best-effort";
-import type { PaymentChannel, StoreSiteConfig, StoreConfiguration } from "@store/shared/store";
+import type { PaymentChannel, StoreSiteConfig, StoreConfiguration } from "@store/shared/store-types";
 
 interface HealthPayload {
   version?: string;

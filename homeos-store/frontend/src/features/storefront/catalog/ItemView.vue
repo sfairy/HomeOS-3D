@@ -10,7 +10,7 @@ import { useStoreToast } from "@store/shared/toast";
 import { api } from "@store/shared/api/http";
 import { formatCents as money } from "@store/shared/money";
 import { reportBestEffort } from "@store/shared/best-effort";
-import { errorMessage, type StoreLicense } from "@store/shared/store";
+import { errorMessage, type StoreLicense } from "@store/shared/store-types";
 import { copyText } from "@store/shared/clipboard";
 import { createLatestGuard } from "@store/features/storefront/catalog/async-guard";
 

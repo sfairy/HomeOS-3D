@@ -6,7 +6,7 @@ import PanelHead from "@store/features/admin/PanelHead.vue";
 import AdminTabs from "@store/features/admin/AdminTabs.vue";
 import DataTable from "@store/features/admin/DataTable.vue";
 import { adminApi } from "@store/shared/api/http";
-import { asListItems, errorMessage } from "@store/shared/store";
+import { asListItems, errorMessage } from "@store/shared/store-types";
 import { useToastStore } from "@store/shared/toast";
 import { useConfirmStore } from "@store/shared/confirm";
 import { useAdminRefreshStore } from "@store/features/admin/refresh";

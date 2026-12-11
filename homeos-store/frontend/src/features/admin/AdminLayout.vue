@@ -21,7 +21,7 @@ import RefundDialog from "@store/features/admin/RefundDialog.vue";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import { useAdminStore } from "@store/features/admin/admin";
 import { api, onAdminUnauthorized } from "@store/shared/api/http";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 import { localZoneLabel } from "@store/features/admin/format";
 import { useToastStore } from "@store/shared/toast";
 import { isPasswordPolicyCompliant, PASSWORD_POLICY_MESSAGE } from "@homeos/shared/security/password-policy";
@@ -180,7 +180,7 @@ const PANELS: Record<string, Component> = {
   withdrawals: defineAsyncComponent(() => import("./settlement/WithdrawalsView.vue")),
   accounts: defineAsyncComponent(() => import("./accounts/AccountsView.vue")),
   settings: defineAsyncComponent(() => import("./settings/SettingsView.vue")),
-  audits: defineAsyncComponent(() => import("./ops/AuditsView.vue")),
+  audits: defineAsyncComponent(() => import("./audits/AuditsView.vue")),
   entitlements: defineAsyncComponent(() => import("./catalog/EntitlementsView.vue")),
   ledger: defineAsyncComponent(() => import("./settlement/LedgerView.vue")),
   customers: defineAsyncComponent(() => import("./accounts/CustomersView.vue")),

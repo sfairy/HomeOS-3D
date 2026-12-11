@@ -7,7 +7,7 @@ import { useAdminTabs } from "@store/features/admin/use-admin-tabs";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import AdminTabs from "@store/features/admin/AdminTabs.vue";
 import { adminApi } from "@store/shared/api/http";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 import { useConfirmStore } from "@store/shared/confirm";
 import { useToastStore } from "@store/shared/toast";
 import { useAdminRefreshStore } from "@store/features/admin/refresh";

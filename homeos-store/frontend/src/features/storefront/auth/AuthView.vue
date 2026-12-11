@@ -8,7 +8,7 @@ import type { EntryStep } from "@homeos/shared/components/entry-step";
 import PasswordField from "@homeos/shared/components/PasswordField.vue";
 import { api } from "@store/shared/api/http";
 import { retryAfterSeconds } from "@store/shared/api/error";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 import { useSessionStore } from "@store/shared/session";
 import { useSiteStore } from "@store/shared/site";
 import { useStoreToast } from "@store/shared/toast";

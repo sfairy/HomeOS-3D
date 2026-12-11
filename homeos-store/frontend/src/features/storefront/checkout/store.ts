@@ -4,7 +4,7 @@ import { defineStore } from "pinia";
 import { ref } from "vue";
 import QRCode from "qrcode";
 import { api } from "@store/shared/api/http";
-import { errorMessage, type StoreOrder } from "@store/shared/store";
+import { errorMessage, type StoreOrder } from "@store/shared/store-types";
 import { formatCents } from "@store/shared/money";
 import { retryAfterSeconds, withRetryHint } from "@store/shared/api/error";
 import { createEpochGuard } from "@store/features/storefront/catalog/async-guard";

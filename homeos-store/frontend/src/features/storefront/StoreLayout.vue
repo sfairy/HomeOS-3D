@@ -5,7 +5,7 @@ import { useSiteStore } from "@store/shared/site";
 import { useCatalogStore } from "@store/features/storefront/catalog/store";
 import { serverAuthState, useSessionStore } from "@store/shared/session";
 import { useStoreToast } from "@store/shared/toast";
-import { errorMessage } from "@store/shared/store";
+import { errorMessage } from "@store/shared/store-types";
 import { logAndIgnore } from "@store/shared/best-effort";
 import { shouldProbeSession } from "@store/features/storefront/session-probe";
 import PaymentDialog from "@store/features/storefront/checkout/PaymentDialog.vue";
