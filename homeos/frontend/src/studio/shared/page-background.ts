@@ -11,7 +11,7 @@
  * 两者共用同一份**预设表 + 归一化 + 取图地址**，保证「同一种背景」在两处长得一样、
  * 字段取值范围一致、切换预设后不会一处生效一处不生效。
  *
- * 实现在 `@/shared/utils/widget/page-background.util`：布局 store 也要用它归一化
+ * 实现在 `@/kernel/page-background`：布局 store 也要用它归一化
  * 侧边栏背景，而 store 不能依赖 `studio/**`（否则 3D 子图会被拉进首屏）。
  * 这里保留 `@/studio/shared/page-background` 这个导入路径，让 studio 代码不必
  * 关心实现放在哪一层。

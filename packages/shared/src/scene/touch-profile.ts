@@ -4,7 +4,7 @@
  * 规则只有挂上属性才生效。
  *
  * 必须在**首帧之前**跑完：两个前端各有一支阻塞入口（主应用 `/static/auth/scene/scene-depth.js`
- * 由 `studio/platform/scene-depth.ts` 产出，商店由 `src/scene/scene-depth.ts` 在 `main.ts` 里
+ * 由 `studio/platform/scene-depth.ts` 产出，商店由 `src/shared/scene/scene-depth.ts` 在 `main.ts` 里
  * 最早 import）。判据必须逐条一致：同一台设备在两个前端的档位不同，同一个场景就会一半关动效、
  * 一半开动效。所以真源只有这一处，两侧入口都只是「谁在什么时刻调用它」的差异。
  *

@@ -63,7 +63,7 @@ const classicEntries: Record<string, string> = {
   // 全库 Draco 压缩的 lite 模型就都加载不了（日志里是成片的 404 重试）。
   '3d-studio/export/draco-decoder-worker': path.join(studioRoot, 'authoring/export/draco-decoder-worker.ts'),
   // 注意：`display/display-boot` 与 `display/display-startup` **不在**这里。
-  // 它们是被 `@app/display/index` 正常 ESM 导入的普通模块（`DisplayView.vue` 调
+  // 它们是被 `@/studio/display` 正常 ESM 导入的普通模块（`DisplayView.vue` 调
   // `bootDisplayBoot()`），没有任何 `<script src>` 或 `new Worker` 按 URL 取它们。
   // 早先误登记成经典入口，导致每次构建多产出两份无人请求的 IIFE，且
   // `public-static.seed.json` 把它们当匿名资源放行 —— 已一并移除。

@@ -21,14 +21,7 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const ROOTS = ['homeos/frontend/src', 'homeos-store/frontend/src']
 
 /** Vue 内置组件（大小写不敏感地按 PascalCase 比对）。 */
-const BUILTIN = new Set([
-  'Teleport',
-  'Transition',
-  'TransitionGroup',
-  'KeepAlive',
-  'Suspense',
-  'Component',
-])
+const BUILTIN = new Set(['Teleport', 'Transition', 'TransitionGroup', 'KeepAlive', 'Suspense', 'Component'])
 
 /** `main.ts` 里 `app.component(...)` 全局注册的组件。新增全局注册要同步这里。 */
 const GLOBAL_REGISTERED = new Set(['VSkeleton', 'VEmptyState', 'VPanelSkeleton'])
@@ -51,7 +44,10 @@ function collectBindings(script) {
   }
   for (const m of script.matchAll(/import\s*\{([^}]*)\}/g)) {
     for (const part of m[1].split(',')) {
-      const name = part.split(/\s+as\s+/).pop()?.trim()
+      const name = part
+        .split(/\s+as\s+/)
+        .pop()
+        ?.trim()
       if (name) bound.add(name)
     }
   }
@@ -123,13 +119,9 @@ for (const root of ROOTS) {
 }
 
 if (problems.length) {
-  console.error(
-    `component-tags：${problems.length} 处以大写开头的模板标签找不到本地绑定（运行期只会静默 warning）`,
-  )
+  console.error(`component-tags：${problems.length} 处以大写开头的模板标签找不到本地绑定（运行期只会静默 warning）`)
   for (const item of problems) console.error(`  ✗ ${item}`)
-  console.error(
-    '\n修法：补 import / 全局注册，或确认它是内置组件（Vue / vue-router）后加入本脚本的放行表。',
-  )
+  console.error('\n修法：补 import / 全局注册，或确认它是内置组件（Vue / vue-router）后加入本脚本的放行表。')
   process.exit(1)
 }
 console.log(`component-tags：${scanned} 个 .vue 模板的组件标签都能解析到绑定。`)

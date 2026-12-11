@@ -1,8 +1,8 @@
 /**
  * 入户页场景壳的**取值面**：两个前端（主应用 / 授权商店）共用同一套字段名与取值规则。
  *
- * 页面字典仍留在各自域内（主应用 `src/components/common/scene-values.ts`、商店
- * `frontend/src/shared/components/scene-values.ts`）—— 文案是各域的内容，不该塞进共享包；
+ * 页面字典仍留在各自域内（主应用 `homeos/frontend/src/kernel/scene-values.ts`、商店
+ * `homeos-store/frontend/src/shared/scene/values.ts`）—— 文案是各域的内容，不该塞进共享包；
  * 这里单点化的是 `SceneStage.vue`（本包 `components/`）与那两份字典之间的**契约**：字段名
  * 一旦两边不一致，某个前端左栏就会整块空掉，而类型检查发现不了（两个字典各自自洽）。
  *

@@ -10,7 +10,7 @@
  * 这里只做**首帧提示**：进入绘制台时先按上次落地的比例排布，payload 到达后仍以
  * 服务端 settings 为准（比例被夹紧、或换了项目导致不同，都只是把这一跳推回正常语义）。
  *
- * 纯 localStorage，不依赖任何运行期对象：`authoring/ui/workspace.ts`（写）与
+ * 纯 localStorage，不依赖任何运行期对象：`authoring/editor-ui/workspace.ts`（写）与
  * `entries/StudioView.vue`（首帧读）都要用，放 `app/shared` 这个叶子层避免成环。
  */
 

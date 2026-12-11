@@ -2,7 +2,7 @@
  * 按实际显示尺寸请求图片（`display-images.js`）—— 挂载与监听部分。
  *
  * 纯计算（URL 加参、尺寸取整、裁切分带、屏幕绘制）在
- * [`app/shared/display-image-source.ts`](../../shared/display-image-source.ts)：
+ * [`studio/shared/display-image-source.ts`](../../shared/display-image-source.ts)：
  * `studio/runtime` 的屏幕贴图要用同一套函数，而 runtime 只允许依赖 app 的叶子层。
  *
  * 这里保留的是必须碰 DOM 的部分：`ResizeObserver` + 一帧一次批量提交。

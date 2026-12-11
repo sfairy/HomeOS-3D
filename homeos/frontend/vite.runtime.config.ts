@@ -121,7 +121,7 @@ function bundleRuntimeCss(file: string): string {
  * 共享 chunk 的输出名：按源文件相对 studio 根的路径命名，而非 basename。
  *
  * 运行期模块的公开 URL 是稳定契约（runtime 目录下每个 .ts 都是一个 entry，后端
- * manifest 放行），因此 `runtime/editor/` 这类弃用兼容 shim、`app/bridge/` 这类纯
+ * manifest 放行），因此 `runtime/editor/` 这类弃用兼容 shim、`studio/bridge/` 这类纯
  * re-export 门面都会与真正的实现各成一个 chunk。只取 basename 时，
  * `editor/light-range-editor` 与 `config-ui/light-range-editor` 会产出两个同名不同
  * 哈希的 `light-range-editor-*.js`，看着像重复、排障时无法区分。带路径后成为

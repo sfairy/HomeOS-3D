@@ -717,7 +717,7 @@ export function mountCameraMedia({
             '摄像头',
             (() => {
               // 归因后再报：一句话里混着「授权 / 编码 / 地址过期 / 网络」时，
-              // 用户与维修者都只能靠猜。分类见 `app/shared/camera/camera-diagnostics`。
+              // 用户与维修者都只能靠猜。分类见 `@/studio/shared/camera` 的 `cameraPlaybackDiagnostic`。
               const diagnostic = cameraPlaybackDiagnostic({
                 phase: 'hls-playback',
                 type: hlsErrorPayload.type,

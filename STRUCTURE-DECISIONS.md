@@ -59,7 +59,7 @@
 
 | 位置 | 现状 | 处理 |
 | --- | --- | --- |
-| `studio/dashboard-editor/editor-shell.ts ↔ home/` | 已不再是同名冲突：`home.ts` 于 2026-12-11 改名 `editor-shell.ts`，四个 `home-*.ts` 已归位到 `popups/` 与 `inspectors/widgets/` | `editor-shell.ts` 仍需按职责拆入子目录，见 `docs/engineering/bucket-filename-sweep.md` |
+| `studio/dashboard-editor/editor-shell.ts ↔ home/` | 已解决：`editor-shell.ts` 于 2026-12-11 拆为 `canvas/`（编辑器单体逻辑）与 `boot/lifecycle.ts`（引导体），`home/` 目录随之消失 | 无需再改，`check:ledgers` 断言 `dashboard-editor/home` 不得复活 |
 | `platform/core/db/models.py ↔ models/` | `models/` 目录只剩 `__pycache__` | 已删除空目录（`models.py` 仍是唯一实现） |
 
 ### 2.5 包内同名模块
@@ -565,6 +565,6 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 | D 导出收窄 | 含契约区共剥 **262** 处 `export-unnecessary`；随后 `restore-dynamic-imports --write` **补回 77** 处（ops/`scripts` 动态导入面）；本轮再收窄 `StatusSectionDeps` 等非契约本文件类型。剩余 `export-unnecessary`（~84）几乎全在动态导入消费面（presets / region-lights / floor-finish / model-asset-folders 等），**不可再机械剥** |
 | 其它死符号 | 删 `layout.ts#merge`、`isRecord`、`vehiclePresenceMoving`；`windowModelIdSet` 单点收敛 |
 
-**仍不删**：URL 契约区 `unused-symbol` 整段、why 型历史注释、MDI/GLB、装饰器注册、`model-asset-folders` / `material-pipeline` / presets 等脚本与自检面。`home.ts`/`lifecycle-boot.ts`/`stage.ts` 大拆需单独按导入图做，不可再整文件复制 preamble。
+**仍不删**：URL 契约区 `unused-symbol` 整段、why 型历史注释、MDI/GLB、装饰器注册、`model-asset-folders` / `material-pipeline` / presets 等脚本与自检面。`stage.ts` 大拆需单独按导入图做，不可再整文件复制 preamble（`home.ts`/`lifecycle-boot.ts` 已于 §十二批拆为 `canvas/` + `boot/lifecycle.ts`）。
 
 **复核（同日，不拆 godfile）**：零引用文件 0；`export-unnecessary`/`unused-symbol` 开放面 0（余项均契约或动态导入/前向引用，如 `MediaPlaylistItemDto`）；注释候选 124 全带 `why`。额外清掉无人查询的 `container-name: editor-preview` / `hos-page`（保留 `container-type`，匿名 `@container` / `cqw` 不受影响），并更正 `studio-chrome.css` 里过时的具名容器说明。

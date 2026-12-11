@@ -146,7 +146,7 @@ router.afterEach((to, _from, failure) => {
   }
   // 回收只在整屏大屏 / 编辑器里成立的 html 档位与内联尺寸变量：SPA 导航离开后残留会污染
   // 普通页面（display-embedded 让 #display-shell 走嵌入布局；editor-viewport-fit 会把内容
-  // 按 1020px 缩放）。display.ts / editor home.ts 只加不删，这里按路由名反向回收。
+  // 按 1020px 缩放）。display.ts / editor 的 canvas/boot 只加不删，这里按路由名反向回收。
   if (!DISPLAY_FAMILY_ROUTES.has(String(to.name || ''))) {
     document.documentElement.classList.remove('display-embedded')
   }

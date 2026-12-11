@@ -1,5 +1,5 @@
 /**
- * EditorContext —— 编辑器单体（原 `home.ts`，现 `editor-shell.ts`）的 `arrow@217` 宿主闭包里可变状态的显式上下文。
+ * EditorContext —— 编辑器单体（原 `home.ts`，现 `boot/lifecycle.ts`）的 `arrow@217` 宿主闭包里可变状态的显式上下文。
  *
  * 由已删除的 `ops/studio/studio_state_context.mjs --emit-ctx` 依宿主 `let` 声明生成（生成器已不存在，现为手写维护）：
  * 字段顺序 / 类型 / 初值一一对应。**纯字面量初值**已搬进工厂；**初值依赖宿主作用域**的字段

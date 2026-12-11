@@ -7,7 +7,7 @@
  * 传进来：主应用 `components/common/SceneStage.vue`、商店 `components/SceneStage.vue`。
  *
  * 以源码形式供两个应用编译（`exports` 里的 `./components/*.vue` 子路径），所以这里不引入
- * 任何应用侧（`@/…` / `@store/…`）依赖，字段契约见 `../scene/scene-values`。
+ * 任何应用侧（`@/…` / `@store/…`）依赖，字段契约见 `../scene/scene-values`（两侧字典分别是 `kernel/scene-values.ts` 与 `shared/scene/values.ts`）。
  */
 import type { SceneTokens } from '../scene/scene-values'
 

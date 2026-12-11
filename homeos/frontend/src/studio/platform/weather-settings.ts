@@ -1,7 +1,7 @@
 /**
  * 天气特效的纯函数层：实体 ID 校验 + 实体显示名 + HA 状态 → 可渲染的天气态。
  *
- * 放在 platform 而不是 runtime：配置面板（`app/bridge/editor.ts` 的天气预览按钮组）
+ * 放在 platform 而不是 runtime：配置面板（`studio/bridge/editor.ts` 的天气预览按钮组）
  * 与运行时特效（`runtime/environment/weather-effects.ts`）都要用同一张
  * 「哪些 HA 状态有对应 3D 效果」的表，而 app ↛ runtime 是硬边界。
  *

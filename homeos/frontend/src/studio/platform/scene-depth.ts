@@ -4,7 +4,7 @@
  * 必须在首帧前跑完：登录 / 注册 / 授权场景的样式里有整组 ``html[data-hos-motion=…] …``
  * 规则（手持档关重动效 / 平板只放行纯 transform·opacity 的环境动效），而这些规则只能靠
  * 这个属性生效。所以它是 ``index.html`` 里的普通阻塞脚本（不导出、不 defer），由
- * ``vite-studio.ts`` 以 ``app/auth/scene/scene-depth`` 为入口产出
+ * ``vite-studio.ts`` 以 ``auth/scene/scene-depth`` 为入口产出
  * ``/static/auth/scene/scene-depth.js``。
  *
  * 判据本身（粗指针 / 无 hover / iPad 伪装 Mac / 视口宽度）已单点化到

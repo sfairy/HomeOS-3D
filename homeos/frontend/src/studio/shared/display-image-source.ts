@@ -1,10 +1,10 @@
 /**
  * 按实际显示尺寸请求图片（`display-images.js`）—— 纯计算部分。
  *
- * 放在 `app/shared` 的原因：`studio/runtime` 只允许依赖 app 的**叶子层**
- * （`app/shared` / `app/bridge` / `platform`），不允许依赖 `app/renderer`。
+ * 放在 `studio/shared` 的原因：`studio/runtime` 只允许依赖 studio 的**叶子层**
+ * （`studio/shared` / `studio/bridge` / `platform`），不允许依赖 `panel-renderer`。
  * 视频屏/电脑屏的取图在 runtime 里，所以 URL/尺寸/绘制这些纯函数必须落在叶子层；
- * `app/renderer/controls/display-images.ts` 再把它转出去给 2D 渲染侧使用
+ * `studio/panel-renderer/controls/display-images.ts` 再把它转出去给 2D 渲染侧使用
  * （那边额外带着 ResizeObserver + rAF 的挂载逻辑）。
  *
  * 解决的问题：一块 200×120 的控件去下 4000×3000 的原图，浏览器解出来的位图约 48 MB，

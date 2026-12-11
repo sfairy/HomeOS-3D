@@ -24,7 +24,7 @@ const STUDIO = 'homeos/frontend/src/studio'
  * 已迁到 `EditorResources` 的文件（相对 studio 根）。只增不减。
  *
  * 只收「长生命周期注册已全部改走 resources」的文件。元素级监听（`someButton.addEventListener`）
- * 随元素一起回收，不算在内 —— `lifecycle-boot.ts` 因此暂不列入：它是混合体，
+ * 随元素一起回收，不算在内 —— `boot/lifecycle.ts` 因此暂不列入：它是混合体，
  * 需要先把它那批 document/window 注册逐个迁完。
  */
 const MIGRATED_SCOPES = new Map([

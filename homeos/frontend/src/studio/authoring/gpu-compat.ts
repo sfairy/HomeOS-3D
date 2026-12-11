@@ -40,7 +40,7 @@ interface StudioGpuIncident {
 const INCIDENT_TTL_MS = 24 * 60 * 60 * 1000
 /**
  * 崩溃循环窗口 / 阈值、观察期、冷却期、像素比上限全部与属性面板共用同一份定义
- * （见 `app/bridge/scene/gpu-compat-state.ts`）—— 两边口径一旦分叉，面板就会在
+ * （见 `studio/bridge/scene/gpu-compat-state.ts`）—— 两边口径一旦分叉，面板就会在
  * 「其实已经被压」时说没事，或者在「其实没事」时劝用户退出兼容模式。
  */
 const CRASH_LOOP_WINDOW_MS = CRASH_LOOP_WINDOW_MS_SHARED
@@ -373,7 +373,7 @@ export const STUDIO_COMPAT_NOTICE =
  *
  * 像素面积是 GPU 压力最直接的一阶项（DPR 2 → 4 倍像素），先压到 1；
  * 其余预算（反射、阴影）各自在自己的策略函数里收口。
- * 数值定义在 `app/bridge/scene/gpu-compat-state.ts`，属性面板要用它推算「被压到几倍」。
+ * 数值定义在 `studio/bridge/scene/gpu-compat-state.ts`，属性面板要用它推算「被压到几倍」。
  */
 export const STUDIO_COMPAT_MAX_PIXEL_RATIO = COMPAT_MAX_PIXEL_RATIO_SHARED
 

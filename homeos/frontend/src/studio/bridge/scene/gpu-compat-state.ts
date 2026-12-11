@@ -3,7 +3,7 @@
  *
  * 为什么单独成一个文件：兼容模式的判定活在舞台 iframe / 创作页的 authoring 层
  * （`studio-gpu-compat.ts`），而「还原完整画质」按钮在宿主属性面板
- * （`app/bridge/editor.ts`）。若后者直接 import 前者，会把 authoring 的整条依赖链
+ * （`studio/bridge/editor.ts`）。若后者直接 import 前者，会把 authoring 的整条依赖链
  * （渲染器、帧循环、资源策略…）拉进属性面板的模块图 —— 实测会形成环，App 外壳里
  * 的组件在求值阶段变成 `undefined`，**整个舞台白屏且控制台零报错**。
  *

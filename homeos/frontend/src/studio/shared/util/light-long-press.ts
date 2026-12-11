@@ -8,7 +8,7 @@
  * - 运行时按住计时（`runtime/core/stage.ts`）
  * - 后端 `config_sections_lights.py` 的 `LIGHT_NUMBER_BOUNDS`（0.3–1.5）
  *
- * 放在 `app/shared` 而不是 runtime：`app` 不能依赖 `runtime`，反之可以。
+ * 放在 `studio/shared` 而不是 runtime：studio 应用层不能依赖 `runtime`，反之可以。
  */
 
 export const LIGHT_LONG_PRESS_SECONDS = {

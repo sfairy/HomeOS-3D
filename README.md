@@ -141,7 +141,7 @@ HomeOS/
 
 ### 2.3 设置页结构
 
-`/settings?tab=<id>` 是唯一入口，侧栏分 6 组（`shared/utils/registry/settings-nav.util.ts` 是标签与文案的唯一真源）：
+`/settings?tab=<id>` 是唯一入口，侧栏分 6 组（`features/settings/shell/nav.ts` 是标签与文案的唯一真源）：
 
 | 组 | 标签 |
 | --- | --- |
@@ -152,10 +152,10 @@ HomeOS/
 | 感知交互 | 语音中心 / 智能管家 / 告警规则 / 媒体与入库 |
 | 系统与账户 | 家庭状态 / 访问控制 / 方案与备份 / 授权状态 / 数据保留 / 运维诊断 / 网络信息 / 高级参数 |
 
-面板约定（`features/settings/shared/styles/` + `components/common/settings-page-shell/`）：
+面板约定（`features/settings/shared/` + `features/settings/shell/PageShell.vue`）：
 
-- 外壳统一 `SettingsPageShell`（页头 + actions + 单/双列 `layout`）+ `SettingsCard`；
-- 卡片开头优先用 `SettingsCardIntro`（图标球 + 眉标 + 标题 + 说明；已有 20 处采用，新面板照抄即可）；
+- 外壳统一 `PageShell`（页头 + actions + 单/双列 `layout`）+ `SettingsCard`；
+- 卡片开头优先用 `CardIntro`（图标球 + 眉标 + 标题 + 说明；已有 20 处采用，新面板照抄即可）；
 - 按钮只用 `settings-btn-accent / settings-btn-ghost`（紧凑档加 `settings-btn--sm`），高度取 `--control-height-*`；
 - 颜色 / 时长只用 `--hos-*` / `--set-*` 令牌（约定，不再由门禁逐字面量扫描）；
 - 断点用 `@container hos-canvas`，不写窗口 `@media`（约定，同上）。
@@ -164,7 +164,7 @@ HomeOS/
 
 - **基础设置 → 大屏背景**（`/settings?tab=general&section=backdrop`）：开灯 / 关灯两张图，
   写入布局的 `lightOnBackgroundUrl` / `lightOffBackgroundUrl`，随侧栏「保存布局」一起落库；
-- 消费方是 `composables/display/display-light-backdrop.ts`：总览首页由 `MainLayout` 铺在页面布局区域，
+- 消费方是 `features/dashboard/shell/display-light-backdrop.ts`：总览首页由 `MainLayout` 铺在页面布局区域，
   独立整屏（`display` / `homeos`）由 `App.vue` 铺满视口；灯亮判定优先看收藏灯，否则看 `lightCount`；
 - 图片存在「随包只读层（`homeos/assets/backgrounds`）+ 用户层（`data/ui-assets/backgrounds`）」，
   `/backgrounds/**` 分层取值；删随包图只写 `.hidden-assets.json`，升级不会复活；
@@ -455,7 +455,7 @@ bfcache 交接在 `shared/utils/page-cache-lifecycle.ts`：`pagehide(persisted)`
 
 ## 5. 3D Studio 与模型库
 
-创作页与展示页共用 `buildStudioScene`。根应用只 `import '@/studio'`，不直达 `@app/*` / `@runtime/*`。
+创作页与展示页共用 `buildStudioScene`。根应用只 `import '@/studio'`，不直达 `@/studio/**` 内部实现。
 
 ### 模型库
 

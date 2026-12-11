@@ -19,7 +19,7 @@ const STORE_BACKEND_SRC = 'homeos-store/backend/src'
 const STORE_FRONTEND_SRC = 'homeos-store/frontend/src'
 const SHARED_SRC = 'packages/shared/src'
 
-/** 允许存在的 `X.ts|X.py` + `X/` 并存（URL 契约双入口；home.ts 待拆分，先登记）。 */
+/** 允许存在的 `X.ts|X.py` + `X/` 并存（URL 契约双入口，见 STRUCTURE-DECISIONS §2.4）。 */
 const ALLOWED_FILE_DIR_PAIRS = new Set([
   'homeos/frontend/src/studio/runtime/core/stage.ts',
   'homeos/frontend/src/studio/runtime/config-ui/config-editor.ts',
@@ -28,8 +28,11 @@ const ALLOWED_FILE_DIR_PAIRS = new Set([
 /**
  * 已知未豁免桶名（`support` / `parts` / `wiring` / `services` / `shared` / `helpers` / `tools`）。
  * 目标是 0；每新增一个都必须改这里 —— 让「新增」在检查里暴露，而不是在评审里靠肉眼。
+ *
+ * 当前为 0：`authoring/interaction/tools.ts` 已拆为 `tool-selection.ts` + `floor-region-tools.ts`，
+ * 旧条目躺在集合里却指向不存在的文件 —— 这类「台账指向已删除路径」本身就是本检查要防的事。
  */
-const KNOWN_BUCKET_FILES = new Set(['homeos/frontend/src/studio/authoring/interaction/tools.ts'])
+const KNOWN_BUCKET_FILES = new Set()
 
 const BUCKET_RE =
   /(^|\/)(helpers|support|parts|shared|wiring|services|utils|tools)\.(ts|py)$|_(support|parts|helpers)\.py$|-(support|parts|wiring|helpers)\.(ts|py)$/
@@ -178,11 +181,15 @@ async function walk(relDir, out = []) {
   record(hits.length === 0, '无合并残留分段横幅', hits.join(', '))
 }
 
-// 6) 平台层不再有根级散落的 http 工具（已下沉到 core/http）。
+// 5c) 本轮已溶解的两处语义桶目录不得复活（复活通常意味着有人把改名又抄回来了）。
 record(
-  !(await exists(`${BACKEND_SRC}/platform/http_cache.py`)),
-  'platform/http_cache.py 已下沉到 core/http',
+  !(await exists(`${FRONTEND_SRC}/studio/dashboard-editor/home`)),
+  'dashboard-editor/home 已拆为 canvas/ + boot/（不得复活）',
 )
+record(!(await exists(`${STORE_BACKEND_SRC}/payments/common`)), 'payments/common 已扁平化到 payments/（不得复活）')
+
+// 6) 平台层不再有根级散落的 http 工具（已下沉到 core/http）。
+record(!(await exists(`${BACKEND_SRC}/platform/http_cache.py`)), 'platform/http_cache.py 已下沉到 core/http')
 
 // 7) 声明「由脚本强制」的路径必须真实存在（当前解除该声明；若重新声明则必须落地）。
 record(

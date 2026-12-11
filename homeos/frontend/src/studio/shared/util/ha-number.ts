@@ -6,7 +6,7 @@
  * - ``suggestedDisplayPrecision``：HA 依 ``device_class`` 给出的建议值，只在上面缺省时回落。
  * 两者都没有（``null``）时**不做任何格式化**，原样显示 —— 所以这里不能拿 0 当默认值。
  *
- * 为什么放在 ``app/shared/util``：消费方横跨 ``app/bridge``（温湿度标签）与
+ * 为什么放在 ``studio/shared/util``：消费方横跨 ``studio/bridge``（温湿度标签）与
  * ``runtime/*``（面板、舞台），而 ``app/**`` 不能反向 import ``runtime/**``，
  * 只有共享工具层两边都能用。
  */

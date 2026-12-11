@@ -38,7 +38,7 @@ interface FloorplanAutoDiagramWiringDeps {
   exportResolution: (position: any, canvas: any) => { width: number; height: number }
 }
 
-/** 挂载导图控件的全部事件监听（幂等：每次 `editor-shell.ts` 模块初始化只调一次）。 */
+/** 挂载导图控件的全部事件监听（幂等：每次 `boot/lifecycle.ts` 模块初始化只调一次）。 */
 export function bindFloorplanAutoDiagramControls(deps: FloorplanAutoDiagramWiringDeps): void {
   const {
     openStudioButton,
