@@ -6,10 +6,8 @@
  *   - model.ts
  */
 
-/* ===== 以下来自 index.ts ===== */
 /** `setup` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-/* ===== 以下来自 model.ts ===== */
 /**
  * `setup` 域的实现：初次设置向导用到的配置归一与缺口检查。
  *

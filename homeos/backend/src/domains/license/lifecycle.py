@@ -35,7 +35,6 @@ def cached_allow(
     return cached[1]
 
 
-# ===== grace.py =====
 def grace_days(settings: Any) -> int:
     """宽限窗口天数：开关关闭或取值非法时为 0（= 不宽限）。"""
     if not getattr(settings, "license_expired_grace", False):
@@ -102,7 +101,6 @@ def evaluate(service: Any) -> bool:
     return (now - expires_at) <= timedelta(days=days)
 
 
-# ===== hardware.py =====
 INVALID_IDENTIFIERS = {
     "",
     "none",
@@ -356,7 +354,6 @@ def hardware_instance_id(
     ).instance_id
 
 
-# ===== heartbeat.py =====
 #: 心跳间隔下限（秒）：商店下发的 heartbeatIn 再小也不能低于这个值，否则会把商店打爆。
 #: 允许用 HOMEOS_LICENSE_HEARTBEAT_SECONDS 覆盖（现场排障时想更频繁地拉状态）。
 DEFAULT_MIN_HEARTBEAT_SECONDS = 30
@@ -395,7 +392,6 @@ def heartbeat_seconds(raw: Any, default: int = 300) -> int:
     return value if value > 0 else default
 
 
-# ===== status_view.py =====
 #: 不可被 INVALID 覆盖的终端态：吊销 / 停用 / 到期这类结论要原样展示给用户。
 TERMINAL_STATES = frozenset(
     {
@@ -531,7 +527,6 @@ def lease_features_and_products(
     return lease_features, visible_products
 
 
-# ===== trust.py =====
 KEY_PREPARATION_HINT = (
     "请确认 keys/ 下的 license-public.pem 与 license-transport-public.pem 是**授权商店"
     "当前那一代**公钥的镜像（把 homeos-store/keys/local 下的同名公钥同步过来即可），"

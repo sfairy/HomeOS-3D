@@ -17,7 +17,6 @@ import {
 import { scalingEnabled } from '@/kernel/ui/use-scaling'
 import { computed } from 'vue'
 
-/* ===== 以下来自 position-fixed.composable.ts ===== */
 /* ── 原 弹窗位置自适应 Composable（固定像素锚点模式） 的实现 ── */
 
 /** 箭头填充色（与弹窗背景深色保持一致） */
@@ -202,7 +201,6 @@ export function useFixedPopupPosition(
   return { direction, fixedStyle, arrowStyle, popupClassArray }
 }
 
-/* ===== 以下来自 position-percent.composable.ts ===== */
 /** - 根据锚点百分比坐标（0-100）与弹窗尺寸，计算弹窗的方向 class 与百分比定位样式。 */
 
 /**

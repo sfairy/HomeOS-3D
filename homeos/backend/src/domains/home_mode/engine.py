@@ -25,7 +25,6 @@ from ...platform.core.runtime.zoned_time import (
 logger = logging.getLogger("homeos.home_mode.engine")
 
 
-# ===== deps.py =====
 class HomeModeDeps:
     """激活 / 触发编排所需依赖集合（对齐 actions.internals / triggers.internals 的 deps）。
 
@@ -217,7 +216,6 @@ async def apply_security_mode_or_fail(
     return bool(result)
 
 
-# ===== persistence.py =====
 def _iso(value: Any) -> str | None:
     if value is None:
         return None
@@ -358,7 +356,6 @@ def apply_mode_fields(row: Any, fields: dict[str, Any]) -> None:
             apply_field(row, fields[key])
 
 
-# ===== settle.py =====
 async def settle_home_mode(state: HomeModeActivateState, deps: Any, mode_id: str) -> HomeModeDeactivateResult:
     """让过渡模式到期失效：清激活标记与快照，不还原设备。
 
@@ -402,7 +399,6 @@ async def settle_home_mode(state: HomeModeActivateState, deps: Any, mode_id: str
     }
 
 
-# ===== triggers.py =====
 #: 时间触发器的补偿窗口：定时检查若被阻塞 / 服务重启跨过了 HH:MM，
 #: 在这个窗口内仍会补触发一次；超过窗口视为「已经错过」，不再回放几小时前的模式。
 TIME_TRIGGER_GRACE_MINUTES = 10

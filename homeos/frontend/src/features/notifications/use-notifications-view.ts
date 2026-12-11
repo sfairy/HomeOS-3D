@@ -50,7 +50,6 @@ import {
   watch,
 } from 'vue'
 
-/* ===== 以下来自 use-notifications-view.ts ===== */
 /* ── 原 useNotificationsView.ts 的实现 ── */
 
 export function useNotificationsView() {
@@ -232,7 +231,6 @@ export function useNotificationsView() {
   }
 }
 
-/* ===== 以下来自 use-notifications-view-analytics.ts ===== */
 /** KPI 指标卡 + 点击下钻过滤。 */
 
 /** 5 张图表的 key：来源 / 级别 / 排行 / 时段 / 已读 */

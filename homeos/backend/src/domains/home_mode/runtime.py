@@ -17,7 +17,6 @@ from ...platform.core.runtime.zoned_time import normalize_home_mode_time_at
 
 logger = logging.getLogger("homeos.home_mode.runtime")
 
-# ===== activation.py =====
 EXECUTION_MODES = frozenset({"queued", "single", "restart"})
 
 
@@ -90,7 +89,6 @@ async def run_with_execution_mode(
                 current_task_holder[0] = None
 
 
-# ===== policy.py =====
 HOME_MODE_DEFAULT_CONFIG: dict[str, Any] = {
     "triggerCooldownMs": 60_000,
     "applyMaxRetries": 2,
@@ -211,7 +209,6 @@ async def call_service_via_proxy(
     return envelope.get("data") if isinstance(envelope, dict) else envelope
 
 
-# ===== runtime.py =====
 HOME_MODE_RUNTIME_CONFIG_ID = "home-mode-runtime"
 
 #: 时间触发器「当天已触发」记录的 runtime_kv 键。

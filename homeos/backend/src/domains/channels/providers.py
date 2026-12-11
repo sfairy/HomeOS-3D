@@ -52,7 +52,6 @@ from ...platform.core.runtime.config_events import subscribe as subscribe_config
 
 logger = logging.getLogger("homeos.channels.providers")
 
-# ===== config.py =====
 #: layout 缓存有效期（30 秒），平衡配置实时性与读取开销
 CACHE_MS = 30_000
 
@@ -194,7 +193,6 @@ class ChannelConfigService:
         return parse_wecom_config((raw or {}).get("wecom") if isinstance(raw, dict) else None)
 
 
-# ===== email_service.py =====
 #: 默认发信主题
 DEFAULT_SUBJECT = "HomeOS 通知"
 
@@ -393,7 +391,6 @@ class EmailService:
             client.quit()
 
 
-# ===== service.py =====
 def _webpush_outcome_state(outcome: Any) -> str:
     """把 ``WebPushService.send_text`` 的返回归一成 ok / failed / skipped。"""
     if isinstance(outcome, dict):
@@ -714,7 +711,6 @@ class ChannelsService:
         return AgentChatOptions(actor=actor, entry="wecom")
 
 
-# ===== webpush_service.py =====
 #: 单条推送 payload 的记录大小（RFC 8188 推荐 4096）
 RECORD_SIZE = 4096
 #: 推送服务（FCM 等）对整包 body 的硬上限；超了会 413 且整条推送被丢弃。
@@ -1536,7 +1532,6 @@ class WebPushService:
         await self._http.aclose()
 
 
-# ===== wecom_service.py =====
 #: 企微 access_token 提前刷新余量（毫秒），对齐 TS 实现的 60s
 TOKEN_REFRESH_MARGIN_MS = 60_000
 #: 分片发送间隔（秒），规避企微频控

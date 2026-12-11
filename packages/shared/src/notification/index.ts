@@ -28,10 +28,8 @@ export {
   ALERT_LEVELS,
 } from './alert-level'
 
-/* ===== 以下来自 index.ts ===== */
 /** `notification` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-/* ===== 以下来自 model.ts ===== */
 /**
  * `notification` 域：通知来源归一、免打扰窗口、告警规则形状。
  *

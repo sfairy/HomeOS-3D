@@ -8,7 +8,6 @@
  */
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
-/* ===== 以下来自 studio-television-glass.ts ===== */
 export function drawTelevisionGlass(canvasElement: any, painter: any, isLit = false) {
   const glassGradient = painter.createLinearGradient(0, 0, canvasElement.width * 0.35, canvasElement.height)
   glassGradient.addColorStop(0, isLit ? '#505b62' : '#2a2c2f'),
@@ -50,7 +49,6 @@ export function createWarmTelevisionGlass(three: any) {
   )
 }
 
-/* ===== 以下来自 studio-television-poster.ts ===== */
 export function drawTelevisionPoster(canvasElement: any, painter: any) {
   painter.save(),
     painter.scale(canvasElement.width / 960, canvasElement.height / 540),

@@ -27,7 +27,6 @@ from .types import (
 
 logger = logging.getLogger("homeos.earthquake.eval_parts")
 
-# ===== eew_eval.py =====
 #: 同一事件两次预警之间震级变化的最小阈值（M）
 MAGNITUDE_MERGE_THRESHOLD = 0.5
 #: 跨源指纹：发震时刻窗口（秒）。取 10 分钟——台网与 EEW 的发布延迟常达数分钟，
@@ -253,7 +252,6 @@ def _now_ms() -> float:
     return datetime.now(UTC).timestamp() * 1000
 
 
-# ===== place_localize.py =====
 #: 单次反向地理编码请求超时（毫秒）
 PLACE_ZH_LOOKUP_TIMEOUT_MS = 4_000
 #: 单次批量查询最多处理的坐标数
@@ -526,7 +524,6 @@ def _finite(value: Any) -> float | None:
     return number
 
 
-# ===== service_status.py =====
 def compute_usgs_backup_gate(
     *,
     wolfx_connected: bool,

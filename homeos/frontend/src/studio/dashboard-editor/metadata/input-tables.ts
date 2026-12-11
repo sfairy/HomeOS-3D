@@ -12,7 +12,6 @@
 import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../panel-renderer/renderer'
 import type { queryEditorElements } from '../canvas/elements'
 
-/* ===== 以下来自 navigation-input-tables.ts ===== */
 /**
  * 导航检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。
  *
@@ -352,7 +351,6 @@ export function createNavigationInputTables(ctx: NavigationInputElementRefs) {
   }
 }
 
-/* ===== 以下来自 date-weather-linechart-input-tables.ts ===== */
 /**
  * 时间 / 天气 / 折线检查器的「表单输入 → 属性」元数据表 —— 从编辑器单体切出。
  *
@@ -699,7 +697,6 @@ export function createDateTimeWeatherLineChartInputTables(ctx: DateTimeWeatherLi
   }
 }
 
-/* ===== 以下来自 effect-preview-input-tables.ts ===== */
 /**
  * 「预览态 / 效果可见性 / 图标预览」的「表单输入 → 元数据」表 —— 从编辑器单体切出。
  *
@@ -2061,7 +2058,6 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
   }
 }
 
-/* ===== 以下来自 inspector-submit-tables.ts ===== */
 /**
  * 「检查器表单 → 提交事件」映射表 —— 从编辑器单体切出。
  *
@@ -2330,7 +2326,6 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
   }
 }
 
-/* ===== 以下来自 export-splice-tables.ts ===== */
 /**
  * 「导出面板 → 属性 / 拼接错误」映射表 —— 从编辑器单体切出。
  *

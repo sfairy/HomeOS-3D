@@ -11,7 +11,6 @@ from ..security.zones import security_mode_label
 
 logger = logging.getLogger("homeos.home_mode.records")
 
-# ===== execution_record.py =====
 _MISSING_FAILED_ITEMS: Any = object()
 
 
@@ -172,7 +171,6 @@ def build_security_action_result(ref: str, ok: bool) -> dict[str, Any]:
     }
 
 
-# ===== security_actions.py =====
 def should_skip_security_downgrade(action: dict[str, Any], current: str | None, source: str | None) -> bool:
     """该安防动作是否会降低当前布防强度（自动来源才拦）。"""
     if str(source or "") == "manual":

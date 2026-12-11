@@ -10,7 +10,6 @@ from ..state.store import MemoryStateStore, SharedStateStore
 
 logger = logging.getLogger("homeos.agent.runtime.tool_runtime")
 
-# ===== batch_ops.py =====
 #: 确认口令：只接受短句，避免「好的，那再打开客厅灯」被误当成确认
 CONFIRM_PATTERN = re.compile(
     r"^(确认|确定|执行|好的|好|可以|行|嗯|是的|对|yes|ok|okay|confirm|do it|go ahead)[。.!！]?$",
@@ -257,7 +256,6 @@ def build_undo_calls(snapshot: list[dict[str, Any]]) -> list[tuple[str, dict[str
     return calls
 
 
-# ===== evidence.py =====
 VERIFIED = "VERIFIED"
 ACCEPTED = "ACCEPTED"
 FAILED = "FAILED"
@@ -343,7 +341,6 @@ def evaluate_tool_result(
     return EvidenceResult(ACCEPTED, "observation_timeout")
 
 
-# ===== tool_result.py =====
 #: 失败时可以用作 ``error`` 文案的备选字段（按优先级）
 _MESSAGE_KEYS = ("message", "detail", "reason")
 

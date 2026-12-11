@@ -10,7 +10,6 @@ from typing import Any
 
 import httpx
 
-# ===== service_idempotency.py =====
 #: 动作型服务：每次执行都会改变状态，传输层失败后重放可能把用户意图反转。
 _NON_IDEMPOTENT_SERVICES = frozenset(
     {
@@ -106,7 +105,6 @@ def _service_call_retry_safe(domain: str, service: str) -> bool:
     return service not in _NON_IDEMPOTENT_SERVICES
 
 
-# ===== service_timeouts.py =====
 #: 慢服务统一超时（秒）：AI 生成、语音提问、固件安装都可能跑几十秒。
 SLOW_SERVICE_TIMEOUT = 115
 

@@ -6,10 +6,8 @@
  *   - model.ts
  */
 
-/* ===== 以下来自 index.ts ===== */
 /** `home` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-/* ===== 以下来自 model.ts ===== */
 /**
  * `home` 域的实现：家的概念：模式的记录与时间、在场人员、安防地图。
  *

@@ -33,7 +33,6 @@ import { AlertTriangle, Shield, ShieldCheck } from '@lucide/vue'
 import { type Component, computed, onMounted, ref, type ComputedRef, type Ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-/* ===== 以下来自 overview-actions.ts ===== */
 /**
  * @file security-overview-actions.internals.ts
  * @module frontend/src/features/security/composables
@@ -309,7 +308,6 @@ export function createSecurityOverviewActions(opts: {
   }
 }
 
-/* ===== 以下来自 overview-hazard.ts ===== */
 /**
  * @file security-overview-hazard.internals.ts
  * @module frontend/src/features/security/composables

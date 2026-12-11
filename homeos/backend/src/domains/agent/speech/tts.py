@@ -31,7 +31,6 @@ from ....platform.core.http.websockets_compat import install_connection_lost_gua
 
 logger = logging.getLogger("homeos.agent.speech.tts")
 
-# ===== cache.py =====
 #: 缓存目录名（在 ``<data_dir>`` 下）
 CACHE_DIR_NAME = "tts"
 #: 参数 sidecar 子目录
@@ -275,7 +274,6 @@ class TtsCacheService:
             logger.debug("删除 TTS 缓存失败 %s: %s", path, exc)
 
 
-# ===== config.py =====
 #: 引擎枚举
 ENGINE_EDGE = "edge"
 ENGINE_OPENAI = "openai"
@@ -385,7 +383,6 @@ def build_tts_options(section: Any = None, env: Any = None) -> TtsOptions:
     )
 
 
-# ===== edge_tts.py =====
 #: 首选端点（经典 Edge 朗读入口）；2026-11 实测唯一可握手的入口
 ENDPOINT_PRIMARY = "wss://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1"
 #: 备选端点（Azure 边缘新入口）；2026-11 起握手恒定 403，只能靠环境变量显式启用
@@ -706,7 +703,6 @@ class EdgeTtsProvider:
         return b"".join(chunks)
 
 
-# ===== openai_tts.py =====
 #: 默认 API Base（OpenAI 官方；自建网关填自己的，如 ``https://api.deepseek.com/v1`` 兼容网关）
 DEFAULT_API_BASE = "https://api.openai.com/v1"
 
@@ -787,7 +783,6 @@ class OpenAiTtsProvider:
         return audio
 
 
-# ===== signing.py =====
 #: 密钥长度（字节）。32 字节 = 256 bit，直接给 HMAC-SHA256 用
 SECRET_BYTES = 32
 

@@ -66,7 +66,6 @@ from ...platform.core.runtime.config_events import subscribe as subscribe_config
 
 logger = logging.getLogger("homeos.earthquake.service")
 
-# ===== catalog_notify.py =====
 POLL_MS = 5 * 60 * 1000
 #: 目录速报首次拉取的启动延时（毫秒）
 CATALOG_BOOT_DELAY_MS = 15_000
@@ -229,7 +228,6 @@ class EarthquakeCatalogNotifyService:
         self._seen_ids = unique[-SEEN_MAX:]
 
 
-# ===== eew_poll.py =====
 #: SC 地震局 EEW（Wolfx HTTP 镜像）
 SC_EEW_URL = "https://api.wolfx.jp/sc_eew.json"
 #: 中国地震台网中心 EEW（Wolfx HTTP 镜像）
@@ -472,7 +470,6 @@ class EewPollService:
             logger.warning("USGS 地震数据兜底拉取失败：%s（每分钟自动重试）", message)
 
 
-# ===== global_service.py =====
 #: 新鲜缓存窗口：命中则跳过外源拉取
 CACHE_FRESH_SEC = 300
 #: 缓存保留时长：过期后仍可作为 stale 回退
@@ -747,7 +744,6 @@ def _to_number(value: Any, fallback: float = float("nan")) -> float:
         return fallback
 
 
-# ===== leader.py =====
 class EewLeaderService:
     """EEW 主节点服务（standalone：本实例即主节点）。"""
 
@@ -792,7 +788,6 @@ class EewLeaderService:
         return {"isLeader": self._is_leader, "mode": self._mode}
 
 
-# ===== service.py =====
 #: 本地去重状态清除延迟（与去重窗口语义对齐）
 DEDUPE_CLEAR_DELAY_MS = 120_000
 LATEST_ALERT_TTL_MS = 5 * 60 * 1000

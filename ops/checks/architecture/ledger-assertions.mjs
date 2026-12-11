@@ -161,8 +161,28 @@ async function walk(relDir, out = []) {
   record(added.length === 0, `无新增桶名文件（已知 ${KNOWN_BUCKET_FILES.size} 个待改）`, added.join(', '))
 }
 
+// 5b) 合并残留的分段横幅必须清零（`/* ===== 以下来自 x.ts ===== */` 与 `# ===== x.py =====`）。
+// 这些横幅指向的文件在第二轮合并后已不存在；留着会把读者引到不存在的模块。
+{
+  const BANNER_TS = /=====\s*以下来自\s/
+  const BANNER_PY = /#\s*=====\s*[\w.]+\.py\s*=====/
+  const hits = []
+  for (const root of [FRONTEND_SRC, BACKEND_SRC, STORE_BACKEND_SRC, STORE_FRONTEND_SRC, SHARED_SRC]) {
+    for (const file of await walk(root)) {
+      if (!/\.(ts|vue|py)$/.test(file)) continue
+      const text = await readFile(path.join(REPO_ROOT, file), 'utf8')
+      const re = file.endsWith('.py') ? BANNER_PY : BANNER_TS
+      if (re.test(text)) hits.push(file)
+    }
+  }
+  record(hits.length === 0, '无合并残留分段横幅', hits.join(', '))
+}
+
 // 6) 平台层不再有根级散落的 http 工具（已下沉到 core/http）。
-record(!(await exists(`${BACKEND_SRC}/platform/http_cache.py`)), 'platform/http_cache.py 已下沉到 core/http')
+record(
+  !(await exists(`${BACKEND_SRC}/platform/http_cache.py`)),
+  'platform/http_cache.py 已下沉到 core/http',
+)
 
 // 7) 声明「由脚本强制」的路径必须真实存在（当前解除该声明；若重新声明则必须落地）。
 record(

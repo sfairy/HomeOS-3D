@@ -6,10 +6,8 @@
  *   - model.ts
  */
 
-/* ===== 以下来自 index.ts ===== */
 /** `ha` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-/* ===== 以下来自 model.ts ===== */
 /**
  * `ha` 域的实现：HA 相关：实体类型、URL 处理、高危控制判定。
  *

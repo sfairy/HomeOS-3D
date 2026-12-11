@@ -21,7 +21,6 @@ import { getEntityDomain } from '@homeos/shared'
 import { computed, ref, type Ref, watch } from 'vue'
 import type { RouteLocationNormalizedLoaded } from 'vue-router'
 
-/* ===== 以下来自 view-data.ts ===== */
 /**
  * @file events-view-data.internals.ts
  * @module frontend/src/features/events/composables
@@ -341,7 +340,6 @@ export async function clearAllEventRecords(opts: {
   }
 }
 
-/* ===== 以下来自 view-filters.ts ===== */
 /**
  * @file events-view-filters.internals.ts
  * @module frontend/src/features/events/composables

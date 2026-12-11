@@ -18,7 +18,6 @@ from ..constants import (
 from ....platform.core.runtime.zoned_time import normalize_home_mode_time_at
 
 
-# ===== energy.py =====
 def _clock_to_minutes(raw: str) -> int | None:
     normalized = normalize_home_mode_time_at(raw)
     if not normalized:
@@ -230,7 +229,6 @@ def normalize_pricing_patch(partial: dict[str, Any]) -> dict[str, Any]:
     return partial
 
 
-# ===== sections_ops.py =====
 #: 环境传感器映射里的实体/数值字段写法：``domain.object_id``（大小写不敏感）。
 _ENV_SENSOR_ENTITY_PATTERN = re.compile(r"^[a-z][a-z0-9_]*\.[a-z0-9_]+$", re.IGNORECASE)
 
@@ -661,7 +659,6 @@ def _validate_profiles(section: str, payload: dict[str, Any], errors: list[Field
                 break
 
 
-# ===== sections_ui.py =====
 #: 语音命令里的 domain / service 词法：``^[a-z_][a-z0-9_]*$``（大小写不敏感）。
 _VOICE_DOMAIN_PATTERN = re.compile(r"^[a-z_][a-z0-9_]*$", re.IGNORECASE)
 
@@ -949,7 +946,6 @@ def _validate_media_playlists(section: str, payload: dict[str, Any], errors: lis
             num_in(section, f"{player_id}.index", val["index"], 0, 10_000, errors)
 
 
-# ===== security.py =====
 def _validate_notification(section: str, payload: dict[str, Any], errors: list[FieldError]) -> None:
     for k in ("dndStart", "dndEnd"):
         if k in payload:

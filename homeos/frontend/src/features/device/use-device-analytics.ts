@@ -28,7 +28,6 @@ import {
 import type { EChartsCoreOption } from 'echarts/core'
 import { computed, nextTick, ref, type ComputedRef, type Ref } from 'vue'
 
-/* ===== 以下来自 use-device-analytics-charts.ts ===== */
 /* ── 原 frontend\src\composables\device\useDeviceAnalyticsCharts.ts 的实现 ── */
 /**
  * 设备分析图表组合式函数模块
@@ -550,7 +549,6 @@ export function useDeviceAnalyticsCharts(options: {
   }
 }
 
-/* ===== 以下来自 use-device-analytics-metrics.ts ===== */
 /** 设备分析指标派生 Composable */
 
 // 低活跃判定阈值：7 天内切换次数 <= 2 视为低活跃

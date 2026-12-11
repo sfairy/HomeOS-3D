@@ -35,7 +35,6 @@ from ...platform.core.runtime.app_config import load_raw_config, merge_raw_confi
 
 logger = logging.getLogger("homeos.notification.pipeline_support")
 
-# ===== config.py =====
 #: 各分区默认值同样单点在 ``domains.app_config.defaults``；本模块只保留「本域真正读取的
 #: 那一份深拷贝」。过去这里是五个整段字面量，与 defaults.py 各自维护 —— 两边一旦不同步，
 #: 「导出给前端的默认值」和「后端 tick 时用的默认值」就会是两套数字。
@@ -104,7 +103,6 @@ def merge_notification_settings(session_factory, partial: dict[str, Any]) -> Non
     merge_raw_config_section(session_factory, "notification", partial)
 
 
-# ===== dedupe.py =====
 IDEMPOTENCY_TTL_SECONDS = 24 * 60 * 60
 CONTENT_DEDUPE_SECONDS = 10
 #: 去重表上限：超过后按时间戳裁掉最旧的一半，避免无限增长。
@@ -263,7 +261,6 @@ class NotificationDeduplicator:
             logger.debug("通知去重表持久化失败: %s", exc)
 
 
-# ===== stats.py =====
 ALERT_LEVELS = ("info", "warn", "danger")
 
 

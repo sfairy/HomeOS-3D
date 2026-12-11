@@ -16,10 +16,8 @@ export {
   climateRenderTypeFromKind,
 } from './device-kind'
 
-/* ===== 以下来自 index.ts ===== */
 /** `entity` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-/* ===== 以下来自 model.ts ===== */
 /**
  * `entity` 域的实现：域判定、可控性、访问白名单、区域归属、引用收集、属性比较、同步优先级。
  *

@@ -73,7 +73,6 @@ from ..platform.security.entity_access import (
 )
 from ..platform.security.ws_auth import extract_auth_token_from_cookie, resolve_ws_user
 
-# ===== gateway_broadcasts.py =====
 # 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，
 # 不重复声明默认值（那会在类上留下共享可变对象）。
 # pyright: reportUninitializedInstanceVariable=false
@@ -408,7 +407,6 @@ class BroadcastMixin:
         return "ha", "", success, result.get("message")
 
 
-# ===== gateway_lifecycle.py =====
 # 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，
 # 不重复声明默认值（那会在类上留下共享可变对象）。
 # pyright: reportUninitializedInstanceVariable=false
@@ -900,7 +898,6 @@ class ConnectionLifecycleMixin:
         return await self._disconnect_sids(list(self.connected), reason=reason)
 
 
-# ===== gateway_subscriptions.py =====
 # 这些实例字段由组合方 ``RealtimeGateway.__init__`` 初始化；mixin 只提供方法，
 # 不重复声明默认值（那会在类上留下共享可变对象）。
 # pyright: reportUninitializedInstanceVariable=false
@@ -1020,7 +1017,6 @@ class SubscriptionIndexMixin:
         return {"ok": True}
 
 
-# ===== msgpack_compat.py =====
 def _ext_hook(code: int, data: bytes):
     if code == 0:
         return data
@@ -1065,7 +1061,6 @@ def install_msgpack_ext_hook() -> None:
     _INSTALLED = True
 
 
-# ===== ws_config.py =====
 @dataclass(frozen=True)
 class WsPushConfig:
     critical_domains: tuple[str, ...] = tuple(WS_PUSH_CRITICAL_DOMAINS)

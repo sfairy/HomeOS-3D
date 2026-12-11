@@ -27,7 +27,6 @@ import type { HaEntityState } from '@/kernel/entity'
 import type { ECharts } from 'echarts'
 import { computed, nextTick, onMounted, onUnmounted, ref, type ComputedRef, type Ref, watch } from 'vue'
 
-/* ===== 以下来自 utility-meter-popup.calendar.ts ===== */
 /**
  * @file utility-meter-popup.calendar.internals.ts
  * @module frontend/src/composables/energy
@@ -138,7 +137,6 @@ function createUtilityMeterCalendar(opts: {
   }
 }
 
-/* ===== 以下来自 utility-meter-popup.charts.ts ===== */
 /**
  * @file utility-meter-popup.charts.internals.ts
  * @module frontend/src/composables/energy
@@ -418,7 +416,6 @@ function createChartVisibilityObserver(opts: {
   return { observeChartEl, unobserveChartEl, disconnectChartObserver }
 }
 
-/* ===== 以下来自 utility-meter-popup.lists.ts ===== */
 /**
  * @file utility-meter-popup.lists.internals.ts
  * @module frontend/src/composables/energy
@@ -685,7 +682,6 @@ function createUtilityMeterLists(opts: {
   }
 }
 
-/* ===== 以下来自 use-utility-meter-popup.ts ===== */
 /* ── 原 useUtilityMeterPopup.ts 的实现 ── */
 
 /** 有服务端日/月聚合的账户类型（后端按实体推导单位，电 kWh / 燃气、水 m³）。 */

@@ -10,7 +10,6 @@ from ...platform.core.entity.domain import get_entity_domain
 
 logger = logging.getLogger("homeos.security.linkage_policy")
 
-# ===== entry_delay.py =====
 #: 属于「有人进门」的 ``device_class``（门窗类）。
 _ENTRY_DEVICE_CLASSES = frozenset({"door", "garage_door", "opening", "window"})
 
@@ -256,7 +255,6 @@ class EntryDelayController:
         )
 
 
-# ===== linkage_actions.py =====
 #: 联动动作的幂等逆操作。只收「不需要知道原状态就能安全撤销」的成对服务：
 #: 布防时关了水阀就开回来、开了摄像头就关掉、锁了门就解锁。
 INVERSE_SERVICES: dict[str, str] = {
@@ -301,7 +299,6 @@ def is_replayable_action(action: dict[str, Any]) -> bool:
     return str(action.get("service") or "") in INVERSE_SERVICES
 
 
-# ===== linkage_allowlist.py =====
 #: 按域放行的服务（并集：任一条命中即允许）。
 #:
 #: 只列「目标态明确、可逆、可后置校验」的动作。``toggle`` 刻意不在列：

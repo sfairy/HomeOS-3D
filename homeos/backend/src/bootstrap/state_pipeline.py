@@ -20,7 +20,6 @@ from ..realtime.ws_payloads import REPLAY_ONLY_MAX_CHANGES
 logger = logging.getLogger("homeos.bootstrap.state_pipeline")
 
 
-# ===== agent_services.py =====
 async def build_agent_shared_state(
     app: FastAPI,
     startup: Any,
@@ -71,7 +70,6 @@ async def build_agent_shared_state(
     return agent_memory, llm_provider, agent_tts, agent_state_store
 
 
-# ===== energy_wiring.py =====
 def make_energy_primary_provider(app_config: Any) -> Callable[[], set[str]]:
     """「本次应计入总耗的电表集合」回调（能耗聚合只认绑定值）。
 
@@ -149,7 +147,6 @@ def make_energy_attrs_provider(
     return _resolve
 
 
-# ===== ha_state_effects.py =====
 RESYNC_BROADCAST_MAX_CHANGES = min(REPLAY_ONLY_MAX_CHANGES, 200)
 
 
@@ -525,7 +522,6 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
     await bus.emit("ha.initial_states", {"entities": broadcast_entities})
 
 
-# ===== lifecycle.py =====
 #: 单个组件停机的等待上限（秒）。超过就放弃等待并记一条 warning —— 卡住的组件不应该
 #: 让整机停机拖到看门狗都超时。
 SHUTDOWN_TIMEOUT = 5.0
@@ -723,7 +719,6 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
     await dispose_databases_after_shutdown(app, startup)
 
 
-# ===== monitors.py =====
 def build_monitors(app: Any, startup: Any) -> dict[str, Any]:
     """构造（不启动）四个监测器与三个按需服务，挂到 ``app.state``。"""
     from ..domains.device_timer.service import DeviceTimerService

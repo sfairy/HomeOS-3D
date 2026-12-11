@@ -8,7 +8,6 @@
  */
 import { clampNumberWithFallback } from './format/numeric'
 
-/* ===== 以下来自 page-background.ts ===== */
 /**
  * 页面背景的**纯类型契约**。
  *
@@ -65,7 +64,6 @@ export type PageBackgroundConfig = {
   legacyPosition?: PageBackgroundLegacyPosition
 }
 
-/* ===== 以下来自 page-background-impl.ts ===== */
 /** 文档组件类型（主页面宿主）。 */
 export const PAGE_BACKGROUND_TYPE = 'page-background'
 

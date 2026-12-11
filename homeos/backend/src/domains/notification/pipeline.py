@@ -39,7 +39,6 @@ logger = logging.getLogger("homeos.notification.pipeline")
 #: 把 100 条突发压到 1–2 次读取，而配置变更的最迟生效延迟仍可接受。
 NOTIFY_CFG_CACHE_TTL_S = 2.0
 
-# ===== dispatch.py =====
 #: 外部通道（邮件 / 企微 / webpush）最大投递尝试次数（含首次）
 _EXTERNAL_MAX_ATTEMPTS = 3
 #: 需要**外部投递**的通道（站内 / socket 不算）：只有它们才能决定 delivered_at。
@@ -517,7 +516,6 @@ class NotificationDispatchHelper:
         spawn_background(_deliver_with_retry())
 
 
-# ===== event_handlers.py =====
 def _numeric_attribute(raw: Any) -> float | None:
     """把实体属性里的数值归一成 ``float``；非数值返回 ``None``。
 
@@ -995,7 +993,6 @@ def _fire_and_forget(awaitable: Awaitable[Any]) -> None:
     spawn_background(_run())
 
 
-# ===== prune.py =====
 PRUNE_DEBOUNCE_MS = 500
 PRUNE_BATCH_SIZE = 200
 
@@ -1099,7 +1096,6 @@ class NotificationPruneHelper:
         return max(0, int(result.rowcount or 0))
 
 
-# ===== rules.py =====
 #: 定时器回调创建的复评 / 解锁任务：必须被强引用，否则事件循环只持弱引用，
 #: 任务可能在跑之前就被 GC 掉（「持续 5 分钟」的规则会静默丢失）。
 _BACKGROUND_TASKS: set[asyncio.Task[Any]] = set()
@@ -1955,7 +1951,6 @@ def _rule_row(record: AlertRule) -> dict[str, Any]:
     return payload
 
 
-# ===== settings.py =====
 _TOGGLE_KEYS = (
     "globalNotifyEnabled",
     "importantNotifyEnabled",

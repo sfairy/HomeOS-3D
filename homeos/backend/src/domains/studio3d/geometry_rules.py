@@ -8,7 +8,6 @@ from fastapi import HTTPException, status
 
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 
-# ===== doors.py =====
 #: 默认开度的合法区间（百分比）。
 DOOR_OPENING_RANGE = (0, 100)
 
@@ -38,7 +37,6 @@ def validate_door_openings(document: Any) -> None:
                 raise HTTPException(422, "门的默认开度需在 0–100% 之间。")
 
 
-# ===== floor_regions.py =====
 #: 铺面枚举。与前端 `FLOOR_FINISHES` 逐项一致。
 FLOOR_FINISHES = frozenset({"theme", "wood", "tile"})
 
@@ -287,7 +285,6 @@ def retain_omitted_floor_finishes(previous_scene: object, scene: dict) -> dict:
     return result
 
 
-# ===== windows.py =====
 #: 支持的窗扇类型。``fixed`` 是固定扇（不可开启），其余四种带开启方式。
 WINDOW_KINDS = frozenset({"fixed", "sliding", "casement", "top-hung", "bottom-hung"})
 

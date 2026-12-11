@@ -23,7 +23,6 @@ from ....platform.core.http.errors import BusinessException, ErrorCode, api_erro
 
 logger = logging.getLogger("homeos.agent.providers.implementations")
 
-# ===== deepseek_llm_provider.py =====
 _DEFAULT_MODEL = "deepseek-chat"
 _DEFAULT_BASE_URL = "https://api.deepseek.com"
 
@@ -417,7 +416,6 @@ class DeepseekLlmProvider(LlmProvider):
         return LlmChatResult(content=content, usage=usage)
 
 
-# ===== mock_llm_provider.py =====
 #: 控制意图：开 / 关 / 调节等关键词（中英文）
 _CONTROL_INTENT = re.compile(
     r"(打开|关闭|开一?下|关一?下|开灯|关灯|turn on|turn off|开启|关掉|调|设为|设置)", re.IGNORECASE
@@ -546,7 +544,6 @@ class MockLlmProvider(LlmProvider):
         return match.group(1) if match else None
 
 
-# ===== unavailable_llm_provider.py =====
 class UnavailableLlmProvider(LlmProvider):
     """占位 LLM 提供商。
 

@@ -16,7 +16,6 @@ import { logger } from '@/kernel/core/logger'
 import { useApiQuery } from '@/kernel/http/use-api-query'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 
-/* ===== 以下来自 use-earthquake-bootstrap.ts ===== */
 /** 地震预警应用启动引导模块 */
 
 /**
@@ -147,7 +146,6 @@ export function useEarthquakeBootstrap() {
   return { showSetupWizard }
 }
 
-/* ===== 以下来自 use-earthquake-status-query.ts ===== */
 /** 地震预警数据源连接状态查询组合式函数 */
 
 /**

@@ -17,7 +17,6 @@ from ..tools.high_risk_denylist import SceneVoiceControlGate, is_scene_voice_all
 from ....platform.core.entity.domain import get_entity_domain
 from ....platform.core.runtime.config_events import CONFIG_UPDATED
 
-# ===== fast_path_attributes.py =====
 #: 中文数字 → 阿拉伯数字（只覆盖常见调整幅度）
 
 #: 灯光亮度绝对值：「客厅灯亮度调到 50%」
@@ -307,7 +306,6 @@ class AttributeFastPathMixin:
         }
 
 
-# ===== fast_path_media.py =====
 #: 媒体动作（顺序敏感：先匹配「暂停播放」再匹配「播放」）
 MEDIA_ACTIONS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"暂停(播放)?"), "pause"),
@@ -643,7 +641,6 @@ class MediaFastPathMixin:
         return ""
 
 
-# ===== fast_path_profile.py =====
 def _normalize_target(value: str) -> str:
     """设备名 / 别名比较口径：小写并去掉空白、下划线、连字符。"""
     return re.sub(r"[\s_-]+", "", str(value or "").lower())
@@ -814,7 +811,6 @@ class ProfileFastPathMixin:
         return usable
 
 
-# ===== fast_path_scene.py =====
 #: 整句为「晚安」等纯口令
 SCENE_WHOLE_PHRASES = re.compile(r"^(晚安|我睡了|出门了|我出门了)$")
 #: 出现「模式 / 场景 / 脚本」字样

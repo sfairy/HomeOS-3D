@@ -6,10 +6,8 @@
  *   - fallback-core-util.ts
  */
 
-/* ===== 以下来自 index.ts ===== */
 /** `embed` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-/* ===== 以下来自 fallback-core-util.ts ===== */
 /** - 识别 HomeOS 前端自有静态资源路径（绝不应被内嵌反代兜底重定向劫持）； */
 
 /** HomeOS 前端自有静态资源路径：绝不应被内嵌反代兜底重定向劫持 */

@@ -12,7 +12,6 @@ MOCK_AGENT_CONFIG_GUIDE = (
 )
 
 
-# ===== types.py =====
 #: 通道类型枚举。当前支持 ``email`` / ``webpush`` / ``wecom``。
 ChannelKind = Literal["email", "webpush", "wecom"]
 
@@ -101,7 +100,6 @@ class ChannelConfig:
     raw: dict[str, Any] = field(default_factory=dict)
 
 
-# ===== wecom_utils.py =====
 #: 企微单条文本消息的字节上限（与官方文档一致）
 WECOM_TEXT_BYTE_LIMIT = 2000
 

@@ -11,7 +11,6 @@ from ..platform.core.entity.domain import get_entity_domain
 
 logger = logging.getLogger("homeos.realtime.push_support")
 
-# ===== state_delta.py =====
 DELTA_ATTR_SKIP = frozenset({"last_changed", "last_updated", "last_reported"})
 _DELTA_DIFF_CACHE_TTL_MS = 80
 _DELTA_DIFF_CACHE_MAX = 4096
@@ -223,7 +222,6 @@ def should_replay_state(since_ms: float, last_event_id: int) -> bool:
     return since_ms > 0 or last_event_id > 0
 
 
-# ===== subscription.py =====
 def resolve_user_room_key(user: dict[str, Any], fallback_id: str | None = None) -> str:
     value = user.get("userId") or user.get("username") or fallback_id or "anon"
     return f"user:{value}"

@@ -6,10 +6,8 @@
  *   - model.ts
  */
 
-/* ===== 以下来自 index.ts ===== */
 /** `earthquake` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
-/* ===== 以下来自 model.ts ===== */
 /**
  * `earthquake` 域的实现：地理计算、EEW 倒计时换算、以及事件/订阅的类型形状。
  *
