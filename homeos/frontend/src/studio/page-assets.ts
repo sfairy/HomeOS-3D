@@ -170,7 +170,7 @@ function shellRevisionQuery(): string {
  *
  * 路线由外观（app.css / display.css / 3d-studio/studio.css…）必须排在打包 CSS **之前**：
  * 一旦被追加到 `<head>` 末尾，它们就晚于 Vite CSS，于是「后加载的赢」反过来成立，
- * studio-chrome.css 只能靠大量 `!important` 硬压。宁可排前面，也不要制造这种隐式优先级倒挂。
+ * chrome.css 只能靠大量 `!important` 硬压。宁可排前面，也不要制造这种隐式优先级倒挂。
  */
 const UNMANAGED_STYLESHEET_SELECTOR = `link[rel="stylesheet"]:not([${MANAGED_ATTR}])`
 

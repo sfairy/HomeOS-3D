@@ -4,7 +4,7 @@ import {
   windowDeletionChange as windowDeletionChange2,
   windowSashTargets as windowSashTargets2,
 } from '@/studio/shared/scene/window/deletion'
-import { sceneUpdatePlan } from '@/studio/bridge/scene/scene-update'
+import { sceneUpdatePlan } from '@/studio/bridge/scene/update-plan'
 import { syncModelRemarks } from '@/studio/shared/model-remarks'
 import { withCsrf } from '@/kernel/http/csrf'
 
@@ -1604,7 +1604,7 @@ export class StudioSaveStore {
  * 5. embedded 预览舞台不参与同步；页面挂起时延后。
  */
 
-/** 与 scene-update.ts 保持一致：这些键属于「视图/会话」状态，不参与同步比较。 */
+/** 与 update-plan.ts 保持一致：这些键属于「视图/会话」状态，不参与同步比较。 */
 const VIEW_SETTING_KEYS = [
   'planViewRotation',
   'cameraView',

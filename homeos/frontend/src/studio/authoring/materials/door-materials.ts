@@ -9,7 +9,7 @@ import {
   materialStyleRecipeFor,
   normalizeMaterialStyle,
 } from './material'
-import { normalizeMaterialOverrides, normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
+import { normalizeMaterialOverrides, normalizeMaterialSurfaceOverrides } from '../scene/payload/scene-payload'
 import { materialThemeSlotBaseColor, hexToColor } from './material-theme-slots'
 import { materialThemeController } from './material-theme'
 import { type DoorPartMaterial } from '../app-types'

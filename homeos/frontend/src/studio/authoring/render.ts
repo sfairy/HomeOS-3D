@@ -75,9 +75,9 @@ import {
 } from './scene/overview/stack'
 import { createFloorTransition as createFloorTransition2 } from './scene/floor/transition'
 import { createMotionPresentation as createMotionPresentation2 } from './scene/motion-presentation'
-import { transformSceneCamera as transformSceneCamera2 } from '@/studio/bridge/scene/scene-frame'
+import { transformSceneCamera as transformSceneCamera2 } from '@/studio/bridge/scene/camera-frame'
 import { normalizeGroundReflection as normalizeGroundReflection2 } from '@/studio/bridge/scene/reflection-settings'
-import { sceneSyncFailureMessage, sceneUpdatePlan as sceneUpdatePlan2 } from '@/studio/bridge/scene/scene-update'
+import { sceneSyncFailureMessage, sceneUpdatePlan as sceneUpdatePlan2 } from '@/studio/bridge/scene/update-plan'
 import { createDemandFrameLoop as createDemandFrameLoop2 } from '@/studio/bridge/scene/frame-loop'
 import { withRequestTimeout as withRequestTimeout2 } from '@/studio/shared/util/request-timeout'
 import {
@@ -118,7 +118,7 @@ import { materialThemeController, releaseMaterialThemeTextures } from './materia
 import { fetchMaterialTheme } from './materials/material-theme-source'
 import { releaseSurfaceDetailTextures, releaseSurfaceStyleTextures } from './materials/surface'
 import { disposeOverlapAndPreview } from './editor-ui/overlap-and-preview'
-import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/scene-matrices'
+import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/matrix-cache'
 
 export {
   cameraSettings,

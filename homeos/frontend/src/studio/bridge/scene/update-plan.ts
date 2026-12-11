@@ -1,6 +1,6 @@
 import { withoutModelRemarks } from '../../shared/model-remarks'
 
-export { canonicalizeContent, sceneContentKey } from './scene-content-key'
+export { canonicalizeContent, sceneContentKey } from './content-key'
 
 const VIEW_SETTING_KEYS = [
     'planViewRotation',

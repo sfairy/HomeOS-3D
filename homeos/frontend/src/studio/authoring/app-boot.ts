@@ -609,12 +609,12 @@ import {
   filterAssetList as filterAssetListImpl,
   setAssetCategory as setAssetCategoryImpl,
 } from '@/studio/authoring/editor-ui/asset-library'
-import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authoring/editor-ui/studio-chrome-bindings'
+import { bindToolOptionWiring, bindWindowDesignerWiring } from '@/studio/authoring/editor-ui/chrome-bindings'
 import { refreshStepChecklist, toolHelpMessages } from '@/studio/authoring/editor-ui/onboarding'
 import { installPlacedItemsPanel } from './editor-ui/placed-items-panel'
 import { installScrollbarReveal } from './editor-ui/workspace'
 import { refreshDistanceRulers } from './editor-ui/distance-rulers'
-import { bindStudioChrome, syncCameraFocalAvailability } from './editor-ui/studio-chrome-bindings'
+import { bindStudioChrome, syncCameraFocalAvailability } from './editor-ui/chrome-bindings'
 import { refreshWorkspaceViewFor } from './editor-ui/workspace'
 import { naturalWoodRuntimeFor } from './editor-ui/preview-style'
 import { placeSelectedItemOnSurface } from './editor-ui/placement'
@@ -697,7 +697,7 @@ import {
   normalizeLightPropertyValue,
   formatLightPropertyValue,
 } from './lights/app-light-data'
-import { createStudioDocument } from './scene/payload/studio-scene-payload'
+import { createStudioDocument } from './scene/payload/scene-payload'
 import { normalizeStudioDocument } from './scene/payload/document-payload'
 
 import { startupStudio } from './boot/studio-boot'
@@ -779,7 +779,7 @@ export function bootStudio(): void {
           return activateListDrag
         },
         get activeDoorType() {
-          return activeDoorType as keyof typeof import('./scene/payload/studio-scene-payload').doorTypeCatalog
+          return activeDoorType as keyof typeof import('./scene/payload/scene-payload').doorTypeCatalog
         },
         get activeToolLabel() {
           return activeToolLabel

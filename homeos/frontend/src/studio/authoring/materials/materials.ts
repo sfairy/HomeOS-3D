@@ -15,7 +15,7 @@ import {
   materialStyleOptionsSignature,
   materialStylePresetSwatchColors,
 } from './material'
-import { normalizeMaterialSurfaceOverrides } from '../scene/payload/studio-scene-payload'
+import { normalizeMaterialSurfaceOverrides } from '../scene/payload/scene-payload'
 import { doorMaterialPartRolesForType, materialRoleLabel } from './model-material-roles'
 import { materialThemeController } from './material-theme'
 import { materialSlotGroupOf } from './material'

@@ -9,7 +9,7 @@
 import { DASHBOARD_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { clamp as clamp2 } from '../../plan/geometry'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
-import { createStudioDocument, normalizeScenePayload } from './studio-scene-payload'
+import { createStudioDocument, normalizeScenePayload } from './scene-payload'
 import {
   finite as finite2,
   normalizeBaseLighting as normalizeBaseLighting2,

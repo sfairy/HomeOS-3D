@@ -4,7 +4,7 @@
  *
  * 背景：同一个「仪表盘文档版本」此前有四处各写一个数字 ——
  * - 前端 `studio/authoring/scene/payload/document-payload.ts` 写 `schemaVersion: 8`
- * - 前端 `studio/authoring/scene/payload/studio-scene-payload.ts` 写 `schemaVersion: 2`
+ * - 前端 `studio/authoring/scene/payload/scene-payload.ts` 写 `schemaVersion: 2`
  * - 前端 `studio/authoring/export/export.ts` 写 `schemaVersion: 3`
  * - 后端 `domains/studio3d/draft_repository.py` 写 `DEFAULT_SCHEMA_VERSION = 8`
  *

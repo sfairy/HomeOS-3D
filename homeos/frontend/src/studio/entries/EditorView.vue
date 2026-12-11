@@ -33,7 +33,7 @@ import {
   StudioZoomBar,
 } from "@/studio/chrome/index";
 import EditorAlignBar from "@/studio/chrome/EditorAlignBar.vue";
-import "@/studio/chrome/studio-chrome.css";
+import "@/studio/chrome/chrome.css";
 import "@/studio/chrome/native-dialogs.css";
 import "@/studio/chrome/canvas-welcome.css";
 import { Undo2, Redo2, Shapes } from "@lucide/vue";

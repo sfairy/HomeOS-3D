@@ -12,7 +12,7 @@ import { snapExhaustFan } from '../items/models'
 import type { SceneItemSizeOverrides } from '../app-types'
 import { generateId } from '../editor-ui/naming'
 import { lightPresetCatalog, autoLightKelvin } from '../lights/app-light-data'
-import { planLabelDefaultColor } from '../scene/payload/studio-scene-payload'
+import { planLabelDefaultColor } from '../scene/payload/scene-payload'
 
 import type { StudioAppContext } from '../app-context'
 export interface CreateSceneItemDeps {

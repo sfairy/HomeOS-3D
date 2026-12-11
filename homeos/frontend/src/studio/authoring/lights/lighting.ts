@@ -17,7 +17,7 @@ import {
   planLabelAccentAlpha,
   normalizePlanLabelColor,
   planLabelThemeColors,
-} from '../scene/payload/studio-scene-payload'
+} from '../scene/payload/scene-payload'
 import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/encoding'
 import { type StudioAppContext } from '../app-context'
 import { precompileShaderPrograms } from '../scene/shader-precompile'

@@ -29,7 +29,7 @@ import {
   StudioShortcutsOverlay,
   StudioTopBar,
 } from "@/studio/chrome/index";
-import "@/studio/chrome/studio-chrome.css";
+import "@/studio/chrome/chrome.css";
 import "@/studio/chrome/native-dialogs.css";
 import { Undo2, Redo2, Focus, PanelsTopLeft } from "@lucide/vue";
 import { studioStartupFail, studioStartupPhase } from '@/kernel/ui/studio-startup'
@@ -180,7 +180,7 @@ async function cancelFloorRegionSplit() {
   cancel();
 }
 /**
- * 「平面聚焦」把右栏压成 0 宽（见 studio-chrome.css），而「3D为主」要把 3D 面板搬进那一列：
+ * 「平面聚焦」把右栏压成 0 宽（见 chrome.css），而「3D为主」要把 3D 面板搬进那一列：
  * 引擎在切换前发这个事件，这里退出聚焦，避免 3D 画布量成 0×0、连切换条都一起隐身。
  * 必须走 store（根类由 `floorplanStore.planFocus` 算出），只改 class 会被下一次渲染覆盖回去。
  */

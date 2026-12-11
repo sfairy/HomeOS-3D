@@ -21,7 +21,7 @@ import { isPlacedItemLocked, isPlacedItemHidden } from '../items/placement/place
 import { floorOpeningPolygon } from '../plan/floor-finish'
 import { beamFromEndpoints, snapBeamPointToPillars } from '../plan/structure-geometry'
 import { generateId } from '../editor-ui/naming'
-import { doorTypeCatalog } from '../scene/payload/studio-scene-payload'
+import { doorTypeCatalog } from '../scene/payload/scene-payload'
 import { handleFloorRegionPointer } from './floor-region-tools'
 import { patchStudioFacadeState } from '../../engine/facades'
 import { type StudioAppContext } from '../app-context'

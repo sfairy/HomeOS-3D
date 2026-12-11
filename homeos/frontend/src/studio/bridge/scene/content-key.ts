@@ -2,7 +2,7 @@
  * 场景内容指纹（`sceneContentKey`）。
  *
  * 独立成模块的原因：它是**纯函数**（不碰 three、不碰 DOM），而预览作用域
- * （`studio-preview-scope`）要复用它来比较两次编辑的内容。放在 `scene-update.ts` 里会让
+ * （`studio-preview-scope`）要复用它来比较两次编辑的内容。放在 `update-plan.ts` 里会让
  * 预览作用域连带拖进 three 的整套依赖，单测就跑不起来 —— 而「改一个标签不该白刷整屏」
  * 正是最该被测试钉住的判定。
  *

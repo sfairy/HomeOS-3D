@@ -167,8 +167,8 @@ button.danger:hover {
  * Vue 壳层（`.editor-chrome-root`）的三区网格 / 折叠 / 侧栏压扁规则**不再在这里定义**。
  *
  * 这份文件里不能有第二份副本：`page-assets` 会把 `/static/app.css` 挂在 Vite CSS 之后，
- * 于是 `studio/chrome/studio-chrome.css` 必须用 `!important` 才压得过它，两侧还会出现
- * 「值相同却各带 !important」的对峙。单一真源留在 `studio-chrome.css`（壳层的所有者），
+ * 于是 `studio/chrome/chrome.css` 必须用 `!important` 才压得过它，两侧还会出现
+ * 「值相同却各带 !important」的对峙。单一真源留在 `chrome.css`（壳层的所有者），
  * 本文件只保留 `app.css` 独占的旧面板内部样式
  * （`.panel` / `.panel-heading` / `.inspector-*` 等）。
  *

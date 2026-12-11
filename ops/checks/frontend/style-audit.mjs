@@ -138,7 +138,7 @@ const INTENTIONAL_DUPLICATES = new Map([
   ['.ef-picker-pop-enter-from, .ef-picker-pop-leave-to', '同上，与 enter/leave-active 成对出现'],
   [
     '.studio-chrome-root.sc-shell--library-rail .studio-shell',
-    '静态 studio.css 与打包 studio-chrome.css 各写一份：前者由 page-assets 在渲染前预装，保证首帧栅格就是对的；后者随 StudioView 的 chunk 到达后接管。删掉静态那份会在 chunk 到达前闪一次错位栅格',
+    '静态 studio.css 与打包 chrome.css 各写一份：前者由 page-assets 在渲染前预装，保证首帧栅格就是对的；后者随 StudioView 的 chunk 到达后接管。删掉静态那份会在 chunk 到达前闪一次错位栅格',
   ],
   ['.studio-chrome-root.sc-shell--plan-focus .studio-shell', '同上（平面聚焦列宽）：首帧预装 + chunk 接管'],
   [
