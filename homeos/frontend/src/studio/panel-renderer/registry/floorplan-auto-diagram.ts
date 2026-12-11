@@ -6,7 +6,7 @@ import {
   appendSvgElement,
 } from './sync-family'
 import { lightStatisticsSummary } from '../controls/light-statistics-runtime'
-import { resolveAssetSource } from './asset-state'
+import { resolveAssetSource } from '@/kernel/assets/asset-state'
 import { isCoverAuthoredActive } from './cover-climate-state'
 import { isEntityStateActive } from './sync-family'
 import { componentContentUnitsPx } from './sync-family'

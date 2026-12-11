@@ -1,4 +1,4 @@
-import { staticAssetImageSource } from './asset-state'
+import { staticAssetImageSource } from '@/kernel/assets/asset-state'
 import { mountDisplayImage } from '../controls/display-images'
 
 export function registerImageComponent(registerComponent: (type: any, def: any) => void) {

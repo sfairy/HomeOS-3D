@@ -18,11 +18,8 @@ const STUDIO_DIR = path.join(SRC, 'studio')
 
 /** 既存深度导入（只减不增）。修掉一条就删一行。 */
 const ALLOWLIST = new Set([
-  // features 直接引用面板渲染器的两处（见 STRUCTURE-DECISIONS「features 不得 import studio」）。
-  'features/dashboard/shell/RightSidebar.vue: @/studio/panel-renderer/controls/page-background-layer',
-  'features/dashboard/shell/RightSidebar.vue: @/studio/panel-renderer/registry/asset-state',
-  // 入口需要自定义元素注册工厂；上提后可删。
-  'main.ts: @/studio/shared/picker/choice-control',
+  // 已清零：原三条欠债（RightSidebar 的两处 + main.ts 的自定义元素工厂）已在本轮修复，
+  // 保留空集合以维持「只减不增」机制 —— 新增一条必须在此显式登记，评审时可见。
 ])
 
 const DEEP_STUDIO_IMPORT = /from\s+['"]@\/studio\/([^'"]+)['"]/g

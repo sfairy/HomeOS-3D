@@ -4,13 +4,13 @@ import type {
   PageBackgroundPosition,
   PAGE_BACKGROUND_TYPE as PageBackgroundTypeName,
 } from '@/studio/shared/page-background'
-import { mountPageBackgroundLayer } from '../controls/page-background-layer'
-import { staticAssetImageSource } from './asset-state'
+import { mountPageBackgroundLayer } from '@/kernel/ui/page-background-layer'
+import { staticAssetImageSource } from '@/kernel/assets/asset-state'
 import { prewarmCameraMedia, cameraRecordNeedsHlsPrewarm } from './camera-media'
 export { prewarmCameraMedia, cameraRecordNeedsHlsPrewarm }
 export { renderLineChartDetails } from './line-chart-details'
 
-export { setBuiltinAssetVersions, staticAssetImageSource } from './asset-state'
+export { setBuiltinAssetVersions, staticAssetImageSource } from '@/kernel/assets/asset-state'
 
 export {
   lightStatisticsEntityStateStatus,
@@ -61,7 +61,7 @@ registerComponent('flow-line', {
 // 页面背景：主页面宿主。侧边栏走 `RightSidebar.vue` 的同一份渲染实现。
 // 它是纯装饰层，不参与命中，因此不需要进「组件族」——不会拖慢展示端首屏。
 //
-// ⚠ 类型名在这里写**字面量**，不从 `../controls/page-background-layer` 导入常量：
+// ⚠ 类型名在这里写**字面量**，不从 `@/kernel/ui/page-background-layer` 导入常量：
 // 那个模块与 `registry/index.ts` 落在同一个 shared 环里（`entriesAware` 兜底组），
 // 模块顶层读它导出的 `const` 在环内求值顺序不利时是 `undefined` —— 注册表会拿到
 // `undefined` 作为 key（组件静默消失，或直接抛 TypeError）。

@@ -1,19 +1,35 @@
+type EffectVariant = {
+  url: string
+  originalWidth: number
+  originalHeight: number
+  cropX: number
+  cropY: number
+  width: number
+  height: number
+}
+type AssetVersionEntry = {
+  assetId?: unknown
+  version?: unknown
+  url?: unknown
+  effectVariant?: Record<string, unknown> | null
+}
+
 const versionByAssetId = new Map<string, string>(),
   urlByAssetId = new Map<string, string>()
-export const effectVariantByAssetId = new Map<string, any>()
+export const effectVariantByAssetId = new Map<string, EffectVariant>()
 
-export function setBuiltinAssetVersions(assetVersionEntries: any[] = []) {
+export function setBuiltinAssetVersions(assetVersionEntries: unknown[] = []) {
   const stagedVersionByAssetId = new Map(),
     stagedUrlByAssetId = new Map(),
     stagedVariantByAssetId = new Map()
-  for (const assetVersionEntry of assetVersionEntries || []) {
+  for (const assetVersionEntry of (assetVersionEntries || []) as AssetVersionEntry[]) {
     const assetId = String(assetVersionEntry?.assetId || '')
     if (!assetId) continue
     const assetVersion = String(assetVersionEntry.version || '')
 
     stagedVersionByAssetId.set(assetId, assetVersion),
       assetVersionEntry.url && stagedUrlByAssetId.set(assetId, String(assetVersionEntry.url))
-    const effectVariant = assetVersionEntry.effectVariant || {},
+    const effectVariant = (assetVersionEntry.effectVariant || {}) as Record<string, unknown>,
       originalWidth = Number(effectVariant.originalWidth || 0),
       originalHeight = Number(effectVariant.originalHeight || 0),
       cropX = Number(effectVariant.cropX),
@@ -71,7 +87,7 @@ export function setBuiltinAssetVersions(assetVersionEntries: any[] = []) {
   return true
 }
 
-export function resolveAssetSource(assetKey: any) {
+export function resolveAssetSource(assetKey: unknown) {
   const normalizedAssetKey = String(assetKey || '')
   if (urlByAssetId.has(normalizedAssetKey)) return urlByAssetId.get(normalizedAssetKey)
   if (normalizedAssetKey.startsWith('studio3d:')) {
@@ -99,6 +115,6 @@ export function resolveAssetSource(assetKey: any) {
   return '/assets/builtin/' + normalizedBuiltinPath
 }
 
-export function staticAssetImageSource(assetSourceRef: any) {
+export function staticAssetImageSource(assetSourceRef: unknown) {
   return resolveAssetSource(assetSourceRef)
 }

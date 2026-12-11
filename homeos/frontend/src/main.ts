@@ -73,7 +73,7 @@ import { studioStartupReady } from '@/kernel/ui/studio-startup'
 import { ensureStudioLoadingStyle } from '@/kernel/ui/studio-loading-style'
 import { forgetLicenseAvailability } from '@/domain/license/license'
 import { adoptPreloadedStylesheets } from '@/studio/index'
-import { defineChoiceControl } from '@/studio/shared/picker/choice-control'
+import { defineChoiceControl } from '@/studio'
 
 // CSRF 兜底注入已收敛到单 HTTP 栈：`services/api/client` 在模块求值时调用
 // `services/api/csrf.ts#installFetchCsrf()`，覆盖 studio 遗留的裸 fetch 写请求。

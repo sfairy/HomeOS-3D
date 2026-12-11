@@ -258,13 +258,14 @@
                   {
                     "group": [
                       "@/app/**",
+                      "@/studio/**",
                       "@/views/**",
                       "@/layouts/**",
                       "@/components/**",
                       "@/composables/**",
                       "@/stores/**"
                     ],
-                    "message": "features 是 L2 业务模块：不得 import app/ 装配层或已废弃的旧分层目录"
+                    "message": "features 是 L2 业务模块：不得 import app/ 装配层、studio 3D 子系统或已废弃的旧分层目录"
                   }
                 ]
               }

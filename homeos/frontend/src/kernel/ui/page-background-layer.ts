@@ -1,11 +1,10 @@
 import {
   normalizePageBackground,
   pageBackgroundPresetSource,
+  readPosition,
   type PageBackground,
   type PageBackgroundPosition,
-} from '@/studio/shared/page-background'
-
-import { readPosition } from '@/kernel/page-background'
+} from '@/kernel/page-background'
 /** 用户素材的 URL 生成（与其它控件共用同一套口径：`user:` 前缀走资产接口）。 */
 type ResolveAssetUrl = (assetId: string) => string | undefined
 
@@ -185,5 +184,5 @@ function drawPageBackgroundImage(
 /** 背景层的稳定类名（CSS 与测试都依赖它）。 */
 const LAYER_CLASS = 'hb-page-background'
 
-/** 文档组件类型别名（真源在 `@/studio/shared/page-background`，这里只做转出，不再写第二份字符串）。 */
-export { PAGE_BACKGROUND_TYPE as PAGE_BACKGROUND_COMPONENT_TYPE } from '@/studio/shared/page-background'
+/** 文档组件类型别名（真源在 `@/kernel/page-background`，这里只做转出，不再写第二份字符串）。 */
+export { PAGE_BACKGROUND_TYPE as PAGE_BACKGROUND_COMPONENT_TYPE } from '@/kernel/page-background'

@@ -6,7 +6,7 @@ import {
   resolveAirflowMotionKind,
 } from './cover-climate-state'
 import { domElement } from '@/studio/shared/util/dom'
-import { effectVariantByAssetId, resolveAssetSource } from './asset-state'
+import { effectVariantByAssetId, resolveAssetSource } from '@/kernel/assets/asset-state'
 import { registerImageComponent } from './image'
 import { registerFloorplanAutoDiagramComponent } from './floorplan-auto-diagram'
 import { registerPanelFrameComponent } from './panel-frame'

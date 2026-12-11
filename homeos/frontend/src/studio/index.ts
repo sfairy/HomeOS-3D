@@ -15,6 +15,9 @@ export * from './engine/index'
 // shell 导航（根 router 把跳转能力注册给 studio）
 export * from './platform/shell-navigation'
 
+// 自定义元素注册（根入口在挂载 Vue 之前调用；导出它避免根代码深引 studio 内部实现）
+export { defineChoiceControl } from './shared/picker/choice-control'
+
 // 路由入口：入口视图留在 studio 内（`entries/`），只暴露懒加载器给根 router，保持按路由分包。
 export const loadStudioView = () => import('./entries/StudioView.vue')
 export const loadEditorView = () => import('./entries/EditorView.vue')
