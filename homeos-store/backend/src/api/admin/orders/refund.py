@@ -44,10 +44,9 @@ from ....core.schemas import AdminOrderActionRequest
 from ....core.serializers import order_payload
 from ....infra import incidents
 from ....ops import site_settings as site_config
-from ....payments import PROVIDER_NAMES, normalize_provider_name
-from ....payments.common import refunds
-from ....payments.common.base import PaymentError
-from ....payments.common.refunds import (
+from ....payments import PROVIDER_NAMES, normalize_provider_name, refunds
+from ....payments.base import PaymentError
+from ....payments.refunds import (
     claim_refund_amount,
     record_refund_audit,
     refund_lock,

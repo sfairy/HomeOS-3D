@@ -17,8 +17,8 @@ from ....core.clock import iso_z
 from ....core.deps import AdminAccount, DbSession, order_or_404
 from ....core.models import Order, OrderRefund
 from ....core.serializers import order_payload
-from ....payments.common.channels import provider_label
-from ....payments.common.reconcile import channel_still_payable
+from ....payments.channels import provider_label
+from ....payments.reconcile import channel_still_payable
 
 router = APIRouter()
 

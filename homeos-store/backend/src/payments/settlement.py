@@ -7,15 +7,15 @@ import logging
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from ...commerce import coupons, fulfill
-from ...commerce.order_status import (
+from ..commerce import coupons, fulfill
+from ..commerce.order_status import (
     FAILURE_MARKABLE_STATUSES,
     RESERVING_STATUSES,
     order_status_label,
 )
-from ...core.clock import utcnow
-from ...core.models import Order, StoreSetting
-from ...infra import incidents
+from ..core.clock import utcnow
+from ..core.models import Order, StoreSetting
+from ..infra import incidents
 
 logger = logging.getLogger("src.payments.settlement")
 

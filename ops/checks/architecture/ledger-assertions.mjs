@@ -89,6 +89,27 @@ async function walk(relDir, out = []) {
   record(missing.length === 0, 'domains/* 均有 __init__.py', missing.join(', '))
 }
 
+// 2b) 商店后端的每个「含 .py 的包目录」都必须有 `__init__.py`（避免命名空间包与导入歧义）。
+{
+  const missing = []
+  const stack = [STORE_BACKEND_SRC]
+  while (stack.length) {
+    const rel = stack.pop()
+    let entries
+    try {
+      entries = await readdir(path.join(REPO_ROOT, rel), { withFileTypes: true })
+    } catch {
+      continue
+    }
+    const dirs = entries.filter((e) => e.isDirectory() && e.name !== '__pycache__')
+    const files = entries.filter((e) => !e.isDirectory())
+    const hasPy = files.some((e) => e.name.endsWith('.py'))
+    if (hasPy && files.some((e) => e.name === '__init__.py') === false) missing.push(rel)
+    for (const dir of dirs) stack.push(path.posix.join(rel, dir.name))
+  }
+  record(missing.length === 0, '商店后端每个包均有 __init__.py', missing.join(', '))
+}
+
 // 3) 源码树里不得有空目录（数据目录与缓存不在此列）。
 {
   const emptyDirs = []

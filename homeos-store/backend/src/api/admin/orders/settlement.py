@@ -41,7 +41,7 @@ from ....core.models import Order, StoreSetting
 from ....core.schemas import AdminOrderReviewRequest
 from ....core.serializers import order_payload
 from ....ops import site_settings as site_config
-from ....payments.common.channels import provider_label
+from ....payments.channels import provider_label
 
 logger = logging.getLogger("src.admin")
 

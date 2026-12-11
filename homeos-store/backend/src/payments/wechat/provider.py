@@ -33,10 +33,10 @@ from .signing import (
     sign,
     verify_notification,
 )
-from ..common.base import CloseResult, PaymentError, PaymentIntent, RefundResult
-from ..common.channels import display_name_for
-from ..common.http_pool import request as http_request
-from ..common.urls import callback_url_check
+from ..base import CloseResult, PaymentError, PaymentIntent, RefundResult
+from ..channels import display_name_for
+from ..http_pool import request as http_request
+from ..urls import callback_url_check
 from ...commerce import money
 from ...config import StoreSettings
 from ...core.models import Order, StoreSetting

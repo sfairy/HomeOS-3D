@@ -10,13 +10,13 @@ from datetime import datetime, timedelta
 from sqlalchemy import select, update
 
 from .reconcile import SweepResult, reconcile_due_orders
-from ...commerce import fulfill
-from ...config import StoreSettings
-from ...core import site_settings as site_config
-from ...core.clock import iso_z
-from ...core.models import Order, utcnow
-from ...core.persistence.database import Database
-from ...infra import incidents
+from ..commerce import fulfill
+from ..config import StoreSettings
+from ..core import site_settings as site_config
+from ..core.clock import iso_z
+from ..core.models import Order, utcnow
+from ..core.persistence.database import Database
+from ..infra import incidents
 
 logger = logging.getLogger("src.payments.sweeper")
 
@@ -261,7 +261,7 @@ def sweep_once(database: Database, settings: StoreSettings) -> SweepResult | Non
     if recovered:
         logger.warning("支付巡检：履约失败订单已自动补发 %d 笔", recovered)
 
-    from ...commerce import delivery
+    from ..commerce import delivery
 
     delivered = delivery.sweep_undelivered(
         database,

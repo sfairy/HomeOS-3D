@@ -42,7 +42,7 @@ from ...core.schemas import (
 )
 from ...infra import incidents
 from ...ops import site_settings as site_config
-from ...payments.common.sweeper import sweep_status
+from ...payments.sweeper import sweep_status
 
 logger = logging.getLogger("src.admin")
 

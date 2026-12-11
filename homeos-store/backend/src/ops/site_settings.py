@@ -22,12 +22,12 @@ from ..core.site_settings import (
     store_configuration_payload,
     update_setting,
 )
-from ..payments.common.channels import (
+from ..payments.channels import (
     default_channel_name,
     display_name_for,
     enabled_channel_names,
 )
-from ..payments.common.credentials import merge_alipay_settings, merge_wechat_settings
+from ..payments.credentials import merge_alipay_settings, merge_wechat_settings
 from ..payments.wechat.provider import WeChatPayProvider
 
 __all__ = [

@@ -17,7 +17,7 @@ from ....core.deps import AdminAccount, DbSession, order_or_404
 from ....core.models import Product
 from ....core.schemas import AdminOrderActionRequest
 from ....core.serializers import order_payload
-from ....payments.common.reconcile import RECONCILE_LOOKBACK_HOURS, channel_still_payable
+from ....payments.reconcile import RECONCILE_LOOKBACK_HOURS, channel_still_payable
 
 router = APIRouter()
 

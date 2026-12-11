@@ -9,15 +9,15 @@ from uuid import uuid4
 
 import httpx
 
-from ..common.base import (
+from ..base import (
     CloseResult,
     PaymentError,
     PaymentIntent,
     RefundResult,
 )
-from ..common.channels import display_name_for
-from ..common.http_pool import DEFAULT_TIMEOUT_SECONDS
-from ..common.http_pool import request as http_request
+from ..channels import display_name_for
+from ..http_pool import DEFAULT_TIMEOUT_SECONDS
+from ..http_pool import request as http_request
 from ...commerce import money
 from ...config import StoreSettings
 from ...core.models import Order, StoreSetting

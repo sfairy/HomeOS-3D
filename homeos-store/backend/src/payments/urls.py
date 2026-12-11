@@ -10,7 +10,7 @@ from __future__ import annotations
 from urllib.parse import urlsplit
 
 from .base import PaymentError
-from ...infra.net_probe import (
+from ..infra.net_probe import (
     LEVEL_FAIL,
     LEVEL_PASS,
     LEVEL_WARN,

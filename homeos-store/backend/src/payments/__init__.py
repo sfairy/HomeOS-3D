@@ -6,8 +6,8 @@
 from __future__ import annotations
 
 from .alipay.provider import AlipayProvider
-from .common.base import PaymentError, PaymentIntent, PaymentProvider
-from .common.channels import (
+from .base import PaymentError, PaymentIntent, PaymentProvider
+from .channels import (
     CHANNEL_LABELS,
     PROVIDER_NAMES,
     default_channel_name,
@@ -17,7 +17,7 @@ from .common.channels import (
     normalize_provider_name,
     provider_label,
 )
-from .common.credentials import (
+from .credentials import (
     alipay_credentials_summary,
     merge_alipay_settings,
     merge_wechat_settings,

@@ -56,8 +56,8 @@ from ...payments import (
     normalize_provider_name,
     provider_label,
 )
-from ...payments.common.base import PaymentError
-from ...payments.common.settlement import _mark_fulfillment_failed
+from ...payments.base import PaymentError
+from ...payments.settlement import _mark_fulfillment_failed
 
 router = APIRouter()
 

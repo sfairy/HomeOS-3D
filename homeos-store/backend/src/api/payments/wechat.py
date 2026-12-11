@@ -26,8 +26,8 @@ from ...core.models import Order
 from ...infra import incidents
 from ...ops import site_settings as site_config
 from ...payments import normalize_provider_name
-from ...payments.common.base import PaymentError
-from ...payments.common.settlement import settle_paid_order
+from ...payments.base import PaymentError
+from ...payments.settlement import settle_paid_order
 from ...payments.wechat import provider as wechat_module
 
 logger = logging.getLogger("src.api.wechat")

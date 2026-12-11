@@ -28,9 +28,9 @@ from ...payments import (
     is_known_provider,
     normalize_provider_name,
 )
-from ...payments.common import urls as payment_urls
-from ...payments.common.base import PaymentError
-from ...payments.common.credentials import (
+from ...payments import urls as payment_urls
+from ...payments.base import PaymentError
+from ...payments.credentials import (
     alipay_credentials_summary,
     resolve_secret_input,
     validate_callback_url,

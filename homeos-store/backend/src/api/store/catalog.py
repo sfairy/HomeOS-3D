@@ -37,7 +37,7 @@ from ...core.serializers import (
 )
 from ...infra import incidents
 from ...ops import site_settings as site_config
-from ...payments.common.reconcile import (
+from ...payments.reconcile import (
     reconcile_channel_order,
     reconcile_pending_orders_bounded,
 )
