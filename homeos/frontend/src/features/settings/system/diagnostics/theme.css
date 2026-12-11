@@ -1778,7 +1778,7 @@
   color: var(--set-danger, #fda4af);
 }
 
-/* —— SettingsDiagnosticsPanel —— */
+/* —— DiagnosticsPanel —— */
 .diagnostics-load-error {
   margin-bottom: 16px;
   padding: calc(var(--settings-content-gap) * 1.2) var(--settings-content-gap);

@@ -98,7 +98,7 @@ GO2RTC_STREAM_FALLBACK = "go2rtc 无法输出视频，请检查视频源和 MSE 
 _HTTP_DENIED_STATUS = frozenset({401, 403})
 
 # 文案口径：其中两处自指用 **HA Bridge** 品牌名（而不是「HomeOS」）——前端同源的摄像头
-# 说明文案（`home-camera-inspector.ts` / `EditorMediaInspectors.vue` 的「视频经 HA Bridge
+# 说明文案（`home-camera-inspector.ts` / `MediaInspectors.vue` 的「视频经 HA Bridge
 # 中转」）也是这个词。改回「HomeOS」会让同一条视频链路在界面里出现两种叫法。
 
 

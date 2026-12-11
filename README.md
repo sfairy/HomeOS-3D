@@ -374,7 +374,7 @@ bun run audit:frontend:diff     # 与基线逐项对比
   与 `studio-window-designer.css`：整层遗留外观/渲染材质配色；
 - 六个设置与安防特性表（`security` / `alert-rules` / `diagnostics-theme` /
   `settings-agent-panel` / `layout-panels` / `setup-wizard`）：白色/黑色 alpha 玻璃刻度；
-- `!important` 热点：`studio-chrome.css`（外壳栅格 vs 预装样式表）、`3d-studio/studio.css`
+- `!important` 热点：`studio/chrome/chrome.css`（外壳栅格 vs 预装样式表）、`3d-studio/studio.css`
   （预装侧需与接管侧同步）、`renderer.css`（压过运行时内联）、`stage.css`、`main.css`
   （性能分档 + 无障碍兜底）。
 

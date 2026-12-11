@@ -1825,7 +1825,7 @@
   color: var(--set-text-faint);
 }
 
-/* —— SetupWizardSecurityStep —— */
+/* —— SecurityStep —— */
 .sw-doorbell-block {
   padding: 12px 14px;
   border-radius: var(--hos-radius-card, 14px);

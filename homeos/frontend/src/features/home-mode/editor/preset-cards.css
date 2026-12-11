@@ -1,4 +1,4 @@
-/* 从 HomeModePresetCards.vue 抽出 */
+/* 从 PresetCards.vue 抽出 */
 .hm-preset-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

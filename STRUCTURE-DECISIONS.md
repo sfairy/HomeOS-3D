@@ -521,7 +521,7 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 
 - `api/fonts.py` / `api/studio3d.py` 在 `async def` 里同步 `read_bytes()` 整个上传文件
   （上限 32 MB），阻塞事件循环。已改为 `asyncio.to_thread`。
-- `DeviceUsageStats.vue` 的 `watch(usageData, …, { deep: true })`：`usageData` 派生自
+- `UsageStats.vue`（原 `DeviceUsageStats.vue`）的 `watch(usageData, …, { deep: true })`：`usageData` 派生自
   整体替换的 ref，浅侦听已足够。已改浅侦听。
 
 其余命中都是**判据噪音**，已在工具侧修正（而不是改代码）：`deep: true` 出现在
@@ -567,4 +567,4 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 
 **仍不删**：URL 契约区 `unused-symbol` 整段、why 型历史注释、MDI/GLB、装饰器注册、`model-asset-folders` / `material-pipeline` / presets 等脚本与自检面。`stage.ts` 大拆需单独按导入图做，不可再整文件复制 preamble（`home.ts`/`lifecycle-boot.ts` 已于 §十二批拆为 `canvas/` + `boot/lifecycle.ts`）。
 
-**复核（同日，不拆 godfile）**：零引用文件 0；`export-unnecessary`/`unused-symbol` 开放面 0（余项均契约或动态导入/前向引用，如 `MediaPlaylistItemDto`）；注释候选 124 全带 `why`。额外清掉无人查询的 `container-name: editor-preview` / `hos-page`（保留 `container-type`，匿名 `@container` / `cqw` 不受影响），并更正 `studio-chrome.css` 里过时的具名容器说明。
+**复核（同日，不拆 godfile）**：零引用文件 0；`export-unnecessary`/`unused-symbol` 开放面 0（余项均契约或动态导入/前向引用，如 `MediaPlaylistItemDto`）；注释候选 124 全带 `why`。额外清掉无人查询的 `container-name: editor-preview` / `hos-page`（保留 `container-type`，匿名 `@container` / `cqw` 不受影响），并更正 `chrome.css`（原 `studio-chrome.css`）里过时的具名容器说明。

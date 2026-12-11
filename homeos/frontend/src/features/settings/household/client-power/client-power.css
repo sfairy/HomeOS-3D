@@ -978,7 +978,7 @@
   background: rgba(var(--page-accent-rgb), 0.06);
 }
 
-/* ── ClientPowerDevicesSection ── */
+/* ── DevicesSection ── */
 .cpd-icon-success {
   color: var(--set-success, #6ee7b7);
 }
@@ -987,7 +987,7 @@
   border: var(--hos-hairline) solid var(--set-success-border, rgba(52, 211, 153, 0.22));
 }
 
-/* ── ClientPowerPendingSection ── */
+/* ── PendingSection ── */
 .cpp-icon-warn {
   color: var(--set-warn, #fcd34d);
 }
@@ -996,13 +996,13 @@
   border: var(--hos-hairline) solid var(--set-warn-border, rgba(251, 191, 36, 0.22));
 }
 
-/* ── ClientPowerHeroSection ── */
+/* ── HeroSection ── */
 .charge-overview-workspace.settings-card--static {
   padding: 12px 16px;
   overflow: hidden;
 }
 
-/* —— SettingsClientPowerPanel —— */
+/* —— ClientPowerPanel —— */
 .charge-hub {
   gap: 16px;
 }

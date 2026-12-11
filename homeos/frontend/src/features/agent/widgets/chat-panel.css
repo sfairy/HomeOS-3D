@@ -28,7 +28,7 @@
   );
 }
 
-/* conic-gradient 要逐帧插值，角度必须先注册成 <angle>（与 AgentCompanion 同一做法） */
+/* conic-gradient 要逐帧插值，角度必须先注册成 <angle>（与 Companion 同一做法） */
 @property --acp-chroma-angle {
   syntax: "<angle>";
   inherits: false;

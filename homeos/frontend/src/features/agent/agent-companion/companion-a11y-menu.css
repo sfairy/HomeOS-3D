@@ -1,4 +1,4 @@
-/* U04：键盘可达 Tips / Voice / Chat 菜单（由 AgentCompanion 根节点挂载） */
+/* U04：键盘可达 Tips / Voice / Chat 菜单（由 Companion 根节点挂载） */
 
 .companion-root {
   /* 键盘菜单溢出根盒时不裁切 */

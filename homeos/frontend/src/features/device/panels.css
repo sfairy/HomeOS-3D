@@ -20,12 +20,12 @@
   color: var(--set-success, #6ee7b7);
 }
 
-/* —— DeviceUsageStats —— */
+/* —— UsageStats —— */
 .dus-icon-violet {
   color: var(--premium-accent-violet, #a78bfa);
 }
 
-/* —— DeviceOverviewPanel —— */
+/* —— OverviewPanel —— */
 .dus-icon-info,
 .dov-icon-info {
   color: var(--set-info, #7dd3fc);
@@ -37,7 +37,7 @@
   color: var(--set-warn, #fcd34d);
 }
 
-/* —— DeviceStateHistoryPanel —— */
+/* —— StateHistoryPanel —— */
 .dsh-icon-info {
   color: var(--set-info, #7dd3fc);
 }

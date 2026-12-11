@@ -1721,7 +1721,7 @@ input.settings-field {
   z-index: 2;
 }
 
-/* 页面环境光晕（由 SettingsPageShell 注入 accent）— 不用 filter:blur，避免移动端白斑 */
+/* 页面环境光晕（由 PageShell 注入 accent）— 不用 filter:blur，避免移动端白斑 */
 .settings-page-ambient {
   position: absolute;
   top: -80px;

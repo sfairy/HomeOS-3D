@@ -2436,7 +2436,7 @@
 
 /* 居家模式布局正常 */
 
-/* —— HomeModePanelSection —— */
+/* —— PanelSection —— */
 .hp-text-tertiary {
   color: var(--set-text-tertiary);
 }

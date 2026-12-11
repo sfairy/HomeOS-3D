@@ -1,6 +1,6 @@
 /**
  * 全站页头 Hero / 标题栏统一布局
- * SettingsPageHeader、list-page__hero、PremiumPageHeader
+ * PageHeader、list-page__hero、PremiumPageHeader
  */
 .premium-head {
   --head-accent: var(--hero-accent, var(--premium-accent-blue, #0a84ff));

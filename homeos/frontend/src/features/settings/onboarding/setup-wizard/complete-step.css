@@ -1,5 +1,5 @@
 @import "setup-wizard.css";
-/* 从 SetupWizardCompleteStep.vue 抽出 */
+/* 从 CompleteStep.vue 抽出 */
 .sw-complete-celebrate {
   display: flex;
   align-items: center;

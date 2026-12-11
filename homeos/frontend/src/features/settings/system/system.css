@@ -1006,7 +1006,7 @@
 }
 
 /**
- * 授权状态面板（SettingsLicensePanel）样式
+ * 授权状态面板（LicensePanel）样式
  *
  * 分区：状态总览 / 租约信息 / 权益清单 / 账号与操作。
  * 与其它 system 子面板共用 `settings-card`、`settings-btn-*`、`settings-premium-empty`
