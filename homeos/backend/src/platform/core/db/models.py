@@ -76,6 +76,8 @@ class User(Base):
     display_name: Mapped[str | None] = mapped_column("displayName", String(64), nullable=True)
     #: 头像预设（无头像 UI 时恒为空；保留列以对齐参考实现的契约）。
     avatar_preset: Mapped[str | None] = mapped_column("avatarPreset", String(32), nullable=True)
+    #: 自定义头像（JPEG data URI，256×256，≤128KB）。``avatarPreset == 'custom'`` 时有值。
+    avatar_image: Mapped[str | None] = mapped_column("avatarImage", Text, nullable=True)
     #: 带 server_default，保证 ORM 建库与直接 INSERT 时的默认值一致。
     is_active: Mapped[bool] = mapped_column("isActive", Boolean, nullable=False, default=True, server_default=text("1"))
     preferences: Mapped[str | None] = mapped_column(Text, nullable=True)

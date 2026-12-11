@@ -146,6 +146,18 @@ class WakeWordsRequest(BaseModel):
 
     words: Any = None
     expectedVersion: Any = None
+    #: 管理网关变更保护：与当前网关 id 不符时 409
+    expectedGatewayId: Any = None
+
+
+class BoardWakeWordsRequest(BaseModel):
+    """单台语音板的词表写入：``word`` 与 ``words`` 二选一（1-5 个）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    word: Any = None
+    words: Any = None
+    rebootDelayMs: Any = None
 
 
 # ── 管理端 ────────────────────────────────────────────────────
@@ -241,17 +253,29 @@ async def unlink_voice_device(payload: RenewRequest, request: Request):
 
 # ── 唤醒词 ───────────────────────────────────────────────────
 @router.get("/wake-words")
-async def get_wake_words(request: Request, _user: dict[str, Any] = Depends(require_user)):
-    """读唤醒词：网关可用则直读（真源），未配置则回本地镜像并标注 ``source=local``。"""
+async def get_wake_words(
+    request: Request,
+    expectedGatewayId: str | None = None,
+    _user: dict[str, Any] = Depends(require_user),
+):
+    """读唤醒词：网关可用则直读（真源），未配置则回本地镜像并标注 ``source=local``。
+
+    ``expectedGatewayId`` 用于「管理网关切换后刷新」：带上旧 id 时回 409，
+    前端提示重新读取，而不是把另一台网关的词表当成当前网关的。
+    """
     from ..domains.voice_device.wake_words import current_words_snapshot
 
     gateway = _gateway(request)
     try:
-        return await asyncio.to_thread(gateway.read)
+        snapshot = await asyncio.to_thread(gateway.read)
     except WakeWordError as error:
         if error.status == 503:
             return current_words_snapshot(request.app.state.app_config)
         _raise(error)
+    expected = str(expectedGatewayId or "").strip()
+    if expected and expected != str(snapshot.get("gatewayId") or "legacy"):
+        raise BusinessException(ErrorCode.CONFLICT, "管理网关已变更，请刷新后重试。")
+    return snapshot
 
 
 @router.put("/wake-words")
@@ -260,10 +284,33 @@ async def replace_wake_words(
     request: Request,
     _owner: Any = Depends(owner_only_user),
 ):
-    """整表替换唤醒词（带 ``expectedVersion`` CAS）。"""
+    """整表替换唤醒词（带 ``expectedVersion`` CAS，可选 ``expectedGatewayId``）。"""
     gateway = _gateway(request)
     try:
-        return await asyncio.to_thread(gateway.update, "replace", payload.words, payload.expectedVersion)
+        return await asyncio.to_thread(
+            gateway.update,
+            "replace",
+            payload.words,
+            payload.expectedVersion,
+            None,
+            payload.expectedGatewayId,
+        )
+    except WakeWordError as error:
+        _raise(error)
+
+
+@router.put("/wake-words/{voice_device_id}")
+async def update_board_wake_words(
+    voice_device_id: str,
+    payload: BoardWakeWordsRequest,
+    request: Request,
+    _owner: Any = Depends(owner_only_user),
+):
+    """写入单台语音板的本地唤醒词（1-5 个，每个 2-8 个汉字）。"""
+    gateway = _gateway(request)
+    words = payload.words if payload.words is not None else payload.word
+    try:
+        return await asyncio.to_thread(gateway.update_board, voice_device_id, words, payload.rebootDelayMs)
     except WakeWordError as error:
         _raise(error)
 

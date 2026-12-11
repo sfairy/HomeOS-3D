@@ -277,13 +277,21 @@ class TtsCacheService:
 #: 引擎枚举
 ENGINE_EDGE = "edge"
 ENGINE_OPENAI = "openai"
-SUPPORTED_ENGINES = (ENGINE_EDGE, ENGINE_OPENAI)
+ENGINE_ALIYUN = "aliyun"
+SUPPORTED_ENGINES = (ENGINE_EDGE, ENGINE_OPENAI, ENGINE_ALIYUN)
 
 #: 默认音色（按引擎区分）
-DEFAULT_VOICE = {ENGINE_EDGE: "zh-CN-XiaoxiaoNeural", ENGINE_OPENAI: "alloy"}
+DEFAULT_VOICE = {
+    ENGINE_EDGE: "zh-CN-XiaoxiaoNeural",
+    ENGINE_OPENAI: "alloy",
+    ENGINE_ALIYUN: "anyuqing_v3.1",
+}
 
 #: 默认模型（仅 openai 引擎使用）
 DEFAULT_MODEL = "tts-1"
+
+#: 百炼的默认模型：引擎切到 aliyun 但没改模型时用它替换 openai 的 ``tts-1``。
+ALIYUN_DEFAULT_MODEL = "qwen-audio-3.1-tts-flash"
 
 #: 掩码占位符（与 ``app_config.mask`` 保持一致）
 _MASKED = ("********", "REDACTED_API_KEY")
@@ -343,10 +351,23 @@ class TtsOptions:
     api_base: str = ""
     api_key: str = ""
     lang: str = "zh-CN"
+    #: 百炼业务空间 ID（只有 aliyun 引擎使用；会拼进请求域名）。
+    workspace_id: str = ""
 
     def cache_engine(self) -> str:
-        """缓存键里的引擎段：openai 要把模型算进去（不同模型音色不同）。"""
-        return f"openai:{self.model}" if self.engine == ENGINE_OPENAI else ENGINE_EDGE
+        """缓存键里的引擎段：同引擎不同模型 / 业务空间音色不同，不能共用音频。
+
+        aliyun 的 scope 只含 workspace 与 model，**不含 API Key**：把密钥拌进缓存键
+        材料没有任何收益（缓存键本身就是 sha256），反而多一处密钥流转。
+        """
+        if self.engine == ENGINE_OPENAI:
+            return f"openai:{self.model}"
+        if self.engine == ENGINE_ALIYUN:
+            scope = hashlib.sha256(
+                json.dumps([self.workspace_id.strip(), self.model.strip()]).encode("utf-8")
+            ).hexdigest()
+            return f"aliyun:{self.model.strip() or ALIYUN_DEFAULT_MODEL}:{scope}"
+        return ENGINE_EDGE
 
 
 def _pick(section: dict[str, Any], env: Any, key: str, env_key: str) -> Any:
@@ -369,17 +390,24 @@ def build_tts_options(section: Any = None, env: Any = None) -> TtsOptions:
     api_key = _pick(voice_section, env, "ttsApiKey", "AGENT_TTS_API_KEY")
     api_base = _pick(voice_section, env, "ttsApiBase", "AGENT_TTS_API_BASE")
     model = _pick(voice_section, env, "ttsModel", "AGENT_TTS_MODEL")
+    workspace_id = _pick(voice_section, env, "ttsWorkspaceId", "AGENT_TTS_WORKSPACE_ID")
     enabled_raw = voice_section.get("ttsEnabled", True)
+    # 引擎切到 aliyun 但模型还是 openai 的默认值时换成百炼默认模型：默认配置里
+    # ``ttsModel = tts-1`` 是 OpenAI 口径，直接发给百炼会被拒。
+    model_text = _text(model)
+    if engine == ENGINE_ALIYUN and (not model_text or model_text == DEFAULT_MODEL):
+        model_text = ALIYUN_DEFAULT_MODEL
     return TtsOptions(
         enabled=enabled_raw is not False,
         engine=engine,
         voice=voice,
         rate=_percent(_pick(voice_section, env, "ttsRate", "AGENT_TTS_RATE")),
         pitch=_hertz(_pick(voice_section, env, "ttsPitch", "AGENT_TTS_PITCH")),
-        model=_text(model) or DEFAULT_MODEL,
+        model=model_text or DEFAULT_MODEL,
         api_base=_text(api_base),
         api_key="" if _is_masked(api_key) else _text(api_key),
         lang=_text(voice_section.get("language")) or "zh-CN",
+        workspace_id=_text(workspace_id),
     )
 
 

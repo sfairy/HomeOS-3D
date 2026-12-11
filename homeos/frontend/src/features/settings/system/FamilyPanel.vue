@@ -79,6 +79,94 @@
           </div>
         </SettingsCard>
 
+        <!-- 我的资料：显示名 + 头像（只作用于本机账号；建号 / 改密另开一期） -->
+        <SettingsCard static extra-class="family-profile">
+          <header class="acc-section-head">
+            <div class="acc-section-head__orb acc-section-head__orb--secure">
+              <UserRound class="w-4 h-4" />
+            </div>
+            <div class="acc-section-head__copy">
+              <h3 class="acc-section-head__title">{{ '我的资料' }}</h3>
+              <p class="acc-section-head__meta">{{ '显示名与头像：只影响本机展示，不改变任何权限' }}</p>
+            </div>
+          </header>
+
+          <div class="family-profile__body">
+            <div class="family-profile__avatar">
+              <img
+                v-if="profileAvatarPreset === 'custom' && profileAvatarImage"
+                :src="profileAvatarImage"
+                alt="自定义头像"
+                class="family-profile__image"
+              />
+              <component :is="avatarIcon" v-else-if="avatarIcon" class="family-profile__glyph" />
+              <UserRound v-else class="family-profile__glyph" />
+            </div>
+
+            <div class="family-profile__fields">
+              <label class="family-profile__field">
+                <span class="family-profile__label">{{ '显示名' }}</span>
+                <input
+                  v-model.trim="profileName"
+                  type="text"
+                  maxlength="64"
+                  class="settings-field"
+                  :placeholder="authStore.user || '未登录'"
+                  aria-label="显示名"
+                />
+              </label>
+
+              <div class="family-profile__presets" role="group" aria-label="头像预设">
+                <button
+                  v-for="item in avatarPresetOptions"
+                  :key="item.id"
+                  type="button"
+                  class="family-profile__preset"
+                  :class="{ 'is-active': profileAvatarPreset === item.id }"
+                  :aria-pressed="profileAvatarPreset === item.id"
+                  :title="item.label"
+                  @click="selectAvatarPreset(item.id)"
+                >
+                  <component :is="item.icon" class="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  class="family-profile__preset family-profile__preset--upload"
+                  :disabled="avatarUploading"
+                  title="上传自定义头像"
+                  @click="pickAvatarFile"
+                >
+                  <Loader2 v-if="avatarUploading" class="w-4 h-4 animate-spin" />
+                  <Upload v-else class="w-4 h-4" />
+                </button>
+                <input
+                  ref="avatarFileInput"
+                  type="file"
+                  accept="image/*"
+                  class="family-profile__file"
+                  aria-label="选择头像图片"
+                  @change="onAvatarFile"
+                />
+              </div>
+
+              <div class="family-profile__actions">
+                <button
+                  type="button"
+                  class="family-profile__save"
+                  :disabled="profileSaving || avatarUploading"
+                  @click="saveProfile"
+                >
+                  <Save class="w-3.5 h-3.5" />
+                  {{ profileSaving ? '保存中…' : '保存资料' }}
+                </button>
+                <span v-if="profileTip" class="family-profile__tip" :class="{ 'is-fail': !profileTipOk }">
+                  {{ profileTip }}
+                </span>
+              </div>
+            </div>
+          </div>
+        </SettingsCard>
+
         <!-- 状态详情：与概览同序，逐项给出明细 -->
         <SettingsCard static extra-class="fam-status-workspace">
           <header class="acc-section-head">
@@ -241,12 +329,30 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { Sparkles, Moon, Bell, Check, X, Eye } from '@lucide/vue'
+import {
+  Bell,
+  Cat,
+  Check,
+  Eye,
+  House,
+  Leaf,
+  Loader2,
+  Moon,
+  Mountain,
+  Save,
+  Sparkles,
+  Sun,
+  Upload,
+  UserRound,
+  X,
+} from '@lucide/vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { fetchActiveHomeMode, fetchHomeModeContext, deactivateHomeMode } from '@/domain/api/home-modes'
 import { fetchNotificationSettings } from '@/domain/api/notifications'
+import { getMe, updateAvatar, updateProfile } from '@/domain/api/auth'
+import { AVATAR_PRESETS, fileToAvatarDataUrl } from '@/kernel/ui/avatar-image'
 import { useAuthStore } from '../../../domain/auth/store'
 import { useChromeStore } from '../../../kernel/ui/chrome-store'
 import { logger } from '@/kernel/core/logger'
@@ -258,6 +364,99 @@ defineProps({ activeTab: { type: String, default: 'family' } })
 const authStore = useAuthStore()
 const loading = ref(false)
 const loadError = ref('')
+
+// ── 我的资料（显示名 + 头像）────────────────────────────────
+const profileName = ref('')
+const profileAvatarPreset = ref(null)
+const profileAvatarImage = ref('')
+const profileSaving = ref(false)
+const avatarUploading = ref(false)
+const profileTip = ref('')
+const profileTipOk = ref(true)
+const avatarFileInput = ref(null)
+
+/** 预设头像 → lucide 图标（与后端 AVATAR_PRESETS 对齐）。 */
+const AVATAR_ICONS = {
+  sun: Sun,
+  moon: Moon,
+  leaf: Leaf,
+  mountain: Mountain,
+  house: House,
+  cat: Cat,
+}
+
+const avatarPresetOptions = computed(() => AVATAR_PRESETS.map((id) => ({ id, label: id, icon: AVATAR_ICONS[id] })))
+
+const avatarIcon = computed(() => {
+  const preset = profileAvatarPreset.value
+  return preset && preset !== 'custom' ? AVATAR_ICONS[preset] || null : null
+})
+
+/** 读 `/auth/me`：显示名与头像只属于当前账号，不进全局 store。 */
+async function loadProfile() {
+  try {
+    const response = await getMe()
+    const data = response.data || {}
+    profileName.value = String(data.displayName || '')
+    profileAvatarPreset.value = data.avatarPreset || null
+    profileAvatarImage.value = String(data.avatarImage || '')
+  } catch (err) {
+    logger.warn('读取本机资料失败', err)
+  }
+}
+
+function selectAvatarPreset(preset) {
+  profileAvatarPreset.value = preset
+  profileAvatarImage.value = ''
+}
+
+function pickAvatarFile() {
+  avatarFileInput.value?.click()
+}
+
+async function onAvatarFile(event) {
+  const input = event.target
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  avatarUploading.value = true
+  profileTip.value = ''
+  try {
+    // 前端裁成 256×256 JPEG：后端按 SOF 里的高宽逐像素校验，原图直接传必被拒。
+    profileAvatarImage.value = await fileToAvatarDataUrl(file)
+    profileAvatarPreset.value = 'custom'
+    profileTipOk.value = true
+    profileTip.value = '图片已就绪，点「保存资料」生效'
+  } catch (err) {
+    profileTipOk.value = false
+    profileTip.value = getApiErrorMessage(err, '图片处理失败')
+  } finally {
+    avatarUploading.value = false
+  }
+}
+
+async function saveProfile() {
+  if (profileSaving.value) return
+  profileSaving.value = true
+  profileTip.value = ''
+  try {
+    await updateProfile(profileName.value || null)
+    // 头像单独一个端点：只有真的选了才发，避免每次改显示名都把图片重传一遍。
+    if (profileAvatarPreset.value !== null || profileAvatarImage.value) {
+      await updateAvatar({
+        avatarPreset: profileAvatarPreset.value,
+        avatarImage: profileAvatarPreset.value === 'custom' ? profileAvatarImage.value : null,
+      })
+    }
+    profileTipOk.value = true
+    profileTip.value = '已保存'
+  } catch (err) {
+    profileTipOk.value = false
+    profileTip.value = getApiErrorMessage(err, '资料保存失败')
+  } finally {
+    profileSaving.value = false
+  }
+}
 const activeMode = ref(null)
 /** 全部激活模式（多互斥组可同时激活；只读 activeMode 会让另一组「隐形激活」）。 */
 const activeModeList = computed(() => {
@@ -427,6 +626,7 @@ async function load(options = {}) {
 
 onMounted(() => {
   load()
+  void loadProfile()
   nowTimer = window.setInterval(() => {
     nowMs.value = Date.now()
   }, 30000)

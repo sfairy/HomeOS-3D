@@ -17,15 +17,19 @@ import asyncio
 import hashlib
 import hmac
 import logging
+import math
+import os
 import time
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
+from .aliyun import AliyunTtsProvider
 from .text_normalizer import normalize_for_speech
 from .tts import (
     AUDIO_SUFFIX,
     DEFAULT_VOICE,
+    ENGINE_ALIYUN,
     ENGINE_EDGE,
     ENGINE_OPENAI,
     MAX_INPUT_CHARS,
@@ -46,8 +50,15 @@ URL_TTL_MS = 10 * 60 * 1000
 
 #: 连续失败多少次打开熔断
 CIRCUIT_FAILURE_THRESHOLD = 3
-#: 熔断持续时间（秒）
-CIRCUIT_OPEN_SECONDS = 5 * 60
+#: 熔断持续时间默认值（秒）。参考实现是 30 秒：上游挂掉时不该让每个对话响应
+#: 都带一个注定 503 的链接，但也不该一关就是几分钟（用户改好配置后要能立刻恢复）。
+CIRCUIT_OPEN_SECONDS = 30
+#: 熔断时长可配置区间（秒）：太短等于没熔断，太长会让排障后的恢复显得「坏着」。
+CIRCUIT_OPEN_SECONDS_MIN = 5
+CIRCUIT_OPEN_SECONDS_MAX = 1800
+#: 配置键（``voice`` 分区）与环境变量兜底
+CIRCUIT_SECONDS_KEY = "ttsCircuitSeconds"
+CIRCUIT_SECONDS_ENV = "AGENT_TTS_CIRCUIT_SECONDS"
 
 #: 默认路由前缀（与 ``api/router_registry`` 的挂载点一致）
 DEFAULT_URL_PREFIX = "/api/v1/agent"
@@ -93,6 +104,7 @@ class TtsService:
         secret: str | None = None,
         edge: EdgeTtsProvider | None = None,
         openai_provider: OpenAiTtsProvider | None = None,
+        aliyun_provider: AliyunTtsProvider | None = None,
         url_prefix: str = DEFAULT_URL_PREFIX,
     ) -> None:
         self._app_config = app_config
@@ -101,6 +113,7 @@ class TtsService:
         self._secret = secret or load_signing_secret(Path(data_dir) / "secrets" if data_dir else None, env)
         self._edge = edge or EdgeTtsProvider(env=env)
         self._openai = openai_provider or OpenAiTtsProvider(env=env)
+        self._aliyun = aliyun_provider or AliyunTtsProvider()
         self._url_prefix = url_prefix.rstrip("/")
         self._failures = 0
         self._circuit_open_until = 0.0
@@ -142,6 +155,30 @@ class TtsService:
         return self.options().enabled
 
     # —— 熔断 ——
+    def circuit_seconds(self) -> float:
+        """熔断时长：``voice.ttsCircuitSeconds`` 优先，环境变量兜底，最后默认 30 秒。
+
+        每次失败时重读（读的是 app_config 的内存分区，微秒级）：用户在设置页改完
+        下一次失败就按新值计时，不需要重启。
+        """
+        raw: Any = None
+        if self._app_config is not None:
+            try:
+                section = self._app_config.get("voice")
+                if isinstance(section, dict):
+                    raw = section.get(CIRCUIT_SECONDS_KEY)
+            except Exception as exc:
+                logger.debug("读取 TTS 熔断配置失败: %s", exc)
+        if raw is None or str(raw).strip() == "":
+            raw = os.environ.get(CIRCUIT_SECONDS_ENV)
+        try:
+            seconds = float(str(raw).strip())
+        except (TypeError, ValueError):  # fmt: skip
+            return float(CIRCUIT_OPEN_SECONDS)
+        if math.isnan(seconds):
+            return float(CIRCUIT_OPEN_SECONDS)
+        return max(float(CIRCUIT_OPEN_SECONDS_MIN), min(float(CIRCUIT_OPEN_SECONDS_MAX), seconds))
+
     def circuit_open(self) -> bool:
         return time.monotonic() < self._circuit_open_until
 
@@ -153,7 +190,8 @@ class TtsService:
         self._failures += 1
         logger.warning("TTS 合成失败（%s/%s）：%s", self._failures, CIRCUIT_FAILURE_THRESHOLD, reason)
         if self._failures >= CIRCUIT_FAILURE_THRESHOLD:
-            self._circuit_open_until = time.monotonic() + CIRCUIT_OPEN_SECONDS
+            seconds = self.circuit_seconds()
+            self._circuit_open_until = time.monotonic() + seconds
             logger.error("TTS 熔断打开 %s 秒（连续失败 %s 次）", CIRCUIT_OPEN_SECONDS, self._failures)
 
     def snapshot(self) -> dict[str, Any]:
@@ -165,6 +203,7 @@ class TtsService:
             "voice": _resolve_voice(options),
             "circuitOpen": self.circuit_open(),
             "consecutiveFailures": self._failures,
+            "circuitSeconds": self.circuit_seconds(),
         }
 
     # —— 签发 ——
@@ -191,6 +230,7 @@ class TtsService:
                 "model": options.model,
                 "apiBase": options.api_base,
                 "lang": options.lang,
+                "workspaceId": options.workspace_id,
                 "text": text,
             },
         )
@@ -264,6 +304,7 @@ class TtsService:
             model=str(pending.get("model") or current.model),
             api_base=str(pending.get("apiBase") or current.api_base),
             lang=str(pending.get("lang") or current.lang),
+            workspace_id=str(pending.get("workspaceId") or current.workspace_id),
         )
         return options, str(pending.get("text") or "")
 
@@ -278,6 +319,14 @@ class TtsService:
                 pitch=options.pitch,
                 model=options.model,
                 api_base=options.api_base,
+                api_key=options.api_key,
+            )
+        if options.engine == ENGINE_ALIYUN:
+            return await self._aliyun.synthesize(
+                text,
+                voice=_resolve_voice(options),
+                model=options.model,
+                workspace_id=options.workspace_id,
                 api_key=options.api_key,
             )
         return await self._edge.synthesize(

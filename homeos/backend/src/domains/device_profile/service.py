@@ -85,10 +85,18 @@ def _touches_profile_domains(payload: Any) -> bool:
 class DeviceProfileService(AppleTvMixin):
     """画像读写、房间默认设备与人工确认审计（Apple TV 控制见 :mod:`appletv`）。"""
 
-    def __init__(self, session_factory: Any, state_store: Any, command_proxy: Any = None) -> None:
+    def __init__(
+        self,
+        session_factory: Any,
+        state_store: Any,
+        command_proxy: Any = None,
+        entity_registry: Any = None,
+    ) -> None:
         self._session_factory = session_factory
         self._state_store = state_store
         self._command_proxy = command_proxy
+        #: 实体注册表来源（Apple TV 遥控定位）：``() -> list[dict]`` / awaitable。
+        self._entity_registry = entity_registry
         #: 刷新串行锁：面板「重建」与列表读路径的自愈刷新可能并发，两个线程各建一遍
         #: 同 entityId 会撞 UNIQUE 约束，把一次 GET 变成 500。
         self._refresh_lock = threading.Lock()

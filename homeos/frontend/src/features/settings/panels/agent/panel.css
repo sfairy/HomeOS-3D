@@ -2156,3 +2156,25 @@
     position: static;
   }
 }
+
+/* 模型连接自检：按钮 + 一行状态（成功绿 / 失败红）。 */
+.agent-model-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: var(--hos-space-2, 8px);
+}
+
+.agent-model-test__tip {
+  font-size: 0.78rem;
+  color: var(--hos-text-muted, #94a3b8);
+}
+
+.agent-model-test__tip.is-ok {
+  color: var(--hos-color-ok, #4ade80);
+}
+
+.agent-model-test__tip.is-fail {
+  color: var(--hos-color-danger, #f87171);
+}

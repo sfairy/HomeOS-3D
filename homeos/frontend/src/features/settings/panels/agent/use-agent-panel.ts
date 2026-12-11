@@ -11,6 +11,8 @@ import {
   type AgentPingResult,
   agentPing,
   channelsStatus,
+  testAgentModel,
+  type AgentModelTestStatus,
   type ChannelsStatusResult,
 } from '@/domain/api/agent'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
@@ -842,6 +844,53 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
   const saveTipOk = ref(true)
   const pinging = ref(false)
   const pingInfo = ref<AgentPingResult | null>(null)
+  /** 模型连接自检：先测后存，草稿里的 base/model/key 不落库。 */
+  const testingModel = ref(false)
+  const modelTestStatus = ref<AgentModelTestStatus | ''>('')
+  const modelTestTip = ref('')
+
+  /** 自检状态 → 人话。分开显示「认证失败 / 模型不可用 / 超时」才有助于排障。 */
+  const MODEL_TEST_MESSAGES: Record<AgentModelTestStatus, string> = {
+    success: '连接正常，模型可用',
+    invalidInput: '请先填写 API 地址与模型名',
+    missingKey: '缺少 API Key（内网地址或自定义 provider 可免密钥）',
+    authentication: '认证失败：API Key 无效或无权限',
+    modelUnavailable: '模型不存在或该 Key 无权访问',
+    timeout: '连接超时：检查网络或 API 地址',
+    rateLimited: '被上游限流，请稍后再试',
+    providerError: '上游返回错误，请检查服务商状态',
+    invalidResponse: '上游返回了无法解析的响应',
+    endpoint: '连不上 API 地址',
+  }
+
+  async function testModelConnection() {
+    if (testingModel.value) return
+    const apiBase = String(agentDraft.apiBase || '').trim()
+    const model = String(agentDraft.model || '').trim()
+    if (!apiBase || !model) {
+      modelTestStatus.value = 'invalidInput'
+      modelTestTip.value = MODEL_TEST_MESSAGES.invalidInput
+      return
+    }
+    testingModel.value = true
+    modelTestStatus.value = ''
+    modelTestTip.value = ''
+    try {
+      const status = await testAgentModel({
+        apiBase,
+        model,
+        apiKey: String(agentDraft.apiKey || ''),
+        provider: agentDraft.provider,
+      })
+      modelTestStatus.value = status
+      modelTestTip.value = MODEL_TEST_MESSAGES[status] || '测试失败'
+    } catch (err) {
+      modelTestStatus.value = 'providerError'
+      modelTestTip.value = getApiErrorMessage(err, '测试连接失败')
+    } finally {
+      testingModel.value = false
+    }
+  }
 
   const envHealthHref = computed(() => SETTINGS_ROUTES.envHealth())
 
@@ -1301,6 +1350,10 @@ export function useSettingsAgentPanel(props: { activeTab: string }) {
     saveTip,
     saveTipOk,
     pinging,
+    testingModel,
+    modelTestStatus,
+    modelTestTip,
+    testModelConnection,
     ...chat,
     envHealthHref,
     isMockProvider,

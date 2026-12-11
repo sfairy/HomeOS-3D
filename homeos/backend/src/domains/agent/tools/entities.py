@@ -60,6 +60,22 @@ _ACTIVE_COUNTERS: dict[str, str] = {
     "fan": "fans_on",
 }
 
+#: 媒体传输动作 → 允许的「当前状态」集合。
+#:
+#: 与参考实现 ``controlRoomMusic`` 一致：只对**已经在播放 / 暂停**的设备下手，
+#: 避免「说暂停客厅音乐」时把一台待机音箱打开。``play`` 是恢复播放，
+#: ``pause`` / ``next`` / ``previous`` 只在真正播放时有效，``stop`` 两者都接受。
+_ROOM_MEDIA_STATES: dict[str, frozenset[str]] = {
+    "play": frozenset({"paused"}),
+    "pause": frozenset({"playing", "buffering"}),
+    "next": frozenset({"playing", "buffering"}),
+    "previous": frozenset({"playing", "buffering"}),
+    "stop": frozenset({"playing", "buffering", "paused"}),
+}
+
+#: 房间音乐定位时排除的媒体类型：电视 / 影片正在播放不算「音乐设备」。
+_ROOM_MEDIA_VIDEO_TYPES = frozenset({"video", "movie", "tvshow", "episode", "channel"})
+
 #: `climate` 的活跃判定独立处理：前端 `countQuickActionClimateActive` 只排除
 #: ``''`` / ``off`` / ``idle``（`unavailable` / `unknown` 会落进排除项）。
 _CLIMATE_INACTIVE_STATES = frozenset({"", "off", "idle", "unavailable", "unknown"})
@@ -558,6 +574,14 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         # 媒体扩展动作：点歌走 Music Assistant，打开电视应用走设备画像。
         if action in ("search_music", "play_music", "play_track", "open_tv_app"):
             return await self._media_extended_action(action, entity_id, args, actor)
+        if not entity_id:
+            # 传输类动作允许只给房间：按房间内「正在播放 / 已暂停」的音乐设备定位。
+            # 与参考实现 controlRoomMusic 同一口径 —— 房间唯一命中才执行，多台要求点名。
+            if action not in _ROOM_MEDIA_STATES:
+                return {"error": "entity_id 须为 media_player.*；on/off/volume 必须点名实体"}
+            entity_id, room_error = await self._room_media_entity(action, args, actor)
+            if room_error is not None:
+                return room_error
         if not entity_id.startswith("media_player."):
             return {"error": "entity_id 须为 media_player.*"}
         service = MEDIA_ACTION_SERVICES.get(action)
@@ -582,6 +606,130 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
             },
             actor,
         )
+
+    def _media_list_recent_arrivals(self, args: dict[str, Any]) -> dict[str, Any]:
+        """最近入库（MoviePilot → 通知服务入库表）：按媒体类型过滤，最新在前。"""
+        media = self._media_service
+        if media is None:
+            return {"success": False, "message": "媒体服务未启用（未配置 MoviePilot 入库）。"}
+        lister = getattr(media, "list_arrivals", None)
+        if not callable(lister):
+            return {"success": False, "message": "当前媒体服务不支持入库查询。"}
+        try:
+            limit = int(args.get("limit") or 10)
+        except (TypeError, ValueError):  # fmt: skip
+            limit = 10
+        limit = max(1, min(20, limit))
+        try:
+            # 先多取一批再按类型过滤：`list_arrivals` 只按时间排序，不认 media_type。
+            rows = lister(limit=min(200, max(limit * 4, 20)))
+        except Exception as exc:  # 媒体库读失败不该让整轮对话报错
+            logger.warning("查询媒体入库失败: %s", exc)
+            return {"success": False, "message": f"读取入库记录失败：{_error_message(exc) or '未知错误'}"}
+        media_type = _s(args.get("media_type")).strip().lower()
+        items = [row for row in (rows if isinstance(rows, list) else []) if isinstance(row, dict)]
+        if media_type == "movie":
+            items = [row for row in items if not _s(row.get("season")).strip()]
+        elif media_type == "tv":
+            items = [row for row in items if _s(row.get("season")).strip()]
+        normalized = [
+            {
+                "title": _s(row.get("title")),
+                "season": _s(row.get("season")) or None,
+                "mediaType": "tv" if _s(row.get("season")).strip() else "movie",
+                "tmdbId": row.get("tmdbId"),
+                "posterUrl": _s(row.get("posterUrl")),
+                "arrivedAt": row.get("arrivedAt"),
+            }
+            for row in items[:limit]
+        ]
+        if not normalized:
+            return {"success": True, "items": [], "message": "影视库里还没有可展示的入库记录。"}
+        return {"success": True, "items": normalized, "count": len(normalized)}
+
+    async def _resolve_room(self, args: dict[str, Any]) -> tuple[Any, dict[str, Any] | None]:
+        """把 ``area_id`` / ``area_name``（``room``）解析成房间对象。
+
+        只给名称时要求**唯一**命中：参考实现在房间音乐控制里对同名房间直接报错，
+        这里沿用同一口径 —— 猜错房间比让用户补一句代价大得多。
+        """
+        area_id = _s(args.get("area_id") or args.get("areaId")).strip()
+        area_name = _s(args.get("area_name") or args.get("areaName") or args.get("room")).strip()
+        if not area_id and not area_name:
+            return None, None
+        service = self._area_service
+        if service is None:
+            return None, {"success": False, "message": "房间服务未启用，无法按房间定位设备。"}
+        try:
+            areas = await service.find_all() or []
+        except Exception as exc:
+            return None, {"error": f"房间列表加载失败: {_error_message(exc)}"}
+        if area_id:
+            for area in areas:
+                if str(getattr(area, "id", "")) == area_id:
+                    return area, None
+            return None, {"success": False, "message": f"没有找到房间 {area_id}。"}
+        needle = area_name.lower()
+        exact = [area for area in areas if str(getattr(area, "name", "")).strip().lower() == needle]
+        matched = exact or [
+            area for area in areas if needle and needle in str(getattr(area, "name", "")).lower()
+        ]
+        if not matched:
+            return None, {"success": False, "message": f"没有找到房间「{area_name}」。"}
+        if len(matched) > 1:
+            names = "、".join(str(getattr(area, "name", "")) for area in matched[:5])
+            return None, {
+                "success": False,
+                "clarification": True,
+                "message": f"「{area_name}」匹配到多个房间（{names}），请说具体一点。",
+            }
+        return matched[0], None
+
+    async def _room_media_entity(
+        self,
+        action: str,
+        args: dict[str, Any],
+        actor: AgentActor | None,
+    ) -> tuple[str, dict[str, Any] | None]:
+        """按房间定位音乐设备；返回 ``(entity_id, error)``。
+
+        只认「已经在播放 / 暂停」的设备（见 ``_ROOM_MEDIA_STATES``），且排除电视 /
+        影片 —— 「暂停客厅音乐」不该把一台正在放电影的电视停掉，也不该唤醒待机音箱。
+        """
+        area, error = await self._resolve_room(args)
+        if error is not None:
+            return "", error
+        if area is None:
+            return "", {"error": "action 需要 entity_id，或用 area_id / area_name 指定房间"}
+        states = _ROOM_MEDIA_STATES.get(action, frozenset())
+        restrictions = self._read_restrictions(actor)
+        eligible: list[tuple[str, str]] = []
+        for ref in getattr(area, "entities", None) or []:
+            entity_id = _s(getattr(ref, "entity_id", ""))
+            if not entity_id.startswith("media_player."):
+                continue
+            if restrictions is not None and not is_entity_allowed(entity_id, restrictions):
+                continue
+            entity = self._state_store.get(entity_id)
+            if not isinstance(entity, dict):
+                continue
+            attributes = object_field(entity, "attributes") or {}
+            if _s(attributes.get("media_content_type")).lower() in _ROOM_MEDIA_VIDEO_TYPES:
+                continue
+            if _s(entity.get("state")).lower() in states:
+                eligible.append((entity_id, _s(attributes.get("friendly_name")) or entity_id))
+        room = _s(getattr(area, "name", "")) or _s(getattr(area, "id", ""))
+        if not eligible:
+            verb = "已暂停" if action == "play" else "正在播放"
+            return "", {"success": False, "message": f"「{room}」没有检测到{verb}的音乐设备。"}
+        if len(eligible) > 1:
+            names = "、".join(name for _entity_id, name in eligible[:5])
+            return "", {
+                "success": False,
+                "clarification": True,
+                "message": f"「{room}」有多个音乐设备，请指定要控制哪一个：{names}。",
+            }
+        return eligible[0][0], None
 
     def _tv_app_entity(self, app: str, area_id: str) -> str:
         """按房间 + 应用选电视实体；只有唯一候选时返回，其余交给用户指定。"""
@@ -673,9 +821,13 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         actor: AgentActor | None = None,
     ) -> dict[str, Any]:
         """媒体扩展动作（点歌 / 打开电视应用）；独立成方法以压低 ``_media_control`` 复杂度。"""
+        area, room_error = await self._resolve_room(args)
+        if room_error is not None:
+            return room_error
+        area_id = _s(getattr(area, "id", "")) if area is not None else ""
         target = entity_id
         if action == "open_tv_app" and not target:
-            target = self._tv_app_entity(_s(args.get("app")), _s(args.get("area_id") or args.get("areaId")))
+            target = self._tv_app_entity(_s(args.get("app")), area_id)
         gate = await self._assert_media_actor(actor, action, target)
         if gate is not None:
             return gate
@@ -698,7 +850,6 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         track = _s(args.get("track")) or _s(args.get("query"))
         if action == "search_music":
             return await media.search_music(track or artist)
-        area_id = _s(args.get("area_id") or args.get("areaId"))
         return await media.play_music(artist=artist, track=track, area_id=area_id)
 
     def _query_camera(self, entity_id: str, actor: AgentActor | None = None) -> dict[str, Any]:

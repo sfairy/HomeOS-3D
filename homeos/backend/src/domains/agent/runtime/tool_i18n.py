@@ -54,7 +54,20 @@ TOOL_DESCRIPTIONS_EN: dict[str, str] = {
     "list_home_modes": "List home mode names. Call before switching modes if unsure.",
     "set_light_brightness": "Set light brightness (0-100). Requires entity_id.",
     "set_cover_position": "Set cover/blind position (0 closed, 100 open).",
-    "media_control": "Control a media player: play / pause / stop / next / previous / volume.",
+    "media_control": (
+        "Control a media player: play / pause / stop / next / previous / volume. Transport "
+        "actions may target a room (area_id or area_name) instead of an entity; "
+        "search_music / play_music / play_track go through Music Assistant and "
+        "open_tv_app goes through device profiles."
+    ),
+    "media_list_recent_arrivals": (
+        "List recent arrivals in the home media library (MoviePilot ingestion). Use for "
+        '"what new movies are there" / "any new shows lately"; use web_search for public news.'
+    ),
+    "manage_wake_words": (
+        "Read or modify the shared wake words of the smart speaker. list is open to everyone; "
+        "add / replace / remove require an admin and at most 10 words of 1-20 characters."
+    ),
     "query_camera": (
         "Query camera status (recording/motion) and return a fresh snapshot image. "
         "Restricted accounts or unauthorized cameras are refused."

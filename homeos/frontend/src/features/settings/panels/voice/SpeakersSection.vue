@@ -154,6 +154,41 @@
           <span v-if="wakeTip" class="vs-hint">{{ wakeTip }}</span>
         </div>
         <p v-if="wakeError" class="vs-error">{{ wakeError }}</p>
+
+        <div v-if="wakeDevices.length" class="vs-board">
+          <p class="vs-hint">
+            按设备词表：每台语音板的本地唤醒词独立保存（1-5 个，每个 2-8 个汉字）。
+          </p>
+          <ul class="vs-board__list">
+            <li v-for="device in wakeDevices" :key="device.voiceDeviceId" class="vs-board__item">
+              <div class="vs-board__head">
+                <span class="vs-board__label">{{ device.label || device.voiceDeviceId }}</span>
+                <span class="vs-board__meta">
+                  {{ device.online ? '在线' : '离线' }} ·
+                  {{ device.words.length ? device.words.join('，') : '未配置' }}
+                </span>
+              </div>
+              <div v-if="device.editable" class="vs-board__edit">
+                <input
+                  v-model="boardDrafts[device.voiceDeviceId]"
+                  type="text"
+                  class="settings-field"
+                  :aria-label="`${device.label || device.voiceDeviceId} 的板端唤醒词`"
+                  placeholder="用逗号或空格分隔，每个 2-8 个汉字"
+                />
+                <button
+                  type="button"
+                  class="vs-btn"
+                  :disabled="boardSaving === device.voiceDeviceId"
+                  @click="saveBoard(device)"
+                >
+                  {{ boardSaving === device.voiceDeviceId ? '保存中…' : '保存' }}
+                </button>
+              </div>
+              <p v-else class="vs-hint">{{ boardReadonlyHint(device) }}</p>
+            </li>
+          </ul>
+        </div>
       </template>
       <p v-else class="vs-hint">
         语音网关未配置，当前词表只保存在本机。请在「语音交互」把交互方式设为「唤醒词」后，
@@ -177,9 +212,11 @@ import {
   revokeVoiceDevice,
   setVoiceNotifyMembers,
   setVoiceWakeWordPermission,
+  updateBoardWakeWords,
   type HouseholdMember,
   type VoiceDeviceGrant,
   type VoicePairingCode,
+  type WakeWordDevice,
 } from '@/domain/api/voice-devices'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import { logger } from '@/kernel/core/logger'
@@ -408,6 +445,13 @@ onUnmounted(() => {
 // ── 唤醒词（网关为真源）────────────────────────────────────
 const wakeWords = ref<string[]>([])
 const wakeVersion = ref(0)
+/** 管理网关 id：整表替换时回传，网关被换掉时服务端回 409。 */
+const wakeGatewayId = ref('')
+/** 按设备（语音板）词表：网关支持时返回。 */
+const wakeDevices = ref<WakeWordDevice[]>([])
+/** 每台语音板的编辑草稿（key = voiceDeviceId）。 */
+const boardDrafts = ref<Record<string, string>>({})
+const boardSaving = ref('')
 /** `gateway` = 直读网关；`local` = 网关未配置，只有本机镜像。 */
 const wakeSource = ref<'local' | 'gateway'>('local')
 const wakeText = ref('')
@@ -429,10 +473,40 @@ async function reloadWakeWords() {
     const res = await fetchWakeWords()
     wakeWords.value = res.data.words || []
     wakeVersion.value = res.data.version || 0
+    wakeGatewayId.value = res.data.gatewayId || ''
+    wakeDevices.value = Array.isArray(res.data.devices) ? res.data.devices : []
+    boardDrafts.value = Object.fromEntries(wakeDevices.value.map((item) => [item.voiceDeviceId, item.words.join('，')]))
     wakeSource.value = res.data.source === 'local' ? 'local' : 'gateway'
     wakeText.value = wakeWords.value.join('，')
   } catch (err) {
     wakeError.value = getApiErrorMessage(err, '唤醒词读取失败')
+  }
+}
+
+/** 不可编辑时给出具体原因：离线 / 待确认 / 网关不支持，三种处理方式不同。 */
+function boardReadonlyHint(device: WakeWordDevice): string {
+  if (!device.online) return '这台语音板当前离线，接通后再改。'
+  if (device.pendingWord) return `有待确认的新词「${device.pendingWord}」，需要在音箱上确认。`
+  return '这台语音板不支持网页端修改词表。'
+}
+
+async function saveBoard(device: WakeWordDevice) {
+  const words = splitWords(boardDrafts.value[device.voiceDeviceId] || '')
+  if (words.length < 1 || words.length > 5) {
+    wakeError.value = '每台语音板需要 1-5 个唤醒词。'
+    return
+  }
+  boardSaving.value = device.voiceDeviceId
+  wakeError.value = ''
+  wakeTip.value = ''
+  try {
+    await updateBoardWakeWords(device.voiceDeviceId, words)
+    wakeTip.value = `${device.label || device.voiceDeviceId} 的板端唤醒词已更新`
+    await reloadWakeWords()
+  } catch (err) {
+    wakeError.value = getApiErrorMessage(err, '板端唤醒词保存失败')
+  } finally {
+    boardSaving.value = ''
   }
 }
 
@@ -447,9 +521,10 @@ async function saveWakeWords() {
   wakeTip.value = ''
   try {
     // 带 expectedVersion：期间别处改过词表时服务端返回 409，提示刷新而不是覆盖。
-    const res = await replaceWakeWords(words, wakeVersion.value)
+    const res = await replaceWakeWords(words, wakeVersion.value, wakeGatewayId.value || undefined)
     wakeWords.value = res.data.words || []
     wakeVersion.value = res.data.version || 0
+    wakeGatewayId.value = res.data.gatewayId || wakeGatewayId.value
     wakeText.value = wakeWords.value.join('，')
     wakeTip.value = '已保存到网关'
   } catch (err) {

@@ -53,9 +53,10 @@ APP_CONFIG_UPDATED = CONFIG_UPDATED
 
 #: 免鉴权公开配置里必须剔除的语音字段。
 #:
-#: ``ttsApiKey`` 是供应商凭据（可被拿去直接计费）；``ttsApiBase`` 指向内网服务地址。
+#: ``ttsApiKey`` 是供应商凭据（可被拿去直接计费）；``ttsApiBase`` 指向内网服务地址；
+#: ``ttsWorkspaceId`` 会被拼进百炼请求域名（等价于半个端点地址），同样不对外。
 #: 公开接口只需要知道「TTS 是否已配置」，因此改下发布尔值 ``ttsConfigured``。
-_PUBLIC_VOICE_SECRET_KEYS = frozenset({"ttsApiKey", "ttsApiBase"})
+_PUBLIC_VOICE_SECRET_KEYS = frozenset({"ttsApiKey", "ttsApiBase", "ttsWorkspaceId"})
 
 
 def _deep_merge(target: dict[str, Any], source: dict[str, Any]) -> None:

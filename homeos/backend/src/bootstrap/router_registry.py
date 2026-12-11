@@ -44,6 +44,7 @@ from ..api.public_config import router as public_config_router
 from ..api.security import router as security_router
 from ..api.security_panel import router as security_panel_router
 from ..api.settings_lock import router as settings_lock_router
+from ..api.setup_discovery import router as setup_discovery_router
 from ..api.studio3d import router as studio3d_router
 from ..api.system.backup import router as system_backup_router
 from ..api.system.config import router as system_config_router
@@ -98,6 +99,7 @@ def register_homeos_routers(app: FastAPI) -> None:
     app.include_router(system_ops_router, prefix=API_PREFIX)
     app.include_router(system_setup_router, prefix=API_PREFIX)
     app.include_router(settings_lock_router, prefix=API_PREFIX)
+    app.include_router(setup_discovery_router, prefix=API_PREFIX)
     app.include_router(ui_config_router, prefix=API_PREFIX)
     app.include_router(voice_router, prefix=API_PREFIX)
     app.include_router(voice_device_router, prefix=API_PREFIX)

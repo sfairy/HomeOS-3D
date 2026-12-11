@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -157,6 +157,27 @@ class UserResponse(BaseModel):
     role: str = "ADMIN"
     #: 显示名；空时前端回退 ``username``。
     displayName: str | None = None
+    #: 头像预设（``sun`` / ``moon`` / ``leaf`` / ``mountain`` / ``house`` / ``cat`` / ``custom``）
+    avatarPreset: str | None = None
+    #: 自定义头像（JPEG data URI）；只有 ``avatarPreset == 'custom'`` 时下发。
+    avatarImage: str | None = None
+
+
+class ProfileUpdateRequest(BaseModel):
+    """``PATCH /auth/profile``：本轮只允许改显示名（建号 / 改密 / 启停另开一期）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    displayName: Any = None
+
+
+class AvatarUpdateRequest(BaseModel):
+    """``PATCH /auth/profile/avatar``：预设头像或自定义 JPEG。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    avatarPreset: Any = None
+    avatarImage: Any = None
 
 
 class PublicMemberResponse(BaseModel):
@@ -174,9 +195,11 @@ class SetupStatusResponse(BaseModel):
 
 
 __all__ = [
+    "AvatarUpdateRequest",
     "LoginRequest",
     "PasswordChangeRequest",
     "PasswordResetRequest",
+    "ProfileUpdateRequest",
     "PublicMemberResponse",
     "RegisterRequest",
     "SetupStatusResponse",

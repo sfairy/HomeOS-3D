@@ -126,6 +126,15 @@ MODULES: tuple[str, ...] = (
     "baked_surface_program_selftest",
     "font_glyph_coverage_selftest",
     "region_highlight_shoulder_selftest",
+    "aliyun_tts_selftest",
+    "agent_media_wake_tools_selftest",
+    "model_connection_selftest",
+    "ha_discovery_selftest",
+    "wake_words_board_selftest",
+    "profile_avatar_selftest",
+    "apple_tv_remote_selftest",
+    "backup_stats_selftest",
+    "route_signature_selftest",
 )
 
 

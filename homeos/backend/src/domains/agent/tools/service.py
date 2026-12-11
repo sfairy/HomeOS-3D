@@ -33,6 +33,7 @@ from .memory import HomeToolsMemoryMixin
 from .notify import HomeToolsNotifyMixin, _NotifyRateLimiter
 from .scenes import HomeToolsScenesMixin
 from .schemas import build_home_tool_schemas
+from .voice import HomeToolsVoiceMixin
 from ..runtime.agent_actor import (
     AGENT_CONTROL_TOOLS,
     AgentActor,
@@ -56,6 +57,7 @@ class HomeToolsService(
     HomeToolsListsMixin,
     HomeToolsCalendarMixin,
     HomeToolsMemoryMixin,
+    HomeToolsVoiceMixin,
     HomeToolsHost,
 ):
     """家居工具集服务：get_tool_schemas 供 LLM 选择，execute 为统一执行入口。"""
@@ -121,6 +123,10 @@ class HomeToolsService(
     def bind_voice_devices(self, voice_devices: Any = None) -> None:
         """注入音箱授权服务（「发到手机」按音箱默认接收人 / 点名解析）。"""
         self._voice_devices = voice_devices
+
+    def bind_wake_words(self, gateway: Any = None) -> None:
+        """注入唤醒词网关（``manage_wake_words`` 用；未配置时回退本地镜像）。"""
+        self._wake_words = gateway
 
     def bind_presence(self, presence: Any = None) -> None:
         """注入在场服务（全屋状态回答「有没有人 / 哪个房间有人」）。"""
@@ -336,6 +342,8 @@ class HomeToolsService(
             "set_light_brightness": lambda: self._set_light_brightness(args, actor),
             "set_cover_position": lambda: self._set_cover_position(args, actor),
             "media_control": lambda: self._media_control(args, actor),
+            "media_list_recent_arrivals": lambda: self._media_list_recent_arrivals(args),
+            "manage_wake_words": lambda: self._manage_wake_words(args, actor),
             "query_camera": lambda: self._query_camera(_s(args.get("entity_id")), actor),
             "send_notification": lambda: self._send_notification(args, actor),
             "manage_todo": lambda: self._manage_todo(args, actor),

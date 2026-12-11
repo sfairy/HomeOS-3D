@@ -666,6 +666,9 @@ _VOICE_DOMAIN_PATTERN = re.compile(r"^[a-z_][a-z0-9_]*$", re.IGNORECASE)
 _TTS_RATE_PATTERN = re.compile(r"^[+-]?\d+(?:\.\d+)?\s*%?$")
 _TTS_PITCH_PATTERN = re.compile(r"^[+-]?\d+(?:\.\d+)?\s*(?:Hz)?$", re.IGNORECASE)
 
+#: 百炼业务空间 ID：会被拼进请求域名，只允许安全字符集（与 provider 侧校验同源）。
+_TTS_WORKSPACE_PATTERN = re.compile(r"^[A-Za-z0-9-]{1,63}$")
+
 
 def _validate_frontend(section: str, payload: dict[str, Any], errors: list[FieldError]) -> None:
     if "apiTimeoutMs" in payload:
@@ -893,8 +896,8 @@ def _validate_voice_server_tts(section: str, payload: dict[str, Any], errors: li
     这里只拦「明显写错」的值：语速/音调允许带或不带单位（``+10%`` / ``10``），
     因为设置页滑杆和历史数据两种形态都存在；真正解析时由后端归一。
     """
-    if "ttsEngine" in payload and payload["ttsEngine"] not in ("edge", "openai"):
-        errors.append({"section": section, "key": "ttsEngine", "message": "须为 edge | openai"})
+    if "ttsEngine" in payload and payload["ttsEngine"] not in ("edge", "openai", "aliyun"):
+        errors.append({"section": section, "key": "ttsEngine", "message": "须为 edge | openai | aliyun"})
     if "ttsRate" in payload and not _TTS_RATE_PATTERN.match(str(payload["ttsRate"] or "").strip()):
         errors.append({"section": section, "key": "ttsRate", "message": "须形如 +10% 或 -5%"})
     if "ttsPitch" in payload and not _TTS_PITCH_PATTERN.match(str(payload["ttsPitch"] or "").strip()):
@@ -903,6 +906,19 @@ def _validate_voice_server_tts(section: str, payload: dict[str, Any], errors: li
         base = str(payload["ttsApiBase"] or "").strip()
         if base and not base.startswith(("http://", "https://")):
             errors.append({"section": section, "key": "ttsApiBase", "message": "须为 http(s) 地址"})
+    if "ttsWorkspaceId" in payload:
+        workspace = str(payload["ttsWorkspaceId"] or "").strip()
+        # 业务空间 ID 会被拼进请求域名：空值合法（未配置），非空必须是安全字符集
+        if workspace and not _TTS_WORKSPACE_PATTERN.match(workspace):
+            errors.append(
+                {"section": section, "key": "ttsWorkspaceId", "message": "须为字母 / 数字 / 连字符，最长 63 位"}
+            )
+    if "ttsCircuitSeconds" in payload:
+        raw = payload["ttsCircuitSeconds"]
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            errors.append({"section": section, "key": "ttsCircuitSeconds", "message": "须为数字（秒）"})
+        elif not (5 <= float(raw) <= 1800):
+            errors.append({"section": section, "key": "ttsCircuitSeconds", "message": "须在 5-1800 秒之间"})
     for key in ("ttsVoice", "ttsModel", "ttsApiKey"):
         if key in payload and not isinstance(payload[key], str):
             errors.append({"section": section, "key": key, "message": "须为字符串"})

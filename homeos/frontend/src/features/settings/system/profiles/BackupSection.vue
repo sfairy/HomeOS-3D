@@ -16,6 +16,28 @@
         :collapsed-summary="backupFlowSummary"
       />
 
+      <!-- 备份概况：数据库 / 背景图 / 方案。加载失败只显示「--」，不阻塞导出/还原。 -->
+      <div class="pb-stats" role="group" aria-label="备份概况">
+        <div class="pb-stats__item">
+          <span class="pb-stats__label">{{ '数据库' }}</span>
+          <span class="pb-stats__value">
+            {{ statsLoading ? '…' : stats ? formatBackupSize(stats.database.size) : '--' }}
+          </span>
+        </div>
+        <div class="pb-stats__item">
+          <span class="pb-stats__label">{{ '背景图' }}</span>
+          <span class="pb-stats__value">
+            {{ statsLoading ? '…' : stats ? `${stats.backgrounds.count} 张` : '--' }}
+          </span>
+        </div>
+        <div class="pb-stats__item">
+          <span class="pb-stats__label">{{ '显示方案' }}</span>
+          <span class="pb-stats__value">
+            {{ statsLoading ? '…' : stats ? `${stats.layout.count} 套` : '--' }}
+          </span>
+        </div>
+      </div>
+
       <div class="settings-note-box mt-2.5 pb-note-box">
         <p class="text-[12px] pb-c-text">
           {{
@@ -190,13 +212,14 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { Upload, Loader2, Settings, Package, HardDrive, Save, Clock, Archive } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import BackupRestoreDialog from './BackupRestoreDialog.vue'
 import { useProfilesSection } from './index'
+import { fetchBackupStats } from '@/domain/api/backups'
 import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 
 const chrome = useChromeStore()
@@ -238,6 +261,26 @@ const {
   'restoreBackupFile',
   'exportBackupFile',
 ])
+
+const stats = ref(null)
+const statsLoading = ref(false)
+
+/** 概况只在进入面板时拉一次：它不随导出/还原变化，失败也不阻塞主流程。 */
+async function loadStats() {
+  statsLoading.value = true
+  try {
+    const response = await fetchBackupStats()
+    stats.value = response.data?.data || null
+  } catch {
+    stats.value = null
+  } finally {
+    statsLoading.value = false
+  }
+}
+
+onMounted(() => {
+  void loadStats()
+})
 
 const retainDaysDraft = ref(7)
 watch(

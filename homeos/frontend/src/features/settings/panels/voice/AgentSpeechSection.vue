@@ -25,6 +25,7 @@
           <HosSelect variant="settings" block :model-value="engine" @update:model-value="setEngine">
             <option value="edge">{{ '微软 edge-tts（免费 · 神经音色）' }}</option>
             <option value="openai">{{ 'OpenAI 兼容（需 API Key）' }}</option>
+            <option value="aliyun">{{ '阿里云百炼 qwen-audio（需业务空间 + API Key）' }}</option>
           </HosSelect>
           <p class="voice-field-hint">{{ engineHint }}</p>
         </div>
@@ -67,7 +68,7 @@
           <div class="vox-slider__top">
             <span class="vox-field__label">{{ '音调' }}</span>
             <span class="vox-slider__value">
-              {{ engine === 'openai' ? '不支持' : formatSigned(pitchValue, 'Hz') }}
+              {{ pitchUnsupported ? '不支持' : formatSigned(pitchValue, 'Hz') }}
             </span>
           </div>
           <input
@@ -78,7 +79,7 @@
             step="1"
             class="vox-range"
             :style="{ '--vox-fill': pitchFill }"
-            :disabled="engine === 'openai'"
+            :disabled="pitchUnsupported"
             aria-label="音调（Hz）"
           />
           <span class="vox-slider__scale">
@@ -132,6 +133,67 @@
         </div>
       </div>
     </template>
+
+    <template v-else-if="engine === 'aliyun'">
+      <div class="vox-subpanel">
+        <div class="vox-synth vox-synth--pair">
+          <div class="vox-field">
+            <label class="vox-field__label">{{ '业务空间 ID' }}</label>
+            <input
+              v-model.trim="voice.ttsWorkspaceId"
+              type="text"
+              class="settings-field"
+              placeholder="llm-xxxxxxxx"
+              aria-label="百炼业务空间 ID"
+            />
+            <p class="voice-field-hint">{{ '百炼控制台 → 北京地域业务空间 ID（会拼进请求域名）' }}</p>
+          </div>
+          <div class="vox-field">
+            <label class="vox-field__label">{{ 'API Key' }}</label>
+            <input
+              v-model.trim="voice.ttsApiKey"
+              type="password"
+              class="settings-field"
+              autocomplete="new-password"
+              placeholder="sk-…"
+              aria-label="百炼 API Key"
+            />
+            <p class="voice-field-hint">
+              {{ keyIsMasked ? '当前为已保存的掩码，留空即不修改' : '保存后仅显示掩码' }}
+            </p>
+          </div>
+        </div>
+        <div class="vox-field">
+          <label class="vox-field__label">{{ '模型' }}</label>
+          <input
+            v-model.trim="voice.ttsModel"
+            type="text"
+            class="settings-field"
+            placeholder="qwen-audio-3.1-tts-flash"
+            aria-label="百炼 TTS 模型"
+          />
+          <p class="voice-field-hint">{{ '百炼默认模型即可；语速 / 音调由引擎侧固定，滑杆不生效' }}</p>
+        </div>
+      </div>
+    </template>
+
+    <div class="vox-subpanel">
+      <div class="vox-field">
+        <label class="vox-field__label">{{ '熔断时长（秒）' }}</label>
+        <input
+          v-model.number="voice.ttsCircuitSeconds"
+          type="number"
+          min="5"
+          max="1800"
+          step="5"
+          class="settings-field"
+          aria-label="TTS 熔断时长（秒）"
+        />
+        <p class="voice-field-hint">
+          {{ '连续 3 次合成失败后暂停签发语音链接的时长；默认 30 秒，过长会让故障期间持续返回不可用链接' }}
+        </p>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -142,9 +204,14 @@ import { voicesForEngine, withCurrentVoice } from '@/domain/voice/speech-templat
 
 const voice = defineModel('voice', { type: Object, required: true })
 
-const engine = computed(() => (voice.value.ttsEngine === 'openai' ? 'openai' : 'edge'))
+const engine = computed(() => {
+  const raw = String(voice.value.ttsEngine || '').trim()
+  return raw === 'openai' || raw === 'aliyun' ? raw : 'edge'
+})
 
-const engineLabel = computed(() => (engine.value === 'openai' ? 'OpenAI' : 'Edge TTS'))
+const engineLabel = computed(() =>
+  engine.value === 'openai' ? 'OpenAI' : engine.value === 'aliyun' ? '百炼' : 'Edge TTS',
+)
 
 /** 后端回传的是掩码占位符：此时改参数必须连同密钥一起保存 */
 const keyIsMasked = computed(() => {
@@ -152,17 +219,24 @@ const keyIsMasked = computed(() => {
   return raw === '********' || raw === 'REDACTED_API_KEY'
 })
 
-const engineHint = computed(() =>
-  engine.value === 'openai'
-    ? '走 /audio/speech 接口；合成失败时回落到上面的输出去向'
-    : '免费、免密钥的神经音色，中文建议选晓晓 / 云希',
-)
+/** 百炼接口不接受语速 / 音调：滑杆置灰，避免用户以为改了会生效 */
+const pitchUnsupported = computed(() => engine.value === 'openai' || engine.value === 'aliyun')
+
+const engineHint = computed(() => {
+  if (engine.value === 'openai') return '走 /audio/speech 接口；合成失败时回落到上面的输出去向'
+  if (engine.value === 'aliyun') {
+    return '百炼 Go 北京地域 SSE 接口；需要业务空间 ID 与 API Key，音色与 Edge / OpenAI 不通用'
+  }
+  return '免费、免密钥的神经音色，中文建议选晓晓 / 云希'
+})
 
 const voiceOptions = computed(() => withCurrentVoice(voicesForEngine(engine.value), String(voice.value.ttsVoice || '')))
 
-const voiceHint = computed(() =>
-  engine.value === 'openai' ? '填模型支持的 voice 名称' : '对话回复带音频时直接播放这段声音',
-)
+const voiceHint = computed(() => {
+  if (engine.value === 'openai') return '填模型支持的 voice 名称'
+  if (engine.value === 'aliyun') return '百炼音色名（如 anyuqing_v3.1）'
+  return '对话回复带音频时直接播放这段声音'
+})
 
 /** 语速/音调在配置里是 `+10%` / `+2Hz` 字符串，滑杆用整数 */
 function parseNumber(raw, fallback = 0) {
@@ -202,12 +276,16 @@ const pitchFill = computed(() => fillPercent(pitchValue.value, -20, 20))
 
 /** 切引擎时把音色换成该引擎的默认值，避免留下另一个引擎不认的音色名 */
 function setEngine(next) {
-  const target = next === 'openai' ? 'openai' : 'edge'
+  const target = next === 'openai' || next === 'aliyun' ? next : 'edge'
   if (target === engine.value) return
   voice.value.ttsEngine = target
   const list = voicesForEngine(target)
   if (!list.some((item) => item.value === voice.value.ttsVoice)) {
     voice.value.ttsVoice = list[0]?.value || ''
+  }
+  // 模型默认值也随引擎走：``tts-1`` 是 OpenAI 口径，直接发给百炼会被拒。
+  if (target === 'aliyun' && (!voice.value.ttsModel || voice.value.ttsModel === 'tts-1')) {
+    voice.value.ttsModel = 'qwen-audio-3.1-tts-flash'
   }
 }
 </script>

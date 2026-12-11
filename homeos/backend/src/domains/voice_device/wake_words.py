@@ -33,6 +33,12 @@ REQUEST_TIMEOUT_SECONDS = 20.0
 #: secret 最小长度。
 MIN_SECRET_LENGTH = 32
 
+#: 单台语音板：设备 ID 与板端词表形状（与参考实现 ``updateBoard`` 一致）。
+_BOARD_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,96}$")
+_BOARD_WORD_RE = re.compile(r"^[\u4e00-\u9fff]{2,8}$")
+#: 板端词表上限（与参考实现一致：1-5 个）
+MAX_BOARD_WORDS = 5
+
 
 class WakeWordError(Exception):
     """带 HTTP 语义的错误（``status`` 由 API 层映射）。"""
@@ -105,6 +111,57 @@ def merge_words(current: list[str], requested: list[str], action: str) -> list[s
     if not unique or len(unique) > MAX_WORDS:
         raise WakeWordError(f"词表必须包含 1 至 {MAX_WORDS} 个唤醒词。")
     return unique
+
+
+    if not unique or len(unique) > MAX_WORDS:
+        raise WakeWordError(f"词表必须包含 1 至 {MAX_WORDS} 个唤醒词。")
+    return unique
+
+
+def _parse_devices(raw: Any) -> list[dict[str, Any]] | None:
+    """解析网关返回的**按设备**词表；缺失返回 ``None``，形状不对整体判 503。
+
+    为什么严格：这份列表会直接渲染成「每台音箱的词表」并允许编辑。字段类型错位时
+    静默过滤会让某台音箱从列表里消失，用户以为它没配词，实际上只是网关多带了一个字段。
+    """
+    if raw is None:
+        return None
+    if not isinstance(raw, list):
+        raise WakeWordError("音箱网关未能确认有效词表。", 503)
+    devices: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise WakeWordError("音箱网关未能确认有效词表。", 503)
+        voice_id = item.get("voiceDeviceId")
+        label = item.get("label")
+        source = item.get("source")
+        online = item.get("online")
+        words = item.get("words")
+        editable = item.get("editable")
+        pending = item.get("pendingWord")
+        if (
+            not isinstance(voice_id, str)
+            or not isinstance(label, str)
+            or not isinstance(source, str)
+            or not isinstance(online, bool)
+            or not isinstance(words, list)
+            or any(not isinstance(word, str) for word in words)
+            or not isinstance(editable, bool)
+            or (pending is not None and not isinstance(pending, str))
+        ):
+            raise WakeWordError("音箱网关未能确认有效词表。", 503)
+        entry: dict[str, Any] = {
+            "voiceDeviceId": voice_id,
+            "label": label,
+            "source": source,
+            "online": online,
+            "words": list(words),
+            "editable": editable,
+        }
+        if pending is not None:
+            entry["pendingWord"] = pending
+        devices.append(entry)
+    return devices
 
 
 def validate_gateway_url(url: str) -> str:
@@ -188,6 +245,7 @@ class WakeWordGateway:
         words: Any,
         expected_version: Any = None,
         before_write: Any = None,
+        expected_gateway_id: Any = None,
     ) -> dict[str, Any]:
         """按动作更新词表；``before_write`` 在真正下发前调用（权限 / 轮次校验）。
 
@@ -195,6 +253,10 @@ class WakeWordGateway:
         只会让两边再次不一致。
         """
         current = self.read()
+        # 管理网关变更（多网关切换 / 重置后换 id）：带着旧 id 的写请求必须失败，
+        # 否则会把词表写到另一台网关上。
+        if expected_gateway_id is not None and str(expected_gateway_id) != str(current.get("gatewayId") or "legacy"):
+            raise WakeWordError("管理网关已变更，请刷新后重试。", 409)
         requested = normalize_words(words)
         if expected_version is not None:
             # 只接受非布尔的整数：字符串 / 布尔会被 ``isinstance(int)`` 判成别的类型而静默
@@ -220,6 +282,43 @@ class WakeWordGateway:
         self._mirror(updated)
         return updated
 
+    def update_board(
+        self,
+        device_id: Any,
+        words: Any,
+        reboot_delay_ms: Any = None,
+    ) -> dict[str, Any]:
+        """写入单台语音板的本地唤醒词（1-5 个，每个 2-8 个汉字）。
+
+        与共享词表分开：板端词表由网关按设备保存，不参与 ``wakeWordsVersion``
+        的 CAS（网关返回的是「这次写入的结果」，不是全量快照）。
+        """
+        device = str(device_id or "").strip()
+        if not _BOARD_ID_RE.match(device):
+            raise WakeWordError("语音板 ID 非法。", 400)
+        requested: list[str] = []
+        raw = [words] if isinstance(words, str) else (words if isinstance(words, list) else [])
+        for item in raw:
+            if not isinstance(item, str):
+                raise WakeWordError("请输入 1 至 5 个板端唤醒词，每个为 2 至 8 个汉字。", 400)
+            text = item.strip()
+            if text and text not in requested:
+                requested.append(text)
+        if not 1 <= len(requested) <= 5 or any(not _BOARD_WORD_RE.match(word) for word in requested):
+            raise WakeWordError("请输入 1 至 5 个板端唤醒词，每个为 2 至 8 个汉字。", 400)
+        payload: dict[str, Any] = {"words": requested, "word": requested[0]}
+        if isinstance(reboot_delay_ms, (int, float)) and not isinstance(reboot_delay_ms, bool):
+            if reboot_delay_ms > 0:
+                payload["rebootDelayMs"] = int(reboot_delay_ms)
+        status, text = self._request("PUT", payload, suffix=f"/{device}")
+        if status == 409:
+            raise WakeWordError("语音板当前未连接。", 409)
+        if status in (400, 404):
+            raise WakeWordError("语音板不支持这次更新。", 400)
+        if status != 200:
+            raise WakeWordError("语音网关未能确认更新结果。", 503)
+        return self._parse_board(text)
+
     def _parse(self, text: str) -> dict[str, Any]:
         try:
             data = json.loads(text or "{}")
@@ -235,7 +334,33 @@ class WakeWordGateway:
             or isinstance(version, bool)
         ):
             raise WakeWordError("音箱网关未能确认有效词表。", 503)
-        return {"words": list(words), "version": version}
+        payload: dict[str, Any] = {"words": list(words), "version": version}
+        gateway_id = data.get("gatewayId")
+        if gateway_id is not None:
+            if not isinstance(gateway_id, str):
+                raise WakeWordError("音箱网关未能确认有效词表。", 503)
+            if gateway_id:
+                payload["gatewayId"] = gateway_id
+        devices = _parse_devices(data.get("devices"))
+        if devices is not None:
+            payload["devices"] = devices
+        return payload
+
+    @staticmethod
+    def _parse_board(text: str) -> dict[str, Any]:
+        """板端写入结果：只要求 ``words`` 是字符串数组（版本 / 设备字段有则带上）。"""
+        try:
+            data = json.loads(text or "{}")
+        except (TypeError, ValueError):  # fmt: skip
+            raise WakeWordError("语音网关未能确认更新结果。", 503) from None
+        words = data.get("words") if isinstance(data, dict) else None
+        if not isinstance(words, list) or any(not isinstance(item, str) for item in words):
+            raise WakeWordError("语音网关未能确认更新结果。", 503)
+        payload: dict[str, Any] = {"words": list(words)}
+        version = data.get("version")
+        if isinstance(version, int) and not isinstance(version, bool):
+            payload["version"] = version
+        return payload
 
     def _mirror(self, updated: dict[str, Any]) -> None:
         """把网关词表镜像进 ``voice.wakeWords`` / ``voice.wakeWordsVersion``。
@@ -256,12 +381,14 @@ class WakeWordGateway:
             logger.warning("唤醒词镜像写入本地配置失败（网关已更新）：%s", error)
 
     # ── 传输 ─────────────────────────────────────────────────
-    def _request(self, method: str, payload: dict[str, Any] | None) -> tuple[int, str]:
+    def _request(self, method: str, payload: dict[str, Any] | None, *, suffix: str = "") -> tuple[int, str]:
+        """向网关发请求；``suffix`` 用于按设备写入（``/{voiceDeviceId}``）。"""
         endpoint, secret = self._gateway_settings()
+        url = f"{endpoint.rstrip('/')}{suffix}"
         headers = {"Authorization": f"Bearer {secret}", "Content-Type": "application/json"}
         if self._http is not None:
-            return self._http(endpoint, method, payload, headers)
-        return _default_http(endpoint, method, payload, headers)
+            return self._http(url, method, payload, headers)
+        return _default_http(url, method, payload, headers)
 
 
 def _default_http(url: str, method: str, payload: dict[str, Any] | None, headers: dict[str, str]) -> tuple[int, str]:

@@ -600,7 +600,7 @@ export async function agentPing() {
 /** 服务端 TTS 试听参数（省略字段表示沿用当前语音配置） */
 interface AgentTtsPreviewOptions {
   text?: string
-  engine?: 'edge' | 'openai'
+  engine?: 'edge' | 'openai' | 'aliyun'
   voice?: string
   rate?: number
   pitch?: number
@@ -610,6 +610,8 @@ interface AgentTtsPreviewOptions {
   apiKey?: string
   /** OpenAI 兼容模型名（草稿值） */
   model?: string
+  /** 百炼业务空间 ID（草稿值） */
+  workspaceId?: string
 }
 
 /** 服务端 TTS 试听结果 */
@@ -632,6 +634,7 @@ export async function previewAgentTts(options: AgentTtsPreviewOptions = {}) {
     ...(options.apiBase ? { apiBase: options.apiBase } : {}),
     ...(options.apiKey ? { apiKey: options.apiKey } : {}),
     ...(options.model ? { model: options.model } : {}),
+    ...(options.workspaceId ? { workspaceId: options.workspaceId } : {}),
   })
   return response.data
 }
@@ -967,6 +970,30 @@ export async function runAgentProactive() {
 export async function clearAgentSession(sessionId: string) {
   const response = await apiPost<{ ok: boolean }>('/agent/session/clear', { sessionId })
   return response.data
+}
+
+/** 模型连接自检的状态词（与后端 `DeepseekLlmProvider.test_connection` 一一对应）。 */
+export type AgentModelTestStatus =
+  | 'success'
+  | 'invalidInput'
+  | 'missingKey'
+  | 'authentication'
+  | 'modelUnavailable'
+  | 'timeout'
+  | 'rateLimited'
+  | 'providerError'
+  | 'invalidResponse'
+  | 'endpoint'
+
+/**
+ * 模型连接自检（先测后存）。
+ *
+ * 只带草稿里的 base/model/key，**不落库**；`apiKey` 传掩码占位符时后端只在
+ * base 与已保存一致时才用已存密钥。
+ */
+export async function testAgentModel(input: { apiBase: string; model: string; apiKey?: string; provider?: string }) {
+  const response = await apiPost<{ status: AgentModelTestStatus }>('/agent/model/test', input)
+  return response.data.status
 }
 
 /* 学习与观测：实现移到 `agent-learning.ts`，这里保留聚合出口，调用方 import 路径不变。 */

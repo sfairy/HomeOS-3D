@@ -423,6 +423,11 @@ export const apiPost = <T = any>(url: string, data?: unknown, config?: ApiReques
 export const apiPut = <T = any>(url: string, data?: unknown, config?: ApiRequestConfig) =>
   apiClient.put<T>(url, data, config)
 
+/** 发起 PATCH 请求（局部更新）；与 PUT 同样的重试口径。 */
+// biome-ignore lint/suspicious/noExplicitAny: AxiosResponse.data 的边界默认类型
+export const apiPatch = <T = any>(url: string, data?: unknown, config?: ApiRequestConfig) =>
+  apiClient.patch<T>(url, data, config)
+
 /** 发起 DELETE 请求；变更类方法默认不参与 5xx 重试，需要时显式声明 _idempotent。 */
 // biome-ignore lint/suspicious/noExplicitAny: AxiosResponse.data 的边界默认类型
 export const apiDelete = <T = any>(url: string, config?: ApiRequestConfig) => apiClient.delete<T>(url, config)

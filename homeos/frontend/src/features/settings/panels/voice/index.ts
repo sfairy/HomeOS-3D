@@ -374,8 +374,8 @@ interface VoiceConfigState {
   ttsAlertTemplates: Record<string, string>
   customTtsAlerts: Array<ReturnType<typeof newCustomTtsAlert> & { speechMode?: string; speechText?: string }>
   entityTtsAlerts: Array<ReturnType<typeof newEntityTtsAlert> & { speechMode?: string; speechText?: string }>
-  /** 服务端 TTS 引擎：edge（微软神经音色）| openai（OpenAI 兼容） */
-  ttsEngine: 'edge' | 'openai'
+  /** 服务端 TTS 引擎：edge（微软神经音色）| openai（OpenAI 兼容）| aliyun（百炼） */
+  ttsEngine: 'edge' | 'openai' | 'aliyun'
   /** 神经音色名 */
   ttsVoice: string
   /** 语速，形如 +10% */
@@ -388,6 +388,10 @@ interface VoiceConfigState {
   ttsApiKey: string
   /** OpenAI 兼容模型名 */
   ttsModel: string
+  /** 百炼业务空间 ID（只有 aliyun 引擎使用） */
+  ttsWorkspaceId: string
+  /** TTS 熔断时长（秒），默认 30 */
+  ttsCircuitSeconds: number
 }
 
 // ── useVoiceConfig ──
@@ -405,6 +409,8 @@ interface ServerTtsSource {
   ttsApiBase?: unknown
   ttsApiKey?: unknown
   ttsModel?: unknown
+  ttsWorkspaceId?: unknown
+  ttsCircuitSeconds?: unknown
 }
 
 function pickText(value: unknown, fallback: string): string {
@@ -412,8 +418,8 @@ function pickText(value: unknown, fallback: string): string {
   return text || fallback
 }
 
-function pickTtsEngine(value: unknown): 'edge' | 'openai' {
-  return value === 'openai' ? 'openai' : 'edge'
+function pickTtsEngine(value: unknown): 'edge' | 'openai' | 'aliyun' {
+  return value === 'openai' || value === 'aliyun' ? value : 'edge'
 }
 
 /** 把输入框出来的数字夹到后端校验允许的区间；非数字回落默认值。 */
@@ -431,7 +437,18 @@ function clampInt(raw: unknown, min: number, max: number, fallback: number): num
  */
 function readServerTts(
   source: ServerTtsSource,
-): Pick<VoiceConfigState, 'ttsEngine' | 'ttsVoice' | 'ttsRate' | 'ttsPitch' | 'ttsApiBase' | 'ttsApiKey' | 'ttsModel'> {
+): Pick<
+  VoiceConfigState,
+  | 'ttsEngine'
+  | 'ttsVoice'
+  | 'ttsRate'
+  | 'ttsPitch'
+  | 'ttsApiBase'
+  | 'ttsApiKey'
+  | 'ttsModel'
+  | 'ttsWorkspaceId'
+  | 'ttsCircuitSeconds'
+> {
   return {
     ttsEngine: pickTtsEngine(source.ttsEngine),
     ttsVoice: pickText(source.ttsVoice, 'zh-CN-XiaoxiaoNeural'),
@@ -441,6 +458,9 @@ function readServerTts(
     // 后端回传掩码；保持原样回传，服务端靠占位符识别「未修改」
     ttsApiKey: pickText(source.ttsApiKey, ''),
     ttsModel: pickText(source.ttsModel, 'tts-1'),
+    ttsWorkspaceId: pickText(source.ttsWorkspaceId, ''),
+    // 区间与后端校验一致（5-1800 秒）；非法值回落 30
+    ttsCircuitSeconds: clampInt(source.ttsCircuitSeconds, 5, 1800, 30),
   }
 }
 
@@ -479,6 +499,8 @@ function defaultVoiceConfig(): VoiceConfigState {
     ttsApiBase: '',
     ttsApiKey: '',
     ttsModel: 'tts-1',
+    ttsWorkspaceId: '',
+    ttsCircuitSeconds: 30,
   }
 }
 

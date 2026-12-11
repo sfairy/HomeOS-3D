@@ -41,6 +41,9 @@ LLM_RETRY_BACKOFF_SECONDS = 0.6
 #: 可重试的 HTTP 状态码（其余 4xx 属于请求本身错误，重试无意义）
 RETRYABLE_STATUS_CODES = frozenset({408, 425, 429})
 
+#: 「测试连接」的超时（秒）：设置页按钮，等太久与失败没区别，参考实现用 15s。
+TEST_CONNECTION_TIMEOUT_SECONDS = 15.0
+
 
 class RetryableUpstreamError(Exception):
     """可重试的上游错误（超时 / 连接失败 / 408 / 429 / 5xx）。
@@ -172,6 +175,53 @@ class DeepseekLlmProvider(LlmProvider):
     def is_ready(self) -> bool:
         """是否就绪：API Key 非空即视为就绪。"""
         return len(self.api_key) > 0
+
+    async def test_connection(self) -> str:
+        """最小请求探活，返回状态词（与参考实现 ``testConnection`` 同一套）。
+
+        与 :meth:`chat` 刻意分开：**不重试、不包装成 BusinessException**。设置页的
+        「测试连接」要把「认证失败 / 模型不可用 / 超时 / 连不上」分开显示，
+        统一成 500 后用户只能看到一句「连接失败」，等于没测。
+        """
+        payload = {
+            "model": self.model_name,
+            "messages": [{"role": "user", "content": "Reply only with OK."}],
+            "max_tokens": 256,
+        }
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"}
+        url = f"{self.base_url.rstrip('/')}/chat/completions"
+        try:
+            async with shared_http_client().stream(
+                "POST",
+                url,
+                json=payload,
+                headers=headers,
+                timeout=TEST_CONNECTION_TIMEOUT_SECONDS,
+                follow_redirects=False,
+            ) as response:
+                if response.status_code >= 400:
+                    status = response.status_code
+                    if status == 401:
+                        return "authentication"
+                    if status in (403, 404):
+                        return "modelUnavailable"
+                    if status in (408, 504):
+                        return "timeout"
+                    if status == 429:
+                        return "rateLimited"
+                    return "providerError"
+                try:
+                    data = await response.json()
+                except ValueError:  # fmt: skip
+                    return "invalidResponse"
+        except httpx.TimeoutException:
+            return "timeout"
+        except httpx.HTTPError:
+            return "endpoint"
+        choices = data.get("choices") if isinstance(data, dict) else None
+        message = choices[0].get("message") if isinstance(choices, list) and choices else None
+        content = message.get("content") if isinstance(message, dict) else None
+        return "success" if isinstance(content, str) and content.strip() else "invalidResponse"
 
     async def chat(
         self,

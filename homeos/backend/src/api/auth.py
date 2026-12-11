@@ -23,9 +23,11 @@ from sqlalchemy.orm import Session
 
 from .router import NestRouter
 from .schemas.auth import (
+    AvatarUpdateRequest,
     LoginRequest,
     PasswordChangeRequest,
     PasswordResetRequest,
+    ProfileUpdateRequest,
     RegisterRequest,
     SetupStatusResponse,
     UserResponse,
@@ -74,13 +76,21 @@ router = NestRouter(tags=["authentication"])
 CSRF_MAX_AGE_MS = 30 * 24 * 3600 * 1000
 
 
+#: 头像预设（与参考实现一致）：前端用 lucide 图标渲染，不需要额外 SVG 资产。
+AVATAR_PRESETS = ("sun", "moon", "leaf", "mountain", "house", "cat")
+
+
 def public_user(user: User) -> UserResponse:
+    preset = getattr(user, "avatar_preset", None)
     return UserResponse(
         id=user.id,
         username=user.username,
         email=user.email,
         role=str(getattr(user, "role", "") or "ADMIN"),
         displayName=getattr(user, "display_name", None),
+        avatarPreset=preset,
+        # 自定义头像只在的确是 custom 时下发：预设头像不需要拖着一整张图。
+        avatarImage=(getattr(user, "avatar_image", None) if preset == "custom" else None),
     )
 
 
@@ -673,6 +683,69 @@ def me(request: Request, response: Response, database: DatabaseSession) -> UserR
     return public_user(user)
 
 
+@router.patch("/auth/profile", response_model=UserResponse)
+def update_profile(
+    payload: ProfileUpdateRequest,
+    request: Request,
+    response: Response,
+    database: DatabaseSession,
+) -> UserResponse:
+    """修改本机资料（本轮只允许显示名；建号 / 改密 / 启停不在本期）。"""
+    require_same_origin_write(request)
+    user = authenticated_user(request, response, database)
+    name = payload.displayName
+    if name is not None and not isinstance(name, str):
+        raise BusinessException(ErrorCode.VALIDATION_FAILED, "displayName 须为字符串")
+    cleaned = "" if name is None else name.strip()
+    if len(cleaned) > 64:
+        raise BusinessException(ErrorCode.VALIDATION_FAILED, "显示名最长 64 个字符")
+    row = database.get(User, user.id)
+    if row is None:
+        unauthorized("登录状态已失效，请重新登录。")
+    row.display_name = cleaned or None
+    database.commit()
+    database.refresh(row)
+    request.app.state.global_log.append("info", "系统后台", "账号", "账号资料已更新")
+    return public_user(row)
+
+
+@router.patch("/auth/profile/avatar")
+def update_avatar(
+    payload: AvatarUpdateRequest,
+    request: Request,
+    response: Response,
+    database: DatabaseSession,
+) -> dict[str, Any]:
+    """修改头像：预设（sun…cat）/ 自定义 JPEG / 清空（``null``）。"""
+    from ..domains.auth.avatar_image import is_avatar_image
+
+    require_same_origin_write(request)
+    user = authenticated_user(request, response, database)
+    preset = payload.avatarPreset
+    if preset is not None and preset not in (*AVATAR_PRESETS, "custom"):
+        raise BusinessException(ErrorCode.VALIDATION_FAILED, "头像预设不合法")
+    image: str | None = None
+    if preset == "custom":
+        if not is_avatar_image(payload.avatarImage):
+            raise BusinessException(
+                ErrorCode.VALIDATION_FAILED, "自定义头像须为 256×256 的 JPEG（≤128KB）"
+            )
+        image = str(payload.avatarImage)
+    row = database.get(User, user.id)
+    if row is None:
+        unauthorized("登录状态已失效，请重新登录。")
+    row.avatar_preset = preset
+    row.avatar_image = image
+    database.commit()
+    database.refresh(row)
+    return {
+        "success": True,
+        "avatarPreset": row.avatar_preset,
+        # 与参考实现一致：custom 时把图片回给调用方（前端无需再拉一次）
+        **({"avatarImage": row.avatar_image} if row.avatar_preset == "custom" else {}),
+    }
+
+
 @router.get("/auth/users")
 def list_members(
     request: Request,
@@ -683,6 +756,9 @@ def list_members(
     只读端点：给「音箱默认推送接收人」这类选择器提供候选账号。**不返回**邮箱、口令哈希或
     任何凭据字段；也不提供建号 / 改号 / 删号 —— 本轮仍是单账号部署，成员体系只落了
     ``users.role`` 与门禁，界面与写操作等后续一期。
+
+    头像只给预设 + 是否有自定义图的标记：列表里逐人下发 128KB 图片会让这个接口
+    变成成员数 × 头像体积，而列表本身只用来选人。
     """
     with request.app.state.database.session_factory() as session:
         rows = session.scalars(select(User).order_by(User.created_at.asc())).all()
@@ -693,6 +769,8 @@ def list_members(
                 "displayName": getattr(row, "display_name", None),
                 "role": str(getattr(row, "role", "") or "ADMIN"),
                 "isActive": bool(row.is_active),
+                "avatarPreset": getattr(row, "avatar_preset", None),
+                "hasAvatarImage": bool(getattr(row, "avatar_image", None)),
             }
             for row in rows
         ]

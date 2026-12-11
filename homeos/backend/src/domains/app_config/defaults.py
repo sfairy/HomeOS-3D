@@ -533,6 +533,9 @@ def _default_home_mode_and_media_sections() -> dict[str, Any]:
             "ttsApiBase": "",
             "ttsApiKey": "",
             "ttsModel": "tts-1",
+            # 百炼业务空间 ID（aliyun 引擎）与熔断时长（秒）：后者 30 秒对齐参考实现
+            "ttsWorkspaceId": "",
+            "ttsCircuitSeconds": 30,
             "ttsAlerts": dict(DEFAULT_VOICE_ALERT_RULES),
             "ttsAlertTemplates": {},
             "customTtsAlerts": [],

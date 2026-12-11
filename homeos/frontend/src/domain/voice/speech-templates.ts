@@ -50,9 +50,26 @@ const OPENAI_VOICES: EdgeVoiceOption[] = [
   { value: 'shimmer', label: 'shimmer', hint: '柔和女声' },
 ]
 
+/**
+ * 阿里云百炼（qwen-audio TTS）音色清单。
+ *
+ * 只列官方当前在售的常用音色；百炼的音色名与 Edge / OpenAI 完全不通用，
+ * 切引擎时必须换表（见 `AgentSpeechSection` 的 setEngine）。
+ */
+const ALIYUN_VOICES: EdgeVoiceOption[] = [
+  { value: 'anyuqing_v3.1', label: '安语晴', hint: '女声 · 温柔（默认）' },
+  { value: 'anyuqing_v2', label: '安语晴 v2', hint: '女声 · 温柔' },
+  { value: 'anyuxin_v3.1', label: '安语昕', hint: '女声 · 亲切' },
+  { value: 'anyicheng_v3.1', label: '安奕诚', hint: '男声 · 沉稳' },
+  { value: 'anyichen_v3.1', label: '安奕辰', hint: '男声 · 磁性' },
+  { value: 'anyue_v3.1', label: '安悦', hint: '女声 · 明快' },
+]
+
 /** 按引擎取音色清单 */
 export function voicesForEngine(engine: string | undefined): EdgeVoiceOption[] {
-  return engine === 'openai' ? OPENAI_VOICES : EDGE_VOICES
+  if (engine === 'openai') return OPENAI_VOICES
+  if (engine === 'aliyun') return ALIYUN_VOICES
+  return EDGE_VOICES
 }
 
 /** 当前音色不在清单里时（例如手填了自定义音色）补一个选项，避免下拉框显示空白 */

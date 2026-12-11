@@ -57,7 +57,13 @@ def _service_with(voice_patch: dict, voice_commands: list | None = None) -> AppC
 
 def test_voice_secrets_not_public() -> None:
     service = _service_with(
-        {"ttsApiKey": SECRET_KEY, "ttsApiBase": SECRET_BASE, "ttsEngine": "openai", "ttsVoice": "alloy"},
+        {
+            "ttsApiKey": SECRET_KEY,
+            "ttsApiBase": SECRET_BASE,
+            "ttsWorkspaceId": "llm-workspace-123",
+            "ttsEngine": "aliyun",
+            "ttsVoice": "anyuqing_v3.1",
+        },
         voice_commands=[{"label": "开灯", "webhook": SECRET_WEBHOOK}],
     )
     payload = service.get_public()
@@ -66,12 +72,14 @@ def test_voice_secrets_not_public() -> None:
 
     check("公开配置: 不含 ttsApiKey 键", "ttsApiKey" not in voice)
     check("公开配置: 不含 ttsApiBase 键", "ttsApiBase" not in voice)
+    check("公开配置: 不含 ttsWorkspaceId 键", "ttsWorkspaceId" not in voice)
     check("公开配置: 原文不出现", SECRET_KEY not in serialized and SECRET_BASE not in serialized)
+    check("公开配置: 业务空间原文不出现", "llm-workspace-123" not in serialized)
     check("公开配置: webhook 原文不出现", SECRET_WEBHOOK not in serialized)
     check("公开配置: ttsConfigured 为 True", voice.get("ttsConfigured") is True)
     # 公开分区里仍有前端需要的字段（避免为了脱敏把功能删掉）
-    check("公开配置: 保留 ttsEngine", voice.get("ttsEngine") == "openai")
-    check("公开配置: 保留 ttsVoice", voice.get("ttsVoice") == "alloy")
+    check("公开配置: 保留 ttsEngine", voice.get("ttsEngine") == "aliyun")
+    check("公开配置: 保留 ttsVoice", voice.get("ttsVoice") == "anyuqing_v3.1")
 
 
 def test_empty_key_reports_not_configured() -> None:

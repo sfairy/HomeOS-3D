@@ -597,9 +597,12 @@ def _device_detail_schemas() -> list[LlmToolSchema]:
             name="media_control",
             description=(
                 "控制媒体播放器，或点歌 / 打开电视应用。"
-                "on/off/play/pause/stop/next/previous/volume 需要 entity_id（Apple TV 的 off 走待机）；"
-                "search_music/play_music/play_track 用 artist + track（走 Music Assistant）；"
-                "open_tv_app 用 entity_id + app（走设备画像）。"
+                "on/off/volume 需要 entity_id（Apple TV 的 off 走待机）；"
+                "play/pause/stop/next/previous 也可以只给房间（area_id 或 area_name），"
+                "按该房间里正在播放 / 暂停的音乐设备自动定位；"
+                "search_music/play_music/play_track 用 artist + track（走 Music Assistant，"
+                "area_id / area_name 指定默认音箱房间）；"
+                "open_tv_app 用 entity_id 或 area_id/area_name + app（走设备画像）。"
             ),
             parameters={
                 "type": "object",
@@ -629,7 +632,59 @@ def _device_detail_schemas() -> list[LlmToolSchema]:
                     "app": {"type": "string", "description": "电视应用名（open_tv_app 用）"},
                     "area_id": {
                         "type": "string",
-                        "description": "房间 ID（点歌默认音箱 / open_tv_app 选电视用）",
+                        "description": "房间 ID（点歌默认音箱 / open_tv_app 选电视 / 按房间控制播放用）",
+                    },
+                    "area_name": {
+                        "type": "string",
+                        "description": "房间名称（如 客厅、书房）；与 area_id 二选一，优先 area_id",
+                    },
+                },
+                "required": ["action"],
+            },
+        ),
+        LlmToolSchema(
+            name="media_list_recent_arrivals",
+            description=(
+                "查询家里影视库最近入库的记录（MoviePilot 拉取完成后经通知服务入库的片单）。"
+                '用户问"最近有什么新电影""家里新到了什么剧"时使用；'
+                "问院线或公网资讯请用 web_search。"
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "media_type": {
+                        "type": "string",
+                        "description": "movie 只看电影 / tv 只看剧集；不填则全部",
+                        "enum": ["movie", "tv"],
+                    },
+                    "limit": {
+                        "type": "integer",
+                        "description": "最多返回条数，1-20，默认 10",
+                        "minimum": 1,
+                        "maximum": 20,
+                    },
+                },
+            },
+        ),
+        LlmToolSchema(
+            name="manage_wake_words",
+            description=(
+                "读取或修改智能音箱共享唤醒词。修改仅管理员可用；"
+                "若某台音箱开启了「允许此音箱通过语音添加唤醒词」，也可以引导用户直接对音箱说"
+                "「添加唤醒词 + 词名」。一次最多 10 个词，每个 1-20 字符（中文 / 英数 / 空格）。"
+            ),
+            parameters={
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "description": "list 读取 / add 追加 / replace 整表替换 / remove 删除",
+                        "enum": ["list", "add", "replace", "remove"],
+                    },
+                    "words": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": "add / replace / remove 需要的词列表（1-10 个）",
                     },
                 },
                 "required": ["action"],

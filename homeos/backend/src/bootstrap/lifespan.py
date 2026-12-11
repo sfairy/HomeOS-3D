@@ -646,8 +646,17 @@ async def _build_ui_and_system_services(app: FastAPI, startup: _StartupContext) 
     # 设备画像：媒体 / 空调的 kind、别名与房间默认设备；Apple TV 应用唤起走命令通道。
     from ..domains.device_profile import DeviceProfileService
 
+    def _entity_registry_source() -> Any:
+        """HA 实体注册表（Apple TV 遥控实体定位用）；连接器尚未就绪时返回空列表。"""
+        connector = getattr(app.state, "studio_ha", None)
+        fetch = getattr(connector, "fetch_entity_registry", None)
+        return fetch() if callable(fetch) else []
+
     app.state.device_profiles = DeviceProfileService(
-        app.state.database.session_factory, startup.state_store, app.state.command_proxy
+        app.state.database.session_factory,
+        startup.state_store,
+        app.state.command_proxy,
+        entity_registry=_entity_registry_source,
     )
     # 状态事件驱动增量同步：设备改名 / 换类型 / 上线离线后画像自己跟上，不用等面板打开。
     app.state.device_profiles.bind_events(startup.security_bus)
@@ -1273,6 +1282,10 @@ async def _build_channels_and_notification(app: FastAPI, startup: _StartupContex
         voice_devices = getattr(app.state, "voice_devices", None)
         if voice_devices is not None:
             home_tools.bind_voice_devices(voice_devices)
+        # 唤醒词网关：`manage_wake_words` 读写共享词表；未配置时工具回退本机镜像。
+        wake_word_gateway = getattr(app.state, "wake_word_gateway", None)
+        if wake_word_gateway is not None:
+            home_tools.bind_wake_words(wake_word_gateway)
         presence_service = getattr(app.state, "presence", None)
         if presence_service is not None:
             home_tools.bind_presence(presence_service)

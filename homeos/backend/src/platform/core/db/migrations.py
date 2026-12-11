@@ -478,6 +478,18 @@ def _notification_target_user(connection: sqlite3.Connection, _context: Migratio
     )
 
 
+#: 16 号：账号自定义头像列。
+#:
+#: 头像存成 JPEG data URI（256×256，≤128KB，见 ``domains/auth/avatar_image.py``）；
+#: 老库没有这一列时 ``create_all`` 不会补，升级必须显式 ALTER，否则启动自检直接失败。
+def _user_avatar_image(connection: sqlite3.Connection, _context: MigrationContext) -> None:
+    if not _table_exists(connection, "users"):
+        return
+    existing = {row[1] for row in connection.execute("PRAGMA table_info(users)")}
+    if "avatarImage" not in existing:
+        connection.execute("ALTER TABLE users ADD COLUMN avatarImage TEXT")
+
+
 MIGRATIONS: tuple[Migration, ...] = (
     Migration(BASELINE_VERSION, BASELINE_NAME, BASELINE_CHECKSUM, _noop),
     Migration(2, "agent-timeline-open-index", "h0002-timeline-open-index", _timeline_open_index),
@@ -494,6 +506,7 @@ MIGRATIONS: tuple[Migration, ...] = (
     Migration(13, "webpush-subscription-user", "h0013-webpush-user", _webpush_subscription_user),
     Migration(14, "voice-device-grants", "h0014-voice-device-grants", _voice_device_grants_table),
     Migration(15, "notification-target-user", "h0015-notification-target", _notification_target_user),
+    Migration(16, "user-avatar-image", "h0016-user-avatar", _user_avatar_image),
 )
 
 

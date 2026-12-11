@@ -1630,3 +1630,120 @@
   line-height: 1.65;
   color: var(--text-tertiary, #8b98aa);
 }
+
+/* ── 我的资料（显示名 + 头像）── */
+.family-profile__body {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-top: var(--hos-space-2, 8px);
+}
+
+.family-profile__avatar {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid var(--hos-line-3, rgb(148 163 184 / 26%));
+  background: rgb(2 6 23 / 32%);
+  overflow: hidden;
+  color: var(--hos-color-accent, #38bdf8);
+}
+
+.family-profile__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.family-profile__glyph {
+  width: 30px;
+  height: 30px;
+}
+
+.family-profile__fields {
+  display: grid;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.family-profile__field {
+  display: grid;
+  gap: 4px;
+}
+
+.family-profile__label {
+  font-size: 0.78rem;
+  color: var(--hos-text-muted, #94a3b8);
+}
+
+.family-profile__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.family-profile__preset {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--hos-line-3, rgb(148 163 184 / 26%));
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.family-profile__preset.is-active {
+  border-color: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 60%, transparent);
+  color: var(--hos-color-accent, #38bdf8);
+  background: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 14%, transparent);
+}
+
+.family-profile__preset--upload {
+  border-style: dashed;
+}
+
+.family-profile__file {
+  display: none;
+}
+
+.family-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.family-profile__save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--hos-color-accent, #38bdf8) 45%, transparent);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 16%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.family-profile__save:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.family-profile__tip {
+  font-size: 0.76rem;
+  color: var(--hos-text-muted, #94a3b8);
+}
+
+.family-profile__tip.is-fail {
+  color: var(--hos-color-danger, #f87171);
+}

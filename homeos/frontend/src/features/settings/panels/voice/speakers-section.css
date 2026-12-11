@@ -285,3 +285,54 @@
 .vs-field--muted input {
   cursor: not-allowed;
 }
+
+/* 按设备（板端）词表：每台语音板的本地唤醒词独立保存。 */
+.vs-board {
+  margin-top: var(--hos-space-3, 12px);
+  border-top: 1px solid var(--hos-line-3, rgb(148 163 184 / 18%));
+  padding-top: var(--hos-space-2, 8px);
+}
+
+.vs-board__list {
+  display: grid;
+  gap: var(--hos-space-2, 8px);
+  margin: var(--hos-space-2, 8px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.vs-board__item {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--hos-line-3, rgb(148 163 184 / 22%));
+  border-radius: 8px;
+  background: rgb(2 6 23 / 22%);
+}
+
+.vs-board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.vs-board__label {
+  font-weight: 600;
+}
+
+.vs-board__meta {
+  color: var(--hos-text-muted, #94a3b8);
+  font-size: 0.78rem;
+}
+
+.vs-board__edit {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.vs-board__edit .settings-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}

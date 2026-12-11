@@ -121,13 +121,18 @@ export function useDailyAdvisorGreeting() {
   async function playViaServer(text: string): Promise<boolean> {
     const voice = getConfigSection('voice')
     if (!voice) return false
+    const raw = String(voice.ttsEngine || '')
+    const engine = raw === 'openai' || raw === 'aliyun' ? raw : 'edge'
     try {
       const result = await previewAgentTts({
         text,
-        engine: voice.ttsEngine === 'openai' ? 'openai' : 'edge',
+        engine,
         voice: String(voice.ttsVoice || ''),
         rate: parseSignedNumber(voice.ttsRate),
         pitch: parseSignedNumber(voice.ttsPitch),
+        // 百炼的密钥与业务空间不进公开配置：这两项只在设置页草稿里传，
+        // 每日问候只带引擎/音色，密钥由后端从已保存配置补。
+        workspaceId: String(voice.ttsWorkspaceId || ''),
       })
       return await play(result.ttsUrl)
     } catch (error) {

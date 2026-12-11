@@ -128,6 +128,28 @@
             </div>
           </div>
 
+          <div class="agent-model-test">
+            <button
+              type="button"
+              class="agent-rail-cta"
+              :disabled="testingModel"
+              @click="testModelConnection"
+            >
+              <RefreshCw class="w-3.5 h-3.5" :class="{ 'agent-rail-cta__spin': testingModel }" />
+              <span>{{ testingModel ? '测试中…' : '测试连接' }}</span>
+            </button>
+            <span
+              v-if="modelTestTip"
+              class="agent-model-test__tip"
+              :class="modelTestStatus === 'success' ? 'is-ok' : 'is-fail'"
+            >
+              {{ modelTestTip }}
+            </span>
+            <span v-else class="agent-model-test__tip">
+              先测后存：用当前填写的地址 / 模型 / 密钥探测一次，不保存
+            </span>
+          </div>
+
           <SectionHead
             title="凭据与提示"
             eyebrow="高级"
@@ -1127,6 +1149,10 @@ const {
   saveTip,
   saveTipOk,
   pinging,
+  testingModel,
+  modelTestStatus,
+  modelTestTip,
+  testModelConnection,
   chatInput,
   chatting,
   AGENT_CHAT_MAX_LENGTH,

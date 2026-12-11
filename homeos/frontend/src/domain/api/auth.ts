@@ -1,6 +1,6 @@
 /** 认证与初始化 REST API 封装（单用户注册登录口径） */
 import type { AxiosRequestConfig } from 'axios'
-import { apiGet, apiPost } from '../../kernel/http/index'
+import { apiGet, apiPatch, apiPost } from '../../kernel/http/index'
 import type { ApiRequestConfig } from '../../kernel/http/index'
 import type { AuthUserPayload } from '@/kernel/auth-payload'
 
@@ -80,4 +80,21 @@ export function changePassword(payload: PasswordChangePayload, config?: AxiosReq
 /** 查询当前登录身份。对应后端 endpoint：GET /auth/me */
 export function getMe(config?: ApiRequestConfig) {
   return apiGet<AuthUserPayload>('/auth/me', config)
+}
+
+/** 本机资料：显示名（本轮只允许这一项，建号 / 改密另开一期）。 */
+export function updateProfile(displayName: string | null, config?: AxiosRequestConfig) {
+  return apiPatch<AuthUserPayload>('/auth/profile', { displayName }, config)
+}
+
+/** 头像：预设（sun / moon / leaf / mountain / house / cat）或自定义 256×256 JPEG。 */
+export function updateAvatar(
+  payload: { avatarPreset: string | null; avatarImage?: string | null },
+  config?: AxiosRequestConfig,
+) {
+  return apiPatch<{ success: boolean; avatarPreset: string | null; avatarImage?: string | null }>(
+    '/auth/profile/avatar',
+    payload,
+    config,
+  )
 }

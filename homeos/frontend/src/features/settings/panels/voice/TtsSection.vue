@@ -513,7 +513,8 @@ const tipMeter = computed(() => meterOf(tipCooldownHours.value, 24))
 const ttsVoiceLabel = computed(() => {
   const raw = String(voice.value.ttsVoice || '').trim()
   if (!raw) return '默认'
-  return voice.value.ttsEngine === 'openai' ? raw : raw.replace(/^zh-CN-/, '').replace(/Neural$/, '')
+  // 只有 edge 的音色名带 `zh-CN-xxxNeural` 前缀/后缀需要省略；OpenAI / 百炼的名字本身就是展示名。
+  return voice.value.ttsEngine === 'edge' ? raw.replace(/^zh-CN-/, '').replace(/Neural$/, '') : raw
 })
 
 const ttsFlowSummary = computed(() => {

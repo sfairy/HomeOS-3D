@@ -33,11 +33,26 @@ export interface VoicePairingCode {
   expiresAt: string
 }
 
+/** 按设备（语音板）的唤醒词条目：网关按设备保存，`editable=false` 时只读。 */
+export interface WakeWordDevice {
+  voiceDeviceId: string
+  label: string
+  source: string
+  online: boolean
+  words: string[]
+  editable: boolean
+  pendingWord?: string
+}
+
 /** 唤醒词快照；`source=local` 表示网关未配置、读的是本机镜像。 */
-interface WakeWordSnapshot {
+export interface WakeWordSnapshot {
   words: string[]
   version: number
   source?: 'local' | 'gateway'
+  /** 管理网关 id：与页面上的 expectedGatewayId 不一致时服务端回 409。 */
+  gatewayId?: string
+  /** 按设备词表（网关支持时返回）。 */
+  devices?: WakeWordDevice[]
 }
 
 /** 成员摘要（`GET /auth/users`，仅管理员可调）。 */
@@ -47,6 +62,10 @@ export interface HouseholdMember {
   displayName?: string | null
   role?: string
   isActive?: boolean
+  /** 头像预设（sun / moon / leaf / mountain / house / cat / custom） */
+  avatarPreset?: string | null
+  /** 是否有自定义头像图（列表不下发图片本身，避免成员数 × 128KB） */
+  hasAvatarImage?: boolean
 }
 
 /** 生成一次性配对码（10 分钟有效）。 */
@@ -111,9 +130,28 @@ export function fetchWakeWords(config?: AxiosRequestConfig) {
  *
  * `expectedVersion` 是上一次读到的版本：网关在保存期间被别的终端改过时，服务端返回 409，
  * 前端应提示「唤醒词已更新，请刷新后重试」而不是覆盖别人的修改。
+ * `expectedGatewayId` 同理，用于「管理网关切换后不要写错网关」。
  */
-export function replaceWakeWords(words: string[], expectedVersion: number, config?: AxiosRequestConfig) {
-  return apiPut<WakeWordSnapshot>('/agent/wake-words', { words, expectedVersion }, config)
+export function replaceWakeWords(
+  words: string[],
+  expectedVersion: number,
+  expectedGatewayId?: string,
+  config?: AxiosRequestConfig,
+) {
+  return apiPut<WakeWordSnapshot>(
+    '/agent/wake-words',
+    { words, expectedVersion, ...(expectedGatewayId ? { expectedGatewayId } : {}) },
+    config,
+  )
+}
+
+/** 写入单台语音板的本地唤醒词（1-5 个，每个 2-8 个汉字）。 */
+export function updateBoardWakeWords(voiceDeviceId: string, words: string[], config?: AxiosRequestConfig) {
+  return apiPut<{ words: string[]; version?: number }>(
+    `/agent/wake-words/${encodeURIComponent(voiceDeviceId)}`,
+    { words },
+    config,
+  )
 }
 
 /** 家庭成员（仅管理员）：给「默认推送接收人」选择器供数据。 */

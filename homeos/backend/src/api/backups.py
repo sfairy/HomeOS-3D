@@ -10,6 +10,7 @@ import asyncio
 import logging
 import os
 import time
+from pathlib import Path
 from typing import Any
 from urllib.parse import quote, unquote
 from uuid import uuid4
@@ -21,7 +22,7 @@ from starlette.background import BackgroundTask
 
 from .backup_guard import owner_session_key, verify_admin_password
 from .router import NestRouter
-from ..dependencies import ROLE_ADMIN, authenticated_short_lived_user
+from ..dependencies import ROLE_ADMIN, authenticated_short_lived_user, owner_only_user
 from ..domains.backup.business_backup import (
     JOB_TTL_SECONDS,
     MAX_ARCHIVE,
@@ -58,6 +59,59 @@ class RestoreRequest(BaseModel):
 
 def _gate(request: Request):
     return request.app.state.business_backup
+
+
+def _dir_stats(directory: Path) -> dict[str, Any]:
+    """目录内文件数与总字节数（递归，跳过不可读项）。"""
+    if not directory.is_dir():
+        return {"exists": False, "count": 0, "size": 0}
+    count = 0
+    size = 0
+    for entry in directory.rglob("*"):
+        try:
+            if entry.is_file():
+                count += 1
+                size += entry.stat().st_size
+        except OSError:
+            continue
+    return {"exists": count > 0, "count": count, "size": size}
+
+
+@router.get("/stats")
+async def backup_stats(request: Request, _owner: Any = Depends(owner_only_user)) -> dict[str, Any]:
+    """备份概况：数据库文件体积、背景图数量、方案数量。
+
+    与参考实现 ``GET /backup/stats`` 同口径；差异：本项目没有自定义图标库（历史 ``icons``
+    目录已在启动时退役，见 ``UiConfigStaticAssetService.retire_legacy_icon_assets``），
+    因此返回 ``backgrounds`` 而不是 ``icons``。
+    """
+    settings = request.app.state.settings
+    database_path = Path(settings.database_path)
+    database_size = 0
+    database_exists = database_path.is_file()
+    for suffix in ("", "-wal", "-shm"):
+        candidate = Path(f"{database_path}{suffix}")
+        try:
+            if candidate.is_file():
+                database_size += candidate.stat().st_size
+        except OSError:
+            continue
+    backgrounds = _dir_stats(Path(settings.ui_assets_dir) / "backgrounds")
+    layouts = 0
+    try:
+        ui_config = getattr(request.app.state, "ui_config", None)
+        profiles = ui_config.list_profiles() if ui_config is not None else None
+        layouts = len(profiles) if isinstance(profiles, list) else 0
+    except Exception as exc:  # 概况失败不该让整个面板报错
+        logger.debug("统计方案数量失败: %s", exc)
+    return {
+        "success": True,
+        "data": {
+            "database": {"exists": database_exists, "size": database_size},
+            "backgrounds": backgrounds,
+            "layout": {"exists": layouts > 0, "count": layouts},
+        },
+    }
 
 
 def _owner_key(request: Request, user: dict[str, Any]) -> str:

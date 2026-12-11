@@ -400,3 +400,31 @@
   justify-content: flex-end;
   gap: 6px;
 }
+
+/* 备份概况：三格（数据库 / 背景图 / 方案），失败显示 -- 不阻塞主流程。 */
+.pb-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: var(--hos-space-2, 8px);
+}
+
+.pb-stats__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--hos-line-3, rgb(148 163 184 / 20%));
+  border-radius: 9px;
+  background: rgb(2 6 23 / 20%);
+}
+
+.pb-stats__label {
+  font-size: 0.74rem;
+  color: var(--hos-text-muted, #94a3b8);
+}
+
+.pb-stats__value {
+  font-size: 0.9rem;
+  font-weight: 600;
+}

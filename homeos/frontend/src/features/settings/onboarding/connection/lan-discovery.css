@@ -1,0 +1,116 @@
+/* 局域网 HA 发现：与 ConnCredentials 的卡片风格一致（同一页里的第三个 block）。 */
+
+.conn-scan {
+  display: grid;
+  gap: var(--hos-space-2, 8px);
+  padding: 12px 14px;
+  border: 1px solid var(--hos-line-3, rgb(148 163 184 / 22%));
+  border-radius: 12px;
+  background: rgb(2 6 23 / 22%);
+}
+
+.conn-scan__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.conn-scan__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--hos-color-accent, #38bdf8);
+  background: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 18%, transparent);
+}
+
+.conn-scan__title {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.conn-scan__desc,
+.conn-scan__meta,
+.conn-scan__empty {
+  color: var(--hos-text-muted, #94a3b8);
+  font-size: 0.76rem;
+}
+
+.conn-scan__btn,
+.conn-scan__use {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--hos-line-3, rgb(148 163 184 / 28%));
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.conn-scan__btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.conn-scan__use {
+  border-color: color-mix(in srgb, var(--hos-color-accent, #38bdf8) 45%, transparent);
+  color: var(--hos-color-accent, #38bdf8);
+}
+
+.conn-scan__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.conn-scan__label {
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.conn-scan__row .settings-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.conn-scan__warn {
+  margin: 0;
+  color: var(--hos-color-warn, #fbbf24);
+  font-size: 0.76rem;
+}
+
+.conn-scan__warn--err {
+  color: var(--hos-color-danger, #f87171);
+}
+
+.conn-scan__list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conn-scan__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--hos-line-3, rgb(148 163 184 / 18%));
+  border-radius: 8px;
+}
+
+.conn-scan__host {
+  font-family: var(--hos-font-mono, ui-monospace, monospace);
+  font-size: 0.8rem;
+}
+
+.conn-scan__meta {
+  margin-top: 2px;
+}

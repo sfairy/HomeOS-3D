@@ -3,18 +3,22 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
+import ipaddress
 import json
 import logging
 import re
 from typing import Any
+from urllib.parse import urlsplit
 
 from fastapi import Depends, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from .router import NestRouter
-from ..dependencies import license_feature
+from ..dependencies import license_feature, owner_only_user
 from ..domains.agent.memory.memory_store import MAX_PREFERENCES
+from ..domains.agent.providers.implementations import DeepseekLlmProvider
 from ..domains.agent.runtime.agent_actor import AgentActor
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import BusinessException, ErrorCode
@@ -269,6 +273,101 @@ async def forget(
     return {"ok": removed}
 
 
+# --- 模型连接自检 -------------------------------------------------------------
+# 对齐上游 ``POST /agent/model/test``：允许「先测后存」—— 设置页改了 base / model / key
+# 但还没保存时就能验证。密钥回传掩码占位符时按「沿用已保存密钥」处理，且必须 base
+# 与已保存一致；否则等于让管理员拿已存密钥去探任意服务器（SSRF + 凭据外泄）。
+
+
+class ModelTestDto(BaseModel):
+    """``/agent/model/test`` 请求体（字段全部可选，缺失即 ``invalidInput``）。"""
+
+    model_config = ConfigDict(extra="ignore")
+
+    apiBase: Any = None
+    model: Any = None
+    apiKey: Any = None
+    provider: Any = None
+
+
+def _parse_model_base(raw: Any) -> str | None:
+    """只接受 http(s)、无凭据 / 查询串 / 片段的 base；其余返回 ``None``。"""
+    text = str(raw or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = urlsplit(text)
+    except ValueError:  # fmt: skip
+        return None
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return None
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        return None
+    return text.rstrip("/")
+
+
+def _is_private_or_local_host(base: str) -> bool:
+    """内网 / 本机地址判定：这些地址允许不填密钥（Ollama / LM Studio 常见）。"""
+    host = (urlsplit(base).hostname or "").strip().lower()
+    if not host:
+        return False
+    if host == "localhost" or host.endswith(".local"):
+        return True
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:  # fmt: skip
+        return False
+    return address.is_private or address.is_loopback or address.is_link_local
+
+
+async def _saved_model_credentials(request: Request) -> tuple[str, str]:
+    """已保存的 ``(apiBase, apiKey)``；读不到时返回空串（调用方按 missingKey 处理）。"""
+    config_service = getattr(request.app.state, "agent_config", None)
+    getter = getattr(config_service, "get_config", None)
+    if not callable(getter):
+        return "", ""
+    try:
+        config = getter()
+        if inspect.isawaitable(config):
+            config = await config
+    except Exception as exc:
+        logger.debug("读取已保存模型配置失败: %s", exc)
+        return "", ""
+    return str(getattr(config, "api_base", "") or ""), str(getattr(config, "api_key", "") or "")
+
+
+@router.post("/model/test")
+async def test_model_connection(
+    dto: ModelTestDto,
+    request: Request,
+    response: Response,
+    user: Any = Depends(owner_only_user),
+):
+    """模型连接自检（先测后存）：返回 ``{"status": ...}``，不落库、不缓存。"""
+    del user
+    # 结果与凭据相关，任何中间层都不许缓存。
+    response.headers["Cache-Control"] = "no-store"
+    base = _parse_model_base(dto.apiBase)
+    model = str(dto.model or "").strip()
+    if not base or not model:
+        return {"status": "invalidInput"}
+    provider = str(dto.provider or "").strip().lower()
+    api_key = str(dto.apiKey or "").strip()
+    if api_key in _MASKED_API_KEYS:
+        saved_base, saved_key = await _saved_model_credentials(request)
+        if not saved_base or saved_base.rstrip("/") != base:
+            return {"status": "missingKey"}
+        api_key = saved_key
+        if not api_key or api_key in _MASKED_API_KEYS:
+            return {"status": "missingKey"}
+    if not api_key and provider != "custom" and not _is_private_or_local_host(base):
+        return {"status": "missingKey"}
+    probe = DeepseekLlmProvider(
+        {"provider": provider or "custom", "baseUrl": base, "apiKey": api_key or "ollama", "model": model}
+    )
+    return {"status": await probe.test_connection()}
+
+
 @router.get("/ping")
 async def ping(
     request: Request,
@@ -405,6 +504,7 @@ class TtsPreviewDto(BaseModel):
     apiBase: Any = None
     apiKey: Any = None
     model: Any = None
+    workspaceId: Any = None
 
 
 class TtsPreviewResult(BaseModel):
@@ -434,7 +534,7 @@ def _preview_options(service, dto: TtsPreviewDto):
     options = service.options()
     engine = str(dto.engine or "").strip().lower()
     changes: dict[str, Any] = {"enabled": True}
-    if engine in ("edge", "openai"):
+    if engine in ("edge", "openai", "aliyun"):
         changes["engine"] = engine
     voice = str(dto.voice or "").strip()
     if voice:
@@ -453,6 +553,10 @@ def _preview_options(service, dto: TtsPreviewDto):
     model = str(dto.model or "").strip()
     if model:
         changes["model"] = model
+    # 业务空间 ID 不是凭据，但仍只在显式给出时覆盖（空串表示沿用配置）
+    workspace = str(dto.workspaceId or "").strip()
+    if workspace:
+        changes["workspace_id"] = workspace
     return replace(options, **changes)
 
 

@@ -377,6 +377,8 @@ const TOOL_LABELS: Record<string, string> = {
   set_light_brightness: '灯光亮度',
   set_cover_position: '窗帘位置',
   media_control: '媒体控制',
+  media_list_recent_arrivals: '入库记录',
+  manage_wake_words: '唤醒词',
   run_proactive_patrol: '主动巡检',
   schedule_task: '创建计划',
   list_scheduled_tasks: '计划列表',

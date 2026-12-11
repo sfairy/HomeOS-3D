@@ -54,6 +54,7 @@ class HomeToolsHost:
     _automation_drafts: Any = None
     _media_service: Any = None
     _device_profiles: Any = None
+    _wake_words: Any = None
 
     _activate_home_mode: Any = None
     _activate_scene: Any = None
@@ -88,6 +89,8 @@ class HomeToolsHost:
     _mark_manual_control: Any = None
     _may_read: Any = None
     _media_control: Any = None
+    _media_list_recent_arrivals: Any = None
+    _manage_wake_words: Any = None
     _query_camera: Any = None
     _query_device_timeline: Any = None
     _query_events: Any = None

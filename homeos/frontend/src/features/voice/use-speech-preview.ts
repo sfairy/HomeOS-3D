@@ -27,6 +27,8 @@ interface SpeechDraft {
   ttsApiBase?: string
   ttsApiKey?: string
   ttsModel?: string
+  /** 百炼业务空间 ID（只有 aliyun 引擎使用） */
+  ttsWorkspaceId?: string
 }
 
 interface SpeechPreviewResult {
@@ -39,10 +41,11 @@ interface SpeechPreviewResult {
 const SERVER_ENGINE_LABEL: Record<string, string> = {
   edge: 'edge 神经音色',
   openai: 'OpenAI 兼容',
+  aliyun: '百炼 qwen-audio',
 }
 
-function engineOfAndLabel(draft: SpeechDraft): { engine: 'edge' | 'openai'; label: string } {
-  const engine = draft.ttsEngine === 'openai' ? 'openai' : 'edge'
+function engineOfAndLabel(draft: SpeechDraft): { engine: 'edge' | 'openai' | 'aliyun'; label: string } {
+  const engine = draft.ttsEngine === 'openai' || draft.ttsEngine === 'aliyun' ? draft.ttsEngine : 'edge'
   return { engine, label: SERVER_ENGINE_LABEL[engine] }
 }
 
@@ -77,6 +80,7 @@ export function useSpeechPreview() {
         apiBase: String(draft.ttsApiBase || ''),
         apiKey: String(draft.ttsApiKey || ''),
         model: String(draft.ttsModel || ''),
+        workspaceId: String(draft.ttsWorkspaceId || ''),
       })
       return await play(result.ttsUrl)
     } catch (error) {
