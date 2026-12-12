@@ -6,6 +6,9 @@
 合并方式是「整文件包成函数」：每个原自检成为 _<name>()，main() 依次调用，
 断言内容一字未改。失败语义保持不变（第一个失败仍立即抛出），只是失败粒度
 从「单个原文件」变为「本模块」。
+
+另含 `_retention_log_maintenance()`：日志库附加维护的触发口径与 auto_vacuum 诊断
+（retention B14 的回归，见该函数说明）。
 """
 
 from __future__ import annotations
@@ -1022,6 +1025,80 @@ def _font_glyph_coverage() -> None:
     main()
 
 
+def _retention_log_maintenance() -> None:
+    """日志库附加维护的触发口径与 auto_vacuum 诊断（retention B14）。
+
+    回归背景：触发量原先只统计 ``eventLog``（万行级），而日志库的体积主体是
+    ``agent_context_timeline``（保留策略每轮删数千行）。阈值永远打不到 → 附加维护
+    从不执行 → 删除留下的空闲页永久沉淀（实测 1.4 GB 的库里有 768 MB 是空洞）。
+
+    这里钉住三件事：
+
+    1. 触发量含设备时序、且不混入主库的 ``notification``；
+    2. 未配置时默认 ``incremental``（``light`` 一行空间都不还）；
+    3. ``auto_vacuum=0`` 的老库上 ``incremental_vacuum`` 是空操作，诊断必须返回 False
+       并只告警一次，修复命令里带文件路径。
+    """
+
+    import os
+    import tempfile
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.retention import service as retention
+
+    keys = retention._LOG_DB_RETENTION_KEYS
+    check("触发量包含设备时序", "deviceTimeline" in keys, str(keys))
+    check("触发量按日志库算，不混主库表", "notification" not in keys, str(keys))
+
+    saved = os.environ.pop(retention.RETENTION_VACUUM_MODE_ENV, None)
+    try:
+        check("默认维护策略 incremental", retention.resolve_vacuum_mode() == "incremental")
+        os.environ[retention.RETENTION_VACUUM_MODE_ENV] = "light"
+        check("显式 light 仍生效", retention.resolve_vacuum_mode() == "light")
+        os.environ[retention.RETENTION_VACUUM_MODE_ENV] = "bogus"
+        check("非法值回退默认", retention.resolve_vacuum_mode() == "incremental")
+    finally:
+        os.environ.pop(retention.RETENTION_VACUUM_MODE_ENV, None)
+        if saved is not None:
+            os.environ[retention.RETENTION_VACUUM_MODE_ENV] = saved
+
+    from sqlalchemy import create_engine
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "logs.db")
+        # 先造成「老库」形态：auto_vacuum=0 建库（默认值），此后连接级 PRAGMA 不会改它。
+        setup = create_engine(f"sqlite:///{path}")
+        with setup.connect() as conn:
+            conn.exec_driver_sql("PRAGMA auto_vacuum=0")
+            conn.exec_driver_sql("CREATE TABLE t(x)")
+            conn.commit()
+        setup.dispose()
+
+        engine = create_engine(f"sqlite:///{path}")
+        retention._AUTO_VACUUM_WARNED = False
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+            check(
+                "auto_vacuum=0 时不执行增量回收",
+                retention._auto_vacuum_ready(conn, "incremental") is False,
+            )
+            check("诊断只告警一次", retention._AUTO_VACUUM_WARNED is True)
+            fix = retention._describe_auto_vacuum_fix(conn)
+            check("修复命令带文件路径", path in fix, fix)
+            check("修复命令切成 INCREMENTAL", "auto_vacuum=INCREMENTAL" in fix, fix)
+            conn.exec_driver_sql("PRAGMA auto_vacuum=INCREMENTAL")
+            conn.exec_driver_sql("VACUUM")
+            check(
+                "迁移后可执行增量回收",
+                retention._auto_vacuum_ready(conn, "incremental") is True,
+            )
+        engine.dispose()
+
+    report("日志库附加维护")
+
+
 def main() -> int:
     _text_compression()
     _disk_quota()
@@ -1029,6 +1106,7 @@ def main() -> int:
     _profile_avatar()
     _state_divergence()
     _font_glyph_coverage()
+    _retention_log_maintenance()
     report("存储与维护")
     return 0
 

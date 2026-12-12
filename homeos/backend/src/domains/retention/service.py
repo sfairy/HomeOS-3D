@@ -58,16 +58,26 @@ _MAX_DELETE_BATCHES = 10_000
 _DELETE_TIME_BUDGET = 120.0
 
 #: 清理后附加维护策略（B14）：
-#: - ``light``（默认）：``PRAGMA optimize`` + ``ANALYZE event_logs`` + 被动 WAL checkpoint，
-#:   不重写库文件，避免整库 ``VACUUM`` 独占写锁 1–3 s 卡住业务写入；
-#: - ``incremental``：额外跑 ``PRAGMA incremental_vacuum``（需建库时 auto_vacuum=INCREMENTAL，
-#:   否则 SQLite 安静地什么都不做）；
+#: - ``incremental``（默认）：``PRAGMA incremental_vacuum`` + ``PRAGMA optimize`` +
+#:   ``ANALYZE event_logs`` + 被动 WAL checkpoint。只把删除留下的空闲页还给文件系统，
+#:   不重写整库、不长时间持锁。前提是库的 auto_vacuum=INCREMENTAL；老库是 0 时会
+#:   自动跳过并告警一次（需一次性 ``PRAGMA auto_vacuum=INCREMENTAL; VACUUM``）；
+#: - ``light``：不做增量回收，只 optimize/analyze/checkpoint —— **不还任何空间**，
+#:   原先的默认值，日志库因此长期沉淀空洞（实测 1.4 GB 里 768 MB 是空洞）；
 #: - ``full``：旧行为，整库 ``VACUUM``（排障/手动维护时用）；
 #: - ``off``：只删数据，不做任何附加维护。
 RETENTION_VACUUM_MODE_ENV = "HOMEOS_RETENTION_VACUUM_MODE"
 RETENTION_VACUUM_MIN_ROWS_ENV = "HOMEOS_RETENTION_VACUUM_MIN_ROWS"
 #: 本轮删除达到多少行才触发附加维护（默认 1000 行）。
 DEFAULT_VACUUM_MIN_ROWS = 1000
+#: 未配置时的维护策略：``incremental``。
+#:
+#: 为什么不再默认 ``light``：light 只做 optimize/analyze/checkpoint，**一行空间都不还**。
+#: 而日志库的体积主体是设备时序（170 万行 / 1.4 GB 量级），保留策略每轮删数千行，
+#: 空闲页于是永久沉淀——实测一个 1.4 GB 的库里有 768 MB 是空洞（占 49.7%）。
+#: incremental 只在 auto_vacuum≠0 的库上执行（老库由 ``_auto_vacuum_ready`` 拦下并告警），
+#: 且不重写整库、不长时间持锁，因此把它作为默认。
+DEFAULT_VACUUM_MODE = "incremental"
 _VACUUM_MODES = frozenset({"light", "incremental", "full", "off"})
 
 _RETENTION_MODELS: dict[str, tuple[Any, str, str]] = {
@@ -78,6 +88,13 @@ _RETENTION_MODELS: dict[str, tuple[Any, str, str]] = {
     "securityEvent": (SecurityEvent, "security_events", "createdAt"),
     "deviceTimeline": (AgentContextTimeline, "agent_context_timeline", "changedAt"),
 }
+
+#: 日志库（log DB）里的表：附加维护跑在 ``_log_session_factory`` 那个库上，所以触发量
+#: 只能统计这几张表。``notification`` 在主库，不算进来。
+#: 为什么必须含 ``deviceTimeline``：它才是日志库的体积主体（实测 170 万行 / 1.4 GB），
+#: 而 ``eventLog`` 只有万行级。只盯着 eventLog 时，时序表的删除（每轮数千行）永远
+#: 达不到 1000 行阈值 → 附加维护从不执行 → 删除留下的空闲页永久沉淀。
+_LOG_DB_RETENTION_KEYS: tuple[str, ...] = ("eventLog", "securityEvent", "deviceTimeline")
 
 #: 清理结果里的键 → 中文短名。直接打 ``dict`` 会变成 ``{'eventLog': 1}``，
 #: 读日志的人还得在脑子里翻译一遍键名。
@@ -135,10 +152,10 @@ def resolve_positive_int(from_config: Any, env_keys: list[str], fallback: int) -
 
 
 def resolve_vacuum_mode() -> str:
-    """读取附加维护策略；未设置或非法值回退 ``light``（不整库 VACUUM）。"""
+    """读取附加维护策略；未设置或非法值回退 ``DEFAULT_VACUUM_MODE``（incremental）。"""
     raw = os.environ.get(RETENTION_VACUUM_MODE_ENV)
     mode = raw.strip().lower() if isinstance(raw, str) else ""
-    return mode if mode in _VACUUM_MODES else "light"
+    return mode if mode in _VACUUM_MODES else DEFAULT_VACUUM_MODE
 
 
 def resolve_vacuum_min_rows() -> int:
@@ -150,6 +167,63 @@ def resolve_vacuum_min_rows() -> int:
         logger.debug("附加维护行数阈值非法,回退默认 %s: %r", DEFAULT_VACUUM_MIN_ROWS, raw)
         return DEFAULT_VACUUM_MIN_ROWS
     return value if value > 0 else DEFAULT_VACUUM_MIN_ROWS
+
+
+#: ``auto_vacuum=0`` 的告警只打一次：每轮清理都吼一遍只会把日志刷满，而它要么已经被
+#: 人工修好，要么同一句话重复一万遍也没人看。
+_AUTO_VACUUM_WARNED = False
+
+
+def _auto_vacuum_ready(conn: Any, mode: str) -> bool:
+    """库是否真的会回收空闲页；不会时告警一次，并返回「增量回收可执行」。
+
+    SQLite 对 ``auto_vacuum=0`` 的库执行 ``incremental_vacuum`` **不报错、也不做任何事**。
+    老安装（日志库在 ``auto_vacuum`` 默认值下建库，之后才加上这条 PRAGMA）就是这种状态：
+    删掉的页只能等一次完整 ``VACUUM`` 才还给文件系统。这里读库文件里的真实值再决定，
+    并把「哪个文件、多少空洞、怎么修」写进日志——否则运维看到「维护完成」会以为已经缩容。
+
+    注意：连接级 ``PRAGMA auto_vacuum=INCREMENTAL`` 对已存在的库是「下次 VACUUM 时生效」，
+    读回仍是 0，所以这条判断不会被每连接执行的 PRAGMA 骗过去。
+    """
+    try:
+        auto_vacuum = int(conn.exec_driver_sql("PRAGMA auto_vacuum").scalar() or 0)
+    except Exception as exc:
+        # 诊断失败不该连累维护本身：按原行为继续跑。
+        logger.debug("读取 auto_vacuum 失败,按原行为执行增量回收: %s", exc)
+        return True
+    if auto_vacuum != 0:
+        return True
+    global _AUTO_VACUUM_WARNED
+    if not _AUTO_VACUUM_WARNED:
+        _AUTO_VACUUM_WARNED = True
+        logger.warning(
+            "日志库 auto_vacuum=0，删除留下的空闲页不会自动归还（mode=%s 下 incremental_vacuum 是空操作，"
+            "light 本身也不缩容）：%s",
+            mode,
+            _describe_auto_vacuum_fix(conn),
+        )
+    return False
+
+
+def _describe_auto_vacuum_fix(conn: Any) -> str:
+    """拼出「空闲页多少 MB + 一次性修复命令」；量测失败时只给修复命令。"""
+    path = "（未知文件）"
+    hole_mb = 0
+    try:
+        # ``database_list`` 的第一行固定是 main；取文件名只为让告警里的命令可直接复制。
+        rows = conn.exec_driver_sql("PRAGMA database_list").all()
+        if rows and rows[0][2]:
+            path = str(rows[0][2])
+        page_size = int(conn.exec_driver_sql("PRAGMA page_size").scalar() or 0)
+        freelist = int(conn.exec_driver_sql("PRAGMA freelist_count").scalar() or 0)
+        hole_mb = round(page_size * freelist / 1024 / 1024)
+    except Exception:
+        pass
+    return (
+        f"空闲页约 {hole_mb} MB（{path}）；一次性修复：停掉后端后执行 "
+        f"sqlite3 '{path}' 'PRAGMA auto_vacuum=INCREMENTAL; VACUUM;'"
+        "（VACUUM 需要独占写锁与约 1 倍库大小的临时空间）"
+    )
 
 
 class DatabaseRetentionService:
@@ -462,9 +536,11 @@ class DatabaseRetentionService:
             except Exception as exc:
                 logger.warning("清理 %s 失败: %s", key, exc)
 
-        # EventLog 大批量删除后做附加维护（默认轻量：optimize/analyze/被动 checkpoint，
-        # 不再每次整库 VACUUM；策略见 HOMEOS_RETENTION_VACUUM_MODE）
-        self._vacuum_event_log(deleted.get("eventLog", 0))
+        # 日志库大批量删除后做附加维护（默认轻量：optimize/analyze/被动 checkpoint，
+        # 不再每次整库 VACUUM；策略见 HOMEOS_RETENTION_VACUUM_MODE）。
+        # 触发量按**日志库**的删除总量算：``deviceTimeline`` 每轮删数千行，而
+        # ``eventLog`` 常为个位数；只统计后者会让阈值永远打不到（见 _LOG_DB_RETENTION_KEYS）。
+        self._maintain_log_database(sum(deleted.get(key, 0) for key in _LOG_DB_RETENTION_KEYS))
         self._prune_event_stats_rollup()
         self._prune_energy_hourly()
 
@@ -545,13 +621,18 @@ class DatabaseRetentionService:
         except Exception as exc:
             logger.warning("过程数据清理失败: %s", exc)
 
-    def _vacuum_event_log(self, deleted_count: int) -> None:
+    def _maintain_log_database(self, deleted_count: int) -> None:
+        """日志库附加维护：删除只负责提交数据，空间/统计的收尾都在这里。
+
+        与触发量配套使用：``deleted_count`` 是**日志库**各表的删除合计（见
+        ``_LOG_DB_RETENTION_KEYS``），不是 ``eventLog`` 单表。
+        """
         mode = resolve_vacuum_mode()
         min_rows = resolve_vacuum_min_rows()
         if deleted_count < min_rows:
             return
         if mode == "off":
-            logger.debug("EventLog 附加维护已关闭(本次删除 %s 行)", deleted_count)
+            logger.debug("日志库附加维护已关闭(本次删除 %s 行)", deleted_count)
             return
         with self._log_session_factory() as session:
             try:
@@ -562,10 +643,12 @@ class DatabaseRetentionService:
         steps: list[str] = []
         try:
             with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conn:
+                # 先做一次库级诊断：auto_vacuum=0 时不论哪种模式都不会缩容，必须让人看见。
+                auto_vacuum_ready = _auto_vacuum_ready(conn, mode)
                 if mode == "full":
                     conn.exec_driver_sql("VACUUM")
                     steps.append("VACUUM")
-                elif mode == "incremental":
+                elif mode == "incremental" and auto_vacuum_ready:
                     conn.exec_driver_sql("PRAGMA incremental_vacuum")
                     steps.append("INCREMENTAL VACUUM")
                 conn.exec_driver_sql("PRAGMA optimize")
@@ -577,13 +660,13 @@ class DatabaseRetentionService:
         except Exception as exc:
             # 附加维护失败不影响数据清理本身：删除已提交，这里只是空间/统计优化。
             logger.warning(
-                "EventLog 附加维护失败(mode=%s,本次删除 %s 行): %s",
+                "日志库附加维护失败(mode=%s,本次删除 %s 行): %s",
                 mode,
                 deleted_count,
                 exc,
             )
             return
-        logger.info("EventLog 附加维护完成(%s;本次删除 %s 行)", " + ".join(steps), deleted_count)
+        logger.info("日志库附加维护完成(%s;本次删除 %s 行)", " + ".join(steps), deleted_count)
 
     def _delete_batched(self, model: Any, cutoff: datetime, batch_size: int, *, time_column: str = "createdAt") -> int:
         """分批删除 ``<time_column> < cutoff`` 的历史行（SQLite ``rowid`` 子查询）。
