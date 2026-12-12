@@ -608,18 +608,24 @@ class AgentTimelineService:
                         AgentContextTimeline.entity_id.in_(entity_ids),
                         AgentContextTimeline.ended_at.is_(None),
                     )
-                    .order_by(AgentContextTimeline.changed_at.asc())
                 )
                 .scalars()
                 .all()
             )
+            # 排序必须在 Python 里做，不能写成 SQL 的 ``ORDER BY changedAt``：批量里只有
+            # **一个**实体时，``IN (?)`` 退化成等值条件，``entity_idx(entityId, changedAt)``
+            # 恰好能直接给出顺序，于是 SQLite 选它、沿该实体扫**全部历史**再过滤
+            # ``endedAt IS NULL``（实测单实体 6.9 万行 → 64ms，生产慢查询日志里同一条
+            # 语句 360ms）。去掉 ORDER BY 后计划回到 ``open_idx(entityId, endedAt)``，
+            # 每台设备一次索引 seek（实测 0.13ms）；排序结果只有未结束的少数几行。
+            existing.sort(key=lambda item: item.changed_at)
             # 同一实体可能已经有多条「未结束」记录（并发写升级 / 旧版本遗留：实测 787 台
             # 设备共 1051 条，单台最多 70 条）。只结算最新那条会让更旧的一直停在
             # ``endedAt = NULL``，而**每一次**写这批实体都要把它们重新捞出来 —— 这是这条
             # 写路径唯一会只增不减的成本。这里按 ``changedAt`` 升序把整条链逐条接通，
             # 顺带把历史脏数据修好。
             open_chains: dict[str, list[AgentContextTimeline]] = {}
-            for previous in existing:  # 已按 changedAt 升序
+            for previous in existing:  # 上面已按 changedAt 升序排好
                 open_chains.setdefault(previous.entity_id, []).append(previous)
             for chain in open_chains.values():
                 for earlier, later in itertools.pairwise(chain):
@@ -755,10 +761,14 @@ class AgentTimelineService:
                     AgentContextTimeline.new_state.in_(on_states),
                     AgentContextTimeline.ended_at.is_(None),
                 )
-                .order_by(AgentContextTimeline.changed_at.desc())
             ).all()
+            # 不写 ``ORDER BY changedAt DESC``：与写路径同因 —— 只有一台设备时
+            # ``IN (?)`` 退化为等值条件，SQLite 会为了「顺序已经满足」改扫
+            # ``entity_idx`` 的全历史。这里改成逐行取最大值，计划稳定走 ``open_idx``。
             for entity_id, changed_at in open_rows:
-                result.setdefault(entity_id, changed_at)
+                known = result.get(entity_id)
+                if known is None or changed_at > known:
+                    result[entity_id] = changed_at
             missing = [item for item in ids if item not in result]
             if not missing:
                 return result
