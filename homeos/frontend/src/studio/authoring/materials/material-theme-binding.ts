@@ -231,7 +231,7 @@ function sceneHasCourtyard(runtime: StudioAppRuntime): boolean {
 }
 
 /** 保存后把「当前主题 id」写回文档（工作台保存成功时由调用方触发）。 */
-export function rememberEditorMaterialTheme(runtime: StudioAppRuntime, theme: MaterialThemeDocument | null): void {
+function rememberEditorMaterialTheme(runtime: StudioAppRuntime, theme: MaterialThemeDocument | null): void {
   writeBackMaterialThemeId(runtime, theme?.id ?? null)
   applyEditorMaterialTheme(runtime, theme)
 }

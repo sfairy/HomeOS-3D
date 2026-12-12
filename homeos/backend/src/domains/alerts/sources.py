@@ -8,6 +8,8 @@ from __future__ import annotations
 
 from typing import Any, TypedDict
 
+from ...platform.core.runtime.text import clean_text
+
 #: 通知来源 → 简短中文标签。
 NOTIFICATION_SOURCE_SHORT_LABELS: dict[str, str] = {
     "alert-rule": "告警",
@@ -70,13 +72,9 @@ class NotificationSourceDbFilter(TypedDict, total=False):
     clauses: list[dict[str, str]]
 
 
-def _text(source: Any) -> str:
-    return str(source or "").strip()
-
-
 def normalize_notification_source(source: Any) -> str:
     """统计图表用：合并相近来源。"""
-    src = _text(source)
+    src = clean_text(source)
     if not src or src == "system":
         return "system"
     if src == "alert-rule" or src.startswith("alert-rule"):
@@ -106,7 +104,7 @@ def normalize_notification_source(source: Any) -> str:
 
 def normalize_notification_filter_key(source: Any) -> str:
     """筛选 Tab 用：保留更细粒度（如 energy-anomaly）。"""
-    src = _text(source)
+    src = clean_text(source)
     if not src or src == "system":
         return "system"
     if src == "alert-rule" or src.startswith("alert-rule"):
@@ -142,7 +140,7 @@ def is_life_safety_notification(level: Any, source: Any) -> bool:
     """生命安全 / 紧急类通知：不受「重要通知」开关与普通 DND 静音。"""
     if str(level or "").lower() == "danger":
         return True
-    src = _text(source).lower()
+    src = clean_text(source).lower()
     if not src:
         return False
     if src in ("emergency", "security", "water-monitor"):
@@ -170,7 +168,7 @@ def _advisor_source_label(source: str) -> str | None:
 
 def notification_source_label(source: Any) -> str:
     """返回通知来源的简短中文标签；空/未知源兜底为「系统」。"""
-    src = _text(source)
+    src = clean_text(source)
     if not src:
         return "系统"
     if src in NOTIFICATION_SOURCE_SHORT_LABELS:

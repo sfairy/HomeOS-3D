@@ -167,6 +167,17 @@ def _s(value: Any) -> str:
     return "" if value is None else str(value)
 
 
+def friendly_name(entity: dict[str, Any]) -> str:
+    """实体的展示名：优先 ``attributes.friendly_name``，回退 ``entity_id``，都没有给空串。
+
+    ``lists`` 与 ``calendar`` 两个工具族各有一份逐字相同的实现（都依赖本模块的 ``_or``）。
+    """
+    attributes = entity.get("attributes")
+    if isinstance(attributes, dict):
+        return str(_or(attributes.get("friendly_name"), entity.get("entity_id")))
+    return str(entity.get("entity_id") or "")
+
+
 def _or(value: Any, default: Any) -> Any:
     """对齐 JS ``value ?? default``：仅 None / 缺失时回退。"""
     return default if value is None else value

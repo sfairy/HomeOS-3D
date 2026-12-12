@@ -332,8 +332,12 @@ DENIED_LINKAGE_DOMAINS: frozenset[str] = frozenset(
 )
 
 
-def linkage_service_allowed(domain: str, service: str) -> bool:
-    """联动动作是否允许执行。未知域 / 未知服务一律拒绝（fail-closed）。"""
+def linkage_service_allowed(domain: str | None, service: str | None) -> bool:
+    """联动动作是否允许执行。未知域 / 未知服务一律拒绝（fail-closed）。
+
+    ``None`` 是合法输入（配置里字段缺失时调用方会原样传进来）：函数体用
+    ``str(x or "")`` 归一，类型上也必须允许，否则这个「空值即拒绝」的契约说不出口。
+    """
     domain_text = str(domain or "").strip().lower()
     service_text = str(service or "").strip().lower()
     if not domain_text or not service_text:

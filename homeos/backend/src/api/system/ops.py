@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import Depends, Header, Query, Request
 
 from ..router import NestRouter
+from ...platform.core.runtime.numbers import number_or_zero
 from ...platform.security.auth_context import require_owner, require_user
 
 logger = logging.getLogger("homeos.api.system_ops")
@@ -38,13 +39,6 @@ def _js_parse_float(value: Any, fallback: float = 0.0) -> float:
         return float("nan")
 
 
-def _number_or_zero(value: Any) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):  # fmt: skip
-        return 0.0
-
-
 def _external_service(request: Request) -> Any:
     return request.app.state.external_api
 
@@ -59,8 +53,8 @@ async def get_weather_alerts(
 ):
     service = _external_service(request)
     external = service.external_cfg
-    use_lat = _js_parse_float(lat) if lat else _number_or_zero(external.get("weatherLat"))
-    use_lon = _js_parse_float(lon) if lon else _number_or_zero(external.get("weatherLon"))
+    use_lat = _js_parse_float(lat) if lat else number_or_zero(external.get("weatherLat"))
+    use_lon = _js_parse_float(lon) if lon else number_or_zero(external.get("weatherLon"))
     use_key = x_openweather_key or external.get("openWeatherApiKey") or os.getenv("OPENWEATHER_API_KEY", "") or ""
     return await service.fetch_open_weather_alerts(float(use_lat), float(use_lon), str(use_key))
 

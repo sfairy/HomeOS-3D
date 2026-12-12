@@ -160,7 +160,6 @@ function quadVerticalRange(quad: WeatherGroundQuad): readonly [number, number] {
  * （实测 x 分布 60%/40%/0%，用户反馈「水花挤在底部靠左」）。落点改用下面的
  * `v` 阈值控制，横向才是均匀铺满整条宽度的。
  */
-const NEAR_GROUND_BAND_START = 0.68
 
 /**
  * 水花落点的纵深上限（四边形参数 `v`，0 = 近边、1 = 远边）。
@@ -203,10 +202,6 @@ export function quadSheenSpan(quad: WeatherGroundQuad, band = 0.68): readonly [n
 }
 
 /** 「近地面」的屏幕纵向分界线（归一化 y）：只有低于它的区域才允许出现落点。 */
-export function nearGroundCutY(quad: WeatherGroundQuad, bandStart = NEAR_GROUND_BAND_START): number {
-  const [minY, maxY] = quadVerticalRange(quad)
-  return minY + (maxY - minY) * Math.min(0.98, Math.max(0, bandStart))
-}
 
 /**
  * 固定序列的伪随机数（mulberry32）。

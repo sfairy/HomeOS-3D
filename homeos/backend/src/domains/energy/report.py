@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from sqlalchemy import func, select
 
@@ -45,6 +45,22 @@ def _hour_cost(kwh: float, hour_key: str, cfg: dict[str, Any], prices: dict[str,
 
 class EnergyReportExtraMixin:
     """分回路排行 + 费用口径（依赖宿主的 ``_database`` / ``_ops`` / ``_report_now``）。"""
+
+    if TYPE_CHECKING:
+        # 宿主（``EventLogReportMixin``）提供的成员：写成 ``TYPE_CHECKING`` 下的属性声明，
+        # 静态检查据此收窄，运行期类体里不会多出任何东西（声明成类体变量会命中
+        # 「未初始化实例变量」，属性不会，且宿主仍可正常赋值）。
+        @property
+        def _database(self) -> Any: ...
+        @_database.setter
+        def _database(self, value: Any) -> None: ...
+
+        @property
+        def _ops(self) -> Any: ...
+        @_ops.setter
+        def _ops(self, value: Any) -> None: ...
+
+        def circuit_entity_ids(self) -> list[str]: ...
 
     def query_energy_circuits(self, range_key: str | None, entity_ids: list[str] | None = None) -> dict[str, Any]:
         resolved = normalize_energy_range(range_key)

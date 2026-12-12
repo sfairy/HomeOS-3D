@@ -41,7 +41,8 @@ const FIELDS = [
   ['panelDocument', 'PANEL_DOCUMENT_SCHEMA_VERSION', 'panelDocument'],
 ]
 
-for (const [jsonKey, , dtsKey] of FIELDS) {
+// 第三个元素（dts 常量名）在 --write 分支里用完；校验分支只需要 jsonKey。
+for (const [jsonKey] of FIELDS) {
   if (typeof source[jsonKey] !== 'number') {
     console.error(`artifact-versions.json 缺少数字字段 \`${jsonKey}\`。`)
     process.exit(1)

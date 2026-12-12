@@ -23,6 +23,8 @@ import httpx
 from sqlalchemy import delete, select
 
 from .schema import MediaArrival
+from ...platform.core.runtime.numbers import iso_seconds_or_none
+from ...platform.core.runtime.text import clean_text
 
 logger = logging.getLogger("homeos.media")
 
@@ -47,17 +49,13 @@ MAX_SEARCH_LIMIT = 20
 _MA_FAILED = "Music Assistant 无响应或返回错误（检查地址与长期令牌）"
 
 
-def _text(value: Any) -> str:
-    return str(value or "").strip()
-
-
 def _base_url(value: Any) -> str:
     """规整服务基地址：去掉末尾斜杠，缺少协议时补 ``http://``。
 
     用户手填 ``192.168.1.10:8095`` 是最常见的输入，httpx 会把它当相对 URL 直接抛错，
     报出来的信息（``Invalid URL``）对用户毫无意义；这里统一补全协议。
     """
-    text = _text(value).rstrip("/")
+    text = clean_text(value).rstrip("/")
     if not text:
         return ""
     return text if "://" in text else f"http://{text}"
@@ -65,12 +63,6 @@ def _base_url(value: Any) -> str:
 
 def _is_http_url(url: str) -> bool:
     return url.startswith(("http://", "https://"))
-
-
-def _iso(value: datetime | None) -> str | None:
-    if value is None:
-        return None
-    return value.replace(tzinfo=UTC).isoformat()
 
 
 class MediaService:
@@ -114,7 +106,7 @@ class MediaService:
 
     def _ma(self) -> tuple[str, str]:
         config = self._media_config()
-        return _base_url(config.get("maUrl")), _text(config.get("maToken"))
+        return _base_url(config.get("maUrl")), clean_text(config.get("maToken"))
 
     def _mp(self) -> tuple[str, str]:
         """MoviePilot 地址：唯一真源是 ``mediaConfig.mpUrl``（「媒体与入库」页）。
@@ -123,7 +115,7 @@ class MediaService:
         但轮询不到入库」。入库轮询 / 图片代理 / 内嵌页统一读这里。
         """
         config = self._media_config()
-        return _base_url(_text(config.get("mpUrl"))), _text(config.get("mpToken"))
+        return _base_url(clean_text(config.get("mpUrl"))), clean_text(config.get("mpToken"))
 
     def interval_seconds(self) -> int:
         raw = self._media_config().get("arrivalIntervalSeconds")
@@ -137,7 +129,7 @@ class MediaService:
 
     # ------------------------------------------------------------------ 连接
     async def test_connection(self, kind: str) -> dict[str, Any]:
-        target = _text(kind).lower()
+        target = clean_text(kind).lower()
         if target not in ("ma", "mp"):
             return {"success": False, "message": "kind 须为 ma 或 mp"}
         url, token = self._ma() if target == "ma" else self._mp()
@@ -193,10 +185,10 @@ class MediaService:
             "success": True,
             "items": [
                 {
-                    "playerId": _text(item.get("player_id") or item.get("id")),
-                    "name": _text(item.get("display_name") or item.get("name")),
+                    "playerId": clean_text(item.get("player_id") or item.get("id")),
+                    "name": clean_text(item.get("display_name") or item.get("name")),
                     "available": bool(item.get("available", True)),
-                    "type": _text(item.get("type")),
+                    "type": clean_text(item.get("type")),
                 }
                 for item in players
                 if isinstance(item, dict)
@@ -204,7 +196,7 @@ class MediaService:
         }
 
     async def search_music(self, query: str, *, media_type: str = "track", limit: int = 10) -> dict[str, Any]:
-        text = _text(query)
+        text = clean_text(query)
         if not text or len(text) > 160:
             return {"success": False, "message": "搜索词为空或过长"}
         capped = max(1, min(MAX_SEARCH_LIMIT, int(limit or 10)))
@@ -224,8 +216,8 @@ class MediaService:
         for item in items:
             if not isinstance(item, dict):
                 continue
-            uri = _text(item.get("uri"))
-            name = _text(item.get("name") or item.get("title"))
+            uri = clean_text(item.get("uri"))
+            name = clean_text(item.get("name") or item.get("title"))
             if not uri or not name:
                 continue
             artists = item.get("artists") or []
@@ -234,13 +226,13 @@ class MediaService:
                     "uri": uri,
                     "name": name,
                     "artists": [
-                        {"uri": _text(artist.get("uri")), "name": _text(artist.get("name"))}
+                        {"uri": clean_text(artist.get("uri")), "name": clean_text(artist.get("name"))}
                         for artist in artists
                         if isinstance(artist, dict)
                     ]
                     if isinstance(artists, list)
                     else [],
-                    "album": _text(item.get("album")),
+                    "album": clean_text(item.get("album")),
                     "duration": item.get("duration"),
                 }
             )
@@ -248,7 +240,7 @@ class MediaService:
 
     async def play_music(self, *, artist: str, track: str, area_id: str = "") -> dict[str, Any]:
         """点歌：搜索 → 唯一命中 → 提交队列。多结果时返回候选，不替用户选。"""
-        artist_text, track_text = _text(artist), _text(track)
+        artist_text, track_text = clean_text(artist), clean_text(track)
         if not track_text:
             return {"success": False, "message": "缺少歌曲名"}
         query = f"{artist_text} {track_text}".strip()
@@ -402,7 +394,7 @@ class MediaService:
 
             with self._session_factory() as session:
                 value = load_runtime_kv(session, "media-arrival-cursor")
-            return _text(value) if value else None
+            return clean_text(value) if value else None
         except Exception as exc:
             logger.debug("读取入库游标失败: %s", exc)
             return None
@@ -488,7 +480,7 @@ class MediaService:
             if not items:
                 return added, newest, found_cursor, None
             for item in items:
-                remote_id = _text(item.get("id"))
+                remote_id = clean_text(item.get("id"))
                 if not remote_id:
                     return added, newest, found_cursor, "MoviePilot 返回了非法 id"
                 if cursor is not None and remote_id == cursor:
@@ -513,13 +505,13 @@ class MediaService:
 
     def _is_success(self, item: dict[str, Any]) -> bool:
         raw = item.get("is_success", item.get("status"))
-        return _text(raw).lower() in _SUCCESS_VALUES
+        return clean_text(raw).lower() in _SUCCESS_VALUES
 
     def _upsert_arrival(self, item: dict[str, Any], remote_id: str, mp_url: str) -> bool:
         """写入一条入库记录；返回是否**新插入**（已存在返回 False，避免重复计数）。"""
-        title = _text(item.get("title") or item.get("name"))
-        season = _text(item.get("season"))
-        tmdb_id = _text(item.get("tmdb_id") or item.get("tmdbid"))
+        title = clean_text(item.get("title") or item.get("name"))
+        season = clean_text(item.get("season"))
+        tmdb_id = clean_text(item.get("tmdb_id") or item.get("tmdbid"))
         poster = _resolve_poster(item, mp_url)
         arrived_at = _parse_time(item.get("date") or item.get("completed_at") or item.get("created_at"))
         with self._session_factory() as session:
@@ -556,8 +548,8 @@ class MediaService:
                     "season": row.season,
                     "tmdbId": row.tmdb_id,
                     "posterUrl": row.poster_url,
-                    "arrivedAt": _iso(row.arrived_at),
-                    "notifiedAt": _iso(row.notified_at),
+                    "arrivedAt": iso_seconds_or_none(row.arrived_at),
+                    "notifiedAt": iso_seconds_or_none(row.notified_at),
                 }
                 for row in rows
             ]
@@ -688,7 +680,7 @@ def _parse_time(raw: Any) -> datetime:
     于是 ``2026-01-01T10:00+08:00`` 被当成 ``10:00 UTC`` 存下 —— 东八区家庭
     「入库 2 分钟后通知」实际会晚 8 小时（既延迟通知，也让 180 天清理边界偏移）。
     """
-    text = _text(raw)
+    text = clean_text(raw)
     if not text:
         return datetime.now(UTC).replace(tzinfo=None)
     try:
@@ -703,7 +695,7 @@ def _parse_time(raw: Any) -> datetime:
 
 
 def _resolve_poster(item: dict[str, Any], mp_url: str) -> str | None:
-    raw = _text(item.get("poster") or item.get("poster_path") or item.get("image"))
+    raw = clean_text(item.get("poster") or item.get("poster_path") or item.get("image"))
     if not raw:
         return None
     if raw.startswith(("http://", "https://")):
@@ -719,7 +711,7 @@ def _arrival_title(item: dict[str, Any]) -> str:
 
 
 def _normalize(value: str) -> str:
-    return _text(value).replace(" ", "").replace("_", "").replace("-", "").lower()
+    return clean_text(value).replace(" ", "").replace("_", "").replace("-", "").lower()
 
 
 def _dedupe_uri(items: list[dict[str, Any]]) -> list[dict[str, Any]]:

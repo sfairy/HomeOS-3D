@@ -3,7 +3,7 @@ import path from 'node:path'
 import { repoRoot } from './glb-io.mjs'
 
 /** 审计快照根目录（gitignored，仅历史产物沿用）。 */
-export const modelAuditDir = path.join(repoRoot, 'docs/model-audit')
+const modelAuditDir = path.join(repoRoot, 'docs/model-audit')
 
 /**
  * 材质审计快照的位置。

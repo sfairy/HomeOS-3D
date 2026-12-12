@@ -72,5 +72,3 @@ export function createQualityGovernor(targetFrameMs = 1000 / 60) {
     },
   }
 }
-
-export type QualityGovernor = ReturnType<typeof createQualityGovernor>

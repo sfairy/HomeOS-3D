@@ -20,7 +20,7 @@ from pydantic import BaseModel, Field
 from .proxy import _camera_license_allows
 from ...dependencies import ShortLivedLicensedViewer
 from ...domains.ha.integration.client import HAClientError
-from ...domains.ha.integration.connection_query import active_connection
+from ...domains.ha.integration.connection_query import load_active_connection_snapshot
 from ...domains.ha.integration.crypto import CredentialCipherError
 
 logger = logging.getLogger('homeos.ha_webrtc')
@@ -86,14 +86,6 @@ async def _require_camera_license(request: Request) -> None:
         )
 
 
-def _load_active_connection(database_manager) -> Any:
-    with database_manager.session_factory() as database:
-        connection = active_connection(database)
-        if connection is not None:
-            database.expunge(connection)
-        return connection
-
-
 def _load_custom_ice_servers(database_manager) -> list[dict[str, Any]]:
     try:
         from ...platform.core.runtime.app_config import load_raw_config
@@ -135,7 +127,7 @@ def _merge_ice_servers(base: Any, extra: list[dict[str, Any]]) -> list[dict[str,
 
 
 async def _ha_client(request: Request):
-    connection = await asyncio.to_thread(_load_active_connection, request.app.state.database)
+    connection = await asyncio.to_thread(load_active_connection_snapshot, request.app.state.database)
     if connection is None:
         raise HTTPException(status_code=409, detail='请先配置 Home Assistant 连接。')
     try:

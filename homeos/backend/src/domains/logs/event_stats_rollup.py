@@ -4,9 +4,9 @@ import logging
 import time
 from collections.abc import Iterable
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
-from sqlalchemy import func, select
+from sqlalchemy import Table, func, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from ...platform.core.db.models import EventLog, EventLogStat
@@ -159,7 +159,7 @@ def entity_totals(
 
 def clear_all(session: Any) -> int:
     """清空汇总表（与事件日志清空同步）。"""
-    result = session.execute(EventLogStat.__table__.delete())
+    result = session.execute(cast(Table, EventLogStat.__table__).delete())
     return int(result.rowcount or 0)
 
 
@@ -174,7 +174,7 @@ def prune_before(session: Any, cutoff_utc_hour: str) -> int:
     绝不用空串参与时间比较。
     """
     result = session.execute(
-        EventLogStat.__table__.delete().where(
+        cast(Table, EventLogStat.__table__).delete().where(
             EventLogStat.bucket_utc != "",
             EventLogStat.bucket_utc < cutoff_utc_hour,
         )
@@ -198,7 +198,7 @@ def backfill_missing_bucket_utc(session: Any, *, batch_size: int = 5000) -> int:
         if len(text) != 13 or text[4] != "-" or text[7] != "-" or text[10] != " ":
             continue
         session.execute(
-            EventLogStat.__table__.update().where(EventLogStat.id == row_id).values(bucketUtc=text)
+            cast(Table, EventLogStat.__table__).update().where(EventLogStat.id == row_id).values(bucketUtc=text)
         )
     return len(rows)
 

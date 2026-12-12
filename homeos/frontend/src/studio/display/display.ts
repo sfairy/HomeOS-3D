@@ -20,7 +20,7 @@ import { createDisplayRecovery } from './recovery'
  * - `screen.height - 视口高度` 恰好等于底部安全区，或 `documentElement.clientHeight`
  * 已经等于 `screen.height`（两种都说明「差的那一截」就是被裁掉的部分）。
  */
-export function iphoneStandaloneDisplayHeight(
+function iphoneStandaloneDisplayHeight(
   viewportWidth: number,
   viewportHeight: number,
   visualViewport: { offsetTop?: number } | null,

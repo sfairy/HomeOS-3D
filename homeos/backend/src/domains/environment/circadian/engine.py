@@ -129,12 +129,13 @@ class CircadianEngine(PeriodicMonitor):
             if not isinstance(entity, dict) or str(entity.get("state") or "").lower() != "on":
                 # 灯没开就什么都不做 —— 节律不能替用户开灯。
                 continue
-            attrs = entity.get("attributes") if isinstance(entity.get("attributes"), dict) else {}
-            if not supports_color_temp(attrs):
+            raw_light_attrs = entity.get("attributes")
+            light_attrs: dict[str, Any] = raw_light_attrs if isinstance(raw_light_attrs, dict) else {}
+            if not supports_color_temp(light_attrs):
                 # 只有 RGB / 固定色温的灯收到 ``color_temp_kelvin`` 会直接报错。
                 # 每轮重试一次没有意义，且会把日志刷满；这里直接跳过。
                 continue
-            current = attrs.get("color_temp_kelvin")
+            current = light_attrs.get("color_temp_kelvin")
             if isinstance(current, (int, float)) and abs(float(current) - kelvin) < KELVIN_DEADBAND:
                 continue
             if self._applied.get(entity_id) == kelvin:

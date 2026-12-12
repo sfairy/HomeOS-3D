@@ -156,7 +156,7 @@ def compute_baseline_settling(state_store: Any) -> bool:
     except Exception:  # 诊断读取失败不能阻断自动化
         logger.debug("读取 HA 连接时长失败，按非静置期处理", exc_info=True)
         return False
-    return age is not None and age < settle_ms
+    return isinstance(age, (int, float)) and age < settle_ms
 
 
 def assert_mode_actions_allowed(config: Any) -> None:

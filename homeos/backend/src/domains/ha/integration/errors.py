@@ -87,12 +87,14 @@ def connection_diagnostic_context(connection: object) -> dict[str, str]:
     指纹把 ``id / base_url / verify_tls / 加密令牌`` 一起哈希，因此「同一台 HA 换了地址
     或令牌」会被识别成不同的版本，日志里不会把两次不同的连接失败混成一组。
     """
-    if not isinstance(getattr(connection, 'id', None), (str, int)) or not isinstance(getattr(connection, 'base_url', None), str):
+    connection_id = getattr(connection, "id", None)
+    base_url = getattr(connection, "base_url", None)
+    if not isinstance(connection_id, (str, int)) or not isinstance(base_url, str):
         return {}
     identity = json.dumps(
         [
-            str(connection.id),
-            connection.base_url,
+            str(connection_id),
+            base_url,
             getattr(connection, 'verify_tls', None),
             getattr(connection, 'encrypted_access_token', ''),
         ],

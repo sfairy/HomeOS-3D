@@ -115,7 +115,6 @@ DEFAULT_WAKE_WORD = "小智"
 #: HA 精确实体 ID 格式（``domain.object_id``）
 _EXACT_ENTITY_ID_RE = re.compile(r"^[a-z_]+\.[a-z0-9_]+$", re.IGNORECASE)
 #: ``{{key}}`` 模板占位符
-_TEMPLATE_RE = re.compile(r"\{\{\s*(\w+)\s*\}\}")
 
 
 def resolve_voice_alert_rules(voice: dict[str, Any] | None = None) -> dict[str, bool]:
@@ -155,17 +154,6 @@ def is_exact_entity_id(value: Any) -> bool:
     if not text or text.endswith("."):
         return False
     return bool(_EXACT_ENTITY_ID_RE.match(text))
-
-
-def apply_alert_template(template: Any, variables: dict[str, Any] | None = None) -> str:
-    """替换模板变量 ``{{key}}``；值为 None 时替换为空串。"""
-    variables = variables or {}
-
-    def _replace(match: re.Match[str]) -> str:
-        value = variables.get(match.group(1))
-        return "" if value is None else str(value)
-
-    return _TEMPLATE_RE.sub(_replace, str(template)).strip()
 
 
 def normalize_entity_tts_alerts(raw: Any) -> list[dict[str, Any]]:
@@ -277,3 +265,7 @@ __all__ = [
     "resolve_voice_alert_rules",
     "voice_alert_key",
 ]
+
+#: 实现已收到 ``alerts/templates``（两处逐字相同）；本模块保留同名导出，
+#: ``notification/pipeline`` 与 ``awareness/*`` 按它导入。
+from ..alerts.templates import apply_alert_template

@@ -100,58 +100,12 @@ function appendChoiceMeta(optionButton: HTMLElement, choice: ConfigurationChoice
   choice.detail && optionButton.append(createConfigurationDetail(ownerDocument, choice.detail, choice.state))
 }
 
-interface ConfigurationSegmentedControlOptions {
-  document: Document
-  /** 控件上方的小标题（为空则不渲染）。 */
-  label?: string
-  /** [值, 文案] 列表，顺序即按钮顺序。 */
-  options: ReadonlyArray<readonly [string, string]>
-  value: string
-  onChange: (nextValue: string) => void
-}
-
 /**
  * 分段选择（弹窗顶部的「设备类型」）：与 `app.css` 的
  * `.navigation-segmented-options` 同一套视觉，但自带字段标题，且不依赖原生 `<select>`
  * 的下拉层。弹窗挂在 `document.body` 上，`.i3d-editor` 作用域规则够不到，
  * 所以样式落在 `runtime.css` 的 `.i3d-picker-*` 上。
  */
-export function configurationSegmentedControl({
-  document: ownerDocument,
-  label,
-  options,
-  value,
-  onChange,
-}: ConfigurationSegmentedControlOptions): HTMLElement {
-  const fieldElement = domElement(ownerDocument, 'div', 'i3d-picker-field')
-  label && fieldElement.append(domElement(ownerDocument, 'span', 'i3d-picker-field-label', label))
-  const groupElement = domElement(ownerDocument, 'div', 'i3d-picker-segmented')
-  groupElement.setAttribute('role', 'group')
-  label && groupElement.setAttribute('aria-label', label)
-  let currentValue = value
-  const optionButtons: HTMLButtonElement[] = []
-  const syncPressedState = () => {
-    optionButtons.forEach((optionButton) => {
-      const isActive = optionButton.dataset.pickerValue === currentValue
-      optionButton.classList.toggle('is-active', isActive)
-      optionButton.setAttribute('aria-pressed', String(isActive))
-    })
-  }
-  options.forEach(([optionValue, optionLabel]) => {
-    const optionButton = domElement(ownerDocument, 'button', '', optionLabel) as HTMLButtonElement
-    ;(optionButton.type = 'button'), (optionButton.dataset.pickerValue = optionValue)
-    optionButton.addEventListener('click', () => {
-      if (currentValue === optionValue) return
-      currentValue = optionValue
-      syncPressedState()
-      onChange(currentValue)
-    })
-    optionButtons.push(optionButton), groupElement.append(optionButton)
-  })
-  syncPressedState()
-  fieldElement.append(groupElement)
-  return fieldElement
-}
 
 export function openConfigurationPicker({
   document: ownerDocument,

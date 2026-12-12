@@ -21,12 +21,12 @@ import { type AdminTabItem, useAdminTabs } from "@store/features/admin/use-admin
  * 时反而不报，于是只有编辑器 / `tsc` 报错。结构化类型两边都成立，也顺带把依赖收窄到
  * 真正用到的那一个方法。
  */
-export interface AdminListTable {
+interface AdminListTable {
   /** 让表格重置页码后按当前筛选条件重新取数。 */
   search: () => Promise<void>;
 }
 
-export interface AdminListOptions {
+interface AdminListOptions {
   /**
    * 列表表格实例。由调用方声明而不是本函数创建：模板里的字符串 `ref="table"` 只与
    * 「本文件内用 `ref()` 声明的变量」建立类型联系，从这里解构出去 vue-tsc 会认为未使用。
@@ -40,7 +40,7 @@ export interface AdminListOptions {
   formLabel: string;
 }
 
-export interface AdminList {
+interface AdminList {
   keyword: Ref<string>;
   status: Ref<string>;
   /** 传给 `DataTable` 的查询参数（空值不下发）。 */

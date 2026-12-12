@@ -94,14 +94,15 @@ def revalidate_viewer(request: Request) -> ViewerPrincipal:
         return viewer
 
 
-def require_viewer_entity(database: DatabaseSession, viewer: ViewerPrincipal, entity_id: str) -> None:
+def require_viewer_entity(database: DatabaseSession | None, viewer: ViewerPrincipal, entity_id: str) -> None:
     """实体级 ACL：与命令代理 / 事件查询共用同一份 ``restrictions`` 判据。
 
     白名单为空（当前默认）时放行；一旦用户配了实体白名单，这里必须拦住 ——
     否则摄像头 / 媒体代理 / 3D 控制都会绕过「实体归属」这一层。
 
     ``database`` 参数保留：调用点在 worker 线程里已持有会话，将来若需要按库内状态
-    二次确认（例如实体已删除）不必改签名。
+    二次确认（例如实体已删除）不必改签名。当前它**不被读取**（见下方 ``del``），
+    所以调用方传 ``None`` 也是合法用法 —— 类型上必须允许，否则这个契约说不出口。
     """
     del database
     restrictions = resolve_restrictions(getattr(viewer.user, "preferences", None))

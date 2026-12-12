@@ -27,6 +27,7 @@ from .service_retry import (
     slow_service_timeout,
 )
 from ....platform.core.ha import errors as ha_errors
+from ....platform.core.ha.response_states import iter_response_states
 
 
 def _websockets():
@@ -123,19 +124,7 @@ def _response_reports_unavailable(body: Any, entity_id: str) -> bool:
     if not entity_id:
         return False
 
-    def _iter_states(value: Any):
-        if isinstance(value, list):
-            for item in value:
-                yield from _iter_states(item)
-        elif isinstance(value, dict):
-            for key in ("states", "changed_states"):
-                nested = value.get(key)
-                if isinstance(nested, list):
-                    yield from _iter_states(nested)
-            if "entity_id" in value or "state" in value:
-                yield value
-
-    for state in _iter_states(body):
+    for state in iter_response_states(body):
         if not isinstance(state, dict) or state.get("entity_id") != entity_id:
             continue
         # 仅把 unavailable 视为失败：button/script 等实体的正常态就是 unknown，

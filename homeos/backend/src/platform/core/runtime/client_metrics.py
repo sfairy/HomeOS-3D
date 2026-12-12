@@ -15,6 +15,8 @@ import math
 import threading
 from collections import OrderedDict
 
+from .numbers import js_number_text
+
 #: 时间类指标（毫秒）：LCP/FCP/TTFB/INP/长任务。
 TIME_VITAL_NAMES = frozenset({"lcp", "fcp", "ttfb", "inp", "longtask"})
 #: 无单位指标：布局偏移。
@@ -105,12 +107,6 @@ def reset_client_metrics() -> None:
         _counters.clear()
 
 
-def _format_number(value: float) -> str:
-    if float(value).is_integer():
-        return str(int(value))
-    return repr(float(value))
-
-
 def client_metric_lines() -> list[str]:
     """渲染 `/metrics` 的前端指标块；没有样本时返回空列表。"""
     with _lock:
@@ -128,7 +124,7 @@ def client_metric_lines() -> list[str]:
         for bound, count in zip(histogram.buckets, histogram.counts, strict=True):
             lines.append(
                 f'homeos_client_web_vitals_milliseconds_bucket{{metric="{metric}",'
-                f'page="{page}",le="{_format_number(bound)}"}} {count}'
+                f'page="{page}",le="{js_number_text(bound)}"}} {count}'
             )
         lines.append(
             f'homeos_client_web_vitals_milliseconds_bucket{{metric="{metric}",'
@@ -136,7 +132,7 @@ def client_metric_lines() -> list[str]:
         )
         lines.append(
             f'homeos_client_web_vitals_milliseconds_sum{{metric="{metric}",'
-            f'page="{page}"}} {_format_number(histogram.sum_value)}'
+            f'page="{page}"}} {js_number_text(histogram.sum_value)}'
         )
         lines.append(
             f'homeos_client_web_vitals_milliseconds_count{{metric="{metric}",page="{page}"}} {histogram.count}'
@@ -151,9 +147,9 @@ def client_metric_lines() -> list[str]:
         )
         for page, histogram in cls_entries:
             for bound, count in zip(histogram.buckets, histogram.counts, strict=True):
-                lines.append(f'homeos_client_cls_bucket{{page="{page}",le="{_format_number(bound)}"}} {count}')
+                lines.append(f'homeos_client_cls_bucket{{page="{page}",le="{js_number_text(bound)}"}} {count}')
             lines.append(f'homeos_client_cls_bucket{{page="{page}",le="+Inf"}} {histogram.count}')
-            lines.append(f'homeos_client_cls_sum{{page="{page}"}} {_format_number(histogram.sum_value)}')
+            lines.append(f'homeos_client_cls_sum{{page="{page}"}} {js_number_text(histogram.sum_value)}')
             lines.append(f'homeos_client_cls_count{{page="{page}"}} {histogram.count}')
     error_total = sum(count for (metric, _page), count in counters if metric == "error")
     reconnect_total = sum(count for (metric, _page), count in counters if metric == "ws_reconnect")

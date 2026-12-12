@@ -18,7 +18,7 @@ import { MATERIAL_THEME_SLOTS } from './material-theme-slots'
 const THEME_ID_PATTERN = /^mtheme:[0-9a-f]{32}$/
 
 export const MATERIAL_THEMES_CHANGED_KEY = 'ha-bridge:material-themes:change'
-export const DRAWING_MATERIAL_THEME_KEY = 'ha-bridge:studio:material-theme'
+const DRAWING_MATERIAL_THEME_KEY = 'ha-bridge:studio:material-theme'
 
 export interface MaterialThemeSlotValue {
   color?: string
@@ -41,23 +41,11 @@ export interface MaterialThemeDocument {
   slots: Record<string, MaterialThemeSlotValue>
 }
 
-export interface MaterialThemeIdentity {
-  id: string
-  revision: number
-}
-
 export function normalizeMaterialThemeId(value: unknown): string | null {
   return typeof value === 'string' && THEME_ID_PATTERN.test(value) ? value : null
 }
 
 /** 主题身份 = `[id, revision, updatedAt?]`；用于缓存键与「是否同一版」。 */
-export function materialThemeIdentity(theme: unknown): [string, number, string?] | null {
-  const record = theme as Partial<MaterialThemeDocument> | null
-  const id = normalizeMaterialThemeId(record?.id)
-  if (!id || !Number.isSafeInteger(record?.revision)) return null
-  const updatedAt = typeof record?.updatedAt === 'string' ? record.updatedAt : undefined
-  return updatedAt ? [id, record!.revision as number, updatedAt] : [id, record!.revision as number]
-}
 
 export function readDrawingMaterialThemeId(): string | null {
   try {

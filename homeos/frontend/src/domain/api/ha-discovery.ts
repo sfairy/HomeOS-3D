@@ -16,7 +16,7 @@ export interface HaDiscoverySubnet {
 }
 
 /** 网段列表与 Docker Bridge 提示。 */
-export interface HaDiscoverySubnets {
+interface HaDiscoverySubnets {
   subnets: HaDiscoverySubnet[]
   isBridgeOnly: boolean
   bridgeWarning: string | null
@@ -42,17 +42,6 @@ export function cancelDiscoveryScan(scanId: string) {
 }
 
 /** 用发现的地址探测；带令牌时后端直接复用「保存 HA 连接」链路。 */
-export function testAndSyncDiscovery(input: {
-  baseUrl: string
-  accessToken?: string
-  name?: string
-  verifyTls?: boolean
-}) {
-  return apiPost<{ success: boolean; saved: boolean; baseUrl: string; message?: string }>(
-    '/setup/discovery/homeassistant/test-and-sync',
-    input,
-  )
-}
 
 /** 生成一次扫描 id：取消接口必须拿到同一个值。 */
 export function newScanId(): string {

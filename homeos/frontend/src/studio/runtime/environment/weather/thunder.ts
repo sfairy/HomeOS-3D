@@ -207,5 +207,3 @@ export function createThunderRenderer(options: ThunderRendererOptions = {}) {
     reset,
   }
 }
-
-export type ThunderRenderer = ReturnType<typeof createThunderRenderer>

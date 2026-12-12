@@ -76,7 +76,7 @@ async def upload_material(request: Request, _user: LicensedUser) -> dict:
             leftover.unlink(missing_ok=True)
         staging_dir.rmdir()
 
-    _notify(request)
+    await _notify(request)
     return material_response(record)
 
 
@@ -118,7 +118,7 @@ async def delete_material(request: Request, hex_id: str, _user: LicensedUser) ->
         )
     if not await asyncio.to_thread(store.remove, material_id):
         raise HTTPException(status_code=404, detail="材质不存在。")
-    _notify(request)
+    await _notify(request)
     return Response(status_code=204)
 
 
@@ -134,10 +134,14 @@ def _themes_using(request: Request, material_id: str) -> list[str]:
     ]
 
 
-def _notify(request: Request) -> None:
+async def _notify(request: Request) -> None:
+    """广播「材质库变了」。
+
+    ``publish_material_themes_changed`` 是协程：不 ``await`` 就只会造出一个永远不会被
+    调度的 coroutine —— 广播静默失效，同时留一条 "coroutine was never awaited" 警告。
+    """
     from .projects import publish_material_themes_changed  # 局部导入避免循环
 
-    publish_material_themes_changed(request, None)
-
+    await publish_material_themes_changed(request, None)
 
 __all__ = ["router"]

@@ -288,7 +288,7 @@ EMBED_PROXY_HTML_CSP_TEMPLATE = (
 EMBED_PROXY_HTML_CSP = EMBED_PROXY_HTML_CSP_TEMPLATE.format(ancestors="'self'")
 
 
-def _embed_frame_ancestors(request: Request) -> str:
+def _embed_frame_ancestors(request: Request | None) -> str:
     """内嵌 HTML 的 ``frame-ancestors``。
 
     默认 ``'self'``（同源 iframe 内嵌）。若配置了独立源 ``HOMEOS_EMBED_ORIGIN``
@@ -320,7 +320,7 @@ def _is_embed_proxy_html(path: str, response: Response) -> bool:
     ).startswith("text/html")
 
 
-def _csp_header(path: str, request: Request, response: Response) -> str:
+def _csp_header(path: str, request: Request | None, response: Response) -> str:
     """按响应类型给出 CSP。
 
     - 用户上传的 SVG：完全沙箱化，禁止任何外部加载；
@@ -335,7 +335,11 @@ def _csp_header(path: str, request: Request, response: Response) -> str:
     if _is_embed_proxy_html(path, response):
         return EMBED_PROXY_HTML_CSP_TEMPLATE.format(ancestors=_embed_frame_ancestors(request))
     ha_frame = path.startswith(("/display/", "/homeos/")) or path == f"{INTERACTION_MODULE_PREFIX}stage.html"
-    same_origin_frame = path == "/3d-studio" and request.query_params.get("auto-diagram-embed") == "1"
+    same_origin_frame = (
+        path == "/3d-studio"
+        and request is not None
+        and request.query_params.get("auto-diagram-embed") == "1"
+    )
     if same_origin_frame:
         ha_frame = False
     frame_ancestors = "*" if ha_frame else ("'self'" if same_origin_frame else "'none'")

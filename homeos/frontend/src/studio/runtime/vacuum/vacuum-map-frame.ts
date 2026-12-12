@@ -204,20 +204,6 @@ export function ecovacsTraceSvg(svgText: string): VacuumTraceFrame | null {
 }
 
 /** 拉取一帧轨迹（SVG 或 JSON）。失败返回 `null`，由调用方决定是否重试。 */
-async function loadVacuumFrame(
-  url: string,
-  { signal }: { signal?: AbortSignal } = {},
-): Promise<VacuumTraceFrame | null> {
-  // 裸实体 id（或 `camera./image.` 开头）走后台 map_data 代理：HA 集成常把地图数据
-  // 压成 gzip/zlib 的 JSON，浏览器侧不能稳定解压，统一由后端解。
-  const target =
-    url.startsWith('/') || url.includes('//') ? url : '/api/camera_map_data_proxy/' + encodeURIComponent(url)
-  const response = await fetch(target, { credentials: 'same-origin', cache: 'no-store', signal })
-  if (!response.ok) return null
-  const contentType = response.headers.get('content-type') || ''
-  if (contentType.includes('json')) return dreameTracePaths(await response.json().catch(() => null))
-  return parseVacuumMapSvg(await response.text())
-}
 
 interface VacuumTraceOutcome {
   /** 该集成明确不支持地图数据（404）—— 调用方应退回位图/轨迹的通用解析。 */
@@ -245,9 +231,4 @@ export async function loadVacuumTraceFrame(
   return { unsupported: false, frame: dreameTracePaths(payload) }
 }
 
-export async function loadDreameTrace(url: string, options: { signal?: AbortSignal } = {}) {
-  return loadVacuumFrame(url, options)
-}
-
 /** 释放帧缓存（当前实现不持有外部资源，保留入口让调用方语义完整）。 */
-export function disposeVacuumFrame(): void {}

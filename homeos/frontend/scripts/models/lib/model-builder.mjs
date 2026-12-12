@@ -138,7 +138,7 @@ export function stripMeshCompression(document) {
  * 另外 120 个会以裸字节形式留在 BIN 里（约 1.4MB）。只清 accessor，不碰材质/节点，
  * 免得把「死材质」这类需要保留的槽位一起删掉。
  */
-export function pruneOrphanAccessors(document) {
+function pruneOrphanAccessors(document) {
   // `keepAttributes` 必须开：glTF-Transform 默认会顺手删掉「材质没用到」的顶点属性，
   // 全库有 200+ 个件带 TEXCOORD_0 但材质暂时不用贴图（`freezer` 就是），
   // 默认值会把 UV 一起删掉，将来加贴图就会压成一个点。

@@ -115,9 +115,14 @@ def scene_model_ids(document: Any) -> set[str]:
     floors = root.get("floors")
     scenes: list[dict] = []
     if isinstance(floors, list):
-        scenes = [
-            floor.get("scene") for floor in floors if isinstance(floor, dict) and isinstance(floor.get("scene"), dict)
-        ]
+        # 用显式循环而不是推导式：``floor.get("scene")`` 的静态类型是 ``Any``，
+        # 推导式里再收窄成 dict 后仍会把 ``None`` 带进列表类型。
+        for floor in floors:
+            if not isinstance(floor, dict):
+                continue
+            floor_scene = floor.get("scene")
+            if isinstance(floor_scene, dict):
+                scenes.append(floor_scene)
     if not scenes:
         scenes = [root]
     found: set[str] = set()

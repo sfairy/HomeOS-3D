@@ -186,7 +186,7 @@ const OPEN_SHEET = new Set([
  * 只是 `OPEN_SHEET` 的子集，用来给 `shading` 标 `double-sided`；重建后闭合的庭院植物
  * 不再列在这里——闭合体单面渲染就够，没有理由继续双面付片元开销。
  */
-export const FOLIAGE_IDS = Object.freeze([
+const FOLIAGE_IDS = Object.freeze([
   'plant',
   'plant-monstera',
   'plant-palm',

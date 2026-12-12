@@ -10,13 +10,15 @@ import sys
 import threading
 import time
 from collections import deque
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import AsyncGenerator, Callable, Generator, Iterable
 from contextlib import ExitStack, asynccontextmanager, closing
 from contextvars import ContextVar
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO
 from uuid import uuid4
+
+from ...platform.core.runtime.numbers import number_or_none
 
 event_context: ContextVar[dict[str, Any]] = ContextVar("global_log_context")
 
@@ -308,12 +310,6 @@ def _event_signature(event: dict[str, Any], metadata: dict[str, Any]) -> str:
     )
 
 
-def _as_number(value: Any) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return float(value)
-
-
 def _accumulate_request_ids(context: dict[str, Any], previous: dict[str, Any]) -> None:
     """把「首次 / 最近 / 近期」请求编号累积到合并后的事件上。"""
     request_id = str(context.get("requestId") or "")
@@ -331,10 +327,10 @@ def _accumulate_request_ids(context: dict[str, Any], previous: dict[str, Any]) -
 
 def _accumulate_durations(context: dict[str, Any], previous: dict[str, Any]) -> None:
     """耗时区间：合并后保留最短 / 最长，而不是只留最后一条。"""
-    current = _as_number(context.get("durationMs"))
+    current = number_or_none(context.get("durationMs"))
     if current is None:
         return
-    candidates = [current, _as_number(previous.get("durationMinMs")), _as_number(previous.get("durationMaxMs"))]
+    candidates = [current, number_or_none(previous.get("durationMinMs")), number_or_none(previous.get("durationMaxMs"))]
     numbers = [value for value in candidates if value is not None]
     context["durationMinMs"] = round(min(numbers), 1)
     context["durationMaxMs"] = round(max(numbers), 1)
@@ -499,7 +495,7 @@ class GlobalLogStore:
             }
 
     @asynccontextmanager
-    async def deferred_writes(self) -> Any:
+    async def deferred_writes(self) -> AsyncGenerator[None]:
         """在整个 lifespan 内提供一个「尽力而为」的诊断写入口。
 
         热路径（中间件摘要、长连接状态、慢请求提示）不该在事件循环里等写盘锁：
@@ -759,7 +755,7 @@ class GlobalLogStore:
                     break
         return result, total, sorted(categories)
 
-    def _newest_events(self) -> Iterator[dict[str, Any]]:
+    def _newest_events(self) -> Generator[dict[str, Any]]:
         """从文件尾按 64 KB 块反向产出事件（最新在前）。
 
         只读这块文件的尾部，不必先把整份 JSONL 解析成列表；跨块的半行用 ``first_line``
@@ -780,6 +776,7 @@ class GlobalLogStore:
             return True
 
         with ExitStack() as files:
+            source: BinaryIO | None = None
             with self._lock:
                 pending = tuple(self._pending)
                 position = 0
@@ -794,6 +791,8 @@ class GlobalLogStore:
             for event in reversed(pending):
                 if unique(event):
                     yield event
+            if source is None:
+                return
             first_line = b""
             try:
                 while position:

@@ -24,10 +24,10 @@ import { writeLiteFrom } from './model-builder.mjs'
 import { DEFAULT_WELD_TOLERANCE, cleanTriangles, solidifyShells } from './geometry-ops.mjs'
 
 /** 厚度上下限（世界坐标，米）：下限 0.4mm 保证任何视角都不会看穿，上限 1.5mm 连 4.7m 的车模也看不出来。 */
-export const THICKNESS_MIN = 0.0004
-export const THICKNESS_MAX = 0.0015
+const THICKNESS_MIN = 0.0004
+const THICKNESS_MAX = 0.0015
 /** 厚度相对模型最大边的比例。 */
-export const THICKNESS_RATIO = 0.0004
+const THICKNESS_RATIO = 0.0004
 
 /** 只有这三个语义由加厚重算；其余（TANGENT / COLOR_0 …）按锚点顶点整行复制。 */
 const GEOMETRY_SEMANTICS = new Set(['POSITION', 'NORMAL', 'TEXCOORD_0'])
@@ -143,7 +143,7 @@ function pruneUnusedAccessors(doc) {
 }
 
 /** 世界坐标里这件模型的厚度（米）。 */
-export function thicknessFor(size) {
+function thicknessFor(size) {
   const longest = Math.max(...size)
   return Math.min(THICKNESS_MAX, Math.max(THICKNESS_MIN, longest * THICKNESS_RATIO))
 }
@@ -158,7 +158,7 @@ export function thicknessFor(size) {
  * `writeDocument` 的资产守卫会判「扩展丢失」直接拒绝（`floorlamp` 实测）。
  * glTF-Transform 读 Draco 时已经把数据解码进 accessor，扩展实例在写回时会按新数据重压。
  */
-export function repairDocumentWatertight(doc) {
+function repairDocumentWatertight(doc) {
   const report = {
     primitives: 0,
     thickenedPatches: 0,

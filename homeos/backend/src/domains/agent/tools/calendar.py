@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from .host import HomeToolsHost, _error_message, _or, _s, logger
+from .host import HomeToolsHost, _error_message, _s, friendly_name, logger
 
 #: 单次查询最长天数（超过按 31 天截断，避免把一年的事件塞进上下文）
 MAX_RANGE_DAYS = 31
@@ -32,13 +32,6 @@ def _calendar_entities(state_store: Any) -> list[dict[str, Any]]:
         for entity in entities
         if isinstance(entity, dict) and str(entity.get("entity_id") or "").startswith("calendar.")
     ]
-
-
-def _friendly_name(entity: dict[str, Any]) -> str:
-    attributes = entity.get("attributes")
-    if isinstance(attributes, dict):
-        return str(_or(attributes.get("friendly_name"), entity.get("entity_id")))
-    return str(entity.get("entity_id") or "")
 
 
 def _parse_moment(raw: Any) -> datetime | None:
@@ -91,7 +84,7 @@ class HomeToolsCalendarMixin(HomeToolsHost):
             entity = self._state_store.get(explicit)
             if entity is None:
                 return {"error": f"未找到日历 {explicit}"}
-            return {"entity_id": explicit, "name": _friendly_name(entity)}
+            return {"entity_id": explicit, "name": friendly_name(entity)}
         candidates = [
             entity
             for entity in _calendar_entities(self._state_store)
@@ -103,11 +96,11 @@ class HomeToolsCalendarMixin(HomeToolsHost):
             return {
                 "error": "有多个日历，请先确认要操作哪一个",
                 "candidates": [
-                    {"entity_id": entity.get("entity_id"), "name": _friendly_name(entity)} for entity in candidates[:10]
+                    {"entity_id": entity.get("entity_id"), "name": friendly_name(entity)} for entity in candidates[:10]
                 ],
             }
         entity = candidates[0]
-        return {"entity_id": str(entity.get("entity_id")), "name": _friendly_name(entity)}
+        return {"entity_id": str(entity.get("entity_id")), "name": friendly_name(entity)}
 
     async def _list_calendar_events(self, entity_id: str, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
         """读取时间窗内的事件（默认现在起 7 天）。"""

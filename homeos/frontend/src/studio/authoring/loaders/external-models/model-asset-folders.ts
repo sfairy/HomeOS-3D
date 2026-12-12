@@ -542,7 +542,7 @@ for (const [folder, assetIds] of Object.entries(MODEL_ASSETS_BY_FOLDER) as [Mode
  * - `floor-lamp`（落地灯（旧版））：`floorlamp` 已用重出件顶替（2026-10-23 恢复批），
  *   旧件只留作参考，运行时不再加载。
  */
-export const RETIRED_MODEL_ASSET_IDS: ReadonlySet<string> = new Set(['floor-lamp'])
+const RETIRED_MODEL_ASSET_IDS: ReadonlySet<string> = new Set(['floor-lamp'])
 
 /** 该模型 id 是否是「故意退役」（不是漏登记）。 */
 export function isRetiredModelAssetId(assetId: string): boolean {

@@ -330,21 +330,6 @@ function computerPower(device: any, states: any = {}, requestedOn?: boolean): Om
   }
 }
 
-export function computerState(device: any, states: any = {}): ComputerState {
-  const power = computerPower(device, states)
-  return {
-    ...power,
-    name: device?.label || device?.deviceName || '电脑',
-    status: device?.powerEntityId
-      ? power.available
-        ? power.on
-          ? '已开启'
-          : '已关闭'
-        : '设备不可用'
-      : '尚未绑定电源实体',
-  }
-}
-
 /** 电源指令等待 HA 回执的上限；超时给出「设备未响应」。 */
 const POWER_RESPONSE_TIMEOUT_MS = 14_000
 export function createDevicePanel({ onControl: onControl, onLayout: onLayout = () => {} }: any) {
@@ -949,21 +934,12 @@ export const DEVICE_PROFILE_TABLE: Readonly<Record<string, DeviceProfile>> = Obj
 })
 
 /** 设备类型列表。 */
-export const DEVICE_KINDS = Object.freeze(Object.keys(DEVICE_PROFILE_TABLE))
-
-function deviceProfile(deviceKind: any): DeviceProfile | null {
-  return Object.hasOwn(DEVICE_PROFILE_TABLE, deviceKind) ? (DEVICE_PROFILE_TABLE as any)[deviceKind] : null
-}
 
 export function isDeviceKind(candidateKind: any) {
   return Object.hasOwn(DEVICE_PROFILE_TABLE, candidateKind)
 }
 
 /** 某个设备类型在场景里的全部模型类型（`modelTypes` 优先）。 */
-export function deviceModelTypes(deviceKind: any): readonly string[] {
-  const profile = deviceProfile(deviceKind)
-  return profile ? profile.modelTypes || [profile.modelType] : []
-}
 
 /** 指示灯「正常」色：设备状态、NAS、音响、电视共用同一处来源，避免各写一份字面量。 */
 export const DEVICE_STATUS_NORMAL_COLOR = '#43ce82'
@@ -1276,18 +1252,6 @@ export function deviceStatus(
     }[overallStatus],
   }
 }
-export function deviceEntityIds(device: any) {
-  const healthRules = healthRulesOf(device?.statusRules)
-  return [
-    ...new Set(
-      [
-        ...(device?.extraControls || []).map((control: any) => control.entityId),
-        device?.statusRules?.power?.entityId,
-        ...healthRules.map((healthRule: any) => healthRule?.entityId),
-      ].filter(Boolean),
-    ),
-  ]
-}
 
 /** 状态指示可选项：优先按实体自身能力，其次按域内置状态表（门锁/扫地机/空调模式等）。 */
 export function deviceIndicatorChoices(entityDescriptor: EntityDescriptor = {}, stateUpdate: any) {
@@ -1469,57 +1433,20 @@ export function fanCapabilities(attributes: any) {
  */
 
 /** 设备项的主设备 id：`deviceId` 优先，其次从实体目录里按主实体反查。 */
-function primaryDeviceId(item: any, entityEntries: any = []): string {
-  const matchedEntry = entityEntries?.get
-    ? entityEntries.get(item.entityId)
-    : entityEntries?.find((entityEntry: any) => entityEntry.entityId === item.entityId)
-  return item.deviceId || matchedEntry?.deviceId || matchedEntry?.device_id || ''
-}
 
 /** 合并后的设备清单：主设备排第一，其余按配置顺序去重（同 id 只留一条）。 */
-export function extraSourceDevices(item: any, entityEntries: any = []) {
-  const primaryId = primaryDeviceId(item, entityEntries),
-    seenDeviceIds = new Set<string>()
-  return [
-    ...(primaryId ? [{ deviceId: primaryId, deviceName: item.deviceName || '当前设备', primary: true }] : []),
-    ...(item.extraDevices || []),
-  ].filter(
-    (deviceEntry: any) =>
-      deviceEntry.deviceId && !seenDeviceIds.has(deviceEntry.deviceId) && seenDeviceIds.add(deviceEntry.deviceId),
-  )
-}
 
 /** 某个控件的归属设备：显式 `sourceDeviceId` 优先，否则算主设备。 */
-export function extraSourceId(control: any, item: any, entityEntries: any = []): string {
-  return control.sourceDeviceId || primaryDeviceId(item, entityEntries)
-}
 
 /** 该控件是否来自主设备（主设备的控件不写 `sourceDeviceId`）。 */
-function isPrimaryExtra(control: any): boolean {
-  return !control.sourceDeviceId
-}
 
 /** 当前挂在主设备下的控件实体 id 集合。 */
-export function primaryExtraIds(item: any): Set<any> {
-  return new Set((item.extraControls || []).filter(isPrimaryExtra).map((control: any) => control.entityId))
-}
 
 /**
  * 把「主设备下」的控件整体转交给某个附加设备（或清空交回主设备）。
  *
  * @param sourceDeviceId 目标设备 id；空串表示交回主设备（去掉 `sourceDeviceId`）
  */
-export function replacePrimaryExtras(item: any, sourceDeviceId = '') {
-  ;(item.extraControls = (item.extraControls || [])
-    .filter((control: any) => control.sourceDeviceId)
-    .map((control: any) => {
-      if (control.sourceDeviceId !== sourceDeviceId) return control
-      const { sourceDeviceId: _handedOverSourceId, ...restControl } = control
-      return restControl
-    })),
-    item.extraDevices &&
-      (item.extraDevices = item.extraDevices.filter((deviceEntry: any) => deviceEntry.deviceId !== sourceDeviceId))
-}
 
 /** 移除一个附加设备：连同它名下的控件一起清掉（主设备控件不受影响）。 */
 export function removeExtraDevice(item: any, deviceId: string) {
@@ -2150,15 +2077,6 @@ function gameConsoleState(gameConfig: any, stateSource: any = {}) {
 }
 
 /** 舞台图标用的指示灯视图。 */
-export function gameConsoleIndicator(gameConfig: any, stateSource: any) {
-  const consoleState = gameConsoleState(gameConfig, stateSource)
-  return {
-    ...consoleState,
-    visible: !!gameConfig.mainEntityId && consoleState.available,
-    status: consoleState.mode,
-    steady: true,
-  }
-}
 
 /**
  * 生成一条主机控制指令（`turn_on` / `turn_off` / `select_source`）。

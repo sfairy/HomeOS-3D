@@ -168,7 +168,7 @@ def _schedule_energy_backfill(app: FastAPI, entities: list[dict[str, Any]]) -> N
         logger.debug("能耗回填调度失败", exc_info=True)
 
 
-def _enrich_entity(app: FastAPI, entity: dict[str, Any]) -> dict[str, Any]:
+def _enrich_entity(app: FastAPI, entity: dict[str, Any]) -> Any:
     """给单个实体补全区域与设备归属；索引未就绪 / 无变化时原样返回。
 
     抽出来的原因：快照路径要逐条调用它，写成内联会重复「取服务 + 判空」这两步。

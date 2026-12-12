@@ -79,7 +79,7 @@ const MODIFIER_CLASSES = new Set([
 const SCAN_EXTS = new Set([".vue", ".ts", ".js", ".mjs", ".html", ".css"]);
 
 /** 逐文件扫描 `fa-<name>` token。返回「用到的图标名集合」与「命中文件数」。 */
-export function collectUsedIcons(roots = SCAN_ROOTS) {
+function collectUsedIcons(roots = SCAN_ROOTS) {
   const used = new Set();
   const files = new Set();
   const walk = (target) => {
@@ -113,7 +113,7 @@ const extname = (file) => {
 };
 
 /** 把顶层 CSS 规则切成数组（保留原文，不做重排）。 */
-export function splitTopLevelRules(css) {
+function splitTopLevelRules(css) {
   const rules = [];
   let depth = 0;
   let start = 0;
@@ -144,7 +144,7 @@ const ICON_RULE = /--fa:\s*["']\\[0-9a-f]{2,6}/i;
 const SELECTOR_CLASS = /\.(fa-[a-z0-9-]+)/g;
 const CODEPOINT = /--fa:\s*["']\\([0-9a-f]{2,6})/gi;
 
-export function filterRules(css, usedIcons) {
+function filterRules(css, usedIcons) {
   const kept = [];
   const dropped = [];
   for (const rule of splitTopLevelRules(css)) {
@@ -164,7 +164,7 @@ export function filterRules(css, usedIcons) {
   return { kept, dropped };
 }
 
-export function collectCodepoints(rules) {
+function collectCodepoints(rules) {
   const points = new Set();
   for (const rule of rules) {
     for (const match of rule.matchAll(CODEPOINT)) points.add(parseInt(match[1], 16));
@@ -172,7 +172,7 @@ export function collectCodepoints(rules) {
   return [...points].sort((a, b) => a - b);
 }
 
-export function rewriteFontFace(rules) {
+function rewriteFontFace(rules) {
   return rules.map((rule) => {
     if (!rule.startsWith("@font-face")) return rule;
     return rule.replace(
@@ -189,7 +189,7 @@ export function rewriteFontFace(rules) {
   });
 }
 
-export function buildSubsetCss({ sourceCss, usedIcons }) {
+function buildSubsetCss({ sourceCss, usedIcons }) {
   const { kept, dropped } = filterRules(sourceCss, usedIcons);
   const rewritten = rewriteFontFace(kept);
   return {
@@ -223,7 +223,7 @@ function resolvePython(explicit) {
 }
 
 /** 用 fontTools 生成字体子集。产物已入库，构建链不依赖 Python 字体工具。 */
-export function buildSubsetFont(codepoints, { python = "" } = {}) {
+function buildSubsetFont(codepoints, { python = "" } = {}) {
   const interpreter = resolvePython(python);
   if (!interpreter) {
     return { ok: false, reason: "未找到带 fontTools 的 python（pip install fonttools brotli）" };
@@ -264,7 +264,7 @@ function subsetReport() {
  * 只有装了 fontTools 才能读 cmap；缺失时返回 `null` 表示「无法判定」，由调用方
  * 降级成「体积变小」+「CSS 与扫描一致」两条断言，而不是伪造通过。
  */
-export function verifyCoverage(codepoints) {
+function verifyCoverage(codepoints) {
   const interpreter = resolvePython(process.env.HOMEOS_PYTHON || "");
   if (!interpreter) return null;
   const script =

@@ -14,6 +14,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .core import FieldError
+from ....platform.core.runtime.text import clean_text
 
 #: 字段 → 期望的实体角色（energy=累计电量 / power=瞬时功率）
 ROLE_RULES: tuple[tuple[str, str, str], ...] = (
@@ -33,10 +34,6 @@ DUPLICATE_RULES: tuple[tuple[str, str, str], ...] = (
 AttrsResolver = Callable[[str], dict[str, Any] | None]
 
 
-def _text(value: Any) -> str:
-    return str(value or "").strip()
-
-
 def _role_errors(
     touched: dict[str, Any],
     merged: dict[str, Any],
@@ -47,7 +44,7 @@ def _role_errors(
     for key, expected, message in ROLE_RULES:
         if key not in touched:
             continue
-        entity_id = _text(merged.get(key))
+        entity_id = clean_text(merged.get(key))
         if not entity_id:
             continue
         attrs = resolve_attrs(entity_id)
@@ -65,12 +62,12 @@ def _duplicate_errors(touched: dict[str, Any], merged: dict[str, Any]) -> list[F
     for left, right, message in DUPLICATE_RULES:
         if not touched_keys & {left, right}:
             continue
-        left_id = _text(merged.get(left))
-        if left_id and left_id == _text(merged.get(right)):
+        left_id = clean_text(merged.get(left))
+        if left_id and left_id == clean_text(merged.get(right)):
             errors.append({"section": "energy", "key": left, "message": message})
-    meter = _text(merged.get("meterEntityId"))
+    meter = clean_text(merged.get("meterEntityId"))
     if "circuitEntityIds" in touched and meter:
-        circuits = {_text(item) for item in (merged.get("circuitEntityIds") or [])}
+        circuits = {clean_text(item) for item in (merged.get("circuitEntityIds") or [])}
         if meter in circuits:
             errors.append(
                 {

@@ -434,12 +434,6 @@ export function carOpeningMappingError(openingConfig: any): string {
 }
 
 /** 车辆已绑定且映射合法的全部开合实体（供 `document_entity_references` 与订阅去重）。 */
-export function carOpeningEntities(carConfig: any): string[] {
-  return (Object.keys(CAR_OPENING_PARTS) as CarOpeningPart[]).flatMap((part) => {
-    const openingConfig = carConfig?.openings?.[part]
-    return openingConfig && !carOpeningMappingError(openingConfig) ? [openingConfig.openingEntityId as string] : []
-  })
-}
 
 /** 在家/离家的自动识别词表（小写比较）。 */
 const CAR_PRESENCE_LABELS = { on: ['在家', '在家里', 'Home'], off: ['离家', 'Away', 'not home'] } as const

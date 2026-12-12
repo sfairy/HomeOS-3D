@@ -34,7 +34,7 @@
 import { createEditorResources, type ResourceRelease } from './editor-resources'
 
 /** 作用域内当前存活的资源计数（诊断与自检用；不参与回收逻辑）。 */
-export interface LegacyScopeResourceCounts {
+interface LegacyScopeResourceCounts {
   /** 已登记、尚未释放的事件监听。 */
   listeners: number
   /** 已登记、尚未清除的定时器。 */

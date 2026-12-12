@@ -289,6 +289,9 @@ class HomeModeActivateResult(TypedDict, total=False):
     """家庭模式激活/幂等结果。"""
 
     success: bool
+    #: 与 ``success`` 同值的历史键：早返回分支写的是 ``ok``，记录层读的也是
+    #: ``result.get("ok")``，所以它属于契约的一部分。
+    ok: bool
     modeId: str
     modeName: str
     active: bool

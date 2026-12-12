@@ -40,7 +40,7 @@ import {
 const specsFile = path.join(specsDir, 'model-specs.json')
 const exceptionsFile = path.join(specsDir, 'spec-exceptions.json')
 /** `.../models/家居/客厅家具/沙发-lite.glb?v=1` → `sofa`（中文名经映射表反查英文 id）。 */
-export function assetIdFromUrl(url) {
+function assetIdFromUrl(url) {
   return modelIdFromUrl(url)
 }
 

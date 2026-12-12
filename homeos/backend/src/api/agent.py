@@ -22,6 +22,11 @@ from ..domains.agent.providers.implementations import DeepseekLlmProvider
 from ..domains.agent.runtime.agent_actor import AgentActor
 from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import BusinessException, ErrorCode
+from ..platform.core.http.url_safety import safe_http_base
+
+#: 旧名保留：``ops/checks/business/agent_selftest`` 直接引用它。
+_parse_model_base = safe_http_base
+
 from ..platform.security.auth_context import require_user
 from ..platform.security.limiter import rate_limit_authenticated
 
@@ -290,22 +295,6 @@ class ModelTestDto(BaseModel):
     provider: Any = None
 
 
-def _parse_model_base(raw: Any) -> str | None:
-    """只接受 http(s)、无凭据 / 查询串 / 片段的 base；其余返回 ``None``。"""
-    text = str(raw or "").strip()
-    if not text:
-        return None
-    try:
-        parsed = urlsplit(text)
-    except ValueError:  # fmt: skip
-        return None
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        return None
-    if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        return None
-    return text.rstrip("/")
-
-
 def _is_private_or_local_host(base: str) -> bool:
     """内网 / 本机地址判定：这些地址允许不填密钥（Ollama / LM Studio 常见）。"""
     host = (urlsplit(base).hostname or "").strip().lower()
@@ -347,7 +336,7 @@ async def test_model_connection(
     del user
     # 结果与凭据相关，任何中间层都不许缓存。
     response.headers["Cache-Control"] = "no-store"
-    base = _parse_model_base(dto.apiBase)
+    base = safe_http_base(dto.apiBase)
     model = str(dto.model or "").strip()
     if not base or not model:
         return {"status": "invalidInput"}

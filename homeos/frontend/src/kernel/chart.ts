@@ -75,7 +75,7 @@ export function chartLinearGradient(
 }
 
 /** 类目轴标签常规色（时序 / 数值轴） */
-export const CHART_LABEL_COLOR = 'rgba(255,255,255,0.58)'
+const CHART_LABEL_COLOR = 'rgba(255,255,255,0.58)'
 
 /** 类目轴标签次要色（横向条形图的类目名，比常规再淡一档） */
 export const CHART_LABEL_MUTED = 'rgba(255,255,255,0.55)'
@@ -100,7 +100,7 @@ export function barGradient(color: string) {
 }
 
 /** 计数类目轴（横轴，桶标签）：轴线低透明度、刻度隐藏、标签可自适应稀疏。 */
-export interface CountCategoryAxisOptions {
+interface CountCategoryAxisOptions {
   /** 桶数多时稀疏 + 旋转（默认 false：标签固定不旋转、全部显示）。 */
   adaptive?: boolean
   /** 标签字号（默认 10；自适应形态用 9 以容纳更密的标签）。 */
@@ -159,7 +159,7 @@ export function rankCategoryAxis(labels: readonly string[]) {
 }
 
 /** 计数数值轴：从 0 起、上限取 `countYMax`、虚线分割线、标签常规色。 */
-export interface CountValueAxisOptions {
+interface CountValueAxisOptions {
   /** 是否强制整数刻度（默认 true：计数图不该出现 0.5 个事件）。 */
   minInterval?: boolean
   /** 是否保留 Y 轴轴线（默认 false = 隐藏；少数图沿用 ECharts 默认的画法）。 */

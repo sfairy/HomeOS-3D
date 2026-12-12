@@ -46,7 +46,7 @@ export function clampCameraFocalLength(value: unknown, fallback = CAMERA_FOCAL_L
 }
 
 /** 正交视锥边界（世界单位）。`size` 是短边，`aspect` = 宽 / 高。 */
-export interface OrthoFrustumBounds {
+interface OrthoFrustumBounds {
   left: number
   right: number
   top: number

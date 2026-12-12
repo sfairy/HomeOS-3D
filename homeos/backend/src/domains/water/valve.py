@@ -41,12 +41,12 @@ class WaterValveService:
         entity_id = str(cfg.get("mainValveEntityId") or "").strip()
         if not entity_id:
             raise BusinessException(
-                ErrorCode.BAD_REQUEST,
+                ErrorCode.VALIDATION_FAILED,
                 str(api_error("WATER_VALVE_NOT_CONFIGURED")),
             )
         if not _is_valve_entity(entity_id):
             raise BusinessException(
-                ErrorCode.BAD_REQUEST,
+                ErrorCode.VALIDATION_FAILED,
                 str(api_error("WATER_VALVE_INVALID", entity_id)),
             )
         return entity_id

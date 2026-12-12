@@ -11,10 +11,10 @@
 1. **通知统计时间序列**（P1）：直接读运行中服务所用的同一个 sqlite，用真实
    ``notifications`` 行过一遍解析器 —— 修复前 233 条全部解析失败、图表恒为 0 线。
 2. **离线补发**：需要 HA 断连/重连，实机不可控；此项已由
-   ``command_proxy_selftest::test_replay_with_idempotency_key`` 覆盖（断言命令真的
+   ``transport_selftest::test_replay_with_idempotency_key`` 覆盖（断言命令真的
    到达连接器），这里只做「服务是否在跑」的连通性前置。
 3. **重复扫码支付**：需要支付沙箱与真实二维码；已由
-   ``store_money_flow_selftest`` 覆盖状态机层。本脚本不重复。
+   ``store_selftest``（原 ``store_money_flow_selftest``）覆盖状态机层。本脚本不重复。
 
 ## 用法
 

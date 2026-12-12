@@ -9,12 +9,10 @@
 /** 后端接受的预设头像（与 `api/auth.py` 的 AVATAR_PRESETS 一致）。 */
 export const AVATAR_PRESETS = ['sun', 'moon', 'leaf', 'mountain', 'house', 'cat'] as const
 
-export type AvatarPreset = (typeof AVATAR_PRESETS)[number] | 'custom' | null
-
 /** 头像边长（后端按 SOF 里的高宽逐像素校验）。 */
-export const AVATAR_SIZE = 256
+const AVATAR_SIZE = 256
 /** 编码后上限（含 base64，约 128KB 二进制）。 */
-export const AVATAR_MAX_BYTES = 128 * 1024
+const AVATAR_MAX_BYTES = 128 * 1024
 
 function approxBytes(dataUrl: string): number {
   const base64 = dataUrl.split(',')[1] || ''

@@ -49,10 +49,12 @@ class _HomeModeOptionalFields(StrictModel):
 
     两份 DTO 各写一遍会让「新增字段只加了一边」成为高频事故（``settleMinutes`` 就差点
     只加到创建上）：共用基类让字段集合只有一个真源。
+
+    ``config`` 特意**不在**这里：创建时它是必填的，更新时是可选的 —— 放在基类里由子类
+    覆盖会丢掉默认值（Pydantic 会把覆盖字段当成无默认值），语义也对不上。
     """
 
     icon: str | None = None
-    config: list[Any] | None = None
     triggers: list[Any] | None = None
     sortOrder: float | None = None
     exclusiveGroup: str | None = None
@@ -73,6 +75,7 @@ class CreateHomeModeDto(_HomeModeOptionalFields):
 
 class UpdateHomeModeDto(_HomeModeOptionalFields):
     name: str | None = None
+    config: list[Any] | None = None
 
 
 def _parse_pagination(page: str | None, limit: str | None) -> dict[str, Any]:

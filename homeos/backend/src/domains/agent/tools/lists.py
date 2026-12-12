@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .host import HomeToolsHost, _error_message, _or, _s, logger
+from .host import HomeToolsHost, _error_message, _s, friendly_name, logger
 
 # ===== lists =====
 #: 清单条目文本上限（HA 侧没有硬限制，但列表展示会撑破，先收敛）
@@ -35,13 +35,6 @@ def _todo_entities(state_store: Any) -> list[dict[str, Any]]:
         for entity in entities
         if isinstance(entity, dict) and str(entity.get("entity_id") or "").startswith("todo.")
     ]
-
-
-def _friendly_name(entity: dict[str, Any]) -> str:
-    attributes = entity.get("attributes")
-    if isinstance(attributes, dict):
-        return str(_or(attributes.get("friendly_name"), entity.get("entity_id")))
-    return str(entity.get("entity_id") or "")
 
 
 def _todo_request(args: dict[str, Any]) -> tuple[str, str, str, dict[str, Any] | None]:
@@ -120,7 +113,7 @@ class HomeToolsListsMixin(HomeToolsHost):
             entity = self._state_store.get(explicit)
             if entity is None:
                 return {"error": f"未找到清单 {explicit}"}
-            return {"entity_id": explicit, "name": _friendly_name(entity)}
+            return {"entity_id": explicit, "name": friendly_name(entity)}
         candidates = [
             entity
             for entity in _todo_entities(self._state_store)
@@ -132,11 +125,11 @@ class HomeToolsListsMixin(HomeToolsHost):
             return {
                 "error": "有多个待办清单，请先确认要操作哪一个",
                 "candidates": [
-                    {"entity_id": entity.get("entity_id"), "name": _friendly_name(entity)} for entity in candidates[:10]
+                    {"entity_id": entity.get("entity_id"), "name": friendly_name(entity)} for entity in candidates[:10]
                 ],
             }
         entity = candidates[0]
-        return {"entity_id": str(entity.get("entity_id")), "name": _friendly_name(entity)}
+        return {"entity_id": str(entity.get("entity_id")), "name": friendly_name(entity)}
 
     async def _list_todo_items(self, entity_id: str, actor: Any = None) -> dict[str, Any]:
         """读取清单条目（HA 的 ``todo.get_items`` 需要 ``return_response``）。"""

@@ -25,6 +25,7 @@ from __future__ import annotations
 import math
 import re
 from collections.abc import Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from typing import Any, NamedTuple, NoReturn
 
@@ -229,7 +230,7 @@ class ValidationContext:
 
     # ── 记录（布局控件）通用判定 ────────────────────────────────────────
 
-    def has_only(self, record: Any, allowed: frozenset[str]) -> bool:
+    def has_only(self, record: Any, allowed: AbstractSet[str]) -> bool:
         """是字典且没有白名单外的键。"""
         return isinstance(record, dict) and not set(record) - allowed
 

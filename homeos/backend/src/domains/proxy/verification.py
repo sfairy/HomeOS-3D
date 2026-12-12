@@ -21,6 +21,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...platform.core.ha.response_states import iter_response_states
+
 #: 「开 / 关」语义与实体 state 一一对应的域。
 _ON_OFF_DOMAINS = frozenset(
     {"light", "switch", "fan", "input_boolean", "humidifier", "siren", "automation"}
@@ -99,25 +101,11 @@ def _expected_attributes(
     return expected
 
 
-def _iter_states(value: Any):
-    """遍历响应体里的实体状态（元素可能包在 ``states`` / ``changed_states`` 里）。"""
-    if isinstance(value, list):
-        for item in value:
-            yield from _iter_states(item)
-    elif isinstance(value, dict):
-        for key in ("states", "changed_states"):
-            nested = value.get(key)
-            if isinstance(nested, list):
-                yield from _iter_states(nested)
-        if "entity_id" in value or "state" in value:
-            yield value
-
-
 def find_response_state(response: Any, entity_id: str) -> tuple[dict[str, Any] | None, int]:
     """返回目标实体的状态与响应中携带的实体条数。"""
     matched: dict[str, Any] | None = None
     count = 0
-    for state in _iter_states(response):
+    for state in iter_response_states(response):
         if not isinstance(state, dict):
             continue
         count += 1

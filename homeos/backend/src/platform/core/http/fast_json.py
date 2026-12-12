@@ -93,12 +93,13 @@ def install_fast_json_encoder() -> None:
     if _INSTALLED or orjson is None:
         return
     from fastapi import routing
+    from fastapi.encoders import jsonable_encoder as default_jsonable_encoder
 
     # ``jsonable_encoder`` 是 ``fastapi.routing`` 从 ``fastapi.encoders`` 导入的模块级名字
-    # （``serialize_response`` 用的就是它），没有出现在 ``__all__`` 里，静态分析据此报
-    # 「未导出」—— 这里直接改写模块属性，与 ``realtime/msgpack_compat`` 改写 engineio
-    # 的做法同一性质。
-    original = routing.jsonable_encoder  # pyright: ignore[reportAttributeAccessIssue]
+    # （``serialize_response`` 用的就是它），没有出现在 ``__all__`` 里。因此：
+    # - **读**走公开的 ``fastapi.encoders``，取不到时回落到它；
+    # - **写**必须直接改 ``fastapi.routing`` 的模块属性（见下），静态检查需要点名规则静音。
+    original = getattr(routing, "jsonable_encoder", default_jsonable_encoder)
 
     def jsonable_encoder(content: Any, **kwargs: Any) -> Any:
         # 带关键字 = 调用方要求做别名 / 排除 / 截断等转换，没有快路径。
@@ -106,7 +107,11 @@ def install_fast_json_encoder() -> None:
             return content
         return original(content, **kwargs)
 
-    routing.jsonable_encoder = jsonable_encoder  # pyright: ignore[reportAttributeAccessIssue]
+    # 写侧必须直接改模块属性（``setattr`` 与直接赋值等价，ruff 的 B010 也要求后者）：
+    # ``serialize_response`` 读的是 ``routing.jsonable_encoder`` 这个名字本身，
+    # 只换 ``fastapi.encoders`` 里的不会生效。这里点名规则静音，是因为「patch 私有成员」
+    # 正是本函数的目的，不是误用。
+    routing.jsonable_encoder = jsonable_encoder  # pyright: ignore[reportPrivateImportUsage]
     #: 标记：自检与重复调用据此判断「已经装过」，避免层层包装。
     routing._homeos_fast_json_encoder = True  # pyright: ignore[reportAttributeAccessIssue]
     _INSTALLED = True

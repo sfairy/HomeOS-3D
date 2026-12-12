@@ -73,12 +73,6 @@ export async function writeDocument(doc, filePath) {
   fs.writeFileSync(filePath, encoded)
 }
 
-/** 该文件是否用了 Draco。 */
-export function usesDraco(doc) {
-  const root = doc.getRoot()
-  return root.listExtensionsUsed().some((extension) => extension.extensionName === 'KHR_draco_mesh_compression')
-}
-
 /* ------------------------------------------------------------------ *
  * 世界变换
  * ------------------------------------------------------------------ */

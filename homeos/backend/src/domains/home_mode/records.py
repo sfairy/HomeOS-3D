@@ -92,7 +92,10 @@ async def _collect_condition_context(deps: Any, conditions: list[dict[str, Any]]
     presence_probe = getattr(deps, "get_presence_context", None)
     if callable(presence_probe):
         try:
-            presence = presence_probe() or {}
+            probed = presence_probe()
+            # 探测回调是 ``Any``：拿到的不是映射就按「不知道」处理（否则 presence
+            # 条件会因为一个形状不符的返回值整组报错，而不是判不满足）。
+            presence = probed if isinstance(probed, dict) else {}
         except Exception:  # 在场信息拿不到时按「不知道」处理（presence 条件会判不满足）
             logger.debug("读取在场信息失败，presence 条件按不满足处理", exc_info=True)
             presence = {}
@@ -109,7 +112,9 @@ async def check_mode_conditions(deps: Any, mode: dict[str, Any]) -> tuple[bool, 
     timezone_probe = getattr(deps, "get_home_timezone", None)
     if callable(timezone_probe):
         try:
-            timezone_name = (timezone_probe() or "").strip() or None
+            # 探测回调是 ``Any``：非字符串（含 None）一律当「没配时区」。
+            probed_zone = timezone_probe()
+            timezone_name = (probed_zone.strip() or None) if isinstance(probed_zone, str) else None
         except Exception:
             logger.debug("读取家庭时区失败，时间条件按本机时区判定", exc_info=True)
             timezone_name = None

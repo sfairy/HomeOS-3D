@@ -960,7 +960,7 @@ def _require_media_binding_identity(command: Interaction3dControlRequest) -> Non
         raise HTTPException(422, detail='投影仪控制缺少绑定身份。')
 
 
-def _bare_binding_id(binding_id: str, device_kind: str) -> str:
+def _bare_binding_id(binding_id: str | None, device_kind: str) -> str:
     text = str(binding_id or '')
     prefix = f'{device_kind}:' if device_kind else ''
     return text[len(prefix) :] if prefix and text.startswith(prefix) else text
@@ -1147,11 +1147,13 @@ async def _dispatch_environment_command(
     try:
         result = await call_service(command, request, database, viewer)
     except BaseException:
-        momentary_press is not None and _finish_momentary_press(request, command.entity_id)
+        if momentary_press is not None:
+            _finish_momentary_press(request, command.entity_id)
         if memory is not None:
             memory.complete(ticket, ok=False)
         raise
-    momentary_press is not None and _finish_momentary_press(request, command.entity_id)
+    if momentary_press is not None:
+        _finish_momentary_press(request, command.entity_id)
     if memory is not None:
         memory.complete(ticket, ok=True)
         await _publish_cover_memory_changed(request, command.entity_id)
@@ -1188,7 +1190,8 @@ def _begin_momentary_press(request: Request, primary: dict | None, entity_id: st
 def _finish_momentary_press(request: Request, entity_id: str) -> None:
     """下发完成（无论成败）：关闭发送窗口，等待状态回报。"""
     guard = _momentary_guard(request)
-    guard is not None and guard.dispatched(entity_id)
+    if guard is not None:
+        guard.dispatched(entity_id)
 
 
 async def _control_environment_device(

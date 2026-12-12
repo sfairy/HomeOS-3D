@@ -9,13 +9,7 @@ import math
 from typing import Any
 
 from .geo import estimate_local_intensity, haversine_distance_km, hypocentral_distance_km
-
-
-def _to_float(value: Any) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):  # fmt: skip
-        return float("nan")
+from ...platform.core.runtime.numbers import number_or_nan
 
 
 def _fmt(value: float) -> str:
@@ -30,17 +24,17 @@ def evaluate_local_quake_thresholds(input_data: dict[str, Any], cfg: dict[str, A
 
     返回 ``{pass, distanceKm, localIntensity, reason?}``。
     """
-    mag = _to_float(input_data.get("magnitude"))
+    mag = number_or_nan(input_data.get("magnitude"))
     distance_raw = input_data.get("distanceKm")
     distance_km: float
-    if distance_raw is not None and math.isfinite(_to_float(distance_raw)):
-        distance_km = _to_float(distance_raw)
+    if distance_raw is not None and math.isfinite(number_or_nan(distance_raw)):
+        distance_km = number_or_nan(distance_raw)
     else:
         distance_km = haversine_distance_km(
             float(cfg["homeLat"]),
             float(cfg["homeLon"]),
-            _to_float(input_data.get("latitude")),
-            _to_float(input_data.get("longitude")),
+            number_or_nan(input_data.get("latitude")),
+            number_or_nan(input_data.get("longitude")),
         )
 
     # 震中位置/距离无效时不得按「0km」通过阈值（否则会误报「就在家门口」）。
@@ -53,7 +47,7 @@ def evaluate_local_quake_thresholds(input_data: dict[str, Any], cfg: dict[str, A
         }
 
     # 本地烈度按震源距（含深度）估算：忽略深度会高估近场烈度。
-    depth_km = _to_float(input_data.get("depthKm")) if input_data.get("depthKm") is not None else 0.0
+    depth_km = number_or_nan(input_data.get("depthKm")) if input_data.get("depthKm") is not None else 0.0
     hypocenter_km = hypocentral_distance_km(distance_km, depth_km)
 
     local_intensity = estimate_local_intensity(
@@ -67,9 +61,9 @@ def evaluate_local_quake_thresholds(input_data: dict[str, Any], cfg: dict[str, A
         },
     )
 
-    min_magnitude = _to_float(cfg["minMagnitude"])
-    max_distance = _to_float(cfg["maxDistanceKm"])
-    min_intensity = _to_float(cfg["minLocalIntensity"])
+    min_magnitude = number_or_nan(cfg["minMagnitude"])
+    max_distance = number_or_nan(cfg["maxDistanceKm"])
+    min_intensity = number_or_nan(cfg["minLocalIntensity"])
 
     if not math.isfinite(mag) or mag < min_magnitude:
         return {

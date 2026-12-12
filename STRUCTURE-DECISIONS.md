@@ -24,7 +24,7 @@
 原先笼统写「bridge 禁改」是过宽的判断。
 
 **推论**：`src/studio/runtime/**` 里任何「零引用」都**不是死代码** —— 它们靠 URL 加载，
-静态扫描必然看不见。`npm run analyze:modules` 已把该区标为契约区并排除。
+静态扫描必然看不见。静态扫描时应把该区整体标为契约区并排除。
 
 ## 二、刻意保留的形态
 
@@ -79,7 +79,7 @@
 
 ## 三、刻意没拆的循环依赖
 
-`analyze:modules` 把「运行期环」与「仅类型环」分开：后者由 `import type` 形成，
+分析依赖图时要把「运行期环」与「仅类型环」分开：后者由 `import type` 形成，
 编译后整条消失，不参与求值顺序，**属良性**。剩下的运行期环都有明确理由：
 
 | 环 | 为什么留着 |
@@ -123,7 +123,7 @@
 | `biome.json` overrides | 4 条 formatter 豁免路径 |
 | `new Worker(new URL('…'))` / `new URL('…', import.meta.url)` | 字面量 URL，构建期才校验 |
 
-`bun run analyze:modules` 会把这张表的前 6 项机器化扫一遍并标出失效项。
+这张表的前 6 项属于「静态扫描看不见」的契约面，改动时需人工核对（原机器化扫描工具已移除）。
 
 ## 六、每批改动的最小验证
 
@@ -135,9 +135,8 @@ bun run build:app            # 动过 classicEntries / Worker URL / 依赖图时
 bun run audit:frontend:check # 动过 CSS / .vue / 审计白名单时必跑
 ```
 
-前端**没有单元测试**（0 个），所有验证靠以上命令 + 手点。冒烟清单见
-`bun run analyze:modules` 生成的 `docs/analysis/module-clusters/report.md`（本地产物，
-不入库，随时可删可重建）与本次提交说明。
+前端**没有单元测试**（0 个），所有验证靠以上命令 + 手点。冒烟清单见本次提交说明
+（此前的模块聚类报告属本地产物，不入库）。
 
 ## 七、扁平化与合并（2026-12-01 起）
 
@@ -166,7 +165,7 @@ bun run audit:frontend:check # 动过 CSS / .vue / 审计白名单时必跑
 | 模型 id（`rebuild-items` 按 `${id}.mjs` 装配） | 46 |
 | `.d.ts` | 3 |
 
-`analyze:modules` 的 `frozenReason()` 已把这张表写进工具，合并候选命中即跳过。
+这张表是合并候选的硬否决项：命中即跳过（原 `frozenReason()` 机器判据已随分析工具移除，改动时按表人工核对）。
 
 ### 7.3 合并判据：只有「同一调用方」才算数
 
@@ -404,7 +403,7 @@ studio/authoring/scene/overview/studio-overview-stack.ts
 
 | 位置 | 内容 | 失败模式 |
 | --- | --- | --- |
-| `ops/checks/business/*_selftest.py` | 有 1 条按**路径**读前端源码（`spiral_stairs_registry_selftest.py` 的 `ROLES`） | 自检直接 FileNotFoundError |
+| `ops/checks/business/*_selftest.py` | 有 1 条按**路径**读前端源码（`scene_selftest.py` 的 `ROLES`） | 自检直接 FileNotFoundError |
 | `ops/checks/frontend/camera-frame-roundtrip.mjs` | `path.join(SRC, 'authoring/...')` 动态 import | 检查脚本 MODULE_NOT_FOUND |
 | 源码注释里的 `` `xxx.ts` `` | 指向被改名文件的文案 | 不会报错，只是文档失真 |
 | `biome.json` overrides / files.includes | 指向已不存在的路径 | 规则静默不生效（本轮清掉 2 条陈旧项） |
@@ -510,7 +509,7 @@ studio/authoring/scene/overview/studio-overview-stack.ts
    但列表一直返回旧数据），而门禁全绿。已回滚。
    判据已收紧：后端模块级函数**只要带装饰器就不作死代码判定**。
 
-4. **自检里的 `export function` 断言会误伤**：`region_highlight_shoulder_selftest` 用
+4. **自检里的 `export function` 断言会误伤**：`scene_selftest` 用
    `"export function brightnessTopKnee" in source` 判存在。公开面收窄后断言失效，
    判据已改成只查 `function brightnessTopKnee` —— 自检要钉的是「函数在」，不是「它导出」。
 

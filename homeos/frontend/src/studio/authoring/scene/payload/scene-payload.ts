@@ -254,7 +254,7 @@ const USER_DECORATION_NAME_LIMIT = 64
  *   比整条丢弃更接近用户预期（物体还在原位，只是暂时画不出来）；
  * - `modelScale` 夹到 `0.05..20`，避免一份坏草稿把场景撑爆。
  */
-export function normalizeUserDecorationRecord(rawItemRecord: Record<string, unknown> | null | undefined) {
+function normalizeUserDecorationRecord(rawItemRecord: Record<string, unknown> | null | undefined) {
   if (rawItemRecord?.type !== 'user-decoration') return {}
   // 双键读取：上游存 `modelAssetId` / `modelName`，本仓存 `assetId` / `name`。
   // 只读一边的后果是「从导入的装饰拿不到 assetId，物件在原位但画不出来」。

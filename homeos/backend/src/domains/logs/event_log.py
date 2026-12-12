@@ -144,7 +144,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         self._energy_buffer: list[dict[str, Any]] = []
         #: 能耗旁路的批内去重键。显示行有唯一索引兜底，能耗侧是 ``+=`` 累加 ——
         #: 上游重复投递（对账撞窗口、集成重连补发）会**永久多计**，必须自己拦。
-        self._energy_seen: set[tuple[str, Any, Any]] = set()
+        self._energy_seen: set[tuple[str, Any]] = set()
         self._flush_timer: asyncio.TimerHandle | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
         self._dropped_events = 0

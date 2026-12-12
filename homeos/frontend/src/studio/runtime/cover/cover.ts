@@ -17,7 +17,7 @@ import { doorContactMismatchNotice, doorPanelTitle } from './door-panel-state'
  * 三次 Hermite 切线缓动（两端切线为 0，等价 smoothstep）。
  * 单独导出便于测试：窗帘、电机、梦幻帘共用同一条曲线。
  */
-export function coverEaseTangent(progress: number) {
+function coverEaseTangent(progress: number) {
   const clampedProgress = Math.max(0, Math.min(1, Number(progress) || 0))
   return clampedProgress * clampedProgress * (3 - 2 * clampedProgress)
 }
@@ -736,7 +736,7 @@ export function createCurtainGroup(groupEnvironment: any, firstMemberId: any, se
  */
 
 /** 记忆里的一条「位置 + 时刻」。 */
-export interface CoverMemoryPoint {
+interface CoverMemoryPoint {
   position: number
   at: number
   nativeTilt?: boolean
@@ -749,7 +749,7 @@ export interface CoverMemoryPoint {
 }
 
 /** 记忆里的一条补间样本（后端 `sample()` 的产物）。 */
-export interface CoverMemoryEstimate {
+interface CoverMemoryEstimate {
   position: number
   at: number
   target?: number
@@ -758,7 +758,7 @@ export interface CoverMemoryEstimate {
 }
 
 /** 单个实体的记忆条目。 */
-export interface CoverMemoryEntry {
+interface CoverMemoryEntry {
   position?: CoverMemoryPoint
   tilt?: CoverMemoryPoint
   closedAt?: number
@@ -774,7 +774,7 @@ export interface CoverMemoryEntry {
 }
 
 /** 归约后的实体记忆表。 */
-export type CoverMemoryMap = Record<string, CoverMemoryEntry>
+type CoverMemoryMap = Record<string, CoverMemoryEntry>
 
 /** 只认 `cover.` 域的实体：其它域即使被后端误写进来也不参与补间。 */
 const COVER_ENTITY_PATTERN = /^cover\.[a-z0-9_]+$/
@@ -851,7 +851,7 @@ function readAxisPoints(raw: any, fallbackAt: number | null) {
  *
  * 认不出来的字段一律丢掉，不猜。
  */
-export function normalizeCoverMemoryEntry(raw: any): CoverMemoryEntry | null {
+function normalizeCoverMemoryEntry(raw: any): CoverMemoryEntry | null {
   if (!raw || typeof raw != 'object') return null
   const entry: CoverMemoryEntry = { estimates: {} }
   const fallbackAt = timestamp(raw.reportAt) ?? timestamp(raw.at) ?? timestamp(raw.last_updated) ?? null
@@ -910,7 +910,7 @@ function laterPoint(
 }
 
 /** 合并两条记忆：逐轴、逐通道按 `at` 取新。 */
-export function mergeCoverMemoryEntries(
+function mergeCoverMemoryEntries(
   current: CoverMemoryEntry | undefined,
   incoming: CoverMemoryEntry | null,
 ): CoverMemoryEntry | undefined {
@@ -942,7 +942,7 @@ export function mergeCoverMemoryEntries(
  * 与上游 `_0x3b59f2` 同口径 —— 只认 `cover.` 域、可用、且状态在开合四态里的实体；
  * `current_position` 比已有记录新才覆盖；`closed` 直接记成「已合拢」的时刻。
  */
-export function observeCoverMemoryState(
+function observeCoverMemoryState(
   current: CoverMemoryEntry | undefined,
   stateChange: any,
 ): CoverMemoryEntry | undefined {
@@ -987,7 +987,7 @@ export function observeCoverMemoryState(
   return next.position || next.tilt || next.closedAt || Object.keys(next.estimates).length ? next : current
 }
 
-export interface AttachCoverMemoryOptions {
+interface AttachCoverMemoryOptions {
   /**
    * 状态表里没有、但记忆里有的实体，是否补一条 `unavailable` 占位。
    *
@@ -999,7 +999,7 @@ export interface AttachCoverMemoryOptions {
 }
 
 /** 把记忆挂到实体状态上（与上游 `{...state, coverMemory}` 同口径）。 */
-export function attachCoverMemory(
+function attachCoverMemory(
   states: Record<string, any>,
   memory: CoverMemoryMap,
   options: AttachCoverMemoryOptions = {},
@@ -1031,7 +1031,7 @@ export function attachCoverMemory(
   return patchedStates || states
 }
 
-export interface CoverMemoryClientOptions {
+interface CoverMemoryClientOptions {
   projectId?: string
   componentId?: string
   /** 注入用（单测 / 宿主自带的 fetch）；默认 `window.fetch`。 */
@@ -1040,7 +1040,7 @@ export interface CoverMemoryClientOptions {
   timeoutMs?: number
 }
 
-export interface CoverMemoryClient {
+interface CoverMemoryClient {
   /** 记录一批 HA 状态（不传 `patch` 时按整表替换实体集合）。 */
   observe(states: Record<string, any> | null | undefined, options?: { patch?: boolean }): void
   /**
@@ -1235,10 +1235,10 @@ export function createCoverMemoryClient({
  */
 
 /** 行程方向。 */
-export type CoverTravelDirection = 'opening' | 'closing'
+type CoverTravelDirection = 'opening' | 'closing'
 
 /** 一次行程的**已知起点**（`known_start`）。 */
-export interface CoverMemoryTravel {
+interface CoverMemoryTravel {
   /** 起步时的位置（0–100）。 */
   from: number
   /** 起步时刻（毫秒）。 */
@@ -1248,7 +1248,7 @@ export interface CoverMemoryTravel {
 }
 
 /** 行程字段落在条目上的形状（本模块只关心这几个键）。 */
-export interface CoverTravelFields {
+interface CoverTravelFields {
   travel?: CoverMemoryTravel
   lastState?: string
 }
@@ -1267,7 +1267,7 @@ function millis(value: unknown): number | null {
 }
 
 /** 开合状态 → 行程方向（其它状态不是「在动」）。 */
-export function travelDirectionOf(stateText: string): CoverTravelDirection | null {
+function travelDirectionOf(stateText: string): CoverTravelDirection | null {
   if (stateText === 'opening') return 'opening'
   if (stateText === 'closing') return 'closing'
   return null
@@ -1279,7 +1279,7 @@ export function travelDirectionOf(stateText: string): CoverTravelDirection | nul
  * 只在「刚进入 opening/closing」这一刻记一次：起点必须是**已知的**位置（本次上报或
  * 记忆里的最后一次），否则宁可没有 —— 一个错的起点会让补间从错误像素出发。
  */
-export function nextTravelState(
+function nextTravelState(
   entry: CoverTravelFields & { position?: { position: number } },
   stateText: string,
   reportedPosition: number | null,
@@ -1293,14 +1293,14 @@ export function nextTravelState(
 }
 
 /** 合并行程字段：起点取更晚的一段，上次状态取后到的那份（不参与时间比较）。 */
-export function mergeTravelState(merged: CoverTravelFields, incoming: CoverTravelFields): void {
+function mergeTravelState(merged: CoverTravelFields, incoming: CoverTravelFields): void {
   const shouldAdoptTravel = incoming.travel !== undefined && (!merged.travel || incoming.travel.at >= merged.travel.at)
   if (shouldAdoptTravel) merged.travel = incoming.travel
   if (incoming.lastState) merged.lastState = incoming.lastState
 }
 
 /** 解析后端带回的行程起点：认 `travel` / `knownStart` / `known_start`，认不出来就不猜。 */
-export function readTravelPayload(rawTravel: unknown): CoverMemoryTravel | null {
+function readTravelPayload(rawTravel: unknown): CoverMemoryTravel | null {
   if (!rawTravel || typeof rawTravel !== 'object') return null
   const source = rawTravel as Record<string, unknown>
   const from = position(source.from ?? source.start ?? source.position)
@@ -1310,20 +1310,20 @@ export function readTravelPayload(rawTravel: unknown): CoverMemoryTravel | null 
 }
 
 /** 解析「上一帧状态」；不在开合四态里就当没有。 */
-export function readLastState(raw: unknown, allowedStates: readonly string[]): string | undefined {
+function readLastState(raw: unknown, allowedStates: readonly string[]): string | undefined {
   const candidate = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
   return allowedStates.includes(candidate) ? candidate : undefined
 }
 
 /** 观察时刻：优先用 HA 的 `updatedAt` / `last_updated`，解析不出来才用本机时间。 */
-export function observedTimestamp(rawState: Record<string, unknown>): number {
+function observedTimestamp(rawState: Record<string, unknown>): number {
   const updatedAtText = rawState.updatedAt || rawState.last_updated
   const parsed = typeof updatedAtText === 'string' ? Date.parse(updatedAtText) : Number.NaN
   return Number.isFinite(parsed) && parsed > 0 ? parsed : Date.now()
 }
 
 /** `supported_features` 位掩码；坏值按 0（与「没有能力位」同义）。 */
-export function supportedFeatureBits(attributes: Record<string, unknown>): number {
+function supportedFeatureBits(attributes: Record<string, unknown>): number {
   const raw = attributes.supported_features
   if (raw === null || raw === undefined) return 0
   const parsed = Number(raw)
@@ -1331,7 +1331,7 @@ export function supportedFeatureBits(attributes: Record<string, unknown>): numbe
 }
 
 /** HA 是否标记了「这个状态是推测的」（`assumed_state` 有 snake/camel 两种写法）。 */
-export function isAssumedState(attributes: Record<string, unknown>, rawState: Record<string, unknown>): boolean {
+function isAssumedState(attributes: Record<string, unknown>, rawState: Record<string, unknown>): boolean {
   return attributes.assumed_state === true || rawState.assumedState === true
 }
 
@@ -1359,7 +1359,7 @@ export function isAssumedState(attributes: Record<string, unknown>, rawState: Re
  */
 
 /** 一次指令的完整状态。字段名与上游一致，便于对照 `.das` 常量。 */
-export type CoverOperation = {
+type CoverOperation = {
   token: number
   /** 目标位置；`null` = 停止（上游用 null 表达 stop）。 */
   target: number | null
@@ -1390,7 +1390,7 @@ const MIN_ACCEPT_WINDOW_MS = 15000
  * `deadline` 取 `max(15000, travel + 2000)`：一次完整行程通常 ≤ 60s，15s 下限是为了
  * 覆盖「设备状态轮询间隔 10s」这种慢信道，否则会误判成未受理。
  */
-export function beginCoverOperation(options: {
+function beginCoverOperation(options: {
   token: number
   target: number | null
   initial: number | null
@@ -1419,7 +1419,7 @@ export function beginCoverOperation(options: {
  * 不可推断的情形（设备标了 `assumed`、或明确说不支持整体反馈）直接原样返回 ——
  * 那是「我们不知道」，把它算成已受理会让面板显示一个假的进度。
  */
-export function observeCoverOperation(
+function observeCoverOperation(
   operation: CoverOperation | null,
   next: CoverObservation,
   previous: CoverObservation | null,
@@ -1430,7 +1430,7 @@ export function observeCoverOperation(
 }
 
 /** `observeCoverOperation` 的状态检查入参（也便于单测直接构造）。 */
-export type CoverObservation = {
+type CoverObservation = {
   position: number | null
   state: string
   assumed?: boolean
@@ -1503,10 +1503,6 @@ function isOpenOnlyReport(operation: CoverOperation, nextPosition: number | null
 }
 
 /** 还要等多久才该提示「未受理」；已受理或已过期返回 `Infinity`（不提示）。 */
-export function operationDelay(operation: CoverOperation | null, now: number): number {
-  if (!operation || !operation.accepted || operation.expired) return Number.POSITIVE_INFINITY
-  return Math.max(0, operation.deadline - now)
-}
 
 /**
  * 设备状态的「上报时刻」（`coverReportTime`）。
@@ -1514,28 +1510,8 @@ export function operationDelay(operation: CoverOperation | null, now: number): n
  * 用途：判断「这条状态是新的还是缓存」—— 位置没变但上报时间更新，说明设备真的
  * 又报了一次（而不是我们拿着旧值在算）。
  */
-export function coverReportTime(
-  state:
-    | {
-        raw?: { last_updated?: string; updatedAt?: string }
-      }
-    | null
-    | undefined,
-): number {
-  return Date.parse(state?.raw?.last_updated ?? state?.raw?.updatedAt ?? '')
-}
 
 /** 一段行程插值（`from → to`）。时长下限 180ms，避免「1% 的微调」看不出在动。 */
-export function coverTravel(from: number, to: number, start: number, travelTime: number) {
-  return {
-    from,
-    to,
-    start,
-    duration: Math.max(180, (Math.abs(to - from) / 100) * travelTime),
-  }
-}
-
-export type CoverMotion = { from: number; to: number; start: number; duration: number }
 
 /**
  * 预览行程：先走**一半**，并开一个探测窗口（`previewCoverTravel`）。
@@ -1543,56 +1519,22 @@ export type CoverMotion = { from: number; to: number; start: number; duration: n
  * 为什么只走一半：设备受理后会自己动到目标，我方动画继续跑完会和真实位置打架，
  * 表现为轨道「冲过去又弹回来」。半程 + 探测窗口是两者的折中。
  */
-export function previewCoverTravel(motion: CoverMotion, enabled: boolean) {
-  if (!enabled) return { motion, probe: null as null | { until: number; end: number; to: number } }
-  const { from, to, start, duration } = motion
-  const halfDuration = Math.min(900, duration / 2)
-  const midpoint = from + Math.sign(to - from) * Math.min(1, Math.abs(to - from) / 2)
-  return {
-    motion: { ...motion, to: midpoint, duration: halfDuration },
-    probe: { until: start + halfDuration, end: start + duration, to },
-  }
-}
 
 /**
  * 探测窗口结束后接续到目标（`continueCoverTravel`）。
  *
  * 返回 `null` 表示还在窗口内（调用方应保持现状）。
  */
-export function continueCoverTravel(
-  entry: {
-    probe?: { until: number; end: number; to: number } | null
-    motion?: CoverMotion | null
-    position?: number | null
-  },
-  now: number,
-): { motion: CoverMotion } | null {
-  const probe = entry.probe
-  if (!probe || now < probe.until) return null
-  const from = entry.motion?.to ?? entry.position ?? 0
-  return { motion: { from, to: probe.to, start: probe.until, duration: Math.max(180, probe.end - probe.until) } }
-}
 
 /**
  * 新指令是否与在途指令**方向相反**（`previousCoverDirection`）。
  *
  * 反向时不能直接覆盖动画：先让当前那段停住再反转，否则轨道会闪一下。
  */
-export function previousCoverDirection(
-  operation: CoverOperation | null,
-  previousPosition: number | null,
-  nextPosition: number | null,
-): boolean {
-  if (!operation?.direction || operation.stopped || operation.expired) return false
-  const moved = previousPosition !== null && nextPosition !== null ? Math.sign(nextPosition - previousPosition) : 0
-  return moved !== 0 && moved !== operation.direction
-}
 
 /** 别名：与上游导出名一致，便于契约门禁与排障时按上游名字检索。 */
-export const coverOperationDelay = operationDelay
-export const coverProgress = operationProgress
 
-export type OperationProgress = {
+type OperationProgress = {
   /** 位置的可信来源。 */
   source: 'history' | 'estimate' | 'reported' | 'unknown'
   /** 面板状态行文案；空串表示不额外提示（沿用普通状态文案）。 */
@@ -1606,7 +1548,7 @@ export type OperationProgress = {
  * `已打开 · 开度未确认` / `到位未确认` / `暂停未确认` / `开合状态待确认`。
  * 分隔符用 ` · `（上游用中点，不是斜杠）。
  */
-export function operationProgress(
+function operationProgress(
   position: number | null,
   options: {
     estimated?: boolean
@@ -2695,7 +2637,7 @@ export function coverStateLabel(stateKey: any, options: { airer?: boolean } = {}
   return Object.hasOwn(stateLabelByState, stateKey) ? (stateLabelByState as any)[stateKey] : '设备不可用'
 }
 /** 晾衣架状态：positionReversed + liftReversed 交换 opening/capabilities。 */
-export function airerState(coverStatus: any, binding: any = {}) {
+function airerState(coverStatus: any, binding: any = {}) {
   const direction = normalizeAirerDirection(binding)
   const source = coverStatus?.airerAdapted
     ? {
@@ -3092,20 +3034,17 @@ export function coverControl(coverDevice: any, serviceName: any, targetPosition:
 
 上游文案是「选择可动门模型，再绑定 cover 或 switch 实体」—— 两种都要认。
  */
-export type DoorOpenerDomain = 'switch' | 'cover'
+type DoorOpenerDomain = 'switch' | 'cover'
 
 /** 该绑定是哪种实体形态；返回 `null` 表示既不是 switch 也不是 cover。 */
-export function doorOpenerDomain(binding: any): DoorOpenerDomain | null {
+function doorOpenerDomain(binding: any): DoorOpenerDomain | null {
   const entityId = typeof binding?.entityId === 'string' ? binding.entityId : ''
   return entityId.startsWith('switch.') ? 'switch' : entityId.startsWith('cover.') ? 'cover' : null
 }
 
 /** 开门器可用：`switch` 或 `cover` 域，且不属于其它控件。 */
-export function isDoorSwitch(binding: any): boolean {
-  return doorOpenerDomain(binding) !== null
-}
 
-export type DoorSwitchState = {
+type DoorSwitchState = {
   /** 实体在线且状态可用。 */
   available: boolean
   /** 实体形态：`switch`（两态 + 开关方式）或 `cover`（有位置/行程）。 */
@@ -3133,7 +3072,7 @@ export type DoorSwitchState = {
  *
  * @param contactOpen 门磁读数（三态），没有门磁时传 `null`
  */
-export function doorSwitchState(binding: any, stateChange: any, contactOpen: boolean | null = null): DoorSwitchState {
+function doorSwitchState(binding: any, stateChange: any, contactOpen: boolean | null = null): DoorSwitchState {
   const domain = doorOpenerDomain(binding) ?? 'switch',
     entityState = stateChange?.newState || stateChange || {},
     normalizedState = String(entityState.state ?? '')
@@ -3162,7 +3101,7 @@ export function doorSwitchState(binding: any, stateChange: any, contactOpen: boo
 }
 
 /** 开门器「开 / 关」的服务调用。 */
-export function doorSwitchControl(
+function doorSwitchControl(
   binding: any,
   switchStatus: Pick<DoorSwitchState, 'ready' | 'momentary' | 'domain'>,
   serviceName: string,

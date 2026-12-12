@@ -5,7 +5,7 @@ import { roundField } from '../../editor'
 import { syncedLineChartProperties } from '../../../panel-renderer/renderer'
 import { mutatePopupModule, type PopupMutatorContext } from '../popup-document'
 
-export interface LineChartSettingsContext extends PopupMutatorContext {
+interface LineChartSettingsContext extends PopupMutatorContext {
   activeProject: any
   currentPage: () => any
 }

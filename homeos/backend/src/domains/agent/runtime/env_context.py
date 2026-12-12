@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .lunar_calendar import lunar_text
 from ....platform.core.db.json_field import object_field
+from ....platform.core.runtime.numbers import number_or_none
 
 logger = logging.getLogger("homeos.agent.env_context")
 
@@ -139,13 +140,7 @@ def _condition_text(state: str, attrs: dict[str, Any], english: bool) -> str:
     return _CONDITION_ZH.get(raw.lower(), raw)
 
 
-def _num(value: Any) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return float(value)
-
-
-def _has_cjk(text: str) -> bool:
+def _has_cjk(text: object | None) -> bool:
     """名字里有没有汉字（用来判断天气实体是不是「给中国家庭命名」的）。"""
     return any("\u4e00" <= char <= "\u9fff" for char in str(text or ""))
 
@@ -258,8 +253,8 @@ class HomeEnvironmentContextService:
         try:
             layout = self._app_config.get("layout") if self._app_config is not None else None
             quake = (layout or {}).get("earthquakeConfig") if isinstance(layout, dict) else None
-            lat = _num((quake or {}).get("latitude"))
-            lon = _num((quake or {}).get("longitude"))
+            lat = number_or_none((quake or {}).get("latitude"))
+            lon = number_or_none((quake or {}).get("longitude"))
         except Exception as exc:
             logger.debug("读取家庭坐标失败: %s", exc)
             return None

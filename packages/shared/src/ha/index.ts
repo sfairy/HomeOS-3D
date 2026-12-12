@@ -31,7 +31,7 @@
  * 注意别与 `high_risk_denylist.py` 混淆：那是**智能管家**的工具准入策略（额外拦
  * scene/script/automation 全域），比这里更严，不适用于本函数。
  *
- * 改这里必须同步改后端，并跑 `check:selftests -- --module dangerous_control_selftest`。
+ * 改这里必须同步改后端，并跑 `check:selftests -- --module safety_selftest`。
  */
 
 /** HA 离线时仍应拦截的高风险控制（阀/锁/报警/警笛） */

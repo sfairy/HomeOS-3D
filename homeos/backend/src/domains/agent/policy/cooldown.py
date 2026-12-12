@@ -5,18 +5,12 @@ import time
 from typing import Any
 
 from ..state.store import MemoryStateStore, SharedStateStore
+from ....platform.core.runtime.numbers import number_or_none
 
 logger = logging.getLogger("homeos.agent.cooldown")
 
 #: 命名空间前缀：通知冷却与设备关停冷却各占一份，互不覆盖
 DEFAULT_NAMESPACE = "agent.cooldown"
-
-
-def _as_timestamp(value: Any) -> float | None:
-    """从共享状态里取出时间戳；布尔 / 字符串 / 缺省一律当作「没有记录」。"""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    return float(value)
 
 
 class SendCooldown:
@@ -44,7 +38,7 @@ class SendCooldown:
     # 冷却窗口
     def last_sent(self, key: str) -> float | None:
         """上次成功发送的 Unix 时间；没有记录返回 ``None``。"""
-        return _as_timestamp(self._store.get(self._namespace, key))
+        return number_or_none(self._store.get(self._namespace, key))
 
     def is_cooling(self, key: str, cooldown_seconds: float, now: float | None = None) -> bool:
         """只读判断是否仍在冷却窗口内（用于跳过昂贵的数据读取）。"""
@@ -63,7 +57,7 @@ class SendCooldown:
         window = max(0.0, float(cooldown_seconds))
 
         def _apply(old: Any) -> tuple[float, bool]:
-            last = _as_timestamp(old)
+            last = number_or_none(old)
             if last is not None and moment - last < window:
                 return last, False
             return moment, True

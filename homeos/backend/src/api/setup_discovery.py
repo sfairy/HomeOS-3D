@@ -35,6 +35,7 @@ from ..domains.setup.discovery import (
     probe_host,
 )
 from ..platform.core.http.errors import BusinessException, ErrorCode
+from ..platform.core.http.url_safety import safe_http_base
 from ..platform.security.limiter import rate_limit
 
 logger = logging.getLogger("homeos.api.setup_discovery")
@@ -57,22 +58,6 @@ class SyncRequest(BaseModel):
     accessToken: Any = None
     name: Any = None
     verifyTls: Any = None
-
-
-def _parse_base(raw: Any) -> str | None:
-    """只接受 http(s)、无凭据 / 查询串 / 片段的地址。"""
-    text = str(raw or "").strip()
-    if not text:
-        return None
-    try:
-        parsed = urlsplit(text)
-    except ValueError:  # fmt: skip
-        return None
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        return None
-    if parsed.username or parsed.password or parsed.query or parsed.fragment:
-        return None
-    return text.rstrip("/")
 
 
 def _scan_id(raw: Any) -> str:
@@ -186,7 +171,7 @@ async def test_and_sync(
     owner: Any = Depends(owner_only_user),
 ) -> dict[str, Any]:
     """探测发现的地址；带令牌时直接复用既有「保存 HA 连接」链路落库。"""
-    base = _parse_base(payload.baseUrl)
+    base = safe_http_base(payload.baseUrl)
     if not base:
         raise BusinessException(ErrorCode.VALIDATION_FAILED, "baseUrl 须为 http(s) 地址")
     scheme = urlsplit(base).scheme

@@ -11,7 +11,7 @@ import { box, cylinder, merge, transform } from './primitive-kit.mjs'
 
 /** 柜体深度（不含门板与拉手外凸）；台面深 0.648，前缘留出 35mm 出挑。 */
 export const BODY_DEPTH = 0.578
-export const PLINTH_HEIGHT = 0.085
+const PLINTH_HEIGHT = 0.085
 
 export function baseCabinet({
   width = 1.2,

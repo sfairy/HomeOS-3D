@@ -15,7 +15,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, select
 
 from .sgcc import account_identity_key, account_member_rank
 from ..logs.event_log_tier import is_billing_snapshot_entity
@@ -122,7 +122,10 @@ def read_year_history(session: Any, ids: list[str], today: Any, *, unit: str | N
     行，不按单位隔离就会把立方米加到度电上。月表缺失时回退的日表聚合同样要过滤。
     """
     months = [_month_key(today, offset) for offset in range(11, -1, -1)]
-    month_conditions = [EnergyUsageMonthly.entity_id.in_(ids), EnergyUsageMonthly.month.in_(months)]
+    month_conditions: list[ColumnElement[bool]] = [
+        EnergyUsageMonthly.entity_id.in_(ids),
+        EnergyUsageMonthly.month.in_(months),
+    ]
     if unit:
         month_conditions.append(EnergyUsageMonthly.unit == unit)
     rows = session.execute(

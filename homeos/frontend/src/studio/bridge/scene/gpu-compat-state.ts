@@ -93,9 +93,6 @@ function isCompatCrashLoopActive(now = Date.now()): boolean {
 }
 
 /** 兼容模式当前是否生效（= 像素比会被压到 1×）。与舞台侧判定同口径。 */
-export function isCompatActive(now = Date.now()): boolean {
-  return describeCompatState(now) !== null
-}
 
 /** 地址栏 `?studio-compat=1` 是否强制开启（宿主页的查询串会按白名单透传给舞台）。 */
 function isCompatUrlForced(_now = Date.now()): boolean {

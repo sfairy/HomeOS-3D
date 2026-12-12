@@ -8,6 +8,7 @@ from typing import Any
 from .usage import MAX_SINGLE_DELTA_M3, business_day, meter_reading_m3
 from ...platform.core.config_sections import entity_attributes
 from ...platform.core.runtime.monitor_emit import MonitorEmitMixin
+from ...platform.core.runtime.numbers import bounded_reading, reading_float
 from ...platform.core.runtime.periodic_monitor import PeriodicMonitor
 
 logger = logging.getLogger("homeos.water.monitor")
@@ -27,18 +28,6 @@ _FLOW_UNIT_FACTORS: dict[str, float] = {
 
 #: 冷却键里「按实体」的分类：同一根管子持续流水只提醒一次，不刷屏。
 _COOLDOWN_NAMESPACE = "water"
-
-
-def _num(raw: Any) -> float | None:
-    if isinstance(raw, bool) or raw is None:
-        return None
-    if isinstance(raw, (int, float)):
-        return float(raw)
-    try:
-        return float(str(raw).strip())
-    except (TypeError, ValueError):  # fmt: skip
-        logger.debug("流量读数不是数值，按缺失处理: %r", raw)
-        return None
 
 
 #: 名字里带这些片段的是燃气/暖通回路，绝不能被当成「用水」：
@@ -66,12 +55,12 @@ def flow_lpm(entity: dict[str, Any]) -> float | None:
     return value * factor
 
 
-def _bounded(raw: Any, default: float, low: float, high: float) -> float:
-    """缺省用默认值；给了数值就夹到区间内（0 是用户明确填的，不回退默认）。"""
-    value = _num(raw)
-    if value is None:
-        return default
-    return max(low, min(high, value))
+def _num(raw: Any) -> float | None:
+    """读数解析：``bool`` / ``None`` / 不可解析 → ``None``（本地保留日志便于定位坏读数）。"""
+    parsed = reading_float(raw)
+    if parsed is None and raw is not None and not isinstance(raw, bool):
+        logger.debug("流量读数不是数值，按缺失处理: %r", raw)
+    return parsed
 
 
 def describe_water_config(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -99,8 +88,8 @@ def describe_water_config(cfg: dict[str, Any]) -> dict[str, Any]:
         "flowEntityId": str(cfg.get("flowEntityId") or "").strip(),
         "meterEntityId": str(cfg.get("meterEntityId") or "").strip(),
         # 日用量异常：今日 ≥ 历史日均 × 该倍数即告警。
-        "dailyAnomalyRatio": _bounded(cfg.get("dailyAnomalyRatio"), 2.0, 1.2, 20.0),
-        "usageLearningDays": int(_bounded(cfg.get("usageLearningDays"), 7, 3, 30)),
+        "dailyAnomalyRatio": bounded_reading(cfg.get("dailyAnomalyRatio"), 2.0, 1.2, 20.0),
+        "usageLearningDays": int(bounded_reading(cfg.get("usageLearningDays"), 7, 3, 30)),
     }
 
 
@@ -235,9 +224,14 @@ class WaterMonitor(MonitorEmitMixin, PeriodicMonitor):
         probe = getattr(self._config, "get_home_timezone", None)
         if callable(probe):
             try:
-                return probe()
+                value = probe()
             except Exception:
                 logger.debug("读取家庭时区失败，日切按本机时区", exc_info=True)
+                return None
+            # ``getattr`` 取到的是 ``object``：不假定实现方一定遵守协议，
+            # 非字符串（含空串）一律按「没配置时区」处理，交给本机时区兜底。
+            if isinstance(value, str) and value.strip():
+                return value.strip()
         return None
 
     async def _check_daily_usage(self, entity_ids: list[str], cfg: dict[str, Any]) -> None:

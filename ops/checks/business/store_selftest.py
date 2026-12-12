@@ -1,0 +1,1012 @@
+#!/usr/bin/env python3
+"""store_licensing、store_links、store_money_flow、store_route_styles、store_setup_guard 的业务自检（合并模块）。
+
+由 5 个原 *_selftest.py 合并而来：store_licensing, store_links, store_money_flow, store_route_styles, store_setup_guard。
+
+合并方式是「整文件包成函数」：每个原自检成为 _<name>()，main() 依次调用，
+断言内容一字未改。失败语义保持不变（第一个失败仍立即抛出），只是失败粒度
+从「单个原文件」变为「本模块」。
+"""
+
+from __future__ import annotations
+
+from _selftest_harness import report
+
+
+def _store_licensing() -> None:
+    """商店资金与授权口径自检（内存 SQLite）。
+
+    覆盖四条 P1：
+
+    1. ``admin_fulfill`` 对 ``pending`` 订单只写 ``paid_at`` 不改 ``status`` —— 履约失败后
+       ``FAILURE_MARKABLE_STATUSES`` 里没有 ``pending``，失败标记是空更新，订单随后过期，
+       已收到的钱既不在收入口径里、也不可退。
+    2. 续期只改 ``license.access_expires_at``，套餐权益仍按旧日期过期 → 续费反而降级。
+    3. 签名租约的 ``expiresAt`` 固定 30 天，试用/月付到期后仍可离线用一个月。
+    4. 退款老订单会吊销后来**已付费升级**的授权。
+    """
+
+
+    import sys
+    from datetime import timedelta
+
+    from _selftest_harness import ROOT, check, report
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+    from src.api.admin.orders.refund import _later_paid_upgrade_orders
+    from src.api.admin.routes import _shift_entitlement_expiry
+    from src.core.clock import utcnow
+    from src.core.models import Account, Base, Customer, Entitlement, License, Order, Product
+    from src.core.order_status import FAILURE_MARKABLE_STATUSES
+
+
+    def make_session() -> Session:
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        return Session(engine)
+
+
+    def make_account(session: Session, email: str = "buyer@example.com") -> Account:
+        # 自检里的假账号：只用于满足 NOT NULL，不参与任何鉴权路径。
+        account = Account(email=email, password_hash="not-a-real-hash", is_active=True)  # noqa: S106
+        session.add(account)
+        session.flush()
+        return account
+
+
+    def make_license(session: Session, *, expires_at=None, validity_days=None) -> License:
+        account = make_account(session)
+        customer = Customer(account_id=account.id, email=account.email, name="测试客户")
+        session.add(customer)
+        session.flush()
+        product = Product(
+            name="基础包",
+            product_type="base",
+            price_cents=1000,
+            feature_codes_json='["ha.control"]',
+            validity_days=validity_days,
+        )
+        session.add(product)
+        session.flush()
+        license_row = License(
+            customer_id=customer.id,
+            account_id=account.id,
+            product_id=product.id,
+            activation_code="X" * 16,
+            validity_days=validity_days,
+            access_started_at=utcnow(),
+            access_expires_at=expires_at,
+            active=True,
+        )
+        session.add(license_row)
+        session.flush()
+        return license_row
+
+
+    def add_entitlement(session: Session, license_row: License, *, feature: str, expires_at) -> Entitlement:
+        row = Entitlement(
+            customer_id=license_row.customer_id,
+            license_id=license_row.id,
+            product_id=license_row.product_id,
+            product_name="模块",
+            product_type="module",
+            feature_code=feature,
+            active=True,
+            starts_at=utcnow(),
+            expires_at=expires_at,
+        )
+        session.add(row)
+        session.flush()
+        return row
+
+
+    def make_order(session: Session, license_row: License, *, order_no: str, amount_cents: int = 1000) -> Order:
+        order = Order(
+            order_no=order_no,
+            customer_id=license_row.customer_id,
+            account_id=license_row.account_id,
+            email="buyer@example.com",
+            product_id=license_row.product_id,
+            product_name="基础包",
+            amount_cents=amount_cents,
+            status="fulfilled",
+            fulfilled_at=utcnow(),
+            paid_at=utcnow(),
+            license_id=license_row.id,
+        )
+        session.add(order)
+        session.flush()
+        return order
+
+
+    def test_pending_is_failure_markable_once_paid() -> None:
+        """履约失败标记必须能命中「已记收款」的订单。"""
+        check("paid 可标记失败", "paid" in FAILURE_MARKABLE_STATUSES)
+        check("pending 本身不可标记（状态要先推进）", "pending" not in FAILURE_MARKABLE_STATUSES)
+
+
+    def test_renewal_shifts_linked_entitlements() -> None:
+        session = make_session()
+        old_expiry = utcnow() + timedelta(days=30)
+        new_expiry = old_expiry + timedelta(days=365)
+        license_row = make_license(session, expires_at=old_expiry)
+        linked = add_entitlement(session, license_row, feature="module.a", expires_at=old_expiry)
+        independent = add_entitlement(
+            session, license_row, feature="module.b", expires_at=old_expiry + timedelta(days=90)
+        )
+
+        shifted = _shift_entitlement_expiry(session, license_row, old_expiry, new_expiry)
+        check("只平移与授权同步到期的权益", shifted == 1, str(shifted))
+        check("同步权益跟随新到期", linked.expires_at == new_expiry, repr(linked.expires_at))
+        check("单独配期的权益不动", independent.expires_at == old_expiry + timedelta(days=90), repr(independent.expires_at))
+
+
+    def test_renewal_to_permanent_clears_linked_entitlements() -> None:
+        session = make_session()
+        old_expiry = utcnow() + timedelta(days=10)
+        license_row = make_license(session, expires_at=old_expiry)
+        linked = add_entitlement(session, license_row, feature="module.a", expires_at=old_expiry)
+        _shift_entitlement_expiry(session, license_row, old_expiry, None)
+        check("改为永久时同步权益也永久", linked.expires_at is None, repr(linked.expires_at))
+
+
+    def test_renewal_noop_when_expiry_unchanged() -> None:
+        session = make_session()
+        expiry = utcnow() + timedelta(days=10)
+        license_row = make_license(session, expires_at=expiry)
+        add_entitlement(session, license_row, feature="module.a", expires_at=expiry)
+        check("到期时间未变时不平移", _shift_entitlement_expiry(session, license_row, expiry, expiry) == 0)
+
+
+    def test_lease_expiry_never_exceeds_license() -> None:
+        """租约到期必须是 min(now+TTL, 授权到期)。"""
+        from datetime import UTC, datetime
+
+        lease_ttl_seconds = 30 * 24 * 3600
+        now = datetime.now(UTC)
+
+        def clamp(license_expiry):
+            lease_expires_at = now + timedelta(seconds=lease_ttl_seconds)
+            if license_expiry is not None and license_expiry < lease_expires_at:
+                lease_expires_at = license_expiry
+            return lease_expires_at
+
+        soon = now + timedelta(hours=1)
+        check("授权即将到期时租约随之收紧", clamp(soon) == soon)
+        check("永久授权保持完整 TTL", clamp(None) == now + timedelta(seconds=lease_ttl_seconds))
+        far = now + timedelta(days=365)
+        check("长期授权保持完整 TTL", clamp(far) == now + timedelta(seconds=lease_ttl_seconds))
+
+
+    def test_refund_blocks_when_later_upgrade_paid() -> None:
+        session = make_session()
+        license_row = make_license(session, expires_at=utcnow() + timedelta(days=365))
+        base_order = make_order(session, license_row, order_no="ORD-BASE")
+
+        check("没有后续升级时允许退款", _later_paid_upgrade_orders(session, base_order) == [])
+
+        upgrade = make_order(session, license_row, order_no="ORD-UP", amount_cents=5000)
+        upgrade.target_license_id = license_row.id
+        upgrade.license_action = "upgrade"
+        session.flush()
+
+        found = _later_paid_upgrade_orders(session, base_order)
+        check("存在已付费升级时拒绝退款", [row.order_no for row in found] == ["ORD-UP"], str([r.order_no for r in found]))
+
+        upgrade.status = "refunded"
+        session.flush()
+        check("升级单已退款后不再阻塞", _later_paid_upgrade_orders(session, base_order) == [])
+
+
+    def test_refund_check_ignores_unpaid_upgrade() -> None:
+        session = make_session()
+        license_row = make_license(session, expires_at=utcnow() + timedelta(days=365))
+        base_order = make_order(session, license_row, order_no="ORD-BASE2")
+        pending = make_order(session, license_row, order_no="ORD-PENDING-UP", amount_cents=5000)
+        pending.target_license_id = license_row.id
+        pending.license_action = "upgrade"
+        pending.status = "pending"
+        pending.fulfilled_at = None
+        pending.paid_at = None
+        session.flush()
+        check("未付款的升级单不阻塞退款", _later_paid_upgrade_orders(session, base_order) == [])
+
+
+    def test_refund_blocks_paid_but_unfulfilled_upgrade() -> None:
+        session = make_session()
+        license_row = make_license(session, expires_at=utcnow() + timedelta(days=365))
+        base_order = make_order(session, license_row, order_no="ORD-BASE3")
+        paid_upgrade = make_order(session, license_row, order_no="ORD-PAID-UP", amount_cents=5000)
+        paid_upgrade.target_license_id = license_row.id
+        paid_upgrade.license_action = "upgrade"
+        paid_upgrade.status = "paid"
+        paid_upgrade.fulfilled_at = None
+        session.flush()
+        found = _later_paid_upgrade_orders(session, base_order)
+        check(
+            "已付款未履约的升级单也阻塞退款",
+            [row.order_no for row in found] == ["ORD-PAID-UP"],
+            str([row.order_no for row in found]),
+        )
+
+
+    def main() -> int:
+        test_pending_is_failure_markable_once_paid()
+        test_renewal_shifts_linked_entitlements()
+        test_renewal_to_permanent_clears_linked_entitlements()
+        test_renewal_noop_when_expiry_unchanged()
+        test_lease_expiry_never_exceeds_license()
+        test_refund_blocks_when_later_upgrade_paid()
+        test_refund_check_ignores_unpaid_upgrade()
+        test_refund_blocks_paid_but_unfulfilled_upgrade()
+        report("商店资金与授权口径")
+        return 0
+    main()
+
+
+def _store_links() -> None:
+    """商店入口自检：注册 / 激活 / 商店链接不得落到内网地址。
+
+    前因：注册页会自动打开商店购买页，激活页有「去商店购买 / 账号中心」，登录页有「商店 /
+    忘记密码」—— 三处都读 ``/api/v1/public/config``，取值全在 ``domains/store/discovery.py``。
+    若把「同机 + 浏览器在用 IP → 拼 ``<同一 IP>:8802``」排在商店声明的 ``STORE_BASE_URL``
+    之前，从局域网 IP 打开主应用时这些入口全变成内网地址，而默认 compose 的商店端口只绑
+    回环，那个地址根本打不开。
+
+    本自检钉住现行口径：
+
+    - 商店显式声明 ``STORE_BASE_URL``（``declared=true``）时**原样采信**，局域网 / 回环访问
+      也一样 —— 这就是「注册 / 激活 / 商店一律走公网」的配置方式；
+    - 只有商店**没声明**时，才允许「同机 + IP 访问 → ``<同一 IP>:8802``」这条离线推断；
+    - 公网域名访问且商店没声明入口时回空串（前端隐藏入口），绝不拼一个 404 链接；
+    - 显式 ``APP_STORE_URL`` 永远优先，且不产生任何发现请求。
+    """
+
+
+    import asyncio
+    from types import SimpleNamespace
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.license.store.discovery import (
+        StoreAnswer,
+        StoreBaseUrlResolver,
+        resolve_browser_store_url,
+        same_machine_store,
+    )
+
+    DECLARED = "https://homelifepay.iepose.cn"
+    LAN_ORIGIN = "http://192.168.31.175:8801"
+    PUBLIC_ORIGIN = "https://homelife.iepose.cn"
+    LOOPBACK_ORIGIN = "http://127.0.0.1:8801"
+    SAME_MACHINE = "http://homeos-store:8802"
+    REMOTE = "https://homelifepay.iepose.cn"
+
+
+    def _settings(*, license_server_url: str = SAME_MACHINE, store_url: str = "") -> SimpleNamespace:
+        return SimpleNamespace(license_server_url=license_server_url, store_url=store_url)
+
+
+    class CannedResolver(StoreBaseUrlResolver):
+        """``_discover`` 返回固定答案的解析器（不联网）。"""
+
+        def __init__(self, settings: SimpleNamespace, answer: StoreAnswer) -> None:
+            super().__init__(settings)
+            self._canned = answer
+
+        async def _discover(self) -> StoreAnswer:  # type: ignore[override]
+            return self._canned
+
+
+    def test_declared_wins_over_same_machine_inference() -> None:
+        answer = StoreAnswer(DECLARED, True)
+        check(
+            "声明优先: 局域网 IP 访问也拿公网商店地址",
+            resolve_browser_store_url(answer, LAN_ORIGIN, same_machine=True) == DECLARED,
+        )
+        check(
+            "声明优先: 回环访问也拿公网商店地址",
+            resolve_browser_store_url(answer, LOOPBACK_ORIGIN, same_machine=True) == DECLARED,
+        )
+        check(
+            "声明优先: 公网域名访问拿公网商店地址",
+            resolve_browser_store_url(answer, PUBLIC_ORIGIN, same_machine=True) == DECLARED,
+        )
+
+
+    def test_undeclared_keeps_lan_fallback() -> None:
+        # 商店没声明 STORE_BASE_URL：回显的是「调用方怎么连上我的」，即容器服务名。
+        echo = StoreAnswer("http://homeos-store:8802", False)
+        check(
+            "未声明: 局域网 + 同机 → 同一 IP 的商店端口",
+            resolve_browser_store_url(echo, LAN_ORIGIN, same_machine=True) == "http://192.168.31.175:8802",
+        )
+        check(
+            "未声明: 回环 + 同机 → 回环商店端口",
+            resolve_browser_store_url(echo, LOOPBACK_ORIGIN, same_machine=True) == "http://127.0.0.1:8802",
+        )
+        check(
+            "未声明: 公网域名 + 同机 → 空串（隐藏入口，不拼 404）",
+            resolve_browser_store_url(echo, PUBLIC_ORIGIN, same_machine=True) == "",
+        )
+
+
+    def test_undeclared_remote_deployment() -> None:
+        echo = StoreAnswer(REMOTE, False)
+        check(
+            "未声明: 分机部署回显公网域名 → 原样使用",
+            resolve_browser_store_url(echo, PUBLIC_ORIGIN, same_machine=False) == REMOTE,
+        )
+        check(
+            "未声明: 分机部署回显服务名 → 换成浏览器主机",
+            resolve_browser_store_url(StoreAnswer("http://localhost:8802", False), LAN_ORIGIN, same_machine=False)
+            == "http://192.168.31.175:8802",
+        )
+
+
+    def test_resolver_prefers_declared_answer() -> None:
+        check(
+            "解析器: 同机部署识别正确",
+            same_machine_store(_settings()) is True,
+        )
+        resolver = CannedResolver(_settings(), StoreAnswer(DECLARED, True))
+        check(
+            "解析器: 声明答案压过同机推断",
+            asyncio.run(resolver.resolve_for_browser(LAN_ORIGIN)) == DECLARED,
+        )
+
+        fallback = CannedResolver(_settings(), StoreAnswer())
+        check(
+            "解析器: 商店不可达时局域网仍有兜底入口",
+            asyncio.run(fallback.resolve_for_browser(LAN_ORIGIN)) == "http://192.168.31.175:8802",
+        )
+
+
+    def test_explicit_store_url_wins() -> None:
+        settings = _settings(store_url=DECLARED)
+        resolver = CannedResolver(settings, StoreAnswer())
+        check(
+            "解析器: 显式 APP_STORE_URL 优先且不问商店",
+            asyncio.run(resolver.resolve_for_browser(LAN_ORIGIN)) == DECLARED,
+        )
+
+
+    def main() -> int:
+        test_declared_wins_over_same_machine_inference()
+        test_undeclared_keeps_lan_fallback()
+        test_undeclared_remote_deployment()
+        test_resolver_prefers_declared_answer()
+        test_explicit_store_url_wins()
+        report("商店入口")
+        return 0
+    main()
+
+
+def _store_money_flow() -> None:
+    """商店资金流程自检（内存 SQLite，真实履约/退款代码路径）。
+
+    此前的 ``store_licensing_selftest`` 只覆盖纯函数（归属、续期平移、租约夹取）。
+    这里补**流程**：附加包「买两次退一次」把时长收回去、履约失败的标记真能落上。
+    这两条都是钱的问题，且只能靠「先写坏、再核对状态」才测得出来。
+    """
+
+
+    import json
+    import sys
+    from datetime import timedelta
+
+    from _selftest_harness import ROOT, check, report
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
+    from src.commerce import fulfill
+    from src.core.clock import utcnow
+    from src.core.models import (
+        Account,
+        Base,
+        Customer,
+        Entitlement,
+        License,
+        Order,
+        Product,
+        StoreSetting,
+    )
+
+
+    def make_session() -> Session:
+        engine = create_engine("sqlite://")
+        Base.metadata.create_all(engine)
+        return Session(engine)
+
+
+    def make_setting(session: Session) -> StoreSetting:
+        setting = session.scalars(select(StoreSetting)).first()
+        if setting is None:
+            setting = StoreSetting()
+            session.add(setting)
+            session.flush()
+        return setting
+
+
+    def make_account(session: Session, email: str = "buyer@example.com") -> Account:
+        account = Account(email=email, password_hash="not-a-real-hash", is_active=True)  # noqa: S106
+        session.add(account)
+        session.flush()
+        return account
+
+
+    def make_base_license(session: Session, *, days: int = 365) -> tuple[License, Customer, Product, Account]:
+        account = make_account(session)
+        customer = Customer(account_id=account.id, email=account.email, name="客户")
+        session.add(customer)
+        session.flush()
+        product = Product(
+            name="基础包",
+            product_type="base",
+            price_cents=10000,
+            feature_codes_json=json.dumps(["ha.control"]),
+            validity_days=days,
+        )
+        session.add(product)
+        session.flush()
+        moment = utcnow()
+        license_row = License(
+            activation_code="BASE-CODE-0001",
+            customer_id=customer.id,
+            account_id=account.id,
+            product_id=product.id,
+            product_name=product.name,
+            product_type="base",
+            feature_codes_json=json.dumps(["ha.control"]),
+            price_cents=product.price_cents,
+            validity_days=days,
+            active=True,
+            issued_at=moment,
+            access_started_at=moment,
+            access_expires_at=moment + timedelta(days=days),
+        )
+        session.add(license_row)
+        session.flush()
+        return license_row, customer, product, account
+
+
+    def make_addon(session: Session) -> Product:
+        addon = Product(
+            name="设备扩展包",
+            product_type="addon",
+            price_cents=3000,
+            feature_codes_json=json.dumps(["device.extra"]),
+            validity_days=30,
+        )
+        session.add(addon)
+        session.flush()
+        return addon
+
+
+    def make_order(session: Session, *, order_no: str, product: Product, license_row: License) -> Order:
+        order = Order(
+            order_no=order_no,
+            customer_id=license_row.customer_id,
+            account_id=license_row.account_id,
+            email="buyer@example.com",
+            product_id=product.id,
+            product_name=product.name,
+            product_type=product.product_type,
+            license_action="patch",
+            target_license_id=license_row.id,
+            license_id=license_row.id,
+            amount_cents=3000,
+            # 能走到「退款」这一步的订单必然已履约：``has_other_live_grant`` 判的就是
+            # 「还有没有别的 **fulfilled** 订单在为同一商品付款」。
+            status="fulfilled",
+            paid_at=utcnow(),
+            fulfilled_at=utcnow(),
+        )
+        session.add(order)
+        session.flush()
+        return order
+
+
+    def addon_entitlement(session: Session, license_row: License) -> Entitlement:
+        row = session.scalars(
+            select(Entitlement).where(
+                Entitlement.license_id == license_row.id, Entitlement.feature_code == "device.extra"
+            )
+        ).first()
+        assert row is not None
+        return row
+
+
+    def test_addon_refund_restores_window_when_another_grant_remains() -> None:
+        """同一附加包买两次、只退一单：时长必须退回到「只买一次」。"""
+        session = make_session()
+        make_setting(session)
+        license_row, customer, _base, _account = make_base_license(session)
+        addon = make_addon(session)
+
+        first = make_order(session, order_no="ORD-ADDON-1", product=addon, license_row=license_row)
+        fulfill.apply_addon_to_license(session, order=first, product=addon, license=license_row, customer=customer)
+        session.flush()
+        row = addon_entitlement(session, license_row)
+        window_after_first = row.expires_at
+
+        second = make_order(session, order_no="ORD-ADDON-2", product=addon, license_row=license_row)
+        fulfill.apply_addon_to_license(session, order=second, product=addon, license=license_row, customer=customer)
+        session.flush()
+        check(
+            "第二次购买把窗口顺延",
+            row.expires_at is not None and window_after_first is not None and row.expires_at > window_after_first,
+            f"{window_after_first} → {row.expires_at}",
+        )
+
+        snapshot = json.loads(second.license_state_before_json or "{}")
+        check("退款快照记录了权益窗口", "entitlement_window" in snapshot, str(sorted(snapshot)))
+
+        check("退款还原生效", fulfill.revert_license_change(session, order=second, license=license_row) is True)
+        session.flush()
+        check(
+            "权益窗口退回只买一次的时长",
+            row.expires_at == window_after_first,
+            f"期望 {window_after_first}，实际 {row.expires_at}",
+        )
+        check("权益仍处于启用状态（第一单还有效）", row.active is True)
+
+
+    def test_addon_refund_disables_entitlement_when_no_grant_left() -> None:
+        """只买过一次就退：权益停用，而不是留一个还能用的窗口。"""
+        session = make_session()
+        make_setting(session)
+        license_row, customer, _base, _account = make_base_license(session)
+        addon = make_addon(session)
+        order = make_order(session, order_no="ORD-ADDON-ONLY", product=addon, license_row=license_row)
+        fulfill.apply_addon_to_license(session, order=order, product=addon, license=license_row, customer=customer)
+        session.flush()
+        row = addon_entitlement(session, license_row)
+        check("权益已建立", row.active is True)
+
+        fulfill.revert_license_change(session, order=order, license=license_row)
+        session.flush()
+        check("唯一的发放被退款后权益停用", row.active is False)
+
+
+    def test_refund_snapshot_is_idempotent() -> None:
+        """首次快照之后不得被覆盖：重试退款时快照必须保持「最初状态」。"""
+        session = make_session()
+        make_setting(session)
+        license_row, _customer, _base, _account = make_base_license(session)
+        addon = make_addon(session)
+        order = make_order(session, order_no="ORD-SNAP", product=addon, license_row=license_row)
+
+        fulfill._capture_license_state(session, order, license_row)
+        first_snapshot = order.license_state_before_json
+        assert license_row.access_expires_at is not None
+        license_row.access_expires_at = license_row.access_expires_at + timedelta(days=99)
+        session.flush()
+        fulfill._capture_license_state(session, order, license_row)
+        check("快照只拍一次", order.license_state_before_json == first_snapshot)
+
+
+    def test_manual_settlement_status_allows_failure_marking() -> None:
+        """人工入账必须把状态推进到 ``paid``，否则履约失败的标记打不上去。
+
+        ``_fulfill_with_failure_state`` 的 UPDATE 带 ``status IN ('paid','fulfillment_failed')``；
+        订单若停在 ``pending``，那条失败标记是空更新，订单随后被过期、已收的钱既不在
+        收入口径里也不可退。
+        """
+        from src.api.admin.orders.settlement import _fulfill_with_failure_state
+        from src.core.order_status import FAILURE_MARKABLE_STATUSES
+
+        check("paid 在可标记失败的集合里", "paid" in FAILURE_MARKABLE_STATUSES)
+        check("pending 不在其中（所以状态必须先推进）", "pending" not in FAILURE_MARKABLE_STATUSES)
+
+        session = make_session()
+        setting = make_setting(session)
+        license_row, customer, _base, _account = make_base_license(session)
+        # 商品没有可用功能码 → 履约必然失败，正好用来验证失败标记能否落上。
+        broken = Product(
+            name="坏商品",
+            product_type="base",
+            price_cents=1000,
+            feature_codes_json=json.dumps([]),
+            validity_days=30,
+        )
+        session.add(broken)
+        session.flush()
+        order = Order(
+            order_no="ORD-FAIL",
+            customer_id=customer.id,
+            account_id=license_row.account_id,
+            email="buyer@example.com",
+            product_id=broken.id,
+            product_name=broken.name,
+            license_action="issue",
+            amount_cents=1000,
+            # 模拟「人工入账已把状态推进到 paid」之后的那一步。
+            status="paid",
+            paid_at=utcnow(),
+        )
+        session.add(order)
+        session.flush()
+
+        payload = _fulfill_with_failure_state(session, order=order, setting=setting, actor="admin")
+        session.flush()
+        check("履约失败被标记为 fulfillment_failed", payload.get("status") == "fulfillment_failed", str(payload.get("status")))
+        check("已请求复核", payload.get("needsReview") is True, str(payload.get("needsReview")))
+        check("失败原因写进备注", "履约失败" in str(payload.get("reviewNote") or ""), str(payload.get("reviewNote")))
+        check("失败后 fulfilled_at 被清空", order.fulfilled_at is None, str(order.fulfilled_at))
+
+
+    def main() -> int:
+        test_addon_refund_restores_window_when_another_grant_remains()
+        test_addon_refund_disables_entitlement_when_no_grant_left()
+        test_refund_snapshot_is_idempotent()
+        test_manual_settlement_status_allows_failure_marking()
+        report("商店资金流程")
+        return 0
+    main()
+
+
+def _store_route_styles() -> None:
+    """商店页面外壳自检：首页专属样式按路径注入，其余路径一行都不输出。
+
+    为什么需要它：`store-home.css`（约 28 KB）只被首页使用，为了省掉其余路由的这笔传输，
+    它从 `index.html` 的 `data-defer-style` 清单挪到了服务端按路径注入
+    （`<!--{{ROUTE_STYLES}}-->`）。这条改动有三个**都不会让构建失败**的失效方式：
+
+    1. 非首页也吐这张表 —— 传输量回到改造前，没有任何报错；
+    2. 首页漏吐 `<noscript>` 兜底 —— 关掉 JS 时首页只有 `media="print"` 那张表，
+       等于整页无样式（屏幕上是裸 HTML），只有在禁用 JS 的浏览器里才能看见；
+    3. 模板里没有占位符时抛 500 —— 「代码先上、产物后到」的滚动更新会把首页直接打挂。
+
+    以上三条都只在特定条件下才暴露，因此在源码层断言：首页拿到完整的两个节点、其余路径
+    为空串、占位符缺失时原样返回且行数不变。
+
+    用法：
+        node ops/lib/py.mjs ops/checks/business/store_route_styles_selftest.py
+    """
+
+
+    import sys
+    from dataclasses import dataclass
+    from typing import Any
+
+    from _selftest_harness import ROOT, check, report
+
+    # 商店后端的包根是 `homeos-store/backend`（内部一律 `from ..api.xxx`），与主应用的
+    # `homeos.backend.src` 是两套独立包 —— 与 `store_setup_guard_selftest` 同一套加路径方式。
+    _STORE_BACKEND = ROOT / 'homeos-store' / 'backend'
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+
+    from src.api.page_shell import (
+        HOME_ROUTE_PATHS,
+        HOME_ROUTE_STYLES,
+        ROUTE_STYLES_PLACEHOLDER,
+        inject_route_styles,
+    )
+
+    #: 与构建产物同形的模板片段：占位符所在位置就是注入点。
+    TEMPLATE = (
+        '<link rel="stylesheet" href="/store-static/store.css" media="print" data-defer-style>\n'
+        + ROUTE_STYLES_PLACEHOLDER
+        + '\n<link rel="stylesheet" href="/src/styles/touch-a11y.css">\n'
+    )
+
+
+    @dataclass
+    class FakeUrl:
+        path: str
+
+
+    @dataclass
+    class FakeRequest:
+        """`inject_route_styles` 只读 `request.url.path`，给一个同形的最小替身。"""
+
+        url: FakeUrl
+
+
+    def request_for(path: str) -> Any:
+        """``inject_route_styles`` 要的是 ``Request``，而替身只实现 ``url.path``。
+
+        返回 ``Any`` 而不是 ``FakeRequest``：给替身标注成真类型会逼着每个调用点去满足
+        ``Request`` 的全部成员，而这里要验证的只有路径分流。
+        """
+        return FakeRequest(url=FakeUrl(path=path))
+
+
+    def line_of(text: str, needle: str) -> int:
+        """``needle`` 首次出现的行号（1 起），找不到返回 0。"""
+        for index, line in enumerate(text.splitlines(), start=1):
+            if needle in line:
+                return index
+        return 0
+
+
+    def test_home_route_gets_styles() -> None:
+        home = inject_route_styles(TEMPLATE, request_for('/'))
+        check("首页注入延迟加载的 store-home.css", 'href="/store-static/store-home.css"' in home)
+        check(
+            "首页保留 media=print + data-defer-style 形态",
+            'href="/store-static/store-home.css" media="print" data-defer-style' in home,
+        )
+        check(
+            "首页同时输出 noscript 兜底",
+            '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>' in home,
+        )
+        check("首页占位符已被替换", ROUTE_STYLES_PLACEHOLDER not in home)
+        store_line = line_of(home, '/store-static/store.css')
+        home_line = line_of(home, '/store-static/store-home.css')
+        check("store-home.css 排在 store.css 之后", 0 < store_line < home_line, f"{store_line} → {home_line}")
+        # 注入点必须仍在 touch-a11y 之前：焦点环 / 44px 目标基线要压过业务样式。
+        check("注入内容仍在无障碍基线之前", home_line < line_of(home, 'touch-a11y.css'))
+
+        check("/index.html 与首页同待遇", 'store-home.css' in inject_route_styles(TEMPLATE, request_for('/index.html')))
+        check("首页路径集合就是这两条", frozenset({'/', '/index.html'}) == HOME_ROUTE_PATHS, str(HOME_ROUTE_PATHS))
+
+
+    def test_other_routes_get_nothing() -> None:
+        for path in ('/catalog', '/catalog/item-1', '/account/orders', '/admin/diagnostics', '/setup', '/user/authentication'):
+            rendered = inject_route_styles(TEMPLATE, request_for(path))
+            check(f"{path} 不输出 store-home.css", 'store-home.css' not in rendered)
+            check(f"{path} 不含空 noscript 残渣", '<noscript></noscript>' not in rendered)
+            check(f"{path} 占位符已被消费", ROUTE_STYLES_PLACEHOLDER not in rendered)
+            # 替换成空串而不是删掉整行：模板行数不变，后续按行定位的断言不会错位。
+            check(f"{path} 替换前后行数一致", len(rendered.splitlines()) == len(TEMPLATE.splitlines()))
+
+
+    def test_missing_placeholder_degrades() -> None:
+        # 旧产物（dist 里还是改造前的模板）：没有占位符时不能抛，否则「代码先上、产物后到」会打挂首页。
+        legacy = '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>\n'
+        check("缺占位符时原样返回", inject_route_styles(legacy, request_for('/')) == legacy)
+        check("缺占位符时非首页也原样返回", inject_route_styles(legacy, request_for('/admin')) == legacy)
+
+
+    def test_home_styles_shape() -> None:
+        # 两条节点都指向同一张表：少一条就有「无 JS 时首页无样式」或「延迟加载失效」的退化。
+        check("HOME_ROUTE_STYLES 引用 store-home.css", '/store-static/store-home.css' in HOME_ROUTE_STYLES)
+        check("HOME_ROUTE_STYLES 含 noscript 兜底", HOME_ROUTE_STYLES.count('<noscript>') == 1)
+        check("HOME_ROUTE_STYLES 只声明一次 link", HOME_ROUTE_STYLES.count('<link') == 2, HOME_ROUTE_STYLES)
+
+
+    def test_dev_server_injects_same_markup() -> None:
+        """dev（Vite 直出）必须与后端注入同一份标记。
+
+        回归背景：dev 走 Vite，不经过 `page_shell` 渲染，`<!--{{ROUTE_STYLES}}-->` 保留成
+        空注释 —— 非首页都正常，**唯独首页**丢掉 hero/布局样式（屏幕上「内容都在、排版没了」）。
+        修法是在 `vite.config.ts` 加一个 serve-only 插件补做这次替换；这里断言两处标记
+        与占位符**逐字一致**，避免改了一边漏了另一边。
+
+        另外必须钉住 `apply: "serve"`：构建产物里的占位符要留到运行时由后端按路由替换，
+        若构建期就注入，dist 的外壳会永久带上这张表，所有路由白付 28 KB。
+        """
+        vite_config = (ROOT / 'homeos-store' / 'frontend' / 'vite.config.ts').read_text(encoding='utf-8')
+        check("vite dev 注入占位符一致", ROUTE_STYLES_PLACEHOLDER in vite_config)
+        # 逐字比对两个片段（Python 常量就是它们拼起来的）。
+        for fragment in (
+            '<link rel="stylesheet" href="/store-static/store-home.css" media="print" data-defer-style>',
+            '<noscript><link rel="stylesheet" href="/store-static/store-home.css"></noscript>',
+        ):
+            check(f"vite dev 注入片段一致：{fragment[:42]}…", fragment in vite_config)
+        check("vite dev 插件是 serve-only", 'apply: "serve"' in vite_config)
+        check("vite dev 插件已登记", 'devRouteStylesPlugin()' in vite_config)
+        # 用真实请求路径判断（SPA 回退下 ctx.path 恒为 /index.html）。
+        check("vite dev 按 originalUrl 判断路由", 'originalUrl' in vite_config)
+
+
+    def main() -> int:
+        test_home_route_gets_styles()
+        test_other_routes_get_nothing()
+        test_missing_placeholder_degrades()
+        test_home_styles_shape()
+        test_dev_server_injects_same_markup()
+        report("商店页面外壳（路由样式注入）")
+        return 0
+    main()
+
+
+def _store_setup_guard() -> None:
+
+
+    import sys
+    import tempfile
+    from pathlib import Path
+
+    from _selftest_harness import ROOT, check, report
+
+    # 商店后端的包根是 `homeos-store/backend`（其内部一律 `from ..security.xxx`），
+    # 与主应用的 `homeos.backend.src` 是两套独立包，因此单独加路径、单独导入。
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from fastapi import Request
+    from src.security.setup_guard import SetupGuard, is_direct_local
+
+    TOKEN = "t" * 40
+
+
+    def make_request(
+        *,
+        peer: str = "127.0.0.1",
+        host: str = "localhost",
+        headers: dict[str, str] | None = None,
+    ) -> Request:
+        """构造一个只带必要字段的请求（守卫只读 client / headers）。"""
+        raw_headers = [(b"host", host.encode())]
+        for key, value in (headers or {}).items():
+            raw_headers.append((key.lower().encode(), value.encode()))
+        return Request(
+            {
+                "type": "http",
+                "method": "POST",
+                "path": "/store/v1/setup/admin",
+                "query_string": b"",
+                "headers": raw_headers,
+                "client": (peer, 45678),
+                "scheme": "http",
+                "server": ("localhost", 8802),
+            }
+        )
+
+
+    def with_guard(**kwargs):
+        """临时目录里的守卫（不碰真实 data_dir），使用固定 TOKEN。"""
+        directory = tempfile.mkdtemp(prefix="homeos-setup-guard-")
+        guard = SetupGuard(Path(directory), TOKEN, **kwargs)
+        guard.ensure_token()
+        return guard
+
+
+    def generated_guard():
+        """临时目录里的守卫，**不预置密钥** —— 让 ``ensure_token`` 真的生成并落盘。
+
+        上面 ``with_guard`` 传了 ``configured_token``，走的是 ``_configured`` 分支：
+        直接采用、不写文件。要验证「残留文件清理」就必须用这个。
+        """
+        directory = tempfile.mkdtemp(prefix="homeos-setup-guard-generated-")
+        guard = SetupGuard(Path(directory))
+        guard.ensure_token()
+        return guard
+
+
+    def test_loopback_is_not_a_credential() -> None:
+        """默认配置下，本机直连也必须带密钥。"""
+        guard = with_guard()
+        request = make_request()
+        check("回环直连被识别为 is_direct_local", is_direct_local(request) is True)
+        check("默认不允许本机免密钥", guard.allow_local_setup is False)
+        check("localAccess 为假（界面会要求填密钥）", guard.local_access(request) is False)
+        check("无密钥的本机请求被拒绝", guard.has_setup_privilege(request) is False)
+        check("带上正确密钥才放行", guard.has_setup_privilege(request, TOKEN) is True)
+        check("X-Setup-Token 头同样有效", guard.has_setup_privilege(make_request(headers={"x-setup-token": TOKEN})) is True)
+        check("错误的密钥被拒绝", guard.has_setup_privilege(request, "wrong-token") is False)
+
+
+    def test_explicit_opt_in_restores_local_convenience() -> None:
+        guard = with_guard(allow_local_setup=True)
+        request = make_request()
+        check("显式开启后本机免密钥", guard.has_setup_privilege(request) is True)
+        check("localAccess 同步为真", guard.local_access(request) is True)
+        # 非回环对端即使在开关打开时也不能免密钥。
+        remote = make_request(peer="203.0.113.7", host="shop.example.com")
+        check("远程请求仍需密钥", guard.has_setup_privilege(remote) is False)
+        check("远程请求 localAccess 为假", guard.local_access(remote) is False)
+
+
+    def test_forwarded_headers_disable_local_shortcut() -> None:
+        """带转发头的请求即使对端是回环也不算「本机直连」。"""
+        guard = with_guard(allow_local_setup=True)
+        proxied = make_request(headers={"x-forwarded-for": "203.0.113.7"})
+        check("带 X-Forwarded-For 不算本机直连", is_direct_local(proxied) is False)
+        check("带转发头时不能免密钥", guard.has_setup_privilege(proxied) is False)
+
+
+    def test_non_loopback_host_header_is_not_local() -> None:
+        request = make_request(host="shop.example.com", headers={})
+        check("Host 不是回环时不算本机直连", is_direct_local(request) is False)
+
+
+    def test_discard_file_removes_generated_token() -> None:
+        """已装好时清理残留引导密钥：文件必须真的消失。"""
+        guard = generated_guard()
+        check("引导密钥文件已生成", guard.path.is_file())
+        guard.discard_file()
+        check("残留引导密钥被删除", not guard.path.is_file(), str(guard.path))
+
+
+    def test_discard_file_keeps_foreign_token_file() -> None:
+        """不是本商店生成的密钥文件必须保留（那是运维预置的）。"""
+        guard = generated_guard()
+        guard.path.write_text("foreign-token-not-ours\n", encoding="utf-8")
+        guard.discard_file()
+        check("外来引导密钥文件被保留", guard.path.is_file(), str(guard.path))
+
+
+    def test_discard_file_failure_is_logged_not_swallowed() -> None:
+        """删除失败必须留痕 —— 残留的是一份明文一次性凭据。
+
+        旧实现 ``except (OSError, UnicodeError): pass``，而同一件事在 ``consume()`` 里
+        却会 WARNING：同一操作两种口径本身就是隐患。
+
+        断言用 ``mock.patch`` 拦截 ``logger.warning`` 调用本身，而不是挂 handler 收日志：
+        ``run_selftests.py`` 里有一句 ``logging.disable(logging.WARNING)``（业务日志属噪声），
+        挂 handler 的写法在门禁里捕获为空 —— 那条断言会**空过**，单跑却通过，
+        属于最坏的一种测试（本地绿、CI 也绿，但什么都没验）。
+        """
+        import os
+        import stat
+        from unittest import mock
+
+        from src.security import setup_guard as setup_guard_module
+
+        guard = generated_guard()
+        parent = guard.path.parent
+        # 去掉目录写权限 → unlink 抛 PermissionError（属于 OSError）。
+        os.chmod(parent, stat.S_IRUSR | stat.S_IXUSR)
+        try:
+            with mock.patch.object(setup_guard_module.logger, "warning") as warn:
+                raised = None
+                try:
+                    guard.discard_file()
+                except Exception as exc:  # 不该发生：清理失败不能让启动失败
+                    raised = exc
+        finally:
+            os.chmod(parent, stat.S_IRWXU)
+
+        check("删除失败不抛异常（不能让启动失败）", raised is None, repr(raised))
+        check("文件确实还在（fixture 有效）", guard.path.is_file(), str(guard.path))
+        check("删除失败必须产生告警调用", warn.called, str(warn.call_args_list))
+        messages = [str(call.args[0]) if call.args else "" for call in warn.call_args_list]
+        # 收紧：必须是「未能清理」这条，而不是同一函数里「外来文件已保留」那条 ——
+        # 否则 fixture 没真正触发 OSError 时，断言会靠另一条告警空过。
+        check("走的是删除失败的告警", any("未能清理" in m for m in messages), str(messages))
+        # 路径是格式化参数（模板里是 %s），必须看整个 args 而不是只渲染模板。
+        check(
+            "日志点名了文件路径",
+            any(str(guard.path) in str(call.args) for call in warn.call_args_list),
+            str(warn.call_args_list),
+        )
+
+
+    def main() -> int:
+        test_loopback_is_not_a_credential()
+        test_explicit_opt_in_restores_local_convenience()
+        test_forwarded_headers_disable_local_shortcut()
+        test_non_loopback_host_header_is_not_local()
+        test_discard_file_removes_generated_token()
+        test_discard_file_keeps_foreign_token_file()
+        test_discard_file_failure_is_logged_not_swallowed()
+        report("商店初始化守卫")
+        return 0
+    main()
+
+
+def main() -> int:
+    _store_licensing()
+    _store_links()
+    _store_money_flow()
+    _store_route_styles()
+    _store_setup_guard()
+    report("商店")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

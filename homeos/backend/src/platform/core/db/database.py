@@ -18,6 +18,7 @@ import os
 import time
 from collections.abc import Callable, Iterator
 from typing import TypeVar
+from uuid import uuid4
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine, make_url
@@ -90,6 +91,16 @@ def _sqlite_cache_size_kib() -> int:
 def _sqlite_mmap_bytes() -> int:
     """只读映射窗口（字节），可被 HOMEOS_DB_MMAP_BYTES 覆盖；0 表示关闭映射。"""
     return _environment_int("HOMEOS_DB_MMAP_BYTES", SQLITE_MMAP_SIZE_BYTES, minimum=0)
+
+
+def new_uuid() -> str:
+    """36 位 UUID 字符串（各模型的 ``id`` 默认值都用它）。
+
+    放在 ``database`` 而不是 ``models``：两个独立模型模块（``device_timer_model`` /
+    ``water_usage_model``）需要它，而 ``models.py`` 末尾会 import 这两个模块 ——
+    从 ``models`` 反向取会形成循环导入。
+    """
+    return str(uuid4())
 
 
 class Base(DeclarativeBase):

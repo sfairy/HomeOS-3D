@@ -35,15 +35,6 @@ function vacuumPoint(value: unknown): VacuumPoint | null {
 }
 
 /** 容差外的点视为无效（HA 偶尔会推 `-1/-1` 之类的哨兵值）。 */
-const BOUNDS_SLACK = 0.05
-
-export function boundedVacuumMapPoint(value: unknown): VacuumPoint | null {
-  const point = vacuumPoint(value)
-  if (!point) return null
-  if (point.x < -BOUNDS_SLACK || point.x > 1 + BOUNDS_SLACK) return null
-  if (point.y < -BOUNDS_SLACK || point.y > 1 + BOUNDS_SLACK) return null
-  return { x: Math.min(1, Math.max(0, point.x)), y: Math.min(1, Math.max(0, point.y)) }
-}
 
 /** 三点标定是否可用（三个点都合法且不共线）。 */
 function vacuumCalibrationValid(points: unknown): points is VacuumCalibrationPoint[] {

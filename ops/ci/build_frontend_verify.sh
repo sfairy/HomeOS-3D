@@ -99,7 +99,7 @@ test -f dist/homeos-store/frontend/static/store-home.css
 #   ① 占位符必须在产物里 —— 后端找不到它时会原样返回，首页静默变成无样式；
 #   ② 模板不能又把它写回去 —— 那等于每页都重新付 28 KB，构建不会报错；
 #   ③ 注入点必须排在 store.css 之后 —— 同优先级下后加载者赢，否则首页样式被 store.css 盖掉。
-# 「首页确实拿到这张表」由 `check:selftests` 的 store_route_styles_selftest 断言（跑的是真函数）。
+# 「首页确实拿到这张表」由 `check:selftests` 的 store_selftest 断言（跑的是真函数）。
 store_line=$(grep -n '/store-static/store.css' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
 route_styles_line=$(grep -n 'ROUTE_STYLES' dist/homeos-store/frontend/index.html | head -1 | cut -d: -f1)
 test -n "$store_line"

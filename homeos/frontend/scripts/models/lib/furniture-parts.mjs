@@ -3,7 +3,7 @@
  *
  * 所有配方都按「绝对坐标 + 米」建模，`rebuild-items.mjs` 只负责把包围盒居中、底面落到
  * y=0，并校验与 specs 的尺寸偏差 ≤2%。这里只放**反复出现**的构件，避免每个配方
- * 都重写四腿 / 踢脚 / 接触阴影 / 抽屉面板的坐标推导。
+ * 都重写四腿 / 踢脚 / 抽屉面板的坐标推导。
  */
 import { box, cylinder, merge, transform } from './primitive-kit.mjs'
 
@@ -21,27 +21,6 @@ export function legs4({ height, insetX, insetZ, size = 0.05, y = 0 }) {
       [-insetX, -insetZ],
     ].map(([x, z]) => transform(leg, { translate: [x, y + height / 2, z] })),
   )
-}
-
-/** 四条圆腿（软包家具、圆桌）。 */
-export function roundLegs4({ radius, height, size = 0.04, y = 0, segments = 12 }) {
-  const leg = cylinder({ radiusTop: size / 2, height, segments })
-  return merge(
-    [0, 1, 2, 3].map((index) => {
-      const angle = Math.PI / 4 + (index / 4) * Math.PI * 2
-      return transform(leg, {
-        translate: [Math.cos(angle) * radius, y + height / 2, Math.sin(angle) * radius],
-      })
-    }),
-  )
-}
-
-/**
- * 接触阴影：贴地 4mm 的闭合薄板，不参与闭合性验收，但保持 solid 拓扑干净。
- * 比地面略小一点，避免和踢脚线共面打架。
- */
-export function contactShadow(width, depth, thickness = 0.004) {
-  return b(width - 0.02, thickness, depth - 0.02, 0, thickness / 2, 0)
 }
 
 /** 柜体：左右侧板 + 顶底板 + 背板，返回 { carcass, interior } 两个块。 */

@@ -286,5 +286,3 @@ export function installViewGestures(options: InstallViewGesturesOptions) {
     },
   }
 }
-
-export type ViewGestureHandle = ReturnType<typeof installViewGestures>

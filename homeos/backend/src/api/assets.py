@@ -942,7 +942,7 @@ def delete_user_asset(asset_id: str, request: Request, database: DatabaseSession
             pass
         return Response(status_code = status.HTTP_204_NO_CONTENT)
 
-def read_builtin_asset(relative_path: str, request: Request) -> FileResponse:
+def read_builtin_asset(relative_path: str, request: Request) -> Response:
     require_license_feature(request, feature_codes.FEATURE_ASSETS)
     path = request.app.state.asset_catalog.builtin_path(relative_path)
     if path is None:

@@ -96,8 +96,9 @@ async def run_batch(
                 return_response=bool(item.get("return_response")),
                 idempotency_key=item.get("idempotency_key"),
             )
-            results[index] = await _dispatch_one(proxy, dto, index)
-            if cancel_on_error and not results[index]["ok"]:
+            row = await _dispatch_one(proxy, dto, index)
+            results[index] = row
+            if cancel_on_error and not row["ok"]:
                 stop.set()
 
     await asyncio.gather(*(_run_one(index, item) for index, item in enumerate(items)))

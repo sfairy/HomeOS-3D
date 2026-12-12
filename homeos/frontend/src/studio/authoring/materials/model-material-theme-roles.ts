@@ -30,7 +30,7 @@ import type { MaterialThemeSlotId } from './material-theme-slots'
  * 解析时能读到的材质状态。只用于「该不该让主题接管」的早退判定，
  * 不参与选槽（选槽只看角色 + 族）。
  */
-export interface MaterialThemeSlotCandidate {
+interface MaterialThemeSlotCandidate {
   transmission?: number
   emissiveMap?: unknown
   transparent?: boolean
@@ -482,7 +482,7 @@ function modelRoleSlot(itemType: string, role: string): MaterialThemeSlotId | nu
   return slots && Object.hasOwn(slots, role) ? slots[role] : undefined
 }
 
-export function isApplianceThemeModel(itemType: string): boolean {
+function isApplianceThemeModel(itemType: string): boolean {
   return (
     DEVICE_FAMILY.has(resolveModelFamily(itemType)) || /^(fridge|washer|dryer|oven|microwave|dishwasher)/.test(itemType)
   )

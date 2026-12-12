@@ -7,6 +7,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 FONT_DIR = ROOT / "homeos" / "assets-default" / "fonts"
@@ -34,10 +35,13 @@ def _font_fingerprint(path: Path) -> dict[str, int]:
 
     font = TTFont(str(path), lazy=True)
     try:
+        # fontTools 的表对象在静态类型里是泛化对象，成员名不可见 —— 显式标成 ``Any``，
+        # 把它当作「已知键的动态载荷」读取。
+        head_table: Any = font["head"]
         return {
             "glyphs": len(font.getGlyphOrder()),
             "cmap": sum(len(table.cmap) for table in font["cmap"].tables),
-            "unitsPerEm": int(font["head"].unitsPerEm),
+            "unitsPerEm": int(head_table.unitsPerEm),
         }
     finally:
         font.close()

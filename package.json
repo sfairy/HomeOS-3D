@@ -62,6 +62,7 @@
     "reset:schema-baseline": "node ops/lib/py.mjs ops/scripts/reset-schema-version.py",
     "prune:agent-timeline": "node ops/lib/py.mjs ops/scripts/prune-agent-timeline.py",
     "check:python-lock": "node ops/lib/py.mjs ops/ci/python_lock.py verify",
+    "check:pyright": "node ops/lib/py.mjs -m pyright",
     "check:image-imports": "node ops/lib/py.mjs ops/ci/image_imports.py",
     "check:event-contract": "node ops/checks/contract/check-event-contract.mjs",
     "check:camera-frame": "bun ops/checks/frontend/camera-frame-roundtrip.mjs",
@@ -81,14 +82,10 @@
     "compose:public": "node ops/lib/py.mjs ops/ci/compose_public.py",
     "drill:restore": "node ops/lib/py.mjs ops/scripts/backup_restore_drill.py",
     "check:default-fonts": "node ops/lib/py.mjs ops/scripts/compress-default-fonts.py --check",
-    "comments:audit": "bun ops/checks/comments/audit-comments.mjs",
-    "comments:apply": "bun ops/checks/comments/apply-comment-cleanup.mjs",
-    "audit:frontend": "node ops/checks/frontend/style-audit.mjs && node ops/checks/frontend/layout-audit.mjs && node ops/checks/frontend/perf-audit.mjs",
-    "audit:frontend:check": "node ops/checks/frontend/style-audit.mjs --check && node ops/checks/frontend/layout-audit.mjs --check && node ops/checks/frontend/perf-audit.mjs --check",
+    "audit:frontend": "node ops/checks/frontend/style-audit.mjs && node ops/checks/frontend/layout-audit.mjs && node ops/checks/frontend/perf-audit.mjs && node ops/checks/frontend/geometry-audit.mjs",
+    "audit:frontend:check": "node ops/checks/frontend/style-audit.mjs --check && node ops/checks/frontend/layout-audit.mjs --check && node ops/checks/frontend/perf-audit.mjs --check && node ops/checks/frontend/geometry-audit.mjs --check",
     "audit:frontend:baseline": "node ops/checks/frontend/audit-baseline.mjs",
-    "audit:frontend:diff": "node ops/checks/frontend/audit-baseline.mjs --diff",
-    "analyze:upstream": "node ops/release/upstream-diff.mjs",
-    "analyze:modules": "node ops/scripts/module-clusters.mjs"
+    "audit:frontend:diff": "node ops/checks/frontend/audit-baseline.mjs --diff"
   },
   "workspaces": [
     "homeos",

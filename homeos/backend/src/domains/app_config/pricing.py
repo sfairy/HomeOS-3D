@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
+from ...platform.core.runtime.numbers import number_or_zero
 from ...platform.core.runtime.zoned_time import zoned_date_parts
 
 TimePeriod = Literal["peak", "valley", "flat"]
@@ -40,16 +41,9 @@ def _is_time_of_use_enabled(cfg: dict[str, Any]) -> bool:
 
 def _resolve_base_unit_price(cfg: dict[str, Any], ctx: dict[str, Any]) -> float:
     if ctx.get("pricingMode") == "fixed":
-        fixed = _num(cfg.get("fixedPrice"))
-        return fixed if fixed > 0 else (_num(ctx.get("fixedPrice")) or _num(ctx.get("tierUnitPrice")))
-    return _num(ctx.get("tierUnitPrice"))
-
-
-def _num(value: Any) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return 0.0
+        fixed = number_or_zero(cfg.get("fixedPrice"))
+        return fixed if fixed > 0 else (number_or_zero(ctx.get("fixedPrice")) or number_or_zero(ctx.get("tierUnitPrice")))
+    return number_or_zero(ctx.get("tierUnitPrice"))
 
 
 def is_peak_time(now: datetime, cfg: dict[str, Any], time_zone: str | None = None) -> bool:
@@ -82,21 +76,21 @@ def get_time_period(
 
 
 def resolve_tou_unit_prices(cfg: dict[str, Any], ctx: dict[str, Any]) -> dict[str, float]:
-    t1 = _num(cfg.get("tier1Price")) if _num(cfg.get("tier1Price")) > 0 else _num(ctx.get("tier1Price"))
-    t2 = _num(cfg.get("tier2Price")) if _num(cfg.get("tier2Price")) > 0 else _num(ctx.get("tier2Price"))
-    fixed_cfg = _num(cfg.get("fixedPrice"))
+    t1 = number_or_zero(cfg.get("tier1Price")) if number_or_zero(cfg.get("tier1Price")) > 0 else number_or_zero(ctx.get("tier1Price"))
+    t2 = number_or_zero(cfg.get("tier2Price")) if number_or_zero(cfg.get("tier2Price")) > 0 else number_or_zero(ctx.get("tier2Price"))
+    fixed_cfg = number_or_zero(cfg.get("fixedPrice"))
     base_fixed = (
         fixed_cfg
         if fixed_cfg > 0
-        else (_num(ctx.get("fixedPrice")) or _num(ctx.get("tierUnitPrice")) or t1)
+        else (number_or_zero(ctx.get("fixedPrice")) or number_or_zero(ctx.get("tierUnitPrice")) or t1)
     )
     flat_base = base_fixed if ctx.get("pricingMode") == "fixed" else t1
     peak_base = base_fixed if ctx.get("pricingMode") == "fixed" else t2
     valley_base = base_fixed * 0.63 if ctx.get("pricingMode") == "fixed" else flat_base * 0.63
 
-    peak = _num(cfg.get("peakPrice")) if _num(cfg.get("peakPrice")) > 0 else peak_base
-    valley = _num(cfg.get("valleyPrice")) if _num(cfg.get("valleyPrice")) > 0 else valley_base
-    flat = _num(cfg.get("flatPrice")) if _num(cfg.get("flatPrice")) > 0 else flat_base
+    peak = number_or_zero(cfg.get("peakPrice")) if number_or_zero(cfg.get("peakPrice")) > 0 else peak_base
+    valley = number_or_zero(cfg.get("valleyPrice")) if number_or_zero(cfg.get("valleyPrice")) > 0 else valley_base
+    flat = number_or_zero(cfg.get("flatPrice")) if number_or_zero(cfg.get("flatPrice")) > 0 else flat_base
     return {"peak": peak, "valley": valley, "flat": flat}
 
 

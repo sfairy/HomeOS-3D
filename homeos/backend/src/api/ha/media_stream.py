@@ -29,6 +29,14 @@ from starlette.types import Message, Send
 
 from ...dependencies import ViewerPrincipal
 from ...domains.ha.integration.connection_query import active_connection
+from ...domains.ha.integration.connection_query import (
+    load_active_connection_snapshot as load_active_connection,
+)
+
+#: ``api/ha/proxy`` 从本模块导入 ``load_active_connection``（历史上在这里实现）。实现已收到
+#: ``domains/ha/integration/connection_query``，本模块只保留别名以免改动导入方。
+#: 列进 ``__all__`` 是必要的：ruff 会把这个「本文件不引用、只供导出」的别名当未使用删掉。
+__all__ = ["load_active_connection"]
 from ...domains.license import features as feature_codes
 from ...platform.core.db.database import Database
 from ...platform.core.runtime.background_tasks import background_tasks
@@ -205,14 +213,6 @@ def _camera_snapshot_response(entry: CameraSnapshotCacheEntry) -> Response:
     return Response(
         content=entry.content, media_type=entry.content_type, headers={"cache-control": "private, no-store"}
     )
-
-
-def load_active_connection(database_manager: Database):
-    with database_manager.session_factory() as database:
-        connection = active_connection(database)
-        if connection is not None:
-            database.expunge(connection)
-        return connection
 
 
 def load_authorized_camera_connection(database_manager: Database, viewer: ViewerPrincipal, entity_id: str):
@@ -446,7 +446,7 @@ class LicensedCameraStreamingResponse(StreamingResponse):
 
     async def stream_response(self, send: Send) -> None:
         failure: BaseException | None = None
-        self._stop_reason: str | None = None
+        self._stop_reason = None
         started = False
         finished = False
 

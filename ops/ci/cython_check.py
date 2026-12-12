@@ -29,6 +29,7 @@ docker.yml``（**手动 dispatch** 的发版工作流）里跑。2026-10-17 的�
 
 from __future__ import annotations
 
+import importlib.metadata
 import os
 import re
 import sys
@@ -101,12 +102,15 @@ def main() -> None:
     try:
         # 同上：构建期依赖，本地 venv 里没有是常态 —— daemon 里的版本检查就是给这种
         # 「忘了装 / 装错版本」用的，不能让静态分析先报一条噪音把真正的提示淹掉。
-        import Cython  # pyright: ignore[reportMissingImports]
+        importlib.import_module('Cython')
     except ModuleNotFoundError:
         raise SystemExit(f'未安装 Cython；先执行 pip install "cython=={pinned}"') from None
-    if Cython.__version__ != pinned:
+    # ``Cython.__version__`` 不在静态导出的名字里（模块没有 ``__all__``），走发行版
+    # 元数据读版本：这才是「装的是哪个 wheel」的权威来源。
+    current = importlib.metadata.version("Cython")
+    if current != pinned:
         raise SystemExit(
-            f'Cython 版本不一致：当前 {Cython.__version__}，Dockerfile 钉的是 {pinned}。'
+            f'Cython 版本不一致：当前 {current}，Dockerfile 钉的是 {pinned}。'
             f'先执行 pip install "cython=={pinned}"'
         )
 

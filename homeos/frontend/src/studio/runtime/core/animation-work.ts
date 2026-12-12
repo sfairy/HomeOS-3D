@@ -9,31 +9,8 @@
  */
 
 /** 表现时钟状态（`runtime-document` 里保存的跨帧结构）。 */
-type PresentationClock = {
-  started: number
-  lastFrame: number | null
-  firstFrame: boolean
-  elapsed: number
-}
 
 /** 单帧最多补的毫秒数：超过这个跨度的间隔视为「掉帧」而不是「时间流逝」。 */
-const PRESENTATION_MAX_STEP_MS = 50
-
-export function advancePresentationTime(
-  clock: PresentationClock,
-  previousTimeMs: number,
-  currentTimeMs: number = performance.now(),
-): number {
-  // 时间戳倒退或跨度异常大（页面被挂起）时，以「上一帧」为准，不把这段时间算进动画。
-  const currentMs = currentTimeMs - previousTimeMs > PRESENTATION_MAX_STEP_MS ? currentTimeMs : previousTimeMs
-  const frameTimeMs = Math.max(currentMs, clock.lastFrame ?? clock.started ?? currentMs)
-  return (
-    clock.firstFrame && ((clock.lastFrame = frameTimeMs), (clock.firstFrame = false)),
-    (clock.elapsed += Math.min(PRESENTATION_MAX_STEP_MS, Math.max(0, frameTimeMs - (clock.lastFrame ?? frameTimeMs)))),
-    (clock.lastFrame = frameTimeMs),
-    clock.elapsed
-  )
-}
 
 type AnimationCadence = {
   take: (nowMs: number, frameIntervalMs?: number) => number | null

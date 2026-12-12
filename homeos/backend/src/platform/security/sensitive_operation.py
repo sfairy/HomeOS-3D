@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 import os
+from typing import NoReturn
 
 from fastapi import HTTPException, Request
 from sqlalchemy import select
@@ -41,7 +42,7 @@ def _forced() -> bool:
     return raw in {"1", "true", "yes", "on"}
 
 
-def _reject_pin() -> None:
+def _reject_pin() -> NoReturn:
     raise HTTPException(
         status_code=401,
         detail={"code": "SENSITIVE_CONFIRM_REQUIRED", "message": "该操作需要再次输入密码。"},

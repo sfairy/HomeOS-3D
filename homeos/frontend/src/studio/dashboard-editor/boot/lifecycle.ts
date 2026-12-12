@@ -1282,6 +1282,16 @@ export function bootEditor(): void {
       openPopupEntityCopyBackupPicker,
       onPopupModuleCancelButtonClick,
     } = copyBackupPickers
+    // `copyBackupPickersDeps()` 是声明在 5xxx 的函数声明（会被提升），但它读的这两个值是 const，
+    // 不会提升：引导期第一次调用转发器（下面的 `previewModeForIcon(...)` / `sharedReferenceId(...)`）
+    // 就发生在 5xxx 之前，所以要在这里先初始化，否则依赖袋求值时撞进 TDZ。
+    const entityPickerHintText = '推荐去 HA 复制实体 ID，粘贴搜索。可精准选择。'
+    const { deferUntilEntitiesLoaded: popupBeingRenamed }: any = createEditorPickerLifecycle2({
+      getEntitiesLoaded: () => editorCtx.isAreEntitiesLoaded,
+      getEntityLoadPromise: () => editorCtx.entitiesLoadPromise,
+      loadEntities: ensureEntitiesLoaded,
+      reportError: handleOperationError,
+    })
     const assetManagement = bindDeps(assetManagementDeps)({
       onPopupModuleClimateDeviceTypeClick: onPopupModuleClimateDeviceTypeClickImpl,
       selectAssetFolder: selectAssetFolderImpl,
@@ -5227,13 +5237,6 @@ export function bootEditor(): void {
       ensureEditorRenderer,
       handleOperationError,
       copyBackupPickers: copyBackupPickersDeps,
-    })
-    const entityPickerHintText = '推荐去 HA 复制实体 ID，粘贴搜索。可精准选择。'
-    const { deferUntilEntitiesLoaded: popupBeingRenamed }: any = createEditorPickerLifecycle2({
-      getEntitiesLoaded: () => editorCtx.isAreEntitiesLoaded,
-      getEntityLoadPromise: () => editorCtx.entitiesLoadPromise,
-      loadEntities: ensureEntitiesLoaded,
-      reportError: handleOperationError,
     })
     // ── P4 切片转发器（声明级切片：宿主侧薄转发器 + 依赖袋，都是函数声明 → 提升，位置无关）──
 

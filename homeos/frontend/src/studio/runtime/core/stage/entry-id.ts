@@ -127,6 +127,3 @@ export function warnIfStageLocatorLeaks(hostMessage: any): void {
 }
 
 /** 仅测试 / 调试用：清空告警去重表。 */
-export function resetLeakReports(): void {
-  reportedLeaks.clear()
-}

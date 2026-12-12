@@ -14,6 +14,7 @@ import logging
 from typing import Any
 
 from ....platform.core.config_sections import config_section
+from ....platform.core.runtime.task_control import cancel_task
 
 logger = logging.getLogger("homeos.weather.watch")
 
@@ -80,13 +81,8 @@ class WeatherWatchService:
 
     async def stop(self) -> None:
         self._stop = True
-        if self._task is not None:
-            self._task.cancel()
-            try:
-                await self._task
-            except (asyncio.CancelledError, Exception):
-                pass
-            self._task = None
+        await cancel_task(self._task)
+        self._task = None
 
     async def _loop(self) -> None:
         # 启动延迟：避开应用启动高峰

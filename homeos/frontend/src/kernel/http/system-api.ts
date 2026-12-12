@@ -82,7 +82,7 @@ export function fetchSystemDiagnostics(config?: AxiosRequestConfig) {
 }
 
 /** 系统后台任务快照：名称/描述/间隔/启用/运行次数/最近/下次执行/最近错误。 */
-export type SystemJobSnapshot = {
+type SystemJobSnapshot = {
   name: string
   description: string
   intervalMs?: number
@@ -311,7 +311,7 @@ export function speakVoiceMultiple(payload: Record<string, unknown>, config?: Ax
 type ZombieBindingSource = 'layoutWidget' | 'room' | 'stats' | 'haConfig' | 'alertRule'
 
 /** 单条僵尸绑定 */
-export type ZombieBindingItem = {
+type ZombieBindingItem = {
   source: ZombieBindingSource
   entityId: string
   /** 展示用实体名；缺省时前端回退为 object_id */
@@ -326,7 +326,7 @@ export type ZombieBindingItem = {
  * `skipped` 表示 HA 尚未同步、根本没有检查；`partial` 表示只对照了状态库，
  * 结果可能不完整。两者都不能当成「没有僵尸」。
  */
-export type ZombieScanInfo = {
+type ZombieScanInfo = {
   status: 'ok' | 'skipped' | 'partial'
   reason?: string
   haSynced: boolean
@@ -338,13 +338,13 @@ export type ZombieScanInfo = {
 }
 
 /** GET /system/devices 响应 */
-export type DevicesOverviewResponse = {
+type DevicesOverviewResponse = {
   zombieBindings: ZombieBindingItem[]
   scan?: ZombieScanInfo
 }
 
 /** 批量解绑结果 */
-export type ZombieUnbindResponse = {
+type ZombieUnbindResponse = {
   processed: number
   unbound: number
   skipped: number
@@ -388,7 +388,7 @@ type RetentionLastCleanup = {
 }
 
 /** GET /system/config/retention 响应 */
-export type RetentionConfigResponse = {
+type RetentionConfigResponse = {
   policies: RetentionPolicyItem[]
   lastCleanup: RetentionLastCleanup | null
   estimatedRows: Record<string, number>
@@ -407,7 +407,7 @@ export function updateRetentionConfig(body: { retention: Record<string, number> 
 // 跨端网络与远程访问（供原生端同步与登录下发读取）
 
 /** GET /system/network-info 响应（与后端 NetworkInfo 对齐） */
-export type SystemNetworkInfo = {
+type SystemNetworkInfo = {
   /** 后端监听端口 */
   port: number
   /** 前端访问端口（生产由后端托管 SPA，走后端回退链推导） */

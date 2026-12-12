@@ -18,7 +18,7 @@
 export type ResourceRelease = () => void
 
 /** 资源类别；`dispose()` 的失败告警与 `counts()` 都按此分桶。 */
-export type ResourceCategory = 'listeners' | 'timers' | 'observers' | 'nodes'
+type ResourceCategory = 'listeners' | 'timers' | 'observers' | 'nodes'
 
 export interface EditorResources {
   /**

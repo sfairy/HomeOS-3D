@@ -14,6 +14,9 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
+from ...platform.core.runtime.numbers import iso_seconds_or_none
+from ...platform.core.runtime.text import clean_text
+
 INTENT_SUMMARY_MAX = 160
 TRIGGER_DESCRIPTION_MAX = 120
 MAX_CANDIDATES = 5
@@ -34,16 +37,6 @@ _ACTION_KEYS = ("service", "actionService", "action_service", "serviceName", "se
 _DATA_KEYS = ("data", "actionData", "action_data", "service_data", "serviceData")
 _SUMMARY_KEYS = ("intentSummary", "intent_summary", "intent_text", "intentText", "summary")
 _RAW_PROMPT_KEYS = ("rawPrompt", "raw_prompt", "intent_text", "intentText")
-
-
-def text(value: Any) -> str:
-    return str(value or "").strip()
-
-
-def iso(value: datetime | None) -> str | None:
-    if value is None:
-        return None
-    return value.replace(tzinfo=UTC).isoformat()
 
 
 def naive_now() -> datetime:
@@ -298,6 +291,12 @@ def _qualify_service(service: str, targets: list[dict[str, Any]]) -> str:
     return value
 
 
+#: 本模块的 ``text`` 是 ``clean_text`` 的历史名字（``findings`` / ``landing`` / ``drafts`` 按它导入）。
+text = clean_text
+
+#: 旧名 ``iso`` 保留：``domains/automation/drafts`` 等按它导入。
+iso = iso_seconds_or_none
+
 __all__ = [
     "INTENT_SUMMARY_MAX",
     "MAX_CANDIDATES",
@@ -309,6 +308,7 @@ __all__ = [
     "first",
     "is_high_risk",
     "iso",
+    "iso_seconds_or_none",
     "merge_spec",
     "naive_now",
     "normalize_spec",

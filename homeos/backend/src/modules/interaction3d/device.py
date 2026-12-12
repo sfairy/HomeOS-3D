@@ -681,11 +681,14 @@ def _validate_tire_pressure(ctx: ValidationContext, item: dict, fail) -> None:
         fail()
 
 
-def _validate_computer_bindings(ctx: ValidationContext, item: dict, fail) -> None:
+def _validate_computer_bindings(ctx: ValidationContext | None, item: dict, fail) -> None:
     #: 电脑专有：电源实体与屏幕图。
     #:
     #: 电源实体是"通用电源键"的唯一来源，域不做限制（用户可能接插座/开关/自定义实体），
     #: 但必须是合法的 ``domain.object_id``；屏幕图只接受用户上传素材 id。
+    #:
+    #: ``ctx`` 与同级校验器保持同一签名，但这里**不读取它**（所有判定都是纯模式匹配），
+    #: 因此允许传 ``None`` —— 单测就是这么用的。
     if "powerEntityId" in item and (
         not isinstance(item["powerEntityId"], str)
         or (item["powerEntityId"] and ENTITY_ID_PATTERN.fullmatch(item["powerEntityId"]) is None)

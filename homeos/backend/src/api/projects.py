@@ -6,11 +6,11 @@ import json
 import logging
 import re
 from contextlib import nullcontext
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
-from sqlalchemy import delete, select, update
+from sqlalchemy import Table, delete, select, update
 from sqlalchemy.exc import IntegrityError
 
 from .ha.routes import ha_catalog_status
@@ -568,7 +568,7 @@ def _replace_draft_entity_refs(database: DatabaseSession, project_id: str, docum
     if not entity_ids:
         return
     database.execute(
-        ProjectDraftEntityRef.__table__.insert(),
+        cast(Table, ProjectDraftEntityRef.__table__).insert(),
         [{"project_id": project_id, "entity_id": entity_id} for entity_id in entity_ids],
     )
 

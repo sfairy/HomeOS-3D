@@ -21,6 +21,8 @@ import logging
 import math
 from typing import Any
 
+from ...platform.core.runtime.text import clean_text
+
 logger = logging.getLogger("homeos.device_profile.climate")
 
 #: 只有制冷类形态接受风速 / 摆风
@@ -36,10 +38,6 @@ _KIND_MODE_SUBSET: dict[str, frozenset[str]] = {
     "water_heater": _WATER_MODES,
     "bath_heater": _WATER_MODES,
 }
-
-
-def _text(value: Any) -> str:
-    return str(value or "").strip()
 
 
 def _number(value: Any) -> float | None:
@@ -58,7 +56,7 @@ def _str_list(value: Any) -> list[str]:
 
 
 def _device_name(attributes: dict[str, Any], entity_id: str) -> str:
-    return _text(attributes.get("friendly_name")) or entity_id
+    return clean_text(attributes.get("friendly_name")) or entity_id
 
 
 def _temperature_error(attributes: dict[str, Any], data: dict[str, Any], name: str) -> str | None:
@@ -85,7 +83,7 @@ def _range_text(minimum: float | None, maximum: float | None) -> str:
 
 
 def _hvac_mode_error(attributes: dict[str, Any], kind: str, data: dict[str, Any], name: str) -> str | None:
-    requested = _text(data.get("hvac_mode"))
+    requested = clean_text(data.get("hvac_mode"))
     if not requested:
         return None
     supported = _str_list(attributes.get("hvac_modes"))
@@ -110,7 +108,7 @@ def _option_error(
     if kind not in _AIRFLOW_KINDS:
         return f"设备「{name}」是{_heating_label(kind)}，没有风速 / 摆风。"
     field = "fan_mode" if service == "set_fan_mode" else "swing_mode"
-    requested = _text(data.get(field))
+    requested = clean_text(data.get(field))
     supported = _str_list(attributes.get("fan_modes" if field == "fan_mode" else "swing_modes"))
     if requested and supported and requested not in supported:
         return f"设备「{name}」不支持「{requested}」；可选：{'、'.join(supported)}。"
@@ -123,7 +121,7 @@ def _heating_label(kind: str) -> str:
 
 def _operation_mode_error(attributes: dict[str, Any], kind: str, data: dict[str, Any], name: str) -> str | None:
     """HA 原生 ``water_heater.set_operation_mode``：只认 ``operation_list`` 里的值。"""
-    requested = _text(data.get("operation_mode"))
+    requested = clean_text(data.get("operation_mode"))
     if not requested:
         return None
     supported = _str_list(attributes.get("operation_list"))
@@ -145,7 +143,7 @@ def validate_climate_command(
 
     ``kind`` 为 ``None``（画像还没建）时只做实体能力校验，行为与改造前一致。
     """
-    domain = _text(entity_id).split(".", 1)[0]
+    domain = clean_text(entity_id).split(".", 1)[0]
     if domain not in ("climate", "water_heater"):
         return None
     payload = data if isinstance(data, dict) else {}

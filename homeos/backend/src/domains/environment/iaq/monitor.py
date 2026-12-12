@@ -20,6 +20,7 @@ from typing import Any
 
 from ....platform.core.config_sections import entity_attributes
 from ....platform.core.runtime.monitor_emit import MonitorEmitMixin
+from ....platform.core.runtime.numbers import bounded_reading, reading_float
 from ....platform.core.runtime.periodic_monitor import PeriodicMonitor
 
 logger = logging.getLogger("homeos.iaq.monitor")
@@ -34,34 +35,19 @@ GLOBAL_ROOM = "global"
 
 
 def _num(raw: Any) -> float | None:
-    if isinstance(raw, bool) or raw is None:
-        return None
-    try:
-        return float(str(raw).strip())
-    except (TypeError, ValueError):  # fmt: skip
+    parsed = reading_float(raw)
+    if parsed is None and raw is not None and not isinstance(raw, bool):
         logger.debug("传感器读数不是数值，按缺失处理: %r", raw)
-        return None
-
-
-def _bounded(raw: Any, default: float, low: float, high: float) -> float:
-    """缺省用默认值，给了数值就夹到区间内。
-
-    刻意**不**用 ``value or default``：0 是用户明确填的值（哪怕不合理），静默回退到
-    默认值会让人以为配置生效了。夹到下限至少是可见、可解释的行为。
-    """
-    value = _num(raw)
-    if value is None:
-        return default
-    return max(low, min(high, value))
+    return parsed
 
 
 def describe_iaq_config(cfg: dict[str, Any]) -> dict[str, Any]:
     return {
-        "moldHumidityThreshold": _bounded(cfg.get("moldHumidityThreshold"), 65.0, 30.0, 95.0),
-        "moldHoldMinutes": _bounded(cfg.get("moldHoldMinutes"), 60.0, 5.0, 1440.0),
-        "pm25Threshold": _bounded(cfg.get("pm25Threshold"), 75.0, 1.0, 1000.0),
-        "co2Threshold": _bounded(cfg.get("co2Threshold"), 1200.0, 400.0, 10000.0),
-        "cooldownMinutes": _bounded(cfg.get("moldAlertCooldownMin"), 10.0, 1.0, 1440.0),
+        "moldHumidityThreshold": bounded_reading(cfg.get("moldHumidityThreshold"), 65.0, 30.0, 95.0),
+        "moldHoldMinutes": bounded_reading(cfg.get("moldHoldMinutes"), 60.0, 5.0, 1440.0),
+        "pm25Threshold": bounded_reading(cfg.get("pm25Threshold"), 75.0, 1.0, 1000.0),
+        "co2Threshold": bounded_reading(cfg.get("co2Threshold"), 1200.0, 400.0, 10000.0),
+        "cooldownMinutes": bounded_reading(cfg.get("moldAlertCooldownMin"), 10.0, 1.0, 1440.0),
     }
 
 

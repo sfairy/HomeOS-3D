@@ -12,39 +12,10 @@
  */
 
 /** studio3d 装饰模型库 / 柔光范围 / 绑定冲突。 */
-const STUDIO3D_ERROR_CODES = {
-  /** 模型本身不合法（结构、网格、内嵌贴图、尺寸等）；具体原因在 `message` 里。 */
-  modelInvalid: 'STUDIO3D_MODEL_INVALID',
-  /** 模型超过体积上限。 */
-  modelTooLarge: 'STUDIO3D_MODEL_TOO_LARGE',
-  /** 引用的模型不存在（可能已删除）。 */
-  modelNotFound: 'STUDIO3D_MODEL_NOT_FOUND',
-  /** 当前户型没有任何可用的静态装饰。 */
-  sceneModelMissing: 'STUDIO3D_SCENE_MODEL_MISSING',
-  /** 保存时发现场景引用的装饰已被删除。 */
-  bindingConflict: 'STUDIO3D_BINDING_CONFLICT',
-  /** 保存的户型来源无法读取。 */
-  sceneUnavailable: 'STUDIO3D_SCENE_UNAVAILABLE',
-  /** 柔光范围校验失败。 */
-  lightRangeInvalid: 'STUDIO3D_LIGHT_RANGE_INVALID',
-} as const
 
 /** interaction3d 配置诊断。 */
-const INTERACTION3D_ERROR_CODES = {
-  /** 配置存在无法保存的设置；用诊断接口取 `findings` 定位。 */
-  configInvalid: 'INTERACTION3D_CONFIG_INVALID',
-  configUnsupported: 'INTERACTION3D_CONFIG_UNSUPPORTED',
-  /** 未保存户型前就编辑柔光范围。 */
-  sceneRequired: 'INTERACTION3D_SCENE_REQUIRED',
-} as const
 
 /** 显示图片按需缩放。 */
-const DISPLAY_IMAGE_ERROR_CODES = {
-  /** 不支持的图片格式（svg 直通，不走缩放）。 */
-  unsupported: 'DISPLAY_IMAGE_UNSUPPORTED',
-  /** 源图超过像素/边长上限。 */
-  tooLarge: 'DISPLAY_IMAGE_TOO_LARGE',
-} as const
 
 /** HA 连接身份切换（换 HA 后旧画面/旧操作必须失效）。 */
 export const HA_ERROR_CODES = {
@@ -53,11 +24,6 @@ export const HA_ERROR_CODES = {
 } as const
 
 /** 全部错误码的联合类型（便于穷举式映射）。 */
-export type KnownApiErrorCode =
-  | (typeof STUDIO3D_ERROR_CODES)[keyof typeof STUDIO3D_ERROR_CODES]
-  | (typeof INTERACTION3D_ERROR_CODES)[keyof typeof INTERACTION3D_ERROR_CODES]
-  | (typeof DISPLAY_IMAGE_ERROR_CODES)[keyof typeof DISPLAY_IMAGE_ERROR_CODES]
-  | (typeof HA_ERROR_CODES)[keyof typeof HA_ERROR_CODES]
 
 /** 从任意错误对象里安全读取 `apiErrorCode`（Axios / fetch 两种形状都覆盖）。 */
 export function readApiErrorCode(error: unknown): string | null {

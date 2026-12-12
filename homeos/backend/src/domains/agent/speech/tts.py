@@ -9,7 +9,7 @@ import re
 import secrets
 import time
 import uuid
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Callable, Coroutine, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -28,6 +28,7 @@ from .drm import (
 from .text_normalizer import build_ssml
 from ..shared_http import shared_http_client
 from ....platform.core.http.websockets_compat import install_connection_lost_guard
+from ....platform.core.runtime.text import clean_text
 
 logger = logging.getLogger("homeos.agent.speech.tts")
 
@@ -305,18 +306,14 @@ _RE_PITCH = re.compile(r"^[+-]?\d+(?:\.\d+)?\s*(?:Hz)?$", re.IGNORECASE)
 MAX_INPUT_CHARS = 600
 
 
-def _text(value: Any) -> str:
-    return str(value or "").strip()
-
-
 def _is_masked(value: Any) -> bool:
-    raw = _text(value)
+    raw = clean_text(value)
     return not raw or raw in _MASKED
 
 
 def _percent(value: Any, default: int = 0) -> int:
     """解析百分比参数（``"+10%"`` → ``10``）；非法值回落默认。"""
-    raw = _text(value)
+    raw = clean_text(value)
     if not raw or not _RE_RATE.match(raw):
         return default
     try:
@@ -328,7 +325,7 @@ def _percent(value: Any, default: int = 0) -> int:
 
 def _hertz(value: Any, default: int = 0) -> int:
     """解析音调参数（``"+2Hz"`` → ``2``）。"""
-    raw = _text(value).replace(" ", "")
+    raw = clean_text(value).replace(" ", "")
     if not raw or not _RE_PITCH.match(raw):
         return default
     try:
@@ -373,7 +370,7 @@ class TtsOptions:
 def _pick(section: dict[str, Any], env: Any, key: str, env_key: str) -> Any:
     """配置优先、环境变量兜底、最后空串。"""
     value = section.get(key)
-    if _text(value):
+    if clean_text(value):
         return value
     return env.get(env_key, "") if env is not None else ""
 
@@ -381,12 +378,12 @@ def _pick(section: dict[str, Any], env: Any, key: str, env_key: str) -> Any:
 def build_tts_options(section: Any = None, env: Any = None) -> TtsOptions:
     """把 ``voice`` 分区 + 环境变量归一成 :class:`TtsOptions`。"""
     voice_section = section if isinstance(section, dict) else {}
-    engine = _text(_pick(voice_section, env, "ttsEngine", "AGENT_TTS_ENGINE")).lower() or ENGINE_EDGE
+    engine = clean_text(_pick(voice_section, env, "ttsEngine", "AGENT_TTS_ENGINE")).lower() or ENGINE_EDGE
     if engine not in SUPPORTED_ENGINES:
         engine = ENGINE_EDGE
     default_voice = DEFAULT_VOICE[engine]
     voice = _pick(voice_section, env, "ttsVoice", "AGENT_TTS_VOICE")
-    voice = _text(voice) or default_voice
+    voice = clean_text(voice) or default_voice
     api_key = _pick(voice_section, env, "ttsApiKey", "AGENT_TTS_API_KEY")
     api_base = _pick(voice_section, env, "ttsApiBase", "AGENT_TTS_API_BASE")
     model = _pick(voice_section, env, "ttsModel", "AGENT_TTS_MODEL")
@@ -394,7 +391,7 @@ def build_tts_options(section: Any = None, env: Any = None) -> TtsOptions:
     enabled_raw = voice_section.get("ttsEnabled", True)
     # 引擎切到 aliyun 但模型还是 openai 的默认值时换成百炼默认模型：默认配置里
     # ``ttsModel = tts-1`` 是 OpenAI 口径，直接发给百炼会被拒。
-    model_text = _text(model)
+    model_text = clean_text(model)
     if engine == ENGINE_ALIYUN and (not model_text or model_text == DEFAULT_MODEL):
         model_text = ALIYUN_DEFAULT_MODEL
     return TtsOptions(
@@ -404,10 +401,10 @@ def build_tts_options(section: Any = None, env: Any = None) -> TtsOptions:
         rate=_percent(_pick(voice_section, env, "ttsRate", "AGENT_TTS_RATE")),
         pitch=_hertz(_pick(voice_section, env, "ttsPitch", "AGENT_TTS_PITCH")),
         model=model_text or DEFAULT_MODEL,
-        api_base=_text(api_base),
-        api_key="" if _is_masked(api_key) else _text(api_key),
-        lang=_text(voice_section.get("language")) or "zh-CN",
-        workspace_id=_text(workspace_id),
+        api_base=clean_text(api_base),
+        api_key="" if _is_masked(api_key) else clean_text(api_key),
+        lang=clean_text(voice_section.get("language")) or "zh-CN",
+        workspace_id=clean_text(workspace_id),
     )
 
 
@@ -638,7 +635,7 @@ class EdgeTtsProvider:
         # 重试会把同一条错误重复记下来，去重后再截断，别让 503 的文案自己刷屏
         raise EdgeTtsError("edge-tts 合成失败：" + "；".join(list(dict.fromkeys(failures))[:3]))
 
-    async def _hedged(self, attempt: Callable[[], Awaitable[bytes]]) -> bytes:
+    async def _hedged(self, attempt: Callable[[], Coroutine[Any, Any, bytes]]) -> bytes:
         """先只发一次；``HEDGE_DELAY_SECONDS`` 内没有结果就并发补发一次，谁先回来用谁。
 
         这条链路的故障形态是「握手 / 首帧无响应」，不是「快速报错」：只做顺序重试的话，
@@ -647,6 +644,11 @@ class EdgeTtsProvider:
 
         快速报错（401/403）**不**对冲 —— 那是明确拒绝，同样的请求再发一次结果一样，
         交给上层重试循环决定要不要退避重来。
+
+        ``attempt`` 的类型是 ``Callable[[], Coroutine[...]]`` 而不是更宽的 ``Awaitable``：
+        内层用 ``asyncio.create_task()`` 派发，而它**只接受协程**（传 ``Future`` 或普通
+        可等待对象会抛 ``TypeError``）。声明成 ``Awaitable`` 会让类型检查放过这类误用，
+        等到运行期才发现。
         """
         in_flight: set[asyncio.Task[bytes]] = set()
         failures: list[Exception] = []

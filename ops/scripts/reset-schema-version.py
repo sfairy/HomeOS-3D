@@ -40,6 +40,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from sqlalchemy import Table
+
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -90,8 +92,13 @@ def _import(module_name: str, sys_path: Path | None):
     return __import__(module_name, fromlist=["*"])
 
 
-def _models(target: AppTarget) -> dict[str, object]:
-    """{表名: Table}，来自 ORM 元数据（导入模型模块即注册）。"""
+def _models(target: AppTarget) -> dict[str, Table]:
+    """{表名: Table}，来自 ORM 元数据（导入模型模块即注册）。
+
+    返回类型必须是 ``Table``：调用方要用 ``.columns`` / ``.indexes``。标成 ``object``
+    等于把所有成员访问交给运行期 —— 这个脚本的职责恰好是「核对库结构」，静态检查
+    在这里失明没有任何好处。
+    """
     module = _import(target.metadata_module, target.sys_path)
     metadata = module.main_metadata()
     return {table.name: table for table in metadata.tables.values()}

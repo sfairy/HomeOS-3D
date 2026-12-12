@@ -1,10 +1,10 @@
 /** 楼层条目：只保留配置入口需要的两个字段（`id` 用于绑定，`name` 用于弹窗文案）。 */
-export interface ConfigurationFloorRecord {
+interface ConfigurationFloorRecord {
   id: string
   name?: string
 }
 
-export interface CurrentConfigurationFloorsOptions {
+interface CurrentConfigurationFloorsOptions {
   /** 已保存的场景快照 id（`properties.sceneId`）。 */
   sceneId: string
   projectId?: string
@@ -21,7 +21,7 @@ export interface CurrentConfigurationFloorsOptions {
   timeoutMs?: number
 }
 
-export interface CurrentConfigurationFloorsResult {
+interface CurrentConfigurationFloorsResult {
   floors: ConfigurationFloorRecord[]
   /** 新的服务端游标；`204` 或没有游标时为空串。 */
   syncKey: string

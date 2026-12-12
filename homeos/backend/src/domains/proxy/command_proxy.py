@@ -30,6 +30,7 @@ from ...platform.core.ha.service_payload_rules import (
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ...platform.core.runtime.app_config import load_raw_config
 from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.numbers import reading_float_or
 
 logger = logging.getLogger("homeos.command_proxy")
 
@@ -373,7 +374,7 @@ class CommandProxyService:
         """剪枝间隔：``commandProxy.idempotencyCleanupIntervalMs``（运行时必须读取该配置）。"""
         try:
             raw = self._config().get("idempotencyCleanupIntervalMs")
-            value = float(raw)
+            value = reading_float_or(raw, 60_000.0)
         except (TypeError, ValueError):  # fmt: skip
             return 60_000.0
         # 下限 1 秒：设成 0 等于每请求都整表重建一次字典。

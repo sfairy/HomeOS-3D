@@ -296,7 +296,8 @@ def _document_references_model(document: Any, asset_id: str) -> bool:
     if not isinstance(document, dict):
         return False
     scenes: list[Any] = []
-    nested_scene = document.get("scene") if isinstance(document.get("scene"), dict) else {}
+    raw_scene = document.get("scene")
+    nested_scene: dict[str, Any] = raw_scene if isinstance(raw_scene, dict) else {}
     # 楼层数组可能在顶层（项目文档）或嵌在 `scene` 下（户型草稿 / 导出包）。
     for floors in (document.get("floors"), nested_scene.get("floors")):
         if isinstance(floors, list):

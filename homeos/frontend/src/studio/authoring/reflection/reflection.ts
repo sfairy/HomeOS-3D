@@ -3322,7 +3322,7 @@ export function createReflectionDetail({
   makeWorker: makeWorker = () =>
     // 字面量 URL 必须与 `reflection/detail-worker.ts` 的文件名同步：Vite 用这条
     // `new URL(...)` 找 worker 入口，写错时**构建才报错**（运行期是 404 静默失败）。
-    new Worker(new URL('./reflection', import.meta.url), {
+    new Worker(new URL('./detail-worker', import.meta.url), {
       type: 'module',
     }),
   scheduleWork: scheduleWork = scheduleIdleWork,

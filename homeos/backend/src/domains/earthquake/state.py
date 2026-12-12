@@ -22,6 +22,7 @@ from .types import EarthquakeAlertPayload, EarthquakeRuntimeConfig
 from ...platform.core.db.models import EarthquakeAlertHistory
 from ...platform.core.runtime.clock import now_ms_float as _now_ms
 from ...platform.core.runtime.home_time import format_time_only
+from ...platform.core.runtime.numbers import number_or_nan
 
 logger = logging.getLogger("homeos.earthquake")
 
@@ -167,7 +168,7 @@ def parse_earthquake_layout(layout: dict[str, Any]) -> EarthquakeRuntimeConfig:
 def format_eew_notify_message(event: dict[str, Any] | Any) -> str:
     """格式化 EEW 预警 / 官方速报通知消息（面向用户）。"""
     data = event.to_dict() if isinstance(event, EarthquakeAlertPayload) else (event or {})
-    magnitude = _num(data.get("magnitude"))
+    magnitude = number_or_nan(data.get("magnitude"))
     mag_text = f"{magnitude:.1f}" if math.isfinite(magnitude) else "?"
     place = data.get("epicenter") or "未知震中"
     distance = f"{data.get('distance')} km" if data.get("distance") is not None else "—"
@@ -187,7 +188,7 @@ def format_eew_notify_message(event: dict[str, Any] | Any) -> str:
 
 def format_catalog_notify_message(quake: dict[str, Any]) -> str:
     """格式化地震目录新增事件通知消息。"""
-    magnitude = _num(quake.get("magnitude"))
+    magnitude = number_or_nan(quake.get("magnitude"))
     mag_text = f"{magnitude:.1f}" if math.isfinite(magnitude) else "?"
     place = quake.get("place") or "未知位置"
     depth = f"{quake.get('depth')} km" if quake.get("depth") is not None else "—"
@@ -201,8 +202,8 @@ def format_catalog_notify_message(quake: dict[str, Any]) -> str:
 
 def resolve_catalog_notify_level(quake: dict[str, Any]) -> str:
     """根据震级、烈度、距离判定目录通知级别。"""
-    magnitude = _num(quake.get("magnitude"))
-    intensity = _num(quake.get("intensity"))
+    magnitude = number_or_nan(quake.get("magnitude"))
+    intensity = number_or_nan(quake.get("intensity"))
     if (math.isfinite(magnitude) and magnitude >= 6) or (math.isfinite(intensity) and intensity >= 7):
         return "danger"
     distance = quake.get("distanceKm")
@@ -237,7 +238,7 @@ def should_notify_catalog_event(quake: dict[str, Any], opts: dict[str, Any]) -> 
             )["pass"]
         )
 
-    magnitude = _num(quake.get("magnitude"))
+    magnitude = number_or_nan(quake.get("magnitude"))
     if not math.isfinite(magnitude) or magnitude < float(opts["minMagnitude"]):
         return False
     if not opts.get("homeConfigured") or opts.get("maxDistanceKm") is None:
@@ -265,24 +266,17 @@ def _to_ms(value: Any) -> float:
     return 0
 
 
-def _num(value: Any) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):  # fmt: skip
-        return float("nan")
-
-
 def _num_or(value: Any, fallback: float) -> float:
     if value is None or value == "":
         return fallback
-    num = _num(value)
+    num = number_or_nan(value)
     return num if math.isfinite(num) else fallback
 
 
 def _num_or_none(value: Any) -> float | None:
     if value is None or str(value).strip() == "":
         return None
-    num = _num(value)
+    num = number_or_nan(value)
     return num if math.isfinite(num) else None
 
 

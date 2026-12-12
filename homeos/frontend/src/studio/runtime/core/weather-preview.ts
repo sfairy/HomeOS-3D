@@ -76,5 +76,3 @@ export function createWeatherPreview({ isDisposed, canPreview, onSync }: Weather
     },
   }
 }
-
-export type WeatherPreview = ReturnType<typeof createWeatherPreview>

@@ -110,7 +110,7 @@ const state: {
 }
 
 /** 当前层的墙线与合并容差（像素），用于求闭合地面。 */
-export type FloorPolygonSource = {
+type FloorPolygonSource = {
   walls: unknown
   mergeTolerance: number
   /**
@@ -123,14 +123,14 @@ export type FloorPolygonSource = {
 }
 
 /** 一次点击的结果，宿主据此显示提示 / 落盘。 */
-export type FloorRegionClickResult =
+type FloorRegionClickResult =
   | { kind: 'selected'; index: number; label: string }
   | { kind: 'awaiting-end'; label: string }
   | { kind: 'split'; pieces: { left: FloorRegionSplitSide; right: FloorRegionSplitSide } }
   | { kind: 'error'; message: string }
 
 /** 换工具 / 退出平面视图时清空。 */
-export function resetFloorRegionTool(): void {
+function resetFloorRegionTool(): void {
   state.interaction = createFloorRegionInteraction()
   state.selection = null
   state.display = null
@@ -151,23 +151,16 @@ export function cancelFloorRegionSplit(): void {
 }
 
 /** 当前是否在等分割线。 */
-export function isAwaitingFloorRegionSplit(): boolean {
+function isAwaitingFloorRegionSplit(): boolean {
   return state.interaction.phase === 'split'
 }
 
 /** 选中的区域下标（未选中为 `null`）。 */
-export function selectedFloorRegionIndex(): number | null {
-  return state.interaction.selectedIndex
-}
 
 /** 检查器标题；未选中返回 `null`，宿主据此隐藏面板。 */
-export function floorRegionInspectorLabel(regionCount: number): string | null {
-  if (state.interaction.selectedIndex === null) return null
-  return floorRegionTitle(state.interaction, regionCount)
-}
 
 /** 读出当前层的地面多边形（`{x, y}`，至少三点）。 */
-export function currentFloorPolygons(source: FloorPolygonSource): FloorPoint[][] {
+function currentFloorPolygons(source: FloorPolygonSource): FloorPoint[][] {
   const tolerance = Math.max(Number(source.mergeTolerance) || 0, 1e-7)
   const polygons = closedWallPolygons(source.walls, tolerance)
   return (polygons as unknown[]).filter(
@@ -182,7 +175,7 @@ export function currentFloorPolygons(source: FloorPolygonSource): FloorPoint[][]
  * 切分的「第二点」由状态机产出线段；这里立刻切成两块轮廓返回给宿主，
  * 宿主负责生成新 `FloorRegion`（新 id、铺面沿用）并打 undo 快照。
  */
-export function clickFloorRegionTool(
+function clickFloorRegionTool(
   point: PlanPoint,
   source: FloorPolygonSource,
   storedRegions: ReadonlyArray<FloorRegion> = [],
@@ -344,7 +337,7 @@ function isPlanPoint(value: FloorPoint | undefined): value is FloorPoint {
   return Boolean(value) && Number.isFinite(value?.x) && Number.isFinite(value?.y)
 }
 
-export function applySplitToFloorRegions(
+function applySplitToFloorRegions(
   regions: readonly FloorRegion[],
   selected: { recordId: string | null; area: Pick<FloorRegion, 'finish'> },
   pieces: { left: FloorRegionSplitSide; right: FloorRegionSplitSide },
@@ -371,7 +364,7 @@ export function applySplitToFloorRegions(
 /**
  * 切分完成后清空选中：两块新区域各有新 id，继续保留旧记录会编辑到已经被替换的那一块。
  */
-export function clearFloorRegionSelection(): void {
+function clearFloorRegionSelection(): void {
   state.interaction = { phase: 'select', splitStart: null, selectedIndex: null }
   state.selection = null
   state.display = null
@@ -383,7 +376,7 @@ export function clearFloorRegionSelection(): void {
  * 集中在这里而不是在每次点击后各写一遍：`select` / `split` / `error` / `reset` 四条路径
  * 只要漏一条，就会出现「面板还开着但已经没选中」这种很难查的错位。
  */
-export function syncFloorRegionFacade(
+function syncFloorRegionFacade(
   patch: (partial: { floorRegion: FloorRegionFacadeValue }) => void,
   _regionCount = 0,
 ): void {
@@ -391,7 +384,7 @@ export function syncFloorRegionFacade(
 }
 
 /** facade 上的选区形态（与 `StudioFacadeState['floorRegion']` 同形）。 */
-export type FloorRegionFacadeValue = { label: string; regionCount: number; canSplit: boolean } | null
+type FloorRegionFacadeValue = { label: string; regionCount: number; canSplit: boolean } | null
 
 /** 由当前交互状态算出 facade 值（选中信息由 `clickFloorRegionTool` 写入状态）。 */
 export function floorRegionFacadeValue(_regionCount = 0): FloorRegionFacadeValue {
@@ -410,7 +403,7 @@ export function floorRegionFacadeValue(_regionCount = 0): FloorRegionFacadeValue
  * 允许移除最后一块：删掉这条记录后这层会回到「没有手工分区」的整板地面，
  * 也就是把这一块改回默认铺面。返回新数组；下标越界返回 `null`。
  */
-export function removeFloorRegionAt(regions: readonly FloorRegion[], index: number): FloorRegion[] | null {
+function removeFloorRegionAt(regions: readonly FloorRegion[], index: number): FloorRegion[] | null {
   if (index < 0 || index >= regions.length) return null
   return [...regions.slice(0, index), ...regions.slice(index + 1)]
 }
@@ -420,16 +413,12 @@ export function removeFloorRegionAt(regions: readonly FloorRegion[], index: numb
  *
  * 与 `StudioView.vue` 的标记一一对应；放常量而不是各写字符串，改名时只有一处要改。
  */
-export const UNDERFLOOR_HEATING_INPUT_ID = 'floor-underfloor-heating'
+const UNDERFLOOR_HEATING_INPUT_ID = 'floor-underfloor-heating'
 
 /** 读复选框当前值（节点缺失按关闭处理）。 */
-export function readUnderfloorHeatingToggle(): boolean {
-  const input = document.getElementById(UNDERFLOOR_HEATING_INPUT_ID) as HTMLInputElement | null
-  return input?.checked === true
-}
 
 /** 把楼层开关同步到复选框（切换楼层 / 重载文档后调用）。 */
-export function syncUnderfloorHeatingToggle(enabled: boolean): void {
+function syncUnderfloorHeatingToggle(enabled: boolean): void {
   const input = document.getElementById(UNDERFLOOR_HEATING_INPUT_ID) as HTMLInputElement | null
   if (input) input.checked = enabled
 }
@@ -446,7 +435,7 @@ export function resetFloorRegionToolIfLeaving(nextToolId: string): void {
  * 开关写的是**楼层**字段 `underfloorHeating`，然后请求重建建筑层 —— 盘管是与地面板
  * 一起挂的，不重建就不会出现/消失。
  */
-export function installUnderfloorHeatingToggle(host: {
+function installUnderfloorHeatingToggle(host: {
   floors: () => ReadonlyArray<{ id?: string; underfloorHeating?: boolean }>
   activeFloorId: () => string
   markDirty: () => void
@@ -469,7 +458,7 @@ export function installUnderfloorHeatingToggle(host: {
 }
 
 /** `handlePointerDown` 转发所需的宿主能力（显式传入，避免依赖弱类型的 deps 对象）。 */
-export type FloorRegionPointerHost = {
+type FloorRegionPointerHost = {
   point: PlanPoint
   source: FloorPolygonSource
   activeFloorId: string
@@ -554,7 +543,7 @@ function applySplit(
  */
 
 /** 铺面/色档落盘需要的宿主（比点击宿主窄：不需要 point / source）。 */
-export type FloorRegionCommitHost = {
+type FloorRegionCommitHost = {
   activeFloorId: string
   floors: Array<{
     id?: string
@@ -568,7 +557,7 @@ export type FloorRegionCommitHost = {
   notify: (message: string, kind?: string) => void
 }
 
-export function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, finish: FloorFinish): boolean {
+function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, finish: FloorFinish): boolean {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
   const selection = state.selection
   if (!activeFloor || !selection) {
@@ -621,7 +610,7 @@ export function commitSelectedFloorRegionFinish(host: FloorRegionCommitHost, fin
  * `0` 会从 `tones` 里删掉该主题键：`0` 与缺省等价，写满三键会把文档撑大
  * （与 `normalizeRegionTones` 的读取口径一致）。
  */
-export function commitFloorRegionTone(host: FloorRegionCommitHost, style: FloorToneStyle, tone: number): boolean {
+function commitFloorRegionTone(host: FloorRegionCommitHost, style: FloorToneStyle, tone: number): boolean {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId)
   if (!activeFloor) {
     host.notify('没有找到当前楼层，无法调整铺面深浅。', 'warning')
@@ -663,7 +652,7 @@ export function commitFloorRegionTone(host: FloorRegionCommitHost, style: FloorT
  */
 
 /** 绑定检查器所需的宿主：落盘所需数据 + 场景风格 + 重绘。 */
-export type FloorRegionInspectorHost = FloorRegionCommitHost & {
+type FloorRegionInspectorHost = FloorRegionCommitHost & {
   /** 场景风格（决定铺面文案与瓷砖显隐）。 */
   sceneStyle: () => string
   /** 提交后的重绘（分区板与盘管）。 */
@@ -680,7 +669,7 @@ export type FloorRegionInspectorHost = FloorRegionCommitHost & {
 let boundInspectorHost: FloorRegionInspectorHost | null = null
 
 /** 选区变化后重画控件（未绑定时是 no-op）。 */
-export function repaintFloorRegionInspector(): void {
+function repaintFloorRegionInspector(): void {
   boundInspectorHost && refreshFloorRegionInspector(boundInspectorHost)
 }
 
@@ -701,7 +690,7 @@ function selectedFloorRegionOf(host: FloorRegionCommitHost): FloorRegion | null 
 }
 
 /** 把当前状态算成视图（供 `paintFloorRegionInspector` 使用）。 */
-export function currentFloorRegionInspectorView(
+function currentFloorRegionInspectorView(
   host: FloorRegionCommitHost & { sceneStyle: () => string },
 ): ReturnType<typeof floorRegionInspectorView> {
   const activeFloor = host.floors.find((floorRecord) => floorRecord.id === host.activeFloorId),
@@ -719,7 +708,7 @@ export function currentFloorRegionInspectorView(
 }
 
 /** 重画检查器控件（值 / 文案 / 显隐）。不改容器的 `hidden` —— 那由 facade 决定。 */
-export function refreshFloorRegionInspector(host: FloorRegionInspectorHost): void {
+function refreshFloorRegionInspector(host: FloorRegionInspectorHost): void {
   paintFloorRegionInspector(document, currentFloorRegionInspectorView(host))
 }
 

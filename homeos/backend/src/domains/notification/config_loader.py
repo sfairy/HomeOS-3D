@@ -22,6 +22,8 @@ from ..app_config.defaults import DEFAULT_APP_CONFIG
 from ..security.config import (
     DEFAULT_SECURITY_CONFIG,
     load_home_timezone,
+    load_notification_config,
+    load_security_config,
 )
 from ...platform.core.config_sections import config_section
 from ...platform.core.runtime.clock import iso_ms_or_none
@@ -29,9 +31,19 @@ from ...platform.core.runtime.clock import now_ms as _now_ms
 
 #: 这些名字并非本模块实现，但下游仍按 `config_loader.<name>` 引用（合并前在 config.py 里
 #: 是 import 带出来的再导出）。显式列进 __all__ 让 ruff 不要按未使用删掉。
+#: 本模块历史上重复实现了 ``security/config`` 的两个加载函数（实现逐字相同）；现在统一从
+#: 那里取。``load_security_section`` 是历史名字，``notification/service`` 按它导入，故保留别名。
+load_security_section = load_security_config
+
+#: 本模块历史上自己实现了 ``load_notification_config`` / ``load_security_section``
+#: （与 ``security/config`` 逐字相同）；实现已收过去，这里改为再导出。
+#: 必须列进 ``__all__``：``domains/notification/service`` 按这些名字导入，而本文件不引用它们，
+#: ruff 会把「仅用于再导出」的导入当未使用删掉。
 __all__ = [
     "DEFAULT_SECURITY_CONFIG",
     "load_home_timezone",
+    "load_notification_config",
+    "load_security_section",
 ]
 from ...platform.core.db.json_field import parse_json_array
 from ...platform.core.runtime.app_config import load_raw_config, merge_raw_config_section
@@ -54,12 +66,6 @@ DEFAULT_OTHER_CONFIG: dict[str, Any] = {
     "speakCooldownMin": DEFAULT_APP_CONFIG["other"]["speakCooldownMin"],
     "tipCooldownHours": DEFAULT_APP_CONFIG["other"]["tipCooldownHours"],
 }
-
-
-def load_notification_config(session) -> dict[str, Any]:
-    """读取通知分区（默认值 + 已存覆盖）。"""
-    raw = load_raw_config(session)
-    return {**DEFAULT_NOTIFICATION_CONFIG, **config_section(raw, "notification")}
 
 
 def load_energy_config(session) -> dict[str, Any]:
@@ -87,11 +93,6 @@ def load_env_sensor_map(session) -> dict[str, Any]:
     raw = load_raw_config(session)
     value = raw.get("envSensorMap")
     return value if isinstance(value, dict) else {}
-
-
-def load_security_section(session) -> dict[str, Any]:
-    raw = load_raw_config(session)
-    return {**DEFAULT_SECURITY_CONFIG, **config_section(raw, "security")}
 
 
 def merge_notification_settings(session_factory, partial: dict[str, Any]) -> None:

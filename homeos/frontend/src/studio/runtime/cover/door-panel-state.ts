@@ -15,13 +15,6 @@
  */
 
 /** 面板按钮的可用性。 */
-type DoorPanelControls = {
-  canOpen: boolean
-  canClose: boolean
-  /** 点动型：只能触发，不能区分开/关。 */
-  canPulse: boolean
-  canStop: boolean
-}
 
 /** 面板状态输入的三个维度。 */
 type DoorPanelInput = {
@@ -78,37 +71,12 @@ export function doorPanelTitle(input: DoorPanelInput): string {
 }
 
 /** 主按钮文案（保持型给「开门 / 关门」，点动型给「触发门机」）。 */
-export function doorPanelPrimaryAction(input: DoorPanelInput): string {
-  if (input.momentary) return '触发门机'
-  if (input.awaitingReport) return '正在发送'
-  return input.doorOpen === true ? '关门' : '开门'
-}
 
 /** 副按钮文案：停止只在有在途指令或门在动时出现。 */
-export function doorPanelSecondaryAction(input: DoorPanelInput): string {
-  return input.awaitingReport ? '等待门磁回报' : '停止'
-}
 
 /** 目标开度的展示文案（只在保持型 + 有目标时给）。 */
-export function doorPanelTargetLabel(input: DoorPanelInput): string {
-  if (input.momentary || !Number.isFinite(input.targetPosition ?? NaN)) return ''
-  return '目标 ' + Math.round(input.targetPosition as number) + '%'
-}
 
 /** 按钮可用性。 */
-export function doorPanelControls(input: DoorPanelInput): DoorPanelControls {
-  // 点动型在等复位期间一律禁用：再发一次会反向。
-  const ready = input.openerAvailable && !(input.momentary && input.waitingForReset)
-  if (input.momentary) return { canOpen: ready, canClose: false, canPulse: ready, canStop: false }
-  return {
-    // 已经在目标态就别再给同一个按钮（点了也没反馈）。
-    canOpen: ready && input.doorOpen !== true,
-    canClose: ready && input.doorOpen !== false,
-    canPulse: false,
-    // 静止且在目标态的「停止」是空操作；门在动（开度未知或未匹配）时才可能有用。
-    canStop: input.openerAvailable && (input.awaitingReport || input.doorOpen === null),
-  }
-}
 
 /**
  * 门面板的「开门器 vs 门磁」一致性提示（`cover-panel.js`）。
@@ -128,10 +96,3 @@ export function doorContactMismatchNotice(
 }
 
 /** 不可用原因（面板角标）。空串 = 可用。 */
-export function doorPanelUnavailableReason(input: DoorPanelInput): string {
-  // 两档原因：这台门没配好（无开门器） / 点动开关还在复位。
-  // 开关实体本身掉线时的「· 开关不可用」由面板在标题后追加，不走这里。
-  if (!input.openerAvailable) return '开门器不可用'
-  if (input.momentary && input.waitingForReset) return '等待开关复位'
-  return ''
-}

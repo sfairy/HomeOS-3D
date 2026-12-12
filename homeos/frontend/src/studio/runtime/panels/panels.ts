@@ -44,7 +44,7 @@ function cameraPowerState(state: any) {
   return null
 }
 
-export function createCameraExtraPanel(
+function createCameraExtraPanel(
   {
     element: hostElement,
     feedbackSlot,
@@ -271,7 +271,7 @@ export function createCameraExtraPanel(
  * "动作按钮 / 参数表单 / 只读读数"三块拆开，动作按 supported_features 裁剪。
  */
 
-export type CompoundField = {
+type CompoundField = {
   key: string
   label: string
   type: string
@@ -286,7 +286,7 @@ export type CompoundField = {
   lines?: boolean
 }
 
-export type CompoundAction = {
+type CompoundAction = {
   service: string
   label: string
   confirm?: boolean
@@ -294,7 +294,7 @@ export type CompoundAction = {
   keys?: string[]
 }
 
-export type CompoundSpec = {
+type CompoundSpec = {
   actions: CompoundAction[]
   fields: CompoundField[]
   readouts: Array<[string, string]>
@@ -516,7 +516,7 @@ type CompoundExtraPanelOptions = {
   headerControls?: any
 }
 
-export function createCompoundExtraPanel({
+function createCompoundExtraPanel({
   element: hostElement,
   feedbackSlot,
   onControl,
@@ -903,7 +903,7 @@ function displayExtraRows(entityId: string, state: any): [string, string][] {
     ])
 }
 
-export function createDisplayExtraPanel({ element: hostElement }: { element: any }) {
+function createDisplayExtraPanel({ element: hostElement }: { element: any }) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document
   const statusElement = ownerDocument.createElement('p')
   const rowsElement = domElement(ownerDocument, 'dl', 'i3d-extra-display-rows')
@@ -1074,7 +1074,7 @@ type ImageExtraPanelOptions = {
   fetchImage?: (input: string, init?: RequestInit) => Promise<Response>
 }
 
-export function createImageExtraPanel({
+function createImageExtraPanel({
   element: hostElement,
   feedbackSlot,
   fetchImage = (...args) => fetch(...args),
@@ -1291,7 +1291,7 @@ type InputExtraPanelOptions = {
   onControl?: (command: any) => Promise<any>
 }
 
-export function createInputExtraPanel({
+function createInputExtraPanel({
   element: hostElement,
   feedbackSlot,
   onControl = async () => {},
@@ -1551,7 +1551,7 @@ type LightExtraPanelOptions = {
   onControl?: (command: any) => Promise<any>
 }
 
-export function createLightExtraPanel({
+function createLightExtraPanel({
   element: hostElement,
   headerControls,
   feedbackSlot,
@@ -1903,7 +1903,7 @@ export function createLightExtraPanel({
  */
 
 /** 服务返回值可能是 `{ service_response: {...} }`，也可能直接是结果体。 */
-export function unwrapExtraResponse(response: any, entityId: string) {
+function unwrapExtraResponse(response: any, entityId: string) {
   const payload = response?.service_response ?? response
   return payload?.[entityId] ?? payload
 }
@@ -1951,7 +1951,7 @@ type ListExtraPanelOptions = {
   onControl?: (command: any) => Promise<any>
 }
 
-export function createListExtraPanel({
+function createListExtraPanel({
   element: hostElement,
   feedbackSlot,
   onControl = async () => {},
@@ -2824,7 +2824,7 @@ export function createNativeExtraPanel({
  */
 
 /** 面板视图模型：由 `purifier-extras` 注入，字段来自运行时状态袋。 */
-export type ExtraPanelViewModel = {
+type ExtraPanelViewModel = {
   item?: any
   state?: any
   states?: any
@@ -2835,61 +2835,31 @@ export type ExtraPanelViewModel = {
 }
 
 /** 面板反馈槽（`createPopupFeedback` 的实例）；面板只用到 attach。 */
-export type FeedbackSlot = {
+type FeedbackSlot = {
   attach?: (node: any, options?: any) => (() => void) | undefined
   begin?: (source: string) => void
   clear?: () => void
   root?: any
 }
 
-export function createPanelElement(ownerDocument: Document, tagName: string, textContent = '') {
-  const element = ownerDocument.createElement(tagName)
-  element.textContent = textContent
-  return element
-}
-
 /** 反馈节点卸载函数的安全包装：反馈槽可缺省，卸载可重复调用。 */
-export function attachFeedback(feedbackSlot: FeedbackSlot | undefined, node: any, options: any): () => void {
+function attachFeedback(feedbackSlot: FeedbackSlot | undefined, node: any, options: any): () => void {
   const release = feedbackSlot?.attach?.(node, options)
   return () => release?.()
 }
 
 /** 读取实体实时状态（兼容 `state.newState` 包装）。 */
-function liveStateOf(viewModel: ExtraPanelViewModel | null | undefined) {
-  return viewModel?.state?.newState || viewModel?.state
-}
 
 /** 实体属性（统一走 entity-capabilities，避免各处重复判空）。 */
-export function liveAttributesOf(viewModel: ExtraPanelViewModel | null | undefined) {
-  return attributesOf(liveStateOf(viewModel))
-}
-
-function modelEntityId(viewModel: ExtraPanelViewModel | null | undefined) {
-  return String(viewModel?.item?.entityId || '')
-}
-
-export function modelDomain(viewModel: ExtraPanelViewModel | null | undefined) {
-  return modelEntityId(viewModel).split('.')[0]
-}
 
 /** 面板是否处于"可交互"态：未编辑、模型可用、实体可用、未在提交。 */
-export function panelEntityUsable(
-  viewModel: ExtraPanelViewModel | null | undefined,
-  options: { allowStatelessUnknown?: boolean } = {},
-) {
-  if (!viewModel || viewModel.item?.modelAvailable === false) return false
-  const state = liveStateOf(viewModel)
-  if (!state || state.available === false) return false
-  if (state.state === 'unknown' && options.allowStatelessUnknown) return true
-  return !['unknown', 'unavailable', '', undefined].includes(state.state)
-}
 
 /**
  * 滚动到可视区才加载重型内容（摄像头 / 图片 / 列表）。
  *
  * 返回 `visible` 读取器与 `dispose()`；没有 `IntersectionObserver` 时视为一直可见。
  */
-export function createVisibilityGate(hostElement: any, onChange: () => void) {
+function createVisibilityGate(hostElement: any, onChange: () => void) {
   const view = hostElement?.ownerDocument?.defaultView
   const Observer = view?.IntersectionObserver || (globalThis as any).IntersectionObserver
   if (!Observer) {
@@ -2911,7 +2881,7 @@ export function createVisibilityGate(hostElement: any, onChange: () => void) {
 }
 
 /** 统一的状态词表（复合设备 / 服务设备共用）。 */
-export const EXTRA_STATE_LABELS: Record<string, string> = {
+const EXTRA_STATE_LABELS: Record<string, string> = {
   on: '已开启',
   off: '已关闭',
   open: '已打开',
@@ -2940,13 +2910,6 @@ export const EXTRA_STATE_LABELS: Record<string, string> = {
   responding: '正在回复',
 }
 
-export function extraStateText(viewModel: ExtraPanelViewModel | null | undefined) {
-  const state = liveStateOf(viewModel)
-  if (!state) return '设备不可用'
-  if (state.state === 'unknown') return '状态未知'
-  return EXTRA_STATE_LABELS[state.state] || String(state.state || '')
-}
-
 /**
  * 服务型实体面板：通知 / 对话 / AI 任务 / 语音助手 / 遥控 / TTS / 图像识别 /
  * 播放器扩展 / 语音识别 / 唤醒词 / 射频。
@@ -2956,7 +2919,7 @@ export function extraStateText(viewModel: ExtraPanelViewModel | null | undefined
  * （AI 生图、搜索媒体、引擎能力）在下发后把结果渲染到响应区。
  */
 
-export type ServiceField = {
+type ServiceField = {
   key: string
   label: string
   type?: string
@@ -2970,7 +2933,7 @@ export type ServiceField = {
   choices?: Array<[string, string]>
 }
 
-export type ServiceForm = {
+type ServiceForm = {
   service: string
   label: string
   fields: ServiceField[]
@@ -3235,7 +3198,7 @@ type ServiceExtraPanelOptions = {
   hideStatus?: boolean
 }
 
-export function createServiceExtraPanel({
+function createServiceExtraPanel({
   element: hostElement,
   feedbackSlot,
   onControl,

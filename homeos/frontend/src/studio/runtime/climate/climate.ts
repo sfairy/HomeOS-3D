@@ -69,7 +69,7 @@ export const BOILER_COPY = Object.freeze({
  * 两条判据都要认：`climateType` 是配置里的显式声明，而旧数据里壁挂炉只被分到
  * `boiler` kind（没有 `climateType`），只看一个会漏掉一半设备。
  */
-export function isHeatingBoiler(item: { climateType?: string; climateKind?: string; type?: string } | null): boolean {
+function isHeatingBoiler(item: { climateType?: string; climateKind?: string; type?: string } | null): boolean {
   if (!item) return false
   return item.climateType === 'heating-boiler' || item.climateKind === 'boiler' || item.type === 'heating-boiler'
 }
@@ -80,7 +80,7 @@ export function isHeatingBoiler(item: { climateType?: string; climateKind?: stri
  * 判据顺序：`hvac_action`（HA 给的实时动作）→ `hvac_mode` → `state`。
  * 只看 `state === 'heat'` 会漏掉「mode=heat 但 action=idle（已到温）」这种正常停机。
  */
-export function isBoilerHeating(
+function isBoilerHeating(
   deviceState: {
     hvacAction?: string
     action?: string
@@ -95,9 +95,6 @@ export function isBoilerHeating(
 }
 
 /** 面板标题：壁挂炉用专属 aria，其余沿用调用方给的名字。 */
-export function boilerPanelLabel(item: Parameters<typeof isHeatingBoiler>[0], fallback: string): string {
-  return isHeatingBoiler(item) ? BOILER_COPY.panelLabel : fallback
-}
 
 /**
  * 壁挂炉的面板形态（`item.heatingPanelStyle`）。
@@ -113,9 +110,6 @@ export function heatingPanelStyleOf(
 }
 
 /** 温控卡形态：壁挂炉要隐藏「风速 / 摆风 / 左右摆风」三组。 */
-export function isThermostatBoilerPanel(item: Parameters<typeof isHeatingBoiler>[0]): boolean {
-  return isHeatingBoiler(item) && heatingPanelStyleOf(item as { heatingPanelStyle?: unknown } | null) === 'thermostat'
-}
 
 /** 温控卡形态下不显示的选项组：风速与摆风是空调专属，壁挂炉露出来只会误操作。 */
 const THERMOSTAT_HIDDEN_FIELDS: ReadonlyArray<string> = ['fanMode', 'swingMode', 'horizontalSwingMode']

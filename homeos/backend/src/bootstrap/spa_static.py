@@ -214,7 +214,7 @@ def register_page_asset_routes(app: FastAPI, settings: Settings) -> None:
         )
 
     @app.get("/assets/builtin/{asset_path:path}", include_in_schema=False)
-    def built_in_asset(asset_path: str, request: Request) -> FileResponse:
+    def built_in_asset(asset_path: str, request: Request) -> Response:
         # 内置素材受登录门禁保护：未登录一律 401，授权 / 素材能力另由 read_builtin_asset 判定。
         if not signed_in(request):
             raise HTTPException(status_code=401, detail="请先登录后再访问该资源。")
@@ -453,7 +453,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
         # 而不是把用户直接推进激活表单。
         return status or "UNKNOWN"
 
-    async def _spa_shell(request: Request) -> HTMLResponse:
+    async def _spa_shell(request: Request) -> Response:
         """统一 SPA 外壳出口。
 
         授权未放行时给 ``<html>`` 打 ``data-license-blocked="1"`` 与

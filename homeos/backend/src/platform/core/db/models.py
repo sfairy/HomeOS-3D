@@ -10,7 +10,6 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import (
     Boolean,
@@ -26,7 +25,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from .database import Base
+from .database import Base, new_uuid
 
 # 设备倒计时表在独立模块：import 只为把表注册进 metadata（create_all 依赖它）。
 from .device_timer_model import DeviceTimer  # noqa: F401  # pyright: ignore[reportUnusedImport]
@@ -42,10 +41,6 @@ def utc_now() -> datetime:
 def _energy_unit_column():
     """用能单位列（电 kWh / 燃气、水 m³）。日表与月表必须**同形**，故共用一份定义。"""
     return mapped_column(String(8), nullable=False, default="kWh", server_default="kWh")
-
-
-def new_uuid() -> str:
-    return str(uuid4())
 
 
 # 用户与鉴权

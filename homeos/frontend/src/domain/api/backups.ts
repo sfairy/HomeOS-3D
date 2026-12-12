@@ -8,7 +8,7 @@ import { apiDelete, apiGet, apiPost } from '../../kernel/http/index'
 const BACKUP_TIMEOUT_MS = 5 * 60 * 1000
 
 /** 备份概况（`GET /backups/stats`）：数据库 / 背景图 / 方案数量与体积。 */
-export interface BackupStats {
+interface BackupStats {
   database: { exists: boolean; size: number }
   backgrounds: { exists: boolean; count: number; size: number }
   layout: { exists: boolean; count: number }

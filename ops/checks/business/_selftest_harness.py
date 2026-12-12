@@ -37,8 +37,9 @@ def check(name: str, condition: bool, detail: str = "") -> None:
     CHECKS.append(name)
 
 
-def report(title: str) -> None:
-    print(f"{title}自检通过：{len(CHECKS)} 项")
+def report(title: str, suffix: str = "") -> None:
+    """打印通过计数。``suffix`` 供「额外统计」用（如路由条数），格式由调用方给定。"""
+    print(f"{title}自检通过：{len(CHECKS)} 项{suffix}")
 
 
 class FakeBus:

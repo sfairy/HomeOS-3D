@@ -8,20 +8,15 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import DateTime, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .database import Base
+from .database import Base, new_uuid
 
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-def _new_uuid() -> str:
-    return str(uuid4())
 
 
 class DeviceTimer(Base):
@@ -40,7 +35,7 @@ class DeviceTimer(Base):
         UniqueConstraint("entityId", "service", name="device_timers_entity_service_key"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     entity_id: Mapped[str] = mapped_column("entityId", String(255), nullable=False)
     domain: Mapped[str] = mapped_column(String(32), nullable=False)
     service: Mapped[str] = mapped_column(String(64), nullable=False)

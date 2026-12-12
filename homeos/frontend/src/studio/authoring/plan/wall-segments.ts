@@ -136,9 +136,6 @@ export function wallUnionFallbackCount() {
 }
 
 /** 只给测试用：把计数清零。 */
-export function resetWallUnionFallbackCount() {
-  wallUnionFallbackTotal = 0
-}
 
 function polygonSignedArea(loop: WallPlanLoop) {
   let area = 0
@@ -170,7 +167,7 @@ function pointInsideWallLoop(point: { x: number; y: number }, loop: WallPlanLoop
  * 判定是「**所有顶点**都落在另一个环内」，不是只看重心：T 字拼接的两个环重心可能
  * 都落在对方内部，只比重心会把一面墙整段删掉。
  */
-export function dropContainedWallLoops<T extends WallPlanLoop>(loopList: T[]): T[] {
+function dropContainedWallLoops<T extends WallPlanLoop>(loopList: T[]): T[] {
   if (loopList.length <= 1) return loopList
   const entries = loopList.map((loop) => ({ loop, area: Math.abs(polygonSignedArea(loop)) })),
     contained = new Set<(typeof entries)[number]>()
@@ -192,7 +189,7 @@ export function dropContainedWallLoops<T extends WallPlanLoop>(loopList: T[]): T
 }
 
 /** 记录一次并集失败并返回保守回退后的环。 */
-export function recordWallUnionFallback<T extends WallPlanLoop>(loopList: T[]): T[] {
+function recordWallUnionFallback<T extends WallPlanLoop>(loopList: T[]): T[] {
   wallUnionFallbackTotal += 1
   return dropContainedWallLoops(loopList)
 }

@@ -8,7 +8,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from .geo import (
     compute_s_wave_countdown,
@@ -25,6 +25,7 @@ from .types import (
     EewRawMessage,
 )
 from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.numbers import number_or_zero
 
 logger = logging.getLogger("homeos.earthquake.eval_parts")
 
@@ -328,7 +329,7 @@ def format_place_zh_from_bigdatacloud(body: Any) -> str | None:
         admin = locality_info.get("administrative") if isinstance(locality_info, dict) else None
         if isinstance(admin, list):
             rows = [row for row in admin if isinstance(row, dict) and row.get("name")]
-            rows.sort(key=lambda row: _sort_num(row.get("order")), reverse=True)
+            rows.sort(key=lambda row: number_or_zero(row.get("order")), reverse=True)
             for row in rows[:4]:
                 _push(parts, row.get("name"))
 
@@ -500,13 +501,6 @@ async def enrich_usgs_places_with_chinese(items: list[dict[str, Any]], deps: Pla
     return out
 
 
-def _sort_num(value: Any) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):  # fmt: skip
-        return 0.0
-
-
 def _finite(value: Any) -> float | None:
     if isinstance(value, bool):
         return None
@@ -592,6 +586,45 @@ def build_diagnostics_source_flags(
 
 class EarthquakeStatusMixin:
     """状态 / 诊断方法：挂到 ``EarthquakeService``，对外 API 不变。"""
+
+    if TYPE_CHECKING:
+        # 宿主契约：这些属性由 ``EarthquakeService.__init__`` 初始化。写成
+        # ``TYPE_CHECKING`` 下的属性声明，静态检查据此收窄，运行期不会多出任何东西
+        # （类体属性声明会触发「未初始化实例变量」，属性则不会，且宿主仍可正常赋值）。
+        from .eew_diagnostics import EewDiagnosticsBuffer
+        from .wolfx_ws import WolfxWsClient
+
+        @property
+        def _wolfx(self) -> WolfxWsClient: ...
+        @_wolfx.setter
+        def _wolfx(self, value: WolfxWsClient) -> None: ...
+
+        @property
+        def _diagnostics(self) -> EewDiagnosticsBuffer: ...
+        @_diagnostics.setter
+        def _diagnostics(self, value: EewDiagnosticsBuffer) -> None: ...
+
+        @property
+        def _runtime(self) -> EarthquakeRuntimeConfig: ...
+        @_runtime.setter
+        def _runtime(self, value: EarthquakeRuntimeConfig) -> None: ...
+
+        @property
+        def _leader(self) -> Any: ...
+        @_leader.setter
+        def _leader(self, value: Any) -> None: ...
+
+        @property
+        def _active_event_id(self) -> str: ...
+        @_active_event_id.setter
+        def _active_event_id(self, value: str) -> None: ...
+
+        @property
+        def _wolfx_disconnected_since(self) -> float: ...
+        @_wolfx_disconnected_since.setter
+        def _wolfx_disconnected_since(self, value: float) -> None: ...
+
+        def has_home_coordinates(self) -> bool: ...
 
     def should_use_usgs_backup(self, down_for_ms: int) -> bool:
         use, since = compute_usgs_backup_gate(

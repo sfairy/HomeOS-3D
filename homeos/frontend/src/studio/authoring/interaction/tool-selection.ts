@@ -476,7 +476,7 @@ interface SmartDisplayItem {
 }
 
 /** 从下拉值读出安装方式（任何非法值都按桌面款处理）。 */
-export function syncSmartDisplayMount(item: SmartDisplayItem, rawMount: unknown): void {
+function syncSmartDisplayMount(item: SmartDisplayItem, rawMount: unknown): void {
   if (!item.type.startsWith('smart-display')) return
   applySmartDisplayMount(item, rawMount === 'wall' ? 'wall' : 'tabletop')
 }

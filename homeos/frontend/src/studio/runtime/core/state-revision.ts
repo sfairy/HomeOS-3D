@@ -39,4 +39,3 @@ export function createStateRevision() {
 }
 
 /** `createStateRevision()` 的返回类型。 */
-export type StateRevision = ReturnType<typeof createStateRevision>

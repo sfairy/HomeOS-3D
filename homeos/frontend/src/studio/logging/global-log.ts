@@ -294,9 +294,9 @@ function formatTimestamp(timestamp: any) {
         .replace(/\//g, '-')
 }
 /** 关联查询：任一字段非空即进入「只看这一次故障」的模式。 */
-export type RelatedQuery = { requestId: string; correlationId: string }
+type RelatedQuery = { requestId: string; correlationId: string }
 
-export function setupGlobalLog({ api: apiRequest }: any) {
+function setupGlobalLog({ api: apiRequest }: any) {
   const globalLogOpenButton = document.querySelector<DomControl>('#global-log-open'),
     globalLogDialogElement = document.querySelector<DomControl>('#global-log-dialog')
   if (!globalLogOpenButton || !globalLogDialogElement || globalLogOpenButton.dataset.globalLogReady === 'true')

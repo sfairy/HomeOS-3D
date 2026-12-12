@@ -15,7 +15,7 @@ export function findPopup(draftDocument: any, popupId: any) {
 }
 
 /** 在文档草稿里按「弹窗 id + 模块 id」找模块。 */
-export function findPopupModule(draftDocument: any, popupId: any, moduleId: any) {
+function findPopupModule(draftDocument: any, popupId: any, moduleId: any) {
   return findPopup(draftDocument, popupId)?.modules?.find((module: any) => module.id === moduleId) || null
 }
 
@@ -40,14 +40,3 @@ export function mutatePopupModule(
 }
 
 /** 合并式修改 `module.properties`（最常用的一种 update）。 */
-export function updatePopupModuleProperties(
-  ctx: PopupMutatorContext,
-  popupId: any,
-  moduleId: any,
-  expectedType: string,
-  patch: Record<string, unknown>,
-) {
-  mutatePopupModule(ctx, popupId, moduleId, expectedType, (module) => {
-    module.properties = { ...(module.properties || {}), ...patch }
-  })
-}

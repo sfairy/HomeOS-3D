@@ -32,6 +32,7 @@ from ..schemas.base import ResponseModel
 from ...platform.core.db.pagination import parse_bounded_limit
 from ...platform.core.db.runtime_kv import load_runtime_kv
 from ...platform.core.runtime.adaptive_perf import build_backend_perf_suggestions
+from ...platform.core.runtime.numbers import js_number_text
 from ...platform.core.runtime.observability import (
     get_ha_sync_latency_snapshots,
     get_ha_ws_deferred_dropped_total,
@@ -109,13 +110,6 @@ def _int_or_none(raw: str | None) -> int | None:
         return None
 
 
-def _js_number(value: float) -> str:
-    """数值文本：整数值去掉 ``.0``（对齐 JS 模板字符串数字格式）。"""
-    if float(value).is_integer():
-        return str(int(value))
-    return repr(float(value))
-
-
 def _json_number(value: float) -> float | int:
     """JSON 数值：整数值输出 int（对齐 ``JSON.stringify`` 的 "0" 而非 "0.0"）。"""
     return int(value) if float(value).is_integer() else float(value)
@@ -174,7 +168,7 @@ def _render_diagnostics_text(diagnostics: dict[str, Any]) -> str:
     with_samples = [snap for snap in latency if snap.count > 0]
     if with_samples:
         latency_line = "同步延迟: " + " · ".join(
-            f"{snap.stage} p99={_js_number(snap.p99)}ms" for snap in with_samples[:6]
+            f"{snap.stage} p99={js_number_text(snap.p99)}ms" for snap in with_samples[:6]
         )
     else:
         latency_line = "同步延迟: 暂无样本"

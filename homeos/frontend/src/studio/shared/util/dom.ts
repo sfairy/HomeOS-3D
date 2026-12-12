@@ -40,7 +40,7 @@ export function domElement(
 }
 
 /** `uiElement` 的属性袋：只收「建节点那一刻就确定」的静态属性。 */
-export interface UiElementOptions {
+interface UiElementOptions {
   className?: string | null
   text?: string | number | null
   /** 可访问名（`aria-label`）。 */
@@ -60,7 +60,7 @@ export interface UiElementOptions {
  *
  * 只设「建节点时确定」的静态值；事件绑定与后续动态读写仍留在调用方。
  */
-export function uiElement<K extends keyof HTMLElementTagNameMap>(
+function uiElement<K extends keyof HTMLElementTagNameMap>(
   doc: Document,
   tagName: K,
   options: UiElementOptions = {},

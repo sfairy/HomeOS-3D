@@ -30,6 +30,7 @@ from .db_metrics import (
     get_db_query_counts,
     get_slow_query_stats,
 )
+from .numbers import js_number_text
 
 logger = logging.getLogger(__name__)
 
@@ -387,14 +388,14 @@ def _startup_metric_lines(
     return [
         "# HELP homeos_startup_duration_ms Time spent in application startup",
         "# TYPE homeos_startup_duration_ms gauge",
-        f"homeos_startup_duration_ms {_metric_number(startup_duration_ms or 0.0)}",
+        f"homeos_startup_duration_ms {js_number_text(startup_duration_ms or 0.0)}",
         "# HELP homeos_boot_import_ms Time spent importing the ASGI application module",
         "# TYPE homeos_boot_import_ms gauge",
-        f"homeos_boot_import_ms {_metric_number(boot_import_ms or 0.0)}",
+        f"homeos_boot_import_ms {js_number_text(boot_import_ms or 0.0)}",
         "# HELP homeos_startup_phase_duration_ms Time spent in each top-level startup phase",
         "# TYPE homeos_startup_phase_duration_ms gauge",
         *[
-            f'homeos_startup_phase_duration_ms{{phase="{name}"}} {_metric_number(value)}'
+            f'homeos_startup_phase_duration_ms{{phase="{name}"}} {js_number_text(value)}'
             for name, value in startup_phases
         ],
     ]
@@ -432,8 +433,8 @@ def _process_resource_metric_lines() -> list[str]:
     lines = [
         "# HELP homeos_process_cpu_seconds_total Process CPU time in seconds",
         "# TYPE homeos_process_cpu_seconds_total counter",
-        f'homeos_process_cpu_seconds_total{{mode="user"}} {_metric_number(times.user)}',
-        f'homeos_process_cpu_seconds_total{{mode="system"}} {_metric_number(times.system)}',
+        f'homeos_process_cpu_seconds_total{{mode="user"}} {js_number_text(times.user)}',
+        f'homeos_process_cpu_seconds_total{{mode="system"}} {js_number_text(times.system)}',
         "# HELP homeos_process_resident_memory_bytes Process resident memory bytes",
         "# TYPE homeos_process_resident_memory_bytes gauge",
         f"homeos_process_resident_memory_bytes {_resident_memory_bytes()}",
@@ -482,9 +483,9 @@ def _runtime_metric_lines(
         f"homeos_ha_ws_deferred_dropped_total {deferred_dropped}",
         "# HELP homeos_event_loop_lag_ms Event loop scheduling lag milliseconds",
         "# TYPE homeos_event_loop_lag_ms gauge",
-        f'homeos_event_loop_lag_ms{{quantile="p50"}} {_metric_number(lag.p50)}',
-        f'homeos_event_loop_lag_ms{{quantile="p99"}} {_metric_number(lag.p99)}',
-        f'homeos_event_loop_lag_ms{{quantile="max"}} {_metric_number(lag.max)}',
+        f'homeos_event_loop_lag_ms{{quantile="p50"}} {js_number_text(lag.p50)}',
+        f'homeos_event_loop_lag_ms{{quantile="p99"}} {js_number_text(lag.p99)}',
+        f'homeos_event_loop_lag_ms{{quantile="max"}} {js_number_text(lag.max)}',
         "# HELP homeos_event_loop_lag_samples Event loop lag sample count",
         "# TYPE homeos_event_loop_lag_samples gauge",
         f"homeos_event_loop_lag_samples {lag.count}",
@@ -529,10 +530,10 @@ def _slow_query_metric_lines(slow: dict[str, Any]) -> list[str]:
         f"homeos_db_slow_queries_total {int(slow.get('total', 0))}",
         "# HELP homeos_db_slow_query_max_ms Slowest observed statement within the threshold window",
         "# TYPE homeos_db_slow_query_max_ms gauge",
-        f"homeos_db_slow_query_max_ms {_metric_number(float(slow.get('max_ms', 0.0)))}",
+        f"homeos_db_slow_query_max_ms {js_number_text(float(slow.get('max_ms', 0.0)))}",
         "# HELP homeos_db_slow_query_threshold_ms Configured slow query threshold milliseconds",
         "# TYPE homeos_db_slow_query_threshold_ms gauge",
-        f"homeos_db_slow_query_threshold_ms {_metric_number(float(slow.get('threshold_ms', 0.0)))}",
+        f"homeos_db_slow_query_threshold_ms {js_number_text(float(slow.get('threshold_ms', 0.0)))}",
     ]
 
 
@@ -595,7 +596,7 @@ def _ha_sync_latency_metric_lines(snapshots: list[LatencySnapshot]) -> list[str]
         "# TYPE homeos_ha_sync_latency_samples gauge",
     ]
     for snap in snapshots:
-        p50, p99, peak = _metric_number(snap.p50), _metric_number(snap.p99), _metric_number(snap.max)
+        p50, p99, peak = js_number_text(snap.p50), js_number_text(snap.p99), js_number_text(snap.max)
         lines.append(f'homeos_ha_sync_latency_ms{{stage="{snap.stage}",quantile="p50"}} {p50}')
         lines.append(f'homeos_ha_sync_latency_ms{{stage="{snap.stage}",quantile="p99"}} {p99}')
         lines.append(f'homeos_ha_sync_latency_ms{{stage="{snap.stage}",quantile="max"}} {peak}')
@@ -628,7 +629,7 @@ def _http_histogram_metric_lines(http: dict[tuple[str, str, str], list[float]]) 
             f'homeos_http_request_duration_seconds_bucket{{route="{route}",method="{method}",status="{status}",le="+Inf"}} {int(count)}'
         )
         lines.append(
-            f'homeos_http_request_duration_seconds_sum{{route="{route}",method="{method}",status="{status}"}} {_metric_number(total)}'
+            f'homeos_http_request_duration_seconds_sum{{route="{route}",method="{method}",status="{status}"}} {js_number_text(total)}'
         )
         lines.append(
             f'homeos_http_request_duration_seconds_count{{route="{route}",method="{method}",status="{status}"}} {int(count)}'
@@ -757,13 +758,6 @@ def format_homeos_prometheus_metrics(
     )
     lines.append("")
     return "\n".join(lines)
-
-
-def _metric_number(value: float) -> str:
-    """指标数值文本：整数值去掉 ``.0``（对齐 JS 模板字符串数字格式）。"""
-    if float(value).is_integer():
-        return str(int(value))
-    return repr(float(value))
 
 
 # /metrics 访问判定

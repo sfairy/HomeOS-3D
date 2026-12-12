@@ -40,6 +40,7 @@ from ...platform.core.db.retention import (
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ...platform.core.db.water_usage_model import WaterUsageDaily
 from ...platform.core.http.errors import BusinessException, ErrorCode
+from ...platform.core.runtime.task_control import cancel_task
 
 logger = logging.getLogger("homeos.retention")
 
@@ -267,13 +268,8 @@ class DatabaseRetentionService:
     async def stop_schedule(self) -> None:
         """停止调度任务，避免句柄泄漏（对齐 Nest onModuleDestroy）。"""
         self._stop = True
-        if self._task is not None:
-            self._task.cancel()
-            try:
-                await self._task
-            except (asyncio.CancelledError, Exception):  # fmt: skip
-                pass
-            self._task = None
+        await cancel_task(self._task)
+        self._task = None
 
     async def _loop(self) -> None:
         try:

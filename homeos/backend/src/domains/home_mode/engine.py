@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import inspect
 import json
 import logging
 from dataclasses import dataclass, field
@@ -607,7 +608,11 @@ async def check_home_mode_time_triggers(state: HomeModeTriggersState, deps: Any)
         persist = getattr(deps, "persist_time_occurrences", None)
         if callable(persist):
             with contextlib.suppress(Exception):
-                await persist(day_key, {})
+                # 依赖口允许同步桩：``callable()`` 窄化后返回类型退化成 ``object``，
+                # 无条件 await 既过不了类型检查，也会在同步实现上抛 TypeError。
+                pending = persist(day_key, {})
+                if inspect.isawaitable(pending):
+                    await pending
 
     # 日出日落只在这批绑定里真的存在时才去读 sun.sun（避免每轮都多一次取数）。
     sun = await _read_sun_state(state, deps)
@@ -728,7 +733,12 @@ async def _read_sun_state(state: HomeModeTriggersState, deps: Any) -> dict[str, 
     if not callable(probe):
         return None
     try:
-        return await probe("sun.sun")
+        # 同上：``callable()`` 窄化把返回类型退化成 ``object``，用 ``isawaitable``
+        # 兜住同步桩（内存实现直接给 dict），也避免无条件 await 的类型告警。
+        pending = probe("sun.sun")
+        if inspect.isawaitable(pending):
+            pending = await pending
+        return pending if isinstance(pending, dict) else None
     except Exception:
         logger.debug("读取 sun.sun 失败，日出/日落触发本轮跳过", exc_info=True)
         return None
@@ -765,7 +775,9 @@ async def _handle_time_binding(
         persist = getattr(deps, "persist_time_occurrences", None)
         if callable(persist):
             with contextlib.suppress(Exception):
-                await persist(state.time_occurrence_day, dict(state.fired_time_occurrences))
+                pending = persist(state.time_occurrence_day, dict(state.fired_time_occurrences))
+                if inspect.isawaitable(pending):
+                    await pending
 
 
 async def handle_home_mode_state_trigger(state: HomeModeTriggersState, deps: Any, event: dict[str, Any]) -> None:

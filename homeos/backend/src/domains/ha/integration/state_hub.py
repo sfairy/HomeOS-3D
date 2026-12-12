@@ -184,7 +184,8 @@ class StateHub:
         identity_changed = bool(previous) and self._runtime_source_identity != previous
         # 换 HA：闸门里所有「发了没回报」的等待态都属于旧连接，必须清掉，
         # 否则新连接下第一次点动开关会立刻被拒。
-        identity_changed and self.momentary_switches.clear()
+        if identity_changed:
+            self.momentary_switches.clear()
         return identity_changed
 
     @staticmethod

@@ -18,6 +18,7 @@ from .geo import haversine_distance_km, is_valid_home_coordinate
 from .types import EewRawMessage
 from ...platform.core.db.json_field import object_field
 from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.numbers import number_or_nan
 
 # ── CENC feed ──────────────────────────────────────────────────────────
 WOLFX_CENC_EQ_LIST_URL = "https://api.wolfx.jp/cenc_eqlist.json"
@@ -87,15 +88,15 @@ def parse_ceic_speedsearch(rows: list[dict[str, Any]], opts: dict[str, Any]) -> 
 
 
 def _parse_ceic_row(row: dict[str, Any], home_lat: Any, home_lon: Any) -> dict[str, Any] | None:
-    magnitude = _num(row.get("M"))
-    latitude = _num(row.get("EPI_LAT"))
-    longitude = _num(row.get("EPI_LON"))
+    magnitude = number_or_nan(row.get("M"))
+    latitude = number_or_nan(row.get("EPI_LAT"))
+    longitude = number_or_nan(row.get("EPI_LON"))
     if not (math.isfinite(magnitude) and math.isfinite(latitude) and math.isfinite(longitude)):
         return None
 
     origin_time = parse_wolfx_time_ms(row.get("O_TIME"), "cenc")
     report_time = parse_wolfx_time_ms(row.get("SAVE_TIME") or row.get("O_TIME"), "cenc")
-    depth = _num(row.get("EPI_DEPTH"))
+    depth = number_or_nan(row.get("EPI_DEPTH"))
     new_did = str(row.get("NEW_DID")).strip() if row.get("NEW_DID") is not None else ""
     place = str(row.get("LOCATION_C") or "未知位置").strip()
     event_id = new_did or f"{origin_time}-{latitude}-{longitude}"
@@ -143,19 +144,19 @@ def parse_cenc_wolfx_eqlist(body: Any, opts: dict[str, Any]) -> list[dict[str, A
 
 
 def _parse_cenc_wolfx_row(row: dict[str, Any], home_lat: Any, home_lon: Any) -> dict[str, Any] | None:
-    magnitude = _num(row.get("magnitude"))
-    latitude = _num(row.get("latitude"))
-    longitude = _num(row.get("longitude"))
+    magnitude = number_or_nan(row.get("magnitude"))
+    latitude = number_or_nan(row.get("latitude"))
+    longitude = number_or_nan(row.get("longitude"))
     if not (math.isfinite(magnitude) and math.isfinite(latitude) and math.isfinite(longitude)):
         return None
 
     origin_time = parse_wolfx_time_ms(row.get("time"), "cenc")
     updated_time = parse_wolfx_time_ms(row.get("ReportTime") or row.get("time"), "cenc")
-    depth = _num(row.get("depth"))
+    depth = number_or_nan(row.get("depth"))
     event_id = str(row.get("EventID") or "").strip()
     place = str(row.get("location") if row.get("location") is not None else row.get("placeName") or "未知位置").strip()
     intensity_raw = row.get("intensity")
-    intensity = _num(intensity_raw) if intensity_raw is not None and str(intensity_raw).strip() != "" else None
+    intensity = number_or_nan(intensity_raw) if intensity_raw is not None and str(intensity_raw).strip() != "" else None
 
     return {
         "id": event_id or f"{origin_time}-{latitude}-{longitude}",
@@ -189,7 +190,7 @@ _MONTH_MAGNITUDE_TIERS: tuple[tuple[float, str], ...] = ((4.5, "4.5"), (2.5, "2.
 
 def resolve_usgs_feed_url(period: str, min_magnitude: float = 4) -> str:
     if period == "month":
-        mag = min_magnitude if math.isfinite(_num(min_magnitude)) else 4
+        mag = min_magnitude if math.isfinite(number_or_nan(min_magnitude)) else 4
         # USGS 的月报只提供三档曲线，按阈值取最近且不低于请求值的那一档。
         tier = next((label for threshold, label in _MONTH_MAGNITUDE_TIERS if mag >= threshold), "1.0")
         return f"{USGS_FEED_BASE}/{tier}_month.geojson"
@@ -235,18 +236,18 @@ def _parse_usgs_feature(feature: Any, home_lat: Any, home_lon: Any) -> dict[str,
     if not isinstance(props, dict) or not isinstance(coords, list) or len(coords) < 2:
         return None
 
-    magnitude = _num(props.get("mag"))
+    magnitude = number_or_nan(props.get("mag"))
     if not math.isfinite(magnitude):
         return None
 
-    longitude = _num(coords[0])
-    latitude = _num(coords[1])
-    depth = _num(coords[2]) if len(coords) > 2 else 0
+    longitude = number_or_nan(coords[0])
+    latitude = number_or_nan(coords[1])
+    depth = number_or_nan(coords[2]) if len(coords) > 2 else 0
     if not (math.isfinite(latitude) and math.isfinite(longitude)):
         return None
 
-    origin_time = _num(props.get("time"))
-    updated_time = _num(props.get("updated")) if props.get("updated") is not None else origin_time
+    origin_time = number_or_nan(props.get("time"))
+    updated_time = number_or_nan(props.get("updated")) if props.get("updated") is not None else origin_time
     event_id = str(feature.get("id") or props.get("code") or props.get("ids") or f"{origin_time}-{latitude}").strip()
 
     return {
@@ -260,7 +261,7 @@ def _parse_usgs_feature(feature: Any, home_lat: Any, home_lon: Any) -> dict[str,
         "originTime": origin_time if math.isfinite(origin_time) else 0,
         "updatedTime": updated_time if math.isfinite(updated_time) else origin_time,
         "url": str(props.get("url") or ""),
-        "tsunami": _num(props.get("tsunami")) == 1,
+        "tsunami": number_or_nan(props.get("tsunami")) == 1,
         "status": str(props.get("status") or ""),
         "intensity": None,
         "distanceKm": _distance_km(home_lat, home_lon, latitude, longitude),
@@ -310,7 +311,7 @@ def parse_wolfx_time_ms(value: Any, kind: str) -> float:
     except ValueError:
         pass
 
-    num = _num(text)
+    num = number_or_nan(text)
     if not math.isfinite(num):
         return 0
     if num > 1e12:
@@ -363,7 +364,7 @@ def _pick(*field_candidates: tuple[dict[str, Any], str]) -> Any:
 
 
 def read_number(value: Any) -> float:
-    num = _num(value)
+    num = number_or_nan(value)
     return num if math.isfinite(num) else 0
 
 
@@ -420,8 +421,8 @@ def parse_wolfx_message(msg: dict[str, Any]) -> EewRawMessage | None:
     # 坐标必须显式存在且有限：read_number 会把缺失值降级成 0，让「没有坐标的报文」
     # 被当成赤道/本初子午线附近的真实震中参与距离/烈度计算（多数情况下只会被距离
     # 阈值过滤，但这是错误数据而不是「远震」）。
-    latitude = _num(_pick((msg, "latitude"), (msg, "Latitude"), (hypocenter, "latitude")))
-    longitude = _num(_pick((msg, "longitude"), (msg, "Longitude"), (hypocenter, "longitude")))
+    latitude = number_or_nan(_pick((msg, "latitude"), (msg, "Latitude"), (hypocenter, "latitude")))
+    longitude = number_or_nan(_pick((msg, "longitude"), (msg, "Longitude"), (hypocenter, "longitude")))
     magnitude = read_number(_first_present(msg, "magnitude", "Magnitude", "mag", "Magunitude"))
     depth_raw = _pick((msg, "depth"), (msg, "Depth"), (hypocenter, "depth"))
     depth = 0.0 if depth_raw is None else read_number(depth_raw)
@@ -475,11 +476,11 @@ def parse_usgs_feature_as_eew(feature: Any) -> EewRawMessage | None:
     if not isinstance(props, dict) or not isinstance(coords, list) or len(coords) < 2:
         return None
 
-    magnitude = _num(props.get("mag"))
-    longitude = _num(coords[0])
-    latitude = _num(coords[1])
-    depth = _num(coords[2]) if len(coords) > 2 else 0
-    origin_time = _num(props.get("time"))
+    magnitude = number_or_nan(props.get("mag"))
+    longitude = number_or_nan(coords[0])
+    latitude = number_or_nan(coords[1])
+    depth = number_or_nan(coords[2]) if len(coords) > 2 else 0
+    origin_time = number_or_nan(props.get("time"))
     if not (math.isfinite(magnitude) and magnitude > 0):
         return None
     if not (math.isfinite(latitude) and math.isfinite(longitude)):
@@ -507,17 +508,10 @@ def parse_usgs_feature_as_eew(feature: Any) -> EewRawMessage | None:
 def _distance_km(home_lat: Any, home_lon: Any, latitude: float, longitude: float) -> float | None:
     if home_lat is None or home_lon is None:
         return None
-    lat_f, lon_f = _num(home_lat), _num(home_lon)
+    lat_f, lon_f = number_or_nan(home_lat), number_or_nan(home_lon)
     if not (math.isfinite(lat_f) and math.isfinite(lon_f)):
         return None
     return round(haversine_distance_km(lat_f, lon_f, latitude, longitude))
-
-
-def _num(value: Any) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):  # fmt: skip
-        return float("nan")
 
 
 __all__ = [

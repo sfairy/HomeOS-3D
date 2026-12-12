@@ -251,8 +251,8 @@ static 的步骤按**标签**分四类（`--list` 按此打印，`--tag` 可整�
 
 `ops/checks/` 按域分 6 个目录（`architecture` / `business` / `comments` / `contract` /
 `frontend` / `live`）。业务自检是 `business/*_selftest.py`，唯一入口 `run_selftests.py`；
-单项调试用 `--module`（精确名优先、其余按子串）：
-`bun run check:selftests -- --module device_profile_selftest`。
+单项调试用 `--module`（模块名精确匹配）：
+`bun run check:selftests -- --module device_selftest`。
 
 Python 脚本的 `PYTHONPATH`（仓库根 + 业务自检目录）由 `ops/lib/py.mjs` 统一注入 ——
 脚本里不再各写 `sys.path.insert`。
@@ -261,7 +261,7 @@ Python 脚本的 `PYTHONPATH`（仓库根 + 业务自检目录）由 `ops/lib/py
 bun run gate                 # static（默认）
 bun run gate:fast            # 日常快检：static 的 types + lint
 bun run check:selftests      # 业务规则自检
-bun run check:selftests -- --module device_profile_selftest   # 单条（子串匹配）
+bun run check:selftests -- --module device_selftest   # 单条（精确匹配）
 bun run check:acceptance     # 实机验收探针（需先 bun run dev；服务未起时 SKIP）
 node ops/gates.mjs --tag business         # 只跑某一类
 node ops/gates.mjs --step selftests       # 按名字子串命中
@@ -313,7 +313,7 @@ CSS 重复、CSS 令牌、画布断点、Studio 拆分预算、0.8.9 对齐、�
 业务规则层「跑断言」的门禁是 `ops/checks/business/*_selftest.py`（标准库 + 运行期依赖，不需要 pytest）。
 `check:selftests` 串起 `ops/checks/business/` 下全部业务自检模块（数量以
 `node ops/lib/py.mjs ops/checks/run_selftests.py --list` 为准，不在文档里手写），单项调试用 `--module`
-（`bun run check:selftests -- --module device_profile_selftest`）：
+（`bun run check:selftests -- --module device_selftest`）：
 
 - 设备画像（58 项）：分类规则、别名归一与房间作用域、在线 / 可用二分、确认与审计、
   房间默认设备校验、climate / water_heater 命令校验、快路径不 fail-open；
@@ -542,7 +542,7 @@ GLB 审计门禁与 `audit_glb_*` 已随 `ops/checks/studio` 移除；模型坏�
   `check:selftests -- --module backup_selftest` 钉住这两条。
 - **历史表要同时有保留策略**。`agent_context_timeline` 曾既进备份又无清理（2 个多月 224 万行 /
   0.94 GB）；现在它已不进包，并在「数据保留」里有一行可调（默认 30 天），
-  `check:selftests -- --module event_log_selftest` 钉住「键 / 表 / 时间列」对齐。
+  `check:selftests -- --module logs_selftest` 钉住「键 / 表 / 时间列」对齐。
 
 ## 6. 部署
 

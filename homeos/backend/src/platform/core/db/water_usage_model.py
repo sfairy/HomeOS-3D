@@ -19,20 +19,15 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from uuid import uuid4
 
 from sqlalchemy import DateTime, Float, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from .database import Base
+from .database import Base, new_uuid
 
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
-
-
-def _new_uuid() -> str:
-    return str(uuid4())
 
 
 class WaterUsageDaily(Base):
@@ -44,7 +39,7 @@ class WaterUsageDaily(Base):
         Index("water_usage_daily_day_idx", "day"),
     )
 
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_new_uuid)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid)
     entity_id: Mapped[str] = mapped_column("entityId", String(255), nullable=False)
     day: Mapped[str] = mapped_column(String(16), nullable=False)
     cubic_meters: Mapped[float] = mapped_column("cubicMeters", Float, nullable=False, default=0.0)
