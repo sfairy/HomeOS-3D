@@ -21,7 +21,7 @@
 .ws-btn-add {
   font-size: var(--premium-fs-micro);
   font-weight: 700;
-  color: #60a5fa;
+  color: var(--set-info);
   background: rgba(10, 132, 255, 0.08);
   border: var(--hos-hairline) solid rgba(10, 132, 255, 0.18);
   border-radius: var(--hos-radius-card);
@@ -44,16 +44,16 @@
   --afh-text-soft: var(--hos-text-secondary);
   --afh-text-muted: var(--hos-text-label);
   --afh-ease: var(--ease-smooth);
-  --afh-accent-strong: color-mix(in srgb, var(--afh-accent, #94a3b8) 72%, #fff);
-  --afh-accent-border: color-mix(in srgb, var(--afh-accent, #94a3b8) 42%, #1a1d28);
-  --afh-accent-bg: color-mix(in srgb, var(--afh-accent, #94a3b8) 24%, #12141c);
+  --afh-accent-strong: color-mix(in srgb, var(--afh-accent, var(--set-neutral)) 72%, #fff);
+  --afh-accent-border: color-mix(in srgb, var(--afh-accent, var(--set-neutral)) 42%, #1a1d28);
+  --afh-accent-bg: color-mix(in srgb, var(--afh-accent, var(--set-neutral)) 24%, #12141c);
   /* 浮动组件强调色族：色相一一对应，浅色变体用于渐变起点。
      下方所有 `--card-tone` / `--badge-tone` / 渐变都从这里取值 ——
      重复写裸值会让「改一处」变成「改五处，漏一处就花」。 */
   --afh-mint: #2dd4bf;
   --afh-mint-light: #5eead4;
   --afh-rose: #fb7185;
-  --afh-rose-light: #fda4af;
+  --afh-rose-light: var(--set-danger);
 }
 
 /* ── floating.css ── */
@@ -228,8 +228,8 @@
   font-family: ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   color: rgba(125, 211, 252, 0.88);
-  background: rgba(56, 189, 248, 0.1);
-  border: var(--hos-hairline) solid rgba(56, 189, 248, 0.2);
+  background: rgba(var(--set-info-rgb), 0.1);
+  border: var(--hos-hairline) solid rgba(var(--set-info-rgb), 0.2);
   margin-left: auto;
 }
 
@@ -301,7 +301,7 @@
 .afh-icon-btn--accent {
   color: var(--afh-accent-strong);
   border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.28);
-  background: rgba(99, 102, 241, 0.1);
+  background: rgba(var(--set-violet-rgb), 0.1);
 }
 
 .afh-icon-btn--mint {
@@ -311,8 +311,8 @@
 }
 .afh-icon-btn--sky {
   color: #bae6fd;
-  border-color: rgba(56, 189, 248, 0.32);
-  background: rgba(56, 189, 248, 0.12);
+  border-color: rgba(var(--set-info-rgb), 0.32);
+  background: rgba(var(--set-info-rgb), 0.12);
 }
 .afh-icon-btn--cyan {
   color: #a5f3fc;
@@ -336,8 +336,8 @@
 }
 .afh-icon-btn--amber {
   color: #fde68a;
-  border-color: rgba(251, 191, 36, 0.32);
-  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(var(--set-warn-rgb), 0.32);
+  background: rgba(var(--set-warn-rgb), 0.12);
 }
 .afh-icon-btn--orange {
   color: #fed7aa;
@@ -517,7 +517,7 @@
 .afh-input:focus {
   border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.45);
   background: rgba(0, 0, 0, 0.36);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--set-violet-rgb), 0.12);
 }
 
 .afh-input--mono {
@@ -659,7 +659,7 @@
 .afh-size-stepper:focus-within {
   border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.45);
   background: rgba(0, 0, 0, 0.36);
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--set-violet-rgb), 0.12);
 }
 
 .afh-size-stepper__input {
@@ -809,7 +809,7 @@
   border: 2px solid rgba(255, 255, 255, 0.95);
   box-shadow:
     0 0 0 2px rgba(45, 212, 191, 0.22),
-    0 0 14px rgba(99, 102, 241, 0.35);
+    0 0 14px rgba(var(--set-violet-rgb), 0.35);
   transition:
     left 0.14s var(--afh-ease),
     top 0.14s var(--afh-ease);
@@ -975,7 +975,7 @@
 }
 .afh-card--tone-sky {
   --card-tone: #38bdf8;
-  --chip-tone: #7dd3fc;
+  --chip-tone: var(--set-info);
 }
 .afh-card--tone-cyan {
   --card-tone: #22d3ee;
@@ -995,7 +995,7 @@
 }
 .afh-card--tone-amber {
   --card-tone: #fbbf24;
-  --chip-tone: #fcd34d;
+  --chip-tone: var(--set-warn);
 }
 .afh-card--tone-orange {
   --card-tone: #fb923c;
@@ -1007,7 +1007,7 @@
 }
 .afh-card--tone-rose {
   --card-tone: var(--afh-rose);
-  --chip-tone: #fda4af;
+  --chip-tone: var(--set-danger);
 }
 .afh-card--tone-pink {
   --card-tone: #f472b6;
@@ -1019,8 +1019,8 @@
   border-color: rgba(45, 212, 191, 0.34);
 }
 .afh-card__icon-wrap--sky {
-  background: linear-gradient(145deg, rgba(56, 189, 248, 0.24), rgba(59, 130, 246, 0.08));
-  border-color: rgba(56, 189, 248, 0.34);
+  background: linear-gradient(145deg, rgba(var(--set-info-rgb), 0.24), rgba(59, 130, 246, 0.08));
+  border-color: rgba(var(--set-info-rgb), 0.34);
 }
 .afh-card__icon-wrap--cyan {
   background: linear-gradient(145deg, rgba(34, 211, 238, 0.24), rgba(6, 182, 212, 0.08));
@@ -1043,8 +1043,8 @@
   border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.34);
 }
 .afh-card__icon-wrap--amber {
-  background: linear-gradient(145deg, rgba(251, 191, 36, 0.24), rgba(245, 158, 11, 0.08));
-  border-color: rgba(251, 191, 36, 0.34);
+  background: linear-gradient(145deg, rgba(var(--set-warn-rgb), 0.24), rgba(245, 158, 11, 0.08));
+  border-color: rgba(var(--set-warn-rgb), 0.34);
 }
 .afh-card__icon-wrap--orange {
   background: linear-gradient(145deg, rgba(251, 146, 60, 0.24), rgba(249, 115, 22, 0.08));
@@ -1112,8 +1112,8 @@
 
 .afh-status-chip--sky {
   color: #bae6fd;
-  background: rgba(56, 189, 248, 0.14);
-  border-color: rgba(56, 189, 248, 0.28);
+  background: rgba(var(--set-info-rgb), 0.14);
+  border-color: rgba(var(--set-info-rgb), 0.28);
 }
 .afh-status-chip--rose {
   color: #fecdd3;
@@ -1127,7 +1127,7 @@
 }
 
 .afh-section--data .afh-form__field:first-of-type .afh-input {
-  border-color: rgba(56, 189, 248, 0.18);
+  border-color: rgba(var(--set-info-rgb), 0.18);
 }
 .afh-section--layout .afh-pos-card {
   border-color: rgba(45, 212, 191, 0.24);
@@ -1135,7 +1135,7 @@
 }
 
 .afh-card--tone-sky .afh-card__preview {
-  border-color: rgba(56, 189, 248, 0.3);
+  border-color: rgba(var(--set-info-rgb), 0.3);
 }
 .afh-card--tone-mint .afh-card__preview {
   border-color: rgba(45, 212, 191, 0.3);
@@ -1153,7 +1153,7 @@
   border-color: rgba(var(--page-accent-rgb, 126, 184, 255), 0.3);
 }
 .afh-card--tone-amber .afh-card__preview {
-  border-color: rgba(251, 191, 36, 0.3);
+  border-color: rgba(var(--set-warn-rgb), 0.3);
 }
 .afh-card--tone-orange .afh-card__preview {
   border-color: rgba(251, 146, 60, 0.3);
@@ -1169,7 +1169,7 @@
 }
 
 .afh-card--tone-sky .afh-card__preview-dot {
-  background: linear-gradient(135deg, #7dd3fc, #38bdf8);
+  background: linear-gradient(135deg, var(--set-info), #38bdf8);
   box-shadow: none;
 }
 .afh-card--tone-mint .afh-card__preview-dot {
@@ -1193,7 +1193,7 @@
   box-shadow: none;
 }
 .afh-card--tone-amber .afh-card__preview-dot {
-  background: linear-gradient(135deg, #fcd34d, #f59e0b);
+  background: linear-gradient(135deg, var(--set-warn), #f59e0b);
   box-shadow: none;
 }
 .afh-card--tone-orange .afh-card__preview-dot {
@@ -1214,8 +1214,8 @@
 }
 
 .afh-card--tone-sky .afh-icon-btn--active {
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.58), rgba(59, 130, 246, 0.44));
-  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.28);
+  background: linear-gradient(135deg, rgba(var(--set-info-rgb), 0.58), rgba(59, 130, 246, 0.44));
+  box-shadow: 0 8px 20px rgba(var(--set-info-rgb), 0.28);
 }
 .afh-card--tone-mint .afh-icon-btn--active {
   background: linear-gradient(135deg, rgba(45, 212, 191, 0.58), rgba(20, 184, 166, 0.44));
@@ -1242,7 +1242,7 @@
   box-shadow: 0 8px 20px rgba(79, 70, 229, 0.26);
 }
 .afh-card--tone-amber .afh-icon-btn--active {
-  background: linear-gradient(135deg, rgba(251, 191, 36, 0.62), rgba(245, 158, 11, 0.48));
+  background: linear-gradient(135deg, rgba(var(--set-warn-rgb), 0.62), rgba(245, 158, 11, 0.48));
   box-shadow: 0 8px 20px rgba(245, 158, 11, 0.24);
   color: #1f2937;
 }
@@ -1268,13 +1268,13 @@
   color: rgba(45, 212, 191, 0.72);
 }
 .afh-section--data .afh-form__label {
-  color: rgba(56, 189, 248, 0.72);
+  color: rgba(var(--set-info-rgb), 0.72);
 }
 .afh-section--html .afh-form__label {
   color: rgba(232, 121, 249, 0.72);
 }
 .afh-section--tabs .afh-form__label {
-  color: rgba(251, 191, 36, 0.72);
+  color: rgba(var(--set-warn-rgb), 0.72);
 }
 .afh-section--security .afh-form__label {
   color: rgba(251, 113, 133, 0.72);
@@ -1400,7 +1400,7 @@
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
   cursor: pointer;
   transition:
     background 0.2s ease,
@@ -1441,7 +1441,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--set-text-label);
   margin-right: 4px;
 }
 
@@ -1474,14 +1474,14 @@
 
 .fp-lock-btn {
   color: var(--set-warn) !important;
-  border-color: rgba(251, 191, 36, 0.35) !important;
-  background: rgba(251, 191, 36, 0.08) !important;
+  border-color: rgba(var(--set-warn-rgb), 0.35) !important;
+  background: rgba(var(--set-warn-rgb), 0.08) !important;
 }
 
 .fp-unlock-btn {
   color: var(--set-success) !important;
-  border-color: rgba(52, 211, 153, 0.35) !important;
-  background: rgba(52, 211, 153, 0.08) !important;
+  border-color: rgba(var(--set-success-rgb), 0.35) !important;
+  background: rgba(var(--set-success-rgb), 0.08) !important;
 }
 
 @container settings-scroll (max-width: 720px) {

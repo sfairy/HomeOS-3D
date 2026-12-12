@@ -90,12 +90,27 @@
   --module-accent-voice-sub-rgb: 34, 211, 238;
 
   /* ── 文字色（全局共享；规范源 hos-design-system.css 的 --hos-text-*，此处仅作别名引用） ── */
+  --set-text-strong: var(--hos-text-strong);
   --set-text-primary: var(--hos-text-primary);
   --set-text-heading: var(--hos-text-primary);
+  --set-text-body: var(--hos-text-body);
   --set-text-secondary: var(--hos-text-secondary);
   --set-text-tertiary: var(--hos-text-tertiary);
   --set-text-label: var(--hos-text-label);
   --set-text-faint: var(--hos-text-faint);
+  /*
+   * 中间两档（quiet / soft）。
+   *
+   * 为什么需要：`--hos-text-*` 是 7 档刻度，但**次级说明 0.62 与正文 0.89 之间没有过渡**。
+   * 设置页有 188 处硬编码 `color: rgba(255,255,255,α)`，其中 0.65 / 0.70 / 0.72 / 0.78 /
+   * 0.80 / 0.82 六个值全落在这个空档里 —— 每个面板各自挑一个，于是同一层次级文字在不同
+   * 页面深浅不一。补两档后这六种取值收敛成两个可复用的档位。
+   *
+   * 取值由原分布的中位数决定（0.70/0.72 → 0.72；0.78/0.80/0.82 → 0.82），
+   * 单处最大偏移 0.04，肉眼不可分辨。
+   */
+  --set-text-quiet: rgba(255, 255, 255, 0.72);
+  --set-text-soft: rgba(255, 255, 255, 0.82);
 
   /* ── 玻璃态背景（全局共享；真实值在 hos-design-system.css 的 --hos-surface-*，此处仅作别名引用） ── */
   --set-glass-bg: var(--hos-surface-2);
@@ -137,6 +152,18 @@
   --set-neutral-rgb: 148, 163, 184;
   --set-neutral-bg: rgba(148, 163, 184, 0.1);
   --set-neutral-border: rgba(148, 163, 184, 0.18);
+
+  /*
+   * 紫（强调态 / 「已启用」开关 / 自动化）。
+   *
+   * 设置页原本有三种紫并存：`#818cf8`（indigo-400）、`#c084fc`（purple-400）、
+   * `#a78bfa`（violet-400，即 `--module-accent-layout/voice`）。三者都表示「开启 / 编辑」
+   * 这一种语义，收成一档。取 `#a78bfa`：它已被两个模块 accent 使用，是既有真源。
+   */
+  --set-violet: #a78bfa;
+  --set-violet-rgb: 167, 139, 250;
+  --set-violet-bg: rgba(167, 139, 250, 0.12);
+  --set-violet-border: rgba(167, 139, 250, 0.22);
 
   /* ── 过渡（全局共享） ── */
   --set-transition-fast: 0.15s ease;

@@ -1276,6 +1276,22 @@ watch(section, (value) => {
   }
 })
 
+/**
+ * 反向同步：`?section=` 变化时切到对应子页。
+ *
+ * 面板由 `SettingsPage` 以 `:key="resolvedTab"` + `keep-alive` 渲染，**已经在场时不会重挂**，
+ * 所以从别处点「消息通道」深链过来只有 query 变、上面的初始化块不会重跑 —— 子导航会停在
+ * 旧区段，浏览器前进/后退也一样被忽略。
+ */
+watch(
+  () => route.query.section,
+  (value) => {
+    const next = typeof value === 'string' ? value : ''
+    if (!next || !sectionIds.has(next) || next === section.value) return
+    section.value = next
+  },
+)
+
 const chatFlowSummary = computed(() => `${chatStatReadyLabel.value} · ${chatStatRoundLabel.value}`)
 
 /** 等首 token 的阶段才显示「思考中」气泡；已开始逐字输出后由流式气泡本身承载 */

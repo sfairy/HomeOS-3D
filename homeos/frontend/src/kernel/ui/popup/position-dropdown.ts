@@ -35,6 +35,38 @@ function hasFixedContainingBlock(el: HTMLElement | null) {
 }
 
 /**
+ * `position: fixed` 元素的**包含块原点与缩放比**（视口坐标）。
+ *
+ * 为什么需要：`transform` / `filter` / `perspective` / `contain` / `container-type` 都会把
+ * fixed 的包含块从视口改成那个祖先。此时 JS 若仍按 `getBoundingClientRect()`（视口坐标）
+ * 写 `left/top`，元素就会整体偏移祖先的偏移量 —— 典型现场是 3D 户型图范围编辑器
+ * （`.plan2-range-editor` 带 `container-type: inline-size` 供容器查询）里的下拉菜单：
+ * 菜单明明挂在按钮正下方，实际却跑到左上角去。
+ *
+ * 用 `rect.width / offsetWidth` 得到祖先自身的累计缩放（祖先被 transform 缩放时不为 1），
+ * 未命中包含块时返回原点 + 缩放 1，调用方可以无条件套用。
+ */
+export function fixedContainingBlockOrigin(el: HTMLElement | null): { x: number; y: number; scale: number } {
+  let node = el?.parentElement ?? null
+  while (node && node !== document.body && node !== document.documentElement) {
+    const style = getComputedStyle(node)
+    const contained =
+      style.transform !== 'none' ||
+      style.filter !== 'none' ||
+      style.perspective !== 'none' ||
+      /\b(layout|paint|strict|content)\b/.test(style.contain) ||
+      Boolean(style.containerType && style.containerType !== 'normal')
+    if (contained) {
+      const rect = node.getBoundingClientRect()
+      const scale = node.offsetWidth > 0 && rect.width > 0 ? rect.width / node.offsetWidth : 1
+      return { x: rect.left, y: rect.top, scale: scale > 0 ? scale : 1 }
+    }
+    node = node.parentElement
+  }
+  return { x: 0, y: 0, scale: 1 }
+}
+
+/**
  * Teleport 下拉是否使用画布坐标系。
  * 等比缩放开启时始终换算（含 scale=1：shell 仍有 transform，视口坐标会错位）；
  * 流式模式下若 shell 成了 fixed 包含块（容器查询的布局包含块，或大屏居中留边），同样换算。

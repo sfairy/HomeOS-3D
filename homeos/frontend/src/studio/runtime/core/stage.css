@@ -1597,8 +1597,9 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
   z-index: var(--z-studio-dropdown, 500);
   display: grid;
   gap: 2px;
-  max-height: min(320px, calc(100vh - 16px));
-  max-height: min(320px, calc(100dvh - 16px));
+  /* 画布单位：菜单挂在 `container-type: inline-size` 的编辑器里，坐标已由 JS 换算，
+     尺寸也必须按同一坐标系算，否则缩放态下高度会跟物理窗口跑。 */
+  max-height: min(320px, calc(var(--hos-screen-h, 100dvh) - 16px));
   padding: 6px;
   overflow: auto;
   border: 1px solid #505a63;

@@ -629,10 +629,6 @@
   overflow: hidden;
 }
 
-.dev-card > .list-page__section-title {
-  margin-bottom: 12px;
-}
-
 .device-detail-view__attrs dt {
   color: var(--set-text-label);
   margin: 0;

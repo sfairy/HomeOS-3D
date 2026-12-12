@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from "vue";
 import { api } from "@store/shared/api/http";
+import { createLatestGuard } from "@store/features/storefront/catalog/async-guard";
 import { errorMessage } from "@store/shared/store-types";
 import { copyText } from "@store/shared/clipboard";
 import { useStoreToast } from "@store/shared/toast";
@@ -63,6 +64,8 @@ const kind = ref<"ledger" | "withdrawals">("ledger");
 const page = ref(1);
 const total = ref(0);
 const items = ref<HistoryItem[]>([]);
+/** 历史列表请求守卫：每次加载自动作废上一次（翻页 / 切 kind 都会重算）。 */
+const historyGuard = createLatestGuard();
 const withdrawPoints = ref("");
 const application = ref("");
 const busy = ref(false);
@@ -142,9 +145,13 @@ async function refresh() {
 }
 
 async function loadHistory() {
+  const token = historyGuard.begin();
   const result = await api<{ items?: HistoryItem[]; total?: number }>(
     `/referrals/history?kind=${kind.value}&page=${page.value}`,
   );
+  // 连点「下一页」或快速在积分明细↔提现记录之间切换时，先发的请求可能后到：
+  // 不守序号会让表格里的行属于上一页，而分页器已经显示新页码。
+  if (!historyGuard.isCurrent(token)) return;
   items.value = result.items || [];
   total.value = Number(result.total || 0);
 }
@@ -234,18 +241,18 @@ async function submitWithdraw() {
         </div>
       </section>
 
-      <p v-if="errorText" role="alert">{{ errorText }}</p>
+      <p v-if="errorText" id="referral-error" role="alert">{{ errorText }}</p>
 
       <section class="referral-share">
         <div>
           <h2>我的专属邀请</h2>
           <p>{{ rateText }}</p>
-          <p>{{ wallet?.code || "生成邀请码，开始邀请好友。" }}</p>
+          <p id="referral-code-text">{{ wallet?.code || "生成邀请码，开始邀请好友。" }}</p>
           <div class="referral-actions">
             <button type="button" v-if="!wallet" class="hb-button hb-button--primary" :disabled="!settings.enabled || busy" @click="generate">
               生成我的邀请码
             </button>
-            <button type="button" v-if="wallet" class="hb-button hb-button--secondary" @click="copyText(wallet.code || '')">复制邀请码</button>
+            <button type="button" v-if="wallet" id="referral-copy-code" class="hb-button hb-button--secondary" @click="copyText(wallet.code || '')">复制邀请码</button>
             <button type="button" v-if="wallet" class="hb-button hb-button--secondary" @click="copyText(inviteLink)">复制邀请链接</button>
           </div>
           <input v-if="wallet" :value="inviteLink" aria-label="我的邀请链接" readonly />
@@ -276,8 +283,8 @@ async function submitWithdraw() {
           </label>
           <button class="hb-button hb-button--primary" type="submit" :disabled="!canWithdraw || busy">申请提现</button>
         </form>
-        <p>{{ feePreview }}</p>
-        <p role="status">{{ application }}</p>
+        <p id="referral-fee-preview">{{ feePreview }}</p>
+        <p id="referral-application" role="status">{{ application }}</p>
       </section>
 
       <section class="hb-panel">
@@ -322,7 +329,7 @@ async function submitWithdraw() {
         </div>
         <div class="referral-pagination">
           <button type="button" class="hb-button hb-button--secondary hb-button--sm" :disabled="page <= 1" @click="prevPage">上一页</button>
-          <span>第 {{ page }} 页 · 共 {{ total }} 条</span>
+          <span id="referral-page">第 {{ page }} 页 · 共 {{ total }} 条</span>
           <button type="button" class="hb-button hb-button--secondary hb-button--sm" :disabled="page * 20 >= total" @click="nextPage">下一页</button>
         </div>
       </section>

@@ -197,7 +197,8 @@ const redemptionParams = computed<Record<string, string>>(() => {
 });
 
 async function reloadAll() {
-  await Promise.all(Object.values(tables).map((table) => table.value?.search()));
+  // 刷新全部诊断表：保留各表当前页（清理 / 撤销之后不应跳回第 1 页）。
+  await Promise.all(Object.values(tables).map((table) => table.value?.reload()));
 }
 
 async function purge(key: string) {
@@ -217,7 +218,7 @@ async function purge(key: string) {
       result.deleted ? `已清理 ${result.deleted} 条` : "没有符合条件的记录，未做改动",
       result.deleted ? "success" : "warning",
     );
-    await tables[spec.key].value?.search();
+    await tables[spec.key].value?.reload();
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");
   }
@@ -236,7 +237,7 @@ async function revokeSession(row: Record<string, unknown>) {
   try {
     await adminApi(`/sessions/${encodeURIComponent(String(row.ref || ""))}`, { method: "DELETE" });
     toast.push("会话已撤销");
-    await tables.sessions.value?.search();
+    await tables.sessions.value?.reload();
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");
   }
@@ -256,7 +257,7 @@ async function revokeLicenseSession(row: Record<string, unknown>) {
       method: "DELETE",
     });
     toast.push("客户端会话已撤销");
-    await tables.licenseSessions.value?.search();
+    await tables.licenseSessions.value?.reload();
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");
   }
@@ -276,7 +277,7 @@ async function revokeRecoveryToken(row: Record<string, unknown>) {
       method: "DELETE",
     });
     toast.push("找回令牌已作废");
-    await tables.recoveryTokens.value?.search();
+    await tables.recoveryTokens.value?.reload();
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");
   }
@@ -298,7 +299,7 @@ async function voidRedemption(row: Record<string, unknown>) {
       { method: "DELETE" },
     );
     toast.push(result.alreadyVoided ? "该记录此前已作废过" : `已作废，该优惠码当前占用 ${result.redeemedCount} 个名额`);
-    await tables.redemptions.value?.search();
+    await tables.redemptions.value?.reload();
     refresh.bump("coupons");
   } catch (error) {
     toast.push(errorMessage(error, "操作失败"), "danger");

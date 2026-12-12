@@ -1206,11 +1206,9 @@ html[data-perf="low"] .presence-pulse {
 
 /* ────── 平板 (640–1024px) 未开缩放：限制画布拉伸 ────── */
 @container hos-canvas (min-width: 640px) and (max-width: 1024px) {
-  .app-shell:not(.app-shell--scaling) {
-    max-width: 100vw;
-    margin: 0 auto;
-  }
-
+  /* 不再声明 `.app-shell { max-width: 100vw; margin: 0 auto }`：流式模式下 ScaledViewport
+     给 `.app-shell` 的内联 `max-width` 永远赢过这里（内联样式优先级最高），居中由
+     `.viewport-frame` 的 flex 完成 —— 这两条从未生效过。 */
   .app-shell:not(.app-shell--scaling) .floorplan-area {
     min-width: 0;
   }

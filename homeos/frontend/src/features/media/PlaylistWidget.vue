@@ -89,6 +89,7 @@
 
 <script setup>
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
+import { createFetchSequence } from '@/kernel/core/browser'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { ref, computed, onMounted, watch } from 'vue'
@@ -120,6 +121,8 @@ const loadError = ref('')
 const busy = ref(false)
 const selectedPlayer = ref('')
 const playlist = ref(null)
+/** 播放列表请求序号：丢弃过期响应（切播放器时旧请求可能后到）。 */
+const playlistSeq = createFetchSequence()
 
 /**
  * 计算可用的 media_player 实体列表（排除 unavailable）。
@@ -167,6 +170,9 @@ function buildDefaultItems() {
 /**
  * 加载指定播放器的播放列表。未选择播放器时清空状态。
  * 失败时设置 loadError 并静默通知。
+ *
+ * 用序号守卫丢弃过期响应：切播放器 A→B 时 A 的请求可能后到，旧实现会把 A 的
+ * 播放列表显示在 B 的名字下面，并提前把 `loading` 置回 false。
  * @returns {Promise<void>}
  */
 async function loadPlaylist() {
@@ -175,17 +181,20 @@ async function loadPlaylist() {
     loadError.value = ''
     return
   }
+  const seq = playlistSeq.next()
   loading.value = true
   loadError.value = ''
   try {
     const { data } = await fetchMediaPlaylist(selectedPlayer.value)
+    if (!playlistSeq.isCurrent(seq)) return
     playlist.value = data || null
   } catch (e) {
+    if (!playlistSeq.isCurrent(seq)) return
     playlist.value = null
     loadError.value = getApiErrorMessage(e, '加载失败')
     notifyError(e, '加载失败', { silent: true })
   } finally {
-    loading.value = false
+    if (playlistSeq.isCurrent(seq)) loading.value = false
   }
 }
 

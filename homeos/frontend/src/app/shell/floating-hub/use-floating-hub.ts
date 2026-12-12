@@ -5,6 +5,7 @@ import { computed, defineAsyncComponent, onMounted, onUnmounted, ref, watch, typ
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { viewportPointToPopupAnchor } from '@/kernel/ui/popup/use-popup-position'
+import { activeCanvasWidth, activeCanvasHeight } from '@/kernel/ui/use-scaling'
 import { usePerfClock } from '@/domain/layout/use-perf-clock'
 import { useEntityDisplayEpoch } from '@/domain/entity/entity'
 import { isElectricityEntity, isGasEntity, isWaterEntity, isCommEntity, isUtilityEntity } from '@/domain/entity/state'
@@ -205,8 +206,21 @@ export function useFloatingHub(rootRef: Ref<HTMLElement | null>) {
   const activePopupX = ref(50)
   const activePopupY = ref(50)
 
+  /**
+   * 布局代数：窗口尺寸、缩放开关、右栏折叠、部件重排都会改变部件元素的位置，
+   * 而 `getBoundingClientRect()` 读的是 DOM、不参与响应式。没有这个 tick，
+   * `activePopupAnchor` 只会在「打开部件」那一刻算一次 —— 之后 resize / 切缩放 /
+   * 折叠侧栏，弹窗与箭头会停在旧位置（看上去像弹窗飘在空白处）。
+   */
+  const layoutEpoch = ref(0)
+  let hubResizeObserver: ResizeObserver | null = null
+
   const activePopupAnchor = computed(() => {
     if (!activePopupId.value) return null
+    // 建立响应式依赖：画布尺寸变化（缩放态 / 流式窗口）、以及下方 observer 的 tick。
+    activeCanvasWidth.value
+    activeCanvasHeight.value
+    layoutEpoch.value
     const widget = enabledWidgets.value.find((w) => w.id === activePopupId.value)
     if (!widget) return null
     const element = findWidgetElement(widget.id)
@@ -336,7 +350,19 @@ export function useFloatingHub(rootRef: Ref<HTMLElement | null>) {
     window.addEventListener('touchcancel', onDragEnd)
     window.addEventListener('pointercancel', onDragEnd)
     window.addEventListener('blur', onDragEnd)
+    window.addEventListener('resize', bumpLayoutEpoch, { passive: true })
+    window.addEventListener('homeos-scaling-change', bumpLayoutEpoch)
+    // 侧栏折叠 / 部件增减 / 顶栏降级横幅出现都会改变内容区尺寸，但不会触发 window.resize。
+    if (typeof ResizeObserver !== 'undefined' && rootRef.value) {
+      hubResizeObserver = new ResizeObserver(bumpLayoutEpoch)
+      hubResizeObserver.observe(rootRef.value)
+    }
   })
+
+  /** 让 `activePopupAnchor` 重算一次（DOM 矩形不参与响应式，只能显式打点）。 */
+  function bumpLayoutEpoch() {
+    layoutEpoch.value += 1
+  }
 
   onUnmounted(() => {
     window.removeEventListener('mousemove', onDragMove)
@@ -346,6 +372,10 @@ export function useFloatingHub(rootRef: Ref<HTMLElement | null>) {
     window.removeEventListener('touchcancel', onDragEnd)
     window.removeEventListener('pointercancel', onDragEnd)
     window.removeEventListener('blur', onDragEnd)
+    window.removeEventListener('resize', bumpLayoutEpoch)
+    window.removeEventListener('homeos-scaling-change', bumpLayoutEpoch)
+    hubResizeObserver?.disconnect()
+    hubResizeObserver = null
   })
 
   const context: FloatingHubContext = {

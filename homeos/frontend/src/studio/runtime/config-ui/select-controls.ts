@@ -25,6 +25,7 @@
  * MutationObserver 兜住，`refresh()` 用于渲染结束后立即对齐一次。
  */
 import { domElement } from '@/studio/shared/util/dom'
+import { fixedContainingBlockOrigin } from '@/kernel/ui/popup/position-dropdown'
 /** 选项多到这个数就加筛选框（灯组/设备列表常见 30+ 条）。 */
 const SEARCHABLE_OPTION_COUNT = 8
 
@@ -209,17 +210,20 @@ function attachSelectControls(root: HTMLElement, options: SelectControlsOptions 
     const maxHeight = Math.round(
       Math.min(MENU_MAX_HEIGHT, Math.max(120, ownerWindow.innerHeight - MENU_EDGE_MARGIN * 2)),
     )
-    ;(control.menu.style.width = menuWidth + 'px'), (control.menu.style.maxHeight = maxHeight + 'px')
+    control.menu.style.width = menuWidth + 'px'
+    control.menu.style.maxHeight = maxHeight + 'px'
     const menuHeight = Math.min(control.menu.scrollHeight || maxHeight, maxHeight)
     const left = Math.min(
       Math.max(MENU_EDGE_MARGIN, anchorRect.left),
       Math.max(MENU_EDGE_MARGIN, ownerWindow.innerWidth - menuWidth - MENU_EDGE_MARGIN),
     )
     const fitsBelow = anchorRect.bottom + 4 + menuHeight + MENU_EDGE_MARGIN <= ownerWindow.innerHeight
-    ;(control.menu.style.left = Math.round(left) + 'px'),
-      (control.menu.style.top =
-        Math.round(fitsBelow ? anchorRect.bottom + 4 : Math.max(MENU_EDGE_MARGIN, anchorRect.top - menuHeight - 4)) +
-        'px')
+    const viewportTop = fitsBelow ? anchorRect.bottom + 4 : Math.max(MENU_EDGE_MARGIN, anchorRect.top - menuHeight - 4)
+    // 菜单是 fixed，但祖先若带 container-type / contain / transform，包含块就不是视口：
+    // 直接把视口坐标写进 left/top 会整体偏移祖先位置。换算到包含块坐标系再写。
+    const origin = fixedContainingBlockOrigin(control.menu)
+    control.menu.style.left = `${Math.round((left - origin.x) / origin.scale)}px`
+    control.menu.style.top = `${Math.round((viewportTop - origin.y) / origin.scale)}px`
   }
 
   function closeControl(restoreFocus = false) {

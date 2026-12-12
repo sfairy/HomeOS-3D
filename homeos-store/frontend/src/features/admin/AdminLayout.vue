@@ -255,6 +255,24 @@ async function logout() {
   await router.replace("/admin");
 }
 
+/**
+ * 清空改密表单与错误。
+ *
+ * 打开与关闭都要清：此前只在**成功后**清，于是「取消 / Esc」关掉一个失败的尝试后
+ * 再打开，输入框里还留着上次的密码、红色错误也还在 —— 看上去像刚打开就报错。
+ */
+function resetPasswordForm() {
+  pwForm.oldPassword = "";
+  pwForm.newPassword = "";
+  pwForm.confirmPassword = "";
+  pwError.value = "";
+}
+
+function openPasswordDialog() {
+  resetPasswordForm();
+  pwDialog.value?.showModal();
+}
+
 async function submitPassword() {
   if (pwSubmitting.value) return;
   pwError.value = "";
@@ -286,9 +304,7 @@ async function submitPassword() {
     });
     toast.push("密码修改成功。其它设备上的会话已被踢出。");
     pwDialog.value?.close();
-    pwForm.oldPassword = "";
-    pwForm.newPassword = "";
-    pwForm.confirmPassword = "";
+    resetPasswordForm();
   } catch (error) {
     pwError.value = errorMessage(error, "修改失败，请稍后重试。");
   } finally {
@@ -475,7 +491,7 @@ onBeforeUnmount(() => {
           <span class="admin-topbar__tz">时间按 {{ localZoneLabel() }} 显示</span>
         </div>
         <div class="admin-topbar__right">
-          <button type="button" class="hb-button hb-button--ghost hb-button--sm" @click="pwDialog?.showModal()">修改密码</button>
+          <button type="button" class="hb-button hb-button--ghost hb-button--sm" @click="openPasswordDialog">修改密码</button>
           <RouterLink
             class="hb-button hb-button--ghost hb-button--sm"
             to="/"
@@ -487,7 +503,12 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <component :is="activePanel" v-if="activePanel" :key="activePage" />
+      <!--
+        `:id` 由这里下发而不是写在各视图里：14 个视图的根都是单个 `<section class="admin-panel">`，
+        Vue 会把非 prop 属性落到根元素上，于是 `admin.css` 里那 72 条 `#panel-*` 选择器
+        （面板编号 `/03`、站点配置三列、每张表的列宽）才真正命中。此前这些选择器**全部悬空**。
+      -->
+      <component :is="activePanel" v-if="activePanel" :key="activePage" :id="'panel-' + activePage" />
 
       <!-- 未知 `:page`：不再渲染空白主区域（见 `unknownPage` 的注释）。 -->
       <section v-else-if="unknownPage" class="admin-panel active" data-domain="system" data-unknown-page>
@@ -510,6 +531,7 @@ onBeforeUnmount(() => {
       aria-labelledby="pw-dialog-title"
       aria-describedby="pw-dialog-desc"
       @cancel.prevent="pwDialog?.close()"
+      @close="resetPasswordForm"
     >
       <form @submit.prevent="submitPassword">
       <div class="confirm-dialog__body">

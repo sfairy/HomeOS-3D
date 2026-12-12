@@ -38,6 +38,17 @@
   width: 100%;
 }
 
+.events-view__query-card,
+.notifications-view__query-card {
+  flex: 1 1 280px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: var(--hos-radius-card);
+  border: var(--hos-hairline) solid var(--premium-border);
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
 .events-view__content,
 .notifications-view__content {
   flex: 1;

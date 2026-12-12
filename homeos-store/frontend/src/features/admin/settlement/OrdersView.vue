@@ -151,7 +151,8 @@ function reset() {
 }
 
 async function reload() {
-  await table.value?.search();
+  // 保留当前页：线下入账 / 退款等操作完成后不应把管理员踢回第 1 页。
+  await table.value?.reload();
 }
 
 async function settleOffline(order: AdminOrder) {

@@ -34,7 +34,8 @@ const params = computed<Record<string, string>>(() => {
 });
 
 function reload() {
-  return table.value?.search();
+  // 保留当前页：删除 / 保存 / 手动刷新不应把管理员踢回第 1 页（`search()` 会 offset=0）。
+  return table.value?.reload();
 }
 </script>
 

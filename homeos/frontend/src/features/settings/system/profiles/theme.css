@@ -198,7 +198,7 @@
 
 .profile-card__btn--switch:hover {
   color: var(--module-accent-admin-sub);
-  background: var(--module-accent-admin-sub-bg, rgba(52, 211, 153, 0.1));
+  background: var(--module-accent-admin-sub-bg, rgba(var(--set-success-rgb), 0.1));
   border-color: var(--module-accent-admin-sub-border, var(--set-success-border));
 }
 
@@ -236,7 +236,7 @@
 }
 .pb-flow-band__shell {
   --flow-glow-a: rgba(129, 140, 248, var(--flow-glow-alpha-strong));
-  --flow-glow-b: rgba(52, 211, 153, var(--flow-glow-alpha-b));
+  --flow-glow-b: rgba(var(--set-success-rgb), var(--flow-glow-alpha-b));
 }
 
 /* —— 定时自动备份 —— */
@@ -244,8 +244,8 @@
   margin-top: 14px;
   padding: 12px;
   border-radius: var(--hos-radius-card);
-  background: linear-gradient(160deg, rgba(56, 189, 248, 0.06) 0%, rgba(0, 0, 0, 0.18) 100%);
-  border: var(--hos-hairline) solid rgba(56, 189, 248, 0.22);
+  background: linear-gradient(160deg, rgba(var(--set-info-rgb), 0.06) 0%, rgba(0, 0, 0, 0.18) 100%);
+  border: var(--hos-hairline) solid rgba(var(--set-info-rgb), 0.22);
 }
 
 .pb-auto-backup__row {
@@ -421,7 +421,7 @@
 
 .pb-stats__label {
   font-size: 0.74rem;
-  color: var(--hos-text-muted, #94a3b8);
+  color: var(--hos-text-muted, var(--set-neutral));
 }
 
 .pb-stats__value {

@@ -1,6 +1,7 @@
 import { clampNumber } from '@/studio/shared/util/number'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'
+import { fixedContainingBlockOrigin } from '@/kernel/ui/popup/position-dropdown'
 
 const coercedFiniteNumberOr = (inputValue: any, fallback = 0) =>
     Number.isFinite(Number(inputValue)) ? Number(inputValue) : fallback,
@@ -1284,16 +1285,21 @@ function mountRangeFormControls(editorRootElement: any) {
     const { button: anchorElement, menu: menuElement } = openSelect,
       anchorRect = anchorElement.getBoundingClientRect(),
       menuHeightCapPx = Math.max(40, Math.min(320, formWindow.innerHeight - 16))
-    Object.assign(menuElement.style, {
-      width: anchorRect.width + 'px',
-      maxHeight: menuHeightCapPx + 'px',
-      left: Math.max(8, Math.min(formWindow.innerWidth - anchorRect.width - 8, anchorRect.left)) + 'px',
-    })
     const menuContentHeightPx = Math.min(menuElement.scrollHeight, menuHeightCapPx)
-    menuElement.style.top =
-      (anchorRect.bottom + menuContentHeightPx + 12 <= formWindow.innerHeight
+    const viewportTop =
+      anchorRect.bottom + menuContentHeightPx + 12 <= formWindow.innerHeight
         ? anchorRect.bottom + 4
-        : Math.max(8, anchorRect.top - menuContentHeightPx - 4)) + 'px'
+        : Math.max(8, anchorRect.top - menuContentHeightPx - 4)
+    const viewportLeft = Math.max(8, Math.min(formWindow.innerWidth - anchorRect.width - 8, anchorRect.left))
+    // 菜单是 fixed，但 `.plan2-range-editor` 带 container-type（供容器查询）——
+    // 包含块是编辑器而不是视口，直接写视口坐标会让菜单整体偏移。换算后再写。
+    const origin = fixedContainingBlockOrigin(menuElement)
+    Object.assign(menuElement.style, {
+      width: anchorRect.width / origin.scale + 'px',
+      maxHeight: menuHeightCapPx / origin.scale + 'px',
+      left: Math.round((viewportLeft - origin.x) / origin.scale) + 'px',
+      top: Math.round((viewportTop - origin.y) / origin.scale) + 'px',
+    })
   }
   function syncCustomSelect(selectEntry: any) {
     const { select: selectElement, button: selectButton, menu: selectMenu } = selectEntry

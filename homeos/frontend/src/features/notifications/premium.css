@@ -20,8 +20,23 @@
   --notifications-control-h: 44px;
 }
 
+/* 三列对应现有三个字段（分析窗口 / 消息级别 / 刷新数据）。
+   早期模板里这一行还有一个搜索框占 `minmax(0, 1fr)`，搜索框移除后列模板没跟着收，
+   刷新按钮被塞进那条 1fr 列拉成整行宽 —— 这里按字段数改成三列，动作列取自身宽度。 */
+.notifications-view__query-grid {
+  display: grid;
+  /* 动作列用 max-content：`auto` 在没有 fr 的网格里会被拉伸吃满剩余空间，
+     刷新按钮会变成整行宽（用户看到的就是这个）。 */
+  grid-template-columns: 140px 140px max-content;
+  gap: 8px 10px;
+  align-items: end;
+}
+
 @container hos-canvas (max-width: 900px) {
-  /* 平板：动作按钮让到第二行，搜索仍占满剩余宽度 */
+  /* 平板：动作按钮让到第二行 */
+  .notifications-view__query-grid {
+    grid-template-columns: 140px 140px;
+  }
 
   .notifications-view__field--action {
     grid-column: 1 / -1;
@@ -30,7 +45,10 @@
 }
 
 @container hos-canvas (max-width: 720px) {
-  /* 窄屏：两个定宽筛选各占一半，搜索与按钮各自整行 */
+  /* 窄屏：两个定宽筛选各占一半，动作按钮整行 */
+  .notifications-view__query-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 
   .notifications-view__field--action {
     justify-self: stretch;
@@ -43,6 +61,9 @@
 
 @container hos-canvas (max-width: 480px) {
   /* 手机档（流体布局）：单列堆叠，不再横向溢出 */
+  .notifications-view__query-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .notifications-view__field--action {

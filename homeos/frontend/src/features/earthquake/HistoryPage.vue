@@ -39,21 +39,21 @@
           type="button"
           role="tab"
           class="earthquake-history-view__tab"
-          :class="{ 'earthquake-history-view__tab--active': tab === 'local' }"
-          :aria-selected="tab === 'local'"
-          @click="switchTab('local')"
-        >
-          本地预警
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="earthquake-history-view__tab"
           :class="{ 'earthquake-history-view__tab--active': tab === 'global' }"
           :aria-selected="tab === 'global'"
           @click="switchTab('global')"
         >
           全球震情
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="earthquake-history-view__tab"
+          :class="{ 'earthquake-history-view__tab--active': tab === 'local' }"
+          :aria-selected="tab === 'local'"
+          @click="switchTab('local')"
+        >
+          本地预警
         </button>
       </div>
 
@@ -335,6 +335,7 @@ import PageHero from '@/kernel/ui/list-page/PageHero.vue'
 import ListPageMetrics from '@/kernel/ui/list-page/ListPageMetrics.vue'
 import EarthquakeHistoryAnalytics from './HistoryAnalytics.vue'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
+import { createFetchSequence } from '@/kernel/core/browser'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useChromeStore } from '../../kernel/ui/chrome-store'
 import { buildFixedPageSlots, computeAnalyticsSummary, shortenPlace } from '@/features/earthquake/history-analytics'
@@ -354,7 +355,9 @@ import './history.css'
 const PAGE_SIZE = 8
 
 const chrome = useChromeStore()
-const tab = ref('local')
+const tab = ref('global')
+/** 加载序号：切 Tab / 改筛选时丢弃过期响应，避免旧结果盖住新结果。 */
+const loadSeq = createFetchSequence()
 const localItems = ref([])
 const globalItems = ref([])
 const localSource = ref('all')
@@ -581,26 +584,33 @@ function onGlobalFilterChange() {
   load()
 }
 
-async function loadGlobal() {
+/**
+ * @param {number} seq 本次加载的序号（过期即丢弃）
+ */
+async function loadGlobal(seq) {
   const data = await fetchGlobalEarthquakes({
     source: globalSource.value,
     period: globalPeriod.value,
     minMag: globalMinMag.value,
     limit: 100,
   })
+  if (!loadSeq.isCurrent(seq)) return
   globalItems.value = Array.isArray(data?.items) ? data.items : []
   globalMeta.value = {
     cached: !!data?.cached,
     stale: !!data?.stale,
     fetchedAt: data?.fetchedAt || 0,
   }
-  if (data?.source === 'cenc' || data?.source === 'usgs') {
-    globalSource.value = data.source
-  }
+  // 不再回写 `globalSource`：旧实现在过期响应里会把用户刚选的 CENC→USGS 改回 cenc，
+  // 表现为「下拉框自己跳回去」。源以后端为准的部分交给 meta 展示，不覆盖用户选择。
 }
 
-async function loadLocal() {
+/**
+ * @param {number} seq 本次加载的序号（过期即丢弃）
+ */
+async function loadLocal(seq) {
   const { data } = await fetchEarthquakeHistory()
+  if (!loadSeq.isCurrent(seq)) return
   localItems.value = Array.isArray(data?.items) ? data.items : []
 }
 
@@ -647,18 +657,20 @@ async function clearAllSimulations() {
 }
 
 async function load() {
+  const seq = loadSeq.next()
   loading.value = true
   error.value = ''
   try {
-    if (tab.value === 'local') await loadLocal()
-    else await loadGlobal()
+    if (tab.value === 'local') await loadLocal(seq)
+    else await loadGlobal(seq)
   } catch (e) {
+    if (!loadSeq.isCurrent(seq)) return
     const raw = getApiErrorMessage(e, '加载失败')
     error.value = tab.value === 'global' ? `数据源暂不可用：${raw}。可切换 CENC/USGS 或稍后重试。` : raw
     if (tab.value === 'local') localItems.value = []
     else globalItems.value = []
   } finally {
-    loading.value = false
+    if (loadSeq.isCurrent(seq)) loading.value = false
   }
 }
 

@@ -56,9 +56,9 @@
     --hero-flow-arrow,
     linear-gradient(
       90deg,
-      rgba(56, 189, 248, 0.5),
+      rgba(var(--set-info-rgb), 0.5),
       rgba(var(--page-accent-rgb, 126, 184, 255), 0.5),
-      rgba(251, 191, 36, 0.5)
+      rgba(var(--set-warn-rgb), 0.5)
     )
   );
   -webkit-background-clip: text;

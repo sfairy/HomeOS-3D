@@ -16,7 +16,7 @@
 
 <script setup lang="ts">
 /** WidgetPanelSlot.vue */
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useWidgetPanelVisibility, PANEL_VISIBILITY_WIDGET_TYPES } from '@/domain/widget/use-widget-panel-visibility'
 
 /**
@@ -35,10 +35,18 @@ const props = defineProps({
 
 // 根容器 DOM 引用
 const rootRef = ref(null)
-// 仅对需要追踪可见性的部件类型启用 IntersectionObserver
-const trackVisibility = PANEL_VISIBILITY_WIDGET_TYPES.has(props.widgetType)
+/**
+ * 仅对需要追踪可见性的部件类型启用 IntersectionObserver。
+ *
+ * 必须是 `computed` 而不是一次性布尔：侧栏里同一个槽位换部件类型（`:key="widget.id"`
+ * 不变时复用实例）后，原来按 clock 关掉的可见性追踪不会自己打开 —— 新部件是天气/图表，
+ * 却永远 `isVisible === true`，滚出视口也不暂停。
+ */
+const trackVisibility = computed(() => PANEL_VISIBILITY_WIDGET_TYPES.has(props.widgetType))
 const { isVisible, bind } = useWidgetPanelVisibility(null, { enabled: trackVisibility })
 
 // 根容器挂载/更新时绑定到 IntersectionObserver（post flush 确保 DOM 已就绪）
 watch(rootRef, (el) => bind(el), { flush: 'post' })
+// 类型变化后按新的 enabled 重新绑定（关 → 开要接上，开 → 关要断开）
+watch(trackVisibility, () => bind(rootRef.value), { flush: 'post' })
 </script>

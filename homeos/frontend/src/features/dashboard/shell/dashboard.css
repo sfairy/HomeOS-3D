@@ -443,7 +443,15 @@
 }
 
 /* 从 RightSidebar.vue 抽出 */
-/** 外层容器：flex 子元素，自身控制宽度 */
+/**
+ * 外层容器：flex 子元素，自身控制宽度。
+ *
+ * **不要在这里写 `z-index`**：这个元素同时带 `.shell-right-sidebar`，层级由
+ * `app/layouts/main-layout.css` 的 `--z-shell-sidebar-raised` 单一来源决定。
+ * 此前这里写的是 `--z-shell-sidebar`（15），而本文件是 scoped（选择器带 `[data-v-*]`、
+ * 特异性更高），于是 15 恒压过 45 —— `.afh-root`(40) 反过来盖住右侧栏，折叠柄
+ * （`left:-22px` 伸到舞台缝里）被浮层抢走点击，LAY-06 的修复实际从未生效。
+ */
 .info-panel-outer {
   position: relative;
   display: flex;
@@ -451,7 +459,6 @@
   flex-shrink: 0;
   min-width: 0;
   overflow: visible;
-  z-index: var(--z-shell-sidebar);
 }
 
 /** 折叠按钮：在外层容器中绝对定位，位于面板左侧外部 */
@@ -517,7 +524,6 @@
   /* Q04：侧栏唯一毛玻璃层 + contain，内嵌卡片不再各自 blur */
   -webkit-backdrop-filter: var(--hos-blur-2);
   backdrop-filter: var(--hos-blur-2);
-  contain: paint;
   isolation: isolate;
   border-left: var(--hos-hairline) solid var(--dashboard-sidebar-border);
   border-radius: var(--radius-ipad-2xl) 0 0 var(--radius-ipad-2xl);
@@ -531,6 +537,18 @@
   overflow: hidden auto;
   scrollbar-width: none;
   box-shadow: -4px 0 28px rgba(0, 0, 0, 0.22);
+}
+
+/**
+ * paint 包含只给「常规部件态」的面板。
+ *
+ * `contain: paint` 会把后代**绘制**裁剪到 padding box，而 `.info-panel--agent`
+ * （智能管家占位态）的七彩光边是 `inset: -3px` + `blur(10px)` 的外扩元素 ——
+ * 它会被这条裁剪切平，`overflow: visible` 无论怎么写都救不回来（paint 包含与 overflow
+ * 是两个开关，前者不受后者影响）。所以把 containment 排除在管家态之外。
+ */
+.info-panel:not(.info-panel--agent) {
+  contain: paint;
 }
 
 /** 左停靠：反转边框和圆角 */

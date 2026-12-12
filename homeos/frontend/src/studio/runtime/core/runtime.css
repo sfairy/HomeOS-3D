@@ -194,12 +194,10 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   --i3d-danger-edge: #e0654a;
   --i3d-danger-text-on: #fff6f3;
   --i3d-danger-icon: url("/static/vendor/mdi/7.4.47/svg/delete-outline.svg");
-  width: min(1600px, calc(100vw - 32px));
-  height: calc(100vh - 32px);
-  height: calc(100dvh - 32px);
-  max-width: calc(100vw - 32px);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
+  width: min(1600px, calc(var(--hos-screen-w, 100vw) - 32px));
+  height: calc(var(--hos-screen-h, 100dvh) - 32px);
+  max-width: calc(var(--hos-screen-w, 100vw) - 32px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 32px);
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--line, #303840);
@@ -1156,10 +1154,9 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   background: transparent;
 }
 .i3d-editor.i3d-appearance-editor {
-  width: min(360px, calc(100vw - 16px));
+  width: min(360px, calc(var(--hos-screen-w, 100vw) - 16px));
   height: max-content;
-  max-height: calc(100vh - 16px);
-  max-height: calc(100dvh - 16px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 16px);
   margin: auto 22px auto auto;
   font-size: 11px;
 }
@@ -1380,10 +1377,12 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 @media (max-width: 600px) {
   .i3d-range-dialog {
-    width: 100vw;
-    max-width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
+    /* 手机档整屏：用画布单位（缩放态下 100vw 是物理窗口，会和画布对不齐）。
+       未注入 --hos-screen-* 时回退到原语义。 */
+    width: var(--hos-screen-w, 100vw);
+    max-width: var(--hos-screen-w, 100vw);
+    height: var(--hos-screen-h, 100dvh);
+    max-height: var(--hos-screen-h, 100dvh);
     border-radius: 0;
     border: 0;
   }
@@ -1421,8 +1420,8 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   display: none !important;
 }
 .i3d-add-dialog {
-  width: min(440px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
+  max-height: calc(var(--hos-screen-h, 100dvh) - 32px);
 }
 .i3d-add-dialog::backdrop {
   background: #05080bb8;
@@ -2719,8 +2718,8 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
  ------------------------------------------------------------------
  */
 .i3d-device-category-dialog {
-  width: min(1024px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
+  width: min(1024px, calc(var(--hos-screen-w, 100vw) - 32px));
+  max-height: calc(var(--hos-screen-h, 100dvh) - 32px);
   overflow: hidden;
 }
 .i3d-device-category-dialog::backdrop {
@@ -3059,11 +3058,6 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   display: grid;
   min-width: 0;
   gap: 8px;
-}
-.i3d-picker-field-label {
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.4;
 }
 .i3d-picker-segmented {
   display: grid;

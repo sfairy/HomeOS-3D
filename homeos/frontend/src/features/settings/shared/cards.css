@@ -168,7 +168,7 @@
   --hub-accent: var(--module-accent-voice, var(--page-accent, #a78bfa));
 }
 .general-hub {
-  --hub-accent: var(--module-accent-admin, var(--page-accent, #94a3b8));
+  --hub-accent: var(--module-accent-admin, var(--page-accent, var(--set-neutral)));
 }
 .diagnostics-hub {
   --hub-accent: var(--module-accent-events, #2dd4bf);
@@ -603,8 +603,8 @@
   color: var(--set-text-tertiary);
 }
 .wpl-row--dashboard:hover {
-  background: var(--set-warn-bg, rgba(251, 191, 36, 0.12));
-  color: var(--set-warn, #fcd34d);
+  background: var(--set-warn-bg, rgba(var(--set-warn-rgb), 0.12));
+  color: var(--set-warn);
 }
 .wpl-row--floating {
   color: var(--set-text-secondary, rgba(255, 255, 255, 0.55));

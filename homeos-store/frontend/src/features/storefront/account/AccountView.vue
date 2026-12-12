@@ -386,7 +386,7 @@ async function copyCommand(command: string) {
                 <h2>已购增量包</h2>
               </div>
               <div class="hb-account-list">
-                <article v-for="(item, index) in activeEntitlements" :key="index" class="hb-account-item hb-account-item--stacked">
+                <article v-for="item in activeEntitlements" :key="String(item.id)" class="hb-account-item hb-account-item--stacked">
                   <header class="hb-account-head">
                     <div class="hb-account-ident">
                       <div class="hb-account-title">

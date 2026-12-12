@@ -25,8 +25,8 @@ function levelIcon(level: unknown): string {
 <template>
   <ul class="admin-diagnostic-list admin-grid__full">
     <li
-      v-for="(check, index) in checks"
-      :key="index"
+      v-for="check in checks"
+      :key="check.id || check.label"
       class="admin-diagnostic"
       :class="levelClass(check.level)"
       :title="`${check.label || ''}：${check.detail || ''}`"

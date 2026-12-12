@@ -7097,31 +7097,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 
 /* ---- 「应用户型」入口（步骤 6 与顶栏紧凑按钮） ---- */
 /* 步骤 6 不是状态标记而是按钮：透明底、沿用步骤条的字号与颜色，左边保留圆形序号。 */
-.workflow-apply {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 30px;
-  padding: 3px 6px 3px 2px;
-  border-color: transparent;
-  background: transparent;
-  color: #bac5cf;
-  font: inherit;
-  cursor: pointer;
-}
-
-.workflow-apply:hover,
-.workflow-apply:focus-visible {
-  color: var(--text);
-}
-
-.workflow-apply-arrow {
-  width: 5px;
-  height: 5px;
-  border-right: 1px solid currentcolor;
-  border-bottom: 1px solid currentcolor;
-  transform: translateY(-1px) rotate(45deg);
-}
 
 /* 顶栏紧凑入口 `.studio-apply-compact` 的两条规则已删除：该 class 在模板里不存在
    （本文件下方「增量选择器」一节的注释也写明它属「本项目未移植」），且它挂的

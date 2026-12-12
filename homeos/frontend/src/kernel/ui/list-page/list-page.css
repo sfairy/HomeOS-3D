@@ -345,15 +345,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-.list-page__section-title::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--page-gradient);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--page-accent, #0a84ff) 45%, transparent);
-}
-
 .list-page__panel-body {
   flex: 1;
   min-height: 0;

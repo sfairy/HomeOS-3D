@@ -8,12 +8,14 @@ import { useStoreToast } from "@store/shared/toast";
 import { errorMessage } from "@store/shared/store-types";
 import { logAndIgnore } from "@store/shared/best-effort";
 import { shouldProbeSession } from "@store/features/storefront/session-probe";
+import { useOrderStore } from "@store/features/storefront/checkout/store";
 import PaymentDialog from "@store/features/storefront/checkout/PaymentDialog.vue";
 import PendingOrderDialog from "@store/features/storefront/checkout/PendingOrderDialog.vue";
 
 const site = useSiteStore();
 const catalog = useCatalogStore();
 const session = useSessionStore();
+const order = useOrderStore();
 const toast = useStoreToast();
 const route = useRoute();
 const router = useRouter();
@@ -152,6 +154,9 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   document.removeEventListener("pointerdown", onDocumentPointerDown);
+  // 支付轮询必须随外壳一起停：它是自续期的 `setTimeout`，离开站点页（例如点「管理后台」）
+  // 后仍会继续打接口，且在订单 fulfilled 时还会 `location.assign` 把用户从后台拽回账号页。
+  order.stopPaymentPolling();
 });
 </script>
 

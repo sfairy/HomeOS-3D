@@ -8,6 +8,23 @@ body.hb-store-body {
   flex-direction: column;
 }
 
+/*
+ * Vue 挂载点与外壳容器也要接上这条纵向 flex 链。
+ *
+ * 少了这两条，flex 链在 `#app` 处断开：body 是 flex 容器，但 `#app` 与 `.hb-store-shell`
+ * 都是普通块（高度只包住内容），于是 `.hb-site-footer { margin-top: auto }` 的 auto
+ * 没有可分配空间、恒等于 0 —— 短页面（空账号中心、只有 1~2 件商品、404）页脚紧贴内容，
+ * 下方留一大片空白。`store-home.css` 里那条 `:has()` 的 `flex: 1` 也因此空转
+ * （`main` 是 body 的孙代，不是 flex 项）。
+ */
+body.hb-store-body #app,
+body.hb-store-body .hb-store-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 0 auto;
+}
+
 /* 加载中：顶栏下方一条不定长进度条。只做视觉提示，不遮内容，
    否则 JS 失败时页面会永远空白。 */
 body.hb-store-loading .hb-topbar::after {

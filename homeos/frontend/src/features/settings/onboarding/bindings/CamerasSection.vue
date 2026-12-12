@@ -46,7 +46,7 @@
       </header>
 
       <div v-if="securityCameras.length" class="bind-cam-list">
-        <article v-for="(cam, idx) in securityCameras" :key="idx" class="bind-cam-card">
+        <article v-for="(cam, idx) in securityCameras" :key="cameraRowKey(cam)" class="bind-cam-card">
           <header class="bind-cam-card__head">
             <span class="bind-cam-card__index">{{ idx + 1 }}</span>
             <div class="bind-cam-card__entity flex-1 min-w-0">
@@ -132,8 +132,16 @@ import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
 import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import { createRowKey } from '@/kernel/core/row-keys'
 
 const securityCameras = defineModel('securityCameras', { type: Array, default: () => [] })
+
+/**
+ * 行 key：摄像头绑定只有 `entityId`，新建行是空串、编辑中也会变，不能当 key。
+ * 用对象身份生成稳定 key，删除中间一行时后面的行不会被复用成别的行
+ * （否则 `EntityInput` 的下拉/搜索词会跟着错位）。
+ */
+const cameraRowKey = createRowKey()
 
 const props = defineProps({
   doorbellCameras: { type: Array, default: () => [] },

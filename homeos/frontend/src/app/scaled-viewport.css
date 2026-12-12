@@ -216,14 +216,6 @@
   pointer-events: none !important;
 }
 
-/* 移动设备等比缩放：下拉高度由 JS 画布单位 maxHeight 控制，避免 55vh 与画布坐标混用导致裁切/错位 */
-@media (max-width: 640px) and (orientation: landscape) {
-  .viewport-frame {
-    height: 100vh;
-    height: 100dvh;
-  }
-}
-
 /* 平板等比缩放：旋转/分屏时减少 transform 动画抖动 */
 @media (min-width: 640px) and (max-width: 1366px) {
   .app-shell--scaling {

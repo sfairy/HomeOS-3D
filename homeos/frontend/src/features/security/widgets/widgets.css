@@ -33,6 +33,9 @@
   flex: 1 1 0;
   justify-content: center;
   min-width: 0;
+  /* 列方向容器里的 flex 子项：`min-height` 默认是内容高度，会顶破父级；
+     显式归零后按钮才能在矮卡片里真正收缩。 */
+  min-height: 0;
   padding: 4px 2px;
   white-space: nowrap;
   overflow: visible;

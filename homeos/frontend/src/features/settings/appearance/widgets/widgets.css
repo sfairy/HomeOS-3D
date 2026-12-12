@@ -13,7 +13,8 @@
 .hcc-config__panel {
   border-radius: var(--hos-radius-card);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.07);
-  background: linear-gradient(165deg, rgba(52, 211, 153, 0.07) 0%, transparent 42%), rgba(255, 255, 255, 0.025);
+  background:
+    linear-gradient(165deg, rgba(var(--set-success-rgb), 0.07) 0%, transparent 42%), rgba(255, 255, 255, 0.025);
   overflow: hidden;
 }
 
@@ -28,7 +29,7 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(52, 211, 153, 0.88);
+  color: rgba(var(--set-success-rgb), 0.88);
 }
 
 .hcc-config__desc {
@@ -82,9 +83,9 @@
 }
 
 .hcc-config__segment--active {
-  background: rgba(52, 211, 153, 0.14);
+  background: rgba(var(--set-success-rgb), 0.14);
   color: rgb(167, 243, 208);
-  box-shadow: inset 0 0 0 var(--hos-hairline) rgba(52, 211, 153, 0.28);
+  box-shadow: inset 0 0 0 var(--hos-hairline) rgba(var(--set-success-rgb), 0.28);
 }
 
 .hcc-config__foot {
@@ -133,7 +134,7 @@
 
 /* 有自定义名时输入框描边点亮，扫一眼就知道哪些房间改过 */
 .hcc-config__name-input:not(:placeholder-shown) {
-  border-color: rgba(52, 211, 153, 0.36);
+  border-color: rgba(var(--set-success-rgb), 0.36);
 }
 
 .hub-tabs-config {
@@ -183,12 +184,12 @@
 }
 
 .hub-tabs-config__toggle:hover:not(:disabled) {
-  border-color: rgba(56, 189, 248, 0.28);
+  border-color: rgba(var(--set-info-rgb), 0.28);
   color: rgba(186, 230, 253, 0.95);
 }
 
 .hub-tabs-config__toggle--on {
-  border-color: rgba(56, 189, 248, 0.42);
+  border-color: rgba(var(--set-info-rgb), 0.42);
   background: rgba(14, 165, 233, 0.12);
   color: rgb(186, 230, 253);
 }
@@ -208,7 +209,7 @@
   font-size: var(--set-fs-micro, 12px);
   font-weight: 800;
   background: rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--set-text-soft);
 }
 
 .hub-tabs-config__segments {
@@ -240,12 +241,12 @@
 }
 
 .hub-tabs-config__segment:hover {
-  border-color: rgba(56, 189, 248, 0.3);
+  border-color: rgba(var(--set-info-rgb), 0.3);
   color: rgba(186, 230, 253, 0.95);
 }
 
 .hub-tabs-config__segment--active {
-  border-color: rgba(56, 189, 248, 0.42);
+  border-color: rgba(var(--set-info-rgb), 0.42);
   background: rgba(14, 165, 233, 0.14);
   color: rgb(224, 242, 254);
   box-shadow: none;
@@ -254,12 +255,12 @@
 /* 从 WeatherHubConfigPanel.vue 抽出 */
 
 .whc-icon-info {
-  color: var(--set-info, #7dd3fc);
+  color: var(--set-info);
 }
 
 .whc-orb-info {
-  background: var(--set-info-bg, rgba(56, 189, 248, 0.12));
-  border: var(--hos-hairline) solid var(--set-info-border, rgba(56, 189, 248, 0.22));
+  background: var(--set-info-bg, rgba(var(--set-info-rgb), 0.12));
+  border: var(--hos-hairline) solid var(--set-info-border, rgba(var(--set-info-rgb), 0.22));
 }
 
 .weather-hub-config-card .settings-card-intro {
@@ -288,7 +289,7 @@
 
 .weather-hub-config--embedded .weather-hub-config__block {
   background: rgba(0, 0, 0, 0.16);
-  border-color: rgba(56, 189, 248, 0.1);
+  border-color: rgba(var(--set-info-rgb), 0.1);
 }
 
 .weather-hub-config__block-title {
@@ -373,12 +374,12 @@
 }
 
 .weather-hub-config__tab-toggle:hover:not(:disabled) {
-  border-color: rgba(56, 189, 248, 0.28);
+  border-color: rgba(var(--set-info-rgb), 0.28);
   color: rgba(186, 230, 253, 0.95);
 }
 
 .weather-hub-config__tab-toggle--on {
-  border-color: rgba(56, 189, 248, 0.42);
+  border-color: rgba(var(--set-info-rgb), 0.42);
   background: rgba(14, 165, 233, 0.12);
   color: rgb(186, 230, 253);
 }
@@ -398,7 +399,7 @@
   font-size: var(--set-fs-micro, 12px);
   font-weight: 800;
   background: rgba(0, 0, 0, 0.35);
-  color: rgba(255, 255, 255, 0.8);
+  color: var(--set-text-soft);
 }
 
 .weather-hub-config__segments {
@@ -430,15 +431,15 @@
 }
 
 .weather-hub-config__segment:hover {
-  border-color: rgba(56, 189, 248, 0.3);
+  border-color: rgba(var(--set-info-rgb), 0.3);
   color: rgba(186, 230, 253, 0.95);
 }
 
 .weather-hub-config__segment--active {
-  border-color: rgba(56, 189, 248, 0.42);
+  border-color: rgba(var(--set-info-rgb), 0.42);
   background: rgba(14, 165, 233, 0.14);
   color: rgb(224, 242, 254);
-  box-shadow: inset 0 0 0 var(--hos-hairline) rgba(56, 189, 248, 0.25);
+  box-shadow: inset 0 0 0 var(--hos-hairline) rgba(var(--set-info-rgb), 0.25);
 }
 
 .weather-hub-config__switch {
@@ -457,7 +458,7 @@
 
 .weather-hub-config__switch--on {
   background: rgba(14, 165, 233, 0.35);
-  border-color: rgba(56, 189, 248, 0.45);
+  border-color: rgba(var(--set-info-rgb), 0.45);
 }
 
 .weather-hub-config__switch-knob {

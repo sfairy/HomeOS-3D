@@ -425,6 +425,9 @@
   .sm-actions-btns .sm-btn {
     flex: 1;
     justify-content: center;
+    /* 行方向 flex:1 需要显式 min-width:0，否则长按钮文案（"恢复默认" 一类）
+       会把整行推出容器。 */
+    min-width: 0;
   }
 }
 
@@ -952,12 +955,12 @@
 }
 
 .smc-text-warn {
-  color: var(--set-warn, #fcd34d);
+  color: var(--set-warn);
 }
 
 /* —— SecurityModesEmergencySection —— */
 .sm-info-link {
-  color: #60a5fa;
+  color: var(--set-info);
   text-decoration: none;
 }
 .sm-info-link:hover {
@@ -967,8 +970,8 @@
   background: var(--set-danger-bg, rgba(251, 113, 133, 0.12));
 }
 .sme-icon-danger {
-  color: var(--set-danger, #fda4af);
+  color: var(--set-danger);
 }
 .sme-icon-warn {
-  color: var(--set-warn, #fcd34d);
+  color: var(--set-warn);
 }

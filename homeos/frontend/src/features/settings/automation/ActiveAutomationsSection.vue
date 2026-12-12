@@ -254,6 +254,6 @@ defineExpose({ reload })
 
 .active-auto-row__meta--blind {
   opacity: 0.75;
-  color: #fbbf24;
+  color: var(--set-warn);
 }
 </style>

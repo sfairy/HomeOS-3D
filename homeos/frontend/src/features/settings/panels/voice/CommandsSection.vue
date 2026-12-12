@@ -60,7 +60,7 @@
       </header>
 
       <div v-if="voiceCommands.length" class="voice-cmd-list">
-        <article v-for="(cmd, idx) in voiceCommands" :key="idx" class="voice-cmd-card">
+        <article v-for="(cmd, idx) in voiceCommands" :key="commandRowKey(cmd)" class="voice-cmd-card">
           <header class="voice-cmd-card__head">
             <span class="voice-cmd-card__index">{{ idx + 1 }}</span>
             <input aria-label="'触发短语，逗号分隔'"
@@ -193,8 +193,16 @@ import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import FlowBand from '@/features/settings/shared/layout/FlowBand.vue'
 import FlowStat from '@/features/settings/shared/layout/FlowStat.vue'
 import EntityInput from '@/domain/entity/entity-input/EntityInput.vue'
+import { createRowKey } from '@/kernel/core/row-keys'
 
 const voiceCommands = defineModel('voiceCommands', { type: Array, default: () => [] })
+
+/**
+ * 行 key：语音指令只有 `phrases` / `domain` / `service` 这些**会被编辑**的业务字段，
+ * 没有主键。用对象身份生成稳定 key，删除中间一条时后面的卡片不会被复用成别的指令
+ * （否则触发短语输入框、实体选择器的状态会串行）。
+ */
+const commandRowKey = createRowKey()
 
 defineProps({
   domainOptionsList: { type: Array, default: () => [] },

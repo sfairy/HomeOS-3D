@@ -23,16 +23,16 @@
   margin: 0;
   font-size: var(--premium-fs-body-sm, 13px);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--set-text-soft);
 }
 
 .account-list-editor__warn {
   padding: 8px 10px;
   border-radius: var(--hos-radius-card);
   font-size: var(--premium-fs-micro);
-  color: #fcd34d;
-  background: rgba(251, 191, 36, 0.08);
-  border: var(--hos-hairline) solid rgba(251, 191, 36, 0.22);
+  color: var(--set-warn);
+  background: rgba(var(--set-warn-rgb), 0.08);
+  border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.22);
   line-height: 1.45;
 }
 
@@ -41,7 +41,7 @@
   margin-left: 4px;
   padding: 1px 6px;
   border-radius: 6px;
-  background: rgba(251, 191, 36, 0.15);
+  background: rgba(var(--set-warn-rgb), 0.15);
   font-weight: 700;
 }
 
@@ -94,15 +94,15 @@
 
 .account-list-editor__primary:hover {
   color: rgba(253, 224, 71, 0.85);
-  background: rgba(251, 191, 36, 0.08);
+  background: rgba(var(--set-warn-rgb), 0.08);
   transform: scale(1.04);
 }
 
 .account-list-editor__primary--active {
-  color: #fcd34d;
-  background: rgba(251, 191, 36, 0.14);
-  border-color: rgba(251, 191, 36, 0.32);
-  box-shadow: 0 4px 14px rgba(251, 191, 36, 0.12);
+  color: var(--set-warn);
+  background: rgba(var(--set-warn-rgb), 0.14);
+  border-color: rgba(var(--set-warn-rgb), 0.32);
+  box-shadow: 0 4px 14px rgba(var(--set-warn-rgb), 0.12);
 }
 
 .account-list-editor__number {
@@ -136,7 +136,7 @@
 }
 
 .account-list-editor__remove:hover:not(:disabled) {
-  color: #f87171;
+  color: var(--set-danger);
   background: rgba(239, 68, 68, 0.1);
 }
 
@@ -328,7 +328,7 @@
   margin: 0;
   font-size: var(--hos-fs-5);
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
 }
 
 .hazard-bind__badge {
@@ -392,7 +392,7 @@
   font-size: var(--hos-fs-2);
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
 }
 
 .hazard-bind__field-icon {
@@ -524,7 +524,7 @@
   border-radius: var(--hos-r-2);
   border: var(--hos-hairline) solid var(--hos-line-3);
   background: rgba(255, 255, 255, 0.03);
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--set-text-soft);
   font-size: var(--hos-fs-2);
   font-weight: 700;
   line-height: 1.2;
@@ -556,7 +556,7 @@
 }
 
 .hazard-bind__drill-tile--primary {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--set-text-primary);
   background: var(--hos-color-accent-soft-strong);
   border-color: var(--hos-color-accent-line);
 }
@@ -694,7 +694,7 @@
   border-radius: var(--hos-r-2);
   font-size: var(--hos-fs-3);
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--set-text-tertiary);
   background: rgba(255, 255, 255, 0.03);
   border: var(--hos-hairline) solid var(--hos-line-2);
 }
@@ -707,7 +707,7 @@
   border-radius: var(--hos-r-pill);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
   background: rgba(255, 255, 255, 0.04);
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--set-text-secondary);
   font-size: var(--hos-fs-2);
   font-weight: 600;
   text-decoration: none;
@@ -723,7 +723,7 @@
 }
 
 .hazard-bind__action-btn:hover:not(:disabled) {
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--set-text-primary);
   background: var(--hos-color-accent-soft-strong);
   border-color: var(--hos-color-accent-line);
 }
@@ -816,7 +816,7 @@
 .bind-energy-status__title {
   font-size: var(--premium-fs-body-sm, 13px);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--set-text-body);
 }
 
 .bind-energy-status__meta {
@@ -853,7 +853,7 @@
 }
 
 .bind-energy-mode:hover {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--set-text-secondary);
 }
 
 .bind-energy-mode--active {
@@ -968,7 +968,7 @@
   margin: 0;
   font-size: var(--premium-fs-body-sm, 13px);
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
 }
 
 .bind-account-mapping__desc {
@@ -1044,7 +1044,7 @@
   margin: 0;
   font-size: var(--premium-fs-body-sm, 13px);
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
 }
 
 .bind-account-anchor-card__desc {
@@ -1140,7 +1140,7 @@
 }
 
 .bind-account-action--ghost {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
   background: rgba(255, 255, 255, 0.04);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
 }
@@ -1178,7 +1178,7 @@
   margin: 0 0 6px;
   font-size: var(--premium-fs-micro);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--set-text-tertiary);
 }
 
 .bind-account-field__unit {

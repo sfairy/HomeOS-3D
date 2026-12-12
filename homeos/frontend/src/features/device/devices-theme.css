@@ -1015,7 +1015,8 @@
   flex-shrink: 0;
 }
 
-.device-overview__detail-count,
+/* 只保留 `--related-extra`：`--detail-count` 全仓没有任何模板产出（`OverviewPanel.vue`
+   只有 `device-overview__related-extra`），「基本信息」头的计数徽标其实一直没渲染。 */
 .device-overview__related-extra {
   padding: 1px 7px;
   border-radius: var(--hos-radius-pill);

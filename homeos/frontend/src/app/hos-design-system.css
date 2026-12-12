@@ -198,25 +198,6 @@
     --set-card-surface-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
   }
 }
-@media (pointer: coarse), (hover: none) {
-  :root {
-    --hos-hairline: 1px;
-    /* 描边加粗到 1px 后，开关滑块的水平/垂直基准偏移要同步重算（见文件顶部开关几何族），
-       否则滑块会比轨道中心低 0.5px、右侧留白比左侧多 1px。 */
-    --hos-switch-thumb-inset: calc(var(--hos-switch-inset) - var(--hos-hairline));
-    --hos-surface-inset: none;
-    --hos-surface-well-inset: inset 0 2px 8px rgba(0, 0, 0, 0.28);
-    --hos-border-subtle: rgba(255, 255, 255, 0.1);
-    --hos-border-strong: rgba(255, 255, 255, 0.16);
-    /* 设置页卡片表面 inset：去掉顶沿高光，避免与 1px 边叠成双边光晕 */
-    --set-card-surface-inset: none;
-    /* 削弱彩色外发光：移动端圆角抗锯齿会把 soft shadow 渲成白色/彩色晕 */
-    --page-accent-glow: transparent;
-    --premium-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
-    --premium-shadow-open: 0 6px 18px rgba(0, 0, 0, 0.28);
-    --hos-shadow-card: 0 6px 18px rgba(0, 0, 0, 0.28);
-    --hos-shadow-card-hover: 0 8px 22px rgba(0, 0, 0, 0.34);
-    --hos-shadow-panel: 0 8px 24px rgba(0, 0, 0, 0.32);
-    --set-card-surface-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
-  }
-}
+/* 注：本块此前**逐字重复**了一份（同 `@media`、同 `:root`、同 14 条令牌）。
+   两份取值完全一致，所以今天没有可见症状；但只要有人只改其中一份，
+   后一份就会静默覆盖前一份（改到的那份「不生效」）。已合并为一份。 */

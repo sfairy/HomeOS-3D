@@ -80,13 +80,13 @@
 }
 
 .access-security-pane__status--on {
-  color: #c084fc;
+  color: var(--set-violet);
 }
 
 /* 本文件是 scoped 样式（`\3c style scoped src>`），选择器带 [data-v-*] 属性，
    特异性高于全局 `.toggle-btn.on`，无需 !important 压权重。 */
 .access-security-toggle.on {
-  background: #c084fc;
+  background: var(--set-violet);
   box-shadow: none;
 }
 
@@ -109,7 +109,7 @@
   }
   .access-security-pane__status {
     /* 提高移动端状态文字对比度：35% → 65% */
-    color: rgba(255, 255, 255, 0.65);
+    color: var(--set-text-secondary);
     font-size: 14px;
     font-weight: 700;
   }
@@ -123,7 +123,7 @@
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
   }
   .access-security-toggle.on {
-    background: #c084fc;
+    background: var(--set-violet);
     box-shadow: none;
   }
 }
@@ -149,7 +149,7 @@
 }
 
 .access-security-pane--active .access-security-pane__foot {
-  border-top-color: rgba(192, 132, 252, 0.12);
+  border-top-color: rgba(var(--set-violet-rgb), 0.12);
 }
 
 .access-pin-panel {
@@ -186,15 +186,15 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(192, 132, 252, 0.06);
-  border: var(--hos-hairline) solid rgba(192, 132, 252, 0.12);
+  background: rgba(var(--set-violet-rgb), 0.06);
+  border: var(--hos-hairline) solid rgba(var(--set-violet-rgb), 0.12);
   margin-bottom: 10px;
 }
 
 .access-pin-idle__title {
   font-size: var(--premium-fs-caption);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--set-text-label);
 }
 
 .access-pin-idle__desc {
@@ -239,20 +239,20 @@
 }
 
 .access-pin-box--filled {
-  border-color: rgba(192, 132, 252, 0.35);
-  background: rgba(192, 132, 252, 0.06);
+  border-color: rgba(var(--set-violet-rgb), 0.35);
+  background: rgba(var(--set-violet-rgb), 0.06);
 }
 
 .access-pin-box--cursor {
-  border-color: rgba(192, 132, 252, 0.5);
-  box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.15);
+  border-color: rgba(var(--set-violet-rgb), 0.5);
+  box-shadow: 0 0 0 2px rgba(var(--set-violet-rgb), 0.15);
 }
 
 .access-pin-box__dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #c084fc;
+  background: var(--set-violet);
   box-shadow: none;
 }
 
@@ -289,7 +289,7 @@
   gap: 6px;
   font-size: var(--premium-fs-caption);
   line-height: 1.45;
-  color: rgba(251, 191, 36, 0.85);
+  color: rgba(var(--set-warn-rgb), 0.85);
 }
 
 .access-pin-hint--info {
@@ -326,11 +326,11 @@
 }
 
 .asl-icon-warn {
-  color: var(--set-warn, #fcd34d);
+  color: var(--set-warn);
 }
 
 .asl-icon-success {
-  color: var(--set-success, #6ee7b7);
+  color: var(--set-success);
 }
 
 /* 合并自：access-hub-theme.css, family-hub.css, settings-access-security-section.css */
@@ -658,7 +658,7 @@
   border-radius: var(--hos-r-2);
   background: rgba(255, 255, 255, 0.05);
   border: var(--hos-hairline) solid var(--premium-border-strong);
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
 }
 
 .family-status-card--mode .family-status-card__icon {
@@ -712,7 +712,7 @@
 }
 
 .family-status-card__badge--off {
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--set-text-label);
   background: rgba(255, 255, 255, 0.04);
   border-color: var(--hos-line-2);
 }
@@ -893,7 +893,7 @@
 }
 
 .family-status-pref--on {
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--set-text-soft);
   background: rgba(var(--hos-color-info-rgb), 0.08);
   border-color: rgba(var(--hos-color-info-rgb), 0.16);
 }
@@ -1091,15 +1091,15 @@
 }
 
 .license-gate.is-on {
-  border-color: rgba(52, 211, 153, 0.35);
+  border-color: rgba(var(--set-success-rgb), 0.35);
   color: #4ade9f;
-  background: rgba(52, 211, 153, 0.08);
+  background: rgba(var(--set-success-rgb), 0.08);
 }
 
 .license-gate.is-off {
-  border-color: rgba(248, 113, 113, 0.3);
+  border-color: rgba(var(--set-danger-rgb), 0.3);
   color: #f79b9b;
-  background: rgba(248, 113, 113, 0.07);
+  background: rgba(var(--set-danger-rgb), 0.07);
 }
 
 .license-gate__label {
@@ -1133,8 +1133,8 @@
 }
 
 .license-badge--ok {
-  border-color: rgba(52, 211, 153, 0.35);
-  background: rgba(52, 211, 153, 0.1);
+  border-color: rgba(var(--set-success-rgb), 0.35);
+  background: rgba(var(--set-success-rgb), 0.1);
   color: #4ade9f;
 }
 
@@ -1145,8 +1145,8 @@
 }
 
 .license-badge--alert {
-  border-color: rgba(248, 113, 113, 0.35);
-  background: rgba(248, 113, 113, 0.1);
+  border-color: rgba(var(--set-danger-rgb), 0.35);
+  background: rgba(var(--set-danger-rgb), 0.1);
   color: #f79b9b;
 }
 
@@ -1487,8 +1487,8 @@
 }
 
 .license-chip.is-on {
-  border-color: rgba(52, 211, 153, 0.22);
-  background: rgba(52, 211, 153, 0.05);
+  border-color: rgba(var(--set-success-rgb), 0.22);
+  background: rgba(var(--set-success-rgb), 0.05);
   color: #4ade9f;
 }
 
@@ -1497,8 +1497,8 @@
 }
 
 .license-chip.is-off {
-  border-color: rgba(248, 113, 113, 0.2);
-  background: rgba(248, 113, 113, 0.04);
+  border-color: rgba(var(--set-danger-rgb), 0.2);
+  background: rgba(var(--set-danger-rgb), 0.04);
   color: #f79b9b;
 }
 
@@ -1664,7 +1664,7 @@
 
 .family-profile__label {
   font-size: 0.78rem;
-  color: var(--hos-text-muted, #94a3b8);
+  color: var(--hos-text-muted, var(--set-neutral));
 }
 
 .family-profile__presets {
@@ -1728,7 +1728,7 @@
 
 .family-profile__tip {
   font-size: 0.76rem;
-  color: var(--hos-text-muted, #94a3b8);
+  color: var(--hos-text-muted, var(--set-neutral));
 }
 
 .family-profile__tip.is-fail {

@@ -16,7 +16,7 @@
   margin: 8px 0 0;
   font-size: 0.75rem;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--set-text-label);
   padding: 6px 8px;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.16);
@@ -31,7 +31,7 @@
 
 /* 节点语义色 */
 .settings-flow__node--in {
-  color: var(--page-accent-secondary, #7dd3fc);
+  color: var(--page-accent-secondary, var(--set-info));
   background: linear-gradient(
     160deg,
     rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.16) 0%,
@@ -56,28 +56,28 @@
 .settings-flow__node--exec,
 .settings-flow__node--amber {
   color: var(--set-warn, #fbbf24);
-  background: linear-gradient(160deg, rgba(251, 191, 36, 0.16) 0%, rgba(245, 158, 11, 0.06) 100%);
-  border-color: rgba(251, 191, 36, 0.28);
-  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.08);
+  background: linear-gradient(160deg, rgba(var(--set-warn-rgb), 0.16) 0%, rgba(245, 158, 11, 0.06) 100%);
+  border-color: rgba(var(--set-warn-rgb), 0.28);
+  box-shadow: 0 4px 16px rgba(var(--set-warn-rgb), 0.08);
 }
 
 .settings-flow__node--out,
 .settings-flow__node--emerald {
   color: var(--set-success, #34d399);
-  background: linear-gradient(165deg, rgba(52, 211, 153, 0.14) 0%, rgba(52, 211, 153, 0.05) 100%);
-  border-color: rgba(52, 211, 153, 0.28);
-  box-shadow: 0 4px 16px rgba(52, 211, 153, 0.08);
+  background: linear-gradient(165deg, rgba(var(--set-success-rgb), 0.14) 0%, rgba(var(--set-success-rgb), 0.05) 100%);
+  border-color: rgba(var(--set-success-rgb), 0.28);
+  box-shadow: 0 4px 16px rgba(var(--set-success-rgb), 0.08);
 }
 
 .settings-flow__node--sky {
   color: var(--set-info, #38bdf8);
-  background: linear-gradient(160deg, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0.05) 100%);
-  border-color: rgba(56, 189, 248, 0.28);
-  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.08);
+  background: linear-gradient(160deg, rgba(var(--set-info-rgb), 0.16) 0%, rgba(var(--set-info-rgb), 0.05) 100%);
+  border-color: rgba(var(--set-info-rgb), 0.28);
+  box-shadow: 0 4px 16px rgba(var(--set-info-rgb), 0.08);
 }
 
 .settings-flow__node--secondary {
-  color: var(--page-accent-secondary, #7dd3fc);
+  color: var(--page-accent-secondary, var(--set-info));
   background: linear-gradient(
     160deg,
     rgba(var(--page-accent-secondary-rgb, 56, 189, 248), 0.14) 0%,
@@ -144,20 +144,20 @@
 }
 
 .settings-flow-hub .hub-stat.settings-flow-stat--emerald {
-  background: linear-gradient(165deg, rgba(52, 211, 153, 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(52, 211, 153, 0.3);
+  background: linear-gradient(165deg, rgba(var(--set-success-rgb), 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
+  border-color: rgba(var(--set-success-rgb), 0.3);
   border-left-color: var(--set-success, #34d399);
 }
 
 .settings-flow-hub .hub-stat.settings-flow-stat--amber {
-  background: linear-gradient(165deg, rgba(251, 191, 36, 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(251, 191, 36, 0.32);
+  background: linear-gradient(165deg, rgba(var(--set-warn-rgb), 0.2) 0%, rgba(0, 0, 0, 0.34) 100%);
+  border-color: rgba(var(--set-warn-rgb), 0.32);
   border-left-color: var(--set-warn, #fbbf24);
 }
 
 .settings-flow-hub .hub-stat.settings-flow-stat--sky {
-  background: linear-gradient(165deg, rgba(56, 189, 248, 0.18) 0%, rgba(0, 0, 0, 0.34) 100%);
-  border-color: rgba(56, 189, 248, 0.28);
+  background: linear-gradient(165deg, rgba(var(--set-info-rgb), 0.18) 0%, rgba(0, 0, 0, 0.34) 100%);
+  border-color: rgba(var(--set-info-rgb), 0.28);
   border-left-color: var(--set-info, #38bdf8);
 }
 
@@ -177,7 +177,7 @@
   color: var(--page-accent, #7eb8ff);
 }
 .settings-flow-stat-val--secondary {
-  color: var(--page-accent-secondary, #7dd3fc);
+  color: var(--page-accent-secondary, var(--set-info));
 }
 .settings-flow-stat-val--emerald {
   color: var(--set-success, #34d399);
@@ -213,13 +213,13 @@
   padding: 6px 12px;
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
   cursor: pointer;
   text-align: left;
 }
 
 .settings-flow-band__toggle:hover {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
   background: rgba(255, 255, 255, 0.03);
 }
 
@@ -236,7 +236,7 @@
   font-size: var(--set-fs-micro, 12px);
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--set-text-soft);
 }
 
 .settings-flow-band__toggle-summary {
@@ -251,16 +251,16 @@
 }
 
 .settings-flow-band__toggle-summary--emerald {
-  color: #34d399;
+  color: var(--set-success);
 }
 .settings-flow-band__toggle-summary--amber {
-  color: #fbbf24;
+  color: var(--set-warn);
 }
 .settings-flow-band__toggle-summary--rose {
   color: #fb7185;
 }
 .settings-flow-band__toggle-summary--sky {
-  color: #38bdf8;
+  color: var(--set-info);
 }
 .settings-flow-band__toggle-summary--violet {
   color: #a78bfa;

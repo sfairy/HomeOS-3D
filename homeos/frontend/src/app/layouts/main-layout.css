@@ -78,10 +78,14 @@
   padding-right: 20px;
   background:
     linear-gradient(180deg, var(--hos-surface-1) 0%, transparent 38%), rgba(var(--shell-scrim-topbar-rgb), 0.78);
-  /* Q04：顶栏单层 token blur + contain，避免与侧栏叠多层大半径 */
   -webkit-backdrop-filter: var(--hos-blur-3);
   backdrop-filter: var(--hos-blur-3);
-  contain: paint;
+  /* Q04：顶栏单层 token blur + contain，避免与侧栏叠多层大半径。
+     contain 只用 layout + style：`paint` 会把后代绘制裁剪到 padding box，而顶栏里
+     内联渲染的在家模式成员浮层（`PresenceBadge` 的 `.home-mode-switcher__presence-pop`，
+     `top: calc(100% + 8px)`）正好挂在栏外 —— 会被整块裁掉，且 `z-index: 190` 无法越过裁剪。
+     layout 仍隔离布局与堆叠，blur 的性能收益保留。 */
+  contain: layout style;
   border-bottom: var(--hos-hairline) solid var(--glass-border);
   box-shadow:
     0 1px 0 var(--glass-bg-sm) inset,
@@ -688,10 +692,12 @@ a.icon-btn {
     min-height: var(--hos-touch-min, 44px);
   }
 
-  .logo-wrapper {
-    width: 26px;
-    height: 26px;
-  }
+  /*
+   * 原规则是 `.logo-wrapper { width: 26px }`，从未生效：`tab-bar-mode-switcher.css` 里那条
+   * `.tab-bar .logo-wrapper { 32px }` 特异性更高（(0,2,0) vs (0,1,0)），所以窄屏 logo
+   * 实际一直是 32px。这里**不把它改成生效**（那会把窄屏 logo 从 32px 缩到 26px，属视觉
+   * 改动）；直接删掉，真正的取值仍只由 `tab-bar-mode-switcher.css` 决定。
+   */
 
   .tab-bar__mode-switcher .home-mode-switcher__btn {
     padding: 4px 8px;
@@ -794,10 +800,9 @@ a.icon-btn {
   .tab-bar__brand {
     gap: 8px;
   }
-  .logo-wrapper {
-    width: 44px;
-    height: 44px;
-  }
+  /* 不再重复声明 `.logo-wrapper { 44px }`：基础规则已经是 44px，而 640–1024 这一档
+     实际生效的是 `tab-bar-mode-switcher.css` 里的 32px（非 scoped、后加载打平即赢）。
+     写在这里的 44px 从来没生效过，只会在读代码时误导。 */
   .tab-bar__title {
     font-size: var(--premium-fs-caption);
   }
@@ -878,8 +883,16 @@ a.icon-btn {
     gap: 4px;
   }
 
-  .shell-footer {
-    /* 底部能耗条在这一档只保留高度占位，避免把列表压到看不见 */
+  /*
+   * 底部能耗条在这一档只保留高度占位，避免把列表压到看不见。
+   *
+   * 选择器写成 `.shell-footer.shell-footer` 是**故意的**：Footer 自身那份 scoped 规则
+   * （`.power-panel[data-v-*]`）也声明了 `overflow: visible`，与本规则同为 (0,2,0)，
+   * 谁赢取决于两条 CSS 落在哪个 chunk —— 实测能耗卡片会画出 44px 盒子外再被外壳裁掉，
+   * 看起来像「半行卡片」。重复类名把特异性抬到 (0,3,0)，不依赖加载顺序，也不用
+   * `!important`。
+   */
+  .shell-footer.shell-footer {
     max-height: 44px;
     overflow: hidden;
   }

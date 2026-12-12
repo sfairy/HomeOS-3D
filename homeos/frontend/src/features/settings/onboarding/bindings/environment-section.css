@@ -15,7 +15,7 @@
   border-radius: var(--hos-radius-control);
   border: none;
   background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--set-text-secondary);
   font-size: var(--set-fs-caption, 13px);
   font-weight: 600;
   cursor: pointer;
@@ -40,7 +40,7 @@
 
 .env-room-btn--muted:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.06);
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--set-text-secondary);
 }
 
 .env-room-editor {
@@ -93,7 +93,7 @@
 }
 
 .env-room-editor__remove:hover {
-  color: #f87171;
+  color: var(--set-danger);
   background: rgba(239, 68, 68, 0.1);
 }
 
@@ -119,7 +119,7 @@
 .bind-env-quick-rules__title {
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  color: #6ee7b7;
+  color: var(--set-success);
   margin: 0 0 4px;
 }
 

@@ -156,7 +156,7 @@
   margin: 6px var(--agent-inset-x) 0;
   font-size: 0.75rem;
   line-height: 1.4;
-  color: rgba(251, 191, 36, 0.85);
+  color: rgba(var(--set-warn-rgb), 0.85);
 }
 
 /* 只读口径说明（模型 / 计价来源 / 今日用量）：中性色，不与「未保存」警示抢注意力 */
@@ -166,7 +166,7 @@
 }
 
 .agent-stat--emerald {
-  background: linear-gradient(165deg, rgba(52, 211, 153, 0.12) 0%, rgba(0, 0, 0, 0.28) 100%);
+  background: linear-gradient(165deg, rgba(var(--set-success-rgb), 0.12) 0%, rgba(0, 0, 0, 0.28) 100%);
   border-color: var(--set-success-border);
   border-left-width: 3px;
   border-left-color: var(--set-success, #34d399);
@@ -180,8 +180,8 @@
 }
 
 .agent-stat--sky {
-  background: linear-gradient(165deg, rgba(56, 189, 248, 0.1) 0%, rgba(0, 0, 0, 0.28) 100%);
-  border-color: rgba(56, 189, 248, 0.22);
+  background: linear-gradient(165deg, rgba(var(--set-info-rgb), 0.1) 0%, rgba(0, 0, 0, 0.28) 100%);
+  border-color: rgba(var(--set-info-rgb), 0.22);
   border-left-width: 3px;
   border-left-color: var(--set-info, #38bdf8);
 }
@@ -287,7 +287,7 @@
 
 .agent-channel-flow-band__shell {
   --flow-glow-a: rgba(var(--page-accent-rgb), var(--flow-glow-alpha-a));
-  --flow-glow-b: rgba(52, 211, 153, var(--flow-glow-alpha-b));
+  --flow-glow-b: rgba(var(--set-success-rgb), var(--flow-glow-alpha-b));
 }
 
 .agent-channel-stat {
@@ -480,7 +480,7 @@
   width: 36px;
   height: 36px;
   border-radius: var(--hos-radius-card);
-  color: var(--page-accent-text, #6ee7b7);
+  color: var(--page-accent-text, var(--set-success));
   background: var(--page-accent-bg, rgba(16, 185, 129, 0.12));
   border: var(--hos-hairline) solid var(--page-accent-border, rgba(16, 185, 129, 0.28));
 }
@@ -509,7 +509,7 @@
   letter-spacing: 0.04em;
   padding: 2px 8px;
   border-radius: var(--hos-radius-pill);
-  color: var(--page-accent-text, #6ee7b7);
+  color: var(--page-accent-text, var(--set-success));
   background: var(--page-accent-bg, rgba(16, 185, 129, 0.14));
   border: var(--hos-hairline) solid var(--page-accent-border, rgba(16, 185, 129, 0.28));
 }
@@ -532,7 +532,7 @@
   border-radius: 8px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--set-text-soft);
   background: rgba(255, 255, 255, 0.06);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.1);
   cursor: pointer;
@@ -567,7 +567,7 @@
 }
 
 .agent-secret-field__toggle:hover {
-  color: rgba(255, 255, 255, 0.65);
+  color: var(--set-text-secondary);
 }
 
 .agent-secret-field__toggle:active {
@@ -665,7 +665,7 @@
   margin: 14px 0 0;
   font-size: 1rem;
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--set-text-primary);
 }
 
 .agent-chat-empty__desc {
@@ -746,7 +746,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--set-text-label);
 }
 
 .agent-chat-bubble__pill {
@@ -759,14 +759,14 @@
 
 .agent-chat-bubble__pill[data-tone="emerald"] {
   color: var(--set-success);
-  background: rgba(52, 211, 153, 0.1);
-  border-color: rgba(52, 211, 153, 0.22);
+  background: rgba(var(--set-success-rgb), 0.1);
+  border-color: rgba(var(--set-success-rgb), 0.22);
 }
 
 .agent-chat-bubble__pill[data-tone="amber"] {
   color: var(--set-warn);
-  background: rgba(251, 191, 36, 0.1);
-  border-color: rgba(251, 191, 36, 0.22);
+  background: rgba(var(--set-warn-rgb), 0.1);
+  border-color: rgba(var(--set-warn-rgb), 0.22);
 }
 
 .agent-chat-bubble__pill[data-tone="rose"] {
@@ -777,15 +777,15 @@
 
 .agent-chat-bubble__pill[data-tone="sky"] {
   color: var(--set-info, #38bdf8);
-  background: rgba(56, 189, 248, 0.1);
-  border-color: rgba(56, 189, 248, 0.22);
+  background: rgba(var(--set-info-rgb), 0.1);
+  border-color: rgba(var(--set-info-rgb), 0.22);
 }
 
 .agent-chat-bubble__body {
   white-space: pre-wrap;
   line-height: 1.5;
   font-size: 0.88rem;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--set-text-primary);
 }
 
 /* 流式生成中的光标：放在文本尾部，提示仍在输出 */
@@ -1021,7 +1021,7 @@
   border-radius: var(--acc-radius, 12px);
   border: var(--hos-hairline) solid rgba(255, 255, 255, 0.12);
   background: rgba(255, 255, 255, 0.05);
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--set-text-quiet);
   cursor: pointer;
 }
 
@@ -1139,14 +1139,14 @@
   gap: 12px;
   padding: 12px 14px;
   border-radius: var(--hos-radius-card);
-  border: var(--hos-hairline) solid rgba(251, 191, 36, 0.28);
-  background: rgba(251, 191, 36, 0.08);
+  border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.28);
+  background: rgba(var(--set-warn-rgb), 0.08);
 }
 .agent-mock-banner__icon {
   width: 18px;
   height: 18px;
   flex-shrink: 0;
-  color: #fbbf24;
+  color: var(--set-warn);
   margin-top: 2px;
 }
 .agent-mock-banner__title {
@@ -1159,7 +1159,7 @@
   margin: 4px 0 0;
   font-size: var(--set-fs-micro, 12px);
   line-height: 1.45;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--set-text-label);
 }
 
 /* ── 场景语音控制：允许清单开关 ── */
@@ -1182,7 +1182,7 @@
   display: block;
   font-size: var(--premium-fs-body);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--set-text-body);
 }
 .agent-scene-toggle__desc {
   display: block;
@@ -1250,7 +1250,7 @@
   gap: 6px;
   font-size: var(--premium-fs-body-sm);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--set-text-body);
 }
 
 .agent-sched-row__meta {
@@ -1263,7 +1263,7 @@
 .agent-sched-row__err {
   font-size: var(--set-fs-micro, 12px);
   line-height: 1.45;
-  color: #fda4af;
+  color: var(--set-danger);
   word-break: break-word;
 }
 
@@ -1522,7 +1522,7 @@
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
 }
 
 .agent-hub .settings-section-eyebrow {
@@ -1534,7 +1534,7 @@
 .agent-hub .settings-section-title {
   font-weight: 600;
   letter-spacing: 0;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--set-text-primary);
 }
 
 .agent-hub .settings-form-label {
@@ -1625,7 +1625,7 @@
   width: 20px;
   height: 20px;
   border-radius: 6px;
-  color: var(--module-accent-agent, #7dd3fc);
+  color: var(--module-accent-agent, var(--set-info));
   background: rgba(var(--page-accent-rgb), 0.12);
   border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.2);
 }
@@ -1637,8 +1637,8 @@
 
 .agent-rail-card__icon--warn {
   color: var(--set-warn, #fbbf24);
-  background: rgba(251, 191, 36, 0.1);
-  border-color: rgba(251, 191, 36, 0.24);
+  background: rgba(var(--set-warn-rgb), 0.1);
+  border-color: rgba(var(--set-warn-rgb), 0.24);
 }
 
 .agent-rail-card__eyebrow {
@@ -1652,7 +1652,7 @@
 .agent-rail-card__title {
   font-size: 0.92rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
   letter-spacing: 0.01em;
 }
 
@@ -1671,33 +1671,33 @@
 }
 
 .agent-rail-chip--emerald {
-  color: var(--hos-color-success-text, #6ee7b7);
-  background: rgba(52, 211, 153, 0.12);
-  border-color: rgba(52, 211, 153, 0.26);
+  color: var(--hos-color-success-text, var(--set-success));
+  background: rgba(var(--set-success-rgb), 0.12);
+  border-color: rgba(var(--set-success-rgb), 0.26);
 }
 
 .agent-rail-chip--amber {
-  color: var(--hos-color-warning-text, var(--set-warn, #fcd34d));
-  background: rgba(251, 191, 36, 0.12);
-  border-color: rgba(251, 191, 36, 0.26);
+  color: var(--hos-color-warning-text, var(--set-warn));
+  background: rgba(var(--set-warn-rgb), 0.12);
+  border-color: rgba(var(--set-warn-rgb), 0.26);
 }
 
 .agent-rail-chip--sky {
-  color: var(--module-accent-agent, #7dd3fc);
-  background: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.26);
+  color: var(--module-accent-agent, var(--set-info));
+  background: rgba(var(--set-info-rgb), 0.12);
+  border-color: rgba(var(--set-info-rgb), 0.26);
 }
 
 .agent-rail-chip--rose {
-  color: #fda4af;
+  color: var(--set-danger);
   background: rgba(244, 63, 94, 0.12);
   border-color: rgba(244, 63, 94, 0.26);
 }
 
 .agent-rail-chip--violet {
   color: #c4b5fd;
-  background: rgba(167, 139, 250, 0.14);
-  border-color: rgba(167, 139, 250, 0.28);
+  background: rgba(var(--set-violet-rgb), 0.14);
+  border-color: rgba(var(--set-violet-rgb), 0.28);
 }
 
 /* 键值行 */
@@ -1725,7 +1725,7 @@
 .agent-rail-kv__row dd {
   margin: 0;
   text-align: right;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--set-text-soft);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1787,8 +1787,8 @@
 
 .agent-rail-note--warn {
   color: rgba(252, 211, 77, 0.92);
-  background: rgba(251, 191, 36, 0.08);
-  border-color: rgba(251, 191, 36, 0.2);
+  background: rgba(var(--set-warn-rgb), 0.08);
+  border-color: rgba(var(--set-warn-rgb), 0.2);
 }
 
 /* 侧栏主按钮 */
@@ -1803,7 +1803,7 @@
   border-radius: 9px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.9);
+  color: var(--set-text-primary);
   border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.32);
   background: linear-gradient(160deg, rgba(var(--page-accent-rgb), 0.2), rgba(var(--page-accent-rgb), 0.08));
   transition:
@@ -1867,7 +1867,7 @@
   border-radius: 50%;
   font-size: 0.58rem;
   font-weight: 700;
-  color: var(--module-accent-agent, #7dd3fc);
+  color: var(--module-accent-agent, var(--set-info));
   background: rgba(var(--page-accent-rgb), 0.12);
   border: var(--hos-hairline) solid rgba(var(--page-accent-rgb), 0.24);
 }
@@ -1882,7 +1882,7 @@
 .agent-rail-steps__label {
   font-size: 0.7rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.82);
+  color: var(--set-text-soft);
 }
 
 .agent-rail-steps__meta {
@@ -1901,7 +1901,7 @@
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.1;
-  color: rgba(255, 255, 255, 0.94);
+  color: var(--set-text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1945,7 +1945,7 @@
   margin-top: 8px;
   font-size: 0.68rem;
   font-weight: 600;
-  color: var(--module-accent-agent, #7dd3fc);
+  color: var(--module-accent-agent, var(--set-info));
   text-decoration: none;
 }
 
@@ -2161,7 +2161,7 @@
 
 .agent-model-test__tip {
   font-size: 0.78rem;
-  color: var(--hos-text-muted, #94a3b8);
+  color: var(--hos-text-muted, var(--set-neutral));
 }
 
 .agent-model-test__tip.is-ok {

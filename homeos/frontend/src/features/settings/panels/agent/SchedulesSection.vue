@@ -194,6 +194,7 @@ import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import CardIntro from '@/features/settings/shell/CardIntro.vue'
 import SectionHead from '@/features/settings/shared/layout/SectionHead.vue'
 import { getApiErrorMessage } from '@/kernel/core/error-message'
+import { createFetchSequence } from '@/kernel/core/browser'
 import { formatFullDateTime } from '@/kernel/format/text'
 import {
   createAgentSchedule,
@@ -219,6 +220,8 @@ const messageOk = ref(true)
 const tasks = ref<AgentScheduledTask[]>([])
 const logs = ref<AgentScheduleLog[]>([])
 const logTaskName = ref('')
+/** 日志请求序号：重复点击不同任务时丢弃过期响应。 */
+const logsSeq = createFetchSequence()
 /** 正在「执行一次」的任务 id（同一时间只跑一条，避免连点） */
 const runningId = ref('')
 /**
@@ -481,10 +484,16 @@ async function remove(taskId: string) {
 }
 
 async function loadLogs(taskId: string) {
+  const seq = logsSeq.next()
   logTaskName.value = tasks.value.find((item) => item.id === taskId)?.name ?? ''
   try {
-    logs.value = await listAgentScheduleLogs(taskId, 20)
+    const next = await listAgentScheduleLogs(taskId, 20)
+    // 连点两个任务的「日志」时，先发的请求可能后到：不守序号就会把 A 的日志
+    // 挂在 B 的标题下面。
+    if (!logsSeq.isCurrent(seq)) return
+    logs.value = next
   } catch (error) {
+    if (!logsSeq.isCurrent(seq)) return
     setMessage(getApiErrorMessage(error, '读取执行日志失败'), false)
   }
 }

@@ -36,7 +36,7 @@
 .weather-bind-status__title {
   font-size: var(--hos-fs-4);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--set-text-body);
 }
 
 .weather-bind-status__entity {

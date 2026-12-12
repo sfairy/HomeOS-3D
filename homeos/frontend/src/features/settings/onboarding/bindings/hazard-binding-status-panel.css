@@ -80,7 +80,7 @@
 
 .hazard-status-row__name {
   font-size: var(--hos-fs-3);
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

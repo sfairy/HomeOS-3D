@@ -210,7 +210,7 @@
 }
 
 .sw-complete-checklist__pending {
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
 }
 
 .sw-complete-checklist__hint {
@@ -233,7 +233,7 @@
   border: var(--hos-hairline) solid var(--sw-sky-border);
   background: linear-gradient(135deg, var(--sw-sky-bg) 0%, var(--sw-violet-bg) 50%, var(--sw-emerald-bg) 100%);
   font-size: var(--set-fs-caption);
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--set-text-quiet);
 }
 
 @container hos-canvas (max-width: 640px) {

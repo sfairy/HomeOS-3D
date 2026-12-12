@@ -531,6 +531,43 @@ function clearAllLayoutDrafts(): void {
   for (const key of doomedKeys) removeLocalStorage(key)
 }
 
+/** 3D 舞台入口（总览里的 3D 部件 iframe 也是它）。 */
+const STAGE_ENTRY_PATH = '/api/v1/modules/interaction3d/stage.html'
+/** 3D 创作器入口：编辑的是场景文档，同样没有「保存布局」。 */
+const STUDIO_ENTRY_PATH = '/3d-studio'
+/** 本机仪表盘编辑器入口：保存的是仪表盘项目文档，不是这份布局。 */
+const EDITOR_ENTRY_PATH = '/studio/editor'
+
+/**
+ * 本**文档**是否已经问过一次。
+ *
+ * 同文档重复弹的出处是 `loadConfig()` 被调多次（登录握手完成、设置页挂载、切换方案失败
+ * 回退），每次都会走 `onAfterLoad`。`chrome.confirm()` 对「新弹窗覆盖旧弹窗」的处理是把
+ * 旧 Promise 按 false 结算 —— 旧的那次随即 `clearDraft()`，草稿在用户还没作答时就被删掉，
+ * 新弹窗点「恢复修改」恢复的其实是刚被清掉的草稿。
+ */
+let draftPromptClaimed = false
+
+/**
+ * 当前文档是否有资格弹「恢复未保存的布局修改」。
+ *
+ * 主要防的是**跨文档**重复：3D 舞台页（总览里的 3D 部件 iframe）与宿主 SPA 同源、共用
+ * 同一份 localStorage，两边各自载入布局、各自读到同一份草稿，于是同时弹出两个一模一样的
+ * 确认框。上层那个点掉后，下层那个仍原封不动留在原地（位置、文案、按钮完全一致），
+ * 看起来就是「对话框怎么点都没反应」。
+ *
+ * 舞台页 / 创作器里也没有「保存布局」入口（它在设置页页头），恢复与丢弃在那边无处落地：
+ * `studio/**` 全目录都不读 `useLayoutStore()`，草稿套进那边的 layoutConfig 不影响渲染。
+ * 所以草稿的归属方只有主壳，问一次就够。
+ */
+function isDraftPromptOwner(): boolean {
+  if (typeof window === 'undefined') return false
+  // 嵌入在宿主页面里的文档（3D 部件 iframe）一律不问：宿主那一份已经问过了。
+  if (window.top && window.top !== window) return false
+  const path = window.location?.pathname || ''
+  return path !== STAGE_ENTRY_PATH && path !== STUDIO_ENTRY_PATH && path !== EDITOR_ENTRY_PATH
+}
+
 /**
  * 解析草稿并校验归属：JSON 损坏、方案对不上、用户对不上都返回 `null`。
  *
@@ -640,6 +677,10 @@ export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
    * 「确实不同」这一条是必需的：保存成功但 `beforeunload` 竞态留下了草稿时，
    * 内容与服务端一致，再弹一次「恢复未保存修改」只会让用户怀疑保存没生效。
    *
+   * 另外只有宿主文档会问、且每个文档只问一次（见 {@link isDraftPromptOwner} 与
+   * {@link draftPromptClaimed}）：3D 舞台页 / 创作器与宿主共享 localStorage，一起问就会
+   * 弹出两张一样的框，点掉一张还有一张。
+   *
    * @returns 是否恢复了草稿
    */
   async function maybeRestoreDraft(): Promise<boolean> {
@@ -650,6 +691,9 @@ export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
       clearDraft()
       return false
     }
+    // 归属与去重都放在「确实有差异」之后：被跳过的文档不能替用户把草稿判成一致而删掉。
+    if (!isDraftPromptOwner() || draftPromptClaimed) return false
+    draftPromptClaimed = true
     const when = draft.timestamp ? new Date(draft.timestamp) : null
     const confirmed = await useChromeStore().confirm(
       `检测到上次离开时还有未保存的布局修改${when ? `（${when.toLocaleString()}）` : ''}。` +

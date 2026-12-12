@@ -2899,12 +2899,17 @@
   .sov-workspace {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
+    /* 外层滚动是「矮屏兜底」：主列 `minmax(0,1fr)` 已能自己收缩，这里只处理
+       极端高度下确实放不下的情况。滚动链在下面 aside 处被 contain 止住。 */
     overflow: auto;
   }
 
   .sov-workspace > aside {
-    max-height: min(40vh, 320px);
+    max-height: min(calc(var(--hos-screen-h, 100vh) * 0.4), 320px);
     overflow: auto;
+    /* 传感器栏是内层滚动区：滚到头不要再带动外层工作区（否则平板上会出现两条
+       滚动条一起动、以及「滚小面板却翻了整页」）。 */
+    overscroll-behavior: contain;
   }
 
   .sz-master-detail {
@@ -3316,7 +3321,9 @@
 }
 
 .security-events-aside {
-  width: min(340px, 38vw);
+  /* 画布单位而不是窗口单位：缩放态下 `38vw` 读的是物理窗口，而容器查询读的是画布宽，
+     两者会分叉（1366 画布落在 800px 窗口上时只剩 304px 而不是 ~519px）。 */
+  width: min(340px, calc(var(--hos-screen-w, 100vw) * 0.38));
   max-width: 100%;
 }
 
@@ -3337,7 +3344,7 @@
 
 @container hos-canvas (max-width: 1100px) {
   .security-events-aside {
-    width: min(300px, 42vw);
+    width: min(300px, calc(var(--hos-screen-w, 100vw) * 0.42));
     /* 与 .sec-events-main 的 16px 内缩保持一致（面板体 12px + 4px） */
     padding: 4px !important;
   }
@@ -3350,8 +3357,9 @@
 
   .security-events-aside {
     width: 100%;
-    max-height: min(42vh, 360px);
+    max-height: min(calc(var(--hos-screen-h, 100vh) * 0.42), 360px);
     overflow: auto;
+    overscroll-behavior: contain;
   }
 
   .security-events-layout > main,

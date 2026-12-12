@@ -252,7 +252,7 @@
 }
 
 .charge-section-kicker--wake-hint {
-  color: #fcd34d;
+  color: var(--set-warn);
 }
 
 .charge-device-list--pending {
@@ -271,8 +271,8 @@
   border-color: var(--set-info-border);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 10px 36px rgba(56, 189, 248, 0.06);
-  background: linear-gradient(160deg, rgba(56, 189, 248, 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
+    0 10px 36px rgba(var(--set-info-rgb), 0.06);
+  background: linear-gradient(160deg, rgba(var(--set-info-rgb), 0.06) 0%, rgba(255, 255, 255, 0.02) 100%);
 }
 
 .charge-device-card--kind-desktop.charge-device-card--pending {
@@ -360,7 +360,7 @@
   font-size: var(--set-fs-micro, 12px);
   font-weight: 500;
   letter-spacing: 0.01em;
-  color: rgba(255, 255, 255, 0.58);
+  color: var(--set-text-tertiary);
   background: var(--set-glass-bg);
   border: var(--hos-hairline) solid var(--premium-border-strong);
 }
@@ -549,8 +549,8 @@
 
 .charge-device-card__avatar--phone {
   color: var(--set-info);
-  background: linear-gradient(145deg, rgba(56, 189, 248, 0.16) 0%, rgba(56, 189, 248, 0.05) 100%);
-  border-color: rgba(56, 189, 248, 0.26);
+  background: linear-gradient(145deg, rgba(var(--set-info-rgb), 0.16) 0%, rgba(var(--set-info-rgb), 0.05) 100%);
+  border-color: rgba(var(--set-info-rgb), 0.26);
 }
 
 .charge-device-card__avatar--desktop {
@@ -639,7 +639,7 @@
 }
 
 .charge-online-dot--on {
-  background: #34d399;
+  background: var(--set-success);
   box-shadow: 0 0 8px rgba(var(--page-accent-rgb), 0.6);
 }
 
@@ -671,7 +671,7 @@
   border-color: var(--set-info-border);
   box-shadow:
     inset 0 1px 2px rgba(0, 0, 0, 0.28),
-    0 0 20px rgba(56, 189, 248, 0.08);
+    0 0 20px rgba(var(--set-info-rgb), 0.08);
 }
 
 .charge-battery__track {
@@ -759,12 +759,12 @@
 }
 
 .charge-battery__marker--low {
-  background: #fbbf24;
+  background: var(--set-warn);
   box-shadow: 0 0 6px rgba(var(--page-accent-secondary-rgb), 0.5);
 }
 
 .charge-battery__marker--high {
-  background: #34d399;
+  background: var(--set-success);
   box-shadow: 0 0 6px rgba(var(--page-accent-rgb), 0.5);
 }
 
@@ -819,9 +819,9 @@
   font-style: normal;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #fcd34d;
-  background: rgba(251, 191, 36, 0.12);
-  border: var(--hos-hairline) solid rgba(251, 191, 36, 0.28);
+  color: var(--set-warn);
+  background: rgba(var(--set-warn-rgb), 0.12);
+  border: var(--hos-hairline) solid rgba(var(--set-warn-rgb), 0.28);
 }
 
 .charge-field--entity {
@@ -834,8 +834,8 @@
 }
 
 .charge-entity-input--warn .ei-input-row {
-  border-color: rgba(251, 191, 36, 0.42);
-  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.12);
+  border-color: rgba(var(--set-warn-rgb), 0.42);
+  box-shadow: 0 0 0 1px rgba(var(--set-warn-rgb), 0.12);
 }
 
 .charge-device-card__thresholds {
@@ -861,14 +861,14 @@
 }
 
 .charge-threshold-input--invalid {
-  border-color: rgba(251, 191, 36, 0.5);
+  border-color: rgba(var(--set-warn-rgb), 0.5);
 }
 
 .charge-device-card__hint {
   margin: -4px 0 0;
   font-size: 12px;
   font-weight: 600;
-  color: #fcd34d;
+  color: var(--set-warn);
   line-height: 1.4;
 }
 
@@ -917,7 +917,7 @@
 }
 
 .charge-option__text small.charge-option__hint {
-  color: #fcd34d;
+  color: var(--set-warn);
 }
 
 .charge-device-card__foot {
@@ -980,20 +980,20 @@
 
 /* ── DevicesSection ── */
 .cpd-icon-success {
-  color: var(--set-success, #6ee7b7);
+  color: var(--set-success);
 }
 .cpd-orb-success {
   background: var(--set-success-bg, rgba(16, 185, 129, 0.12));
-  border: var(--hos-hairline) solid var(--set-success-border, rgba(52, 211, 153, 0.22));
+  border: var(--hos-hairline) solid var(--set-success-border, rgba(var(--set-success-rgb), 0.22));
 }
 
 /* ── PendingSection ── */
 .cpp-icon-warn {
-  color: var(--set-warn, #fcd34d);
+  color: var(--set-warn);
 }
 .cpp-orb-warn {
-  background: var(--set-warn-bg, rgba(251, 191, 36, 0.12));
-  border: var(--hos-hairline) solid var(--set-warn-border, rgba(251, 191, 36, 0.22));
+  background: var(--set-warn-bg, rgba(var(--set-warn-rgb), 0.12));
+  border: var(--hos-hairline) solid var(--set-warn-border, rgba(var(--set-warn-rgb), 0.22));
 }
 
 /* ── HeroSection ── */

@@ -253,9 +253,13 @@ export const useOrderStore = defineStore("order", () => {
         statusDone.value = true;
         stopPolling();
         toast.show(label);
-        window.setTimeout(() => {
-          window.location.assign("/user/dashboard/index");
-        }, 800);
+        // 只有「支付弹窗还开着」才跳去账号中心。用户如果已经切走（关弹窗 / 去后台），
+        // 这里再 `location.assign` 就会把人从正在看的页面强行拽走 —— 那是一次无关的导航。
+        if (paymentOpen.value) {
+          window.setTimeout(() => {
+            if (paymentOpen.value) window.location.assign("/user/dashboard/index");
+          }, 800);
+        }
       }
       if (["expired", "payment_failed", "cancelled"].includes(order.status || "")) {
         stopPolling();
@@ -382,6 +386,9 @@ export const useOrderStore = defineStore("order", () => {
     }
   }
 
+  /** 支付轮询的对外停止入口（`StoreLayout` 卸载时调用）。 */
+  const stopPaymentPolling = stopPolling;
+
   return {
     paymentOpen,
     pendingOpen,
@@ -395,6 +402,7 @@ export const useOrderStore = defineStore("order", () => {
     paymentHint,
     showPayment,
     closePayment,
+    stopPaymentPolling,
     showPendingOrder,
     closePendingOrder,
     cancelOrder,

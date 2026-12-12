@@ -33,7 +33,7 @@
 .conn-scan__desc,
 .conn-scan__meta,
 .conn-scan__empty {
-  color: var(--hos-text-muted, #94a3b8);
+  color: var(--hos-text-muted, var(--set-neutral));
   font-size: 0.76rem;
 }
 

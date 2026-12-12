@@ -182,7 +182,7 @@
   font-size: var(--set-fs-body-sm);
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -196,13 +196,13 @@
 }
 
 .general-brand-editor__hint strong {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--set-text-secondary);
   font-weight: 700;
 }
 
 .general-flow-band__shell {
   --flow-glow-a: rgba(129, 140, 248, var(--flow-glow-alpha-strong));
-  --flow-glow-b: rgba(56, 189, 248, var(--flow-glow-alpha-b));
+  --flow-glow-b: rgba(var(--set-info-rgb), var(--flow-glow-alpha-b));
 }
 
 /* ── 大屏背景（开灯 / 关灯背景图） ── */

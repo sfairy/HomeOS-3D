@@ -34,6 +34,10 @@ const register = reactive({
 const forget = reactive({ email: "", code: "", password: "", confirmPassword: "" });
 
 const submitting = ref(false);
+/** 验证码「发送中」标记：防连点发两封邮件（与 `submitting` 分开，两者互不阻塞）。 */
+const sendingCode = ref(false);
+/** 认证成功后已安排跳转：此时不再释放 `submitting`，避免 350ms 间隙里重复提交。 */
+let navigating = false;
 const mismatch = ref(false);
 const errorText = ref("");
 const registerCooldown = useCooldown();
@@ -150,6 +154,9 @@ async function applyVerification(
 }
 
 async function sendCode(purpose: "register" | "reset") {
+  // 防连点：此前完全没有在途标记，双击会发两封验证码邮件，第二封还可能撞上服务端冷却
+  // 而弹出「请稍后再试」—— 用户以为自己点错了。
+  if (sendingCode.value) return;
   errorText.value = "";
   const target = purpose === "register" ? register : forget;
   const cooldown = purpose === "register" ? registerCooldown : forgetCooldown;
@@ -158,6 +165,7 @@ async function sendCode(purpose: "register" | "reset") {
     errorText.value = "请先填写邮箱。";
     return;
   }
+  sendingCode.value = true;
   try {
     const result = await api<{
       resendAfter?: number;
@@ -173,10 +181,19 @@ async function sendCode(purpose: "register" | "reset") {
     const wait = retryAfterSeconds(error);
     if (wait) cooldown.start(wait);
     errorText.value = errorMessage(error);
+  } finally {
+    sendingCode.value = false;
   }
 }
 
+/**
+ * 认证成功后的跳转。
+ *
+ * `submitting` 在跳转前**不释放**：否则 350ms 的间隙里按钮会重新可点，用户能再发一次
+ * `POST /auth/login`（成功页还没到）。用一个 `navigating` 标记让各个 `finally` 跳过复位。
+ */
 function afterAuth() {
+  navigating = true;
   const target = session.hasPermanentLicense ? "/user/dashboard/index" : "/products";
   window.setTimeout(() => router.push(target), 350);
 }
@@ -191,7 +208,7 @@ async function submitLogin() {
   } catch (error) {
     errorText.value = errorMessage(error);
   } finally {
-    submitting.value = false;
+    if (!navigating) submitting.value = false;
   }
 }
 
@@ -221,7 +238,7 @@ async function submitRegister() {
   } catch (error) {
     errorText.value = errorMessage(error);
   } finally {
-    submitting.value = false;
+    if (!navigating) submitting.value = false;
   }
 }
 
@@ -240,11 +257,12 @@ async function submitForget() {
       }),
     });
     toast.show("密码已重置，请重新登录。");
+    navigating = true;
     window.setTimeout(() => router.push("/user/authentication/login"), 500);
   } catch (error) {
     errorText.value = errorMessage(error);
   } finally {
-    submitting.value = false;
+    if (!navigating) submitting.value = false;
   }
 }
 </script>
@@ -326,8 +344,8 @@ async function submitForget() {
           </div>
           <div class="hos-field hos-field--action">
             <div class="hos-label-row" aria-hidden="true">&nbsp;</div>
-            <button type="button" class="hos-btn-ghost" :disabled="forgetCooldown.seconds.value > 0" @click="sendCode('reset')">
-              {{ forgetCooldown.seconds.value > 0 ? `${forgetCooldown.seconds.value} 秒后重发` : "获取验证码" }}
+            <button type="button" class="hos-btn-ghost" :disabled="forgetCooldown.seconds.value > 0 || sendingCode" @click="sendCode('reset')">
+              {{ sendingCode ? "发送中…" : forgetCooldown.seconds.value > 0 ? `${forgetCooldown.seconds.value} 秒后重发` : "获取验证码" }}
             </button>
           </div>
         </div>
@@ -381,8 +399,8 @@ async function submitForget() {
           </div>
           <div class="hos-field hos-field--action">
             <div class="hos-label-row" aria-hidden="true">&nbsp;</div>
-            <button type="button" class="hos-btn-ghost" :disabled="registerCooldown.seconds.value > 0" @click="sendCode('register')">
-              {{ registerCooldown.seconds.value > 0 ? `${registerCooldown.seconds.value} 秒后重发` : "获取验证码" }}
+            <button type="button" class="hos-btn-ghost" :disabled="registerCooldown.seconds.value > 0 || sendingCode" @click="sendCode('register')">
+              {{ sendingCode ? "发送中…" : registerCooldown.seconds.value > 0 ? `${registerCooldown.seconds.value} 秒后重发` : "获取验证码" }}
             </button>
           </div>
         </div>
@@ -399,7 +417,7 @@ async function submitForget() {
               <span class="hos-hint">仅邀请绑定 · 无折扣</span>
             </div>
             <div class="hos-control">
-              <input id="store-register-referral" v-model="register.referralCode" type="text" maxlength="8" pattern="[0-9]{6}|[0-9A-Za-z]{8}" placeholder="6 位数字 / 8 位邀请码" />
+              <input id="store-register-referral" v-model="register.referralCode" type="text" maxlength="8" pattern="[2-9A-HJ-NP-Za-hj-np-z]{8}" autocapitalize="characters" spellcheck="false" placeholder="8 位邀请码（大写字母与数字）" title="8 位邀请码，由大写字母与数字组成（不含 0/1/I/O）" />
             </div>
           </div>
         </div>

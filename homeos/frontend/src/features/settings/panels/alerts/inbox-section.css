@@ -64,7 +64,7 @@
 .alert-rule-row__name {
   font-size: var(--premium-fs-body-sm, 13px);
   font-weight: 700;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
 }
 
 .alert-rule-row__level {
@@ -172,7 +172,7 @@
   border-radius: var(--hos-radius-card);
   font-size: var(--premium-fs-micro);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.55);
+  color: var(--set-text-label);
   background: rgba(255, 255, 255, 0.04);
   border: var(--hos-hairline) solid var(--premium-border-strong);
   transition:
@@ -182,7 +182,7 @@
 }
 
 .alert-rule-row__btn:hover:not(:disabled) {
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--set-text-body);
   background: var(--premium-glass-bg-hover);
 }
 

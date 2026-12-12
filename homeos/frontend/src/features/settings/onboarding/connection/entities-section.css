@@ -36,7 +36,7 @@
 }
 
 .conn-entities-toggle--on {
-  border-color: rgba(99, 102, 241, 0.28);
+  border-color: rgba(var(--set-violet-rgb), 0.28);
   background: linear-gradient(155deg, rgba(99, 102, 241, 0.08) 0%, rgba(0, 0, 0, 0.14) 100%);
 }
 
@@ -51,8 +51,8 @@
 }
 
 .conn-entities-toggle__icon--on {
-  color: #818cf8;
-  background: rgba(99, 102, 241, 0.15);
+  color: var(--set-violet);
+  background: rgba(var(--set-violet-rgb), 0.15);
 }
 
 .conn-entities-toggle__icon--off {
@@ -64,7 +64,7 @@
   margin: 0;
   font-size: var(--premium-fs-caption);
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--set-text-primary);
 }
 
 .conn-entities-toggle__desc {
@@ -86,8 +86,8 @@
   color: #86efac;
 }
 .conn-entities-feedback--err {
-  color: #fda4af;
+  color: var(--set-danger);
 }
 .conn-entities-feedback--warn {
-  color: #fcd34d;
+  color: var(--set-warn);
 }

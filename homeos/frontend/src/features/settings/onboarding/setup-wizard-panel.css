@@ -95,6 +95,6 @@
 }
 
 .sw-flow-band__shell {
-  --flow-glow-a: rgba(251, 191, 36, var(--flow-glow-alpha-strong));
+  --flow-glow-a: rgba(var(--set-warn-rgb), var(--flow-glow-alpha-strong));
   --flow-glow-b: rgba(245, 158, 11, var(--flow-glow-alpha-b));
 }

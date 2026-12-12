@@ -75,6 +75,31 @@ function toggleCode(code: string) {
   );
 }
 
+/**
+ * 跟随锚点：滚动 / 尺寸变化时重新定位。
+ *
+ * 弹层是 `position: fixed`（top layer），而选择器在 `.admin-main` 这个滚动容器里 ——
+ * 不跟随就会「表单滚上去了，340px 的面板还悬在旧坐标上」。锚点滚出可视区时直接关掉，
+ * 这比让它飘在别处更 predictable（`RowMenu` 也是这个策略）。
+ */
+function reposition() {
+  if (!open.value) return;
+  const node = popEl.value;
+  const anchor = toggleEl.value;
+  if (!node || !anchor) return;
+  const rect = anchor.getBoundingClientRect();
+  if (rect.bottom < 0 || rect.top > window.innerHeight) {
+    close();
+    return;
+  }
+  placePopover(node, anchor, {
+    align: "left",
+    prepare: (el) => {
+      el.style.width = `${Math.round(Math.min(Math.max(rect.width, 300), 460))}px`;
+    },
+  });
+}
+
 function openPicker() {
   const pop = popEl.value;
   const toggle = toggleEl.value;
@@ -127,9 +152,14 @@ watch(open, (isOpen) => {
   if (isOpen) {
     document.addEventListener("click", onDocumentClick, true);
     document.addEventListener("keydown", onKeydown);
+    // scroll 不冒泡，必须 capture；resize 走同一个重定位。
+    window.addEventListener("scroll", reposition, { passive: true, capture: true });
+    window.addEventListener("resize", reposition, { passive: true });
   } else {
     document.removeEventListener("click", onDocumentClick, true);
     document.removeEventListener("keydown", onKeydown);
+    window.removeEventListener("scroll", reposition, { capture: true });
+    window.removeEventListener("resize", reposition);
   }
 });
 
@@ -143,6 +173,8 @@ onBeforeUnmount(() => {
   close();
   document.removeEventListener("click", onDocumentClick, true);
   document.removeEventListener("keydown", onKeydown);
+  window.removeEventListener("scroll", reposition, { capture: true });
+  window.removeEventListener("resize", reposition);
 });
 
 defineExpose({ close });

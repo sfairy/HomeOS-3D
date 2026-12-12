@@ -13,17 +13,19 @@ import type { Ref } from "vue";
 import { type AdminTabItem, useAdminTabs } from "@store/features/admin/use-admin-tabs";
 
 /**
- * 骨架对表格实例的最小要求：只有 `search()`。
+ * 骨架对表格实例的最小要求：`search()`（重置页码）与 `reload()`（保留页码）。
  *
  * 这里刻意不写 `InstanceType<typeof DataTable>`：本文件是 `.ts`，SFC 只能经
  * `vue-shims.d.ts` 里的 `*.vue` 垫片解析，而垫片是个空壳 `DefineComponent`，上面没有
  * `search`，`table.value?.search()` 会退化成 `never`（TS2349）；vue-tsc 走真实 SFC 类型
  * 时反而不报，于是只有编辑器 / `tsc` 报错。结构化类型两边都成立，也顺带把依赖收窄到
- * 真正用到的那一个方法。
+ * 真正用到的那两个方法。
  */
 interface AdminListTable {
-  /** 让表格重置页码后按当前筛选条件重新取数。 */
+  /** 让表格重置页码后按当前筛选条件重新取数（筛选变化时用）。 */
   search: () => Promise<void>;
+  /** 保留当前页按当前筛选条件重新取数（删除 / 保存 / 手动刷新时用）。 */
+  reload: () => Promise<void>;
 }
 
 interface AdminListOptions {
@@ -81,12 +83,19 @@ export function useAdminList(options: AdminListOptions): AdminList {
 
   const { active, pick, reveal } = useAdminTabs(options.tabKey, tabs);
 
-  const reload = () => table.value?.search();
+  /**
+   * 刷新当前页：保留 offset。
+   *
+   * 与 `reset()` 的分工必须明确 —— 旧实现这里调的是 `table.search()`（offset=0），
+   * 于是「删除 / 保存后再刷新」会把正在第 5 页翻订单的管理员踢回第 1 页。
+   * 筛选变化本身由 `DataTable` 的 `paramsKey` 侦听负责重置页码，不需要在这里做。
+   */
+  const reload = () => table.value?.reload();
 
   function reset() {
     keyword.value = "";
     status.value = "";
-    void reload();
+    void table.value?.search();
   }
 
   function closeEditor() {

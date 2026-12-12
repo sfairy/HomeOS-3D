@@ -623,7 +623,7 @@ onMounted(load);
             <table class="hb-table">
               <thead><tr><th>商品</th><th class="nowrap">库存</th><th class="nowrap">预留</th><th class="nowrap">可售</th></tr></thead>
               <tbody>
-                <tr v-for="(item, index) in stock" :key="index">
+                <tr v-for="item in stock" :key="item.name">
                   <td>{{ item.name }}</td>
                   <td class="is-mono">{{ num(item.stockQuantity) }}</td>
                   <td class="is-mono">{{ num(item.reservedStock) }}</td>
@@ -649,7 +649,7 @@ onMounted(load);
             <table class="hb-table">
               <thead><tr><th>授权</th><th>商品</th><th class="nowrap">到期</th></tr></thead>
               <tbody>
-                <tr v-for="(item, index) in expiring" :key="index">
+                <tr v-for="item in expiring" :key="item.activationCodeId || item.codeHint">
                   <td class="is-mono">{{ item.codeHint || item.activationCodeId }}</td>
                   <td>{{ item.productName }}</td>
                   <td class="nowrap">{{ d(item.accessExpiresAt) }}</td>

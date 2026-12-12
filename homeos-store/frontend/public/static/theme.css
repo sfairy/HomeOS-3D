@@ -1336,10 +1336,6 @@ b {
 }
 
 /* 平面版：用在「只是分组」的地方（表单区、列表容器），不叠卡片的厚度 */
-.hb-panel--flat {
-  background: rgba(255, 255, 255, 0.02);
-  box-shadow: none;
-}
 
 /* 安静版：只有描边，用于把一整段内容从画布上「圈出来」 */
 .hb-panel--quiet {
@@ -1356,20 +1352,6 @@ b {
   gap: var(--hb-space-4);
 }
 
-.hb-panel__title {
-  color: var(--hb-ink);
-  font-size: var(--hb-text-lg);
-  font-weight: 650;
-  letter-spacing: var(--hb-tracking-tight);
-}
-
-.hb-panel__note {
-  margin-top: 2px;
-  color: var(--hb-muted);
-  font-size: var(--hb-text-sm);
-  line-height: var(--hb-leading-snug);
-}
-
 /* 网格：列数固定档位 + 一个自动填充档。`minmax(0, 1fr)` 必不可少 —— 默认的
    min-width:auto 会让长激活码 / 长域名把整列撑破，而不是在卡内换行。 */
 .hb-grid {
@@ -1377,40 +1359,10 @@ b {
   gap: var(--hb-space-4);
 }
 
-.hb-grid--2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.hb-grid--3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.hb-grid--4 {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.hb-grid--auto {
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-}
-
 .hb-stack {
   display: grid;
   gap: var(--hb-space-3);
   min-width: 0;
-}
-
-.hb-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--hb-space-2);
-}
-
-.hb-divider {
-  height: 1px;
-  margin: var(--hb-space-5) 0;
-  border: 0;
-  background: linear-gradient(90deg, var(--hb-line-soft), var(--hb-line), var(--hb-line-soft));
 }
 
 .hb-chip {
@@ -1440,32 +1392,7 @@ b {
   background: var(--hb-grad-tone);
 }
 
-.hb-chip--mono {
-  font-family: var(--hb-font-mono);
-  letter-spacing: var(--hb-tracking-wide);
-  text-transform: uppercase;
-}
-
 /* 徽标：比芯片更「读数感」的短标记（计数、序号、推荐角标），等宽 + 大写 */
-.hb-badge {
-  display: inline-flex;
-  min-width: 22px;
-  height: 22px;
-  padding: 0 7px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--hb-tone-line, var(--hb-line-strong));
-  border-radius: var(--hb-radius-xs);
-  color: var(--hb-tone-text, var(--hb-accent-bright));
-  background: var(--hb-tone-soft, var(--hb-accent-soft));
-  font-family: var(--hb-font-mono);
-  font-size: var(--hb-text-xs);
-  font-weight: 700;
-  letter-spacing: var(--hb-tracking-wide);
-  line-height: 1;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
 
 /* 读数：一格「标签 + 数字 + 单位」。首页数据条与账号中心统计共用。 */
 .hb-stat {
@@ -1528,43 +1455,14 @@ b {
 
 /* 段落头的两个插槽：左侧序号（等宽小字）与右侧补充说明 / 操作，
    让「一个区块讲一件事」的节奏在长页里保持一致。 */
-.hb-section-head__index {
-  color: var(--hb-accent);
-  font-family: var(--hb-font-mono);
-  font-size: var(--hb-text-xs);
-  font-weight: 700;
-  letter-spacing: var(--hb-tracking-wider);
-}
-
-.hb-section-head__aside {
-  flex: 0 0 auto;
-  color: var(--hb-muted);
-  font-size: var(--hb-text-sm);
-  line-height: var(--hb-leading-snug);
-  text-align: right;
-}
 
 @media (max-width: 1020px) {
-
-  .hb-grid--4,
-.hb-grid--3 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 720px) {
-  .hb-grid--2,
-  .hb-grid--3,
-  .hb-grid--4 {
-    grid-template-columns: minmax(0, 1fr);
-  }
 
   .hb-panel {
     padding: var(--hb-space-5);
-  }
-
-  .hb-section-head__aside {
-    text-align: left;
   }
 }
 

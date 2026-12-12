@@ -4,6 +4,21 @@
   --events-control-h: 44px;
 }
 
+.events-view__query-card {
+  padding: 12px 14px;
+  border-radius: var(--hos-radius-card);
+  border: var(--hos-hairline) solid var(--premium-border);
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.events-view__query-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 10px;
+  width: 100%;
+}
+
 .events-view__field {
   display: flex;
   flex-direction: column;

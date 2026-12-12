@@ -59,7 +59,7 @@
   font-size: var(--premium-fs-body-sm);
   font-weight: 700;
   line-height: 1.25;
-  color: rgba(255, 255, 255, 0.88);
+  color: var(--set-text-body);
 }
 
 .voice-status-metric__v--accent {
@@ -67,7 +67,7 @@
 }
 
 .voice-status-metric__v--sky {
-  color: var(--page-accent-secondary, #7dd3fc);
+  color: var(--page-accent-secondary, var(--set-info));
 }
 
 .voice-status-metric__v--success {

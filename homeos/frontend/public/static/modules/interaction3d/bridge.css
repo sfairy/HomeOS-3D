@@ -849,13 +849,6 @@
   color: var(--muted, #89949d);
   font-size: 11px;
 }
-.i3d-page-dim-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 10px;
-}
 #interaction3d-inspector .i3d-behavior-scope-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

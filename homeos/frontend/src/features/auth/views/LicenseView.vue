@@ -587,6 +587,8 @@ onBeforeUnmount(() => {
 .license-buy__actions .hos-btn-primary,
 .license-buy__actions .hos-btn-ghost {
   flex: 1 1 auto;
+  /* 行方向 flex：长按钮文案在窄容器里会把整行顶出去，显式允许收缩。 */
+  min-width: 0;
   text-decoration: none;
 }
 
