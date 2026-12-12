@@ -2,20 +2,17 @@
 // 检查器同步：变换回填、图标预览模式、共享引用预览按钮、动作控件同步。
 
 import {
-  ACTION_TYPES as ACTION_TYPES2,
-  actionNeedsCurrentEntity as actionNeedsCurrentEntity2,
-  actionPopupData as actionPopupData2,
-  componentActionIsSupported as componentActionIsSupported2,
-  entityIdSupportsToggle as entityIdSupportsToggle2,
+  ACTION_TYPES,
+  actionNeedsCurrentEntity,
+  actionPopupData,
+  componentActionIsSupported,
+  entityIdSupportsToggle,
 } from '../../shared/action-rules'
-import { clampNumber as clampNumber2, roundField as roundField2 } from '../editor'
-import { findComponent as findComponent2 } from '../component-tree'
-import {
-  manualRelatedEntityConfig as manualRelatedEntityConfig2,
-  relatedPopupContext as relatedPopupContext2,
-} from '../../shared/related-entities'
-import { previewFlowLineInspectorTransform as previewFlowLineInspectorTransform2 } from './flow-line-inspector'
-import { previewPercentageBarInspector as previewPercentageBarInspector2 } from './percentage-bar-inspector'
+import { clampNumber, roundField } from '../editor'
+import { findComponent } from '../component-tree'
+import { manualRelatedEntityConfig, relatedPopupContext } from '../../shared/related-entities'
+import { previewFlowLineInspectorTransform } from './flow-line-inspector'
+import { previewPercentageBarInspector } from './percentage-bar-inspector'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
@@ -158,7 +155,7 @@ export function syncComponentActionControlsCore(
   for (const actionTriggerElement of actionControlsRoot.querySelectorAll('[data-action-trigger]')) {
     const actionTrigger = actionTriggerElement.dataset.actionTrigger,
       actionConfig = editedActionComponent.actions?.[actionTrigger],
-      activeActionType = componentActionIsSupported2(editedActionComponent, actionConfig, {
+      activeActionType = componentActionIsSupported(editedActionComponent, actionConfig, {
         pagePaths: pagePathSet,
         popupIds: popupIdSet,
       })
@@ -170,7 +167,7 @@ export function syncComponentActionControlsCore(
         actionTypeElement.setAttribute('aria-pressed', String(isActionTypeActive)),
         (actionTypeElement.disabled =
           (actionTypeElement.dataset.actionType === 'toggle' &&
-            (!boundActionEntityId || !entityIdSupportsToggle2(boundActionEntityId))) ||
+            (!boundActionEntityId || !entityIdSupportsToggle(boundActionEntityId))) ||
           (isLightStatistics &&
             !['none', 'toggle', 'more-info', 'navigate'].includes(actionTypeElement.dataset.actionType)))
     }
@@ -192,7 +189,7 @@ export function syncComponentActionControlsCore(
       popupEntityRowElement = actionTriggerElement.querySelector('[data-popup-entity-row]'),
       popupCustomRowElement = actionTriggerElement.querySelector('[data-popup-custom-row]'),
       popupPreviewButtonElement = actionTriggerElement.querySelector('[data-popup-preview]'),
-      popupState = actionPopupData2(editedActionComponent.actions?.[actionTrigger])
+      popupState = actionPopupData(editedActionComponent.actions?.[actionTrigger])
     popupSourceSelectElement.value = popupState.source
     const currentSourceOptionElement = popupSourceSelectElement.querySelector('option[value="current"]')
     currentSourceOptionElement && (currentSourceOptionElement.disabled = !boundActionEntityId),
@@ -230,10 +227,10 @@ export function syncComponentActionControlsCore(
 }
 
 export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedComponentId: any, transform: any) {
-  const inspectorComponent = findComponent2(deps.activeProject?.document, syncedComponentId)?.component
+  const inspectorComponent = findComponent(deps.activeProject?.document, syncedComponentId)?.component
   if (!inspectorComponent || syncedComponentId !== deps.selectedComponentId) return
   if (inspectorComponent.type === 'flow-line') {
-    previewFlowLineInspectorTransform2(
+    previewFlowLineInspectorTransform(
       deps.navigatorElement,
       inspectorComponent,
       deps.activeProject.document.canvas,
@@ -242,7 +239,7 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
     return
   }
   if (inspectorComponent.type === 'percentage-bar') {
-    previewPercentageBarInspector2(
+    previewPercentageBarInspector(
       deps.navigatorElement,
       {
         ...inspectorComponent,
@@ -383,99 +380,95 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
                                 ? deps.panelFrameRotationInputElement
                                 : deps.imageRotationInputElement
   Number.isFinite(transform.x) &&
-    (zd2.value = roundField2(clampNumber2(((transform.x + width2 / 2) / stageCanvasWidthPx) * 100, 0, 100))),
+    (zd2.value = roundField(clampNumber(((transform.x + width2 / 2) / stageCanvasWidthPx) * 100, 0, 100))),
     Number.isFinite(transform.y) &&
-      (Vd2.value = roundField2(clampNumber2(((transform.y + height2 / 2) / stageCanvasHeightPx) * 100, 0, 100))),
+      (Vd2.value = roundField(clampNumber(((transform.y + height2 / 2) / stageCanvasHeightPx) * 100, 0, 100))),
     deps.navigationLabelTextInputElement(inspectorComponent) &&
       Number.isFinite(transform.width) &&
-      (deps.navigationWidthElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
+      (deps.navigationWidthElement.value = roundField(
+        clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
       )),
     deps.navigationLabelTextInputElement(inspectorComponent) &&
       Number.isFinite(transform.height) &&
-      (deps.navigationHeightElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.navigationHeightElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'icon-button-effect' &&
       Number.isFinite(transform.width) &&
-      (deps.ibeWidthElement.value = roundField2(clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100))),
+      (deps.ibeWidthElement.value = roundField(clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100))),
     inspectorComponent.type === 'icon-button-effect' &&
       Number.isFinite(transform.height) &&
-      (deps.ibeHeightElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
-      )),
+      (deps.ibeHeightElement.value = roundField(clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100))),
     inspectorComponent.type === 'title-button' &&
       Number.isFinite(transform.width) &&
-      (deps.titleButtonWidthElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
+      (deps.titleButtonWidthElement.value = roundField(
+        clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'title-button' &&
       Number.isFinite(transform.height) &&
-      (deps.titleButtonHeightElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.titleButtonHeightElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'light-statistics' &&
       Number.isFinite(transform.width) &&
-      (deps.lightStatisticsWidthElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
+      (deps.lightStatisticsWidthElement.value = roundField(
+        clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'light-statistics' &&
       Number.isFinite(transform.height) &&
-      (deps.lightStatisticsHeightElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.lightStatisticsHeightElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     isIconButtonKind &&
       Number.isFinite(transform.width) &&
-      (deps.iconButtonWidthElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
+      (deps.iconButtonWidthElement.value = roundField(
+        clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
       )),
     isIconButtonKind &&
       Number.isFinite(transform.height) &&
-      (deps.iconButtonHeightElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.iconButtonHeightElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'camera' &&
       Number.isFinite(transform.width) &&
-      (deps.cameraWidthElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
-      )),
+      (deps.cameraWidthElement.value = roundField(clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100))),
     inspectorComponent.type === 'camera' &&
       Number.isFinite(transform.height) &&
-      (deps.cameraHeightElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.cameraHeightElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'air-conditioner' &&
       Number.isFinite(transform.width) &&
-      (deps.airConditionerWidthElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
+      (deps.airConditionerWidthElement.value = roundField(
+        clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'air-conditioner' &&
       Number.isFinite(transform.height) &&
-      (deps.airConditionerHeightElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.airConditionerHeightElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'line-chart' &&
       Number.isFinite(transform.width) &&
-      (deps.lineChartWidthInputElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
+      (deps.lineChartWidthInputElement.value = roundField(
+        clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'line-chart' &&
       Number.isFinite(transform.height) &&
-      (deps.lineChartHeightInputElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.lineChartHeightInputElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'panel-frame' &&
       Number.isFinite(transform.width) &&
-      (deps.panelFrameWidthInputElement.value = roundField2(
-        clampNumber2((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
+      (deps.panelFrameWidthInputElement.value = roundField(
+        clampNumber((transform.width / stageCanvasWidthPx) * 100, 0.1, 100),
       )),
     inspectorComponent.type === 'panel-frame' &&
       Number.isFinite(transform.height) &&
-      (deps.panelFrameHeightInputElement.value = roundField2(
-        clampNumber2((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
+      (deps.panelFrameHeightInputElement.value = roundField(
+        clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
-    Number.isFinite(transform.scale) && (Yr2.value = roundField2(transform.scale * 100)),
-    Number.isFinite(transform.rotation) && (sc2.value = roundField2(transform.rotation))
+    Number.isFinite(transform.scale) && (Yr2.value = roundField(transform.scale * 100)),
+    Number.isFinite(transform.rotation) && (sc2.value = roundField(transform.rotation))
 }
 
 export function previewModeForIconCore(
@@ -505,7 +498,7 @@ export function previewModeForIconCore(
           statePrecisionComponentState.limits?.(createdInstanceRef, deps.activeProject.document) ||
           statePrecisionComponentState
         statePrecisionComponent =
-          clampNumber2(statePrecisionComponent, statePrecisionValue.min, statePrecisionValue.max) /
+          clampNumber(statePrecisionComponent, statePrecisionValue.min, statePrecisionValue.max) /
           (statePrecisionComponentState.divisor || 1)
       }
       deps.editorRenderer?.previewComponentProperties(createdInstanceRef.id, {
@@ -522,28 +515,28 @@ export function previewModeForIconCore(
       measuredBoundsFlag = Number(createdInstanceRef.position?.height || 100)
     statePrecisionValueState === 'left'
       ? deps.editorRenderer?.previewComponentTransform(createdInstanceRef.id, {
-          x: (measuredBoundsCount * clampNumber2(statePrecisionValueValue, 0, 100)) / 100 - measuredBoundsTotal / 2,
+          x: (measuredBoundsCount * clampNumber(statePrecisionValueValue, 0, 100)) / 100 - measuredBoundsTotal / 2,
         })
       : statePrecisionValueState === 'top'
         ? deps.editorRenderer?.previewComponentTransform(createdInstanceRef.id, {
-            y: (measuredBoundsIndex * clampNumber2(statePrecisionValueValue, 0, 100)) / 100 - measuredBoundsFlag / 2,
+            y: (measuredBoundsIndex * clampNumber(statePrecisionValueValue, 0, 100)) / 100 - measuredBoundsFlag / 2,
           })
         : statePrecisionValueState === 'width'
           ? deps.editorRenderer?.previewComponentTransform(createdInstanceRef.id, {
-              width: (measuredBoundsCount * clampNumber2(statePrecisionValueValue, 0.1, 100)) / 100,
+              width: (measuredBoundsCount * clampNumber(statePrecisionValueValue, 0.1, 100)) / 100,
             })
           : statePrecisionValueState === 'height'
             ? deps.editorRenderer?.previewComponentTransform(createdInstanceRef.id, {
-                height: (measuredBoundsIndex * clampNumber2(statePrecisionValueValue, 0.1, 100)) / 100,
+                height: (measuredBoundsIndex * clampNumber(statePrecisionValueValue, 0.1, 100)) / 100,
               })
             : statePrecisionValueState === 'scale'
               ? deps.editorRenderer?.previewComponentTransform(createdInstanceRef.id, {
-                  scale: clampNumber2(statePrecisionValueValue, 1, 500) / 100,
+                  scale: clampNumber(statePrecisionValueValue, 1, 500) / 100,
                 })
               : statePrecisionValueState === 'rotation' &&
                 deps.selectedComponentIdsFromDom().length < 2 &&
                 deps.editorRenderer?.previewComponentTransform(createdInstanceRef.id, {
-                  rotation: clampNumber2(statePrecisionValueValue, -360, 360),
+                  rotation: clampNumber(statePrecisionValueValue, -360, 360),
                 })
   }),
     resetPreviewForInput.addEventListener('change', (onPresenceSensorKindSelectChange: any) => {
@@ -560,7 +553,7 @@ export function previewModeForIconCore(
       const sensorKindComponentId = deps.selectedComponentId,
         il2 = resetOwnerComponent === 'rotation' ? deps.selectedComponentIdsFromDom() : []
       deps.mutateDocument((sensorKindDraftDocument: any) => {
-        const sensorKindComponent = findComponent2(sensorKindDraftDocument, sensorKindComponentId)?.component
+        const sensorKindComponent = findComponent(sensorKindDraftDocument, sensorKindComponentId)?.component
         if (!sensorKindComponent || !statePrecisionComponentId.includes(sensorKindComponent.type)) return
         if (
           ((sensorKindComponent.properties = {
@@ -584,7 +577,7 @@ export function previewModeForIconCore(
           sensorKindComponent.properties[property2] =
             onPresenceSensorKindSelectChange.target.type === 'color'
               ? onPresenceSensorKindSelectChange.target.value
-              : clampNumber2(
+              : clampNumber(
                   Number(onPresenceSensorKindSelectChange.target.value),
                   requestedSensorKind.min,
                   requestedSensorKind.max,
@@ -596,25 +589,25 @@ export function previewModeForIconCore(
           perspectiveSaveComponent = Number(onPresenceSensorKindSelectChange.target.value)
         resetOwnerComponent === 'left'
           ? (sensorKindComponent.position.x =
-              (perspectiveEditComponent * clampNumber2(perspectiveSaveComponent, 0, 100)) / 100 -
+              (perspectiveEditComponent * clampNumber(perspectiveSaveComponent, 0, 100)) / 100 -
               Number(sensorKindComponent.position.width || 100) / 2)
           : resetOwnerComponent === 'top'
             ? (sensorKindComponent.position.y =
-                (onDoorWindowPerspectiveSaveButtonClick * clampNumber2(perspectiveSaveComponent, 0, 100)) / 100 -
+                (onDoorWindowPerspectiveSaveButtonClick * clampNumber(perspectiveSaveComponent, 0, 100)) / 100 -
                 Number(sensorKindComponent.position.height || 100) / 2)
             : resetOwnerComponent === 'width'
               ? (sensorKindComponent.position.width =
-                  (perspectiveEditComponent * clampNumber2(perspectiveSaveComponent, 0.1, 100)) / 100)
+                  (perspectiveEditComponent * clampNumber(perspectiveSaveComponent, 0.1, 100)) / 100)
               : resetOwnerComponent === 'height'
                 ? (sensorKindComponent.position.height =
-                    (onDoorWindowPerspectiveSaveButtonClick * clampNumber2(perspectiveSaveComponent, 0.1, 100)) / 100)
+                    (onDoorWindowPerspectiveSaveButtonClick * clampNumber(perspectiveSaveComponent, 0.1, 100)) / 100)
                 : resetOwnerComponent === 'scale'
-                  ? (sensorKindComponent.style.scale = clampNumber2(perspectiveSaveComponent, 1, 500) / 100)
+                  ? (sensorKindComponent.style.scale = clampNumber(perspectiveSaveComponent, 1, 500) / 100)
                   : resetOwnerComponent === 'rotation' &&
                     deps.setComponentsRotation(
                       sensorKindDraftDocument,
                       sensorKindComponentId,
-                      clampNumber2(perspectiveSaveComponent, -360, 360),
+                      clampNumber(perspectiveSaveComponent, -360, 360),
                       il2,
                     )
       })
@@ -659,7 +652,7 @@ export function sharedReferenceIdCore(
       const entityId2 = soundToggleDocumentElement.dataset.entityId
       deps.runShadow(),
         deps.mutateDocument((soundToggleError: any) => {
-          const soundToggleErrorState = findComponent2(soundToggleError, effectAssetSize)?.component
+          const soundToggleErrorState = findComponent(soundToggleError, effectAssetSize)?.component
           if (!soundToggleErrorState || !onShowDashboardPreviewButtonClick.includes(soundToggleErrorState.type)) return
           const onShowPageEditorButtonClickState = String(soundToggleErrorState.bindings?.entity?.entityId || '')
           if (
@@ -679,8 +672,8 @@ export function sharedReferenceIdCore(
             )
               for (const onShowPageEditorButtonClick of ['tap', 'doubleTap', 'hold']) {
                 const effectAssetComponentState = soundToggleErrorState.actions?.[onShowPageEditorButtonClick]
-                ;((effectAssetComponentState?.type === 'toggle' && !entityIdSupportsToggle2(entityId2)) ||
-                  (effectAssetComponentState && !ACTION_TYPES2.includes(effectAssetComponentState.type))) &&
+                ;((effectAssetComponentState?.type === 'toggle' && !entityIdSupportsToggle(entityId2)) ||
+                  (effectAssetComponentState && !ACTION_TYPES.includes(effectAssetComponentState.type))) &&
                   delete soundToggleErrorState.actions[onShowPageEditorButtonClick]
               }
             soundToggleErrorState.type === 'air-conditioner' &&
@@ -698,12 +691,12 @@ export function sharedReferenceIdCore(
               soundToggleErrorState.type === 'light-statistics' &&
                 (soundToggleErrorState.actions = Object.fromEntries(
                   Object.entries(soundToggleErrorState.actions || {}).filter(
-                    ([, onShowPopupEditorButtonClick]) => !actionNeedsCurrentEntity2(onShowPopupEditorButtonClick),
+                    ([, onShowPopupEditorButtonClick]) => !actionNeedsCurrentEntity(onShowPopupEditorButtonClick),
                   ),
                 ))
             let isOnProjectSelectChange = false
             for (const onProjectSelectChange of ['tap', 'doubleTap', 'hold'])
-              actionNeedsCurrentEntity2(soundToggleErrorState.actions?.[onProjectSelectChange]) &&
+              actionNeedsCurrentEntity(soundToggleErrorState.actions?.[onProjectSelectChange]) &&
                 (delete soundToggleErrorState.actions[onProjectSelectChange], (isOnProjectSelectChange = true))
             if (
               soundToggleErrorState.type === 'navigation-button' &&
@@ -748,10 +741,10 @@ export function sharedReferenceIdCore(
             }
             ;(
               entityId2
-                ? relatedPopupContext2(soundToggleErrorState, deps.entitiesByEntityId(), deps.devicesByDeviceId())
+                ? relatedPopupContext(soundToggleErrorState, deps.entitiesByEntityId(), deps.devicesByDeviceId())
                 : null
             )
-              ? (soundToggleErrorState.properties.relatedEntities = manualRelatedEntityConfig2([]))
+              ? (soundToggleErrorState.properties.relatedEntities = manualRelatedEntityConfig([]))
               : delete soundToggleErrorState.properties.relatedEntities
           }
         })

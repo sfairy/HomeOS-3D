@@ -24,6 +24,7 @@ from homeos_shared.uvicorn_messages import (
     localize_uvicorn_message,
 )
 
+from .clock import iso_now_ms as _iso_now
 from .observability import get_trace_id
 from .shutdown_noise import install_shutdown_noise_filter
 from .status_log_dedupe import StatusLogDedupeFilter
@@ -314,13 +315,6 @@ def _nest_timestamp() -> str:
         f"{now.month:02d}/{now.day:02d}/{now.year}, "
         f"{hour}:{now.minute:02d}:{now.second:02d} {meridiem}"
     )
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from .clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def _resolve_color() -> bool:

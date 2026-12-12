@@ -4,11 +4,7 @@
  * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageControlsDeps`。
  */
 
-import {
-  GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
-  genericDeviceProfile as genericDeviceProfile2,
-  isGenericDeviceKind as isGenericDeviceKind2,
-} from '../../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { createStageElement, expandGroupMembers } from './stage-shared'
 import { entryMatchesId, withStagePrefix } from './entry-id'
@@ -171,7 +167,7 @@ export function updateEditorSelectionCore(deps: StageControlsDeps) {
       : []
   ;(deps.editorSelectionElement.textContent = editorSelectionEntry
     ? '正在配置：' +
-      ((deviceKindLabels as any)[editorSelectionKind] || genericDeviceProfile2(editorSelectionKind)?.label || '设备') +
+      ((deviceKindLabels as any)[editorSelectionKind] || genericDeviceProfile(editorSelectionKind)?.label || '设备') +
       ' · ' +
       (editorSelectionEntry.label || editorSelectionEntry.deviceName || '未命名') +
       (editorSelectionFloor?.name ? ' · ' + editorSelectionFloor.name : '') +
@@ -266,7 +262,7 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
         ? deps
             .collectVacuumShortcuts()
             .filter((vacuumShortcutBinding: any) => vacuumShortcutBinding.vacuumId === deps.editingVacuumId)
-        : isGenericDeviceKind2(deps.activeModule)
+        : isGenericDeviceKind(deps.activeModule)
           ? deps.collectGenericDeviceBindings(deps.activeModule)
           : deps.activeModule === 'nas'
             ? deps.collectNasBindings()
@@ -297,7 +293,7 @@ export function collectModuleBindingsCore(deps: StageControlsDeps) {
                         ...deps.collectNasBindings(),
                         ...deps.collectSpeakerBindings(),
                         ...deps.collectTelevisionBindings(),
-                        ...GENERIC_DEVICE_KINDS2.flatMap((genericModuleDeviceKind) =>
+                        ...GENERIC_DEVICE_KINDS.flatMap((genericModuleDeviceKind) =>
                           deps.collectGenericDeviceBindings(genericModuleDeviceKind),
                         ),
                       ].map((genericModuleBinding) =>

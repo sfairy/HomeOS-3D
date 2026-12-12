@@ -2,35 +2,35 @@
  * 灯光面板：面板打开/关闭、灯光字段读写、拖动定位、自动导图灯光重置。
  */
 import { EditorContext } from '../canvas/editor-context'
-import { clampNumber as clampNumber2 } from '../editor'
+import { clampNumber } from '../editor'
 import { confirmAction } from '../../shared/ui'
-import { findComponent as findComponent2 } from '../component-tree'
-import { greatestCommonDivisor as greatestCommonDivisor2 } from '../editor'
+import { findComponent } from '../component-tree'
+import { greatestCommonDivisor } from '../editor'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { normalizeBaseLighting as normalizeBaseLighting2 } from '../../authoring/loaders/normalization'
+import { normalizeBaseLighting } from '../../authoring/loaders/normalization'
 import { syncProjectTemplateOptions } from '../bindings'
 
 export interface LightingPanelDeps {
   editorCtx: EditorContext
-  buttonVisibilityDraftDocument: any
+  buttonVisibilityDraftDocument: (...args: any[]) => any
   currentPage: any
   floorplanAutoLightingPanelElement: any
   floorplanAutoLightingStatusElement: any
   floorplanBaseLightElements: any
   handleOperationError: any
-  imageEntityDraftDocument: any
-  lightFieldElement: any
-  lightStatisticsEntityListClickEvent: any
-  lightingPayload: any
+  imageEntityDraftDocument: (...args: any[]) => any
+  lightFieldElement: (...args: any[]) => any
+  lightStatisticsEntityListClickEvent: (...args: any[]) => any
+  lightingPayload: (...args: any[]) => any
   mutateDocument: any
-  openLightingPanel: any
+  openLightingPanel: (...args: any[]) => any
   pageDialogElement: any
   pageDialogKickerElement: any
   pageDialogTitleElement: any
   pageFormElement: any
   pageMessageElement: any
   pageSubmitElement: any
-  popupId: any
+  popupId: (...args: any[]) => any
   projectAspectLockElement: any
   projectAspectLockLabelElement: any
   projectAspectRatioElement: any
@@ -58,8 +58,8 @@ export interface LightingPanelDeps {
   requestJson: any
   setSettingsMessage: any
   syncAspectLockButton: any
-  targetPageCandidate: any
-  titleButtonIconOptionClickEvent: any
+  targetPageCandidate: (...args: any[]) => any
+  titleButtonIconOptionClickEvent: (...args: any[]) => any
 }
 
 export async function actionDraftDocument(deps: LightingPanelDeps) {
@@ -240,7 +240,7 @@ export function lightStatisticsEntityListClickEvent(deps: LightingPanelDeps) {
       !deps.editorCtx.resizeWarningResolveState && deps.editorCtx.isAspectLocked
         ? deps.editorCtx.lockedCanvasWidth
         : statisticsRemoveElement,
-    imageEntityOptionElement = greatestCommonDivisor2($a2, Fa2)
+    imageEntityOptionElement = greatestCommonDivisor($a2, Fa2)
   deps.projectAspectRatioElement.textContent = $a2 / imageEntityOptionElement + ' : ' + Fa2 / imageEntityOptionElement
 }
 
@@ -449,7 +449,7 @@ export function lightFieldElement(deps: LightingPanelDeps, closeLightingPanel: a
 }
 
 export function openLightingPanel(deps: LightingPanelDeps, lightingHostComponentId: any) {
-  const lightingPreviewFrame = normalizeBaseLighting2(lightingHostComponentId)
+  const lightingPreviewFrame = normalizeBaseLighting(lightingHostComponentId)
   for (const interactionModeDraftDocumentElement of deps.floorplanBaseLightElements) {
     const interactionModeComponent = (lightingPreviewFrame as any)[
       interactionModeDraftDocumentElement.dataset.floorplanBaseLight!
@@ -466,7 +466,7 @@ export function lightInputNode(deps: LightingPanelDeps) {
   const onLightInputNodeState: Record<string, any> = {}
   for (const onLightInputNodeInput of deps.floorplanBaseLightElements)
     onLightInputNodeState[onLightInputNodeInput.dataset.floorplanBaseLight!] = Number(onLightInputNodeInput.value)
-  return normalizeBaseLighting2(onLightInputNodeState)
+  return normalizeBaseLighting(onLightInputNodeState)
 }
 
 export function onFloorplanAutoLightingResetButtonClick(
@@ -491,7 +491,7 @@ export function onFloorplanAutoLightingCloseButtonClick(
     gm3.classList.remove('is-position-mode'),
     gm3.classList.add('is-view-mode'),
     deps.mutateDocument((lightingDragEvent: any) => {
-      const lightingDragEventState = findComponent2(
+      const lightingDragEventState = findComponent(
         lightingDragEvent,
         onFloorplanAutoLightingHandlePointerdown,
       )?.component
@@ -512,9 +512,9 @@ export function onFloorplanAutoLightingCloseButtonClick(
     lightingPanelBounds.top < 8) &&
     ((deps.floorplanAutoLightingPanelElement.style.right = 'auto'),
     (deps.floorplanAutoLightingPanelElement.style.left =
-      clampNumber2(lightingPanelBounds.left, 8, Math.max(8, window.innerWidth - lightingPanelBounds.width - 8)) + 'px'),
+      clampNumber(lightingPanelBounds.left, 8, Math.max(8, window.innerWidth - lightingPanelBounds.width - 8)) + 'px'),
     (deps.floorplanAutoLightingPanelElement.style.top =
-      clampNumber2(lightingPanelBounds.top, 8, Math.max(8, window.innerHeight - lightingPanelBounds.height - 8)) +
+      clampNumber(lightingPanelBounds.top, 8, Math.max(8, window.innerHeight - lightingPanelBounds.height - 8)) +
       'px')),
     deps.lightFieldElement('request-state')
 }

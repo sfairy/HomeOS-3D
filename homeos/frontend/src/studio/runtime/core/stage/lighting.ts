@@ -4,7 +4,7 @@
  * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageLightingDeps`。
  */
 
-import { hsToRgbColor as hsToRgbColor2, lightCommand as lightCommand2 } from '../../light/light'
+import { hsToRgbColor, lightCommand } from '../../light/light'
 import { lightPresetEntries } from './stage-shared'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
@@ -42,7 +42,7 @@ export function updateLampButtonCore(deps: StageLightingDeps, mountOptionsLightS
         : mountOptionsLightState.colorSupported &&
             !['color_temp', 'onoff', 'brightness', 'unknown'].includes(mountOptionsLightState.colorMode) &&
             mountOptionsLightState.colorHs
-          ? mountOptionsLightState.colorRgb || hsToRgbColor2(mountOptionsLightState.colorHs)
+          ? mountOptionsLightState.colorRgb || hsToRgbColor(mountOptionsLightState.colorHs)
           : warmColorRgb.map((warmChannelBase, colorChannelIndex) =>
               Math.round(warmChannelBase + (coolColorRgb[colorChannelIndex] - warmChannelBase) * kelvinRatio),
             )
@@ -95,7 +95,7 @@ export async function sendLightCommandCore(
         )
           throw new Error('此设备不支持灯光预设。')
         const presetFieldCommands = presetFieldPairs.map(([presetFieldName, presetFieldValue]) =>
-          lightCommand2(commandTargetItem.entityId, presetFieldName, presetFieldValue, commandLightState),
+          lightCommand(commandTargetItem.entityId, presetFieldName, presetFieldValue, commandLightState),
         )
         ;(commandPayload = {
           ...presetFieldCommands[0],
@@ -104,7 +104,7 @@ export async function sendLightCommandCore(
           commandLightState.brightnessSupported &&
             serviceValue.brightness < 100 &&
             (delete commandPayload.data.brightness, (commandPayload.data.brightness_pct = serviceValue.brightness))
-      } else commandPayload = lightCommand2(commandTargetItem.entityId, serviceName, serviceValue, commandLightState)
+      } else commandPayload = lightCommand(commandTargetItem.entityId, serviceName, serviceValue, commandLightState)
       const previewTokenFromSet = deps.vector.set(commandTargetItem.entityId, serviceName, commandValue, true)
       deps.applyLightStates({
         preview: serviceName !== 'power',

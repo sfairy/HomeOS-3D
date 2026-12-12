@@ -2,7 +2,7 @@
  * 图标选择器：MDI 图标渲染、名称提示气泡、无限滚动分页、图标按钮与统计图标的菜单定位。
  */
 import { EditorContext } from '../canvas/editor-context'
-import { clampNumber as clampNumber2 } from '../editor'
+import { clampNumber } from '../editor'
 import { domElement } from '@/studio/shared/util/dom'
 
 export interface IconPickersDeps {
@@ -11,9 +11,9 @@ export interface IconPickersDeps {
   airConditionerEntityMenuElement: any
   cameraEntityButtonElement: any
   cameraEntityMenuElement: any
-  copyTextToClipboard: any
+  copyTextToClipboard: (...args: any[]) => any
   customSelectsBySelectElement: any
-  enhanceEntityCopyButton: any
+  enhanceEntityCopyButton: (...args: any[]) => any
   handleOperationError: any
   hideAssetLargePreview: any
   ibeAssetButtonElement: any
@@ -422,7 +422,7 @@ export function positionNavigationIconMenu(deps: IconPickersDeps) {
     iconTooltipElementSource = availableSize >= 250 || availableSize >= measuredBoundsState,
     clampedLower = Math.max(150, Math.min(390, iconTooltipElementSource ? availableSize : measuredBoundsState))
   ;(deps.navigationIconMenuElement.style.left =
-    clampNumber2(
+    clampNumber(
       parentBounds.left,
       iconTooltipGapPx,
       Math.max(iconTooltipGapPx, window.innerWidth - parentBounds.width - iconTooltipGapPx),
@@ -448,7 +448,7 @@ export function positionIbeIconMenu(deps: IconPickersDeps) {
       Math.min(390, iconTooltipElementOrigin ? availableSizeState : measuredBoundsValue),
     )
   ;(deps.ibeIconMenuElement.style.left =
-    clampNumber2(
+    clampNumber(
       parentBoundsState.left,
       iconTooltipStateConfig,
       Math.max(iconTooltipStateConfig, window.innerWidth - parentBoundsState.width - iconTooltipStateConfig),
@@ -474,7 +474,7 @@ export function positionIconButtonIconMenu(deps: IconPickersDeps) {
       Math.min(390, iconTooltipElementDraft ? availableSizeValue : measuredBoundsConfig),
     )
   ;(deps.iconButtonIconMenuElement.style.left =
-    clampNumber2(
+    clampNumber(
       parentBoundsValue.left,
       iconTooltipStateEntry,
       Math.max(iconTooltipStateEntry, window.innerWidth - parentBoundsValue.width - iconTooltipStateEntry),
@@ -500,7 +500,7 @@ export function layoutTitleButtonIconMenu(deps: IconPickersDeps) {
       Math.min(390, relatedPopupElementState ? availableSizeConfig : measuredBoundsRef),
     )
   ;(deps.titleButtonIconMenuElement.style.left =
-    clampNumber2(
+    clampNumber(
       parentBoundsConfig.left,
       relatedPopupGapPx,
       Math.max(relatedPopupGapPx, window.innerWidth - parentBoundsConfig.width - relatedPopupGapPx),

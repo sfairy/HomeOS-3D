@@ -29,6 +29,7 @@ from ...platform.core.ha.service_payload_rules import (
 )
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ...platform.core.runtime.app_config import load_raw_config
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 logger = logging.getLogger("homeos.command_proxy")
 
@@ -699,13 +700,6 @@ def _offline_queued_result(message_id: str, entity_id: str) -> dict[str, Any]:
             "entityId": entity_id,
         },
     }
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def _rand_suffix() -> str:

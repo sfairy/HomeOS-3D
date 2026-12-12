@@ -4,8 +4,8 @@
  * 仅依赖自身参数与导入的几何工具。
  */
 
-import { clamp as clamp2, spotLightBrightnessResponse } from '../plan/geometry'
-import { finite as finite2 } from '../loaders/number'
+import { clamp, spotLightBrightnessResponse } from '../plan/geometry'
+import { finite } from '../loaders/number'
 
 /** 灯光预设目录（色温 / 亮度 / 范围 / 角度）。 */
 export const lightPresetCatalog = {
@@ -53,7 +53,7 @@ export const lightFluxLumens: Readonly<Record<string, number>> = Object.freeze({
 
 /** 圆锥光束的立体角（球面度，sr）。θ 是整个光束角，不是半角。 */
 function coneSolidAngle(beamAngleDeg: number) {
-  const halfAngle = (clamp2(finite2(beamAngleDeg, 90), 1, 179) * Math.PI) / 360
+  const halfAngle = (clamp(finite(beamAngleDeg, 90), 1, 179) * Math.PI) / 360
   // 下限兜底：极窄光束（<2°）时立体角趋近 0，坎德拉会算到无穷大。
   return Math.max(2 * Math.PI * (1 - Math.cos(halfAngle)), 2e-4)
 }
@@ -65,7 +65,7 @@ function coneSolidAngle(beamAngleDeg: number) {
  * 这是灯具手册里「坎德拉 @ 光束角」的算法，也是 Three.js `SpotLight.intensity` 的单位。
  */
 function candelaFromFlux(fluxLumens: number, beamAngleDeg: number) {
-  return Math.max(finite2(fluxLumens, 0), 0) / coneSolidAngle(beamAngleDeg)
+  return Math.max(finite(fluxLumens, 0), 0) / coneSolidAngle(beamAngleDeg)
 }
 
 /**
@@ -76,8 +76,8 @@ function candelaFromFlux(fluxLumens: number, beamAngleDeg: number) {
  * 于是「灯带越长 / 越宽」自然越亮，不再是一个和尺寸无关的常量 48。
  */
 function rectAreaLuminanceFromFlux(fluxPerMeter: number, lengthMeters: number, widthMeters: number) {
-  const area = Math.max(finite2(lengthMeters, 0.1) * finite2(widthMeters, 0.1), 1e-3)
-  return (Math.max(finite2(fluxPerMeter, 0), 0) * Math.max(finite2(lengthMeters, 0.1), 0.1)) / (Math.PI * area)
+  const area = Math.max(finite(lengthMeters, 0.1) * finite(widthMeters, 0.1), 1e-3)
+  return (Math.max(finite(fluxPerMeter, 0), 0) * Math.max(finite(lengthMeters, 0.1), 0.1)) / (Math.PI * area)
 }
 
 const lightRenderCalibrationReference = Object.freeze({
@@ -112,7 +112,7 @@ const lightRenderGain: Readonly<Record<string, number>> = Object.freeze({
  * 两边曲线不一致时开关灯会先跳一下再淡入。
  */
 export function lightBrightnessResponse(lightTypeKey: string, brightnessRatio: number, isEmbedStage = false) {
-  const ratio = Math.max(finite2(brightnessRatio, 0), 0)
+  const ratio = Math.max(finite(brightnessRatio, 0), 0)
   return isEmbedStage ? ratio : spotLightBrightnessResponse(lightTypeKey, ratio) * Math.max(1, ratio)
 }
 
@@ -231,7 +231,7 @@ export function autoLightKelvin(
   currentKelvin: number | null | undefined,
 ) {
   const preset = lightPresetFor(lightTypeKey),
-    resolvedKelvin = finite2(currentKelvin, preset.temperature),
+    resolvedKelvin = finite(currentKelvin, preset.temperature),
     suggestedKelvin = roomLightKelvin(lightGroupName)
   if (suggestedKelvin === null || Math.abs(resolvedKelvin - preset.temperature) > 1) {
     if (typeof document !== 'undefined')
@@ -246,16 +246,16 @@ export function autoLightKelvin(
 /** 按字段名规范化灯光属性值（范围 / 精度 / 角度上限）。 */
 export function normalizeLightPropertyValue(lightPropertyName: any, propertyValue: any, maxAngleLimit: any) {
   return lightPropertyName === 'lightTemperature'
-    ? Math.round(clamp2(finite2(propertyValue, 3000), 2200, 6500))
+    ? Math.round(clamp(finite(propertyValue, 3000), 2200, 6500))
     : lightPropertyName === 'lightBrightness'
-      ? Math.round(clamp2(finite2(propertyValue, 50), 0, 100))
+      ? Math.round(clamp(finite(propertyValue, 50), 0, 100))
       : lightPropertyName === 'lightRange'
-        ? Math.round(clamp2(finite2(propertyValue, 3.5), 0.5, 10) * 10) / 10
+        ? Math.round(clamp(finite(propertyValue, 3.5), 0.5, 10) * 10) / 10
         : lightPropertyName === 'lightAngle'
-          ? Math.round(clamp2(finite2(propertyValue, 90), 15, lightAngleLimitForType(maxAngleLimit)))
+          ? Math.round(clamp(finite(propertyValue, 90), 15, lightAngleLimitForType(maxAngleLimit)))
           : lightPropertyName === 'elevation'
-            ? Math.round(clamp2(finite2(propertyValue, 2.7), 0, 6) * 100) / 100
-            : finite2(propertyValue)
+            ? Math.round(clamp(finite(propertyValue, 2.7), 0, 6) * 100) / 100
+            : finite(propertyValue)
 }
 
 /** 按字段名格式化灯光属性值（附加单位）。 */

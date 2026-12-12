@@ -22,7 +22,7 @@ import { materialSlotGroupOf } from './material'
 import { materialSlabLabel } from '../editor-ui/naming'
 import { materialSlotGroupView } from '../editor-ui/asset-library'
 import { domElement } from '@/studio/shared/util/dom'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 
 /** 把当前物件的出图结果存成一档个人预设（同名同组覆盖）。 */
 export function saveCurrentItemMaterialStyle(runtime: StudioAppRuntime, label: any) {
@@ -827,7 +827,7 @@ function createMaterialSlotSurfacePanel(slotEntry: any, isSurfaceExpanded: any) 
       rangeInputElement.classList.add('hos-range-ui'),
       (outputElement.textContent = Number(rangeInputElement.value).toFixed(2)),
       /* 自绘轨道靠 `--progress-pct` 铺左侧金色段：初值先写一次，否则整条都是灰槽。 */
-      syncHtmlRangeProgress2(rangeInputElement),
+      syncHtmlRangeProgress(rangeInputElement),
       fieldLabelElement.append(rangeInputElement, outputElement),
       surfacePanelElement.append(fieldLabelElement)
   }

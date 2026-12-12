@@ -1,13 +1,8 @@
 import { finite } from '../loaders/normalization'
 import { generateId } from '../editor-ui/naming'
-import {
-  clamp,
-  clampWindowT,
-  splitWallSegments,
-  validatedUnionPolygonLoops as validatedUnionPolygonLoops2,
-} from './geometry'
+import { clamp, clampWindowT, splitWallSegments, validatedUnionPolygonLoops } from './geometry'
 import { type WallSpanPadding } from '../app-types'
-import { validGeometryLoops as validGeometryLoops2 } from '../cache'
+import { validGeometryLoops } from '../cache'
 
 /** 把窗 / 门 / 栏杆**重映射到拆段后的墙**：墙先按交点切段，再按 `t` 落到所属段的局部参数。
  *
@@ -205,10 +200,10 @@ export function recordWallUnionFallback<T extends WallPlanLoop>(loopList: T[]): 
 /** 墙体轮廓并集：经几何持久缓存复用，命中时跳过昂贵的多边形布尔运算。 */
 export function cachedWallUnionLoops(deps: WallUnionCacheDeps, wallLoopList: any) {
   const computeUnionLoops = () => {
-    const unifiedLoops = validatedUnionPolygonLoops2(wallLoopList, 1e-7)
+    const unifiedLoops = validatedUnionPolygonLoops(wallLoopList, 1e-7)
     return unifiedLoops.length ? unifiedLoops : recordWallUnionFallback(wallLoopList)
   }
   return deps.geometryCacheHandle
-    ? deps.geometryCacheHandle.value('wall-union', wallLoopList, computeUnionLoops, validGeometryLoops2)
+    ? deps.geometryCacheHandle.value('wall-union', wallLoopList, computeUnionLoops, validGeometryLoops)
     : computeUnionLoops()
 }

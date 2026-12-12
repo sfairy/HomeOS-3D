@@ -62,7 +62,7 @@ from ..panel.documents import create_blank_project
 from ..panel.schema import validate_panel_document
 from ..platform.core.db.exec import run_db
 from ..platform.core.entity.refs import document_entity_ids
-from ..platform.core.http.diagnostics import update_request_context
+from ..platform.core.http.diagnostics import log_operation
 from ..platform.core.http.http_cache import make_etag, not_modified, request_etag_matches, set_private_revalidate
 
 router = APIRouter(prefix="/projects", tags=["projects"])
@@ -247,21 +247,18 @@ def create_project(body: ProjectCreateRequest, request: Request, database: Datab
     _replace_draft_entity_refs(database, project_id, stored_document)
     commit_project_name(database)
     database.refresh(project)
-    request.app.state.global_log.append(
+    log_operation(
+        request,
         "success",
         "仪表盘编辑器",
         "配置",
         f"已创建仪表盘：{project.name}",
-        context=update_request_context(
-            request,
-            finished=True,
-            projectId=project.id,
-            projectName=project.name,
-            revision=1,
-            code="PROJECT_CREATED",
-            eventType="操作记录",
-            phase="project-create",
-        ),
+        projectId=project.id,
+        projectName=project.name,
+        revision=1,
+        code="PROJECT_CREATED",
+        eventType="操作记录",
+        phase="project-create",
     )
     return project_body(project, draft)
 
@@ -313,20 +310,17 @@ def duplicate_project(
     _replace_draft_entity_refs(database, duplicate_id, stored_document)
     commit_project_name(database)
     database.refresh(duplicate)
-    request.app.state.global_log.append(
+    log_operation(
+        request,
         "success",
         "仪表盘编辑器",
         "配置",
         f"已复制仪表盘：{source.name} → {duplicate.name}",
-        context=update_request_context(
-            request,
-            finished=True,
-            projectId=duplicate.id,
-            projectName=duplicate.name,
-            code="PROJECT_DUPLICATED",
-            eventType="操作记录",
-            phase="project-copy",
-        ),
+        projectId=duplicate.id,
+        projectName=duplicate.name,
+        code="PROJECT_DUPLICATED",
+        eventType="操作记录",
+        phase="project-copy",
     )
     return project_body(duplicate, duplicate_draft)
 
@@ -349,20 +343,17 @@ def delete_project(
     project_name = project.name
     database.delete(project)
     database.commit()
-    request.app.state.global_log.append(
+    log_operation(
+        request,
         "warning",
         "仪表盘编辑器",
         "配置",
         f"已删除仪表盘：{project_name}",
-        context=update_request_context(
-            request,
-            finished=True,
-            projectId=project_id,
-            projectName=project_name,
-            code="PROJECT_DELETED",
-            eventType="操作记录",
-            phase="project-delete",
-        ),
+        projectId=project_id,
+        projectName=project_name,
+        code="PROJECT_DELETED",
+        eventType="操作记录",
+        phase="project-delete",
     )
     background_tasks.add_task(request.app.state.studio_ha.refresh_persistent_entity_ids, ensure_states=False)
 
@@ -685,21 +676,18 @@ def _draft_update_response(
     draft = database.get(ProjectDraft, project_id)
     if draft is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目草稿不存在。")
-    request.app.state.global_log.append(
+    log_operation(
+        request,
         "success",
         "仪表盘编辑器",
         "配置",
         f"仪表盘已保存：{project_name}（修订 {draft.revision}）",
-        context=update_request_context(
-            request,
-            finished=True,
-            projectId=project_id,
-            projectName=project_name,
-            revision=draft.revision,
-            code="PROJECT_SAVED",
-            eventType="操作记录",
-            phase="project-save",
-        ),
+        projectId=project_id,
+        projectName=project_name,
+        revision=draft.revision,
+        code="PROJECT_SAVED",
+        eventType="操作记录",
+        phase="project-save",
     )
     hydrated_document = hydrate_document_popups(database, json.loads(draft.document_json))
     draft_body = {
@@ -794,21 +782,18 @@ def update_project_draft(
         _replace_draft_entity_refs(database, project_id, stored_document)
         database.execute(update(Project).where(Project.id == project_id).values(name=document["name"]))
         commit_project_name(database)
-    request.app.state.global_log.append(
+    log_operation(
+        request,
         "success",
         "仪表盘编辑器",
         "配置",
         f"仪表盘草稿已保存：{document['name']}",
-        context=update_request_context(
-            request,
-            finished=True,
-            projectId=project_id,
-            projectName=document["name"],
-            revision=body.revision + 1,
-            eventType="操作记录",
-            code="PROJECT_DRAFT_SAVED",
-            phase="project-save",
-        ),
+        projectId=project_id,
+        projectName=document["name"],
+        revision=body.revision + 1,
+        eventType="操作记录",
+        code="PROJECT_DRAFT_SAVED",
+        phase="project-save",
     )
     # 广播「草稿变了」：墙板据 WS 事件立即重拉，不必等 10 秒轮询（见 display.ts）。
     # 放 background_tasks：保存响应不该等一次 WS 扇出完成。

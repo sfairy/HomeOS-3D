@@ -13,6 +13,8 @@ import asyncio
 import logging
 from typing import Any
 
+from ....platform.core.config_sections import config_section
+
 logger = logging.getLogger("homeos.weather.watch")
 
 #: 事件名（对齐 ``HOMEOS_EVENTS.WEATHER_ALERT``）
@@ -62,8 +64,7 @@ class WeatherWatchService:
 
     # 生命周期
     def _external_cfg(self) -> dict[str, Any]:
-        value = self._app_config.get("external")
-        return value if isinstance(value, dict) else {}
+        return config_section(self._app_config, "external")
 
     def poll_ms(self) -> int:
         """轮询间隔（毫秒），下限 60s 防止误配置过频请求 OpenWeather。"""

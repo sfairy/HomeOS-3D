@@ -7,7 +7,7 @@
 
 import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
-import { GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2 } from '../../../device/device'
+import { GENERIC_DEVICE_KINDS } from '../../../device/device'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { readNestedPath } from '../config-editor-shared'
 import { ENVIRONMENT_CATEGORY_LABELS } from './picker-row'
@@ -121,7 +121,7 @@ const DEVICE_EDITOR_KINDS: readonly string[] = [
   'water-heater',
   'heating-boiler',
   'airer',
-  ...GENERIC_DEVICE_KINDS2,
+  ...GENERIC_DEVICE_KINDS,
 ]
 
 export async function switchEditorKind(

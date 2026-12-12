@@ -19,6 +19,7 @@ from ..router import NestRouter
 from ..schemas.base import StrictModel
 from ...dependencies import license_feature
 from ...domains.license import features as feature_codes
+from ...platform.core.http.validators import any_list, string_list, string_value
 from ...platform.security.auth_context import require_user
 
 router = NestRouter(
@@ -34,40 +35,6 @@ _MEDIA_SCENE_PRESETS = ("movie", "music", "gaming", "party", "sleep", "morning",
 def _scene_service(request: Request):
     return request.app.state.media_scene
 
-def _string_list(array_message: str, item_message: str):
-    """``@IsArray`` + ``@IsString({each:true})`` 等价校验（区分两条文案）。"""
-
-    def check(value: Any) -> Any:
-        if value is None:
-            return value
-        if not isinstance(value, list):
-            raise ValueError(array_message)
-        if any(not isinstance(item, str) for item in value):
-            raise ValueError(item_message)
-        return value
-
-    return check
-
-def _list_field(array_message: str):
-    """``@IsArray`` 等价校验（嵌套 DTO 数组，元素由子 DTO 负责校验）。"""
-
-    def check(value: Any) -> Any:
-        if value is None:
-            return value
-        if not isinstance(value, list):
-            raise ValueError(array_message)
-        return value
-
-    return check
-
-def _string_value(message: str):
-    def check(value: Any) -> Any:
-        if value is None or isinstance(value, str):
-            return value
-        raise ValueError(message)
-
-    return check
-
 def _validate_preset(value: Any) -> Any:
     if value is not None and value not in _MEDIA_SCENE_PRESETS:
         raise ValueError("preset 无效")
@@ -75,14 +42,14 @@ def _validate_preset(value: Any) -> Any:
 
 PresetField = Annotated[str, BeforeValidator(_validate_preset)]
 MediaPlayersField = Annotated[
-    list[str], BeforeValidator(_string_list("mediaPlayers 须为数组", "mediaPlayers 每项须为字符串"))
+    list[str], BeforeValidator(string_list("mediaPlayers 须为数组", "mediaPlayers 每项须为字符串"))
 ]
 LightsField = Annotated[
-    list[str], BeforeValidator(_string_list("lights 须为数组", "lights 每项须为字符串"))
+    list[str], BeforeValidator(string_list("lights 须为数组", "lights 每项须为字符串"))
 ]
-PlayerField = Annotated[str, BeforeValidator(_string_value("player 须为字符串"))]
+PlayerField = Annotated[str, BeforeValidator(string_value("player 须为字符串"))]
 PlaylistItemsField = Annotated[
-    list["MediaPlaylistItemDto"], BeforeValidator(_list_field("items 须为数组"))
+    list["MediaPlaylistItemDto"], BeforeValidator(any_list("items 须为数组"))
 ]
 
 class MediaSceneApplyDto(StrictModel):
@@ -104,7 +71,7 @@ class MediaPlayerRefDto(StrictModel):
 
 class MediaGroupPlayersDto(StrictModel):
     players: Annotated[
-        list[str], BeforeValidator(_string_list("players 须为数组", "players 每项须为字符串"))
+        list[str], BeforeValidator(string_list("players 须为数组", "players 每项须为字符串"))
     ]
 
 @router.get("/media/scene/presets")

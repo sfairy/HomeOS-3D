@@ -13,12 +13,12 @@ from __future__ import annotations
 
 import logging
 import re
-import time
 from typing import Any
 
 from sqlalchemy import delete, select
 
 from ....platform.core.db.models import AgentMemoryRow
+from ....platform.core.runtime.clock import now_ms as _now_ms
 
 logger = logging.getLogger("homeos.agent.memory")
 
@@ -33,10 +33,6 @@ REMEMBER_PATTERNS = (
 PREFERENCE_PATTERN = re.compile(r"^(?:请)?记住[:：]?(?:我|我的)?(?:偏好|习惯)(?:是|为|[:：])?(?P<value>.+)$")
 #: 忘记：「忘记主灯」/「忘掉别名 主灯」
 FORGET_PATTERN = re.compile(r"^(?:请)?(?:忘记|忘掉|删除记忆)[:：]?(?:别名)?[:：]?(?P<alias>.+)$")
-
-
-def _now_ms() -> int:
-    return int(time.time() * 1000)
 
 
 def _norm(value: str) -> str:

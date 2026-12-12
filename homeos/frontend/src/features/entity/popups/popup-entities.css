@@ -11,11 +11,6 @@
    ========================================================================== */
 
 /* 大数字下方的中文计量标签：避免 line-height:1 / 负 margin / 过宽字距裁切字脚 */
-.popup-metric-caption {
-  line-height: 1.35;
-  letter-spacing: 0.04em;
-  padding-bottom: 1px;
-}
 
 /* ---- 温度加减调节按钮 ---- */
 .temp-adjust-btn {
@@ -278,11 +273,6 @@
 .mode-icon {
   font-size: 20px;
   margin-bottom: 2px;
-}
-
-.mode-value {
-  font-size: var(--premium-fs-caption);
-  font-weight: 700;
 }
 
 /* ---- 关闭/开关按钮 ---- */

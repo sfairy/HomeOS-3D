@@ -204,9 +204,6 @@
 }
 
 /* 三个 hub-stat 数值（应用内规则/语音播报/自定义语音） */
-.ar-stat-custom {
-  color: var(--set-info);
-}
 
 /* 实体自定义播报卡片 */
 .ar-voice-card {

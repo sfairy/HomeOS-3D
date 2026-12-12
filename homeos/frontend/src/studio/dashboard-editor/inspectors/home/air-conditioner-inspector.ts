@@ -1,11 +1,7 @@
 /** AirConditionerInspector — context 注入 */
-import {
-  clampNumber as clampNumber2,
-  normalizedFontWeight as normalizedFontWeight2,
-  roundField as roundField2,
-} from '../../editor'
-import { setInspectorToggle as setInspectorToggle2 } from '../basic'
-import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../../panel-renderer/renderer'
+import { clampNumber, normalizedFontWeight, roundField } from '../../editor'
+import { setInspectorToggle } from '../basic'
+import { airflowCanvasOffsetBounds } from '../../../panel-renderer/renderer'
 
 export interface AirConditionerInspectorContext {
   activeProject: any
@@ -185,37 +181,35 @@ export function syncAirConditionerInspector(ctx: AirConditionerInspectorContext,
     (airConditionerIconOffColorElement.value = airConditionerProperties.iconOffColor || '#9aa5ad'),
     (airConditionerIconOnColorElement.value = airConditionerProperties.iconOnColor || '#73c8ff'),
     (airConditionerBadgeColorElement.value = airConditionerProperties.badgeColor || '#5b5e66'),
-    (airConditionerBadgeOpacityElement.value = roundField2(
-      Number(airConditionerProperties.badgeOpacity ?? 0.58) * 100,
-    )),
-    (airConditionerSymbolSizeElement.value = roundField2(Number(airConditionerProperties.symbolSize ?? 14))),
-    (airConditionerBadgeSizeElement.value = roundField2(Number(airConditionerProperties.badgeSize ?? 28))),
-    (airConditionerIconLeftElement.value = roundField2(Number(airConditionerProperties.iconLeft ?? 20))),
-    (airConditionerIconTopElement.value = roundField2(Number(airConditionerProperties.iconTop ?? 50))),
-    setInspectorToggle2(airConditionerIconVisibleElement, airConditionerProperties.iconVisible !== false),
+    (airConditionerBadgeOpacityElement.value = roundField(Number(airConditionerProperties.badgeOpacity ?? 0.58) * 100)),
+    (airConditionerSymbolSizeElement.value = roundField(Number(airConditionerProperties.symbolSize ?? 14))),
+    (airConditionerBadgeSizeElement.value = roundField(Number(airConditionerProperties.badgeSize ?? 28))),
+    (airConditionerIconLeftElement.value = roundField(Number(airConditionerProperties.iconLeft ?? 20))),
+    (airConditionerIconTopElement.value = roundField(Number(airConditionerProperties.iconTop ?? 50))),
+    setInspectorToggle(airConditionerIconVisibleElement, airConditionerProperties.iconVisible !== false),
     (airConditionerMainTextElement.value = airConditionerProperties.mainText || ''),
     (airConditionerMainColorElement.value = airConditionerProperties.mainColor || '#c7c8cb'),
-    (airConditionerMainSizeElement.value = roundField2(Number(airConditionerProperties.mainSize ?? 21))),
-    (airConditionerMainWeightElement.value = roundField2(
-      normalizedFontWeight2(airConditionerProperties.mainWeight, 0.24),
+    (airConditionerMainSizeElement.value = roundField(Number(airConditionerProperties.mainSize ?? 21))),
+    (airConditionerMainWeightElement.value = roundField(
+      normalizedFontWeight(airConditionerProperties.mainWeight, 0.24),
     )),
-    (airConditionerMainSpacingElement.value = roundField2(Number(airConditionerProperties.mainSpacing ?? 0.5))),
-    (airConditionerMainLeftElement.value = roundField2(Number(airConditionerProperties.mainTextLeft ?? 39))),
-    (airConditionerMainTopElement.value = roundField2(Number(airConditionerProperties.mainTextTop ?? 40))),
-    setInspectorToggle2(airConditionerMainVisibleElement, airConditionerProperties.mainTextVisible !== false),
+    (airConditionerMainSpacingElement.value = roundField(Number(airConditionerProperties.mainSpacing ?? 0.5))),
+    (airConditionerMainLeftElement.value = roundField(Number(airConditionerProperties.mainTextLeft ?? 39))),
+    (airConditionerMainTopElement.value = roundField(Number(airConditionerProperties.mainTextTop ?? 40))),
+    setInspectorToggle(airConditionerMainVisibleElement, airConditionerProperties.mainTextVisible !== false),
     (airConditionerSecondaryTextElement.value = airConditionerProperties.secondaryText || ''),
     (airConditionerSecondaryColorElement.value = airConditionerProperties.secondaryColor || '#75777d'),
-    (airConditionerSecondarySizeElement.value = roundField2(Number(airConditionerProperties.secondarySize ?? 12))),
-    (airConditionerSecondaryWeightElement.value = roundField2(
-      normalizedFontWeight2(airConditionerProperties.secondaryWeight, 0.12),
+    (airConditionerSecondarySizeElement.value = roundField(Number(airConditionerProperties.secondarySize ?? 12))),
+    (airConditionerSecondaryWeightElement.value = roundField(
+      normalizedFontWeight(airConditionerProperties.secondaryWeight, 0.12),
     )),
-    (airConditionerSecondarySpacingElement.value = roundField2(
+    (airConditionerSecondarySpacingElement.value = roundField(
       Number(airConditionerProperties.secondarySpacing ?? 0.3),
     )),
-    (airConditionerSecondaryLeftElement.value = roundField2(Number(airConditionerProperties.secondaryTextLeft ?? 39))),
-    (airConditionerSecondaryTopElement.value = roundField2(Number(airConditionerProperties.secondaryTextTop ?? 67))),
-    setInspectorToggle2(airConditionerSecondaryVisibleElement, airConditionerProperties.secondaryTextVisible !== false),
-    setInspectorToggle2(airConditionerAirflowVisibleElement, airConditionerProperties.airflowVisible !== false)
+    (airConditionerSecondaryLeftElement.value = roundField(Number(airConditionerProperties.secondaryTextLeft ?? 39))),
+    (airConditionerSecondaryTopElement.value = roundField(Number(airConditionerProperties.secondaryTextTop ?? 67))),
+    setInspectorToggle(airConditionerSecondaryVisibleElement, airConditionerProperties.secondaryTextVisible !== false),
+    setInspectorToggle(airConditionerAirflowVisibleElement, airConditionerProperties.airflowVisible !== false)
   const airflowMotionMode = airConditionerProperties.airflowMotion === 'static' ? 'static' : 'dynamic'
   for (const airflowMotionButtonElement of airConditionerAirflowMotionElement.querySelectorAll(
     '[data-airflow-motion]',
@@ -227,51 +221,49 @@ export function syncAirConditionerInspector(ctx: AirConditionerInspectorContext,
   ;(airConditionerAirflowCoolColorElement.value = airConditionerProperties.airflowCoolColor || '#73c8ff'),
     (airConditionerAirflowHeatColorElement.value = airConditionerProperties.airflowHeatColor || '#ff8a65'),
     (airConditionerAirflowOtherColorElement.value = airConditionerProperties.airflowOtherColor || '#dce2e6'),
-    (airConditionerAirflowAngleElement.value = roundField2(Number(airConditionerProperties.airflowAngle ?? 7))),
-    (airConditionerAirflowCurveElement.value = roundField2(Number(airConditionerProperties.airflowCurve ?? 20))),
-    (airConditionerAirflowLengthElement.value = roundField2(Number(airConditionerProperties.airflowLength ?? 200))),
-    (airConditionerAirflowFadeElement.value = roundField2(Number(airConditionerProperties.airflowFadePosition ?? 50))),
-    (airConditionerAirflowSpreadElement.value = roundField2(Number(airConditionerProperties.airflowSpread ?? 100))),
-    (airConditionerAirflowDensityElement.value = roundField2(Number(airConditionerProperties.airflowDensity ?? 60))),
-    (airConditionerAirflowIrregularityElement.value = roundField2(
+    (airConditionerAirflowAngleElement.value = roundField(Number(airConditionerProperties.airflowAngle ?? 7))),
+    (airConditionerAirflowCurveElement.value = roundField(Number(airConditionerProperties.airflowCurve ?? 20))),
+    (airConditionerAirflowLengthElement.value = roundField(Number(airConditionerProperties.airflowLength ?? 200))),
+    (airConditionerAirflowFadeElement.value = roundField(Number(airConditionerProperties.airflowFadePosition ?? 50))),
+    (airConditionerAirflowSpreadElement.value = roundField(Number(airConditionerProperties.airflowSpread ?? 100))),
+    (airConditionerAirflowDensityElement.value = roundField(Number(airConditionerProperties.airflowDensity ?? 60))),
+    (airConditionerAirflowIrregularityElement.value = roundField(
       Number(airConditionerProperties.airflowIrregularity ?? 50),
     )),
-    (airConditionerAirflowThicknessElement.value = roundField2(
-      Number(airConditionerProperties.airflowThickness ?? 40),
-    )),
-    (airConditionerAirflowStrengthElement.value = roundField2(Number(airConditionerProperties.airflowStrength ?? 200))),
-    (airConditionerAirflowBlurElement.value = roundField2(Number(airConditionerProperties.airflowBlur ?? 6))),
-    (airConditionerAirflowSpeedElement.value = roundField2(Number(airConditionerProperties.airflowSpeed ?? 1))),
+    (airConditionerAirflowThicknessElement.value = roundField(Number(airConditionerProperties.airflowThickness ?? 40))),
+    (airConditionerAirflowStrengthElement.value = roundField(Number(airConditionerProperties.airflowStrength ?? 200))),
+    (airConditionerAirflowBlurElement.value = roundField(Number(airConditionerProperties.airflowBlur ?? 6))),
+    (airConditionerAirflowSpeedElement.value = roundField(Number(airConditionerProperties.airflowSpeed ?? 1))),
     (airConditionerAirflowSpeedElement.disabled = airflowMotionMode === 'static')
-  const airflowOffsetLimits = airflowCanvasOffsetBounds2(componentArg, activeProject.document.canvas)
-  ;(airConditionerAirflowOffsetXElement.min = String(roundField2(airflowOffsetLimits.minX))),
-    (airConditionerAirflowOffsetXElement.max = String(roundField2(airflowOffsetLimits.maxX))),
-    (airConditionerAirflowOffsetYElement.min = String(roundField2(airflowOffsetLimits.minY))),
-    (airConditionerAirflowOffsetYElement.max = String(roundField2(airflowOffsetLimits.maxY))),
-    (airConditionerAirflowOffsetXElement.value = roundField2(Number(airConditionerProperties.airflowOffsetX ?? -75))),
-    (airConditionerAirflowOffsetYElement.value = roundField2(Number(airConditionerProperties.airflowOffsetY ?? 34))),
-    (airConditionerAirflowWidthElement.value = roundField2(Number(airConditionerProperties.airflowWidth ?? 64))),
-    (airConditionerAirflowHeightElement.value = roundField2(Number(airConditionerProperties.airflowHeight ?? 125))),
-    (airConditionerAirflowScaleElement.value = roundField2(Number(airConditionerProperties.airflowScale ?? 1) * 100)),
-    (airConditionerAirflowRotationElement.value = roundField2(Number(airConditionerProperties.airflowRotation ?? -3))),
-    (airConditionerLeftElement.value = roundField2(
-      clampNumber2(
+  const airflowOffsetLimits = airflowCanvasOffsetBounds(componentArg, activeProject.document.canvas)
+  ;(airConditionerAirflowOffsetXElement.min = String(roundField(airflowOffsetLimits.minX))),
+    (airConditionerAirflowOffsetXElement.max = String(roundField(airflowOffsetLimits.maxX))),
+    (airConditionerAirflowOffsetYElement.min = String(roundField(airflowOffsetLimits.minY))),
+    (airConditionerAirflowOffsetYElement.max = String(roundField(airflowOffsetLimits.maxY))),
+    (airConditionerAirflowOffsetXElement.value = roundField(Number(airConditionerProperties.airflowOffsetX ?? -75))),
+    (airConditionerAirflowOffsetYElement.value = roundField(Number(airConditionerProperties.airflowOffsetY ?? 34))),
+    (airConditionerAirflowWidthElement.value = roundField(Number(airConditionerProperties.airflowWidth ?? 64))),
+    (airConditionerAirflowHeightElement.value = roundField(Number(airConditionerProperties.airflowHeight ?? 125))),
+    (airConditionerAirflowScaleElement.value = roundField(Number(airConditionerProperties.airflowScale ?? 1) * 100)),
+    (airConditionerAirflowRotationElement.value = roundField(Number(airConditionerProperties.airflowRotation ?? -3))),
+    (airConditionerLeftElement.value = roundField(
+      clampNumber(
         ((Number(airConditionerPosition.x || 0) + airConditionerWidthPx / 2) / airConditionerCanvasWidthPx) * 100,
         0,
         100,
       ),
     )),
-    (airConditionerTopElement.value = roundField2(
-      clampNumber2(
+    (airConditionerTopElement.value = roundField(
+      clampNumber(
         ((Number(airConditionerPosition.y || 0) + airConditionerHeightPx / 2) / airConditionerCanvasHeightPx) * 100,
         0,
         100,
       ),
     )),
-    (airConditionerWidthElement.value = roundField2((airConditionerWidthPx / airConditionerCanvasWidthPx) * 100)),
-    (airConditionerHeightElement.value = roundField2((airConditionerHeightPx / airConditionerCanvasHeightPx) * 100)),
-    (airConditionerScaleElement.value = roundField2(Number(componentArg.style?.scale || 1) * 100)),
-    (airConditionerRotationElement.value = roundField2(Number(airConditionerPosition.rotation || 0)))
+    (airConditionerWidthElement.value = roundField((airConditionerWidthPx / airConditionerCanvasWidthPx) * 100)),
+    (airConditionerHeightElement.value = roundField((airConditionerHeightPx / airConditionerCanvasHeightPx) * 100)),
+    (airConditionerScaleElement.value = roundField(Number(componentArg.style?.scale || 1) * 100)),
+    (airConditionerRotationElement.value = roundField(Number(airConditionerPosition.rotation || 0)))
   const activeLayerName = airConditionerLayerByComponentId.get(componentArg.id) === 'airflow' ? 'airflow' : 'button'
   if (!airConditionerPreviewStateByComponentId.has(componentArg.id)) {
     const layerPreviewState = activeLayerName === 'airflow' ? 'on' : 'off'

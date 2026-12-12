@@ -13,6 +13,7 @@ from typing import Any
 
 from .bus import LocalEventBus
 from .dismissed import load_dismissed_id_set, persist_dismissed_id_set
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 logger = logging.getLogger("homeos.security.frigate")
 
@@ -294,8 +295,3 @@ def _parse_float(value: Any) -> float | None:
         return None
 
 
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()

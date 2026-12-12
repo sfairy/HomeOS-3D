@@ -20,11 +20,14 @@
       </button>
     </template>
 
-    <div v-if="loadError" class="settings-premium-empty settings-premium-empty--amber">
-      <AlertCircle class="settings-premium-empty__icon" />
-      <p class="settings-premium-empty__title">{{ '数据保留信息加载失败' }}</p>
-      <p class="settings-premium-empty__desc">{{ loadError }}</p>
-      <div class="settings-premium-empty__actions">
+    <SettingsEmptyState
+      v-if="loadError"
+      :icon="AlertCircle"
+      title="数据保留信息加载失败"
+      :description="loadError"
+      tone="amber"
+    >
+      <template #actions>
         <button
           type="button"
           class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -34,8 +37,8 @@
           <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
           {{ '重试' }}
         </button>
-      </div>
-    </div>
+      </template>
+    </SettingsEmptyState>
 
     <template v-else>
       <SettingsCard full static extra-class="retention-card">
@@ -182,6 +185,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, AlertCircle, Save, Layers } from '@lucide/vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'

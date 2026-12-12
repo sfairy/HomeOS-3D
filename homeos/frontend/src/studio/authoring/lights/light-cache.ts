@@ -1,9 +1,9 @@
 import type { StudioAppRuntime } from '../app-runtime/contract'
-import { sceneModelOrigin as sceneModelOrigin2 } from '../plan/courtyard-geometry'
-import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/matrix-cache'
+import { sceneModelOrigin } from '../plan/courtyard-geometry'
+import { cacheObjectTransforms } from '@/studio/bridge/scene/matrix-cache'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { clamp as clamp2 } from '../plan/geometry'
-import { finite as finite2 } from '../loaders/normalization'
+import { clamp } from '../plan/geometry'
+import { finite } from '../loaders/normalization'
 import { composeItemKey } from '../editor-ui/naming'
 import { applyItemOrientation } from '../scene-geometry'
 import { applyLightOnState } from './strip-light'
@@ -19,7 +19,7 @@ export function restoreLightVisibility(runtime: StudioAppRuntime) {
       runtime.previewLightCacheCanvasElement.height,
     )
     for (const [overlayGroupId, overlayImage] of runtime.appCtx.lightGroupCacheByFloor) {
-      const overlayAlpha = clamp2(finite2(runtime.appCtx.lightGainByFloor.get(overlayGroupId), 0), 0, 1)
+      const overlayAlpha = clamp(finite(runtime.appCtx.lightGainByFloor.get(overlayGroupId), 0), 0, 1)
       overlayAlpha <= 0.001 ||
         (overlaySurfacePainter.save(),
         (overlaySurfacePainter.globalAlpha = overlayAlpha),
@@ -111,9 +111,9 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
       ;(runtime.appCtx.studioState = cacheFloor.scene), (runtime.appCtx.activeFloorId = cacheFloor.id)
       const lightCacheTargetPixelsPerMeter = runtime.getPixelsPerMeter()
       if (!lightCacheTargetPixelsPerMeter) continue
-      const floorModelOrigin = sceneModelOrigin2(cacheFloor.scene, cacheFloor),
-        floorOriginX = isAllFloorsView ? finite2(cacheFloor.originX, 0) : floorModelOrigin.x,
-        floorOriginY = isAllFloorsView ? finite2(cacheFloor.originY, 0) : floorModelOrigin.y,
+      const floorModelOrigin = sceneModelOrigin(cacheFloor.scene, cacheFloor),
+        floorOriginX = isAllFloorsView ? finite(cacheFloor.originX, 0) : floorModelOrigin.x,
+        floorOriginY = isAllFloorsView ? finite(cacheFloor.originY, 0) : floorModelOrigin.y,
         lightProxyGroup = new ns2.Group()
       runtime.addLightModel(lightProxyGroup, cacheLightItem, runtime.collectLightSourceSpecs()),
         lightProxyGroup.position.set(
@@ -125,7 +125,7 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
         (lightProxyGroup.userData.modelLayer = 'lights'),
         (lightProxyGroup.userData.exportRole = 'plan'),
         floorGroup.add(lightProxyGroup),
-        runtime.isEmbeddedStage && cacheObjectTransforms2(lightProxyGroup, ns2.Object3D)
+        runtime.isEmbeddedStage && cacheObjectTransforms(lightProxyGroup, ns2.Object3D)
       const proxyLights: any = []
       lightProxyGroup.traverse((proxyLightObject: any) => {
         proxyLightObject.isLight && proxyLights.push(proxyLightObject)
@@ -169,7 +169,7 @@ export function collectActiveLightGroupKeys(runtime: StudioAppRuntime) {
       .collectLampEntries()
       .filter(
         ({ item: activeEntryItem, group: activeEntryGroup }: any) =>
-          activeEntryGroup?.enabled !== false && finite2(activeEntryItem.lightBrightness, 0) > 0,
+          activeEntryGroup?.enabled !== false && finite(activeEntryItem.lightBrightness, 0) > 0,
       )
       .map(({ itemKey: activeEntryKey }: any) => activeEntryKey),
   )

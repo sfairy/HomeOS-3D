@@ -1,14 +1,14 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { applySunShadowTuning } from '../scene/sun-shadow-tuning'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { clamp as clamp2, selectShadowCastingLightIds as selectShadowCastingLightIds2 } from '../plan/geometry'
-import { syncControlValue as syncControlValue2 } from '../editor-ui/controls'
+import { clamp, selectShadowCastingLightIds } from '../plan/geometry'
+import { syncControlValue } from '../editor-ui/controls'
 import {
-  DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
-  finite as finite2,
-  normalizeBaseLighting as normalizeBaseLighting2,
-  normalizeBaseLightingByTheme as normalizeBaseLightingByTheme2,
-  normalizeLabelText as normalizeLabelText2,
+  DEFAULT_BASE_LIGHTING,
+  finite,
+  normalizeBaseLighting,
+  normalizeBaseLightingByTheme,
+  normalizeLabelText,
 } from '../loaders/normalization'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import {
@@ -18,12 +18,12 @@ import {
   normalizePlanLabelColor,
   planLabelThemeColors,
 } from '../scene/payload/scene-payload'
-import { buildLightDeltaPixels as buildLightDeltaPixels2 } from '../export/encoding'
+import { buildLightDeltaPixels } from '../export/encoding'
 import { type StudioAppContext } from '../app-context'
 import { precompileShaderPrograms } from '../scene/shader-precompile'
 import { lightSignatureOf } from '../editor-ui/lighting'
 import { applyTextureQuality } from '../render-kit/texture-quality'
-import { drawTrackedText as drawTrackedText2 } from '../plan/canvas-primitives'
+import { drawTrackedText } from '../plan/canvas-primitives'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { lightPresetCatalog } from './app-light-data'
@@ -116,7 +116,7 @@ export function clampShadowMapSize(runtime: StudioAppRuntime, shadowMapSize: any
   if (!runtime.appCtx.isGroundShadowEnabled) return shadowMapSize
   const maxTextureSize = Math.max(
     1,
-    Math.floor(finite2(runtime.appCtx.threeRenderer?.capabilities?.maxTextureSize, minTextureSize)),
+    Math.floor(finite(runtime.appCtx.threeRenderer?.capabilities?.maxTextureSize, minTextureSize)),
   )
   return Math.min(maxTextureSize, Math.max(shadowMapSize, minTextureSize))
 }
@@ -127,7 +127,7 @@ export function syncBaseLightingControls(runtime: StudioAppRuntime) {
         baseLightControlInput.dataset.baseLightControl!
       ],
       isIntegerStep = baseLightControlInput.step === '5'
-    syncControlValue2(
+    syncControlValue(
       baseLightControlInput,
       isIntegerStep ? Math.round(baseLightValue) : Number(baseLightValue.toFixed(2)),
     )
@@ -136,11 +136,11 @@ export function syncBaseLightingControls(runtime: StudioAppRuntime) {
 
 export function applyBaseLighting(runtime: StudioAppRuntime, baseLightingConfig: any) {
   const vn3 = runtime.appCtx.baseLightingSettings
-  ;(runtime.appCtx.baseLightingSettings = normalizeBaseLighting2(baseLightingConfig)),
+  ;(runtime.appCtx.baseLightingSettings = normalizeBaseLighting(baseLightingConfig)),
     runtime.syncBaseLightingControls(),
     runtime.refreshBaseLighting(),
     runtime.refreshSceneRender({
-      shadows: Object.keys(DEFAULT_BASE_LIGHTING2).some(
+      shadows: Object.keys(DEFAULT_BASE_LIGHTING).some(
         (lightingKey) => (vn3 as any)[lightingKey] !== (runtime.appCtx.baseLightingSettings as any)[lightingKey],
       ),
     })
@@ -155,10 +155,10 @@ export function applyBaseLighting(runtime: StudioAppRuntime, baseLightingConfig:
  */
 export function baseLightingForCurrentStyle(runtime: StudioAppRuntime) {
   const project = runtime.appCtx.studioProject
-  if (!project) return DEFAULT_BASE_LIGHTING2
-  const byTheme = normalizeBaseLightingByTheme2(project.baseLightingByTheme)
+  if (!project) return DEFAULT_BASE_LIGHTING
+  const byTheme = normalizeBaseLightingByTheme(project.baseLightingByTheme)
   const style = normalizeSceneStyle(runtime.appCtx.sceneStyle)
-  return normalizeBaseLighting2(byTheme[style] ?? project.baseLighting ?? DEFAULT_BASE_LIGHTING2)
+  return normalizeBaseLighting(byTheme[style] ?? project.baseLighting ?? DEFAULT_BASE_LIGHTING)
 }
 
 /** 把当前编辑中的光照写回**当前风格**那一格（另一风格不受影响）。 */
@@ -166,9 +166,9 @@ function persistBaseLightingForCurrentStyle(runtime: StudioAppRuntime, lighting:
   const project = runtime.appCtx.studioProject
   if (!project) return
   const style = normalizeSceneStyle(runtime.appCtx.sceneStyle)
-  const normalized = normalizeBaseLighting2(lighting)
+  const normalized = normalizeBaseLighting(lighting)
   project.baseLightingByTheme = {
-    ...normalizeBaseLightingByTheme2(project.baseLightingByTheme),
+    ...normalizeBaseLightingByTheme(project.baseLightingByTheme),
     [style]: normalized,
   }
   // 文档级 `baseLighting` 只作为「默认风格」的镜像，老版本读取时才不会丢。
@@ -201,9 +201,9 @@ export function saveBaseLightingEdit(runtime: StudioAppRuntime) {
     panelBoundingRect.top < 8) &&
     ((runtime.baseLightControlsElement.style.right = 'auto'),
     (runtime.baseLightControlsElement.style.left =
-      clamp2(panelBoundingRect.left, 8, Math.max(8, window.innerWidth - panelBoundingRect.width - 8)) + 'px'),
+      clamp(panelBoundingRect.left, 8, Math.max(8, window.innerWidth - panelBoundingRect.width - 8)) + 'px'),
     (runtime.baseLightControlsElement.style.top =
-      clamp2(panelBoundingRect.top, 8, Math.max(8, window.innerHeight - panelBoundingRect.height - 8)) + 'px'))
+      clamp(panelBoundingRect.top, 8, Math.max(8, window.innerHeight - panelBoundingRect.height - 8)) + 'px'))
   syncBaseLightingToggleState(runtime)
 }
 
@@ -285,7 +285,7 @@ export function confirmLightingDialog(runtime: StudioAppRuntime) {
     runtime.showToast(lightingStaleMessage(runtime)!, 'warning')
     return
   }
-  const normalizedBaseLighting = normalizeBaseLighting2(runtime.appCtx.baseLightingSettings)
+  const normalizedBaseLighting = normalizeBaseLighting(runtime.appCtx.baseLightingSettings)
   try {
     persistBaseLightingForCurrentStyle(runtime, normalizedBaseLighting)
   } catch (error) {
@@ -308,9 +308,9 @@ export function confirmLightingDialog(runtime: StudioAppRuntime) {
 export function updateBaseLightingFromInput(runtime: StudioAppRuntime, lightingInput: any) {
   const baseLightControl = lightingInput.dataset.baseLightControl
   baseLightControl in runtime.appCtx.baseLightingSettings &&
-    ((runtime.appCtx.baseLightingSettings = normalizeBaseLighting2({
+    ((runtime.appCtx.baseLightingSettings = normalizeBaseLighting({
       ...runtime.appCtx.baseLightingSettings,
-      [baseLightControl]: finite2(lightingInput.value, (runtime.appCtx.baseLightingSettings as any)[baseLightControl]),
+      [baseLightControl]: finite(lightingInput.value, (runtime.appCtx.baseLightingSettings as any)[baseLightControl]),
     })),
     runtime.refreshBaseLighting(),
     runtime.refreshSceneRender({
@@ -327,7 +327,7 @@ export function collectActiveLightEntries(runtime: StudioAppRuntime) {
   let brightnessHash = lampEntries.length * 2654435761
   for (const lampEntry of lampEntries) {
     const isGroupOn = lampEntry.group?.enabled === false ? 0 : 1,
-      brightnessTenths = Math.round(finite2(lampEntry.item?.lightBrightness, 0) * 10)
+      brightnessTenths = Math.round(finite(lampEntry.item?.lightBrightness, 0) * 10)
     brightnessHash = (brightnessHash * 31 + isGroupOn * (brightnessTenths + 1)) | 0
   }
   const nextKey = runtime.appCtx.sceneRevisionCount + ':' + brightnessHash
@@ -335,7 +335,7 @@ export function collectActiveLightEntries(runtime: StudioAppRuntime) {
   const activeEntries: any[] = []
   for (const lampEntry of lampEntries)
     lampEntry.group?.enabled !== false &&
-      finite2(lampEntry.item?.lightBrightness, 0) > 0 &&
+      finite(lampEntry.item?.lightBrightness, 0) > 0 &&
       activeEntries.push(lampEntry.item)
   activeLightEntriesKey = nextKey
   activeLightEntriesCache = activeEntries
@@ -365,7 +365,7 @@ export interface BeginLightingPreviewDeps {
   ensureLightCache: any
   ensureRenderReady: any
   isEmbeddedStage: any
-  previewLightCacheCanvasElement: any
+  previewLightCacheCanvasElement: HTMLCanvasElement
   requestStudioRender: any
   rerenderScene: any
   restoreLightVisibility: any
@@ -416,7 +416,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
     return
   const Et3 = appCtx.modelRevisionCounter,
     previewLightEntries = collectLampEntries().filter(
-      ({ item: previewLightItem, group: _previewLightGroup }: any) => finite2(previewLightItem.lightBrightness, 0) > 0,
+      ({ item: previewLightItem, group: _previewLightGroup }: any) => finite(previewLightItem.lightBrightness, 0) > 0,
     ),
     domElement6 = appCtx.threeRenderer.domElement
   let width5 = domElement6.width,
@@ -480,7 +480,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
           showLightCacheFor(jl3, previewItemKey),
           rerenderScene()
         const ff2 = captureFramePixels(width5, height5),
-          lightDeltaPixels = buildLightDeltaPixels2(cachedLightPixels.data, ff2.data)
+          lightDeltaPixels = buildLightDeltaPixels(cachedLightPixels.data, ff2.data)
         lightDeltaPainter.putImageData(new ImageData(lightDeltaPixels, width5, height5), 0, 0)
       }
       compositePainter.drawImage(lightDeltaCanvas, 0, 0)
@@ -774,7 +774,7 @@ export function planLightPrecompileBatches(runtime: StudioAppRuntime) {
     if (
       !sceneLight.isLight ||
       !sceneLight.userData?.lightItemId ||
-      (!runtime.isEmbeddedStage && finite2(sceneLight.userData.lightOnIntensity, 0) <= 0)
+      (!runtime.isEmbeddedStage && finite(sceneLight.userData.lightOnIntensity, 0) <= 0)
     )
       return
     sceneLight.visible !== false && visibleLights.push(sceneLight)
@@ -1084,17 +1084,17 @@ export function createPlanLabel(runtime: StudioAppRuntime, labelSpec: any) {
     (labelCanvasPainter!.fillStyle = labelPaintColor),
     (labelCanvasPainter!.textAlign = 'left'),
     (labelCanvasPainter!.textBaseline = 'middle')
-  const labelTitleText = normalizeLabelText2(labelSpec.title, '家庭总览', 24),
-    labelSubtitleText = normalizeLabelText2(labelSpec.subtitle, 'HOME PLAN', 36),
+  const labelTitleText = normalizeLabelText(labelSpec.title, '家庭总览', 24),
+    labelSubtitleText = normalizeLabelText(labelSpec.subtitle, 'HOME PLAN', 36),
     labelTitleX = 115,
     labelTitleFontSize = 184
   ;(labelCanvasPainter!.font = dashboardCanvasFont('700 ' + labelTitleFontSize + 'px', 'sans-serif')),
-    drawTrackedText2(
+    drawTrackedText(
       labelCanvasPainter,
       labelTitleText,
       labelTitleX,
       130,
-      labelTitleFontSize * clamp2(finite2(labelSpec.titleSpacing, 1.05), 0, 1.8),
+      labelTitleFontSize * clamp(finite(labelSpec.titleSpacing, 1.05), 0, 1.8),
       1340,
     )
   const labelGlyphX = 1580,
@@ -1127,16 +1127,16 @@ export function createPlanLabel(runtime: StudioAppRuntime, labelSpec: any) {
     '400 ' + labelSubtitleFontSize + 'px',
     '"Arial Narrow", Arial, sans-serif',
   )),
-    drawTrackedText2(
+    drawTrackedText(
       labelCanvasPainter,
       labelSubtitleText,
       72,
       410,
-      labelSubtitleFontSize * clamp2(finite2(labelSpec.subtitleSpacing, 0.08), 0, 0.6),
+      labelSubtitleFontSize * clamp(finite(labelSpec.subtitleSpacing, 0.08), 0, 0.6),
       1880,
     )
   const labelLineStartX = 74,
-    labelLineEndX = labelLineStartX + 1880 * clamp2(finite2(labelSpec.lineLength, 0.86), 0.3, 1)
+    labelLineEndX = labelLineStartX + 1880 * clamp(finite(labelSpec.lineLength, 0.86), 0.3, 1)
   ;(labelCanvasPainter!.strokeStyle = labelColors.line || runtime.planLabelAccentColor(labelPaintColor)),
     (labelCanvasPainter!.lineWidth = 16),
     labelCanvasPainter!.beginPath(),
@@ -1178,12 +1178,12 @@ export function collectLightSourceSpecs(runtime: StudioAppRuntime) {
     // 「投射阴影的灯」名额 —— 否则隐藏几盏之后真实灯具的阴影会被挤掉。
     .filter((lightSourceItem) => !isPlacedItemHidden(runtime.appCtx, lightSourceItem.id))
   return new Set(
-    selectShadowCastingLightIds2(
+    selectShadowCastingLightIds(
       lightItems.map((lightSourceItem) => ({
         id: lightSourceItem.id,
         groupId: lightSourceItem.lightGroupId,
         type: lightSourceItem.type,
-        brightness: finite2(
+        brightness: finite(
           lightSourceItem.lightBrightness,
           (lightPresetCatalog as any)[lightSourceItem.type]?.brightness || 0,
         ),

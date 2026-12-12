@@ -1,7 +1,7 @@
 import { RectAreaLightUniformsLib } from '/static/vendor/three/0.187.0/RectAreaLightUniformsLib.js'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import { clamp as clamp2 } from '../plan/geometry'
-import { finite as finite2, normalizeFullRotation } from '../loaders/number'
+import { clamp } from '../plan/geometry'
+import { finite, normalizeFullRotation } from '../loaders/number'
 import {
   lightBrightnessResponse,
   lightFluxLumens,
@@ -276,8 +276,8 @@ type StripLightLike = {
 
 /** 物件宽 = 灯带长度，物件深 = 发光宽度；发光面再各乘 0.94。 */
 function stripLightSize(item: StripLightLike) {
-  const length = clamp2(finite2(item.width, 2), STRIP_SIZE_MIN, STRIP_SIZE_MAX),
-    width = clamp2(finite2(item.depth, 0.28), STRIP_SIZE_MIN, STRIP_SIZE_MAX)
+  const length = clamp(finite(item.width, 2), STRIP_SIZE_MIN, STRIP_SIZE_MAX),
+    width = clamp(finite(item.depth, 0.28), STRIP_SIZE_MIN, STRIP_SIZE_MAX)
   return {
     length,
     width,
@@ -319,7 +319,7 @@ function migrateLegacyStripPose(item: StripLightLike) {
     ...stripLegacyFields(stripMount),
   })
   if (axis === 'vertical') return withMount('vertical', rotation - roll)
-  if (nearAngle(roll, 0)) return withMount(finite2(item.elevation, 2.7) < 1.8 ? 'under-cabinet' : 'ceiling-down')
+  if (nearAngle(roll, 0)) return withMount(finite(item.elevation, 2.7) < 1.8 ? 'under-cabinet' : 'ceiling-down')
   if (nearAngle(roll, 180)) return withMount('cove-up')
   if (nearAngle(roll, 90)) return withMount('wall-wash')
   if (nearAngle(roll, 270)) return withMount('wall-wash', rotation + 180)
@@ -436,7 +436,7 @@ export function applyStripInspectorPose(
   lightSourceVisible: boolean,
   mountChanged = false,
 ): boolean {
-  const roll = normalizeFullRotation(rollValue, finite2(item.stripRollRotation, 0))
+  const roll = normalizeFullRotation(rollValue, finite(item.stripRollRotation, 0))
   item.stripRollRotation = roll
   item.lightSourceVisible = lightSourceVisible
   const mount = resolveStripMount(item)
@@ -515,7 +515,7 @@ export function stripLuminance(item: StripLightLike) {
 /** 亮度百分比（夹在 0–100，嵌入舞台 0–150）→ 比例。 */
 function stripBrightnessRatio(item: StripLightLike, isEmbedStage = false) {
   return (
-    clamp2(finite2(item.lightBrightness, lightPresetCatalog.striplight.brightness), 0, isEmbedStage ? 150 : 100) / 100
+    clamp(finite(item.lightBrightness, lightPresetCatalog.striplight.brightness), 0, isEmbedStage ? 150 : 100) / 100
   )
 }
 
@@ -537,12 +537,12 @@ const STRIP_INFLUENCE_MAX = 12
 function stripInfluenceRadius(item: StripLightLike) {
   const { emitLength, emitWidth, length } = stripLightSize(item),
     equivalentCandela = stripLuminance(item) * emitLength * emitWidth
-  return clamp2(Math.sqrt(equivalentCandela / STRIP_INFLUENCE_FLOOR) + length / 2, 2, STRIP_INFLUENCE_MAX)
+  return clamp(Math.sqrt(equivalentCandela / STRIP_INFLUENCE_FLOOR) + length / 2, 2, STRIP_INFLUENCE_MAX)
 }
 
 /** 新建灯带（吸顶朝下）的离地高度：贴着天花往下 2 cm。 */
 export function defaultStripElevation(wallHeight: unknown) {
-  return clamp2(finite2(wallHeight, 2.4), 1.8, 6) - 0.02
+  return clamp(finite(wallHeight, 2.4), 1.8, 6) - 0.02
 }
 
 /**
@@ -552,7 +552,7 @@ export function defaultStripElevation(wallHeight: unknown) {
  * 柜底灯在吊柜底（约 1.45 m）；竖装以顶端为锚点，同样贴近天花。
  */
 function suggestedStripElevation(mount: StripMount, wallHeight: unknown) {
-  const ceiling = clamp2(finite2(wallHeight, 2.4), 1.8, 6)
+  const ceiling = clamp(finite(wallHeight, 2.4), 1.8, 6)
   return mount === 'ceiling-down'
     ? defaultStripElevation(wallHeight)
     : mount === 'cove-up'

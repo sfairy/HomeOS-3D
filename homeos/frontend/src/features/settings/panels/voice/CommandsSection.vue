@@ -148,13 +148,14 @@
           </div>
         </article>
       </div>
-      <div v-else class="settings-premium-empty settings-premium-empty--sky">
-        <Mic class="settings-premium-empty__icon" />
-        <p class="settings-premium-empty__title">{{ '暂无语音命令' }}</p>
-        <p class="settings-premium-empty__desc">
-          {{ '使用「覆盖导入」载入全屋模板，或手动添加短语映射' }}
-        </p>
-        <div class="settings-premium-empty__actions">
+      <SettingsEmptyState
+        v-else
+        :icon="Mic"
+        title="暂无语音命令"
+        description="使用「覆盖导入」载入全屋模板，或手动添加短语映射"
+        tone="sky"
+      >
+        <template #actions>
           <button
             type="button"
             class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -170,8 +171,8 @@
           >
             {{ '覆盖导入模板' }}
           </button>
-        </div>
-      </div>
+        </template>
+      </SettingsEmptyState>
 
       <p class="settings-note-callout settings-note-callout--sky mt-2.5">
         <span class="settings-note-callout__label">{{ '提示' }}</span>
@@ -184,6 +185,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { Plus, Trash2, Mic, MessageSquare, Server, Target, Sparkles, Monitor } from '@lucide/vue'

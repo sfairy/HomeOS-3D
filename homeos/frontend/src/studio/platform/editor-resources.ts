@@ -21,12 +21,30 @@ export type ResourceRelease = () => void
 export type ResourceCategory = 'listeners' | 'timers' | 'observers' | 'nodes'
 
 export interface EditorResources {
-  /** 注册事件监听；返回的释放函数可提前解除（幂等）。 */
+  /**
+   * 注册事件监听；返回的释放函数可提前解除（幂等）。
+   *
+   * 三个重载让 `document` / `window` 上的监听拿到精确的事件类型：`on(document, 'keydown', e)`
+   * 里 `e` 是 `KeyboardEvent`，不需要调用方再写一次 `as KeyboardEvent`。第四参数同时接受
+   * `useCapture` 布尔（历史写法）与 `AddEventListenerOptions`。
+   */
+  on<K extends keyof WindowEventMap>(
+    target: Window,
+    type: K,
+    listener: (event: WindowEventMap[K]) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): ResourceRelease
+  on<K extends keyof DocumentEventMap>(
+    target: Document,
+    type: K,
+    listener: (event: DocumentEventMap[K]) => void,
+    options?: boolean | AddEventListenerOptions,
+  ): ResourceRelease
   on(
     target: EventTarget,
     type: string,
     listener: EventListenerOrEventListenerObject,
-    options?: AddEventListenerOptions,
+    options?: boolean | AddEventListenerOptions,
   ): ResourceRelease
   /** 注册一次性定时器；卸载时自动清除。 */
   timeout(handler: () => void, delayMs: number): ResourceRelease
@@ -84,7 +102,12 @@ export function createEditorResources(scopeName = 'editor'): EditorResources {
     return guarded
   }
 
-  const on: EditorResources['on'] = (target, type, listener, options) => {
+  const on = (
+    target: EventTarget,
+    type: string,
+    listener: EventListenerOrEventListenerObject,
+    options?: boolean | AddEventListenerOptions,
+  ): ResourceRelease => {
     target.addEventListener(type, listener, options)
     return track(() => target.removeEventListener(type, listener, options), 'listeners')
   }

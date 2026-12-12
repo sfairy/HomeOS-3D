@@ -19,6 +19,7 @@ from fastapi import Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from .router import NestRouter
+from ..platform.core.runtime.numbers import is_real_number
 from ..platform.security.auth_context import require_user
 from ..platform.security.cookies import resolve_cookie_secure_for_request
 
@@ -60,10 +61,6 @@ def _is_object(value: Any) -> bool:
     return isinstance(value, dict)
 
 
-def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
 def _opt(value: Any) -> bool:
     """对齐 ``@IsOptional()``：null / undefined 跳过后续校验。"""
     return value is None
@@ -81,7 +78,7 @@ def _validate_battery(battery: Any, errors: list[str]) -> None:
         errors.append("battery.supported 须为布尔值")
     level = battery.get("level")
     if not _opt(level):
-        if not _is_number(level):
+        if not is_real_number(level):
             errors.append("battery.level 须为数字")
         else:
             if level < 0:
@@ -93,13 +90,13 @@ def _validate_battery(battery: Any, errors: list[str]) -> None:
         errors.append("battery.charging 须为布尔值")
     charging_time = battery.get("chargingTime")
     if not _opt(charging_time):
-        if not _is_number(charging_time):
+        if not is_real_number(charging_time):
             errors.append("battery.chargingTime 须为数字")
         elif charging_time < 0:
             errors.append("battery.chargingTime 不能小于 0")
     discharging_time = battery.get("dischargingTime")
     if not _opt(discharging_time):
-        if not _is_number(discharging_time):
+        if not is_real_number(discharging_time):
             errors.append("battery.dischargingTime 须为数字")
         elif discharging_time < 0:
             errors.append("battery.dischargingTime 不能小于 0")

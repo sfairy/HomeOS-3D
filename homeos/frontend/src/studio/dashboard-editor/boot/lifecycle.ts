@@ -1370,12 +1370,8 @@ export function bootEditor(): void {
         get COMPONENT_DIALOG_SCALE_MULTIPLIER() {
           return COMPONENT_DIALOG_SCALE_MULTIPLIER
         },
-        get EDITOR_DESIGN_WIDTH() {
-          return EDITOR_DESIGN_WIDTH
-        },
-        get editorCtx() {
-          return editorCtx
-        },
+        EDITOR_DESIGN_WIDTH,
+        editorCtx,
         get editorHeaderElement() {
           return editorHeaderElement
         },
@@ -2025,30 +2021,22 @@ export function bootEditor(): void {
         get customPopupEditorElement() {
           return customPopupEditorElement
         },
-        get dashboardDisplayHintElement() {
-          return dashboardDisplayHintElement
-        },
+        dashboardDisplayHintElement,
         get dashboardDisplayLinkElement() {
           return dashboardDisplayLinkElement
         },
         get dashboardPreviewElement() {
           return dashboardPreviewElement
         },
-        get editorCtx() {
-          return editorCtx
-        },
-        get historySeriesCacheById() {
-          return historySeriesCacheById
-        },
+        editorCtx,
+        historySeriesCacheById,
         get iconButtonEffectPreviewStateByComponentId() {
           return iconButtonEffectPreviewStateByComponentId
         },
         get iconButtonPreviewStateByComponentId() {
           return iconButtonPreviewStateByComponentId
         },
-        get navigationPreviewStateByComponentId() {
-          return navigationPreviewStateByComponentId
-        },
+        navigationPreviewStateByComponentId,
         get runAuxBackup() {
           return normalizeSensorKind
         },
@@ -2064,9 +2052,7 @@ export function bootEditor(): void {
         get showDashboardPreviewButtonElement() {
           return showDashboardPreviewButtonElement
         },
-        get showEditorPreviewButtonElement() {
-          return showEditorPreviewButtonElement
-        },
+        showEditorPreviewButtonElement,
         get virtualEntityStateCacheById() {
           return virtualEntityStateCacheById
         },
@@ -2106,9 +2092,7 @@ export function bootEditor(): void {
       return {
         ...homeElements,
         ...fn,
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get runStore() {
           return normalizeHexColor
         },
@@ -2160,9 +2144,7 @@ export function bootEditor(): void {
       return {
         ...homeElements,
         ...fn,
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get effectIconLabelElementById() {
           return effectIconLabelElementById
         },
@@ -2175,9 +2157,7 @@ export function bootEditor(): void {
         get ENTITY_DOMAIN_LABELS() {
           return ENTITY_DOMAIN_LABELS
         },
-        get helperEntityDomainSet() {
-          return helperEntityDomainSet
-        },
+        helperEntityDomainSet,
         get MAX_LIGHT_STATISTICS_ENTITIES() {
           return MAX_LIGHT_STATISTICS_ENTITIES
         },
@@ -2279,9 +2259,7 @@ export function bootEditor(): void {
         get customSelectsBySelectElement() {
           return customSelectsBySelectElement
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get iconListStateByElement() {
           return iconListStateByElement
         },
@@ -2343,12 +2321,8 @@ export function bootEditor(): void {
         get customSelectsBySelectElement() {
           return customSelectsBySelectElement
         },
-        get editorCtx() {
-          return editorCtx
-        },
-        get pendingAssetProbeKeysSet() {
-          return pendingAssetProbeKeysSet
-        },
+        editorCtx,
+        pendingAssetProbeKeysSet,
         get runAlt() {
           return registerOverflowScrollPreviewRow
         },
@@ -2470,9 +2444,7 @@ export function bootEditor(): void {
         get customPopupEditorElement() {
           return customPopupEditorElement
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get runAlt() {
           return registerOverflowScrollPreviewRow
         },
@@ -2503,18 +2475,14 @@ export function bootEditor(): void {
         get bindingRepair() {
           return workspaceHistoryDeps().bindingRepair
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get editorPickers() {
           return editorPickers
         },
         get floorplanAutoDiagramStateByComponentId() {
           return floorplanAutoDiagramStateByComponentId
         },
-        get historyState() {
-          return historyState
-        },
+        historyState,
         get iconButtonEffectLayerByComponentId() {
           return iconButtonEffectLayerByComponentId
         },
@@ -2524,9 +2492,7 @@ export function bootEditor(): void {
         get iconButtonPreviewStateByComponentId() {
           return iconButtonPreviewStateByComponentId
         },
-        get navigationPreviewStateByComponentId() {
-          return navigationPreviewStateByComponentId
-        },
+        navigationPreviewStateByComponentId,
         get runAlt() {
           return registerOverflowScrollPreviewRow
         },
@@ -2584,12 +2550,8 @@ export function bootEditor(): void {
         get structureVolatileTypesSet() {
           return structureVolatileTypesSet
         },
-        get syncEventLogWallInspector() {
-          return syncEventLogWallInspector
-        },
-        get syncPanelFrameInspector() {
-          return syncPanelFrameInspector
-        },
+        syncEventLogWallInspector,
+        syncPanelFrameInspector,
       }
     }
     const structureVolatileTypesSet = new Set()
@@ -2609,18 +2571,12 @@ export function bootEditor(): void {
         get dashboardPreviewElement() {
           return dashboardPreviewElement
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get scenePopupEditor() {
           return scenePopupEditor
         },
-        get historySeriesCacheById() {
-          return historySeriesCacheById
-        },
-        get historyState() {
-          return historyState
-        },
+        historySeriesCacheById,
+        historyState,
         get iconButtonBaselineByComponentId() {
           return iconButtonBaselineByComponentId
         },
@@ -2648,9 +2604,7 @@ export function bootEditor(): void {
         get recoverySaveAttempts() {
           return recoverySaveAttempts
         },
-        get setRecoverySaveAttempts() {
-          return setRecoverySaveAttempts
-        },
+        setRecoverySaveAttempts,
         get runCase() {
           return renderDashboardPreview
         },
@@ -2704,9 +2658,7 @@ export function bootEditor(): void {
       return {
         ...homeElements,
         ...fn,
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
       }
     }
     // 保留空实现以维持上方授权门禁函数的调用契约（门禁逻辑本身不在此处）。
@@ -3477,105 +3429,51 @@ export function bootEditor(): void {
       get selectedComponentId() {
         return editorCtx.selectedComponentId
       },
-      get mutateDocument() {
-        return mutateDocument
-      },
+      mutateDocument,
       get entities() {
         return editorCtx.entities
       },
-      get pageSelectElement() {
-        return pageSelectElement
-      },
-      get entitiesByEntityId() {
-        return entitiesByEntityId
-      },
-      get devicesByDeviceId() {
-        return devicesByDeviceId
-      },
-      get removedComponent() {
-        return removedComponent
-      },
+      pageSelectElement,
+      entitiesByEntityId,
+      devicesByDeviceId,
+      removedComponent,
       get editorMode() {
         return editorCtx.editorMode
       },
-      get handleOperationError() {
-        return handleOperationError
-      },
-      get ensureEditorRenderer() {
-        return ensureEditorRenderer
-      },
+      handleOperationError,
+      ensureEditorRenderer,
     })
 
     attachDocumentEntityPickerDismiss({
-      get closePopupEntityMenus() {
-        return closePopupEntityMenus
-      },
-      get renderPopupEntityOptions() {
-        return renderPopupEntityOptions
-      },
-      get positionPopupEntityMenu() {
-        return positionPopupEntityMenu
-      },
-      get syncPopupEntityButton() {
-        return syncPopupEntityButton
-      },
-      get iconButtonPreviewDetailsElement() {
-        return iconButtonPreviewDetailsElement
-      },
-      get removedComponent() {
-        return removedComponent
-      },
-      get ensureEditorRenderer() {
-        return ensureEditorRenderer
-      },
-      get handleOperationError() {
-        return handleOperationError
-      },
-      get airConditionerPreviewDetailsElement() {
-        return airConditionerPreviewDetailsElement
-      },
-      get imageLayoutOptionsElement() {
-        return imageLayoutOptionsElement
-      },
+      closePopupEntityMenus,
+      renderPopupEntityOptions,
+      positionPopupEntityMenu,
+      syncPopupEntityButton,
+      iconButtonPreviewDetailsElement,
+      removedComponent,
+      ensureEditorRenderer,
+      handleOperationError,
+      airConditionerPreviewDetailsElement,
+      imageLayoutOptionsElement,
       get selectedComponentId() {
         return editorCtx.selectedComponentId
       },
-      get mutateDocument() {
-        return mutateDocument
-      },
-      get imageInspectorElement() {
-        return imageInspectorElement
-      },
+      mutateDocument,
+      imageInspectorElement,
       get activeProject() {
         return editorCtx.activeProject
       },
-      get imageOpacityInputElement() {
-        return imageOpacityInputElement
-      },
+      imageOpacityInputElement,
       get editorRenderer() {
         return editorCtx.editorRenderer
       },
-      get imageLeftInputElement() {
-        return imageLeftInputElement
-      },
-      get imageTopInputElement() {
-        return imageTopInputElement
-      },
-      get imageScaleInputElement() {
-        return imageScaleInputElement
-      },
-      get imageRotationInputElement() {
-        return imageRotationInputElement
-      },
-      get imageLabelElement() {
-        return imageLabelElement
-      },
-      get coverMotorButtonElement() {
-        return coverMotorButtonElement
-      },
-      get setComponentsRotation() {
-        return setComponentsRotation
-      },
+      imageLeftInputElement,
+      imageTopInputElement,
+      imageScaleInputElement,
+      imageRotationInputElement,
+      imageLabelElement,
+      coverMotorButtonElement,
+      setComponentsRotation,
     })
 
     const floorplanDiagramInputSet = new Set([
@@ -3587,99 +3485,47 @@ export function bootEditor(): void {
       floorplanAutoDiagramRotationInputElement,
     ])
     attachFloorplanDiagramInspectorInput({
-      get floorplanAutoDiagramInspectorFormElement() {
-        return floorplanAutoDiagramInspectorFormElement
-      },
-      get removedComponent() {
-        return removedComponent
-      },
-      get floorplanDiagramInputSet() {
-        return floorplanDiagramInputSet
-      },
+      floorplanAutoDiagramInspectorFormElement,
+      removedComponent,
+      floorplanDiagramInputSet,
       get activeProject() {
         return editorCtx.activeProject
       },
-      get floorplanAutoDiagramLeftInputElement() {
-        return floorplanAutoDiagramLeftInputElement
-      },
+      floorplanAutoDiagramLeftInputElement,
       get editorRenderer() {
         return editorCtx.editorRenderer
       },
-      get floorplanAutoDiagramTopInputElement() {
-        return floorplanAutoDiagramTopInputElement
-      },
-      get floorplanAutoDiagramWidthInputElement() {
-        return floorplanAutoDiagramWidthInputElement
-      },
-      get floorplanAutoDiagramHeightInputElement() {
-        return floorplanAutoDiagramHeightInputElement
-      },
-      get floorplanAutoDiagramScaleInputElement() {
-        return floorplanAutoDiagramScaleInputElement
-      },
-      get floorplanAutoDiagramRotationInputElement() {
-        return floorplanAutoDiagramRotationInputElement
-      },
+      floorplanAutoDiagramTopInputElement,
+      floorplanAutoDiagramWidthInputElement,
+      floorplanAutoDiagramHeightInputElement,
+      floorplanAutoDiagramScaleInputElement,
+      floorplanAutoDiagramRotationInputElement,
       get selectedComponentId() {
         return editorCtx.selectedComponentId
       },
-      get floorplanAutoDiagramLabelTextInputElement() {
-        return floorplanAutoDiagramLabelTextInputElement
-      },
-      get floorplanAutoDiagramFolderTextInputElement() {
-        return floorplanAutoDiagramFolderTextInputElement
-      },
-      get coverMotorButtonElement() {
-        return coverMotorButtonElement
-      },
-      get mutateDocument() {
-        return mutateDocument
-      },
-      get setComponentsRotation() {
-        return setComponentsRotation
-      },
-      get floorplanAutoDiagramLayoutElement() {
-        return floorplanAutoDiagramLayoutElement
-      },
+      floorplanAutoDiagramLabelTextInputElement,
+      floorplanAutoDiagramFolderTextInputElement,
+      coverMotorButtonElement,
+      mutateDocument,
+      setComponentsRotation,
+      floorplanAutoDiagramLayoutElement,
     })
 
     attachPageshowDiagramPreviewRestore({
-      get cancelRemovesComponent() {
-        return cancelRemovesComponent
-      },
-      get floorplanAutoDiagramCameraViewElement() {
-        return floorplanAutoDiagramCameraViewElement
-      },
+      cancelRemovesComponent,
+      floorplanAutoDiagramCameraViewElement,
       get selectedComponentId() {
         return editorCtx.selectedComponentId
       },
-      get mutateDocument() {
-        return mutateDocument
-      },
-      get findDiagramPreviewFrame() {
-        return findDiagramPreviewFrame
-      },
-      get floorplanAutoDiagramFloorSelectElement() {
-        return floorplanAutoDiagramFloorSelectElement
-      },
-      get removedComponent() {
-        return removedComponent
-      },
-      get lightInputElement() {
-        return lightInputElement
-      },
-      get floorplanAutoDiagramCameraModeElement() {
-        return floorplanAutoDiagramCameraModeElement
-      },
-      get floorplanAutoDiagramFocalLengthInputElement() {
-        return floorplanAutoDiagramFocalLengthInputElement
-      },
-      get coverMotorButtonElement() {
-        return coverMotorButtonElement
-      },
-      get floorplanAutoDiagramRotateTopButtonElement() {
-        return floorplanAutoDiagramRotateTopButtonElement
-      },
+      mutateDocument,
+      findDiagramPreviewFrame,
+      floorplanAutoDiagramFloorSelectElement,
+      removedComponent,
+      lightInputElement,
+      floorplanAutoDiagramCameraModeElement,
+      floorplanAutoDiagramFocalLengthInputElement,
+      coverMotorButtonElement,
+      floorplanAutoDiagramRotateTopButtonElement,
     })
 
     floorplanAutoDiagramOpenBaseLightingButtonElement.addEventListener('click', () => {
@@ -3787,9 +3633,7 @@ export function bootEditor(): void {
         get airflowSectionEventById() {
           return airflowSectionEventById
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get iconEffectStateByInput() {
           return iconEffectStateByInput
         },
@@ -3805,9 +3649,7 @@ export function bootEditor(): void {
         get navigationColorPropertiesByElement() {
           return navigationColorPropertiesByElement
         },
-        get navigationPreviewStateByComponentId() {
-          return navigationPreviewStateByComponentId
-        },
+        navigationPreviewStateByComponentId,
         get navigationPropertyConfigsByElement() {
           return navigationPropertyConfigsByElement
         },
@@ -4987,66 +4829,32 @@ export function bootEditor(): void {
       fitWeatherComponent: fitWeatherComponentToDimensions,
     })
     attachLineChartInspectorInput({
-      get lineChartInspectorElement() {
-        return lineChartInspectorElement
-      },
-      get removedComponent() {
-        return removedComponent
-      },
-      get lineChartColorPropertiesByElement() {
-        return lineChartColorPropertiesByElement
-      },
-      get lineChartPropertyConfigsByElement() {
-        return lineChartPropertyConfigsByElement
-      },
+      lineChartInspectorElement,
+      removedComponent,
+      lineChartColorPropertiesByElement,
+      lineChartPropertyConfigsByElement,
       get editorRenderer() {
         return editorCtx.editorRenderer
       },
-      get lineChartThresholdInputs() {
-        return lineChartThresholdInputs
-      },
-      get lineChartTransformInputSet() {
-        return lineChartTransformInputSet
-      },
+      lineChartThresholdInputs,
+      lineChartTransformInputSet,
       get activeProject() {
         return editorCtx.activeProject
       },
-      get lineChartLeftInputElement() {
-        return lineChartLeftInputElement
-      },
-      get lineChartTopInputElement() {
-        return lineChartTopInputElement
-      },
-      get lineChartWidthInputElement() {
-        return lineChartWidthInputElement
-      },
-      get lineChartHeightInputElement() {
-        return lineChartHeightInputElement
-      },
-      get lineChartScaleInputElement() {
-        return lineChartScaleInputElement
-      },
-      get lineChartRotationInputElement() {
-        return lineChartRotationInputElement
-      },
+      lineChartLeftInputElement,
+      lineChartTopInputElement,
+      lineChartWidthInputElement,
+      lineChartHeightInputElement,
+      lineChartScaleInputElement,
+      lineChartRotationInputElement,
       get selectedComponentId() {
         return editorCtx.selectedComponentId
       },
-      get coverMotorButtonElement() {
-        return coverMotorButtonElement
-      },
-      get mutateDocument() {
-        return mutateDocument
-      },
-      get lineChartThresholdModeSelectElement() {
-        return lineChartThresholdModeSelectElement
-      },
-      get setComponentsRotation() {
-        return setComponentsRotation
-      },
-      get lineChartValueVisibleElement() {
-        return lineChartValueVisibleElement
-      },
+      coverMotorButtonElement,
+      mutateDocument,
+      lineChartThresholdModeSelectElement,
+      setComponentsRotation,
+      lineChartValueVisibleElement,
     })
 
     const {
@@ -5064,81 +4872,37 @@ export function bootEditor(): void {
       navigationRotationElement,
     ])
     attachNavigationInspectorInput({
-      get navigationInspectorFormElement() {
-        return navigationInspectorFormElement
-      },
-      get removedComponent() {
-        return removedComponent
-      },
-      get navigationLabelTextInputElement() {
-        return navigationLabelTextInputElement
-      },
-      get navigationColorPropertiesByElement() {
-        return navigationColorPropertiesByElement
-      },
-      get airConditionerInspectorSubmitEventById() {
-        return airConditionerInspectorSubmitEventById
-      },
+      navigationInspectorFormElement,
+      removedComponent,
+      navigationLabelTextInputElement,
+      navigationColorPropertiesByElement,
+      airConditionerInspectorSubmitEventById,
       get editorRenderer() {
         return editorCtx.editorRenderer
       },
-      get navigationPropertyConfigsByElement() {
-        return navigationPropertyConfigsByElement
-      },
-      get syncNavigationPreviewFromElement() {
-        return syncNavigationPreviewFromElement
-      },
-      get navigationTransformInputSet() {
-        return navigationTransformInputSet
-      },
+      navigationPropertyConfigsByElement,
+      syncNavigationPreviewFromElement,
+      navigationTransformInputSet,
       get activeProject() {
         return editorCtx.activeProject
       },
-      get navigationLeftElement() {
-        return navigationLeftElement
-      },
-      get navigationTopElement() {
-        return navigationTopElement
-      },
-      get navigationWidthElement() {
-        return navigationWidthElement
-      },
-      get navigationHeightElement() {
-        return navigationHeightElement
-      },
-      get navigationScaleElement() {
-        return navigationScaleElement
-      },
-      get navigationRotationElement() {
-        return navigationRotationElement
-      },
+      navigationLeftElement,
+      navigationTopElement,
+      navigationWidthElement,
+      navigationHeightElement,
+      navigationScaleElement,
+      navigationRotationElement,
       get selectedComponentId() {
         return editorCtx.selectedComponentId
       },
-      get navigationToggleStateByElement() {
-        return navigationToggleStateByElement
-      },
-      get navigationPropertyNameFromElement() {
-        return navigationPropertyNameFromElement
-      },
-      get navigationLabelElement() {
-        return navigationLabelElement
-      },
-      get coverMotorButtonElement() {
-        return coverMotorButtonElement
-      },
-      get mutateDocument() {
-        return mutateDocument
-      },
-      get entryStateRecord() {
-        return entryStateRecord
-      },
-      get setComponentsRotation() {
-        return setComponentsRotation
-      },
-      get onImageAssetUploadButtonClick() {
-        return onImageAssetUploadButtonClick
-      },
+      navigationToggleStateByElement,
+      navigationPropertyNameFromElement,
+      navigationLabelElement,
+      coverMotorButtonElement,
+      mutateDocument,
+      entryStateRecord,
+      setComponentsRotation,
+      onImageAssetUploadButtonClick,
     })
 
     for (const [navigationVisibilityButton, navigationVisibilityProperty] of navigationVisibilityPropertiesByButton)
@@ -5183,9 +4947,7 @@ export function bootEditor(): void {
         get airConditionerBaselineByComponentId() {
           return airConditionerBaselineByComponentId
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get iconButtonBaselineByComponentId() {
           return iconButtonBaselineByComponentId
         },
@@ -5225,9 +4987,7 @@ export function bootEditor(): void {
       return {
         ...homeElements,
         ...fn,
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get navigationButtonSavedSettingsByComponentId() {
           return navigationButtonSavedSettingsByComponentId
         },
@@ -5484,45 +5244,25 @@ export function bootEditor(): void {
         get airConditionerLayerByComponentId() {
           return airConditionerLayerByComponentId
         },
-        get createEditorEntityPickerOption() {
-          return createEditorEntityPickerOption
-        },
-        get createEditorPickerCurrentEntity() {
-          return createEditorPickerCurrentEntity
-        },
-        get createIconPickerClearOption() {
-          return createIconPickerClearOption
-        },
-        get createIconPickerClearOptionState() {
-          return createIconPickerClearOptionState
-        },
-        get createIconPickerOption() {
-          return createIconPickerOption
-        },
+        createEditorEntityPickerOption,
+        createEditorPickerCurrentEntity,
+        createIconPickerClearOption,
+        createIconPickerClearOptionState,
+        createIconPickerOption,
         get customSelectsBySelectElement() {
           return customSelectsBySelectElement
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get editorEntityMatches() {
           return editorEntityMatches
         },
         get editorPickerComponentTypeLabel() {
           return editorPickerComponentTypeLabel
         },
-        get effectVariantUrlState() {
-          return effectVariantUrlState
-        },
-        get ICON_PAGE_SIZE() {
-          return ICON_PAGE_SIZE
-        },
-        get popupBeingRenamed() {
-          return popupBeingRenamed
-        },
-        get entityPickerHintText() {
-          return entityPickerHintText
-        },
+        effectVariantUrlState,
+        ICON_PAGE_SIZE,
+        popupBeingRenamed,
+        entityPickerHintText,
         get runConfig() {
           return positionCustomSelectMenu
         },
@@ -5567,24 +5307,16 @@ export function bootEditor(): void {
       return (assetManagementDepsCache ??= {
         ...homeElements,
         ...fn,
-        get createEditorEntityPickerOption() {
-          return createEditorEntityPickerOption
-        },
-        get createEditorPickerCurrentAsset() {
-          return createEditorPickerCurrentAsset
-        },
-        get createIconPickerOption() {
-          return createIconPickerOption
-        },
+        createEditorEntityPickerOption,
+        createEditorPickerCurrentAsset,
+        createIconPickerOption,
         get editorAssetMatcher() {
           return editorAssetMatcher
         },
         get editorAssetToolbar() {
           return editorAssetToolbar
         },
-        get editorCtx() {
-          return editorCtx
-        },
+        editorCtx,
         get runCopyBackup() {
           return renderCopyBackupDialog
         },

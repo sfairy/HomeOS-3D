@@ -25,11 +25,14 @@
     </template>
 
     <!-- 加载失败：整页替成可重试的空态，避免子分区各自报错 -->
-    <div v-if="loadError" class="settings-premium-empty settings-premium-empty--amber">
-      <AlertCircle class="settings-premium-empty__icon" />
-      <p class="settings-premium-empty__title">{{ '授权状态读取失败' }}</p>
-      <p class="settings-premium-empty__desc">{{ loadError }}</p>
-      <div class="settings-premium-empty__actions">
+    <SettingsEmptyState
+      v-if="loadError"
+      :icon="AlertCircle"
+      title="授权状态读取失败"
+      :description="loadError"
+      tone="amber"
+    >
+      <template #actions>
         <button
           type="button"
           class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -39,8 +42,8 @@
           <RefreshCw :class="['w-3.5 h-3.5', loading && 'animate-spin']" />
           {{ '重试' }}
         </button>
-      </div>
-    </div>
+      </template>
+    </SettingsEmptyState>
 
     <template v-else>
       <SettingsCard v-if="section === 'overview'" full static extra-class="license-card">
@@ -262,6 +265,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { AlertCircle, Copy, Eye, EyeOff, KeyRound, PlugZap, RefreshCw } from '@lucide/vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'

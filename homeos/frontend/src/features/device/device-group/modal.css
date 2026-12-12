@@ -23,13 +23,6 @@
 
 /* 淡入淡出由 modal-theme.css 的 .fade-* 统一定义（opacity 0.3s ease），此处不要重复。 */
 
-.dgm-header-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-
 .entity-card-large {
   background: rgba(22, 22, 30, 0.85);
   -webkit-backdrop-filter: blur(40px) saturate(180%);

@@ -12,12 +12,12 @@ import {
   waterHeaterCapabilityStatusLabel as waterHeaterStatusLabel2,
   createPurifierExtras as createPurifierExtras2,
 } from './climate'
-import { bathHeaterState as bathHeaterState2 } from '../bath-heater/bath-heater'
-import { purifierState as purifierState2 } from '../purifier/purifier-state'
+import { bathHeaterState } from '../bath-heater/bath-heater'
+import { purifierState } from '../purifier/purifier-state'
 import { fanSpeedColumns, resolveFanBindingState } from '../fan/fan'
 import { domElement } from '@/studio/shared/util/dom'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
-import { createRangeFeedback as createRangeFeedback2 } from '@/studio/shared/util/control-timeout'
+import { createRangeFeedback } from '@/studio/shared/util/control-timeout'
 import { createPopupPickers } from '@/studio/shared/util/select-picker'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { createStageDeviceVisual, resolveClimateVisualKind } from '../core/stage-device-visual'
@@ -268,7 +268,7 @@ export function createClimatePanel({
     })
   let feedbackTracker = createFeedback()
   /** 风速滑条：拖动时本地预览，松手提交，10 秒没回显提示「设备未响应」。 */
-  const speedFeedback = createRangeFeedback2({
+  const speedFeedback = createRangeFeedback({
     onChange: () => render(),
     onTimeout: () => {
       errorText = '设备未响应，请重试。'
@@ -434,7 +434,7 @@ export function createClimatePanel({
     },
     resolveDisplayPowerOn = () => {
       if (draftPowerOn !== null) return !!draftPowerOn
-      if (viewModel?.item?.airPurifier) return !!purifierState2(viewModel.item, viewModel.states || {}).on
+      if (viewModel?.item?.airPurifier) return !!purifierState(viewModel.item, viewModel.states || {}).on
       if (viewModel?.item?.pedestalFan) {
         const fanSnap = resolveFanBindingState(viewModel.item, {
           ...(viewModel.states || {}),
@@ -842,7 +842,7 @@ export function createClimatePanel({
         (statusElement.textContent = '各功能独立控制'),
       activeItem.climateType === 'bath-heater' &&
         !viewModel.editing &&
-        (statusElement.textContent = bathHeaterState2(activeItem, viewModel.states).label),
+        (statusElement.textContent = bathHeaterState(activeItem, viewModel.states).label),
       // 取暖壁挂炉：制热时明确写「正在制热」—— 壁挂炉的主实体是 climate，
       // 只显示「制热」会和空调混在一起看不出是地暖在烧。
       isHeatingBoiler(activeItem) &&
@@ -855,7 +855,7 @@ export function createClimatePanel({
           ...(activeItem.entityId && deviceState.raw ? { [activeItem.entityId]: deviceState.raw } : {}),
         })
       : null
-    const purifierStatus = activeItem.airPurifier ? purifierState2(activeItem, viewModel.states) : null
+    const purifierStatus = activeItem.airPurifier ? purifierState(activeItem, viewModel.states) : null
     const effectivePresetMode = String(draftPresetMode ?? deviceState.presetMode ?? '').trim()
     fanStatus && !viewModel.editing && (statusElement.textContent = fanStatus.label || statusElement.textContent),
       // 新风/净化器：状态跟草稿电源，开机时优先显示运行模式名
@@ -1182,7 +1182,7 @@ export function createClimatePanel({
       draftPresetMode !== null && deviceState.presetMode === draftPresetMode && (draftPresetMode = null),
       draftPowerOn !== null &&
         deviceState.on === draftPowerOn &&
-        (!viewModel.item?.airPurifier || purifierState2(viewModel.item, viewModel.states || {}).on === draftPowerOn) &&
+        (!viewModel.item?.airPurifier || purifierState(viewModel.item, viewModel.states || {}).on === draftPowerOn) &&
         (draftPowerOn = null),
       draftMode === null &&
         draftPresetMode === null &&

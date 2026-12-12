@@ -6,8 +6,9 @@ trigger）之间仲裁优先级，避免低优先级联动无声覆盖用户手�
 
 from __future__ import annotations
 
-import time
 from typing import Any
+
+from ...platform.core.runtime.clock import now_ms as _now_ms
 
 HOME_MODE_LINKAGE_PRIORITY: dict[str, int] = {
     "manual": 100,
@@ -33,10 +34,6 @@ DEFAULT_MANUAL_LOCK_MS = 30 * 60_000
 
 def _is_user_driven_source(source: str) -> bool:
     return source in ("manual", "voice", "agent")
-
-
-def _now_ms() -> int:
-    return int(time.time() * 1000)
 
 
 class HomeModeLinkageArbiter:

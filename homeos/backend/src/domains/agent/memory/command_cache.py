@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
@@ -13,6 +12,7 @@ from typing import Any
 from sqlalchemy import delete, select
 
 from ....platform.core.db.models import AgentCommandCacheRow
+from ....platform.core.runtime.clock import now_ms as _now_ms
 
 logger = logging.getLogger("homeos.agent.command_cache")
 
@@ -64,10 +64,6 @@ class LastAction:
     tool_args: dict[str, Any] = field(default_factory=dict)
     #: 操作者用户 ID（纠正逻辑按用户隔离）
     user_id: str | None = None
-
-
-def _now_ms() -> int:
-    return int(time.time() * 1000)
 
 
 def _iter_absolute_numbers(value: Any) -> Iterator[float]:

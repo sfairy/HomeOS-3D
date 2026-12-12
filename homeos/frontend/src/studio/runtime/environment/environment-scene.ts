@@ -1,9 +1,6 @@
-import { bathHeaterState as bathHeaterState2 } from '../bath-heater/bath-heater'
-import { createEnvironmentHalos as createEnvironmentHalos2 } from './environment-halos'
-import {
-  GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
-  genericDeviceProfile as genericDeviceProfile2,
-} from '../device/device'
+import { bathHeaterState } from '../bath-heater/bath-heater'
+import { createEnvironmentHalos } from './environment-halos'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../device/device'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { SPEAKER_MODEL_TYPES } from '../speaker/speaker'
 export function pageDimming(config: any, activeModule: any, isFocusMode = false) {
@@ -21,7 +18,7 @@ export function pageDimming(config: any, activeModule: any, isFocusMode = false)
         speaker: 'devices',
         ...Object.fromEntries(MEDIA_DEVICE_KINDS.map((mediaKind) => [mediaKind, 'devices'])),
         'vacuum-shortcut': 'vacuum',
-        ...Object.fromEntries(GENERIC_DEVICE_KINDS2.map((genericDeviceKind) => [genericDeviceKind, 'devices'])),
+        ...Object.fromEntries(GENERIC_DEVICE_KINDS.map((genericDeviceKind) => [genericDeviceKind, 'devices'])),
       } as any
     )[activeModule] || activeModule
   if (!['overview', 'light', 'environment', 'devices', 'vacuum', 'security'].includes(moduleKey))
@@ -67,10 +64,10 @@ const MODEL_TYPE_TO_PAGE = {
     camera: 'security',
     presence: 'security',
     ...Object.fromEntries(
-      GENERIC_DEVICE_KINDS2.flatMap((profileDeviceKind) =>
-        (
-          genericDeviceProfile2(profileDeviceKind).modelTypes || [genericDeviceProfile2(profileDeviceKind).modelType]
-        ).map((profileModelType: any) => [profileModelType, 'devices']),
+      GENERIC_DEVICE_KINDS.flatMap((profileDeviceKind) =>
+        (genericDeviceProfile(profileDeviceKind).modelTypes || [genericDeviceProfile(profileDeviceKind).modelType]).map(
+          (profileModelType: any) => [profileModelType, 'devices'],
+        ),
       ),
     ),
   },
@@ -94,8 +91,8 @@ const MODEL_TYPE_TO_PAGE = {
     camera: 'camera',
     presence: 'presence',
     ...Object.fromEntries(
-      GENERIC_DEVICE_KINDS2.flatMap((mappedDeviceKind) =>
-        (genericDeviceProfile2(mappedDeviceKind).modelTypes || [genericDeviceProfile2(mappedDeviceKind).modelType]).map(
+      GENERIC_DEVICE_KINDS.flatMap((mappedDeviceKind) =>
+        (genericDeviceProfile(mappedDeviceKind).modelTypes || [genericDeviceProfile(mappedDeviceKind).modelType]).map(
           (mappedModelType: any) => [mappedModelType, mappedDeviceKind],
         ),
       ),
@@ -104,7 +101,7 @@ const MODEL_TYPE_TO_PAGE = {
 function isModelTypeBound(modelType: any, bindingCandidate: any) {
   if (!bindingCandidate) return false
   const deviceKind = (MODEL_TYPE_TO_DEVICE_KIND as any)[modelType]
-  return GENERIC_DEVICE_KINDS2.includes(deviceKind)
+  return GENERIC_DEVICE_KINDS.includes(deviceKind)
     ? !!bindingCandidate.deviceId
     : deviceKind === 'lock'
       ? [
@@ -192,7 +189,7 @@ export function createEnvironmentScene({
     prefersReducedMotion = () =>
       globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true ||
       globalThis.window?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true,
-    halos = createEnvironmentHalos2({
+    halos = createEnvironmentHalos({
       THREE: THREE,
       modeAmount: modeUniform,
     }),
@@ -464,7 +461,7 @@ export function createEnvironmentScene({
           stateRecord = entityStates instanceof Map ? entityStates.get(entityId) : (entityStates as any)?.[entityId],
           state = stateRecord?.newState || stateRecord || {},
           lowerCase = String(state.state || '').toLowerCase(),
-          bathHeaterFeedback = binding.climateType === 'bath-heater' ? bathHeaterState2(binding, entityStates) : null,
+          bathHeaterFeedback = binding.climateType === 'bath-heater' ? bathHeaterState(binding, entityStates) : null,
           isStateActive = bathHeaterFeedback
             ? bathHeaterFeedback.on
             : !['', 'off', 'unknown', 'unavailable'].includes(lowerCase),

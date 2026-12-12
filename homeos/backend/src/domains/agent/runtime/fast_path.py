@@ -7,7 +7,6 @@ import logging
 import math
 import re
 import time
-import unicodedata
 from typing import Any
 
 from .area_service import AgentAreaService
@@ -16,6 +15,7 @@ from .lang_template_service import LangTemplateService
 from ..tools.high_risk_denylist import SceneVoiceControlGate, is_scene_voice_allowed
 from ....platform.core.entity.domain import get_entity_domain
 from ....platform.core.runtime.config_events import CONFIG_UPDATED
+from ....platform.core.runtime.text import normalize_app_name
 
 #: 中文数字 → 阿拉伯数字（只覆盖常见调整幅度）
 
@@ -344,11 +344,6 @@ _MUSIC_BLOCKERS = ("每天", "每次", "如果", "分钟", "小时", "明天", "
 #: 媒体 kind 推断：说「电视」时优先 tv / apple_tv；说「音箱」时优先 speaker / receiver
 _MEDIA_TV_WORDS = ("电视", "apple tv", "appletv", "苹果电视")
 _MEDIA_SPEAKER_WORDS = ("音箱", "音响", "speaker", "homepod", "功放", "回音壁", "soundbar")
-
-
-def normalize_app_name(value: str) -> str:
-    """应用名归一：NFKC + 去空白 + 小写（与设备画像的 app 比较口径一致）。"""
-    return unicodedata.normalize("NFKC", str(value or "")).replace(" ", "").strip().lower()
 
 
 def strip_play_politeness(text: str) -> str:

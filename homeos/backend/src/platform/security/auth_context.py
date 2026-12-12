@@ -35,6 +35,7 @@ from .session_store import (
 )
 from ..core.db.models import LoginSession, User
 from ..core.http.errors import forbidden, unauthorized
+from ..core.runtime.numbers import as_aware_utc
 
 #: 登录会话解析缓存：受保护请求在 TTL 内不再查 sessions 表。
 #: 登出 / 改密会显式清空，因此窗口只影响「同一 token 的并发请求」，不延长吊销。
@@ -173,10 +174,6 @@ def _user_from_db(user: Any) -> dict[str, Any]:
     }
 
 
-def _aware(value: datetime) -> datetime:
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
-
-
 def authenticate_session(
     request: Request, response: Response, session: Session, *, refresh: bool = True
 ) -> User | None:
@@ -220,12 +217,12 @@ def authenticate_session(
         return None
     record, user = row
     now = datetime.now(UTC)
-    if _aware(record.expires_at) <= now:
+    if as_aware_utc(record.expires_at) <= now:
         session.delete(record)
         session.commit()
         return None
     max_age = settings.session_max_age_seconds
-    if refresh and not ticket_authenticated and now - _aware(record.last_seen_at) >= timedelta(
+    if refresh and not ticket_authenticated and now - as_aware_utc(record.last_seen_at) >= timedelta(
         seconds=LAST_SEEN_REFRESH_SECONDS
     ):
         record.last_seen_at = now

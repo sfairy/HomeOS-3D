@@ -1,5 +1,5 @@
 import { patchStudioFacadeState } from '@/studio/engine/facades'
-import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/normalization'
+import { isCourtyardDrawing } from '../loaders/normalization'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioControlElement } from '../app-types'
 import { type StudioAppContext } from '../app-context'
@@ -8,7 +8,7 @@ export function refreshStepChecklist(appCtx: StudioAppContext) {
   const stepCompletionFlags = {
       background: !!appCtx.studioState.background,
       scale: !!appCtx.studioState.calibration,
-      walls: appCtx.studioState.walls.length > 0 || appCtx.studioState.items.some(isCourtyardDrawing2),
+      walls: appCtx.studioState.walls.length > 0 || appCtx.studioState.items.some(isCourtyardDrawing),
       items: appCtx.studioState.items.some((nonLampCheckItem) => !lampItemTypeSet.has(nonLampCheckItem.type)),
       lights: appCtx.studioState.items.some((lampCheckItem) => lampItemTypeSet.has(lampCheckItem.type)),
       export: appCtx.isExporting,

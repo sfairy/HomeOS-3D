@@ -190,13 +190,13 @@
         </template>
 
         <div v-else class="embed-workspace__empty">
-          <div class="settings-premium-empty settings-premium-empty--sky">
-            <Globe class="settings-premium-empty__icon" />
-            <p class="settings-premium-empty__title">{{ '暂无内嵌页面' }}</p>
-            <p class="settings-premium-empty__desc">
-              {{ '添加外部系统页面，在 HomeOS 内 iframe 嵌入展示' }}
-            </p>
-            <div class="settings-premium-empty__actions">
+          <SettingsEmptyState
+            :icon="Globe"
+            title="暂无内嵌页面"
+            description="添加外部系统页面，在 HomeOS 内 iframe 嵌入展示"
+            tone="sky"
+          >
+            <template #actions>
               <button
                 type="button"
                 class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -205,8 +205,8 @@
                 <Plus class="w-3.5 h-3.5" />
                 {{ '添加网页' }}
               </button>
-            </div>
-          </div>
+            </template>
+          </SettingsEmptyState>
         </div>
       </div>
     </div>
@@ -215,6 +215,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import PageShell from '@/features/settings/shell/PageShell.vue'

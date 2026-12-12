@@ -2,9 +2,9 @@
  * 素材选择器：实体候选、图标/图片菜单定位、大图预览、自然尺寸测量与文件夹选项。
  */
 import { EditorContext } from '../canvas/editor-context'
-import { TOGGLE_ENTITY_DOMAINS as TOGGLE_ENTITY_DOMAINS2 } from '../../shared/action-rules'
-import { clampNumber as clampNumber2 } from '../editor'
-import { findComponent as findComponent2 } from '../component-tree'
+import { TOGGLE_ENTITY_DOMAINS } from '../../shared/action-rules'
+import { clampNumber } from '../editor'
+import { findComponent } from '../component-tree'
 import { positionFloatingMenu } from '../../shared/util/editor-floating-layout'
 import { updateRelatedPopup } from '../popups/related-entities'
 
@@ -14,9 +14,9 @@ export interface AssetPickerDeps {
   airConditionerEntityMenuElement: any
   airConditionerEntityOptionsElement: any
   airConditionerEntitySearchElement: any
-  allAssets: any
-  applyAssetNaturalSize: any
-  assetMatchesId: any
+  allAssets: (...args: any[]) => any
+  applyAssetNaturalSize: (...args: any[]) => any
+  assetMatchesId: (...args: any[]) => any
   cameraEntityButtonElement: any
   cameraEntityMenuElement: any
   cameraEntityOptionsElement: any
@@ -61,18 +61,18 @@ export interface AssetPickerDeps {
   lineChartEntityOptionsElement: any
   lineChartEntitySearchInputElement: any
   loadNavigationIconOptions: any
-  measureAssetImageSize: any
+  measureAssetImageSize: (...args: any[]) => any
   mutateDocument: any
   navigationEntityButtonElement: any
   navigationEntityMenuElement: any
   navigationEntityOptionsElement: any
   navigationEntitySearchElement: any
   pendingAssetProbeKeysSet: any
-  positionAssetLargePreview: any
+  positionAssetLargePreview: (...args: any[]) => any
   removedComponent: any
   renderNavigationIconPreview: any
-  resolveAssetPreviewUrl: any
-  resolveEffectAssetUrl: any
+  resolveAssetPreviewUrl: (...args: any[]) => any
+  resolveEffectAssetUrl: (...args: any[]) => any
   runAlt: any
   runExtraAlt: any
   runExtraTwin: any
@@ -82,7 +82,7 @@ export interface AssetPickerDeps {
   runQueue: any
   runSnapshot: any
   runState: any
-  syncAssetFolderOptions: any
+  syncAssetFolderOptions: (...args: any[]) => any
   titleButtonEntityButtonElement: any
   titleButtonEntityMenuElement: any
   titleButtonEntityOptionsElement: any
@@ -135,7 +135,7 @@ export function resolveEntityPickerConfig(deps: AssetPickerDeps, componentType =
         except: 'light-statistics-action-entity',
         relatedSettings: false,
         recommended: (relatedPopupElementRef: any) =>
-          TOGGLE_ENTITY_DOMAINS2.has(deps.renderNavigationIconPreview(relatedPopupElementRef)) ? 2 : 0,
+          TOGGLE_ENTITY_DOMAINS.has(deps.renderNavigationIconPreview(relatedPopupElementRef)) ? 2 : 0,
       }
     : ['navigation-button', 'scene-mode'].includes(componentType)
       ? {
@@ -149,7 +149,7 @@ export function resolveEntityPickerConfig(deps: AssetPickerDeps, componentType =
           recommended: (relatedPopupElementEntry: any) =>
             relatedPopupElementEntry?.virtual
               ? 3
-              : TOGGLE_ENTITY_DOMAINS2.has(deps.renderNavigationIconPreview(relatedPopupElementEntry))
+              : TOGGLE_ENTITY_DOMAINS.has(deps.renderNavigationIconPreview(relatedPopupElementEntry))
                 ? 2
                 : 0,
         }
@@ -164,7 +164,7 @@ export function resolveEntityPickerConfig(deps: AssetPickerDeps, componentType =
             recommended: (relatedPopupElementRecord: any) =>
               relatedPopupElementRecord?.virtual
                 ? 3
-                : TOGGLE_ENTITY_DOMAINS2.has(deps.renderNavigationIconPreview(relatedPopupElementRecord))
+                : TOGGLE_ENTITY_DOMAINS.has(deps.renderNavigationIconPreview(relatedPopupElementRecord))
                   ? 2
                   : 0,
           }
@@ -220,7 +220,7 @@ export function resolveEntityPickerConfig(deps: AssetPickerDeps, componentType =
                     options: deps.iconButtonEntityOptionsElement,
                     except: 'icon-button-entity',
                     recommended: (relatedPopupElementText: any) =>
-                      TOGGLE_ENTITY_DOMAINS2.has(deps.renderNavigationIconPreview(relatedPopupElementText)),
+                      TOGGLE_ENTITY_DOMAINS.has(deps.renderNavigationIconPreview(relatedPopupElementText)),
                   }
                 : componentType === 'presence-sensor'
                   ? {
@@ -468,7 +468,7 @@ export function resolveAssetPreviewUrl(deps: AssetPickerDeps, asset = 'image') {
     assetRelativePath = Math.max(150, Math.min(430, assetRelativePathState ? availableSizeKey : measuredBoundsName)),
     left2 = assetIdText.left
   ;(ao4.menu.style.left =
-    clampNumber2(
+    clampNumber(
       left2,
       assetMenuHorizontalMarginPx,
       Math.max(assetMenuHorizontalMarginPx, window.innerWidth - availableSizeName - assetMenuHorizontalMarginPx),
@@ -636,7 +636,7 @@ export function applyAssetNaturalSize(
   const buildAssetLayout = (layoutPosition: any, layoutScale: any) => {
     const naturalWidth = Number(layoutPosition?.width || naturalSize.width),
       naturalHeight = Number(layoutPosition?.height || naturalSize.height),
-      scaleFactor = clampNumber2(Number(layoutScale || 1), 0.01, 5),
+      scaleFactor = clampNumber(Number(layoutScale || 1), 0.01, 5),
       centerY = Number(layoutPosition?.x || 0) + naturalWidth / 2,
       centerYState = Number(layoutPosition?.y || 0) + naturalHeight / 2
     return {
@@ -647,7 +647,7 @@ export function applyAssetNaturalSize(
         width: naturalSize.width,
         height: naturalSize.height,
       },
-      scale: clampNumber2((naturalWidth * scaleFactor) / naturalSize.width, 0.01, 5),
+      scale: clampNumber((naturalWidth * scaleFactor) / naturalSize.width, 0.01, 5),
     }
   }
   if (
@@ -697,7 +697,7 @@ export function probeAssetNaturalSize(deps: AssetPickerDeps, probedComponent: an
     deps
       .measureAssetImageSize(probedAsset)
       .then((measuredSize: any) => {
-        const liveComponent = findComponent2(deps.editorCtx.activeProject?.document, probedComponent.id)?.component
+        const liveComponent = findComponent(deps.editorCtx.activeProject?.document, probedComponent.id)?.component
         !liveComponent ||
           liveComponent.properties?.assetId !== probedAsset.assetId ||
           ((liveComponent.properties?.layoutMode === 'fill' ||
@@ -706,7 +706,7 @@ export function probeAssetNaturalSize(deps: AssetPickerDeps, probedComponent: an
             Number(liveComponent.properties?.naturalWidth) === measuredSize.width &&
             Number(liveComponent.properties?.naturalHeight) === measuredSize.height) ||
           deps.mutateDocument((mutatedDocument: any) => {
-            const matchedDocumentComponent = findComponent2(mutatedDocument, probedComponent.id)?.component
+            const matchedDocumentComponent = findComponent(mutatedDocument, probedComponent.id)?.component
             !matchedDocumentComponent ||
               matchedDocumentComponent.properties?.assetId !== probedAsset.assetId ||
               deps.applyAssetNaturalSize(matchedDocumentComponent, probedAsset.assetId, measuredSize)
@@ -744,9 +744,9 @@ export function positionAssetLargePreview(
         ? menuRectState.right + previewGapPx
         : menuRectState.left - previewRect.width - previewGapPx
   ;(deps.imageAssetLargePreviewImageElement.style.left =
-    clampNumber2(previewLeftPx, 12, Math.max(12, window.innerWidth - previewRect.width - 12)) + 'px'),
+    clampNumber(previewLeftPx, 12, Math.max(12, window.innerWidth - previewRect.width - 12)) + 'px'),
     (deps.imageAssetLargePreviewImageElement.style.top =
-      clampNumber2(optionRect.top, 12, Math.max(12, window.innerHeight - previewRect.height - 12)) + 'px')
+      clampNumber(optionRect.top, 12, Math.max(12, window.innerHeight - previewRect.height - 12)) + 'px')
 }
 
 export function scheduleAssetPreview(

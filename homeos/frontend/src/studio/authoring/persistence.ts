@@ -1,22 +1,18 @@
 import { normalizeStudioDocument } from './scene/payload/document-payload'
-import { normalizeBaseLightingByTheme as normalizeBaseLightingByTheme2 } from './loaders/normalization'
-import { normalizeSceneStyle as normalizeSceneStyle2 } from '@/studio/shared/scene-styles'
+import { normalizeBaseLightingByTheme } from './loaders/normalization'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { previewStyleOrDefault, syncPreviewStyleSelect, syncNaturalWoodForAppCtx } from './editor-ui/preview-style'
 import { syncLightingRow } from './editor-ui/lighting'
 import { type StudioAppContext } from './app-context'
 import { type StudioAppRuntime } from './app-runtime/contract'
 import { remapOpeningsToWalls } from './plan/wall-segments'
 import { domElement } from '@/studio/shared/util/dom'
-import {
-  clampWindowT as clampWindowT2,
-  mergeCollinearWallSegments as mergeCollinearWallSegments2,
-  remapWallAttachment as remapWallAttachment2,
-} from './plan/geometry'
+import { clampWindowT, mergeCollinearWallSegments, remapWallAttachment as remapWallAttachment2 } from './plan/geometry'
 import {
   remapWindowOrientation as remapWindowOrientation2,
   type WindowWallSegment,
 } from '@/studio/shared/scene/window/deletion'
-import { syncCourtyardGates as syncCourtyardGates2 } from './plan/courtyard-geometry'
+import { syncCourtyardGates } from './plan/courtyard-geometry'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { urlFlag } from './render-kit/url-flags'
 import { shellNotify } from '@/studio/platform/shell-chrome'
@@ -28,7 +24,7 @@ import { applyDocumentPatch, canApplyDocumentPatch, type DocumentPatch } from '.
 import { diffDocumentPatches, describeDocumentPatch } from './store'
 import { refreshStepChecklist } from './editor-ui/onboarding'
 import { type StudioApiRequestOptions } from './app-types'
-import { validatePlacementChange as validatePlacementChange2 } from './items/placement/placement'
+import { validatePlacementChange } from './items/placement/placement'
 import { buildStudioHistoryPatch } from './editor-ui/history'
 import { historyChangePreviewScope, itemPreviewScope, type PreviewScope } from './scene/preview-scope'
 import { previewScopeOptions } from './interaction/picking'
@@ -87,8 +83,8 @@ function draftBaseLighting(
 ) {
   const style = previewStyleOrDefault(project?.sceneStyle)
   runtime.appCtx.sceneStyle = style
-  const byTheme = normalizeBaseLightingByTheme2(project?.baseLightingByTheme)
-  return byTheme[normalizeSceneStyle2(style)] ?? project?.baseLighting
+  const byTheme = normalizeBaseLightingByTheme(project?.baseLightingByTheme)
+  return byTheme[normalizeSceneStyle(style)] ?? project?.baseLighting
 }
 
 /**
@@ -191,7 +187,7 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
     // 载入时风格就已经是自然木语的话，也必须补一次启停（否则贴图与环境永远不加载）。
     syncNaturalWoodForAppCtx(
       appCtx,
-      normalizeSceneStyle2(appCtx.sceneStyle),
+      normalizeSceneStyle(appCtx.sceneStyle),
       (appCtx.studioState?.settings as Record<string, unknown> | undefined)?.warmBackgroundTheme as string | undefined,
     ),
     (appCtx.activeFloorId = appCtx.studioProject.activeFloorId),
@@ -313,7 +309,7 @@ export function markWallsChanged(runtime: StudioAppRuntime) {
 
 export function rebuildWallIndex(runtime: StudioAppRuntime) {
   const wallByIdBeforeMerge = new Map(runtime.appCtx.studioState.walls.map((wallEntry) => [wallEntry.id, wallEntry])),
-    mergedWallResult = mergeCollinearWallSegments2(runtime.appCtx.studioState.walls, 0.000001)
+    mergedWallResult = mergeCollinearWallSegments(runtime.appCtx.studioState.walls, 0.000001)
   if (mergedWallResult.walls.length === runtime.appCtx.studioState.walls.length) return 0
   const wallByIdAfterMerge = new Map(
       mergedWallResult.walls.map((mergedWallEntry: any) => [mergedWallEntry.id, mergedWallEntry]),
@@ -325,7 +321,7 @@ export function rebuildWallIndex(runtime: StudioAppRuntime) {
       if (!mergedWallId || !sourceWallRecord || !targetWallRecord) return attachmentRecord
       const remappedAttachment = remapWallAttachment2(attachmentRecord, sourceWallRecord, targetWallRecord)
       return (
-        (remappedAttachment.t = clampWindowT2(targetWallRecord, remappedAttachment, runtime.getPixelsPerMeter() || 1)),
+        (remappedAttachment.t = clampWindowT(targetWallRecord, remappedAttachment, runtime.getPixelsPerMeter() || 1)),
         remappedAttachment
       )
     },
@@ -723,7 +719,7 @@ export function markDocumentDirty(runtime: StudioAppRuntime) {
   }
   // C5：编辑真正落地时才把编辑前快照 diff 成 DocumentPatch 入栈。
   runtime.flushPendingHistory()
-  syncCourtyardGates2(runtime.appCtx.studioState.items, runtime.getPixelsPerMeter() || 100),
+  syncCourtyardGates(runtime.appCtx.studioState.items, runtime.getPixelsPerMeter() || 100),
     (runtime.appCtx.isExporting = false),
     (runtime.appCtx.localSaveRevision += 1),
     (runtime.appCtx.firstLocalChangeAt ??= Date.now()),
@@ -1134,7 +1130,7 @@ function resolveHistoryPreviewScope(
 }
 
 export function validateSelectionChange(runtime: StudioAppRuntime, placementChange: any) {
-  const placementError = validatePlacementChange2(
+  const placementError = validatePlacementChange(
     placementChange,
     runtime.appCtx.studioState,
     runtime.getPixelsPerMeter() || 100,

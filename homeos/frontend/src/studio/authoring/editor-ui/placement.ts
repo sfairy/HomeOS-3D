@@ -1,8 +1,8 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
-import { clamp as clamp2 } from '../plan/geometry'
-import { syncControlValue as syncControlValue2 } from './controls'
-import { finite as finite2 } from '../loaders/normalization'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
+import { clamp } from '../plan/geometry'
+import { syncControlValue } from './controls'
+import { finite } from '../loaders/normalization'
 import {
   setUserDecorationStageContext,
   decorationPlacementFields,
@@ -38,13 +38,13 @@ export function syncSnapControls(runtime: StudioAppRuntime) {
   for (const snapSettingInput of runtime.snapSettingControls)
     snapSettingInput.checked =
       (runtime.appCtx.studioState.settings as any)[snapSettingInput.dataset.snapSetting!] !== false
-  syncControlValue2(
+  syncControlValue(
     runtime.snapToleranceInput,
-    clamp2(Math.round(finite2(runtime.appCtx.studioState.settings.snapTolerance, 13)), 6, 24),
+    clamp(Math.round(finite(runtime.appCtx.studioState.settings.snapTolerance, 13)), 6, 24),
   ),
     /* `hos-range-ui` 的左侧金色段靠 `--progress-pct` 裁切：每次回填数值都要同步一次，
        否则改档位后条子还停在旧进度。 */
-    syncHtmlRangeProgress2(runtime.snapToleranceInput),
+    syncHtmlRangeProgress(runtime.snapToleranceInput),
     (runtime.snapToleranceValueElement.textContent = runtime.snapToleranceInput.value + ' px'),
     runtime.appCtx.activeSnapTarget ||
       (runtime.snapIndicatorElement.textContent = isSnapOn ? '吸附：开启' : '吸附：关闭')
@@ -62,12 +62,12 @@ export function applySnapTolerance(runtime: StudioAppRuntime, resizeMoveEvent: a
   runtime.detailsResizerElement.dataset.resizeAxis = 'both'
   const heightRatioDelta = dragDeltaY / draggedDetailsPanelRect.height,
     widthRatioDelta = dragDeltaX / draggedStudioShellRect.width
-  ;(runtime.appCtx.studioState.settings.previewPanelRatio = clamp2(
+  ;(runtime.appCtx.studioState.settings.previewPanelRatio = clamp(
     runtime.appCtx.dragStart.startPreviewRatio + heightRatioDelta,
     yl4.minimumHeightRatio,
     yl4.maximumHeightRatio,
   )),
-    (runtime.appCtx.studioState.settings.detailsPanelWidthRatio = clamp2(
+    (runtime.appCtx.studioState.settings.detailsPanelWidthRatio = clamp(
       runtime.appCtx.dragStart.startWidthRatio - widthRatioDelta,
       yl4.minimumWidthRatio,
       yl4.maximumWidthRatio,
@@ -97,9 +97,9 @@ export function applyWallOpacityInput(runtime: StudioAppRuntime) {
     (runtime.appCtx.pointerReleaseTimeoutId = null),
     runtime.appCtx.activePointerId &&
       ((runtime.appCtx.activePointerId = null),
-      syncControlValue2(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2)),
-      syncControlValue2(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2)),
-      syncControlValue2(
+      syncControlValue(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2)),
+      syncControlValue(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2)),
+      syncControlValue(
         runtime.globalWallOpacityInput,
         Math.round(runtime.appCtx.studioState.settings.wallOpacity * 100),
       ),
@@ -116,8 +116,8 @@ export function scheduleWallApply(runtime: StudioAppRuntime, wallApplyDelayMs = 
 }
 
 export function commitWallHeight(runtime: StudioAppRuntime) {
-  const committedWallHeight = clamp2(
-    finite2(runtime.globalWallHeightInput.value, runtime.appCtx.studioState.settings.wallHeight),
+  const committedWallHeight = clamp(
+    finite(runtime.globalWallHeightInput.value, runtime.appCtx.studioState.settings.wallHeight),
     0.01,
     6,
   )
@@ -137,8 +137,8 @@ export function commitWallHeight(runtime: StudioAppRuntime) {
 }
 
 export function commitWallThickness(runtime: StudioAppRuntime) {
-  const committedWallThickness = clamp2(
-    finite2(runtime.globalWallThicknessInput.value, runtime.appCtx.studioState.settings.wallThickness),
+  const committedWallThickness = clamp(
+    finite(runtime.globalWallThicknessInput.value, runtime.appCtx.studioState.settings.wallThickness),
     0.01,
     3,
   )
@@ -160,11 +160,8 @@ export function commitWallThickness(runtime: StudioAppRuntime) {
 
 export function commitWallOpacity(runtime: StudioAppRuntime) {
   const committedWallOpacity =
-    clamp2(
-      finite2(runtime.globalWallOpacityInput.value, runtime.appCtx.studioState.settings.wallOpacity * 100),
-      0,
-      100,
-    ) / 100
+    clamp(finite(runtime.globalWallOpacityInput.value, runtime.appCtx.studioState.settings.wallOpacity * 100), 0, 100) /
+    100
   Math.abs(committedWallOpacity - runtime.appCtx.studioState.settings.wallOpacity) < 1e-8 ||
     (runtime.applyWallHeightInput(runtime.globalWallOpacityInput),
     (runtime.appCtx.studioState.settings.wallOpacity = committedWallOpacity),

@@ -1,10 +1,7 @@
-import {
-  requestInteraction3dAccess as requestInteraction3dAccess2,
-  getInteraction3dEditorView as getInteraction3dEditorView2,
-} from '@/studio/bridge/bridge'
+import { requestInteraction3dAccess, getInteraction3dEditorView } from '@/studio/bridge/bridge'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
-import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@/studio/bridge/definition'
+import { normalizeInteraction3dLightingMode } from '@/studio/bridge/definition'
 
 const APPEARANCE_GROUPS: [string, [string, string, number, number, number][]][] = [
   [
@@ -49,14 +46,14 @@ export async function openInteraction3dAppearanceEditor({
   onSave: onAppearanceSave,
 }: any) {
   if (
-    normalizeInteraction3dLightingMode2(
+    normalizeInteraction3dLightingMode(
       appearanceComponent.properties?.lightingMode,
       appearanceComponent.properties?.lightingModeVersion,
     ) === 'region'
   )
     return
-  await requestInteraction3dAccess2()
-  const editorView = getInteraction3dEditorView2(appearanceComponent.id)
+  await requestInteraction3dAccess()
+  const editorView = getInteraction3dEditorView(appearanceComponent.id)
   if (!editorView?.metadata) throw new Error('户型还在加载，请稍候再打开进阶设置。')
   const structuredClone4 = structuredClone(appearanceComponent.properties || {})
   let sourceBaseLighting = {
@@ -142,7 +139,7 @@ export async function openInteraction3dAppearanceEditor({
       if (!(isAppearanceDirty || appearanceSaveButton.disabled)) {
         appearanceSaveButton.disabled = true
         try {
-          if ((await requestInteraction3dAccess2(), isAppearanceDirty)) return
+          if ((await requestInteraction3dAccess(), isAppearanceDirty)) return
           /**
            * 风格在这期间被换掉 → 这次快照的滑条值属于旧风格，落盘会把新风格的默认光照冲掉。
            * 读**舞台真源**（`getSceneStyle`），不读组件属性（同一份过期数据）。

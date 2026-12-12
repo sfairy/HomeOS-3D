@@ -10,6 +10,7 @@ from typing import Any
 
 from ...platform.core.db.json_field import object_field
 from ...platform.core.runtime.background import spawn_awaitable, spawn_background
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 logger = logging.getLogger("homeos.state_store.entity_area")
 
@@ -499,13 +500,6 @@ class EntityAreaEnrichmentService:
         result = emit("ha.state_changed", payload)
         if inspect.isawaitable(result):
             spawn_awaitable(result)
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def warm_area_index(enrichment: EntityAreaEnrichmentService) -> None:

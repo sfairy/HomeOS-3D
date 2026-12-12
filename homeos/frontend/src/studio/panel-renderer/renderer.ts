@@ -1,28 +1,22 @@
 import {
-  cameraRecordNeedsHlsPrewarm as cameraRecordNeedsHlsPrewarm2,
-  componentFamiliesForDocument as componentFamiliesForDocument2,
-  ensureRegistryComponents as ensureRegistryComponents2,
-  iconButtonEffectLightVisualAwaiting as iconButtonEffectLightVisualAwaiting2,
-  iconButtonEffectLightVisualState as iconButtonEffectLightVisualState2,
-  prewarmCameraMedia as prewarmCameraMedia2,
-  renderRegisteredComponent as renderRegisteredComponent2,
+  cameraRecordNeedsHlsPrewarm,
+  componentFamiliesForDocument,
+  ensureRegistryComponents,
+  iconButtonEffectLightVisualAwaiting,
+  iconButtonEffectLightVisualState,
+  prewarmCameraMedia,
+  renderRegisteredComponent,
   setBuiltinAssetVersions as setBuiltinAssetVersions2,
-  staticAssetImageSource as staticAssetImageSource2,
+  staticAssetImageSource,
 } from './registry/index'
 import { onPageCacheResume, onPageCacheSuspend } from '../../kernel/page-cache-lifecycle'
 import { createDashboardFonts, reportDashboardFontError } from '../shared/dashboard-fonts'
-import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
+import { randomUUID } from '@/kernel/core/random-uuid'
 
-import {
-  applyXiaomiDeviceProfile as applyXiaomiDeviceProfile2,
-  resolveXiaomiDeviceProfile as resolveXiaomiDeviceProfile2,
-} from '../platform/entity-role-profiles'
-import { relatedPopupContext as relatedPopupContext2 } from '../shared/related-entities'
-import { entityPowerTarget as entityPowerTarget2 } from './entity-power'
-import {
-  ICON_VISIBILITY_VIRTUAL_KIND as ICON_VISIBILITY_VIRTUAL_KIND2,
-  parseVirtualEntityId as parseVirtualEntityId2,
-} from '../shared/virtual-entities'
+import { applyXiaomiDeviceProfile, resolveXiaomiDeviceProfile } from '../platform/entity-role-profiles'
+import { relatedPopupContext } from '../shared/related-entities'
+import { entityPowerTarget } from './entity-power'
+import { ICON_VISIBILITY_VIRTUAL_KIND, parseVirtualEntityId } from '../shared/virtual-entities'
 import {
   airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2,
   airflowLayerGeometry as airflowLayerGeometry2,
@@ -59,7 +53,7 @@ import {
   relativeLightColorTemperature as relativeLightColorTemperature2,
   rgbToHsColor as rgbToHsColor2,
 } from '@/studio/shared/device'
-import { entityMetadataIsAvailable as entityMetadataIsAvailable2 } from '@/studio/shared/device'
+import { entityMetadataIsAvailable } from '@/studio/shared/device'
 import {
   relatedVacuumBatteryEntity as relatedVacuumBatteryEntity2,
   vacuumActionService as vacuumActionService2,
@@ -93,7 +87,7 @@ import {
 } from './controls/cover-runtime'
 import { runtimeDialogUsesStableMotion as runtimeDialogUsesStableMotion2 } from './dialog-motion'
 import {
-  EntityRequestPolicy as EntityRequestPolicy2,
+  EntityRequestPolicy,
   HistoryRefreshCoordinator as HistoryRefreshCoordinator2,
   RuntimeEffectImageLoader as RuntimeEffectImageLoader2,
   RuntimeStaticImageCache as RuntimeStaticImageCache2,
@@ -101,7 +95,7 @@ import {
   historyRequestStillRelevant as historyRequestStillRelevant2,
 } from './caches'
 import {
-  collectComponents as collectComponents2,
+  collectComponents,
   lineChartRuntimeStateNeedsHydration as lineChartRuntimeStateNeedsHydration2,
   syncedLineChartProperties as syncedLineChartProperties2,
 } from './document'
@@ -358,7 +352,7 @@ export class PanelRenderer {
   declare historySeriesCache: Map<any, any>
   declare historyFetches: Set<any>
   declare historyRefreshCoordinator: HistoryRefreshCoordinator2
-  declare historyRequestPolicy: EntityRequestPolicy2
+  declare historyRequestPolicy: EntityRequestPolicy
   declare historyAbortControllers: Set<AbortController>
   declare historyRetryTimer: number
   declare historyRetryAttempt: number
@@ -442,7 +436,7 @@ export class PanelRenderer {
             rendererOptions.onError?.(errorObject)!
         },
       }),
-      (this.renderNamespace = 'renderer-' + randomUUID2().replace(/[^a-z0-9]/gi, '')),
+      (this.renderNamespace = 'renderer-' + randomUUID().replace(/[^a-z0-9]/gi, '')),
       (this.document = null),
       (this.page = null),
       (this.states = rendererOptions.runtimeStateCache instanceof Map ? rendererOptions.runtimeStateCache : new Map()),
@@ -457,7 +451,7 @@ export class PanelRenderer {
         rendererOptions.historySeriesCache instanceof Map ? rendererOptions.historySeriesCache : new Map()),
       (this.historyFetches = new Set()),
       (this.historyRefreshCoordinator = new HistoryRefreshCoordinator2()),
-      (this.historyRequestPolicy = new EntityRequestPolicy2()),
+      (this.historyRequestPolicy = new EntityRequestPolicy()),
       (this.historyAbortControllers = new Set()),
       (this.historyRetryTimer = 0),
       (this.historyRetryAttempt = 0),
@@ -591,7 +585,7 @@ export class PanelRenderer {
         this.removedRuntimeEntityIds.clear(),
         (this.document = this.options.editable ? structuredClone(documentPayload) : documentPayload),
         (this.vacuumMapEntityIds = new Set(
-          collectComponents2(
+          collectComponents(
             [
               ...(this.document.sharedComponents || []),
               ...this.document.pages.flatMap((documentPageRecord: any) => documentPageRecord.components || []),
@@ -613,16 +607,16 @@ export class PanelRenderer {
         this.preloadStaticImages(),
         !this.options.editable)
       ) {
-        const filter = collectComponents2(
+        const filter = collectComponents(
           [
             ...(this.document.sharedComponents || []),
             ...this.document.pages.flatMap((cameraPageRecord: any) => cameraPageRecord.components || []),
           ],
-          (cameraComponentRecord) => cameraRecordNeedsHlsPrewarm2(cameraComponentRecord),
+          (cameraComponentRecord) => cameraRecordNeedsHlsPrewarm(cameraComponentRecord),
         )
           .map((cameraImageComponent) => String(cameraImageComponent.bindings?.entity?.entityId || ''))
           .filter(Boolean)
-        prewarmCameraMedia2(filter)
+        prewarmCameraMedia(filter)
       }
       this.connectRuntime(), this.refreshHistorySeries()
       // 组件族按草稿裁剪懒加载：编辑器要全量（随时可插入新类型），展示端只要文档里出现的族。
@@ -630,8 +624,8 @@ export class PanelRenderer {
       const loadedDocument = this.document,
         pendingComponentFamilies =
           this.options.editable === true
-            ? ensureRegistryComponents2()
-            : ensureRegistryComponents2(componentFamiliesForDocument2(loadedDocument))
+            ? ensureRegistryComponents()
+            : ensureRegistryComponents(componentFamiliesForDocument(loadedDocument))
       pendingComponentFamilies.then(
         (newlyLoadedFamilies: string[]) => {
           // 只有「这次真的补到了新族」才重渲染：首帧已经画成占位框的控件需要被替换，
@@ -656,11 +650,11 @@ export class PanelRenderer {
   ['preloadStaticImages']() {
     if (!this.document || !this.page) return
     const collectPageImageSources = (pageRecord: any) =>
-        collectComponents2(
+        collectComponents(
           pageRecord,
           (assetImageComponent) => assetImageComponent.type === 'image' && assetImageComponent.properties?.assetId,
         )
-          .map((assetImageRecord) => staticAssetImageSource2(assetImageRecord.properties.assetId))
+          .map((assetImageRecord) => staticAssetImageSource(assetImageRecord.properties.assetId))
           .filter(Boolean),
       sharedComponentById = new Map(
         (this.document.sharedComponents || []).map((sharedComponentRecord: any) => [
@@ -706,7 +700,7 @@ export class PanelRenderer {
         (this.detailsStateSync?.refreshEntityCatalog?.(), this.renderComponents(true), this.connectRuntime())
   }
   ['deviceProfile'](runtimeEntityKey: any) {
-    return resolveXiaomiDeviceProfile2(runtimeEntityKey, this.entityMetadata, this.deviceMetadata, this.states)
+    return resolveXiaomiDeviceProfile(runtimeEntityKey, this.entityMetadata, this.deviceMetadata, this.states)
   }
   ['runtimeEntityId'](entityIdValue: any) {
     return String(entityIdValue || '')
@@ -719,8 +713,8 @@ export class PanelRenderer {
     return this.virtualEntityStates.get(this.iconVisibilityPageKey()) !== false
   }
   ['toggleVirtualEntity'](virtualEntityId: any) {
-    const parsedVirtualEntity = parseVirtualEntityId2(virtualEntityId)
-    if (!parsedVirtualEntity || parsedVirtualEntity.kind !== ICON_VISIBILITY_VIRTUAL_KIND2)
+    const parsedVirtualEntity = parseVirtualEntityId(virtualEntityId)
+    if (!parsedVirtualEntity || parsedVirtualEntity.kind !== ICON_VISIBILITY_VIRTUAL_KIND)
       throw new Error('虚拟实体不存在。')
     if (
       ![...this.componentRecords.values()].some(
@@ -824,7 +818,7 @@ export class PanelRenderer {
     profiledEntityComponent: any,
     profiledEntityId = profiledEntityComponent?.bindings?.entity?.entityId || '',
   ) {
-    return applyXiaomiDeviceProfile2(
+    return applyXiaomiDeviceProfile(
       profiledEntityComponent,
       this.deviceProfile(this.runtimeEntityId(profiledEntityId)) || this.deviceProfile(profiledEntityId),
     )
@@ -835,9 +829,9 @@ export class PanelRenderer {
   ) {
     const runtimeEntityId3 = this.runtimeEntityId(powerTargetEntityId),
       deviceProfile = this.deviceProfile(runtimeEntityId3) || this.deviceProfile(powerTargetEntityId),
-      resolvedPowerEntityId = entityPowerTarget2(runtimeEntityId3, powerTargetComponent, deviceProfile)
+      resolvedPowerEntityId = entityPowerTarget(runtimeEntityId3, powerTargetComponent, deviceProfile)
     if (resolvedPowerEntityId !== runtimeEntityId3) return this.runtimeEntityId(resolvedPowerEntityId)
-    const relatedPopupRelation = relatedPopupContext2(
+    const relatedPopupRelation = relatedPopupContext(
       powerTargetComponent,
       this.entityMetadata,
       this.deviceMetadata,
@@ -845,7 +839,7 @@ export class PanelRenderer {
     )
     if (powerTargetComponent?.type !== 'air-conditioner' && relatedPopupRelation?.deviceType === 'bath-heater') {
       const siblingEntityRecord = relatedPopupRelation.siblings?.find(
-        (lightEntityRecord) => lightEntityRecord.domain === 'light' && entityMetadataIsAvailable2(lightEntityRecord),
+        (lightEntityRecord) => lightEntityRecord.domain === 'light' && entityMetadataIsAvailable(lightEntityRecord),
       )
       if (siblingEntityRecord?.entityId) return this.runtimeEntityId(siblingEntityRecord.entityId)
     }
@@ -1080,7 +1074,7 @@ export class PanelRenderer {
           navigate: (navigationPath: any) => this.navigate(navigationPath),
           cleanup: (cleanupCallback: any) => this.cleanups.push(cleanupCallback),
         },
-        renderedComponentElement = renderRegisteredComponent2(
+        renderedComponentElement = renderRegisteredComponent(
           this.profiledComponent(propertyComponentRecord),
           componentRenderOptions,
         ),
@@ -1346,7 +1340,7 @@ export class PanelRenderer {
         .map((sharedComponentKeyId: any) => sharedComponentLookupMap.get(sharedComponentKeyId))
         .filter(Boolean),
       renderedComponentIdSet = new Set(
-        collectComponents2([...(this.page.components || []), ...sharedComponentList], () => true).map(
+        collectComponents([...(this.page.components || []), ...sharedComponentList], () => true).map(
           (renderedComponentRecord) => renderedComponentRecord.id,
         ),
       )
@@ -1368,7 +1362,7 @@ export class PanelRenderer {
           : []),
       ]),
       componentRecordById = new Map(
-        collectComponents2([...(this.page.components || []), ...sharedComponentList], () => true).map(
+        collectComponents([...(this.page.components || []), ...sharedComponentList], () => true).map(
           (componentDefinitionRecord) => [componentDefinitionRecord.id, componentDefinitionRecord],
         ),
       ),
@@ -1378,7 +1372,7 @@ export class PanelRenderer {
       array = !this.options?.editable && !this.replacingDocument && Array.isArray(this.document.pages),
       interaction3dComponentMap = array
         ? new Map(
-            collectComponents2(
+            collectComponents(
               [
                 ...(this.document.sharedComponents || []),
                 ...this.document.pages.flatMap((documentPageComponent: any) => documentPageComponent.components || []),
@@ -1567,14 +1561,14 @@ export class PanelRenderer {
       lightEffectEntityId = String(lightEffectComponent?.bindings?.entity?.entityId || '')
     lightEffectLayerElement.classList.toggle(
       'awaiting-light-visual',
-      iconButtonEffectLightVisualAwaiting2(lightEffectComponent, {
+      iconButtonEffectLightVisualAwaiting(lightEffectComponent, {
         editable: this.options.editable,
         editorWorkspace: this.options.editorWorkspace === true,
         states: this.states,
         pendingOptimisticState: this.pendingOptimisticStates.get(lightEffectEntityId),
       }),
     )
-    const lightVisualState = iconButtonEffectLightVisualState2(lightEffectComponent, {
+    const lightVisualState = iconButtonEffectLightVisualState(lightEffectComponent, {
         states: this.states,
       }),
       effectOpacityValue = Number(lightEffectProperties.effectOpacity ?? 1),

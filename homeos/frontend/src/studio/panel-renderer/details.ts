@@ -6,26 +6,28 @@ import {
   createAirerVisual,
   createSwitchVisual,
   entityStateText,
+  entityStateOrUnknown,
+  unwrappedEntityState,
 } from './renderer-primitives'
 import {
-  bathHeaterModeUsesAirflow as bathHeaterModeUsesAirflow2,
-  climateControlStructureKey as climateControlStructureKey2,
+  bathHeaterModeUsesAirflow,
+  climateControlStructureKey,
   climateDeviceLabel as climateDeviceLabel2,
-  climateIsPoweredOn as climateIsPoweredOn2,
-  climateModeLabel as climateModeLabel2,
+  climateIsPoweredOn,
+  climateModeLabel,
   climatePowerCommand as climatePowerCommand2,
-  entityMetadataIsAvailable as entityMetadataIsAvailable2,
+  entityMetadataIsAvailable,
   lightColorRgb,
   lightSupportsColor,
-  normalizeClimateCapabilities as normalizeClimateCapabilities2,
-  relatedVacuumBatteryEntity as relatedVacuumBatteryEntity2,
-  relatedVacuumStatusEntities as relatedVacuumStatusEntities2,
-  resolveClimateDeviceType as resolveClimateDeviceType2,
-  vacuumActionService as vacuumActionService2,
-  vacuumBatteryPercent as vacuumBatteryPercent2,
+  normalizeClimateCapabilities,
+  relatedVacuumBatteryEntity,
+  relatedVacuumStatusEntities,
+  resolveClimateDeviceType,
+  vacuumActionService,
+  vacuumBatteryPercent,
   vacuumStatus as vacuumStatus2,
-  vacuumSupportedActions as vacuumSupportedActions2,
-  waterHeaterStatusLabel as waterHeaterStatusLabel2,
+  vacuumSupportedActions,
+  waterHeaterStatusLabel,
 } from '@/studio/shared/device'
 import { selectedRelatedEntityIds as selectedRelatedEntityIds2 } from '../shared/related-entities'
 import { domElement } from '@/studio/shared/util/dom'
@@ -38,32 +40,32 @@ import {
 } from './renderer-types'
 import {
   airerPositionCalibration as airerPositionCalibration2,
-  airerVisualDrop as airerVisualDrop2,
-  coverComponentIsAirer as coverComponentIsAirer2,
-  coverMotorIsReversedForComponent as coverMotorIsReversedForComponent2,
+  airerVisualDrop,
+  coverComponentIsAirer,
+  coverMotorIsReversedForComponent,
   coverPresentationState as coverPresentationState2,
-  dreamCurtainStatusFromRetraction as dreamCurtainStatusFromRetraction2,
-  dreamCurtainStatusText as dreamCurtainStatusText2,
-  dreamCurtainToggleService as dreamCurtainToggleService2,
+  dreamCurtainStatusFromRetraction,
+  dreamCurtainStatusText,
+  dreamCurtainToggleService,
   physicalCoverState as physicalCoverState2,
-  relatedAirerCurrentPositionSensor as relatedAirerCurrentPositionSensor2,
-  relatedAirerLightEntity as relatedAirerLightEntity2,
-  relatedAirerMotorActionEntities as relatedAirerMotorActionEntities2,
-  relatedAirerMotorSpeedSensor as relatedAirerMotorSpeedSensor2,
-  relatedAirerPositionNumberEntity as relatedAirerPositionNumberEntity2,
-  relatedDeviceDomainEntity as relatedDeviceDomainEntity2,
-  relatedDeviceEntity as relatedDeviceEntity2,
+  relatedAirerCurrentPositionSensor,
+  relatedAirerLightEntity,
+  relatedAirerMotorActionEntities,
+  relatedAirerMotorSpeedSensor,
+  relatedAirerPositionNumberEntity,
+  relatedDeviceDomainEntity,
+  relatedDeviceEntity,
 } from './controls/cover-runtime'
-import { applyXiaomiDeviceProfile as applyXiaomiDeviceProfile2 } from '../platform/entity-role-profiles'
-import { formatLineChartValue as formatLineChartValue2 } from '@/studio/panel-renderer/controls/line-chart-runtime'
-import { renderLineChartDetails as renderLineChartDetails2 } from '@/studio/panel-renderer/registry/line-chart-details'
+import { applyXiaomiDeviceProfile } from '../platform/entity-role-profiles'
+import { formatLineChartValue } from '@/studio/panel-renderer/controls/line-chart-runtime'
+import { renderLineChartDetails } from '@/studio/panel-renderer/registry/line-chart-details'
 import {
-  formatPresenceDuration as formatPresenceDuration2,
-  presenceHistoryBuckets as presenceHistoryBuckets2,
+  formatPresenceDuration,
+  presenceHistoryBuckets,
   presenceMotionEventConfig as presenceMotionEventConfig2,
-  presenceSensorPresentation as presenceSensorPresentation2,
-  presenceStateTimestamp as presenceStateTimestamp2,
-  renderRegisteredComponent as renderRegisteredComponent2,
+  presenceSensorPresentation,
+  presenceStateTimestamp,
+  renderRegisteredComponent,
 } from './registry/index'
 import { createUiIcon } from '../shared/ui'
 import { popupPlacement as popupPlacement2 } from '../bridge/presets'
@@ -78,12 +80,7 @@ export function showAirPurifierDetails(
   this.closeRuntimeDialog()
   const airPurifierDeviceProfile = this.deviceProfile(airPurifierEntityId),
     relatedEntityIds = selectedRelatedEntityIds2(airPurifierComponent)
-  let airPurifierStateSnapshot = this.states.get(airPurifierEntityId)?.newState ||
-    this.states.get(airPurifierEntityId) || {
-      entityId: airPurifierEntityId,
-      state: 'unknown',
-      attributes: {} as Record<string, any>,
-    }
+  let airPurifierStateSnapshot = entityStateOrUnknown(this.states, airPurifierEntityId)
   const airPurifierDialog = document.createElement('dialog')
   airPurifierDialog.className = 'hb-entity-details-dialog air-purifier-details capability-details'
   const airPurifierDialogCard = domElement(document, 'div', 'hb-entity-details-card')
@@ -207,7 +204,7 @@ export function showAirPurifierDetails(
           }))
           .filter(
             ({ item: metricSensorMetadata }) =>
-              metricSensorMetadata?.domain === 'sensor' && entityMetadataIsAvailable2(metricSensorMetadata),
+              metricSensorMetadata?.domain === 'sensor' && entityMetadataIsAvailable(metricSensorMetadata),
           ),
       }))
       .filter(({ candidates: groupCandidates }) => groupCandidates.length),
@@ -218,8 +215,7 @@ export function showAirPurifierDetails(
         ? null
         : numericMetricValue
     },
-    lookupEntityState = (stateLookupEntity: any) =>
-      this.states.get(stateLookupEntity?.id)?.newState || this.states.get(stateLookupEntity?.id) || null,
+    lookupEntityState = (stateLookupEntity: any) => unwrappedEntityState(this.states, stateLookupEntity?.id),
     resolveSelectedCandidate = (metricGroupItem: any) =>
       metricGroupItem.candidates.find(
         (candidateItem: any) => isMetricValueValid(lookupEntityState(candidateItem)) != null,
@@ -300,9 +296,7 @@ export function showAirPurifierDetails(
     unhealthy: '较差',
     very_poor: '很差',
   }
-  let airQualityState = airQualityIndexEntityId
-    ? this.states.get(airQualityIndexEntityId)?.newState || this.states.get(airQualityIndexEntityId)
-    : null
+  let airQualityState = airQualityIndexEntityId ? unwrappedEntityState(this.states, airQualityIndexEntityId) : null
   const particulateMetricGroup = airPurifierMetricGroups.find(
       (particulateGroupItem) => particulateGroupItem.key === 'pm25',
     ),
@@ -507,7 +501,7 @@ export function showEntityDetails(
   }
   const detailEntityIdText = String(detailEntityId),
     detailDeviceProfile = this.deviceProfile(detailEntityIdText)
-  entityDetailsComponent = applyXiaomiDeviceProfile2(entityDetailsComponent, detailDeviceProfile)
+  entityDetailsComponent = applyXiaomiDeviceProfile(entityDetailsComponent, detailDeviceProfile)
   const isEntityDetailsPreviewEntityDomain = detailEntityIdText.split('.', 1)[0],
     isCatalogRetry =
       entityDetailsComponent.properties?.deviceType === 'electric-bed' ||
@@ -629,7 +623,7 @@ export function showEntityDetails(
       : 'auto',
     isAirerEntity =
       isCoverEntity &&
-      coverComponentIsAirer2(
+      coverComponentIsAirer(
         entityDetailsComponent,
         detailEntityIdText,
         entityStateValue,
@@ -649,24 +643,22 @@ export function showEntityDetails(
       isCoverEntity && !isAirerEntity && (coverKind2 === 'dream' || (coverKind2 === 'auto' && (finite8 || test3))),
     hasTiltPosition = isEntityDetailsPreviewIsDreamCover && finite8,
     airerLightEntityId =
-      (isAirerEntity ? relatedAirerLightEntity2(this.entityMetadata, detailEntityIdText) : null)?.entityId || '',
+      (isAirerEntity ? relatedAirerLightEntity(this.entityMetadata, detailEntityIdText) : null)?.entityId || '',
     airerLightState = airerLightEntityId ? this.states.get(airerLightEntityId) : null
   let airerLightStateValue = airerLightState?.newState || airerLightState || null
   const positionCommandEntityId =
-      (isAirerEntity ? relatedAirerPositionNumberEntity2(this.entityMetadata, detailEntityIdText) : null)?.entityId ||
+      (isAirerEntity ? relatedAirerPositionNumberEntity(this.entityMetadata, detailEntityIdText) : null)?.entityId ||
       '',
     positionCommandState = this.states.get(positionCommandEntityId),
     positionCommandStateValue = positionCommandState?.newState || positionCommandState || null,
     positionEntityId =
-      (isAirerEntity ? relatedAirerCurrentPositionSensor2(this.entityMetadata, detailEntityIdText) : null)?.entityId ||
+      (isAirerEntity ? relatedAirerCurrentPositionSensor(this.entityMetadata, detailEntityIdText) : null)?.entityId ||
       '',
     motorEntityId =
-      (isAirerEntity ? relatedAirerMotorSpeedSensor2(this.entityMetadata, detailEntityIdText) : null)?.entityId || '',
+      (isAirerEntity ? relatedAirerMotorSpeedSensor(this.entityMetadata, detailEntityIdText) : null)?.entityId || '',
     motorState = this.states.get(motorEntityId),
     motorStateValue = motorState?.newState || motorState || null,
-    motorActionEntities = isAirerEntity
-      ? relatedAirerMotorActionEntities2(this.entityMetadata, detailEntityIdText)
-      : {},
+    motorActionEntities = isAirerEntity ? relatedAirerMotorActionEntities(this.entityMetadata, detailEntityIdText) : {},
     motorActionEntityIds = Object.fromEntries(
       Object.entries(motorActionEntities).map(([motorActionKey, motorActionEntityValue]) => [
         motorActionKey,
@@ -677,7 +669,7 @@ export function showEntityDetails(
     positionStateValue = positionState?.newState || positionState || null,
     isOpenDirection =
       isCoverEntity &&
-      coverMotorIsReversedForComponent2(entityDetailsComponent, this.entityMetadata, this.states, detailEntityIdText),
+      coverMotorIsReversedForComponent(entityDetailsComponent, this.entityMetadata, this.states, detailEntityIdText),
     openServiceName = isOpenDirection ? 'open_cover' : 'close_cover',
     closeServiceName = isOpenDirection ? 'close_cover' : 'open_cover',
     coverDirection2 = ['left', 'right'].includes(entityDetailsComponent.properties?.coverDirection)
@@ -695,7 +687,7 @@ export function showEntityDetails(
     climateDeviceType = isClimateEntity
       ? isEntityDetailsPreviewEntityDomain === 'water_heater' || entityDetailsComponent.type === 'water-heater'
         ? 'water-heater'
-        : resolveClimateDeviceType2(entityDetailsComponent, entityStateValue, detailEntityIdText)
+        : resolveClimateDeviceType(entityDetailsComponent, entityStateValue, detailEntityIdText)
       : 'air-conditioner',
     climateDeviceLabel = climateDeviceLabel2(climateDeviceType),
     replace = componentDialogTitle(
@@ -713,7 +705,7 @@ export function showEntityDetails(
         ? false
         : isLightEntity || isSwitchEntity
           ? stateValueText === 'on'
-          : climateIsPoweredOn2(
+          : climateIsPoweredOn(
               {
                 state: stateValueText,
                 attributes: stateAttributes,
@@ -773,7 +765,7 @@ export function showEntityDetails(
       ;(coverStateLabel.textContent = isAirerEntity
         ? entityStateText(physicalCoverState) || physicalCoverState || '状态未知'
         : isEntityDetailsPreviewIsDreamCover
-          ? dreamCurtainStatusText2(entityStateValue?.state, coverPositionPercent, isOpenDirection)
+          ? dreamCurtainStatusText(entityStateValue?.state, coverPositionPercent, isOpenDirection)
           : (coverStateLabels as any)[physicalCoverState] || physicalCoverState || '状态未知'),
         coverStateLabel.classList.toggle('is-on', physicalCoverState === 'open' || physicalCoverState === 'opening'),
         (coverStateLabelElement = coverStateLabel),
@@ -787,7 +779,7 @@ export function showEntityDetails(
             ? '当前不可用'
             : '按下执行'
           : climateDeviceType === 'water-heater'
-            ? waterHeaterStatusLabel2(entityStateValue)
+            ? waterHeaterStatusLabel(entityStateValue)
             : ['unknown', 'unavailable'].includes(entityStateValue?.state)
               ? '当前不可用'
               : toggleStateValue
@@ -1023,7 +1015,7 @@ export function showEntityDetails(
             physicalCoverStateValue === 'open' || physicalCoverStateValue === 'opening'
         ;(curtainPosition = clampedCoverPosition),
           coverVisualButton.style.setProperty('--hb-cover-open-position', clampedCoverPosition + '%'),
-          coverVisualButton.style.setProperty('--hb-airer-drop', airerVisualDrop2(clampedCoverPosition) + 'px'),
+          coverVisualButton.style.setProperty('--hb-airer-drop', airerVisualDrop(clampedCoverPosition) + 'px'),
           coverVisualButton.style.setProperty('--hb-cover-panel-width', 45.9 - clampedCoverPosition * 0.331 + '%'),
           coverVisualButton.style.setProperty(
             '--hb-cover-single-panel-width',
@@ -1056,7 +1048,7 @@ export function showEntityDetails(
               isEntityDetailsPreviewIsDreamCover
                 ? '' +
                     componentDialogTitle(entityDetailsComponent, '梦幻帘') +
-                    dreamCurtainStatusText2(
+                    dreamCurtainStatusText(
                       coverEntityState || isEntityDetailsPreviewEntityStateText,
                       clampedCoverPosition,
                       isOpenDirection,
@@ -1111,7 +1103,7 @@ export function showEntityDetails(
           await this.callEntityService(
             'cover',
             isEntityDetailsPreviewIsDreamCover
-              ? dreamCurtainToggleService2(isCurtainRetracted, closeServiceName, openServiceName)
+              ? dreamCurtainToggleService(isCurtainRetracted, closeServiceName, openServiceName)
               : isCoverPositionOpen
                 ? openServiceName
                 : closeServiceName,
@@ -1175,7 +1167,7 @@ export function showEntityDetails(
           climateVisualButton.classList.toggle('is-running', isClimateVisualRunning),
           climateVisualButton.classList.toggle(
             'is-airflow-mode',
-            climateDeviceType === 'bath-heater' && isClimateVisualOn && bathHeaterModeUsesAirflow2(climateVisualMode),
+            climateDeviceType === 'bath-heater' && isClimateVisualOn && bathHeaterModeUsesAirflow(climateVisualMode),
           ),
           (climateVisualButton.dataset.visualMode = climateVisualModeKey),
           climateVisualButton.style.setProperty('--hb-climate-visual-accent', climateAccentColor)
@@ -1186,7 +1178,7 @@ export function showEntityDetails(
         climateVisualDisplayLabel.textContent = isClimateVisualOn
           ? finite9
             ? Number(climateTargetTemperature) + '°'
-            : climateModeLabel2(climateVisualMode, climateDeviceType, climateModeLabels)
+            : climateModeLabel(climateVisualMode, climateDeviceType, climateModeLabels)
           : 'OFF'
       })
   }
@@ -1287,7 +1279,7 @@ export function showEntityDetails(
             )),
           isClimateEntity && coverVisualControllerElement?.syncClimateState && shouldSyncClimate)
         ) {
-          const climateCapabilities = normalizeClimateCapabilities2(currentEntityState || entityStateValue),
+          const climateCapabilities = normalizeClimateCapabilities(currentEntityState || entityStateValue),
             fallbackClimateState =
               climateDeviceType === 'water-heater'
                 ? climateCapabilities.operationModes.find(
@@ -1322,7 +1314,7 @@ export function showEntityDetails(
         isClimateEntity &&
           ((climateStateLabelElement.textContent =
             climateDeviceType === 'water-heater'
-              ? waterHeaterStatusLabel2({
+              ? waterHeaterStatusLabel({
                   ...(currentEntityState || entityStateValue || {}),
                   state: isOnState ? 'on' : 'off',
                 })
@@ -1385,7 +1377,7 @@ export function showEntityDetails(
           else {
             if (isClimateEntity) {
               if (!isToggleComplete && climateDeviceType === 'bath-heater') {
-                const presetModeName = normalizeClimateCapabilities2(currentEntityState).presetModes.find(
+                const presetModeName = normalizeClimateCapabilities(currentEntityState).presetModes.find(
                   (presetCandidate) =>
                     ['idle', 'standby', '待机', '关闭'].includes(String(presetCandidate).trim().toLowerCase()),
                 )
@@ -1524,7 +1516,7 @@ export function showEntityDetails(
               ;(coverStateLabelElement.textContent = isAirerEntity
                 ? entityStateText(coverVisualPresentationState) || Math.round(visualPosition) + '%'
                 : isEntityDetailsPreviewIsDreamCover
-                  ? dreamCurtainStatusText2(isEntityDetailsPreviewEntityStateText, visualPosition, isOpenDirection)
+                  ? dreamCurtainStatusText(isEntityDetailsPreviewEntityStateText, visualPosition, isOpenDirection)
                   : (coverPositionLabels as any)[coverVisualPresentationState] || Math.round(visualPosition) + '%'),
                 coverStateLabelElement.classList.toggle(
                   'is-on',
@@ -1538,7 +1530,7 @@ export function showEntityDetails(
                 coverVisualButton.classList.toggle('is-curtain-moving', isCurtainMoving),
                 (coverVisualButton.dataset.curtainRetracted = String(isCurtainRetractedValue)),
                 isEntityDetailsPreviewIsDreamCover &&
-                  ((coverStateLabelElement.textContent = dreamCurtainStatusFromRetraction2(
+                  ((coverStateLabelElement.textContent = dreamCurtainStatusFromRetraction(
                     isCurtainRetractedValue,
                     isCurtainMoving,
                     curtainPosition,
@@ -1562,7 +1554,7 @@ export function showEntityDetails(
       (profileLightEntityId
         ? this.entityMetadata.get(profileLightEntityId)
         : isClimateEntity && climateDeviceType === 'bath-heater'
-          ? relatedDeviceDomainEntity2(this.entityMetadata, detailEntityIdText, 'light')
+          ? relatedDeviceDomainEntity(this.entityMetadata, detailEntityIdText, 'light')
           : null
       )?.entityId || ''),
     bathHeaterLightEntityId && coverVisualControllerElement)
@@ -1630,7 +1622,7 @@ export function showEntityDetails(
   refreshCatalogFn?.()
   let lineChartContainer: ComponentControllerElement | null =
       entityDetailsComponent.type === 'line-chart'
-        ? renderLineChartDetails2(entityDetailsComponent, {
+        ? renderLineChartDetails(entityDetailsComponent, {
             states: this.states,
             history: this.historySeries,
             renderNamespace: this.renderNamespace,
@@ -1662,7 +1654,7 @@ export function showEntityDetails(
       (lineChartCurrentValue = document.createElement('strong'))
     const float2 = Number.parseFloat(entityStateValue?.state)
     ;(lineChartCurrentValue.textContent = Number.isFinite(float2)
-      ? formatLineChartValue2(float2, entityDetailsComponent.properties?.statePrecision)
+      ? formatLineChartValue(float2, entityDetailsComponent.properties?.statePrecision)
       : entityStateValue?.state || '--'),
       (lineChartUnitLabel = document.createElement('small')),
       (lineChartUnitLabel.textContent = String(entityAttributes.unit_of_measurement || '实时数值')),
@@ -1769,7 +1761,7 @@ export function showEntityDetails(
           !lineChartContainer?.isConnected || this.detailsStateSync?.dialog !== entityDetailsDialog)
         )
           return
-        const lineChartDetails = renderLineChartDetails2(entityDetailsComponent, {
+        const lineChartDetails = renderLineChartDetails(entityDetailsComponent, {
           states: this.states,
           history: this.historySeries,
           renderNamespace: this.renderNamespace,
@@ -1793,7 +1785,7 @@ export function showEntityDetails(
       apply: (chartState: any) => {
         const float3 = Number.parseFloat(chartState?.state)
         ;(lineChartCurrentValue.textContent = Number.isFinite(float3)
-          ? formatLineChartValue2(float3, entityDetailsComponent.properties?.statePrecision)
+          ? formatLineChartValue(float3, entityDetailsComponent.properties?.statePrecision)
           : chartState?.state || '--'),
           (lineChartUnitLabel.textContent = String(chartState?.attributes?.unit_of_measurement || '实时数值')),
           (lineChartStateLabelElement.textContent =
@@ -1814,7 +1806,7 @@ export function showEntityDetails(
             ((currentEntityState = nextEntityState),
             isClimateEntity && createClimateControls && coverVisualControllerElement)
           ) {
-            const climateStructureKey = climateControlStructureKey2(
+            const climateStructureKey = climateControlStructureKey(
               detailEntityIdText,
               nextEntityState,
               climateDeviceType,
@@ -1995,19 +1987,14 @@ export function showPresenceDetails(
         },
       } as any
     )[sensorKind]
-  let presenceState = this.states.get(presenceEntityId)?.newState ||
-    this.states.get(presenceEntityId) || {
-      entityId: presenceEntityId,
-      state: 'unknown',
-      attributes: {} as Record<string, any>,
-    }
+  let presenceState = entityStateOrUnknown(this.states, presenceEntityId)
   const historyHours = Math.max(1, Math.min(168, Number(presenceComponent.properties?.historyHours || 24))),
     historyPoints = this.historySeries.get(presenceEntityId)?.points || [],
     occupiedColor =
       presenceComponent.properties?.iconOnColor || presenceComponent.properties?.occupiedColor || '#ffffff',
     clearColor = presenceComponent.properties?.iconColor || presenceComponent.properties?.clearColor || '#758189',
     resolvePresencePresentation = (presenceStateInput: any, nowTimestamp = Date.now()) =>
-      presenceSensorPresentation2(presenceStateInput, 'auto', {
+      presenceSensorPresentation(presenceStateInput, 'auto', {
         ...presenceMotionEventConfig2(
           presenceEntityId,
           presenceStateInput,
@@ -2064,7 +2051,7 @@ export function showPresenceDetails(
       ),
       presenceVisualElement.append(presenceSpaceElement, presenceFloorElement, presencePersonElement)
   } else
-    (presenceSensorElement = renderRegisteredComponent2(
+    (presenceSensorElement = renderRegisteredComponent(
       {
         ...presenceComponent,
         position: {
@@ -2142,7 +2129,7 @@ export function showPresenceDetails(
             .replace(/\//g, '-')
     },
     refreshPresence = () => {
-      const historyBuckets = presenceHistoryBuckets2(
+      const historyBuckets = presenceHistoryBuckets(
         historyPoints,
         presenceState,
         Date.now(),
@@ -2201,7 +2188,7 @@ export function showPresenceDetails(
           .filter(
             (historyPoint: any) =>
               Number.isFinite(historyPoint.timestamp) &&
-              presenceSensorPresentation2(
+              presenceSensorPresentation(
                 {
                   state: historyPoint?.state?.state,
                   lastChanged: new Date(historyPoint.timestamp).toISOString(),
@@ -2215,7 +2202,7 @@ export function showPresenceDetails(
                 },
               ).key === 'occupied',
           ),
-        lastDetectedTimestamp = presenceStateTimestamp2(presenceState)
+        lastDetectedTimestamp = presenceStateTimestamp(presenceState)
       return (
         resolvePresencePresentation(presenceState).key === 'occupied' &&
           Number.isFinite(lastDetectedTimestamp) &&
@@ -2228,7 +2215,7 @@ export function showPresenceDetails(
     applyPresenceState = (presenceStateValue: any) => {
       presenceState = presenceStateValue || presenceState
       const presencePresentation = resolvePresencePresentation(presenceState),
-        stateTimestamp = presenceStateTimestamp2(presenceState)
+        stateTimestamp = presenceStateTimestamp(presenceState)
       ;(presenceDialog.dataset.presenceState = presencePresentation.key),
         (presenceVisualElement.className = 'hb-presence-details-visual is-' + presencePresentation.key)
       const unknown = presencePresentationConfig[presencePresentation.key] || presencePresentationConfig.unknown
@@ -2266,7 +2253,7 @@ export function showPresenceDetails(
       }
       ;(presenceDurationMetricElement.textContent = ['unknown', 'unavailable'].includes(presencePresentation.key)
         ? '--'
-        : formatPresenceDuration2(stateTimestamp)),
+        : formatPresenceDuration(stateTimestamp)),
         (presenceLastDetectedMetricElement.textContent = formatPresenceTime(resolveLastDetected())),
         refreshPresence()
     }
@@ -2546,7 +2533,7 @@ export function showVacuumDetails(
     },
     candidateCleaningModeEntityId =
       'select.' + vacuumEntityId.slice(vacuumEntityId.indexOf('.') + 1) + '_cleaning_mode',
-    cleaningModeEntityRecord = relatedDeviceEntity2(
+    cleaningModeEntityRecord = relatedDeviceEntity(
       this.entityMetadata,
       vacuumEntityId,
       'select',
@@ -2556,7 +2543,7 @@ export function showVacuumDetails(
     cleaningModeEntityId = String(cleaningModeEntityRecord?.entityId || ''),
     cleaningModeState = cleaningModeEntityId ? this.states.get(cleaningModeEntityId) : null
   let cleaningModeStateValue = cleaningModeState?.newState || cleaningModeState || null
-  const vacuumBatteryEntity = relatedVacuumBatteryEntity2(this.entityMetadata, this.states, vacuumEntityId),
+  const vacuumBatteryEntity = relatedVacuumBatteryEntity(this.entityMetadata, this.states, vacuumEntityId),
     batteryEntityId = String(vacuumBatteryEntity?.entityId || ''),
     batteryState = batteryEntityId ? this.states.get(batteryEntityId) : null
   let batteryStateValue = batteryState?.newState || batteryState || null,
@@ -2696,7 +2683,7 @@ export function showVacuumDetails(
       (vacuumCard.append(waterHeaterExtensionControls2), vacuumDialog.classList.add('has-related-extensions')),
     vacuumDialog.append(vacuumCard)
   const statusEntities =
-      interaction3dInstance?.statusEntities || relatedVacuumStatusEntities2(this.entityMetadata, vacuumEntityId),
+      interaction3dInstance?.statusEntities || relatedVacuumStatusEntities(this.entityMetadata, vacuumEntityId),
     statesByEntityId = new Map(
       statusEntities.map((statusEntity: any) => [statusEntity.entityId, this.states.get(statusEntity.entityId)]),
     ),
@@ -2714,7 +2701,7 @@ export function showVacuumDetails(
         : fallbackValue,
     syncBatteryValue = () => {
       const batteryPercent = resolveVacuumStatus(vacuumStateOptions).available
-        ? vacuumBatteryPercent2(vacuumStateOptions, batteryStateValue)
+        ? vacuumBatteryPercent(vacuumStateOptions, batteryStateValue)
         : null
       vacuumBatteryPercentLabel.textContent = batteryPercent === null ? '--' : Math.round(batteryPercent) + '%'
     },
@@ -2735,7 +2722,7 @@ export function showVacuumDetails(
       cleaningModeKey = normalizeActionKey(vacuumStateAttributes.cleaning_mode),
       isSweepingMode = ['sweeping', 'sweeping_and_mopping', 'mopping_after_sweeping'].includes(cleaningModeKey),
       isMoppingMode = ['mopping', 'sweeping_and_mopping', 'mopping_after_sweeping'].includes(cleaningModeKey),
-      supportedActionSet = new Set(vacuumSupportedActions2(nextVacuumState))
+      supportedActionSet = new Set(vacuumSupportedActions(nextVacuumState))
     for (const [actionKeyName, actionRecord] of vacuumActionsByService)
       actionRecord.button.hidden =
         !supportedActionSet.has(actionKeyName) || !!(interaction3dInstance && actionKeyName === 'clean_spot')
@@ -2784,7 +2771,7 @@ export function showVacuumDetails(
   startAction!.button.addEventListener('click', () =>
     callVacuumService(
       'vacuum',
-      vacuumActionService2(vacuumStateOptions, 'start'),
+      vacuumActionService(vacuumStateOptions, 'start'),
       vacuumEntityId,
       {},
       {
@@ -2841,7 +2828,7 @@ export function showVacuumDetails(
     stopAction!.button.addEventListener('click', () =>
       callVacuumService(
         'vacuum',
-        vacuumActionService2(vacuumStateOptions, 'stop'),
+        vacuumActionService(vacuumStateOptions, 'stop'),
         vacuumEntityId,
         {},
         {

@@ -5,6 +5,7 @@
   注意事项：快捷按钮至少保留 1 个最多 4 个；高度编辑与配置编辑互斥（仅允许展开一行）。
 -->
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import { LayoutGrid, Monitor, Puzzle, Sidebar } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
@@ -152,16 +153,14 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
       </FlowBand>
 
       <div class="settings-widget-list mt-2.5">
-        <div
+        <SettingsEmptyState
           v-if="!rightPanelWidgets.length"
-          class="settings-premium-empty settings-premium-empty--violet"
+          :icon="Puzzle"
+          title="当前未排布任何面板微件"
+          description="点击下方按钮添加侧边栏或面板级部件，配置后请保存布局"
+          tone="violet"
         >
-          <Puzzle class="settings-premium-empty__icon" />
-          <p class="settings-premium-empty__title">{{ '当前未排布任何面板微件' }}</p>
-          <p class="settings-premium-empty__desc">
-            {{ '点击下方按钮添加侧边栏或面板级部件，配置后请保存布局' }}
-          </p>
-          <div class="settings-premium-empty__actions">
+          <template #actions>
             <button
               type="button"
               class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -169,8 +168,8 @@ const widgetFlowSummary = computed(() => `目录 ${catalogCount.value} · 右侧
             >
               {{ '+ 实例新微件' }}
             </button>
-          </div>
-        </div>
+          </template>
+        </SettingsEmptyState>
         <WidgetPanelRow
           v-for="(w, idx) in rightPanelWidgets"
           :key="w.id"

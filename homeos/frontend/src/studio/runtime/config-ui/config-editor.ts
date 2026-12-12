@@ -1,22 +1,15 @@
-import { mountInteraction3d as mountInteraction3d2 } from '../core/runtime'
+import { mountInteraction3d } from '../core/runtime'
 import { acquireEditorPreview } from '../core/editor-preview'
-import { extraTypes as extraTypes2 } from '../climate/climate'
-import { applyNasLayout as applyNasLayout2 } from '../nas/nas'
+import { extraTypes } from '../climate/climate'
+import { applyNasLayout } from '../nas/nas'
 import { curtainGroupEntryId as curtainGroupEntryId2 } from '../cover/cover'
-import {
-  requestInteraction3dAccess as requestInteraction3dAccess2,
-  subscribeInteraction3dAccess as subscribeInteraction3dAccess2,
-} from '@/studio/bridge/bridge'
+import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@/studio/bridge/bridge'
 export { openInteraction3dAppearanceEditor } from './config-editor/appearance-editor'
 import { attachEditorPanelRendering } from './config-editor/panel-rendering'
-import { normalizeTemperatureHumidity as normalizeTemperatureHumidity2 } from '@/studio/bridge/temperature-humidity'
+import { normalizeTemperatureHumidity } from '@/studio/bridge/temperature-humidity'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 
-import {
-  GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
-  genericDeviceProfile as genericDeviceProfile2,
-  isGenericDeviceKind as isGenericDeviceKind2,
-} from '../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../device/device'
 import { domElement } from '@/studio/shared/util/dom'
 import { ENVIRONMENT_CATEGORY_LABELS } from './config-editor/rendering/picker-row'
 import { modelChoiceLabel } from '@/studio/shared/model-remarks'
@@ -30,7 +23,7 @@ function isCatalogDeviceKind(kind: string): boolean {
     kind === 'nas' ||
     isMediaDeviceKind(kind) ||
     kind === 'speaker' ||
-    GENERIC_DEVICE_KINDS2.includes(kind)
+    GENERIC_DEVICE_KINDS.includes(kind)
   )
 }
 
@@ -108,7 +101,7 @@ export async function openInteraction3dEditor({
   editingFloorId: editingFloorId = '',
   editorView = null,
 }: any) {
-  const initialAccessState = await requestInteraction3dAccess2()
+  const initialAccessState = await requestInteraction3dAccess()
   const initialAccessAllowed = initialAccessState?.allowed === true
   pickers?.loadEntities && (entities = await pickers.loadEntities())
   const includes = isEnvironmentKind(deviceKind)
@@ -142,7 +135,7 @@ export async function openInteraction3dEditor({
         (isDeviceKind && !['water-heater', 'airer'].includes(deviceKind)) || isVacuumMode || isVacuumShortcutMode),
       (isMediaDeviceMode = isMediaDeviceKind(deviceKind)),
       (isSpeakerMode = deviceKind === 'speaker'),
-      (isGenericDeviceMode = isGenericDeviceKind2(deviceKind)),
+      (isGenericDeviceMode = isGenericDeviceKind(deviceKind)),
       (isAirerMode = deviceKind === 'airer'),
       (isWindowOpenerMode = deviceKind === 'window-opener'),
       (isDoorOpenerMode = deviceKind === 'door-opener'),
@@ -185,7 +178,7 @@ export async function openInteraction3dEditor({
                   : isVacuumMode
                     ? '扫地机'
                     : isGenericDeviceMode
-                      ? genericDeviceProfile2(deviceKind).label
+                      ? genericDeviceProfile(deviceKind).label
                       : isDeviceKind && deviceKind !== 'water-heater'
                         ? '设备'
                         : isCoverMode
@@ -203,7 +196,7 @@ export async function openInteraction3dEditor({
             : isSpeakerMode
               ? 'speakers'
               : isGenericDeviceMode
-                ? genericDeviceProfile2(deviceKind).collection
+                ? genericDeviceProfile(deviceKind).collection
                 : isTemperatureHumidityMode
                   ? 'temperatureHumidity'
                   : isVacuumMode || isVacuumShortcutMode
@@ -224,7 +217,7 @@ export async function openInteraction3dEditor({
             : isSpeakerMode
               ? 'mdi:speaker'
               : isGenericDeviceMode
-                ? genericDeviceProfile2(deviceKind).icon
+                ? genericDeviceProfile(deviceKind).icon
                 : isVacuumShortcutMode
                   ? 'mdi:broom'
                   : isVacuumMode
@@ -307,7 +300,7 @@ export async function openInteraction3dEditor({
       editingFloorId || (structuredClone2.floorSelection !== 'all' ? structuredClone2.floorSelection : '')
   structuredClone2.environment?.temperatureHumidity &&
     (structuredClone2.environment.temperatureHumidity =
-      structuredClone2.environment.temperatureHumidity.map(normalizeTemperatureHumidity2))
+      structuredClone2.environment.temperatureHumidity.map(normalizeTemperatureHumidity))
   // 借用编辑器里的运行时：它早就 `ready` 过一次，配置会话换上来的新 `onReady` 不会再被
   // 调用一次（舞台只在首次加载 / 重载户型时发 `ready` / `model-metadata`），所以元数据
   // 不会自己送到这里。不补这一步，`sceneMetadata` 一直是 null：画面正常、右栏却是空的
@@ -400,7 +393,7 @@ export async function openInteraction3dEditor({
       editorDialogElement,
       previewHandle,
       isBorrowedPreview,
-      subscribeAccess: subscribeInteraction3dAccess2,
+      subscribeAccess: subscribeInteraction3dAccess,
       headerElement,
       bodyElement,
       viewElement,
@@ -919,7 +912,7 @@ export async function openInteraction3dEditor({
               )
               nasMatchedItem &&
                 nasMatchedItem.id === component.id &&
-                applyNasLayout2(nasMatchedItem.statusSource, editEvent.group, editEvent.layout) &&
+                applyNasLayout(nasMatchedItem.statusSource, editEvent.group, editEvent.layout) &&
                 refreshEditorPreview()
               return
             }
@@ -952,7 +945,7 @@ export async function openInteraction3dEditor({
                 return
               ;(matchedItem.extraControls = editEvent.extraControls.map((incomingExtraControl: any) => ({
                 entityId: incomingExtraControl.entityId,
-                type: extraTypes2(incomingExtraControl.entityId)[0],
+                type: extraTypes(incomingExtraControl.entityId)[0],
                 columns: incomingExtraControl.columns,
                 rows: incomingExtraControl.rows,
               }))),
@@ -1038,12 +1031,12 @@ export async function openInteraction3dEditor({
           }
         },
       },
-      (viewportElement: any, runtimeOptions: any) => mountInteraction3d2(viewportElement, runtimeOptions),
+      (viewportElement: any, runtimeOptions: any) => mountInteraction3d(viewportElement, runtimeOptions),
     )
     // 借用会话里运行时属于编辑器页：句柄本身才是「运行时」，`previewHandle.mount` 只回清理函数。
     editorRuntime = isBorrowedPreview ? editorView : mountedRuntime
   }
-  accessUnsubscribe = subscribeInteraction3dAccess2((accessState: any) => {
+  accessUnsubscribe = subscribeInteraction3dAccess((accessState: any) => {
     isDisposed ||
       ((isAccessAllowed = accessState.allowed),
       (saveButtonElement.disabled = isSaving || !isAccessAllowed || isCameraEditing || isCameraCommandPending),

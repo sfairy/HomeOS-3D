@@ -1,4 +1,4 @@
-import { normalizeSceneStyle as normalizeSceneStyle2 } from '@/studio/shared/scene-styles'
+import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { fetchMaterialTheme } from '../materials/material-theme-source'
 import { AUTO_DIAGRAM_APPEARANCE_MESSAGE } from '../plan/auto-diagram-state'
 import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/camera-constraints'
@@ -200,7 +200,7 @@ function saveEmbeddedLighting(deps: EmbeddedLightingBridge, lighting: Record<str
         postBridgeState('error', message)
       },
     },
-    normalizeSceneStyle2(appCtx.sceneStyle),
+    normalizeSceneStyle(appCtx.sceneStyle),
     lighting,
   )
 }

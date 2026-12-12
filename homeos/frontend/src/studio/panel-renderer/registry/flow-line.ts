@@ -1,9 +1,4 @@
-import {
-  normalizeFlowLine as normalizeFlowLine2,
-  flowLinePath as flowLinePath2,
-  flowClamp as flowClamp2,
-  flowLineMotion as flowLineMotion2,
-} from '../../shared/flow-line-model'
+import { normalizeFlowLine, flowLinePath, flowClamp, flowLineMotion } from '../../shared/flow-line-model'
 import { createSvgElement as createSvgElementFromFactory } from '@/studio/shared/util/dom'
 /** 流水线条渲染时由 registry 注入的宿主能力。 */
 type FlowLineRuntimeHost = {
@@ -24,14 +19,14 @@ type FlowLineElement = HTMLDivElement & {
 }
 
 export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost = {}) {
-  const settings = normalizeFlowLine2(component.properties),
+  const settings = normalizeFlowLine(component.properties),
     element = document.createElement('div') as FlowLineElement
   ;(element.className = 'hb-flow-line'),
     element.setAttribute('aria-hidden', 'true'),
     (element.style.opacity = String(settings.opacity)),
     (element.style.pointerEvents = 'none')
-  const canvasWidth = flowClamp2(component.position?.width, 1, 20000, 600),
-    canvasHeight = flowClamp2(component.position?.height, 1, 20000, 300),
+  const canvasWidth = flowClamp(component.position?.width, 1, 20000, 600),
+    canvasHeight = flowClamp(component.position?.height, 1, 20000, 300),
     createSvgNode = (tagName: any, attributes: any, parentElement = element) =>
       createSvgElementFromFactory(tagName, attributes, parentElement, document),
     svgElement = createSvgNode('svg', {
@@ -40,7 +35,7 @@ export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost 
       focusable: 'false',
     })
   if (settings.points.length < 2) return element
-  const pathGeometry = flowLinePath2(settings.points, settings.shape, canvasWidth, canvasHeight, settings.radius),
+  const pathGeometry = flowLinePath(settings.points, settings.shape, canvasWidth, canvasHeight, settings.radius),
     createPathElement = (pathAttributes: any, targetSvg = svgElement) =>
       createSvgNode(
         'path',
@@ -65,7 +60,7 @@ export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost 
     text = component.bindings?.entity?.entityId || '',
     resolveRuntimeState = (guardRuntimeState: any) =>
       runtimeHost.runtimeStateReady?.() === false ? undefined : guardRuntimeState
-  let motion = flowLineMotion2(settings, resolveRuntimeState(runtimeHost.states?.get(text))),
+  let motion = flowLineMotion(settings, resolveRuntimeState(runtimeHost.states?.get(text))),
     direction = motion.direction
   function addStream(
     strokeAttributes: any,
@@ -143,7 +138,7 @@ export function renderFlowLine(component: any, runtimeHost: FlowLineRuntimeHost 
     },
     syncState = (runtimeState: any) => {
       isDestroyed ||
-        ((motion = flowLineMotion2(settings, resolveRuntimeState(runtimeState))),
+        ((motion = flowLineMotion(settings, resolveRuntimeState(runtimeState))),
         motion.running && motion.direction !== direction && ((direction = motion.direction), layoutStreams()),
         refreshPlayState())
     }

@@ -327,16 +327,14 @@
             </div>
           </div>
 
-          <div
+          <SettingsEmptyState
             v-else-if="!footerCfg.items.length"
-            class="settings-premium-empty settings-premium-empty--amber"
+            :icon="PanelBottom"
+            title="未配置显示项"
+            description="可从预设快速添加，或绑定自定义 HA 实体"
+            tone="amber"
           >
-            <PanelBottom class="settings-premium-empty__icon" />
-            <p class="settings-premium-empty__title">{{ '未配置显示项' }}</p>
-            <p class="settings-premium-empty__desc">
-              {{ '可从预设快速添加，或绑定自定义 HA 实体' }}
-            </p>
-            <div class="settings-premium-empty__actions">
+            <template #actions>
               <button
                 type="button"
                 class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -344,8 +342,8 @@
               >
                 {{ '模板实体' }}
               </button>
-            </div>
-          </div>
+            </template>
+          </SettingsEmptyState>
         </div>
       </Transition>
     </SettingsCard>
@@ -353,6 +351,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { computed } from 'vue'
 import { PanelBottom, Eye, EyeOff, Plus, Sparkles, RotateCcw, Trash2, Type, Database, Radio } from '@lucide/vue'

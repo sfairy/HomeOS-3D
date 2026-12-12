@@ -345,18 +345,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-.list-page__section-title {
-  font-size: var(--premium-fs-caption);
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.55);
-  margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .list-page__section-title::before {
   content: "";
   width: 6px;

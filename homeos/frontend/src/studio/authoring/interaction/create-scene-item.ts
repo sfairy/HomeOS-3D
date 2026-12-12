@@ -1,10 +1,10 @@
-import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
+import { isCourtyardPlanItem } from '../plan/courtyard-palette'
 
-import { anchorGate as anchorGate2, syncCourtyardGates as syncCourtyardGates2 } from '../plan/courtyard-geometry'
+import { anchorGate, syncCourtyardGates } from '../plan/courtyard-geometry'
 
-import { normalizeCurtainTrack as normalizeCurtainTrack2 } from '@/studio/shared/scene/curtain-track'
+import { normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
 
-import { DEFAULT_STRIP_AXIS as DEFAULT_STRIP_AXIS2 } from '../items/item-posture'
+import { DEFAULT_STRIP_AXIS } from '../items/item-posture'
 import { DEFAULT_STRIP_MOUNT, defaultStripElevation } from '../lights/strip-light'
 import { itemTypeCatalog, lampItemTypeSet, openStairTypeSet, roundTableTypeSet } from '../items/item-catalog'
 import { snapExhaustFan } from '../items/models'
@@ -65,7 +65,7 @@ export function createSceneItem(
   if (!typeDefinition || !ensureCalibrationReady()) return
   if (
     appCtx.activeLibraryCategory === 'courtyard' &&
-    !isCourtyardPlanItem2({
+    !isCourtyardPlanItem({
       type: sceneItemType,
     })
   ) {
@@ -121,7 +121,7 @@ export function createSceneItem(
       ...(sceneItemType === 'curtain'
         ? {
             curtainPosition: 'split',
-            ...normalizeCurtainTrack2({
+            ...normalizeCurtainTrack({
               curtainFabric: 'cloth',
             }),
           }
@@ -179,7 +179,7 @@ export function createSceneItem(
             ...(sceneItemType === 'striplight'
               ? {
                   stripMount: DEFAULT_STRIP_MOUNT,
-                  stripAxis: DEFAULT_STRIP_AXIS2,
+                  stripAxis: DEFAULT_STRIP_AXIS,
                   stripRollRotation: 0,
                   lightSourceVisible: true,
                   elevation: defaultStripElevation(appCtx.studioState.settings?.wallHeight),
@@ -198,9 +198,9 @@ export function createSceneItem(
     snapExhaustFan(createdItem, appCtx.studioState.walls, getPixelsPerMeter(), { orient: true }),
     pushUndoEntry([createdItem]),
     finalizeAddedItem(createdItem),
-    anchorGate2(createdItem, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom),
+    anchorGate(createdItem, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom),
     appCtx.studioState.items.push(createdItem),
-    syncCourtyardGates2(appCtx.studioState.items, getPixelsPerMeter()),
+    syncCourtyardGates(appCtx.studioState.items, getPixelsPerMeter()),
     validateSelectionChange(ft2) &&
       (applyPlacementChange(ft2),
       selectSceneObject('item', createdItem.id),

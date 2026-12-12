@@ -113,11 +113,14 @@
         />
       </div>
     </div>
-    <div v-else class="settings-premium-empty settings-premium-empty--amber">
-      <Bell class="settings-premium-empty__icon" />
-      <p class="settings-premium-empty__title">{{ '暂无通知播报规则' }}</p>
-      <p class="settings-premium-empty__desc">{{ '可按通知级别、消息或来源关键词匹配播报' }}</p>
-      <div class="settings-premium-empty__actions">
+    <SettingsEmptyState
+      v-else
+      :icon="Bell"
+      title="暂无通知播报规则"
+      description="可按通知级别、消息或来源关键词匹配播报"
+      tone="amber"
+    >
+      <template #actions>
         <button
           type="button"
           class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -126,12 +129,13 @@
         >
           <Plus class="w-3.5 h-3.5" /> {{ '添加规则' }}
         </button>
-      </div>
-    </div>
+      </template>
+    </SettingsEmptyState>
   </div>
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed, unref } from 'vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { Bell, Filter, MessageSquare, Plus, Trash2, Volume2 } from '@lucide/vue'

@@ -1,10 +1,6 @@
 /** Weather inspector sync */
-import {
-  clampNumber as clampNumber2,
-  normalizedFontWeight as normalizedFontWeight2,
-  roundField as roundField2,
-} from '../../editor'
-import { inspectorComponentMetrics as inspectorComponentMetrics2 } from '../basic'
+import { clampNumber, normalizedFontWeight, roundField } from '../../editor'
+import { inspectorComponentMetrics } from '../basic'
 
 interface WeatherInspectorContext {
   activeProject: any
@@ -41,7 +37,7 @@ export function syncWeatherInspector(ctx: WeatherInspectorContext, weatherCompon
       top: LINE_CHART_DEFAULT_THRESHOLD_VALUESState,
       scale: LINE_CHART_DEFAULT_THRESHOLD_TOKENS,
       rotation: LINE_CHART_DEFAULT_THRESHOLD_TOKENSState,
-    }: any = inspectorComponentMetrics2(weatherComponent, ctx.activeProject.document)
+    }: any = inspectorComponentMetrics(weatherComponent, ctx.activeProject.document)
   ctx.runExtraFallback(weatherComponent),
     (ctx.weatherTypeElement.value = '天气'),
     (ctx.weatherLabelElement.value = availablePropertiesEntry.label || '')
@@ -91,37 +87,33 @@ export function syncWeatherInspector(ctx: WeatherInspectorContext, weatherCompon
           String(syncLineChartInspectorState === (defaultLineChartThresholds ? 'on' : 'off')),
         )
     }
-  ;(ctx.weatherIconSizeElement.value = roundField2(
-    clampNumber2(Number(availablePropertiesEntry.iconSize ?? 64), 12, 500),
+  ;(ctx.weatherIconSizeElement.value = roundField(
+    clampNumber(Number(availablePropertiesEntry.iconSize ?? 64), 12, 500),
   )),
-    (ctx.weatherIconGapElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesEntry.iconGap ?? 22), 0, 300),
-    )),
+    (ctx.weatherIconGapElement.value = roundField(clampNumber(Number(availablePropertiesEntry.iconGap ?? 22), 0, 300))),
     (ctx.weatherTemperatureColorElement.value = availablePropertiesEntry.temperatureColor || '#aeb3b7'),
-    (ctx.weatherTemperatureSizeElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesEntry.temperatureSize ?? 32), 12, 500),
+    (ctx.weatherTemperatureSizeElement.value = roundField(
+      clampNumber(Number(availablePropertiesEntry.temperatureSize ?? 32), 12, 500),
     )),
-    (ctx.weatherTemperatureWeightElement.value = roundField2(
-      normalizedFontWeight2(availablePropertiesEntry.temperatureWeight),
+    (ctx.weatherTemperatureWeightElement.value = roundField(
+      normalizedFontWeight(availablePropertiesEntry.temperatureWeight),
     )),
-    (ctx.weatherTemperatureSpacingElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesEntry.temperatureSpacing ?? 1), -20, 100),
+    (ctx.weatherTemperatureSpacingElement.value = roundField(
+      clampNumber(Number(availablePropertiesEntry.temperatureSpacing ?? 1), -20, 100),
     )),
     (ctx.weatherSecondaryColorElement.value = availablePropertiesEntry.secondaryColor || '#8d9296'),
-    (ctx.weatherSecondarySizeElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesEntry.secondarySize ?? 18), 10, 500),
+    (ctx.weatherSecondarySizeElement.value = roundField(
+      clampNumber(Number(availablePropertiesEntry.secondarySize ?? 18), 10, 500),
     )),
-    (ctx.weatherSecondaryWeightElement.value = roundField2(
-      normalizedFontWeight2(availablePropertiesEntry.secondaryWeight),
+    (ctx.weatherSecondaryWeightElement.value = roundField(
+      normalizedFontWeight(availablePropertiesEntry.secondaryWeight),
     )),
-    (ctx.weatherSecondarySpacingElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesEntry.secondarySpacing ?? 1), -20, 100),
+    (ctx.weatherSecondarySpacingElement.value = roundField(
+      clampNumber(Number(availablePropertiesEntry.secondarySpacing ?? 1), -20, 100),
     )),
-    (ctx.weatherLineGapElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesEntry.lineGap ?? 7), 0, 200),
-    )),
-    (ctx.weatherOpacityElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesEntry.opacity ?? 1) * 100, 0, 100),
+    (ctx.weatherLineGapElement.value = roundField(clampNumber(Number(availablePropertiesEntry.lineGap ?? 7), 0, 200))),
+    (ctx.weatherOpacityElement.value = roundField(
+      clampNumber(Number(availablePropertiesEntry.opacity ?? 1) * 100, 0, 100),
     )),
     (ctx.weatherLeftElement.value = LINE_CHART_DEFAULT_THRESHOLD_VALUES),
     (ctx.weatherTopElement.value = LINE_CHART_DEFAULT_THRESHOLD_VALUESState),

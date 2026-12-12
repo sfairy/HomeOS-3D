@@ -3,26 +3,26 @@
  */
 import { AlignMode } from '../editor'
 import { EditorContext } from '../canvas/editor-context'
-import { PanelRenderer as PanelRenderer2 } from '../../panel-renderer/renderer'
+import { PanelRenderer } from '../../panel-renderer/renderer'
 import { applyEditorZoomCss } from '../editor'
 import { beginEditorCanvasWelcome } from '../canvas/welcome'
 import { clearCoverMotorDirectionValueById } from '../inspectors/home/cover-motor-inspector'
-import { clone as clone2 } from '../editor'
+import { clone } from '../editor'
 import { computeAlignedPositions } from '../editor'
 import { confirmAction } from '../../shared/ui'
-import { documentSignature as documentSignature2 } from '../editor'
+import { documentSignature } from '../editor'
 import { duplicateComponent } from '../editor'
-import { findComponent as findComponent2 } from '../component-tree'
-import { guardInteraction3dChanges as guardInteraction3dChanges2 } from '../../bridge/editor'
-import { nasProfiles as nasProfiles2 } from '../../bridge/catalog/nas-catalog'
+import { findComponent } from '../component-tree'
+import { guardInteraction3dChanges } from '../../bridge/editor'
+import { nasProfiles } from '../../bridge/catalog/nas-catalog'
 import { patchEditorFacadeState } from '@/studio/engine/facades'
-import { reconcileNasDocument as reconcileNasDocument2 } from '../../bridge/catalog/nas-catalog'
-import { recordRecoverySaveAttempt as recordRecoverySaveAttempt2 } from '../editor'
-import { recoveryStorageKey as recoveryStorageKey2 } from '../editor'
-import { rememberEditorProject as rememberEditorProject2 } from '../editor'
-import { resolveUnsavedRecovery as resolveUnsavedRecovery2 } from '../editor'
-import { restoredEditorProject as restoredEditorProject2 } from '../editor'
-import { roundField as roundField2 } from '../editor'
+import { reconcileNasDocument } from '../../bridge/catalog/nas-catalog'
+import { recordRecoverySaveAttempt } from '../editor'
+import { recoveryStorageKey } from '../editor'
+import { rememberEditorProject } from '../editor'
+import { resolveUnsavedRecovery } from '../editor'
+import { restoredEditorProject } from '../editor'
+import { roundField } from '../editor'
 import { shellNotify } from '@/studio/platform/shell-chrome'
 import { validateGo2rtcDocument } from '@/studio/platform/go2rtc-url'
 
@@ -42,21 +42,21 @@ export interface WorkspaceHistoryDeps {
   coverMotorButtonElement: any
   currentPage: any
   dashboardPreviewElement: any
-  discardRecoverySnapshot: any
+  discardRecoverySnapshot: (...args: any[]) => any
   editorCanvasElement: any
-  ensureEditorRenderer: any
+  ensureEditorRenderer: (...args: any[]) => any
   ensureEntitiesLoaded: any
   entryStateRecord: any
   handleOperationError: any
-  historyEntries: any
+  historyEntries: (...args: any[]) => any
   historyEntry: any
   historySeriesCacheById: any
   historyState: any
   iconButtonBaselineByComponentId: any
   iconButtonEffectBaselineByComponentId: any
-  interaction3dEntryActive: any
+  interaction3dEntryActive: (...args: any[]) => any
   lineChartBaselineByComponentId: any
-  loadHaConnection: any
+  loadHaConnection: (...args: any[]) => any
   loadNavigationIconOptions: any
   mutateDocument: any
   navigationButtonSavedSettingsByComponentId: any
@@ -68,9 +68,9 @@ export interface WorkspaceHistoryDeps {
   popupListElement: any
   popupSelectElement: any
   projectSelectElement: any
-  projectSummary: any
-  readRecoverySnapshot: any
-  recoverDraftConflict: any
+  projectSummary: (...args: any[]) => any
+  readRecoverySnapshot: (...args: any[]) => any
+  recoverDraftConflict: (...args: any[]) => any
   recoveryDialogElement: any
   recoveryMessageTitleElement: any
   recoveryMessageDetailElement: any
@@ -81,11 +81,11 @@ export interface WorkspaceHistoryDeps {
   recoverySaveAttempts: any[]
   setRecoverySaveAttempts: (saveAttempts: any[]) => void
   redoElement: any
-  refreshDirtyState: any
+  refreshDirtyState: (...args: any[]) => any
   removedComponent: any
   renderComponentLists: any
   renderCustomPopupEditor: any
-  renderEditorWorkspace: any
+  renderEditorWorkspace: (...args: any[]) => any
   renderPageSelect: any
   renderWorkspaceResolution: any
   requestJson: any
@@ -102,13 +102,13 @@ export interface WorkspaceHistoryDeps {
   runZone: any
   runtimeStateCacheById: any
   saveButtonElement: any
-  saveDraft: any
-  scheduleRecoverySnapshot: any
+  saveDraft: (...args: any[]) => any
+  scheduleRecoverySnapshot: (...args: any[]) => any
   setPageControlsEnabled: any
-  syncHistoryButtons: any
+  syncHistoryButtons: (...args: any[]) => any
   undoElement: any
   virtualEntityStateCacheById: any
-  writeError: any
+  writeError: (...args: any[]) => any
 }
 
 export function collectPageComponentBounds(deps: WorkspaceHistoryDeps): Array<{
@@ -138,7 +138,7 @@ export function alignSelectedComponents(deps: WorkspaceHistoryDeps, mode: AlignM
   if (!nextPositions.length) return
   deps.mutateDocument((alignDocument: any) => {
     for (const position of nextPositions) {
-      const component = findComponent2(alignDocument, position.id)?.component
+      const component = findComponent(alignDocument, position.id)?.component
       if (!component) continue
       component.position = {
         ...(component.position || {}),
@@ -152,7 +152,7 @@ export function alignSelectedComponents(deps: WorkspaceHistoryDeps, mode: AlignM
 export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
   return (
     deps.editorCtx.editorRenderer ||
-    ((deps.editorCtx.editorRenderer = new PanelRenderer2(deps.editorCanvasElement, {
+    ((deps.editorCtx.editorRenderer = new PanelRenderer(deps.editorCanvasElement, {
       editable: true,
       editorWorkspace: true,
       historySeriesCache: deps.historySeriesCacheById,
@@ -170,7 +170,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
         ;(deps.editorCtx.selectedComponentId = transformedComponentId),
           (deps.editorCtx.selectedComponentIdsSet = new Set([transformedComponentId])),
           deps.mutateDocument((transformDocument: any) => {
-            const draftComponent = findComponent2(transformDocument, transformedComponentId)?.component
+            const draftComponent = findComponent(transformDocument, transformedComponentId)?.component
             if (!draftComponent) return
             const $e2 = deps.entryStateRecord(draftComponent, 'width'),
               $e3 = deps.entryStateRecord(draftComponent, 'height'),
@@ -244,7 +244,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
         ;(deps.editorCtx.selectedComponentId = transformDraftDocument),
           deps.mutateDocument((transformEntry: any) => {
             for (const vector of leadComponentId) {
-              const entryComponent = findComponent2(transformEntry, vector.componentId)?.component
+              const entryComponent = findComponent(transformEntry, vector.componentId)?.component
               entryComponent &&
                 ((entryComponent.position = {
                   ...(entryComponent.position || {}),
@@ -302,7 +302,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
       },
       onComponentProperties(propertyComponentId: any, propertyPatch: any) {
         deps.mutateDocument((propertyDraftDocument: any) => {
-          const propertyComponent = findComponent2(propertyDraftDocument, propertyComponentId)?.component
+          const propertyComponent = findComponent(propertyDraftDocument, propertyComponentId)?.component
           !propertyComponent ||
             !['air-conditioner', 'presence-sensor'].includes(propertyComponent.type) ||
             (propertyComponent.type === 'presence-sensor' &&
@@ -316,13 +316,13 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
       onComponentPropertiesPreview(previewPropertyComponentId: any, previewPropertyPatch: any) {
         previewPropertyComponentId === deps.editorCtx.selectedComponentId &&
           (Number.isFinite(previewPropertyPatch.airflowScale) &&
-            (deps.airConditionerAirflowScaleElement.value = roundField2(previewPropertyPatch.airflowScale * 100)),
+            (deps.airConditionerAirflowScaleElement.value = roundField(previewPropertyPatch.airflowScale * 100)),
           Number.isFinite(previewPropertyPatch.airflowRotation) &&
-            (deps.airConditionerAirflowRotationElement.value = roundField2(previewPropertyPatch.airflowRotation)),
+            (deps.airConditionerAirflowRotationElement.value = roundField(previewPropertyPatch.airflowRotation)),
           Number.isFinite(previewPropertyPatch.airflowOffsetX) &&
-            (deps.airConditionerAirflowOffsetXElement.value = roundField2(previewPropertyPatch.airflowOffsetX)),
+            (deps.airConditionerAirflowOffsetXElement.value = roundField(previewPropertyPatch.airflowOffsetX)),
           Number.isFinite(previewPropertyPatch.airflowOffsetY) &&
-            (deps.airConditionerAirflowOffsetYElement.value = roundField2(previewPropertyPatch.airflowOffsetY)))
+            (deps.airConditionerAirflowOffsetYElement.value = roundField(previewPropertyPatch.airflowOffsetY)))
       },
       onComponentsTransformPreview(previewTransformList: any, previewLeadComponentId: any) {
         deps.editorCtx.selectedComponentId = previewLeadComponentId
@@ -451,7 +451,7 @@ export function discardRecoverySnapshot(
   if (recoveryProjectId) {
     deps.recoveryWriter.cancel(recoveryProjectId)
     try {
-      sessionStorage.removeItem(recoveryStorageKey2(deps.RECOVERY_STORAGE_PREFIX, recoveryProjectId))
+      sessionStorage.removeItem(recoveryStorageKey(deps.RECOVERY_STORAGE_PREFIX, recoveryProjectId))
     } catch {
       /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
     }
@@ -460,7 +460,7 @@ export function discardRecoverySnapshot(
 
 export function readRecoverySnapshot(deps: WorkspaceHistoryDeps, snapshotProjectId: any) {
   try {
-    const item = sessionStorage.getItem(recoveryStorageKey2(deps.RECOVERY_STORAGE_PREFIX, snapshotProjectId))
+    const item = sessionStorage.getItem(recoveryStorageKey(deps.RECOVERY_STORAGE_PREFIX, snapshotProjectId))
     if (!item) return null
     const parsedRecoverySnapshot = JSON.parse(item)
     return !parsedRecoverySnapshot?.document || parsedRecoverySnapshot.projectId !== snapshotProjectId
@@ -500,7 +500,7 @@ export function scheduleRecoverySnapshot(deps: WorkspaceHistoryDeps) {
 }
 
 export function persistRecoverySnapshot(deps: WorkspaceHistoryDeps, recoveryState: any): boolean {
-  const storageKey = recoveryStorageKey2(deps.RECOVERY_STORAGE_PREFIX, recoveryState.projectId)
+  const storageKey = recoveryStorageKey(deps.RECOVERY_STORAGE_PREFIX, recoveryState.projectId)
   try {
     sessionStorage.setItem(storageKey, JSON.stringify(recoveryState))
     return true
@@ -538,7 +538,7 @@ export function writeError(
 ) {
   ;(deps.editorCtx.hasUnsavedChanges =
     !!deps.editorCtx.activeProject &&
-    (signatureOverride ?? documentSignature2(deps.editorCtx.activeProject.document)) !==
+    (signatureOverride ?? documentSignature(deps.editorCtx.activeProject.document)) !==
       deps.editorCtx.savedDocumentSignature),
     (deps.saveButtonElement.disabled =
       !deps.editorCtx.activeProject || !deps.editorCtx.hasUnsavedChanges || deps.editorCtx.isSaving),
@@ -573,7 +573,7 @@ export function historyEntries(deps: WorkspaceHistoryDeps) {
     kind: 'edit',
     // 条目必须带归属项目：否则 A→B 切项目后按 Ctrl-Z 会把 A 的文档写进 B。
     projectId: deps.editorCtx.activeProject?.projectId ?? null,
-    document: clone2(deps.editorCtx.activeProject.document),
+    document: clone(deps.editorCtx.activeProject.document),
     selectedPath: deps.pageSelectElement.value,
     selectedComponentId: deps.editorCtx.selectedComponentId,
     selectedComponentIds: [...deps.editorCtx.selectedComponentIdsSet],
@@ -608,24 +608,24 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
     deps.iconButtonBaselineByComponentId.clear(),
     deps.airConditionerBaselineByComponentId.clear()
   const mappedItemByIdByKey = new Map(
-    nasProfiles2(deps.editorCtx.entities, deps.editorCtx.devices).map((requestedProjectId) => [
+    nasProfiles(deps.editorCtx.entities, deps.editorCtx.devices).map((requestedProjectId) => [
       requestedProjectId.deviceId,
       requestedProjectId,
     ]),
   )
-  reconcileNasDocument2(deps.editorCtx.activeProject.document, mappedItemByIdByKey),
-    (deps.editorCtx.baselineDocument = clone2(deps.editorCtx.activeProject.document)),
-    (deps.editorCtx.savedDocumentSignature = documentSignature2(deps.editorCtx.activeProject.document)),
+  reconcileNasDocument(deps.editorCtx.activeProject.document, mappedItemByIdByKey),
+    (deps.editorCtx.baselineDocument = clone(deps.editorCtx.activeProject.document)),
+    (deps.editorCtx.savedDocumentSignature = documentSignature(deps.editorCtx.activeProject.document)),
     // 加载项目时清空本机会话的保存尝试；只有点「恢复修改」才从快照接回来。
     deps.setRecoverySaveAttempts([]),
     (deps.editorCtx.recoverySnapshot = deps.readRecoverySnapshot(prunedEntry)),
     deps.editorCtx.recoverySnapshot &&
-      reconcileNasDocument2(deps.editorCtx.recoverySnapshot.document, mappedItemByIdByKey),
+      reconcileNasDocument(deps.editorCtx.recoverySnapshot.document, mappedItemByIdByKey),
     (() => {
       // 四态：discard（无价值）/ restore（可直接恢复）/ restored（已保存但快照没清）/
       // conflict（服务器已被别处改过，只能下载副本或丢弃）。
       const recoveryResolution = deps.editorCtx.recoverySnapshot
-        ? resolveUnsavedRecovery2(deps.editorCtx.recoverySnapshot, deps.editorCtx.activeProject)
+        ? resolveUnsavedRecovery(deps.editorCtx.recoverySnapshot, deps.editorCtx.activeProject)
         : { status: 'discard' as const, recovery: null }
       ;(deps.editorCtx.recoverySnapshot = recoveryResolution.recovery),
         (deps.editorCtx.recoveryConflict = recoveryResolution.status === 'conflict'),
@@ -640,7 +640,7 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
     (deps.projectSelectElement.value = prunedEntry),
     deps.loadNavigationIconOptions(deps.projectSelectElement),
     deps.renderEditorWorkspace(pruneCandidate),
-    rememberEditorProject2(prunedEntry),
+    rememberEditorProject(prunedEntry),
     // 换项目必须换历史：条目里的 document 属于上一个项目，留着就是跨项目撤销。
     // 同项目重载（如「加载远端」丢弃本地修改）也一并清空 —— 那份历史指向的是被丢弃的版本。
     resetHistoryState(deps),
@@ -718,7 +718,7 @@ async function initialPagePathInner(deps: WorkspaceHistoryDeps, loadProjects: un
   for (const preferredProjectId of deps.editorCtx.projects)
     deps.projectSelectElement.append(new Option(preferredProjectId.name, preferredProjectId.id))
   ;(deps.projectSelectElement.disabled = false), deps.loadNavigationIconOptions(deps.projectSelectElement)
-  const projectSummaryState = restoredEditorProject2(deps.editorCtx.projects, loadProjects)
+  const projectSummaryState = restoredEditorProject(deps.editorCtx.projects, loadProjects)
   await deps.historyEntry(projectSummaryState)
 }
 
@@ -733,16 +733,16 @@ export async function projectSummary(
   const projectId = deps.editorCtx.activeProject.projectId,
     Ie3 = deps.editorCtx.componentScopeState,
     document2 = deps.editorCtx.activeProject.document,
-    currentDocument = expectedSignature ?? documentSignature2(document2),
+    currentDocument = expectedSignature ?? documentSignature(document2),
     updatedSignature = () => {
-      if (documentSignature2(deps.editorCtx.activeProject.document) !== currentDocument)
+      if (documentSignature(deps.editorCtx.activeProject.document) !== currentDocument)
         throw new Error('等待期间产生了新编辑，已保留最新内容，请重试刚才的操作。')
     }
   updatedSignature()
-  const editHistoryEntry = documentSignature2(applyDocumentChange)
+  const editHistoryEntry = documentSignature(applyDocumentChange)
   if (currentDocument === editHistoryEntry) return deps.editorCtx.activeProject
   try {
-    await guardInteraction3dChanges2(document2, applyDocumentChange)
+    await guardInteraction3dChanges(document2, applyDocumentChange)
   } catch (caughtErrorValue: any) {
     if (deps.editorCtx.componentScopeState !== Ie3 || deps.editorCtx.activeProject?.projectId !== projectId) return null
     throw caughtErrorValue
@@ -753,7 +753,7 @@ export async function projectSummary(
     hl2 = deps.historyEntries()
   ;(deps.editorCtx.activeProject = {
     ...deps.editorCtx.activeProject,
-    document: clone2(applyDocumentChange),
+    document: clone(applyDocumentChange),
   }),
     recordHistory && (deps.refreshDirtyState(deps.historyState.undo, hl2), (deps.historyState.redo = []))
   const matchingProject = deps.editorCtx.projects.find(
@@ -835,12 +835,12 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     return
   const projectId2 = deps.editorCtx.activeProject.projectId,
     Ie4 = deps.editorCtx.componentScopeState,
-    baselineBeforeSave = clone2(deps.editorCtx.baselineDocument)
-  let draftBeforeSave = clone2(deps.editorCtx.activeProject.document)
-  let draftSignatureBeforeSave = documentSignature2(draftBeforeSave),
+    baselineBeforeSave = clone(deps.editorCtx.baselineDocument)
+  let draftBeforeSave = clone(deps.editorCtx.activeProject.document)
+  let draftSignatureBeforeSave = documentSignature(draftBeforeSave),
     isPopupsDirty =
-      documentSignature2(draftBeforeSave.customPopups || []) !==
-      documentSignature2(deps.editorCtx.baselineDocument.customPopups || [])
+      documentSignature(draftBeforeSave.customPopups || []) !==
+      documentSignature(deps.editorCtx.baselineDocument.customPopups || [])
   ;(deps.editorCtx.isSaving = true), deps.writeError(), deps.syncHistoryButtons()
   try {
     // 地址框不必先失焦：保存前先本地校验，非法地址不把整份草稿发上去。
@@ -855,17 +855,17 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       })
       if (!repairedDraft) return
       draftBeforeSave = repairedDraft.document || draftBeforeSave
-      draftSignatureBeforeSave = documentSignature2(draftBeforeSave)
+      draftSignatureBeforeSave = documentSignature(draftBeforeSave)
       isPopupsDirty =
-        documentSignature2(draftBeforeSave.customPopups || []) !==
-        documentSignature2(deps.editorCtx.baselineDocument.customPopups || [])
+        documentSignature(draftBeforeSave.customPopups || []) !==
+        documentSignature(deps.editorCtx.baselineDocument.customPopups || [])
       validateGo2rtcDocument(draftBeforeSave)
     }
     // 把这次「保存尝试」记进恢复快照（revision + 文档指纹）。
     // 刷新后若服务器 revision 正好推进一格，指纹能证明本地这份内容其实已保存成功，
     // 从而判定为 `restored` 而不是误报冲突。
     deps.setRecoverySaveAttempts(
-      recordRecoverySaveAttempt2(deps.recoverySaveAttempts, deps.editorCtx.activeProject.revision, draftBeforeSave),
+      recordRecoverySaveAttempt(deps.recoverySaveAttempts, deps.editorCtx.activeProject.revision, draftBeforeSave),
     )
     deps.scheduleRecoverySnapshot()
     deps.recoveryWriter.flush()
@@ -884,7 +884,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       }),
     })
     if (deps.editorCtx.componentScopeState !== Ie4 || deps.editorCtx.activeProject?.projectId !== projectId2) return
-    const savedProjectSummary = documentSignature2(deps.editorCtx.activeProject.document),
+    const savedProjectSummary = documentSignature(deps.editorCtx.activeProject.document),
       /**
        * 相对**发出去的那份**（`draftBeforeSave`）有没有再改过。
        *
@@ -894,16 +894,16 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
        */
       changedDuringSave = savedProjectSummary !== draftSignatureBeforeSave,
       isPopupsChanged = changedDuringSave,
-      document3 = changedDuringSave ? clone2(deps.editorCtx.activeProject.document) : saveResponse.document
+      document3 = changedDuringSave ? clone(deps.editorCtx.activeProject.document) : saveResponse.document
     isPopupsChanged &&
-      documentSignature2(document3.customPopups || []) === documentSignature2(draftBeforeSave.customPopups || []) &&
-      (document3.customPopups = clone2(saveResponse.document.customPopups || [])),
+      documentSignature(document3.customPopups || []) === documentSignature(draftBeforeSave.customPopups || []) &&
+      (document3.customPopups = clone(saveResponse.document.customPopups || [])),
       (deps.editorCtx.activeProject = {
         ...saveResponse,
         document: document3,
       }),
-      (deps.editorCtx.baselineDocument = clone2(saveResponse.document)),
-      (deps.editorCtx.savedDocumentSignature = documentSignature2(saveResponse.document)),
+      (deps.editorCtx.baselineDocument = clone(saveResponse.document)),
+      (deps.editorCtx.savedDocumentSignature = documentSignature(saveResponse.document)),
       isPopupsChanged ||
         (deps.panelFrameBaselineByComponentId.clear(),
         deps.lineChartBaselineByComponentId.clear(),
@@ -913,7 +913,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       deps.refreshDirtyState(deps.historyState.undo, {
         kind: 'save',
         beforeSavedDocument: baselineBeforeSave,
-        afterSavedDocument: clone2(saveResponse.document),
+        afterSavedDocument: clone(saveResponse.document),
       }),
       (deps.historyState.redo = [])
     const currentDraftDocument = deps.editorCtx.projects.find(
@@ -923,7 +923,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     const validComponentIds = deps.projectSelectElement.selectedOptions[0]
     validComponentIds && (validComponentIds.textContent = deps.editorCtx.activeProject.document.name),
       deps.loadNavigationIconOptions(deps.projectSelectElement),
-      documentSignature2(deps.editorCtx.activeProject.document) !== savedProjectSummary &&
+      documentSignature(deps.editorCtx.activeProject.document) !== savedProjectSummary &&
         deps.renderEditorWorkspace(deps.pageSelectElement.value)
     // 保存期间的新编辑仍留在本地（document3 与回显不同）：明确告诉用户这批改动**还没存**，
     // 否则「看到『已保存』提示 + 内容也是新的」会让人以为全部落库，关掉页面就丢。
@@ -974,9 +974,9 @@ export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: a
     beforeSavedDocument =
       refreshHaSyncStatus === 'undo' ? keepHaForm.beforeSavedDocument : keepHaForm.afterSavedDocument,
     isPopupsChangedActive =
-      documentSignature2(beforeSavedDocument.customPopups || []) !==
-      documentSignature2(deps.editorCtx.baselineDocument.customPopups || []),
-    connectedSignature = documentSignature2(deps.editorCtx.activeProject.document.customPopups || []),
+      documentSignature(beforeSavedDocument.customPopups || []) !==
+      documentSignature(deps.editorCtx.baselineDocument.customPopups || []),
+    connectedSignature = documentSignature(deps.editorCtx.activeProject.document.customPopups || []),
     previousConnectedSignature = await deps.requestJson('/projects/' + projectId3 + '/draft', {
       method: 'PUT',
       body: JSON.stringify({
@@ -987,13 +987,13 @@ export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: a
       }),
     })
   if (deps.editorCtx.componentScopeState !== Ie5 || deps.editorCtx.activeProject?.projectId !== projectId3) return false
-  const entityLoadErrorState = clone2(deps.editorCtx.activeProject.document)
+  const entityLoadErrorState = clone(deps.editorCtx.activeProject.document)
   return (
-    (deps.editorCtx.baselineDocument = clone2(previousConnectedSignature.document)),
-    (deps.editorCtx.savedDocumentSignature = documentSignature2(previousConnectedSignature.document)),
+    (deps.editorCtx.baselineDocument = clone(previousConnectedSignature.document)),
+    (deps.editorCtx.savedDocumentSignature = documentSignature(previousConnectedSignature.document)),
     !isPopupsChangedActive &&
-      documentSignature2(entityLoadErrorState.customPopups || []) === connectedSignature &&
-      (entityLoadErrorState.customPopups = clone2(previousConnectedSignature.document.customPopups || [])),
+      documentSignature(entityLoadErrorState.customPopups || []) === connectedSignature &&
+      (entityLoadErrorState.customPopups = clone(previousConnectedSignature.document.customPopups || [])),
     (deps.editorCtx.activeProject = {
       ...previousConnectedSignature,
       document: entityLoadErrorState,
@@ -1052,11 +1052,11 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
         const hl3 = deps.historyEntries(),
           deadlineTime = Array.isArray(pop.selectedComponentIds)
             ? pop.selectedComponentIds.filter((collectHaConnectionInput: any) =>
-                findComponent2(pop.document, collectHaConnectionInput),
+                findComponent(pop.document, collectHaConnectionInput),
               )
             : []
         if (
-          ((deps.editorCtx.selectedComponentId = findComponent2(pop.document, pop.selectedComponentId)
+          ((deps.editorCtx.selectedComponentId = findComponent(pop.document, pop.selectedComponentId)
             ? pop.selectedComponentId
             : deadlineTime[0] || null),
           (deps.editorCtx.selectedComponentIdsSet = new Set(

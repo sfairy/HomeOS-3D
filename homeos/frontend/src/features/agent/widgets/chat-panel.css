@@ -77,10 +77,6 @@
   pointer-events: none;
 }
 
-.acp-root--left {
-  justify-content: flex-start;
-}
-
 /* 停靠进信息栏（与参考实现同形态）：根节点不再全屏定位，由栏内容器决定尺寸 */
 .acp-root--dock {
   position: static;
@@ -192,20 +188,6 @@
   letter-spacing: 0.02em;
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.95);
-}
-
-.acp-head__beta {
-  flex: none;
-  padding: 1px 5px;
-  border: 1px solid rgba(251, 191, 36, 0.35);
-  border-radius: 4px;
-  background: rgba(251, 191, 36, 0.16);
-  color: rgba(251, 191, 36, 0.95);
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  text-transform: uppercase;
 }
 
 .acp-head__status {

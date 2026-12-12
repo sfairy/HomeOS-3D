@@ -1,32 +1,28 @@
 /* 导航与预览（导航预览、自动图表、空调/窗帘/日期/天气） */
 import type { EditorContext } from './editor-context'
 import { removeComponent } from '../editor'
-import { componentLabel as componentLabel2 } from '../editor'
-import { roundField as roundField2, clone as clone2 } from '../editor'
-import {
-  timeComponentDimensions as timeComponentDimensions2,
-  dateComponentDimensions as dateComponentDimensions2,
-  weatherComponentDimensions as weatherComponentDimensions2,
-} from '../component-templates'
+import { componentLabel } from '../editor'
+import { roundField, clone } from '../editor'
+import { timeComponentDimensions, dateComponentDimensions, weatherComponentDimensions } from '../component-templates'
 import {
   entryStateEntry,
   navigationVisibilityComponentState,
   navigationVisibilityComponentValue,
   navigationPreviewClickComponentId,
 } from '../metadata/editor-navigation-style-metadata'
-import { findComponent as findComponent2 } from '../component-tree'
+import { findComponent } from '../component-tree'
 
 import { domElement } from '@/studio/shared/util/dom'
 export interface NavigationPreviewDeps {
   editorCtx: EditorContext
   airConditionerPreviewStateByComponentId: any
-  airflowSectionEvent: any
+  airflowSectionEvent: (...args: any[]) => any
   airflowSectionEventById: any
-  applyNavigationPreviewState: any
-  bindMessageSection: any
-  closeAutoDiagramDialog: any
-  collectPageImages: any
-  createImageAlignOption: any
+  applyNavigationPreviewState: (...args: any[]) => any
+  bindMessageSection: (...args: any[]) => any
+  closeAutoDiagramDialog: (...args: any[]) => any
+  collectPageImages: (...args: any[]) => any
+  createImageAlignOption: (...args: any[]) => any
   currentPage: any
   effectImageAlignConfirmElement: any
   effectImageAlignDialogElement: any
@@ -53,11 +49,11 @@ export interface NavigationPreviewDeps {
   navigationScaleElement: any
   navigationToggleStateByElement: any
   navigationWidthElement: any
-  previewSyncEventName: any
+  previewSyncEventName: (...args: any[]) => any
   removedComponent: any
   runAltCopy: any
   runExtraTwin: any
-  setNavigationPreviewState: any
+  setNavigationPreviewState: (...args: any[]) => any
 }
 
 export function closeAutoDiagramDialog(deps: NavigationPreviewDeps) {
@@ -187,7 +183,7 @@ export function createImageAlignOption(deps: NavigationPreviewDeps, imageCompone
     ;(optionPreviewImage.src = kp2), (optionPreviewImage.alt = ''), optionPreviewElement.append(optionPreviewImage)
   } else optionPreviewElement.textContent = '无预览'
   const optionCopyElement = domElement(document, 'span', 'effect-image-align-option-copy')
-  const optionTitleElement = domElement(document, 'strong', null, componentLabel2(imageComponentOption))
+  const optionTitleElement = domElement(document, 'strong', null, componentLabel(imageComponentOption))
   const optionLayoutElement = document.createElement('small'),
     isFillLayout = imageComponentOption.properties?.layoutMode === 'fill',
     visibilityLabel = imageComponentOption.style?.visible === false ? '隐藏' : '显示',
@@ -196,10 +192,10 @@ export function createImageAlignOption(deps: NavigationPreviewDeps, imageCompone
     optionPosition = imageComponentOption.position || {},
     optionWidth = Number(optionPosition.width || 100),
     optionHeight = Number(optionPosition.height || 100),
-    centerLeftPercent = roundField2(((Number(optionPosition.x || 0) + optionWidth / 2) / optionCanvasWidth) * 100),
-    centerTopPercent = roundField2(((Number(optionPosition.y || 0) + optionHeight / 2) / optionCanvasHeight) * 100),
-    optionScalePercent = roundField2(Number(imageComponentOption.style?.scale || 1) * 100),
-    optionRotationDeg = roundField2(Number(optionPosition.rotation || 0))
+    centerLeftPercent = roundField(((Number(optionPosition.x || 0) + optionWidth / 2) / optionCanvasWidth) * 100),
+    centerTopPercent = roundField(((Number(optionPosition.y || 0) + optionHeight / 2) / optionCanvasHeight) * 100),
+    optionScalePercent = roundField(Number(imageComponentOption.style?.scale || 1) * 100),
+    optionRotationDeg = roundField(Number(optionPosition.rotation || 0))
   optionLayoutElement.textContent = isFillLayout
     ? '铺满 · 覆盖整个画布'
     : '自由 · 左 ' + centerLeftPercent + '% · 上 ' + centerTopPercent + '%'
@@ -299,7 +295,7 @@ export function navigationSavedPropertyKey(
     onTimeInspectorFormInputState = Number(bindInspectorSection.position?.x || 0) + measuredBoundsSlot / 2,
     timeInputEventState = Number(bindInspectorSection.position?.y || 0) + measuredBoundsCase / 2,
     { width: timeInputEventValue, height: onTimeInspectorFormInputValue } =
-      timeComponentDimensions2(onTimeInspectorFormInput)
+      timeComponentDimensions(onTimeInspectorFormInput)
   deps.editorCtx.editorRenderer?.previewComponentTransform(bindInspectorSection.id, {
     x: onTimeInspectorFormInputState - timeInputEventValue / 2,
     y: timeInputEventState - onTimeInspectorFormInputValue / 2,
@@ -317,7 +313,7 @@ export function previewDateResize(
     dateHeight = Number(resizedDateComponent.position?.height || 100),
     dateCenterX = Number(resizedDateComponent.position?.x || 0) + dateWidth / 2,
     dateCenterY = Number(resizedDateComponent.position?.y || 0) + dateHeight / 2,
-    { width: nextDateWidth, height: nextDateHeight } = dateComponentDimensions2(dateDimensionProperties)
+    { width: nextDateWidth, height: nextDateHeight } = dateComponentDimensions(dateDimensionProperties)
   deps.editorCtx.editorRenderer?.previewComponentTransform(resizedDateComponent.id, {
     x: dateCenterX - nextDateWidth / 2,
     y: dateCenterY - nextDateHeight / 2,
@@ -336,7 +332,7 @@ export function previewWeatherComponentResize(
     weatherResizeCenterX = Number(weatherResizeComponent.position?.x || 0) + weatherResizeWidth / 2,
     weatherResizeCenterY = Number(weatherResizeComponent.position?.y || 0) + weatherResizeHeight / 2,
     { width: weatherResizeTargetWidth, height: weatherResizeTargetHeight } =
-      weatherComponentDimensions2(weatherResizeProperties)
+      weatherComponentDimensions(weatherResizeProperties)
   deps.editorCtx.editorRenderer?.previewComponentTransform(weatherResizeComponent.id, {
     x: weatherResizeCenterX - weatherResizeTargetWidth / 2,
     y: weatherResizeCenterY - weatherResizeTargetHeight / 2,
@@ -412,7 +408,7 @@ export function resolveComponentStyleValue(_deps: NavigationPreviewDeps, compone
         ? Number(component.style?.scale || 1)
         : propertyKey === 'rotation'
           ? Number(component.position?.rotation || 0)
-          : (component.properties?.[propertyKey] ?? clone2((navigationVisibilityComponentState as any)[propertyKey]))
+          : (component.properties?.[propertyKey] ?? clone((navigationVisibilityComponentState as any)[propertyKey]))
 }
 
 export function collectChangedLineChartStyleKeys(deps: NavigationPreviewDeps, component: any) {
@@ -420,8 +416,8 @@ export function collectChangedLineChartStyleKeys(deps: NavigationPreviewDeps, co
   let navigationPreviousVisibility = deps.lineChartBaselineByComponentId.get(component.id)
   return (
     navigationPreviousVisibility ||
-      ((navigationPreviousVisibility = clone2(
-        findComponent2(deps.editorCtx.baselineDocument, component.id)?.component || component,
+      ((navigationPreviousVisibility = clone(
+        findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component,
       )),
       deps.lineChartBaselineByComponentId.set(component.id, navigationPreviousVisibility)),
     Object.keys(navigationVisibilityComponentValue).filter(
@@ -443,18 +439,18 @@ export function formatLineChartStyleValue(
     const navigationPreviewButtonElement = Number(
       navigationPreviewClickEvent?.canvas?.[propertyKey] || (propertyKey === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(onNavigationPreviewStateClick || 0) / navigationPreviewButtonElement) * 100) + '%'
+    return roundField((Number(onNavigationPreviewStateClick || 0) / navigationPreviewButtonElement) * 100) + '%'
   }
   return propertyKey === 'scale'
-    ? roundField2(Number(onNavigationPreviewStateClick || 0) * 100) + '%'
+    ? roundField(Number(onNavigationPreviewStateClick || 0) * 100) + '%'
     : propertyKey === 'rotation'
-      ? roundField2(Number(onNavigationPreviewStateClick || 0)) + '°'
+      ? roundField(Number(onNavigationPreviewStateClick || 0)) + '°'
       : ['valueScale', 'valueOffsetX', 'valueOffsetY', 'cornerRadius'].includes(propertyKey)
-        ? roundField2(Number(onNavigationPreviewStateClick || 0)) + '%'
+        ? roundField(Number(onNavigationPreviewStateClick || 0)) + '%'
         : propertyKey === 'updateInterval'
-          ? roundField2(Number(onNavigationPreviewStateClick || 0)) + ' 秒'
+          ? roundField(Number(onNavigationPreviewStateClick || 0)) + ' 秒'
           : propertyKey === 'hours'
-            ? roundField2(Number(onNavigationPreviewStateClick || 0)) + ' 小时'
+            ? roundField(Number(onNavigationPreviewStateClick || 0)) + ' 小时'
             : propertyKey === 'thresholds'
               ? (Array.isArray(onNavigationPreviewStateClick) ? onNavigationPreviewStateClick.length : 0) + ' 段配色'
               : String(onNavigationPreviewStateClick ?? '')

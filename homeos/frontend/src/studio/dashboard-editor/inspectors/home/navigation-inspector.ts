@@ -1,8 +1,8 @@
 /** NavigationInspector — context 注入 */
-import { clampNumber as clampNumber2, roundField as roundField2 } from '../../editor'
-import { setInspectorToggle as setInspectorToggle2 } from '../basic'
-import { resolveSceneControlMode as resolveSceneControlMode2 } from '../../../panel-renderer/scene-mode'
-import { scenePopupEnabled as scenePopupEnabled2 } from '../../../panel-renderer/scene-popup-model'
+import { clampNumber, roundField } from '../../editor'
+import { setInspectorToggle } from '../basic'
+import { resolveSceneControlMode } from '../../../panel-renderer/scene-mode'
+import { scenePopupEnabled } from '../../../panel-renderer/scene-popup-model'
 
 /** 情景弹窗设置区块：，随 `scene-mode` 选中态切换。 */
 function scenePopupInspectorElements() {
@@ -160,7 +160,7 @@ export function syncNavigationInspector(ctx: NavigationInspectorContext, compone
     (sceneModeControlElement.closest('.inspector-section').hidden = !isNavigationWidthPx)
   // `scene-mode` 的「控件模式」——单个实体 / 弹窗模式。
   const { settingsElement, modeElement, contentsElement, hintElement } = scenePopupInspectorElements(),
-    isPopupMode = scenePopupEnabled2(componentArg)
+    isPopupMode = scenePopupEnabled(componentArg)
   if (settingsElement) settingsElement.hidden = !isNavigationWidthPx
   if (modeElement)
     for (const popupModeButtonElement of modeElement.querySelectorAll<HTMLElement>('[data-scene-popup-enabled]')) {
@@ -173,7 +173,7 @@ export function syncNavigationInspector(ctx: NavigationInspectorContext, compone
     (navigationEntityButtonElement.disabled = isPopupMode)
   sceneModeControlElement.closest('.inspector-section')?.classList.toggle('scene-popup-single-disabled', isPopupMode)
   const navigationHeightPxState = componentArg.bindings?.entity?.entityId || '',
-    navigationHeightPx = resolveSceneControlMode2(availablePropertiesRecord.controlMode, navigationHeightPxState)
+    navigationHeightPx = resolveSceneControlMode(availablePropertiesRecord.controlMode, navigationHeightPxState)
   for (const navigationHeightPxElement of sceneModeControlElement.querySelectorAll('[data-scene-control-mode]')) {
     const isPreviewState = navigationHeightPxElement.dataset.sceneControlMode === navigationHeightPx
     navigationHeightPxElement.classList.toggle('active', isPreviewState),
@@ -210,118 +210,118 @@ export function syncNavigationInspector(ctx: NavigationInspectorContext, compone
               : '选择前')
   ;(navigationMainTextElement.value = availablePropertiesRecord.mainText || '页面导航'),
     (navigationSecondaryTextElement.value = availablePropertiesRecord.secondaryText || 'NAVIGATION'),
-    setInspectorToggle2(navigationMainVisibleElement, availablePropertiesRecord.mainTextVisible !== false),
-    setInspectorToggle2(navigationSecondaryVisibleElement, availablePropertiesRecord.secondaryTextVisible !== false),
-    setInspectorToggle2(navigationIconVisibleElement, availablePropertiesRecord.iconVisible !== false),
-    setInspectorToggle2(navigationFrameVisibleElement, availablePropertiesRecord.frameVisible !== false),
-    setInspectorToggle2(navigationGlowVisibleElement, availablePropertiesRecord.glowVisible !== false),
+    setInspectorToggle(navigationMainVisibleElement, availablePropertiesRecord.mainTextVisible !== false),
+    setInspectorToggle(navigationSecondaryVisibleElement, availablePropertiesRecord.secondaryTextVisible !== false),
+    setInspectorToggle(navigationIconVisibleElement, availablePropertiesRecord.iconVisible !== false),
+    setInspectorToggle(navigationFrameVisibleElement, availablePropertiesRecord.frameVisible !== false),
+    setInspectorToggle(navigationGlowVisibleElement, availablePropertiesRecord.glowVisible !== false),
     renderNavigationIconButton(availablePropertiesRecord.icon || ''),
     (navigationMainColorElement.value = availablePropertiesRecord.mainColor || '#e9edf0'),
     (navigationSecondaryColorElement.value = availablePropertiesRecord.secondaryColor || '#e9edf0'),
-    (navigationMainSizeElement.value = roundField2(Number(availablePropertiesRecord.mainSize ?? 30))),
-    (navigationSecondarySizeElement.value = roundField2(Number(availablePropertiesRecord.secondarySize ?? 11))),
-    (navigationMainWeightElement.value = roundField2(Number(availablePropertiesRecord.mainWeight ?? 0))),
-    (navigationSecondaryWeightElement.value = roundField2(Number(availablePropertiesRecord.secondaryWeight ?? 0))),
-    (navigationMainSpacingElement.value = roundField2(Number(availablePropertiesRecord.mainSpacing ?? 8))),
-    (navigationSecondarySpacingElement.value = roundField2(Number(availablePropertiesRecord.secondarySpacing ?? 3)))
+    (navigationMainSizeElement.value = roundField(Number(availablePropertiesRecord.mainSize ?? 30))),
+    (navigationSecondarySizeElement.value = roundField(Number(availablePropertiesRecord.secondarySize ?? 11))),
+    (navigationMainWeightElement.value = roundField(Number(availablePropertiesRecord.mainWeight ?? 0))),
+    (navigationSecondaryWeightElement.value = roundField(Number(availablePropertiesRecord.secondaryWeight ?? 0))),
+    (navigationMainSpacingElement.value = roundField(Number(availablePropertiesRecord.mainSpacing ?? 8))),
+    (navigationSecondarySpacingElement.value = roundField(Number(availablePropertiesRecord.secondarySpacing ?? 3)))
   const navigationTextLeft = Number(availablePropertiesRecord.textLeft ?? 27.5),
     navigationTextTop = Number(availablePropertiesRecord.textTop ?? 81.5)
-  ;(navigationMainTextLeftElement.value = roundField2(
+  ;(navigationMainTextLeftElement.value = roundField(
     Number(availablePropertiesRecord.mainTextLeft ?? navigationTextLeft),
   )),
-    (navigationMainTextTopElement.value = roundField2(
+    (navigationMainTextTopElement.value = roundField(
       Number(availablePropertiesRecord.mainTextTop ?? navigationTextTop - 1800 / 64.36),
     )),
-    (navigationSecondaryTextLeftElement.value = roundField2(
+    (navigationSecondaryTextLeftElement.value = roundField(
       Number(availablePropertiesRecord.secondaryTextLeft ?? navigationTextLeft),
     )),
-    (navigationSecondaryTextTopElement.value = roundField2(
+    (navigationSecondaryTextTopElement.value = roundField(
       Number(availablePropertiesRecord.secondaryTextTop ?? navigationTextTop),
     )),
-    (navigationTextIdleOpacityElement.value = roundField2(
-      clampNumber2(
+    (navigationTextIdleOpacityElement.value = roundField(
+      clampNumber(
         Number(availablePropertiesRecord.textIdleOpacity ?? availablePropertiesRecord.idleOpacity ?? 0.3) * 100,
         0,
         100,
       ),
     )),
-    (navigationTextActiveOpacityElement.value = roundField2(
-      clampNumber2(
+    (navigationTextActiveOpacityElement.value = roundField(
+      clampNumber(
         Number(availablePropertiesRecord.textActiveOpacity ?? availablePropertiesRecord.activeOpacity ?? 0.96) * 100,
         0,
         100,
       ),
     )),
     (navigationIconColorElement.value = availablePropertiesRecord.iconColor || '#e9edf0'),
-    (navigationIconSizeElement.value = roundField2(Number(availablePropertiesRecord.iconSize ?? 50))),
-    (navigationIconLeftElement.value = roundField2(Number(availablePropertiesRecord.iconLeft ?? 14))),
-    (navigationIconTopElement.value = roundField2(Number(availablePropertiesRecord.iconTop ?? 50))),
-    (navigationIconIdleOpacityElement.value = roundField2(
-      clampNumber2(
+    (navigationIconSizeElement.value = roundField(Number(availablePropertiesRecord.iconSize ?? 50))),
+    (navigationIconLeftElement.value = roundField(Number(availablePropertiesRecord.iconLeft ?? 14))),
+    (navigationIconTopElement.value = roundField(Number(availablePropertiesRecord.iconTop ?? 50))),
+    (navigationIconIdleOpacityElement.value = roundField(
+      clampNumber(
         Number(availablePropertiesRecord.iconIdleOpacity ?? availablePropertiesRecord.idleOpacity ?? 0.3) * 100,
         0,
         100,
       ),
     )),
-    (navigationIconActiveOpacityElement.value = roundField2(
-      clampNumber2(
+    (navigationIconActiveOpacityElement.value = roundField(
+      clampNumber(
         Number(availablePropertiesRecord.iconActiveOpacity ?? availablePropertiesRecord.activeOpacity ?? 0.96) * 100,
         0,
         100,
       ),
     )),
     (navigationFrameColorElement.value = availablePropertiesRecord.frameColor || '#d9e0e6'),
-    (navigationFrameWidthElement.value = roundField2(Number(availablePropertiesRecord.frameWidth ?? 2))),
-    (navigationFrameIdleOpacityElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.frameIdleOpacity ?? 0.48) * 100, 0, 100),
+    (navigationFrameWidthElement.value = roundField(Number(availablePropertiesRecord.frameWidth ?? 2))),
+    (navigationFrameIdleOpacityElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.frameIdleOpacity ?? 0.48) * 100, 0, 100),
     )),
-    (navigationFrameActiveOpacityElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.frameActiveOpacity ?? 0.98) * 100, 0, 100),
+    (navigationFrameActiveOpacityElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.frameActiveOpacity ?? 0.98) * 100, 0, 100),
     )),
-    (navigationFrameAngleElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.frameAngle ?? 45), 0, 360),
+    (navigationFrameAngleElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.frameAngle ?? 45), 0, 360),
     )),
     (navigationGlowColorElement.value = availablePropertiesRecord.glowColor || '#f2f6fa'),
-    (navigationGlowAngleElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.glowAngle ?? 45), 0, 360),
+    (navigationGlowAngleElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.glowAngle ?? 45), 0, 360),
     )),
-    (navigationGlowIdleStrengthElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.glowIdleStrength ?? 0.5) * 100, 0, 500),
+    (navigationGlowIdleStrengthElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.glowIdleStrength ?? 0.5) * 100, 0, 500),
     )),
-    (navigationGlowIdleSizeElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.glowIdleSize ?? 1.5) * 100, 0, 300),
+    (navigationGlowIdleSizeElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.glowIdleSize ?? 1.5) * 100, 0, 300),
     )),
-    (navigationGlowActiveStrengthElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.glowActiveStrength ?? 2.2) * 100, 0, 500),
+    (navigationGlowActiveStrengthElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.glowActiveStrength ?? 2.2) * 100, 0, 500),
     )),
-    (navigationGlowActiveSizeElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.glowActiveSize ?? 3) * 100, 0, 300),
+    (navigationGlowActiveSizeElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.glowActiveSize ?? 3) * 100, 0, 300),
     )),
-    (navigationRadiusElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesRecord.radius ?? 0.5) * 100, 0, 50),
+    (navigationRadiusElement.value = roundField(
+      clampNumber(Number(availablePropertiesRecord.radius ?? 0.5) * 100, 0, 50),
     )),
-    (navigationLeftElement.value = roundField2(
-      clampNumber2(
+    (navigationLeftElement.value = roundField(
+      clampNumber(
         ((Number(navigationProperties.x || 0) + navigationCanvasHeightPx / 2) / measuredBoundsText) * 100,
         0,
         100,
       ),
     )),
-    (navigationTopElement.value = roundField2(
-      clampNumber2(
+    (navigationTopElement.value = roundField(
+      clampNumber(
         ((Number(navigationProperties.y || 0) + navigationWidthPx / 2) / navigationCanvasWidthPx) * 100,
         0,
         100,
       ),
     )),
-    (navigationWidthElement.value = roundField2(
-      clampNumber2((navigationCanvasHeightPx / measuredBoundsText) * 100, 0.1, 100),
+    (navigationWidthElement.value = roundField(
+      clampNumber((navigationCanvasHeightPx / measuredBoundsText) * 100, 0.1, 100),
     )),
-    (navigationHeightElement.value = roundField2(
-      clampNumber2((navigationWidthPx / navigationCanvasWidthPx) * 100, 0.1, 100),
+    (navigationHeightElement.value = roundField(
+      clampNumber((navigationWidthPx / navigationCanvasWidthPx) * 100, 0.1, 100),
     )),
-    (navigationScaleElement.value = roundField2(clampNumber2(Number(componentArg.style?.scale || 1) * 100, 1, 500))),
-    (navigationRotationElement.value = roundField2(Number(navigationProperties.rotation || 0)))
+    (navigationScaleElement.value = roundField(clampNumber(Number(componentArg.style?.scale || 1) * 100, 1, 500))),
+    (navigationRotationElement.value = roundField(Number(navigationProperties.rotation || 0)))
   const isNavigationMultiSelection = selectedComponentIdsSet.size > 1
   ;(navigationWidthElement.disabled = isNavigationMultiSelection),
     (navigationHeightElement.disabled = isNavigationMultiSelection),

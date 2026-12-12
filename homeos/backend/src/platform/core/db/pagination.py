@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any, TypeVar
+
+from ..runtime.numbers import clamp_int
 
 #: JS ``Number.MAX_SAFE_INTEGER``。
 MAX_SAFE_INTEGER = 9_007_199_254_740_991
@@ -11,17 +12,6 @@ MAX_SAFE_INTEGER = 9_007_199_254_740_991
 #: 分页条目类型参数。这里刻意不用 PEP 695 的 ``def f[T](...)`` 语法：Cython 3.2
 #: 无法解析方括号形式，构建加密后端时会以 CompileError 中断（改用传统 TypeVar）。
 T = TypeVar("T")
-
-
-def clamp_int(value: Any, minimum: int, maximum: int) -> int:
-    """将数字夹到 ``[minimum, maximum]``（非有限值回退 ``minimum``）。"""
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        return minimum
-    if not math.isfinite(number):
-        return minimum
-    return min(max(int(number // 1), minimum), maximum)
 
 
 def parse_int_10(value: Any) -> int | None:

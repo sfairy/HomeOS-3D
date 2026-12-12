@@ -36,7 +36,9 @@ from ..platform.core.db.pagination import (
     parse_int_10,
 )
 from ..platform.core.http.errors import api_error, forbidden, not_found
+from ..platform.core.http.validators import string_list, string_value
 from ..platform.core.runtime.booleans import parse_boolean_query
+from ..platform.core.runtime.clock import iso_now_ms as _iso_now
 from ..platform.security.auth_context import require_user
 from ..platform.security.entity_access import (
     filter_entities_by_access,
@@ -59,33 +61,11 @@ logger = logging.getLogger(__name__)
 _BATCH_MAX_ENTITIES = 100
 
 
-def _string_value(message: str):
-    def check(value: Any) -> Any:
-        if value is None or isinstance(value, str):
-            return value
-        raise ValueError(message)
-
-    return check
-
-
-def _string_list(array_message: str, item_message: str):
-    def check(value: Any) -> Any:
-        if value is None:
-            return value
-        if not isinstance(value, list):
-            raise ValueError(array_message)
-        if any(not isinstance(item, str) for item in value):
-            raise ValueError(item_message)
-        return value
-
-    return check
-
-
-EntityIdsField = Annotated[list[str], BeforeValidator(_string_list("entity_ids 须为数组", "entity_ids 每项须为字符串"))]
-AreaIdField = Annotated[str, BeforeValidator(_string_value("area_id 须为字符串"))]
-KindField = Annotated[str, BeforeValidator(_string_value("kind 须为字符串"))]
-IdField = Annotated[str, BeforeValidator(_string_value("id 须为字符串"))]
-DetailField = Annotated[str, BeforeValidator(_string_value("detail 须为字符串"))]
+EntityIdsField = Annotated[list[str], BeforeValidator(string_list("entity_ids 须为数组", "entity_ids 每项须为字符串"))]
+AreaIdField = Annotated[str, BeforeValidator(string_value("area_id 须为字符串"))]
+KindField = Annotated[str, BeforeValidator(string_value("kind 须为字符串"))]
+IdField = Annotated[str, BeforeValidator(string_value("id 须为字符串"))]
+DetailField = Annotated[str, BeforeValidator(string_value("detail 须为字符串"))]
 
 
 class StateStoreQueryDto(StrictModel):
@@ -109,13 +89,6 @@ def _entity_area(request: Request):
 
 def _references(request: Request):
     return request.app.state.entity_references
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ..platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 @router.get("/domains")

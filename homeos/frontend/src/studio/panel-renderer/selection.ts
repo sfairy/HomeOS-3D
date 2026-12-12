@@ -1,15 +1,15 @@
 import { PanelRenderer } from './renderer'
 import {
-  airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2,
-  airflowLayerGeometry as airflowLayerGeometry2,
-  groupedComponentLocalDelta as groupedComponentLocalDelta2,
-  rotateMultiSelectionTransforms as rotateMultiSelectionTransforms2,
+  airflowCanvasOffsetBounds,
+  airflowLayerGeometry,
+  groupedComponentLocalDelta,
+  rotateMultiSelectionTransforms,
 } from './geometry/transform-geometry'
 import {
-  doorWindowPerspectiveCorners as doorWindowPerspectiveCorners2,
-  doorWindowPerspectiveMatrix as doorWindowPerspectiveMatrix2,
+  doorWindowPerspectiveCorners,
+  doorWindowPerspectiveMatrix,
 } from '@/studio/panel-renderer/controls/door-window-runtime'
-import { syncInteraction3dUiScale as syncInteraction3dUiScale2 } from '../bridge/bridge'
+import { syncInteraction3dUiScale } from '../bridge/bridge'
 import { domElement } from '@/studio/shared/util/dom'
 import { DraggedComponentEntry } from './renderer-types'
 import { assignComponentIdentifiers, isPrimaryModifierPressed } from './renderer-primitives'
@@ -571,7 +571,7 @@ export function syncAirflowLayerGeometry(
   geometryOverlayElement: any = null,
 ) {
   if (!airflowLayerTargetElement || !geometryComponentRecord) return
-  const airflowGroupRect = airflowLayerGeometry2(geometryComponentRecord, {
+  const airflowGroupRect = airflowLayerGeometry(geometryComponentRecord, {
       grouped: airflowLayerTargetElement.parentElement !== self.canvas,
     }),
     airflowStyleRecord = {
@@ -762,7 +762,7 @@ export function applyDoorWindowPerspective(
       1,
       Number(doorWindowComponentRecord.position?.height || 100) / doorWindowComponentScale,
     )
-  doorWindowVisualElement.style.transform = doorWindowPerspectiveMatrix2(
+  doorWindowVisualElement.style.transform = doorWindowPerspectiveMatrix(
     doorWindowWidthScale,
     doorWindowHeightScale,
     perspectiveCornersArray,
@@ -774,7 +774,7 @@ export function updateDoorWindowPerspectiveHandles(
   perspectiveCornerValues: any,
 ) {
   if (!perspectiveBoundsElement) return
-  const cornerCoordinates = doorWindowPerspectiveCorners2(perspectiveCornerValues)
+  const cornerCoordinates = doorWindowPerspectiveCorners(perspectiveCornerValues)
   perspectiveBoundsElement
     .querySelector('.hb-door-window-perspective-guide polygon')
     ?.setAttribute(
@@ -803,7 +803,7 @@ export function appendDoorWindowPerspectiveHandles(
     doorWindowHandleComponent.properties?.sensorKind !== 'door-window'
   )
     return
-  const doorWindowCorners = doorWindowPerspectiveCorners2(doorWindowHandleComponent.properties?.perspectiveCorners),
+  const doorWindowCorners = doorWindowPerspectiveCorners(doorWindowHandleComponent.properties?.perspectiveCorners),
     doorWindowPerspectiveBoundsElement = document.createElement('div')
   doorWindowPerspectiveBoundsElement.className = 'hb-selection-bounds hb-door-window-perspective-bounds'
   const elementNS = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
@@ -871,7 +871,7 @@ export function updateTransformHandleScale(
         ?.querySelector(':scope > .hb-selection-bounds') ||
       transformHandleHostElement.querySelector(':scope > .hb-selection-bounds')
 
-  syncInteraction3dUiScale2(transformHandleHostElement)
+  syncInteraction3dUiScale(transformHandleHostElement)
   if (!transformBoundsElement) return
   transformBoundsElement.style.setProperty('--hb-ui-scale', String(handleUiScale)),
     transformBoundsElement.style.setProperty('--hb-handle-outset', 30 * handleUiScale + 'px')
@@ -1023,7 +1023,7 @@ export function startComponentsRotate(
       angleDelta > Math.PI ? (angleDelta -= Math.PI * 2) : angleDelta < -Math.PI && (angleDelta += Math.PI * 2),
         (totalRotationDeg += (angleDelta * 180) / Math.PI),
         (startAngle = currentAngle),
-        (rotatedPreviewEntries = rotateMultiSelectionTransforms2(
+        (rotatedPreviewEntries = rotateMultiSelectionTransforms(
           rotatableEntries,
           rotationBoundsCenterX,
           rotationBoundsCenterY,
@@ -1231,7 +1231,7 @@ export function startComponentMove(
           draggableEntries.find(
             (primaryCandidateEntry) => primaryCandidateEntry.component.id === moveComponentRecord.id,
           ) || draggableEntries[0],
-        localDelta = groupedComponentLocalDelta2(dragLocalDeltaX, dragLocalDeltaY, primaryDragEntry.parentTransform)
+        localDelta = groupedComponentLocalDelta(dragLocalDeltaX, dragLocalDeltaY, primaryDragEntry.parentTransform)
       ;(nextPositionX = initialPositionX + localDelta.x),
         (nextPositionY = initialPositionY + localDelta.y),
         isOptimisticToggled &&
@@ -1249,7 +1249,7 @@ export function startComponentMove(
             airflowOffsetY: nextAirflowOffsetY,
           }))
       const dragResultEntries = draggedEntries.map((dragResultEntry) => {
-        const entryLocalDelta = groupedComponentLocalDelta2(
+        const entryLocalDelta = groupedComponentLocalDelta(
           dragLocalDeltaX,
           dragLocalDeltaY,
           dragResultEntry.parentTransform,
@@ -1358,7 +1358,7 @@ export function startDoorWindowPerspective(
   const pointerId4 = perspectivePointerEvent.pointerId,
     clientX2 = perspectivePointerEvent.clientX,
     clientY2 = perspectivePointerEvent.clientY,
-    initialCorners = doorWindowPerspectiveCorners2(perspectiveComponentRecord.properties?.perspectiveCorners),
+    initialCorners = doorWindowPerspectiveCorners(perspectiveComponentRecord.properties?.perspectiveCorners),
     cornerX = initialCorners[perspectiveCornerIndex * 2],
     cornerY = initialCorners[perspectiveCornerIndex * 2 + 1],
     doorWindowWidth = Math.max(1, Number(perspectiveComponentRecord.position?.width || 100)),
@@ -1379,7 +1379,7 @@ export function startDoorWindowPerspective(
         slice = initialCorners.slice()
       ;(slice[perspectiveCornerIndex * 2] = cornerX + localDeltaX / doorWindowWidth),
         (slice[perspectiveCornerIndex * 2 + 1] = cornerY + localDeltaY / doorWindowHeight),
-        (nextCorners = doorWindowPerspectiveCorners2(slice)),
+        (nextCorners = doorWindowPerspectiveCorners(slice)),
         (perspectiveComponentRecord.properties = {
           ...(perspectiveComponentRecord.properties || {}),
           perspectiveCorners: nextCorners,
@@ -1424,7 +1424,7 @@ export function startAirflowMove(
     airflowLayerHeight = Math.max(1, Number(airflowMoveComponent.position?.height || 100)),
     airflowStartOffsetX = Number(airflowMoveComponent.properties?.airflowOffsetX ?? -75),
     airflowStartOffsetY = Number(airflowMoveComponent.properties?.airflowOffsetY ?? 34),
-    airflowOffsetBounds = airflowCanvasOffsetBounds2(airflowMoveComponent, self.document?.canvas)
+    airflowOffsetBounds = airflowCanvasOffsetBounds(airflowMoveComponent, self.document?.canvas)
   let airflowNextOffsetX = airflowStartOffsetX,
     airflowNextOffsetY = airflowStartOffsetY,
     airflowMoveDirection = '',
@@ -1450,7 +1450,7 @@ export function startAirflowMove(
         : (airflowMoveDirection = '')
       const airflowLocalDeltaX = airflowDeltaX / Math.max(0.001, self.appliedScaleX || 1),
         airflowLocalDeltaY = airflowDeltaY / Math.max(0.001, self.appliedScaleY || 1),
-        airflowLocalDelta = groupedComponentLocalDelta2(
+        airflowLocalDelta = groupedComponentLocalDelta(
           airflowLocalDeltaX,
           airflowLocalDeltaY,
           self.componentParentTransform(airflowMoveComponent.id),

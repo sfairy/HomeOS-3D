@@ -1,6 +1,6 @@
-import { normalizeFlowLine as normalizeFlowLine2, flowClamp as flowClamp2 } from '../../shared/flow-line-model'
-import { inspectorComponentMetrics as inspectorComponentMetrics2 } from './basic'
-import { openFlowLinePathEditor as openFlowLinePathEditor2 } from '../../panel-renderer/flow-line-editor'
+import { normalizeFlowLine, flowClamp } from '../../shared/flow-line-model'
+import { inspectorComponentMetrics } from './basic'
+import { openFlowLinePathEditor } from '../../panel-renderer/flow-line-editor'
 import type { DomControl } from '@/studio/shared/util/dom'
 import { domElement } from '@/studio/shared/util/dom'
 const inspectorStateByHost = new WeakMap(),
@@ -23,7 +23,7 @@ const inspectorStateByHost = new WeakMap(),
     rotation: [-360, 360],
   }
 function flowLineGeometryChange(geometryComponent: any, documentCanvas: any, geometryProperty: any, numericValue: any) {
-  const componentMetrics = inspectorComponentMetrics2(geometryComponent, {
+  const componentMetrics = inspectorComponentMetrics(geometryComponent, {
       canvas: documentCanvas,
     }),
     options = geometryComponent.position || {},
@@ -155,7 +155,7 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
           pathEditorOptions = inspectorState.options
         if (component)
           try {
-            openFlowLinePathEditor2(component, {
+            openFlowLinePathEditor(component, {
               ...pathEditorOptions.pathEditorContext?.(),
               onSave: (savedPath) => pathEditorOptions.onChange(component.id, savedPath),
               onError: pathEditorOptions.onError,
@@ -207,7 +207,7 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
                 Promise.resolve(
                   visibilityOptions.onChange(component2.id, {
                     properties: {
-                      [visibilityKey]: !(normalizeFlowLine2(component2.properties) as any)[visibilityKey],
+                      [visibilityKey]: !(normalizeFlowLine(component2.properties) as any)[visibilityKey],
                     },
                   }),
                 ).catch((toggleError) => visibilityOptions.onError?.(toggleError))
@@ -306,7 +306,7 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
       if ((numericRangeByProperty as any)[fieldName] || (geometryRangeByProperty as any)[fieldName]) {
         if (checked === '' || !Number.isFinite(Number(checked))) return
         const clampRange = (numericRangeByProperty as any)[fieldName] || (geometryRangeByProperty as any)[fieldName]
-        ;(checked = flowClamp2(checked, clampRange[0], clampRange[1])),
+        ;(checked = flowClamp(checked, clampRange[0], clampRange[1])),
           (changePayload = (geometryRangeByProperty as any)[fieldName]
             ? flowLineGeometryChange(component4, changeOptions.document?.canvas, fieldName, checked)
             : {
@@ -363,8 +363,8 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
   )
     return
   inspectorState.form.dataset.componentId = inspectorComponent.id
-  const normalizedProperties = normalizeFlowLine2(inspectorComponent.properties),
-    currentMetrics = inspectorComponentMetrics2(inspectorComponent, inspectorOptions.document)
+  const normalizedProperties = normalizeFlowLine(inspectorComponent.properties),
+    currentMetrics = inspectorComponentMetrics(inspectorComponent, inspectorOptions.document)
   for (const [fieldKey, fieldControl] of inspectorState.fields) {
     if (fieldKey === 'type') continue
     const text =
@@ -420,7 +420,7 @@ export function previewFlowLineInspectorTransform(
           : {}),
       },
     },
-    previewMetrics = inspectorComponentMetrics2(previewOptions, {
+    previewMetrics = inspectorComponentMetrics(previewOptions, {
       canvas: canvasElement,
     })
   for (const geometryKey of Object.keys(geometryRangeByProperty))

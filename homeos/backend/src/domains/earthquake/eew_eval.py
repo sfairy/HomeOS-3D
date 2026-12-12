@@ -24,6 +24,7 @@ from .types import (
     EewEventFingerprint,
     EewRawMessage,
 )
+from ...platform.core.runtime.clock import now_ms_float as _now_ms
 
 logger = logging.getLogger("homeos.earthquake.eval_parts")
 
@@ -244,12 +245,6 @@ def evaluate_eew_for_alert(
         return suppressed
 
     return _build_eew_alert_decision(eew, cfg, dedupe, magnitude_merge_threshold=magnitude_merge_threshold)
-
-
-def _now_ms() -> float:
-    from datetime import UTC, datetime
-
-    return datetime.now(UTC).timestamp() * 1000
 
 
 #: 单次反向地理编码请求超时（毫秒）

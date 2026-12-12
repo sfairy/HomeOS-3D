@@ -3,8 +3,8 @@ import { applyReviewedShells } from '../scene/shells/reviewed-shells'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as threeModuleMin from '/static/vendor/three/0.187.0/three.module.min.js'
 import { applyTextureQuality } from '../render-kit/texture-quality'
-import { createWarmTelevisionGlass as createWarmTelevisionGlass2 } from '@/studio/shared/scene/television'
-import { drawTelevisionPoster as drawTelevisionPoster2 } from '@/studio/shared/scene/television'
+import { createWarmTelevisionGlass } from '@/studio/shared/scene/television'
+import { drawTelevisionPoster } from '@/studio/shared/scene/television'
 import { box } from './mesh-shorthand'
 import * as THREE from 'three'
 
@@ -1342,7 +1342,7 @@ function createTelevisionPoster(deps: StudioTelevisionDeps) {
   ;(posterCanvas.width = 960), (posterCanvas.height = 540)
   const posterCanvasPainter = posterCanvas.getContext('2d')
   if (!posterCanvasPainter) return null
-  drawTelevisionPoster2(posterCanvas, posterCanvasPainter)
+  drawTelevisionPoster(posterCanvas, posterCanvasPainter)
   const posterTexture = new ns2.CanvasTexture(posterCanvas)
   return (
     applyTextureQuality(posterTexture, deps.threeRenderer, ns2.SRGBColorSpace),
@@ -1380,7 +1380,7 @@ export function addTelevisionModel(
     )
     if (deps.backgroundSettings().warmWood) {
       const screenBodyMaterial = screenBodyMesh.material,
-        screenGlassMaterial = createWarmTelevisionGlass2(ns2)
+        screenGlassMaterial = createWarmTelevisionGlass(ns2)
       ;(screenBodyMesh as { material: unknown }).material = [
         screenBodyMaterial,
         screenBodyMaterial,

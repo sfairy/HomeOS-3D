@@ -1,10 +1,10 @@
 import {
-  percentageBarDefaults as percentageBarDefaults2,
-  percentageBarNumbers as percentageBarNumbers2,
-  percentageBarSeries as percentageBarSeries2,
-  PERCENTAGE_BAR_LIMIT as PERCENTAGE_BAR_LIMIT2,
+  percentageBarDefaults,
+  percentageBarNumbers,
+  percentageBarSeries,
+  PERCENTAGE_BAR_LIMIT,
 } from '../../shared/percentage-bar-model'
-import { inspectorComponentMetrics as inspectorComponentMetrics2 } from './basic'
+import { inspectorComponentMetrics } from './basic'
 import type { DomControl } from '@/studio/shared/util/dom'
 import { domElement } from '@/studio/shared/util/dom'
 const inspectorStateByHost = new WeakMap<any, any>(),
@@ -47,13 +47,13 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   if (((formElement.hidden = component?.type !== 'percentage-bar'), formElement.hidden)) return
   inspectorState.componentId !== component.id && (inspectorState.selected = 0),
     (inspectorState.componentId = component.id)
-  const series = percentageBarSeries2(component)
+  const series = percentageBarSeries(component)
   inspectorState.selected = Math.min(inspectorState.selected, series.length - 1)
   const options = {
-      ...percentageBarDefaults2,
+      ...percentageBarDefaults,
       ...component.properties,
     },
-    componentMetrics = inspectorComponentMetrics2(component, inspectorApi.document)
+    componentMetrics = inspectorComponentMetrics(component, inspectorApi.document)
   formElement.replaceChildren()
   const createSection = (sectionTitle: any) => {
       const createdSectionElement = createElement('section', null, 'inspector-section')
@@ -134,16 +134,16 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
     ) =>
       createFieldControl(propertyHostElement, propertyLabelText, {
         value: options[propertyKey],
-        type: (percentageBarNumbers2 as any)[propertyKey] ? 'number' : 'text',
-        min: (percentageBarNumbers2 as any)[propertyKey]?.[0],
-        max: (percentageBarNumbers2 as any)[propertyKey]?.[1],
+        type: (percentageBarNumbers as any)[propertyKey] ? 'number' : 'text',
+        min: (percentageBarNumbers as any)[propertyKey]?.[0],
+        max: (percentageBarNumbers as any)[propertyKey]?.[1],
         change: (newValue) =>
           inspectorApi.change({
             property: propertyKey,
             value: newValue,
           }),
         preview:
-          (percentageBarNumbers2 as any)[propertyKey] || fieldOverrides.type === 'color'
+          (percentageBarNumbers as any)[propertyKey] || fieldOverrides.type === 'color'
             ? (previewValue) => inspectorApi.previewProperty(propertyKey, previewValue)
             : undefined,
         ...fieldOverrides,
@@ -159,7 +159,7 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   const seriesSection = createSection('柱体列表')
   seriesSection
     .querySelector('h3')
-    .append(createElement('span', series.length + ' / ' + PERCENTAGE_BAR_LIMIT2, 'percentage-series-count'))
+    .append(createElement('span', series.length + ' / ' + PERCENTAGE_BAR_LIMIT, 'percentage-series-count'))
   const seriesTabsContainer = createElement('div', null, 'percentage-series-tabs')
   series.forEach((seriesItem, seriesIndex) => {
     const seriesTabButton = createElement('button', seriesItem.label || '柱体 ' + (seriesIndex + 1))
@@ -174,7 +174,7 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
   })
   const addSeriesButton = createElement('button', '+ 添加柱体')
   ;(addSeriesButton.type = 'button'),
-    (addSeriesButton.disabled = series.length >= PERCENTAGE_BAR_LIMIT2),
+    (addSeriesButton.disabled = series.length >= PERCENTAGE_BAR_LIMIT),
     addSeriesButton.addEventListener('click', () => {
       ;(inspectorState.selected = series.length),
         inspectorApi.change({
@@ -384,7 +384,7 @@ export function renderPercentageBarInspector(hostElement: any, component: any, i
 export function previewPercentageBarInspector(targetHostElement: any, previewComponent: any, ownerDocument: any) {
   const hostFormElement = inspectorStateByHost.get(targetHostElement)?.form
   if (!hostFormElement || hostFormElement.hidden) return
-  const previewMetrics = inspectorComponentMetrics2(previewComponent, ownerDocument)
+  const previewMetrics = inspectorComponentMetrics(previewComponent, ownerDocument)
   for (const geometryPropertyName of ['left', 'top', 'scale', 'rotation']) {
     const selector = (hostFormElement as DomControl).querySelector<DomControl>(
       '[data-geometry="' + geometryPropertyName + '"]',

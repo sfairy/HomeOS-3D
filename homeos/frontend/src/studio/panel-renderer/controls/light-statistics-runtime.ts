@@ -1,7 +1,4 @@
-import {
-  climateIsPoweredOn as climateIsPoweredOn2,
-  resolveClimateDeviceType as resolveClimateDeviceType2,
-} from '@/studio/shared/device'
+import { climateIsPoweredOn, resolveClimateDeviceType } from '@/studio/shared/device'
 
 const onOffDomainSet = new Set(['light', 'switch', 'input_boolean', 'fan', 'humidifier', 'siren']),
   runningStateDomainSet = new Set(['climate', 'water_heater'])
@@ -126,9 +123,9 @@ function bathHeaterStatus(
 ): 'on' | 'off' | null {
   const climateStateSnapshot = { state: normalizedState, attributes: stateSource?.attributes || {} }
   const climateDeviceComponent = { properties: { label: entityLabelOf(statusEntity) } }
-  const deviceType = resolveClimateDeviceType2(climateDeviceComponent, climateStateSnapshot, entityIdOf(statusEntity))
+  const deviceType = resolveClimateDeviceType(climateDeviceComponent, climateStateSnapshot, entityIdOf(statusEntity))
   if (deviceType !== 'bath-heater') return null
-  return climateIsPoweredOn2(climateStateSnapshot, 'bath-heater') ? 'on' : 'off'
+  return climateIsPoweredOn(climateStateSnapshot, 'bath-heater') ? 'on' : 'off'
 }
 
 /** 蓝牙在线状态传感器的中文/英文状态 → on/off（其它一律 abnormal）。 */

@@ -159,13 +159,14 @@
       </div>
     </div>
 
-    <div v-else class="settings-premium-empty settings-premium-empty--violet">
-      <MapPin class="settings-premium-empty__icon" />
-      <p class="settings-premium-empty__title">{{ '暂无实体播报' }}</p>
-      <p class="settings-premium-empty__desc">
-        {{ '从上方搜索添加门磁、人体传感器、开关等实体，并设置专属播报内容' }}
-      </p>
-      <div class="settings-premium-empty__actions">
+    <SettingsEmptyState
+      v-else
+      :icon="MapPin"
+      title="暂无实体播报"
+      description="从上方搜索添加门磁、人体传感器、开关等实体，并设置专属播报内容"
+      tone="violet"
+    >
+      <template #actions>
         <button
           type="button"
           class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -174,12 +175,13 @@
         >
           {{ '添加空白项' }}
         </button>
-      </div>
-    </div>
+      </template>
+    </SettingsEmptyState>
   </div>
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { ref, computed, unref } from 'vue'
 import { Trash2, MapPin, Activity, Filter, Volume2 } from '@lucide/vue'

@@ -1,8 +1,8 @@
 import { box, cyl } from './mesh-shorthand'
 import { buildPressProfile } from './models'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { addSecurityModel as addSecurityModel2 } from '../loaders/security-models'
-import { clamp as clamp2 } from '../plan/geometry'
+import { addSecurityModel } from '../loaders/security-models'
+import { clamp } from '../plan/geometry'
 import { addFurnitureAssembly } from './batching'
 import {
   applianceItemTypeSet,
@@ -13,14 +13,11 @@ import {
 } from './item-catalog'
 import { isTurntableRoundTable } from '../editor-ui/naming'
 import { TV_FLOOR_STAND, computeTelevisionProportions, tvFloorStandLegs, tvScreenLayout } from './models'
-import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from '../loaders/studio-external-models'
+import { ALL_ITEM_MODELS } from '../loaders/studio-external-models'
 import { needsExternalModelAsset } from '../loaders/external-models/all-item-models'
 import { addChargingPadModel } from './models'
-import {
-  buildPillarSolidGeometry as buildPillarSolidGeometry2,
-  normalizePillarShape as normalizePillarShape2,
-} from './item-posture'
-import { setWallGradientHeight as setWallGradientHeight2 } from '../materials/wall'
+import { buildPillarSolidGeometry, normalizePillarShape } from './item-posture'
+import { setWallGradientHeight } from '../materials/wall'
 import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import { beamCapGeometry, beamSideGeometry, pillarBeamJoint } from '../plan/structure-geometry'
 
@@ -575,7 +572,7 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
       })
     return true
   } else if (modelItem.type === 'camera' || modelItem.type === 'presence') {
-    addSecurityModel2(ns2, itemModelNode, modelItem, yt4)
+    addSecurityModel(ns2, itemModelNode, modelItem, yt4)
     return true
   } else if (modelItem.type === 'nas') {
     const applianceSoft = yt4.applianceSoft ?? furnitureSoft,
@@ -701,7 +698,7 @@ function buildDecor(scope: ItemModelScope): boolean {
 
   if (modelItem.type === 'rug') {
     if (!addRugMeshes(itemModelNode, modelItem, furniture, furnitureSoft)) {
-      const rugPileThickness = clamp2(height6, 0.004, 0.018)
+      const rugPileThickness = clamp(height6, 0.004, 0.018)
       box(itemModelNode, [width6, rugPileThickness, depth], [0, rugPileThickness * 0.5, 0], furniture, {
         radius: Math.min(width6, depth) * 0.018,
         roughness: 1,
@@ -2549,7 +2546,7 @@ function buildMisc(scope: ItemModelScope): boolean {
     return true
   } else if (
     (modelItem.offlineModelExport !== true || needsExternalModelAsset(modelItem.type)) &&
-    (ALL_ITEM_MODELS2 as any)[modelItem.type] &&
+    (ALL_ITEM_MODELS as any)[modelItem.type] &&
     !(modelItem.type === 'fridge' && modelItem.fridgeStyle === 'double') &&
     !['smallcar', 'suv', 'scooter'].includes(modelItem.type)
   ) {
@@ -3894,14 +3891,14 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       fg2 = createWallTopMaterial(yt4.wall, pillarWallOpacity, {
         topColor: yt4.wallTop ?? yt4.wall,
       }),
-      pillarShape = normalizePillarShape2(modelItem.pillarShape),
+      pillarShape = normalizePillarShape(modelItem.pillarShape),
       pillarGeometry =
         pillarShape === 'square'
           ? new ns2.BoxGeometry(width6, height6, depth)
-          : buildPillarSolidGeometry2(pillarShape, width6, depth, height6),
+          : buildPillarSolidGeometry(pillarShape, width6, depth, height6),
       pillarMesh = new ns2.Mesh(pillarGeometry, pillarShape === 'square' ? [hg2, hg2, fg2, hg2, hg2, hg2] : [fg2, hg2])
     ;(pillarMesh.position.y = height6 * 0.5),
-      setWallGradientHeight2(ns2, pillarMesh.geometry, 'y', height6 * 0.5, 1, height6),
+      setWallGradientHeight(ns2, pillarMesh.geometry, 'y', height6 * 0.5, 1, height6),
       (pillarMesh.castShadow = true),
       (pillarMesh.receiveShadow = true),
       (pillarMesh.renderOrder = 4),

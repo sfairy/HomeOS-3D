@@ -6,7 +6,7 @@
  * （宿主仍是「项目状态」的唯一持有者）。
  */
 
-import { EXPORT_IMAGE_EXTENSION as EXPORT_IMAGE_EXTENSION2 } from '../export/encoding'
+import { EXPORT_IMAGE_EXTENSION } from '../export/encoding'
 
 import { domElement } from '@/studio/shared/util/dom'
 /** 导出图层渲染需要的外部状态：图层清单容器 + 取数助手（都读宿主里的 `studioProject`）。 */
@@ -45,7 +45,7 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
         (renderExportLayersScreenItem.screenLayerName || '电视画面 ' + (screenIndex + 1))
       addExportLayerItem(
         'screen:' + screenKey,
-        sanitizeExportName(screenLayerName, '电视画面-' + (screenIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION2,
+        sanitizeExportName(screenLayerName, '电视画面-' + (screenIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
         '该电视的独立开启透明层',
       )
     }),
@@ -64,7 +64,7 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
             (renderExportLayersVehicleItem.chargingLayerName || '汽车充电 ' + (vehicleIndex + 1))
           addExportLayerItem(
             'vehicle:' + vehicleKey,
-            sanitizeExportName(vehicleLayerName, '汽车充电-' + (vehicleIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION2,
+            sanitizeExportName(vehicleLayerName, '汽车充电-' + (vehicleIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
             '该汽车的独立充电光效层',
           )
         },
@@ -76,7 +76,7 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
           '' + (wl2.length > 1 ? groupLayerFloor.name + '-' : '') + (layerLightGroup.name || '灯组-' + (groupIndex + 1))
         addExportLayerItem(
           'group:' + groupLayerKey,
-          sanitizeExportName(groupLayerName, '灯组-' + (groupIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION2,
+          sanitizeExportName(groupLayerName, '灯组-' + (groupIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,
           '该灯组的透明光效层',
         )
       }),

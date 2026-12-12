@@ -212,13 +212,6 @@
   width: 100%;
 }
 
-.hcc-card__legend-value {
-  font-size: var(--premium-fs-micro);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: rgba(255, 255, 255, 0.82);
-}
-
 /* ── 底部逐房间摘要（`客厅 25.8° 35%`）──
    恢复胶囊形态：每个房间是一枚独立圆角块，边界清楚，一眼能分清「这一组数是这个房间的」。
    窄卡片（侧栏实测约 146px）下自动退化为单列纵向堆叠；卡片变宽时自动并成两列。

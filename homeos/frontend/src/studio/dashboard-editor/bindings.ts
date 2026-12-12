@@ -1,15 +1,8 @@
-import {
-  ACTION_TYPES as ACTION_TYPES2,
-  actionPopupData as actionPopupData2,
-  componentActionIsSupported as componentActionIsSupported2,
-} from '../shared/action-rules'
-import { clone as clone2, clampNumber as clampNumber2 } from './editor'
+import { ACTION_TYPES, actionPopupData, componentActionIsSupported } from '../shared/action-rules'
+import { clone, clampNumber } from './editor'
 import { clampCameraFocalLength } from '../authoring/scene/camera-constraints'
-import { findComponent as findComponent2 } from './component-tree'
-import {
-  manualRelatedEntityConfig as manualRelatedEntityConfig2,
-  relatedPopupContext as relatedPopupContext2,
-} from '../shared/related-entities'
+import { findComponent } from './component-tree'
+import { manualRelatedEntityConfig, relatedPopupContext } from '../shared/related-entities'
 import { domElement } from '@/studio/shared/util/dom'
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
@@ -43,7 +36,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
       )
       if (onWeatherInspectorFormSubmitElement && deps.selectedComponentId) {
         deps.mutateDocument((onWeatherInspectorFormSubmit: any) => {
-          const onWeatherInspectorFormSubmitState = findComponent2(
+          const onWeatherInspectorFormSubmitState = findComponent(
             onWeatherInspectorFormSubmit,
             deps.selectedComponentId,
           )?.component
@@ -69,20 +62,20 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
         onWeatherInspectorFormSubmitElementElement.disabled
       )
         return
-      const actionType = ACTION_TYPES2.includes(onWeatherInspectorFormSubmitElementElement.dataset.actionType!)
+      const actionType = ACTION_TYPES.includes(onWeatherInspectorFormSubmitElementElement.dataset.actionType!)
           ? onWeatherInspectorFormSubmitElementElement.dataset.actionType
           : 'none',
         actionTrigger2 = weatherInspectorSubmitEventElement.dataset.actionTrigger
       ;['tap', 'doubleTap', 'hold'].includes(actionTrigger2!) &&
         deps.mutateDocument((weatherInspectorSubmitEvent: any) => {
-          const weatherInspectorSubmitEventValue = findComponent2(
+          const weatherInspectorSubmitEventValue = findComponent(
             weatherInspectorSubmitEvent,
             weatherInspectorSubmitEventState,
           )?.component
           if (!weatherInspectorSubmitEventValue) return
           const weatherInspectorSubmitEventConfig = weatherInspectorSubmitEventValue.bindings?.entity?.entityId,
             isWeatherInspectorSubmitEvent = weatherInspectorSubmitEventValue.type === 'light-statistics',
-            weatherInspectorSubmitEventRef = actionPopupData2(
+            weatherInspectorSubmitEventRef = actionPopupData(
               weatherInspectorSubmitEventValue.actions?.[actionTrigger2!],
             ),
             weatherInspectorSubmitEventEntry =
@@ -131,7 +124,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
                 : deps.pageSelectElement.value || weatherInspectorSubmitEvent.pages[0]?.path,
             lineChartInspectorSubmitEventState =
               actionType === 'none' ||
-              componentActionIsSupported2(
+              componentActionIsSupported(
                 weatherInspectorSubmitEventValue,
                 actionType === 'navigate'
                   ? {
@@ -177,7 +170,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
                       data:
                         weatherInspectorSubmitEventValue.actions?.[actionTrigger2!]?.type === 'more-info'
                           ? {
-                              ...clone2(weatherInspectorSubmitEventValue.actions[actionTrigger2!].data || {}),
+                              ...clone(weatherInspectorSubmitEventValue.actions[actionTrigger2!].data || {}),
                               ...onLineChartInspectorFormSubmitState,
                             }
                           : onLineChartInspectorFormSubmitState,
@@ -189,14 +182,14 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
               lineChartInspectorSubmitEventState === 'more-info' &&
               !isOnLineChartInspectorFormSubmit &&
               !weatherInspectorSubmitEventValue.properties?.relatedEntities &&
-              relatedPopupContext2(
+              relatedPopupContext(
                 weatherInspectorSubmitEventValue,
                 deps.entitiesByEntityId(),
                 deps.devicesByDeviceId(),
               ) &&
               (weatherInspectorSubmitEventValue.properties = {
                 ...(weatherInspectorSubmitEventValue.properties || {}),
-                relatedEntities: manualRelatedEntityConfig2([]),
+                relatedEntities: manualRelatedEntityConfig([]),
               })
         })
     }),
@@ -208,7 +201,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
         if (popupSourceElement && panelFrameInspectorSubmitEventElement && deps.selectedComponentId) {
           const actionTrigger3 = panelFrameInspectorSubmitEventElement.dataset.actionTrigger
           deps.mutateDocument((panelFrameInspectorSubmitEvent: any) => {
-            const panelFrameInspectorSubmitEventState = findComponent2(
+            const panelFrameInspectorSubmitEventState = findComponent(
               panelFrameInspectorSubmitEvent,
               deps.selectedComponentId,
             )?.component
@@ -248,7 +241,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
         const actionTrigger4 = onNavigationInspectorFormSubmitElement.dataset.actionTrigger
         ;['tap', 'doubleTap', 'hold'].includes(actionTrigger4!) &&
           deps.mutateDocument((onNavigationInspectorFormSubmit: any) => {
-            const navigationInspectorSubmitEventState = findComponent2(
+            const navigationInspectorSubmitEventState = findComponent(
               onNavigationInspectorFormSubmit,
               onNavigationInspectorFormSubmitValue,
             )?.component
@@ -438,7 +431,7 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
         layoutComponent.type !== 'image' ||
         currentLayout === requestedLayout ||
         deps.mutateDocument((layoutDraftDocument: any) => {
-          const savedFreeLayout = findComponent2(layoutDraftDocument, layoutComponentId)?.component
+          const savedFreeLayout = findComponent(layoutDraftDocument, layoutComponentId)?.component
           if (!savedFreeLayout || savedFreeLayout.type !== 'image') return
           if (
             ((savedFreeLayout.properties = {
@@ -451,8 +444,8 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
             requestedLayout === 'fill')
           ) {
             ;(savedFreeLayout.properties.freeLayout = {
-              position: clone2(savedFreeLayout.position || {}),
-              scale: clampNumber2(Number(savedFreeLayout.style.scale || 1), 0.01, 5),
+              position: clone(savedFreeLayout.position || {}),
+              scale: clampNumber(Number(savedFreeLayout.style.scale || 1), 0.01, 5),
             }),
               (savedFreeLayout.properties.layoutMode = 'fill'),
               (savedFreeLayout.position = {
@@ -468,8 +461,8 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
           }
           const freeLayout2 = savedFreeLayout.properties.freeLayout
           if (((savedFreeLayout.properties.layoutMode = 'free'), freeLayout2?.position))
-            (savedFreeLayout.position = clone2(freeLayout2.position)),
-              (savedFreeLayout.style.scale = clampNumber2(Number(freeLayout2.scale || 1), 0.01, 5))
+            (savedFreeLayout.position = clone(freeLayout2.position)),
+              (savedFreeLayout.style.scale = clampNumber(Number(freeLayout2.scale || 1), 0.01, 5))
           else {
             const naturalImageWidth = Number(
                 savedFreeLayout.properties.naturalWidth || savedFreeLayout.position?.width || 100,
@@ -504,31 +497,31 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
         imagePositionWidth = Number(inspectedImage.position?.width || 100),
         imagePositionHeight = Number(inspectedImage.position?.height || 100)
       if (editedFieldInput === deps.imageOpacityInputElement) {
-        const clampedOpacity = clampNumber2(fieldNumberValue, 0, 100)
+        const clampedOpacity = clampNumber(fieldNumberValue, 0, 100)
         deps.editorRenderer?.previewComponentProperties(inspectedImage.id, {
           opacity: clampedOpacity / 100,
         })
       } else {
         if (editedFieldInput === deps.imageLeftInputElement) {
-          const leftPercent = clampNumber2(fieldNumberValue, 0, 100)
+          const leftPercent = clampNumber(fieldNumberValue, 0, 100)
           deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
             x: (canvasPixelWidth * leftPercent) / 100 - imagePositionWidth / 2,
           })
         } else {
           if (editedFieldInput === deps.imageTopInputElement) {
-            const topPercent = clampNumber2(fieldNumberValue, 0, 100)
+            const topPercent = clampNumber(fieldNumberValue, 0, 100)
             deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
               y: (canvasPixelHeight * topPercent) / 100 - imagePositionHeight / 2,
             })
           } else {
             if (editedFieldInput === deps.imageScaleInputElement) {
-              const scalePercent = clampNumber2(fieldNumberValue, 1, 500)
+              const scalePercent = clampNumber(fieldNumberValue, 1, 500)
               deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
                 scale: scalePercent / 100,
               })
             } else {
               if (editedFieldInput === deps.imageRotationInputElement) {
-                const rotationDeg = clampNumber2(fieldNumberValue, -360, 360)
+                const rotationDeg = clampNumber(fieldNumberValue, -360, 360)
                 deps.editorRenderer?.previewComponentTransform(inspectedImage.id, {
                   rotation: rotationDeg,
                 })
@@ -568,7 +561,7 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
           return
         }
         deps.mutateDocument((imageChangeDraftDocument: any) => {
-          const imageComponentInDraft = findComponent2(imageChangeDraftDocument, imageComponentId)?.component
+          const imageComponentInDraft = findComponent(imageChangeDraftDocument, imageComponentId)?.component
           if (!imageComponentInDraft || imageComponentInDraft.type !== 'image') return
           ;(imageComponentInDraft.properties = {
             ...(imageComponentInDraft.properties || {}),
@@ -592,22 +585,22 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
           changedInputElement === deps.imageLabelElement
             ? (imageComponentInDraft.properties.label = changedInputElement.value.trim())
             : changedInputElement === deps.imageOpacityInputElement
-              ? (imageComponentInDraft.properties.opacity = clampNumber2(imageInputNumber, 0, 100) / 100)
+              ? (imageComponentInDraft.properties.opacity = clampNumber(imageInputNumber, 0, 100) / 100)
               : changedInputElement === deps.imageLeftInputElement
                 ? (imageComponentInDraft.position.x =
-                    (canvasWidthForImage * clampNumber2(imageInputNumber, 0, 100)) / 100 -
+                    (canvasWidthForImage * clampNumber(imageInputNumber, 0, 100)) / 100 -
                     Number(imageComponentInDraft.position.width || 100) / 2)
                 : changedInputElement === deps.imageTopInputElement
                   ? (imageComponentInDraft.position.y =
-                      (canvasHeightForImage * clampNumber2(imageInputNumber, 0, 100)) / 100 -
+                      (canvasHeightForImage * clampNumber(imageInputNumber, 0, 100)) / 100 -
                       Number(imageComponentInDraft.position.height || 100) / 2)
                   : changedInputElement === deps.imageScaleInputElement
-                    ? (imageComponentInDraft.style.scale = clampNumber2(imageInputNumber, 1, 500) / 100)
+                    ? (imageComponentInDraft.style.scale = clampNumber(imageInputNumber, 1, 500) / 100)
                     : changedInputElement === deps.imageRotationInputElement &&
                       deps.setComponentsRotation(
                         imageChangeDraftDocument,
                         imageComponentId,
-                        clampNumber2(imageInputNumber, -360, 360),
+                        clampNumber(imageInputNumber, -360, 360),
                       )
         })
       }
@@ -663,27 +656,27 @@ export function attachFloorplanDiagramInspectorInput(deps: FloorplanDiagramInspe
       diagramPositionHeight = Number(inspectedDiagram.position?.height || 100)
     diagramFieldInput === deps.floorplanAutoDiagramLeftInputElement
       ? deps.editorRenderer?.previewComponentTransform(inspectedDiagram.id, {
-          x: (diagramCanvasWidth * clampNumber2(diagramNumberValue, 0, 100)) / 100 - diagramPositionWidth / 2,
+          x: (diagramCanvasWidth * clampNumber(diagramNumberValue, 0, 100)) / 100 - diagramPositionWidth / 2,
         })
       : diagramFieldInput === deps.floorplanAutoDiagramTopInputElement
         ? deps.editorRenderer?.previewComponentTransform(inspectedDiagram.id, {
-            y: (diagramCanvasHeight * clampNumber2(diagramNumberValue, 0, 100)) / 100 - diagramPositionHeight / 2,
+            y: (diagramCanvasHeight * clampNumber(diagramNumberValue, 0, 100)) / 100 - diagramPositionHeight / 2,
           })
         : diagramFieldInput === deps.floorplanAutoDiagramWidthInputElement
           ? deps.editorRenderer?.previewComponentTransform(inspectedDiagram.id, {
-              width: (diagramCanvasWidth * clampNumber2(diagramNumberValue, 0.1, 100)) / 100,
+              width: (diagramCanvasWidth * clampNumber(diagramNumberValue, 0.1, 100)) / 100,
             })
           : diagramFieldInput === deps.floorplanAutoDiagramHeightInputElement
             ? deps.editorRenderer?.previewComponentTransform(inspectedDiagram.id, {
-                height: (diagramCanvasHeight * clampNumber2(diagramNumberValue, 0.1, 100)) / 100,
+                height: (diagramCanvasHeight * clampNumber(diagramNumberValue, 0.1, 100)) / 100,
               })
             : diagramFieldInput === deps.floorplanAutoDiagramScaleInputElement
               ? deps.editorRenderer?.previewComponentTransform(inspectedDiagram.id, {
-                  scale: clampNumber2(diagramNumberValue, 1, 500) / 100,
+                  scale: clampNumber(diagramNumberValue, 1, 500) / 100,
                 })
               : diagramFieldInput === deps.floorplanAutoDiagramRotationInputElement &&
                 deps.editorRenderer?.previewComponentTransform(inspectedDiagram.id, {
-                  rotation: clampNumber2(diagramNumberValue, -360, 360),
+                  rotation: clampNumber(diagramNumberValue, -360, 360),
                 })
   }),
     deps.floorplanAutoDiagramInspectorFormElement.addEventListener('change', (floorplanChangeEvent: any) => {
@@ -707,7 +700,7 @@ export function attachFloorplanDiagramInspectorInput(deps: FloorplanDiagramInspe
           return
         }
         deps.mutateDocument((diagramDraftDocument: any) => {
-          const diagramComponent = findComponent2(diagramDraftDocument, diagramComponentId)?.component
+          const diagramComponent = findComponent(diagramDraftDocument, diagramComponentId)?.component
           if (!(!diagramComponent || diagramComponent.type !== 'floorplan-auto-diagram')) {
             if (
               ((diagramComponent.properties = {
@@ -731,25 +724,25 @@ export function attachFloorplanDiagramInspectorInput(deps: FloorplanDiagramInspe
                   diagramFieldValue = Number(changedDiagramInput.value)
                 changedDiagramInput === deps.floorplanAutoDiagramLeftInputElement
                   ? (diagramComponent.position.x =
-                      (diagramDocumentWidth * clampNumber2(diagramFieldValue, 0, 100)) / 100 -
+                      (diagramDocumentWidth * clampNumber(diagramFieldValue, 0, 100)) / 100 -
                       Number(diagramComponent.position.width || 100) / 2)
                   : changedDiagramInput === deps.floorplanAutoDiagramTopInputElement
                     ? (diagramComponent.position.y =
-                        (diagramDocumentHeight * clampNumber2(diagramFieldValue, 0, 100)) / 100 -
+                        (diagramDocumentHeight * clampNumber(diagramFieldValue, 0, 100)) / 100 -
                         Number(diagramComponent.position.height || 100) / 2)
                     : changedDiagramInput === deps.floorplanAutoDiagramWidthInputElement
                       ? (diagramComponent.position.width =
-                          (diagramDocumentWidth * clampNumber2(diagramFieldValue, 0.1, 100)) / 100)
+                          (diagramDocumentWidth * clampNumber(diagramFieldValue, 0.1, 100)) / 100)
                       : changedDiagramInput === deps.floorplanAutoDiagramHeightInputElement
                         ? (diagramComponent.position.height =
-                            (diagramDocumentHeight * clampNumber2(diagramFieldValue, 0.1, 100)) / 100)
+                            (diagramDocumentHeight * clampNumber(diagramFieldValue, 0.1, 100)) / 100)
                         : changedDiagramInput === deps.floorplanAutoDiagramScaleInputElement
-                          ? (diagramComponent.style.scale = clampNumber2(diagramFieldValue, 1, 500) / 100)
+                          ? (diagramComponent.style.scale = clampNumber(diagramFieldValue, 1, 500) / 100)
                           : changedDiagramInput === deps.floorplanAutoDiagramRotationInputElement &&
                             deps.setComponentsRotation(
                               diagramDraftDocument,
                               diagramComponentId,
-                              clampNumber2(diagramFieldValue, -360, 360),
+                              clampNumber(diagramFieldValue, -360, 360),
                             )
               }
             }
@@ -763,7 +756,7 @@ export function attachFloorplanDiagramInspectorInput(deps: FloorplanDiagramInspe
       !floorplanLayoutOptionElement ||
         !floorplanComponentId ||
         deps.mutateDocument((floorplanLayoutDraftDocument: any) => {
-          const floorplanComponent = findComponent2(floorplanLayoutDraftDocument, floorplanComponentId)?.component
+          const floorplanComponent = findComponent(floorplanLayoutDraftDocument, floorplanComponentId)?.component
           floorplanComponent?.type === 'floorplan-auto-diagram' &&
             (floorplanComponent.properties = {
               ...(floorplanComponent.properties || {}),
@@ -822,7 +815,7 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
     if (lineChartInputPropertyConfig) {
       if (String(lineChartInputElement.value).trim() === '' || !Number.isFinite(Number(lineChartInputElement.value)))
         return
-      const lineChartInputPropertyValue = clampNumber2(
+      const lineChartInputPropertyValue = clampNumber(
         Number(lineChartInputElement.value),
         lineChartInputPropertyConfig.minimum,
         lineChartInputPropertyConfig.maximum,
@@ -871,20 +864,20 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
     if (lineChartInputElement === deps.lineChartLeftInputElement)
       deps.editorRenderer?.previewComponentTransform(lineChartInputComponent.id, {
         x:
-          (lineChartTransformCanvasWidth * clampNumber2(lineChartTransformInputNumber, 0, 100)) / 100 -
+          (lineChartTransformCanvasWidth * clampNumber(lineChartTransformInputNumber, 0, 100)) / 100 -
           lineChartTransformComponentWidth / 2,
       })
     else {
       if (lineChartInputElement === deps.lineChartTopInputElement)
         deps.editorRenderer?.previewComponentTransform(lineChartInputComponent.id, {
           y:
-            (lineChartTransformCanvasHeight * clampNumber2(lineChartTransformInputNumber, 0, 100)) / 100 -
+            (lineChartTransformCanvasHeight * clampNumber(lineChartTransformInputNumber, 0, 100)) / 100 -
             lineChartTransformComponentHeight / 2,
         })
       else {
         if (lineChartInputElement === deps.lineChartWidthInputElement) {
           const lineChartTransformWidthPx =
-            (lineChartTransformCanvasWidth * clampNumber2(lineChartTransformInputNumber, 0.1, 100)) / 100
+            (lineChartTransformCanvasWidth * clampNumber(lineChartTransformInputNumber, 0.1, 100)) / 100
           deps.editorRenderer?.previewComponentTransform(lineChartInputComponent.id, {
             x: lineChartTransformCenterX - lineChartTransformWidthPx / 2,
             width: lineChartTransformWidthPx,
@@ -892,7 +885,7 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
         } else {
           if (lineChartInputElement === deps.lineChartHeightInputElement) {
             const lineChartTransformHeightPx =
-              (lineChartTransformCanvasHeight * clampNumber2(lineChartTransformInputNumber, 0.1, 100)) / 100
+              (lineChartTransformCanvasHeight * clampNumber(lineChartTransformInputNumber, 0.1, 100)) / 100
             deps.editorRenderer?.previewComponentTransform(lineChartInputComponent.id, {
               y: lineChartTransformCenterY - lineChartTransformHeightPx / 2,
               height: lineChartTransformHeightPx,
@@ -900,11 +893,11 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
           } else
             lineChartInputElement === deps.lineChartScaleInputElement
               ? deps.editorRenderer?.previewComponentTransform(lineChartInputComponent.id, {
-                  scale: clampNumber2(lineChartTransformInputNumber, 1, 500) / 100,
+                  scale: clampNumber(lineChartTransformInputNumber, 1, 500) / 100,
                 })
               : lineChartInputElement === deps.lineChartRotationInputElement &&
                 deps.editorRenderer?.previewComponentTransform(lineChartInputComponent.id, {
-                  rotation: clampNumber2(lineChartTransformInputNumber, -360, 360),
+                  rotation: clampNumber(lineChartTransformInputNumber, -360, 360),
                 })
         }
       }
@@ -940,7 +933,7 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
           return
         }
         deps.mutateDocument((lineChartChangeDraftDocument: any) => {
-          const lineChartChangeComponent = findComponent2(
+          const lineChartChangeComponent = findComponent(
             lineChartChangeDraftDocument,
             lineChartChangeComponentId,
           )?.component
@@ -981,7 +974,7 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
                 )))
             : lineChartChangePropertyConfig
               ? (lineChartChangeComponent.properties[lineChartChangePropertyConfig.property] =
-                  clampNumber2(
+                  clampNumber(
                     lineChartChangeInputNumber,
                     lineChartChangePropertyConfig.minimum,
                     lineChartChangePropertyConfig.maximum,
@@ -996,30 +989,30 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
                   )))
                 : lineChartChangeInputElement === deps.lineChartLeftInputElement
                   ? (lineChartChangeComponent.position.x =
-                      (lineChartChangeCanvasWidth * clampNumber2(lineChartChangeInputNumber, 0, 100)) / 100 -
+                      (lineChartChangeCanvasWidth * clampNumber(lineChartChangeInputNumber, 0, 100)) / 100 -
                       lineChartChangeComponentWidth / 2)
                   : lineChartChangeInputElement === deps.lineChartTopInputElement
                     ? (lineChartChangeComponent.position.y =
-                        (lineChartChangeCanvasHeight * clampNumber2(lineChartChangeInputNumber, 0, 100)) / 100 -
+                        (lineChartChangeCanvasHeight * clampNumber(lineChartChangeInputNumber, 0, 100)) / 100 -
                         lineChartChangeComponentHeight / 2)
                     : lineChartChangeInputElement === deps.lineChartWidthInputElement
                       ? ((lineChartChangeComponent.position.width =
-                          (lineChartChangeCanvasWidth * clampNumber2(lineChartChangeInputNumber, 0.1, 100)) / 100),
+                          (lineChartChangeCanvasWidth * clampNumber(lineChartChangeInputNumber, 0.1, 100)) / 100),
                         (lineChartChangeComponent.position.x =
                           lineChartChangeCenterX - lineChartChangeComponent.position.width / 2))
                       : lineChartChangeInputElement === deps.lineChartHeightInputElement
                         ? ((lineChartChangeComponent.position.height =
-                            (lineChartChangeCanvasHeight * clampNumber2(lineChartChangeInputNumber, 0.1, 100)) / 100),
+                            (lineChartChangeCanvasHeight * clampNumber(lineChartChangeInputNumber, 0.1, 100)) / 100),
                           (lineChartChangeComponent.position.y =
                             lineChartChangeCenterY - lineChartChangeComponent.position.height / 2))
                         : lineChartChangeInputElement === deps.lineChartScaleInputElement
                           ? (lineChartChangeComponent.style.scale =
-                              clampNumber2(lineChartChangeInputNumber, 1, 500) / 100)
+                              clampNumber(lineChartChangeInputNumber, 1, 500) / 100)
                           : lineChartChangeInputElement === deps.lineChartRotationInputElement &&
                             deps.setComponentsRotation(
                               lineChartChangeDraftDocument,
                               lineChartChangeComponentId,
-                              clampNumber2(lineChartChangeInputNumber, -360, 360),
+                              clampNumber(lineChartChangeInputNumber, -360, 360),
                             )
         })
       }
@@ -1032,7 +1025,7 @@ export function attachLineChartInspectorInput(deps: LineChartInspectorInputDeps)
       !lineChartValueVisibleButtonElement ||
         !lineChartValueVisibleComponentId ||
         deps.mutateDocument((lineChartValueVisibleDraftDocument: any) => {
-          const lineChartValueVisibleComponent = findComponent2(
+          const lineChartValueVisibleComponent = findComponent(
             lineChartValueVisibleDraftDocument,
             lineChartValueVisibleComponentId,
           )?.component
@@ -1101,7 +1094,7 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
     if (navigationInputPropertyConfig) {
       if (String(navigationInputElement.value).trim() === '' || !Number.isFinite(Number(navigationInputElement.value)))
         return
-      const navigationInputPropertyValue = clampNumber2(
+      const navigationInputPropertyValue = clampNumber(
         Number(navigationInputElement.value),
         navigationInputPropertyConfig.minimum,
         navigationInputPropertyConfig.maximum,
@@ -1125,19 +1118,19 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
       navigationTransformComponentWidth = Number(navigationInputComponent.position?.width || 100),
       navigationTransformComponentHeight = Number(navigationInputComponent.position?.height || 100)
     if (navigationInputElement === deps.navigationLeftElement) {
-      const navigationLeftPercent = clampNumber2(navigationTransformInputNumber, 0, 100)
+      const navigationLeftPercent = clampNumber(navigationTransformInputNumber, 0, 100)
       deps.editorRenderer?.previewComponentTransform(navigationInputComponent.id, {
         x: (navigationTransformCanvasWidth * navigationLeftPercent) / 100 - navigationTransformComponentWidth / 2,
       })
     } else {
       if (navigationInputElement === deps.navigationTopElement) {
-        const navigationTopPercent = clampNumber2(navigationTransformInputNumber, 0, 100)
+        const navigationTopPercent = clampNumber(navigationTransformInputNumber, 0, 100)
         deps.editorRenderer?.previewComponentTransform(navigationInputComponent.id, {
           y: (navigationTransformCanvasHeight * navigationTopPercent) / 100 - navigationTransformComponentHeight / 2,
         })
       } else {
         if (navigationInputElement === deps.navigationWidthElement) {
-          const navigationWidthPercent = clampNumber2(navigationTransformInputNumber, 0.1, 100),
+          const navigationWidthPercent = clampNumber(navigationTransformInputNumber, 0.1, 100),
             navigationPreviewWidthPx = (navigationTransformCanvasWidth * navigationWidthPercent) / 100,
             navigationCenterX =
               Number(navigationInputComponent.position?.x || 0) + navigationTransformComponentWidth / 2
@@ -1147,7 +1140,7 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
           })
         } else {
           if (navigationInputElement === deps.navigationHeightElement) {
-            const navigationHeightPercent = clampNumber2(navigationTransformInputNumber, 0.1, 100),
+            const navigationHeightPercent = clampNumber(navigationTransformInputNumber, 0.1, 100),
               navigationPreviewHeightPx = (navigationTransformCanvasHeight * navigationHeightPercent) / 100,
               navigationCenterY =
                 Number(navigationInputComponent.position?.y || 0) + navigationTransformComponentHeight / 2
@@ -1157,13 +1150,13 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
             })
           } else {
             if (navigationInputElement === deps.navigationScaleElement) {
-              const navigationScalePercent = clampNumber2(navigationTransformInputNumber, 1, 500)
+              const navigationScalePercent = clampNumber(navigationTransformInputNumber, 1, 500)
               deps.editorRenderer?.previewComponentTransform(navigationInputComponent.id, {
                 scale: navigationScalePercent / 100,
               })
             } else {
               if (navigationInputElement === deps.navigationRotationElement) {
-                const navigationRotationDegrees = clampNumber2(navigationTransformInputNumber, -360, 360)
+                const navigationRotationDegrees = clampNumber(navigationTransformInputNumber, -360, 360)
                 deps.editorRenderer?.previewComponentTransform(navigationInputComponent.id, {
                   rotation: navigationRotationDegrees,
                 })
@@ -1203,7 +1196,7 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
         }
         navigationChangePropertyName && deps.syncNavigationPreviewFromElement(navigationChangeInputElement),
           deps.mutateDocument((navigationChangeDraftDocument: any) => {
-            const navigationPreviousActionValue = findComponent2(
+            const navigationPreviousActionValue = findComponent(
               navigationChangeDraftDocument,
               navigationChangeComponentId,
             )?.component
@@ -1234,7 +1227,7 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
               else {
                 if (navigationChangeToggleState)
                   navigationPreviousActionValue.properties[navigationChangeToggleState.property] =
-                    clampNumber2(
+                    clampNumber(
                       navigationChangeInputNumber,
                       navigationChangeToggleState.minimum,
                       navigationChangeToggleState.maximum,
@@ -1242,17 +1235,17 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
                 else {
                   if (navigationChangeInputElement === deps.navigationLeftElement)
                     navigationPreviousActionValue.position.x =
-                      (navigationChangeCanvasWidth * clampNumber2(navigationChangeInputNumber, 0, 100)) / 100 -
+                      (navigationChangeCanvasWidth * clampNumber(navigationChangeInputNumber, 0, 100)) / 100 -
                       Number(navigationPreviousActionValue.position.width || 100) / 2
                   else {
                     if (navigationChangeInputElement === deps.navigationTopElement)
                       navigationPreviousActionValue.position.y =
-                        (navigationChangeCanvasHeight * clampNumber2(navigationChangeInputNumber, 0, 100)) / 100 -
+                        (navigationChangeCanvasHeight * clampNumber(navigationChangeInputNumber, 0, 100)) / 100 -
                         Number(navigationPreviousActionValue.position.height || 100) / 2
                     else {
                       if (navigationChangeInputElement === deps.navigationWidthElement) {
                         const navigationChangeWidthPx =
-                            (navigationChangeCanvasWidth * clampNumber2(navigationChangeInputNumber, 0.1, 100)) / 100,
+                            (navigationChangeCanvasWidth * clampNumber(navigationChangeInputNumber, 0.1, 100)) / 100,
                           navigationChangeCenterX =
                             Number(navigationPreviousActionValue.position.x || 0) +
                             Number(navigationPreviousActionValue.position.width || 100) / 2
@@ -1262,8 +1255,7 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
                       } else {
                         if (navigationChangeInputElement === deps.navigationHeightElement) {
                           const navigationChangeHeightPx =
-                              (navigationChangeCanvasHeight * clampNumber2(navigationChangeInputNumber, 0.1, 100)) /
-                              100,
+                              (navigationChangeCanvasHeight * clampNumber(navigationChangeInputNumber, 0.1, 100)) / 100,
                             navigationChangeCenterY =
                               Number(navigationPreviousActionValue.position.y || 0) +
                               Number(navigationPreviousActionValue.position.height || 100) / 2
@@ -1273,12 +1265,12 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
                         } else
                           navigationChangeInputElement === deps.navigationScaleElement
                             ? (navigationPreviousActionValue.style.scale =
-                                clampNumber2(navigationChangeInputNumber, 1, 500) / 100)
+                                clampNumber(navigationChangeInputNumber, 1, 500) / 100)
                             : navigationChangeInputElement === deps.navigationRotationElement &&
                               deps.setComponentsRotation(
                                 navigationChangeDraftDocument,
                                 navigationChangeComponentId,
-                                clampNumber2(navigationChangeInputNumber, -360, 360),
+                                clampNumber(navigationChangeInputNumber, -360, 360),
                               )
                       }
                     }
@@ -1338,7 +1330,7 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
       if (!cameraViewOptionElement || !cameraViewComponentId) return
       const requestedCameraView = cameraViewOptionElement.dataset.floorplanCameraView === 'top' ? 'top' : 'free'
       deps.mutateDocument((cameraViewDraftDocument: any) => {
-        const cameraViewComponent = findComponent2(cameraViewDraftDocument, cameraViewComponentId)?.component
+        const cameraViewComponent = findComponent(cameraViewDraftDocument, cameraViewComponentId)?.component
         cameraViewComponent?.type === 'floorplan-auto-diagram' &&
           (cameraViewComponent.properties = {
             ...(cameraViewComponent.properties || {}),
@@ -1355,10 +1347,7 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
         !selectedFloorValue ||
         floorSelectComponent?.type !== 'floorplan-auto-diagram' ||
         (deps.mutateDocument((floorSelectDraftDocument: any) => {
-          const floorSelectComponentInDraft = findComponent2(
-            floorSelectDraftDocument,
-            floorSelectComponentId,
-          )?.component
+          const floorSelectComponentInDraft = findComponent(floorSelectDraftDocument, floorSelectComponentId)?.component
           floorSelectComponentInDraft?.type === 'floorplan-auto-diagram' &&
             (floorSelectComponentInDraft.properties = {
               ...(floorSelectComponentInDraft.properties || {}),
@@ -1380,7 +1369,7 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
       const requestedCameraMode =
         cameraModeOptionElement.dataset.floorplanCameraMode === 'perspective' ? 'perspective' : 'orthographic'
       deps.mutateDocument((cameraModeDraftDocument: any) => {
-        const cameraModeComponent = findComponent2(cameraModeDraftDocument, cameraModeComponentId)?.component
+        const cameraModeComponent = findComponent(cameraModeDraftDocument, cameraModeComponentId)?.component
         cameraModeComponent?.type === 'floorplan-auto-diagram' &&
           (cameraModeComponent.properties = {
             ...(cameraModeComponent.properties || {}),
@@ -1395,7 +1384,7 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
         return deps.coverMotorButtonElement()
       const clampedFocalLength = clampCameraFocalLength(Number(deps.floorplanAutoDiagramFocalLengthInputElement.value))
       deps.mutateDocument((focalLengthDraftDocument: any) => {
-        const focalLengthComponent = findComponent2(focalLengthDraftDocument, focalLengthComponentId)?.component
+        const focalLengthComponent = findComponent(focalLengthDraftDocument, focalLengthComponentId)?.component
         focalLengthComponent?.type === 'floorplan-auto-diagram' &&
           (focalLengthComponent.properties = {
             ...(focalLengthComponent.properties || {}),
@@ -1408,7 +1397,7 @@ export function attachPageshowDiagramPreviewRestore(deps: PageshowDiagramPreview
       const rotateTopComponentId = deps.selectedComponentId
       rotateTopComponentId &&
         (deps.mutateDocument((rotateTopDraftDocument: any) => {
-          const rotateTopComponent = findComponent2(rotateTopDraftDocument, rotateTopComponentId)?.component
+          const rotateTopComponent = findComponent(rotateTopDraftDocument, rotateTopComponentId)?.component
           rotateTopComponent?.type === 'floorplan-auto-diagram' &&
             (rotateTopComponent.properties = {
               ...(rotateTopComponent.properties || {}),
@@ -1471,7 +1460,7 @@ function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): 
     if (!componentId || component?.type !== 'floorplan-auto-diagram') return
     const themeId = select.value || null
     deps.mutateDocument((draftDocument: any) => {
-      const draftComponent = findComponent2(draftDocument, componentId)?.component
+      const draftComponent = findComponent(draftDocument, componentId)?.component
       if (draftComponent?.type !== 'floorplan-auto-diagram') return
       draftComponent.properties = { ...(draftComponent.properties || {}), materialThemeId: themeId }
     })

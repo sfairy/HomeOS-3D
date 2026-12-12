@@ -1,20 +1,16 @@
+import { anchorGate, remapCourtyardAttachments, isCourtyardGate } from '../plan/courtyard-geometry'
 import {
-  anchorGate as anchorGate2,
-  remapCourtyardAttachments as remapCourtyardAttachments2,
-  isCourtyardGate as isCourtyardGate2,
-} from '../plan/courtyard-geometry'
-import {
-  axisLockedPoint as axisLockedPoint2,
-  clampWindowT as clampWindowT2,
-  closedWallPolygons as closedWallPolygons2,
-  distance as distance2,
-  nearestWall as nearestWall2,
-  uncoveredCollinearWallSegments as uncoveredCollinearWallSegments2,
-  itemRotationFromPointers as itemRotationFromPointers2,
-  planDragDelta as planDragDelta2,
-  projectPointToSegment as projectPointToSegment2,
-  resizeRotatedItemFromCorner as resizeRotatedItemFromCorner2,
-  resizeRotatedItemFromEdge as resizeRotatedItemFromEdge2,
+  axisLockedPoint,
+  clampWindowT,
+  closedWallPolygons,
+  distance,
+  nearestWall,
+  uncoveredCollinearWallSegments,
+  itemRotationFromPointers,
+  planDragDelta,
+  projectPointToSegment,
+  resizeRotatedItemFromCorner,
+  resizeRotatedItemFromEdge,
 } from '../plan/geometry'
 import { itemTypeCatalog } from '../items/item-catalog'
 import { isPlacedItemLocked, isPlacedItemHidden } from '../items/placement/placed-item-state'
@@ -25,25 +21,15 @@ import { doorTypeCatalog } from '../scene/payload/scene-payload'
 import { handleFloorRegionPointer } from './floor-region-tools'
 import { patchStudioFacadeState } from '../../engine/facades'
 import { type StudioAppContext } from '../app-context'
-import { fanDimensions as fanDimensions2 } from '../items/models'
-import {
-  normalizeCurtainTrack as normalizeCurtainTrack2,
-  curtainFootprintDepth as curtainFootprintDepth2,
-} from '@/studio/shared/scene/curtain-track'
-import {
-  finite as finite2,
-  itemMinimumHeight as itemMinimumHeight2,
-  itemMinimumFootprint as itemMinimumFootprint2,
-} from '../loaders/normalization'
-import {
-  itemFromPlanFootprintResize as itemFromPlanFootprintResize2,
-  itemWithPlanFootprint as itemWithPlanFootprint2,
-} from '../items/item-posture'
+import { fanDimensions } from '../items/models'
+import { normalizeCurtainTrack, curtainFootprintDepth } from '@/studio/shared/scene/curtain-track'
+import { finite, itemMinimumHeight, itemMinimumFootprint } from '../loaders/normalization'
+import { itemFromPlanFootprintResize, itemWithPlanFootprint } from '../items/item-posture'
 import { applyPlacementSnap, applyPointSnap, quantizePlanDelta } from './drag-and-drop'
 import { type PlacementGuide } from '../plan/placement-math'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { offerOverlapPickerFor } from '../editor-ui/overlap-and-preview'
-import { restorePlacementScene as restorePlacementScene2 } from '../items/placement/placement'
+import { restorePlacementScene } from '../items/placement/placement'
 
 export interface HandlePointerDownDeps {
   activeDoorType: keyof typeof doorTypeCatalog
@@ -69,17 +55,17 @@ export interface HandlePointerDownDeps {
   isSameAlignmentFloor: any
   markDocumentDirty: any
   markWallsChanged: any
-  planCanvasElement: any
+  planCanvasElement: HTMLCanvasElement
   pushUndoEntry: any
   referenceMetersInput: any
-  referencePixelsElement: any
+  referencePixelsElement: HTMLElement
   refreshPreviewScene: any
   refreshScopeItems: any
   refreshSelection: any
   refreshStudioUi: any
   refreshStudioView: any
   resetPlanInteraction: any
-  scaleDialogElement: any
+  scaleDialogElement: HTMLDialogElement
   screenToPlan: any
   screenToPlanPoint: any
   selectSceneObject: any
@@ -252,8 +238,8 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       ;(appCtx.previewEndPoint = pr3), refreshStudioView()
       return
     }
-    const point = handlePointerDownPointerDownEvent.shiftKey ? axisLockedPoint2(pr3, appCtx.previewEndPoint).point : pr3
-    if (distance2(appCtx.previewEndPoint, point) < 12 / appCtx.planView.zoom) {
+    const point = handlePointerDownPointerDownEvent.shiftKey ? axisLockedPoint(pr3, appCtx.previewEndPoint).point : pr3
+    if (distance(appCtx.previewEndPoint, point) < 12 / appCtx.planView.zoom) {
       showToast('参考线太短，请重新选择终点。', 'error')
       return
     }
@@ -263,7 +249,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
     }),
       (appCtx.previewEndPoint = null),
       (referencePixelsElement.textContent =
-        Math.round(distance2(appCtx.measureSpan.start, appCtx.measureSpan.end)) + ' px'),
+        Math.round(distance(appCtx.measureSpan.start, appCtx.measureSpan.end)) + ' px'),
       (referenceMetersInput.value = appCtx.studioState.calibration?.reference?.meters || 3),
       scaleDialogElement.showModal(),
       requestAnimationFrame(() => referenceMetersInput.select()),
@@ -287,7 +273,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       refreshStudioView()
       return
     }
-    if (distance2(appCtx.segmentStartPoint, pillarSnapped) < ppm * 0.08) {
+    if (distance(appCtx.segmentStartPoint, pillarSnapped) < ppm * 0.08) {
       showToast('横梁太短，请选择更远的终点。', 'error')
       return
     }
@@ -322,7 +308,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         refreshStudioView()
       return
     }
-    if (distance2(appCtx.segmentStartPoint, ju2.point) < getPixelsPerMeter() * 0.08) {
+    if (distance(appCtx.segmentStartPoint, ju2.point) < getPixelsPerMeter() * 0.08) {
       showToast('墙段太短，请选择更远的终点。', 'error')
       return
     }
@@ -338,7 +324,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         thickness: appCtx.studioState.settings.wallThickness,
       },
       minWallLength = Math.max(0.75, getPixelsPerMeter() * 0.01),
-      uncoveredWallSegments = uncoveredCollinearWallSegments2(wallDraft, appCtx.studioState.walls, minWallLength)
+      uncoveredWallSegments = uncoveredCollinearWallSegments(wallDraft, appCtx.studioState.walls, minWallLength)
     if (!uncoveredWallSegments.length) {
       ;(appCtx.segmentStartPoint = {
         ...ju2.point,
@@ -349,11 +335,11 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
     }
     const isWallSplitAmbiguous =
       uncoveredWallSegments.length !== 1 ||
-      distance2(uncoveredWallSegments[0].start, wallDraft.start) > minWallLength ||
-      distance2(uncoveredWallSegments[0].end, wallDraft.end) > minWallLength
+      distance(uncoveredWallSegments[0].start, wallDraft.start) > minWallLength ||
+      distance(uncoveredWallSegments[0].end, wallDraft.end) > minWallLength
     deselectAll()
     const wallMergeTolerance = Math.max(1, getPixelsPerMeter() * 0.01),
-      closedWallCount = closedWallPolygons2(appCtx.studioState.walls, wallMergeTolerance).length,
+      closedWallCount = closedWallPolygons(appCtx.studioState.walls, wallMergeTolerance).length,
       splitWallSegments = uncoveredWallSegments.map((wallSegmentPiece, wallSegmentIndex) => ({
         ...wallDraft,
         id: wallSegmentIndex === 0 ? wallDraft.id : generateId('wall'),
@@ -362,7 +348,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       }))
     appCtx.studioState.walls.push(...splitWallSegments), markWallsChanged(), (appCtx.wallSegmentCount += 1)
     const hasWallPolygonGrown =
-      closedWallPolygons2(appCtx.studioState.walls, wallMergeTolerance).length > closedWallCount
+      closedWallPolygons(appCtx.studioState.walls, wallMergeTolerance).length > closedWallCount
     hasWallPolygonGrown
       ? refreshPreviewScene()
       : (appCtx.segmentStartPoint = {
@@ -384,7 +370,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       type: gardenGateItemType,
       ...pr3,
     }
-    if (!anchorGate2(placedElementRecord, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom)) {
+    if (!anchorGate(placedElementRecord, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom)) {
       showToast('请靠近一段足够宽的围挡放置庭院门。', 'error')
       return
     }
@@ -393,7 +379,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
   }
   if (appCtx.activeToolName === 'window') {
     if (!ensureCalibrationReady()) return
-    const nearestWindowWall = nearestWall2(pr3, appCtx.studioState.walls, 18 / appCtx.planView.zoom)
+    const nearestWindowWall = nearestWall(pr3, appCtx.studioState.walls, 18 / appCtx.planView.zoom)
     if (!nearestWindowWall) {
       showToast('请靠近一段墙体放置窗户。', 'error')
       return
@@ -408,7 +394,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         sill: 0.85,
       }
     if (
-      ((newWindowRecord.t = clampWindowT2(nearestWindowWall.wall, newWindowRecord, getPixelsPerMeter())),
+      ((newWindowRecord.t = clampWindowT(nearestWindowWall.wall, newWindowRecord, getPixelsPerMeter())),
       appCtx.studioState.windows.push(newWindowRecord),
       !validateSelectionChange(ft5))
     )
@@ -423,7 +409,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
   }
   if (appCtx.activeToolName === 'door') {
     if (!ensureCalibrationReady()) return
-    const nearestDoorWall = nearestWall2(pr3, appCtx.studioState.walls, 18 / appCtx.planView.zoom)
+    const nearestDoorWall = nearestWall(pr3, appCtx.studioState.walls, 18 / appCtx.planView.zoom)
     if (!nearestDoorWall) {
       showToast('请靠近一段墙体放置门。', 'error')
       return
@@ -442,7 +428,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         swing: 1,
       }
     if (
-      ((newDoorRecord.t = clampWindowT2(nearestDoorWall.wall, newDoorRecord, getPixelsPerMeter())),
+      ((newDoorRecord.t = clampWindowT(nearestDoorWall.wall, newDoorRecord, getPixelsPerMeter())),
       appCtx.studioState.doors.push(newDoorRecord),
       !validateSelectionChange(ft6))
     )
@@ -457,7 +443,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
   }
   if (appCtx.activeToolName === 'railing') {
     if (!ensureCalibrationReady()) return
-    const nearestRailingWall = nearestWall2(pr3, appCtx.studioState.walls, 18 / appCtx.planView.zoom)
+    const nearestRailingWall = nearestWall(pr3, appCtx.studioState.walls, 18 / appCtx.planView.zoom)
     if (!nearestRailingWall) {
       showToast('请靠近一段墙体放置栏杆。', 'error')
       return
@@ -472,7 +458,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         sill: 0,
       }
     if (
-      ((newRailingRecord.t = clampWindowT2(nearestRailingWall.wall, newRailingRecord, getPixelsPerMeter())),
+      ((newRailingRecord.t = clampWindowT(nearestRailingWall.wall, newRailingRecord, getPixelsPerMeter())),
       appCtx.studioState.railings.push(newRailingRecord),
       !validateSelectionChange(ft7))
     )
@@ -570,7 +556,7 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
         ...structuredClone(clonedItemSource),
         id: generateId('item'),
       }))
-      remapCourtyardAttachments2(placedItems, clonedItems),
+      remapCourtyardAttachments(placedItems, clonedItems),
         pushUndoEntry(clonedItems),
         appCtx.studioState.items.push(...clonedItems),
         (placedItems = clonedItems),
@@ -742,8 +728,8 @@ function anchorCourtyardGateOnce(
 ): void {
   if (draggedIds.length !== 1) return
   const item = itemsByItemId.get(draggedIds[0])
-  if (!item || !isCourtyardGate2(item)) return
-  anchorGate2(item, appCtx.studioState.items, pixelsPerMeter, 24 / appCtx.planView.zoom)
+  if (!item || !isCourtyardGate(item)) return
+  anchorGate(item, appCtx.studioState.items, pixelsPerMeter, 24 / appCtx.planView.zoom)
 }
 
 /**
@@ -829,9 +815,9 @@ function applyMoveItemsGesture(
   pr4: { x: number; y: number },
   pointerUpEvent: PointerLike,
 ): void {
-  if (!appCtx.marqueeBox.moved && distance2(pr4, appCtx.marqueeBox.start) * appCtx.planView.zoom < 3) return
+  if (!appCtx.marqueeBox.moved && distance(pr4, appCtx.marqueeBox.start) * appCtx.planView.zoom < 3) return
   // Shift 锁轴；网格量化与吸附在 `snapDraggedItem` 里做（两者互斥，命中吸附时不再量化）。
-  const dragDelta = planDragDelta2(appCtx.marqueeBox.start, pr4, pointerUpEvent.shiftKey)
+  const dragDelta = planDragDelta(appCtx.marqueeBox.start, pr4, pointerUpEvent.shiftKey)
   const itemsByItemId: Map<string, { id: string; x: number; y: number }> = new Map(
     appCtx.studioState.items.map((entry) => [entry.id, entry]),
   )
@@ -846,7 +832,7 @@ function applyMoveItemsGesture(
 function resizeDeadzone(pr4: { x: number; y: number }, appCtx: StudioAppContext): boolean {
   if (appCtx.marqueeBox.moved) return false
   const origin = appCtx.marqueeBox.startPointer || appCtx.marqueeBox.handle
-  return distance2(pr4, origin) * appCtx.planView.zoom < 3
+  return distance(pr4, origin) * appCtx.planView.zoom < 3
 }
 
 /** 缩放范围：扇形按比例、Shift 等比、其余只改被拖的维度。 */
@@ -859,7 +845,7 @@ function resizeLimitsOf(
   itemType: string,
 ): { minimum: number; maximum: number } | undefined {
   if (itemType === 'fan') {
-    const fanScale = fanDimensions2(appCtx.marqueeBox.originalItem).fanScale
+    const fanScale = fanDimensions(appCtx.marqueeBox.originalItem).fanScale
     return { minimum: 0.6 / fanScale, maximum: 1.6 / fanScale }
   }
   if (!shiftKey) return undefined
@@ -867,7 +853,7 @@ function resizeLimitsOf(
     minimum: Math.max(
       minimumFootprint / Math.max(source.width, minimumFootprint),
       minimumFootprint / Math.max(source.depth, minimumFootprint),
-      itemMinimumHeight2(appCtx.marqueeBox.originalItem.type) / heightMeters,
+      itemMinimumHeight(appCtx.marqueeBox.originalItem.type) / heightMeters,
     ),
     maximum: Math.min(
       8 / Math.max(source.width, minimumFootprint),
@@ -879,18 +865,18 @@ function resizeLimitsOf(
 
 /** 窗帘非直轨时按深度比例缩放左右长度（否则弯轨会与机身错位）。 */
 function applyCurtainTrackRatio(item: ResizeItemLike, original: ResizeItemLike): void {
-  if (item.type !== 'curtain' || normalizeCurtainTrack2(item).curtainTrack === 'straight') return
-  const config = normalizeCurtainTrack2(original)
+  if (item.type !== 'curtain' || normalizeCurtainTrack(item).curtainTrack === 'straight') return
+  const config = normalizeCurtainTrack(original)
   const ratio = Math.max(0.2, item.depth - 0.18) / Math.max(0.2, original.depth - 0.18)
   Object.assign(
     item,
-    normalizeCurtainTrack2({
+    normalizeCurtainTrack({
       ...item,
       curtainLeftLength: config.curtainLeftLength * ratio,
       curtainRightLength: config.curtainRightLength * ratio,
     }),
   )
-  item.depth = curtainFootprintDepth2(item)
+  item.depth = curtainFootprintDepth(item)
 }
 
 /** 写回缩放结果：尺寸、风扇比例、窗帘轨道，返回尺寸是否变化。 */
@@ -901,11 +887,11 @@ function applyResizeResult(
   pixelsPerMeter: number,
 ): boolean {
   const original = appCtx.marqueeBox.originalItem
-  Object.assign(item, itemFromPlanFootprintResize2(original, result, pixelsPerMeter))
+  Object.assign(item, itemFromPlanFootprintResize(original, result, pixelsPerMeter))
   if (item.type === 'fan') {
-    Object.assign(item, fanDimensions2({ ...original, fanScale: result.width / 0.434 }))
+    Object.assign(item, fanDimensions({ ...original, fanScale: result.width / 0.434 }))
   }
-  if (item.type === 'curtain' && normalizeCurtainTrack2(item).curtainTrack !== 'straight') {
+  if (item.type === 'curtain' && normalizeCurtainTrack(item).curtainTrack !== 'straight') {
     applyCurtainTrackRatio(item, original)
   }
   return (
@@ -958,13 +944,13 @@ function computeResize(
   pixelsPerMeter: number,
   event: PointerLike,
 ): { width: number; depth: number } {
-  const heightMeters = Math.max(finite2(appCtx.marqueeBox.originalItem.height, 0.05), 0.001)
-  const source = itemWithPlanFootprint2(appCtx.marqueeBox.originalItem, pixelsPerMeter)
-  const minimumFootprint = itemMinimumFootprint2(appCtx.marqueeBox.originalItem.type)
+  const heightMeters = Math.max(finite(appCtx.marqueeBox.originalItem.height, 0.05), 0.001)
+  const source = itemWithPlanFootprint(appCtx.marqueeBox.originalItem, pixelsPerMeter)
+  const minimumFootprint = itemMinimumFootprint(appCtx.marqueeBox.originalItem.type)
   const limits = resizeLimitsOf(appCtx, source, minimumFootprint, heightMeters, event.shiftKey, item.type)
   const options = { ...limits, minimumDimension: minimumFootprint }
   if (appCtx.marqueeBox.edge) {
-    return resizeRotatedItemFromEdge2(
+    return resizeRotatedItemFromEdge(
       source,
       appCtx.marqueeBox.handle,
       appCtx.marqueeBox.anchor,
@@ -973,7 +959,7 @@ function computeResize(
       options,
     )
   }
-  return resizeRotatedItemFromCorner2(
+  return resizeRotatedItemFromCorner(
     source,
     appCtx.marqueeBox.handle,
     appCtx.marqueeBox.anchor,
@@ -999,10 +985,10 @@ function applyRotateGesture(
   pr4: { x: number; y: number },
   pointerUpEvent: PointerLike,
 ): void {
-  if (!appCtx.marqueeBox.moved && distance2(pr4, appCtx.marqueeBox.startPointer) * appCtx.planView.zoom < 3) return
+  if (!appCtx.marqueeBox.moved && distance(pr4, appCtx.marqueeBox.startPointer) * appCtx.planView.zoom < 3) return
   const item = deps.getSelectedObject()
   if (!item) return
-  item.rotation = itemRotationFromPointers2(
+  item.rotation = itemRotationFromPointers(
     appCtx.marqueeBox.originalItem.rotation,
     appCtx.marqueeBox.center,
     appCtx.marqueeBox.startPointer,
@@ -1025,13 +1011,13 @@ function applyMoveOpeningGesture(
   appCtx: StudioAppContext,
   pr4: { x: number; y: number },
 ): void {
-  if (!appCtx.marqueeBox.moved && distance2(pr4, appCtx.marqueeBox.start) * appCtx.planView.zoom < 3) return
+  if (!appCtx.marqueeBox.moved && distance(pr4, appCtx.marqueeBox.start) * appCtx.planView.zoom < 3) return
   const item = deps.getSelectedObject()
   const wall = appCtx.studioState.walls.find((candidate) => candidate.id === item?.wallId)
   if (!item || !wall) return
-  item.t = clampWindowT2(
+  item.t = clampWindowT(
     wall,
-    { ...item, t: projectPointToSegment2(pr4, wall.start, wall.end).t },
+    { ...item, t: projectPointToSegment(pr4, wall.start, wall.end).t },
     deps.getPixelsPerMeter(),
   )
   const before = appCtx.marqueeBox.before?.[String(appCtx.selectedItem?.kind) + 's']?.find?.(
@@ -1105,7 +1091,7 @@ function applyMarqueeGesture(
   plan: { x: number; y: number },
 ): void {
   appCtx.marqueeBox.current = plan
-  appCtx.marqueeBox.moved = distance2(appCtx.marqueeBox.start, plan) * appCtx.planView.zoom >= 4
+  appCtx.marqueeBox.moved = distance(appCtx.marqueeBox.start, plan) * appCtx.planView.zoom >= 4
   if (deps.drawMarqueeOverlay()) deps.renderPlanScene()
   else deps.refreshStudioView()
 }
@@ -1130,7 +1116,7 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
   const snapPpm = runtime.getPixelsPerMeter() || 100,
     snapStatusLabel = runtime.appCtx.isSnapTemporarilyOff ? '吸附：临时关闭' : '吸附：关闭'
   if (runtime.appCtx.activeToolName === 'scale' && runtime.appCtx.previewEndPoint && snapWallTarget) {
-    const snapGuidePoint = axisLockedPoint2(runtime.appCtx.activeSnapTarget, runtime.appCtx.previewEndPoint)
+    const snapGuidePoint = axisLockedPoint(runtime.appCtx.activeSnapTarget, runtime.appCtx.previewEndPoint)
     ;(runtime.appCtx.hoverPoint = snapGuidePoint.point),
       (runtime.appCtx.snapHit = null),
       (runtime.snapIndicatorElement.textContent = '吸附：' + snapGuidePoint.label)
@@ -1166,7 +1152,7 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
         ...runtime.appCtx.hoverPoint,
         rotation: 0,
       }),
-        anchorGate2(
+        anchorGate(
           runtime.gardenGateSnapCandidate,
           runtime.appCtx.studioState.items,
           snapPpm,
@@ -1177,7 +1163,7 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
           : '吸附：请靠近足够宽的围挡')
     else {
       if (['window', 'door', 'railing'].includes(runtime.appCtx.activeToolName)) {
-        const nearestSnapWall = nearestWall2(
+        const nearestSnapWall = nearestWall(
           runtime.appCtx.hoverPoint,
           runtime.appCtx.studioState.walls,
           16 / runtime.appCtx.planView.zoom,
@@ -1195,7 +1181,7 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
             },
             snapResolvedProbe = {
               wall: nearestSnapWall.wall,
-              t: clampWindowT2(nearestSnapWall.wall, snapProbeOptions, snapPpm),
+              t: clampWindowT(nearestSnapWall.wall, snapProbeOptions, snapPpm),
             }
           ;(runtime.appCtx.windowPlacement = runtime.appCtx.activeToolName === 'window' ? snapResolvedProbe : null),
             (runtime.appCtx.doorPlacement = runtime.appCtx.activeToolName === 'door' ? snapResolvedProbe : null),
@@ -1382,7 +1368,7 @@ export function finishPointerDrag(runtime: StudioAppRuntime, pointerCancelEvent:
         (draggedItem) => draggedItem.id === draggedOriginal.id,
       )
       draggedItemRecord &&
-        anchorGate2(
+        anchorGate(
           draggedItemRecord,
           runtime.appCtx.studioState.items,
           runtime.getPixelsPerMeter(),
@@ -1400,7 +1386,7 @@ export function finishPointerDrag(runtime: StudioAppRuntime, pointerCancelEvent:
   }
   if (
     (activeDragGesture.before && pointerCancelEvent.type === 'pointercancel'
-      ? (restorePlacementScene2(runtime.appCtx.studioState, activeDragGesture.before),
+      ? (restorePlacementScene(runtime.appCtx.studioState, activeDragGesture.before),
         runtime.appCtx.selectedItem && !runtime.getSelectedObject() && runtime.refreshSelection(),
         (copied = false),
         runtime.refreshStudioView())

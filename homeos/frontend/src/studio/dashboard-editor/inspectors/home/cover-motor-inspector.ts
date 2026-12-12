@@ -1,20 +1,14 @@
 /** Inspector router + cover motor helpers. */
-import { renderFlowLineInspector as renderFlowLineInspector2 } from '../flow-line-inspector'
-import {
-  normalizeFlowLine as normalizeFlowLine2,
-  FLOW_LINE_FIELDS as FLOW_LINE_FIELDS2,
-} from '../../../shared/flow-line-model'
-import { renderInteraction3dInspector as renderInteraction3dInspector2 } from '../../../bridge/editor'
-import { findComponent as findComponent2 } from '../../component-tree'
-import { documentSignature as documentSignature2 } from '../../editor'
-import { componentLabel as componentLabel2 } from '../../editor'
-import { clampNumber as clampNumber2, roundField as roundField2 } from '../../editor'
+import { renderFlowLineInspector } from '../flow-line-inspector'
+import { normalizeFlowLine, FLOW_LINE_FIELDS } from '../../../shared/flow-line-model'
+import { renderInteraction3dInspector } from '../../../bridge/editor'
+import { findComponent } from '../../component-tree'
+import { documentSignature } from '../../editor'
+import { componentLabel } from '../../editor'
+import { clampNumber, roundField } from '../../editor'
 import { clampCameraFocalLength } from '../../../authoring/scene/camera-constraints'
-import {
-  setInspectorToggle as setInspectorToggle2,
-  iconButtonEffectInspectorLayer as iconButtonEffectInspectorLayer2,
-} from '../basic'
-import { renderPercentageBarInspector as renderPercentageBarInspector2 } from '../percentage-bar-inspector'
+import { setInspectorToggle, iconButtonEffectInspectorLayer } from '../basic'
+import { renderPercentageBarInspector } from '../percentage-bar-inspector'
 import { syncPageBackgroundInspector as syncPageBackgroundInspectorTo } from './page-background-inspector'
 
 import { domElement } from '@/studio/shared/util/dom'
@@ -45,7 +39,7 @@ function applyPageBackgroundInspector(
     canvas: ctx.activeProject?.document?.canvas,
     changeProperties: (componentId: string, properties: Record<string, unknown>) => {
       ctx.mutateDocument((draftDocument: { components?: unknown }) => {
-        const targetComponent = findComponent2(draftDocument, componentId)?.component
+        const targetComponent = findComponent(draftDocument, componentId)?.component
         !targetComponent ||
           (targetComponent.properties = {
             ...(targetComponent.properties || {}),
@@ -55,7 +49,7 @@ function applyPageBackgroundInspector(
     },
     changePosition: (componentId: string, position: Record<string, unknown>) => {
       ctx.mutateDocument((draftDocument: { components?: unknown }) => {
-        const targetComponent = findComponent2(draftDocument, componentId)?.component
+        const targetComponent = findComponent(draftDocument, componentId)?.component
         !targetComponent ||
           (targetComponent.position = {
             ...(targetComponent.position || {}),
@@ -143,7 +137,7 @@ function syncCoverSettingsInspector(ctx: CoverMotorInspectorContext, coverCompon
   }
 }
 export function collectChangedCoverMotorStyleKeys(_ctx: CoverMotorInspectorContext, component: any) {
-  const coverMotorDirectionValueState = normalizeFlowLine2(component?.properties)
+  const coverMotorDirectionValueState = normalizeFlowLine(component?.properties)
   return [...(coverMotorDirectionValueById.get(component?.id) || [])]
     .filter(
       ([filteredItemsState, filteredItemsValue]) =>
@@ -156,7 +150,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
   window.requestAnimationFrame(ctx.hasActiveProject)
   const createdInstanceConfig = ctx.removedComponent(),
     isCoverMotorActive = createdInstanceConfig?.type === 'flow-line'
-  renderFlowLineInspector2(ctx.navigatorElement, createdInstanceConfig, {
+  renderFlowLineInspector(ctx.navigatorElement, createdInstanceConfig, {
     document: ctx.activeProject?.document,
     entities: ctx.entities,
     pickEntity: (isCoverMotorActiveState: any, isCoverMotorActiveValue: any, isCoverMotorActiveConfig: any) =>
@@ -221,15 +215,15 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     onChange: (syncInspectorRef: any, syncInspectorEntry: any) =>
       ctx.mutateDocument(
         (syncInspector: any) => {
-          const syncInspectorRecord = findComponent2(syncInspector, syncInspectorRef)?.component
+          const syncInspectorRecord = findComponent(syncInspector, syncInspectorRef)?.component
           if (!syncInspectorRecord || syncInspectorRecord.type !== 'flow-line')
             throw new Error('流水线条控件已不存在。')
-          const inspectedComponentState = normalizeFlowLine2(syncInspectorRecord.properties)
+          const inspectedComponentState = normalizeFlowLine(syncInspectorRecord.properties)
           let inspectedComponent = coverMotorDirectionValueById.get(syncInspectorRef)
           inspectedComponent ||
             ((inspectedComponent = new Map()), coverMotorDirectionValueById.set(syncInspectorRef, inspectedComponent))
           for (const availablePropertiesName of Object.keys(syncInspectorEntry.properties || {}))
-            Object.hasOwn(FLOW_LINE_FIELDS2, availablePropertiesName) &&
+            Object.hasOwn(FLOW_LINE_FIELDS, availablePropertiesName) &&
               !inspectedComponent.has(availablePropertiesName) &&
               inspectedComponent.set(availablePropertiesName, (inspectedComponentState as any)[availablePropertiesName])
           const inspectedComponentValue = syncInspectorEntry.position?.rotation
@@ -256,7 +250,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
   })
   const isImageComponent = createdInstanceConfig?.type === 'ctx.image',
     isInteraction3dComponent = createdInstanceConfig?.type === 'interaction3d'
-  renderInteraction3dInspector2(ctx.navigatorElement, createdInstanceConfig, {
+  renderInteraction3dInspector(ctx.navigatorElement, createdInstanceConfig, {
     document: ctx.activeProject?.document,
     entities: ctx.entities,
     states: ctx.editorRenderer?.states,
@@ -274,7 +268,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       ctx.selectableEntities(controlsRoot), ctx.destroyDashboardPreview(controlsRoot), ctx.formatLastSeen(controlsRoot)
     },
     prepareCanvas: () => {
-      const activeProjectComponent = findComponent2(ctx.activeProject?.document, createdInstanceConfig.id)
+      const activeProjectComponent = findComponent(ctx.activeProject?.document, createdInstanceConfig.id)
       if (!activeProjectComponent) throw new Error('3D 控件已不存在。')
       const componentPagePath = activeProjectComponent.page?.path || ctx.pageSelectElement.value,
         needsEditMode = ctx.editorMode !== 'edit' || ctx.editorRenderer?.page?.path !== componentPagePath
@@ -289,7 +283,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     onRepairBindings: async () => {
       const repairProjectId = ctx.activeProject?.projectId,
         repairScope = ctx.componentScopeState,
-        repairSignature = documentSignature2(ctx.activeProject?.document),
+        repairSignature = documentSignature(ctx.activeProject?.document),
         isRepairCurrent = () =>
           repairProjectId === ctx.activeProject?.projectId && repairScope === ctx.componentScopeState,
         repaired = await ctx.bindingRepair?.prepare({
@@ -301,10 +295,10 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       if (!repaired.issues?.length) return 0
       const applied = await ctx.mutateDocument(
         (repairDraft: any) => {
-          if (documentSignature2(repairDraft) !== repairSignature)
+          if (documentSignature(repairDraft) !== repairSignature)
             throw new Error('检查期间仪表盘已有新修改，已保留最新内容，请重新检查。')
-          const liveComponent = findComponent2(repairDraft, createdInstanceConfig.id)?.component,
-            repairedComponent = findComponent2(repaired.document, createdInstanceConfig.id)?.component
+          const liveComponent = findComponent(repairDraft, createdInstanceConfig.id)?.component,
+            repairedComponent = findComponent(repaired.document, createdInstanceConfig.id)?.component
           if (!liveComponent || !repairedComponent) throw new Error('3D 控件已变化，请重新检查。')
           liveComponent.properties = repairedComponent.properties
           return true
@@ -317,7 +311,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     onChange: (changes: any, { replaceProperties: shouldReplaceProperties = false } = {}) =>
       ctx.mutateDocument(
         (inspectorDraft: any) => {
-          const updatedComponent = findComponent2(inspectorDraft, createdInstanceConfig.id)?.component
+          const updatedComponent = findComponent(inspectorDraft, createdInstanceConfig.id)?.component
           if (!updatedComponent || updatedComponent.type !== 'interaction3d') throw new Error('3D 控件已不存在。')
           for (const [changedPropertyKey, propertyValue] of Object.entries(changes))
             updatedComponent[changedPropertyKey] =
@@ -348,7 +342,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     isLineChart = createdInstanceConfig?.type === 'line-chart',
     isEventLogWall = createdInstanceConfig?.type === 'event-log-wall',
     isPanelFrame = createdInstanceConfig?.type === 'percentage-bar'
-  renderPercentageBarInspector2(
+  renderPercentageBarInspector(
     ctx.navigatorElement,
     createdInstanceConfig,
     ctx.onGlobalColorPickerHexTextInputInput(createdInstanceConfig),
@@ -413,7 +407,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
   if (((ctx.coverSettingsInspectorElement.hidden = !hasInspector || !startsWith), !hasInspector)) {
     ctx.runShadow(),
       (ctx.inspectorEmptyElement.querySelector('p').textContent = createdInstanceConfig
-        ? '“' + componentLabel2(createdInstanceConfig) + '”的专属属性尚未实现。'
+        ? '“' + componentLabel(createdInstanceConfig) + '”的专属属性尚未实现。'
         : '选择一个控件开始编辑。')
     return
   }
@@ -451,18 +445,18 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       layoutOptionElement.classList.toggle('active', isLayoutOptionActive),
         layoutOptionElement.setAttribute('aria-pressed', String(isLayoutOptionActive))
     }
-    ;(ctx.floorplanAutoDiagramLeftInputElement.value = roundField2(
-      clampNumber2(((Number(diagramPosition.x || 0) + diagramWidthPx / 2) / diagramCanvasWidthPx) * 100, 0, 100),
+    ;(ctx.floorplanAutoDiagramLeftInputElement.value = roundField(
+      clampNumber(((Number(diagramPosition.x || 0) + diagramWidthPx / 2) / diagramCanvasWidthPx) * 100, 0, 100),
     )),
-      (ctx.floorplanAutoDiagramTopInputElement.value = roundField2(
-        clampNumber2(((Number(diagramPosition.y || 0) + diagramHeightPx / 2) / diagramCanvasHeightPx) * 100, 0, 100),
+      (ctx.floorplanAutoDiagramTopInputElement.value = roundField(
+        clampNumber(((Number(diagramPosition.y || 0) + diagramHeightPx / 2) / diagramCanvasHeightPx) * 100, 0, 100),
       )),
-      (ctx.floorplanAutoDiagramWidthInputElement.value = roundField2((diagramWidthPx / diagramCanvasWidthPx) * 100)),
-      (ctx.floorplanAutoDiagramHeightInputElement.value = roundField2((diagramHeightPx / diagramCanvasHeightPx) * 100)),
-      (ctx.floorplanAutoDiagramScaleInputElement.value = roundField2(
+      (ctx.floorplanAutoDiagramWidthInputElement.value = roundField((diagramWidthPx / diagramCanvasWidthPx) * 100)),
+      (ctx.floorplanAutoDiagramHeightInputElement.value = roundField((diagramHeightPx / diagramCanvasHeightPx) * 100)),
+      (ctx.floorplanAutoDiagramScaleInputElement.value = roundField(
         Number(createdInstanceConfig.style?.scale || 1) * 100,
       )),
-      (ctx.floorplanAutoDiagramRotationInputElement.value = roundField2(Number(diagramPosition.rotation || 0)))
+      (ctx.floorplanAutoDiagramRotationInputElement.value = roundField(Number(diagramPosition.rotation || 0)))
     const diagramState = ctx.floorplanAutoDiagramStateByComponentId.get(createdInstanceConfig.id),
       floors = Array.isArray(diagramState?.floors) ? diagramState.floors : [],
       selectedFloorId = String(diagramProperties.floorSelection || '') || String(diagramState?.selected || '')
@@ -511,7 +505,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       cameraModeButtonElement.classList.toggle('active', isCameraModeActive),
         cameraModeButtonElement.setAttribute('aria-pressed', String(isCameraModeActive))
     }
-    ;(ctx.floorplanAutoDiagramFocalLengthInputElement.value = roundField2(
+    ;(ctx.floorplanAutoDiagramFocalLengthInputElement.value = roundField(
       clampCameraFocalLength(diagramProperties.cameraFocalLength),
     )),
       (ctx.floorplanAutoDiagramFocalLengthInputElement.disabled = cameraModeValue !== 'perspective' || !isPreviewReady),
@@ -594,8 +588,8 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       effectWidthPx = Number(effectPosition.width || 100),
       effectHeightPx = Number(effectPosition.height || 100)
     ;(ctx.ibeLabelElement.value = effectProperties.label || ''),
-      setInspectorToggle2(ctx.ibeButtonVisibleElement, effectProperties.buttonVisible !== false),
-      setInspectorToggle2(ctx.ibeEffectVisibleElement, effectProperties.effectVisible !== false),
+      setInspectorToggle(ctx.ibeButtonVisibleElement, effectProperties.buttonVisible !== false),
+      setInspectorToggle(ctx.ibeEffectVisibleElement, effectProperties.effectVisible !== false),
       (ctx.ibeColorTemperatureRealtimeElement.checked = effectProperties.effectColorTemperatureRealtime !== false),
       (ctx.ibeBrightnessRealtimeElement.checked = effectProperties.effectBrightnessRealtime !== false)
     for (const realtimeCheckboxElement of [ctx.ibeColorTemperatureRealtimeElement, ctx.ibeBrightnessRealtimeElement])
@@ -607,33 +601,33 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       ctx.renderTitleButtonIconPreview(effectProperties.icon || ''),
       (ctx.ibeIconOffColorElement.value = effectProperties.iconOffColor || '#9aa5ad'),
       (ctx.ibeIconOnColorElement.value = effectProperties.iconOnColor || '#ffffff'),
-      (ctx.ibeIconSizeElement.value = roundField2(Number(effectProperties.iconSize ?? 44))),
+      (ctx.ibeIconSizeElement.value = roundField(Number(effectProperties.iconSize ?? 44))),
       (ctx.ibeButtonOffColorElement.value = effectProperties.buttonOffColor || '#17242d'),
       (ctx.ibeButtonOnColorElement.value = effectProperties.buttonOnColor || '#1f91b8'),
-      (ctx.ibeButtonOpacityElement.value = roundField2(Number(effectProperties.buttonOpacity ?? 0.92) * 100)),
+      (ctx.ibeButtonOpacityElement.value = roundField(Number(effectProperties.buttonOpacity ?? 0.92) * 100)),
       (ctx.ibeFrameColorElement.value = effectProperties.frameColor || '#dcebf2'),
-      (ctx.ibeFrameWidthElement.value = roundField2(Number(effectProperties.frameWidth ?? 1.5))),
-      (ctx.ibeFrameOpacityElement.value = roundField2(Number(effectProperties.frameOpacity ?? 0.72) * 100)),
-      (ctx.ibeRadiusElement.value = roundField2(Number(effectProperties.radius ?? 50))),
+      (ctx.ibeFrameWidthElement.value = roundField(Number(effectProperties.frameWidth ?? 1.5))),
+      (ctx.ibeFrameOpacityElement.value = roundField(Number(effectProperties.frameOpacity ?? 0.72) * 100)),
+      (ctx.ibeRadiusElement.value = roundField(Number(effectProperties.radius ?? 50))),
       (ctx.ibeGlowColorElement.value = effectProperties.glowColor || '#43c8f0'),
-      (ctx.ibeGlowOffStrengthElement.value = roundField2(Number(effectProperties.glowOffStrength ?? 0) * 100)),
-      (ctx.ibeGlowOnStrengthElement.value = roundField2(Number(effectProperties.glowOnStrength ?? 1) * 100)),
-      (ctx.ibeEffectOpacityElement.value = roundField2(Number(effectProperties.effectOpacity ?? 1) * 100)),
-      (ctx.ibeEffectFadeDurationElement.value = roundField2(Number(effectProperties.effectFadeDuration ?? 0.52))),
-      (ctx.ibeEffectLeftElement.value = roundField2(Number(effectProperties.effectLeft ?? 50))),
-      (ctx.ibeEffectTopElement.value = roundField2(Number(effectProperties.effectTop ?? 50))),
-      (ctx.ibeEffectScaleElement.value = roundField2(Number(effectProperties.effectScale ?? 1) * 100)),
-      (ctx.ibeEffectRotationElement.value = roundField2(Number(effectProperties.effectRotation ?? 0))),
-      (ctx.ibeLeftElement.value = roundField2(
-        clampNumber2(((Number(effectPosition.x || 0) + effectWidthPx / 2) / effectCanvasWidthPx) * 100, 0, 100),
+      (ctx.ibeGlowOffStrengthElement.value = roundField(Number(effectProperties.glowOffStrength ?? 0) * 100)),
+      (ctx.ibeGlowOnStrengthElement.value = roundField(Number(effectProperties.glowOnStrength ?? 1) * 100)),
+      (ctx.ibeEffectOpacityElement.value = roundField(Number(effectProperties.effectOpacity ?? 1) * 100)),
+      (ctx.ibeEffectFadeDurationElement.value = roundField(Number(effectProperties.effectFadeDuration ?? 0.52))),
+      (ctx.ibeEffectLeftElement.value = roundField(Number(effectProperties.effectLeft ?? 50))),
+      (ctx.ibeEffectTopElement.value = roundField(Number(effectProperties.effectTop ?? 50))),
+      (ctx.ibeEffectScaleElement.value = roundField(Number(effectProperties.effectScale ?? 1) * 100)),
+      (ctx.ibeEffectRotationElement.value = roundField(Number(effectProperties.effectRotation ?? 0))),
+      (ctx.ibeLeftElement.value = roundField(
+        clampNumber(((Number(effectPosition.x || 0) + effectWidthPx / 2) / effectCanvasWidthPx) * 100, 0, 100),
       )),
-      (ctx.ibeTopElement.value = roundField2(
-        clampNumber2(((Number(effectPosition.y || 0) + effectHeightPx / 2) / effectCanvasHeightPx) * 100, 0, 100),
+      (ctx.ibeTopElement.value = roundField(
+        clampNumber(((Number(effectPosition.y || 0) + effectHeightPx / 2) / effectCanvasHeightPx) * 100, 0, 100),
       )),
-      (ctx.ibeWidthElement.value = roundField2((effectWidthPx / effectCanvasWidthPx) * 100)),
-      (ctx.ibeHeightElement.value = roundField2((effectHeightPx / effectCanvasHeightPx) * 100)),
-      (ctx.ibeScaleElement.value = roundField2(Number(createdInstanceConfig.style?.scale || 1) * 100)),
-      (ctx.ibeRotationElement.value = roundField2(Number(effectPosition.rotation || 0)))
+      (ctx.ibeWidthElement.value = roundField((effectWidthPx / effectCanvasWidthPx) * 100)),
+      (ctx.ibeHeightElement.value = roundField((effectHeightPx / effectCanvasHeightPx) * 100)),
+      (ctx.ibeScaleElement.value = roundField(Number(createdInstanceConfig.style?.scale || 1) * 100)),
+      (ctx.ibeRotationElement.value = roundField(Number(effectPosition.rotation || 0)))
     const isEffectMultiSelection = ctx.selectedComponentIdsSet.size > 1
     ;(ctx.ibeWidthElement.disabled = isEffectMultiSelection),
       (ctx.ibeHeightElement.disabled = isEffectMultiSelection),
@@ -654,9 +648,9 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       effectSizeInputElement.disabled = effectLayoutMode === 'fill'
     const bL2 = ctx.readEffectNaturalSize(effectProperties)
     ctx.ibeEffectSizeHintElement.textContent = bL2
-      ? '原始尺寸：' + roundField2(bL2.width) + ' × ' + roundField2(bL2.height) + '；仅支持等比缩放。'
+      ? '原始尺寸：' + roundField(bL2.width) + ' × ' + roundField(bL2.height) + '；仅支持等比缩放。'
       : '效果图片将按原始尺寸等比缩放。'
-    const effectLayerName = iconButtonEffectInspectorLayer2(
+    const effectLayerName = iconButtonEffectInspectorLayer(
       createdInstanceConfig,
       ctx.iconButtonEffectLayerByComponentId.get(createdInstanceConfig.id),
     )
@@ -775,17 +769,17 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     (ctx.imageLabelElement.value = imageProperties.label || ''),
     ctx.runExtraFallback(createdInstanceConfig),
     ctx.syncImageAssetSelection(createdInstanceConfig),
-    (ctx.imageOpacityInputElement.value = roundField2(Number(imageProperties.opacity ?? 1) * 100)),
-    (ctx.imageLeftInputElement.value = roundField2(
-      clampNumber2(((Number(imagePosition.x || 0) + imageWidthPx / 2) / imageCanvasWidthPx) * 100, 0, 100),
+    (ctx.imageOpacityInputElement.value = roundField(Number(imageProperties.opacity ?? 1) * 100)),
+    (ctx.imageLeftInputElement.value = roundField(
+      clampNumber(((Number(imagePosition.x || 0) + imageWidthPx / 2) / imageCanvasWidthPx) * 100, 0, 100),
     )),
-    (ctx.imageTopInputElement.value = roundField2(
-      clampNumber2(((Number(imagePosition.y || 0) + imageHeightPx / 2) / imageCanvasHeightPx) * 100, 0, 100),
+    (ctx.imageTopInputElement.value = roundField(
+      clampNumber(((Number(imagePosition.y || 0) + imageHeightPx / 2) / imageCanvasHeightPx) * 100, 0, 100),
     )),
-    (ctx.imageScaleInputElement.value = roundField2(
-      clampNumber2(Number(createdInstanceConfig.style?.scale || 1) * 100, 1, 500),
+    (ctx.imageScaleInputElement.value = roundField(
+      clampNumber(Number(createdInstanceConfig.style?.scale || 1) * 100, 1, 500),
     )),
-    (ctx.imageRotationInputElement.value = roundField2(Number(imagePosition.rotation || 0)))
+    (ctx.imageRotationInputElement.value = roundField(Number(imagePosition.rotation || 0)))
   const imageLayoutMode = imageProperties.layoutMode === 'fill' ? 'fill' : 'free'
   for (const imageLayoutOptionElement of ctx.imageLayoutOptionsElement.querySelectorAll('[data-image-layout]')) {
     const isImageLayoutActiveActive = imageLayoutOptionElement.dataset.imageLayout === imageLayoutMode

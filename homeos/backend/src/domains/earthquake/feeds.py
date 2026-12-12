@@ -17,6 +17,7 @@ from typing import Any
 from .geo import haversine_distance_km, is_valid_home_coordinate
 from .types import EewRawMessage
 from ...platform.core.db.json_field import object_field
+from ...platform.core.runtime.clock import now_ms_float as _now_ms
 
 # ── CENC feed ──────────────────────────────────────────────────────────
 WOLFX_CENC_EQ_LIST_URL = "https://api.wolfx.jp/cenc_eqlist.json"
@@ -28,10 +29,6 @@ _PERIOD_MS = {
     "week": 7 * 24 * 60 * 60 * 1000,
     "month": 30 * 24 * 60 * 60 * 1000,
 }
-
-
-def _now_ms() -> float:
-    return datetime.now(UTC).timestamp() * 1000
 
 
 def _resolve_ceic_speedsearch_num(period: str) -> int:

@@ -31,6 +31,7 @@ from .zones import (
 )
 from ...platform.core.db.models import SecurityEvent
 from ...platform.core.http.errors import api_error, bad_request
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 logger = logging.getLogger("homeos.security.panel")
 
@@ -775,8 +776,3 @@ def _event_to_dict(row: SecurityEvent) -> dict[str, Any]:
     }
 
 
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()

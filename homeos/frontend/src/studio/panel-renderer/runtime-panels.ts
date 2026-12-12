@@ -1,62 +1,55 @@
-import { airflowLayerGeometry as airflowLayerGeometry2 } from './geometry/transform-geometry'
+import { airflowLayerGeometry } from './geometry/transform-geometry'
 import {
-  coverComponentIsDream as coverComponentIsDream2,
-  iconButtonEffectLightVisualAwaiting as iconButtonEffectLightVisualAwaiting2,
-  renderAirConditionerAirflowLayer as renderAirConditionerAirflowLayer2,
-  renderRegisteredComponent as renderRegisteredComponent2,
-  vacuumMapImageSource as vacuumMapImageSource2,
+  coverComponentIsDream,
+  iconButtonEffectLightVisualAwaiting,
+  renderAirConditionerAirflowLayer,
+  renderRegisteredComponent,
+  vacuumMapImageSource,
 } from './registry/index'
 import {
-  coverMotorIsReversedForComponent as coverMotorIsReversedForComponent2,
-  coverToggleServiceForComponent as coverToggleServiceForComponent2,
-  relatedAirerCurrentPositionSensor as relatedAirerCurrentPositionSensor2,
-  relatedAirerLightEntity as relatedAirerLightEntity2,
-  relatedAirerMotorActionEntities as relatedAirerMotorActionEntities2,
-  relatedAirerMotorSpeedSensor as relatedAirerMotorSpeedSensor2,
-  relatedAirerPositionNumberEntity as relatedAirerPositionNumberEntity2,
-  relatedCoverMotorReverseEntity as relatedCoverMotorReverseEntity2,
-  relatedDeviceDomainEntity as relatedDeviceDomainEntity2,
-  relatedDeviceEntity as relatedDeviceEntity2,
-  relatedWaterHeaterEntities as relatedWaterHeaterEntities2,
-  runtimeCoverStateIsActive as runtimeCoverStateIsActive2,
-  runtimeEntityStateIsActive as runtimeEntityStateIsActive2,
+  coverMotorIsReversedForComponent,
+  coverToggleServiceForComponent,
+  relatedAirerCurrentPositionSensor,
+  relatedAirerLightEntity,
+  relatedAirerMotorActionEntities,
+  relatedAirerMotorSpeedSensor,
+  relatedAirerPositionNumberEntity,
+  relatedCoverMotorReverseEntity,
+  relatedDeviceDomainEntity,
+  relatedDeviceEntity,
+  relatedWaterHeaterEntities,
+  runtimeCoverStateIsActive,
+  runtimeEntityStateIsActive,
 } from './controls/cover-runtime'
-import {
-  componentHostZIndex as componentHostZIndex2,
-  effectFadeDuration as effectFadeDuration2,
-} from './geometry/effect-geometry'
-import {
-  entityPowerIsOn as entityPowerIsOn2,
-  entityToggleCommand as entityToggleCommand2,
-  optimisticToggleState as optimisticToggleState2,
-} from './entity-power'
+import { componentHostZIndex, effectFadeDuration } from './geometry/effect-geometry'
+import { entityPowerIsOn, entityToggleCommand, optimisticToggleState } from './entity-power'
 import { PanelRenderer } from './renderer'
 import { ComponentPayload } from './renderer-types'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { componentSupportsAction, isDocumentHidden, maxRuntimeEntitySubscriptions } from './renderer-primitives'
-import { isVirtualEntityId as isVirtualEntityId2 } from '../shared/virtual-entities'
+import { isVirtualEntityId } from '../shared/virtual-entities'
 import { interaction3dControlTimeout } from '../shared/util/control-timeout'
 import { EVENT_LOG_WALL_AUTO_ENTITY_LIMIT, isEventLogWallDomain } from './controls/event-log-runtime'
 import {
-  collectComponents as collectComponents2,
-  collectEntityIds as collectEntityIds2,
+  collectComponents,
+  collectEntityIds,
   lineChartRuntimeStateNeedsHydration as lineChartRuntimeStateNeedsHydration2,
-  syncedLineChartProperties as syncedLineChartProperties2,
+  syncedLineChartProperties,
 } from './document'
 import {
-  entityMetadataIsAvailable as entityMetadataIsAvailable2,
-  relatedVacuumBatteryEntity as relatedVacuumBatteryEntity2,
-  relatedVacuumStatusEntities as relatedVacuumStatusEntities2,
-  vacuumMapAvailable as vacuumMapAvailable2,
+  entityMetadataIsAvailable,
+  relatedVacuumBatteryEntity,
+  relatedVacuumStatusEntities,
+  vacuumMapAvailable,
 } from '@/studio/shared/device'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
-import { presenceMotionEventConfig as presenceMotionEventConfig2 } from '@/studio/panel-renderer/controls/presence-runtime'
+import { presenceMotionEventConfig } from '@/studio/panel-renderer/controls/presence-runtime'
 import { isOlderFrameTimestamp } from '@/domain/entity/state'
 import {
-  HISTORY_FETCH_TIMEOUT_MS as HISTORY_FETCH_TIMEOUT_MS2,
-  cacheHistorySeries as cacheHistorySeries2,
-  historyRequestStillRelevant as historyRequestStillRelevant2,
-  historySeriesCacheKey as historySeriesCacheKey2,
+  HISTORY_FETCH_TIMEOUT_MS,
+  cacheHistorySeries,
+  historyRequestStillRelevant,
+  historySeriesCacheKey,
 } from './caches'
 import { createSceneActionRequests } from './scene-mode'
 
@@ -190,14 +183,14 @@ export function optimisticStateIsConfirmed(self: PanelRenderer, optimisticEntity
       self.powerEntityId(effectComponentRecord, componentEntityIdValue) === String(optimisticEntityId)
     )
   })
-  return entityPowerIsOn2(
+  return entityPowerIsOn(
     String(optimisticEntityId || ''),
     optimisticInputPayload?.newState || optimisticInputPayload,
     matchingEffectComponent || {},
   ) === pendingOptimisticState.desiredActive
     ? pendingOptimisticState.desiredActive === true &&
       matchingEffectComponent?.type === 'icon-button-effect' &&
-      iconButtonEffectLightVisualAwaiting2(matchingEffectComponent, {
+      iconButtonEffectLightVisualAwaiting(matchingEffectComponent, {
         states: new Map([
           [String(optimisticEntityId || ''), optimisticInputPayload?.newState || optimisticInputPayload],
         ]),
@@ -245,13 +238,13 @@ export function updateOptimisticToggleVisuals(
       startsWith = String(powerEntityId3 || '').startsWith('cover.'),
       isCoverDream =
         startsWith &&
-        coverComponentIsDream2(optimisticComponentRecord, powerEntityId3, optimisticEntityState, self.entityMetadata),
+        coverComponentIsDream(optimisticComponentRecord, powerEntityId3, optimisticEntityState, self.entityMetadata),
       runtimePowerComponent = self.runtimePowerComponent(optimisticComponentRecord, optimisticEntityIdValue),
       isActiveStateDesired = startsWith
         ? isCoverDream
-          ? runtimeEntityStateIsActive2(optimisticEntityState)
-          : runtimeCoverStateIsActive2(optimisticEntityState)
-        : entityPowerIsOn2(powerEntityId3, optimisticEntityState, runtimePowerComponent),
+          ? runtimeEntityStateIsActive(optimisticEntityState)
+          : runtimeCoverStateIsActive(optimisticEntityState)
+        : entityPowerIsOn(powerEntityId3, optimisticEntityState, runtimePowerComponent),
       previewStateText = self.componentPreviewStates.get(optimisticComponentId) || 'auto',
       isStateOptimistic =
         previewStateText === 'on'
@@ -259,7 +252,7 @@ export function updateOptimisticToggleVisuals(
           : previewStateText === 'off'
             ? false
             : startsWith &&
-                coverMotorIsReversedForComponent2(
+                coverMotorIsReversedForComponent(
                   optimisticComponentRecord,
                   self.entityMetadata,
                   self.states,
@@ -292,7 +285,7 @@ export function updateOptimisticToggleVisuals(
           cleanup: (effectCleanupCallback: any) =>
             self.registerComponentCleanup(optimisticComponentId, effectCleanupCallback),
         },
-        newEffectLayerElement = renderRegisteredComponent2(runtimePowerComponent, effectLayerRenderOptions),
+        newEffectLayerElement = renderRegisteredComponent(runtimePowerComponent, effectLayerRenderOptions),
         effectCanvasScale = Number(self.document.canvas.componentScale || 1)
       effectCanvasScale !== 1 &&
         ((newEffectLayerElement.style.width = 100 / effectCanvasScale + '%'),
@@ -330,7 +323,7 @@ export function updateOptimisticToggleVisuals(
           cleanup: (conditionerCleanupCallback: any) =>
             self.registerComponentCleanup(optimisticComponentId, conditionerCleanupCallback),
         },
-        newConditionerElement = renderRegisteredComponent2(runtimePowerComponent, conditionerRenderOptions),
+        newConditionerElement = renderRegisteredComponent(runtimePowerComponent, conditionerRenderOptions),
         conditionerCanvasScale = Number(self.document.canvas.componentScale || 1)
       if (
         (conditionerCanvasScale !== 1 &&
@@ -373,7 +366,7 @@ export function updateOptimisticToggleVisuals(
             self.registerComponentCleanup(optimisticComponentId, airflowCleanupCallback),
         },
         existingAirflowElement = optimisticHostElement.querySelector(':scope > .hb-air-conditioner'),
-        newAirflowElement = renderRegisteredComponent2(runtimePowerComponent, airflowRenderOptions),
+        newAirflowElement = renderRegisteredComponent(runtimePowerComponent, airflowRenderOptions),
         airflowCanvasScale = Number(self.document.canvas.componentScale || 1)
       airflowCanvasScale !== 1 &&
         ((newAirflowElement.style.width = 100 / airflowCanvasScale + '%'),
@@ -385,10 +378,10 @@ export function updateOptimisticToggleVisuals(
           : optimisticHostElement.prepend(newAirflowElement),
         self.componentAirflowLayers.get(optimisticComponentId)?.remove(),
         self.componentAirflowLayers.delete(optimisticComponentId)
-      const airflowLayerElement = renderAirConditionerAirflowLayer2(runtimePowerComponent, airflowRenderOptions)
+      const airflowLayerElement = renderAirConditionerAirflowLayer(runtimePowerComponent, airflowRenderOptions)
       if (airflowLayerElement) {
         const isAirflowGrouped = optimisticHostElement.parentElement !== self.canvas,
-          airflowGeometry = airflowLayerGeometry2(optimisticComponentRecord, {
+          airflowGeometry = airflowLayerGeometry(optimisticComponentRecord, {
             grouped: isAirflowGrouped,
           }),
           airflowZIndex = Number(
@@ -423,7 +416,7 @@ export function updateOptimisticToggleVisuals(
       self.setEffectLayerActive(
         componentEffectLayerElement,
         isStateOptimistic,
-        effectFadeDuration2(optimisticComponentRecord),
+        effectFadeDuration(optimisticComponentRecord),
       )
   }
 }
@@ -443,13 +436,13 @@ export function applyOptimisticToggle(
     startsWith2 = String(powerEntityId4 || '').startsWith('cover.'),
     isDreamCover =
       startsWith2 &&
-      coverComponentIsDream2(optimisticComponent, powerEntityId4, optimisticStateRecord, self.entityMetadata),
+      coverComponentIsDream(optimisticComponent, powerEntityId4, optimisticStateRecord, self.entityMetadata),
     runtimePowerComponent2 = self.runtimePowerComponent(optimisticComponent, optimisticEntityIdString),
     isCoverOpen = !(startsWith2
       ? isDreamCover
-        ? runtimeEntityStateIsActive2(optimisticStateRecord)
-        : runtimeCoverStateIsActive2(optimisticStateRecord)
-      : entityPowerIsOn2(powerEntityId4, optimisticStateRecord, runtimePowerComponent2)),
+        ? runtimeEntityStateIsActive(optimisticStateRecord)
+        : runtimeCoverStateIsActive(optimisticStateRecord)
+      : entityPowerIsOn(powerEntityId4, optimisticStateRecord, runtimePowerComponent2)),
     coverTogglePayload = startsWith2
       ? {
           ...optimisticStatePayload,
@@ -463,7 +456,7 @@ export function applyOptimisticToggle(
                 },
               }),
         }
-      : optimisticToggleState2(powerEntityId4, optimisticStatePayload, runtimePowerComponent2)
+      : optimisticToggleState(powerEntityId4, optimisticStatePayload, runtimePowerComponent2)
   if (isCoverOpen && String(powerEntityId4 || '').startsWith('light.')) {
     const cachedLightVisualState = self.cachedLightVisualState(powerEntityId4)
     cachedLightVisualState?.attributes &&
@@ -531,7 +524,7 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
       if (optimisticRollbackHandler || tap?.type !== 'toggle') return
       const bindingEntityId = actionOptions.bindings?.entity?.entityId
       bindingEntityId &&
-        !isVirtualEntityId2(bindingEntityId) &&
+        !isVirtualEntityId(bindingEntityId) &&
         ((optimisticPreviousState = self.states.get(self.powerEntityId(actionOptions, bindingEntityId))),
         (optimisticRollbackHandler = self.applyOptimisticToggle(bindingEntityId, actionOptions)))
     },
@@ -707,7 +700,7 @@ export async function dispatchAction(
   if (toggleActionRecord.type === 'toggle') {
     const toggleEntityId = toggleComponentRecord.bindings?.entity?.entityId
     if (!toggleEntityId) throw new Error('该控件没有关联实体。')
-    if (isVirtualEntityId2(toggleEntityId)) {
+    if (isVirtualEntityId(toggleEntityId)) {
       self.toggleVirtualEntity(toggleEntityId)
       return
     }
@@ -717,7 +710,7 @@ export async function dispatchAction(
           : toggleEntityId,
       toggleEntityDomain = powerEntityId5.split('.', 1)[0]
     if (['button', 'script'].includes(toggleEntityDomain)) {
-      const toggleServiceCommand = entityToggleCommand2(
+      const toggleServiceCommand = entityToggleCommand(
         powerEntityId5,
         self.states.get(powerEntityId5),
         toggleComponentRecord,
@@ -742,7 +735,7 @@ export async function dispatchAction(
           : optimisticStatesMap.set(powerEntityId5, toggleTargetState),
           await self.callEntityService(
             'cover',
-            coverToggleServiceForComponent2(
+            coverToggleServiceForComponent(
               toggleComponentRecord,
               self.entityMetadata,
               optimisticStatesMap,
@@ -756,7 +749,7 @@ export async function dispatchAction(
               typeof self.runtimePowerComponent == 'function'
                 ? self.runtimePowerComponent(toggleComponentRecord, toggleEntityId)
                 : toggleComponentRecord,
-            coverServiceCommand = entityToggleCommand2(powerEntityId5, toggleTargetState, runtimePowerComponent4)
+            coverServiceCommand = entityToggleCommand(powerEntityId5, toggleTargetState, runtimePowerComponent4)
           await self.callEntityService(
             coverServiceCommand.domain,
             coverServiceCommand.service,
@@ -926,13 +919,13 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
         .filter(Boolean),
       ...(page?.components || []),
     ],
-    runtimeEntityIdSet = collectEntityIds2(pageComponents),
+    runtimeEntityIdSet = collectEntityIds(pageComponents),
     activePopupEntry = this.activePopupId
       ? (this.document.customPopups || []).find(
           (popupModule: any) => String(popupModule.id || '') === this.activePopupId,
         )
       : null
-  for (const eventLogWallComponent of collectComponents2(
+  for (const eventLogWallComponent of collectComponents(
     pageComponents,
     (componentCandidate) => componentCandidate.type === 'event-log-wall',
   )) {
@@ -943,7 +936,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
         ? eventLogWallProperties.entityIds
         : [])
         manualEventLogWallEntityId &&
-          !isVirtualEntityId2(manualEventLogWallEntityId) &&
+          !isVirtualEntityId(manualEventLogWallEntityId) &&
           runtimeEntityIdSet.add(String(manualEventLogWallEntityId))
       continue
     }
@@ -954,24 +947,24 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
     let eventLogWallAutoCount = 0
     for (const [eventLogWallAutoEntityId, eventLogWallAutoMetadata] of this.entityMetadata) {
       if (eventLogWallAutoCount >= eventLogWallAutoBudget) break
-      if (isVirtualEntityId2(eventLogWallAutoEntityId)) continue
+      if (isVirtualEntityId(eventLogWallAutoEntityId)) continue
       if (!isEventLogWallDomain(eventLogWallAutoMetadata?.domain || eventLogWallAutoEntityId)) continue
       runtimeEntityIdSet.add(eventLogWallAutoEntityId)
       eventLogWallAutoCount += 1
     }
   }
   for (const moduleRecord of activePopupEntry?.modules || [])
-    moduleRecord.entityId && !isVirtualEntityId2(moduleRecord.entityId) && runtimeEntityIdSet.add(moduleRecord.entityId)
+    moduleRecord.entityId && !isVirtualEntityId(moduleRecord.entityId) && runtimeEntityIdSet.add(moduleRecord.entityId)
   for (const eventEntityId of [...runtimeEntityIdSet]) {
     if (this.entityMetadata.get(eventEntityId)?.domain !== 'event') continue
-    const presenceComponentRecord = collectComponents2(
+    const presenceComponentRecord = collectComponents(
       pageComponents,
       (presenceComponentCandidate) =>
         presenceComponentCandidate.type === 'presence-sensor' &&
         presenceComponentCandidate.bindings?.entity?.entityId === eventEntityId,
     )[0]
     if (!presenceComponentRecord) continue
-    const presenceMotionConfig = presenceMotionEventConfig2(
+    const presenceMotionConfig = presenceMotionEventConfig(
       eventEntityId,
       this.states.get(eventEntityId),
       this.entityMetadata,
@@ -985,29 +978,29 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
   for (const coverEntityId of [...runtimeEntityIdSet]) {
     if ((this.entityMetadata.get(coverEntityId)?.domain || String(coverEntityId || '').split('.', 1)[0]) !== 'cover')
       continue
-    const motorReverseEntity = relatedCoverMotorReverseEntity2(this.entityMetadata, coverEntityId)
+    const motorReverseEntity = relatedCoverMotorReverseEntity(this.entityMetadata, coverEntityId)
     motorReverseEntity?.entityId && runtimeEntityIdSet.add(motorReverseEntity.entityId)
-    const airerLightEntity = relatedAirerLightEntity2(this.entityMetadata, coverEntityId)
+    const airerLightEntity = relatedAirerLightEntity(this.entityMetadata, coverEntityId)
     airerLightEntity?.entityId && runtimeEntityIdSet.add(airerLightEntity.entityId)
-    const airerPositionEntity = relatedAirerPositionNumberEntity2(this.entityMetadata, coverEntityId)
+    const airerPositionEntity = relatedAirerPositionNumberEntity(this.entityMetadata, coverEntityId)
     airerPositionEntity?.entityId && runtimeEntityIdSet.add(airerPositionEntity.entityId)
-    const airerCurrentPositionEntity = relatedAirerCurrentPositionSensor2(this.entityMetadata, coverEntityId)
+    const airerCurrentPositionEntity = relatedAirerCurrentPositionSensor(this.entityMetadata, coverEntityId)
     airerCurrentPositionEntity?.entityId && runtimeEntityIdSet.add(airerCurrentPositionEntity.entityId)
-    const airerMotorSpeedEntity = relatedAirerMotorSpeedSensor2(this.entityMetadata, coverEntityId)
+    const airerMotorSpeedEntity = relatedAirerMotorSpeedSensor(this.entityMetadata, coverEntityId)
     airerMotorSpeedEntity?.entityId && runtimeEntityIdSet.add(airerMotorSpeedEntity.entityId)
-    const airerMotorActionEntities = relatedAirerMotorActionEntities2(this.entityMetadata, coverEntityId)
+    const airerMotorActionEntities = relatedAirerMotorActionEntities(this.entityMetadata, coverEntityId)
     for (const motorActionEntity of Object.values(airerMotorActionEntities))
       motorActionEntity?.entityId && runtimeEntityIdSet.add(motorActionEntity.entityId)
   }
   for (const climateEntityId of [...runtimeEntityIdSet]) {
     const climateMetadata = this.entityMetadata.get(climateEntityId)
     if (!['climate', 'fan'].includes(String(climateMetadata?.domain || ''))) continue
-    const relatedLightEntity = relatedDeviceDomainEntity2(this.entityMetadata, climateEntityId, 'light')
+    const relatedLightEntity = relatedDeviceDomainEntity(this.entityMetadata, climateEntityId, 'light')
     relatedLightEntity?.entityId && runtimeEntityIdSet.add(relatedLightEntity.entityId)
   }
   for (const isForcedConnectWaterHeaterEntityId of [...runtimeEntityIdSet])
     if (this.entityMetadata.get(isForcedConnectWaterHeaterEntityId)?.domain === 'water_heater') {
-      for (const waterHeaterEntity of relatedWaterHeaterEntities2(
+      for (const waterHeaterEntity of relatedWaterHeaterEntities(
         this.entityMetadata,
         isForcedConnectWaterHeaterEntityId,
       ))
@@ -1394,7 +1387,7 @@ function vacuumMetadataByDeviceId(self: PanelRenderer) {
   for (const metadataEntry of self.entityMetadata.values()) {
     const deviceId = String(metadataEntry?.deviceId || '')
     if (!deviceId || metadataEntry?.domain !== 'vacuum') continue
-    if (!entityMetadataIsAvailable2(metadataEntry)) continue
+    if (!entityMetadataIsAvailable(metadataEntry)) continue
     if (!byDeviceId.has(deviceId)) byDeviceId.set(deviceId, metadataEntry)
   }
   return byDeviceId
@@ -1403,7 +1396,7 @@ function vacuumMetadataByDeviceId(self: PanelRenderer) {
 /** 一台 vacuum 的关联实体：清扫模式 select、电量 sensor、状态类实体。 */
 function addVacuumRelatedEntities(self: PanelRenderer, runtimeEntityIdSet: Set<string>, vacuumEntityId: string) {
   const entitySuffix = vacuumEntityId.slice(vacuumEntityId.indexOf('.') + 1)
-  const cleaningModeEntity = relatedDeviceEntity2(
+  const cleaningModeEntity = relatedDeviceEntity(
     self.entityMetadata,
     vacuumEntityId,
     'select',
@@ -1411,9 +1404,9 @@ function addVacuumRelatedEntities(self: PanelRenderer, runtimeEntityIdSet: Set<s
     'select.' + entitySuffix + '_cleaning_mode',
   )
   cleaningModeEntity?.entityId && runtimeEntityIdSet.add(cleaningModeEntity.entityId)
-  const batteryEntity = relatedVacuumBatteryEntity2(self.entityMetadata, self.states, vacuumEntityId)
+  const batteryEntity = relatedVacuumBatteryEntity(self.entityMetadata, self.states, vacuumEntityId)
   batteryEntity?.entityId && runtimeEntityIdSet.add(batteryEntity.entityId)
-  for (const statusEntityRecord of relatedVacuumStatusEntities2(self.entityMetadata, vacuumEntityId))
+  for (const statusEntityRecord of relatedVacuumStatusEntities(self.entityMetadata, vacuumEntityId))
     runtimeEntityIdSet.add(statusEntityRecord.entityId)
 }
 
@@ -1567,7 +1560,7 @@ export function scheduleInteraction3dPrewarm(self: PanelRenderer) {
               .filter(Boolean),
           ]
         if (
-          collectComponents2(
+          collectComponents(
             pageComponentsWithShared(self.page),
             (interaction3dComponent) => interaction3dComponent.type === 'interaction3d',
           ).length
@@ -1691,7 +1684,7 @@ export function pushEventLogWallEntries(
   }
 }
 export function runtimeEntityIdsForComponent(self: PanelRenderer, runtimeEntityComponent: any) {
-  const runtimeEntityIdCollection = collectEntityIds2([
+  const runtimeEntityIdCollection = collectEntityIds([
       {
         ...runtimeEntityComponent,
         children: [] as any[],
@@ -1812,7 +1805,7 @@ export function refreshRuntimeComponent(self: PanelRenderer, refreshComponentId:
       cleanup: (refreshCleanupCallback: any) =>
         self.registerComponentCleanup(refreshComponentId, refreshCleanupCallback),
     },
-    refreshedComponentElement = renderRegisteredComponent2(
+    refreshedComponentElement = renderRegisteredComponent(
       self.runtimePowerComponent(refreshComponentRecord),
       refreshRenderOptions,
     ),
@@ -1900,7 +1893,7 @@ export function refreshEditorComponent(self: PanelRenderer, editorComponentId: a
           : editorPosition,
         editorComponentScale = Math.max(0.01, Math.min(5, Number(editorComponentRecord.style?.scale || 1))),
         rawZIndex = baseZIndex + Number(editorLayoutPosition.zIndex || 1),
-        componentZIndex = componentHostZIndex2(editorComponentRecord, rawZIndex, parentElement === self.canvas)
+        componentZIndex = componentHostZIndex(editorComponentRecord, rawZIndex, parentElement === self.canvas)
       Object.assign(editorHostElement.style, {
         left: (editorLayoutPosition.x || 0) + 'px',
         top: (editorLayoutPosition.y || 0) + 'px',
@@ -2049,7 +2042,7 @@ export function applyEditorComponentUpdates(
   for (const { componentId: groupRefreshComponentId } of validComponentUpdates) {
     const groupComponentRecord = self.componentRecords.get(groupRefreshComponentId)
     if (groupComponentRecord.type === 'group') {
-      for (const nestedComponentRecord of collectComponents2(
+      for (const nestedComponentRecord of collectComponents(
         groupComponentRecord.children || [],
         (nestedComponentCandidate) =>
           ['icon-button-effect', 'interaction3d', 'floorplan-auto-diagram'].includes(nestedComponentCandidate.type!),
@@ -2090,7 +2083,7 @@ export function scheduleRuntimeRender(self: PanelRenderer, scheduledEntityId: an
 export function refreshVacuumMapEntity(self: PanelRenderer, vacuumImageEntityId: any) {
   if (self.options.liveMedia === false || !/^(image|camera)\./.test(String(vacuumImageEntityId || ''))) return
   const vacuumImageState = self.states.get(vacuumImageEntityId),
-    vacuumImageSource = vacuumMapImageSource2(vacuumImageEntityId, vacuumImageState)
+    vacuumImageSource = vacuumMapImageSource(vacuumImageEntityId, vacuumImageState)
   let hasHandledVacuumImage = false
   for (const [vacuumComponentId, vacuumRuntimeComponentRecord] of self.componentRecords) {
     if (
@@ -2103,7 +2096,7 @@ export function refreshVacuumMapEntity(self: PanelRenderer, vacuumImageEntityId:
   }
   !hasHandledVacuumImage &&
     vacuumImageEntityId.startsWith('image.') &&
-    vacuumMapAvailable2(vacuumImageState) &&
+    vacuumMapAvailable(vacuumImageState) &&
     self.options.liveMedia !== false &&
     self.vacuumMapEntityIds.has(vacuumImageEntityId) &&
     self.runtimeVacuumMapImagePreloader.enqueue(vacuumImageSource)
@@ -2149,7 +2142,7 @@ export function scheduleRuntimeHydrationRetry(self: PanelRenderer, subscription:
   const isSubscriptionActive = () => {
     const { entityIds: pendingEntityIds, runtimeComponents: pendingRuntimeComponents } = subscription,
       hydrationEntityIdSet = new Set(
-        collectComponents2(pendingRuntimeComponents, (lineChartComponent) => lineChartComponent.type === 'line-chart')
+        collectComponents(pendingRuntimeComponents, (lineChartComponent) => lineChartComponent.type === 'line-chart')
           .map((componentWithEntity) => String(componentWithEntity.bindings?.entity?.entityId || ''))
           .filter(Boolean),
       )
@@ -2207,7 +2200,7 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
     pagePathValue = self.page?.path || '',
     historyRequestByEntityId = new Map(),
     registerHistoryRequests = (components: any, requestDefaults: any) => {
-      const historyComponents = collectComponents2(
+      const historyComponents = collectComponents(
         components,
         (historyComponentFilter) =>
           historyComponentFilter.type === 'line-chart' || historyComponentFilter.type === 'presence-sensor',
@@ -2265,7 +2258,7 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
             entityId: lineChartModule.entityId,
           },
         },
-        properties: syncedLineChartProperties2(
+        properties: syncedLineChartProperties(
           self.document,
           self.page,
           lineChartModule.entityId,
@@ -2292,12 +2285,12 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
         if (
           self.destroyed ||
           isDocumentHidden() ||
-          !historyRequestStillRelevant2(shift3, getHistoryRequestSnapshot()) ||
+          !historyRequestStillRelevant(shift3, getHistoryRequestSnapshot()) ||
           !self.historyRequestPolicy.canRequest(shift2)
         )
           continue
         const cachedSeries = self.historySeries.get(shift2),
-          cachedSeriesEntry = self.historySeriesCache.get(historySeriesCacheKey2(shift2, shift3.hours)),
+          cachedSeriesEntry = self.historySeriesCache.get(historySeriesCacheKey(shift2, shift3.hours)),
           combinedSeries = [cachedSeries, cachedSeriesEntry]
             .filter(
               (seriesEntry) => seriesEntry && seriesEntry.hours === shift3.hours && Array.isArray(seriesEntry.points),
@@ -2312,7 +2305,7 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
         self.historyFetches.add(shift2)
         const abortController = typeof AbortController == 'function' ? new AbortController() : null
         abortController && self.historyAbortControllers.add(abortController)
-        const historyFetchTimer = window.setTimeout(() => abortController?.abort(), HISTORY_FETCH_TIMEOUT_MS2)
+        const historyFetchTimer = window.setTimeout(() => abortController?.abort(), HISTORY_FETCH_TIMEOUT_MS)
         try {
           const historyResponse = await fetch(
             '/api/v1/ha/history?entityId=' + encodeURIComponent(shift2) + '&hours=' + shift3.hours,
@@ -2329,17 +2322,13 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
             },
           )
           if (!historyResponse.ok) {
-            if (!historyRequestStillRelevant2(shift3, getHistoryRequestSnapshot()) || self.destroyed) continue
+            if (!historyRequestStillRelevant(shift3, getHistoryRequestSnapshot()) || self.destroyed) continue
             shouldRetryHistory =
               Number.isFinite(self.historyRequestPolicy.failure(shift2, historyResponse.status)) || shouldRetryHistory
             continue
           }
           const json = await historyResponse.json()
-          if (
-            self.destroyed ||
-            isDocumentHidden() ||
-            !historyRequestStillRelevant2(shift3, getHistoryRequestSnapshot())
-          )
+          if (self.destroyed || isDocumentHidden() || !historyRequestStillRelevant(shift3, getHistoryRequestSnapshot()))
             continue
           if (!Array.isArray(json.points)) throw new Error('历史数据格式异常')
           self.historyRequestPolicy?.success(shift2)
@@ -2349,14 +2338,14 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
             fetchedAt: Date.now(),
           }
           self.historySeries.set(shift2, historySeriesOptions),
-            cacheHistorySeries2(self.historySeriesCache, shift2, historySeriesOptions),
+            cacheHistorySeries(self.historySeriesCache, shift2, historySeriesOptions),
             (hasHistoryChanged = true)
         } catch (historyFetchError: any) {
           if (
             self.destroyed ||
             isDocumentHidden() ||
             abortController?.signal.reason === 'lifecycle' ||
-            !historyRequestStillRelevant2(shift3, getHistoryRequestSnapshot())
+            !historyRequestStillRelevant(shift3, getHistoryRequestSnapshot())
           )
             continue
           self.historyRequestPolicy.failure(shift2),
@@ -2365,7 +2354,7 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
                 entityId: shift2,
                 phase: 'history-timeout',
                 path: '/api/v1/ha/history',
-                durationMs: HISTORY_FETCH_TIMEOUT_MS2,
+                durationMs: HISTORY_FETCH_TIMEOUT_MS,
               })!,
             (shouldRetryHistory = true)
         } finally {

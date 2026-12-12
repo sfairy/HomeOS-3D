@@ -121,16 +121,14 @@
             </div>
           </article>
         </div>
-        <div
+        <SettingsEmptyState
           v-else-if="!layoutStore.isProfilesLoading"
-          class="settings-premium-empty settings-premium-empty--indigo"
+          :icon="Monitor"
+          title="暂无显示方案"
+          description="创建新方案以保存不同的 UI 布局与侧栏组态"
+          tone="indigo"
         >
-          <Monitor class="settings-premium-empty__icon" />
-          <p class="settings-premium-empty__title">{{ '暂无显示方案' }}</p>
-          <p class="settings-premium-empty__desc">
-            {{ '创建新方案以保存不同的 UI 布局与侧栏组态' }}
-          </p>
-          <div class="settings-premium-empty__actions">
+          <template #actions>
             <button
               type="button"
               class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -138,8 +136,8 @@
             >
               {{ '新建方案' }}
             </button>
-          </div>
-        </div>
+          </template>
+        </SettingsEmptyState>
       </ApiQueryState>
 
       <div class="profile-section__divider" />
@@ -275,6 +273,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import HosSelect from '@/domain/entity/entity-select/HosSelect.vue'
 import { Copy, Monitor, RefreshCw, Smartphone, Trash2 } from '@lucide/vue'

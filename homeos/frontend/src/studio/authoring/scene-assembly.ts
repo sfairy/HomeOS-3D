@@ -1,36 +1,16 @@
 import { StudioAppRuntime } from './app-runtime/contract'
-import type { BackgroundViewSettings } from './app-runtime/contract'
-import {
-  backgroundFailure as backgroundFailure2,
-  loadImportedImage as loadImportedImage2,
-  prepareBackground as prepareBackground2,
-} from './plan/background-import'
-import type { BackgroundImportDiagnostics } from './plan/background-import'
-import {
-  WARM_WOOD_STYLE as WARM_WOOD_STYLE2,
-  decorateWarmFloor as decorateWarmFloor2,
-} from './scene/studio-scene-style'
-import { NATURAL_WOOD_STYLE } from './scene/natural-wood-style'
-import { withRequestTimeout as withRequestTimeout2 } from '@/studio/shared/util/request-timeout'
-import { defaultViewSettings } from './scene/payload/view-settings'
-import { syncControlValue as syncControlValue2 } from './editor-ui/controls'
-import {
-  DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
-  finite as finite2,
-  isCourtyardDrawing as isCourtyardDrawing2,
-  normalizeBaseLighting as normalizeBaseLighting2,
-} from './loaders/normalization'
-import { refreshStepChecklist } from './editor-ui/onboarding'
+import { decorateWarmFloor } from './scene/studio-scene-style'
+import { DEFAULT_BASE_LIGHTING, finite, isCourtyardDrawing, normalizeBaseLighting } from './loaders/normalization'
 import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { RoundedBoxGeometry as RoundedBoxGeometry2 } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import {
   axisLockedPoint as axisLockedPoint2,
-  clamp as clamp2,
+  clamp,
   distance as distance2,
-  polygonArea as polygonArea2,
-  snapPoint as snapPoint2,
-  subtractPolygonLoops as subtractPolygonLoops2,
+  polygonArea,
+  snapPoint,
+  subtractPolygonLoops,
 } from './plan/geometry'
 import { UpdateCameraViewOptions } from './app-types'
 import type { ArchitectureMeshOptions, PlanEditPreviewFlags, SceneRebuildOptions } from './app-types'
@@ -53,19 +33,19 @@ import {
 import { wallUnionFallbackCount } from './plan/wall-segments'
 import { mergeStaticItemMeshesCore } from './items/batching'
 import { BATCH_FALLBACK, reportDegradation, reportDegradationRecovered } from '../shared/degradation'
-import { compactStaticDeviceParts as compactStaticDeviceParts2 } from './items/batching'
-import { isCourtyardPlanItem as isCourtyardPlanItem2 } from './plan/courtyard-palette'
+import { compactStaticDeviceParts } from './items/batching'
+import { isCourtyardPlanItem } from './plan/courtyard-palette'
 import {
-  courtyardBoundaryPoints as courtyardBoundaryPoints2,
+  courtyardBoundaryPoints,
   courtyardFootprintLoops as courtyardFootprintLoops2,
-  outerPerimeterLine as outerPerimeterLine2,
-  sceneContentBounds as sceneContentBounds2,
-  sceneModelOrigin as sceneModelOrigin2,
+  outerPerimeterLine,
+  sceneContentBounds,
+  sceneModelOrigin,
 } from './plan/courtyard-geometry'
-import { applyShadowReceiverTrial as applyShadowReceiverTrial2 } from './shadow-receiver-trial'
+import { applyShadowReceiverTrial } from './shadow-receiver-trial'
 import { buildStaticMaterialKey } from './materials/static-material-key'
-import { compactRuntimeFurniture as compactRuntimeFurniture2 } from './items/runtime-furniture'
-import { cacheObjectTransforms as cacheObjectTransforms2 } from '@/studio/bridge/scene/matrix-cache'
+import { compactRuntimeFurniture } from './items/runtime-furniture'
+import { cacheObjectTransforms } from '@/studio/bridge/scene/matrix-cache'
 import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { lampItemTypeSet, tvMountStyleSet } from './items/item-catalog'
 import { isPlacedItemHidden, placedVisibilityKey, placedVisibilityKeyFor } from './items/placement/placed-item-state'
@@ -74,27 +54,22 @@ import { applyItemTiltPivot } from './items/item-pose'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
 import { MATERIAL_STYLE_AUTO, materialStylePaletteColors, normalizeMaterialStyle } from './materials/material'
 import { userDecorationModelDefinition } from './loaders/external-models/user-decoration-models'
-import {
-  RENDER_CACHE_VERSION as RENDER_CACHE_VERSION2,
-  cacheSceneDescriptor as cacheSceneDescriptor2,
-  sha256 as sha2562,
-  stableCacheJSON as stableCacheJSON2,
-} from '@/studio/bridge/scene/render-cache'
-import { ALL_ITEM_MODELS as ALL_ITEM_MODELS2 } from './loaders/studio-external-models'
-import { normalizePillarShape as normalizePillarShape2 } from './items/item-posture'
+import { RENDER_CACHE_VERSION, cacheSceneDescriptor, sha256, stableCacheJSON } from '@/studio/bridge/scene/render-cache'
+import { ALL_ITEM_MODELS } from './loaders/studio-external-models'
+import { normalizePillarShape } from './items/item-posture'
 import { STORAGE_SECTION_TYPES, storageSectionModelType } from './items/storage-sections'
 import { minPointDistance, normalizeMaterialSurfaceOverrides } from './scene/payload/scene-payload'
 import { createFloorRecord, normalizeStudioDocument } from './scene/payload/document-payload'
-import { validGeometryLoops as validGeometryLoops2 } from './cache'
-import { floorOpeningPolygon as floorOpeningPolygon2, resolveFloorRegionPlates } from './plan/floor-finish'
+import { validGeometryLoops } from './cache'
+import { floorOpeningPolygon, resolveFloorRegionPlates } from './plan/floor-finish'
 import { createFloorBuildContext, createFloorSlabAssembler, floorSlabGeometry } from './plan/floor-slab'
 import type { FloorRenderRecord } from './plan/floor-finish'
-import { mergeWallBands as mergeWallBands2 } from './materials/wall'
+import { mergeWallBands } from './materials/wall'
 import { tagMaterialThemeSlot } from './materials/material-theme-batches'
 import { applyMaterialThemeToTree } from './materials/material-theme-batches'
 import { materialThemeController } from './materials/material-theme'
 import type { StudioAppContext } from './app-context'
-import { createFloorCopy, reorderFloors as reorderFloors2 } from './plan/floor-actions'
+import { createFloorCopy, reorderFloors } from './plan/floor-actions'
 import { generateId } from './editor-ui/naming'
 import { confirmFloorDeletion } from './editor-ui/dialogs'
 import { resolveHeatingPolylines, shouldRenderHeating } from './scene/underfloor-heating'
@@ -106,189 +81,8 @@ import {
 } from './scene/shader-precompile'
 import { scheduleNearbyModelUpgradesAfterReady } from './persistence'
 
-export async function loadBackgroundImage(runtime: StudioAppRuntime) {
-  const backgroundLoadToken = ++runtime.appCtx.backgroundLoadRequestId
-  if (((runtime.appCtx.backgroundImageSource = null), !runtime.appCtx.studioState.background?.url)) return
-  const url = runtime.appCtx.studioState.background.url
-  await new Promise<void>((resolveLoad) => {
-    let isLoadResolved = false
-    const handleLoadTimeout = () => {
-        isLoadResolved || ((isLoadResolved = true), resolveLoad())
-      },
-      image = new Image(),
-      loadTimeoutId = window.setTimeout(handleLoadTimeout, 2000)
-    image.addEventListener(
-      'load',
-      () => {
-        if (
-          backgroundLoadToken !== runtime.appCtx.backgroundLoadRequestId ||
-          runtime.appCtx.studioState.background?.url !== url
-        ) {
-          handleLoadTimeout()
-          return
-        }
-        ;(runtime.appCtx.backgroundImageSource = image),
-          window.clearTimeout(loadTimeoutId),
-          isLoadResolved ? runtime.refreshStudioView() : handleLoadTimeout()
-      },
-      {
-        once: true,
-      },
-    ),
-      image.addEventListener(
-        'error',
-        () => {
-          window.clearTimeout(loadTimeoutId),
-            backgroundLoadToken === runtime.appCtx.backgroundLoadRequestId &&
-              runtime.showToast('底图加载失败，请重新导入。', 'error'),
-            handleLoadTimeout()
-        },
-        {
-          once: true,
-        },
-      ),
-      (image.src = url)
-  })
-}
-
-export async function importBackgroundFile(runtime: StudioAppRuntime, backgroundFile: any) {
-  if (!backgroundFile || runtime.importPlanButton.disabled) return
-  const importOptions: BackgroundImportDiagnostics = {},
-    ae8 = runtime.getActiveFloor(),
-    background = runtime.appCtx.studioState.background,
-    backgroundImportErrorElement = runtime.selectElement('#background-import-error')
-  ;(backgroundImportErrorElement.hidden = true),
-    (runtime.importPlanButton.disabled = true),
-    (runtime.importPlanButton.textContent = '处理中…')
-  try {
-    const preparedBackground = await prepareBackground2(backgroundFile, importOptions)
-    ;(importOptions.stage = '上传图片'), (runtime.importPlanButton.textContent = '上传中…')
-    const uploadResponse = await withRequestTimeout2(120000, (abortSignal) =>
-      runtime.fetchStudioApi('/assets/user', {
-        method: 'POST',
-        body: preparedBackground.file,
-        signal: abortSignal,
-        headers: {
-          'Content-Type': preparedBackground.file.type,
-          'X-File-Name': encodeURIComponent(preparedBackground.file.name),
-        },
-      }),
-    )
-    ;(importOptions.stage = '加载底图'),
-      (importOptions.uploadSize = uploadResponse.width + ' × ' + uploadResponse.height),
-      (runtime.importPlanButton.textContent = '加载中…')
-    const importedImage = await loadImportedImage2(uploadResponse.url),
-      width3 = importedImage.naturalWidth || uploadResponse.width,
-      height3 = importedImage.naturalHeight || uploadResponse.height
-    if (runtime.getActiveFloor() !== ae8 || runtime.appCtx.studioState.background !== background) {
-      runtime.showToast('当前户型已切换或底图已改变，请重新导入。', 'warning')
-      return
-    }
-    runtime.deselectAll(),
-      (runtime.appCtx.studioState.background = {
-        assetId: uploadResponse.assetId,
-        url: uploadResponse.url,
-        name: uploadResponse.name,
-        width: width3,
-        height: height3,
-      })
-    const ae9 = runtime.getActiveFloor()
-    ae9 &&
-      !ae9.originInitialized &&
-      ((ae9.originX = width3 / 2), (ae9.originY = height3 / 2), (ae9.originInitialized = true)),
-      (runtime.appCtx.studioState.settings.backgroundVisible = true),
-      ++runtime.appCtx.backgroundLoadRequestId,
-      (runtime.appCtx.backgroundImageSource = importedImage),
-      runtime.resetView(),
-      runtime.refreshScopeItems(),
-      runtime.markDocumentDirty(),
-      runtime.selectStudioTool('scale')
-    const join2 = preparedBackground.adjustments.join('，')
-    runtime.showToast(
-      (join2 ? join2 + '。' : '') + '底图已导入，请在图上画一条已知长度的参考线。',
-      join2 ? 'warning' : '',
-    )
-  } catch (importError: any) {
-    const backgroundFailure = backgroundFailure2(importError, importOptions)
-    ;(runtime.selectElement('#background-import-message').textContent = backgroundFailure.message),
-      (runtime.selectElement('#background-import-details').value = backgroundFailure.details),
-      (backgroundImportErrorElement.hidden = false),
-      runtime.showToast(backgroundFailure.message, 'error')
-  } finally {
-    ;(runtime.importPlanButton.disabled = false), (runtime.importPlanButton.textContent = '导入')
-  }
-}
-
-export function backgroundSettings(runtime: StudioAppRuntime): BackgroundViewSettings {
-  if (runtime.appCtx.sceneStyle === 'natural-wood') {
-    return {
-      ...defaultViewSettings,
-      ...NATURAL_WOOD_STYLE,
-    }
-  }
-  return runtime.appCtx.sceneStyle === 'warm-wood'
-    ? {
-        ...defaultViewSettings,
-        ...WARM_WOOD_STYLE2,
-      }
-    : defaultViewSettings
-}
-
-export function refreshBackground(runtime: StudioAppRuntime) {
-  const planTitleText = runtime.appCtx.studioState.items.some(
-    (drawingItem) => isCourtyardDrawing2(drawingItem) || drawingItem.type.startsWith('garden-'),
-  )
-    ? runtime.appCtx.studioState.walls.length
-      ? '户型与庭院绘制'
-      : '庭院绘制'
-    : '户型图绘制'
-  ;(runtime.projectNameElement.textContent = planTitleText),
-    (document.title = planTitleText),
-    runtime.syncSnapControls(),
-    runtime.syncGlobalControls(),
-    (runtime.toggleBackgroundButton.disabled = !runtime.appCtx.studioState.background),
-    (runtime.toggleBackgroundButton.textContent = runtime.appCtx.studioState.settings.backgroundVisible
-      ? '隐藏'
-      : '显示'),
-    (runtime.removePlanButton.disabled = !runtime.appCtx.studioState.background),
-    syncControlValue2(runtime.globalWallHeightInput, runtime.appCtx.studioState.settings.wallHeight.toFixed(2)),
-    syncControlValue2(runtime.globalWallThicknessInput, runtime.appCtx.studioState.settings.wallThickness.toFixed(2)),
-    syncControlValue2(
-      runtime.globalWallOpacityInput,
-      Math.round(runtime.appCtx.studioState.settings.wallOpacity * 100),
-    ),
-    (runtime.toggleFloorEdgeButton.textContent =
-      runtime.appCtx.studioState.settings.floorEdgeVisible === false ? '隐藏' : '显示'),
-    runtime.toggleFloorEdgeButton.setAttribute(
-      'aria-pressed',
-      String(runtime.appCtx.studioState.settings.floorEdgeVisible !== false),
-    ),
-    (runtime.canvasEmptyElement.hidden = !!(
-      runtime.appCtx.studioState.background ||
-      runtime.appCtx.studioState.walls.length ||
-      runtime.appCtx.studioState.items.length
-    )),
-    (runtime.sceneCountsElement.textContent =
-      runtime.appCtx.studioState.walls.length +
-      ' 墙 · ' +
-      runtime.appCtx.studioState.windows.length +
-      ' 窗 · ' +
-      runtime.appCtx.studioState.doors.length +
-      ' 门 · ' +
-      runtime.appCtx.studioState.railings.length +
-      ' 栏杆 · ' +
-      runtime.appCtx.studioState.items.length +
-      ' 物件'),
-    runtime.syncLightGroupList(),
-    runtime.applyPanelRatios(),
-    runtime.applyDetailsRatio(),
-    runtime.setCameraMode(runtime.getCameraMode()),
-    runtime.setCameraView(runtime.getCameraView()),
-    runtime.refreshPreviewSync(),
-    runtime.refreshFloorControls(),
-    runtime.refreshBaseLighting(),
-    refreshStepChecklist(runtime.appCtx)
-}
+// 背景底图族已切到 `scene/background.ts`；这里保留再导出以维持公共面不变。
+export { loadBackgroundImage, importBackgroundFile, backgroundSettings, refreshBackground } from './scene/background'
 
 /** 刷新整个属性检查器：先跑「按选中类型逐个开关字段」的逻辑，再统一收敛一次分组。 */
 export function refreshStudioUi(runtime: StudioAppRuntime, shouldClearActiveElement = false) {
@@ -451,7 +245,7 @@ export function addWindowFrames(
 }
 
 export function buildRugGeometry(runtime: StudioAppRuntime, rugWidth: any, rugThickness: any, rugDepth: any) {
-  const clampedRugThickness = clamp2(rugThickness, 0.004, 0.018),
+  const clampedRugThickness = clamp(rugThickness, 0.004, 0.018),
     rugGeometryKey = rugWidth + ':' + clampedRugThickness + ':' + rugDepth
   if (!runtime.floorGroupCacheByKey.has(rugGeometryKey)) {
     const rugMinDimension = Math.max(Math.min(rugWidth, clampedRugThickness, rugDepth), 0.001),
@@ -572,7 +366,7 @@ export function countMaterialTextures(_runtime: StudioAppRuntime, countedMateria
     (materialValue: any) => materialValue?.isTexture === true,
   ).length
   return (
-    countedMaterial.isMeshPhysicalMaterial && finite2(countedMaterial.transmission, 0) > 0 && (textureCount += 1),
+    countedMaterial.isMeshPhysicalMaterial && finite(countedMaterial.transmission, 0) > 0 && (textureCount += 1),
     textureCount
   )
 }
@@ -600,7 +394,7 @@ export function getMaxTextureUnits(runtime: StudioAppRuntime) {
     maxTextureImageUnits = glHandle?.getParameter?.(glHandle.MAX_TEXTURE_IMAGE_UNITS)
   return Math.max(
     1,
-    Math.floor(finite2(maxTextureImageUnits, runtime.appCtx.threeRenderer?.capabilities?.maxTextures || 16)),
+    Math.floor(finite(maxTextureImageUnits, runtime.appCtx.threeRenderer?.capabilities?.maxTextures || 16)),
   )
 }
 
@@ -795,7 +589,7 @@ export function updateExternalModelDataset(runtime: StudioAppRuntime) {
 
 export function previewTransformContext(runtime: StudioAppRuntime) {
   const previewTransformOrigin =
-    runtime.appCtx.sceneModelOrigin || sceneModelOrigin2(runtime.appCtx.studioState, runtime.getActiveFloor())
+    runtime.appCtx.sceneModelOrigin || sceneModelOrigin(runtime.appCtx.studioState, runtime.getActiveFloor())
   return {
     items: runtime.appCtx.studioState.items,
     contextKey: JSON.stringify([
@@ -818,7 +612,7 @@ export function previewTransformContext(runtime: StudioAppRuntime) {
       !lampItemTypeSet.has(previewCandidate.type) &&
       previewCandidate.type !== 'flooropening' &&
       !isPlacedItemHidden(runtime.appCtx, previewCandidate.id) &&
-      !isCourtyardPlanItem2(previewCandidate),
+      !isCourtyardPlanItem(previewCandidate),
     isSelected: (previewCandidate: any) => runtime.createSelectionRef('item', previewCandidate.id),
   }
 }
@@ -904,7 +698,7 @@ export function buildLayerGroup(
     const vu3 = runtime.buildItemModel(layerItem, $u3)
     runtime.isEmbeddedStage &&
       !runtime.createSelectionRef('item', layerItem.id) &&
-      compactStaticDeviceParts2(ns2, vu3, layerItem.type, buildStaticMaterialKey),
+      compactStaticDeviceParts(ns2, vu3, layerItem.type, buildStaticMaterialKey),
       runtime.isEmbeddedStage &&
         Object.assign(vu3.userData, {
           editorModelId: layerItem.id,
@@ -980,7 +774,7 @@ export function buildLayerGroup(
     (runtime.batchSharedMeshes(runtime.appCtx.sceneRootNode, layerItemRecords),
     runtime.isEmbeddedStage &&
       new URLSearchParams(window.location.search).get('furniture-runtime') !== 'baseline' &&
-      compactRuntimeFurniture2(
+      compactRuntimeFurniture(
         runtime.appCtx.sceneRootNode,
         layerItemRecords.filter(({ item: layerItemRef }) => !runtime.createSelectionRef('item', layerItemRef.id)),
         {
@@ -994,8 +788,8 @@ export function buildLayerGroup(
     runtime.setupSceneShadows(layerShadowRoot, {
       rebuildAtlas: !preserveLayerLightCache,
     }),
-    applyShadowReceiverTrial2(runtime.appCtx.sceneRootNode),
-    runtime.isEmbeddedStage && cacheObjectTransforms2(runtime.appCtx.sceneRootNode, ns2.Object3D),
+    applyShadowReceiverTrial(runtime.appCtx.sceneRootNode),
+    runtime.isEmbeddedStage && cacheObjectTransforms(runtime.appCtx.sceneRootNode, ns2.Object3D),
     isLightsLayer && runtime.requestStudioRender(),
     runtime.refreshSceneRender({
       shadows: !isLightsLayer && !preserveLayerLightCache,
@@ -1062,20 +856,20 @@ export function sceneCacheDescriptor(runtime: StudioAppRuntime, descriptorWidth:
       ;['background', 'grid'].includes(sceneObject.userData?.exportRole) &&
         list.push([sceneObject.userData.exportRole, sceneObject.visible])
     }),
-    sha2562(
-      stableCacheJSON2({
-        ...(floors.some((floorRecord: any) => floorRecord.scene.items.some(isCourtyardDrawing2))
+    sha256(
+      stableCacheJSON({
+        ...(floors.some((floorRecord: any) => floorRecord.scene.items.some(isCourtyardDrawing))
           ? {
               courtyardGeometry: 'v5-foundation-finish-perimeter',
             }
           : {}),
-        version: RENDER_CACHE_VERSION2,
+        version: RENDER_CACHE_VERSION,
         doorGeometry: 'v5-default-opening',
         windowGeometry: 'v2-opening-clearance',
         regionFalloff: 'v2-broad',
         regionLightGain: 'v3-default80',
         wallUnion: 'v3-near-collinear',
-        scene: cacheSceneDescriptor2(floors),
+        scene: cacheSceneDescriptor(floors),
         // `Pc.contextKey` 的第一项：隐藏 / 显示会改变这一层该画什么，
         // 缓存描述里不带它就会复用隐藏前的渲染结果。**逐层**取指纹 ——
         // 全楼视图下在第 2 层隐藏物件，第 1 层是当前层，只取当前层会漏。
@@ -1135,7 +929,7 @@ export function checkModelInUse(runtime: StudioAppRuntime, modelKey: any) {
       }
       if (modelKey.startsWith('pillar_')) {
         const pillarShape = modelKey.slice('pillar_'.length)
-        return floorItem.type === 'pillar' && normalizePillarShape2(floorItem.pillarShape) === pillarShape
+        return floorItem.type === 'pillar' && normalizePillarShape(floorItem.pillarShape) === pillarShape
       }
       return floorItem.type === modelKey
     }),
@@ -1157,7 +951,7 @@ export function collectScenePayload(
           // 装饰模型**永远进不了预加载列表** —— 舞台（仪表盘 3D 控件）里于是什么都看不到。
           .filter(
             (assetModelKey: any) =>
-              (ALL_ITEM_MODELS2 as any)[assetModelKey] || userDecorationModelDefinition(assetModelKey),
+              (ALL_ITEM_MODELS as any)[assetModelKey] || userDecorationModelDefinition(assetModelKey),
           ),
       ),
     ),
@@ -1200,7 +994,7 @@ export function loadModelsForTypes(runtime: StudioAppRuntime, requestedModelType
     (window.externalModelLoadsDeferred = false)
   const filter = [...new Set(requestedModelTypes)].filter(
     (modelTypeFilterKey) =>
-      (ALL_ITEM_MODELS2 as any)[modelTypeFilterKey] || userDecorationModelDefinition(modelTypeFilterKey),
+      (ALL_ITEM_MODELS as any)[modelTypeFilterKey] || userDecorationModelDefinition(modelTypeFilterKey),
   )
   if (!filter.length) return []
   window.__homeosReleasingDeferredModels = true
@@ -1618,7 +1412,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
   if (!buildStudioSceneScenePixelsPerMeter) return
   const yt7 = backgroundSettings(),
     qu2 = getSceneContentBounds(),
-    nn2 = appCtx.sceneModelOrigin || sceneModelOrigin2(appCtx.studioState, getActiveFloor()),
+    nn2 = appCtx.sceneModelOrigin || sceneModelOrigin(appCtx.studioState, getActiveFloor()),
     planOriginX = nn2.x,
     planOriginY = nn2.y,
     planPointToWorld = (buildStudioScenePlanPoint: any) => ({
@@ -1663,7 +1457,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         !isPlacedItemHidden(appCtx, buildStudioSceneFloorOpeningItem.id),
     )
     .map((floorOpeningDrawing) =>
-      floorOpeningPolygon2(floorOpeningDrawing, buildStudioSceneScenePixelsPerMeter).map((floorOpeningPoint) => {
+      floorOpeningPolygon(floorOpeningDrawing, buildStudioSceneScenePixelsPerMeter).map((floorOpeningPoint) => {
         const floorOpeningWorldPoint = planPointToWorld(floorOpeningPoint)
         return {
           x: floorOpeningWorldPoint.x,
@@ -1723,10 +1517,10 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         ? geometryCacheHandle.value(
             'floor-openings',
             [floorOpeningWorldLoops, floorOpeningLoops],
-            () => subtractPolygonLoops2(floorOpeningWorldLoops, floorOpeningLoops),
-            validGeometryLoops2,
+            () => subtractPolygonLoops(floorOpeningWorldLoops, floorOpeningLoops),
+            validGeometryLoops,
           )
-        : subtractPolygonLoops2(floorOpeningWorldLoops, floorOpeningLoops),
+        : subtractPolygonLoops(floorOpeningWorldLoops, floorOpeningLoops),
       ms6 = buildShapesWithHoles(floorOpeningSubtractLoops)
     ms6.length
       ? addGroundPlateMesh(
@@ -1738,7 +1532,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         )
       : mg2.dispose()
     for (const openingDifferenceOuterLoop of floorOpeningSubtractLoops.filter(
-      (openingDifferenceLoop: any) => polygonArea2(openingDifferenceLoop) > 0,
+      (openingDifferenceLoop: any) => polygonArea(openingDifferenceLoop) > 0,
     )) {
       const openingDifferenceWorldLoop = openingDifferenceOuterLoop.map((differenceLoopPoint: any) => ({
         x: differenceLoopPoint.x,
@@ -1774,7 +1568,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       if (
         appCtx.studioState.items.some(
           (gardenOrCourtyardItem) =>
-            isCourtyardDrawing2(gardenOrCourtyardItem) || gardenOrCourtyardItem.type.startsWith('garden-'),
+            isCourtyardDrawing(gardenOrCourtyardItem) || gardenOrCourtyardItem.type.startsWith('garden-'),
         )
       )
         mg2.dispose()
@@ -1853,7 +1647,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     )
     isEmbeddedStage &&
       !createSelectionRef('item', placedItem.id) &&
-      compactStaticDeviceParts2(ns2, vu2, placedItem.type, buildStaticMaterialKey),
+      compactStaticDeviceParts(ns2, vu2, placedItem.type, buildStaticMaterialKey),
       isEmbeddedStage &&
         Object.assign(vu2.userData, {
           editorModelId: placedItem.id,
@@ -1922,10 +1716,10 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       (new URLSearchParams(window.location.search).get('wall-trial') ?? defaultWallRuntimeProfile)
         .split(',')
         .includes('merge') &&
-      mergeWallBands2(ns2, appCtx.sceneRootNode, mergeGeometries2),
+      mergeWallBands(ns2, appCtx.sceneRootNode, mergeGeometries2),
     isEmbeddedStage &&
       new URLSearchParams(window.location.search).get('furniture-runtime') !== 'baseline' &&
-      compactRuntimeFurniture2(
+      compactRuntimeFurniture(
         appCtx.sceneRootNode,
         placedItemRecords.filter(({ item: locatedItemRef }) => !createSelectionRef('item', locatedItemRef.id)),
         {
@@ -1947,8 +1741,8 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     setupSceneShadows(appCtx.sceneRootNode, {
       rebuildAtlas: !preserveLightCache,
     }),
-    applyShadowReceiverTrial2(appCtx.sceneRootNode),
-    isEmbeddedStage && cacheObjectTransforms2(appCtx.sceneRootNode, ns2.Object3D),
+    applyShadowReceiverTrial(appCtx.sceneRootNode),
+    isEmbeddedStage && cacheObjectTransforms(appCtx.sceneRootNode, ns2.Object3D),
     isWarmSceneStyle(appCtx.sceneStyle) &&
       appCtx.sceneRootNode.traverse((sceneNodeVisibility: any) => {
         ;(['background', 'grid'].includes(sceneNodeVisibility.userData?.exportRole) ||
@@ -2061,8 +1855,8 @@ export function updateCameraView(runtime: StudioAppRuntime, cameraViewOptions: U
     size2 = (isShowingAllFloors || ug2) && !qu6.isEmpty() ? qu6.getSize(new ns2.Vector3()) : null,
     sceneCenterVector = qu6.isEmpty() ? null : qu6.getCenter(new ns2.Vector3()),
     cameraTargetRadius = size2
-      ? clamp2(Math.max(size2.x, size2.z), 5, 100)
-      : clamp2(Math.max(qu5.width, qu5.height) / cameraViewPpm, 5, 35),
+      ? clamp(Math.max(size2.x, size2.z), 5, 100)
+      : clamp(Math.max(qu5.width, qu5.height) / cameraViewPpm, 5, 35),
     sceneHeight = size2
       ? size2.y
       : Math.max(0, ...runtime.appCtx.studioState.walls.map((viewWall) => viewWall.height || 0)),
@@ -2127,9 +1921,9 @@ export function axisLockedDistance(
     }
   }
   const settings = runtime.appCtx.studioState.settings
-  return snapPoint2(dragStartPoint, runtime.appCtx.studioState.walls, {
+  return snapPoint(dragStartPoint, runtime.appCtx.studioState.walls, {
     zoom: runtime.appCtx.planView.zoom,
-    screenTolerance: clamp2(Math.round(finite2(settings.snapTolerance, 13)), 6, 24),
+    screenTolerance: clamp(Math.round(finite(settings.snapTolerance, 13)), 6, 24),
     anchor: dragEndPoint,
     forceOrthogonalAxis: isShiftPressed,
     preferVerticalAxis: settings.snapOrthogonal !== false,
@@ -2204,7 +1998,7 @@ export function buildCourtyardFoundation(
             y: indoorLoopPoint.z,
           })),
         ),
-    outerFootprintLoops = courtyardFootprintLoops.filter((footprintLoop: any) => polygonArea2(footprintLoop) > 0)
+    outerFootprintLoops = courtyardFootprintLoops.filter((footprintLoop: any) => polygonArea(footprintLoop) > 0)
   if (courtyardDrawingList.length && outerFootprintLoops.length) {
     const cutoutLoops = [
         ...floorEdgeIndoorLoops.map((cutoutIndoorLoopGroup: any) =>
@@ -2213,10 +2007,10 @@ export function buildCourtyardFoundation(
             y: cutoutIndoorPoint.z,
           })),
         ),
-        ...courtyardFootprintLoops.filter((holeFootprintLoop: any) => polygonArea2(holeFootprintLoop) < 0),
+        ...courtyardFootprintLoops.filter((holeFootprintLoop: any) => polygonArea(holeFootprintLoop) < 0),
         ...(runtime.appCtx.sceneRootNode.userData.floorEdgeOpenings || []),
       ],
-      holedFootprintLoops = subtractPolygonLoops2(outerFootprintLoops, cutoutLoops, 0.00001),
+      holedFootprintLoops = subtractPolygonLoops(outerFootprintLoops, cutoutLoops, 0.00001),
       ms4 = runtime.buildShapesWithHoles(holedFootprintLoops)
     if (ms4.length) {
       const foundationMesh = new ns2.Mesh(
@@ -2244,7 +2038,7 @@ export function buildCourtyardFoundation(
       buildFloorEdgeOutline(
         runtime.appCtx,
         courtyardDrawingList.length
-          ? outerPerimeterLine2(closedFootprintLoop)
+          ? outerPerimeterLine(closedFootprintLoop)
           : closedFootprintLoop.map((perimeterPoint: any) => ({
               x: perimeterPoint.x,
               z: perimeterPoint.y,
@@ -2293,7 +2087,7 @@ export function buildGroundShadow(
           y: shadowLayerPoint.y + shadowLayerConfig.offsetY,
         })),
       ms5 = groundShadowHoles.length
-        ? runtime.buildShapesWithHoles(subtractPolygonLoops2([shadowLayerPoints], groundShadowHoles))
+        ? runtime.buildShapesWithHoles(subtractPolygonLoops([shadowLayerPoints], groundShadowHoles))
         : runtime.createOutlinePath(ns2.Shape, shadowLayerPoints),
       groundShadowMesh = new ns2.Mesh(
         new ns2.ShapeGeometry(ms5, 1),
@@ -2399,8 +2193,8 @@ export function* buildFloorsAsync(
       (firstFloor, secondFloor) => firstFloor.elevation - secondFloor.elevation,
     ),
     floorGap = runtime.appCtx.pendingRuntimeSettings
-      ? finite2(runtime.appCtx.studioProject.exportFloorGap, 3)
-      : finite2(runtime.appCtx.studioProject.previewFloorGap, 3)
+      ? finite(runtime.appCtx.studioProject.exportFloorGap, 3)
+      : finite(runtime.appCtx.studioProject.previewFloorGap, 3)
   for (const [floorSortIndex, preserveLightCacheSnapshotFloorRecord] of sort6.entries()) {
     const floorGroupContainer = new ns2.Group()
     ;(floorGroupContainer.name = 'floor-' + preserveLightCacheSnapshotFloorRecord.id),
@@ -2410,8 +2204,8 @@ export function* buildFloorsAsync(
         (runtime.appCtx.studioState = preserveLightCacheSnapshotFloorRecord.scene),
         (runtime.appCtx.activeFloorId = preserveLightCacheSnapshotFloorRecord.id),
         (runtime.appCtx.sceneModelOrigin = {
-          x: finite2(preserveLightCacheSnapshotFloorRecord.originX, 0),
-          y: finite2(preserveLightCacheSnapshotFloorRecord.originY, 0),
+          x: finite(preserveLightCacheSnapshotFloorRecord.originX, 0),
+          y: finite(preserveLightCacheSnapshotFloorRecord.originY, 0),
         }),
         runtime.buildStudioScene({
           preserveLightCache: preserveLightCacheSnapshot,
@@ -2437,12 +2231,12 @@ export function* buildFloorsAsync(
         }
     }
     floorGroupContainer.position.set(
-      finite2(preserveLightCacheSnapshotFloorRecord.offsetX, 0),
+      finite(preserveLightCacheSnapshotFloorRecord.offsetX, 0),
       floorSortIndex * floorGap,
-      finite2(preserveLightCacheSnapshotFloorRecord.offsetZ, 0),
+      finite(preserveLightCacheSnapshotFloorRecord.offsetZ, 0),
     ),
       (floorGroupContainer.rotation.y = -ns2.MathUtils.degToRad(
-        finite2(preserveLightCacheSnapshotFloorRecord.rotation, 0),
+        finite(preserveLightCacheSnapshotFloorRecord.rotation, 0),
       )),
       rootForFloors.add(floorGroupContainer),
       floorSortIndex < sort6.length - 1 && (yield)
@@ -2496,15 +2290,15 @@ export function syncFloorGroups(runtime: StudioAppRuntime, layerKeySet: any) {
         (runtime.appCtx.studioState = syncFloorRecord.scene),
         (runtime.appCtx.activeFloorId = syncFloorRecord.id),
         (runtime.appCtx.sceneModelOrigin = {
-          x: finite2(syncFloorRecord.originX, 0),
-          y: finite2(syncFloorRecord.originY, 0),
+          x: finite(syncFloorRecord.originX, 0),
+          y: finite(syncFloorRecord.originY, 0),
         }),
         runtime.appCtx.sceneRootNode.position.set(
-          finite2(syncFloorRecord.offsetX, 0),
+          finite(syncFloorRecord.offsetX, 0),
           floorSyncIndex * runtime.appCtx.studioProject.previewFloorGap,
-          finite2(syncFloorRecord.offsetZ, 0),
+          finite(syncFloorRecord.offsetZ, 0),
         ),
-        runtime.appCtx.sceneRootNode.rotation.set(0, -ns2.MathUtils.degToRad(finite2(syncFloorRecord.rotation, 0)), 0),
+        runtime.appCtx.sceneRootNode.rotation.set(0, -ns2.MathUtils.degToRad(finite(syncFloorRecord.rotation, 0)), 0),
         runtime.appCtx.sceneRootNode.scale.set(1, 1, 1),
         runtime.buildStudioScene(),
         floorSyncIndex > 0)
@@ -2530,8 +2324,7 @@ export function syncFloorGroups(runtime: StudioAppRuntime, layerKeySet: any) {
 export function createFloorWorldMapper(runtime: StudioAppRuntime) {
   const floorMapperPpm = runtime.getPixelsPerMeter()
   if (!floorMapperPpm) return null
-  const nn5 =
-      runtime.appCtx.sceneModelOrigin || sceneModelOrigin2(runtime.appCtx.studioState, runtime.getActiveFloor()),
+  const nn5 = runtime.appCtx.sceneModelOrigin || sceneModelOrigin(runtime.appCtx.studioState, runtime.getActiveFloor()),
     floorMapperOriginX = nn5.x,
     floorMapperOriginY = nn5.y
   return {
@@ -2564,8 +2357,8 @@ export function buildFloorAtIndex(runtime: StudioAppRuntime, requestedLayerSet: 
     }
     ;(runtime.appCtx.sceneRootNode = floorGroupAtId),
       (runtime.appCtx.sceneModelOrigin = {
-        x: finite2(floorRecordAtId.originX, 0),
-        y: finite2(floorRecordAtId.originY, 0),
+        x: finite(floorRecordAtId.originX, 0),
+        y: finite(floorRecordAtId.originY, 0),
       })
   }
   try {
@@ -2604,8 +2397,8 @@ export function buildLayerForFloor(
         (runtime.appCtx.studioState = layerFloorRecord.scene),
         (runtime.appCtx.activeFloorId = layerFloorRecord.id),
         (runtime.appCtx.sceneModelOrigin = {
-          x: finite2(layerFloorRecord.originX, 0),
-          y: finite2(layerFloorRecord.originY, 0),
+          x: finite(layerFloorRecord.originX, 0),
+          y: finite(layerFloorRecord.originY, 0),
         }),
         runtime.buildLayerGroup(floorLayerKey, {
           ...layerFloorOptions,
@@ -2691,7 +2484,7 @@ export function clearDropIndicator(runtime: StudioAppRuntime) {
 }
 
 export function moveFloorRow(runtime: StudioAppRuntime, draggedFloorId: any, targetFloorId: any, dropAfterFlag: any) {
-  const reorderedFloors = reorderFloors2(
+  const reorderedFloors = reorderFloors(
     runtime.appCtx.studioProject.floors,
     draggedFloorId,
     targetFloorId,
@@ -3457,7 +3250,7 @@ export function requestSceneRebuild(runtime: StudioAppRuntime, rebuildOptions: S
 }
 
 export function getSceneContentBounds(runtime: StudioAppRuntime) {
-  return sceneContentBounds2(runtime.appCtx.studioState)
+  return sceneContentBounds(runtime.appCtx.studioState)
 }
 
 export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStack: isPhysicalStack = false } = {}) {
@@ -3470,18 +3263,18 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
         )
   if (
     !sort4.some((isPhysicalStackFloorCandidate: any) =>
-      isPhysicalStackFloorCandidate.scene.items.some(isCourtyardDrawing2),
+      isPhysicalStackFloorCandidate.scene.items.some(isCourtyardDrawing),
     )
   )
     return null
   const courtyardBoundsBox = new ns2.Box3(),
     floorGapMeters = runtime.appCtx.pendingRuntimeSettings
-      ? finite2(runtime.appCtx.studioProject.exportFloorGap, 3)
-      : finite2(runtime.appCtx.studioProject.previewFloorGap, 3)
+      ? finite(runtime.appCtx.studioProject.exportFloorGap, 3)
+      : finite(runtime.appCtx.studioProject.previewFloorGap, 3)
   return (
     sort4.forEach((isPhysicalStackFloorEntry: any, isPhysicalStackFloorIndex: any) => {
       const isPhysicalStackPixelsPerMeter = isPhysicalStackFloorEntry.scene.calibration?.pixelsPerMeter || 100,
-        isPhysicalStackFloorModelOrigin = sceneModelOrigin2(isPhysicalStackFloorEntry.scene, isPhysicalStackFloorEntry),
+        isPhysicalStackFloorModelOrigin = sceneModelOrigin(isPhysicalStackFloorEntry.scene, isPhysicalStackFloorEntry),
         floorElevationOffset = isAllFloors
           ? isPhysicalStack
             ? isPhysicalStackFloorEntry.elevation - sort4[0].elevation
@@ -3490,16 +3283,16 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
         maxCourtyardHeight = Math.max(
           0,
           ...isPhysicalStackFloorEntry.scene.walls.map((isPhysicalStackWallEntry: any) =>
-            finite2(isPhysicalStackWallEntry.height, isPhysicalStackFloorEntry.scene.settings?.wallHeight || 2.8),
+            finite(isPhysicalStackWallEntry.height, isPhysicalStackFloorEntry.scene.settings?.wallHeight || 2.8),
           ),
           ...isPhysicalStackFloorEntry.scene.items
-            .filter(isCourtyardDrawing2)
+            .filter(isCourtyardDrawing)
             .map(
               (courtyardLevelDrawing: any) =>
-                finite2(courtyardLevelDrawing.elevation, 0) + finite2(courtyardLevelDrawing.height, 0),
+                finite(courtyardLevelDrawing.elevation, 0) + finite(courtyardLevelDrawing.height, 0),
             ),
         )
-      for (const courtyardBoundaryPoint of courtyardBoundaryPoints2(
+      for (const courtyardBoundaryPoint of courtyardBoundaryPoints(
         isPhysicalStackFloorEntry.scene,
         isPhysicalStackPixelsPerMeter,
       )) {
@@ -3532,7 +3325,7 @@ export function createFloorMaterial(runtime: StudioAppRuntime) {
   // （见 `material-theme-batches` 的备选槽选择）。只标 floorWood 会让选瓷砖地面完全没反应。
   tagMaterialThemeSlot(floorMaterial, 'floorWood')
   floorMaterial.userData.hbMaterialSlotAlternatives = ['floorTile']
-  return (decorateWarmFloor2(floorMaterial, yt5), floorMaterial)
+  return (decorateWarmFloor(floorMaterial, yt5), floorMaterial)
 }
 
 /**
@@ -3650,9 +3443,9 @@ export function postBridgeState(runtime: StudioAppRuntime, bridgeStateName = 're
         status: bridgeStateName,
         // 失败原因由父页面直接显示在面板状态行（`data.message`）。
         ...(bridgeMessage ? { message: bridgeMessage } : {}),
-        lighting: normalizeBaseLighting2(runtime.appCtx.baseLightingSettings),
-        savedLighting: normalizeBaseLighting2(runtime.appCtx.studioProject.baseLighting),
-        defaults: normalizeBaseLighting2(DEFAULT_BASE_LIGHTING2),
+        lighting: normalizeBaseLighting(runtime.appCtx.baseLightingSettings),
+        savedLighting: normalizeBaseLighting(runtime.appCtx.studioProject.baseLighting),
+        defaults: normalizeBaseLighting(DEFAULT_BASE_LIGHTING),
       },
       window.location.origin,
     )

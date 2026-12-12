@@ -31,6 +31,7 @@ from .voice_stt import (
     transcribe_voice_audio,
 )
 from ..app_config.room_meta import resolve_voice_rooms
+from ...platform.core.config_sections import config_section
 
 logger = logging.getLogger("homeos.awareness.voice")
 
@@ -67,8 +68,7 @@ class VoiceService:
 
     # 配置访问
     def _voice(self) -> dict[str, Any]:
-        value = self._app_config.get("voice")
-        return value if isinstance(value, dict) else {}
+        return config_section(self._app_config, "voice")
 
     def _stt_config(self) -> VoiceSttConfig:
         voice = self._voice()

@@ -1,9 +1,9 @@
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { type StudioAppContext } from './app-context'
-import { segmentIntersection as segmentIntersection2, clamp as clamp2 } from './plan/geometry'
+import { segmentIntersection, clamp } from './plan/geometry'
 import { type CylinderMeshOptions } from './app-types'
-import { finite as finite2 } from './loaders/normalization'
+import { finite } from './loaders/normalization'
 import {
   lightIntensityFactor,
   lightPresetCatalog,
@@ -46,8 +46,8 @@ export function buildFloorEdgeOutline(
     outlineBoxGeometries.push(new ns2.BoxGeometry(hypot6, 0.042, 0.038).applyMatrix4(compose2)),
       shadowBoxGeometries.push(new ns2.BoxGeometry(hypot6 + 0.025, 0.066, 0.078).applyMatrix4(compose3))
   }
-  const outlineMergedGeometry = outlineBoxGeometries.length ? mergeGeometries2(outlineBoxGeometries) : null,
-    shadowMergedGeometry = shadowBoxGeometries.length ? mergeGeometries2(shadowBoxGeometries) : null
+  const outlineMergedGeometry = outlineBoxGeometries.length ? mergeGeometries(outlineBoxGeometries) : null,
+    shadowMergedGeometry = shadowBoxGeometries.length ? mergeGeometries(shadowBoxGeometries) : null
   if (
     (outlineBoxGeometries.forEach((outlineBoxGeometry) => outlineBoxGeometry.dispose()),
     shadowBoxGeometries.forEach((shadowBoxGeometry) => shadowBoxGeometry.dispose()),
@@ -191,7 +191,7 @@ export function boundsIntersectSegment(segStart: any, segEnd: any, boundsRect: a
   ]
   for (let edgeIndex = 0; edgeIndex < boundsCorners.length; edgeIndex += 1)
     if (
-      segmentIntersection2(
+      segmentIntersection(
         segStart,
         segEnd,
         boundsCorners[edgeIndex],
@@ -247,8 +247,8 @@ export function computeDownlightRange(runStudioRenderLoopLightItem: any) {
   if (runStudioRenderLoopLightItem.type === 'striplight') return stripLuminance(runStudioRenderLoopLightItem)
   const lightPreset = (lightPresetCatalog as any)[runStudioRenderLoopLightItem.type] || lightPresetCatalog.downlight,
     downlightTypeScale = (lightIntensityFactor as any)[runStudioRenderLoopLightItem.type] || 1.1,
-    beamAngle = clamp2(
-      finite2(runStudioRenderLoopLightItem.lightAngle, lightPreset.angle),
+    beamAngle = clamp(
+      finite(runStudioRenderLoopLightItem.lightAngle, lightPreset.angle),
       15,
       lightAngleLimitForType(runStudioRenderLoopLightItem.type),
     )
@@ -263,7 +263,7 @@ export function computeDownlightRange(runStudioRenderLoopLightItem: any) {
 
 export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any) {
   if (
-    ((orientedItemGroup.rotation.y = -ns2.MathUtils.degToRad(finite2(itemDescriptor.rotation, 0))),
+    ((orientedItemGroup.rotation.y = -ns2.MathUtils.degToRad(finite(itemDescriptor.rotation, 0))),
     openStairTypeSet.has(itemDescriptor.type) &&
       (orientedItemGroup.scale.x = itemDescriptor.stairDirection === 'left' ? -1 : 1),
     itemDescriptor.type === 'shoecabinet' &&
@@ -273,7 +273,7 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
   ) {
     ;(orientedItemGroup.rotation.order = 'YXZ'),
       (orientedItemGroup.rotation.x = ns2.MathUtils.degToRad(
-        clamp2(finite2(itemDescriptor.verticalRotation, 0), -180, 180),
+        clamp(finite(itemDescriptor.verticalRotation, 0), -180, 180),
       ))
     return
   }
@@ -281,7 +281,7 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
     if (itemDescriptor.type === 'striplight')
       (orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = 0), (orientedItemGroup.rotation.z = 0)
     else {
-      const degToRad6 = ns2.MathUtils.degToRad(clamp2(finite2(itemDescriptor.verticalRotation, 0), -90, 90))
+      const degToRad6 = ns2.MathUtils.degToRad(clamp(finite(itemDescriptor.verticalRotation, 0), -90, 90))
       ;(orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = degToRad6)
     }
     return

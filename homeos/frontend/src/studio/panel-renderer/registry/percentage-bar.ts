@@ -1,8 +1,5 @@
 import { domElement } from '@/studio/shared/util/dom'
-import {
-  percentageBarSeries as percentageBarSeries2,
-  percentageBarDimensions as percentageBarDimensions2,
-} from '../../shared/percentage-bar-model'
+import { percentageBarSeries, percentageBarDimensions } from '../../shared/percentage-bar-model'
 function percentageValue(entityState: any, attributeName = '') {
   if (
     ((entityState = entityState?.newState || entityState),
@@ -25,7 +22,7 @@ type PercentageBarElement = HTMLElement & {
 }
 function renderPercentageBar(component: any, runtimeHost: any) {
   const options = component.properties || {},
-    series = percentageBarSeries2(component),
+    series = percentageBarSeries(component),
     element = document.createElement('section') as PercentageBarElement
   element.className = 'hb-percentage-chart'
   const variant = ['cursor', 'glass'].includes(options.variant) ? options.variant : 'gradient'
@@ -137,7 +134,7 @@ function renderPercentageBar(component: any, runtimeHost: any) {
 export function renderPercentageBarControl(controlComponent: any, controlHost: any) {
   const controlElement = domElement(document, 'div', 'hb-percentage-control')
   const percentageBar = renderPercentageBar(controlComponent, controlHost),
-    dimensions = percentageBarDimensions2(controlComponent.properties, percentageBarSeries2(controlComponent).length)
+    dimensions = percentageBarDimensions(controlComponent.properties, percentageBarSeries(controlComponent).length)
   ;(percentageBar.style.width = dimensions.width + 'px'),
     (percentageBar.style.minWidth = '0'),
     (percentageBar.style.height = dimensions.height + 'px'),
@@ -153,7 +150,7 @@ export function renderPercentageBarControl(controlComponent: any, controlHost: a
     resizeObserver.observe(controlElement), controlHost.cleanup?.(() => resizeObserver.disconnect())
   }
   for (const entityId of new Set(
-    percentageBarSeries2(controlComponent)
+    percentageBarSeries(controlComponent)
       .map((seriesDatum) => seriesDatum.entityId)
       .filter(Boolean),
   ))

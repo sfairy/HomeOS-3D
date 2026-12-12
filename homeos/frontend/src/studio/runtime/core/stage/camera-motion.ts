@@ -4,24 +4,17 @@
  * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageCameraMotionDeps`。
  */
 
-import {
-  automaticAirConditionerCamera as automaticAirConditionerCamera2,
-  automaticLightCamera as automaticLightCamera2,
-  automaticVehicleCamera as automaticVehicleCamera2,
-} from '../../camera/camera'
-import { climateState as climateState2 } from '../../climate/climate'
-import { coverControl as coverControl2 } from '../../cover/cover'
-import { curtainGroupEntryId as curtainGroupEntryId2 } from '../../cover/cover'
-import {
-  genericDeviceProfile as genericDeviceProfile2,
-  isGenericDeviceKind as isGenericDeviceKind2,
-} from '../../device/device'
+import { automaticAirConditionerCamera, automaticLightCamera, automaticVehicleCamera } from '../../camera/camera'
+import { climateState } from '../../climate/climate'
+import { coverControl } from '../../cover/cover'
+import { curtainGroupEntryId } from '../../cover/cover'
+import { genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
 import { postHostMessage } from './stage-shared'
 import { documentIdOf } from './entry-id'
 import { isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
-import { resolvePageBehavior as resolvePageBehavior2 } from '../idle-rotation'
-import { televisionPower as televisionPower2 } from '../../television/television'
-import { vacuumStatusPresentation as vacuumStatusPresentation2 } from '../../vacuum/vacuum'
+import { resolvePageBehavior } from '../idle-rotation'
+import { televisionPower } from '../../television/television'
+import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
@@ -107,7 +100,7 @@ export function syncCameraInteractionCore(deps: StageCameraMotionDeps) {
   }
   const cameraInteractionConfig = {
       ...deps.options.camera,
-      ...resolvePageBehavior2(deps.options, deps.activeModule).interaction,
+      ...resolvePageBehavior(deps.options, deps.activeModule).interaction,
     },
     isFreeCameraMode =
       deps.isAwaitingFloorViewAdjust ||
@@ -369,7 +362,7 @@ export function focusMarkerByIdCore(
     focusCamera =
       targetMarkerItem.focusCamera ||
       (targetMarkerItem.modelId
-        ? (targetMarkerItem.deviceKind === 'smallcar' ? automaticVehicleCamera2 : automaticAirConditionerCamera2)(
+        ? (targetMarkerItem.deviceKind === 'smallcar' ? automaticVehicleCamera : automaticAirConditionerCamera)(
             deps.three,
             {
               ...camera,
@@ -387,7 +380,7 @@ export function focusMarkerByIdCore(
                   }
                 : {},
           )
-        : automaticLightCamera2(deps.three, camera, focusWorldPoint))
+        : automaticLightCamera(deps.three, camera, focusWorldPoint))
   deps.isEditing ||
     postHostMessage({
       type: 'focus-state',
@@ -463,7 +456,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     }
   if (isMediaDeviceKind(activatedMarkerItem.deviceKind) && isTurnOnAction) {
     if (!deps.isControlReady) return
-    const televisionPowerState = televisionPower2(activatedMarkerItem, deps.deviceStates)
+    const televisionPowerState = televisionPower(activatedMarkerItem, deps.deviceStates)
     if (
       (markerClickAction !== 'turn-on' && !televisionPowerState.on && openPanelOrRuntime(),
       !televisionPowerState.available ||
@@ -480,7 +473,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     const active2 =
       isShortcut &&
       activatedMarkerItem.deviceKind === 'vacuum' &&
-      vacuumStatusPresentation2(activatedMarkerItem, deps.deviceStates).active
+      vacuumStatusPresentation(activatedMarkerItem, deps.deviceStates).active
     focusMarkerByIdCore(
       deps,
       activatedMarkerId,
@@ -517,7 +510,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
           )
         )
           try {
-            const coverControlCommand = coverControl2(coverCommandState, coverServiceName, undefined)
+            const coverControlCommand = coverControl(coverCommandState, coverServiceName, undefined)
             commandedEntityIdSet.add(coverCommandItem.entityId),
               deps.coverPanelOptions.onControl(coverControlCommand, coverCommandItem).catch(reportMarkerError)
           } catch (coverCommandError: any) {
@@ -529,7 +522,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     return
   }
   if (activatedMarkerItem.modelId) {
-    const markerClimateState = climateState2(
+    const markerClimateState = climateState(
       activatedMarkerItem.entityId,
       (deps.deviceStates as any)[activatedMarkerItem.entityId],
     )
@@ -675,7 +668,7 @@ export function endMarkerDragCore(deps: StageCameraMotionDeps, dragEndEvent: any
             : draggedMarkerItem.isCurtainGroup
               ? deps.options.environment?.curtainGroups?.find(
                   (curtainGroupCollectionItem: any) =>
-                    curtainGroupEntryId2(curtainGroupCollectionItem) === draggedMarkerItem.id,
+                    curtainGroupEntryId(curtainGroupCollectionItem) === draggedMarkerItem.id,
                 )
               : draggedMarkerItem.securityAlarm
                 ? deps.options.security?.alarms?.find(
@@ -694,8 +687,8 @@ export function endMarkerDragCore(deps: StageCameraMotionDeps, dragEndEvent: any
                         )
                     : deps.activeModule === 'light'
                       ? draggedMarkerItem
-                      : (isGenericDeviceKind2(deps.activeModule)
-                          ? deps.options.devices?.[genericDeviceProfile2(deps.activeModule).collection] || []
+                      : (isGenericDeviceKind(deps.activeModule)
+                          ? deps.options.devices?.[genericDeviceProfile(deps.activeModule).collection] || []
                           : ['nas', 'speaker', 'vacuum'].includes(deps.activeModule) ||
                               isMediaDeviceKind(deps.activeModule)
                             ? deps.options.devices?.[

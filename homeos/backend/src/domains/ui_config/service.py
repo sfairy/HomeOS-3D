@@ -35,6 +35,7 @@ from ...platform.core.http.errors import (
     api_error,
     bad_request,
 )
+from ...platform.core.runtime.clock import iso_ms_or_none
 from ...platform.core.runtime.config_events import CONFIG_UPDATED
 
 logger = logging.getLogger("homeos.ui_config")
@@ -63,14 +64,6 @@ def _parse_layout_cached(project_id: str, raw: Any) -> dict[str, Any]:
         _layout_cache.pop(next(iter(_layout_cache)), None)
     _layout_cache[project_id] = (raw, parsed)
     return parsed
-
-
-def _iso(value: datetime | None) -> str | None:
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        value = value.replace(tzinfo=UTC)
-    return value.astimezone(UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
 def _parse_iso_utc(value: Any) -> datetime | None:
@@ -147,8 +140,8 @@ class UiConfigService:
             "id": config.id,
             "projectId": config.project_id,
             "layout": _parse_layout_cached(config.project_id, config.layout),
-            "createdAt": _iso(config.created_at),
-            "updatedAt": _iso(config.updated_at),
+            "createdAt": iso_ms_or_none(config.created_at),
+            "updatedAt": iso_ms_or_none(config.updated_at),
         }
 
     def _find(self, session, project_id: str) -> ProjectConfig | None:
@@ -553,7 +546,7 @@ class UiConfigService:
                 .scalars()
                 .all()
             )
-        return [{"projectId": config.project_id, "updatedAt": _iso(config.updated_at)} for config in rows]
+        return [{"projectId": config.project_id, "updatedAt": iso_ms_or_none(config.updated_at)} for config in rows]
 
     def get_profiles_summary(self) -> dict[str, Any]:
         profiles = self.list_profiles()

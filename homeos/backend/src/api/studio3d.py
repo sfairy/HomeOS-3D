@@ -45,7 +45,7 @@ from ..domains.studio3d.models import (
 )
 from ..domains.studio3d.schemas import Studio3DDraftUpdate, StudioLightRangesUpdate
 from ..panel.asset_refs import studio_asset_ids
-from ..platform.core.http.diagnostics import update_request_context
+from ..platform.core.http.diagnostics import log_operation
 from ..platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ..platform.core.http.upload_limits import MAX_STUDIO3D_EXPORT_ARCHIVE_BYTES
 from ..platform.core.runtime.async_work import durable_work
@@ -126,24 +126,19 @@ def update_studio3d_draft(
         payload,
         catalog=request.app.state.asset_catalog,
     )
-    request.app.state.global_log.append(
+    log_operation(
+        request,
         "success",
         "3D户型图编辑器",
         "配置",
         f"3D 户型图草稿已保存（修订 {updated['revision']}）",
-        context=update_request_context(
-            request,
-            finished=True,
-            revision=updated["revision"],
-            # 日志上下文带「上一修订」，全局日志里能直接看出「这次改动从哪一版来」。
-            previousRevision=updated["previousRevision"],
-            code="STUDIO_DRAFT_SAVED",
-            eventType="操作记录",
-            operation="保存户型草稿",
-            # 文案与响应里的 `persistenceState` 同源：本项目草稿即数据库单行，没有待补写的镜像文件。
-            persistenceState=updated["persistenceState"],
-            phase="studio-save",
-        ),
+        revision=updated["revision"],
+        previousRevision=updated["previousRevision"],
+        code="STUDIO_DRAFT_SAVED",
+        eventType="操作记录",
+        operation="保存户型草稿",
+        persistenceState=updated["persistenceState"],
+        phase="studio-save",
     )
     return updated
 

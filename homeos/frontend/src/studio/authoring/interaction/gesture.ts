@@ -1,11 +1,7 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { distance as distance2, pointInRotatedRectangle as pointInRotatedRectangle2 } from '../plan/geometry'
-import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/normalization'
-import {
-  itemPlanFootprint as itemPlanFootprint2,
-  itemPlanFootprintCenter as itemPlanFootprintCenter2,
-  itemWithPlanFootprint as itemWithPlanFootprint2,
-} from '../items/item-posture'
+import { distance as distance2, pointInRotatedRectangle } from '../plan/geometry'
+import { isCourtyardDrawing } from '../loaders/normalization'
+import { itemPlanFootprint, itemPlanFootprintCenter, itemWithPlanFootprint } from '../items/item-posture'
 import { isPointInBounds, boundsIntersectSegment } from '../scene-geometry'
 
 /**
@@ -205,7 +201,7 @@ export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
   )
     return null
   const at3 = runtime.getSelectedObject()
-  if (!at3 || isCourtyardDrawing2(at3)) return null
+  if (!at3 || isCourtyardDrawing(at3)) return null
   const ky2 = runtime.buildHandleGeometry(at3),
     handleHitRadius = 9 / Math.max(runtime.appCtx.planView.zoom, 0.01)
   if (hitsRotationControl(ky2, pointerPoint, handleHitRadius))
@@ -310,8 +306,8 @@ export function marqueeDelta(runtime: StudioAppRuntime, marqueeStartPoint: any, 
     const itemRotationRad = (itemBoundsRecord.rotation * Math.PI) / 180,
       cos2 = Math.cos(itemRotationRad),
       sin2 = Math.sin(itemRotationRad),
-      itemBoundsFootprint = itemPlanFootprint2(itemBoundsRecord),
-      itemBoundsCenter = itemPlanFootprintCenter2(itemBoundsRecord, scenePixelsPerMeter),
+      itemBoundsFootprint = itemPlanFootprint(itemBoundsRecord),
+      itemBoundsCenter = itemPlanFootprintCenter(itemBoundsRecord, scenePixelsPerMeter),
       halfWidthPx = (itemBoundsFootprint.width * scenePixelsPerMeter) / 2,
       halfDepthPx = (itemBoundsFootprint.depth * scenePixelsPerMeter) / 2,
       itemCornerPoints = [
@@ -327,9 +323,9 @@ export function marqueeDelta(runtime: StudioAppRuntime, marqueeStartPoint: any, 
     ;(isPointInBounds(itemBoundsCenter, ry2) ||
       itemCornerPoints.some((cornerPoint) => isPointInBounds(cornerPoint, ry2)) ||
       marqueeCorners.some((cornerTestPoint) =>
-        pointInRotatedRectangle2(
+        pointInRotatedRectangle(
           cornerTestPoint,
-          itemWithPlanFootprint2(itemBoundsRecord, scenePixelsPerMeter),
+          itemWithPlanFootprint(itemBoundsRecord, scenePixelsPerMeter),
           scenePixelsPerMeter,
         ),
       )) &&

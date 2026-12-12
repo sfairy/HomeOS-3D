@@ -160,16 +160,14 @@
               </div>
             </div>
 
-            <div
+            <SettingsEmptyState
               v-else-if="!envRoomList.length"
-              class="settings-premium-empty settings-premium-empty--emerald"
+              :icon="Leaf"
+              title="尚未同步 HA 区域"
+              description="请先在 Home Assistant 中配置区域，然后点击「同步 HA 区域」"
+              tone="emerald"
             >
-              <Leaf class="settings-premium-empty__icon" />
-              <p class="settings-premium-empty__title">{{ '尚未同步 HA 区域' }}</p>
-              <p class="settings-premium-empty__desc">
-                {{ '请先在 Home Assistant 中配置区域，然后点击「同步 HA 区域」' }}
-              </p>
-              <div class="settings-premium-empty__actions">
+              <template #actions>
                 <button
                   type="button"
                   class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -178,8 +176,8 @@
                 >
                   {{ '同步 HA 区域' }}
                 </button>
-              </div>
-            </div>
+              </template>
+            </SettingsEmptyState>
           </div>
         </div>
 
@@ -302,16 +300,12 @@
             </div>
           </div>
 
-          <div
+          <SettingsEmptyState
             v-else-if="!envRoomList.length"
-            class="settings-premium-empty settings-premium-empty--emerald"
-          >
-            <Leaf class="settings-premium-empty__icon" />
-            <p class="settings-premium-empty__title">{{ '尚未同步 HA 区域' }}</p>
-            <p class="settings-premium-empty__desc">
-              {{ '请先在 Home Assistant 中配置区域，然后同步 HA 区域' }}
-            </p>
-          </div>
+            :icon="Leaf"
+            title="尚未同步 HA 区域"
+            description="请先在 Home Assistant 中配置区域，然后同步 HA 区域"
+            tone="emerald" />
         </div>
       </div>
     </SettingsCard>
@@ -319,6 +313,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import { Sparkles, Trash2, Leaf, Loader2 } from '@lucide/vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'

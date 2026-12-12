@@ -18,6 +18,7 @@ from .layout import (
     schedule_security_event,
 )
 from ...platform.core.entity.domain import get_entity_domain
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 logger = logging.getLogger("homeos.security.drill")
 
@@ -121,8 +122,3 @@ class HazardDrillService:
         }
 
 
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()

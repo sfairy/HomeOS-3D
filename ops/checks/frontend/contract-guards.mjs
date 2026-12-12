@@ -22,7 +22,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
+import { ROOT as REPO_ROOT, walk } from './audit-lib.mjs'
 
 const EXIT_OK = 0
 const EXIT_FAIL = 1
@@ -52,20 +52,9 @@ function checkRuntimeManifest() {
     process.exit(EXIT_SKIP)
   }
 
-  const sourceEntries = []
-  const stack = [runtimeRoot]
-  while (stack.length) {
-    const dir = stack.pop()
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      const full = path.join(dir, entry.name)
-      if (entry.isDirectory()) {
-        stack.push(full)
-        continue
-      }
-      if (!entry.name.endsWith('.ts') || entry.name.endsWith('.d.ts')) continue
-      sourceEntries.push(path.relative(runtimeRoot, full).replace(/\\/g, '/').replace(/\.ts$/, '.js'))
-    }
-  }
+  const sourceEntries = walk(runtimeRoot, ['.ts'])
+    .filter((file) => !file.endsWith('.d.ts'))
+    .map((file) => path.relative(runtimeRoot, file).replace(/\\/g, '/').replace(/\.ts$/, '.js'))
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
   const manifestEntries = new Set(
@@ -188,27 +177,7 @@ function expandInclude(include) {
   const base = include.split('**')[0].replace(/\/$/, '')
   const absBase = path.join(REPO_ROOT, base)
   if (!fs.existsSync(absBase)) return []
-  const out = []
-  const stack = [absBase]
-  while (stack.length) {
-    const dir = stack.pop()
-    let entries
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true })
-    } catch {
-      continue
-    }
-    for (const entry of entries) {
-      if (entry.name === 'node_modules' || entry.name === 'dist') continue
-      const full = path.join(dir, entry.name)
-      if (entry.isDirectory()) {
-        stack.push(full)
-        continue
-      }
-      if (entry.isFile()) out.push(path.relative(REPO_ROOT, full))
-    }
-  }
-  return out
+  return walk(absBase, ['']).map((file) => path.relative(REPO_ROOT, file))
 }
 
 /* ------------------------------------------------------------------ *
@@ -256,24 +225,9 @@ function checkUnresolvedImports() {
       path.join(base, 'index.js'),
     ].some((candidate) => fs.existsSync(path.join(REPO_ROOT, candidate)))
 
-  const files = []
-  for (const root of SRC_ROOTS) {
-    const stack = [path.join(REPO_ROOT, root)]
-    while (stack.length) {
-      const dir = stack.pop()
-      if (!fs.existsSync(dir)) continue
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name)
-        if (entry.isDirectory()) {
-          stack.push(full)
-          continue
-        }
-        if (entry.isFile() && /\.(ts|tsx|vue|mjs|js)$/.test(entry.name) && !entry.name.endsWith('.d.ts')) {
-          files.push(full)
-        }
-      }
-    }
-  }
+  const files = SRC_ROOTS.flatMap((root) =>
+    walk(path.join(REPO_ROOT, root), ['.ts', '.tsx', '.vue', '.mjs', '.js']).filter((file) => !file.endsWith('.d.ts')),
+  )
 
   const broken = []
   for (const file of files) {

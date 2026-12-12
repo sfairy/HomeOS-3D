@@ -2,32 +2,32 @@
  * 工作区文档：页面与组件增删改、分组、共享引用、坐标与尺寸、编辑模式与预览重绘。
  */
 import { EditorContext } from '../canvas/editor-context'
-import { PanelRenderer as PanelRenderer2 } from '../../panel-renderer/renderer'
-import { applyCollectionLayerOrder as applyCollectionLayerOrder2 } from '../editor'
-import { canGroupComponents as canGroupComponents2 } from '../editor'
-import { clone as clone2 } from '../editor'
-import { componentBounds as componentBounds2 } from '../editor'
-import { componentDirectLocation as componentDirectLocation2 } from '../component-tree'
-import { componentLabel as componentLabel2 } from '../editor'
-import { documentSignature as documentSignature2 } from '../editor'
-import { ensureSharedComponentReference as ensureSharedComponentReference2 } from '../editor'
-import { findComponent as findComponent2 } from '../component-tree'
-import { findComponentLocation as findComponentLocation2 } from '../component-tree'
-import { groupNameForCollection as groupNameForCollection2 } from '../editor'
-import { newId as newId2 } from '../editor'
-import { syncSharedComponentReferenceOrder as syncSharedComponentReferenceOrder2 } from '../editor'
+import { PanelRenderer } from '../../panel-renderer/renderer'
+import { applyCollectionLayerOrder } from '../editor'
+import { canGroupComponents } from '../editor'
+import { clone } from '../editor'
+import { componentBounds } from '../editor'
+import { componentDirectLocation } from '../component-tree'
+import { componentLabel } from '../editor'
+import { documentSignature } from '../editor'
+import { ensureSharedComponentReference } from '../editor'
+import { findComponent } from '../component-tree'
+import { findComponentLocation } from '../component-tree'
+import { groupNameForCollection } from '../editor'
+import { newId } from '../editor'
+import { syncSharedComponentReferenceOrder } from '../editor'
 
 export interface WorkspaceDocumentDeps {
   editorCtx: EditorContext
   airConditionerPreviewStateByComponentId: any
-  clearComponentSelection: any
+  clearComponentSelection: (...args: any[]) => any
   collectComponentsByType: (...args: any[]) => any[]
   componentGroupRenameDialogElement: any
   componentGroupRenameInputElement: any
   componentGroupRenameMessageElement: any
-  componentListForScope: any
+  componentListForScope: (...args: any[]) => any
   coverMotorButtonElement: any
-  currentPage: any
+  currentPage: (...args: any[]) => any
   customPopupEditorElement: any
   dashboardDisplayHintElement: any
   dashboardDisplayLinkElement: any
@@ -36,13 +36,13 @@ export interface WorkspaceDocumentDeps {
   displayDeviceCountElement: any
   editorCanvasElement: any
   ensureEditorRenderer: any
-  findPageComponentsByType: any
+  findPageComponentsByType: (...args: any[]) => any
   handleOperationError: any
   historySeriesCacheById: any
   iconButtonEffectPreviewStateByComponentId: any
   iconButtonPreviewStateByComponentId: any
   loadNavigationIconOptions: any
-  mutateDocument: any
+  mutateDocument: (...args: any[]) => any
   navigationPreviewStateByComponentId: any
   navigatorContentElement: any
   pageActionsButtonElement: any
@@ -51,9 +51,9 @@ export interface WorkspaceDocumentDeps {
   projectSummary: any
   renderComponentLists: any
   renderCustomPopupEditor: any
-  renderWorkspaceResolution: any
-  resetPreviewStates: any
-  resizeWorkspaceCanvas: any
+  renderWorkspaceResolution: (...args: any[]) => any
+  resetPreviewStates: (...args: any[]) => any
+  resizeWorkspaceCanvas: (...args: any[]) => any
   runAuxBackup: any
   runCase: any
   runSlot: any
@@ -66,9 +66,9 @@ export interface WorkspaceDocumentDeps {
   showPopupEditorButtonElement: any
   showPopupEditorElement: any
   syncAddComponentButton: any
-  syncDefaultPageAction: any
-  syncRendererSelection: any
-  unbindDisplayDeviceError: any
+  syncDefaultPageAction: (...args: any[]) => any
+  syncRendererSelection: (...args: any[]) => any
+  unbindDisplayDeviceError: (...args: any[]) => any
   value: any
   virtualEntityStateCacheById: any
   workspaceResolutionElement: any
@@ -96,7 +96,7 @@ export function renderDashboardPreview(
     return
   }
   deps.editorCtx.dashboardPreviewRenderer ||
-    ((deps.editorCtx.dashboardPreviewRenderer = new PanelRenderer2(deps.dashboardPreviewElement, {
+    ((deps.editorCtx.dashboardPreviewRenderer = new PanelRenderer(deps.dashboardPreviewElement, {
       editable: false,
       editorWorkspace: true,
       historySeriesCache: deps.historySeriesCacheById,
@@ -274,11 +274,11 @@ export function currentPage(deps: WorkspaceDocumentDeps) {
 
 export function groupSelectedComponents(deps: WorkspaceDocumentDeps, requestedComponentIds: any) {
   const groupedComponentIds = [...new Set(requestedComponentIds || [])]
-  if (!canGroupComponents2(groupedComponentIds, deps.editorCtx.activeProject?.document)) {
+  if (!canGroupComponents(groupedComponentIds, deps.editorCtx.activeProject?.document)) {
     deps.handleOperationError(new Error('请选择同一页面或同一侧边栏中的两个或更多控件后再成组。'))
     return
   }
-  const newGroupId = newId2('group')
+  const newGroupId = newId('group')
   return (
     (deps.editorCtx.selectedComponentId = newGroupId),
     (deps.editorCtx.selectedComponentIdsSet = new Set([newGroupId])),
@@ -286,14 +286,14 @@ export function groupSelectedComponents(deps: WorkspaceDocumentDeps, requestedCo
     (deps.editorCtx.activeGroupId = null),
     deps.mutateDocument((groupDocument: any) => {
       const groupComponentLocations = groupedComponentIds.map((groupIdItem) =>
-        componentDirectLocation2(groupDocument, groupIdItem),
+        componentDirectLocation(groupDocument, groupIdItem),
       )
       if (groupComponentLocations.some((resolvedLocation) => !resolvedLocation)) return
       const collection = groupComponentLocations[0].collection,
         sort = groupComponentLocations
           .map((componentLocationItem) => componentLocationItem.component)
           .sort((componentA, componentB) => collection.indexOf(componentA) - collection.indexOf(componentB)),
-        memberBounds = sort.map((boundsMemberComponent) => componentBounds2(boundsMemberComponent)),
+        memberBounds = sort.map((boundsMemberComponent) => componentBounds(boundsMemberComponent)),
         groupMinLeft = Math.min(...memberBounds.map((minLeftBounds) => minLeftBounds.left)),
         groupMinTop = Math.min(...memberBounds.map((minTopBounds) => minTopBounds.top)),
         groupMaxRight = Math.max(...memberBounds.map((maxRightBounds) => maxRightBounds.right)),
@@ -320,7 +320,7 @@ export function groupSelectedComponents(deps: WorkspaceDocumentDeps, requestedCo
             zIndex: 1,
           },
           properties: {
-            label: groupNameForCollection2(collection),
+            label: groupNameForCollection(collection),
           },
           bindings: {} as Record<string, any>,
           actions: {} as Record<string, any>,
@@ -332,7 +332,7 @@ export function groupSelectedComponents(deps: WorkspaceDocumentDeps, requestedCo
       if (
         (filter.splice(Math.min(groupInsertIndex, filter.length), 0, groupComponent),
         collection.splice(0, collection.length, ...filter),
-        applyCollectionLayerOrder2(collection),
+        applyCollectionLayerOrder(collection),
         groupComponentLocations[0].scope === 'shared')
       ) {
         for (const sharedSyncPageEntry of groupDocument.pages || []) {
@@ -346,14 +346,14 @@ export function groupSelectedComponents(deps: WorkspaceDocumentDeps, requestedCo
           remainingSharedIds.splice(Math.min(firstSharedIndex, remainingSharedIds.length), 0, newGroupId),
             (sharedSyncPageEntry.sharedComponentIds = [...new Set(remainingSharedIds)])
         }
-        syncSharedComponentReferenceOrder2(groupDocument)
+        syncSharedComponentReferenceOrder(groupDocument)
       }
     })
   )
 }
 
 export function ungroupComponent(deps: WorkspaceDocumentDeps, groupIdToUngroup: any) {
-  const groupLocationEntry = findComponentLocation2(deps.editorCtx.activeProject?.document, groupIdToUngroup)
+  const groupLocationEntry = findComponentLocation(deps.editorCtx.activeProject?.document, groupIdToUngroup)
   if (!groupLocationEntry || groupLocationEntry.component.type !== 'group') return
   const groupChildIds = (groupLocationEntry.component.children || []).map(
     (groupChildComponent: any) => groupChildComponent.id,
@@ -363,7 +363,7 @@ export function ungroupComponent(deps: WorkspaceDocumentDeps, groupIdToUngroup: 
     (deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId),
     (deps.editorCtx.activeGroupId = null),
     deps.mutateDocument((ungroupDocument: any) => {
-      const ungroupLocation = findComponentLocation2(ungroupDocument, groupIdToUngroup)
+      const ungroupLocation = findComponentLocation(ungroupDocument, groupIdToUngroup)
       if (!ungroupLocation || ungroupLocation.component.type !== 'group') return
       const groupPosition = ungroupLocation.component.position || {},
         groupStyle = ungroupLocation.component.style || {},
@@ -407,7 +407,7 @@ export function ungroupComponent(deps: WorkspaceDocumentDeps, groupIdToUngroup: 
         })
       if (
         (ungroupLocation.collection.splice(ungroupLocation.index, 1, ...ungroupedChildren),
-        applyCollectionLayerOrder2(ungroupLocation.collection),
+        applyCollectionLayerOrder(ungroupLocation.collection),
         ungroupLocation.scope === 'shared' && ungroupLocation.root)
       ) {
         for (const ungroupPageEntry of ungroupDocument.pages || []) {
@@ -421,17 +421,17 @@ export function ungroupComponent(deps: WorkspaceDocumentDeps, groupIdToUngroup: 
             ),
             (ungroupPageEntry.sharedComponentIds = [...new Set(ungroupPageSharedIds)]))
         }
-        syncSharedComponentReferenceOrder2(ungroupDocument)
+        syncSharedComponentReferenceOrder(ungroupDocument)
       }
     })
 }
 
 export function openGroupRenameDialog(deps: WorkspaceDocumentDeps, renameGroupId: any) {
-  const groupComponentForRename = findComponent2(deps.editorCtx.activeProject?.document, renameGroupId)?.component
+  const groupComponentForRename = findComponent(deps.editorCtx.activeProject?.document, renameGroupId)?.component
   !groupComponentForRename ||
     groupComponentForRename.type !== 'group' ||
     ((deps.componentGroupRenameDialogElement.dataset.groupId = renameGroupId),
-    (deps.componentGroupRenameInputElement.value = componentLabel2(groupComponentForRename)),
+    (deps.componentGroupRenameInputElement.value = componentLabel(groupComponentForRename)),
     deps.setSettingsMessage(deps.componentGroupRenameMessageElement, ''),
     deps.componentGroupRenameDialogElement.showModal(),
     window.setTimeout(() => deps.componentGroupRenameInputElement.focus(), 0))
@@ -445,18 +445,18 @@ export function normalizeHexColor(_deps: WorkspaceDocumentDeps, colorValue: any)
 }
 
 export function removedComponent(deps: WorkspaceDocumentDeps) {
-  return findComponent2(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedComponentId)?.component || null
+  return findComponent(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedComponentId)?.component || null
 }
 
 export function removalPageEntry(deps: WorkspaceDocumentDeps, remainingSharedId: any) {
   return [...new Set(remainingSharedId || [])].filter(
-    (selectedComponent) => !!findComponent2(deps.editorCtx.activeProject?.document, selectedComponent)?.component,
+    (selectedComponent) => !!findComponent(deps.editorCtx.activeProject?.document, selectedComponent)?.component,
   )
 }
 
 export function componentListForScope(deps: WorkspaceDocumentDeps, groupListScope: any) {
   if (deps.editorCtx.activeGroupId) {
-    const groupScopeComponent = findComponent2(
+    const groupScopeComponent = findComponent(
       deps.editorCtx.activeProject?.document,
       deps.editorCtx.activeGroupId,
     )?.component
@@ -546,7 +546,7 @@ export function selectComponent(
     preserveGroup: preserveGroupSelection = false,
   } = {},
 ) {
-  const clickedLocation = findComponent2(deps.editorCtx.activeProject?.document, clickedComponentId)
+  const clickedLocation = findComponent(deps.editorCtx.activeProject?.document, clickedComponentId)
   if (!clickedLocation) {
     deps.clearComponentSelection(),
       deps.syncRendererSelection(),
@@ -554,7 +554,7 @@ export function selectComponent(
       deps.coverMotorButtonElement()
     return
   }
-  const anchorComponentLocation = findComponent2(
+  const anchorComponentLocation = findComponent(
       deps.editorCtx.activeProject?.document,
       deps.editorCtx.selectedComponentId,
     ),
@@ -606,8 +606,8 @@ export function selectComponent(
     }
   }
   if (clickedLocation.scope === 'shared' && deps.currentPage()?.path) {
-    const pendingDocument = clone2(deps.editorCtx.activeProject.document)
-    ensureSharedComponentReference2(pendingDocument, clickedComponentId, deps.currentPage().path) &&
+    const pendingDocument = clone(deps.editorCtx.activeProject.document)
+    ensureSharedComponentReference(pendingDocument, clickedComponentId, deps.currentPage().path) &&
       deps.projectSummary(pendingDocument, deps.currentPage().path).catch(deps.handleOperationError)
   }
   deps.editorCtx.selectedComponentId && deps.setComponentScope(clickedLocation.scope),
@@ -631,8 +631,8 @@ export function mutateDocument(
       .then(async () => {
         if (!queuedWriteHandler()) return
         if (!deps.editorCtx.activeProject) throw new Error('请先选择仪表盘。')
-        const queuedWrite = documentSignature2(deps.editorCtx.activeProject.document),
-          workingDocument = clone2(deps.editorCtx.activeProject.document),
+        const queuedWrite = documentSignature(deps.editorCtx.activeProject.document),
+          workingDocument = clone(deps.editorCtx.activeProject.document),
           mutatorResult = await documentMutator(workingDocument)
         if (
           !(

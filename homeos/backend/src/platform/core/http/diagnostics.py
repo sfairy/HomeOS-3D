@@ -318,6 +318,34 @@ def update_request_context(request: Request, *, finished: bool = False, **fields
     return dict(context)
 
 
+def log_operation(
+    request: Request,
+    level: str,
+    source: str,
+    category: str,
+    message: str,
+    *,
+    finished: bool = True,
+    **fields: Any,
+) -> None:
+    """写一条操作日志，并把稳定字段（``code`` / ``eventType`` / ``phase`` …）并进诊断上下文。
+
+    路由里原本是「``global_log.append(level, source, category, message, context=update_request_context(...))``」
+    五到十九行的写法，24 处各自展开一次。收成一处后：``finished=True`` 不会漏、字段顺序一致、
+    日志仓储未装配时也不会抛（``getattr(...)`` 兜底与 ``remember_diagnostic_event`` 同口径）。
+    """
+    store = getattr(request.app.state, "global_log", None)
+    if store is None:
+        return
+    store.append(
+        level,
+        source,
+        category,
+        message,
+        context=update_request_context(request, finished=finished, **fields),
+    )
+
+
 def remember_diagnostic_event(request: Request, *, level: str, message: str, **fields: Any) -> None:
     """记一条**立即**的阶段事件（调用方已持有业务锁、可安全写日志的场景）。"""
     store = getattr(request.app.state, "global_log", None)

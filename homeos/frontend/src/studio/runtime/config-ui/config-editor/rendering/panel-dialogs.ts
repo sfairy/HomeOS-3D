@@ -20,18 +20,15 @@ import { configurationProgress } from '../../configuration-progress'
 import {
   createCurtainGroup as createCurtainGroup2,
   curtainGroupCandidates as curtainGroupCandidates2,
-  curtainGroupEntryId as curtainGroupEntryId2,
+  curtainGroupEntryId,
 } from '../../../cover/cover'
 import { windowBindingHint } from '@/studio/shared/scene/window/models'
-import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
-import { withFixedLightEffects as withFixedLightEffects2 } from '@/studio/bridge/presets'
-import {
-  DEFAULT_LABEL_ICON_SIZE as DEFAULT_LABEL_ICON_SIZE2,
-  DEFAULT_LABEL_SIZE as DEFAULT_LABEL_SIZE2,
-} from '@/studio/bridge/temperature-humidity'
-import { copyBatchFields as copyBatchFields2, openBatchApply as openBatchApply2 } from '../../batch-apply'
-import { nasGroups as nasGroups2 } from '../../../nas/nas'
-import { requestInteraction3dAccess as requestInteraction3dAccess2 } from '@/studio/bridge/bridge'
+import { randomUUID } from '@/kernel/core/random-uuid'
+import { withFixedLightEffects } from '@/studio/bridge/presets'
+import { DEFAULT_LABEL_ICON_SIZE, DEFAULT_LABEL_SIZE } from '@/studio/bridge/temperature-humidity'
+import { copyBatchFields, openBatchApply } from '../../batch-apply'
+import { nasGroups } from '../../../nas/nas'
+import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
 
 /**
  * 面板弹窗需要的外部句柄（**只读**，无 `let` 捕获、无重赋值）。
@@ -184,13 +181,13 @@ function openVacuumModelAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent:
     isAdding = true
     confirmButtonElement.disabled = true
     try {
-      await requestInteraction3dAccess2()
+      await requestInteraction3dAccess()
       if (editorHost.isDisposed || !editorHost.isAccessAllowed) throw new Error('该配置已变更，请重新选择。')
       const chosenOption = modelSelectElement.value,
         chosenModel = addableModels.find((addableModelEntry) => addableModelEntry.key === chosenOption)
       if (!chosenModel) throw new Error('该对象已添加或不再可用，请重新选择。')
       const newItem = {
-        id: randomUUID2(),
+        id: randomUUID(),
         floorId: chosenModel.floor.id,
         [editorHost.modelIdKey]: chosenModel.group.id,
         entityId: '',
@@ -361,7 +358,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
         throw new Error('该配置已变更，请重新选择。')
       isAdding = true
       try {
-        await requestInteraction3dAccess2()
+        await requestInteraction3dAccess()
         if (editorHost.isDisposed || !editorHost.isAccessAllowed || addGeneration !== editorHost.pickerGeneration)
           throw new Error('该配置已变更，请重新选择。')
         const chosenModel = listAddableModels().find(
@@ -369,7 +366,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
         )
         if (!chosenModel) throw new Error('该对象已添加或不再可用，请重新选择。')
         const newItem = {
-          id: randomUUID2(),
+          id: randomUUID(),
           floorId: chosenModel.floor.id,
           [editorHost.modelIdKey]: chosenModel.group.id,
           entityId: '',
@@ -405,7 +402,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
               ? { visualMode: 'tower' }
               : {}),
         }
-        editorHost.usesModelBinding || Object.assign(newItem, withFixedLightEffects2(newItem)),
+        editorHost.usesModelBinding || Object.assign(newItem, withFixedLightEffects(newItem)),
           editorHost.getItemList().push(newItem),
           (editorHost.text = newItem.id),
           refreshEditorPreview(),
@@ -470,7 +467,7 @@ export async function openVacuumRoomPicker(deps: PanelDialogsDeps, roomPickerTri
                 flatMap.length
               : roomVacuumModel?.[axisKey] || 0,
           roomShortcutItem = {
-            id: randomUUID2(),
+            id: randomUUID(),
             entityId: pickedRoomEntityId,
             // 标签会画在场景上：只印名字，解析不到给通用文案，绝不回落实体 ID。
             label: entityMetadataEntry?.name || entityStateSnapshot?.attributes?.friendly_name || '房间快捷按钮',
@@ -563,7 +560,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
           editorHost.structuredClone2.environment,
           onCancel.id,
           statusBodyElement.value,
-          randomUUID2(),
+          randomUUID(),
         )
         // 弹窗打开期间对方窗帘可能已被删除/改绑：`createCurtainGroup` 会抛错，
         // 但「找不到那扇窗帘」要单独给一句明确的文案（原文）。
@@ -573,7 +570,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
             ...editorHost.getCurtainGroupList(),
             trimmedStatusValues,
           ]),
-          (editorHost.text = curtainGroupEntryId2(trimmedStatusValues)),
+          (editorHost.text = curtainGroupEntryId(trimmedStatusValues)),
           closeAddDialog(),
           refreshEditorPreview(),
           renderPanel()
@@ -638,7 +635,7 @@ export function openMetricsDialog(deps: PanelDialogsDeps, metricsTargetEntry: an
     selectionSummaryElement,
   )
   const nasFieldsContainerElement = editorHost.createElement('div', 'i3d-nas-fields'),
-    filter = nasGroups2(statusSource).filter(([nasGroupKey]) =>
+    filter = nasGroups(statusSource).filter(([nasGroupKey]) =>
       statusSource.metrics.some((nasGroupProbe: any) => nasGroupProbe.group === nasGroupKey),
     ),
     groupControlsByKey = new Map(),
@@ -925,7 +922,7 @@ export function openCurtainGroupBatchApplyDialog(deps: PanelDialogsDeps, sourceG
         batchCancelEvent.id !== sourceGroup.id &&
         (editorHost.isVacuumShortcutMode || batchCancelEvent.floorId === sourceGroup.floorId),
     )
-  editorHost.auxDialogElement = openBatchApply2({
+  editorHost.auxDialogElement = openBatchApply({
     title: linkedFieldProbe ? '应用组合窗帘设置' : '应用' + editorHost.kindLabel + '设置',
     source: options,
     targets: selectedFieldKeys,
@@ -949,11 +946,11 @@ export function openCurtainGroupBatchApplyDialog(deps: PanelDialogsDeps, sourceG
     },
     onApply: async (nextMemberId: any, createGroupError: any) => {
       if (
-        (await requestInteraction3dAccess2(),
+        (await requestInteraction3dAccess(),
         editorHost.isDisposed || !editorHost.isAccessAllowed || !editorHost.auxDialogElement?.open)
       )
         throw new Error('配置已关闭或授权不可用')
-      for (const batchTargetItem of nextMemberId) copyBatchFields2(batchTargetItem, options, createGroupError)
+      for (const batchTargetItem of nextMemberId) copyBatchFields(batchTargetItem, options, createGroupError)
       refreshEditorPreview(), renderPanel()
       // 上游在批量应用后写的是「已应用到 N 个目标，待保存配置」（不是通用的「有未保存的修改」）。
       const appliedStatusText = '已应用到 ' + nextMemberId.length + ' 个目标，待保存配置'
@@ -970,7 +967,7 @@ export function openLabelBatchApplyDialog(deps: PanelDialogsDeps, sourceLabelIte
   editorHost.isDisposed ||
     !editorHost.isAccessAllowed ||
     editorHost.auxDialogElement ||
-    (editorHost.auxDialogElement = openBatchApply2({
+    (editorHost.auxDialogElement = openBatchApply({
       title: '应用环境标签设置',
       source: sourceLabelItem,
       targets: editorHost
@@ -992,13 +989,13 @@ export function openLabelBatchApplyDialog(deps: PanelDialogsDeps, sourceLabelIte
           key: 'size',
           label: '信息框宽度',
           unit: ' px',
-          fallback: DEFAULT_LABEL_SIZE2,
+          fallback: DEFAULT_LABEL_SIZE,
         },
         {
           key: 'iconSize',
           label: '文字大小',
           unit: ' px',
-          fallback: DEFAULT_LABEL_ICON_SIZE2,
+          fallback: DEFAULT_LABEL_ICON_SIZE,
         },
         {
           key: 'opacity',
@@ -1025,7 +1022,7 @@ export function openLabelBatchApplyDialog(deps: PanelDialogsDeps, sourceLabelIte
       },
       onApply: (appliedTargets: any, appliedValues: any) => {
         if (editorHost.isDisposed || !editorHost.isAccessAllowed) throw new Error('配置不可用')
-        for (const _args of appliedTargets) copyBatchFields2(_args, sourceLabelItem, appliedValues)
+        for (const _args of appliedTargets) copyBatchFields(_args, sourceLabelItem, appliedValues)
         refreshEditorPreview(), renderPanel()
         // 环境标签的批量应用文案单独一份（上游 `已应用到 N 个环境标签，待保存配置`）。
         const appliedStatusText = '已应用到 ' + appliedTargets.length + ' 个环境标签，待保存配置'

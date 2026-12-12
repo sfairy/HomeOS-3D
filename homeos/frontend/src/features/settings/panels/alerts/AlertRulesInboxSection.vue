@@ -50,13 +50,14 @@
       tone="rose"
       @retry="loadRules"
     >
-      <div v-if="rules.length === 0" class="settings-premium-empty settings-premium-empty--rose">
-        <Bell class="settings-premium-empty__icon" />
-        <p class="settings-premium-empty__title">{{ '暂无应用内规则' }}</p>
-        <p class="settings-premium-empty__desc">
-          {{ '实体状态满足条件时，将在 HomeOS 通知中心显示提醒' }}
-        </p>
-        <div class="settings-premium-empty__actions">
+      <SettingsEmptyState
+        v-if="rules.length === 0"
+        :icon="Bell"
+        title="暂无应用内规则"
+        description="实体状态满足条件时，将在 HomeOS 通知中心显示提醒"
+        tone="rose"
+      >
+        <template #actions>
           <button
             type="button"
             class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -64,8 +65,8 @@
           >
             {{ '新建规则' }}
           </button>
-        </div>
-      </div>
+        </template>
+      </SettingsEmptyState>
 
       <div v-else class="alert-rule-list">
         <article
@@ -139,6 +140,7 @@
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import { Activity, Bell, Filter, Trash2, Volume2 } from '@lucide/vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'

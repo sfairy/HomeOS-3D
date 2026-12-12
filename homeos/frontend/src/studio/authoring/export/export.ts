@@ -6,32 +6,29 @@
 import { EXPORT_MANIFEST_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { clampCameraFocalLength, clampCameraZoom } from '../scene/camera-constraints'
-import {
-  courtyardSurfaceRise as courtyardSurfaceRise2,
-  sceneModelOrigin as sceneModelOrigin2,
-} from '../plan/courtyard-geometry'
+import { courtyardSurfaceRise, sceneModelOrigin } from '../plan/courtyard-geometry'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { clamp as clamp2 } from '../plan/geometry'
+import { clamp } from '../plan/geometry'
 import {
-  buildLightDeltaPixels as buildLightDeltaPixels2,
-  EXPORT_IMAGE_EXTENSION as EXPORT_IMAGE_EXTENSION2,
-  EXPORT_IMAGE_MIME_TYPE as EXPORT_IMAGE_MIME_TYPE2,
-  EXPORT_IMAGE_QUALITY as EXPORT_IMAGE_QUALITY2,
-  buildStoredZip as buildStoredZip2,
-  EXPORT_RENDER_SCALE as EXPORT_RENDER_SCALE2,
-  scaledExportResolution as scaledExportResolution2,
+  buildLightDeltaPixels,
+  EXPORT_IMAGE_EXTENSION,
+  EXPORT_IMAGE_MIME_TYPE,
+  EXPORT_IMAGE_QUALITY,
+  buildStoredZip,
+  EXPORT_RENDER_SCALE,
+  scaledExportResolution,
 } from './encoding'
 import {
-  MAX_EXPORT_PRESET_COUNT as MAX_EXPORT_PRESET_COUNT2,
-  normalizeExportPresetSlots as normalizeExportPresetSlots2,
-  normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
-  exportPresetIsEmpty as exportPresetIsEmpty2,
-  normalizeExportPreset as normalizeExportPreset2,
+  MAX_EXPORT_PRESET_COUNT,
+  normalizeExportPresetSlots,
+  normalizeActiveExportPresetSlot,
+  exportPresetIsEmpty,
+  normalizeExportPreset,
 } from './presets'
-import { syncControlValue as syncControlValue2 } from '../editor-ui/controls'
+import { syncControlValue } from '../editor-ui/controls'
 import { materialThemeController } from '../materials/material-theme'
-import { syncStudioSelect as syncStudioSelect2 } from '../editor-ui/widgets'
-import { finite as finite2, normalizeLabelText as normalizeLabelText2 } from '../loaders/normalization'
+import { syncStudioSelect } from '../editor-ui/widgets'
+import { finite, normalizeLabelText } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
 import {
   type ExportImageOptions,
@@ -126,10 +123,10 @@ export function saveAsNewPreset(runtime: StudioAppRuntime) {
   if (!runtime.appCtx.pendingRuntimeSettings || runtime.appCtx.isInteractionLocked) return
   if (
     (runtime.saveExportPreset(),
-    (runtime.appCtx.studioProject.exportPresets = normalizeExportPresetSlots2(
+    (runtime.appCtx.studioProject.exportPresets = normalizeExportPresetSlots(
       runtime.appCtx.studioProject.exportPresets,
     )),
-    runtime.appCtx.studioProject.exportPresets.length >= MAX_EXPORT_PRESET_COUNT2)
+    runtime.appCtx.studioProject.exportPresets.length >= MAX_EXPORT_PRESET_COUNT)
   ) {
     runtime.showToast('最多可以保存 8 个导出存档。')
     return
@@ -246,10 +243,10 @@ export function prepareFreeCameraCapture(runtime: StudioAppRuntime) {
       : []),
   ),
     (runtime.exportFloorSelectElement.value = captureFloorId),
-    syncStudioSelect2(runtime.exportFloorSelectElement),
+    syncStudioSelect(runtime.exportFloorSelectElement),
     (runtime.exportFloorGapControlElement.hidden =
       !isExportAllFloors || runtime.appCtx.studioProject.floors.length <= 1),
-    syncControlValue2(runtime.exportFloorGapInput, finite2(runtime.appCtx.studioProject.exportFloorGap, 3).toFixed(1)),
+    syncControlValue(runtime.exportFloorGapInput, finite(runtime.appCtx.studioProject.exportFloorGap, 3).toFixed(1)),
     runtime.refreshFloorControls()
 }
 
@@ -369,8 +366,8 @@ export function canvasToBlob(_runtime: StudioAppRuntime, blobCanvas: any): Promi
       (resultBlob: any) => {
         resultBlob ? resolveBlob(resultBlob) : rejectBlob(new Error('无法生成导出图像。'))
       },
-      EXPORT_IMAGE_MIME_TYPE2,
-      EXPORT_IMAGE_QUALITY2,
+      EXPORT_IMAGE_MIME_TYPE,
+      EXPORT_IMAGE_QUALITY,
     )
   })
 }
@@ -403,7 +400,7 @@ export async function renderLightDeltaLayer(runtime: StudioAppRuntime, basePixel
   ;(shadowDeltaCanvas.width = basePixelBuffer.width), (shadowDeltaCanvas.height = basePixelBuffer.height)
   const shadowDeltaPainter = shadowDeltaCanvas.getContext('2d')
   if (!shadowDeltaPainter) throw new Error('当前浏览器无法创建透明灯光层。')
-  const deltaPixels = buildLightDeltaPixels2(basePixelBuffer.data, litPixelBuffer.data)
+  const deltaPixels = buildLightDeltaPixels(basePixelBuffer.data, litPixelBuffer.data)
   return (
     shadowDeltaPainter.putImageData(new ImageData(deltaPixels, basePixelBuffer.width, basePixelBuffer.height), 0, 0),
     runtime.canvasToBlob(shadowDeltaCanvas)
@@ -427,7 +424,7 @@ export async function renderLightShadowLayer(
   const shadowMaskPainter = shadowMaskCanvas.getContext('2d')
   if (!lightShadowPainter || !shadowMaskPainter) throw new Error('当前浏览器无法合成逐灯阴影。')
   const shadowLightList = shadowLightGroup.lights.filter(
-    (shadowLightEntry: any) => finite2(shadowLightEntry.lightBrightness, 0) > 0,
+    (shadowLightEntry: any) => finite(shadowLightEntry.lightBrightness, 0) > 0,
   )
   try {
     for (let shadowLightListIndex = 0; shadowLightListIndex < shadowLightList.length; shadowLightListIndex += 1) {
@@ -455,7 +452,7 @@ export async function renderLightShadowLayer(
       const ja3 = await runtime.renderExportImage(shadowWidth, shadowHeight, {
           pixels: true,
         }),
-        shadowDeltaPixels = buildLightDeltaPixels2(shadowBasePixels.data, ja3.imageData!.data)
+        shadowDeltaPixels = buildLightDeltaPixels(shadowBasePixels.data, ja3.imageData!.data)
       shadowMaskPainter.clearRect(0, 0, shadowWidth, shadowHeight),
         shadowMaskPainter.putImageData(new ImageData(shadowDeltaPixels, shadowWidth, shadowHeight), 0, 0),
         lightShadowPainter.drawImage(shadowMaskCanvas, 0, 0),
@@ -497,7 +494,7 @@ export function makeUniqueFileName(
   fileBaseName: any,
   fileNameIndex: any,
   usedFileNameSet: any,
-  fileExtension = EXPORT_IMAGE_EXTENSION2,
+  fileExtension = EXPORT_IMAGE_EXTENSION,
 ) {
   const dc2 = sanitizeExportName(fileBaseName, '灯组-' + (fileNameIndex + 1)),
     replace = String(fileExtension).replace(/^\./, '')
@@ -572,23 +569,23 @@ export function projectItemAnchor(
   const anchorPixelsPerMeter = anchorFloor.scene?.calibration?.pixelsPerMeter || 1
   let anchorLocalX = 0,
     anchorElevationY =
-      finite2(anchorItem.elevation, 0) +
-      ((anchorItem.type === 'airer' ? -1 : 1) * Math.max(0.02, finite2(anchorItem.height, 0.1))) / 2
+      finite(anchorItem.elevation, 0) +
+      ((anchorItem.type === 'airer' ? -1 : 1) * Math.max(0.02, finite(anchorItem.height, 0.1))) / 2
   anchorItem.type === 'courtyard-area' &&
-    (anchorElevationY = Math.max(0, finite2(anchorItem.elevation, 0)) + courtyardSurfaceRise2(anchorItem) - 0.006)
+    (anchorElevationY = Math.max(0, finite(anchorItem.elevation, 0)) + courtyardSurfaceRise(anchorItem) - 0.006)
   let anchorLocalZ = 0
   if (runtime.getPreviewFloorMode() === 'all') {
-    const itemRelativeX = (finite2(anchorItem.x, 0) - finite2(anchorFloor.originX, 0)) / anchorPixelsPerMeter,
-      itemRelativeY = (finite2(anchorItem.y, 0) - finite2(anchorFloor.originY, 0)) / anchorPixelsPerMeter,
-      anchorFloorsItemRotationRad = -ns2.MathUtils.degToRad(finite2(anchorFloor.rotation, 0))
+    const itemRelativeX = (finite(anchorItem.x, 0) - finite(anchorFloor.originX, 0)) / anchorPixelsPerMeter,
+      itemRelativeY = (finite(anchorItem.y, 0) - finite(anchorFloor.originY, 0)) / anchorPixelsPerMeter,
+      anchorFloorsItemRotationRad = -ns2.MathUtils.degToRad(finite(anchorFloor.rotation, 0))
     ;(anchorLocalX =
       itemRelativeX * Math.cos(anchorFloorsItemRotationRad) +
       itemRelativeY * Math.sin(anchorFloorsItemRotationRad) +
-      finite2(anchorFloor.offsetX, 0)),
+      finite(anchorFloor.offsetX, 0)),
       (anchorLocalZ =
         -itemRelativeX * Math.sin(anchorFloorsItemRotationRad) +
         itemRelativeY * Math.cos(anchorFloorsItemRotationRad) +
-        finite2(anchorFloor.offsetZ, 0))
+        finite(anchorFloor.offsetZ, 0))
     const sort2 = [...anchorFloors].sort(
         (sortLeftItem, sortRightItem) => sortLeftItem.elevation - sortRightItem.elevation,
       ),
@@ -596,19 +593,19 @@ export function projectItemAnchor(
         0,
         sort2.findIndex((indexItem) => indexItem.id === anchorFloor.id),
       )
-    anchorElevationY += floorGapOffset * finite2(runtime.appCtx.studioProject.exportFloorGap, 3)
+    anchorElevationY += floorGapOffset * finite(runtime.appCtx.studioProject.exportFloorGap, 3)
   } else {
-    const anchorModelOrigin = sceneModelOrigin2(anchorFloor.scene, anchorFloor)
-    ;(anchorLocalX = (finite2(anchorItem.x, 0) - anchorModelOrigin.x) / anchorPixelsPerMeter),
-      (anchorLocalZ = (finite2(anchorItem.y, 0) - anchorModelOrigin.y) / anchorPixelsPerMeter)
+    const anchorModelOrigin = sceneModelOrigin(anchorFloor.scene, anchorFloor)
+    ;(anchorLocalX = (finite(anchorItem.x, 0) - anchorModelOrigin.x) / anchorPixelsPerMeter),
+      (anchorLocalZ = (finite(anchorItem.y, 0) - anchorModelOrigin.y) / anchorPixelsPerMeter)
   }
   runtime.appCtx.threeCamera.updateMatrixWorld(true)
   const project = new ns2.Vector3(anchorLocalX, anchorElevationY, anchorLocalZ).project(runtime.appCtx.threeCamera)
   return ![project.x, project.y, project.z].every(Number.isFinite) || project.z < -1 || project.z > 1
     ? null
     : {
-        x: clamp2((project.x + 1) / 2, 0, 1),
-        y: clamp2((1 - project.y) / 2, 0, 1),
+        x: clamp((project.x + 1) / 2, 0, 1),
+        y: clamp((1 - project.y) / 2, 0, 1),
       }
 }
 
@@ -785,8 +782,8 @@ export function closePresetRenameDialog(runtime: StudioAppRuntime) {
 export function openPresetRenameDialog(runtime: StudioAppRuntime) {
   if (runtime.appCtx.isInteractionLocked) return
   runtime.saveExportPreset()
-  const renamePresetSlots = normalizeExportPresetSlots2(runtime.appCtx.studioProject?.exportPresets),
-    renameActiveSlot = normalizeActiveExportPresetSlot2(
+  const renamePresetSlots = normalizeExportPresetSlots(runtime.appCtx.studioProject?.exportPresets),
+    renameActiveSlot = normalizeActiveExportPresetSlot(
       runtime.appCtx.studioProject?.activeExportPresetSlot,
       renamePresetSlots.length,
     )
@@ -801,9 +798,9 @@ export function openPresetRenameDialog(runtime: StudioAppRuntime) {
 
 export async function openPresetDeleteDialog(runtime: StudioAppRuntime) {
   if (runtime.appCtx.isInteractionLocked) return
-  const deletePresetSlots = normalizeExportPresetSlots2(runtime.appCtx.studioProject?.exportPresets)
+  const deletePresetSlots = normalizeExportPresetSlots(runtime.appCtx.studioProject?.exportPresets)
   if (deletePresetSlots.length <= 1) return
-  const deleteActiveSlot = normalizeActiveExportPresetSlot2(
+  const deleteActiveSlot = normalizeActiveExportPresetSlot(
     runtime.appCtx.studioProject?.activeExportPresetSlot,
     deletePresetSlots.length,
   )
@@ -844,9 +841,9 @@ function confirmPresetDeletion(presetLabel: string): Promise<boolean> {
 }
 
 function confirmDeletePreset(runtime: StudioAppRuntime) {
-  const updatedPresetSlots = normalizeExportPresetSlots2(runtime.appCtx.studioProject?.exportPresets)
+  const updatedPresetSlots = normalizeExportPresetSlots(runtime.appCtx.studioProject?.exportPresets)
   if (updatedPresetSlots.length <= 1) return
-  const deletedSlotIndex = normalizeActiveExportPresetSlot2(
+  const deletedSlotIndex = normalizeActiveExportPresetSlot(
       runtime.appCtx.studioProject?.activeExportPresetSlot,
       updatedPresetSlots.length,
     ),
@@ -911,8 +908,8 @@ export function openExportDialog(runtime: StudioAppRuntime, exportDialogOptions:
 }
 
 export function renderExportPresetSlots(runtime: StudioAppRuntime) {
-  const normalizedExportPresets = normalizeExportPresetSlots2(runtime.appCtx.studioProject?.exportPresets),
-    normalizedActiveSlot = normalizeActiveExportPresetSlot2(
+  const normalizedExportPresets = normalizeExportPresetSlots(runtime.appCtx.studioProject?.exportPresets),
+    normalizedActiveSlot = normalizeActiveExportPresetSlot(
       runtime.appCtx.studioProject?.activeExportPresetSlot,
       normalizedExportPresets.length,
     )
@@ -947,10 +944,10 @@ export function renderExportPresetSlots(runtime: StudioAppRuntime) {
     }),
   )
   const activePreset = normalizedExportPresets[normalizedActiveSlot]
-  ;(runtime.exportPresetAddButton.disabled = normalizedExportPresets.length >= MAX_EXPORT_PRESET_COUNT2),
+  ;(runtime.exportPresetAddButton.disabled = normalizedExportPresets.length >= MAX_EXPORT_PRESET_COUNT),
     (runtime.exportPresetRenameButton.disabled = !activePreset),
     (runtime.exportPresetDeleteButton.disabled = normalizedExportPresets.length <= 1)
-  const isPresetEmpty = exportPresetIsEmpty2(activePreset, runtime.appCtx.isExportPresetDirty)
+  const isPresetEmpty = exportPresetIsEmpty(activePreset, runtime.appCtx.isExportPresetDirty)
   ;(runtime.exportPresetEmptyStateElement.hidden = !isPresetEmpty),
     (runtime.exportPresetEmptyTitleElement.textContent = activePreset
       ? runtime.formatPresetLabel(activePreset, normalizedActiveSlot) + '已设置'
@@ -960,7 +957,7 @@ export function renderExportPresetSlots(runtime: StudioAppRuntime) {
 export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName = '' } = {}) {
   if (runtime.appCtx.threeCamera.isPerspectiveCamera) {
     const cameraFocalLengthInput = runtime.selectElement('#camera-focal-length'),
-      inputFocalLength = clampCameraFocalLength(finite2(cameraFocalLengthInput?.value, runtime.getCameraFocalLength()))
+      inputFocalLength = clampCameraFocalLength(finite(cameraFocalLengthInput?.value, runtime.getCameraFocalLength()))
     runtime.cameraSettings().cameraFocalLength = inputFocalLength
     for (const focalLengthControl of runtime.cameraFocalLengthControls)
       focalLengthControl.value = String(Math.round(inputFocalLength))
@@ -968,14 +965,14 @@ export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName 
   }
   const { width: wn8, height: wn9 } = runtime.stateViewportAspectGetCanvasSize(),
     exportCameraTarget = runtime.appCtx.orbitControls.target
-  return normalizeExportPreset2({
+  return normalizeExportPreset({
     name: presetName,
     width: wn8,
     height: wn9,
     lockRatio: runtime.exportLockRatioInput.checked,
     floorMode: runtime.getPreviewFloorMode() === 'all' ? 'all' : 'floor',
     floorId: runtime.getActiveFloor()?.id || runtime.appCtx.activeFloorId,
-    floorGap: finite2(runtime.appCtx.studioProject.exportFloorGap, 3),
+    floorGap: finite(runtime.appCtx.studioProject.exportFloorGap, 3),
     camera: {
       mode: runtime.appCtx.threeCamera.isPerspectiveCamera ? 'perspective' : 'orthographic',
       view: runtime.getCameraView(),
@@ -1066,7 +1063,7 @@ export function applyExportPreset(
   presetSlotIndexToApply: any,
   applyOptions: ApplyExportOptions = {},
 ) {
-  const appliedPreset = normalizeExportPreset2(runtime.appCtx.studioProject?.exportPresets?.[presetSlotIndexToApply])
+  const appliedPreset = normalizeExportPreset(runtime.appCtx.studioProject?.exportPresets?.[presetSlotIndexToApply])
   if (!appliedPreset || !runtime.appCtx.pendingRuntimeSettings) return false
   ;(runtime.exportWidthInput.value = String(appliedPreset.width)),
     (runtime.exportHeightInput.value = String(appliedPreset.height)),
@@ -1133,12 +1130,12 @@ export function saveExportPreset(runtime: StudioAppRuntime) {
     !runtime.appCtx.isExportPresetDirty)
   )
     return false
-  const targetPresetSlot = normalizeActiveExportPresetSlot2(
+  const targetPresetSlot = normalizeActiveExportPresetSlot(
     runtime.appCtx.studioProject?.activeExportPresetSlot,
     runtime.appCtx.studioProject?.exportPresets?.length,
   )
   if (!runtime.appCtx.pendingRuntimeSettings || runtime.appCtx.isInteractionLocked) return false
-  runtime.appCtx.studioProject.exportPresets = normalizeExportPresetSlots2(runtime.appCtx.studioProject.exportPresets)
+  runtime.appCtx.studioProject.exportPresets = normalizeExportPresetSlots(runtime.appCtx.studioProject.exportPresets)
   const currentPresetName = runtime.appCtx.studioProject.exportPresets[targetPresetSlot]?.name || ''
   return (
     (runtime.appCtx.studioProject.exportPresets[targetPresetSlot] = runtime.buildExportPreset({
@@ -1169,7 +1166,7 @@ export function formatPresetLabel(runtime: StudioAppRuntime, labelPreset: any, l
 }
 
 export function makeUniquePresetName(runtime: StudioAppRuntime, basePresetName: any, ignoredSlotIndex = -1) {
-  const normalizedPresetName = normalizeLabelText2(basePresetName, '导出视角', 24),
+  const normalizedPresetName = normalizeLabelText(basePresetName, '导出视角', 24),
     presetNameSet = new Set(
       (runtime.appCtx.studioProject?.exportPresets || [])
         .map((nameSlotPreset: any, nameSlotIndex: any) =>
@@ -1198,7 +1195,7 @@ export interface GenerateExportBundleDeps {
   captureUndoSnapshot: any
   collectSelectedExportFiles: any
   exportFolderNameInput: any
-  exportStatusElement: any
+  exportStatusElement: HTMLElement
   fetchStudioApi: any
   floorElevationFor: any
   getOrderedFloorList: any
@@ -1300,16 +1297,16 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
     return
   }
   const exportBaseSize = stateViewportAspectGetCanvasSize(),
-    { width: exportTargetWidth, height: exportTargetHeight } = scaledExportResolution2(
+    { width: exportTargetWidth, height: exportTargetHeight } = scaledExportResolution(
       exportBaseSize.width,
       exportBaseSize.height,
-      EXPORT_RENDER_SCALE2,
+      EXPORT_RENDER_SCALE,
     ),
     tu3 = captureOverviewCamera(),
     exportFileNames = {
-      background: '00底图.' + EXPORT_IMAGE_EXTENSION2,
-      backgroundWithPlan: '00底图带户型.' + EXPORT_IMAGE_EXTENSION2,
-      floorPlan: '00户型图.' + EXPORT_IMAGE_EXTENSION2,
+      background: '00底图.' + EXPORT_IMAGE_EXTENSION,
+      backgroundWithPlan: '00底图带户型.' + EXPORT_IMAGE_EXTENSION,
+      floorPlan: '00户型图.' + EXPORT_IMAGE_EXTENSION,
     },
     usedExportNameSet = new Set(
       Object.values(exportFileNames).map((exportNameValue) => exportNameValue.toLocaleLowerCase()),
@@ -1526,7 +1523,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       schemaVersion: EXPORT_MANIFEST_SCHEMA_VERSION,
       exportName: trim,
       floorMode: getPreviewFloorMode(),
-      floorPresentationGap: getPreviewFloorMode() === 'all' ? finite2(appCtx.studioProject.exportFloorGap, 3) : 0,
+      floorPresentationGap: getPreviewFloorMode() === 'all' ? finite(appCtx.studioProject.exportFloorGap, 3) : 0,
       floors: wl3.map((manifestFloor: any) => ({
         id: manifestFloor.id,
         name: manifestFloor.name,
@@ -1541,11 +1538,11 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         height: exportTargetHeight,
       },
       sourceResolution: exportBaseSize,
-      renderScale: EXPORT_RENDER_SCALE2,
+      renderScale: EXPORT_RENDER_SCALE,
       imageFormat: {
-        extension: EXPORT_IMAGE_EXTENSION2,
-        mimeType: EXPORT_IMAGE_MIME_TYPE2,
-        quality: EXPORT_IMAGE_QUALITY2,
+        extension: EXPORT_IMAGE_EXTENSION,
+        mimeType: EXPORT_IMAGE_MIME_TYPE,
+        quality: EXPORT_IMAGE_QUALITY,
       },
       camera: buildExportCamera(exportTargetWidth, exportTargetHeight),
       backgroundImage: qf2.has('background') ? exportFileNames.background : null,
@@ -1608,7 +1605,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       })
     }
     exportStatusElement.textContent = '正在打包 ZIP…'
-    const zipBytes = buildStoredZip2(generatedFileEntries)
+    const zipBytes = buildStoredZip(generatedFileEntries)
     exportStatusElement.textContent = '正在保存到 NAS data…'
     const blob = new Blob([zipBytes], {
         type: 'application/zip',
@@ -1715,14 +1712,14 @@ export interface OpenExportPanelDeps {
   captureCameraView: any
   captureOverviewCamera: any
   ensureSceneRendered: any
-  exportDialogElement: any
+  exportDialogElement: HTMLDialogElement
   exportFolderNameInput: any
   exportFolderQueryValue: any
   exportHeightInput: any
   exportLockRatioInput: any
   exportPackageButton: any
-  exportPreviewStageElement: any
-  exportStatusElement: any
+  exportPreviewStageElement: HTMLElement
+  exportStatusElement: HTMLElement
   exportWidthInput: any
   floorSelectionId: any
   getActiveFloor: any
@@ -1864,18 +1861,18 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
   ) {
     document.body.classList.add('auto-diagram-embedded')
     const uRLSearchParams = new URLSearchParams(window.location.search),
-      exportWidth = clamp2(
-        finite2(
+      exportWidth = clamp(
+        finite(
           uRLSearchParams.get('dashboard-width'),
-          finite2(uRLSearchParams.get('component-width'), exportWidthInput.value),
+          finite(uRLSearchParams.get('component-width'), exportWidthInput.value),
         ),
         320,
         4096,
       ),
-      exportHeight = clamp2(
-        finite2(
+      exportHeight = clamp(
+        finite(
           uRLSearchParams.get('dashboard-height'),
-          finite2(uRLSearchParams.get('component-height'), exportHeightInput.value),
+          finite(uRLSearchParams.get('component-height'), exportHeightInput.value),
         ),
         320,
         4096,
@@ -1888,7 +1885,7 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
   }
   syncExportSceneStyleLabel({ appCtx } as never)
   exportDialogElement.showModal(), exportPreviewStageElement.append(appCtx.threeRenderer.domElement)
-  const resolvedPresetSlot = normalizeActiveExportPresetSlot2(
+  const resolvedPresetSlot = normalizeActiveExportPresetSlot(
       appCtx.studioProject.activeExportPresetSlot,
       appCtx.studioProject.exportPresets.length,
     ),

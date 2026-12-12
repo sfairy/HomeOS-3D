@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from .client_address import client_ip_from_request
 from .cookies import resolve_session_cookie_secure
 from ..core.db.models import LoginSession, User
+from ..core.runtime.numbers import as_aware_utc
 
 #: 活跃时间刷新阈值：低于此间隔不写库，避免只读请求产生写放大。
 LAST_SEEN_REFRESH_SECONDS = 300
@@ -33,10 +34,6 @@ def new_session_token() -> str:
 def session_token_hash(token: str) -> str:
     """会话令牌的 sha256 十六进制（落库形态；令牌原文绝不持久化）。"""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
-
-
-def _aware(value: datetime) -> datetime:
-    return value if value.tzinfo is not None else value.replace(tzinfo=UTC)
 
 
 def create_login_session(
@@ -78,11 +75,11 @@ def resolve_login_session(
     if record is None:
         return None
     now = datetime.now(UTC)
-    if _aware(record.expires_at) <= now:
+    if as_aware_utc(record.expires_at) <= now:
         session.delete(record)
         session.commit()
         return None
-    if max_age_seconds is not None and now - _aware(record.last_seen_at) >= timedelta(
+    if max_age_seconds is not None and now - as_aware_utc(record.last_seen_at) >= timedelta(
         seconds=LAST_SEEN_REFRESH_SECONDS
     ):
         # 滑动续期：仅超过阈值才写库，避免只读请求产生写放大。

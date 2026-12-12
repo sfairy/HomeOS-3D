@@ -14,6 +14,7 @@ from .presets import resolve_action_kind  # noqa: F401  (保持模块语义对�
 from .runtime import assert_mode_actions_allowed, normalize_execution_mode, normalize_home_mode_json_array
 from ...platform.core.db.exec import run_db
 from ...platform.core.http.errors import bad_request
+from ...platform.core.runtime.clock import iso_ms_or_none
 from ...platform.core.runtime.params import non_negative_seconds
 from ...platform.core.runtime.zoned_time import (
     date_from_zoned_wall_clock,
@@ -216,12 +217,6 @@ async def apply_security_mode_or_fail(
     return bool(result)
 
 
-def _iso(value: Any) -> str | None:
-    if value is None:
-        return None
-    return value.strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"
-
-
 def _parse_json(raw: Any, fallback: Any) -> Any:
     if raw is None or raw == "":
         return fallback
@@ -290,8 +285,8 @@ def mode_to_dict(mode: Any) -> dict[str, Any]:
         # 条件组：None 表示无条件（旧行为）。
         "conditions": _parse_json_loud(mode.conditions, None, field="conditions", mode_id=mode_id),
         "executionMode": mode.execution_mode or "queued",
-        "createdAt": _iso(mode.created_at),
-        "updatedAt": _iso(mode.updated_at),
+        "createdAt": iso_ms_or_none(mode.created_at),
+        "updatedAt": iso_ms_or_none(mode.updated_at),
     }
 
 

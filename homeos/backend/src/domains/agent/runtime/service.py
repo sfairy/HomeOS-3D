@@ -113,7 +113,6 @@ from .turn_budget import (
     _js_stringify,
     _LlmLoopResult,
     _needs_batch_confirmation,
-    _now_ms,
     _result_uses_success_flag,
     _select_prior_history,
     _summarize_query_result,
@@ -124,6 +123,7 @@ from .turn_budget import (
     estimate_cost_cny,
     truncate_tool_result,
 )
+from ....platform.core.runtime.clock import now_ms as _now_ms
 
 
 class AgentService:

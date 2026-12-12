@@ -1,6 +1,6 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { clamp as clamp2 } from '../plan/geometry'
-import { finite as finite2 } from '../loaders/normalization'
+import { clamp } from '../plan/geometry'
+import { finite } from '../loaders/normalization'
 import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'
 import { cancelEditor3D } from './editor-3d'
 import { dismissOverlapPicker } from './overlap-and-preview'
@@ -14,17 +14,17 @@ export function getPanelRatioLimits(runtime: StudioAppRuntime) {
     resizerHeight = runtime.detailsResizerElement.parentElement?.getBoundingClientRect().height || 14,
     libraryPanelWidth = runtime.studioShellElement.querySelector('.library-panel')?.getBoundingClientRect().width || 168
   return {
-    minimumHeightRatio: clamp2(320 / panelMaxHeight, 0.08, 0.5),
-    maximumHeightRatio: clamp2((panelMaxHeight - resizerHeight - 170) / panelMaxHeight, 0.5, 0.94),
-    minimumWidthRatio: clamp2(360 / shellMaxWidth, 0.08, 0.45),
-    maximumWidthRatio: clamp2((shellMaxWidth - libraryPanelWidth - 20 - 320) / shellMaxWidth, 0.45, 0.86),
+    minimumHeightRatio: clamp(320 / panelMaxHeight, 0.08, 0.5),
+    maximumHeightRatio: clamp((panelMaxHeight - resizerHeight - 170) / panelMaxHeight, 0.5, 0.94),
+    minimumWidthRatio: clamp(360 / shellMaxWidth, 0.08, 0.45),
+    maximumWidthRatio: clamp((shellMaxWidth - libraryPanelWidth - 20 - 320) / shellMaxWidth, 0.45, 0.86),
   }
 }
 
 export function applyPanelRatios(runtime: StudioAppRuntime) {
   const yl2 = runtime.getPanelRatioLimits(),
-    previewPanelRatio = clamp2(
-      finite2(runtime.appCtx.studioState.settings?.previewPanelRatio, 0.52),
+    previewPanelRatio = clamp(
+      finite(runtime.appCtx.studioState.settings?.previewPanelRatio, 0.52),
       yl2.minimumHeightRatio,
       yl2.maximumHeightRatio,
     )
@@ -37,8 +37,8 @@ export function applyPanelRatios(runtime: StudioAppRuntime) {
 
 export function applyDetailsRatio(runtime: StudioAppRuntime) {
   const yl3 = runtime.getPanelRatioLimits(),
-    detailsPanelWidthRatio = clamp2(
-      finite2(runtime.appCtx.studioState.settings?.detailsPanelWidthRatio, 0.29),
+    detailsPanelWidthRatio = clamp(
+      finite(runtime.appCtx.studioState.settings?.detailsPanelWidthRatio, 0.29),
       yl3.minimumWidthRatio,
       yl3.maximumWidthRatio,
     )

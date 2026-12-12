@@ -1,7 +1,7 @@
 /* 控件删除：确认后从文档移除，并把被删控件剔出当前选择。 */
 import type { ComponentEditingDeps } from './component-editing'
-import { findComponent as findComponent2 } from '../component-tree'
-import { componentLabel as componentLabel2, removeComponent } from '../editor'
+import { findComponent } from '../component-tree'
+import { componentLabel, removeComponent } from '../editor'
 import { confirmAction } from '../../shared/ui'
 
 export async function deleteComponentIds(deps: ComponentEditingDeps, deleteComponentId: unknown) {
@@ -13,8 +13,8 @@ export async function deleteComponentIds(deps: ComponentEditingDeps, deleteCompo
   const targetLabel =
     nl5.length > 1
       ? '已选择的 ' + nl5.length + ' 个控件'
-      : componentLabel2(
-          findComponent2(deps.editorCtx.activeProject?.document, nl5[0])?.component || {
+      : componentLabel(
+          findComponent(deps.editorCtx.activeProject?.document, nl5[0])?.component || {
             type: '控件',
           },
         )

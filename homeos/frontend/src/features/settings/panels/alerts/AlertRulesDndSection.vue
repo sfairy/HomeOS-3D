@@ -228,11 +228,13 @@
       </SettingsCard>
 
       <SettingsCard v-else-if="!dndLoading" static>
-        <div class="settings-premium-empty settings-premium-empty--amber">
-          <Moon class="settings-premium-empty__icon" />
-          <p class="settings-premium-empty__title">{{ '无法加载免打扰设置' }}</p>
-          <p class="settings-premium-empty__desc">{{ '请确认已登录 admin 账户，或稍后重试' }}</p>
-          <div class="settings-premium-empty__actions">
+        <SettingsEmptyState
+          :icon="Moon"
+          title="无法加载免打扰设置"
+          description="请确认已登录 admin 账户，或稍后重试"
+          tone="amber"
+        >
+          <template #actions>
             <button
               type="button"
               class="settings-premium-empty__btn settings-premium-empty__btn--accent"
@@ -240,14 +242,15 @@
             >
               {{ '重新加载' }}
             </button>
-          </div>
-        </div>
+          </template>
+        </SettingsEmptyState>
       </SettingsCard>
     </ApiQueryState>
   </div>
 </template>
 
 <script setup>
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import { computed } from 'vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { BellOff, Clock, Filter, Moon, ShieldAlert, Sun } from '@lucide/vue'

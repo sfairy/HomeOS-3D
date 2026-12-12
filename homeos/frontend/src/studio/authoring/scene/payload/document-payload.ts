@@ -7,24 +7,21 @@
  */
 
 import { DASHBOARD_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
-import { clamp as clamp2 } from '../../plan/geometry'
+import { clamp } from '../../plan/geometry'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { createStudioDocument, normalizeScenePayload } from './scene-payload'
 import {
-  finite as finite2,
-  normalizeBaseLighting as normalizeBaseLighting2,
-  normalizeBaseLightingByTheme as normalizeBaseLightingByTheme2,
-  normalizeCameraSettings as normalizeCameraSettings2,
-  normalizeFixedCameraView as normalizeFixedCameraView2,
-  normalizeLabelText as normalizeLabelText2,
+  finite,
+  normalizeBaseLighting,
+  normalizeBaseLightingByTheme,
+  normalizeCameraSettings,
+  normalizeFixedCameraView,
+  normalizeLabelText,
 } from '../../loaders/normalization'
 import { floorDisplayName, generateId } from '../../editor-ui/naming'
 import { normalizeFloorRegions, normalizeFloorTones } from '../../plan/floor-finish'
 import { normalizeLightRangeArchive, normalizeLightRegionOverrides } from '../../plan/annotations'
-import {
-  normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
-  normalizeExportPresetSlots as normalizeExportPresetSlots2,
-} from '../../export/presets'
+import { normalizeActiveExportPresetSlot, normalizeExportPresetSlots } from '../../export/presets'
 
 /** 文档净化需要的外部状态：外部模型注册表 + 当前项目（只读默认层高）。 */
 interface StudioDocumentDeps {
@@ -38,7 +35,7 @@ export function createFloorRecord(
   documentSnapshot = createStudioDocument(),
 ) {
   const jd2 = normalizeScenePayload(documentSnapshot, deps.externalModelRegistry),
-    floorHeightStep = clamp2(finite2(deps.studioProject?.defaultFloorHeight, 3), 1.8, 8)
+    floorHeightStep = clamp(finite(deps.studioProject?.defaultFloorHeight, 3), 1.8, 8)
   return {
     id: generateId('floor'),
     name: floorDisplayName(floorElevationIndex),
@@ -65,23 +62,23 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
       ? floors2.map((rawFloor: any, rawFloorIndex: any) => {
           const jd3 = normalizeScenePayload(rawFloor?.scene, deps.externalModelRegistry),
             hasOriginInitialized = rawFloor?.originInitialized === true,
-            normalizedFloorName = normalizeLabelText2(rawFloor?.name, floorDisplayName(rawFloorIndex), 24),
+            normalizedFloorName = normalizeLabelText(rawFloor?.name, floorDisplayName(rawFloorIndex), 24),
             qd2 =
               normalizedFloorName === rawFloorIndex + 1 + '层' ? floorDisplayName(rawFloorIndex) : normalizedFloorName
           return {
             id: String(rawFloor?.id || generateId('floor')),
             name: qd2,
-            elevation: clamp2(finite2(rawFloor?.elevation, rawFloorIndex * 3), -30, 120),
-            offsetX: clamp2(finite2(rawFloor?.offsetX, 0), -100, 100),
-            offsetZ: clamp2(finite2(rawFloor?.offsetZ, 0), -100, 100),
-            rotation: clamp2(finite2(rawFloor?.rotation, 0), -180, 180),
+            elevation: clamp(finite(rawFloor?.elevation, rawFloorIndex * 3), -30, 120),
+            offsetX: clamp(finite(rawFloor?.offsetX, 0), -100, 100),
+            offsetZ: clamp(finite(rawFloor?.offsetZ, 0), -100, 100),
+            rotation: clamp(finite(rawFloor?.rotation, 0), -180, 180),
             originX: hasOriginInitialized
-              ? finite2(rawFloor?.originX, 0)
+              ? finite(rawFloor?.originX, 0)
               : jd3.background?.width
                 ? jd3.background.width / 2
                 : 0,
             originY: hasOriginInitialized
-              ? finite2(rawFloor?.originY, 0)
+              ? finite(rawFloor?.originY, 0)
               : jd3.background?.height
                 ? jd3.background.height / 2
                 : 0,
@@ -89,8 +86,8 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
             aligned:
               rawFloorIndex === 0 ||
               rawFloor?.aligned === true ||
-              Math.abs(finite2(rawFloor?.offsetX, 0)) > 0.000001 ||
-              Math.abs(finite2(rawFloor?.offsetZ, 0)) > 0.000001,
+              Math.abs(finite(rawFloor?.offsetX, 0)) > 0.000001 ||
+              Math.abs(finite(rawFloor?.offsetZ, 0)) > 0.000001,
             alignmentPending: rawFloor?.alignmentPending === true,
             // 地面分区：铺面与几何按层存；色档与分区解耦（同层同 toneKind 共用一档）。
             floorRegions: normalizeFloorRegions(rawFloor?.floorRegions),
@@ -105,20 +102,20 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
     requestedActiveFloorId = String(rawDocument?.activeFloorId || ''),
     activeFloorRecord =
       parsedFloors.find((matchedFloor: any) => matchedFloor.id === requestedActiveFloorId) || parsedFloors[0],
-    exportPresetSlots = normalizeExportPresetSlots2(rawDocument?.exportPresets)
+    exportPresetSlots = normalizeExportPresetSlots(rawDocument?.exportPresets)
   return {
     schemaVersion: DASHBOARD_SCHEMA_VERSION,
     activeFloorId: activeFloorRecord.id,
-    defaultFloorHeight: clamp2(finite2(rawDocument?.defaultFloorHeight, 3), 1.8, 8),
-    previewFloorGap: clamp2(finite2(rawDocument?.previewFloorGap, 3), 0, 20),
+    defaultFloorHeight: clamp(finite(rawDocument?.defaultFloorHeight, 3), 1.8, 8),
+    previewFloorGap: clamp(finite(rawDocument?.previewFloorGap, 3), 0, 20),
     uniformOverviewStack: rawDocument?.uniformOverviewStack === true,
-    exportFloorGap: clamp2(finite2(rawDocument?.exportFloorGap, 3), 0, 20),
+    exportFloorGap: clamp(finite(rawDocument?.exportFloorGap, 3), 0, 20),
     previewFloorMode: rawDocument?.previewFloorMode === 'all' ? 'all' : 'active',
-    combinedCameraSettings: normalizeCameraSettings2(rawDocument?.combinedCameraSettings),
-    combinedFixedCameraView: normalizeFixedCameraView2(rawDocument?.combinedFixedCameraView),
-    baseLighting: normalizeBaseLighting2(rawDocument?.baseLighting),
+    combinedCameraSettings: normalizeCameraSettings(rawDocument?.combinedCameraSettings),
+    combinedFixedCameraView: normalizeFixedCameraView(rawDocument?.combinedFixedCameraView),
+    baseLighting: normalizeBaseLighting(rawDocument?.baseLighting),
     // 「分主题基础光照」：每个风格各自一份。没调过的主题不写键，读取时回落到 baseLighting。
-    baseLightingByTheme: normalizeBaseLightingByTheme2(rawDocument?.baseLightingByTheme),
+    baseLightingByTheme: normalizeBaseLightingByTheme(rawDocument?.baseLightingByTheme),
     sceneStyle: normalizeSceneStyle(rawDocument?.sceneStyle),
     // 材质主题引用：主题本体独立持久化，草稿只存 id；非法/缺失一律置空。
     materialThemeId:
@@ -126,7 +123,7 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
         ? rawDocument.materialThemeId
         : null,
     exportPresets: exportPresetSlots,
-    activeExportPresetSlot: normalizeActiveExportPresetSlot2(
+    activeExportPresetSlot: normalizeActiveExportPresetSlot(
       rawDocument?.activeExportPresetSlot,
       exportPresetSlots.length,
     ),

@@ -1,6 +1,6 @@
 /*
  * 【加载契约 · 多组件共用】
- * 本表被多个组件引入，必须**一律以全局方式**加载（`<style src="...">`，不带 `scoped`）。
+ * 本表被多个组件引入，必须**一律以全局方式**加载（`\3c style src="...">`，不带 `scoped`）。
  *
  * 为什么：`scoped` 会给选择器最后一段加 `[data-v-xxxx]`，同一份表在不同组件里
  * 就变成两套规则 —— 一半命中、一半落空，且同一份 CSS 会重复打进每个 chunk。
@@ -83,7 +83,7 @@
   color: #c084fc;
 }
 
-/* 本文件是 scoped 样式（`<style scoped src>`），选择器带 [data-v-*] 属性，
+/* 本文件是 scoped 样式（`\3c style scoped src>`），选择器带 [data-v-*] 属性，
    特异性高于全局 `.toggle-btn.on`，无需 !important 压权重。 */
 .access-security-toggle.on {
   background: #c084fc;
@@ -989,20 +989,7 @@
 
 /* ── 偏好表单 ── */
 
-.acc-prefs-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 48px;
-  padding: 10px 14px;
-  border-bottom: var(--hos-hairline) solid rgba(255, 255, 255, 0.05);
-}
-
 @container hos-canvas (max-width: 768px) {
-  .acc-prefs-line {
-    flex-wrap: wrap;
-  }
 }
 
 /**

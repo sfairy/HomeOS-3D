@@ -20,18 +20,8 @@
   --notifications-control-h: 44px;
 }
 
-.notifications-view__query-grid {
-  display: grid;
-  grid-template-columns: 140px 140px minmax(0, 1fr) auto;
-  gap: 8px 10px;
-  align-items: end;
-}
-
 @container hos-canvas (max-width: 900px) {
   /* 平板：动作按钮让到第二行，搜索仍占满剩余宽度 */
-  .notifications-view__query-grid {
-    grid-template-columns: 140px 140px minmax(0, 1fr);
-  }
 
   .notifications-view__field--action {
     grid-column: 1 / -1;
@@ -41,9 +31,6 @@
 
 @container hos-canvas (max-width: 720px) {
   /* 窄屏：两个定宽筛选各占一半，搜索与按钮各自整行 */
-  .notifications-view__query-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
   .notifications-view__field--action {
     justify-self: stretch;
@@ -56,9 +43,6 @@
 
 @container hos-canvas (max-width: 480px) {
   /* 手机档（流体布局）：单列堆叠，不再横向溢出 */
-  .notifications-view__query-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .notifications-view__field--action {

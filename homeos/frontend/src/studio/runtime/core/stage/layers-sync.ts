@@ -4,13 +4,10 @@
  * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageLayersSyncDeps`。
  */
 
-import {
-  GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
-  isGenericDeviceKind as isGenericDeviceKind2,
-} from '../../device/device'
+import { GENERIC_DEVICE_KINDS, isGenericDeviceKind } from '../../device/device'
 import { isMediaDeviceKind } from '@/studio/bridge/presets'
 import { postHostMessage } from './stage-shared'
-import { vacuumStatusPresentation as vacuumStatusPresentation2 } from '../../vacuum/vacuum'
+import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
@@ -123,7 +120,7 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
       deps.selectedFloorId !== 'all' &&
       (['devices', 'nas', 'speaker', 'water-heater'].includes(deps.activeModule) ||
         isMediaDeviceKind(deps.activeModule) ||
-        isGenericDeviceKind2(deps.activeModule))
+        isGenericDeviceKind(deps.activeModule))
         ? 1
         : 0.6
   if (
@@ -176,7 +173,7 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
         sizeScale: nasSizeScale,
         brightness: nasBrightnessScale,
       })
-    for (const statusGenericDeviceKind of GENERIC_DEVICE_KINDS2)
+    for (const statusGenericDeviceKind of GENERIC_DEVICE_KINDS)
       deps.entries[statusGenericDeviceKind].sync({
         root: modelRoot3,
         revision: sceneRevision3,
@@ -485,7 +482,7 @@ export function syncStageVisibilityCore(deps: StageLayersSyncDeps) {
         !deps.isEditing &&
         (stageMarkerItem?.passiveSensor ||
           (stageMarkerItem?.deviceKind === 'vacuum' &&
-            vacuumStatusPresentation2(stageMarkerItem, deps.deviceStates).active)),
+            vacuumStatusPresentation(stageMarkerItem, deps.deviceStates).active)),
       stageMarkerHostElement = active ? deps.vacuumWorkingLayerElement : deps.markerLayerElement
     stageMarkerElement.parentElement !== stageMarkerHostElement && stageMarkerHostElement.append(stageMarkerElement)
     const isStageMarkerIdleHidden =

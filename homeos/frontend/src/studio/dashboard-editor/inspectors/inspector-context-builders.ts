@@ -10,23 +10,16 @@ import {
   coverMotorButtonElement as coverMotorButtonElementSync,
   collectChangedCoverMotorStyleKeys as runExtraLocalCover,
 } from './home/cover-motor-inspector'
-import { setBuiltinAssetVersions as setBuiltinAssetVersions2 } from '../../panel-renderer/renderer'
+import { setBuiltinAssetVersions } from '../../panel-renderer/renderer'
 import { entityDisplayName } from '@/studio/platform/entity-display'
+import { nasProfiles, reconcileNasDocument } from '../../bridge/catalog/nas-catalog'
 import {
-  nasProfiles as nasProfiles2,
-  reconcileNasDocument as reconcileNasDocument2,
-} from '../../bridge/catalog/nas-catalog'
-import {
-  documentSignature as documentSignature2,
-  editorDocumentFrameSignature as editorDocumentFrameSignature2,
-  editorComponentEntries as editorComponentEntries2,
-  editorComponentStructure as editorComponentStructure2,
+  documentSignature,
+  editorDocumentFrameSignature,
+  editorComponentEntries,
+  editorComponentStructure,
 } from '../editor'
-import {
-  normalizedPopupClimateDeviceType as normalizedPopupClimateDeviceType2,
-  popupModuleEntityRecommended as popupModuleEntityRecommended2,
-  findCustomPopup as findCustomPopup2,
-} from '../editor'
+import { normalizedPopupClimateDeviceType, popupModuleEntityRecommended, findCustomPopup } from '../editor'
 import { renderEntityOptionButtons } from '../canvas/entity'
 
 import { domElement } from '@/studio/shared/util/dom'
@@ -39,11 +32,11 @@ export interface InspectorContextsDeps {
   allAssets: any
   assetDisplayName: any
   findAssetById: any
-  buildCameraInspectorContext: any
-  buildCoverMotorInspectorContext: any
-  buildLightStatisticsInspectorContext: any
-  buildTitleButtonInspectorContext: any
-  buildVacuumMapInspectorContext: any
+  buildCameraInspectorContext: (...args: any[]) => any
+  buildCoverMotorInspectorContext: (...args: any[]) => any
+  buildLightStatisticsInspectorContext: (...args: any[]) => any
+  buildTitleButtonInspectorContext: (...args: any[]) => any
+  buildVacuumMapInspectorContext: (...args: any[]) => any
   cameraActionControlsElement: any
   cameraApplyCountElement: any
   cameraApplyStyleElement: any
@@ -72,7 +65,7 @@ export interface InspectorContextsDeps {
   cameraSourceOptionsElement: any
   cameraTopElement: any
   cameraWidthElement: any
-  closePopupModuleEntityMenu: any
+  closePopupModuleEntityMenu: (...args: any[]) => any
   componentActionControlsElement: any
   coverMotorButtonElement: any
   coverSettingsDirectionElement: any
@@ -174,7 +167,7 @@ export interface InspectorContextsDeps {
   imageScaleInputElement: any
   imageTopInputElement: any
   imageTypeElement: any
-  initialPopupId: any
+  initialPopupId: (...args: any[]) => any
   inspectorEmptyElement: any
   lightStatisticsActionControlsElement: any
   lightStatisticsActionEntityMenuElement: any
@@ -234,7 +227,7 @@ export interface InspectorContextsDeps {
   popupSelectElement: any
   readEffectNaturalSize: any
   recoveryDialogElement: any
-  reloadAssetCatalog: any
+  reloadAssetCatalog: (...args: any[]) => any
   removedComponent: any
   renderComponentLists: any
   renderLightStatisticsIconPreview: any
@@ -736,7 +729,7 @@ export async function reloadAssetCatalog(
   ;(deps.editorCtx.userAssetsState = all.items || []),
     (deps.editorCtx.userAssets = all2.items || []),
     (deps.editorCtx.catalogVersionSignature = (all.catalogVersion || '') + ':' + (all2.catalogVersion || ''))
-  const didVersionsChange = setBuiltinAssetVersions2(deps.allAssets())
+  const didVersionsChange = setBuiltinAssetVersions(deps.allAssets())
   return (
     didVersionsChange &&
       (deps.editorCtx.editorRenderer?.renderComponents(true),
@@ -803,26 +796,26 @@ export async function ensureEntitiesLoaded(
           (deps.editorCtx.entityResourcesByDeviceId = all4?.resources || {}),
           (deps.editorCtx.isAreEntitiesLoaded = true)
         const nasProfileByDeviceId = new Map(
-            nasProfiles2(deps.editorCtx.entities, deps.editorCtx.devices).map((mappedItemsQueue) => [
+            nasProfiles(deps.editorCtx.entities, deps.editorCtx.devices).map((mappedItemsQueue) => [
               mappedItemsQueue.deviceId,
               mappedItemsQueue,
             ]),
           ),
-          entitiesResponseConfig = reconcileNasDocument2(deps.editorCtx.activeProject?.document, nasProfileByDeviceId),
-          devicesResponseState = reconcileNasDocument2(deps.editorCtx.baselineDocument, nasProfileByDeviceId)
-        deps.editorCtx.savedDocumentSignature = documentSignature2(deps.editorCtx.baselineDocument)
+          entitiesResponseConfig = reconcileNasDocument(deps.editorCtx.activeProject?.document, nasProfileByDeviceId),
+          devicesResponseState = reconcileNasDocument(deps.editorCtx.baselineDocument, nasProfileByDeviceId)
+        deps.editorCtx.savedDocumentSignature = documentSignature(deps.editorCtx.baselineDocument)
         for (const translationsResponse of [...deps.historyState.undo, ...deps.historyState.redo])
           for (const deviceState of ['document', 'beforeSavedDocument', 'afterSavedDocument'])
-            reconcileNasDocument2(translationsResponse[deviceState], nasProfileByDeviceId)
+            reconcileNasDocument(translationsResponse[deviceState], nasProfileByDeviceId)
         if (deps.editorCtx.recoverySnapshot) {
-          reconcileNasDocument2(deps.editorCtx.recoverySnapshot.document, nasProfileByDeviceId)
+          reconcileNasDocument(deps.editorCtx.recoverySnapshot.document, nasProfileByDeviceId)
           for (const deviceIdKey of [
             ...(deps.editorCtx.recoverySnapshot.undo || []),
             ...(deps.editorCtx.recoverySnapshot.redo || []),
           ])
             for (const deviceNameValueState of ['document', 'beforeSavedDocument', 'afterSavedDocument'])
-              reconcileNasDocument2(deviceIdKey[deviceNameValueState], nasProfileByDeviceId)
-          documentSignature2(deps.editorCtx.recoverySnapshot.document) === deps.editorCtx.savedDocumentSignature &&
+              reconcileNasDocument(deviceIdKey[deviceNameValueState], nasProfileByDeviceId)
+          documentSignature(deps.editorCtx.recoverySnapshot.document) === deps.editorCtx.savedDocumentSignature &&
             (deps.discardRecoverySnapshot(deps.editorCtx.activeProject.projectId),
             (deps.editorCtx.recoverySnapshot = null),
             deps.recoveryDialogElement.open && deps.recoveryDialogElement.close())
@@ -917,7 +910,7 @@ export function syncPopupModuleClimateDeviceType(
   device = deps.popupModuleFormElement.elements.deviceType.value,
 ) {
   const isDevice = deps.popupModuleFormElement.elements.type.value === 'climate',
-    deviceIdKeyState = normalizedPopupClimateDeviceType2(device)
+    deviceIdKeyState = normalizedPopupClimateDeviceType(device)
   ;(deps.popupModuleClimateDeviceTypeElement.hidden = !isDevice),
     (deps.popupModuleFormElement.elements.deviceType.value = deviceIdKeyState)
   for (const deviceIdKeyElement of deps.popupModuleClimateDeviceTypeElement.querySelectorAll(
@@ -987,9 +980,9 @@ export function renderPopupModuleEntityOptions(
       )
       .sort(
         (popupEntryConfig: any, popupEntry: any) =>
-          Number(popupModuleEntityRecommended2(popupEntry.entity, deps.popupModuleFormElement.elements.type.value)) -
+          Number(popupModuleEntityRecommended(popupEntry.entity, deps.popupModuleFormElement.elements.type.value)) -
             Number(
-              popupModuleEntityRecommended2(popupEntryConfig.entity, deps.popupModuleFormElement.elements.type.value),
+              popupModuleEntityRecommended(popupEntryConfig.entity, deps.popupModuleFormElement.elements.type.value),
             ) || popupEntryConfig.index - popupEntry.index,
       )
       .map(({ entity: candidatePopup }: any) => candidatePopup)
@@ -1014,7 +1007,7 @@ export function closePopupModuleEntityMenu(deps: InspectorContextsDeps) {
 }
 
 export function openPopupModuleDialog(deps: InspectorContextsDeps, popupModule: any = null) {
-  if (!findCustomPopup2(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)) return
+  if (!findCustomPopup(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)) return
   ;(deps.editorCtx.selectedPopupModuleId = popupModule?.id || null),
     (deps.popupModuleDialogTitleElement.textContent = popupModule ? '编辑弹窗模块' : '添加弹窗模块')
   const moduleTypeName = popupModule?.type === 'capability-device' ? 'generic' : popupModule?.type
@@ -1036,7 +1029,7 @@ export function openPopupModuleDialog(deps: InspectorContextsDeps, popupModule: 
     deps.loadNavigationIconOptions(deps.popupModuleFormElement.elements.type)
   const defaultEntity =
     deps.editorCtx.entities.find((entityCandidate: any) =>
-      popupModuleEntityRecommended2(entityCandidate, deps.popupModuleFormElement.elements.type.value),
+      popupModuleEntityRecommended(entityCandidate, deps.popupModuleFormElement.elements.type.value),
     ) || deps.editorCtx.entities[0]
   ;(deps.popupModuleFormElement.elements.entityId.value = popupModule?.entityId || defaultEntity?.entityId || ''),
     (deps.popupModuleFormElement.elements.title.value = popupModule?.title || ''),
@@ -1105,11 +1098,11 @@ export function collectChangedComponents(
     deps.editorCtx.editorMode !== 'edit' ||
     !deps.editorCtx.editorRenderer ||
     deps.editorCtx.editorRenderer.page?.path !== pagePath ||
-    editorDocumentFrameSignature2(previousDocument) !== editorDocumentFrameSignature2(nextDocument)
+    editorDocumentFrameSignature(previousDocument) !== editorDocumentFrameSignature(nextDocument)
   )
     return null
-  const previousEntries = editorComponentEntries2(previousDocument),
-    nextEntries = editorComponentEntries2(nextDocument)
+  const previousEntries = editorComponentEntries(previousDocument),
+    nextEntries = editorComponentEntries(nextDocument)
   if (
     previousEntries.order.length !== nextEntries.order.length ||
     previousEntries.order.some(
@@ -1127,7 +1120,7 @@ export function collectChangedComponents(
       previousEntry.pagePath !== nextEntry.pagePath ||
       previousEntry.parentId !== nextEntry.parentId ||
       deps.structureVolatileTypesSet.has(previousEntry.component.type) ||
-      editorComponentStructure2(previousEntry.component) !== editorComponentStructure2(nextEntry.component)
+      editorComponentStructure(previousEntry.component) !== editorComponentStructure(nextEntry.component)
     )
       return null
     const { children: component3, ...component4 } = previousEntry.component,

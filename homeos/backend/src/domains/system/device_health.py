@@ -6,6 +6,7 @@ from typing import Any
 from ...platform.core.db.json_field import object_field
 from ...platform.core.entity.controllable import CONTROLLABLE_DOMAINS
 from ...platform.core.entity.domain import get_entity_domain
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 #: 每类采样上限，避免响应体过大
 SAMPLE_LIMIT = 8
@@ -145,13 +146,6 @@ NON_DEVICE_DOMAINS: frozenset[str] = frozenset(
         "group",
     }
 )
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def _round_robin_samples(candidates: list[dict[str, str]], limit: int) -> list[dict[str, str]]:

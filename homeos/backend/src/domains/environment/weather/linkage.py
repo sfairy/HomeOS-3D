@@ -15,6 +15,7 @@ from typing import Any
 
 from .watch import LEVEL_PRIORITY, alert_dedup_key
 from ...security.layout import schedule_security_event
+from ....platform.core.config_sections import config_section
 from ....platform.core.entity.domain import get_entity_domain
 
 logger = logging.getLogger("homeos.weather.linkage")
@@ -41,8 +42,7 @@ class WeatherAutoLinkageService:
         self._notification = notification
 
     def _external_cfg(self) -> dict[str, Any]:
-        value = self._app_config.get("external")
-        return value if isinstance(value, dict) else {}
+        return config_section(self._app_config, "external")
 
     # 事件处理
     async def on_weather_alert(self, payload: Any) -> None:

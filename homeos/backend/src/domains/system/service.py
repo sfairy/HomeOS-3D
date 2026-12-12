@@ -22,6 +22,7 @@ from typing import Any
 import httpx
 
 from ... import load_app_version
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 from ...platform.core.runtime.process_memory import get_process_memory_health
 
 logger = logging.getLogger("homeos.system")
@@ -45,13 +46,6 @@ PROBE_USER_AGENT = "curl/8.7.1"
 
 #: 进程启动近似时刻（模块导入时间；服务随应用工厂在启动早期导入）
 _PROCESS_START_MONOTONIC = time.monotonic()
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 class SystemService:

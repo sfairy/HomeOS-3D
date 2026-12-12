@@ -872,9 +872,6 @@ input[type="range"].hos-range-ui:disabled {
 }
 
 /** 轻微摇晃：0.5s */
-.animate-shake {
-  animation: gentle-shake 0.5s ease-in-out;
-}
 
 /* ==========================================================================
    13. 延迟交错入场（Staggered Entrance）

@@ -6,41 +6,22 @@
  */
 
 import type { PlanEditPreviewFlags } from '../app-types'
-import {
-  clamp as clamp2,
-  distance as distance2,
-  planLabelProjectionMetrics as planLabelProjectionMetrics2,
-  slidingDoorPanelCenters as slidingDoorPanelCenters2,
-} from './geometry'
-import {
-  courtyardPlanColor as courtyardPlanColor2,
-  isCourtyardPlanItem as isCourtyardPlanItem2,
-} from './courtyard-palette'
-import {
-  createCurtainTrack as createCurtainTrack2,
-  curtainPanelRanges as curtainPanelRanges2,
-} from '@/studio/shared/scene/curtain-track'
+import { clamp, distance, planLabelProjectionMetrics, slidingDoorPanelCenters } from './geometry'
+import { courtyardPlanColor, isCourtyardPlanItem } from './courtyard-palette'
+import { createCurtainTrack, curtainPanelRanges } from '@/studio/shared/scene/curtain-track'
 import { doorMaterialPartRolesForType, doorPlanMaterialRoleFor } from '../materials/model-material-roles'
-import { drawTrackedText as drawTrackedText2 } from './canvas-primitives'
-import {
-  finite as finite2,
-  isCourtyardDrawing as isCourtyardDrawing2,
-  kelvinToRgbHex as kelvinToRgbHex2,
-} from '../loaders/normalization'
+import { drawTrackedText } from './canvas-primitives'
+import { finite, isCourtyardDrawing, kelvinToRgbHex } from '../loaders/normalization'
 import { isTurntableRoundTable } from '../editor-ui/naming'
 import {
-  itemPlanFootprint as itemPlanFootprint2,
+  itemPlanFootprint,
   itemPlanFootprintOffset as itemPlanFootprintOffset2,
-  normalizePillarShape as normalizePillarShape2,
-  pillarIsLying as pillarIsLying2,
-  tracePillarPlanPath as tracePillarPlanPath2,
+  normalizePillarShape,
+  pillarIsLying,
+  tracePillarPlanPath,
 } from '../items/item-posture'
 import { itemTypeCatalog, lampItemTypeSet, roundTableTypeSet, stairItemTypeSet } from '../items/item-catalog'
-import {
-  applySuspendedItemStyle,
-  drawStripLightPlanGlyph as drawStripLightPlanGlyph2,
-  type PlanSuspendStyleDeps,
-} from './item-overlays'
+import { applySuspendedItemStyle, drawStripLightPlanGlyph, type PlanSuspendStyleDeps } from './item-overlays'
 import { planLabelThemeColors } from '../scene/payload/scene-payload'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
@@ -215,9 +196,9 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         y: xo3.unit.x,
       },
       panelOffset = Math.max(2.5 / planView.zoom, xo3.wall.thickness * (getPixelsPerMeter() || 100) * 0.16),
-      doorSpanLength = distance2(xo3.start, xo3.end),
+      doorSpanLength = distance(xo3.start, xo3.end),
       hingeDirection = doorRecord.hinge === 'right' ? 1 : -1,
-      panelCenters = slidingDoorPanelCenters2(doorSpanLength, hingeDirection),
+      panelCenters = slidingDoorPanelCenters(doorSpanLength, hingeDirection),
       panelHalfOffset = doorSpanLength * 0.27
     for (const [doorPanelShift, slideSign] of [
       [panelCenters.fixed, -1],
@@ -272,7 +253,7 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         cap: 'butt',
       },
     )
-    const doorSpanForRoller = distance2(xo3.start, xo3.end),
+    const doorSpanForRoller = distance(xo3.start, xo3.end),
       rollerSlatCount = Math.max(3, Math.min(18, Math.round(doorRecord.width / 0.35)))
     for (let slatIndex = 1; slatIndex < rollerSlatCount; slatIndex += 1) {
       const slatCenterOffset = doorSpanForRoller * (slatIndex / rollerSlatCount - 0.5),
@@ -353,7 +334,7 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         y: xo3.unit.x,
       },
       swingDirection = doorRecord.swing === -1 ? -1 : 1,
-      swingRadius = (distance2(xo3.start, xo3.end) / 2) * swingDirection,
+      swingRadius = (distance(xo3.start, xo3.end) / 2) * swingDirection,
       swingStartPoint = {
         x: xo3.start.x + swingNormalVector.x * swingRadius,
         y: xo3.start.y + swingNormalVector.y * swingRadius,
@@ -426,7 +407,7 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
     )
   }
   const zr2 = planToScreen(end),
-    arcScreenRadius = distance2(end, start2) * motherLeafFraction * planView.zoom,
+    arcScreenRadius = distance(end, start2) * motherLeafFraction * planView.zoom,
     arcStartAngle = Math.atan2(hingeAxisVector.y, hingeAxisVector.x),
     arcEndAngle = arcStartAngle + (swingSign * Math.PI) / 2
   if (isChildMotherDoor) {
@@ -487,22 +468,22 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
     isLampEnabled,
     planLabelAccentColor,
   } = deps
-  if (isCourtyardDrawing2(planItem)) {
+  if (isCourtyardDrawing(planItem)) {
     planPainter?.drawItem(planItem, planCanvasRenderer)
     return
   }
   const zr3 = planToScreen(planItem),
-    itemFootprint2 = itemPlanFootprint2(planItem),
+    itemFootprint2 = itemPlanFootprint(planItem),
     itemPixelWidth = itemFootprint2.width * getPixelsPerMeter() * planView.zoom,
     itemPixelDepth = itemFootprint2.depth * getPixelsPerMeter() * planView.zoom,
-    pillarShape = normalizePillarShape2(planItem.pillarShape),
+    pillarShape = normalizePillarShape(planItem.pillarShape),
     planPillarInset = Math.min(itemPixelWidth, itemPixelDepth) * 0.18,
     ne3 = createSelectionRef('item', planItem.id)
   planCanvasRenderer.save()
   applySuspendedItemStyle(deps, planItem, Boolean(ne3))
   planCanvasRenderer.translate(zr3.x, zr3.y)
   planCanvasRenderer.rotate((planItem.rotation * Math.PI) / 180)
-  const color = isCourtyardPlanItem2(planItem) ? courtyardPlanColor2(planItem, itemTypeCatalog) : planItem.color
+  const color = isCourtyardPlanItem(planItem) ? courtyardPlanColor(planItem, itemTypeCatalog) : planItem.color
   if (
     ((planCanvasRenderer.fillStyle = color + 'c7'),
     (planCanvasRenderer.strokeStyle = ne3 ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'),
@@ -530,12 +511,12 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
           Math.min(itemPixelWidth, itemPixelDepth) * 0.44,
           planItem.type === 'downlight' ? 10 : 8,
         ),
-        lampColorHex = '#' + kelvinToRgbHex2(planItem.lightTemperature).toString(16).padStart(6, '0'),
+        lampColorHex = '#' + kelvinToRgbHex(planItem.lightTemperature).toString(16).padStart(6, '0'),
         eu2 = isLampEnabled(planItem)
       ;(planCanvasRenderer.fillStyle = eu2 ? lampColorHex : '#68737d'),
         (planCanvasRenderer.strokeStyle = eu2 ? 'rgba(255, 221, 163, .88)' : 'rgba(196, 207, 216, .48)'),
         (planCanvasRenderer.lineWidth = 1.2)
-      if (!drawStripLightPlanGlyph2(planCanvasRenderer, planItem, itemPixelWidth, itemPixelDepth, eu2)) {
+      if (!drawStripLightPlanGlyph(planCanvasRenderer, planItem, itemPixelWidth, itemPixelDepth, eu2)) {
         if (planItem.type === 'ceilinglight') {
           const lampSquareSize = Math.max(Math.min(itemPixelWidth, itemPixelDepth) * 0.82, 16)
           planCanvasRenderer.beginPath(),
@@ -569,17 +550,17 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
       }
     } else {
       if (planItem.type === 'planlabel') {
-        const labelMetrics = planLabelProjectionMetrics2(itemPixelWidth, itemPixelDepth, planItem.lineLength)
+        const labelMetrics = planLabelProjectionMetrics(itemPixelWidth, itemPixelDepth, planItem.lineLength)
         const labelColors = planLabelThemeColors(planItem.labelColor, deps.backgroundSettings())
         planCanvasRenderer.fillStyle = labelColors.text
         const titleFontSize = labelMetrics.titleFontSize
         ;(planCanvasRenderer.font = dashboardCanvasFont('700 ' + titleFontSize + 'px', 'sans-serif')),
-          drawTrackedText2(
+          drawTrackedText(
             planCanvasRenderer,
             planItem.title || '家庭总览',
             labelMetrics.titleStartX,
             labelMetrics.titleY,
-            titleFontSize * clamp2(finite2(planItem.titleSpacing, 1.05), 0, 1.8),
+            titleFontSize * clamp(finite(planItem.titleSpacing, 1.05), 0, 1.8),
             labelMetrics.titleMaxWidth,
           )
         const iconX = labelMetrics.iconX,
@@ -604,12 +585,12 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
           '400 ' + subtitleFontSize + 'px',
           '"Arial Narrow", Arial, sans-serif',
         )),
-          drawTrackedText2(
+          drawTrackedText(
             planCanvasRenderer,
             planItem.subtitle || 'HOME PLAN',
             labelMetrics.subtitleStartX,
             labelMetrics.subtitleY,
-            subtitleFontSize * clamp2(finite2(planItem.subtitleSpacing, 0.08), 0, 0.6),
+            subtitleFontSize * clamp(finite(planItem.subtitleSpacing, 0.08), 0, 0.6),
             labelMetrics.subtitleMaxWidth,
           ),
           (planCanvasRenderer.strokeStyle = labelColors.line || planLabelAccentColor(labelColors.text)),
@@ -693,7 +674,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
             planCanvasRenderer.fill())
         } else {
           if (planItem.type === 'curtain' && planItem.curtainTrack && planItem.curtainForm !== 'roller') {
-            const curtainTrackPath = createCurtainTrack2(planItem),
+            const curtainTrackPath = createCurtainTrack(planItem),
               curtainPixelScale = itemPixelWidth / planItem.width,
               strokeCurtainSegment = (segmentStartT: any, segmentEndT: any, strokeWidth: any, strokeColor: any) => {
                 planCanvasRenderer.beginPath(),
@@ -711,7 +692,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                 planCanvasRenderer.stroke()
               }
             strokeCurtainSegment(0, curtainTrackPath.length, ne3 ? 2 : 1.5, ne3 ? '#ff9d2e' : '#b6c0ca')
-            for (const trackHandle of curtainPanelRanges2(
+            for (const trackHandle of curtainPanelRanges(
               curtainTrackPath,
               curtainTrackPath.curtainPreview,
               planItem.curtainPosition || 'split',
@@ -780,7 +761,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                         drawSlatGroup(itemPixelWidth * 0.34, itemPixelWidth * 0.16))
               } else {
                 if (planItem.type === 'pillar')
-                  pillarIsLying2(planItem)
+                  pillarIsLying(planItem)
                     ? (planCanvasRenderer.beginPath(),
                       planCanvasRenderer.rect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth),
                       planCanvasRenderer.fill(),
@@ -795,12 +776,12 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                         itemPixelDepth - planPillarInset * 2,
                       ),
                       planCanvasRenderer.stroke())
-                    : (tracePillarPlanPath2(planCanvasRenderer, pillarShape, itemPixelWidth, itemPixelDepth),
+                    : (tracePillarPlanPath(planCanvasRenderer, pillarShape, itemPixelWidth, itemPixelDepth),
                       planCanvasRenderer.fill(),
                       planCanvasRenderer.stroke(),
                       (planCanvasRenderer.strokeStyle = ne3 ? 'rgba(255, 193, 116, .95)' : 'rgba(25, 34, 43, .5)'),
                       (planCanvasRenderer.lineWidth = 1),
-                      tracePillarPlanPath2(
+                      tracePillarPlanPath(
                         planCanvasRenderer,
                         pillarShape,
                         itemPixelWidth * 0.72,

@@ -35,7 +35,8 @@ type IdleQualityAppCtx = {
     traverse?: (cb: (node: IdleSceneNode) => void) => void
   }
   reflectionSettingsJson?: string
-  scheduleNearbyModelUpgrades?: () => void
+  /** 宿主可为 null（启动早期没有注册）；调用处一律用 `?.()`。 */
+  scheduleNearbyModelUpgrades?: (() => void) | null
 }
 
 const legacyTextureQuality = isLegacyTextureQuality()

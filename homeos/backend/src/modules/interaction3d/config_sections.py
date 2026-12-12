@@ -129,16 +129,14 @@ def validate_behavior_overrides(ctx: ValidationContext, properties: dict) -> Non
     if not ctx.number(auto_rotate.get('speed', 6), 0.5, 30):
         ctx.fail()
     idle_hide_icons = properties.get('idleHideIcons', {})
-    if not isinstance(idle_hide_icons, dict) or set(idle_hide_icons) - {'enabled', 'idleSeconds'}:
-        ctx.fail()
+    ctx.require_mapping(idle_hide_icons, {'enabled', 'idleSeconds'})
     if not isinstance(idle_hide_icons.get('enabled', False), bool):
         ctx.fail()
     hide_idle_seconds = idle_hide_icons.get('idleSeconds', 30)
     if not isinstance(hide_idle_seconds, int) or not ctx.number(hide_idle_seconds, 1, 3600):
         ctx.fail()
     idle_exit_focus = properties.get('idleExitFocus', {})
-    if not isinstance(idle_exit_focus, dict) or set(idle_exit_focus) - {'enabled', 'idleSeconds'}:
-        ctx.fail()
+    ctx.require_mapping(idle_exit_focus, {'enabled', 'idleSeconds'})
     if not isinstance(idle_exit_focus.get('enabled', False), bool):
         ctx.fail()
     exit_idle_seconds = idle_exit_focus.get('idleSeconds', 30)
@@ -157,11 +155,9 @@ def _validate_top_level_flags(ctx: ValidationContext, properties: dict) -> None:
 
 def _validate_page_behaviors(ctx: ValidationContext, properties: dict) -> None:
     page_behaviors = properties.get('pageBehaviors', {})
-    if not isinstance(page_behaviors, dict) or set(page_behaviors) - PAGE_KEYS:
-        ctx.fail()
+    ctx.require_mapping(page_behaviors, PAGE_KEYS)
     for page_behavior in page_behaviors.values():
-        if not isinstance(page_behavior, dict) or set(page_behavior) - BEHAVIOR_FIELDS:
-            ctx.fail()
+        ctx.require_mapping(page_behavior, BEHAVIOR_FIELDS)
         normalized = {
             field: {'enabled': field_value}
             if field in {'autoRotate', 'idleHideIcons'} and type(field_value) is bool
@@ -180,8 +176,7 @@ def _validate_page_metrics(ctx: ValidationContext, properties: dict) -> None:
     ):
         ctx.fail()
     page_dim = properties.get('pageDimStrength', {})
-    if not isinstance(page_dim, dict) or set(page_dim) - PAGE_KEYS:
-        ctx.fail()
+    ctx.require_mapping(page_dim, PAGE_KEYS)
     if any(not ctx.number(dim_value, 0, 100) for dim_value in page_dim.values()) or not ctx.number(
         properties.get('focusDimStrength', 15), 0, 100
     ):
@@ -218,8 +213,7 @@ def _validate_popup_placement(ctx: ValidationContext, placement: Any) -> None:
     ``isinstance(1, bool)`` 为 False 但 ``bool(1)`` 会被后续逻辑当开关用 —— 这里要求它
     写出来就是 ``true`` / ``false``，与上游一致。
     """
-    if not isinstance(placement, dict) or set(placement) - POPUP_PLACEMENT_FIELDS:
-        ctx.fail()
+    ctx.require_mapping(placement, POPUP_PLACEMENT_FIELDS)
     if 'custom' in placement and type(placement['custom']) is not bool:
         ctx.fail()
     if 'maxHeight' in placement and not ctx.number(placement['maxHeight'], *POPUP_MAX_HEIGHT_RANGE):
@@ -235,23 +229,20 @@ def _validate_popup_placement(ctx: ValidationContext, placement: Any) -> None:
 
 def _validate_popup_layout(ctx: ValidationContext, properties: dict) -> None:
     popup_layout = properties.get('popupLayout', {})
-    if not isinstance(popup_layout, dict) or set(popup_layout) - {'general', 'camera'}:
-        ctx.fail()
+    ctx.require_mapping(popup_layout, {'general', 'camera'})
     for placement in popup_layout.values():
         _validate_popup_placement(ctx, placement)
 
 
 def _validate_navigation(ctx: ValidationContext, properties: dict) -> None:
     navigation = properties.get('navigation', {})
-    if not isinstance(navigation, dict) or set(navigation) - {'floors', 'categories', 'followOffset'}:
-        ctx.fail()
+    ctx.require_mapping(navigation, {'floors', 'categories', 'followOffset'})
     if not ctx.number(navigation.get('followOffset', 16), 0, MAX_NAVIGATION_OFFSET):
         ctx.fail()
     for key, placement in navigation.items():
         if key == 'followOffset':
             continue
-        if not isinstance(placement, dict) or set(placement) - PLACEMENT_FIELDS:
-            ctx.fail()
+        ctx.require_mapping(placement, PLACEMENT_FIELDS)
         if any(
             not ctx.number(axis_value, 0, 100)
             for axis, axis_value in placement.items()
@@ -274,8 +265,7 @@ def _validate_reflection(ctx: ValidationContext, properties: dict) -> None:
     ):
         ctx.fail()
     reflection = properties.get('groundReflection', {})
-    if not isinstance(reflection, dict) or set(reflection) - {'mode', 'strength', 'resolution'}:
-        ctx.fail()
+    ctx.require_mapping(reflection, {'mode', 'strength', 'resolution'})
     if reflection.get('mode', 'off') not in ('off', 'inside', 'outside', 'all'):
         ctx.fail()
     if (
@@ -446,8 +436,7 @@ def validate_core_sections(ctx: ValidationContext, properties: dict) -> None:
         ctx.fail()
     # 天气实体绑定：空表示不绑定（现场天气仍可用），只接受 weather.* 实体。
     weather = properties.get('weather', {})
-    if not isinstance(weather, dict) or set(weather) - {'entityId'}:
-        ctx.fail()
+    ctx.require_mapping(weather, {'entityId'})
     weather_entity = weather.get('entityId', '')
     if not isinstance(weather_entity, str) or (
         weather_entity and not re.fullmatch(WEATHER_ENTITY_PATTERN, weather_entity)
@@ -483,8 +472,7 @@ def validate_navigation_defaults(ctx: ValidationContext, properties: dict) -> No
     if 'navigationDefaults' not in properties:
         return
     defaults = properties['navigationDefaults']
-    if not isinstance(defaults, dict) or set(defaults) - NAVIGATION_DEFAULT_FIELDS:
-        ctx.fail()
+    ctx.require_mapping(defaults, NAVIGATION_DEFAULT_FIELDS)
     floor = defaults.get('floor', 'all')
     if not isinstance(floor, str) or not floor or floor in PROTOTYPE_POLLUTION_KEYS:
         ctx.fail()
@@ -721,8 +709,7 @@ class _CollectionSpec(NamedTuple):
 def _layout_devices(ctx: ValidationContext, spec: _CollectionSpec) -> list[Any]:
     """取 ``spec.devices[spec.field_name]``；不是列表即 422（``ctx.fail`` 直接抛）。"""
     widgets = spec.devices.get(spec.field_name, [])
-    if not isinstance(widgets, list):
-        ctx.fail()
+    ctx.require_sequence(widgets)
     return widgets
 
 
@@ -773,8 +760,7 @@ def _validate_screen_image(ctx: ValidationContext, screen_image: Any, profile: d
     """屏幕图片：只有带屏幕的种类能写；``screenImage`` 必须是 ``{assetId}`` 且资源合法。"""
     if not profile['screen']:
         ctx.fail()
-    if not isinstance(screen_image, dict) or set(screen_image) - {'assetId'}:
-        ctx.fail()
+    ctx.require_mapping(screen_image, {'assetId'})
     asset_id = screen_image.get('assetId', '')
     if not isinstance(asset_id, str) or SCREEN_IMAGE_ASSET.fullmatch(asset_id) is None:
         ctx.fail()
@@ -828,8 +814,7 @@ def _validate_vacuum(ctx: ValidationContext, vacuum: Any) -> None:
 
 def _validate_vacuum_map(ctx: ValidationContext, mapping: Any) -> None:
     """地图贴片：尺寸/旋转/透明度有界，实体只认相机或图片。"""
-    if not isinstance(mapping, dict) or set(mapping) - VACUUM_MAP_FIELDS:
-        ctx.fail()
+    ctx.require_mapping(mapping, VACUUM_MAP_FIELDS)
     if 'sourceMapId' in mapping and (
         not isinstance(mapping['sourceMapId'], str)
         or not 0 < len(mapping['sourceMapId']) <= MAX_SOURCE_MAP_ID_LENGTH
@@ -849,8 +834,7 @@ def _validate_vacuum_map(ctx: ValidationContext, mapping: Any) -> None:
 
 
 def _validate_vacuum_shortcuts(ctx: ValidationContext, shortcuts: Any) -> None:
-    if not isinstance(shortcuts, list):
-        ctx.fail()
+    ctx.require_sequence(shortcuts)
     shortcut_ids: set = set()
     for shortcut in shortcuts:
         if not ctx.has_only(shortcut, VACUUM_SHORTCUT_FIELDS):
@@ -912,8 +896,7 @@ def _validate_nas_status_source(ctx: ValidationContext, status_source: Any) -> N
     ):
         ctx.fail()
     metrics = status_source['metrics']
-    if not isinstance(metrics, list):
-        ctx.fail()
+    ctx.require_sequence(metrics)
     metric_entity_ids: set[str] = set()
     for metric in metrics:
         if not isinstance(metric, dict) or set(metric) != NAS_METRIC_FIELDS:
@@ -1310,8 +1293,7 @@ class EnvironmentSectionValidator:
 
     def validate_air_conditioners(self, environment: dict) -> None:
         air_conditioners = environment.get('airConditioners', [])
-        if not isinstance(air_conditioners, list):
-            self.ctx.fail()
+        self.ctx.require_sequence(air_conditioners)
         self.reset_seen()
         for air_conditioner in air_conditioners:
             if not self.ctx.has_only(air_conditioner, AIR_CONDITIONER_FIELDS):
@@ -1369,8 +1351,7 @@ class EnvironmentSectionValidator:
     def validate_appliances(self, environment: dict) -> None:
         for collection, rules in APPLIANCE_RULES.items():
             appliances = environment.get(collection, [])
-            if not isinstance(appliances, list):
-                self.ctx.fail()
+            self.ctx.require_sequence(appliances)
             self.reset_seen()
             for appliance in appliances:
                 if not self.ctx.has_only(appliance, rules.allowed_fields):
@@ -1503,8 +1484,7 @@ class EnvironmentSectionValidator:
 
     def validate_curtains(self, environment: dict) -> None:
         curtains = environment.get('curtains', [])
-        if not isinstance(curtains, list):
-            self.ctx.fail()
+        self.ctx.require_sequence(curtains)
         self.reset_seen()
         for curtain in curtains:
             if not self.ctx.has_only(curtain, CURTAIN_FIELDS):
@@ -1540,8 +1520,7 @@ class EnvironmentSectionValidator:
 
     def validate_climate_sensors(self, environment: dict) -> None:
         climate_sensors = environment.get('temperatureHumidity', [])
-        if not isinstance(climate_sensors, list):
-            self.ctx.fail()
+        self.ctx.require_sequence(climate_sensors)
         sensor_ids: set = set()
         for climate_sensor in climate_sensors:
             if not self.ctx.has_only(climate_sensor, CLIMATE_SENSOR_FIELDS):
@@ -1597,8 +1576,7 @@ class EnvironmentSectionValidator:
 
     def validate_curtain_groups(self, environment: dict) -> None:
         groups = environment.get('curtainGroups', [])
-        if not isinstance(groups, list):
-            self.ctx.fail()
+        self.ctx.require_sequence(groups)
         group_ids: set = set()
         self.used_group_members = set()
         for group in groups:
@@ -1800,8 +1778,7 @@ class LightsSectionValidator:
         if not isinstance(scene_id, str) or not scene_id or not ctx.pattern(scene_id, SCENE_ID_PATTERN):
             ctx.fail()
         lights = properties.get('lights', [])
-        if not isinstance(lights, list):
-            ctx.fail()
+        ctx.require_sequence(lights)
         for light in lights:
             self._validate_light(light)
 

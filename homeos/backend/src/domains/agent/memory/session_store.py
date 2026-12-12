@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -11,6 +10,7 @@ from typing import Any
 from sqlalchemy import and_, delete, or_, select
 
 from ....platform.core.db.models import AgentSessionRow
+from ....platform.core.runtime.clock import now_ms as _now_ms
 
 logger = logging.getLogger("homeos.agent.session_store")
 
@@ -42,10 +42,6 @@ class AgentSessionEntry:
     history: list[AgentSessionTurn] = field(default_factory=list)
     #: 最近一次活动时间戳（ms），用于 TTL 与 LRU 淘汰
     last_at: int = 0
-
-
-def _now_ms() -> int:
-    return int(time.time() * 1000)
 
 
 class AgentSessionStoreService:

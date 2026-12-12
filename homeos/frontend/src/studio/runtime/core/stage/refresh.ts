@@ -6,16 +6,13 @@
 
 import { resolveRuntimeFloor } from './floor-resolution'
 import { enteringFloorCategory } from '@/studio/platform/navigation/defaults'
-import { GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2 } from '../../device/device'
+import { GENERIC_DEVICE_KINDS } from '../../device/device'
 import { MEDIA_DEVICE_KINDS } from '@/studio/bridge/presets'
 import { buildMetadata } from './build-metadata'
 import { withStagePrefix } from './entry-id'
 import { expandGroupMembers, postHostMessage } from './stage-shared'
-import { mountRegionRangeEditor as mountRegionRangeEditor2 } from '../../config-ui/light-range-editor'
-import {
-  pageDimming as pageDimming2,
-  pageModelBindings as pageModelBindings2,
-} from '../../environment/environment-scene'
+import { mountRegionRangeEditor } from '../../config-ui/light-range-editor'
+import { pageDimming as pageDimming2, pageModelBindings } from '../../environment/environment-scene'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
@@ -247,7 +244,7 @@ export function openRangeEditorCore(deps: StageRefreshDeps, rangeEditorRequestId
     deps.presentationLayerElement.setAttribute('inert', ''),
     (deps.focusVignetteElement.style.display = 'none')
   try {
-    ;(deps.rangeEditorHandle ||= mountRegionRangeEditor2(deps.mountOptions, {
+    ;(deps.rangeEditorHandle ||= mountRegionRangeEditor(deps.mountOptions, {
       getConfig: () => deps.options,
       standalone: deps.isRangeEditorOnly,
       wake: deps.wakeSceneBackground,
@@ -361,7 +358,7 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
                 ...MEDIA_DEVICE_KINDS,
                 'speaker',
                 'vacuum',
-                ...GENERIC_DEVICE_KINDS2,
+                ...GENERIC_DEVICE_KINDS,
               ].includes(deps.activeModule)
                 ? []
                 : deps.collectPreviewCovers()),
@@ -372,7 +369,7 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
               ...deps.collectNasBindings(),
               ...deps.collectSpeakerBindings(),
               ...deps.collectTelevisionBindings(),
-              ...GENERIC_DEVICE_KINDS2.flatMap((deviceKindForBinding) =>
+              ...GENERIC_DEVICE_KINDS.flatMap((deviceKindForBinding) =>
                 deps.collectGenericDeviceBindings(deviceKindForBinding),
               ),
               ...deps.collectVacuumBindings(),
@@ -401,7 +398,7 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
       isTemperatureHumidityPreview = deps.isEditing && deps.activeModule === 'temperature-humidity',
       sceneBindings = isTemperatureHumidityPreview
         ? []
-        : pageModelBindings2(deps.mountOptions.document.floors, modelBindings, pageDimming.page, deps.selectedFloorId)
+        : pageModelBindings(deps.mountOptions.document.floors, modelBindings, pageDimming.page, deps.selectedFloorId)
     if (deps.isEditing && !isTemperatureHumidityPreview && deps.text) {
       for (const sceneBinding of modelBindings)
         (sceneBinding.id === deps.text || sceneBinding.entryId === deps.text) &&

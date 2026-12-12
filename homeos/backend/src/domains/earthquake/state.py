@@ -20,15 +20,12 @@ from .geo import compute_s_wave_countdown, is_eew_simulation_event_id, normalize
 from .threshold import evaluate_local_quake_thresholds
 from .types import EarthquakeAlertPayload, EarthquakeRuntimeConfig
 from ...platform.core.db.models import EarthquakeAlertHistory
+from ...platform.core.runtime.clock import now_ms_float as _now_ms
 from ...platform.core.runtime.home_time import format_time_only
 
 logger = logging.getLogger("homeos.earthquake")
 
 EEW_PRISMA_HISTORY_MAX = 200
-
-
-def _now_ms() -> float:
-    return datetime.now(UTC).timestamp() * 1000
 
 
 def is_simulation_alert_record(record: dict[str, Any]) -> bool:

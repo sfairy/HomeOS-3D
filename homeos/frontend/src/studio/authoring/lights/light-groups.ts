@@ -1,5 +1,5 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { syncStudioSelect as syncStudioSelect2 } from '../editor-ui/widgets'
+import { syncStudioSelect } from '../editor-ui/widgets'
 import { lampItemTypeSet, itemTypeCatalog } from '../items/item-catalog'
 import { type ListDragRowSession } from '../app-types'
 import { generateId, composeKey, composeItemKey } from '../editor-ui/naming'
@@ -33,7 +33,7 @@ export function syncLightGroupSelect(runtime: StudioAppRuntime, lightGroupSource
       lightGroupSelectElement.append(lightGroupOptionElement)
   }
   ;(lightGroupSelectElement.value = runtime.resolveLightGroup(lightGroupSourceItem)?.id || runtime.getLightGroups().id),
-    syncStudioSelect2(lightGroupSelectElement)
+    syncStudioSelect(lightGroupSelectElement)
 }
 
 export function hideLightGroupActionMenu(runtime: StudioAppRuntime) {

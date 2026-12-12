@@ -1,21 +1,18 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { sceneContentBounds as sceneContentBounds2 } from './courtyard-geometry'
+import { sceneContentBounds } from './courtyard-geometry'
 import {
-  clamp as clamp2,
-  clampWindowT as clampWindowT2,
+  clamp,
+  clampWindowT,
   closedWallFloorPolygons as closedWallFloorPolygons2,
-  unclosedWallEndpoints as unclosedWallEndpoints2,
+  unclosedWallEndpoints,
   wallIntersections as wallIntersections2,
   wallJoinExtensions as wallJoinExtensions2,
-  nearestWall as nearestWall2,
+  nearestWall,
 } from './geometry'
-import {
-  itemPlanFootprint as itemPlanFootprint2,
-  itemPlanFootprintOffset as itemPlanFootprintOffset2,
-} from '../items/item-posture'
+import { itemPlanFootprint, itemPlanFootprintOffset } from '../items/item-posture'
 import { type PlanEditPreviewFlags } from '../app-types'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { finite as finite2 } from '../loaders/normalization'
+import { finite } from '../loaders/normalization'
 
 /**
  * 绑定 `StudioAppRuntime` 的**平面图运行时门面**。
@@ -72,18 +69,18 @@ export function eventToLocalPoint(runtime: StudioAppRuntime, pointerEventArg: an
 }
 
 export function getCanvasSize(runtime: StudioAppRuntime) {
-  return sceneContentBounds2(runtime.appCtx.studioState)
+  return sceneContentBounds(runtime.appCtx.studioState)
 }
 
 export function resetView(runtime: StudioAppRuntime) {
   const ey2 = runtime.getCanvasSize(),
-    viewPadding = clamp2(Math.min(runtime.appCtx.planViewWidth, runtime.appCtx.planViewHeight) * 0.045, 18, 34),
+    viewPadding = clamp(Math.min(runtime.appCtx.planViewWidth, runtime.appCtx.planViewHeight) * 0.045, 18, 34),
     availableWidth = Math.max(runtime.appCtx.planViewWidth - viewPadding * 2, 80),
     availableHeight = Math.max(runtime.appCtx.planViewHeight - viewPadding * 2, 80),
     isQuarterTurn = Math.abs(runtime.appCtx.planView.rotation / 90) % 2 === 1,
     height2 = isQuarterTurn ? ey2.height : ey2.width,
     width2 = isQuarterTurn ? ey2.width : ey2.height
-  ;(runtime.appCtx.planView.zoom = clamp2(Math.min(availableWidth / height2, availableHeight / width2), 0.03, 8)),
+  ;(runtime.appCtx.planView.zoom = clamp(Math.min(availableWidth / height2, availableHeight / width2), 0.03, 8)),
     (runtime.appCtx.planView.offsetX =
       runtime.appCtx.planViewWidth / 2 - (ey2.minX + ey2.width / 2) * runtime.appCtx.planView.zoom),
     (runtime.appCtx.planView.offsetY =
@@ -102,7 +99,7 @@ export function zoomByScale(
 ) {
   const pr2 = runtime.screenToPlan(zoomScreenPoint),
     nl3 = runtime.screenToPlanPoint(zoomScreenPoint)
-  ;(runtime.appCtx.planView.zoom = clamp2(runtime.appCtx.planView.zoom * zoomScale, 0.03, 12)),
+  ;(runtime.appCtx.planView.zoom = clamp(runtime.appCtx.planView.zoom * zoomScale, 0.03, 12)),
     (runtime.appCtx.planView.offsetX = nl3.x - pr2.x * runtime.appCtx.planView.zoom),
     (runtime.appCtx.planView.offsetY = nl3.y - pr2.y * runtime.appCtx.planView.zoom),
     runtime.refreshStudioView()
@@ -182,7 +179,7 @@ export function cachedWallJoinExtensions(runtime: StudioAppRuntime, exclusionWal
 export function computeWallPolygons(runtime: StudioAppRuntime, polygonWallList: any) {
   const _l5 = runtime.buildSnapIndex(polygonWallList)
   return (
-    (_l5.unclosedEndpoints ||= unclosedWallEndpoints2(
+    (_l5.unclosedEndpoints ||= unclosedWallEndpoints(
       runtime.appCtx.studioState.walls,
       _l5.tolerance,
       runtime.cachedWallPolygons(polygonWallList),
@@ -198,7 +195,7 @@ export function wallWindowSpan(runtime: StudioAppRuntime, windowRecord: any) {
     wallDeltaY = owningWall.end.y - owningWall.start.y,
     hypot = Math.hypot(wallDeltaX, wallDeltaY)
   if (!hypot) return null
-  const windowClampT = clampWindowT2(owningWall, windowRecord, runtime.getPixelsPerMeter() || 1),
+  const windowClampT = clampWindowT(owningWall, windowRecord, runtime.getPixelsPerMeter() || 1),
     windowCenterPoint = {
       x: owningWall.start.x + wallDeltaX * windowClampT,
       y: owningWall.start.y + wallDeltaY * windowClampT,
@@ -271,9 +268,9 @@ export function rotateLocalPoint(_runtime: StudioAppRuntime, originPoint: any, l
 
 export function buildHandleGeometry(runtime: StudioAppRuntime, geometryItem: any) {
   const handlePixelsPerMeter = runtime.getPixelsPerMeter() || 100,
-    handleFootprint = itemPlanFootprint2(geometryItem),
+    handleFootprint = itemPlanFootprint(geometryItem),
     /** 占位盒中心相对锚点的局部偏移（米 → 像素）：半圆柱 / 四分之一圆柱的锚点在圆弧圆心。 */
-    handleFootprintOffset = itemPlanFootprintOffset2(geometryItem),
+    handleFootprintOffset = itemPlanFootprintOffset(geometryItem),
     handleCenterX = handleFootprintOffset.x * handlePixelsPerMeter,
     handleCenterY = handleFootprintOffset.y * handlePixelsPerMeter,
     halfItemWidth = (handleFootprint.width * handlePixelsPerMeter) / 2,
@@ -351,26 +348,26 @@ export function buildHandleGeometry(runtime: StudioAppRuntime, geometryItem: any
 
 export function planToWorldPoint(_runtime: StudioAppRuntime, calibrationFloor: any, planPoint: any) {
   const pixelsPerMeter = calibrationFloor?.scene?.calibration?.pixelsPerMeter || 1,
-    localX = (planPoint.x - finite2(calibrationFloor?.originX, 0)) / pixelsPerMeter,
-    localY = (planPoint.y - finite2(calibrationFloor?.originY, 0)) / pixelsPerMeter,
-    rotationRadians = -ns2.MathUtils.degToRad(finite2(calibrationFloor?.rotation, 0))
+    localX = (planPoint.x - finite(calibrationFloor?.originX, 0)) / pixelsPerMeter,
+    localY = (planPoint.y - finite(calibrationFloor?.originY, 0)) / pixelsPerMeter,
+    rotationRadians = -ns2.MathUtils.degToRad(finite(calibrationFloor?.rotation, 0))
   return {
-    x: finite2(calibrationFloor?.offsetX, 0) + Math.cos(rotationRadians) * localX + Math.sin(rotationRadians) * localY,
-    z: finite2(calibrationFloor?.offsetZ, 0) - Math.sin(rotationRadians) * localX + Math.cos(rotationRadians) * localY,
+    x: finite(calibrationFloor?.offsetX, 0) + Math.cos(rotationRadians) * localX + Math.sin(rotationRadians) * localY,
+    z: finite(calibrationFloor?.offsetZ, 0) - Math.sin(rotationRadians) * localX + Math.cos(rotationRadians) * localY,
   }
 }
 
 export function worldToPlanPoint(_runtime: StudioAppRuntime, calibrationSourceFloor: any, worldAnchorPoint: any) {
   const inversePixelsPerMeter = calibrationSourceFloor?.scene?.calibration?.pixelsPerMeter || 1,
-    inverseRotation = -ns2.MathUtils.degToRad(finite2(calibrationSourceFloor?.rotation, 0)),
-    relativeX = worldAnchorPoint.x - finite2(calibrationSourceFloor?.offsetX, 0),
-    relativeZ = worldAnchorPoint.z - finite2(calibrationSourceFloor?.offsetZ, 0)
+    inverseRotation = -ns2.MathUtils.degToRad(finite(calibrationSourceFloor?.rotation, 0)),
+    relativeX = worldAnchorPoint.x - finite(calibrationSourceFloor?.offsetX, 0),
+    relativeZ = worldAnchorPoint.z - finite(calibrationSourceFloor?.offsetZ, 0)
   return {
     x:
-      finite2(calibrationSourceFloor?.originX, 0) +
+      finite(calibrationSourceFloor?.originX, 0) +
       (Math.cos(inverseRotation) * relativeX - Math.sin(inverseRotation) * relativeZ) * inversePixelsPerMeter,
     y:
-      finite2(calibrationSourceFloor?.originY, 0) +
+      finite(calibrationSourceFloor?.originY, 0) +
       (Math.sin(inverseRotation) * relativeX + Math.cos(inverseRotation) * relativeZ) * inversePixelsPerMeter,
   }
 }
@@ -438,7 +435,7 @@ export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint
   if (runtime.appCtx.alignmentState.stage === 'reference') {
     const activeWallList = runtime.getActiveWalls(),
       snappedPoint =
-        nearestWall2(clickedPlanPoint, activeWallList, 18 / runtime.appCtx.planView.zoom)?.point || clickedPlanPoint
+        nearestWall(clickedPlanPoint, activeWallList, 18 / runtime.appCtx.planView.zoom)?.point || clickedPlanPoint
     return (
       (runtime.appCtx.alignmentState.referencePoint = runtime.worldPointForFloor(
         snappedPoint,
@@ -453,7 +450,7 @@ export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint
     )
   }
   const vector =
-      nearestWall2(clickedPlanPoint, ae5.scene.walls, 18 / runtime.appCtx.planView.zoom)?.point || clickedPlanPoint,
+      nearestWall(clickedPlanPoint, ae5.scene.walls, 18 / runtime.appCtx.planView.zoom)?.point || clickedPlanPoint,
     $a2 = runtime.planToWorldPoint(
       runtime.appCtx.alignmentState.referenceFloor,
       runtime.appCtx.alignmentState.referencePoint,
@@ -491,12 +488,12 @@ export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint
 }
 
 export function updatePreviewFloorGap(runtime: StudioAppRuntime) {
-  const previewFloorGapSize = clamp2(
-    finite2(runtime.previewFloorGapInput.value, runtime.appCtx.studioProject?.previewFloorGap || 3),
+  const previewFloorGapSize = clamp(
+    finite(runtime.previewFloorGapInput.value, runtime.appCtx.studioProject?.previewFloorGap || 3),
     0,
     20,
   )
-  Math.abs(previewFloorGapSize - finite2(runtime.appCtx.studioProject?.previewFloorGap, 3)) < 0.000001 ||
+  Math.abs(previewFloorGapSize - finite(runtime.appCtx.studioProject?.previewFloorGap, 3)) < 0.000001 ||
     ((runtime.appCtx.studioProject.previewFloorGap = previewFloorGapSize),
     (runtime.previewFloorGapInput.value = previewFloorGapSize.toFixed(1)),
     runtime.rebuildFloorLayers(),
@@ -512,12 +509,12 @@ export function updateUniformOverviewStack(runtime: StudioAppRuntime) {
 }
 
 export function updateExportFloorGap(runtime: StudioAppRuntime) {
-  const exportFloorGap = clamp2(
-    finite2(runtime.exportFloorGapInput.value, runtime.appCtx.studioProject?.exportFloorGap || 3),
+  const exportFloorGap = clamp(
+    finite(runtime.exportFloorGapInput.value, runtime.appCtx.studioProject?.exportFloorGap || 3),
     0,
     20,
   )
-  Math.abs(exportFloorGap - finite2(runtime.appCtx.studioProject?.exportFloorGap, 3)) < 0.000001 ||
+  Math.abs(exportFloorGap - finite(runtime.appCtx.studioProject?.exportFloorGap, 3)) < 0.000001 ||
     ((runtime.appCtx.studioProject.exportFloorGap = exportFloorGap),
     (runtime.exportFloorGapInput.value = exportFloorGap.toFixed(1)),
     runtime.rebuildFloorLayers(),
@@ -530,5 +527,5 @@ export function floorElevationFor(runtime: StudioAppRuntime, elevationFloorRef: 
   const elevationFloorIndex = runtime.appCtx.studioProject.floors.findIndex(
     (elevationFloorMatch: any) => elevationFloorMatch.id === elevationFloorRef?.id,
   )
-  return Math.max(elevationFloorIndex, 0) * finite2(runtime.appCtx.studioProject.exportFloorGap, 3)
+  return Math.max(elevationFloorIndex, 0) * finite(runtime.appCtx.studioProject.exportFloorGap, 3)
 }

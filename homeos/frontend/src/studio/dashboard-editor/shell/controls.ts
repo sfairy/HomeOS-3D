@@ -2,15 +2,15 @@
  * 编辑器壳层控制：视口适配、组件对话框缩放、检查器同步入口、请求封装、错误对话框与菜单收起。
  */
 import { EditorContext } from '../canvas/editor-context'
-import { clampNumber as clampNumber2 } from '../editor'
-import { clearEditorCanvasWelcome as clearEditorCanvasWelcome2 } from '../canvas/welcome'
+import { clampNumber } from '../editor'
+import { clearEditorCanvasWelcome } from '../canvas/welcome'
 import { formatLastSeen as formatLastSeenCore } from '../editor-tools'
 import { hexToRgbOrBlack as hexToRgb2 } from '@/kernel/ui/color'
 import { hsvToRgb255 as hsvToRgb2 } from '../editor'
-import { normalizedHexColor as normalizedHexColor2 } from '../editor'
+import { normalizedHexColor } from '../editor'
 import { requestJson as requestJsonCore } from '../editor-tools'
-import { rgbToHex as rgbToHex2 } from '../editor'
-import { rgbToHsv as rgbToHsv2 } from '../editor'
+import { rgbToHex } from '../editor'
+import { rgbToHsv } from '../editor'
 import { syncAirConditionerInspector as syncAirConditionerInspectorExternal } from '../inspectors/home/air-conditioner-inspector'
 import { syncIconButtonInspector as syncIconButtonInspectorExternal } from '../inspectors/home/icon-button-inspector'
 import { syncLineChartInspector as syncLineChartInspectorExternal } from '../inspectors/home/line-chart-inspector'
@@ -25,7 +25,7 @@ export interface ShellControlsDeps {
   COMPONENT_DIALOG_SCALE_MULTIPLIER: any
   EDITOR_DESIGN_WIDTH: any
   airConditionerInspectorContext: any
-  closeDropdownMenu: any
+  closeDropdownMenu: (...args: any[]) => any
   colorPickerBoundInputById: any
   coverKindDraftDocument: any
   displayDeviceCountElement: any
@@ -34,7 +34,7 @@ export interface ShellControlsDeps {
   editorShellElement: any
   errorDialogCloseButtonElement: any
   errorDialogMessageElement: any
-  closeProjectMenu: any
+  closeProjectMenu: (...args: any[]) => any
   globalColorPickerBlueInputElement: any
   globalColorPickerElement: any
   globalColorPickerGreenInputElement: any
@@ -47,7 +47,7 @@ export interface ShellControlsDeps {
   lineChartInspectorContext: any
   navigationInspectorContext: any
   numberStepperDeps: any
-  openEntityPicker: any
+  openEntityPicker: (...args: any[]) => any
   pageActionsButtonElement: any
   pageActionsMenuElement: any
   pageNewElement: any
@@ -60,9 +60,9 @@ export interface ShellControlsDeps {
   renderWorkspaceResolution: any
   requestJsonDeps: any
   runEntry: any
-  setWorkspaceHasProject: any
+  setWorkspaceHasProject: (...args: any[]) => any
   unbindDisplayDeviceError: any
-  value: any
+  value: (...args: any[]) => any
 }
 
 export function refreshEditorViewportFit(deps: ShellControlsDeps) {
@@ -190,10 +190,10 @@ export function openEntityPicker(
   openIconPicker: any,
   openLightStatisticsEntityPicker = false,
 ) {
-  const closeColorPicker = normalizedHexColor2(openIconPicker)
+  const closeColorPicker = normalizedHexColor(openIconPicker)
   if (!closeColorPicker || !deps.editorCtx.activeColorInputElement) return
   const commitColorPickerFromRgb = hexToRgb2(closeColorPicker),
-    commitColorPickerHsv = rgbToHsv2(commitColorPickerFromRgb)
+    commitColorPickerHsv = rgbToHsv(commitColorPickerFromRgb)
   ;(deps.editorCtx.colorPickerHue =
     commitColorPickerHsv.s > 0 ? commitColorPickerHsv.h : deps.editorCtx.colorPickerHue),
     (deps.editorCtx.colorPickerSaturation = commitColorPickerHsv.s),
@@ -228,7 +228,7 @@ export function closeAllDropdownMenus(deps: ShellControlsDeps) {
     deps.editorCtx.colorPickerSaturation,
     deps.editorCtx.colorPickerBrightness,
   )
-  deps.openEntityPicker(rgbToHex2(enhanceColorInputsIn.r, enhanceColorInputsIn.g, enhanceColorInputsIn.b), true)
+  deps.openEntityPicker(rgbToHex(enhanceColorInputsIn.r, enhanceColorInputsIn.g, enhanceColorInputsIn.b), true)
 }
 
 export function closeDropdownMenu(deps: ShellControlsDeps) {
@@ -245,7 +245,7 @@ export function closeDropdownMenu(deps: ShellControlsDeps) {
             window.innerWidth - syncColorPickerFromHex.width - viewportRightMarginPx,
             positionColorPicker.right + num,
           ),
-    syncOpenColorPicker = clampNumber2(
+    syncOpenColorPicker = clampNumber(
       positionColorPicker.top,
       viewportRightMarginPx,
       Math.max(viewportRightMarginPx, window.innerHeight - syncColorPickerFromHex.height - viewportRightMarginPx),
@@ -260,8 +260,8 @@ export function openColorPickerForInput(deps: ShellControlsDeps, commitColorPick
     deps.editorCtx.activeColorInputElement !== commitColorPickerFromRgbElement &&
     deps.setWorkspaceHasProject(),
     (deps.editorCtx.activeColorInputElement = commitColorPickerFromRgbElement),
-    (deps.editorCtx.activeColorHex = normalizedHexColor2(commitColorPickerFromRgbElement.value) || '#000000')
-  const updateColorPickerFromPointer = rgbToHsv2(hexToRgb2(deps.editorCtx.activeColorHex))
+    (deps.editorCtx.activeColorHex = normalizedHexColor(commitColorPickerFromRgbElement.value) || '#000000')
+  const updateColorPickerFromPointer = rgbToHsv(hexToRgb2(deps.editorCtx.activeColorHex))
   ;(deps.editorCtx.colorPickerHue = updateColorPickerFromPointer.h),
     (deps.editorCtx.colorPickerSaturation = updateColorPickerFromPointer.s),
     (deps.editorCtx.colorPickerBrightness = updateColorPickerFromPointer.v),
@@ -300,7 +300,7 @@ function bindColorPickerKeyboard(deps: ShellControlsDeps) {
 export function setWorkspaceHasProject(deps: ShellControlsDeps) {
   if (!deps.editorCtx.activeColorInputElement) return
   const he2 = deps.editorCtx.activeColorInputElement,
-    isPositionColorPicker = normalizedHexColor2(he2.value) !== deps.editorCtx.activeColorHex
+    isPositionColorPicker = normalizedHexColor(he2.value) !== deps.editorCtx.activeColorHex
   ;(deps.globalColorPickerElement.hidden = true),
     (deps.editorCtx.activeColorInputElement = null),
     (deps.editorCtx.colorPickerDragPointerId = null),
@@ -356,7 +356,7 @@ export function syncWorkspaceEmptyState(deps: ShellControlsDeps, hasPages: any) 
     hasPages ||
       // 没有仪表盘时立刻收掉欢迎叠层（上游 `lu()` 的 `Bl.clear()`）：
       // 否则「请从左侧新建仪表盘」会被一层「加载中…」盖住。
-      (clearEditorCanvasWelcome2(),
+      (clearEditorCanvasWelcome(),
       deps.editorCanvasElement.removeAttribute('style'),
       (deps.editorCanvasElement.innerHTML = '<div class="canvas-message"><strong>请从左侧新建仪表盘。</strong></div>'),
       deps.closeProjectMenu(),

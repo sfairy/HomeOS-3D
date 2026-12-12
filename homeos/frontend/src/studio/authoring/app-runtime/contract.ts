@@ -13,43 +13,43 @@ export type BackgroundViewSettings = typeof defaultViewSettings & Record<string,
 
 export interface StudioAppRuntime {
   readonly appCtx: StudioAppContext
-  readonly DRAWING_LIGHT_NOTICE_THRESHOLD: any
-  readonly INSPECTOR_GROUP_STORAGE_KEY: any
+  readonly DRAWING_LIGHT_NOTICE_THRESHOLD: number
+  readonly INSPECTOR_GROUP_STORAGE_KEY: string
   readonly INSPECTOR_GROUP_TITLE_BY_ARCHITECTURE_KIND: any
-  readonly LIGHT_AREA_ORDER_STORAGE_KEY: any
-  readonly LIST_DRAG_START_DISTANCE: any
-  readonly LIST_DRAG_TOUCH_GIVE_UP_DISTANCE: any
-  readonly LIST_DRAG_TOUCH_HOLD_MS: any
-  readonly MATERIAL_STYLE_CUSTOM_STORAGE_KEY: any
-  readonly StudioApiError: any
-  readonly activateListDrag: any
+  readonly LIGHT_AREA_ORDER_STORAGE_KEY: string
+  readonly LIST_DRAG_START_DISTANCE: number
+  readonly LIST_DRAG_TOUCH_GIVE_UP_DISTANCE: number
+  readonly LIST_DRAG_TOUCH_HOLD_MS: number
+  readonly MATERIAL_STYLE_CUSTOM_STORAGE_KEY: string
+  readonly StudioApiError: new (...args: any[]) => any
+  readonly activateListDrag: (...args: any[]) => any
   readonly activeDoorType: keyof typeof doorTypeCatalog
   readonly activeToolLabel: any
-  readonly addLightModel: any
-  readonly adjustFrameSize: any
+  readonly addLightModel: (...args: any[]) => any
+  readonly adjustFrameSize: (...args: any[]) => any
   readonly alignFloorButton: any
-  readonly applyAdaptiveQuality: any
-  readonly applyBaseLighting: any
-  readonly applyCameraFocalLength: any
-  readonly applyCameraSnapshot: any
-  readonly applyCameraState: any
-  readonly applyDetailsRatio: any
-  readonly applyExportPreset: any
-  readonly applyListDragDropIndicator: any
-  readonly applyLoadedDraft: any
-  readonly applyOrthoFrame: any
-  readonly applyPanelRatios: any
-  readonly applyPlacementChange: any
-  readonly applyPreviewTransforms: any
-  readonly applySavedLightAreaOrder: any
-  readonly applyStudioHistoryDirection: any
+  readonly applyAdaptiveQuality: (...args: any[]) => any
+  readonly applyBaseLighting: (...args: any[]) => any
+  readonly applyCameraFocalLength: (...args: any[]) => any
+  readonly applyCameraSnapshot: (...args: any[]) => any
+  readonly applyCameraState: (...args: any[]) => any
+  readonly applyDetailsRatio: (...args: any[]) => any
+  readonly applyExportPreset: (...args: any[]) => any
+  readonly applyListDragDropIndicator: (...args: any[]) => any
+  readonly applyLoadedDraft: (...args: any[]) => any
+  readonly applyOrthoFrame: (...args: any[]) => any
+  readonly applyPanelRatios: (...args: any[]) => any
+  readonly applyPlacementChange: (...args: any[]) => any
+  readonly applyPreviewTransforms: (...args: any[]) => any
+  readonly applySavedLightAreaOrder: (...args: any[]) => any
+  readonly applyStudioHistoryDirection: (...args: any[]) => any
   readonly applyStudioSaveState: any
-  readonly applyWallHeightInput: any
-  readonly applyWallOpacityInput: any
-  readonly applyWallThicknessInput: any
+  readonly applyWallHeightInput: (...args: any[]) => any
+  readonly applyWallOpacityInput: (...args: any[]) => any
+  readonly applyWallThicknessInput: (...args: any[]) => any
   readonly scheduleWallApply: (delayMs: number) => void
-  readonly areLightsEnabled: any
-  readonly assessRenderBudget: any
+  readonly areLightsEnabled: (...args: any[]) => any
+  readonly assessRenderBudget: (...args: any[]) => any
   readonly assetCategoryButtons: any
   readonly assetGridElement: any
   readonly assetHeadingCategoryControls: any
@@ -57,89 +57,89 @@ export interface StudioAppRuntime {
   readonly assetSearchEmptyElement: any
   readonly assetSearchInput: any
   readonly autoDiagramComponentId: any
-  readonly axisLockedDistance: any
-  readonly backgroundSettings: any
+  readonly axisLockedDistance: (...args: any[]) => any
+  readonly backgroundSettings: (...args: any[]) => any
   readonly baseLightControlInputs: any
   readonly baseLightControlsElement: any
-  readonly batchSharedMeshes: any
-  readonly beginLightingPreview: any
-  readonly beginListRowDrag: any
-  readonly boundsFromCorners: any
-  readonly buildArchitectureLayer: any
-  readonly buildCameraUpVector: any
-  readonly buildCourtyardFoundation: any
-  readonly buildExportPreset: any
-  readonly buildFloorAtIndex: any
-  readonly buildFloorsAsync: any
-  readonly buildHandleGeometry: any
-  readonly buildInteriorScene: any
-  readonly buildItemModel: any
-  readonly buildItemsLayer: any
-  readonly buildLayerForFloor: any
-  readonly buildLayerGroup: any
-  readonly buildLightCacheMap: any
-  readonly buildLightsLayer: any
-  readonly buildRugGeometry: any
-  readonly buildSceneLayers: any
-  readonly buildShapesWithHoles: any
-  readonly buildSnapIndex: any
-  readonly buildStudioScene: any
+  readonly batchSharedMeshes: (...args: any[]) => any
+  readonly beginLightingPreview: (...args: any[]) => any
+  readonly beginListRowDrag: (...args: any[]) => any
+  readonly boundsFromCorners: (...args: any[]) => any
+  readonly buildArchitectureLayer: (...args: any[]) => any
+  readonly buildCameraUpVector: (...args: any[]) => any
+  readonly buildCourtyardFoundation: (...args: any[]) => any
+  readonly buildExportPreset: (...args: any[]) => any
+  readonly buildFloorAtIndex: (...args: any[]) => any
+  readonly buildFloorsAsync: (...args: any[]) => any
+  readonly buildHandleGeometry: (...args: any[]) => any
+  readonly buildInteriorScene: (...args: any[]) => any
+  readonly buildItemModel: (...args: any[]) => any
+  readonly buildItemsLayer: (...args: any[]) => any
+  readonly buildLayerForFloor: (...args: any[]) => any
+  readonly buildLayerGroup: (...args: any[]) => any
+  readonly buildLightCacheMap: (...args: any[]) => any
+  readonly buildLightsLayer: (...args: any[]) => any
+  readonly buildRugGeometry: (...args: any[]) => any
+  readonly buildSceneLayers: (...args: any[]) => any
+  readonly buildShapesWithHoles: (...args: any[]) => any
+  readonly buildSnapIndex: (...args: any[]) => any
+  readonly buildStudioScene: (...args: any[]) => any
   readonly cameraFocalLengthControls: any
   readonly cameraModeControls: any
-  readonly cameraNearFactor: any
+  readonly cameraNearFactor: number
   readonly cameraRotateTopControls: any
-  readonly cameraSettings: any
+  readonly cameraSettings: (...args: any[]) => any
   readonly cameraViewControls: any
-  readonly canRenderScene: any
-  readonly cancelFloorAlign: any
-  readonly cancelPointerDrag: any
+  readonly canRenderScene: (...args: any[]) => any
+  readonly cancelFloorAlign: (...args: any[]) => any
+  readonly cancelPointerDrag: (...args: any[]) => any
   readonly canvasEmptyElement: any
-  readonly canvasToBlob: any
-  readonly captureCameraView: any
-  readonly captureLightSnapshot: any
-  readonly captureOverviewCamera: any
-  readonly capturePreviewTransforms: any
-  readonly captureStudioSnapshot: any
-  readonly captureUndoSnapshot: any
-  readonly classifySelectionScope: any
-  readonly clearDropIndicator: any
-  readonly clearLightGroupDropIndicator: any
-  readonly closeDrawingToolGroups: any
-  readonly cachedWallPolygons: any
-  readonly collectActiveLightEntries: any
-  readonly collectActiveLightGroupKeys: any
-  readonly collectLampEntries: any
-  readonly collectLightSourceSpecs: any
-  readonly collectLightTargetInputs: any
-  readonly collectListDragDropTargets: any
-  readonly collectPatchFloorIds: any
-  readonly collectScenePayload: any
-  readonly collectSelectedExportFiles: any
-  readonly collectSelectedFloors: any
-  readonly collectSelectedPlanItems: any
-  readonly collectShadowCandidates: any
-  readonly collectSharedMaterials: any
-  readonly commitItemMaterialEdit: any
-  readonly composeLightGroupKey: any
-  readonly computeCourtyardBounds: any
-  readonly computeFrameSize: any
-  readonly computeRenderPixelRatio: any
-  readonly computeSceneBounds: any
-  readonly computeSceneExtent: any
-  readonly computeVisibleHeight: any
-  readonly cachedWallIntersections: any
-  readonly configureLightSourcePreview: any
+  readonly canvasToBlob: (...args: any[]) => any
+  readonly captureCameraView: (...args: any[]) => any
+  readonly captureLightSnapshot: (...args: any[]) => any
+  readonly captureOverviewCamera: (...args: any[]) => any
+  readonly capturePreviewTransforms: (...args: any[]) => any
+  readonly captureStudioSnapshot: (...args: any[]) => any
+  readonly captureUndoSnapshot: (...args: any[]) => any
+  readonly classifySelectionScope: (...args: any[]) => any
+  readonly clearDropIndicator: (...args: any[]) => any
+  readonly clearLightGroupDropIndicator: (...args: any[]) => any
+  readonly closeDrawingToolGroups: (...args: any[]) => any
+  readonly cachedWallPolygons: (...args: any[]) => any
+  readonly collectActiveLightEntries: (...args: any[]) => any
+  readonly collectActiveLightGroupKeys: (...args: any[]) => any
+  readonly collectLampEntries: (...args: any[]) => any
+  readonly collectLightSourceSpecs: (...args: any[]) => any
+  readonly collectLightTargetInputs: (...args: any[]) => any
+  readonly collectListDragDropTargets: (...args: any[]) => any
+  readonly collectPatchFloorIds: (...args: any[]) => any
+  readonly collectScenePayload: (...args: any[]) => any
+  readonly collectSelectedExportFiles: (...args: any[]) => any
+  readonly collectSelectedFloors: (...args: any[]) => any
+  readonly collectSelectedPlanItems: (...args: any[]) => any
+  readonly collectShadowCandidates: (...args: any[]) => any
+  readonly collectSharedMaterials: (...args: any[]) => any
+  readonly commitItemMaterialEdit: (...args: any[]) => any
+  readonly composeLightGroupKey: (...args: any[]) => any
+  readonly computeCourtyardBounds: (...args: any[]) => any
+  readonly computeFrameSize: (...args: any[]) => any
+  readonly computeRenderPixelRatio: (...args: any[]) => any
+  readonly computeSceneBounds: (...args: any[]) => any
+  readonly computeSceneExtent: (...args: any[]) => any
+  readonly computeVisibleHeight: (...args: any[]) => any
+  readonly cachedWallIntersections: (...args: any[]) => any
+  readonly configureLightSourcePreview: (...args: any[]) => any
   readonly countInspectorGroupFields: any
-  readonly countMaterialTextures: any
-  readonly createAreaSection: any
-  readonly createFloorMaterial: any
-  readonly createFloorWorldMapper: any
-  readonly createLightGroupRow: any
-  readonly createMaterialSlotRow: any
-  readonly createOrbitControls: any
-  readonly createOutlinePath: any
-  readonly createRugMaterial: any
-  readonly createSceneItem: any
+  readonly countMaterialTextures: (...args: any[]) => any
+  readonly createAreaSection: (...args: any[]) => any
+  readonly createFloorMaterial: (...args: any[]) => any
+  readonly createFloorWorldMapper: (...args: any[]) => any
+  readonly createLightGroupRow: (...args: any[]) => any
+  readonly createMaterialSlotRow: (...args: any[]) => any
+  readonly createOrbitControls: (...args: any[]) => any
+  readonly createOutlinePath: (...args: any[]) => any
+  readonly createRugMaterial: (...args: any[]) => any
+  readonly createSceneItem: (...args: any[]) => any
   /**
    * 把一件「自定义」放进户型。
    *
@@ -147,38 +147,38 @@ export interface StudioAppRuntime {
    * 物品能建出来但画不出任何网格（`user-decoration` 没有程序化兜底几何）。
    */
   readonly placeUserDecoration: ((model: { assetId: string; name?: string }) => void) | undefined
-  readonly createSelectionRef: any
+  readonly createSelectionRef: (...args: any[]) => any
   readonly cursorPositionElement: any
-  readonly defaultExportHeight: any
-  readonly defaultExportWidth: any
-  readonly deselectAll: any
+  readonly defaultExportHeight: number
+  readonly defaultExportWidth: number
+  readonly deselectAll: (...args: any[]) => any
   readonly detailsPanelElement: any
   readonly detailsResizerElement: any
   readonly diagnosticsState: any
   readonly dirtyFloorIdSet: any
-  readonly disposeFloorScene: any
-  readonly disposeObjectTree: any
-  readonly disposeShadowAtlas: any
+  readonly disposeFloorScene: (...args: any[]) => any
+  readonly disposeObjectTree: (...args: any[]) => any
+  readonly disposeShadowAtlas: (...args: any[]) => any
   readonly disposedMaterialSet: any
-  readonly doorMaterialPeerCount: any
-  readonly downloadStudioLocalCopy: any
-  readonly drawGuideSegment: any
-  readonly drawLabelText: any
-  readonly drawPointMarker: any
+  readonly doorMaterialPeerCount: (...args: any[]) => any
+  readonly downloadStudioLocalCopy: (...args: any[]) => any
+  readonly drawGuideSegment: (...args: any[]) => any
+  readonly drawLabelText: (...args: any[]) => any
+  readonly drawPointMarker: (...args: any[]) => any
   readonly drawingToolSections: any
   readonly effectCache: any
-  readonly emitRuntimeDiagnostic: any
+  readonly emitRuntimeDiagnostic: (...args: any[]) => any
   /** 自然木语启停（贴图预载 + PMREM 环境）：由风格切换调用。 */
   readonly naturalWoodSync: (sceneStyle: string, backgroundTheme?: string) => void
-  readonly endStudioGesture: any
-  readonly ensureCalibrationReady: any
-  readonly ensureCustomMaterialStylesLoaded: any
-  readonly ensureExternalModelLoaded: any
-  readonly ensureRenderReady: any
-  readonly ensureSceneRendered: any
-  readonly eventToLocalPoint: any
+  readonly endStudioGesture: (...args: any[]) => any
+  readonly ensureCalibrationReady: (...args: any[]) => any
+  readonly ensureCustomMaterialStylesLoaded: (...args: any[]) => any
+  readonly ensureExternalModelLoaded: (...args: any[]) => any
+  readonly ensureRenderReady: (...args: any[]) => any
+  readonly ensureSceneRendered: (...args: any[]) => any
+  readonly eventToLocalPoint: (...args: any[]) => any
   readonly exitWaiterResolvers: any
-  readonly expandPolygonOutward: any
+  readonly expandPolygonOutward: (...args: any[]) => any
   readonly exportAspectLabelElement: any
   readonly exportCompleteDialogElement: any
   readonly exportCompleteMessageElement: any
@@ -210,99 +210,99 @@ export interface StudioAppRuntime {
   readonly exportVisibilityByObject: any
   readonly exportWidthInput: any
   readonly externalModelRegistry: any
-  readonly fadeLightsIn: any
-  readonly fadeLightsOut: any
-  readonly fetchStudioApi: any
-  readonly filterAssetList: any
-  readonly finalizeAddedItem: any
-  readonly findLightGroup: any
-  readonly findMaxMaterialTextures: any
-  readonly finishListDrag: any
-  readonly finishModelLoad: any
-  readonly finishPointerDrag: any
+  readonly fadeLightsIn: (...args: any[]) => any
+  readonly fadeLightsOut: (...args: any[]) => any
+  readonly fetchStudioApi: (...args: any[]) => any
+  readonly filterAssetList: (...args: any[]) => any
+  readonly finalizeAddedItem: (...args: any[]) => any
+  readonly findLightGroup: (...args: any[]) => any
+  readonly findMaxMaterialTextures: (...args: any[]) => any
+  readonly finishListDrag: (...args: any[]) => any
+  readonly finishModelLoad: (...args: any[]) => any
+  readonly finishPointerDrag: (...args: any[]) => any
   readonly finishWallButton: any
   readonly fixedCameraViewButton: any
   readonly fixedOverviewViewButton: any
   readonly floorActionMenuElement: any
   readonly floorCameraActionsElement: any
-  readonly floorElevationFor: any
+  readonly floorElevationFor: (...args: any[]) => any
   readonly floorGroupCacheByKey: any
   readonly floorListElement: any
   readonly floorRenameDialogElement: any
   readonly floorRenameInputElement: any
-  readonly flushAutosave: any
-  readonly flushGpuQueries: any
-  readonly flushPendingHistory: any
-  readonly formatMeasurement: any
-  readonly formatPresetLabel: any
+  readonly flushAutosave: (...args: any[]) => any
+  readonly flushGpuQueries: (...args: any[]) => any
+  readonly flushPendingHistory: (...args: any[]) => any
+  readonly formatMeasurement: (...args: any[]) => any
+  readonly formatPresetLabel: (...args: any[]) => any
   readonly gardenGateItemType: any
   gardenGateSnapCandidate: any
   readonly geometryCacheByKey: any
   /** 材质缓存（历史命名：里面放的是 `MeshStandardMaterial`，不是纹理）。 */
   readonly textureCacheByKey: Map<unknown, unknown>
-  readonly getActiveFloor: any
-  readonly getActiveWalls: any
-  readonly getCameraFocalLength: any
-  readonly getCameraMode: any
-  readonly getCameraTopRotation: any
-  readonly getCameraView: any
-  readonly getCanvasSize: any
-  readonly getChargingLightGroups: any
-  readonly getCurrentPreviewScope: any
-  readonly getDefaultSelectionScope: any
-  readonly getLightGroups: any
-  readonly getLocalSaveRevision: any
-  readonly getMaxTextureUnits: any
-  readonly getOrderedFloorList: any
-  readonly getPanelRatioLimits: any
-  readonly getPixelsPerMeter: any
-  readonly getPreviewFloorMode: any
-  readonly getPreviewScopeSelection: any
-  readonly getPreviewSyncMode: any
-  readonly getSceneContentBounds: any
-  readonly getScreenLightGroups: any
-  readonly getSelectedObject: any
-  readonly getStudioSaveStore: any
+  readonly getActiveFloor: (...args: any[]) => any
+  readonly getActiveWalls: (...args: any[]) => any
+  readonly getCameraFocalLength: (...args: any[]) => any
+  readonly getCameraMode: (...args: any[]) => any
+  readonly getCameraTopRotation: (...args: any[]) => any
+  readonly getCameraView: (...args: any[]) => any
+  readonly getCanvasSize: (...args: any[]) => any
+  readonly getChargingLightGroups: (...args: any[]) => any
+  readonly getCurrentPreviewScope: (...args: any[]) => any
+  readonly getDefaultSelectionScope: (...args: any[]) => any
+  readonly getLightGroups: (...args: any[]) => any
+  readonly getLocalSaveRevision: (...args: any[]) => any
+  readonly getMaxTextureUnits: (...args: any[]) => any
+  readonly getOrderedFloorList: (...args: any[]) => any
+  readonly getPanelRatioLimits: (...args: any[]) => any
+  readonly getPixelsPerMeter: (...args: any[]) => any
+  readonly getPreviewFloorMode: (...args: any[]) => any
+  readonly getPreviewScopeSelection: (...args: any[]) => any
+  readonly getPreviewSyncMode: (...args: any[]) => any
+  readonly getSceneContentBounds: (...args: any[]) => any
+  readonly getScreenLightGroups: (...args: any[]) => any
+  readonly getSelectedObject: (...args: any[]) => any
+  readonly getStudioSaveStore: (...args: any[]) => any
   readonly globalWallHeightInput: any
   readonly globalWallOpacityInput: any
   readonly globalWallThicknessInput: any
-  readonly handleInteractionEnded: any
+  readonly handleInteractionEnded: (...args: any[]) => any
   readonly handleListDragPointerCancel: any
   readonly handleListDragPointerMove: any
   readonly handleListDragPointerUp: any
   readonly handleListDragTouchMove: any
-  readonly handleOrbitChange: any
+  readonly handleOrbitChange: (...args: any[]) => any
   readonly handleOrbitEnd: any
   readonly handleOrbitStart: any
-  readonly handlePointerUp: any
-  readonly hasPendingSceneWork: any
+  readonly handlePointerUp: (...args: any[]) => any
+  readonly hasPendingSceneWork: (...args: any[]) => any
   hasShownDrawingLightNotice: any
-  readonly hideLightGroupActionMenu: any
-  readonly hideStudioReadonlyBanner: any
-  readonly historyFailureMessage: any
-  readonly historyRedoDepth: any
-  readonly historyUndoDepth: any
-  readonly hitTestHandle: any
-  readonly importCameraPreset: any
+  readonly hideLightGroupActionMenu: (...args: any[]) => any
+  readonly hideStudioReadonlyBanner: (...args: any[]) => any
+  readonly historyFailureMessage: (...args: any[]) => any
+  readonly historyRedoDepth: (...args: any[]) => any
+  readonly historyUndoDepth: (...args: any[]) => any
+  readonly hitTestHandle: (...args: any[]) => any
+  readonly importCameraPreset: (...args: any[]) => any
   readonly importPlanButton: any
-  readonly inspectorGroupHasVisibleField: any
+  readonly inspectorGroupHasVisibleField: (...args: any[]) => any
   readonly inspectorGroupsElement: any
   readonly instanceTestTypeSet: any
   readonly isAutoDiagramEmbed: any
-  readonly isDescendantOfRoot: any
-  readonly isEffectCacheReady: any
+  readonly isDescendantOfRoot: (...args: any[]) => any
+  readonly isEffectCacheReady: (...args: any[]) => any
   readonly isEmbedStageMode: any
   readonly isEmbeddedStage: any
-  readonly isInteractionBusy: any
-  readonly isLampEnabled: any
+  readonly isInteractionBusy: (...args: any[]) => any
+  readonly isLampEnabled: (...args: any[]) => any
   readonly isPerformanceDiagnostics: any
-  readonly isPlanItemVisible: any
+  readonly isPlanItemVisible: (...args: any[]) => any
   readonly isRenderStatsTest: any
-  readonly isSelectionAllowed: any
-  readonly isSnapEnabled: any
-  readonly isStudioDraftReadonly: any
+  readonly isSelectionAllowed: (...args: any[]) => any
+  readonly isSnapEnabled: (...args: any[]) => any
+  readonly isStudioDraftReadonly: (...args: any[]) => any
   readonly itemTypeButtons: any
-  readonly lampsLayerIndex: any
+  readonly lampsLayerIndex: number
   readonly libraryNameScroll: any
   readonly lightAssetRowElement: any
   readonly lightGroupActionMenuElement: any
@@ -316,73 +316,73 @@ export interface StudioAppRuntime {
   readonly lightPropertySelectionCountElement: any
   readonly lightPropertyTargetListElement: any
   readonly lightPropertyToggleAllButton: any
-  readonly lightTransitionMs: any
-  readonly listChargingRows: any
-  readonly listLightGroupRows: any
-  readonly listScreenRows: any
-  readonly loadBackgroundImage: any
-  readonly loadCustomMaterialStyles: any
-  readonly loadModelsForTypes: any
-  readonly makeUniquePresetName: any
-  readonly markDocumentDirty: any
-  readonly marqueeDelta: any
+  readonly lightTransitionMs: number
+  readonly listChargingRows: (...args: any[]) => any
+  readonly listLightGroupRows: (...args: any[]) => any
+  readonly listScreenRows: (...args: any[]) => any
+  readonly loadBackgroundImage: (...args: any[]) => any
+  readonly loadCustomMaterialStyles: (...args: any[]) => any
+  readonly loadModelsForTypes: (...args: any[]) => any
+  readonly makeUniquePresetName: (...args: any[]) => any
+  readonly markDocumentDirty: (...args: any[]) => any
+  readonly marqueeDelta: (...args: any[]) => any
   readonly materialApplySameButton: any
   readonly materialCacheByKey: any
-  readonly materialCoverageSummary: any
-  readonly materialEditModelType: any
+  readonly materialCoverageSummary: (...args: any[]) => any
+  readonly materialEditModelType: (...args: any[]) => any
   readonly materialFieldsElement: any
-  readonly materialLoadOptionsForItem: any
+  readonly materialLoadOptionsForItem: (...args: any[]) => any
   readonly materialResetAllButton: any
-  readonly materialSameModelPeerCount: any
-  readonly materialSameModelPeerRecords: any
+  readonly materialSameModelPeerCount: (...args: any[]) => any
+  readonly materialSameModelPeerRecords: (...args: any[]) => any
   readonly materialSavePresetButton: any
   readonly materialSlotGroupsElement: any
   readonly materialSlotListElement: any
-  readonly materialSlotMetaText: any
-  readonly materialSlotPanelSignatureFor: any
+  readonly materialSlotMetaText: (...args: any[]) => any
+  readonly materialSlotPanelSignatureFor: (...args: any[]) => any
   readonly materialStyleDeleteButton: any
   readonly materialStyleFieldElement: any
   readonly materialStyleStripElement: any
-  readonly materialStyleSwatchColors: any
+  readonly materialStyleSwatchColors: (...args: any[]) => any
   readonly materialSummaryElement: any
-  readonly maxCameraNear: any
-  readonly maxFrameSampleCount: any
-  readonly maxPendingGpuQueries: any
-  readonly maxPrecompileBatchSize: any
-  readonly maybeShowDrawingLightNotice: any
-  readonly mergeStaticItemMeshes: any
-  readonly minCameraNear: any
+  readonly maxCameraNear: number
+  readonly maxFrameSampleCount: number
+  readonly maxPendingGpuQueries: number
+  readonly maxPrecompileBatchSize: number
+  readonly maybeShowDrawingLightNotice: (...args: any[]) => any
+  readonly mergeStaticItemMeshes: (...args: any[]) => any
+  readonly minCameraNear: number
   readonly modelLoadingStatusElement: any
   readonly modelPresentationState: any
-  readonly modelTypeForItem: any
-  readonly moveAreaRow: any
-  readonly moveFloorRow: any
-  readonly moveLightGroupToArea: any
-  readonly needsMotionPresentation: any
-  readonly notifyStudioDraftLoadFailure: any
-  readonly openExportDialog: any
-  readonly openExportPanel: any
-  readonly openLightingDialog: any
+  readonly modelTypeForItem: (...args: any[]) => any
+  readonly moveAreaRow: (...args: any[]) => any
+  readonly moveFloorRow: (...args: any[]) => any
+  readonly moveLightGroupToArea: (...args: any[]) => any
+  readonly needsMotionPresentation: (...args: any[]) => any
+  readonly notifyStudioDraftLoadFailure: (...args: any[]) => any
+  readonly openExportDialog: (...args: any[]) => any
+  readonly openExportPanel: (...args: any[]) => any
+  readonly openLightingDialog: (...args: any[]) => any
   readonly optimizedItemKeySet: any
   readonly overlayCanvasElement: any
   readonly overlayCanvasRenderer: any
   readonly overviewCameraActionsElement: any
   pendingHistoryScene: any
-  readonly persistLightAreaOrder: any
+  readonly persistLightAreaOrder: (...args: any[]) => any
   readonly planCanvasElement: any
   readonly planCanvasRenderer: any
-  readonly planLabelAccentColor: any
-  readonly planLightPrecompileBatches: any
+  readonly planLabelAccentColor: (...args: any[]) => any
+  readonly planLightPrecompileBatches: (...args: any[]) => any
   readonly planPainter: any
   readonly planStageElement: any
-  readonly planToScreen: any
-  readonly planToWorldPoint: any
-  readonly positionLightFromAngles: any
+  readonly planToScreen: (...args: any[]) => any
+  readonly planToWorldPoint: (...args: any[]) => any
+  readonly positionLightFromAngles: (...args: any[]) => any
   readonly precompiledMaterialKeySet: any
-  readonly preloadDefaultModels: any
-  readonly prepareExportRender: any
-  readonly prepareFreeCameraCapture: any
-  readonly prepareShadowAtlas: any
+  readonly preloadDefaultModels: (...args: any[]) => any
+  readonly prepareExportRender: (...args: any[]) => any
+  readonly prepareFreeCameraCapture: (...args: any[]) => any
+  readonly prepareShadowAtlas: (...args: any[]) => any
   readonly previewFloorControls: any
   readonly previewFloorGapControlElement: any
   readonly previewFloorGapInput: any
@@ -394,109 +394,109 @@ export interface StudioAppRuntime {
   readonly previewResources: any
   readonly previewSyncControls: any
   readonly previewTransformCache: any
-  readonly previewTransformContext: any
-  readonly primeHistorySnapshot: any
-  readonly projectItemAnchor: any
+  readonly previewTransformContext: (...args: any[]) => any
+  readonly primeHistorySnapshot: (...args: any[]) => any
+  readonly projectItemAnchor: (...args: any[]) => any
   readonly projectNameElement: any
-  readonly publishModelLoadState: any
-  readonly publishRenderStats: any
-  readonly pushBoundedSample: any
-  readonly pushUndoEntry: any
-  readonly readSavedLightAreaOrder: any
-  readonly readStoredCustomMaterialStyles: any
-  readonly rebuildFloorLayers: any
-  readonly rebuildWallIndex: any
-  readonly recordSaveConflict: any
-  readonly recordSaveConflictFromServer: any
-  readonly refreshAfterHistoryChange: any
-  readonly refreshBackground: any
-  readonly refreshBaseLighting: any
-  readonly refreshCanvasSizeUi: any
-  readonly refreshExitDialogButtons: any
-  readonly refreshFloorControls: any
+  readonly publishModelLoadState: (...args: any[]) => any
+  readonly publishRenderStats: (...args: any[]) => any
+  readonly pushBoundedSample: (...args: any[]) => any
+  readonly pushUndoEntry: (...args: any[]) => any
+  readonly readSavedLightAreaOrder: (...args: any[]) => any
+  readonly readStoredCustomMaterialStyles: (...args: any[]) => any
+  readonly rebuildFloorLayers: (...args: any[]) => any
+  readonly rebuildWallIndex: (...args: any[]) => any
+  readonly recordSaveConflict: (...args: any[]) => any
+  readonly recordSaveConflictFromServer: (...args: any[]) => any
+  readonly refreshAfterHistoryChange: (...args: any[]) => any
+  readonly refreshBackground: (...args: any[]) => any
+  readonly refreshBaseLighting: (...args: any[]) => any
+  readonly refreshCanvasSizeUi: (...args: any[]) => any
+  readonly refreshExitDialogButtons: (...args: any[]) => any
+  readonly refreshFloorControls: (...args: any[]) => any
   readonly refreshLightPreviewButton: any
   readonly refreshPreviewButton: any
-  readonly refreshPreviewScene: any
-  readonly refreshPreviewSync: any
-  readonly refreshSceneRender: any
+  readonly refreshPreviewScene: (...args: any[]) => any
+  readonly refreshPreviewSync: (...args: any[]) => any
+  readonly refreshSceneRender: (...args: any[]) => any
   readonly refreshSceneSyncLightingDerived: any
-  readonly refreshScopeItems: any
-  readonly refreshSelection: any
-  readonly refreshStudioUi: any
-  readonly refreshStudioUiInner: any
-  readonly refreshStudioView: any
+  readonly refreshScopeItems: (...args: any[]) => any
+  readonly refreshSelection: (...args: any[]) => any
+  readonly refreshStudioUi: (...args: any[]) => any
+  readonly refreshStudioUiInner: (...args: any[]) => any
+  readonly refreshStudioView: (...args: any[]) => any
   /** 工作区主视图条刷新（切层 / 切全楼后更新提示）。 */
   readonly refreshWorkspaceView: () => void
   readonly removePlanButton: any
   readonly renderCacheWriter: any
-  readonly renderExportImage: any
-  readonly renderExportLayers: any
-  readonly renderExportPresetSlots: any
-  readonly renderFloorList: any
-  readonly renderMaterialSlotGroupChips: any
-  readonly renderMaterialSlotPanel: any
-  readonly renderStudioFrame: any
-  readonly renderStudioReadonlyBanner: any
-  readonly requestSceneRebuild: any
-  readonly requestSceneRender: any
-  readonly requestStudioRender: any
-  readonly resetFrameSamples: any
-  readonly resetPlanInteraction: any
-  readonly resetView: any
+  readonly renderExportImage: (...args: any[]) => any
+  readonly renderExportLayers: (...args: any[]) => any
+  readonly renderExportPresetSlots: (...args: any[]) => any
+  readonly renderFloorList: (...args: any[]) => any
+  readonly renderMaterialSlotGroupChips: (...args: any[]) => any
+  readonly renderMaterialSlotPanel: (...args: any[]) => any
+  readonly renderStudioFrame: (...args: any[]) => any
+  readonly renderStudioReadonlyBanner: (...args: any[]) => any
+  readonly requestSceneRebuild: (...args: any[]) => any
+  readonly requestSceneRender: (...args: any[]) => any
+  readonly requestStudioRender: (...args: any[]) => any
+  readonly resetFrameSamples: (...args: any[]) => any
+  readonly resetPlanInteraction: (...args: any[]) => any
+  readonly resetView: (...args: any[]) => any
   /** 按当前 `#plan-stage` 的 DOM 尺寸重设画布（切换工作区主视图后必须先量再适应）。 */
   readonly resizePlanStage: () => void
-  readonly resizeRenderCanvas: any
-  readonly resizeStudioRenderer: any
-  readonly resolveFloorDefaultGroup: any
-  readonly resolveFrameSize: any
-  readonly resolveLightGroup: any
-  readonly resolveOverwriteChoice: any
-  readonly resolvePixelRatio: any
-  readonly resolvePreviewScope: any
-  readonly restoreLightVisibility: any
-  readonly retryStudioDraftLoad: any
-  readonly rotateLocalPoint: any
-  readonly runStudioSaveOnce: any
+  readonly resizeRenderCanvas: (...args: any[]) => any
+  readonly resizeStudioRenderer: (...args: any[]) => any
+  readonly resolveFloorDefaultGroup: (...args: any[]) => any
+  readonly resolveFrameSize: (...args: any[]) => any
+  readonly resolveLightGroup: (...args: any[]) => any
+  readonly resolveOverwriteChoice: (...args: any[]) => any
+  readonly resolvePixelRatio: (...args: any[]) => any
+  readonly resolvePreviewScope: (...args: any[]) => any
+  readonly restoreLightVisibility: (...args: any[]) => any
+  readonly retryStudioDraftLoad: (...args: any[]) => any
+  readonly rotateLocalPoint: (...args: any[]) => any
+  readonly runStudioSaveOnce: (...args: any[]) => any
   readonly saveConflictDialogElement: any
-  readonly saveExportPreset: any
+  readonly saveExportPreset: (...args: any[]) => any
   readonly saveStateElement: any
   readonly saveWaiterResolvers: any
   readonly sceneCountsElement: any
   sceneSyncSinceKey: any
-  readonly scheduleAutosave: any
-  readonly scheduleDragUpdate: any
-  readonly scheduleExternalPrecompile: any
-  readonly scheduleLightPrecompile: any
-  readonly scheduleModelLoadFlush: any
-  readonly schedulePointerMove: any
-  readonly scheduleStudioRender: any
-  readonly screenToPlan: any
-  readonly screenToPlanPoint: any
-  readonly selectElement: any
-  readonly selectFloor: any
-  readonly selectPreviewFloor: any
-  readonly selectSceneObject: any
-  readonly selectStudioTool: any
-  readonly selectedMaterialEditTarget: any
-  readonly setAssetCategory: any
-  readonly setCameraMode: any
-  readonly setCameraView: any
-  readonly setDrawingToolGroupOpen: any
-  readonly setFadeOverlay: any
-  readonly setItemMaterialStyle: any
-  readonly setMaterialSlotGroupFilter: any
-  readonly setPreviewScope: any
-  readonly settleStudioSaveResult: any
-  readonly setupSceneShadows: any
-  readonly shouldDeferSceneWork: any
+  readonly scheduleAutosave: (...args: any[]) => any
+  readonly scheduleDragUpdate: (...args: any[]) => any
+  readonly scheduleExternalPrecompile: (...args: any[]) => any
+  readonly scheduleLightPrecompile: (...args: any[]) => any
+  readonly scheduleModelLoadFlush: (...args: any[]) => any
+  readonly schedulePointerMove: (...args: any[]) => any
+  readonly scheduleStudioRender: (...args: any[]) => any
+  readonly screenToPlan: (...args: any[]) => any
+  readonly screenToPlanPoint: (...args: any[]) => any
+  readonly selectElement: (...args: any[]) => any
+  readonly selectFloor: (...args: any[]) => any
+  readonly selectPreviewFloor: (...args: any[]) => any
+  readonly selectSceneObject: (...args: any[]) => any
+  readonly selectStudioTool: (...args: any[]) => any
+  readonly selectedMaterialEditTarget: (...args: any[]) => any
+  readonly setAssetCategory: (...args: any[]) => any
+  readonly setCameraMode: (...args: any[]) => any
+  readonly setCameraView: (...args: any[]) => any
+  readonly setDrawingToolGroupOpen: (...args: any[]) => any
+  readonly setFadeOverlay: (...args: any[]) => any
+  readonly setItemMaterialStyle: (...args: any[]) => any
+  readonly setMaterialSlotGroupFilter: (...args: any[]) => any
+  readonly setPreviewScope: (...args: any[]) => any
+  readonly settleStudioSaveResult: (...args: any[]) => any
+  readonly setupSceneShadows: (...args: any[]) => any
+  readonly shouldDeferSceneWork: (...args: any[]) => any
   shouldForceEffectFrame: any
-  readonly shouldSuspendSceneWork: any
+  readonly shouldSuspendSceneWork: (...args: any[]) => any
   shouldTrimSharedGeometry: any
-  readonly showConflictDialog: any
-  readonly showFloorActionMenu: any
-  readonly showLightGroupActionMenu: any
-  readonly showSaveState: any
-  readonly showToast: any
+  readonly showConflictDialog: (...args: any[]) => any
+  readonly showFloorActionMenu: (...args: any[]) => any
+  readonly showLightGroupActionMenu: (...args: any[]) => any
+  readonly showSaveState: (...args: any[]) => any
+  readonly showToast: (...args: any[]) => any
   readonly snapIndicatorElement: any
   readonly snapSettingControls: any
   readonly snapSettingsPanel: any
@@ -505,78 +505,78 @@ export interface StudioAppRuntime {
   readonly snapToggleStateElement: any
   readonly snapToleranceInput: any
   readonly snapToleranceValueElement: any
-  readonly stageLoadTiming: any
-  readonly stateViewportAspectGetCanvasSize: any
-  readonly storeFixedCameraView: any
+  readonly stageLoadTiming: (...args: any[]) => any
+  readonly stateViewportAspectGetCanvasSize: (...args: any[]) => any
+  readonly storeFixedCameraView: (...args: any[]) => any
   readonly studioBackLinkElement: any
-  readonly studioBoxMeshDeps: any
-  readonly studioDocumentDeps: any
+  readonly studioBoxMeshDeps: (...args: any[]) => any
+  readonly studioDocumentDeps: (...args: any[]) => any
   readonly studioDocumentStore: any
   studioDraftReadonly: any
   readonly studioDraftRepository: any
   readonly studioExitDialogElement: any
   readonly studioExitDiscardButton: any
   readonly studioExitSaveButton: any
-  readonly studioExportLayerDeps: any
+  readonly studioExportLayerDeps: (...args: any[]) => any
   readonly studioHistoryStore: any
-  readonly studioItemModelDeps: any
-  readonly studioPlanItemDrawingDeps: any
+  readonly studioItemModelDeps: (...args: any[]) => any
+  readonly studioPlanItemDrawingDeps: (...args: any[]) => any
   studioReadonlyBannerElement: any
   readonly studioReflectionDetailMode: any
   studioSaveStore: any
   readonly studioShellElement: any
-  readonly studioStaticItemMeshesDeps: any
-  readonly studioWallsDeps: any
-  readonly syncAreaAssignOptions: any
-  readonly syncBaseLightingControls: any
-  readonly syncCameraFocalLengthControl: any
-  readonly syncCameraModeControls: any
-  readonly syncCameraViewControls: any
-  readonly syncCanvasSizeInputs: any
-  readonly syncChargingLayers: any
-  readonly syncDraftPayloadAfterSave: any
-  readonly syncDrawingToolGroupStates: any
-  readonly syncExportControls: any
-  readonly syncFloorGroups: any
-  readonly syncGlobalControls: any
-  readonly syncInspectorGroups: any
-  readonly syncLightCache: any
-  readonly syncLightGroupList: any
-  readonly syncLightTargetGroups: any
-  readonly syncMaterialStyleStrip: any
-  readonly syncScreenLayers: any
-  readonly syncSnapControls: any
+  readonly studioStaticItemMeshesDeps: (...args: any[]) => any
+  readonly studioWallsDeps: (...args: any[]) => any
+  readonly syncAreaAssignOptions: (...args: any[]) => any
+  readonly syncBaseLightingControls: (...args: any[]) => any
+  readonly syncCameraFocalLengthControl: (...args: any[]) => any
+  readonly syncCameraModeControls: (...args: any[]) => any
+  readonly syncCameraViewControls: (...args: any[]) => any
+  readonly syncCanvasSizeInputs: (...args: any[]) => any
+  readonly syncChargingLayers: (...args: any[]) => any
+  readonly syncDraftPayloadAfterSave: (...args: any[]) => any
+  readonly syncDrawingToolGroupStates: (...args: any[]) => any
+  readonly syncExportControls: (...args: any[]) => any
+  readonly syncFloorGroups: (...args: any[]) => any
+  readonly syncGlobalControls: (...args: any[]) => any
+  readonly syncInspectorGroups: (...args: any[]) => any
+  readonly syncLightCache: (...args: any[]) => any
+  readonly syncLightGroupList: (...args: any[]) => any
+  readonly syncLightTargetGroups: (...args: any[]) => any
+  readonly syncMaterialStyleStrip: (...args: any[]) => any
+  readonly syncScreenLayers: (...args: any[]) => any
+  readonly syncSnapControls: (...args: any[]) => any
   readonly syncStudioClipboardFacade: () => void
-  readonly syncStudioHistoryFacade: any
-  readonly toggleAreaExpanded: any
+  readonly syncStudioHistoryFacade: (...args: any[]) => any
+  readonly toggleAreaExpanded: (...args: any[]) => any
   readonly toggleBackgroundButton: any
   readonly toggleFloorEdgeButton: any
   readonly toolButtons: any
   readonly toolHelpElement: any
   readonly toolHelpMessages: any
-  readonly transitionLightGroups: any
+  readonly transitionLightGroups: (...args: any[]) => any
   readonly undoStudioHistory: any
-  readonly uniqueFloorName: any
-  readonly uniqueLightGroupName: any
-  readonly updateCameraPlanes: any
-  readonly updateCameraView: any
-  readonly updateExternalModelDataset: any
-  readonly updateFloorPreviewButtons: any
-  readonly updateLightCache: any
-  readonly updateModelLoadIndicator: any
-  readonly updateRenderStatsHud: any
-  readonly updateShadowState: any
-  readonly updateSnapIndicator: any
-  readonly validateSelectionChange: any
-  readonly waitForIdleFrame: any
-  readonly waitForStudioInteractionIdle: any
+  readonly uniqueFloorName: (...args: any[]) => any
+  readonly uniqueLightGroupName: (...args: any[]) => any
+  readonly updateCameraPlanes: (...args: any[]) => any
+  readonly updateCameraView: (...args: any[]) => any
+  readonly updateExternalModelDataset: (...args: any[]) => any
+  readonly updateFloorPreviewButtons: (...args: any[]) => any
+  readonly updateLightCache: (...args: any[]) => any
+  readonly updateModelLoadIndicator: (...args: any[]) => any
+  readonly updateRenderStatsHud: (...args: any[]) => any
+  readonly updateShadowState: (...args: any[]) => any
+  readonly updateSnapIndicator: (...args: any[]) => any
+  readonly validateSelectionChange: (...args: any[]) => any
+  readonly waitForIdleFrame: (...args: any[]) => any
+  readonly waitForStudioInteractionIdle: (...args: any[]) => any
   readonly wallJoinCacheByWall: any
-  readonly wallWindowSpan: any
-  readonly worldPointForFloor: any
-  readonly worldToPlanPoint: any
-  readonly writeInspectorGroupCollapseState: any
-  readonly writeStoredCustomMaterialStyles: any
-  readonly zoomByScale: any
+  readonly wallWindowSpan: (...args: any[]) => any
+  readonly worldPointForFloor: (...args: any[]) => any
+  readonly worldToPlanPoint: (...args: any[]) => any
+  readonly writeInspectorGroupCollapseState: (...args: any[]) => any
+  readonly writeStoredCustomMaterialStyles: (...args: any[]) => any
+  readonly zoomByScale: (...args: any[]) => any
 }
 
 export async function waitForStageReady(runtime: StudioAppRuntime) {

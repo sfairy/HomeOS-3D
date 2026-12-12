@@ -1,16 +1,16 @@
 /**
  * 素材库与文件夹的管理动作：新建/删除/复制、弹窗模块、会话注销、全局取色器。
  */
-import { EDITOR_PICKER_PAGE_SIZES as EDITOR_PICKER_PAGE_SIZES2 } from '@/studio/shared/picker/editor-picker-pagination'
+import { EDITOR_PICKER_PAGE_SIZES } from '@/studio/shared/picker/editor-picker-pagination'
 import { EditorContext } from '../canvas/editor-context'
 import { UserImageUploader } from '../../shared/user-image-upload'
-import { applyPercentageBarChange as applyPercentageBarChange2 } from '../../shared/percentage-bar-model'
-import { clone as clone2 } from '../editor'
+import { applyPercentageBarChange } from '../../shared/percentage-bar-model'
+import { clone } from '../editor'
 import { confirmAction } from '../../shared/ui'
 import { createNavigationStyleApplyOption } from '../editor-tools'
-import { findComponent as findComponent2 } from '../component-tree'
-import { findCustomPopup as findCustomPopup2 } from '../editor'
-import { percentageBarDefaults as percentageBarDefaults2 } from '../../shared/percentage-bar-model'
+import { findComponent } from '../component-tree'
+import { findCustomPopup } from '../editor'
+import { percentageBarDefaults } from '../../shared/percentage-bar-model'
 
 export interface AssetManagementDeps {
   editorCtx: EditorContext
@@ -120,9 +120,9 @@ export function onPopupModuleClimateDeviceTypeClick(deps: AssetManagementDeps, c
         subtitle: '我的图片与HomeOS素材 · 固定分页加载',
         searchPlaceholder: '搜索图片名称',
         triggerButton: climateDeviceTypeClickEvent,
-        pageSize: EDITOR_PICKER_PAGE_SIZES2.asset,
+        pageSize: EDITOR_PICKER_PAGE_SIZES.asset,
         initialPage:
-          climateDeviceTypeElement < 0 ? 1 : Math.floor(climateDeviceTypeElement / EDITOR_PICKER_PAGE_SIZES2.asset) + 1,
+          climateDeviceTypeElement < 0 ? 1 : Math.floor(climateDeviceTypeElement / EDITOR_PICKER_PAGE_SIZES.asset) + 1,
         selectedText: sn5?.name || climateDeviceTypeElementValue || '不使用图片',
         emptyText: '没有匹配的图片',
         itemClass: 'asset-grid',
@@ -319,7 +319,7 @@ export function refreshAssetPickers(deps: AssetManagementDeps) {
 
 export function scaleDraftDocument(deps: AssetManagementDeps, scaledPlacement: any) {
   deps.editorCtx.popupDialogMode = scaledPlacement
-  const popupToDuplicateEntry = findCustomPopup2(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)
+  const popupToDuplicateEntry = findCustomPopup(deps.editorCtx.activeProject?.document, deps.editorCtx.selectedPopupId)
   ;(deps.popupNameDialogTitleElement.textContent = scaledPlacement === 'rename' ? '重命名组合弹窗' : '新建组合弹窗'),
     (deps.popupNameFormElement.elements.name.value =
       scaledPlacement === 'rename' ? popupToDuplicateEntry?.name || '' : '新建组合弹窗'),
@@ -446,7 +446,7 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
       const il4 =
         onSessionsRevokeCancelButtonClickState.geometry === 'rotation' ? deps.selectedComponentIdsFromDom() : []
       return deps.mutateDocument((onSessionsRevokeConfirmButtonClickValue: any) => {
-        const revokedSessionIdState = findComponent2(
+        const revokedSessionIdState = findComponent(
           onSessionsRevokeConfirmButtonClickValue,
           hexColorInputValue,
         )?.component
@@ -458,7 +458,7 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
                 onSessionsRevokeCancelButtonClickState.value,
                 il4,
               )
-            : applyPercentageBarChange2(
+            : applyPercentageBarChange(
                 revokedSessionIdState,
                 onSessionsRevokeCancelButtonClickState,
                 onSessionsRevokeConfirmButtonClickValue.canvas,
@@ -468,8 +468,8 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
     canApplyStyle: component?.type === 'percentage-bar' && deps.findReplaceableComponents(component).length > 0,
     applyStyle: deps.mutationRecord,
     previewProperty: (onGlobalColorPickerHexTextInputChangeState: any, onGlobalColorPickerHexTextInputChange: any) => {
-      const hexColorChangeInput = clone2(component)
-      applyPercentageBarChange2(
+      const hexColorChangeInput = clone(component)
+      applyPercentageBarChange(
         hexColorChangeInput,
         {
           property: onGlobalColorPickerHexTextInputChangeState,
@@ -667,7 +667,7 @@ export function mutationRecord(deps: AssetManagementDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...Object.entries(addedState).map(([addedNode, onDocumentVisibilitychange]) => {
         const onDocumentVisibilitychangeState =
-          createdInstanceSlot.properties?.[addedNode] ?? (percentageBarDefaults2 as any)[addedNode]
+          createdInstanceSlot.properties?.[addedNode] ?? (percentageBarDefaults as any)[addedNode]
         return createNavigationStyleApplyOption({
           value: addedNode,
           label: onDocumentVisibilitychange,

@@ -10,25 +10,22 @@
 import { SCENE_SCHEMA_VERSION } from '@homeos/shared/contracts/artifact-versions'
 import { isVehicleModelType } from '../../items/models'
 import { MATERIAL_STYLE_AUTO, normalizeMaterialStyle } from '../../materials/material'
-import { airerDimensions as airerDimensions2 } from '../../items/models'
-import { clamp as clamp2, distance as distance2 } from '../../plan/geometry'
-import {
-  curtainFootprintDepth as curtainFootprintDepth2,
-  normalizeCurtainTrack as normalizeCurtainTrack2,
-} from '@/studio/shared/scene/curtain-track'
+import { airerDimensions } from '../../items/models'
+import { clamp, distance } from '../../plan/geometry'
+import { curtainFootprintDepth, normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
 import { defaultViewSettings } from './view-settings'
-import { fanDimensions as fanDimensions2 } from '../../items/models'
+import { fanDimensions } from '../../items/models'
 import {
-  finite as finite2,
-  isCourtyardDrawing as isCourtyardDrawing2,
-  itemMinimumFootprint as itemMinimumFootprint2,
-  itemMinimumHeight as itemMinimumHeight2,
+  finite,
+  isCourtyardDrawing,
+  itemMinimumFootprint,
+  itemMinimumHeight,
   itemMinimumElevation,
-  normalizeCourtyardDrawing as normalizeCourtyardDrawing2,
-  normalizeFixedCameraView as normalizeFixedCameraView2,
-  normalizeFullRotation as normalizeFullRotation2,
-  normalizeLabelText as normalizeLabelText2,
-  normalizePoint as normalizePoint2,
+  normalizeCourtyardDrawing,
+  normalizeFixedCameraView,
+  normalizeFullRotation,
+  normalizeLabelText,
+  normalizePoint,
 } from '../../loaders/normalization'
 import { generateId } from '../../editor-ui/naming'
 import { supportsItemThreeRotation } from '../../items/item-pose'
@@ -43,11 +40,8 @@ import { normalizePipelineDispenserStyle } from '../../items/pipeline-dispenser'
 import { STORAGE_SECTION_TYPES } from '../../items/storage-sections'
 import { lightAngleLimitForType, lightPresetCatalog } from '../../lights/app-light-data'
 import { normalizeFeatureWallStyle, normalizeMuralArtStyle } from '../../materials/surface'
-import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
-import {
-  normalizePillarAxis as normalizePillarAxis2,
-  normalizePillarShape as normalizePillarShape2,
-} from '../../items/item-posture'
+import { normalizeModelRemark } from '@/studio/shared/model-remarks'
+import { normalizePillarAxis, normalizePillarShape } from '../../items/item-posture'
 import { stripLoadRecord } from '../../lights/strip-light'
 import { remapOpeningsToWalls } from '../../plan/wall-segments'
 
@@ -187,8 +181,8 @@ function normalizeTirePressure(rawTirePressure: any) {
   return {
     enabled: true,
     mode: rawTirePressure.mode === 'named' ? 'named' : 'compact',
-    fontSize: clamp2(finite2(rawTirePressure.fontSize, 14), 8, 40),
-    opacity: clamp2(finite2(rawTirePressure.opacity, 0.8), 0.1, 1),
+    fontSize: clamp(finite(rawTirePressure.fontSize, 14), 8, 40),
+    opacity: clamp(finite(rawTirePressure.opacity, 0.8), 0.1, 1),
     wheels,
   }
 }
@@ -274,23 +268,23 @@ export function normalizeUserDecorationRecord(rawItemRecord: Record<string, unkn
     // 带 `model:` 前缀是上游 `isDecorationAssetId` 的要求。
     modelAssetId: USER_DECORATION_ASSET_ID.test(assetId) ? `model:${assetId}` : '',
     modelName: rawName.slice(0, USER_DECORATION_NAME_LIMIT),
-    modelScale: clamp2(finite2(rawItemRecord?.modelScale, 1), 0.05, 20),
+    modelScale: clamp(finite(rawItemRecord?.modelScale, 1), 0.05, 20),
   }
 }
 
 export function normalizeScenePayload(rawScene: any, externalModelRegistry: any) {
   const kd2 = createStudioDocument()
   if (!rawScene || typeof rawScene != 'object') return kd2
-  const pixelsPerMeterValue = clamp2(finite2(rawScene.calibration?.pixelsPerMeter, 0), 0, 100000),
+  const pixelsPerMeterValue = clamp(finite(rawScene.calibration?.pixelsPerMeter, 0), 0, 100000),
     calibrationSettings =
       pixelsPerMeterValue > 0
         ? {
             pixelsPerMeter: pixelsPerMeterValue,
             reference: rawScene.calibration?.reference
               ? {
-                  start: normalizePoint2(rawScene.calibration.reference.start),
-                  end: normalizePoint2(rawScene.calibration.reference.end),
-                  meters: clamp2(finite2(rawScene.calibration.reference.meters, 1), 0.01, 1000),
+                  start: normalizePoint(rawScene.calibration.reference.start),
+                  end: normalizePoint(rawScene.calibration.reference.end),
+                  meters: clamp(finite(rawScene.calibration.reference.meters, 1), 0.01, 1000),
                 }
               : null,
           }
@@ -299,21 +293,21 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
       ? rawScene.walls
           .map((rawWall: any) => ({
             id: String(rawWall?.id || generateId('wall')),
-            start: normalizePoint2(rawWall?.start),
-            end: normalizePoint2(rawWall?.end),
-            height: clamp2(finite2(rawWall?.height, rawScene.settings?.wallHeight || 2.8), 0.01, 6),
-            thickness: clamp2(finite2(rawWall?.thickness, rawScene.settings?.wallThickness || 0.12), 0.01, 3),
+            start: normalizePoint(rawWall?.start),
+            end: normalizePoint(rawWall?.end),
+            height: clamp(finite(rawWall?.height, rawScene.settings?.wallHeight || 2.8), 0.01, 6),
+            thickness: clamp(finite(rawWall?.thickness, rawScene.settings?.wallThickness || 0.12), 0.01, 3),
             opacity:
               rawWall?.opacity === null || rawWall?.opacity === undefined || rawWall?.opacity === ''
                 ? null
-                : clamp2(
-                    finite2(rawWall.opacity, rawScene.settings?.wallOpacity ?? defaultViewSettings.wallOpacity),
+                : clamp(
+                    finite(rawWall.opacity, rawScene.settings?.wallOpacity ?? defaultViewSettings.wallOpacity),
                     0,
                     1,
                   ),
             allowOpenEnd: rawWall?.allowOpenEnd === true,
           }))
-          .filter((wallCandidate: any) => distance2(wallCandidate.start, wallCandidate.end) > 0.1)
+          .filter((wallCandidate: any) => distance(wallCandidate.start, wallCandidate.end) > 0.1)
       : [],
     wallIdSet = new Set(wallRecords.map((wallRecordRef: any) => wallRecordRef.id)),
     windowRecords = Array.isArray(rawScene.windows)
@@ -321,10 +315,10 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
           .map((rawWindow: any) => ({
             id: String(rawWindow?.id || generateId('window')),
             wallId: String(rawWindow?.wallId || ''),
-            t: clamp2(finite2(rawWindow?.t, 0.5), 0, 1),
-            width: clamp2(finite2(rawWindow?.width, 1.4), 0.3, 20),
-            height: clamp2(finite2(rawWindow?.height, 1.35), 0.3, 20),
-            sill: clamp2(finite2(rawWindow?.sill, 0.85), 0, 20),
+            t: clamp(finite(rawWindow?.t, 0.5), 0, 1),
+            width: clamp(finite(rawWindow?.width, 1.4), 0.3, 20),
+            height: clamp(finite(rawWindow?.height, 1.35), 0.3, 20),
+            sill: clamp(finite(rawWindow?.sill, 0.85), 0, 20),
             hasDivider: rawWindow?.hasDivider !== false,
             // 自定义窗型必须原样带过：这里只挑固定字段，少写一行就等于
             // 「保存一次，窗型设计全部退回普通窗」——载入时被丢掉，下一次整份 PUT 就再也写不回去。
@@ -338,17 +332,17 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
       ? rawScene.doors
           .map((rawDoor: any) => ({
             id: String(rawDoor?.id || generateId('door')),
-            remark: normalizeModelRemark2(rawDoor?.remark),
+            remark: normalizeModelRemark(rawDoor?.remark),
             wallId: String(rawDoor?.wallId || ''),
-            t: clamp2(finite2(rawDoor?.t, 0.5), 0, 1),
-            width: clamp2(finite2(rawDoor?.width, 0.9), 0.55, 20),
-            height: clamp2(finite2(rawDoor?.height, 2.1), 1.8, 20),
+            t: clamp(finite(rawDoor?.t, 0.5), 0, 1),
+            width: clamp(finite(rawDoor?.width, 0.9), 0.55, 20),
+            height: clamp(finite(rawDoor?.height, 2.1), 1.8, 20),
             sill: 0,
             doorType: Object.hasOwn(doorTypeCatalog, rawDoor?.doorType) ? rawDoor.doorType : 'solid',
             hinge: rawDoor?.hinge === 'right' ? 'right' : 'left',
             swing: rawDoor?.swing === -1 ? -1 : 1,
             ...(typeof rawDoor?.defaultOpening === 'number' && Number.isFinite(rawDoor.defaultOpening)
-              ? { defaultOpening: clamp2(rawDoor.defaultOpening, 0, 100) }
+              ? { defaultOpening: clamp(rawDoor.defaultOpening, 0, 100) }
               : {}),
             ...doorMaterialFields(rawDoor),
           }))
@@ -359,9 +353,9 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
           .map((rawRailing: any) => ({
             id: String(rawRailing?.id || generateId('railing')),
             wallId: String(rawRailing?.wallId || ''),
-            t: clamp2(finite2(rawRailing?.t, 0.5), 0, 1),
-            width: clamp2(finite2(rawRailing?.width, 2), 0.3, 20),
-            height: clamp2(finite2(rawRailing?.height, 1.1), 0.5, 3),
+            t: clamp(finite(rawRailing?.t, 0.5), 0, 1),
+            width: clamp(finite(rawRailing?.width, 2), 0.3, 20),
+            height: clamp(finite(rawRailing?.height, 1.1), 0.5, 3),
             sill: 0,
           }))
           .filter((railingCandidate: any) => wallIdSet.has(railingCandidate.wallId))
@@ -375,14 +369,14 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
         (lightGroupIdSet.add(lightGroupIdString),
         lightGroupRecords.push({
           id: lightGroupIdString,
-          name: normalizeLabelText2(rawLightGroup?.name, '灯组 ' + (lightGroupRecords.length + 1), 24),
+          name: normalizeLabelText(rawLightGroup?.name, '灯组 ' + (lightGroupRecords.length + 1), 24),
           enabled: rawLightGroup?.enabled !== false,
 
           areaId: String(rawLightGroup?.areaId || '').trim() || null,
         }))
     }
   const ensureDefaultLightGroup = (requestedGroupName = '默认灯组') => {
-    const normalizedGroupName = normalizeLabelText2(requestedGroupName, '默认灯组', 24),
+    const normalizedGroupName = normalizeLabelText(requestedGroupName, '默认灯组', 24),
       existingLightGroup = lightGroupRecords.find((groupNameMatch: any) => groupNameMatch.name === normalizedGroupName)
     if (existingLightGroup) return existingLightGroup
     const newLightGroupRecord = {
@@ -410,20 +404,20 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
           .filter((rawSceneItem: any) => !['smallseat', 'entrydoor', 'car'].includes(rawSceneItem?.type))
           .map((rawItemRecord: any) => {
             const table = (itemTypeCatalog as any)[rawItemRecord?.type] || itemTypeCatalog.table,
-              itemWidth = clamp2(
-                finite2(rawItemRecord?.width, table.width),
-                itemMinimumFootprint2(rawItemRecord?.type),
-                isCourtyardDrawing2(rawItemRecord) ? 200 : 8,
+              itemWidth = clamp(
+                finite(rawItemRecord?.width, table.width),
+                itemMinimumFootprint(rawItemRecord?.type),
+                isCourtyardDrawing(rawItemRecord) ? 200 : 8,
               ),
-              itemDepth = clamp2(
-                finite2(rawItemRecord?.depth, table.depth),
-                itemMinimumFootprint2(rawItemRecord?.type),
-                isCourtyardDrawing2(rawItemRecord) ? 200 : 8,
+              itemDepth = clamp(
+                finite(rawItemRecord?.depth, table.depth),
+                itemMinimumFootprint(rawItemRecord?.type),
+                isCourtyardDrawing(rawItemRecord) ? 200 : 8,
               ),
               stripRecord = stripLoadRecord(rawItemRecord, itemWidth, itemDepth),
-              itemHeight = clamp2(
-                finite2(rawItemRecord?.height, table.height),
-                itemMinimumHeight2(rawItemRecord?.type),
+              itemHeight = clamp(
+                finite(rawItemRecord?.height, table.height),
+                itemMinimumHeight(rawItemRecord?.type),
                 6,
               ),
               isDesktopTable =
@@ -456,7 +450,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
               tvScreenIndex = rawItemRecord?.type === 'tv' ? ++tvScreenCount : 0,
               vehicleChargingIndex = isVehicleModelType(rawItemRecord?.type) ? ++vehicleChargingCount : 0
             return {
-              ...normalizeCourtyardDrawing2(rawItemRecord),
+              ...normalizeCourtyardDrawing(rawItemRecord),
               ...(rawItemRecord?.type === 'mural'
                 ? {
                     muralStyle: normalizeMuralArtStyle(rawItemRecord?.muralStyle),
@@ -481,21 +475,21 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                 ? {
                     courtyardGate: {
                       fenceId: String(rawItemRecord.courtyardGate.fenceId),
-                      fraction: clamp2(finite2(rawItemRecord.courtyardGate.fraction, 0.5), 0, 1),
+                      fraction: clamp(finite(rawItemRecord.courtyardGate.fraction, 0.5), 0, 1),
                     },
                   }
                 : {}),
               id: String(rawItemRecord?.id || generateId('item')),
-              remark: normalizeModelRemark2(rawItemRecord?.remark),
+              remark: normalizeModelRemark(rawItemRecord?.remark),
               type:
                 rawItemRecord?.type === 'rounddiningtableturntable'
                   ? 'rounddiningtable'
                   : (itemTypeCatalog as any)[rawItemRecord?.type]
                     ? rawItemRecord.type
                     : 'table',
-              x: finite2(rawItemRecord?.x),
-              y: finite2(rawItemRecord?.y),
-              rotation: stripRecord ? stripRecord.rotation : finite2(rawItemRecord?.rotation),
+              x: finite(rawItemRecord?.x),
+              y: finite(rawItemRecord?.y),
+              rotation: stripRecord ? stripRecord.rotation : finite(rawItemRecord?.rotation),
               width: stripRecord
                 ? stripRecord.width
                 : isDesktopTable ||
@@ -525,24 +519,24 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                 isPianoScale
                   ? table.height
                   : itemHeight,
-              ...(rawItemRecord?.type === 'fan' ? fanDimensions2(rawItemRecord) : {}),
-              elevation: clamp2(
-                finite2(rawItemRecord?.elevation, table.elevation || 0),
+              ...(rawItemRecord?.type === 'fan' ? fanDimensions(rawItemRecord) : {}),
+              elevation: clamp(
+                finite(rawItemRecord?.elevation, table.elevation || 0),
                 itemMinimumElevation(rawItemRecord?.type),
                 6,
               ),
-              ...(rawItemRecord?.type === 'airer' ? airerDimensions2(rawItemRecord) : {}),
+              ...(rawItemRecord?.type === 'airer' ? airerDimensions(rawItemRecord) : {}),
               // 三轴旋转：普通家具 / 上传模型 / 独立庭院模型都可带两个额外自由度。
               // `verticalRotation` 表示「绕自身 Z 轴的安装倾角」、`rollRotation` 表示「绕 X 轴的滚转」，
               // 与 `rotation`（yaw）一起构成 YXZ 顺序的朝向；范围全角，超界归一化。
               ...(supportsItemThreeRotation(rawItemRecord)
                 ? {
-                    verticalRotation: normalizeFullRotation2(finite2(rawItemRecord?.verticalRotation, 0)),
-                    rollRotation: normalizeFullRotation2(finite2(rawItemRecord?.rollRotation, 0)),
+                    verticalRotation: normalizeFullRotation(finite(rawItemRecord?.verticalRotation, 0)),
+                    rollRotation: normalizeFullRotation(finite(rawItemRecord?.rollRotation, 0)),
                   }
                 : ['camera', 'presence'].includes(rawItemRecord?.type)
                   ? {
-                      verticalRotation: clamp2(finite2(rawItemRecord?.verticalRotation, 0), -180, 180),
+                      verticalRotation: clamp(finite(rawItemRecord?.verticalRotation, 0), -180, 180),
                     }
                   : {}),
               color:
@@ -553,18 +547,18 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     : table.color,
               ...(rawItemRecord?.type === 'planlabel'
                 ? {
-                    title: normalizeLabelText2(rawItemRecord?.title, '家庭总览', 24),
-                    subtitle: normalizeLabelText2(rawItemRecord?.subtitle, 'HOME PLAN', 36),
-                    titleSpacing: clamp2(finite2(rawItemRecord?.titleSpacing, 1.05), 0, 1.8),
-                    subtitleSpacing: clamp2(finite2(rawItemRecord?.subtitleSpacing, 0.08), 0, 0.6),
-                    lineLength: clamp2(finite2(rawItemRecord?.lineLength, 0.86), 0.3, 1),
+                    title: normalizeLabelText(rawItemRecord?.title, '家庭总览', 24),
+                    subtitle: normalizeLabelText(rawItemRecord?.subtitle, 'HOME PLAN', 36),
+                    titleSpacing: clamp(finite(rawItemRecord?.titleSpacing, 1.05), 0, 1.8),
+                    subtitleSpacing: clamp(finite(rawItemRecord?.subtitleSpacing, 0.08), 0, 0.6),
+                    lineLength: clamp(finite(rawItemRecord?.lineLength, 0.86), 0.3, 1),
                     labelColor: normalizePlanLabelColor(rawItemRecord?.labelColor),
                   }
                 : {}),
               ...(rawItemRecord?.type === 'tv'
                 ? {
                     screenEnabled: rawItemRecord?.screenEnabled !== false,
-                    screenLayerName: normalizeLabelText2(
+                    screenLayerName: normalizeLabelText(
                       rawItemRecord?.screenLayerName,
                       '电视画面 ' + tvScreenIndex,
                       24,
@@ -577,7 +571,7 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
               ...(isVehicleModelType(rawItemRecord?.type)
                 ? {
                     chargingEnabled: rawItemRecord?.chargingEnabled === true,
-                    chargingLayerName: normalizeLabelText2(
+                    chargingLayerName: normalizeLabelText(
                       rawItemRecord?.chargingLayerName,
                       '汽车充电 ' + vehicleChargingIndex,
                       24,
@@ -605,8 +599,8 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                */
               ...(rawItemRecord?.type === 'exhaust-fan'
                 ? {
-                    depth: clamp2(finite2(rawItemRecord?.depth, 0.16), 0.04, 0.6),
-                    elevation: clamp2(finite2(rawItemRecord?.elevation, 1.83), 0, 6),
+                    depth: clamp(finite(rawItemRecord?.depth, 0.16), 0.04, 0.6),
+                    elevation: clamp(finite(rawItemRecord?.elevation, 1.83), 0, 6),
                   }
                 : {}),
               ...(rawItemRecord?.type === 'pipelinewaterpurifier'
@@ -621,8 +615,8 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     curtainPosition: ['left', 'right', 'split'].includes(rawItemRecord?.curtainPosition)
                       ? rawItemRecord.curtainPosition
                       : 'split',
-                    ...normalizeCurtainTrack2(rawItemRecord),
-                    depth: curtainFootprintDepth2(rawItemRecord),
+                    ...normalizeCurtainTrack(rawItemRecord),
+                    depth: curtainFootprintDepth(rawItemRecord),
                   }
                 : {}),
               ...(openStairTypeSet.has(rawItemRecord?.type)
@@ -639,8 +633,8 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                 : {}),
               ...(rawItemRecord?.type === 'pillar'
                 ? {
-                    pillarShape: normalizePillarShape2(rawItemRecord?.pillarShape),
-                    pillarAxis: normalizePillarAxis2(rawItemRecord?.pillarAxis),
+                    pillarShape: normalizePillarShape(rawItemRecord?.pillarShape),
+                    pillarAxis: normalizePillarAxis(rawItemRecord?.pillarAxis),
                   }
                 : {}),
               // 自定义装饰：模型库条目（32 位 hex）+ 展示名 + 等比缩放。
@@ -664,8 +658,8 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                     lightGroupId: text,
                     verticalRotation:
                       rawItemRecord?.type === 'striplight'
-                        ? normalizeFullRotation2(rawItemRecord?.verticalRotation)
-                        : clamp2(finite2(rawItemRecord?.verticalRotation, 0), -90, 90),
+                        ? normalizeFullRotation(rawItemRecord?.verticalRotation)
+                        : clamp(finite(rawItemRecord?.verticalRotation, 0), -90, 90),
                     ...(rawItemRecord?.type === 'striplight'
                       ? {
                           lightSourceVisible: rawItemRecord?.lightSourceVisible !== false,
@@ -673,15 +667,11 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
                           ...stripRecord,
                         }
                       : {}),
-                    lightTemperature: clamp2(
-                      finite2(rawItemRecord?.lightTemperature, downlight.temperature),
-                      2200,
-                      6500,
-                    ),
-                    lightBrightness: clamp2(finite2(rawItemRecord?.lightBrightness, downlight.brightness), 0, 100),
-                    lightRange: clamp2(finite2(rawItemRecord?.lightRange, downlight.range), 0.5, 10),
-                    lightAngle: clamp2(
-                      finite2(rawItemRecord?.lightAngle, downlight.angle),
+                    lightTemperature: clamp(finite(rawItemRecord?.lightTemperature, downlight.temperature), 2200, 6500),
+                    lightBrightness: clamp(finite(rawItemRecord?.lightBrightness, downlight.brightness), 0, 100),
+                    lightRange: clamp(finite(rawItemRecord?.lightRange, downlight.range), 0.5, 10),
+                    lightAngle: clamp(
+                      finite(rawItemRecord?.lightAngle, downlight.angle),
                       15,
                       lightAngleLimitForType(rawItemRecord?.type),
                     ),
@@ -696,8 +686,8 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
             assetId: String(rawScene.background.assetId),
             url: String(rawScene.background.url),
             name: String(rawScene.background.name || '户型底图'),
-            width: clamp2(finite2(rawScene.background.width, 1), 1, 8192),
-            height: clamp2(finite2(rawScene.background.height, 1), 1, 8192),
+            width: clamp(finite(rawScene.background.width, 1), 1, 8192),
+            height: clamp(finite(rawScene.background.height, 1), 1, 8192),
           }
         : null,
     tf2 = remapOpeningsToWalls(wallRecords, windowRecords, doorRecords, pixelsPerMeterValue, railingRecords)
@@ -706,18 +696,18 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
     background: backgroundAsset,
     calibration: calibrationSettings,
     settings: {
-      wallHeight: clamp2(finite2(rawScene.settings?.wallHeight, 2.8), 0.01, 6),
-      wallThickness: clamp2(finite2(rawScene.settings?.wallThickness, 0.12), 0.01, 3),
-      wallOpacity: clamp2(finite2(rawScene.settings?.wallOpacity, defaultViewSettings.wallOpacity), 0, 1),
+      wallHeight: clamp(finite(rawScene.settings?.wallHeight, 2.8), 0.01, 6),
+      wallThickness: clamp(finite(rawScene.settings?.wallThickness, 0.12), 0.01, 3),
+      wallOpacity: clamp(finite(rawScene.settings?.wallOpacity, defaultViewSettings.wallOpacity), 0, 1),
       floorEdgeVisible: rawScene.settings?.floorEdgeVisible !== false,
       lightingMode: rawScene.settings?.lightingMode === 'region' ? 'region' : 'standard',
       lightingModeVersion: 2,
-      planViewRotation: (((Math.round(finite2(rawScene.settings?.planViewRotation, 0) / 90) * 90) % 360) + 360) % 360,
+      planViewRotation: (((Math.round(finite(rawScene.settings?.planViewRotation, 0) / 90) * 90) % 360) + 360) % 360,
       cameraView: rawScene.settings?.cameraView === 'top' ? 'top' : 'free',
-      cameraTopRotation: (((Math.round(finite2(rawScene.settings?.cameraTopRotation, 0) / 90) * 90) % 360) + 360) % 360,
+      cameraTopRotation: (((Math.round(finite(rawScene.settings?.cameraTopRotation, 0) / 90) * 90) % 360) + 360) % 360,
       cameraMode: rawScene.settings?.cameraMode === 'orthographic' ? 'orthographic' : 'perspective',
-      cameraFocalLength: clamp2(finite2(rawScene.settings?.cameraFocalLength, 50), 18, 120),
-      fixedCameraView: normalizeFixedCameraView2(rawScene.settings?.fixedCameraView),
+      cameraFocalLength: clamp(finite(rawScene.settings?.cameraFocalLength, 50), 18, 120),
+      fixedCameraView: normalizeFixedCameraView(rawScene.settings?.fixedCameraView),
       livePreviewEnabled: rawScene.settings?.livePreviewEnabled !== false,
       backgroundVisible: rawScene.settings?.backgroundVisible !== false,
       snapEnabled: rawScene.settings?.snapEnabled !== false,
@@ -730,9 +720,9 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
       snapSurfaces: rawScene.settings?.snapSurfaces !== false,
       snapObjectWalls: rawScene.settings?.snapObjectWalls !== false,
       snapModels: rawScene.settings?.snapModels !== false,
-      snapTolerance: clamp2(Math.round(finite2(rawScene.settings?.snapTolerance, 13)), 6, 24),
-      previewPanelRatio: clamp2(finite2(rawScene.settings?.previewPanelRatio, 0.52), 0.06, 0.94),
-      detailsPanelWidthRatio: clamp2(finite2(rawScene.settings?.detailsPanelWidthRatio, 0.29), 0.08, 0.86),
+      snapTolerance: clamp(Math.round(finite(rawScene.settings?.snapTolerance, 13)), 6, 24),
+      previewPanelRatio: clamp(finite(rawScene.settings?.previewPanelRatio, 0.52), 0.06, 0.94),
+      detailsPanelWidthRatio: clamp(finite(rawScene.settings?.detailsPanelWidthRatio, 0.29), 0.08, 0.86),
     },
     walls: tf2.walls,
     windows: tf2.windows,

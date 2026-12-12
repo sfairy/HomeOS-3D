@@ -12,6 +12,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ...platform.core.runtime.numbers import is_real_number
+
 #: 支持的风格主题。与前端 `SCENE_STYLES` 的 id 逐一对应（`default` / `warm-wood` / `natural-wood`）。
 LIGHTING_THEMES = frozenset({"default", "warm-wood", "natural-wood"})
 
@@ -34,11 +36,6 @@ BASE_LIGHTING_BOUNDS: dict[str, tuple[float, float]] = {
 }
 
 
-def _valid_number(value: Any) -> bool:
-    # bool 是 int 的子类：`True` 不能当成 1 通过区间判定。
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
 def valid_base_lighting(value: Any) -> bool:
     """一份 ``baseLighting`` 是否合法：非空字典、键在表内、值在区间内。"""
     if not isinstance(value, dict) or not value:
@@ -46,7 +43,7 @@ def valid_base_lighting(value: Any) -> bool:
     if not value.keys() <= BASE_LIGHTING_BOUNDS.keys():
         return False
     for key, item in value.items():
-        if not _valid_number(item):
+        if not is_real_number(item):
             return False
         low, high = BASE_LIGHTING_BOUNDS[key]
         if item < low or item > high:
@@ -116,7 +113,7 @@ def valid_light_region_descriptor(value: Any) -> bool:
             continue
         if key not in LIGHT_REGION_BOUNDS:
             return False
-        if not _valid_number(item):
+        if not is_real_number(item):
             return False
         low, high = LIGHT_REGION_BOUNDS[key]
         if item < low or item > high:
@@ -156,7 +153,7 @@ def _valid_archive_entry(entry: object) -> bool:
         return False
     if not isinstance(entry.get("itemId"), str) or not entry.get("itemId"):
         return False
-    if not _valid_number(entry.get("at", 0)):
+    if not is_real_number(entry.get("at", 0)):
         return False
     previous = entry.get("previous")
     return previous is None or valid_light_region_descriptor(previous)

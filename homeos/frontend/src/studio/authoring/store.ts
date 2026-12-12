@@ -1,8 +1,8 @@
 import { WindowRecord } from '@/studio/shared/scene/window/layout'
 import {
-  restoreWindowDeletion as restoreWindowDeletion2,
+  restoreWindowDeletion,
   windowDeletionChange as windowDeletionChange2,
-  windowSashTargets as windowSashTargets2,
+  windowSashTargets,
 } from '@/studio/shared/scene/window/deletion'
 import { sceneUpdatePlan } from '@/studio/bridge/scene/update-plan'
 import { syncModelRemarks } from '@/studio/shared/model-remarks'
@@ -385,7 +385,7 @@ export function canApplyDocumentPatch(document: any, patch: DocumentPatch): bool
 /** 这条 update 是不是一次「删掉可删窗扇」（前向）。只有它才值得在反向时做窗扇级合并。 */
 function isWindowSashReduction(change: { before: unknown; after: unknown }): boolean {
   return (
-    windowSashTargets2(change.before as WindowRecord).length > windowSashTargets2(change.after as WindowRecord).length
+    windowSashTargets(change.before as WindowRecord).length > windowSashTargets(change.after as WindowRecord).length
   )
 }
 
@@ -398,7 +398,7 @@ function applyWindowDeletionRestore(
   const deletionChange = windowDeletionChange2(change.after as WindowRecord, change.before as WindowRecord)
   if (!deletionChange) return false
   try {
-    replaceItemInPlace(item, restoreWindowDeletion2(item as WindowRecord, deletionChange))
+    replaceItemInPlace(item, restoreWindowDeletion(item as WindowRecord, deletionChange))
     return true
   } catch {
     // 三方合并判定结构已被再次修改（或校验不过）：返回 false 让调用方走「冲突」出口，

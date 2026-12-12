@@ -1,9 +1,9 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { syncStudioSelect as syncStudioSelect2 } from '../editor-ui/widgets'
-import { finite as finite2 } from '../loaders/normalization'
+import { syncStudioSelect } from '../editor-ui/widgets'
+import { finite } from '../loaders/normalization'
 import { type ListDragRowSession } from '../app-types'
 import { showDrawingLightNotice } from '../editor-ui/dialogs'
-import { clamp as clamp2 } from '../plan/geometry'
+import { clamp } from '../plan/geometry'
 import { lightAngleLimitForType, lightPresetFor } from './app-light-data'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app-context'
@@ -159,7 +159,7 @@ export function syncAreaAssignOptions(runtime: StudioAppRuntime, selectedAreaId:
     )
       ? selectedAreaId
       : ''),
-    syncStudioSelect2(runtime.lightGroupAreaSelectElement)
+    syncStudioSelect(runtime.lightGroupAreaSelectElement)
 }
 
 /** 打开灯组的「设置区域」对话框，按该灯组当前所属区域回填下拉框。 */
@@ -260,7 +260,7 @@ export async function maybeShowDrawingLightNotice(runtime: StudioAppRuntime) {
   const litLightCount = runtime
     .collectLampEntries()
     .filter(
-      (lampEntry: any) => finite2(lampEntry.item.lightBrightness, 0) > 0 && lampEntry.group?.enabled !== false,
+      (lampEntry: any) => finite(lampEntry.item.lightBrightness, 0) > 0 && lampEntry.group?.enabled !== false,
     ).length
   if (litLightCount < runtime.DRAWING_LIGHT_NOTICE_THRESHOLD) return
   runtime.hasShownDrawingLightNotice = true
@@ -335,9 +335,9 @@ declare global {
 function resolveLightShapeTarget(lightItem: LightItemLike): LightShapeTarget | null {
   if (!lightItem?.id || !lampItemTypeSet.has(lightItem.type ?? '')) return null
   const lightPreset = lightPresetFor(lightItem.type ?? ''),
-    lightRange = clamp2(finite2(lightItem.lightRange, lightPreset.range), 0.5, 10),
-    lightAngle = clamp2(
-      finite2(lightItem.lightAngle, lightPreset.angle),
+    lightRange = clamp(finite(lightItem.lightRange, lightPreset.range), 0.5, 10),
+    lightAngle = clamp(
+      finite(lightItem.lightAngle, lightPreset.angle),
       15,
       lightAngleLimitForType(lightItem.type ?? ''),
     )
@@ -350,14 +350,14 @@ function resolveLightShapeTarget(lightItem: LightItemLike): LightShapeTarget | n
 
 function applyLightShapeTarget(sceneLight: SceneLightLike, shapeTarget: LightShapeTarget) {
   if (
-    Math.abs(finite2(sceneLight.distance, 0) - shapeTarget.distance) < 0.0001 &&
-    Math.abs(finite2(sceneLight.angle, 0) - shapeTarget.halfAngleRad) < 0.00001
+    Math.abs(finite(sceneLight.distance, 0) - shapeTarget.distance) < 0.0001 &&
+    Math.abs(finite(sceneLight.angle, 0) - shapeTarget.halfAngleRad) < 0.00001
   )
     return false
   ;(sceneLight.distance = shapeTarget.distance), (sceneLight.angle = shapeTarget.halfAngleRad)
   const spotShadowCamera = sceneLight.shadow?.camera
   if (spotShadowCamera) {
-    ;(spotShadowCamera.near = clamp2(shapeTarget.distance * 0.05, 0.12, 0.24)),
+    ;(spotShadowCamera.near = clamp(shapeTarget.distance * 0.05, 0.12, 0.24)),
       (spotShadowCamera.far = shapeTarget.distance),
       spotShadowCamera.updateProjectionMatrix()
   }

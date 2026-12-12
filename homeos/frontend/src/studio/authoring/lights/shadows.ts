@@ -1,14 +1,8 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import {
-  selectShadowCastingLightIds as selectShadowCastingLightIds2,
-  spotShadowTextureUnitLimit as spotShadowTextureUnitLimit2,
-} from '../plan/geometry'
-import { finite as finite2 } from '../loaders/normalization'
+import { selectShadowCastingLightIds, spotShadowTextureUnitLimit } from '../plan/geometry'
+import { finite } from '../loaders/normalization'
 import { maxTextureUnitLimit, shadowTextureUnits, reservedTextureUnits } from '../scene/payload/scene-payload'
-import {
-  trimSharedGeometryCache as trimSharedGeometryCache2,
-  trimSharedMaterialCache as trimSharedMaterialCache2,
-} from '../shared-geometry-cache'
+import { trimSharedGeometryCache, trimSharedMaterialCache } from '../shared-geometry-cache'
 
 export function collectShadowCandidates(runtime: StudioAppRuntime, shadowSearchRoot = runtime.appCtx.sceneRootNode) {
   const shadowCandidates: any = []
@@ -22,7 +16,7 @@ export function collectShadowCandidates(runtime: StudioAppRuntime, shadowSearchR
           id: candidateFloorId + ':' + candidateItemId,
           groupId: candidateFloorId + ':' + String(shadowCandidateLight.userData?.lightGroupId || ''),
           type: String(shadowCandidateLight.userData?.lightType || 'downlight'),
-          brightness: finite2(shadowCandidateLight.userData?.lightBrightness, 0),
+          brightness: finite(shadowCandidateLight.userData?.lightBrightness, 0),
           enabled: shadowCandidateLight.visible !== false,
         })
     }),
@@ -114,7 +108,7 @@ export function setupSceneShadows(
       sync
     )
   }
-  const spotShadowLimit = spotShadowTextureUnitLimit2({
+  const spotShadowLimit = spotShadowTextureUnitLimit({
     maxTextureUnits: xv2,
     materialTextureUnits: qv2,
     nonSpotShadowTextureUnits: nonSpotShadowUnitCount,
@@ -128,7 +122,7 @@ export function setupSceneShadows(
     (runtime.appCtx.pendingRuntimeSettings && runtime.appCtx.lightPrecompileController.setEnabled(false),
     runtime.appCtx.lightPrecompileController.sync(shadowSetupRoot))
   const castShadowLightIdSet = new Set(
-    selectShadowCastingLightIds2(runtime.collectShadowCandidates(shadowSetupRoot), spotShadowLimit),
+    selectShadowCastingLightIds(runtime.collectShadowCandidates(shadowSetupRoot), spotShadowLimit),
   )
   let appliedSpotShadowCount = 0
   shadowSetupRoot.traverse((spotShadowLight: any) => {
@@ -205,11 +199,11 @@ export function setShadowFreeze(runtime: StudioAppRuntime, isFrozen = true) {
     runtime.previewResources?.release(),
     runtime.shouldTrimSharedGeometry &&
       ((runtime.shouldTrimSharedGeometry = false),
-      trimSharedGeometryCache2(runtime.geometryCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
+      trimSharedGeometryCache(runtime.geometryCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
       // 材质缓存同批修剪：这两张表的 key 是完整材质签名，长编辑里只增不减，
       // 而 `disposeObjectTree` 会跳过所有「共享」标记的资源。
-      trimSharedMaterialCache2(runtime.textureCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
-      trimSharedMaterialCache2(runtime.materialCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode])),
+      trimSharedMaterialCache(runtime.textureCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
+      trimSharedMaterialCache(runtime.materialCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode])),
     runtime.prepareShadowAtlas()
 }
 

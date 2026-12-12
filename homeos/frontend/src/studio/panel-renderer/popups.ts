@@ -13,48 +13,50 @@ import {
   popupModuleDialogTitle,
   runtimeDialogLayout,
   runtimeDialogViewport,
+  entityStateOrUnknown,
+  unwrappedEntityState,
 } from './renderer-primitives'
 import { ClimateVisualSyncPayload, ComponentControllerElement, ComponentPayload } from './renderer-types'
 import { PanelRenderer } from './renderer'
 import {
-  airerPositionCalibration as airerPositionCalibration2,
-  airerVisualDrop as airerVisualDrop2,
-  coverComponentIsAirer as coverComponentIsAirer2,
-  coverMotorIsReversedForComponent as coverMotorIsReversedForComponent2,
-  coverPresentationState as coverPresentationState2,
-  dreamCurtainStatusFromRetraction as dreamCurtainStatusFromRetraction2,
-  dreamCurtainStatusText as dreamCurtainStatusText2,
-  dreamCurtainToggleService as dreamCurtainToggleService2,
-  physicalCoverState as physicalCoverState2,
-  relatedAirerCurrentPositionSensor as relatedAirerCurrentPositionSensor2,
-  relatedAirerLightEntity as relatedAirerLightEntity2,
-  relatedAirerMotorActionEntities as relatedAirerMotorActionEntities2,
-  relatedAirerMotorSpeedSensor as relatedAirerMotorSpeedSensor2,
-  relatedAirerPositionNumberEntity as relatedAirerPositionNumberEntity2,
-  relatedDeviceDomainEntity as relatedDeviceDomainEntity2,
+  airerPositionCalibration,
+  airerVisualDrop,
+  coverComponentIsAirer,
+  coverMotorIsReversedForComponent,
+  coverPresentationState,
+  dreamCurtainStatusFromRetraction,
+  dreamCurtainStatusText,
+  dreamCurtainToggleService,
+  physicalCoverState,
+  relatedAirerCurrentPositionSensor,
+  relatedAirerLightEntity,
+  relatedAirerMotorActionEntities,
+  relatedAirerMotorSpeedSensor,
+  relatedAirerPositionNumberEntity,
+  relatedDeviceDomainEntity,
 } from './controls/cover-runtime'
-import { applyXiaomiDeviceProfile as applyXiaomiDeviceProfile2 } from '../platform/entity-role-profiles'
+import { applyXiaomiDeviceProfile } from '../platform/entity-role-profiles'
 import {
-  bathHeaterModeUsesAirflow as bathHeaterModeUsesAirflow2,
-  climateIsPoweredOn as climateIsPoweredOn2,
-  climateModeLabel as climateModeLabel2,
-  climatePowerCommand as climatePowerCommand2,
-  entityMetadataIsAvailable as entityMetadataIsAvailable2,
+  bathHeaterModeUsesAirflow,
+  climateIsPoweredOn,
+  climateModeLabel,
+  climatePowerCommand,
+  entityMetadataIsAvailable,
   lightColorRgb,
   lightSupportsColor,
-  resolveClimateDeviceType as resolveClimateDeviceType2,
+  resolveClimateDeviceType,
 } from '@/studio/shared/device'
-import { formatLineChartValue as formatLineChartValue2 } from '@/studio/panel-renderer/controls/line-chart-runtime'
-import { renderLineChartDetails as renderLineChartDetails2 } from '@/studio/panel-renderer/registry/line-chart-details'
+import { formatLineChartValue } from '@/studio/panel-renderer/controls/line-chart-runtime'
+import { renderLineChartDetails } from '@/studio/panel-renderer/registry/line-chart-details'
 import {
-  playFixedDeviceDropEntrance as playFixedDeviceDropEntrance2,
-  playMediaSpeakerEntrance as playMediaSpeakerEntrance2,
-  playStableRuntimeDialogEntrance as playStableRuntimeDialogEntrance2,
-  runtimeDialogUsesStableMotion as runtimeDialogUsesStableMotion2,
+  playFixedDeviceDropEntrance,
+  playMediaSpeakerEntrance,
+  playStableRuntimeDialogEntrance,
+  runtimeDialogUsesStableMotion,
 } from './dialog-motion'
 import { popupLayoutMetrics as popupLayoutMetrics2 } from '../shared/popup-layout'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '../shared/util/range-progress'
-import { syncedLineChartProperties as syncedLineChartProperties2 } from './document'
+import { syncHtmlRangeProgress } from '../shared/util/range-progress'
+import { syncedLineChartProperties } from './document'
 import { createUiIconSlot } from '../shared/ui'
 import { shellOpenMediaPlayer } from '@/studio/platform/shell-chrome'
 import { createSceneActionRequests } from './scene-mode'
@@ -278,7 +280,7 @@ export function showCustomPopup(
           : popupModuleEntry,
       moduleEntityId = String(popupModuleOptions.entityId || ''),
       popupDeviceProfile = this.deviceProfile(moduleEntityId),
-      xiaomiDeviceProfile = applyXiaomiDeviceProfile2(
+      xiaomiDeviceProfile = applyXiaomiDeviceProfile(
         {
           bindings: {
             entity: {
@@ -633,7 +635,7 @@ export function showCustomPopup(
                   },
                 },
                 properties: {
-                  ...syncedLineChartProperties2(this.document, this.page, entityId, moduleDeviceProfile.properties),
+                  ...syncedLineChartProperties(this.document, this.page, entityId, moduleDeviceProfile.properties),
                   compactDetailsHorizontal: true,
                 },
               },
@@ -649,7 +651,7 @@ export function showCustomPopup(
             const syncLineChart = (chartStateArg: any) => {
                 const float = Number.parseFloat(chartStateArg?.state)
                 ;(lineChartCurrentLabel.textContent = Number.isFinite(float)
-                  ? formatLineChartValue2(float, lineChartModuleOptions.properties?.statePrecision)
+                  ? formatLineChartValue(float, lineChartModuleOptions.properties?.statePrecision)
                   : chartStateArg?.state || '--'),
                   (lineChartCurrentUnitElement.textContent = String(
                     chartStateArg?.attributes?.unit_of_measurement || '',
@@ -666,7 +668,7 @@ export function showCustomPopup(
                 interactive: true,
                 animate: false,
               }
-            let lineChartPanel: ComponentControllerElement = renderLineChartDetails2(
+            let lineChartPanel: ComponentControllerElement = renderLineChartDetails(
                 lineChartModuleOptions,
                 lineChartStateOptions,
               ),
@@ -677,7 +679,7 @@ export function showCustomPopup(
                   !lineChartPanel?.isConnected || this.detailsStateSync?.dialog !== customPopupDialog)
                 )
                   return
-                const nextLineChartDetails = renderLineChartDetails2(lineChartModuleOptions, lineChartStateOptions)
+                const nextLineChartDetails = renderLineChartDetails(lineChartModuleOptions, lineChartStateOptions)
                 lineChartPanel.cleanupLineChartHover?.(),
                   lineChartPanel.replaceWith(nextLineChartDetails),
                   (lineChartPanel = nextLineChartDetails),
@@ -934,7 +936,7 @@ export function showCustomPopup(
                   const heaterType =
                     moduleDeviceProfile.type === 'water-heater'
                       ? 'water-heater'
-                      : resolveClimateDeviceType2(
+                      : resolveClimateDeviceType(
                           {
                             properties: {
                               deviceType:
@@ -998,7 +1000,7 @@ export function showCustomPopup(
                         climateVisualElement.classList.toggle('is-running', isClimateRunning),
                         climateVisualElement.classList.toggle(
                           'is-airflow-mode',
-                          heaterType === 'bath-heater' && isClimateOn && bathHeaterModeUsesAirflow2(climateMode),
+                          heaterType === 'bath-heater' && isClimateOn && bathHeaterModeUsesAirflow(climateMode),
                         ),
                         (climateVisualElement.dataset.visualMode = visualMode),
                         climateVisualElement.style.setProperty('--hb-climate-visual-accent', climateVisualAccentColor)
@@ -1009,7 +1011,7 @@ export function showCustomPopup(
                       ;(climateVisualDisplayElement.textContent = isClimateOn
                         ? finite
                           ? Number(targetTemperature) + '°'
-                          : climateModeLabel2(climateMode, heaterType, climateModeLabelOptions)
+                          : climateModeLabel(climateMode, heaterType, climateModeLabelOptions)
                         : 'OFF'),
                         heaterType === 'bath-heater'
                           ? climateVisualElement.setAttribute(
@@ -1035,7 +1037,7 @@ export function showCustomPopup(
                         accentSoft: climateStateAccentSoft,
                         targetTemperature: climateStateTargetTemperature,
                       }: any) => {
-                        ;(popupModuleStatus.textContent = climateModeLabel2(
+                        ;(popupModuleStatus.textContent = climateModeLabel(
                           climateStateMode,
                           heaterType,
                           climateModeLabelOptions,
@@ -1058,7 +1060,7 @@ export function showCustomPopup(
                     bathLightMetadata = bathLightEntityId
                       ? this.entityMetadata.get(bathLightEntityId)
                       : heaterType === 'bath-heater'
-                        ? relatedDeviceDomainEntity2(this.entityMetadata, entityId, 'light')
+                        ? relatedDeviceDomainEntity(this.entityMetadata, entityId, 'light')
                         : null
                   let moduleBathLightControl: any = null
                   if (bathLightMetadata?.entityId) {
@@ -1129,7 +1131,7 @@ export function showCustomPopup(
                     if (isCustomPopupPreview || isClimateTogglePending) return
                     ;(isClimateTogglePending = true), climateVisualElement.setAttribute('aria-busy', 'true')
                     const previousClimateState = currentClimateState,
-                      isClimatePoweredOn = climateIsPoweredOn2(previousClimateState, heaterType),
+                      isClimatePoweredOn = climateIsPoweredOn(previousClimateState, heaterType),
                       state2 =
                         climateDetailsControls.dataset.lastClimateMode ||
                         (isClimatePoweredOn ? previousClimateState.state : 'auto'),
@@ -1143,7 +1145,7 @@ export function showCustomPopup(
                     ;(currentClimateState = currentClimateSnapshot),
                       climateDetailsControls.syncClimateState?.(currentClimateSnapshot)
                     try {
-                      const climatePowerServicePayload = climatePowerCommand2(
+                      const climatePowerServicePayload = climatePowerCommand(
                         entityId,
                         previousClimateState,
                         !isClimatePoweredOn,
@@ -1173,7 +1175,7 @@ export function showCustomPopup(
                   if (moduleDeviceProfile.type === 'cover') {
                     let currentCoverState = popupEntityState
                     const coverAttributes = popupEntityState?.attributes || {},
-                      isCoverAirer = coverComponentIsAirer2(
+                      isCoverAirer = coverComponentIsAirer(
                         moduleDeviceProfile,
                         entityId,
                         popupEntityState,
@@ -1197,23 +1199,23 @@ export function showCustomPopup(
                       isDreamCurtain =
                         !isCoverAirer && (coverKind === 'dream' || (coverKind === 'auto' && (finite2 || test2))),
                       coverAirerLightEntityId =
-                        (isCoverAirer ? relatedAirerLightEntity2(this.entityMetadata, entityId) : null)?.entityId || '',
+                        (isCoverAirer ? relatedAirerLightEntity(this.entityMetadata, entityId) : null)?.entityId || '',
                       airerLightMetadata = coverAirerLightEntityId ? this.states.get(coverAirerLightEntityId) : null
                     let coverAirerLightState = airerLightMetadata?.newState || airerLightMetadata || null
                     const coverPositionEntityId =
-                        (isCoverAirer ? relatedAirerPositionNumberEntity2(this.entityMetadata, entityId) : null)
+                        (isCoverAirer ? relatedAirerPositionNumberEntity(this.entityMetadata, entityId) : null)
                           ?.entityId || '',
                       coverPositionState = this.states.get(coverPositionEntityId),
                       coverCommandStateValue = coverPositionState?.newState || coverPositionState || null,
                       coverPositionCommandEntityId =
-                        (isCoverAirer ? relatedAirerCurrentPositionSensor2(this.entityMetadata, entityId) : null)
+                        (isCoverAirer ? relatedAirerCurrentPositionSensor(this.entityMetadata, entityId) : null)
                           ?.entityId || '',
                       airerMotorEntityId =
-                        (isCoverAirer ? relatedAirerMotorSpeedSensor2(this.entityMetadata, entityId) : null)
-                          ?.entityId || '',
+                        (isCoverAirer ? relatedAirerMotorSpeedSensor(this.entityMetadata, entityId) : null)?.entityId ||
+                        '',
                       airerMotorState = this.states.get(airerMotorEntityId),
                       airerMotorStateValue = airerMotorState?.newState || airerMotorState || null,
-                      airerRoles = isCoverAirer ? relatedAirerMotorActionEntities2(this.entityMetadata, entityId) : {},
+                      airerRoles = isCoverAirer ? relatedAirerMotorActionEntities(this.entityMetadata, entityId) : {},
                       entries = Object.fromEntries(
                         Object.entries(airerRoles).map(([airerRoleKey, airerRoleMeta]) => [
                           airerRoleKey,
@@ -1226,7 +1228,7 @@ export function showCustomPopup(
                       coverPositionStateValue =
                         coverPositionCommandStateValue?.newState || coverPositionCommandStateValue || null,
                       isTiltSupported = isDreamCurtain && finite2,
-                      isCoverMotorReversed = coverMotorIsReversedForComponent2(
+                      isCoverMotorReversed = coverMotorIsReversedForComponent(
                         moduleDeviceProfile,
                         this.entityMetadata,
                         this.states,
@@ -1311,14 +1313,14 @@ export function showCustomPopup(
                     }
                     syncAirerLight()
                     let airerCurrentPosition = 0
-                    const coverAirerPositionCalibration = airerPositionCalibration2(
+                    const coverAirerPositionCalibration = airerPositionCalibration(
                         this.entityMetadata,
                         this.deviceMetadata,
                         entityId,
                       ),
                       syncAirerVisual = ({ position: airerVisualPosition = 0, state: airerEntityState = '' } = {}) => {
                         const clampedAirerPosition = Math.max(0, Math.min(100, Number(airerVisualPosition) || 0)),
-                          coverDisplayState = coverPresentationState2(
+                          coverDisplayState = coverPresentationState(
                             {
                               state: airerEntityState,
                               attributes: {
@@ -1327,7 +1329,7 @@ export function showCustomPopup(
                             },
                             isCoverMotorReversed,
                           ),
-                          coverPhysicalState = physicalCoverState2(
+                          coverPhysicalState = physicalCoverState(
                             airerEntityState || currentCoverState?.state,
                             isCoverMotorReversed,
                           ),
@@ -1336,7 +1338,7 @@ export function showCustomPopup(
                           coverVisualElement.style.setProperty('--hb-cover-open-position', clampedAirerPosition + '%'),
                           coverVisualElement.style.setProperty(
                             '--hb-airer-drop',
-                            airerVisualDrop2(clampedAirerPosition) + 'px',
+                            airerVisualDrop(clampedAirerPosition) + 'px',
                           ),
                           coverVisualElement.style.setProperty(
                             '--hb-cover-panel-width',
@@ -1377,7 +1379,7 @@ export function showCustomPopup(
                             ? (popupModuleStatus.textContent =
                                 entityStateText(coverDisplayState) || Math.round(clampedAirerPosition) + '%')
                             : isDreamCurtain
-                              ? (popupModuleStatus.textContent = dreamCurtainStatusText2(
+                              ? (popupModuleStatus.textContent = dreamCurtainStatusText(
                                   airerEntityState || currentCoverState?.state,
                                   clampedAirerPosition,
                                   isCoverMotorReversed,
@@ -1401,7 +1403,7 @@ export function showCustomPopup(
                               isDreamCurtain
                                 ? '' +
                                     popupModuleTitle.textContent +
-                                    dreamCurtainStatusText2(
+                                    dreamCurtainStatusText(
                                       airerEntityState || currentCoverState?.state,
                                       clampedAirerPosition,
                                       isCoverMotorReversed,
@@ -1434,7 +1436,7 @@ export function showCustomPopup(
                             coverVisualElement.classList.toggle('is-curtain-moving', isAirerCurtainMoving),
                             (coverVisualElement.dataset.curtainRetracted = String(isCurtainFolded)),
                             isDreamCurtain &&
-                              ((popupModuleStatus.textContent = dreamCurtainStatusFromRetraction2(
+                              ((popupModuleStatus.textContent = dreamCurtainStatusFromRetraction(
                                 isCurtainFolded,
                                 isAirerCurtainMoving,
                                 airerCurrentPosition,
@@ -1479,7 +1481,7 @@ export function showCustomPopup(
                         await this.callEntityService(
                           'cover',
                           isDreamCurtain
-                            ? dreamCurtainToggleService2(
+                            ? dreamCurtainToggleService(
                                 nextCurtainRetracted,
                                 closeServiceByDirection,
                                 openServiceByDirection,
@@ -1989,7 +1991,7 @@ export function showCustomPopup(
                           applyPopupVolume = (popupRawVolume: any) => {
                             ;(popupVolumeLevel = Math.max(0, Math.min(1, Number(popupRawVolume) || 0))),
                               (popupMediaVolumeSlider.value = String(popupVolumeLevel)),
-                              syncHtmlRangeProgress2(popupMediaVolumeSlider),
+                              syncHtmlRangeProgress(popupMediaVolumeSlider),
                               (popupMediaVolumeOutputElement.textContent = Math.round(popupVolumeLevel * 100) + '%')
                           },
                           commitPopupVolume = async () => {
@@ -2240,11 +2242,11 @@ export function showCustomPopup(
     showRuntimeDialog(customPopupDialog),
     this.refreshHistorySeries()
   for (const popupSpeakerVisualElement of popupMediaSpeakerVisuals) {
-    const mediaSpeakerAnimation = playMediaSpeakerEntrance2(popupSpeakerVisualElement)
+    const mediaSpeakerAnimation = playMediaSpeakerEntrance(popupSpeakerVisualElement)
     mediaSpeakerAnimation && popupCleanupCallbacks.push(() => mediaSpeakerAnimation.cancel())
   }
   for (const popupEntranceTarget of popupEntranceTargets) {
-    const popupEntranceAnimation = playFixedDeviceDropEntrance2(popupEntranceTarget.visual, popupEntranceTarget)
+    const popupEntranceAnimation = playFixedDeviceDropEntrance(popupEntranceTarget.visual, popupEntranceTarget)
     popupEntranceAnimation && popupCleanupCallbacks.push(() => popupEntranceAnimation.cancel())
   }
 }
@@ -2272,7 +2274,7 @@ export function popupComponentForEntity(self: PanelRenderer, popupEntityId: any,
       (metadataCandidate) =>
         metadataCandidate.deviceId === entityMetadataEntry.deviceId &&
         metadataCandidate.domain === 'vacuum' &&
-        entityMetadataIsAvailable2(metadataCandidate),
+        entityMetadataIsAvailable(metadataCandidate),
     )
     vacuumMetadataEntry?.entityId && ((resolvedEntityId = vacuumMetadataEntry.entityId), (entityDomain = 'vacuum'))
   }
@@ -2405,12 +2407,7 @@ export function showCapabilityDetails(
   const detailsEntityId = capabilityComponent.bindings?.entity?.entityId
   if (!detailsEntityId) throw new Error('该控件没有关联实体。')
   self.closeRuntimeDialog()
-  const capabilityStateSnapshot = self.states.get(detailsEntityId)?.newState ||
-      self.states.get(detailsEntityId) || {
-        entityId: detailsEntityId,
-        state: 'unknown',
-        attributes: {} as Record<string, any>,
-      },
+  const capabilityStateSnapshot = entityStateOrUnknown(self.states, detailsEntityId),
     capabilityDeviceProfile = self.deviceProfile(detailsEntityId),
     isAirPurifier = capabilityDeviceProfile?.deviceType === 'air-purifier',
     capabilityDialog = document.createElement('dialog')
@@ -2461,7 +2458,7 @@ export function showCapabilityDetails(
           }))
           .filter(
             ({ item: metricItem }) =>
-              ['sensor', 'binary_sensor'].includes(metricItem?.domain) && entityMetadataIsAvailable2(metricItem),
+              ['sensor', 'binary_sensor'].includes(metricItem?.domain) && entityMetadataIsAvailable(metricItem),
           )
           .slice(0, 5)
       : [],
@@ -2509,9 +2506,7 @@ export function showCapabilityDetails(
             ? '--'
             : ((metricState?.state ?? '--') + ' ' + (metricState?.attributes?.unit_of_measurement || '')).trim())
     }
-    syncMetricHandler(
-      self.states.get(metricEntityItem.entityId)?.newState || self.states.get(metricEntityItem.entityId),
-    ),
+    syncMetricHandler(unwrappedEntityState(self.states, metricEntityItem.entityId)),
       capabilityHandlerByEntityId.set(metricEntityItem.entityId, [syncMetricHandler])
   }
   ;(self.detailsStateSync = {
@@ -2703,7 +2698,7 @@ export function showElectricBedDetails(
                 String(siblingMetadata.domain || siblingMetadata.entityId || '').split('.', 1)[0],
               ) &&
               siblingMetadata.entityId !== electricBedRoles.mode &&
-              entityMetadataIsAvailable2(siblingMetadata),
+              entityMetadataIsAvailable(siblingMetadata),
           )
           .sort((metadataA, metadataB) =>
             String(metadataA.entityId || '').localeCompare(String(metadataB.entityId || '')),
@@ -3105,7 +3100,7 @@ export function registerRuntimeDialogScale(
   dialogDesignWidth: any,
   dialogDesignHeight: any,
 ) {
-  const hasStableMotion = runtimeDialogUsesStableMotion2()
+  const hasStableMotion = runtimeDialogUsesStableMotion()
   dialogLayerElement.classList.toggle('hb-runtime-stable-motion', hasStableMotion),
     dialogLayerElement.classList.toggle(
       'hb-runtime-simplified-motion',
@@ -3146,10 +3141,7 @@ export function registerRuntimeDialogScale(
         self.runtimeDialogScaleContext === dialogScaleRecord &&
           (self.updateRuntimeDialogScale(),
           dialogElement.open &&
-            (dialogScaleRecord.entranceAnimations = playStableRuntimeDialogEntrance2(
-              dialogLayerElement,
-              dialogElement,
-            )))
+            (dialogScaleRecord.entranceAnimations = playStableRuntimeDialogEntrance(dialogLayerElement, dialogElement)))
     })),
     (dialogScaleRecord.layoutObserver = new ResizeObserver(() => {
       self.runtimeDialogScaleContext !== dialogScaleRecord ||

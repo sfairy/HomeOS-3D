@@ -3,10 +3,10 @@
  */
 import { DEFAULT_PERSPECTIVE_CORNERS } from '../metadata/editor-perspective-constants'
 import { EditorContext } from '../canvas/editor-context'
-import { clone as clone2 } from '../editor'
+import { clone } from '../editor'
 import { entryStateEntry } from '../metadata/editor-navigation-style-metadata'
 import { entryStateRef } from '../metadata/editor-navigation-style-metadata'
-import { findComponent as findComponent2 } from '../component-tree'
+import { findComponent } from '../component-tree'
 import { navigationIconDraftDocumentConfig } from '../metadata/editor-navigation-style-metadata'
 import { navigationIconDraftDocumentValue } from '../metadata/editor-navigation-style-metadata'
 import { navigationIconOptionLabels } from '../metadata/editor-navigation-style-metadata'
@@ -15,7 +15,7 @@ import { navigationPreviewClickComponentIdState } from '../metadata/editor-navig
 import { onNavigationStyleApplyConfirmButtonClickState } from '../metadata/editor-navigation-style-metadata'
 import { onNavigationStyleApplyConfirmButtonClickValue } from '../metadata/editor-navigation-style-metadata'
 import { onNavigationStyleApplyDialogCloseValue } from '../metadata/editor-navigation-style-metadata'
-import { roundField as roundField2 } from '../editor'
+import { roundField } from '../editor'
 import { styleComponentTypeConfig } from '../metadata/editor-navigation-style-metadata'
 import { styleComponentTypeState } from '../metadata/editor-navigation-style-metadata'
 import { styleComponentTypeValue } from '../metadata/editor-navigation-style-metadata'
@@ -42,7 +42,7 @@ export interface StyleApplyDeps {
 export function collectChangedTitleButtonStyleKeys(deps: StyleApplyDeps, component: any) {
   if (!component || component.type !== 'title-button') return []
   const navigationPreviewDatasetState =
-    findComponent2(deps.editorCtx.baselineDocument, component.id)?.component || component
+    findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component
   return Object.keys(navigationPreviewClickComponentIdState).filter(
     (onNavigationStyleApplyCloseButtonClick) =>
       JSON.stringify(deps.runAltPeer(component, onNavigationStyleApplyCloseButtonClick)) !==
@@ -62,12 +62,12 @@ export function onNavigationStyleApplyCancelButtonClick(
       onNavigationStyleApplyDialogClose?.canvas?.[onNavigationStyleApplyDialogClick] ||
         (onNavigationStyleApplyDialogClick === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(styleDialogClickEvent || 0) / onNavigationStyleApplyDialogCloseState) * 100) + '%'
+    return roundField((Number(styleDialogClickEvent || 0) / onNavigationStyleApplyDialogCloseState) * 100) + '%'
   }
   return onNavigationStyleApplyDialogClick === 'scale'
-    ? roundField2(Number(styleDialogClickEvent || 0) * 100) + '%'
+    ? roundField(Number(styleDialogClickEvent || 0) * 100) + '%'
     : onNavigationStyleApplyDialogClick === 'rotation'
-      ? roundField2(Number(styleDialogClickEvent || 0)) + '°'
+      ? roundField(Number(styleDialogClickEvent || 0)) + '°'
       : [
             'mainSize',
             'secondarySize',
@@ -89,7 +89,7 @@ export function onNavigationStyleApplyCancelButtonClick(
             'markerLeft',
             'markerTop',
           ].includes(onNavigationStyleApplyDialogClick)
-        ? roundField2(Number(styleDialogClickEvent || 0)) + '%'
+        ? roundField(Number(styleDialogClickEvent || 0)) + '%'
         : String(styleDialogClickEvent ?? '')
 }
 
@@ -114,8 +114,8 @@ export function collectChangedAirConditionerStyleKeys(deps: StyleApplyDeps, comp
   let selectedStylePropertyKeys = deps.airConditionerBaselineByComponentId.get(component.id)
   return (
     selectedStylePropertyKeys ||
-      ((selectedStylePropertyKeys = clone2(
-        findComponent2(deps.editorCtx.baselineDocument, component.id)?.component || component,
+      ((selectedStylePropertyKeys = clone(
+        findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component,
       )),
       deps.airConditionerBaselineByComponentId.set(component.id, selectedStylePropertyKeys)),
     Object.keys(onNavigationStyleApplyConfirmButtonClickValue).filter(
@@ -144,18 +144,18 @@ export function formatAirConditionerStyleValue(
     const selectedTargetComponentIdsState = Number(
       projectDocument?.canvas?.[propertyKey] || (propertyKey === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(value || 0) / selectedTargetComponentIdsState) * 100) + '%'
+    return roundField((Number(value || 0) / selectedTargetComponentIdsState) * 100) + '%'
   }
   return ['scale', 'airflowScale', 'badgeOpacity'].includes(propertyKey)
-    ? roundField2(Number(value || 0) * 100) + '%'
+    ? roundField(Number(value || 0) * 100) + '%'
     : ['rotation', 'airflowRotation', 'airflowAngle'].includes(propertyKey)
-      ? roundField2(Number(value || 0)) + '°'
+      ? roundField(Number(value || 0)) + '°'
       : propertyKey === 'airflowMotion'
         ? value === 'static'
           ? '静态'
           : '动态'
         : typeof value == 'number'
-          ? roundField2(value)
+          ? roundField(value)
           : String(value ?? '')
 }
 
@@ -175,8 +175,8 @@ export function collectChangedIconButtonEffectStyleKeys(deps: StyleApplyDeps, co
   let navigationPreviousVisibilityValue = deps.iconButtonEffectBaselineByComponentId.get(component.id)
   return (
     navigationPreviousVisibilityValue ||
-      ((navigationPreviousVisibilityValue = clone2(
-        findComponent2(deps.editorCtx.baselineDocument, component.id)?.component || component,
+      ((navigationPreviousVisibilityValue = clone(
+        findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component,
       )),
       deps.iconButtonEffectBaselineByComponentId.set(component.id, navigationPreviousVisibilityValue)),
     Object.keys(styleSourceComponentIdState).filter(
@@ -198,7 +198,7 @@ export function formatIconButtonEffectStyleValue(
     const navigationPreviewButtonElementState = Number(
       projectDocument?.canvas?.[propertyKey] || (propertyKey === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(value || 0) / navigationPreviewButtonElementState) * 100) + '%'
+    return roundField((Number(value || 0) / navigationPreviewButtonElementState) * 100) + '%'
   }
   return [
     'buttonOpacity',
@@ -209,13 +209,13 @@ export function formatIconButtonEffectStyleValue(
     'effectScale',
     'scale',
   ].includes(propertyKey)
-    ? roundField2(Number(value || 0) * 100) + '%'
+    ? roundField(Number(value || 0) * 100) + '%'
     : ['iconSize', 'radius', 'effectLeft', 'effectTop'].includes(propertyKey)
-      ? roundField2(Number(value || 0)) + '%'
+      ? roundField(Number(value || 0)) + '%'
       : ['effectRotation', 'rotation'].includes(propertyKey)
-        ? roundField2(Number(value || 0)) + '°'
+        ? roundField(Number(value || 0)) + '°'
         : ['effectFadeDuration', 'onFillFadeDuration'].includes(propertyKey)
-          ? roundField2(Number(value || 0)) + ' 秒'
+          ? roundField(Number(value || 0)) + ' 秒'
           : propertyKey === 'effectLayoutMode'
             ? value === 'fill'
               ? '铺满'
@@ -307,8 +307,8 @@ export function appliedStylePropertyKey(deps: StyleApplyDeps, styleApplyButton: 
   let styleFeedbackTimeoutId = deps.iconButtonBaselineByComponentId.get(styleApplyButton.id)
   return (
     styleFeedbackTimeoutId ||
-      ((styleFeedbackTimeoutId = clone2(
-        findComponent2(deps.editorCtx.baselineDocument, styleApplyButton.id)?.component || styleApplyButton,
+      ((styleFeedbackTimeoutId = clone(
+        findComponent(deps.editorCtx.baselineDocument, styleApplyButton.id)?.component || styleApplyButton,
       )),
       deps.iconButtonBaselineByComponentId.set(styleApplyButton.id, styleFeedbackTimeoutId)),
     (styleApplyButton.type === 'presence-sensor'
@@ -385,22 +385,22 @@ export function navigationIconCopyError(
       navigationIconOptionClickEvent?.canvas?.[onNavigationIconSearchInputInput] ||
         (onNavigationIconSearchInputInput === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(onNavigationIconOptionsClick || 0) / navigationIconOptionElement) * 100) + '%'
+    return roundField((Number(onNavigationIconOptionsClick || 0) / navigationIconOptionElement) * 100) + '%'
   }
   return onNavigationIconSearchInputInput === 'scale'
-    ? roundField2(Number(onNavigationIconOptionsClick || 0) * 100) + '%'
+    ? roundField(Number(onNavigationIconOptionsClick || 0) * 100) + '%'
     : onNavigationIconSearchInputInput === 'perspectiveCorners'
       ? JSON.stringify(onNavigationIconOptionsClick) === JSON.stringify(DEFAULT_PERSPECTIVE_CORNERS)
         ? '默认透视'
         : '自定义透视'
       : onNavigationIconSearchInputInput === 'orbitDuration'
-        ? roundField2(Number(onNavigationIconOptionsClick || 0)) + ' 秒'
+        ? roundField(Number(onNavigationIconOptionsClick || 0)) + ' 秒'
         : onNavigationIconSearchInputInput === 'onFillFadeDuration'
-          ? roundField2(Number(onNavigationIconOptionsClick || 0)) + ' 秒'
+          ? roundField(Number(onNavigationIconOptionsClick || 0)) + ' 秒'
           : ['rotation', 'frameAngle', 'softLightAngle', 'glowAngle', 'haloRotation', 'personRotation'].includes(
                 onNavigationIconSearchInputInput,
               )
-            ? roundField2(Number(onNavigationIconOptionsClick || 0)) + '°'
+            ? roundField(Number(onNavigationIconOptionsClick || 0)) + '°'
             : [
                   'iconOffOpacity',
                   'iconOnOpacity',
@@ -422,7 +422,7 @@ export function navigationIconCopyError(
                   'personScale',
                   'personOpacity',
                 ].includes(onNavigationIconSearchInputInput)
-              ? roundField2(Number(onNavigationIconOptionsClick || 0) * 100) + '%'
+              ? roundField(Number(onNavigationIconOptionsClick || 0) * 100) + '%'
               : [
                     'iconSize',
                     'symbolSize',
@@ -435,7 +435,7 @@ export function navigationIconCopyError(
                     'secondaryTextTop',
                     'cutCorner',
                   ].includes(onNavigationIconSearchInputInput)
-                ? roundField2(Number(onNavigationIconOptionsClick || 0)) + '%'
+                ? roundField(Number(onNavigationIconOptionsClick || 0)) + '%'
                 : String(onNavigationIconOptionsClick ?? '')
 }
 
@@ -468,8 +468,7 @@ export function resolveCameraStyleValue(_deps: StyleApplyDeps, component: any, p
 
 export function collectChangedCameraStyleKeys(deps: StyleApplyDeps, component: any) {
   if (!component || component.type !== 'camera') return []
-  const navigationIconDatasetName =
-    findComponent2(deps.editorCtx.baselineDocument, component.id)?.component || component
+  const navigationIconDatasetName = findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component
   return Object.keys(navigationIconOptionLabels).filter(
     (navigationIconDatasetNameState) =>
       JSON.stringify(deps.runAuxInner(component, navigationIconDatasetNameState)) !==
@@ -485,18 +484,18 @@ export function formatCameraStyleValue(
 ) {
   if (typeof value == 'boolean') return value ? '显示' : '隐藏'
   if (propertyKey === 'displayMode') return value === 'snapshot' ? '快照' : '实时'
-  if (propertyKey === 'refreshInterval') return roundField2(Number(value || 10)) + ' 秒'
+  if (propertyKey === 'refreshInterval') return roundField(Number(value || 10)) + ' 秒'
   if (propertyKey === 'fit') return value === 'contain' ? '原始比例' : '压缩 16:9'
   if (propertyKey === 'width' || propertyKey === 'height') {
     const navigationIconDraftDocumentState = Number(
       projectDocument?.canvas?.[propertyKey] || (propertyKey === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(value || 0) / navigationIconDraftDocumentState) * 100) + '%'
+    return roundField((Number(value || 0) / navigationIconDraftDocumentState) * 100) + '%'
   }
   return propertyKey === 'scale' || propertyKey === 'radius' || propertyKey === 'frameOpacity'
-    ? roundField2(Number(value || 0) * 100) + '%'
+    ? roundField(Number(value || 0) * 100) + '%'
     : propertyKey === 'rotation' || propertyKey === 'frameAngle'
-      ? roundField2(Number(value || 0)) + '°'
+      ? roundField(Number(value || 0)) + '°'
       : String(value ?? '')
 }
 
@@ -534,8 +533,8 @@ export function collectChangedPanelFrameStyleKeys(deps: StyleApplyDeps, componen
   let navigationIconVisiblePreviousValue = deps.panelFrameBaselineByComponentId.get(component.id)
   return (
     navigationIconVisiblePreviousValue ||
-      ((navigationIconVisiblePreviousValue = clone2(
-        findComponent2(deps.editorCtx.baselineDocument, component.id)?.component || component,
+      ((navigationIconVisiblePreviousValue = clone(
+        findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component,
       )),
       deps.panelFrameBaselineByComponentId.set(component.id, navigationIconVisiblePreviousValue)),
     Object.keys(navigationIconDraftDocumentConfig).filter((filteredItemsEntry) =>
@@ -558,16 +557,16 @@ export function formatPanelFrameStyleValue(
     const selectedTargetComponentIdsValue = Number(
       bindAssetSection?.canvas?.[propertyKey] || (propertyKey === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(value || 0) / selectedTargetComponentIdsValue) * 100) + '%'
+    return roundField((Number(value || 0) / selectedTargetComponentIdsValue) * 100) + '%'
   }
   return propertyKey === 'scale'
-    ? roundField2(Number(value || 0) * 100) + '%'
+    ? roundField(Number(value || 0) * 100) + '%'
     : propertyKey === 'rotation' || propertyKey === 'edgeAngle' || propertyKey === 'glowAngle'
-      ? roundField2(Number(value || 0)) + '°'
+      ? roundField(Number(value || 0)) + '°'
       : ['mainOpacity', 'secondaryOpacity', 'edgeOpacity', 'radius', 'glowStrength', 'glowSize'].includes(propertyKey)
-        ? roundField2(Number(value || 0) * 100) + '%'
+        ? roundField(Number(value || 0) * 100) + '%'
         : ['mainTextLeft', 'mainTextTop', 'secondaryTextLeft', 'secondaryTextTop'].includes(propertyKey)
-          ? roundField2(Number(value || 0)) + '%'
+          ? roundField(Number(value || 0)) + '%'
           : String(value ?? '')
 }
 
@@ -621,7 +620,7 @@ export function onImageAssetUploadButtonClick(
     navigationIconVisiblePreviousValueState.has(onImageAssetUploadInputChange) ||
       navigationIconVisiblePreviousValueState.set(
         onImageAssetUploadInputChange,
-        clone2(onIconButtonEffectAssetUploadInputChange),
+        clone(onIconButtonEffectAssetUploadInputChange),
       ))
 }
 

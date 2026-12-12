@@ -8,7 +8,7 @@ import {
 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { buildStaticMaterialKey } from '../materials/static-material-key'
 import { nextBatchItemTypeSet } from './item-catalog'
-import { finite as finite2 } from '../loaders/normalization'
+import { finite } from '../loaders/normalization'
 
 /** 家具 / 设备模型共用的网格原语（`addBoxMesh`）与柜体拼装（`addFurnitureAssembly`）。
  *
@@ -831,7 +831,7 @@ export function collectSharedMeshRecords(modelRootGroup: any) {
         Array.isArray(candidateMaterial) ||
         !candidateMaterial ||
         candidateMaterial.transparent === true ||
-        finite2(candidateMaterial.opacity, 1) < 0.999 ||
+        finite(candidateMaterial.opacity, 1) < 0.999 ||
         candidateMesh.isSkinnedMesh ||
         candidateMesh.morphTargetInfluences
       ) {

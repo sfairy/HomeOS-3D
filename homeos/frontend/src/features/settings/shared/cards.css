@@ -292,14 +292,6 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-.settings-card-row-title {
-  font-size: var(--set-fs-title-sm);
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.02em;
-  margin-bottom: 4px;
-}
-
 .voice-toggle-card__desc,
 .voice-mode-card__desc,
 .alert-voice-card__desc,
@@ -311,12 +303,6 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   line-height: 1.5;
-}
-
-.settings-stat-value {
-  font-size: var(--set-fs-body);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
 }
 
 /* 分类卡 / 列表卡宽屏网格 */

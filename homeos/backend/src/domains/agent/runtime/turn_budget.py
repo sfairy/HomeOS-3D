@@ -20,7 +20,7 @@ import os
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, TypeGuard
+from typing import Any
 
 from .agent_actor import AgentActor
 from ..policy.pricing import LlmPricing
@@ -28,6 +28,7 @@ from ..policy.pricing import estimate_cost_cny as _estimate_cost_with_pricing
 from ..providers.llm_provider_interface import LlmMessage, LlmToolCall
 from ...proxy.outcome import outcome_from_tool_result
 from ....platform.core.entity.domain import get_entity_domain
+from ....platform.core.runtime.numbers import is_real_number
 from ....platform.security.entity_access import is_entity_allowed
 
 logger = logging.getLogger("homeos.agent.service")
@@ -98,11 +99,6 @@ def _js_stringify(value: Any) -> str:
     except (TypeError, ValueError) as exc:
         logger.debug("工具参数序列化失败: %r", exc)
         return ""
-
-
-def _is_number(value: Any) -> TypeGuard[int | float]:
-    """对齐 JS ``typeof value === 'number'``（布尔不算数字）。"""
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def _message_cost(message: LlmMessage) -> int:
@@ -281,11 +277,6 @@ def _empty_usage() -> dict[str, Any]:
     }
 
 
-def _now_ms() -> int:
-    """当前毫秒时间戳（对齐 JS ``Date.now()``）。"""
-    return int(time.time() * 1000)
-
-
 @dataclass
 class _ChatRunContext:
     """单轮对话内部的可变运行上下文。
@@ -394,7 +385,7 @@ def _is_applied_result(result_obj: dict[str, Any], *, by_success_flag: bool) -> 
     if by_success_flag:
         return outcome_from_tool_result(result_obj).applied
     total = result_obj.get("total")
-    return _is_number(total) and total > 0 and result_obj.get("affected") == total
+    return is_real_number(total) and total > 0 and result_obj.get("affected") == total
 
 
 def _result_uses_success_flag(tool_name: str) -> bool:
@@ -425,7 +416,7 @@ def _summarize_query_result(result: Any) -> str:
     if isinstance(name, str) and name and state is not None:
         return f"{name}：{state}"
     count = result.get("count")
-    if _is_number(count):
+    if is_real_number(count):
         return f"{int(count)} 条"
     items = result.get("items")
     if isinstance(items, list):

@@ -1,7 +1,4 @@
-import {
-  componentDirectLocation as componentDirectLocation2,
-  findComponentLocation as findComponentLocation2,
-} from './component-tree'
+import { componentDirectLocation, findComponentLocation } from './component-tree'
 import { sha256 } from '@/studio/bridge/scene/render-cache'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { clampNumber } from '../shared/util/number'
@@ -190,7 +187,7 @@ export function ensureSharedComponentReference(collectionConfig: any, sharedComp
 export function canGroupComponents(componentIdList: any, groupingDocument: any) {
   const componentLocations = [...new Set(componentIdList || [])]
   if (componentLocations.length < 2 || !groupingDocument) return false
-  const map = componentLocations.map((componentIdItem) => componentDirectLocation2(groupingDocument, componentIdItem))
+  const map = componentLocations.map((componentIdItem) => componentDirectLocation(groupingDocument, componentIdItem))
   if (map.some((locationEntry) => !locationEntry || locationEntry.component.type === 'group')) return false
   const firstComponentLocation = map[0]
   return map.every(
@@ -209,7 +206,7 @@ export function duplicateComponent(
   sourceComponentOverride: any = null,
   offsetDuplicate = false,
 ) {
-  const sourceLocation = findComponentLocation2(targetDocument, copiedComponentId)
+  const sourceLocation = findComponentLocation(targetDocument, copiedComponentId)
   if (!sourceLocation) return null
   const duplicatedComponent = sourceComponentOverride
     ? clone(sourceComponentOverride)
@@ -256,7 +253,7 @@ export function duplicateComponent(
 
 /** 删除一个组件，并修正图层顺序与共享引用顺序。纯函数：文档显式传参。 */
 export function removeComponent(removalDocument: any, removedComponentId: any) {
-  const removalLocation = findComponentLocation2(removalDocument, removedComponentId)
+  const removalLocation = findComponentLocation(removalDocument, removedComponentId)
   if (!removalLocation) return null
   const [splice] = removalLocation.collection.splice(removalLocation.index, 1)
   if (

@@ -1,23 +1,20 @@
 /* 组件编辑（选择、复制/删除、列表与模板、组件菜单） */
 import type { EditorContext } from './editor-context'
-import { findComponent as findComponent2, findComponentLocation as findComponentLocation2 } from '../component-tree'
-import { clampNumber as clampNumber2, visibilityIconSvg as visibilityIconSvg2 } from '../editor'
-import { componentBounds as componentBounds2 } from '../editor'
+import { findComponent, findComponentLocation } from '../component-tree'
+import { clampNumber, visibilityIconSvg } from '../editor'
+import { componentBounds } from '../editor'
 import {
-  canGroupComponents as canGroupComponents2,
-  componentLabel as componentLabel2,
-  applyCollectionLayerOrder as applyCollectionLayerOrder2,
-  syncSharedComponentReferenceOrder as syncSharedComponentReferenceOrder2,
+  canGroupComponents,
+  componentLabel,
+  applyCollectionLayerOrder,
+  syncSharedComponentReferenceOrder,
 } from '../editor'
-import { copyComponentTargets as copyComponentTargets2 } from '../component-transfer'
+import { copyComponentTargets } from '../component-transfer'
 import { duplicateComponent } from '../editor'
-import { listComponentTemplates as listComponentTemplates2 } from '../component-templates'
+import { listComponentTemplates } from '../component-templates'
 import { appendTemplatePreview } from './template-preview'
 import { domElement } from '@/studio/shared/util/dom'
-import {
-  renderInteraction3dThumbnail as renderInteraction3dThumbnail2,
-  updateInteraction3dCard as updateInteraction3dCard2,
-} from '../../bridge/editor'
+import { renderInteraction3dThumbnail, updateInteraction3dCard } from '../../bridge/editor'
 
 export interface ComponentEditingDeps {
   editorCtx: EditorContext
@@ -84,7 +81,7 @@ export function scaledSelectionPlacements(deps: ComponentEditingDeps, targetSele
   const selectedComponentsList = [...deps.editorCtx.selectedComponentIdsSet]
       .map(
         (selectedComponentIdItem) =>
-          findComponent2(deps.editorCtx.activeProject.document, selectedComponentIdItem)?.component,
+          findComponent(deps.editorCtx.activeProject.document, selectedComponentIdItem)?.component,
       )
       .filter(Boolean),
     primarySelectedComponent = selectedComponentsList.find(
@@ -108,8 +105,8 @@ export function scaledSelectionPlacements(deps: ComponentEditingDeps, targetSele
         (maxRatioComponent) => 5 / Math.max(0.01, Number(maxRatioComponent.style?.scale || 1)),
       ),
     ),
-    appliedScaleRatio = clampNumber2(requestedScaleRatio, minAllowedRatio, maxAllowedRatio),
-    selectionBoundsList = selectedComponentsList.map(componentBounds2),
+    appliedScaleRatio = clampNumber(requestedScaleRatio, minAllowedRatio, maxAllowedRatio),
+    selectionBoundsList = selectedComponentsList.map(componentBounds),
     selectionAnchorX =
       (Math.min(...selectionBoundsList.map((leftBoundsItem) => leftBoundsItem.left)) +
         Math.max(...selectionBoundsList.map((rightBoundsItem) => rightBoundsItem.right))) /
@@ -149,7 +146,7 @@ export function setComponentsRotation(
 ) {
   const rotationTargetIds = rotationComponentIds.length > 1 ? rotationComponentIds : [rotationComponentId]
   for (const rotationTargetId of rotationTargetIds) {
-    const rotationComponent = findComponent2(rotationDocument, rotationTargetId)?.component
+    const rotationComponent = findComponent(rotationDocument, rotationTargetId)?.component
     rotationComponent &&
       (rotationComponent.position = {
         ...(rotationComponent.position || {}),
@@ -167,7 +164,7 @@ export function setComponentsVisibility(
   nl3.length &&
     deps.mutateDocument((visibilityDocument: any) => {
       for (const visibilityComponentId of nl3) {
-        const visibilityComponent = findComponent2(visibilityDocument, visibilityComponentId)?.component
+        const visibilityComponent = findComponent(visibilityDocument, visibilityComponentId)?.component
         visibilityComponent &&
           (visibilityComponent.style = {
             ...(visibilityComponent.style || {}),
@@ -200,10 +197,10 @@ export function openComponentMenu(deps: ComponentEditingDeps, menuEvent: any, op
     renameGroupMenuButtonElement = deps.componentMenuElement.querySelector('[data-component-action="rename-group"]'),
     menuTitleTextElement = deps.componentMenuElement.querySelector(':scope > strong')
   selector.textContent = copyMenuButtonElement > 1 ? '复制 ' + copyMenuButtonElement + ' 个控件' : '复制控件'
-  const menuComponent = findComponent2(deps.editorCtx.activeProject?.document, openedMenuComponentId)?.component,
+  const menuComponent = findComponent(deps.editorCtx.activeProject?.document, openedMenuComponentId)?.component,
     menuVisibilityList = menuCount
       .map(
-        (menuComponentIdItem) => findComponent2(deps.editorCtx.activeProject?.document, menuComponentIdItem)?.component,
+        (menuComponentIdItem) => findComponent(deps.editorCtx.activeProject?.document, menuComponentIdItem)?.component,
       )
       .filter(Boolean)
       .map((menuComponentItem) => menuComponentItem.style?.visible !== false),
@@ -221,7 +218,7 @@ export function openComponentMenu(deps: ComponentEditingDeps, menuEvent: any, op
           : '显示控件'
       : '批量隐藏/显示'),
     (visibilityMenuButtonElement.title = every ? '' : '选中的控件包含隐藏和显示状态，无法批量处理')
-  const hasOtherProject = canGroupComponents2(menuCount, deps.editorCtx.activeProject?.document)
+  const hasOtherProject = canGroupComponents(menuCount, deps.editorCtx.activeProject?.document)
   ;(groupMenuButtonElement.hidden = !hasOtherProject),
     (ungroupMenuButtonElement.hidden = menuComponent?.type !== 'group' || copyMenuButtonElement !== 1),
     (renameGroupMenuButtonElement.hidden = menuComponent?.type !== 'group' || copyMenuButtonElement !== 1),
@@ -241,7 +238,7 @@ export function openComponentMenu(deps: ComponentEditingDeps, menuEvent: any, op
     (menuTitleTextElement.textContent =
       copyMenuButtonElement > 1 ? '颜色标签（' + copyMenuButtonElement + ' 个控件）' : '颜色标签')
   const labelColorValues = menuCount.map((labelColorComponentId) => {
-      const labelColorComponent = findComponent2(
+      const labelColorComponent = findComponent(
         deps.editorCtx.activeProject?.document,
         labelColorComponentId,
       )?.component
@@ -260,8 +257,8 @@ export function openComponentMenu(deps: ComponentEditingDeps, menuEvent: any, op
     (deps.componentMenuElement.style.top = '0px'),
     window.requestAnimationFrame(() => {
       const menuRect = deps.componentMenuElement.getBoundingClientRect(),
-        menuLeftPx = clampNumber2(menuEvent.clientX, 8, Math.max(8, window.innerWidth - menuRect.width - 8)),
-        menuTopPx = clampNumber2(menuEvent.clientY, 8, Math.max(8, window.innerHeight - menuRect.height - 8))
+        menuLeftPx = clampNumber(menuEvent.clientX, 8, Math.max(8, window.innerWidth - menuRect.width - 8)),
+        menuTopPx = clampNumber(menuEvent.clientY, 8, Math.max(8, window.innerHeight - menuRect.height - 8))
       ;(deps.componentMenuElement.style.left = menuLeftPx + 'px'),
         (deps.componentMenuElement.style.top = menuTopPx + 'px')
     })
@@ -277,13 +274,13 @@ export function findCommonCopyTargets(
   const copyTargetKeysBySource = copySourceIds.map(
       (copySourceId) =>
         new Set(
-          copyComponentTargets2(copyTargetDocument, copySourceId).map((copyTargetEntry: any) => copyTargetEntry.key),
+          copyComponentTargets(copyTargetDocument, copySourceId).map((copyTargetEntry: any) => copyTargetEntry.key),
         ),
     ),
     commonCopyTargetKeys = [...(copyTargetKeysBySource[0] || [])].filter((copyTargetKey) =>
       copyTargetKeysBySource.every((copyTargetKeySet) => copyTargetKeySet.has(copyTargetKey)),
     ),
-    copyTargetsOfFirst = copyComponentTargets2(copyTargetDocument, copySourceIds[0])
+    copyTargetsOfFirst = copyComponentTargets(copyTargetDocument, copySourceIds[0])
   return commonCopyTargetKeys
     .map((matchedCopyTargetKey) =>
       copyTargetsOfFirst.find((matchedCopyTargetEntry: any) => matchedCopyTargetEntry.key === matchedCopyTargetKey),
@@ -326,7 +323,7 @@ export function duplicateComponents(
       const copyLocationByComponentId = new Map(
           nl4.map((duplicateComponentId) => [
             duplicateComponentId,
-            findComponentLocation2(duplicateDocument, duplicateComponentId),
+            findComponentLocation(duplicateDocument, duplicateComponentId),
           ]),
         ),
         sort2 = nl4
@@ -356,7 +353,7 @@ export function copyTargetsForDocument(
   { includeShared: includeSharedTargets = true, sourceComponentId: explicitSourceComponentId = null }: any = {},
 ) {
   if (!copyTargetSourceDocument) return []
-  if (explicitSourceComponentId) return copyComponentTargets2(copyTargetSourceDocument, explicitSourceComponentId)
+  if (explicitSourceComponentId) return copyComponentTargets(copyTargetSourceDocument, explicitSourceComponentId)
   const pageCopyTargets = (copyTargetSourceDocument.pages || []).map((copyTargetPage: any) => ({
     key: 'page:' + copyTargetPage.path,
     name: copyTargetPage.name,
@@ -421,7 +418,7 @@ export async function renderCopyComponentDialog(deps: ComponentEditingDeps) {
   } catch {
     copyDialogComponentIds = []
   }
-  const copyDialogFirstLocation = findComponent2(deps.editorCtx.activeProject?.document, copyDialogComponentIds[0]),
+  const copyDialogFirstLocation = findComponent(deps.editorCtx.activeProject?.document, copyDialogComponentIds[0]),
     copyDialogComponentCount = copyDialogComponentIds.length,
     copyDialogDescriptionElement = deps.copyComponentPageDialogElement.querySelector(
       '[data-copy-component-description]',
@@ -485,9 +482,9 @@ export async function renderCopyComponentDialog(deps: ComponentEditingDeps) {
 export function openCopyComponentDialog(deps: ComponentEditingDeps, copyComponentSelectionIds: any) {
   const copySourceDocument = deps.editorCtx.activeProject?.document,
     validCopyComponentIds = [...new Set(copyComponentSelectionIds || [])].filter((copyComponentId) =>
-      findComponent2(copySourceDocument, copyComponentId),
+      findComponent(copySourceDocument, copyComponentId),
     ),
-    copyAnchorLocation = findComponent2(copySourceDocument, validCopyComponentIds[0])
+    copyAnchorLocation = findComponent(copySourceDocument, validCopyComponentIds[0])
   if (!copyAnchorLocation || !validCopyComponentIds.length) {
     deps.handleOperationError(new Error('没有找到要复制的控件。'))
     return
@@ -496,7 +493,7 @@ export function openCopyComponentDialog(deps: ComponentEditingDeps, copyComponen
     (deps.copyComponentPageNameElement.textContent =
       validCopyComponentIds.length > 1
         ? '已选择 ' + validCopyComponentIds.length + ' 个控件'
-        : '“' + componentLabel2(copyAnchorLocation.component) + '”'),
+        : '“' + componentLabel(copyAnchorLocation.component) + '”'),
     (deps.copyComponentPageDialogElement.querySelector('[data-copy-component-description]').textContent =
       validCopyComponentIds.length > 1
         ? '将选中的 ' + validCopyComponentIds.length + ' 个控件完整复制到目标区域。'
@@ -532,7 +529,7 @@ export function setComponentsLabelColor(
   const pp2 = deps.runStore(newLabelColorValue)
   deps.mutateDocument((labelColorDocument: any) => {
     for (const sortedLabelColorComponentId of labelColorTargetIds) {
-      const targetLabelColorComponent = findComponent2(labelColorDocument, sortedLabelColorComponentId)?.component
+      const targetLabelColorComponent = findComponent(labelColorDocument, sortedLabelColorComponentId)?.component
       targetLabelColorComponent &&
         ((targetLabelColorComponent.style = {
           ...(targetLabelColorComponent.style || {}),
@@ -579,16 +576,16 @@ export function renderComponentList(
       listComponent.type === 'group' &&
         (itemIconElement.innerHTML =
           '<svg viewBox="0 0 24 24" focusable="false"><path d="M3.5 7.5h6l1.8 2h9.2v9.5h-17z"/><path d="M3.5 7.5v-1h6l1.8 2"/></svg>')
-    const itemLabelElement = domElement(document, 'span', null, componentLabel2(listComponent))
+    const itemLabelElement = domElement(document, 'span', null, componentLabel(listComponent))
     const isItemIsVisible = listComponent.style?.visible !== false,
       itemVisibilityButtonElement = document.createElement('button')
     ;(itemVisibilityButtonElement.type = 'button'),
       (itemVisibilityButtonElement.className = 'element-visibility' + (isItemIsVisible ? '' : ' hidden-element')),
       itemVisibilityButtonElement.setAttribute(
         'aria-label',
-        isItemIsVisible ? '隐藏' + componentLabel2(listComponent) : '显示' + componentLabel2(listComponent),
+        isItemIsVisible ? '隐藏' + componentLabel(listComponent) : '显示' + componentLabel(listComponent),
       ),
-      (itemVisibilityButtonElement.innerHTML = visibilityIconSvg2(isItemIsVisible))
+      (itemVisibilityButtonElement.innerHTML = visibilityIconSvg(isItemIsVisible))
     const stopItemEventPropagation = (itemEvent: any) => {
       ;(deps.editorCtx.lastComponentClick = {
         componentId: listComponent.id,
@@ -717,8 +714,8 @@ export function renderComponentList(
               dropTargetIndex < 0 ||
                 (remainingDropComponents.splice(dropTargetIndex + (contains3 ? 1 : 0), 0, ...movedDropComponents),
                 sharedComponents.splice(0, sharedComponents.length, ...remainingDropComponents),
-                applyCollectionLayerOrder2(sharedComponents),
-                listScope === 'shared' && syncSharedComponentReferenceOrder2(dropDocument))
+                applyCollectionLayerOrder(sharedComponents),
+                listScope === 'shared' && syncSharedComponentReferenceOrder(dropDocument))
             }))
       }),
       componentListElement.append(componentItemElement)
@@ -730,7 +727,7 @@ export function prependGroupBackButton(deps: ComponentEditingDeps, groupBackList
   const groupBackButtonElement = document.createElement('button')
   ;(groupBackButtonElement.type = 'button'),
     (groupBackButtonElement.className = 'element-group-back'),
-    (groupBackButtonElement.textContent = '← 返回' + componentLabel2(groupBackComponent)),
+    (groupBackButtonElement.textContent = '← 返回' + componentLabel(groupBackComponent)),
     groupBackButtonElement.addEventListener('click', () => {
       ;(deps.editorCtx.activeGroupId = null),
         deps.clearComponentSelection(),
@@ -744,7 +741,7 @@ export function prependGroupBackButton(deps: ComponentEditingDeps, groupBackList
 export function renderComponentLists(deps: ComponentEditingDeps) {
   const ct3 = deps.currentPage(),
     activeGroupComponent = deps.editorCtx.activeGroupId
-      ? findComponent2(deps.editorCtx.activeProject?.document, deps.editorCtx.activeGroupId)
+      ? findComponent(deps.editorCtx.activeProject?.document, deps.editorCtx.activeGroupId)
       : null,
     component2 = activeGroupComponent?.component?.type === 'group' ? activeGroupComponent.component : null
   deps.editorCtx.activeGroupId && !component2 && (deps.editorCtx.activeGroupId = null)
@@ -775,7 +772,7 @@ export function setComponentScope(deps: ComponentEditingDeps, componentScopeName
 
 export function syncAddComponentButton(deps: ComponentEditingDeps) {
   const hasCurrentPage = !!deps.currentPage(),
-    some2 = ['shared', 'page'].some((templateScope) => listComponentTemplates2(templateScope).length > 0)
+    some2 = ['shared', 'page'].some((templateScope) => listComponentTemplates(templateScope).length > 0)
   ;(deps.addComponentButtonElement.disabled = !hasCurrentPage || !some2),
     (deps.addComponentButtonElement.title = hasCurrentPage
       ? some2
@@ -790,7 +787,7 @@ export function renderComponentTemplates(deps: ComponentEditingDeps) {
     currentScopeHasBackground = (
       deps.editorCtx.componentScope === 'shared' ? sharedComponents : currentPageComponents
     ).some((existingComponent) => existingComponent?.type === 'page-background'),
-    componentTemplates = [...listComponentTemplates2('shared'), ...listComponentTemplates2('page')].filter(
+    componentTemplates = [...listComponentTemplates('shared'), ...listComponentTemplates('page')].filter(
       (templateEntry, templateIndex, templateList) =>
         templateList.findIndex((templateEntryItem) => templateEntryItem.id === templateEntry.id) === templateIndex &&
         // 当前容器已经有页面背景时，模板卡不再出现（避免叠加两层）。
@@ -821,7 +818,7 @@ export function renderComponentTemplates(deps: ComponentEditingDeps) {
         templatePreviewElement.setAttribute('aria-hidden', 'true'),
         componentTemplate.id === 'interaction3d')
       )
-        renderInteraction3dThumbnail2(templatePreviewElement)
+        renderInteraction3dThumbnail(templatePreviewElement)
       else {
         if (componentTemplate.id === 'flow-line')
           templatePreviewElement.classList.add('flow-line-template-preview'),
@@ -851,7 +848,7 @@ export function renderComponentTemplates(deps: ComponentEditingDeps) {
         (templateDescriptionElement.textContent = componentTemplate.description),
         templateCopyElement.append(templateNameElement, templateDescriptionElement),
         templateCardElement.append(templatePreviewElement, templateCopyElement),
-        componentTemplate.id === 'interaction3d' && updateInteraction3dCard2(templateCardElement),
+        componentTemplate.id === 'interaction3d' && updateInteraction3dCard(templateCardElement),
         templateCardElement
       )
     }),

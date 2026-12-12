@@ -20,6 +20,7 @@ from typing import Any
 
 from .agent_actor import AGENT_CONTROL_TOOLS
 from ...proxy.command_proxy import is_control_success
+from ....platform.core.runtime.numbers import is_real_number
 
 #: 控制类工具名单。直接复用「无有效执行身份一律拒绝」用的那份，
 #: 避免两处名单各改一半（此前审计名单只有 3 个，ACL 名单有 7 个）。
@@ -41,11 +42,6 @@ _PROXY_CONTROL_TOOLS = frozenset(
         "activate_home_mode",
     }
 )
-
-
-def _is_number(value: Any) -> bool:
-    """对齐 JS ``typeof value === 'number'``（布尔不算数字）。"""
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
 
 
 def is_blocked(result: Any) -> bool:
@@ -80,7 +76,7 @@ def control_succeeded(tool_name: str, result: Any) -> bool:
         return False
     if tool_name == "control_room":
         total, affected = result.get("total"), result.get("affected")
-        return _is_number(total) and total > 0 and _is_number(affected) and affected == total
+        return is_real_number(total) and total > 0 and is_real_number(affected) and affected == total
     if tool_name in _PROXY_CONTROL_TOOLS:
         return is_control_success(result)
     if tool_name == "activate_scene":

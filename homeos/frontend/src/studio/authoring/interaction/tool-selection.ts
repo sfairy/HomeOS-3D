@@ -1,31 +1,21 @@
-import {
-  anchorGate as anchorGate2,
-  syncCourtyardGates as syncCourtyardGates2,
-  remapCourtyardAttachments as remapCourtyardAttachments2,
-} from '../plan/courtyard-geometry'
-import { airerDimensions as airerDimensions2 } from '../items/models'
+import { anchorGate, syncCourtyardGates, remapCourtyardAttachments } from '../plan/courtyard-geometry'
+import { airerDimensions } from '../items/models'
 import { setPipelineDispenserStyle } from '../items/pipeline-dispenser'
-import { fanDimensions as fanDimensions2 } from '../items/models'
+import { fanDimensions } from '../items/models'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
+import { normalizeCurtainTrack, curtainFootprintDepth } from '@/studio/shared/scene/curtain-track'
+import { clamp, clampWindowT, defaultDoorOpening } from '../plan/geometry'
 import {
-  normalizeCurtainTrack as normalizeCurtainTrack2,
-  curtainFootprintDepth as curtainFootprintDepth2,
-} from '@/studio/shared/scene/curtain-track'
-import { clamp as clamp2, clampWindowT as clampWindowT2, defaultDoorOpening } from '../plan/geometry'
-import {
-  finite as finite2,
-  itemMinimumHeight as itemMinimumHeight2,
+  finite,
+  itemMinimumHeight,
   itemMinimumElevation,
-  itemMinimumFootprint as itemMinimumFootprint2,
-  normalizeFullRotation as normalizeFullRotation2,
-  normalizeLabelText as normalizeLabelText2,
-  isCourtyardDrawing as isCourtyardDrawing2,
+  itemMinimumFootprint,
+  normalizeFullRotation,
+  normalizeLabelText,
+  isCourtyardDrawing,
 } from '../loaders/normalization'
-import { normalizeModelRemark as normalizeModelRemark2 } from '@/studio/shared/model-remarks'
-import {
-  normalizePillarAxis as normalizePillarAxis2,
-  normalizePillarShape as normalizePillarShape2,
-} from '../items/item-posture'
+import { normalizeModelRemark } from '@/studio/shared/model-remarks'
+import { normalizePillarAxis, normalizePillarShape } from '../items/item-posture'
 import { applyStripInspectorPose, applyStripMountSelection } from '../lights/strip-light'
 import {
   itemTypeCatalog,
@@ -44,12 +34,9 @@ import { lightPresetCatalog, lightAngleLimitForType } from '../lights/app-light-
 import { doorTypeCatalog, normalizePlanLabelColor } from '../scene/payload/scene-payload'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { snapItemToSurface as snapItemToSurface2 } from '../items/placement/surface-snap'
+import { snapItemToSurface } from '../items/placement/surface-snap'
 import { snapExhaustFan } from '../items/models'
-import {
-  isCourtyardPlanItem as isCourtyardPlanItem2,
-  courtyardToolAllowed as courtyardToolAllowed2,
-} from '../plan/courtyard-palette'
+import { isCourtyardPlanItem, courtyardToolAllowed } from '../plan/courtyard-palette'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
 import { generateId } from '../editor-ui/naming'
@@ -68,7 +55,7 @@ function applyDoorOpeningInput(door: { defaultOpening?: number; doorType?: strin
     delete door.defaultOpening
     return
   }
-  door.defaultOpening = clamp2(finite2(input.value, defaultDoorOpening(door)), 0, 100)
+  door.defaultOpening = clamp(finite(input.value, defaultDoorOpening(door)), 0, 100)
 }
 /** 灯具提交时的高：灯带的高（截面厚度）由用户在尺寸里设，其余灯具回到目录默认值。 */
 function lampItemHeight(lamp: { type: string; height?: number }) {
@@ -133,7 +120,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
   if (selectedToolName === 'item' || selectedToolName === 'door') {
     const modelRemarkInput = selectElement('#model-remark')
     if (modelRemarkInput && !modelRemarkInput.closest('[hidden]')) {
-      const nextModelRemark = normalizeModelRemark2(modelRemarkInput.value)
+      const nextModelRemark = normalizeModelRemark(modelRemarkInput.value)
       modelRemarkInput.value = nextModelRemark
       if (nextModelRemark !== (toolPlacedElement.remark || '')) {
         if (nextModelRemark) toolPlacedElement.remark = nextModelRemark
@@ -142,58 +129,51 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
     }
   }
   if (selectedToolName === 'wall')
-    (toolPlacedElement.height = clamp2(
-      finite2(selectElement('#wall-height').value, toolPlacedElement.height),
-      0.01,
-      6,
-    )),
-      (toolPlacedElement.thickness = clamp2(
-        finite2(selectElement('#wall-thickness').value, toolPlacedElement.thickness),
+    (toolPlacedElement.height = clamp(finite(selectElement('#wall-height').value, toolPlacedElement.height), 0.01, 6)),
+      (toolPlacedElement.thickness = clamp(
+        finite(selectElement('#wall-thickness').value, toolPlacedElement.thickness),
         0.01,
         3,
       )),
       (toolPlacedElement.opacity =
         selectElement('#wall-opacity-mode').value === 'custom'
-          ? clamp2(
-              finite2(selectElement('#wall-opacity').value, appCtx.studioState.settings.wallOpacity * 100),
-              0,
-              100,
-            ) / 100
+          ? clamp(finite(selectElement('#wall-opacity').value, appCtx.studioState.settings.wallOpacity * 100), 0, 100) /
+            100
           : null),
       (toolPlacedElement.allowOpenEnd = selectElement('#wall-open-end-mode').value === 'allowed'),
       (appCtx.studioState.settings.wallHeight = toolPlacedElement.height),
       (appCtx.studioState.settings.wallThickness = toolPlacedElement.thickness)
   else {
     if (selectedToolName === 'window') {
-      ;(toolPlacedElement.width = clamp2(
-        finite2(selectElement('#window-width').value, toolPlacedElement.width),
+      ;(toolPlacedElement.width = clamp(
+        finite(selectElement('#window-width').value, toolPlacedElement.width),
         0.3,
         20,
       )),
-        (toolPlacedElement.height = clamp2(
-          finite2(selectElement('#window-height').value, toolPlacedElement.height),
+        (toolPlacedElement.height = clamp(
+          finite(selectElement('#window-height').value, toolPlacedElement.height),
           0.3,
           20,
         )),
-        (toolPlacedElement.sill = clamp2(finite2(selectElement('#window-sill').value, toolPlacedElement.sill), 0, 20)),
+        (toolPlacedElement.sill = clamp(finite(selectElement('#window-sill').value, toolPlacedElement.sill), 0, 20)),
         (toolPlacedElement.hasDivider = selectElement('#window-divider').value !== 'without')
       const toolAnchorWallRecord = appCtx.studioState.walls.find(
         (toolAnchorWall) => toolAnchorWall.id === toolPlacedElement.wallId,
       )
       toolAnchorWallRecord &&
-        (toolPlacedElement.t = clampWindowT2(toolAnchorWallRecord, toolPlacedElement, getPixelsPerMeter()))
+        (toolPlacedElement.t = clampWindowT(toolAnchorWallRecord, toolPlacedElement, getPixelsPerMeter()))
     } else {
       if (selectedToolName === 'door') {
         ;(toolPlacedElement.doorType = Object.hasOwn(doorTypeCatalog, selectElement('#door-type').value)
           ? selectElement('#door-type').value
           : 'solid'),
-          (toolPlacedElement.width = clamp2(
-            finite2(selectElement('#door-width').value, toolPlacedElement.width),
+          (toolPlacedElement.width = clamp(
+            finite(selectElement('#door-width').value, toolPlacedElement.width),
             0.55,
             20,
           )),
-          (toolPlacedElement.height = clamp2(
-            finite2(selectElement('#door-height').value, toolPlacedElement.height),
+          (toolPlacedElement.height = clamp(
+            finite(selectElement('#door-height').value, toolPlacedElement.height),
             1.8,
             20,
           ))
@@ -202,16 +182,16 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
           (toolWindowWall) => toolWindowWall.id === toolPlacedElement.wallId,
         )
         toolWindowWallRecord &&
-          (toolPlacedElement.t = clampWindowT2(toolWindowWallRecord, toolPlacedElement, getPixelsPerMeter()))
+          (toolPlacedElement.t = clampWindowT(toolWindowWallRecord, toolPlacedElement, getPixelsPerMeter()))
       } else {
         if (selectedToolName === 'railing') {
-          ;(toolPlacedElement.width = clamp2(
-            finite2(selectElement('#railing-width').value, toolPlacedElement.width),
+          ;(toolPlacedElement.width = clamp(
+            finite(selectElement('#railing-width').value, toolPlacedElement.width),
             0.3,
             20,
           )),
-            (toolPlacedElement.height = clamp2(
-              finite2(selectElement('#railing-height').value, toolPlacedElement.height),
+            (toolPlacedElement.height = clamp(
+              finite(selectElement('#railing-height').value, toolPlacedElement.height),
               0.5,
               3,
             ))
@@ -219,49 +199,49 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
             (toolDoorWall) => toolDoorWall.id === toolPlacedElement.wallId,
           )
           toolDoorWallRecord &&
-            (toolPlacedElement.t = clampWindowT2(toolDoorWallRecord, toolPlacedElement, getPixelsPerMeter()))
+            (toolPlacedElement.t = clampWindowT(toolDoorWallRecord, toolPlacedElement, getPixelsPerMeter()))
         } else {
           const toolPpm = getPixelsPerMeter() || 1
           if (
-            ((toolPlacedElement.x = finite2(selectElement('#item-x').value, toolPlacedElement.x / toolPpm) * toolPpm),
-            (toolPlacedElement.y = finite2(selectElement('#item-y').value, toolPlacedElement.y / toolPpm) * toolPpm),
+            ((toolPlacedElement.x = finite(selectElement('#item-x').value, toolPlacedElement.x / toolPpm) * toolPpm),
+            (toolPlacedElement.y = finite(selectElement('#item-y').value, toolPlacedElement.y / toolPpm) * toolPpm),
             toolPlacedElement.type === 'fan' &&
               Object.assign(
                 toolPlacedElement,
-                fanDimensions2({
+                fanDimensions({
                   ...toolPlacedElement,
                   fanHeight: Number(selectElement('#fan-model-height').value),
                   fanScale: Number(selectElement('#fan-model-scale').value) / 100,
                 }),
               ),
-            (toolPlacedElement.width = clamp2(
-              finite2(selectElement('#item-width').value, toolPlacedElement.width),
-              itemMinimumFootprint2(toolPlacedElement.type),
+            (toolPlacedElement.width = clamp(
+              finite(selectElement('#item-width').value, toolPlacedElement.width),
+              itemMinimumFootprint(toolPlacedElement.type),
               8,
             )),
-            (toolPlacedElement.height = clamp2(
-              finite2(selectElement('#item-height').value, toolPlacedElement.height),
-              itemMinimumHeight2(toolPlacedElement.type),
+            (toolPlacedElement.height = clamp(
+              finite(selectElement('#item-height').value, toolPlacedElement.height),
+              itemMinimumHeight(toolPlacedElement.type),
               6,
             )),
-            (toolPlacedElement.depth = clamp2(
-              finite2(selectElement('#item-depth').value, toolPlacedElement.depth),
-              itemMinimumFootprint2(toolPlacedElement.type),
+            (toolPlacedElement.depth = clamp(
+              finite(selectElement('#item-depth').value, toolPlacedElement.depth),
+              itemMinimumFootprint(toolPlacedElement.type),
               8,
             )),
             toolPlacedElement.type === 'sofa-l' &&
               (toolPlacedElement.sofaChaiseSide =
                 selectElement('#sofa-chaise-side').value === 'left' ? 'left' : 'right'),
-            toolPlacedElement.type === 'fan' && Object.assign(toolPlacedElement, fanDimensions2(toolPlacedElement)),
-            (toolPlacedElement.elevation = clamp2(
-              finite2(selectElement('#item-elevation').value, toolPlacedElement.elevation || 0),
+            toolPlacedElement.type === 'fan' && Object.assign(toolPlacedElement, fanDimensions(toolPlacedElement)),
+            (toolPlacedElement.elevation = clamp(
+              finite(selectElement('#item-elevation').value, toolPlacedElement.elevation || 0),
               itemMinimumElevation(toolPlacedElement.type),
               6,
             )),
             toolPlacedElement.type === 'airer' &&
               Object.assign(
                 toolPlacedElement,
-                airerDimensions2({
+                airerDimensions({
                   ...toolPlacedElement,
                   airerStyle: selectElement('#airer-style').value === 'single' ? 'single' : 'double',
                   airerExtension: Number(selectElement('#airer-extension').value),
@@ -270,27 +250,27 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               ),
             (toolPlacedElement.rotation =
               toolPlacedElement.type === 'striplight'
-                ? normalizeFullRotation2(selectElement('#item-rotation').value, toolPlacedElement.rotation)
-                : finite2(selectElement('#item-rotation').value, toolPlacedElement.rotation)),
+                ? normalizeFullRotation(selectElement('#item-rotation').value, toolPlacedElement.rotation)
+                : finite(selectElement('#item-rotation').value, toolPlacedElement.rotation)),
             toolPlacedElement.type === 'planlabel' &&
-              ((toolPlacedElement.title = normalizeLabelText2(selectElement('#label-title').value, '家庭总览', 24)),
-              (toolPlacedElement.subtitle = normalizeLabelText2(
+              ((toolPlacedElement.title = normalizeLabelText(selectElement('#label-title').value, '家庭总览', 24)),
+              (toolPlacedElement.subtitle = normalizeLabelText(
                 selectElement('#label-subtitle').value,
                 'HOME PLAN',
                 36,
               )),
-              (toolPlacedElement.titleSpacing = clamp2(
-                finite2(selectElement('#label-title-spacing').value, 105) / 100,
+              (toolPlacedElement.titleSpacing = clamp(
+                finite(selectElement('#label-title-spacing').value, 105) / 100,
                 0,
                 1.8,
               )),
-              (toolPlacedElement.subtitleSpacing = clamp2(
-                finite2(selectElement('#label-subtitle-spacing').value, 8) / 100,
+              (toolPlacedElement.subtitleSpacing = clamp(
+                finite(selectElement('#label-subtitle-spacing').value, 8) / 100,
                 0,
                 0.6,
               )),
-              (toolPlacedElement.lineLength = clamp2(
-                finite2(selectElement('#label-line-length').value, 86) / 100,
+              (toolPlacedElement.lineLength = clamp(
+                finite(selectElement('#label-line-length').value, 86) / 100,
                 0.3,
                 1,
               )),
@@ -304,12 +284,12 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
             )
               ? selectElement('#curtain-position').value
               : 'split'
-            const curtainTrack = normalizeCurtainTrack2(toolPlacedElement).curtainTrack
+            const curtainTrack = normalizeCurtainTrack(toolPlacedElement).curtainTrack
             ;(toolPlacedElement.curtainForm =
               selectElement('#curtain-form').value === 'roller' ? 'roller' : 'standard'),
               Object.assign(
                 toolPlacedElement,
-                normalizeCurtainTrack2({
+                normalizeCurtainTrack({
                   curtainForm: toolPlacedElement.curtainForm,
                   curtainTrack: selectElement('#curtain-track').value,
                   curtainCorner: selectElement('#curtain-corner').value,
@@ -323,7 +303,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               curtainTrack !== 'straight' &&
                 toolPlacedElement.curtainTrack === 'straight' &&
                 (toolPlacedElement.depth = 0.18),
-              (toolPlacedElement.depth = curtainFootprintDepth2(toolPlacedElement))
+              (toolPlacedElement.depth = curtainFootprintDepth(toolPlacedElement))
           }
           if (
             (roundTableTypeSet.has(toolPlacedElement.type) &&
@@ -339,10 +319,10 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                 : 'right'),
             toolPlacedElement.type === 'pillar' &&
               (() => {
-                const nextPillarShape = normalizePillarShape2(selectElement('#pillar-shape').value),
-                  previousPillarShape = normalizePillarShape2(toolPlacedElement.pillarShape)
+                const nextPillarShape = normalizePillarShape(selectElement('#pillar-shape').value),
+                  previousPillarShape = normalizePillarShape(toolPlacedElement.pillarShape)
                 ;(toolPlacedElement.pillarShape = nextPillarShape),
-                  (toolPlacedElement.pillarAxis = normalizePillarAxis2(selectElement('#pillar-axis').value))
+                  (toolPlacedElement.pillarAxis = normalizePillarAxis(selectElement('#pillar-axis').value))
                 /**
                  * 刚切到「半圆」时把进深咬到半宽：真半圆的深度只能是半径，
                  * 而占位框是 width × depth 的矩形 —— 进深留在 0.45 会把半径 0.225 的
@@ -350,11 +330,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                  * 只在**切入**那一下就咬合；之后手动改进深仍是半椭圆（平面轮廓与 3D 同源）。
                  */
                 if (nextPillarShape !== 'semicircle' || previousPillarShape === 'semicircle') return
-                const snappedDepth = clamp2(
-                  toolPlacedElement.width / 2,
-                  itemMinimumFootprint2(toolPlacedElement.type),
-                  8,
-                )
+                const snappedDepth = clamp(toolPlacedElement.width / 2, itemMinimumFootprint(toolPlacedElement.type), 8)
                 if (Math.abs(snappedDepth - toolPlacedElement.depth) < 0.001) return
                 toolPlacedElement.depth = snappedDepth
                 pillarDepthSnapped = true
@@ -395,12 +371,12 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
             const downlight5 = (lightPresetCatalog as any)[toolPlacedElement.type] || lightPresetCatalog.downlight
             ;(toolPlacedElement.verticalRotation =
               toolPlacedElement.type === 'striplight'
-                ? normalizeFullRotation2(
+                ? normalizeFullRotation(
                     selectElement('#item-vertical-rotation').value,
                     toolPlacedElement.verticalRotation || 0,
                   )
-                : clamp2(
-                    finite2(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
+                : clamp(
+                    finite(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
                     -90,
                     90,
                   )),
@@ -418,44 +394,44 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               )
                 ? selectElement('#light-group').value
                 : getLightGroups().id),
-              (toolPlacedElement.lightTemperature = clamp2(
-                finite2(selectElement('#light-temperature').value, downlight5.temperature),
+              (toolPlacedElement.lightTemperature = clamp(
+                finite(selectElement('#light-temperature').value, downlight5.temperature),
                 2200,
                 6500,
               )),
-              (toolPlacedElement.lightBrightness = clamp2(
-                finite2(selectElement('#light-brightness').value, downlight5.brightness),
+              (toolPlacedElement.lightBrightness = clamp(
+                finite(selectElement('#light-brightness').value, downlight5.brightness),
                 0,
                 100,
               )),
-              (toolPlacedElement.lightRange = clamp2(
-                finite2(selectElement('#light-range').value, downlight5.range),
+              (toolPlacedElement.lightRange = clamp(
+                finite(selectElement('#light-range').value, downlight5.range),
                 0.5,
                 10,
               )),
-              (toolPlacedElement.lightAngle = clamp2(
-                finite2(selectElement('#light-angle').value, downlight5.angle),
+              (toolPlacedElement.lightAngle = clamp(
+                finite(selectElement('#light-angle').value, downlight5.angle),
                 15,
                 lightAngleLimitForType(toolPlacedElement.type),
               )),
               (toolPlacedElement.height = lampItemHeight(toolPlacedElement))
           } else
             ['camera', 'presence', 'outdoor-camera'].includes(toolPlacedElement.type) &&
-              (toolPlacedElement.verticalRotation = clamp2(
-                finite2(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
+              (toolPlacedElement.verticalRotation = clamp(
+                finite(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
                 -180,
                 180,
               ))
           // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。
           // 灯类走上面的分支（`verticalRotation` 是安装倾斜 / 出光角度，语义不同）。
           if (!lampItemTypeSet.has(toolPlacedElement.type) && supportsItemThreeRotation(toolPlacedElement)) {
-            toolPlacedElement.verticalRotation = clamp2(
-              finite2(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
+            toolPlacedElement.verticalRotation = clamp(
+              finite(selectElement('#item-vertical-rotation').value, toolPlacedElement.verticalRotation || 0),
               -90,
               90,
             )
-            toolPlacedElement.rollRotation = normalizeFullRotation2(
-              finite2(itemStripRollInput.value, toolPlacedElement.rollRotation || 0),
+            toolPlacedElement.rollRotation = normalizeFullRotation(
+              finite(itemStripRollInput.value, toolPlacedElement.rollRotation || 0),
             )
           }
         }
@@ -465,8 +441,8 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
   if (
     (selectedToolName === 'item' &&
       toolPlacedElement.type.startsWith('garden-gate') &&
-      (anchorGate2(toolPlacedElement, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom),
-      syncCourtyardGates2(appCtx.studioState.items, getPixelsPerMeter())),
+      (anchorGate(toolPlacedElement, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom),
+      syncCourtyardGates(appCtx.studioState.items, getPixelsPerMeter())),
     !validateSelectionChange(ft9))
   ) {
     refreshStudioUi(true), refreshScopeItems(yr2)
@@ -577,7 +553,7 @@ export function selectStudioTool(runtime: StudioAppRuntime, toolId: any) {
     (toolId.startsWith('courtyard-') &&
       runtime.appCtx.activeLibraryCategory !== 'courtyard' &&
       runtime.setAssetCategory('courtyard'),
-    runtime.appCtx.activeLibraryCategory === 'courtyard' && !courtyardToolAllowed2(toolId))
+    runtime.appCtx.activeLibraryCategory === 'courtyard' && !courtyardToolAllowed(toolId))
   ) {
     runtime.showToast('庭院编辑中户型已锁定，请先切回家居或电器。')
     return
@@ -746,7 +722,7 @@ export function finalizeAddedItem(
   // 量高度用的支撑物模型只活这一笔操作：不传缓存时每个候选都会 clone 一份且无人释放。
   const surfaceModels = new Map<string, unknown>()
   try {
-    return snapItemToSurface2({
+    return snapItemToSurface({
       THREE: ns2,
       item: addedItem,
       items: runtime.appCtx.studioState.items,
@@ -792,7 +768,7 @@ export function duplicateSelection(runtime: StudioAppRuntime) {
       x: sourceItem.x + duplicateOffset,
       y: sourceItem.y + duplicateOffset,
     }))
-  remapCourtyardAttachments2(duplicateItems, duplicateClones),
+  remapCourtyardAttachments(duplicateItems, duplicateClones),
     runtime.pushUndoEntry(duplicateClones),
     runtime.appCtx.studioState.items.push(...duplicateClones),
     runtime.validateSelectionChange(ft3) &&
@@ -860,14 +836,14 @@ export function rotateSelection(runtime: StudioAppRuntime) {
   }
   if (
     runtime.appCtx.clipboardItems.some(
-      (validatedPlanItem: any) => validatedPlanItem.type === 'flooropening' || isCourtyardDrawing2(validatedPlanItem),
+      (validatedPlanItem: any) => validatedPlanItem.type === 'flooropening' || isCourtyardDrawing(validatedPlanItem),
     ) &&
     !runtime.ensureCalibrationReady()
   )
     return
   if (
     runtime.appCtx.activeLibraryCategory === 'courtyard' &&
-    runtime.appCtx.clipboardItems.some((courtyardPlanItem: any) => !isCourtyardPlanItem2(courtyardPlanItem))
+    runtime.appCtx.clipboardItems.some((courtyardPlanItem: any) => !isCourtyardPlanItem(courtyardPlanItem))
   ) {
     runtime.showToast('庭院编辑中只能粘贴庭院对象，请先切换分类。')
     return
@@ -885,7 +861,7 @@ export function rotateSelection(runtime: StudioAppRuntime) {
       x: movedSourceItem.x + selectionOffset,
       y: movedSourceItem.y + selectionOffset,
       ...((movedSourceItem.type === 'flooropening' ||
-        isCourtyardDrawing2(movedSourceItem) ||
+        isCourtyardDrawing(movedSourceItem) ||
         movedSourceItem.courtyardGate) &&
       runtime.appCtx.clipboardSourceFloor &&
       runtime.appCtx.clipboardSourceFloor.id !== runtime.getActiveFloor().id
@@ -897,8 +873,8 @@ export function rotateSelection(runtime: StudioAppRuntime) {
             ),
             rotation:
               movedSourceItem.rotation +
-              finite2(runtime.appCtx.clipboardSourceFloor.rotation, 0) -
-              finite2(runtime.getActiveFloor().rotation, 0),
+              finite(runtime.appCtx.clipboardSourceFloor.rotation, 0) -
+              finite(runtime.getActiveFloor().rotation, 0),
           }
         : {}),
       ...(lampItemTypeSet.has(movedSourceItem.type) &&
@@ -908,7 +884,7 @@ export function rotateSelection(runtime: StudioAppRuntime) {
           }
         : {}),
     }))
-  remapCourtyardAttachments2(runtime.appCtx.clipboardItems, movedClones),
+  remapCourtyardAttachments(runtime.appCtx.clipboardItems, movedClones),
     runtime.pushUndoEntry(movedClones),
     runtime.appCtx.studioState.items.push(...movedClones),
     runtime.validateSelectionChange(ft4) &&

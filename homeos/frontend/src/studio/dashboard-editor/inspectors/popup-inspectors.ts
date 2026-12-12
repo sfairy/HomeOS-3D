@@ -1,19 +1,8 @@
 /* 弹窗检查器（资源选项、弹窗/时间/天气检查器） */
 import type { EditorContext } from '../canvas/editor-context'
-import {
-  clampNumber as clampNumber2,
-  roundField as roundField2,
-  normalizedFontWeight as normalizedFontWeight2,
-} from '../editor'
-import {
-  fitInspectorComponentToDimensions as fitInspectorComponentToDimensions2,
-  inspectorComponentMetrics as inspectorComponentMetrics2,
-} from './basic'
-import {
-  timeComponentDimensions as timeComponentDimensions2,
-  dateComponentDimensions as dateComponentDimensions2,
-  weatherComponentDimensions as weatherComponentDimensions2,
-} from '../component-templates'
+import { clampNumber, roundField, normalizedFontWeight } from '../editor'
+import { fitInspectorComponentToDimensions, inspectorComponentMetrics } from './basic'
+import { timeComponentDimensions, dateComponentDimensions, weatherComponentDimensions } from '../component-templates'
 import {
   type CustomPopupEditorContext,
   renderCustomPopupEditor as renderCustomPopupEditorExternal,
@@ -29,11 +18,11 @@ export interface PopupInspectorsDeps {
   editorCtx: EditorContext
   assetDisplayName: any
   assetMatchesId: any
-  assignActionControlIds: any
-  buildCustomPopupEditorContext: any
-  buildTimeInspectorContext: any
-  buildWeatherInspectorContext: any
-  createAssetOptionButton: any
+  assignActionControlIds: (...args: any[]) => any
+  buildCustomPopupEditorContext: (...args: any[]) => any
+  buildTimeInspectorContext: (...args: any[]) => any
+  buildWeatherInspectorContext: (...args: any[]) => any
+  createAssetOptionButton: (...args: any[]) => any
   currentPage: any
   customPopupEditorElement: any
   dateLabelElement: any
@@ -382,7 +371,7 @@ export function timeFitComponent(
   timeFitProperties: any,
   timeProperties = timeFitProperties?.properties || {},
 ) {
-  fitInspectorComponentToDimensions2(timeFitProperties, timeProperties, timeComponentDimensions2)
+  fitInspectorComponentToDimensions(timeFitProperties, timeProperties, timeComponentDimensions)
 }
 
 export function renderTimeInspector(deps: PopupInspectorsDeps, dateProperties: any) {
@@ -392,7 +381,7 @@ export function renderTimeInspector(deps: PopupInspectorsDeps, dateProperties: a
       top: DATE_INSPECTOR_FIELDS,
       scale: DATE_INSPECTOR_TOGGLES,
       rotation: datePropertiesValue,
-    }: any = inspectorComponentMetrics2(dateProperties, deps.editorCtx.activeProject.document)
+    }: any = inspectorComponentMetrics(dateProperties, deps.editorCtx.activeProject.document)
   ;(deps.timeTypeElement.value = '时间'), (deps.timeLabelElement.value = availablePropertiesState.label || '')
   for (const datePropertiesElement of deps.timeHourFormatElement.querySelectorAll('[data-time-hour-format]'))
     datePropertiesElement.classList.toggle(
@@ -405,15 +394,15 @@ export function renderTimeInspector(deps: PopupInspectorsDeps, dateProperties: a
       weatherPropertiesElement.dataset.timeSeconds === (availablePropertiesState.showSeconds === true ? 'on' : 'off'),
     )
   ;(deps.timeColorElement.value = availablePropertiesState.color || '#248eb2'),
-    (deps.timeFontSizeElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesState.fontSize ?? 96), 12, 500),
+    (deps.timeFontSizeElement.value = roundField(
+      clampNumber(Number(availablePropertiesState.fontSize ?? 96), 12, 500),
     )),
-    (deps.timeFontWeightElement.value = roundField2(normalizedFontWeight2(availablePropertiesState.fontWeight))),
-    (deps.timeLetterSpacingElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesState.letterSpacing ?? 2.2), -20, 100),
+    (deps.timeFontWeightElement.value = roundField(normalizedFontWeight(availablePropertiesState.fontWeight))),
+    (deps.timeLetterSpacingElement.value = roundField(
+      clampNumber(Number(availablePropertiesState.letterSpacing ?? 2.2), -20, 100),
     )),
-    (deps.timeOpacityElement.value = roundField2(
-      clampNumber2(Number(availablePropertiesState.opacity ?? 1) * 100, 0, 100),
+    (deps.timeOpacityElement.value = roundField(
+      clampNumber(Number(availablePropertiesState.opacity ?? 1) * 100, 0, 100),
     )),
     (deps.timeLeftElement.value = datePropertiesState),
     (deps.timeTopElement.value = DATE_INSPECTOR_FIELDS),
@@ -428,7 +417,7 @@ export function weatherProperties(
   availablePropertiesValue: any,
   availablePropertiesConfig = availablePropertiesValue?.properties || {},
 ) {
-  fitInspectorComponentToDimensions2(availablePropertiesValue, availablePropertiesConfig, dateComponentDimensions2)
+  fitInspectorComponentToDimensions(availablePropertiesValue, availablePropertiesConfig, dateComponentDimensions)
 }
 
 export function fitWeatherComponentToDimensions(
@@ -436,7 +425,7 @@ export function fitWeatherComponentToDimensions(
   weatherFitComponent: any,
   weatherFitProperties = weatherFitComponent?.properties || {},
 ) {
-  fitInspectorComponentToDimensions2(weatherFitComponent, weatherFitProperties, weatherComponentDimensions2)
+  fitInspectorComponentToDimensions(weatherFitComponent, weatherFitProperties, weatherComponentDimensions)
 }
 
 export function entitiesByEntityId(deps: PopupInspectorsDeps) {

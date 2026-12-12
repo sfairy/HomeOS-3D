@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .percent import normalize_percent
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 #: 上报未携带 systemInfo 时使用的最小默认结构。
 DEFAULT_SYSTEM_INFO: dict[str, Any] = {
@@ -28,13 +29,6 @@ DEFAULT_SYSTEM_INFO: dict[str, Any] = {
     },
     "network": None,
 }
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def normalize_level(level: Any) -> float | None:

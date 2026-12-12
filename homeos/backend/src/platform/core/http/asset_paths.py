@@ -197,10 +197,10 @@ _MAX_SVG_ELEMENTS = 20_000
 def _svg_style_is_safe(value: str) -> bool:
     if SVG_UNSAFE_STYLE.search(value):
         return False
-    return all(_svg_reference_is_safe(match.group(1)) for match in _SVG_URL.finditer(value))
+    return all(svg_reference_is_safe(match.group(1)) for match in _SVG_URL.finditer(value))
 
 
-def _svg_reference_is_safe(value: str) -> bool:
+def svg_reference_is_safe(value: str) -> bool:
     normalized = value.strip()
     if normalized.startswith("#"):
         return True
@@ -267,7 +267,7 @@ def sanitize_uploaded_svg(raw: bytes) -> bytes:
             if SVG_UNSAFE_REFERENCE.search(value):
                 del element.attrib[attribute]
                 continue
-            if local_name in {"src", "href"} and not _svg_reference_is_safe(value):
+            if local_name in {"src", "href"} and not svg_reference_is_safe(value):
                 del element.attrib[attribute]
                 continue
             if "url(" not in value.lower() and local_name != "style":

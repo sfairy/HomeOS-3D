@@ -12,8 +12,9 @@ import inspect
 import json
 import logging
 from collections.abc import Callable
-from datetime import UTC, datetime
 from typing import Any
+
+from ...platform.core.runtime.clock import now_ms_float as _now_ms
 
 try:  # pragma: no cover - 依赖存在时导入
     import websockets
@@ -28,10 +29,6 @@ WOLFX_WS_URL = "wss://ws-api.wolfx.jp/all_eew"
 MAX_RECONNECT_DELAY_MS = 30_000
 INITIAL_RECONNECT_DELAY_MS = 1_000
 HEARTBEAT_INTERVAL_SEC = 60
-
-
-def _now_ms() -> float:
-    return datetime.now(UTC).timestamp() * 1000
 
 
 class WolfxWsClient:

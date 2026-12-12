@@ -1,6 +1,6 @@
 import { editNumberText, numberEditValue, rememberNumberValue, steppedNumber } from '../edit-metrics'
 
-import { domElement } from '@/studio/shared/util/dom'
+import { domElement, uiButton } from '@/studio/shared/util/dom'
 /** 浮动菜单与视口边缘 / 触发器之间留的间距。 */
 const FLOATING_MENU_EDGE = 8
 const FLOATING_MENU_GAP = 4
@@ -244,11 +244,11 @@ function enhanceNumberInput(numberInput: any) {
       label: '减小数值',
     },
   ].map(({ direction: stepDirection, label: stepLabel }) => {
-    const stepButton = document.createElement('button')
-    ;(stepButton.type = 'button'),
-      (stepButton.className = 'number-stepper-button number-stepper-' + stepDirection),
-      stepButton.setAttribute('aria-label', stepLabel),
-      (stepButton.title = stepLabel)
+    const stepButton = uiButton(document, {
+      className: 'number-stepper-button number-stepper-' + stepDirection,
+      ariaLabel: stepLabel,
+    })
+    stepButton.title = stepLabel
     // 自己做算术而不是 stepUp()/stepDown()：原生实现在「输入框被清空」「值越界」
     // 「step 非法」时会抛异常，之前直接 return false，用户点 ± 完全没反应。
     // 空值以 min（无 min 时 0）起算，结果夹在 [min, max] 内再格式化回输入框。

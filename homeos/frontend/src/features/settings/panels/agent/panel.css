@@ -1384,13 +1384,6 @@
   margin-bottom: 8px;
 }
 
-.agent-dock-preview__title {
-  font-size: var(--set-fs-micro, 12px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--set-text-secondary);
-}
-
 .agent-dock-preview__meta {
   font-size: var(--set-fs-micro, 12px);
   color: var(--hos-text-secondary);

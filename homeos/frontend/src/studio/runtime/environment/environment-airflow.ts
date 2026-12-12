@@ -1,5 +1,5 @@
-import { bathHeaterState as bathHeaterState2 } from '../bath-heater/bath-heater'
-import { purifierState as purifierState2 } from '../purifier/purifier-state'
+import { bathHeaterState } from '../bath-heater/bath-heater'
+import { purifierState } from '../purifier/purifier-state'
 import { climateAirflowMode } from '../../../domain/entity/climate-power'
 
 /**
@@ -458,13 +458,13 @@ export function createEnvironmentAirflow({
           (typeof percentageValue == 'number' ||
             (typeof percentageValue == 'string' && percentageValue.trim() !== '')) &&
           Number.isFinite(Number(percentageValue)),
-        purifierReading = isPurifierEffect ? purifierState2(binding, options) : null,
+        purifierReading = isPurifierEffect ? purifierState(binding, options) : null,
         strength = purifierReading
           ? purifierReading.strength
           : finite
             ? Math.max(0, Math.min(1, Number(percentageValue) / 100))
             : 0.5,
-        heaterReading = binding.climateType === 'bath-heater' ? bathHeaterState2(binding, options) : null,
+        heaterReading = binding.climateType === 'bath-heater' ? bathHeaterState(binding, options) : null,
         includes = heaterReading
           ? heaterReading.active.includes(binding.bathEffect)
           : purifierReading

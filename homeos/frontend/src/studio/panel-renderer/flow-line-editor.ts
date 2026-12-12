@@ -1,10 +1,5 @@
-import {
-  normalizeFlowLine as normalizeFlowLine2,
-  flowLinePath as flowLinePath2,
-  constrainFlowPoint as constrainFlowPoint2,
-  fitFlowLinePath as fitFlowLinePath2,
-} from '../shared/flow-line-model'
-import { renderFlowLine as renderFlowLine2 } from './registry/flow-line'
+import { normalizeFlowLine, flowLinePath, constrainFlowPoint, fitFlowLinePath } from '../shared/flow-line-model'
+import { renderFlowLine } from './registry/flow-line'
 import { createSvgElement as createSvgElementFromFactory } from '@/studio/shared/util/dom'
 let activeEditorInstance: any = null
 /** 路径编辑器选项：由 inspector 的 pathEditorContext 动态拼装后透传。 */
@@ -44,7 +39,7 @@ export function openFlowLinePathEditor(
   if (!canvasElement?.isConnected || !hostElement?.isConnected || !containerElement?.isConnected)
     throw new Error('请先在仪表盘编辑画布选择流水线条。')
   activeEditorInstance?.close()
-  const flowLineProperties = normalizeFlowLine2(flowLineItem.properties),
+  const flowLineProperties = normalizeFlowLine(flowLineItem.properties),
     clientWidth = canvasElement.clientWidth,
     clientHeight = canvasElement.clientHeight,
     num = Number(flowLineItem.position?.width) || 600,
@@ -181,7 +176,7 @@ export function openFlowLinePathEditor(
             : 'M ' + guideAnchorPoint[0] * clientWidth + ' 0 V ' + clientHeight,
       ),
     buildFittedPath = () =>
-      fitFlowLinePath2(
+      fitFlowLinePath(
         flowLineItem,
         list.map(([fitPointX, fitPointY]: any) =>
           transformPoint([fitPointX * clientWidth, fitPointY * clientHeight], overlayToCanvasTransform),
@@ -191,7 +186,7 @@ export function openFlowLinePathEditor(
     if ((previewNode?.destroyFlowLine?.(), queryEditor('[data-preview]').replaceChildren(), list.length)) {
       const fittedPath = buildFittedPath(),
         translate = canvasToOverlayTransform.translate(...fittedPath.origin)
-      ;(previewNode = renderFlowLine2(
+      ;(previewNode = renderFlowLine(
         {
           ...flowLineItem,
           position: {
@@ -254,13 +249,13 @@ export function openFlowLinePathEditor(
       }),
       isDrawing && pointerPoint && list.length)
     ) {
-      const constrainedPoint = constrainFlowPoint2(pointerPoint, list.at(-1), isShiftPressed, null, [
+      const constrainedPoint = constrainFlowPoint(pointerPoint, list.at(-1), isShiftPressed, null, [
         clientWidth,
         clientHeight,
       ])
       drawGhostPathElement.setAttribute(
         'd',
-        flowLinePath2(
+        flowLinePath(
           [...list, constrainedPoint.point],
           flowLineProperties.shape,
           clientWidth,
@@ -350,7 +345,7 @@ export function openFlowLinePathEditor(
       renderEditorPreview()
   }
   function updateDragPoint() {
-    const constrainedDragPoint = constrainFlowPoint2(
+    const constrainedDragPoint = constrainFlowPoint(
       activeDragState.raw,
       activeDragState.origin,
       isShiftPressed,
@@ -448,7 +443,7 @@ export function openFlowLinePathEditor(
     }),
     drawingSvgElement.addEventListener('click', (svgClickEvent: any) => {
       if (!isDrawing || isSaving || svgClickEvent.button !== 0 || svgClickEvent.detail > 1 || list.length >= 256) return
-      const point = constrainFlowPoint2(toNormalizedPoint(svgClickEvent), list.at(-1), svgClickEvent.shiftKey, null, [
+      const point = constrainFlowPoint(toNormalizedPoint(svgClickEvent), list.at(-1), svgClickEvent.shiftKey, null, [
         clientWidth,
         clientHeight,
       ]).point
@@ -508,7 +503,7 @@ export function openFlowLinePathEditor(
     if (arrowKeyDelta && !isDrawing && selectedNodeIndex >= 0 && keyEvent.target.closest('svg')) {
       keyEvent.preventDefault()
       const moveStepPx = keyEvent.shiftKey ? 10 : 1,
-        point2 = constrainFlowPoint2(
+        point2 = constrainFlowPoint(
           [
             list[selectedNodeIndex][0] + (arrowKeyDelta[0] * moveStepPx) / clientWidth,
             list[selectedNodeIndex][1] + (arrowKeyDelta[1] * moveStepPx) / clientHeight,

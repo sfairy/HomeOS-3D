@@ -7,6 +7,7 @@ from typing import Any, TypeVar
 from fastapi import HTTPException, status
 
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
+from ...platform.core.runtime.numbers import is_real_number
 
 #: 默认开度的合法区间（百分比）。
 DOOR_OPENING_RANGE = (0, 100)
@@ -68,10 +69,6 @@ def _invalid(reason: str) -> BusinessException:
     return BusinessException(ErrorCode.VALIDATION_FAILED, api_error("STUDIO3D_FLOOR_REGION_INVALID", reason), 422)
 
 
-def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
 def _valid_tone(value: Any) -> bool:
     """色档必须是**整数**（`bool` 不算）且在 ±``FLOOR_TONE_LIMIT`` 内。
 
@@ -105,7 +102,7 @@ def _valid_ring(ring: object) -> bool:
         if not isinstance(point, dict):
             return False
         x, y = point.get("x"), point.get("y")
-        if not _is_number(x) or not _is_number(y):
+        if not is_real_number(x) or not is_real_number(y):
             return False
         if abs(x) > _MAX_COORD or abs(y) > _MAX_COORD:
             return False

@@ -6,7 +6,7 @@ import {
   type WeatherAtmosphereProfile,
 } from '@/studio/platform/weather-atmosphere'
 import { weatherFlashEnvelope } from '@/studio/platform/weather-flash'
-import { finite as finite2 } from '../loaders/normalization'
+import { finite } from '../loaders/normalization'
 import { type StudioAppContext } from '../app-context'
 
 /**
@@ -147,12 +147,12 @@ function fogColorFor(fragment: string, boost: number) {
 function captureBaseline(state: AtmosphereState) {
   const { appCtx } = state
   state.baseline = {
-    hemisphere: finite2(appCtx.hemisphereLight?.intensity, 1),
-    ambient: finite2(appCtx.ambientLight?.intensity, 1),
-    main: finite2(appCtx.mainDirectionalLight?.intensity, 1),
-    fill: finite2(appCtx.fillDirectionalLight?.intensity, 1),
-    top: finite2(appCtx.topDirectionalLight?.intensity, 1),
-    exposure: finite2(appCtx.threeRenderer?.toneMappingExposure, 1),
+    hemisphere: finite(appCtx.hemisphereLight?.intensity, 1),
+    ambient: finite(appCtx.ambientLight?.intensity, 1),
+    main: finite(appCtx.mainDirectionalLight?.intensity, 1),
+    fill: finite(appCtx.fillDirectionalLight?.intensity, 1),
+    top: finite(appCtx.topDirectionalLight?.intensity, 1),
+    exposure: finite(appCtx.threeRenderer?.toneMappingExposure, 1),
     // 颜色也只读一次：之后每次应用都从这几个原色重新插值，反复切换不会累积漂移。
     hemisphereSky: colorHex(appCtx.hemisphereLight?.color, 0xffffff),
     hemisphereGround: colorHex(appCtx.hemisphereLight?.groundColor, 0xffffff),

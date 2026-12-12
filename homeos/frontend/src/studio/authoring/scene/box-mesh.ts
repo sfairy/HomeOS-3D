@@ -8,7 +8,7 @@
  */
 
 import type { ArchitectureMeshOptions, MeshMaterialOptions } from '../app-types'
-import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 
 /** 盒子网格构件需要的外部状态：两个缓存 + 主题视图设置读取器。 */
@@ -76,7 +76,7 @@ function mergeBoxGeometries(deps: StudioBoxMeshDeps, boxSpecs: any) {
           )
         return singleBoxGeometry.applyMatrix4(compose)
       }),
-      mergedBoxGeometry = mergeGeometries2(boxGeometries)
+      mergedBoxGeometry = mergeGeometries(boxGeometries)
     if ((boxGeometries.forEach((disposedGeometry: any) => disposedGeometry.dispose()), !mergedBoxGeometry)) return null
     deps.geometryCacheByKey.set(boxSpecKey, mergedBoxGeometry)
   }

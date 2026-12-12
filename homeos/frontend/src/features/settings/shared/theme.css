@@ -2978,28 +2978,6 @@ input.settings-field {
 }
 
 /* 危险态幽灵按钮：用于管理面板（execution-history 等删除/清空操作） */
-.settings-btn-ghost--danger {
-  color: var(--premium-accent-red);
-  background: rgba(255, 59, 48, 0.08);
-  border-color: rgba(255, 59, 48, 0.22);
-  transition:
-    color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    background 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.settings-btn-ghost--danger:hover:not(:disabled) {
-  color: var(--premium-accent-red);
-  background: rgba(255, 59, 48, 0.1);
-  border-color: rgba(255, 59, 48, 0.4);
-}
-
-.settings-btn-ghost--danger:focus-visible {
-  outline: var(--hos-focus-outline);
-  outline-offset: var(--hos-focus-offset);
-  border-color: var(--premium-accent-red);
-  box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.18);
-}
 
 .settings-connection-feedback {
   display: flex;
@@ -3106,13 +3084,6 @@ input.settings-field {
   background: radial-gradient(ellipse at 0% 0%, rgba(255, 255, 255, 0.04) 0%, transparent 55%), #161b22;
   border: var(--hos-hairline) solid var(--premium-border-strong);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
-}
-
-.settings-modal-title {
-  font-size: var(--set-fs-title-sm);
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.02em;
 }
 
 .settings-modal-actions {
@@ -3445,12 +3416,6 @@ input.settings-field {
   gap: 8px;
   padding-left: 4px;
   border-left: var(--hos-hairline) solid var(--set-border-subtle);
-}
-
-.settings-btn-ghost--active {
-  color: var(--set-success) !important;
-  border-color: rgba(52, 211, 153, 0.35) !important;
-  background: rgba(52, 211, 153, 0.1) !important;
 }
 
 .orch-toolbar-btn {

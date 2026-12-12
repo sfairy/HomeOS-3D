@@ -1,9 +1,9 @@
 /** Camera view/frame helpers extracted from render.ts (2026-12-10 godfile slim). */
 import type { StudioAppRuntime } from '../app-runtime/contract'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import { clamp as clamp2 } from '../plan/geometry'
-import { syncControlValue as syncControlValue2 } from '../editor-ui/controls'
-import { finite as finite2 } from '../loaders/normalization'
+import { clamp } from '../plan/geometry'
+import { syncControlValue } from '../editor-ui/controls'
+import { finite } from '../loaders/normalization'
 import {
   CAMERA_FRAME_SIZE_DEFAULT,
   CAMERA_FRAME_SIZE_MAX,
@@ -34,7 +34,7 @@ export function getCameraView(runtime: StudioAppRuntime) {
 }
 
 export function getCameraTopRotation(runtime: StudioAppRuntime) {
-  return (((Math.round(finite2(runtime.cameraSettings()?.cameraTopRotation, 0) / 90) * 90) % 360) + 360) % 360
+  return (((Math.round(finite(runtime.cameraSettings()?.cameraTopRotation, 0) / 90) * 90) % 360) + 360) % 360
 }
 
 export function buildCameraUpVector(runtime: StudioAppRuntime, topRotationDegrees = runtime.getCameraTopRotation()) {
@@ -69,7 +69,7 @@ export function syncCameraViewControls(runtime: StudioAppRuntime, cameraView = r
 
 export function syncCameraFocalLengthControl(runtime: StudioAppRuntime, cameraModeName = runtime.getCameraMode()) {
   for (const focalLengthInput of runtime.cameraFocalLengthControls)
-    syncControlValue2(focalLengthInput, Math.round(runtime.getCameraFocalLength())),
+    syncControlValue(focalLengthInput, Math.round(runtime.getCameraFocalLength())),
       (focalLengthInput.disabled = cameraModeName !== 'perspective'),
       focalLengthInput.closest('.camera-focal-control')?.classList.toggle('is-disabled', focalLengthInput.disabled)
 }
@@ -103,7 +103,7 @@ export function updateCameraPlanes(
   if (!planeCamera || !planeTarget) return false
   const cameraTargetDistance = Math.max(planeCamera.position.distanceTo(planeTarget), 1),
     computedCameraNear = planeCamera.isPerspectiveCamera
-      ? clamp2(cameraTargetDistance * runtime.cameraNearFactor, runtime.minCameraNear, runtime.maxCameraNear)
+      ? clamp(cameraTargetDistance * runtime.cameraNearFactor, runtime.minCameraNear, runtime.maxCameraNear)
       : 0.02,
     computedCameraFar = Math.max(cameraTargetDistance * (planeCamera.isPerspectiveCamera ? 6 : 5), 100)
   return Math.abs(planeCamera.near - computedCameraNear) < 0.000001 &&
@@ -132,13 +132,13 @@ export function adjustFrameSize(
   viewportAspectRatio = 1,
   cameraZoomFactor = 1,
 ) {
-  const clampedAspect = Math.max(finite2(viewportAspectRatio, 1), 0.1),
+  const clampedAspect = Math.max(finite(viewportAspectRatio, 1), 0.1),
     clampedZoom = clampCameraZoom(cameraZoomFactor)
   return Math.min(
     CAMERA_FRAME_SIZE_MAX,
     Math.max(
       CAMERA_FRAME_SIZE_MIN,
-      Math.max(finite2(visibleHeight, CAMERA_FRAME_SIZE_DEFAULT), 0.000001) * Math.min(1, clampedAspect) * clampedZoom,
+      Math.max(finite(visibleHeight, CAMERA_FRAME_SIZE_DEFAULT), 0.000001) * Math.min(1, clampedAspect) * clampedZoom,
     ),
   )
 }

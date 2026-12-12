@@ -1,5 +1,5 @@
 /** LineChartInspector — context 注入 */
-import { clampNumber as clampNumber2, roundField as roundField2 } from '../../editor'
+import { clampNumber, roundField } from '../../editor'
 
 export interface LineChartInspectorContext {
   activeProject: any
@@ -81,8 +81,8 @@ export function syncLineChartInspector(ctx: LineChartInspectorContext, component
     valueVisibleToggleElement.classList.toggle('active', isValueVisible),
       valueVisibleToggleElement.setAttribute('aria-pressed', String(isValueVisible))
   }
-  ;(lineChartValueScaleInputElement.value = roundField2(
-    clampNumber2(Number(chartProperties.valueScale ?? 100), 10, 500),
+  ;(lineChartValueScaleInputElement.value = roundField(
+    clampNumber(Number(chartProperties.valueScale ?? 100), 10, 500),
   )),
     (lineChartValueColorInputElement.value = chartProperties.valueColor || '#dce1e5'),
     (lineChartStatePrecisionSelectElement.value = ['0', '1', '2', '3', '4'].includes(
@@ -90,18 +90,18 @@ export function syncLineChartInspector(ctx: LineChartInspectorContext, component
     )
       ? String(chartProperties.statePrecision)
       : 'auto'),
-    (lineChartValueOffsetXInputElement.value = roundField2(
-      clampNumber2(Number(chartProperties.valueOffsetX ?? 0), -100, 100),
+    (lineChartValueOffsetXInputElement.value = roundField(
+      clampNumber(Number(chartProperties.valueOffsetX ?? 0), -100, 100),
     )),
-    (lineChartValueOffsetYInputElement.value = roundField2(
-      clampNumber2(Number(chartProperties.valueOffsetY ?? 0), -100, 100),
+    (lineChartValueOffsetYInputElement.value = roundField(
+      clampNumber(Number(chartProperties.valueOffsetY ?? 0), -100, 100),
     )),
-    (lineChartUpdateIntervalInputElement.value = roundField2(
-      clampNumber2(Number(chartProperties.updateInterval ?? 600), 30, 86400),
+    (lineChartUpdateIntervalInputElement.value = roundField(
+      clampNumber(Number(chartProperties.updateInterval ?? 600), 30, 86400),
     )),
-    (lineChartHoursInputElement.value = roundField2(clampNumber2(Number(chartProperties.hours ?? 24), 1, 168))),
-    (lineChartCurveRadiusInputElement.value = roundField2(
-      clampNumber2(Number(chartProperties.cornerRadius ?? 10), 0, 50),
+    (lineChartHoursInputElement.value = roundField(clampNumber(Number(chartProperties.hours ?? 24), 1, 168))),
+    (lineChartCurveRadiusInputElement.value = roundField(
+      clampNumber(Number(chartProperties.cornerRadius ?? 10), 0, 50),
     ))
   const hasCustomThresholds = [
       {
@@ -131,7 +131,7 @@ export function syncLineChartInspector(ctx: LineChartInspectorContext, component
   lineChartThresholdModeSelectElement.value = thresholdMode
   const thresholds = some3 ? chartProperties.thresholds : hasCustomThresholds
   lineChartThresholdInputs.forEach((thresholdInput: any, thresholdSlotIndex: any) => {
-    ;(thresholdInput.value.value = roundField2(
+    ;(thresholdInput.value.value = roundField(
       Number(thresholds[thresholdSlotIndex]?.value ?? hasCustomThresholds[thresholdSlotIndex].value),
     )),
       (thresholdInput.color.value =
@@ -139,20 +139,18 @@ export function syncLineChartInspector(ctx: LineChartInspectorContext, component
       (thresholdInput.value.disabled = thresholdMode === 'auto'),
       (thresholdInput.color.disabled = thresholdMode === 'auto')
   }),
-    (lineChartLeftInputElement.value = roundField2(
-      clampNumber2(((Number(chartPosition.x || 0) + chartWidthPx / 2) / chartCanvasWidthPx) * 100, 0, 100),
+    (lineChartLeftInputElement.value = roundField(
+      clampNumber(((Number(chartPosition.x || 0) + chartWidthPx / 2) / chartCanvasWidthPx) * 100, 0, 100),
     )),
-    (lineChartTopInputElement.value = roundField2(
-      clampNumber2(((Number(chartPosition.y || 0) + chartHeightPx / 2) / chartCanvasHeightPx) * 100, 0, 100),
+    (lineChartTopInputElement.value = roundField(
+      clampNumber(((Number(chartPosition.y || 0) + chartHeightPx / 2) / chartCanvasHeightPx) * 100, 0, 100),
     )),
-    (lineChartWidthInputElement.value = roundField2(clampNumber2((chartWidthPx / chartCanvasWidthPx) * 100, 0.1, 100))),
-    (lineChartHeightInputElement.value = roundField2(
-      clampNumber2((chartHeightPx / chartCanvasHeightPx) * 100, 0.1, 100),
+    (lineChartWidthInputElement.value = roundField(clampNumber((chartWidthPx / chartCanvasWidthPx) * 100, 0.1, 100))),
+    (lineChartHeightInputElement.value = roundField(
+      clampNumber((chartHeightPx / chartCanvasHeightPx) * 100, 0.1, 100),
     )),
-    (lineChartScaleInputElement.value = roundField2(
-      clampNumber2(Number(componentArg.style?.scale || 1) * 100, 1, 500),
-    )),
-    (lineChartRotationInputElement.value = roundField2(clampNumber2(Number(chartPosition.rotation || 0), -360, 360)))
+    (lineChartScaleInputElement.value = roundField(clampNumber(Number(componentArg.style?.scale || 1) * 100, 1, 500))),
+    (lineChartRotationInputElement.value = roundField(clampNumber(Number(chartPosition.rotation || 0), -360, 360)))
   const isMultiSelection = selectedComponentIdsSet.size > 1
   ;(lineChartWidthInputElement.disabled = isMultiSelection),
     (lineChartHeightInputElement.disabled = isMultiSelection),

@@ -18,6 +18,7 @@ from typing import Any
 from .bus import LocalEventBus
 from .mmwave import MmWavePresenceService
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 
 logger = logging.getLogger("homeos.security.presence")
 
@@ -588,8 +589,3 @@ class PresenceService:
             self._dirty = True
 
 
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()

@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 # ``frontend`` / ``notification`` 三个分区**又抄了一遍字面量**，于是同一张表在仓库里
 # 有两份：改 defaults.py 改不到这里，改这里又对不上导出给前端的快照。
 from ..app_config.defaults import DEFAULT_APP_CONFIG
+from ...platform.core.config_sections import config_section
 from ...platform.core.runtime.app_config import load_raw_config
 
 # 通知拉取条数 clamp 与 ``domains.alerts.channels`` 共用同一实现（原为两份拷贝）。
@@ -58,30 +59,25 @@ DEFAULT_SECURITY_EMERGENCY: dict[str, Any] = {
 }
 
 
-def _section(raw: dict[str, Any], name: str) -> dict[str, Any]:
-    value = raw.get(name)
-    return value if isinstance(value, dict) else {}
-
-
 def load_security_config(session: Session) -> dict[str, Any]:
     """读取安防分区（默认值 + 已存覆盖）。"""
     raw = load_raw_config(session)
-    return {**DEFAULT_SECURITY_CONFIG, **_section(raw, "security")}
+    return {**DEFAULT_SECURITY_CONFIG, **config_section(raw, "security")}
 
 
 def load_frontend_config(session: Session) -> dict[str, Any]:
     raw = load_raw_config(session)
-    return {**DEFAULT_FRONTEND_CONFIG, **_section(raw, "frontend")}
+    return {**DEFAULT_FRONTEND_CONFIG, **config_section(raw, "frontend")}
 
 
 def load_notification_config(session: Session) -> dict[str, Any]:
     raw = load_raw_config(session)
-    return {**DEFAULT_NOTIFICATION_CONFIG, **_section(raw, "notification")}
+    return {**DEFAULT_NOTIFICATION_CONFIG, **config_section(raw, "notification")}
 
 
 def load_home_timezone(session: Session) -> str | None:
     raw = load_raw_config(session)
-    tz = _section(raw, "ops").get("homeTimezone")
+    tz = config_section(raw, "ops").get("homeTimezone")
     return tz.strip() if isinstance(tz, str) and tz.strip() else None
 
 

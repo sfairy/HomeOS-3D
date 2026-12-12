@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
-import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -62,6 +61,7 @@ from .wolfx_ws import WolfxWsClient
 from ..ha.config.ha_config import load_active_ha_endpoints
 from ..security.layout import load_active_project_layout
 from ...platform.core.http.errors import BusinessException, ErrorCode
+from ...platform.core.runtime.clock import now_ms_float as _now_ms
 from ...platform.core.runtime.config_events import subscribe as subscribe_config_updates
 
 logger = logging.getLogger("homeos.earthquake.service")
@@ -474,10 +474,6 @@ class EewPollService:
 CACHE_FRESH_SEC = 300
 #: 缓存保留时长：过期后仍可作为 stale 回退
 CACHE_STALE_SEC = 86_400
-
-
-def _now_ms() -> float:
-    return time.time() * 1000
 
 
 def _clamp(value: float, minimum: float, maximum: float) -> float:

@@ -227,10 +227,6 @@
   list-style: none;
 }
 
-.dp-list--spaced {
-  margin-top: var(--hos-space-md);
-}
-
 /* ── 设备行 ── */
 .dp-row {
   display: flex;
@@ -242,10 +238,6 @@
 
 .dp-row:last-child {
   border-bottom: 0;
-}
-
-.dp-row--compact {
-  padding: 8px 2px;
 }
 
 .dp-row--off .dp-row__name,

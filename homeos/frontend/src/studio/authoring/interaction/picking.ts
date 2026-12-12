@@ -1,19 +1,11 @@
-import {
-  hitDrawing as hitDrawing2,
-  buildingFootprints as buildingFootprints2,
-  surfaceExclusions as surfaceExclusions2,
-  isCourtyardGate as isCourtyardGate2,
-} from '../plan/courtyard-geometry'
-import {
-  pointInRotatedRectangle as pointInRotatedRectangle2,
-  projectPointToSegment as projectPointToSegment2,
-} from '../plan/geometry'
-import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/normalization'
-import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/item-posture'
+import { hitDrawing, buildingFootprints, surfaceExclusions, isCourtyardGate } from '../plan/courtyard-geometry'
+import { pointInRotatedRectangle, projectPointToSegment } from '../plan/geometry'
+import { isCourtyardDrawing } from '../loaders/normalization'
+import { itemWithPlanFootprint } from '../items/item-posture'
 import { isPlacedItemHidden } from '../items/placement/placed-item-state'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { isCourtyardPlanItem as isCourtyardPlanItem2 } from '../plan/courtyard-palette'
+import { isCourtyardPlanItem } from '../plan/courtyard-palette'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { classifyLightingScope } from '../editor-ui/lighting'
 import { itemPreviewScope, selectionPreviewScope, type PreviewScopeOptions } from '../scene/preview-scope'
@@ -308,11 +300,11 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
             width: Math.max(hitCandidateItem.width, 12 / (itemPixelsPerMeter * appCtx.planView.zoom)),
             depth: Math.max(hitCandidateItem.depth, 12 / (itemPixelsPerMeter * appCtx.planView.zoom)),
           }
-        : itemWithPlanFootprint2(hitCandidateItem, itemPixelsPerMeter)
+        : itemWithPlanFootprint(hitCandidateItem, itemPixelsPerMeter)
     if (
-      isCourtyardDrawing2(hitCandidateItem)
-        ? hitDrawing2(hitCandidateItem, planHitPoint, itemPixelsPerMeter, 9 / appCtx.planView.zoom)
-        : pointInRotatedRectangle2(planHitPoint, hitTestRect, itemPixelsPerMeter)
+      isCourtyardDrawing(hitCandidateItem)
+        ? hitDrawing(hitCandidateItem, planHitPoint, itemPixelsPerMeter, 9 / appCtx.planView.zoom)
+        : pointInRotatedRectangle(planHitPoint, hitTestRect, itemPixelsPerMeter)
     )
       return {
         kind: 'item',
@@ -323,15 +315,15 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
     for (const surfaceCandidate of [...appCtx.studioState.items].reverse())
       if (
         surfaceCandidate.type === 'courtyard-area' &&
-        hitDrawing2(
+        hitDrawing(
           surfaceCandidate,
           planHitPoint,
           itemPixelsPerMeter,
           9 / appCtx.planView.zoom,
-          surfaceExclusions2(
+          surfaceExclusions(
             surfaceCandidate,
             appCtx.studioState.items,
-            buildingFootprints2(appCtx.studioState.walls, cachedWallPolygons(itemPixelsPerMeter), itemPixelsPerMeter),
+            buildingFootprints(appCtx.studioState.walls, cachedWallPolygons(itemPixelsPerMeter), itemPixelsPerMeter),
             itemPixelsPerMeter,
           ),
         )
@@ -345,7 +337,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
   if (isLightCategoryHit) return null
   for (const windowSurfaceRecord of [...appCtx.studioState.windows].reverse()) {
     const xo9 = wallWindowSpan(windowSurfaceRecord)
-    if (xo9 && projectPointToSegment2(planHitPoint, xo9.start, xo9.end).distance <= 10 / appCtx.planView.zoom)
+    if (xo9 && projectPointToSegment(planHitPoint, xo9.start, xo9.end).distance <= 10 / appCtx.planView.zoom)
       return {
         kind: 'window',
         id: windowSurfaceRecord.id,
@@ -355,7 +347,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
     const doorSpan = wallWindowSpan(doorSurfaceRecord)
     if (
       doorSpan &&
-      projectPointToSegment2(planHitPoint, doorSpan.start, doorSpan.end).distance <= 12 / appCtx.planView.zoom
+      projectPointToSegment(planHitPoint, doorSpan.start, doorSpan.end).distance <= 12 / appCtx.planView.zoom
     )
       return {
         kind: 'door',
@@ -366,7 +358,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
     const railingSpan = wallWindowSpan(railingSurfaceRecord)
     if (
       railingSpan &&
-      projectPointToSegment2(planHitPoint, railingSpan.start, railingSpan.end).distance <= 12 / appCtx.planView.zoom
+      projectPointToSegment(planHitPoint, railingSpan.start, railingSpan.end).distance <= 12 / appCtx.planView.zoom
     )
       return {
         kind: 'railing',
@@ -375,7 +367,7 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
   }
   for (const wallSurfaceRecord of [...appCtx.studioState.walls].reverse()) {
     const wallHitPadding = Math.max((wallSurfaceRecord.thickness * itemPixelsPerMeter) / 2, 8 / appCtx.planView.zoom)
-    if (projectPointToSegment2(planHitPoint, wallSurfaceRecord.start, wallSurfaceRecord.end).distance <= wallHitPadding)
+    if (projectPointToSegment(planHitPoint, wallSurfaceRecord.start, wallSurfaceRecord.end).distance <= wallHitPadding)
       return {
         kind: 'wall',
         id: wallSurfaceRecord.id,
@@ -384,15 +376,15 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
   for (const surfaceExclusionItem of [...appCtx.studioState.items].reverse())
     if (
       surfaceExclusionItem.type === 'courtyard-area' &&
-      hitDrawing2(
+      hitDrawing(
         surfaceExclusionItem,
         planHitPoint,
         itemPixelsPerMeter,
         9 / appCtx.planView.zoom,
-        surfaceExclusions2(
+        surfaceExclusions(
           surfaceExclusionItem,
           appCtx.studioState.items,
-          buildingFootprints2(appCtx.studioState.walls, cachedWallPolygons(itemPixelsPerMeter), itemPixelsPerMeter),
+          buildingFootprints(appCtx.studioState.walls, cachedWallPolygons(itemPixelsPerMeter), itemPixelsPerMeter),
           itemPixelsPerMeter,
         ),
       )
@@ -421,7 +413,7 @@ export function refreshSelection(runtime: StudioAppRuntime) {
 
 export function isPlanItemVisible(runtime: StudioAppRuntime, planItemRef: any) {
   return runtime.appCtx.activeLibraryCategory === 'courtyard'
-    ? isCourtyardPlanItem2(planItemRef)
+    ? isCourtyardPlanItem(planItemRef)
     : lampItemTypeSet.has(planItemRef.type) === (runtime.appCtx.activeLibraryCategory === 'light')
 }
 
@@ -461,7 +453,7 @@ export function previewScopeOptions(runtime: StudioAppRuntime): PreviewScopeOpti
   return {
     lightTypes: lampItemTypeSet,
     courtyardScope: () => runtime.getDefaultSelectionScope(),
-    isCourtyardItem: (scopeItem) => Boolean(isCourtyardDrawing2(scopeItem) || isCourtyardGate2(scopeItem)),
+    isCourtyardItem: (scopeItem) => Boolean(isCourtyardDrawing(scopeItem) || isCourtyardGate(scopeItem)),
   }
 }
 

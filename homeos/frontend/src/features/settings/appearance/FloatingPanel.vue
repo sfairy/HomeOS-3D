@@ -27,14 +27,12 @@
 
       <SettingsCard full static extra-class="fp-workspace-card overflow-visible">
         <div class="fp-workspace-card__body">
-          <div
+          <SettingsEmptyState
             v-if="floatingWidgets.length === 0"
-            class="settings-premium-empty settings-premium-empty--violet"
-          >
-            <Grip class="settings-premium-empty__icon" />
-            <p class="settings-premium-empty__title">{{ '暂无浮动组件' }}</p>
-            <p class="settings-premium-empty__desc">{{ '点击上方「添加组件」开始配置' }}</p>
-          </div>
+            :icon="Grip"
+            title="暂无浮动组件"
+            description="点击上方「添加组件」开始配置"
+            tone="violet" />
 
           <div v-else class="fp-widget-list">
             <FloatingWidgetRow
@@ -66,6 +64,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Grip } from '@lucide/vue'
+import SettingsEmptyState from '@/features/settings/shared/SettingsEmptyState.vue'
 import PageShell from '@/features/settings/shell/PageShell.vue'
 import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import FloatingPanelHeaderSection from './floating/PanelHeaderSection.vue'

@@ -6,6 +6,7 @@ import time
 from typing import Any
 
 from .usage import MAX_SINGLE_DELTA_M3, business_day, meter_reading_m3
+from ...platform.core.config_sections import entity_attributes
 from ...platform.core.runtime.monitor_emit import MonitorEmitMixin
 from ...platform.core.runtime.periodic_monitor import PeriodicMonitor
 
@@ -40,11 +41,6 @@ def _num(raw: Any) -> float | None:
         return None
 
 
-def _attributes(entity: dict[str, Any]) -> dict[str, Any]:
-    attrs = entity.get("attributes")
-    return attrs if isinstance(attrs, dict) else {}
-
-
 #: 名字里带这些片段的是燃气/暖通回路，绝不能被当成「用水」：
 #: 燃气锅炉的 ``m³/h`` 流量传感器与水管单位相同，误判会触发「漏水」并建议关水阀。
 _NOT_WATER_HINTS = ("gas", "燃气", "天然气", "steam", "蒸汽")
@@ -55,7 +51,7 @@ def flow_lpm(entity: dict[str, Any]) -> float | None:
     entity_id = str(entity.get("entity_id") or "").lower()
     if any(hint in entity_id for hint in _NOT_WATER_HINTS):
         return None
-    attrs = _attributes(entity)
+    attrs = entity_attributes(entity)
     device_class = str(attrs.get("device_class") or "").strip().lower()
     unit = str(attrs.get("unit_of_measurement") or "").strip().lower()
     factor = _FLOW_UNIT_FACTORS.get(unit)
@@ -164,7 +160,7 @@ class WaterMonitor(MonitorEmitMixin, PeriodicMonitor):
                 self._flowing_since.pop(entity_id, None)
                 continue
             since = self._flowing_since.setdefault(entity_id, now)
-            name = str(_attributes(entity).get("friendly_name") or entity_id)
+            name = str(entity_attributes(entity).get("friendly_name") or entity_id)
             if away:
                 # 离家状态下的用水本来就反常，不必等满 longFlowMinutes。
                 self._emit(

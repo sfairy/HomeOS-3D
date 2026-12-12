@@ -1,10 +1,10 @@
 import { type EditorContext } from './editor-context'
 import {
-  lightStatisticsEntityStateStatus as lightStatisticsEntityStateStatus2,
-  lightStatisticsEntitySupport as lightStatisticsEntitySupport2,
+  lightStatisticsEntityStateStatus,
+  lightStatisticsEntitySupport,
 } from '@/studio/panel-renderer/controls/light-statistics-runtime'
-import { findComponent as findComponent2 } from '../component-tree'
-import { createIconVisibilityVirtualEntity as createIconVisibilityVirtualEntity2 } from '../../shared/virtual-entities'
+import { findComponent } from '../component-tree'
+import { createIconVisibilityVirtualEntity } from '../../shared/virtual-entities'
 import { domElement } from '@/studio/shared/util/dom'
 import { EDITOR_PICKER_PAGE_SIZES, editorEntityPickerPage } from '@/studio/shared/picker/editor-picker-pagination'
 
@@ -18,16 +18,16 @@ export interface EntityLabelsDeps {
   effectIconLabelElementById: any
   scrollPreviewLabelsByRow: any
   effectIconLabelSelector: any
-  effectIconName: any
+  effectIconName: (...args: any[]) => any
   helperEntityDomainSet: any
-  lightStatisticsEntityButtonElement: any
+  lightStatisticsEntityButtonElement: HTMLButtonElement
   lightStatisticsEntityCountElement: any
-  lightStatisticsEntityListElement: any
+  lightStatisticsEntityListElement: HTMLElement
   lightStatisticsEntityMessageElement: any
-  lightStatisticsEntityOptionsElement: any
-  lightStatisticsEntityPendingElement: any
+  lightStatisticsEntityOptionsElement: HTMLElement
+  lightStatisticsEntityPendingElement: HTMLElement
   mutateDocument: any
-  navigationIconValue: any
+  navigationIconValue: (...args: any[]) => any
   removedComponent: any
   renderNavigationIconPreview: any
   runAlt: any
@@ -151,7 +151,7 @@ export function describeEntityState(deps: EntityLabelsDeps, entityId: any, entit
     lowerCase2 = String(navigationIconLabelElementValue?.state ?? '')
       .trim()
       .toLowerCase(),
-    navigationIconLabelElement = lightStatisticsEntityStateStatus2(entityState, navigationIconLabelElementValue)
+    navigationIconLabelElement = lightStatisticsEntityStateStatus(entityState, navigationIconLabelElementValue)
   return navigationIconLabelElement === 'on'
     ? {
         label: '已开启/运行',
@@ -206,7 +206,7 @@ export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query
       .map((mappedItemsValue: any, mappedItemsConfig: any) => ({
         entity: mappedItemsValue,
         index: mappedItemsConfig,
-        support: lightStatisticsEntitySupport2(mappedItemsValue),
+        support: lightStatisticsEntitySupport(mappedItemsValue),
       }))
       .filter(
         ({ entity: navigationIconLabelElementRef }: any) =>
@@ -313,7 +313,7 @@ export function effectIconName(deps: EntityLabelsDeps) {
   }
   return deps
     .mutateDocument((effectIconPreviewElementValue: any) => {
-      const effectIconPreviewElementConfig = findComponent2(
+      const effectIconPreviewElementConfig = findComponent(
         effectIconPreviewElementValue,
         effectIconValueState,
       )?.component
@@ -365,7 +365,7 @@ export function removeLightStatisticsEntityAt(deps: EntityLabelsDeps, entityInde
     !Number.isInteger(entityIndex) ||
     entityIndex < 0 ||
     (deps.mutateDocument((effectIconPreviewElementName: any) => {
-      const effectIconPreviewElementKey = findComponent2(
+      const effectIconPreviewElementKey = findComponent(
         effectIconPreviewElementName,
         effectIconPreviewElementRecord,
       )?.component
@@ -450,7 +450,7 @@ export function findIconVisibilityVirtualEntity(deps: EntityLabelsDeps, page = d
   return deps
     .runChunk(page)
     .some((effectIconLabelElementValue) => effectIconLabelElementValue.type === 'icon-button-effect')
-    ? [createIconVisibilityVirtualEntity2(page?.path)]
+    ? [createIconVisibilityVirtualEntity(page?.path)]
     : []
 }
 

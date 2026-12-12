@@ -6,7 +6,7 @@ import { bindWorkspaceView } from './workspace'
 import { installPreviewCameraPanel } from './preview-panels'
 import { installLightingRow } from './lighting'
 import { type StudioControlElement } from '../app-types'
-import { clampWindowT as clampWindowT2, closedWallFloorPolygons, doorInteriorSide } from '../plan/geometry'
+import { clampWindowT, closedWallFloorPolygons, doorInteriorSide } from '../plan/geometry'
 import { isCustomWindow, windowWallLimits } from '@/studio/shared/scene/window/layout'
 import { windowSceneError } from '../window-designer/window-scene-guard'
 
@@ -333,7 +333,7 @@ export function bindWindowDesignerWiring(deps: Record<string, any>): void {
         windowDesign: structuredClone(draft.windowDesign),
       },
       anchorWall = sceneState.walls.find((wall: any) => wall.id === targetWindow.wallId)
-    if (anchorWall) candidateWindow.t = clampWindowT2(anchorWall, candidateWindow, pixelsPerMeter())
+    if (anchorWall) candidateWindow.t = clampWindowT(anchorWall, candidateWindow, pixelsPerMeter())
     const sceneError = windowSceneError(
       {
         walls: sceneState.walls,

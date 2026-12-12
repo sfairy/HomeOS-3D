@@ -8,11 +8,11 @@
 from __future__ import annotations
 
 import logging
-import time
 from dataclasses import dataclass, field
 from typing import Any
 
 from ..state.store import MemoryStateStore, SharedStateStore
+from ....platform.core.runtime.clock import now_ms as _now_ms
 
 logger = logging.getLogger("homeos.agent.short_term_memory")
 
@@ -78,10 +78,6 @@ class ShortTermSession:
             last_targets=targets,
             last_active=int(last_active) if isinstance(last_active, (int, float)) else 0,
         )
-
-
-def _now_ms() -> int:
-    return int(time.time() * 1000)
 
 
 class AgentShortTermMemoryService:

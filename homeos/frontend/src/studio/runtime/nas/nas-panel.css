@@ -145,14 +145,6 @@
 .i3d-nas-metric.is-unavailable strong {
   color: #68756e;
 }
-.i3d-nas-bar {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 2px;
-  background: #6bd49c;
-  transition: width 0.3s ease;
-}
 .i3d-nas-meta {
   flex-shrink: 0;
   margin: 0 0 0 auto;
@@ -161,7 +153,4 @@
   white-space: nowrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .i3d-nas-bar {
-    transition: none;
-  }
 }

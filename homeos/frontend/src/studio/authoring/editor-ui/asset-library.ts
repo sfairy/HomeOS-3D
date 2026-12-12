@@ -1,8 +1,8 @@
 import { materialSlotGroupOf } from '../materials/material'
 import { type StudioAppContext } from '../app-context'
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { courtyardToolAllowed as courtyardToolAllowed2 } from '../plan/courtyard-palette'
-import { isCourtyardGate as isCourtyardGate2 } from '../plan/courtyard-geometry'
+import { courtyardToolAllowed } from '../plan/courtyard-palette'
+import { isCourtyardGate } from '../plan/courtyard-geometry'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { libraryCardVisible, normalizeLibraryCategory } from '../items/model-library'
 import { refreshDecorationLibrary } from './decoration-library'
@@ -111,7 +111,7 @@ export function filterAssetList(runtime: StudioAppRuntime) {
           ? lampItemTypeSet.has(itemType!)
           : libraryCardVisible(assetToolbarEntryButton, activeLibraryCategory, null, librarySearchText) &&
             // 庭院门是画在平面上的构件，不进模型卡列表。
-            (activeLibraryCategory !== 'courtyard' || !isCourtyardGate2({ type: itemType }))
+            (activeLibraryCategory !== 'courtyard' || !isCourtyardGate({ type: itemType }))
     // 命中态另记一份：`hidden` 还会被分组收叠改写，分组计数只能看分类 / 搜索命中。
     assetToolbarEntryButton.dataset.assetMatch = isAssetCardVisible ? '1' : '0'
     assetToolbarEntryButton.hidden = !isAssetCardVisible
@@ -167,7 +167,7 @@ export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) 
   resetAssetGroupExpansion(runtime), runtime.filterAssetList()
   for (const setAssetCategoryToolButton of runtime.toolButtons)
     setAssetCategoryToolButton.disabled =
-      selectedAssetCategory === 'courtyard' && !courtyardToolAllowed2(setAssetCategoryToolButton.dataset.tool)
+      selectedAssetCategory === 'courtyard' && !courtyardToolAllowed(setAssetCategoryToolButton.dataset.tool)
   for (const toolControlEntry of [
     'global-wall-height',
     'global-wall-thickness',

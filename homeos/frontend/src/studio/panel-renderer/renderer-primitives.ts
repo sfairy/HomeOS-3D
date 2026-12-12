@@ -266,3 +266,25 @@ export function clickFocusedElement(): void {
 export function isDocumentHidden(): boolean {
   return document.visibilityState === 'hidden'
 }
+
+/**
+ * 实体状态的「快照解包」：状态仓里存的是 `{ newState }` 包装，面板要的是内层。
+ *
+ * 这里原先在每个面板里手写 `states.get(id)?.newState || states.get(id)`（十余处），
+ * 一旦漏掉第二个 `||` 就会把包装对象当状态用。统一成一处。
+ */
+export function unwrappedEntityState(states: Map<string, any> | any, entityId: string): any {
+  const record = states?.get?.(entityId)
+  return record?.newState || record || null
+}
+
+/**
+ * 实体状态的「解包 + 缺省」：没有状态时返回一个 unknown 快照。
+ *
+ * `entityId` 缺失时返回 `null`（调用方据此跳过渲染），而不是伪造一个空 id。
+ */
+export function entityStateOrUnknown(states: Map<string, any> | any, entityId: string | null | undefined): any {
+  if (!entityId) return null
+  const state = unwrappedEntityState(states, entityId)
+  return state || { entityId, state: 'unknown', attributes: {} as Record<string, any> }
+}

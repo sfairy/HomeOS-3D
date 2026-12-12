@@ -3,8 +3,6 @@
 
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { AdminTabItem } from "@store/features/admin/use-admin-tabs";
-import { useAdminTabs } from "@store/features/admin/use-admin-tabs";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import AdminTabs from "@store/features/admin/AdminTabs.vue";
 import DataTable from "@store/features/admin/DataTable.vue";
@@ -14,6 +12,7 @@ import { asListItems, errorMessage } from "@store/shared/store-types";
 import { useToastStore } from "@store/shared/toast";
 import { useConfirmStore } from "@store/shared/confirm";
 import { useAdminRefreshStore } from "@store/features/admin/refresh";
+import { useAdminList } from "@store/features/admin/use-admin-list";
 import { localInput, money, num, utcInput } from "@store/features/admin/format";
 
 interface Coupon {
@@ -62,24 +61,11 @@ const COLUMNS = [
   { key: "actions", label: "操作", nowrap: true },
 ];
 
+const table = ref<InstanceType<typeof DataTable> | null>(null);
 const router = useRouter();
 const toast = useToastStore();
 const confirm = useConfirmStore();
 const refresh = useAdminRefreshStore();
-
-const table = ref<InstanceType<typeof DataTable> | null>(null);
-const keyword = ref("");
-const status = ref("");
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (keyword.value.trim()) next.keyword = keyword.value.trim();
-  if (status.value) next.status_filter = status.value;
-  return next;
-});
-
-const editorOpen = ref(false);
-const saving = ref(false);
 
 function emptyDraft(): CouponDraft {
   return {
@@ -102,22 +88,13 @@ function emptyDraft(): CouponDraft {
 const draft = reactive<CouponDraft>(emptyDraft());
 const title = computed(() => (draft.id ? `编辑优惠码 ${draft.code}` : "新增优惠码"));
 
-const tabs = computed<AdminTabItem[]>(() => [
-  { key: "list", label: "优惠码列表" },
-  { key: "form", label: "新增 / 编辑", hidden: !editorOpen.value },
-]);
-
-const { active, pick, reveal } = useAdminTabs("coupons", tabs);
-
-function reload() {
-  return table.value?.search();
-}
-
-function reset() {
-  keyword.value = "";
-  status.value = "";
-  void reload();
-}
+const { keyword, status, params, editorOpen, saving, reload, reset, closeEditor, beginEdit, tabs, active, pick } =
+  useAdminList({
+    table,
+    tabKey: "coupons",
+    listLabel: "优惠码列表",
+    formLabel: "新增 / 编辑",
+  });
 
 function openEditor(coupon: Coupon | null) {
   Object.assign(draft, emptyDraft());
@@ -136,12 +113,7 @@ function openEditor(coupon: Coupon | null) {
     draft.applicableProductIds = (coupon.applicableProductIds || []).join(", ");
     draft.active = Boolean(coupon.active);
   }
-  editorOpen.value = true;
-  reveal("form");
-}
-
-function closeEditor() {
-  editorOpen.value = false;
+  beginEdit();
 }
 
 async function save() {

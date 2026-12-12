@@ -4,23 +4,19 @@ import { countMarkerWrite } from '@/kernel/perf/render-counters'
 import { resolveRuntimeFloor } from './floor-resolution'
 import { markerVisibilityHint } from './marker-visibility'
 import { placeMarker } from './marker-placement'
-import { bathHeaterState as bathHeaterState2 } from '../../bath-heater/bath-heater'
-import { purifierState as purifierState2 } from '../../purifier/purifier-state'
-import { carState as carState2 } from '../../vehicle/vehicle'
-import { speakerState as speakerState2 } from '../../speaker/speaker'
+import { bathHeaterState } from '../../bath-heater/bath-heater'
+import { purifierState } from '../../purifier/purifier-state'
+import { carState } from '../../vehicle/vehicle'
+import { speakerState } from '../../speaker/speaker'
 import { lockState as lockState2 } from '../../security/security'
-import { vacuumQuip as vacuumQuip2, vacuumBirdCamera as vacuumBirdCamera2 } from '../../vacuum/vacuum'
-import { vacuumStatusPresentation as vacuumStatusPresentation2 } from '../../vacuum/vacuum'
-import { televisionState as televisionState2 } from '../../television/television'
+import { vacuumQuip, vacuumBirdCamera } from '../../vacuum/vacuum'
+import { vacuumStatusPresentation } from '../../vacuum/vacuum'
+import { televisionState } from '../../television/television'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
-import { deviceStatus as deviceStatus2 } from '../../device/device'
-import {
-  GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
-  genericDeviceProfile as genericDeviceProfile2,
-  isGenericDeviceKind as isGenericDeviceKind2,
-} from '../../device/device'
-import { nasDeviceState as nasDeviceState2 } from '../../nas/nas'
-import { coverState as coverState2, coverIconIsOn as coverIconIsOn2 } from '../../cover/cover'
+import { deviceStatus } from '../../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
+import { nasDeviceState } from '../../nas/nas'
+import { coverState as coverState2, coverIconIsOn } from '../../cover/cover'
 import { climateState as climateState2 } from '../../climate/climate'
 import {
   resolveMarkerIconSize,
@@ -51,8 +47,8 @@ import {
   securityAlarmReading,
   renderSecurityAlarmCard,
 } from '../../security/security'
-import { updateCarCard as updateCarCard2 } from '../../vehicle/vehicle'
-import { cameraOnline as cameraOnline2, cameraSourceConfigured as cameraSourceConfigured2 } from '../../camera/camera'
+import { updateCarCard } from '../../vehicle/vehicle'
+import { cameraOnline, cameraSourceConfigured } from '../../camera/camera'
 import { backgroundOpacity as labelBackgroundOpacity } from '../label-appearance'
 import {
   ENVIRONMENT_METRICS as environmentMetricNames,
@@ -116,7 +112,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       host.lightPanelSection.classList.remove('is-open'), host.lightPanelSection.setAttribute('inert', '')
       return
     }
-    const isGenericDevice = isGenericDeviceKind2(panelItem?.deviceKind)
+    const isGenericDevice = isGenericDeviceKind(panelItem?.deviceKind)
     typeof host.devicePanel < 'u' && (host.devicePanel.root.hidden = !isGenericDevice)
     const isSpeakerDevice = panelItem?.deviceKind === 'speaker'
     !isSpeakerDevice || !host.lightPanelSection.classList.contains('is-open')
@@ -139,7 +135,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
         host.lightPanelSection.setAttribute(
           'aria-label',
           isGenericDevice
-            ? (panelItem.deviceLabel || genericDeviceProfile2(panelItem.deviceKind)?.label || '设备') + '控制'
+            ? (panelItem.deviceLabel || genericDeviceProfile(panelItem.deviceKind)?.label || '设备') + '控制'
             : isSpeakerDevice
               ? '智能音响控制'
               : isTelevisionDevice
@@ -721,7 +717,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                   ).available,
               ),
               on: syncMarkerItem.memberItems.some((coverIconMember: any) =>
-                coverIconIsOn2(
+                coverIconIsOn(
                   coverIconMember,
                   coverState2(
                     coverIconMember.entityId,
@@ -758,15 +754,15 @@ export function createSyncMarkers(host: StageHandlersHost) {
                     }
                   })()
                 : syncMarkerItem.deviceKind === 'speaker'
-                  ? speakerState2(syncMarkerItem, host.deviceStates)
+                  ? speakerState(syncMarkerItem, host.deviceStates)
                   : isMediaDeviceKind(syncMarkerItem.deviceKind)
-                    ? televisionState2(syncMarkerItem, host.deviceStates)
+                    ? televisionState(syncMarkerItem, host.deviceStates)
                     : syncMarkerItem.deviceKind === 'smallcar'
-                      ? carState2(syncMarkerItem, host.deviceStates)
-                      : isGenericDeviceKind2(syncMarkerItem.deviceKind)
-                        ? deviceStatus2(syncMarkerItem, host.deviceStates)
+                      ? carState(syncMarkerItem, host.deviceStates)
+                      : isGenericDeviceKind(syncMarkerItem.deviceKind)
+                        ? deviceStatus(syncMarkerItem, host.deviceStates)
                         : syncMarkerItem.deviceKind === 'nas'
-                          ? nasDeviceState2(syncMarkerItem, host.deviceStates)
+                          ? nasDeviceState(syncMarkerItem, host.deviceStates)
                           : syncMarkerItem.deviceKind === 'cover'
                             ? coverState2(
                                 syncMarkerItem.entityId,
@@ -775,11 +771,11 @@ export function createSyncMarkers(host: StageHandlersHost) {
                               )
                             : syncMarkerItem.modelId
                               ? syncMarkerItem.waterHeater && !syncMarkerItem.entityId
-                                ? deviceStatus2(syncMarkerItem, host.deviceStates)
+                                ? deviceStatus(syncMarkerItem, host.deviceStates)
                                 : syncMarkerItem.airPurifier
-                                  ? purifierState2(syncMarkerItem, host.deviceStates)
+                                  ? purifierState(syncMarkerItem, host.deviceStates)
                                   : syncMarkerItem.climateType === 'bath-heater'
-                                    ? bathHeaterState2(syncMarkerItem, host.deviceStates)
+                                    ? bathHeaterState(syncMarkerItem, host.deviceStates)
                                     : climateState2(
                                         syncMarkerItem.entityId,
                                         (host.deviceStates as any)[syncMarkerItem.entityId],
@@ -942,7 +938,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
       syncMarkerElement.classList.toggle('is-car-status', syncMarkerItem.deviceKind === 'smallcar')
       /** 车辆：标签与车模共用 `clickAction`；未开启交互时保持穿透，别抢 3D 拾取。 */
       if (syncMarkerItem.deviceKind === 'smallcar') {
-        updateCarCard2(syncMarkerElement, syncMarkerItem, host.deviceStates)
+        updateCarCard(syncMarkerElement, syncMarkerItem, host.deviceStates)
         const isCarInteractive = host.isEditing || (host.isControlReady && syncMarkerItem.clickAction !== 'none')
         ;(syncMarkerElement.style.pointerEvents = isCarInteractive ? '' : 'none'),
           (syncMarkerElement.style.cursor = isCarInteractive ? 'pointer' : ''),
@@ -983,7 +979,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
             }),
             (vacuumStatusElement.lastElementChild.style.pointerEvents = 'none')),
           syncMarkerElement.replaceChildren(vacuumStatusElement))
-        const vacuumPresentation = vacuumStatusPresentation2(syncMarkerItem, host.deviceStates),
+        const vacuumPresentation = vacuumStatusPresentation(syncMarkerItem, host.deviceStates),
           vacuumScaleX = scaledSizeX / 44,
           vacuumScaleY = scaledSizeY / 44
         syncMarkerItem.overviewQuip ||
@@ -993,7 +989,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           (vacuumStatusElement.querySelector('.i3d-vacuum-status-battery').textContent = vacuumPresentation.battery))
         const vacuumQuipElement = vacuumStatusElement.querySelector('.i3d-vacuum-quip')
         ;(vacuumQuipElement.textContent = vacuumPresentation.active
-          ? vacuumQuip2(syncMarkerItem, host.deviceStates, performance.now())
+          ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
           : ''),
           (vacuumQuipElement.hidden = !vacuumQuipElement.textContent),
           (vacuumStatusElement.style.transform =
@@ -1039,8 +1035,8 @@ export function createSyncMarkers(host: StageHandlersHost) {
               : syncMarkerItem.deviceKind === 'camera'
                 ? // go2rtc 来源没有 HA 实体状态可查，判据换成「地址填了没」。
                   syncMarkerItem.cameraSource === 'go2rtc'
-                  ? cameraSourceConfigured2(syncMarkerItem)
-                  : cameraOnline2(securityDeviceState)
+                  ? cameraSourceConfigured(syncMarkerItem)
+                  : cameraOnline(securityDeviceState)
                 : securityDeviceState?.available !== false &&
                   !!securityDeviceState?.state &&
                   !['unknown', 'unavailable'].includes(securityDeviceState.state)
@@ -1176,7 +1172,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           syncMarkerElement.setAttribute(
             'aria-label',
             syncMarkerItem.overviewQuip
-              ? vacuumQuip2(syncMarkerItem, host.deviceStates, performance.now())
+              ? vacuumQuip(syncMarkerItem, host.deviceStates, performance.now())
               : syncMarkerItem.label || markerPresentationState.name || '灯光',
           ),
         !isVacuumDevice &&
@@ -1186,7 +1182,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
         syncMarkerItem.deviceKind === 'speaker'
           ? markerPresentationState.available && markerPresentationState.playing
           : syncMarkerItem.deviceKind === 'cover'
-            ? coverIconIsOn2(syncMarkerItem, markerPresentationState)
+            ? coverIconIsOn(syncMarkerItem, markerPresentationState)
             : markerPresentationState.on
       syncMarkerElement.classList.toggle(
         'is-on',
@@ -1470,13 +1466,13 @@ export function createHandleHostMessage(host: StageHandlersHost) {
               'vacuum',
               'vacuum-shortcut',
               'temperature-humidity',
-              ...GENERIC_DEVICE_KINDS2,
+              ...GENERIC_DEVICE_KINDS,
             ].includes(data.editingModule)
             ? data.editingModule
             : 'light'
           : ['overview', 'security', 'light', 'devices', 'vacuum'].includes(host.activeModule)
             ? host.activeModule
-            : ['nas', 'speaker', 'water-heater', 'airer', ...MEDIA_DEVICE_KINDS, ...GENERIC_DEVICE_KINDS2].includes(
+            : ['nas', 'speaker', 'water-heater', 'airer', ...MEDIA_DEVICE_KINDS, ...GENERIC_DEVICE_KINDS].includes(
                   host.activeModule,
                 )
               ? 'devices'
@@ -1802,7 +1798,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                           )?.center || host.mountOptions.cameraState().target
                                         host.startCameraMotion(
                                           followMarkerItem.followCamera ||
-                                            vacuumBirdCamera2(
+                                            vacuumBirdCamera(
                                               host.options.camera || host.mountOptions.cameraState(),
                                               followCameraTarget,
                                             ),
@@ -1999,7 +1995,7 @@ export function createRunFrame(host: StageHandlersHost) {
     const tick7 = !floorTransitionActive2 && host.vacuumMotion.tick(deltaSeconds)
     tick7 && ((host.lastRenderSignature = ''), host.renderMarkerPositions(true))
     const some6 = (host.options.devices?.vacuums || []).some(
-        (activeVacuumItem: any) => vacuumStatusPresentation2(activeVacuumItem, host.deviceStates).active,
+        (activeVacuumItem: any) => vacuumStatusPresentation(activeVacuumItem, host.deviceStates).active,
       ),
       floor = Math.floor(frameTimestamp / 7000)
     some6 && floor !== host.lastIdleFloorId && ((host.lastIdleFloorId = floor), host.syncMarkers()),

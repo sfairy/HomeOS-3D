@@ -62,6 +62,7 @@ from ..platform.core.fonts import FontStore
 from ..platform.core.http.asset_paths import (
     UPLOAD_CONTENT_TYPES,
     UPLOAD_IMAGE_SUFFIXES,
+    svg_reference_is_safe,
     user_asset_file,
 )
 from ..platform.core.http.display_images import parse_display_request, supports_display_derivative
@@ -353,15 +354,6 @@ def studio3d_export_file(root: Path, folder_name: str, filename: str) -> Path | 
 
 def xml_local_name(value: str) -> str:
     return value.rsplit('}', 1)[-1].lower()
-
-def svg_reference_is_safe(value: str) -> bool:
-    normalized = value.strip()
-    if normalized.startswith('#'):
-        return True
-    if not normalized.lower().startswith('data:image/'):
-        return False
-    media_type = normalized[11:].split(';', 1)[0].lower()
-    return media_type in {'gif', 'jpg', 'png', 'jpeg', 'webp'} and ';base64,' in normalized.lower()
 
 def svg_style_is_safe(value: str) -> bool:
     if SVG_UNSAFE_STYLE.search(value):

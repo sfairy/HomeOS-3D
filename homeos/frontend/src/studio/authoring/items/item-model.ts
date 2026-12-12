@@ -9,24 +9,24 @@
  */
 
 import { addTelevisionModel } from './models'
-import { addTrackCurtain as addTrackCurtain2 } from '@/studio/shared/scene/curtain-track'
+import { addTrackCurtain } from '@/studio/shared/scene/curtain-track'
 import { squareEdgeItemTypeSet } from './item-catalog'
 import { exhaustFanInstallation } from './models'
-import { applyItemPosture as applyItemPosture2 } from './item-posture'
+import { applyItemPosture } from './item-posture'
 import { batchFurnitureMeshes } from './batching'
 import {
-  buildingFootprints as buildingFootprints2,
-  fenceOpenings as fenceOpenings2,
+  buildingFootprints,
+  fenceOpenings,
   surfaceExclusions as surfaceExclusions2,
 } from '../plan/courtyard-geometry'
-import { createAirerModel as createAirerModel2 } from './models'
-import { createCourtyardDrawingModel as createCourtyardDrawingModel2 } from '../plan/courtyard-model'
-import { createFanModel as createFanModel2 } from './models'
+import { createAirerModel } from './models'
+import { createCourtyardDrawingModel } from '../plan/courtyard-model'
+import { createFanModel } from './models'
 import { createFeaturewallModel } from '../materials/feature-wall'
 import { createMuralModel } from '../materials/mural'
-import { createSpeakerModel as createSpeakerModel2 } from './models'
-import { isCourtyardDrawing as isCourtyardDrawing2 } from '../loaders/normalization'
-import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import { createSpeakerModel } from './models'
+import { isCourtyardDrawing } from '../loaders/normalization'
+import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
 import type { ItemModelScope, StudioItemModelDeps } from './builders'
 import { ITEM_MODEL_FAMILIES } from './builders'
@@ -76,13 +76,13 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     )
     exhaustInstallation && (modelItem = { ...modelItem, depth: exhaustInstallation.wall.thickness || 0.16 })
   }
-  if (isCourtyardDrawing2(modelItem)) {
+  if (isCourtyardDrawing(modelItem)) {
     const surfaceExclusions =
         modelItem.type === 'courtyard-area'
           ? surfaceExclusions2(
               modelItem,
               studioState.items,
-              buildingFootprints2(studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
+              buildingFootprints(studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
               getPixelsPerMeter(),
             )
           : [],
@@ -92,13 +92,13 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
               ...modelItem,
               drawing: {
                 ...modelItem.drawing,
-                openings: fenceOpenings2(modelItem, studioState.items),
+                openings: fenceOpenings(modelItem, studioState.items),
               },
             }
           : modelItem,
-      courtyardModel = createCourtyardDrawingModel2(
+      courtyardModel = createCourtyardDrawingModel(
         ns2,
-        mergeGeometries2,
+        mergeGeometries,
         courtyardOptions,
         backgroundSettings(),
         surfaceExclusions,
@@ -126,19 +126,19 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     furnitureDark = yt4.furnitureDark
   if (modelItem.type === 'airer')
     return (
-      itemModelNode.add(createAirerModel2(ns2, modelItem, yt4)),
+      itemModelNode.add(createAirerModel(ns2, modelItem, yt4)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'fan')
     return (
-      itemModelNode.add(createFanModel2(ns2, mergeGeometries2, modelItem, yt4)),
+      itemModelNode.add(createFanModel(ns2, mergeGeometries, modelItem, yt4)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'speaker')
     return (
-      itemModelNode.add(createSpeakerModel2(ns2, modelItem, yt4)),
+      itemModelNode.add(createSpeakerModel(ns2, modelItem, yt4)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
@@ -156,7 +156,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     )
   if (modelItem.type === 'curtain' && modelItem.offlineModelExport !== true)
     return (
-      addTrackCurtain2(ns2, itemModelNode, modelItem, {
+      addTrackCurtain(ns2, itemModelNode, modelItem, {
         dark: furnitureDark,
         light: furnitureLight,
       }),
@@ -246,7 +246,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
       })
   }
   return (
-    applyItemPosture2(itemModelNode, modelItem),
+    applyItemPosture(itemModelNode, modelItem),
     applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
     itemModelNode
   )

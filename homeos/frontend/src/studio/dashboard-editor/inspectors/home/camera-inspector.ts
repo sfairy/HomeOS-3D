@@ -1,7 +1,7 @@
 /** Camera inspector sync */
-import { clampNumber as clampNumber2, roundField as roundField2 } from '../../editor'
-import { setInspectorToggle as setInspectorToggle2 } from '../basic'
-import { normalizeGo2rtcTarget as normalizeGo2rtcTarget2 } from '@/studio/panel-renderer/registry/camera-media'
+import { clampNumber, roundField } from '../../editor'
+import { setInspectorToggle } from '../basic'
+import { normalizeGo2rtcTarget } from '@/studio/panel-renderer/registry/camera-media'
 
 interface CameraInspectorContext {
   activeProject: any
@@ -58,7 +58,7 @@ export function syncCameraInspector(ctx: CameraInspectorContext, cameraComponent
     cameraHeightPx = Number(cameraPosition.height || 100)
   ;(ctx.cameraLabelElement.value = cameraProperties.label || ''),
     ctx.runExtraFallback(cameraComponent),
-    setInspectorToggle2(ctx.cameraMediaVisibleElement, cameraProperties.mediaVisible !== false)
+    setInspectorToggle(ctx.cameraMediaVisibleElement, cameraProperties.mediaVisible !== false)
   // 视频来源：`entity` 走 HA 实体（HLS→MJPEG→快照），`go2rtc` 走局域网地址（同源 MSE 中继）。
   const cameraSource = cameraProperties.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity'
   for (const sourceButtonElement of ctx.cameraSourceOptionsElement.querySelectorAll('[data-camera-source]')) {
@@ -93,25 +93,25 @@ export function syncCameraInspector(ctx: CameraInspectorContext, cameraComponent
     fitModeButtonElement.classList.toggle('active', isFitModeActive),
       fitModeButtonElement.setAttribute('aria-pressed', String(isFitModeActive))
   }
-  setInspectorToggle2(ctx.cameraFrameVisibleElement, cameraProperties.frameVisible !== false),
+  setInspectorToggle(ctx.cameraFrameVisibleElement, cameraProperties.frameVisible !== false),
     (ctx.cameraFrameColorElement.value = cameraProperties.frameColor || '#d4d4d4'),
-    (ctx.cameraFrameWidthElement.value = roundField2(Number(cameraProperties.frameWidth ?? 1)))
+    (ctx.cameraFrameWidthElement.value = roundField(Number(cameraProperties.frameWidth ?? 1)))
   const cornerRadiusValue = Number(cameraProperties.radius ?? 0.04)
-  ;(ctx.cameraRadiusElement.value = roundField2(
-    clampNumber2(cornerRadiusValue > 0.5 ? cornerRadiusValue : cornerRadiusValue * 100, 0, 50),
+  ;(ctx.cameraRadiusElement.value = roundField(
+    clampNumber(cornerRadiusValue > 0.5 ? cornerRadiusValue : cornerRadiusValue * 100, 0, 50),
   )),
-    (ctx.cameraFrameAngleElement.value = roundField2(Number(cameraProperties.frameAngle ?? 45))),
-    (ctx.cameraFrameOpacityElement.value = roundField2(Number(cameraProperties.frameOpacity ?? 0.9) * 100)),
-    (ctx.cameraLeftElement.value = roundField2(
-      clampNumber2(((Number(cameraPosition.x || 0) + cameraWidthPx / 2) / cameraCanvasWidthPx) * 100, 0, 100),
+    (ctx.cameraFrameAngleElement.value = roundField(Number(cameraProperties.frameAngle ?? 45))),
+    (ctx.cameraFrameOpacityElement.value = roundField(Number(cameraProperties.frameOpacity ?? 0.9) * 100)),
+    (ctx.cameraLeftElement.value = roundField(
+      clampNumber(((Number(cameraPosition.x || 0) + cameraWidthPx / 2) / cameraCanvasWidthPx) * 100, 0, 100),
     )),
-    (ctx.cameraTopElement.value = roundField2(
-      clampNumber2(((Number(cameraPosition.y || 0) + cameraHeightPx / 2) / cameraCanvasHeightPx) * 100, 0, 100),
+    (ctx.cameraTopElement.value = roundField(
+      clampNumber(((Number(cameraPosition.y || 0) + cameraHeightPx / 2) / cameraCanvasHeightPx) * 100, 0, 100),
     )),
-    (ctx.cameraWidthElement.value = roundField2((cameraWidthPx / cameraCanvasWidthPx) * 100)),
-    (ctx.cameraHeightElement.value = roundField2((cameraHeightPx / cameraCanvasHeightPx) * 100)),
-    (ctx.cameraScaleElement.value = roundField2(Number(cameraComponent.style?.scale || 1) * 100)),
-    (ctx.cameraRotationElement.value = roundField2(Number(cameraPosition.rotation || 0)))
+    (ctx.cameraWidthElement.value = roundField((cameraWidthPx / cameraCanvasWidthPx) * 100)),
+    (ctx.cameraHeightElement.value = roundField((cameraHeightPx / cameraCanvasHeightPx) * 100)),
+    (ctx.cameraScaleElement.value = roundField(Number(cameraComponent.style?.scale || 1) * 100)),
+    (ctx.cameraRotationElement.value = roundField(Number(cameraPosition.rotation || 0)))
   const isCameraMultiSelection = ctx.selectedComponentIdsSet.size > 1
   ;(ctx.cameraWidthElement.disabled = isCameraMultiSelection),
     (ctx.cameraHeightElement.disabled = isCameraMultiSelection),
@@ -191,7 +191,7 @@ function installCameraInspectorControls(ctx: CameraInspectorContext) {
     let go2rtcUrlError = ''
     try {
       // 前端只做即时反馈：地址非法就不写进文档；权威校验在后端 `normalize_go2rtc_target`。
-      normalizeGo2rtcTarget2(requestedGo2rtcUrl)
+      normalizeGo2rtcTarget(requestedGo2rtcUrl)
     } catch (go2rtcUrlValidationError: any) {
       go2rtcUrlError = go2rtcUrlValidationError?.message || 'go2rtc 地址无效'
     }

@@ -1,4 +1,4 @@
-import { bathHeaterState as bathHeaterState2 } from './bath-heater'
+import { bathHeaterState } from './bath-heater'
 export function bathEffectEditor({
   item: item,
   entities: entities,
@@ -66,7 +66,7 @@ export function bathEffectEditor({
       hostElement.append(createNode('p', 'i3d-note', '先在附加功能中选好浴霸的运行开关，再来选择。'))
   const statusNoteElement = createNode('p', 'i3d-note'),
     refreshStatus = () => {
-      const heaterState = bathHeaterState2(item, readStates())
+      const heaterState = bathHeaterState(item, readStates())
       statusNoteElement.textContent =
         '出风状态：' + (heaterState.available ? (heaterState.running ? '出风中' : '已停止') : '状态未知')
     }

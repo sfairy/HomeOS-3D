@@ -58,6 +58,7 @@ from ...platform.core.db.models import (
     EnvironmentRecord,
     EventLog,
 )
+from ...platform.core.runtime.clock import iso_ms_or_none
 from ...platform.security.entity_access import is_entity_allowed
 
 BY_ENTITY_LIMIT = 20
@@ -111,7 +112,7 @@ def map_history_row(event_log: Any) -> EventHistoryRow:
         "oldState": parsed["oldState"],
         "attrText": parsed["attrText"],
         "stateDiff": event_log.state_diff,
-        "createdAt": _iso(event_log.created_at),
+        "createdAt": iso_ms_or_none(event_log.created_at),
     }
 
 
@@ -304,14 +305,6 @@ def _restriction_conditions(restrictions: list[str] | None) -> list[Any]:
         else:
             conditions.append(EventLog.domain == prefix)
     return [or_(*conditions)] if conditions else [EventLog.entity_id.in_([])]
-
-
-def _iso(moment: datetime | None) -> str | None:
-    if moment is None:
-        return None
-    if moment.tzinfo is None:
-        moment = moment.replace(tzinfo=UTC)
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.") + f"{moment.microsecond // 1000:03d}Z"
 
 
 class EventLogReportMixin:
@@ -704,13 +697,13 @@ class EventLogReportMixin:
             "unit": unit,
             "periods": {
                 "current": {
-                    "start": _iso(periods["current"]["start"]),
-                    "end": _iso(periods["current"]["end"]),
+                    "start": iso_ms_or_none(periods["current"]["start"]),
+                    "end": iso_ms_or_none(periods["current"]["end"]),
                     "label": periods["current"]["label"],
                 },
                 "previous": {
-                    "start": _iso(periods["previous"]["start"]),
-                    "end": _iso(periods["previous"]["end"]),
+                    "start": iso_ms_or_none(periods["previous"]["start"]),
+                    "end": iso_ms_or_none(periods["previous"]["end"]),
                     "label": periods["previous"]["label"],
                 },
             },
@@ -779,7 +772,7 @@ def _full_event_row(event_log: EventLog) -> dict[str, Any]:
         "oldState": _load_json(event_log.old_state),
         "newState": _load_json(event_log.new_state),
         "stateDiff": event_log.state_diff,
-        "createdAt": _iso(event_log.created_at),
+        "createdAt": iso_ms_or_none(event_log.created_at),
     }
 
 

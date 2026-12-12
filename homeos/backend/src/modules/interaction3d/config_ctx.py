@@ -197,6 +197,36 @@ class ValidationContext:
         icon_value = record['icon']
         return isinstance(icon_value, str) and regex.fullmatch(icon_value) is not None
 
+    # ── 组合判定 ────────────────────────────────────────────────────────
+
+    def require(self, *conditions: bool, detail: str | None = None) -> None:
+        """所有判定都通过才继续；任一失败立即 422。
+
+        把「判定 + fail」两步写成一步：调用方不再需要 `if not …: self.ctx.fail()`。
+        """
+        if not all(conditions):
+            self.fail(detail)
+
+    def require_dict(self, candidate: Any, detail: str | None = None) -> None:
+        """必须是字典，否则 422。"""
+        if not isinstance(candidate, dict):
+            self.fail(detail)
+
+    def require_mapping(
+        self,
+        candidate: Any,
+        allowed: frozenset[str] | set[str],
+        detail: str | None = None,
+    ) -> None:
+        """必须是字典且没有白名单外的键，否则 422（``has_only`` 的失败即抛版）。"""
+        if not self.has_only(candidate, allowed):
+            self.fail(detail)
+
+    def require_sequence(self, candidate: Any, detail: str | None = None) -> None:
+        """必须是列表，否则 422（返回后可直接迭代）。"""
+        if not isinstance(candidate, list):
+            self.fail(detail)
+
     # ── 记录（布局控件）通用判定 ────────────────────────────────────────
 
     def has_only(self, record: Any, allowed: frozenset[str]) -> bool:

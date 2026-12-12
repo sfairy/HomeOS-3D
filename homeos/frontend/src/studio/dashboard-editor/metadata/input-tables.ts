@@ -9,7 +9,7 @@
  *   - inspector-submit-tables.ts
  *   - export-splice-tables.ts
  */
-import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../../panel-renderer/renderer'
+import { airflowCanvasOffsetBounds } from '../../panel-renderer/renderer'
 import type { queryEditorElements } from '../canvas/elements'
 
 /**
@@ -23,20 +23,34 @@ import type { queryEditorElements } from '../canvas/elements'
 type NavigationInputElementRefs = ReturnType<typeof queryEditorElements>
 
 /**
+ * 元素引用 → 规格表的构造器。
+ *
+ * 表格原本写成 `new Map([[someElement, { property, minimum, maximum, divisor }], …])`，
+ * 一个条目七行、同一套键名抄几十遍。这里以「元素字段名」为键、由本函数取 `ctx[name]`：
+ * 数据回到一行一条，字段名写错仍然立刻抛错（原来写未定义变量同样是 fail-fast）。
+ */
+function rangeTable(ctx: Record<string, any>, rows: Array<[string, Record<string, any>]>): Map<any, any> {
+  return new Map(
+    rows.map(([name, config]) => {
+      const element = ctx[name]
+      if (element === undefined) throw new Error(`rangeTable: 未知元素字段 ${name}`)
+      return [element, config]
+    }),
+  )
+}
+
+/**
  * 建表一次（与 `setupEventLogWallInspector` 等同一形态：表单元素引用按 ctx 注入）。
  * 正文逐字保留，只有「残留依赖显式化」这一处人工改动。
  */
 export function createNavigationInputTables(ctx: NavigationInputElementRefs) {
   const {
     navigationFrameActiveOpacityElement,
-    navigationFrameAngleElement,
     navigationFrameColorElement,
     navigationFrameIdleOpacityElement,
     navigationFrameVisibleElement,
-    navigationFrameWidthElement,
     navigationGlowActiveSizeElement,
     navigationGlowActiveStrengthElement,
-    navigationGlowAngleElement,
     navigationGlowColorElement,
     navigationGlowIdleSizeElement,
     navigationGlowIdleStrengthElement,
@@ -44,27 +58,13 @@ export function createNavigationInputTables(ctx: NavigationInputElementRefs) {
     navigationIconActiveOpacityElement,
     navigationIconColorElement,
     navigationIconIdleOpacityElement,
-    navigationIconLeftElement,
-    navigationIconSizeElement,
-    navigationIconTopElement,
     navigationIconVisibleElement,
     navigationMainColorElement,
-    navigationMainSizeElement,
-    navigationMainSpacingElement,
     navigationMainTextElement,
-    navigationMainTextLeftElement,
-    navigationMainTextTopElement,
     navigationMainVisibleElement,
-    navigationMainWeightElement,
-    navigationRadiusElement,
     navigationSecondaryColorElement,
-    navigationSecondarySizeElement,
-    navigationSecondarySpacingElement,
     navigationSecondaryTextElement,
-    navigationSecondaryTextLeftElement,
-    navigationSecondaryTextTopElement,
     navigationSecondaryVisibleElement,
-    navigationSecondaryWeightElement,
     navigationTextActiveOpacityElement,
     navigationTextIdleOpacityElement,
   } = ctx
@@ -77,250 +77,43 @@ export function createNavigationInputTables(ctx: NavigationInputElementRefs) {
       [navigationFrameColorElement, 'frameColor'],
       [navigationGlowColorElement, 'glowColor'],
     ]),
-    navigationPropertyConfigsByElement = new Map([
+    navigationPropertyConfigsByElement = rangeTable(ctx, [
+      ['navigationMainSizeElement', { property: 'mainSize', minimum: 1, maximum: 500, divisor: 1 }],
+      ['navigationSecondarySizeElement', { property: 'secondarySize', minimum: 1, maximum: 500, divisor: 1 }],
+      ['navigationMainWeightElement', { property: 'mainWeight', minimum: 0, maximum: 3, divisor: 1 }],
+      ['navigationSecondaryWeightElement', { property: 'secondaryWeight', minimum: 0, maximum: 3, divisor: 1 }],
+      ['navigationMainSpacingElement', { property: 'mainSpacing', minimum: -20, maximum: 100, divisor: 1 }],
+      ['navigationSecondarySpacingElement', { property: 'secondarySpacing', minimum: -20, maximum: 100, divisor: 1 }],
+      ['navigationMainTextLeftElement', { property: 'mainTextLeft', minimum: -100, maximum: 200, divisor: 1 }],
+      ['navigationMainTextTopElement', { property: 'mainTextTop', minimum: -100, maximum: 200, divisor: 1 }],
       [
-        navigationMainSizeElement,
-        {
-          property: 'mainSize',
-          minimum: 1,
-          maximum: 500,
-          divisor: 1,
-        },
+        'navigationSecondaryTextLeftElement',
+        { property: 'secondaryTextLeft', minimum: -100, maximum: 200, divisor: 1 },
       ],
+      ['navigationSecondaryTextTopElement', { property: 'secondaryTextTop', minimum: -100, maximum: 200, divisor: 1 }],
+      ['navigationTextIdleOpacityElement', { property: 'textIdleOpacity', minimum: 0, maximum: 100, divisor: 100 }],
+      ['navigationTextActiveOpacityElement', { property: 'textActiveOpacity', minimum: 0, maximum: 100, divisor: 100 }],
+      ['navigationIconSizeElement', { property: 'iconSize', minimum: 1, maximum: 500, divisor: 1 }],
+      ['navigationIconLeftElement', { property: 'iconLeft', minimum: -100, maximum: 200, divisor: 1 }],
+      ['navigationIconTopElement', { property: 'iconTop', minimum: -100, maximum: 200, divisor: 1 }],
+      ['navigationIconIdleOpacityElement', { property: 'iconIdleOpacity', minimum: 0, maximum: 100, divisor: 100 }],
+      ['navigationIconActiveOpacityElement', { property: 'iconActiveOpacity', minimum: 0, maximum: 100, divisor: 100 }],
+      ['navigationFrameWidthElement', { property: 'frameWidth', minimum: 0, maximum: 20, divisor: 1 }],
+      ['navigationFrameIdleOpacityElement', { property: 'frameIdleOpacity', minimum: 0, maximum: 100, divisor: 100 }],
       [
-        navigationSecondarySizeElement,
-        {
-          property: 'secondarySize',
-          minimum: 1,
-          maximum: 500,
-          divisor: 1,
-        },
+        'navigationFrameActiveOpacityElement',
+        { property: 'frameActiveOpacity', minimum: 0, maximum: 100, divisor: 100 },
       ],
+      ['navigationRadiusElement', { property: 'radius', minimum: 0, maximum: 50, divisor: 100 }],
+      ['navigationFrameAngleElement', { property: 'frameAngle', minimum: 0, maximum: 360, divisor: 1 }],
+      ['navigationGlowAngleElement', { property: 'glowAngle', minimum: 0, maximum: 360, divisor: 1 }],
+      ['navigationGlowIdleStrengthElement', { property: 'glowIdleStrength', minimum: 0, maximum: 500, divisor: 100 }],
+      ['navigationGlowIdleSizeElement', { property: 'glowIdleSize', minimum: 0, maximum: 300, divisor: 100 }],
       [
-        navigationMainWeightElement,
-        {
-          property: 'mainWeight',
-          minimum: 0,
-          maximum: 3,
-          divisor: 1,
-        },
+        'navigationGlowActiveStrengthElement',
+        { property: 'glowActiveStrength', minimum: 0, maximum: 500, divisor: 100 },
       ],
-      [
-        navigationSecondaryWeightElement,
-        {
-          property: 'secondaryWeight',
-          minimum: 0,
-          maximum: 3,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationMainSpacingElement,
-        {
-          property: 'mainSpacing',
-          minimum: -20,
-          maximum: 100,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationSecondarySpacingElement,
-        {
-          property: 'secondarySpacing',
-          minimum: -20,
-          maximum: 100,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationMainTextLeftElement,
-        {
-          property: 'mainTextLeft',
-          minimum: -100,
-          maximum: 200,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationMainTextTopElement,
-        {
-          property: 'mainTextTop',
-          minimum: -100,
-          maximum: 200,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationSecondaryTextLeftElement,
-        {
-          property: 'secondaryTextLeft',
-          minimum: -100,
-          maximum: 200,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationSecondaryTextTopElement,
-        {
-          property: 'secondaryTextTop',
-          minimum: -100,
-          maximum: 200,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationTextIdleOpacityElement,
-        {
-          property: 'textIdleOpacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationTextActiveOpacityElement,
-        {
-          property: 'textActiveOpacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationIconSizeElement,
-        {
-          property: 'iconSize',
-          minimum: 1,
-          maximum: 500,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationIconLeftElement,
-        {
-          property: 'iconLeft',
-          minimum: -100,
-          maximum: 200,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationIconTopElement,
-        {
-          property: 'iconTop',
-          minimum: -100,
-          maximum: 200,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationIconIdleOpacityElement,
-        {
-          property: 'iconIdleOpacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationIconActiveOpacityElement,
-        {
-          property: 'iconActiveOpacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationFrameWidthElement,
-        {
-          property: 'frameWidth',
-          minimum: 0,
-          maximum: 20,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationFrameIdleOpacityElement,
-        {
-          property: 'frameIdleOpacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationFrameActiveOpacityElement,
-        {
-          property: 'frameActiveOpacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationRadiusElement,
-        {
-          property: 'radius',
-          minimum: 0,
-          maximum: 50,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationFrameAngleElement,
-        {
-          property: 'frameAngle',
-          minimum: 0,
-          maximum: 360,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationGlowAngleElement,
-        {
-          property: 'glowAngle',
-          minimum: 0,
-          maximum: 360,
-          divisor: 1,
-        },
-      ],
-      [
-        navigationGlowIdleStrengthElement,
-        {
-          property: 'glowIdleStrength',
-          minimum: 0,
-          maximum: 500,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationGlowIdleSizeElement,
-        {
-          property: 'glowIdleSize',
-          minimum: 0,
-          maximum: 300,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationGlowActiveStrengthElement,
-        {
-          property: 'glowActiveStrength',
-          minimum: 0,
-          maximum: 500,
-          divisor: 100,
-        },
-      ],
-      [
-        navigationGlowActiveSizeElement,
-        {
-          property: 'glowActiveSize',
-          minimum: 0,
-          maximum: 300,
-          divisor: 100,
-        },
-      ],
+      ['navigationGlowActiveSizeElement', { property: 'glowActiveSize', minimum: 0, maximum: 300, divisor: 100 }],
     ]),
     navigationToggleStateByElement = new Map([
       [navigationTextIdleOpacityElement, 'off'],
@@ -368,136 +161,43 @@ type DateTimeWeatherLineChartElementRefs = ReturnType<typeof queryEditorElements
 export function createDateTimeWeatherLineChartInputTables(ctx: DateTimeWeatherLineChartElementRefs) {
   const {
     dateLeftElement,
-    dateLineGapElement,
     dateLunarColorElement,
-    dateLunarSizeElement,
-    dateLunarSpacingElement,
-    dateLunarWeightElement,
-    dateOpacityElement,
     datePrimaryColorElement,
-    datePrimarySizeElement,
-    datePrimarySpacingElement,
-    datePrimaryWeightElement,
     dateRotationElement,
     dateScaleElement,
     dateTopElement,
-    lineChartCurveRadiusInputElement,
     lineChartHeightInputElement,
-    lineChartHoursInputElement,
     lineChartLeftInputElement,
     lineChartRotationInputElement,
     lineChartScaleInputElement,
     lineChartStatePrecisionSelectElement,
     lineChartThresholdModeSelectElement,
     lineChartTopInputElement,
-    lineChartUpdateIntervalInputElement,
     lineChartValueColorInputElement,
-    lineChartValueOffsetXInputElement,
-    lineChartValueOffsetYInputElement,
-    lineChartValueScaleInputElement,
     lineChartWidthInputElement,
-    weatherIconGapElement,
-    weatherIconSizeElement,
     weatherLeftElement,
-    weatherLineGapElement,
-    weatherOpacityElement,
     weatherRotationElement,
     weatherScaleElement,
     weatherSecondaryColorElement,
-    weatherSecondarySizeElement,
-    weatherSecondarySpacingElement,
-    weatherSecondaryWeightElement,
     weatherTemperatureColorElement,
-    weatherTemperatureSizeElement,
-    weatherTemperatureSpacingElement,
-    weatherTemperatureWeightElement,
     weatherTopElement,
   } = ctx
   const dateColorPropertyByElement = new Map([
       [datePrimaryColorElement, 'primaryColor'],
       [dateLunarColorElement, 'lunarColor'],
     ]),
-    datePropertyConfigsByElement = new Map([
+    datePropertyConfigsByElement = rangeTable(ctx, [
+      ['datePrimarySizeElement', { property: 'primarySize', minimum: 12, maximum: 500, divisor: 1, resizes: true }],
+      ['datePrimaryWeightElement', { property: 'primaryWeight', minimum: 0, maximum: 1, divisor: 1, resizes: true }],
       [
-        datePrimarySizeElement,
-        {
-          property: 'primarySize',
-          minimum: 12,
-          maximum: 500,
-          divisor: 1,
-          resizes: true,
-        },
+        'datePrimarySpacingElement',
+        { property: 'primarySpacing', minimum: -20, maximum: 100, divisor: 1, resizes: true },
       ],
-      [
-        datePrimaryWeightElement,
-        {
-          property: 'primaryWeight',
-          minimum: 0,
-          maximum: 1,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        datePrimarySpacingElement,
-        {
-          property: 'primarySpacing',
-          minimum: -20,
-          maximum: 100,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        dateLunarSizeElement,
-        {
-          property: 'lunarSize',
-          minimum: 10,
-          maximum: 500,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        dateLunarWeightElement,
-        {
-          property: 'lunarWeight',
-          minimum: 0,
-          maximum: 1,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        dateLunarSpacingElement,
-        {
-          property: 'lunarSpacing',
-          minimum: -20,
-          maximum: 100,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        dateLineGapElement,
-        {
-          property: 'lineGap',
-          minimum: 0,
-          maximum: 200,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        dateOpacityElement,
-        {
-          property: 'opacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-          resizes: false,
-        },
-      ],
+      ['dateLunarSizeElement', { property: 'lunarSize', minimum: 10, maximum: 500, divisor: 1, resizes: true }],
+      ['dateLunarWeightElement', { property: 'lunarWeight', minimum: 0, maximum: 1, divisor: 1, resizes: true }],
+      ['dateLunarSpacingElement', { property: 'lunarSpacing', minimum: -20, maximum: 100, divisor: 1, resizes: true }],
+      ['dateLineGapElement', { property: 'lineGap', minimum: 0, maximum: 200, divisor: 1, resizes: true }],
+      ['dateOpacityElement', { property: 'opacity', minimum: 0, maximum: 100, divisor: 100, resizes: false }],
     ]),
     dateTransformInputSet = new Set([dateLeftElement, dateTopElement, dateScaleElement, dateRotationElement])
 
@@ -505,107 +205,35 @@ export function createDateTimeWeatherLineChartInputTables(ctx: DateTimeWeatherLi
       [weatherTemperatureColorElement, 'temperatureColor'],
       [weatherSecondaryColorElement, 'secondaryColor'],
     ]),
-    weatherPropertyConfigsByElement = new Map([
+    weatherPropertyConfigsByElement = rangeTable(ctx, [
+      ['weatherIconSizeElement', { property: 'iconSize', minimum: 12, maximum: 500, divisor: 1, resizes: true }],
+      ['weatherIconGapElement', { property: 'iconGap', minimum: 0, maximum: 300, divisor: 1, resizes: true }],
       [
-        weatherIconSizeElement,
-        {
-          property: 'iconSize',
-          minimum: 12,
-          maximum: 500,
-          divisor: 1,
-          resizes: true,
-        },
+        'weatherTemperatureSizeElement',
+        { property: 'temperatureSize', minimum: 12, maximum: 500, divisor: 1, resizes: true },
       ],
       [
-        weatherIconGapElement,
-        {
-          property: 'iconGap',
-          minimum: 0,
-          maximum: 300,
-          divisor: 1,
-          resizes: true,
-        },
+        'weatherTemperatureWeightElement',
+        { property: 'temperatureWeight', minimum: 0, maximum: 1, divisor: 1, resizes: true },
       ],
       [
-        weatherTemperatureSizeElement,
-        {
-          property: 'temperatureSize',
-          minimum: 12,
-          maximum: 500,
-          divisor: 1,
-          resizes: true,
-        },
+        'weatherTemperatureSpacingElement',
+        { property: 'temperatureSpacing', minimum: -20, maximum: 100, divisor: 1, resizes: true },
       ],
       [
-        weatherTemperatureWeightElement,
-        {
-          property: 'temperatureWeight',
-          minimum: 0,
-          maximum: 1,
-          divisor: 1,
-          resizes: true,
-        },
+        'weatherSecondarySizeElement',
+        { property: 'secondarySize', minimum: 10, maximum: 500, divisor: 1, resizes: true },
       ],
       [
-        weatherTemperatureSpacingElement,
-        {
-          property: 'temperatureSpacing',
-          minimum: -20,
-          maximum: 100,
-          divisor: 1,
-          resizes: true,
-        },
+        'weatherSecondaryWeightElement',
+        { property: 'secondaryWeight', minimum: 0, maximum: 1, divisor: 1, resizes: true },
       ],
       [
-        weatherSecondarySizeElement,
-        {
-          property: 'secondarySize',
-          minimum: 10,
-          maximum: 500,
-          divisor: 1,
-          resizes: true,
-        },
+        'weatherSecondarySpacingElement',
+        { property: 'secondarySpacing', minimum: -20, maximum: 100, divisor: 1, resizes: true },
       ],
-      [
-        weatherSecondaryWeightElement,
-        {
-          property: 'secondaryWeight',
-          minimum: 0,
-          maximum: 1,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        weatherSecondarySpacingElement,
-        {
-          property: 'secondarySpacing',
-          minimum: -20,
-          maximum: 100,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        weatherLineGapElement,
-        {
-          property: 'lineGap',
-          minimum: 0,
-          maximum: 200,
-          divisor: 1,
-          resizes: true,
-        },
-      ],
-      [
-        weatherOpacityElement,
-        {
-          property: 'opacity',
-          minimum: 0,
-          maximum: 100,
-          divisor: 100,
-          resizes: false,
-        },
-      ],
+      ['weatherLineGapElement', { property: 'lineGap', minimum: 0, maximum: 200, divisor: 1, resizes: true }],
+      ['weatherOpacityElement', { property: 'opacity', minimum: 0, maximum: 100, divisor: 100, resizes: false }],
     ]),
     weatherTransformInputSet = new Set([
       weatherLeftElement,
@@ -619,61 +247,13 @@ export function createDateTimeWeatherLineChartInputTables(ctx: DateTimeWeatherLi
       [lineChartStatePrecisionSelectElement, 'statePrecision'],
       [lineChartThresholdModeSelectElement, 'thresholdMode'],
     ]),
-    lineChartPropertyConfigsByElement = new Map([
-      [
-        lineChartValueScaleInputElement,
-        {
-          property: 'valueScale',
-          minimum: 10,
-          maximum: 500,
-          divisor: 1,
-        },
-      ],
-      [
-        lineChartValueOffsetXInputElement,
-        {
-          property: 'valueOffsetX',
-          minimum: -100,
-          maximum: 100,
-          divisor: 1,
-        },
-      ],
-      [
-        lineChartValueOffsetYInputElement,
-        {
-          property: 'valueOffsetY',
-          minimum: -100,
-          maximum: 100,
-          divisor: 1,
-        },
-      ],
-      [
-        lineChartUpdateIntervalInputElement,
-        {
-          property: 'updateInterval',
-          minimum: 30,
-          maximum: 86400,
-          divisor: 1,
-        },
-      ],
-      [
-        lineChartHoursInputElement,
-        {
-          property: 'hours',
-          minimum: 1,
-          maximum: 168,
-          divisor: 1,
-        },
-      ],
-      [
-        lineChartCurveRadiusInputElement,
-        {
-          property: 'cornerRadius',
-          minimum: 0,
-          maximum: 50,
-          divisor: 1,
-        },
-      ],
+    lineChartPropertyConfigsByElement = rangeTable(ctx, [
+      ['lineChartValueScaleInputElement', { property: 'valueScale', minimum: 10, maximum: 500, divisor: 1 }],
+      ['lineChartValueOffsetXInputElement', { property: 'valueOffsetX', minimum: -100, maximum: 100, divisor: 1 }],
+      ['lineChartValueOffsetYInputElement', { property: 'valueOffsetY', minimum: -100, maximum: 100, divisor: 1 }],
+      ['lineChartUpdateIntervalInputElement', { property: 'updateInterval', minimum: 30, maximum: 86400, divisor: 1 }],
+      ['lineChartHoursInputElement', { property: 'hours', minimum: 1, maximum: 168, divisor: 1 }],
+      ['lineChartCurveRadiusInputElement', { property: 'cornerRadius', minimum: 0, maximum: 50, divisor: 1 }],
     ]),
     lineChartTransformInputSet = new Set([
       lineChartLeftInputElement,
@@ -759,13 +339,8 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
     airConditionerSymbolSizeElement,
     airConditionerTopElement,
     airConditionerWidthElement,
-    cameraFrameAngleElement,
-    cameraFrameColorElement,
-    cameraFrameOpacityElement,
-    cameraFrameWidthElement,
     cameraHeightElement,
     cameraLeftElement,
-    cameraRadiusElement,
     cameraRotationElement,
     cameraScaleElement,
     cameraTopElement,
@@ -819,24 +394,10 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
     iconButtonSoftLightStrengthElement,
     iconButtonTopElement,
     iconButtonWidthElement,
-    lightStatisticsCountActiveColorElement,
-    lightStatisticsCountColorElement,
-    lightStatisticsCountGapElement,
-    lightStatisticsCountSizeElement,
-    lightStatisticsCountSpacingElement,
-    lightStatisticsCountWeightElement,
     lightStatisticsHeightElement,
-    lightStatisticsIconActiveColorElement,
-    lightStatisticsIconColorElement,
-    lightStatisticsIconGapElement,
-    lightStatisticsIconSizeElement,
     lightStatisticsLeftElement,
     lightStatisticsRotationElement,
     lightStatisticsScaleElement,
-    lightStatisticsTitleColorElement,
-    lightStatisticsTitleSizeElement,
-    lightStatisticsTitleSpacingElement,
-    lightStatisticsTitleWeightElement,
     lightStatisticsTopElement,
     lightStatisticsWidthElement,
     presenceHaloOpacityElement,
@@ -847,253 +408,46 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
     presencePersonOpacityElement,
     presencePersonRotationElement,
     presencePersonScaleElement,
-    titleButtonFrameColorElement,
-    titleButtonFrameOffsetXElement,
-    titleButtonFrameOffsetYElement,
-    titleButtonFrameSizeElement,
-    titleButtonFrameSpacingElement,
-    titleButtonFrameWidthElement,
     titleButtonHeightElement,
-    titleButtonIconColorElement,
-    titleButtonIconLeftElement,
-    titleButtonIconSizeElement,
-    titleButtonIconTopElement,
     titleButtonLeftElement,
-    titleButtonMainColorElement,
-    titleButtonMainLeftElement,
-    titleButtonMainSizeElement,
-    titleButtonMainSpacingElement,
-    titleButtonMainTopElement,
-    titleButtonMainWeightElement,
-    titleButtonMarkerColorElement,
-    titleButtonMarkerLeftElement,
-    titleButtonMarkerSizeElement,
-    titleButtonMarkerTopElement,
     titleButtonRotationElement,
     titleButtonScaleElement,
-    titleButtonSecondaryColorElement,
-    titleButtonSecondaryLeftElement,
-    titleButtonSecondaryLineGapElement,
-    titleButtonSecondarySizeElement,
-    titleButtonSecondarySpacingElement,
-    titleButtonSecondaryTopElement,
-    titleButtonSecondaryWeightElement,
     titleButtonTopElement,
     titleButtonWidthElement,
     vacuumMapLeftElement,
-    vacuumMapOpacityElement,
     vacuumMapRotationElement,
     vacuumMapScaleElement,
     vacuumMapTopElement,
   } = ctx
 
-  const effectVisibleComponentById = new Map([
-      [
-        titleButtonMainColorElement,
-        {
-          property: 'mainColor',
-        },
-      ],
-      [
-        titleButtonSecondaryColorElement,
-        {
-          property: 'secondaryColor',
-        },
-      ],
-      [
-        titleButtonMainSizeElement,
-        {
-          property: 'mainSize',
-          min: 8,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonSecondarySizeElement,
-        {
-          property: 'secondarySize',
-          min: 6,
-          max: 100,
-        },
-      ],
-      [
-        titleButtonMainWeightElement,
-        {
-          property: 'mainWeight',
-          min: 0,
-          max: 1,
-        },
-      ],
-      [
-        titleButtonSecondaryWeightElement,
-        {
-          property: 'secondaryWeight',
-          min: 0,
-          max: 1,
-        },
-      ],
-      [
-        titleButtonMainSpacingElement,
-        {
-          property: 'mainSpacing',
-          min: -20,
-          max: 100,
-        },
-      ],
-      [
-        titleButtonSecondarySpacingElement,
-        {
-          property: 'secondarySpacing',
-          min: -20,
-          max: 100,
-        },
-      ],
-      [
-        titleButtonSecondaryLineGapElement,
-        {
-          property: 'secondaryLineGap',
-          min: 0,
-          max: 100,
-        },
-      ],
-      [
-        titleButtonMainLeftElement,
-        {
-          property: 'mainTextLeft',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonMainTopElement,
-        {
-          property: 'mainTextTop',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonSecondaryLeftElement,
-        {
-          property: 'secondaryTextLeft',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonSecondaryTopElement,
-        {
-          property: 'secondaryTextTop',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonIconColorElement,
-        {
-          property: 'iconColor',
-        },
-      ],
-      [
-        titleButtonIconSizeElement,
-        {
-          property: 'iconSize',
-          min: 1,
-          max: 100,
-        },
-      ],
-      [
-        titleButtonIconLeftElement,
-        {
-          property: 'iconLeft',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonIconTopElement,
-        {
-          property: 'iconTop',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonFrameColorElement,
-        {
-          property: 'frameColor',
-        },
-      ],
-      [
-        titleButtonFrameWidthElement,
-        {
-          property: 'frameWidth',
-          min: 0,
-          max: 12,
-        },
-      ],
-      [
-        titleButtonFrameSizeElement,
-        {
-          property: 'frameSize',
-          min: 10,
-          max: 300,
-        },
-      ],
-      [
-        titleButtonFrameSpacingElement,
-        {
-          property: 'frameSpacing',
-          min: 0,
-          max: 300,
-        },
-      ],
-      [
-        titleButtonFrameOffsetXElement,
-        {
-          property: 'frameOffsetX',
-          min: -100,
-          max: 100,
-        },
-      ],
-      [
-        titleButtonFrameOffsetYElement,
-        {
-          property: 'frameOffsetY',
-          min: -100,
-          max: 100,
-        },
-      ],
-      [
-        titleButtonMarkerColorElement,
-        {
-          property: 'markerColor',
-        },
-      ],
-      [
-        titleButtonMarkerSizeElement,
-        {
-          property: 'markerSize',
-          min: 2,
-          max: 60,
-        },
-      ],
-      [
-        titleButtonMarkerLeftElement,
-        {
-          property: 'markerLeft',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        titleButtonMarkerTopElement,
-        {
-          property: 'markerTop',
-          min: -100,
-          max: 200,
-        },
-      ],
+  const effectVisibleComponentById = rangeTable(ctx, [
+      ['titleButtonMainColorElement', { property: 'mainColor' }],
+      ['titleButtonSecondaryColorElement', { property: 'secondaryColor' }],
+      ['titleButtonMainSizeElement', { property: 'mainSize', min: 8, max: 200 }],
+      ['titleButtonSecondarySizeElement', { property: 'secondarySize', min: 6, max: 100 }],
+      ['titleButtonMainWeightElement', { property: 'mainWeight', min: 0, max: 1 }],
+      ['titleButtonSecondaryWeightElement', { property: 'secondaryWeight', min: 0, max: 1 }],
+      ['titleButtonMainSpacingElement', { property: 'mainSpacing', min: -20, max: 100 }],
+      ['titleButtonSecondarySpacingElement', { property: 'secondarySpacing', min: -20, max: 100 }],
+      ['titleButtonSecondaryLineGapElement', { property: 'secondaryLineGap', min: 0, max: 100 }],
+      ['titleButtonMainLeftElement', { property: 'mainTextLeft', min: -100, max: 200 }],
+      ['titleButtonMainTopElement', { property: 'mainTextTop', min: -100, max: 200 }],
+      ['titleButtonSecondaryLeftElement', { property: 'secondaryTextLeft', min: -100, max: 200 }],
+      ['titleButtonSecondaryTopElement', { property: 'secondaryTextTop', min: -100, max: 200 }],
+      ['titleButtonIconColorElement', { property: 'iconColor' }],
+      ['titleButtonIconSizeElement', { property: 'iconSize', min: 1, max: 100 }],
+      ['titleButtonIconLeftElement', { property: 'iconLeft', min: -100, max: 200 }],
+      ['titleButtonIconTopElement', { property: 'iconTop', min: -100, max: 200 }],
+      ['titleButtonFrameColorElement', { property: 'frameColor' }],
+      ['titleButtonFrameWidthElement', { property: 'frameWidth', min: 0, max: 12 }],
+      ['titleButtonFrameSizeElement', { property: 'frameSize', min: 10, max: 300 }],
+      ['titleButtonFrameSpacingElement', { property: 'frameSpacing', min: 0, max: 300 }],
+      ['titleButtonFrameOffsetXElement', { property: 'frameOffsetX', min: -100, max: 100 }],
+      ['titleButtonFrameOffsetYElement', { property: 'frameOffsetY', min: -100, max: 100 }],
+      ['titleButtonMarkerColorElement', { property: 'markerColor' }],
+      ['titleButtonMarkerSizeElement', { property: 'markerSize', min: 2, max: 60 }],
+      ['titleButtonMarkerLeftElement', { property: 'markerLeft', min: -100, max: 200 }],
+      ['titleButtonMarkerTopElement', { property: 'markerTop', min: -100, max: 200 }],
     ]),
     titleButtonLayoutFieldByInput = new Map([
       [titleButtonLeftElement, 'left'],
@@ -1103,109 +457,21 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
       [titleButtonScaleElement, 'scale'],
       [titleButtonRotationElement, 'rotation'],
     ]),
-    previewStateByInputElementById = new Map([
-      [
-        lightStatisticsIconColorElement,
-        {
-          property: 'iconColor',
-        },
-      ],
-      [
-        lightStatisticsIconActiveColorElement,
-        {
-          property: 'iconActiveColor',
-        },
-      ],
-      [
-        lightStatisticsIconSizeElement,
-        {
-          property: 'iconSize',
-          min: 8,
-          max: 100,
-        },
-      ],
-      [
-        lightStatisticsTitleColorElement,
-        {
-          property: 'titleColor',
-        },
-      ],
-      [
-        lightStatisticsTitleSizeElement,
-        {
-          property: 'titleSize',
-          min: 8,
-          max: 100,
-        },
-      ],
-      [
-        lightStatisticsTitleWeightElement,
-        {
-          property: 'titleWeight',
-          min: 0,
-          max: 1,
-        },
-      ],
-      [
-        lightStatisticsTitleSpacingElement,
-        {
-          property: 'titleSpacing',
-          min: -20,
-          max: 100,
-        },
-      ],
-      [
-        lightStatisticsCountColorElement,
-        {
-          property: 'countColor',
-        },
-      ],
-      [
-        lightStatisticsCountActiveColorElement,
-        {
-          property: 'countActiveColor',
-        },
-      ],
-      [
-        lightStatisticsCountSizeElement,
-        {
-          property: 'countSize',
-          min: 8,
-          max: 140,
-        },
-      ],
-      [
-        lightStatisticsCountWeightElement,
-        {
-          property: 'countWeight',
-          min: 0,
-          max: 1,
-        },
-      ],
-      [
-        lightStatisticsCountSpacingElement,
-        {
-          property: 'countSpacing',
-          min: -20,
-          max: 100,
-        },
-      ],
-      [
-        lightStatisticsIconGapElement,
-        {
-          property: 'iconGap',
-          min: 0,
-          max: 40,
-        },
-      ],
-      [
-        lightStatisticsCountGapElement,
-        {
-          property: 'countGap',
-          min: 0,
-          max: 40,
-        },
-      ],
+    previewStateByInputElementById = rangeTable(ctx, [
+      ['lightStatisticsIconColorElement', { property: 'iconColor' }],
+      ['lightStatisticsIconActiveColorElement', { property: 'iconActiveColor' }],
+      ['lightStatisticsIconSizeElement', { property: 'iconSize', min: 8, max: 100 }],
+      ['lightStatisticsTitleColorElement', { property: 'titleColor' }],
+      ['lightStatisticsTitleSizeElement', { property: 'titleSize', min: 8, max: 100 }],
+      ['lightStatisticsTitleWeightElement', { property: 'titleWeight', min: 0, max: 1 }],
+      ['lightStatisticsTitleSpacingElement', { property: 'titleSpacing', min: -20, max: 100 }],
+      ['lightStatisticsCountColorElement', { property: 'countColor' }],
+      ['lightStatisticsCountActiveColorElement', { property: 'countActiveColor' }],
+      ['lightStatisticsCountSizeElement', { property: 'countSize', min: 8, max: 140 }],
+      ['lightStatisticsCountWeightElement', { property: 'countWeight', min: 0, max: 1 }],
+      ['lightStatisticsCountSpacingElement', { property: 'countSpacing', min: -20, max: 100 }],
+      ['lightStatisticsIconGapElement', { property: 'iconGap', min: 0, max: 40 }],
+      ['lightStatisticsCountGapElement', { property: 'countGap', min: 0, max: 40 }],
     ]),
     previewStateByInputElementByKey = new Map([
       [lightStatisticsLeftElement, 'left'],
@@ -1908,7 +1174,7 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
         {
           property: 'airflowOffsetX',
           limits: (previewStateValue: any, previewButtonNode: any) => {
-            const isButtonActive = airflowCanvasOffsetBounds2(previewStateValue, previewButtonNode.canvas)
+            const isButtonActive = airflowCanvasOffsetBounds(previewStateValue, previewButtonNode.canvas)
             return {
               min: isButtonActive.minX,
               max: isButtonActive.maxX,
@@ -1921,7 +1187,7 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
         {
           property: 'airflowOffsetY',
           limits: (applyIconButtonPreviewState: any, previewComponentIdForIcon: any) => {
-            const previewComponentIdForIconState = airflowCanvasOffsetBounds2(
+            const previewComponentIdForIconState = airflowCanvasOffsetBounds(
               applyIconButtonPreviewState,
               previewComponentIdForIcon.canvas,
             )
@@ -1974,58 +1240,15 @@ export function createEffectPreviewInputTables(ctx: EffectPreviewInputElementRef
       [airConditionerScaleElement, 'scale'],
       [airConditionerRotationElement, 'rotation'],
     ]),
-    cameraFrameStyleByInput = new Map([
-      [
-        cameraFrameColorElement,
-        {
-          property: 'frameColor',
-        },
-      ],
-      [
-        cameraFrameWidthElement,
-        {
-          property: 'frameWidth',
-          min: 0,
-          max: 20,
-        },
-      ],
-      [
-        cameraRadiusElement,
-        {
-          property: 'radius',
-          min: 0,
-          max: 50,
-          divisor: 100,
-        },
-      ],
-      [
-        cameraFrameAngleElement,
-        {
-          property: 'frameAngle',
-          min: 0,
-          max: 360,
-        },
-      ],
-      [
-        cameraFrameOpacityElement,
-        {
-          property: 'frameOpacity',
-          min: 0,
-          max: 100,
-          divisor: 100,
-        },
-      ],
+    cameraFrameStyleByInput = rangeTable(ctx, [
+      ['cameraFrameColorElement', { property: 'frameColor' }],
+      ['cameraFrameWidthElement', { property: 'frameWidth', min: 0, max: 20 }],
+      ['cameraRadiusElement', { property: 'radius', min: 0, max: 50, divisor: 100 }],
+      ['cameraFrameAngleElement', { property: 'frameAngle', min: 0, max: 360 }],
+      ['cameraFrameOpacityElement', { property: 'frameOpacity', min: 0, max: 100, divisor: 100 }],
     ]),
-    previewModeForIconById = new Map([
-      [
-        vacuumMapOpacityElement,
-        {
-          property: 'opacity',
-          min: 0,
-          max: 100,
-          divisor: 100,
-        },
-      ],
+    previewModeForIconById = rangeTable(ctx, [
+      ['vacuumMapOpacityElement', { property: 'opacity', min: 0, max: 100, divisor: 100 }],
     ]),
     vacuumMapLayoutFieldByInput = new Map([
       [vacuumMapLeftElement, 'left'],
@@ -2072,69 +1295,14 @@ type InspectorSubmitElementRefs = ReturnType<typeof queryEditorElements>
  * 正文逐字保留，只有「残留依赖显式化」这一处人工改动。
  */
 export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
-  const {
-    airConditionerLabelElement,
-    airConditionerMainTextElement,
-    airConditionerSecondaryTextElement,
-    cameraLabelElement,
-    dateLabelElement,
-    ibeLabelElement,
-    iconButtonLabelElement,
-    iconButtonMainTextElement,
-    iconButtonSecondaryTextElement,
-    imageLabelElement,
-    lightStatisticsLabelElement,
-    lightStatisticsTitleElement,
-    lineChartLabelElement,
-    navigationLabelElement,
-    navigationMainTextElement,
-    navigationSecondaryTextElement,
-    panelFrameLabelTextInputElement,
-    panelFrameMainTextInputElement,
-    panelFrameSecondaryTextInputElement,
-    timeLabelElement,
-    titleButtonLabelElement,
-    titleButtonMainTextElement,
-    titleButtonSecondaryLine1Element,
-    titleButtonSecondaryLine2Element,
-    vacuumMapLabelElement,
-    weatherLabelElement,
-  } = ctx
-  const airConditionerInspectorSubmitEventById = new Map([
+  const { titleButtonSecondaryLine1Element, titleButtonSecondaryLine2Element } = ctx
+  const airConditionerInspectorSubmitEventById = rangeTable(ctx, [
+      ['imageLabelElement', { componentType: 'image', property: 'label', trim: true }],
+      ['ibeLabelElement', { componentType: 'icon-button-effect', property: 'label', trim: true }],
+      ['titleButtonLabelElement', { componentType: 'title-button', property: 'label', trim: true }],
+      ['titleButtonMainTextElement', { componentType: 'title-button', property: 'mainText', trim: false }],
       [
-        imageLabelElement,
-        {
-          componentType: 'image',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        ibeLabelElement,
-        {
-          componentType: 'icon-button-effect',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        titleButtonLabelElement,
-        {
-          componentType: 'title-button',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        titleButtonMainTextElement,
-        {
-          componentType: 'title-button',
-          property: 'mainText',
-          trim: false,
-        },
-      ],
-      [
-        titleButtonSecondaryLine1Element,
+        'titleButtonSecondaryLine1Element',
         {
           componentType: 'title-button',
           property: 'secondaryText',
@@ -2143,7 +1311,7 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
         },
       ],
       [
-        titleButtonSecondaryLine2Element,
+        'titleButtonSecondaryLine2Element',
         {
           componentType: 'title-button',
           property: 'secondaryText',
@@ -2151,24 +1319,10 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
           getValue: () => titleButtonSecondaryLine1Element.value + '\n' + titleButtonSecondaryLine2Element.value,
         },
       ],
+      ['lightStatisticsLabelElement', { componentType: 'light-statistics', property: 'label', trim: true }],
+      ['lightStatisticsTitleElement', { componentType: 'light-statistics', property: 'title', trim: false }],
       [
-        lightStatisticsLabelElement,
-        {
-          componentType: 'light-statistics',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        lightStatisticsTitleElement,
-        {
-          componentType: 'light-statistics',
-          property: 'title',
-          trim: false,
-        },
-      ],
-      [
-        iconButtonLabelElement,
+        'iconButtonLabelElement',
         {
           componentType: 'icon-button',
           componentTypes: ['icon-button', 'device-button', 'presence-sensor'],
@@ -2177,7 +1331,7 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
         },
       ],
       [
-        iconButtonMainTextElement,
+        'iconButtonMainTextElement',
         {
           componentType: 'icon-button',
           componentTypes: ['icon-button', 'device-button', 'presence-sensor'],
@@ -2186,7 +1340,7 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
         },
       ],
       [
-        iconButtonSecondaryTextElement,
+        'iconButtonSecondaryTextElement',
         {
           componentType: 'icon-button',
           componentTypes: ['icon-button', 'device-button', 'presence-sensor'],
@@ -2194,104 +1348,23 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
           trim: false,
         },
       ],
+      ['vacuumMapLabelElement', { componentType: 'vacuum-map', property: 'label', trim: true }],
+      ['cameraLabelElement', { componentType: 'camera', property: 'label', trim: true }],
+      ['airConditionerLabelElement', { componentType: 'air-conditioner', property: 'label', trim: true }],
+      ['airConditionerMainTextElement', { componentType: 'air-conditioner', property: 'mainText', trim: false }],
       [
-        vacuumMapLabelElement,
-        {
-          componentType: 'vacuum-map',
-          property: 'label',
-          trim: true,
-        },
+        'airConditionerSecondaryTextElement',
+        { componentType: 'air-conditioner', property: 'secondaryText', trim: false },
       ],
+      ['timeLabelElement', { componentType: 'time', property: 'label', trim: true }],
+      ['dateLabelElement', { componentType: 'date', property: 'label', trim: true }],
+      ['weatherLabelElement', { componentType: 'weather', property: 'label', trim: true }],
+      ['lineChartLabelElement', { componentType: 'line-chart', property: 'label', trim: true }],
+      ['panelFrameLabelTextInputElement', { componentType: 'panel-frame', property: 'label', trim: true }],
+      ['panelFrameMainTextInputElement', { componentType: 'panel-frame', property: 'mainText', trim: false }],
+      ['panelFrameSecondaryTextInputElement', { componentType: 'panel-frame', property: 'secondaryText', trim: false }],
       [
-        cameraLabelElement,
-        {
-          componentType: 'camera',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        airConditionerLabelElement,
-        {
-          componentType: 'air-conditioner',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        airConditionerMainTextElement,
-        {
-          componentType: 'air-conditioner',
-          property: 'mainText',
-          trim: false,
-        },
-      ],
-      [
-        airConditionerSecondaryTextElement,
-        {
-          componentType: 'air-conditioner',
-          property: 'secondaryText',
-          trim: false,
-        },
-      ],
-      [
-        timeLabelElement,
-        {
-          componentType: 'time',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        dateLabelElement,
-        {
-          componentType: 'date',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        weatherLabelElement,
-        {
-          componentType: 'weather',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        lineChartLabelElement,
-        {
-          componentType: 'line-chart',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        panelFrameLabelTextInputElement,
-        {
-          componentType: 'panel-frame',
-          property: 'label',
-          trim: true,
-        },
-      ],
-      [
-        panelFrameMainTextInputElement,
-        {
-          componentType: 'panel-frame',
-          property: 'mainText',
-          trim: false,
-        },
-      ],
-      [
-        panelFrameSecondaryTextInputElement,
-        {
-          componentType: 'panel-frame',
-          property: 'secondaryText',
-          trim: false,
-        },
-      ],
-      [
-        navigationLabelElement,
+        'navigationLabelElement',
         {
           componentType: 'navigation-button',
           componentTypes: ['navigation-button', 'scene-mode'],
@@ -2300,7 +1373,7 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
         },
       ],
       [
-        navigationMainTextElement,
+        'navigationMainTextElement',
         {
           componentType: 'navigation-button',
           componentTypes: ['navigation-button', 'scene-mode'],
@@ -2309,7 +1382,7 @@ export function createInspectorSubmitTables(ctx: InspectorSubmitElementRefs) {
         },
       ],
       [
-        navigationSecondaryTextElement,
+        'navigationSecondaryTextElement',
         {
           componentType: 'navigation-button',
           componentTypes: ['navigation-button', 'scene-mode'],
@@ -2341,195 +1414,41 @@ type ExportSpliceElementRefs = ReturnType<typeof queryEditorElements>
  */
 export function createExportSpliceTables(ctx: ExportSpliceElementRefs) {
   const {
-    ibeBrightnessRealtimeElement,
     ibeButtonOffColorElement,
     ibeButtonOnColorElement,
-    ibeButtonOpacityElement,
-    ibeColorTemperatureRealtimeElement,
-    ibeEffectFadeDurationElement,
-    ibeEffectLeftElement,
-    ibeEffectOpacityElement,
-    ibeEffectRotationElement,
-    ibeEffectScaleElement,
-    ibeEffectTopElement,
-    ibeFrameColorElement,
-    ibeFrameOpacityElement,
-    ibeFrameWidthElement,
-    ibeGlowColorElement,
     ibeGlowOffStrengthElement,
     ibeGlowOnStrengthElement,
     ibeHeightElement,
     ibeIconOffColorElement,
     ibeIconOnColorElement,
-    ibeIconSizeElement,
     ibeLeftElement,
-    ibeRadiusElement,
     ibeRotationElement,
     ibeScaleElement,
     ibeTopElement,
     ibeWidthElement,
   } = ctx
-  const exportSpliceErrorById = new Map([
-      [
-        ibeColorTemperatureRealtimeElement,
-        {
-          property: 'effectColorTemperatureRealtime',
-          type: 'boolean',
-        },
-      ],
-      [
-        ibeBrightnessRealtimeElement,
-        {
-          property: 'effectBrightnessRealtime',
-          type: 'boolean',
-        },
-      ],
-      [
-        ibeIconOffColorElement,
-        {
-          property: 'iconOffColor',
-        },
-      ],
-      [
-        ibeIconOnColorElement,
-        {
-          property: 'iconOnColor',
-        },
-      ],
-      [
-        ibeIconSizeElement,
-        {
-          property: 'iconSize',
-          min: 1,
-          max: 100,
-        },
-      ],
-      [
-        ibeButtonOffColorElement,
-        {
-          property: 'buttonOffColor',
-        },
-      ],
-      [
-        ibeButtonOnColorElement,
-        {
-          property: 'buttonOnColor',
-        },
-      ],
-      [
-        ibeButtonOpacityElement,
-        {
-          property: 'buttonOpacity',
-          min: 0,
-          max: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        ibeFrameColorElement,
-        {
-          property: 'frameColor',
-        },
-      ],
-      [
-        ibeFrameWidthElement,
-        {
-          property: 'frameWidth',
-          min: 0,
-          max: 20,
-        },
-      ],
-      [
-        ibeFrameOpacityElement,
-        {
-          property: 'frameOpacity',
-          min: 0,
-          max: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        ibeRadiusElement,
-        {
-          property: 'radius',
-          min: 0,
-          max: 50,
-        },
-      ],
-      [
-        ibeGlowColorElement,
-        {
-          property: 'glowColor',
-        },
-      ],
-      [
-        ibeGlowOffStrengthElement,
-        {
-          property: 'glowOffStrength',
-          min: 0,
-          max: 300,
-          divisor: 100,
-        },
-      ],
-      [
-        ibeGlowOnStrengthElement,
-        {
-          property: 'glowOnStrength',
-          min: 0,
-          max: 300,
-          divisor: 100,
-        },
-      ],
-      [
-        ibeEffectOpacityElement,
-        {
-          property: 'effectOpacity',
-          min: 0,
-          max: 100,
-          divisor: 100,
-        },
-      ],
-      [
-        ibeEffectFadeDurationElement,
-        {
-          property: 'effectFadeDuration',
-          min: 0,
-          max: 3,
-        },
-      ],
-      [
-        ibeEffectLeftElement,
-        {
-          property: 'effectLeft',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        ibeEffectTopElement,
-        {
-          property: 'effectTop',
-          min: -100,
-          max: 200,
-        },
-      ],
-      [
-        ibeEffectScaleElement,
-        {
-          property: 'effectScale',
-          min: 1,
-          max: 500,
-          divisor: 100,
-        },
-      ],
-      [
-        ibeEffectRotationElement,
-        {
-          property: 'effectRotation',
-          min: -360,
-          max: 360,
-        },
-      ],
+  const exportSpliceErrorById = rangeTable(ctx, [
+      ['ibeColorTemperatureRealtimeElement', { property: 'effectColorTemperatureRealtime', type: 'boolean' }],
+      ['ibeBrightnessRealtimeElement', { property: 'effectBrightnessRealtime', type: 'boolean' }],
+      ['ibeIconOffColorElement', { property: 'iconOffColor' }],
+      ['ibeIconOnColorElement', { property: 'iconOnColor' }],
+      ['ibeIconSizeElement', { property: 'iconSize', min: 1, max: 100 }],
+      ['ibeButtonOffColorElement', { property: 'buttonOffColor' }],
+      ['ibeButtonOnColorElement', { property: 'buttonOnColor' }],
+      ['ibeButtonOpacityElement', { property: 'buttonOpacity', min: 0, max: 100, divisor: 100 }],
+      ['ibeFrameColorElement', { property: 'frameColor' }],
+      ['ibeFrameWidthElement', { property: 'frameWidth', min: 0, max: 20 }],
+      ['ibeFrameOpacityElement', { property: 'frameOpacity', min: 0, max: 100, divisor: 100 }],
+      ['ibeRadiusElement', { property: 'radius', min: 0, max: 50 }],
+      ['ibeGlowColorElement', { property: 'glowColor' }],
+      ['ibeGlowOffStrengthElement', { property: 'glowOffStrength', min: 0, max: 300, divisor: 100 }],
+      ['ibeGlowOnStrengthElement', { property: 'glowOnStrength', min: 0, max: 300, divisor: 100 }],
+      ['ibeEffectOpacityElement', { property: 'effectOpacity', min: 0, max: 100, divisor: 100 }],
+      ['ibeEffectFadeDurationElement', { property: 'effectFadeDuration', min: 0, max: 3 }],
+      ['ibeEffectLeftElement', { property: 'effectLeft', min: -100, max: 200 }],
+      ['ibeEffectTopElement', { property: 'effectTop', min: -100, max: 200 }],
+      ['ibeEffectScaleElement', { property: 'effectScale', min: 1, max: 500, divisor: 100 }],
+      ['ibeEffectRotationElement', { property: 'effectRotation', min: -360, max: 360 }],
     ]),
     iconEffectStateByInput = new Map([
       [ibeIconOffColorElement, 'off'],

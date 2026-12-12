@@ -8,7 +8,7 @@ import {
 import { percentageBarDefaults, percentageBarDimensions } from '../shared/percentage-bar-model'
 import { FLOW_LINE_DEFAULTS } from '../shared/flow-line-model'
 import { onNavigationStyleApplyDialogCloseValue } from './metadata/editor-navigation-style-metadata'
-import { interaction3dTemplate as interaction3dTemplate2 } from '../bridge/definition'
+import { interaction3dTemplate } from '../bridge/definition'
 
 /**
  * 控件模板共享默认值：`scene-mode` 的默认外观（被模板定义与检查器共用）。
@@ -1446,7 +1446,7 @@ export {
 } from './component-template-metrics'
 
 const templatesById = new Map()
-registerComponentTemplate(interaction3dTemplate2)
+registerComponentTemplate(interaction3dTemplate)
 for (const componentTemplate of [
   ...displayTemplates,
   ...buttonTemplates,

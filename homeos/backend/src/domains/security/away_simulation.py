@@ -22,6 +22,8 @@ from .layout import schedule_security_event
 from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import AwayPatternBucket
 from ...platform.core.entity.domain import get_entity_domain
+from ...platform.core.runtime.clock import iso_ms_or_none
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
 from ...platform.core.runtime.zoned_time import zoned_date_parts
 
 logger = logging.getLogger("homeos.security.away_sim")
@@ -233,7 +235,7 @@ class AwaySimulationService:
                     "hour": row.hour,
                     "lightOnProb": row.light_on_prob,
                     "sampleCount": row.sample_count,
-                    "updatedAt": _iso(row.updated_at),
+                    "updatedAt": iso_ms_or_none(row.updated_at),
                 }
                 for row in rows
             ],
@@ -536,14 +538,3 @@ class AwaySimulationService:
                 self._schedule_next()
 
 
-def _iso(value: Any) -> str | None:
-    if value is None:
-        return None
-    return value.strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()

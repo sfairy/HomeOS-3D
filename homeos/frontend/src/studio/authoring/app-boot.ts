@@ -784,9 +784,7 @@ export function bootStudio(): void {
         get activeToolLabel() {
           return activeToolLabel
         },
-        get addLightModel() {
-          return addLightModel
-        },
+        addLightModel,
         get adjustFrameSize() {
           return adjustFrameSize
         },
@@ -2363,9 +2361,7 @@ export function bootStudio(): void {
         get toolHelpElement() {
           return toolHelpElement
         },
-        get toolHelpMessages() {
-          return toolHelpMessages
-        },
+        toolHelpMessages,
         get transitionLightGroups() {
           return transitionLightGroups
         },

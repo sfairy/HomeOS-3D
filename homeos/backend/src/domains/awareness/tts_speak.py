@@ -19,6 +19,7 @@ import logging
 import time
 from typing import Any
 
+from ...platform.core.config_sections import config_section
 from ...platform.core.http.errors import api_error, bad_request
 
 logger = logging.getLogger("homeos.awareness.tts")
@@ -50,16 +51,13 @@ class TtsSpeakService:
 
     # 配置
     def _external(self) -> dict[str, Any]:
-        value = self._app_config.get("external")
-        return value if isinstance(value, dict) else {}
+        return config_section(self._app_config, "external")
 
     def _voice(self) -> dict[str, Any]:
-        value = self._app_config.get("voice")
-        return value if isinstance(value, dict) else {}
+        return config_section(self._app_config, "voice")
 
     def _other(self) -> dict[str, Any]:
-        value = self._app_config.get("other")
-        return value if isinstance(value, dict) else {}
+        return config_section(self._app_config, "other")
 
     def enabled(self) -> bool:
         """播报总开关：``voice.ttsEnabled`` 缺省开启（与前端 ``ttsEnabled !== false`` 同口径）。

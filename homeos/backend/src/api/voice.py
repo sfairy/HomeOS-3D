@@ -23,6 +23,7 @@ from .router import NestRouter
 from .schemas.base import StrictModel
 from ..dependencies import license_feature
 from ..domains.license import features as feature_codes
+from ..platform.core.http.validators import string_list, string_value
 from ..platform.security.auth_context import require_user
 
 router = NestRouter(
@@ -32,35 +33,13 @@ router = NestRouter(
 )
 
 
-def _string_value(message: str):
-    def check(value: Any) -> Any:
-        if value is None or isinstance(value, str):
-            return value
-        raise ValueError(message)
-
-    return check
-
-
-def _string_list(array_message: str, item_message: str):
-    def check(value: Any) -> Any:
-        if value is None:
-            return value
-        if not isinstance(value, list):
-            raise ValueError(array_message)
-        if any(not isinstance(item, str) for item in value):
-            raise ValueError(item_message)
-        return value
-
-    return check
-
-
-AudioField = Annotated[str, BeforeValidator(_string_value("audio 须为字符串"))]
-FormatField = Annotated[str, BeforeValidator(_string_value("format 须为字符串"))]
-TextField = Annotated[str, BeforeValidator(_string_value("text 须为字符串"))]
-MessageField = Annotated[str, BeforeValidator(_string_value("message 须为字符串"))]
-MediaPlayerField = Annotated[str, BeforeValidator(_string_value("mediaPlayer 须为字符串"))]
+AudioField = Annotated[str, BeforeValidator(string_value("audio 须为字符串"))]
+FormatField = Annotated[str, BeforeValidator(string_value("format 须为字符串"))]
+TextField = Annotated[str, BeforeValidator(string_value("text 须为字符串"))]
+MessageField = Annotated[str, BeforeValidator(string_value("message 须为字符串"))]
+MediaPlayerField = Annotated[str, BeforeValidator(string_value("mediaPlayer 须为字符串"))]
 MediaPlayersField = Annotated[
-    list[str], BeforeValidator(_string_list("mediaPlayers 须为数组", "mediaPlayers 每项须为字符串"))
+    list[str], BeforeValidator(string_list("mediaPlayers 须为数组", "mediaPlayers 每项须为字符串"))
 ]
 
 

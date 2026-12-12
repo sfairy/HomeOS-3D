@@ -13,8 +13,8 @@ import {
   reportDashboardFontError,
   type DashboardFontsController,
 } from '@/studio/shared/dashboard-fonts'
-import { prepareSceneDocument as prepareSceneDocument2 } from '../cache'
-import { stageStartup as stageStartup2 } from '../stage-startup'
+import { prepareSceneDocument } from '../cache'
+import { stageStartup } from '../stage-startup'
 import { describeStageFailure } from '@/studio/shared/util/stage-failure-message'
 import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'
 import { STUDIO_COMPAT_NOTICE, studioCompatModeSource } from '../gpu-compat'
@@ -68,7 +68,7 @@ async function applyStudioFontsFromQuery(applyToDom: boolean) {
 
 /** 走 stage 预热时字体已随草稿并行加载；否则（独立户型图 / 自动导图）在这里按查询串加载。 */
 function waitForStudioFonts(applyToDom: boolean) {
-  return stageStartup2 ? stageStartup2.fontReady : applyStudioFontsFromQuery(applyToDom)
+  return stageStartup ? stageStartup.fontReady : applyStudioFontsFromQuery(applyToDom)
 }
 
 export function disposeStudioFonts() {
@@ -115,7 +115,7 @@ export async function startupStudio(deps: StudioBootDeps) {
     announceStudioCompatMode(deps)
     // 阶段②：渲染器就位，接下来是一次草稿往返 —— 这时说「读取户型」才是用户真正在等的事。
     studioStartupPhase('正在读取户型…')
-    const draftRequest = deps.fetchStudioApi(stageStartup2?.path || '/studio3d', {}, stageStartup2?.response)
+    const draftRequest = deps.fetchStudioApi(stageStartup?.path || '/studio3d', {}, stageStartup?.response)
     // 草稿请求与遮罩共用中止信号：用户点重试 / 关页面时不再白等一次往返。
     const xa3 = await (overlayActive ? studioStartupWait(draftRequest) : draftRequest)
     // 首帧面板比例缓存：记下**服务端草稿里的原值**（未经布局夹紧），下次进入绘制台
@@ -138,9 +138,9 @@ export async function startupStudio(deps: StudioBootDeps) {
       deps.stageLoadTiming('draft-fetched'),
       (document.title = '户型图绘制')
     let sceneDocument: any = null
-    if (stageStartup2) {
-      const { cache: startupCache, key: startupKey } = stageStartup2,
-        preparedDocument = prepareSceneDocument2(xa3, startupCache.peek(startupKey), deps.normalizeDocument)
+    if (stageStartup) {
+      const { cache: startupCache, key: startupKey } = stageStartup,
+        preparedDocument = prepareSceneDocument(xa3, startupCache.peek(startupKey), deps.normalizeDocument)
       ;(sceneDocument = preparedDocument.document),
         deps.stageLoadTiming(preparedDocument.reused ? 'scene-preparation-reused' : 'scene-preparation-built'),
         preparedDocument.reused || startupCache.schedule(startupKey, xa3, sceneDocument)
@@ -151,7 +151,7 @@ export async function startupStudio(deps: StudioBootDeps) {
     studioStartupPhase('正在构建户型…')
     await registryReady
     if ((await deps.applyLoadedDraft(xa3, sceneDocument), deps.stageLoadTiming('draft-loaded'), deps.isEmbeddedStage)) {
-      const module = await stageStartup2!.module
+      const module = await stageStartup!.module
       await new Promise(requestAnimationFrame),
         module.mountStage(deps.runStudioRenderLoop()),
         deps.stageLoadTiming('stage-mounted')

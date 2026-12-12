@@ -15,33 +15,30 @@
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { catalogEntityLabel } from './catalog-entity-label'
 import {
-  defaultDeviceStatusRule as defaultDeviceStatusRule2,
+  defaultDeviceStatusRule,
   deviceIndicatorChoices as deviceIndicatorChoices2,
   deviceStatusChoices as deviceStatusChoices2,
-  NUMERIC_OPERATORS as NUMERIC_OPERATORS2,
+  NUMERIC_OPERATORS,
 } from '../../../device/device'
-import {
-  indicatorConditionFields as indicatorConditionFields2,
-  indicatorEntitySupport as indicatorEntitySupport2,
-} from './indicator-condition-editor'
-import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@/studio/bridge/definition'
+import { indicatorConditionFields, indicatorEntitySupport } from './indicator-condition-editor'
+import { normalizeInteraction3dLightingMode } from '@/studio/bridge/definition'
 import { appendConfigListSummary } from '../../config-list-summary'
-import { withInteractionLightEffects as withInteractionLightEffects2 } from '@/studio/bridge/presets'
+import { withInteractionLightEffects } from '@/studio/bridge/presets'
 import {
-  normalizeTemperatureHumidity as normalizeTemperatureHumidity2,
-  DEFAULT_LABEL_ICON_SIZE as DEFAULT_LABEL_ICON_SIZE2,
-  DEFAULT_LABEL_SIZE as DEFAULT_LABEL_SIZE2,
-  ENVIRONMENT_BATTERY as ENVIRONMENT_BATTERY2,
-  ENVIRONMENT_METRICS as ENVIRONMENT_METRICS2,
-  MAX_LABEL_ICON_SIZE as MAX_LABEL_ICON_SIZE2,
-  MAX_LABEL_SIZE as MAX_LABEL_SIZE2,
-  MIN_LABEL_ICON_SIZE as MIN_LABEL_ICON_SIZE2,
-  MIN_LABEL_SIZE as MIN_LABEL_SIZE2,
-  temperatureHumidityFloorCenter as temperatureHumidityFloorCenter2,
+  normalizeTemperatureHumidity,
+  DEFAULT_LABEL_ICON_SIZE,
+  DEFAULT_LABEL_SIZE,
+  ENVIRONMENT_BATTERY,
+  ENVIRONMENT_METRICS,
+  MAX_LABEL_ICON_SIZE,
+  MAX_LABEL_SIZE,
+  MIN_LABEL_ICON_SIZE,
+  MIN_LABEL_SIZE,
+  temperatureHumidityFloorCenter,
 } from '@/studio/bridge/temperature-humidity'
-import { appendBackgroundOpacityControl as appendBackgroundOpacityControl2 } from '../../../core/label-appearance'
-import { curtainGroupEntryId as curtainGroupEntryId2 } from '../../../cover/cover'
-import { randomUUID as randomUUID2 } from '@/kernel/core/random-uuid'
+import { appendBackgroundOpacityControl } from '../../../core/label-appearance'
+import { curtainGroupEntryId } from '../../../cover/cover'
+import { randomUUID } from '@/kernel/core/random-uuid'
 import { bindPickerRow } from './picker-row'
 import { openConfigurationPicker } from '../../configuration-picker'
 
@@ -110,7 +107,7 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
     editorHost.structuredClone2.environment = {
       ...editorHost.structuredClone2.environment,
       temperatureHumidity: (editorHost.structuredClone2.environment?.temperatureHumidity || []).map(
-        normalizeTemperatureHumidity2,
+        normalizeTemperatureHumidity,
       ),
     }
     return
@@ -164,9 +161,9 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
           return {
             ...(editorHost.usesModelBinding || editorHost.isTemperatureHumidityMode
               ? normalizedItem
-              : withInteractionLightEffects2(
+              : withInteractionLightEffects(
                   normalizedItem,
-                  normalizeInteraction3dLightingMode2(
+                  normalizeInteraction3dLightingMode(
                     editorHost.structuredClone2.lightingMode,
                     editorHost.structuredClone2.lightingModeVersion,
                   ),
@@ -257,8 +254,8 @@ export function renderStatusRuleSection(
                 : null
             },
     statusRuleProvider =
-      typeof defaultDeviceStatusRule2 == 'function'
-        ? defaultDeviceStatusRule2
+      typeof defaultDeviceStatusRule == 'function'
+        ? defaultDeviceStatusRule
         : (statusFallbackEntity: any, statusRuleKey: any, statusRuleMode: any) => {
             const statusChoiceDefinition = deviceStatusChoicesProvider(statusFallbackEntity, statusRuleKey)
             if (!statusChoiceDefinition) return null
@@ -338,7 +335,7 @@ export function renderStatusRuleSection(
             (entityStateAttributes?.unit_of_measurement ? ' ' + entityStateAttributes.unit_of_measurement : ''),
         ),
       )
-      const statusConditionEditor = indicatorConditionFields2({
+      const statusConditionEditor = indicatorConditionFields({
         body: statusDialogBodyElement,
         node: editorHost.createElement,
         field: createSettingRow,
@@ -412,7 +409,7 @@ export function renderStatusRuleSection(
             const resolvedCatalogEntry =
               selectedEntry?.entityId === selectedEntity ? selectedEntry : resolveCatalogEntry(selectedEntity)
             if (!usedEntityIds(resolvedCatalogEntry)) return
-            const selectedEntitySupport = indicatorEntitySupport2(
+            const selectedEntitySupport = indicatorEntitySupport(
               resolvedCatalogEntry,
               resolveEntityState(selectedEntity),
             )
@@ -551,7 +548,7 @@ export function renderStatusRuleSection(
       // 数值规则在行内给出一句可读摘要，避免每次都要打开弹窗确认阈值。
       if (ruleEntity.kind === 'numeric') {
         const ruleUnit = ruleCatalogEntry.attributes?.unit_of_measurement || '',
-          operatorLabels = NUMERIC_OPERATORS2 as Record<string, string>,
+          operatorLabels = NUMERIC_OPERATORS as Record<string, string>,
           formatRuleCondition = (ruleCondition: any) =>
             (operatorLabels[ruleCondition.operator] || '?') + ' ' + ruleCondition.value + ruleUnit,
           ruleSummaryElement = editorHost.createElement(
@@ -795,7 +792,7 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       if (isCommandStale()) return reportStaleCommand()
       const focusCommand = await editorHost.editorRuntime.focusCommand(
         cameraCommandName,
-        curtainGroupEntryId2(curtainGroup),
+        curtainGroupEntryId(curtainGroup),
         cameraCommandPayload,
       )
       if (editorHost.isDisposed) return
@@ -923,15 +920,15 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
   const addLabelButtonElement = editorHost.createButton('添加环境标签', () => {
     if (!currentFloor || !editorHost.isAccessAllowed) return
     const newLabelDraft = {
-      id: randomUUID2(),
+      id: randomUUID(),
       floorId: currentFloor.id,
       label: '环境标签',
       temperatureEntityId: '',
       humidityEntityId: '',
-      ...temperatureHumidityFloorCenter2(currentFloor),
+      ...temperatureHumidityFloorCenter(currentFloor),
       height: 1.8,
-      size: DEFAULT_LABEL_SIZE2,
-      iconSize: DEFAULT_LABEL_ICON_SIZE2,
+      size: DEFAULT_LABEL_SIZE,
+      iconSize: DEFAULT_LABEL_ICON_SIZE,
       hitSize: 44,
     }
     editorHost.getItemList().push(newLabelDraft),
@@ -1056,11 +1053,11 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
     ;(groupSizeDetailsElement.className = 'i3d-picker-button'),
       createSettingRow(groupHiddenClickableCheckbox, entityFieldLabel + '实体', groupSizeDetailsElement)
   }
-  renderEntityBindingRow(ENVIRONMENT_BATTERY2),
+  renderEntityBindingRow(ENVIRONMENT_BATTERY),
     groupHiddenClickableCheckbox.append(
       editorHost.createElement('p', 'i3d-note', '电量显示在名称右侧；传感器均可选，未绑定的项目不显示。'),
     )
-  for (const pickedGroupHitSizeValue of ENVIRONMENT_METRICS2) renderEntityBindingRow(pickedGroupHitSizeValue)
+  for (const pickedGroupHitSizeValue of ENVIRONMENT_METRICS) renderEntityBindingRow(pickedGroupHitSizeValue)
   const labelPositionSectionElement = createConfigSection('位置与大小'),
     groupPositionGridElement = editorHost.createElement('div', 'i3d-coordinate-grid')
   labelPositionSectionElement.append(groupPositionGridElement)
@@ -1133,8 +1130,8 @@ export function renderAirPurifierBindingSection(
   const { editorHost, refreshEditorPreview, createConfigRow, createSelectRow, createNumberRow } = deps
   const sizeFieldRowElement = createConfigRow(sizeFieldContainer)
   for (const [labelSizeFieldKey, labelSizeFieldLabel, labelSizeDefaultValue, labelSizeMin, labelSizeMax] of [
-    [sizeFieldOptions.width, '信息框宽度（px）', DEFAULT_LABEL_SIZE2, MIN_LABEL_SIZE2, MAX_LABEL_SIZE2],
-    [sizeFieldOptions.font, '文字大小（px）', DEFAULT_LABEL_ICON_SIZE2, MIN_LABEL_ICON_SIZE2, MAX_LABEL_ICON_SIZE2],
+    [sizeFieldOptions.width, '信息框宽度（px）', DEFAULT_LABEL_SIZE, MIN_LABEL_SIZE, MAX_LABEL_SIZE],
+    [sizeFieldOptions.font, '文字大小（px）', DEFAULT_LABEL_ICON_SIZE, MIN_LABEL_ICON_SIZE, MAX_LABEL_ICON_SIZE],
   ])
     createNumberRow(
       sizeFieldRowElement,
@@ -1163,7 +1160,7 @@ export function renderAirPurifierBindingSection(
         ;(sizeFieldTarget.columns = Number(pickedColumnCount)), refreshEditorPreview()
       },
     )
-  const opacityControlElement = appendBackgroundOpacityControl2(
+  const opacityControlElement = appendBackgroundOpacityControl(
     sizeFieldContainer,
     sizeFieldTarget,
     sizeFieldOptions.opacity,

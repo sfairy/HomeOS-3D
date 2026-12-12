@@ -32,9 +32,3 @@
 }
 
 /* ── 卡片 hover 外发光（随页面色） ── */
-.card-hover-glow:hover {
-  box-shadow:
-    var(--page-glow),
-    0 16px 40px rgba(0, 0, 0, 0.35),
-    var(--hos-surface-inset, inset 0 1px 0 rgba(255, 255, 255, 0.07));
-}

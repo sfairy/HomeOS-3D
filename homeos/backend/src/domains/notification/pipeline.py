@@ -29,6 +29,7 @@ from ...platform.core.db.models import AlertRule, Notification, User
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ...platform.core.http.errors import api_error, bad_request
 from ...platform.core.runtime.background import spawn_background
+from ...platform.core.runtime.numbers import coalesce
 from ...platform.core.runtime.params import non_negative_seconds
 from ...platform.core.runtime.voice_alert_keys import voice_alert_key
 
@@ -2014,17 +2015,17 @@ class NotificationSettingsHelper:
             "dndStart": dnd_start,
             "dndEnd": dnd_end,
             "dndActive": is_dnd_active(current_hour_in(self._get_timezone()), int(dnd_start), int(dnd_end)),
-            "globalNotifyEnabled": _coalesce(
+            "globalNotifyEnabled": coalesce(
                 user_prefs.get("globalNotifyEnabled"), global_settings.get("globalNotifyEnabled")
             ),
-            "importantNotifyEnabled": _coalesce(
+            "importantNotifyEnabled": coalesce(
                 user_prefs.get("importantNotifyEnabled"),
                 global_settings.get("importantNotifyEnabled"),
             ),
-            "offlineNotifyEnabled": _coalesce(
+            "offlineNotifyEnabled": coalesce(
                 user_prefs.get("offlineNotifyEnabled"), global_settings.get("offlineNotifyEnabled")
             ),
-            "lowBatteryNotifyEnabled": _coalesce(
+            "lowBatteryNotifyEnabled": coalesce(
                 user_prefs.get("lowBatteryNotifyEnabled"),
                 global_settings.get("lowBatteryNotifyEnabled"),
             ),
@@ -2085,13 +2086,6 @@ class NotificationSettingsHelper:
 
         await asyncio.to_thread(_write)
         return await self.get_settings(user_id)
-
-
-def _coalesce(*values: Any) -> Any:
-    for value in values:
-        if value is not None:
-            return value
-    return None
 
 
 def _parse_object(raw: Any) -> dict[str, Any]:

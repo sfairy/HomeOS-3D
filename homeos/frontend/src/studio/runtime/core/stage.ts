@@ -1149,9 +1149,7 @@ export function mountStage(mountOptions: any) {
       get deviceStates() {
         return ctx.deviceStates
       },
-      get syncCoverIconStates() {
-        return syncCoverIconStates
-      },
+      syncCoverIconStates,
       get collectCoverBindings() {
         return collectCoverBindings
       },
@@ -1181,9 +1179,7 @@ export function mountStage(mountOptions: any) {
         return dreamTiltFeedback
       },
       tiltPreviewByCoverKey,
-      get pruneTiltPreviews() {
-        return pruneTiltPreviews
-      },
+      pruneTiltPreviews,
       get startupProgress() {
         return ctx.startupProgress
       },
@@ -1420,9 +1416,7 @@ export function mountStage(mountOptions: any) {
       get collectTelevisionBindings() {
         return collectTelevisionBindings
       },
-      get element() {
-        return element
-      },
+      element,
       get mediaViewportSize() {
         return ctx.mediaViewportSize
       },
@@ -1522,9 +1516,7 @@ export function mountStage(mountOptions: any) {
       get restoreFocusWithin() {
         return restoreFocusWithin
       },
-      get canvasElement() {
-        return canvasElement
-      },
+      canvasElement,
       get outgoingGhostAnimation() {
         return ctx.outgoingGhostAnimation
       },
@@ -2741,9 +2733,7 @@ export function mountStage(mountOptions: any) {
       get mountOptions() {
         return mountOptions
       },
-      get stopVacuumFollow() {
-        return stopVacuumFollow
-      },
+      stopVacuumFollow,
       get exitFocusMode() {
         return exitFocusMode
       },
@@ -2778,9 +2768,7 @@ export function mountStage(mountOptions: any) {
       set options(value) {
         ctx.options = value
       },
-      get buildFloorCameraConfig() {
-        return buildFloorCameraConfig
-      },
+      buildFloorCameraConfig,
       get activeModule() {
         return ctx.activeModule
       },
@@ -2793,21 +2781,15 @@ export function mountStage(mountOptions: any) {
       set pendingModule(value) {
         ctx.pendingModule = value
       },
-      get syncNasOverlay() {
-        return syncNasOverlay
-      },
+      syncNasOverlay,
       get startCameraMotion() {
         return startCameraMotion
       },
       get applyLightStates() {
         return applyLightStates
       },
-      get syncVacuumMap() {
-        return syncVacuumMap
-      },
-      get syncStageVisibility() {
-        return syncStageVisibility
-      },
+      syncVacuumMap,
+      syncStageVisibility,
       get sceneCacheByKey() {
         return sceneCacheByKey
       },
@@ -2850,15 +2832,11 @@ export function mountStage(mountOptions: any) {
       get renderMarkerPositions() {
         return renderMarkerPositions
       },
-      get updateEditorSelection() {
-        return updateEditorSelection
-      },
+      updateEditorSelection,
       get configureIdleBehaviors() {
         return configureIdleBehaviors
       },
-      get syncPresenceScene() {
-        return syncPresenceScene
-      },
+      syncPresenceScene,
       get presenceWaves() {
         return presenceWaves
       },
@@ -2887,48 +2865,22 @@ export function mountStage(mountOptions: any) {
         return carCharging
       },
       environmentScene,
-      get rebuildCurtainMotion() {
-        return rebuildCurtainMotion
-      },
-      get syncCameraOverlay() {
-        return syncCameraOverlay
-      },
-      get syncEnvironmentLayers() {
-        return syncEnvironmentLayers
-      },
-      get syncVacuumMotion() {
-        return syncVacuumMotion
-      },
-      get collectModuleBindings() {
-        return collectModuleBindings
-      },
+      rebuildCurtainMotion,
+      syncCameraOverlay,
+      syncEnvironmentLayers,
+      syncVacuumMotion,
+      collectModuleBindings,
       get matchesSelectedFloor() {
         return matchesSelectedFloor
       },
-      get collectPreviewCovers() {
-        return collectPreviewCovers
-      },
-      get collectClimateBindings() {
-        return collectClimateBindings
-      },
-      get collectGroupedCovers() {
-        return collectGroupedCovers
-      },
-      get collectNasBindings() {
-        return collectNasBindings
-      },
-      get collectSpeakerBindings() {
-        return collectSpeakerBindings
-      },
-      get collectTelevisionBindings() {
-        return collectTelevisionBindings
-      },
-      get collectGenericDeviceBindings() {
-        return collectGenericDeviceBindings
-      },
-      get collectVacuumBindings() {
-        return collectVacuumBindings
-      },
+      collectPreviewCovers,
+      collectClimateBindings,
+      collectGroupedCovers,
+      collectNasBindings,
+      collectSpeakerBindings,
+      collectTelevisionBindings,
+      collectGenericDeviceBindings,
+      collectVacuumBindings,
       get lockBindings() {
         return lockBindings
       },
@@ -2943,9 +2895,7 @@ export function mountStage(mountOptions: any) {
       deviceMist,
       rangehoodAirflow,
       computerScreens,
-      get syncFloorTabs() {
-        return syncFloorTabs
-      },
+      syncFloorTabs,
       get navigationEditing() {
         return ctx.navigationEditing
       },
@@ -2956,9 +2906,7 @@ export function mountStage(mountOptions: any) {
       get floorTabsElement() {
         return floorTabsElement
       },
-      get toggleModuleTabs() {
-        return toggleModuleTabs
-      },
+      toggleModuleTabs,
       get configuredModuleKinds2() {
         return ctx.configuredModuleKinds2
       },
@@ -3576,9 +3524,7 @@ export function mountStage(mountOptions: any) {
         ctx.cameraMotionSnapshot = value
       },
       getFocusedEntry,
-      get computeGroupBounds() {
-        return computeGroupBounds
-      },
+      computeGroupBounds,
       get presenceScene() {
         return presenceScene
       },
@@ -3600,12 +3546,8 @@ export function mountStage(mountOptions: any) {
       set focusInset(value) {
         ctx.focusInset = value
       },
-      get refreshStageUi() {
-        return refreshStageUi
-      },
-      get syncStageVisibility() {
-        return syncStageVisibility
-      },
+      refreshStageUi,
+      syncStageVisibility,
       get renderMarkerPositions() {
         return renderMarkerPositions
       },
@@ -3668,9 +3610,7 @@ export function mountStage(mountOptions: any) {
       get startCameraMotion() {
         return startCameraMotion
       },
-      get applyLightStates() {
-        return applyLightStates
-      },
+      applyLightStates,
       findBindingById,
       isOverviewOrAllFloors,
       get idleFocusExitControl() {
@@ -3685,12 +3625,8 @@ export function mountStage(mountOptions: any) {
       get activeCameraPose() {
         return ctx.activeCameraPose
       },
-      get three() {
-        return three
-      },
-      get canvasElement() {
-        return canvasElement
-      },
+      three,
+      canvasElement,
       get text() {
         return ctx.text
       },
@@ -3714,9 +3650,7 @@ export function mountStage(mountOptions: any) {
       get controlMediaDevice() {
         return controlMediaDevice
       },
-      get readCoverFeedback() {
-        return readCoverFeedback
-      },
+      readCoverFeedback,
       coverPanelOptions,
       get readLightState() {
         return readLightState
@@ -3784,13 +3718,9 @@ export function mountStage(mountOptions: any) {
       get navigationEditing() {
         return ctx.navigationEditing
       },
-      get element() {
-        return element
-      },
+      element,
       NAVIGATION_DRAG_THRESHOLD,
-      get syncLayoutMetrics() {
-        return syncLayoutMetrics
-      },
+      syncLayoutMetrics,
     }
   }
 
@@ -4082,13 +4012,9 @@ export function mountStage(mountOptions: any) {
       get isControlBusy() {
         return ctx.isControlBusy
       },
-      get resolveLightState() {
-        return resolveLightState
-      },
+      resolveLightState,
       vector,
-      get applyLightStates() {
-        return applyLightStates
-      },
+      applyLightStates,
       get enqueueControlCommand() {
         return enqueueControlCommand
       },

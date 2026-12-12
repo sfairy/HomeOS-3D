@@ -2,26 +2,26 @@
  * 样式类对话框与素材尺寸调整：导航/相机/标题按钮/图标按钮/空调/底图框的「应用样式」流程。
  */
 import { EditorContext } from '../canvas/editor-context'
-import { FLOW_LINE_FIELDS as FLOW_LINE_FIELDS2 } from '../../shared/flow-line-model'
-import { clone as clone2 } from '../editor'
-import { componentLabel as componentLabel2 } from '../editor'
+import { FLOW_LINE_FIELDS } from '../../shared/flow-line-model'
+import { clone } from '../editor'
+import { componentLabel } from '../editor'
 import { createNavigationStyleApplyOption } from '../editor-tools'
 import { entryStateEntry } from '../metadata/editor-navigation-style-metadata'
 import { navigationIconDraftDocumentConfig } from '../metadata/editor-navigation-style-metadata'
 import { navigationIconOptionLabels } from '../metadata/editor-navigation-style-metadata'
 import { navigationPreviewClickComponentIdState } from '../metadata/editor-navigation-style-metadata'
 import { navigationVisibilityComponentValue } from '../metadata/editor-navigation-style-metadata'
-import { normalizeFlowLine as normalizeFlowLine2 } from '../../shared/flow-line-model'
+import { normalizeFlowLine } from '../../shared/flow-line-model'
 import { onNavigationStyleApplyConfirmButtonClickValue } from '../metadata/editor-navigation-style-metadata'
 import { renderPagedPickerDialog } from '../editor-tools'
-import { roundField as roundField2 } from '../editor'
+import { roundField } from '../editor'
 import { renderNavigationStyleApplyTargets as runVariantLowerCore } from '../editor-tools'
 import { styleSourceComponentIdState } from '../metadata/editor-navigation-style-metadata'
 
 export interface StyleDialogsDeps {
   editorCtx: EditorContext
   appliedStylePropertyKey: any
-  applyInspectorDimensionChange: any
+  applyInspectorDimensionChange: (...args: any[]) => any
   entryStateRecord: any
   findReplaceableComponents: any
   handleOperationError: any
@@ -30,17 +30,17 @@ export interface StyleDialogsDeps {
   navigationButtonSavedSettingsByComponentId: any
   navigationIconCopyError: any
   navigationLabelTextInputElement: any
-  navigationStyleApplyDialogElement: any
-  navigationStyleApplyMessageElement: any
-  navigationStyleApplyPropertiesElement: any
+  navigationStyleApplyDialogElement: HTMLDialogElement
+  navigationStyleApplyMessageElement: HTMLElement
+  navigationStyleApplyPropertiesElement: HTMLElement
   navigationStyleApplySummaryElement: any
   navigationStyleApplyTargetDeps: any
   navigationStyleApplyTargetHeadingElement: any
   navigationStyleApplyTargetScopeElement: any
   navigationStyleApplyTitleElement: any
   onAssetOptionsClick: any
-  onDeleteAssetCancelButtonClick: any
-  onImageAssetFolderSelectChange: any
+  onDeleteAssetCancelButtonClick: (...args: any[]) => any
+  onImageAssetFolderSelectChange: (...args: any[]) => any
   onNavigationIconCopyButtonClick: any
   onNavigationStyleApplyCancelButtonClick: any
   onNavigationStyleApplyConfirmButtonClick: any
@@ -96,12 +96,12 @@ export function onDeleteAssetCancelButtonClick(
       onDeleteAssetConfirmButtonClick?.canvas?.[onDeleteAssetDialogClick] ||
         (onDeleteAssetDialogClick === 'width' ? 2778 : 1940),
     )
-    return roundField2((Number(deleteAssetDialogClickEvent || 0) / deleteAssetRequestId) * 100) + '%'
+    return roundField((Number(deleteAssetDialogClickEvent || 0) / deleteAssetRequestId) * 100) + '%'
   }
   return onDeleteAssetDialogClick === 'scale'
-    ? roundField2(Number(deleteAssetDialogClickEvent || 0) * 100) + '%'
+    ? roundField(Number(deleteAssetDialogClickEvent || 0) * 100) + '%'
     : onDeleteAssetDialogClick === 'rotation'
-      ? roundField2(Number(deleteAssetDialogClickEvent || 0)) + '°'
+      ? roundField(Number(deleteAssetDialogClickEvent || 0)) + '°'
       : [
             'textIdleOpacity',
             'textActiveOpacity',
@@ -115,13 +115,13 @@ export function onDeleteAssetCancelButtonClick(
             'glowActiveStrength',
             'glowActiveSize',
           ].includes(onDeleteAssetDialogClick)
-        ? roundField2(Number(deleteAssetDialogClickEvent || 0) * 100) + '%'
+        ? roundField(Number(deleteAssetDialogClickEvent || 0) * 100) + '%'
         : ['mainTextLeft', 'mainTextTop', 'secondaryTextLeft', 'secondaryTextTop', 'iconLeft', 'iconTop'].includes(
               onDeleteAssetDialogClick,
             )
-          ? roundField2(Number(deleteAssetDialogClickEvent || 0)) + '%'
+          ? roundField(Number(deleteAssetDialogClickEvent || 0)) + '%'
           : onDeleteAssetDialogClick === 'frameAngle' || onDeleteAssetDialogClick === 'glowAngle'
-            ? roundField2(Number(deleteAssetDialogClickEvent || 0)) + '°'
+            ? roundField(Number(deleteAssetDialogClickEvent || 0)) + '°'
             : String(deleteAssetDialogClickEvent ?? '')
 }
 
@@ -143,7 +143,7 @@ export function openNavigationStyleApplyDialog(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(createdInstanceName) +
+      componentLabel(createdInstanceName) +
       '”中选定的修改应用到选中的' +
       (createdInstanceName.type === 'scene-mode' ? '情景模式' : '导航按钮') +
       '。图标名称、文字内容、目标页面、备注和位置不会改变。'),
@@ -210,7 +210,7 @@ export function onImageAssetFolderSelectChange(
             ? '反向'
             : '正向'
           : onImageAssetSearchInputInput === 'opacity' || onImageAssetSearchInputInput === 'baseOpacity'
-            ? roundField2(onImageAssetOptionsPointerover * 100) + '%'
+            ? roundField(onImageAssetOptionsPointerover * 100) + '%'
             : onImageAssetSearchInputInput === 'glow'
               ? onImageAssetOptionsPointerover + '%'
               : String(onImageAssetOptionsPointerover)
@@ -222,19 +222,19 @@ export function imageAssetPointerOverEvent(deps: StyleDialogsDeps) {
   const im2 = deps.runExtraLocal(imageAssetHoverElement),
     pe2 = deps.findReplaceableComponents(imageAssetHoverElement)
   if (!im2.length || !pe2.length) return
-  const hoveredAsset = normalizeFlowLine2(imageAssetHoverElement.properties)
+  const hoveredAsset = normalizeFlowLine(imageAssetHoverElement.properties)
   ;(deps.navigationStyleApplyTitleElement.textContent = '应用流水线条设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到流水线条'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(imageAssetHoverElement) +
+      componentLabel(imageAssetHoverElement) +
       '”的选定外观修改应用到同类控件。每条线的路径、名称和位置保持各自设置。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...im2.map((onImageAssetOptionsClick: any) =>
         createNavigationStyleApplyOption({
           value: onImageAssetOptionsClick,
-          label: (FLOW_LINE_FIELDS2 as any)[onImageAssetOptionsClick],
+          label: (FLOW_LINE_FIELDS as any)[onImageAssetOptionsClick],
           detail: deps.onImageAssetFolderSelectChange(
             onImageAssetOptionsClick,
             (hoveredAsset as any)[onImageAssetOptionsClick],
@@ -262,7 +262,7 @@ export function imageAssetClickEvent(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到底图框'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
-      '将“' + componentLabel2(imageAssetElement) + '”中选定的修改应用到选中的底图框。文字内容、备注和位置不会改变。'),
+      '将“' + componentLabel(imageAssetElement) + '”中选定的修改应用到选中的底图框。文字内容、备注和位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...pC2.map((mappedItemsOrigin: any) => {
         const imageAssetComponentId = (navigationIconDraftDocumentConfig as any)[mappedItemsOrigin],
@@ -296,7 +296,7 @@ export function openCameraStyleApplyDialog(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(createdInstanceKey) +
+      componentLabel(createdInstanceKey) +
       '”中选定的修改应用到选中的摄像头实时预览。实体、备注、动作和控件位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...tC2.map((mappedItemsDraft: any) => {
@@ -331,7 +331,7 @@ export function openTitleButtonStyleApplyDialog(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(createdInstancePath) +
+      componentLabel(createdInstancePath) +
       '”中选定的修改应用到选中的标题按钮。文字内容、图标名称、备注、动作和控件中心位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...wC2.map((imageAssetDraftDocument: any) => {
@@ -369,7 +369,7 @@ export function openIconButtonEffectStyleApplyDialog(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(imageAssetRecord) +
+      componentLabel(imageAssetRecord) +
       '”中选定的修改应用到选中的图标按钮（效果）。实体、备注、动作和按钮位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...nC2.map((mappedItemsSnapshot: any) => {
@@ -404,7 +404,7 @@ export function openAirConditionerStyleApplyDialog(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(createdInstanceText) +
+      componentLabel(createdInstanceText) +
       '”中选定的修改应用到选中的空调控件。实体、备注、文字内容、动作和按钮位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...sC2.map((imageAssetSizeDraftDocument: any) => {
@@ -448,7 +448,7 @@ export function openIconButtonStyleApplyDialog(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(createdInstanceCount) +
+      componentLabel(createdInstanceCount) +
       '”中选定的修改应用到选中的' +
       fI2 +
       '。实体、备注、图标名称、文字内容和位置不会改变。'),
@@ -485,7 +485,7 @@ export function imageAssetMeasureError(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
-      componentLabel2(createdInstanceIndex) +
+      componentLabel(createdInstanceIndex) +
       '”中选定的修改应用到选中的折线图。数值实体、备注、动作和位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...yC2.map((onIconButtonEffectAssetButtonClick: any) => {
@@ -512,7 +512,7 @@ export function imageAssetMeasureError(deps: StyleDialogsDeps) {
 }
 
 export function applyInspectorDimensionChange(_deps: StyleDialogsDeps, nextValue: any, target: any, dimension: string) {
-  const next = clone2(nextValue)
+  const next = clone(nextValue)
   if (dimension === 'width') {
     const centerX = Number(target.position?.x || 0) + Number(target.position?.width || 100) / 2
     target.position = {

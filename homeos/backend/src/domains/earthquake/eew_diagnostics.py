@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
+
+from ...platform.core.runtime.clock import now_ms_float as _now_ms
 
 FILTER_RING_MAX = 30
 
@@ -14,10 +15,6 @@ SOURCE_LABELS = {
     "cenc_eew": "CENC 台网 EEW",
     "usgs": "USGS 兜底",
 }
-
-
-def _now_ms() -> float:
-    return datetime.now(UTC).timestamp() * 1000
 
 
 class EewDiagnosticsBuffer:

@@ -19,10 +19,10 @@ from __future__ import annotations
 import inspect
 import logging
 import time
-import unicodedata
 from typing import Any
 
 from .classify import AVAILABLE_CONFIDENCE, attr_map, text
+from ...platform.core.runtime.text import normalize_app_name
 
 logger = logging.getLogger("homeos.device_profile")
 
@@ -30,11 +30,6 @@ logger = logging.getLogger("homeos.device_profile")
 SUSPEND_CONFIRM_TIMEOUT = 2.0
 #: 遥控实体是否存在，依赖 HA 的 entity registry（device_id + platform）。
 REMOTE_PLATFORM = "apple_tv"
-
-
-def normalize_app(value: str) -> str:
-    """应用名归一：NFKC + 去空白 + 小写。"""
-    return unicodedata.normalize("NFKC", str(value or "")).replace(" ", "").strip().lower()
 
 
 class AppleTvMixin:
@@ -194,8 +189,8 @@ class AppleTvMixin:
         """在 ``source_list`` 里找与用户说法等价的那一项（NFKC + 去空白 + 小写）。"""
         raw_sources = attr_map(entity).get("source_list")
         sources = [str(item) for item in raw_sources] if isinstance(raw_sources, list) else []
-        target = normalize_app(name)
-        return next((item for item in sources if normalize_app(item) == target), None), sources
+        target = normalize_app_name(name)
+        return next((item for item in sources if normalize_app_name(item) == target), None), sources
 
     async def _wake_tv(self, entity_id: str, name: str) -> dict[str, Any] | None:
         """唤醒 + 等就绪；返回错误载荷或 ``None``。
@@ -234,4 +229,7 @@ class AppleTvMixin:
         return False
 
 
-__all__ = ["AppleTvMixin", "normalize_app"]
+__all__ = ["AppleTvMixin", "normalize_app_name"]
+
+#: 旧名保留：外部若按 `appletv.normalize_app` 引用仍可用（已无本仓调用点）。
+normalize_app = normalize_app_name

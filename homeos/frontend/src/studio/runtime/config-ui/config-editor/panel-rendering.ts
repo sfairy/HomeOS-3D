@@ -1,12 +1,9 @@
 import { buttonIconSize } from '@/studio/bridge/presets'
-import { extraTypes as extraTypes2 } from '../../climate/climate'
-import { validCurtainGroups as validCurtainGroups2 } from '../../cover/cover'
-import {
-  interaction3dPreviewSize as interaction3dPreviewSize2,
-  observeInteraction3dPreview,
-} from '@/studio/bridge/presets'
-import { requestInteraction3dAccess as requestInteraction3dAccess2 } from '@/studio/bridge/bridge'
-import { carChargingMappingError as carChargingMappingError2 } from '../../vehicle/vehicle'
+import { extraTypes } from '../../climate/climate'
+import { validCurtainGroups } from '../../cover/cover'
+import { interaction3dPreviewSize, observeInteraction3dPreview } from '@/studio/bridge/presets'
+import { requestInteraction3dAccess } from '@/studio/bridge/bridge'
+import { carChargingMappingError } from '../../vehicle/vehicle'
 import { createConfigurationFeedback } from '../configuration-feedback'
 import {
   ensureItemCollections as ensureItemCollectionsCore,
@@ -275,7 +272,7 @@ export function attachEditorPanelRendering(editorHost: any) {
   }
   function buildCurtainGroupOptions() {
     editorHost.structuredClone2.environment?.curtainGroups &&
-      (editorHost.structuredClone2.environment.curtainGroups = validCurtainGroups2(
+      (editorHost.structuredClone2.environment.curtainGroups = validCurtainGroups(
         editorHost.structuredClone2.environment,
       ))
   }
@@ -291,7 +288,7 @@ export function attachEditorPanelRendering(editorHost: any) {
     normalizedBatchItem.extraControls = (normalizedBatchItem.extraControls || []).map(
       ({ label: batchControlLabel, ...batchControlRest }: any) => ({
         ...batchControlRest,
-        type: extraTypes2(batchControlRest.entityId)[0],
+        type: extraTypes(batchControlRest.entityId)[0],
       }),
     )
   const buildEditableFieldList = () =>
@@ -341,7 +338,7 @@ export function attachEditorPanelRendering(editorHost: any) {
   const syncPreviewSize = () => {
       // 借用会话里画面就是编辑器页的运行时（绝对定位铺满），不要再按比例去改容器尺寸。
       if (editorHost.isBorrowedPreview) return
-      const previewSize = interaction3dPreviewSize2(
+      const previewSize = interaction3dPreviewSize(
         editorHost.component,
         editorHost.documentApi,
         editorHost.viewElement.clientWidth,
@@ -398,7 +395,7 @@ export function attachEditorPanelRendering(editorHost: any) {
       return
     for (const carRecord of editorHost.structuredClone2.devices?.cars || []) {
       if (!carRecord.chargingStates) continue
-      const chargingMappingError = carChargingMappingError2(carRecord.chargingStates)
+      const chargingMappingError = carChargingMappingError(carRecord.chargingStates)
       if (chargingMappingError) {
         const chargingErrorMessage = (carRecord.label || carRecord.deviceName || '汽车') + '：' + chargingMappingError
         editorHost.errorMessageElement.textContent = chargingErrorMessage
@@ -411,7 +408,7 @@ export function attachEditorPanelRendering(editorHost: any) {
       (saveButtonElement.disabled = true),
       (editorHost.errorMessageElement.textContent = '')
     try {
-      if ((await requestInteraction3dAccess2(), editorHost.isDisposed)) return
+      if ((await requestInteraction3dAccess(), editorHost.isDisposed)) return
       await editorHost.onSaveConfig(savedSnapshot), editorHost.isDisposed || configurationFeedback.saved(savedSnapshot)
     } catch (saveError: any) {
       editorHost.isDisposed ||

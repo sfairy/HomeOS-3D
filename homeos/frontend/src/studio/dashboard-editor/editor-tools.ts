@@ -1,7 +1,7 @@
-import { clampNumber as clampNumber2, componentLabel as componentLabel2 } from './editor'
-import { domElement } from '@/studio/shared/util/dom'
-import { airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2 } from '../panel-renderer/renderer'
-import { findComponent as findComponent2 } from './component-tree'
+import { clampNumber, componentLabel } from './editor'
+import { domElement, uiButton } from '@/studio/shared/util/dom'
+import { airflowCanvasOffsetBounds } from '../panel-renderer/renderer'
+import { findComponent } from './component-tree'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { withCsrf } from '@/kernel/http/index'
 import { createScenePopupView } from '../panel-renderer/scene-popup'
@@ -119,7 +119,7 @@ export function renderNavigationStyleApplyTargets(
         ...onDeleteAssetFolderDialogClose.map((onDeleteAssetFolderConfirmButtonClick: any) =>
           createNavigationStyleApplyOption({
             value: onDeleteAssetFolderConfirmButtonClick.id,
-            label: componentLabel2(onDeleteAssetFolderConfirmButtonClick),
+            label: componentLabel(onDeleteAssetFolderConfirmButtonClick),
             detail:
               typeof formatDetail == 'function' ? formatDetail(onDeleteAssetFolderConfirmButtonClick) : formatDetail,
             target: true,
@@ -197,7 +197,7 @@ export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedCompone
     (!nudgeDeltaY && !nudgedComponentIds) ||
     deps.mutateDocument((nudgeDocument: any) => {
       const nudgeComponents = nl2
-        .map((nudgedComponentId: any) => findComponent2(nudgeDocument, nudgedComponentId)?.component)
+        .map((nudgedComponentId: any) => findComponent(nudgeDocument, nudgedComponentId)?.component)
         .filter(Boolean)
       if (
         !nudgeComponents.length ||
@@ -209,15 +209,15 @@ export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedCompone
       if (airflowComponent && deps.airConditionerLayerByComponentId.get(airflowComponent.id) === 'airflow') {
         const airflowWidth = Math.max(1, Number(airflowComponent.position?.width || 100)),
           airflowHeight = Math.max(1, Number(airflowComponent.position?.height || 100)),
-          airflowOffsetBounds = airflowCanvasOffsetBounds2(airflowComponent, nudgeDocument.canvas)
+          airflowOffsetBounds = airflowCanvasOffsetBounds(airflowComponent, nudgeDocument.canvas)
         airflowComponent.properties = {
           ...(airflowComponent.properties || {}),
-          airflowOffsetX: clampNumber2(
+          airflowOffsetX: clampNumber(
             Number(airflowComponent.properties?.airflowOffsetX ?? -75) + (nudgeDeltaY / airflowWidth) * 100,
             airflowOffsetBounds.minX,
             airflowOffsetBounds.maxX,
           ),
-          airflowOffsetY: clampNumber2(
+          airflowOffsetY: clampNumber(
             Number(airflowComponent.properties?.airflowOffsetY ?? 34) + (nudgedComponentIds / airflowHeight) * 100,
             airflowOffsetBounds.minY,
             airflowOffsetBounds.maxY,
@@ -255,8 +255,8 @@ export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedCompone
               Number(maxYComponent.position?.y || 0),
           ),
         ),
-        clampedNudgeDeltaX = clampNumber2(nudgeDeltaY, nudgeMinDeltaX, nudgeMaxDeltaX),
-        clampedNudgeDeltaY = clampNumber2(nudgedComponentIds, nudgeMinDeltaY, nudgeMaxDeltaY)
+        clampedNudgeDeltaX = clampNumber(nudgeDeltaY, nudgeMinDeltaX, nudgeMaxDeltaX),
+        clampedNudgeDeltaY = clampNumber(nudgedComponentIds, nudgeMinDeltaY, nudgeMaxDeltaY)
       for (const nudgedComponentItem of nudgeComponents) {
         if (airflowComponent) {
           const nudgedComponentWidth = Math.max(1, Number(nudgedComponentItem.position?.width || 100)),
@@ -266,7 +266,7 @@ export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedCompone
               x: Number(nudgedComponentItem.position?.x || 0) + clampedNudgeDeltaX,
               y: Number(nudgedComponentItem.position?.y || 0) + clampedNudgeDeltaY,
             },
-            nudgedAirflowBounds = airflowCanvasOffsetBounds2(
+            nudgedAirflowBounds = airflowCanvasOffsetBounds(
               {
                 ...nudgedComponentItem,
                 position: nextNudgePosition,
@@ -275,13 +275,13 @@ export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedCompone
             )
           nudgedComponentItem.properties = {
             ...(nudgedComponentItem.properties || {}),
-            airflowOffsetX: clampNumber2(
+            airflowOffsetX: clampNumber(
               Number(nudgedComponentItem.properties?.airflowOffsetX ?? -75) -
                 (clampedNudgeDeltaX / nudgedComponentWidth) * 100,
               nudgedAirflowBounds.minX,
               nudgedAirflowBounds.maxX,
             ),
-            airflowOffsetY: clampNumber2(
+            airflowOffsetY: clampNumber(
               Number(nudgedComponentItem.properties?.airflowOffsetY ?? 34) -
                 (clampedNudgeDeltaY / nudgedComponentHeight) * 100,
               nudgedAirflowBounds.minY,
@@ -319,7 +319,7 @@ function stepNumberInput(changedPagePathElement: any, stepDelta: any) {
       shouldShowDisplayLink = changedPagePathElement.min === '' ? -Infinity : Number(changedPagePathElement.min),
       dashboardDisplayUrl = changedPagePathElement.max === '' ? Infinity : Number(changedPagePathElement.max)
     changedPagePathElement.value = String(
-      clampNumber2(
+      clampNumber(
         shouldShowDisplayLinkValue + shouldShowDisplayLinkState * stepDelta,
         shouldShowDisplayLink,
         dashboardDisplayUrl,
@@ -611,11 +611,11 @@ export function renderPagedPickerDialog(
   ;(popupNameSubmitEventElementBar.textContent = popupBeingRenamedEntry),
     popupNameSubmitEventElementSection.append(popupNameSubmitEventElementCard),
     popupBeingRenamedEntry && popupNameSubmitEventElementSection.append(popupNameSubmitEventElementBar)
-  const popupNameSubmitEventElementList = document.createElement('button')
-  ;(popupNameSubmitEventElementList.type = 'button'),
-    (popupNameSubmitEventElementList.className = 'editor-paged-picker-close'),
-    popupNameSubmitEventElementList.setAttribute('aria-label', '关闭'),
-    (popupNameSubmitEventElementList.textContent = '×'),
+  const popupNameSubmitEventElementList = uiButton(document, {
+    className: 'editor-paged-picker-close',
+    ariaLabel: '关闭',
+  })
+  ;(popupNameSubmitEventElementList.textContent = '×'),
     popupNameSubmitEventElementPanel.append(popupNameSubmitEventElementSection, popupNameSubmitEventElementList)
   const popupNameInputElement = document.createElement('div')
   ;(popupNameInputElement.className = 'editor-paged-picker-toolbar'),
@@ -812,7 +812,7 @@ export function renderPagedPickerDialog(
     }),
     popupNameInputTrack.addEventListener('change', () => {
       const trunc = Math.trunc(Number(popupNameInputTrack.value))
-      ;(popupIdConfig.page = clampNumber2(
+      ;(popupIdConfig.page = clampNumber(
         Number.isFinite(trunc) ? trunc : popupIdConfig.page,
         1,
         popupIdConfig.pageCount,

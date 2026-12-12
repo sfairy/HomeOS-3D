@@ -4,7 +4,7 @@
  * 从 `runtime/core/stage.ts` 的 `mountStage()` 闭包切出，依赖袋 `StageCurtainMotionDeps`。
  */
 
-import { coverState as coverState2 } from '../../cover/cover'
+import { coverState } from '../../cover/cover'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
@@ -67,7 +67,7 @@ export function rebuildCurtainMotionCore(deps: StageCurtainMotionDeps) {
   for (const staleCoverKey of deps.tiltPreviewByCoverKey.keys())
     dreamCoverKeys.includes(staleCoverKey) || deps.tiltPreviewByCoverKey.delete(staleCoverKey)
   for (const coverBindingForSync of coverBindings) {
-    const coverStateSnapshot = coverState2(
+    const coverStateSnapshot = coverState(
       coverBindingForSync.entityId,
       deps.deviceStates[coverBindingForSync.entityId],
       coverBindingForSync,

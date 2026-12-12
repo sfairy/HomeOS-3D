@@ -1,23 +1,20 @@
 import type { PanelRenderer } from './renderer'
-import {
-  airflowLayerGeometry as airflowLayerGeometry2,
-  componentHostGeometry as componentHostGeometry2,
-} from './geometry/transform-geometry'
+import { airflowLayerGeometry, componentHostGeometry } from './geometry/transform-geometry'
 import {
   componentHostZIndex as componentHostZIndex2,
-  effectCropRectangle as effectCropRectangle2,
-  effectCroppedLayerGeometry as effectCroppedLayerGeometry2,
-  effectFadeDuration as effectFadeDuration2,
-  effectReferenceImageTransform as effectReferenceImageTransform2,
-  effectSourceDimensions as effectSourceDimensions2,
-  normalizeIconButtonEffectComponent as normalizeIconButtonEffectComponent2,
+  effectCropRectangle,
+  effectCroppedLayerGeometry,
+  effectFadeDuration,
+  effectReferenceImageTransform,
+  effectSourceDimensions,
+  normalizeIconButtonEffectComponent,
 } from './geometry/effect-geometry'
 import { componentSupportsAction } from './renderer-primitives'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import {
-  renderAirConditionerAirflowLayer as renderAirConditionerAirflowLayer2,
-  renderIconButtonEffectLayer as renderIconButtonEffectLayer2,
-  renderRegisteredComponent as renderRegisteredComponent2,
+  renderAirConditionerAirflowLayer,
+  renderIconButtonEffectLayer,
+  renderRegisteredComponent,
 } from './registry/index'
 import { weatherActionComponent } from './weather-forecast'
 import { createSceneActionRequests } from './scene-mode'
@@ -30,7 +27,7 @@ export function renderComponent(
   componentIdToHostMap: any = null,
   componentIdToEffectHostMap: any = null,
 ) {
-  const normalizedEffectComponent = normalizeIconButtonEffectComponent2(renderComponentRecord),
+  const normalizedEffectComponent = normalizeIconButtonEffectComponent(renderComponentRecord),
     runtimePowerComponent3 = this.runtimePowerComponent(normalizedEffectComponent),
     floorplanDiagramHostElement = ['camera', 'vacuum-map', 'floorplan-auto-diagram', 'interaction3d', 'group'].includes(
       renderComponentRecord.type,
@@ -123,7 +120,7 @@ export function renderComponent(
   Object.assign(componentHostElement.style, {
     // 放大组件（标题 / 统计 / 天气）改由 CSS `zoom` 承担，文字才不会被位图拉伸糊掉；
     // 宿主自身的 zIndex 仍走 componentHostZIndex，与几何无关。
-    ...componentHostGeometry2(renderComponentRecord, componentLayout, {
+    ...componentHostGeometry(renderComponentRecord, componentLayout, {
       editable: this.options.editable === true,
       layoutIsFill: isFillLayoutMode,
       supportsZoom: supportsCssZoom,
@@ -207,7 +204,7 @@ export function renderComponent(
     },
   }
   if (renderComponentRecord.type === 'icon-button-effect') {
-    const renderedEffectLayerElement = renderIconButtonEffectLayer2(runtimePowerComponent3, componentLayerOptions)
+    const renderedEffectLayerElement = renderIconButtonEffectLayer(runtimePowerComponent3, componentLayerOptions)
     if (renderedEffectLayerElement) {
       const cachedEffectLayerElement = componentIdToEffectHostMap?.get(renderComponentRecord.id) || null,
         activeEffectStageElement = cachedEffectLayerElement || renderedEffectLayerElement,
@@ -251,16 +248,16 @@ export function renderComponent(
       ;(activeEffectStageElement.dataset.effectFor = renderComponentRecord.id),
         (activeEffectStageElement.hidden = renderComponentRecord.style?.visible === false)
       const measureNaturalSize = () => {
-        const effectSourceSize = effectSourceDimensions2(
+        const effectSourceSize = effectSourceDimensions(
             effectProperties,
             effectTargetImageElement,
             effectCanvasWidth,
             effectCanvasHeight,
           ),
-          effectCropRect = effectCropRectangle2(effectTargetImageElement, effectSourceSize),
+          effectCropRect = effectCropRectangle(effectTargetImageElement, effectSourceSize),
           effectScaleRecord =
             !isEffectFillLayout && !effectSourceSize.pendingNaturalSize
-              ? effectReferenceImageTransform2(
+              ? effectReferenceImageTransform(
                   this.page,
                   renderComponentRecord,
                   effectSourceSize.width,
@@ -278,7 +275,7 @@ export function renderComponent(
           effectTopRatio = Number(effectProperties.effectTop ?? 50) / 100,
           effectCenterX = isEffectFillLayout ? effectCanvasWidth / 2 : effectCanvasWidth * effectLeftRatio,
           effectCenterY = isEffectFillLayout ? effectCanvasHeight / 2 : effectCanvasHeight * effectTopRatio,
-          effectLayerGeometry = effectCroppedLayerGeometry2({
+          effectLayerGeometry = effectCroppedLayerGeometry({
             centerX: effectCenterX,
             centerY: effectCenterY,
             originalWidth: effectSourceSize.width,
@@ -364,17 +361,17 @@ export function renderComponent(
           activeEffectStageElement.style.setProperty('--hb-effect-image-opacity', propertyValue),
           activeEffectStageElement.style.setProperty('--hb-effect-fade-duration', propertyValue2),
           activeEffectStageElement.style.setProperty('--hb-effect-visual-transition-duration', propertyValue3),
-          this.setEffectLayerActive(activeEffectStageElement, contains, effectFadeDuration2(renderComponentRecord))
+          this.setEffectLayerActive(activeEffectStageElement, contains, effectFadeDuration(renderComponentRecord))
       }
     }
   }
   if (renderComponentRecord.type === 'air-conditioner') {
-    const airflowRenderLayerElement = renderAirConditionerAirflowLayer2(runtimePowerComponent3, componentLayerOptions)
+    const airflowRenderLayerElement = renderAirConditionerAirflowLayer(runtimePowerComponent3, componentLayerOptions)
     if (airflowRenderLayerElement) {
       ;(airflowRenderLayerElement.dataset.airflowFor = renderComponentRecord.id),
         (airflowRenderLayerElement.hidden = renderComponentRecord.style?.visible === false)
       const isAirflowLayerGrouped = renderParentElement !== this.canvas,
-        airflowLayerRect = airflowLayerGeometry2(renderComponentRecord, {
+        airflowLayerRect = airflowLayerGeometry(renderComponentRecord, {
           grouped: isAirflowLayerGrouped,
         })
       Object.assign(airflowRenderLayerElement.style, {
@@ -395,7 +392,7 @@ export function renderComponent(
             const groupContainerElement = document.createElement('div')
             return ((groupContainerElement.className = 'hb-group-container'), groupContainerElement)
           })()
-        : renderRegisteredComponent2(runtimePowerComponent3, componentLayerOptions),
+        : renderRegisteredComponent(runtimePowerComponent3, componentLayerOptions),
     chartCanvasComponentScale = Number(this.document.canvas.componentScale || 1)
   if (
     (chartCanvasComponentScale !== 1 &&
@@ -409,7 +406,7 @@ export function renderComponent(
     let chartElement = previousChartElement
     const refreshChartState = () => {
       if (!chartElement?.isConnected) return
-      const refreshedChartElement = renderRegisteredComponent2(runtimePowerComponent3, componentLayerOptions)
+      const refreshedChartElement = renderRegisteredComponent(runtimePowerComponent3, componentLayerOptions)
       chartCanvasComponentScale !== 1 &&
         ((refreshedChartElement.style.width = 100 / chartCanvasComponentScale + '%'),
         (refreshedChartElement.style.height = 100 / chartCanvasComponentScale + '%'),

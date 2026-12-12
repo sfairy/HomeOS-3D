@@ -20,6 +20,9 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Any
 
+from ....platform.core.runtime.clock import iso_now_ms as _iso_now
+from ....platform.core.runtime.clock import now_ms_float as _now_ms
+
 # 时间字符串解析用正则：模块级编译一次，避免在每个请求里重复编译。
 _LEADING_DIGITS_RE = re.compile(r"\d+")
 
@@ -68,17 +71,6 @@ def _parse_pricing_entry(entry: Any) -> dict[str, Any] | None:
     if not re.fullmatch(r"\d{1,2}:\d{2}", start) or price < 0:
         return None
     return {"start": start, "price": price, "period": period if period in ("peak", "valley") else "flat"}
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ....platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
-
-
-def _now_ms() -> float:
-    return datetime.now(UTC).timestamp() * 1000
 
 
 def _to_float(value: Any, fallback: float) -> float:

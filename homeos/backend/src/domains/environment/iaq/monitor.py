@@ -18,6 +18,7 @@ import logging
 import time
 from typing import Any
 
+from ....platform.core.config_sections import entity_attributes
 from ....platform.core.runtime.monitor_emit import MonitorEmitMixin
 from ....platform.core.runtime.periodic_monitor import PeriodicMonitor
 
@@ -40,11 +41,6 @@ def _num(raw: Any) -> float | None:
     except (TypeError, ValueError):  # fmt: skip
         logger.debug("传感器读数不是数值，按缺失处理: %r", raw)
         return None
-
-
-def _attributes(entity: dict[str, Any]) -> dict[str, Any]:
-    attrs = entity.get("attributes")
-    return attrs if isinstance(attrs, dict) else {}
 
 
 def _bounded(raw: Any, default: float, low: float, high: float) -> float:
@@ -77,7 +73,7 @@ def humidity_reading(entity: dict[str, Any]) -> float | None:
     entity_id = str(entity.get("entity_id") or "")
     if not entity_id.startswith("sensor."):
         return None
-    attrs = _attributes(entity)
+    attrs = entity_attributes(entity)
     if str(attrs.get("device_class") or "").strip().lower() != "humidity":
         return None
     value = _num(entity.get("state"))
@@ -87,14 +83,14 @@ def humidity_reading(entity: dict[str, Any]) -> float | None:
 
 
 def pm25_reading(entity: dict[str, Any]) -> float | None:
-    attrs = _attributes(entity)
+    attrs = entity_attributes(entity)
     if str(attrs.get("device_class") or "").strip().lower() != "pm25":
         return None
     return _num(entity.get("state"))
 
 
 def co2_reading(entity: dict[str, Any]) -> float | None:
-    attrs = _attributes(entity)
+    attrs = entity_attributes(entity)
     if str(attrs.get("device_class") or "").strip().lower() != "carbon_dioxide":
         return None
     return _num(entity.get("state"))
@@ -102,7 +98,7 @@ def co2_reading(entity: dict[str, Any]) -> float | None:
 
 def room_key(entity: dict[str, Any]) -> tuple[str, str]:
     """``(roomId, roomName)``：来自区域补全；缺失时落到「全屋」。"""
-    attrs = _attributes(entity)
+    attrs = entity_attributes(entity)
     room_id = str(attrs.get("area_id") or "").strip()
     room_name = str(attrs.get("area_name") or "").strip()
     if not room_id:

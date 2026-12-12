@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any
 
 from ..platform.core.db.json_field import object_field
+from ..platform.core.runtime.clock import iso_now_ms as _iso_now
 
 #: 最近变更环形缓冲容量（``stateStore.maxRecentChanges`` 默认值，与 Nest 一致）。
 _RECENT_CHANGES_MAX = 3000
@@ -33,13 +34,6 @@ _STALE_THRESHOLD_MS = 12_000
 #: 现象，缓冲毫发无损），后者才是环形缓冲真的把变更挤掉了（容量/压力问题）。
 REPLAY_TRUNCATION_CURSOR_STALE = "cursor_from_prev_process"
 REPLAY_TRUNCATION_BUFFER_EVICTED = "buffer_evicted"
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ..platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def _estimate_state_bytes(entity_id: str, state: dict[str, Any] | None) -> int:

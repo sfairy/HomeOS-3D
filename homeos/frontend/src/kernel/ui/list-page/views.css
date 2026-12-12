@@ -212,11 +212,6 @@
 .device-detail-view .list-page__row-main--clickable:hover .list-page__row-name {
   color: color-mix(in srgb, var(--page-accent) 45%, white);
 }
-.list-page__form-title {
-  margin: 0 0 10px;
-  font-size: var(--premium-fs-caption);
-  font-weight: 600;
-}
 
 /* ── 设备 ── */
 .devices-view__hero-toolbar {
@@ -626,25 +621,6 @@
   min-height: 0;
 }
 
-.device-detail-view__attrs-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-shrink: 0;
-  margin-bottom: 12px;
-}
-
-.device-detail-view__attrs-head .list-page__section-title {
-  margin-bottom: 0;
-}
-
-.device-detail-view__attrs-hint {
-  font-size: var(--premium-fs-micro);
-  color: var(--set-text-tertiary);
-  white-space: nowrap;
-}
-
 .device-detail-view__attrs-card,
 .device-detail-view__tab-stack > .device-health {
   display: flex;
@@ -653,24 +629,8 @@
   overflow: hidden;
 }
 
-.device-detail-view__attrs-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding-right: 2px;
-}
-
 .dev-card > .list-page__section-title {
   margin-bottom: 12px;
-}
-
-.device-detail-view__attrs {
-  display: grid;
-  grid-template-columns: minmax(100px, 140px) 1fr;
-  gap: 8px 14px;
-  margin: 0;
-  font-size: var(--premium-fs-caption);
 }
 
 .device-detail-view__attrs dt {
@@ -683,17 +643,6 @@
   margin: 0;
   color: var(--set-text-primary, rgba(255, 255, 255, 0.85));
   word-break: break-all;
-}
-
-.device-detail-view__json {
-  margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.28);
-  border: var(--hos-hairline) solid var(--premium-border);
-  font-size: var(--premium-fs-micro);
-  white-space: pre-wrap;
-  overflow: auto;
 }
 
 /* 中屏：侧栏变窄并保持左右布局，避免统计/筛选并排挤占主列表高度 */

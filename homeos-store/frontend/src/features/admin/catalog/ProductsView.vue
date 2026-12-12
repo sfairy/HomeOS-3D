@@ -2,8 +2,6 @@
 /** 商品面板：列表 + 新增 / 编辑表单（含商品图上传与功能码选择）。 */
 
 import { computed, reactive, ref } from "vue";
-import { AdminTabItem } from "@store/features/admin/use-admin-tabs";
-import { useAdminTabs } from "@store/features/admin/use-admin-tabs";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import AdminTabs from "@store/features/admin/AdminTabs.vue";
 import DataTable from "@store/features/admin/DataTable.vue";
@@ -14,6 +12,7 @@ import { asListItems, errorMessage } from "@store/shared/store-types";
 import { useToastStore } from "@store/shared/toast";
 import { useConfirmStore } from "@store/shared/confirm";
 import { useAdminRefreshStore } from "@store/features/admin/refresh";
+import { useAdminList } from "@store/features/admin/use-admin-list";
 import { useFeatureCatalogStore } from "@store/features/admin/feature-catalog";
 import { money, num } from "@store/features/admin/format";
 import { PRODUCT_TYPE } from "@store/features/admin/vocab";
@@ -86,18 +85,6 @@ const refresh = useAdminRefreshStore();
 const catalog = useFeatureCatalogStore();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-const keyword = ref("");
-const status = ref("");
-
-const params = computed<Record<string, string>>(() => {
-  const next: Record<string, string> = {};
-  if (keyword.value.trim()) next.keyword = keyword.value.trim();
-  if (status.value) next.status_filter = status.value;
-  return next;
-});
-
-const editorOpen = ref(false);
-const saving = ref(false);
 
 function emptyDraft(): ProductDraft {
   return {
@@ -128,12 +115,13 @@ const draft = reactive<ProductDraft>(emptyDraft());
 
 const title = computed(() => (draft.id ? `编辑商品 · ${draft.name}` : "新增商品"));
 
-const tabs = computed<AdminTabItem[]>(() => [
-  { key: "list", label: "商品列表" },
-  { key: "form", label: "新增 / 编辑", hidden: !editorOpen.value },
-]);
-
-const { active, pick, reveal } = useAdminTabs("products", tabs);
+const { keyword, status, params, editorOpen, saving, reload, reset, closeEditor, beginEdit, tabs, active, pick } =
+  useAdminList({
+    table,
+    tabKey: "products",
+    listLabel: "商品列表",
+    formLabel: "新增 / 编辑",
+  });
 
 function editProduct(product: Product | null) {
   const next = emptyDraft();
@@ -161,22 +149,7 @@ function editProduct(product: Product | null) {
     next.requiresLicense = Boolean(product.requiresLicense);
   }
   Object.assign(draft, next);
-  editorOpen.value = true;
-  reveal("form");
-}
-
-function closeEditor() {
-  editorOpen.value = false;
-}
-
-function reload() {
-  return table.value?.search();
-}
-
-function reset() {
-  keyword.value = "";
-  status.value = "";
-  void reload();
+  beginEdit();
 }
 
 function numberOrNull(value: string): number | null {

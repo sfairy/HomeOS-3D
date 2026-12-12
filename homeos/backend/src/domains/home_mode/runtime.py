@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
-import math
 import os
 import time
 from collections.abc import Awaitable, Callable
@@ -13,6 +12,8 @@ from typing import Any
 from .validation import ModeActionRejected, validate_mode_actions
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ...platform.core.http.errors import api_error, bad_request
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.numbers import clamp_int
 from ...platform.core.runtime.zoned_time import normalize_home_mode_time_at
 
 logger = logging.getLogger("homeos.home_mode.runtime")
@@ -256,16 +257,6 @@ class HomeModeTriggerOccurrenceStore:
             logger.warning("保存时间触发器触发记录失败: %s", exc)
 
 
-def clamp_int(value: Any, minimum: int, maximum: int) -> int:
-    try:
-        number = float(value)
-    except (TypeError, ValueError):  # fmt: skip
-        return minimum
-    if not math.isfinite(number):
-        return minimum
-    return min(max(int(number // 1), minimum), maximum)
-
-
 def _new_id(prefix: str) -> str:
     return f"{prefix}{int(time.time() * 1000)}_{_rand_suffix()}"
 
@@ -449,14 +440,6 @@ class HomeModeRuntimeLogStore:
         if len(self._execution_history) > limits["maxExecHistory"]:
             del self._execution_history[limits["maxExecHistory"] :]
         self._schedule_persist()
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``；此前本文件用 isoformat()
-    # 产出微秒 6 位，与其余写入方（毫秒 3 位）不一致。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def normalize_home_mode_json_array(

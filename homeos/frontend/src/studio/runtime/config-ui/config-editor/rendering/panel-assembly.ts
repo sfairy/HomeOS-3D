@@ -35,40 +35,29 @@ import {
 } from '@/studio/shared/user-image-upload'
 import { configurationProgress } from '../../configuration-progress'
 import { appendLightLongPressSettings } from './light-long-press-section'
-import { appendBackgroundOpacityControl as appendBackgroundOpacityControl2 } from '../../../core/label-appearance'
-import { bathEffectEditor as bathEffectEditor2 } from '../../../bath-heater/bath-heater-editor'
-import {
-  carChargingMappingError as carChargingMappingError2,
-  carClickAction as carClickAction2,
-  carState as carState2,
-  standardCarBindings as standardCarBindings2,
-} from '../../../vehicle/vehicle'
+import { appendBackgroundOpacityControl } from '../../../core/label-appearance'
+import { bathEffectEditor } from '../../../bath-heater/bath-heater-editor'
+import { carChargingMappingError, carClickAction, carState, standardCarBindings } from '../../../vehicle/vehicle'
 import {
   carTireWheels as carTireWheelsFor,
   defaultCarTires,
-  retargetCarTires as retargetCarTires2,
-  supportsCarTires as supportsCarTires2,
+  retargetCarTires,
+  supportsCarTires,
 } from '../../../vehicle/vehicle'
-import {
-  curtainGroupCandidates as curtainGroupCandidates2,
-  curtainGroupEntryId as curtainGroupEntryId2,
-} from '../../../cover/cover'
-import { deviceEntityCatalog as deviceEntityCatalog2 } from '../../device-entity-config'
-import { purifierDeviceChanged as purifierDeviceChanged2 } from '../../../climate/climate'
+import { curtainGroupCandidates, curtainGroupEntryId } from '../../../cover/cover'
+import { deviceEntityCatalog } from '../../device-entity-config'
+import { purifierDeviceChanged } from '../../../climate/climate'
 import { fanReverseStateOptions, fanSourceAllowed, resolveFanBindingState } from '../../../fan/fan'
-import { normalizeInteraction3dLightingMode as normalizeInteraction3dLightingMode2 } from '@/studio/bridge/definition'
+import { normalizeInteraction3dLightingMode } from '@/studio/bridge/definition'
 import { createStandardLightEffectsEditor } from '../../light-effects-editor'
-import { openInteraction3dRangeEditor as openInteraction3dRangeEditor2 } from '../../range-dialog'
-import { openVacuumMapEditor as openVacuumMapEditor2 } from '../../../vacuum/vacuum'
-import { purifierState as purifierState2 } from '../../../purifier/purifier-state'
-import { nasGroups as nasGroups2 } from '../../../nas/nas'
-import { lightState as lightState2 } from '../../../light/light'
-import {
-  deviceMistState as deviceMistState2,
-  isDeviceMistSource as isDeviceMistSource2,
-} from '../../../environment/device-mist'
-import { rangehoodState as rangehoodState2 } from '../../../environment/rangehood-state'
-import { vacuumMapIdentity as vacuumMapIdentity2 } from '../../../vacuum/vacuum'
+import { openInteraction3dRangeEditor } from '../../range-dialog'
+import { openVacuumMapEditor } from '../../../vacuum/vacuum'
+import { purifierState } from '../../../purifier/purifier-state'
+import { nasGroups } from '../../../nas/nas'
+import { lightState } from '../../../light/light'
+import { deviceMistState, isDeviceMistSource } from '../../../environment/device-mist'
+import { rangehoodState } from '../../../environment/rangehood-state'
+import { vacuumMapIdentity } from '../../../vacuum/vacuum'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 
 /**
@@ -338,7 +327,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     if (editorHost.deviceKind === 'heating-boiler') return renderHeatingBoilerPanel(deps, saveButtonElement)
     if (
       !editorHost.usesModelBinding &&
-      normalizeInteraction3dLightingMode2(
+      normalizeInteraction3dLightingMode(
         editorHost.structuredClone2.lightingMode,
         editorHost.structuredClone2.lightingModeVersion,
       ) === 'region'
@@ -348,7 +337,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           if (!editorHost.isRangeEditorOpen) {
             ;(editorHost.isRangeEditorOpen = true), (rangeEditorButton.disabled = true)
             try {
-              const rangeEditorHandle = await openInteraction3dRangeEditor2({
+              const rangeEditorHandle = await openInteraction3dRangeEditor({
                 component: {
                   ...editorHost.component,
                   properties: structuredClone(buildRuntimeProperties()),
@@ -417,7 +406,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           ? [
               ...editorHost.getCurtainGroupList().map((groupCandidateEntry: any) => ({
                 ...groupCandidateEntry,
-                id: curtainGroupEntryId2(groupCandidateEntry),
+                id: curtainGroupEntryId(groupCandidateEntry),
                 label: (groupCandidateEntry.label || '双层窗帘') + '（组合）',
               })),
               ...editorHost
@@ -434,7 +423,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             )),
       ),
       curtainGroupOptions = editorHost.selectedCurtainGroupId
-        ? curtainGroupEntryId2(editorHost.findCurtainGroupOf(editorHost.selectedCurtainGroupId))
+        ? curtainGroupEntryId(editorHost.findCurtainGroupOf(editorHost.selectedCurtainGroupId))
         : editorHost.describeGroupFieldValue()
     /** 当前设备 / 当前按钮选择器（上游 `v516`）：列出本层已配置条目并标出模型是否还在。 */
     function openCurrentItemPicker() {
@@ -471,7 +460,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               const isCurtainGroupOption =
                   editorHost.isCoverMode &&
                   (editorHost.getCurtainGroupList() as ReadonlyArray<PickerChoiceRecord>).some(
-                    (groupProbe) => curtainGroupEntryId2(groupProbe) === itemOptionEntry.id,
+                    (groupProbe) => curtainGroupEntryId(groupProbe) === itemOptionEntry.id,
                   ),
                 hasModel = floorModelRecords.some((modelProbe) => modelProbe.id === itemOptionEntry.modelId)
               return {
@@ -532,7 +521,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       editorHost.isCoverMode &&
       editorHost
         .getCurtainGroupList()
-        .find((curtainGroupProbe: any) => curtainGroupEntryId2(curtainGroupProbe) === editorHost.text)
+        .find((curtainGroupProbe: any) => curtainGroupEntryId(curtainGroupProbe) === editorHost.text)
     if (activeCurtainGroup) {
       renderCurtainGroupSection(activeCurtainGroup),
         editorHost.panelElement.append(editorHost.errorMessageElement),
@@ -576,7 +565,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             '这里只调整成员模型、实体、图标和帘布；入口位置、大小、隐藏方式和聚焦视角由组合统一管理。',
           ),
           editorHost.createButton('返回组合入口设置', () => {
-            ;(editorHost.text = curtainGroupEntryId2(matchedCurtainGroup)),
+            ;(editorHost.text = curtainGroupEntryId(matchedCurtainGroup)),
               (editorHost.selectedCurtainGroupId = ''),
               refreshEditorPreview(),
               renderPanel()
@@ -873,8 +862,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                             ])),
                           editorHost.deviceKind === 'smallcar')
                         ) {
-                          const defaultCarBinding = standardCarBindings2(
-                            deviceEntityCatalog2(
+                          const defaultCarBinding = standardCarBindings(
+                            deviceEntityCatalog(
                               editorHost.entities,
                               vector.deviceId,
                               editorHost.latestStates || editorHost.states,
@@ -1037,7 +1026,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                   editorHost.deviceKind,
                                 ) &&
                                 (vector.extraControls?.length || vector.workingState || vector.statusRules) &&
-                                purifierDeviceChanged2(editorHost.entities, vector.entityId, pickedDevice)
+                                purifierDeviceChanged(editorHost.entities, vector.entityId, pickedDevice)
                               ) {
                                 openDeviceChangeDialog(() => {
                                   vector.entityId = pickedDevice
@@ -1240,7 +1229,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             nasEntityList.replaceChildren(), syncChooserSummary()
             const selectedIds = selectedMetricIds(),
               searchQuery = String(nasSearchInput.value).trim().toLowerCase(),
-              orderedGroups = nasGroups2(nasStatusSource).filter(([nasGroupProbe]) =>
+              orderedGroups = nasGroups(nasStatusSource).filter(([nasGroupProbe]) =>
                 nasStatusSource.metrics.some(
                   (groupMetricProbe: NasMetricEntry) => groupMetricProbe.group === nasGroupProbe,
                 ),
@@ -1421,7 +1410,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       // 标准光影：每盏灯可自定义 3D 亮度/色温范围与默认光效，参数折算交给
       // `withInteractionLightEffects`，舞台与面板共用一份口径。轻量柔光不走这里。
       const isStandardLightingMode =
-        normalizeInteraction3dLightingMode2(
+        normalizeInteraction3dLightingMode(
           editorHost.structuredClone2.lightingMode,
           editorHost.structuredClone2.lightingModeVersion,
         ) === 'standard'
@@ -1451,7 +1440,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         const boundEffectsEntityId = vector.entityId || '',
           boundEffectsState = readBoundEntityState(editorHost.latestStates || editorHost.states, boundEffectsEntityId)
         standardEffectsEditor.refresh(
-          lightState2(
+          lightState(
             boundEffectsEntityId,
             boundEffectsState,
             effectsCatalogEntry(editorHost.entities, boundEffectsEntityId),
@@ -1479,7 +1468,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             boundCatalogEntry = editorHost.entities.find(
               (catalogEntity: any) => catalogEntity.entityId === boundLightEntityId,
             ) || { entityId: boundLightEntityId }
-          return lightState2(boundLightEntityId, boundLightState, boundCatalogEntry)
+          return lightState(boundLightEntityId, boundLightState, boundCatalogEntry)
         }
         let renderedTemperatureState: string | undefined
         const syncTemperatureFallback = () => {
@@ -1595,7 +1584,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       }
       if (editorHost.deviceKind === 'smallcar') {
         const carStatusSectionElement = createConfigSection('车辆状态'),
-          carEntityCatalog = deviceEntityCatalog2(
+          carEntityCatalog = deviceEntityCatalog(
             editorHost.entities,
             vector.deviceId,
             editorHost.latestStates || editorHost.states,
@@ -1724,7 +1713,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 ? (vector.chargingStates = chargingValueDraft)
                 : delete vector.chargingStates,
                 (chargingErrorElement.textContent = vector.chargingStates
-                  ? carChargingMappingError2(chargingValueDraft)
+                  ? carChargingMappingError(chargingValueDraft)
                   : '')
               for (const chargingInputElement of Object.values(chargingInputsByKey))
                 chargingInputElement.setCustomValidity(chargingErrorElement.textContent)
@@ -1734,7 +1723,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           chargingBodyFieldsElement.append(chargingErrorElement, chargingReadingList)
         }
         ;(editorHost.refreshEffectSettings = () => {
-          const carStatusSnapshot = carState2(vector, editorHost.latestStates || editorHost.states),
+          const carStatusSnapshot = carState(vector, editorHost.latestStates || editorHost.states),
             carRawStatusText = vector.chargingEntityId
               ? carStatusSnapshot.chargingRaw
                 ? carStatusSnapshot.chargingRaw
@@ -1763,11 +1752,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ?.find((carFloorProbe: any) => carFloorProbe.id === vector.floorId)
             ?.cars?.find((carModelProbe: any) => carModelProbe.id === vector.modelId),
           carModelType = carModelEntry?.type,
-          carSupportsTires = supportsCarTires2(carModelType)
+          carSupportsTires = supportsCarTires(carModelType)
         if (!carSupportsTires) delete vector.tirePressure
         else {
           const tireSectionElement = createConfigSection(carModelType === 'scooter' ? '前后轮胎压' : '四轮胎压'),
-            tireWheelCatalog = deviceEntityCatalog2(
+            tireWheelCatalog = deviceEntityCatalog(
               editorHost.entities,
               vector.deviceId,
               editorHost.latestStates || editorHost.states,
@@ -1784,7 +1773,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             tireShowInput = editorHost.createElement('input')
           // 车型切换（四轮 ↔ 双轮）时先按新轮位表收口 —— 上游是整块替换
           // `tirePressure`（开关随之关闭），所以这里的后续读写都要用收口后的对象。
-          const retargetedTires = retargetCarTires2(vector.tirePressure || defaultCarTires(), carModelType)
+          const retargetedTires = retargetCarTires(vector.tirePressure || defaultCarTires(), carModelType)
           vector.tirePressure = retargetedTires
           const tireConfig = retargetedTires
           ;(tireShowInput.type = 'checkbox'),
@@ -1861,7 +1850,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 : (tireFontInput.value = String(tireConfig.fontSize))
             }),
             createSettingRow(tireSectionElement, '胎压字号（px）', tireFontInput)
-          appendBackgroundOpacityControl2(tireSectionElement, tireConfig, 'opacity', refreshEditorPreview)
+          appendBackgroundOpacityControl(tireSectionElement, tireConfig, 'opacity', refreshEditorPreview)
           tireSectionElement.append(
             editorHost.createElement(
               'p',
@@ -1989,7 +1978,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         bathAirflowSectionElement.append(bathEffectHostElement),
           (editorHost.redrawBathEffects = () => {
             bathEffectHostElement.replaceChildren(),
-              (editorHost.bathEffectEditorHandle = bathEffectEditor2({
+              (editorHost.bathEffectEditorHandle = bathEffectEditor({
                 item: vector,
                 entities: editorHost.entities,
                 states: () => editorHost.latestStates || editorHost.states,
@@ -2046,7 +2035,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           const airflowStatusElement = editorHost.createElement('p', 'i3d-note')
           purifierAirflowSectionElement.append(airflowStatusElement),
             (editorHost.refreshAirflowStatus = () => {
-              const purifierStatus = purifierState2(vector, editorHost.latestStates || editorHost.states)
+              const purifierStatus = purifierState(vector, editorHost.latestStates || editorHost.states)
               airflowStatusElement.textContent =
                 '出风状态：' + (purifierStatus.available ? (purifierStatus.running ? '出风中' : '已停止') : '状态未知')
             }),
@@ -2061,14 +2050,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           const extraControlEntityIdSet = new Set(
               (vector.extraControls || []).map((controlEntityProbe: any) => controlEntityProbe.entityId),
             ),
-            mistSourceOptions = deviceEntityCatalog2(
+            mistSourceOptions = deviceEntityCatalog(
               editorHost.entities,
               vector.deviceId,
               editorHost.latestStates || editorHost.states,
             )
               .filter(
                 (mistCandidateProbe: any) =>
-                  isDeviceMistSource2(mistCandidateProbe.entityId) &&
+                  isDeviceMistSource(mistCandidateProbe.entityId) &&
                   extraControlEntityIdSet.has(mistCandidateProbe.entityId),
               )
               .map((mistOptionEntry: any) => [mistOptionEntry.entityId, mistOptionEntry.name || '未命名实体'])
@@ -2101,7 +2090,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           mistStatusElement.setAttribute('aria-live', 'polite'),
             mistSectionElement.append(mistStatusElement),
             (mistStatusElement.textContent =
-              '喷雾状态：' + deviceMistState2(vector, editorHost.latestStates || editorHost.states).label)
+              '喷雾状态：' + deviceMistState(vector, editorHost.latestStates || editorHost.states).label)
         }),
           editorHost.redrawDeviceMistSection()
       }
@@ -2118,7 +2107,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 editorHost.redrawRangehoodSection()
             }),
             createSettingRow(rangehoodSectionElement, '显示吸风动画', animationEnabledCheckbox)
-          const rangehoodSourceOptions = deviceEntityCatalog2(
+          const rangehoodSourceOptions = deviceEntityCatalog(
             editorHost.entities,
             vector.deviceId,
             editorHost.latestStates || editorHost.states,
@@ -2163,7 +2152,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           rangehoodStatusElement.setAttribute('aria-live', 'polite'),
             rangehoodSectionElement.append(rangehoodStatusElement),
             (rangehoodStatusElement.textContent =
-              '吸风状态：' + rangehoodState2(vector, editorHost.latestStates || editorHost.states).label)
+              '吸风状态：' + rangehoodState(vector, editorHost.latestStates || editorHost.states).label)
         }),
           editorHost.redrawRangehoodSection()
       }
@@ -2330,7 +2319,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (editorHost.isCoverMode) {
         if (!matchedCurtainGroup) {
           const combineCurtainButton = editorHost.createButton('组合另一扇窗帘', () => openCurtainGroupDialog(vector))
-          ;(combineCurtainButton.disabled = !curtainGroupCandidates2(editorHost.structuredClone2.environment, vector.id)
+          ;(combineCurtainButton.disabled = !curtainGroupCandidates(editorHost.structuredClone2.environment, vector.id)
             .length),
             currentContainer.append(
               combineCurtainButton,
@@ -2588,7 +2577,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               editorHost.latestStates === null
                 ? editorHost.states?.get?.(vector.entityId)
                 : editorHost.latestStates[vector.entityId],
-            mapIdentity = vacuumMapIdentity2(mapEntityState, itemEntityState),
+            mapIdentity = vacuumMapIdentity(mapEntityState, itemEntityState),
             editableItemForMapEditor = {
               ...vector,
               map: {
@@ -2598,7 +2587,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           mapIdentity
             ? (editableItemForMapEditor.map.sourceMapId = mapIdentity)
             : delete editableItemForMapEditor.map.sourceMapId,
-            (editorHost.subEditorHandle = openVacuumMapEditor2({
+            (editorHost.subEditorHandle = openVacuumMapEditor({
               item: editableItemForMapEditor,
               floor: editorHost.sceneMetadata.floors.find((mapFloorProbe: any) => mapFloorProbe.id === vector.floorId),
               getMapState: () =>
@@ -2718,7 +2707,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                                 ['turn-on', '仅开关灯'],
                                 ['turn-on-panel', '开关灯（开灯时显示控制）'],
                               ],
-            editorHost.deviceKind === 'smallcar' ? carClickAction2(vector) : vector.clickAction,
+            editorHost.deviceKind === 'smallcar' ? carClickAction(vector) : vector.clickAction,
             (pickedCoverClickAction: any) => {
               editorHost.deviceKind === 'smallcar'
                 ? // 车辆：`interactionEnabled` 是开关本身，`clickAction` 只在打开时生效。
@@ -2888,7 +2877,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           },
         )
         editorHost.isVacuumMode &&
-          appendBackgroundOpacityControl2(currentContainer, vector, 'backgroundOpacity', refreshEditorPreview)
+          appendBackgroundOpacityControl(currentContainer, vector, 'backgroundOpacity', refreshEditorPreview)
       }
       if (editorHost.usesModelBinding) {
         currentContainer = createConfigSection(

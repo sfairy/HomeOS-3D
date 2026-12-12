@@ -7,35 +7,35 @@ import {
 import {
   wallEmissiveIntensity,
   wallFilmOpacity,
-  createWallSideMaterial as createWallSideMaterial2,
-  prepareWallSideOrder as prepareWallSideOrder2,
-  setWallCornerDistances as setWallCornerDistances2,
-  setWallGradientHeight as setWallGradientHeight2,
-  WALL_SURFACE_FINISH as WALL_SURFACE_FINISH2,
+  createWallSideMaterial,
+  prepareWallSideOrder,
+  setWallCornerDistances,
+  setWallGradientHeight,
+  WALL_SURFACE_FINISH,
   wallEmissiveIntensity as wallEmissiveIntensity2,
 } from '../materials/wall'
 import {
-  canonicalPolygonKey as canonicalPolygonKey2,
+  canonicalPolygonKey,
   defaultDoorOpening,
   doorDisplayRotation,
-  clamp as clamp2,
-  clampWindowT as clampWindowT2,
+  clamp,
+  clampWindowT,
   closedWallFloorPolygons,
   doorHingePlacement,
   doorInteriorSide,
-  doorLeafRotation as doorLeafRotation2,
-  pointInPolygon as pointInPolygon2,
-  polygonArea as polygonArea2,
-  wallLengthMeters as wallLengthMeters2,
-  wallSolidPieces as wallSolidPieces2,
+  doorLeafRotation,
+  pointInPolygon,
+  polygonArea,
+  wallLengthMeters,
+  wallSolidPieces,
 } from '../plan/geometry'
 import * as wallUnion from '../plan/wall-segments'
 import { buildWallSpanFootprint } from '../plan/wall-segments'
 import { doorMaterialPartRoleFor } from '../materials/model-material-roles'
 import { tagMaterialThemeSlot } from '../materials/material-theme-batches'
 import { materialThemeSlotColorOr } from '../materials/material-theme'
-import { finite as finite2 } from '../loaders/normalization'
-import { openingFrameDepth, windowGeometryParts as windowGeometryParts2 } from '../plan/annotations'
+import { finite } from '../loaders/normalization'
+import { openingFrameDepth, windowGeometryParts } from '../plan/annotations'
 import { addCustomWindow } from '../window-designer/model'
 import { isCustomWindow } from '@/studio/shared/scene/window/layout'
 import { windowModelId } from '@/studio/shared/scene/window/models'
@@ -556,7 +556,7 @@ export function buildShapesWithHoles(deps: StudioWallsDeps, polygonLoopList: any
   const outerLoopEntries: any[] = [],
     holeLoopQueue: any[] = []
   for (const polygonLoop of polygonLoopList) {
-    const polygonLoopArea = polygonArea2(polygonLoop)
+    const polygonLoopArea = polygonArea(polygonLoop)
     polygonLoopArea > 0
       ? outerLoopEntries.push({
           loop: polygonLoop,
@@ -570,13 +570,13 @@ export function buildShapesWithHoles(deps: StudioWallsDeps, polygonLoopList: any
       const reverse = [...reversedPolygonLoop].reverse()
       outerLoopEntries.push({
         loop: reverse,
-        area: Math.abs(polygonArea2(reverse)),
+        area: Math.abs(polygonArea(reverse)),
         holes: [] as any[],
       })
     }
   for (const pendingHoleLoop of holeLoopQueue) {
     const containingOuterEntry = outerLoopEntries
-      .filter((candidateOuterEntry) => pointInPolygon2(pendingHoleLoop[0], candidateOuterEntry.loop, 0.000001))
+      .filter((candidateOuterEntry) => pointInPolygon(pendingHoleLoop[0], candidateOuterEntry.loop, 0.000001))
       .sort((firstAreaEntry, secondAreaEntry) => firstAreaEntry.area - secondAreaEntry.area)[0]
     containingOuterEntry && containingOuterEntry.holes.push(pendingHoleLoop)
   }
@@ -597,14 +597,14 @@ export function createSceneWallSideMaterial(
   const warmWood = deps.backgroundSettings().warmWood && wallSideOptions.polygonOffset !== true,
     isWallSideOpaque = wallSideOpacity >= 0.999,
     We2 = deps.isEmbedStageMode && !isWallSideOpaque,
-    wallSideMaterial = createWallSideMaterial2(
+    wallSideMaterial = createWallSideMaterial(
       ns2,
       {
         color: wallSideColor,
-        roughness: WALL_SURFACE_FINISH2.roughness,
-        metalness: WALL_SURFACE_FINISH2.metalness,
-        clearcoat: WALL_SURFACE_FINISH2.clearcoat,
-        clearcoatRoughness: WALL_SURFACE_FINISH2.clearcoatRoughness,
+        roughness: WALL_SURFACE_FINISH.roughness,
+        metalness: WALL_SURFACE_FINISH.metalness,
+        clearcoat: WALL_SURFACE_FINISH.clearcoat,
+        clearcoatRoughness: WALL_SURFACE_FINISH.clearcoatRoughness,
         // 半透明只由 opacity 表达。`transmission` 哪怕只有 0.012 也会让 three 编译
         // `USE_TRANSMISSION`、每帧多跑一遍透射采样（还要一张背景缓冲），而视觉上
         // 与「alpha 混合」几乎没有区别 —— 编辑器里那 1.2% 的透射纯属付费看噪点。
@@ -689,9 +689,9 @@ function buildWallBandMesh(
           curveSegments: 1,
         })
         return (
-          setWallGradientHeight2(ns2, extrudedGeometry, 'z', wallBandTopHeight, -1, wallBandHeightSpan),
+          setWallGradientHeight(ns2, extrudedGeometry, 'z', wallBandTopHeight, -1, wallBandHeightSpan),
           usesCornerDistance &&
-            setWallCornerDistances2(ns2, extrudedGeometry, [extractPoints.shape, ...extractPoints.holes]),
+            setWallCornerDistances(ns2, extrudedGeometry, [extractPoints.shape, ...extractPoints.holes]),
           extrudedGeometry
         )
       },
@@ -731,7 +731,7 @@ function buildWallBandMesh(
       // （`deps.isEmbedStageMode ||`）：运行态舞台沿用固定顺序时，站在墙背面看，
       // 近侧墙被远侧墙抢先画，整面墙糊成一层雾。函数内部已有「相机侧写没变就返回」
       // 的短路，舞台只是多一次矩阵比较，不会每帧上传索引。
-      prepareWallSideOrder2(ns2, wallBandMesh),
+      prepareWallSideOrder(ns2, wallBandMesh),
       deps.sceneRootNode.add(wallBandMesh)
   }
 }
@@ -779,7 +779,7 @@ function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any
   if (!wallPolygonList.length || isWallTrialShaderEnabled(deps)) return
   const wallShapes = wallPolygonList.map((wallPolygon: any) => {
       const xu3 = expandPolygonOutward(deps, wallPolygon, 0.028),
-        reverse2 = polygonArea2(xu3) >= 0 ? xu3 : [...xu3].reverse()
+        reverse2 = polygonArea(xu3) >= 0 ? xu3 : [...xu3].reverse()
       return createOutlinePath(deps, ns2.Shape, reverse2)
     }),
     wallShapeGeometries = wallShapes.map((wallShape: any) => {
@@ -882,8 +882,8 @@ export function buildInteriorScene(
       deps.wallOpacityValue ??
       (currentWall.opacity === null || currentWall.opacity === undefined
         ? deps.studioState.settings.wallOpacity
-        : clamp2(finite2(currentWall.opacity, deps.studioState.settings.wallOpacity), 0, 1))
-    for (const wallSolidPiece of wallSolidPieces2(
+        : clamp(finite(currentWall.opacity, deps.studioState.settings.wallOpacity), 0, 1))
+    for (const wallSolidPiece of wallSolidPieces(
       currentWall,
       floorOpenings,
       interiorPixelsPerMeter,
@@ -899,7 +899,7 @@ export function buildInteriorScene(
       if (!jv2) continue
       const join5 = [
         currentWall.id,
-        canonicalPolygonKey2(jv2, 4),
+        canonicalPolygonKey(jv2, 4),
         wallSolidPiece.bottom.toFixed(5),
         wallSolidPiece.top.toFixed(5),
         wallOpacity.toFixed(4),
@@ -958,7 +958,7 @@ export function buildInteriorScene(
     for (const currentWindow of deps.studioState.windows.filter(
       (buildInteriorSceneWindowCandidate: any) => buildInteriorSceneWindowCandidate.wallId === openingWall.id,
     )) {
-      const windowPositionT = clampWindowT2(openingWall, currentWindow, interiorPixelsPerMeter),
+      const windowPositionT = clampWindowT(openingWall, currentWindow, interiorPixelsPerMeter),
         windowCenterPlanPoint = {
           x: openingWall.start.x + openingWallDeltaX * windowPositionT,
           y: openingWall.start.y + openingWallDeltaZ * windowPositionT,
@@ -966,8 +966,8 @@ export function buildInteriorScene(
         windowWorldPoint = interiorToWorld(windowCenterPlanPoint),
         windowGroup = new ns2.Group()
       windowGroup.position.set(windowWorldPoint.x, 0, windowWorldPoint.z), (windowGroup.rotation.y = openingWallAngle)
-      const windowWidth = Math.min(currentWindow.width, wallLengthMeters2(openingWall, interiorPixelsPerMeter)),
-        windowSillHeight = clamp2(currentWindow.sill, 0, openingWall.height),
+      const windowWidth = Math.min(currentWindow.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
+        windowSillHeight = clamp(currentWindow.sill, 0, openingWall.height),
         windowHeight = Math.min(currentWindow.height, openingWall.height - windowSillHeight)
       if (isCustomWindow(currentWindow)) {
         // 自定义窗型：走向由设计里的 wallDirection 决定，朝内开就要把整组掉个头。
@@ -994,7 +994,7 @@ export function buildInteriorScene(
           // 设计不合法时整层楼不能跟着消失：退回普通窗，让用户还能选中重画。
           console.warn('[studio] 自定义窗型构建失败，回退普通窗', currentWindow.id, customWindowError)
           windowGroup.clear()
-          const fallbackParts = windowGeometryParts2(
+          const fallbackParts = windowGeometryParts(
             windowWidth,
             windowHeight,
             windowSillHeight,
@@ -1028,7 +1028,7 @@ export function buildInteriorScene(
         deps.sceneRootNode.add(windowGroup)
         continue
       }
-      const windowParts = windowGeometryParts2(
+      const windowParts = windowGeometryParts(
         windowWidth,
         windowHeight,
         windowSillHeight,
@@ -1053,7 +1053,7 @@ export function buildInteriorScene(
     for (const currentRailing of deps.studioState.railings.filter(
       (buildInteriorSceneRailingCandidate: any) => buildInteriorSceneRailingCandidate.wallId === openingWall.id,
     )) {
-      const railingPositionT = clampWindowT2(openingWall, currentRailing, interiorPixelsPerMeter),
+      const railingPositionT = clampWindowT(openingWall, currentRailing, interiorPixelsPerMeter),
         railingCenterPlanPoint = {
           x: openingWall.start.x + openingWallDeltaX * railingPositionT,
           y: openingWall.start.y + openingWallDeltaZ * railingPositionT,
@@ -1062,7 +1062,7 @@ export function buildInteriorScene(
         railingGroup = new ns2.Group()
       railingGroup.position.set(railingWorldPoint.x, 0, railingWorldPoint.z),
         (railingGroup.rotation.y = openingWallAngle)
-      const railingWidth = Math.min(currentRailing.width, wallLengthMeters2(openingWall, interiorPixelsPerMeter)),
+      const railingWidth = Math.min(currentRailing.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
         railingHeight = Math.min(currentRailing.height, openingWall.height),
         accent2 = deps.createSelectionRef('railing', currentRailing.id) ? yt6.accent : yt6.frame,
         railingPostThickness = Math.min(Math.max(railingWidth * 0.012, 0.028), 0.05),
@@ -1122,7 +1122,7 @@ export function buildInteriorScene(
     for (const currentDoor of deps.studioState.doors.filter(
       (buildInteriorSceneDoorCandidate: any) => buildInteriorSceneDoorCandidate.wallId === openingWall.id,
     )) {
-      const doorPositionT = clampWindowT2(openingWall, currentDoor, interiorPixelsPerMeter),
+      const doorPositionT = clampWindowT(openingWall, currentDoor, interiorPixelsPerMeter),
         doorCenterPlanPoint = {
           x: openingWall.start.x + openingWallDeltaX * doorPositionT,
           y: openingWall.start.y + openingWallDeltaZ * doorPositionT,
@@ -1145,7 +1145,7 @@ export function buildInteriorScene(
       doorGroup.userData.defaultOpening = doorOpenRatio * 100
       const buildInteriorSceneDoorWidth = Math.min(
           currentDoor.width,
-          wallLengthMeters2(openingWall, interiorPixelsPerMeter),
+          wallLengthMeters(openingWall, interiorPixelsPerMeter),
         ),
         buildInteriorSceneDoorHeight = Math.min(currentDoor.height, openingWall.height)
       buildInteriorSceneIsEmbeddedStage &&
@@ -1394,7 +1394,7 @@ export function buildInteriorScene(
           (pocketPanel.position.x -= pocketLeafGroup.position.x), pocketLeafGroup.add(pocketPanel)
         doorGroup.add(pocketLeafGroup),
           (pocketLeafGroup.rotation.y = doorDisplayRotation(
-            doorLeafRotation2(currentDoor, Math.PI * 0.42),
+            doorLeafRotation(currentDoor, Math.PI * 0.42),
             doorOpenRatio,
           )),
           buildInteriorSceneIsEmbeddedStage &&
@@ -1538,7 +1538,7 @@ export function buildInteriorScene(
         )
         doorGroup.add(childMotherMotherGroup),
           (childMotherMotherGroup.rotation.y = doorDisplayRotation(
-            doorLeafRotation2(currentDoor, Math.PI * 0.42),
+            doorLeafRotation(currentDoor, Math.PI * 0.42),
             doorOpenRatio,
           )),
           buildInteriorSceneIsEmbeddedStage &&
@@ -1618,7 +1618,7 @@ export function buildInteriorScene(
       ;(foldLeafGroup.position.x = isRightHingeLeaf
         ? buildInteriorSceneDoorWidth / 2 - doorLeafThickness * 0.5
         : -buildInteriorSceneDoorWidth / 2 + doorLeafThickness * 0.5),
-        (foldLeafGroup.rotation.y = doorDisplayRotation(doorLeafRotation2(currentDoor, Math.PI * 0.42), doorOpenRatio)),
+        (foldLeafGroup.rotation.y = doorDisplayRotation(doorLeafRotation(currentDoor, Math.PI * 0.42), doorOpenRatio)),
         buildInteriorSceneIsEmbeddedStage &&
           ((foldLeafGroup.userData.doorHingePivot = true),
           (foldLeafGroup.userData.doorRestRotation = foldLeafGroup.rotation.y)),
@@ -1666,7 +1666,7 @@ export function buildInteriorScene(
           ((doorGroup.userData.doorLeafWidth = foldLeafWidth),
           (doorGroup.userData.doorClosedRotation = 0),
           // 会给普通门扇写开门位：拿不到楼层多边形时（开放平面）靠它定开向。
-          (doorGroup.userData.doorOpenRotation = doorLeafRotation2(currentDoor, Math.PI * 0.42))),
+          (doorGroup.userData.doorOpenRotation = doorLeafRotation(currentDoor, Math.PI * 0.42))),
         (doorGroup.userData.optimizationStats = {
           type: doorType === 'glass' ? 'door-glass' : 'door-solid',
           before: doorType === 'glass' ? 9 : 5,

@@ -23,6 +23,9 @@ from ..security.config import (
     DEFAULT_SECURITY_CONFIG,
     load_home_timezone,
 )
+from ...platform.core.config_sections import config_section
+from ...platform.core.runtime.clock import iso_ms_or_none
+from ...platform.core.runtime.clock import now_ms as _now_ms
 
 #: 这些名字并非本模块实现，但下游仍按 `config_loader.<name>` 引用（合并前在 config.py 里
 #: 是 import 带出来的再导出）。显式列进 __all__ 让 ruff 不要按未使用删掉。
@@ -53,35 +56,30 @@ DEFAULT_OTHER_CONFIG: dict[str, Any] = {
 }
 
 
-def _section(raw: dict[str, Any], name: str) -> dict[str, Any]:
-    value = raw.get(name)
-    return value if isinstance(value, dict) else {}
-
-
 def load_notification_config(session) -> dict[str, Any]:
     """读取通知分区（默认值 + 已存覆盖）。"""
     raw = load_raw_config(session)
-    return {**DEFAULT_NOTIFICATION_CONFIG, **_section(raw, "notification")}
+    return {**DEFAULT_NOTIFICATION_CONFIG, **config_section(raw, "notification")}
 
 
 def load_energy_config(session) -> dict[str, Any]:
     raw = load_raw_config(session)
-    return {**DEFAULT_ENERGY_CONFIG, **_section(raw, "energy")}
+    return {**DEFAULT_ENERGY_CONFIG, **config_section(raw, "energy")}
 
 
 def load_water_config(session) -> dict[str, Any]:
     raw = load_raw_config(session)
-    return {**DEFAULT_WATER_CONFIG, **_section(raw, "water")}
+    return {**DEFAULT_WATER_CONFIG, **config_section(raw, "water")}
 
 
 def load_iaq_config(session) -> dict[str, Any]:
     raw = load_raw_config(session)
-    return {**DEFAULT_IAQ_CONFIG, **_section(raw, "iaq")}
+    return {**DEFAULT_IAQ_CONFIG, **config_section(raw, "iaq")}
 
 
 def load_other_config(session) -> dict[str, Any]:
     raw = load_raw_config(session)
-    return {**DEFAULT_OTHER_CONFIG, **_section(raw, "other")}
+    return {**DEFAULT_OTHER_CONFIG, **config_section(raw, "other")}
 
 
 def load_env_sensor_map(session) -> dict[str, Any]:
@@ -93,7 +91,7 @@ def load_env_sensor_map(session) -> dict[str, Any]:
 
 def load_security_section(session) -> dict[str, Any]:
     raw = load_raw_config(session)
-    return {**DEFAULT_SECURITY_CONFIG, **_section(raw, "security")}
+    return {**DEFAULT_SECURITY_CONFIG, **config_section(raw, "security")}
 
 
 def merge_notification_settings(session_factory, partial: dict[str, Any]) -> None:
@@ -264,12 +262,6 @@ class NotificationDeduplicator:
 ALERT_LEVELS = ("info", "warn", "danger")
 
 
-def iso_or_none(value: datetime | None) -> str | None:
-    if value is None:
-        return None
-    return value.strftime("%Y-%m-%dT%H:%M:%S.") + f"{value.microsecond // 1000:03d}Z"
-
-
 def map_notification_row(row: Any) -> dict[str, Any]:
     """将数据库行映射为对外暴露的通知视图。
 
@@ -286,8 +278,8 @@ def map_notification_row(row: Any) -> dict[str, Any]:
         payload["entityId"] = row.entity_id
     payload["source"] = row.source
     payload["read"] = bool(row.read)
-    payload["createdAt"] = iso_or_none(row.created_at)
-    delivered_at = iso_or_none(row.delivered_at)
+    payload["createdAt"] = iso_ms_or_none(row.created_at)
+    delivered_at = iso_ms_or_none(row.delivered_at)
     if delivered_at:
         payload["deliveredAt"] = delivered_at
     action_prompt = getattr(row, "action_prompt", None)
@@ -455,10 +447,6 @@ def _format_local_label(timestamp: int, granularity: str, tz) -> str:
     if granularity == "hour":
         return f"{local.hour:02d}:00"
     return f"{local.month}/{local.day}"
-
-
-def _now_ms() -> int:
-    return int(datetime.now(UTC).timestamp() * 1000)
 
 
 def build_notification_time_series(

@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import logging
 import re
-import time
 from dataclasses import dataclass, field
 from typing import Any
 
 from ..state.store import MemoryStateStore, SharedStateStore
+from ....platform.core.runtime.clock import now_ms as _now_ms
 
 logger = logging.getLogger("homeos.agent.runtime.tool_runtime")
 
@@ -37,10 +37,6 @@ UNDOABLE_DOMAINS = frozenset({"light", "switch", "fan", "media_player", "water_h
 #: 共享状态命名空间
 PENDING_NAMESPACE = "agent.batch.pending"
 UNDO_NAMESPACE = "agent.batch.undo"
-
-
-def _now_ms() -> int:
-    return int(time.time() * 1000)
 
 
 @dataclass

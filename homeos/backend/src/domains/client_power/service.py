@@ -25,6 +25,8 @@ from ..app_config.pricing import is_peak_time
 from ..app_config.service import APP_CONFIG_UPDATED
 from ..security.layout import schedule_security_event
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
+from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import now_ms_float as _now_ms
 
 logger = logging.getLogger("homeos.client_power")
 
@@ -42,13 +44,6 @@ CLIENT_POWER_REPORTED = "clientPower.reported"
 CLIENT_POWER_LOW = "clientPower.low"
 CLIENT_POWER_CHARGED = "clientPower.charged"
 CLIENT_POWER_LINKAGE_FAILED = "clientPower.linkageFailed"
-
-
-def _iso_now() -> str:
-    # 毫秒精度时间戳单点在 ``platform.core.runtime.clock``（本文件曾自带一份实现）。
-    from ...platform.core.runtime.clock import iso_now_ms
-
-    return iso_now_ms()
 
 
 def _parse_iso_ms(value: Any) -> float:
@@ -731,10 +726,6 @@ class ClientPowerService:
         except Exception as exc:
             self._dirty = True
             logger.warning("持久化客户端系统信息状态失败: %s", exc)
-
-
-def _now_ms() -> float:
-    return datetime.now(UTC).timestamp() * 1000
 
 
 __all__ = [
