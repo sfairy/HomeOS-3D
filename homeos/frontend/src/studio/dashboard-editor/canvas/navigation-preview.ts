@@ -216,10 +216,10 @@ export function openImageAlignDialog(deps: NavigationPreviewDeps) {
   const alignableImages = deps.removedComponent(),
     activePage = deps.currentPage()
   if (!alignableImages || alignableImages.type !== 'icon-button-effect' || !activePage) return
-  const aI2 = deps.collectPageImages(activePage),
+  const pageImages = deps.collectPageImages(activePage),
     referenceImageId = String(alignableImages.properties?.effectReferenceImageId || '')
   deps.effectImageAlignOptionsElement.replaceChildren(
-    ...aI2.map((alignDialogBackdropEvent: any, onEffectImageAlignDialogClose: any) =>
+    ...pageImages.map((alignDialogBackdropEvent: any, onEffectImageAlignDialogClose: any) =>
       deps.createImageAlignOption(
         alignDialogBackdropEvent,
         alignDialogBackdropEvent.id === referenceImageId || (!referenceImageId && onEffectImageAlignDialogClose === 0),
@@ -227,9 +227,9 @@ export function openImageAlignDialog(deps: NavigationPreviewDeps) {
     ),
   ),
     (deps.editorCtx.imageAlignSourceComponentId = alignableImages.id),
-    (deps.effectImageAlignMessageElement.hidden = aI2.length > 0),
-    (deps.effectImageAlignMessageElement.textContent = aI2.length ? '' : '本页面没有可以对齐的普通图片。'),
-    (deps.effectImageAlignConfirmElement.disabled = aI2.length === 0),
+    (deps.effectImageAlignMessageElement.hidden = pageImages.length > 0),
+    (deps.effectImageAlignMessageElement.textContent = pageImages.length ? '' : '本页面没有可以对齐的普通图片。'),
+    (deps.effectImageAlignConfirmElement.disabled = pageImages.length === 0),
     deps.effectImageAlignDialogElement.showModal()
 }
 

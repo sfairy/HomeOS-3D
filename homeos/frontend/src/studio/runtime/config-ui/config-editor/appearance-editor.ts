@@ -55,10 +55,10 @@ export async function openInteraction3dAppearanceEditor({
   await requestInteraction3dAccess()
   const editorView = getInteraction3dEditorView(appearanceComponent.id)
   if (!editorView?.metadata) throw new Error('户型还在加载，请稍候再打开进阶设置。')
-  const structuredClone4 = structuredClone(appearanceComponent.properties || {})
+  const propertiesDraft = structuredClone(appearanceComponent.properties || {})
   let sourceBaseLighting = {
       ...editorView.metadata.defaults,
-      ...structuredClone(structuredClone4.baseLighting || editorView.metadata.baseLighting),
+      ...structuredClone(propertiesDraft.baseLighting || editorView.metadata.baseLighting),
     },
     isAppearanceDirty = false
   const appearanceStyleLinkElement = document.createElement('link')
@@ -121,13 +121,13 @@ export async function openInteraction3dAppearanceEditor({
   window.addEventListener('resize', repositionAppearanceDialog)
   const applyAppearanceLighting = () =>
       editorView.update({
-        ...structuredClone4,
+        ...propertiesDraft,
         baseLighting: sourceBaseLighting,
       }),
     closeAppearanceEditor = (shouldKeepLighting = false) => {
       isAppearanceDirty ||
         ((isAppearanceDirty = true),
-        shouldKeepLighting || editorView.update(structuredClone4),
+        shouldKeepLighting || editorView.update(propertiesDraft),
         window.removeEventListener('resize', repositionAppearanceDialog),
         appearanceDialogElement.close(),
         appearanceDialogElement.remove(),
@@ -175,8 +175,8 @@ export async function openInteraction3dAppearanceEditor({
       appearanceCancelButton,
     )
   const appearanceInputsByKey = new Map(),
-    Wi2 = APPEARANCE_GROUPS
-  for (const [sectionTitleText, sectionFields] of Wi2) {
+    appearanceGroups = APPEARANCE_GROUPS
+  for (const [sectionTitleText, sectionFields] of appearanceGroups) {
     const appearanceGroupSectionElement = createPlainElement('section'),
       appearanceGridElement = createPlainElement('div')
     ;(appearanceGridElement.className = 'i3d-appearance-grid'),

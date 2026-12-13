@@ -38,8 +38,8 @@ export function getCameraTopRotation(runtime: StudioAppRuntime) {
 }
 
 export function buildCameraUpVector(runtime: StudioAppRuntime, topRotationDegrees = runtime.getCameraTopRotation()) {
-  const degToRad3 = THREE.MathUtils.degToRad(topRotationDegrees)
-  return new THREE.Vector3(Math.sin(degToRad3), 0, -Math.cos(degToRad3))
+  const topRotationRadians = THREE.MathUtils.degToRad(topRotationDegrees)
+  return new THREE.Vector3(Math.sin(topRotationRadians), 0, -Math.cos(topRotationRadians))
 }
 
 export function getCameraFocalLength(runtime: StudioAppRuntime) {
@@ -120,8 +120,8 @@ export function computeVisibleHeight(_runtime: StudioAppRuntime, heightCamera: a
     return Math.abs(heightCamera.top - heightCamera.bottom) / Math.max(heightCamera.zoom || 1, 0.000001)
   if (heightCamera?.isPerspectiveCamera) {
     const cameraDistance = Math.max(heightCamera.position.distanceTo(heightTarget), 0.0001),
-      degToRad4 = THREE.MathUtils.degToRad(heightCamera.getEffectiveFOV())
-    return 2 * cameraDistance * Math.tan(degToRad4 / 2)
+      fovRadians = THREE.MathUtils.degToRad(heightCamera.getEffectiveFOV())
+    return 2 * cameraDistance * Math.tan(fovRadians / 2)
   }
   return CAMERA_FRAME_SIZE_DEFAULT
 }

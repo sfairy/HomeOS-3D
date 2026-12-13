@@ -45,10 +45,10 @@ export function pageBackgroundPositionPercentages(
   const canvasWidth = Number(canvas?.width || 2778)
   const canvasHeight = Number(canvas?.height || 1940)
   return {
-    x: round1(((box.x + box.width / 2) / canvasWidth) * 100),
-    y: round1(((box.y + box.height / 2) / canvasHeight) * 100),
-    width: round1((box.width / canvasWidth) * 100),
-    height: round1((box.height / canvasHeight) * 100),
+    x: roundPercent(((box.x + box.width / 2) / canvasWidth) * 100),
+    y: roundPercent(((box.y + box.height / 2) / canvasHeight) * 100),
+    width: roundPercent((box.width / canvasWidth) * 100),
+    height: roundPercent((box.height / canvasHeight) * 100),
   }
 }
 
@@ -123,6 +123,6 @@ export function applyPageBackgroundEdit(background: unknown, edit: PageBackgroun
   return editor ? normalizePageBackground(editor(current, edit.value)) : current
 }
 
-function round1(value: number): number {
+function roundPercent(value: number): number {
   return Math.round(value * 10) / 10
 }

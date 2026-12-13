@@ -2,7 +2,7 @@ import { mountInteraction3d } from '../core/runtime'
 import { acquireEditorPreview } from '../core/editor-preview'
 import { extraTypes } from '../climate/climate'
 import { applyNasLayout } from '../nas/nas'
-import { curtainGroupEntryId as curtainGroupEntryId2 } from '../cover/cover'
+import { curtainGroupEntryId } from '../cover/cover'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@/studio/bridge/bridge'
 export { openInteraction3dAppearanceEditor } from './config-editor/appearance-editor'
 import { attachEditorPanelRendering } from './config-editor/panel-rendering'
@@ -377,9 +377,9 @@ export async function openInteraction3dEditor({
     describeGroupFieldValue = () => {
       const selectedCurtainGroup = selectedCurtainGroupId && findCurtainGroupOf(selectedCurtainGroupId)
       return selectedCurtainGroup
-        ? curtainGroupEntryId2(selectedCurtainGroup)
+        ? curtainGroupEntryId(selectedCurtainGroup)
         : ((selectedCurtainGroupId = ''),
-          isCoverMode && findCurtainGroupOf(text) ? curtainGroupEntryId2(findCurtainGroupOf(text)) : text)
+          isCoverMode && findCurtainGroupOf(text) ? curtainGroupEntryId(findCurtainGroupOf(text)) : text)
     }
   const __editorHost: any = {}
   const __linkEditorHost = () => {
@@ -846,7 +846,7 @@ export async function openInteraction3dEditor({
         matchedCoverGroup =
           !matchedItem && isCoverMode
             ? getCurtainGroupList().find(
-                (groupCandidate: any) => curtainGroupEntryId2(groupCandidate) === nextSelectedId,
+                (groupCandidate: any) => curtainGroupEntryId(groupCandidate) === nextSelectedId,
               )
             : null
       if (!matchedItem && !matchedCoverGroup) return
@@ -1008,7 +1008,7 @@ export async function openInteraction3dEditor({
               const positionedItem =
                 (isCoverMode &&
                   getCurtainGroupList().find(
-                    (positionCandidateProbe: any) => curtainGroupEntryId2(positionCandidateProbe) === editEvent.id,
+                    (positionCandidateProbe: any) => curtainGroupEntryId(positionCandidateProbe) === editEvent.id,
                   )) ||
                 getItemList().find((layoutCandidateProbe: any) => layoutCandidateProbe.id === editEvent.id)
               positionedItem &&
