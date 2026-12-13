@@ -15,7 +15,7 @@ import { finite, isCourtyardDrawing, kelvinToRgbHex } from '../loaders/normaliza
 import { isTurntableRoundTable } from '../editor-ui/naming'
 import {
   itemPlanFootprint,
-  itemPlanFootprintOffset as itemPlanFootprintOffset2,
+  itemPlanFootprintOffset,
   normalizePillarShape,
   pillarIsLying,
   tracePillarPlanPath,
@@ -363,10 +363,10 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
   const isChildMotherDoor = doorTypeName === 'entry-child-mother',
     isHingeRight = doorRecord.hinge === 'right',
     end = isHingeRight ? doorSpan.end : doorSpan.start,
-    start2 = isHingeRight ? doorSpan.start : doorSpan.end,
+    swingOrigin = isHingeRight ? doorSpan.start : doorSpan.end,
     hingeAxisVector = {
-      x: start2.x - end.x,
-      y: start2.y - end.y,
+      x: swingOrigin.x - end.x,
+      y: swingOrigin.y - end.y,
     },
     /** 子母门的母门约占 70% 洞口，子门常闭画成一条短直线。 */
     motherLeafFraction = isChildMotherDoor ? 0.7 : 1,
@@ -409,7 +409,7 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
     )
   }
   const endPoint = planToScreen(end),
-    arcScreenRadius = distance(end, start2) * motherLeafFraction * planView.zoom,
+    arcScreenRadius = distance(end, swingOrigin) * motherLeafFraction * planView.zoom,
     arcStartAngle = Math.atan2(hingeAxisVector.y, hingeAxisVector.x),
     arcEndAngle = arcStartAngle + (swingSign * Math.PI) / 2
   if (isChildMotherDoor) {
@@ -428,8 +428,8 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         y: childSplitPoint.y + childLeafOffsetVector.y,
       },
       {
-        x: start2.x + childLeafOffsetVector.x,
-        y: start2.y + childLeafOffsetVector.y,
+        x: swingOrigin.x + childLeafOffsetVector.x,
+        y: swingOrigin.y + childLeafOffsetVector.y,
       },
       {
         color: doorColor,
@@ -626,9 +626,9 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
             const lampDotSpacing = Math.max(9, Math.min(itemPixelWidth, itemPixelDepth) * 0.07)
             for (let dotX = -itemPixelWidth * 0.62; dotX <= itemPixelWidth * 0.62; dotX += lampDotSpacing)
               for (let dotY = -itemPixelDepth * 0.54; dotY <= itemPixelDepth * 0.54; dotY += lampDotSpacing) {
-                const hypot2 = Math.hypot(dotX / (itemPixelWidth * 0.62), dotY / (itemPixelDepth * 0.54))
-                hypot2 >= 1 ||
-                  ((planCanvasRenderer.globalAlpha = (1 - hypot2) * 0.72),
+                const normalizedDotRadius = Math.hypot(dotX / (itemPixelWidth * 0.62), dotY / (itemPixelDepth * 0.54))
+                normalizedDotRadius >= 1 ||
+                  ((planCanvasRenderer.globalAlpha = (1 - normalizedDotRadius) * 0.72),
                   planCanvasRenderer.beginPath(),
                   planCanvasRenderer.arc(dotX, dotY, Math.max(0.7, lampDotSpacing * 0.1), 0, Math.PI * 2),
                   planCanvasRenderer.fill())
@@ -1663,7 +1663,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
     // 选中框 / 角标记 / 旋转箭头都画在**占位盒**上：半圆柱与四分之一圆柱的锚点在圆弧圆心，
     // 实体只朝 +x / +y 一侧长，占位盒整体偏出半个进深（见 `itemPlanFootprintOffset`）；
     // 框不跟着偏就会和形状错开半个进深 —— 看起来就是「选中后框歪在一边」。
-    const footprintOffset = itemPlanFootprintOffset2(planItem),
+    const footprintOffset = itemPlanFootprintOffset(planItem),
       footprintPixelScale = (getPixelsPerMeter() || 0) * planView.zoom
     planCanvasRenderer.save()
     ;(footprintOffset.x || footprintOffset.y) &&
