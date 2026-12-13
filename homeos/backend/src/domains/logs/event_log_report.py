@@ -246,13 +246,13 @@ def _timezone_offset_minutes(timezone_name: str | None) -> int:
     return int(offset.total_seconds() // 60) if offset is not None else 0
 
 
-def _resolve_ops_timezone_name(ops: dict[str, Any] | None) -> str | None:
+def resolve_ops_timezone_name(ops: dict[str, Any] | None) -> str | None:
     return str((ops or {}).get("homeTimezone") or "").strip() or None
 
 
 def _report_now(ops: dict[str, Any] | None) -> datetime:
     """报表周期基准时间：取家庭时区的「现在」，避免 UTC 容器下日切错位。"""
-    return datetime.now(resolve_business_timezone(_resolve_ops_timezone_name(ops)))
+    return datetime.now(resolve_business_timezone(resolve_ops_timezone_name(ops)))
 
 
 def normalize_energy_range(value: str | None) -> str:
@@ -350,7 +350,7 @@ class EventLogReportMixin:
         # 顺带解决了「单一固定偏移跨夏令时算错日期」的问题（F-14）。
         ensure_backfilled(
             self._log_database.session_factory,
-            resolve_business_timezone(_resolve_ops_timezone_name(self._ops)),
+            resolve_business_timezone(resolve_ops_timezone_name(self._ops)),
         )
         with self._log_database.session_factory() as session:
             cur_series = self._aggregate_event_series(session, periods["current"], entity_ids, restrictions)
@@ -363,7 +363,7 @@ class EventLogReportMixin:
 
     def _period_key_range(self, period) -> tuple[str, str]:
         """周期的「家庭时区小时键」闭区间（与汇总表的 ``bucketKey`` 同口径）。"""
-        timezone = resolve_business_timezone(_resolve_ops_timezone_name(self._ops))
+        timezone = resolve_business_timezone(resolve_ops_timezone_name(self._ops))
         start = period["start"].astimezone(timezone).strftime("%Y-%m-%d %H")
         end = period["end"].astimezone(timezone).strftime("%Y-%m-%d %H")
         return start, end
@@ -449,7 +449,7 @@ class EventLogReportMixin:
         否则东八区 00:00–08:00 的数据会被算进前一天，与能源日聚合、报表标签全都对不上。
         时区偏移为 0 时保持原样，避免对 UTC 部署产生任何 SQL 差异。
         """
-        offset_minutes = _timezone_offset_minutes(_resolve_ops_timezone_name(self._ops))
+        offset_minutes = _timezone_offset_minutes(resolve_ops_timezone_name(self._ops))
         if offset_minutes == 0:
             return func.substr(column, 1, length)
         shifted = func.datetime(column, f"{offset_minutes:+d} minutes")
@@ -486,7 +486,7 @@ class EventLogReportMixin:
 
     def _read_energy_deltas(self, session, period, ids) -> list[dict[str, Any]]:
         window_start = period["start"] - timedelta(days=7)
-        timezone_name = _resolve_ops_timezone_name(self._ops)
+        timezone_name = resolve_ops_timezone_name(self._ops)
         rows = session.execute(
             select(
                 EventLog.entity_id,

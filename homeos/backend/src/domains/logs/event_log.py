@@ -21,12 +21,12 @@ from .event_log_report import (
     _naive_utc,
     _report_now,
     _resolve_event_occurred_at,
-    _resolve_ops_timezone_name,
     _restriction_conditions,
     _state_text,
     build_event_log_stats,
     map_history_row,
     resolve_event_log_time_granularity,
+    resolve_ops_timezone_name,
 )
 from .event_log_tier import (
     build_record_filter,
@@ -463,7 +463,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
                     inserted = [(row[2], row[1], row[0]) for row in result.all()]
                 # 汇总增量：只算真正插入的行。
                 if inserted:
-                    timezone = resolve_business_timezone(_resolve_ops_timezone_name(self._ops))
+                    timezone = resolve_business_timezone(resolve_ops_timezone_name(self._ops))
                     upsert_counts(session, build_counts(inserted, timezone))
                 session.commit()
 
@@ -581,7 +581,7 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         # 报表读**小时汇总表**，不再对原始行做三次 GROUP BY：分桶键是预聚合好的
         # 家庭时区文本，既不需要 `datetime()` 包裹索引列，也没有整窗口物化排序。
         ensure_backfilled(
-            self._log_database.session_factory, resolve_business_timezone(_resolve_ops_timezone_name(self._ops))
+            self._log_database.session_factory, resolve_business_timezone(resolve_ops_timezone_name(self._ops))
         )
         with self._log_database.session_factory() as session:
             domain_rows, entity_rows, bucket_rows = query_totals(

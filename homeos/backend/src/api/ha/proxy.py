@@ -34,12 +34,12 @@ from starlette.requests import ClientDisconnect
 from .media_stream import (
     CAMERA_SNAPSHOT_CACHE_TTL_SECONDS,
     LicensedCameraStreamingResponse,
-    _camera_license_allows,
     _camera_snapshot_response,
     _remember_camera_snapshot,
     _schedule_camera_snapshot_refresh,
     _shared_media_client,
     cached_media_artwork,
+    camera_license_allows,
     camera_snapshot_cache,
     camera_snapshot_cache_key,
     camera_snapshot_refreshes,
@@ -217,7 +217,7 @@ async def _guard_media_request(request: Request) -> None:
     """入口守卫：只放行白名单路径，摄像头类路径额外要求 ``module.security``。"""
     if request.method not in {"GET", "HEAD"} or not allowed_media_proxy_path(request.url.path):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="媒体资源不存在。")
-    if _path_requires_camera_license(request.url.path) and not await _camera_license_allows(request):
+    if _path_requires_camera_license(request.url.path) and not await camera_license_allows(request):
         raise HTTPException(
             status_code=403,
             detail={
@@ -605,7 +605,7 @@ async def camera_map_data_proxy(path: str, request: Request, viewer: ShortLivedL
 
 @router.get("/api/camera_hls/{entity_id}")
 async def camera_hls_stream(entity_id: str, request: Request, viewer: ShortLivedLicensedViewer) -> JSONResponse:
-    if not await _camera_license_allows(request):
+    if not await camera_license_allows(request):
         raise HTTPException(
             status_code=403,
             detail={

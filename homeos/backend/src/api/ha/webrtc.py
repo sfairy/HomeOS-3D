@@ -17,7 +17,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
-from .proxy import _camera_license_allows
+from .proxy import camera_license_allows
 from ...dependencies import ShortLivedLicensedViewer
 from ...domains.ha.integration.client import HAClientError
 from ...domains.ha.integration.connection_query import load_active_connection_snapshot
@@ -76,7 +76,7 @@ MAX_SESSIONS = 32
 
 
 async def _require_camera_license(request: Request) -> None:
-    if not await _camera_license_allows(request):
+    if not await camera_license_allows(request):
         raise HTTPException(
             status_code=403,
             detail={

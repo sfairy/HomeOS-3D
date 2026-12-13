@@ -58,7 +58,7 @@ CAMERA_STREAM_IDLE_SECONDS = 30
 _camera_license_cache: dict[int, tuple[float, bool]] = {}
 
 
-async def _camera_license_allows(request: Request | Any) -> bool:
+async def camera_license_allows(request: Request | Any) -> bool:
     """带 TTL 的摄像头授权判定，合并同进程内并发流的复检。
 
     参数只用到 ``.app.state``：HTTP 请求与 WebSocket 握手都满足（``/ha/webrtc-ws``
@@ -322,7 +322,7 @@ async def open_licensed_camera_stream(
             if disconnected.done():
                 disconnected.result()
                 raise ClientDisconnect()
-            if not await _camera_license_allows(request):
+            if not await camera_license_allows(request):
                 raise HTTPException(
                     status_code=403,
                     detail={
@@ -369,7 +369,7 @@ class _ClosableAsyncStream(Protocol):
 async def licensed_camera_stream(request: Request, upstream: httpx.Response) -> AsyncIterator[bytes]:
     """逐帧复检授权；响应侧另外负责取消静默读取与卡住的发送。"""
     iterator = cast(_ClosableAsyncStream, upstream.aiter_raw().__aiter__())
-    if not await _camera_license_allows(request):
+    if not await camera_license_allows(request):
         await _camera_stream_log(
             request,
             "warning",
@@ -398,7 +398,7 @@ async def licensed_camera_stream(request: Request, upstream: httpx.Response) -> 
                 with CancelScope(shield=True):
                     await iterator.aclose()
                 break
-            if not await _camera_license_allows(request):
+            if not await camera_license_allows(request):
                 await _camera_stream_log(
                     request,
                     "warning",
@@ -485,7 +485,7 @@ class LicensedCameraStreamingResponse(StreamingResponse):
         """授权复检 + 单连接寿命上限（独立成方法，避免 ``stream_response`` 分支超限）。"""
         started_at = monotonic()
         while monotonic() - started_at < CAMERA_STREAM_MAX_SECONDS:
-            if not await _camera_license_allows(self.request):
+            if not await camera_license_allows(self.request):
                 self._stop_reason = "license"
                 await _camera_stream_log(
                     self.request,

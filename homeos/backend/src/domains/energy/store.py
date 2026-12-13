@@ -37,7 +37,7 @@ from .guard import (
 )
 from .units import unit_for_entity
 from ..client_power.energy_meter import normalize_meter_scope
-from ..logs.event_log_report import _resolve_ops_timezone_name
+from ..logs.event_log_report import resolve_ops_timezone_name
 from ..logs.event_log_tier import is_billing_snapshot_entity, is_energy_meter_state
 from ...platform.core.db.models import (
     EnergyCandidateEntity,
@@ -133,7 +133,7 @@ class EnergyStoreMixin:
             }
         )
         # 日切/月切跟随家庭时区（ops.homeTimezone），与前端报表口径一致。
-        timezone_name = _resolve_ops_timezone_name(self._ops)
+        timezone_name = resolve_ops_timezone_name(self._ops)
         # 绑定了主电表就只聚它：HA 里同表的日/月/年累计与各回路电量表都算进来，
         # 会让「今日用电」凭空翻几倍。未绑定时（老装机）保持全量识别。
         day_totals, month_totals, hour_totals, reset_count = accumulate_energy_totals(
@@ -164,7 +164,7 @@ class EnergyStoreMixin:
     # ---- 能耗历史回填 ----
     def ops_timezone_name(self) -> str | None:
         """家庭业务时区（能耗日切/月切口径，取自 ``ops.homeTimezone``）。"""
-        return _resolve_ops_timezone_name(self._ops)
+        return resolve_ops_timezone_name(self._ops)
 
     def energy_primary_entities(self) -> set[str]:
         """能耗绑定的主电表集合（回填与报表共用的只读口径）。
