@@ -54,7 +54,7 @@ import {
   playStableRuntimeDialogEntrance,
   runtimeDialogUsesStableMotion,
 } from './dialog-motion'
-import { popupLayoutMetrics as popupLayoutMetrics2 } from '../shared/popup-layout'
+import { popupLayoutMetrics as popupLayoutMetricsImpl } from '../shared/popup-layout'
 import { syncHtmlRangeProgress } from '../shared/util/range-progress'
 import { syncedLineChartProperties } from './document'
 import { createUiIconSlot } from '../shared/ui'
@@ -238,7 +238,7 @@ export function showCustomPopup(
   const customPopupDialog = domElement(document, 'dialog', 'hb-custom-popup-dialog')
   const customPopupCard = domElement(document, 'div', 'hb-custom-popup-card')
   const popupModules = customPopupModule.modules || [],
-    popupLayoutMetrics = popupLayoutMetrics2(popupModules, customPopupModule.layout),
+    popupLayoutMetrics = popupLayoutMetricsImpl(popupModules, customPopupModule.layout),
     popupWidth = popupLayoutMetrics.popupWidth,
     popupHeight = popupLayoutMetrics.popupHeight
   ;(customPopupDialog.dataset.runtimeDialogLayout =
@@ -405,7 +405,7 @@ export function showCustomPopup(
         const bedMemorySection = domElement(document, 'section', 'hb-electric-bed-memory')
         const bedAngleControlsSection = domElement(document, 'section', 'hb-electric-bed-angle-controls')
         const bedModeValue = String(bedRoles.mode || ''),
-          slice4 = [bedRoles.memory1, bedRoles.memory2].filter(Boolean).slice(0, 2),
+          memorySlotEntityIds = [bedRoles.memory1, bedRoles.memory2].filter(Boolean).slice(0, 2),
           bedAngleControlEntries = [
             ['backrest', '靠背角度', 'back'],
             ['leg', '腿部角度', 'legs'],
@@ -426,7 +426,7 @@ export function showCustomPopup(
           ) => {
             const bedControlSection = domElement(document, 'section', 'hb-electric-bed-control')
             const bedControlTitle = domElement(document, 'strong', null, controlLabelText)
-            const capabilityDetailsControls3 = this.createCapabilityDetailsControls(
+            const bedControls = this.createCapabilityDetailsControls(
               blockEntityId,
               resolveBedEntityState(blockEntityId),
               {
@@ -434,12 +434,12 @@ export function showCustomPopup(
                 variant: controlVariantName,
               },
             )
-            capabilityDetailsControls3.classList.add('hb-electric-bed-capability'),
-              bedControlSection.append(bedControlTitle, capabilityDetailsControls3),
+            bedControls.classList.add('hb-electric-bed-capability'),
+              bedControlSection.append(bedControlTitle, bedControls),
               controlParentElement.append(bedControlSection),
-              popupCleanupCallbacks.push(() => capabilityDetailsControls3.cleanupCapabilityDetails?.()),
+              popupCleanupCallbacks.push(() => bedControls.cleanupCapabilityDetails?.()),
               registerPopupStateHandler(blockEntityId, (capabilityStateArg: any) =>
-                capabilityDetailsControls3.syncCapabilityState?.(capabilityStateArg),
+                bedControls.syncCapabilityState?.(capabilityStateArg),
               )
           }
         if (bedModeValue) createBedControlBlock(bedModeControl, '模式', bedModeValue, 'electric-bed')
@@ -454,7 +454,7 @@ export function showCustomPopup(
         const bedMemoryTitle = domElement(document, 'strong', null, '记忆姿势')
         const bedMemoryList = domElement(document, 'div', 'hb-electric-bed-memory-list')
         for (let memoryIndex = 0; memoryIndex < 2; memoryIndex += 1) {
-          const memorySlotEntityId = String(slice4[memoryIndex] || ''),
+          const memorySlotEntityId = String(memorySlotEntityIds[memoryIndex] || ''),
             memoryMetadata = memorySlotEntityId ? this.entityMetadata.get(memorySlotEntityId) : null
           if (memorySlotEntityId.split('.', 1)[0] === 'select') {
             createBedControlBlock(
@@ -558,7 +558,7 @@ export function showCustomPopup(
                   popupCameraTiltAngles[Math.floor(Math.random() * popupCameraTiltAngles.length)] ?? 0,
                 popupCameraTiltDirection = Math.sign(popupCameraTargetAngle - popupCameraPreviousAngle) || 1,
                 angleDelta = Math.abs(popupCameraTargetAngle - popupCameraPreviousAngle),
-                round2 = Math.round(430 + angleDelta * 18 + Math.random() * 320),
+                jitterDuration = Math.round(430 + angleDelta * 18 + Math.random() * 320),
                 popupCameraOvershootAngle =
                   popupCameraTargetAngle + popupCameraTiltDirection * (1.4 + Math.random() * 2.2),
                 popupCameraJitterAmount = Math.random() * 1.4 - 0.7
@@ -583,7 +583,7 @@ export function showCustomPopup(
                     },
                   ],
                   {
-                    duration: round2,
+                    duration: jitterDuration,
                     easing: 'cubic-bezier(.2,.72,.22,1)',
                     fill: 'forwards',
                   },
@@ -820,7 +820,7 @@ export function showCustomPopup(
                     (Number.isFinite(Number(popupLightAttributes.min_mireds))
                       ? 1000000 / Number(popupLightAttributes.min_mireds)
                       : 6500),
-                  NaN2 =
+                  reportedColorTemperature =
                     Number(popupLightAttributes.color_temp_kelvin) ||
                     (Number.isFinite(Number(popupLightAttributes.color_temp))
                       ? 1000000 / Number(popupLightAttributes.color_temp)
@@ -830,8 +830,8 @@ export function showCustomPopup(
                     brightnessPercent: Number.isFinite(Number(popupLightAttributes.brightness))
                       ? (Number(popupLightAttributes.brightness) / 255) * 100
                       : 100,
-                    colorTemperatureKelvin: Number.isFinite(NaN2)
-                      ? NaN2
+                    colorTemperatureKelvin: Number.isFinite(reportedColorTemperature)
+                      ? reportedColorTemperature
                       : (minMiredColorKelvin + maxMiredColorKelvin) / 2,
                     colorRgb: supportsLightColor ? lightColorRgb(popupLightAttributes) : null,
                   },
@@ -901,15 +901,15 @@ export function showCustomPopup(
                 popupLightVisualElement.addEventListener('click', async () => {
                   if (isCustomPopupPreview || isLightTogglePending) return
                   ;(isLightTogglePending = true), popupLightVisualElement.setAttribute('aria-busy', 'true')
-                  const isOn2 = lightVisualValue.isOn
+                  const previousIsOn = lightVisualValue.isOn
                   syncLightVisual({
-                    isOn: !isOn2,
+                    isOn: !previousIsOn,
                   })
                   try {
                     await this.callEntityService('homeassistant', 'toggle', entityId)
                   } catch (lightToggleError: any) {
                     syncLightVisual({
-                      isOn: isOn2,
+                      isOn: previousIsOn,
                     }),
                       this.options.onError?.(lightToggleError)
                   } finally {
@@ -1132,14 +1132,14 @@ export function showCustomPopup(
                     ;(isClimateTogglePending = true), climateVisualElement.setAttribute('aria-busy', 'true')
                     const previousClimateState = currentClimateState,
                       isClimatePoweredOn = climateIsPoweredOn(previousClimateState, heaterType),
-                      state2 =
+                      climateModeString =
                         climateDetailsControls.dataset.lastClimateMode ||
                         (isClimatePoweredOn ? previousClimateState.state : 'auto'),
                       currentClimateSnapshot = {
-                        state: isClimatePoweredOn ? 'off' : state2,
+                        state: isClimatePoweredOn ? 'off' : climateModeString,
                         attributes: {
                           ...(previousClimateState?.attributes || {}),
-                          hvac_action: isClimatePoweredOn ? 'off' : state2,
+                          hvac_action: isClimatePoweredOn ? 'off' : climateModeString,
                         },
                       }
                     ;(currentClimateState = currentClimateSnapshot),
@@ -1189,15 +1189,17 @@ export function showCustomPopup(
                         (coverAttributes.friendly_name || '') +
                         ' ' +
                         (moduleDeviceProfile.title || ''),
-                      finite2 =
+                      supportsTiltPosition =
                         Number.isFinite(Number(coverAttributes.current_tilt_position)) ||
                         !!(coverSupportedFeatures & 240),
-                      test2 = /梦幻|竖帘|垂直帘|百叶|(^|[._-])novo([._-]|$)/i.test(coverIdentityText),
+                      nameLooksDreamCover = /梦幻|竖帘|垂直帘|百叶|(^|[._-])novo([._-]|$)/i.test(coverIdentityText),
                       coverKind = ['standard', 'dream', 'airer'].includes(moduleDeviceProfile.properties?.coverKind)
                         ? moduleDeviceProfile.properties.coverKind
                         : 'auto',
                       isDreamCurtain =
-                        !isCoverAirer && (coverKind === 'dream' || (coverKind === 'auto' && (finite2 || test2))),
+                        !isCoverAirer &&
+                        (coverKind === 'dream' ||
+                          (coverKind === 'auto' && (supportsTiltPosition || nameLooksDreamCover))),
                       coverAirerLightEntityId =
                         (isCoverAirer ? relatedAirerLightEntity(this.entityMetadata, entityId) : null)?.entityId || '',
                       airerLightMetadata = coverAirerLightEntityId ? this.states.get(coverAirerLightEntityId) : null
@@ -1227,7 +1229,7 @@ export function showCustomPopup(
                       ),
                       coverPositionStateValue =
                         coverPositionCommandStateValue?.newState || coverPositionCommandStateValue || null,
-                      isTiltSupported = isDreamCurtain && finite2,
+                      isTiltSupported = isDreamCurtain && supportsTiltPosition,
                       isCoverMotorReversed = coverMotorIsReversedForComponent(
                         moduleDeviceProfile,
                         this.entityMetadata,
@@ -1561,14 +1563,10 @@ export function showCustomPopup(
                           popupPurifierAirflowIcon,
                           popupPurifierBodyIcon,
                         )
-                      const capabilityDetailsControls4 = this.createCapabilityDetailsControls(
-                          entityId,
-                          airPurifierSnapshot,
-                          {
-                            interactive: !isCustomPopupPreview,
-                            variant: 'air-purifier',
-                          },
-                        ),
+                      const purifierControls = this.createCapabilityDetailsControls(entityId, airPurifierSnapshot, {
+                          interactive: !isCustomPopupPreview,
+                          variant: 'air-purifier',
+                        }),
                         popupPurifierLayoutBox = document.createElement('div')
                       popupPurifierLayoutBox.className = 'hb-air-purifier-layout hb-custom-air-purifier-layout'
                       const popupPurifierSummarySection = domElement(document, 'section', 'hb-air-purifier-summary')
@@ -1598,7 +1596,7 @@ export function showCustomPopup(
                         popupPurifierGaugeWrapElement.append(popupPurifierGaugeOrbitIcon, popupPurifierGaugeBox)
                       const popupPurifierControlsSection = document.createElement('section')
                       ;(popupPurifierControlsSection.className = 'hb-air-purifier-controls-pane'),
-                        popupPurifierControlsSection.append(capabilityDetailsControls4)
+                        popupPurifierControlsSection.append(purifierControls)
                       const popupMetricLabels = {
                           pm25: 'PM2.5',
                           pm10: 'PM10',
@@ -1651,7 +1649,7 @@ export function showCustomPopup(
                             Number.isFinite(Number(resolvedStateValue.state))
                           )
                         },
-                        slice5 = airPurifierMetricCandidates
+                        metricCandidates = airPurifierMetricCandidates
                           .map((metricCandidateGroup) => ({
                             ...metricCandidateGroup,
                             id:
@@ -1663,7 +1661,7 @@ export function showCustomPopup(
                         popupSecondaryMetricsElement = document.createElement('div')
                       popupSecondaryMetricsElement.className =
                         'hb-air-purifier-secondary-metrics hb-custom-air-purifier-metrics'
-                      for (const popupMetricEntry of slice5) {
+                      for (const popupMetricEntry of metricCandidates) {
                         const popupMetricMetadata = this.entityMetadata.get(popupMetricEntry.id),
                           popupMetricRow = document.createElement('div')
                         popupMetricRow.className =
@@ -1793,7 +1791,7 @@ export function showCustomPopup(
                               : '已关闭'),
                           popupPurifierGaugeBox.classList.toggle('is-running', isPopupPurifierOn),
                           popupPurifierGaugeOrbitIcon.classList.toggle('is-running', isPopupPurifierOn),
-                          capabilityDetailsControls4.syncCapabilityState?.(airPurifierSnapshot)
+                          purifierControls.syncCapabilityState?.(airPurifierSnapshot)
                       }
                       syncPopupPurifierState()
                       let isPopupPurifierPending = false
@@ -1962,9 +1960,9 @@ export function showCustomPopup(
                               (popupMediaElapsedLabel.textContent = formatPopupMediaTime(popupMediaPositionSeconds)),
                               (popupMediaDurationLabel.textContent = formatPopupMediaTime(popupMediaDuration))
                           },
-                          setInterval2 = window.setInterval(popupMediaPositionTick, 1000)
+                          mediaPositionTimer = window.setInterval(popupMediaPositionTick, 1000)
                         popupCleanupCallbacks.push(() => {
-                          window.clearInterval(setInterval2),
+                          window.clearInterval(mediaPositionTimer),
                             window.clearTimeout(popupVolumeCommitTimer),
                             window.clearTimeout(popupVolumeSyncTimer)
                         }),
@@ -2445,7 +2443,7 @@ export function showCapabilityDetails(
       humidity: '湿度',
       filterLife: '滤芯寿命',
     },
-    slice2 = isAirPurifier
+    metricEntries = isAirPurifier
       ? ['pm25', 'airQuality', 'temperature', 'humidity', 'filterLife']
           .map((deviceRoleName) => ({
             role: deviceRoleName,
@@ -2463,9 +2461,9 @@ export function showCapabilityDetails(
           .slice(0, 5)
       : [],
     metricValueByEntityId = new Map()
-  if (slice2.length) {
+  if (metricEntries.length) {
     const capabilityMetricsBox = domElement(document, 'div', 'hb-capability-metrics')
-    for (const { role: metricRoleKey, item: metricEntity } of slice2) {
+    for (const { role: metricRoleKey, item: metricEntity } of metricEntries) {
       const capabilityMetricRow = document.createElement('div')
       capabilityMetricRow.className = 'hb-capability-metric hb-capability-metric--' + metricRoleKey
       const metricRoleLabel = document.createElement('small')
@@ -2497,7 +2495,7 @@ export function showCapabilityDetails(
           : '设备控制')
     },
     capabilityHandlerByEntityId = new Map([[detailsEntityId, [syncCapabilityHandler]]])
-  for (const { item: metricEntityItem } of slice2) {
+  for (const { item: metricEntityItem } of metricEntries) {
     const syncMetricHandler = (metricState: any) => {
       const metricValueText = metricValueByEntityId.get(metricEntityItem.entityId)
       metricValueText &&
@@ -2614,10 +2612,10 @@ export function showElectricBedLoadingDetails(
   { preview: _isElectricBedPreview = false } = {},
 ) {
   if (!electricBedComponent.bindings?.entity?.entityId) return
-  const pendingEntityDetails2 = self.pendingEntityDetails,
-    detailsDialog2 = self.detailsDialog
+  const detailsSnapshot = self.pendingEntityDetails,
+    detailsDialogElement = self.detailsDialog
   ;(self.detailsDialog = null),
-    self.closeRuntimeDialog(detailsDialog2, {
+    self.closeRuntimeDialog(detailsDialogElement, {
       preservePending: true,
     })
   const electricBedLoadingDialog = document.createElement('dialog')
@@ -2655,7 +2653,7 @@ export function showElectricBedLoadingDetails(
       'close',
       () => {
         self.detailsDialog === electricBedLoadingDialog &&
-          self.pendingEntityDetails === pendingEntityDetails2 &&
+          self.pendingEntityDetails === detailsSnapshot &&
           self.cancelPendingEntityDetails(),
           self.clearRuntimeDialogScale(electricBedLoadingDialog),
           self.detailsDialog === electricBedLoadingDialog && (self.detailsDialog = null),
@@ -2705,7 +2703,7 @@ export function showElectricBedDetails(
           )
           .map((siblingEntityId) => siblingEntityId.entityId)
       : [],
-    slice6 = [
+    bedMemoryEntityIds = [
       ...new Set(
         [String(electricBedRoles.memory1 || ''), String(electricBedRoles.memory2 || ''), ...siblingEntityIds].filter(
           Boolean,
@@ -2792,20 +2790,20 @@ export function showElectricBedDetails(
       ;(angleControlSection.className = 'hb-electric-bed-control'),
         controlLabel === '模式' && angleControlSection.classList.add('hb-electric-bed-mode')
       const angleControlLabel = domElement(document, 'strong', null, controlLabel)
-      const capabilityDetailsControls5 = self.createCapabilityDetailsControls(controlEntityId, controlAngleState, {
+      const angleControls = self.createCapabilityDetailsControls(controlEntityId, controlAngleState, {
         interactive: !isElectricBedDetailsPreview,
         variant: controlVariant,
       })
-      capabilityDetailsControls5.classList.add('hb-electric-bed-capability'),
-        angleControlSection.append(angleControlLabel, capabilityDetailsControls5),
+      angleControls.classList.add('hb-electric-bed-capability'),
+        angleControlSection.append(angleControlLabel, angleControls),
         controlContainer.append(angleControlSection)
-      const syncAngleControl = (angleState: any) => capabilityDetailsControls5.syncCapabilityState?.(angleState)
+      const syncAngleControl = (angleState: any) => angleControls.syncCapabilityState?.(angleState)
       syncHandlersByEntityId.set(controlEntityId, [syncAngleControl]),
         controlCleanups.push({
           role: controlLabel,
           entityId: controlEntityId,
           sync: syncAngleControl,
-          cleanup: () => capabilityDetailsControls5.cleanupCapabilityDetails?.(),
+          cleanup: () => angleControls.cleanupCapabilityDetails?.(),
         })
     }
   for (const angleControlEntry of angleControls) createAngleControl(angleControlEntry.label, angleControlEntry.entityId)
@@ -2828,13 +2826,13 @@ export function showElectricBedDetails(
   const memoryControlLabel = domElement(document, 'strong', null, '记忆姿势')
   const memoryControlList = domElement(document, 'div', 'hb-electric-bed-memory-list')
   for (let memorySlotIndex = 0; memorySlotIndex < 2; memorySlotIndex += 1) {
-    const memoryEntityId = slice6[memorySlotIndex] || '',
+    const memoryEntityId = bedMemoryEntityIds[memorySlotIndex] || '',
       memoryEntityMetadata = memoryEntityId ? self.entityMetadata.get(memoryEntityId) : null
     if (String(memoryEntityId).split('.', 1)[0] === 'select') {
       const memorySlotSection = document.createElement('section')
       memorySlotSection.className = 'hb-electric-bed-memory-control hb-electric-bed-control'
       const memorySlotLabel = domElement(document, 'strong', null, '记忆姿势 ' + (memorySlotIndex + 1))
-      const capabilityDetailsControls6 = self.createCapabilityDetailsControls(
+      const memorySlotControls = self.createCapabilityDetailsControls(
         memoryEntityId,
         resolveAngleState(memoryEntityId),
         {
@@ -2843,16 +2841,16 @@ export function showElectricBedDetails(
           selectLabel: '姿势',
         },
       )
-      capabilityDetailsControls6.classList.add('hb-electric-bed-capability'),
-        memorySlotSection.append(memorySlotLabel, capabilityDetailsControls6),
+      memorySlotControls.classList.add('hb-electric-bed-capability'),
+        memorySlotSection.append(memorySlotLabel, memorySlotControls),
         memoryControlList.append(memorySlotSection)
-      const syncMemorySlot = (memoryState: any) => capabilityDetailsControls6.syncCapabilityState?.(memoryState)
+      const syncMemorySlot = (memoryState: any) => memorySlotControls.syncCapabilityState?.(memoryState)
       syncHandlersByEntityId.set(memoryEntityId, [syncMemorySlot]),
         controlCleanups.push({
           role: 'memory' + (memorySlotIndex + 1),
           entityId: memoryEntityId,
           sync: syncMemorySlot,
-          cleanup: () => capabilityDetailsControls6.cleanupCapabilityDetails?.(),
+          cleanup: () => memorySlotControls.cleanupCapabilityDetails?.(),
         })
       continue
     }
@@ -2933,9 +2931,9 @@ export function showElectricBedDetails(
           String(angleStateString?.state || '').toLowerCase(),
         ),
         some = angleStateStrings.some((unavailableAngleState) => unavailableAngleState === 'unavailable'),
-        some2 =
+        noEntitiesConfigured =
           !some && angleStateStrings.some((unknownAngleState) => unknownAngleState === 'unknown' || !unknownAngleState)
-      ;(deviceStatusLabel.textContent = some ? '部分实体不可用' : some2 ? '—' : '设备在线'),
+      ;(deviceStatusLabel.textContent = some ? '部分实体不可用' : noEntitiesConfigured ? '—' : '设备在线'),
         (deviceStatusHint.textContent = angleControls.length === 3 ? '三个角度独立控制' : ''),
         (electricBedUnavailableHint.textContent = some ? '部分功能不可用' : '')
     }
@@ -3173,7 +3171,7 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
     ),
     screenPerLayoutX = dialogLayerRect.width / layerLayoutWidth,
     screenPerLayoutY = dialogLayerRect.height / layerLayoutHeight,
-    runtimeDialogViewport2 = runtimeDialogViewport({
+    dialogViewport = runtimeDialogViewport({
       layerLeft: 0,
       layerTop: 0,
       layerWidth: layerLayoutWidth,
@@ -3183,8 +3181,8 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
       dashboardWidth: viewportRect?.width ? viewportRect.width / screenPerLayoutX : layerLayoutWidth,
       dashboardHeight: viewportRect?.height ? viewportRect.height / screenPerLayoutY : layerLayoutHeight,
     }),
-    width = runtimeDialogViewport2.width,
-    height = runtimeDialogViewport2.height,
+    width = dialogViewport.width,
+    height = dialogViewport.height,
     measuredDialogWidth = Math.max(
       Number(runtimeDialogScaleContext.dialog.offsetWidth || 0),
       Number(runtimeDialogScaleContext.dialog.scrollWidth || 0),
@@ -3207,8 +3205,8 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
     scale5 = runtimeDialogLayout2.scale
   ;(runtimeDialogScaleContext.dialog.style.position = 'absolute'),
     (runtimeDialogScaleContext.dialog.style.inset = 'auto'),
-    (runtimeDialogScaleContext.dialog.style.top = runtimeDialogViewport2.centerY + 'px'),
-    (runtimeDialogScaleContext.dialog.style.left = runtimeDialogViewport2.centerX + 'px'),
+    (runtimeDialogScaleContext.dialog.style.top = dialogViewport.centerY + 'px'),
+    (runtimeDialogScaleContext.dialog.style.left = dialogViewport.centerX + 'px'),
     (runtimeDialogScaleContext.dialog.style.margin = '0'),
     (runtimeDialogScaleContext.dialog.style.transform = 'translate(-50%, -50%) scale(' + scale5 + ')'),
     (runtimeDialogScaleContext.dialog.style.transformOrigin = 'center'),
@@ -3217,12 +3215,8 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutWidth = String(Math.round(designWidth))),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutHeight = String(Math.round(designHeight))),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = runtimeDialogLayout2.safeInset.toFixed(2)),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(
-      Math.round(runtimeDialogViewport2.width),
-    )),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(
-      Math.round(runtimeDialogViewport2.height),
-    ))
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(Math.round(dialogViewport.width))),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(Math.round(dialogViewport.height)))
 }
 export function clearRuntimeDialogScale(self: PanelRenderer, closingDialogElement: any) {
   if (self.runtimeDialogScaleContext?.dialog === closingDialogElement) {
