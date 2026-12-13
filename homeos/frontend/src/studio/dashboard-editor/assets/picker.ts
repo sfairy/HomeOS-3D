@@ -469,10 +469,10 @@ export function resolveAssetPreviewUrl(deps: AssetPickerDeps, asset = 'image') {
     measuredBoundsName = assetIdText.top - userAssetId - assetMenuHorizontalMarginPx,
     assetRelativePathState = availableSizeKey >= 250 || availableSizeKey >= measuredBoundsName,
     assetRelativePath = Math.max(150, Math.min(430, assetRelativePathState ? availableSizeKey : measuredBoundsName)),
-    left2 = assetIdText.left
+    anchorLeftPx = assetIdText.left
   ;(extraAltResult.menu.style.left =
     clampNumber(
-      left2,
+      anchorLeftPx,
       assetMenuHorizontalMarginPx,
       Math.max(assetMenuHorizontalMarginPx, window.innerWidth - availableSizeName - assetMenuHorizontalMarginPx),
     ) + 'px'),
@@ -492,14 +492,14 @@ export function resolveAssetFileUrl(_deps: AssetPickerDeps, asset: any) {
   if (asset?.url) return String(asset.url)
   const encodedAssetPath = String(asset?.assetId || '')
   if (encodedAssetPath.startsWith('user:')) {
-    const slice2 = encodedAssetPath.slice(5)
-    return /^[0-9a-f]{32}$/.test(slice2) ? '/api/v1/assets/user/' + slice2 : ''
+    const userAssetKey = encodedAssetPath.slice(5)
+    return /^[0-9a-f]{32}$/.test(userAssetKey) ? '/api/v1/assets/user/' + userAssetKey : ''
   }
-  const replace2 = String(asset?.relativePath || encodedAssetPath).replace(/^builtin:/, ''),
+  const strippedPath = String(asset?.relativePath || encodedAssetPath).replace(/^builtin:/, ''),
     join = (
-      replace2.startsWith('v1/2D/') || replace2.startsWith('v1/3D/')
-        ? replace2.replace(/^v1\//, 'v1/户型图示例/')
-        : replace2
+      strippedPath.startsWith('v1/2D/') || strippedPath.startsWith('v1/3D/')
+        ? strippedPath.replace(/^v1\//, 'v1/户型图示例/')
+        : strippedPath
     )
       .split('/')
       .filter(Boolean)
@@ -551,48 +551,50 @@ export function canDeleteAssetFolder(deps: AssetPickerDeps, folderSource: any, a
 
 export function syncAssetFolderOptions(deps: AssetPickerDeps, assetSourceKind: any) {
   const isImageKind = assetSourceKind === 'image',
-    Zt3 = isImageKind ? deps.editorCtx.imageAssetFolder : deps.editorCtx.effectAssetFolder,
+    activeFolderSource = isImageKind ? deps.editorCtx.imageAssetFolder : deps.editorCtx.effectAssetFolder,
     pickedAssetMenuElement = isImageKind ? deps.imageAssetMenuElement : deps.ibeAssetMenuElement,
-    Ao2 = isImageKind ? deps.imageAssetFolderSelectElement : deps.ibeAssetFolderElement,
+    folderSelectElement = isImageKind ? deps.imageAssetFolderSelectElement : deps.ibeAssetFolderElement,
     folderSelectInputElement = isImageKind ? deps.imageAssetUploadHintElement : deps.ibeAssetUploadHintElement,
     folderSelectInput = isImageKind ? '[data-image-asset-source]' : '[data-ibe-asset-source]'
   for (const folderNamesElement of pickedAssetMenuElement.querySelectorAll(folderSelectInput))
     folderNamesElement.classList.toggle(
       'active',
-      folderNamesElement.dataset[isImageKind ? 'imageAssetSource' : 'ibeAssetSource'] === Zt3,
+      folderNamesElement.dataset[isImageKind ? 'imageAssetSource' : 'ibeAssetSource'] === activeFolderSource,
     )
-  const folderNames = deps.customSelectsBySelectElement.get(Ao2)
+  const folderNames = deps.customSelectsBySelectElement.get(folderSelectElement)
   if (folderNames) {
-    const Nt2 = Zt3 === 'user' ? deps.editorCtx.userAssets : deps.editorCtx.userAssetsState
-    ;(folderNames.wrapper.hidden = !Nt2.some((sourceAssetItem: any) => sourceAssetItem.folder)),
+    const userAssetList = activeFolderSource === 'user' ? deps.editorCtx.userAssets : deps.editorCtx.userAssetsState
+    ;(folderNames.wrapper.hidden = !userAssetList.some((sourceAssetItem: any) => sourceAssetItem.folder)),
       folderNames.wrapper.hidden && deps.runState(folderNames)
   }
-  folderSelectInputElement.hidden = Zt3 !== 'user'
+  folderSelectInputElement.hidden = activeFolderSource !== 'user'
 }
 
 export function leftFolderName(deps: AssetPickerDeps, rightFolderName: any) {
   const isCurrentFolder = rightFolderName === 'image',
-    Zt4 = isCurrentFolder ? deps.editorCtx.imageAssetFolder : deps.editorCtx.effectAssetFolder,
-    Ao3 = isCurrentFolder ? deps.imageAssetFolderSelectElement : deps.ibeAssetFolderElement,
-    Nt3 = Zt4 === 'user' ? deps.editorCtx.userAssets : deps.editorCtx.userAssetsState,
-    sort3 = [
-      ...new Set<string>(Nt3.map((mappedItemsView: any) => String(mappedItemsView.folder ?? '')).filter(Boolean)),
+    activeFolderSource = isCurrentFolder ? deps.editorCtx.imageAssetFolder : deps.editorCtx.effectAssetFolder,
+    folderSelectElement = isCurrentFolder ? deps.imageAssetFolderSelectElement : deps.ibeAssetFolderElement,
+    userAssetList = activeFolderSource === 'user' ? deps.editorCtx.userAssets : deps.editorCtx.userAssetsState,
+    sortedFolderNames = [
+      ...new Set<string>(
+        userAssetList.map((mappedItemsView: any) => String(mappedItemsView.folder ?? '')).filter(Boolean),
+      ),
     ].sort((leftFolderLabel: string, rightFolderLabel: string) =>
       leftFolderLabel.localeCompare(rightFolderLabel, 'zh-CN'),
     ),
     assetFolderState = isCurrentFolder ? deps.editorCtx.imageAssetFolderState : deps.editorCtx.effectAssetFolderState,
-    nextFolder = sort3.includes(assetFolderState) ? assetFolderState : sort3[0] || ''
+    nextFolder = sortedFolderNames.includes(assetFolderState) ? assetFolderState : sortedFolderNames[0] || ''
   isCurrentFolder
     ? (deps.editorCtx.imageAssetFolderState = nextFolder)
     : (deps.editorCtx.effectAssetFolderState = nextFolder),
-    Ao3.replaceChildren(
-      ...sort3.map(
+    folderSelectElement.replaceChildren(
+      ...sortedFolderNames.map(
         (folderNameToOption) =>
           new Option(folderNameToOption === '.' ? '根目录' : String(folderNameToOption), String(folderNameToOption)),
       ),
     ),
-    (Ao3.value = nextFolder),
-    deps.loadNavigationIconOptions(Ao3),
+    (folderSelectElement.value = nextFolder),
+    deps.loadNavigationIconOptions(folderSelectElement),
     deps.syncAssetFolderOptions(rightFolderName)
 }
 
