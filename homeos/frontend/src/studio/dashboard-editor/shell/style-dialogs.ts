@@ -132,9 +132,9 @@ export function applyNavigationStyleToTargets(deps: StyleDialogsDeps, targets: a
 export function openNavigationStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstanceName = deps.removedComponent()
   if (!deps.navigationLabelTextInputElement(createdInstanceName)) return
-  const mC2 = deps.runVariantTwin(createdInstanceName),
+  const navigationStyleKeys = deps.runVariantTwin(createdInstanceName),
     styleFeedbackTimeoutIdValue = deps.findReplaceableComponents(createdInstanceName)
-  !mC2.length ||
+  !navigationStyleKeys.length ||
     !styleFeedbackTimeoutIdValue.length ||
     ((deps.navigationStyleApplyTitleElement.textContent =
       createdInstanceName.type === 'scene-mode' ? '应用情景模式设置' : '应用导航按钮设置'),
@@ -148,7 +148,7 @@ export function openNavigationStyleApplyDialog(deps: StyleDialogsDeps) {
       (createdInstanceName.type === 'scene-mode' ? '情景模式' : '导航按钮') +
       '。图标名称、文字内容、目标页面、备注和位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...mC2.map((deleteAssetFolderError: any) => {
+      ...navigationStyleKeys.map((deleteAssetFolderError: any) => {
         const isNavigationIconMenuHidden = (entryStateEntry as any)[deleteAssetFolderError],
           $e8 = deps.entryStateRecord(createdInstanceName, deleteAssetFolderError)
         return createNavigationStyleApplyOption({
@@ -254,9 +254,9 @@ export function imageAssetPointerOverEvent(deps: StyleDialogsDeps) {
 export function imageAssetClickEvent(deps: StyleDialogsDeps) {
   const imageAssetElement = deps.removedComponent()
   if (!imageAssetElement || imageAssetElement.type !== 'panel-frame') return
-  const pC2 = deps.runVariantExtra(imageAssetElement),
+  const panelFrameStyleKeys = deps.runVariantExtra(imageAssetElement),
     replaceableComponents = deps.findReplaceableComponents(imageAssetElement)
-  !pC2.length ||
+  !panelFrameStyleKeys.length ||
     !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用底图框设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到底图框'),
@@ -264,7 +264,7 @@ export function imageAssetClickEvent(deps: StyleDialogsDeps) {
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' + componentLabel(imageAssetElement) + '”中选定的修改应用到选中的底图框。文字内容、备注和位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...pC2.map((mappedItemsOrigin: any) => {
+      ...panelFrameStyleKeys.map((mappedItemsOrigin: any) => {
         const imageAssetComponentId = (navigationIconDraftDocumentConfig as any)[mappedItemsOrigin],
           optionDetail = deps.runAuxOld(imageAssetElement, mappedItemsOrigin)
         return createNavigationStyleApplyOption({
@@ -287,9 +287,9 @@ export function imageAssetClickEvent(deps: StyleDialogsDeps) {
 export function openCameraStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstanceKey = deps.removedComponent()
   if (!createdInstanceKey || createdInstanceKey.type !== 'camera') return
-  const tC2 = deps.runAuxLower(createdInstanceKey),
+  const cameraStyleKeys = deps.runAuxLower(createdInstanceKey),
     replaceableComponents = deps.findReplaceableComponents(createdInstanceKey)
-  !tC2.length ||
+  !cameraStyleKeys.length ||
     !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用摄像头实时预览设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到摄像头实时预览'),
@@ -299,7 +299,7 @@ export function openCameraStyleApplyDialog(deps: StyleDialogsDeps) {
       componentLabel(createdInstanceKey) +
       '”中选定的修改应用到选中的摄像头实时预览。实体、备注、动作和控件位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...tC2.map((mappedItemsDraft: any) => {
+      ...cameraStyleKeys.map((mappedItemsDraft: any) => {
         const imageAssetId = (navigationIconOptionLabels as any)[mappedItemsDraft],
           optionDetail = deps.runAuxInner(createdInstanceKey, mappedItemsDraft)
         return createNavigationStyleApplyOption({
@@ -322,9 +322,9 @@ export function openCameraStyleApplyDialog(deps: StyleDialogsDeps) {
 export function openTitleButtonStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstancePath = deps.removedComponent()
   if (!createdInstancePath || createdInstancePath.type !== 'title-button') return
-  const wC2 = deps.runAltOuter(createdInstancePath),
+  const titleButtonStyleKeys = deps.runAltOuter(createdInstancePath),
     replaceableComponents = deps.findReplaceableComponents(createdInstancePath)
-  !wC2.length ||
+  !titleButtonStyleKeys.length ||
     !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用标题按钮设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到标题按钮'),
@@ -334,7 +334,7 @@ export function openTitleButtonStyleApplyDialog(deps: StyleDialogsDeps) {
       componentLabel(createdInstancePath) +
       '”中选定的修改应用到选中的标题按钮。文字内容、图标名称、备注、动作和控件中心位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...wC2.map((imageAssetDraftDocument: any) => {
+      ...titleButtonStyleKeys.map((imageAssetDraftDocument: any) => {
         const imageAssetComponent = (navigationPreviewClickComponentIdState as any)[imageAssetDraftDocument],
           optionDetail = deps.runAltPeer(createdInstancePath, imageAssetDraftDocument)
         return createNavigationStyleApplyOption({
@@ -360,9 +360,9 @@ export function openTitleButtonStyleApplyDialog(deps: StyleDialogsDeps) {
 export function openIconButtonEffectStyleApplyDialog(deps: StyleDialogsDeps) {
   const imageAssetRecord = deps.removedComponent()
   if (!imageAssetRecord || imageAssetRecord.type !== 'icon-button-effect') return
-  const nC2 = deps.runAuxAlt(imageAssetRecord),
+  const iconEffectStyleKeys = deps.runAuxAlt(imageAssetRecord),
     replaceableComponents = deps.findReplaceableComponents(imageAssetRecord)
-  !nC2.length ||
+  !iconEffectStyleKeys.length ||
     !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用图标按钮（效果）设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到同类型控件'),
@@ -372,7 +372,7 @@ export function openIconButtonEffectStyleApplyDialog(deps: StyleDialogsDeps) {
       componentLabel(imageAssetRecord) +
       '”中选定的修改应用到选中的图标按钮（效果）。实体、备注、动作和按钮位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...nC2.map((mappedItemsSnapshot: any) => {
+      ...iconEffectStyleKeys.map((mappedItemsSnapshot: any) => {
         const imageAssetSize = (styleSourceComponentIdState as any)[mappedItemsSnapshot],
           optionDetail = deps.runAltNew(imageAssetRecord, mappedItemsSnapshot)
         return createNavigationStyleApplyOption({
@@ -395,9 +395,9 @@ export function openIconButtonEffectStyleApplyDialog(deps: StyleDialogsDeps) {
 export function openAirConditionerStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstanceText = deps.removedComponent()
   if (!createdInstanceText || createdInstanceText.type !== 'air-conditioner') return
-  const sC2 = deps.runAltLeft(createdInstanceText),
+  const airConditionerStyleKeys = deps.runAltLeft(createdInstanceText),
     replaceableComponents = deps.findReplaceableComponents(createdInstanceText)
-  !sC2.length ||
+  !airConditionerStyleKeys.length ||
     !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用空调设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到同类型控件'),
@@ -407,7 +407,7 @@ export function openAirConditionerStyleApplyDialog(deps: StyleDialogsDeps) {
       componentLabel(createdInstanceText) +
       '”中选定的修改应用到选中的空调控件。实体、备注、文字内容、动作和按钮位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...sC2.map((imageAssetSizeDraftDocument: any) => {
+      ...airConditionerStyleKeys.map((imageAssetSizeDraftDocument: any) => {
         const imageAssetSizeComponent = (onNavigationStyleApplyConfirmButtonClickValue as any)[
             imageAssetSizeDraftDocument
           ],
@@ -433,37 +433,37 @@ export function openIconButtonStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstanceCount = deps.removedComponent()
   if (!createdInstanceCount || !['icon-button', 'device-button', 'presence-sensor'].includes(createdInstanceCount.type))
     return
-  const fI2 =
+  const componentKindLabel =
       createdInstanceCount.type === 'presence-sensor'
         ? deps.runAuxTwin(createdInstanceCount)
         : createdInstanceCount.type === 'device-button'
           ? '设备按钮'
           : '图标按钮',
-    eC2 = deps.appliedStylePropertyKey(createdInstanceCount),
+    iconButtonStyleKeys = deps.appliedStylePropertyKey(createdInstanceCount),
     replaceableComponents = deps.findReplaceableComponents(createdInstanceCount)
-  !eC2.length ||
+  !iconButtonStyleKeys.length ||
     !replaceableComponents.length ||
-    ((deps.navigationStyleApplyTitleElement.textContent = '应用' + fI2 + '设置'),
+    ((deps.navigationStyleApplyTitleElement.textContent = '应用' + componentKindLabel + '设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到同类型控件'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
     (deps.navigationStyleApplySummaryElement.textContent =
       '将“' +
       componentLabel(createdInstanceCount) +
       '”中选定的修改应用到选中的' +
-      fI2 +
+      componentKindLabel +
       '。实体、备注、图标名称、文字内容和位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...eC2.map((mappedItemsSample: any) => {
-        const zI2 = deps.onNavigationIconCopyButtonClick(createdInstanceCount, mappedItemsSample),
+      ...iconButtonStyleKeys.map((mappedItemsSample: any) => {
+        const styleOptionDescriptor = deps.onNavigationIconCopyButtonClick(createdInstanceCount, mappedItemsSample),
           optionDetail = deps.styleTargetCheckbox(createdInstanceCount, mappedItemsSample)
         return createNavigationStyleApplyOption({
           value: mappedItemsSample,
-          label: zI2.label,
-          detail: zI2.group + ' · ' + deps.navigationIconCopyError(mappedItemsSample, optionDetail),
+          label: styleOptionDescriptor.label,
+          detail: styleOptionDescriptor.group + ' · ' + deps.navigationIconCopyError(mappedItemsSample, optionDetail),
         })
       }),
     ),
-    deps.runVariantLower(replaceableComponents, fI2),
+    deps.runVariantLower(replaceableComponents, componentKindLabel),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.navigationStyleApplyMessageElement.textContent = ''),
     (deps.editorCtx.appliedStyleRecord = {
@@ -476,9 +476,9 @@ export function openIconButtonStyleApplyDialog(deps: StyleDialogsDeps) {
 export function imageAssetMeasureError(deps: StyleDialogsDeps) {
   const createdInstanceIndex = deps.removedComponent()
   if (!createdInstanceIndex || createdInstanceIndex.type !== 'line-chart') return
-  const yC2 = deps.runAltBackup(createdInstanceIndex),
+  const lineChartStyleKeys = deps.runAltBackup(createdInstanceIndex),
     replaceableComponents = deps.findReplaceableComponents(createdInstanceIndex)
-  !yC2.length ||
+  !lineChartStyleKeys.length ||
     !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用折线图设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到折线图'),
@@ -488,7 +488,7 @@ export function imageAssetMeasureError(deps: StyleDialogsDeps) {
       componentLabel(createdInstanceIndex) +
       '”中选定的修改应用到选中的折线图。数值实体、备注、动作和位置不会改变。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...yC2.map((onIconButtonEffectAssetButtonClick: any) => {
+      ...lineChartStyleKeys.map((onIconButtonEffectAssetButtonClick: any) => {
         const isEffectAssetMenuHidden = (navigationVisibilityComponentValue as any)[onIconButtonEffectAssetButtonClick],
           optionDetail = deps.runAltCopy(createdInstanceIndex, onIconButtonEffectAssetButtonClick)
         return createNavigationStyleApplyOption({
