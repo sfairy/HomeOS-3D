@@ -1431,11 +1431,6 @@ html.list-drag-active * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.asset-card .asset-name-window {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-}
 .asset-card .asset-name-text {
   display: block;
   margin-inline: auto;
@@ -2289,12 +2284,6 @@ html.list-drag-active * {
 .export-floor-gap-control i {
   color: #64717b;
   font-style: normal;
-}
-.preview-heading .refresh-preview {
-  color: #71808d;
-}
-.preview-heading .refresh-preview:disabled {
-  opacity: 0.72;
 }
 .preview-heading .refresh-preview.is-dirty,
 .preview-heading #refresh-light-preview:not(:disabled) {
@@ -4913,10 +4902,6 @@ body.auto-diagram-embedded .export-preview-frame {
   display: none;
 }
 @media (max-width: 760px) {
-  .studio-shell[data-editor-workspace] > .editor-main-view {
-    flex: 0 0 560px;
-    min-height: 560px;
-  }
   .workspace-floor-note {
     flex-basis: 100%;
     margin-left: 0;
@@ -5477,118 +5462,12 @@ body.auto-diagram-embedded .export-preview-frame {
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
  * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
  * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
-.studio-shell[data-editor-workspace] {
-  grid-template-columns: clamp(168px, 16vw, 204px) minmax(260px, 1fr) minmax(280px, var(--details-panel-width, 29vw));
-}
-.studio-shell[data-editor-workspace] .plan-toolbar {
-  padding: 6px;
-  gap: 5px;
-  flex-flow: row wrap;
-  align-items: center;
-}
-.studio-shell[data-editor-workspace] .tool-group {
-  display: flex;
-  max-width: 100%;
-  padding: 0;
-  gap: 4px;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.studio-shell[data-editor-workspace] .toolbar-actions {
-  justify-content: flex-end;
-  flex: 0 0 auto;
-}
-.studio-shell[data-editor-workspace] .tool-button {
-  min-width: 35px;
-  min-height: 35px;
-  padding: 3px 4px;
-  gap: 2px;
-  font-size: 10px;
-  border-radius: 6px;
-}
-.studio-shell[data-editor-workspace] .tool-button i {
-  width: 16px;
-  height: 16px;
-  font-size: 16px;
-}
-.studio-shell[data-editor-workspace] .canvas-hud.top-left {
-  max-width: calc(100% - 20px);
-  left: 10px;
-  top: 10px;
-  padding: 5px 8px;
-  border-radius: 6px;
-}
-.studio-shell[data-editor-workspace] .canvas-hud.top-left span {
-  font-size: 10px;
-}
-.studio-shell[data-editor-workspace] .preview-card {
-  container-type: inline-size;
-}
 /* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
-.studio-shell[data-editor-workspace] .preview-heading-actions {
-  gap: 7px 12px;
-}
-.studio-shell[data-editor-workspace] .preview-view-controls,
-.studio-shell[data-editor-workspace] .preview-tools {
-  row-gap: 5px;
-}
-.studio-shell[data-editor-workspace] ~ .toast {
-  top: calc(var(--studio-header-height) + 12px);
-  bottom: auto;
-  width: max-content;
-  max-width: min(560px, calc(100vw - 32px));
-  padding: 10px 16px;
-  font-size: 14px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-body:has(.studio-shell[data-editor-workspace]) {
-  min-width: 0;
-  overflow-x: hidden;
-}
-body:has(.studio-shell[data-editor-workspace]) .studio-header {
-  gap: 8px;
-  padding-inline: 12px;
-}
 @media (max-width: 1100px) {
-  body:has(.studio-shell[data-editor-workspace]) .header-leading p,
-  body:has(.studio-shell[data-editor-workspace]) .studio-help-link {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .back-link span {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .header-title-row {
-    gap: 5px;
-  }
 }
 @media (max-width: 900px) {
-  body:has(.studio-shell[data-editor-workspace]) .workflow-center {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .studio-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 @media (max-width: 760px) {
-  .studio-shell[data-editor-workspace] {
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .studio-shell[data-editor-workspace] > .library-panel {
-    flex: 0 0 210px;
-    max-height: 210px;
-  }
-  .studio-shell[data-editor-workspace] > .editor-main-view {
-    flex: 0 0 560px;
-    min-height: 560px;
-  }
-  .studio-shell[data-editor-workspace] > .details-panel {
-    flex: 0 0 590px;
-    min-height: 590px;
-  }
 }
 
 /* 原生 select 的兜底尺寸：JS 把它升级成 `.studio-select` 之前，首帧不能是一条通栏。
@@ -5631,269 +5510,33 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .preview-tools .open-export {
   color: #c0cbd5;
 }
-.studio-select-floating-menu {
-  position: fixed;
-  top: auto;
-  right: auto;
-  left: auto;
-  z-index: 120;
-  width: auto;
-  min-width: 124px;
-}
 
 
 /* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
  * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
  * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
-.studio-shell[data-editor-workspace] {
-  grid-template-columns: clamp(168px, 16vw, 204px) minmax(260px, 1fr) minmax(280px, var(--details-panel-width, 29vw));
-}
-.studio-shell[data-editor-workspace] .plan-toolbar {
-  padding: 6px;
-  gap: 5px;
-  flex-flow: row wrap;
-  align-items: center;
-}
-.studio-shell[data-editor-workspace] .tool-group {
-  display: flex;
-  max-width: 100%;
-  padding: 0;
-  gap: 4px;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.studio-shell[data-editor-workspace] .toolbar-actions {
-  justify-content: flex-end;
-  flex: 0 0 auto;
-}
-.studio-shell[data-editor-workspace] .tool-button {
-  min-width: 35px;
-  min-height: 35px;
-  padding: 3px 4px;
-  gap: 2px;
-  font-size: 10px;
-  border-radius: 6px;
-}
-.studio-shell[data-editor-workspace] .tool-button i {
-  width: 16px;
-  height: 16px;
-  font-size: 16px;
-}
-.studio-shell[data-editor-workspace] .canvas-hud.top-left {
-  max-width: calc(100% - 20px);
-  left: 10px;
-  top: 10px;
-  padding: 5px 8px;
-  border-radius: 6px;
-}
-.studio-shell[data-editor-workspace] .canvas-hud.top-left span {
-  font-size: 10px;
-}
-.studio-shell[data-editor-workspace] .preview-card {
-  container-type: inline-size;
-}
 /* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
-.studio-shell[data-editor-workspace] .preview-heading-actions {
-  gap: 7px 12px;
-}
-.studio-shell[data-editor-workspace] .preview-view-controls,
-.studio-shell[data-editor-workspace] .preview-tools {
-  row-gap: 5px;
-}
-.studio-shell[data-editor-workspace] ~ .toast {
-  top: calc(var(--studio-header-height) + 12px);
-  bottom: auto;
-  width: max-content;
-  max-width: min(560px, calc(100vw - 32px));
-  padding: 10px 16px;
-  font-size: 14px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-body:has(.studio-shell[data-editor-workspace]) {
-  min-width: 0;
-  overflow-x: hidden;
-}
-body:has(.studio-shell[data-editor-workspace]) .studio-header {
-  gap: 8px;
-  padding-inline: 12px;
-}
 @media (max-width: 1100px) {
-  body:has(.studio-shell[data-editor-workspace]) .header-leading p,
-  body:has(.studio-shell[data-editor-workspace]) .studio-help-link {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .back-link span {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .header-title-row {
-    gap: 5px;
-  }
 }
 @media (max-width: 900px) {
-  body:has(.studio-shell[data-editor-workspace]) .workflow-center {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .studio-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 @media (max-width: 760px) {
-  .studio-shell[data-editor-workspace] {
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .studio-shell[data-editor-workspace] > .library-panel {
-    flex: 0 0 210px;
-    max-height: 210px;
-  }
-  .studio-shell[data-editor-workspace] > .editor-main-view {
-    flex: 0 0 560px;
-    min-height: 560px;
-  }
-  .studio-shell[data-editor-workspace] > .details-panel {
-    flex: 0 0 590px;
-    min-height: 590px;
-  }
 }
 
 /* ===== 预览风格选择器（#editor-scene-style）：位置由 `preview-tools` 决定 ===== */
-.interaction3d-stage #editor-scene-style {
-  display: none;
-}
-.is-exporting #editor-scene-style {
-  pointer-events: none;
-}
-.studio-select-floating-menu {
-  position: fixed;
-  top: auto;
-  right: auto;
-  left: auto;
-  z-index: 120;
-  width: auto;
-  min-width: 124px;
-}
 
 
 /* ===== 工作区主视图（逐条对齐上游 studio.css，media 上下文必须一致） ===== */
 /* 注意：`data-editor-workspace` 在初始化时就会写上，所以这里**不能**出现
  * 「纵向堆叠」这类只在窄屏成立的声明 —— 上游把它们放在 @media (max-width:760px) 里，
  * 无条件生效会把三栏 grid 变成竖排，整个编辑器高度塌掉。 */
-.studio-shell[data-editor-workspace] {
-  grid-template-columns: clamp(168px, 16vw, 204px) minmax(260px, 1fr) minmax(280px, var(--details-panel-width, 29vw));
-}
-.studio-shell[data-editor-workspace] .plan-toolbar {
-  padding: 6px;
-  gap: 5px;
-  flex-flow: row wrap;
-  align-items: center;
-}
-.studio-shell[data-editor-workspace] .tool-group {
-  display: flex;
-  max-width: 100%;
-  padding: 0;
-  gap: 4px;
-  flex: 0 1 auto;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.studio-shell[data-editor-workspace] .toolbar-actions {
-  justify-content: flex-end;
-  flex: 0 0 auto;
-}
-.studio-shell[data-editor-workspace] .tool-button {
-  min-width: 35px;
-  min-height: 35px;
-  padding: 3px 4px;
-  gap: 2px;
-  font-size: 10px;
-  border-radius: 6px;
-}
-.studio-shell[data-editor-workspace] .tool-button i {
-  width: 16px;
-  height: 16px;
-  font-size: 16px;
-}
-.studio-shell[data-editor-workspace] .canvas-hud.top-left {
-  max-width: calc(100% - 20px);
-  left: 10px;
-  top: 10px;
-  padding: 5px 8px;
-  border-radius: 6px;
-}
-.studio-shell[data-editor-workspace] .canvas-hud.top-left span {
-  font-size: 10px;
-}
-.studio-shell[data-editor-workspace] .preview-card {
-  container-type: inline-size;
-}
 /* 编辑工作台里标题条会随窗口变窄：只放宽换行间距，不再清「两行网格」。 */
-.studio-shell[data-editor-workspace] .preview-heading-actions {
-  gap: 7px 12px;
-}
-.studio-shell[data-editor-workspace] .preview-view-controls,
-.studio-shell[data-editor-workspace] .preview-tools {
-  row-gap: 5px;
-}
-.studio-shell[data-editor-workspace] ~ .toast {
-  top: calc(var(--studio-header-height) + 12px);
-  bottom: auto;
-  width: max-content;
-  max-width: min(560px, calc(100vw - 32px));
-  padding: 10px 16px;
-  font-size: 14px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
-body:has(.studio-shell[data-editor-workspace]) {
-  min-width: 0;
-  overflow-x: hidden;
-}
-body:has(.studio-shell[data-editor-workspace]) .studio-header {
-  gap: 8px;
-  padding-inline: 12px;
-}
 @media (max-width: 1100px) {
-  body:has(.studio-shell[data-editor-workspace]) .header-leading p,
-  body:has(.studio-shell[data-editor-workspace]) .studio-help-link {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .back-link span {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .header-title-row {
-    gap: 5px;
-  }
 }
 @media (max-width: 900px) {
-  body:has(.studio-shell[data-editor-workspace]) .workflow-center {
-    display: none;
-  }
-  body:has(.studio-shell[data-editor-workspace]) .studio-header {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 @media (max-width: 760px) {
-  .studio-shell[data-editor-workspace] {
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
-  }
-  .studio-shell[data-editor-workspace] > .library-panel {
-    flex: 0 0 210px;
-    max-height: 210px;
-  }
-  .studio-shell[data-editor-workspace] > .editor-main-view {
-    flex: 0 0 560px;
-    min-height: 560px;
-  }
-  .studio-shell[data-editor-workspace] > .details-panel {
-    flex: 0 0 590px;
-    min-height: 590px;
-  }
 }
 
 /*
@@ -6581,12 +6224,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   color: var(--muted);
 }
 
-.decoration-actions [data-decoration-help]:is(:hover, :focus-visible) {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .decoration-upload-dialog p {
   color: #aab5bf;
   font-size: 13px;
@@ -6752,11 +6389,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .preview-lighting-switch button[data-drawing-lighting]:focus-visible {
   outline: 2px solid #ffca82;
   outline-offset: -2px;
-}
-
-.preview-lighting-switch button[data-drawing-lighting][aria-pressed="true"] {
-  color: #151d29;
-  background: #bdcfe6;
 }
 
 /* 「进阶设置 / 调整柔光范围」是橙色描边按钮：它在标题条里唯一一个「会开面板」的入口。 */
@@ -7035,17 +6667,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   transform: rotate(45deg);
 }
 
-.preview-camera-toggle[aria-expanded="true"] {
-  border-color: var(--line-strong);
-  color: #e2eaf2;
-  background: #869ece26;
-}
-
-.preview-camera-toggle[aria-expanded="true"]:after {
-  margin-top: 2px;
-  transform: rotate(225deg);
-}
-
 .camera-focal-control input:disabled {
   opacity: 0.45;
   cursor: not-allowed;
@@ -7074,13 +6695,6 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 
 /* 顶视时「拖动旋转」不再成立：收起自由视角提示，改显示「去相机设置里旋转」。 */
-.preview-card:has(> .preview-heading [data-camera-view="top"][aria-pressed="true"]) .free-view-hint {
-  display: none;
-}
-
-.preview-card:has(> .preview-heading [data-camera-view="top"][aria-pressed="true"]) .top-view-hint {
-  display: inline;
-}
 
 /* ---- 地面分区检查器：地暖盘管开关 ---- */
 /* 开关不随「选中分区」显隐（它跟楼层走），所以单独一行 + 上下留白把它与分区操作分开。 */
