@@ -363,8 +363,8 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
 export function renderEditorWorkspace(deps: WorkspaceHistoryDeps, activePagePath: any = null) {
   deps.renderWorkspaceResolution(),
     deps.runExtraOuter(deps.editorCtx.activeProject.document, deps.editorCtx.selectedPopupId)
-  const dL2 = deps.renderPageSelect(deps.editorCtx.activeProject.document, activePagePath)
-  if ((deps.setPageControlsEnabled(dL2), deps.resizeWorkspaceCanvas(), !dL2)) {
+  const renderedPage = deps.renderPageSelect(deps.editorCtx.activeProject.document, activePagePath)
+  if ((deps.setPageControlsEnabled(renderedPage), deps.resizeWorkspaceCanvas(), !renderedPage)) {
     deps.clearComponentSelection(),
       deps.editorCtx.editorRenderer?.destroy(),
       (deps.editorCtx.editorRenderer = null),
@@ -731,9 +731,9 @@ export async function projectSummary(
   // 旧解构把 boolean 命名成「目标页路径」、签名命名成「是否记历史」：调用方传 `{ expectedSignature: "…" }` 时被当成布尔用，单调校验失效。
   if (!deps.editorCtx.activeProject) throw new Error('请先选择仪表盘。')
   const projectId = deps.editorCtx.activeProject.projectId,
-    Ie3 = deps.editorCtx.componentScopeState,
-    document2 = deps.editorCtx.activeProject.document,
-    currentDocument = expectedSignature ?? documentSignature(document2),
+    componentScopeBeforeAutosave = deps.editorCtx.componentScopeState,
+    startDocument = deps.editorCtx.activeProject.document,
+    currentDocument = expectedSignature ?? documentSignature(startDocument),
     updatedSignature = () => {
       if (documentSignature(deps.editorCtx.activeProject.document) !== currentDocument)
         throw new Error('等待期间产生了新编辑，已保留最新内容，请重试刚才的操作。')
@@ -742,14 +742,22 @@ export async function projectSummary(
   const editHistoryEntry = documentSignature(applyDocumentChange)
   if (currentDocument === editHistoryEntry) return deps.editorCtx.activeProject
   try {
-    await guardInteraction3dChanges(document2, applyDocumentChange)
+    await guardInteraction3dChanges(startDocument, applyDocumentChange)
   } catch (caughtErrorValue: any) {
-    if (deps.editorCtx.componentScopeState !== Ie3 || deps.editorCtx.activeProject?.projectId !== projectId) return null
+    if (
+      deps.editorCtx.componentScopeState !== componentScopeBeforeAutosave ||
+      deps.editorCtx.activeProject?.projectId !== projectId
+    )
+      return null
     throw caughtErrorValue
   }
-  if (deps.editorCtx.componentScopeState !== Ie3 || deps.editorCtx.activeProject?.projectId !== projectId) return null
+  if (
+    deps.editorCtx.componentScopeState !== componentScopeBeforeAutosave ||
+    deps.editorCtx.activeProject?.projectId !== projectId
+  )
+    return null
   updatedSignature()
-  const vL2 = deps.collectChangedComponents(document2, applyDocumentChange, updatedDocument),
+  const changedComponents = deps.collectChangedComponents(startDocument, applyDocumentChange, updatedDocument),
     historySnapshot = deps.historyEntries()
   ;(deps.editorCtx.activeProject = {
     ...deps.editorCtx.activeProject,
@@ -764,11 +772,11 @@ export async function projectSummary(
   return (
     selectedProjectOption && (selectedProjectOption.textContent = deps.editorCtx.activeProject.document.name),
     deps.loadNavigationIconOptions(deps.projectSelectElement),
-    vL2 &&
+    changedComponents &&
     deps.editorCtx.editorRenderer?.applyEditorComponentUpdates(
       deps.editorCtx.activeProject.document,
       updatedDocument,
-      vL2,
+      changedComponents,
     )
       ? (deps.renderComponentLists(), deps.coverMotorButtonElement())
       : deps.interaction3dEntryActive() || deps.renderEditorWorkspace(updatedDocument),
@@ -782,17 +790,17 @@ export async function projectSummary(
 
 export async function recoverDraftConflict(
   deps: WorkspaceHistoryDeps,
-  projectId2: any,
+  draftProjectId: any,
   kind: 'project' | 'popup' = 'project',
 ) {
   let latestDraft
   try {
-    latestDraft = await deps.requestJson('/projects/' + projectId2 + '/draft')
+    latestDraft = await deps.requestJson('/projects/' + draftProjectId + '/draft')
   } catch (refreshLatestError: any) {
     deps.handleOperationError(refreshLatestError)
     return
   }
-  if (!deps.editorCtx.activeProject || deps.editorCtx.activeProject.projectId !== projectId2) return
+  if (!deps.editorCtx.activeProject || deps.editorCtx.activeProject.projectId !== draftProjectId) return
   const popupConflict = kind === 'popup'
   const useRemote = await confirmAction({
     kicker: 'REVISION CONFLICT',
@@ -807,12 +815,12 @@ export async function recoverDraftConflict(
     cancelLabel: '保留本地并重试',
     tone: 'warning',
   })
-  if (!deps.editorCtx.activeProject || deps.editorCtx.activeProject.projectId !== projectId2) return
+  if (!deps.editorCtx.activeProject || deps.editorCtx.activeProject.projectId !== draftProjectId) return
   if (useRemote) {
     // 用户已经明确选择丢弃本地修改：先清掉 sessionStorage 的恢复快照，
     // 否则 `historyEntry` 读回来的还是同一份旧快照，会再弹一次「检测到刷新前的编辑内容」。
-    deps.discardRecoverySnapshot(projectId2)
-    await deps.historyEntry(projectId2)
+    deps.discardRecoverySnapshot(draftProjectId)
+    await deps.historyEntry(draftProjectId)
     return
   }
 
@@ -833,8 +841,8 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     deps.historyState.busy
   )
     return
-  const projectId2 = deps.editorCtx.activeProject.projectId,
-    Ie4 = deps.editorCtx.componentScopeState,
+  const draftProjectId = deps.editorCtx.activeProject.projectId,
+    componentScopeDuringSave = deps.editorCtx.componentScopeState,
     baselineBeforeSave = clone(deps.editorCtx.baselineDocument)
   let draftBeforeSave = clone(deps.editorCtx.activeProject.document)
   let draftSignatureBeforeSave = documentSignature(draftBeforeSave),
@@ -851,7 +859,8 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         panelDocument: draftBeforeSave,
         mode: 'repair',
         isCurrent: () =>
-          deps.editorCtx.componentScopeState === Ie4 && deps.editorCtx.activeProject?.projectId === projectId2,
+          deps.editorCtx.componentScopeState === componentScopeDuringSave &&
+          deps.editorCtx.activeProject?.projectId === draftProjectId,
       })
       if (!repairedDraft) return
       draftBeforeSave = repairedDraft.document || draftBeforeSave
@@ -869,9 +878,9 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     )
     deps.scheduleRecoverySnapshot()
     deps.recoveryWriter.flush()
-    const saveResponse = await deps.requestJson('/projects/' + projectId2 + '/draft', {
+    const saveResponse = await deps.requestJson('/projects/' + draftProjectId + '/draft', {
       method: 'PUT',
-      hbLogContext: { projectId: projectId2, phase: 'save-draft' },
+      hbLogContext: { projectId: draftProjectId, phase: 'save-draft' },
       body: JSON.stringify({
         revision: deps.editorCtx.activeProject.revision,
         globalPopupRevision: deps.editorCtx.activeProject.globalPopupRevision,
@@ -883,24 +892,28 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         ...(deps.editorCtx.haSource ? { expectedHaSource: deps.editorCtx.haSource } : {}),
       }),
     })
-    if (deps.editorCtx.componentScopeState !== Ie4 || deps.editorCtx.activeProject?.projectId !== projectId2) return
+    if (
+      deps.editorCtx.componentScopeState !== componentScopeDuringSave ||
+      deps.editorCtx.activeProject?.projectId !== draftProjectId
+    )
+      return
     const savedProjectSummary = documentSignature(deps.editorCtx.activeProject.document),
       /**
        * 相对**发出去的那份**（`draftBeforeSave`）有没有再改过。
        *
        * PUT 用的是发起时快照；这段时间的编辑（含组合弹窗）不在服务器上。为 true 时必须
-       * 保留本地 document3、不能按响应回填，并按「仍未保存」提示 —— 否则界面跳回保存前
+       * 保留本地 mergedDocument、不能按响应回填，并按「仍未保存」提示 —— 否则界面跳回保存前
        * 或谎报全部已存，用户关页就丢。
        */
       changedDuringSave = savedProjectSummary !== draftSignatureBeforeSave,
       isPopupsChanged = changedDuringSave,
-      document3 = changedDuringSave ? clone(deps.editorCtx.activeProject.document) : saveResponse.document
+      mergedDocument = changedDuringSave ? clone(deps.editorCtx.activeProject.document) : saveResponse.document
     isPopupsChanged &&
-      documentSignature(document3.customPopups || []) === documentSignature(draftBeforeSave.customPopups || []) &&
-      (document3.customPopups = clone(saveResponse.document.customPopups || [])),
+      documentSignature(mergedDocument.customPopups || []) === documentSignature(draftBeforeSave.customPopups || []) &&
+      (mergedDocument.customPopups = clone(saveResponse.document.customPopups || [])),
       (deps.editorCtx.activeProject = {
         ...saveResponse,
-        document: document3,
+        document: mergedDocument,
       }),
       (deps.editorCtx.baselineDocument = clone(saveResponse.document)),
       (deps.editorCtx.savedDocumentSignature = documentSignature(saveResponse.document)),
@@ -925,16 +938,16 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       deps.loadNavigationIconOptions(deps.projectSelectElement),
       documentSignature(deps.editorCtx.activeProject.document) !== savedProjectSummary &&
         deps.renderEditorWorkspace(deps.pageSelectElement.value)
-    // 保存期间的新编辑仍留在本地（document3 与回显不同）：明确告诉用户这批改动**还没存**，
+    // 保存期间的新编辑仍留在本地（mergedDocument 与回显不同）：明确告诉用户这批改动**还没存**，
     // 否则「看到『已保存』提示 + 内容也是新的」会让人以为全部落库，关掉页面就丢。
     changedDuringSave && shellNotify('已保存到点击保存时的内容；保存期间的新修改尚未保存，请再保存一次。', 'warning')
   } catch (refreshAuthSession: any) {
     if (refreshAuthSession?.code === 'PROJECT_REVISION_CONFLICT') {
-      await deps.recoverDraftConflict(projectId2, 'project')
+      await deps.recoverDraftConflict(draftProjectId, 'project')
       return
     }
     if (refreshAuthSession?.code === 'GLOBAL_POPUP_REVISION_CONFLICT') {
-      await deps.recoverDraftConflict(projectId2, 'popup')
+      await deps.recoverDraftConflict(draftProjectId, 'popup')
       return
     }
     // 切换 HA 之后旧标签页再保存。服务端 409 拒绝是**正确**行为（不能把旧来源的
@@ -969,15 +982,15 @@ export function interaction3dEntryActive(_deps: WorkspaceHistoryDeps) {
 }
 
 export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: any, refreshHaSyncStatus: any) {
-  const projectId3 = deps.editorCtx.activeProject.projectId,
-    Ie5 = deps.editorCtx.componentScopeState,
+  const activeProjectId = deps.editorCtx.activeProject.projectId,
+    componentScopeBeforeReconnect = deps.editorCtx.componentScopeState,
     beforeSavedDocument =
       refreshHaSyncStatus === 'undo' ? keepHaForm.beforeSavedDocument : keepHaForm.afterSavedDocument,
     isPopupsChangedActive =
       documentSignature(beforeSavedDocument.customPopups || []) !==
       documentSignature(deps.editorCtx.baselineDocument.customPopups || []),
     connectedSignature = documentSignature(deps.editorCtx.activeProject.document.customPopups || []),
-    previousConnectedSignature = await deps.requestJson('/projects/' + projectId3 + '/draft', {
+    previousConnectedSignature = await deps.requestJson('/projects/' + activeProjectId + '/draft', {
       method: 'PUT',
       body: JSON.stringify({
         revision: deps.editorCtx.activeProject.revision,
@@ -986,7 +999,11 @@ export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: a
         document: beforeSavedDocument,
       }),
     })
-  if (deps.editorCtx.componentScopeState !== Ie5 || deps.editorCtx.activeProject?.projectId !== projectId3) return false
+  if (
+    deps.editorCtx.componentScopeState !== componentScopeBeforeReconnect ||
+    deps.editorCtx.activeProject?.projectId !== activeProjectId
+  )
+    return false
   const entityLoadErrorState = clone(deps.editorCtx.activeProject.document)
   return (
     (deps.editorCtx.baselineDocument = clone(previousConnectedSignature.document)),
@@ -1006,9 +1023,10 @@ export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: a
 
 export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnectionUi: any) {
   const haActiveUrl = deps.editorCtx.activeProject?.projectId,
-    Ie6 = deps.editorCtx.componentScopeState,
+    componentScopeBeforeHaSync = deps.editorCtx.componentScopeState,
     haDetailWarningHandler = () =>
-      deps.editorCtx.componentScopeState === Ie6 && deps.editorCtx.activeProject?.projectId === haActiveUrl
+      deps.editorCtx.componentScopeState === componentScopeBeforeHaSync &&
+      deps.editorCtx.activeProject?.projectId === haActiveUrl
   if (
     (await deps.editorCtx.writeQueuePromise.catch(() => {}),
     !haDetailWarningHandler() || deps.editorCtx.isSaving || deps.historyState.busy || !deps.editorCtx.activeProject)
@@ -1127,7 +1145,7 @@ export async function syncAspectLockButton(deps: WorkspaceHistoryDeps) {
     (isAspectLockActive.connected || isAspectLockActive.status === 'connected') &&
     stringify !== deps.editorCtx.lastConnectedSignature
   ) {
-    const Gi2 = deps.editorCtx.lastConnectedSignature
+    const previousConnectedSignature = deps.editorCtx.lastConnectedSignature
     deps.editorCtx.lastConnectedSignature = stringify
     try {
       await deps.ensureEntitiesLoaded({
@@ -1135,7 +1153,8 @@ export async function syncAspectLockButton(deps: WorkspaceHistoryDeps) {
       })
     } catch (openPageDialog: any) {
       throw (
-        deps.editorCtx.lastConnectedSignature === stringify && (deps.editorCtx.lastConnectedSignature = Gi2),
+        deps.editorCtx.lastConnectedSignature === stringify &&
+          (deps.editorCtx.lastConnectedSignature = previousConnectedSignature),
         openPageDialog
       )
     }

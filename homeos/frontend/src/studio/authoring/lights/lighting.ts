@@ -116,9 +116,9 @@ export function setShadowQualityHigh(runtime: StudioAppRuntime, isHighQuality: a
       runtime.refreshBaseLighting(),
       !isHighQualityEnabled && runtime.appCtx.savedShadowCamera && runtime.appCtx.mainDirectionalLight?.shadow?.camera)
     ) {
-      const camera2 = runtime.appCtx.mainDirectionalLight.shadow.camera
-      Object.assign(camera2, runtime.appCtx.savedShadowCamera),
-        camera2.updateProjectionMatrix(),
+      const shadowCamera = runtime.appCtx.mainDirectionalLight.shadow.camera
+      Object.assign(shadowCamera, runtime.appCtx.savedShadowCamera),
+        shadowCamera.updateProjectionMatrix(),
         (runtime.appCtx.savedShadowCamera = null)
     }
     runtime.appCtx.mainDirectionalLight?.shadow && (runtime.appCtx.mainDirectionalLight.shadow.needsUpdate = true),
@@ -433,14 +433,14 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
       !areLightsEnabled())
   )
     return
-  const Et3 = appCtx.modelRevisionCounter,
+  const modelRevision = appCtx.modelRevisionCounter,
     previewLightEntries = collectLampEntries().filter(
       ({ item: previewLightItem, group: _previewLightGroup }: any) => finite(previewLightItem.lightBrightness, 0) > 0,
     ),
-    domElement6 = appCtx.threeRenderer.domElement
-  let width5 = domElement6.width,
-    height5 = domElement6.height
-  if (!width5 || !height5 || !previewLightEntries.length) return
+    canvasElement = appCtx.threeRenderer.domElement
+  let canvasWidth = canvasElement.width,
+    canvasHeight = canvasElement.height
+  if (!canvasWidth || !canvasHeight || !previewLightEntries.length) return
   ;(appCtx.isCapturingLights = true), (appCtx.isFrameDirty = true)
   const enabled = appCtx.orbitControls.enabled,
     previewVisibilityByObject = new Map()
@@ -451,23 +451,23 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
     if (!previewSurfacePainter) throw new Error('当前浏览器无法显示多灯缓存。')
     ;(previewLightCacheCanvasElement.hidden ||
       !appCtx.isCacheReady ||
-      previewLightCacheCanvasElement.width !== width5 ||
-      previewLightCacheCanvasElement.height !== height5) &&
-      ((previewLightCacheCanvasElement.width = width5),
-      (previewLightCacheCanvasElement.height = height5),
-      previewSurfacePainter.clearRect(0, 0, width5, height5))
+      previewLightCacheCanvasElement.width !== canvasWidth ||
+      previewLightCacheCanvasElement.height !== canvasHeight) &&
+      ((previewLightCacheCanvasElement.width = canvasWidth),
+      (previewLightCacheCanvasElement.height = canvasHeight),
+      previewSurfacePainter.clearRect(0, 0, canvasWidth, canvasHeight))
     const compositeCanvas = document.createElement('canvas')
-    ;(compositeCanvas.width = width5), (compositeCanvas.height = height5)
+    ;(compositeCanvas.width = canvasWidth), (compositeCanvas.height = canvasHeight)
     const compositePainter = compositeCanvas.getContext('2d'),
       lightDeltaCanvas = document.createElement('canvas')
-    ;(lightDeltaCanvas.width = width5), (lightDeltaCanvas.height = height5)
+    ;(lightDeltaCanvas.width = canvasWidth), (lightDeltaCanvas.height = canvasHeight)
     const lightDeltaPainter = lightDeltaCanvas.getContext('2d')
     if (!compositePainter || !lightDeltaPainter) throw new Error('当前浏览器无法合成多灯缓存。')
     const lightLayerCanvasByKey = new Map(),
       lightCache = ensureLightCache(previewLightEntries)
     if (
       (await awaitNextFramePair(),
-      Et3 !== appCtx.modelRevisionCounter ||
+      modelRevision !== appCtx.modelRevisionCounter ||
         appCtx.pendingRuntimeSettings ||
         appCtx.isRenderSuppressed ||
         appCtx.isWindowHidden ||
@@ -475,7 +475,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
     )
       return
     showLightCacheFor(lightCache),
-      compositePainter.clearRect(0, 0, width5, height5),
+      compositePainter.clearRect(0, 0, canvasWidth, canvasHeight),
       appCtx.sceneRootNode.traverse((gridObject: any) => {
         gridObject.userData?.exportRole === 'grid' &&
           (previewVisibilityByObject.set(gridObject, gridObject.visible), (gridObject.visible = false))
@@ -484,7 +484,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
     for (const previewEntry of previewLightEntries) {
       if (
         (await waitForIdleFrame(),
-        Et3 !== appCtx.modelRevisionCounter ||
+        modelRevision !== appCtx.modelRevisionCounter ||
           appCtx.pendingRuntimeSettings ||
           appCtx.isRenderSuppressed ||
           appCtx.isWindowHidden ||
@@ -492,30 +492,32 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
       )
         break
       const { group: previewGroup, itemKey: previewItemKey, groupKey: previewGroupKey } = previewEntry
-      lightDeltaPainter.clearRect(0, 0, width5, height5)
+      lightDeltaPainter.clearRect(0, 0, canvasWidth, canvasHeight)
       {
         cachedLightPixels ||
-          (showLightCacheFor(lightCache), rerenderScene(), (cachedLightPixels = captureFramePixels(width5, height5))),
+          (showLightCacheFor(lightCache),
+          rerenderScene(),
+          (cachedLightPixels = captureFramePixels(canvasWidth, canvasHeight))),
           showLightCacheFor(lightCache, previewItemKey),
           rerenderScene()
-        const framePixels = captureFramePixels(width5, height5),
+        const framePixels = captureFramePixels(canvasWidth, canvasHeight),
           lightDeltaPixels = buildLightDeltaPixels(cachedLightPixels.data, framePixels.data)
-        lightDeltaPainter.putImageData(new ImageData(lightDeltaPixels, width5, height5), 0, 0)
+        lightDeltaPainter.putImageData(new ImageData(lightDeltaPixels, canvasWidth, canvasHeight), 0, 0)
       }
       compositePainter.drawImage(lightDeltaCanvas, 0, 0)
       let lightLayerCanvas = lightLayerCanvasByKey.get(previewGroupKey)
       if (
         (lightLayerCanvas ||
           ((lightLayerCanvas = document.createElement('canvas')),
-          (lightLayerCanvas.width = width5),
-          (lightLayerCanvas.height = height5),
+          (lightLayerCanvas.width = canvasWidth),
+          (lightLayerCanvas.height = canvasHeight),
           (lightLayerCanvas.userData = {
             enabled: previewGroup?.enabled !== false,
           }),
           lightLayerCanvasByKey.set(previewGroupKey, lightLayerCanvas)),
         lightLayerCanvas.getContext('2d')?.drawImage(lightDeltaCanvas, 0, 0),
         await ensureRenderReady(),
-        Et3 !== appCtx.modelRevisionCounter ||
+        modelRevision !== appCtx.modelRevisionCounter ||
           appCtx.pendingRuntimeSettings ||
           appCtx.isRenderSuppressed ||
           appCtx.isWindowHidden ||
@@ -523,7 +525,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
       )
         break
     }
-    if (Et3 === appCtx.modelRevisionCounter && !appCtx.pendingRuntimeSettings && areLightsEnabled()) {
+    if (modelRevision === appCtx.modelRevisionCounter && !appCtx.pendingRuntimeSettings && areLightsEnabled()) {
       appCtx.lightGroupCacheByFloor = lightLayerCanvasByKey
       for (const [lightLayerKey, lightLayerTarget] of lightLayerCanvasByKey)
         appCtx.lightGainByFloor.set(lightLayerKey, lightLayerTarget.userData?.enabled === false ? 0 : 1)
@@ -899,7 +901,7 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
     !(runtime.appCtx.isLightPrecompileRunning || runtime.shouldSuspendSceneWork()) &&
       (runtime.appCtx.precompileDebounceId = window.setTimeout(async () => {
         if (((runtime.appCtx.precompileDebounceId = null), runtime.shouldSuspendSceneWork())) return
-        const modelLoadState4 = runtime.externalModelRegistry.modelLoadState()
+        const modelLoadSnapshot = runtime.externalModelRegistry.modelLoadState()
         if (
           !runtime.appCtx.threeRenderer ||
           !runtime.appCtx.threeScene ||
@@ -908,7 +910,7 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
           runtime.shouldDeferSceneWork() ||
           runtime.appCtx.isExternalModelLoadDeferred ||
           runtime.appCtx.modelLoadDebounceId ||
-          (modelLoadState4.pending ?? modelLoadState4.active + modelLoadState4.queued) > 0
+          (modelLoadSnapshot.pending ?? modelLoadSnapshot.active + modelLoadSnapshot.queued) > 0
         ) {
           runtime.scheduleLightPrecompile(240)
           return
