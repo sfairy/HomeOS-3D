@@ -125,18 +125,6 @@ def material_error(reason: str) -> BusinessException:
     )
 
 
-def material_too_large_error(limit: int) -> BusinessException:
-    return BusinessException(
-        ErrorCode.VALIDATION_FAILED,
-        api_error("MATERIAL_TOO_LARGE", f"{max(1, limit // (1024 * 1024))} MB"),
-        413,
-    )
-
-
-def material_not_found() -> BusinessException:
-    return BusinessException(ErrorCode.NOT_FOUND, api_error("MATERIAL_NOT_FOUND"), 404)
-
-
 def _load_pillow():
     """按需导入 Pillow（模块级导入会把冷启动拖慢，同 ``api/assets.py``）。"""
     from PIL import Image, UnidentifiedImageError

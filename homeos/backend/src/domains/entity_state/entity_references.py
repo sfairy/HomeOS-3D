@@ -369,25 +369,6 @@ def _collect_first_paths(node: Any, first_paths: dict[str, str], path: str = "")
             _collect_first_paths(child_node, first_paths, next_path)
 
 
-def _home_mode_reference_role(config_obj: Any, trigger_obj: Any, referenced_entity_id: str) -> str:
-    """单实体角色判定（兼容入口；批量索引请走 ``_collect_first_paths``）。"""
-    config_path, trigger_path = _collect_mode_paths_for(config_obj, trigger_obj, referenced_entity_id)
-    return _home_mode_reference_role_from_paths(config_path, trigger_path)
-
-
-def _collect_mode_paths_for(
-    config_obj: Any, trigger_obj: Any, referenced_entity_id: str
-) -> tuple[str | None, str | None]:
-    """取某实体在 config / triggers 里的首次命中路径（各遍历一次树）。"""
-    if not referenced_entity_id:
-        return None, None
-    config_paths: dict[str, str] = {}
-    trigger_paths: dict[str, str] = {}
-    _collect_first_paths(config_obj, config_paths)
-    _collect_first_paths(trigger_obj, trigger_paths)
-    return config_paths.get(referenced_entity_id), trigger_paths.get(referenced_entity_id)
-
-
 def _home_mode_reference_role_from_paths(config_path: str | None, trigger_path: str | None) -> str:
     """按「首次命中路径」判定角色（与逐实体遍历的判定顺序逐条等价）。"""
     if trigger_path:
