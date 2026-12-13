@@ -48,7 +48,7 @@ interface StageLayersSyncDeps {
   containerViewportSize: any
   mediaScale: any
   value: any
-  configuredModuleKinds2: any
+  configuredModuleKinds: any
   navigationLayerElement: any
   floorTabsElement: any
   toolbarElement: any
@@ -290,7 +290,7 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
       }
     : null
   // 分类栏的 CSS 宽度（未乘缩放）：Tab 槽位 50px × 个数 + 容器左右内边距 6px
-  const categoryBarWidth = deps.configuredModuleKinds2.length * 50 + 6
+  const categoryBarWidth = deps.configuredModuleKinds.length * 50 + 6
   /**
    * 分类栏「装得下」的缩放上限。
    *

@@ -55,7 +55,7 @@ interface StageControlsDeps {
   moduleTabsAnimation: any
   restoreFocusWithin: any
   moduleTabsByKind: any
-  configuredModuleKinds2: any
+  configuredModuleKinds: any
   markerLayerElement: any
   cancelGhostAnimation: any
   map: any
@@ -415,7 +415,7 @@ export function toggleModuleTabsCore(deps: StageControlsDeps, shouldHideTabs: an
       if (deps.moduleTabsAnimation === animate) {
         ;(deps.moduleTabsAnimation = null), (deps.moduleTabsElement.hidden = shouldHideTabs)
         for (const [finishedModuleKind, finishedModuleTabElement] of deps.moduleTabsByKind)
-          finishedModuleTabElement.hidden = shouldHideTabs || !deps.configuredModuleKinds2.includes(finishedModuleKind)
+          finishedModuleTabElement.hidden = shouldHideTabs || !deps.configuredModuleKinds.includes(finishedModuleKind)
         animate.cancel()
       }
     })

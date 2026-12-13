@@ -8,7 +8,7 @@ import { bathHeaterState } from '../../bath-heater/bath-heater'
 import { purifierState } from '../../purifier/purifier-state'
 import { carState } from '../../vehicle/vehicle'
 import { speakerState } from '../../speaker/speaker'
-import { lockState as lockState2 } from '../../security/security'
+import { lockState as lockStateImpl } from '../../security/security'
 import { vacuumQuip, vacuumBirdCamera } from '../../vacuum/vacuum'
 import { vacuumStatusPresentation } from '../../vacuum/vacuum'
 import { televisionState } from '../../television/television'
@@ -16,8 +16,8 @@ import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/stu
 import { deviceStatus } from '../../device/device'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../../device/device'
 import { nasDeviceState } from '../../nas/nas'
-import { coverState as coverState2, coverIconIsOn } from '../../cover/cover'
-import { climateState as climateState2 } from '../../climate/climate'
+import { coverState as coverStateImpl, coverIconIsOn } from '../../cover/cover'
+import { climateState as climateStateImpl } from '../../climate/climate'
 import {
   resolveMarkerIconSize,
   configuredModuleKinds,
@@ -223,7 +223,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
         const coverStatesById = Object.fromEntries(
             panelItem.memberItems.map((coverMemberEntry: any) => [
               coverMemberEntry.id,
-              coverState2(
+              coverStateImpl(
                 coverMemberEntry.entityId,
                 (host.deviceStates as any)[coverMemberEntry.entityId],
                 coverMemberEntry,
@@ -252,7 +252,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
             ),
           })
       } else {
-        const coverState = coverState2(panelItem.entityId, (host.deviceStates as any)[panelItem.entityId], panelItem)
+        const coverState = coverStateImpl(panelItem.entityId, (host.deviceStates as any)[panelItem.entityId], panelItem)
         panelItem.modelAvailable || (coverState.available = false)
         const coverPresentation = host.readCoverFeedback(panelItem, coverState)
         host.coverPanel.update({
@@ -275,7 +275,7 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
     }
     if (isClimateDevice) {
       host.lightPanelSection.classList.remove('has-light-controls', 'has-error')
-      const climateState = climateState2(panelItem.entityId, (host.deviceStates as any)[panelItem.entityId])
+      const climateState = climateStateImpl(panelItem.entityId, (host.deviceStates as any)[panelItem.entityId])
       panelItem.modelAvailable || (climateState.available = false),
         host.climatePanel.update({
           item: panelItem,
@@ -300,14 +300,14 @@ export function createUpdateDevicePanel(host: StageHandlersHost) {
       (host.controlErrorElement.title = host.controlErrorElement.textContent),
       host.updateLampButton(panelLightState),
       host.deviceStatusElement.classList.toggle('is-on', panelLightState.available && panelLightState.on)
-    const some2 = [...host.lightGroupByKey.values()].some(
+    const anyLightGroupBusy = [...host.lightGroupByKey.values()].some(
       (pendingLightCommand) => pendingLightCommand.entityId === panelItem.entityId,
     )
     host.lightPanelSection.classList.toggle(
       'is-command-pending',
-      some2 && panelLightState.available && !host.isEditing,
+      anyLightGroupBusy && panelLightState.available && !host.isEditing,
     ),
-      host.lightPanelSection.setAttribute('aria-busy', String(some2))
+      host.lightPanelSection.setAttribute('aria-busy', String(anyLightGroupBusy))
     const colorSupported =
         panelLightState.brightnessSupported || panelLightState.temperatureSupported || panelLightState.colorSupported,
       colorModeName =
@@ -413,8 +413,8 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
         (host.cachedDocumentSource = host.mountOptions.document),
         (host.cachedDocumentFloorId = host.selectedFloorId))
     const renderCanvasRect = host.containerViewportSize || host.element.getBoundingClientRect(),
-      width4 = (host.hasStageRect() && host.mediaViewportSize?.width) || renderCanvasRect.width,
-      height3 = (host.hasStageRect() && host.mediaViewportSize?.height) || renderCanvasRect.height
+      markerViewportWidth = (host.hasStageRect() && host.mediaViewportSize?.width) || renderCanvasRect.width,
+      markerViewportHeight = (host.hasStageRect() && host.mediaViewportSize?.height) || renderCanvasRect.height
     if (host.outgoingGhostAnimation && host.mountOptions.presentationPoint)
       for (const outgoingMarker of host.outgoingGhostAnimation.outgoing) {
         if (!outgoingMarker.node) continue
@@ -431,14 +431,18 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
         const project = presentationPoint.project(host.mountOptions.camera)
         ;(outgoingMarker.node.hidden =
           project.z < -1 || project.z > 1 || Math.abs(project.x) > 1.05 || Math.abs(project.y) > 1.05),
-          placeMarker(outgoingMarker.node, ((project.x + 1) * width4) / 2, ((1 - project.y) * height3) / 2)
+          placeMarker(
+            outgoingMarker.node,
+            ((project.x + 1) * markerViewportWidth) / 2,
+            ((1 - project.y) * markerViewportHeight) / 2,
+          )
       }
     const isUniformOverviewStack =
         host.selectedFloorId === 'all' && host.mountOptions.document.uniformOverviewStack === true,
       renderSignature =
-        width4 +
+        markerViewportWidth +
         ':' +
-        height3 +
+        markerViewportHeight +
         ':' +
         isUniformOverviewStack +
         ':' +
@@ -491,8 +495,8 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
               ((Number.isFinite(Number(percent)) ? Math.max(0, Math.min(100, Number(percent))) : 50) / 100) * size
             placeMarker(
               layoutMarkerElement,
-              at(layoutMarkerSnapshot.fixedX, width4),
-              at(layoutMarkerSnapshot.fixedY, height3),
+              at(layoutMarkerSnapshot.fixedX, markerViewportWidth),
+              at(layoutMarkerSnapshot.fixedY, markerViewportHeight),
             )
           }
           continue
@@ -517,7 +521,7 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
             ),
           }),
           host.sceneCacheByKey.set(layoutMarkerId, cachedWorldPoint))
-        const presentationPoint2 =
+        const markerPresentationPoint =
           isMarkerVisible &&
           ((host.mountOptions.floorTransitionActive || isUniformOverviewStack) && host.mountOptions.presentationPoint
             ? host.mountOptions.presentationPoint(
@@ -527,18 +531,29 @@ export function createRenderMarkerPositions(host: StageHandlersHost) {
                 layoutMarkerSnapshot.height,
               )
             : cachedWorldPoint?.point)
-        if (!presentationPoint2) {
+        if (!markerPresentationPoint) {
           layoutMarkerElement.hidden = true
           continue
         }
-        const project2 = host.scratchVector.copy(presentationPoint2).project(host.mountOptions.camera)
+        const projectedPoint = host.scratchVector.copy(markerPresentationPoint).project(host.mountOptions.camera)
         ;(layoutMarkerElement.hidden =
-          project2.z < -1 || project2.z > 1 || Math.abs(project2.x) > 1.05 || Math.abs(project2.y) > 1.05),
-          placeMarker(layoutMarkerElement, ((project2.x + 1) * width4) / 2, ((1 - project2.y) * height3) / 2)
+          projectedPoint.z < -1 ||
+          projectedPoint.z > 1 ||
+          Math.abs(projectedPoint.x) > 1.05 ||
+          Math.abs(projectedPoint.y) > 1.05),
+          placeMarker(
+            layoutMarkerElement,
+            ((projectedPoint.x + 1) * markerViewportWidth) / 2,
+            ((1 - projectedPoint.y) * markerViewportHeight) / 2,
+          )
       }
     }
     // 胎压标签自己算投影（锚点来自车模包围盒），每帧都要走，不受上方签名缓存影响。
-    host.carTires.project({ width: width4, height: height3, camera: host.mountOptions.camera })
+    host.carTires.project({
+      width: markerViewportWidth,
+      height: markerViewportHeight,
+      camera: host.mountOptions.camera,
+    })
   }
 }
 
@@ -667,7 +682,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           host.markerLayerElement.append(syncMarkerElement),
           host.map.set(syncMarkerItem.id, syncMarkerElement)
       }
-      const icon2 = /^mdi:[a-z0-9-]+$/.test(syncMarkerItem.icon || '') ? syncMarkerItem.icon : '',
+      const markerIcon = /^mdi:[a-z0-9-]+$/.test(syncMarkerItem.icon || '') ? syncMarkerItem.icon : '',
         isVacuumDevice = syncMarkerItem.deviceKind === 'vacuum',
         isVacuumRoomDevice = syncMarkerItem.deviceKind === 'vacuum-room'
       if (syncMarkerItem.isCurtainGroup) {
@@ -694,12 +709,12 @@ export function createSyncMarkers(host: StageHandlersHost) {
           !syncMarkerItem.securityAlarm &&
           syncMarkerItem.deviceKind !== 'smallcar' &&
           syncMarkerItem.deviceKind !== 'temperature-humidity' &&
-          syncMarkerElement.dataset.icon !== icon2
+          syncMarkerElement.dataset.icon !== markerIcon
         ) {
-          if (((syncMarkerElement.dataset.icon = icon2), icon2)) {
+          if (((syncMarkerElement.dataset.icon = markerIcon), markerIcon)) {
             const markerIconElement = createStageElement('span', 'i3d-marker-icon')
             markerIconElement.setAttribute('aria-hidden', 'true')
-            const markerIconMaskUrl = 'url("/static/vendor/mdi/7.4.47/svg/' + icon2.slice(4) + '.svg")'
+            const markerIconMaskUrl = 'url("/static/vendor/mdi/7.4.47/svg/' + markerIcon.slice(4) + '.svg")'
             markerIconElement.style.setProperty('mask-image', markerIconMaskUrl),
               markerIconElement.style.setProperty('-webkit-mask-image', markerIconMaskUrl),
               syncMarkerElement.replaceChildren(markerIconElement)
@@ -710,7 +725,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
           ? {
               available: syncMarkerItem.memberItems.some(
                 (coverAvailabilityMember: any) =>
-                  coverState2(
+                  coverStateImpl(
                     coverAvailabilityMember.entityId,
                     (host.deviceStates as any)[coverAvailabilityMember.entityId],
                     coverAvailabilityMember,
@@ -719,7 +734,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
               on: syncMarkerItem.memberItems.some((coverIconMember: any) =>
                 coverIconIsOn(
                   coverIconMember,
-                  coverState2(
+                  coverStateImpl(
                     coverIconMember.entityId,
                     (host.deviceStates as any)[coverIconMember.entityId],
                     coverIconMember,
@@ -745,7 +760,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                 }
               : syncMarkerItem.deviceKind === 'lock'
                 ? (() => {
-                    const lockState = lockState2(syncMarkerItem, host.deviceStates)
+                    const lockState = lockStateImpl(syncMarkerItem, host.deviceStates)
                     return {
                       available: lockState.available,
                       on: lockState.state === 'unlocked' || lockState.state === 'open',
@@ -764,7 +779,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                         : syncMarkerItem.deviceKind === 'nas'
                           ? nasDeviceState(syncMarkerItem, host.deviceStates)
                           : syncMarkerItem.deviceKind === 'cover'
-                            ? coverState2(
+                            ? coverStateImpl(
                                 syncMarkerItem.entityId,
                                 (host.deviceStates as any)[syncMarkerItem.entityId],
                                 syncMarkerItem,
@@ -776,7 +791,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                                   ? purifierState(syncMarkerItem, host.deviceStates)
                                   : syncMarkerItem.climateType === 'bath-heater'
                                     ? bathHeaterState(syncMarkerItem, host.deviceStates)
-                                    : climateState2(
+                                    : climateStateImpl(
                                         syncMarkerItem.entityId,
                                         (host.deviceStates as any)[syncMarkerItem.entityId],
                                       )
@@ -893,10 +908,10 @@ export function createSyncMarkers(host: StageHandlersHost) {
           batteryPanelElement.setAttribute('aria-label', '电量 ' + batteryValueText),
           (selector.querySelector('.i3d-environment-header').hidden =
             humidityTitleElement.hidden && batteryPanelElement.hidden)
-        const some5 = environmentMetricNames.some(
+        const hasEnvironmentMetricEntities = environmentMetricNames.some(
           ({ key: metricEntitySuffix }) => syncMarkerItem[metricEntitySuffix + 'EntityId'],
         )
-        selector.querySelector('.i3d-temperature-humidity-values').hidden = !some5
+        selector.querySelector('.i3d-temperature-humidity-values').hidden = !hasEnvironmentMetricEntities
         for (const { key: metricLoopKey } of environmentMetricNames) {
           const metricEntityId = syncMarkerItem[metricLoopKey + 'EntityId'],
             temperatureHumidity = readTemperatureHumidity(
@@ -1031,7 +1046,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
             (host.deviceStates as any)[syncMarkerItem.entityId]?.newState ||
             (host.deviceStates as any)[syncMarkerItem.entityId],
           lock = syncMarkerItem.deviceKind === 'lock' ? markerPresentationState.lock : null,
-          available2 =
+          markerAvailable =
             syncMarkerItem.deviceKind === 'lock'
               ? lock.available
               : syncMarkerItem.deviceKind === 'camera'
@@ -1043,7 +1058,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                   !!securityDeviceState?.state &&
                   !['unknown', 'unavailable'].includes(securityDeviceState.state)
         if (
-          ((markerPresentationState.available = available2),
+          ((markerPresentationState.available = markerAvailable),
           (markerPresentationState.on =
             syncMarkerItem.deviceKind === 'lock'
               ? lock.state === 'unlocked' || lock.state === 'open'
@@ -1054,9 +1069,9 @@ export function createSyncMarkers(host: StageHandlersHost) {
         )
           syncMarkerElement.querySelector('.i3d-sensor-wave') ||
             syncMarkerElement.replaceChildren(...[0, 1, 2].map(() => createStageElement('span', 'i3d-sensor-wave'))),
-            (syncMarkerElement.hidden = !available2),
+            (syncMarkerElement.hidden = !markerAvailable),
             syncMarkerElement.setAttribute('aria-hidden', 'true'),
-            syncMarkerElement.classList.toggle('is-inactive', !available2)
+            syncMarkerElement.classList.toggle('is-inactive', !markerAvailable)
         else {
           const isPresenceChoice = syncMarkerItem.deviceKind === 'presence' && host.isEditing
           syncMarkerElement.classList.toggle('is-sensor-choice', isPresenceChoice)
@@ -1072,7 +1087,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                 : syncMarkerItem.deviceKind === 'camera'
                   ? '摄像头'
                   : '人体传感器'))
-          const entityId3 =
+          const lockBoundEntityId =
             syncMarkerItem.deviceKind === 'lock' &&
             (syncMarkerItem.doorEntityId ||
               syncMarkerItem.doorEventEntityId ||
@@ -1086,9 +1101,9 @@ export function createSyncMarkers(host: StageHandlersHost) {
               host.isEditing &&
               // go2rtc 来源没有实体可绑，编辑态也不该提示「未绑定实体」。
               syncMarkerItem.cameraSource !== 'go2rtc' &&
-              !(syncMarkerItem.deviceKind === 'lock' ? entityId3 : syncMarkerItem.entityId)
+              !(syncMarkerItem.deviceKind === 'lock' ? lockBoundEntityId : syncMarkerItem.entityId)
                 ? '未绑定实体'
-                : available2
+                : markerAvailable
                   ? syncMarkerItem.deviceKind === 'lock'
                     ? '' +
                       (lock.doorOpenLabel ||
@@ -1112,7 +1127,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
             (securityLabelElement.children[1].style.whiteSpace = syncMarkerItem.deviceKind === 'lock' ? 'pre' : ''),
             securityLabelElement.classList.toggle('is-camera-status', syncMarkerItem.deviceKind === 'camera'),
             securityLabelElement.classList.toggle('is-lock-status', syncMarkerItem.deviceKind === 'lock'),
-            securityLabelElement.classList.toggle('is-camera-offline', !available2),
+            securityLabelElement.classList.toggle('is-camera-offline', !markerAvailable),
             (securityLabelElement.hidden = !host.isLockLabelShown(syncMarkerItem, lock)),
             (securityLabelElement.style.fontSize = (syncMarkerItem.fontSize || cardTextSizePx) + 'px'),
             securityLabelElement.style.setProperty(
@@ -1450,7 +1465,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           (host.isControlReady = !host.isEditing && data.interactive === true),
           (host.editingVacuumId = data.editingVacuumId || ''),
           (host.showAllLabels = data.showAllLabels === true),
-          (host.configuredModuleKinds2 = configuredModuleKinds(host.options))
+          (host.configuredModuleKinds = configuredModuleKinds(host.options))
         let editingModule = host.isEditing
           ? [
               'security',
@@ -1481,9 +1496,9 @@ export function createHandleHostMessage(host: StageHandlersHost) {
               : 'environment'
         !host.isEditing &&
           editingModule !== 'overview' &&
-          !host.configuredModuleKinds2.includes(editingModule) &&
+          !host.configuredModuleKinds.includes(editingModule) &&
           (editingModule = 'light'),
-          host.pendingModule && !host.configuredModuleKinds2.includes(host.pendingModule) && (host.pendingModule = ''),
+          host.pendingModule && !host.configuredModuleKinds.includes(host.pendingModule) && (host.pendingModule = ''),
           host.activeModule !== editingModule &&
             (host.stopVacuumFollow(),
             host.exitFocusMode({
@@ -1495,7 +1510,7 @@ export function createHandleHostMessage(host: StageHandlersHost) {
           // 首次打开落到配置的默认分类（「3D（总览）」也在其中，所以不能用
           // `editingModule !== "overview"` 那套回落规则把它过滤掉）。
           openingDefaults &&
-            host.configuredModuleKinds2.includes(openingDefaults.category) &&
+            host.configuredModuleKinds.includes(openingDefaults.category) &&
             (host.sceneCacheByKey.clear(), (host.activeModule = openingDefaults.category))
         for (const queuedCommandEntry of host.lightGroupByKey.values())
           queuedCommandEntry.next &&
@@ -1730,28 +1745,29 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                   presenceViewBox.h <= 0
                                 )
                                   throw new Error('顶视图范围无效。')
-                                const worldPoint2 = host.mountOptions.worldPoint(
+                                const presenceCenterPoint = host.mountOptions.worldPoint(
                                     presenceFloorId,
                                     presenceViewBox.x + presenceViewBox.w / 2,
                                     presenceViewBox.y + presenceViewBox.h / 2,
                                     0,
                                   ),
-                                  worldPoint3 = host.mountOptions.worldPoint(
+                                  presenceTopLeftPoint = host.mountOptions.worldPoint(
                                     presenceFloorId,
                                     presenceViewBox.x,
                                     presenceViewBox.y,
                                     0,
                                   ),
-                                  worldPoint4 = host.mountOptions.worldPoint(
+                                  presenceBottomRightPoint = host.mountOptions.worldPoint(
                                     presenceFloorId,
                                     presenceViewBox.x + presenceViewBox.w,
                                     presenceViewBox.y + presenceViewBox.h,
                                     0,
                                   )
-                                if (!worldPoint2 || !worldPoint3 || !worldPoint4) throw new Error('请选择有效楼层。')
+                                if (!presenceCenterPoint || !presenceTopLeftPoint || !presenceBottomRightPoint)
+                                  throw new Error('请选择有效楼层。')
                                 const presenceFrameSize = Math.max(
-                                  Math.abs(worldPoint4.z - worldPoint3.z),
-                                  Math.abs(worldPoint4.x - worldPoint3.x) /
+                                  Math.abs(presenceBottomRightPoint.z - presenceTopLeftPoint.z),
+                                  Math.abs(presenceBottomRightPoint.x - presenceTopLeftPoint.x) /
                                     (host.canvasElement.clientWidth / Math.max(1, host.canvasElement.clientHeight)),
                                 )
                                 host.exitFocusMode({
@@ -1762,11 +1778,11 @@ export function createHandleHostMessage(host: StageHandlersHost) {
                                     view: 'top',
                                     topRotation: 0,
                                     position: [
-                                      worldPoint2.x,
-                                      worldPoint2.y + Math.max(20, presenceFrameSize * 2),
-                                      worldPoint2.z,
+                                      presenceCenterPoint.x,
+                                      presenceCenterPoint.y + Math.max(20, presenceFrameSize * 2),
+                                      presenceCenterPoint.z,
                                     ],
-                                    target: worldPoint2.toArray(),
+                                    target: presenceCenterPoint.toArray(),
                                     up: [0, 0, -1],
                                     zoom: 1,
                                     frameSize: presenceFrameSize,
@@ -1928,9 +1944,9 @@ export function createRunFrame(host: StageHandlersHost) {
     // 分类过渡采样：没有采样会话时返回 null，`stage()` 会直接忽略。
     const categoryFrameStartedAt = host.categoryDiagnostics?.startFrame?.() ?? null
     host.syncPresenceScene()
-    const floorTransitionActive2 =
+    const floorTransitionRunning =
       host.mountOptions.floorTransitionActive || host.cameraMotionSnapshot?.owner === 'floor'
-    if ((host.mountOptions.recordFloorFrame?.(frameTimestamp, !!floorTransitionActive2), !floorTransitionActive2)) {
+    if ((host.mountOptions.recordFloorFrame?.(frameTimestamp, !!floorTransitionRunning), !floorTransitionRunning)) {
       host.rebuildCurtainMotion(),
         host.syncNasOverlay(),
         host.syncCameraOverlay(),
@@ -1966,14 +1982,14 @@ export function createRunFrame(host: StageHandlersHost) {
           host.startupProgress > 0 && (host.curtainMotion.isMoving() || host.nextCoverFeedbackDelay() <= 1000 / 30),
       })
     const tick = host.presenceWaves.tick(frameTimestamp),
-      tick2 = host.environmentScene.tick(frameTimestamp),
+      environmentAnimating = host.environmentScene.tick(frameTimestamp),
       tickDeviceMist = host.deviceMist?.tick(frameTimestamp),
       tickRangehoodAirflow = host.rangehoodAirflow?.tick(frameTimestamp)
-    floorTransitionActive2 || host.environmentAirflow.tick(frameTimestamp),
+    floorTransitionRunning || host.environmentAirflow.tick(frameTimestamp),
       host.mountOptions.setEnvironmentActive?.(host.environmentScene.isActive),
       host.advanceCameraMotion(frameTimestamp)
-    const tick3 = host.sceneBackgroundController.tick(frameTimestamp),
-      tick4 = host.vacuumMaps.tick(frameTimestamp)
+    const backgroundAnimating = host.sceneBackgroundController.tick(frameTimestamp),
+      vacuumMapsAnimating = host.vacuumMaps.tick(frameTimestamp)
     host.idleFocusExitControl.tick(frameTimestamp),
       host.idleRotationControl.tick(frameTimestamp),
       host.idleIconVisibilityControl.tick(frameTimestamp),
@@ -1981,26 +1997,26 @@ export function createRunFrame(host: StageHandlersHost) {
     const deltaSeconds = host.lastIdleFrameMs ? Math.min(0.1, (frameTimestamp - host.lastIdleFrameMs) / 1000) : 0
     host.lastIdleFrameMs = frameTimestamp
     const lightBindingFrame = host.buildLockMotionInput(),
-      tick5 =
-        !floorTransitionActive2 &&
+      lockMotionMoving =
+        !floorTransitionRunning &&
         host.lockMotion.tick(frameTimestamp, lightBindingFrame.bindings, lightBindingFrame.states)
-    host.mountOptions.setLockMoving?.(tick5)
+    host.mountOptions.setLockMoving?.(lockMotionMoving)
     // 窗扇和门一样是「状态驱动 + 本地补间」：先解出每扇的开合目标，再让动画追上去。
     const windowBindingFrame = host.buildWindowMotionInput()
-    !floorTransitionActive2 &&
+    !floorTransitionRunning &&
       host.windowMotion.tick(frameTimestamp, windowBindingFrame.bindings, windowBindingFrame.states, {
         scope: windowBindingFrame.scope,
         animateInitial: windowBindingFrame.animateInitial === true,
       })
-    const tick6 = !floorTransitionActive2 && host.presenceScene.tick(deltaSeconds)
+    const presenceAnimating = !floorTransitionRunning && host.presenceScene.tick(deltaSeconds)
     host.layoutPresenceHitBoxes()
-    const tick7 = !floorTransitionActive2 && host.vacuumMotion.tick(deltaSeconds)
-    tick7 && ((host.lastRenderSignature = ''), host.renderMarkerPositions(true))
-    const some6 = (host.options.devices?.vacuums || []).some(
+    const vacuumAnimating = !floorTransitionRunning && host.vacuumMotion.tick(deltaSeconds)
+    vacuumAnimating && ((host.lastRenderSignature = ''), host.renderMarkerPositions(true))
+    const anyVacuumActive = (host.options.devices?.vacuums || []).some(
         (activeVacuumItem: any) => vacuumStatusPresentation(activeVacuumItem, host.deviceStates).active,
       ),
       floor = Math.floor(frameTimestamp / 7000)
-    some6 && floor !== host.lastIdleFloorId && ((host.lastIdleFloorId = floor), host.syncMarkers()),
+    anyVacuumActive && floor !== host.lastIdleFloorId && ((host.lastIdleFloorId = floor), host.syncMarkers()),
       host.revealFollowCamera()
     const cameraQuaternion = host.mountOptions.camera.quaternion
     if (cameraQuaternion && (!host.cameraQuaternionKey || !host.scratchQuaternion.equals(cameraQuaternion))) {
@@ -2027,16 +2043,16 @@ export function createRunFrame(host: StageHandlersHost) {
         (host.isIdleRotationRunning || isRotatingByPointer || frameTimestamp < host.idleIconDelayUntilMs)
     shouldHideIconsWhileRotating !== host.isIdleIconHidden &&
       ((host.isIdleIconHidden = shouldHideIconsWhileRotating), host.syncStageVisibility())
-    const some7 = (host.options.devices?.vacuums || []).some(
+    const anyTrackedVacuumOnFloor = (host.options.devices?.vacuums || []).some(
       (trackedVacuumItem: any) =>
         host.matchesSelectedFloor(trackedVacuumItem) && host.vacuumMotion.hasTracking(trackedVacuumItem.id),
     )
-    host.categoryDiagnostics?.stage?.(categoryFrameStartedAt, !!floorTransitionActive2)
+    host.categoryDiagnostics?.stage?.(categoryFrameStartedAt, !!floorTransitionRunning)
     return (
       (host.followToggleButton.hidden =
-        host.isEditing || (!host.followVacuumId && (host.activeModule !== 'vacuum' || !some7))),
+        host.isEditing || (!host.followVacuumId && (host.activeModule !== 'vacuum' || !anyTrackedVacuumOnFloor))),
       (host.toolbarElement.hidden = host.followToggleButton.hidden),
-      (host.followToggleButton.disabled = !host.followVacuumId && !some7),
+      (host.followToggleButton.disabled = !host.followVacuumId && !anyTrackedVacuumOnFloor),
       host.renderMarkerPositions(),
       (host.canvasElement.dataset.stageFrameChecks = String(host.sceneBackground?.stats?.frames ?? 0)),
       Math.min(
@@ -2046,15 +2062,21 @@ export function createRunFrame(host: StageHandlersHost) {
         host.carPresence.nextDelay(),
         host.carOpenings.nextDelay(),
         host.speakerRings.nextDelay(),
-        tick5 ? 1000 / 30 : Infinity,
-        tick3,
+        lockMotionMoving ? 1000 / 30 : Infinity,
+        backgroundAnimating,
         tick ? 1000 / 30 : Infinity,
         host.screenOutlines.nextDelay(),
-        tick6 ? 0 : Infinity,
-        tick7 || host.followVacuumId ? 1000 / 30 : Infinity,
+        presenceAnimating ? 0 : Infinity,
+        vacuumAnimating || host.followVacuumId ? 1000 / 30 : Infinity,
         host.isIdleIconHidden ? 60 : Infinity,
-        some6 ? 7000 - (frameTimestamp % 7000) : Infinity,
-        host.cameraMotionSnapshot || tick2 || tick4 || tickDeviceMist || tickRangehoodAirflow ? 0 : Infinity,
+        anyVacuumActive ? 7000 - (frameTimestamp % 7000) : Infinity,
+        host.cameraMotionSnapshot ||
+          environmentAnimating ||
+          vacuumMapsAnimating ||
+          tickDeviceMist ||
+          tickRangehoodAirflow
+          ? 0
+          : Infinity,
         host.curtainMotion.isMoving() ? 1000 / 30 : Infinity,
         Math.min(host.coverFeedback.nextDelay(frameTimestamp), host.dreamTiltFeedback.nextDelay(frameTimestamp)),
         host.environmentAirflow.nextDelay(),

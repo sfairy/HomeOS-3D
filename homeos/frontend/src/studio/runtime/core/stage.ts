@@ -240,7 +240,7 @@ export function mountStage(mountOptions: any) {
   const moduleTabsElement = createStageElement('nav', 'i3d-module-tabs')
   moduleTabsElement.setAttribute('aria-label', '3D 控制模块')
   const moduleTabsByKind = new Map()
-  ctx.configuredModuleKinds2 = configuredModuleKinds(ctx.options)
+  ctx.configuredModuleKinds = configuredModuleKinds(ctx.options)
   for (const [moduleKind, moduleLabel] of [
     ['overview', '3D'],
     ['light', '灯光'],
@@ -440,8 +440,8 @@ export function mountStage(mountOptions: any) {
         return restoreFocusWithin
       },
       moduleTabsByKind,
-      get configuredModuleKinds2() {
-        return ctx.configuredModuleKinds2
+      get configuredModuleKinds() {
+        return ctx.configuredModuleKinds
       },
       markerLayerElement,
       get cancelGhostAnimation() {
@@ -1399,8 +1399,8 @@ export function mountStage(mountOptions: any) {
       set value(value) {
         ctx.value = value
       },
-      get configuredModuleKinds2() {
-        return ctx.configuredModuleKinds2
+      get configuredModuleKinds() {
+        return ctx.configuredModuleKinds
       },
       get navigationLayerElement() {
         return navigationLayerElement
@@ -2868,8 +2868,8 @@ export function mountStage(mountOptions: any) {
         return floorTabsElement
       },
       toggleModuleTabs,
-      get configuredModuleKinds2() {
-        return ctx.configuredModuleKinds2
+      get configuredModuleKinds() {
+        return ctx.configuredModuleKinds
       },
       moduleTabsByKind,
       get restoreFocusWithin() {
@@ -3336,7 +3336,7 @@ export function mountStage(mountOptions: any) {
       ctx.isAwaitingFloorViewAdjust ||
       ctx.isRangeEditorOpen ||
       ctx.isCameraMoving ||
-      !ctx.configuredModuleKinds2.includes(targetModule) ||
+      !ctx.configuredModuleKinds.includes(targetModule) ||
       ctx.selectedFloorId === 'all'
     )
       return
@@ -4442,11 +4442,11 @@ export function mountStage(mountOptions: any) {
     carTires,
     climatePanel,
     configureIdleBehaviors,
-    get configuredModuleKinds2() {
-      return ctx.configuredModuleKinds2
+    get configuredModuleKinds() {
+      return ctx.configuredModuleKinds
     },
-    set configuredModuleKinds2(value: any) {
-      ctx.configuredModuleKinds2 = value
+    set configuredModuleKinds(value: any) {
+      ctx.configuredModuleKinds = value
     },
     containerViewportSize: ctx.containerViewportSize,
     controlErrorElement,

@@ -87,7 +87,7 @@ interface StageContext {
   floorTabsSignature: string
   isModuleTabsHidden: any
   moduleTabsAnimation: any
-  configuredModuleKinds2: ReturnType<typeof configuredModuleKinds>
+  configuredModuleKinds: ReturnType<typeof configuredModuleKinds>
   coverFeedbackStorage: any
   curtainSyncSnapshot: any
   list: any
@@ -183,7 +183,7 @@ export function createStageContext(): StageContext {
     floorTabsSignature: '',
     isModuleTabsHidden: null,
     moduleTabsAnimation: null,
-    configuredModuleKinds2: undefined as unknown as ReturnType<typeof configuredModuleKinds>,
+    configuredModuleKinds: undefined as unknown as ReturnType<typeof configuredModuleKinds>,
     coverFeedbackStorage: undefined,
     curtainSyncSnapshot: null,
     list: [],

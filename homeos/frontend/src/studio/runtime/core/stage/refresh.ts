@@ -98,7 +98,7 @@ interface StageRefreshDeps {
   moduleTabsElement: any
   floorTabsElement: any
   toggleModuleTabs: any
-  configuredModuleKinds2: any
+  configuredModuleKinds: any
   moduleTabsByKind: any
   restoreFocusWithin: any
   moduleEmptyElement: any
@@ -494,13 +494,13 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
       ? deps.activeModule
       : 'environment'
   deps.moduleTabsElement.classList.toggle('is-all-floors', isAllFloorsSelected),
-    deps.moduleTabsElement.style.setProperty('--i3d-tab-count', String(deps.configuredModuleKinds2.length)),
+    deps.moduleTabsElement.style.setProperty('--i3d-tab-count', String(deps.configuredModuleKinds.length)),
     deps.moduleTabsElement.style.setProperty(
       '--i3d-selected-tab',
-      String(Math.max(0, deps.configuredModuleKinds2.indexOf(normalizedModule))),
+      String(Math.max(0, deps.configuredModuleKinds.indexOf(normalizedModule))),
     )
   for (const [tabModuleKind, moduleTabElement] of deps.moduleTabsByKind) {
-    const indexOf = deps.configuredModuleKinds2.indexOf(tabModuleKind),
+    const indexOf = deps.configuredModuleKinds.indexOf(tabModuleKind),
       isModuleTabDisabled = isAllFloorsSelected || indexOf < 0
     isModuleTabDisabled && deps.restoreFocusWithin(moduleTabElement),
       (moduleTabElement.hidden = deps.moduleTabsElement.hidden || indexOf < 0),
