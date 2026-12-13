@@ -1,7 +1,7 @@
 import type { PanelRenderer } from './renderer'
 import { airflowLayerGeometry, componentHostGeometry } from './geometry/transform-geometry'
 import {
-  componentHostZIndex as componentHostZIndex2,
+  componentHostZIndex,
   effectCropRectangle,
   effectCroppedLayerGeometry,
   effectFadeDuration,
@@ -28,7 +28,7 @@ export function renderComponent(
   componentIdToEffectHostMap: any = null,
 ) {
   const normalizedEffectComponent = normalizeIconButtonEffectComponent(renderComponentRecord),
-    runtimePowerComponent3 = this.runtimePowerComponent(normalizedEffectComponent),
+    effectRuntimeComponent = this.runtimePowerComponent(normalizedEffectComponent),
     floorplanDiagramHostElement = ['camera', 'vacuum-map', 'floorplan-auto-diagram', 'interaction3d', 'group'].includes(
       renderComponentRecord.type,
     )
@@ -109,8 +109,8 @@ export function renderComponent(
           rotation: 0,
         }
       : componentPosition,
-    componentHostZIndex = baseRenderZIndex + Number(componentLayout.zIndex || 1),
-    resolvedHostZIndex = componentHostZIndex2(
+    hostZIndex = baseRenderZIndex + Number(componentLayout.zIndex || 1),
+    resolvedHostZIndex = componentHostZIndex(
       renderComponentRecord,
       componentHostZIndex,
       renderParentElement === this.canvas,
@@ -204,7 +204,7 @@ export function renderComponent(
     },
   }
   if (renderComponentRecord.type === 'icon-button-effect') {
-    const renderedEffectLayerElement = renderIconButtonEffectLayer(runtimePowerComponent3, componentLayerOptions)
+    const renderedEffectLayerElement = renderIconButtonEffectLayer(effectRuntimeComponent, componentLayerOptions)
     if (renderedEffectLayerElement) {
       const cachedEffectLayerElement = componentIdToEffectHostMap?.get(renderComponentRecord.id) || null,
         activeEffectStageElement = cachedEffectLayerElement || renderedEffectLayerElement,
@@ -240,7 +240,7 @@ export function renderComponent(
             ? (effectTargetImageElement.dataset[datasetKeyName] = effectSourceImageElement.dataset[datasetKeyName])
             : delete effectTargetImageElement.dataset[datasetKeyName]
       }
-      const effectProperties = runtimePowerComponent3.properties || {},
+      const effectProperties = effectRuntimeComponent.properties || {},
         effectCanvasWidth = Number(this.document.canvas?.width || 2778),
         effectCanvasHeight = Number(this.document.canvas?.height || 1940),
         isEffectFillLayout = effectProperties.effectLayoutMode === 'fill',
@@ -319,7 +319,7 @@ export function renderComponent(
             width: effectLayerGeometry.width + 'px',
             height: effectLayerGeometry.height + 'px',
             visibility: effectSourceSize.pendingNaturalSize ? 'hidden' : '',
-            zIndex: String(isGroupedComponent ? componentHostZIndex - 0.1 : componentHostZIndex),
+            zIndex: String(isGroupedComponent ? hostZIndex - 0.1 : hostZIndex),
             transform: 'rotate(' + effectLayerRect.rotation + 'deg) scale(' + effectLayerRect.scale + ')',
           }),
           effectSourceSize
@@ -350,8 +350,10 @@ export function renderComponent(
       ) {
         const effectFilterStyle = effectSourceImageElement?.style.filter || 'none',
           propertyValue = renderedEffectLayerElement.style.getPropertyValue('--hb-effect-image-opacity'),
-          propertyValue2 = renderedEffectLayerElement.style.getPropertyValue('--hb-effect-fade-duration'),
-          propertyValue3 = renderedEffectLayerElement.style.getPropertyValue('--hb-effect-visual-transition-duration'),
+          fadeDurationValue = renderedEffectLayerElement.style.getPropertyValue('--hb-effect-fade-duration'),
+          transitionDurationValue = renderedEffectLayerElement.style.getPropertyValue(
+            '--hb-effect-visual-transition-duration',
+          ),
           opacity = renderedEffectLayerElement.style.opacity,
           transition = renderedEffectLayerElement.style.transition
         effectTargetImageElement?.offsetWidth,
@@ -359,14 +361,14 @@ export function renderComponent(
           (activeEffectStageElement.style.opacity = opacity),
           (activeEffectStageElement.style.transition = transition),
           activeEffectStageElement.style.setProperty('--hb-effect-image-opacity', propertyValue),
-          activeEffectStageElement.style.setProperty('--hb-effect-fade-duration', propertyValue2),
-          activeEffectStageElement.style.setProperty('--hb-effect-visual-transition-duration', propertyValue3),
+          activeEffectStageElement.style.setProperty('--hb-effect-fade-duration', fadeDurationValue),
+          activeEffectStageElement.style.setProperty('--hb-effect-visual-transition-duration', transitionDurationValue),
           this.setEffectLayerActive(activeEffectStageElement, contains, effectFadeDuration(renderComponentRecord))
       }
     }
   }
   if (renderComponentRecord.type === 'air-conditioner') {
-    const airflowRenderLayerElement = renderAirConditionerAirflowLayer(runtimePowerComponent3, componentLayerOptions)
+    const airflowRenderLayerElement = renderAirConditionerAirflowLayer(effectRuntimeComponent, componentLayerOptions)
     if (airflowRenderLayerElement) {
       ;(airflowRenderLayerElement.dataset.airflowFor = renderComponentRecord.id),
         (airflowRenderLayerElement.hidden = renderComponentRecord.style?.visible === false)
@@ -379,7 +381,7 @@ export function renderComponent(
         top: airflowLayerRect.top + 'px',
         width: airflowLayerRect.width + 'px',
         height: airflowLayerRect.height + 'px',
-        zIndex: String(componentHostZIndex),
+        zIndex: String(hostZIndex),
         transform: 'rotate(' + airflowLayerRect.rotation + 'deg) scale(' + airflowLayerRect.scale + ')',
       }),
         (isAirflowLayerGrouped ? componentHostElement : renderParentElement).append(airflowRenderLayerElement),
@@ -392,7 +394,7 @@ export function renderComponent(
             const groupContainerElement = document.createElement('div')
             return ((groupContainerElement.className = 'hb-group-container'), groupContainerElement)
           })()
-        : renderRegisteredComponent(runtimePowerComponent3, componentLayerOptions),
+        : renderRegisteredComponent(effectRuntimeComponent, componentLayerOptions),
     chartCanvasComponentScale = Number(this.document.canvas.componentScale || 1)
   if (
     (chartCanvasComponentScale !== 1 &&
@@ -406,7 +408,7 @@ export function renderComponent(
     let chartElement = previousChartElement
     const refreshChartState = () => {
       if (!chartElement?.isConnected) return
-      const refreshedChartElement = renderRegisteredComponent(runtimePowerComponent3, componentLayerOptions)
+      const refreshedChartElement = renderRegisteredComponent(effectRuntimeComponent, componentLayerOptions)
       chartCanvasComponentScale !== 1 &&
         ((refreshedChartElement.style.width = 100 / chartCanvasComponentScale + '%'),
         (refreshedChartElement.style.height = 100 / chartCanvasComponentScale + '%'),
