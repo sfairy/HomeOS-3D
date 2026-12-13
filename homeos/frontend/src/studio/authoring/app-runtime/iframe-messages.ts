@@ -9,18 +9,18 @@ import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightin
 
 export function bindAutoDiagramMessages(deps: Record<string, any>): void {
   const {
-    DEFAULT_BASE_LIGHTING2,
+    DEFAULT_BASE_LIGHTING,
     appCtx,
     applyBaseLighting,
     autoDiagramComponentId,
     baseLightControlsElement,
-    clamp2,
+    clamp,
     exportDialogElement,
     exportFolderNameInput,
     exportHeightInput,
     exportLockRatioInput,
     exportWidthInput,
-    finite2,
+    finite,
     generateExportBundle,
     getActiveFloor,
     getCameraMode,
@@ -84,54 +84,56 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
       bridgeMessageEvent.source !== window.parent
     )
       return
-    const data2 = bridgeMessageEvent.data
-    if (!(!data2 || data2.componentId !== autoDiagramComponentId)) {
-      if (data2.type === 'homeos-floorplan-auto-diagram-floor') {
-        if (data2.command === 'set-floor') {
+    const bridgeMessageData = bridgeMessageEvent.data
+    if (!(!bridgeMessageData || bridgeMessageData.componentId !== autoDiagramComponentId)) {
+      if (bridgeMessageData.type === 'homeos-floorplan-auto-diagram-floor') {
+        if (bridgeMessageData.command === 'set-floor') {
           const bridgeFloorRecord = appCtx.studioProject.floors.find(
-              (bridgeFloor: any) => bridgeFloor.id === data2.value,
+              (bridgeFloor: any) => bridgeFloor.id === bridgeMessageData.value,
             ),
             bridgeFloorId =
-              data2.value === 'all' && appCtx.studioProject.floors.length > 1
+              bridgeMessageData.value === 'all' && appCtx.studioProject.floors.length > 1
                 ? 'all'
                 : bridgeFloorRecord?.id || getActiveFloor()?.id || appCtx.activeFloorId
           selectPreviewFloor(bridgeFloorId), postBridgeFloors()
         }
         return
       }
-      if (data2.type === 'homeos-floorplan-auto-diagram-base-lighting') {
-        data2.command === 'request-state'
+      if (bridgeMessageData.type === 'homeos-floorplan-auto-diagram-base-lighting') {
+        bridgeMessageData.command === 'request-state'
           ? ((baseLightControlsElement.hidden = true),
             applyBaseLighting(appCtx.studioProject.baseLighting),
             postBridgeState('ready'))
-          : data2.command === 'preview'
-            ? ((baseLightControlsElement.hidden = true), applyBaseLighting(data2.lighting), postBridgeState('preview'))
-            : data2.command === 'reset'
+          : bridgeMessageData.command === 'preview'
+            ? ((baseLightControlsElement.hidden = true),
+              applyBaseLighting(bridgeMessageData.lighting),
+              postBridgeState('preview'))
+            : bridgeMessageData.command === 'reset'
               ? ((baseLightControlsElement.hidden = true),
-                applyBaseLighting(DEFAULT_BASE_LIGHTING2),
+                applyBaseLighting(DEFAULT_BASE_LIGHTING),
                 postBridgeState('preview'))
-              : data2.command === 'save'
+              : bridgeMessageData.command === 'save'
                 ? ((baseLightControlsElement.hidden = true),
-                  applyBaseLighting(data2.lighting),
+                  applyBaseLighting(bridgeMessageData.lighting),
                   // 只把当前主题这一格写回服务器（见 `saveAutoDiagramLighting` 的注释）：
                   // 整场景 PUT 会在 iframe 打开很久后撞 409，并把父页面的改动一起覆盖。
-                  void saveEmbeddedLighting(deps as unknown as EmbeddedLightingBridge, data2.lighting))
-                : data2.command === 'cancel' || data2.command === 'close'
+                  void saveEmbeddedLighting(deps as unknown as EmbeddedLightingBridge, bridgeMessageData.lighting))
+                : bridgeMessageData.command === 'cancel' || bridgeMessageData.command === 'close'
                   ? (openLightingDialog(), postBridgeState('cancelled'))
                   : saveBaseLightingEdit()
         return
       }
-      if (data2.type === 'homeos-floorplan-auto-diagram-generate' && !appCtx.isInteractionLocked) {
+      if (bridgeMessageData.type === 'homeos-floorplan-auto-diagram-generate' && !appCtx.isInteractionLocked) {
         for (const bridgeCameraStateExportFileCheckbox of exportDialogElement.querySelectorAll(
           'input[data-export-file]',
         ))
           bridgeCameraStateExportFileCheckbox.checked = true
-        ;(exportFolderNameInput.value = String(data2.folderName || '').trim()),
+        ;(exportFolderNameInput.value = String(bridgeMessageData.folderName || '').trim()),
           (exportWidthInput.value = String(
-            Math.round(clamp2(finite2(data2.width, exportWidthInput.value), 320, 4096)),
+            Math.round(clamp(finite(bridgeMessageData.width, exportWidthInput.value), 320, 4096)),
           )),
           (exportHeightInput.value = String(
-            Math.round(clamp2(finite2(data2.height, exportHeightInput.value), 320, 4096)),
+            Math.round(clamp(finite(bridgeMessageData.height, exportHeightInput.value), 320, 4096)),
           )),
           (exportLockRatioInput.checked = true),
           refreshCanvasSizeUi(),
@@ -233,8 +235,8 @@ interface AutoDiagramCameraCommandDeps extends AutoDiagramCameraBridgeDeps {
   applyCameraFocalLength: () => void
   applyCameraState: (snapshot: unknown, viewportAspect?: number) => void
   refreshSceneRender: () => void
-  finite2: (value: unknown, fallback: number) => number
-  clamp2: (value: number, min: number, max: number) => number
+  finite: (value: unknown, fallback: number) => number
+  clamp: (value: number, min: number, max: number) => number
   getCameraTopRotation: () => number
   getCameraFocalLength: () => number
 }
@@ -345,7 +347,7 @@ const AUTO_DIAGRAM_CAMERA_COMMANDS: Record<
   },
   'set-focal-length': (deps, message) => {
     deps.cameraSettings().cameraFocalLength = clampCameraFocalLength(
-      deps.finite2(message.value, deps.getCameraFocalLength()),
+      deps.finite(message.value, deps.getCameraFocalLength()),
     )
     deps.applyCameraFocalLength()
   },
@@ -371,16 +373,16 @@ function restoreAutoDiagramCamera(deps: AutoDiagramCameraCommandDeps, restored: 
   const settings = deps.cameraSettings()
   settings.cameraMode = restored.mode === 'perspective' ? 'perspective' : 'orthographic'
   settings.cameraView = restored.view === 'top' ? 'top' : 'free'
-  settings.cameraTopRotation = (((Math.round(deps.finite2(restored.topRotation, 0) / 90) * 90) % 360) + 360) % 360
-  settings.cameraFocalLength = clampCameraFocalLength(deps.finite2(restored.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT))
+  settings.cameraTopRotation = (((Math.round(deps.finite(restored.topRotation, 0) / 90) * 90) % 360) + 360) % 360
+  settings.cameraFocalLength = clampCameraFocalLength(deps.finite(restored.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT))
   const snapshot = restored.snapshot as AutoDiagramSnapshotPayload | null | undefined
   if (snapshot) {
     // 组件属性里的相机字段只在创建时写过一次，拖动后的真源是快照：只按属性恢复会把
     // 用户切过去的投影 / 视角 / 焦段静默打回初始值。
     settings.cameraMode = snapshot.mode === 'perspective' ? 'perspective' : 'orthographic'
     settings.cameraView = snapshot.cameraView === 'top' ? 'top' : 'free'
-    settings.cameraTopRotation = (((Math.round(deps.finite2(snapshot.topRotation, 0) / 90) * 90) % 360) + 360) % 360
-    settings.cameraFocalLength = clampCameraFocalLength(deps.finite2(snapshot.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT))
+    settings.cameraTopRotation = (((Math.round(deps.finite(snapshot.topRotation, 0) / 90) * 90) % 360) + 360) % 360
+    settings.cameraFocalLength = clampCameraFocalLength(deps.finite(snapshot.focalLength, CAMERA_FOCAL_LENGTH_DEFAULT))
     deps.applyCameraState(snapshot, snapshot.viewportAspect)
     return
   }
