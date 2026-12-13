@@ -49,12 +49,12 @@ export interface EntityLabelsDeps {
 }
 
 export function describeEntityDomain(deps: EntityLabelsDeps, entity: any) {
-  const be2 = deps.renderNavigationIconPreview(entity)
+  const navigationIconPreview = deps.renderNavigationIconPreview(entity)
   return entity?.virtual
     ? '虚拟实体'
-    : deps.helperEntityDomainSet.has(be2)
+    : deps.helperEntityDomainSet.has(navigationIconPreview)
       ? '辅助元素'
-      : (deps.ENTITY_DOMAIN_LABELS as any)[be2] || be2 || '实体'
+      : (deps.ENTITY_DOMAIN_LABELS as any)[navigationIconPreview] || navigationIconPreview || '实体'
 }
 
 export function normalizeWhitespace(_deps: EntityLabelsDeps, text: any) {
@@ -72,31 +72,35 @@ export function resolveEntityDisplayName(
   entity: any,
   displayName = deps.navigationIconValue(entity),
 ) {
-  const ja2 = deps.runCursor(entity?.name),
-    ja3 = deps.runCursor(entity?.originalName)
+  const nameCursor = deps.runCursor(entity?.name),
+    originalNameCursor = deps.runCursor(entity?.originalName)
   // 只回答「这个实体叫什么」：解析不到返回空串，由调用方给占位文案（不回落实体 ID）。
-  if (!displayName) return ja2 || ja3 || ''
+  if (!displayName) return nameCursor || originalNameCursor || ''
   const navigationIconValueState =
-    ja2 === displayName
+    nameCursor === displayName
       ? ''
-      : ja2.startsWith(displayName + ' ')
-        ? ja2.slice(displayName.length).trim()
-        : ja2.startsWith(displayName + '·')
-          ? ja2.slice(displayName.length + 1).trim()
-          : ja2
+      : nameCursor.startsWith(displayName + ' ')
+        ? nameCursor.slice(displayName.length).trim()
+        : nameCursor.startsWith(displayName + '·')
+          ? nameCursor.slice(displayName.length + 1).trim()
+          : nameCursor
   return navigationIconValueState && navigationIconValueState !== displayName
     ? navigationIconValueState
-    : ja3 && ja3 !== displayName
-      ? ja3
+    : originalNameCursor && originalNameCursor !== displayName
+      ? originalNameCursor
       : ''
 }
 
 export function formatEntityLabel(deps: EntityLabelsDeps, entity: any, navigationIconPreviewElement = '') {
   // 解析不到名字就返回空串：实体 ID 只允许出现在下拉的次级行，不能当名字用。
   if (entity?.virtual) return entity.name || ''
-  const nw2 = deps.navigationIconValue(entity),
-    yE2 = deps.runCursor(navigationIconPreviewElement) || deps.runSource(entity, nw2)
-  return nw2 ? (yE2 && yE2 !== nw2 ? nw2 + ' · ' + yE2 : nw2) : yE2 || ''
+  const navigationIconLabel = deps.navigationIconValue(entity),
+    yE2 = deps.runCursor(navigationIconPreviewElement) || deps.runSource(entity, navigationIconLabel)
+  return navigationIconLabel
+    ? yE2 && yE2 !== navigationIconLabel
+      ? navigationIconLabel + ' · ' + yE2
+      : navigationIconLabel
+    : yE2 || ''
 }
 
 /**
@@ -119,14 +123,16 @@ export function formatEntityPrimaryName(deps: EntityLabelsDeps, entity: any) {
 }
 
 export function formatEntitySummary(deps: EntityLabelsDeps, entity: any) {
-  const vt2 = deps.runSnapshot(entity),
+  const entitySnapshot = deps.runSnapshot(entity),
     navigationIconPreviewElementState = entity?.entityId || ''
   return (
     '[' +
     deps.runQueue(entity) +
     '] ' +
-    vt2 +
-    (vt2 && vt2 !== navigationIconPreviewElementState ? ' · ' + navigationIconPreviewElementState : '')
+    entitySnapshot +
+    (entitySnapshot && entitySnapshot !== navigationIconPreviewElementState
+      ? ' · ' + navigationIconPreviewElementState
+      : '')
   )
 }
 
@@ -300,12 +306,12 @@ export function addLightStatisticsEntity(
 
 export function effectIconName(deps: EntityLabelsDeps) {
   const effectIconValueState = deps.editorCtx.selectedComponentId,
-    tn2 = deps.editorCtx.statisticsEntityId,
+    statisticsEntityId = deps.editorCtx.statisticsEntityId,
     Ko2 = deps.editorCtx.statisticsReplaceIndex,
     effectIconValue = deps.editorCtx.entities.find(
-      (effectIconPreviewElementState: any) => effectIconPreviewElementState.entityId === tn2,
+      (effectIconPreviewElementState: any) => effectIconPreviewElementState.entityId === statisticsEntityId,
     )
-  if (!effectIconValueState || !tn2 || !effectIconValue) return
+  if (!effectIconValueState || !statisticsEntityId || !effectIconValue) return
   const effectIconPreviewElement = deps.removedComponent()
   if (Ko2 < 0 && deps.runOrder(effectIconPreviewElement).length >= deps.MAX_LIGHT_STATISTICS_ENTITIES) {
     deps.runDelta('每个统计控件最多添加 ' + deps.MAX_LIGHT_STATISTICS_ENTITIES + ' 个实体。', true)
@@ -319,24 +325,27 @@ export function effectIconName(deps: EntityLabelsDeps) {
       )?.component
       if (!effectIconPreviewElementConfig || effectIconPreviewElementConfig.type !== 'light-statistics')
         return 'component-invalid'
-      const qa2 = deps.runOrder(effectIconPreviewElementConfig),
-        indexOf5 = qa2.indexOf(tn2)
+      const orderEntries = deps.runOrder(effectIconPreviewElementConfig),
+        indexOf5 = orderEntries.indexOf(statisticsEntityId)
       if (indexOf5 >= 0 && indexOf5 !== Ko2) return 'duplicate'
-      const effectIconPreviewElementRef = Ko2 >= 0 && Ko2 < qa2.length ? qa2[Ko2] : ''
-      if (!effectIconPreviewElementRef && qa2.length >= deps.MAX_LIGHT_STATISTICS_ENTITIES) return 'limit-reached'
+      const effectIconPreviewElementRef = Ko2 >= 0 && Ko2 < orderEntries.length ? orderEntries[Ko2] : ''
+      if (!effectIconPreviewElementRef && orderEntries.length >= deps.MAX_LIGHT_STATISTICS_ENTITIES)
+        return 'limit-reached'
       if (Ko2 >= 0 && !effectIconPreviewElementRef) return 'component-invalid'
-      effectIconPreviewElementRef ? qa2.splice(Ko2, 1, tn2) : qa2.push(tn2)
+      effectIconPreviewElementRef
+        ? orderEntries.splice(Ko2, 1, statisticsEntityId)
+        : orderEntries.push(statisticsEntityId)
       const effectIconPreviewState = {
         ...(effectIconPreviewElementConfig.properties?.entityLabels || {}),
       }
       return (
         effectIconPreviewElementRef &&
-          effectIconPreviewElementRef !== tn2 &&
+          effectIconPreviewElementRef !== statisticsEntityId &&
           delete effectIconPreviewState[String(effectIconPreviewElementRef)],
-        (effectIconPreviewState[tn2] = deps.runSnapshot(effectIconValue)),
+        (effectIconPreviewState[statisticsEntityId] = deps.runSnapshot(effectIconValue)),
         (effectIconPreviewElementConfig.properties = {
           ...(effectIconPreviewElementConfig.properties || {}),
-          entityIds: qa2,
+          entityIds: orderEntries,
           entityLabels: effectIconPreviewState,
         }),
         effectIconPreviewElementRef ? 'replaced' : 'added'
@@ -370,15 +379,15 @@ export function removeLightStatisticsEntityAt(deps: EntityLabelsDeps, entityInde
         effectIconPreviewElementRecord,
       )?.component
       if (!effectIconPreviewElementKey || effectIconPreviewElementKey.type !== 'light-statistics') return
-      const qa3 = deps.runOrder(effectIconPreviewElementKey),
-        [splice2] = qa3.splice(entityIndex, 1),
+      const orderEntries = deps.runOrder(effectIconPreviewElementKey),
+        [splice2] = orderEntries.splice(entityIndex, 1),
         effectIconPreviewCache = {
           ...(effectIconPreviewElementKey.properties?.entityLabels || {}),
         }
       splice2 && delete effectIconPreviewCache[String(splice2)],
         (effectIconPreviewElementKey.properties = {
           ...(effectIconPreviewElementKey.properties || {}),
-          entityIds: qa3,
+          entityIds: orderEntries,
           entityLabels: effectIconPreviewCache,
         })
     }),
@@ -387,10 +396,10 @@ export function removeLightStatisticsEntityAt(deps: EntityLabelsDeps, entityInde
 
 export function renderLightStatisticsEntityList(deps: EntityLabelsDeps, component = deps.removedComponent()) {
   if (component?.type !== 'light-statistics') return
-  const qa4 = deps.runOrder(component),
+  const orderEntries = deps.runOrder(component),
     effectIconPreviewElementPath = component.properties?.entityLabels || {}
-  deps.lightStatisticsEntityCountElement.textContent = qa4.length + ' 个'
-  const mappedItemsRecord = qa4.map((mappedItemsName, mappedItemsKey) => {
+  deps.lightStatisticsEntityCountElement.textContent = orderEntries.length + ' 个'
+  const mappedItemsRecord = orderEntries.map((mappedItemsName, mappedItemsKey) => {
     const effectIconPreviewElementText =
         deps
           .runPortion('light-statistics')
@@ -513,10 +522,10 @@ export function setPickerButtonLabel(
   label: any,
   renderIconButtonIconPreview = '',
 ) {
-  const dw2 = deps.runFallback(triggerButton)
-  dw2 &&
-    ((dw2.textContent = label),
-    (dw2.title = renderIconButtonIconPreview || label),
+  const fallbackResult = deps.runFallback(triggerButton)
+  fallbackResult &&
+    ((fallbackResult.textContent = label),
+    (fallbackResult.title = renderIconButtonIconPreview || label),
     (triggerButton.title = renderIconButtonIconPreview || label))
 }
 

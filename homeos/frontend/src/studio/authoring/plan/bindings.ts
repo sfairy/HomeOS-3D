@@ -53,10 +53,10 @@ export function screenToPlanPoint(runtime: StudioAppRuntime, screenPointInput: a
 }
 
 export function screenToPlan(runtime: StudioAppRuntime, screenPoint: any) {
-  const nl2 = runtime.screenToPlanPoint(screenPoint)
+  const unzoomedPlanPoint = runtime.screenToPlanPoint(screenPoint)
   return {
-    x: (nl2.x - runtime.appCtx.planView.offsetX) / runtime.appCtx.planView.zoom,
-    y: (nl2.y - runtime.appCtx.planView.offsetY) / runtime.appCtx.planView.zoom,
+    x: (unzoomedPlanPoint.x - runtime.appCtx.planView.offsetX) / runtime.appCtx.planView.zoom,
+    y: (unzoomedPlanPoint.y - runtime.appCtx.planView.offsetY) / runtime.appCtx.planView.zoom,
   }
 }
 
@@ -73,18 +73,18 @@ export function getCanvasSize(runtime: StudioAppRuntime) {
 }
 
 export function resetView(runtime: StudioAppRuntime) {
-  const ey2 = runtime.getCanvasSize(),
+  const canvasSize = runtime.getCanvasSize(),
     viewPadding = clamp(Math.min(runtime.appCtx.planViewWidth, runtime.appCtx.planViewHeight) * 0.045, 18, 34),
     availableWidth = Math.max(runtime.appCtx.planViewWidth - viewPadding * 2, 80),
     availableHeight = Math.max(runtime.appCtx.planViewHeight - viewPadding * 2, 80),
     isQuarterTurn = Math.abs(runtime.appCtx.planView.rotation / 90) % 2 === 1,
-    height2 = isQuarterTurn ? ey2.height : ey2.width,
-    width2 = isQuarterTurn ? ey2.width : ey2.height
+    height2 = isQuarterTurn ? canvasSize.height : canvasSize.width,
+    width2 = isQuarterTurn ? canvasSize.width : canvasSize.height
   ;(runtime.appCtx.planView.zoom = clamp(Math.min(availableWidth / height2, availableHeight / width2), 0.03, 8)),
     (runtime.appCtx.planView.offsetX =
-      runtime.appCtx.planViewWidth / 2 - (ey2.minX + ey2.width / 2) * runtime.appCtx.planView.zoom),
+      runtime.appCtx.planViewWidth / 2 - (canvasSize.minX + canvasSize.width / 2) * runtime.appCtx.planView.zoom),
     (runtime.appCtx.planView.offsetY =
-      runtime.appCtx.planViewHeight / 2 - (ey2.minY + ey2.height / 2) * runtime.appCtx.planView.zoom),
+      runtime.appCtx.planViewHeight / 2 - (canvasSize.minY + canvasSize.height / 2) * runtime.appCtx.planView.zoom),
     (runtime.appCtx.isAutoFitRequested = true),
     runtime.refreshStudioView()
 }
@@ -97,11 +97,11 @@ export function zoomByScale(
     y: runtime.appCtx.planViewHeight / 2,
   },
 ) {
-  const pr2 = runtime.screenToPlan(zoomScreenPoint),
-    nl3 = runtime.screenToPlanPoint(zoomScreenPoint)
+  const zoomAnchorPlan = runtime.screenToPlan(zoomScreenPoint),
+    zoomAnchorUnzoomed = runtime.screenToPlanPoint(zoomScreenPoint)
   ;(runtime.appCtx.planView.zoom = clamp(runtime.appCtx.planView.zoom * zoomScale, 0.03, 12)),
-    (runtime.appCtx.planView.offsetX = nl3.x - pr2.x * runtime.appCtx.planView.zoom),
-    (runtime.appCtx.planView.offsetY = nl3.y - pr2.y * runtime.appCtx.planView.zoom),
+    (runtime.appCtx.planView.offsetX = zoomAnchorUnzoomed.x - zoomAnchorPlan.x * runtime.appCtx.planView.zoom),
+    (runtime.appCtx.planView.offsetY = zoomAnchorUnzoomed.y - zoomAnchorPlan.y * runtime.appCtx.planView.zoom),
     runtime.refreshStudioView()
 }
 
@@ -221,34 +221,34 @@ export function wallWindowSpan(runtime: StudioAppRuntime, windowRecord: any) {
 }
 
 export function drawRailing(runtime: StudioAppRuntime, railingRecord: any, railingView: PlanEditPreviewFlags = {}) {
-  const xo2 = runtime.wallWindowSpan(railingRecord)
-  if (!xo2) return
+  const railingSpan = runtime.wallWindowSpan(railingRecord)
+  if (!railingSpan) return
   const railingSelected = runtime.createSelectionRef('railing', railingRecord.id),
     railingColor = railingView.preview ? 'rgba(123, 220, 240, .72)' : railingSelected ? '#ffaf46' : '#8bd7e8',
     railingLineWidth = Math.max(
       10,
-      xo2.wall.thickness * (runtime.getPixelsPerMeter() || 100) * runtime.appCtx.planView.zoom + 5,
+      railingSpan.wall.thickness * (runtime.getPixelsPerMeter() || 100) * runtime.appCtx.planView.zoom + 5,
     )
-  runtime.drawGuideSegment(xo2.start, xo2.end, {
+  runtime.drawGuideSegment(railingSpan.start, railingSpan.end, {
     color: 'rgba(7, 16, 21, .94)',
     width: railingLineWidth,
     cap: 'butt',
   }),
-    runtime.drawGuideSegment(xo2.start, xo2.end, {
+    runtime.drawGuideSegment(railingSpan.start, railingSpan.end, {
       color: railingColor,
       width: railingSelected ? 5 : 3,
       cap: 'butt',
     }),
-    runtime.drawGuideSegment(xo2.start, xo2.end, {
+    runtime.drawGuideSegment(railingSpan.start, railingSpan.end, {
       color: 'rgba(224, 250, 255, .72)',
       width: 1,
       cap: 'butt',
     }),
-    runtime.drawPointMarker(xo2.start, railingColor, railingSelected ? 3 : 2),
-    runtime.drawPointMarker(xo2.end, railingColor, railingSelected ? 3 : 2),
+    runtime.drawPointMarker(railingSpan.start, railingColor, railingSelected ? 3 : 2),
+    runtime.drawPointMarker(railingSpan.end, railingColor, railingSelected ? 3 : 2),
     railingSelected &&
       !railingView.preview &&
-      runtime.drawLabelText(xo2.center, '玻璃栏杆 · ' + railingRecord.width.toFixed(2) + ' m', '#8bd7e8')
+      runtime.drawLabelText(railingSpan.center, '玻璃栏杆 · ' + railingRecord.width.toFixed(2) + ' m', '#8bd7e8')
 }
 
 /** 抬亮上限：抬到这个比例还没达标就认了，免得把颜色冲成纯白、丢掉档位辨识度。 */
@@ -383,28 +383,29 @@ export function worldPointForFloor(
 
 export function getActiveWalls(runtime: StudioAppRuntime) {
   if (!runtime.appCtx.alignmentState) return []
-  const ae3 = runtime.getActiveFloor()
+  const activeFloor = runtime.getActiveFloor()
   return runtime.appCtx.alignmentState.referenceFloor.scene.walls.map((segmentRecord: any) => ({
     ...segmentRecord,
-    start: runtime.worldPointForFloor(segmentRecord.start, runtime.appCtx.alignmentState.referenceFloor, ae3),
-    end: runtime.worldPointForFloor(segmentRecord.end, runtime.appCtx.alignmentState.referenceFloor, ae3),
+    start: runtime.worldPointForFloor(segmentRecord.start, runtime.appCtx.alignmentState.referenceFloor, activeFloor),
+    end: runtime.worldPointForFloor(segmentRecord.end, runtime.appCtx.alignmentState.referenceFloor, activeFloor),
   }))
 }
 
 export function startFloorAlign(runtime: StudioAppRuntime) {
-  const ae4 = runtime.getActiveFloor(),
+  const activeFloor = runtime.getActiveFloor(),
     activeFloorSequenceIndex =
-      runtime.appCtx.studioProject?.floors.findIndex((activeFloorLookup: any) => activeFloorLookup.id === ae4?.id) ??
-      -1,
+      runtime.appCtx.studioProject?.floors.findIndex(
+        (activeFloorLookup: any) => activeFloorLookup.id === activeFloor?.id,
+      ) ?? -1,
     previousFloor =
       activeFloorSequenceIndex > 0 ? runtime.appCtx.studioProject.floors[activeFloorSequenceIndex - 1] : null
-  if (!(!ae4 || !previousFloor)) {
-    if (!ae4.scene.calibration || !previousFloor.scene.calibration) {
+  if (!(!activeFloor || !previousFloor)) {
+    if (!activeFloor.scene.calibration || !previousFloor.scene.calibration) {
       runtime.showToast('当前层和参照层都需要先完成比例校准。', 'error')
       return
     }
     ;(runtime.appCtx.alignmentState = {
-      floorId: ae4.id,
+      floorId: activeFloor.id,
       referenceFloor: previousFloor,
       stage: 'reference',
       referencePoint: null as any,
@@ -430,8 +431,9 @@ export function cancelFloorAlign(runtime: StudioAppRuntime) {
 
 export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint: any) {
   if (!runtime.appCtx.alignmentState) return false
-  const ae5 = runtime.getActiveFloor()
-  if (!ae5 || ae5.id !== runtime.appCtx.alignmentState.floorId) return (runtime.cancelFloorAlign(), true)
+  const activeFloor = runtime.getActiveFloor()
+  if (!activeFloor || activeFloor.id !== runtime.appCtx.alignmentState.floorId)
+    return (runtime.cancelFloorAlign(), true)
   if (runtime.appCtx.alignmentState.stage === 'reference') {
     const activeWallList = runtime.getActiveWalls(),
       snappedPoint =
@@ -439,32 +441,33 @@ export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint
     return (
       (runtime.appCtx.alignmentState.referencePoint = runtime.worldPointForFloor(
         snappedPoint,
-        ae5,
+        activeFloor,
         runtime.appCtx.alignmentState.referenceFloor,
       )),
       (runtime.appCtx.alignmentState.stage = 'current'),
       runtime.renderFloorList(),
       runtime.refreshStudioView(),
-      runtime.showToast('现在点击' + ae5.name + '上的同一个位置。'),
+      runtime.showToast('现在点击' + activeFloor.name + '上的同一个位置。'),
       true
     )
   }
   const vector =
-      nearestWall(clickedPlanPoint, ae5.scene.walls, 18 / runtime.appCtx.planView.zoom)?.point || clickedPlanPoint,
+      nearestWall(clickedPlanPoint, activeFloor.scene.walls, 18 / runtime.appCtx.planView.zoom)?.point ||
+      clickedPlanPoint,
     $a2 = runtime.planToWorldPoint(
       runtime.appCtx.alignmentState.referenceFloor,
       runtime.appCtx.alignmentState.referencePoint,
     )
   return (
-    (ae5.originX = vector.x),
-    (ae5.originY = vector.y),
-    (ae5.originInitialized = true),
-    (ae5.offsetX = $a2.x),
-    (ae5.offsetZ = $a2.z),
-    (ae5.rotation = runtime.appCtx.alignmentState.referenceFloor.rotation || 0),
-    (ae5.aligned = true),
-    (ae5.alignmentPending = false),
-    (ae5.alignment = {
+    (activeFloor.originX = vector.x),
+    (activeFloor.originY = vector.y),
+    (activeFloor.originInitialized = true),
+    (activeFloor.offsetX = $a2.x),
+    (activeFloor.offsetZ = $a2.z),
+    (activeFloor.rotation = runtime.appCtx.alignmentState.referenceFloor.rotation || 0),
+    (activeFloor.aligned = true),
+    (activeFloor.alignmentPending = false),
+    (activeFloor.alignment = {
       referenceFloorId: runtime.appCtx.alignmentState.referenceFloor.id,
       referencePoint: {
         ...runtime.appCtx.alignmentState.referencePoint,
@@ -482,7 +485,7 @@ export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint
       force: true,
     }),
     runtime.markDocumentDirty(),
-    runtime.showToast(ae5.name + '已与下层参照点对齐。', 'success'),
+    runtime.showToast(activeFloor.name + '已与下层参照点对齐。', 'success'),
     true
   )
 }

@@ -581,10 +581,10 @@ export function buildShapesWithHoles(deps: StudioWallsDeps, polygonLoopList: any
     containingOuterEntry && containingOuterEntry.holes.push(pendingHoleLoop)
   }
   return outerLoopEntries.map((outerLoopEntry) => {
-    const gc2 = createOutlinePath(deps, THREE.Shape, outerLoopEntry.loop)
+    const outerLoopOutline = createOutlinePath(deps, THREE.Shape, outerLoopEntry.loop)
     for (const holeLoopShapeSource of outerLoopEntry.holes)
-      gc2.holes.push(createOutlinePath(deps, THREE.Path, holeLoopShapeSource))
-    return gc2
+      outerLoopOutline.holes.push(createOutlinePath(deps, THREE.Path, holeLoopShapeSource))
+    return outerLoopOutline
   })
 }
 
@@ -669,14 +669,14 @@ function buildWallBandMesh(
     return
   const validatedWallBandLoops = wallUnion.cachedWallUnionLoops(deps, wallBandLoopList),
     hasValidWallBandLoops = validatedWallBandLoops.length > 0,
-    ms2 = buildShapesWithHoles(deps, hasValidWallBandLoops ? validatedWallBandLoops : wallBandLoopList),
+    bandShapes = buildShapesWithHoles(deps, hasValidWallBandLoops ? validatedWallBandLoops : wallBandLoopList),
     { heightSpan: wallBandHeightSpan, options: resolvedWallBandOptions } = resolveWallBandRenderOptions(
       deps,
       wallBandOptions,
       wallBandOpacity,
       hasValidWallBandLoops,
     )
-  for (const wallBandShape of ms2) {
+  for (const wallBandShape of bandShapes) {
     // 转角压暗不能只给专用墙面着色器算：物理材质这条路只有墙根渐变，长墙从上到下一条
     // 亮度带、转角没有暗边，整圈墙像折纸板。`polygonOffset`（装饰墙带）排除，避免叠加两次。
     const usesCornerDistance = wallBandOptions.polygonOffset !== true,
@@ -704,11 +704,11 @@ function buildWallBandMesh(
           )
         : buildWallBandGeometry()
     const hiddenWallBandMaterial = createHiddenBasicMaterial(deps),
-      hg3 = createSceneWallSideMaterial(deps, wallBandColor, wallBandOpacity, resolvedWallBandOptions),
-      wallBandMesh = new THREE.Mesh(wallBandGeometry, [hiddenWallBandMaterial, hg3])
+      wallBandMaterial = createSceneWallSideMaterial(deps, wallBandColor, wallBandOpacity, resolvedWallBandOptions),
+      wallBandMesh = new THREE.Mesh(wallBandGeometry, [hiddenWallBandMaterial, wallBandMaterial])
     // 材质主题槽位：墙体是「室内墙面／横梁／立柱」这一槽。标在材质上，
     // 共享材质的多个网格只会被套用一次（见 material-theme-batches）。
-    tagMaterialThemeSlot(hg3, 'wall')
+    tagMaterialThemeSlot(wallBandMaterial, 'wall')
     ;(wallBandMesh.userData.hbMergeWallBand =
       wallBandOptions.polygonOffset !== true && (wallBandOptions.renderOrder ?? 4) === 4),
       (wallBandMesh.userData.reflectionRole = 'wall'),
@@ -778,8 +778,8 @@ export function expandPolygonOutward(_deps: StudioWallsDeps, polygonPointList: a
 function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any, contactShadowHeight: any) {
   if (!wallPolygonList.length || isWallTrialShaderEnabled(deps)) return
   const wallShapes = wallPolygonList.map((wallPolygon: any) => {
-      const xu3 = expandPolygonOutward(deps, wallPolygon, 0.028),
-        reverse2 = polygonArea(xu3) >= 0 ? xu3 : [...xu3].reverse()
+      const expandedPolygon = expandPolygonOutward(deps, wallPolygon, 0.028),
+        reverse2 = polygonArea(expandedPolygon) >= 0 ? expandedPolygon : [...expandedPolygon].reverse()
       return createOutlinePath(deps, THREE.Shape, reverse2)
     }),
     wallShapeGeometries = wallShapes.map((wallShape: any) => {
@@ -823,8 +823,8 @@ export function buildInteriorScene(
     floorPolygons: interiorFloorPolygons,
   }: any,
 ) {
-  const yt6 = deps.backgroundSettings(),
-    oe4 = typeof deps.activeFloorId == 'string' ? deps.activeFloorId : '',
+  const backgroundSettingsSnapshot = deps.backgroundSettings(),
+    activeFloorId = typeof deps.activeFloorId == 'string' ? deps.activeFloorId : '',
     buildInteriorSceneIsEmbeddedStage =
       typeof window < 'u' && window.location.pathname === '/api/v1/modules/interaction3d/stage.html',
     /**
@@ -876,7 +876,7 @@ export function buildInteriorScene(
     ],
     wallVolumes: WallVolumeSlice[] = [],
     wallVolumeKeySet = new Set(),
-    iy2 = deps.cachedWallJoinExtensions(interiorPixelsPerMeter)
+    wallJoinExtensions = deps.cachedWallJoinExtensions(interiorPixelsPerMeter)
   for (const currentWall of deps.studioState.walls) {
     const wallOpacity =
       deps.wallOpacityValue ??
@@ -889,17 +889,17 @@ export function buildInteriorScene(
       interiorPixelsPerMeter,
       currentWall.height,
     )) {
-      const jv2 = buildWallSpanFootprint(
+      const spanFootprint = buildWallSpanFootprint(
         currentWall,
         wallSolidPiece,
         interiorPixelsPerMeter,
         interiorToWorld,
-        iy2[currentWall.id],
+        wallJoinExtensions[currentWall.id],
       )
-      if (!jv2) continue
+      if (!spanFootprint) continue
       const join5 = [
         currentWall.id,
-        canonicalPolygonKey(jv2, 4),
+        canonicalPolygonKey(spanFootprint, 4),
         wallSolidPiece.bottom.toFixed(5),
         wallSolidPiece.top.toFixed(5),
         wallOpacity.toFixed(4),
@@ -908,7 +908,7 @@ export function buildInteriorScene(
         (wallVolumeKeySet.add(join5),
         wallVolumes.push({
           wallId: currentWall.id,
-          footprint: jv2,
+          footprint: spanFootprint,
           bottom: wallSolidPiece.bottom,
           top: wallSolidPiece.top,
           opacity: wallOpacity,
@@ -940,7 +940,7 @@ export function buildInteriorScene(
     deps,
     capBuilder: createWallCapBuilder(deps),
     buildBand: buildWallBandMesh,
-    tint: yt6,
+    tint: backgroundSettingsSnapshot,
     wallVolumes,
     floorSurfaceY: interiorFloorSurfaceY,
   }
@@ -973,8 +973,12 @@ export function buildInteriorScene(
         // 自定义窗型：走向由设计里的 wallDirection 决定，朝内开就要把整组掉个头。
         if (currentWindow.windowDesign?.wallDirection === -1) windowGroup.rotation.y += Math.PI
         const customWindowAccent = deps.createSelectionRef('window', currentWindow.id)
-          ? yt6.accent
-          : materialThemeSlotColorOr('metalFrame', yt6.windowFrame ?? yt6.furniture, yt6)
+          ? backgroundSettingsSnapshot.accent
+          : materialThemeSlotColorOr(
+              'metalFrame',
+              backgroundSettingsSnapshot.windowFrame ?? backgroundSettingsSnapshot.furniture,
+              backgroundSettingsSnapshot,
+            )
         try {
           addCustomWindow({
             group: windowGroup,
@@ -982,7 +986,7 @@ export function buildInteriorScene(
             width: windowWidth,
             height: windowHeight,
             sill: windowSillHeight,
-            style: yt6,
+            style: backgroundSettingsSnapshot,
             frameColor: customWindowAccent,
             addBoxes: deps.addArchitectureMesh,
             // 外框深度同样按墙厚收口，否则自定义窗还是一条缝。
@@ -1002,7 +1006,12 @@ export function buildInteriorScene(
             openingWall.thickness,
           )
           if (!fallbackParts) continue
-          deps.addArchitectureMesh(windowGroup, fallbackParts.glass, yt6.glass, WINDOW_GLASS_MESH_OPTIONS)
+          deps.addArchitectureMesh(
+            windowGroup,
+            fallbackParts.glass,
+            backgroundSettingsSnapshot.glass,
+            WINDOW_GLASS_MESH_OPTIONS,
+          )
           deps.addArchitectureMesh(windowGroup, fallbackParts.frames, customWindowAccent, WINDOW_FRAME_MESH_OPTIONS)
         }
         if (buildInteriorSceneIsEmbeddedStage) {
@@ -1018,10 +1027,10 @@ export function buildInteriorScene(
             const groupId = windowNode.userData.windowGroupId
             Object.assign(windowNode.userData, {
               environmentModelId: windowModelId(currentWindow.id, groupId || sashId),
-              environmentFloorId: oe4,
+              environmentFloorId: activeFloorId,
               environmentModelType: 'window',
               editorModelId: windowModelId(currentWindow.id, groupId || sashId),
-              editorFloorId: oe4,
+              editorFloorId: activeFloorId,
             })
           })
         }
@@ -1036,12 +1045,21 @@ export function buildInteriorScene(
         openingWall.thickness,
       )
       if (!windowParts) continue
-      deps.addArchitectureMesh(windowGroup, windowParts.glass, yt6.glass, WINDOW_GLASS_MESH_OPTIONS)
+      deps.addArchitectureMesh(
+        windowGroup,
+        windowParts.glass,
+        backgroundSettingsSnapshot.glass,
+        WINDOW_GLASS_MESH_OPTIONS,
+      )
       const accent = deps.createSelectionRef('window', currentWindow.id)
-        ? yt6.accent
+        ? backgroundSettingsSnapshot.accent
         : // 「窗框与金属五金」主题槽：窗框是程序化盒子，不在 GLB 材质流水线里，
           // 只能在这里取一次主题色，否则工作台改这一槽窗框完全不动。
-          materialThemeSlotColorOr('metalFrame', yt6.windowFrame ?? yt6.furniture, yt6)
+          materialThemeSlotColorOr(
+            'metalFrame',
+            backgroundSettingsSnapshot.windowFrame ?? backgroundSettingsSnapshot.furniture,
+            backgroundSettingsSnapshot,
+          )
       deps.addArchitectureMesh(windowGroup, windowParts.frames, accent, WINDOW_FRAME_MESH_OPTIONS),
         (windowGroup.userData.optimizationStats = {
           type: windowParts.divided ? 'window-divided' : 'window-plain',
@@ -1064,7 +1082,9 @@ export function buildInteriorScene(
         (railingGroup.rotation.y = openingWallAngle)
       const railingWidth = Math.min(currentRailing.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
         railingHeight = Math.min(currentRailing.height, openingWall.height),
-        accent2 = deps.createSelectionRef('railing', currentRailing.id) ? yt6.accent : yt6.frame,
+        accent2 = deps.createSelectionRef('railing', currentRailing.id)
+          ? backgroundSettingsSnapshot.accent
+          : backgroundSettingsSnapshot.frame,
         railingPostThickness = Math.min(Math.max(railingWidth * 0.012, 0.028), 0.05),
         railingRailInset = 0.08,
         railingClearHeight = Math.max(railingHeight - railingRailInset - railingPostThickness * 1.4, 0.2)
@@ -1080,7 +1100,7 @@ export function buildInteriorScene(
             0,
           ],
         ],
-        yt6.glass,
+        backgroundSettingsSnapshot.glass,
         {
           rounded: false,
           transparent: true,
@@ -1111,7 +1131,12 @@ export function buildInteriorScene(
           ])
       }
       deps.addArchitectureMesh(railingGroup, railingPostSpans, accent2, railingMaterialOptions),
-        deps.addArchitectureMesh(railingGroup, railingRailSpans, yt6.furnitureSoft, railingMaterialOptions),
+        deps.addArchitectureMesh(
+          railingGroup,
+          railingRailSpans,
+          backgroundSettingsSnapshot.furnitureSoft,
+          railingMaterialOptions,
+        ),
         (railingGroup.userData.optimizationStats = {
           type: 'glass-railing',
           before: 2 + railingPostCount * 2,
@@ -1132,13 +1157,13 @@ export function buildInteriorScene(
       buildInteriorSceneIsEmbeddedStage &&
         Object.assign(doorGroup.userData, {
           editorModelId: 'door:' + currentDoor.id,
-          editorFloorId: oe4,
+          editorFloorId: activeFloorId,
         }),
         doorGroup.position.set(doorWorldPoint.x, 0, doorWorldPoint.z),
         (doorGroup.rotation.y = openingWallAngle),
         buildInteriorSceneIsEmbeddedStage &&
           ((doorGroup.userData.environmentModelId = 'door:' + currentDoor.id),
-          (doorGroup.userData.environmentFloorId = oe4),
+          (doorGroup.userData.environmentFloorId = activeFloorId),
           (doorGroup.userData.environmentModelType = 'door'),
           (doorGroup.userData.doorAnimationType = resolveDoorMaterialType(currentDoor.doorType || 'solid')))
       const doorOpenRatio = defaultDoorOpening(currentDoor, buildInteriorSceneIsEmbeddedStage) / 100
@@ -1152,18 +1177,20 @@ export function buildInteriorScene(
         Object.assign(doorGroup.userData, doorHingePlacement(currentDoor, buildInteriorSceneDoorWidth), {
           doorInteriorSide: doorInteriorSide(openingWall, currentDoor, doorFloorPolygons, interiorPixelsPerMeter),
         })
-      const ne8 = deps.createSelectionRef('door', currentDoor.id),
+      const doorSelection = deps.createSelectionRef('door', currentDoor.id),
         doorType = currentDoor.doorType || 'solid',
         isSolidDoorLeaf = doorType === 'solid' || doorType === 'frame-only',
-        doorParts = deps.resolveDoorPartMaterials(currentDoor, yt6),
+        doorParts = deps.resolveDoorPartMaterials(currentDoor, backgroundSettingsSnapshot),
         doorPartForRole = (roleName: any) => doorParts[doorMaterialPartRoleFor(doorType, roleName)],
-        doorPartColor = (roleName: any) => deps.doorPartDisplayColor(doorPartForRole(roleName), ne8, yt6),
+        doorPartColor = (roleName: any) =>
+          deps.doorPartDisplayColor(doorPartForRole(roleName), doorSelection, backgroundSettingsSnapshot),
         doorPartOptions = (roleName: any, baseOptions: any) =>
           deps.doorPartMeshOptions(doorPartForRole(roleName), baseOptions),
-        doorGlassColor = doorParts.glass?.colorValue ?? deps.doorPartThemeColor(doorType, 'glass', yt6),
-        doorLeafMaterialOptions = yt6.warmWood
+        doorGlassColor =
+          doorParts.glass?.colorValue ?? deps.doorPartThemeColor(doorType, 'glass', backgroundSettingsSnapshot),
+        doorLeafMaterialOptions = backgroundSettingsSnapshot.warmWood
           ? {
-              emissive: doorPartForRole('door')?.colorValue ?? yt6.doorLeaf,
+              emissive: doorPartForRole('door')?.colorValue ?? backgroundSettingsSnapshot.doorLeaf,
               emissiveIntensity: 0.4,
             }
           : {},
@@ -1325,7 +1352,7 @@ export function buildInteriorScene(
             doorPartOptions('shutter', {
               ...doorLeafMaterialOptions,
               rounded: false,
-              metalness: yt6.warmWood ? 0.08 : 0.36,
+              metalness: backgroundSettingsSnapshot.warmWood ? 0.08 : 0.36,
               roughness: 0.42,
               castShadow: false,
               receiveShadow: false,
@@ -1344,7 +1371,7 @@ export function buildInteriorScene(
           doorPartOptions('slat', {
             ...doorLeafMaterialOptions,
             rounded: false,
-            metalness: yt6.warmWood ? 0.08 : 0.42,
+            metalness: backgroundSettingsSnapshot.warmWood ? 0.08 : 0.42,
             roughness: 0.34,
             castShadow: false,
             receiveShadow: false,
