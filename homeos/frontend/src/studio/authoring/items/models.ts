@@ -1358,7 +1358,7 @@ export function addTelevisionModel(
   televisionModelHeight: any,
 ) {
   const {
-      centerY: ag3,
+      centerY: centerY,
       screenWidth,
       screenHeight,
     } = computeTelevisionProportions(televisionScreenItem, televisionWidth, televisionModelHeight),
@@ -1370,7 +1370,7 @@ export function addTelevisionModel(
     const screenBodyMesh = box(
       televisionParent,
       [screenWidth, screenHeight, screenThickness],
-      [0, ag3, screenBodyZ],
+      [0, centerY, screenBodyZ],
       527122,
       {
         roughness: 0.18,
@@ -1410,7 +1410,7 @@ export function addTelevisionModel(
   )
   ;(screenGlowMesh.userData.televisionGlow = true),
     deps.isEmbeddedStage && (screenGlowMesh.userData.environmentEffect = true),
-    screenGlowMesh.position.set(0, ag3, screenFaceZ + 0.004),
+    screenGlowMesh.position.set(0, centerY, screenFaceZ + 0.004),
     (screenGlowMesh.renderOrder = 8),
     (screenGlowMesh.castShadow = false),
     (screenGlowMesh.receiveShadow = false),
@@ -1439,7 +1439,7 @@ export function addTelevisionModel(
   ;(screenInsetMesh.userData.sceneStyle = deps.backgroundSettings().warmWood ? 'warm-wood' : 'default'),
     (screenInsetMesh.userData.televisionScreen = true),
     deps.isEmbeddedStage && (screenInsetMesh.userData.environmentEffect = true),
-    screenInsetMesh.position.set(0, ag3, screenBodyZ),
+    screenInsetMesh.position.set(0, centerY, screenBodyZ),
     (screenInsetMesh.renderOrder = 7),
     (screenInsetMesh.castShadow = false),
     (screenInsetMesh.receiveShadow = false),

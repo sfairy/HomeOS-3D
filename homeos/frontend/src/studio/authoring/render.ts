@@ -4757,8 +4757,9 @@ export function computeRenderPixelRatio(runtime: StudioAppRuntime, isMotionQuali
   let ratio = idleRatio
   // 运动期不再把 DPR 硬砍到 1；仅在超预算时温和下调，地板不低于 0.85×idle。
   if (runtime.isEmbeddedStage && (isMotionQuality || Kt2)) {
-    const { cost: zl4, budget: zl5 } = runtime.assessRenderBudget()
-    zl4 > zl5 && (ratio = Math.min(ratio, clamp(Math.sqrt(zl5 / zl4) * idleRatio, idleRatio * 0.85, idleRatio)))
+    const { cost: budgetCost, budget: budgetLimit } = runtime.assessRenderBudget()
+    budgetCost > budgetLimit &&
+      (ratio = Math.min(ratio, clamp(Math.sqrt(budgetLimit / budgetCost) * idleRatio, idleRatio * 0.85, idleRatio)))
   }
   return ratio
 }
@@ -6088,10 +6089,15 @@ export function refreshCanvasSizeUi(runtime: StudioAppRuntime) {
 export function resolvePixelRatio(runtime: StudioAppRuntime, isExportMode = false) {
   const devicePixelRatioValue = window.devicePixelRatio || 1
   if (!runtime.isAutoDiagramEmbed || !runtime.exportPreviewStageElement) return devicePixelRatioValue
-  const { width: wn4, height: wn5 } = runtime.stateViewportAspectGetCanvasSize(),
+  const { width: hostCanvasWidth, height: hostCanvasHeight } = runtime.stateViewportAspectGetCanvasSize(),
     hostClientWidth = Math.max(runtime.exportPreviewStageElement.clientWidth, 1),
     hostClientHeight = Math.max(runtime.exportPreviewStageElement.clientHeight, 1),
-    cappedPixelRatio = Math.max(devicePixelRatioValue, wn4 / hostClientWidth, wn5 / hostClientHeight, 1.5)
+    cappedPixelRatio = Math.max(
+      devicePixelRatioValue,
+      hostCanvasWidth / hostClientWidth,
+      hostCanvasHeight / hostClientHeight,
+      1.5,
+    )
   return Math.min(cappedPixelRatio, isExportMode ? 2 : 4)
 }
 
@@ -6103,8 +6109,8 @@ export function resizeRenderCanvas(runtime: StudioAppRuntime) {
     !runtime.appCtx.threeCamera
   )
     return
-  const { width: wn6, height: wn7 } = runtime.stateViewportAspectGetCanvasSize(),
-    canvasAspect = wn6 / wn7,
+  const { width: aspectCanvasWidth, height: aspectCanvasHeight } = runtime.stateViewportAspectGetCanvasSize(),
+    canvasAspect = aspectCanvasWidth / aspectCanvasHeight,
     canvasClientWidth = Math.max(runtime.exportPreviewStageElement.clientWidth, 1),
     canvasClientHeight = Math.max(runtime.exportPreviewStageElement.clientHeight, 1),
     $f3 = runtime.isAutoDiagramEmbed ? runtime.resolvePixelRatio(false) : Math.min(window.devicePixelRatio || 1, 2)

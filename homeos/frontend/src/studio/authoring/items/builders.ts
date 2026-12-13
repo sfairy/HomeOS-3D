@@ -2381,8 +2381,8 @@ function buildMediaBath(scope: ItemModelScope): boolean {
       )
       return true
     }
-    const { bodyHeight: ag4, centerY: ag5 } = computeTelevisionProportions(modelItem, width6, height6),
-      tvStandTopY = ag5 - ag4 * 0.5
+    const { bodyHeight: bodyHeight, centerY: centerY } = computeTelevisionProportions(modelItem, width6, height6),
+      tvStandTopY = centerY - bodyHeight * 0.5
     if (modelItem.tvMountStyle === 'mobile') {
       const tvBaseThickness = Math.max(height6 * 0.045, 0.055),
         tvBaseWidth = width6 * 0.7,
@@ -2483,8 +2483,8 @@ function buildMediaBath(scope: ItemModelScope): boolean {
           )
       }
     }
-    box(itemModelNode, [width6, ag4, Math.max(depth * 0.28, 0.05)], [0, ag5, 0], furnitureDark, {
-      radius: Math.min(width6, ag4) * 0.012,
+    box(itemModelNode, [width6, bodyHeight, Math.max(depth * 0.28, 0.05)], [0, centerY, 0], furnitureDark, {
+      radius: Math.min(width6, bodyHeight) * 0.012,
       roughness: 0.28,
     })
     return true

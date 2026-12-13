@@ -722,13 +722,14 @@ export async function reloadAssetCatalog(
   deps: InspectorContextsDeps,
   { refreshInspector: refreshInspector = true } = {},
 ) {
-  const [all, all2] = await Promise.all([
+  const [builtinAssetsResponse, userAssetsResponse] = await Promise.all([
     deps.requestJson('/assets/builtin?_=' + Date.now()),
     deps.requestJson('/assets/user?_=' + Date.now()),
   ])
-  ;(deps.editorCtx.userAssetsState = all.items || []),
-    (deps.editorCtx.userAssets = all2.items || []),
-    (deps.editorCtx.catalogVersionSignature = (all.catalogVersion || '') + ':' + (all2.catalogVersion || ''))
+  ;(deps.editorCtx.userAssetsState = builtinAssetsResponse.items || []),
+    (deps.editorCtx.userAssets = userAssetsResponse.items || []),
+    (deps.editorCtx.catalogVersionSignature =
+      (builtinAssetsResponse.catalogVersion || '') + ':' + (userAssetsResponse.catalogVersion || ''))
   const didVersionsChange = setBuiltinAssetVersions(deps.allAssets())
   return (
     didVersionsChange &&
@@ -774,7 +775,7 @@ export async function ensureEntitiesLoaded(
         deps.editorCtx.haSource = String(
           (deps.editorCtx.entities as any[]).find((entityRecord) => entityRecord?.haSource)?.haSource || '',
         )
-        const [all3, all4] = await Promise.all([
+        const [devicesResponse, resourcesResponse] = await Promise.all([
           deps.requestJson('/ha/devices').catch(() => ({
             items: [] as any[],
           })),
@@ -782,7 +783,7 @@ export async function ensureEntitiesLoaded(
             resources: {} as Record<string, any>,
           })),
         ])
-        ;(deps.editorCtx.devices = all3?.items || []),
+        ;(deps.editorCtx.devices = devicesResponse?.items || []),
           (deps.editorCtx.deviceNamesByDeviceId = new Map(
             deps.editorCtx.devices
               .map(
@@ -793,7 +794,7 @@ export async function ensureEntitiesLoaded(
                 ([entitiesResponseState, entitiesResponseValue]: any) => entitiesResponseState && entitiesResponseValue,
               ),
           )),
-          (deps.editorCtx.entityResourcesByDeviceId = all4?.resources || {}),
+          (deps.editorCtx.entityResourcesByDeviceId = resourcesResponse?.resources || {}),
           (deps.editorCtx.isAreEntitiesLoaded = true)
         const nasProfileByDeviceId = new Map(
             nasProfiles(deps.editorCtx.entities, deps.editorCtx.devices).map((mappedItemsQueue) => [

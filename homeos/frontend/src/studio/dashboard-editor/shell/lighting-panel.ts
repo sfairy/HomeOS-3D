@@ -151,10 +151,12 @@ export function titleButtonIconOptionClickEvent(deps: LightingPanelDeps) {
 }
 
 export function titleButtonIconDraftDocument(deps: LightingPanelDeps, lightStatisticsIconClickEventElement: any) {
-  const { urls: qw4, labels: qw5 } = deps.buttonVisibilityDraftDocument(lightStatisticsIconClickEventElement)
-  qw4.length &&
-    ((deps.editorCtx.lockedCanvasWidthValue = qw4),
-    (deps.editorCtx.lockedCanvasHeightState = qw5),
+  const { urls: draftUrls, labels: draftLabels } = deps.buttonVisibilityDraftDocument(
+    lightStatisticsIconClickEventElement,
+  )
+  draftUrls.length &&
+    ((deps.editorCtx.lockedCanvasWidthValue = draftUrls),
+    (deps.editorCtx.lockedCanvasHeightState = draftLabels),
     (deps.editorCtx.lockedCanvasHeight = Number(lightStatisticsIconClickEventElement.dataset.previewIndex || 0)),
     deps.titleButtonIconOptionClickEvent(),
     deps.projectPreviewDialogElement.showModal())
