@@ -9,7 +9,7 @@
 
 import type { ArchitectureMeshOptions, MeshMaterialOptions } from '../app-types'
 import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 
 /** 盒子网格构件需要的外部状态：两个缓存 + 主题视图设置读取器。 */
 interface StudioBoxMeshDeps {
@@ -64,15 +64,15 @@ function mergeBoxGeometries(deps: StudioBoxMeshDeps, boxSpecs: any) {
   )
   if (!deps.geometryCacheByKey.has(boxSpecKey)) {
     const boxGeometries = validBoxSpecs.map((boxGeometrySpec: any) => {
-        const singleBoxGeometry = new ns2.BoxGeometry(
+        const singleBoxGeometry = new THREE.BoxGeometry(
             boxGeometrySpec.width,
             boxGeometrySpec.height,
             boxGeometrySpec.depth,
           ),
-          compose = new ns2.Matrix4().compose(
-            new ns2.Vector3(boxGeometrySpec.x, boxGeometrySpec.y, boxGeometrySpec.z),
-            new ns2.Quaternion().setFromEuler(new ns2.Euler(0, boxGeometrySpec.rotationY, 0)),
-            new ns2.Vector3(1, 1, 1),
+          compose = new THREE.Matrix4().compose(
+            new THREE.Vector3(boxGeometrySpec.x, boxGeometrySpec.y, boxGeometrySpec.z),
+            new THREE.Quaternion().setFromEuler(new THREE.Euler(0, boxGeometrySpec.rotationY, 0)),
+            new THREE.Vector3(1, 1, 1),
           )
         return singleBoxGeometry.applyMatrix4(compose)
       }),
@@ -84,7 +84,7 @@ function mergeBoxGeometries(deps: StudioBoxMeshDeps, boxSpecs: any) {
 }
 
 function createBoxMaterial(deps: StudioBoxMeshDeps, materialColor: any, materialOptions: MeshMaterialOptions = {}) {
-  const hex = new ns2.Color(materialColor).getHex(),
+  const hex = new THREE.Color(materialColor).getHex(),
     materialKey = JSON.stringify([
       hex,
       materialOptions.roughness ?? 0.8,
@@ -92,8 +92,8 @@ function createBoxMaterial(deps: StudioBoxMeshDeps, materialColor: any, material
       !!materialOptions.transparent,
       materialOptions.opacity ?? 1,
       materialOptions.depthWrite ?? true,
-      materialOptions.depthFunc ?? ns2.LessEqualDepth,
-      materialOptions.side ?? ns2.FrontSide,
+      materialOptions.depthFunc ?? THREE.LessEqualDepth,
+      materialOptions.side ?? THREE.FrontSide,
       materialOptions.emissive ?? 0,
       materialOptions.emissiveIntensity ?? 0,
     ])
@@ -101,15 +101,15 @@ function createBoxMaterial(deps: StudioBoxMeshDeps, materialColor: any, material
     deps.textureCacheByKey.has(materialKey) ||
       deps.textureCacheByKey.set(
         materialKey,
-        new ns2.MeshStandardMaterial({
+        new THREE.MeshStandardMaterial({
           color: hex,
           roughness: materialOptions.roughness ?? 0.8,
           metalness: materialOptions.metalness ?? 0.01,
           transparent: !!materialOptions.transparent,
           opacity: materialOptions.opacity ?? 1,
           depthWrite: materialOptions.depthWrite ?? true,
-          depthFunc: materialOptions.depthFunc ?? ns2.LessEqualDepth,
-          side: materialOptions.side ?? ns2.FrontSide,
+          depthFunc: materialOptions.depthFunc ?? THREE.LessEqualDepth,
+          side: materialOptions.side ?? THREE.FrontSide,
           emissive: materialOptions.emissive ?? 0,
           emissiveIntensity: materialOptions.emissiveIntensity ?? 0,
         }),
@@ -127,7 +127,7 @@ export function addArchitectureMesh(
 ) {
   const fv2 = mergeBoxGeometries(deps, architectureSpecs)
   if (!fv2) return null
-  const architectureMesh = new ns2.Mesh(fv2, createBoxMaterial(deps, architectureColor, architectureOptions))
+  const architectureMesh = new THREE.Mesh(fv2, createBoxMaterial(deps, architectureColor, architectureOptions))
   return (
     (architectureMesh.castShadow = architectureOptions.castShadow !== false),
     (architectureMesh.receiveShadow = architectureOptions.receiveShadow !== false),
@@ -201,7 +201,7 @@ export function addWindowFrames(
       transparent: true,
       opacity: deps.backgroundSettings().warmWood ? 0.2 : 0.24,
       depthWrite: false,
-      side: ns2.DoubleSide,
+      side: THREE.DoubleSide,
       roughness: 0.08,
       metalness: deps.backgroundSettings().warmWood ? 0.04 : 0.03,
       castShadow: false,

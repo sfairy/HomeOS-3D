@@ -1,6 +1,6 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { applySunShadowTuning } from '../scene/sun-shadow-tuning'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp, selectShadowCastingLightIds } from '../plan/geometry'
 import { syncControlValue } from '../editor-ui/controls'
 import {
@@ -62,9 +62,9 @@ export function refreshBaseLighting(runtime: StudioAppRuntime) {
       // （`positionLightFromAngles` 把灯摆在原点之外 18.4m 处、target 仍是原点），
       // 阴影参考值取刚调好的 `shadow.intensity`。墙面的朝向差、落影强度都从这里来。
       runtime.appCtx.regionLightController?.setSunDirection?.(
-        Math.cos(ns2.MathUtils.degToRad(vn2.mainAzimuth)) * Math.cos(ns2.MathUtils.degToRad(vn2.mainElevation)),
-        Math.sin(ns2.MathUtils.degToRad(vn2.mainElevation)),
-        Math.sin(ns2.MathUtils.degToRad(vn2.mainAzimuth)) * Math.cos(ns2.MathUtils.degToRad(vn2.mainElevation)),
+        Math.cos(THREE.MathUtils.degToRad(vn2.mainAzimuth)) * Math.cos(THREE.MathUtils.degToRad(vn2.mainElevation)),
+        Math.sin(THREE.MathUtils.degToRad(vn2.mainElevation)),
+        Math.sin(THREE.MathUtils.degToRad(vn2.mainAzimuth)) * Math.cos(THREE.MathUtils.degToRad(vn2.mainElevation)),
       ),
       runtime.appCtx.regionLightController?.setSunShadowScale?.(runtime.appCtx.mainDirectionalLight.shadow.intensity)),
     runtime.appCtx.fillDirectionalLight &&
@@ -1054,7 +1054,7 @@ export function applyAccentEmissive(runtime: StudioAppRuntime, accentRoot: any, 
         : []
     for (const accentMaterial of accentMaterials)
       accentMaterial?.isMeshStandardMaterial &&
-        ((accentMaterial.emissive = new ns2.Color(yt3.accent)), (accentMaterial.emissiveIntensity = 0.32))
+        ((accentMaterial.emissive = new THREE.Color(yt3.accent)), (accentMaterial.emissiveIntensity = 0.32))
   })
 }
 
@@ -1147,18 +1147,18 @@ export function createPlanLabel(runtime: StudioAppRuntime, labelSpec: any) {
     labelCanvasPainter!.moveTo(labelLineEndX, 566),
     labelCanvasPainter!.lineTo(labelLineEndX, 614),
     labelCanvasPainter!.stroke()
-  const labelTexture = new ns2.CanvasTexture(labelCanvas)
-  applyTextureQuality(labelTexture, runtime.appCtx.threeRenderer, ns2.SRGBColorSpace)
+  const labelTexture = new THREE.CanvasTexture(labelCanvas)
+  applyTextureQuality(labelTexture, runtime.appCtx.threeRenderer, THREE.SRGBColorSpace)
   labelTexture.needsUpdate = true
-  const labelPlaneMesh = new ns2.Mesh(
-    new ns2.PlaneGeometry(labelSpec.width, labelSpec.depth),
-    new ns2.MeshBasicMaterial({
+  const labelPlaneMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(labelSpec.width, labelSpec.depth),
+    new THREE.MeshBasicMaterial({
       map: labelTexture,
       transparent: true,
       alphaTest: 0.02,
       depthWrite: false,
       toneMapped: false,
-      side: ns2.DoubleSide,
+      side: THREE.DoubleSide,
       forceSinglePass: runtime.isEmbeddedStage,
     }),
   )

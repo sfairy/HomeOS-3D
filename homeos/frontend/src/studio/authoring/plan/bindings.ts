@@ -11,7 +11,7 @@ import {
 } from './geometry'
 import { itemPlanFootprint, itemPlanFootprintOffset } from '../items/item-posture'
 import { type PlanEditPreviewFlags } from '../app-types'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { finite } from '../loaders/normalization'
 
 /**
@@ -350,7 +350,7 @@ export function planToWorldPoint(_runtime: StudioAppRuntime, calibrationFloor: a
   const pixelsPerMeter = calibrationFloor?.scene?.calibration?.pixelsPerMeter || 1,
     localX = (planPoint.x - finite(calibrationFloor?.originX, 0)) / pixelsPerMeter,
     localY = (planPoint.y - finite(calibrationFloor?.originY, 0)) / pixelsPerMeter,
-    rotationRadians = -ns2.MathUtils.degToRad(finite(calibrationFloor?.rotation, 0))
+    rotationRadians = -THREE.MathUtils.degToRad(finite(calibrationFloor?.rotation, 0))
   return {
     x: finite(calibrationFloor?.offsetX, 0) + Math.cos(rotationRadians) * localX + Math.sin(rotationRadians) * localY,
     z: finite(calibrationFloor?.offsetZ, 0) - Math.sin(rotationRadians) * localX + Math.cos(rotationRadians) * localY,
@@ -359,7 +359,7 @@ export function planToWorldPoint(_runtime: StudioAppRuntime, calibrationFloor: a
 
 export function worldToPlanPoint(_runtime: StudioAppRuntime, calibrationSourceFloor: any, worldAnchorPoint: any) {
   const inversePixelsPerMeter = calibrationSourceFloor?.scene?.calibration?.pixelsPerMeter || 1,
-    inverseRotation = -ns2.MathUtils.degToRad(finite(calibrationSourceFloor?.rotation, 0)),
+    inverseRotation = -THREE.MathUtils.degToRad(finite(calibrationSourceFloor?.rotation, 0)),
     relativeX = worldAnchorPoint.x - finite(calibrationSourceFloor?.offsetX, 0),
     relativeZ = worldAnchorPoint.z - finite(calibrationSourceFloor?.offsetZ, 0)
   return {

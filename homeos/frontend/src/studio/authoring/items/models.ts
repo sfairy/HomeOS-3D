@@ -1,12 +1,10 @@
 import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import { applyReviewedShells } from '../scene/shells/reviewed-shells'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import * as threeModuleMin from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { applyTextureQuality } from '../render-kit/texture-quality'
 import { createWarmTelevisionGlass } from '@/studio/shared/scene/television'
 import { drawTelevisionPoster } from '@/studio/shared/scene/television'
 import { box } from './mesh-shorthand'
-import * as THREE from 'three'
 
 /**
  * 单杆晾衣架开孔挂板的几何常量。
@@ -374,17 +372,17 @@ export function addChargingPadModel(
         chargingPadPainter!.arc(padGridX, padGridY, 1.45, 0, Math.PI * 2),
         chargingPadPainter!.fill())
     }
-  const chargingPadTexture = new threeModuleMin.CanvasTexture(chargingPadCanvas)
-  ;(chargingPadTexture.colorSpace = threeModuleMin.SRGBColorSpace), (chargingPadTexture.needsUpdate = true)
-  const chargingPadMesh = new threeModuleMin.Mesh(
-    new threeModuleMin.PlaneGeometry(chargingPadWidth * 1.72, chargingPadDepth * 1.42),
-    new threeModuleMin.MeshBasicMaterial({
+  const chargingPadTexture = new THREE.CanvasTexture(chargingPadCanvas)
+  ;(chargingPadTexture.colorSpace = THREE.SRGBColorSpace), (chargingPadTexture.needsUpdate = true)
+  const chargingPadMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(chargingPadWidth * 1.72, chargingPadDepth * 1.42),
+    new THREE.MeshBasicMaterial({
       map: chargingPadTexture,
       transparent: true,
       opacity: 0.82,
       depthWrite: false,
       toneMapped: false,
-      side: threeModuleMin.DoubleSide,
+      side: THREE.DoubleSide,
       forceSinglePass: isEmbeddedStage,
       polygonOffset: true,
       polygonOffsetFactor: -1,
@@ -397,7 +395,7 @@ export function addChargingPadModel(
     (chargingPadMesh.castShadow = false),
     (chargingPadMesh.receiveShadow = false),
     chargingPadParent.add(chargingPadMesh)
-  const boltShape = new threeModuleMin.Shape()
+  const boltShape = new THREE.Shape()
   boltShape.moveTo(0.08, 0.5),
     boltShape.lineTo(-0.22, 0.04),
     boltShape.lineTo(-0.03, 0.04),
@@ -405,16 +403,16 @@ export function addChargingPadModel(
     boltShape.lineTo(0.25, -0.02),
     boltShape.lineTo(0.05, -0.02),
     boltShape.closePath()
-  const boltMesh = new threeModuleMin.Mesh(
-      new threeModuleMin.ShapeGeometry(boltShape),
-      new threeModuleMin.MeshBasicMaterial({
+  const boltMesh = new THREE.Mesh(
+      new THREE.ShapeGeometry(boltShape),
+      new THREE.MeshBasicMaterial({
         color: 8257488,
         transparent: true,
         opacity: 0.88,
         depthWrite: false,
-        blending: threeModuleMin.AdditiveBlending,
+        blending: THREE.AdditiveBlending,
         toneMapped: false,
-        side: threeModuleMin.DoubleSide,
+        side: THREE.DoubleSide,
         forceSinglePass: isEmbeddedStage,
       }),
     ),
@@ -966,14 +964,14 @@ export function buildPressProfile(pressWidth: any, pressDepth: any, pressHeight:
     ],
     mapPressSection = (pressSection: any) => {
       const pressSectionPoints = [
-        new threeModuleMin.Vector3(-pressSection.halfWidth, pressSection.y, pressSection.backZ),
-        new threeModuleMin.Vector3(pressSection.halfWidth, pressSection.y, pressSection.backZ),
-        new threeModuleMin.Vector3(pressSection.halfWidth, pressSection.y, pressSection.sideZ),
+        new THREE.Vector3(-pressSection.halfWidth, pressSection.y, pressSection.backZ),
+        new THREE.Vector3(pressSection.halfWidth, pressSection.y, pressSection.backZ),
+        new THREE.Vector3(pressSection.halfWidth, pressSection.y, pressSection.sideZ),
       ]
       for (let arcPointIndex = 1; arcPointIndex <= 18; arcPointIndex += 1) {
         const arcAngleRad = (arcPointIndex / 18) * Math.PI
         pressSectionPoints.push(
-          new threeModuleMin.Vector3(
+          new THREE.Vector3(
             Math.cos(arcAngleRad) * pressSection.halfWidth,
             pressSection.y,
             pressSection.sideZ + Math.sin(arcAngleRad) * (pressSection.frontZ - pressSection.sideZ),
@@ -1010,9 +1008,9 @@ export function buildPressProfile(pressWidth: any, pressDepth: any, pressHeight:
     pressProfileIndices.push(capStartIndex, capIndex, capNextIndex),
       pressProfileIndices.push(capEndIndex, capEndOffset + capNextIndex, capEndOffset + capIndex)
   }
-  const pressGeometry = new threeModuleMin.BufferGeometry()
+  const pressGeometry = new THREE.BufferGeometry()
   return (
-    pressGeometry.setAttribute('position', new threeModuleMin.Float32BufferAttribute(flatMap, 3)),
+    pressGeometry.setAttribute('position', new THREE.Float32BufferAttribute(flatMap, 3)),
     pressGeometry.setIndex(pressProfileIndices),
     pressGeometry.computeVertexNormals(),
     pressGeometry.computeBoundingSphere(),
@@ -1343,9 +1341,9 @@ function createTelevisionPoster(deps: StudioTelevisionDeps) {
   const posterCanvasPainter = posterCanvas.getContext('2d')
   if (!posterCanvasPainter) return null
   drawTelevisionPoster(posterCanvas, posterCanvasPainter)
-  const posterTexture = new ns2.CanvasTexture(posterCanvas)
+  const posterTexture = new THREE.CanvasTexture(posterCanvas)
   return (
-    applyTextureQuality(posterTexture, deps.threeRenderer, ns2.SRGBColorSpace),
+    applyTextureQuality(posterTexture, deps.threeRenderer, THREE.SRGBColorSpace),
     (posterTexture.needsUpdate = true),
     posterTexture
   )
@@ -1380,7 +1378,7 @@ export function addTelevisionModel(
     )
     if (deps.backgroundSettings().warmWood) {
       const screenBodyMaterial = screenBodyMesh.material,
-        screenGlassMaterial = createWarmTelevisionGlass(ns2)
+        screenGlassMaterial = createWarmTelevisionGlass(THREE)
       ;(screenBodyMesh as { material: unknown }).material = [
         screenBodyMaterial,
         screenBodyMaterial,
@@ -1395,19 +1393,19 @@ export function addTelevisionModel(
       deps.isEmbeddedStage && (screenBodyMesh.userData.environmentEffect = true)
     return
   }
-  const screenGlowMesh = new ns2.Mesh(
+  const screenGlowMesh = new THREE.Mesh(
     // 发光层贴在屏幕正前方：z 必须是「屏幕面 + 4 mm」，尺寸只比画面大 1%。
     // 把 z 算成「屏幕面 − 0.014」会让整块埋进机身里看不见；尺寸高出机身 1.6 cm 也会露边。
-    new ns2.PlaneGeometry(screenWidth * 1.01, screenHeight * 1.01),
-    new ns2.MeshBasicMaterial({
+    new THREE.PlaneGeometry(screenWidth * 1.01, screenHeight * 1.01),
+    new THREE.MeshBasicMaterial({
       color: 7253215,
       transparent: true,
       opacity: 0.09,
       depthTest: false,
       depthWrite: false,
-      blending: ns2.AdditiveBlending,
+      blending: THREE.AdditiveBlending,
       toneMapped: false,
-      side: ns2.DoubleSide,
+      side: THREE.DoubleSide,
     }),
   )
   ;(screenGlowMesh.userData.televisionGlow = true),
@@ -1418,11 +1416,11 @@ export function addTelevisionModel(
     (screenGlowMesh.receiveShadow = false),
     televisionParent.add(screenGlowMesh)
   const uv2 = createTelevisionPoster(deps),
-    screenEdgeMaterial = new ns2.MeshBasicMaterial({
+    screenEdgeMaterial = new THREE.MeshBasicMaterial({
       color: 527122,
       toneMapped: false,
     }),
-    screenBackMaterial = new ns2.MeshBasicMaterial({
+    screenBackMaterial = new THREE.MeshBasicMaterial({
       color: uv2 ? 16777215 : 1519946,
       map: uv2,
       toneMapped: false,
@@ -1430,7 +1428,7 @@ export function addTelevisionModel(
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     }),
-    screenInsetMesh = new ns2.Mesh(new ns2.BoxGeometry(screenWidth, screenHeight, screenThickness), [
+    screenInsetMesh = new THREE.Mesh(new THREE.BoxGeometry(screenWidth, screenHeight, screenThickness), [
       screenEdgeMaterial,
       screenEdgeMaterial,
       screenEdgeMaterial,

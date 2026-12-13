@@ -7,7 +7,7 @@ import { EXPORT_MANIFEST_SCHEMA_VERSION } from '@homeos/shared/contracts/artifac
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { clampCameraFocalLength, clampCameraZoom } from '../scene/camera-constraints'
 import { courtyardSurfaceRise, sceneModelOrigin } from '../plan/courtyard-geometry'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp } from '../plan/geometry'
 import {
   buildLightDeltaPixels,
@@ -577,7 +577,7 @@ export function projectItemAnchor(
   if (runtime.getPreviewFloorMode() === 'all') {
     const itemRelativeX = (finite(anchorItem.x, 0) - finite(anchorFloor.originX, 0)) / anchorPixelsPerMeter,
       itemRelativeY = (finite(anchorItem.y, 0) - finite(anchorFloor.originY, 0)) / anchorPixelsPerMeter,
-      anchorFloorsItemRotationRad = -ns2.MathUtils.degToRad(finite(anchorFloor.rotation, 0))
+      anchorFloorsItemRotationRad = -THREE.MathUtils.degToRad(finite(anchorFloor.rotation, 0))
     ;(anchorLocalX =
       itemRelativeX * Math.cos(anchorFloorsItemRotationRad) +
       itemRelativeY * Math.sin(anchorFloorsItemRotationRad) +
@@ -600,7 +600,7 @@ export function projectItemAnchor(
       (anchorLocalZ = (finite(anchorItem.y, 0) - anchorModelOrigin.y) / anchorPixelsPerMeter)
   }
   runtime.appCtx.threeCamera.updateMatrixWorld(true)
-  const project = new ns2.Vector3(anchorLocalX, anchorElevationY, anchorLocalZ).project(runtime.appCtx.threeCamera)
+  const project = new THREE.Vector3(anchorLocalX, anchorElevationY, anchorLocalZ).project(runtime.appCtx.threeCamera)
   return ![project.x, project.y, project.z].every(Number.isFinite) || project.z < -1 || project.z > 1
     ? null
     : {
@@ -879,9 +879,9 @@ export function openExportDialog(runtime: StudioAppRuntime, exportDialogOptions:
         mode: cs3.mode,
         cameraView: cs3.view,
         topRotation: cs3.topRotation,
-        position: new ns2.Vector3(cs3.position.x, cs3.position.y, cs3.position.z),
-        target: new ns2.Vector3(cs3.target.x, cs3.target.y, cs3.target.z),
-        up: cs3.view === 'top' ? runtime.buildCameraUpVector(cs3.topRotation) : new ns2.Vector3(0, 1, 0),
+        position: new THREE.Vector3(cs3.position.x, cs3.position.y, cs3.position.z),
+        target: new THREE.Vector3(cs3.target.x, cs3.target.y, cs3.target.z),
+        up: cs3.view === 'top' ? runtime.buildCameraUpVector(cs3.topRotation) : new THREE.Vector3(0, 1, 0),
         zoom: clampCameraZoom(cs3.zoom),
         visibleHeight: cs3.visibleHeight,
         frameSize: runtime.resolveFrameSize(cs3, exportAspect, clampCameraZoom(cs3.zoom)),
@@ -889,8 +889,8 @@ export function openExportDialog(runtime: StudioAppRuntime, exportDialogOptions:
         fov: cs3.fov,
         near: 0.02,
         far: Math.max(
-          new ns2.Vector3(cs3.position.x, cs3.position.y, cs3.position.z).distanceTo(
-            new ns2.Vector3(cs3.target.x, cs3.target.y, cs3.target.z),
+          new THREE.Vector3(cs3.position.x, cs3.position.y, cs3.position.z).distanceTo(
+            new THREE.Vector3(cs3.target.x, cs3.target.y, cs3.target.z),
           ) * (cs3.mode === 'perspective' ? 8 : 5),
           100,
         ),
@@ -1027,12 +1027,12 @@ export function importCameraPreset(runtime: StudioAppRuntime, cameraPresetSpec: 
   ;(ut4.cameraView = cameraPresetSpec.view),
     (ut4.cameraTopRotation = cameraPresetSpec.topRotation),
     cameraPresetSpec.focalLength !== null && (ut4.cameraFocalLength = cameraPresetSpec.focalLength)
-  const presetPosition = new ns2.Vector3(
+  const presetPosition = new THREE.Vector3(
       cameraPresetSpec.position.x,
       cameraPresetSpec.position.y,
       cameraPresetSpec.position.z,
     ),
-    presetTarget = new ns2.Vector3(cameraPresetSpec.target.x, cameraPresetSpec.target.y, cameraPresetSpec.target.z)
+    presetTarget = new THREE.Vector3(cameraPresetSpec.target.x, cameraPresetSpec.target.y, cameraPresetSpec.target.z)
   runtime.applyCameraState(
     {
       mode: cameraPresetSpec.mode,
@@ -1043,7 +1043,7 @@ export function importCameraPreset(runtime: StudioAppRuntime, cameraPresetSpec: 
       up:
         cameraPresetSpec.view === 'top'
           ? runtime.buildCameraUpVector(cameraPresetSpec.topRotation)
-          : new ns2.Vector3(0, 1, 0),
+          : new THREE.Vector3(0, 1, 0),
       zoom: clampCameraZoom(cameraPresetSpec.zoom),
       visibleHeight: cameraPresetSpec.visibleHeight,
       frameSize: runtime.resolveFrameSize(cameraPresetSpec, presetAspect, clampCameraZoom(cameraPresetSpec.zoom)),

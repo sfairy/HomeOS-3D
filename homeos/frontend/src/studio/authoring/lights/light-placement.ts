@@ -5,7 +5,7 @@
  * 灯放到原点之外，target 仍在原点。标准光影与区域光共用同一份公式，别处需要
  * 对齐太阳方向时（见 `studio-plan2-wall-shading`）也照这份算。
  */
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import type { StudioAppRuntime } from '../app-runtime/contract'
 
 export function positionLightFromAngles(
@@ -16,8 +16,8 @@ export function positionLightFromAngles(
   lightDistance: any,
 ) {
   if (!lightObject) return
-  const degToRad = ns2.MathUtils.degToRad(azimuthDegrees),
-    degToRad2 = ns2.MathUtils.degToRad(elevationDegrees),
+  const degToRad = THREE.MathUtils.degToRad(azimuthDegrees),
+    degToRad2 = THREE.MathUtils.degToRad(elevationDegrees),
     horizontalDistance = Math.cos(degToRad2) * lightDistance
   lightObject.position.set(
     Math.cos(degToRad) * horizontalDistance,

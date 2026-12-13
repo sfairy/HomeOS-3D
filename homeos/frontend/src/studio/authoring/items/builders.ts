@@ -1,6 +1,6 @@
 import { box, cyl } from './mesh-shorthand'
 import { buildPressProfile } from './models'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { addSecurityModel } from '../loaders/security-models'
 import { clamp } from '../plan/geometry'
 import { addFurnitureAssembly } from './batching'
@@ -32,16 +32,16 @@ function buildBath(scope: ItemModelScope): boolean {
   const { itemModelNode, modelItem, width6, depth, height6, yt4, furnitureSoft, furnitureLight, furnitureDark } = scope
 
   if (modelItem.type === 'toilet') {
-    const toiletBaseMesh = new ns2.Mesh(
+    const toiletBaseMesh = new THREE.Mesh(
       buildPressProfile(width6, depth, height6),
-      new ns2.MeshStandardMaterial({
+      new THREE.MeshStandardMaterial({
         color: furnitureLight,
         roughness: 0.4,
         metalness: 0.02,
       }),
     )
     ;(toiletBaseMesh.castShadow = true), (toiletBaseMesh.receiveShadow = true), itemModelNode.add(toiletBaseMesh)
-    const toiletSeatShape = new ns2.Shape()
+    const toiletSeatShape = new THREE.Shape()
     toiletSeatShape.moveTo(-width6 * 0.46, -depth * 0.44),
       toiletSeatShape.lineTo(width6 * 0.46, -depth * 0.44),
       toiletSeatShape.bezierCurveTo(width6 * 0.49, -depth * 0.05, width6 * 0.49, depth * 0.29, 0, depth * 0.47),
@@ -54,8 +54,8 @@ function buildBath(scope: ItemModelScope): boolean {
         -depth * 0.44,
       ),
       toiletSeatShape.closePath()
-    const toiletSeatMesh = new ns2.Mesh(
-      new ns2.ExtrudeGeometry(toiletSeatShape, {
+    const toiletSeatMesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(toiletSeatShape, {
         depth: height6 * 0.085,
         bevelEnabled: true,
         bevelSegments: 2,
@@ -63,7 +63,7 @@ function buildBath(scope: ItemModelScope): boolean {
         bevelThickness: 0.01,
         steps: 1,
       }),
-      new ns2.MeshStandardMaterial({
+      new THREE.MeshStandardMaterial({
         color: furnitureSoft,
         roughness: 0.34,
         metalness: 0.01,
@@ -132,9 +132,9 @@ function buildBath(scope: ItemModelScope): boolean {
           roughness: 0.4,
         },
       )
-    const squattoiletTrapMesh = new ns2.Mesh(
-      new ns2.CylinderGeometry(width6 * 0.16, width6 * 0.2, height6 * 0.18, 28),
-      new ns2.MeshStandardMaterial({
+    const squattoiletTrapMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(width6 * 0.16, width6 * 0.2, height6 * 0.18, 28),
+      new THREE.MeshStandardMaterial({
         color: furnitureDark,
         roughness: 0.34,
         metalness: 0.02,
@@ -155,13 +155,13 @@ function buildBath(scope: ItemModelScope): boolean {
         roughness: 0.32,
       },
     )
-    const urinalBowlMesh = new ns2.Mesh(
-      new ns2.SphereGeometry(Math.min(width6, depth) * 0.3, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
-      new ns2.MeshStandardMaterial({
+    const urinalBowlMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(Math.min(width6, depth) * 0.3, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      new THREE.MeshStandardMaterial({
         color: furnitureSoft,
         roughness: 0.28,
         metalness: 0.02,
-        side: ns2.DoubleSide,
+        side: THREE.DoubleSide,
       }),
     )
     urinalBowlMesh.scale.set(0.9, 1.1, 0.62),
@@ -572,7 +572,7 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
       })
     return true
   } else if (modelItem.type === 'camera' || modelItem.type === 'presence') {
-    addSecurityModel(ns2, itemModelNode, modelItem, yt4)
+    addSecurityModel(THREE, itemModelNode, modelItem, yt4)
     return true
   } else if (modelItem.type === 'nas') {
     const applianceSoft = yt4.applianceSoft ?? furnitureSoft,
@@ -706,9 +706,9 @@ function buildDecor(scope: ItemModelScope): boolean {
         castShadow: false,
         receiveShadow: true,
       })
-      const modelShadowIdsRugInsetMesh = new ns2.Mesh(
-        new ns2.PlaneGeometry(width6 * 0.88, depth * 0.84),
-        new ns2.MeshStandardMaterial({
+      const modelShadowIdsRugInsetMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(width6 * 0.88, depth * 0.84),
+        new THREE.MeshStandardMaterial({
           color: furnitureSoft,
           roughness: 1,
           metalness: 0,
@@ -767,24 +767,24 @@ function buildDecor(scope: ItemModelScope): boolean {
         roughness: 0.3,
       },
     )
-    const floorlampTubeCurve = new ns2.CubicBezierCurve3(
-        new ns2.Vector3(floorlampBaseX, 0.045, 0),
-        new ns2.Vector3(floorlampBaseX, height6 * 0.72, 0),
-        new ns2.Vector3(width6 * 0.02, height6 * 1.01, 0),
-        new ns2.Vector3(floorlampShadeX, floorlampShadeTopY, 0),
+    const floorlampTubeCurve = new THREE.CubicBezierCurve3(
+        new THREE.Vector3(floorlampBaseX, 0.045, 0),
+        new THREE.Vector3(floorlampBaseX, height6 * 0.72, 0),
+        new THREE.Vector3(width6 * 0.02, height6 * 1.01, 0),
+        new THREE.Vector3(floorlampShadeX, floorlampShadeTopY, 0),
       ),
-      floorlampTubeMesh = new ns2.Mesh(
-        new ns2.TubeGeometry(floorlampTubeCurve, 48, Math.max(0.012, width6 * 0.012), 8, false),
-        new ns2.MeshStandardMaterial({
+      floorlampTubeMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(floorlampTubeCurve, 48, Math.max(0.012, width6 * 0.012), 8, false),
+        new THREE.MeshStandardMaterial({
           color: floorLampBody,
           roughness: 0.3,
           metalness: 0.48,
         }),
       )
     ;(floorlampTubeMesh.castShadow = true), itemModelNode.add(floorlampTubeMesh)
-    const floorlampShadeMesh = new ns2.Mesh(
-      new ns2.SphereGeometry(floorlampShadeRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
-      new ns2.MeshStandardMaterial({
+    const floorlampShadeMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(floorlampShadeRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({
         color: floorLampBody2,
         roughness: 0.62,
         metalness: 0.04,
@@ -828,25 +828,25 @@ function buildDecor(scope: ItemModelScope): boolean {
       })
     const plantLeafBranches = [
       [
-        new ns2.Vector3(0, height6 * 0.21, 0),
-        new ns2.Vector3(-width6 * 0.06, height6 * 0.58, 0),
-        new ns2.Vector3(-width6 * 0.27, height6 * 0.78, 0),
+        new THREE.Vector3(0, height6 * 0.21, 0),
+        new THREE.Vector3(-width6 * 0.06, height6 * 0.58, 0),
+        new THREE.Vector3(-width6 * 0.27, height6 * 0.78, 0),
       ],
       [
-        new ns2.Vector3(width6 * 0.03, height6 * 0.21, 0),
-        new ns2.Vector3(width6 * 0.06, height6 * 0.64, 0),
-        new ns2.Vector3(width6 * 0.12, height6 * 0.94, 0),
+        new THREE.Vector3(width6 * 0.03, height6 * 0.21, 0),
+        new THREE.Vector3(width6 * 0.06, height6 * 0.64, 0),
+        new THREE.Vector3(width6 * 0.12, height6 * 0.94, 0),
       ],
       [
-        new ns2.Vector3(0, height6 * 0.28, 0),
-        new ns2.Vector3(width6 * 0.18, height6 * 0.62, 0),
-        new ns2.Vector3(width6 * 0.31, height6 * 0.79, 0),
+        new THREE.Vector3(0, height6 * 0.28, 0),
+        new THREE.Vector3(width6 * 0.18, height6 * 0.62, 0),
+        new THREE.Vector3(width6 * 0.31, height6 * 0.79, 0),
       ],
     ]
     for (const plantLeafBranch of plantLeafBranches) {
-      const plantLeafTubeMesh = new ns2.Mesh(
-        new ns2.TubeGeometry(new ns2.CatmullRomCurve3(plantLeafBranch), 20, 0.014, 7, false),
-        new ns2.MeshStandardMaterial({
+      const plantLeafTubeMesh = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(plantLeafBranch), 20, 0.014, 7, false),
+        new THREE.MeshStandardMaterial({
           color: furnitureDark,
           roughness: 0.86,
         }),
@@ -864,9 +864,9 @@ function buildDecor(scope: ItemModelScope): boolean {
     for (const [plantBerryX, plantBerryY, plantBerryZ] of plantBerryAnchorPoints)
       for (let plantBerryIndex = 0; plantBerryIndex < 5; plantBerryIndex += 1) {
         const plantBerryAngle = (plantBerryIndex / 5) * Math.PI * 2,
-          plantBerryMesh = new ns2.Mesh(
-            new ns2.SphereGeometry(0.5, 10, 6),
-            new ns2.MeshStandardMaterial({
+          plantBerryMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(0.5, 10, 6),
+            new THREE.MeshStandardMaterial({
               color: plantBerryIndex % 2 ? 7835779 : 6257261,
               roughness: 0.9,
             }),
@@ -1615,15 +1615,15 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
         metalness: 0.18,
         roughness: 0.46,
       })
-    const walllampShadeMesh = new ns2.Mesh(
-      new ns2.CylinderGeometry(width6 * 0.3, width6 * 0.19, height6 * 0.38, 24, 1, true),
-      new ns2.MeshStandardMaterial({
+    const walllampShadeMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(width6 * 0.3, width6 * 0.19, height6 * 0.38, 24, 1, true),
+      new THREE.MeshStandardMaterial({
         color: furnitureLight,
         roughness: 0.3,
         metalness: 0.04,
         emissive: 16767386,
         emissiveIntensity: 0.24,
-        side: ns2.DoubleSide,
+        side: THREE.DoubleSide,
       }),
     )
     walllampShadeMesh.position.set(0, height6 * 0.4, -depth * 0.16),
@@ -1659,7 +1659,7 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
         transparent: true,
         opacity: 0.24,
         depthWrite: false,
-        side: ns2.DoubleSide,
+        side: THREE.DoubleSide,
         metalness: 0.04,
         roughness: 0.08,
         castShadow: false,
@@ -2034,7 +2034,7 @@ function buildLiving(scope: ItemModelScope): boolean {
         transparent: true,
         opacity: 0.22,
         depthWrite: false,
-        side: ns2.DoubleSide,
+        side: THREE.DoubleSide,
         roughness: 0.06,
         metalness: 0.02,
         castShadow: false,
@@ -2792,8 +2792,8 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
       showerMetal,
       showerMetalOptions,
     )
-    const showerRailTopPoint = new ns2.Vector3(0, showerRailTopY, showerRailZ),
-      showerHeadPoint = new ns2.Vector3(0, height6 * 0.76, depth * 0.08),
+    const showerRailTopPoint = new THREE.Vector3(0, showerRailTopY, showerRailZ),
+      showerHeadPoint = new THREE.Vector3(0, height6 * 0.76, depth * 0.08),
       showerSpoutDeltaY = showerHeadPoint.y - showerRailTopPoint.y,
       showerSpoutDeltaZ = showerHeadPoint.z - showerRailTopPoint.z,
       hypot4 = Math.hypot(showerSpoutDeltaY, showerSpoutDeltaZ),
@@ -3141,7 +3141,7 @@ function buildStorageLower(scope: ItemModelScope): boolean {
         transparent: true,
         opacity: 0.28,
         depthWrite: false,
-        side: ns2.DoubleSide,
+        side: THREE.DoubleSide,
         roughness: 0.08,
         metalness: 0.08,
         castShadow: false,
@@ -3819,7 +3819,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
     // 当调用方提供了 `structurePillars`（同层柱子）时，用结构布尔把梁切成柱外段，
     // 避免梁端插进柱体内部产生暗线（上游 `pillarBeamJoint`）。
     const beamWallOpacity = yt4.wallOpacity,
-      beamSide = createWallSideMaterial(yt4.wall, beamWallOpacity, { depthWrite: false, depthFunc: ns2.LessDepth }),
+      beamSide = createWallSideMaterial(yt4.wall, beamWallOpacity, { depthWrite: false, depthFunc: THREE.LessDepth }),
       beamCap = createWallTopMaterial(yt4.wall, beamWallOpacity, { topColor: yt4.wallTop ?? yt4.wall }),
       beamPixelsPerMeter = Number(modelItem.pixelsPerMeter) || 100,
       beamJoint =
@@ -3841,9 +3841,9 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
           : null
     if (beamJoint) {
       const beamHeight = height6,
-        sideMesh = new ns2.Mesh(beamSideGeometry(ns2, beamJoint.sides, beamHeight), beamSide),
-        topMesh = new ns2.Mesh(beamCapGeometry(ns2, beamJoint.top, beamHeight, false), beamCap),
-        bottomMesh = new ns2.Mesh(beamCapGeometry(ns2, beamJoint.bottom, 0, true), beamCap)
+        sideMesh = new THREE.Mesh(beamSideGeometry(THREE, beamJoint.sides, beamHeight), beamSide),
+        topMesh = new THREE.Mesh(beamCapGeometry(THREE, beamJoint.top, beamHeight, false), beamCap),
+        bottomMesh = new THREE.Mesh(beamCapGeometry(THREE, beamJoint.bottom, 0, true), beamCap)
       for (const part of [sideMesh, topMesh, bottomMesh]) {
         ;(part.castShadow = part !== bottomMesh),
           (part.receiveShadow = true),
@@ -3856,7 +3856,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       tagMaterialThemeSlot(beamCap, 'wall')
       return true
     }
-    const beamMesh = new ns2.Mesh(new ns2.BoxGeometry(width6, height6, depth), [
+    const beamMesh = new THREE.Mesh(new THREE.BoxGeometry(width6, height6, depth), [
       beamSide,
       beamSide,
       beamCap,
@@ -3886,7 +3886,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
     const pillarWallOpacity = yt4.wallOpacity,
       hg2 = createWallSideMaterial(yt4.wall, pillarWallOpacity, {
         depthWrite: false,
-        depthFunc: ns2.LessDepth,
+        depthFunc: THREE.LessDepth,
       }),
       fg2 = createWallTopMaterial(yt4.wall, pillarWallOpacity, {
         topColor: yt4.wallTop ?? yt4.wall,
@@ -3894,11 +3894,14 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
       pillarShape = normalizePillarShape(modelItem.pillarShape),
       pillarGeometry =
         pillarShape === 'square'
-          ? new ns2.BoxGeometry(width6, height6, depth)
+          ? new THREE.BoxGeometry(width6, height6, depth)
           : buildPillarSolidGeometry(pillarShape, width6, depth, height6),
-      pillarMesh = new ns2.Mesh(pillarGeometry, pillarShape === 'square' ? [hg2, hg2, fg2, hg2, hg2, hg2] : [fg2, hg2])
+      pillarMesh = new THREE.Mesh(
+        pillarGeometry,
+        pillarShape === 'square' ? [hg2, hg2, fg2, hg2, hg2, hg2] : [fg2, hg2],
+      )
     ;(pillarMesh.position.y = height6 * 0.5),
-      setWallGradientHeight(ns2, pillarMesh.geometry, 'y', height6 * 0.5, 1, height6),
+      setWallGradientHeight(THREE, pillarMesh.geometry, 'y', height6 * 0.5, 1, height6),
       (pillarMesh.castShadow = true),
       (pillarMesh.receiveShadow = true),
       (pillarMesh.renderOrder = 4),

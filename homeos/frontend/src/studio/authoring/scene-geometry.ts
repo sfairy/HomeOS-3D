@@ -1,4 +1,4 @@
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { type StudioAppContext } from './app-context'
 import { segmentIntersection, clamp } from './plan/geometry'
@@ -33,18 +33,18 @@ export function buildFloorEdgeOutline(
     const floorEdgeMidX = (floorEdgeStartPoint.x + floorEdgeEndPoint.x) / 2,
       floorEdgeMidZ = (floorEdgeStartPoint.z + floorEdgeEndPoint.z) / 2,
       floorEdgeAngle = -Math.atan2(floorEdgeDeltaZ, floorEdgeDeltaX),
-      compose2 = new ns2.Matrix4().compose(
-        new ns2.Vector3(floorEdgeMidX, floorEdgeHeight + 0.021, floorEdgeMidZ),
-        new ns2.Quaternion().setFromAxisAngle(new ns2.Vector3(0, 1, 0), floorEdgeAngle),
-        new ns2.Vector3(1, 1, 1),
+      compose2 = new THREE.Matrix4().compose(
+        new THREE.Vector3(floorEdgeMidX, floorEdgeHeight + 0.021, floorEdgeMidZ),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), floorEdgeAngle),
+        new THREE.Vector3(1, 1, 1),
       ),
-      compose3 = new ns2.Matrix4().compose(
-        new ns2.Vector3(floorEdgeMidX, floorEdgeHeight + 0.026, floorEdgeMidZ),
-        new ns2.Quaternion().setFromAxisAngle(new ns2.Vector3(0, 1, 0), floorEdgeAngle),
-        new ns2.Vector3(1, 1, 1),
+      compose3 = new THREE.Matrix4().compose(
+        new THREE.Vector3(floorEdgeMidX, floorEdgeHeight + 0.026, floorEdgeMidZ),
+        new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), floorEdgeAngle),
+        new THREE.Vector3(1, 1, 1),
       )
-    outlineBoxGeometries.push(new ns2.BoxGeometry(hypot6, 0.042, 0.038).applyMatrix4(compose2)),
-      shadowBoxGeometries.push(new ns2.BoxGeometry(hypot6 + 0.025, 0.066, 0.078).applyMatrix4(compose3))
+    outlineBoxGeometries.push(new THREE.BoxGeometry(hypot6, 0.042, 0.038).applyMatrix4(compose2)),
+      shadowBoxGeometries.push(new THREE.BoxGeometry(hypot6 + 0.025, 0.066, 0.078).applyMatrix4(compose3))
   }
   const outlineMergedGeometry = outlineBoxGeometries.length ? mergeGeometries(outlineBoxGeometries) : null,
     shadowMergedGeometry = shadowBoxGeometries.length ? mergeGeometries(shadowBoxGeometries) : null
@@ -53,9 +53,9 @@ export function buildFloorEdgeOutline(
     shadowBoxGeometries.forEach((shadowBoxGeometry) => shadowBoxGeometry.dispose()),
     outlineMergedGeometry)
   ) {
-    const floorOutlineMesh = new ns2.Mesh(
+    const floorOutlineMesh = new THREE.Mesh(
       outlineMergedGeometry,
-      new ns2.MeshBasicMaterial({
+      new THREE.MeshBasicMaterial({
         color: floorEdgeColor,
         transparent: true,
         opacity: 0.82,
@@ -68,14 +68,14 @@ export function buildFloorEdgeOutline(
       appCtx.sceneRootNode.add(floorOutlineMesh)
   }
   if (shadowMergedGeometry) {
-    const floorShadowMesh = new ns2.Mesh(
+    const floorShadowMesh = new THREE.Mesh(
       shadowMergedGeometry,
-      new ns2.MeshBasicMaterial({
+      new THREE.MeshBasicMaterial({
         color: floorEdgeColor,
         transparent: true,
         opacity: 0.09,
         depthWrite: false,
-        blending: ns2.AdditiveBlending,
+        blending: THREE.AdditiveBlending,
         toneMapped: false,
       }),
     )
@@ -93,8 +93,8 @@ export function createGroundGrid(
   groundGridHeight: any,
 ) {
   const groundGridDivisions = Math.max(Math.round(groundGridSize / 1.25), 12),
-    groundGrid = new ns2.GridHelper(groundGridSize, groundGridDivisions, groundGridTheme.grid, groundGridTheme.grid),
-    cameraWorldPosition = new ns2.Vector3()
+    groundGrid = new THREE.GridHelper(groundGridSize, groundGridDivisions, groundGridTheme.grid, groundGridTheme.grid),
+    cameraWorldPosition = new THREE.Vector3()
   ;(groundGrid.material.transparent = true),
     (groundGrid.material.opacity = 0.24),
     (groundGrid.material.depthWrite = false),
@@ -142,7 +142,7 @@ export function createGroundGrid(
         ),
         cameraViewHeight = gridCamera.isOrthographicCamera
           ? Math.abs(gridCamera.top - gridCamera.bottom) / Math.max(gridCamera.zoom, 0.001)
-          : 2 * cameraDistanceToOrigin * Math.tan(ns2.MathUtils.degToRad(gridCamera.fov * 0.5)),
+          : 2 * cameraDistanceToOrigin * Math.tan(THREE.MathUtils.degToRad(gridCamera.fov * 0.5)),
         cameraViewWidth = Math.max(
           Math.hypot(cameraViewHeight * Math.max(gridCamera.aspect, 0.1), cameraViewHeight),
           2,
@@ -213,7 +213,7 @@ export function addCylinderMesh(
   cylinderColor: any,
   cylinderOptions: CylinderMeshOptions = {},
 ) {
-  const cylinderMaterial = new ns2.MeshStandardMaterial({
+  const cylinderMaterial = new THREE.MeshStandardMaterial({
       color: cylinderColor,
       roughness: cylinderOptions.roughness ?? 0.62,
       metalness: cylinderOptions.metalness ?? 0.03,
@@ -221,8 +221,13 @@ export function addCylinderMesh(
       opacity: cylinderOptions.opacity ?? 1,
       depthWrite: cylinderOptions.depthWrite ?? true,
     }),
-    cylinderMesh = new ns2.Mesh(
-      new ns2.CylinderGeometry(cylinderRadiusTop, cylinderRadiusBottom, cylinderHeight, cylinderOptions.segments ?? 24),
+    cylinderMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(
+        cylinderRadiusTop,
+        cylinderRadiusBottom,
+        cylinderHeight,
+        cylinderOptions.segments ?? 24,
+      ),
       cylinderMaterial,
     )
   return (
@@ -263,7 +268,7 @@ export function computeDownlightRange(runStudioRenderLoopLightItem: any) {
 
 export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any) {
   if (
-    ((orientedItemGroup.rotation.y = -ns2.MathUtils.degToRad(finite(itemDescriptor.rotation, 0))),
+    ((orientedItemGroup.rotation.y = -THREE.MathUtils.degToRad(finite(itemDescriptor.rotation, 0))),
     openStairTypeSet.has(itemDescriptor.type) &&
       (orientedItemGroup.scale.x = itemDescriptor.stairDirection === 'left' ? -1 : 1),
     itemDescriptor.type === 'shoecabinet' &&
@@ -272,7 +277,7 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
     ['camera', 'presence'].includes(itemDescriptor.type))
   ) {
     ;(orientedItemGroup.rotation.order = 'YXZ'),
-      (orientedItemGroup.rotation.x = ns2.MathUtils.degToRad(
+      (orientedItemGroup.rotation.x = THREE.MathUtils.degToRad(
         clamp(finite(itemDescriptor.verticalRotation, 0), -180, 180),
       ))
     return
@@ -281,7 +286,7 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
     if (itemDescriptor.type === 'striplight')
       (orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = 0), (orientedItemGroup.rotation.z = 0)
     else {
-      const degToRad6 = ns2.MathUtils.degToRad(clamp(finite(itemDescriptor.verticalRotation, 0), -90, 90))
+      const degToRad6 = THREE.MathUtils.degToRad(clamp(finite(itemDescriptor.verticalRotation, 0), -90, 90))
       ;(orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = degToRad6)
     }
     return
@@ -292,8 +297,8 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
   // `applyItemThreeTilt` 里做（它需要先量包围盒，不能在纯朝向函数里算）。
   if (supportsItemThreeRotation(itemDescriptor)) {
     orientedItemGroup.rotation.order = 'YXZ'
-    orientedItemGroup.rotation.x = ns2.MathUtils.degToRad(normalizeDegrees(itemDescriptor.rollRotation))
-    orientedItemGroup.rotation.z = ns2.MathUtils.degToRad(normalizeDegrees(itemDescriptor.verticalRotation))
+    orientedItemGroup.rotation.x = THREE.MathUtils.degToRad(normalizeDegrees(itemDescriptor.rollRotation))
+    orientedItemGroup.rotation.z = THREE.MathUtils.degToRad(normalizeDegrees(itemDescriptor.verticalRotation))
   }
 }
 

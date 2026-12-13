@@ -2,7 +2,7 @@ import { StudioAppRuntime } from './app-runtime/contract'
 import { decorateWarmFloor } from './scene/studio-scene-style'
 import { DEFAULT_BASE_LIGHTING, finite, isCourtyardDrawing, normalizeBaseLighting } from './loaders/normalization'
 import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { RoundedBoxGeometry as RoundedBoxGeometry2 } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import {
   axisLockedPoint as axisLockedPoint2,
@@ -251,7 +251,7 @@ export function buildRugGeometry(runtime: StudioAppRuntime, rugWidth: any, rugTh
     const rugMinDimension = Math.max(Math.min(rugWidth, clampedRugThickness, rugDepth), 0.001),
       rugCornerRadius = Math.min(Math.min(rugWidth, rugDepth) * 0.018, rugMinDimension * 0.45, 0.08),
       rugBaseGeometry = new RoundedBoxGeometry2(rugWidth, clampedRugThickness, rugDepth, 2, rugCornerRadius),
-      rugInsetGeometry = new ns2.PlaneGeometry(rugWidth * 0.88, rugDepth * 0.84)
+      rugInsetGeometry = new THREE.PlaneGeometry(rugWidth * 0.88, rugDepth * 0.84)
     runtime.floorGroupCacheByKey.set(rugGeometryKey, {
       base: rugBaseGeometry,
       inset: rugInsetGeometry,
@@ -267,7 +267,7 @@ export function createRugMaterial(runtime: StudioAppRuntime, rugColor: any, isIn
     runtime.materialCacheByKey.has(rugMaterialKey) ||
       runtime.materialCacheByKey.set(
         rugMaterialKey,
-        new ns2.MeshStandardMaterial({
+        new THREE.MeshStandardMaterial({
           color: rugColor,
           roughness: 1,
           metalness: 0,
@@ -295,7 +295,7 @@ export function addRugMeshes(
   if (!bv2) return false
   const ne7 = runtime.createSelectionRef('item', rugItem.id),
     clone3 = ne7 ? runtime.createRugMaterial(rugBaseColor).clone() : runtime.createRugMaterial(rugBaseColor),
-    rugBaseMesh = new ns2.Mesh(bv2.base, clone3)
+    rugBaseMesh = new THREE.Mesh(bv2.base, clone3)
   ;(rugBaseMesh.position.y = bv2.rugThickness * 0.5),
     (rugBaseMesh.castShadow = false),
     (rugBaseMesh.receiveShadow = true),
@@ -305,7 +305,7 @@ export function addRugMeshes(
   const clone4 = ne7
       ? runtime.createRugMaterial(rugInsetColor, true).clone()
       : runtime.createRugMaterial(rugInsetColor, true),
-    rugInsetMesh = new ns2.Mesh(bv2.inset, clone4)
+    rugInsetMesh = new THREE.Mesh(bv2.inset, clone4)
   return (
     (rugInsetMesh.rotation.x = -Math.PI / 2),
     (rugInsetMesh.position.y = bv2.rugThickness + 0.001),
@@ -419,12 +419,12 @@ function batchSignatureGroup(
     for (let descriptorIndex = 0; descriptorIndex < descriptorCount; descriptorIndex += 1) {
       const mesh = signatureGroup[0].descriptors[descriptorIndex].mesh,
         instanceMaterial = mesh.userData.externalModelSharedMaterial ? mesh.material : mesh.material.clone(),
-        instancedMesh = new ns2.InstancedMesh(mesh.geometry, instanceMaterial, signatureGroup.length)
+        instancedMesh = new THREE.InstancedMesh(mesh.geometry, instanceMaterial, signatureGroup.length)
       ;(instancedMesh.name = 'homeos-instance-' + signatureGroup[0].item.type + '-' + (descriptorIndex + 1)),
         (instancedMesh.castShadow = mesh.castShadow),
         (instancedMesh.receiveShadow = mesh.receiveShadow),
         (instancedMesh.renderOrder = mesh.renderOrder),
-        instancedMesh.instanceMatrix.setUsage(ns2.StaticDrawUsage),
+        instancedMesh.instanceMatrix.setUsage(THREE.StaticDrawUsage),
         runtime.isEmbeddedStage && (instancedMesh.matrixAutoUpdate = false),
         (instancedMesh.userData.externalModelSharedGeometry = true),
         (instancedMesh.userData.externalModelSharedTextures = true),
@@ -436,7 +436,7 @@ function batchSignatureGroup(
           ({ item: batchItemEntry }: any) => batchItemEntry.id,
         )),
         signatureGroup.forEach(({ descriptors: batchDescriptor }: any, instanceIndex: any) => {
-          const multiplyMatrices3 = new ns2.Matrix4().multiplyMatrices(
+          const multiplyMatrices3 = new THREE.Matrix4().multiplyMatrices(
             invert3,
             batchDescriptor[descriptorIndex].mesh.matrixWorld,
           )
@@ -698,7 +698,7 @@ export function buildLayerGroup(
     const vu3 = runtime.buildItemModel(layerItem, $u3)
     runtime.isEmbeddedStage &&
       !runtime.createSelectionRef('item', layerItem.id) &&
-      compactStaticDeviceParts(ns2, vu3, layerItem.type, buildStaticMaterialKey),
+      compactStaticDeviceParts(THREE, vu3, layerItem.type, buildStaticMaterialKey),
       runtime.isEmbeddedStage &&
         Object.assign(vu3.userData, {
           editorModelId: layerItem.id,
@@ -778,7 +778,7 @@ export function buildLayerGroup(
         runtime.appCtx.sceneRootNode,
         layerItemRecords.filter(({ item: layerItemRef }) => !runtime.createSelectionRef('item', layerItemRef.id)),
         {
-          THREE: ns2,
+          THREE,
           mergeGeometries: mergeGeometries2,
           materialKey: buildStaticMaterialKey,
         },
@@ -789,7 +789,7 @@ export function buildLayerGroup(
       rebuildAtlas: !preserveLayerLightCache,
     }),
     applyShadowReceiverTrial(runtime.appCtx.sceneRootNode),
-    runtime.isEmbeddedStage && cacheObjectTransforms(runtime.appCtx.sceneRootNode, ns2.Object3D),
+    runtime.isEmbeddedStage && cacheObjectTransforms(runtime.appCtx.sceneRootNode, THREE.Object3D),
     isLightsLayer && runtime.requestStudioRender(),
     runtime.refreshSceneRender({
       shadows: !isLightsLayer && !preserveLayerLightCache,
@@ -1428,13 +1428,13 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       origin: { x: planOriginX, y: planOriginY },
     }),
     buildFloorSlab = createFloorSlabAssembler(floorBuildContext, (shapes, loops, depth) =>
-      floorSlabGeometry(ns2, shapes, loops, depth, geometryCacheHandle),
+      floorSlabGeometry(THREE, shapes, loops, depth, geometryCacheHandle),
     ),
     groundShadowPlaneY = groundPlaneY - groundPlaneGap - 0.035,
     groundPlaneSize = Math.max(Math.max(planWidth, planHeight) * 16, 260),
-    groundPlane = new ns2.Mesh(
-      new ns2.PlaneGeometry(groundPlaneSize, groundPlaneSize),
-      new ns2.MeshBasicMaterial({
+    groundPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(groundPlaneSize, groundPlaneSize),
+      new THREE.MeshBasicMaterial({
         color: yt7.ground,
         toneMapped: false,
       }),
@@ -1471,7 +1471,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         appCtx.sceneRootNode.userData.floorEdgeIndoorLoops.push(floorOpeningIndoorLoop)
     },
     addGroundPlateMesh = (floorPlateGeometry: any, groundPlateGeometry: any, isVerticalFloorPlate: any) => {
-      const groundPlateMesh = new ns2.Mesh(groundPlateGeometry, mg2)
+      const groundPlateMesh = new THREE.Mesh(groundPlateGeometry, mg2)
       ;(groundPlateMesh.rotation.x = isVerticalFloorPlate ? Math.PI / 2 : 0),
         (groundPlateMesh.position.y = isVerticalFloorPlate ? groundPlaneY : groundPlaneY - groundPlaneGap / 2),
         (groundPlateMesh.castShadow = false),
@@ -1527,7 +1527,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
           [],
           // 楼板几何按「轮廓规范键 + 深度」复用：全楼预览下同户型楼层不再重复挤出。
           buildFloorSlab(ms6, floorOpeningSubtractLoops, groundPlaneGap) ??
-            floorSlabGeometry(ns2, ms6, floorOpeningSubtractLoops, groundPlaneGap, geometryCacheHandle),
+            floorSlabGeometry(THREE, ms6, floorOpeningSubtractLoops, groundPlaneGap, geometryCacheHandle),
           true,
         )
       : mg2.dispose()
@@ -1545,7 +1545,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     if (mr2.length) {
       const modelWorldLoops = mr2.map((modelLoopGroup: any) => modelLoopGroup.map(planPointToWorld)),
         modelShapeList = modelWorldLoops.map((modelWorldLoop: any) => {
-          const modelShape = new ns2.Shape()
+          const modelShape = new THREE.Shape()
           return (
             modelWorldLoop.forEach((modelShapePoint: any, modelShapePointIndex: any) => {
               modelShapePointIndex === 0
@@ -1560,7 +1560,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         modelWorldLoops[0],
         // 同上：多环楼板也走「规范键 + 深度」缓存。
         buildFloorSlab(modelShapeList, modelWorldLoops.flat(), groundPlaneGap) ??
-          floorSlabGeometry(ns2, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle),
+          floorSlabGeometry(THREE, modelShapeList, modelWorldLoops.flat(), groundPlaneGap, geometryCacheHandle),
         true,
       )
       for (const extraModelLoop of modelWorldLoops.slice(1)) addFloorIndoorLoop(extraModelLoop)
@@ -1591,7 +1591,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
             z: planHeight / 2,
           },
         ]
-        addGroundPlateMesh(groundCornerPoints, new ns2.BoxGeometry(planWidth, groundPlaneGap, planHeight), false)
+        addGroundPlateMesh(groundCornerPoints, new THREE.BoxGeometry(planWidth, groundPlaneGap, planHeight), false)
       }
     }
   }
@@ -1647,7 +1647,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     )
     isEmbeddedStage &&
       !createSelectionRef('item', placedItem.id) &&
-      compactStaticDeviceParts(ns2, vu2, placedItem.type, buildStaticMaterialKey),
+      compactStaticDeviceParts(THREE, vu2, placedItem.type, buildStaticMaterialKey),
       isEmbeddedStage &&
         Object.assign(vu2.userData, {
           editorModelId: placedItem.id,
@@ -1716,14 +1716,14 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       (new URLSearchParams(window.location.search).get('wall-trial') ?? defaultWallRuntimeProfile)
         .split(',')
         .includes('merge') &&
-      mergeWallBands(ns2, appCtx.sceneRootNode, mergeGeometries2),
+      mergeWallBands(THREE, appCtx.sceneRootNode, mergeGeometries2),
     isEmbeddedStage &&
       new URLSearchParams(window.location.search).get('furniture-runtime') !== 'baseline' &&
       compactRuntimeFurniture(
         appCtx.sceneRootNode,
         placedItemRecords.filter(({ item: locatedItemRef }) => !createSelectionRef('item', locatedItemRef.id)),
         {
-          THREE: ns2,
+          THREE,
           mergeGeometries: mergeGeometries2,
           materialKey: buildStaticMaterialKey,
         },
@@ -1742,7 +1742,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       rebuildAtlas: !preserveLightCache,
     }),
     applyShadowReceiverTrial(appCtx.sceneRootNode),
-    isEmbeddedStage && cacheObjectTransforms(appCtx.sceneRootNode, ns2.Object3D),
+    isEmbeddedStage && cacheObjectTransforms(appCtx.sceneRootNode, THREE.Object3D),
     isWarmSceneStyle(appCtx.sceneStyle) &&
       appCtx.sceneRootNode.traverse((sceneNodeVisibility: any) => {
         ;(['background', 'grid'].includes(sceneNodeVisibility.userData?.exportRole) ||
@@ -1766,7 +1766,7 @@ export function computeSceneBounds(
   runtime: StudioAppRuntime,
   { excludeModelLayers: excludeModelLayers = null }: any = {},
 ) {
-  const sceneBoundsBox = new ns2.Box3()
+  const sceneBoundsBox = new THREE.Box3()
   return (
     runtime.appCtx.sceneRootNode.updateWorldMatrix(true, true),
     runtime.appCtx.sceneRootNode.traverse((boundsMeshNode: any) => {
@@ -1805,17 +1805,17 @@ export function computeSceneExtent(runtime: StudioAppRuntime) {
     runtime.appCtx.mainDirectionalLight.updateWorldMatrix(true, false),
     runtime.appCtx.mainDirectionalLight.target.updateWorldMatrix(true, false)
   const camera3 = runtime.appCtx.mainDirectionalLight.shadow.camera,
-    setFromMatrixPosition = new ns2.Vector3().setFromMatrixPosition(runtime.appCtx.mainDirectionalLight.matrixWorld),
-    setFromMatrixPosition2 = new ns2.Vector3().setFromMatrixPosition(
+    setFromMatrixPosition = new THREE.Vector3().setFromMatrixPosition(runtime.appCtx.mainDirectionalLight.matrixWorld),
+    setFromMatrixPosition2 = new THREE.Vector3().setFromMatrixPosition(
       runtime.appCtx.mainDirectionalLight.target.matrixWorld,
     )
   camera3.position.copy(setFromMatrixPosition), camera3.lookAt(setFromMatrixPosition2), camera3.updateMatrixWorld(true)
-  const sceneMinPoint = new ns2.Vector3(Infinity, Infinity, Infinity),
-    sceneMaxPoint = new ns2.Vector3(-Infinity, -Infinity, -Infinity)
+  const sceneMinPoint = new THREE.Vector3(Infinity, Infinity, Infinity),
+    sceneMaxPoint = new THREE.Vector3(-Infinity, -Infinity, -Infinity)
   for (const sceneBoundsX of [qu4.min.x, qu4.max.x])
     for (const sceneBoundsY of [qu4.min.y, qu4.max.y])
       for (const sceneBoundsZ of [qu4.min.z, qu4.max.z]) {
-        const matrix4 = new ns2.Vector3(sceneBoundsX, sceneBoundsY, sceneBoundsZ).applyMatrix4(
+        const matrix4 = new THREE.Vector3(sceneBoundsX, sceneBoundsY, sceneBoundsZ).applyMatrix4(
           camera3.matrixWorldInverse,
         )
         sceneMinPoint.min(matrix4), sceneMaxPoint.max(matrix4)
@@ -1852,8 +1852,8 @@ export function updateCameraView(runtime: StudioAppRuntime, cameraViewOptions: U
       runtime.computeSceneBounds({
         excludeModelLayers: new Set(['items', 'lights']),
       }),
-    size2 = (isShowingAllFloors || ug2) && !qu6.isEmpty() ? qu6.getSize(new ns2.Vector3()) : null,
-    sceneCenterVector = qu6.isEmpty() ? null : qu6.getCenter(new ns2.Vector3()),
+    size2 = (isShowingAllFloors || ug2) && !qu6.isEmpty() ? qu6.getSize(new THREE.Vector3()) : null,
+    sceneCenterVector = qu6.isEmpty() ? null : qu6.getCenter(new THREE.Vector3()),
     cameraTargetRadius = size2
       ? clamp(Math.max(size2.x, size2.z), 5, 100)
       : clamp(Math.max(qu5.width, qu5.height) / cameraViewPpm, 5, 35),
@@ -1865,15 +1865,15 @@ export function updateCameraView(runtime: StudioAppRuntime, cameraViewOptions: U
     (runtime.appCtx.threeCamera.userData.cameraView = viewMode),
     (runtime.appCtx.threeCamera.userData.topRotation = qn3)
   const cameraTarget = sceneCenterVector
-    ? new ns2.Vector3(sceneCenterVector.x, sceneCenterVector.y, sceneCenterVector.z)
-    : new ns2.Vector3(0, Math.min(0.78, cameraTargetRadius * 0.055), 0)
+    ? new THREE.Vector3(sceneCenterVector.x, sceneCenterVector.y, sceneCenterVector.z)
+    : new THREE.Vector3(0, Math.min(0.78, cameraTargetRadius * 0.055), 0)
   let cameraDistanceResult
   if (runtime.appCtx.threeCamera.isPerspectiveCamera) {
     ;(runtime.appCtx.threeCamera.aspect = runtime.appCtx.threeCamera.userData.viewportAspect || 1),
       runtime.applyCameraFocalLength()
     const cameraFovDistance =
       cameraViewOptionsCameraDistance /
-      (2 * Math.tan(ns2.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()) / 2))
+      (2 * Math.tan(THREE.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()) / 2))
     cameraDistanceResult = Math.max(cameraFovDistance * 1.04, cameraTargetRadius * 1.65, 8)
   } else
     runtime.applyOrthoFrame(cameraViewOptionsCameraDistance, runtime.appCtx.threeCamera.userData.viewportAspect || 1),
@@ -1883,7 +1883,7 @@ export function updateCameraView(runtime: StudioAppRuntime, cameraViewOptions: U
       runtime.appCtx.threeCamera.position.set(cameraTarget.x, cameraTarget.y + cameraDistanceResult, cameraTarget.z)
   else {
     runtime.appCtx.threeCamera.up.set(0, 1, 0)
-    const normalize2 = new ns2.Vector3(1.08, 1.7, 1.12).normalize()
+    const normalize2 = new THREE.Vector3(1.08, 1.7, 1.12).normalize()
     runtime.appCtx.threeCamera.position.copy(cameraTarget).addScaledVector(normalize2, cameraDistanceResult)
   }
   runtime.updateCameraPlanes(runtime.appCtx.threeCamera, cameraTarget),
@@ -2013,8 +2013,8 @@ export function buildCourtyardFoundation(
       holedFootprintLoops = subtractPolygonLoops(outerFootprintLoops, cutoutLoops, 0.00001),
       ms4 = runtime.buildShapesWithHoles(holedFootprintLoops)
     if (ms4.length) {
-      const foundationMesh = new ns2.Mesh(
-        new ns2.ExtrudeGeometry(ms4, {
+      const foundationMesh = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(ms4, {
           depth: 0.16,
           bevelEnabled: false,
           steps: 1,
@@ -2088,16 +2088,16 @@ export function buildGroundShadow(
         })),
       ms5 = groundShadowHoles.length
         ? runtime.buildShapesWithHoles(subtractPolygonLoops([shadowLayerPoints], groundShadowHoles))
-        : runtime.createOutlinePath(ns2.Shape, shadowLayerPoints),
-      groundShadowMesh = new ns2.Mesh(
-        new ns2.ShapeGeometry(ms5, 1),
-        new ns2.MeshBasicMaterial({
+        : runtime.createOutlinePath(THREE.Shape, shadowLayerPoints),
+      groundShadowMesh = new THREE.Mesh(
+        new THREE.ShapeGeometry(ms5, 1),
+        new THREE.MeshBasicMaterial({
           color: 329482,
           transparent: true,
           opacity: shadowLayerConfig.opacity,
           depthWrite: false,
           toneMapped: false,
-          side: ns2.DoubleSide,
+          side: THREE.DoubleSide,
           forceSinglePass: runtime.isEmbeddedStage,
         }),
       )
@@ -2196,7 +2196,7 @@ export function* buildFloorsAsync(
       ? finite(runtime.appCtx.studioProject.exportFloorGap, 3)
       : finite(runtime.appCtx.studioProject.previewFloorGap, 3)
   for (const [floorSortIndex, preserveLightCacheSnapshotFloorRecord] of sort6.entries()) {
-    const floorGroupContainer = new ns2.Group()
+    const floorGroupContainer = new THREE.Group()
     ;(floorGroupContainer.name = 'floor-' + preserveLightCacheSnapshotFloorRecord.id),
       (floorGroupContainer.userData.floorId = preserveLightCacheSnapshotFloorRecord.id)
     try {
@@ -2235,7 +2235,7 @@ export function* buildFloorsAsync(
       floorSortIndex * floorGap,
       finite(preserveLightCacheSnapshotFloorRecord.offsetZ, 0),
     ),
-      (floorGroupContainer.rotation.y = -ns2.MathUtils.degToRad(
+      (floorGroupContainer.rotation.y = -THREE.MathUtils.degToRad(
         finite(preserveLightCacheSnapshotFloorRecord.rotation, 0),
       )),
       rootForFloors.add(floorGroupContainer),
@@ -2298,7 +2298,7 @@ export function syncFloorGroups(runtime: StudioAppRuntime, layerKeySet: any) {
           floorSyncIndex * runtime.appCtx.studioProject.previewFloorGap,
           finite(syncFloorRecord.offsetZ, 0),
         ),
-        runtime.appCtx.sceneRootNode.rotation.set(0, -ns2.MathUtils.degToRad(finite(syncFloorRecord.rotation, 0)), 0),
+        runtime.appCtx.sceneRootNode.rotation.set(0, -THREE.MathUtils.degToRad(finite(syncFloorRecord.rotation, 0)), 0),
         runtime.appCtx.sceneRootNode.scale.set(1, 1, 1),
         runtime.buildStudioScene(),
         floorSyncIndex > 0)
@@ -3267,7 +3267,7 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
     )
   )
     return null
-  const courtyardBoundsBox = new ns2.Box3(),
+  const courtyardBoundsBox = new THREE.Box3(),
     floorGapMeters = runtime.appCtx.pendingRuntimeSettings
       ? finite(runtime.appCtx.studioProject.exportFloorGap, 3)
       : finite(runtime.appCtx.studioProject.previewFloorGap, 3)
@@ -3302,8 +3302,8 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
               x: (courtyardBoundaryPoint.x - isPhysicalStackFloorModelOrigin.x) / isPhysicalStackPixelsPerMeter,
               z: (courtyardBoundaryPoint.y - isPhysicalStackFloorModelOrigin.y) / isPhysicalStackPixelsPerMeter,
             }
-        courtyardBoundsBox.expandByPoint(new ns2.Vector3($a4.x, floorElevationOffset, $a4.z)),
-          courtyardBoundsBox.expandByPoint(new ns2.Vector3($a4.x, floorElevationOffset + maxCourtyardHeight, $a4.z))
+        courtyardBoundsBox.expandByPoint(new THREE.Vector3($a4.x, floorElevationOffset, $a4.z)),
+          courtyardBoundsBox.expandByPoint(new THREE.Vector3($a4.x, floorElevationOffset + maxCourtyardHeight, $a4.z))
       }
     }),
     courtyardBoundsBox.isEmpty() ? null : courtyardBoundsBox
@@ -3312,7 +3312,7 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
 
 export function createFloorMaterial(runtime: StudioAppRuntime) {
   const yt5 = runtime.backgroundSettings(),
-    floorMaterial = new ns2.MeshStandardMaterial({
+    floorMaterial = new THREE.MeshStandardMaterial({
       color: yt5.floor,
       roughness: 0.96,
       metalness: 0,

@@ -1,4 +1,4 @@
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { type WallBandOptions, type WallTopSurfaceOptions, type WallSurfaceMaterialOptions } from '../app-types'
 import {
   mergeGeometries,
@@ -231,7 +231,7 @@ function buildAccentLayers(
   if (!accentFootprints.length) return
   buildBand(deps, accentFootprints, baseHeight, upperWallLevel, tint.accent, 0.28, {
     depthWrite: false,
-    depthFunc: ns2.LessEqualDepth,
+    depthFunc: THREE.LessEqualDepth,
     polygonOffset: true,
     emissive: tint.accent,
     emissiveIntensity: 0.08,
@@ -249,7 +249,7 @@ function buildAccentLayers(
     facing: 'up',
     options: {
       depthWrite: false,
-      depthFunc: ns2.LessEqualDepth,
+      depthFunc: THREE.LessEqualDepth,
       polygonOffset: true,
       emissive: tint.accent,
       emissiveIntensity: 0.08,
@@ -276,9 +276,9 @@ type WallCapLoop = { x: number; y: number }
  * three 的 `Shape`。浏览器直载模块在编译期只有影子声明（`ShapeGeometry` 无类型），
  * 这里只标记「几何输入对象」，不引入 three 的类型。
  */
-type WallCapShape = ns2.Shape
+type WallCapShape = THREE.Shape
 
-type WallCapMaterial = ns2.Material
+type WallCapMaterial = THREE.Material
 
 /** 盖面朝向：`up` 顶盖，`down` 洞口过梁底面。 */
 type WallCapFacing = 'up' | 'down'
@@ -307,7 +307,7 @@ function createWallCapContext(
 
 /** 按比例压暗一个 sRGB 色值（过梁底面比顶面暗一档，符合「朝下的面吃不到天光」）。 */
 function shadeTint(colorValue: number, factor: number) {
-  return new ns2.Color(colorValue).multiplyScalar(factor).getHex()
+  return new THREE.Color(colorValue).multiplyScalar(factor).getHex()
 }
 
 /**
@@ -315,7 +315,7 @@ function shadeTint(colorValue: number, factor: number) {
  */
 function resolveCapRenderOptions(options: WallTopSurfaceOptions, unionValid: boolean, opacity: number) {
   if (unionValid || opacity >= 0.999 || options.depthWrite !== undefined) return options
-  return { ...options, depthWrite: true, depthFunc: ns2.LessDepth }
+  return { ...options, depthWrite: true, depthFunc: THREE.LessDepth }
 }
 
 /**
@@ -323,7 +323,7 @@ function resolveCapRenderOptions(options: WallTopSurfaceOptions, unionValid: boo
  * 分开画时相邻盖面的半透明边缘还会互相叠一层，俯视能看到细亮线。
  */
 function mergeCapGeometries(shapes: WallCapShape[]) {
-  const shapeGeometries = shapes.map((capShape) => new ns2.ShapeGeometry(capShape, 1)),
+  const shapeGeometries = shapes.map((capShape) => new THREE.ShapeGeometry(capShape, 1)),
     mergedGeometry = shapeGeometries.length === 1 ? shapeGeometries[0] : mergeGeometries(shapeGeometries)
   if (shapeGeometries.length > 1) {
     for (const geometry of shapeGeometries) geometry.dispose()
@@ -335,13 +335,13 @@ function mergeCapGeometries(shapes: WallCapShape[]) {
 /** 摆好面片：绕 X +90°（法线朝 -Y）、抬到 `height`，并按盖面用途打标记。 */
 function attachCapMesh(
   context: WallCapContext,
-  geometry: ns2.BufferGeometry,
+  geometry: THREE.BufferGeometry,
   material: WallCapMaterial,
   height: number,
   facing: WallCapFacing,
   renderOrder: number,
 ) {
-  const capMesh = new ns2.Mesh(geometry, material)
+  const capMesh = new THREE.Mesh(geometry, material)
   ;(capMesh.rotation.x = Math.PI / 2),
     (capMesh.position.y = height + (facing === 'up' ? 0.0005 : -0.0005)),
     (capMesh.userData.reflectionRole = 'wall'),
@@ -431,7 +431,7 @@ function resolveEmissiveIntensity(wallTopOptions: WallSurfaceMaterialOptions, wa
 
 /** 深度 / 多边形偏移：不透明时按标准深度写入，半透明时只写更近的片元并轻微偏移。 */
 function resolveDepthSettings(wallTopOptions: WallSurfaceMaterialOptions, isWallTopOpaque: boolean) {
-  const depthFunc = isWallTopOpaque ? ns2.LessEqualDepth : ns2.LessDepth
+  const depthFunc = isWallTopOpaque ? THREE.LessEqualDepth : THREE.LessDepth
   return {
     depthWrite: wallTopOptions.depthWrite ?? isWallTopOpaque,
     depthFunc: wallTopOptions.depthFunc ?? depthFunc,
@@ -450,16 +450,16 @@ export function createWallTopMaterial(
   const isPolygonOffset = wallTopOptions.polygonOffset === true,
     warmWood = deps.backgroundSettings().warmWood && !isPolygonOffset,
     isWallTopOpaque = wallTopOpacity >= 0.999,
-    wallTopTint = new ns2.Color(wallTopOptions.topColor ?? wallTopBaseColor)
+    wallTopTint = new THREE.Color(wallTopOptions.topColor ?? wallTopBaseColor)
   if (isWallTrialShaderEnabled(deps) && !isPolygonOffset) wallTopTint.multiplyScalar(1.2)
-  const wallTopMaterial = new ns2.MeshStandardMaterial({
+  const wallTopMaterial = new THREE.MeshStandardMaterial({
     ...resolveDepthSettings(wallTopOptions, isWallTopOpaque),
     color: wallTopTint,
     roughness: 0.76,
     metalness: 0,
     transparent: !isWallTopOpaque,
     opacity: wallTopOptions.topOpacity ?? (isWallTopOpaque ? 1 : resolveFilmOpacity(wallTopOpacity)),
-    side: ns2.DoubleSide,
+    side: THREE.DoubleSide,
     emissive: wallTopOptions.emissive ?? wallTopOptions.topColor ?? wallTopBaseColor,
     // `createWallTopMaterial`：暖木 0.38 / 冷色 0.08，但那一档只对专用墙面
     // 着色器成立。物理材质这条路墙顶要跟侧面 `wallEmissiveIntensity` 齐平：写 0.08 会
@@ -492,7 +492,7 @@ const WINDOW_GLASS_MESH_OPTIONS = {
   transparent: true,
   opacity: 0.2,
   depthWrite: false,
-  side: ns2.DoubleSide,
+  side: THREE.DoubleSide,
   roughness: 0.08,
   metalness: 0.04,
   castShadow: false,
@@ -581,9 +581,9 @@ export function buildShapesWithHoles(deps: StudioWallsDeps, polygonLoopList: any
     containingOuterEntry && containingOuterEntry.holes.push(pendingHoleLoop)
   }
   return outerLoopEntries.map((outerLoopEntry) => {
-    const gc2 = createOutlinePath(deps, ns2.Shape, outerLoopEntry.loop)
+    const gc2 = createOutlinePath(deps, THREE.Shape, outerLoopEntry.loop)
     for (const holeLoopShapeSource of outerLoopEntry.holes)
-      gc2.holes.push(createOutlinePath(deps, ns2.Path, holeLoopShapeSource))
+      gc2.holes.push(createOutlinePath(deps, THREE.Path, holeLoopShapeSource))
     return gc2
   })
 }
@@ -598,7 +598,7 @@ export function createSceneWallSideMaterial(
     isWallSideOpaque = wallSideOpacity >= 0.999,
     We2 = deps.isEmbedStageMode && !isWallSideOpaque,
     wallSideMaterial = createWallSideMaterial(
-      ns2,
+      THREE,
       {
         color: wallSideColor,
         roughness: WALL_SURFACE_FINISH.roughness,
@@ -614,11 +614,11 @@ export function createSceneWallSideMaterial(
         transparent: !isWallSideOpaque,
         opacity: wallSideOpacity,
         depthWrite: wallSideOptions.depthWrite ?? isWallSideOpaque,
-        depthFunc: wallSideOptions.depthFunc ?? (isWallSideOpaque ? ns2.LessEqualDepth : ns2.LessDepth),
+        depthFunc: wallSideOptions.depthFunc ?? (isWallSideOpaque ? THREE.LessEqualDepth : THREE.LessDepth),
         polygonOffset: wallSideOptions.polygonOffset === true,
         polygonOffsetFactor: wallSideOptions.polygonOffsetFactor ?? -2,
         polygonOffsetUnits: wallSideOptions.polygonOffsetUnits ?? -4,
-        side: ns2.DoubleSide,
+        side: THREE.DoubleSide,
         emissive: wallSideOptions.emissive ?? wallSideColor,
 
         emissiveIntensity: wallSideOptions.emissiveIntensity ?? wallEmissiveIntensity2(warmWood),
@@ -633,7 +633,7 @@ export function createSceneWallSideMaterial(
 }
 
 function createHiddenBasicMaterial(_deps: StudioWallsDeps) {
-  const hiddenBasicMaterial = new ns2.MeshBasicMaterial()
+  const hiddenBasicMaterial = new THREE.MeshBasicMaterial()
   return ((hiddenBasicMaterial.visible = false), hiddenBasicMaterial)
 }
 /**
@@ -651,7 +651,7 @@ function resolveWallBandRenderOptions(
   const heightSpan = Math.max(Number(wallBandOptions.heightSpan) || 0, 0) || deps.studioState.settings.wallHeight,
     options =
       !unionValid && wallBandOpacity < 0.999 && wallBandOptions.depthWrite === undefined
-        ? { ...wallBandOptions, depthWrite: true, depthFunc: ns2.LessDepth }
+        ? { ...wallBandOptions, depthWrite: true, depthFunc: THREE.LessDepth }
         : wallBandOptions
   return { heightSpan, options }
 }
@@ -682,22 +682,22 @@ function buildWallBandMesh(
     const usesCornerDistance = wallBandOptions.polygonOffset !== true,
       extractPoints = wallBandShape.extractPoints(1),
       buildWallBandGeometry = () => {
-        const extrudedGeometry = new ns2.ExtrudeGeometry(wallBandShape, {
+        const extrudedGeometry = new THREE.ExtrudeGeometry(wallBandShape, {
           depth: wallBandTopHeight - wallBandBaseHeight,
           bevelEnabled: false,
           steps: 1,
           curveSegments: 1,
         })
         return (
-          setWallGradientHeight(ns2, extrudedGeometry, 'z', wallBandTopHeight, -1, wallBandHeightSpan),
+          setWallGradientHeight(THREE, extrudedGeometry, 'z', wallBandTopHeight, -1, wallBandHeightSpan),
           usesCornerDistance &&
-            setWallCornerDistances(ns2, extrudedGeometry, [extractPoints.shape, ...extractPoints.holes]),
+            setWallCornerDistances(THREE, extrudedGeometry, [extractPoints.shape, ...extractPoints.holes]),
           extrudedGeometry
         )
       },
       wallBandGeometry = deps.geometryCacheHandle
         ? deps.geometryCacheHandle.geometry(
-            ns2,
+            THREE,
             'wall-band',
             [extractPoints, wallBandBaseHeight, wallBandTopHeight, wallBandHeightSpan, usesCornerDistance],
             buildWallBandGeometry,
@@ -705,7 +705,7 @@ function buildWallBandMesh(
         : buildWallBandGeometry()
     const hiddenWallBandMaterial = createHiddenBasicMaterial(deps),
       hg3 = createSceneWallSideMaterial(deps, wallBandColor, wallBandOpacity, resolvedWallBandOptions),
-      wallBandMesh = new ns2.Mesh(wallBandGeometry, [hiddenWallBandMaterial, hg3])
+      wallBandMesh = new THREE.Mesh(wallBandGeometry, [hiddenWallBandMaterial, hg3])
     // 材质主题槽位：墙体是「室内墙面／横梁／立柱」这一槽。标在材质上，
     // 共享材质的多个网格只会被套用一次（见 material-theme-batches）。
     tagMaterialThemeSlot(hg3, 'wall')
@@ -731,7 +731,7 @@ function buildWallBandMesh(
       // （`deps.isEmbedStageMode ||`）：运行态舞台沿用固定顺序时，站在墙背面看，
       // 近侧墙被远侧墙抢先画，整面墙糊成一层雾。函数内部已有「相机侧写没变就返回」
       // 的短路，舞台只是多一次矩阵比较，不会每帧上传索引。
-      prepareWallSideOrder(ns2, wallBandMesh),
+      prepareWallSideOrder(THREE, wallBandMesh),
       deps.sceneRootNode.add(wallBandMesh)
   }
 }
@@ -780,10 +780,10 @@ function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any
   const wallShapes = wallPolygonList.map((wallPolygon: any) => {
       const xu3 = expandPolygonOutward(deps, wallPolygon, 0.028),
         reverse2 = polygonArea(xu3) >= 0 ? xu3 : [...xu3].reverse()
-      return createOutlinePath(deps, ns2.Shape, reverse2)
+      return createOutlinePath(deps, THREE.Shape, reverse2)
     }),
     wallShapeGeometries = wallShapes.map((wallShape: any) => {
-      const wallShapeGeometry = new ns2.ShapeGeometry(wallShape, 1)
+      const wallShapeGeometry = new THREE.ShapeGeometry(wallShape, 1)
       return (
         wallShapeGeometry.rotateX(Math.PI / 2),
         wallShapeGeometry.translate(0, contactShadowHeight, 0),
@@ -793,9 +793,9 @@ function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any
     mergedContactGeometry = mergeGeometries2(wallShapeGeometries)
   if ((wallShapeGeometries.forEach((disposableGeometry: any) => disposableGeometry.dispose()), !mergedContactGeometry))
     return
-  const wallContactShadowMesh = new ns2.Mesh(
+  const wallContactShadowMesh = new THREE.Mesh(
     mergedContactGeometry,
-    new ns2.MeshBasicMaterial({
+    new THREE.MeshBasicMaterial({
       color: 527122,
       transparent: true,
       opacity: 0.052,
@@ -804,7 +804,7 @@ function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -4,
       toneMapped: false,
-      side: ns2.DoubleSide,
+      side: THREE.DoubleSide,
     }),
   )
   ;(wallContactShadowMesh.renderOrder = 1),
@@ -964,7 +964,7 @@ export function buildInteriorScene(
           y: openingWall.start.y + openingWallDeltaZ * windowPositionT,
         },
         windowWorldPoint = interiorToWorld(windowCenterPlanPoint),
-        windowGroup = new ns2.Group()
+        windowGroup = new THREE.Group()
       windowGroup.position.set(windowWorldPoint.x, 0, windowWorldPoint.z), (windowGroup.rotation.y = openingWallAngle)
       const windowWidth = Math.min(currentWindow.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
         windowSillHeight = clamp(currentWindow.sill, 0, openingWall.height),
@@ -1059,7 +1059,7 @@ export function buildInteriorScene(
           y: openingWall.start.y + openingWallDeltaZ * railingPositionT,
         },
         railingWorldPoint = interiorToWorld(railingCenterPlanPoint),
-        railingGroup = new ns2.Group()
+        railingGroup = new THREE.Group()
       railingGroup.position.set(railingWorldPoint.x, 0, railingWorldPoint.z),
         (railingGroup.rotation.y = openingWallAngle)
       const railingWidth = Math.min(currentRailing.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
@@ -1086,7 +1086,7 @@ export function buildInteriorScene(
           transparent: true,
           opacity: 0.24,
           depthWrite: false,
-          side: ns2.DoubleSide,
+          side: THREE.DoubleSide,
           metalness: 0.04,
           roughness: 0.08,
           castShadow: false,
@@ -1128,7 +1128,7 @@ export function buildInteriorScene(
           y: openingWall.start.y + openingWallDeltaZ * doorPositionT,
         },
         doorWorldPoint = interiorToWorld(doorCenterPlanPoint),
-        doorGroup = new ns2.Group()
+        doorGroup = new THREE.Group()
       buildInteriorSceneIsEmbeddedStage &&
         Object.assign(doorGroup.userData, {
           editorModelId: 'door:' + currentDoor.id,
@@ -1245,7 +1245,7 @@ export function buildInteriorScene(
           doorLeafMaxWidth = Math.max(buildInteriorSceneDoorWidth * 0.54, 0.28),
           doorHingeSign = currentDoor.hinge === 'right' ? 1 : -1
         for (const slidingPanelSign of [-1, 1]) {
-          const slidingPanelGroup = new ns2.Group(),
+          const slidingPanelGroup = new THREE.Group(),
             slidingPanelOffset = slidingPanelSign * buildInteriorSceneDoorWidth * 0.23,
             slidingPanelRestOffset =
               slidingPanelSign === -doorHingeSign
@@ -1310,7 +1310,7 @@ export function buildInteriorScene(
         const pocketDoorWidth = Math.max(buildInteriorSceneDoorWidth - doorLeafThickness * 1.3, 0.4),
           pocketDoorHeight = Math.max(buildInteriorSceneDoorHeight - doorLeafThickness * 0.85, 0.8),
           pocketSwingSign = currentDoor.swing === -1 ? -1 : 1,
-          pocketDoorGroup = new ns2.Group()
+          pocketDoorGroup = new THREE.Group()
         ;(pocketDoorGroup.position.y = pocketDoorHeight * doorOpenRatio),
           (pocketDoorGroup.scale.y = Math.max(0.001, 1 - doorOpenRatio)),
           buildInteriorSceneIsEmbeddedStage &&
@@ -1388,7 +1388,7 @@ export function buildInteriorScene(
           doorPartColor('metal'),
           doorPartOptions('metal', METAL_PART_MESH_OPTIONS),
         )
-        const pocketLeafGroup = new ns2.Group()
+        const pocketLeafGroup = new THREE.Group()
         pocketLeafGroup.position.x = ((currentDoor.hinge === 'right' ? 1 : -1) * pocketLeafWidth) / 2
         for (const pocketPanel of [...doorGroup.children].slice(1))
           (pocketPanel.position.x -= pocketLeafGroup.position.x), pocketLeafGroup.add(pocketPanel)
@@ -1430,7 +1430,7 @@ export function buildInteriorScene(
           childMotherFaceZ = childMotherSwingSign * Math.max(0, (0.09 - doorLeafThickness) / 2) * 0.9,
           childMotherTrimZ = childMotherFaceZ + childMotherSwingSign * 0.012,
           childMotherHandleZ = childMotherFaceZ + childMotherSwingSign * 0.055,
-          childMotherMotherGroup = new ns2.Group()
+          childMotherMotherGroup = new THREE.Group()
         childMotherMotherGroup.position.x = (childMotherHingeSign * childMotherUsableWidth) / 2
         deps.addArchitectureMesh(
           childMotherMotherGroup,
@@ -1567,7 +1567,7 @@ export function buildInteriorScene(
           splitPanelSwingAngle = (currentDoor.swing === -1 ? 1 : -1) * Math.PI * 0.42
         for (const splitPanelSign of [-1, 1]) {
           const splitPanelOffset = splitPanelSign * (buildInteriorSceneDoorWidth / 2 - doorLeafThickness * 0.5),
-            splitPanelGroup = new ns2.Group()
+            splitPanelGroup = new THREE.Group()
           const splitPanelOpenRotation = splitPanelSign < 0 ? splitPanelSwingAngle : -splitPanelSwingAngle
           ;(splitPanelGroup.position.x = splitPanelOffset),
             (splitPanelGroup.rotation.y = doorDisplayRotation(splitPanelOpenRotation, doorOpenRatio)),
@@ -1614,7 +1614,7 @@ export function buildInteriorScene(
       const isRightHingeLeaf = currentDoor.hinge === 'right',
         foldLeafWidth = Math.max(buildInteriorSceneDoorWidth - doorLeafThickness * 1.4, 0.2),
         foldLeafHeight = Math.max(buildInteriorSceneDoorHeight - doorLeafThickness * 0.8, 0.4),
-        foldLeafGroup = new ns2.Group()
+        foldLeafGroup = new THREE.Group()
       ;(foldLeafGroup.position.x = isRightHingeLeaf
         ? buildInteriorSceneDoorWidth / 2 - doorLeafThickness * 0.5
         : -buildInteriorSceneDoorWidth / 2 + doorLeafThickness * 0.5),

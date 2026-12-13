@@ -37,7 +37,7 @@ import { type StudioAppRuntime } from '../app-runtime/contract'
 import { snapItemToSurface } from '../items/placement/surface-snap'
 import { snapExhaustFan } from '../items/models'
 import { isCourtyardPlanItem, courtyardToolAllowed } from '../plan/courtyard-palette'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { patchStudioFacadeState } from '@/studio/engine/facades'
 import { generateId } from '../editor-ui/naming'
 import {
@@ -723,7 +723,7 @@ export function finalizeAddedItem(
   const surfaceModels = new Map<string, unknown>()
   try {
     return snapItemToSurface({
-      THREE: ns2,
+      THREE,
       item: addedItem,
       items: runtime.appCtx.studioState.items,
       pixelsPerMeter: runtime.getPixelsPerMeter(),

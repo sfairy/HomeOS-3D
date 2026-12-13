@@ -27,7 +27,7 @@ import { createMuralModel } from '../materials/mural'
 import { createSpeakerModel } from './models'
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import type { ItemModelScope, StudioItemModelDeps } from './builders'
 import { ITEM_MODEL_FAMILIES } from './builders'
 
@@ -97,7 +97,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
             }
           : modelItem,
       courtyardModel = createCourtyardDrawingModel(
-        ns2,
+        THREE,
         mergeGeometries,
         courtyardOptions,
         backgroundSettings(),
@@ -112,7 +112,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
       courtyardModel
     )
   }
-  const itemModelNode = new ns2.Group()
+  const itemModelNode = new THREE.Group()
   ;(itemModelNode.userData.squareEdges = squareEdgeItemTypeSet.has(modelItem.type)),
     nextTenItemTypeSet.has(modelItem.type) && (itemModelNode.userData.optimizationBatch = 'v1-next-ten')
   const width6 = modelItem.width,
@@ -126,37 +126,37 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     furnitureDark = yt4.furnitureDark
   if (modelItem.type === 'airer')
     return (
-      itemModelNode.add(createAirerModel(ns2, modelItem, yt4)),
+      itemModelNode.add(createAirerModel(THREE, modelItem, yt4)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'fan')
     return (
-      itemModelNode.add(createFanModel(ns2, mergeGeometries, modelItem, yt4)),
+      itemModelNode.add(createFanModel(THREE, mergeGeometries, modelItem, yt4)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'speaker')
     return (
-      itemModelNode.add(createSpeakerModel(ns2, modelItem, yt4)),
+      itemModelNode.add(createSpeakerModel(THREE, modelItem, yt4)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'mural')
     return (
-      itemModelNode.add(createMuralModel(ns2, modelItem, yt4)),
+      itemModelNode.add(createMuralModel(THREE, modelItem, yt4)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'featurewall')
     return (
-      itemModelNode.add(createFeaturewallModel(ns2, modelItem)),
+      itemModelNode.add(createFeaturewallModel(THREE, modelItem)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'curtain' && modelItem.offlineModelExport !== true)
     return (
-      addTrackCurtain(ns2, itemModelNode, modelItem, {
+      addTrackCurtain(THREE, itemModelNode, modelItem, {
         dark: furnitureDark,
         light: furnitureLight,
       }),
@@ -165,7 +165,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
           curtainPart.userData.curtainPart === 'cloth' &&
             curtainPart.material &&
             (curtainPart.material.color.set(16776696),
-            (curtainPart.material.emissive = new ns2.Color(16776696)),
+            (curtainPart.material.emissive = new THREE.Color(16776696)),
             (curtainPart.material.emissiveIntensity = 0.38))
         }),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),

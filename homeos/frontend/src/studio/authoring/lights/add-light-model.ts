@@ -1,4 +1,4 @@
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { lightEffectColorHex } from '@/studio/bridge/light-motion'
 import { clamp, localSpotShadowSettings } from '../plan/geometry'
 
@@ -95,11 +95,11 @@ export function addLightModel(
         spotLightCount === 1
           ? 0
           : -lightModelItem.width * 0.47 + (lightModelItem.width * 0.94 * spotLightIndex) / (spotLightCount - 1),
-      spotLight = new ns2.SpotLight(
+      spotLight = new THREE.SpotLight(
         lightColorHex,
         eu3 ? spotLightIntensity / spotLightCount : 0,
         spotLightRange,
-        ns2.MathUtils.degToRad(spotLightAngle / 2),
+        THREE.MathUtils.degToRad(spotLightAngle / 2),
         0.86,
         2,
       )
@@ -135,7 +135,7 @@ export function addLightModel(
       usesRegionLighting() &&
         ((spotLight.userData.regionFullIntensity = spotLightCandela * lightTypeIntensityFactor),
         appCtx.regionLightController?.register(spotLight, lightModelItem))
-    const spotLightTarget = new ns2.Object3D()
+    const spotLightTarget = new THREE.Object3D()
     spotLightTarget.position.set(spotLightX, -Math.max(finite(lightModelItem.elevation, 2.68), 0.8), 0),
       lightModelParent.add(spotLightTarget),
       (spotLight.target = spotLightTarget),

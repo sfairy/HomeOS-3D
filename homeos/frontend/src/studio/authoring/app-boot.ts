@@ -654,7 +654,7 @@ stageLoadTiming('module-ready')
 
 import { createRenderCache as createRenderCache2 } from '@/studio/bridge/scene/render-cache'
 import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { SameOriginDRACOLoader as SameOriginDRACOLoader2 } from './export/draco-loader'
 import { createModelAssetLoader as createModelAssetLoader2 } from './loaders/model-asset-loader'
 
@@ -3314,7 +3314,7 @@ export function bootStudio(): void {
         return Math.min(6, Math.max(2, deviceCoreCount))
       }
       const modelAssetLoader = createModelAssetLoader2({
-        THREE: ns2,
+        THREE,
         resolveGLTFLoader: () =>
           import('/static/vendor/three/0.187.0/GLTFLoader.js').then((loaderModule: any) => loaderModule.GLTFLoader),
         createDracoLoader(loaderConfig: any) {
@@ -3359,7 +3359,7 @@ export function bootStudio(): void {
             scheduleModelLoadFlush())
         })
       const externalModelRegistry = createExternalModelManager2({
-          THREE: ns2,
+          THREE,
           geometryCache: isEmbeddedStage ? stageStartup2?.furnitureCache : null,
           loader: modelAssetLoader,
           stairItemTypes: stairItemTypeSet,
@@ -5523,7 +5523,7 @@ export function bootStudio(): void {
       const materialTestType = new URLSearchParams(window.location.search).get('material-test')
       materialTestType &&
         (async () => {
-          const materialTestGroup = new ns2.Group()
+          const materialTestGroup = new THREE.Group()
           try {
             document.documentElement.dataset.materialTestStage = 'loading'
             const materialTestDefinition = (itemTypeCatalog as any)[materialTestType]
@@ -5551,7 +5551,7 @@ export function bootStudio(): void {
                   elevation: 0,
                   rotation: 0,
                 },
-                materialTestNode = new ns2.Group()
+                materialTestNode = new THREE.Group()
               if (!applyItemOptimization(materialTestNode, materialTestItem))
                 throw new Error('Material test model was not mounted: ' + materialTestType)
               materialTestNode.traverse((materialTestMesh: any) => {
@@ -5613,8 +5613,8 @@ export function bootStudio(): void {
         })()
       const instanceTestType = new URLSearchParams(window.location.search).get('instance-test')
       if (instanceTestType) {
-        const instanceTestGroup = new ns2.Group(),
-          instanceTestGeometry = new ns2.BoxGeometry(0.5, 0.86, 0.5)
+        const instanceTestGroup = new THREE.Group(),
+          instanceTestGeometry = new THREE.BoxGeometry(0.5, 0.86, 0.5)
         try {
           if (instanceTestTypeSet.has(instanceTestType))
             throw new Error('Unsupported instance test type: ' + instanceTestType)
@@ -5624,10 +5624,10 @@ export function bootStudio(): void {
                 id: 'instance-test-' + instanceTestType + '-' + (instanceTestIndex + 1),
                 type: instanceTestType,
               },
-              instanceTestItemGroup = new ns2.Group(),
-              instanceTestMesh = new ns2.Mesh(
+              instanceTestItemGroup = new THREE.Group(),
+              instanceTestMesh = new THREE.Mesh(
                 instanceTestGeometry,
-                new ns2.MeshStandardMaterial({
+                new THREE.MeshStandardMaterial({
                   color: defaultViewSettings.furniture,
                   roughness: 0.72,
                 }),
@@ -5635,7 +5635,7 @@ export function bootStudio(): void {
             ;(instanceTestMesh.position.y = 0.43),
               (instanceTestMesh.userData.externalModelSharedGeometry = true),
               (instanceTestItemGroup.position.x = instanceTestIndex * 0.9),
-              (instanceTestItemGroup.rotation.y = ns2.MathUtils.degToRad(instanceTestIndex * 30)),
+              (instanceTestItemGroup.rotation.y = THREE.MathUtils.degToRad(instanceTestIndex * 30)),
               instanceTestItemGroup.add(instanceTestMesh),
               instanceTestGroup.add(instanceTestItemGroup),
               instanceTestEntries.push({

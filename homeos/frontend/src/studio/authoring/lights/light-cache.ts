@@ -1,7 +1,7 @@
 import type { StudioAppRuntime } from '../app-runtime/contract'
 import { sceneModelOrigin } from '../plan/courtyard-geometry'
 import { cacheObjectTransforms } from '@/studio/bridge/scene/matrix-cache'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { clamp } from '../plan/geometry'
 import { finite } from '../loaders/normalization'
 import { composeItemKey } from '../editor-ui/naming'
@@ -114,7 +114,7 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
       const floorModelOrigin = sceneModelOrigin(cacheFloor.scene, cacheFloor),
         floorOriginX = isAllFloorsView ? finite(cacheFloor.originX, 0) : floorModelOrigin.x,
         floorOriginY = isAllFloorsView ? finite(cacheFloor.originY, 0) : floorModelOrigin.y,
-        lightProxyGroup = new ns2.Group()
+        lightProxyGroup = new THREE.Group()
       runtime.addLightModel(lightProxyGroup, cacheLightItem, runtime.collectLightSourceSpecs()),
         lightProxyGroup.position.set(
           (cacheLightItem.x - floorOriginX) / lightCacheTargetPixelsPerMeter,
@@ -125,7 +125,7 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
         (lightProxyGroup.userData.modelLayer = 'lights'),
         (lightProxyGroup.userData.exportRole = 'plan'),
         floorGroup.add(lightProxyGroup),
-        runtime.isEmbeddedStage && cacheObjectTransforms(lightProxyGroup, ns2.Object3D)
+        runtime.isEmbeddedStage && cacheObjectTransforms(lightProxyGroup, THREE.Object3D)
       const proxyLights: any = []
       lightProxyGroup.traverse((proxyLightObject: any) => {
         proxyLightObject.isLight && proxyLights.push(proxyLightObject)

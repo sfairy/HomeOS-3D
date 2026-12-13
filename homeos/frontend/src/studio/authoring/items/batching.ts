@@ -1,7 +1,6 @@
 import { BoxMeshOptions } from '../app-types'
 import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
-import * as threeModuleMin from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import {
   mergeGeometries,
   mergeGeometries as mergeGeometries2,
@@ -27,15 +26,15 @@ export function addBoxMesh(
   boxColor: any,
   boxOptions: BoxMeshOptions = {},
 ) {
-  const boxMaterial = new threeModuleMin.MeshStandardMaterial({
+  const boxMaterial = new THREE.MeshStandardMaterial({
       color: boxColor,
       roughness: boxOptions.roughness ?? 0.8,
       metalness: boxOptions.metalness ?? 0.01,
       transparent: !!boxOptions.transparent,
       opacity: boxOptions.opacity ?? 1,
       depthWrite: boxOptions.depthWrite ?? true,
-      depthFunc: boxOptions.depthFunc ?? threeModuleMin.LessEqualDepth,
-      side: boxOptions.side ?? threeModuleMin.FrontSide,
+      depthFunc: boxOptions.depthFunc ?? THREE.LessEqualDepth,
+      side: boxOptions.side ?? THREE.FrontSide,
       emissive: boxOptions.emissive ?? 0,
       emissiveIntensity: boxOptions.emissiveIntensity ?? 0,
     }),
@@ -43,9 +42,9 @@ export function addBoxMesh(
     boxCornerRadius = Math.min(boxOptions.radius ?? smallestBoxDimension * 0.14, smallestBoxDimension * 0.45, 0.08),
     boxGeometry =
       boxOptions.rounded === false || boxParent.userData.squareEdges
-        ? new threeModuleMin.BoxGeometry(boxWidth, boxHeight, boxDepth)
+        ? new THREE.BoxGeometry(boxWidth, boxHeight, boxDepth)
         : new RoundedBoxGeometry(boxWidth, boxHeight, boxDepth, boxOptions.segments ?? 2, boxCornerRadius),
-    boxMesh = new threeModuleMin.Mesh(boxGeometry, boxMaterial)
+    boxMesh = new THREE.Mesh(boxGeometry, boxMaterial)
   return (
     boxMesh.position.set(boxX, boxY, boxZ),
     (boxMesh.castShadow = boxOptions.castShadow !== false),
@@ -67,7 +66,7 @@ export function addFurnitureAssembly(
   assemblyDarkColor: any,
   assemblyLightColor: any,
 ) {
-  const assemblyGroup = new threeModuleMin.Group(),
+  const assemblyGroup = new THREE.Group(),
     assemblyOffsetFront = assemblyDepth * 0.49,
     assemblyOffsetTop = assemblyDepth * 0.12,
     assemblyOffsetBack = -assemblyHeight * 0.39
@@ -753,13 +752,13 @@ export function batchFurnitureMeshes(batchRoot: any, batchItemType: any) {
   for (const batchMeshGroup of meshesByBatchKey.values()) {
     if (batchMeshGroup.length < 2) continue
     const batchGeometries = batchMeshGroup.map((batchGeometryMesh: any) => {
-        const multiplyMatrices = new threeModuleMin.Matrix4().multiplyMatrices(invert, batchGeometryMesh.matrixWorld)
+        const multiplyMatrices = new THREE.Matrix4().multiplyMatrices(invert, batchGeometryMesh.matrixWorld)
         return batchGeometryMesh.geometry.clone().applyMatrix4(multiplyMatrices)
       }),
       mergedBatchGeometry = mergeGeometries(batchGeometries)
     if ((batchGeometries.forEach((batchGeometry: any) => batchGeometry.dispose()), !mergedBatchGeometry)) continue
     const batchTemplateMesh = batchMeshGroup[0],
-      mergedBatchMesh = new threeModuleMin.Mesh(mergedBatchGeometry, batchTemplateMesh.material)
+      mergedBatchMesh = new THREE.Mesh(mergedBatchGeometry, batchTemplateMesh.material)
     ;(mergedBatchMesh.castShadow = batchTemplateMesh.castShadow),
       (mergedBatchMesh.receiveShadow = batchTemplateMesh.receiveShadow),
       (mergedBatchMesh.renderOrder = batchTemplateMesh.renderOrder),
@@ -838,7 +837,7 @@ export function collectSharedMeshRecords(modelRootGroup: any) {
         isBatchable = false
         return
       }
-      const multiplyMatrices2 = new ns2.Matrix4().multiplyMatrices(invert2, candidateMesh.matrixWorld),
+      const multiplyMatrices2 = new THREE.Matrix4().multiplyMatrices(invert2, candidateMesh.matrixWorld),
         tg3 = buildMaterialSignature(candidateMesh)
       if (!tg3) {
         isBatchable = false
@@ -982,7 +981,7 @@ export function mergeStaticItemMeshesCore(
   for (const staticGroup of staticGroupsBySignature.values()) {
     if (staticGroup.length < 2) continue
     const clonedGeometries = staticGroup.map((mergedSourceMesh: any) => {
-        const multiplyMatrices4 = new ns2.Matrix4().multiplyMatrices(invert4, mergedSourceMesh.matrixWorld),
+        const multiplyMatrices4 = new THREE.Matrix4().multiplyMatrices(invert4, mergedSourceMesh.matrixWorld),
           clone5 = mergedSourceMesh.geometry.clone()
         if (isEmbeddedStage) {
           const keptAttributeNames = attributeNamesOf(mergedSourceMesh)
@@ -1004,7 +1003,7 @@ export function mergeStaticItemMeshesCore(
                   componentIndex < 4
                     ? sourceAttribute[componentAccessors[componentIndex]](vertexIndex)
                     : sourceAttribute.getComponent(vertexIndex, componentIndex)
-            clone5.setAttribute(keptAttribute, new ns2.BufferAttribute(float32Array, sourceAttribute.itemSize))
+            clone5.setAttribute(keptAttribute, new THREE.BufferAttribute(float32Array, sourceAttribute.itemSize))
           }
           if (!mergedSourceMesh.material.vertexColors) {
             const count2 = clone5.attributes.position.count,
@@ -1014,13 +1013,13 @@ export function mergeStaticItemMeshesCore(
               (componentArray[colorVertexIndex * 3] = color2.r),
                 (componentArray[colorVertexIndex * 3 + 1] = color2.g),
                 (componentArray[colorVertexIndex * 3 + 2] = color2.b)
-            clone5.setAttribute('color', new ns2.BufferAttribute(componentArray, 3))
+            clone5.setAttribute('color', new THREE.BufferAttribute(componentArray, 3))
           }
           if (!clone5.index) {
             const count3 = clone5.attributes.position.count,
               uint16Array = count3 <= 65536 ? new Uint16Array(count3) : new Uint32Array(count3)
             for (let indexVertex = 0; indexVertex < count3; indexVertex++) uint16Array[indexVertex] = indexVertex
-            clone5.setIndex(new ns2.BufferAttribute(uint16Array, 1))
+            clone5.setIndex(new THREE.BufferAttribute(uint16Array, 1))
           }
         }
         return clone5.applyMatrix4(multiplyMatrices4)
@@ -1031,7 +1030,7 @@ export function mergeStaticItemMeshesCore(
       isVertexColorInjected = isEmbeddedStage && !representativeMesh.material.vertexColors,
       clone6 = isVertexColorInjected ? representativeMesh.material.clone() : representativeMesh.material
     isVertexColorInjected && (clone6.color.setRGB(1, 1, 1), (clone6.vertexColors = true))
-    const mergedMesh = new ns2.Mesh(mergedGeometry, clone6)
+    const mergedMesh = new THREE.Mesh(mergedGeometry, clone6)
     isEmbeddedStage && (mergedMesh.matrixAutoUpdate = false),
       (mergedMesh.castShadow = representativeMesh.castShadow),
       (mergedMesh.receiveShadow = representativeMesh.receiveShadow),

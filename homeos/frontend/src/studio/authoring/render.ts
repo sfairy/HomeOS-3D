@@ -1,5 +1,5 @@
 import { StudioAppRuntime } from './app-runtime/contract'
-import * as ns2 from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { adaptiveDeviceLightBudget, adaptiveLightRenderCost, assessAdaptiveRenderFrames, clamp } from './plan/geometry'
 import { syncControlValue } from './editor-ui/controls'
 import { DEFAULT_BASE_LIGHTING, finite, normalizeBaseLighting } from './loaders/normalization'
@@ -193,12 +193,12 @@ export function applyCameraSnapshot(runtime: StudioAppRuntime, snapshotOptions: 
     runtime.setCameraMode(cs2.mode, {
       preserveView: false,
     })
-  const snapshotTargetVector = new ns2.Vector3(cs2.target.x, cs2.target.y, cs2.target.z)
+  const snapshotTargetVector = new THREE.Vector3(cs2.target.x, cs2.target.y, cs2.target.z)
   // zoom 也要跟着快照还原：只恢复 frameSize 会让「放大到 3 倍」在重开后回到 1 倍。
   const snapshotZoom = clampCameraZoom(cs2.zoom)
   runtime.appCtx.threeCamera.position.set(cs2.position.x, cs2.position.y, cs2.position.z),
     runtime.appCtx.threeCamera.up.copy(
-      cs2.view === 'top' ? runtime.buildCameraUpVector(cs2.topRotation) : new ns2.Vector3(0, 1, 0),
+      cs2.view === 'top' ? runtime.buildCameraUpVector(cs2.topRotation) : new THREE.Vector3(0, 1, 0),
     ),
     (runtime.appCtx.threeCamera.userData.viewportAspect ||= Math.max(
       runtime.selectElement('#preview-3d').clientWidth / Math.max(runtime.selectElement('#preview-3d').clientHeight, 1),
@@ -268,7 +268,7 @@ export function setCameraView(
     runtime.appCtx.threeCamera.isPerspectiveCamera)
   ) {
     runtime.applyCameraFocalLength()
-    const degToRad5 = ns2.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()),
+    const degToRad5 = THREE.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()),
       cameraFreeDistance = Math.max(bo2 / (2 * Math.tan(degToRad5 / 2)), 8)
     runtime.appCtx.threeCamera.position.set(clone.x, clone.y + cameraFreeDistance, clone.z)
   } else
@@ -304,10 +304,12 @@ export function setCameraMode(
   }
   const shouldPreserveView = modeChangeOptions.preserveView !== false,
     previousCamera = runtime.appCtx.threeCamera,
-    previousCameraTarget = runtime.appCtx.orbitControls?.target.clone() || new ns2.Vector3(0, 0.6, 0),
-    sub = previousCamera ? previousCamera.position.clone().sub(previousCameraTarget) : new ns2.Vector3(1.12, 1.42, 1.2),
+    previousCameraTarget = runtime.appCtx.orbitControls?.target.clone() || new THREE.Vector3(0, 0.6, 0),
+    sub = previousCamera
+      ? previousCamera.position.clone().sub(previousCameraTarget)
+      : new THREE.Vector3(1.12, 1.42, 1.2),
     defaultCameraDistance = Math.max(sub.length(), 2),
-    normalize = sub.lengthSq() > 1e-8 ? sub.normalize() : new ns2.Vector3(1.12, 1.42, 1.2).normalize(),
+    normalize = sub.lengthSq() > 1e-8 ? sub.normalize() : new THREE.Vector3(1.12, 1.42, 1.2).normalize(),
     newCameraAspect =
       previousCamera?.userData.viewportAspect ||
       Math.max(
@@ -324,16 +326,16 @@ export function setCameraMode(
         ? runtime.adjustFrameSize(bo3, newCameraAspect)
         : previousCamera?.userData.frameSize || 10
   if ((runtime.appCtx.orbitControls?.dispose(), cameraModeValue === 'perspective')) {
-    ;(runtime.appCtx.threeCamera = new ns2.PerspectiveCamera(36, newCameraAspect, 0.02, 200)),
+    ;(runtime.appCtx.threeCamera = new THREE.PerspectiveCamera(36, newCameraAspect, 0.02, 200)),
       runtime.applyCameraFocalLength(runtime.appCtx.threeCamera)
     const computedCameraDistance =
-        bo3 / (2 * Math.tan(ns2.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()) / 2)),
+        bo3 / (2 * Math.tan(THREE.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()) / 2)),
       cameraPlacementDistance = shouldPreserveView ? computedCameraDistance : defaultCameraDistance
     runtime.appCtx.threeCamera.position
       .copy(previousCameraTarget)
       .addScaledVector(normalize, Math.max(cameraPlacementDistance, 2))
   } else
-    (runtime.appCtx.threeCamera = new ns2.OrthographicCamera(-5, 5, 5, -5, 0.02, 200)),
+    (runtime.appCtx.threeCamera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.02, 200)),
       runtime.appCtx.threeCamera.position.copy(previousCameraTarget).addScaledVector(normalize, defaultCameraDistance),
       runtime.applyOrthoFrame(oc2, newCameraAspect, runtime.appCtx.threeCamera)
   runtime.appCtx.threeCamera.layers.enable(runtime.lampsLayerIndex),
@@ -341,7 +343,7 @@ export function setCameraMode(
     (runtime.appCtx.threeCamera.userData.frameSize = oc2),
     (runtime.appCtx.threeCamera.userData.cameraView = previousCamera?.userData.cameraView || 'free'),
     (runtime.appCtx.threeCamera.userData.topRotation = previousCamera?.userData.topRotation || 0),
-    runtime.appCtx.threeCamera.up.copy(previousCamera?.up || new ns2.Vector3(0, 1, 0)),
+    runtime.appCtx.threeCamera.up.copy(previousCamera?.up || new THREE.Vector3(0, 1, 0)),
     runtime.updateCameraPlanes(runtime.appCtx.threeCamera, previousCameraTarget),
     runtime.appCtx.threeCamera.lookAt(previousCameraTarget),
     runtime.appCtx.threeCamera.updateProjectionMatrix(),
@@ -374,8 +376,8 @@ export function applyCameraState(
     stateTargetValue?.isVector3 === true
       ? stateTargetValue
       : Array.isArray(stateTargetValue)
-        ? new ns2.Vector3().fromArray(stateTargetValue)
-        : new ns2.Vector3().copy(stateTargetValue || { x: 0, y: 0, z: 0 })
+        ? new THREE.Vector3().fromArray(stateTargetValue)
+        : new THREE.Vector3().copy(stateTargetValue || { x: 0, y: 0, z: 0 })
   const stateZoom = clampCameraZoom(cameraStateSnapshot?.zoom)
   const stateFocalLength =
     cameraStateSnapshot?.focalLength === null || cameraStateSnapshot?.focalLength === undefined
@@ -1715,10 +1717,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   appCtx.lightPreviewWorker?.close(), (appCtx.lightPreviewWorker = null)
   ctx.isBackgroundVisible = !isEmbeddedStage
   const retainedLayerKeySet = new Set(['items', 'lights'])
-  const snapshotOrthoCamera = new ns2.OrthographicCamera(),
-    snapshotPerspectiveCamera = new ns2.PerspectiveCamera(),
+  const snapshotOrthoCamera = new THREE.OrthographicCamera(),
+    snapshotPerspectiveCamera = new THREE.PerspectiveCamera(),
     cameraSyncState = {
-      matrix: new ns2.Matrix4(),
+      matrix: new THREE.Matrix4(),
       motion: null as any,
       camera: null as any,
       distance: 0,
@@ -1728,7 +1730,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       near: 0,
       far: 0,
     },
-    projectedScreenPoint = new ns2.Vector2()
+    projectedScreenPoint = new THREE.Vector2()
   function computeCameraFrameDistance(cameraFrameSpec: any) {
     return cameraFrameSpec.mode !== 'perspective'
       ? Math.max(1, cameraFrameSpec.frameSize || 10) /
@@ -1738,10 +1740,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         (snapshotPerspectiveCamera.zoom = cameraFrameSpec.zoom),
         snapshotPerspectiveCamera.setFocalLength(cameraFrameSpec.focalLength || 50),
         2 *
-          new ns2.Vector3()
+          new THREE.Vector3()
             .fromArray(cameraFrameSpec.position)
-            .distanceTo(new ns2.Vector3().fromArray(cameraFrameSpec.target)) *
-          Math.tan(ns2.MathUtils.degToRad(snapshotPerspectiveCamera.getEffectiveFOV()) / 2))
+            .distanceTo(new THREE.Vector3().fromArray(cameraFrameSpec.target)) *
+          Math.tan(THREE.MathUtils.degToRad(snapshotPerspectiveCamera.getEffectiveFOV()) / 2))
   }
   function syncSnapshotCamera() {
     if (!ctx.cameraMotionSpec) return
@@ -1788,7 +1790,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       zoom: 1,
     }),
       Object.assign(snapshotPerspectiveCamera, {
-        fov: ns2.MathUtils.radToDeg(2 * Math.atan(snapshotSceneHeight / (2 * syncSnapshotCameraCameraTargetDistance))),
+        fov: THREE.MathUtils.radToDeg(
+          2 * Math.atan(snapshotSceneHeight / (2 * syncSnapshotCameraCameraTargetDistance)),
+        ),
         aspect: viewportAspect,
         near: appCtx.threeCamera.near,
         far: appCtx.threeCamera.far,
@@ -2239,7 +2243,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               baseLightIntensity * normalizeLightBrightness(effectState.item, effectState.item.lightBrightness),
             lightTargetState = {
               intensity: effectState.isOn ? lightEffectOptionsTargetLightIntensity : 0,
-              color: new ns2.Color(
+              color: new THREE.Color(
                 lightEffectColorHex2(effectState.item.lightTemperature, effectState.item.lightColorRgb),
               ).toArray(),
             },
@@ -2261,7 +2265,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                         : 0
                       : affectedLight.intensity,
                     color: ht4
-                      ? new ns2.Color(
+                      ? new THREE.Color(
                           lightEffectColorHex2(effectState.previousKelvin, effectState.previousColorRgb),
                         ).toArray()
                       : affectedLight.color.toArray(),
@@ -2327,14 +2331,14 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           x: targetPlanX,
           y: targetPlanY,
         })
-      return new ns2.Vector3(
+      return new THREE.Vector3(
         $a5.x,
         sort9.indexOf(targetFloorRecord) * appCtx.studioProject.previewFloorGap + floorElevation,
         $a5.z,
       )
     }
     const floorElevationFloorModelOrigin = sceneModelOrigin(targetFloorRecord.scene, targetFloorRecord)
-    return new ns2.Vector3(
+    return new THREE.Vector3(
       (targetPlanX - floorElevationFloorModelOrigin.x) / floorElevationFloorPixelsPerMeter,
       floorElevation,
       (targetPlanY - floorElevationFloorModelOrigin.y) / floorElevationFloorPixelsPerMeter,
@@ -2346,10 +2350,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         appCtx.studioProject.floors.find((targetFloorEntry: any) => targetFloorEntry.id === lookupFloorId)?.scene
           .calibration?.pixelsPerMeter || 1,
       floorTargetPoint = planToWorldForFloor(lookupFloorId, 0, 0, 0)!
-    return new ns2.Matrix4()
+    return new THREE.Matrix4()
       .makeBasis(
         planToWorldForFloor(lookupFloorId, targetFloorPpm, 0, 0)!.sub(floorTargetPoint),
-        new ns2.Vector3(0, 1, 0),
+        new THREE.Vector3(0, 1, 0),
         planToWorldForFloor(lookupFloorId, 0, targetFloorPpm, 0)!.sub(floorTargetPoint),
       )
       .setPosition(floorTargetPoint)
@@ -2358,13 +2362,13 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     const ug3 = computeCourtyardBounds({
       physicalStack: appCtx.studioProject.uniformOverviewStack === true,
     })
-    if (ug3) return ug3.getCenter(new ns2.Vector3())
+    if (ug3) return ug3.getCenter(new THREE.Vector3())
     const isOverviewAllFloorsView = getPreviewFloorMode() === 'all'
     if (isOverviewAllFloorsView && appCtx.studioProject.floors.length < 2) return null
     const floors3 = isOverviewAllFloorsView
         ? appCtx.studioProject.floors
         : appCtx.studioProject.floors.filter((includedFloor: any) => includedFloor.id === appCtx.activeFloorId),
-      computeOverviewBoxOverviewBoundsBox = new ns2.Box3()
+      computeOverviewBoxOverviewBoundsBox = new THREE.Box3()
     let maxFloorElevation = 0
     for (const computeOverviewBoxOverviewFloor of floors3)
       for (const overviewWall of computeOverviewBoxOverviewFloor.scene.walls || []) {
@@ -2376,7 +2380,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                 x: wallPlanPoint.x,
                 z: wallPlanPoint.y,
               }
-          computeOverviewBoxOverviewBoundsBox.expandByPoint(new ns2.Vector3($a6.x, 0, $a6.z))
+          computeOverviewBoxOverviewBoundsBox.expandByPoint(new THREE.Vector3($a6.x, 0, $a6.z))
         }
         maxFloorElevation = Math.max(
           maxFloorElevation,
@@ -2384,7 +2388,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         )
       }
     if (computeOverviewBoxOverviewBoundsBox.isEmpty()) return null
-    const center = computeOverviewBoxOverviewBoundsBox.getCenter(new ns2.Vector3())
+    const center = computeOverviewBoxOverviewBoundsBox.getCenter(new THREE.Vector3())
     if (isOverviewAllFloorsView) {
       const floorElevations = floors3.map((stackFloor: any) => stackFloor.elevation),
         overviewStackGap =
@@ -2412,7 +2416,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         (ctx.renderKeyRef = appCtx.sceneRevisionCount),
         (ctx.renderViewRef = targetScopeKey),
         (ctx.viewportBaseCamera =
-          floorOverviewBox || (computedSceneBounds.isEmpty() ? null : computedSceneBounds.getCenter(new ns2.Vector3())))
+          floorOverviewBox ||
+          (computedSceneBounds.isEmpty() ? null : computedSceneBounds.getCenter(new THREE.Vector3())))
     }
     return (ctx.viewportBaseCamera || targetVector).clone()
   }
@@ -2426,8 +2431,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       activeCamera = appCtx.threeCamera,
       bind2 = configureOrbitControlsOrbitControls.update.bind(configureOrbitControlsOrbitControls)
     ctx.orbitTargetAnchor = configureOrbitControlsOrbitControls
-    const [orbitFrom, orbitDelta] = [new ns2.Quaternion(), new ns2.Quaternion()],
-      [orbitOffset, orbitShift] = [new ns2.Vector3(), new ns2.Vector3()]
+    const [orbitFrom, orbitDelta] = [new THREE.Quaternion(), new THREE.Quaternion()],
+      [orbitOffset, orbitShift] = [new THREE.Vector3(), new THREE.Vector3()]
     let cachedOrbitShiftPivot: any = null,
       cachedOrbitShiftProject: any = null,
       cachedOrbitShiftScope: any = null,
@@ -2515,7 +2520,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           const sub2 = activeCamera.position.clone().sub(configureOrbitControlsOrbitControls.target),
             targetDistance = Math.max(sub2.length(), 0.001)
           if (Math.hypot(sub2.x, sub2.z) < targetDistance * 0.00001 && sub2.y > 0) {
-            const quaternion = new ns2.Vector3(0, 1, 0).applyQuaternion(activeCamera.quaternion)
+            const quaternion = new THREE.Vector3(0, 1, 0).applyQuaternion(activeCamera.quaternion)
             ;(quaternion.y = 0),
               quaternion.normalize(),
               sub2.set(
@@ -2576,7 +2581,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               overviewOrbitPivot?.clone() ||
               fallbackPivotCenter?.clone() ||
               (fallbackPivotBounds && !fallbackPivotBounds.isEmpty()
-                ? fallbackPivotBounds.getCenter(new ns2.Vector3())
+                ? fallbackPivotBounds.getCenter(new THREE.Vector3())
                 : configureOrbitControlsOrbitControls.target.clone())),
               (cachedOrbitShiftProject = appCtx.studioProject),
               (cachedOrbitShiftScope = orbitShiftScope),
@@ -2645,7 +2650,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   const isRenderLoopPerformanceDiagnostics = hasPerformanceDiagnosticsFlag(),
     isBaselineGeometryMode = isRenderLoopPerformanceDiagnostics && urlFlag('geometry-detail') === 'baseline',
     reflectionDetail = createReflectionDetail({
-      THREE: ns2,
+      THREE,
       includeRuntime: !isBaselineGeometryMode,
       worldError: 0.06,
       ratio: 0.1,
@@ -2655,7 +2660,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       },
     }),
     reflectionPasses = createReflectionPasses({
-      THREE: ns2,
+      THREE,
       requestFrame: () => {
         groundReflections.changed(), renderStudioFrame()
       },
@@ -2716,7 +2721,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   const groundReflections = (appCtx.rendererLossHandler = createGroundReflections({
       passes: reflectionPasses,
       detail: reflectionDetail,
-      THREE: ns2,
+      THREE,
       renderer: appCtx.threeRenderer,
       scene: appCtx.threeScene,
       ...interactionResourcePolicy.reflections,
@@ -2825,7 +2830,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     motionPresentation.floor(suspendedFlag), setShadowsEnabled(suspendedFlag)
   }
   const floorTransition = createFloorTransition({
-      THREE: ns2,
+      THREE,
       getRoot: () => appCtx.sceneRootNode,
       dispose: disposeObjectTree,
       release: retainFloorNode,
@@ -2881,7 +2886,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       const motionRecord = floorTransition.records.find((motionRecordEntry: any) => motionRecordEntry.id === motionNode)
       return motionRecord
         ? (motionRecord.node.updateWorldMatrix(true, false),
-          (motionRecord.lightingTransform ||= new ns2.Matrix4())
+          (motionRecord.lightingTransform ||= new THREE.Matrix4())
             .copy(motionRecord.node.matrixWorld)
             .invert()
             .premultiply(appCtx.sceneRootNode.matrixWorld))
@@ -2893,7 +2898,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     }),
     bindNamedPageHideOnce(pageHideBindings, () => groundReflections.dispose())
   const { previousOnBeforeRender: onBeforeRender, disposeReflectionProbeMesh } = attachReflectionProbeMesh({
-    THREE: ns2 as unknown as Parameters<typeof attachReflectionProbeMesh>[0]['THREE'],
+    THREE: THREE as unknown as Parameters<typeof attachReflectionProbeMesh>[0]['THREE'],
     threeScene: appCtx.threeScene,
     pageHideBindings,
     shouldRefreshGeometry: () => ctx.shouldRefreshGeometry,
@@ -2928,7 +2933,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         appCtx.sceneRootNode?.updateWorldMatrix(true, true),
         appCtx.sceneRootNode?.traverse((probeNode: any) => {
           probeNode.userData?.environmentModelType === 'curtain' &&
-            ctx.geometryBoxes.push(new ns2.Box3().setFromObject(probeNode))
+            ctx.geometryBoxes.push(new THREE.Box3().setFromObject(probeNode))
         }),
         appCtx.threeScene.traverse((sceneShadowNode: any) => {
           sceneShadowNode.isLight &&
@@ -3008,7 +3013,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         (appCtx.threeRenderer.domElement.dataset.overviewDetailStats = JSON.stringify(overviewDetail.stats)))
   }
   const overviewDetail = createOverviewDetail({
-    THREE: ns2,
+    THREE,
     renderer: appCtx.threeRenderer,
     scene: appCtx.threeScene,
     getCamera: () => appCtx.threeCamera,
@@ -3051,7 +3056,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     return floorRoots.length ? floorRoots : [sceneRoot]
   }
   deps.interactionBatches = createInteractionBatches({
-    THREE: ns2 as unknown as Parameters<typeof createInteractionBatches>[0]['THREE'],
+    THREE: THREE as unknown as Parameters<typeof createInteractionBatches>[0]['THREE'],
     renderer: appCtx.threeRenderer,
     scene: appCtx.threeScene,
     isDynamicObject: (sceneNode: any) => effectCache?.isDynamicObject(sceneNode) === true,
@@ -3156,7 +3161,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         }),
       )
     },
-    THREE: ns2,
+    THREE,
     constrainCameraPose: constrainCameraPose2,
     container: selectElement('#preview-3d'),
     canvas: appCtx.threeRenderer.domElement,
@@ -3358,8 +3363,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       )
         return null
       ;(poseRoot = poseRoot.userData.vacuumMobileRoot || poseRoot), poseRoot.updateWorldMatrix(true, true)
-      const poseBoundsBox = new ns2.Box3(),
-        poseResultBox = new ns2.Box3()
+      const poseBoundsBox = new THREE.Box3(),
+        poseResultBox = new THREE.Box3()
       return (
         poseRoot.traverse((poseMesh: any) => {
           if (!(!poseMesh.isMesh || !poseMesh.geometry)) {
@@ -3379,9 +3384,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         poseBoundsBox.isEmpty()
           ? null
           : {
-              center: poseBoundsBox.getCenter(new ns2.Vector3()).toArray(),
-              size: poseBoundsBox.getSize(new ns2.Vector3()).toArray(),
-              forward: new ns2.Vector3(0, 0, 1).transformDirection(poseRoot.matrixWorld).toArray(),
+              center: poseBoundsBox.getCenter(new THREE.Vector3()).toArray(),
+              size: poseBoundsBox.getSize(new THREE.Vector3()).toArray(),
+              forward: new THREE.Vector3(0, 0, 1).transformDirection(poseRoot.matrixWorld).toArray(),
             }
       )
     },
@@ -3438,7 +3443,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             filterMesh.userData?.curtainMotionPanel
           )
         }),
-        pickRaycaster = new ns2.Raycaster(),
+        pickRaycaster = new THREE.Raycaster(),
         clampedSpreadRadius = Math.max(0, Math.min(12, pickSpreadRadius)),
         sampleOffsets = [
           [0, 0],
@@ -3461,7 +3466,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         objectsByMesh.has(floorId) || objectsByMesh.set(floorId, []), objectsByMesh.get(floorId).push(raycastMesh)
       }
       for (const [sampleOffsetX, sampleOffsetY] of sampleOffsets) {
-        const sampleNdcPoint = new ns2.Vector2(
+        const sampleNdcPoint = new THREE.Vector2(
           ((pointerClientX + sampleOffsetX - canvasClientRect.left) / canvasClientRect.width) * 2 - 1,
           1 - ((pointerClientY + sampleOffsetY - canvasClientRect.top) / canvasClientRect.height) * 2,
         )
@@ -3471,7 +3476,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             ? appCtx.overviewStackController.rayForFloor(raycastObject, sampleNdcPoint, pickRaycaster)
             : pickRaycaster.setFromCamera(sampleNdcPoint, appCtx.threeCamera)
           for (const rayIntersection of pickRaycaster.intersectObjects(raycastTargets, false)) {
-            const hitMaterialSource = (rayIntersection.object as ns2.Mesh).material,
+            const hitMaterialSource = (rayIntersection.object as THREE.Mesh).material,
               hitMaterial = Array.isArray(hitMaterialSource)
                 ? hitMaterialSource[rayIntersection.face?.materialIndex || 0]
                 : hitMaterialSource
@@ -3681,7 +3686,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       return computeCameraTarget(appCtx.orbitControls.target).toArray()
     },
     setOrbitPivot(orbitPivot: any) {
-      ;(ctx.orbitTargetVector = orbitPivot ? new ns2.Vector3().fromArray(orbitPivot) : null), configureOrbitControls()
+      ;(ctx.orbitTargetVector = orbitPivot ? new THREE.Vector3().fromArray(orbitPivot) : null), configureOrbitControls()
     },
     orbitCameraPose(orbitPose: any, topRotation: any) {
       const structuredClone2 = structuredClone(orbitPose),
@@ -3689,20 +3694,25 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       if (Math.abs(normalizedTopRotation) < 1e-12 || Math.abs(Math.abs(normalizedTopRotation) - Math.PI * 2) < 1e-12)
         return structuredClone2
       ctx.orbitTargetVector ||
-        (ctx.orbitTargetVector = computeCameraTarget(new ns2.Vector3().fromArray(orbitPose.target)))
-      const setFromAxisAngle = new ns2.Quaternion().setFromAxisAngle(new ns2.Vector3(0, 1, 0), normalizedTopRotation)
+        (ctx.orbitTargetVector = computeCameraTarget(new THREE.Vector3().fromArray(orbitPose.target)))
+      const setFromAxisAngle = new THREE.Quaternion().setFromAxisAngle(
+        new THREE.Vector3(0, 1, 0),
+        normalizedTopRotation,
+      )
       for (const cameraPoseKey of ['position', 'target'])
-        structuredClone2[cameraPoseKey] = new ns2.Vector3()
+        structuredClone2[cameraPoseKey] = new THREE.Vector3()
           .fromArray(orbitPose[cameraPoseKey])
           .sub(ctx.orbitTargetVector)
           .applyQuaternion(setFromAxisAngle)
           .add(ctx.orbitTargetVector)
           .toArray()
-      let array2 = new ns2.Vector3().fromArray(orbitPose.up || [0, 1, 0])
-      const sub5 = new ns2.Vector3().fromArray(orbitPose.position).sub(new ns2.Vector3().fromArray(orbitPose.target))
+      let array2 = new THREE.Vector3().fromArray(orbitPose.up || [0, 1, 0])
+      const sub5 = new THREE.Vector3()
+        .fromArray(orbitPose.position)
+        .sub(new THREE.Vector3().fromArray(orbitPose.target))
       if (array2.lengthSq() < 1e-12 || array2.clone().cross(sub5).lengthSq() < 1e-12) {
-        const degToRad7 = ns2.MathUtils.degToRad(finite(orbitPose.topRotation, 0))
-        ;(array2 = new ns2.Vector3(Math.sin(degToRad7), 0, -Math.cos(degToRad7))),
+        const degToRad7 = THREE.MathUtils.degToRad(finite(orbitPose.topRotation, 0))
+        ;(array2 = new THREE.Vector3(Math.sin(degToRad7), 0, -Math.cos(degToRad7))),
           array2.clone().cross(sub5).lengthSq() < 1e-12 && array2.set(1, 0, 0)
       }
       return ((structuredClone2.up = array2.applyQuaternion(setFromAxisAngle).toArray()), structuredClone2)
@@ -4026,9 +4036,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               : transitionFrame.mode === 'perspective'
                 ? 1
                 : 0,
-            distance: new ns2.Vector3()
+            distance: new THREE.Vector3()
               .fromArray(transitionFrame.position)
-              .distanceTo(new ns2.Vector3().fromArray(transitionFrame.target)),
+              .distanceTo(new THREE.Vector3().fromArray(transitionFrame.target)),
           }
         : null
       scheduleTask('motion-and-settle', () =>
@@ -4038,7 +4048,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     },
     setFloorSlideCameras(floorSlideCameras: any, floorSlideViews: any) {
       const measureCameraDistance = (slidePose: any) =>
-        new ns2.Vector3().fromArray(slidePose.position).distanceTo(new ns2.Vector3().fromArray(slidePose.target))
+        new THREE.Vector3().fromArray(slidePose.position).distanceTo(new THREE.Vector3().fromArray(slidePose.target))
       floorTransition.setSlideCameras(floorSlideCameras, floorSlideViews, {
         from: {
           height: ctx.cameraMotionSpec?.fromHeight ?? computeCameraFrameDistance(floorSlideCameras),
@@ -4097,10 +4107,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             ),
             cachedFloorPpm = cachedFloor.scene.calibration?.pixelsPerMeter || 1,
             worldPoint = this.worldPoint(cacheFloorId, 0, 0, 0),
-            setPosition = new ns2.Matrix4()
+            setPosition = new THREE.Matrix4()
               .makeBasis(
                 this.worldPoint(cacheFloorId, cachedFloorPpm, 0, 0).sub(worldPoint),
-                new ns2.Vector3(0, 1, 0),
+                new THREE.Vector3(0, 1, 0),
                 this.worldPoint(cacheFloorId, 0, cachedFloorPpm, 0).sub(worldPoint),
               )
               .setPosition(worldPoint)
@@ -4127,7 +4137,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       if (isSingleFloorTransition)
         unionBounds = computeVisibleHeight(appCtx.threeCamera, appCtx.orbitControls.target) * 1.2
       else {
-        const floorBoundsBox = new ns2.Box3()
+        const floorBoundsBox = new THREE.Box3()
         for (const capturedRecord of detachedRecords)
           capturedRecord.node.traverseVisible((transitionFloorIdVisibleNode: any) => {
             if (
@@ -4145,14 +4155,14 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                   geometry.boundingBox.clone().applyMatrix4(transitionFloorIdVisibleNode.matrixWorld),
                 )
           })
-        const size4 = floorBoundsBox.getSize(new ns2.Vector3())
+        const size4 = floorBoundsBox.getSize(new THREE.Vector3())
         unionBounds = Math.max(20, size4.x, size4.z) * 1.5
       }
       // 切层预准备（上游 `prepareFloorTravel`）：目标层模型先插队，
       // 过渡动画期间不再一层层「长出来」；目标是全楼层时按全部楼层排序。
       ;(appCtx as any).prioritizeFloorModels?.(transitionFloorId === 'all' ? sortedFloorIds : [transitionFloorId])
       const normalize4 = isSingleFloorTransition
-          ? new ns2.Vector3(0, 1, 0).applyQuaternion(appCtx.threeCamera.quaternion).normalize()
+          ? new THREE.Vector3(0, 1, 0).applyQuaternion(appCtx.threeCamera.quaternion).normalize()
           : null,
         indexOf =
           detachedRecords.find((scrollRecord: any) => Number.isFinite(scrollRecord.scrollPosition))?.scrollPosition ??
@@ -4314,7 +4324,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       pointFloorRecord.node.updateWorldMatrix(true, false)
       const pointFloorPpm = pointFloor.scene.calibration?.pixelsPerMeter || 1
       return transformPresentationPoint(
-        new ns2.Vector3(pointPlanX / pointFloorPpm, pointElevation, pointPlanY / pointFloorPpm)
+        new THREE.Vector3(pointPlanX / pointFloorPpm, pointElevation, pointPlanY / pointFloorPpm)
           .applyMatrix4(pointFloorRecord.baseFrame)
           .applyMatrix4(pointFloorRecord.node.matrixWorld),
       )
@@ -4387,7 +4397,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           Array.isArray(cameraInteractionOptions.focusPoint) &&
           cameraInteractionOptions.focusPoint.length === 3 &&
           cameraInteractionOptions.focusPoint.every(Number.isFinite)
-            ? new ns2.Vector3().fromArray(cameraInteractionOptions.focusPoint)
+            ? new THREE.Vector3().fromArray(cameraInteractionOptions.focusPoint)
             : null),
         cameraInteractionChanged ? buildCameraPose() : (appCtx.orbitControls.enabled = isCameraInteractionEnabled),
         configureOrbitControls()
@@ -5403,7 +5413,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     let lastError: unknown = null
     for (let index = 0; index < attempts.length; index += 1) {
       try {
-        const renderer = new ns2.WebGLRenderer(attempts[index] as any)
+        const renderer = new THREE.WebGLRenderer(attempts[index] as any)
         if (index > 0) {
           window.HomeOSLog?.warn?.('3D 渲染器已降级创建', {
             phase: 'studio-webgl-fallback',
@@ -5422,8 +5432,8 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     throw lastError || new Error('无法创建 WebGL 渲染器')
   }
   try {
-    ;(appCtx.threeScene = new ns2.Scene()),
-      (appCtx.threeCamera = new ns2.OrthographicCamera(-5, 5, 5, -5, 0.05, 200)),
+    ;(appCtx.threeScene = new THREE.Scene()),
+      (appCtx.threeCamera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.05, 200)),
       appCtx.threeCamera.layers.enable(lampsLayerIndex),
       (appCtx.threeRenderer = createRendererWithFallback()),
       // 在渲染函数末尾统一刷一次编辑叠层（灯位圆点 / 圆环 / 高度手柄）。
@@ -5440,13 +5450,13 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         scheduleStudioRender,
       })),
       appCtx.threeRenderer.setPixelRatio(computeRenderPixelRatio()),
-      (appCtx.threeRenderer.outputColorSpace = ns2.SRGBColorSpace),
-      (appCtx.threeRenderer.toneMapping = ns2.NeutralToneMapping),
+      (appCtx.threeRenderer.outputColorSpace = THREE.SRGBColorSpace),
+      (appCtx.threeRenderer.toneMapping = THREE.NeutralToneMapping),
       (appCtx.threeRenderer.toneMappingExposure = 1.04),
       isEmbeddedStage &&
         isEmbedStageMode &&
         ((appCtx.shadowAtlasCanvas = createMotionBuffer({
-          THREE: ns2,
+          THREE,
           renderer: appCtx.threeRenderer,
           maxSamples: interactionResourcePolicy.motion.maxSamples,
         })),
@@ -5454,15 +5464,15 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           disposeShadowAtlas(), appCtx.shadowAtlasCanvas.dispose()
         })),
       (appCtx.threeRenderer.shadowMap.enabled = !isEmbedStageMode || interactionResourcePolicy.stageSunShadow.enabled),
-      (appCtx.threeRenderer.shadowMap.type = ns2.VSMShadowMap),
+      (appCtx.threeRenderer.shadowMap.type = THREE.VSMShadowMap),
       previewViewportElement.append(appCtx.threeRenderer.domElement),
       isEmbeddedStage &&
         ((appCtx.compiledShaderCache = createBackgroundCache({
-          THREE: ns2,
+          THREE,
           renderer: appCtx.threeRenderer,
         })),
         (deps.effectCache = createEffectCache({
-          THREE: ns2,
+          THREE,
           renderer: appCtx.threeRenderer,
         })),
         (deps.previewResources = createPreviewResourceHandoff((resource: any) => resource?.dispose?.())),
@@ -5475,13 +5485,13 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       // 不写字面量：默认值来自设置（草稿）或相机对象，避免「按钮默认正交、相机默认透视」。
       syncCameraModeControls(),
       syncCameraViewControls(),
-      (appCtx.hemisphereLight = new ns2.HemisphereLight(12504556, 1515053, 1.12)),
+      (appCtx.hemisphereLight = new THREE.HemisphereLight(12504556, 1515053, 1.12)),
       appCtx.hemisphereLight.layers.enable(lampsLayerIndex),
       appCtx.threeScene.add(appCtx.hemisphereLight),
-      (appCtx.ambientLight = new ns2.AmbientLight(7175581, 0.42)),
+      (appCtx.ambientLight = new THREE.AmbientLight(7175581, 0.42)),
       appCtx.ambientLight.layers.enable(lampsLayerIndex),
       appCtx.threeScene.add(appCtx.ambientLight),
-      (appCtx.mainDirectionalLight = new ns2.DirectionalLight(14543103, 2.05)),
+      (appCtx.mainDirectionalLight = new THREE.DirectionalLight(14543103, 2.05)),
       appCtx.mainDirectionalLight.position.set(-7, 22, 6),
       (appCtx.mainDirectionalLight.castShadow = true),
       appCtx.mainDirectionalLight.shadow.mapSize.set(
@@ -5502,11 +5512,11 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       (appCtx.mainDirectionalLight.shadow.needsUpdate = true),
       appCtx.mainDirectionalLight.layers.enable(lampsLayerIndex),
       appCtx.threeScene.add(appCtx.mainDirectionalLight),
-      (appCtx.fillDirectionalLight = new ns2.DirectionalLight(8886724, 0.72)),
+      (appCtx.fillDirectionalLight = new THREE.DirectionalLight(8886724, 0.72)),
       appCtx.fillDirectionalLight.position.set(9, 7, -10),
       appCtx.fillDirectionalLight.layers.enable(lampsLayerIndex),
       appCtx.threeScene.add(appCtx.fillDirectionalLight),
-      (appCtx.topDirectionalLight = new ns2.DirectionalLight(15791103, 0.68)),
+      (appCtx.topDirectionalLight = new THREE.DirectionalLight(15791103, 0.68)),
       appCtx.topDirectionalLight.position.set(0, 16, 1),
       appCtx.topDirectionalLight.layers.enable(lampsLayerIndex),
       appCtx.threeScene.add(appCtx.topDirectionalLight),
@@ -5520,7 +5530,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
        */
       (appCtx.weatherAtmosphere = createWeatherAtmosphereController({
         appCtx,
-        THREE: ns2,
+        THREE,
         /**
          * 重绘一步：走「**不重算阴影**」的那条路径。
          *
@@ -5544,7 +5554,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         },
       })),
       (disposeWeatherHostMessages = installWeatherHostMessages(appCtx)),
-      (appCtx.sceneRootNode = new ns2.Group()),
+      (appCtx.sceneRootNode = new THREE.Group()),
       appCtx.threeScene.add(appCtx.sceneRootNode)
     let previousOverviewSource: any,
       previousOverviewGap: any,
@@ -5569,7 +5579,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         (appCtx.contactShadowController = null)
       if (!useRegion) {
         appCtx.lightPrecompileController = createSpotShadowAtlasController({
-          THREE: ns2,
+          THREE,
           renderer: appCtx.threeRenderer,
           scene: appCtx.threeScene,
           camera: appCtx.threeCamera,
@@ -5598,7 +5608,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         return
       }
       appCtx.contactShadowController = createContactShadowController({
-        THREE: ns2,
+        THREE,
         renderer: appCtx.threeRenderer,
         ...(isEmbeddedStage ? interactionResourcePolicy.contactShadows : {}),
         persistentCache: isEmbeddedStage ? stageStartup?.shadowCache : null,
@@ -5612,7 +5622,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
         canBuild: canBuildScene,
       })
       appCtx.regionLightController = createRegionLightController({
-        THREE: ns2,
+        THREE,
         renderer: appCtx.threeRenderer,
         reuseRendererMatrices: isEmbeddedStage && interactionResourcePolicy.reuseLightMatrices,
         scene: appCtx.threeScene,
@@ -5649,7 +5659,7 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
     }
 
     ;(appCtx.overviewStackController = createOverviewStack({
-      THREE: ns2,
+      THREE,
       renderer: appCtx.threeRenderer,
       scene: appCtx.threeScene,
       getCamera: () => appCtx.threeCamera,
@@ -5662,20 +5672,20 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
           appCtx.studioProject?.uniformOverviewStack &&
           (previousOverviewSource !== appCtx.studioProject || previousOverviewGap !== appCtx.sceneRevisionCount)
         ) {
-          const overviewBoundsBox = new ns2.Box3()
+          const overviewBoundsBox = new THREE.Box3()
           floorBoundsById = new Map()
           for (const overviewFloor of overviewFloors) {
             const floorBoundsPoints: any[] = []
             for (const floorWall of overviewFloor.scene.walls)
               for (const wallEndpoint of [floorWall.start, floorWall.end]) {
                 const $a3 = planToWorldPoint(overviewFloor, wallEndpoint)
-                overviewBoundsBox.expandByPoint(new ns2.Vector3($a3.x, 0, $a3.z)),
+                overviewBoundsBox.expandByPoint(new THREE.Vector3($a3.x, 0, $a3.z)),
                   floorBoundsPoints.push([$a3.x, 0, $a3.z], [$a3.x, finite(floorWall.height, 2.8), $a3.z])
               }
             floorBoundsById.set(overviewFloor.id, floorBoundsPoints)
           }
           ;(overviewStackCenter = (
-            overviewBoundsBox.isEmpty() ? new ns2.Vector3() : overviewBoundsBox.getCenter(new ns2.Vector3())
+            overviewBoundsBox.isEmpty() ? new THREE.Vector3() : overviewBoundsBox.getCenter(new THREE.Vector3())
           ).toArray()),
             (previousOverviewSource = appCtx.studioProject),
             (previousOverviewGap = appCtx.sceneRevisionCount)
@@ -5966,7 +5976,7 @@ export function resizeStudioRenderer(
     return
   }
   const previewStageElement = runtime.selectElement('#preview-3d'),
-    size = runtime.isEmbeddedStage ? runtime.appCtx.threeRenderer.getSize(new ns2.Vector2()) : null,
+    size = runtime.isEmbeddedStage ? runtime.appCtx.threeRenderer.getSize(new THREE.Vector2()) : null,
     viewportWidth = Math.max(shouldPreserveCanvasSize && size ? size.x : previewStageElement.clientWidth, 1),
     viewportHeight = Math.max(shouldPreserveCanvasSize && size ? size.y : previewStageElement.clientHeight, 1),
     isViewportSizeUnchanged = size?.x === viewportWidth && size?.y === viewportHeight,
@@ -6305,7 +6315,7 @@ export function refreshSceneRender(runtime: StudioAppRuntime, refreshOptions: Sc
     runtime.appCtx.lightingScheduler?.wake(),
     runtime.isEmbeddedStage &&
       (refreshOptions.scene === true || refreshOptions.shadows === true) &&
-      cacheObjectTransforms(runtime.appCtx.threeScene, ns2.Object3D),
+      cacheObjectTransforms(runtime.appCtx.threeScene, THREE.Object3D),
     refreshOptions.shadows === true &&
       runtime.appCtx.threeScene?.traverse((shadowLightObject: any) => {
         shadowLightObject.isLight &&
