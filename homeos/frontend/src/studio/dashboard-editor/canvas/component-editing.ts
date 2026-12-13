@@ -295,21 +295,21 @@ export function showCopySuccessDialog(deps: ComponentEditingDeps, copySuccessMes
 }
 
 export async function handleCopySuccessConfirm(deps: ComponentEditingDeps) {
-  const Ha2 = deps.editorCtx.copySuccessNavigationTarget
+  const pendingCopyTarget = deps.editorCtx.copySuccessNavigationTarget
   ;(deps.editorCtx.copySuccessNavigationTarget = null),
     deps.copyComponentSuccessDialogElement.close(),
-    Ha2 &&
-      (Ha2.projectId && Ha2.projectId !== deps.editorCtx.activeProject?.projectId
-        ? await deps.historyEntry(Ha2.projectId, Ha2.pagePath)
-        : Ha2.pagePath &&
-          Ha2.pagePath !== deps.pageSelectElement.value &&
-          ((deps.pageSelectElement.value = Ha2.pagePath),
+    pendingCopyTarget &&
+      (pendingCopyTarget.projectId && pendingCopyTarget.projectId !== deps.editorCtx.activeProject?.projectId
+        ? await deps.historyEntry(pendingCopyTarget.projectId, pendingCopyTarget.pagePath)
+        : pendingCopyTarget.pagePath &&
+          pendingCopyTarget.pagePath !== deps.pageSelectElement.value &&
+          ((deps.pageSelectElement.value = pendingCopyTarget.pagePath),
           deps.loadNavigationIconOptions(deps.pageSelectElement),
-          deps.editorCtx.editorRenderer?.navigate(Ha2.pagePath),
-          deps.editorCtx.dashboardPreviewRenderer?.navigate(Ha2.pagePath),
+          deps.editorCtx.editorRenderer?.navigate(pendingCopyTarget.pagePath),
+          deps.editorCtx.dashboardPreviewRenderer?.navigate(pendingCopyTarget.pagePath),
           deps.renderComponentLists(),
           deps.coverMotorButtonElement()),
-      deps.setComponentScope(Ha2.scope))
+      deps.setComponentScope(pendingCopyTarget.scope))
 }
 
 export function duplicateComponents(
@@ -326,7 +326,7 @@ export function duplicateComponents(
             findComponentLocation(duplicateDocument, duplicateComponentId),
           ]),
         ),
-        sort2 = removalPage
+        orderedSourceIds = removalPage
           .filter((sortedDuplicateComponentId) => copyLocationByComponentId.get(sortedDuplicateComponentId))
           .sort((duplicateIdA, duplicateIdB) => {
             const locationOfA = copyLocationByComponentId.get(duplicateIdA),
@@ -335,7 +335,7 @@ export function duplicateComponents(
           }),
         createdDuplicateIds: any[] = [],
         newIdBySourceId = new Map()
-      for (const duplicateSourceId of sort2) {
+      for (const duplicateSourceId of orderedSourceIds) {
         const duplicatedComponent = duplicateComponent(duplicateDocument, duplicateSourceId)
         duplicatedComponent &&
           (createdDuplicateIds.push(duplicatedComponent.id),
@@ -467,14 +467,14 @@ export async function renderCopyComponentDialog(deps: ComponentEditingDeps) {
     )
       return
     deps.editorCtx.copyTargetDraft = targetDraftResponse
-    const wE2 = deps.copyTargetsForDocument(targetDraftResponse.document)
-    deps.renderCopyTargetOptions(wE2),
+    const availableCopyTargets = deps.copyTargetsForDocument(targetDraftResponse.document)
+    deps.renderCopyTargetOptions(availableCopyTargets),
       deps.renderCopyScaleOptions(),
       deps.setSettingsMessage(
         deps.copyComponentPageMessageElement,
-        wE2.length ? '' : '目标仪表盘还没有可复制到的区域。',
+        availableCopyTargets.length ? '' : '目标仪表盘还没有可复制到的区域。',
       ),
-      (deps.copyComponentPageSubmitElement.disabled = !wE2.length)
+      (deps.copyComponentPageSubmitElement.disabled = !availableCopyTargets.length)
   } catch (copyTargetLoadError: any) {
     if (copyTargetLoadTokenSnapshot !== deps.editorCtx.copyTargetLoadToken) return
     deps.setSettingsMessage(deps.copyComponentPageMessageElement, copyTargetLoadError.message, 'error')
@@ -689,7 +689,7 @@ export function renderComponentList(
         }
         const { scope: payloadSourceId, sourceId: payloadMovingIds } = dragPayload,
           movingIds = Array.isArray(dragPayload.movingIds) ? dragPayload.movingIds : [payloadMovingIds],
-          contains3 = componentItemElement.classList.contains('drop-after')
+          isDropAfter = componentItemElement.classList.contains('drop-after')
         componentItemElement.classList.remove('drop-before', 'drop-after'),
           !(payloadSourceId !== listScope || !payloadMovingIds || movingIds.includes(listComponent.id)) &&
             ((deps.editorCtx.selectedComponentId = payloadMovingIds),
@@ -714,7 +714,7 @@ export function renderComponentList(
                   (dropIndexCollectionComponent: any) => dropIndexCollectionComponent.id === listComponent.id,
                 )
               dropTargetIndex < 0 ||
-                (remainingDropComponents.splice(dropTargetIndex + (contains3 ? 1 : 0), 0, ...movedDropComponents),
+                (remainingDropComponents.splice(dropTargetIndex + (isDropAfter ? 1 : 0), 0, ...movedDropComponents),
                 sharedComponents.splice(0, sharedComponents.length, ...remainingDropComponents),
                 applyCollectionLayerOrder(sharedComponents),
                 listScope === 'shared' && syncSharedComponentReferenceOrder(dropDocument))
@@ -745,20 +745,22 @@ export function renderComponentLists(deps: ComponentEditingDeps) {
     activeGroupComponent = deps.editorCtx.activeGroupId
       ? findComponent(deps.editorCtx.activeProject?.document, deps.editorCtx.activeGroupId)
       : null,
-    component2 = activeGroupComponent?.component?.type === 'group' ? activeGroupComponent.component : null
-  deps.editorCtx.activeGroupId && !component2 && (deps.editorCtx.activeGroupId = null)
+    activeGroupBody = activeGroupComponent?.component?.type === 'group' ? activeGroupComponent.component : null
+  deps.editorCtx.activeGroupId && !activeGroupBody && (deps.editorCtx.activeGroupId = null)
   const sharedListComponents =
-      component2 && activeGroupComponent!.scope === 'shared'
-        ? component2.children || []
+      activeGroupBody && activeGroupComponent!.scope === 'shared'
+        ? activeGroupBody.children || []
         : deps.editorCtx.activeProject?.document?.sharedComponents || [],
     pageListComponents =
-      component2 && activeGroupComponent!.scope === 'page' ? component2.children || [] : activePage?.components || []
+      activeGroupBody && activeGroupComponent!.scope === 'page'
+        ? activeGroupBody.children || []
+        : activePage?.components || []
   deps.renderComponentList(deps.sharedComponentListElement, sharedListComponents, '暂无侧边栏控件', 'shared'),
     deps.renderComponentList(deps.pageComponentListElement, pageListComponents, '暂无主页面控件', 'page'),
-    component2 &&
+    activeGroupBody &&
       deps.prependGroupBackButton(
         activeGroupComponent!.scope === 'shared' ? deps.sharedComponentListElement : deps.pageComponentListElement,
-        component2,
+        activeGroupBody,
       )
 }
 
@@ -774,10 +776,10 @@ export function setComponentScope(deps: ComponentEditingDeps, componentScopeName
 
 export function syncAddComponentButton(deps: ComponentEditingDeps) {
   const hasCurrentPage = !!deps.currentPage(),
-    some2 = ['shared', 'page'].some((templateScope) => listComponentTemplates(templateScope).length > 0)
-  ;(deps.addComponentButtonElement.disabled = !hasCurrentPage || !some2),
+    hasAnyTemplate = ['shared', 'page'].some((templateScope) => listComponentTemplates(templateScope).length > 0)
+  ;(deps.addComponentButtonElement.disabled = !hasCurrentPage || !hasAnyTemplate),
     (deps.addComponentButtonElement.title = hasCurrentPage
-      ? some2
+      ? hasAnyTemplate
         ? '从模板库添加控件'
         : '该区域暂无可用控件模板'
       : '请先新建页面')
