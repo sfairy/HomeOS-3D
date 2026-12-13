@@ -21,9 +21,7 @@
 /* Hit box stays inside the heading; drawing may visually overflow upward. */
 .interaction3d-stage .i3d-device-visual {
   --i3d-device-accent: #c9a26d;
-  --i3d-cover-open-position: 0%;
   --i3d-cover-open: 0;
-  --i3d-cover-tilt: 0.5;
   --i3d-cover-blade-open: 0;
   /* 梦幻帘翻转角度（0° 平铺闭合 → 90° 侧立打开）与轨道收拢比例（0–1）。 */
   --i3d-cover-slat-angle: 0deg;

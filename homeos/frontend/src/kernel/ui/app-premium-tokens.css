@@ -29,7 +29,6 @@
 
   /* 圆角：规范源 hos-design-system.css（--hos-radius-*），此处仅作别名引用 */
   --acc-radius: var(--hos-radius-card);
-  --acc-gap: 6px;
 
   --premium-fs-title: 18px;
   --premium-fs-body: 15px;
@@ -162,8 +161,6 @@
    */
   --set-violet: #a78bfa;
   --set-violet-rgb: 167, 139, 250;
-  --set-violet-bg: rgba(167, 139, 250, 0.12);
-  --set-violet-border: rgba(167, 139, 250, 0.22);
 
   /* ── 过渡（全局共享） ── */
   --set-transition-fast: 0.15s ease;

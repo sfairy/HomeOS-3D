@@ -615,17 +615,6 @@ input[type="range"].hos-range-ui:disabled {
   --accent-rgb: 10, 132, 255; /* 主色调 RGB，供 rgba() 使用 */
   --accent-rose: #ff375f; /* 玫瑰红 */
 
-  /* 7.3c 渐变预设（Gradient Presets）
-     预定义的渐变色组合，用于按钮、文字、装饰线
-     */
-  --gradient-sunset: linear-gradient(135deg, #ff6b3d 0%, #ff3b8b 50%, #bf5af2 100%);
-
-  /* 7.4 光晕色（Glow Colors）
-     各主题色对应的发光/辉光版本，用于 box-shadow 和 filter
-     透明度统一为 0.3~0.4，确保大面积使用时不过曝
-     */
-  --accent-glow: rgba(10, 132, 255, 0.4); /* 蓝色光晕 */
-
   /* 7.5 文字颜色层级（Text Hierarchy）
      五级透明度对应：主文字 / 次要 / 辅助 / 禁用 / 占位
      统一使用白色 rgba 叠加，确保在深色背景上始终可见
@@ -644,8 +633,6 @@ input[type="range"].hos-range-ui:disabled {
      （别名到 --hos-surface-* / --hos-border-*）；该表后加载，此处重复声明会被整体遮蔽。
      保留的本文件覆盖只有下方的 .perf-medium / .perf-low 性能分级（类选择器特指度更高）。 */
   --card-bg-4: rgba(255, 255, 255, 0.14); /* 卡片背景——高亮 */
-  --card-shadow: 0 8px 32px rgba(0, 0, 0, 0.25), 0 2px 8px rgba(0, 0, 0, 0.12); /* 卡片阴影——默认 */
-  --card-shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.15); /* 卡片阴影——悬停抬升 */
 
   /* 7.7 玻璃态背景（Glass Morphism）
      五级半透明白色背景 + 三级边框，用于毛玻璃效果
@@ -709,7 +696,6 @@ input[type="range"].hos-range-ui:disabled {
   --z-shell-anchor: 120; /* HA 降级 toast 的锚点与浮层 */
   /* ── 壳层基础叠放（自低向高，数值相同即顺序相同） ── */
   --z-shell-canvas: 10; /* .app-shell 自身，压住 .viewport-frame 的氛围光层 */
-  --z-shell-sidebar: 15; /* 右侧栏外层容器（.info-panel-outer） */
   --z-shell-footer: 20; /* 底部能耗页脚（.power-panel） */
   /* 3D 编辑器内的快捷键面板：只需压过编辑器自身的面板与浮层，不含壳层浮层 */
   --z-studio-shortcuts: 80;
@@ -741,8 +727,6 @@ input[type="range"].hos-range-ui:disabled {
   --hos-safe-right: env(safe-area-inset-right, 0px);
   --hos-safe-bottom: env(safe-area-inset-bottom, 0px);
   --hos-safe-left: env(safe-area-inset-left, 0px);
-
-  --radius-2xl: var(--hos-radius-shell); /* 极大圆角——主卡片（.ios-card） */
 
   /* 7.10b iPad 增强圆角
      大屏设备使用更大、更柔和的圆角
@@ -851,11 +835,6 @@ input[type="range"].hos-range-ui:disabled {
   opacity: 0.75;
   transform: scale(0.95);
 }
-
-/* ==========================================================================
-   10. 主题色快速切换工具类
-   覆盖 --accent 和 --accent-glow 变量，用于动态换肤
-   ========================================================================== */
 
 /* ---- 11. 入场动画工具类（GPU 3D 版本见性能优化区） ---- */
 

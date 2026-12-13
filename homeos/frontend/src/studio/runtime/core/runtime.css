@@ -2528,21 +2528,15 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 
 /*
  ── 附加面板 ────────────────────────────────────────────────────────────
- 控件区统一用 --i3d-control-max-height 收口，反馈条用 --i3d-feedback-top 贴顶；
- --extra-tracks 是 44px 行高的四分之一轨道（11px），附加卡按轨道对齐。
+ 控件区统一用 --i3d-control-max-height 收口，反馈条用 --i3d-feedback-top 贴顶。
  */
 .i3d-climate-panel {
   --i3d-control-max-height: 62vh;
   --i3d-feedback-top: 0px;
-  --extra-tracks: 4;
 }
 .i3d-climate-panel .i3d-popup-body {
   max-height: var(--i3d-control-max-height);
   overflow-y: auto;
-}
-.i3d-extra-card,
-.i3d-extra-native-panel {
-  --extra-tracks: 4;
 }
 .i3d-device-power {
   flex: none;

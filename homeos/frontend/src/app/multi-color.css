@@ -15,8 +15,6 @@
     var(--page-accent, #34d399) 0%,
     var(--page-accent-secondary, color-mix(in srgb, var(--page-accent, #34d399) 62%, white)) 100%
   );
-  /* 页面色外发光，用于 hover / 重点卡 */
-  --page-glow: 0 8px 28px color-mix(in srgb, var(--page-accent, #34d399) 22%, transparent);
   /* 卡片左上氛围层（低透明度 radial），供各卡片 background 叠加 */
   --page-card-tint: radial-gradient(
     ellipse 110% 72% at 0% 0%,

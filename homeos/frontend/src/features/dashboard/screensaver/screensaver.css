@@ -12,7 +12,6 @@
 .ss-overlay {
   --ss-scale: 1.35;
   --ss-design-w: 1366px;
-  --ss-design-h: 1024px;
   --ss-time-pct: 24;
   --ss-sep-pct: 17;
   --ss-sec-pct: 7;
@@ -24,7 +23,6 @@
   --ss-wx-stats-px: 15px;
   --ss-canvas-w: 1366px;
   --ss-canvas-h: 1024px;
-  --ss-vw: 100vw;
   --ss-vh: 100dvh;
   --ss-vmin: 100vmin;
   --ss-brand-top: 51px;

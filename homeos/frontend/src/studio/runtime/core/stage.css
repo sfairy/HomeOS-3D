@@ -12,15 +12,6 @@
 @import "./stage-device-visual.css";
 @import "/static/modules/interaction3d/natural-theme.css";
 
-/* U18: bridge --i3d visual tokens onto --hos so stage HUD follows design system */
-.interaction3d-stage {
-  --i3d-fs-micro: var(--hos-fs-1, 11px);
-  --i3d-fs-caption: var(--hos-fs-2, 12px);
-  --i3d-fs-body: var(--hos-fs-3, 13px);
-  --i3d-touch-min: var(--hos-touch-min, 44px);
-  --i3d-dur-fast: var(--hos-dur-fast);
-  --i3d-dur-base: var(--hos-dur-base);
-}
 .interaction3d-stage.is-render-suspended *,
 .interaction3d-stage.is-render-suspended *:before,
 .interaction3d-stage.is-render-suspended *:after {

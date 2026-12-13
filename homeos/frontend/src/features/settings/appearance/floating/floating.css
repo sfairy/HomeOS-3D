@@ -46,7 +46,6 @@
   --afh-ease: var(--ease-smooth);
   --afh-accent-strong: color-mix(in srgb, var(--afh-accent, var(--set-neutral)) 72%, #fff);
   --afh-accent-border: color-mix(in srgb, var(--afh-accent, var(--set-neutral)) 42%, #1a1d28);
-  --afh-accent-bg: color-mix(in srgb, var(--afh-accent, var(--set-neutral)) 24%, #12141c);
   /* 浮动组件强调色族：色相一一对应，浅色变体用于渐变起点。
      下方所有 `--card-tone` / `--badge-tone` / 渐变都从这里取值 ——
      重复写裸值会让「改一处」变成「改五处，漏一处就花」。 */
