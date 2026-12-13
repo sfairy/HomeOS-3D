@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from .host import HomeToolsHost, _error_message, _s, friendly_name, logger
+from .host import DomainEntityTexts, HomeToolsHost, _error_message, _s, logger, resolve_domain_entity
 
 #: 单次查询最长天数（超过按 31 天截断，避免把一年的事件塞进上下文）
 MAX_RANGE_DAYS = 31
@@ -18,6 +18,9 @@ MAX_EVENTS = 50
 MAX_SUMMARY_CHARS = 120
 MAX_LOCATION_CHARS = 120
 MAX_DESCRIPTION_CHARS = 500
+
+#: 单实体解析的错误文案（日历族措辞）
+_TEXTS = DomainEntityTexts(label="日历", plural="日历", none_hint="日历")
 
 
 def _calendar_entities(state_store: Any) -> list[dict[str, Any]]:
@@ -75,32 +78,7 @@ class HomeToolsCalendarMixin(HomeToolsHost):
 
     def _resolve_calendar_entity(self, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
         """解析目标日历：显式 entity_id 优先，否则要求唯一可读日历。"""
-        explicit = _s(args.get("entity_id")).strip()
-        if explicit:
-            if not explicit.startswith("calendar."):
-                return {"error": "entity_id 须为 calendar.*"}
-            if not self._may_read(explicit, actor):
-                return {"error": f"当前账号无权查看日历 {explicit}"}
-            entity = self._state_store.get(explicit)
-            if entity is None:
-                return {"error": f"未找到日历 {explicit}"}
-            return {"entity_id": explicit, "name": friendly_name(entity)}
-        candidates = [
-            entity
-            for entity in _calendar_entities(self._state_store)
-            if self._may_read(str(entity.get("entity_id") or ""), actor)
-        ]
-        if not candidates:
-            return {"error": "家里没有可用的日历（HA 未配置 calendar 实体）"}
-        if len(candidates) > 1:
-            return {
-                "error": "有多个日历，请先确认要操作哪一个",
-                "candidates": [
-                    {"entity_id": entity.get("entity_id"), "name": friendly_name(entity)} for entity in candidates[:10]
-                ],
-            }
-        entity = candidates[0]
-        return {"entity_id": str(entity.get("entity_id")), "name": friendly_name(entity)}
+        return resolve_domain_entity(self, args, actor, domain="calendar", texts=_TEXTS, lister=_calendar_entities)
 
     async def _list_calendar_events(self, entity_id: str, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
         """读取时间窗内的事件（默认现在起 7 天）。"""

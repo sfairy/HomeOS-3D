@@ -7,13 +7,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from .host import HomeToolsHost, _error_message, _s, friendly_name, logger
+from .host import DomainEntityTexts, HomeToolsHost, _error_message, _s, logger, resolve_domain_entity
 
 # ===== lists =====
 #: 清单条目文本上限（HA 侧没有硬限制，但列表展示会撑破，先收敛）
 MAX_ITEM_CHARS = 200
 #: 单次返回条目上限
 MAX_ITEMS = 100
+
+#: 单实体解析的错误文案（清单族措辞）
+_TEXTS = DomainEntityTexts(label="清单", plural="待办清单", none_hint="待办 / 购物清单")
 
 #: 动作 → HA 服务
 _ACTION_SERVICE: dict[str, str] = {
@@ -104,32 +107,7 @@ class HomeToolsListsMixin(HomeToolsHost):
 
     def _resolve_todo_entity(self, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
         """解析目标清单：显式 entity_id 优先，否则要求唯一可读清单。"""
-        explicit = _s(args.get("entity_id")).strip()
-        if explicit:
-            if not explicit.startswith("todo."):
-                return {"error": "entity_id 须为 todo.*"}
-            if not self._may_read(explicit, actor):
-                return {"error": f"当前账号无权查看清单 {explicit}"}
-            entity = self._state_store.get(explicit)
-            if entity is None:
-                return {"error": f"未找到清单 {explicit}"}
-            return {"entity_id": explicit, "name": friendly_name(entity)}
-        candidates = [
-            entity
-            for entity in _todo_entities(self._state_store)
-            if self._may_read(str(entity.get("entity_id") or ""), actor)
-        ]
-        if not candidates:
-            return {"error": "家里没有可用的待办 / 购物清单（HA 未配置 todo 实体）"}
-        if len(candidates) > 1:
-            return {
-                "error": "有多个待办清单，请先确认要操作哪一个",
-                "candidates": [
-                    {"entity_id": entity.get("entity_id"), "name": friendly_name(entity)} for entity in candidates[:10]
-                ],
-            }
-        entity = candidates[0]
-        return {"entity_id": str(entity.get("entity_id")), "name": friendly_name(entity)}
+        return resolve_domain_entity(self, args, actor, domain="todo", texts=_TEXTS, lister=_todo_entities)
 
     async def _list_todo_items(self, entity_id: str, actor: Any = None) -> dict[str, Any]:
         """读取清单条目（HA 的 ``todo.get_items`` 需要 ``return_response``）。"""

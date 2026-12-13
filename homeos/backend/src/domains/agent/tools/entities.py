@@ -513,30 +513,49 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
             result = await result
         return result if isinstance(result, dict) else None
 
+    async def _percent_service(
+        self,
+        args: dict[str, Any],
+        actor: AgentActor | None,
+        *,
+        domain: str,
+        service: str,
+        field: str,
+        target_key: str,
+    ) -> dict[str, Any]:
+        """把 0-100 的百分比参数下发到单个实体（灯光亮度 / 窗帘开合度同构）。
+
+        ``field`` 是模型传入的参数名，也是错误文案里的称呼；``target_key`` 是 HA
+        ``service_data`` 里的字段名。两者不一致（brightness → brightness_pct）时不能合并。
+        """
+        entity_id = _s(args.get("entity_id"))
+        raw_value = args.get(field)
+        try:
+            value = float(raw_value) if raw_value is not None else float("nan")
+        except (TypeError, ValueError):  # fmt: skip
+            value = float("nan")
+        if not entity_id.startswith(f"{domain}."):
+            return {"error": f"entity_id 须为 {domain}.*"}
+        if math.isnan(value) or value < 0 or value > 100:  # NaN 判定
+            return {"error": f"{field} 须为 0-100"}
+        return await self._control_device(
+            {
+                "domain": domain,
+                "service": service,
+                "entity_id": entity_id,
+                # 对齐 JS Math.round：四舍五入到最近整数
+                "service_data": {target_key: _math_round(value)},
+            },
+            actor,
+        )
+
     async def _set_light_brightness(
         self,
         args: dict[str, Any],
         actor: AgentActor | None = None,
     ) -> dict[str, Any]:
-        entity_id = _s(args.get("entity_id"))
-        raw_brightness = args.get("brightness")
-        try:
-            brightness = float(raw_brightness) if raw_brightness is not None else float("nan")
-        except (TypeError, ValueError):  # fmt: skip
-            brightness = float("nan")
-        if not entity_id.startswith("light."):
-            return {"error": "entity_id 须为 light.*"}
-        if math.isnan(brightness) or brightness < 0 or brightness > 100:  # NaN 判定
-            return {"error": "brightness 须为 0-100"}
-        return await self._control_device(
-            {
-                "domain": "light",
-                "service": "turn_on",
-                "entity_id": entity_id,
-                # 对齐 JS Math.round：四舍五入到最近整数
-                "service_data": {"brightness_pct": _math_round(brightness)},
-            },
-            actor,
+        return await self._percent_service(
+            args, actor, domain="light", service="turn_on", field="brightness", target_key="brightness_pct"
         )
 
     async def _set_cover_position(
@@ -544,24 +563,8 @@ class HomeToolsEntitiesMixin(HomeToolsHost):
         args: dict[str, Any],
         actor: AgentActor | None = None,
     ) -> dict[str, Any]:
-        entity_id = _s(args.get("entity_id"))
-        raw_position = args.get("position")
-        try:
-            position = float(raw_position) if raw_position is not None else float("nan")
-        except (TypeError, ValueError):  # fmt: skip
-            position = float("nan")
-        if not entity_id.startswith("cover."):
-            return {"error": "entity_id 须为 cover.*"}
-        if math.isnan(position) or position < 0 or position > 100:  # NaN 判定
-            return {"error": "position 须为 0-100"}
-        return await self._control_device(
-            {
-                "domain": "cover",
-                "service": "set_cover_position",
-                "entity_id": entity_id,
-                "service_data": {"position": _math_round(position)},
-            },
-            actor,
+        return await self._percent_service(
+            args, actor, domain="cover", service="set_cover_position", field="position", target_key="position"
         )
 
     async def _media_control(

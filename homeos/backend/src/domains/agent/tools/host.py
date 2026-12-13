@@ -16,7 +16,8 @@ import json
 import logging
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from ....platform.core.http.errors import BusinessException
@@ -176,6 +177,61 @@ def friendly_name(entity: dict[str, Any]) -> str:
     if isinstance(attributes, dict):
         return str(_or(attributes.get("friendly_name"), entity.get("entity_id")))
     return str(entity.get("entity_id") or "")
+
+
+@dataclass(frozen=True)
+class DomainEntityTexts:
+    """「单实体解析」的四类错误文案：各工具族措辞不同，但结构完全一致。"""
+
+    #: 单数称呼，用于「无权查看 X」「未找到 X」
+    label: str
+    #: 多选提示里的称呼（「有多个 …」）
+    plural: str
+    #: 空可用列表里的称呼（「家里没有可用的 …」）
+    none_hint: str
+
+
+def resolve_domain_entity(
+    host: HomeToolsHost,
+    args: dict[str, Any],
+    actor: Any,
+    *,
+    domain: str,
+    texts: DomainEntityTexts,
+    lister: Callable[[Any], list[dict[str, Any]]],
+) -> dict[str, Any]:
+    """解析目标实体：显式 ``entity_id`` 优先，否则要求该 domain 下唯一可读实体。
+
+    清单（todo.*）与日历（calendar.*）的解析规则逐行同构 —— 前缀校验、读权限、
+    不存在、空列表、多选候选五步都一样，只有文案与实体枚举函数不同。返回
+    ``{"entity_id", "name"}`` 或 ``{"error", "candidates"?}``，错误文案就是模型看到的内容。
+    """
+    explicit = _s(args.get("entity_id")).strip()
+    if explicit:
+        if not explicit.startswith(f"{domain}."):
+            return {"error": f"entity_id 须为 {domain}.*"}
+        if not host._may_read(explicit, actor):
+            return {"error": f"当前账号无权查看{texts.label} {explicit}"}
+        entity = host._state_store.get(explicit)
+        if entity is None:
+            return {"error": f"未找到{texts.label} {explicit}"}
+        return {"entity_id": explicit, "name": friendly_name(entity)}
+    candidates = [
+        entity
+        for entity in lister(host._state_store)
+        if host._may_read(str(entity.get("entity_id") or ""), actor)
+    ]
+    if not candidates:
+        return {"error": f"家里没有可用的{texts.none_hint}（HA 未配置 {domain} 实体）"}
+    if len(candidates) > 1:
+        return {
+            "error": f"有多个{texts.plural}，请先确认要操作哪一个",
+            "candidates": [
+                {"entity_id": entity.get("entity_id"), "name": friendly_name(entity)} for entity in candidates[:10]
+            ],
+        }
+    entity = candidates[0]
+    return {"entity_id": str(entity.get("entity_id")), "name": friendly_name(entity)}
 
 
 def _or(value: Any, default: Any) -> Any:
