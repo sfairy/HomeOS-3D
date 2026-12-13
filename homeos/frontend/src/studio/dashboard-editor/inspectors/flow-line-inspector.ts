@@ -201,13 +201,13 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
             headingWrapper.append(visibilityToggle),
             inspectorState.fields.set(visibilityKey, visibilityToggle),
             (visibilityToggle.onclick = () => {
-              const component2 = inspectorState.component,
+              const visibilityComponent = inspectorState.component,
                 visibilityOptions = inspectorState.options
-              component2 &&
+              visibilityComponent &&
                 Promise.resolve(
-                  visibilityOptions.onChange(component2.id, {
+                  visibilityOptions.onChange(visibilityComponent.id, {
                     properties: {
-                      [visibilityKey]: !(normalizeFlowLine(component2.properties) as any)[visibilityKey],
+                      [visibilityKey]: !(normalizeFlowLine(visibilityComponent.properties) as any)[visibilityKey],
                     },
                   }),
                 ).catch((toggleError) => visibilityOptions.onError?.(toggleError))
@@ -242,15 +242,15 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
       entityPickerLabel.append(entityPickerButton),
       (inspectorState.entityButton = entityPickerButton),
       (entityPickerButton.onclick = () => {
-        const component3 = inspectorState.component,
+        const pickerComponent = inspectorState.component,
           entityPickerOptions = inspectorState.options
-        component3 &&
+        pickerComponent &&
           Promise.resolve(
             entityPickerOptions.pickEntity?.(
               entityPickerButton,
-              component3.bindings?.entity?.entityId || '',
+              pickerComponent.bindings?.entity?.entityId || '',
               (selectedEntityId: any) =>
-                entityPickerOptions.onChange(component3.id, {
+                entityPickerOptions.onChange(pickerComponent.id, {
                   bindings: {
                     entity: {
                       entityId: selectedEntityId || null,
@@ -298,9 +298,9 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
     const handleFieldChange = (changeEvent: any, isPreview: any) => {
       const target = changeEvent.target,
         fieldName = target.name,
-        component4 = inspectorState.component,
+        editedComponent = inspectorState.component,
         changeOptions = inspectorState.options
-      if (!component4 || !inspectorState.fields.has(fieldName) || fieldName === 'type') return
+      if (!editedComponent || !inspectorState.fields.has(fieldName) || fieldName === 'type') return
       let checked = target.type === 'checkbox' ? target.checked : target.value,
         changePayload
       if ((numericRangeByProperty as any)[fieldName] || (geometryRangeByProperty as any)[fieldName]) {
@@ -308,7 +308,7 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
         const clampRange = (numericRangeByProperty as any)[fieldName] || (geometryRangeByProperty as any)[fieldName]
         ;(checked = flowClamp(checked, clampRange[0], clampRange[1])),
           (changePayload = (geometryRangeByProperty as any)[fieldName]
-            ? flowLineGeometryChange(component4, changeOptions.document?.canvas, fieldName, checked)
+            ? flowLineGeometryChange(editedComponent, changeOptions.document?.canvas, fieldName, checked)
             : {
                 properties: {
                   [fieldName]: checked / (clampRange[2] || 1),
@@ -346,8 +346,8 @@ export function renderFlowLineInspector(hostElement: any, inspectorComponent: an
               },
             })
       isPreview
-        ? changeOptions.onPreview?.(component4.id, changePayload)
-        : Promise.resolve(changeOptions.onChange(component4.id, changePayload)).catch((changeError) =>
+        ? changeOptions.onPreview?.(editedComponent.id, changePayload)
+        : Promise.resolve(changeOptions.onChange(editedComponent.id, changePayload)).catch((changeError) =>
             changeOptions.onError?.(changeError),
           )
     }
