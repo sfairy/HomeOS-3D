@@ -673,7 +673,7 @@ import {
   createExternalModelManager,
   ALL_ITEM_MODELS,
 } from './loaders/studio-external-models'
-import { createPlanDrawingTools as createPlanDrawingTools2 } from './plan/canvas-primitives'
+import { createPlanDrawingTools } from './plan/canvas-primitives'
 import {
   DEFAULT_BASE_LIGHTING,
   finite,
@@ -3527,7 +3527,7 @@ export function bootStudio(): void {
           drawPoint: drawPointMarker,
           drawOpenEndpointWarning: drawPolygonPath,
           drawFloatingLabel: drawLabelText,
-        } = createPlanDrawingTools2({
+        } = createPlanDrawingTools({
           context: planCanvasRenderer,
           planToScreen: planToScreen,
           screenToPlan: screenToPlan,
@@ -4790,7 +4790,7 @@ export function bootStudio(): void {
             createLightGroup()
             return
           }
-          const { property: Oi2, label: Oi3, value: Oi4 } = appCtx.pendingLightPropertyApply,
+          const { property: propertyKey, label: propertyLabel, value: propertyValue } = appCtx.pendingLightPropertyApply,
             lightTargetItemIdSet = new Set(
               collectLightTargetInputs()
                 .filter((checkedTargetInput: any) => checkedTargetInput.checked)
@@ -4807,19 +4807,19 @@ export function bootStudio(): void {
           const lightTargetChanges = lightTargetItems
             .map((lightTargetChangeItem) => ({
               item: lightTargetChangeItem,
-              value: normalizeLightPropertyValue(Oi2, Oi4, lightTargetChangeItem.type),
+              value: normalizeLightPropertyValue(propertyKey, propertyValue, lightTargetChangeItem.type),
             }))
             .filter(
               (lightTargetChange) =>
-                Math.abs(finite(lightTargetChange.item[Oi2]) - lightTargetChange.value) > 0.000001,
+                Math.abs(finite(lightTargetChange.item[propertyKey]) - lightTargetChange.value) > 0.000001,
             )
           if (lightTargetChanges.length) {
             deselectAll()
             for (const appliedLightTargetChange of lightTargetChanges)
-              appliedLightTargetChange.item[Oi2] = appliedLightTargetChange.value
+              appliedLightTargetChange.item[propertyKey] = appliedLightTargetChange.value
             refreshScopeItems('lights'), markDocumentDirty()
           }
-          createLightGroup(), showToast('已将' + Oi3 + '应用到 ' + lightTargetItems.length + ' 盏灯。', 'success')
+          createLightGroup(), showToast('已将' + propertyLabel + '应用到 ' + lightTargetItems.length + ' 盏灯。', 'success')
         }),
         selectElement('#courtyard-gate-style').addEventListener('change', () => {
           const gatePlacedElement = getSelectedObject(),
@@ -5567,18 +5567,18 @@ export function bootStudio(): void {
               appCtx.threeRenderer.compile(materialTestGroup, appCtx.threeCamera, appCtx.threeScene)
             const uniqueMaterialCount = new Set(materialTestResults).size
             for (let materialWaitFrameIndex = 0; materialWaitFrameIndex < 600; materialWaitFrameIndex += 1) {
-              const modelLoadState5 = externalModelRegistry.modelLoadState()
-              if (modelLoadState5.active === 0 && modelLoadState5.queued === 0) break
+              const pendingModelLoadState = externalModelRegistry.modelLoadState()
+              if (pendingModelLoadState.active === 0 && pendingModelLoadState.queued === 0) break
               await ensureRenderReady()
             }
-            const modelLoadState6 = externalModelRegistry.modelLoadState(),
+            const finalModelLoadState = externalModelRegistry.modelLoadState(),
               materialTestStats = {
                 models: 3,
                 slots: materialTestResults.length,
                 unique: uniqueMaterialCount,
                 shared: materialTestResults.length - uniqueMaterialCount,
-                cacheMaterials: modelLoadState6.materials,
-                cacheReuses: modelLoadState6.materialReuses,
+                cacheMaterials: finalModelLoadState.materials,
+                cacheReuses: finalModelLoadState.materialReuses,
               }
             document.documentElement.dataset.materialTestStats = JSON.stringify(materialTestStats)
             const materialTestStatusElement = document.createElement('output')
