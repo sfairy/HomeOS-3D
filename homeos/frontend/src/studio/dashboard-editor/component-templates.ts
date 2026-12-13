@@ -193,16 +193,16 @@ const displayTemplates = [
           // 离线万年历：默认关闭；开启后点击时间打开公历/农历/节气面板。
           calendarEnabled: false,
         },
-        { width: timeComponentDimensions2, height: timeComponentDimensions3 } = timeComponentDimensions(timeProperties)
+        { width: timeWidth, height: timeHeight } = timeComponentDimensions(timeProperties)
       return {
         id: timeComponentId,
         type: 'time',
         componentVersion: 1,
         position: {
-          x: (timeCanvasWidth - timeComponentDimensions2) / 2,
-          y: (timeCanvasHeight - timeComponentDimensions3) / 2,
-          width: timeComponentDimensions2,
-          height: timeComponentDimensions3,
+          x: (timeCanvasWidth - timeWidth) / 2,
+          y: (timeCanvasHeight - timeHeight) / 2,
+          width: timeWidth,
+          height: timeHeight,
           rotation: 0,
           zIndex: 1,
         },
@@ -241,16 +241,16 @@ const displayTemplates = [
           lineGap: 8,
           opacity: 1,
         },
-        { width: dateComponentDimensions2, height: dateComponentDimensions3 } = dateComponentDimensions(dateProperties)
+        { width: dateWidth, height: dateHeight } = dateComponentDimensions(dateProperties)
       return {
         id: dateComponentId,
         type: 'date',
         componentVersion: 1,
         position: {
-          x: (dateCanvasWidth - dateComponentDimensions2) / 2,
-          y: (dateCanvasHeight - dateComponentDimensions3) / 2,
-          width: dateComponentDimensions2,
-          height: dateComponentDimensions3,
+          x: (dateCanvasWidth - dateWidth) / 2,
+          y: (dateCanvasHeight - dateHeight) / 2,
+          width: dateWidth,
+          height: dateHeight,
           rotation: 0,
           zIndex: 1,
         },
@@ -300,8 +300,7 @@ const displayTemplates = [
           lineGap: 7,
           opacity: 1,
         },
-        { width: weatherComponentDimensions2, height: weatherComponentDimensions3 } =
-          weatherComponentDimensions(weatherProperties),
+        { width: weatherWidth, height: weatherHeight } = weatherComponentDimensions(weatherProperties),
         weatherBindings: Record<string, unknown> = {}
       return (
         weatherEntityId &&
@@ -317,10 +316,10 @@ const displayTemplates = [
           type: 'weather',
           componentVersion: 1,
           position: {
-            x: (weatherCanvasWidth - weatherComponentDimensions2) / 2,
-            y: (weatherCanvasHeight - weatherComponentDimensions3) / 2,
-            width: weatherComponentDimensions2,
-            height: weatherComponentDimensions3,
+            x: (weatherCanvasWidth - weatherWidth) / 2,
+            y: (weatherCanvasHeight - weatherHeight) / 2,
+            width: weatherWidth,
+            height: weatherHeight,
             rotation: 0,
             zIndex: 1,
           },
@@ -1809,8 +1808,8 @@ export function listComponentTemplates(scope: any) {
     .filter((listedTemplate) => listedTemplate.scopes?.includes(scope))
     .sort((leftTemplate, rightTemplate) => {
       const indexOf = list.indexOf(leftTemplate.id),
-        indexOf2 = list.indexOf(rightTemplate.id)
-      return (indexOf < 0 ? Number.MAX_SAFE_INTEGER : indexOf) - (indexOf2 < 0 ? Number.MAX_SAFE_INTEGER : indexOf2)
+        rightIndex = list.indexOf(rightTemplate.id)
+      return (indexOf < 0 ? Number.MAX_SAFE_INTEGER : indexOf) - (rightIndex < 0 ? Number.MAX_SAFE_INTEGER : rightIndex)
     })
 }
 export function createComponentFromTemplate(templateId: any, templateOptions: any) {
@@ -1826,7 +1825,7 @@ export function createComponentFromTemplate(templateId: any, templateOptions: an
     componentDefaults = (componentDefaultsByType as any)[options.type]
   if (!componentDefaults) return options
   const propertiesDraft = structuredClone(componentDefaults.properties || {}),
-    structuredClone3 = structuredClone(componentDefaults.style || {}),
+    styleDraft = structuredClone(componentDefaults.style || {}),
     dimensions = componentDefaults.dimensions,
     position = {
       ...options.position,
@@ -1849,7 +1848,7 @@ export function createComponentFromTemplate(templateId: any, templateOptions: an
     },
     style: {
       ...options.style,
-      ...structuredClone3,
+      ...styleDraft,
     },
   }
 }
