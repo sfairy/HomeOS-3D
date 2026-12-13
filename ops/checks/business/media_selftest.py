@@ -381,10 +381,186 @@ def _upload_stream() -> None:
     main()
 
 
+def _media_scene() -> None:
+    """影音场景编排自检：预设表、单步并发、步骤顺序、失败聚合、未知预设兼容。
+
+    回归背景：``apply_scene`` 原本是七个 ``elif`` 分支，每个分支里对灯光/播放器逐台
+    ``await``——十几台设备就要排十几轮往返。改成「预设表 + 单步并发」之后，
+    这里钉住五条契约，任何一条破了都说明表项或并发语义写错了：
+
+    1. ``PRESETS`` 与 ``PRESET_PLANS`` 一一对应（新增预设不许只改一处）；
+    2. 步骤顺序就是语义：睡眠先暂停媒体再关灯，派对先调音量再 join；
+    3. 单步内部确有并发，且同时在飞不超过 ``MEDIA_SCENE_CONCURRENCY``；
+    4. 部分设备失败时 ``ok`` 为 false，失败项按设备顺序返回，播放器快照保序；
+    5. 未知预设保持旧行为：不下发、不报错，仍返回播放器快照。
+    """
+
+    import asyncio
+    from typing import Any
+
+    from _selftest_harness import check, ensure_repo_on_path, report
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.media.lifestyle.media_scene import (
+        MEDIA_SCENE_CONCURRENCY,
+        PRESET_PLANS,
+        PRESETS,
+        MediaSceneService,
+    )
+
+    class FakeHa:
+        """记录调用与「同时在飞峰值」的 HA 替身。"""
+
+        def __init__(
+            self,
+            *,
+            fail: set[str] | None = None,
+            states: dict[str, dict[str, Any]] | None = None,
+            entities: list[str] | None = None,
+        ) -> None:
+            self.calls: list[tuple[str, str, str, dict[str, Any]]] = []
+            self.inflight = 0
+            self.max_inflight = 0
+            self._fail = fail or set()
+            self._states = states or {}
+            self._entities = entities or []
+
+        async def call_service(
+            self, domain: str, service: str, entity_id: str, data: dict[str, Any]
+        ) -> None:
+            self.calls.append((domain, service, entity_id, dict(data)))
+            self.inflight += 1
+            self.max_inflight = max(self.max_inflight, self.inflight)
+            try:
+                # 让出两次事件循环：串行实现永远看到 inflight==1，并发实现才会出现峰值 >1。
+                await asyncio.sleep(0)
+                await asyncio.sleep(0)
+                if entity_id in self._fail:
+                    raise RuntimeError(f"HA 拒绝 {entity_id}")
+            finally:
+                self.inflight -= 1
+
+        async def fetch_entities_by_domain(self, _domain: str) -> list[dict[str, Any]]:
+            return [{"entity_id": entity_id} for entity_id in self._entities]
+
+        async def fetch_entity_state(self, entity_id: str) -> dict[str, Any] | None:
+            return self._states.get(entity_id)
+
+    class FakeConfig:
+        def get(self, _key: str, default: Any = None) -> Any:
+            return default
+
+        async def update(self, _values: dict[str, Any]) -> None:
+            return None
+
+    def run(ha: FakeHa, preset: str, opts: dict[str, Any]) -> dict[str, Any]:
+        service = MediaSceneService(ha, FakeConfig())
+        return asyncio.run(service.apply_scene(preset, opts))
+
+    def player_states(players: list[str]) -> dict[str, dict[str, Any]]:
+        return {
+            player: {
+                "entity_id": player,
+                "state": "playing",
+                "attributes": {"media_title": "片头", "volume_level": 0.4},
+            }
+            for player in players
+        }
+
+    lights = ["light.a", "light.b", "light.c"]
+    players = ["media_player.a", "media_player.b"]
+
+    # 1) 预设表与下发计划一一对应
+    check(
+        "每个预设都有下发计划",
+        [preset["id"] for preset in PRESETS] == list(PRESET_PLANS),
+        repr(list(PRESET_PLANS)),
+    )
+
+    # 2) 观影：先灯光后播放器，动作文案不变，玩家状态保序
+    ha = FakeHa(states=player_states(players))
+    movie = run(ha, "movie", {"lights": lights, "mediaPlayers": players})
+    check("观影 ok", movie["ok"] is True, repr(movie.get("errors")))
+    check("观影动作文案", movie["actions"] == ["灯光调暗至10%", "媒体音量50%"], repr(movie["actions"]))
+    check("观影调用总数", len(ha.calls) == 5, str(len(ha.calls)))
+    check(
+        "先灯光后播放器",
+        [call[0] for call in ha.calls] == ["light"] * 3 + ["media_player"] * 2,
+        repr([call[0] for call in ha.calls]),
+    )
+    check(
+        "灯光亮度 10",
+        all(call[3].get("brightness_pct") == 10 for call in ha.calls if call[0] == "light"),
+    )
+    check("播放器状态保序", [state["entity_id"] for state in movie["playerStates"]] == players)
+    check("确实并发而不是串行", ha.max_inflight >= 2, str(ha.max_inflight))
+
+    # 3) 睡眠：先暂停媒体再关灯（步骤顺序即语义）
+    ha = FakeHa()
+    run(ha, "sleep", {"lights": lights, "mediaPlayers": players})
+    check(
+        "睡眠先暂停媒体",
+        [call[1] for call in ha.calls[: len(players)]] == ["media_pause"] * len(players),
+        repr([call[1] for call in ha.calls]),
+    )
+    check(
+        "睡眠后关灯",
+        [call[1] for call in ha.calls[len(players) :]] == ["turn_off"] * len(lights),
+        repr([call[1] for call in ha.calls]),
+    )
+
+    # 4) 派对：先调音量，再 join（而不是先 join）
+    ha = FakeHa()
+    party = run(ha, "party", {"lights": lights, "mediaPlayers": players})
+    check(
+        "派对动作含多房间同步",
+        party["actions"] == ["灯光全亮+流光", "媒体音量70%", "多房间同步"],
+        repr(party["actions"]),
+    )
+    check("派对最后一步是 join", ha.calls[-1][1] == "join", repr(ha.calls[-1]))
+    check("join 指定主/从播放器", ha.calls[-1][3] == {"group_members": players[1:]}, repr(ha.calls[-1][3]))
+
+    # 5) 并发上限：20 台灯时峰值正好是上限，绝不超过
+    many_lights = [f"light.x{index}" for index in range(20)]
+    ha = FakeHa()
+    run(ha, "movie", {"lights": many_lights, "mediaPlayers": []})
+    check(
+        "并发峰值不超过上限",
+        ha.max_inflight <= MEDIA_SCENE_CONCURRENCY,
+        str(ha.max_inflight),
+    )
+    check("并发峰值用满上限", ha.max_inflight == MEDIA_SCENE_CONCURRENCY, str(ha.max_inflight))
+
+    # 6) 部分失败：ok=false，失败项按设备顺序，成功的仍然照做
+    ha = FakeHa(fail={"light.b"})
+    partial = run(ha, "music", {"lights": lights, "mediaPlayers": players})
+    check("部分失败时 ok=false", partial["ok"] is False)
+    check("失败项按设备顺序", [item["entityId"] for item in partial["errors"]] == ["light.b"])
+    check("失败不影响其余设备", len(ha.calls) == 5, str(len(ha.calls)))
+
+    # 7) 未知预设：保持旧行为（不下发、不报错、仍返回快照）
+    ha = FakeHa(states=player_states(players))
+    unknown = run(ha, "no-such-preset", {"lights": lights, "mediaPlayers": players})
+    check("未知预设仍 ok", unknown["ok"] is True, repr(unknown.get("errors")))
+    check("未知预设无动作", unknown["actions"] == [], repr(unknown["actions"]))
+    check("未知预设不下发", ha.calls == [], repr(ha.calls))
+    check("未知预设仍返回快照", [state["entity_id"] for state in unknown["playerStates"]] == players)
+
+    # 8) 未指定播放器时按 domain 现查，且状态按现查顺序返回
+    ha = FakeHa(entities=["media_player.z"], states=player_states(["media_player.z"]))
+    auto = run(ha, "off", {"lights": []})
+    check("自动发现播放器", auto["players"] == ["media_player.z"], repr(auto["players"]))
+    check("关闭只关媒体设备", [call[1] for call in ha.calls] == ["turn_off"], repr(ha.calls))
+
+    report("影音场景编排")
+
+
 def main() -> int:
     _media_ticket()
     _apple_tv_remote()
     _upload_stream()
+    _media_scene()
     report("媒体与上传")
     return 0
 

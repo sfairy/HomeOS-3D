@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import dataclass
 from typing import Any
+
+from ....platform.core.runtime.concurrency import gather_map
 
 logger = logging.getLogger("homeos.system.lifestyle.media")
 
@@ -17,6 +20,97 @@ PRESETS: list[dict[str, Any]] = [
     {"id": "sleep", "label": "睡眠", "opensPlayer": False},
     {"id": "off", "label": "关闭", "opensPlayer": False},
 ]
+
+#: 一次场景下发里同时最多几个 HA 调用在飞。与 ``HA_ENTITY_FETCH_CONCURRENCY`` 同档：
+#: 再高不会更快（HA 的 control_pool 与 httpx 连接池都会排队），只会挤占其它实时请求。
+MEDIA_SCENE_CONCURRENCY = 8
+
+
+@dataclass(frozen=True)
+class _ServiceStep:
+    """「对一组设备下发同一个服务调用」——场景表的最小单位。"""
+
+    domain: str
+    #: "lights"（灯光）或 "players"（媒体播放器）
+    targets: str
+    service: str
+    data: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class _PresetPlan:
+    """一个预设 = 一串顺序确定的步骤 + 尾部可选的多房间同步 + 面向用户的动作摘要。"""
+
+    steps: tuple[_ServiceStep, ...]
+    actions: tuple[str, ...]
+    group_sync: bool = False
+
+
+#: 预设 ID → 下发计划。顺序即语义（睡眠先暂停媒体再关灯），不要按领域重排。
+PRESET_PLANS: dict[str, _PresetPlan] = {
+    "movie": _PresetPlan(
+        steps=(
+            _ServiceStep("light", "lights", "turn_on", {"brightness_pct": 10}),
+            _ServiceStep("media_player", "players", "volume_set", {"volume_level": 0.5}),
+        ),
+        actions=("灯光调暗至10%", "媒体音量50%"),
+    ),
+    "music": _PresetPlan(
+        steps=(
+            _ServiceStep("light", "lights", "turn_on", {"brightness_pct": 60}),
+            _ServiceStep("media_player", "players", "volume_set", {"volume_level": 0.4}),
+        ),
+        actions=("灯光60%", "媒体音量40%"),
+    ),
+    "party": _PresetPlan(
+        steps=(
+            _ServiceStep(
+                "light",
+                "lights",
+                "turn_on",
+                {"brightness_pct": 100, "effect": "colorloop"},
+            ),
+            _ServiceStep("media_player", "players", "volume_set", {"volume_level": 0.7}),
+        ),
+        actions=("灯光全亮+流光", "媒体音量70%", "多房间同步"),
+        group_sync=True,
+    ),
+    "gaming": _PresetPlan(
+        steps=(
+            _ServiceStep(
+                "light",
+                "lights",
+                "turn_on",
+                {"brightness_pct": 80, "rgb_color": [120, 90, 220]},
+            ),
+            _ServiceStep("media_player", "players", "volume_set", {"volume_level": 0.6}),
+        ),
+        actions=("灯光80%+冷色氛围", "媒体音量60%"),
+    ),
+    "morning": _PresetPlan(
+        steps=(
+            _ServiceStep(
+                "light",
+                "lights",
+                "turn_on",
+                {"brightness_pct": 100, "color_temp": 400},
+            ),
+            _ServiceStep("media_player", "players", "volume_set", {"volume_level": 0.3}),
+        ),
+        actions=("灯光全亮暖白", "媒体音量30%"),
+    ),
+    "sleep": _PresetPlan(
+        steps=(
+            _ServiceStep("media_player", "players", "media_pause", {}),
+            _ServiceStep("light", "lights", "turn_off", {}),
+        ),
+        actions=("暂停媒体", "关闭灯光"),
+    ),
+    "off": _PresetPlan(
+        steps=(_ServiceStep("media_player", "players", "turn_off", {}),),
+        actions=("关闭所有媒体设备",),
+    ),
+}
 
 
 class MediaSceneService:
@@ -66,74 +160,20 @@ class MediaSceneService:
         options = opts or {}
         players = options.get("mediaPlayers") or await self._all_players()
         lights: list[str] = options.get("lights") or []
-        actions: list[str] = []
         errors: list[dict[str, Any]] = []
 
-        if preset == "movie":
-            for light in lights:
-                errors += _collect(await self._safe("light", "turn_on", light, {"brightness_pct": 10}))
-            for player in players:
-                errors += _collect(
-                    await self._safe("media_player", "volume_set", player, {"volume_level": 0.5})
-                )
-            actions += ["灯光调暗至10%", "媒体音量50%"]
-        elif preset == "music":
-            for light in lights:
-                errors += _collect(await self._safe("light", "turn_on", light, {"brightness_pct": 60}))
-            for player in players:
-                errors += _collect(
-                    await self._safe("media_player", "volume_set", player, {"volume_level": 0.4})
-                )
-            actions += ["灯光60%", "媒体音量40%"]
-        elif preset == "party":
-            for light in lights:
-                errors += _collect(
-                    await self._safe(
-                        "light", "turn_on", light, {"brightness_pct": 100, "effect": "colorloop"}
-                    )
-                )
-            for player in players:
-                errors += _collect(
-                    await self._safe("media_player", "volume_set", player, {"volume_level": 0.7})
-                )
-            sync = await self.group_sync(players)
-            if not sync.get("ok") and sync.get("errors"):
-                errors += sync["errors"]
-            actions += ["灯光全亮+流光", "媒体音量70%", "多房间同步"]
-        elif preset == "sleep":
-            for player in players:
-                errors += _collect(await self._safe("media_player", "media_pause", player, {}))
-            for light in lights:
-                errors += _collect(await self._safe("light", "turn_off", light, {}))
-            actions += ["暂停媒体", "关闭灯光"]
-        elif preset == "gaming":
-            for light in lights:
-                errors += _collect(
-                    await self._safe(
-                        "light", "turn_on", light, {"brightness_pct": 80, "rgb_color": [120, 90, 220]}
-                    )
-                )
-            for player in players:
-                errors += _collect(
-                    await self._safe("media_player", "volume_set", player, {"volume_level": 0.6})
-                )
-            actions += ["灯光80%+冷色氛围", "媒体音量60%"]
-        elif preset == "morning":
-            for light in lights:
-                errors += _collect(
-                    await self._safe(
-                        "light", "turn_on", light, {"brightness_pct": 100, "color_temp": 400}
-                    )
-                )
-            for player in players:
-                errors += _collect(
-                    await self._safe("media_player", "volume_set", player, {"volume_level": 0.3})
-                )
-            actions += ["灯光全亮暖白", "媒体音量30%"]
-        elif preset == "off":
-            for player in players:
-                errors += _collect(await self._safe("media_player", "turn_off", player, {}))
-            actions += ["关闭所有媒体设备"]
+        # 预设 = 表项，不再是一条条 for 循环：步骤本身按「灯光先、播放器后」等语义排列，
+        # 单步内部对同组设备并发下发（串行会让延迟随设备数线性增长）。
+        plan = PRESET_PLANS.get(preset)
+        if plan is not None:
+            for step in plan.steps:
+                errors += await self._apply_step(step, lights, players)
+            if plan.group_sync:
+                sync = await self.group_sync(players)
+                if not sync.get("ok") and sync.get("errors"):
+                    errors += sync["errors"]
+        # 未知 preset 保持旧行为：不下发、不报错，仍返回播放器快照。
+        actions = list(plan.actions) if plan is not None else []
 
         player_states = await self._snapshot_players(players)
         logger.info("影音场景[%s]已应用: %s", preset, ",".join(actions))
@@ -150,25 +190,50 @@ class MediaSceneService:
             result["errors"] = errors
         return result
 
+    async def _apply_step(
+        self, step: _ServiceStep, lights: list[str], players: list[str]
+    ) -> list[dict[str, Any]]:
+        """对一组设备并发下发同一个服务调用；失败项按设备顺序返回。"""
+        targets = lights if step.targets == "lights" else players
+        if not targets:
+            return []
+
+        async def call(entity_id: str, _index: int) -> dict[str, Any]:
+            return await self._safe(step.domain, step.service, entity_id, step.data)
+
+        results = await gather_map(targets, call, limit=MEDIA_SCENE_CONCURRENCY)
+        errors: list[dict[str, Any]] = []
+        for result in results:
+            errors += _collect(result)
+        return errors
+
     async def _snapshot_players(self, players: list[str]) -> list[dict[str, Any]]:
+        """并发拉取播放器状态；结果顺序与 ``players`` 一致，失败/无状态的跳过。"""
+
+        async def fetch(entity_id: str, _index: int) -> dict[str, Any] | None:
+            entity = await self._ha_connector.fetch_entity_state(entity_id)
+            if not entity:
+                return None
+            attrs = entity.get("attributes") or {}
+            state_entry: dict[str, Any] = {
+                "entity_id": entity_id,
+                "state": entity.get("state"),
+            }
+            if attrs.get("media_title") is not None:
+                state_entry["media_title"] = attrs.get("media_title")
+            if attrs.get("volume_level") is not None:
+                state_entry["volume_level"] = attrs.get("volume_level")
+            return state_entry
+
+        rows = await gather_map(
+            players, fetch, limit=MEDIA_SCENE_CONCURRENCY, return_exceptions=True
+        )
         states: list[dict[str, Any]] = []
-        for entity_id in players:
-            try:
-                entity = await self._ha_connector.fetch_entity_state(entity_id)
-                if not entity:
-                    continue
-                attrs = entity.get("attributes") or {}
-                state_entry: dict[str, Any] = {
-                    "entity_id": entity_id,
-                    "state": entity.get("state"),
-                }
-                if attrs.get("media_title") is not None:
-                    state_entry["media_title"] = attrs.get("media_title")
-                if attrs.get("volume_level") is not None:
-                    state_entry["volume_level"] = attrs.get("volume_level")
-                states.append(state_entry)
-            except Exception as err:
-                logger.debug("媒体播放器状态拉取跳过 %s: %s", entity_id, err)
+        for row in rows:
+            if isinstance(row, dict):
+                states.append(row)
+            elif isinstance(row, BaseException):
+                logger.debug("媒体播放器状态拉取跳过: %s", row)
         return states
 
     # 播放列表
@@ -218,9 +283,13 @@ class MediaSceneService:
         return out
 
     async def unjoin(self, players: list[str]) -> dict[str, Any]:
+        async def call(entity_id: str, _index: int) -> dict[str, Any]:
+            return await self._safe("media_player", "unjoin", entity_id, {})
+
+        results = await gather_map(players, call, limit=MEDIA_SCENE_CONCURRENCY)
         errors: list[dict[str, Any]] = []
-        for player in players:
-            errors += _collect(await self._safe("media_player", "unjoin", player, {}))
+        for result in results:
+            errors += _collect(result)
         out: dict[str, Any] = {"ok": not errors, "players": players}
         if errors:
             out["errors"] = errors
