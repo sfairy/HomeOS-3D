@@ -11,10 +11,11 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
-import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { isPortListening } from './lib/net.mjs'
 import { BACKEND_PORT_LIST, DEBUG_PORT_LIST, FRONTEND_PORT_LIST, port as portOf, waitForPort } from './ports.mjs'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -563,24 +564,6 @@ function startFrontendWatchBuild() {
 /* ------------------------------------------------------------------ *
  * 端口预检 / 局域网地址 / .env
  * ------------------------------------------------------------------ */
-
-/** 探测本机回环地址上 `port` 是否已有服务在监听。 */
-function isPortListening(port) {
-  return new Promise((resolve) => {
-    let settled = false
-    const finish = (value) => {
-      if (settled) return
-      settled = true
-      socket.destroy()
-      resolve(value)
-    }
-    const socket = net.connect({ host: '127.0.0.1', port: Number(port) })
-    socket.setTimeout(500)
-    socket.once('connect', () => finish(true))
-    socket.once('timeout', () => finish(false))
-    socket.once('error', () => finish(false))
-  })
-}
 
 /** 启动前预检服务端口；已被占用时立刻中止，不拉起任何子进程。 */
 async function ensurePortsAvailable({ frontend, debug }) {

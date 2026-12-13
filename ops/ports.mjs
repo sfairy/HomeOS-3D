@@ -38,27 +38,5 @@ export const BACKEND_PORT_LIST = portListOf(['appApi', 'storeApi'])
 export const FRONTEND_PORT_LIST = portListOf(['viteApp', 'viteStore'])
 export const DEBUG_PORT_LIST = portListOf(['debugApp', 'debugStore'])
 
-export async function waitForPort(portNumber, options = {}) {
-  const { timeoutMs = 15_000, intervalMs = 100, host = '127.0.0.1', shouldStop } = options
-  const net = await import('node:net')
-  const deadline = Date.now() + timeoutMs
-  const probe = () =>
-    new Promise((resolve) => {
-      const socket = net.connect({ host, port: Number(portNumber) })
-      const finish = (value) => {
-        socket.destroy()
-        resolve(value)
-      }
-      socket.setTimeout(Math.max(intervalMs, 200))
-      socket.once('connect', () => finish(true))
-      socket.once('timeout', () => finish(false))
-      socket.once('error', () => finish(false))
-    })
-
-  for (;;) {
-    if (await probe()) return true
-    if (shouldStop?.()) return false
-    if (Date.now() >= deadline) return false
-    await new Promise((resolve) => setTimeout(resolve, intervalMs))
-  }
-}
+/** 轮询端口直到可连或超时（实现见 `lib/net.mjs`，与单次探测共用同一套 socket 语义）。 */
+export { waitForPort } from './lib/net.mjs'

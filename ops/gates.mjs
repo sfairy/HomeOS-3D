@@ -38,10 +38,11 @@
  */
 import { spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
-import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import process from 'node:process'
+
+import { isPortListening } from './lib/net.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const CONTEXT = process.env.HOMEOS_GATE_CONTEXT === 'ci' ? 'ci' : 'local'
@@ -350,7 +351,7 @@ async function devServerServing() {
     [8801, '主应用 API'],
     [8805, '主应用 Vite'],
   ]) {
-    if (await portResponding(port)) {
+    if (await isPortListening(port, { timeoutMs: 1000 })) {
       return { serving: true, reason: `${label}（127.0.0.1:${port}）有响应，dist/ 可能正被服务` }
     }
   }
@@ -365,20 +366,6 @@ function processAlive(pid) {
   } catch {
     return false
   }
-}
-
-function portResponding(port) {
-  return new Promise((resolve) => {
-    const socket = net.connect({ host: '127.0.0.1', port })
-    const done = (ok) => {
-      socket.removeAllListeners()
-      socket.destroy()
-      resolve(ok)
-    }
-    socket.setTimeout(1000, () => done(false))
-    socket.once('connect', () => done(true))
-    socket.once('error', () => done(false))
-  })
 }
 
 /* ------------------------------------------------------------------ *
