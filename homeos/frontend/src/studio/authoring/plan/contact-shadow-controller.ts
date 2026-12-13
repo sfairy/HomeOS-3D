@@ -775,20 +775,20 @@ export function createContactShadowController({
           depthMaterialsByCaster.get(casterMaterialForClone))
         : fallbackDepthMaterial
     for (const casterSource of casters) {
-      const clone2 = casterSource.clone(false)
-      ;(clone2.material = Array.isArray(casterSource.material)
+      const depthCaster = casterSource.clone(false)
+      ;(depthCaster.material = Array.isArray(casterSource.material)
         ? casterSource.material.map(toDepthMaterial)
         : toDepthMaterial(casterSource.material)),
-        clone2.matrix.copy(casterSource.matrixWorld),
-        clone2.matrixWorld.copy(casterSource.matrixWorld),
-        (clone2.matrixAutoUpdate = false),
-        (clone2.matrixWorldAutoUpdate = true),
-        (clone2.castShadow = false),
-        (clone2.receiveShadow = false),
-        clone2.layers.set(0),
-        (clone2.frustumCulled = false),
-        captureScene.add(clone2),
-        clonedCasters.push(clone2)
+        depthCaster.matrix.copy(casterSource.matrixWorld),
+        depthCaster.matrixWorld.copy(casterSource.matrixWorld),
+        (depthCaster.matrixAutoUpdate = false),
+        (depthCaster.matrixWorldAutoUpdate = true),
+        (depthCaster.castShadow = false),
+        (depthCaster.receiveShadow = false),
+        depthCaster.layers.set(0),
+        (depthCaster.frustumCulled = false),
+        captureScene.add(depthCaster),
+        clonedCasters.push(depthCaster)
     }
     const geometryBoundsByGeometry = new Map(),
       instanceTransformMatrix = new THREE.Matrix4(),
@@ -1022,18 +1022,18 @@ export function createContactShadowController({
       settings,
       normalizeEntries(
         layout.receivers.map((receiver: any) => {
-          const geometry2 = receiver.geometry,
-            position = geometry2.attributes.position,
-            cachedEntry = receiverBoundsCacheByGeometry.get(geometry2)
+          const receiverGeometry = receiver.geometry,
+            position = receiverGeometry.attributes.position,
+            cachedEntry = receiverBoundsCacheByGeometry.get(receiverGeometry)
           ;(!cachedEntry || cachedEntry.position !== position || cachedEntry.version !== position?.version) &&
-            (geometry2.computeBoundingBox(),
-            receiverBoundsCacheByGeometry.set(geometry2, {
+            (receiverGeometry.computeBoundingBox(),
+            receiverBoundsCacheByGeometry.set(receiverGeometry, {
               position: position,
               version: position?.version,
-              box: geometry2.boundingBox?.clone(),
+              box: receiverGeometry.boundingBox?.clone(),
             }))
           const receiverBounds = receiverBoundsCacheByGeometry
-            .get(geometry2)
+            .get(receiverGeometry)
             .box?.clone()
             .applyMatrix4(invert.clone().multiply(receiver.matrixWorld))
           return receiverBounds
