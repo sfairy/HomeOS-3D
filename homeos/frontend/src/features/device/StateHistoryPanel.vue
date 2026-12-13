@@ -200,7 +200,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, shallowRef, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { Activity, RefreshCw, AlertCircle, BarChart3, TrendingUp, List, Clock } from '@lucide/vue'
 import type { EChartsCoreOption } from 'echarts/core'
 import type * as EchartsModuleNS from '@/kernel/chart'
@@ -287,8 +287,13 @@ const chartHint = computed(() => {
 
 const historyStats = computed(() => {
   const list = events.value
-  const stateChanges = list.filter((entry) => !entry.attrText).length
-  const attrChanges = list.filter((entry) => entry.attrText).length
+  // 一趟 reduce 同时统计两类条目；改前两次 filter 各扫一遍并各分配一个数组
+  let stateChanges = 0
+  let attrChanges = 0
+  for (const entry of list) {
+    if (entry.attrText) attrChanges += 1
+    else stateChanges += 1
+  }
   const latest = list[0]?.createdAt
   return {
     stateChanges,
@@ -297,8 +302,23 @@ const historyStats = computed(() => {
   }
 })
 
-const chartEventsAsc = computed(() =>
-  [...events.value].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()),
+/**
+ * 图表用的升序副本：**在数据入口排一次**（events 整体替换时），不做成 computed。
+ *
+ * 改前是 `computed(() => [...events.value].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)))`：
+ * 比较器每次两两比较都要各建一个 Date 对象（n log n 次分配）；现在每条只解析一次时间戳，
+ * 再以「时间戳 → 原始下标」为键排序，稳定且没有比较器里的 Date 分配。
+ */
+const chartEventsAsc = shallowRef<DeviceStateHistoryEvent[]>([])
+watch(
+  events,
+  (list) => {
+    const rows = list.map((entry, index) => ({ entry, index, at: Date.parse(entry.createdAt) }))
+    // at 为 NaN（时间串坏了）时 a.at - b.at 为 NaN，退回原始下标，保持确定性
+    rows.sort((a, b) => a.at - b.at || a.index - b.index)
+    chartEventsAsc.value = rows.map((row) => row.entry)
+  },
+  { immediate: true },
 )
 
 const stateCategories = computed(() => {
@@ -488,14 +508,11 @@ function handleResize() {
   chartInstance?.resize()
 }
 
-watch([events, () => props.visible, selectedRange], () => scheduleRender(), { deep: true })
-
-watch(
-  () => props.visible,
-  (visible) => {
-    if (visible) scheduleRender()
-  },
-)
+// 事件批次整体替换 / 可见性 / 时间范围变化时调度重绘。
+// 去掉 deep：useDeviceStateHistory 只会整体替换 events（不就地改条目），
+// 深监听会把整批事件的每个字段都遍历一遍，而浅监听已经能捕获每一次替换。
+// 可见性本来就在依赖里，原先那个只观察 visible 的第二 watcher 是重复的，一并删掉。
+watch([events, () => props.visible, selectedRange], () => scheduleRender())
 
 onMounted(() => {
   resizeObserver = new ResizeObserver(() => scheduleRender())

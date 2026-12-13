@@ -13,7 +13,10 @@ type ChartInst = ReturnType<EchartsModule['default']['init']>
  *
  * @param elRef 图表容器 DOM 引用
  * @param buildOption 构建 ECharts option 的函数（每次重绘时调用）
- * @param deps 触发重绘的依赖源数组
+ * @param deps 触发重绘的依赖源数组。**按引用 / 值浅比较**：若依赖是对象或数组，
+ *   请传「指纹」（只含图表真正消费字段的字符串 computed），不要指望深监听 ——
+ *   深监听每次变更都要遍历整个对象，且多个图表订阅同一对象时遍历被乘上图表份数。
+ *   参考 `features/notifications/use-notifications-view.ts` 的 analyticsSignature。
  * @returns schedule（手动触发重绘调度）
  */
 export function useHubChart(
@@ -79,8 +82,8 @@ export function useHubChart(
     chart = null
   })
 
-  // 依赖变化时调度重绘
-  watch(deps, () => schedule(), { deep: true })
+  // 依赖变化时调度重绘；浅比较（对象依赖由调用方给指纹，见函数文档）
+  watch(deps, () => schedule())
   // 容器引用变化时重新绑定 resize 并触发重绘
   watch(elRef, (el) => {
     bindResize(el)

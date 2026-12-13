@@ -137,14 +137,15 @@ export function useDeviceAnalyticsDashboardShell(options: {
     return getEntityDisplayName(id, entitiesStore.entities[id]) || '未命名实体'
   }
 
-  // 数据 / Tab / 可见性变化时调度一次图表重渲染；deep 监听嵌套结构
-  watch(
-    [summary, eventsStats, healthTrend, options.visible, loading, activeTab],
-    () => {
-      scheduleRender()
-    },
-    { deep: true },
-  )
+  // 数据 / Tab / 可见性变化时调度一次图表重渲染。
+  //
+  // 不做 deep 监听：summary / eventsStats 每次刷新都是整体替换（analytics-dashboard.ts
+  // 里 `summary.value = { ...EMPTY_SUMMARY, ...}`），healthTrend 也是 `trend.value = rows.slice(-MAX_DAYS)`
+  // 整体换新数组，全仓没有就地改这些对象字段的地方 —— 浅比较已能捕获每次替换。
+  // 深监听会在每次变更时把整棵 summary（含 topDevices / dailyTotals / anomalyHints）再遍历一遍。
+  watch([summary, eventsStats, healthTrend, options.visible, loading, activeTab], () => {
+    scheduleRender()
+  })
 
   // 挂载时初始化健康趋势并启动图表监听
   onMounted(() => {

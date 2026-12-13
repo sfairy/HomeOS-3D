@@ -66,9 +66,24 @@ const resultRef = ref<HTMLElement | null>(null)
 
 const analytics = computed<ModeLogAnalytics>(() => props.analytics || EMPTY_MODE_LOG_ANALYTICS)
 
-useHubChart(sourceRef, () => buildModeSourcePieOption(analytics.value.sourceBuckets), [analytics])
-useHubChart(timelineRef, () => buildModeTimelineOption(analytics.value.dayBuckets), [analytics])
-useHubChart(resultRef, () => buildModeResultBarOption(analytics.value.ok, analytics.value.fail), [analytics])
+/*
+ * 图表指纹：只取三张图**各自真正消费**的字段拼成字符串。
+ *
+ * 改前三张图都是 `useHubChart(..., [analytics])` 且 composable 内部 `deep: true`：
+ * 任一字段变化（哪怕只影响其中一张图）都要把整个 analytics 深遍历三遍 —— 三张图各一遍。
+ * 指纹方案下内容没变字符串就不变、watcher 不触发；某张图的桶没变，它也不跟着别图重绘。
+ */
+const sourceSignature = computed(() =>
+  analytics.value.sourceBuckets.map((bucket) => `${bucket.key}\u0000${bucket.count}`).join('\u0001'),
+)
+const timelineSignature = computed(() =>
+  analytics.value.dayBuckets.map((bucket) => `${bucket.date}\u0000${bucket.count}`).join('\u0001'),
+)
+const resultSignature = computed(() => `${analytics.value.ok}\u0000${analytics.value.fail}`)
+
+useHubChart(sourceRef, () => buildModeSourcePieOption(analytics.value.sourceBuckets), [sourceSignature])
+useHubChart(timelineRef, () => buildModeTimelineOption(analytics.value.dayBuckets), [timelineSignature])
+useHubChart(resultRef, () => buildModeResultBarOption(analytics.value.ok, analytics.value.fail), [resultSignature])
 
 /**
  * 折叠状态：宽屏常开、窄屏默认收起。
