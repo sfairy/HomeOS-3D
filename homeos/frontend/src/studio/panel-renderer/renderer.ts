@@ -6,7 +6,7 @@ import {
   iconButtonEffectLightVisualState,
   prewarmCameraMedia,
   renderRegisteredComponent,
-  setBuiltinAssetVersions as setBuiltinAssetVersions2,
+  setBuiltinAssetVersions,
   staticAssetImageSource,
 } from './registry/index'
 import { onPageCacheResume, onPageCacheSuspend } from '../../kernel/page-cache-lifecycle'
@@ -18,87 +18,83 @@ import { relatedPopupContext } from '../shared/related-entities'
 import { entityPowerTarget } from './entity-power'
 import { ICON_VISIBILITY_VIRTUAL_KIND, parseVirtualEntityId } from '../shared/virtual-entities'
 import {
-  airflowCanvasOffsetBounds as airflowCanvasOffsetBounds2,
-  airflowLayerGeometry as airflowLayerGeometry2,
-  groupedComponentLocalDelta as groupedComponentLocalDelta2,
-  rotateMultiSelectionTransforms as rotateMultiSelectionTransforms2,
+  airflowCanvasOffsetBounds,
+  airflowLayerGeometry,
+  groupedComponentLocalDelta,
+  rotateMultiSelectionTransforms,
 } from './geometry/transform-geometry'
 import {
-  componentHostZIndex as componentHostZIndex2,
-  effectCroppedLayerGeometry as effectCroppedLayerGeometry2,
-  effectLayerDimensions as effectLayerDimensions2,
-  effectReferenceImageTransform as effectReferenceImageTransform2,
-  normalizeIconButtonEffectComponent as normalizeIconButtonEffectComponent2,
+  componentHostZIndex,
+  effectCroppedLayerGeometry,
+  effectLayerDimensions,
+  effectReferenceImageTransform,
+  normalizeIconButtonEffectComponent,
 } from './geometry/effect-geometry'
 import {
-  LIGHT_DETAIL_PRESET_DEFINITIONS as LIGHT_DETAIL_PRESET_DEFINITIONS2,
-  LIGHT_PRESET_MAXIMUM_HOLD_MS as LIGHT_PRESET_MAXIMUM_HOLD_MS2,
-  LIGHT_PRESET_MINIMUM_HOLD_MS as LIGHT_PRESET_MINIMUM_HOLD_MS2,
-  LIGHT_PRESET_STABLE_CONFIRMATION_MS as LIGHT_PRESET_STABLE_CONFIRMATION_MS2,
-  UNSUPPORTED_LIGHT_VISUAL_BRIGHTNESS_PERCENT as UNSUPPORTED_LIGHT_VISUAL_BRIGHTNESS_PERCENT2,
-  UNSUPPORTED_LIGHT_VISUAL_TEMPERATURE_KELVIN as UNSUPPORTED_LIGHT_VISUAL_TEMPERATURE_KELVIN2,
-  hsToRgbColor as hsToRgbColor2,
-  lightColorRgb as lightColorRgb2,
-  lightColorHs as lightColorHs2,
-  lightControlModes as lightControlModes2,
-  lightControlMode as lightControlMode2,
-  lightColorPickerHsFromPoint as lightColorPickerHsFromPoint2,
-  lightColorPickerPointFromHs as lightColorPickerPointFromHs2,
-  lightColorServiceData as lightColorServiceData2,
-  lightPresetBrightnessServiceData as lightPresetBrightnessServiceData2,
-  lightPresetPendingDecision as lightPresetPendingDecision2,
-  lightRealtimeCapabilities as lightRealtimeCapabilities2,
-  lightSupportsColor as lightSupportsColor2,
-  lightVisualValueForCapability as lightVisualValueForCapability2,
-  relativeLightColorTemperature as relativeLightColorTemperature2,
-  rgbToHsColor as rgbToHsColor2,
+  LIGHT_DETAIL_PRESET_DEFINITIONS,
+  LIGHT_PRESET_MAXIMUM_HOLD_MS,
+  LIGHT_PRESET_MINIMUM_HOLD_MS,
+  LIGHT_PRESET_STABLE_CONFIRMATION_MS,
+  UNSUPPORTED_LIGHT_VISUAL_BRIGHTNESS_PERCENT,
+  UNSUPPORTED_LIGHT_VISUAL_TEMPERATURE_KELVIN,
+  hsToRgbColor,
+  lightColorRgb,
+  lightColorHs,
+  lightControlModes,
+  lightControlMode,
+  lightColorPickerHsFromPoint,
+  lightColorPickerPointFromHs,
+  lightColorServiceData,
+  lightPresetBrightnessServiceData,
+  lightPresetPendingDecision,
+  lightRealtimeCapabilities,
+  lightSupportsColor,
+  lightVisualValueForCapability,
+  relativeLightColorTemperature,
+  rgbToHsColor,
 } from '@/studio/shared/device'
 import { entityMetadataIsAvailable } from '@/studio/shared/device'
 import {
-  relatedVacuumBatteryEntity as relatedVacuumBatteryEntity2,
-  vacuumActionService as vacuumActionService2,
-  vacuumBatteryPercent as vacuumBatteryPercent2,
-  vacuumSupportedActions as vacuumSupportedActions2,
+  relatedVacuumBatteryEntity,
+  vacuumActionService,
+  vacuumBatteryPercent,
+  vacuumSupportedActions,
 } from '@/studio/shared/device'
 import {
-  airerDevicePosition as airerDevicePosition2,
-  airerPositionCalibration as airerPositionCalibration2,
-  airerPresentationPosition as airerPresentationPosition2,
-  airerPresentationPositionForState as airerPresentationPositionForState2,
-  airerReportedPosition as airerReportedPosition2,
-  airerVisualDrop as airerVisualDrop2,
-  coverComponentIsAirer as coverComponentIsAirer2,
-  coverMotorIsReversedForComponent as coverMotorIsReversedForComponent2,
-  coverPendingDisplayPosition as coverPendingDisplayPosition2,
-  coverPositionReachedTarget as coverPositionReachedTarget2,
-  coverToggleServiceForComponent as coverToggleServiceForComponent2,
-  dreamCurtainBladeLabel as dreamCurtainBladeLabel2,
-  dreamCurtainIsRetracted as dreamCurtainIsRetracted2,
-  dreamCurtainStatusText as dreamCurtainStatusText2,
-  dreamCurtainToggleService as dreamCurtainToggleService2,
-  learnAirerPositionCalibration as learnAirerPositionCalibration2,
-  relatedAirerCurrentPositionSensor as relatedAirerCurrentPositionSensor2,
-  relatedAirerLightEntity as relatedAirerLightEntity2,
-  relatedAirerMotorActionEntities as relatedAirerMotorActionEntities2,
-  relatedAirerMotorSpeedSensor as relatedAirerMotorSpeedSensor2,
-  relatedAirerPositionNumberEntity as relatedAirerPositionNumberEntity2,
-  relatedWaterHeaterEntities as relatedWaterHeaterEntities2,
-  waterHeaterRelatedEntityLabel as waterHeaterRelatedEntityLabel2,
+  airerDevicePosition,
+  airerPositionCalibration,
+  airerPresentationPosition,
+  airerPresentationPositionForState,
+  airerReportedPosition,
+  airerVisualDrop,
+  coverComponentIsAirer,
+  coverMotorIsReversedForComponent,
+  coverPendingDisplayPosition,
+  coverPositionReachedTarget,
+  coverToggleServiceForComponent,
+  dreamCurtainBladeLabel,
+  dreamCurtainIsRetracted,
+  dreamCurtainStatusText,
+  dreamCurtainToggleService,
+  learnAirerPositionCalibration,
+  relatedAirerCurrentPositionSensor,
+  relatedAirerLightEntity,
+  relatedAirerMotorActionEntities,
+  relatedAirerMotorSpeedSensor,
+  relatedAirerPositionNumberEntity,
+  relatedWaterHeaterEntities,
+  waterHeaterRelatedEntityLabel,
 } from './controls/cover-runtime'
-import { runtimeDialogUsesStableMotion as runtimeDialogUsesStableMotion2 } from './dialog-motion'
+import { runtimeDialogUsesStableMotion } from './dialog-motion'
 import {
   EntityRequestPolicy,
-  HistoryRefreshCoordinator as HistoryRefreshCoordinator2,
-  RuntimeEffectImageLoader as RuntimeEffectImageLoader2,
-  RuntimeStaticImageCache as RuntimeStaticImageCache2,
-  RuntimeVacuumMapImagePreloader as RuntimeVacuumMapImagePreloader2,
-  historyRequestStillRelevant as historyRequestStillRelevant2,
+  HistoryRefreshCoordinator,
+  RuntimeEffectImageLoader,
+  RuntimeStaticImageCache,
+  RuntimeVacuumMapImagePreloader,
+  historyRequestStillRelevant,
 } from './caches'
-import {
-  collectComponents,
-  lineChartRuntimeStateNeedsHydration as lineChartRuntimeStateNeedsHydration2,
-  syncedLineChartProperties as syncedLineChartProperties2,
-} from './document'
+import { collectComponents, lineChartRuntimeStateNeedsHydration, syncedLineChartProperties } from './document'
 import {
   type PanelRendererOptions,
   type RendererDetailsStateSync,
@@ -217,86 +213,73 @@ import {
   callEntityService,
 } from './runtime-panels'
 import { optimisticStateIsConfirmed, updateOptimisticToggleVisuals, applyOptimisticToggle } from './runtime-panels'
-export { setBuiltinAssetVersions2 as setBuiltinAssetVersions }
+export { setBuiltinAssetVersions }
+export { airflowCanvasOffsetBounds, airflowLayerGeometry, groupedComponentLocalDelta, rotateMultiSelectionTransforms }
 export {
-  airflowCanvasOffsetBounds2 as airflowCanvasOffsetBounds,
-  airflowLayerGeometry2 as airflowLayerGeometry,
-  groupedComponentLocalDelta2 as groupedComponentLocalDelta,
-  rotateMultiSelectionTransforms2 as rotateMultiSelectionTransforms,
+  componentHostZIndex,
+  effectCroppedLayerGeometry,
+  effectLayerDimensions,
+  effectReferenceImageTransform,
+  normalizeIconButtonEffectComponent,
 }
 export {
-  componentHostZIndex2 as componentHostZIndex,
-  effectCroppedLayerGeometry2 as effectCroppedLayerGeometry,
-  effectLayerDimensions2 as effectLayerDimensions,
-  effectReferenceImageTransform2 as effectReferenceImageTransform,
-  normalizeIconButtonEffectComponent2 as normalizeIconButtonEffectComponent,
+  LIGHT_DETAIL_PRESET_DEFINITIONS,
+  LIGHT_PRESET_MAXIMUM_HOLD_MS,
+  LIGHT_PRESET_MINIMUM_HOLD_MS,
+  LIGHT_PRESET_STABLE_CONFIRMATION_MS,
+  UNSUPPORTED_LIGHT_VISUAL_BRIGHTNESS_PERCENT,
+  UNSUPPORTED_LIGHT_VISUAL_TEMPERATURE_KELVIN,
+  hsToRgbColor,
+  lightColorRgb,
+  lightColorHs,
+  lightControlModes,
+  lightControlMode,
+  lightColorPickerHsFromPoint,
+  lightColorPickerPointFromHs,
+  lightColorServiceData,
+  lightPresetBrightnessServiceData,
+  lightPresetPendingDecision,
+  lightRealtimeCapabilities,
+  lightSupportsColor,
+  lightVisualValueForCapability,
+  relativeLightColorTemperature,
+  rgbToHsColor,
 }
+export { relatedVacuumBatteryEntity, vacuumActionService, vacuumBatteryPercent, vacuumSupportedActions }
 export {
-  LIGHT_DETAIL_PRESET_DEFINITIONS2 as LIGHT_DETAIL_PRESET_DEFINITIONS,
-  LIGHT_PRESET_MAXIMUM_HOLD_MS2 as LIGHT_PRESET_MAXIMUM_HOLD_MS,
-  LIGHT_PRESET_MINIMUM_HOLD_MS2 as LIGHT_PRESET_MINIMUM_HOLD_MS,
-  LIGHT_PRESET_STABLE_CONFIRMATION_MS2 as LIGHT_PRESET_STABLE_CONFIRMATION_MS,
-  UNSUPPORTED_LIGHT_VISUAL_BRIGHTNESS_PERCENT2 as UNSUPPORTED_LIGHT_VISUAL_BRIGHTNESS_PERCENT,
-  UNSUPPORTED_LIGHT_VISUAL_TEMPERATURE_KELVIN2 as UNSUPPORTED_LIGHT_VISUAL_TEMPERATURE_KELVIN,
-  hsToRgbColor2 as hsToRgbColor,
-  lightColorRgb2 as lightColorRgb,
-  lightColorHs2 as lightColorHs,
-  lightControlModes2 as lightControlModes,
-  lightControlMode2 as lightControlMode,
-  lightColorPickerHsFromPoint2 as lightColorPickerHsFromPoint,
-  lightColorPickerPointFromHs2 as lightColorPickerPointFromHs,
-  lightColorServiceData2 as lightColorServiceData,
-  lightPresetBrightnessServiceData2 as lightPresetBrightnessServiceData,
-  lightPresetPendingDecision2 as lightPresetPendingDecision,
-  lightRealtimeCapabilities2 as lightRealtimeCapabilities,
-  lightSupportsColor2 as lightSupportsColor,
-  lightVisualValueForCapability2 as lightVisualValueForCapability,
-  relativeLightColorTemperature2 as relativeLightColorTemperature,
-  rgbToHsColor2 as rgbToHsColor,
+  airerDevicePosition,
+  airerPositionCalibration,
+  airerPresentationPosition,
+  airerPresentationPositionForState,
+  airerReportedPosition,
+  airerVisualDrop,
+  coverComponentIsAirer,
+  coverMotorIsReversedForComponent,
+  coverPendingDisplayPosition,
+  coverPositionReachedTarget,
+  coverToggleServiceForComponent,
+  dreamCurtainBladeLabel,
+  dreamCurtainIsRetracted,
+  dreamCurtainStatusText,
+  dreamCurtainToggleService,
+  learnAirerPositionCalibration,
+  relatedAirerCurrentPositionSensor,
+  relatedAirerLightEntity,
+  relatedAirerMotorActionEntities,
+  relatedAirerMotorSpeedSensor,
+  relatedAirerPositionNumberEntity,
+  relatedWaterHeaterEntities,
+  waterHeaterRelatedEntityLabel,
 }
+export { runtimeDialogUsesStableMotion }
 export {
-  relatedVacuumBatteryEntity2 as relatedVacuumBatteryEntity,
-  vacuumActionService2 as vacuumActionService,
-  vacuumBatteryPercent2 as vacuumBatteryPercent,
-  vacuumSupportedActions2 as vacuumSupportedActions,
+  HistoryRefreshCoordinator,
+  RuntimeEffectImageLoader,
+  RuntimeStaticImageCache,
+  RuntimeVacuumMapImagePreloader,
+  historyRequestStillRelevant,
 }
-export {
-  airerDevicePosition2 as airerDevicePosition,
-  airerPositionCalibration2 as airerPositionCalibration,
-  airerPresentationPosition2 as airerPresentationPosition,
-  airerPresentationPositionForState2 as airerPresentationPositionForState,
-  airerReportedPosition2 as airerReportedPosition,
-  airerVisualDrop2 as airerVisualDrop,
-  coverComponentIsAirer2 as coverComponentIsAirer,
-  coverMotorIsReversedForComponent2 as coverMotorIsReversedForComponent,
-  coverPendingDisplayPosition2 as coverPendingDisplayPosition,
-  coverPositionReachedTarget2 as coverPositionReachedTarget,
-  coverToggleServiceForComponent2 as coverToggleServiceForComponent,
-  dreamCurtainBladeLabel2 as dreamCurtainBladeLabel,
-  dreamCurtainIsRetracted2 as dreamCurtainIsRetracted,
-  dreamCurtainStatusText2 as dreamCurtainStatusText,
-  dreamCurtainToggleService2 as dreamCurtainToggleService,
-  learnAirerPositionCalibration2 as learnAirerPositionCalibration,
-  relatedAirerCurrentPositionSensor2 as relatedAirerCurrentPositionSensor,
-  relatedAirerLightEntity2 as relatedAirerLightEntity,
-  relatedAirerMotorActionEntities2 as relatedAirerMotorActionEntities,
-  relatedAirerMotorSpeedSensor2 as relatedAirerMotorSpeedSensor,
-  relatedAirerPositionNumberEntity2 as relatedAirerPositionNumberEntity,
-  relatedWaterHeaterEntities2 as relatedWaterHeaterEntities,
-  waterHeaterRelatedEntityLabel2 as waterHeaterRelatedEntityLabel,
-}
-export { runtimeDialogUsesStableMotion2 as runtimeDialogUsesStableMotion }
-export {
-  HistoryRefreshCoordinator2 as HistoryRefreshCoordinator,
-  RuntimeEffectImageLoader2 as RuntimeEffectImageLoader,
-  RuntimeStaticImageCache2 as RuntimeStaticImageCache,
-  RuntimeVacuumMapImagePreloader2 as RuntimeVacuumMapImagePreloader,
-  historyRequestStillRelevant2 as historyRequestStillRelevant,
-}
-export {
-  lineChartRuntimeStateNeedsHydration2 as lineChartRuntimeStateNeedsHydration,
-  syncedLineChartProperties2 as syncedLineChartProperties,
-}
+export { lineChartRuntimeStateNeedsHydration, syncedLineChartProperties }
 export interface PanelRenderer {
   componentParentTransform(transformChainComponentId: any): any
   componentTransformChain(chainStartComponentId: any): any
@@ -351,7 +334,7 @@ export class PanelRenderer {
   declare historySeries: Map<any, any>
   declare historySeriesCache: Map<any, any>
   declare historyFetches: Set<any>
-  declare historyRefreshCoordinator: HistoryRefreshCoordinator2
+  declare historyRefreshCoordinator: HistoryRefreshCoordinator
   declare historyRequestPolicy: EntityRequestPolicy
   declare historyAbortControllers: Set<AbortController>
   declare historyRetryTimer: number
@@ -364,9 +347,9 @@ export class PanelRenderer {
   declare runtimeRenderEntityIds: Set<string>
   declare runtimeRenderTimer: number
   declare eventLogWallComponentIds: Set<any>
-  declare runtimeStaticImageCache: RuntimeStaticImageCache2
-  declare runtimeEffectImageLoader: RuntimeEffectImageLoader2
-  declare runtimeVacuumMapImagePreloader: RuntimeVacuumMapImagePreloader2
+  declare runtimeStaticImageCache: RuntimeStaticImageCache
+  declare runtimeEffectImageLoader: RuntimeEffectImageLoader
+  declare runtimeVacuumMapImagePreloader: RuntimeVacuumMapImagePreloader
   declare vacuumMapEntityIds: Set<string>
   declare cleanups: (() => void)[]
   declare componentCleanups: Map<any, any>
@@ -450,7 +433,7 @@ export class PanelRenderer {
       (this.historySeriesCache =
         rendererOptions.historySeriesCache instanceof Map ? rendererOptions.historySeriesCache : new Map()),
       (this.historyFetches = new Set()),
-      (this.historyRefreshCoordinator = new HistoryRefreshCoordinator2()),
+      (this.historyRefreshCoordinator = new HistoryRefreshCoordinator()),
       (this.historyRequestPolicy = new EntityRequestPolicy()),
       (this.historyAbortControllers = new Set()),
       (this.historyRetryTimer = 0),
@@ -462,16 +445,16 @@ export class PanelRenderer {
       (this.runtimeRenderEntityIds = new Set()),
       (this.runtimeRenderTimer = 0),
       (this.eventLogWallComponentIds = new Set()),
-      (this.runtimeStaticImageCache = new RuntimeStaticImageCache2({
+      (this.runtimeStaticImageCache = new RuntimeStaticImageCache({
         maxConcurrent: 2,
         maxDecoded: 32,
         idleDelay: 120,
       })),
-      (this.runtimeEffectImageLoader = new RuntimeEffectImageLoader2({
+      (this.runtimeEffectImageLoader = new RuntimeEffectImageLoader({
         maxConcurrent: 4,
         idleDelay: 160,
       })),
-      (this.runtimeVacuumMapImagePreloader = new RuntimeVacuumMapImagePreloader2({
+      (this.runtimeVacuumMapImagePreloader = new RuntimeVacuumMapImagePreloader({
         maxConcurrent: 1,
       })),
       (this.vacuumMapEntityIds = new Set()),
@@ -644,7 +627,7 @@ export class PanelRenderer {
     }
   }
   ['refreshBuiltinAssets'](assetVersions: any[] = []) {
-    const assetsChanged = setBuiltinAssetVersions2(assetVersions)
+    const assetsChanged = setBuiltinAssetVersions(assetVersions)
     return (assetsChanged && this.document && (this.renderComponents(true), this.preloadStaticImages()), assetsChanged)
   }
   ['preloadStaticImages']() {
