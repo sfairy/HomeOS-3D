@@ -92,8 +92,8 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
       (importOptions.uploadSize = uploadResponse.width + ' × ' + uploadResponse.height),
       (runtime.importPlanButton.textContent = '加载中…')
     const importedImage = await loadImportedImage(uploadResponse.url),
-      width3 = importedImage.naturalWidth || uploadResponse.width,
-      height3 = importedImage.naturalHeight || uploadResponse.height
+      importedWidth = importedImage.naturalWidth || uploadResponse.width,
+      importedHeight = importedImage.naturalHeight || uploadResponse.height
     if (runtime.getActiveFloor() !== activeFloor || runtime.appCtx.studioState.background !== background) {
       runtime.showToast('当前户型已切换或底图已改变，请重新导入。', 'warning')
       return
@@ -103,14 +103,14 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
         assetId: uploadResponse.assetId,
         url: uploadResponse.url,
         name: uploadResponse.name,
-        width: width3,
-        height: height3,
+        width: importedWidth,
+        height: importedHeight,
       })
     const importedFloor = runtime.getActiveFloor()
     importedFloor &&
       !importedFloor.originInitialized &&
-      ((importedFloor.originX = width3 / 2),
-      (importedFloor.originY = height3 / 2),
+      ((importedFloor.originX = importedWidth / 2),
+      (importedFloor.originY = importedHeight / 2),
       (importedFloor.originInitialized = true)),
       (runtime.appCtx.studioState.settings.backgroundVisible = true),
       ++runtime.appCtx.backgroundLoadRequestId,
@@ -119,10 +119,10 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
       runtime.refreshScopeItems(),
       runtime.markDocumentDirty(),
       runtime.selectStudioTool('scale')
-    const join2 = preparedBackground.adjustments.join('，')
+    const adjustmentNote = preparedBackground.adjustments.join('，')
     runtime.showToast(
-      (join2 ? join2 + '。' : '') + '底图已导入，请在图上画一条已知长度的参考线。',
-      join2 ? 'warning' : '',
+      (adjustmentNote ? adjustmentNote + '。' : '') + '底图已导入，请在图上画一条已知长度的参考线。',
+      adjustmentNote ? 'warning' : '',
     )
   } catch (importError: any) {
     const failure = backgroundFailure(importError, importOptions)

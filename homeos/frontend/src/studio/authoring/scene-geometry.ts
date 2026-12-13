@@ -28,23 +28,23 @@ export function buildFloorEdgeOutline(
       floorEdgeEndPoint = floorEdgePointList[(floorEdgeIndex + 1) % floorEdgePointList.length],
       floorEdgeDeltaX = floorEdgeEndPoint.x - floorEdgeStartPoint.x,
       floorEdgeDeltaZ = floorEdgeEndPoint.z - floorEdgeStartPoint.z,
-      hypot6 = Math.hypot(floorEdgeDeltaX, floorEdgeDeltaZ)
-    if (hypot6 <= 0.001) continue
+      edgeLength = Math.hypot(floorEdgeDeltaX, floorEdgeDeltaZ)
+    if (edgeLength <= 0.001) continue
     const floorEdgeMidX = (floorEdgeStartPoint.x + floorEdgeEndPoint.x) / 2,
       floorEdgeMidZ = (floorEdgeStartPoint.z + floorEdgeEndPoint.z) / 2,
       floorEdgeAngle = -Math.atan2(floorEdgeDeltaZ, floorEdgeDeltaX),
-      compose2 = new THREE.Matrix4().compose(
+      outlinePlacement = new THREE.Matrix4().compose(
         new THREE.Vector3(floorEdgeMidX, floorEdgeHeight + 0.021, floorEdgeMidZ),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), floorEdgeAngle),
         new THREE.Vector3(1, 1, 1),
       ),
-      compose3 = new THREE.Matrix4().compose(
+      shadowPlacement = new THREE.Matrix4().compose(
         new THREE.Vector3(floorEdgeMidX, floorEdgeHeight + 0.026, floorEdgeMidZ),
         new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), floorEdgeAngle),
         new THREE.Vector3(1, 1, 1),
       )
-    outlineBoxGeometries.push(new THREE.BoxGeometry(hypot6, 0.042, 0.038).applyMatrix4(compose2)),
-      shadowBoxGeometries.push(new THREE.BoxGeometry(hypot6 + 0.025, 0.066, 0.078).applyMatrix4(compose3))
+    outlineBoxGeometries.push(new THREE.BoxGeometry(edgeLength, 0.042, 0.038).applyMatrix4(outlinePlacement)),
+      shadowBoxGeometries.push(new THREE.BoxGeometry(edgeLength + 0.025, 0.066, 0.078).applyMatrix4(shadowPlacement))
   }
   const outlineMergedGeometry = outlineBoxGeometries.length ? mergeGeometries(outlineBoxGeometries) : null,
     shadowMergedGeometry = shadowBoxGeometries.length ? mergeGeometries(shadowBoxGeometries) : null
@@ -286,8 +286,8 @@ export function applyItemOrientation(orientedItemGroup: any, itemDescriptor: any
     if (itemDescriptor.type === 'striplight')
       (orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = 0), (orientedItemGroup.rotation.z = 0)
     else {
-      const degToRad6 = THREE.MathUtils.degToRad(clamp(finite(itemDescriptor.verticalRotation, 0), -90, 90))
-      ;(orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = degToRad6)
+      const tiltRadians = THREE.MathUtils.degToRad(clamp(finite(itemDescriptor.verticalRotation, 0), -90, 90))
+      ;(orientedItemGroup.rotation.order = 'YXZ'), (orientedItemGroup.rotation.x = tiltRadians)
     }
     return
   }
