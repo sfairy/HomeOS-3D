@@ -67,11 +67,6 @@ export function fetchAwaySimStatus(config?: AxiosRequestConfig) {
   return apiGet('/security-panel/away-sim/status', config)
 }
 
-/** 离家模拟已学习时段模式。 */
-export function fetchAwaySimPattern(config?: AxiosRequestConfig) {
-  return apiGet('/security-panel/away-sim/pattern', config)
-}
-
 /** 启用离家模拟（可选灯光 / 窗帘池与活跃时段）。 */
 export function enableAwaySim(
   payload?: {

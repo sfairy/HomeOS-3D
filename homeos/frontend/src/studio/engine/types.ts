@@ -67,14 +67,6 @@ export interface StudioFacadeState {
   floorRegion: { label: string; regionCount: number; canSplit: boolean } | null
 }
 
-export interface DisplayFacadeState {
-  panEnabled: boolean
-  zoomEnabled: boolean
-  viewLocked: boolean
-  embedded: boolean
-  floorId: string | null
-}
-
 export type EditorCommand =
   | { type: 'undo' }
   | { type: 'redo' }
@@ -105,8 +97,3 @@ export type StudioCommand =
   | { type: 'setWorkflowStep'; step: string }
   | { type: 'setPlanFocus'; focus: boolean }
   | { type: 'setLibraryCollapsed'; collapsed: boolean }
-
-export type DisplayCommand =
-  | { type: 'setViewLocked'; locked: boolean }
-  | { type: 'resetCamera' }
-  | { type: 'setFloor'; floorId: string }
