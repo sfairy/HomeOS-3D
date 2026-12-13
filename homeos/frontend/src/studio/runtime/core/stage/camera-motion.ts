@@ -339,7 +339,7 @@ export function focusMarkerByIdCore(
     return
   }
   deps.idleReturnCamera ||= deps.mountOptions.cameraState(true)
-  const anchor2 = targetMarkerItem.isCurtainGroup
+  const focusAnchor = targetMarkerItem.isCurtainGroup
       ? deps.computeGroupBounds(targetMarkerItem)
       : targetMarkerItem.deviceKind === 'presence'
         ? deps.presenceScene.anchor(targetMarkerItem.id.slice(9))
@@ -347,7 +347,7 @@ export function focusMarkerByIdCore(
           ? deps.mountOptions.environmentModelPose?.(targetMarkerItem.floorId, targetMarkerItem.modelId)
           : null,
     focusWorldPoint =
-      anchor2?.center ||
+      focusAnchor?.center ||
       deps.mountOptions
         .worldPoint(targetMarkerItem.floorId, targetMarkerItem.x, targetMarkerItem.y, targetMarkerItem.height)
         ?.toArray()
@@ -369,8 +369,8 @@ export function focusMarkerByIdCore(
               viewportAspect: deps.canvasElement.clientWidth / Math.max(1, deps.canvasElement.clientHeight),
             },
             focusWorldPoint,
-            anchor2?.forward,
-            anchor2?.size,
+            focusAnchor?.forward,
+            focusAnchor?.size,
             targetMarkerItem.deviceKind === 'smallcar'
               ? { portraitPanel: carPortraitPanelOpen(deps, targetMarkerItem) }
               : targetMarkerItem.deviceKind === 'nas'
@@ -470,14 +470,14 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     return
   }
   if (deps.isPanelDeviceKind(activatedMarkerItem)) {
-    const active2 =
+    const vacuumIsActive =
       isShortcut &&
       activatedMarkerItem.deviceKind === 'vacuum' &&
       vacuumStatusPresentation(activatedMarkerItem, deps.deviceStates).active
     focusMarkerByIdCore(
       deps,
       activatedMarkerId,
-      active2 || activatedMarkerItem.clickAction === 'panel' ? 'panel' : 'runtime',
+      vacuumIsActive || activatedMarkerItem.clickAction === 'panel' ? 'panel' : 'runtime',
     )
     return
   }
@@ -493,19 +493,19 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
             state: deps.readCoverFeedback(coverMapItem),
           }))
           .filter(({ state: availableCoverState }: any) => availableCoverState.available),
-        some3 = coverEntryList.some(({ state: movingCoverState }: any) => movingCoverState.moving),
-        some4 = coverEntryList.some(
+        anyCoverMoving = coverEntryList.some(({ state: movingCoverState }: any) => movingCoverState.moving),
+        anyCoverOpen = coverEntryList.some(
           ({ state: openCoverState }: any) =>
             openCoverState.on || openCoverState.position > 0 || openCoverState.state === 'open',
         ),
-        coverServiceName = some3 ? 'stop_cover' : some4 ? 'close_cover' : 'open_cover'
-      markerClickAction !== 'turn-on' && !some3 && !some4 && openPanelOrRuntime()
+        coverServiceName = anyCoverMoving ? 'stop_cover' : anyCoverOpen ? 'close_cover' : 'open_cover'
+      markerClickAction !== 'turn-on' && !anyCoverMoving && !anyCoverOpen && openPanelOrRuntime()
       const commandedEntityIdSet = new Set()
       for (const { item: coverCommandItem, state: coverCommandState } of coverEntryList)
         if (
           !(
             (coverServiceName === 'open_cover' && !coverCommandState.closedConfirmed) ||
-            (some3 && !coverCommandState.moving) ||
+            (anyCoverMoving && !coverCommandState.moving) ||
             commandedEntityIdSet.has(coverCommandItem.entityId)
           )
         )
