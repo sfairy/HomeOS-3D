@@ -95,12 +95,12 @@ export function formatEntityLabel(deps: EntityLabelsDeps, entity: any, navigatio
   // 解析不到名字就返回空串：实体 ID 只允许出现在下拉的次级行，不能当名字用。
   if (entity?.virtual) return entity.name || ''
   const navigationIconLabel = deps.navigationIconValue(entity),
-    yE2 = deps.runCursor(navigationIconPreviewElement) || deps.runSource(entity, navigationIconLabel)
+    friendlyName = deps.runCursor(navigationIconPreviewElement) || deps.runSource(entity, navigationIconLabel)
   return navigationIconLabel
-    ? yE2 && yE2 !== navigationIconLabel
-      ? navigationIconLabel + ' · ' + yE2
+    ? friendlyName && friendlyName !== navigationIconLabel
+      ? navigationIconLabel + ' · ' + friendlyName
       : navigationIconLabel
-    : yE2 || ''
+    : friendlyName || ''
 }
 
 /**
@@ -291,8 +291,8 @@ export function addLightStatisticsEntity(
       .find((renderIconButtonEffectIconPreview: any) => renderIconButtonEffectIconPreview.entityId === entityId)
   )
     return
-  const indexOf4 = deps.runOrder(navigationIconUrl).indexOf(entityId)
-  if (indexOf4 >= 0 && indexOf4 !== replaceIndex) {
+  const existingIndex = deps.runOrder(navigationIconUrl).indexOf(entityId)
+  if (existingIndex >= 0 && existingIndex !== replaceIndex) {
     deps.runDelta('该实体已添加，请选择其它实体。', true)
     return
   }
@@ -307,13 +307,13 @@ export function addLightStatisticsEntity(
 export function effectIconName(deps: EntityLabelsDeps) {
   const effectIconValueState = deps.editorCtx.selectedComponentId,
     statisticsEntityId = deps.editorCtx.statisticsEntityId,
-    Ko2 = deps.editorCtx.statisticsReplaceIndex,
+    replaceIndex = deps.editorCtx.statisticsReplaceIndex,
     effectIconValue = deps.editorCtx.entities.find(
       (effectIconPreviewElementState: any) => effectIconPreviewElementState.entityId === statisticsEntityId,
     )
   if (!effectIconValueState || !statisticsEntityId || !effectIconValue) return
   const effectIconPreviewElement = deps.removedComponent()
-  if (Ko2 < 0 && deps.runOrder(effectIconPreviewElement).length >= deps.MAX_LIGHT_STATISTICS_ENTITIES) {
+  if (replaceIndex < 0 && deps.runOrder(effectIconPreviewElement).length >= deps.MAX_LIGHT_STATISTICS_ENTITIES) {
     deps.runDelta('每个统计控件最多添加 ' + deps.MAX_LIGHT_STATISTICS_ENTITIES + ' 个实体。', true)
     return
   }
@@ -326,14 +326,15 @@ export function effectIconName(deps: EntityLabelsDeps) {
       if (!effectIconPreviewElementConfig || effectIconPreviewElementConfig.type !== 'light-statistics')
         return 'component-invalid'
       const orderEntries = deps.runOrder(effectIconPreviewElementConfig),
-        indexOf5 = orderEntries.indexOf(statisticsEntityId)
-      if (indexOf5 >= 0 && indexOf5 !== Ko2) return 'duplicate'
-      const effectIconPreviewElementRef = Ko2 >= 0 && Ko2 < orderEntries.length ? orderEntries[Ko2] : ''
+        duplicateIndex = orderEntries.indexOf(statisticsEntityId)
+      if (duplicateIndex >= 0 && duplicateIndex !== replaceIndex) return 'duplicate'
+      const effectIconPreviewElementRef =
+        replaceIndex >= 0 && replaceIndex < orderEntries.length ? orderEntries[replaceIndex] : ''
       if (!effectIconPreviewElementRef && orderEntries.length >= deps.MAX_LIGHT_STATISTICS_ENTITIES)
         return 'limit-reached'
-      if (Ko2 >= 0 && !effectIconPreviewElementRef) return 'component-invalid'
+      if (replaceIndex >= 0 && !effectIconPreviewElementRef) return 'component-invalid'
       effectIconPreviewElementRef
-        ? orderEntries.splice(Ko2, 1, statisticsEntityId)
+        ? orderEntries.splice(replaceIndex, 1, statisticsEntityId)
         : orderEntries.push(statisticsEntityId)
       const effectIconPreviewState = {
         ...(effectIconPreviewElementConfig.properties?.entityLabels || {}),
@@ -380,11 +381,11 @@ export function removeLightStatisticsEntityAt(deps: EntityLabelsDeps, entityInde
       )?.component
       if (!effectIconPreviewElementKey || effectIconPreviewElementKey.type !== 'light-statistics') return
       const orderEntries = deps.runOrder(effectIconPreviewElementKey),
-        [splice2] = orderEntries.splice(entityIndex, 1),
+        [removedEntityId] = orderEntries.splice(entityIndex, 1),
         effectIconPreviewCache = {
           ...(effectIconPreviewElementKey.properties?.entityLabels || {}),
         }
-      splice2 && delete effectIconPreviewCache[String(splice2)],
+      removedEntityId && delete effectIconPreviewCache[String(removedEntityId)],
         (effectIconPreviewElementKey.properties = {
           ...(effectIconPreviewElementKey.properties || {}),
           entityIds: orderEntries,
@@ -404,17 +405,17 @@ export function renderLightStatisticsEntityList(deps: EntityLabelsDeps, componen
         deps
           .runPortion('light-statistics')
           .find((effectIconNameState: any) => effectIconNameState.entityId === mappedItemsName) || null,
-      xE2 = deps.runRange(mappedItemsName, effectIconPreviewElementText),
+      entityStatus = deps.runRange(mappedItemsName, effectIconPreviewElementText),
       effectIconPreviewElementElement = document.createElement('div')
     effectIconPreviewElementElement.className =
-      'light-statistics-entity-row ' + xE2.tone + (effectIconPreviewElementText ? '' : ' missing')
+      'light-statistics-entity-row ' + entityStatus.tone + (effectIconPreviewElementText ? '' : ' missing')
     const effectIconPreviewElementPanel = document.createElement('div'),
       effectIconPreviewElementSection = document.createElement('strong')
     effectIconPreviewElementSection.textContent = effectIconPreviewElementText
       ? deps.runSnapshot(effectIconPreviewElementText)
       : effectIconPreviewElementPath[String(mappedItemsName)] || mappedItemsName
     const effectIconValueElement = document.createElement('small')
-    ;(effectIconValueElement.textContent = mappedItemsName + ' · ' + xE2.label),
+    ;(effectIconValueElement.textContent = mappedItemsName + ' · ' + entityStatus.label),
       effectIconPreviewElementPanel.append(effectIconPreviewElementSection, effectIconValueElement)
     const effectIconPreviewElementCard = domElement(document, 'span', 'light-statistics-entity-actions')
     const effectIconLabelElementElement = document.createElement('button')
