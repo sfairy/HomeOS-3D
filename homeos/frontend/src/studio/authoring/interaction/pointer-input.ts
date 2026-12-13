@@ -425,13 +425,13 @@ export function handlePointerDown(deps: HandlePointerDownDeps, handlePointerDown
       return
     }
     const undoSnapshot = captureUndoSnapshot(),
-      solid3 = doorTypeCatalog[activeDoorType] || doorTypeCatalog.solid,
+      doorSizePreset = doorTypeCatalog[activeDoorType] || doorTypeCatalog.solid,
       newDoorRecord = {
         id: generateId('door'),
         wallId: nearestDoorWall.wall.id,
         t: nearestDoorWall.t,
-        width: solid3.width,
-        height: solid3.height,
+        width: doorSizePreset.width,
+        height: doorSizePreset.height,
         sill: 0,
         doorType: activeDoorType,
         hinge: 'left',
@@ -1181,11 +1181,11 @@ export function updateSnapIndicator(runtime: StudioAppRuntime, snapWallTarget = 
           16 / runtime.appCtx.planView.zoom,
         )
         if (nearestSnapWall) {
-          const solid2 = doorTypeCatalog[runtime.activeDoorType] || doorTypeCatalog.solid,
+          const doorSizePreset = doorTypeCatalog[runtime.activeDoorType] || doorTypeCatalog.solid,
             snapProbeOptions = {
               width:
                 runtime.appCtx.activeToolName === 'door'
-                  ? solid2.width
+                  ? doorSizePreset.width
                   : runtime.appCtx.activeToolName === 'railing'
                     ? 2
                     : 1.4,
@@ -1246,8 +1246,8 @@ export function toggleSnapSetting(runtime: StudioAppRuntime, snapToggleEvent: an
 
 export function schedulePointerMove(runtime: StudioAppRuntime) {
   runtime.appCtx.pointerFrameId = 0
-  const Hi2 = runtime.appCtx.activePointerState
-  ;(runtime.appCtx.activePointerState = null), Hi2 && runtime.handlePointerUp(Hi2)
+  const pendingPointerState = runtime.appCtx.activePointerState
+  ;(runtime.appCtx.activePointerState = null), pendingPointerState && runtime.handlePointerUp(pendingPointerState)
 }
 
 export function handlePointerMove(runtime: StudioAppRuntime, pointerMoveEvent: any) {
@@ -1270,11 +1270,11 @@ export function cancelPointerDrag(runtime: StudioAppRuntime, cancelPointerDragAc
 
 export function scheduleDragUpdate(runtime: StudioAppRuntime) {
   runtime.appCtx.renderLoopFrameId = 0
-  const Gd2 = runtime.appCtx.pinchStartDistance,
-    Wd2 = runtime.appCtx.pinchStartCenter
+  const pinchDistance = runtime.appCtx.pinchStartDistance,
+    pinchCenter = runtime.appCtx.pinchStartCenter
   ;(runtime.appCtx.pinchStartDistance = 1),
     (runtime.appCtx.pinchStartCenter = null),
-    Wd2 && Math.abs(Gd2 - 1) > 1e-8 && runtime.zoomByScale(Gd2, Wd2)
+    pinchCenter && Math.abs(pinchDistance - 1) > 1e-8 && runtime.zoomByScale(pinchDistance, pinchCenter)
 }
 
 export function handleCanvasWheel(runtime: StudioAppRuntime, wheelEvent: any) {
