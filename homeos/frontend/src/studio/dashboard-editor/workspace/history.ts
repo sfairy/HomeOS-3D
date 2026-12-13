@@ -172,10 +172,10 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
           deps.mutateDocument((transformDocument: any) => {
             const draftComponent = findComponent(transformDocument, transformedComponentId)?.component
             if (!draftComponent) return
-            const $e2 = deps.entryStateRecord(draftComponent, 'width'),
-              $e3 = deps.entryStateRecord(draftComponent, 'height'),
-              $e4 = deps.entryStateRecord(draftComponent, 'scale'),
-              $e5 = deps.entryStateRecord(draftComponent, 'rotation'),
+            const widthEntry = deps.entryStateRecord(draftComponent, 'width'),
+              heightEntry = deps.entryStateRecord(draftComponent, 'height'),
+              scaleEntry = deps.entryStateRecord(draftComponent, 'scale'),
+              rotationEntry = deps.entryStateRecord(draftComponent, 'rotation'),
               {
                 scale: nextScale,
                 airflowOffsetX: nextAirflowOffsetX,
@@ -211,7 +211,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
                 deps.onImageAssetUploadButtonClick(
                   transformedComponentId,
                   'width',
-                  $e2,
+                  widthEntry,
                   deps.entryStateRecord(draftComponent, 'width'),
                 ),
               deps.navigationLabelTextInputElement(draftComponent) &&
@@ -219,7 +219,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
                 deps.onImageAssetUploadButtonClick(
                   transformedComponentId,
                   'height',
-                  $e3,
+                  heightEntry,
                   deps.entryStateRecord(draftComponent, 'height'),
                 ),
               deps.navigationLabelTextInputElement(draftComponent) &&
@@ -227,7 +227,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
                 deps.onImageAssetUploadButtonClick(
                   transformedComponentId,
                   'scale',
-                  $e4,
+                  scaleEntry,
                   deps.entryStateRecord(draftComponent, 'scale'),
                 ),
               deps.navigationLabelTextInputElement(draftComponent) &&
@@ -235,7 +235,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
                 deps.onImageAssetUploadButtonClick(
                   transformedComponentId,
                   'rotation',
-                  $e5,
+                  rotationEntry,
                   deps.entryStateRecord(draftComponent, 'rotation'),
                 )
           })

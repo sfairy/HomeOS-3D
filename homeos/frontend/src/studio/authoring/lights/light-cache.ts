@@ -97,7 +97,7 @@ export function ensureLightCache(runtime: StudioAppRuntime, lightEntries: any) {
 export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntries: any, lightCacheTarget: any) {
   const sceneSnapshot = runtime.appCtx.studioState,
     activeFloorId = runtime.appCtx.activeFloorId,
-    Xr2 = runtime.appCtx.isResidentCacheMode,
+    wasResidentCacheMode = runtime.appCtx.isResidentCacheMode,
     isAllFloorsView = runtime.getPreviewFloorMode() === 'all'
   try {
     runtime.appCtx.isResidentCacheMode = true
@@ -136,7 +136,7 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
   } finally {
     ;(runtime.appCtx.studioState = sceneSnapshot),
       (runtime.appCtx.activeFloorId = activeFloorId),
-      (runtime.appCtx.isResidentCacheMode = Xr2)
+      (runtime.appCtx.isResidentCacheMode = wasResidentCacheMode)
   }
   return (
     runtime.setupSceneShadows(runtime.appCtx.sceneRootNode, {
@@ -192,15 +192,15 @@ export function showCachedLights(runtime: StudioAppRuntime, cacheMapForDisplay: 
 
 export function captureLightSnapshot(runtime: StudioAppRuntime) {
   if (!runtime.previewRenderShieldElement || !runtime.appCtx.threeRenderer?.domElement) return
-  const domElement5 = runtime.appCtx.threeRenderer.domElement
-  if (!domElement5.width || !domElement5.height) return
+  const canvasElement = runtime.appCtx.threeRenderer.domElement
+  if (!canvasElement.width || !canvasElement.height) return
   runtime.isEmbeddedStage &&
     (window.clearTimeout(runtime.appCtx.previewShieldTimeoutId),
     (runtime.appCtx.previewShieldTimeoutId = null),
     (runtime.previewRenderShieldElement.style.transition = 'none'),
     (runtime.previewRenderShieldElement.style.opacity = '1')),
-    (runtime.previewRenderShieldElement.width = domElement5.width),
-    (runtime.previewRenderShieldElement.height = domElement5.height)
+    (runtime.previewRenderShieldElement.width = canvasElement.width),
+    (runtime.previewRenderShieldElement.height = canvasElement.height)
   const compositeSurfacePainter = runtime.previewRenderShieldElement.getContext('2d')
   compositeSurfacePainter &&
     ((compositeSurfacePainter.globalCompositeOperation = 'source-over'),
@@ -214,7 +214,7 @@ export function captureLightSnapshot(runtime: StudioAppRuntime) {
     ),
     runtime.isEmbeddedStage &&
       runtime.appCtx.threeRenderer.render(runtime.appCtx.threeScene, runtime.appCtx.threeCamera),
-    compositeSurfacePainter.drawImage(domElement5, 0, 0),
+    compositeSurfacePainter.drawImage(canvasElement, 0, 0),
     runtime.previewLightCacheCanvasElement.hidden ||
       (runtime.isEmbeddedStage
         ? compositeSurfacePainter.drawImage(

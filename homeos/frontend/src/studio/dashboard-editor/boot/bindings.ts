@@ -1676,7 +1676,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
             coverMotorButtonElement()
             return
           }
-          const $c2 =
+          const applyStyleButton =
             isImageAssetMenuHiddenState === 'panel-frame'
               ? panelFrameApplyStyleButtonElement
               : isImageAssetMenuHiddenState === 'camera'
@@ -1694,13 +1694,13 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
                           : navigationApplyStyleElement
           {
             const stylePulseByButton = (editorCtx.styleApplyPulseByButton ??= new Map()),
-              previousPulse = stylePulseByButton.get($c2)
-            previousPulse && window.clearTimeout(previousPulse), $c2.classList.add('applied')
+              previousPulse = stylePulseByButton.get(applyStyleButton)
+            previousPulse && window.clearTimeout(previousPulse), applyStyleButton.classList.add('applied')
             stylePulseByButton.set(
-              $c2,
+              applyStyleButton,
               window.setTimeout(() => {
-                stylePulseByButton.delete($c2),
-                  $c2.classList.remove('applied'),
+                stylePulseByButton.delete(applyStyleButton),
+                  applyStyleButton.classList.remove('applied'),
                   editorCtx.selectedComponentId === templateItemElementState && coverMotorButtonElement()
               }, 1800),
             )
@@ -1752,7 +1752,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
         mutateDocument((imageAssetClickEventState: any) => {
           const templateTargetScope = findComponent(imageAssetClickEventState, activeGroupChildComponent)?.component
           if (!templateTargetScope || !navigationLabelTextInputElement(templateTargetScope)) return
-          const $e9 = entryStateRecord(templateTargetScope, 'icon'),
+          const previousIconEntry = entryStateRecord(templateTargetScope, 'icon'),
             newComponentId = entryStateRecord(templateTargetScope, 'iconVisible')
           ;(templateTargetScope.properties = {
             ...(templateTargetScope.properties || {}),
@@ -1762,7 +1762,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
             onImageAssetUploadButtonClick(
               activeGroupChildComponent,
               'icon',
-              $e9,
+              previousIconEntry,
               entryStateRecord(templateTargetScope, 'icon'),
             ),
             onImageAssetUploadButtonClick(

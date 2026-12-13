@@ -77,24 +77,26 @@ export function buildWallSpanFootprint(
     wallSpanEndPoint = worldFromWallPoint(wallSegment.end),
     wallSpanDeltaX = wallSpanEndPoint.x - wallSpanStartPoint.x,
     wallSpanDeltaZ = wallSpanEndPoint.z - wallSpanStartPoint.z,
-    hypot5 = Math.hypot(wallSpanDeltaX, wallSpanDeltaZ)
-  if (hypot5 <= 1e-7) return null
+    wallSpanLength = Math.hypot(wallSpanDeltaX, wallSpanDeltaZ)
+  if (wallSpanLength <= 1e-7) return null
   const wallSpanDirection = {
-      x: wallSpanDeltaX / hypot5,
-      y: wallSpanDeltaZ / hypot5,
+      x: wallSpanDeltaX / wallSpanLength,
+      y: wallSpanDeltaZ / wallSpanLength,
     },
     wallSpanNormal = {
       x: -wallSpanDirection.y,
       y: wallSpanDirection.x,
     },
     wallHalfThickness = wallSegment.thickness / 2,
-    start3 =
+    paddedStart =
       wallSpan.start <= 0.000001 ? wallSpan.start - Math.max(Number(wallSpanPadding.start) || 0, 0) : wallSpan.start,
     paddedEnd =
-      wallSpan.end >= hypot5 - 0.000001 ? wallSpan.end + Math.max(Number(wallSpanPadding.end) || 0, 0) : wallSpan.end,
+      wallSpan.end >= wallSpanLength - 0.000001
+        ? wallSpan.end + Math.max(Number(wallSpanPadding.end) || 0, 0)
+        : wallSpan.end,
     wallSpanInnerStart = {
-      x: wallSpanStartPoint.x + wallSpanDirection.x * start3,
-      y: wallSpanStartPoint.z + wallSpanDirection.y * start3,
+      x: wallSpanStartPoint.x + wallSpanDirection.x * paddedStart,
+      y: wallSpanStartPoint.z + wallSpanDirection.y * paddedStart,
     },
     wallSpanInnerEnd = {
       x: wallSpanStartPoint.x + wallSpanDirection.x * paddedEnd,

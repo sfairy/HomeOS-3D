@@ -349,7 +349,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               (toolPlacedElement.wallStyle = normalizeFeatureWallStyle(selectElement('#featurewall-style').value)),
             toolPlacedElement.type === 'tv')
           ) {
-            const tvMountStyle2 = tvMountStyleSet.has(toolPlacedElement.tvMountStyle)
+            const currentTvMountStyle = tvMountStyleSet.has(toolPlacedElement.tvMountStyle)
                 ? toolPlacedElement.tvMountStyle
                 : 'standard',
               tvMountStyleValue = tvMountStyleSet.has(selectElement('#tv-mount-style').value)
@@ -357,7 +357,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                 : 'standard'
             // 移动支架与**四脚落地支架**都有「落地最小尺寸」，切换逻辑收敛到
             // `setTvMountStyle`（含「离开落地件时回落到标准尺寸」「落地档 elevation 归零」）。
-            tvMountStyle2 !== tvMountStyleValue &&
+            currentTvMountStyle !== tvMountStyleValue &&
               setTvMountStyle(toolPlacedElement, tvMountStyleValue, sofaMinDimensions)
           }
           // 智能屏安装方式：无条件调用，判断类型与是否需要换模型都在 helper 里。
@@ -368,7 +368,7 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
               cabinetSections: selectElement('#storage-section').value,
             }))
           if (lampItemTypeSet.has(toolPlacedElement.type)) {
-            const downlight5 = (lightPresetCatalog as any)[toolPlacedElement.type] || lightPresetCatalog.downlight
+            const lightPreset = (lightPresetCatalog as any)[toolPlacedElement.type] || lightPresetCatalog.downlight
             ;(toolPlacedElement.verticalRotation =
               toolPlacedElement.type === 'striplight'
                 ? normalizeFullRotation(
@@ -395,22 +395,22 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
                 ? selectElement('#light-group').value
                 : getLightGroups().id),
               (toolPlacedElement.lightTemperature = clamp(
-                finite(selectElement('#light-temperature').value, downlight5.temperature),
+                finite(selectElement('#light-temperature').value, lightPreset.temperature),
                 2200,
                 6500,
               )),
               (toolPlacedElement.lightBrightness = clamp(
-                finite(selectElement('#light-brightness').value, downlight5.brightness),
+                finite(selectElement('#light-brightness').value, lightPreset.brightness),
                 0,
                 100,
               )),
               (toolPlacedElement.lightRange = clamp(
-                finite(selectElement('#light-range').value, downlight5.range),
+                finite(selectElement('#light-range').value, lightPreset.range),
                 0.5,
                 10,
               )),
               (toolPlacedElement.lightAngle = clamp(
-                finite(selectElement('#light-angle').value, downlight5.angle),
+                finite(selectElement('#light-angle').value, lightPreset.angle),
                 15,
                 lightAngleLimitForType(toolPlacedElement.type),
               )),

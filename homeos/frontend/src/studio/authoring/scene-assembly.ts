@@ -693,13 +693,13 @@ export function buildLayerGroup(
     return
   runtime.buildSceneLayers(layerKey)
   const isLightsLayer = layerKey === 'lights',
-    $u3 = isLightsLayer ? runtime.collectLightSourceSpecs() : null,
+    lightsLayerSpecs = isLightsLayer ? runtime.collectLightSourceSpecs() : null,
     layerItemRecords: any[] = []
   for (const layerItem of runtime.appCtx.studioState.items) {
     if (lampItemTypeSet.has(layerItem.type) !== isLightsLayer) continue
     const world = floorWorldMapper.toWorld(layerItem)
     if (layerItem.type === 'flooropening') continue
-    const layerItemModel = runtime.buildItemModel(layerItem, $u3)
+    const layerItemModel = runtime.buildItemModel(layerItem, lightsLayerSpecs)
     runtime.isEmbeddedStage &&
       !runtime.createSelectionRef('item', layerItem.id) &&
       compactStaticDeviceParts(THREE, layerItemModel, layerItem.type, buildStaticMaterialKey),
@@ -1622,7 +1622,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
     floorSurfaceY: groundPlaneY,
     floorColor: backgroundSettingsSnapshot.floor,
   })
-  const $u2 = collectLightSourceSpecs(),
+  const lightSourceSpecs = collectLightSourceSpecs(),
     placedItemRecords: Array<{ item: { id: string }; group: unknown }> = [],
     // 建场景时逐个跳过 `!En(item)`（`if (type==='flooropening' ||!En(item)) continue`）：
     // 「已放置」里的隐藏是**本次编辑内真的不画**，不只是 2D 少一笔 —— 灯具因此也不再发光。
@@ -1653,7 +1653,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
             pixelsPerMeter: buildStudioSceneScenePixelsPerMeter,
           }
         : placedItem,
-      $u2,
+      lightSourceSpecs,
     )
     isEmbeddedStage &&
       !createSelectionRef('item', placedItem.id) &&
@@ -3310,14 +3310,18 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
         isPhysicalStackFloorEntry.scene,
         isPhysicalStackPixelsPerMeter,
       )) {
-        const $a4 = isAllFloors
+        const courtyardWorldPoint = isAllFloors
           ? runtime.planToWorldPoint(isPhysicalStackFloorEntry, courtyardBoundaryPoint)
           : {
               x: (courtyardBoundaryPoint.x - isPhysicalStackFloorModelOrigin.x) / isPhysicalStackPixelsPerMeter,
               z: (courtyardBoundaryPoint.y - isPhysicalStackFloorModelOrigin.y) / isPhysicalStackPixelsPerMeter,
             }
-        courtyardBoundsBox.expandByPoint(new THREE.Vector3($a4.x, floorElevationOffset, $a4.z)),
-          courtyardBoundsBox.expandByPoint(new THREE.Vector3($a4.x, floorElevationOffset + maxCourtyardHeight, $a4.z))
+        courtyardBoundsBox.expandByPoint(
+          new THREE.Vector3(courtyardWorldPoint.x, floorElevationOffset, courtyardWorldPoint.z),
+        ),
+          courtyardBoundsBox.expandByPoint(
+            new THREE.Vector3(courtyardWorldPoint.x, floorElevationOffset + maxCourtyardHeight, courtyardWorldPoint.z),
+          )
       }
     }),
     courtyardBoundsBox.isEmpty() ? null : courtyardBoundsBox
