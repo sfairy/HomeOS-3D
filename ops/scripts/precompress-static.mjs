@@ -39,8 +39,8 @@
  * 退出码：0 = 正常 / 校验通过；1 = 校验失败或写入出错；2 = 参数错误。
  */
 
-import { existsSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
-import { basename, extname, join, relative, resolve } from 'node:path'
+import { existsSync, readFileSync, statSync, unlinkSync } from 'node:fs'
+import { basename, extname, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib'
@@ -115,6 +115,8 @@ const DEFAULT_CONCURRENCY = 4
 const MIN_COMPRESS_BYTES = 1024
 /** mtime 允许的舍入误差（毫秒）：utimes 只保留毫秒。 */
 const MTIME_TOLERANCE_MS = 1
+/** sidecar 后缀（判断孤儿与「同一趟遍历顺带收集」共用一份）。 */
+const SIDECAR_PATTERN = /\.(br|gz)$/i
 
 const brotliCompressAsync = promisify(brotliCompress)
 const gzipAsync = promisify(gzip)
@@ -192,12 +194,26 @@ const dirs = (explicitDirs ? options.dirs : DEFAULT_DIRS).map((dir) => resolve(R
  * ------------------------------------------------------------------ */
 
 /**
- * 递归收集可压缩文件；不跟随符号链接（避免把 dist 外的文件压进产物目录）。
+ * 一趟遍历同时收集可压缩文件与全部 sidecar；不跟随符号链接（避免把 dist 外的文件压进产物目录）。
+ *
+ * 为什么合并：原先「可压缩文件」走 walkFiles、「孤儿 sidecar」另写一份 readdirSync 递归，
+ * 同一棵树被 stat 两遍；遍历语义（符号链接、隐藏目录、顺序）也靠两处代码保持同步。
  * @param {string} dir 产物目录
- * @param {string[]} out 追加目标
+ * @param {string[]} files 可压缩文件追加目标
+ * @param {string[]} sidecars sidecar（.br/.gz）追加目标
  */
-function collectFiles(dir, out) {
-  out.push(...walkFiles(dir, { skipDirs: NO_SKIP_DIRS, includeHiddenDirs: true, filter: isCompressibleFile }))
+function collectFiles(dir, files, sidecars) {
+  files.push(
+    ...walkFiles(dir, {
+      skipDirs: NO_SKIP_DIRS,
+      includeHiddenDirs: true,
+      filter: isCompressibleFile,
+      // onFile 在 exts/filter 之前触发：sidecar 本身不可压缩，但也必须进清单。
+      onFile: (filePath) => {
+        if (SIDECAR_PATTERN.test(basename(filePath))) sidecars.push(filePath)
+      },
+    }),
+  )
 }
 
 /** 文件是否值得压 sidecar：扩展名白名单 + 体积阈值。 */
@@ -216,41 +232,38 @@ function isCompressibleFile(filePath) {
  * ``.gz`` 既不会被重写也不会被删除，而静态服务对非空 sidecar 不看 mtime，直接发给
  * ``Accept-Encoding: br/gzip`` 的客户端 —— CSS/JS 改完「不生效」，检查却打印「均有最新」。
  */
-function collectOrphanSidecars(dir, out) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name)
-    if (entry.isSymbolicLink()) continue
-    if (entry.isDirectory()) {
-      collectOrphanSidecars(path, out)
-      continue
-    }
-    if (!entry.isFile()) continue
-    const match = /\.(br|gz)$/i.exec(entry.name)
-    if (!match) continue
-    const sourcePath = path.slice(0, -(match[1].length + 1))
-    if (!existsSync(sourcePath)) {
-      out.push({ sidecar: path, source: sourcePath, reason: '源文件不存在' })
-      continue
-    }
-    if (statSync(sourcePath).size < MIN_COMPRESS_BYTES) {
-      out.push({ sidecar: path, source: sourcePath, reason: `源文件已小于 ${MIN_COMPRESS_BYTES} B 阈值` })
-    }
+function resolveOrphanSidecar(sidecarPath) {
+  const match = SIDECAR_PATTERN.exec(basename(sidecarPath))
+  if (!match) return null
+  const sourcePath = sidecarPath.slice(0, -(match[1].length + 1))
+  if (!existsSync(sourcePath)) return { sidecar: sidecarPath, source: sourcePath, reason: '源文件不存在' }
+  if (statSync(sourcePath).size < MIN_COMPRESS_BYTES) {
+    return { sidecar: sidecarPath, source: sourcePath, reason: `源文件已小于 ${MIN_COMPRESS_BYTES} B 阈值` }
   }
+  return null
 }
 
 /**
- * sidecar 是否最新：两个后缀都存在、非空，且 mtime 与源文件一致。
- * 返回问题描述（null = 最新），供 --check 与增量写入共用同一套判定。
+ * sidecar 状态：两个后缀都存在、非空，且 mtime 与源文件一致。
+ *
+ * 返回 `{ problem, brSize, gzSize }`（problem = null 表示最新）；顺带带回体积，
+ * 调用方统计「已最新」的体积与 verbose 日志都不必再 stat 一遍。
  */
-function sidecarProblem(sourcePath, sourceStat) {
+function sidecarState(sourcePath, sourceStat) {
+  let brSize = 0
+  let gzSize = 0
   for (const suffix of ['.br', '.gz']) {
     const sidecarPath = sourcePath + suffix
-    if (!existsSync(sidecarPath)) return `缺 ${suffix}`
+    if (!existsSync(sidecarPath)) return { problem: `缺 ${suffix}`, brSize, gzSize }
     const sidecarStat = statSync(sidecarPath)
-    if (sidecarStat.size === 0) return `${suffix} 为空`
-    if (Math.abs(sidecarStat.mtimeMs - sourceStat.mtimeMs) > MTIME_TOLERANCE_MS) return `${suffix} 已过期`
+    if (suffix === '.br') brSize = sidecarStat.size
+    else gzSize = sidecarStat.size
+    if (sidecarStat.size === 0) return { problem: `${suffix} 为空`, brSize, gzSize }
+    if (Math.abs(sidecarStat.mtimeMs - sourceStat.mtimeMs) > MTIME_TOLERANCE_MS) {
+      return { problem: `${suffix} 已过期`, brSize, gzSize }
+    }
   }
-  return null
+  return { problem: null, brSize, gzSize }
 }
 
 function formatBytes(bytes) {
@@ -289,11 +302,11 @@ for (const dir of dirs) {
 }
 
 const files = []
-const orphanSidecars = []
+const sidecars = []
 for (const dir of existingDirs) {
-  collectFiles(dir, files)
-  collectOrphanSidecars(dir, orphanSidecars)
+  collectFiles(dir, files, sidecars)
 }
+const orphanSidecars = sidecars.map(resolveOrphanSidecar).filter((item) => item !== null)
 
 if (files.length === 0 && orphanSidecars.length === 0) {
   if (options.check) {
@@ -308,7 +321,7 @@ if (files.length === 0 && orphanSidecars.length === 0) {
 if (options.check) {
   const stale = []
   for (const file of files) {
-    const problem = sidecarProblem(file, statSync(file))
+    const { problem } = sidecarState(file, statSync(file))
     if (problem) stale.push({ file, problem })
   }
   if (stale.length > 0 || orphanSidecars.length > 0) {
@@ -370,15 +383,13 @@ async function processFile(file) {
   stats.files += 1
   stats.originalBytes += sourceStat.size
 
-  const problem = sidecarProblem(file, sourceStat)
+  const { problem, brSize, gzSize } = sidecarState(file, sourceStat)
   if (!problem) {
-    // 源文件没变：只做统计（读 size 即可），不重新压缩。
+    // 源文件没变：只做统计（sidecarState 已带回两个体积），不重新压缩。
     stats.current += 1
-    stats.brBytes += statSync(`${file}.br`).size
-    stats.gzBytes += statSync(`${file}.gz`).size
+    stats.brBytes += brSize
+    stats.gzBytes += gzSize
     if (options.verbose) {
-      const brSize = statSync(`${file}.br`).size
-      const gzSize = statSync(`${file}.gz`).size
       console.log(
         `  = ${displayPath(file)}  ${formatBytes(sourceStat.size)} → br ${formatBytes(brSize)}（${formatRatio(brSize, sourceStat.size)}）/ gz ${formatBytes(gzSize)}（${formatRatio(gzSize, sourceStat.size)}）`,
       )

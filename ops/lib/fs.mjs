@@ -92,6 +92,8 @@ export function relativePosix(from, to) {
  * @property {string[]} [skipDirPrefixes] 按前缀额外跳过的目录名（如 `.venv`）
  * @property {boolean} [includeHiddenDirs] 是否进入点开头的目录（默认 false）
  * @property {(file: string) => boolean} [filter] 额外过滤（收到绝对路径）
+ * @property {(file: string) => void} [onFile] 每个普通文件回调一次（绝对路径，在 exts/filter 之前；
+ *   需要「同一趟遍历里顺带收集别的文件」时用，避免调用方再写一遍递归）
  * @property {string} [relativeTo] 返回相对该目录的路径（`/` 分隔）；省略返回绝对路径
  */
 
@@ -120,6 +122,7 @@ export function walkFiles(dir, options = {}) {
     skipDirPrefixes = [],
     includeHiddenDirs = false,
     filter,
+    onFile,
     relativeTo,
   } = options
   const out = []
@@ -134,6 +137,7 @@ export function walkFiles(dir, options = {}) {
       }
       if (!entry.isFile()) continue
       const absolute = join(current, entry.name)
+      if (onFile) onFile(absolute)
       if (exts.length > 0 && !exts.some((ext) => absolute.endsWith(ext))) continue
       if (filter && !filter(absolute)) continue
       out.push(relativeTo ? relativePosix(relativeTo, absolute) : absolute)
