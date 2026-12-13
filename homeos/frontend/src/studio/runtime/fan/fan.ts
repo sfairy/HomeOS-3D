@@ -2,6 +2,7 @@ import { createAnimationCadence } from '../core/animation-work'
 import { createExtractorAirflow } from '../environment/exhaust-airflow'
 import { exhaustFanState } from '../climate/climate'
 import { finiteNumberOrCoerced } from '@/studio/shared/util/number'
+import { buildBindingIndex } from '../shared/binding-index'
 
 const FAN_MODEL_TYPES = new Set(['fan', 'ceiling-fan', 'exhaust-fan']),
   /**
@@ -120,11 +121,11 @@ export function createFanMotion({
             fanModels.push(fanModel)
         }))
       let hasStateChange = false
+      const findModelBinding = buildBindingIndex(modelBindings)
       for (const syncFanModel of fanModels) {
-        const matchedBinding = modelBindings.find(
-            (binding: any) =>
-              binding.floorId === syncFanModel.model.userData.environmentFloorId &&
-              binding.modelId === syncFanModel.model.userData.environmentModelId,
+        const matchedBinding = findModelBinding(
+            syncFanModel.model.userData.environmentFloorId,
+            syncFanModel.model.userData.environmentModelId,
           ),
           nextMotionState = syncFanModel.exhaust
             ? exhaustFanState(matchedBinding || {}, statesByEntityId)

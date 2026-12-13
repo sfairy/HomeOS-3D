@@ -6,6 +6,7 @@ import {
   type MotionCurve,
   type MotionReports,
 } from '../core/reported-motion'
+import { buildBindingIndex } from '../shared/binding-index'
 
 /** 晾衣架方向：规范字段 positionReversed / liftReversed / animationReversed。
  * animationReversed 仅反转 3D 动画，不参与位置/指令语义。
@@ -161,8 +162,12 @@ export function createAirerMotion({
                 })
             })
         }))
+      const findAirerBinding = buildBindingIndex(bindings)
       for (const airerEntry of airerEntries) {
-        const airerBinding = bindings.find((bindingCandidate: any) => airerKey(bindingCandidate) === airerEntry.key),
+        const airerBinding = findAirerBinding(
+            airerEntry.model.userData.environmentFloorId,
+            airerEntry.model.userData.environmentModelId,
+          ),
           cover = coverState(airerBinding?.entityId || '', states[airerBinding?.entityId]),
           entityId = airerBinding?.entityId || ''
         airerEntry.directionBinding = airerBinding || {}

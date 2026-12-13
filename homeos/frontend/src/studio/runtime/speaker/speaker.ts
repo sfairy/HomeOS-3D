@@ -5,6 +5,7 @@ import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { createPopupFeedback } from '@/studio/shared/util/popup-feedback'
 import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
 import { DEVICE_STATUS_NORMAL_COLOR } from '../device/device'
+import { buildBindingIndex } from '../shared/binding-index'
 
 /** 音响造型（`speaker-models.js`）。设备种类仍是 speaker，模型类型有三种。 */
 const SPEAKER_MODELS = Object.freeze({
@@ -728,11 +729,11 @@ export function createSpeakerRings({
                 state: 'off',
               })
           }))
+        const findSpeakerBinding = buildBindingIndex(speakerBindings)
         for (const syncEntry of ringEntries) {
-          const matchedBinding = speakerBindings.find(
-              (bindingCandidate: any) =>
-                bindingCandidate.floorId === syncEntry.model.userData.environmentFloorId &&
-                bindingCandidate.modelId === syncEntry.model.userData.environmentModelId,
+          const matchedBinding = findSpeakerBinding(
+              syncEntry.model.userData.environmentFloorId,
+              syncEntry.model.userData.environmentModelId,
             ),
             ringState =
               matchedBinding && matchedBinding.visible !== false
