@@ -52,7 +52,7 @@ import {
 } from '../component-tree'
 import {
   applyCollectionLayerOrder,
-  componentLabel as componentLabel2,
+  componentLabel as componentLabelImpl,
   nextTemplateInstanceName,
   syncSharedComponentReferenceOrder,
 } from '../editor'
@@ -513,7 +513,7 @@ import {
   type NavigationPreviewDeps,
 } from '../canvas/navigation-preview'
 import { createBindingRepair } from '@/studio/platform/navigation/binding-repair'
-import { weatherSceneStyle as weatherSceneStyle2 } from '../../panel-renderer/weather-forecast'
+import { weatherSceneStyle as weatherSceneStyleImpl } from '../../panel-renderer/weather-forecast'
 import { confirmAction } from '../../shared/ui'
 let disposeActiveEditor: (() => void) | null = null
 /**
@@ -2822,12 +2822,12 @@ export function bootEditor(): void {
         }
       }),
       projectActionsButtonElement.addEventListener('click', () => {
-        const hidden2 = projectActionsMenuElement.hidden
+        const projectActionsMenuWasHidden = projectActionsMenuElement.hidden
         closeCustomSelect(),
           closeProjectMenu(),
           value(),
-          (projectActionsMenuElement.hidden = !hidden2),
-          projectActionsButtonElement.setAttribute('aria-expanded', String(hidden2))
+          (projectActionsMenuElement.hidden = !projectActionsMenuWasHidden),
+          projectActionsButtonElement.setAttribute('aria-expanded', String(projectActionsMenuWasHidden))
       }),
       projectFloorplanOpenElement.addEventListener('click', () => {
         if (documentSource()) return
@@ -2897,7 +2897,7 @@ export function bootEditor(): void {
         deleteProjectSubmitEvent.preventDefault()
         const deleteProjectSubmitButton = deleteProjectFormElement.querySelector('button[type="submit"]'),
           deleteProjectConfirmText = String(new FormData(deleteProjectFormElement).get('confirmation') || ''),
-          projectId4 = deleteProjectDialogElement.dataset.projectId,
+          deletingProjectId = deleteProjectDialogElement.dataset.projectId,
           projectName = deleteProjectDialogElement.dataset.projectName
         if (deleteProjectConfirmText !== projectName) {
           setSettingsMessage(deleteProjectMessageElement, '请输入与项目名称完全一致的确认文字。', 'error')
@@ -2906,13 +2906,13 @@ export function bootEditor(): void {
         ;(deleteProjectSubmitButton.disabled = true),
           setSettingsMessage(deleteProjectMessageElement, '正在删除项目和草稿…')
         try {
-          await requestJson('/projects/' + projectId4, {
+          await requestJson('/projects/' + deletingProjectId, {
             method: 'DELETE',
             body: JSON.stringify({
               confirmation: deleteProjectConfirmText,
             }),
           }),
-            discardRecoverySnapshot(projectId4),
+            discardRecoverySnapshot(deletingProjectId),
             deleteProjectDialogElement.close(),
             editorCtx.editorRenderer?.destroy(),
             (editorCtx.editorRenderer = null),
@@ -2990,15 +2990,15 @@ export function bootEditor(): void {
           componentGroupRenameDialogElement.close()
           return
         }
-        const currentGroupLabel = componentLabel2(renamedGroupComponent),
-          slice4 = String(new FormData(componentGroupRenameFormElement).get('name') || '')
+        const currentGroupLabel = componentLabelImpl(renamedGroupComponent),
+          renamedGroupName = String(new FormData(componentGroupRenameFormElement).get('name') || '')
             .trim()
             .slice(0, 128)
-        if (!slice4) {
+        if (!renamedGroupName) {
           setSettingsMessage(componentGroupRenameMessageElement, '请输入组合名称。', 'error')
           return
         }
-        if (slice4 === currentGroupLabel) {
+        if (renamedGroupName === currentGroupLabel) {
           componentGroupRenameDialogElement.close()
           return
         }
@@ -3007,18 +3007,18 @@ export function bootEditor(): void {
           pageMenuWasHidden?.type === 'group' &&
             (pageMenuWasHidden.properties = {
               ...(pageMenuWasHidden.properties || {}),
-              label: slice4,
+              label: renamedGroupName,
             })
         }),
           componentGroupRenameDialogElement.close()
       }),
       pageActionsButtonElement.addEventListener('click', () => {
-        const hidden3 = pageActionsMenuElement.hidden
+        const pageActionsMenuWasHidden = pageActionsMenuElement.hidden
         closeCustomSelect(),
           closeProjectMenu(),
           value(),
-          (pageActionsMenuElement.hidden = !hidden3),
-          pageActionsButtonElement.setAttribute('aria-expanded', String(hidden3))
+          (pageActionsMenuElement.hidden = !pageActionsMenuWasHidden),
+          pageActionsButtonElement.setAttribute('aria-expanded', String(pageActionsMenuWasHidden))
       }),
       pageActionsMenuElement.addEventListener('click', async (pageActionsClickEvent: any) => {
         const pageAction = pageActionsClickEvent.target.closest('[data-page-action]')?.dataset.pageAction,
@@ -3167,7 +3167,7 @@ export function bootEditor(): void {
                 {
                   cloneValue: clone,
                   createId: () => newId('component'),
-                  componentLabel: componentLabel2,
+                  componentLabel: componentLabelImpl,
                   scaleMode: copyScaleMode,
                   onInvalidAction: () => {
                     droppedActionCount += 1
@@ -3246,7 +3246,7 @@ export function bootEditor(): void {
               copiedLocalComponents = copyComponentsToTarget(localDraftDocument, componentIdsToCopy, copyTargetValue, {
                 cloneValue: clone,
                 createId: () => newId('component'),
-                componentLabel: componentLabel2,
+                componentLabel: componentLabelImpl,
               })
             if (!copiedLocalComponents.length) throw new Error('目标页面或源控件已发生变化，请重新操作。')
             // 先清掉副本里的失效配置；期间文档又被改过就要求重新复制。
@@ -3276,16 +3276,16 @@ export function bootEditor(): void {
                 copiedLocalComponents.map((copiedComponentItem) => copiedComponentItem.id),
               )),
               (editorCtx.selectionAnchorComponentId = copiedLocalComponents[0].id)
-            const replace4 =
+            const renamedPagePath =
                 copyTargetValue === 'shared' ? pageSelectElement.value : copyTargetValue.replace(/^page:/, ''),
               localCopyTargetLabel = copyComponentPageTargetElement.selectedOptions[0]?.textContent || '目标区域'
-            if (!(await projectSummary(localCopyDocument, replace4))) return
+            if (!(await projectSummary(localCopyDocument, renamedPagePath))) return
             copyComponentPageDialogElement.close(),
               showCopySuccessDialog(
                 '已复制 ' + copiedLocalComponents.length + ' 个控件到“' + localCopyTargetLabel + '”，并已保存。',
                 {
                   projectId: editorCtx.activeProject.projectId,
-                  pagePath: replace4,
+                  pagePath: renamedPagePath,
                   scope: copyTargetValue === 'shared' ? 'shared' : 'page',
                 },
               )
@@ -3737,18 +3737,18 @@ export function bootEditor(): void {
       exportSpliceError(effectInputEvent.target)
       const propertyConfig = exportSpliceErrorById.get(effectInputEvent.target)
       if (propertyConfig) {
-        let checked2 =
+        let numericValue =
           propertyConfig.type === 'boolean'
             ? effectInputEvent.target.checked
             : effectInputEvent.target.type === 'color'
               ? effectInputEvent.target.value
               : Number(effectInputEvent.target.value)
         if (propertyConfig.type !== 'boolean' && effectInputEvent.target.type !== 'color') {
-          if (!Number.isFinite(checked2)) return
-          checked2 = clampNumber(checked2, propertyConfig.min!, propertyConfig.max!) / (propertyConfig.divisor || 1)
+          if (!Number.isFinite(numericValue)) return
+          numericValue = clampNumber(numericValue, propertyConfig.min!, propertyConfig.max!) / (propertyConfig.divisor || 1)
         }
         editorCtx.editorRenderer?.previewComponentProperties(inspectedEffectComponent.id, {
-          [propertyConfig.property]: checked2,
+          [propertyConfig.property]: numericValue,
         })
         return
       }
@@ -4212,7 +4212,7 @@ export function bootEditor(): void {
       const coverDirectionOptionElement = coverDirectionClickEvent.target.closest('[data-cover-kind]'),
         requestedCoverDirection = editorCtx.selectedComponentId
       if (!coverDirectionOptionElement || !requestedCoverDirection) return
-      const coverKind2 = ['standard', 'dream', 'airer'].includes(coverDirectionOptionElement.dataset.coverKind)
+      const declaredCoverKind = ['standard', 'dream', 'airer'].includes(coverDirectionOptionElement.dataset.coverKind)
         ? coverDirectionOptionElement.dataset.coverKind
         : 'auto'
       mutateDocument((coverDirectionDraftDocument: any) => {
@@ -4221,7 +4221,7 @@ export function bootEditor(): void {
           String(coverDirectionComponent.bindings?.entity?.entityId || '').startsWith('cover.') &&
           (coverDirectionComponent.properties = {
             ...(coverDirectionComponent.properties || {}),
-            coverKind: coverKind2,
+            coverKind: declaredCoverKind,
           })
       })
     })
@@ -4229,7 +4229,7 @@ export function bootEditor(): void {
       const motorDirectionOptionElement = motorDirectionClickEvent.target.closest('[data-cover-direction]'),
         motorDirectionComponentId = editorCtx.selectedComponentId
       if (!motorDirectionOptionElement || !motorDirectionComponentId) return
-      const coverDirection2 = ['left', 'right'].includes(motorDirectionOptionElement.dataset.coverDirection)
+      const declaredCoverDirection = ['left', 'right'].includes(motorDirectionOptionElement.dataset.coverDirection)
         ? motorDirectionOptionElement.dataset.coverDirection
         : 'split'
       mutateDocument((coverDirectionDraftDocumentState: any) => {
@@ -4241,7 +4241,7 @@ export function bootEditor(): void {
           String(requestedMotorDirection.bindings?.entity?.entityId || '').startsWith('cover.') &&
           (requestedMotorDirection.properties = {
             ...(requestedMotorDirection.properties || {}),
-            coverDirection: coverDirection2,
+            coverDirection: declaredCoverDirection,
           })
       })
     })
@@ -4250,7 +4250,7 @@ export function bootEditor(): void {
           motorDirectionDraftDocument.target.closest('[data-cover-motor-direction]'),
         motorDirectionComponent = editorCtx.selectedComponentId
       if (!motorDirectionOptionElementElement || !motorDirectionComponent) return
-      const coverMotorDirection2 = ['normal', 'reversed'].includes(
+      const declaredCoverMotorDirection = ['normal', 'reversed'].includes(
         motorDirectionOptionElementElement.dataset.coverMotorDirection,
       )
         ? motorDirectionOptionElementElement.dataset.coverMotorDirection
@@ -4264,7 +4264,7 @@ export function bootEditor(): void {
           String(motorDirectionComponentState.bindings?.entity?.entityId || '').startsWith('cover.') &&
           (motorDirectionComponentState.properties = {
             ...(motorDirectionComponentState.properties || {}),
-            coverMotorDirection: coverMotorDirection2,
+            coverMotorDirection: declaredCoverMotorDirection,
           })
       })
     })
@@ -5228,7 +5228,7 @@ export function bootEditor(): void {
       setPreviewDialog: (nextPreviewDialog: any) => (scenePopupPreviewDialog = nextPreviewDialog),
       findComponent,
       mutateDocument,
-      weatherSceneStyle: weatherSceneStyle2,
+      weatherSceneStyle: weatherSceneStyleImpl,
       currentPage,
       formatEntityLabel,
       historyState: () => historyState,
@@ -5525,11 +5525,11 @@ export function bootEditor(): void {
     })
     popupActionsButtonElement.addEventListener('click', () => {
       if (popupActionsButtonElement.disabled) return
-      const hidden15 = popupActionsMenuElement.hidden
+      const popupActionsMenuWasHidden = popupActionsMenuElement.hidden
       closeProjectMenu(),
         value(),
-        (popupActionsMenuElement.hidden = !hidden15),
-        popupActionsButtonElement.setAttribute('aria-expanded', String(hidden15))
+        (popupActionsMenuElement.hidden = !popupActionsMenuWasHidden),
+        popupActionsButtonElement.setAttribute('aria-expanded', String(popupActionsMenuWasHidden))
     })
     popupActionsMenuElement.addEventListener('click', async (readEditorLayoutPx: any) => {
       const requestedPopupAction = readEditorLayoutPx.target.closest('[data-popup-action]')?.dataset.popupAction,
@@ -5572,10 +5572,10 @@ export function bootEditor(): void {
             tone: 'danger',
           })
           if (!confirmed) return
-          const Va2 = actionPopupId
+          const editedPopupId = actionPopupId
           await mutateDocument((componentActionValueState: any) => {
             componentActionValueState.customPopups = (componentActionValueState.customPopups || []).filter(
-              (filteredItemsPath: any) => filteredItemsPath.id !== Va2,
+              (filteredItemsPath: any) => filteredItemsPath.id !== editedPopupId,
             )
             const numericValueHandler = (onPopupModuleCloseButtonClickState: any) => {
               for (const onPopupModuleCancelButtonClickValue of onPopupModuleCloseButtonClickState || []) {
@@ -5588,7 +5588,7 @@ export function bootEditor(): void {
                 }>(onPopupModuleCancelButtonClickValue.actions || {}))
                   onPopupModuleEntitySearchInputInputState.type === 'more-info' &&
                     onPopupModuleEntitySearchInputInputState.data?.popupSource === 'custom' &&
-                    onPopupModuleEntitySearchInputInputState.data?.popupId === Va2 &&
+                    onPopupModuleEntitySearchInputInputState.data?.popupId === editedPopupId &&
                     (onPopupModuleCancelButtonClickValue.actions[onPopupModuleEntityButtonClickValue] = {
                       type: 'none',
                       data: {} as Record<string, any>,
@@ -5612,10 +5612,10 @@ export function bootEditor(): void {
       closePopupModuleEntityMenu(), popupModuleDialogElement.close()
     })
     popupModuleEntityButtonElement.addEventListener('click', () => {
-      const hidden16 = popupModuleEntityMenuElement.hidden
-      ;(popupModuleEntityMenuElement.hidden = !hidden16),
-        popupModuleEntityButtonElement.setAttribute('aria-expanded', String(hidden16)),
-        hidden16 &&
+      const popupModuleEntityMenuWasHidden = popupModuleEntityMenuElement.hidden
+      ;(popupModuleEntityMenuElement.hidden = !popupModuleEntityMenuWasHidden),
+        popupModuleEntityButtonElement.setAttribute('aria-expanded', String(popupModuleEntityMenuWasHidden)),
+        popupModuleEntityMenuWasHidden &&
           (renderPopupModuleEntityOptions(),
           window.requestAnimationFrame(() =>
             popupModuleEntitySearchElement.focus({
@@ -5707,9 +5707,9 @@ export function bootEditor(): void {
               }
             else {
               if (editorRenderedPanelWidthState.properties?.deviceType) {
-                const { deviceType: properties, ...properties2 } = editorRenderedPanelWidthState.properties
-                Object.keys(properties2).length
-                  ? (editorRenderedPanelWidthState.properties = properties2)
+                const { deviceType: properties, ...propertiesWithoutDeviceType } = editorRenderedPanelWidthState.properties
+                Object.keys(propertiesWithoutDeviceType).length
+                  ? (editorRenderedPanelWidthState.properties = propertiesWithoutDeviceType)
                   : delete editorRenderedPanelWidthState.properties
               }
             }
@@ -6006,9 +6006,9 @@ export function bootEditor(): void {
     })
     saveButtonElement.addEventListener('click', async () => {
       const otherWidth = editorCtx.activeProject?.projectId,
-        Ie8 = editorCtx.componentScopeState
+        componentScopeBeforeWrite = editorCtx.componentScopeState
       await editorCtx.writeQueuePromise.catch(() => {}),
-        !(editorCtx.componentScopeState !== Ie8 || editorCtx.activeProject?.projectId !== otherWidth) &&
+        !(editorCtx.componentScopeState !== componentScopeBeforeWrite || editorCtx.activeProject?.projectId !== otherWidth) &&
           (await saveDraft())
     })
     selectableEntities()

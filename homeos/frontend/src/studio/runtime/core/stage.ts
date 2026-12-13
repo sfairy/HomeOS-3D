@@ -22,7 +22,7 @@ import {
 } from '@/studio/bridge/presets'
 import { createPresenceScene, createPresenceWaves } from '../presence/presence'
 import { createLockPanel } from '../security/security'
-import { createLockMotion as createLockMotion2 } from '../security/security'
+import { createLockMotion as createLockMotionImpl } from '../security/security'
 import { createSecurityAlarmOverlay, isSecurityAlarmKind } from '../security/security'
 import { doorModels } from '../security/security'
 import { createWindowMotion } from '../window/window'
@@ -168,7 +168,7 @@ export function mountStage(mountOptions: any) {
   const wakeSceneBackground = () => ctx.sceneBackground?.wake(),
     wakeBackgroundAnimation = () => ctx.sceneBackground?.wakeAnimation(),
     sceneBackgroundController = createSceneBackground(mountOptions, wakeSceneBackground),
-    lockMotion = createLockMotion2(mountOptions),
+    lockMotion = createLockMotionImpl(mountOptions),
     windowMotion = createWindowMotion(mountOptions),
     windowOpenerResolver = createWindowOpenerResolver()
   // 开窗器 / 窗磁解析出来的展示位置，按 `modelId:floorId` 缓存给配置面板和标记复用。
@@ -1240,13 +1240,13 @@ export function mountStage(mountOptions: any) {
   })
   function syncCameraOverlay() {
     if (ctx.startupProgress === 0) return
-    const modelRoot2 = mountOptions.modelRoot,
-      sceneRevision2 = mountOptions.sceneRevision,
+    const cameraSyncRoot = mountOptions.modelRoot,
+      cameraSyncRevision = mountOptions.sceneRevision,
       isCameraOverlayEnabled = !ctx.isAwaitingFloorViewAdjust && !ctx.isRangeEditorOpen,
       cameraBrightnessScale = ctx.activeModule === 'security' && ctx.selectedFloorId !== 'all' ? 1 : 0.55
     if (
-      ctx.cameraSyncSnapshot?.root === modelRoot2 &&
-      ctx.cameraSyncSnapshot.revision === sceneRevision2 &&
+      ctx.cameraSyncSnapshot?.root === cameraSyncRoot &&
+      ctx.cameraSyncSnapshot.revision === cameraSyncRevision &&
       ctx.cameraSyncSnapshot.config === ctx.options &&
       ctx.cameraSyncSnapshot.states === ctx.deviceStates &&
       ctx.cameraSyncSnapshot.enabled === isCameraOverlayEnabled &&
@@ -1254,8 +1254,8 @@ export function mountStage(mountOptions: any) {
     )
       return
     ctx.cameraSyncSnapshot = {
-      root: modelRoot2,
-      revision: sceneRevision2,
+      root: cameraSyncRoot,
+      revision: cameraSyncRevision,
       config: ctx.options,
       states: ctx.deviceStates,
       enabled: isCameraOverlayEnabled,
@@ -1271,8 +1271,8 @@ export function mountStage(mountOptions: any) {
       }
     })
     cameraStatus.sync({
-      root: modelRoot2,
-      revision: sceneRevision2,
+      root: cameraSyncRoot,
+      revision: cameraSyncRevision,
       bindings: cameraSceneBindings,
       states: ctx.deviceStates,
       enabled: isCameraOverlayEnabled,
@@ -1599,26 +1599,26 @@ export function mountStage(mountOptions: any) {
   function syncStartupDeviceLayers() {
     if (ctx.startupProgress > 0) return
     syncNasOverlay()
-    const modelRoot4 = mountOptions.modelRoot,
-      sceneRevision4 = mountOptions.sceneRevision,
-      environmentRevision = mountOptions.environmentRevision ?? sceneRevision4,
-      document4 = mountOptions.document
-    ;(ctx.startupDeviceSyncSnapshot?.root === modelRoot4 &&
-      ctx.startupDeviceSyncSnapshot.revision === sceneRevision4 &&
+    const startupSyncRoot = mountOptions.modelRoot,
+      startupSyncRevision = mountOptions.sceneRevision,
+      environmentRevision = mountOptions.environmentRevision ?? startupSyncRevision,
+      startupSyncDocument = mountOptions.document
+    ;(ctx.startupDeviceSyncSnapshot?.root === startupSyncRoot &&
+      ctx.startupDeviceSyncSnapshot.revision === startupSyncRevision &&
       ctx.startupDeviceSyncSnapshot.environmentRevision === environmentRevision &&
-      ctx.startupDeviceSyncSnapshot.source === document4 &&
+      ctx.startupDeviceSyncSnapshot.source === startupSyncDocument &&
       ctx.startupDeviceSyncSnapshot.config === ctx.options &&
       ctx.startupDeviceSyncSnapshot.states === ctx.deviceStates) ||
       // 逐 sync 器缓存「绑定 + 其实体状态」：状态批次里只有别的实体变了就不必重跑外观。
       // context 带上根节点 / revision / 配置对象，重建后不会误用旧绑定。
       (deviceStateMemo.run(
         carCharging,
-        [modelRoot4, environmentRevision, ctx.options],
+        [startupSyncRoot, environmentRevision, ctx.options],
         ctx.deviceStates,
         () => ctx.options.devices?.cars || [],
         (carBindings: Parameters<typeof carCharging.sync>[0]['bindings']) =>
           carCharging.sync({
-            root: modelRoot4,
+            root: startupSyncRoot,
             revision: environmentRevision,
             retainedRoots: mountOptions.retainedModelRoots || [],
             bindings: carBindings,
@@ -1627,12 +1627,12 @@ export function mountStage(mountOptions: any) {
       ),
       deviceStateMemo.run(
         airerMotion,
-        [modelRoot4, environmentRevision, ctx.options],
+        [startupSyncRoot, environmentRevision, ctx.options],
         ctx.deviceStates,
         () => collectCoverBindings().filter((airerSyncBinding) => airerSyncBinding.airer),
         (airerBindings: Parameters<typeof airerMotion.sync>[0]['bindings']) =>
           airerMotion.sync({
-            root: modelRoot4,
+            root: startupSyncRoot,
             revision: environmentRevision,
             bindings: airerBindings,
             states: ctx.deviceStates,
@@ -1641,12 +1641,12 @@ export function mountStage(mountOptions: any) {
       ),
       deviceStateMemo.run(
         fanMotion,
-        [modelRoot4, environmentRevision, ctx.options],
+        [startupSyncRoot, environmentRevision, ctx.options],
         ctx.deviceStates,
         () => ctx.options.environment?.fans || [],
         (fanBindings: Parameters<typeof fanMotion.sync>[0]['bindings']) =>
           fanMotion.sync({
-            root: modelRoot4,
+            root: startupSyncRoot,
             revision: environmentRevision,
             bindings: fanBindings,
             states: ctx.deviceStates,
@@ -1654,15 +1654,15 @@ export function mountStage(mountOptions: any) {
       ),
       deviceStateMemo.run(
         carPresence,
-        [modelRoot4, environmentRevision, ctx.options],
+        [startupSyncRoot, environmentRevision, ctx.options],
         ctx.deviceStates,
         () => ctx.options.devices?.cars || [],
         (presenceBindings: any[]) =>
           carPresence.sync({
-            root: modelRoot4,
+            root: startupSyncRoot,
             retainedRoots: mountOptions.retainedModelRoots || [],
             revision: environmentRevision,
-            sceneId: document4?.sceneId,
+            sceneId: startupSyncDocument?.sceneId,
             bindings: presenceBindings,
             states: ctx.deviceStates,
             editing: !!ctx.isEditing,
@@ -1674,15 +1674,15 @@ export function mountStage(mountOptions: any) {
       ),
       deviceStateMemo.run(
         carOpenings,
-        [modelRoot4, environmentRevision, ctx.options],
+        [startupSyncRoot, environmentRevision, ctx.options],
         ctx.deviceStates,
         () => ctx.options.devices?.cars || [],
         (openingBindings: any[]) =>
           carOpenings.sync({
-            root: modelRoot4,
+            root: startupSyncRoot,
             retainedRoots: mountOptions.retainedModelRoots || [],
             revision: environmentRevision,
-            sceneId: document4?.sceneId,
+            sceneId: startupSyncDocument?.sceneId,
             bindings: openingBindings,
             states: ctx.deviceStates,
             editing: !!ctx.isEditing,
@@ -1693,10 +1693,10 @@ export function mountStage(mountOptions: any) {
           }),
       ),
       (ctx.startupDeviceSyncSnapshot = {
-        root: modelRoot4,
-        revision: sceneRevision4,
+        root: startupSyncRoot,
+        revision: startupSyncRevision,
         environmentRevision: environmentRevision,
-        source: document4,
+        source: startupSyncDocument,
         config: ctx.options,
         states: ctx.deviceStates,
       }))
@@ -2013,8 +2013,8 @@ export function mountStage(mountOptions: any) {
     const boundingBox = new three.Box3()
     for (const memberPose of memberPoseList) {
       const array = new three.Vector3().fromArray(memberPose.center),
-        array2 = new three.Vector3().fromArray(memberPose.size || [1, 1, 1])
-      boundingBox.union(new three.Box3().setFromCenterAndSize(array, array2))
+        memberSizeVector = new three.Vector3().fromArray(memberPose.size || [1, 1, 1])
+      boundingBox.union(new three.Box3().setFromCenterAndSize(array, memberSizeVector))
     }
     return {
       center: boundingBox.getCenter(new three.Vector3()).toArray(),
@@ -3997,14 +3997,14 @@ export function mountStage(mountOptions: any) {
   }
   function dispatchControlCommand(controlCommand: any, previewToken: any) {
     const requestId = String(++ctx.num),
-      entityId2 = controlCommand.entityId
-    vector.retain(entityId2, previewToken)
+      commandEntityId = controlCommand.entityId
+    vector.retain(commandEntityId, previewToken)
     const commandTimeoutHandle = setTimeout(
       () => settleControlCommand(requestId, '请求超时，请检查设备状态。', true),
       interaction3dControlTimeout(controlCommand) + 2000,
     )
     lightGroupByKey.set(requestId, {
-      entityId: entityId2,
+      entityId: commandEntityId,
       command: controlCommand,
       previewToken: previewToken,
       timeout: commandTimeoutHandle,
