@@ -13,6 +13,14 @@ from typing import Any
 from sqlalchemy import and_, or_
 from sqlalchemy.sql.elements import ColumnElement
 
+from homeos_shared.timeseries_bucket import (
+    build_time_series,
+    floor_local,
+    format_local_label,
+    format_series,
+    resolve_granularity,
+)
+
 from ..alerts.sources import (
     NotificationSourceDbFilter,
     build_notification_source_db_filter,
@@ -291,8 +299,8 @@ def map_notification_row(row: Any) -> dict[str, Any]:
 
 
 def resolve_notification_time_granularity(window_hours: int) -> str:
-    """48 小时以内按小时聚合，超过则按天聚合。"""
-    return "hour" if window_hours <= 48 else "day"
+    """48 小时以内按小时聚合，超过则按天聚合（判据与事件日志报表共用一份）。"""
+    return resolve_granularity(window_hours)
 
 
 def clamp_notification_stats_hours(hours: Any, fallback: int = 24) -> int:
@@ -347,26 +355,6 @@ def _round_half_up(value: float, digits: int = 1) -> float:
     return math.floor(value * factor + 0.5) / factor
 
 
-def _parse_bucket_key(bucket_key: Any, granularity: str) -> int | None:
-    if not bucket_key:
-        return None
-    text = str(bucket_key)
-    try:
-        if granularity == "hour":
-            parsed = datetime.strptime(text[:13], "%Y-%m-%d %H")
-        else:
-            parsed = datetime.strptime(text[:10], "%Y-%m-%d")
-    except ValueError:
-        return None
-    return int(parsed.replace(tzinfo=UTC).timestamp() * 1000)
-
-
-def _format_time_label(timestamp: int, granularity: str) -> str:
-    moment = datetime.fromtimestamp(timestamp / 1000, tz=UTC)
-    if granularity == "hour":
-        return f"{moment.hour:02d}:00"
-    return f"{moment.month}/{moment.day}"
-
 
 def _resolve_timezone(time_zone: str | None):
     """家庭时区；未配置 / 非法时回退本机时区（与 ``zoned_time`` 同口径）。"""
@@ -397,13 +385,6 @@ def _parse_created_at(text: Any) -> datetime | None:
     return moment.astimezone(UTC) if moment.tzinfo is not None else moment.replace(tzinfo=UTC)
 
 
-def _floor_local(moment: datetime, granularity: str) -> datetime:
-    """按**家庭时区墙上时钟**取整到小时 / 天的起点。"""
-    if granularity == "hour":
-        return moment.replace(minute=0, second=0, microsecond=0)
-    return moment.replace(hour=0, minute=0, second=0, microsecond=0)
-
-
 def build_notification_time_series_in_zone(
     timestamps: list[Any],
     window_hours: int,
@@ -414,7 +395,7 @@ def build_notification_time_series_in_zone(
     tz = _resolve_timezone(time_zone)
     reference = datetime.fromtimestamp((now_ms if now_ms is not None else _now_ms()) / 1000, tz=UTC)
     local_now = reference.astimezone(tz) if tz is not None else reference.astimezone()
-    anchor = _floor_local(local_now, granularity)
+    anchor = floor_local(local_now, granularity)
     step = timedelta(hours=1) if granularity == "hour" else timedelta(days=1)
     span = window_hours if granularity == "hour" else max(1, window_hours // 24)
 
@@ -429,25 +410,14 @@ def build_notification_time_series_in_zone(
         if parsed is None:
             continue
         local = parsed.astimezone(tz) if tz is not None else parsed.astimezone()
-        key = int(_floor_local(local, granularity).timestamp() * 1000)
+        key = int(floor_local(local, granularity).timestamp() * 1000)
         if key not in buckets:
             # 窗口边界外的桶不补：SQL 已按 ``created_at >= since`` 过滤，这里多出来的
             # 只会是取整溢出的那半个桶，补进去会让 X 轴出现窗口外的刻度。
             continue
         buckets[key] += 1
 
-    return [
-        {"ts": ts, "count": count, "label": _format_local_label(ts, granularity, tz)}
-        for ts, count in sorted(buckets.items())
-    ]
-
-
-def _format_local_label(timestamp: int, granularity: str, tz) -> str:
-    moment = datetime.fromtimestamp(timestamp / 1000, tz=UTC)
-    local = moment.astimezone(tz) if tz is not None else moment.astimezone()
-    if granularity == "hour":
-        return f"{local.hour:02d}:00"
-    return f"{local.month}/{local.day}"
+    return format_series(buckets, lambda ts: format_local_label(ts, granularity, tz))
 
 
 def build_notification_time_series(
@@ -456,27 +426,8 @@ def build_notification_time_series(
     now_ms: int | None = None,
 ) -> list[dict[str, Any]]:
     """构建完整时间序列（补齐空桶），按粒度的桶边界对齐。"""
-    granularity = resolve_notification_time_granularity(window_hours)
-    bucket_ms = 3600_000 if granularity == "hour" else 86_400_000
     reference = now_ms if now_ms is not None else int(datetime.now(UTC).timestamp() * 1000)
-    window_ms = window_hours * 3600_000
-    start = (reference - window_ms) // bucket_ms * bucket_ms
-    end = reference // bucket_ms * bucket_ms
-    buckets: dict[int, int] = {}
-    ts = start
-    while ts <= end:
-        buckets[ts] = 0
-        ts += bucket_ms
-    for bucket_key, count in rows:
-        parsed = _parse_bucket_key(bucket_key, granularity)
-        if parsed is None:
-            continue
-        key = parsed // bucket_ms * bucket_ms
-        buckets[key] = buckets.get(key, 0) + int(count)
-    return [
-        {"ts": ts, "count": count, "label": _format_time_label(ts, granularity)}
-        for ts, count in sorted(buckets.items())
-    ]
+    return build_time_series(rows, window_hours, reference)
 
 
 def build_notification_stats(

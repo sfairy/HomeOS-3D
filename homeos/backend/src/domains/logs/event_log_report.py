@@ -14,6 +14,8 @@ from typing import TYPE_CHECKING, Any, TypedDict
 
 from sqlalchemy import func, or_, select
 
+from homeos_shared.timeseries_bucket import build_time_series, resolve_granularity
+
 logger = logging.getLogger("homeos.event_log")
 
 
@@ -117,7 +119,8 @@ def map_history_row(event_log: Any) -> EventHistoryRow:
 
 
 def resolve_event_log_time_granularity(window_hours: int) -> str:
-    return "hour" if window_hours <= 48 else "day"
+    """48 小时以内按小时聚合，超过则按天聚合（与通知统计共用一份判据）。"""
+    return resolve_granularity(window_hours)
 
 
 def build_event_log_stats(
@@ -149,7 +152,7 @@ def _bucket_frame_ms(reference: datetime) -> int:
     """把「现在」换算到分桶键所在坐标：**家庭时区墙钟按 UTC 解释**。
 
     ``_bucket_expr`` 先把 UTC 存储值平移家庭时区偏移再截取，得到的是家庭墙钟文本
-    （东八区 ``2026-10-15 20``）；:func:`_parse_bucket_key` 又把它当 UTC 解析。两者相抵，
+    （东八区 ``2026-10-15 20``）；``parse_bucket_key`` 又把它当 UTC 解析。两者相抵，
     坐标轴就必须用同一种「墙钟字段按 UTC 解释」的毫秒。用 ``datetime.now()``（naive
     本地时间）当坐标轴，在 UTC 容器里会与东八区数据整体错位 8 小时，还会把窗口外的数据
     塞成额外的时间点。
@@ -159,48 +162,8 @@ def _bucket_frame_ms(reference: datetime) -> int:
 
 
 def _build_time_series(rows: list[tuple[str, int]], window_hours: int, now: datetime) -> list[dict[str, Any]]:
-    granularity = resolve_event_log_time_granularity(window_hours)
-    bucket_seconds = 3600 if granularity == "hour" else 86_400
-    now_ms = _bucket_frame_ms(now)
-    window_ms = window_hours * 3600_000
-    bucket_ms = bucket_seconds * 1000
-    start = (now_ms - window_ms) // bucket_ms * bucket_ms
-    end = now_ms // bucket_ms * bucket_ms
-    buckets: dict[int, int] = {}
-    ts = start
-    while ts <= end:
-        buckets[ts] = 0
-        ts += bucket_ms
-    for bucket_key, count in rows:
-        parsed = _parse_bucket_key(bucket_key, granularity)
-        if parsed is None:
-            continue
-        key = parsed // bucket_ms * bucket_ms
-        buckets[key] = buckets.get(key, 0) + int(count)
-    return [
-        {"ts": ts, "count": count, "label": _format_time_label(ts, granularity)}
-        for ts, count in sorted(buckets.items())
-    ]
-
-
-def _parse_bucket_key(bucket_key: str, granularity: str) -> int | None:
-    if not bucket_key:
-        return None
-    try:
-        if granularity == "hour":
-            dt = datetime.strptime(bucket_key[:13], "%Y-%m-%d %H")
-        else:
-            dt = datetime.strptime(bucket_key[:10], "%Y-%m-%d")
-    except ValueError:
-        return None
-    return int(dt.replace(tzinfo=UTC).timestamp() * 1000)
-
-
-def _format_time_label(timestamp: int, granularity: str) -> str:
-    dt = datetime.fromtimestamp(timestamp / 1000, tz=UTC)
-    if granularity == "hour":
-        return f"{dt.hour:02d}:00"
-    return f"{dt.month}/{dt.day}"
+    """把 SQL 的墙钟桶键聚合成补零序列（分桶与刻度口径在 ``homeos_shared``）。"""
+    return build_time_series(rows, window_hours, _bucket_frame_ms(now))
 
 
 # 周期对比报表辅助（对齐 report.service.ts）
