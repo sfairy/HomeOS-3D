@@ -4145,11 +4145,11 @@ export function mountStage(mountOptions: any) {
     )
     if (!intersectPlane) return null
     const sub = mountOptions.worldPoint(floorMarkerItem.floorId, 1, 0, floorMarkerItem.height).sub(worldPoint),
-      sub2 = mountOptions.worldPoint(floorMarkerItem.floorId, 0, 1, floorMarkerItem.height).sub(worldPoint),
-      sub3 = intersectPlane.sub(worldPoint)
+      markerOffset = mountOptions.worldPoint(floorMarkerItem.floorId, 0, 1, floorMarkerItem.height).sub(worldPoint),
+      planeOffset = intersectPlane.sub(worldPoint)
     return {
-      x: Math.round((sub3.dot(sub) / sub.lengthSq()) * 100) / 100,
-      y: Math.round((sub3.dot(sub2) / sub2.lengthSq()) * 100) / 100,
+      x: Math.round((planeOffset.dot(sub) / sub.lengthSq()) * 100) / 100,
+      y: Math.round((planeOffset.dot(markerOffset) / markerOffset.lengthSq()) * 100) / 100,
     }
   }
   function moveMarkerDrag(dragMovePointerEvent: any) {

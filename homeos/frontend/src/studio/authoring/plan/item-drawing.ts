@@ -152,14 +152,14 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
     planToScreen,
     wallWindowSpan,
   } = deps
-  const xo3 = wallWindowSpan(doorRecord)
-  if (!xo3) return
-  const ne2 = createSelectionRef('door', doorRecord.id),
+  const doorSpan = wallWindowSpan(doorRecord)
+  if (!doorSpan) return
+  const doorSelection = createSelectionRef('door', doorRecord.id),
     doorTypeName = doorRecord.doorType || 'solid',
-    doorColor = doorPlanColor(deps, doorRecord, doorTypeName, ne2, doorView.preview!),
-    doorLineWidth = Math.max(10, xo3.wall.thickness * (getPixelsPerMeter() || 100) * planView.zoom + 5)
+    doorColor = doorPlanColor(deps, doorRecord, doorTypeName, doorSelection, doorView.preview!),
+    doorLineWidth = Math.max(10, doorSpan.wall.thickness * (getPixelsPerMeter() || 100) * planView.zoom + 5)
   if (
-    (drawGuideSegment(xo3.start, xo3.end, {
+    (drawGuideSegment(doorSpan.start, doorSpan.end, {
       color: 'rgba(7, 16, 21, .94)',
       width: doorLineWidth,
       cap: 'butt',
@@ -167,11 +167,11 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
     doorTypeName === 'frame-only')
   ) {
     const doorNormalVector = {
-        x: -xo3.unit.y,
-        y: xo3.unit.x,
+        x: -doorSpan.unit.y,
+        y: doorSpan.unit.x,
       },
-      doorFrameOffset = Math.max(5 / planView.zoom, xo3.wall.thickness * (getPixelsPerMeter() || 100) * 0.55)
-    for (const doorFrameCenter of [xo3.start, xo3.end])
+      doorFrameOffset = Math.max(5 / planView.zoom, doorSpan.wall.thickness * (getPixelsPerMeter() || 100) * 0.55)
+    for (const doorFrameCenter of [doorSpan.start, doorSpan.end])
       drawGuideSegment(
         {
           x: doorFrameCenter.x - doorNormalVector.x * doorFrameOffset,
@@ -183,20 +183,20 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         },
         {
           color: doorColor,
-          width: ne2 ? 4 : 3,
+          width: doorSelection ? 4 : 3,
           cap: 'butt',
         },
       )
-    ne2 && drawLabelText(xo3.center, '仅门框 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
+    doorSelection && drawLabelText(doorSpan.center, '仅门框 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
     return
   }
   if (doorTypeName === 'sliding-glass') {
     const panelNormalVector = {
-        x: -xo3.unit.y,
-        y: xo3.unit.x,
+        x: -doorSpan.unit.y,
+        y: doorSpan.unit.x,
       },
-      panelOffset = Math.max(2.5 / planView.zoom, xo3.wall.thickness * (getPixelsPerMeter() || 100) * 0.16),
-      doorSpanLength = distance(xo3.start, xo3.end),
+      panelOffset = Math.max(2.5 / planView.zoom, doorSpan.wall.thickness * (getPixelsPerMeter() || 100) * 0.16),
+      doorSpanLength = distance(doorSpan.start, doorSpan.end),
       hingeDirection = doorRecord.hinge === 'right' ? 1 : -1,
       panelCenters = slidingDoorPanelCenters(doorSpanLength, hingeDirection),
       panelHalfOffset = doorSpanLength * 0.27
@@ -205,61 +205,62 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
       [panelCenters.moving, 1],
     ]) {
       const panelCenterPoint = {
-          x: xo3.center.x + xo3.unit.x * doorPanelShift,
-          y: xo3.center.y + xo3.unit.y * doorPanelShift,
+          x: doorSpan.center.x + doorSpan.unit.x * doorPanelShift,
+          y: doorSpan.center.y + doorSpan.unit.y * doorPanelShift,
         },
         slideOffsetVector = {
           x: panelNormalVector.x * panelOffset * slideSign,
           y: panelNormalVector.y * panelOffset * slideSign,
         },
         panelStartPoint = {
-          x: panelCenterPoint.x - xo3.unit.x * panelHalfOffset + slideOffsetVector.x,
-          y: panelCenterPoint.y - xo3.unit.y * panelHalfOffset + slideOffsetVector.y,
+          x: panelCenterPoint.x - doorSpan.unit.x * panelHalfOffset + slideOffsetVector.x,
+          y: panelCenterPoint.y - doorSpan.unit.y * panelHalfOffset + slideOffsetVector.y,
         },
         panelEndPoint = {
-          x: panelCenterPoint.x + xo3.unit.x * panelHalfOffset + slideOffsetVector.x,
-          y: panelCenterPoint.y + xo3.unit.y * panelHalfOffset + slideOffsetVector.y,
+          x: panelCenterPoint.x + doorSpan.unit.x * panelHalfOffset + slideOffsetVector.x,
+          y: panelCenterPoint.y + doorSpan.unit.y * panelHalfOffset + slideOffsetVector.y,
         }
       drawGuideSegment(panelStartPoint, panelEndPoint, {
         color: doorColor,
-        width: ne2 ? 4 : 3,
+        width: doorSelection ? 4 : 3,
         cap: 'butt',
       }),
         drawPointMarker(slideSign < 0 ? panelEndPoint : panelStartPoint, doorColor, 2)
     }
-    ne2 && drawLabelText(xo3.center, '玻璃推拉门（常开）· ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
+    doorSelection &&
+      drawLabelText(doorSpan.center, '玻璃推拉门（常开）· ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
     return
   }
   if (doorTypeName === 'roller-shutter') {
     const normalVector = {
-        x: -xo3.unit.y,
-        y: xo3.unit.x,
+        x: -doorSpan.unit.y,
+        y: doorSpan.unit.x,
       },
       frameOffset =
-        Math.max(2 / planView.zoom, xo3.wall.thickness * (getPixelsPerMeter() || 100) * 0.08) *
+        Math.max(2 / planView.zoom, doorSpan.wall.thickness * (getPixelsPerMeter() || 100) * 0.08) *
         (doorRecord.swing === -1 ? -1 : 1)
     drawGuideSegment(
       {
-        x: xo3.start.x + normalVector.x * frameOffset,
-        y: xo3.start.y + normalVector.y * frameOffset,
+        x: doorSpan.start.x + normalVector.x * frameOffset,
+        y: doorSpan.start.y + normalVector.y * frameOffset,
       },
       {
-        x: xo3.end.x + normalVector.x * frameOffset,
-        y: xo3.end.y + normalVector.y * frameOffset,
+        x: doorSpan.end.x + normalVector.x * frameOffset,
+        y: doorSpan.end.y + normalVector.y * frameOffset,
       },
       {
         color: doorColor,
-        width: ne2 ? 5 : 4,
+        width: doorSelection ? 5 : 4,
         cap: 'butt',
       },
     )
-    const doorSpanForRoller = distance(xo3.start, xo3.end),
+    const doorSpanForRoller = distance(doorSpan.start, doorSpan.end),
       rollerSlatCount = Math.max(3, Math.min(18, Math.round(doorRecord.width / 0.35)))
     for (let slatIndex = 1; slatIndex < rollerSlatCount; slatIndex += 1) {
       const slatCenterOffset = doorSpanForRoller * (slatIndex / rollerSlatCount - 0.5),
         slatCenterPoint = {
-          x: xo3.center.x + xo3.unit.x * slatCenterOffset + normalVector.x * frameOffset,
-          y: xo3.center.y + xo3.unit.y * slatCenterOffset + normalVector.y * frameOffset,
+          x: doorSpan.center.x + doorSpan.unit.x * slatCenterOffset + normalVector.x * frameOffset,
+          y: doorSpan.center.y + doorSpan.unit.y * slatCenterOffset + normalVector.y * frameOffset,
         }
       drawGuideSegment(
         {
@@ -277,38 +278,38 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         },
       )
     }
-    ne2 && drawLabelText(xo3.center, '卷帘门 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
+    doorSelection && drawLabelText(doorSpan.center, '卷帘门 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
     return
   }
   if (doorTypeName === 'entry') {
     const rollerNormalVector = {
-        x: -xo3.unit.y,
-        y: xo3.unit.x,
+        x: -doorSpan.unit.y,
+        y: doorSpan.unit.x,
       },
-      rollerFrameOffset = Math.max(2 / planView.zoom, xo3.wall.thickness * (getPixelsPerMeter() || 100) * 0.08)
+      rollerFrameOffset = Math.max(2 / planView.zoom, doorSpan.wall.thickness * (getPixelsPerMeter() || 100) * 0.08)
     drawGuideSegment(
       {
-        x: xo3.start.x + rollerNormalVector.x * rollerFrameOffset,
-        y: xo3.start.y + rollerNormalVector.y * rollerFrameOffset,
+        x: doorSpan.start.x + rollerNormalVector.x * rollerFrameOffset,
+        y: doorSpan.start.y + rollerNormalVector.y * rollerFrameOffset,
       },
       {
-        x: xo3.end.x + rollerNormalVector.x * rollerFrameOffset,
-        y: xo3.end.y + rollerNormalVector.y * rollerFrameOffset,
+        x: doorSpan.end.x + rollerNormalVector.x * rollerFrameOffset,
+        y: doorSpan.end.y + rollerNormalVector.y * rollerFrameOffset,
       },
       {
         color: doorColor,
-        width: doorView.preview ? 3 : ne2 ? 5 : 4,
+        width: doorView.preview ? 3 : doorSelection ? 5 : 4,
         cap: 'butt',
       },
     ),
       drawGuideSegment(
         {
-          x: xo3.start.x - rollerNormalVector.x * rollerFrameOffset,
-          y: xo3.start.y - rollerNormalVector.y * rollerFrameOffset,
+          x: doorSpan.start.x - rollerNormalVector.x * rollerFrameOffset,
+          y: doorSpan.start.y - rollerNormalVector.y * rollerFrameOffset,
         },
         {
-          x: xo3.end.x - rollerNormalVector.x * rollerFrameOffset,
-          y: xo3.end.y - rollerNormalVector.y * rollerFrameOffset,
+          x: doorSpan.end.x - rollerNormalVector.x * rollerFrameOffset,
+          y: doorSpan.end.y - rollerNormalVector.y * rollerFrameOffset,
         },
         {
           color: 'rgba(167, 178, 188, .72)',
@@ -319,49 +320,50 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
     const hingeSign = doorRecord.hinge === 'right' ? -1 : 1
     drawPointMarker(
       {
-        x: xo3.center.x + xo3.unit.x * doorRecord.width * hingeSign * 0.34,
-        y: xo3.center.y + xo3.unit.y * doorRecord.width * hingeSign * 0.34,
+        x: doorSpan.center.x + doorSpan.unit.x * doorRecord.width * hingeSign * 0.34,
+        y: doorSpan.center.y + doorSpan.unit.y * doorRecord.width * hingeSign * 0.34,
       },
       doorColor,
-      ne2 ? 3 : 2,
+      doorSelection ? 3 : 2,
     ),
-      ne2 && drawLabelText(xo3.center, '入户门（常闭）· ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
+      doorSelection &&
+        drawLabelText(doorSpan.center, '入户门（常闭）· ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
     return
   }
   if (doorTypeName === 'double') {
     const swingNormalVector = {
-        x: -xo3.unit.y,
-        y: xo3.unit.x,
+        x: -doorSpan.unit.y,
+        y: doorSpan.unit.x,
       },
       swingDirection = doorRecord.swing === -1 ? -1 : 1,
-      swingRadius = (distance(xo3.start, xo3.end) / 2) * swingDirection,
+      swingRadius = (distance(doorSpan.start, doorSpan.end) / 2) * swingDirection,
       swingStartPoint = {
-        x: xo3.start.x + swingNormalVector.x * swingRadius,
-        y: xo3.start.y + swingNormalVector.y * swingRadius,
+        x: doorSpan.start.x + swingNormalVector.x * swingRadius,
+        y: doorSpan.start.y + swingNormalVector.y * swingRadius,
       },
       swingEndPoint = {
-        x: xo3.end.x + swingNormalVector.x * swingRadius,
-        y: xo3.end.y + swingNormalVector.y * swingRadius,
+        x: doorSpan.end.x + swingNormalVector.x * swingRadius,
+        y: doorSpan.end.y + swingNormalVector.y * swingRadius,
       }
-    drawGuideSegment(xo3.start, swingStartPoint, {
+    drawGuideSegment(doorSpan.start, swingStartPoint, {
       color: doorColor,
-      width: doorView.preview ? 2 : ne2 ? 4 : 3,
+      width: doorView.preview ? 2 : doorSelection ? 4 : 3,
       cap: 'butt',
     }),
-      drawGuideSegment(xo3.end, swingEndPoint, {
+      drawGuideSegment(doorSpan.end, swingEndPoint, {
         color: doorColor,
-        width: doorView.preview ? 2 : ne2 ? 4 : 3,
+        width: doorView.preview ? 2 : doorSelection ? 4 : 3,
         cap: 'butt',
       }),
-      drawPointMarker(xo3.start, doorColor, ne2 ? 3.5 : 2.5),
-      drawPointMarker(xo3.end, doorColor, ne2 ? 3.5 : 2.5),
-      ne2 && drawLabelText(xo3.center, '双开门 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
+      drawPointMarker(doorSpan.start, doorColor, doorSelection ? 3.5 : 2.5),
+      drawPointMarker(doorSpan.end, doorColor, doorSelection ? 3.5 : 2.5),
+      doorSelection && drawLabelText(doorSpan.center, '双开门 · ' + doorRecord.width.toFixed(2) + ' m', '#ffaf46')
     return
   }
   const isChildMotherDoor = doorTypeName === 'entry-child-mother',
     isHingeRight = doorRecord.hinge === 'right',
-    end = isHingeRight ? xo3.end : xo3.start,
-    start2 = isHingeRight ? xo3.start : xo3.end,
+    end = isHingeRight ? doorSpan.end : doorSpan.start,
+    start2 = isHingeRight ? doorSpan.start : doorSpan.end,
     hingeAxisVector = {
       x: start2.x - end.x,
       y: start2.y - end.y,
@@ -380,15 +382,15 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
   if (
     (drawGuideSegment(end, arcStartPoint, {
       color: doorColor,
-      width: doorView.preview ? 2 : ne2 ? 4 : 3,
+      width: doorView.preview ? 2 : doorSelection ? 4 : 3,
       cap: 'butt',
       dash: doorView.preview ? [5, 4] : null!,
     }),
     doorTypeName === 'glass')
   ) {
     const arcRadiusVector = {
-      x: (xo3.unit.x * 3) / planView.zoom,
-      y: (xo3.unit.y * 3) / planView.zoom,
+      x: (doorSpan.unit.x * 3) / planView.zoom,
+      y: (doorSpan.unit.y * 3) / planView.zoom,
     }
     drawGuideSegment(
       {
@@ -406,7 +408,7 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
       },
     )
   }
-  const zr2 = planToScreen(end),
+  const endPoint = planToScreen(end),
     arcScreenRadius = distance(end, start2) * motherLeafFraction * planView.zoom,
     arcStartAngle = Math.atan2(hingeAxisVector.y, hingeAxisVector.x),
     arcEndAngle = arcStartAngle + (swingSign * Math.PI) / 2
@@ -417,8 +419,8 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
         y: end.y + hingeLeafVector.y,
       },
       childLeafOffsetVector = {
-        x: (-xo3.unit.y * 2.5) / planView.zoom,
-        y: (xo3.unit.x * 2.5) / planView.zoom,
+        x: (-doorSpan.unit.y * 2.5) / planView.zoom,
+        y: (doorSpan.unit.x * 2.5) / planView.zoom,
       }
     drawGuideSegment(
       {
@@ -431,24 +433,24 @@ export function drawDoor(deps: StudioPlanItemDrawingDeps, doorRecord: any, doorV
       },
       {
         color: doorColor,
-        width: doorView.preview ? 1.5 : ne2 ? 3 : 2,
+        width: doorView.preview ? 1.5 : doorSelection ? 3 : 2,
         cap: 'butt',
       },
     )
-    drawPointMarker(childSplitPoint, doorColor, ne2 ? 3 : 2)
+    drawPointMarker(childSplitPoint, doorColor, doorSelection ? 3 : 2)
   }
   planCanvasRenderer.save(),
     (planCanvasRenderer.strokeStyle = doorColor),
-    (planCanvasRenderer.lineWidth = doorView.preview ? 1 : ne2 ? 2 : 1.25),
+    (planCanvasRenderer.lineWidth = doorView.preview ? 1 : doorSelection ? 2 : 1.25),
     doorView.preview && planCanvasRenderer.setLineDash([5, 4]),
     planCanvasRenderer.beginPath(),
-    planCanvasRenderer.arc(zr2.x, zr2.y, arcScreenRadius, arcStartAngle, arcEndAngle, swingSign < 0),
+    planCanvasRenderer.arc(endPoint.x, endPoint.y, arcScreenRadius, arcStartAngle, arcEndAngle, swingSign < 0),
     planCanvasRenderer.stroke(),
     planCanvasRenderer.restore(),
-    drawPointMarker(end, doorColor, ne2 ? 3.5 : 2.5),
-    ne2 &&
+    drawPointMarker(end, doorColor, doorSelection ? 3.5 : 2.5),
+    doorSelection &&
       drawLabelText(
-        xo3.center,
+        doorSpan.center,
         '' +
           (isChildMotherDoor ? '入户子母门 · ' : doorTypeName === 'glass' ? '玻璃门 · ' : '') +
           doorRecord.width.toFixed(2) +
@@ -472,22 +474,22 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
     planPainter?.drawItem(planItem, planCanvasRenderer)
     return
   }
-  const zr3 = planToScreen(planItem),
+  const itemPoint = planToScreen(planItem),
     itemFootprint2 = itemPlanFootprint(planItem),
     itemPixelWidth = itemFootprint2.width * getPixelsPerMeter() * planView.zoom,
     itemPixelDepth = itemFootprint2.depth * getPixelsPerMeter() * planView.zoom,
     pillarShape = normalizePillarShape(planItem.pillarShape),
     planPillarInset = Math.min(itemPixelWidth, itemPixelDepth) * 0.18,
-    ne3 = createSelectionRef('item', planItem.id)
+    itemSelection = createSelectionRef('item', planItem.id)
   planCanvasRenderer.save()
-  applySuspendedItemStyle(deps, planItem, Boolean(ne3))
-  planCanvasRenderer.translate(zr3.x, zr3.y)
+  applySuspendedItemStyle(deps, planItem, Boolean(itemSelection))
+  planCanvasRenderer.translate(itemPoint.x, itemPoint.y)
   planCanvasRenderer.rotate((planItem.rotation * Math.PI) / 180)
   const color = isCourtyardPlanItem(planItem) ? courtyardPlanColor(planItem, itemTypeCatalog) : planItem.color
   if (
     ((planCanvasRenderer.fillStyle = color + 'c7'),
-    (planCanvasRenderer.strokeStyle = ne3 ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'),
-    (planCanvasRenderer.lineWidth = ne3 ? 2 : 1),
+    (planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'),
+    (planCanvasRenderer.lineWidth = itemSelection ? 2 : 1),
     planItem.type === 'flooropening')
   )
     (planCanvasRenderer.fillStyle = 'rgba(9, 17, 25, .55)'),
@@ -512,11 +514,11 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
           planItem.type === 'downlight' ? 10 : 8,
         ),
         lampColorHex = '#' + kelvinToRgbHex(planItem.lightTemperature).toString(16).padStart(6, '0'),
-        eu2 = isLampEnabled(planItem)
-      ;(planCanvasRenderer.fillStyle = eu2 ? lampColorHex : '#68737d'),
-        (planCanvasRenderer.strokeStyle = eu2 ? 'rgba(255, 221, 163, .88)' : 'rgba(196, 207, 216, .48)'),
+        lampEnabled = isLampEnabled(planItem)
+      ;(planCanvasRenderer.fillStyle = lampEnabled ? lampColorHex : '#68737d'),
+        (planCanvasRenderer.strokeStyle = lampEnabled ? 'rgba(255, 221, 163, .88)' : 'rgba(196, 207, 216, .48)'),
         (planCanvasRenderer.lineWidth = 1.2)
-      if (!drawStripLightPlanGlyph(planCanvasRenderer, planItem, itemPixelWidth, itemPixelDepth, eu2)) {
+      if (!drawStripLightPlanGlyph(planCanvasRenderer, planItem, itemPixelWidth, itemPixelDepth, lampEnabled)) {
         if (planItem.type === 'ceilinglight') {
           const lampSquareSize = Math.max(Math.min(itemPixelWidth, itemPixelDepth) * 0.82, 16)
           planCanvasRenderer.beginPath(),
@@ -691,7 +693,12 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                 }
                 planCanvasRenderer.stroke()
               }
-            strokeCurtainSegment(0, curtainTrackPath.length, ne3 ? 2 : 1.5, ne3 ? '#ff9d2e' : '#b6c0ca')
+            strokeCurtainSegment(
+              0,
+              curtainTrackPath.length,
+              itemSelection ? 2 : 1.5,
+              itemSelection ? '#ff9d2e' : '#b6c0ca',
+            )
             for (const trackHandle of curtainPanelRanges(
               curtainTrackPath,
               curtainTrackPath.curtainPreview,
@@ -707,7 +714,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
           } else {
             if (planItem.type === 'curtain' && planItem.curtainForm === 'roller') {
               const curtainOpenRatio = Math.max(0, Math.min(100, Number(planItem.curtainPreview) || 0)) / 100
-              ;(planCanvasRenderer.fillStyle = ne3 ? '#ff9d2e' : '#b6c0ca'),
+              ;(planCanvasRenderer.fillStyle = itemSelection ? '#ff9d2e' : '#b6c0ca'),
                 planCanvasRenderer.fillRect(
                   -itemPixelWidth * 0.5,
                   -itemPixelDepth * 0.42,
@@ -747,8 +754,8 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                         planCanvasRenderer.stroke()
                     }
                   }
-                ;(planCanvasRenderer.strokeStyle = ne3 ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'),
-                  (planCanvasRenderer.lineWidth = ne3 ? 2 : 1.5),
+                ;(planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(234, 240, 244, .72)'),
+                  (planCanvasRenderer.lineWidth = itemSelection ? 2 : 1.5),
                   planCanvasRenderer.beginPath(),
                   planCanvasRenderer.moveTo(-itemPixelWidth * 0.5, 0),
                   planCanvasRenderer.lineTo(itemPixelWidth * 0.5, 0),
@@ -766,7 +773,9 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                       planCanvasRenderer.rect(-itemPixelWidth / 2, -itemPixelDepth / 2, itemPixelWidth, itemPixelDepth),
                       planCanvasRenderer.fill(),
                       planCanvasRenderer.stroke(),
-                      (planCanvasRenderer.strokeStyle = ne3 ? 'rgba(255, 193, 116, .95)' : 'rgba(25, 34, 43, .5)'),
+                      (planCanvasRenderer.strokeStyle = itemSelection
+                        ? 'rgba(255, 193, 116, .95)'
+                        : 'rgba(25, 34, 43, .5)'),
                       (planCanvasRenderer.lineWidth = 1),
                       planCanvasRenderer.beginPath(),
                       planCanvasRenderer.rect(
@@ -779,7 +788,9 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                     : (tracePillarPlanPath(planCanvasRenderer, pillarShape, itemPixelWidth, itemPixelDepth),
                       planCanvasRenderer.fill(),
                       planCanvasRenderer.stroke(),
-                      (planCanvasRenderer.strokeStyle = ne3 ? 'rgba(255, 193, 116, .95)' : 'rgba(25, 34, 43, .5)'),
+                      (planCanvasRenderer.strokeStyle = itemSelection
+                        ? 'rgba(255, 193, 116, .95)'
+                        : 'rgba(25, 34, 43, .5)'),
                       (planCanvasRenderer.lineWidth = 1),
                       tracePillarPlanPath(
                         planCanvasRenderer,
@@ -817,7 +828,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                   } else {
                     if (planItem.type === 'aquarium') {
                       ;(planCanvasRenderer.fillStyle = 'rgba(92, 174, 202, .25)'),
-                        (planCanvasRenderer.strokeStyle = ne3 ? '#ff9d2e' : 'rgba(178, 225, 238, .9)'),
+                        (planCanvasRenderer.strokeStyle = itemSelection ? '#ff9d2e' : 'rgba(178, 225, 238, .9)'),
                         planCanvasRenderer.beginPath(),
                         planCanvasRenderer.rect(
                           -itemPixelWidth / 2,
@@ -958,7 +969,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                 leftCircleRadius = Math.min(itemPixelDepth * 0.34, itemPixelWidth * 0.13),
                                 rightCircleRadius = Math.min(itemPixelDepth * 0.46, itemPixelWidth * 0.14)
                               ;(planCanvasRenderer.lineCap = 'round'),
-                                (planCanvasRenderer.lineWidth = ne3 ? 2.4 : 1.5),
+                                (planCanvasRenderer.lineWidth = itemSelection ? 2.4 : 1.5),
                                 planCanvasRenderer.beginPath(),
                                 planCanvasRenderer.moveTo(leftCircleX, 0),
                                 planCanvasRenderer.lineTo(rightCircleX, 0),
@@ -1090,7 +1101,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
                                       else {
                                         if (planItem.type === 'glasspartition')
                                           (planCanvasRenderer.fillStyle = 'rgba(169, 197, 211, .2)'),
-                                            (planCanvasRenderer.strokeStyle = ne3
+                                            (planCanvasRenderer.strokeStyle = itemSelection
                                               ? '#ff9d2e'
                                               : 'rgba(183, 218, 231, .82)'),
                                             planCanvasRenderer.beginPath(),
@@ -1648,7 +1659,7 @@ export function drawCourtyardArea(deps: StudioPlanItemDrawingDeps, planItem: any
       }
     }
   }
-  if (ne3) {
+  if (itemSelection) {
     // 选中框 / 角标记 / 旋转箭头都画在**占位盒**上：半圆柱与四分之一圆柱的锚点在圆弧圆心，
     // 实体只朝 +x / +y 一侧长，占位盒整体偏出半个进深（见 `itemPlanFootprintOffset`）；
     // 框不跟着偏就会和形状错开半个进深 —— 看起来就是「选中后框歪在一边」。
