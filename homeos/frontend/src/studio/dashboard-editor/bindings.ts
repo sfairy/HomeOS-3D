@@ -65,8 +65,8 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
       const actionType = ACTION_TYPES.includes(onWeatherInspectorFormSubmitElementElement.dataset.actionType!)
           ? onWeatherInspectorFormSubmitElementElement.dataset.actionType
           : 'none',
-        actionTrigger2 = weatherInspectorSubmitEventElement.dataset.actionTrigger
-      ;['tap', 'doubleTap', 'hold'].includes(actionTrigger2!) &&
+        actionTriggerKey = weatherInspectorSubmitEventElement.dataset.actionTrigger
+      ;['tap', 'doubleTap', 'hold'].includes(actionTriggerKey!) &&
         deps.mutateDocument((weatherInspectorSubmitEvent: any) => {
           const weatherInspectorSubmitEventValue = findComponent(
             weatherInspectorSubmitEvent,
@@ -76,7 +76,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
           const weatherInspectorSubmitEventConfig = weatherInspectorSubmitEventValue.bindings?.entity?.entityId,
             isWeatherInspectorSubmitEvent = weatherInspectorSubmitEventValue.type === 'light-statistics',
             weatherInspectorSubmitEventRef = actionPopupData(
-              weatherInspectorSubmitEventValue.actions?.[actionTrigger2!],
+              weatherInspectorSubmitEventValue.actions?.[actionTriggerKey!],
             ),
             weatherInspectorSubmitEventEntry =
               actionType === 'more-info' &&
@@ -106,8 +106,8 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
                   }
                 : {},
             isOnLineChartInspectorFormSubmit =
-              weatherInspectorSubmitEventValue.actions?.[actionTrigger2!]?.type === 'more-info',
-            onLineChartInspectorFormSubmitValue = weatherInspectorSubmitEventValue.actions?.[actionTrigger2!]?.target,
+              weatherInspectorSubmitEventValue.actions?.[actionTriggerKey!]?.type === 'more-info',
+            onLineChartInspectorFormSubmitValue = weatherInspectorSubmitEventValue.actions?.[actionTriggerKey!]?.target,
             onLineChartInspectorFormSubmitConfig =
               weatherInspectorSubmitEventValue.type === 'navigation-button'
                 ? weatherInspectorSubmitEventValue.properties?.targetPage
@@ -154,28 +154,28 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
             ...(weatherInspectorSubmitEventValue.actions || {}),
           }),
             lineChartInspectorSubmitEventState === 'none'
-              ? weatherInspectorSubmitEventValue.type === 'camera' && actionTrigger2 === 'tap'
-                ? (weatherInspectorSubmitEventValue.actions[actionTrigger2] = {
+              ? weatherInspectorSubmitEventValue.type === 'camera' && actionTriggerKey === 'tap'
+                ? (weatherInspectorSubmitEventValue.actions[actionTriggerKey] = {
                     type: 'none',
                   })
-                : delete weatherInspectorSubmitEventValue.actions[actionTrigger2!]
+                : delete weatherInspectorSubmitEventValue.actions[actionTriggerKey!]
               : lineChartInspectorSubmitEventState === 'navigate'
-                ? (weatherInspectorSubmitEventValue.actions[actionTrigger2!] = {
+                ? (weatherInspectorSubmitEventValue.actions[actionTriggerKey!] = {
                     type: 'navigate',
                     target: onLineChartInspectorFormSubmitRef,
                   })
                 : lineChartInspectorSubmitEventState === 'more-info'
-                  ? (weatherInspectorSubmitEventValue.actions[actionTrigger2!] = {
+                  ? (weatherInspectorSubmitEventValue.actions[actionTriggerKey!] = {
                       type: 'more-info',
                       data:
-                        weatherInspectorSubmitEventValue.actions?.[actionTrigger2!]?.type === 'more-info'
+                        weatherInspectorSubmitEventValue.actions?.[actionTriggerKey!]?.type === 'more-info'
                           ? {
-                              ...clone(weatherInspectorSubmitEventValue.actions[actionTrigger2!].data || {}),
+                              ...clone(weatherInspectorSubmitEventValue.actions[actionTriggerKey!].data || {}),
                               ...onLineChartInspectorFormSubmitState,
                             }
                           : onLineChartInspectorFormSubmitState,
                     })
-                  : (weatherInspectorSubmitEventValue.actions[actionTrigger2!] = {
+                  : (weatherInspectorSubmitEventValue.actions[actionTriggerKey!] = {
                       type: lineChartInspectorSubmitEventState,
                     }),
             !isWeatherInspectorSubmitEvent &&
@@ -199,13 +199,14 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
           ),
           panelFrameInspectorSubmitEventElement = popupSourceElement?.closest<HTMLElement>('[data-action-trigger]')
         if (popupSourceElement && panelFrameInspectorSubmitEventElement && deps.selectedComponentId) {
-          const actionTrigger3 = panelFrameInspectorSubmitEventElement.dataset.actionTrigger
+          const actionTriggerKey = panelFrameInspectorSubmitEventElement.dataset.actionTrigger
           deps.mutateDocument((panelFrameInspectorSubmitEvent: any) => {
             const panelFrameInspectorSubmitEventState = findComponent(
               panelFrameInspectorSubmitEvent,
               deps.selectedComponentId,
             )?.component
-            if (!panelFrameInspectorSubmitEventState || !['tap', 'doubleTap', 'hold'].includes(actionTrigger3!)) return
+            if (!panelFrameInspectorSubmitEventState || !['tap', 'doubleTap', 'hold'].includes(actionTriggerKey!))
+              return
             const panelFrameInspectorSubmitEventValue =
                 panelFrameInspectorSubmitEventElement.querySelector<HTMLSelectElement>('[data-popup-source]')!.value,
               panelFrameInspectorSubmitEventConfig: {
@@ -223,7 +224,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
                   panelFrameInspectorSubmitEventElement.querySelector<HTMLSelectElement>('[data-popup-custom]')!.value),
               (panelFrameInspectorSubmitEventState.actions = {
                 ...(panelFrameInspectorSubmitEventState.actions || {}),
-                [actionTrigger3!]: {
+                [actionTriggerKey!]: {
                   type: 'more-info',
                   data: panelFrameInspectorSubmitEventConfig,
                 },
@@ -238,8 +239,8 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
           onNavigationInspectorFormSubmitValue = deps.selectedComponentId
         if (!actionTargetElement || !onNavigationInspectorFormSubmitElement || !onNavigationInspectorFormSubmitValue)
           return
-        const actionTrigger4 = onNavigationInspectorFormSubmitElement.dataset.actionTrigger
-        ;['tap', 'doubleTap', 'hold'].includes(actionTrigger4!) &&
+        const actionTriggerKey = onNavigationInspectorFormSubmitElement.dataset.actionTrigger
+        ;['tap', 'doubleTap', 'hold'].includes(actionTriggerKey!) &&
           deps.mutateDocument((onNavigationInspectorFormSubmit: any) => {
             const navigationInspectorSubmitEventState = findComponent(
               onNavigationInspectorFormSubmit,
@@ -252,7 +253,7 @@ export function attachDateInspectorSubmit(deps: DateInspectorSubmitDeps) {
               ) ||
               ((navigationInspectorSubmitEventState.actions = {
                 ...(navigationInspectorSubmitEventState.actions || {}),
-                [actionTrigger4!]: {
+                [actionTriggerKey!]: {
                   type: 'navigate',
                   target: actionTargetElement.value,
                 },
@@ -350,12 +351,12 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
       const entityTriggerHost = entityPickerButton.closest('[data-action-trigger]'),
         entityMenuWasHiddenElement = entityTriggerHost?.querySelector<HTMLElement>('[data-popup-entity-menu]')
       if (!entityTriggerHost || !entityMenuWasHiddenElement) return
-      const hidden4 = entityMenuWasHiddenElement.hidden
+      const menuWasHidden = entityMenuWasHiddenElement.hidden
       if (
-        (deps.closePopupEntityMenus(hidden4 ? entityTriggerHost : null),
-        (entityMenuWasHiddenElement.hidden = !hidden4),
-        entityPickerButton.setAttribute('aria-expanded', String(hidden4)),
-        hidden4)
+        (deps.closePopupEntityMenus(menuWasHidden ? entityTriggerHost : null),
+        (entityMenuWasHiddenElement.hidden = !menuWasHidden),
+        entityPickerButton.setAttribute('aria-expanded', String(menuWasHidden)),
+        menuWasHidden)
       ) {
         const entitySearchInput = entityTriggerHost.querySelector<HTMLInputElement>('[data-popup-entity-search]')
         ;(entitySearchInput!.value = ''),
@@ -459,10 +460,10 @@ export function attachDocumentEntityPickerDismiss(deps: DocumentEntityPickerDism
               (savedFreeLayout.style.scale = 1)
             return
           }
-          const freeLayout2 = savedFreeLayout.properties.freeLayout
-          if (((savedFreeLayout.properties.layoutMode = 'free'), freeLayout2?.position))
-            (savedFreeLayout.position = clone(freeLayout2.position)),
-              (savedFreeLayout.style.scale = clampNumber(Number(freeLayout2.scale || 1), 0.01, 5))
+          const rememberedFreeLayout = savedFreeLayout.properties.freeLayout
+          if (((savedFreeLayout.properties.layoutMode = 'free'), rememberedFreeLayout?.position))
+            (savedFreeLayout.position = clone(rememberedFreeLayout.position)),
+              (savedFreeLayout.style.scale = clampNumber(Number(rememberedFreeLayout.scale || 1), 0.01, 5))
           else {
             const naturalImageWidth = Number(
                 savedFreeLayout.properties.naturalWidth || savedFreeLayout.position?.width || 100,
@@ -1177,7 +1178,7 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
       const navigationChangePropertyConfig = deps.navigationColorPropertiesByElement.get(navigationChangeInputElement),
         navigationChangeToggleState = deps.navigationPropertyConfigsByElement.get(navigationChangeInputElement),
         navigationChangePropertyName = deps.navigationToggleStateByElement.get(navigationChangeInputElement),
-        eI2 = deps.navigationPropertyNameFromElement(navigationChangeInputElement)
+        navigationPropertyName = deps.navigationPropertyNameFromElement(navigationChangeInputElement)
       if (
         !(
           navigationChangeInputElement !== deps.navigationLabelElement &&
@@ -1214,7 +1215,9 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
               (navigationPreviousActionValue.actions = {
                 ...(navigationPreviousActionValue.actions || {}),
               })
-            const $e6 = eI2 ? deps.entryStateRecord(navigationPreviousActionValue, eI2) : undefined,
+            const previousEntryState = navigationPropertyName
+                ? deps.entryStateRecord(navigationPreviousActionValue, navigationPropertyName)
+                : undefined,
               navigationChangeCanvasWidth = Number(navigationChangeDraftDocument.canvas.width || 2778),
               navigationChangeCanvasHeight = Number(navigationChangeDraftDocument.canvas.height || 1940),
               navigationChangeInputNumber = Number(navigationChangeInputElement.value)
@@ -1278,12 +1281,12 @@ export function attachNavigationInspectorInput(deps: NavigationInspectorInputDep
                 }
               }
             }
-            eI2 &&
+            navigationPropertyName &&
               deps.onImageAssetUploadButtonClick(
                 navigationChangeComponentId,
-                eI2,
-                $e6,
-                deps.entryStateRecord(navigationPreviousActionValue, eI2),
+                navigationPropertyName,
+                previousEntryState,
+                deps.entryStateRecord(navigationPreviousActionValue, navigationPropertyName),
               )
           })
       }
