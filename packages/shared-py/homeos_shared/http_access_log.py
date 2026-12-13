@@ -103,11 +103,20 @@ def resolve_http_access_mode(env_var: str) -> str:
     return raw if raw in (MODE_ALL, MODE_OFF) else MODE_ERRORS
 
 
-def _extract_status(record: logging.LogRecord) -> int | None:
+def _record_message(record: logging.LogRecord) -> str | None:
+    """安全地取出已格式化文案；模板与参数不匹配时返回 ``None``（调用方各自 fail-open）。"""
+    try:
+        return record.getMessage()
+    except Exception:
+        return None
+
+
+def _extract_status(record: logging.LogRecord, message: str | None) -> int | None:
     """从日志记录里取出 HTTP 状态码；取不到返回 ``None``。
 
     优先读 ``record.args``（uvicorn 用 ``logger.info('%s - "%s %s HTTP/%s" %d', ...)``
-    打日志，末位参数即状态码），失败再退回正则解析已格式化的文案。
+    打日志，末位参数即状态码），失败再退回正则解析**调用方一次性取好的**文案 ——
+    状态码与折叠键共用同一次 ``getMessage()``。
     """
     args = record.args
     if isinstance(args, tuple) and args:
@@ -119,9 +128,7 @@ def _extract_status(record: logging.LogRecord) -> int | None:
                 return int(last)
             except ValueError:
                 pass
-    try:
-        message = record.getMessage()
-    except Exception:
+    if message is None:
         return None
     match = _STATUS_RE.search(message)
     return int(match.group(1)) if match else None
@@ -133,11 +140,15 @@ def access_signature(record: logging.LogRecord) -> str | None:
     刻意不含客户端**临时端口**与状态短语：前者每条请求都不同（照抄整行等于没去重），
     后者是状态码的同义重复。来源（IP:port 里的 IP 部分按原样保留，含端口时也不影响同一来源
     的重复判定 —— 端口变、IP 不变，键就不同，所以要连端口一起去掉）。
+
+    过滤器内部走 :func:`_access_signature_from_message`，复用已经格式化好的文案。
     """
-    try:
-        message = record.getMessage()
-    except Exception:
-        return None
+    message = _record_message(record)
+    return None if message is None else _access_signature_from_message(message)
+
+
+def _access_signature_from_message(message: str) -> str | None:
+    """按已格式化文案归纳折叠键（``None`` 表示认不出格式）。"""
     match = _ACCESS_SIGNATURE_RE.match(message)
     if match is None:
         return None
@@ -233,15 +244,17 @@ class HttpAccessLogFilter(logging.Filter):
             return True
         if self._mode == MODE_OFF:
             return False
-        status = _extract_status(record)
+        # 文案只格式化一次：状态码判定与折叠键都用这一份
+        message = _record_message(record)
+        status = _extract_status(record, message)
         if status is not None and status < 400:
             # 成功 / 重定向：一律丢掉（这正是本过滤器存在的理由）
             return False
-        return self._fold_repeats(record)
+        return self._fold_repeats(record, message)
 
-    def _fold_repeats(self, record: logging.LogRecord) -> bool:
+    def _fold_repeats(self, record: logging.LogRecord, message: str | None) -> bool:
         """同一条重复请求折叠成一行；取不到折叠键时按原样保留。"""
-        signature = access_signature(record)
+        signature = None if message is None else _access_signature_from_message(message)
         if signature is None:
             return True
         # normalize=False：归纳键已经自带归一化（去掉临时端口），再叠通用归一化会把来源 IP 抹掉

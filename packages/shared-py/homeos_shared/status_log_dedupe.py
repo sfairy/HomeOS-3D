@@ -39,6 +39,8 @@ import os
 import re
 import threading
 import time
+from functools import lru_cache
+from itertools import islice
 from typing import NamedTuple
 
 #: 默认去重窗口：30 分钟
@@ -88,6 +90,19 @@ _FOLDED_ATTR = "_homeos_status_dedupe_folded"
 _recent: dict[str, list[float]] = {}
 _lock = threading.Lock()
 
+#: 窗口变量 → 已解析窗口（毫秒）。过滤在**每条记录**上都要问一次窗口，而进程内它不会变：
+#: 不缓存等于每条日志多一次 ``os.getenv`` + 字符串解析。
+_ttl_cache: dict[str, int] = {}
+
+#: 满表后全表扫过期的水位：表涨到 2 倍容量、或距上次扫描超过该间隔才再扫（见 :func:`_prune`）
+_PRUNE_SWEEP_INTERVAL_MS = 5_000.0
+
+#: 上次全表扫过期的时刻（ms, monotonic）
+_last_sweep_ms = 0.0
+
+#: 归一化结果缓存容量：轮询 / 抖动时同一条文案会反复出现，命中就不必再跑两遍正则
+_STABILIZE_CACHE_SIZE = 1_024
+
 
 class DedupeDecision(NamedTuple):
     """一条状态日志的判定结果：``emit`` 是否输出；``folded`` 窗口内已折叠条数（放行时补注）。"""
@@ -97,7 +112,21 @@ class DedupeDecision(NamedTuple):
 
 
 def resolve_dedupe_ms(env_var: str) -> int:
-    """解析去重窗口：``<env_var>``（毫秒），非法或未设置回退默认值。"""
+    """解析去重窗口：``<env_var>``（毫秒），非法或未设置回退默认值（按进程缓存）。
+
+    缓存由 :func:`set_dedupe_ms` / :func:`reset_status_dedupe` 显式失效：进程内环境变量
+    不会变，而这条路径在每条状态日志上都要走一次。
+    """
+    cached = _ttl_cache.get(env_var)
+    if cached is not None:
+        return cached
+    resolved = _parse_dedupe_ms(env_var)
+    _ttl_cache[env_var] = resolved
+    return resolved
+
+
+def _parse_dedupe_ms(env_var: str) -> int:
+    """真正读环境变量（只在缓存未命中时走这里）。"""
     raw = os.getenv(env_var)
     if raw is None or raw == "":
         return DEFAULT_DEDUPE_MS
@@ -108,22 +137,45 @@ def resolve_dedupe_ms(env_var: str) -> int:
     return value if value >= 0 else DEFAULT_DEDUPE_MS
 
 
+def set_dedupe_ms(env_var: str, ttl_ms: int | None) -> None:
+    """钉住 / 清除某个窗口变量的解析结果（测试与热重载用）。
+
+    ``None`` 表示丢掉缓存、下次调用重新读环境变量；给值则直接采用（``0`` 关闭折叠）。
+    """
+    if ttl_ms is None:
+        _ttl_cache.pop(env_var, None)
+    else:
+        _ttl_cache[env_var] = max(0, int(ttl_ms))
+
+
+@lru_cache(maxsize=_STABILIZE_CACHE_SIZE)
 def stabilize_status_message(text: str) -> str:
-    """归一化消息：折叠易波动数值，减少「同状态不同数字」导致的漏去重。"""
+    """归一化消息：折叠易波动数值，减少「同状态不同数字」导致的漏去重（结果按进程缓存）。"""
     return _COUNT_RE.sub(lambda match: f"#{match.group(1)}", _DECIMAL_RE.sub("#", text))
 
 
 def _prune(now_ms: float, ttl_ms: float) -> None:
-    """裁剪过期与超量条目：先按 TTL 清理，仍超量则按插入序删除最旧条目。"""
-    if len(_recent) <= MAX_ENTRIES:
+    """裁剪超量条目：过期扫描按水位限频，再按插入序删到容量以内。
+
+    满表之后每个新键都会进这里，而表最多 :data:`MAX_ENTRIES` 条 —— 每次都全表扫过期是纯浪费。
+    故过期扫描只在「表涨到 2 倍容量」或「距上次扫描超过 :data:`_PRUNE_SWEEP_INTERVAL_MS`」
+    时进行，其余时候只按插入序丢掉溢出的几条。多留一会儿的过期条目不会改变去重判定
+    （``dedupe_decision`` 自己按 TTL 判断），只影响窗口到期那一行是否还带得出上一窗口的折叠数。
+    """
+    global _last_sweep_ms
+    overflow = len(_recent) - MAX_ENTRIES
+    if overflow <= 0:
         return
-    for key in [key for key, entry in _recent.items() if now_ms - entry[0] >= ttl_ms]:
+    if len(_recent) > MAX_ENTRIES * 2 or now_ms - _last_sweep_ms >= _PRUNE_SWEEP_INTERVAL_MS:
+        _last_sweep_ms = now_ms
+        for key in [key for key, entry in _recent.items() if now_ms - entry[0] >= ttl_ms]:
+            _recent.pop(key, None)
+        overflow = len(_recent) - MAX_ENTRIES
+    if overflow <= 0:
+        return
+    # islice 先取成列表：边迭代 dict 边删会抛 RuntimeError
+    for key in list(islice(_recent, overflow)):
         _recent.pop(key, None)
-    while len(_recent) > MAX_ENTRIES:
-        oldest = next(iter(_recent), None)
-        if oldest is None:
-            break
-        _recent.pop(oldest, None)
 
 
 def dedupe_decision(
@@ -187,9 +239,12 @@ def suppressed_count(level: str, context: str, message: str) -> int:
 
 
 def reset_status_dedupe() -> None:
-    """清空去重表（测试 / 诊断用）。"""
+    """清空去重表与窗口缓存（测试 / 诊断用）。"""
+    global _last_sweep_ms
     with _lock:
         _recent.clear()
+        _ttl_cache.clear()
+        _last_sweep_ms = 0.0
 
 
 def annotate_fold_note(record: logging.LogRecord, folded: int) -> None:
@@ -287,6 +342,7 @@ __all__ = [
     "dedupe_decision",
     "reset_status_dedupe",
     "resolve_dedupe_ms",
+    "set_dedupe_ms",
     "should_emit_status_log",
     "stabilize_status_message",
     "suppressed_count",
