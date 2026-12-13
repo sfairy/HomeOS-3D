@@ -11,20 +11,6 @@
 /* 访问控制页签样式：设置锁区块（移植自原 homeos settings-access-security-lock-section.css）+ 页面包裹层 */
 
 /* ── 页面包裹层（对齐原账户与安全 Hub 的间距与对齐） ── */
-.access-hub {
-  --page-accent: var(--module-accent-admin);
-}
-
-.access-hub__body {
-  gap: 18px;
-}
-
-.access-hub__body > .settings-page-stack {
-  height: fit-content;
-  min-height: 0;
-  align-content: start;
-  align-items: start;
-}
 
 /* ── 设置锁区块 ── */
 .access-security-pane {

@@ -231,11 +231,6 @@
   padding: 6px 16px 10px;
   border-top: 1px solid rgba(255, 255, 255, 0.03);
 }
-
-.hos-modal-head-icon--blue {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.18), rgba(99, 102, 241, 0.08));
-  color: var(--set-info);
-}
 .asset-manager-modal__body {
   min-height: 420px;
   max-height: min(calc(var(--hos-screen-h, 100vh) * 0.72), 720px);
