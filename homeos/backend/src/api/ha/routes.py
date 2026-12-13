@@ -1225,13 +1225,8 @@ async def _runtime_subscribe_and_stream(
                     continue
                 if not await send_licensed(item):
                     return
-            if len(state_events) >= 2 and subscription.supports_state_batch:
-                if not await send_licensed({"type": "state_changed_batch", "events": state_events}):
-                    return
-                continue
-            for item in state_events:
-                if not await send_licensed(item):
-                    return
+            if not await _send_runtime_state_frames(state_events, subscription, send_licensed):
+                return
         return
 
     async def receive_client_messages() -> None:
