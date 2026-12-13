@@ -136,22 +136,22 @@ export function saveAsNewPreset(runtime: StudioAppRuntime) {
       runtime.getPreviewFloorMode() === 'all'
         ? '全楼'
         : runtime.getActiveFloor()?.name || '存档 ' + (nextPresetSlotIndex + 1),
-    hf2 = runtime.makeUniquePresetName(newPresetName + '视角'),
+    uniquePresetName = runtime.makeUniquePresetName(newPresetName + '视角'),
     lastExportPreset = runtime.appCtx.studioProject.exportPresets.slice(0, nextPresetSlotIndex).reverse().find(Boolean),
-    vf2 = runtime.buildExportPreset({
-      name: hf2,
+    newPreset = runtime.buildExportPreset({
+      name: uniquePresetName,
     })
   lastExportPreset &&
-    ((vf2!.width = lastExportPreset.width),
-    (vf2!.height = lastExportPreset.height),
-    (vf2!.lockRatio = lastExportPreset.lockRatio)),
-    runtime.appCtx.studioProject.exportPresets.push(vf2),
+    ((newPreset!.width = lastExportPreset.width),
+    (newPreset!.height = lastExportPreset.height),
+    (newPreset!.lockRatio = lastExportPreset.lockRatio)),
+    runtime.appCtx.studioProject.exportPresets.push(newPreset),
     (runtime.appCtx.studioProject.activeExportPresetSlot = nextPresetSlotIndex),
     (runtime.appCtx.isExportPresetDirty = false),
     runtime.renderExportPresetSlots(),
     runtime.markDocumentDirty(),
-    (runtime.exportStatusElement.textContent = '已新增“' + hf2 + '”'),
-    runtime.showToast('已新增“' + hf2 + '”，可以继续调整楼层和视角。', 'success')
+    (runtime.exportStatusElement.textContent = '已新增“' + uniquePresetName + '”'),
+    runtime.showToast('已新增“' + uniquePresetName + '”，可以继续调整楼层和视角。', 'success')
 }
 
 export function ensureSceneRendered(runtime: StudioAppRuntime, renderAttempt = 0) {
@@ -315,11 +315,11 @@ export function restorePreviewAfterExport(runtime: StudioAppRuntime) {
         (sessionFloorCandidate: any) => sessionFloorCandidate.id === runtime.appCtx.activeFloorId,
       )?.scene || runtime.appCtx.studioProject.floors[0].scene),
     exportSessionState.canvasParent?.append(runtime.appCtx.threeRenderer.domElement)
-  const ut5 = runtime.cameraSettings()
-  ;(ut5.cameraMode = exportSessionState.cameraSettings.mode),
-    (ut5.cameraView = exportSessionState.cameraSettings.view),
-    (ut5.cameraTopRotation = exportSessionState.cameraSettings.topRotation),
-    (ut5.cameraFocalLength = exportSessionState.cameraSettings.focalLength),
+  const cameraSettingsSnapshot = runtime.cameraSettings()
+  ;(cameraSettingsSnapshot.cameraMode = exportSessionState.cameraSettings.mode),
+    (cameraSettingsSnapshot.cameraView = exportSessionState.cameraSettings.view),
+    (cameraSettingsSnapshot.cameraTopRotation = exportSessionState.cameraSettings.topRotation),
+    (cameraSettingsSnapshot.cameraFocalLength = exportSessionState.cameraSettings.focalLength),
     runtime.applyCameraState(exportSessionState.camera, exportSessionState.camera.viewportAspect),
     runtime.syncCameraModeControls(exportSessionState.cameraSettings.mode),
     runtime.syncCameraViewControls(exportSessionState.cameraSettings.view),
@@ -449,10 +449,10 @@ export async function renderLightShadowLayer(
           : runtime.buildLightsLayer({
               preserveLightCache: true,
             })
-      const ja3 = await runtime.renderExportImage(shadowWidth, shadowHeight, {
+      const shadowLayerImage = await runtime.renderExportImage(shadowWidth, shadowHeight, {
           pixels: true,
         }),
-        shadowDeltaPixels = buildLightDeltaPixels(shadowBasePixels.data, ja3.imageData!.data)
+        shadowDeltaPixels = buildLightDeltaPixels(shadowBasePixels.data, shadowLayerImage.imageData!.data)
       shadowMaskPainter.clearRect(0, 0, shadowWidth, shadowHeight),
         shadowMaskPainter.putImageData(new ImageData(shadowDeltaPixels, shadowWidth, shadowHeight), 0, 0),
         lightShadowPainter.drawImage(shadowMaskCanvas, 0, 0),
@@ -496,12 +496,12 @@ export function makeUniqueFileName(
   usedFileNameSet: any,
   fileExtension = EXPORT_IMAGE_EXTENSION,
 ) {
-  const dc2 = sanitizeExportName(fileBaseName, '灯组-' + (fileNameIndex + 1)),
+  const sanitizedGroupName = sanitizeExportName(fileBaseName, '灯组-' + (fileNameIndex + 1)),
     replace = String(fileExtension).replace(/^\./, '')
   let fileNameSuffix = 1,
-    candidateFileName = dc2 + '.' + replace
+    candidateFileName = sanitizedGroupName + '.' + replace
   for (; usedFileNameSet.has(candidateFileName.toLocaleLowerCase()); )
-    (fileNameSuffix += 1), (candidateFileName = dc2 + '-' + fileNameSuffix + '.' + replace)
+    (fileNameSuffix += 1), (candidateFileName = sanitizedGroupName + '-' + fileNameSuffix + '.' + replace)
   return (usedFileNameSet.add(candidateFileName.toLocaleLowerCase()), candidateFileName)
 }
 
@@ -616,8 +616,8 @@ export function projectLightGroupAnchor(
   anchorGroupFloors = runtime.getOrderedFloorList(),
 ) {
   for (const anchorLightItem of anchorLights || []) {
-    const zu2 = runtime.projectItemAnchor(anchorLightItem, anchorGroupFloor, anchorGroupFloors)
-    if (zu2) return zu2
+    const projectedAnchor = runtime.projectItemAnchor(anchorLightItem, anchorGroupFloor, anchorGroupFloors)
+    if (projectedAnchor) return projectedAnchor
   }
   return null
 }
@@ -659,10 +659,10 @@ export function setExportRoleVisibility(runtime: StudioAppRuntime, exportRole: a
 }
 
 export function resolveOverwriteChoice(runtime: StudioAppRuntime, overwriteChoice = 'cancel') {
-  const bl3 = runtime.appCtx.overwriteResolver
+  const overwriteResolver = runtime.appCtx.overwriteResolver
   ;(runtime.appCtx.overwriteResolver = null),
     runtime.exportOverwriteDialogElement.open && runtime.exportOverwriteDialogElement.close(),
-    bl3?.(overwriteChoice)
+    overwriteResolver?.(overwriteChoice)
 }
 
 export async function showConflictDialog(_runtime: StudioAppRuntime, dialogWindowHost: any, conflictFolderName: any) {
@@ -847,58 +847,61 @@ function confirmDeletePreset(runtime: StudioAppRuntime) {
       runtime.appCtx.studioProject?.activeExportPresetSlot,
       updatedPresetSlots.length,
     ),
-    ja2 = runtime.formatPresetLabel(updatedPresetSlots[deletedSlotIndex], deletedSlotIndex)
+    deletedPresetLabel = runtime.formatPresetLabel(updatedPresetSlots[deletedSlotIndex], deletedSlotIndex)
   window.clearTimeout(runtime.appCtx.exportPreviewTimeoutId),
     (runtime.appCtx.exportPreviewTimeoutId = null),
     (runtime.appCtx.isExportPresetDirty = false),
     updatedPresetSlots.splice(deletedSlotIndex, 1),
     (runtime.appCtx.studioProject.exportPresets = updatedPresetSlots),
     (runtime.appCtx.studioProject.activeExportPresetSlot = Math.min(deletedSlotIndex, updatedPresetSlots.length - 1))
-  const du3 = runtime.applyExportPreset(runtime.appCtx.studioProject.activeExportPresetSlot, {
+  const adjacentPresetApplied = runtime.applyExportPreset(runtime.appCtx.studioProject.activeExportPresetSlot, {
     silent: true,
   })
   runtime.renderExportPresetSlots(),
     runtime.markDocumentDirty(),
-    (runtime.exportStatusElement.textContent = du3 ? '已切换到相邻存档' : '当前存档尚未设置'),
-    runtime.showToast('已删除“' + ja2 + '”，楼层和户型未受影响。', 'success')
+    (runtime.exportStatusElement.textContent = adjacentPresetApplied ? '已切换到相邻存档' : '当前存档尚未设置'),
+    runtime.showToast('已删除“' + deletedPresetLabel + '”，楼层和户型未受影响。', 'success')
 }
 
 export function openExportDialog(runtime: StudioAppRuntime, exportDialogOptions: ExportDialogOptions = {}) {
-  const cs3 = runtime.captureCameraView()
-  if (!cs3 || !runtime.appCtx.pendingRuntimeSettings) return
+  const capturedView = runtime.captureCameraView()
+  if (!capturedView || !runtime.appCtx.pendingRuntimeSettings) return
   const exportAspect =
       runtime.stateViewportAspectGetCanvasSize().width / runtime.stateViewportAspectGetCanvasSize().height,
-    ut3 = runtime.cameraSettings()
+    cameraSettingsSnapshot = runtime.cameraSettings()
   if (
     // cameraMode 由 `setCameraMode`（经 `applyCameraState`）写，这里只落其余三项。
-    ((ut3.cameraView = cs3.view),
-    (ut3.cameraTopRotation = cs3.topRotation),
-    cs3.focalLength !== null && (ut3.cameraFocalLength = cs3.focalLength),
+    ((cameraSettingsSnapshot.cameraView = capturedView.view),
+    (cameraSettingsSnapshot.cameraTopRotation = capturedView.topRotation),
+    capturedView.focalLength !== null && (cameraSettingsSnapshot.cameraFocalLength = capturedView.focalLength),
     runtime.applyCameraState(
       {
-        mode: cs3.mode,
-        cameraView: cs3.view,
-        topRotation: cs3.topRotation,
-        position: new THREE.Vector3(cs3.position.x, cs3.position.y, cs3.position.z),
-        target: new THREE.Vector3(cs3.target.x, cs3.target.y, cs3.target.z),
-        up: cs3.view === 'top' ? runtime.buildCameraUpVector(cs3.topRotation) : new THREE.Vector3(0, 1, 0),
-        zoom: clampCameraZoom(cs3.zoom),
-        visibleHeight: cs3.visibleHeight,
-        frameSize: runtime.resolveFrameSize(cs3, exportAspect, clampCameraZoom(cs3.zoom)),
+        mode: capturedView.mode,
+        cameraView: capturedView.view,
+        topRotation: capturedView.topRotation,
+        position: new THREE.Vector3(capturedView.position.x, capturedView.position.y, capturedView.position.z),
+        target: new THREE.Vector3(capturedView.target.x, capturedView.target.y, capturedView.target.z),
+        up:
+          capturedView.view === 'top'
+            ? runtime.buildCameraUpVector(capturedView.topRotation)
+            : new THREE.Vector3(0, 1, 0),
+        zoom: clampCameraZoom(capturedView.zoom),
+        visibleHeight: capturedView.visibleHeight,
+        frameSize: runtime.resolveFrameSize(capturedView, exportAspect, clampCameraZoom(capturedView.zoom)),
         viewportAspect: exportAspect,
-        fov: cs3.fov,
+        fov: capturedView.fov,
         near: 0.02,
         far: Math.max(
-          new THREE.Vector3(cs3.position.x, cs3.position.y, cs3.position.z).distanceTo(
-            new THREE.Vector3(cs3.target.x, cs3.target.y, cs3.target.z),
-          ) * (cs3.mode === 'perspective' ? 8 : 5),
+          new THREE.Vector3(capturedView.position.x, capturedView.position.y, capturedView.position.z).distanceTo(
+            new THREE.Vector3(capturedView.target.x, capturedView.target.y, capturedView.target.z),
+          ) * (capturedView.mode === 'perspective' ? 8 : 5),
           100,
         ),
       },
       exportAspect,
     ),
-    runtime.syncCameraModeControls(cs3.mode),
-    runtime.syncCameraViewControls(cs3.view),
+    runtime.syncCameraModeControls(capturedView.mode),
+    runtime.syncCameraViewControls(capturedView.view),
     !exportDialogOptions.silent)
   ) {
     const exportViewLabel = runtime.getPreviewFloorMode() === 'all' ? '总览视角' : '当前层视角'
@@ -963,12 +966,12 @@ export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName 
       focalLengthControl.value = String(Math.round(inputFocalLength))
     runtime.applyCameraFocalLength(runtime.appCtx.threeCamera, inputFocalLength)
   }
-  const { width: wn8, height: wn9 } = runtime.stateViewportAspectGetCanvasSize(),
+  const { width: targetWidth, height: targetHeight } = runtime.stateViewportAspectGetCanvasSize(),
     exportCameraTarget = runtime.appCtx.orbitControls.target
   return normalizeExportPreset({
     name: presetName,
-    width: wn8,
-    height: wn9,
+    width: targetWidth,
+    height: targetHeight,
     lockRatio: runtime.exportLockRatioInput.checked,
     floorMode: runtime.getPreviewFloorMode() === 'all' ? 'all' : 'floor',
     floorId: runtime.getActiveFloor()?.id || runtime.appCtx.activeFloorId,
@@ -1023,10 +1026,10 @@ async function applyExportPresetMaterialTheme(runtime: StudioAppRuntime, themeId
 export function importCameraPreset(runtime: StudioAppRuntime, cameraPresetSpec: any) {
   const presetAspect =
       runtime.stateViewportAspectGetCanvasSize().width / runtime.stateViewportAspectGetCanvasSize().height,
-    ut4 = runtime.cameraSettings()
-  ;(ut4.cameraView = cameraPresetSpec.view),
-    (ut4.cameraTopRotation = cameraPresetSpec.topRotation),
-    cameraPresetSpec.focalLength !== null && (ut4.cameraFocalLength = cameraPresetSpec.focalLength)
+    cameraSettingsSnapshot = runtime.cameraSettings()
+  ;(cameraSettingsSnapshot.cameraView = cameraPresetSpec.view),
+    (cameraSettingsSnapshot.cameraTopRotation = cameraPresetSpec.topRotation),
+    cameraPresetSpec.focalLength !== null && (cameraSettingsSnapshot.cameraFocalLength = cameraPresetSpec.focalLength)
   const presetPosition = new THREE.Vector3(
       cameraPresetSpec.position.x,
       cameraPresetSpec.position.y,
@@ -1116,11 +1119,12 @@ export function selectExportPresetSlot(runtime: StudioAppRuntime, slotIndex: any
   )
     return
   runtime.saveExportPreset(), (runtime.appCtx.studioProject.activeExportPresetSlot = slotIndex)
-  const du2 = runtime.applyExportPreset(slotIndex)
+  const presetApplied = runtime.applyExportPreset(slotIndex)
   ;(runtime.appCtx.isExportPresetDirty = false),
     runtime.renderExportPresetSlots(),
     runtime.markDocumentDirty(),
-    du2 || (runtime.exportStatusElement.textContent = '存档 ' + String(slotIndex + 1).padStart(2, '0') + ' 没有设置')
+    presetApplied ||
+      (runtime.exportStatusElement.textContent = '存档 ' + String(slotIndex + 1).padStart(2, '0') + ' 没有设置')
 }
 
 export function saveExportPreset(runtime: StudioAppRuntime) {
@@ -1277,8 +1281,8 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
     return
   }
   exportFolderNameInput.classList.remove('invalid')
-  const qf2 = collectSelectedExportFiles()
-  if (!qf2.size) {
+  const selectedExportFiles = collectSelectedExportFiles()
+  if (!selectedExportFiles.size) {
     exportStatusElement.textContent = '请至少勾选一项图片'
     return
   }
@@ -1302,7 +1306,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       exportBaseSize.height,
       EXPORT_RENDER_SCALE,
     ),
-    tu3 = captureOverviewCamera(),
+    overviewCamera = captureOverviewCamera(),
     exportFileNames = {
       background: '00底图.' + EXPORT_IMAGE_EXTENSION,
       backgroundWithPlan: '00底图带户型.' + EXPORT_IMAGE_EXTENSION,
@@ -1311,16 +1315,16 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
     usedExportNameSet = new Set(
       Object.values(exportFileNames).map((exportNameValue) => exportNameValue.toLocaleLowerCase()),
     ),
-    wl3 = getOrderedFloorList(),
-    exportGroups = listLightGroupRows(wl3)
+    orderedFloors = getOrderedFloorList(),
+    exportGroups = listLightGroupRows(orderedFloors)
       .map(({ floor: exportGroupFloor, group: exportGroup, index: exportGroupIndex, key: exportGroupKey }: any) => ({
         id: exportGroupKey,
         groupId: exportGroup.id,
         floor: exportGroupFloor,
-        name: wl3.length > 1 ? exportGroupFloor.name + '-' + exportGroup.name : exportGroup.name,
+        name: orderedFloors.length > 1 ? exportGroupFloor.name + '-' + exportGroup.name : exportGroup.name,
         enabledInEditor: appCtx.pendingRuntimeSettings.groupStates.get(exportGroupKey) !== false,
         file: makeUniqueFileName(
-          wl3.length > 1 ? exportGroupFloor.name + '-' + exportGroup.name : exportGroup.name,
+          orderedFloors.length > 1 ? exportGroupFloor.name + '-' + exportGroup.name : exportGroup.name,
           exportGroupIndex,
           usedExportNameSet,
         ),
@@ -1329,8 +1333,8 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
             lampItemTypeSet.has(groupLightItem.type) && groupLightItem.lightGroupId === exportGroup.id,
         ),
       }))
-      .filter((filteredGroup: any) => qf2.has('group:' + filteredGroup.id)),
-    exportScreenEntries = listScreenRows(wl3).map(
+      .filter((filteredGroup: any) => selectedExportFiles.has('group:' + filteredGroup.id)),
+    exportScreenEntries = listScreenRows(orderedFloors).map(
       ({
         floor: generateExportBundleScreenFloor,
         item: screenEntryItem,
@@ -1343,7 +1347,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         itemId: screenEntryItem.id,
         name:
           '' +
-          (wl3.length > 1 ? generateExportBundleScreenFloor.name + '-' : '') +
+          (orderedFloors.length > 1 ? generateExportBundleScreenFloor.name + '-' : '') +
           (screenEntryItem.screenLayerName || '电视画面 ' + (screenEntryIndex + 1)),
         enabledInEditor: appCtx.pendingRuntimeSettings.tvStates.get(screenEntryKey) !== false,
         floor: generateExportBundleScreenFloor,
@@ -1351,7 +1355,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         file: null as any,
       }),
     ),
-    exportVehicleEntries = listChargingRows(wl3).map(
+    exportVehicleEntries = listChargingRows(orderedFloors).map(
       ({ floor: vehicleFloor, item: vehicleEntryItem, index: vehicleEntryIndex, key: vehicleEntryKey }: any) => ({
         id: 'vehicle-' + vehicleEntryKey,
         key: vehicleEntryKey,
@@ -1359,7 +1363,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         itemId: vehicleEntryItem.id,
         name:
           '' +
-          (wl3.length > 1 ? vehicleFloor.name + '-' : '') +
+          (orderedFloors.length > 1 ? vehicleFloor.name + '-' : '') +
           (vehicleEntryItem.chargingLayerName || '汽车充电 ' + (vehicleEntryIndex + 1)),
         chargingInEditor: appCtx.pendingRuntimeSettings.carChargingStates.get(vehicleEntryKey) === true,
         floor: vehicleFloor,
@@ -1376,14 +1380,14 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
     vehicleFileEntry.file = makeUniqueFileName(vehicleFileEntry.name, vehicleFileIndex, usedExportNameSet)
   }
   const selectedScreenEntries = exportScreenEntries.filter((selectedScreenEntry: any) =>
-      qf2.has('screen:' + selectedScreenEntry.key),
+      selectedExportFiles.has('screen:' + selectedScreenEntry.key),
     ),
     selectedVehicleEntries = exportVehicleEntries.filter((selectedVehicleEntry: any) =>
-      qf2.has('vehicle:' + selectedVehicleEntry.key),
+      selectedExportFiles.has('vehicle:' + selectedVehicleEntry.key),
     ),
     hasAnyLayer =
-      qf2.has('backgroundWithPlan') ||
-      qf2.has('floorPlan') ||
+      selectedExportFiles.has('backgroundWithPlan') ||
+      selectedExportFiles.has('floorPlan') ||
       selectedScreenEntries.length > 0 ||
       selectedVehicleEntries.length > 0 ||
       exportGroups.length > 0
@@ -1401,8 +1405,8 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       )?.exists)
     ) {
       exportStatusElement.textContent = '同名导图“' + trim + '”已经存在'
-      const zf2 = await beginExportFlow(trim)
-      if (zf2 === 'rename') {
+      const conflictPromptResult = await beginExportFlow(trim)
+      if (conflictPromptResult === 'rename') {
         ;(exportStatusElement.textContent = '请修改文件夹名后重新保存'),
           window.setTimeout(() => {
             exportFolderNameInput.focus(), exportFolderNameInput.select()
@@ -1410,7 +1414,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
           reportExportFailure('rename', '请在属性中修改文件夹名称后重新生成。')
         return
       }
-      if (zf2 !== 'overwrite') {
+      if (conflictPromptResult !== 'overwrite') {
         ;(exportStatusElement.textContent = '已取消覆盖，原导图保持不变'),
           reportExportFailure('cancel', '已取消覆盖，原导图保持不变。')
         return
@@ -1419,13 +1423,13 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
     }
     appCtx.threeRenderer.setPixelRatio(1),
       appCtx.threeRenderer.setSize(exportTargetWidth, exportTargetHeight, false),
-      applyCameraState(tu3, exportTargetWidth / exportTargetHeight),
+      applyCameraState(overviewCamera, exportTargetWidth / exportTargetHeight),
       setShadowQualityHigh(true),
       (exportStatusElement.textContent = '正在生成精细阴影导出图层…'),
       applyExportVisibility()
     let onStateImage: any = null,
       baseStateImage: any = null
-    qf2.has('background') &&
+    selectedExportFiles.has('background') &&
       (setExportRoleVisibility('plan', false),
       setExportRoleVisibility('label', false),
       setExportRoleVisibility('outline', false),
@@ -1441,34 +1445,42 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         }))
     const generatedFileEntries: any[] = []
     if (onStateImage) {
-      const yf2 = await renderBackgroundLayer(exportTargetWidth, exportTargetHeight, onStateImage.imageData)
+      const onStateBackground = await renderBackgroundLayer(
+        exportTargetWidth,
+        exportTargetHeight,
+        onStateImage.imageData,
+      )
       generatedFileEntries.push({
         name: exportFileNames.background,
-        data: await blobToBytes(yf2),
+        data: await blobToBytes(onStateBackground),
       })
     }
-    if (qf2.has('backgroundWithPlan')) {
-      const yf3 = await renderBackgroundLayer(exportTargetWidth, exportTargetHeight, baseStateImage.imageData)
+    if (selectedExportFiles.has('backgroundWithPlan')) {
+      const planBackground = await renderBackgroundLayer(
+        exportTargetWidth,
+        exportTargetHeight,
+        baseStateImage.imageData,
+      )
       generatedFileEntries.push({
         name: exportFileNames.backgroundWithPlan,
-        data: await blobToBytes(yf3),
+        data: await blobToBytes(planBackground),
       })
     }
-    if (qf2.has('floorPlan')) {
+    if (selectedExportFiles.has('floorPlan')) {
       setExportRoleVisibility('background', false), setExportRoleVisibility('grid', false)
-      const ja4 = await renderExportImage(exportTargetWidth, exportTargetHeight, {
+      const floorPlanRender = await renderExportImage(exportTargetWidth, exportTargetHeight, {
         blob: true,
       })
       setExportRoleVisibility('background', true),
         setExportRoleVisibility('grid', true),
         generatedFileEntries.push({
           name: exportFileNames.floorPlan,
-          data: await blobToBytes(ja4.blob),
+          data: await blobToBytes(floorPlanRender.blob),
         })
     }
     for (let groupFileIndex = 0; groupFileIndex < exportGroups.length; groupFileIndex += 1) {
       const generatedGroupEntry = exportGroups[groupFileIndex],
-        lv2 = await renderLightShadowLayer(
+        lightShadowImage = await renderLightShadowLayer(
           baseStateImage.imageData,
           generatedGroupEntry,
           exportTargetWidth,
@@ -1478,7 +1490,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         )
       generatedFileEntries.push({
         name: generatedGroupEntry.file,
-        data: await blobToBytes(lv2),
+        data: await blobToBytes(lightShadowImage),
       })
     }
     for (let screenLayerIndex = 0; screenLayerIndex < selectedScreenEntries.length; screenLayerIndex += 1) {
@@ -1491,13 +1503,13 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         '：' +
         generatedScreenEntry.name),
         applyExportVisibility('', generatedScreenEntry.key)
-      const ja5 = await renderExportImage(exportTargetWidth, exportTargetHeight, {
+      const screenLayerImage = await renderExportImage(exportTargetWidth, exportTargetHeight, {
           pixels: true,
         }),
-        uf2 = await renderLightDeltaLayer(baseStateImage.imageData, ja5.imageData)
+        screenLightDelta = await renderLightDeltaLayer(baseStateImage.imageData, screenLayerImage.imageData)
       generatedFileEntries.push({
         name: generatedScreenEntry.file,
-        data: await blobToBytes(uf2),
+        data: await blobToBytes(screenLightDelta),
       })
     }
     for (let vehicleLayerIndex = 0; vehicleLayerIndex < selectedVehicleEntries.length; vehicleLayerIndex += 1) {
@@ -1510,13 +1522,13 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         '：' +
         generatedVehicleEntry.name),
         applyExportVisibility('', '', generatedVehicleEntry.key)
-      const ja6 = await renderExportImage(exportTargetWidth, exportTargetHeight, {
+      const vehicleLayerImage = await renderExportImage(exportTargetWidth, exportTargetHeight, {
           pixels: true,
         }),
-        uf3 = await renderLightDeltaLayer(baseStateImage.imageData, ja6.imageData)
+        vehicleLightDelta = await renderLightDeltaLayer(baseStateImage.imageData, vehicleLayerImage.imageData)
       generatedFileEntries.push({
         name: generatedVehicleEntry.file,
-        data: await blobToBytes(uf3),
+        data: await blobToBytes(vehicleLightDelta),
       })
     }
     const exportManifest = {
@@ -1524,7 +1536,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       exportName: trim,
       floorMode: getPreviewFloorMode(),
       floorPresentationGap: getPreviewFloorMode() === 'all' ? finite(appCtx.studioProject.exportFloorGap, 3) : 0,
-      floors: wl3.map((manifestFloor: any) => ({
+      floors: orderedFloors.map((manifestFloor: any) => ({
         id: manifestFloor.id,
         name: manifestFloor.name,
         elevation: floorElevationFor(manifestFloor),
@@ -1545,9 +1557,9 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         quality: EXPORT_IMAGE_QUALITY,
       },
       camera: buildExportCamera(exportTargetWidth, exportTargetHeight),
-      backgroundImage: qf2.has('background') ? exportFileNames.background : null,
-      baseImage: qf2.has('backgroundWithPlan') ? exportFileNames.backgroundWithPlan : null,
-      floorPlanImage: qf2.has('floorPlan') ? exportFileNames.floorPlan : null,
+      backgroundImage: selectedExportFiles.has('background') ? exportFileNames.background : null,
+      baseImage: selectedExportFiles.has('backgroundWithPlan') ? exportFileNames.backgroundWithPlan : null,
+      floorPlanImage: selectedExportFiles.has('floorPlan') ? exportFileNames.floorPlan : null,
       televisionOnImage: selectedScreenEntries.length === 1 ? selectedScreenEntries[0].file : null,
       televisionOnImages: selectedScreenEntries.map((manifestScreen: any) => manifestScreen.file),
       vehicleChargingImage: selectedVehicleEntries.length === 1 ? selectedVehicleEntries[0].file : null,
@@ -1559,7 +1571,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         floorId: manifestGroup.floor.id,
         name: manifestGroup.name,
         file: manifestGroup.file,
-        anchor: projectLightGroupAnchor(manifestGroup.lights, manifestGroup.floor, wl3),
+        anchor: projectLightGroupAnchor(manifestGroup.lights, manifestGroup.floor, orderedFloors),
         enabledInEditor: manifestGroup.enabledInEditor,
         lights: manifestGroup.lights.map((manifestLight: any) =>
           buildLightExportEntry(manifestLight, manifestGroup.floor),
@@ -1573,8 +1585,8 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
           ...manifestScreenRest
         }: any) => ({
           ...manifestScreenRest,
-          anchor: projectItemAnchor(manifestScreenItem, manifestScreenFloor, wl3),
-          file: qf2.has('screen:' + manifestScreenKey) ? manifestScreenRest.file : null,
+          anchor: projectItemAnchor(manifestScreenItem, manifestScreenFloor, orderedFloors),
+          file: selectedExportFiles.has('screen:' + manifestScreenKey) ? manifestScreenRest.file : null,
         }),
       ),
       vehicles: exportVehicleEntries.map(
@@ -1585,18 +1597,18 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
           ...manifestVehicleRest
         }: any) => ({
           ...manifestVehicleRest,
-          anchor: projectItemAnchor(manifestVehicleItem, manifestVehicleFloor, wl3),
-          file: qf2.has('vehicle:' + manifestVehicleKey) ? manifestVehicleRest.file : null,
+          anchor: projectItemAnchor(manifestVehicleItem, manifestVehicleFloor, orderedFloors),
+          file: selectedExportFiles.has('vehicle:' + manifestVehicleKey) ? manifestVehicleRest.file : null,
         }),
       ),
     }
     if (
-      (qf2.has('dataLights') &&
+      (selectedExportFiles.has('dataLights') &&
         generatedFileEntries.push({
           name: 'lights.json',
           data: new TextEncoder().encode(JSON.stringify(exportManifest, null, 2) + '\n'),
         }),
-      qf2.has('dataScene'))
+      selectedExportFiles.has('dataScene'))
     ) {
       const exportScenePayload = getPreviewFloorMode() === 'all' ? captureStudioSnapshot() : captureUndoSnapshot()
       generatedFileEntries.push({
@@ -1631,8 +1643,8 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       if (saveConflictError?.status !== 409 || saveConflictError?.payload?.detail?.code !== 'STUDIO3D_EXPORT_EXISTS')
         throw saveConflictError
       exportStatusElement.textContent = '同名导图“' + trim + '”已经存在'
-      const zf3 = await beginExportFlow(trim)
-      if (zf3 === 'rename') {
+      const saveConflictPromptResult = await beginExportFlow(trim)
+      if (saveConflictPromptResult === 'rename') {
         ;(exportStatusElement.textContent = '请修改文件夹名后重新保存'),
           window.setTimeout(() => {
             exportFolderNameInput.focus(), exportFolderNameInput.select()
@@ -1640,7 +1652,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
           reportExportFailure('rename', '请在属性中修改文件夹名称后重新生成。')
         return
       }
-      if (zf3 !== 'overwrite') {
+      if (saveConflictPromptResult !== 'overwrite') {
         ;(exportStatusElement.textContent = '已取消覆盖，原导图保持不变'),
           reportExportFailure('cancel', '已取消覆盖，原导图保持不变。')
         return
@@ -1700,7 +1712,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       appCtx.pendingRuntimeSettings?.carChargingStates.has(restoreVehicleKey) &&
         (restoreVehicleItem.chargingEnabled = appCtx.pendingRuntimeSettings.carChargingStates.get(restoreVehicleKey))
     rebuildFloorLayers(),
-      applyCameraState(tu3, exportTargetWidth / exportTargetHeight),
+      applyCameraState(overviewCamera, exportTargetWidth / exportTargetHeight),
       setExportBusy(false),
       syncCanvasSizeInputs()
   }
@@ -1793,9 +1805,9 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
   window.clearTimeout(appCtx.exportPreviewTimeoutId),
     (appCtx.exportPreviewTimeoutId = null),
     (appCtx.isExportPresetDirty = false)
-  const va2 = listLightGroupRows(),
+  const lightGroupRows = listLightGroupRows(),
     televisionEntries = listScreenRows(),
-    na2 = listChargingRows()
+    chargingRows = listChargingRows()
   ;(appCtx.pendingRuntimeSettings = {
     canvasParent: appCtx.threeRenderer.domElement.parentElement,
     camera: captureOverviewCamera(),
@@ -1824,7 +1836,10 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
       ...appCtx.studioProject.combinedCameraSettings,
     },
     groupStates: new Map(
-      va2.map(({ key: groupStateKey, group: groupStateGroup }: any) => [groupStateKey, groupStateGroup.enabled]),
+      lightGroupRows.map(({ key: groupStateKey, group: groupStateGroup }: any) => [
+        groupStateKey,
+        groupStateGroup.enabled,
+      ]),
     ),
     tvStates: new Map(
       televisionEntries.map(({ key: televisionStateKey, item: televisionStateItem }: any) => [
@@ -1833,7 +1848,7 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
       ]),
     ),
     carChargingStates: new Map(
-      na2.map(({ key: chargingStateKey, item: chargingStateItem }: any) => [
+      chargingRows.map(({ key: chargingStateKey, item: chargingStateItem }: any) => [
         chargingStateKey,
         chargingStateItem.chargingEnabled === true,
       ]),
@@ -1847,7 +1862,7 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
     pixelRatio: appCtx.threeRenderer.getPixelRatio(),
   }),
     appCtx.lightPrecompileController?.setEnabled(false)
-  for (const { group: disabledGroup } of va2) disabledGroup.enabled = false
+  for (const { group: disabledGroup } of lightGroupRows) disabledGroup.enabled = false
   if (
     (refreshSelection(),
     (exportStatusElement.textContent = '准备保存到 NAS'),
@@ -1889,7 +1904,7 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
       appCtx.studioProject.activeExportPresetSlot,
       appCtx.studioProject.exportPresets.length,
     ),
-    du4 =
+    autoPresetApplied =
       resolvedPresetSlot !== null &&
       applyExportPreset(resolvedPresetSlot, {
         silent: true,
@@ -1904,7 +1919,7 @@ export function openExportPanel(deps: OpenExportPanelDeps) {
           : exportFloorMatch?.id || getActiveFloor()?.id || appCtx.activeFloorId
     selectPreviewFloor(exportFloorId)
   }
-  du4 ||
+  autoPresetApplied ||
     (rebuildFloorLayers(),
     captureCameraView()
       ? openExportDialog({
