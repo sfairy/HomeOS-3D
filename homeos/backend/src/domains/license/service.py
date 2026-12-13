@@ -456,6 +456,44 @@ class LicenseService:
             if failure:
                 self._log_event("success", f"""授权本地校验已恢复；此前校验失败 {failure["count"]} 次。""")
 
+    async def _send_credential(
+        self, path: str, token_field: str, instance_id: str, lease_sequence: int, token: str
+    ) -> dict:
+        """拿着一份已解密凭据打一发续租请求，返回应用过的 payload。
+
+        心跳与租约恢复除了路径和凭据字段名之外完全同构：instanceId / leaseSequence /
+        clientVersion / nonce 四项逐字相同，随机数必须每次新生成。"""
+        response = await self._post(
+            path,
+            {
+                token_field: token,
+                "instanceId": instance_id,
+                "leaseSequence": lease_sequence,
+                "clientVersion": self.settings.version,
+                "nonce": secrets.token_urlsafe(24),
+            },
+        )
+        return self._apply_response(response)
+
+    def _raise_credential_error(self, error: LicenseClientError) -> None:
+        """把服务端对凭据的拒绝翻译成本地状态并抛出；不是这四类就原样返回给调用方处理。
+
+        每个分支都先把本地状态落到对应的终态（或待重绑态）再抛，调用方拿到的是带
+        状态码与错误码的同一份文案 —— 两处续租流程共用，避免一处改了另一处漏改。"""
+        if error.requires_rebind:
+            self._mark_binding_released(str(error))
+        elif error.is_instance_mismatch:
+            self._mark_instance_conflict(str(error))
+        elif error.is_access_expired:
+            self._mark_access_expired(str(error))
+            raise LicenseClientError(str(error), status_code=error.status_code, code="ACCESS_EXPIRED") from error
+        elif error.is_confirmed_revocation:
+            self._mark_revoked(str(error))
+            raise LicenseClientError(str(error), status_code=error.status_code) from error
+        else:
+            return
+        raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
+
     @staticmethod
     def _valid_instance_id(value: str) -> bool:
         return 16 <= len(value) <= 64 and all(character.isalnum() or character in "-_." for character in value)
@@ -923,37 +961,19 @@ class LicenseService:
         session_token = ""
         try:
             session_token = self.cipher.decrypt(encrypted)
-            response = await self._post(
-                "/v2/heartbeat",
-                {
-                    "sessionToken": session_token,
-                    "instanceId": instance_id,
-                    "leaseSequence": lease_sequence,
-                    "clientVersion": self.settings.version,
-                    "nonce": secrets.token_urlsafe(24),
-                },
+            result = await self._send_credential(
+                "/v2/heartbeat", "sessionToken", instance_id, lease_sequence, session_token
             )
-            result = self._apply_response(response)
             self._record_online_success("心跳")
             return result
         except (LicenseClientError, LicenseCryptoError) as error:
             self._record_failure("心跳", error, sensitive_values=(session_token, encrypted))
-            if isinstance(error, LicenseClientError) and error.requires_rebind:
-                self._mark_binding_released(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
-            if isinstance(error, LicenseClientError) and error.is_instance_mismatch:
-                self._mark_instance_conflict(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
-            if isinstance(error, LicenseClientError) and error.is_access_expired:
-                self._mark_access_expired(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code, code="ACCESS_EXPIRED") from error
-            if isinstance(error, LicenseClientError) and error.is_confirmed_revocation:
-                self._mark_revoked(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code) from error
-            if isinstance(error, LicenseClientError) and (error.status_code == 401 or error.is_nonce_replay):
-                # 401 与「随机数已使用」都说明手上的会话令牌不能用：前者是会话过期/失效，
-                # 后者说明这次心跳被服务端的重放保护拦下，直接换一份新租约即可恢复。
-                return await self._recover_unlocked()
+            if isinstance(error, LicenseClientError):
+                self._raise_credential_error(error)
+                if error.status_code == 401 or error.is_nonce_replay:
+                    # 401 与「随机数已使用」都说明手上的会话令牌不能用：前者是会话过期/失效，
+                    # 后者说明这次心跳被服务端的重放保护拦下，直接换一份新租约即可恢复。
+                    return await self._recover_unlocked()
             self._mark_failure(error)
             raise LicenseClientError(
                 str(error), status_code=getattr(error, "status_code", None), code=self._error_code
@@ -1029,33 +1049,15 @@ class LicenseService:
         recovery_token = ""
         try:
             recovery_token = self.cipher.decrypt(encrypted)
-            response = await self._post(
-                "/v2/recover",
-                {
-                    "recoveryToken": recovery_token,
-                    "instanceId": instance_id,
-                    "leaseSequence": lease_sequence,
-                    "clientVersion": self.settings.version,
-                    "nonce": secrets.token_urlsafe(24),
-                },
+            result = await self._send_credential(
+                "/v2/recover", "recoveryToken", instance_id, lease_sequence, recovery_token
             )
-            result = self._apply_response(response)
             self._record_online_success("租约恢复")
             return result
         except (LicenseClientError, LicenseCryptoError) as error:
             self._record_failure("租约恢复", error, sensitive_values=(recovery_token, encrypted))
-            if isinstance(error, LicenseClientError) and error.requires_rebind:
-                self._mark_binding_released(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
-            if isinstance(error, LicenseClientError) and error.is_instance_mismatch:
-                self._mark_instance_conflict(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
-            if isinstance(error, LicenseClientError) and error.is_access_expired:
-                self._mark_access_expired(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code, code="ACCESS_EXPIRED") from error
-            if isinstance(error, LicenseClientError) and error.is_confirmed_revocation:
-                self._mark_revoked(str(error))
-                raise LicenseClientError(str(error), status_code=error.status_code) from error
+            if isinstance(error, LicenseClientError):
+                self._raise_credential_error(error)
             # 恢复请求被拒 / 网络失败但本地签名租约仍有效：保持现状，不把可用授权打成终态。
             if self._keep_valid_session(str(error)):
                 return self.status()
