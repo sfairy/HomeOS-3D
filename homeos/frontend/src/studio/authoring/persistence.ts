@@ -7,11 +7,8 @@ import { type StudioAppContext } from './app-context'
 import { type StudioAppRuntime } from './app-runtime/contract'
 import { remapOpeningsToWalls } from './plan/wall-segments'
 import { domElement } from '@/studio/shared/util/dom'
-import { clampWindowT, mergeCollinearWallSegments, remapWallAttachment as remapWallAttachment2 } from './plan/geometry'
-import {
-  remapWindowOrientation as remapWindowOrientation2,
-  type WindowWallSegment,
-} from '@/studio/shared/scene/window/deletion'
+import { clampWindowT, mergeCollinearWallSegments, remapWallAttachment } from './plan/geometry'
+import { remapWindowOrientation, type WindowWallSegment } from '@/studio/shared/scene/window/deletion'
 import { syncCourtyardGates } from './plan/courtyard-geometry'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { urlFlag } from './render-kit/url-flags'
@@ -231,13 +228,14 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
       stageLoadTiming('initial-models-start')
   }
   await lightAreasRefresh
-  const Qe2 = isAutoDiagramEmbed
-  Qe2 && (appCtx.isModelLoadDeferred = true)
+  const isDeferredModelLoad = isAutoDiagramEmbed
+  isDeferredModelLoad && (appCtx.isModelLoadDeferred = true)
   let preloadModelPromises: any[] = []
-  Qe2 && (preloadModelPromises = selectedFloorRecords.map((modelRecord) => ensureExternalModelLoaded(modelRecord))),
-    (appCtx.isExternalModelLoadDeferred = !Qe2 && !isEmbeddedStage),
+  isDeferredModelLoad &&
+    (preloadModelPromises = selectedFloorRecords.map((modelRecord) => ensureExternalModelLoaded(modelRecord))),
+    (appCtx.isExternalModelLoadDeferred = !isDeferredModelLoad && !isEmbeddedStage),
     (window.externalModelLoadsDeferred = appCtx.isExternalModelLoadDeferred),
-    (appCtx.deferredModelTypes = Qe2 ? [] : selectedFloorRecords),
+    (appCtx.deferredModelTypes = isDeferredModelLoad ? [] : selectedFloorRecords),
     appCtx.isExternalModelLoadDeferred && scheduleModelLoadFlush(),
     publishModelLoadState(),
     updateFloorPreviewButtons(),
@@ -248,9 +246,9 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
   if (
     (isEmbeddedStage || (await backgroundImage),
     stageLoadTiming('background-end'),
-    refreshScopeItems(Qe2 ? 'none' : 'all'),
-    !Qe2 && !isEmbeddedStage && scheduleLightPrecompile(1200),
-    Qe2)
+    refreshScopeItems(isDeferredModelLoad ? 'none' : 'all'),
+    !isDeferredModelLoad && !isEmbeddedStage && scheduleLightPrecompile(1200),
+    isDeferredModelLoad)
   )
     try {
       const allSettled = Promise.allSettled(preloadModelPromises)
@@ -278,7 +276,7 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
         })
   resizePlanStage(),
     resetView(),
-    !Qe2 &&
+    !isDeferredModelLoad &&
       !isEmbeddedStage &&
       requestAnimationFrame(() => {
         captureCameraView()
@@ -314,12 +312,12 @@ export function rebuildWallIndex(runtime: StudioAppRuntime) {
   const wallByIdAfterMerge = new Map(
       mergedWallResult.walls.map((mergedWallEntry: any) => [mergedWallEntry.id, mergedWallEntry]),
     ),
-    remapWallAttachment = (attachmentRecord: any) => {
+    remapAttachmentToMergedWall = (attachmentRecord: any) => {
       const mergedWallId = mergedWallResult.wallIdMap.get(attachmentRecord.wallId),
         sourceWallRecord = wallByIdBeforeMerge.get(attachmentRecord.wallId),
         targetWallRecord = wallByIdAfterMerge.get(mergedWallId)
       if (!mergedWallId || !sourceWallRecord || !targetWallRecord) return attachmentRecord
-      const remappedAttachment = remapWallAttachment2(attachmentRecord, sourceWallRecord, targetWallRecord)
+      const remappedAttachment = remapWallAttachment(attachmentRecord, sourceWallRecord, targetWallRecord)
       return (
         (remappedAttachment.t = clampWindowT(targetWallRecord, remappedAttachment, runtime.getPixelsPerMeter() || 1)),
         remappedAttachment
@@ -331,20 +329,20 @@ export function rebuildWallIndex(runtime: StudioAppRuntime) {
      * 只对窗做 —— 门没有 `wallDirection`，栏杆也没有。
      */
     remapWindowAttachment = (windowRecord: Record<string, unknown> & { wallId?: string }) => {
-      const remappedWindow = remapWallAttachment(windowRecord),
+      const remappedWindow = remapAttachmentToMergedWall(windowRecord),
         sourceWallRecord = wallByIdBeforeMerge.get(windowRecord.wallId) as WindowWallSegment | undefined,
         targetWallRecord = wallByIdAfterMerge.get(mergedWallResult.wallIdMap.get(windowRecord.wallId)) as
           | WindowWallSegment
           | undefined
       if (!sourceWallRecord || !targetWallRecord) return remappedWindow
-      return remapWindowOrientation2(remappedWindow as never, sourceWallRecord, targetWallRecord)
+      return remapWindowOrientation(remappedWindow as never, sourceWallRecord, targetWallRecord)
     },
     removedWallCount = runtime.appCtx.studioState.walls.length - mergedWallResult.walls.length
   return (
     (runtime.appCtx.studioState.walls = mergedWallResult.walls),
     (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.map(remapWindowAttachment)),
-    (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.map(remapWallAttachment)),
-    (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.map(remapWallAttachment)),
+    (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.map(remapAttachmentToMergedWall)),
+    (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.map(remapAttachmentToMergedWall)),
     removedWallCount
   )
 }
