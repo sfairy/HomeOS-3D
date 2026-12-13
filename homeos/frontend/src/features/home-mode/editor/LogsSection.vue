@@ -107,7 +107,7 @@
                   ]"
                 >
                   <component
-                    :is="res.success ? Check2 : AlertCircle"
+                    :is="res.success ? Check : AlertCircle"
                     class="hm-log-result-row__icon"
                   />
                   <span class="hm-log-result-row__entity">{{
@@ -153,7 +153,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Clock, History, ChevronDown, Check, XCircle, Check as Check2, AlertCircle } from '@lucide/vue'
+import { Clock, History, ChevronDown, Check, XCircle, AlertCircle } from '@lucide/vue'
 import { formatShortDateTime } from '@/kernel/format/text'
 import { homeModeLogSourceLabel } from '@homeos/shared'
 

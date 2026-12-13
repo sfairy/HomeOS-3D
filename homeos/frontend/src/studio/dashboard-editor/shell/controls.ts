@@ -6,7 +6,7 @@ import { clampNumber } from '../editor'
 import { clearEditorCanvasWelcome } from '../canvas/welcome'
 import { formatLastSeen as formatLastSeenCore } from '../editor-tools'
 import { hexToRgbOrBlack as hexToRgb2 } from '@/kernel/ui/color'
-import { hsvToRgb255 as hsvToRgb2 } from '../editor'
+import { hsvToRgb255 } from '../editor'
 import { normalizedHexColor } from '../editor'
 import { requestJson as requestJsonCore } from '../editor-tools'
 import { rgbToHex } from '../editor'
@@ -223,7 +223,7 @@ export function openEntityPicker(
 }
 
 export function closeAllDropdownMenus(deps: ShellControlsDeps) {
-  const enhanceColorInputsIn = hsvToRgb2(
+  const enhanceColorInputsIn = hsvToRgb255(
     deps.editorCtx.colorPickerHue,
     deps.editorCtx.colorPickerSaturation,
     deps.editorCtx.colorPickerBrightness,
