@@ -71,11 +71,11 @@ export function syncTitleButtonInspector(ctx: TitleButtonInspectorContext, title
     setInspectorToggle(ctx.titleButtonFrameVisibleElement, titleProperties.frameVisible !== false),
     setInspectorToggle(ctx.titleButtonIconVisibleElement, titleProperties.iconVisible !== false),
     (ctx.titleButtonMainTextElement.value = titleProperties.mainText || '')
-  const slice3 = String(titleProperties.secondaryText || '')
+  const secondaryLines = String(titleProperties.secondaryText || '')
     .split(/\r?\n/)
     .slice(0, 2)
-  ;(ctx.titleButtonSecondaryLine1Element.value = slice3[0] || ''),
-    (ctx.titleButtonSecondaryLine2Element.value = slice3[1] || ''),
+  ;(ctx.titleButtonSecondaryLine1Element.value = secondaryLines[0] || ''),
+    (ctx.titleButtonSecondaryLine2Element.value = secondaryLines[1] || ''),
     (ctx.titleButtonMainColorElement.value = titleProperties.mainColor || '#b9bbc0'),
     (ctx.titleButtonSecondaryColorElement.value = titleProperties.secondaryColor || '#70737b'),
     (ctx.titleButtonMainSizeElement.value = roundField(Number(titleProperties.mainSize ?? 34))),

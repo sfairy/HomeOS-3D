@@ -33,13 +33,13 @@ interface StageCurtainMotionDeps {
 export function rebuildCurtainMotionCore(deps: StageCurtainMotionDeps) {
   const modelRoot = deps.mountOptions.modelRoot,
     sceneRevision = deps.mountOptions.sceneRevision,
-    document2 = deps.mountOptions.document
+    mountedDocument = deps.mountOptions.document
   if (
     deps.curtainSyncSnapshot?.config === deps.options &&
     deps.curtainSyncSnapshot.states === deps.deviceStates &&
     deps.curtainSyncSnapshot.root === modelRoot &&
     deps.curtainSyncSnapshot.revision === sceneRevision &&
-    deps.curtainSyncSnapshot.source === document2
+    deps.curtainSyncSnapshot.source === mountedDocument
   ) {
     deps.syncCoverIconStates()
     return
@@ -49,7 +49,7 @@ export function rebuildCurtainMotionCore(deps: StageCurtainMotionDeps) {
     states: deps.deviceStates,
     root: modelRoot,
     revision: sceneRevision,
-    source: document2,
+    source: mountedDocument,
   }
   const coverBindings = [...deps.collectCoverBindings(), ...deps.collectPreviewCovers()]
   ;(deps.trackedCoverBindings = coverBindings),

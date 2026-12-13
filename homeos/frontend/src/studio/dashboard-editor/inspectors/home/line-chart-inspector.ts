@@ -121,15 +121,15 @@ export function syncLineChartInspector(ctx: LineChartInspectorContext, component
         color: '#ff1a1a',
       },
     ],
-    some3 =
+    hasNumericThresholds =
       Array.isArray(chartProperties.thresholds) &&
       chartProperties.thresholds.some((threshold: any) => Number.isFinite(Number(threshold?.value))),
     thresholdMode =
-      chartProperties.thresholdMode === 'auto' || (!some3 && chartProperties.thresholdMode !== 'manual')
+      chartProperties.thresholdMode === 'auto' || (!hasNumericThresholds && chartProperties.thresholdMode !== 'manual')
         ? 'auto'
         : 'manual'
   lineChartThresholdModeSelectElement.value = thresholdMode
-  const thresholds = some3 ? chartProperties.thresholds : hasCustomThresholds
+  const thresholds = hasNumericThresholds ? chartProperties.thresholds : hasCustomThresholds
   lineChartThresholdInputs.forEach((thresholdInput: any, thresholdSlotIndex: any) => {
     ;(thresholdInput.value.value = roundField(
       Number(thresholds[thresholdSlotIndex]?.value ?? hasCustomThresholds[thresholdSlotIndex].value),

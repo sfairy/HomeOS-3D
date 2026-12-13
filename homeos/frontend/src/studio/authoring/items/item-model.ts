@@ -17,7 +17,7 @@ import { batchFurnitureMeshes } from './batching'
 import {
   buildingFootprints,
   fenceOpenings,
-  surfaceExclusions as surfaceExclusions2,
+  surfaceExclusions,
 } from '../plan/courtyard-geometry'
 import { createAirerModel } from './models'
 import { createCourtyardDrawingModel } from '../plan/courtyard-model'
@@ -77,9 +77,9 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     exhaustInstallation && (modelItem = { ...modelItem, depth: exhaustInstallation.wall.thickness || 0.16 })
   }
   if (isCourtyardDrawing(modelItem)) {
-    const surfaceExclusions =
+    const excludedSurfaces =
         modelItem.type === 'courtyard-area'
-          ? surfaceExclusions2(
+          ? surfaceExclusions(
               modelItem,
               studioState.items,
               buildingFootprints(studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
@@ -101,7 +101,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
         mergeGeometries,
         courtyardOptions,
         backgroundSettings(),
-        surfaceExclusions,
+        excludedSurfaces,
       )
     return (
       courtyardModel.traverse((courtyardPart: any) => {

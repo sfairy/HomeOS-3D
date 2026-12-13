@@ -164,18 +164,18 @@ export function syncAirConditionerInspector(ctx: AirConditionerInspectorContext,
     airConditionerWidthPx = Number(airConditionerPosition.width || 100),
     airConditionerHeightPx = Number(airConditionerPosition.height || 100)
   airConditionerLabelElement.value = airConditionerProperties.label || ''
-  const deviceType2 = ['air-conditioner', 'bath-heater'].includes(airConditionerProperties.deviceType)
+  const resolvedDeviceType = ['air-conditioner', 'bath-heater'].includes(airConditionerProperties.deviceType)
     ? airConditionerProperties.deviceType
     : 'auto'
   for (const deviceTypeButtonElement of airConditionerDeviceTypeElement.querySelectorAll(
     '[data-air-conditioner-device-type]',
   )) {
-    const isDeviceTypeActive = deviceTypeButtonElement.dataset.airConditionerDeviceType === deviceType2
+    const isDeviceTypeActive = deviceTypeButtonElement.dataset.airConditionerDeviceType === resolvedDeviceType
     deviceTypeButtonElement.classList.toggle('active', isDeviceTypeActive),
       deviceTypeButtonElement.setAttribute('aria-pressed', String(isDeviceTypeActive))
   }
   ;(airConditionerPreviewDetailsElement.textContent =
-    deviceType2 === 'bath-heater' ? '预览浴霸详情' : '预览空调 / 浴霸详情'),
+    resolvedDeviceType === 'bath-heater' ? '预览浴霸详情' : '预览空调 / 浴霸详情'),
     syncPopupEntityPickerButton(componentArg),
     (airConditionerPreviewDetailsElement.disabled = !componentArg.bindings?.entity?.entityId),
     (airConditionerIconOffColorElement.value = airConditionerProperties.iconOffColor || '#9aa5ad'),

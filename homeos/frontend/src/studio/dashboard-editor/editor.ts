@@ -243,8 +243,8 @@ export function duplicateComponent(
     sourceLocation.scope === 'shared' && sourceLocation.root)
   ) {
     for (const duplicatePageEntry of targetDocument.pages || []) {
-      const indexOf3 = (duplicatePageEntry.sharedComponentIds || []).indexOf(copiedComponentId)
-      indexOf3 >= 0 && duplicatePageEntry.sharedComponentIds.splice(indexOf3, 0, duplicatedComponent.id)
+      const insertionIndex = (duplicatePageEntry.sharedComponentIds || []).indexOf(copiedComponentId)
+      insertionIndex >= 0 && duplicatePageEntry.sharedComponentIds.splice(insertionIndex, 0, duplicatedComponent.id)
     }
     syncSharedComponentReferenceOrder(targetDocument)
   }

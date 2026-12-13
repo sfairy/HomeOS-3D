@@ -548,11 +548,11 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
     applyCameraSnapshot,
     applyPlacementChange,
     axisLockedDistance,
-    buildingFootprints2,
+    buildingFootprints,
     captureUndoSnapshot,
     cachedWallPolygons,
-    courtyardPlanColor2,
-    createCourtyardDrawingEditor2,
+    courtyardPlanColor,
+    createCourtyardDrawingEditor,
     createSceneItem,
     createSelectionRef,
     cursorPositionElement,
@@ -649,7 +649,7 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
       const data = assetDropEvent.dataTransfer.getData('application/x-homeos-item')
       data && createSceneItem(data, dropPoint)
     }),
-    (deps.planPainter = createCourtyardDrawingEditor2({
+    (deps.planPainter = createCourtyardDrawingEditor({
       canvas: planCanvasElement,
       toolbar: document.querySelector('.plan-toolbar'),
       inspector: selectionInspectorElement,
@@ -677,9 +677,9 @@ export function bindModelDragDrop(deps: Record<string, any>): void {
       snapping: isSnapEnabled,
       calibrated: ensureCalibrationReady,
       panning: () => appCtx.isMiddleButtonPanning,
-      planColor: (courtyardPlanColor: any) => courtyardPlanColor2(courtyardPlanColor, itemTypeCatalog),
+      planColor: (planItemType: any) => courtyardPlanColor(planItemType, itemTypeCatalog),
       buildings: () =>
-        buildingFootprints2(appCtx.studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
+        buildingFootprints(appCtx.studioState.walls, cachedWallPolygons(getPixelsPerMeter()), getPixelsPerMeter()),
       clone: captureUndoSnapshot,
       snapshot: deselectAll,
       push: applyPlacementChange,

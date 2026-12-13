@@ -1,9 +1,5 @@
 import { WindowRecord } from '@/studio/shared/scene/window/layout'
-import {
-  restoreWindowDeletion,
-  windowDeletionChange as windowDeletionChange2,
-  windowSashTargets,
-} from '@/studio/shared/scene/window/deletion'
+import { restoreWindowDeletion, windowDeletionChange, windowSashTargets } from '@/studio/shared/scene/window/deletion'
 import { sceneUpdatePlan } from '@/studio/bridge/scene/update-plan'
 import { syncModelRemarks } from '@/studio/shared/model-remarks'
 import { withCsrf } from '@/kernel/http/csrf'
@@ -395,7 +391,7 @@ function applyWindowDeletionRestore(
   change: { before: unknown; after: unknown },
 ): boolean {
   // 反向补丁的 before = 删之后、after = 删之前；`windowDeletionChange` 要的正是这个顺序的反面。
-  const deletionChange = windowDeletionChange2(change.after as WindowRecord, change.before as WindowRecord)
+  const deletionChange = windowDeletionChange(change.after as WindowRecord, change.before as WindowRecord)
   if (!deletionChange) return false
   try {
     replaceItemInPlace(item, restoreWindowDeletion(item as WindowRecord, deletionChange))
