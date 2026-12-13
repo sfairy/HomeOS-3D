@@ -5,6 +5,7 @@ export {
   expandDropdownMaxHeight,
   viewportPointToPopupAnchor,
   measureDropdownFitWidth,
+  schedulePositionUpdate,
 } from '@/kernel/ui/popup/position-dropdown'
 
 export { usePopupPosition } from '@/kernel/ui/popup/position.composable'

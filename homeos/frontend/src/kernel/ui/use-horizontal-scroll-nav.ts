@@ -1,6 +1,36 @@
 /** - 检测横向轨道是否溢出，控制左右箭头的显隐。 */
 import { ref, watch, nextTick, onMounted, onUnmounted, type Ref } from 'vue'
 
+/** 横向滚动状态快照。 */
+export interface HorizontalScrollState {
+  /** 是否存在横向溢出（scrollWidth 比 clientWidth 多 2px 以上） */
+  hasOverflow: boolean
+  /** 是否可向左滚动 */
+  canScrollLeft: boolean
+  /** 是否可向右滚动 */
+  canScrollRight: boolean
+}
+
+/**
+ * 从轨道元素读出横向滚动状态。
+ *
+ * 抽成纯函数是为了给「自己管 ResizeObserver、还额外观察每个 Tab 节点」的组件复用
+ * （见 `OrchTabs.vue`：它的观察器同时驱动指示条重算，不能整体换成 composable 的，
+ * 但状态判据必须只有一份，否则 2px 容差一改就两边不一致）。
+ *
+ * @param track - 轨道容器；为空时视为「无溢出、两侧都不可滚」
+ * @returns 三个布尔标志
+ */
+export function readHorizontalScrollState(track: HTMLElement | null): HorizontalScrollState {
+  if (!track) return { hasOverflow: false, canScrollLeft: false, canScrollRight: false }
+  const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth)
+  return {
+    hasOverflow: maxScroll > 2,
+    canScrollLeft: track.scrollLeft > 2,
+    canScrollRight: track.scrollLeft < maxScroll - 2,
+  }
+}
+
 /**
  * 横向溢出轨道：检测是否需要左右箭头，并提供平滑滚动。
  *
@@ -25,17 +55,10 @@ export function useHorizontalScrollNav(
 
   /** 刷新滚动状态：根据 scrollWidth / clientWidth / scrollLeft 计算 canScroll* 标志（2px 容差防抖） */
   function updateScrollState() {
-    const track = trackRef.value
-    if (!track) {
-      hasOverflow.value = false
-      canScrollLeft.value = false
-      canScrollRight.value = false
-      return
-    }
-    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth)
-    hasOverflow.value = maxScroll > 2
-    canScrollLeft.value = track.scrollLeft > 2
-    canScrollRight.value = track.scrollLeft < maxScroll - 2
+    const next = readHorizontalScrollState(trackRef.value)
+    hasOverflow.value = next.hasOverflow
+    canScrollLeft.value = next.canScrollLeft
+    canScrollRight.value = next.canScrollRight
   }
 
   /**

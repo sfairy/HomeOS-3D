@@ -1,6 +1,26 @@
 /** 锚点下拉菜单的定位计算工具。 */
 
+import { nextTick } from 'vue'
 import { currentScale, scalingEnabled } from '@/kernel/ui/use-scaling'
+
+/**
+ * 调度一次定位更新：立即更新一次，`nextTick` 与 `requestAnimationFrame` 中再各更新一次。
+ *
+ * 三拍是为了覆盖三种「打开瞬间布局还没稳定」的情况：同步时拿到的是锚点旧尺寸、
+ * nextTick 后拿到挂载后的尺寸、下一帧才拿到字体/图片撑开后的最终尺寸。
+ *
+ * 原先 `useDropdownPosition` 与 `PopoutMenu.vue` 各写了一份逐字相同的实现，
+ * 改节奏要记得改两处 —— 收在这里。
+ *
+ * @param update - 重新计算位置的回调
+ */
+export function schedulePositionUpdate(update: () => void): void {
+  update()
+  nextTick(() => {
+    update()
+    if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(update)
+  })
+}
 
 /** #teleport-target 的定位参考矩形（与 fixed 包含块一致） */
 export function getTeleportShellRect(tel: HTMLElement | null) {

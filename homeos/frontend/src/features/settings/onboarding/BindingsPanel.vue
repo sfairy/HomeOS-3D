@@ -142,7 +142,7 @@ import { useLayoutStore } from '@/domain/layout/store/layout.store'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useHaBindings } from '@/features/settings/onboarding/bindings/index'
 import HubSubnav from '@/features/settings/shared/layout/HubSubnav.vue'
-import { ensureDoorbellList, collectDoorbellCameraIds } from '@/kernel/layout'
+import { collectDoorbellCameraIds, createDoorbellDraft, ensureDoorbellList } from '@/kernel/layout'
 import {
   applyBindingsLayoutSlice,
   liveBindingsLayoutSlice,
@@ -364,14 +364,9 @@ useSettingsHubRouteSection(bindingsSection, bindingsSubnavSections, {
   activeTab: () => props.activeTab,
 })
 
+/** 新增一条空门铃路由（与首装向导共用同一份草稿形状）。 */
 function addDoorbellRoute() {
-  doorbellList.value.push({
-    id: `db_${Date.now()}`,
-    label: '新门铃',
-    triggerEntityId: '',
-    cameraEntityId: '',
-    lockEntityId: '',
-  })
+  doorbellList.value.push(createDoorbellDraft())
 }
 
 function removeDoorbellRoute(idx) {

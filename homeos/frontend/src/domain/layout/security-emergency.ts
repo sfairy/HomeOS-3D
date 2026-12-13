@@ -95,3 +95,30 @@ export function normalizeSecurityEmergency(raw: Partial<SecurityEmergencyConfig>
   }
   return cfg
 }
+
+/**
+ * 确保布局配置里存在结构完整的 `securityEmergency`，缺失时按默认值归一化。
+ *
+ * 两种情况会就地改写 `layoutConfig`：
+ * 1. `securityEmergency` 缺失或不是对象 —— 整体替换成默认配置；
+ * 2. 有对象但缺 `mode` —— 用默认值补齐缺失字段，保留其它已有字段。
+ *
+ * 返回**同一个对象引用**，调用方可以直接读写（这也是它不再叫 `load*` 的原因：
+ * 它不只是读，还会在缺失时补写）。
+ *
+ * 原先 `useSecurityModesEmergency()` 与 `SecurityModesEmergencySection.vue` 各抄了
+ * 一份逐字相同的实现，两处都只是在各自 store 上取 `layoutConfig`；逻辑上收一次，
+ * 两边改为传自己的 config。
+ */
+export function ensureSecurityEmergency(layoutConfig: {
+  securityEmergency?: SecurityEmergencyConfig | null
+}): SecurityEmergencyConfig {
+  const current = layoutConfig.securityEmergency
+  if (!current || typeof current !== 'object') {
+    const created = normalizeSecurityEmergency({})
+    layoutConfig.securityEmergency = created
+    return created
+  }
+  if (!current.mode) Object.assign(current, normalizeSecurityEmergency({ ...current }))
+  return current
+}

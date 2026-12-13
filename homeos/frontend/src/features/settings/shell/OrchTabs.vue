@@ -130,6 +130,7 @@
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from 'vue'
 import { ChevronLeft, ChevronRight } from '@lucide/vue'
+import { readHorizontalScrollState } from '@/kernel/ui/use-horizontal-scroll-nav'
 const props = defineProps({
   tabs: { type: Array, default: () => [] },
   modelValue: { type: String, required: true },
@@ -203,17 +204,10 @@ function isTabFullyVisible(id) {
 }
 
 function updateScrollState() {
-  const track = trackRef.value
-  if (!track) {
-    hasOverflow.value = false
-    canScrollLeft.value = false
-    canScrollRight.value = false
-    return
-  }
-  const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth)
-  hasOverflow.value = maxScroll > 2
-  canScrollLeft.value = track.scrollLeft > 2
-  canScrollRight.value = track.scrollLeft < maxScroll - 2
+  const next = readHorizontalScrollState(trackRef.value)
+  hasOverflow.value = next.hasOverflow
+  canScrollLeft.value = next.canScrollLeft
+  canScrollRight.value = next.canScrollRight
 }
 
 function onTrackScroll() {

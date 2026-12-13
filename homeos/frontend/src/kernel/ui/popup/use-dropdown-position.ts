@@ -5,6 +5,7 @@ import {
   buildDropdownFixedStyle,
   expandDropdownMaxHeight,
   measureDropdownFitWidth,
+  schedulePositionUpdate,
 } from '@/kernel/ui/popup/use-popup-position'
 import { collectOverflowScrollParents, getTeleportContainerSize } from '@/kernel/ui/popup/bounds'
 import type { DropdownPosition } from '@/kernel/ui/popup/position-dropdown'
@@ -170,15 +171,9 @@ export function useDropdownPosition(
       }) ?? pos
   }
 
-  /** 调度位置更新：立即更新一次，nextTick 与 rAF 中再各更新一次确保布局稳定 */
+  /** 调度位置更新：三拍节奏见 `schedulePositionUpdate`。 */
   function scheduleUpdate() {
-    updatePosition()
-    nextTick(() => {
-      updatePosition()
-      if (typeof requestAnimationFrame !== 'undefined') {
-        requestAnimationFrame(updatePosition)
-      }
-    })
+    schedulePositionUpdate(updatePosition)
   }
 
   /** 视口变化（滚动/缩放）时若下拉打开则调度更新 */

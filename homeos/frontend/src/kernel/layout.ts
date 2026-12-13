@@ -324,6 +324,23 @@ export function resolveDesignMetrics(source: DesignMetricsSource) {
 /** 门铃配置工具。 */
 
 /**
+ * 新建一条空的门铃路由草稿（id 用时间戳，与既有实现保持一致）。
+ *
+ * 设置面板与首装向导各有一份 `addDoorbell`，两份都在 push 同一形状的对象字面量；
+ * 形状收在这里，改字段时不用记得改两处。
+ * @returns 可直接 push 进 doorbells 的新草稿
+ */
+export function createDoorbellDraft(): DoorbellConfig {
+  return {
+    id: `db_${Date.now()}`,
+    label: '新门铃',
+    triggerEntityId: '',
+    cameraEntityId: '',
+    lockEntityId: '',
+  }
+}
+
+/**
  * 确保 HaConfig 上存在 doorbells 数组（无则初始化为空数组）。
  * @param hc HA 配置对象
  * @returns doorbells 数组引用

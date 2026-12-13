@@ -38,6 +38,7 @@ import {
   rectToDropdownPosition,
   buildDropdownFixedStyle,
   viewportPointToPopupAnchor,
+  schedulePositionUpdate,
 } from '@/kernel/ui/popup/use-popup-position'
 import { useKeepAliveGate } from '@/kernel/ui/use-keep-alive-gate'
 import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
@@ -115,14 +116,9 @@ function updatePosition() {
   menuPos.value = { ...pos, left, width: props.width }
 }
 
+/** 调度位置更新：三拍节奏见 `schedulePositionUpdate`。 */
 function scheduleUpdate() {
-  updatePosition()
-  nextTick(() => {
-    updatePosition()
-    if (typeof requestAnimationFrame !== 'undefined') {
-      requestAnimationFrame(updatePosition)
-    }
-  })
+  schedulePositionUpdate(updatePosition)
 }
 
 function openMenu() {

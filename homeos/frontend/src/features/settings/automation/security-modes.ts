@@ -11,7 +11,11 @@ import {
   syncGlobalLayoutPendingSnapshot,
   useSettingsPendingChanges,
 } from '@/domain/layout/pending'
-import { getEmergencyPresets, normalizeSecurityEmergency } from '@/domain/layout/security-emergency'
+import {
+  ensureSecurityEmergency as ensureSecurityEmergencyConfig,
+  getEmergencyPresets,
+  normalizeSecurityEmergency,
+} from '@/domain/layout/security-emergency'
 import {
   getSecurityModePresets,
   getSecurityLinkageFlagRows,
@@ -475,18 +479,9 @@ function useSecurityModesEmergency() {
   const layoutStore = useLayoutStore()
   const chrome = useChromeStore()
 
-  function ensureSecurityEmergency() {
-    const lc = layoutStore.layoutConfig
-    if (!lc.securityEmergency || typeof lc.securityEmergency !== 'object') {
-      lc.securityEmergency = normalizeSecurityEmergency({})
-      return lc.securityEmergency
-    }
-    const cfg = lc.securityEmergency
-    if (!cfg.mode) {
-      Object.assign(cfg, normalizeSecurityEmergency({ ...cfg }))
-    }
-    return cfg
-  }
+  /* 逻辑在 domain/layout/security-emergency.ts，这里只把自己的 layoutConfig 绑上去；
+     对外仍暴露无参形式（安全模式主 composable 会解构后调用）。 */
+  const ensureSecurityEmergency = () => ensureSecurityEmergencyConfig(layoutStore.layoutConfig)
 
   const emergencyConfig = computed(() => ensureSecurityEmergency())
 

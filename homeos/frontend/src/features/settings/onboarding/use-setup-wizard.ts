@@ -21,7 +21,7 @@ import type {
 import type { EnergyMeterScope, SharedEnergyConfig } from '@homeos/shared'
 import { logger } from '@/kernel/core/logger'
 import { seedPanelEnergyMeter } from '@/domain/energy/binding-bridge'
-import { ensureDoorbellList } from '@/kernel/layout'
+import { createDoorbellDraft, ensureDoorbellList } from '@/kernel/layout'
 import { computed, ref, watch, type Ref, onMounted } from 'vue'
 import { Droplets, Leaf, Thermometer, Wind } from '@lucide/vue'
 import { envRoomTabEmoji } from '@/kernel/settings'
@@ -569,14 +569,9 @@ function useSetupWizardDoorbells() {
     },
   })
 
+  /** 新增一条空门铃路由；草稿形状见 `createDoorbellDraft`。 */
   function addDoorbell() {
-    doorbellList.value.push({
-      id: `db_${Date.now()}`,
-      label: '新门铃',
-      triggerEntityId: '',
-      cameraEntityId: '',
-      lockEntityId: '',
-    })
+    doorbellList.value.push(createDoorbellDraft())
   }
 
   function removeDoorbell(idx: number) {

@@ -262,7 +262,7 @@ import RangeField from '@/features/settings/shared/layout/RangeField.vue'
 import { SETTINGS_RANGE_STEP } from '@/kernel/settings'
 import { SETTINGS_ROUTES } from '@/kernel/registry/settings-route'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
-import { normalizeSecurityEmergency } from '@/domain/layout/security-emergency'
+import { ensureSecurityEmergency } from '@/domain/layout/security-emergency'
 
 const props = defineProps({
   embedded: { type: Boolean, default: false },
@@ -286,22 +286,8 @@ const props = defineProps({
 
 const layoutStore = useLayoutStore()
 
-// 确保布局配置中存在结构完整的 securityEmergency 对象，缺失时按默认值归一化
-function ensureSecurityEmergency() {
-  const lc = layoutStore.layoutConfig
-  if (!lc.securityEmergency || typeof lc.securityEmergency !== 'object') {
-    lc.securityEmergency = normalizeSecurityEmergency({})
-    return lc.securityEmergency
-  }
-  const cfg = lc.securityEmergency
-  if (!cfg.mode) {
-    Object.assign(cfg, normalizeSecurityEmergency({ ...cfg }))
-  }
-  return cfg
-}
-
-// 紧急求助配置对象（响应式引用，依赖 ensureSecurityEmergency）
-const emergencyConfig = computed(() => ensureSecurityEmergency())
+// 紧急求助配置对象（响应式引用，逻辑在 domain/layout/security-emergency.ts）
+const emergencyConfig = computed(() => ensureSecurityEmergency(layoutStore.layoutConfig))
 
 const emShowBatch = defineModel('emShowBatch', { type: Boolean, default: false })
 const emBatchDomain = defineModel('emBatchDomain', { type: String, default: '' })
