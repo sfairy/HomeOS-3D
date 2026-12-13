@@ -103,28 +103,28 @@ function renderPercentageBar(component: any, runtimeHost: any) {
     (element.syncPercentageStates = (statesByEntityId) => {
       for (const columnRecord of map) {
         const runtimeState = statesByEntityId.get(columnRecord.item.entityId),
-          percentageValue2 = percentageValue(runtimeState, columnRecord.item.attribute),
+          columnPercentage = percentageValue(runtimeState, columnRecord.item.attribute),
           text =
             columnRecord.item.label ||
             (runtimeState?.newState || runtimeState)?.attributes?.friendly_name ||
             columnRecord.item.entityId ||
             '未绑定实体',
-          percentageLabel2 = percentageLabel(percentageValue2, options.precision)
+          columnLabelText = percentageLabel(columnPercentage, options.precision)
         ;(columnRecord.label.textContent = text), (columnRecord.label.title = text)
         const numberElement = document.createElement('span')
-        numberElement.textContent = percentageValue2 === null ? '—' : percentageLabel2.slice(0, -1)
+        numberElement.textContent = columnPercentage === null ? '—' : columnLabelText.slice(0, -1)
         const unitElement = document.createElement('small')
-        ;(unitElement.textContent = percentageValue2 === null ? '' : '%'),
+        ;(unitElement.textContent = columnPercentage === null ? '' : '%'),
           columnRecord.value.replaceChildren(numberElement, unitElement),
-          columnRecord.column.style.setProperty('--percentage', String((percentageValue2 ?? 0) / 100)),
-          (columnRecord.fill.hidden = percentageValue2 === null || percentageValue2 === 0),
-          columnRecord.column.classList.toggle('is-unavailable', percentageValue2 === null),
+          columnRecord.column.style.setProperty('--percentage', String((columnPercentage ?? 0) / 100)),
+          (columnRecord.fill.hidden = columnPercentage === null || columnPercentage === 0),
+          columnRecord.column.classList.toggle('is-unavailable', columnPercentage === null),
           columnRecord.track.setAttribute('aria-label', text),
-          columnRecord.track.setAttribute('aria-valuetext', percentageValue2 === null ? '暂无数据' : percentageLabel2),
-          percentageValue2 === null
+          columnRecord.track.setAttribute('aria-valuetext', columnPercentage === null ? '暂无数据' : columnLabelText),
+          columnPercentage === null
             ? columnRecord.track.removeAttribute('aria-valuenow')
-            : columnRecord.track.setAttribute('aria-valuenow', String(percentageValue2)),
-          (columnRecord.column.title = text + '：' + (percentageValue2 === null ? '暂无数据' : percentageLabel2))
+            : columnRecord.track.setAttribute('aria-valuenow', String(columnPercentage)),
+          (columnRecord.column.title = text + '：' + (columnPercentage === null ? '暂无数据' : columnLabelText))
       }
     }),
     element.syncPercentageStates(runtimeHost.states),
