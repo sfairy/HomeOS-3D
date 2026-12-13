@@ -124,7 +124,7 @@ export function bindToolOptionWiring(deps: Record<string, any>): void {
     setItemMaterialStyle,
     setItemMaterialSurfaceOverride,
     shoeCabinetMirrorButton,
-    syncHtmlRangeProgress2,
+    syncHtmlRangeProgress,
     toggleInspectorGroup,
   } = deps
   selectElement('#stair-direction').addEventListener('change', () => applyToolSetting('item')),
@@ -153,7 +153,7 @@ export function bindToolOptionWiring(deps: Record<string, any>): void {
           ?.querySelector('output')
         materialSurfaceOutput && (materialSurfaceOutput.textContent = Number(materialSurfaceRange.value).toFixed(2))
         /* 拖拽时轨道上的金色段要跟着圆点走，否则读数变了、填充还停在旧位置。 */
-        syncHtmlRangeProgress2(materialSurfaceRange)
+        syncHtmlRangeProgress(materialSurfaceRange)
       }
     }),
     materialSlotListElement.addEventListener('change', (materialSlotChangeEvent: any) => {

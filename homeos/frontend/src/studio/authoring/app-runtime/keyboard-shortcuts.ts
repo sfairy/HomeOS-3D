@@ -23,7 +23,7 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
     else target.addEventListener(type, listener as EventListener, options)
   }
   const {
-    anchorGate2,
+    anchorGate,
     appCtx,
     applyPlacementChange,
     buildItemModel,
@@ -41,12 +41,12 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
     getPreviewScopeSelection,
     hasUnsavedChanges,
     hideLightGroupActionMenu,
-    isCourtyardGate2,
+    isCourtyardGate,
     isEmbeddedStage,
     itemTypeCatalog,
     markDocumentDirty,
     mirrorSelection,
-    moveStepMeters2,
+    moveStepMeters,
     planCanvasElement,
     planDirectionForScreenArrow,
     redoStudioHistory,
@@ -161,15 +161,15 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
           // 180° 后上下左右正好全反，转 90° 后上下变左右 —— 这就是「方向反了」的根因。
           const nudgedPlanDirection = planDirectionForScreenArrow(arrowKeyDirections, appCtx.planView.rotation),
             elementSnapshotBeforeMove = captureUndoSnapshot(),
-            nudgeStep = moveStepMeters2(windowKeyDownEvent) * (getPixelsPerMeter() || 1),
+            nudgeStep = moveStepMeters(windowKeyDownEvent) * (getPixelsPerMeter() || 1),
             selectedItemIdSet = new Set(selectedItemIds)
           for (const movedSceneItem of appCtx.studioState.items)
             selectedItemIdSet.has(movedSceneItem.id) &&
               ((movedSceneItem.x += nudgedPlanDirection.x * nudgeStep),
               (movedSceneItem.y += nudgedPlanDirection.y * nudgeStep),
               selectedItemIds.length === 1 &&
-                isCourtyardGate2(movedSceneItem) &&
-                anchorGate2(movedSceneItem, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom))
+                isCourtyardGate(movedSceneItem) &&
+                anchorGate(movedSceneItem, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom))
           if (!validateSelectionChange(elementSnapshotBeforeMove)) {
             refreshScopeItems(getCurrentPreviewScope())
             return

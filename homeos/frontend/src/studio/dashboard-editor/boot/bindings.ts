@@ -41,14 +41,14 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
   const {
     addComponentButtonElement,
     applyAssetNaturalSize,
-    applyCollectionLayerOrder2,
-    clone2,
+    applyCollectionLayerOrder,
+    clone,
     closeOtherPickerMenus,
     componentTemplateCloseElement,
     componentTemplateDialogElement,
     componentTemplateListElement,
     coverMotorButtonElement,
-    createComponentFromTemplate2,
+    createComponentFromTemplate,
     discardRecoverySnapshot,
     documentSource,
     editorCtx,
@@ -77,8 +77,8 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
     loadNavigationIconOptions,
     measureAssetImageSize,
     mutateDocument,
-    newId2,
-    nextTemplateInstanceName2,
+    newId,
+    nextTemplateInstanceName,
     pageBackgroundAssetButtonElement,
     pageSelectElement,
     positionEffectAssetMenu,
@@ -111,7 +111,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
     syncAssetFolderOptions,
     syncDefaultPageAction,
     syncHistoryButtons,
-    syncSharedComponentReferenceOrder2,
+    syncSharedComponentReferenceOrder,
     undoElement,
     value,
     writeError,
@@ -323,12 +323,12 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
       }
       const recoverySnapshot = editorCtx.recoverySnapshot
       // 恢复时把快照里记录的保存尝试接回来，后续保存继续累积指纹。
-      setRecoverySaveAttempts(Array.isArray(recoverySnapshot.saveAttempts) ? clone2(recoverySnapshot.saveAttempts) : [])
+      setRecoverySaveAttempts(Array.isArray(recoverySnapshot.saveAttempts) ? clone(recoverySnapshot.saveAttempts) : [])
       ;(editorCtx.recoverySnapshot = null),
         (editorCtx.recoveryConflict = false),
         (editorCtx.activeProject = {
           ...editorCtx.activeProject,
-          document: clone2(recoverySnapshot.document),
+          document: clone(recoverySnapshot.document),
         }),
         (editorCtx.selectedComponentId = findComponent(
           editorCtx.activeProject.document,
@@ -349,8 +349,8 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
             : [],
       )),
         (editorCtx.selectionAnchorComponentId = editorCtx.selectedComponentId),
-        (historyState.undo = Array.isArray(recoverySnapshot.undo) ? clone2(recoverySnapshot.undo) : []),
-        (historyState.redo = Array.isArray(recoverySnapshot.redo) ? clone2(recoverySnapshot.redo) : []),
+        (historyState.undo = Array.isArray(recoverySnapshot.undo) ? clone(recoverySnapshot.undo) : []),
+        (historyState.redo = Array.isArray(recoverySnapshot.redo) ? clone(recoverySnapshot.redo) : []),
         recoveryDialogElement.close(),
         renderEditorWorkspace(recoverySnapshot.selectedPath || null),
         writeError(),
@@ -413,7 +413,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         targetGroupComponent =
           effectAssetFolderMenuElement?.component?.type === 'group' ? effectAssetFolderMenuElement.component : null,
         targetComponentScope = targetGroupComponent ? effectAssetFolderMenuElement!.scope : componentScope,
-        scaleInputElements = newId2('component')
+        scaleInputElements = newId('component')
       componentTemplateDialogElement.close(),
         (editorCtx.selectedComponentId = scaleInputElements),
         (editorCtx.selectedComponentIdsSet = new Set([scaleInputElements])),
@@ -483,8 +483,8 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
                                                           'page-background'
                                                         ? '页面背景'
                                                         : '图片',
-          scaleInputCaptureEventValue = nextTemplateInstanceName2(templateGroupChildren, popupActionTargetIdConfig),
-          scaleInputValueState = createComponentFromTemplate2(deleteAssetFolderClosestElement.dataset.templateId, {
+          scaleInputCaptureEventValue = nextTemplateInstanceName(templateGroupChildren, popupActionTargetIdConfig),
+          scaleInputValueState = createComponentFromTemplate(deleteAssetFolderClosestElement.dataset.templateId, {
             id: scaleInputElements,
             instanceName: scaleInputCaptureEventValue,
             canvas: onPopupActionsMenuClickState.canvas,
@@ -502,7 +502,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         }
         if (
           (templateGroupChildren.unshift(scaleInputValueState),
-          applyCollectionLayerOrder2(templateGroupChildren),
+          applyCollectionLayerOrder(templateGroupChildren),
           targetComponentScope === 'shared' && !templateGroupComponent)
         ) {
           for (const documentChangeEventState of onPopupActionsMenuClickState.pages)
@@ -512,7 +512,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
                 (documentChangeEvent: any) => documentChangeEvent !== scaleInputValueState.id,
               ),
             ]
-          syncSharedComponentReferenceOrder2(onPopupActionsMenuClickState)
+          syncSharedComponentReferenceOrder(onPopupActionsMenuClickState)
         }
       }, imageAssetFolderMenuElement)
       deleteAssetFolderClosestElement.dataset.templateId === 'floorplan-auto-diagram' &&
@@ -706,14 +706,14 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
   // 依赖名见 boot.ts 的调用点；此处解构一次，正文保持与搬出前逐字一致。
   const {
     AUTO_DIAGRAM_LAYOUT_VERSION,
-    applyCollectionLayerOrder2,
-    clampNumber2,
-    clone2,
+    applyCollectionLayerOrder,
+    clampNumber,
+    clone,
     coverMotorButtonElement,
-    createComponentFromTemplate2,
+    createComponentFromTemplate,
     editorCtx,
     findComponent,
-    findComponentLocation2,
+    findComponentLocation,
     floorplanAutoDiagramFloorSelectElement,
     floorplanAutoDiagramFolderTextInputElement,
     floorplanAutoDiagramOpenStudioButtonElement,
@@ -724,14 +724,14 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
     handleOperationError,
     lightingPayload,
     mutateDocument,
-    newId2,
-    normalizeBaseLighting2,
+    newId,
+    normalizeBaseLighting,
     onWindowMessage,
     openLightingPanel,
     pageSelectElement,
     removeComponent,
     renderComponentLists,
-    syncSharedComponentReferenceOrder2,
+    syncSharedComponentReferenceOrder,
   } = deps
   /*
    * 构图回传单独一个监听器。
@@ -760,7 +760,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
   function applyBaseLightingStateMessage(data: Record<string, unknown>) {
     const status = String(data.status || '')
     if (status === 'ready' || status === 'saved') {
-      editorCtx.baseLightingSettings = normalizeBaseLighting2(data.savedLighting || data.lighting)
+      editorCtx.baseLightingSettings = normalizeBaseLighting(data.savedLighting || data.lighting)
       openLightingPanel(data.lighting || editorCtx.baseLightingSettings)
     }
     floorplanAutoLightingPanelElement.setAttribute('aria-busy', status === 'saving' ? 'true' : 'false')
@@ -918,7 +918,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
     exportComponentElement && (exportComponentElement.hidden = true),
       mutateDocument(
         (exportDraftDocument: any) => {
-          let componentLocation = findComponentLocation2(exportDraftDocument, exportComponentId)
+          let componentLocation = findComponentLocation(exportDraftDocument, exportComponentId)
           const diagramPage = componentLocation?.component
           if (!diagramPage || diagramPage.type !== 'floorplan-auto-diagram') return null
           const componentLocationScope = componentLocation.scope,
@@ -959,9 +959,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
                 }),
             )
           for (const staleComponent of autoDiagramComponents) removeComponent(exportDraftDocument, staleComponent.id)
-          if (
-            ((componentLocation = findComponentLocation2(exportDraftDocument, exportComponentId)), !componentLocation)
-          )
+          if (((componentLocation = findComponentLocation(exportDraftDocument, exportComponentId)), !componentLocation))
             return null
           const documentWidthPx = Number(exportDraftDocument.canvas?.width || 2778),
             documentHeightPx = Number(exportDraftDocument.canvas?.height || 1940),
@@ -1004,9 +1002,9 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
               .map((layerSpec) => {
                 const existingLayerComponent = baseImagesByRole.get(layerSpec.role),
                   layerComponent = existingLayerComponent
-                    ? clone2(existingLayerComponent)
-                    : createComponentFromTemplate2('image', {
-                        id: newId2('component'),
+                    ? clone(existingLayerComponent)
+                    : createComponentFromTemplate('image', {
+                        id: newId('component'),
                         instanceName: layerSpec.label,
                         canvas: exportDraftDocument.canvas,
                       })
@@ -1134,8 +1132,8 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
               let chosenAnchor: any = null
               for (const [offsetX, offsetY] of anchorCandidates) {
                 const candidateState = {
-                  x: clampNumber2(preferredAnchor.x + offsetX, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
-                  y: clampNumber2(preferredAnchor.y + offsetY, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
+                  x: clampNumber(preferredAnchor.x + offsetX, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
+                  y: clampNumber(preferredAnchor.y + offsetY, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
                 }
                 if (
                   !placedOverlayAnchors.some(
@@ -1150,8 +1148,8 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
               }
               return (
                 (chosenAnchor ||= {
-                  x: clampNumber2(defaultState.x, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
-                  y: clampNumber2(defaultState.y, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
+                  x: clampNumber(defaultState.x, anchorSpacingX / 2, 1 - anchorSpacingX / 2),
+                  y: clampNumber(defaultState.y, anchorSpacingY / 2, 1 - anchorSpacingY / 2),
                 }),
                 placedOverlayAnchors.push({
                   ...chosenAnchor,
@@ -1164,9 +1162,9 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
             placedEffectComponents = overlaySpecs.map((overlaySpec, overlaySpecIndex) => {
               const existingEffectComponent = lightEffectsByKey.get(overlaySpec.role + ':' + overlaySpec.id),
                 effectComponentToPlace = existingEffectComponent
-                  ? clone2(existingEffectComponent)
-                  : createComponentFromTemplate2('icon-button-effect', {
-                      id: newId2('component'),
+                  ? clone(existingEffectComponent)
+                  : createComponentFromTemplate('icon-button-effect', {
+                      id: newId('component'),
                       instanceName: overlaySpec.name,
                       canvas: exportDraftDocument.canvas,
                     }),
@@ -1286,7 +1284,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
             removedComponentIndex = componentLocation.index
           if (
             (componentLocation.collection.splice(removedComponentIndex, 1, ...baseLayerComponents),
-            applyCollectionLayerOrder2(componentLocation.collection),
+            applyCollectionLayerOrder(componentLocation.collection),
             root)
           ) {
             const mappedItemsTarget = baseLayerComponents.map((mappedItemsSource) => mappedItemsSource.id)
@@ -1297,7 +1295,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
                 (selectedPlacedId.splice(selectedPlacedIndex, 1, ...mappedItemsTarget),
                 (spliceResult.sharedComponentIds = [...new Set(selectedPlacedId)]))
             }
-            syncSharedComponentReferenceOrder2(exportDraftDocument)
+            syncSharedComponentReferenceOrder(exportDraftDocument)
           }
           return {
             removed: true,
@@ -1382,15 +1380,15 @@ export function createInspectorContexts(deps: Record<string, any>): InspectorCon
  */
 export function bindNavigationStyleWiring(deps: Record<string, any>): void {
   const {
-    actionNeedsCurrentEntity2,
+    actionNeedsCurrentEntity,
     addLightStatisticsEntity,
     airConditionerApplyStyleElement,
     airConditionerBaselineByComponentId,
     applyCameraDimensionChange,
     applyEffectAssetDimensionChange,
-    applyFlowLineStyle2,
+    applyFlowLineStyle,
     applyLineChartDimensionChange,
-    applyPercentageBarChange2,
+    applyPercentageBarChange,
     cameraApplyStyleElement,
     closeOtherPickerMenus,
     closePickerMenu,
@@ -1443,7 +1441,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
     lightStatisticsIconOptionsElement,
     lightStatisticsIconSearchElement,
     lineChartApplyStyleButtonElement,
-    manualRelatedEntityConfig2,
+    manualRelatedEntityConfig,
     mutateDocument,
     navigationApplyStyleElement,
     navigationButtonSavedSettingsByComponentId,
@@ -1474,7 +1472,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
     openTitleButtonStyleApplyDialog,
     panelFrameApplyStyleButtonElement,
     panelFrameBaselineByComponentId,
-    percentageBarDefaults2,
+    percentageBarDefaults,
     positionIbeIconMenu,
     positionIconButtonIconMenu,
     positionLightStatisticsEntityMenu,
@@ -1482,7 +1480,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
     positionNavigationIconMenu,
     recoveredComponentId,
     refreshImageAssetPickerPreview,
-    relatedPopupContext2,
+    relatedPopupContext,
     removeLightStatisticsEntityAt,
     removedComponent,
     renderLightStatisticsEntityOptions,
@@ -1588,7 +1586,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
               ) {
                 for (const imageAssetPointerOverEventState of mappedItemsMode)
                   isImageAssetMenuHiddenState === 'flow-line'
-                    ? applyFlowLineStyle2(templatePagePath, currentComponentScope, [imageAssetPointerOverEventState])
+                    ? applyFlowLineStyle(templatePagePath, currentComponentScope, [imageAssetPointerOverEventState])
                     : isImageAssetMenuHiddenState === 'panel-frame'
                       ? applyEffectAssetDimensionChange(
                           templatePagePath,
@@ -1614,13 +1612,13 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
                                 imageAssetPointerOverEventState,
                               )
                             : isImageAssetMenuHiddenState === 'percentage-bar'
-                              ? applyPercentageBarChange2(
+                              ? applyPercentageBarChange(
                                   currentComponentScope,
                                   {
                                     property: imageAssetPointerOverEventState,
                                     value:
                                       templatePagePath.properties?.[imageAssetPointerOverEventState] ??
-                                      (percentageBarDefaults2 as any)[imageAssetPointerOverEventState],
+                                      (percentageBarDefaults as any)[imageAssetPointerOverEventState],
                                   },
                                   onImageAssetSearchInputInputState.canvas,
                                 )
@@ -2110,12 +2108,12 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
           else {
             delete effectAssetComponentId.bindings.entity
             for (const sharedReferencePage of ['tap', 'doubleTap', 'hold'])
-              actionNeedsCurrentEntity2(effectAssetComponentId.actions?.[sharedReferencePage]) &&
+              actionNeedsCurrentEntity(effectAssetComponentId.actions?.[sharedReferencePage]) &&
                 delete effectAssetComponentId.actions[sharedReferencePage]
           }
           entityId !== createdHeight &&
-            ((entityId ? relatedPopupContext2(effectAssetComponentId, entitiesByEntityId(), devicesByDeviceId()) : null)
-              ? (effectAssetComponentId.properties.relatedEntities = manualRelatedEntityConfig2([]))
+            ((entityId ? relatedPopupContext(effectAssetComponentId, entitiesByEntityId(), devicesByDeviceId()) : null)
+              ? (effectAssetComponentId.properties.relatedEntities = manualRelatedEntityConfig([]))
               : delete effectAssetComponentId.properties.relatedEntities)
         })
     })

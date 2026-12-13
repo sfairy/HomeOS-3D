@@ -205,8 +205,8 @@ export function bindExportDialogWiring(deps: Record<string, any>): void {
     handleCanvasSizeInput,
     makeUniquePresetName,
     markDocumentDirty,
-    normalizeActiveExportPresetSlot2,
-    normalizeExportPresetSlots2,
+    normalizeActiveExportPresetSlot,
+    normalizeExportPresetSlots,
     openExportDialog,
     openPresetDeleteDialog,
     openPresetRenameDialog,
@@ -236,8 +236,8 @@ export function bindExportDialogWiring(deps: Record<string, any>): void {
     }),
     exportPresetRenameFormElement.addEventListener('submit', (presetRenameSubmitEvent: any) => {
       presetRenameSubmitEvent.preventDefault()
-      const presetRenameSubmitEventExportPresetSlots = normalizeExportPresetSlots2(appCtx.studioProject?.exportPresets),
-        activePresetSlotIndex = normalizeActiveExportPresetSlot2(
+      const presetRenameSubmitEventExportPresetSlots = normalizeExportPresetSlots(appCtx.studioProject?.exportPresets),
+        activePresetSlotIndex = normalizeActiveExportPresetSlot(
           appCtx.studioProject?.activeExportPresetSlot,
           presetRenameSubmitEventExportPresetSlots.length,
         ),
