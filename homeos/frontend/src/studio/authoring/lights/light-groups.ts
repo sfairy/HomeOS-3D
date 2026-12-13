@@ -587,7 +587,7 @@ export function buildLightGroupList(runtime: StudioAppRuntime, listedLightGroup:
       lightItemCountsByType.set(countedLightItem.type, (lightItemCountsByType.get(countedLightItem.type) || 0) + 1)
     const lightItemIndexByType = new Map()
     for (const indexedLightItem of lightGroupItems) {
-      const downlight6 = (itemTypeCatalog as any)[indexedLightItem.type] || itemTypeCatalog.downlight,
+      const lightTypePreset = (itemTypeCatalog as any)[indexedLightItem.type] || itemTypeCatalog.downlight,
         lightItemTypeIndex = (lightItemIndexByType.get(indexedLightItem.type) || 0) + 1
       lightItemIndexByType.set(indexedLightItem.type, lightItemTypeIndex)
       const lightTargetLabel = domElement(document, 'label', 'light-property-target-item')
@@ -599,8 +599,8 @@ export function buildLightGroupList(runtime: StudioAppRuntime, listedLightGroup:
         lightTargetItemTitle = document.createElement('strong')
       lightTargetItemTitle.textContent =
         lightItemCountsByType.get(indexedLightItem.type) > 1
-          ? downlight6.name + ' ' + lightItemTypeIndex
-          : downlight6.name
+          ? lightTypePreset.name + ' ' + lightItemTypeIndex
+          : lightTypePreset.name
       const lightTargetDetailNote = document.createElement('small'),
         normalizedValue = normalizeLightPropertyValue(
           listedLightGroup,

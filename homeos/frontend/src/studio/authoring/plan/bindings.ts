@@ -465,7 +465,7 @@ export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint
   const vector =
       nearestWall(clickedPlanPoint, activeFloor.scene.walls, 18 / runtime.appCtx.planView.zoom)?.point ||
       clickedPlanPoint,
-    $a2 = runtime.planToWorldPoint(
+    referenceWorldPoint = runtime.planToWorldPoint(
       runtime.appCtx.alignmentState.referenceFloor,
       runtime.appCtx.alignmentState.referencePoint,
     )
@@ -473,8 +473,8 @@ export function isSameAlignmentFloor(runtime: StudioAppRuntime, clickedPlanPoint
     (activeFloor.originX = vector.x),
     (activeFloor.originY = vector.y),
     (activeFloor.originInitialized = true),
-    (activeFloor.offsetX = $a2.x),
-    (activeFloor.offsetZ = $a2.z),
+    (activeFloor.offsetX = referenceWorldPoint.x),
+    (activeFloor.offsetZ = referenceWorldPoint.z),
     (activeFloor.rotation = runtime.appCtx.alignmentState.referenceFloor.rotation || 0),
     (activeFloor.aligned = true),
     (activeFloor.alignmentPending = false),

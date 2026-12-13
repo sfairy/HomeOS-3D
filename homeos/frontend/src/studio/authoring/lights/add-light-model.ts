@@ -111,8 +111,8 @@ export function addLightModel(
     // 没配的灯 `shadow.camera.layers` 停在默认图层 0，而墙体遮挡体只挂在灯光图层上，
     // 深度图里没有墙，整片光斑直接穿墙照进隔壁房间。
     const spotShadowSettings = localSpotShadowSettings(lightModelItem.type, spotLightRange, spotLightAngle),
-      $y2 = clampShadowMapSize(spotShadowSettings.mapSize)
-    spotLight.shadow.mapSize.set($y2, $y2),
+      shadowMapSize = clampShadowMapSize(spotShadowSettings.mapSize)
+    spotLight.shadow.mapSize.set(shadowMapSize, shadowMapSize),
       (spotLight.shadow.camera.near = clamp(spotLightRange * 0.05, 0.12, 0.24)),
       (spotLight.shadow.camera.far = spotLightRange),
       spotLight.shadow.camera.layers.set(lampsLayerIndex),

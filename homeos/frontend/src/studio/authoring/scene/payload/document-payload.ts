@@ -57,9 +57,9 @@ export function createFloorRecord(
 }
 
 export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDeps) {
-  const floors2 = Array.isArray(rawDocument?.floors) ? rawDocument.floors : null,
-    parsedFloors = floors2?.length
-      ? floors2.map((rawFloor: any, rawFloorIndex: any) => {
+  const rawFloors = Array.isArray(rawDocument?.floors) ? rawDocument.floors : null,
+    parsedFloors = rawFloors?.length
+      ? rawFloors.map((rawFloor: any, rawFloorIndex: any) => {
           const normalizedFloorScene = normalizeScenePayload(rawFloor?.scene, deps.externalModelRegistry),
             hasOriginInitialized = rawFloor?.originInitialized === true,
             normalizedFloorName = normalizeLabelText(rawFloor?.name, floorDisplayName(rawFloorIndex), 24),

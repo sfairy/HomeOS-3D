@@ -245,11 +245,11 @@ export function updateShadowState(
     }
     runtime.appCtx.isShadowPreparing = runtime.appCtx.isShadowFrozen = false
   }
-  const $f2 = runtime.appCtx.pendingRuntimeSettings
+  const targetPixelRatio = runtime.appCtx.pendingRuntimeSettings
     ? runtime.resolvePixelRatio(isShadowsEnabled)
     : runtime.computeRenderPixelRatio(isShadowsEnabled)
-  Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - $f2) > 0.000001 &&
-    runtime.appCtx.threeRenderer.setPixelRatio($f2),
+  Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - targetPixelRatio) > 0.000001 &&
+    runtime.appCtx.threeRenderer.setPixelRatio(targetPixelRatio),
     runtime.refreshSceneRender({
       preserveLightCache: shouldPreserveLightCache,
     })

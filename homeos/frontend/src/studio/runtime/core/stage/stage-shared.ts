@@ -73,17 +73,17 @@ export function createStageModelIndex(mountOptions: any) {
     indexedFloorCount: any,
     floorsById = new Map()
   function floorEntryFor(floorId: any) {
-    const document2 = mountOptions.document,
-      floors = document2?.floors || []
+    const mountedDocument = mountOptions.document,
+      floors = mountedDocument?.floors || []
     if (
-      indexedDocument !== document2 ||
+      indexedDocument !== mountedDocument ||
       indexedModelRoot !== mountOptions.modelRoot ||
       indexedSceneRevision !== mountOptions.sceneRevision ||
       indexedEnvironmentRevision !== mountOptions.environmentRevision ||
       indexedFloors !== floors ||
       indexedFloorCount !== floors.length
     ) {
-      ;(indexedDocument = document2),
+      ;(indexedDocument = mountedDocument),
         (indexedModelRoot = mountOptions.modelRoot),
         (indexedSceneRevision = mountOptions.sceneRevision),
         (indexedEnvironmentRevision = mountOptions.environmentRevision),

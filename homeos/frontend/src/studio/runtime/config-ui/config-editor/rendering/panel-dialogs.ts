@@ -17,11 +17,7 @@ import { openConfigurationPicker } from '../../configuration-picker'
 import { bindPickerRow, openDeviceCategoryPicker } from './picker-row'
 import { resolveDeviceCategoryProfile } from './device-category-choices'
 import { configurationProgress } from '../../configuration-progress'
-import {
-  createCurtainGroup as createCurtainGroup2,
-  curtainGroupCandidates as curtainGroupCandidates2,
-  curtainGroupEntryId,
-} from '../../../cover/cover'
+import { createCurtainGroup, curtainGroupCandidates, curtainGroupEntryId } from '../../../cover/cover'
 import { windowBindingHint } from '@/studio/shared/scene/window/models'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { withFixedLightEffects } from '@/studio/bridge/presets'
@@ -509,11 +505,11 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
     editorHost.addDialogState
   )
     return
-  const curtainGroupCandidates: { id?: string; entityId?: string; label?: string }[] = curtainGroupCandidates2(
+  const candidateGroups: { id?: string; entityId?: string; label?: string }[] = curtainGroupCandidates(
     editorHost.draftProperties.environment,
     onCancel.id,
   )
-  if (!curtainGroupCandidates.length) return
+  if (!candidateGroups.length) return
   const curtainGroupDialogElement = editorHost.createElement('dialog', 'settings-dialog i3d-add-dialog')
   ;(editorHost.addDialogState = curtainGroupDialogElement),
     curtainGroupDialogElement.setAttribute('aria-label', '组合窗帘')
@@ -532,12 +528,12 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
   const statusBodyElement = createSelectRow(
       curtainGroupDialogBodyElement,
       '另一层窗帘',
-      curtainGroupCandidates.map((curtainGroupOptionEntry) => [
+      candidateGroups.map((curtainGroupOptionEntry) => [
         curtainGroupOptionEntry.id,
         // 只印名字：实体 ID（`cover.xxx`）对用户没有语义。
         curtainGroupOptionEntry.label || '未命名窗帘',
       ]),
-      curtainGroupCandidates[0].id,
+      candidateGroups[0].id,
       () => {},
     ),
     statusEntityInputElement = editorHost.createElement('input')
@@ -556,7 +552,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
       !(!editorHost.isAccessAllowed || editorHost.isDisposed || editorHost.addDialogState !== curtainGroupDialogElement)
     )
       try {
-        const trimmedStatusValues = createCurtainGroup2(
+        const trimmedStatusValues = createCurtainGroup(
           editorHost.draftProperties.environment,
           onCancel.id,
           statusBodyElement.value,

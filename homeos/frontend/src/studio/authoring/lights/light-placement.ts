@@ -17,11 +17,11 @@ export function positionLightFromAngles(
 ) {
   if (!lightObject) return
   const degToRad = THREE.MathUtils.degToRad(azimuthDegrees),
-    degToRad2 = THREE.MathUtils.degToRad(elevationDegrees),
-    horizontalDistance = Math.cos(degToRad2) * lightDistance
+    elevationRadians = THREE.MathUtils.degToRad(elevationDegrees),
+    horizontalDistance = Math.cos(elevationRadians) * lightDistance
   lightObject.position.set(
     Math.cos(degToRad) * horizontalDistance,
-    Math.sin(degToRad2) * lightDistance,
+    Math.sin(elevationRadians) * lightDistance,
     Math.sin(degToRad) * horizontalDistance,
   )
 }
