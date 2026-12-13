@@ -299,8 +299,8 @@ class EewPollService:
         self._task: asyncio.Task[None] | None = None
         self._usgs_task: asyncio.Task[None] | None = None
         self._stopped = False
-        self._last_sc_report: tuple[str, float, float] | None = None
-        self._last_cenc_report: tuple[str, float, float] | None = None
+        #: 各 EEW 源最近一次入库报告的 (event_id, report_id, 震级)，用于跳过重复报告。
+        self._last_eew_reports: dict[str, tuple[str, float, float] | None] = {}
         self._last_usgs_ids: list[str] = []
 
     # 生命周期
@@ -326,49 +326,52 @@ class EewPollService:
         # 共享连接随服务一起收掉：进程关停时不让 httpx 留下未关闭的 Socket
         await close_shared_client()
 
-    async def _dual_loop(self) -> None:
+    async def _poll_loop(
+        self,
+        name: str,
+        description: str,
+        interval_ms: int,
+        runner: Callable[[], Awaitable[Any]],
+        error_label: str,
+    ) -> None:
+        """按固定间隔重复执行 ``runner``（启动延迟 → 跑一次 → 睡到下一个周期）。
+
+        ``CancelledError`` 必须原样抛出：``stop()`` 靠取消这两个任务收尾，吞掉会让进程
+        关停时卡在 ``await task`` 上。注入 ``jobs`` 时由它记账，诊断面板才能显示轮询节奏。
+        """
         try:
             await asyncio.sleep(EEW_BOOT_DELAY_MS / 1000)
         except asyncio.CancelledError:
             raise
         while not self._stopped:
             try:
-                await self._run_job(
-                    "earthquake-eew-dual-poll",
-                    "SC EEW + CENC EEW 主动查询",
-                    DUAL_POLL_MS,
-                    self.poll_dual_sources,
-                )
+                await self._run_job(name, description, interval_ms, runner)
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                logger.debug("EEW 双源轮询任务异常: %s", exc)
+                logger.debug("%s任务异常: %s", error_label, exc)
             try:
-                await asyncio.sleep(DUAL_POLL_MS / 1000)
+                await asyncio.sleep(interval_ms / 1000)
             except asyncio.CancelledError:
                 raise
 
+    async def _dual_loop(self) -> None:
+        await self._poll_loop(
+            "earthquake-eew-dual-poll",
+            "SC EEW + CENC EEW 主动查询",
+            DUAL_POLL_MS,
+            self.poll_dual_sources,
+            "EEW 双源轮询",
+        )
+
     async def _usgs_loop(self) -> None:
-        try:
-            await asyncio.sleep(EEW_BOOT_DELAY_MS / 1000)
-        except asyncio.CancelledError:
-            raise
-        while not self._stopped:
-            try:
-                await self._run_job(
-                    "earthquake-usgs-backup-poll",
-                    "USGS EEW 兜底轮询",
-                    USGS_POLL_MS,
-                    self.poll_usgs_backup,
-                )
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                logger.debug("USGS 兜底轮询任务异常: %s", exc)
-            try:
-                await asyncio.sleep(USGS_POLL_MS / 1000)
-            except asyncio.CancelledError:
-                raise
+        await self._poll_loop(
+            "earthquake-usgs-backup-poll",
+            "USGS EEW 兜底轮询",
+            USGS_POLL_MS,
+            self.poll_usgs_backup,
+            "USGS 兜底轮询",
+        )
 
     async def _run_job(
         self, name: str, description: str, interval_ms: int, runner: Callable[[], Awaitable[Any]]
@@ -392,43 +395,29 @@ class EewPollService:
         # 无家庭坐标时预警全 skip，继续轮询只会把诊断刷成「源活跃」的假象。
         if not self._earthquake.has_home_coordinates():
             return
-        await asyncio.gather(self._poll_sc_eew(), self._poll_cenc_eew())
+        await asyncio.gather(
+            self._poll_eew_source(SC_EEW_URL, "sc_eew", "四川局"),
+            self._poll_eew_source(CENC_EEW_URL, "cenc_eew", "中国地震台网"),
+        )
 
-    async def _poll_sc_eew(self) -> None:
+    async def _poll_eew_source(self, url: str, source_id: str, source_label: str) -> None:
+        """拉取单个 Wolfx EEW 源并入库；两源只差 URL、来源标识与展示名。"""
         try:
-            body = await _fetch_json(SC_EEW_URL)
-            self._earthquake.record_source_poll("sc_eew", {"ok": True})
-            eew = parse_wolfx_eew_http_json(body, "sc_eew")
+            body = await _fetch_json(url)
+            self._earthquake.record_source_poll(source_id, {"ok": True})
+            eew = parse_wolfx_eew_http_json(body, source_id)
             if eew is None:
                 return
             # 以 (event_id, report_id, 震级) 去重：同一事件的震级升级（新报告）必须放行。
             key = (eew.event_id, eew.report_id, round(float(eew.magnitude or 0.0), 1))
-            if key == self._last_sc_report:
+            if key == self._last_eew_reports.get(source_id):
                 return
-            self._last_sc_report = key
+            self._last_eew_reports[source_id] = key
             self._earthquake.ingest_eew(eew)
         except Exception as exc:
             message = poll_failure_text(exc)
-            self._earthquake.record_source_poll("sc_eew", {"ok": False, "error": message})
-            logger.warning("四川局 EEW 数据拉取失败：%s（每 18 秒自动重试）", message)
-
-    async def _poll_cenc_eew(self) -> None:
-        try:
-            body = await _fetch_json(CENC_EEW_URL)
-            self._earthquake.record_source_poll("cenc_eew", {"ok": True})
-            eew = parse_wolfx_eew_http_json(body, "cenc_eew")
-            if eew is None:
-                return
-            # 以 (event_id, report_id, 震级) 去重：同一事件的震级升级（新报告）必须放行。
-            key = (eew.event_id, eew.report_id, round(float(eew.magnitude or 0.0), 1))
-            if key == self._last_cenc_report:
-                return
-            self._last_cenc_report = key
-            self._earthquake.ingest_eew(eew)
-        except Exception as exc:
-            message = poll_failure_text(exc)
-            self._earthquake.record_source_poll("cenc_eew", {"ok": False, "error": message})
-            logger.warning("中国地震台网 EEW 数据拉取失败：%s（每 18 秒自动重试）", message)
+            self._earthquake.record_source_poll(source_id, {"ok": False, "error": message})
+            logger.warning("%s EEW 数据拉取失败：%s（每 18 秒自动重试）", source_label, message)
 
     def _can_poll_usgs_backup(self) -> bool:
         if not self._leader.is_eew_leader():
