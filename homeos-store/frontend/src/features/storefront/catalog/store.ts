@@ -38,17 +38,33 @@ export const useCatalogStore = defineStore("catalog", () => {
 
   const addonProducts = computed(() => products.value.filter((item) => ADDON_TYPES.includes(item.productType || "")));
 
+  /**
+   * 每份授权已拥有的功能码，一次分桶。
+   *
+   * 「增量包能不能买」要逐商品看「它要求的功能码里还有没有没拥有的」，而那要按每份
+   * 授权判断。原先在商品循环里现场过滤整份 entitlements，是 O(商品 × 授权 × 权益)；
+   * 分桶后每份授权只扫一遍，商品循环里退化成查表。
+   */
+  const ownedCodesByLicense = computed(() => {
+    const map = new Map<string, Set<string>>();
+    for (const item of session.entitlements) {
+      if (!item.active) continue;
+      const code = typeof item.featureCode === "string" ? item.featureCode : "";
+      const licenseId = typeof item.licenseId === "string" ? item.licenseId : "";
+      if (!code || !licenseId) continue;
+      let owned = map.get(licenseId);
+      if (!owned) map.set(licenseId, (owned = new Set()));
+      owned.add(code);
+    }
+    return map;
+  });
+
   const availableAddonProducts = computed(() =>
     addonProducts.value.filter((product) => {
       const codes = product.featureCodes || [];
       return session.eligiblePermanentLicenses.some((license) => {
-        const owned = new Set(
-          session.entitlements
-            .filter((item) => item.active && item.licenseId === license.activationCodeId)
-            .map((item) => item.featureCode as string)
-            .filter(Boolean),
-        );
-        return !codes.length || codes.some((code) => !owned.has(code));
+        const owned = ownedCodesByLicense.value.get(license.activationCodeId);
+        return !codes.length || codes.some((code) => !owned?.has(code));
       });
     }),
   );
