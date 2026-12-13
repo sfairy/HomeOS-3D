@@ -129,7 +129,14 @@ async def apply_draft(
         raise BusinessException(ErrorCode.VALIDATION_FAILED, str(result.get("message") or "创建计划任务失败"))
     task = result.get("task") or {}
     applied = await asyncio.to_thread(service.mark_applied, draft_id, str(task.get("id") or ""))
-    return {"success": True, "draftId": draft_id, "taskId": task.get("id"), "task": task, "draftMarked": applied}
+    if not applied:
+        # 任务已建但草案未标 APPLIED：不能报 success，否则会出现孤儿调度 + APPLYING 卡住。
+        await asyncio.to_thread(service.release_claim, draft_id)
+        raise BusinessException(
+            ErrorCode.VALIDATION_FAILED,
+            "计划任务已创建但草案状态未更新，请刷新后检查计划任务列表，必要时停用重复任务后再试。",
+        )
+    return {"success": True, "draftId": draft_id, "taskId": task.get("id"), "task": task, "draftMarked": True}
 
 
 @router.post("/drafts/{draft_id}/export-ha")
@@ -163,20 +170,33 @@ async def export_draft_to_ha(
     ha = getattr(request.app.state, "studio_ha", None)
     if ha is None:
         raise BusinessException(ErrorCode.SERVICE_UNAVAILABLE, "Home Assistant 未就绪，无法写入自动化")
+    # 与本机 apply 同一套抢占，避免 export 与 apply 并发各落一条。
+    claimed = await asyncio.to_thread(service.claim_for_apply, draft_id)
+    if not claimed.get("ok"):
+        raise BusinessException(ErrorCode.CONFLICT, str(claimed.get("message") or "草案不能导出"))
     automation_id = prepared["automationId"]
-    await ha.request_config_api("POST", f"/api/config/automation/config/{automation_id}", prepared["automation"])
-    # reload 让新规则立即生效；失败不影响写入结果（HA 下次重启也会加载）。
+    try:
+        await ha.request_config_api("POST", f"/api/config/automation/config/{automation_id}", prepared["automation"])
+    except Exception:
+        await asyncio.to_thread(service.release_claim, draft_id)
+        raise
+    # reload 让新规则立即生效；失败不影响写入结果（HA 下次重启也会加载），但必须如实返回。
+    reloaded = True
     try:
         await ha.request_config_api("POST", "/api/services/automation/reload", {})
     except BusinessException:
+        reloaded = False
         LOGGER.warning("HA 自动化已写入但 reload 失败：%s", automation_id, exc_info=True)
+    # 导出是**幂等覆盖**：草案不消费，必须退回 READY，否则第二次导出会被抢占挡住。
+    # 顺序不能反：release_claim 会清掉 executionId，再由 mark_exported 记回去。
+    await asyncio.to_thread(service.release_claim, draft_id)
     await asyncio.to_thread(service.mark_exported, draft_id, automation_id)
     return {
         "success": True,
         "draftId": draft_id,
         "automationId": automation_id,
         "automation": prepared["automation"],
-        "reloaded": True,
+        "reloaded": reloaded,
     }
 
 

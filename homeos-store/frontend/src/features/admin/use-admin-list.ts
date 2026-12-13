@@ -10,6 +10,7 @@
  */
 import { computed, ref } from "vue";
 import type { Ref } from "vue";
+import { useRoute } from "vue-router";
 import { type AdminTabItem, useAdminTabs } from "@store/features/admin/use-admin-tabs";
 
 /**
@@ -64,8 +65,10 @@ interface AdminList {
 
 export function useAdminList(options: AdminListOptions): AdminList {
   const { table } = options;
+  const route = useRoute();
+  // 概览待办 jump() 会带 status_filter；与 OrdersView 对齐，初始化时读入。
   const keyword = ref("");
-  const status = ref("");
+  const status = ref(String(route.query.status_filter || ""));
   const editorOpen = ref(false);
   const saving = ref(false);
 

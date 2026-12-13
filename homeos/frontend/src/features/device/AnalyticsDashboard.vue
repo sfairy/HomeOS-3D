@@ -60,9 +60,26 @@
           >
             {{ '导出' }}
           </button>
+          <button
+            type="button"
+            class="dev-range__btn"
+            :disabled="!!reportBusy"
+            @click="viewAdvisorReport"
+          >
+            {{ reportBusy === 'view' ? '加载中…' : '查看报告' }}
+          </button>
+          <button
+            type="button"
+            class="dev-range__btn dev-range__btn--danger"
+            :disabled="!!reportBusy"
+            @click="clearAdvisorReport"
+          >
+            {{ reportBusy === 'clear' ? '清除中…' : '清除报告' }}
+          </button>
         </div>
       </div>
     </div>
+    <p v-if="reportMessage" class="device-analytics__report-hint">{{ reportMessage }}</p>
 
     <div v-if="loading && !hasData" class="device-analytics__body">
       <div class="device-analytics__skeleton">
@@ -165,7 +182,7 @@
 </template>
 
 <script setup lang="ts">
-import { toRef } from 'vue'
+import { ref, toRef } from 'vue'
 import { BarChart3, RefreshCw, AlertCircle, Layers, Wifi, WifiOff, BatteryWarning } from '@lucide/vue'
 import VSkeleton from '@/kernel/ui/primitives/VSkeleton.vue'
 import OverviewTab from './analytics/OverviewTab.vue'
@@ -173,6 +190,9 @@ import ActivityTab from './analytics/ActivityTab.vue'
 import HealthTab from './analytics/HealthTab.vue'
 import AlertsTab from './analytics/AlertsTab.vue'
 import { useDeviceAnalyticsDashboardShell } from '@/features/device/analytics-dashboard'
+import { clearAdvisorUsageReport, fetchAdvisorUsageReport } from '@/kernel/http/index'
+import { getApiErrorMessage } from '@/kernel/core/error-message'
+import { useChromeStore } from '@/kernel/ui/chrome-store'
 
 // 组件属性：visible 控制是否加载数据与初始化图表。
 const props = withDefaults(
@@ -193,6 +213,57 @@ const emit = defineEmits<{
   'filter-domain': [domain: string]
   'filter-entity': [entityId: string]
 }>()
+
+const chrome = useChromeStore()
+const reportBusy = ref<'' | 'view' | 'clear'>('')
+const reportMessage = ref('')
+
+/** 拉取近 7 天 Top10 使用报告并展示摘要 */
+async function viewAdvisorReport() {
+  reportBusy.value = 'view'
+  reportMessage.value = ''
+  try {
+    const { data } = await fetchAdvisorUsageReport()
+    const top = Array.isArray(data?.topDevices) ? data.topDevices : []
+    const total = data?.totalDevices ?? top.length
+    const daysN = data?.days ?? 7
+    const preview = top
+      .slice(0, 3)
+      .map((d: { entityId?: string; name?: string }) => d.name || d.entityId || '—')
+      .join('、')
+    reportMessage.value = preview
+      ? `近 ${daysN} 天 · ${total} 台有记录 · Top：${preview}${top.length > 3 ? '…' : ''}`
+      : `近 ${daysN} 天暂无设备使用报告`
+  } catch (e) {
+    reportMessage.value = getApiErrorMessage(e, '加载使用报告失败')
+    chrome.notify(reportMessage.value, 'error')
+  } finally {
+    reportBusy.value = ''
+  }
+}
+
+/** 清除全部使用统计（需确认） */
+async function clearAdvisorReport() {
+  const ok = await chrome.confirm('清除全部设备使用统计？此操作不可撤销。', '清除报告', {
+    type: 'danger',
+    confirmText: '清除',
+  })
+  if (!ok) return
+  reportBusy.value = 'clear'
+  reportMessage.value = ''
+  try {
+    const { data } = await clearAdvisorUsageReport()
+    const deleted = data?.deleted ?? 0
+    reportMessage.value = `已清除 ${deleted} 条统计`
+    chrome.notify(reportMessage.value, 'success')
+    await reload()
+  } catch (e) {
+    reportMessage.value = getApiErrorMessage(e, '清除使用报告失败')
+    chrome.notify(reportMessage.value, 'error')
+  } finally {
+    reportBusy.value = ''
+  }
+}
 
 const {
   days,

@@ -57,6 +57,26 @@ export async function revertAgentLearning(configId: string, revision?: number) {
   return response.data
 }
 
+/** 单条学习配置的变更审计（回滚前查看历史修订）。 */
+export type AgentLearningAuditItem = {
+  id: string
+  action?: string
+  fromRevision?: number | null
+  toRevision?: number | null
+  fromEntityId?: string | null
+  toEntityId?: string | null
+  executionId?: string | null
+  actor?: string | null
+  createdAt?: string | null
+}
+
+export async function listAgentLearningAudit(configId: string, limit = 50) {
+  const response = await apiGet<{ items: AgentLearningAuditItem[] }>('/agent/learning/audit', {
+    params: { configId, limit },
+  })
+  return response.data?.items ?? []
+}
+
 /** 暂停 / 恢复一条学习配置。 */
 export async function setAgentLearningActive(configId: string, active: boolean) {
   const response = await apiPost<Record<string, unknown>>('/agent/learning/active', { configId, active })

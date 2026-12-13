@@ -2,6 +2,7 @@
 /** 提现审核面板。 */
 
 import { computed, ref } from "vue";
+import { useRoute } from "vue-router";
 import PanelHead from "@store/features/admin/PanelHead.vue";
 import DataTable from "@store/features/admin/DataTable.vue";
 import RowMenu from "@store/features/admin/RowMenu.vue";
@@ -38,9 +39,11 @@ const COLUMNS = [
 const toast = useToastStore();
 const confirm = useConfirmStore();
 const refresh = useAdminRefreshStore();
+const route = useRoute();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
-const status = ref("");
+// 概览「待审提现」深链带 status_filter=pending。
+const status = ref(String(route.query.status_filter || ""));
 const keyword = ref("");
 
 const params = computed<Record<string, string>>(() => {

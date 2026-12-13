@@ -71,6 +71,10 @@ STATUS_APPLYING = "APPLYING"
 ACTIVE_STATUSES = (STATUS_READY, STATUS_CLARIFYING, STATUS_BLOCKED)
 #: 列表刷新时的过期清理节流：20 秒轮询不必每次都写一遍状态
 SWEEP_THROTTLE_SECONDS = 15
+#: ``APPLYING`` 卡住上限：进程崩溃落在 claim 与 mark_applied 之间时，超过该秒数退回 READY。
+APPLYING_STALE_SECONDS = 300
+#: claim 时写入 ``executionId`` 的前缀，便于 sweeper 解析领取时间（无 updatedAt 列）。
+_APPLYING_CLAIM_PREFIX = "applying:"
 
 
 class AutomationDraftService:
@@ -312,7 +316,7 @@ class AutomationDraftService:
             return {"success": True, "status": draft.status}
 
     def sweep_expired(self) -> int:
-        """把过期草案标记为 EXPIRED；返回处理条数。"""
+        """把过期草案标记为 EXPIRED，并回收卡住的 ``APPLYING``；返回处理条数。"""
         with self._session_factory() as session:
             rows = session.scalars(
                 select(AutomationDraft).where(
@@ -322,8 +326,36 @@ class AutomationDraftService:
             ).all()
             for row in rows:
                 row.status = STATUS_EXPIRED
+            released = self._release_stale_applying_locked(session)
             session.commit()
-            return len(rows)
+            return len(rows) + released
+
+    def _release_stale_applying_locked(self, session: Any) -> int:
+        """回收超时仍停在 ``APPLYING`` 的草案（崩溃 / 进程被杀后的残留抢占）。"""
+        now_ts = int(time.time())
+        rows = session.scalars(
+            select(AutomationDraft).where(AutomationDraft.status == STATUS_APPLYING)
+        ).all()
+        count = 0
+        for row in rows:
+            token = str(row.execution_id or "")
+            claimed_at: int | None = None
+            if token.startswith(_APPLYING_CLAIM_PREFIX):
+                try:
+                    claimed_at = int(token[len(_APPLYING_CLAIM_PREFIX) :])
+                except ValueError:
+                    claimed_at = None
+            # 无时间戳的旧数据：用 expires_at 兜底，过期即退回。
+            stale = (
+                claimed_at is not None and now_ts - claimed_at >= APPLYING_STALE_SECONDS
+            ) or (claimed_at is None and row.expires_at <= naive_now())
+            if not stale:
+                continue
+            row.status = STATUS_READY
+            row.execution_id = None
+            count += 1
+            logger.warning("草案 %s 落地超时仍为 APPLYING，已退回 READY", row.id)
+        return count
 
     def prune(self, older_than_days: int = PRUNE_RETENTION_DAYS) -> int:
         """物理清理旧草案与修订（保留最近 7 天，避免表无限增长）。"""
@@ -432,11 +464,12 @@ class AutomationDraftService:
         都会通过校验，各建一条周期任务，同一个设备于是被切两次。这里用条件 UPDATE
         做真正的抢占，只有 rowcount == 1 的调用方可以继续创建任务。
         """
+        claim_token = f"{_APPLYING_CLAIM_PREFIX}{int(time.time())}"
         with self._session_factory() as session:
             result = session.execute(
                 update(AutomationDraft)
                 .where(AutomationDraft.id == draft_id, AutomationDraft.status == STATUS_READY)
-                .values(status=STATUS_APPLYING)
+                .values(status=STATUS_APPLYING, execution_id=claim_token)
             )
             session.commit()
             claimed = int(result.rowcount or 0) == 1
@@ -450,7 +483,7 @@ class AutomationDraftService:
             session.execute(
                 update(AutomationDraft)
                 .where(AutomationDraft.id == draft_id, AutomationDraft.status == STATUS_APPLYING)
-                .values(status=STATUS_READY)
+                .values(status=STATUS_READY, execution_id=None)
             )
             session.commit()
 

@@ -43,14 +43,13 @@ function shareWidth(item: EnergyCircuitItem) {
 async function refresh() {
   loading.value = true
   try {
-    const [circuitResponse, historyResponse] = await Promise.all([
-      getEnergyCircuits(props.range),
-      getEnergyHistory('M'),
-    ])
+    const circuitResponse = await getEnergyCircuits(props.range)
     const data = circuitResponse.data ?? {}
     items.value = Array.isArray(data.items) ? data.items : []
     total.value = Number(data.total) || 0
     unit.value = data.unit || 'kWh'
+    // 费用必须按回路单位取历史，否则 kWh 与 m³ 混算会把水/气加进电费。
+    const historyResponse = await getEnergyHistory('M', undefined, unit.value)
     const history = historyResponse.data ?? {}
     // 只在服务端真的算出费用时采用：否则保留 HA 属性里的真实单价展示。
     serverCost.value = typeof history.cost === 'number' ? history.cost : null

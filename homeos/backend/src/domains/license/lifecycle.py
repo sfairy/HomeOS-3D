@@ -393,11 +393,14 @@ def heartbeat_seconds(raw: Any, default: int = 300) -> int:
 
 
 #: 不可被 INVALID 覆盖的终端态：吊销 / 停用 / 到期这类结论要原样展示给用户。
+#: ``ACCESS_EXPIRED`` 必须在列：否则进程重启时 ``_validate_saved_state`` 会因本地
+#: 签名租约尚未过期而把状态写回 ``ACTIVE``，绕过商店侧的访问到期结论。
 TERMINAL_STATES = frozenset(
     {
         "INVALID",
         "REVOKED",
         "DEACTIVATED",
+        "ACCESS_EXPIRED",
         "CLOCK_ROLLBACK",
         "REMOTE_REJECTED",
         "INSTANCE_CHANGED",

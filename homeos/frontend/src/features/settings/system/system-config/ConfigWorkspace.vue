@@ -11,6 +11,7 @@
     :style="{ '--panel-accent': sectionMeta(section.key).accent }"
   >
     <SystemConfigSectionDock :section-key="section.key" />
+    <AwaySimControls v-if="section.key === 'security'" />
 
     <div
       v-if="displayFieldCount === 0"
@@ -77,6 +78,7 @@ import SettingsCard from '@/features/settings/shell/SettingsCard.vue'
 import { sectionMeta } from '@/domain/layout/use-system-config'
 import SystemConfigFieldCell from '@/features/settings/shared/config-fields/SystemConfigFieldCell.vue'
 import SystemConfigSectionDock from '@/features/settings/shared/config-fields/SystemConfigSectionDock.vue'
+import AwaySimControls from '@/features/settings/shared/config-fields/AwaySimControls.vue'
 
 defineProps({
   section: { type: Object, required: true },

@@ -556,13 +556,19 @@ class HomeToolsAutomationMixin(HomeToolsHost):
             return {"ok": False, "message": str(result.get("message") or "创建计划任务失败")}
         task = result.get("task") or {}
         applied = await asyncio.to_thread(service.mark_applied, draft_id, str(task.get("id") or ""))
+        if not applied:
+            await asyncio.to_thread(service.release_claim, draft_id)
+            return {
+                "ok": False,
+                "message": "计划任务已创建但草案状态未更新，请刷新后检查计划任务，必要时停用重复项后再试。",
+            }
         return {
             "ok": True,
             "draftId": draft_id,
             "taskId": task.get("id"),
             "name": task.get("name"),
             "nextRunAt": task.get("nextRunAt"),
-            "draftMarked": applied,
+            "draftMarked": True,
             "message": "已按草案创建计划任务；可在「设置 → 自动化与安防」里查看或停用。",
         }
 

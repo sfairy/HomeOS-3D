@@ -89,6 +89,9 @@
               <button type="button" class="settings-btn-ghost" :disabled="busyId === item.id" @click="toggle(item)">
                 {{ item.isActive ? '暂停' : '恢复' }}
               </button>
+              <button type="button" class="settings-btn-ghost" :disabled="busyId === item.id" @click="showAudit(item)">
+                历史
+              </button>
               <button type="button" class="settings-btn-ghost" :disabled="busyId === item.id" @click="revert(item)">
                 回滚
               </button>
@@ -96,6 +99,27 @@
                 删除
               </button>
             </div>
+            <ul v-if="auditForId === item.id" class="agent-learn-audit">
+              <li v-if="auditLoading" class="agent-band-hint">读取中…</li>
+              <li v-else-if="!auditRows.length" class="agent-band-hint">暂无审计记录</li>
+              <li v-for="row in auditRows" :key="row.id" class="agent-sched-row agent-learn-audit__row">
+                <span class="agent-sched-row__meta">
+                  r{{ row.fromRevision ?? '—' }}→r{{ row.toRevision ?? '—' }}
+                  · {{ row.action || '变更' }}
+                  · {{ row.fromEntityId || '—' }} → {{ row.toEntityId || '—' }}
+                  · {{ formatTime(row.createdAt ?? null) }}
+                </span>
+                <button
+                  v-if="typeof row.fromRevision === 'number'"
+                  type="button"
+                  class="settings-btn-ghost"
+                  :disabled="busyId === item.id"
+                  @click="revertTo(item, row.fromRevision)"
+                >
+                  回滚至此
+                </button>
+              </li>
+            </ul>
           </li>
         </ul>
 
@@ -178,12 +202,14 @@ import {
   listAgentCommandCache,
   listAgentHabits,
   listAgentLearning,
+  listAgentLearningAudit,
   revertAgentLearning,
   setAgentLearningActive,
   type AgentCommandCacheEntry,
   type AgentCommandMetrics,
   type AgentHabitCandidate,
   type AgentIntentReplay,
+  type AgentLearningAuditItem,
   type AgentLearningConfig,
 } from '@/domain/api/agent'
 
@@ -192,6 +218,9 @@ const chrome = useChromeStore()
 const loading = ref(false)
 const replayLoading = ref(false)
 const busyId = ref('')
+const auditForId = ref('')
+const auditLoading = ref(false)
+const auditRows = ref<AgentLearningAuditItem[]>([])
 const message = ref('')
 const messageOk = ref(true)
 const learning = ref<AgentLearningConfig[]>([])
@@ -304,14 +333,41 @@ async function toggle(item: AgentLearningConfig) {
   }
 }
 
+/** 展开 / 收起学习审计修订列表（回滚前先看历史） */
+async function showAudit(item: AgentLearningConfig) {
+  if (auditForId.value === item.id) {
+    auditForId.value = ''
+    auditRows.value = []
+    return
+  }
+  auditForId.value = item.id
+  auditLoading.value = true
+  auditRows.value = []
+  try {
+    auditRows.value = await listAgentLearningAudit(item.id, 20)
+  } catch (error) {
+    auditForId.value = ''
+    setMessage(getApiErrorMessage(error, '读取学习审计失败'), false)
+  } finally {
+    auditLoading.value = false
+  }
+}
+
 async function revert(item: AgentLearningConfig) {
+  // 「回滚」仍是一键回到上一版；要挑具体版本请用「历史 → 回滚至此」。
+  await revertTo(item, item.revision)
+}
+
+async function revertTo(item: AgentLearningConfig, revision?: number) {
   busyId.value = item.id
   try {
-    const result = await revertAgentLearning(item.id, item.revision)
+    const result = await revertAgentLearning(item.id, revision)
     if (result?.success === false) {
       setMessage(String(result.message || '回滚失败'), false)
     } else {
       setMessage('已回滚到上一版目标设备')
+      auditForId.value = ''
+      auditRows.value = []
     }
     await refresh()
   } catch (error) {
@@ -401,6 +457,16 @@ onMounted(refresh)
 }
 .agent-learn-replay {
   margin-top: 8px;
+}
+.agent-learn-audit {
+  width: 100%;
+  margin-top: 6px;
+  padding-left: 8px;
+  border-left: 2px solid var(--set-border-subtle, rgba(255, 255, 255, 0.1));
+}
+.agent-learn-audit__row {
+  justify-content: space-between;
+  gap: 8px;
 }
 .agent-learn-metrics {
   display: flex;

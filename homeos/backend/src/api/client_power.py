@@ -206,7 +206,12 @@ async def report(
         # 「上报失败」刷控制台，5xx 指标也会被它占满，真正的故障反而看不见。
         # 按「未接受」应答，同时用 ERROR + 堆栈把根因留在日志里（仍需修，不能靠这里兜）。
         logger.exception("客户端系统信息上报失败 clientId=%s", merged["clientId"])
-        return {"accepted": False, "configured": False}
+        return {
+            "accepted": False,
+            "configured": False,
+            "error": "report_failed",
+            "message": "系统信息上报失败，请查看服务端日志",
+        }
 
     deliver_token = result.pop("deliverToken", None)
     if deliver_token:

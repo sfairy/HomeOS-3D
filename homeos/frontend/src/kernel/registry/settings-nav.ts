@@ -94,6 +94,9 @@ export const DEFAULT_TAB = 'setup-wizard'
 const TAB_FEATURES: Record<string, string> = {
   voice: 'module.voice',
   agent: 'module.agent',
+  media: 'module.media',
+  'device-profiles': 'module.agent',
+  'automation-drafts': 'module.agent',
   'home-mode': 'module.home_mode',
   'security-modes': 'module.security',
   'life-accounts': 'module.energy',
@@ -102,12 +105,19 @@ const TAB_FEATURES: Record<string, string> = {
 
 /**
  * 判定 Tab 是否被授权放行（仅界面显隐）。
+ *
+ * 与路由 ``isLicenseFeatureGranted`` 对齐：明细未加载时对**已登记门禁的 Tab** fail-closed，
+ * 避免侧栏「看得见」、直链却被挡；未登记 Tab（含聚合 alerts）仍放行，由后端 403 兜底。
+ *
  * @param tabId Tab id
- * @param featureAccess 功能码明细；缺省或未含该码时一律放行（fail-open，接口层 403 兜底）
+ * @param featureAccess 功能码明细
+ * @param featuresLoaded 是否已拿到过明细；缺省时用 ``featureAccess`` 是否传入推断
  */
-export function isTabFeatureGranted(tabId: string, featureAccess?: Record<string, boolean>) {
+export function isTabFeatureGranted(tabId: string, featureAccess?: Record<string, boolean>, featuresLoaded?: boolean) {
   const code = TAB_FEATURES[tabId]
-  if (!code || !featureAccess) return true
+  if (!code) return true
+  const loaded = featuresLoaded ?? featureAccess != null
+  if (!loaded || featureAccess == null) return false
   return featureAccess[code] !== false
 }
 

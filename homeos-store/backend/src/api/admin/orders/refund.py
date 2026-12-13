@@ -478,7 +478,32 @@ def _apply_refund_order_state(
         order.refunded_at = utcnow()
         coupons.release_coupon(session, order, reason="全额退款，归还优惠码名额")
     elif not undelivered:
-        # 已交付的订单被部分退款：权益不退，状态仅作账目标记。
+        # 已交付部分退款：按「本笔退款占**剩余可退金额**的比例」扣回邀请奖励。
+        # 基数是剩余未冲销奖励，所以分母必须同样是剩余可退金额；用订单总额做分母时，
+        # 多次部分退款会变成复利式少扣（10% 退三次只扣 27.1% 而不是 30%）。
+        remaining_refundable = max(0, int(plan.total_cents or 0) - int(plan.refunded_cents or 0))
+        this_amount = max(0, int(plan.amount_cents or 0))
+        ratio = (
+            min(1.0, max(0.0, float(this_amount) / float(remaining_refundable)))
+            if remaining_refundable > 0
+            else 0.0
+        )
+        if ratio > 0:
+            reversed_centi, referral_shortfall_centi = referrals.reverse_order_reward(
+                session,
+                order=order,
+                note=f"订单 {order.order_no} 部分退款（本次占剩余 {ratio:.0%}），按比例退回邀请奖励",
+                fraction=ratio,
+            )
+            if referral_shortfall_centi > 0:
+                incidents.note(
+                    "referral.reversal_shortfall",
+                    order_no=order.order_no,
+                    error=(
+                        f"部分退款邀请奖励扣回短差 {money.format_centi(referral_shortfall_centi)} 积分，"
+                        "推荐人钱包余额不足，需人工追偿"
+                    ),
+                )
         order.status = "partially_refunded"
 
     session.flush()

@@ -155,23 +155,26 @@ def admin_patch_account(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail="邮箱格式不正确。"
             )
-        taken = session.scalars(
-            select(Account.id).where(
-                func.lower(Account.email) == email, Account.id != account.id
-            )
-        ).first()
-        if taken is not None:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT, detail="该邮箱已被其他账号使用。"
-            )
-        account.email = email
-        customer = session.scalars(
-            select(Customer).where(Customer.account_id == account.id)
-        ).first()
-        if customer is not None:
-            customer.email = email
-        _drop_account_sessions(session, account.id)
-        changed.append("email")
+        previous = (account.email or "").strip().lower()
+        if email != previous:
+            taken = session.scalars(
+                select(Account.id).where(
+                    func.lower(Account.email) == email, Account.id != account.id
+                )
+            ).first()
+            if taken is not None:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT, detail="该邮箱已被其他账号使用。"
+                )
+            account.email = email
+            customer = session.scalars(
+                select(Customer).where(Customer.account_id == account.id)
+            ).first()
+            if customer is not None:
+                customer.email = email
+            # 仅邮箱**真的变更**时废会话；保存其它字段却带上原邮箱时不应踢全员下线。
+            _drop_account_sessions(session, account.id)
+            changed.append("email")
 
     if data.get("is_admin") is False and bool(account.is_admin):
         _guard_last_active_admin(session, account)

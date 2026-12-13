@@ -287,6 +287,16 @@ export function fetchAdvisorForgotten(config?: AxiosRequestConfig) {
   return apiGet('/system/advisor/forgotten', config)
 }
 
+/** 获取 Advisor 设备使用报告（近 7 天 Top10）。 */
+export function fetchAdvisorUsageReport(config?: AxiosRequestConfig) {
+  return apiGet('/system/advisor/report', config)
+}
+
+/** 清除 Advisor 使用统计记录。 */
+export function clearAdvisorUsageReport(config?: AxiosRequestConfig) {
+  return apiPost('/system/advisor/report/clear', {}, config)
+}
+
 /** 获取实体绑定缺口（未绑定到布局/区域的实体）。 */
 export function fetchBindingsGaps(config?: AxiosRequestConfig) {
   return apiGet('/system/bindings/gaps', config)

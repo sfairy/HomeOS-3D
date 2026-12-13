@@ -70,6 +70,39 @@ const statusMeta = ref<OrderStatusMeta | null>(null);
 /** 订单动作进行中：挡住连点（同一行的「取消 / 退款」连点会重复提交）。 */
 const actionPending = ref(false);
 
+interface RefundAttempt {
+  id: string;
+  amountCents: number;
+  status?: string;
+  offline?: boolean;
+  tradeNo?: string | null;
+  outRequestNo?: string | null;
+  reason?: string;
+  detail?: string;
+  operator?: string;
+  createdAt?: string;
+}
+
+interface RefundHistoryPayload {
+  orderNo: string;
+  amountCents: number;
+  refundedCents: number;
+  refundableCents: number;
+  items: RefundAttempt[];
+}
+
+const REFUND_STATUS_LABEL: Record<string, string> = {
+  succeeded: "成功",
+  failed: "失败",
+  running: "进行中",
+  processing: "处理中",
+};
+
+const refundHistoryDialog = ref<HTMLDialogElement | null>(null);
+const refundHistory = ref<RefundHistoryPayload | null>(null);
+const refundHistoryLoading = ref(false);
+const refundHistoryError = ref("");
+
 const status = ref(String(route.query.status_filter || ""));
 const keyword = ref(String(route.query.keyword || ""));
 const dateFrom = ref("");
@@ -290,6 +323,29 @@ async function refund(order: AdminOrder) {
   });
 }
 
+function refundStatusLabel(status?: string) {
+  const code = String(status || "");
+  return REFUND_STATUS_LABEL[code] || code || "—";
+}
+
+async function showRefundHistory(order: AdminOrder) {
+  refundHistory.value = null;
+  refundHistoryError.value = "";
+  refundHistoryLoading.value = true;
+  refundHistoryDialog.value?.showModal();
+  try {
+    refundHistory.value = await adminApi<RefundHistoryPayload>(`/orders/${order.orderNo}/refunds`);
+  } catch (error) {
+    refundHistoryError.value = errorMessage(error, "加载退款记录失败");
+  } finally {
+    refundHistoryLoading.value = false;
+  }
+}
+
+function closeRefundHistory() {
+  refundHistoryDialog.value?.close();
+}
+
 async function postOrderAction(
   order: AdminOrder,
   action: string,
@@ -443,6 +499,7 @@ loadMeta();
                 <button v-if="canFulfill(order) && canMarkPaid(order)" class="menu__item" type="button" @click="fulfill(order)">履约</button>
                 <button v-if="canMarkPaid(order)" class="menu__item" type="button" @click="settleOffline(order)">线下收款入账</button>
                 <button v-if="canRefund(order)" class="menu__item is-danger" type="button" @click="refund(order)">退款</button>
+                <button class="menu__item" type="button" @click="showRefundHistory(order)">退款记录</button>
                 <button v-if="canCancel(order)" class="menu__item" type="button" @click="cancelOrder(order)">取消订单</button>
                 <button v-if="canReview(order)" class="menu__item" type="button" @click="markReview(order)">标记已处理</button>
                 <button v-if="canDelete(order)" class="menu__item is-danger" type="button" @click="removeOrder(order)">删除订单</button>
@@ -453,5 +510,42 @@ loadMeta();
         </tr>
       </template>
     </DataTable>
+
+    <dialog
+      ref="refundHistoryDialog"
+      class="confirm-dialog"
+      aria-labelledby="refund-history-title"
+      @close="refundHistory = null"
+      @cancel.prevent="closeRefundHistory"
+    >
+      <div class="confirm-dialog__body">
+        <h2 id="refund-history-title">退款记录</h2>
+        <p v-if="refundHistory">
+          订单 <span class="mono">{{ refundHistory.orderNo }}</span>
+          · 金额 {{ money(refundHistory.amountCents) }}
+          · 已退 {{ money(refundHistory.refundedCents) }}
+          · 可退 {{ money(refundHistory.refundableCents) }}
+        </p>
+        <p v-if="refundHistoryLoading">加载中…</p>
+        <p v-else-if="refundHistoryError" class="confirm-dialog__warn" role="alert">{{ refundHistoryError }}</p>
+        <template v-else-if="refundHistory">
+          <p v-if="!refundHistory.items.length">尚无退款尝试。</p>
+          <div v-else class="confirm-dialog__impact">
+            <p v-for="item in refundHistory.items" :key="item.id">
+              {{ dt(item.createdAt) }}
+              · {{ money(item.amountCents) }}
+              · {{ refundStatusLabel(item.status) }}
+              <template v-if="item.offline"> · 线下</template>
+              <template v-if="item.reason || item.detail || item.operator">
+                · {{ item.reason || item.detail || item.operator }}
+              </template>
+            </p>
+          </div>
+        </template>
+      </div>
+      <div class="confirm-dialog__actions">
+        <button type="button" class="hb-button hb-button--secondary" @click="closeRefundHistory">关闭</button>
+      </div>
+    </dialog>
   </section>
 </template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useSessionStore } from "@store/shared/session";
 import { useCatalogStore } from "@store/features/storefront/catalog/store";
@@ -8,6 +8,8 @@ import { useSiteStore } from "@store/shared/site";
 import { useConfirmStore } from "@store/shared/confirm";
 import { useStoreToast } from "@store/shared/toast";
 import { api } from "@store/shared/api/http";
+import { retryAfterSeconds } from "@store/shared/api/error";
+import { useCooldown } from "@store/features/storefront/auth/use-cooldown";
 import {
   activationCode,
   entitlementStatus,
@@ -42,6 +44,12 @@ const releaseDialog = ref<HTMLDialogElement | null>(null);
 const labelLicense = ref<StoreLicense | null>(null);
 const labelValue = ref("");
 const labelDialog = ref<HTMLDialogElement | null>(null);
+const emailDialog = ref<HTMLDialogElement | null>(null);
+const emailForm = reactive({ email: "", code: "", password: "" });
+const emailError = ref("");
+const emailSendingCode = ref(false);
+const emailSubmitting = ref(false);
+const emailCooldown = useCooldown();
 const now = ref(Date.now());
 const loadingMore = ref(false);
 /** 倒计时视觉用的 1s 心跳；只在真的需要倒计时时才启动，避免整页常驻定时器。 */
@@ -130,6 +138,77 @@ function switchTab(tab: "licenses" | "addons" | "orders") {
 async function logout() {
   await session.logout();
   router.push("/user/authentication/login");
+}
+
+function openChangeEmail() {
+  emailForm.email = "";
+  emailForm.code = "";
+  emailForm.password = "";
+  emailError.value = "";
+  emailDialog.value?.showModal();
+}
+
+async function sendChangeEmailCode() {
+  if (emailSendingCode.value) return;
+  emailError.value = "";
+  const nextEmail = emailForm.email.trim();
+  if (!nextEmail) {
+    emailError.value = "请先填写新邮箱。";
+    return;
+  }
+  emailSendingCode.value = true;
+  try {
+    const result = await api<{
+      resendAfter?: number;
+      delivered?: boolean;
+      deliveryPending?: boolean;
+      deliveryError?: string;
+      deliveryMode?: string;
+    }>("/verifications", {
+      method: "POST",
+      body: JSON.stringify({ email: nextEmail, purpose: "change_email" }),
+    });
+    emailCooldown.start(Number(result.resendAfter) || 120);
+    if (result.deliveryPending) toast.show("验证码正在发送，请稍后查收新邮箱。");
+    else if (result.delivered === true) toast.show("验证码已发送，请检查新邮箱。");
+    else if (result.deliveryError) toast.show(result.deliveryError, "err");
+    else toast.show(`验证码未能通过邮件发出（当前投递方式：${result.deliveryMode || "未知"}），请联系客服。`, "err");
+  } catch (error) {
+    const wait = retryAfterSeconds(error);
+    if (wait) emailCooldown.start(wait);
+    emailError.value = errorMessage(error);
+  } finally {
+    emailSendingCode.value = false;
+  }
+}
+
+async function submitChangeEmail() {
+  if (emailSubmitting.value) return;
+  emailError.value = "";
+  const nextEmail = emailForm.email.trim();
+  const code = emailForm.code.trim();
+  if (!nextEmail || !code || !emailForm.password) {
+    emailError.value = "请填写新邮箱、验证码与当前登录密码。";
+    return;
+  }
+  emailSubmitting.value = true;
+  try {
+    await api("/account/email", {
+      method: "POST",
+      body: JSON.stringify({
+        email: nextEmail,
+        code,
+        password: emailForm.password,
+      }),
+    });
+    emailDialog.value?.close();
+    toast.show("邮箱已更新。其他登录设备需重新登录。");
+    await refresh();
+  } catch (error) {
+    emailError.value = errorMessage(error);
+  } finally {
+    emailSubmitting.value = false;
+  }
 }
 
 async function resendEmail(item: StoreLicense) {
@@ -292,6 +371,7 @@ async function copyCommand(command: string) {
           <RouterLink class="hb-button hb-button--secondary hb-button--sm" to="/user/referrals">
             <i class="fa-duotone fa-regular fa-gift"></i> 邀请有礼
           </RouterLink>
+          <button type="button" class="hb-button hb-button--secondary hb-button--sm" @click="openChangeEmail">修改邮箱</button>
           <button type="button" class="hb-button hb-button--secondary hb-button--sm" @click="logout">退出登录</button>
         </div>
       </section>
@@ -501,6 +581,56 @@ async function copyCommand(command: string) {
         <div class="hb-dialog__foot hb-dialog__foot--split">
           <button type="button" class="hb-button hb-button--secondary" @click="labelDialog?.close()">取消</button>
           <button type="submit" class="hb-button hb-button--primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog ref="emailDialog" class="hb-dialog hb-release-dialog" @cancel.prevent="emailDialog?.close()">
+      <form @submit.prevent="submitChangeEmail">
+        <div class="hb-dialog__head">
+          <button type="button" class="hb-dialog__close" aria-label="关闭" @click="emailDialog?.close()"><i class="fa-duotone fa-regular fa-xmark"></i></button>
+          <span class="hb-kicker hb-kicker--plain">Change Email</span>
+          <h2>修改绑定邮箱</h2>
+          <p>验证码会发到<strong>新邮箱</strong>。当前邮箱：{{ email }}</p>
+        </div>
+        <div class="hb-dialog__body">
+          <label class="hb-field">
+            <span>新邮箱</span>
+            <input v-model="emailForm.email" type="email" autocomplete="email" required placeholder="name@example.com" />
+          </label>
+          <div class="hb-account-actions" style="margin: 0.5rem 0 1rem">
+            <button
+              type="button"
+              class="hb-button hb-button--secondary hb-button--sm"
+              :disabled="emailCooldown.seconds.value > 0 || emailSendingCode"
+              @click="sendChangeEmailCode"
+            >
+              {{
+                emailSendingCode
+                  ? "发送中…"
+                  : emailCooldown.seconds.value > 0
+                    ? `${emailCooldown.seconds.value} 秒后重发`
+                    : "发送验证码"
+              }}
+            </button>
+          </div>
+          <label class="hb-field">
+            <span>邮箱验证码</span>
+            <input v-model="emailForm.code" type="text" inputmode="numeric" maxlength="12" required placeholder="验证码" />
+          </label>
+          <label class="hb-field">
+            <span>当前登录密码</span>
+            <span class="hb-password-field">
+              <input v-model="emailForm.password" type="password" autocomplete="current-password" required />
+            </span>
+          </label>
+          <small v-if="emailError" class="hb-form-error">{{ emailError }}</small>
+        </div>
+        <div class="hb-dialog__foot hb-dialog__foot--split">
+          <button type="button" class="hb-button hb-button--secondary" @click="emailDialog?.close()">取消</button>
+          <button type="submit" class="hb-button hb-button--primary" :disabled="emailSubmitting">
+            {{ emailSubmitting ? "提交中…" : "确认修改" }}
+          </button>
         </div>
       </form>
     </dialog>

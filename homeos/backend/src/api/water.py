@@ -14,12 +14,19 @@ from typing import Any
 from fastapi import Depends, Request
 
 from .router import NestRouter
+from ..dependencies import license_feature
+from ..domains.license import features as feature_codes
 from ..platform.core.http.errors import bad_request
 from ..platform.security.auth_context import require_user
 
 logger = logging.getLogger("homeos.api.water")
 
-router = NestRouter(prefix="/security/water", tags=["security"])
+router = NestRouter(
+    prefix="/security/water",
+    tags=["security"],
+    # 与安防页 / ``module.security`` 对齐，避免无安防授权时直调关阀 API。
+    dependencies=[license_feature(feature_codes.FEATURE_SECURITY)],
+)
 
 
 def _valve(request: Request):

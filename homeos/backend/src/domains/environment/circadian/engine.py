@@ -159,8 +159,8 @@ class CircadianEngine(PeriodicMonitor):
                 policy="http",
             )
         except Exception as error:
-            # 单个灯的失败不影响其余灯；日志节流由 PeriodicMonitor 负责。
-            logger.debug("昼夜节律下发失败: %s (%s)", entity_id, error)
+            # 单个灯的失败不影响其余灯；必须 warn，否则节律整晚错了也没人知道。
+            logger.warning("昼夜节律下发失败: %s (%s)", entity_id, error)
             return
         self._applied[entity_id] = kelvin
 

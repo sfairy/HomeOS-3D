@@ -136,6 +136,7 @@ type SecurityEventRow = {
   createdAt?: string | number | Date
   detail?: string
   zones?: unknown
+  ackAt?: string | number | Date | null
 }
 
 /** 安防页展示项类型 */
@@ -150,6 +151,8 @@ export type SecurityEventDisplayItem = {
   zoneIds: string[]
   linkageFailure: boolean
   fromDb: boolean
+  /** 已确认时间；空表示未确认 */
+  ackAt?: string | null
 }
 
 /**
@@ -167,6 +170,7 @@ export function mapSecurityEventRow(row: SecurityEventRow | null | undefined): S
   // label 优先使用 detail 文案，无 detail 时回退到类型短标签
   const label = detail || meta.shortLabel
   const zoneIds = parseEventZones(row?.zones)
+  const ackAt = row?.ackAt ? String(row.ackAt) : null
   return {
     id: row?.id || `${type}-${ts}`,
     type,
@@ -178,6 +182,7 @@ export function mapSecurityEventRow(row: SecurityEventRow | null | undefined): S
     zoneIds,
     linkageFailure: isSecurityLinkageFailureType(type),
     fromDb: true,
+    ackAt,
   }
 }
 

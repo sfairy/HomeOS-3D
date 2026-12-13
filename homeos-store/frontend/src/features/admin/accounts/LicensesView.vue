@@ -2,6 +2,7 @@
 /** 激活码面板：列表 + 手动签发 + 修正授权。 */
 
 import { computed, reactive, ref } from "vue";
+import { useRoute } from "vue-router";
 import { AdminTabItem } from "@store/features/admin/use-admin-tabs";
 import { useAdminTabs } from "@store/features/admin/use-admin-tabs";
 import { useRefreshOn } from "@store/features/admin/refresh";
@@ -56,12 +57,14 @@ const COLUMNS = [
 const toast = useToastStore();
 const confirm = useConfirmStore();
 const refresh = useAdminRefreshStore();
+const route = useRoute();
 
 const table = ref<InstanceType<typeof DataTable> | null>(null);
 const products = ref<ProductOption[]>([]);
 const keyword = ref("");
-const status = ref("");
-const expiring = ref("");
+const status = ref(String(route.query.status_filter || ""));
+// 概览「临期授权」深链带 expiring_days。
+const expiring = ref(String(route.query.expiring_days || ""));
 
 const params = computed<Record<string, string>>(() => {
   const next: Record<string, string> = {};

@@ -372,7 +372,8 @@ def build_shared_store(data_dir: Path | None, env: Mapping[str, str] | None = No
     try:
         store = SqliteStateStore(Path(data_dir) / STATE_DB_NAME)
     except (sqlite3.Error, OSError) as exc:
-        logger.warning("共享状态库打开失败，回退进程内状态: %s", exc)
+        # 多 worker 下 MemoryStore 会让短时记忆/预算/MCP 限额分叉 —— 必须打 error 级留痕。
+        logger.error("共享状态库打开失败，回退进程内 MemoryStore（多进程不一致风险）: %s", exc)
         return MemoryStateStore()
     logger.info("智能管家共享状态：%s（%s）", store.path, "跨进程共享" if store.shared else "进程内")
     return store

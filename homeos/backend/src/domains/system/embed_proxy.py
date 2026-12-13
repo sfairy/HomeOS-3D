@@ -139,9 +139,14 @@ class EmbedProxyService:
         或只监听回环的管理接口，等于绕开整条 SSRF 防护。
 
         放在请求路径而不是只在保存时校验，是因为「配置时合法、之后被改写」才是
-        DNS 重绑定的实际形态。解析走线程池并带 60 秒缓存，正常页面加载只多一次解析；
-        解析失败（``None``）一律放行 —— 判不了的时候连不上，放行不会扩大攻击面，
-        反而避免 mDNS 抖动把用户锁在「内嵌网页打不开」里。
+        DNS 重绑定的实际形态。解析走线程池并带 60 秒缓存，正常页面加载只多一次解析。
+
+        解析**失败 / 超时 / 无结论**时放行（业务契约，见 ``safety_selftest`` 的
+        ``test_unresolvable_host_is_not_blocked``）：``.local`` 靠 mDNS、离线网段与
+        瞬时 DNS 故障都会让复检拿不到结论，fail-closed 会把「内嵌网页」整个功能锁死。
+        代价可接受 —— 拿不到答案时真正的连接请求同样解析不到地址；而放行前已挡掉
+        字面量本机地址，配置写权限也在 owner 手里。这里补一条 WARN 留痕，
+        原来静默 return 让「反复解析失败」完全不可观测。
         """
         try:
             parts = urlsplit(embed_base)
@@ -157,11 +162,14 @@ class EmbedProxyService:
                 asyncio.to_thread(resolves_to_local_machine, host, port),
                 timeout=2.0,
             )
-        except (TimeoutError, OSError):
+        except (TimeoutError, OSError) as exc:
+            logger.warning("内嵌反代目标 DNS 复检未完成，按放行处理：%s (%s)", host, exc)
             return
         if verdict is True:
             logger.warning("内嵌反代目标解析到本机，已拒绝：%s", host)
             bad_request(api_error("EMBED_URL_LOCALHOST"))
+        if verdict is None:
+            logger.warning("内嵌反代目标无法判定是否本机，按放行处理：%s", host)
 
     def resolve_embed_configured_url(self, embed_id: str) -> EmbedTarget:
         """解析内嵌目标配置 URL（含路径），供反代取 origin 与 base 路径使用。"""

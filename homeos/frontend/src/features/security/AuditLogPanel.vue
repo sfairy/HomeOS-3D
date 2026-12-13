@@ -94,11 +94,23 @@
               />
               <span class="sec-dash-audit-text" :title="evt.label">{{ evt.label }}</span>
               <time class="sec-dash-audit-time">{{ evt.time }}</time>
+              <button
+                v-if="evt.fromDb && !evt.ackAt"
+                type="button"
+                class="list-page__btn sec-dash-audit-ack"
+                :disabled="ackingId === evt.id"
+                @click="ackOne(evt)"
+              >
+                {{ ackingId === evt.id ? '…' : '确认' }}
+              </button>
+              <span v-else-if="evt.ackAt" class="sec-dash-audit-acked">已确认</span>
             </li>
           </ul>
         </div>
       </ApiQueryState>
     </div>
+
+    <FrigateEventsSection class="sec-dash-frigate-block" />
 
     <footer v-if="!secAuditLoading && auditTotalPages > 1" class="sec-dash-audit-pager">
       <button type="button" class="list-page__btn" :disabled="!auditCanPrev" @click="auditPrevPage">
@@ -115,12 +127,16 @@
 </template>
 
 <script setup>
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Bell, RefreshCw } from '@lucide/vue'
 import { securityEventCssKey } from '@/features/security/event-display'
 import VEmptyState from '@/kernel/ui/primitives/VEmptyState.vue'
 import ApiQueryState from '@/kernel/ui/ApiQueryState.vue'
 import { useFixedPagePagination } from '@/kernel/ui/hub-viewport'
+import { ackSecurityPanelEvents } from '@/domain/api/security'
+import { getApiErrorMessage } from '@/kernel/core/error-message'
+import { useChromeStore } from '@/kernel/ui/chrome-store'
+import FrigateEventsSection from '@/features/security/FrigateEventsSection.vue'
 
 // 单页固定展示的事件条数；同时用于 CSS 网格行高均分
 const AUDIT_PAGE_SIZE = 8
@@ -138,7 +154,24 @@ const props = defineProps({
 
 const secEventFilter = defineModel('secEventFilter', { type: String, default: 'all' })
 
-defineEmits(['refresh'])
+const emit = defineEmits(['refresh'])
+const chrome = useChromeStore()
+const ackingId = ref('')
+
+/** 确认单条面板事件后刷新列表 */
+async function ackOne(evt) {
+  if (!evt?.id || !evt.fromDb || evt.ackAt) return
+  ackingId.value = evt.id
+  try {
+    await ackSecurityPanelEvents([evt.id])
+    chrome.notify('已确认事件', 'success')
+    emit('refresh')
+  } catch (e) {
+    chrome.notify(getApiErrorMessage(e, '确认事件失败'), 'error')
+  } finally {
+    ackingId.value = ''
+  }
+}
 
 const auditCount = computed(() => props.displayedSecEvents.length)
 

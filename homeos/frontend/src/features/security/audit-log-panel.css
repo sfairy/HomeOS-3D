@@ -118,3 +118,21 @@
   padding: 8px 10px 10px;
   border-top: var(--hos-hairline) solid rgba(255, 255, 255, 0.06);
 }
+
+.sec-dash-audit-ack {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  min-height: 0;
+}
+
+.sec-dash-audit-acked {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  opacity: 0.55;
+}
+
+.sec-dash-frigate-block {
+  flex-shrink: 0;
+  padding: 0 10px 8px;
+}

@@ -56,3 +56,46 @@ export function updateSecurityPanelZones(zones: unknown[], confirmClear = false,
 export function fetchSecurityPanelEvents(params?: Record<string, unknown>, config?: AxiosRequestConfig) {
   return apiGet('/security-panel/events', { ...config, params: { ...config?.params, ...params } })
 }
+
+/** 确认安防面板事件（只更新未确认行）。 */
+export function ackSecurityPanelEvents(eventIds: string[], config?: AxiosRequestConfig) {
+  return apiPost('/security-panel/events/ack', { eventIds }, config)
+}
+
+/** 离家模拟运行状态。 */
+export function fetchAwaySimStatus(config?: AxiosRequestConfig) {
+  return apiGet('/security-panel/away-sim/status', config)
+}
+
+/** 离家模拟已学习时段模式。 */
+export function fetchAwaySimPattern(config?: AxiosRequestConfig) {
+  return apiGet('/security-panel/away-sim/pattern', config)
+}
+
+/** 启用离家模拟（可选灯光 / 窗帘池与活跃时段）。 */
+export function enableAwaySim(
+  payload?: {
+    lights?: string[]
+    covers?: string[]
+    activeStartHour?: number
+    activeEndHour?: number
+  },
+  config?: AxiosRequestConfig,
+) {
+  return apiPost('/security-panel/away-sim/enable', payload || {}, config)
+}
+
+/** 停用离家模拟。 */
+export function disableAwaySim(config?: AxiosRequestConfig) {
+  return apiPost('/security-panel/away-sim/disable', {}, config)
+}
+
+/** 获取 Frigate 近期检测事件。 */
+export function fetchFrigateEvents(params?: { limit?: number }, config?: AxiosRequestConfig) {
+  return apiGet('/security/frigate/events', { ...config, params: { ...config?.params, ...params } })
+}
+
+/** 确认 / 忽略 Frigate 事件（owner；字段为 ids）。 */
+export function ackFrigateEvents(ids?: string[], config?: AxiosRequestConfig) {
+  return apiPost('/security/frigate/ack', { ids: ids ?? null }, config)
+}

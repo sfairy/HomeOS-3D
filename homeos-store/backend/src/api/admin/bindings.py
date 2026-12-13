@@ -137,7 +137,9 @@ def admin_release_binding(
 
 
 @router_extra.delete("/bindings/{binding_id}")
-def admin_delete_binding(binding_id: str, session: DbSession, admin: AdminAccount) -> dict:
+def admin_delete_binding(
+    binding_id: str, session: DbSession, admin: AdminAccount, request: Request
+) -> dict:
     """物理删除设备绑定记录；删的是「绑定着设备」的那行时先真正解绑。
     """
     binding = session.get(DeviceBinding, binding_id)
@@ -149,9 +151,12 @@ def admin_delete_binding(binding_id: str, session: DbSession, admin: AdminAccoun
     if released:
         # 删行之前先把「这台设备被解绑了」这件事落库：删掉 live 行却只删行不写事件，
         # 解绑冷却不会开始，运营侧也查不到这次强制解绑（只有一条 audit 文字）。
-        # 会话与找回凭证靠 device_bindings 上的 ON DELETE CASCADE 一起清掉。
+        # 与 release 路径一致：先吊销该绑定签发的凭证，再写释放事件、删行。
         binding.active = False
         binding.released_at = utcnow()
+        authority = getattr(request.app.state, "license_authority", None)
+        if authority is not None:
+            authority.revoke_binding_credentials(session, binding.id)
         license = session.get(License, binding.license_id)
         session.add(
             DeviceReleaseEvent(

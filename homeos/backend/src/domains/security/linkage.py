@@ -117,9 +117,10 @@ class SecurityLinkageService:
                 links = default_layout.get("securityModeLinks")
             return {str(k): str(v) for k, v in links.items()} if isinstance(links, dict) else {}
         except Exception as exc:
-            # 读不到联动映射就按「无联动」继续布防：安全兜底，但必须留痕，否则配置读坏了没人知道。
-            logger.warning("读取安防模式联动配置失败，按无联动处理: %s", exc)
-            return {}
+            # 读失败不能当成「用户没配联动」：否则全员离开时自动布防会静默跳过。
+            # 抛给调用方，由 _on_everyone_left 走失败通知路径。
+            logger.error("读取安防模式联动配置失败: %s", exc)
+            raise
 
     # 事件处理
     async def _on_everyone_left(self, _payload: Any = None) -> None:

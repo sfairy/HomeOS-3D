@@ -213,10 +213,19 @@ export const useAuthStore = defineStore('auth', () => {
           isAuthenticated.value = true
           syncAuthFromResponse(me.data)
         })
-        .catch(() => {
+        .catch((e: unknown) => {
           if (generation !== getAuthGeneration()) return
-          isAuthenticated.value = false
-          setUser(null)
+          const status =
+            e && typeof e === 'object' && 'response' in e
+              ? (e as { response?: { status?: number } }).response?.status
+              : undefined
+          // 与 refreshSession 对齐：仅认证失败才清会话；网络抖动不能踢回登录页。
+          if (status === 401 || status === 403) {
+            isAuthenticated.value = false
+            setUser(null)
+            return
+          }
+          logger.debug('会话探针失败（非认证错误），沿用当前登录态', e)
         })
         .finally(() => {
           probePromise = null

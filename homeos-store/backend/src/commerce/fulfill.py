@@ -122,6 +122,37 @@ def has_other_live_grant(session: Session, *, order: Order, license_id: str | No
     )
 
 
+def _fulfilled_grant_moment(order: Order) -> datetime | None:
+    """同一商品多次履约时，用 fulfilled_at（没有就用 created_at）比先后。"""
+    return order.fulfilled_at or order.created_at
+
+
+def is_latest_fulfilled_grant(
+    session: Session, order: Order, license_id: str | None, product_id: str | None
+) -> bool:
+    """这单是不是 (license_id, product_id) 上**最晚**履约成功的那笔？
+
+    退款还原权益窗口时：只有最新一笔才能安全地回滚到本单快照；更早的一笔若回滚，
+    会把更新一笔已付时长一并抹掉。
+    """
+    if not product_id:
+        return True
+    my_moment = _fulfilled_grant_moment(order)
+    if my_moment is None:
+        return True
+    for other in session.scalars(
+        select(Order)
+        .where(Order.id != order.id)
+        .where(Order.license_id == license_id)
+        .where(Order.product_id == product_id)
+        .where(Order.status == "fulfilled")
+    ):
+        other_moment = _fulfilled_grant_moment(other)
+        if other_moment is not None and other_moment > my_moment:
+            return False
+    return True
+
+
 def _restore_entitlement_window(snapshot: dict[str, Any], entitlement: Entitlement) -> None:
     """把权益窗口还原成下单前的值（只在快照记录的是同一 feature 时生效）。"""
     window = snapshot.get("entitlement_window")
@@ -145,9 +176,11 @@ def revert_license_change(session: Session, *, order: Order, license: License) -
         if entitlement.product_id != order.product_id:
             continue
         if has_other_live_grant(session, order=order, license_id=license.id, product_id=order.product_id):
-            # 还有别的有效发放：不能停用这条权益，但要把**本单叠加的时长**收回去，
-            # 否则「买两次、退一次」会留下两次的时长。
-            _restore_entitlement_window(snapshot, entitlement)
+            # 还有别的有效发放：不能停用这条权益。仅当本单是该商品最新履约单时，
+            # 才把窗口还原为本单快照（收回本单叠加时长）；否则留下当前窗口，
+            # 避免旧单退款抹掉更新一笔已付时长。
+            if is_latest_fulfilled_grant(session, order, license.id, order.product_id):
+                _restore_entitlement_window(snapshot, entitlement)
             continue
         entitlement.active = False
 
@@ -406,7 +439,11 @@ def upgrade_license_in_place(
     customer: Customer,
     now: datetime | None = None,
 ) -> License:
-    """把一张有时限的授权就地升级为订单上的商品（通常是永久授权）。"""
+    """把一张授权就地升级为订单上的商品。
+
+    有时限 → 有时限：在剩余有效期之上叠加新商品天数，不丢已付天数。
+    有时限 / 任意 → 永久（validity_days 为空或 0）：清空 access_expires_at。
+    """
     moment = now or utcnow()
     validity_days = product.validity_days
     _capture_license_state(session, order, license)
@@ -416,7 +453,15 @@ def upgrade_license_in_place(
     license.price_cents = int(order.amount_cents or 0)
     license.validity_days = validity_days
     license.access_started_at = license.access_started_at or moment
-    license.access_expires_at = moment + timedelta(days=int(validity_days)) if validity_days else None
+    if validity_days:
+        base = (
+            license.access_expires_at
+            if license.access_expires_at and license.access_expires_at > moment
+            else moment
+        )
+        license.access_expires_at = base + timedelta(days=int(validity_days))
+    else:
+        license.access_expires_at = None
     if (license.issuance_source or "") == "manual":
         license.issuance_source = "payment_automatic"
     # 功能码快照必须跟着新商品走，否则续租签出的租约仍是升级前那套码：

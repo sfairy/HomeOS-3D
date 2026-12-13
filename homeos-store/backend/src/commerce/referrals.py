@@ -340,17 +340,30 @@ def grant_order_reward(
 
 
 def reverse_order_reward(
-    session: Session, *, order: Order, note: str = "订单退款，奖励退回"
+    session: Session,
+    *,
+    order: Order,
+    note: str = "订单退款，奖励退回",
+    fraction: float = 1.0,
 ) -> tuple[int, int]:
     """退款时把已发放的奖励扣回。
 
+    ``fraction`` ∈ (0, 1]：部分退款按比例扣回；多次部分退款时以订单上**尚未冲销**
+    的奖励（``referral_reward_points_centi``）为基数，避免超额冲销。
+
     返回 ``(deductible, shortfall)``：分别是**实际扣回的积分（厘）**与
-    **钱包余额不足、无法扣回的短差（厘）**。短差已留在订单台账字段与台账
-    明细里（``请人工追偿``），调用方应据此登记运营事件，不能静默吞掉。
+    **钱包余额不足、无法扣回的短差（厘）**。短差记在台账明细（``请人工追偿``）
+    并返回给调用方登记运营事件，不能静默吞掉。
+
+    注意：``referral_reward_points_centi`` 只表示「尚未冲销的奖励」，**不含短差**。
+    若把短差累加回该字段，下一次部分退款会把它当成仍未冲销的奖励再扣一遍。
     """
     if not order.referral_reward_points_centi or order.referral_reward_points_centi <= 0:
         return 0, 0
     if not order.account_id:
+        return 0, 0
+    ratio = min(1.0, max(0.0, float(fraction)))
+    if ratio <= 0:
         return 0, 0
     buyer = session.get(Account, order.account_id)
     if buyer is None or not buyer.referred_by_account_id:
@@ -359,7 +372,14 @@ def reverse_order_reward(
     if referrer is None:
         return 0, 0
     wallet = get_or_create_wallet(session, referrer)
-    points_centi = int(order.referral_reward_points_centi)
+    remaining = int(order.referral_reward_points_centi)
+    if ratio >= 1.0:
+        points_centi = remaining
+    else:
+        # 部分退款：按比例向下取整到分（厘），不足 1 厘就不动账，避免反复退 1 分被无限扣。
+        points_centi = int(remaining * ratio)
+    if points_centi <= 0:
+        return 0, 0
     deductible = min(points_centi, available_points_centi(wallet))
     shortfall = points_centi - deductible
     detail = note if not shortfall else (
@@ -375,7 +395,8 @@ def reverse_order_reward(
         reference=order.order_no,
         order_id=order.id,
     )
-    order.referral_reward_points_centi = shortfall
+    # 只扣减「尚未冲销的奖励」；短差已通过返回值 + 台账明细 + 运营事件暴露。
+    order.referral_reward_points_centi = remaining - points_centi
     session.flush()
     return deductible, shortfall
 

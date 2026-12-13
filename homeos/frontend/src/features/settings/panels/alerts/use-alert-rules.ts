@@ -153,7 +153,8 @@ const DEFAULT_ALERT_RULE_CHANNELS = ['in_app', 'socket']
 
 /**
  * 推送渠道归一化：未勾选任何外部渠道时落为「仅站内 + 实时」。
- * 后端空数组语义为「全选」，故保存前显式收敛。
+ * 与后端 ``resolve_alert_rule_channels`` 对齐（空 → in_app+socket）；
+ * 注意 LAN 过滤 ``resolve_lan_channels`` 才是「空=全选」，两套语义不要混用。
  */
 function normalizeAlertRuleChannels(value: unknown): string[] {
   const list = Array.isArray(value)

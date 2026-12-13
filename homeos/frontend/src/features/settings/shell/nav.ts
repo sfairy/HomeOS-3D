@@ -99,13 +99,13 @@ const GROUP_ICONS: Record<string, Component> = {
 }
 
 // 构建侧栏导航分组：按功能码明细收起未授权的模块 Tab，并附加图标与独立保存标记
-export function buildNavGroups(featureAccess?: Record<string, boolean>) {
+export function buildNavGroups(featureAccess?: Record<string, boolean>, featuresLoaded?: boolean) {
   return NAV_STRUCTURE.map((group) => ({
     id: group.id,
     label: groupLabel(group.id),
     icon: GROUP_ICONS[group.id],
     tabs: group.tabs
-      .filter((id) => isTabFeatureGranted(id, featureAccess))
+      .filter((id) => isTabFeatureGranted(id, featureAccess, featuresLoaded))
       .map((id) => ({
         id,
         label: tabLabel(id),

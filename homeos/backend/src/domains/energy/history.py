@@ -160,7 +160,8 @@ def read_year_history(session: Any, ids: list[str], today: Any, *, unit: str | N
     ]
     return {
         "range": "Y",
-        "unit": resolve_unit(session, ids) if ids else "kWh",
+        # 与过滤条件一致：调用方传了 unit 时回显该单位，避免 UI 把电标成气。
+        "unit": unit or (resolve_unit(session, ids) if ids else "kWh"),
         "total": _round2(sum(item["value"] for item in series)),
         "source": source,
         "series": series,

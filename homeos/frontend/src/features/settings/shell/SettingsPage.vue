@@ -161,7 +161,7 @@ import {
   LEGACY_TAB_SECTIONS,
 } from './nav'
 import { isTabFeatureGranted } from '@/kernel/registry/settings-nav'
-import { useLicenseFeatureAccess } from '@/domain/license/license'
+import { hasLicenseFeatureAccess, useLicenseFeatureAccess } from '@/domain/license/license'
 import {
   hasIndependentSettingsPending,
   getIndependentPendingTabIds,
@@ -287,11 +287,11 @@ function onCompactChange(next) {
   })
 }
 
-// 功能码明细（``GET /license/status`` 的 featureAccess）：只用于侧栏与落地页显隐，
-// 未加载时为空对象 → isTabFeatureGranted 一律放行，接口层 403 才是权威拦截点。
+// 功能码明细：与路由门禁一致——未加载时对已登记 Tab fail-closed，避免侧栏假开放。
 const licenseFeatureAccess = useLicenseFeatureAccess()
+const licenseFeaturesLoaded = computed(() => hasLicenseFeatureAccess())
 
-const navGroups = computed(() => buildNavGroups(licenseFeatureAccess.value))
+const navGroups = computed(() => buildNavGroups(licenseFeatureAccess.value, licenseFeaturesLoaded.value))
 
 const showSettingsNav = computed(() => countNavTabs(navGroups.value) >= 1)
 
@@ -303,7 +303,7 @@ const resolvedTab = computed(() => {
   const explicit = route.query.tab
   const tab = explicit ? resolveTab(explicit) : DEFAULT_TAB
   // 未授权增量模块的 Tab 同样回退：直接带 ?tab=voice 进来时不能渲染一个必然被 403 的配置页
-  if (!isTabFeatureGranted(tab, licenseFeatureAccess.value)) {
+  if (!isTabFeatureGranted(tab, licenseFeatureAccess.value, licenseFeaturesLoaded.value)) {
     return DEFAULT_TAB
   }
   return tab
