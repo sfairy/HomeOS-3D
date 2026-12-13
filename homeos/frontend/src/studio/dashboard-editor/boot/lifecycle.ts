@@ -992,7 +992,6 @@ export function bootEditor(): void {
     })
     const {
       coverMotorButtonElement,
-      computeCoverMotorStyleChanges,
       reloadAssetCatalog,
       pollAssetCatalogVersion,
       ensureEntitiesLoaded,
@@ -1148,7 +1147,6 @@ export function bootEditor(): void {
       navigationPropertyNameFromElement,
       resolveComponentStyleValue,
       collectChangedLineChartStyleKeys,
-      formatLineChartStyleValue,
       resolveNavigationStyleValue,
     } = navigationPreview
     const styleApply = bindDeps(styleApplyDeps)({
@@ -1181,20 +1179,15 @@ export function bootEditor(): void {
     const {
       collectChangedTitleButtonStyleKeys,
       collectChangedAirConditionerStyleKeys,
-      formatAirConditionerStyleValue,
       resolveAirConditionerStyleValue,
       collectChangedIconButtonEffectStyleKeys,
-      formatIconButtonEffectStyleValue,
       normalizeSensorKind,
-      formatSensorKindLabel,
       resolvePresenceSensorStyleKeys,
       appliedStylePropertyKey,
       resolveCameraStyleValue,
       collectChangedCameraStyleKeys,
-      formatCameraStyleValue,
       resolvePanelFrameStyleValue,
       collectChangedPanelFrameStyleKeys,
-      formatPanelFrameStyleValue,
       entryStateRecord,
       areStyleValuesEqual,
       onImageAssetUploadButtonClick,
@@ -1245,8 +1238,6 @@ export function bootEditor(): void {
       onErrorDialogCloseButtonClick,
       onShowSharedComponentsButtonClick,
       onComponentTemplateDialogClick,
-      closePopupRenameDialog,
-      createCopyBackupDeps,
       renderCopyBackupDialog,
     } = styleDialogs
     const copyBackupPickers = bindDeps(copyBackupPickersDeps)({
@@ -5003,78 +4994,6 @@ export function bootEditor(): void {
         },
         get navigationStyleApplyTargetDeps() {
           return navigationStyleApplyTargetDeps
-        },
-        get runAltBackup() {
-          return collectChangedLineChartStyleKeys
-        },
-        get runAltCopy() {
-          return resolveComponentStyleValue
-        },
-        get runAltFirst() {
-          return formatAirConditionerStyleValue
-        },
-        get runAltLeft() {
-          return collectChangedAirConditionerStyleKeys
-        },
-        get runAltNew() {
-          return resolveAirConditionerStyleValue
-        },
-        get runAltOuter() {
-          return collectChangedTitleButtonStyleKeys
-        },
-        get runAltPeer() {
-          return resolveNavigationStyleValue
-        },
-        get runAltTwin() {
-          return formatLineChartStyleValue
-        },
-        get runAuxAlt() {
-          return collectChangedIconButtonEffectStyleKeys
-        },
-        get runAuxInner() {
-          return resolveCameraStyleValue
-        },
-        get runAuxLower() {
-          return collectChangedCameraStyleKeys
-        },
-        get runAuxOld() {
-          return resolvePanelFrameStyleValue
-        },
-        get runAuxRight() {
-          return formatCameraStyleValue
-        },
-        get runAuxTwin() {
-          return formatSensorKindLabel
-        },
-        get runAuxVariant() {
-          return formatIconButtonEffectStyleValue
-        },
-        get runCopyBackupDeps() {
-          return createCopyBackupDeps
-        },
-        get runCopyFallback() {
-          return closePopupRenameDialog
-        },
-        get runExtraLocal() {
-          return computeCoverMotorStyleChanges
-        },
-        get runShadow() {
-          return closeOtherPickerMenus
-        },
-        get runVariantAux() {
-          return formatPanelFrameStyleValue
-        },
-        get runVariantExtra() {
-          return collectChangedPanelFrameStyleKeys
-        },
-        get runVariantFallback() {
-          return areStyleValuesEqual
-        },
-        get runVariantLower() {
-          return applyNavigationStyleToTargets
-        },
-        get runVariantTwin() {
-          return collectPendingNavigationStyleKeys
         },
       }
     }
