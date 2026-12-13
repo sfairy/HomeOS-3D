@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+from functools import cache
+
 from ..providers.llm_provider_interface import LlmToolSchema
 
 
@@ -976,13 +978,10 @@ def _business_schemas() -> list[LlmToolSchema]:
     ]
 
 
-def build_home_tool_schemas() -> list[LlmToolSchema]:
-    """返回暴露给 LLM 的工具 schema 列表。
-
-    包含搜索、查状态、控制设备、列房间、房间快照、按房间批量控制等工具。
-    只读洞察工具（能耗 / 历史 / 通知 / 预报）单独一组，便于后续按配置裁剪。
-    """
-    return [
+@cache
+def _home_tool_schemas() -> tuple[LlmToolSchema, ...]:
+    """构建并缓存整张 schema 表（进程内只跑一次）。"""
+    return (
         *_search_and_control_schemas(),
         *_room_and_mode_schemas(),
         *_status_and_scene_schemas(),
@@ -991,4 +990,17 @@ def build_home_tool_schemas() -> list[LlmToolSchema]:
         *_business_schemas(),
         *_automation_schemas(),
         *_automation_draft_schemas(),
-    ]
+    )
+
+
+def build_home_tool_schemas() -> list[LlmToolSchema]:
+    """返回暴露给 LLM 的工具 schema 列表。
+
+    包含搜索、查状态、控制设备、列房间、房间快照、按房间批量控制等工具。
+    只读洞察工具（能耗 / 历史 / 通知 / 预报）单独一组，便于后续按配置裁剪。
+
+    每轮对话都会取一次 schema 表，而表是近千行静态字面量，逐轮重建纯属浪费：
+    这里按进程缓存一次，返回新的 list 但元素共享。schema 表视为只读；调用方要改字段
+    请先 copy.deepcopy，否则会污染所有会话。
+    """
+    return list(_home_tool_schemas())

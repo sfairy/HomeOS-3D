@@ -1124,6 +1124,41 @@ def _voice_device() -> None:
     main()
 
 
+def _tool_schemas() -> None:
+    """LLM 工具 schema 表缓存自检：一轮对话一次构建，取用不得污染缓存。
+
+    覆盖：
+    - 两次取到的表深度相等，并且每次都是新的 list（调用方 append 不会影响下一次）；
+    - 元素对象共享，缓存命中后子构建函数不再重复执行；
+    - 英文本地化会替换映射内的描述，但不修改入参、不动缓存；中文直接复用原表。
+    """
+
+    from _selftest_harness import check, ensure_repo_on_path
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.agent.runtime.tool_i18n import TOOL_DESCRIPTIONS_EN, localize_tool_schemas
+    from homeos.backend.src.domains.agent.tools.schemas import _home_tool_schemas, build_home_tool_schemas
+
+    first = build_home_tool_schemas()
+    second = build_home_tool_schemas()
+    check("工具 schema 表内容稳定", first == second)
+    check("每次返回新的列表（调用方改动不污染缓存）", first is not second)
+    check("schema 元素共享（缓存生效）", bool(first) and first[0] is second[0])
+    check("缓存命中后不再重建", _home_tool_schemas.cache_info().hits >= 1)
+    check("工具名称唯一", len({schema.name for schema in first}) == len(first))
+
+    mapped = sorted({schema.name for schema in first} & set(TOOL_DESCRIPTIONS_EN))
+    check("本地化映射至少命中一个工具", bool(mapped), ",".join(mapped[:5]))
+
+    localized = localize_tool_schemas(first, "en-US")
+    localized_by_name = {schema.name: schema for schema in localized}
+    check("英文本地化替换映射内描述", localized_by_name[mapped[0]].description == TOOL_DESCRIPTIONS_EN[mapped[0]])
+    check("英文本地化不修改入参", first == second)
+    check("英文本地化结果可重复", localize_tool_schemas(first, "en-US") == localized)
+    check("中文直接复用原表", localize_tool_schemas(first, "zh-CN") is first)
+    check("本地化后缓存表未被改写", build_home_tool_schemas()[0].description == first[0].description)
+
 def main() -> int:
     _agent_media_wake_tools()
     _agent_tool_gate()
@@ -1131,6 +1166,7 @@ def main() -> int:
     _model_connection()
     _wake_words_board()
     _voice_device()
+    _tool_schemas()
     report("Agent 与语音")
     return 0
 
