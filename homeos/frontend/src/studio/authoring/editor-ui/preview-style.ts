@@ -1,7 +1,7 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { baseLightingForCurrentStyle } from '../lights/lighting'
 import { normalizeSceneStyle, sceneStyleLabel, type SceneStyleId } from '@/studio/shared/scene-styles'
-import * as three from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { type StudioAppContext } from '../app-context'
 import { createNaturalWoodMaterials, type NaturalWoodMaterialLibrary } from '../materials/natural-wood/materials'
 import { createNaturalWoodEnvironment } from '../materials/natural-wood/environment'
@@ -183,7 +183,7 @@ function createNaturalWoodRuntime(appCtx: StudioAppContext): NaturalWoodRuntime 
   let textureLoading = false
 
   function ensureLibrary(): NaturalWoodMaterialLibrary {
-    library ??= createNaturalWoodMaterials(three as never)
+    library ??= createNaturalWoodMaterials(THREE as never)
     setActiveNaturalWoodLibrary(library)
     return library
   }
@@ -229,7 +229,7 @@ function createNaturalWoodRuntime(appCtx: StudioAppContext): NaturalWoodRuntime 
       const scene = appCtx.threeScene
       const renderer = appCtx.threeRenderer
       if (!scene || !renderer) return
-      environment ??= createNaturalWoodEnvironment(three as never, renderer, scene)
+      environment ??= createNaturalWoodEnvironment(THREE as never, renderer, scene)
       environment.configure(true, { phase: backgroundTheme })
     },
     dispose() {

@@ -1,7 +1,6 @@
 import { StudioAppRuntime } from './app-runtime/contract'
 import { decorateWarmFloor } from './scene/studio-scene-style'
 import { DEFAULT_BASE_LIGHTING, finite, isCourtyardDrawing, normalizeBaseLighting } from './loaders/normalization'
-import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import {
@@ -2713,7 +2712,7 @@ type ThreeNamespace = {
   Color: new (color: unknown) => ThreeColor
 }
 
-const three = ns as unknown as ThreeNamespace
+const three = THREE as unknown as ThreeNamespace
 
 /** 分区板材质参数（由 `plan/floor-finish.ts` 产出）。 */
 type FloorRegionMaterialParams = { brightness: number; roughness: number }

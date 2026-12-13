@@ -6,7 +6,7 @@
  * 每个文件头都写着「从 editor-3d-wiring 拆出」，说明拆分依据不是职责。
  */
 
-import * as three from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { pickEditorItems, type EditorPick } from '../interaction/picking'
 import {
@@ -184,7 +184,7 @@ function heightBoundsOf(
     traverseVisible?: (visit: (node: { isMesh?: boolean }) => void) => void
   } | null
   if (object?.traverseVisible) {
-    const box = new three.Box3()
+    const box = new THREE.Box3()
     let hasMesh = false
     object.traverseVisible((node) => {
       if (!node.isMesh) return
@@ -271,11 +271,11 @@ function overlaySizeOf(element: HTMLElement | HTMLCanvasElement): { width: numbe
 /** 相机 / 射线 / 投影：三者都只依赖相机与画布。 */
 function createCameraApi(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, host?: HTMLElement) {
   const overlayHost: HTMLElement = host ?? canvas
-  const raycaster = new three.Raycaster() as unknown as {
+  const raycaster = new THREE.Raycaster() as unknown as {
     setFromCamera: (coords: { x: number; y: number }, camera: object) => void
     ray?: { origin: Vec3; direction: Vec3 }
   }
-  const screenPoint = new three.Vector3() as unknown as {
+  const screenPoint = new THREE.Vector3() as unknown as {
     set: (x: number, y: number, z: number) => unknown
     project: (camera: object) => { x: number; y: number; z: number }
   }
@@ -334,7 +334,7 @@ function pickWithFrame(
   const camera = runtime.appCtx.threeCamera
   if (!camera) return null
   deps.ensureIndex()
-  const [hit] = pickEditorItems(three as never, {
+  const [hit] = pickEditorItems(THREE as never, {
     raycaster: raycaster as never,
     root: runtime.appCtx.sceneRootNode,
     // 隐藏的物件不再建对象，包围盒回退也必须一起跳过，否则「画面上没有、鼠标却点得中」。
@@ -359,7 +359,7 @@ function createGeometry(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, de
 
   const toWorld = (planX: number, planY: number, elevation = 0): Vec3 => {
     const frame = frames.frame()
-    const world = new three.Vector3(
+    const world = new THREE.Vector3(
       (planX - frame.origin.x) / frame.pixelsPerMeter,
       elevation,
       (planY - frame.origin.y) / frame.pixelsPerMeter,
@@ -370,7 +370,7 @@ function createGeometry(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, de
 
   const fromWorld = (world: Vec3): { x: number; y: number } => {
     const frame = frames.frame()
-    const local = new three.Vector3(world.x, world.y, world.z)
+    const local = new THREE.Vector3(world.x, world.y, world.z)
     if (frame.matrix) local.applyMatrix4(frame.matrix.invert() as never)
     return {
       x: local.x * frame.pixelsPerMeter + frame.origin.x,
@@ -474,7 +474,7 @@ function rebuildIndex(runtime: StudioAppRuntime, state: IndexState, mapper: () =
       return { x: (planX - origin.x) / pixelsPerMeter, z: (planY - origin.y) / pixelsPerMeter }
     },
     instanceOffset: (mesh, index) => {
-      const matrix = new three.Matrix4()
+      const matrix = new THREE.Matrix4()
       ;(mesh as unknown as { getMatrixAt: (i: number, m: object) => void }).getMatrixAt(index, matrix)
       return { x: matrix.elements[12], y: matrix.elements[13], z: matrix.elements[14] }
     },
@@ -875,7 +875,7 @@ function verticalScreenPixelsPerMeter(geometry: Geometry, world: Vec3): number {
 export function screenPixelsPerMeter(runtime: StudioAppRuntime, geometry: Geometry, world: Vec3): number {
   const camera = runtime.appCtx.threeCamera as { quaternion?: unknown } | null
   if (!camera?.quaternion) return 0
-  const right = new three.Vector3(1, 0, 0).applyQuaternion(camera.quaternion as never)
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion as never)
   return projectedPixelsPerMeter(geometry.project, world, {
     x: world.x + right.x,
     y: world.y + right.y,
@@ -1050,7 +1050,7 @@ function focusSceneItem(runtime: StudioAppRuntime, geometry: Geometry, id: strin
   if (!item || !plan || !controls?.target) return
   const world = geometry.toWorld(plan.x, plan.y, plan.elevation + Number(item.height || 0) / 2)
   const target = controls.target
-  const delta = new three.Vector3(
+  const delta = new THREE.Vector3(
     world.x - Number(target.x || 0),
     world.y - Number(target.y || 0),
     world.z - Number(target.z || 0),
@@ -1979,7 +1979,7 @@ function createBindingCore(runtime: StudioAppRuntime, canvas: HTMLCanvasElement,
     host,
   })
   const selection = createSelectionBridge(runtime, geometry.mapper)
-  const surfaceIndex = createSurfaceIndex(three as never)
+  const surfaceIndex = createSurfaceIndex(THREE as never)
   ensureIndex = selection.ensureIndex
   liveObject = selection.liveObject
   const tx: TransactionState = { snapshot: null }

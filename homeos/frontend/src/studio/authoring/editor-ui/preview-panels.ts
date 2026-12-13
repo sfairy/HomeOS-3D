@@ -1,4 +1,4 @@
-import * as three from '/static/vendor/three/0.187.0/three.module.min.js'
+import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { lampItemTypeSet } from '../items/item-catalog'
 
 // ===== asset-preview.ts =====
@@ -51,41 +51,41 @@ function remember(cache: Map<string, string>, key: string, value: string): void 
 }
 
 /** 灯带 / 筒灯的「发光区域示意」：一个薄盒或圆柱 + 自发光面。 */
-function buildLightAreaPreview(item: ThumbnailItem): three.Group {
-  const group = new three.Group()
+function buildLightAreaPreview(item: ThumbnailItem): THREE.Group {
+  const group = new THREE.Group()
   const width = Number(item.width || 0.3)
   const depth = Number(item.depth || 0.3)
-  const bodyColor = item.color ? new three.Color(item.color).getHex() : 0x9aa5b7
-  const body = new three.MeshStandardMaterial({ color: bodyColor, roughness: 0.65 })
-  const glow = new three.MeshStandardMaterial({
+  const bodyColor = item.color ? new THREE.Color(item.color).getHex() : 0x9aa5b7
+  const body = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.65 })
+  const glow = new THREE.MeshStandardMaterial({
     color: LIGHT_EMISSIVE_COLOR,
     emissive: LIGHT_EMISSIVE_COLOR,
     emissiveIntensity: 0.6,
     roughness: 0.8,
   })
   if (item.type === 'downlight') {
-    group.add(new three.Mesh(new three.CylinderGeometry(width / 2, width / 2, 0.035, 40), body))
-    const disc = new three.Mesh(new three.CylinderGeometry(width * 0.42, width * 0.42, 0.005, 40), glow)
+    group.add(new THREE.Mesh(new THREE.CylinderGeometry(width / 2, width / 2, 0.035, 40), body))
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.42, width * 0.42, 0.005, 40), glow)
     disc.position.y = 0.02
     group.add(disc)
     return group
   }
-  group.add(new three.Mesh(new three.BoxGeometry(width, 0.035, depth), body))
-  const panel = new three.Mesh(new three.BoxGeometry(width * 0.92, 0.005, depth * 0.92), glow)
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(width, 0.035, depth), body))
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(width * 0.92, 0.005, depth * 0.92), glow)
   panel.position.y = 0.02
   group.add(panel)
   return group
 }
 
 /** 无外部模型时的兜底：用目录尺寸画一个盒子，至少形状比例是对的。 */
-function buildFallbackBox(item: ThumbnailItem): three.Group {
-  const group = new three.Group()
-  const material = new three.MeshStandardMaterial({
-    color: item.color ? new three.Color(item.color).getHex() : 0x9aa5b7,
+function buildFallbackBox(item: ThumbnailItem): THREE.Group {
+  const group = new THREE.Group()
+  const material = new THREE.MeshStandardMaterial({
+    color: item.color ? new THREE.Color(item.color).getHex() : 0x9aa5b7,
     roughness: 0.72,
   })
-  const mesh = new three.Mesh(
-    new three.BoxGeometry(Number(item.width || 0.4), Number(item.height || 0.4), Number(item.depth || 0.4)),
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(Number(item.width || 0.4), Number(item.height || 0.4), Number(item.depth || 0.4)),
     material,
   )
   group.add(mesh)
@@ -119,27 +119,27 @@ type RuntimeLike = {
   buildItemModel?: (item: unknown) => unknown
 }
 
-function createRendererContext(): { renderer: three.WebGLRenderer; scene: three.Scene } {
-  const renderer = new three.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false })
+function createRendererContext(): { renderer: THREE.WebGLRenderer; scene: THREE.Scene } {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: false })
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2))
   renderer.setSize(THUMBNAIL_WIDTH, THUMBNAIL_HEIGHT)
-  renderer.outputColorSpace = three.SRGBColorSpace
-  renderer.toneMapping = three.ACESFilmicToneMapping
+  renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.15
-  const scene = new three.Scene()
-  scene.add(new three.HemisphereLight(0xffffff, 0x82796d, 2.4))
-  const keyLight = new three.DirectionalLight(0xffffff, 3)
+  const scene = new THREE.Scene()
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x82796d, 2.4))
+  const keyLight = new THREE.DirectionalLight(0xffffff, 3)
   keyLight.position.set(4, 7, 5)
   scene.add(keyLight)
   return { renderer, scene }
 }
 
 /** 按包围盒居中 + 正交取景，返回相机（同一套公式）。 */
-function frameObject(object: three.Object3D, modelType = ''): three.OrthographicCamera | null {
-  const box = new three.Box3().setFromObject(object)
+function frameObject(object: THREE.Object3D, modelType = ''): THREE.OrthographicCamera | null {
+  const box = new THREE.Box3().setFromObject(object)
   if (box.isEmpty()) return null
-  const center = box.getCenter(new three.Vector3())
-  const size = box.getSize(new three.Vector3())
+  const center = box.getCenter(new THREE.Vector3())
+  const size = box.getSize(new THREE.Vector3())
   object.position.sub(center)
   const extent = Math.max(size.x, size.y, size.z, 0.05) * 1.1
   // 细高件（旋转楼梯 / 浴霸）按正方形包围盒取景会留大片空白：把视口收进去，
@@ -147,7 +147,7 @@ function frameObject(object: three.Object3D, modelType = ''): three.Orthographic
   const zoom = modelType === 'spiral-stairs' || modelType === 'bath-heater' ? 1.65 : 1
   const aspect = THUMBNAIL_WIDTH / THUMBNAIL_HEIGHT
   const halfHeight = extent / zoom
-  const camera = new three.OrthographicCamera(
+  const camera = new THREE.OrthographicCamera(
     -halfHeight * aspect,
     halfHeight * aspect,
     halfHeight,
@@ -163,7 +163,7 @@ function frameObject(object: three.Object3D, modelType = ''): three.Orthographic
 
 export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbnailRenderer {
   const cache = new Map<string, string>()
-  let context: { renderer: three.WebGLRenderer; scene: three.Scene } | null = null
+  let context: { renderer: THREE.WebGLRenderer; scene: THREE.Scene } | null = null
   let disposed = false
   /** 串行化：同一时刻只允许一次渲染，避免多张卡片同时抢一个 WebGL 上下文。 */
   let queue: Promise<unknown> = Promise.resolve()
@@ -179,10 +179,10 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
    * 只有「没有外部模型」的类型会走到这里；返回空组（比如分派族全未命中）时
    * 退回按尺寸画的盒子，保证任何一张卡都有预览。
    */
-  const buildProceduralObject = (item: ThumbnailItem): three.Object3D | null => {
+  const buildProceduralObject = (item: ThumbnailItem): THREE.Object3D | null => {
     if (typeof runtime.buildItemModel !== 'function') return null
     try {
-      const object = runtime.buildItemModel(item) as three.Object3D | null
+      const object = runtime.buildItemModel(item) as THREE.Object3D | null
       return object && object.children.length ? object : null
     } catch {
       // 程序化构建依赖运行期状态（楼层 / 墙体），异常时宁可退回盒子也不要空着。
@@ -191,7 +191,7 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
   }
 
   /** 取模型：外部 GLB 优先，程序化件用真实几何，灯光走发光示意图。 */
-  const buildObject = async (item: ThumbnailItem): Promise<three.Object3D | null> => {
+  const buildObject = async (item: ThumbnailItem): Promise<THREE.Object3D | null> => {
     if (lampItemTypeSet.has(item.type)) return buildLightAreaPreview(item)
     const manager = runtime.externalModelRegistry
     if (!manager || !manager.hasExternalModelForItem(item)) {
@@ -202,7 +202,7 @@ export function createAssetThumbnailRenderer(runtime: RuntimeLike): AssetThumbna
     } catch {
       return null
     }
-    const group = new three.Group()
+    const group = new THREE.Group()
     // 材质取参与场景同源：漏了这一层，缩略图就是默认冷色，和实际摆放的暖木色对不上。
     const loadOptions = runtime.materialLoadOptionsForItem?.(item) ?? {}
     // 少数类型（电视走程序化机身）即使登记了 GLB 也拒绝挂载：此时退回按尺寸画的盒子，
