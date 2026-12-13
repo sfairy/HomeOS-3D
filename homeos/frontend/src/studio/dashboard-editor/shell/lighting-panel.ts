@@ -234,30 +234,31 @@ export function lightStatisticsEntityListClickEvent(deps: LightingPanelDeps) {
     deps.projectAspectRatioElement.textContent = '等待输入有效分辨率'
     return
   }
-  const $a2 =
+  const canvasWidthCandidate =
       !deps.editorCtx.resizeWarningResolveState && deps.editorCtx.isAspectLocked
         ? deps.editorCtx.lockedCanvasWidthState
         : statisticsReplaceElement,
-    Fa2 =
+    canvasHeightCandidate =
       !deps.editorCtx.resizeWarningResolveState && deps.editorCtx.isAspectLocked
         ? deps.editorCtx.lockedCanvasWidth
         : statisticsRemoveElement,
-    imageEntityOptionElement = greatestCommonDivisor($a2, Fa2)
-  deps.projectAspectRatioElement.textContent = $a2 / imageEntityOptionElement + ' : ' + Fa2 / imageEntityOptionElement
+    imageEntityOptionElement = greatestCommonDivisor(canvasWidthCandidate, canvasHeightCandidate)
+  deps.projectAspectRatioElement.textContent =
+    canvasWidthCandidate / imageEntityOptionElement + ' : ' + canvasHeightCandidate / imageEntityOptionElement
 }
 
 export function imageEntityDraftDocument(
   deps: LightingPanelDeps,
   imageActionKey = !!deps.editorCtx.resizeWarningResolveState,
 ) {
-  const Sn2 = imageActionKey || deps.editorCtx.isAspectLocked
+  const isAspectLockedNow = imageActionKey || deps.editorCtx.isAspectLocked
   ;(deps.projectAspectLockElement.disabled = imageActionKey),
-    deps.projectAspectLockElement.setAttribute('aria-pressed', String(Sn2)),
-    deps.projectAspectLockElement.classList.toggle('locked', Sn2),
-    (deps.projectAspectLockLabelElement.textContent = imageActionKey ? '固定' : Sn2 ? '已锁定' : '锁定'),
+    deps.projectAspectLockElement.setAttribute('aria-pressed', String(isAspectLockedNow)),
+    deps.projectAspectLockElement.classList.toggle('locked', isAspectLockedNow),
+    (deps.projectAspectLockLabelElement.textContent = imageActionKey ? '固定' : isAspectLockedNow ? '已锁定' : '锁定'),
     (deps.projectAspectLockElement.title = imageActionKey
       ? 'HomeOS画布使用固定比例'
-      : Sn2
+      : isAspectLockedNow
         ? '点击解锁画布比例'
         : '锁定当前画布比例')
 }
@@ -284,15 +285,15 @@ export function openAssetPicker(deps: LightingPanelDeps, assetTriggerButton: any
         assetOptionButtonElement > 4320
       )
         return
-      let round2 = Math.round((assetOptionButtonElement * assetCurrentRecord) / assetInitialIndex)
-      ;(round2 < 320 || round2 > 7680) &&
-        ((round2 = Math.max(320, Math.min(7680, round2))),
+      let computedWidth = Math.round((assetOptionButtonElement * assetCurrentRecord) / assetInitialIndex)
+      ;(computedWidth < 320 || computedWidth > 7680) &&
+        ((computedWidth = Math.max(320, Math.min(7680, computedWidth))),
         (assetOptionButtonElement = Math.max(
           240,
-          Math.min(4320, Math.round((round2 * assetInitialIndex) / assetCurrentRecord)),
+          Math.min(4320, Math.round((computedWidth * assetInitialIndex) / assetCurrentRecord)),
         )),
         (deps.projectCanvasHeightElement.value = String(assetOptionButtonElement))),
-        (deps.projectCanvasWidthElement.value = String(round2))
+        (deps.projectCanvasWidthElement.value = String(computedWidth))
     }
   }
 }

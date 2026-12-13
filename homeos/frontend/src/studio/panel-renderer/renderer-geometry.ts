@@ -206,16 +206,16 @@ export function updateMultiSelectionHandleScale(this: PanelRenderer, multiSelect
 }
 
 export function appendMultiSelectionBounds(this: PanelRenderer) {
-  const edScaleRecords2 = this.selectedScaleRecords()
-  if (!edScaleRecords2.length) return
-  const scaleRecordsBounds2 = this.scaleRecordsBounds(edScaleRecords2),
+  const scaleTargets = this.selectedScaleRecords()
+  if (!scaleTargets.length) return
+  const scaleBounds = this.scaleRecordsBounds(scaleTargets),
     multiSelectionBoundsElement = document.createElement('div')
   ;(multiSelectionBoundsElement.className = 'hb-selection-bounds hb-multi-selection-bounds'),
     Object.assign(multiSelectionBoundsElement.style, {
-      left: scaleRecordsBounds2.left + 'px',
-      top: scaleRecordsBounds2.top + 'px',
-      width: Math.max(1, scaleRecordsBounds2.right - scaleRecordsBounds2.left) + 'px',
-      height: Math.max(1, scaleRecordsBounds2.bottom - scaleRecordsBounds2.top) + 'px',
+      left: scaleBounds.left + 'px',
+      top: scaleBounds.top + 'px',
+      width: Math.max(1, scaleBounds.right - scaleBounds.left) + 'px',
+      height: Math.max(1, scaleBounds.bottom - scaleBounds.top) + 'px',
     })
   for (const cornerName of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
     const cornerMarkerElement = document.createElement('i')
@@ -228,16 +228,16 @@ export function appendMultiSelectionBounds(this: PanelRenderer) {
     (multiResizeHandleElement.className = 'hb-transform-handle hb-resize-handle'),
     (multiResizeHandleElement.title = '拖动整体缩放'),
     multiResizeHandleElement.addEventListener('pointerdown', (resizePointerEvent) =>
-      this.startComponentsScale(resizePointerEvent, edScaleRecords2, scaleRecordsBounds2, multiSelectionBoundsElement),
+      this.startComponentsScale(resizePointerEvent, scaleTargets, scaleBounds, multiSelectionBoundsElement),
     )
   const multiRotateHandleElement = document.createElement('button')
   ;(multiRotateHandleElement.type = 'button'),
     (multiRotateHandleElement.className = 'hb-transform-handle hb-rotate-handle'),
     (multiRotateHandleElement.title = '拖动整体旋转'),
     multiRotateHandleElement.addEventListener('pointerdown', (rotatePointerEvent) =>
-      this.startComponentsRotate(rotatePointerEvent, edScaleRecords2, scaleRecordsBounds2, multiSelectionBoundsElement),
+      this.startComponentsRotate(rotatePointerEvent, scaleTargets, scaleBounds, multiSelectionBoundsElement),
     ),
     multiSelectionBoundsElement.append(multiResizeHandleElement, multiRotateHandleElement),
-    (edScaleRecords2[0]?.host?.parentElement || this.canvas).append(multiSelectionBoundsElement),
+    (scaleTargets[0]?.host?.parentElement || this.canvas).append(multiSelectionBoundsElement),
     this.updateMultiSelectionHandleScale(multiSelectionBoundsElement)
 }
