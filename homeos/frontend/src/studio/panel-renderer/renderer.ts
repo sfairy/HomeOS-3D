@@ -785,11 +785,11 @@ export class PanelRenderer {
   ['tryOpenPendingEntityDetails']() {
     const pendingEntityDetails = this.pendingEntityDetails
     if (!pendingEntityDetails) return false
-    const runtimeEntityId2 = this.runtimeEntityId(pendingEntityDetails.component?.bindings?.entity?.entityId)
+    const pendingEntityRuntimeId = this.runtimeEntityId(pendingEntityDetails.component?.bindings?.entity?.entityId)
     return !this.entityCatalogReady ||
-      (pendingEntityDetails.reason === 'water-heater' && !this.waterHeaterDetailsReady(runtimeEntityId2)) ||
+      (pendingEntityDetails.reason === 'water-heater' && !this.waterHeaterDetailsReady(pendingEntityRuntimeId)) ||
       (pendingEntityDetails.reason === 'electric-bed-catalog' &&
-        this.deviceProfile(runtimeEntityId2)?.deviceType !== 'electric-bed')
+        this.deviceProfile(pendingEntityRuntimeId)?.deviceType !== 'electric-bed')
       ? false
       : (this.cancelPendingEntityDetails(),
         this.showEntityDetails(pendingEntityDetails.component, {
@@ -810,10 +810,10 @@ export class PanelRenderer {
     powerTargetComponent: any,
     powerTargetEntityId = powerTargetComponent?.bindings?.entity?.entityId || '',
   ) {
-    const runtimeEntityId3 = this.runtimeEntityId(powerTargetEntityId),
-      deviceProfile = this.deviceProfile(runtimeEntityId3) || this.deviceProfile(powerTargetEntityId),
-      resolvedPowerEntityId = entityPowerTarget(runtimeEntityId3, powerTargetComponent, deviceProfile)
-    if (resolvedPowerEntityId !== runtimeEntityId3) return this.runtimeEntityId(resolvedPowerEntityId)
+    const powerTargetRuntimeId = this.runtimeEntityId(powerTargetEntityId),
+      deviceProfile = this.deviceProfile(powerTargetRuntimeId) || this.deviceProfile(powerTargetEntityId),
+      resolvedPowerEntityId = entityPowerTarget(powerTargetRuntimeId, powerTargetComponent, deviceProfile)
+    if (resolvedPowerEntityId !== powerTargetRuntimeId) return this.runtimeEntityId(resolvedPowerEntityId)
     const relatedPopupRelation = relatedPopupContext(
       powerTargetComponent,
       this.entityMetadata,
@@ -826,16 +826,16 @@ export class PanelRenderer {
       )
       if (siblingEntityRecord?.entityId) return this.runtimeEntityId(siblingEntityRecord.entityId)
     }
-    return runtimeEntityId3
+    return powerTargetRuntimeId
   }
   ['runtimePowerComponent'](
     runtimePowerSourceComponent: any,
     runtimePowerEntityId = runtimePowerSourceComponent?.bindings?.entity?.entityId || '',
   ) {
     const profiledComponent = this.profiledComponent(runtimePowerSourceComponent, runtimePowerEntityId),
-      runtimeEntityId4 = this.runtimeEntityId(runtimePowerEntityId),
+      powerEntityRuntimeId = this.runtimeEntityId(runtimePowerEntityId),
       powerEntityId = this.powerEntityId(profiledComponent, runtimePowerEntityId)
-    return !powerEntityId || (powerEntityId === runtimeEntityId4 && runtimeEntityId4 === runtimePowerEntityId)
+    return !powerEntityId || (powerEntityId === powerEntityRuntimeId && powerEntityRuntimeId === runtimePowerEntityId)
       ? profiledComponent
       : {
           ...profiledComponent,
@@ -1146,14 +1146,14 @@ export class PanelRenderer {
             )
           } else {
             const hasSingleSelection = this.selectedComponentIds.size === 1,
-              componentSelectionOverlay2 = hasSingleSelection
+              selectionOverlayElement = hasSingleSelection
                 ? this.createComponentSelectionOverlay(hostedComponentElement, hostedComponentRecord)
                 : hostedComponentElement
             this.appendTransformHandles(
               hostedComponentElement,
               hostedComponentRecord,
               hasSingleSelection,
-              componentSelectionOverlay2 || hostedComponentElement,
+              selectionOverlayElement || hostedComponentElement,
             )
           }
         }
@@ -1372,20 +1372,20 @@ export class PanelRenderer {
         // 否则会继续用旧管线画同一个舞台。
         expectedInteractionComponent.properties?.lightingModeVersion ===
           actualInteractionComponent.properties?.lightingModeVersion
-    let retainedInteraction3d2 = this.retainedInteraction3d
+    let retainedInteraction = this.retainedInteraction3d
     if (
-      (retainedInteraction3d2 &&
+      (retainedInteraction &&
         (!array ||
-          retainedInteraction3d2.host.parentElement !== this.canvas ||
+          retainedInteraction.host.parentElement !== this.canvas ||
           !interaction3dMatches(
-            retainedInteraction3d2.component,
-            interaction3dComponentMap.get(retainedInteraction3d2.component.id),
+            retainedInteraction.component,
+            interaction3dComponentMap.get(retainedInteraction.component.id),
           ) ||
           interaction3dComponents.some(
-            (remainingInteractionComponent) => remainingInteractionComponent.id !== retainedInteraction3d2.component.id,
+            (remainingInteractionComponent) => remainingInteractionComponent.id !== retainedInteraction.component.id,
           )) &&
-        (this.releaseRetainedInteraction3d(), (retainedInteraction3d2 = null)),
-      array && !retainedInteraction3d2 && !interaction3dComponents.length)
+        (this.releaseRetainedInteraction3d(), (retainedInteraction = null)),
+      array && !retainedInteraction && !interaction3dComponents.length)
     )
       for (const [staleComponentId, staleHostElement] of this.componentHosts) {
         const staleComponentRecord = this.componentRecords.get(staleComponentId)
@@ -1396,22 +1396,22 @@ export class PanelRenderer {
             !interaction3dMatches(staleComponentRecord, interaction3dComponentMap.get(staleComponentId))
           )
         ) {
-          ;(retainedInteraction3d2 = {
+          ;(retainedInteraction = {
             component: structuredClone(staleComponentRecord),
             host: staleHostElement,
             timer: null as any,
           }),
-            (this.retainedInteraction3d = retainedInteraction3d2),
+            (this.retainedInteraction3d = retainedInteraction),
             (staleHostElement.hidden = true),
             (staleHostElement.inert = true),
             staleHostElement.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(false),
-            (retainedInteraction3d2.timer = setTimeout(() => {
-              this.retainedInteraction3d === retainedInteraction3d2 && this.releaseRetainedInteraction3d()
+            (retainedInteraction.timer = setTimeout(() => {
+              this.retainedInteraction3d === retainedInteraction && this.releaseRetainedInteraction3d()
             }, 120000))
           break
         }
       }
-    retainedInteraction3d2 && hostByComponentId.set(retainedInteraction3d2.component.id, retainedInteraction3d2.host)
+    retainedInteraction && hostByComponentId.set(retainedInteraction.component.id, retainedInteraction.host)
     for (const [existingInteractionId, existingInteractionHostElement] of this.componentHosts)
       (isForcedRender || array) &&
         this.componentRecords.get(existingInteractionId)?.type === 'interaction3d' &&
@@ -1420,7 +1420,7 @@ export class PanelRenderer {
         hostByComponentId.set(existingInteractionId, existingInteractionHostElement)
     const retainedHostIdSet = new Set()
     for (const [hostComponentId] of hostByComponentId) {
-      if (retainedInteraction3d2?.component.id === hostComponentId) {
+      if (retainedInteraction?.component.id === hostComponentId) {
         retainedHostIdSet.add(hostComponentId)
         continue
       }
@@ -1440,7 +1440,7 @@ export class PanelRenderer {
         (canvasHostElement) =>
           canvasHostElement.parentElement === this.canvas &&
           (renderedComponentIdSet.has(canvasHostElement.dataset.componentId) ||
-            canvasHostElement === retainedInteraction3d2?.host) &&
+            canvasHostElement === retainedInteraction?.host) &&
           (canvasHostElement.querySelector('.hb-floorplan-auto-diagram-preview') ||
             retainedHostIdSet.has(canvasHostElement.dataset.componentId)),
       ),
@@ -1460,16 +1460,16 @@ export class PanelRenderer {
       this.renderComponent(pageComponentRecord, this.canvas, 0, hostByComponentId, effectLayerByComponentId)
     for (const pageSharedComponentRecord of sharedComponentList)
       this.renderComponent(pageSharedComponentRecord, this.canvas, 100000, hostByComponentId, effectLayerByComponentId)
-    retainedInteraction3d2 &&
-      componentRecordById.has(retainedInteraction3d2.component.id) &&
-      ((retainedInteraction3d2.host.inert = false),
-      retainedInteraction3d2.prewarmed &&
-        ((retainedInteraction3d2.host.style.opacity = ''),
-        (retainedInteraction3d2.host.style.pointerEvents = ''),
-        retainedInteraction3d2.host.removeAttribute('aria-hidden')),
-      clearTimeout(retainedInteraction3d2.timer),
+    retainedInteraction &&
+      componentRecordById.has(retainedInteraction.component.id) &&
+      ((retainedInteraction.host.inert = false),
+      retainedInteraction.prewarmed &&
+        ((retainedInteraction.host.style.opacity = ''),
+        (retainedInteraction.host.style.pointerEvents = ''),
+        retainedInteraction.host.removeAttribute('aria-hidden')),
+      clearTimeout(retainedInteraction.timer),
       (this.retainedInteraction3d = null),
-      retainedInteraction3d2.host.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(true)),
+      retainedInteraction.host.querySelector('.hb-interaction3d-host')?.setInteraction3dPageVisible?.(true)),
       this.syncActiveGroup(),
       this.syncSelection(),
       this.runtimeEffectImageLoader.pruneDisconnected(),
@@ -2024,11 +2024,11 @@ export class PanelRenderer {
   }
   ['resize']() {
     if (!this.viewport || !this.document) return
-    const clientWidth2 = this.container.clientWidth,
-      clientHeight2 = this.container.clientHeight
-    if (!clientWidth2 || !clientHeight2) return
-    const canvasScaleX = clientWidth2 / this.document.canvas.width,
-      canvasScaleY = clientHeight2 / this.document.canvas.height,
+    const containerWidth = this.container.clientWidth,
+      containerHeight = this.container.clientHeight
+    if (!containerWidth || !containerHeight) return
+    const canvasScaleX = containerWidth / this.document.canvas.width,
+      canvasScaleY = containerHeight / this.document.canvas.height,
       scaleMode = this.options.scaleMode || this.document.canvas.scaleMode || 'contain',
       fitScale = scaleMode === 'cover' ? Math.max(canvasScaleX, canvasScaleY) : Math.min(canvasScaleX, canvasScaleY),
       appliedScaleXValue = scaleMode === 'stretch' ? canvasScaleX : fitScale,
@@ -2038,7 +2038,7 @@ export class PanelRenderer {
       (this.canvas.style.transform = 'scale(' + appliedScaleXValue + ', ' + appliedScaleYValue + ')'),
       (this.viewport.style.width = this.document.canvas.width * appliedScaleXValue + 'px'),
       (this.viewport.style.height = this.document.canvas.height * appliedScaleYValue + 'px'),
-      (this.container.dataset.viewportAspect = (clientWidth2 / clientHeight2).toFixed(3)),
+      (this.container.dataset.viewportAspect = (containerWidth / containerHeight).toFixed(3)),
       (this.container.dataset.renderScale = Math.min(appliedScaleXValue, appliedScaleYValue).toFixed(4))
     for (const [componentHostKey, componentHost] of this.componentHosts)
       this.updateTransformHandleScale(componentHost, this.componentRecords.get(componentHostKey))

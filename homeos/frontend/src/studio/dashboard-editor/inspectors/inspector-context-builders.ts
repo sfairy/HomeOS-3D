@@ -2,7 +2,7 @@
 import type { EditorContext } from '../canvas/editor-context'
 import { syncTitleButtonInspector as syncTitleButtonInspectorExternal } from './home/title-button-inspector'
 import { syncLightStatisticsInspector as syncLightStatisticsInspectorExternal } from './home/light-statistics-inspector'
-import { findComponent as findComponent2 } from '../component-tree'
+import { findComponent } from '../component-tree'
 import { syncCameraInspector as syncCameraInspectorExternal } from './home/camera-inspector'
 import { syncVacuumMapInspector as syncVacuumMapInspectorExternal } from './home/vacuum-map-inspector'
 import {
@@ -500,7 +500,7 @@ export function buildCameraInspectorContext(deps: InspectorContextsDeps) {
     cameraActionControlsElement: deps.cameraActionControlsElement,
     // 摄像头检查器的写属性控件交互在 `home-camera-inspector.ts` 里挂（宿主只减不增）。
     mutateDocument: deps.mutateDocument,
-    findComponent: findComponent2,
+    findComponent,
     getSelectedComponentId: () => deps.editorCtx.selectedComponentId,
   }
 }
@@ -1078,7 +1078,7 @@ export function retainExistingSelection(deps: InspectorContextsDeps, documentToC
       : []
   ;(deps.editorCtx.selectedComponentIdsSet = new Set(
     candidateSelectionIds.filter((componentIdCandidate) => {
-      const candidateComponent = findComponent2(documentToCheck, componentIdCandidate)
+      const candidateComponent = findComponent(documentToCheck, componentIdCandidate)
       return (
         candidateComponent && (candidateComponent.scope !== 'page' || candidateComponent.page?.path === pagePathFilter)
       )

@@ -46,7 +46,7 @@ import { createInteraction3dEditorPickers } from '../../bridge/editor-pickers'
 import { createEditorAssetToolbar } from '../picker'
 import { actionNeedsCurrentEntity } from '../../shared/action-rules'
 import {
-  findComponent as findComponent2,
+  findComponent,
   findComponentInItems,
   findComponentLocation,
 } from '../component-tree'
@@ -2985,7 +2985,7 @@ export function bootEditor(): void {
       componentGroupRenameFormElement.addEventListener('submit', (groupRenameSubmitEvent: any) => {
         groupRenameSubmitEvent.preventDefault()
         const groupComponentId = componentGroupRenameDialogElement.dataset.groupId || '',
-          renamedGroupComponent = findComponent2(editorCtx.activeProject?.document, groupComponentId)?.component
+          renamedGroupComponent = findComponent(editorCtx.activeProject?.document, groupComponentId)?.component
         if (!renamedGroupComponent || renamedGroupComponent.type !== 'group') {
           componentGroupRenameDialogElement.close()
           return
@@ -3003,7 +3003,7 @@ export function bootEditor(): void {
           return
         }
         mutateDocument((onPageActionsButtonClick: any) => {
-          const pageMenuWasHidden = findComponent2(onPageActionsButtonClick, groupComponentId)?.component
+          const pageMenuWasHidden = findComponent(onPageActionsButtonClick, groupComponentId)?.component
           pageMenuWasHidden?.type === 'group' &&
             (pageMenuWasHidden.properties = {
               ...(pageMenuWasHidden.properties || {}),
@@ -3087,7 +3087,7 @@ export function bootEditor(): void {
           const visibilityFlags = actionComponentIds
             .map(
               (onCopyComponentSuccessGoButtonClick) =>
-                findComponent2(editorCtx.activeProject?.document, onCopyComponentSuccessGoButtonClick)?.component,
+                findComponent(editorCtx.activeProject?.document, onCopyComponentSuccessGoButtonClick)?.component,
             )
             .filter(Boolean)
             .map((onCopyComponentSuccessDialogClick) => onCopyComponentSuccessDialogClick.style?.visible !== false)
@@ -3355,7 +3355,7 @@ export function bootEditor(): void {
       }),
         onTimeInspectorFormSubmit.addEventListener('input', () => {
           if (!editorCtx.activeProject || !editorCtx.selectedComponentId) return
-          const timeInspectorSubmitEventState = findComponent2(
+          const timeInspectorSubmitEventState = findComponent(
               editorCtx.activeProject.document,
               editorCtx.selectedComponentId,
             ),
@@ -3689,7 +3689,7 @@ export function bootEditor(): void {
       selectedComponent: removedComponent,
       projectCanvas: () => editorCtx.activeProject?.document?.canvas || {},
       mutateDocument,
-      findComponent: findComponent2,
+      findComponent,
       settleDialog: settleAutoDiagramDialog,
       closeDialog: closeAutoDiagramDialog,
       cancelRemoveDraftDocument,
@@ -3703,7 +3703,7 @@ export function bootEditor(): void {
       coverMotorButtonElement,
       createComponentFromTemplate,
       editorCtx,
-      findComponent2,
+      findComponent,
       findComponentLocation,
       floorplanAutoDiagramFloorSelectElement,
       floorplanAutoDiagramFolderTextInputElement,
@@ -3794,7 +3794,7 @@ export function bootEditor(): void {
       }
       const effectComponentId = editorCtx.selectedComponentId
       mutateDocument((effectChangeDraftDocument: any) => {
-        const effectComponentInDraft = findComponent2(effectChangeDraftDocument, effectComponentId)?.component
+        const effectComponentInDraft = findComponent(effectChangeDraftDocument, effectComponentId)?.component
         if (!effectComponentInDraft || effectComponentInDraft.type !== 'icon-button-effect') return
         if (
           ((effectComponentInDraft.properties = {
@@ -3853,7 +3853,7 @@ export function bootEditor(): void {
       !effectLayoutOptionElementElement ||
         !effectLayoutComponentId ||
         mutateDocument((effectLayoutDraftDocument: any) => {
-          const effectLayoutComponent = findComponent2(effectLayoutDraftDocument, effectLayoutComponentId)?.component
+          const effectLayoutComponent = findComponent(effectLayoutDraftDocument, effectLayoutComponentId)?.component
           !effectLayoutComponent ||
             effectLayoutComponent.type !== 'icon-button-effect' ||
             (effectLayoutComponent.properties = {
@@ -3884,7 +3884,7 @@ export function bootEditor(): void {
       }
       effectImageAlignDialogElement.close(),
         mutateDocument((alignDraftDocument: any) => {
-          const alignComponent = findComponent2(alignDraftDocument, alignSourceComponentId)?.component,
+          const alignComponent = findComponent(alignDraftDocument, alignSourceComponentId)?.component,
             currentAlignPage =
               alignDraftDocument.pages?.find(
                 (alignPageCandidate: any) => alignPageCandidate.path === pageSelectElement.value,
@@ -3946,7 +3946,7 @@ export function bootEditor(): void {
       const buttonVisibleComponentId = editorCtx.selectedComponentId
       buttonVisibleComponentId &&
         mutateDocument((buttonVisibleDraftDocument: any) => {
-          const buttonVisibleComponent = findComponent2(buttonVisibleDraftDocument, buttonVisibleComponentId)?.component
+          const buttonVisibleComponent = findComponent(buttonVisibleDraftDocument, buttonVisibleComponentId)?.component
           !buttonVisibleComponent ||
             buttonVisibleComponent.type !== 'icon-button-effect' ||
             (buttonVisibleComponent.properties = {
@@ -3959,7 +3959,7 @@ export function bootEditor(): void {
       const effectVisibleComponentId = editorCtx.selectedComponentId
       effectVisibleComponentId &&
         mutateDocument((effectVisibleDraftDocument: any) => {
-          const effectVisibleComponent = findComponent2(effectVisibleDraftDocument, effectVisibleComponentId)?.component
+          const effectVisibleComponent = findComponent(effectVisibleDraftDocument, effectVisibleComponentId)?.component
           !effectVisibleComponent ||
             effectVisibleComponent.type !== 'icon-button-effect' ||
             (effectVisibleComponent.properties = {
@@ -4012,7 +4012,7 @@ export function bootEditor(): void {
       const statePrecisionComponentIdState = editorCtx.selectedComponentId
       statePrecisionComponentIdState &&
         mutateDocument((onDoorWindowPerspectiveResetButtonClick: any) => {
-          const statePrecisionComponentValue = findComponent2(
+          const statePrecisionComponentValue = findComponent(
             onDoorWindowPerspectiveResetButtonClick,
             statePrecisionComponentIdState,
           )?.component
@@ -4030,7 +4030,7 @@ export function bootEditor(): void {
       const perspectiveResetComponentId = editorCtx.selectedComponentId
       perspectiveResetComponentId &&
         mutateDocument((perspectiveResetDraftDocument: any) => {
-          const sensorKindComponentState = findComponent2(
+          const sensorKindComponentState = findComponent(
             perspectiveResetDraftDocument,
             perspectiveResetComponentId,
           )?.component
@@ -4075,7 +4075,7 @@ export function bootEditor(): void {
       const perspectiveResetComponent = editorCtx.selectedComponentId
       perspectiveResetComponent &&
         mutateDocument((onCameraFitOptionsClick: any) => {
-          const perspectiveResetComponentState = findComponent2(
+          const perspectiveResetComponentState = findComponent(
             onCameraFitOptionsClick,
             perspectiveResetComponent,
           )?.component
@@ -4108,7 +4108,7 @@ export function bootEditor(): void {
         ? acDeviceTypeOptionElement.dataset.airConditionerDeviceType
         : 'auto'
       mutateDocument((acDeviceTypeDraftDocument: any) => {
-        const acDeviceTypeComponent = findComponent2(acDeviceTypeDraftDocument, requestedAcDeviceType)?.component
+        const acDeviceTypeComponent = findComponent(acDeviceTypeDraftDocument, requestedAcDeviceType)?.component
         !acDeviceTypeComponent ||
           acDeviceTypeComponent.type !== 'air-conditioner' ||
           (acDeviceTypeComponent.properties = {
@@ -4132,7 +4132,7 @@ export function bootEditor(): void {
       airflowVisibleComponentId &&
         (applyAirConditionerPreviewState(airflowVisibleComponentId, 'on'),
         mutateDocument((airflowVisibleDraftDocument: any) => {
-          const airflowVisibleComponent = findComponent2(
+          const airflowVisibleComponent = findComponent(
             airflowVisibleDraftDocument,
             airflowVisibleComponentId,
           )?.component
@@ -4153,7 +4153,7 @@ export function bootEditor(): void {
         const visibilityToggleComponentId = editorCtx.selectedComponentId
         visibilityToggleComponentId &&
           mutateDocument((acVisibilityDraftDocument: any) => {
-            const acVisibilityComponent = findComponent2(
+            const acVisibilityComponent = findComponent(
               acVisibilityDraftDocument,
               visibilityToggleComponentId,
             )?.component
@@ -4172,7 +4172,7 @@ export function bootEditor(): void {
         !airflowMotionComponentId ||
         (applyAirConditionerPreviewState(airflowMotionComponentId, 'on'),
         mutateDocument((airflowMotionDraftDocument: any) => {
-          const airflowMotionComponent = findComponent2(airflowMotionDraftDocument, airflowMotionComponentId)?.component
+          const airflowMotionComponent = findComponent(airflowMotionDraftDocument, airflowMotionComponentId)?.component
           !airflowMotionComponent ||
             airflowMotionComponent.type !== 'air-conditioner' ||
             (airflowMotionComponent.properties = {
@@ -4216,7 +4216,7 @@ export function bootEditor(): void {
         ? coverDirectionOptionElement.dataset.coverKind
         : 'auto'
       mutateDocument((coverDirectionDraftDocument: any) => {
-        const coverDirectionComponent = findComponent2(coverDirectionDraftDocument, requestedCoverDirection)?.component
+        const coverDirectionComponent = findComponent(coverDirectionDraftDocument, requestedCoverDirection)?.component
         coverDirectionComponent &&
           String(coverDirectionComponent.bindings?.entity?.entityId || '').startsWith('cover.') &&
           (coverDirectionComponent.properties = {
@@ -4233,7 +4233,7 @@ export function bootEditor(): void {
         ? motorDirectionOptionElement.dataset.coverDirection
         : 'split'
       mutateDocument((coverDirectionDraftDocumentState: any) => {
-        const requestedMotorDirection = findComponent2(
+        const requestedMotorDirection = findComponent(
           coverDirectionDraftDocumentState,
           motorDirectionComponentId,
         )?.component
@@ -4256,7 +4256,7 @@ export function bootEditor(): void {
         ? motorDirectionOptionElementElement.dataset.coverMotorDirection
         : 'auto'
       mutateDocument((onIconButtonInspectorFormFocusout: any) => {
-        const motorDirectionComponentState = findComponent2(
+        const motorDirectionComponentState = findComponent(
           onIconButtonInspectorFormFocusout,
           motorDirectionComponent,
         )?.component
@@ -4295,7 +4295,7 @@ export function bootEditor(): void {
       areComponentValuesEqual.addEventListener('click', () => {
         const secondComponentValueState = editorCtx.selectedComponentId
         mutateDocument((secondComponentValue: any) => {
-          const rememberNavigationStyleChangeState = findComponent2(
+          const rememberNavigationStyleChangeState = findComponent(
             secondComponentValue,
             secondComponentValueState,
           )?.component
@@ -4316,7 +4316,7 @@ export function bootEditor(): void {
         const navigationPropertyKeyState = editorCtx.selectedComponentId
         navigationPropertyKeyState &&
           mutateDocument((navigationPropertyKey: any) => {
-            const previousPropertyValueState = findComponent2(
+            const previousPropertyValueState = findComponent(
               navigationPropertyKey,
               navigationPropertyKeyState,
             )?.component
@@ -4342,7 +4342,7 @@ export function bootEditor(): void {
       previousPropertyValue.addEventListener('click', () => {
         const navigationSavedPropertyValues = editorCtx.selectedComponentId
         mutateDocument((pruneNavigationSavedSettings: any) => {
-          const navigationSettingsComponentState = findComponent2(
+          const navigationSettingsComponentState = findComponent(
             pruneNavigationSavedSettings,
             navigationSavedPropertyValues,
           )?.component
@@ -4517,7 +4517,7 @@ export function bootEditor(): void {
           return
         }
         mutateDocument((timeChangeDraftDocument: any) => {
-          const timeChangeComponent = findComponent2(timeChangeDraftDocument, timeChangeComponentId)?.component
+          const timeChangeComponent = findComponent(timeChangeDraftDocument, timeChangeComponentId)?.component
           if (!timeChangeComponent || timeChangeComponent.type !== 'time') return
           ;(timeChangeComponent.properties = {
             ...(timeChangeComponent.properties || {}),
@@ -4565,7 +4565,7 @@ export function bootEditor(): void {
         !timeToggleComponentId ||
           (!hourFormatOptionElement && !secondsOptionElement) ||
           mutateDocument((timeToggleDraftDocument: any) => {
-            const timeToggleComponent = findComponent2(timeToggleDraftDocument, timeToggleComponentId)?.component
+            const timeToggleComponent = findComponent(timeToggleDraftDocument, timeToggleComponentId)?.component
             !timeToggleComponent ||
               timeToggleComponent.type !== 'time' ||
               ((timeToggleComponent.properties = {
@@ -4620,7 +4620,7 @@ export function bootEditor(): void {
           return
         }
         mutateDocument((dateChangeDraftDocument: any) => {
-          const dateChangeComponent = findComponent2(dateChangeDraftDocument, dateChangeComponentId)?.component
+          const dateChangeComponent = findComponent(dateChangeDraftDocument, dateChangeComponentId)?.component
           if (!dateChangeComponent || dateChangeComponent.type !== 'date') return
           ;(dateChangeComponent.properties = {
             ...(dateChangeComponent.properties || {}),
@@ -4672,7 +4672,7 @@ export function bootEditor(): void {
         !dateVisibilityComponentId ||
           (!weekdayToggleElement && !dateLunarToggleElement) ||
           mutateDocument((dateVisibilityDraftDocument: any) => {
-            const dateVisibilityComponent = findComponent2(
+            const dateVisibilityComponent = findComponent(
               dateVisibilityDraftDocument,
               dateVisibilityComponentId,
             )?.component
@@ -4781,7 +4781,7 @@ export function bootEditor(): void {
           return
         }
         mutateDocument((weatherChangeDraftDocument: any) => {
-          const weatherChangeComponent = findComponent2(weatherChangeDraftDocument, weatherChangeComponentId)?.component
+          const weatherChangeComponent = findComponent(weatherChangeDraftDocument, weatherChangeComponentId)?.component
           if (!weatherChangeComponent || weatherChangeComponent.type !== 'weather') return
           ;(weatherChangeComponent.properties = {
             ...(weatherChangeComponent.properties || {}),
@@ -4835,7 +4835,7 @@ export function bootEditor(): void {
       forecastEnabledElement: weatherForecastEnabledElement,
       getSelectedComponentId: () => editorCtx.selectedComponentId,
       mutateDocument,
-      findComponent: findComponent2,
+      findComponent,
       fitWeatherComponent: fitWeatherComponentToDimensions,
     })
     attachLineChartInspectorInput({
@@ -4920,7 +4920,7 @@ export function bootEditor(): void {
         const onNavigationVisibilityButtonClickState = editorCtx.selectedComponentId
         onNavigationVisibilityButtonClickState &&
           mutateDocument((onNavigationVisibilityButtonClick: any) => {
-            const navigationVisibilityComponentId = findComponent2(
+            const navigationVisibilityComponentId = findComponent(
               onNavigationVisibilityButtonClick,
               onNavigationVisibilityButtonClickState,
             )?.component
@@ -5100,7 +5100,7 @@ export function bootEditor(): void {
       effectIconName,
       entitiesByEntityId,
       entryStateRecord,
-      findComponent2,
+      findComponent,
       findElement,
       handleOperationError,
       ibeApplyStyleElement,
@@ -5213,7 +5213,7 @@ export function bootEditor(): void {
         sceneControlMode = openPopupNameDialogElement.dataset.sceneControlMode
       ;['switch', 'scene'].includes(sceneControlMode) &&
         mutateDocument((popupNameMode: any) => {
-          const recoveredComponentIdsState = findComponent2(popupNameMode, recoveredSnapshotValue)?.component
+          const recoveredComponentIdsState = findComponent(popupNameMode, recoveredSnapshotValue)?.component
           recoveredComponentIdsState?.type === 'scene-mode' &&
             (recoveredComponentIdsState.properties.controlMode = sceneControlMode)
         })
@@ -5226,7 +5226,7 @@ export function bootEditor(): void {
       setScenePopupEditor: (nextScenePopupEditor: any) => (scenePopupEditor = nextScenePopupEditor),
       getPreviewDialog: () => scenePopupPreviewDialog,
       setPreviewDialog: (nextPreviewDialog: any) => (scenePopupPreviewDialog = nextPreviewDialog),
-      findComponent: findComponent2,
+      findComponent,
       mutateDocument,
       weatherSceneStyle: weatherSceneStyle2,
       currentPage,
@@ -5393,7 +5393,7 @@ export function bootEditor(): void {
       errorDialogConfirmElement,
       closeProjectMenu,
       findAssetById,
-      findComponent2,
+      findComponent,
       handleOperationError,
       hideAssetLargePreview,
       historyEntry,
@@ -5858,7 +5858,7 @@ export function bootEditor(): void {
           mutateDocument((scaleDraftDocumentState: any) => {
             for (const scaledPlacementState of changedScaledPlacementsState) {
               if (!selectedComponentIdIndexSet.has(scaledPlacementState.componentId)) continue
-              const otherPanelId = findComponent2(scaleDraftDocumentState, scaledPlacementState.componentId)?.component
+              const otherPanelId = findComponent(scaleDraftDocumentState, scaledPlacementState.componentId)?.component
               otherPanelId &&
                 ((otherPanelId.position = {
                   ...(otherPanelId.position || {}),

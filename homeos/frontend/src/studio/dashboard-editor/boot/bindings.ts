@@ -58,7 +58,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
     errorDialogConfirmElement,
     closeProjectMenu,
     findAssetById,
-    findComponent2,
+    findComponent,
     handleOperationError,
     hideAssetLargePreview,
     historyEntry,
@@ -124,11 +124,11 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
    * 页面背景不需要 `fit` / 原始尺寸，所以返回 `true` 让调用方跳过图片控件的尺寸探测。
    */
   const applyPageBackgroundAssetId = (componentId: string, nextAssetId: string): boolean => {
-    const selectedComponent = findComponent2(editorCtx.activeProject?.document, componentId)?.component
+    const selectedComponent = findComponent(editorCtx.activeProject?.document, componentId)?.component
     if (selectedComponent?.type !== 'page-background') return false
     if (selectedComponent.properties?.backgroundSource !== 'image') return true
     mutateDocument((assetDraftDocument: any) => {
-      const backgroundComponent = findComponent2(assetDraftDocument, componentId)?.component
+      const backgroundComponent = findComponent(assetDraftDocument, componentId)?.component
       if (backgroundComponent?.type !== 'page-background') return
       backgroundComponent.properties = {
         ...(backgroundComponent.properties || {}),
@@ -197,7 +197,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         assetId = popupModuleExistingElement.dataset.assetId
       if ((hideAssetLargePreview(), closeOtherPickerMenus(), !assetId)) {
         mutateDocument((popupModuleMatch: any) => {
-          const removedDeviceType = findComponent2(popupModuleMatch, popupModuleMatchState)?.component
+          const removedDeviceType = findComponent(popupModuleMatch, popupModuleMatchState)?.component
           // 页面背景：只是清掉自己的 assetId，不动图片控件的 fit / 原始尺寸。
           removedDeviceType?.type === 'page-background' &&
             (removedDeviceType.properties = {
@@ -222,7 +222,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         try {
           const assetImageSize = await measureAssetImageSize(selectedAsset)
           mutateDocument((remainingPopupPropertiesState: any) => {
-            const remainingPopupProperties = findComponent2(
+            const remainingPopupProperties = findComponent(
               remainingPopupPropertiesState,
               popupModuleMatchState,
             )?.component
@@ -235,12 +235,12 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         }
     }),
     ibeAssetButtonElement.addEventListener('click', async () => {
-      const hidden14 = ibeAssetMenuElement.hidden
+      const ibeAssetMenuWasHidden = ibeAssetMenuElement.hidden
       if (
-        (closeOtherPickerMenus(hidden14 ? 'ibe-asset' : null),
-        (ibeAssetMenuElement.hidden = !hidden14),
-        ibeAssetButtonElement.setAttribute('aria-expanded', String(hidden14)),
-        !!hidden14)
+        (closeOtherPickerMenus(ibeAssetMenuWasHidden ? 'ibe-asset' : null),
+        (ibeAssetMenuElement.hidden = !ibeAssetMenuWasHidden),
+        ibeAssetButtonElement.setAttribute('aria-expanded', String(ibeAssetMenuWasHidden)),
+        !!ibeAssetMenuWasHidden)
       ) {
         try {
           await reloadAssetCatalog({
@@ -283,9 +283,9 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
       const popupMenuRectElementElement = bindDocumentPointerSection.target.closest('[data-asset-id]'),
         entryStateKey = editorCtx.selectedComponentId
       if (!popupMenuRectElementElement || !entryStateKey) return
-      const assetId2 = popupMenuRectElementElement.dataset.assetId
+      const menuAssetId = popupMenuRectElementElement.dataset.assetId
       hideAssetLargePreview(), closeOtherPickerMenus()
-      const targetAsset = assetId2 ? findAssetById(assetId2) : null
+      const targetAsset = menuAssetId ? findAssetById(menuAssetId) : null
       let entryStatePath: any = null
       if (targetAsset)
         try {
@@ -295,14 +295,14 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
           return
         }
       mutateDocument((entryStateCount: any) => {
-        const onDocumentPointerdownState = findComponent2(entryStateCount, entryStateKey)?.component
+        const onDocumentPointerdownState = findComponent(entryStateCount, entryStateKey)?.component
         !onDocumentPointerdownState ||
           onDocumentPointerdownState.type !== 'icon-button-effect' ||
           ((onDocumentPointerdownState.properties = {
             ...(onDocumentPointerdownState.properties || {}),
           }),
-          assetId2 && entryStatePath
-            ? ((onDocumentPointerdownState.properties.effectAssetId = assetId2),
+          menuAssetId && entryStatePath
+            ? ((onDocumentPointerdownState.properties.effectAssetId = menuAssetId),
               (onDocumentPointerdownState.properties.effectNaturalWidth = entryStatePath.width),
               (onDocumentPointerdownState.properties.effectNaturalHeight = entryStatePath.height),
               delete onDocumentPointerdownState.properties.effectWidth,
@@ -321,21 +321,24 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         recoveryDialogElement.close()
         return
       }
-      const Ne2 = editorCtx.recoverySnapshot
+      const recoverySnapshot = editorCtx.recoverySnapshot
       // 恢复时把快照里记录的保存尝试接回来，后续保存继续累积指纹。
-      setRecoverySaveAttempts(Array.isArray(Ne2.saveAttempts) ? clone2(Ne2.saveAttempts) : [])
+      setRecoverySaveAttempts(Array.isArray(recoverySnapshot.saveAttempts) ? clone2(recoverySnapshot.saveAttempts) : [])
       ;(editorCtx.recoverySnapshot = null),
         (editorCtx.recoveryConflict = false),
         (editorCtx.activeProject = {
           ...editorCtx.activeProject,
-          document: clone2(Ne2.document),
+          document: clone2(recoverySnapshot.document),
         }),
-        (editorCtx.selectedComponentId = findComponent2(editorCtx.activeProject.document, Ne2.selectedComponentId)
-          ? Ne2.selectedComponentId
+        (editorCtx.selectedComponentId = findComponent(
+          editorCtx.activeProject.document,
+          recoverySnapshot.selectedComponentId,
+        )
+          ? recoverySnapshot.selectedComponentId
           : null)
-      const onDocumentPointerdownValue = Array.isArray(Ne2.selectedComponentIds)
-        ? Ne2.selectedComponentIds.filter((filteredItemsKey: any) =>
-            findComponent2(editorCtx.activeProject.document, filteredItemsKey),
+      const onDocumentPointerdownValue = Array.isArray(recoverySnapshot.selectedComponentIds)
+        ? recoverySnapshot.selectedComponentIds.filter((filteredItemsKey: any) =>
+            findComponent(editorCtx.activeProject.document, filteredItemsKey),
           )
         : []
       ;(editorCtx.selectedComponentIdsSet = new Set(
@@ -346,10 +349,10 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
             : [],
       )),
         (editorCtx.selectionAnchorComponentId = editorCtx.selectedComponentId),
-        (historyState.undo = Array.isArray(Ne2.undo) ? clone2(Ne2.undo) : []),
-        (historyState.redo = Array.isArray(Ne2.redo) ? clone2(Ne2.redo) : []),
+        (historyState.undo = Array.isArray(recoverySnapshot.undo) ? clone2(recoverySnapshot.undo) : []),
+        (historyState.redo = Array.isArray(recoverySnapshot.redo) ? clone2(recoverySnapshot.redo) : []),
         recoveryDialogElement.close(),
-        renderEditorWorkspace(Ne2.selectedPath || null),
+        renderEditorWorkspace(recoverySnapshot.selectedPath || null),
         writeError(),
         syncHistoryButtons()
     }),
@@ -402,14 +405,14 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         imageAssetFolderMenuElement = pageSelectElement.value
       if (!deleteAssetFolderClosestElement || deleteAssetFolderClosestElement.disabled || !imageAssetFolderMenuElement)
         return
-      const Ie7 = editorCtx.componentScopeState,
+      const componentScopeBeforeInsert = editorCtx.componentScopeState,
         componentScope = editorCtx.componentScope,
         effectAssetFolderMenuElement = editorCtx.activeGroupId
-          ? findComponent2(editorCtx.activeProject?.document, editorCtx.activeGroupId)
+          ? findComponent(editorCtx.activeProject?.document, editorCtx.activeGroupId)
           : null,
-        component7 =
+        targetGroupComponent =
           effectAssetFolderMenuElement?.component?.type === 'group' ? effectAssetFolderMenuElement.component : null,
-        scope3 = component7 ? effectAssetFolderMenuElement!.scope : componentScope,
+        targetComponentScope = targetGroupComponent ? effectAssetFolderMenuElement!.scope : componentScope,
         scaleInputElements = newId2('component')
       componentTemplateDialogElement.close(),
         (editorCtx.selectedComponentId = scaleInputElements),
@@ -420,13 +423,18 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
           (scaleInputCaptureEvent: any) => scaleInputCaptureEvent.path === imageAssetFolderMenuElement,
         )
         if (!scaleInputCaptureEventState) throw new Error('当前页面不存在。')
-        const popupActionNameState = component7 ? findComponent2(onPopupActionsMenuClickState, component7.id) : null,
-          component8 = popupActionNameState?.component?.type === 'group' ? popupActionNameState.component : null,
-          sharedComponents3 =
+        const popupActionNameState = targetGroupComponent
+            ? findComponent(onPopupActionsMenuClickState, targetGroupComponent.id)
+            : null,
+          templateGroupComponent =
+            popupActionNameState?.component?.type === 'group' ? popupActionNameState.component : null,
+          templateFallbackChildren =
             componentScope === 'shared'
               ? onPopupActionsMenuClickState.sharedComponents
               : scaleInputCaptureEventState.components,
-          children2 = component8 ? component8.children || (component8.children = []) : sharedComponents3,
+          templateGroupChildren = templateGroupComponent
+            ? templateGroupComponent.children || (templateGroupComponent.children = [])
+            : templateFallbackChildren,
           popupActionTargetIdConfig =
             deleteAssetFolderClosestElement.dataset.templateId === 'flow-line'
               ? '流水线条'
@@ -475,15 +483,15 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
                                                           'page-background'
                                                         ? '页面背景'
                                                         : '图片',
-          scaleInputCaptureEventValue = nextTemplateInstanceName2(children2, popupActionTargetIdConfig),
+          scaleInputCaptureEventValue = nextTemplateInstanceName2(templateGroupChildren, popupActionTargetIdConfig),
           scaleInputValueState = createComponentFromTemplate2(deleteAssetFolderClosestElement.dataset.templateId, {
             id: scaleInputElements,
             instanceName: scaleInputCaptureEventValue,
             canvas: onPopupActionsMenuClickState.canvas,
           })
-        if (component8) {
-          const measuredBoundsOrigin = Number(component8.position?.width || 100),
-            measuredBoundsDraft = Number(component8.position?.height || 100),
+        if (templateGroupComponent) {
+          const measuredBoundsOrigin = Number(templateGroupComponent.position?.width || 100),
+            measuredBoundsDraft = Number(templateGroupComponent.position?.height || 100),
             scaleInputValue = Number(scaleInputValueState.position?.width || 100),
             scaledPlacements = Number(scaleInputValueState.position?.height || 100)
           scaleInputValueState.position = {
@@ -493,9 +501,9 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
           }
         }
         if (
-          (children2.unshift(scaleInputValueState),
-          applyCollectionLayerOrder2(children2),
-          scope3 === 'shared' && !component8)
+          (templateGroupChildren.unshift(scaleInputValueState),
+          applyCollectionLayerOrder2(templateGroupChildren),
+          targetComponentScope === 'shared' && !templateGroupComponent)
         ) {
           for (const documentChangeEventState of onPopupActionsMenuClickState.pages)
             documentChangeEventState.sharedComponentIds = [
@@ -509,8 +517,8 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
       }, imageAssetFolderMenuElement)
       deleteAssetFolderClosestElement.dataset.templateId === 'floorplan-auto-diagram' &&
         scaleInputElementsState.then(() => {
-          editorCtx.componentScopeState === Ie7 &&
-            findComponent2(editorCtx.activeProject?.document, scaleInputElements) &&
+          editorCtx.componentScopeState === componentScopeBeforeInsert &&
+            findComponent(editorCtx.activeProject?.document, scaleInputElements) &&
             settleAutoDiagramDialog(scaleInputElements, {
               cancelRemovesComponent: true,
             })
@@ -541,7 +549,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         editorCtx.editorMode === 'popup' && setEditorMode('edit'),
         editorCtx.editorRenderer?.navigate(pageSelectElement.value),
         editorCtx.dashboardPreviewRenderer?.navigate(pageSelectElement.value)
-      const changedScaledPlacements = findComponent2(editorCtx.activeProject?.document, editorCtx.selectedComponentId)
+      const changedScaledPlacements = findComponent(editorCtx.activeProject?.document, editorCtx.selectedComponentId)
       changedScaledPlacements?.scope === 'page' &&
         changedScaledPlacements.page?.path !== pageSelectElement.value &&
         selectComponent(null),
@@ -704,7 +712,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
     coverMotorButtonElement,
     createComponentFromTemplate2,
     editorCtx,
-    findComponent2,
+    findComponent,
     findComponentLocation2,
     floorplanAutoDiagramFloorSelectElement,
     floorplanAutoDiagramFolderTextInputElement,
@@ -743,7 +751,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
         signatureOf: (snapshot) =>
           autoDiagramCameraSignature(String(cameraStateMessage.floorSelection || ''), snapshot),
         document: () => editorCtx.activeProject?.document,
-        findComponent: findComponent2,
+        findComponent,
         mutate: mutateDocument,
       },
       savedAutoDiagramCameraSignatures,
@@ -783,7 +791,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
       if (!readyFrame || lightingStateFrameState.source !== readyFrame.contentWindow) return
       readyFrame.classList.add('is-ready'),
         readyFrame.parentElement?.querySelector('.hb-floorplan-auto-diagram-loading')?.remove()
-      const readyComponent = findComponent2(editorCtx.activeProject?.document, readyComponentId)?.component
+      const readyComponent = findComponent(editorCtx.activeProject?.document, readyComponentId)?.component
       if (readyComponent?.type === 'floorplan-auto-diagram') {
         const reportedFloors = (Array.isArray(data.floors) ? data.floors : [])
             .map((floorEntry: any) => ({
@@ -801,7 +809,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
           reportedFloorSelection &&
           readyProperties.floorSelection !== reportedFloorSelection &&
           mutateDocument((floorSyncDraftDocument: any) => {
-            const floorSyncComponent = findComponent2(floorSyncDraftDocument, readyComponentId)?.component
+            const floorSyncComponent = findComponent(floorSyncDraftDocument, readyComponentId)?.component
             floorSyncComponent?.type === 'floorplan-auto-diagram' &&
               (floorSyncComponent.properties = {
                 ...(floorSyncComponent.properties || {}),
@@ -847,12 +855,12 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
         floors: floorStateFloors,
         selected: floorStateSelection,
       })
-      const floorStateComponent = findComponent2(editorCtx.activeProject?.document, floorStateComponentId)?.component
+      const floorStateComponent = findComponent(editorCtx.activeProject?.document, floorStateComponentId)?.component
       floorStateComponent?.type === 'floorplan-auto-diagram' &&
         floorStateSelection &&
         floorStateComponent.properties?.floorSelection !== floorStateSelection &&
         mutateDocument((floorStateDraftDocument: any) => {
-          const floorStateComponentInDraft = findComponent2(floorStateDraftDocument, floorStateComponentId)?.component
+          const floorStateComponentInDraft = findComponent(floorStateDraftDocument, floorStateComponentId)?.component
           floorStateComponentInDraft?.type === 'floorplan-auto-diagram' &&
             (floorStateComponentInDraft.properties = {
               ...(floorStateComponentInDraft.properties || {}),
@@ -913,10 +921,10 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
           let componentLocation = findComponentLocation2(exportDraftDocument, exportComponentId)
           const diagramPage = componentLocation?.component
           if (!diagramPage || diagramPage.type !== 'floorplan-auto-diagram') return null
-          const scope2 = componentLocation.scope,
-            root = scope2 === 'shared' && componentLocation.root,
-            sharedComponents2 =
-              scope2 === 'shared'
+          const componentLocationScope = componentLocation.scope,
+            root = componentLocationScope === 'shared' && componentLocation.root,
+            scopeComponents =
+              componentLocationScope === 'shared'
                 ? exportDraftDocument.sharedComponents
                 : componentLocation.page?.components || componentLocation.collection,
             autoDiagramComponents: any = [],
@@ -926,7 +934,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
                   autoDiagramComponents.push(branchComponent),
                   collectAutoDiagramComponents(branchComponent?.children)
             }
-          collectAutoDiagramComponents(sharedComponents2)
+          collectAutoDiagramComponents(scopeComponents)
           const baseImagesByRole = new Map<string, any>(
               autoDiagramComponents
                 .filter((imageCandidate: any) => imageCandidate.type === 'image')
@@ -1284,9 +1292,9 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
             const mappedItemsTarget = baseLayerComponents.map((mappedItemsSource) => mappedItemsSource.id)
             for (const spliceResult of exportDraftDocument.pages || []) {
               const selectedPlacedId = spliceResult.sharedComponentIds || [],
-                indexOf6 = selectedPlacedId.indexOf(exportComponentId)
-              indexOf6 < 0 ||
-                (selectedPlacedId.splice(indexOf6, 1, ...mappedItemsTarget),
+                selectedPlacedIndex = selectedPlacedId.indexOf(exportComponentId)
+              selectedPlacedIndex < 0 ||
+                (selectedPlacedId.splice(selectedPlacedIndex, 1, ...mappedItemsTarget),
                 (spliceResult.sharedComponentIds = [...new Set(selectedPlacedId)]))
             }
             syncSharedComponentReferenceOrder2(exportDraftDocument)
@@ -1393,7 +1401,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
     effectIconName,
     entitiesByEntityId,
     entryStateRecord,
-    findComponent2,
+    findComponent,
     findElement,
     handleOperationError,
     ibeApplyStyleElement,
@@ -1564,13 +1572,10 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
       }
       navigationStyleApplyDialogElement.close(),
         mutateDocument((onImageAssetSearchInputInputState: any) => {
-          const templatePagePath = findComponent2(
-            onImageAssetSearchInputInputState,
-            templateItemElementState,
-          )?.component
+          const templatePagePath = findComponent(onImageAssetSearchInputInputState, templateItemElementState)?.component
           if (!(!templatePagePath || templatePagePath.type !== isImageAssetMenuHiddenState))
             for (const onImageAssetOptionsPointeroverState of mappedItemsLevel) {
-              const currentComponentScope = findComponent2(
+              const currentComponentScope = findComponent(
                 onImageAssetSearchInputInputState,
                 onImageAssetOptionsPointeroverState,
               )?.component
@@ -1703,11 +1708,11 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
         })
     }),
     navigationIconButtonElement.addEventListener('click', () => {
-      const hidden5 = navigationIconMenuElement.hidden
-      closeOtherPickerMenus(hidden5 ? 'navigation-icon' : null),
-        (navigationIconMenuElement.hidden = !hidden5),
-        navigationIconButtonElement.setAttribute('aria-expanded', String(hidden5)),
-        hidden5 &&
+      const navigationIconMenuWasHidden = navigationIconMenuElement.hidden
+      closeOtherPickerMenus(navigationIconMenuWasHidden ? 'navigation-icon' : null),
+        (navigationIconMenuElement.hidden = !navigationIconMenuWasHidden),
+        navigationIconButtonElement.setAttribute('aria-expanded', String(navigationIconMenuWasHidden)),
+        navigationIconMenuWasHidden &&
           iconTooltipElementCount(navigationIconSearchElement.value)
             .then(() => {
               positionNavigationIconMenu(),
@@ -1745,7 +1750,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
       const iconName = activeGroupChildComponentElement.dataset.iconName
       closeOtherPickerMenus(),
         mutateDocument((imageAssetClickEventState: any) => {
-          const templateTargetScope = findComponent2(imageAssetClickEventState, activeGroupChildComponent)?.component
+          const templateTargetScope = findComponent(imageAssetClickEventState, activeGroupChildComponent)?.component
           if (!templateTargetScope || !navigationLabelTextInputElement(templateTargetScope)) return
           const $e9 = entryStateRecord(templateTargetScope, 'icon'),
             newComponentId = entryStateRecord(templateTargetScope, 'iconVisible')
@@ -1769,11 +1774,11 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
         })
     }),
     ibeIconButtonElement.addEventListener('click', () => {
-      const hidden6 = ibeIconMenuElement.hidden
-      closeOtherPickerMenus(hidden6 ? 'ibe-icon' : null),
-        (ibeIconMenuElement.hidden = !hidden6),
-        ibeIconButtonElement.setAttribute('aria-expanded', String(hidden6)),
-        hidden6 &&
+      const ibeIconMenuWasHidden = ibeIconMenuElement.hidden
+      closeOtherPickerMenus(ibeIconMenuWasHidden ? 'ibe-icon' : null),
+        (ibeIconMenuElement.hidden = !ibeIconMenuWasHidden),
+        ibeIconButtonElement.setAttribute('aria-expanded', String(ibeIconMenuWasHidden)),
+        ibeIconMenuWasHidden &&
           iconTooltipElementFlag(ibeIconSearchElement.value)
             .then(() => {
               positionIbeIconMenu(),
@@ -1809,24 +1814,24 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
       const createComponentPromiseElement = createComponentPromiseState.target.closest('[data-icon-name]'),
         imageAssetIdState = editorCtx.selectedComponentId
       if (!createComponentPromiseElement || !imageAssetIdState) return
-      const iconName2 = createComponentPromiseElement.dataset.iconName
+      const promiseIconName = createComponentPromiseElement.dataset.iconName
       closeOtherPickerMenus(),
         mutateDocument((imageAssetDraftDocumentState: any) => {
-          const templateDraftDocumentState = findComponent2(imageAssetDraftDocumentState, imageAssetIdState)?.component
+          const templateDraftDocumentState = findComponent(imageAssetDraftDocumentState, imageAssetIdState)?.component
           !templateDraftDocumentState ||
             templateDraftDocumentState.type !== 'icon-button-effect' ||
             (templateDraftDocumentState.properties = {
               ...(templateDraftDocumentState.properties || {}),
-              icon: iconName2,
+              icon: promiseIconName,
             })
         })
     }),
     iconButtonIconButtonElement.addEventListener('click', () => {
-      const hidden7 = iconButtonIconMenuElement.hidden
-      closeOtherPickerMenus(hidden7 ? 'icon-button-icon' : null),
-        (iconButtonIconMenuElement.hidden = !hidden7),
-        iconButtonIconButtonElement.setAttribute('aria-expanded', String(hidden7)),
-        hidden7 &&
+      const iconButtonIconMenuWasHidden = iconButtonIconMenuElement.hidden
+      closeOtherPickerMenus(iconButtonIconMenuWasHidden ? 'icon-button-icon' : null),
+        (iconButtonIconMenuElement.hidden = !iconButtonIconMenuWasHidden),
+        iconButtonIconButtonElement.setAttribute('aria-expanded', String(iconButtonIconMenuWasHidden)),
+        iconButtonIconMenuWasHidden &&
           iconTooltipElementStep(iconButtonIconSearchElement.value)
             .then(() => {
               positionIconButtonIconMenu(),
@@ -1862,30 +1867,30 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
       const templateTargetPageElement = templateDraftDocument.target.closest('[data-icon-name]'),
         templatePageMatchState = editorCtx.selectedComponentId
       if (!templateTargetPageElement || !templatePageMatchState) return
-      const iconName3 = templateTargetPageElement.dataset.iconName
+      const templatePageIconName = templateTargetPageElement.dataset.iconName
       closeOtherPickerMenus(),
         mutateDocument((templatePageMatch: any) => {
-          const draftGroupEntry = findComponent2(templatePageMatch, templatePageMatchState)?.component
+          const draftGroupEntry = findComponent(templatePageMatch, templatePageMatchState)?.component
           !draftGroupEntry ||
             !['icon-button', 'device-button', 'presence-sensor'].includes(draftGroupEntry.type) ||
             (draftGroupEntry.properties = {
               ...(draftGroupEntry.properties || {}),
-              icon: iconName3,
+              icon: templatePageIconName,
             })
         })
     }),
     titleButtonIconButtonElement.addEventListener('click', (draftGroupComponentState: any) => {
       draftGroupComponentState.preventDefault(), draftGroupComponentState.stopPropagation()
-      const hidden8 = titleButtonIconMenuElement.hidden
-      closeOtherPickerMenus(hidden8 ? 'title-button-icon' : null),
-        hidden8 &&
+      const titleButtonIconMenuWasHidden = titleButtonIconMenuElement.hidden
+      closeOtherPickerMenus(titleButtonIconMenuWasHidden ? 'title-button-icon' : null),
+        titleButtonIconMenuWasHidden &&
           titleButtonIconMenuElement.parentElement !== document.body &&
           document.body.append(titleButtonIconMenuElement),
-        (titleButtonIconMenuElement.hidden = !hidden8),
+        (titleButtonIconMenuElement.hidden = !titleButtonIconMenuWasHidden),
         (titleButtonIconMenuElement.style.position = 'fixed'),
         (titleButtonIconMenuElement.style.zIndex = '760'),
-        titleButtonIconButtonElement.setAttribute('aria-expanded', String(hidden8)),
-        hidden8 &&
+        titleButtonIconButtonElement.setAttribute('aria-expanded', String(titleButtonIconMenuWasHidden)),
+        titleButtonIconMenuWasHidden &&
           (layoutTitleButtonIconMenu(),
           iconTooltipElementStore(titleButtonIconSearchElement.value)
             .then(() => {
@@ -1922,32 +1927,32 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
       const targetComponentCollectionElement = imageAssetSizeDraftDocumentState.target.closest('[data-icon-name]'),
         targetComponentCollection = editorCtx.selectedComponentId
       if (!targetComponentCollectionElement || !targetComponentCollection) return
-      const iconName4 = targetComponentCollectionElement.dataset.iconName
+      const collectionIconName = targetComponentCollectionElement.dataset.iconName
       closeOtherPickerMenus(),
         mutateDocument((imageAssetMeasureErrorState: any) => {
-          const insertionCollection = findComponent2(imageAssetMeasureErrorState, targetComponentCollection)?.component
+          const insertionCollection = findComponent(imageAssetMeasureErrorState, targetComponentCollection)?.component
           !insertionCollection ||
             insertionCollection.type !== 'title-button' ||
             (insertionCollection.properties = {
               ...(insertionCollection.properties || {}),
-              icon: iconName4,
-              iconVisible: !!iconName4,
+              icon: collectionIconName,
+              iconVisible: !!collectionIconName,
             })
         })
     }),
     lightStatisticsIconButtonElement.addEventListener('click', (onIconButtonEffectAssetButtonClickState: any) => {
       onIconButtonEffectAssetButtonClickState.preventDefault(),
         onIconButtonEffectAssetButtonClickState.stopPropagation()
-      const hidden9 = lightStatisticsIconMenuElement.hidden
-      closeOtherPickerMenus(hidden9 ? 'light-statistics-icon' : null),
-        hidden9 &&
+      const lightStatisticsIconMenuWasHidden = lightStatisticsIconMenuElement.hidden
+      closeOtherPickerMenus(lightStatisticsIconMenuWasHidden ? 'light-statistics-icon' : null),
+        lightStatisticsIconMenuWasHidden &&
           lightStatisticsIconMenuElement.parentElement !== document.body &&
           document.body.append(lightStatisticsIconMenuElement),
-        (lightStatisticsIconMenuElement.hidden = !hidden9),
+        (lightStatisticsIconMenuElement.hidden = !lightStatisticsIconMenuWasHidden),
         (lightStatisticsIconMenuElement.style.position = 'fixed'),
         (lightStatisticsIconMenuElement.style.zIndex = '760'),
-        lightStatisticsIconButtonElement.setAttribute('aria-expanded', String(hidden9)),
-        hidden9 &&
+        lightStatisticsIconButtonElement.setAttribute('aria-expanded', String(lightStatisticsIconMenuWasHidden)),
+        lightStatisticsIconMenuWasHidden &&
           (positionLightStatisticsIconMenu(),
           iconTooltipElementBuffer(lightStatisticsIconSearchElement.value)
             .then(() => {
@@ -1991,7 +1996,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
         const lightStatisticsIconName = templateInstanceNameElement.dataset.lightStatisticsIconName
         closeOtherPickerMenus(),
           mutateDocument((onIconButtonEffectAssetSearchInputInputState: any) => {
-            const createdComponent = findComponent2(
+            const createdComponent = findComponent(
               onIconButtonEffectAssetSearchInputInputState,
               templateInstanceName,
             )?.component
@@ -2009,16 +2014,16 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
       (onIconButtonEffectAssetOptionsPointeroverState: any) => {
         onIconButtonEffectAssetOptionsPointeroverState.preventDefault(),
           onIconButtonEffectAssetOptionsPointeroverState.stopPropagation()
-        const hidden10 = lightStatisticsEntityMenuElement.hidden
-        closeOtherPickerMenus(hidden10 ? 'light-statistics-entity' : null),
-          hidden10 &&
+        const lightStatisticsEntityMenuWasHidden = lightStatisticsEntityMenuElement.hidden
+        closeOtherPickerMenus(lightStatisticsEntityMenuWasHidden ? 'light-statistics-entity' : null),
+          lightStatisticsEntityMenuWasHidden &&
             lightStatisticsEntityMenuElement.parentElement !== document.body &&
             document.body.append(lightStatisticsEntityMenuElement),
-          (lightStatisticsEntityMenuElement.hidden = !hidden10),
+          (lightStatisticsEntityMenuElement.hidden = !lightStatisticsEntityMenuWasHidden),
           (lightStatisticsEntityMenuElement.style.position = 'fixed'),
           (lightStatisticsEntityMenuElement.style.zIndex = '760'),
-          lightStatisticsEntityButtonElement.setAttribute('aria-expanded', String(hidden10)),
-          hidden10 &&
+          lightStatisticsEntityButtonElement.setAttribute('aria-expanded', String(lightStatisticsEntityMenuWasHidden)),
+          lightStatisticsEntityMenuWasHidden &&
             (renderLightStatisticsEntityOptions(lightStatisticsEntitySearchElement.value),
             positionLightStatisticsEntityMenu(),
             window.requestAnimationFrame(() => {
@@ -2062,11 +2067,11 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
         lightStatisticsEntityButtonElement.click())
     }),
     imageEntityButtonElement.addEventListener('click', () => {
-      const hidden11 = imageEntityMenuElement.hidden
-      closeOtherPickerMenus(hidden11 ? 'entity' : null),
-        (imageEntityMenuElement.hidden = !hidden11),
-        imageEntityButtonElement.setAttribute('aria-expanded', String(hidden11)),
-        hidden11 &&
+      const imageEntityMenuWasHidden = imageEntityMenuElement.hidden
+      closeOtherPickerMenus(imageEntityMenuWasHidden ? 'entity' : null),
+        (imageEntityMenuElement.hidden = !imageEntityMenuWasHidden),
+        imageEntityButtonElement.setAttribute('aria-expanded', String(imageEntityMenuWasHidden)),
+        imageEntityMenuWasHidden &&
           (renderRelatedPopupEntityOptions(imageEntitySearchElement.value),
           refreshImageAssetPickerPreview(),
           window.requestAnimationFrame(() => {
@@ -2086,7 +2091,7 @@ export function bindNavigationStyleWiring(deps: Record<string, any>): void {
         entityId = createdWidthElement.dataset.entityId
       closeOtherPickerMenus(),
         mutateDocument((createdHeightState: any) => {
-          const effectAssetComponentId = findComponent2(createdHeightState, createdWidth)?.component
+          const effectAssetComponentId = findComponent(createdHeightState, createdWidth)?.component
           if (!effectAssetComponentId || effectAssetComponentId.type !== 'image') return
           const createdHeight = String(effectAssetComponentId.bindings?.entity?.entityId || '')
           if (
