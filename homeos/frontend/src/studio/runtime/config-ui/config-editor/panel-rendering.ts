@@ -556,21 +556,21 @@ export function attachEditorPanelRendering(editorHost: any) {
       isCheckboxMode &&
         numberInputMode === 'number' &&
         numberInputElement.addEventListener('input', () => {
-          const NaN2 = numberInputElement.value.trim() === '' ? NaN : Number(numberInputElement.value)
-          !Number.isFinite(NaN2) ||
-            NaN2 < numberFieldMin ||
-            NaN2 > numberFieldMax ||
-            NaN2 === numberFieldValue ||
-            ((numberFieldValue = NaN2), onNumberFieldChange(numberFieldValue))
+          const typedInputValue = numberInputElement.value.trim() === '' ? NaN : Number(numberInputElement.value)
+          !Number.isFinite(typedInputValue) ||
+            typedInputValue < numberFieldMin ||
+            typedInputValue > numberFieldMax ||
+            typedInputValue === numberFieldValue ||
+            ((numberFieldValue = typedInputValue), onNumberFieldChange(numberFieldValue))
         }),
       numberInputElement.addEventListener(numberInputMode === 'range' ? 'input' : 'change', () => {
-        const NaN3 = numberInputElement.value.trim() === '' ? NaN : Number(numberInputElement.value)
-        if (!Number.isFinite(NaN3)) {
+        const committedInputValue = numberInputElement.value.trim() === '' ? NaN : Number(numberInputElement.value)
+        if (!Number.isFinite(committedInputValue)) {
           numberInputElement.value = formatNumberValue(numberFieldValue)
           return
         }
         const hasNumericSupportedFeatures = numberFieldValue
-        ;(numberFieldValue = Math.max(numberFieldMin, Math.min(numberFieldMax, NaN3))),
+        ;(numberFieldValue = Math.max(numberFieldMin, Math.min(numberFieldMax, committedInputValue))),
           endsWith && (numberFieldValue = Number(numberFieldValue.toFixed(1))),
           (numberInputElement.value = formatNumberValue(numberFieldValue)),
           (!isCheckboxMode || numberFieldValue !== hasNumericSupportedFeatures) && onNumberFieldChange(numberFieldValue)
@@ -587,9 +587,9 @@ export function attachEditorPanelRendering(editorHost: any) {
         value: String(Number(readSizeValue().toPrecision(12))),
       }),
       sizeInputElement.addEventListener('change', () => {
-        const NaN4 = sizeInputElement.value.trim() === '' ? NaN : Number(sizeInputElement.value)
-        Number.isFinite(NaN4) && NaN4 > 0
-          ? ((sizeInputElement.value = String(NaN4)), onSizeValueChange(NaN4))
+        const typedSizeValue = sizeInputElement.value.trim() === '' ? NaN : Number(sizeInputElement.value)
+        Number.isFinite(typedSizeValue) && typedSizeValue > 0
+          ? ((sizeInputElement.value = String(typedSizeValue)), onSizeValueChange(typedSizeValue))
           : (sizeInputElement.value = String(readSizeValue()))
       }),
       createSettingRow(sizeRowContainer, sizeRowLabel, sizeInputElement)
