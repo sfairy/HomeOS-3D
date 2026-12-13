@@ -16,9 +16,11 @@
  *   node ../ops/lib/check-css-syntax.mjs frontend/src  # 指定相对目录
  * 退出码 1 = 存在语法错误。
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { readFileSync, statSync } from 'node:fs'
+import { relative, resolve } from 'node:path'
 import * as esbuild from 'esbuild'
+
+import { NO_SKIP_DIRS, walkFiles } from './fs.mjs'
 
 /** 预处理语言的 <style> 块交给各自的编译链，这里只管纯 CSS。 */
 const PREPROCESSOR = /lang\s*=\s*["'](scss|sass|less|styl|stylus|postcss)/i
@@ -156,37 +158,35 @@ function checkImportPosition(code, file, lineBase) {
 }
 
 /**
- * 遍历源码树。
- * @param {string} dir 当前目录
+ * 检查单个样式文件：`.css` 整份检查，`.vue` 只查 `<style>` 块。
+ * @param {string} file 文件绝对路径
  */
-function walk(dir) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) {
-      walk(path)
-      continue
-    }
-    if (entry.name.endsWith('.css')) {
-      cssFiles += 1
-      const source = readFileSync(path, 'utf8')
-      check(source, path, 0)
-      checkImportPosition(source, path, 0)
-      continue
-    }
-    if (!entry.name.endsWith('.vue')) continue
-    const source = readFileSync(path, 'utf8')
-    for (const block of source.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/gi)) {
-      if (PREPROCESSOR.test(block[1] ?? '')) continue
-      vueBlocks += 1
-      const bodyStart = block.index + block[0].indexOf('>') + 1
-      const lineBase = source.slice(0, bodyStart).split('\n').length - 1
-      check(block[2], path, lineBase)
-      checkImportPosition(block[2], path, lineBase)
-    }
+function checkStyleFile(file) {
+  const source = readFileSync(file, 'utf8')
+  if (file.endsWith('.css')) {
+    cssFiles += 1
+    check(source, file, 0)
+    checkImportPosition(source, file, 0)
+    return
+  }
+  for (const block of source.matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/gi)) {
+    if (PREPROCESSOR.test(block[1] ?? '')) continue
+    vueBlocks += 1
+    const bodyStart = block.index + block[0].indexOf('>') + 1
+    const lineBase = source.slice(0, bodyStart).split('\n').length - 1
+    check(block[2], file, lineBase)
+    checkImportPosition(block[2], file, lineBase)
   }
 }
 
-for (const target of resolvedTargets) walk(target)
+for (const target of resolvedTargets) {
+  const files = walkFiles(target, {
+    skipDirs: NO_SKIP_DIRS,
+    includeHiddenDirs: true,
+    filter: (file) => file.endsWith('.css') || file.endsWith('.vue'),
+  })
+  for (const file of files) checkStyleFile(file)
+}
 
 const scope = `${cssFiles} 个 .css + ${vueBlocks} 个 .vue <style> 块`
 if (problems.length === 0) {

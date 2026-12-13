@@ -8,9 +8,11 @@
  * **没有任何一方违约**：事件发了、没人接，编译器看不见。
  */
 
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { walkFiles } from '../../lib/fs.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '../../..')
@@ -27,20 +29,6 @@ const ALLOWED_UNCONSUMED = new Map([
 /** 浏览器侧收到、但刻意不处理的事件。 */
 const ALLOWED_UNHANDLED_CLIENT = new Set()
 
-function walk(dir, exts, out = []) {
-  for (const entry of readdirSync(dir)) {
-    if (entry === 'node_modules' || entry === 'dist' || entry.startsWith('.')) continue
-    const absolute = join(dir, entry)
-    const info = statSync(absolute)
-    if (info.isDirectory()) {
-      walk(absolute, exts, out)
-    } else if (exts.some((ext) => entry.endsWith(ext))) {
-      out.push(absolute)
-    }
-  }
-  return out
-}
-
 function collect(files, pattern) {
   const names = new Set()
   const hits = []
@@ -54,10 +42,10 @@ function collect(files, pattern) {
   return { names, hits }
 }
 
-const backendFiles = walk(join(ROOT, 'homeos/backend/src'), ['.py'])
+const backendFiles = walkFiles(join(ROOT, 'homeos/backend/src'), { exts: ['.py'] })
 const frontendFiles = [
-  ...walk(join(ROOT, 'homeos/frontend/src'), ['.ts', '.vue']),
-  ...walk(join(ROOT, 'packages/shared/src'), ['.ts']),
+  ...walkFiles(join(ROOT, 'homeos/frontend/src'), { exts: ['.ts', '.vue'] }),
+  ...walkFiles(join(ROOT, 'packages/shared/src'), { exts: ['.ts'] }),
 ]
 
 /**

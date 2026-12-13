@@ -13,10 +13,12 @@
  * - **可复跑**：同一份源码两次运行必须给出同样的条目顺序与计数，便于做前后对比。
  */
 
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+import { walkFiles } from '../../lib/fs.mjs'
 
 const require = createRequire(import.meta.url)
 const compilerSfc = require('@vue/compiler-sfc')
@@ -42,30 +44,14 @@ export function isVisualExempt(file) {
 }
 
 /**
- * 递归遍历目录，收集指定扩展名的文件。
+ * 递归遍历目录，收集指定扩展名的文件（委托 `ops/lib/fs.mjs` 的共用遍历）。
  * @param {string} dir 绝对目录
  * @param {string[]} exts 扩展名（含点）
+ * @param {string[]} [out] 追加目标（保留旧签名，现有调用方都不传）
  * @returns {string[]} 绝对路径
  */
 export function walk(dir, exts, out = []) {
-  let entries
-  try {
-    entries = readdirSync(dir)
-  } catch {
-    return out
-  }
-  for (const entry of entries) {
-    if (entry === 'node_modules' || entry === 'dist' || entry === '__pycache__' || entry.startsWith('.')) continue
-    const absolute = join(dir, entry)
-    let info
-    try {
-      info = statSync(absolute)
-    } catch {
-      continue
-    }
-    if (info.isDirectory()) walk(absolute, exts, out)
-    else if (exts.some((ext) => entry.endsWith(ext))) out.push(absolute)
-  }
+  out.push(...walkFiles(dir, { exts }))
   return out
 }
 

@@ -12,6 +12,8 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
+import { walkFiles } from '../../lib/fs.mjs'
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const FRONTEND_SRC = 'homeos/frontend/src'
 const BACKEND_SRC = 'homeos/backend/src'
@@ -52,27 +54,16 @@ async function exists(relPath) {
   }
 }
 
-async function walk(relDir, out = []) {
-  let entries
-  try {
-    entries = await readdir(path.join(REPO_ROOT, relDir), { withFileTypes: true })
-  } catch {
-    return out
-  }
-  for (const entry of entries) {
-    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '__pycache__') continue
-    const rel = path.posix.join(relDir, entry.name)
-    if (entry.isDirectory()) await walk(rel, out)
-    else out.push(rel)
-  }
-  return out
+/** 收集仓库内相对路径（`/` 分隔）；跳过集合与旧实现一致。 */
+function walk(relDir) {
+  return walkFiles(path.join(REPO_ROOT, relDir), { relativeTo: REPO_ROOT })
 }
 
 // 1) 不得再出现指向已删除路径 `app/editor/` 的引用（注释也算：后人会照着去找）。
 {
   const suspects = []
   for (const dir of [FRONTEND_SRC]) {
-    for (const file of await walk(dir)) {
+    for (const file of walk(dir)) {
       if (!/\.(ts|vue)$/.test(file)) continue
       const text = await readFile(path.join(REPO_ROOT, file), 'utf8')
       if (text.includes('app/editor/')) suspects.push(file)
@@ -140,7 +131,7 @@ async function walk(relDir, out = []) {
 {
   const unexpected = []
   for (const root of [FRONTEND_SRC, BACKEND_SRC, STORE_BACKEND_SRC, STORE_FRONTEND_SRC, SHARED_SRC]) {
-    for (const file of await walk(root)) {
+    for (const file of walk(root)) {
       if (!/\.(ts|py)$/.test(file)) continue
       const stem = file.replace(/\.(ts|py)$/, '')
       if (file.endsWith('/index.ts') || file.endsWith('/__init__.py')) continue
@@ -168,7 +159,7 @@ async function walk(relDir, out = []) {
     'ops',
   ]
   for (const root of scanRoots) {
-    for (const file of await walk(root)) {
+    for (const file of walk(root)) {
       if (BUCKET_RE.test(file)) found.add(file)
     }
   }
@@ -183,7 +174,7 @@ async function walk(relDir, out = []) {
   const BANNER_PY = /#\s*=====\s*[\w.]+\.py\s*=====/
   const hits = []
   for (const root of [FRONTEND_SRC, BACKEND_SRC, STORE_BACKEND_SRC, STORE_FRONTEND_SRC, SHARED_SRC]) {
-    for (const file of await walk(root)) {
+    for (const file of walk(root)) {
       if (!/\.(ts|vue|py)$/.test(file)) continue
       const text = await readFile(path.join(REPO_ROOT, file), 'utf8')
       const re = file.endsWith('.py') ? BANNER_PY : BANNER_TS

@@ -49,11 +49,13 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, extname, join, relative, resolve } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib'
+
+import { NO_SKIP_DIRS, walkFiles } from '../lib/fs.mjs'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
@@ -200,22 +202,22 @@ const dirs = (explicitDirs ? options.dirs : DEFAULT_DIRS).map((dir) => resolve(R
  * 扫描与 sidecar 判定
  * ------------------------------------------------------------------ */
 
-/** 递归收集可压缩文件；不跟随符号链接（避免把 dist 外的文件压进产物目录）。 */
+/**
+ * 递归收集可压缩文件；不跟随符号链接（避免把 dist 外的文件压进产物目录）。
+ * @param {string} dir 产物目录
+ * @param {string[]} out 追加目标
+ */
 function collectFiles(dir, out) {
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const path = join(dir, entry.name)
-    if (entry.isSymbolicLink()) continue
-    if (entry.isDirectory()) {
-      collectFiles(path, out)
-      continue
-    }
-    if (!entry.isFile()) continue
-    if (SKIP_FILE_NAMES.has(entry.name)) continue
-    const extension = extname(entry.name).toLowerCase()
-    if (SKIP_EXTENSIONS.has(extension) || !COMPRESSIBLE_EXTENSIONS.has(extension)) continue
-    if (statSync(path).size < MIN_COMPRESS_BYTES) continue
-    out.push(path)
-  }
+  out.push(...walkFiles(dir, { skipDirs: NO_SKIP_DIRS, includeHiddenDirs: true, filter: isCompressibleFile }))
+}
+
+/** 文件是否值得压 sidecar：扩展名白名单 + 体积阈值。 */
+function isCompressibleFile(filePath) {
+  const name = basename(filePath)
+  if (SKIP_FILE_NAMES.has(name)) return false
+  const extension = extname(name).toLowerCase()
+  if (SKIP_EXTENSIONS.has(extension) || !COMPRESSIBLE_EXTENSIONS.has(extension)) return false
+  return statSync(filePath).size >= MIN_COMPRESS_BYTES
 }
 
 /**

@@ -32,6 +32,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { NO_SKIP_DIRS, walkFiles } from '../lib/fs.mjs'
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..')
 
@@ -69,24 +71,7 @@ function parseArgs(argv) {
 
 /** 递归列出相对路径（统一 `/`，排序后返回，保证清单稳定）。 */
 function walk(root) {
-  const collected = []
-  const stack = ['']
-  while (stack.length > 0) {
-    const relDir = stack.pop()
-    const absDir = relDir ? path.join(root, relDir) : root
-    let entries
-    try {
-      entries = fs.readdirSync(absDir, { withFileTypes: true })
-    } catch {
-      continue
-    }
-    for (const entry of entries) {
-      const relPath = relDir ? `${relDir}/${entry.name}` : entry.name
-      if (entry.isDirectory()) stack.push(relPath)
-      else if (entry.isFile()) collected.push(relPath)
-    }
-  }
-  return collected.sort()
+  return walkFiles(root, { skipDirs: NO_SKIP_DIRS, includeHiddenDirs: true, relativeTo: root }).sort()
 }
 
 function hashFile(filePath, algorithm, encoding) {

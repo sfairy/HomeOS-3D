@@ -23,6 +23,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { walkFiles } from '../lib/fs.mjs'
+
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
 /** 仓库根（`ops/release/` 的上两级）。 */
 const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..')
@@ -258,17 +260,14 @@ function isTextFile(filePath) {
   return TEXT_EXT.has(path.extname(base).toLowerCase())
 }
 
-function walk(dir, out = []) {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (SKIP_DIRS.has(entry.name) || entry.name.startsWith('.venv')) continue
-      walk(path.join(dir, entry.name), out)
-    } else if (entry.isFile()) {
-      const filePath = path.join(dir, entry.name)
-      if (isTextFile(filePath)) out.push(filePath)
-    }
-  }
-  return out
+/** 收集全仓库需要扫描的文本文件（槽位改写与三层自检共用）。 */
+function collectTextFiles() {
+  return walkFiles(REPO_ROOT, {
+    skipDirs: SKIP_DIRS,
+    skipDirPrefixes: ['.venv'],
+    includeHiddenDirs: true,
+    filter: isTextFile,
+  })
 }
 
 const relOf = (filePath) => path.relative(REPO_ROOT, filePath).split(path.sep).join('/')
@@ -370,7 +369,7 @@ if (staleSlotFiles.length) {
   process.exit(2)
 }
 
-const files = walk(REPO_ROOT)
+const files = collectTextFiles()
 
 const versionTexts = files.map((filePath) => ({
   relPath: relOf(filePath),

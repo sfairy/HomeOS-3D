@@ -13,6 +13,8 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
+
+import { relativePosix, walkDirs, walkDirsBottomUp } from '../lib/fs.mjs'
 import { REPO_ROOT } from '../lib/repo.mjs'
 
 const ROOT = REPO_ROOT
@@ -87,32 +89,23 @@ function rm(target) {
 function pruneEmptyDirs(scanRoots) {
   const empty = []
 
-  function walk(dir) {
-    if (!fs.existsSync(dir)) return
+  /** 自底向上回调：子目录都处理完再判自己是否为空。 */
+  const collectIfEmpty = (dir) => {
     let entries
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const e of entries) {
-      if (!e.isDirectory() || SKIP_WALK.has(e.name)) continue
-      walk(path.join(dir, e.name))
-    }
     try {
       entries = fs.readdirSync(dir)
     } catch {
       return
     }
     if (entries.length !== 0) return
-    const rel = path.relative(ROOT, dir).split(path.sep).join('/')
+    const rel = relativePosix(ROOT, dir)
     // 绝不移除顶层项目目录
     if (!rel || rel === '.' || !rel.includes('/')) return
     empty.push(rel)
   }
 
   for (const root of scanRoots) {
-    walk(path.join(ROOT, root))
+    walkDirsBottomUp(path.join(ROOT, root), collectIfEmpty, { skipDirs: SKIP_WALK, includeHiddenDirs: true })
   }
 
   empty.sort((a, b) => b.split('/').length - a.split('/').length || a.localeCompare(b))
@@ -135,25 +128,16 @@ function pruneEmptyDirs(scanRoots) {
 function removePycache() {
   const found = []
 
-  function walk(dir) {
-    let entries
-    try {
-      entries = fs.readdirSync(dir, { withFileTypes: true })
-    } catch {
-      return
-    }
-    for (const e of entries) {
-      if (!e.isDirectory() || SKIP_WALK.has(e.name)) continue
-      const full = path.join(dir, e.name)
-      if (e.name === '__pycache__') {
-        found.push(path.relative(ROOT, full).split(path.sep).join('/'))
-        continue
-      }
-      walk(full)
-    }
-  }
-
-  walk(ROOT)
+  // 命中 __pycache__ 就记录并返回 false：不再往编译缓存目录里钻。
+  walkDirs(
+    ROOT,
+    (dir) => {
+      if (path.basename(dir) !== '__pycache__') return true
+      found.push(relativePosix(ROOT, dir))
+      return false
+    },
+    { skipDirs: SKIP_WALK, includeHiddenDirs: true },
+  )
   let n = 0
   for (const rel of found) {
     if (rm(rel) === true) {

@@ -13,9 +13,11 @@
  *
  * 只扫 `src`，不含 `node_modules`／测试夹具。
  */
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { parse } from '@vue/compiler-sfc'
+
+import { walkFiles } from '../../lib/fs.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const ROOTS = ['homeos/frontend/src', 'homeos-store/frontend/src']
@@ -86,20 +88,10 @@ function collectComponentTags(node, out = []) {
   return out
 }
 
-async function walk(dir, out = []) {
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue
-    const abs = path.join(dir, entry.name)
-    if (entry.isDirectory()) await walk(abs, out)
-    else if (abs.endsWith('.vue')) out.push(abs)
-  }
-  return out
-}
-
 const problems = []
 let scanned = 0
 for (const root of ROOTS) {
-  for (const file of await walk(path.join(REPO_ROOT, root))) {
+  for (const file of walkFiles(path.join(REPO_ROOT, root), { exts: ['.vue'] })) {
     const source = await readFile(file, 'utf8')
     const { descriptor, errors } = parse(source, { filename: file })
     if (errors.length) continue

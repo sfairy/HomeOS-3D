@@ -14,8 +14,10 @@
  * 已知环登记在 `KNOWN_CYCLES` 里，必须写清为什么保留。新增环直接失败 ——
  * 环「只减不增」，与桶名台账同一套思路。
  */
-import { readdir, readFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+
+import { walkFiles } from '../../lib/fs.mjs'
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const SRC = path.join(REPO_ROOT, 'homeos/backend/src')
@@ -41,7 +43,6 @@ const KNOWN_CYCLES = new Map([
   ],
 ])
 
-const SKIP_DIRS = new Set(['__pycache__', 'node_modules'])
 const RELATIVE_IMPORT = /^from\s+(\.+)([\w.]*)\s+import\s/m
 const ABSOLUTE_IMPORT = /^(?:from|import)\s+src\.([\w.]+)/m
 
@@ -52,16 +53,6 @@ function scopeOf(relPath) {
   // 不在本检查口径内（计划 §2.4.3 列的也是三组领域环）。
   if (parts[0] === 'domains' && parts.length > 2) return `domains/${parts[1]}`
   return null
-}
-
-async function walk(dir, out = []) {
-  for (const entry of await readdir(dir, { withFileTypes: true })) {
-    if (SKIP_DIRS.has(entry.name)) continue
-    const abs = path.join(dir, entry.name)
-    if (entry.isDirectory()) out.push(...(await walk(abs)))
-    else if (entry.name.endsWith('.py')) out.push(abs)
-  }
-  return out
 }
 
 /** 把一条 import 解析成仓库内相对路径（不含 .py）；解析不到返回 null。 */
@@ -77,7 +68,7 @@ function resolveModule(fileRel, level, modulePath) {
   return joined
 }
 
-const files = await walk(SRC)
+const files = walkFiles(SRC, { exts: ['.py'] })
 const scopes = new Map()
 for (const abs of files) {
   const rel = path.posix.relative(SRC, abs).split(path.sep).join('/')
