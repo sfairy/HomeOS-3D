@@ -205,13 +205,13 @@ export async function popupModuleTypeValue(
 ) {
   const popupModuleTypeEntry = [...(popupModuleTypeConfig || [])]
   if (!popupModuleTypeEntry.length) return
-  const Rf2 = popupModuleTypeRef === 'image' ? deps.imageAssetUploadButtonElement : deps.ibeAssetUploadElement,
+  const uploadButton = popupModuleTypeRef === 'image' ? deps.imageAssetUploadButtonElement : deps.ibeAssetUploadElement,
     uploadResult = await (async () => {
-      Rf2.disabled = true
+      uploadButton.disabled = true
       try {
         return await deps.userImageUploader.upload(popupModuleTypeEntry, popupModuleTypeRef)
       } finally {
-        Rf2.disabled = false
+        uploadButton.disabled = false
       }
     })()
   if (uploadResult.uploadedAssetIds.length) deps.runCopyLower(popupModuleTypeRef, 'user')
@@ -241,10 +241,10 @@ export async function requestDeleteUserAsset(deps: AssetManagementDeps, assetId:
     tone: 'danger',
   })
   if (!confirmed) return
-  const replace5 = String(foundAsset.assetId || '').replace(/^user:/, '')
-  if (!/^[0-9a-f]{32}$/.test(replace5)) return
+  const assetStorageKey = String(foundAsset.assetId || '').replace(/^user:/, '')
+  if (!/^[0-9a-f]{32}$/.test(assetStorageKey)) return
   try {
-    await deps.requestJson('/assets/user/' + replace5, { method: 'DELETE' })
+    await deps.requestJson('/assets/user/' + assetStorageKey, { method: 'DELETE' })
     deps.editorCtx.pendingDeleteAssetId = null
     await deps.reloadAssetCatalog()
   } catch (caughtErrorIndex) {
@@ -262,7 +262,7 @@ export async function requestDeleteAssetFolder(deps: AssetManagementDeps, assetK
     )
   )
     return
-  const hL2 = deps.exportedAssetsInFolder(folderName),
+  const folderAssets = deps.exportedAssetsInFolder(folderName),
     popupModuleSubmitEntityId = 'studio3d:' + folderName + '/',
     popupModuleSubmitEntityIdCallback = (popupModuleSubmitEntityIdValue: any) =>
       Array.isArray(popupModuleSubmitEntityIdValue)
@@ -281,7 +281,7 @@ export async function requestDeleteAssetFolder(deps: AssetManagementDeps, assetK
       '确认删除“' +
       folderName +
       '”？\n该文件夹中的 ' +
-      hL2.length +
+      folderAssets.length +
       ' 张导图会一起删除，且无法恢复。正在被仪表盘或弹窗使用时不会删除。',
     confirmLabel: '确认删除',
     cancelLabel: '取消',
@@ -342,10 +342,10 @@ export async function onSessionsRevokeOthersConfirmButtonClick(
   onSessionsRevokeCancelButtonClick: any,
   onSessionsRevokeConfirmButtonClick: any,
 ) {
-  const Ie9 = deps.editorCtx.componentScopeState,
+  const scopeSnapshot = deps.editorCtx.componentScopeState,
     onSessionsRevokeConfirmButtonClickState = deps.editorCtx.activeProject?.projectId,
     revokedSessionIdHandler = () =>
-      deps.editorCtx.componentScopeState === Ie9 &&
+      deps.editorCtx.componentScopeState === scopeSnapshot &&
       deps.editorCtx.activeProject?.projectId === onSessionsRevokeConfirmButtonClickState &&
       deps.editorCtx.selectedComponentId === onSessionsRevokeCloseButtonClick &&
       deps.removedComponent()?.properties?.controlMode === 'entity-sign'
@@ -570,12 +570,12 @@ export async function saturationPointerMoveEventState(
         page: copyColorErrorState,
         pageSize: onGlobalColorPickerPasteButtonClickState,
       }: any) {
-        const split2 = String(onGlobalColorPickerCopyButtonClickState || '')
+        const searchTerms = String(onGlobalColorPickerCopyButtonClickState || '')
             .toLowerCase()
             .trim()
             .split(/\s+/),
           filteredItemsCount = availableItemsConfig.filter((filteredItemsIndex: any) =>
-            split2.every((pickerGuardClickEventState) =>
+            searchTerms.every((pickerGuardClickEventState) =>
               (filteredItemsIndex.name + ' ' + filteredItemsIndex.entityId + ' ' + filteredItemsIndex.sourceLabel)
                 .toLowerCase()
                 .includes(pickerGuardClickEventState),
