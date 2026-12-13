@@ -1598,6 +1598,30 @@ function decodeTextureImage(textureImage: any, env: any, valid: any, timeoutMs: 
     }
   })
 }
+/** 贴图解码的并发度：单张解码只占一个 Image 解码任务，4 路足够吃满解码器，又不与首屏其它解码抢带宽。 */
+const TEXTURE_DECODE_CONCURRENCY = 4
+/**
+ * 并发解码模板里的全部贴图字节，所有图片共用同一个截止时间。
+ *
+ * 串行实现里每张图都拿满 timeoutMs，16 张图的最坏耗时就是 16 × timeoutMs（默认 1000ms 即整整 16 秒），
+ * 而这段代码挡在模型缓存恢复的首屏路径上，慢一帧都要等。改成按剩余时间派发后整体最坏耗时回到一个
+ * timeoutMs；单张解码仍然沿用 decodeTextureImage 里的超时与 valid() 取消校验。
+ */
+async function decodeTextureImages(entries: [string, any][], env: any, valid: () => boolean, timeoutMs: any) {
+  const deadline = Date.now() + (Number(timeoutMs) || 0),
+    decodedByImageUuid: Record<string, any> = {},
+    queue = entries.slice()
+  const decodeLane = async () => {
+    for (let entry = queue.shift(); entry; entry = queue.shift()) {
+      if (!valid()) return
+      const remainingMs = deadline - Date.now()
+      if (remainingMs <= 0) throw Error('Cached image decode timeout')
+      decodedByImageUuid[entry[0]] = await decodeTextureImage(entry[1], env, valid, remainingMs)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(TEXTURE_DECODE_CONCURRENCY, queue.length) }, decodeLane))
+  return entries.map(([imageUuid]) => [imageUuid, decodedByImageUuid[imageUuid]] as [string, any])
+}
 /** 解码模板里的贴图字节并还原贴图集合；预算/时效/取消校验任一不满足就整体失败。 */
 async function restoreModelTextures(
   three: any,
@@ -1623,13 +1647,10 @@ async function restoreModelTextures(
     if (!textureImages[textureDefinition.image] || !template.textureMatrices?.[textureDefinition.uuid])
       throw Error('Missing cached texture')
   try {
-    for (const [imageUuid, textureImage] of Object.entries(textureImages)) {
-      if (!valid()) return null
-      sourceByImageUuid[imageUuid] = new three.TextureSource(
-        await decodeTextureImage(textureImage, env, valid, timeoutMs),
-      )
-    }
+    const decodedImageEntries = await decodeTextureImages(Object.entries(textureImages), env, valid, timeoutMs)
     if (!valid()) return null
+    for (const [imageUuid, imageElement] of decodedImageEntries)
+      sourceByImageUuid[imageUuid] = new three.TextureSource(imageElement)
     Object.assign(restoredTextures, new three.ObjectLoader().parseTextures(textureDefinitions, sourceByImageUuid))
     for (const textureDefinition of textureDefinitions) {
       const restoredTexture = restoredTextures[textureDefinition.uuid],
