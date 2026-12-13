@@ -245,13 +245,14 @@ USGS_SEEN_MAX = 80
 #: 复用的 HTTP 客户端。每轮都新建 AsyncClient 等于每 18 秒重新握手 TLS，连接池完全用不上
 #: （两个 EEW 源 + USGS 兜底每分钟要建好几条新连接）。懒加载：不在模块导入时绑定事件循环，
 #: 单测 / 多事件循环场景也不会踩到「client 属于另一个 loop」。
+#: 统一跟随重定向：目录源与地名接口都会跳转，逐次建 client 时只为这两处传 follow_redirects。
 _shared: httpx.AsyncClient | None = None
 
 
 def _shared_client() -> httpx.AsyncClient:
     global _shared
     if _shared is None or _shared.is_closed:
-        _shared = httpx.AsyncClient(timeout=12.0)
+        _shared = httpx.AsyncClient(timeout=12.0, follow_redirects=True)
     return _shared
 
 
@@ -489,19 +490,23 @@ async def _http_get_json(
     headers: dict[str, str] | None = None,
     params: dict[str, Any] | None = None,
 ) -> Any:
-    async with httpx.AsyncClient(timeout=timeout_ms / 1000, follow_redirects=True) as client:
-        response = await client.get(url, headers=headers or {}, params=params or {})
-        response.raise_for_status()
-        return response.json()
+    client = _shared_client()
+    response = await client.get(url, headers=headers or {}, params=params or {}, timeout=timeout_ms / 1000)
+    response.raise_for_status()
+    return response.json()
 
 
 async def _place_localize_get(url: str, config: dict[str, Any]) -> dict[str, Any]:
     """适配 ``PlaceLocalizeDeps.get``：``config`` 支持 timeout(ms) / headers / params。"""
     timeout_ms = int(config.get("timeout", 4000))
-    async with httpx.AsyncClient(timeout=timeout_ms / 1000, follow_redirects=True) as client:
-        response = await client.get(url, headers=config.get("headers") or {}, params=config.get("params") or {})
-        response.raise_for_status()
-        return {"data": response.json()}
+    response = await _shared_client().get(
+        url,
+        headers=config.get("headers") or {},
+        params=config.get("params") or {},
+        timeout=timeout_ms / 1000,
+    )
+    response.raise_for_status()
+    return {"data": response.json()}
 
 
 class EarthquakeGlobalService:
@@ -625,14 +630,14 @@ class EarthquakeGlobalService:
     ) -> list[dict[str, Any]]:
         url = resolve_ceic_speedsearch_url(period)
         try:
-            async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
-                response = await client.get(
-                    url,
-                    headers={
-                        "Accept": "*/*",
-                        "User-Agent": "Mozilla/5.0 (compatible; HomeOS/1.0)",
-                    },
-                )
+            response = await _shared_client().get(
+                url,
+                headers={
+                    "Accept": "*/*",
+                    "User-Agent": "Mozilla/5.0 (compatible; HomeOS/1.0)",
+                },
+                timeout=10.0,
+            )
             if response.status_code >= 400:
                 return []
             rows = parse_ceic_speedsearch_text(str(response.text or ""))
@@ -1061,16 +1066,16 @@ class EarthquakeService(EarthquakeStatusMixin):
         if not ha_url or not token:
             return None
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(
-                    f"{ha_url}/api/config",
-                    headers={
-                        "Authorization": f"Bearer {token}",
-                        "Content-Type": "application/json",
-                    },
-                )
-                response.raise_for_status()
-                data = response.json()
+            response = await _shared_client().get(
+                f"{ha_url}/api/config",
+                headers={
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json",
+                },
+                timeout=10.0,
+            )
+            response.raise_for_status()
+            data = response.json()
             if isinstance(data, dict) and data.get("latitude") is not None and data.get("longitude") is not None:
                 return {"lat": float(data["latitude"]), "lon": float(data["longitude"])}
         except Exception as exc:
