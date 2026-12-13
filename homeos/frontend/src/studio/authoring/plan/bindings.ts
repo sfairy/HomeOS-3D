@@ -3,10 +3,10 @@ import { sceneContentBounds } from './courtyard-geometry'
 import {
   clamp,
   clampWindowT,
-  closedWallFloorPolygons as closedWallFloorPolygons2,
+  closedWallFloorPolygons,
   unclosedWallEndpoints,
-  wallIntersections as wallIntersections2,
-  wallJoinExtensions as wallJoinExtensions2,
+  wallIntersections,
+  wallJoinExtensions,
   nearestWall,
 } from './geometry'
 import { itemPlanFootprint, itemPlanFootprintOffset } from '../items/item-posture'
@@ -78,9 +78,13 @@ export function resetView(runtime: StudioAppRuntime) {
     availableWidth = Math.max(runtime.appCtx.planViewWidth - viewPadding * 2, 80),
     availableHeight = Math.max(runtime.appCtx.planViewHeight - viewPadding * 2, 80),
     isQuarterTurn = Math.abs(runtime.appCtx.planView.rotation / 90) % 2 === 1,
-    height2 = isQuarterTurn ? canvasSize.height : canvasSize.width,
-    width2 = isQuarterTurn ? canvasSize.width : canvasSize.height
-  ;(runtime.appCtx.planView.zoom = clamp(Math.min(availableWidth / height2, availableHeight / width2), 0.03, 8)),
+    screenExtentX = isQuarterTurn ? canvasSize.height : canvasSize.width,
+    screenExtentY = isQuarterTurn ? canvasSize.width : canvasSize.height
+  ;(runtime.appCtx.planView.zoom = clamp(
+    Math.min(availableWidth / screenExtentX, availableHeight / screenExtentY),
+    0.03,
+    8,
+  )),
     (runtime.appCtx.planView.offsetX =
       runtime.appCtx.planViewWidth / 2 - (canvasSize.minX + canvasSize.width / 2) * runtime.appCtx.planView.zoom),
     (runtime.appCtx.planView.offsetY =
@@ -160,31 +164,38 @@ export function buildSnapIndex(runtime: StudioAppRuntime, snapTolerancePx: any) 
 }
 
 export function cachedWallPolygons(runtime: StudioAppRuntime, wallLoopList: any) {
-  const _l2 = runtime.buildSnapIndex(wallLoopList)
+  const snapIndex = runtime.buildSnapIndex(wallLoopList)
   return (
-    (_l2.floorPolygons ||= closedWallFloorPolygons2(runtime.appCtx.studioState.walls, _l2.tolerance)), _l2.floorPolygons
+    (snapIndex.floorPolygons ||= closedWallFloorPolygons(runtime.appCtx.studioState.walls, snapIndex.tolerance)),
+    snapIndex.floorPolygons
   )
 }
 
 export function cachedWallIntersections(runtime: StudioAppRuntime, intersectWallList: any) {
-  const _l3 = runtime.buildSnapIndex(intersectWallList)
-  return ((_l3.intersections ||= wallIntersections2(runtime.appCtx.studioState.walls)), _l3.intersections)
+  const intersectSnapIndex = runtime.buildSnapIndex(intersectWallList)
+  return (
+    (intersectSnapIndex.intersections ||= wallIntersections(runtime.appCtx.studioState.walls)),
+    intersectSnapIndex.intersections
+  )
 }
 
 export function cachedWallJoinExtensions(runtime: StudioAppRuntime, exclusionWallList: any) {
-  const _l4 = runtime.buildSnapIndex(exclusionWallList)
-  return ((_l4.joinExtensions ||= wallJoinExtensions2(runtime.appCtx.studioState.walls)), _l4.joinExtensions)
+  const joinSnapIndex = runtime.buildSnapIndex(exclusionWallList)
+  return (
+    (joinSnapIndex.joinExtensions ||= wallJoinExtensions(runtime.appCtx.studioState.walls)),
+    joinSnapIndex.joinExtensions
+  )
 }
 
 export function computeWallPolygons(runtime: StudioAppRuntime, polygonWallList: any) {
-  const _l5 = runtime.buildSnapIndex(polygonWallList)
+  const polygonSnapIndex = runtime.buildSnapIndex(polygonWallList)
   return (
-    (_l5.unclosedEndpoints ||= unclosedWallEndpoints(
+    (polygonSnapIndex.unclosedEndpoints ||= unclosedWallEndpoints(
       runtime.appCtx.studioState.walls,
-      _l5.tolerance,
+      polygonSnapIndex.tolerance,
       runtime.cachedWallPolygons(polygonWallList),
     )),
-    _l5.unclosedEndpoints
+    polygonSnapIndex.unclosedEndpoints
   )
 }
 
