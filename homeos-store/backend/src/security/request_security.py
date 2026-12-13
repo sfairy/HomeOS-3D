@@ -16,6 +16,7 @@ from homeos_shared.client_ip import (
 from homeos_shared.client_ip import (
     normalize_ip as _normalize_ip,
 )
+from homeos_shared.request_scheme import resolve_request_scheme
 
 FORWARDED_HEADERS = ("x-forwarded-for", "x-forwarded-proto", "x-real-ip", "forwarded")
 
@@ -170,13 +171,12 @@ def actual_request_scheme(request: Request) -> str:
     与 :func:`expected_request_scheme` 的分工：那个是「本商店应当以哪个 scheme 对外」，可能
     来自 ``STORE_BASE_URL`` 的声明；这个是「这一次请求真的从哪种 scheme 来的」。公网接入后
     两者都是 ``https``，但本机直接开 ``http://127.0.0.1:8802`` 调试时只有它会是 ``http``。
+
+    判据真源在 ``homeos_shared.request_scheme``（与主应用共用）：``X-Forwarded-Proto`` 只在
+    TCP 对端是可信代理时才采信，多段头取第一段，认不出的取值回退到请求自身 —— 与
+    :func:`resolve_client_ip` 的信任判定同源，本函数只做 ``Request`` → 纯函数入参的映射。
     """
-    address = resolve_client_ip(request)
-    if address.via_proxy:
-        forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
-        if forwarded_proto in {"http", "https"}:
-            return forwarded_proto
-    return (request.url.scheme or "http").lower()
+    return resolve_request_scheme(request, via_proxy=resolve_client_ip(request).via_proxy)
 
 
 def browser_trustworthy_origin(request: Request) -> bool:

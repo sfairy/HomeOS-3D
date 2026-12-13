@@ -1365,6 +1365,96 @@ def _store_payments() -> None:
     report("商店支付")
 
 
+def _store_request_scheme() -> None:
+    """商店「本次请求是否走 HTTPS」判据自检（真源 ``homeos_shared.request_scheme``）。
+
+    Cookie 的 ``Secure`` 属性、HSTS、同源判定都从这一个判据取，且它直接决定两条入口
+    （公网 https + 局域网明文直连）能不能同时登录：写宽了明文那条的会话 Cookie 被浏览器
+    丢弃（登录成功、刷新变未登录），写严了公网会话能在明文上重放。``X-Forwarded-Proto``
+    是客户端可伪造的头，采信范围只能是配置里的可信代理。
+    """
+
+    import sys
+    from types import SimpleNamespace
+    from typing import Any
+
+    from _selftest_harness import ROOT, check, report
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+
+    from src.security.request_security import (
+        actual_request_scheme,
+        request_is_https,
+        secure_cookies_required,
+    )
+
+
+    def fake_request(
+        *,
+        scheme: str,
+        forwarded: str = "",
+        peer: str = "",
+        trusted: tuple[str, ...] = (),
+        secure_mode: str = "auto",
+    ) -> Any:
+        """只带传输层与配置字段的 Request 替身（返回 ``Any``：它不是真正的 ``Request``）。"""
+        settings = SimpleNamespace(trusted_proxies=trusted, cookie_secure_mode=secure_mode)
+        headers = {"x-forwarded-proto": forwarded} if forwarded else {}
+        return SimpleNamespace(
+            headers=headers,
+            url=SimpleNamespace(scheme=scheme),
+            client=SimpleNamespace(host=peer),
+            app=SimpleNamespace(state=SimpleNamespace(settings=settings)),
+        )
+
+
+    proxy = ("10.0.0.0/8",)
+    check("明文直连判 http", actual_request_scheme(fake_request(scheme="http", peer="192.168.1.20")) == "http")
+    check("明文直连不发 Secure", request_is_https(fake_request(scheme="http", peer="192.168.1.20")) is False)
+    check("本跳 https 判 https", actual_request_scheme(fake_request(scheme="https", peer="192.168.1.20")) == "https")
+    check(
+        "可信代理声明 https 判 https",
+        actual_request_scheme(fake_request(scheme="http", forwarded="https", peer="10.1.2.3", trusted=proxy)) == "https",
+    )
+    check(
+        "可信代理声明 https 时发 Secure",
+        secure_cookies_required(fake_request(scheme="http", forwarded="https", peer="10.1.2.3", trusted=proxy)) is True,
+    )
+    check(
+        "可信代理声明 http 判 http",
+        actual_request_scheme(fake_request(scheme="https", forwarded="http", peer="10.1.2.3", trusted=proxy)) == "http",
+    )
+    check(
+        "可信代理声明 http 时不发 Secure",
+        secure_cookies_required(fake_request(scheme="https", forwarded="http", peer="10.1.2.3", trusted=proxy)) is False,
+    )
+    check(
+        "不可信对端的伪造头无效",
+        actual_request_scheme(fake_request(scheme="http", forwarded="https", peer="192.168.1.20")) == "http",
+    )
+    check(
+        "多段头取第一段",
+        actual_request_scheme(fake_request(scheme="http", forwarded="HTTPS,http", peer="10.1.2.3", trusted=proxy)) == "https",
+    )
+    check(
+        "认不出的取值回退本跳",
+        actual_request_scheme(fake_request(scheme="http", forwarded="gopher", peer="10.1.2.3", trusted=proxy)) == "http",
+    )
+    check(
+        "显式 true 不看请求",
+        secure_cookies_required(fake_request(scheme="http", peer="192.168.1.20", secure_mode="true")) is True,
+    )
+    check(
+        "显式 false 不看请求",
+        secure_cookies_required(fake_request(scheme="https", peer="192.168.1.20", secure_mode="false")) is False,
+    )
+    report("商店请求协议")
+
+
 def main() -> int:
     _store_licensing()
     _store_links()
@@ -1372,6 +1462,7 @@ def main() -> int:
     _store_route_styles()
     _store_setup_guard()
     _store_payments()
+    _store_request_scheme()
     report("商店")
     return 0
 

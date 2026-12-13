@@ -23,7 +23,7 @@ def _security() -> None:
 
     ensure_repo_on_path()
 
-    from homeos.backend.src.platform.security.cookies import is_origin_allowed
+    from homeos.backend.src.platform.security.cookies import is_origin_allowed, is_request_secure
     from homeos.backend.src.platform.security.csrf import is_csrf_exempt_path, validate_csrf
     from homeos.backend.src.platform.security.request_origin import browser_origin_allowed
 
@@ -139,6 +139,76 @@ def _security() -> None:
         )
 
 
+    def test_request_scheme() -> None:
+        """``is_request_secure`` 的信任边界（判据真源 ``homeos_shared.request_scheme``）。
+
+        为什么这是一条安全断言：Cookie 的 ``Secure`` 属性就是从这里取的。写宽了，明文
+        入口的会话 Cookie 被浏览器丢弃，表现成「登录成功，刷新又变未登录」；写严了，
+        反向的就是公网入口的会话能在明文上重放。``X-Forwarded-Proto`` 是客户端可伪造的
+        头，采信范围只能是配置里的可信代理。
+        """
+        from homeos_shared.request_scheme import forwarded_scheme
+
+
+        def transport_request(
+            *,
+            scheme: str,
+            forwarded: str = "",
+            peer: str = "",
+            trusted: tuple[str, ...] = (),
+        ) -> Any:
+            """只带传输层字段的 Request 替身（返回 ``Any`：它不是真正的 ``Request``）。"""
+            settings = SimpleNamespace(trusted_proxies=trusted)
+            headers = {"x-forwarded-proto": forwarded} if forwarded else {}
+            return SimpleNamespace(
+                headers=headers,
+                url=SimpleNamespace(scheme=scheme),
+                client=SimpleNamespace(host=peer),
+                app=SimpleNamespace(state=SimpleNamespace(settings=settings)),
+            )
+
+
+        proxy = ("10.0.0.0/8",)
+        check('明文直连不算安全', is_request_secure(transport_request(scheme='http', peer='192.168.1.20')) is False)
+        check('本跳 https 直连算安全', is_request_secure(transport_request(scheme='https', peer='192.168.1.20')) is True)
+        check(
+            '可信代理声明 https 算安全',
+            is_request_secure(transport_request(scheme='http', forwarded='https', peer='10.1.2.3', trusted=proxy)) is True,
+        )
+        check(
+            '可信代理声明 http 不算安全',
+            is_request_secure(transport_request(scheme='http', forwarded='http', peer='10.1.2.3', trusted=proxy)) is False,
+        )
+        check(
+            '本跳 https 加可信代理 https 仍安全',
+            is_request_secure(transport_request(scheme='https', forwarded='https', peer='10.1.2.3', trusted=proxy)) is True,
+        )
+        # 与商店统一后唯一变化的组合：本跳是 https，但可信代理明确说客户端用的是 http。
+        # 采信代理（它才是这段关系的权威），否则就是对明文入口发了一个只有 https 才回传的 Cookie。
+        check(
+            '可信代理声明 http 时以代理为准',
+            is_request_secure(transport_request(scheme='https', forwarded='http', peer='10.1.2.3', trusted=proxy)) is False,
+        )
+        check(
+            '不可信对端的伪造头无效',
+            is_request_secure(transport_request(scheme='http', forwarded='https', peer='192.168.1.20')) is False,
+        )
+        check(
+            '多段头取第一段',
+            is_request_secure(transport_request(scheme='http', forwarded='HTTPS, http', peer='10.1.2.3', trusted=proxy)) is True,
+        )
+        check(
+            '认不出的取值回退本跳',
+            is_request_secure(transport_request(scheme='https', forwarded='gopher', peer='10.1.2.3', trusted=proxy)) is True,
+        )
+        check(
+            '认不出的取值不凭空升级',
+            is_request_secure(transport_request(scheme='http', forwarded='gopher', peer='10.1.2.3', trusted=proxy)) is False,
+        )
+        check('转发头协议名大小写归一', forwarded_scheme(' HTTPS ') == 'https')
+        check('未知转发协议返回空串', forwarded_scheme('gopher') == '')
+
+
     def test_license_grace_paths() -> None:
         """租约过期宽限：设备控制与实时通道放行，编辑类能力仍然拦。"""
         from homeos.backend.src.domains.license.guard import (
@@ -167,6 +237,7 @@ def _security() -> None:
         test_cors_whitelist_only()
         test_origin_guard()
         test_csrf_exemptions()
+        test_request_scheme()
         test_license_grace_paths()
         report("来源与豁免")
         return 0
