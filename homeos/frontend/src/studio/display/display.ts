@@ -2,6 +2,7 @@ import { PanelRenderer } from '../panel-renderer/renderer'
 import { componentFamiliesForDocument, ensureRegistryComponents } from '../panel-renderer/registry/index'
 import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
+import { assertStudioApiResponse, requestStudioApi, type StudioApiResult } from '@/studio/shared/api/request'
 import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
 import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '../../kernel/sidebar-background'
 import { createDisplayRecovery } from './recovery'
@@ -314,55 +315,36 @@ export function bootDisplay(): void {
     )
   }
 
-  async function apiRequest(path: any) {
-    const separator = path.includes('?') ? '&' : '?',
-      conditionalRequest = isConditionalDisplayEndpoint(path),
-      startupEntry = window.HomeOSDisplayStartup?.take!(path)!,
-      abortController = startupEntry?.controller || new AbortController(),
-      abortTimeoutId = startupEntry ? null : window.setTimeout(() => abortController.abort(), 20000)
+  async function apiRequest(path: string) {
+    const startupEntry = window.HomeOSDisplayStartup?.take!(path)!,
+      conditionalRequest = isConditionalDisplayEndpoint(path)
+    let result: StudioApiResult
     try {
-      const response = startupEntry
-          ? (await startupEntry.result).response
-          : await fetch(conditionalRequest ? '/api/v1' + path : '/api/v1' + path + separator + '_=' + Date.now(), {
-              cache: conditionalRequest ? 'default' : 'no-store',
-              headers: {
-                'Cache-Control': 'no-cache',
-              },
-              signal: abortController.signal,
-            }),
-        payload = startupEntry
-          ? (await startupEntry.result).payload
-          : response.status === 204
-            ? null
-            : await response.json().catch((parseError) => {
-                if (abortController.signal.aborted) throw parseError
-                return {}
-              })
-      // 展示页与总览共用同一登录会话：未登录回登录页（shell 内路由）。
-      if (response.status === 401) return (navigateInShell('/login'), null)
-      if (response.status === 403 && payload?.detail?.code === 'LICENSE_RESTRICTED') {
-        navigateInShell('/activate')
-        const licenseRestrictedError: DisplayRequestError = new Error(
-          payload.detail.message || '授权后台正在验证，请稍后重试。',
-        )
-        throw ((licenseRestrictedError.code = 'LICENSE_RESTRICTED'), licenseRestrictedError)
-      }
-      if (!response.ok) {
-        const errorDetail = payload?.detail,
-          requestError: DisplayRequestError = new Error(
-            typeof errorDetail == 'string' ? errorDetail : errorDetail?.message || '请求失败。',
-          )
-        throw (
-          (requestError.code = errorDetail?.code || ''),
-          window.HomeOSLog?.linkError!(requestError, response)! || requestError
-        )
-      }
-      return payload
+      result = startupEntry
+        ? { ...(await startupEntry.result), text: '' }
+        : await requestStudioApi(path, {
+            cache: conditionalRequest ? 'default' : 'no-store',
+            cacheBuster: !conditionalRequest,
+            headers: { 'Cache-Control': 'no-cache' },
+            timeoutMs: 20000,
+            timeoutMessage: '仪表盘更新请求超时，请检查网络连接。',
+          })
     } catch (caughtError: any) {
-      throw abortController.signal.aborted ? new Error('仪表盘更新请求超时，请检查网络连接。') : caughtError
-    } finally {
-      window.clearTimeout(abortTimeoutId!)
+      throw startupEntry?.controller?.signal.aborted ? new Error('仪表盘更新请求超时，请检查网络连接。') : caughtError
     }
+    // 展示页与总览共用同一登录会话：未登录回登录页（shell 内路由），不当作错误上抛。
+    if (result.response.status === 401) return (navigateInShell('/login'), null)
+    return assertStudioApiResponse(
+      {
+        response: result.response,
+        payload: result.payload ?? (result.response.ok && result.response.status !== 204 ? {} : null),
+      },
+      {
+        licenseRestrictedFallback: '授权后台正在验证，请稍后重试。',
+        fallbackMessage: '请求失败。',
+        linkError: true,
+      },
+    )
   }
   async function refreshCatalog(knownStatus?: any) {
     return (

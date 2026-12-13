@@ -3,6 +3,7 @@ import { restoreWindowDeletion, windowDeletionChange, windowSashTargets } from '
 import { sceneUpdatePlan } from '@/studio/bridge/scene/update-plan'
 import { syncModelRemarks } from '@/studio/shared/model-remarks'
 import { withCsrf } from '@/kernel/http/csrf'
+import { apiErrorDetail, apiErrorMessage, requestStudioApi, StudioApiError } from '@/studio/shared/api/request'
 
 /**
  * C5 支撑——把“两份文档之间的差异”翻译成 DocumentPatch（跨楼层）。
@@ -1977,19 +1978,9 @@ function nonNegativeInteger(value: any): number {
   return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 0
 }
 
-/** 从后端响应体里取 detail；字符串 detail 也保留，便于上报原始文案。 */
-function draftErrorDetail(body: any): any {
-  return body && typeof body === 'object' ? body.detail : undefined
-}
-
 /** HTTP 错误 → \`SaveRequestError\`；保留 detail.code / currentRevision / token。 */
 function draftHttpError(status: number, body: any): SaveRequestError {
-  const detail = draftErrorDetail(body)
-  const message =
-    (detail && typeof detail === 'object' && typeof detail.message === 'string' && detail.message) ||
-    (typeof detail === 'string' && detail) ||
-    '请求失败（HTTP ' + status + '）'
-  return { status, detail, message }
+  return { status, detail: apiErrorDetail(body), message: apiErrorMessage(body, status) }
 }
 
 /** 传输层失败（断网 / 超时 / 非 JSON）：不带 status，状态机会按可重试处理。 */
@@ -2018,16 +2009,6 @@ function normalizeDraftPayload(body: any, fallbackScene: any = null): StudioDraf
   return payload
 }
 
-async function readJsonBody(response: Response): Promise<any> {
-  const text = await response.text()
-  if (!text) return null
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
-}
-
 /**
  * 建立真实 HTTP 传输。
  *
@@ -2043,27 +2024,22 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
   const fetchImpl: typeof fetch = options.fetchImpl || ((input: any, init?: any) => globalThis.fetch(input, init))
 
   async function request(method: 'GET' | 'PUT', body?: any): Promise<SaveTransportResult> {
-    const controller = typeof AbortController === 'function' ? new AbortController() : null
-    const timer = controller && timeoutMs > 0 ? globalThis.setTimeout(() => controller.abort(), timeoutMs) : null
     try {
-      const headers: Record<string, string> = {
-        Accept: 'application/json',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...csrfHeaders(method),
-      }
-      const response = await fetchImpl(url, {
+      const { response, payload } = await requestStudioApi(url, {
         method,
-        cache: 'no-store',
+        body,
+        baseUrl: '',
+        headers: { Accept: 'application/json' },
+        csrf: csrfHeaders,
         credentials: 'same-origin',
-        headers,
-        body: body === undefined ? undefined : JSON.stringify(body),
-        signal: controller ? controller.signal : undefined,
+        timeoutMs,
+        timeoutMessage: '保存请求超时。',
+        fetchImpl,
       })
       if (response.status === 204) return { ok: true, payload: { revision: 0, scene: null } }
-      const parsed = await readJsonBody(response)
-      if (!response.ok) return { ok: false, error: draftHttpError(response.status, parsed) }
+      if (!response.ok) return { ok: false, error: draftHttpError(response.status, payload) }
       try {
-        return { ok: true, payload: normalizeDraftPayload(parsed, body?.scene) }
+        return { ok: true, payload: normalizeDraftPayload(payload, body?.scene) }
       } catch (error: any) {
         return {
           ok: false,
@@ -2074,12 +2050,12 @@ export function createStudioDraftRepository(options: StudioDraftRepositoryOption
       }
     } catch (error: any) {
       const reason =
-        error && (error.name === 'AbortError' || /abort/i.test(String(error.message || '')))
-          ? '保存请求超时。'
-          : String(error?.message || '网络请求失败。')
+        error instanceof StudioApiError
+          ? error.message
+          : error && (error.name === 'AbortError' || /abort/i.test(String(error.message || '')))
+            ? '保存请求超时。'
+            : String(error?.message || '网络请求失败。')
       return { ok: false, error: draftTransportError(reason) }
-    } finally {
-      if (timer !== null) globalThis.clearTimeout(timer)
     }
   }
 
