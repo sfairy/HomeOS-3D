@@ -744,6 +744,8 @@ MAX_HONORED_RETRY_AFTER_SECONDS = 30.0
 #: 单条订阅的退避窗口上限（秒）。一次广播命中限流后，上层的整通道重试会很快再次尝试，
 #: 若没有订阅级退避窗口就会把限流越踩越深；有窗口才能让服务端「喘过气」。
 MAX_ENDPOINT_BACKOFF_SECONDS = 300.0
+#: VAPID 授权头缓存时长：JWT 默认 12h 过期，缓到一半时长就刷新，留出时钟偏差与重试余量。
+VAPID_AUTHORIZATION_CACHE_SECONDS = 6 * 3600
 
 #: 私网/回环/链路本地/保留 host 名后缀（mDNS / Docker internal / 本地解析等）
 BLOCKED_WEBPUSH_HOST_SUFFIXES = (
@@ -954,6 +956,12 @@ def encrypt_webpush_payload(
     return header + ciphertext, _b64url_encode(server_public_raw)
 
 
+def _vapid_audience(endpoint: str) -> str:
+    """VAPID JWT 的 audience：推送服务的 origin（路径与查询参数不参与签名）。"""
+    parsed = urlparse(endpoint)
+    return f"{parsed.scheme}://{parsed.netloc}"
+
+
 def build_vapid_authorization(
     endpoint: str,
     vapid_public_key: str,
@@ -962,8 +970,7 @@ def build_vapid_authorization(
     expires_seconds: int = 12 * 3600,
 ) -> str:
     """构造 ``Authorization: vapid t=<jwt>,k=<publicKey>``（RFC 8292 ES256）。"""
-    parsed = urlparse(endpoint)
-    audience = f"{parsed.scheme}://{parsed.netloc}"
+    audience = _vapid_audience(endpoint)
 
     def _segment(raw: bytes) -> str:
         return _b64url_encode(raw)
@@ -1050,8 +1057,18 @@ class WebPushService:
         self._subscriptions: dict[str, PushSubscription] = {}
         #: 订阅级退避窗口：endpoint → 可再次尝试的 monotonic 时刻。
         self._endpoint_backoff_until: dict[str, float] = {}
+        #: audience 级 VAPID 授权头缓存：(audience, 公钥, subject) → (Authorization, 到期时刻)。
+        #: 一次扇出几十条订阅通常只落在 1~2 个推送服务域名上，逐订阅签 ECDSA 纯属浪费；
+        #: 公钥参与缓存键，密钥轮换后旧签名自然不再命中。
+        self._vapid_authorization_cache: dict[tuple[str, str, str], tuple[str, float]] = {}
+        self._vapid_lock = asyncio.Lock()
         self._message_handler: MessageHandler | None = None
         self._http = httpx.AsyncClient(timeout=SEND_TIMEOUT)
+
+    def _set_vapid(self, vapid: dict[str, str]) -> None:
+        """更新 VAPID 配置并丢弃旧的授权头缓存（密钥轮换后不能复用旧签名）。"""
+        self._vapid = vapid
+        self._vapid_authorization_cache.clear()
 
     # 事件绑定
     def bind_events(self) -> None:
@@ -1077,7 +1094,7 @@ class WebPushService:
         if not self._enabled:
             # 未启用是预期状态（只用 App / 邮件），不必每次启动都报 WARN。
             logger.debug("WebPush 通道未启用，已跳过")
-            self._vapid = {}
+            self._set_vapid({})
             return
         missing = [
             label
@@ -1092,14 +1109,16 @@ class WebPushService:
                 "WebPush 通道已启用但缺少%s，浏览器推送暂不可用；在「系统设置 → 通知通道」重新生成密钥后生效",
                 "、".join(missing),
             )
-            self._vapid = {}
+            self._set_vapid({})
             self._enabled = False
             return
-        self._vapid = {
-            "publicKey": cfg.vapid_public_key,
-            "privateKey": cfg.vapid_private_key,
-            "subject": cfg.subject or "mailto:webmaster@homeos.local",
-        }
+        self._set_vapid(
+            {
+                "publicKey": cfg.vapid_public_key,
+                "privateKey": cfg.vapid_private_key,
+                "subject": cfg.subject or "mailto:webmaster@homeos.local",
+            }
+        )
         try:
             # 只做 base64 解码是不够的：解码出垃圾字节时服务会「看起来已配置」而实际永远
             # 发不出去（health 报 configured=true，通知照记已投递）。这里把密钥真正用起来
@@ -1120,7 +1139,7 @@ class WebPushService:
                 raise ValueError("VAPID 公私钥不匹配")
         except Exception as exc:
             logger.error("WebPush 通道初始化失败: %s", exc)
-            self._vapid = {}
+            self._set_vapid({})
             self._enabled = False
             return
         logger.info("WebPush 通道已热重载")
@@ -1374,6 +1393,29 @@ class WebPushService:
         )
         return clipped
 
+    async def _vapid_authorization(self, endpoint: str) -> str:
+        """取该 endpoint 所属推送服务的 VAPID 授权头（按 audience 缓存，过期重签一次）。"""
+        vapid = self._vapid
+        if not vapid:
+            raise RuntimeError("WebPush VAPID 未就绪")
+        cache_key = (_vapid_audience(endpoint), vapid["publicKey"], vapid["subject"])
+        async with self._vapid_lock:
+            cached = self._vapid_authorization_cache.get(cache_key)
+            if cached is not None and cached[1] > time.time():
+                return cached[0]
+            # 签名是 CPU 密集的椭圆曲线运算，别占住事件循环；同一 audience 的并发投递
+            # 在锁上排队，只有第一个真正签名，其余直接命中缓存。
+            authorization = await asyncio.to_thread(
+                build_vapid_authorization,
+                endpoint,
+                vapid["publicKey"],
+                vapid["privateKey"],
+                vapid["subject"],
+            )
+            expiry = time.time() + VAPID_AUTHORIZATION_CACHE_SECONDS
+            self._vapid_authorization_cache[cache_key] = (authorization, expiry)
+            return authorization
+
     def _backoff_remaining(self, endpoint: str) -> float:
         """该订阅还剩多少退避时间（秒）；``0`` 表示可以立即尝试。"""
         return max(0.0, self._endpoint_backoff_until.get(endpoint, 0.0) - time.monotonic())
@@ -1403,13 +1445,7 @@ class WebPushService:
                 logger.error("跳过 WebPush 投递（%s）：%s", reason, sub.endpoint[:80])
                 return False
             body, _ = await asyncio.to_thread(encrypt_webpush_payload, payload, sub.p256dh, sub.auth)
-            authorization = await asyncio.to_thread(
-                build_vapid_authorization,
-                sub.endpoint,
-                self._vapid["publicKey"],
-                self._vapid["privateKey"],
-                self._vapid["subject"],
-            )
+            authorization = await self._vapid_authorization(sub.endpoint)
         except Exception as exc:
             logger.error("构造 WebPush 请求失败: %s", exc)
             return False

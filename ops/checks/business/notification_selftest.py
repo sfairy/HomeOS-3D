@@ -471,10 +471,78 @@ def _notification_stats_bucket() -> None:
     main()
 
 
+def _notification_webpush() -> None:
+    """WebPush VAPID 授权头缓存自检：同 audience 只签一次、跨 audience 各签一次、可过期重签。
+
+    为什么值得钉：一次通知会扇出到几十条订阅，签名（ES256）是纯 CPU 的椭圆曲线运算。
+    若逐订阅签 JWT，投递耗时会随订阅数线性增长，而推送服务实际上只有 1~2 个域名。
+    缓存的正确性不靠时长赌：audience 与公钥都参与缓存键，密钥轮换后旧签名不会命中。
+    """
+
+    import asyncio
+    from types import SimpleNamespace
+
+    from _selftest_harness import check, ensure_repo_on_path
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.channels import providers as channels_providers
+    from homeos.backend.src.domains.channels.providers import WebPushService
+
+    service = WebPushService(SimpleNamespace(), lambda: None)
+    original_build = channels_providers.build_vapid_authorization
+    signed: list[str] = []
+
+    def fake_build(
+        endpoint: str, public_key: str, private_key: str, subject: str, expires_seconds: int = 12 * 3600
+    ) -> str:
+        signed.append(endpoint)
+        return f"vapid t=jwt-{len(signed)},k={public_key}"
+
+    async def scenario() -> None:
+        channels_providers.build_vapid_authorization = fake_build
+        try:
+            service._vapid = {"publicKey": "pub", "privateKey": "priv", "subject": "mailto:a@b"}
+            same_origin = [f"https://push.example.com/sub/{i}" for i in range(5)]
+            results = await asyncio.gather(*(service._vapid_authorization(url) for url in same_origin))
+            check("同 audience 的并发投递只签一次", len(signed) == 1, str(signed))
+            check("同 audience 复用同一个授权头", len(set(results)) == 1, str(results))
+            check("授权头来自签名结果", results[0].startswith("vapid t=jwt-1"), results[0])
+
+            other = await service._vapid_authorization("https://other.example.org/x")
+            check("跨 audience 各自签名", len(signed) == 2, str(signed))
+            check("跨 audience 授权头不同", other != results[0], other)
+
+            cache_key = (channels_providers._vapid_audience(same_origin[0]), "pub", "mailto:a@b")
+            stale = service._vapid_authorization_cache[cache_key]
+            service._vapid_authorization_cache[cache_key] = (stale[0], 0.0)
+            refreshed = await service._vapid_authorization(same_origin[0])
+            check("缓存过期后重签一次", len(signed) == 3, str(signed))
+            check("重签结果替换旧授权头", refreshed != stale[0], refreshed)
+
+            service._set_vapid({"publicKey": "pub2", "privateKey": "priv", "subject": "mailto:a@b"})
+            check("换公钥清空缓存", not service._vapid_authorization_cache, str(service._vapid_authorization_cache))
+            rotated = await service._vapid_authorization(same_origin[0])
+            check("轮换后按新公钥重签", len(signed) == 4 and "pub2" in rotated, rotated)
+
+            service._set_vapid({})
+            try:
+                await service._vapid_authorization(same_origin[0])
+            except RuntimeError as exc:
+                check("VAPID 未就绪时明确报错", "VAPID" in str(exc), str(exc))
+            else:
+                raise AssertionError("未就绪时应抛 RuntimeError")
+        finally:
+            channels_providers.build_vapid_authorization = original_build
+            await service._http.aclose()
+
+    asyncio.run(scenario())
+
 def main() -> int:
     _notification_mute()
     _notification_recipient()
     _notification_stats_bucket()
+    _notification_webpush()
     report("通知")
     return 0
 
