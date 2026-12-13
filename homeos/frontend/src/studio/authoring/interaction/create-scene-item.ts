@@ -72,8 +72,8 @@ export function createSceneItem(
     showToast('庭院编辑中其他对象已锁定，请先切换分类。')
     return
   }
-  const downlight3 = (lightPresetCatalog as any)[sceneItemType] || lightPresetCatalog.downlight,
-    _a2 = lampItemTypeSet.has(sceneItemType) ? getLightGroups() : null,
+  const lightPreset = (lightPresetCatalog as any)[sceneItemType] || lightPresetCatalog.downlight,
+    targetLightGroup = lampItemTypeSet.has(sceneItemType) ? getLightGroups() : null,
     undoSnapshot = captureUndoSnapshot(),
     createdItem = {
       id: generateId('item'),
@@ -174,7 +174,7 @@ export function createSceneItem(
         : {}),
       ...(lampItemTypeSet.has(sceneItemType)
         ? {
-            lightGroupId: _a2!.id,
+            lightGroupId: targetLightGroup!.id,
             verticalRotation: 0,
             ...(sceneItemType === 'striplight'
               ? {
@@ -187,10 +187,10 @@ export function createSceneItem(
               : {}),
             // 色温先按灯组名分档（卧室 2700 / 客厅餐厅 3000 / 厨卫书房 4000）：
             // 建灯时"默认灯组"没有房间关键词，就还是出厂色温，不会误改。
-            lightTemperature: autoLightKelvin(sceneItemType, _a2?.name, downlight3.temperature),
-            lightBrightness: downlight3.brightness,
-            lightRange: downlight3.range,
-            lightAngle: downlight3.angle,
+            lightTemperature: autoLightKelvin(sceneItemType, targetLightGroup?.name, lightPreset.temperature),
+            lightBrightness: lightPreset.brightness,
+            lightRange: lightPreset.range,
+            lightAngle: lightPreset.angle,
           }
         : {}),
     }
