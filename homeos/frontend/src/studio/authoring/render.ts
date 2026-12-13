@@ -174,47 +174,47 @@ export async function saveCameraView(runtime: StudioAppRuntime) {
 }
 
 export function applyCameraSnapshot(runtime: StudioAppRuntime, snapshotOptions: CameraSnapshotOptions = {}) {
-  const cs2 = runtime.captureCameraView()
-  if (!cs2 || !runtime.appCtx.threeCamera || !runtime.appCtx.orbitControls) return
-  const hasModeChanged = cs2.mode !== runtime.getCameraMode(),
-    hasViewChanged = cs2.view !== runtime.getCameraView(),
-    hasRotationChanged = cs2.topRotation !== runtime.getCameraTopRotation(),
+  const capturedView = runtime.captureCameraView()
+  if (!capturedView || !runtime.appCtx.threeCamera || !runtime.appCtx.orbitControls) return
+  const hasModeChanged = capturedView.mode !== runtime.getCameraMode(),
+    hasViewChanged = capturedView.view !== runtime.getCameraView(),
+    hasRotationChanged = capturedView.topRotation !== runtime.getCameraTopRotation(),
     hasFocalLengthChanged =
-      cs2.focalLength !== null && Math.abs(cs2.focalLength - runtime.getCameraFocalLength()) > 1e-8,
+      capturedView.focalLength !== null && Math.abs(capturedView.focalLength - runtime.getCameraFocalLength()) > 1e-8,
     shouldRecordChange = snapshotOptions.recordChange !== false
   ;(hasModeChanged || hasViewChanged || hasRotationChanged || hasFocalLengthChanged) &&
     shouldRecordChange &&
     runtime.deselectAll()
   const ut2 = runtime.cameraSettings()
   // cameraMode 由 `setCameraMode` 写（唯一真源），这里只落另外三项。
-  ;(ut2.cameraView = cs2.view),
-    (ut2.cameraTopRotation = cs2.topRotation),
-    cs2.focalLength !== null && (ut2.cameraFocalLength = cs2.focalLength),
-    runtime.setCameraMode(cs2.mode, {
+  ;(ut2.cameraView = capturedView.view),
+    (ut2.cameraTopRotation = capturedView.topRotation),
+    capturedView.focalLength !== null && (ut2.cameraFocalLength = capturedView.focalLength),
+    runtime.setCameraMode(capturedView.mode, {
       preserveView: false,
     })
-  const snapshotTargetVector = new THREE.Vector3(cs2.target.x, cs2.target.y, cs2.target.z)
+  const snapshotTargetVector = new THREE.Vector3(capturedView.target.x, capturedView.target.y, capturedView.target.z)
   // zoom 也要跟着快照还原：只恢复 frameSize 会让「放大到 3 倍」在重开后回到 1 倍。
-  const snapshotZoom = clampCameraZoom(cs2.zoom)
-  runtime.appCtx.threeCamera.position.set(cs2.position.x, cs2.position.y, cs2.position.z),
+  const snapshotZoom = clampCameraZoom(capturedView.zoom)
+  runtime.appCtx.threeCamera.position.set(capturedView.position.x, capturedView.position.y, capturedView.position.z),
     runtime.appCtx.threeCamera.up.copy(
-      cs2.view === 'top' ? runtime.buildCameraUpVector(cs2.topRotation) : new THREE.Vector3(0, 1, 0),
+      capturedView.view === 'top' ? runtime.buildCameraUpVector(capturedView.topRotation) : new THREE.Vector3(0, 1, 0),
     ),
     (runtime.appCtx.threeCamera.userData.viewportAspect ||= Math.max(
       runtime.selectElement('#preview-3d').clientWidth / Math.max(runtime.selectElement('#preview-3d').clientHeight, 1),
       0.1,
     ))
-  const ds2 = runtime.resolveFrameSize(cs2, runtime.appCtx.threeCamera.userData.viewportAspect, snapshotZoom)
+  const ds2 = runtime.resolveFrameSize(capturedView, runtime.appCtx.threeCamera.userData.viewportAspect, snapshotZoom)
   if (
     ((runtime.appCtx.threeCamera.userData.frameSize = ds2),
-    (runtime.appCtx.threeCamera.userData.cameraView = cs2.view),
-    (runtime.appCtx.threeCamera.userData.topRotation = cs2.topRotation),
+    (runtime.appCtx.threeCamera.userData.cameraView = capturedView.view),
+    (runtime.appCtx.threeCamera.userData.topRotation = capturedView.topRotation),
     (runtime.appCtx.threeCamera.zoom = snapshotZoom),
     runtime.appCtx.threeCamera.isPerspectiveCamera
       ? ((runtime.appCtx.threeCamera.aspect = runtime.appCtx.threeCamera.userData.viewportAspect),
-        cs2.focalLength !== null
-          ? runtime.applyCameraFocalLength(runtime.appCtx.threeCamera, cs2.focalLength)
-          : ((runtime.appCtx.threeCamera.fov = cs2.fov),
+        capturedView.focalLength !== null
+          ? runtime.applyCameraFocalLength(runtime.appCtx.threeCamera, capturedView.focalLength)
+          : ((runtime.appCtx.threeCamera.fov = capturedView.fov),
             runtime.appCtx.threeCamera.updateProjectionMatrix(),
             (ut2.cameraFocalLength = clampCameraFocalLength(runtime.appCtx.threeCamera.getFocalLength()))))
       : runtime.applyOrthoFrame(ds2, runtime.appCtx.threeCamera.userData.viewportAspect, runtime.appCtx.threeCamera),
@@ -224,8 +224,8 @@ export function applyCameraSnapshot(runtime: StudioAppRuntime, snapshotOptions: 
     runtime.appCtx.orbitControls.target.copy(snapshotTargetVector),
     runtime.requestStudioRender(),
     runtime.appCtx.orbitControls.update(),
-    runtime.syncCameraModeControls(cs2.mode),
-    runtime.syncCameraViewControls(cs2.view),
+    runtime.syncCameraModeControls(capturedView.mode),
+    runtime.syncCameraViewControls(capturedView.view),
     (hasModeChanged || hasViewChanged || hasRotationChanged || hasFocalLengthChanged) &&
       shouldRecordChange &&
       runtime.markDocumentDirty(),
@@ -1185,16 +1185,16 @@ function attachReflectionProbeMesh(params: {
 
 export interface PublishRenderStatsDeps {
   appCtx: StudioAppContext
-  computeAverage: (arg0?: any, arg1?: any) => any
-  computePercentile: (arg0?: any, arg1?: any, arg2?: any) => any
+  computeAverage: (numberList?: any) => any
+  computePercentile: (sampleSeries?: any, percentileRatio?: any) => any
   diagnosticsState: any
   externalModelRegistry: any
   /** URL 开关 `?perf-diagnostics`：开启后渲染循环才记录诊断数据。 */
   isPerformanceDiagnostics: boolean
   meshStatsByType: any
   publishIntervalMs: any
-  roundToDigits: (arg0?: any, arg1?: any, arg2?: any) => any
-  snapshotRenderStats: (arg0?: any) => any
+  roundToDigits: (numericValue?: any, digitCount?: any) => any
+  snapshotRenderStats: () => any
 }
 
 export function publishRenderStats(
@@ -1216,48 +1216,48 @@ export function publishRenderStats(
   } = deps
 
   if (!isPerformanceDiagnostics || !appCtx.threeRenderer || !diagnosticsState.hud) return
-  const xt6 = diagnosticsState
-  if (!shouldForcePublish && publishTimestamp - xt6.lastPublishAt < publishIntervalMs) return
-  xt6.lastPublishAt = publishTimestamp
+  const diagnostics = diagnosticsState
+  if (!shouldForcePublish && publishTimestamp - diagnostics.lastPublishAt < publishIntervalMs) return
+  diagnostics.lastPublishAt = publishTimestamp
   const domElement2 = appCtx.threeRenderer.domElement,
-    bu2 = computeAverage(xt6.frameIntervals),
-    ql2 = computePercentile(xt6.frameIntervals, 0.5),
-    jy2 = snapshotRenderStats(),
+    bu2 = computeAverage(diagnostics.frameIntervals),
+    ql2 = computePercentile(diagnostics.frameIntervals, 0.5),
+    renderStats = snapshotRenderStats(),
     shaderProgramCount = appCtx.threeRenderer.info.programs?.length,
     statsPublishPayload = {
       enabled: true,
-      floorSwitch: xt6.floorSwitch
+      floorSwitch: diagnostics.floorSwitch
         ? {
-            target: xt6.floorSwitch.target,
-            frames: xt6.floorSwitch.frames,
-            maxFrameMs: roundToDigits(xt6.floorSwitch.maxTickMs || 0, 2),
-            longFrames: xt6.floorSwitch.tickLongFrames || 0,
-            maxRenderGapMs: roundToDigits(xt6.floorSwitch.maxMs, 2),
-            maxRenderCpuMs: roundToDigits(xt6.floorSwitch.maxRenderCpuMs || 0, 2),
-            slowRenderCount: xt6.floorSwitch.slowRenderCount || 0,
-            phases: xt6.floorSwitch.phases,
-            worstFrame: xt6.floorSwitch.worstFrame,
-            averageCpuMs: roundToDigits(xt6.floorSwitch.cpuMs / Math.max(1, xt6.floorSwitch.frames), 2),
+            target: diagnostics.floorSwitch.target,
+            frames: diagnostics.floorSwitch.frames,
+            maxFrameMs: roundToDigits(diagnostics.floorSwitch.maxTickMs || 0, 2),
+            longFrames: diagnostics.floorSwitch.tickLongFrames || 0,
+            maxRenderGapMs: roundToDigits(diagnostics.floorSwitch.maxMs, 2),
+            maxRenderCpuMs: roundToDigits(diagnostics.floorSwitch.maxRenderCpuMs || 0, 2),
+            slowRenderCount: diagnostics.floorSwitch.slowRenderCount || 0,
+            phases: diagnostics.floorSwitch.phases,
+            worstFrame: diagnostics.floorSwitch.worstFrame,
+            averageCpuMs: roundToDigits(diagnostics.floorSwitch.cpuMs / Math.max(1, diagnostics.floorSwitch.frames), 2),
           }
         : null,
-      motionActive: xt6.motionActive,
+      motionActive: diagnostics.motionActive,
       frame: {
-        samples: xt6.frameIntervals.length,
+        samples: diagnostics.frameIntervals.length,
         averageFps: roundToDigits(bu2 ? 1000 / bu2 : null),
         medianFps: roundToDigits(ql2 ? 1000 / ql2 : null),
-        p95Ms: roundToDigits(computePercentile(xt6.frameIntervals, 0.95), 2),
+        p95Ms: roundToDigits(computePercentile(diagnostics.frameIntervals, 0.95), 2),
       },
       cpuRenderMs: {
-        samples: xt6.cpuRenderTimes.length,
-        average: roundToDigits(computeAverage(xt6.cpuRenderTimes), 2),
-        p95: roundToDigits(computePercentile(xt6.cpuRenderTimes, 0.95), 2),
+        samples: diagnostics.cpuRenderTimes.length,
+        average: roundToDigits(computeAverage(diagnostics.cpuRenderTimes), 2),
+        p95: roundToDigits(computePercentile(diagnostics.cpuRenderTimes, 0.95), 2),
       },
       gpuRenderMs: {
-        supported: !!xt6.gpuExtension,
-        status: xt6.gpuStatus,
-        samples: xt6.gpuRenderTimes.length,
-        average: roundToDigits(computeAverage(xt6.gpuRenderTimes), 2),
-        p95: roundToDigits(computePercentile(xt6.gpuRenderTimes, 0.95), 2),
+        supported: !!diagnostics.gpuExtension,
+        status: diagnostics.gpuStatus,
+        samples: diagnostics.gpuRenderTimes.length,
+        average: roundToDigits(computeAverage(diagnostics.gpuRenderTimes), 2),
+        p95: roundToDigits(computePercentile(diagnostics.gpuRenderTimes, 0.95), 2),
       },
       render: {
         calls: Number(domElement2.dataset.renderCalls || 0),
@@ -1269,7 +1269,7 @@ export function publishRenderStats(
         textures: Number(appCtx.threeRenderer.info.memory.textures || 0),
         programs: Number.isFinite(shaderProgramCount) ? shaderProgramCount : null,
       },
-      scene: jy2,
+      scene: renderStats,
       models: {
         loads: externalModelRegistry.modelLoadState(),
         templates: externalModelRegistry.cacheRepresentation(
@@ -1303,8 +1303,8 @@ export function publishRenderStats(
     status = statsPublishPayload.gpuRenderMs.samples
       ? statsPublishPayload.gpuRenderMs.average + ' ms · P95 ' + statsPublishPayload.gpuRenderMs.p95 + ' ms'
       : statsPublishPayload.gpuRenderMs.status
-  ;(xt6.hud.innerHTML = [
-    '<strong>3D 性能诊断</strong><span>' + (xt6.motionActive ? '交互 / 阻尼中' : '空闲') + '</span>',
+  ;(diagnostics.hud.innerHTML = [
+    '<strong>3D 性能诊断</strong><span>' + (diagnostics.motionActive ? '交互 / 阻尼中' : '空闲') + '</span>',
     '<span>帧率</span><b>' + frameStatsText + '</b>',
     '<span>CPU 提交</span><b>' +
       (statsPublishPayload.cpuRenderMs.average ?? '—') +
@@ -1317,7 +1317,7 @@ export function publishRenderStats(
       ' calls · ' +
       statsPublishPayload.render.triangles.toLocaleString() +
       ' tris</b>',
-    '<span>场景</span><b>' + jy2.meshes + ' mesh · ' + jy2.materials + ' 材质实例</b>',
+    '<span>场景</span><b>' + renderStats.meshes + ' mesh · ' + renderStats.materials + ' 材质实例</b>',
     '<span>资源</span><b>' +
       statsPublishPayload.memory.geometries +
       ' 几何 · ' +
@@ -1326,13 +1326,13 @@ export function publishRenderStats(
       (statsPublishPayload.memory.programs ?? '—') +
       ' 程序</b>',
     '<span>灯光</span><b>' +
-      jy2.visibleLights +
+      renderStats.visibleLights +
       '/' +
-      jy2.lights +
+      renderStats.lights +
       ' 可见 · ' +
-      jy2.activeUserFixtures +
+      renderStats.activeUserFixtures +
       ' 用户灯 · ' +
-      jy2.activeSpotShadows +
+      renderStats.activeSpotShadows +
       ' 阴影</b>',
     '<span>画布</span><b>' +
       statsPublishPayload.viewport.canvasWidth +
@@ -1486,28 +1486,28 @@ export interface StudioRenderDeps {
   effectCache: any
   stageLoadTiming: (phase: string) => void
   appCtx: StudioAppContext
-  applyBaseLighting: (arg0?: any) => any
+  applyBaseLighting: (baseLightingConfig?: any) => any
   applyCameraFocalLength: () => any
-  applyLoadedDraft: (arg0?: any) => any
-  applyOrthoFrame: (arg0?: any, arg1?: any) => any
+  applyLoadedDraft: (deps?: any) => any
+  applyOrthoFrame: (orthoFrameSize?: any, orthoFrameAspect?: any) => any
   areLightsEnabled: () => boolean
   assetLoaderState: any
   buildLightCacheMap: () => any
   cameraSettings: () => any
   canBuildScene: () => boolean
   collectLampEntries: () => any
-  composeLightGroupKey: (arg0?: any, arg1?: any) => any
-  computeCourtyardBounds: (arg0?: any) => any
-  computeRenderPixelRatio: (arg0?: any, arg1?: any) => any
-  computeSceneBounds: (arg0?: any) => any
+  composeLightGroupKey: (groupKeyFloor?: any, groupKeyGroup?: any) => any
+  computeCourtyardBounds: (boundsOptions?: any) => any
+  computeRenderPixelRatio: (isMotionQuality?: any) => any
+  computeSceneBounds: (boundsOptions?: any) => any
   computeSceneExtent: () => any
-  computeVisibleHeight: (arg0?: any, arg1?: any) => any
-  createOrbitControls: (arg0?: any, arg1?: any) => any
+  computeVisibleHeight: (heightCamera?: any, heightTarget?: any) => any
+  createOrbitControls: (orbitCamera?: any) => any
   currentSceneSyncSinceKey: () => any
   diagnosticsState: any
-  disposeObjectTree: (arg0?: any) => any
-  emitRuntimeDiagnostic: (arg0?: any, arg1?: any) => any
-  ensureLightCache: (arg0?: any, arg1?: any) => any
+  disposeObjectTree: (disposedRoot?: any) => any
+  emitRuntimeDiagnostic: (eventName?: any, timingRecord?: any) => any
+  ensureLightCache: (lightEntries?: any) => any
   finishModelLoad: () => any
   flushSceneSyncRuntime: () => any
   geometryCacheHandle: { presented?: () => void } | null
@@ -1517,58 +1517,58 @@ export interface StudioRenderDeps {
   getCameraTopRotation: () => any
   getCameraView: () => any
   getPreviewFloorMode: () => any
-  handleOrbitChange: (arg0?: any) => any
-  handleOrbitEnd: (arg0?: any) => any
-  handleOrbitStart: (arg0?: any) => any
+  handleOrbitChange: () => any
+  handleOrbitEnd: () => any
+  handleOrbitStart: () => any
   /** 嵌入式舞台（iframe 只读态）。 */
   isEmbedStageMode: boolean
   isEmbeddedStage: boolean
   /** URL 开关 `?perf-diagnostics`：开启后渲染循环才记录诊断数据。 */
   isPerformanceDiagnostics: boolean
   isRenderStatsTest: boolean
-  measureFloorSwitchPhase: (arg0?: any, arg1?: any, arg2?: any) => any
+  measureFloorSwitchPhase: (phaseName?: any, phaseTask?: any) => any
   /** 模型呈现状态（渲染循环只写 `presented`）。 */
   modelPresentationState: { presented: boolean }
-  planToWorldPoint: (arg0?: any, arg1?: any) => any
+  planToWorldPoint: (calibrationFloor?: any, planPoint?: any) => any
   preloadDefaultModels: () => any
   /** 灯效预览的离屏画布（渲染循环把它当 `drawImage` 的源）。 */
   previewLightCacheCanvasElement: HTMLCanvasElement
   rebuildFloorLayers: () => any
-  recordFloorSwitchTick: (arg0?: any, arg1?: any, arg2?: any) => any
-  refreshAfterSceneSyncOutcome: (arg0?: any) => any
-  refreshFloorControls: (arg0?: any) => any
-  refreshSceneRender: (arg0?: any, arg1?: any) => any
+  recordFloorSwitchTick: (tickTimestamp?: any, shouldTrackLongFrame?: any) => any
+  refreshAfterSceneSyncOutcome: (sceneSyncOutcome?: any) => any
+  refreshFloorControls: () => any
+  refreshSceneRender: (refreshOptions?: any) => any
   /** 渲染循环在启动时挂上：同步到新 baseLighting 后重建灯光派生状态。 */
   refreshSceneSyncLightingDerived: (() => void) | null
-  rememberSceneSyncKey: (arg0?: any) => any
-  renderStudioFrame: (arg0?: any) => any
-  requestSceneRebuild: (arg0?: any) => any
+  rememberSceneSyncKey: (sceneUpdateResponse?: any) => any
+  renderStudioFrame: () => any
+  requestSceneRebuild: (rebuildOptions?: any) => any
   requestSceneRender: () => any
-  requestStudioRender: (arg0?: any) => any
-  resetFrameSamples: (arg0?: any) => any
-  resizeStudioRenderer: (arg0?: any, arg1?: any, arg2?: any) => any
-  resolveFrameSize: (arg0?: any, arg1?: any, arg2?: any) => any
+  requestStudioRender: () => any
+  resetFrameSamples: () => any
+  resizeStudioRenderer: (sizeOptions?: any) => any
+  resolveFrameSize: (cameraViewSettings?: any, targetAspect?: any, targetZoom?: any) => any
   restoreLightVisibility: () => any
   restorePreviewAfterFade: () => any
   scheduleLightPrecompile: () => any
-  scheduleStudioRender: (arg0?: any, arg1?: any) => any
-  selectElement: (arg0?: any) => any
-  setCameraMode: (arg0?: any, arg1?: any, arg2?: any, arg3?: any) => any
-  setCameraView: (arg0?: any, arg1?: any, arg2?: any, arg3?: any) => any
-  setFadeOverlay: (arg0?: any, arg1?: any) => any
-  setPreviewFloor: (arg0?: any, arg1?: any) => any
-  setupSceneShadows: (arg0?: any, arg1?: any) => any
+  scheduleStudioRender: (renderDelayMs?: any) => any
+  selectElement: (selectorText?: any) => any
+  setCameraMode: (requestedCameraMode?: any, modeChangeOptions?: any) => any
+  setCameraView: (requestedCameraView?: any, viewChangeOptions?: any) => any
+  setFadeOverlay: (isOverlayVisible?: any) => any
+  setPreviewFloor: (previewFloorId?: any, persist?: any) => any
+  setupSceneShadows: (shadowSetupRoot?: any, rebuildAtlas?: any) => any
   studioDocumentDeps: () => any
   studioSceneSyncController: {
     decide: (scene: any) => any
     handleRemoteScene: (scene: any) => Promise<any>
   }
-  syncFloorGroups: (arg0?: any) => any
-  updateCameraPlanes: (arg0?: any, arg1?: any) => any
+  syncFloorGroups: (layerKeySet?: any) => any
+  updateCameraPlanes: (planeCamera?: any, planeTarget?: any) => any
   updateCameraView: () => any
   updateFloorPreviewButtons: () => any
-  updateShadowState: (arg0?: any, arg1?: any) => any
-  waitForSceneReady: (arg0?: any) => any
+  updateShadowState: (isShadowsEnabled?: any, preserveLightCache?: any) => any
+  waitForSceneReady: (sceneWaitTimeout?: any) => any
   waitForSceneRevision: () => any
   waitForStageReady: () => any
 }
@@ -1659,7 +1659,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   const ctx = createStudioRenderContext()
   /** F04：本次渲染循环登记的具名 pagehide，dispose 时对称摘除 */
   const pageHideBindings: PageHideBinding[] = []
-  const zn4 = normalizeStudioDocument(
+  const normalizedDocument = normalizeStudioDocument(
     appCtx.loadedDraft.referenceScene || appCtx.loadedDraft.scene,
     studioDocumentDeps(),
   )
@@ -2213,12 +2213,12 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       !pendingEffectsByKey.size)
     )
       return
-    const ht4 = areLightsEnabled()
-    if (ht4 && applyLightStates(pendingEffectsByKey, isImmediateTransition, lightEffectOptions)) return
+    const lightsEnabled = areLightsEnabled()
+    if (lightsEnabled && applyLightStates(pendingEffectsByKey, isImmediateTransition, lightEffectOptions)) return
     let lightsByKey = buildLightCacheMap()
     const previousLightsByKey = lightsByKey
     const isSettledSurfaceShown = previewLightCacheCanvasElement.hidden !== true
-    ht4 && isSettledSurfaceShown
+    lightsEnabled && isSettledSurfaceShown
       ? (lightsByKey = resetLightEffectStates())
       : [...pendingEffectsByKey.keys()].some((pendingLightKey) => !lightsByKey.has(pendingLightKey)) &&
         (lightsByKey = ensureLightCache(
@@ -2259,12 +2259,12 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                     color: lightTargetState.color,
                   }
                 : currentTransitionSample || {
-                    intensity: ht4
+                    intensity: lightsEnabled
                       ? effectState.wasOn
                         ? baseLightIntensity * previousBrightnessRatio
                         : 0
                       : affectedLight.intensity,
-                    color: ht4
+                    color: lightsEnabled
                       ? new THREE.Color(
                           lightEffectColorHex2(effectState.previousKelvin, effectState.previousColorRgb),
                         ).toArray()
@@ -2297,8 +2297,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               : lightTransitionsByLight.delete(affectedLight)
         }
     }
-    ht4 && sampleLightTransitions(effectNow),
-      (shouldRefreshLights || ht4) &&
+    lightsEnabled && sampleLightTransitions(effectNow),
+      (shouldRefreshLights || lightsEnabled) &&
         setupSceneShadows(appCtx.sceneRootNode, {
           rebuildAtlas: false,
         }),
@@ -2308,7 +2308,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       ctx.reflectionPassCounter ||
         (lightTransitionsByLight.size
           ? (ctx.reflectionPassCounter = requestAnimationFrame(checkTransitionsSettled))
-          : ht4 && (ctx.overviewTimeoutHandle = window.setTimeout(scheduleControlsRestore, 100)))
+          : lightsEnabled && (ctx.overviewTimeoutHandle = window.setTimeout(scheduleControlsRestore, 100)))
   }
   const syncViewOffset = () => syncViewOffsetFor(appCtx, ctx, projectedScreenPoint, syncSnapshotCamera)
   const applyOrbitControlSettings = () => applyOrbitControlSettingsTo(appCtx, ctx)
@@ -2517,23 +2517,26 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           (configureOrbitControlsOrbitControls._sphericalDelta.theta ||
             configureOrbitControlsOrbitControls._sphericalDelta.phi)
         ) {
-          const sub2 = activeCamera.position.clone().sub(configureOrbitControlsOrbitControls.target),
-            targetDistance = Math.max(sub2.length(), 0.001)
-          if (Math.hypot(sub2.x, sub2.z) < targetDistance * 0.00001 && sub2.y > 0) {
+          const cameraTargetOffset = activeCamera.position.clone().sub(configureOrbitControlsOrbitControls.target),
+            targetDistance = Math.max(cameraTargetOffset.length(), 0.001)
+          if (
+            Math.hypot(cameraTargetOffset.x, cameraTargetOffset.z) < targetDistance * 0.00001 &&
+            cameraTargetOffset.y > 0
+          ) {
             const quaternion = new THREE.Vector3(0, 1, 0).applyQuaternion(activeCamera.quaternion)
             ;(quaternion.y = 0),
               quaternion.normalize(),
-              sub2.set(
+              cameraTargetOffset.set(
                 -quaternion.x * targetDistance * 0.000001,
                 targetDistance,
                 -quaternion.z * targetDistance * 0.000001,
               ),
-              activeCamera.position.copy(configureOrbitControlsOrbitControls.target).add(sub2)
+              activeCamera.position.copy(configureOrbitControlsOrbitControls.target).add(cameraTargetOffset)
           }
           activeCamera.up.set(0, 1, 0),
             configureOrbitControlsOrbitControls._quat.identity(),
             configureOrbitControlsOrbitControls._quatInverse.identity(),
-            configureOrbitControlsOrbitControls._spherical.setFromVector3(sub2),
+            configureOrbitControlsOrbitControls._spherical.setFromVector3(cameraTargetOffset),
             (configureOrbitControlsOrbitControls.minPolarAngle = 0),
             (configureOrbitControlsOrbitControls.maxPolarAngle = MAX_CAMERA_POLAR_ANGLE),
             (configureOrbitControlsOrbitControls.minAzimuthAngle = -Infinity),
@@ -3532,7 +3535,13 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       appCtx.regionLightController?.sync(appCtx.threeCamera), renderStudioFrame()
     },
     transformCamera(cameraFromState: any, cameraToState: any, immediateCameraTransform = false) {
-      return transformSceneCamera(cameraFromState, zn4, appCtx.studioProject, cameraToState, immediateCameraTransform)
+      return transformSceneCamera(
+        cameraFromState,
+        normalizedDocument,
+        appCtx.studioProject,
+        cameraToState,
+        immediateCameraTransform,
+      )
     },
     async readSceneUpdate(sceneUpdatePayload: any) {
       const sceneUpdateParams = new URLSearchParams(window.location.search),
@@ -3791,25 +3800,25 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         handleOrbitChange()
       // 投影是相机四件套之一：退出聚焦的归位动画只走这条路径，漏写会让 settings
       // 停在「调整时选的投影」，与实际相机 / 按钮选中态分叉。
-      const ut7 = cameraSettings()
-      ;(ut7.cameraView = cameraViewState.view || 'free'),
-        (ut7.cameraTopRotation = cameraViewState.topRotation || 0),
-        (ut7.cameraFocalLength = cameraViewState.focalLength || 50),
+      const cameraSettingsSnapshot = cameraSettings()
+      ;(cameraSettingsSnapshot.cameraView = cameraViewState.view || 'free'),
+        (cameraSettingsSnapshot.cameraTopRotation = cameraViewState.topRotation || 0),
+        (cameraSettingsSnapshot.cameraFocalLength = cameraViewState.focalLength || 50),
         // 只在姿态显式带投影时回写：缺字段的旧调用不能用「非 perspective 即 orthographic」
         // 把透视错误地改成正交。
-        (ut7.cameraMode =
+        (cameraSettingsSnapshot.cameraMode =
           cameraViewState.mode === 'perspective'
             ? 'perspective'
             : cameraViewState.mode === 'orthographic'
               ? 'orthographic'
-              : ut7.cameraMode),
+              : cameraSettingsSnapshot.cameraMode),
         appCtx.threeCamera.position.fromArray(cameraViewState.position),
         appCtx.orbitControls.target.fromArray(cameraViewState.target),
         appCtx.threeCamera.up.fromArray(cameraViewState.up || [0, 1, 0]),
         (appCtx.threeCamera.zoom = cameraViewState.zoom),
         (appCtx.threeCamera.userData.frameSize = cameraViewState.frameSize || 10),
-        (appCtx.threeCamera.userData.cameraView = ut7.cameraView),
-        (appCtx.threeCamera.userData.topRotation = ut7.cameraTopRotation),
+        (appCtx.threeCamera.userData.cameraView = cameraSettingsSnapshot.cameraView),
+        (appCtx.threeCamera.userData.topRotation = cameraSettingsSnapshot.cameraTopRotation),
         appCtx.threeCamera.isOrthographicCamera
           ? applyOrthoFrame(appCtx.threeCamera.userData.frameSize, appCtx.threeCamera.userData.viewportAspect || 1)
           : applyCameraFocalLength(),
@@ -3994,9 +4003,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     floorDefaultCamera(defaultCameraFloorId: any) {
       const fixedCameraView =
         defaultCameraFloorId === 'all'
-          ? zn4?.combinedFixedCameraView
-          : zn4?.floors.find((cameraFloorEntry: any) => cameraFloorEntry.id === defaultCameraFloorId)?.scene.settings
-              ?.fixedCameraView
+          ? normalizedDocument?.combinedFixedCameraView
+          : normalizedDocument?.floors.find((cameraFloorEntry: any) => cameraFloorEntry.id === defaultCameraFloorId)
+              ?.scene.settings?.fixedCameraView
       if (!fixedCameraView) return null
       const resolvedPreviewAspect =
           appCtx.threeCamera.userData.viewportAspect ||
@@ -4014,7 +4023,12 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           frameSize: resolveFrameSize(fixedCameraView, resolvedPreviewAspect, clampCameraZoom(fixedCameraView.zoom)),
           focalLength: fixedCameraView.focalLength || 50,
         }
-      return transformSceneCamera(floorDefaultCameraOptions, zn4, appCtx.studioProject, defaultCameraFloorId)
+      return transformSceneCamera(
+        floorDefaultCameraOptions,
+        normalizedDocument,
+        appCtx.studioProject,
+        defaultCameraFloorId,
+      )
     },
     get floorTransitionActive() {
       return floorTransition.active
@@ -4509,10 +4523,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         updateCameraView(), buildCameraPose()
         return
       }
-      const ut8 = cameraSettings()
-      ;(ut8.cameraView = restoredCameraState.view || 'free'),
-        (ut8.cameraTopRotation = restoredCameraState.topRotation || 0),
-        (ut8.cameraFocalLength = clampCameraFocalLength(restoredCameraState.focalLength)),
+      const cameraSettingsSnapshot = cameraSettings()
+      ;(cameraSettingsSnapshot.cameraView = restoredCameraState.view || 'free'),
+        (cameraSettingsSnapshot.cameraTopRotation = restoredCameraState.topRotation || 0),
+        (cameraSettingsSnapshot.cameraFocalLength = clampCameraFocalLength(restoredCameraState.focalLength)),
         // 投影由 `setCameraMode` 写（唯一真源），这里不再重复赋值。
         setCameraMode(restoredCameraState.mode, {
           preserveView: false,
@@ -4522,8 +4536,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         appCtx.orbitControls.target.fromArray(restoredCameraState.target),
         (appCtx.threeCamera.zoom = clampCameraZoom(restoredCameraState.zoom)),
         restoredCameraState.frameSize && (appCtx.threeCamera.userData.frameSize = restoredCameraState.frameSize),
-        (appCtx.threeCamera.userData.cameraView = ut8.cameraView),
-        (appCtx.threeCamera.userData.topRotation = ut8.cameraTopRotation),
+        (appCtx.threeCamera.userData.cameraView = cameraSettingsSnapshot.cameraView),
+        (appCtx.threeCamera.userData.topRotation = cameraSettingsSnapshot.cameraTopRotation),
         updateCameraPlanes(appCtx.threeCamera, appCtx.orbitControls.target),
         resizeStudioRenderer({
           preserveCanvasSize: true,
@@ -4801,27 +4815,27 @@ export function ensureDiagnosticsHud(runtime: StudioAppRuntime) {
 
 export function flushGpuQueries(runtime: StudioAppRuntime) {
   if (!runtime.isPerformanceDiagnostics) return
-  const xt4 = runtime.diagnosticsState,
-    gpuContext3 = xt4.gpuContext,
-    gpuExtension3 = xt4.gpuExtension
-  if (!gpuContext3 || !gpuExtension3 || !xt4.gpuQueriesPending.length) return
+  const diagnostics = runtime.diagnosticsState,
+    gpuContext3 = diagnostics.gpuContext,
+    gpuExtension3 = diagnostics.gpuExtension
+  if (!gpuContext3 || !gpuExtension3 || !diagnostics.gpuQueriesPending.length) return
   if (gpuContext3.getParameter(gpuExtension3.GPU_DISJOINT_EXT)) {
-    for (const gpuQueryHandle of xt4.gpuQueriesPending.splice(0)) gpuContext3.deleteQuery(gpuQueryHandle)
-    ;(xt4.gpuRenderTimes.length = 0), (xt4.gpuStatus = '采样失效')
+    for (const gpuQueryHandle of diagnostics.gpuQueriesPending.splice(0)) gpuContext3.deleteQuery(gpuQueryHandle)
+    ;(diagnostics.gpuRenderTimes.length = 0), (diagnostics.gpuStatus = '采样失效')
     return
   }
   const pendingGpuQueryHandles: any = []
-  for (const pendingGpuQuery of xt4.gpuQueriesPending) {
+  for (const pendingGpuQuery of diagnostics.gpuQueriesPending) {
     if (!gpuContext3.getQueryParameter(pendingGpuQuery, gpuContext3.QUERY_RESULT_AVAILABLE)) {
       pendingGpuQueryHandles.push(pendingGpuQuery)
       continue
     }
     const queryParameter = gpuContext3.getQueryParameter(pendingGpuQuery, gpuContext3.QUERY_RESULT)
-    runtime.pushBoundedSample(xt4.gpuRenderTimes, queryParameter / 1000000),
+    runtime.pushBoundedSample(diagnostics.gpuRenderTimes, queryParameter / 1000000),
       gpuContext3.deleteQuery(pendingGpuQuery),
-      (xt4.gpuStatus = '可用')
+      (diagnostics.gpuStatus = '可用')
   }
-  xt4.gpuQueriesPending = pendingGpuQueryHandles
+  diagnostics.gpuQueriesPending = pendingGpuQueryHandles
 }
 
 export function measureFloorSwitchPhase(runtime: StudioAppRuntime, phaseName: any, phaseTask: any) {
@@ -4869,8 +4883,8 @@ export function recordRenderTiming(
   motionActive: any,
 ) {
   if (!runtime.isPerformanceDiagnostics) return
-  const xt5 = runtime.diagnosticsState,
-    floorSwitch3 = xt5.floorSwitch,
+  const diagnostics = runtime.diagnosticsState,
+    floorSwitch3 = diagnostics.floorSwitch,
     renderNowMs = performance.now()
   if (floorSwitch3 && renderNowMs <= floorSwitch3.until) {
     const renderGapMs = renderNowMs - floorSwitch3.last
@@ -4901,12 +4915,14 @@ export function recordRenderTiming(
       cpuRenderMs > 50 && (floorSwitch3.slowRenderCount = (floorSwitch3.slowRenderCount || 0) + 1)
   }
   if (motionActive) {
-    if ((runtime.pushBoundedSample(xt5.cpuRenderTimes, cpuRenderMs), xt5.lastMotionRenderAt > 0)) {
-      const frameIntervalMs = renderTimestamp - xt5.lastMotionRenderAt
-      frameIntervalMs >= 2 && frameIntervalMs <= 250 && runtime.pushBoundedSample(xt5.frameIntervals, frameIntervalMs)
+    if ((runtime.pushBoundedSample(diagnostics.cpuRenderTimes, cpuRenderMs), diagnostics.lastMotionRenderAt > 0)) {
+      const frameIntervalMs = renderTimestamp - diagnostics.lastMotionRenderAt
+      frameIntervalMs >= 2 &&
+        frameIntervalMs <= 250 &&
+        runtime.pushBoundedSample(diagnostics.frameIntervals, frameIntervalMs)
     }
-    xt5.lastMotionRenderAt = renderTimestamp
-  } else xt5.lastMotionRenderAt = 0
+    diagnostics.lastMotionRenderAt = renderTimestamp
+  } else diagnostics.lastMotionRenderAt = 0
 }
 
 export function snapshotRenderStats(runtime: StudioAppRuntime) {
@@ -5011,16 +5027,16 @@ export function snapshotRenderStats(runtime: StudioAppRuntime) {
 export interface AcquireRenderSurfaceDeps {
   appCtx: StudioAppContext
   collectLampEntries: () => any
-  drawToActiveSurface: (arg0?: any, arg1?: any, arg2?: any, arg3?: any, arg4?: any) => any
-  ensureLightCache: (arg0?: any, arg1?: any) => any
-  hasPendingSceneWork: (arg0?: any) => any
+  drawToActiveSurface: (drawingTargetCanvas?: any, drawingSourceImage?: any, isCancelled?: any) => any
+  ensureLightCache: (lightEntries?: any) => any
+  hasPendingSceneWork: () => any
   previewLightCacheCanvasElement: HTMLCanvasElement
   renderCacheWriter: any
-  requestStudioRender: (arg0?: any) => any
-  sceneCacheDescriptor: (arg0?: any, arg1?: any) => any
-  scheduleStudioRender: (arg0?: any, arg1?: any) => any
-  setFadeOverlay: (arg0?: any, arg1?: any) => any
-  showCachedLights: (arg0?: any) => any
+  requestStudioRender: () => any
+  sceneCacheDescriptor: (descriptorWidth?: any, descriptorHeight?: any) => any
+  scheduleStudioRender: (renderDelayMs?: any) => any
+  setFadeOverlay: (isOverlayVisible?: any) => any
+  showCachedLights: (cacheMapForDisplay?: any) => any
 }
 
 export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
@@ -5164,29 +5180,29 @@ export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
 
 export interface CreateStudioRendererDeps {
   appCtx: StudioAppContext
-  beginMotionMeasurement: (arg0?: any) => any
-  bindFrameDriver: (arg0?: any, arg1?: any) => any
-  canBuildScene: (arg0?: any) => any
-  computeRenderPixelRatio: (arg0?: any, arg1?: any) => any
-  createOrbitControls: (arg0?: any, arg1?: any) => any
-  disposeShadowAtlas: (arg0?: any) => any
+  beginMotionMeasurement: (motionActivity?: any) => any
+  bindFrameDriver: (frameCallback?: any) => any
+  canBuildScene: () => any
+  computeRenderPixelRatio: (isMotionQuality?: any) => any
+  createOrbitControls: (orbitCamera?: any) => any
+  disposeShadowAtlas: () => any
   effectCache: any
-  endMotionMeasurement: (arg0?: any) => any
-  ensureDiagnosticsHud: (arg0?: any) => any
+  endMotionMeasurement: (motionSession?: any) => any
+  ensureDiagnosticsHud: () => any
   getPreviewFloorMode: () => any
-  hasPendingSceneWork: (arg0?: any) => any
+  hasPendingSceneWork: () => any
   isEmbedStageMode: any
   isEmbeddedStage: any
   isPerformanceDiagnostics: any
   isRenderStatsTest: any
   lampsLayerIndex: any
   needsMotionPresentation: () => any
-  planToWorldPoint: (arg0?: any, arg1?: any) => any
+  planToWorldPoint: (calibrationFloor?: any, planPoint?: any) => any
   previewResources: any
   publishModelLoadState: () => any
-  publishRenderStats: (arg0?: any, arg1?: any, arg2?: any, arg3?: any) => any
-  recordFrameTime: (arg0?: any, arg1?: any) => any
-  recordRenderTiming: (arg0?: any, arg1?: any, arg2?: any, arg3?: any, arg4?: any) => any
+  publishRenderStats: (deps?: any, publishTimestamp?: any, shouldForcePublish?: any) => any
+  recordFrameTime: (frameTimestamp?: any) => any
+  recordRenderTiming: (renderTimestamp?: any, cpuRenderMs?: any, motionActive?: any) => any
   refreshBaseLighting: () => any
   /**
    * 每帧画完重算 3D 编辑叠层（渲染函数末尾的 `overlay.update`）。
@@ -5194,18 +5210,18 @@ export interface CreateStudioRendererDeps {
    * 相机模式切换会 dispose 并重建 controls，旧监听静默失效，圆点就停在旧位置。
    */
   refreshEditorOverlay: () => void
-  renderStudioFrame: (arg0?: any) => any
-  resizeStudioRenderer: (arg0?: any, arg1?: any, arg2?: any) => any
+  renderStudioFrame: () => any
+  resizeStudioRenderer: (sizeOptions?: any) => any
   scheduleLightPrecompile: () => any
-  scheduleStudioRender: (arg0?: any, arg1?: any) => any
-  selectElement: (arg0?: any) => any
-  setShadowFreeze: (arg0?: any) => any
+  scheduleStudioRender: (renderDelayMs?: any) => any
+  selectElement: (selectorText?: any) => any
+  setShadowFreeze: (isFrozen?: any) => any
   setupSceneShadows: (root: unknown, options?: { rebuildAtlas?: boolean }) => number
-  syncCameraModeControls: (arg0?: any) => any
-  syncCameraViewControls: (arg0?: any) => any
-  updateCameraView: (arg0?: any) => any
-  updateMotionStats: (arg0?: any, arg1?: any, arg2?: any) => any
-  updateRenderStatsHud: (arg0?: any) => any
+  syncCameraModeControls: (cameraMode?: any) => any
+  syncCameraViewControls: (cameraView?: any) => any
+  updateCameraView: (cameraViewOptions?: any) => any
+  updateMotionStats: (motionTimestamp?: any, isMotionActive?: any) => any
+  updateRenderStatsHud: () => any
 }
 
 /**
@@ -6034,17 +6050,19 @@ export function stateViewportAspectGetCanvasSize(runtime: StudioAppRuntime) {
 }
 
 export function refreshCanvasSizeUi(runtime: StudioAppRuntime) {
-  const { width: wn2, height: wn3 } = runtime.stateViewportAspectGetCanvasSize()
-  runtime.exportResolutionLabelElement.textContent = wn2 + ' × ' + wn3 + ' px'
+  const { width: exportWidth, height: exportHeight } = runtime.stateViewportAspectGetCanvasSize()
+  runtime.exportResolutionLabelElement.textContent = exportWidth + ' × ' + exportHeight + ' px'
   const greatestCommonDivisor = ((gcdLeft, gcdRight) => {
       for (; gcdRight; ) [gcdLeft, gcdRight] = [gcdRight, gcdLeft % gcdRight]
       return gcdLeft
-    })(wn2, wn3),
-    ratioWidth = wn2 / greatestCommonDivisor,
-    ratioHeight = wn3 / greatestCommonDivisor
+    })(exportWidth, exportHeight),
+    ratioWidth = exportWidth / greatestCommonDivisor,
+    ratioHeight = exportHeight / greatestCommonDivisor
   ;(runtime.exportAspectLabelElement.textContent =
-    ratioWidth <= 32 && ratioHeight <= 32 ? ratioWidth + ' : ' + ratioHeight : (wn2 / wn3).toFixed(2) + ' : 1'),
-    runtime.exportPreviewFrameElement.style.setProperty('--export-aspect', String(wn2 / wn3))
+    ratioWidth <= 32 && ratioHeight <= 32
+      ? ratioWidth + ' : ' + ratioHeight
+      : (exportWidth / exportHeight).toFixed(2) + ' : 1'),
+    runtime.exportPreviewFrameElement.style.setProperty('--export-aspect', String(exportWidth / exportHeight))
 }
 
 export function resolvePixelRatio(runtime: StudioAppRuntime, isExportMode = false) {
