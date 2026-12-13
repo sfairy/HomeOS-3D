@@ -82,21 +82,21 @@ export function percentageBarDimensions(overrides: Record<string, any> = {}, bar
       }
 }
 function refitPercentageBar(refitComponent: any, nextOptions: any, refitBarCount: any) {
-  const percentageBarDimensions2 = percentageBarDimensions(nextOptions, refitBarCount),
-    percentageBarDimensions3 = percentageBarDimensions(
+  const nextBarDimensions = percentageBarDimensions(nextOptions, refitBarCount),
+    currentBarDimensions = percentageBarDimensions(
       refitComponent.properties,
       percentageBarSeries(refitComponent).length,
     ),
     currentPosition = refitComponent.position || {},
-    width = Number(currentPosition.width) || percentageBarDimensions2.width,
-    height = Number(currentPosition.height) || percentageBarDimensions2.height,
-    min = Math.min(width / percentageBarDimensions2.width, height / percentageBarDimensions2.height)
+    width = Number(currentPosition.width) || nextBarDimensions.width,
+    height = Number(currentPosition.height) || nextBarDimensions.height,
+    min = Math.min(width / nextBarDimensions.width, height / nextBarDimensions.height)
   refitComponent.position = {
     ...currentPosition,
-    width: percentageBarDimensions3.width * min,
-    height: percentageBarDimensions3.height * min,
-    x: (Number(currentPosition.x) || 0) + (width - percentageBarDimensions3.width * min) / 2,
-    y: (Number(currentPosition.y) || 0) + (height - percentageBarDimensions3.height * min) / 2,
+    width: currentBarDimensions.width * min,
+    height: currentBarDimensions.height * min,
+    x: (Number(currentPosition.x) || 0) + (width - currentBarDimensions.width * min) / 2,
+    y: (Number(currentPosition.y) || 0) + (height - currentBarDimensions.height * min) / 2,
   }
 }
 export function applyPercentageBarChange(

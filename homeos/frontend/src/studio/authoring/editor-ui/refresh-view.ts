@@ -16,10 +16,10 @@ import { drawItemHandles } from '../plan/annotations'
 import { editNumberText, itemDimensionPolicy, rememberNumberValue } from '../edit-metrics'
 import { isCourtyardGate } from '../plan/courtyard-geometry'
 import { normalizeModelRemark } from '@/studio/shared/model-remarks'
-import { airerDimensions as airerDimensions2 } from '../items/models'
+import { airerDimensions } from '../items/models'
 import { materialThemeController } from '../materials/material-theme'
 import { normalizePipelineDispenserStyle } from '../items/pipeline-dispenser'
-import { fanDimensions as fanDimensions2 } from '../items/models'
+import { fanDimensions } from '../items/models'
 import { normalizeMuralArtStyle, normalizeFeatureWallStyle } from '../materials/surface'
 import { normalizeCurtainTrack } from '@/studio/shared/scene/curtain-track'
 import { syncControlValue } from './controls'
@@ -816,13 +816,10 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
               (selectElement('#airer-model-fields').hidden = selectedObject.type !== 'airer'),
               selectedObject.type === 'airer')
             ) {
-              const airerDimensions = airerDimensions2(selectedObject)
-              setControlValue(
-                selectElement('#airer-style'),
-                airerDimensions.airerStyle === 'single' ? 'single' : 'double',
-              ),
-                setControlValue(selectElement('#airer-extension'), String(airerDimensions.airerExtension)),
-                setControlValue(selectElement('#airer-preview'), String(airerDimensions.airerPreview))
+              const airerConfig = airerDimensions(selectedObject)
+              setControlValue(selectElement('#airer-style'), airerConfig.airerStyle === 'single' ? 'single' : 'double'),
+                setControlValue(selectElement('#airer-extension'), String(airerConfig.airerExtension)),
+                setControlValue(selectElement('#airer-preview'), String(airerConfig.airerPreview))
             }
             if (
               ((selectElement('#item-elevation').min = String(itemMinimumElevation(selectedObject.type))),
@@ -837,9 +834,9 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
               (selectElement('#fan-model-fields').hidden = selectedObject.type !== 'fan'),
               selectedObject.type === 'fan')
             ) {
-              const fanDimensions = fanDimensions2(selectedObject)
-              setNumericControlValue(selectElement('#fan-model-scale'), fanDimensions.fanScale * 100),
-                setNumericControlValue(selectElement('#fan-model-height'), fanDimensions.fanHeight)
+              const fanConfig = fanDimensions(selectedObject)
+              setNumericControlValue(selectElement('#fan-model-scale'), fanConfig.fanScale * 100),
+                setNumericControlValue(selectElement('#fan-model-height'), fanConfig.fanHeight)
             }
             for (const itemDimensionInput of [
               selectElement('#item-width'),
@@ -961,28 +958,28 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 setControlValue(selectElement('#label-color'), normalizePlanLabelColor(selectedObject.labelColor))),
               isLightItem)
             ) {
-              const downlight2 = (lightPresetCatalog as any)[selectedObject.type] || lightPresetCatalog.downlight
+              const lightPreset = (lightPresetCatalog as any)[selectedObject.type] || lightPresetCatalog.downlight
               ;(appCtx.activeLightGroupId = resolveLightGroup(selectedObject)?.id || getLightGroups().id),
                 syncLightGroupList(),
                 syncLightGroupSelect(selectedObject),
                 setControlValue(
                   selectElement('#light-temperature'),
-                  Math.round(clamp(finite(selectedObject.lightTemperature, downlight2.temperature), 2200, 6500)),
+                  Math.round(clamp(finite(selectedObject.lightTemperature, lightPreset.temperature), 2200, 6500)),
                 ),
                 setControlValue(
                   selectElement('#light-brightness'),
-                  Math.round(clamp(finite(selectedObject.lightBrightness, downlight2.brightness), 0, 100)),
+                  Math.round(clamp(finite(selectedObject.lightBrightness, lightPreset.brightness), 0, 100)),
                 ),
                 setControlValue(
                   selectElement('#light-range'),
-                  clamp(finite(selectedObject.lightRange, downlight2.range), 0.5, 10).toFixed(1),
+                  clamp(finite(selectedObject.lightRange, lightPreset.range), 0.5, 10).toFixed(1),
                 ),
                 (selectElement('#light-angle').max = String(lightAngleLimitForType(selectedObject.type))),
                 setControlValue(
                   selectElement('#light-angle'),
                   Math.round(
                     clamp(
-                      finite(selectedObject.lightAngle, downlight2.angle),
+                      finite(selectedObject.lightAngle, lightPreset.angle),
                       15,
                       lightAngleLimitForType(selectedObject.type),
                     ),
