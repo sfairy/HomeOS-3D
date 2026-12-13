@@ -18,7 +18,7 @@ import {
   ORBIT_MIN_ZOOM,
   clampCameraFocalLength,
   clampCameraZoom,
-  constrainCameraPose as constrainCameraPose2,
+  constrainCameraPose as constrainCameraPoseImpl,
   constrainCameraPosition,
 } from './scene/camera-constraints'
 import { OrbitControls } from '/static/vendor/three/0.187.0/OrbitControls.js'
@@ -48,7 +48,7 @@ import {
   resolveSunShadowMapSize,
 } from './app-resources'
 import type { StudioAppContext } from './app-context'
-import { trimRetainedFloors as trimRetainedFloors2 } from './scene/floor/cache-budget'
+import { trimRetainedFloors as trimRetainedFloorsImpl } from './scene/floor/cache-budget'
 import { normalizeSceneStyle } from '@/studio/shared/scene-styles'
 import { sceneModelOrigin } from './plan/courtyard-geometry'
 import { createInteractionBatches } from './app-resources'
@@ -56,19 +56,19 @@ import { stageStartup } from './stage-startup'
 import { createStartupPresentation } from './scene/startup-presentation'
 import { createGroundReflections, createReflectionDetail, createReflectionPasses } from './reflection/reflection'
 import { createOverviewDetail } from './scene/overview/detail'
-import { createOverviewStack, overviewFloorId as overviewFloorId2 } from './scene/overview/stack'
+import { createOverviewStack, overviewFloorId as overviewFloorIdOf } from './scene/overview/stack'
 import { createFloorTransition } from './scene/floor/transition'
 import { createMotionPresentation } from './scene/motion-presentation'
 import { transformSceneCamera } from '@/studio/bridge/scene/camera-frame'
-import { normalizeGroundReflection as normalizeGroundReflection2 } from '@/studio/bridge/scene/reflection-settings'
-import { sceneSyncFailureMessage, sceneUpdatePlan as sceneUpdatePlan2 } from '@/studio/bridge/scene/update-plan'
+import { normalizeGroundReflection as normalizeGroundReflectionImpl } from '@/studio/bridge/scene/reflection-settings'
+import { sceneSyncFailureMessage, sceneUpdatePlan as sceneUpdatePlanImpl } from '@/studio/bridge/scene/update-plan'
 import { createDemandFrameLoop } from '@/studio/bridge/scene/frame-loop'
 import { withRequestTimeout } from '@/studio/shared/util/request-timeout'
 import {
   createLightTransition,
-  lightEffectColorHex as lightEffectColorHex2,
-  lightTransitionDurationMs as lightTransitionDurationMs2,
-  mapLightEffectState as mapLightEffectState2,
+  lightEffectColorHex as lightEffectColorHexImpl,
+  lightTransitionDurationMs as lightTransitionDurationMsImpl,
+  mapLightEffectState as mapLightEffectStateImpl,
   sampleLightTransition,
 } from '@/studio/bridge/light-motion'
 import { lightBrightnessResponse } from './lights/app-light-data'
@@ -278,8 +278,8 @@ export function setCameraView(
     runtime.appCtx.threeCamera.isPerspectiveCamera)
   ) {
     runtime.applyCameraFocalLength()
-    const degToRad5 = THREE.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()),
-      cameraFreeDistance = Math.max(frameVisibleHeight / (2 * Math.tan(degToRad5 / 2)), 8)
+    const effectiveFovRadians = THREE.MathUtils.degToRad(runtime.appCtx.threeCamera.getEffectiveFOV()),
+      cameraFreeDistance = Math.max(frameVisibleHeight / (2 * Math.tan(effectiveFovRadians / 2)), 8)
     runtime.appCtx.threeCamera.position.set(clone.x, clone.y + cameraFreeDistance, clone.z)
   } else
     runtime.applyOrthoFrame(
@@ -461,7 +461,7 @@ export function handleOrbitChange(runtime: StudioAppRuntime) {
 }
 
 export function handleOrbitEnd(runtime: StudioAppRuntime) {
-  const Xi2 = runtime.appCtx.isAdaptiveRenderPaused
+  const adaptiveRenderPausedNow = runtime.appCtx.isAdaptiveRenderPaused
   if (
     (runtime.resetFrameSamples(),
     (runtime.appCtx.isRenderSuppressed = false),
@@ -470,7 +470,7 @@ export function handleOrbitEnd(runtime: StudioAppRuntime) {
     (runtime.appCtx.samplingWindowStartMs = 0),
     runtime.requestStudioRender(),
     window.clearTimeout(runtime.appCtx.rendererRestoreTimeoutId),
-    !Xi2)
+    !adaptiveRenderPausedNow)
   ) {
     runtime.appCtx.pendingRuntimeSettings && !runtime.appCtx.isInteractionLocked && runtime.syncExportControls()
     return
@@ -632,8 +632,8 @@ export function renderStudioFrame(runtime: StudioAppRuntime) {
 }
 
 export function bindFrameDriver(runtime: StudioAppRuntime, frameCallback: any) {
-  const domElement3 = runtime.appCtx.threeRenderer.domElement,
-    contextLostHint = createContextLostHint(runtime, domElement3.ownerDocument),
+  const webglCanvasElement = runtime.appCtx.threeRenderer.domElement,
+    contextLostHint = createContextLostHint(runtime, webglCanvasElement.ownerDocument),
     handleRendererLost = (rendererLostEvent: any) => {
       rendererLostEvent.preventDefault(),
         // 上下文丢失是 GPU 进程出问题最直接的信号：记一条带时间的故障，连续出现会在
@@ -692,12 +692,12 @@ export function bindFrameDriver(runtime: StudioAppRuntime, frameCallback: any) {
           runtime.needsMotionPresentation() && runtime.scheduleLightPrecompile())
     }
   return (
-    domElement3.addEventListener('webglcontextlost', handleRendererLost),
-    domElement3.addEventListener('webglcontextrestored', handleRendererRestored),
+    webglCanvasElement.addEventListener('webglcontextlost', handleRendererLost),
+    webglCanvasElement.addEventListener('webglcontextrestored', handleRendererRestored),
     () => {
       contextLostHint.dispose(),
-        domElement3.removeEventListener('webglcontextlost', handleRendererLost),
-        domElement3.removeEventListener('webglcontextrestored', handleRendererRestored)
+        webglCanvasElement.removeEventListener('webglcontextlost', handleRendererLost),
+        webglCanvasElement.removeEventListener('webglcontextrestored', handleRendererRestored)
     }
   )
 }
@@ -865,8 +865,8 @@ export function scheduleStudioRender(runtime: StudioAppRuntime, renderDelayMs = 
     !runtime.areLightsEnabled() ||
     (window.clearTimeout(runtime.appCtx.renderCommitTimeoutId),
     (runtime.appCtx.renderCommitTimeoutId = window.setTimeout(() => {
-      const modelLoadState2 = runtime.externalModelRegistry.modelLoadState()
-      if ((modelLoadState2.pending ?? modelLoadState2.active + modelLoadState2.queued) > 0) {
+      const modelLoadSnapshot = runtime.externalModelRegistry.modelLoadState()
+      if ((modelLoadSnapshot.pending ?? modelLoadSnapshot.active + modelLoadSnapshot.queued) > 0) {
         ;(runtime.appCtx.renderCommitTimeoutId = null), runtime.scheduleStudioRender(240)
         return
       }
@@ -1234,7 +1234,7 @@ export function publishRenderStats(
   const diagnostics = diagnosticsState
   if (!shouldForcePublish && publishTimestamp - diagnostics.lastPublishAt < publishIntervalMs) return
   diagnostics.lastPublishAt = publishTimestamp
-  const domElement2 = appCtx.threeRenderer.domElement,
+  const statsCanvasElement = appCtx.threeRenderer.domElement,
     averageFrameMs = computeAverage(diagnostics.frameIntervals),
     medianFrameMs = computePercentile(diagnostics.frameIntervals, 0.5),
     renderStats = snapshotRenderStats(),
@@ -1275,9 +1275,9 @@ export function publishRenderStats(
         p95: roundToDigits(computePercentile(diagnostics.gpuRenderTimes, 0.95), 2),
       },
       render: {
-        calls: Number(domElement2.dataset.renderCalls || 0),
-        triangles: Number(domElement2.dataset.renderTriangles || 0),
-        lines: Number(domElement2.dataset.renderLines || 0),
+        calls: Number(statsCanvasElement.dataset.renderCalls || 0),
+        triangles: Number(statsCanvasElement.dataset.renderTriangles || 0),
+        lines: Number(statsCanvasElement.dataset.renderLines || 0),
       },
       memory: {
         geometries: Number(appCtx.threeRenderer.info.memory.geometries || 0),
@@ -1296,10 +1296,10 @@ export function publishRenderStats(
       },
       viewport: {
         devicePixelRatio: roundToDigits(appCtx.threeRenderer.getPixelRatio(), 2),
-        canvasWidth: domElement2.width,
-        canvasHeight: domElement2.height,
-        cssWidth: Math.round(domElement2.clientWidth),
-        cssHeight: Math.round(domElement2.clientHeight),
+        canvasWidth: statsCanvasElement.width,
+        canvasHeight: statsCanvasElement.height,
+        cssWidth: Math.round(statsCanvasElement.clientWidth),
+        cssHeight: Math.round(statsCanvasElement.clientHeight),
       },
       lighting: {
         adaptiveCacheEnabled: appCtx.isAdaptiveRenderActive,
@@ -1725,7 +1725,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       retainedFloorsByKey.set(retainFloorId, retainRequest),
       appCtx.regionLightController?.retainRoot?.(retainRequest.node),
       ctx.floorRetentionService?.retainRoot?.(retainRequest.node),
-      trimRetainedFloors2(retainedFloorsByKey, disposeRetainedNode),
+      trimRetainedFloorsImpl(retainedFloorsByKey, disposeRetainedNode),
       true
     )
   }
@@ -1770,18 +1770,18 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       viewportAspect = appCtx.threeCamera.userData.viewportAspect || 1,
       weight = ctx.cameraMotionSpec.weight,
       view = appCtx.threeCamera.view,
-      view2 = snapshotOrthoCamera.view,
+      previousView = snapshotOrthoCamera.view,
       isViewEqual =
-        view === view2 ||
+        view === previousView ||
         (view &&
-          view2 &&
-          view.enabled === view2.enabled &&
-          view.fullWidth === view2.fullWidth &&
-          view.fullHeight === view2.fullHeight &&
-          view.offsetX === view2.offsetX &&
-          view.offsetY === view2.offsetY &&
-          view.width === view2.width &&
-          view.height === view2.height)
+          previousView &&
+          view.enabled === previousView.enabled &&
+          view.fullWidth === previousView.fullWidth &&
+          view.fullHeight === previousView.fullHeight &&
+          view.offsetX === previousView.offsetX &&
+          view.offsetY === previousView.offsetY &&
+          view.width === previousView.width &&
+          view.height === previousView.height)
     if (
       cameraSyncState.motion === ctx.cameraMotionSpec &&
       cameraSyncState.camera === appCtx.threeCamera &&
@@ -1821,11 +1821,11 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         : null),
         cameraForProjection.updateProjectionMatrix()
     const elements = snapshotOrthoCamera.projectionMatrix.elements,
-      elements2 = snapshotPerspectiveCamera.projectionMatrix.elements
+      projectionElements = snapshotPerspectiveCamera.projectionMatrix.elements
     for (let matrixUpdateIndex = 0; matrixUpdateIndex < 16; matrixUpdateIndex++)
       appCtx.threeCamera.projectionMatrix.elements[matrixUpdateIndex] =
         elements[matrixUpdateIndex] * (1 - weight) +
-        (elements2[matrixUpdateIndex] / syncSnapshotCameraCameraTargetDistance) * weight
+        (projectionElements[matrixUpdateIndex] / syncSnapshotCameraCameraTargetDistance) * weight
     appCtx.threeCamera.projectionMatrixInverse.copy(appCtx.threeCamera.projectionMatrix).invert(),
       (cameraSyncState.motion = ctx.cameraMotionSpec),
       (cameraSyncState.camera = appCtx.threeCamera),
@@ -1904,7 +1904,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             (managedLight.intensity = shouldLightBeOn ? finite(managedLight.userData.lightOnIntensity, 0) : 0),
               (managedLight.visible = shouldLightBeOn),
               managedLight.color.setHex(
-                lightEffectColorHex2(lightRecord.item.lightTemperature, lightRecord.item.lightColorRgb),
+                lightEffectColorHexImpl(lightRecord.item.lightTemperature, lightRecord.item.lightColorRgb),
               ),
               syncStripFixture(managedLight)
         }
@@ -1984,7 +1984,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         from: lightOnProgress,
         to: appliedLightState.isOn ? 1 : 0,
         started: applyNow,
-        duration: lightTransitionDurationMs2(
+        duration: lightTransitionDurationMsImpl(
           appliedLightState.wasOn,
           appliedLightState.isOn,
           appliedLightState.fadeDuration,
@@ -2162,7 +2162,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       ),
       lightEffectBucketsByFloor = new Map()
     for (const lightEffect of lightEffectEntries) {
-      const lightEffectState = mapLightEffectState2(lightEffect),
+      const lightEffectState = mapLightEffectStateImpl(lightEffect),
         effectFloorRecord = floorsByFloorId.get(lightEffect.floorId) as any
       if (!effectFloorRecord) continue
       let lightEffectBucket = lightEffectBucketsByFloor.get(effectFloorRecord)
@@ -2259,7 +2259,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             lightTargetState = {
               intensity: effectState.isOn ? lightEffectOptionsTargetLightIntensity : 0,
               color: new THREE.Color(
-                lightEffectColorHex2(effectState.item.lightTemperature, effectState.item.lightColorRgb),
+                lightEffectColorHexImpl(effectState.item.lightTemperature, effectState.item.lightColorRgb),
               ).toArray(),
             },
             currentTransitionSample = existingEffectTransition
@@ -2281,13 +2281,13 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                       : affectedLight.intensity,
                     color: lightsEnabled
                       ? new THREE.Color(
-                          lightEffectColorHex2(effectState.previousKelvin, effectState.previousColorRgb),
+                          lightEffectColorHexImpl(effectState.previousKelvin, effectState.previousColorRgb),
                         ).toArray()
                       : affectedLight.color.toArray(),
                   }
           ;(affectedLight.userData.lightOnIntensity = lightEffectOptionsTargetLightIntensity),
             (affectedLight.userData.lightBrightness = effectState.item.lightBrightness)
-          const lightTransitionDurationMs = lightTransitionDurationMs2(
+          const lightTransitionDurationMs = lightTransitionDurationMsImpl(
               effectState.wasOn,
               effectState.isOn,
               effectState.fadeDuration,
@@ -2304,9 +2304,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               effectNow,
               lightTransitionDurationMs,
             ),
-            visible2 = affectedLight.visible
+            previousVisible = affectedLight.visible
           applySpotLightState(affectedLight, sampleLightTransition(newLightTransition, effectNow)),
-            (shouldRefreshLights ||= visible2 !== affectedLight.visible),
+            (shouldRefreshLights ||= previousVisible !== affectedLight.visible),
             lightTransitionDurationMs
               ? lightTransitionsByLight.set(affectedLight, newLightTransition)
               : lightTransitionsByLight.delete(affectedLight)
@@ -2339,7 +2339,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     if (!targetFloorRecord) return null
     const floorElevationFloorPixelsPerMeter = targetFloorRecord.scene.calibration?.pixelsPerMeter || 1
     if (getPreviewFloorMode() === 'all') {
-      const sort9 = [...appCtx.studioProject.floors].sort(
+      const sortedFloors = [...appCtx.studioProject.floors].sort(
           (firstElevationFloor, secondElevationFloor) => firstElevationFloor.elevation - secondElevationFloor.elevation,
         ),
         $a5 = planToWorldPoint(targetFloorRecord, {
@@ -2348,7 +2348,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         })
       return new THREE.Vector3(
         $a5.x,
-        sort9.indexOf(targetFloorRecord) * appCtx.studioProject.previewFloorGap + floorElevation,
+        sortedFloors.indexOf(targetFloorRecord) * appCtx.studioProject.previewFloorGap + floorElevation,
         $a5.z,
       )
     }
@@ -2380,12 +2380,12 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     if (courtyardBounds) return courtyardBounds.getCenter(new THREE.Vector3())
     const isOverviewAllFloorsView = getPreviewFloorMode() === 'all'
     if (isOverviewAllFloorsView && appCtx.studioProject.floors.length < 2) return null
-    const floors3 = isOverviewAllFloorsView
+    const overviewStackFloors = isOverviewAllFloorsView
         ? appCtx.studioProject.floors
         : appCtx.studioProject.floors.filter((includedFloor: any) => includedFloor.id === appCtx.activeFloorId),
       computeOverviewBoxOverviewBoundsBox = new THREE.Box3()
     let maxFloorElevation = 0
-    for (const computeOverviewBoxOverviewFloor of floors3)
+    for (const computeOverviewBoxOverviewFloor of overviewStackFloors)
       for (const overviewWall of computeOverviewBoxOverviewFloor.scene.walls || []) {
         for (const wallPlanPoint of [overviewWall.start, overviewWall.end]) {
           if (!wallPlanPoint || !Number.isFinite(wallPlanPoint.x) || !Number.isFinite(wallPlanPoint.y)) continue
@@ -2405,7 +2405,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     if (computeOverviewBoxOverviewBoundsBox.isEmpty()) return null
     const center = computeOverviewBoxOverviewBoundsBox.getCenter(new THREE.Vector3())
     if (isOverviewAllFloorsView) {
-      const floorElevations = floors3.map((stackFloor: any) => stackFloor.elevation),
+      const floorElevations = overviewStackFloors.map((stackFloor: any) => stackFloor.elevation),
         overviewStackGap =
           appCtx.studioProject.uniformOverviewStack === true
             ? Math.max(...floorElevations) - Math.min(...floorElevations)
@@ -2444,7 +2444,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       return
     const configureOrbitControlsOrbitControls = appCtx.orbitControls,
       activeCamera = appCtx.threeCamera,
-      bind2 = configureOrbitControlsOrbitControls.update.bind(configureOrbitControlsOrbitControls)
+      boundControlsUpdate = configureOrbitControlsOrbitControls.update.bind(configureOrbitControlsOrbitControls)
     ctx.orbitTargetAnchor = configureOrbitControlsOrbitControls
     const [orbitFrom, orbitDelta] = [new THREE.Quaternion(), new THREE.Quaternion()],
       [orbitOffset, orbitShift] = [new THREE.Vector3(), new THREE.Vector3()]
@@ -2462,22 +2462,29 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           ctx.isSnapshotMode
         )
           return
-        const normalize3 = configureOrbitControlsOrbitControls.target.clone().sub(activeCamera.position).normalize(),
-          dot = ctx.cameraForwardVector.clone().sub(activeCamera.position).dot(normalize3)
+        const cameraToTargetDirection = configureOrbitControlsOrbitControls.target
+            .clone()
+            .sub(activeCamera.position)
+            .normalize(),
+          dot = ctx.cameraForwardVector.clone().sub(activeCamera.position).dot(cameraToTargetDirection)
         !Number.isFinite(dot) ||
           dot <= configureOrbitControlsOrbitControls.minDistance ||
-          configureOrbitControlsOrbitControls.target.copy(activeCamera.position).addScaledVector(normalize3, dot)
+          configureOrbitControlsOrbitControls.target
+            .copy(activeCamera.position)
+            .addScaledVector(cameraToTargetDirection, dot)
       },
-      bind3 = configureOrbitControlsOrbitControls._pan.bind(configureOrbitControlsOrbitControls)
+      boundControlsPan = configureOrbitControlsOrbitControls._pan.bind(configureOrbitControlsOrbitControls)
     configureOrbitControlsOrbitControls._pan = (panDeltaX: any, panDeltaY: any) => {
       panCameraForward()
       const zoom = ctx.isPerspectiveCameraMode && activeCamera.isPerspectiveCamera ? activeCamera.zoom : 1
-      return bind3(panDeltaX / zoom, panDeltaY / zoom)
+      return boundControlsPan(panDeltaX / zoom, panDeltaY / zoom)
     }
     for (const dollyMethodName of ['_dollyIn', '_dollyOut']) {
-      const bind4 = configureOrbitControlsOrbitControls[dollyMethodName].bind(configureOrbitControlsOrbitControls)
+      const boundControlsDolly = configureOrbitControlsOrbitControls[dollyMethodName].bind(
+        configureOrbitControlsOrbitControls,
+      )
       configureOrbitControlsOrbitControls[dollyMethodName] = (dollyDelta: any) => (
-        panCameraForward(), bind4(dollyDelta)
+        panCameraForward(), boundControlsDolly(dollyDelta)
       )
     }
     const queueControlsRestore = () => {
@@ -2504,12 +2511,12 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       configureOrbitControlsOrbitControls.addEventListener('end', () => {
         ctx.isSnapshotMode || ((ctx.isViewTransitioning = false), queueControlsRestore())
       })
-    let enabled2 = configureOrbitControlsOrbitControls.enabled
+    let orbitEnabledState = configureOrbitControlsOrbitControls.enabled
     Object.defineProperty(configureOrbitControlsOrbitControls, 'enabled', {
       configurable: true,
-      get: () => ctx.isOrbitEnabled && !ctx.isSnapshotMode && enabled2,
+      get: () => ctx.isOrbitEnabled && !ctx.isSnapshotMode && orbitEnabledState,
       set: (controlsSetState) => {
-        enabled2 = controlsSetState === true
+        orbitEnabledState = controlsSetState === true
       },
     }),
       Object.defineProperty(configureOrbitControlsOrbitControls, 'enableRotate', {
@@ -2526,7 +2533,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           return false
         ctx.orbitTargetVector ||
           (ctx.orbitTargetVector = computeCameraTarget(configureOrbitControlsOrbitControls.target))
-        const clone7 = orbitFrom.copy(activeCamera.quaternion)
+        const orbitQuaternionBefore = orbitFrom.copy(activeCamera.quaternion)
         if (
           getCameraView() === 'top' &&
           (configureOrbitControlsOrbitControls._sphericalDelta.theta ||
@@ -2560,14 +2567,14 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             (activeCamera.userData.cameraView = 'free'),
             applyOrbitControlSettings()
         }
-        const controlsUpdate = bind2(controlsDeltaTime)
+        const controlsUpdate = boundControlsUpdate(controlsDeltaTime)
         if (
           ctx.isSnapshotMode ||
           configureOrbitControlsOrbitControls !== appCtx.orbitControls ||
           activeCamera !== appCtx.threeCamera
         )
           return controlsUpdate
-        if (ctx.isOrbitEnabled && clone7.angleTo(activeCamera.quaternion) > 1e-7) {
+        if (ctx.isOrbitEnabled && orbitQuaternionBefore.angleTo(activeCamera.quaternion) > 1e-7) {
           const orbitShiftScope = getPreviewFloorMode(),
             orbitShiftFloorGap = appCtx.pendingRuntimeSettings
               ? appCtx.studioProject?.exportFloorGap
@@ -2607,7 +2614,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
               (cachedOrbitShiftRuntimeSettings = appCtx.pendingRuntimeSettings),
               (cachedOrbitShiftOverview = isOverviewOrbitShift)
           }
-          const multiply = orbitDelta.copy(activeCamera.quaternion).multiply(clone7.invert()),
+          const multiply = orbitDelta.copy(activeCamera.quaternion).multiply(orbitQuaternionBefore.invert()),
             pivotOffset = orbitOffset.copy(cachedOrbitShiftPivot).sub(configureOrbitControlsOrbitControls.target),
             shiftedOffset = orbitShift.copy(pivotOffset).sub(pivotOffset.applyQuaternion(multiply))
           return (
@@ -2773,7 +2780,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
   const applyMotionIdleQuality = createMotionIdleQualityApplier({
     appCtx,
     getAppearanceGroundReflection: () => ctx.appearanceGroundReflection,
-    normalizeGroundReflection: normalizeGroundReflection2,
+    normalizeGroundReflection: normalizeGroundReflectionImpl,
     groundReflections,
     renderStudioFrame,
   })
@@ -2807,12 +2814,13 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         ),
         renderStudioFrame())
   }
-  const We3 = (isEmbedStageMode || floorEffectsQuery === 'follow') && floorEffectsQuery !== 'deferred'
+  const floorEffectsFollowEnabled =
+    (isEmbedStageMode || floorEffectsQuery === 'follow') && floorEffectsQuery !== 'deferred'
   const shadowIntensitiesByLight = new Map()
   const muteShadowCasters = createShadowCasterMuter(appCtx, shadowIntensitiesByLight)
   function setShadowsEnabled(shadowEnabledFlag: any) {
     if (ctx.hasShadowBoost !== shadowEnabledFlag) {
-      if (((ctx.hasShadowBoost = shadowEnabledFlag), We3)) {
+      if (((ctx.hasShadowBoost = shadowEnabledFlag), floorEffectsFollowEnabled)) {
         shadowEnabledFlag && (ctx.isShadowBoostActive = appCtx.threeRenderer.shadowMap.autoUpdate),
           (appCtx.threeRenderer.shadowMap.autoUpdate = shadowEnabledFlag || ctx.isShadowBoostActive),
           (appCtx.threeRenderer.shadowMap.needsUpdate = true),
@@ -2860,7 +2868,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           (ctx.renderKeyRef = undefined),
           (ctx.viewportBaseCamera = null),
           configureOrbitControls()),
-          We3 && !invalidatedFloorId && computeSceneExtent(),
+          floorEffectsFollowEnabled && !invalidatedFloorId && computeSceneExtent(),
           refreshSceneRender(
             invalidatedFloorId
               ? {
@@ -3035,9 +3043,9 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     renderer: appCtx.threeRenderer,
     scene: appCtx.threeScene,
     getCamera: () => appCtx.threeCamera,
-    getFloorId: overviewFloorId2,
+    getFloorId: overviewFloorIdOf,
     getFloorCamera: (overviewCamera, overviewFloorId) =>
-      appCtx.overviewStackController?.cameraForFloor(overviewFloorId2(overviewCamera), overviewFloorId) ||
+      appCtx.overviewStackController?.cameraForFloor(overviewFloorIdOf(overviewCamera), overviewFloorId) ||
       overviewFloorId,
     enabled: () =>
       !isBaselineGeometryMode &&
@@ -3109,12 +3117,12 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         ((ctx.shouldStartPresentation = true), renderStudioFrame())
   }
   function buildCameraPose(poseTarget = appCtx.orbitControls.target.clone()) {
-    const clone8 = appCtx.threeCamera.position.clone()
+    const previousCameraPosition = appCtx.threeCamera.position.clone()
     appCtx.orbitControls.dispose(),
       (appCtx.orbitControls = createOrbitControls(appCtx.threeCamera)),
-      appCtx.threeCamera.position.copy(clone8),
+      appCtx.threeCamera.position.copy(previousCameraPosition),
       appCtx.orbitControls.target.copy(poseTarget)
-    const poseDistance = Math.max(clone8.distanceTo(poseTarget), 0.001)
+    const poseDistance = Math.max(previousCameraPosition.distanceTo(poseTarget), 0.001)
     ;(appCtx.orbitControls.minDistance = Math.min(ctx.isPerspectiveCameraMode ? 0.1 : 2, poseDistance)),
       (appCtx.orbitControls.maxDistance = Math.max(100, poseDistance * 2)),
       (appCtx.orbitControls.minZoom = Math.min(ORBIT_MIN_ZOOM, appCtx.threeCamera.zoom)),
@@ -3161,10 +3169,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       emitRuntimeDiagnostic(lifecycleEvent, lifecycleDetail)
     },
     onCameraChange(changedCamera: any) {
-      const domElement9 = appCtx.threeRenderer.domElement
+      const cameraFrameCanvas = appCtx.threeRenderer.domElement
       return (
-        domElement9.addEventListener('hb-i3d-camera-frame', changedCamera),
-        () => domElement9.removeEventListener('hb-i3d-camera-frame', changedCamera)
+        cameraFrameCanvas.addEventListener('hb-i3d-camera-frame', changedCamera),
+        () => cameraFrameCanvas.removeEventListener('hb-i3d-camera-frame', changedCamera)
       )
     },
     createFrameLoop: (frameLoopCallback: any) => createDemandFrameLoop(frameLoopCallback),
@@ -3180,7 +3188,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       )
     },
     THREE,
-    constrainCameraPose: constrainCameraPose2,
+    constrainCameraPose: constrainCameraPoseImpl,
     container: selectElement('#preview-3d'),
     canvas: appCtx.threeRenderer.domElement,
     groundReflections,
@@ -3238,8 +3246,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       moving: runStudioRenderLoopIsCurtainMoving,
     }: any) {
       const hasCurtainKeyChanged = curtainKey !== appCtx.curtainStructureJson,
-        Dr2 = appCtx.isCurtainMoving
-      if (!(!hasCurtainKeyChanged && Dr2 === runStudioRenderLoopIsCurtainMoving)) {
+        curtainMovingNow = appCtx.isCurtainMoving
+      if (!(!hasCurtainKeyChanged && curtainMovingNow === runStudioRenderLoopIsCurtainMoving)) {
         if (hasCurtainKeyChanged)
           try {
             const parseCurtainFrame = (curtainPayloadJson: any) => {
@@ -3269,7 +3277,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           (ctx.invalidationBounds = [...new Set([...ctx.backgroundBoundaries, ...curtainFloorIds])]),
           (ctx.backgroundBoundaries = curtainFloorIds),
           (hasCurtainKeyChanged || runStudioRenderLoopIsCurtainMoving) &&
-            (Dr2 || (resetLightEffectStates(), sampleLightTransitions(performance.now(), true)),
+            (curtainMovingNow || (resetLightEffectStates(), sampleLightTransitions(performance.now(), true)),
             hasCurtainKeyChanged && (ctx.shouldRefreshGeometry = true),
             (appCtx.modelRevisionCounter += 1),
             (appCtx.isFrameDirty = true),
@@ -3625,7 +3633,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
     },
     async replaceScene(replacementScene: any) {
       const normalizedReplacement = normalizeStudioDocument(replacementScene.scene, studioDocumentDeps()),
-        replaceScenePlan = sceneUpdatePlan2(
+        replaceScenePlan = sceneUpdatePlanImpl(
           normalizeStudioDocument(appCtx.loadedDraft.scene, studioDocumentDeps()),
           normalizedReplacement,
         )
@@ -3685,7 +3693,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             thumbnailCanvas.height,
           )
       const visibility = appCtx.threeRenderer.domElement.style.visibility,
-        visibility2 = previewLightCacheCanvasElement.style.visibility
+        previousVisibility = previewLightCacheCanvasElement.style.visibility
       return (
         (appCtx.threeRenderer.domElement.style.visibility = 'hidden'),
         (previewLightCacheCanvasElement.style.visibility = 'hidden'),
@@ -3701,7 +3709,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         selectElement('#preview-3d').append(thumbnailCanvas),
         () => {
           ;(appCtx.threeRenderer.domElement.style.visibility = visibility),
-            (previewLightCacheCanvasElement.style.visibility = visibility2),
+            (previewLightCacheCanvasElement.style.visibility = previousVisibility),
             thumbnailCanvas.remove()
         }
       )
@@ -3730,16 +3738,16 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
           .applyQuaternion(setFromAxisAngle)
           .add(ctx.orbitTargetVector)
           .toArray()
-      let array2 = new THREE.Vector3().fromArray(orbitPose.up || [0, 1, 0])
+      let orbitUpVector = new THREE.Vector3().fromArray(orbitPose.up || [0, 1, 0])
       const scratchVector = new THREE.Vector3()
         .fromArray(orbitPose.position)
         .sub(new THREE.Vector3().fromArray(orbitPose.target))
-      if (array2.lengthSq() < 1e-12 || array2.clone().cross(scratchVector).lengthSq() < 1e-12) {
-        const degToRad7 = THREE.MathUtils.degToRad(finite(orbitPose.topRotation, 0))
-        ;(array2 = new THREE.Vector3(Math.sin(degToRad7), 0, -Math.cos(degToRad7))),
-          array2.clone().cross(scratchVector).lengthSq() < 1e-12 && array2.set(1, 0, 0)
+      if (orbitUpVector.lengthSq() < 1e-12 || orbitUpVector.clone().cross(scratchVector).lengthSq() < 1e-12) {
+        const topRotationRadians = THREE.MathUtils.degToRad(finite(orbitPose.topRotation, 0))
+        ;(orbitUpVector = new THREE.Vector3(Math.sin(topRotationRadians), 0, -Math.cos(topRotationRadians))),
+          orbitUpVector.clone().cross(scratchVector).lengthSq() < 1e-12 && orbitUpVector.set(1, 0, 0)
       }
-      return ((orbitPoseSnapshot.up = array2.applyQuaternion(setFromAxisAngle).toArray()), orbitPoseSnapshot)
+      return ((orbitPoseSnapshot.up = orbitUpVector.applyQuaternion(setFromAxisAngle).toArray()), orbitPoseSnapshot)
     },
     setFocusViewport(focusViewport: any) {
       const focusWeight = clamp(finite(focusViewport, 0), 0, 0.7)
@@ -3802,7 +3810,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         motionPresentation.advance(targetCameraPose)
     },
     applyCameraPose(cameraViewState: any, poseWeight = 1, applyPoseImmediately = true) {
-      ;(cameraViewState = constrainCameraPose2(cameraViewState)),
+      ;(cameraViewState = constrainCameraPoseImpl(cameraViewState)),
         ctx.cameraMotionSpec &&
           (poseWeight >= 1
             ? (ctx.cameraMotionSpec = null)
@@ -3951,13 +3959,13 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         appearanceSceneStyle !== appCtx.sceneStyle || appearanceWallOpacity !== appCtx.wallOpacityValue)
       ) {
         this.finishFloorTransition(), trimRetainedFloors()
-        const cameraState2 = this.cameraState()
+        const capturedCameraState = this.cameraState()
         ;(appCtx.sceneStyle = appearanceSceneStyle),
           (appCtx.wallOpacityValue = appearanceWallOpacity),
           rebuildFloorLayers(),
           (ctx.orbitTargetVector = null),
           (ctx.renderRootRef = null),
-          this.restoreCamera(cameraState2)
+          this.restoreCamera(capturedCameraState)
       }
       const appearanceSignatureJson = JSON.stringify([
         appearanceSettings.baseLighting,
@@ -3969,7 +3977,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         (trimRetainedFloors(), (ctx.lastRenderSignature = appearanceSignatureJson), groundReflections.changed())
       configureCappedGroundReflection({
         appearanceGroundReflection: appearanceSettings.groundReflection,
-        normalizeGroundReflection: normalizeGroundReflection2,
+        normalizeGroundReflection: normalizeGroundReflectionImpl,
         isIdle: !ctx.hasShadowBoost,
         groundReflections,
         appCtx,
@@ -4108,7 +4116,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       typeof recordFloorSwitchTick == 'function' && recordFloorSwitchTick(recordedFloorId, recordedFrame)
     },
     get floorEffectsFollow() {
-      return We3
+      return floorEffectsFollowEnabled
     },
     transitionFloor(transitionFloorId: any) {
       ;(ctx.unusedRenderState = getPreviewFloorMode() === 'all' ? 'all' : appCtx.activeFloorId),
@@ -4184,26 +4192,32 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
                   geometry.boundingBox.clone().applyMatrix4(transitionFloorIdVisibleNode.matrixWorld),
                 )
           })
-        const size4 = floorBoundsBox.getSize(new THREE.Vector3())
-        unionBounds = Math.max(20, size4.x, size4.z) * 1.5
+        const floorSize = floorBoundsBox.getSize(new THREE.Vector3())
+        unionBounds = Math.max(20, floorSize.x, floorSize.z) * 1.5
       }
       // 切层预准备（上游 `prepareFloorTravel`）：目标层模型先插队，
       // 过渡动画期间不再一层层「长出来」；目标是全楼层时按全部楼层排序。
       ;(appCtx as any).prioritizeFloorModels?.(transitionFloorId === 'all' ? sortedFloorIds : [transitionFloorId])
-      const normalize4 = isSingleFloorTransition
+      const normalizedCameraUpVector = isSingleFloorTransition
           ? new THREE.Vector3(0, 1, 0).applyQuaternion(appCtx.threeCamera.quaternion).normalize()
           : null,
         indexOf =
           detachedRecords.find((scrollRecord: any) => Number.isFinite(scrollRecord.scrollPosition))?.scrollPosition ??
           sortedFloorIds.indexOf(transitionScopeKey),
-        indexOf2 = sortedFloorIds.indexOf(transitionFloorId),
-        slice2 = isSingleFloorTransition
-          ? sortedFloorIds.slice(Math.min(Math.floor(indexOf), indexOf2), Math.max(Math.ceil(indexOf), indexOf2) + 1)
+        transitionFloorIndex = sortedFloorIds.indexOf(transitionFloorId),
+        transitionFloorIds = isSingleFloorTransition
+          ? sortedFloorIds.slice(
+              Math.min(Math.floor(indexOf), transitionFloorIndex),
+              Math.max(Math.ceil(indexOf), transitionFloorIndex) + 1,
+            )
           : [],
         transitionFloorOrder =
           transitionFloorId === 'all'
             ? sortedFloorIds
-            : [transitionFloorId, ...slice2.filter((orderedFloorId) => orderedFloorId !== transitionFloorId)],
+            : [
+                transitionFloorId,
+                ...transitionFloorIds.filter((orderedFloorId) => orderedFloorId !== transitionFloorId),
+              ],
         orderedRecords = transitionFloorOrder.map(
           (destFloorId) =>
             detachedRecords.find(
@@ -4260,7 +4274,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             sortedFloorIds,
             unionBounds,
             isSingleFloorTransition,
-            normalize4,
+            normalizedCameraUpVector,
             transitionFloorId,
           ),
         ),
@@ -4370,8 +4384,8 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       )
     },
     setEditorEffects: applyShadowSettings,
-    mapLightEffectState: (lightEffectStateInput: any) => mapLightEffectState2(lightEffectStateInput),
-    lightEffectColorHex: (lightColorHexInput: any) => lightEffectColorHex2(lightColorHexInput),
+    mapLightEffectState: (lightEffectStateInput: any) => mapLightEffectStateImpl(lightEffectStateInput),
+    lightEffectColorHex: (lightColorHexInput: any) => lightEffectColorHexImpl(lightColorHexInput),
     cameraState(applyCameraStateImmediately = false) {
       return (
         applyCameraStateImmediately && buildCameraPose(),
@@ -4533,7 +4547,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
             value: restoredCameraState,
             projection: cameraRestoreOptions,
           }),
-        (restoredCameraState = constrainCameraPose2(restoredCameraState)),
+        (restoredCameraState = constrainCameraPoseImpl(restoredCameraState)),
         (ctx.cameraMotionSpec = null),
         !restoredCameraState)
       ) {
@@ -4628,7 +4642,7 @@ export function canRenderScene(runtime: StudioAppRuntime) {
       }
     )
   const renderBudget = runtime.assessRenderBudget(),
-    Yn2 = runtime.appCtx.isAdaptiveRenderActive
+    adaptiveRenderActiveNow = runtime.appCtx.isAdaptiveRenderActive
   return (
     runtime.appCtx.hasAdaptiveRenderStarted
       ? runtime.appCtx.isAdaptiveRenderActive &&
@@ -4638,7 +4652,7 @@ export function canRenderScene(runtime: StudioAppRuntime) {
         (runtime.appCtx.adaptiveRenderCostBudget = 0),
         (runtime.appCtx.slowFrameStreak = 0))
       : (runtime.appCtx.hasAdaptiveRenderStarted = true),
-    Yn2 &&
+    adaptiveRenderActiveNow &&
       !runtime.appCtx.isAdaptiveRenderActive &&
       ((runtime.appCtx.modelRevisionCounter += 1),
       (runtime.appCtx.isCacheReady = false),
@@ -4753,10 +4767,10 @@ export function computeRenderPixelRatio(runtime: StudioAppRuntime, isMotionQuali
   if (runtime.isEmbedStageMode) {
     return isMotionQuality ? Math.min(idleRatio, interactionResourcePolicy.motion.maxPixelRatio) : idleRatio
   }
-  const Kt2 = runtime.isEmbeddedStage && runtime.appCtx.isPrewarming
+  const isEmbeddedPrewarming = runtime.isEmbeddedStage && runtime.appCtx.isPrewarming
   let ratio = idleRatio
   // 运动期不再把 DPR 硬砍到 1；仅在超预算时温和下调，地板不低于 0.85×idle。
-  if (runtime.isEmbeddedStage && (isMotionQuality || Kt2)) {
+  if (runtime.isEmbeddedStage && (isMotionQuality || isEmbeddedPrewarming)) {
     const { cost: budgetCost, budget: budgetLimit } = runtime.assessRenderBudget()
     budgetCost > budgetLimit &&
       (ratio = Math.min(ratio, clamp(Math.sqrt(budgetLimit / budgetCost) * idleRatio, idleRatio * 0.85, idleRatio)))
@@ -4835,23 +4849,23 @@ export function ensureDiagnosticsHud(runtime: StudioAppRuntime) {
 export function flushGpuQueries(runtime: StudioAppRuntime) {
   if (!runtime.isPerformanceDiagnostics) return
   const diagnostics = runtime.diagnosticsState,
-    gpuContext3 = diagnostics.gpuContext,
-    gpuExtension3 = diagnostics.gpuExtension
-  if (!gpuContext3 || !gpuExtension3 || !diagnostics.gpuQueriesPending.length) return
-  if (gpuContext3.getParameter(gpuExtension3.GPU_DISJOINT_EXT)) {
-    for (const gpuQueryHandle of diagnostics.gpuQueriesPending.splice(0)) gpuContext3.deleteQuery(gpuQueryHandle)
+    queriesGpuContext = diagnostics.gpuContext,
+    timerQueryExtension = diagnostics.gpuExtension
+  if (!queriesGpuContext || !timerQueryExtension || !diagnostics.gpuQueriesPending.length) return
+  if (queriesGpuContext.getParameter(timerQueryExtension.GPU_DISJOINT_EXT)) {
+    for (const gpuQueryHandle of diagnostics.gpuQueriesPending.splice(0)) queriesGpuContext.deleteQuery(gpuQueryHandle)
     ;(diagnostics.gpuRenderTimes.length = 0), (diagnostics.gpuStatus = '采样失效')
     return
   }
   const pendingGpuQueryHandles: any = []
   for (const pendingGpuQuery of diagnostics.gpuQueriesPending) {
-    if (!gpuContext3.getQueryParameter(pendingGpuQuery, gpuContext3.QUERY_RESULT_AVAILABLE)) {
+    if (!queriesGpuContext.getQueryParameter(pendingGpuQuery, queriesGpuContext.QUERY_RESULT_AVAILABLE)) {
       pendingGpuQueryHandles.push(pendingGpuQuery)
       continue
     }
-    const queryParameter = gpuContext3.getQueryParameter(pendingGpuQuery, gpuContext3.QUERY_RESULT)
+    const queryParameter = queriesGpuContext.getQueryParameter(pendingGpuQuery, queriesGpuContext.QUERY_RESULT)
     runtime.pushBoundedSample(diagnostics.gpuRenderTimes, queryParameter / 1000000),
-      gpuContext3.deleteQuery(pendingGpuQuery),
+      queriesGpuContext.deleteQuery(pendingGpuQuery),
       (diagnostics.gpuStatus = '可用')
   }
   diagnostics.gpuQueriesPending = pendingGpuQueryHandles
@@ -4879,19 +4893,19 @@ export function measureFloorSwitchPhase(runtime: StudioAppRuntime, phaseName: an
 }
 
 export function recordFloorSwitchTick(runtime: StudioAppRuntime, tickTimestamp: any, shouldTrackLongFrame = true) {
-  const floorSwitch2 = runtime.isPerformanceDiagnostics && runtime.diagnosticsState.floorSwitch
-  if (!(!floorSwitch2 || performance.now() > floorSwitch2.until)) {
+  const floorSwitchState = runtime.isPerformanceDiagnostics && runtime.diagnosticsState.floorSwitch
+  if (!(!floorSwitchState || performance.now() > floorSwitchState.until)) {
     if (!shouldTrackLongFrame) {
-      floorSwitch2.lastTick = null
+      floorSwitchState.lastTick = null
       return
     }
-    if (floorSwitch2.lastTick != null) {
-      const tickDeltaMs = tickTimestamp - floorSwitch2.lastTick
-      ;(floorSwitch2.maxTickMs = Math.max(floorSwitch2.maxTickMs || 0, tickDeltaMs)),
-        tickDeltaMs > 50 && (floorSwitch2.tickLongFrames = (floorSwitch2.tickLongFrames || 0) + 1)
+    if (floorSwitchState.lastTick != null) {
+      const tickDeltaMs = tickTimestamp - floorSwitchState.lastTick
+      ;(floorSwitchState.maxTickMs = Math.max(floorSwitchState.maxTickMs || 0, tickDeltaMs)),
+        tickDeltaMs > 50 && (floorSwitchState.tickLongFrames = (floorSwitchState.tickLongFrames || 0) + 1)
     }
-    ;(floorSwitch2.lastTick = tickTimestamp),
-      (floorSwitch2.checksSinceRender = (floorSwitch2.checksSinceRender || 0) + 1)
+    ;(floorSwitchState.lastTick = tickTimestamp),
+      (floorSwitchState.checksSinceRender = (floorSwitchState.checksSinceRender || 0) + 1)
   }
 }
 
@@ -4903,19 +4917,19 @@ export function recordRenderTiming(
 ) {
   if (!runtime.isPerformanceDiagnostics) return
   const diagnostics = runtime.diagnosticsState,
-    floorSwitch3 = diagnostics.floorSwitch,
+    floorSwitchDiagnostics = diagnostics.floorSwitch,
     renderNowMs = performance.now()
-  if (floorSwitch3 && renderNowMs <= floorSwitch3.until) {
-    const renderGapMs = renderNowMs - floorSwitch3.last
-    ;(floorSwitch3.last = renderNowMs),
-      floorSwitch3.frames++,
-      renderGapMs > floorSwitch3.maxMs &&
-        (floorSwitch3.worstFrame = {
+  if (floorSwitchDiagnostics && renderNowMs <= floorSwitchDiagnostics.until) {
+    const renderGapMs = renderNowMs - floorSwitchDiagnostics.last
+    ;(floorSwitchDiagnostics.last = renderNowMs),
+      floorSwitchDiagnostics.frames++,
+      renderGapMs > floorSwitchDiagnostics.maxMs &&
+        (floorSwitchDiagnostics.worstFrame = {
           renderGapMs: renderGapMs,
           cpuRenderMs: cpuRenderMs,
-          checksSinceRender: floorSwitch3.checksSinceRender,
+          checksSinceRender: floorSwitchDiagnostics.checksSinceRender,
           phases: {
-            ...floorSwitch3.pendingPhases,
+            ...floorSwitchDiagnostics.pendingPhases,
           },
           programs: runtime.appCtx.threeRenderer.info.programs?.length,
           geometries: runtime.appCtx.threeRenderer.info.memory.geometries,
@@ -4925,13 +4939,13 @@ export function recordRenderTiming(
               }
             : null,
         }),
-      (floorSwitch3.pendingPhases = {}),
-      (floorSwitch3.checksSinceRender = 0),
-      (floorSwitch3.maxMs = Math.max(floorSwitch3.maxMs, renderGapMs)),
-      renderGapMs > 50 && floorSwitch3.longFrames++,
-      (floorSwitch3.cpuMs += cpuRenderMs),
-      (floorSwitch3.maxRenderCpuMs = Math.max(floorSwitch3.maxRenderCpuMs || 0, cpuRenderMs)),
-      cpuRenderMs > 50 && (floorSwitch3.slowRenderCount = (floorSwitch3.slowRenderCount || 0) + 1)
+      (floorSwitchDiagnostics.pendingPhases = {}),
+      (floorSwitchDiagnostics.checksSinceRender = 0),
+      (floorSwitchDiagnostics.maxMs = Math.max(floorSwitchDiagnostics.maxMs, renderGapMs)),
+      renderGapMs > 50 && floorSwitchDiagnostics.longFrames++,
+      (floorSwitchDiagnostics.cpuMs += cpuRenderMs),
+      (floorSwitchDiagnostics.maxRenderCpuMs = Math.max(floorSwitchDiagnostics.maxRenderCpuMs || 0, cpuRenderMs)),
+      cpuRenderMs > 50 && (floorSwitchDiagnostics.slowRenderCount = (floorSwitchDiagnostics.slowRenderCount || 0) + 1)
   }
   if (motionActive) {
     if ((runtime.pushBoundedSample(diagnostics.cpuRenderTimes, cpuRenderMs), diagnostics.lastMotionRenderAt > 0)) {
@@ -5100,17 +5114,17 @@ export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
     scheduleStudioRender(120)
     return
   }
-  const domElement4 = appCtx.threeRenderer.domElement,
-    width4 = domElement4.width,
-    height4 = domElement4.height
-  if (!width4 || !height4) return
-  const Et2 = appCtx.modelRevisionCounter,
+  const sourceCanvasElement = appCtx.threeRenderer.domElement,
+    readbackWidth = sourceCanvasElement.width,
+    readbackHeight = sourceCanvasElement.height
+  if (!readbackWidth || !readbackHeight) return
+  const modelRevision = appCtx.modelRevisionCounter,
     shouldAbortSurface = () =>
       !appCtx.isDisposed &&
       appCtx.isHighDetailQuality &&
       !renderCacheWriter?.closed &&
       !hasPendingSceneWork() &&
-      Et2 === appCtx.modelRevisionCounter &&
+      modelRevision === appCtx.modelRevisionCounter &&
       !appCtx.pendingRuntimeSettings &&
       !appCtx.isRenderSuppressed &&
       !appCtx.isWindowHidden &&
@@ -5130,7 +5144,7 @@ export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
       surfaceRequestKey = sha256(
         stableCacheJSON({
           kind: 'settled-rgba-v1',
-          base: sceneCacheDescriptor(width4, height4),
+          base: sceneCacheDescriptor(readbackWidth, readbackHeight),
           lights: lampEntriesForCache.map(
             ({ item: lightEntryItem, itemKey: lightEntryKey, group: lightEntryGroup }: any) => ({
               key: lightEntryKey,
@@ -5146,8 +5160,8 @@ export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
       ((surfaceKey = surfaceRequestKey),
       (acquiredSurfaceCanvas = await renderCacheWriter?.acquire(
         surfaceRequestKey,
-        width4,
-        height4,
+        readbackWidth,
+        readbackHeight,
         shouldAbortSurface,
       )),
       !shouldAbortSurface())
@@ -5160,25 +5174,25 @@ export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
         appCtx.threeRenderer.render(appCtx.threeScene, appCtx.threeCamera),
         (acquiredSurfaceCanvas = document.createElement('canvas')),
         (previousSurfaceCanvas = acquiredSurfaceCanvas),
-        (acquiredSurfaceCanvas.width = width4),
-        (acquiredSurfaceCanvas.height = height4)
+        (acquiredSurfaceCanvas.width = readbackWidth),
+        (acquiredSurfaceCanvas.height = readbackHeight)
       const context = acquiredSurfaceCanvas.getContext('2d')
       if (!context) throw new Error('当前浏览器无法创建静止画面缓存。')
-      context.drawImage(domElement4, 0, 0)
+      context.drawImage(sourceCanvasElement, 0, 0)
     }
     if (!shouldAbortSurface()) return
     const snapshotSurfacePainter = previewLightCacheCanvasElement.getContext('2d')
     if (!snapshotSurfacePainter) throw new Error('当前浏览器无法创建静止画面缓存。')
-    ;(previewLightCacheCanvasElement.width = width4),
-      (previewLightCacheCanvasElement.height = height4),
-      snapshotSurfacePainter.clearRect(0, 0, width4, height4),
+    ;(previewLightCacheCanvasElement.width = readbackWidth),
+      (previewLightCacheCanvasElement.height = readbackHeight),
+      snapshotSurfacePainter.clearRect(0, 0, readbackWidth, readbackHeight),
       snapshotSurfacePainter.drawImage(acquiredSurfaceCanvas.image || acquiredSurfaceCanvas, 0, 0),
       appCtx.lightGroupCacheByFloor.clear(),
       appCtx.lightGainByFloor.clear(),
       (appCtx.isCacheReady = true),
       (appCtx.isFrameDirty = false),
-      (domElement4.dataset.lightCachePixels = String(width4 * height4)),
-      (domElement4.dataset.lightCacheRetainedGroups = 'complete-frame'),
+      (sourceCanvasElement.dataset.lightCachePixels = String(readbackWidth * readbackHeight)),
+      (sourceCanvasElement.dataset.lightCacheRetainedGroups = 'complete-frame'),
       setFadeOverlay(true),
       previousSurfaceCanvas &&
         (drawToActiveSurface(surfaceKey, previousSurfaceCanvas, shouldAbortSurface), (previousSurfaceCanvas = null))
@@ -5195,7 +5209,9 @@ export async function acquireRenderSurface(deps: AcquireRenderSurfaceDeps) {
     } finally {
       appCtx.isCapturingLights = false
     }
-    appCtx.isFrameDirty && (!isSurfaceSuspended || Et2 !== appCtx.modelRevisionCounter) && scheduleStudioRender(420)
+    appCtx.isFrameDirty &&
+      (!isSurfaceSuspended || modelRevision !== appCtx.modelRevisionCounter) &&
+      scheduleStudioRender(420)
   }
 }
 
@@ -5777,20 +5793,20 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
       didControlsUpdate && (lastMotionMs = frameStepTimestamp)
       const renderWakeValue = frameStepTimestamp - lastMotionMs < 600 ? 0 : Infinity
       didControlsUpdate && (appCtx.isLightCacheReady = true)
-      const Kt3 = appCtx.isRenderSuppressed || didControlsUpdate || appCtx.isPrewarming
+      const motionMeasureSkipped = appCtx.isRenderSuppressed || didControlsUpdate || appCtx.isPrewarming
       if (
-        (updateMotionStats(frameStepTimestamp, Kt3),
+        (updateMotionStats(frameStepTimestamp, motionMeasureSkipped),
         !appCtx.isLightCacheReady && !appCtx.isLightCacheDeferred && appCtx.isLightCachePending)
       )
         return renderWakeValue
       const lightCacheUsable = appCtx.isLightCacheReady || !appCtx.isLightCachePending
       appCtx.isLightCacheReady = appCtx.isLightCacheDeferred = false
-      const motionMeasurement = beginMotionMeasurement(Kt3),
+      const motionMeasurement = beginMotionMeasurement(motionMeasureSkipped),
         motionMeasureStartMs = isPerformanceDiagnostics ? performance.now() : 0
       setShadowFreeze(lightCacheUsable)
       const motionMeasureMs = isPerformanceDiagnostics ? performance.now() - motionMeasureStartMs : 0
       endMotionMeasurement(motionMeasurement),
-        recordRenderTiming(frameStepTimestamp, motionMeasureMs, Kt3),
+        recordRenderTiming(frameStepTimestamp, motionMeasureMs, motionMeasureSkipped),
         isPerformanceDiagnostics && renderWakeValue === Infinity && publishRenderStats(frameStepTimestamp, true)
       const render = appCtx.threeRenderer.info.render
       // 常驻计数：draw call 与 GPU 对象数（一次属性读，无分配）。让批次 3 的批合并
