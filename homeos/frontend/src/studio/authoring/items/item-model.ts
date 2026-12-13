@@ -115,9 +115,9 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
   const itemModelNode = new THREE.Group()
   ;(itemModelNode.userData.squareEdges = squareEdgeItemTypeSet.has(modelItem.type)),
     nextTenItemTypeSet.has(modelItem.type) && (itemModelNode.userData.optimizationBatch = 'v1-next-ten')
-  const width6 = modelItem.width,
+  const itemWidth = modelItem.width,
     depth = modelItem.depth,
-    height6 = modelItem.height,
+    itemHeight = modelItem.height,
     backgroundSettingsSnapshot = backgroundSettings(),
     furniture = backgroundSettingsSnapshot.furniture,
     appliance = backgroundSettingsSnapshot.appliance ?? furniture,
@@ -200,9 +200,9 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     itemModelNode,
     modelItem,
     modelShadowIds,
-    width6,
+    itemWidth,
     depth,
-    height6,
+    itemHeight,
     backgroundSettingsSnapshot,
     furniture,
     appliance,
@@ -227,7 +227,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
   if (
     (modelItem.type === 'tv' &&
       modelItem.offlineModelExport !== true &&
-      addTelevisionModel(studioTelevisionDeps(), itemModelNode, modelItem, width6, depth, height6),
+      addTelevisionModel(studioTelevisionDeps(), itemModelNode, modelItem, itemWidth, depth, itemHeight),
     mergeMeshesByType(itemModelNode, modelItem.type),
     batchFurnitureMeshes(itemModelNode, modelItem.type),
     isPerformanceDiagnostics)
