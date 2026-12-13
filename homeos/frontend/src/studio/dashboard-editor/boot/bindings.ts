@@ -185,8 +185,8 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         popupModuleDraftPopupElement.contains(popupModuleDraftDocument.relatedTarget)
       )
         return
-      const sn7 = findAssetById(popupModuleDraftPopupElement.dataset.assetId)
-      scheduleAssetPreview(sn7, popupModuleDraftPopupElement)
+      const popupAsset = findAssetById(popupModuleDraftPopupElement.dataset.assetId)
+      scheduleAssetPreview(popupAsset, popupModuleDraftPopupElement)
     }),
     imageAssetOptionsElement.addEventListener('pointerleave', hideAssetLargePreview),
     imageAssetOptionsElement.addEventListener('scroll', hideAssetLargePreview),
@@ -217,10 +217,10 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         return
       }
       if (applyPageBackgroundAssetId(popupModuleMatchState, assetId)) return
-      const sn8 = findAssetById(assetId)
-      if (sn8)
+      const selectedAsset = findAssetById(assetId)
+      if (selectedAsset)
         try {
-          const em2 = await measureAssetImageSize(sn8)
+          const assetImageSize = await measureAssetImageSize(selectedAsset)
           mutateDocument((remainingPopupPropertiesState: any) => {
             const remainingPopupProperties = findComponent2(
               remainingPopupPropertiesState,
@@ -228,7 +228,7 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
             )?.component
             !remainingPopupProperties ||
               remainingPopupProperties.type !== 'image' ||
-              applyAssetNaturalSize(remainingPopupProperties, assetId, em2)
+              applyAssetNaturalSize(remainingPopupProperties, assetId, assetImageSize)
           })
         } catch (caughtErrorFlag: any) {
           handleOperationError(caughtErrorFlag)
@@ -285,11 +285,11 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
       if (!popupMenuRectElementElement || !entryStateKey) return
       const assetId2 = popupMenuRectElementElement.dataset.assetId
       hideAssetLargePreview(), closeOtherPickerMenus()
-      const sn9 = assetId2 ? findAssetById(assetId2) : null
+      const targetAsset = assetId2 ? findAssetById(assetId2) : null
       let entryStatePath: any = null
-      if (sn9)
+      if (targetAsset)
         try {
-          entryStatePath = await measureAssetImageSize(sn9)
+          entryStatePath = await measureAssetImageSize(targetAsset)
         } catch (entryStateText: any) {
           handleOperationError(entryStateText)
           return
@@ -403,13 +403,13 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
       if (!deleteAssetFolderClosestElement || deleteAssetFolderClosestElement.disabled || !imageAssetFolderMenuElement)
         return
       const Ie7 = editorCtx.componentScopeState,
-        jc5 = editorCtx.componentScope,
+        componentScope = editorCtx.componentScope,
         effectAssetFolderMenuElement = editorCtx.activeGroupId
           ? findComponent2(editorCtx.activeProject?.document, editorCtx.activeGroupId)
           : null,
         component7 =
           effectAssetFolderMenuElement?.component?.type === 'group' ? effectAssetFolderMenuElement.component : null,
-        scope3 = component7 ? effectAssetFolderMenuElement!.scope : jc5,
+        scope3 = component7 ? effectAssetFolderMenuElement!.scope : componentScope,
         scaleInputElements = newId2('component')
       componentTemplateDialogElement.close(),
         (editorCtx.selectedComponentId = scaleInputElements),
@@ -423,7 +423,9 @@ export function bindAssetDialogWiring(deps: Record<string, any>): void {
         const popupActionNameState = component7 ? findComponent2(onPopupActionsMenuClickState, component7.id) : null,
           component8 = popupActionNameState?.component?.type === 'group' ? popupActionNameState.component : null,
           sharedComponents3 =
-            jc5 === 'shared' ? onPopupActionsMenuClickState.sharedComponents : scaleInputCaptureEventState.components,
+            componentScope === 'shared'
+              ? onPopupActionsMenuClickState.sharedComponents
+              : scaleInputCaptureEventState.components,
           children2 = component8 ? component8.children || (component8.children = []) : sharedComponents3,
           popupActionTargetIdConfig =
             deleteAssetFolderClosestElement.dataset.templateId === 'flow-line'
@@ -763,10 +765,10 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
     const data = lightingStateFrameState.data
     if (data?.type === 'homeos-floorplan-auto-diagram-base-lighting-state') {
       const lightingStateFrame = String(data.componentId || ''),
-        gm4 = lightingPayload(lightingStateFrame)
+        lightingPayloadValue = lightingPayload(lightingStateFrame)
       if (
-        !gm4 ||
-        lightingStateFrameState.source !== gm4.contentWindow ||
+        !lightingPayloadValue ||
+        lightingStateFrameState.source !== lightingPayloadValue.contentWindow ||
         lightingStateFrame !== editorCtx.baseLightingComponentId
       )
         return

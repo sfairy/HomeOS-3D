@@ -219,9 +219,9 @@ export function onImageAssetFolderSelectChange(
 export function imageAssetPointerOverEvent(deps: StyleDialogsDeps) {
   const imageAssetHoverElement = deps.removedComponent()
   if (imageAssetHoverElement?.type !== 'flow-line') return
-  const im2 = deps.runExtraLocal(imageAssetHoverElement),
-    pe2 = deps.findReplaceableComponents(imageAssetHoverElement)
-  if (!im2.length || !pe2.length) return
+  const hoverMapping = deps.runExtraLocal(imageAssetHoverElement),
+    replaceableComponents = deps.findReplaceableComponents(imageAssetHoverElement)
+  if (!hoverMapping.length || !replaceableComponents.length) return
   const hoveredAsset = normalizeFlowLine(imageAssetHoverElement.properties)
   ;(deps.navigationStyleApplyTitleElement.textContent = '应用流水线条设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到流水线条'),
@@ -231,7 +231,7 @@ export function imageAssetPointerOverEvent(deps: StyleDialogsDeps) {
       componentLabel(imageAssetHoverElement) +
       '”的选定外观修改应用到同类控件。每条线的路径、名称和位置保持各自设置。'),
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
-      ...im2.map((onImageAssetOptionsClick: any) =>
+      ...hoverMapping.map((onImageAssetOptionsClick: any) =>
         createNavigationStyleApplyOption({
           value: onImageAssetOptionsClick,
           label: (FLOW_LINE_FIELDS as any)[onImageAssetOptionsClick],
@@ -242,7 +242,7 @@ export function imageAssetPointerOverEvent(deps: StyleDialogsDeps) {
         }),
       ),
     ),
-    deps.runVariantLower(pe2, '流水线条'),
+    deps.runVariantLower(replaceableComponents, '流水线条'),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.editorCtx.appliedStyleRecord = {
       sourceId: imageAssetHoverElement.id,
@@ -255,9 +255,9 @@ export function imageAssetClickEvent(deps: StyleDialogsDeps) {
   const imageAssetElement = deps.removedComponent()
   if (!imageAssetElement || imageAssetElement.type !== 'panel-frame') return
   const pC2 = deps.runVariantExtra(imageAssetElement),
-    pe3 = deps.findReplaceableComponents(imageAssetElement)
+    replaceableComponents = deps.findReplaceableComponents(imageAssetElement)
   !pC2.length ||
-    !pe3.length ||
+    !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用底图框设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到底图框'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
@@ -266,15 +266,15 @@ export function imageAssetClickEvent(deps: StyleDialogsDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...pC2.map((mappedItemsOrigin: any) => {
         const imageAssetComponentId = (navigationIconDraftDocumentConfig as any)[mappedItemsOrigin],
-          kl2 = deps.runAuxOld(imageAssetElement, mappedItemsOrigin)
+          optionDetail = deps.runAuxOld(imageAssetElement, mappedItemsOrigin)
         return createNavigationStyleApplyOption({
           value: mappedItemsOrigin,
           label: imageAssetComponentId.label,
-          detail: imageAssetComponentId.group + ' · ' + deps.runVariantAux(mappedItemsOrigin, kl2),
+          detail: imageAssetComponentId.group + ' · ' + deps.runVariantAux(mappedItemsOrigin, optionDetail),
         })
       }),
     ),
-    deps.runVariantLower(pe3, '底图框'),
+    deps.runVariantLower(replaceableComponents, '底图框'),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.navigationStyleApplyMessageElement.textContent = ''),
     (deps.editorCtx.appliedStyleRecord = {
@@ -288,9 +288,9 @@ export function openCameraStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstanceKey = deps.removedComponent()
   if (!createdInstanceKey || createdInstanceKey.type !== 'camera') return
   const tC2 = deps.runAuxLower(createdInstanceKey),
-    pe4 = deps.findReplaceableComponents(createdInstanceKey)
+    replaceableComponents = deps.findReplaceableComponents(createdInstanceKey)
   !tC2.length ||
-    !pe4.length ||
+    !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用摄像头实时预览设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到摄像头实时预览'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
@@ -301,15 +301,15 @@ export function openCameraStyleApplyDialog(deps: StyleDialogsDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...tC2.map((mappedItemsDraft: any) => {
         const imageAssetId = (navigationIconOptionLabels as any)[mappedItemsDraft],
-          pl2 = deps.runAuxInner(createdInstanceKey, mappedItemsDraft)
+          optionDetail = deps.runAuxInner(createdInstanceKey, mappedItemsDraft)
         return createNavigationStyleApplyOption({
           value: mappedItemsDraft,
           label: imageAssetId.label,
-          detail: imageAssetId.group + ' · ' + deps.runAuxRight(mappedItemsDraft, pl2),
+          detail: imageAssetId.group + ' · ' + deps.runAuxRight(mappedItemsDraft, optionDetail),
         })
       }),
     ),
-    deps.runVariantLower(pe4, '摄像头实时预览'),
+    deps.runVariantLower(replaceableComponents, '摄像头实时预览'),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.navigationStyleApplyMessageElement.textContent = ''),
     (deps.editorCtx.appliedStyleRecord = {
@@ -323,9 +323,9 @@ export function openTitleButtonStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstancePath = deps.removedComponent()
   if (!createdInstancePath || createdInstancePath.type !== 'title-button') return
   const wC2 = deps.runAltOuter(createdInstancePath),
-    pe5 = deps.findReplaceableComponents(createdInstancePath)
+    replaceableComponents = deps.findReplaceableComponents(createdInstancePath)
   !wC2.length ||
-    !pe5.length ||
+    !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用标题按钮设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到标题按钮'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
@@ -336,18 +336,18 @@ export function openTitleButtonStyleApplyDialog(deps: StyleDialogsDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...wC2.map((imageAssetDraftDocument: any) => {
         const imageAssetComponent = (navigationPreviewClickComponentIdState as any)[imageAssetDraftDocument],
-          ll2 = deps.runAltPeer(createdInstancePath, imageAssetDraftDocument)
+          optionDetail = deps.runAltPeer(createdInstancePath, imageAssetDraftDocument)
         return createNavigationStyleApplyOption({
           value: imageAssetDraftDocument,
           label: imageAssetComponent.label,
           detail:
             imageAssetComponent.group +
             ' · ' +
-            deps.onNavigationStyleApplyCancelButtonClick(imageAssetDraftDocument, ll2),
+            deps.onNavigationStyleApplyCancelButtonClick(imageAssetDraftDocument, optionDetail),
         })
       }),
     ),
-    deps.runVariantLower(pe5, '标题按钮'),
+    deps.runVariantLower(replaceableComponents, '标题按钮'),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.navigationStyleApplyMessageElement.textContent = ''),
     (deps.editorCtx.appliedStyleRecord = {
@@ -361,9 +361,9 @@ export function openIconButtonEffectStyleApplyDialog(deps: StyleDialogsDeps) {
   const imageAssetRecord = deps.removedComponent()
   if (!imageAssetRecord || imageAssetRecord.type !== 'icon-button-effect') return
   const nC2 = deps.runAuxAlt(imageAssetRecord),
-    pe6 = deps.findReplaceableComponents(imageAssetRecord)
+    replaceableComponents = deps.findReplaceableComponents(imageAssetRecord)
   !nC2.length ||
-    !pe6.length ||
+    !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用图标按钮（效果）设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到同类型控件'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
@@ -374,15 +374,15 @@ export function openIconButtonEffectStyleApplyDialog(deps: StyleDialogsDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...nC2.map((mappedItemsSnapshot: any) => {
         const imageAssetSize = (styleSourceComponentIdState as any)[mappedItemsSnapshot],
-          tl2 = deps.runAltNew(imageAssetRecord, mappedItemsSnapshot)
+          optionDetail = deps.runAltNew(imageAssetRecord, mappedItemsSnapshot)
         return createNavigationStyleApplyOption({
           value: mappedItemsSnapshot,
           label: imageAssetSize.label,
-          detail: imageAssetSize.group + ' · ' + deps.runAuxVariant(mappedItemsSnapshot, tl2),
+          detail: imageAssetSize.group + ' · ' + deps.runAuxVariant(mappedItemsSnapshot, optionDetail),
         })
       }),
     ),
-    deps.runVariantLower(pe6, '图标按钮（效果）'),
+    deps.runVariantLower(replaceableComponents, '图标按钮（效果）'),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.navigationStyleApplyMessageElement.textContent = ''),
     (deps.editorCtx.appliedStyleRecord = {
@@ -396,9 +396,9 @@ export function openAirConditionerStyleApplyDialog(deps: StyleDialogsDeps) {
   const createdInstanceText = deps.removedComponent()
   if (!createdInstanceText || createdInstanceText.type !== 'air-conditioner') return
   const sC2 = deps.runAltLeft(createdInstanceText),
-    pe7 = deps.findReplaceableComponents(createdInstanceText)
+    replaceableComponents = deps.findReplaceableComponents(createdInstanceText)
   !sC2.length ||
-    !pe7.length ||
+    !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用空调设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到同类型控件'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
@@ -411,15 +411,15 @@ export function openAirConditionerStyleApplyDialog(deps: StyleDialogsDeps) {
         const imageAssetSizeComponent = (onNavigationStyleApplyConfirmButtonClickValue as any)[
             imageAssetSizeDraftDocument
           ],
-          il3 = deps.onNavigationStyleApplyConfirmButtonClick(createdInstanceText, imageAssetSizeDraftDocument)
+          optionDetail = deps.onNavigationStyleApplyConfirmButtonClick(createdInstanceText, imageAssetSizeDraftDocument)
         return createNavigationStyleApplyOption({
           value: imageAssetSizeDraftDocument,
           label: imageAssetSizeComponent.label,
-          detail: imageAssetSizeComponent.group + ' · ' + deps.runAltFirst(imageAssetSizeDraftDocument, il3),
+          detail: imageAssetSizeComponent.group + ' · ' + deps.runAltFirst(imageAssetSizeDraftDocument, optionDetail),
         })
       }),
     ),
-    deps.runVariantLower(pe7, '空调'),
+    deps.runVariantLower(replaceableComponents, '空调'),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.navigationStyleApplyMessageElement.textContent = ''),
     (deps.editorCtx.appliedStyleRecord = {
@@ -440,9 +440,9 @@ export function openIconButtonStyleApplyDialog(deps: StyleDialogsDeps) {
           ? '设备按钮'
           : '图标按钮',
     eC2 = deps.appliedStylePropertyKey(createdInstanceCount),
-    pe8 = deps.findReplaceableComponents(createdInstanceCount)
+    replaceableComponents = deps.findReplaceableComponents(createdInstanceCount)
   !eC2.length ||
-    !pe8.length ||
+    !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用' + fI2 + '设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到同类型控件'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
@@ -455,15 +455,15 @@ export function openIconButtonStyleApplyDialog(deps: StyleDialogsDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...eC2.map((mappedItemsSample: any) => {
         const zI2 = deps.onNavigationIconCopyButtonClick(createdInstanceCount, mappedItemsSample),
-          al2 = deps.styleTargetCheckbox(createdInstanceCount, mappedItemsSample)
+          optionDetail = deps.styleTargetCheckbox(createdInstanceCount, mappedItemsSample)
         return createNavigationStyleApplyOption({
           value: mappedItemsSample,
           label: zI2.label,
-          detail: zI2.group + ' · ' + deps.navigationIconCopyError(mappedItemsSample, al2),
+          detail: zI2.group + ' · ' + deps.navigationIconCopyError(mappedItemsSample, optionDetail),
         })
       }),
     ),
-    deps.runVariantLower(pe8, fI2),
+    deps.runVariantLower(replaceableComponents, fI2),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.navigationStyleApplyMessageElement.textContent = ''),
     (deps.editorCtx.appliedStyleRecord = {
@@ -477,9 +477,9 @@ export function imageAssetMeasureError(deps: StyleDialogsDeps) {
   const createdInstanceIndex = deps.removedComponent()
   if (!createdInstanceIndex || createdInstanceIndex.type !== 'line-chart') return
   const yC2 = deps.runAltBackup(createdInstanceIndex),
-    pe9 = deps.findReplaceableComponents(createdInstanceIndex)
+    replaceableComponents = deps.findReplaceableComponents(createdInstanceIndex)
   !yC2.length ||
-    !pe9.length ||
+    !replaceableComponents.length ||
     ((deps.navigationStyleApplyTitleElement.textContent = '应用折线图设置'),
     (deps.navigationStyleApplyTargetHeadingElement.textContent = '应用到折线图'),
     (deps.navigationStyleApplyTargetScopeElement.textContent = '按区域与页面区分'),
@@ -490,16 +490,17 @@ export function imageAssetMeasureError(deps: StyleDialogsDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...yC2.map((onIconButtonEffectAssetButtonClick: any) => {
         const isEffectAssetMenuHidden = (navigationVisibilityComponentValue as any)[onIconButtonEffectAssetButtonClick],
-          el2 = deps.runAltCopy(createdInstanceIndex, onIconButtonEffectAssetButtonClick)
+          optionDetail = deps.runAltCopy(createdInstanceIndex, onIconButtonEffectAssetButtonClick)
         return createNavigationStyleApplyOption({
           value: onIconButtonEffectAssetButtonClick,
           label: isEffectAssetMenuHidden.label,
-          detail: isEffectAssetMenuHidden.group + ' · ' + deps.runAltTwin(onIconButtonEffectAssetButtonClick, el2),
+          detail:
+            isEffectAssetMenuHidden.group + ' · ' + deps.runAltTwin(onIconButtonEffectAssetButtonClick, optionDetail),
         })
       }),
     ),
     deps.runVariantLower(
-      pe9,
+      replaceableComponents,
       (effectAssetCatalogError: any) => effectAssetCatalogError.bindings?.entity?.entityId || '未设置数值实体',
     ),
     (deps.navigationStyleApplyMessageElement.hidden = true),

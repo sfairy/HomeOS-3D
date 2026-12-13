@@ -240,13 +240,13 @@ export function resolveEntityPickerConfig(deps: AssetPickerDeps, componentType =
                             ' ' +
                             (relatedPopupElementCount.translationKey || ''),
                           relatedPopupElementTotal = deps.removedComponent()?.properties?.sensorKind || 'presence',
-                          be3 = deps.renderNavigationIconPreview(relatedPopupElementCount)
-                        return be3 === 'event'
+                          navigationIconPreview = deps.renderNavigationIconPreview(relatedPopupElementCount)
+                        return navigationIconPreview === 'event'
                           ? relatedPopupElementTotal === 'presence' &&
                             /motion|occupancy|presence|pir|moving|移动|运动|人体|有人/i.test(relatedPopupElementIndex)
                             ? 4
                             : 0
-                          : be3 !== 'binary_sensor'
+                          : navigationIconPreview !== 'binary_sensor'
                             ? 0
                             : relatedPopupElementTotal === 'water-leak'
                               ? /moisture|water|leak|flood|wet|水浸|漏水|积水|湿/i.test(relatedPopupElementIndex)
@@ -332,7 +332,7 @@ export function resolveEntityPickerConfig(deps: AssetPickerDeps, componentType =
 }
 
 export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, description = '', componentType = 'image') {
-  const ao2 = deps.runExtraAlt(componentType),
+  const extraAltResult = deps.runExtraAlt(componentType),
     relatedPopupElementView = deps.removedComponent()?.bindings?.entity?.entityId || '',
     relatedPopupElementStore = description.trim().toLocaleLowerCase('zh-CN'),
     relatedPopupElementCache = deps
@@ -350,7 +350,7 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
       )
       .sort((relatedPopupElementBuffer: any, relatedPopupElementCursor: any) => {
         const relatedPopupElementHandler = (relatedPopupElementPointer: any) =>
-          relatedPopupElementPointer?.virtual ? 100 : Number(ao2.recommended(relatedPopupElementPointer))
+          relatedPopupElementPointer?.virtual ? 100 : Number(extraAltResult.recommended(relatedPopupElementPointer))
         return (
           relatedPopupElementHandler(relatedPopupElementCursor.entity) -
             relatedPopupElementHandler(relatedPopupElementBuffer.entity) ||
@@ -403,12 +403,12 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
     relatedPopupElementBox = document.createElement('div')
   ;(relatedPopupElementBox.className = 'inspector-picker-empty'),
     relatedPopupElementCache.length || (relatedPopupElementBox.textContent = '没有匹配的实体'),
-    ao2.options.replaceChildren(
+    extraAltResult.options.replaceChildren(
       relatedPopupElementElement,
       ...mappedItemsStep,
       ...(relatedPopupElementBox.textContent ? [relatedPopupElementBox] : []),
     ),
-    (ao2.options.scrollTop = 0)
+    (extraAltResult.options.scrollTop = 0)
 }
 
 /**
@@ -424,7 +424,7 @@ function pickerEntityDisplayText(deps: AssetPickerDeps, entity: any): string {
 }
 
 export function syncPopupEntityPickerButton(deps: AssetPickerDeps, triggerElement: any) {
-  const ao3 = deps.runExtraAlt(triggerElement.type),
+  const extraAltResult = deps.runExtraAlt(triggerElement.type),
     relatedPopupElementTarget = triggerElement.bindings?.entity?.entityId || '',
     relatedPopupElementSource = deps
       .runPortion(triggerElement.type)
@@ -440,25 +440,28 @@ export function syncPopupEntityPickerButton(deps: AssetPickerDeps, triggerElemen
     relatedPopupElementDetail = relatedPopupElementSource
       ? deps.runMode(relatedPopupElementSource)
       : relatedPopupElementTarget
-  let relatedPopupElementDraft = ao3.button.querySelector('.inspector-picker-value')
+  let relatedPopupElementDraft = extraAltResult.button.querySelector('.inspector-picker-value')
   relatedPopupElementDraft ||
     ((relatedPopupElementDraft = document.createElement('span')),
     (relatedPopupElementDraft.className = 'inspector-picker-value'),
-    ao3.button.replaceChildren(relatedPopupElementDraft),
-    deps.runAlt(ao3.button, relatedPopupElementDraft)),
+    extraAltResult.button.replaceChildren(relatedPopupElementDraft),
+    deps.runAlt(extraAltResult.button, relatedPopupElementDraft)),
     (relatedPopupElementDraft.textContent = relatedPopupElementLabel),
     (relatedPopupElementDraft.title = relatedPopupElementDetail || relatedPopupElementLabel),
-    (ao3.button.dataset.entityId = relatedPopupElementTarget),
-    ao3.button._entityCopySync?.(),
-    (ao3.search.value = ''),
-    ao3.menu.hidden || deps.runExtraVariant('', triggerElement.type),
-    updateRelatedPopup(triggerElement, ao3.relatedSettings === false ? null : ao3.button.closest('.inspector-picker'))
+    (extraAltResult.button.dataset.entityId = relatedPopupElementTarget),
+    extraAltResult.button._entityCopySync?.(),
+    (extraAltResult.search.value = ''),
+    extraAltResult.menu.hidden || deps.runExtraVariant('', triggerElement.type),
+    updateRelatedPopup(
+      triggerElement,
+      extraAltResult.relatedSettings === false ? null : extraAltResult.button.closest('.inspector-picker'),
+    )
 }
 
 export function resolveAssetPreviewUrl(deps: AssetPickerDeps, asset = 'image') {
-  const ao4 = deps.runExtraAlt(asset)
-  if (ao4.menu.hidden) return
-  const assetIdText = ao4.button.getBoundingClientRect(),
+  const extraAltResult = deps.runExtraAlt(asset)
+  if (extraAltResult.menu.hidden) return
+  const assetIdText = extraAltResult.button.getBoundingClientRect(),
     userAssetId = 5,
     assetMenuHorizontalMarginPx = 8,
     availableSizeName = Math.min(assetIdText.width, window.innerWidth - assetMenuHorizontalMarginPx * 2),
@@ -467,16 +470,16 @@ export function resolveAssetPreviewUrl(deps: AssetPickerDeps, asset = 'image') {
     assetRelativePathState = availableSizeKey >= 250 || availableSizeKey >= measuredBoundsName,
     assetRelativePath = Math.max(150, Math.min(430, assetRelativePathState ? availableSizeKey : measuredBoundsName)),
     left2 = assetIdText.left
-  ;(ao4.menu.style.left =
+  ;(extraAltResult.menu.style.left =
     clampNumber(
       left2,
       assetMenuHorizontalMarginPx,
       Math.max(assetMenuHorizontalMarginPx, window.innerWidth - availableSizeName - assetMenuHorizontalMarginPx),
     ) + 'px'),
-    (ao4.menu.style.width = availableSizeName + 'px'),
-    (ao4.menu.style.maxHeight = assetRelativePath + 'px'),
-    (ao4.options.style.maxHeight = Math.max(90, assetRelativePath - 58) + 'px'),
-    (ao4.menu.style.top = assetRelativePathState
+    (extraAltResult.menu.style.width = availableSizeName + 'px'),
+    (extraAltResult.menu.style.maxHeight = assetRelativePath + 'px'),
+    (extraAltResult.options.style.maxHeight = Math.max(90, assetRelativePath - 58) + 'px'),
+    (extraAltResult.menu.style.top = assetRelativePathState
       ? assetIdText.bottom + userAssetId + 'px'
       : Math.max(assetMenuHorizontalMarginPx, assetIdText.top - assetRelativePath - userAssetId) + 'px')
 }
@@ -549,11 +552,11 @@ export function canDeleteAssetFolder(deps: AssetPickerDeps, folderSource: any, a
 export function syncAssetFolderOptions(deps: AssetPickerDeps, assetSourceKind: any) {
   const isImageKind = assetSourceKind === 'image',
     Zt3 = isImageKind ? deps.editorCtx.imageAssetFolder : deps.editorCtx.effectAssetFolder,
-    et2 = isImageKind ? deps.imageAssetMenuElement : deps.ibeAssetMenuElement,
+    pickedAssetMenuElement = isImageKind ? deps.imageAssetMenuElement : deps.ibeAssetMenuElement,
     Ao2 = isImageKind ? deps.imageAssetFolderSelectElement : deps.ibeAssetFolderElement,
     folderSelectInputElement = isImageKind ? deps.imageAssetUploadHintElement : deps.ibeAssetUploadHintElement,
     folderSelectInput = isImageKind ? '[data-image-asset-source]' : '[data-ibe-asset-source]'
-  for (const folderNamesElement of et2.querySelectorAll(folderSelectInput))
+  for (const folderNamesElement of pickedAssetMenuElement.querySelectorAll(folderSelectInput))
     folderNamesElement.classList.toggle(
       'active',
       folderNamesElement.dataset[isImageKind ? 'imageAssetSource' : 'ibeAssetSource'] === Zt3,
@@ -577,8 +580,8 @@ export function leftFolderName(deps: AssetPickerDeps, rightFolderName: any) {
     ].sort((leftFolderLabel: string, rightFolderLabel: string) =>
       leftFolderLabel.localeCompare(rightFolderLabel, 'zh-CN'),
     ),
-    xn2 = isCurrentFolder ? deps.editorCtx.imageAssetFolderState : deps.editorCtx.effectAssetFolderState,
-    nextFolder = sort3.includes(xn2) ? xn2 : sort3[0] || ''
+    assetFolderState = isCurrentFolder ? deps.editorCtx.imageAssetFolderState : deps.editorCtx.effectAssetFolderState,
+    nextFolder = sort3.includes(assetFolderState) ? assetFolderState : sort3[0] || ''
   isCurrentFolder
     ? (deps.editorCtx.imageAssetFolderState = nextFolder)
     : (deps.editorCtx.effectAssetFolderState = nextFolder),
@@ -759,13 +762,13 @@ export function scheduleAssetPreview(
     !previewAnchorElement ||
     (clearTimeout(deps.editorCtx.assetPreviewTimeoutId),
     (deps.editorCtx.assetPreviewTimeoutId = window.setTimeout(() => {
-      const jp2 = deps.resolveEffectAssetUrl(previewAsset)
-      !jp2 ||
+      const effectAssetUrl = deps.resolveEffectAssetUrl(previewAsset)
+      !effectAssetUrl ||
         previewMenuElement.hidden ||
         !previewAnchorElement.isConnected ||
         ((deps.imageAssetLargePreviewImageElementElement.onload = () =>
           deps.positionAssetLargePreview(previewAnchorElement, previewMenuElement)),
-        (deps.imageAssetLargePreviewImageElementElement.src = jp2),
+        (deps.imageAssetLargePreviewImageElementElement.src = effectAssetUrl),
         (deps.imageAssetLargePreviewNameElement.textContent = previewAsset.name || previewAsset.relativePath),
         (deps.imageAssetLargePreviewImageElement.hidden = false),
         window.requestAnimationFrame(() => deps.positionAssetLargePreview(previewAnchorElement, previewMenuElement)))

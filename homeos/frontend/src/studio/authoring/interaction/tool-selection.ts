@@ -103,13 +103,13 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
   const toolPlacedElement = getSelectedObject()
   if (!toolPlacedElement || appCtx.selectedItem?.kind !== selectedToolName || !isSelectionAllowed(appCtx.selectedItem))
     return
-  const yr2 =
+  const previewScope =
       selectedToolName === 'item'
         ? resolvePreviewScope(toolPlacedElement)
         : ['door', 'window', 'railing'].includes(selectedToolName)
           ? 'architecture'
           : 'all',
-    ft9 = captureUndoSnapshot()
+    undoSnapshot = captureUndoSnapshot()
   /** 立柱切到半圆时进深被咬合过，末尾要回刷检查器里的进深输入。 */
   let pillarDepthSnapped = false
   /** 灯带换了安装方式：建议离地高度和倾斜 / 翻滚输入的显隐都变了，末尾同样要回刷检查器。 */
@@ -443,17 +443,17 @@ export function applyToolSetting(deps: ApplyToolSettingDeps, selectedToolName: a
       toolPlacedElement.type.startsWith('garden-gate') &&
       (anchorGate(toolPlacedElement, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom),
       syncCourtyardGates(appCtx.studioState.items, getPixelsPerMeter())),
-    !validateSelectionChange(ft9))
+    !validateSelectionChange(undoSnapshot))
   ) {
-    refreshStudioUi(true), refreshScopeItems(yr2)
+    refreshStudioUi(true), refreshScopeItems(previewScope)
     return
   }
-  applyPlacementChange(ft9),
+  applyPlacementChange(undoSnapshot),
     (pillarDepthSnapped || stripMountChanged) && refreshStudioUi(false),
     // 照射范围/光束角只存在于灯对象上，重建被推迟（手动预览）时不会有任何画面变化；
     // 这里补一次就地同步 + 重绘，让这两个参数提交即生效（非灯具时内部直接返回 0）。
     syncLightShapeAndRepaint(appCtx, [toolPlacedElement]),
-    refreshScopeItems(yr2),
+    refreshScopeItems(previewScope),
     markDocumentDirty()
 }
 
@@ -612,7 +612,7 @@ export function clearSelection(runtime: StudioAppRuntime) {
       runtime.refreshSelection(),
     runtime.appCtx.selectedItems.length)
   ) {
-    const qa2 = runtime.getCurrentPreviewScope()
+    const currentPreviewScope = runtime.getCurrentPreviewScope()
     runtime.deselectAll()
     const clearSelectionWallIdSet = new Set(
         runtime.appCtx.selectedItems
@@ -656,45 +656,45 @@ export function clearSelection(runtime: StudioAppRuntime) {
       )),
       clearSelectionWallIdSet.size && runtime.rebuildWallIndex(),
       runtime.refreshSelection(),
-      runtime.refreshScopeItems(qa2),
+      runtime.refreshScopeItems(currentPreviewScope),
       runtime.markDocumentDirty()
     return
   }
-  const at5 = runtime.getSelectedObject()
-  if (!at5 || !runtime.appCtx.selectedItem) return
-  const qa3 = runtime.getCurrentPreviewScope()
+  const selectedObject = runtime.getSelectedObject()
+  if (!selectedObject || !runtime.appCtx.selectedItem) return
+  const currentPreviewScope = runtime.getCurrentPreviewScope()
   runtime.deselectAll(),
     runtime.appCtx.selectedItem.kind === 'wall'
       ? ((runtime.appCtx.studioState.walls = runtime.appCtx.studioState.walls.filter(
-          (wallById) => wallById.id !== at5.id,
+          (wallById) => wallById.id !== selectedObject.id,
         )),
         (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
-          (windowByWallId) => windowByWallId.wallId !== at5.id,
+          (windowByWallId) => windowByWallId.wallId !== selectedObject.id,
         )),
         (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
-          (doorByWallId) => doorByWallId.wallId !== at5.id,
+          (doorByWallId) => doorByWallId.wallId !== selectedObject.id,
         )),
         (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
-          (railingByWallId) => railingByWallId.wallId !== at5.id,
+          (railingByWallId) => railingByWallId.wallId !== selectedObject.id,
         )),
         runtime.rebuildWallIndex())
       : runtime.appCtx.selectedItem.kind === 'window'
         ? (runtime.appCtx.studioState.windows = runtime.appCtx.studioState.windows.filter(
-            (windowById) => windowById.id !== at5.id,
+            (windowById) => windowById.id !== selectedObject.id,
           ))
         : runtime.appCtx.selectedItem.kind === 'door'
           ? (runtime.appCtx.studioState.doors = runtime.appCtx.studioState.doors.filter(
-              (doorById) => doorById.id !== at5.id,
+              (doorById) => doorById.id !== selectedObject.id,
             ))
           : runtime.appCtx.selectedItem.kind === 'railing'
             ? (runtime.appCtx.studioState.railings = runtime.appCtx.studioState.railings.filter(
-                (railingById) => railingById.id !== at5.id,
+                (railingById) => railingById.id !== selectedObject.id,
               ))
             : (runtime.appCtx.studioState.items = runtime.appCtx.studioState.items.filter(
-                (excludedItem) => excludedItem.id !== at5.id,
+                (excludedItem) => excludedItem.id !== selectedObject.id,
               )),
     runtime.refreshSelection(),
-    runtime.refreshScopeItems(qa3),
+    runtime.refreshScopeItems(currentPreviewScope),
     runtime.markDocumentDirty()
 }
 
@@ -760,7 +760,7 @@ export function duplicateSelection(runtime: StudioAppRuntime) {
     runtime.showToast('请先选择要复制的灯具、家具或电器。')
     return
   }
-  const ft3 = runtime.captureUndoSnapshot(),
+  const undoSnapshot = runtime.captureUndoSnapshot(),
     duplicateOffset = (runtime.getPixelsPerMeter() || 100) * 0.12,
     duplicateClones = duplicateItems.map((sourceItem) => ({
       ...structuredClone(sourceItem),
@@ -771,8 +771,8 @@ export function duplicateSelection(runtime: StudioAppRuntime) {
   remapCourtyardAttachments(duplicateItems, duplicateClones),
     runtime.pushUndoEntry(duplicateClones),
     runtime.appCtx.studioState.items.push(...duplicateClones),
-    runtime.validateSelectionChange(ft3) &&
-      (runtime.applyPlacementChange(ft3),
+    runtime.validateSelectionChange(undoSnapshot) &&
+      (runtime.applyPlacementChange(undoSnapshot),
       duplicateClones.length === 1
         ? runtime.selectSceneObject('item', duplicateClones[0].id)
         : ((runtime.appCtx.selectedItem = null),
@@ -806,20 +806,22 @@ export function collectSelectedPlanItems(runtime: StudioAppRuntime) {
 }
 
 export function mirrorSelection(runtime: StudioAppRuntime) {
-  const zy2 = runtime.collectSelectedPlanItems()
-  if (!zy2.length) {
+  const selectedPlanItems = runtime.collectSelectedPlanItems()
+  if (!selectedPlanItems.length) {
     runtime.showToast('请先选择要复制的灯具、家具或电器。')
     return
   }
-  runtime.appCtx.clipboardItems = zy2.map((mirroredSourceItem: any) => structuredClone(mirroredSourceItem))
-  const ae7 = runtime.getActiveFloor()
+  runtime.appCtx.clipboardItems = selectedPlanItems.map((mirroredSourceItem: any) =>
+    structuredClone(mirroredSourceItem),
+  )
+  const activeFloor = runtime.getActiveFloor()
   ;(runtime.appCtx.clipboardSourceFloor = {
-    id: ae7.id,
-    originX: ae7.originX,
-    originY: ae7.originY,
-    offsetX: ae7.offsetX,
-    offsetZ: ae7.offsetZ,
-    rotation: ae7.rotation,
+    id: activeFloor.id,
+    originX: activeFloor.originX,
+    originY: activeFloor.originY,
+    offsetX: activeFloor.offsetX,
+    offsetZ: activeFloor.offsetZ,
+    rotation: activeFloor.rotation,
     scene: {
       calibration: structuredClone(runtime.appCtx.studioState.calibration),
     },
@@ -852,7 +854,7 @@ export function rotateSelection(runtime: StudioAppRuntime) {
   every && runtime.appCtx.activeLibraryCategory !== 'light'
     ? runtime.setAssetCategory('light')
     : !every && runtime.appCtx.activeLibraryCategory === 'light' && runtime.setAssetCategory('home')
-  const ft4 = runtime.captureUndoSnapshot()
+  const undoSnapshot = runtime.captureUndoSnapshot()
   runtime.appCtx.pasteOffsetFactor += 1
   const selectionOffset = (runtime.getPixelsPerMeter() || 100) * 0.12 * runtime.appCtx.pasteOffsetFactor,
     movedClones = runtime.appCtx.clipboardItems.map((movedSourceItem: any) => ({
@@ -887,8 +889,8 @@ export function rotateSelection(runtime: StudioAppRuntime) {
   remapCourtyardAttachments(runtime.appCtx.clipboardItems, movedClones),
     runtime.pushUndoEntry(movedClones),
     runtime.appCtx.studioState.items.push(...movedClones),
-    runtime.validateSelectionChange(ft4) &&
-      (runtime.applyPlacementChange(ft4),
+    runtime.validateSelectionChange(undoSnapshot) &&
+      (runtime.applyPlacementChange(undoSnapshot),
       movedClones.length === 1
         ? runtime.selectSceneObject('item', movedClones[0].id)
         : ((runtime.appCtx.selectedItem = null),
