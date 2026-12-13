@@ -4,8 +4,7 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { pythonCandidates, resolvePython } from './python.mjs'
-
-const REPO_ROOT = path.resolve(import.meta.dirname, '../..')
+import { REPO_ROOT } from './repo.mjs'
 
 const args = process.argv.slice(2)
 if (args.includes('--which')) {

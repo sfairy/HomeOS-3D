@@ -18,8 +18,8 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
 import { walkFiles } from '../../lib/fs.mjs'
+import { REPO_ROOT } from '../../lib/repo.mjs'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const SRC = path.join(REPO_ROOT, 'homeos/backend/src')
 
 /**

@@ -17,11 +17,10 @@
  *   node ops/checks/frontend/dist-budget.mjs --json     # 机器可读
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { join } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
+import { REPO_ROOT as ROOT } from '../../lib/repo.mjs'
 
 /** 首屏原始字节上限（JS + CSS 之和，未压缩）。 */
 const MAX_FIRST_SCREEN_RAW_BYTES = 900 * 1024

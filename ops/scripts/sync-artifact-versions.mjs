@@ -21,10 +21,9 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
-const here = path.dirname(fileURLToPath(import.meta.url))
-const repoRoot = path.resolve(here, '../..')
+import { REPO_ROOT as repoRoot } from '../lib/repo.mjs'
+
 const sourcePath = path.join(repoRoot, 'ops/contracts/artifact-versions.json')
 const tsTarget = path.join(repoRoot, 'packages/shared/src/contracts/artifact-versions.ts')
 const pyTarget = path.join(repoRoot, 'packages/shared-py/homeos_shared/artifact_versions.py')

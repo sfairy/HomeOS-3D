@@ -20,14 +20,44 @@
  *   其它错误照常抛出 —— 门禁检查不该因为权限问题静默给出「通过」。
  * - **顺序**：同一层按 readdir 返回顺序深度优先，与旧的递归实现一致（报告条目顺序可复跑比对）。
  */
-import { readdirSync } from 'node:fs'
+import { readdirSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
+import process from 'node:process'
 
 /** 默认跳过的目录名（任意层级命中即跳过）。 */
 export const DEFAULT_SKIP_DIRS = new Set(['node_modules', 'dist', '__pycache__', '.git'])
 
 /** 不跳过任何目录（产物清单 / 样式语法检查这类「目录内全部子目录都要看」的调用点）。 */
 export const NO_SKIP_DIRS = new Set()
+
+/**
+ * 原子写：同目录临时文件 + rename，避免并发读取方看到半截文件。
+ *
+ * 背景：minify-dist-assets 与 precompress-static 各写了一份「先写临时文件再 rename」，
+ * 临时文件命名、失败清理、是否对齐 mtime 三处细节各不相同。
+ *
+ * @param {string} targetPath 目标文件绝对路径
+ * @param {string | Buffer} data 文件内容
+ * @param {{ label?: string, mtime?: { atime: Date, mtime: Date } }} [options]
+ *   label 决定临时文件后缀（默认 `tmp`，保留调用方原有的临时文件命名）；
+ *   mtime 存在时先对齐临时文件时间戳再 rename（幂等判断依赖 mtime 的产物需要）。
+ */
+export function writeFileAtomic(targetPath, data, options = {}) {
+  const { label = 'tmp', mtime } = options
+  const tempPath = `${targetPath}.${label}-${process.pid}`
+  try {
+    writeFileSync(tempPath, data)
+    if (mtime) utimesSync(tempPath, mtime.atime, mtime.mtime)
+    renameSync(tempPath, targetPath)
+  } catch (error) {
+    try {
+      rmSync(tempPath, { force: true })
+    } catch {
+      // 清理失败不掩盖原始错误
+    }
+    throw error
+  }
+}
 
 const SKIPPABLE_ERRORS = new Set(['ENOENT', 'ENOTDIR', 'EACCES', 'EPERM'])
 

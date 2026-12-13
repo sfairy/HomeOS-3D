@@ -39,25 +39,14 @@
  * 退出码：0 = 正常 / 校验通过；1 = 校验失败或写入出错；2 = 参数错误。
  */
 
-import {
-  existsSync,
-  readdirSync,
-  readFileSync,
-  renameSync,
-  statSync,
-  unlinkSync,
-  utimesSync,
-  writeFileSync,
-} from 'node:fs'
-import { basename, dirname, extname, join, relative, resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync } from 'node:fs'
+import { basename, extname, join, relative, resolve } from 'node:path'
 import process from 'node:process'
-import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { brotliCompress, constants as zlibConstants, gzip } from 'node:zlib'
 
-import { NO_SKIP_DIRS, walkFiles } from '../lib/fs.mjs'
-
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+import { NO_SKIP_DIRS, walkFiles, writeFileAtomic } from '../lib/fs.mjs'
+import { REPO_ROOT } from '../lib/repo.mjs'
 
 /** 可压缩类型（小写扩展名）。与 Caddy encode / 服务端 sidecar 口径保持一致。 */
 const COMPRESSIBLE_EXTENSIONS = new Set([
@@ -264,24 +253,6 @@ function sidecarProblem(sourcePath, sourceStat) {
   return null
 }
 
-/** 同目录写临时文件再 rename：避免构建产物被并发读取时看到半截 sidecar。 */
-function writeSidecarAtomically(targetPath, data, sourceStat) {
-  const tempPath = `${targetPath}.tmp-${process.pid}`
-  try {
-    writeFileSync(tempPath, data)
-    // 先把 mtime 对齐源文件，再 rename —— 最终文件一出现就带正确 mtime，幂等判断无需额外元数据。
-    utimesSync(tempPath, sourceStat.atime, sourceStat.mtime)
-    renameSync(tempPath, targetPath)
-  } catch (error) {
-    try {
-      unlinkSync(tempPath)
-    } catch {
-      // 清理失败不掩盖原始错误
-    }
-    throw error
-  }
-}
-
 function formatBytes(bytes) {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`
@@ -428,8 +399,9 @@ async function processFile(file) {
     }),
     gzipAsync(source, { level: isModelAsset ? Math.min(options.gzLevel, 6) : options.gzLevel }),
   ])
-  writeSidecarAtomically(`${file}.br`, brotli, sourceStat)
-  writeSidecarAtomically(`${file}.gz`, gzipped, sourceStat)
+  // 先对齐 mtime 再 rename：sidecar 一出现就带源文件时间戳，幂等判断无需额外元数据。
+  writeFileAtomic(`${file}.br`, brotli, { mtime: sourceStat })
+  writeFileAtomic(`${file}.gz`, gzipped, { mtime: sourceStat })
 
   stats.written += 1
   stats.brBytes += brotli.length

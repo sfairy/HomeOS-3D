@@ -18,7 +18,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const repoRoot = path.resolve(import.meta.dirname, '../../..')
+import { REPO_ROOT as repoRoot } from '../../lib/repo.mjs'
+
 const frontendSrc = path.join(repoRoot, 'homeos/frontend/src/studio/authoring')
 const contractsPath = path.join(repoRoot, 'homeos/frontend/scripts/models/specs/model-slot-contracts.json')
 

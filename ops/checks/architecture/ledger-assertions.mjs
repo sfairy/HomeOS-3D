@@ -13,8 +13,8 @@ import { readdir, readFile, stat } from 'node:fs/promises'
 import path from 'node:path'
 
 import { walkFiles } from '../../lib/fs.mjs'
+import { REPO_ROOT } from '../../lib/repo.mjs'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const FRONTEND_SRC = 'homeos/frontend/src'
 const BACKEND_SRC = 'homeos/backend/src'
 const STORE_BACKEND_SRC = 'homeos-store/backend/src'

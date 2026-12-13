@@ -9,13 +9,11 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join, relative } from 'node:path'
 
 import { walkFiles } from '../../lib/fs.mjs'
+import { REPO_ROOT as ROOT } from '../../lib/repo.mjs'
 
-const HERE = dirname(fileURLToPath(import.meta.url))
-const ROOT = resolve(HERE, '../../..')
 const VERBOSE = process.argv.includes('--verbose')
 
 /** 后端发出、刻意不接的内部事件（每条必须说明理由）。 */

@@ -20,7 +20,8 @@
  */
 import path from 'node:path'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../../')
+import { REPO_ROOT } from '../../lib/repo.mjs'
+
 const SRC = path.join(REPO_ROOT, 'homeos/frontend/src/studio')
 
 const { createDisplayRecovery } = await import(path.join(SRC, 'display/recovery.ts'))

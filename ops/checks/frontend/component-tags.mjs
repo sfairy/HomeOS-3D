@@ -18,8 +18,8 @@ import path from 'node:path'
 import { parse } from '@vue/compiler-sfc'
 
 import { walkFiles } from '../../lib/fs.mjs'
+import { REPO_ROOT } from '../../lib/repo.mjs'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
 const ROOTS = ['homeos/frontend/src', 'homeos-store/frontend/src']
 
 /** Vue 内置组件（大小写不敏感地按 PascalCase 比对）。 */

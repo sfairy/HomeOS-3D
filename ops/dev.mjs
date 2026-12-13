@@ -13,13 +13,11 @@ import { spawn, spawnSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { isPortListening } from './lib/net.mjs'
+import { REPO_ROOT as ROOT } from './lib/repo.mjs'
 import { BACKEND_PORT_LIST, DEBUG_PORT_LIST, FRONTEND_PORT_LIST, port as portOf, waitForPort } from './ports.mjs'
 
-const HERE = path.dirname(fileURLToPath(import.meta.url))
-const ROOT = path.resolve(HERE, '..')
 const HOMEOS_APP = path.join(ROOT, 'homeos')
 const HOMEOS_STORE = path.join(ROOT, 'homeos-store')
 const APP_BACKEND = path.join(HOMEOS_APP, 'backend')

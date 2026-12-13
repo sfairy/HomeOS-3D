@@ -21,13 +21,9 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { walkFiles } from '../lib/fs.mjs'
-
-const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
-/** 仓库根（`ops/release/` 的上两级）。 */
-const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..')
+import { REPO_ROOT } from '../lib/repo.mjs'
 
 /** 三段式版本号；用前后 lookaround 排除 IP（`0.0.0.0`）与四段日期版本。 */
 const VER = String.raw`(?<![\d.])\d+\.\d+\.\d+(?![\d.])`

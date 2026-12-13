@@ -15,16 +15,17 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { walkFiles } from '../../lib/fs.mjs'
+import { REPO_ROOT } from '../../lib/repo.mjs'
 
 const require = createRequire(import.meta.url)
 const compilerSfc = require('@vue/compiler-sfc')
 
 export const HERE = dirname(fileURLToPath(import.meta.url))
-export const ROOT = resolve(HERE, '../../..')
+export const ROOT = REPO_ROOT
 
 /** 两套前端 + 共享样式的扫描根（相对仓库根）。 */
 export const AUDIT_ROOTS = [

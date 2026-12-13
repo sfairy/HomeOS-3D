@@ -21,7 +21,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '../../..')
+import { REPO_ROOT } from '../../lib/repo.mjs'
 
 const SOURCE = 'packages/shared/src/scene/touch-profile.ts'
 const FALLBACK = 'homeos/frontend/public/static/auth/scene/scene-depth.js'

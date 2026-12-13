@@ -43,8 +43,8 @@ import path from 'node:path'
 import process from 'node:process'
 
 import { isPortListening } from './lib/net.mjs'
+import { REPO_ROOT } from './lib/repo.mjs'
 
-const REPO_ROOT = path.resolve(import.meta.dirname, '..')
 const CONTEXT = process.env.HOMEOS_GATE_CONTEXT === 'ci' ? 'ci' : 'local'
 const IS_CI = CONTEXT === 'ci'
 

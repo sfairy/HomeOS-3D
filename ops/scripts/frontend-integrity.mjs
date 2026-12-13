@@ -30,12 +30,9 @@
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 
 import { NO_SKIP_DIRS, walkFiles } from '../lib/fs.mjs'
-
-const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url))
-const REPO_ROOT = path.resolve(SCRIPT_DIR, '..', '..')
+import { REPO_ROOT } from '../lib/repo.mjs'
 
 const MANIFEST_NAME = 'frontend-integrity.json'
 const CHECKSUM_NAME = 'frontend.sha256'

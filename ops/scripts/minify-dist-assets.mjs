@@ -46,13 +46,14 @@
  *
  * 回滚：从 `build:frontend` 去掉这一步。
  */
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join, relative, resolve } from 'node:path'
 import { transform as esbuildTransform } from 'esbuild'
 import { transform as lightMinify } from 'lightningcss'
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+import { writeFileAtomic } from '../lib/fs.mjs'
+import { REPO_ROOT } from '../lib/repo.mjs'
+
 /** 两棵前端产物树的静态目录；各自顶层再跳过 `assets/`（已打包压缩）与 `vendor/`（第三方）。 */
 const ASSET_ROOTS = [
   join(REPO_ROOT, 'dist/homeos/frontend/static'),
@@ -185,17 +186,6 @@ async function minify(file, root, code) {
   return Buffer.from(minified)
 }
 
-/** 原子替换：先写临时文件再 rename，避免中途打断留下半截产物。 */
-function writeAtomic(file, content) {
-  const tmp = `${file}.minify-${process.pid}`
-  try {
-    writeFileSync(tmp, content)
-    renameSync(tmp, file)
-  } finally {
-    rmSync(tmp, { force: true })
-  }
-}
-
 let before = 0
 let after = 0
 let skipped = 0
@@ -227,7 +217,7 @@ for (const root of SCAN_ROOTS.filter((dir) => existsSync(dir))) {
       const looksUnminified = saving >= MIN_SAVING_BYTES || (saving > 0 && newlines >= MIN_UNMINIFIED_NEWLINES)
       if (looksUnminified) {
         if (CHECK_ONLY) unminified.push({ file, saved: saving })
-        else writeAtomic(file, minified)
+        else writeFileAtomic(file, minified, { label: 'minify' })
       }
       after += Math.min(minified.length, code.length)
     } catch (error) {
