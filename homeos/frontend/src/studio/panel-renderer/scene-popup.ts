@@ -5,12 +5,10 @@
  */
 import { bindSceneMode, createSceneActionRequests } from './scene-mode'
 import { SCENE_POPUP_LAYOUT, scenePopupActionKey, scenePopupPage, scenePopupTitle } from './scene-popup-model'
-import { clampNumber as clampNumberCore, finiteNumberOrCoerced } from '../shared/util/number'
+import { clampNumberWithFallback } from '@/kernel/format/numeric'
 
-const clampNumber = (value: any, fallback: number, min: number, max: number) =>
-    clampNumberCore(finiteNumberOrCoerced(value, fallback), min, max),
-  normalizeColor = (value: any, fallback: string) =>
-    /^(#[\da-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%]+\))$/i.test(String(value || '')) ? value : fallback
+const normalizeColor = (value: any, fallback: string) =>
+  /^(#[\da-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%]+\))$/i.test(String(value || '')) ? value : fallback
 
 export function createScenePopupView({
   component: sceneComponent,
@@ -83,19 +81,25 @@ export function createScenePopupView({
         tileElement = createPopupButton('hb-scene-popup-tile', popupProperties.mainText || '情景')
       ;(tileElement.dataset.sceneItemId = popupItem.id),
         tileElement.classList.toggle('is-selected', editable && selectedId === popupItem.id),
-        tileElement.style.setProperty('--scene-main-size', clampNumber(popupProperties.mainSize, 17, 1, 500) + 'px'),
+        tileElement.style.setProperty(
+          '--scene-main-size',
+          clampNumberWithFallback(popupProperties.mainSize, 1, 500, 17) + 'px',
+        ),
         tileElement.style.setProperty(
           '--scene-secondary-size',
-          clampNumber(popupProperties.secondarySize, 12, 1, 500) + 'px',
+          clampNumberWithFallback(popupProperties.secondarySize, 1, 500, 12) + 'px',
         ),
-        tileElement.style.setProperty('--scene-icon-size', clampNumber(popupProperties.iconSize, 28, 1, 500) + 'px'),
+        tileElement.style.setProperty(
+          '--scene-icon-size',
+          clampNumberWithFallback(popupProperties.iconSize, 1, 500, 28) + 'px',
+        ),
         tileElement.style.setProperty(
           '--scene-main-spacing',
-          clampNumber(popupProperties.mainSpacing, 0, -20, 100) + 'px',
+          clampNumberWithFallback(popupProperties.mainSpacing, -20, 100, 0) + 'px',
         ),
         tileElement.style.setProperty(
           '--scene-secondary-spacing',
-          clampNumber(popupProperties.secondarySpacing, 0, -20, 100) + 'px',
+          clampNumberWithFallback(popupProperties.secondarySpacing, -20, 100, 0) + 'px',
         )
       for (const [colorKey, colorVariable] of [
         ['mainColor', '--scene-main-color'],
@@ -124,9 +128,10 @@ export function createScenePopupView({
       const copyElement = createPopupElement('span', 'hb-scene-popup-copy'),
         mainTextElement = createPopupElement('strong', '', popupProperties.mainText || '未命名情景'),
         secondaryTextElement = createPopupElement('small', '', popupProperties.secondaryText || '')
-      ;(mainTextElement.style.webkitTextStroke = clampNumber(popupProperties.mainWeight, 0, 0, 3) + 'px currentColor'),
+      ;(mainTextElement.style.webkitTextStroke =
+        clampNumberWithFallback(popupProperties.mainWeight, 0, 3, 0) + 'px currentColor'),
         (secondaryTextElement.style.webkitTextStroke =
-          clampNumber(popupProperties.secondaryWeight, 0, 0, 3) + 'px currentColor'),
+          clampNumberWithFallback(popupProperties.secondaryWeight, 0, 3, 0) + 'px currentColor'),
         copyElement.append(mainTextElement, secondaryTextElement),
         tileElement.append(copyElement),
         popupGrid.append(tileElement)

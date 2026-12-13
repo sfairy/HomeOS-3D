@@ -5,6 +5,7 @@ import {
   isCoverAuthoredActive,
   resolveAirflowMotionKind,
 } from './cover-climate-state'
+import { clampNumberWithFallback } from '@/kernel/format/numeric'
 import { domElement } from '@/studio/shared/util/dom'
 import { effectVariantByAssetId, resolveAssetSource } from '@/kernel/assets/asset-state'
 import { registerImageComponent } from './image'
@@ -14,7 +15,6 @@ import { renderEventLogWall } from './event-log-wall'
 import { buttonComponentRenderers } from './button-renderers'
 import { navigationComponentRenderer } from './navigation-button'
 import { renderPercentageBarControl } from './percentage-bar'
-import { clampNumber as clampNumberCore, finiteNumberOrCoerced } from '../../shared/util/number'
 import { formatLineChartValue } from '../controls/line-chart-runtime'
 import { doorWindowPerspectiveMatrix } from '../controls/door-window-runtime'
 
@@ -393,7 +393,6 @@ export {
 
 /** registry 内部共享的低级工具函数：供主文件与各子模块复用。此处不依赖任何模块级可变状态。 */
 
-/** 带 fallback 的夹取：非有限输入先落到 fallback，再夹到区间（口径统一到 app/utils/number）。 */
 /**
  * 面板渲染器的**共用绘制原语**：数值收敛、CSS 颜色归一、文字描边、SVG/MDI 图标、
  * 内联折线图与相机视觉状态。
@@ -403,9 +402,14 @@ export {
  * 所以按 `render-primitives` 命名。
  */
 
-export function clampNumberWithFallback(rawNumber: any, lowerBound: any, upperBound: any, fallbackNumber: any) {
-  return clampNumberCore(finiteNumberOrCoerced(rawNumber, fallbackNumber), lowerBound, upperBound)
-}
+/**
+ * 带 fallback 的夹取：口径统一在 kernel/format/numeric，这里只转发，不再维护第二份实现。
+ *
+ * 与原先「finiteNumberOrCoerced + clampNumber」的唯一差别在兜底路径：kernel 版对非有限输入
+ * **原样**返回 fallback（不再二次夹取），旧版会把 fallback 也夹到区间。调用点的 fallback
+ * 都是默认值，合法配置下结果一致。
+ */
+export { clampNumberWithFallback }
 export function normalizeCssColor(colorInput: any, fallbackColor: any) {
   const trimmedColor = String(colorInput || '').trim()
   return /^(#[\da-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%]+\))$/i.test(trimmedColor) ? trimmedColor : fallbackColor
