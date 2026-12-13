@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 import math
 import re
@@ -25,6 +24,7 @@ from .types import (
     EewRawMessage,
 )
 from ...platform.core.runtime.clock import now_ms_float
+from ...platform.core.runtime.concurrency import gather_map
 from ...platform.core.runtime.numbers import number_or_zero
 
 logger = logging.getLogger("homeos.earthquake.eval_parts")
@@ -441,24 +441,7 @@ async def map_with_concurrency(
     worker: Callable[[Any, int], Awaitable[Any]],
 ) -> list[Any]:
     """并发执行 worker（顺序与 items 一致）。"""
-    if not items:
-        return []
-    results: list[Any] = [None] * len(items)
-    cursor = 0
-    lock = asyncio.Lock()
-
-    async def run_worker() -> None:
-        nonlocal cursor
-        while True:
-            async with lock:
-                if cursor >= len(items):
-                    return
-                index = cursor
-                cursor += 1
-            results[index] = await worker(items[index], index)
-
-    await asyncio.gather(*[run_worker() for _ in range(min(concurrency, len(items)))])
-    return results
+    return await gather_map(items, worker, limit=concurrency)
 
 
 async def enrich_usgs_places_with_chinese(items: list[dict[str, Any]], deps: PlaceLocalizeDeps) -> list[dict[str, Any]]:
