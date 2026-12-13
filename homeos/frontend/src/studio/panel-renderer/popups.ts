@@ -557,8 +557,8 @@ export function showCustomPopup(
                 popupCameraTargetAngle =
                   popupCameraTiltAngles[Math.floor(Math.random() * popupCameraTiltAngles.length)] ?? 0,
                 popupCameraTiltDirection = Math.sign(popupCameraTargetAngle - popupCameraPreviousAngle) || 1,
-                abs2 = Math.abs(popupCameraTargetAngle - popupCameraPreviousAngle),
-                round2 = Math.round(430 + abs2 * 18 + Math.random() * 320),
+                angleDelta = Math.abs(popupCameraTargetAngle - popupCameraPreviousAngle),
+                round2 = Math.round(430 + angleDelta * 18 + Math.random() * 320),
                 popupCameraOvershootAngle =
                   popupCameraTargetAngle + popupCameraTiltDirection * (1.4 + Math.random() * 2.2),
                 popupCameraJitterAmount = Math.random() * 1.4 - 0.7
@@ -717,19 +717,19 @@ export function showCustomPopup(
                 toggleStatusValue = 'idle',
                 togglePressHandler: any = null
               const isMomentaryButton = entityId.split('.')[0] === 'button',
-                hn3 = createSwitchVisual({
+                switchVisual = createSwitchVisual({
                   label: popupModuleTitle.textContent,
                   interactive: !isCustomPopupPreview,
                   momentary: isMomentaryButton,
                   onToggle: () => togglePressHandler?.(),
                 })
-              hn3.visual.classList.add('hb-custom-switch-visual')
+              switchVisual.visual.classList.add('hb-custom-switch-visual')
               const syncPopupModuleState = (moduleState: any) => {
                 currentModuleState = moduleState
                 const isModuleUnavailable =
                     !moduleState?.state || ['unknown', 'unavailable'].includes(moduleState.state),
                   isModuleOn = !isMomentaryButton && moduleState?.state === 'on'
-                hn3.sync(isModuleOn, {
+                switchVisual.sync(isModuleOn, {
                   unavailable: isModuleUnavailable,
                   pending: isModuleTogglePending && toggleStatusValue !== 'success',
                   success: toggleStatusValue === 'success',
@@ -788,7 +788,7 @@ export function showCustomPopup(
               }),
                 syncPopupModuleState(popupEntityState),
                 registerPopupStateHandler(entityId, syncPopupModuleState),
-                popupModuleSection.append(hn3.visual)
+                popupModuleSection.append(switchVisual.visual)
             } else {
               if (moduleDeviceProfile.type === 'light') {
                 let popupBathLightControl: any = null
@@ -1255,13 +1255,13 @@ export function showCustomPopup(
                       const coverSlatIcon = domElement(document, 'span', 'hb-cover-visual-slat')
                       const coverSlatDetailIcon = document.createElement('i')
                       coverSlatIcon.style.setProperty('--hb-cover-slat-index', String(coverSlatPosition))
-                      const abs3 =
+                      const slatIndex =
                         coverDirection === 'right'
                           ? coverSlatTotal - 1 - coverSlatPosition
                           : coverDirection === 'split'
                             ? Math.abs((coverSlatTotal - 1) / 2 - coverSlatPosition)
                             : coverSlatPosition
-                      coverSlatIcon.style.setProperty('--hb-cover-slat-delay-index', String(abs3))
+                      coverSlatIcon.style.setProperty('--hb-cover-slat-delay-index', String(slatIndex))
                       const retractedShiftPx =
                         coverDirection === 'left'
                           ? -coverSlatPosition * 14.5

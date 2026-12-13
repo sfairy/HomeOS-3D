@@ -97,7 +97,7 @@ export function onPopupModuleClimateDeviceTypeClick(deps: AssetManagementDeps, c
     climateDeviceTypeElementValue = isClimateDeviceTypeClickEvent
       ? climateDeviceTypeElementState?.properties?.assetId || ''
       : climateDeviceTypeElementState?.properties?.effectAssetId || '',
-    sn5 = deps.findAssetById(climateDeviceTypeElementValue)
+    foundAsset = deps.findAssetById(climateDeviceTypeElementValue)
   deps
     .reloadAssetCatalog({
       refreshInspector: false,
@@ -123,30 +123,33 @@ export function onPopupModuleClimateDeviceTypeClick(deps: AssetManagementDeps, c
         pageSize: EDITOR_PICKER_PAGE_SIZES.asset,
         initialPage:
           climateDeviceTypeElement < 0 ? 1 : Math.floor(climateDeviceTypeElement / EDITOR_PICKER_PAGE_SIZES.asset) + 1,
-        selectedText: sn5?.name || climateDeviceTypeElementValue || '不使用图片',
+        selectedText: foundAsset?.name || climateDeviceTypeElementValue || '不使用图片',
         emptyText: '没有匹配的图片',
         itemClass: 'asset-grid',
         getPage({ query: onTargetChangeState, page: onTargetChange, pageSize: onPopupModuleFormSubmit }: any) {
-          const vw2 = deps.editorAssetMatcher(climateDeviceTypeClickEventState, onTargetChangeState),
+          const assetMatcher = deps.editorAssetMatcher(climateDeviceTypeClickEventState, onTargetChangeState),
             popupModuleSubmitEventState = (onTargetChange - 1) * onPopupModuleFormSubmit
           return {
-            items: vw2.slice(popupModuleSubmitEventState, popupModuleSubmitEventState + onPopupModuleFormSubmit),
-            total: vw2.length,
+            items: assetMatcher.slice(
+              popupModuleSubmitEventState,
+              popupModuleSubmitEventState + onPopupModuleFormSubmit,
+            ),
+            total: assetMatcher.length,
           }
         },
-        renderSelectedContent: () => [deps.createEditorPickerCurrentAsset(sn5)],
+        renderSelectedContent: () => [deps.createEditorPickerCurrentAsset(foundAsset)],
         renderSelectedActions: () => [
           deps.createEditorEntityPickerOption('不使用图片', !climateDeviceTypeElementValue),
         ],
         renderItem(popupModuleSubmitEvent: any) {
-          const nm2 = deps.createAssetOptionButton(popupModuleSubmitEvent, climateDeviceTypeElementValue),
-            popupModuleTargetPopupIdElement = nm2.matches?.('[data-asset-id]')
-              ? nm2
-              : nm2.querySelector<HTMLElement>('[data-asset-id]')
+          const assetOptionButton = deps.createAssetOptionButton(popupModuleSubmitEvent, climateDeviceTypeElementValue),
+            popupModuleTargetPopupIdElement = assetOptionButton.matches?.('[data-asset-id]')
+              ? assetOptionButton
+              : assetOptionButton.querySelector<HTMLElement>('[data-asset-id]')
           return (
             popupModuleTargetPopupIdElement &&
               (popupModuleTargetPopupIdElement.dataset.editorPickerValue = popupModuleSubmitEvent.assetId),
-            nm2
+            assetOptionButton
           )
         },
         buildToolbar: (popupModuleTargetPopupId: any) =>
@@ -216,14 +219,14 @@ export async function popupModuleTypeValue(
 }
 
 export async function requestDeleteUserAsset(deps: AssetManagementDeps, assetId: any) {
-  const sn6 = deps.findAssetById(assetId)
-  if (!sn6 || sn6.source !== 'user') return
+  const foundAsset = deps.findAssetById(assetId)
+  if (!foundAsset || foundAsset.source !== 'user') return
   const popupModuleSubmitEntityIdHandler = (popupModuleSubmitEntityIdState: any) =>
     Array.isArray(popupModuleSubmitEntityIdState)
       ? popupModuleSubmitEntityIdState.some(popupModuleSubmitEntityIdHandler)
       : popupModuleSubmitEntityIdState && typeof popupModuleSubmitEntityIdState == 'object'
         ? Object.values(popupModuleSubmitEntityIdState).some(popupModuleSubmitEntityIdHandler)
-        : popupModuleSubmitEntityIdState === sn6.assetId
+        : popupModuleSubmitEntityIdState === foundAsset.assetId
   if (popupModuleSubmitEntityIdHandler(deps.editorCtx.activeProject?.document)) {
     deps.runShadow(),
       deps.handleOperationError(new Error('这张图片正在被当前仪表盘或弹窗使用，请先替换或移除后再删除。'))
@@ -232,13 +235,13 @@ export async function requestDeleteUserAsset(deps: AssetManagementDeps, assetId:
   deps.runShadow()
   const confirmed = await confirmAction({
     title: '删除上传图片',
-    message: '确认删除“' + sn6.name + '”？\n正在被仪表盘或弹窗使用的图片不能删除。',
+    message: '确认删除“' + foundAsset.name + '”？\n正在被仪表盘或弹窗使用的图片不能删除。',
     confirmLabel: '确认删除',
     cancelLabel: '取消',
     tone: 'danger',
   })
   if (!confirmed) return
-  const replace5 = String(sn6.assetId || '').replace(/^user:/, '')
+  const replace5 = String(foundAsset.assetId || '').replace(/^user:/, '')
   if (!/^[0-9a-f]{32}$/.test(replace5)) return
   try {
     await deps.requestJson('/assets/user/' + replace5, { method: 'DELETE' })
@@ -408,14 +411,14 @@ export async function onSessionsRevokeOthersConfirmButtonClick(
         deps.createEditorEntityPickerOption('清除绑定', !onSessionsRevokeCancelButtonClick),
       ],
       renderItem: (onGlobalColorPickerSaturationValuePointerup: any) => {
-        const qt2 = deps.createIconPickerOption(
+        const iconPickerOption = deps.createIconPickerOption(
           onGlobalColorPickerSaturationValuePointerup,
           onSessionsRevokeCancelButtonClick,
         )
         return (
           onGlobalColorPickerSaturationValuePointerup.unavailable &&
-            qt2.querySelector('.inspector-entity-name')!.prepend('暂不可用 · '),
-          qt2
+            iconPickerOption.querySelector('.inspector-entity-name')!.prepend('暂不可用 · '),
+          iconPickerOption
         )
       },
       onSelect: (saturationPointerUpEvent: any) => {
@@ -443,7 +446,7 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
         deps.formatLastSeen(onSessionsRevokeCloseButtonClickState)
     },
     change: (onSessionsRevokeCancelButtonClickState: any) => {
-      const il4 =
+      const selectionFromDom =
         onSessionsRevokeCancelButtonClickState.geometry === 'rotation' ? deps.selectedComponentIdsFromDom() : []
       return deps.mutateDocument((onSessionsRevokeConfirmButtonClickValue: any) => {
         const revokedSessionIdState = findComponent(
@@ -451,12 +454,12 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
           hexColorInputValue,
         )?.component
         revokedSessionIdState?.type === 'percentage-bar' &&
-          (onSessionsRevokeCancelButtonClickState.geometry === 'rotation' && il4.length > 1
+          (onSessionsRevokeCancelButtonClickState.geometry === 'rotation' && selectionFromDom.length > 1
             ? deps.setComponentsRotation(
                 onSessionsRevokeConfirmButtonClickValue,
                 hexColorInputValue,
                 onSessionsRevokeCancelButtonClickState.value,
-                il4,
+                selectionFromDom,
               )
             : applyPercentageBarChange(
                 revokedSessionIdState,
@@ -592,7 +595,7 @@ export async function saturationPointerMoveEventState(
             entityId: documentPointerDownCaptureEvent.entityId,
             name: documentPointerDownCaptureEvent.name,
           },
-          qt3 = deps.createIconPickerOption(
+          iconPickerOption = deps.createIconPickerOption(
             closeEventState,
             copyColorError.entityId === documentPointerDownCaptureEvent.entityId &&
               copyColorError.attribute === documentPointerDownCaptureEvent.attribute
@@ -600,13 +603,13 @@ export async function saturationPointerMoveEventState(
               : '',
           )
         return (
-          (qt3.dataset.editorPickerValue = JSON.stringify([
+          (iconPickerOption.dataset.editorPickerValue = JSON.stringify([
             documentPointerDownCaptureEvent.entityId,
             documentPointerDownCaptureEvent.attribute,
           ])),
-          (qt3.querySelector('.inspector-entity-name')!.textContent +=
+          (iconPickerOption.querySelector('.inspector-entity-name')!.textContent +=
             ' · ' + documentPointerDownCaptureEvent.sourceLabel),
-          qt3
+          iconPickerOption
         )
       },
       onSelect(closeEvent: any) {

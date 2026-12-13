@@ -244,9 +244,9 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
     renderFloorList(),
     (appCtx.planView.rotation = appCtx.studioState.settings.planViewRotation),
     stageLoadTiming('background-start')
-  const gu3 = loadBackgroundImage()
+  const backgroundImage = loadBackgroundImage()
   if (
-    (isEmbeddedStage || (await gu3),
+    (isEmbeddedStage || (await backgroundImage),
     stageLoadTiming('background-end'),
     refreshScopeItems(Qe2 ? 'none' : 'all'),
     !Qe2 && !isEmbeddedStage && scheduleLightPrecompile(1200),
@@ -294,17 +294,17 @@ export async function applyLoadedDraft(deps: ApplyLoadedDraftDeps, draftPayload:
 }
 
 export function markWallsChanged(runtime: StudioAppRuntime) {
-  const tf3 = remapOpeningsToWalls(
+  const remappedOpenings = remapOpeningsToWalls(
     runtime.appCtx.studioState.walls,
     runtime.appCtx.studioState.windows,
     runtime.appCtx.studioState.doors,
     runtime.getPixelsPerMeter() || 1,
     runtime.appCtx.studioState.railings,
   )
-  ;(runtime.appCtx.studioState.walls = tf3.walls),
-    (runtime.appCtx.studioState.windows = tf3.windows),
-    (runtime.appCtx.studioState.doors = tf3.doors),
-    (runtime.appCtx.studioState.railings = tf3.railings)
+  ;(runtime.appCtx.studioState.walls = remappedOpenings.walls),
+    (runtime.appCtx.studioState.windows = remappedOpenings.windows),
+    (runtime.appCtx.studioState.doors = remappedOpenings.doors),
+    (runtime.appCtx.studioState.railings = remappedOpenings.railings)
 }
 
 export function rebuildWallIndex(runtime: StudioAppRuntime) {
@@ -929,24 +929,24 @@ export async function fetchStudioApi(
     }
   if (httpResponse.status === 401) {
     navigateInShell('/login?next=' + encodeURIComponent(window.location.pathname))
-    const ru2 = new runtime.StudioApiError('登录状态已失效。', httpResponse.status, errorBody)
-    throw window.HomeOSLog?.linkError!(ru2, httpResponse)! || ru2
+    const authApiError = new runtime.StudioApiError('登录状态已失效。', httpResponse.status, errorBody)
+    throw window.HomeOSLog?.linkError!(authApiError, httpResponse)! || authApiError
   }
   if (httpResponse.status === 403 && errorBody?.detail?.code === 'LICENSE_RESTRICTED') {
     navigateInShell('/activate')
-    const ru3 = new runtime.StudioApiError('当前授权无法使用户型图绘制。', httpResponse.status, errorBody)
-    throw window.HomeOSLog?.linkError!(ru3, httpResponse)! || ru3
+    const floorplanApiError = new runtime.StudioApiError('当前授权无法使用户型图绘制。', httpResponse.status, errorBody)
+    throw window.HomeOSLog?.linkError!(floorplanApiError, httpResponse)! || floorplanApiError
   }
   if (!httpResponse.ok) {
     const errorDetail = errorBody?.detail,
-      ru4 = new runtime.StudioApiError(
+      apiError = new runtime.StudioApiError(
         typeof errorDetail == 'string'
           ? errorDetail
           : errorDetail?.message || '请求失败（HTTP ' + httpResponse.status + '）',
         httpResponse.status,
         errorBody,
       )
-    throw window.HomeOSLog?.linkError!(ru4, httpResponse)! || ru4
+    throw window.HomeOSLog?.linkError!(apiError, httpResponse)! || apiError
   }
   return errorBody
 }

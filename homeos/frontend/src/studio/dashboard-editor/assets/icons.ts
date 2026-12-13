@@ -135,10 +135,10 @@ export function renderNavigationIconButton(deps: IconPickersDeps, iconName: any)
   const iconButtonIconPreviewElement = String(iconName || ''),
     iconButtonIconLabelElement = deps.navigationIconButtonElement.querySelector('i'),
     iconButtonIconUrl = deps.navigationIconButtonElement.querySelector('span'),
-    zi2 = deps.runDual(iconButtonIconPreviewElement)
-  ;(iconButtonIconLabelElement.hidden = !zi2),
-    (iconButtonIconLabelElement.style.maskImage = zi2 ? 'url("' + zi2 + '")' : ''),
-    (iconButtonIconLabelElement.style.webkitMaskImage = zi2 ? 'url("' + zi2 + '")' : ''),
+    duplicateCandidate = deps.runDual(iconButtonIconPreviewElement)
+  ;(iconButtonIconLabelElement.hidden = !duplicateCandidate),
+    (iconButtonIconLabelElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
+    (iconButtonIconLabelElement.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (iconButtonIconUrl.textContent = iconButtonIconPreviewElement || '不使用图标'),
     (deps.navigationIconCopyElement.disabled = !iconButtonIconPreviewElement),
     (deps.navigationIconCopyElement.title = iconButtonIconPreviewElement
@@ -150,10 +150,10 @@ export function renderTitleButtonIconPreview(deps: IconPickersDeps, titleButtonI
   const effectIconValueValue = String(titleButtonIconName || ''),
     effectIconPreviewElementBar = deps.ibeIconButtonElement.querySelector('i'),
     titleButtonIconValue = deps.ibeIconButtonElement.querySelector('span'),
-    zi3 = deps.runDual(effectIconValueValue)
-  ;(effectIconPreviewElementBar.hidden = !zi3),
-    (effectIconPreviewElementBar.style.maskImage = zi3 ? 'url("' + zi3 + '")' : ''),
-    (effectIconPreviewElementBar.style.webkitMaskImage = zi3 ? 'url("' + zi3 + '")' : ''),
+    duplicateCandidate = deps.runDual(effectIconValueValue)
+  ;(effectIconPreviewElementBar.hidden = !duplicateCandidate),
+    (effectIconPreviewElementBar.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
+    (effectIconPreviewElementBar.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (titleButtonIconValue.textContent = effectIconValueValue || '不使用图标'),
     (deps.ibeIconCopyElement.disabled = !effectIconValueValue),
     (deps.ibeIconCopyElement.title = effectIconValueValue ? '复制 ' + effectIconValueValue : '当前未使用图标')
@@ -164,10 +164,10 @@ export function renderEntityIconButtonPreview(deps: IconPickersDeps, iconName: a
     includes = ['device-button', 'presence-sensor'].includes(deps.removedComponent()?.type),
     titleIconLabelElement = deps.iconButtonIconButtonElement.querySelector('i'),
     titleIconUrl = deps.iconButtonIconButtonElement.querySelector('span'),
-    zi4 = deps.runDual(titleIconPreviewElement)
-  ;(titleIconLabelElement.hidden = !zi4),
-    (titleIconLabelElement.style.maskImage = zi4 ? 'url("' + zi4 + '")' : ''),
-    (titleIconLabelElement.style.webkitMaskImage = zi4 ? 'url("' + zi4 + '")' : ''),
+    duplicateCandidate = deps.runDual(titleIconPreviewElement)
+  ;(titleIconLabelElement.hidden = !duplicateCandidate),
+    (titleIconLabelElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
+    (titleIconLabelElement.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (titleIconUrl.textContent = titleIconPreviewElement || (includes ? '跟随实体图标' : '不使用图标')),
     (deps.iconButtonIconCopyElement.disabled = !titleIconPreviewElement),
     (deps.iconButtonIconCopyElement.title = titleIconPreviewElement
@@ -179,10 +179,12 @@ export function renderLightStatisticsIconPreview(deps: IconPickersDeps, iconName
   const titleButtonIconValueState = String(iconName || ''),
     titleIconPreviewElementElement = deps.titleButtonIconButtonElement.querySelector('i'),
     statisticsIconValue = deps.titleButtonIconButtonElement.querySelector('span'),
-    zi5 = deps.runDual(titleButtonIconValueState)
-  ;(titleIconPreviewElementElement.hidden = !zi5),
-    (titleIconPreviewElementElement.style.maskImage = zi5 ? 'url("' + zi5 + '")' : ''),
-    (titleIconPreviewElementElement.style.webkitMaskImage = zi5 ? 'url("' + zi5 + '")' : ''),
+    duplicateCandidate = deps.runDual(titleButtonIconValueState)
+  ;(titleIconPreviewElementElement.hidden = !duplicateCandidate),
+    (titleIconPreviewElementElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
+    (titleIconPreviewElementElement.style.webkitMaskImage = duplicateCandidate
+      ? 'url("' + duplicateCandidate + '")'
+      : ''),
     (statisticsIconValue.textContent = titleButtonIconValueState || '不使用图标'),
     (deps.titleButtonIconCopyElement.disabled = !titleButtonIconValueState),
     (deps.titleButtonIconCopyElement.title = titleButtonIconValueState
@@ -194,10 +196,10 @@ export function renderLightStatisticsButtonIcon(deps: IconPickersDeps, iconName:
   const statisticsIconPreviewElement = String(iconName ?? 'mdi:lightbulb-group-outline'),
     statisticsIconLabelElement = deps.lightStatisticsIconButtonElement.querySelector('i'),
     statisticsIconUrl = deps.lightStatisticsIconButtonElement.querySelector('span'),
-    zi6 = deps.runDual(statisticsIconPreviewElement)
-  ;(statisticsIconLabelElement.hidden = !zi6),
-    (statisticsIconLabelElement.style.maskImage = zi6 ? 'url("' + zi6 + '")' : ''),
-    (statisticsIconLabelElement.style.webkitMaskImage = zi6 ? 'url("' + zi6 + '")' : ''),
+    duplicateCandidate = deps.runDual(statisticsIconPreviewElement)
+  ;(statisticsIconLabelElement.hidden = !duplicateCandidate),
+    (statisticsIconLabelElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
+    (statisticsIconLabelElement.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (statisticsIconUrl.textContent = statisticsIconPreviewElement || '不使用图标'),
     (deps.lightStatisticsIconCopyElement.disabled = !statisticsIconPreviewElement),
     (deps.lightStatisticsIconCopyElement.title = statisticsIconPreviewElement

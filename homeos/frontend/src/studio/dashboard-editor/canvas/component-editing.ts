@@ -160,10 +160,10 @@ export function setComponentsVisibility(
   visibilityComponentIds: any,
   visibilityTarget: any,
 ) {
-  const nl3 = deps.removalPageEntry(visibilityComponentIds)
-  nl3.length &&
+  const removalPage = deps.removalPageEntry(visibilityComponentIds)
+  removalPage.length &&
     deps.mutateDocument((visibilityDocument: any) => {
-      for (const visibilityComponentId of nl3) {
+      for (const visibilityComponentId of removalPage) {
         const visibilityComponent = findComponent(visibilityDocument, visibilityComponentId)?.component
         visibilityComponent &&
           (visibilityComponent.style = {
@@ -317,16 +317,16 @@ export function duplicateComponents(
   duplicatedComponentIds: any,
   duplicateFocusComponentId = deps.editorCtx.selectedComponentId,
 ) {
-  const nl4 = deps.removalPageEntry(duplicatedComponentIds)
-  nl4.length &&
+  const removalPage = deps.removalPageEntry(duplicatedComponentIds)
+  removalPage.length &&
     deps.mutateDocument((duplicateDocument: any) => {
       const copyLocationByComponentId = new Map(
-          nl4.map((duplicateComponentId) => [
+          removalPage.map((duplicateComponentId) => [
             duplicateComponentId,
             findComponentLocation(duplicateDocument, duplicateComponentId),
           ]),
         ),
-        sort2 = nl4
+        sort2 = removalPage
           .filter((sortedDuplicateComponentId) => copyLocationByComponentId.get(sortedDuplicateComponentId))
           .sort((duplicateIdA, duplicateIdB) => {
             const locationOfA = copyLocationByComponentId.get(duplicateIdA),
@@ -336,8 +336,10 @@ export function duplicateComponents(
         createdDuplicateIds: any[] = [],
         newIdBySourceId = new Map()
       for (const duplicateSourceId of sort2) {
-        const tp2 = duplicateComponent(duplicateDocument, duplicateSourceId)
-        tp2 && (createdDuplicateIds.push(tp2.id), newIdBySourceId.set(duplicateSourceId, tp2.id))
+        const duplicatedComponent = duplicateComponent(duplicateDocument, duplicateSourceId)
+        duplicatedComponent &&
+          (createdDuplicateIds.push(duplicatedComponent.id),
+          newIdBySourceId.set(duplicateSourceId, duplicatedComponent.id))
       }
       createdDuplicateIds.length &&
         ((deps.editorCtx.selectedComponentId =
@@ -526,7 +528,7 @@ export function setComponentsLabelColor(
 ) {
   const labelColorTargetIds = [...new Set(labelColorComponentIds || [])]
   if (!labelColorTargetIds.length) return
-  const pp2 = deps.runStore(newLabelColorValue)
+  const storedLabelColor = deps.runStore(newLabelColorValue)
   deps.mutateDocument((labelColorDocument: any) => {
     for (const sortedLabelColorComponentId of labelColorTargetIds) {
       const targetLabelColorComponent = findComponent(labelColorDocument, sortedLabelColorComponentId)?.component
@@ -534,8 +536,8 @@ export function setComponentsLabelColor(
         ((targetLabelColorComponent.style = {
           ...(targetLabelColorComponent.style || {}),
         }),
-        pp2
-          ? (targetLabelColorComponent.style.editorLabelColor = pp2)
+        storedLabelColor
+          ? (targetLabelColorComponent.style.editorLabelColor = storedLabelColor)
           : delete targetLabelColorComponent.style.editorLabelColor)
     }
   })
@@ -567,9 +569,9 @@ export function renderComponentList(
         listComponent.id === deps.editorCtx.selectedComponentId,
       ),
       componentItemElement.classList.toggle('group-item', listComponent.type === 'group')
-    const pp3 = deps.runStore(listComponent.style?.editorLabelColor)
-    componentItemElement.classList.toggle('has-color-label', !!pp3),
-      pp3 && componentItemElement.style.setProperty('--element-label-color', pp3)
+    const storedLabelColor = deps.runStore(listComponent.style?.editorLabelColor)
+    componentItemElement.classList.toggle('has-color-label', !!storedLabelColor),
+      storedLabelColor && componentItemElement.style.setProperty('--element-label-color', storedLabelColor)
     const itemIconElement = document.createElement('i')
     ;(itemIconElement.className = listComponent.type === 'group' ? 'element-group-icon' : 'element-label-color'),
       itemIconElement.setAttribute('aria-hidden', 'true'),
@@ -739,7 +741,7 @@ export function prependGroupBackButton(deps: ComponentEditingDeps, groupBackList
 }
 
 export function renderComponentLists(deps: ComponentEditingDeps) {
-  const ct3 = deps.currentPage(),
+  const activePage = deps.currentPage(),
     activeGroupComponent = deps.editorCtx.activeGroupId
       ? findComponent(deps.editorCtx.activeProject?.document, deps.editorCtx.activeGroupId)
       : null,
@@ -750,7 +752,7 @@ export function renderComponentLists(deps: ComponentEditingDeps) {
         ? component2.children || []
         : deps.editorCtx.activeProject?.document?.sharedComponents || [],
     pageListComponents =
-      component2 && activeGroupComponent!.scope === 'page' ? component2.children || [] : ct3?.components || []
+      component2 && activeGroupComponent!.scope === 'page' ? component2.children || [] : activePage?.components || []
   deps.renderComponentList(deps.sharedComponentListElement, sharedListComponents, '暂无侧边栏控件', 'shared'),
     deps.renderComponentList(deps.pageComponentListElement, pageListComponents, '暂无主页面控件', 'page'),
     component2 &&

@@ -306,26 +306,28 @@ export function syncLightGroupList(runtime: StudioAppRuntime) {
 }
 
 export function setAllLightGroupsEnabled(runtime: StudioAppRuntime, enabledFlag: any) {
-  const bl2 = runtime.getScreenLightGroups(),
-    gl2 = runtime.getChargingLightGroups()
+  const screenGroups = runtime.getScreenLightGroups(),
+    chargingGroups = runtime.getChargingLightGroups()
   if (
     !(
       (runtime.appCtx.studioState.lightGroups || []).every(
         (lightGroupEnabledCheck) => lightGroupEnabledCheck.enabled === enabledFlag,
       ) &&
-      bl2.every((screenEnabledCheck: any) => (screenEnabledCheck.screenEnabled !== false) === enabledFlag) &&
-      gl2.every((chargingEnabledCheck: any) => (chargingEnabledCheck.chargingEnabled === true) === enabledFlag)
+      screenGroups.every((screenEnabledCheck: any) => (screenEnabledCheck.screenEnabled !== false) === enabledFlag) &&
+      chargingGroups.every(
+        (chargingEnabledCheck: any) => (chargingEnabledCheck.chargingEnabled === true) === enabledFlag,
+      )
     )
   ) {
     runtime.deselectAll()
     for (const lightGroupToggleTarget of runtime.appCtx.studioState.lightGroups)
       lightGroupToggleTarget.enabled = enabledFlag
-    for (const screenToggleTarget of bl2) screenToggleTarget.screenEnabled = enabledFlag
-    for (const chargingToggleTarget of gl2) chargingToggleTarget.chargingEnabled = enabledFlag
+    for (const screenToggleTarget of screenGroups) screenToggleTarget.screenEnabled = enabledFlag
+    for (const chargingToggleTarget of chargingGroups) chargingToggleTarget.chargingEnabled = enabledFlag
     runtime.transitionLightGroups(
       runtime.appCtx.studioState.lightGroups.map((lightGroupIdItem) => lightGroupIdItem.id),
     ),
-      (bl2.length || gl2.length) &&
+      (screenGroups.length || chargingGroups.length) &&
         runtime.requestSceneRebuild({
           scope: 'items',
           preserveLightCache: true,
@@ -415,13 +417,13 @@ function buildLampEntries(runtime: StudioAppRuntime, floorMode: unknown) {
     floorEntryLamp.scene.items
       .filter((lampItem: any) => lampItemTypeSet.has(lampItem.type))
       .map((lampItemRef: any) => {
-        const dy2 = runtime.resolveFloorDefaultGroup(lampItemRef, floorEntryLamp.scene)
+        const defaultGroup = runtime.resolveFloorDefaultGroup(lampItemRef, floorEntryLamp.scene)
         return {
           floor: floorEntryLamp,
           item: lampItemRef,
-          group: dy2,
+          group: defaultGroup,
           itemKey: composeItemKey(floorEntryLamp.id, lampItemRef.id),
-          groupKey: runtime.composeLightGroupKey(floorEntryLamp.id, dy2?.id || '__ungrouped'),
+          groupKey: runtime.composeLightGroupKey(floorEntryLamp.id, defaultGroup?.id || '__ungrouped'),
         }
       }),
   )
@@ -536,21 +538,24 @@ export function collectLightTargetInputs(
 }
 
 export function syncLightTargetGroups(runtime: StudioAppRuntime) {
-  const ys2 = runtime.collectLightTargetInputs(),
-    checkedGroupToggleCount = ys2.filter((lightGroupToggleInput: any) => lightGroupToggleInput.checked).length
-  ;(runtime.lightPropertySelectionCountElement.textContent = checkedGroupToggleCount + '/' + ys2.length + ' 灯'),
-    (runtime.lightPropertyToggleAllButton.disabled = !ys2.length),
+  const targetInputs = runtime.collectLightTargetInputs(),
+    checkedGroupToggleCount = targetInputs.filter((lightGroupToggleInput: any) => lightGroupToggleInput.checked).length
+  ;(runtime.lightPropertySelectionCountElement.textContent =
+    checkedGroupToggleCount + '/' + targetInputs.length + ' 灯'),
+    (runtime.lightPropertyToggleAllButton.disabled = !targetInputs.length),
     (runtime.lightPropertyToggleAllButton.textContent =
-      ys2.length && checkedGroupToggleCount === ys2.length ? '取消全选' : '全选')
+      targetInputs.length && checkedGroupToggleCount === targetInputs.length ? '取消全选' : '全选')
   for (const lightTargetGroupRow of runtime.lightPropertyTargetListElement.querySelectorAll(
     '[data-light-target-group-id]',
   )) {
-    const ys3 = runtime.collectLightTargetInputs(lightTargetGroupRow),
-      checkedTargetToggleCount = ys3.filter((lightTargetToggleInput: any) => lightTargetToggleInput.checked).length
+    const targetInputs = runtime.collectLightTargetInputs(lightTargetGroupRow),
+      checkedTargetToggleCount = targetInputs.filter(
+        (lightTargetToggleInput: any) => lightTargetToggleInput.checked,
+      ).length
     ;(lightTargetGroupRow.querySelector('[data-light-target-group-count]').textContent =
-      checkedTargetToggleCount + '/' + ys3.length + ' 灯'),
+      checkedTargetToggleCount + '/' + targetInputs.length + ' 灯'),
       (lightTargetGroupRow.querySelector('[data-light-target-group-toggle]').textContent =
-        ys3.length && checkedTargetToggleCount === ys3.length ? '取消全选' : '全选')
+        targetInputs.length && checkedTargetToggleCount === targetInputs.length ? '取消全选' : '全选')
   }
 }
 
@@ -597,11 +602,15 @@ export function buildLightGroupList(runtime: StudioAppRuntime, listedLightGroup:
           ? downlight6.name + ' ' + lightItemTypeIndex
           : downlight6.name
       const lightTargetDetailNote = document.createElement('small'),
-        kd3 = normalizeLightPropertyValue(listedLightGroup, indexedLightItem[listedLightGroup], indexedLightItem.type)
+        normalizedValue = normalizeLightPropertyValue(
+          listedLightGroup,
+          indexedLightItem[listedLightGroup],
+          indexedLightItem.type,
+        )
       ;(lightTargetDetailNote.textContent =
         (indexedLightItem.id === runtime.appCtx.selectedItem?.id ? '当前灯 · ' : '') +
         '当前 ' +
-        formatLightPropertyValue(listedLightGroup, kd3)),
+        formatLightPropertyValue(listedLightGroup, normalizedValue)),
         lightTargetNameLabel.append(lightTargetItemTitle, lightTargetDetailNote),
         lightTargetLabel.append(lightTargetCheckbox, lightTargetNameLabel),
         lightTargetListContainer.append(lightTargetLabel)

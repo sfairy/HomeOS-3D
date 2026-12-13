@@ -735,15 +735,15 @@ export function collectChildMeshes(meshRoot: any) {
 
 export function batchFurnitureMeshes(batchRoot: any, batchItemType: any) {
   if (!nextBatchItemTypeSet.has(batchItemType)) return
-  const gu5 = collectChildMeshes(batchRoot)
-  if (gu5.some((batchedMeshEntry: any) => batchedMeshEntry.userData.furnitureBatchCompiled)) return
-  const meshCountBefore = gu5.length,
+  const batchChildMeshes = collectChildMeshes(batchRoot)
+  if (batchChildMeshes.some((batchedMeshEntry: any) => batchedMeshEntry.userData.furnitureBatchCompiled)) return
+  const meshCountBefore = batchChildMeshes.length,
     meshesByBatchKey = new Map()
-  for (const batchSourceMesh of gu5) {
+  for (const batchSourceMesh of batchChildMeshes) {
     if (batchSourceMesh.userData.televisionScreen || batchSourceMesh.userData.televisionGlow) continue
-    const ra2 = buildStaticMaterialKey(batchSourceMesh)
-    if (!ra2) continue
-    const batchKey = ra2 + ':' + buildGeometryKey(batchSourceMesh)
+    const sourceMeshKey = buildStaticMaterialKey(batchSourceMesh)
+    if (!sourceMeshKey) continue
+    const batchKey = sourceMeshKey + ':' + buildGeometryKey(batchSourceMesh)
     meshesByBatchKey.has(batchKey) || meshesByBatchKey.set(batchKey, []),
       meshesByBatchKey.get(batchKey).push(batchSourceMesh)
   }
@@ -838,8 +838,8 @@ export function collectSharedMeshRecords(modelRootGroup: any) {
         return
       }
       const multiplyMatrices2 = new THREE.Matrix4().multiplyMatrices(invert2, candidateMesh.matrixWorld),
-        tg3 = buildMaterialSignature(candidateMesh)
-      if (!tg3) {
+        materialSignature = buildMaterialSignature(candidateMesh)
+      if (!materialSignature) {
         isBatchable = false
         return
       }
@@ -848,7 +848,7 @@ export function collectSharedMeshRecords(modelRootGroup: any) {
         relativeMatrix: multiplyMatrices2,
         signature: JSON.stringify([
           candidateMesh.geometry.uuid,
-          tg3,
+          materialSignature,
           multiplyMatrices2.elements.map((roundedCoordinate: any) => Math.round(roundedCoordinate * 1000000) / 1000000),
           candidateMesh.castShadow,
           candidateMesh.receiveShadow,
@@ -960,8 +960,8 @@ export function mergeStaticItemMeshesCore(
         )
           if (!ancestorNode.visible) return
         const isEmulatedVertexColor = isEmbeddedStage && !staticMesh.material?.vertexColors,
-          ra3 = buildStaticMaterialKey(staticMesh, isEmbeddedStage, isEmulatedVertexColor)
-        if (!ra3 || staticMesh.matrixWorld.determinant() < 0) return
+          candidateMeshKey = buildStaticMaterialKey(staticMesh, isEmbeddedStage, isEmulatedVertexColor)
+        if (!candidateMeshKey || staticMesh.matrixWorld.determinant() < 0) return
         const attributeSizePairs = attributeNamesOf(staticMesh).map((signatureAttributeName) => [
           signatureAttributeName,
           staticMesh.geometry.attributes[signatureAttributeName].itemSize,
@@ -970,7 +970,7 @@ export function mergeStaticItemMeshesCore(
         const attributeSignatureJson = isEmbeddedStage
             ? JSON.stringify(attributeSizePairs)
             : buildGeometryKey(staticMesh),
-          staticBatchKey = ra3 + ':' + attributeSignatureJson + ':' + isEmulatedVertexColor
+          staticBatchKey = candidateMeshKey + ':' + attributeSignatureJson + ':' + isEmulatedVertexColor
         staticGroupsBySignature.has(staticBatchKey) || staticGroupsBySignature.set(staticBatchKey, []),
           staticGroupsBySignature.get(staticBatchKey).push(staticMesh)
       })

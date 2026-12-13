@@ -112,7 +112,7 @@ export function createCapabilityDetailsControls(
       ['unknown', 'unavailable'].includes(String(capabilityEntityState?.state || '').toLowerCase()),
     controlDescriptors: any = [],
     isPowerToggleCapable = ['fan', 'switch', 'input_boolean'].includes(capabilityDomain),
-    hn2 = createSwitchVisual({
+    switchVisual = createSwitchVisual({
       label: '电源',
       interactive: isControlsInteractive,
       compact: capabilityVariant === 'air-purifier',
@@ -138,7 +138,8 @@ export function createCapabilityDetailsControls(
         }
       },
     })
-  hn2.visual.classList.add('hb-capability-power'), isPowerToggleCapable && capabilityControlsSection.append(hn2.visual)
+  switchVisual.visual.classList.add('hb-capability-power'),
+    isPowerToggleCapable && capabilityControlsSection.append(switchVisual.visual)
   const createSelectControl = (
       optionControlLabel: any,
       optionCandidates: any,
@@ -579,7 +580,7 @@ export function createCapabilityDetailsControls(
         capabilityDomain === 'fan' ? !['off', 'unknown', 'unavailable'].includes(lowerCase) : lowerCase === 'on',
       isPowerVisualActive = capabilityVariant !== 'air-purifier' || hasCustomVisualState
     isPowerToggleCapable &&
-      hn2.sync(hasCustomVisualState, {
+      switchVisual.sync(hasCustomVisualState, {
         unavailable: isCapabilityUnavailable(),
       })
     for (const controlDescriptor of controlDescriptors)
@@ -844,9 +845,9 @@ export function createClimateDetailsControls(
       ;(climateDetailsPanel.dataset.climateVisualMode = climateVisualModeName),
         climateVisualModeName !== 'off' &&
           (climateDetailsPanel.dataset.lastClimateMode = String(climateDetailsSnapshot?.state || 'auto'))
-      const gn2 = mixHexColor(climateDarkAccentColor, '#11171c', 0.72)
+      const mixedColor = mixHexColor(climateDarkAccentColor, '#11171c', 0.72)
       climateDetailsPanel.style.setProperty('--hb-climate-accent', climateDarkAccentColor),
-        climateDetailsPanel.style.setProperty('--hb-climate-accent-soft', gn2)
+        climateDetailsPanel.style.setProperty('--hb-climate-accent-soft', mixedColor)
       const isClimateRunningState = climateIsRunning(climateDetailsSnapshot, climateStructureType)
       climateDetailsPanel.classList.toggle('is-running', isClimateRunningState),
         onClimateVisualChange?.({
@@ -854,7 +855,7 @@ export function createClimateDetailsControls(
           visualMode: climateVisualModeName,
           running: isClimateRunningState,
           accentColor: climateDarkAccentColor,
-          accentSoft: gn2,
+          accentSoft: mixedColor,
           targetTemperature: supportsTargetTemperature ? targetTemperatureValue : null,
         })
       const currentTemperature2 = normalizeClimateCapabilities(climateDetailsSnapshot).currentTemperature
@@ -996,8 +997,9 @@ export function createClimateDetailsControls(
         return
       }
       if (shouldPreserveIntermediateSteps && isWaterHeater) {
-        const at2 = pendingTemperatures.at(-2) ?? activePendingTemperature ?? committedTemperature
-        pendingTemperatures.length && areTemperaturesEqual(newTemperature, at2)
+        const previousPendingTemperature =
+          pendingTemperatures.at(-2) ?? activePendingTemperature ?? committedTemperature
+        pendingTemperatures.length && areTemperaturesEqual(newTemperature, previousPendingTemperature)
           ? pendingTemperatures.pop()
           : pendingTemperatures.push(newTemperature)
       } else (pendingTemperatures.length = 0), pendingTemperatures.push(newTemperature)

@@ -317,10 +317,10 @@ export async function assetIdToDelete(
 }
 
 export function folderDocumentNode(deps: LightingPanelDeps, refreshAssetPickerViews: any) {
-  const rp2 = deps.editorCtx.resizeWarningResolve
+  const resizeWarningResolve = deps.editorCtx.resizeWarningResolve
   deps.editorCtx.resizeWarningResolve = null
   deps.projectResizeWarningDialogElement?.open && deps.projectResizeWarningDialogElement.close()
-  rp2?.(refreshAssetPickerViews)
+  resizeWarningResolve?.(refreshAssetPickerViews)
 }
 
 export function closeDeletePopupDialog(deps: LightingPanelDeps, popupDeleteUsageEntries = 'create') {
@@ -429,9 +429,9 @@ export function lightingPayload(
 }
 
 export function lightFieldElement(deps: LightingPanelDeps, closeLightingPanel: any, cancelLightingPreview: any = null) {
-  const gm2 = deps.lightingPayload()
-  return gm2?.contentWindow
-    ? (gm2.contentWindow.postMessage(
+  const lightingPayloadValue = deps.lightingPayload()
+  return lightingPayloadValue?.contentWindow
+    ? (lightingPayloadValue.contentWindow.postMessage(
         {
           type: 'homeos-floorplan-auto-diagram-base-lighting',
           componentId: deps.editorCtx.baseLightingComponentId,
@@ -485,11 +485,11 @@ export function onFloorplanAutoLightingCloseButtonClick(
   deps: LightingPanelDeps,
   onFloorplanAutoLightingHandlePointerdown: any,
 ) {
-  const gm3 = deps.lightingPayload(onFloorplanAutoLightingHandlePointerdown)
-  if (!onFloorplanAutoLightingHandlePointerdown || !gm3?.contentWindow) return
+  const lightingPayloadValue = deps.lightingPayload(onFloorplanAutoLightingHandlePointerdown)
+  if (!onFloorplanAutoLightingHandlePointerdown || !lightingPayloadValue?.contentWindow) return
   ;(deps.editorCtx.baseLightingComponentId = onFloorplanAutoLightingHandlePointerdown),
-    gm3.classList.remove('is-position-mode'),
-    gm3.classList.add('is-view-mode'),
+    lightingPayloadValue.classList.remove('is-position-mode'),
+    lightingPayloadValue.classList.add('is-view-mode'),
     deps.mutateDocument((lightingDragEvent: any) => {
       const lightingDragEventState = findComponent(
         lightingDragEvent,

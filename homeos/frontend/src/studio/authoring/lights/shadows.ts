@@ -47,7 +47,7 @@ export function setupSceneShadows(
       0
     )
   if (!shadowSetupRoot || !runtime.appCtx.threeRenderer) return 0
-  const xv2 = runtime.getMaxTextureUnits(),
+  const maxTextureUnits = runtime.getMaxTextureUnits(),
     qv2 = runtime.findMaxMaterialTextures(shadowSetupRoot)
   let nonSpotShadowUnitCount = 0
   runtime.appCtx.threeScene?.traverse((nonSpotLightObject: any) => {
@@ -69,7 +69,7 @@ export function setupSceneShadows(
     controllerDirectionalUnits = runtime.appCtx.lightPrecompileController?.directionalTextureUnits?.() || 0,
     Gw2 = Math.max(rectAreaShadowUnits, controllerAreaUnits),
     availableShadowUnits =
-      xv2 - qv2 - Math.max(nonSpotShadowUnitCount, controllerDirectionalUnits) - Gw2 - reservedTextureUnits,
+      maxTextureUnits - qv2 - Math.max(nonSpotShadowUnitCount, controllerDirectionalUnits) - Gw2 - reservedTextureUnits,
     shadowAtlasUnits =
       runtime.appCtx.lightPrecompileController?.textureUnitsFor?.(
         runtime
@@ -92,7 +92,7 @@ export function setupSceneShadows(
           : runtime.collectShadowCandidates(shadowSetupRoot).length,
       sync = runtime.appCtx.lightPrecompileController.sync(shadowSetupRoot),
       domElement7 = runtime.appCtx.threeRenderer.domElement
-    ;(domElement7.dataset.fragmentTextureUnits = String(xv2)),
+    ;(domElement7.dataset.fragmentTextureUnits = String(maxTextureUnits)),
       (domElement7.dataset.materialTextureUnits = String(qv2)),
       (domElement7.dataset.spotShadowLimit = String(schedule)),
       (domElement7.dataset.activeSpotShadows = String(sync))
@@ -109,7 +109,7 @@ export function setupSceneShadows(
     )
   }
   const spotShadowLimit = spotShadowTextureUnitLimit({
-    maxTextureUnits: xv2,
+    maxTextureUnits: maxTextureUnits,
     materialTextureUnits: qv2,
     nonSpotShadowTextureUnits: nonSpotShadowUnitCount,
     rectAreaLightTextureUnits: Gw2,
@@ -137,7 +137,7 @@ export function setupSceneShadows(
   })
   const domElement8 = runtime.appCtx.threeRenderer.domElement
   ;(domElement8.dataset.spotShadowMode = 'individual'),
-    (domElement8.dataset.fragmentTextureUnits = String(xv2)),
+    (domElement8.dataset.fragmentTextureUnits = String(maxTextureUnits)),
     (domElement8.dataset.materialTextureUnits = String(qv2)),
     (domElement8.dataset.spotShadowLimit = String(spotShadowLimit)),
     (domElement8.dataset.activeSpotShadows = String(appliedSpotShadowCount))

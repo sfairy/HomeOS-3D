@@ -91,8 +91,8 @@ export function cancelRemoveDraftDocument(deps: NavigationPreviewDeps) {
 }
 
 export function bindMessageSection(deps: NavigationPreviewDeps) {
-  const zr2 = deps.editorCtx.lightingPanelDragState
-  zr2 && ((deps.editorCtx.lightingPanelDragState = null), zr2.remove())
+  const dragState = deps.editorCtx.lightingPanelDragState
+  dragState && ((deps.editorCtx.lightingPanelDragState = null), dragState.remove())
 }
 
 export function onWindowMessage(
@@ -176,11 +176,13 @@ export function createImageAlignOption(deps: NavigationPreviewDeps, imageCompone
     (optionRadioElement.value = imageComponentOption.id),
     (optionRadioElement.checked = isChosenImage)
   const optionPreviewElement = domElement(document, 'span', 'effect-image-align-option-preview')
-  const sn4 = deps.findAssetById(imageComponentOption.properties?.assetId || ''),
-    kp2 = deps.runExtraTwin(sn4)
-  if (kp2) {
+  const foundAsset = deps.findAssetById(imageComponentOption.properties?.assetId || ''),
+    assetTwin = deps.runExtraTwin(foundAsset)
+  if (assetTwin) {
     const optionPreviewImage = document.createElement('img')
-    ;(optionPreviewImage.src = kp2), (optionPreviewImage.alt = ''), optionPreviewElement.append(optionPreviewImage)
+    ;(optionPreviewImage.src = assetTwin),
+      (optionPreviewImage.alt = ''),
+      optionPreviewElement.append(optionPreviewImage)
   } else optionPreviewElement.textContent = '无预览'
   const optionCopyElement = domElement(document, 'span', 'effect-image-align-option-copy')
   const optionTitleElement = domElement(document, 'strong', null, componentLabel(imageComponentOption))
@@ -212,9 +214,9 @@ export function createImageAlignOption(deps: NavigationPreviewDeps, imageCompone
 
 export function openImageAlignDialog(deps: NavigationPreviewDeps) {
   const alignableImages = deps.removedComponent(),
-    ct5 = deps.currentPage()
-  if (!alignableImages || alignableImages.type !== 'icon-button-effect' || !ct5) return
-  const aI2 = deps.collectPageImages(ct5),
+    activePage = deps.currentPage()
+  if (!alignableImages || alignableImages.type !== 'icon-button-effect' || !activePage) return
+  const aI2 = deps.collectPageImages(activePage),
     referenceImageId = String(alignableImages.properties?.effectReferenceImageId || '')
   deps.effectImageAlignOptionsElement.replaceChildren(
     ...aI2.map((alignDialogBackdropEvent: any, onEffectImageAlignDialogClose: any) =>

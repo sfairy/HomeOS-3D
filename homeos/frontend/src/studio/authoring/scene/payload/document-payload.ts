@@ -34,7 +34,7 @@ export function createFloorRecord(
   floorElevationIndex = 0,
   documentSnapshot = createStudioDocument(),
 ) {
-  const jd2 = normalizeScenePayload(documentSnapshot, deps.externalModelRegistry),
+  const normalizedScene = normalizeScenePayload(documentSnapshot, deps.externalModelRegistry),
     floorHeightStep = clamp(finite(deps.studioProject?.defaultFloorHeight, 3), 1.8, 8)
   return {
     id: generateId('floor'),
@@ -43,16 +43,16 @@ export function createFloorRecord(
     offsetX: 0,
     offsetZ: 0,
     rotation: 0,
-    originX: jd2.background?.width ? jd2.background.width / 2 : 0,
-    originY: jd2.background?.height ? jd2.background.height / 2 : 0,
-    originInitialized: !!jd2.background,
+    originX: normalizedScene.background?.width ? normalizedScene.background.width / 2 : 0,
+    originY: normalizedScene.background?.height ? normalizedScene.background.height / 2 : 0,
+    originInitialized: !!normalizedScene.background,
     aligned: floorElevationIndex === 0,
     alignmentPending: floorElevationIndex > 0,
     // 新建楼层默认不显示地暖盘管（和「有分区」一样，是用户显式开启的东西）。
     floorRegions: [],
     floorFinishTones: { wood: 0, tile: 0 },
     underfloorHeating: false,
-    scene: jd2,
+    scene: normalizedScene,
   }
 }
 
@@ -60,29 +60,29 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
   const floors2 = Array.isArray(rawDocument?.floors) ? rawDocument.floors : null,
     parsedFloors = floors2?.length
       ? floors2.map((rawFloor: any, rawFloorIndex: any) => {
-          const jd3 = normalizeScenePayload(rawFloor?.scene, deps.externalModelRegistry),
+          const normalizedFloorScene = normalizeScenePayload(rawFloor?.scene, deps.externalModelRegistry),
             hasOriginInitialized = rawFloor?.originInitialized === true,
             normalizedFloorName = normalizeLabelText(rawFloor?.name, floorDisplayName(rawFloorIndex), 24),
-            qd2 =
+            floorName =
               normalizedFloorName === rawFloorIndex + 1 + '层' ? floorDisplayName(rawFloorIndex) : normalizedFloorName
           return {
             id: String(rawFloor?.id || generateId('floor')),
-            name: qd2,
+            name: floorName,
             elevation: clamp(finite(rawFloor?.elevation, rawFloorIndex * 3), -30, 120),
             offsetX: clamp(finite(rawFloor?.offsetX, 0), -100, 100),
             offsetZ: clamp(finite(rawFloor?.offsetZ, 0), -100, 100),
             rotation: clamp(finite(rawFloor?.rotation, 0), -180, 180),
             originX: hasOriginInitialized
               ? finite(rawFloor?.originX, 0)
-              : jd3.background?.width
-                ? jd3.background.width / 2
+              : normalizedFloorScene.background?.width
+                ? normalizedFloorScene.background.width / 2
                 : 0,
             originY: hasOriginInitialized
               ? finite(rawFloor?.originY, 0)
-              : jd3.background?.height
-                ? jd3.background.height / 2
+              : normalizedFloorScene.background?.height
+                ? normalizedFloorScene.background.height / 2
                 : 0,
-            originInitialized: hasOriginInitialized || !!jd3.background,
+            originInitialized: hasOriginInitialized || !!normalizedFloorScene.background,
             aligned:
               rawFloorIndex === 0 ||
               rawFloor?.aligned === true ||
@@ -95,7 +95,7 @@ export function normalizeStudioDocument(rawDocument: any, deps: StudioDocumentDe
             // 地暖盘管显示开关：跟着楼层走（编辑器预览 / 运行态按锅炉状态改写）。
             // 不写这一行的话，保存再打开会静默变回 false —— 用户会以为开关没生效。
             underfloorHeating: rawFloor?.underfloorHeating === true,
-            scene: jd3,
+            scene: normalizedFloorScene,
           }
         })
       : [createFloorRecord(deps, 0, rawDocument)],

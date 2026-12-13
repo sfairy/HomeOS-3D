@@ -192,11 +192,11 @@ interface NudgeDeps {
 }
 
 export function nudgeDeltaXCore(deps: NudgeDeps, nudgeDeltaY: any, nudgedComponentIds: any) {
-  const nl2 = deps.removalPageEntry([...deps.selectedComponentIdsSet])
-  !nl2.length ||
+  const removalPage = deps.removalPageEntry([...deps.selectedComponentIdsSet])
+  !removalPage.length ||
     (!nudgeDeltaY && !nudgedComponentIds) ||
     deps.mutateDocument((nudgeDocument: any) => {
-      const nudgeComponents = nl2
+      const nudgeComponents = removalPage
         .map((nudgedComponentId: any) => findComponent(nudgeDocument, nudgedComponentId)?.component)
         .filter(Boolean)
       if (
@@ -379,7 +379,7 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
             formatDisplayTokenExpiryElement.focus({
               preventScroll: true,
             })
-          let np2 = stepNumberInput(formatDisplayTokenExpiryElement, displayDevice),
+          let steppedValue = stepNumberInput(formatDisplayTokenExpiryElement, displayDevice),
             isPairingsEmptyElement = false,
             setTimeout = window.setTimeout(() => {
               setTimeout = window.setInterval(() => {
@@ -388,7 +388,7 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
                   pairingsEmptyElementHandler()
                   return
                 }
-                np2 = stepNumberInput(formatDisplayTokenExpiryElement, displayDevice) || np2
+                steppedValue = stepNumberInput(formatDisplayTokenExpiryElement, displayDevice) || steppedValue
               }, 55)
             }, 320)
           const pairingsEmptyElementHandler = () => {
@@ -400,7 +400,7 @@ export function formatLastSeen(deps: NumberStepperDeps, lastSeenTimestamp: Docum
               pairingsEmptyElement.removeEventListener('pointerup', pairingsEmptyElementHandler),
               pairingsEmptyElement.removeEventListener('pointercancel', pairingsEmptyElementHandler),
               pairingsEmptyElement.removeEventListener('lostpointercapture', pairingsEmptyElementHandler),
-              np2 &&
+              steppedValue &&
                 formatDisplayTokenExpiryElement.dispatchEvent(
                   new Event('change', {
                     bubbles: true,

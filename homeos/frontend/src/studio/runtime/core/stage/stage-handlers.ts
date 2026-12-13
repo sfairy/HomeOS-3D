@@ -613,17 +613,17 @@ export function createSyncMarkers(host: StageHandlersHost) {
           'i3d-marker',
         )),
           (syncMarkerElement.type = 'button')
-        const ms2 = createMarkerTouch((markerHitEvent: any) =>
+        const markerTouch = createMarkerTouch((markerHitEvent: any) =>
           host.pickMarkerAtPoint(markerHitEvent, syncMarkerItem.id),
         )
         syncMarkerElement.addEventListener('pointerdown', (dragDownEvent: any) => {
-          host.isEditing || ms2.down(dragDownEvent)
+          host.isEditing || markerTouch.down(dragDownEvent)
         }),
           // 逐灯「长按打开弹窗」（判定与计时见 `marker-long-press.ts`）。
           bindMarkerLongPress(host as unknown as MarkerLongPressHost, syncMarkerElement, syncMarkerItem.id),
-          syncMarkerElement.addEventListener('pointermove', (dragMoveEvent: any) => ms2.move(dragMoveEvent)),
-          syncMarkerElement.addEventListener('pointerup', (dragUpEvent: any) => ms2.up(dragUpEvent)),
-          syncMarkerElement.addEventListener('pointercancel', () => ms2.cancel()),
+          syncMarkerElement.addEventListener('pointermove', (dragMoveEvent: any) => markerTouch.move(dragMoveEvent)),
+          syncMarkerElement.addEventListener('pointerup', (dragUpEvent: any) => markerTouch.up(dragUpEvent)),
+          syncMarkerElement.addEventListener('pointercancel', () => markerTouch.cancel()),
           syncMarkerElement.addEventListener('click', (markerClickEvent: any) => {
             if ((markerClickEvent.stopPropagation(), syncMarkerElement.dataset.previewReference === 'true')) {
               host.selectPreviewReference(syncMarkerItem.id)
@@ -645,7 +645,7 @@ export function createSyncMarkers(host: StageHandlersHost) {
                 !host.isEditing && markerClickEvent.detail > 0
                   ? host.pickMarkerAtPoint(markerClickEvent, syncMarkerItem.id)
                   : syncMarkerItem.id,
-              target = host.isEditing ? syncMarkerItem.id : ms2.target(markerClickEvent, clickedMarkerId)
+              target = host.isEditing ? syncMarkerItem.id : markerTouch.target(markerClickEvent, clickedMarkerId)
             target && host.activateMarker(target, true)
           }),
           syncMarkerElement.addEventListener('keydown', (markerKeyEvent: any) => {
@@ -880,14 +880,15 @@ export function createSyncMarkers(host: StageHandlersHost) {
         const isMetricNamesVisible = syncMarkerItem.showMetricNames !== false
         selector.classList.toggle('is-metric-names-hidden', !isMetricNamesVisible)
         const batteryPanelElement = selector.querySelector('.i3d-environment-battery'),
-          ar2 = readTemperatureHumidity(
+          temperatureHumidity = readTemperatureHumidity(
             (host.deviceStates as any)[syncMarkerItem.batteryEntityId],
             (host.numberFormats || {})[syncMarkerItem.batteryEntityId],
           )
         ;(batteryPanelElement.hidden = !syncMarkerItem.batteryEntityId),
           (batteryPanelElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible),
-          batteryPanelElement.classList.toggle('is-unavailable', !ar2.available)
-        const batteryValueText = '' + ar2.value + (ar2.available ? ar2.unit || '%' : '')
+          batteryPanelElement.classList.toggle('is-unavailable', !temperatureHumidity.available)
+        const batteryValueText =
+          '' + temperatureHumidity.value + (temperatureHumidity.available ? temperatureHumidity.unit || '%' : '')
         ;(batteryPanelElement.querySelector('.i3d-meter-number').textContent = batteryValueText),
           batteryPanelElement.setAttribute('aria-label', '电量 ' + batteryValueText),
           (selector.querySelector('.i3d-environment-header').hidden =
@@ -898,17 +899,18 @@ export function createSyncMarkers(host: StageHandlersHost) {
         selector.querySelector('.i3d-temperature-humidity-values').hidden = !some5
         for (const { key: metricLoopKey } of environmentMetricNames) {
           const metricEntityId = syncMarkerItem[metricLoopKey + 'EntityId'],
-            ar3 = readTemperatureHumidity(
+            temperatureHumidity = readTemperatureHumidity(
               (host.deviceStates as any)[metricEntityId],
               (host.numberFormats || {})[metricEntityId],
             ),
             metricRowElement = selector.querySelector('.is-' + metricLoopKey)
           ;(metricRowElement.hidden = !metricEntityId),
             (metricRowElement.querySelector('.i3d-meter-label').hidden = !isMetricNamesVisible),
-            metricRowElement.classList.toggle('is-unavailable', !ar3.available),
-            (metricRowElement.querySelector('.i3d-meter-number').textContent = ar3.value)
+            metricRowElement.classList.toggle('is-unavailable', !temperatureHumidity.available),
+            (metricRowElement.querySelector('.i3d-meter-number').textContent = temperatureHumidity.value)
           const metricUnitElement = metricRowElement.querySelector('.i3d-meter-unit')
-          ;(metricUnitElement.textContent = ar3.unit), (metricUnitElement.hidden = !ar3.unit)
+          ;(metricUnitElement.textContent = temperatureHumidity.unit),
+            (metricUnitElement.hidden = !temperatureHumidity.unit)
         }
 
         const min = Math.min(maxLabelSize, Math.max(minLabelSize, Number(syncMarkerItem.size) || defaultLabelSize))

@@ -267,7 +267,7 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
     width2 = Number.isFinite(transform.width) ? transform.width : currentWidthPx,
     height2 = Number.isFinite(transform.height) ? transform.height : currentHeightPx,
     isIconButtonKind = ['icon-button', 'device-button', 'presence-sensor'].includes(inspectorComponent.type),
-    zd2 =
+    leftControlElement =
       inspectorComponent.type === 'title-button'
         ? deps.titleButtonLeftElement
         : inspectorComponent.type === 'light-statistics'
@@ -351,7 +351,7 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
                               : inspectorComponent.type === 'panel-frame'
                                 ? deps.panelFrameScaleInputElement
                                 : deps.imageScaleInputElement,
-    sc2 =
+    rotationControlElement =
       inspectorComponent.type === 'title-button'
         ? deps.titleButtonRotationElement
         : inspectorComponent.type === 'light-statistics'
@@ -380,7 +380,9 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
                                 ? deps.panelFrameRotationInputElement
                                 : deps.imageRotationInputElement
   Number.isFinite(transform.x) &&
-    (zd2.value = roundField(clampNumber(((transform.x + width2 / 2) / stageCanvasWidthPx) * 100, 0, 100))),
+    (leftControlElement.value = roundField(
+      clampNumber(((transform.x + width2 / 2) / stageCanvasWidthPx) * 100, 0, 100),
+    )),
     Number.isFinite(transform.y) &&
       (Vd2.value = roundField(clampNumber(((transform.y + height2 / 2) / stageCanvasHeightPx) * 100, 0, 100))),
     deps.navigationLabelTextInputElement(inspectorComponent) &&
@@ -468,7 +470,7 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
         clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
     Number.isFinite(transform.scale) && (Yr2.value = roundField(transform.scale * 100)),
-    Number.isFinite(transform.rotation) && (sc2.value = roundField(transform.rotation))
+    Number.isFinite(transform.rotation) && (rotationControlElement.value = roundField(transform.rotation))
 }
 
 export function previewModeForIconCore(
@@ -551,7 +553,7 @@ export function previewModeForIconCore(
         return
       }
       const sensorKindComponentId = deps.selectedComponentId,
-        il2 = resetOwnerComponent === 'rotation' ? deps.selectedComponentIdsFromDom() : []
+        selectionFromDom = resetOwnerComponent === 'rotation' ? deps.selectedComponentIdsFromDom() : []
       deps.mutateDocument((sensorKindDraftDocument: any) => {
         const sensorKindComponent = findComponent(sensorKindDraftDocument, sensorKindComponentId)?.component
         if (!sensorKindComponent || !statePrecisionComponentId.includes(sensorKindComponent.type)) return
@@ -608,7 +610,7 @@ export function previewModeForIconCore(
                       sensorKindDraftDocument,
                       sensorKindComponentId,
                       clampNumber(perspectiveSaveComponent, -360, 360),
-                      il2,
+                      selectionFromDom,
                     )
       })
     })
@@ -619,33 +621,33 @@ export function sharedReferenceIdCore(
   onShowEditorPreviewButtonClick: any,
   onShowDashboardPreviewButtonClick = [onShowEditorPreviewButtonClick],
 ) {
-  const ao5 = deps.runExtraAlt(onShowEditorPreviewButtonClick)
-  ao5.button.addEventListener('click', () => {
+  const extraAltResult = deps.runExtraAlt(onShowEditorPreviewButtonClick)
+  extraAltResult.button.addEventListener('click', () => {
     const effectAssetIdState = onShowDashboardPreviewButtonClick.includes(deps.removedComponent()?.type)
         ? deps.removedComponent().type
         : onShowEditorPreviewButtonClick,
-      ao6 = deps.runExtraAlt(effectAssetIdState),
-      hidden12 = ao5.menu.hidden
-    deps.runShadow(hidden12 ? ao6.except : null),
-      (ao5.menu.hidden = !hidden12),
-      ao5.button.setAttribute('aria-expanded', String(hidden12)),
+      extraAltResult = deps.runExtraAlt(effectAssetIdState),
+      hidden12 = extraAltResult.menu.hidden
+    deps.runShadow(hidden12 ? extraAltResult.except : null),
+      (extraAltResult.menu.hidden = !hidden12),
+      extraAltResult.button.setAttribute('aria-expanded', String(hidden12)),
       hidden12 &&
-        (deps.runExtraVariant(ao5.search.value, effectAssetIdState),
+        (deps.runExtraVariant(extraAltResult.search.value, effectAssetIdState),
         deps.resolveAssetPreviewUrl(effectAssetIdState),
         window.requestAnimationFrame(() => {
           deps.resolveAssetPreviewUrl(effectAssetIdState),
-            ao5.search.focus({
+            extraAltResult.search.focus({
               preventScroll: true,
             })
         }))
   }),
-    ao5.search.addEventListener('input', () => {
+    extraAltResult.search.addEventListener('input', () => {
       const effectAssetRecordState = onShowDashboardPreviewButtonClick.includes(deps.removedComponent()?.type)
         ? deps.removedComponent().type
         : onShowEditorPreviewButtonClick
-      deps.runExtraVariant(ao5.search.value, effectAssetRecordState)
+      deps.runExtraVariant(extraAltResult.search.value, effectAssetRecordState)
     }),
-    ao5.options.addEventListener('click', (onSoundToggleButtonClick: any) => {
+    extraAltResult.options.addEventListener('click', (onSoundToggleButtonClick: any) => {
       const soundToggleDocumentElement = onSoundToggleButtonClick.target.closest('[data-entity-id]'),
         effectAssetSize = deps.selectedComponentId
       if (!soundToggleDocumentElement || !effectAssetSize) return

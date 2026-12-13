@@ -244,8 +244,8 @@ export function formatSensorKindLabel(deps: StyleApplyDeps, sensorKind: any) {
 
 export function resolvePresenceSensorStyleKeys(deps: StyleApplyDeps, stylePropertyCheckbox: any) {
   const selectedTargetComponentIds = ['width', 'height', 'scale', 'rotation'],
-    rr3 = deps.runAuxBackup(stylePropertyCheckbox)
-  return rr3 === 'presence'
+    stylePropertyKind = deps.runAuxBackup(stylePropertyCheckbox)
+  return stylePropertyKind === 'presence'
     ? [
         'iconColor',
         'iconOnColor',
@@ -261,11 +261,11 @@ export function resolvePresenceSensorStyleKeys(deps: StyleApplyDeps, styleProper
         'orbitDuration',
         ...selectedTargetComponentIds,
       ]
-    : rr3 === 'door-window'
+    : stylePropertyKind === 'door-window'
       ? ['iconOnColor', 'perspectiveCorners', ...selectedTargetComponentIds]
-      : rr3 === 'water-leak'
+      : stylePropertyKind === 'water-leak'
         ? ['waterLeakColor', ...selectedTargetComponentIds]
-        : rr3 === 'smoke'
+        : stylePropertyKind === 'smoke'
           ? ['smokeColor', ...selectedTargetComponentIds]
           : ['naturalGasColor', ...selectedTargetComponentIds]
 }

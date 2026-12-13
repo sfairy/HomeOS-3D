@@ -252,7 +252,7 @@ export function createEnvironmentScene({
     const onBeforeCompile = material.onBeforeCompile,
       customProgramCacheKey = material.customProgramCacheKey,
       own = Object.hasOwn(material, 'onBeforeCompile'),
-      own2 = Object.hasOwn(material, 'customProgramCacheKey'),
+      hasCustomProgramCacheKey = Object.hasOwn(material, 'customProgramCacheKey'),
       existingPatch = sourceMaterial ? patchesByMaterial.get(sourceMaterial) : null,
       priorCompile = existingPatch?.priorCompile || onBeforeCompile,
       priorKey = existingPatch?.priorKey || customProgramCacheKey,
@@ -300,7 +300,7 @@ export function createEnvironmentScene({
       oldCompile: onBeforeCompile,
       oldKey: customProgramCacheKey,
       hasCompile: own,
-      hasKey: own2,
+      hasKey: hasCustomProgramCacheKey,
       priorCompile: priorCompile,
       priorKey: priorKey,
       compile: patchedOnBeforeCompile,
@@ -615,8 +615,8 @@ export function createEnvironmentScene({
         ? Math.max(0, Math.min(100, parsedDimStrength)) / 100
         : 0.7
     }
-    const own3 = Object.hasOwn(modeOptions, 'bindings') && releasedKeySet.size > 0
-    own3 && releasedKeySet.clear()
+    const hasBindings = Object.hasOwn(modeOptions, 'bindings') && releasedKeySet.size > 0
+    hasBindings && releasedKeySet.clear()
     const bindings = Object.hasOwn(modeOptions, 'bindings')
         ? Array.isArray(modeOptions.bindings)
           ? modeOptions.bindings
@@ -657,7 +657,7 @@ export function createEnvironmentScene({
       (currentBindings = bindings),
       (text = nextSignature),
       Object.hasOwn(modeOptions, 'states') && (entityStates = modeOptions.states || {})
-    const own4 =
+    const shouldResetFocus =
       Object.hasOwn(modeOptions, 'focusedId') &&
       (modeOptions.focusedId || '') !== focusedId &&
       !(modeOptions.selectedId ?? selectedId)
@@ -675,8 +675,11 @@ export function createEnvironmentScene({
       !hasTraversedScene && (isEnabled || currentBindings.length) && indexSceneGraph(),
       (hasBindingsChanged || hasEnabledChanged || (!hasMaterialsApplied && isEnabled)) && applyBindingMaterials()
     const changedFloorIdSet = new Set()
-    own3 && pruneMaterialVariants()
-    const hasMaterialTargetsChanged = updateMaterialTargets(own4 || shouldAnimateBindings, changedFloorIdSet)
+    hasBindings && pruneMaterialVariants()
+    const hasMaterialTargetsChanged = updateMaterialTargets(
+      shouldResetFocus || shouldAnimateBindings,
+      changedFloorIdSet,
+    )
     retiredBindingsByKey.size && !set.size && (retiredBindingsByKey.clear(), applyBindingMaterials()),
       hasEnabledChanged || hasMotionChanged || hasBindingsChanged
         ? requestFrame()

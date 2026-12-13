@@ -723,12 +723,12 @@ export function onPopupListContextmenu(deps: CopyBackupPickersDeps, popupListMen
       deps.createEditorEntityPickerOption(popupMenuRect.clear, !popupMenuRect.current),
     ],
     renderItem(popupActionTargetIdState: any) {
-      const qp2 = deps.createIconPickerClearOptionState(
+      const clearOptionState = deps.createIconPickerClearOptionState(
         popupActionTargetIdState,
         popupMenuRect.current,
         'editorPickerValue',
       )
-      return ((qp2.dataset.editorPickerValue = popupActionTargetIdState.name), qp2)
+      return ((clearOptionState.dataset.editorPickerValue = popupActionTargetIdState.name), clearOptionState)
     },
     onSelect: (popupActionTargetIdValue: any) =>
       deps.runCopyTwin(popupMenuRect.options, popupMenuRect.datasetKey, popupActionTargetIdValue),
@@ -768,7 +768,7 @@ export function openEntityCopyBackupPicker(deps: CopyBackupPickersDeps, triggerE
     )
   )
     return true
-  const ao7 = deps.runExtraAlt(duplicatedPopupIdValue),
+  const extraAltResult = deps.runExtraAlt(duplicatedPopupIdValue),
     draftGroupComponentValue = duplicatedPopupId?.bindings?.entity?.entityId || '',
     targetComponentCollectionState =
       deps
@@ -793,8 +793,8 @@ export function openEntityCopyBackupPicker(deps: CopyBackupPickersDeps, triggerE
       emptyText: '没有匹配的实体',
       itemClass: 'entity-list',
       getPage({ query: popupToDuplicateValue, page: popupToDuplicateConfig }: any) {
-        const yw2 = deps.editorEntityMatches(duplicatedPopupIdValue, popupToDuplicateValue)
-        return editorEntityPickerPage2(yw2, popupToDuplicateConfig, insertionCollectionState)
+        const entityMatches = deps.editorEntityMatches(duplicatedPopupIdValue, popupToDuplicateValue)
+        return editorEntityPickerPage2(entityMatches, popupToDuplicateConfig, insertionCollectionState)
       },
       renderLeadingItems: (popupToDuplicateRef: any) =>
         popupToDuplicateRef.page === 1 && insertionCollectionState
@@ -804,7 +804,8 @@ export function openEntityCopyBackupPicker(deps: CopyBackupPickersDeps, triggerE
       renderSelectedActions: () => [deps.createEditorEntityPickerOption('不使用实体', !draftGroupComponentValue)],
       renderItem: (popupDuplicateMatchState: any) =>
         deps.createIconPickerOption(popupDuplicateMatchState, draftGroupComponentValue),
-      onSelect: (popupDuplicateMatchValue: any) => deps.runCopyTwin(ao7.options, 'entityId', popupDuplicateMatchValue),
+      onSelect: (popupDuplicateMatchValue: any) =>
+        deps.runCopyTwin(extraAltResult.options, 'entityId', popupDuplicateMatchValue),
     }),
     true
   )
