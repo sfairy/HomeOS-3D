@@ -23,24 +23,24 @@ const normalizeStateText = (stateText: any) =>
   resolveEffectChannel = (effectName: any) =>
     ['heat', 'fan', 'exhaust'].includes(effectName) ? 'fan' : effectName === 'light' ? 'light' : ''
 export function bathHeaterState(heaterConfig: any, entityStates: Record<string, any> = {}) {
-  const bathRawState2 = bathRawState(entityStates, heaterConfig.entityId),
+  const primaryRawState = bathRawState(entityStates, heaterConfig.entityId),
     list = heaterConfig.bathEffects || [],
     set = new Set(),
     configuredChannelsSet = new Set(list.map((bathEffect: any) => resolveEffectChannel(bathEffect.effect))),
-    isPrimaryEntityActive = isEntityAvailable(bathRawState2) && !isInactiveState(bathRawState2.state)
+    isPrimaryEntityActive = isEntityAvailable(primaryRawState) && !isInactiveState(primaryRawState.state)
   let hasAvailableEntity = false
-  if (isEntityAvailable(bathRawState2)) {
+  if (isEntityAvailable(primaryRawState)) {
     hasAvailableEntity = true
-    const hvacAction = bathRawState2.attributes?.hvac_action,
-      some = [bathRawState2.state, bathRawState2.attributes?.preset_mode, hvacAction].some(isLightMode)
+    const hvacAction = primaryRawState.attributes?.hvac_action,
+      some = [primaryRawState.state, primaryRawState.attributes?.preset_mode, hvacAction].some(isLightMode)
     isPrimaryEntityActive &&
       (some && !configuredChannelsSet.has('light') && set.add('light'),
       !some && !isInactiveState(hvacAction) && !configuredChannelsSet.has('fan') && set.add('fan'))
   }
   for (const effectConfig of list) {
-    const bathRawState3 = bathRawState(entityStates, effectConfig.entityId)
-    if (!isEntityAvailable(bathRawState3)) continue
-    const state = effectConfig.attribute ? bathRawState3.attributes?.[effectConfig.attribute] : bathRawState3.state
+    const effectRawState = bathRawState(entityStates, effectConfig.entityId)
+    if (!isEntityAvailable(effectRawState)) continue
+    const state = effectConfig.attribute ? effectRawState.attributes?.[effectConfig.attribute] : effectRawState.state
     if (state == null || ['unknown', 'unavailable'].includes(state)) continue
     hasAvailableEntity = true
     const effectChannel = resolveEffectChannel(effectConfig.effect)
@@ -54,21 +54,21 @@ export function bathHeaterState(heaterConfig: any, entityStates: Record<string, 
     .map((controlConfig: any) => bathRawState(entityStates, controlConfig.entityId))
     .filter(isEntityAvailable)
   hasAvailableEntity ||= filter.length > 0
-  const some2 =
+  const isRunning =
       set.size > 0 ||
       isPrimaryEntityActive ||
       filter.some((controlStateEntry: any) => controlStateEntry.state === 'on'),
     activeChannels = Object.keys(bathEffects).filter((channelKey) => set.has(channelKey))
   return {
     available: hasAvailableEntity,
-    on: some2,
+    on: isRunning,
     active: activeChannels,
     running: set.has('fan'),
-    visualMode: some2 ? 'other' : 'off',
+    visualMode: isRunning ? 'other' : 'off',
     label: activeChannels.length
       ? activeChannels.map((activeChannelKey) => (bathEffects as any)[activeChannelKey]).join(' · ')
       : hasAvailableEntity
-        ? some2
+        ? isRunning
           ? '已开启'
           : '已关闭'
         : '状态未知',
