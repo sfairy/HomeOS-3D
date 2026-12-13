@@ -2342,14 +2342,14 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       const sortedFloors = [...appCtx.studioProject.floors].sort(
           (firstElevationFloor, secondElevationFloor) => firstElevationFloor.elevation - secondElevationFloor.elevation,
         ),
-        $a5 = planToWorldPoint(targetFloorRecord, {
+        stackedFloorWorldPoint = planToWorldPoint(targetFloorRecord, {
           x: targetPlanX,
           y: targetPlanY,
         })
       return new THREE.Vector3(
-        $a5.x,
+        stackedFloorWorldPoint.x,
         sortedFloors.indexOf(targetFloorRecord) * appCtx.studioProject.previewFloorGap + floorElevation,
-        $a5.z,
+        stackedFloorWorldPoint.z,
       )
     }
     const floorElevationFloorModelOrigin = sceneModelOrigin(targetFloorRecord.scene, targetFloorRecord)
@@ -2389,13 +2389,13 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       for (const overviewWall of computeOverviewBoxOverviewFloor.scene.walls || []) {
         for (const wallPlanPoint of [overviewWall.start, overviewWall.end]) {
           if (!wallPlanPoint || !Number.isFinite(wallPlanPoint.x) || !Number.isFinite(wallPlanPoint.y)) continue
-          const $a6 = isOverviewAllFloorsView
+          const wallWorldPoint = isOverviewAllFloorsView
             ? planToWorldPoint(computeOverviewBoxOverviewFloor, wallPlanPoint)
             : {
                 x: wallPlanPoint.x,
                 z: wallPlanPoint.y,
               }
-          computeOverviewBoxOverviewBoundsBox.expandByPoint(new THREE.Vector3($a6.x, 0, $a6.z))
+          computeOverviewBoxOverviewBoundsBox.expandByPoint(new THREE.Vector3(wallWorldPoint.x, 0, wallWorldPoint.z))
         }
         maxFloorElevation = Math.max(
           maxFloorElevation,
@@ -5731,9 +5731,14 @@ export function createStudioRenderer(deps: CreateStudioRendererDeps) {
             const floorBoundsPoints: any[] = []
             for (const floorWall of overviewFloor.scene.walls)
               for (const wallEndpoint of [floorWall.start, floorWall.end]) {
-                const $a3 = planToWorldPoint(overviewFloor, wallEndpoint)
-                overviewBoundsBox.expandByPoint(new THREE.Vector3($a3.x, 0, $a3.z)),
-                  floorBoundsPoints.push([$a3.x, 0, $a3.z], [$a3.x, finite(floorWall.height, 2.8), $a3.z])
+                const overviewWallWorldPoint = planToWorldPoint(overviewFloor, wallEndpoint)
+                overviewBoundsBox.expandByPoint(
+                  new THREE.Vector3(overviewWallWorldPoint.x, 0, overviewWallWorldPoint.z),
+                ),
+                  floorBoundsPoints.push(
+                    [overviewWallWorldPoint.x, 0, overviewWallWorldPoint.z],
+                    [overviewWallWorldPoint.x, finite(floorWall.height, 2.8), overviewWallWorldPoint.z],
+                  )
               }
             floorBoundsById.set(overviewFloor.id, floorBoundsPoints)
           }
@@ -6129,8 +6134,10 @@ export function resizeRenderCanvas(runtime: StudioAppRuntime) {
     canvasAspect = aspectCanvasWidth / aspectCanvasHeight,
     canvasClientWidth = Math.max(runtime.exportPreviewStageElement.clientWidth, 1),
     canvasClientHeight = Math.max(runtime.exportPreviewStageElement.clientHeight, 1),
-    $f3 = runtime.isAutoDiagramEmbed ? runtime.resolvePixelRatio(false) : Math.min(window.devicePixelRatio || 1, 2)
-  runtime.appCtx.threeRenderer.setPixelRatio($f3),
+    previewPixelRatio = runtime.isAutoDiagramEmbed
+      ? runtime.resolvePixelRatio(false)
+      : Math.min(window.devicePixelRatio || 1, 2)
+  runtime.appCtx.threeRenderer.setPixelRatio(previewPixelRatio),
     runtime.appCtx.threeRenderer.setSize(canvasClientWidth, canvasClientHeight, false),
     (runtime.appCtx.threeCamera.userData.viewportAspect = canvasAspect),
     runtime.appCtx.threeCamera.isOrthographicCamera
