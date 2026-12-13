@@ -584,9 +584,9 @@ export function bootEditor(): void {
   const scope = createLegacyScope('editor-home')
   const innerCleanup = scope.executeInLegacyScope(() => {
     const editorCtx = createEditorContext()
-    async function deletePageWithConfirm(ct4: any) {
-      const pagePath = ct4.path
-      const pageName = ct4.name
+    async function deletePageWithConfirm(activePage: any) {
+      const pagePath = activePage.path
+      const pageName = activePage.name
       const confirmed = await confirmAction({
         title: '删除页面',
         message:
@@ -2226,28 +2226,28 @@ export function bootEditor(): void {
       scrollPreviewLabelsByRow = new WeakMap(),
       effectIconLabelSelector = '[data-overflow-scroll-preview], .inspector-picker-value, .inspector-entity-name-line'
     document.addEventListener('pointerover', (iconButtonIconName) => {
-      const sw2 = resolveOverflowScrollPreviewContainer(iconButtonIconName.target),
-        cw2 = findEnclosingScrollPreviewRow(sw2),
+      const hoverScrollContainer = resolveOverflowScrollPreviewContainer(iconButtonIconName.target),
+        hoverScrollRow = findEnclosingScrollPreviewRow(hoverScrollContainer),
         iconButtonIconValueState =
-          iconButtonIconName.relatedTarget instanceof Node && cw2?.contains(iconButtonIconName.relatedTarget)
-      if (!sw2 || iconButtonIconValueState || effectIconLabelElementById.has(sw2)) return
-      const iconButtonIconValue = Math.max(0, sw2.scrollWidth - sw2.clientWidth)
+          iconButtonIconName.relatedTarget instanceof Node && hoverScrollRow?.contains(iconButtonIconName.relatedTarget)
+      if (!hoverScrollContainer || iconButtonIconValueState || effectIconLabelElementById.has(hoverScrollContainer)) return
+      const iconButtonIconValue = Math.max(0, hoverScrollContainer.scrollWidth - hoverScrollContainer.clientWidth)
       if (iconButtonIconValue <= 2) return
       const iconButtonIconValueValue = {
         timer: null as any,
         frame: null as any,
       }
-      effectIconLabelElementById.set(sw2, iconButtonIconValueValue),
+      effectIconLabelElementById.set(hoverScrollContainer, iconButtonIconValueValue),
         (iconButtonIconValueValue.timer = window.setTimeout(() => {
-          if (!sw2.isConnected) {
-            stopOverflowScrollAnimation(sw2)
+          if (!hoverScrollContainer.isConnected) {
+            stopOverflowScrollAnimation(hoverScrollContainer)
             return
           }
-          sw2.classList.add('hover-scrolling')
+          hoverScrollContainer.classList.add('hover-scrolling')
           const now = performance.now(),
             iconButtonIconValueHandler = (iconButtonIconValueConfig: any) => {
               const iconButtonIconValueRef = (iconButtonIconValueConfig - now) * 0.04
-              ;(sw2.scrollLeft = Math.min(iconButtonIconValue, iconButtonIconValueRef)),
+              ;(hoverScrollContainer.scrollLeft = Math.min(iconButtonIconValue, iconButtonIconValueRef)),
                 iconButtonIconValueRef < iconButtonIconValue &&
                   (iconButtonIconValueValue.frame = window.requestAnimationFrame(iconButtonIconValueHandler))
             }
@@ -2255,12 +2255,12 @@ export function bootEditor(): void {
         }, 350))
     })
     document.addEventListener('pointerout', (iconButtonIconValueEntry) => {
-      const sw3 = resolveOverflowScrollPreviewContainer(iconButtonIconValueEntry.target),
-        cw3 = findEnclosingScrollPreviewRow(sw3),
+      const leaveScrollContainer = resolveOverflowScrollPreviewContainer(iconButtonIconValueEntry.target),
+        leaveScrollRow = findEnclosingScrollPreviewRow(leaveScrollContainer),
         iconButtonFollowsEntityState =
           iconButtonIconValueEntry.relatedTarget instanceof Node &&
-          cw3?.contains(iconButtonIconValueEntry.relatedTarget)
-      !sw3 || iconButtonFollowsEntityState || stopOverflowScrollAnimation(sw3)
+          leaveScrollRow?.contains(iconButtonIconValueEntry.relatedTarget)
+      !leaveScrollContainer || iconButtonFollowsEntityState || stopOverflowScrollAnimation(leaveScrollContainer)
     })
     function iconPickersDeps(): IconPickersDeps {
       return {
@@ -3022,21 +3022,21 @@ export function bootEditor(): void {
       }),
       pageActionsMenuElement.addEventListener('click', async (pageActionsClickEvent: any) => {
         const pageAction = pageActionsClickEvent.target.closest('[data-page-action]')?.dataset.pageAction,
-          ct4 = currentPage()
-        if (!pageAction || !ct4 || !editorCtx.activeProject) return
+          activePage = currentPage()
+        if (!pageAction || !activePage || !editorCtx.activeProject) return
         if ((value(), pageAction === 'rename')) {
           closeDeletePopupDialog('rename')
           return
         }
         const pageActionDocument = clone2(editorCtx.activeProject.document),
           pageIndex = pageActionDocument.pages.findIndex(
-            (pageIndexCandidate: any) => pageIndexCandidate.path === ct4.path,
+            (pageIndexCandidate: any) => pageIndexCandidate.path === activePage.path,
           )
         if (pageAction === 'default') {
-          if (pageActionDocument.defaultPagePath === ct4.path) return
-          pageActionDocument.defaultPagePath = ct4.path
+          if (pageActionDocument.defaultPagePath === activePage.path) return
+          pageActionDocument.defaultPagePath = activePage.path
           try {
-            if (!(await projectSummary(pageActionDocument, ct4.path))) return
+            if (!(await projectSummary(pageActionDocument, activePage.path))) return
             await saveDraft()
           } catch (defaultPageError: any) {
             handleOperationError(defaultPageError)
@@ -3044,7 +3044,7 @@ export function bootEditor(): void {
           return
         }
         if (pageAction === 'duplicate') {
-          const duplicatedPage = clonePageWithFreshIds2(ct4, ct4.name + ' 副本', editorCtx.activeProject.document.pages)
+          const duplicatedPage = clonePageWithFreshIds2(activePage, activePage.name + ' 副本', editorCtx.activeProject.document.pages)
           pageActionDocument.pages.splice(pageIndex + 1, 0, duplicatedPage)
           try {
             await projectSummary(pageActionDocument, duplicatedPage.path)
@@ -3053,18 +3053,18 @@ export function bootEditor(): void {
           }
           return
         }
-        if (pageAction === 'delete') await deletePageWithConfirm(ct4)
+        if (pageAction === 'delete') await deletePageWithConfirm(activePage)
       }),
       componentMenuElement.addEventListener('click', (menuClickEvent: any) => {
-        const hp2 = editorCtx.menuComponentId,
+        const menuComponentId = editorCtx.menuComponentId,
           componentAction = menuClickEvent.target.closest('[data-component-action]')?.dataset.componentAction,
           labelColorElement = menuClickEvent.target.closest('[data-label-color]')
-        if (!hp2 || (!componentAction && !labelColorElement)) return
-        const actionComponentIds = editorCtx.selectedComponentIdsSet.has(hp2)
+        if (!menuComponentId || (!componentAction && !labelColorElement)) return
+        const actionComponentIds = editorCtx.selectedComponentIdsSet.has(menuComponentId)
           ? [...editorCtx.selectedComponentIdsSet]
-          : [hp2]
+          : [menuComponentId]
         if ((closeComponentMenu(), componentAction === 'copy')) {
-          duplicateComponents(actionComponentIds, hp2)
+          duplicateComponents(actionComponentIds, menuComponentId)
           return
         }
         if (componentAction === 'group') {
@@ -3072,11 +3072,11 @@ export function bootEditor(): void {
           return
         }
         if (componentAction === 'ungroup') {
-          ungroupComponent(hp2)
+          ungroupComponent(menuComponentId)
           return
         }
         if (componentAction === 'rename-group') {
-          openGroupRenameDialog(hp2)
+          openGroupRenameDialog(menuComponentId)
           return
         }
         if (componentAction === 'copy-to-page') {
@@ -3876,15 +3876,15 @@ export function bootEditor(): void {
       const pendingAlignComponentId = effectImageAlignOptionsElement.querySelector(
           'input[name="effect-image-align-target"]:checked',
         )?.value,
-        pp4 = editorCtx.imageAlignSourceComponentId
-      if (!pp4 || !pendingAlignComponentId) {
+        alignSourceComponentId = editorCtx.imageAlignSourceComponentId
+      if (!alignSourceComponentId || !pendingAlignComponentId) {
         ;(effectImageAlignMessageElement.textContent = '请选择一张本页面图片。'),
           (effectImageAlignMessageElement.hidden = false)
         return
       }
       effectImageAlignDialogElement.close(),
         mutateDocument((alignDraftDocument: any) => {
-          const alignComponent = findComponent2(alignDraftDocument, pp4)?.component,
+          const alignComponent = findComponent2(alignDraftDocument, alignSourceComponentId)?.component,
             currentAlignPage =
               alignDraftDocument.pages?.find(
                 (alignPageCandidate: any) => alignPageCandidate.path === pageSelectElement.value,
@@ -5462,7 +5462,7 @@ export function bootEditor(): void {
       onDocumentKeydown.preventDefault()
       const duplicatedPopupState = popupNameFormElement.elements.name.value.trim()
       if (!duplicatedPopupState) return
-      const ce2 = editorCtx.popupDialogMode === 'create' ? newId2('custom-popup') : editorCtx.selectedPopupId
+      const targetPopupId = editorCtx.popupDialogMode === 'create' ? newId2('custom-popup') : editorCtx.selectedPopupId
       popupNameDialogElement.close(),
         mutateDocument((documentKeydownEvent: any) => {
           if (
@@ -5476,7 +5476,7 @@ export function bootEditor(): void {
             return
           }
           documentKeydownEvent.customPopups.push({
-            id: ce2,
+            id: targetPopupId,
             name: duplicatedPopupState,
             templateRef: {
               templateId: 'custom-popup',
@@ -5487,7 +5487,7 @@ export function bootEditor(): void {
             },
             modules: [] as any[],
           }),
-            (editorCtx.selectedPopupId = ce2),
+            (editorCtx.selectedPopupId = targetPopupId),
             setEditorMode('popup')
         })
     })
@@ -5533,8 +5533,8 @@ export function bootEditor(): void {
     })
     popupActionsMenuElement.addEventListener('click', async (readEditorLayoutPx: any) => {
       const requestedPopupAction = readEditorLayoutPx.target.closest('[data-popup-action]')?.dataset.popupAction,
-        ce3 = editorCtx.moduleDialogPopupId || editorCtx.selectedPopupId
-      if ((hidePopupActionsMenu(), !(!requestedPopupAction || !ce3))) {
+        actionPopupId = editorCtx.moduleDialogPopupId || editorCtx.selectedPopupId
+      if ((hidePopupActionsMenu(), !(!requestedPopupAction || !actionPopupId))) {
         if (requestedPopupAction === 'rename') {
           scaleDraftDocument('rename')
           return
@@ -5543,7 +5543,7 @@ export function bootEditor(): void {
           const cssVarNameState = newId2('custom-popup')
           ;(editorCtx.selectedPopupId = cssVarNameState),
             mutateDocument((cssVarName: any) => {
-              const fallbackPxState = (cssVarName.customPopups || []).find((fallbackPx: any) => fallbackPx.id === ce3)
+              const fallbackPxState = (cssVarName.customPopups || []).find((fallbackPx: any) => fallbackPx.id === actionPopupId)
               if (!fallbackPxState) return
               const rawValue = clone2(fallbackPxState)
               ;(rawValue.id = cssVarNameState),
@@ -5558,7 +5558,7 @@ export function bootEditor(): void {
         }
         if (requestedPopupAction === 'delete') {
           const numericValue = (editorCtx.activeProject?.document?.customPopups || []).find(
-            (componentNodeState: any) => componentNodeState.id === ce3,
+            (componentNodeState: any) => componentNodeState.id === actionPopupId,
           )
           if (!numericValue) return
           const confirmed = await confirmAction({
@@ -5572,7 +5572,7 @@ export function bootEditor(): void {
             tone: 'danger',
           })
           if (!confirmed) return
-          const Va2 = ce3
+          const Va2 = actionPopupId
           await mutateDocument((componentActionValueState: any) => {
             componentActionValueState.customPopups = (componentActionValueState.customPopups || []).filter(
               (filteredItemsPath: any) => filteredItemsPath.id !== Va2,
@@ -5644,12 +5644,12 @@ export function bootEditor(): void {
     })
     popupModuleFormElement.addEventListener('submit', (readEditorLayoutMetrics: any) => {
       readEditorLayoutMetrics.preventDefault()
-      const ce4 = editorCtx.selectedPopupId,
+      const modulePopupId = editorCtx.selectedPopupId,
         popupModuleTypeKey = popupModuleFormElement.elements.type.value,
         shellWidth = popupModuleFormElement.elements.entityId.value,
         popupModuleTitleValue = popupModuleFormElement.elements.title.value.trim(),
         popupModuleDeviceTypeValue = normalizedPopupClimateDeviceType2(popupModuleFormElement.elements.deviceType.value)
-      if (!ce4 || !shellWidth) return
+      if (!modulePopupId || !shellWidth) return
       const columnGapWidth = findCustomPopup2(editorCtx.activeProject?.document, editorCtx.selectedPopupId),
         popupModuleDraftEntryState = {
           id: editorCtx.selectedPopupModuleId || 'candidate',
@@ -5686,7 +5686,7 @@ export function bootEditor(): void {
         popupModuleDialogElement.close(),
         mutateDocument((popupModulePopupMatchState: any) => {
           const popupModuleExisting = (popupModulePopupMatchState.customPopups || []).find(
-            (bindDocumentPointerSectionValue: any) => bindDocumentPointerSectionValue.id === ce4,
+            (bindDocumentPointerSectionValue: any) => bindDocumentPointerSectionValue.id === modulePopupId,
           )
           if (!popupModuleExisting) return
           const editorRenderedPanelWidthState = popupModuleExisting.modules.find(
