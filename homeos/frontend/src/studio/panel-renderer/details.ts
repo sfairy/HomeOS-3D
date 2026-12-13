@@ -945,13 +945,13 @@ export function showEntityDetails(
       const coverSlatElement = domElement(document, 'span', 'hb-cover-visual-slat')
       const coverSlatDetailElement = document.createElement('i')
       coverSlatElement.style.setProperty('--hb-cover-slat-index', String(coverSlatIndex))
-      const abs4 =
+      const slatDelayIndex =
         coverDirection2 === 'right'
           ? coverSlatCount - 1 - coverSlatIndex
           : coverDirection2 === 'split'
             ? Math.abs((coverSlatCount - 1) / 2 - coverSlatIndex)
             : coverSlatIndex
-      coverSlatElement.style.setProperty('--hb-cover-slat-delay-index', String(abs4))
+      coverSlatElement.style.setProperty('--hb-cover-slat-delay-index', String(slatDelayIndex))
       const coverSlatShift =
         coverDirection2 === 'left'
           ? -coverSlatIndex * 14.5
@@ -1183,14 +1183,14 @@ export function showEntityDetails(
       })
   }
   if (isSwitchEntity) {
-    const hn4 = createSwitchVisual({
+    const switchVisual = createSwitchVisual({
       label: componentDialogTitle2,
       interactive: !isEntityDetailsPreview,
       momentary: isButtonEntity,
       onToggle: () => isEntityDetailsPreviewToggleHandler?.(),
     })
-    ;(switchVisualButton = hn4.visual),
-      (toggleController = hn4.sync),
+    ;(switchVisualButton = switchVisual.visual),
+      (toggleController = switchVisual.sync),
       toggleController(resolveEntityStateLabel(entityStateValue?.state), {
         unavailable: ['unknown', 'unavailable'].includes(entityStateValue?.state),
       })

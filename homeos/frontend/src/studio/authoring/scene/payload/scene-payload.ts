@@ -273,8 +273,8 @@ function normalizeUserDecorationRecord(rawItemRecord: Record<string, unknown> | 
 }
 
 export function normalizeScenePayload(rawScene: any, externalModelRegistry: any) {
-  const kd2 = createStudioDocument()
-  if (!rawScene || typeof rawScene != 'object') return kd2
+  const studioDocument = createStudioDocument()
+  if (!rawScene || typeof rawScene != 'object') return studioDocument
   const pixelsPerMeterValue = clamp(finite(rawScene.calibration?.pixelsPerMeter, 0), 0, 100000),
     calibrationSettings =
       pixelsPerMeterValue > 0
@@ -690,7 +690,13 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
             height: clamp(finite(rawScene.background.height, 1), 1, 8192),
           }
         : null,
-    tf2 = remapOpeningsToWalls(wallRecords, windowRecords, doorRecords, pixelsPerMeterValue, railingRecords)
+    remappedOpenings = remapOpeningsToWalls(
+      wallRecords,
+      windowRecords,
+      doorRecords,
+      pixelsPerMeterValue,
+      railingRecords,
+    )
   return {
     schemaVersion: SCENE_SCHEMA_VERSION,
     background: backgroundAsset,
@@ -724,10 +730,10 @@ export function normalizeScenePayload(rawScene: any, externalModelRegistry: any)
       previewPanelRatio: clamp(finite(rawScene.settings?.previewPanelRatio, 0.52), 0.06, 0.94),
       detailsPanelWidthRatio: clamp(finite(rawScene.settings?.detailsPanelWidthRatio, 0.29), 0.08, 0.86),
     },
-    walls: tf2.walls,
-    windows: tf2.windows,
-    doors: tf2.doors,
-    railings: tf2.railings,
+    walls: remappedOpenings.walls,
+    windows: remappedOpenings.windows,
+    doors: remappedOpenings.doors,
+    railings: remappedOpenings.railings,
     lightGroups: lightGroupRecords,
     items: sceneItemRecords,
   }

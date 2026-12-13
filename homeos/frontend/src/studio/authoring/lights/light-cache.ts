@@ -73,8 +73,9 @@ export function buildLightCacheMap(runtime: StudioAppRuntime) {
     runtime.appCtx.sceneRootNode?.traverse((cacheLightObject: any) => {
       const cachedLightItemId = cacheLightObject.userData?.lightItemId
       if (!cacheLightObject.isLight || !cachedLightItemId) return
-      const ji3 = composeItemKey(cacheLightObject.userData?.lightFloorId, cachedLightItemId)
-      lightsByItemKey.has(ji3) || lightsByItemKey.set(ji3, []), lightsByItemKey.get(ji3).push(cacheLightObject)
+      const composedItemKey = composeItemKey(cacheLightObject.userData?.lightFloorId, cachedLightItemId)
+      lightsByItemKey.has(composedItemKey) || lightsByItemKey.set(composedItemKey, []),
+        lightsByItemKey.get(composedItemKey).push(cacheLightObject)
     }),
     lightsByItemKey
   )
@@ -95,13 +96,13 @@ export function ensureLightCache(runtime: StudioAppRuntime, lightEntries: any) {
 
 export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntries: any, lightCacheTarget: any) {
   const sceneSnapshot = runtime.appCtx.studioState,
-    oe3 = runtime.appCtx.activeFloorId,
+    activeFloorId = runtime.appCtx.activeFloorId,
     Xr2 = runtime.appCtx.isResidentCacheMode,
     isAllFloorsView = runtime.getPreviewFloorMode() === 'all'
   try {
     runtime.appCtx.isResidentCacheMode = true
     for (const { floor: cacheFloor, item: cacheLightItem, itemKey: cacheItemKey } of incrementalLightEntries) {
-      if (lightCacheTarget.has(cacheItemKey) || (!isAllFloorsView && cacheFloor.id !== oe3)) continue
+      if (lightCacheTarget.has(cacheItemKey) || (!isAllFloorsView && cacheFloor.id !== activeFloorId)) continue
       const floorGroup = isAllFloorsView
         ? runtime.appCtx.sceneRootNode?.children.find(
             (floorChildGroup: any) => floorChildGroup.userData?.floorId === cacheFloor.id,
@@ -134,7 +135,7 @@ export function updateLightCache(runtime: StudioAppRuntime, incrementalLightEntr
     }
   } finally {
     ;(runtime.appCtx.studioState = sceneSnapshot),
-      (runtime.appCtx.activeFloorId = oe3),
+      (runtime.appCtx.activeFloorId = activeFloorId),
       (runtime.appCtx.isResidentCacheMode = Xr2)
   }
   return (
@@ -176,9 +177,9 @@ export function collectActiveLightGroupKeys(runtime: StudioAppRuntime) {
 }
 
 export function showCachedLights(runtime: StudioAppRuntime, cacheMapForDisplay: any) {
-  const sv2 = runtime.collectActiveLightGroupKeys()
+  const lightGroupKeys = runtime.collectActiveLightGroupKeys()
   for (const [displayCacheKey, displayLightObjects] of cacheMapForDisplay) {
-    const isDisplayEntryActive = sv2.has(displayCacheKey)
+    const isDisplayEntryActive = lightGroupKeys.has(displayCacheKey)
     for (const displayLightObject of displayLightObjects)
       (displayLightObject.visible = isDisplayEntryActive),
         applyLightOnState(displayLightObject, isDisplayEntryActive),

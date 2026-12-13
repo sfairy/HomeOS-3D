@@ -246,14 +246,14 @@ export function bindExportDialogWiring(deps: Record<string, any>): void {
         closePresetRenameDialog()
         return
       }
-      const ja7 = formatPresetLabel(activePresetSlotIndexActivePresetSlot, activePresetSlotIndex),
-        hf3 = makeUniquePresetName(exportPresetRenameInputElement.value, activePresetSlotIndex)
-      ;(activePresetSlotIndexActivePresetSlot.name = hf3),
+      const presetLabel = formatPresetLabel(activePresetSlotIndexActivePresetSlot, activePresetSlotIndex),
+        uniquePresetName = makeUniquePresetName(exportPresetRenameInputElement.value, activePresetSlotIndex)
+      ;(activePresetSlotIndexActivePresetSlot.name = uniquePresetName),
         (appCtx.studioProject.exportPresets = presetRenameSubmitEventExportPresetSlots),
         closePresetRenameDialog(),
         renderExportPresetSlots(),
         markDocumentDirty(),
-        hf3 !== ja7 && showToast('已重命名为“' + hf3 + '”。', 'success')
+        uniquePresetName !== presetLabel && showToast('已重命名为“' + uniquePresetName + '”。', 'success')
     }),
     /* 导出存档删除已迁 shellConfirm（openPresetDeleteDialog 内确认） */
     exportDialogElement.addEventListener('input', (exportDialogInputEvent: any) => {

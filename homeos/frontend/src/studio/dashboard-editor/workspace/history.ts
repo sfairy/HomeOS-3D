@@ -750,12 +750,12 @@ export async function projectSummary(
   if (deps.editorCtx.componentScopeState !== Ie3 || deps.editorCtx.activeProject?.projectId !== projectId) return null
   updatedSignature()
   const vL2 = deps.collectChangedComponents(document2, applyDocumentChange, updatedDocument),
-    hl2 = deps.historyEntries()
+    historySnapshot = deps.historyEntries()
   ;(deps.editorCtx.activeProject = {
     ...deps.editorCtx.activeProject,
     document: clone(applyDocumentChange),
   }),
-    recordHistory && (deps.refreshDirtyState(deps.historyState.undo, hl2), (deps.historyState.redo = []))
+    recordHistory && (deps.refreshDirtyState(deps.historyState.undo, historySnapshot), (deps.historyState.redo = []))
   const matchingProject = deps.editorCtx.projects.find(
     (candidateProject: any) => candidateProject.id === deps.editorCtx.activeProject.projectId,
   )
@@ -1049,7 +1049,7 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
         }
         deps.refreshDirtyState(oppositeNow(), pop)
       } else {
-        const hl3 = deps.historyEntries(),
+        const historySnapshot = deps.historyEntries(),
           deadlineTime = Array.isArray(pop.selectedComponentIds)
             ? pop.selectedComponentIds.filter((collectHaConnectionInput: any) =>
                 findComponent(pop.document, collectHaConnectionInput),
@@ -1074,7 +1074,7 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
           restorePopped()
           return
         }
-        deps.refreshDirtyState(oppositeNow(), hl3)
+        deps.refreshDirtyState(oppositeNow(), historySnapshot)
       }
     } catch (requireToken: any) {
       haDetailWarningHandler() && (deps.refreshDirtyState(stackNow(), pop), deps.handleOperationError(requireToken))

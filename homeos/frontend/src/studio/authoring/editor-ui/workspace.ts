@@ -22,25 +22,31 @@ export function getPanelRatioLimits(runtime: StudioAppRuntime) {
 }
 
 export function applyPanelRatios(runtime: StudioAppRuntime) {
-  const yl2 = runtime.getPanelRatioLimits(),
+  const ratioLimits = runtime.getPanelRatioLimits(),
     previewPanelRatio = clamp(
       finite(runtime.appCtx.studioState.settings?.previewPanelRatio, 0.52),
-      yl2.minimumHeightRatio,
-      yl2.maximumHeightRatio,
+      ratioLimits.minimumHeightRatio,
+      ratioLimits.maximumHeightRatio,
     )
   ;(runtime.appCtx.studioState.settings.previewPanelRatio = previewPanelRatio),
     runtime.detailsPanelElement.style.setProperty('--preview-panel-height', (previewPanelRatio * 100).toFixed(2) + '%'),
-    runtime.detailsResizerElement.setAttribute('aria-valuemin', String(Math.round(yl2.minimumHeightRatio * 100))),
-    runtime.detailsResizerElement.setAttribute('aria-valuemax', String(Math.round(yl2.maximumHeightRatio * 100))),
+    runtime.detailsResizerElement.setAttribute(
+      'aria-valuemin',
+      String(Math.round(ratioLimits.minimumHeightRatio * 100)),
+    ),
+    runtime.detailsResizerElement.setAttribute(
+      'aria-valuemax',
+      String(Math.round(ratioLimits.maximumHeightRatio * 100)),
+    ),
     runtime.detailsResizerElement.setAttribute('aria-valuenow', String(Math.round(previewPanelRatio * 100)))
 }
 
 export function applyDetailsRatio(runtime: StudioAppRuntime) {
-  const yl3 = runtime.getPanelRatioLimits(),
+  const ratioLimits = runtime.getPanelRatioLimits(),
     detailsPanelWidthRatio = clamp(
       finite(runtime.appCtx.studioState.settings?.detailsPanelWidthRatio, 0.29),
-      yl3.minimumWidthRatio,
-      yl3.maximumWidthRatio,
+      ratioLimits.minimumWidthRatio,
+      ratioLimits.maximumWidthRatio,
     )
   ;(runtime.appCtx.studioState.settings.detailsPanelWidthRatio = detailsPanelWidthRatio),
     runtime.studioShellElement.style.setProperty(

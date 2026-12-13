@@ -202,8 +202,8 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
           return
         }
         hideLightGroupActionMenu(), resetCameraView()
-        const ao8 = getPreviewScopeSelection()
-        refreshSelection(), refreshStudioUi(), refreshStudioView(), setPreviewScope(ao8)
+        const previewScopeSelection = getPreviewScopeSelection()
+        refreshSelection(), refreshStudioUi(), refreshStudioView(), setPreviewScope(previewScopeSelection)
       }
     }),
     on(window, 'keyup', (windowKeyUpEvent) => {
@@ -267,10 +267,10 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
           offlineModelExport: true,
           ...exportOverrides,
         },
-        vu4 = buildItemModel(furnitureExportItem)
-      ;(vu4.name = 'homeos-v1-' + furnitureExportType), vu4.updateMatrixWorld(true)
-      const jSON = vu4.toJSON()
-      return (disposeObjectTree(vu4), jSON)
+        itemModel = buildItemModel(furnitureExportItem)
+      ;(itemModel.name = 'homeos-v1-' + furnitureExportType), itemModel.updateMatrixWorld(true)
+      const jSON = itemModel.toJSON()
+      return (disposeObjectTree(itemModel), jSON)
     }
     const modelExportType = new URLSearchParams(window.location.search).get('model-export')
     if (modelExportType && modelExportType !== '1') {

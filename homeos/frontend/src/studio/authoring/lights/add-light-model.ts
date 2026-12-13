@@ -47,24 +47,24 @@ export function addLightModel(
 
   // 建灯与渲染循环的淡入淡出用同一个取色函数，否则开灯第一帧颜色会跳一下。
   const lightColorHex = lightEffectColorHex(lightModelItem.lightTemperature, lightModelItem.lightColorRgb),
-    eu3 = isLampEnabled(lightModelItem) && finite(lightModelItem.lightBrightness, 0) > 0,
+    lampEnabled = isLampEnabled(lightModelItem) && finite(lightModelItem.lightBrightness, 0) > 0,
     isLightPreviewEnabled =
       !appCtx.pendingRuntimeSettings && appCtx.overriddenFloorIds === null && (isEmbeddedStage || !areLightsEnabled()),
     Xr3 = !appCtx.pendingRuntimeSettings && appCtx.isResidentCacheMode
-  if (!eu3 && !isLightPreviewEnabled && !Xr3) return
+  if (!lampEnabled && !isLightPreviewEnabled && !Xr3) return
   const downlight4 = (lightPresetCatalog as any)[lightModelItem.type] || lightPresetCatalog.downlight,
     lightBrightnessRatio =
       clamp(finite(lightModelItem.lightBrightness, downlight4.brightness), 0, isEmbeddedStage ? 150 : 100) / 100,
     lightTypeIntensityFactor = (lightIntensityFactor as any)[lightModelItem.type] || 1.1,
-    zl6 = resolveLightGroup(lightModelItem)
+    lightGroup = resolveLightGroup(lightModelItem)
   if (lightModelItem.type === 'striplight') {
     // 位姿 / 尺寸 / 亮度都在 `strip-light-spec.ts`；发光本体在物件模型阶段另建（不进灯光缓存）。
     const rectAreaLight = createStripRectAreaLight(lightModelItem, {
       colorHex: lightColorHex,
-      isOn: eu3,
+      isOn: lampEnabled,
       isEmbedStage: isEmbedStageMode,
       floorId: appCtx.activeFloorId,
-      groupId: zl6?.id || '',
+      groupId: lightGroup?.id || '',
     })
     usesRegionLighting() && appCtx.regionLightController?.register(rectAreaLight, lightModelItem)
     lightModelParent.add(rectAreaLight)
@@ -97,13 +97,13 @@ export function addLightModel(
           : -lightModelItem.width * 0.47 + (lightModelItem.width * 0.94 * spotLightIndex) / (spotLightCount - 1),
       spotLight = new THREE.SpotLight(
         lightColorHex,
-        eu3 ? spotLightIntensity / spotLightCount : 0,
+        lampEnabled ? spotLightIntensity / spotLightCount : 0,
         spotLightRange,
         THREE.MathUtils.degToRad(spotLightAngle / 2),
         0.86,
         2,
       )
-    ;(spotLight.visible = eu3),
+    ;(spotLight.visible = lampEnabled),
       spotLight.position.set(spotLightX, -0.025, 0),
       (spotLight.castShadow = false),
       spotLight.layers.enable(lampsLayerIndex)
@@ -125,7 +125,7 @@ export function addLightModel(
       (spotLight.shadow.autoUpdate = false),
       (spotLight.shadow.needsUpdate = isInShadowSet)
     ;(spotLight.userData.lightItemId = lightModelItem.id),
-      (spotLight.userData.lightGroupId = zl6?.id || ''),
+      (spotLight.userData.lightGroupId = lightGroup?.id || ''),
       (spotLight.userData.lightFloorId = appCtx.activeFloorId),
       (spotLight.userData.lightType = lightModelItem.type),
       (spotLight.userData.lightBrightness = finite(lightModelItem.lightBrightness, downlight4.brightness)),

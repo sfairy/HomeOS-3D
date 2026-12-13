@@ -68,7 +68,7 @@ export async function loadBackgroundImage(runtime: StudioAppRuntime) {
 export async function importBackgroundFile(runtime: StudioAppRuntime, backgroundFile: any) {
   if (!backgroundFile || runtime.importPlanButton.disabled) return
   const importOptions: BackgroundImportDiagnostics = {},
-    ae8 = runtime.getActiveFloor(),
+    activeFloor = runtime.getActiveFloor(),
     background = runtime.appCtx.studioState.background,
     backgroundImportErrorElement = runtime.selectElement('#background-import-error')
   ;(backgroundImportErrorElement.hidden = true),
@@ -94,7 +94,7 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
     const importedImage = await loadImportedImage(uploadResponse.url),
       width3 = importedImage.naturalWidth || uploadResponse.width,
       height3 = importedImage.naturalHeight || uploadResponse.height
-    if (runtime.getActiveFloor() !== ae8 || runtime.appCtx.studioState.background !== background) {
+    if (runtime.getActiveFloor() !== activeFloor || runtime.appCtx.studioState.background !== background) {
       runtime.showToast('当前户型已切换或底图已改变，请重新导入。', 'warning')
       return
     }
@@ -106,10 +106,12 @@ export async function importBackgroundFile(runtime: StudioAppRuntime, background
         width: width3,
         height: height3,
       })
-    const ae9 = runtime.getActiveFloor()
-    ae9 &&
-      !ae9.originInitialized &&
-      ((ae9.originX = width3 / 2), (ae9.originY = height3 / 2), (ae9.originInitialized = true)),
+    const importedFloor = runtime.getActiveFloor()
+    importedFloor &&
+      !importedFloor.originInitialized &&
+      ((importedFloor.originX = width3 / 2),
+      (importedFloor.originY = height3 / 2),
+      (importedFloor.originInitialized = true)),
       (runtime.appCtx.studioState.settings.backgroundVisible = true),
       ++runtime.appCtx.backgroundLoadRequestId,
       (runtime.appCtx.backgroundImageSource = importedImage),

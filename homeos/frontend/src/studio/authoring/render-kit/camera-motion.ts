@@ -3,40 +3,40 @@ import type { StudioAppRuntime } from '../app-runtime/contract'
 
 export function beginMotionMeasurement(runtime: StudioAppRuntime, motionActivity: any) {
   if (!runtime.isPerformanceDiagnostics || !motionActivity) return false
-  const xt2 = runtime.diagnosticsState,
-    gpuContext = xt2.gpuContext,
-    gpuExtension = xt2.gpuExtension
+  const diagnostics = runtime.diagnosticsState,
+    gpuContext = diagnostics.gpuContext,
+    gpuExtension = diagnostics.gpuExtension
   if (
     !gpuContext ||
     !gpuExtension ||
-    xt2.gpuQueryActive ||
-    xt2.gpuQueriesPending.length >= runtime.maxPendingGpuQueries
+    diagnostics.gpuQueryActive ||
+    diagnostics.gpuQueriesPending.length >= runtime.maxPendingGpuQueries
   )
     return false
   try {
     const query = gpuContext.createQuery()
     return query
       ? (gpuContext.beginQuery(gpuExtension.TIME_ELAPSED_EXT, query),
-        (xt2.gpuQueryActive = query),
-        (xt2.gpuStatus = '采样中'),
+        (diagnostics.gpuQueryActive = query),
+        (diagnostics.gpuStatus = '采样中'),
         true)
       : false
   } catch {
-    return ((xt2.gpuStatus = '不可用'), false)
+    return ((diagnostics.gpuStatus = '不可用'), false)
   }
 }
 
 export function endMotionMeasurement(runtime: StudioAppRuntime, motionSession: any) {
   if (!motionSession) return
-  const xt3 = runtime.diagnosticsState,
-    gpuContext2 = xt3.gpuContext,
-    gpuExtension2 = xt3.gpuExtension,
-    gpuQueryActive = xt3.gpuQueryActive
-  if (((xt3.gpuQueryActive = null), !(!gpuContext2 || !gpuExtension2 || !gpuQueryActive)))
+  const diagnostics = runtime.diagnosticsState,
+    gpuContext2 = diagnostics.gpuContext,
+    gpuExtension2 = diagnostics.gpuExtension,
+    gpuQueryActive = diagnostics.gpuQueryActive
+  if (((diagnostics.gpuQueryActive = null), !(!gpuContext2 || !gpuExtension2 || !gpuQueryActive)))
     try {
-      gpuContext2.endQuery(gpuExtension2.TIME_ELAPSED_EXT), xt3.gpuQueriesPending.push(gpuQueryActive)
+      gpuContext2.endQuery(gpuExtension2.TIME_ELAPSED_EXT), diagnostics.gpuQueriesPending.push(gpuQueryActive)
     } catch {
-      gpuContext2.deleteQuery?.(gpuQueryActive), (xt3.gpuStatus = '不可用')
+      gpuContext2.deleteQuery?.(gpuQueryActive), (diagnostics.gpuStatus = '不可用')
     }
 }
 

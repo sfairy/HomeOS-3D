@@ -209,8 +209,10 @@ export function syncDefaultPageAction(
   hasPages = !!deps.editorCtx.activeProject?.document?.pages?.length,
 ) {
   if (deps.defaultPageActionElement) {
-    const ct2 = deps.currentPage(),
-      isCurrentDefaultPage = !!(ct2 && deps.editorCtx.activeProject?.document?.defaultPagePath === ct2.path)
+    const activePage = deps.currentPage(),
+      isCurrentDefaultPage = !!(
+        activePage && deps.editorCtx.activeProject?.document?.defaultPagePath === activePage.path
+      )
     ;(deps.defaultPageActionElement.textContent = isCurrentDefaultPage ? '已是默认首屏' : '设为默认首屏'),
       (deps.defaultPageActionElement.disabled = !hasPages || isCurrentDefaultPage)
   }
@@ -490,7 +492,7 @@ export function findPageComponentsByType(deps: WorkspaceDocumentDeps, typeFilter
 
 export function findReplaceableComponents(deps: WorkspaceDocumentDeps, sourceComponent: any) {
   if (!sourceComponent) return []
-  const rr2 = deps.runAuxBackup(sourceComponent)
+  const sourceBackupKind = deps.runAuxBackup(sourceComponent)
   return [
     ...deps
       .collectComponentsByType(deps.editorCtx.activeProject?.document?.sharedComponents, sourceComponent.type)
@@ -505,7 +507,7 @@ export function findReplaceableComponents(deps: WorkspaceDocumentDeps, sourceCom
   ].filter(
     ({ component: filterMatch }) =>
       filterMatch.id !== sourceComponent.id &&
-      (sourceComponent.type !== 'presence-sensor' || deps.runAuxBackup(filterMatch) === rr2),
+      (sourceComponent.type !== 'presence-sensor' || deps.runAuxBackup(filterMatch) === sourceBackupKind),
   )
 }
 

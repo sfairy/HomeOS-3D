@@ -1366,16 +1366,16 @@ export function startDoorWindowPerspective(
     componentWorldTransform2 = self.componentWorldTransform(perspectiveComponentRecord.id),
     scale2 = componentWorldTransform2.scale,
     rotationRad = (componentWorldTransform2.rotation * Math.PI) / 180,
-    cos2 = Math.cos(rotationRad),
-    sin2 = Math.sin(rotationRad)
+    cosine = Math.cos(rotationRad),
+    sine = Math.sin(rotationRad)
   let nextCorners = initialCorners,
     hasPerspectiveChanged = false
   const perspectiveMoveHandler = (perspectiveMoveEvent: any) => {
       if (perspectiveMoveEvent.pointerId !== pointerId4) return
       const moveDeltaX = (perspectiveMoveEvent.clientX - clientX2) / Math.max(0.001, self.appliedScaleX || 1),
         moveDeltaY = (perspectiveMoveEvent.clientY - clientY2) / Math.max(0.001, self.appliedScaleY || 1),
-        localDeltaX = (cos2 * moveDeltaX + sin2 * moveDeltaY) / scale2,
-        localDeltaY = (-sin2 * moveDeltaX + cos2 * moveDeltaY) / scale2,
+        localDeltaX = (cosine * moveDeltaX + sine * moveDeltaY) / scale2,
+        localDeltaY = (-sine * moveDeltaX + cosine * moveDeltaY) / scale2,
         slice = initialCorners.slice()
       ;(slice[perspectiveCornerIndex * 2] = cornerX + localDeltaX / doorWindowWidth),
         (slice[perspectiveCornerIndex * 2 + 1] = cornerY + localDeltaY / doorWindowHeight),

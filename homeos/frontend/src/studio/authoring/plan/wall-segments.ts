@@ -38,17 +38,19 @@ export function remapOpeningsToWalls(
     const wallPieceList = wallPiecesByWallId.get(openingRecord.wallId)
     if (!wallPieceList?.length) return openingRecord
     const openingT = clamp(finite(openingRecord.t, 0.5), 0, 1),
-      at2 =
+      openingPiece =
         wallPieceList.find(
           (candidatePiece: any) => openingT >= candidatePiece.startT - 1e-7 && openingT <= candidatePiece.endT + 1e-7,
         ) || wallPieceList.at(-1),
-      max = Math.max(at2.endT - at2.startT, 1e-7),
+      max = Math.max(openingPiece.endT - openingPiece.startT, 1e-7),
       remappedOpening = {
         ...openingRecord,
-        wallId: at2.wall.id,
-        t: clamp((openingT - at2.startT) / max, 0, 1),
+        wallId: openingPiece.wall.id,
+        t: clamp((openingT - openingPiece.startT) / max, 0, 1),
       }
-    return ((remappedOpening.t = clampWindowT(at2.wall, remappedOpening, windowIndexFallback || 1)), remappedOpening)
+    return (
+      (remappedOpening.t = clampWindowT(openingPiece.wall, remappedOpening, windowIndexFallback || 1)), remappedOpening
+    )
   }
   return {
     walls: remappedWalls,
@@ -88,15 +90,15 @@ export function buildWallSpanFootprint(
     wallHalfThickness = wallSegment.thickness / 2,
     start3 =
       wallSpan.start <= 0.000001 ? wallSpan.start - Math.max(Number(wallSpanPadding.start) || 0, 0) : wallSpan.start,
-    end2 =
+    paddedEnd =
       wallSpan.end >= hypot5 - 0.000001 ? wallSpan.end + Math.max(Number(wallSpanPadding.end) || 0, 0) : wallSpan.end,
     wallSpanInnerStart = {
       x: wallSpanStartPoint.x + wallSpanDirection.x * start3,
       y: wallSpanStartPoint.z + wallSpanDirection.y * start3,
     },
     wallSpanInnerEnd = {
-      x: wallSpanStartPoint.x + wallSpanDirection.x * end2,
-      y: wallSpanStartPoint.z + wallSpanDirection.y * end2,
+      x: wallSpanStartPoint.x + wallSpanDirection.x * paddedEnd,
+      y: wallSpanStartPoint.z + wallSpanDirection.y * paddedEnd,
     }
   return [
     {

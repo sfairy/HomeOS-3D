@@ -48,7 +48,7 @@ export function setupSceneShadows(
     )
   if (!shadowSetupRoot || !runtime.appCtx.threeRenderer) return 0
   const maxTextureUnits = runtime.getMaxTextureUnits(),
-    qv2 = runtime.findMaxMaterialTextures(shadowSetupRoot)
+    maxMaterialTextures = runtime.findMaxMaterialTextures(shadowSetupRoot)
   let nonSpotShadowUnitCount = 0
   runtime.appCtx.threeScene?.traverse((nonSpotLightObject: any) => {
     nonSpotLightObject.visible !== false &&
@@ -69,7 +69,11 @@ export function setupSceneShadows(
     controllerDirectionalUnits = runtime.appCtx.lightPrecompileController?.directionalTextureUnits?.() || 0,
     Gw2 = Math.max(rectAreaShadowUnits, controllerAreaUnits),
     availableShadowUnits =
-      maxTextureUnits - qv2 - Math.max(nonSpotShadowUnitCount, controllerDirectionalUnits) - Gw2 - reservedTextureUnits,
+      maxTextureUnits -
+      maxMaterialTextures -
+      Math.max(nonSpotShadowUnitCount, controllerDirectionalUnits) -
+      Gw2 -
+      reservedTextureUnits,
     shadowAtlasUnits =
       runtime.appCtx.lightPrecompileController?.textureUnitsFor?.(
         runtime
@@ -93,7 +97,7 @@ export function setupSceneShadows(
       sync = runtime.appCtx.lightPrecompileController.sync(shadowSetupRoot),
       domElement7 = runtime.appCtx.threeRenderer.domElement
     ;(domElement7.dataset.fragmentTextureUnits = String(maxTextureUnits)),
-      (domElement7.dataset.materialTextureUnits = String(qv2)),
+      (domElement7.dataset.materialTextureUnits = String(maxMaterialTextures)),
       (domElement7.dataset.spotShadowLimit = String(schedule)),
       (domElement7.dataset.activeSpotShadows = String(sync))
     let activeUserLightCount = 0
@@ -110,7 +114,7 @@ export function setupSceneShadows(
   }
   const spotShadowLimit = spotShadowTextureUnitLimit({
     maxTextureUnits: maxTextureUnits,
-    materialTextureUnits: qv2,
+    materialTextureUnits: maxMaterialTextures,
     nonSpotShadowTextureUnits: nonSpotShadowUnitCount,
     rectAreaLightTextureUnits: Gw2,
     reservedTextureUnits: runtime.appCtx.lightPrecompileController
@@ -138,7 +142,7 @@ export function setupSceneShadows(
   const domElement8 = runtime.appCtx.threeRenderer.domElement
   ;(domElement8.dataset.spotShadowMode = 'individual'),
     (domElement8.dataset.fragmentTextureUnits = String(maxTextureUnits)),
-    (domElement8.dataset.materialTextureUnits = String(qv2)),
+    (domElement8.dataset.materialTextureUnits = String(maxMaterialTextures)),
     (domElement8.dataset.spotShadowLimit = String(spotShadowLimit)),
     (domElement8.dataset.activeSpotShadows = String(appliedSpotShadowCount))
   let visibleUserLightCount = 0
@@ -213,8 +217,8 @@ export function updateShadowState(
   { preserveLightCache: shouldPreserveLightCache = false } = {},
 ) {
   if (!runtime.appCtx.threeRenderer || (runtime.appCtx.pendingRuntimeSettings && !runtime.isAutoDiagramEmbed)) return
-  const zn3 = runtime.computeRenderPixelRatio(false),
-    isPixelRatioStable = Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - zn3) < 0.000001
+  const renderPixelRatio = runtime.computeRenderPixelRatio(false),
+    isPixelRatioStable = Math.abs(runtime.appCtx.threeRenderer.getPixelRatio() - renderPixelRatio) < 0.000001
   if (
     (!runtime.appCtx.isShadowPreparing &&
       isShadowsEnabled &&
@@ -222,7 +226,7 @@ export function updateShadowState(
       runtime.isEmbeddedStage &&
       runtime.isEmbedStageMode &&
       isPixelRatioStable &&
-      runtime.computeRenderPixelRatio(true) < zn3 &&
+      runtime.computeRenderPixelRatio(true) < renderPixelRatio &&
       runtime.appCtx.shadowAtlasCanvas?.matches(runtime.computeRenderPixelRatio(true)) &&
       (runtime.appCtx.isShadowPreparing = true),
     runtime.appCtx.isShadowPreparing)

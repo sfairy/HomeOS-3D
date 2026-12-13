@@ -180,18 +180,18 @@ export function renderImageAssetOptions(deps: PopupInspectorsDeps, assetSearchQu
 
 export function syncImageAssetSelection(deps: PopupInspectorsDeps, imageComponent: any) {
   const currentAssetId = imageComponent.properties?.assetId || '',
-    sn2 = deps.findAssetById(currentAssetId)
+    foundAsset = deps.findAssetById(currentAssetId)
   ;(deps.editorCtx.imageAssetFolder =
-    ['user', 'studio3d-export'].includes(sn2?.source) || (deps.editorCtx.userAssets.length && !sn2)
+    ['user', 'studio3d-export'].includes(foundAsset?.source) || (deps.editorCtx.userAssets.length && !foundAsset)
       ? 'user'
       : 'builtin'),
-    (deps.editorCtx.imageAssetFolderState = sn2?.folder || '' || deps.editorCtx.imageAssetFolderState),
+    (deps.editorCtx.imageAssetFolderState = foundAsset?.folder || '' || deps.editorCtx.imageAssetFolderState),
     deps.leftFolderName('image'),
     deps.syncAssetFolderOptions('image'),
-    (deps.imageAssetButtonElement.textContent = sn2?.name || currentAssetId || '不使用图片'),
+    (deps.imageAssetButtonElement.textContent = foundAsset?.name || currentAssetId || '不使用图片'),
     (deps.imageAssetSearchInputElement.value = ''),
     deps.imageAssetOptionsElement.replaceChildren(),
-    deps.probeAssetNaturalSize(imageComponent, sn2)
+    deps.probeAssetNaturalSize(imageComponent, foundAsset)
 }
 
 export function positionEffectAssetMenu(deps: PopupInspectorsDeps) {
@@ -243,15 +243,15 @@ export function renderEffectAssetOptions(deps: PopupInspectorsDeps, effectAssetS
 
 export function syncEffectAssetSelection(deps: PopupInspectorsDeps, effectOwnerComponent: any) {
   const currentEffectAssetId = effectOwnerComponent.properties?.effectAssetId || '',
-    sn3 = deps.findAssetById(currentEffectAssetId)
+    foundAsset = deps.findAssetById(currentEffectAssetId)
   ;(deps.editorCtx.effectAssetFolder =
-    ['user', 'studio3d-export'].includes(sn3?.source) || (deps.editorCtx.userAssets.length && !sn3)
+    ['user', 'studio3d-export'].includes(foundAsset?.source) || (deps.editorCtx.userAssets.length && !foundAsset)
       ? 'user'
       : 'builtin'),
-    (deps.editorCtx.effectAssetFolderState = sn3?.folder || deps.editorCtx.effectAssetFolderState),
+    (deps.editorCtx.effectAssetFolderState = foundAsset?.folder || deps.editorCtx.effectAssetFolderState),
     deps.leftFolderName('ibe'),
     deps.syncAssetFolderOptions('ibe'),
-    (deps.ibeAssetButtonElement.textContent = sn3?.name || currentEffectAssetId || '不使用图片'),
+    (deps.ibeAssetButtonElement.textContent = foundAsset?.name || currentEffectAssetId || '不使用图片'),
     (deps.ibeAssetSearchElement.value = ''),
     deps.ibeAssetOptionsElement.replaceChildren()
 }
