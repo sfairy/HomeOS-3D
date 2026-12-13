@@ -1,17 +1,3 @@
-import {
-  climateState as climateState2,
-  climateControl as climateControl2,
-  climatePowerControl as climatePowerControl2,
-  climateDialogTitle as climateDialogTitle2,
-  climateModeLabel as climateModeLabel2,
-  climateSwingModeLabel as climateSwingModeLabel2,
-  createClimateModeHistory as createClimateModeHistory2,
-  createWaterHeaterFeedback as createWaterHeaterFeedback2,
-  exhaustFanState as exhaustFanState2,
-  exhaustSwitchState as exhaustSwitchState2,
-  waterHeaterCapabilityStatusLabel as waterHeaterStatusLabel2,
-  createPurifierExtras as createPurifierExtras2,
-} from './climate'
 import { bathHeaterState } from '../bath-heater/bath-heater'
 import { purifierState } from '../purifier/purifier-state'
 import { fanSpeedColumns, resolveFanBindingState } from '../fan/fan'
@@ -135,7 +121,7 @@ const formatSwingModeLabel = (swingModeKey: any, swingDirection: any = undefined
         off: '关闭',
         middle: '居中',
       }) as Record<string, string>
-    )[swingModeKey] || climateSwingModeLabel2(swingModeKey, swingDirection),
+    )[swingModeKey] || climateSwingModeLabel(swingModeKey, swingDirection),
   fanModeLabels = {
     auto: '自动',
     low: '低风',
@@ -184,7 +170,7 @@ type ClimatePanelViewModel = {
   /** 实体 → HA 显示精度（`number-formats` 通道）。 */
   numberFormats?: Record<string, number>
 }
-type ClimateStateBranch = ReturnType<typeof climateState2>
+type ClimateStateBranch = ReturnType<typeof climateState>
 /** 三分支键的并集。 */
 type ClimateStateKeys<Branch> = Branch extends unknown ? keyof Branch : never
 /** 某个键在各分支中出现的类型的并集。 */
@@ -202,7 +188,7 @@ export function createClimatePanel({
   feedbackSlot: hostFeedbackSlot,
   onControl: onControl = async () => {},
   onLayout: onLayout = () => {},
-  modeHistory: modeHistory = createClimateModeHistory2(),
+  modeHistory: modeHistory = createClimateModeHistory(),
 }: ClimatePanelOptions = {}) {
   const document = hostElement?.ownerDocument || globalThis.document,
     createElement = (tagName: any, className: any, textContent = '') =>
@@ -255,7 +241,7 @@ export function createClimatePanel({
   const feedbackElement = createElement('p', 'i3d-climate-feedback')
   feedbackElement.setAttribute('role', 'status'), (feedbackElement.hidden = true)
   const createFeedback = () =>
-    createWaterHeaterFeedback2({
+    createWaterHeaterFeedback({
       onChange(feedbackText) {
         ;(feedbackElement.textContent = feedbackText), (feedbackElement.hidden = !feedbackText)
       },
@@ -340,7 +326,7 @@ export function createClimatePanel({
   // 宿主没有提供反馈聚合区时自建一个（四个原生面板各自兜底）。
   const ownFeedbackSlot = hostFeedbackSlot ? null : createPopupFeedback({ element: rootElement }),
     feedbackSlot = hostFeedbackSlot || ownFeedbackSlot
-  const purifierExtrasController = createPurifierExtras2({
+  const purifierExtrasController = createPurifierExtras({
     element: extrasGridElement,
     feedbackSlot,
     onControl: (extraControl: any) =>
@@ -376,7 +362,7 @@ export function createClimatePanel({
     onLayout: onLayout,
   })
   let viewModel: ClimatePanelViewModel = {},
-    deviceState: ClimateDeviceState = climateState2('', null),
+    deviceState: ClimateDeviceState = climateState('', null),
     isDisposed = false,
     isSending = false,
     errorText = '',
@@ -596,7 +582,7 @@ export function createClimatePanel({
   function requestControl(requestedService: any, controlValue: any) {
     if (canControl())
       try {
-        return sendControl(climateControl2(deviceState, requestedService, controlValue))
+        return sendControl(climateControl(deviceState, requestedService, controlValue))
       } catch (controlBuildError: any) {
         ;(errorText = controlBuildError.message), render()
       }
@@ -607,7 +593,7 @@ export function createClimatePanel({
     if (!canControl() || (!shouldToggle && currentOn)) return Promise.resolve(false)
     try {
       return sendControl(
-        climatePowerControl2(deviceState, shouldToggle ? !currentOn : true, modeHistory.get(deviceState.entityId)),
+        climatePowerControl(deviceState, shouldToggle ? !currentOn : true, modeHistory.get(deviceState.entityId)),
       )
     } catch (powerError: any) {
       return ((errorText = powerError.message), render(), Promise.resolve(false))
@@ -619,7 +605,7 @@ export function createClimatePanel({
     // 停机时点运行模式：再补发开机（不能走 togglePower，草稿已把电源标成 on）
     if (needStart && canControl())
       try {
-        void sendControl(climatePowerControl2(deviceState, true, modeHistory.get(deviceState.entityId)))
+        void sendControl(climatePowerControl(deviceState, true, modeHistory.get(deviceState.entityId)))
       } catch (powerError: any) {
         ;(errorText = powerError.message), render()
       }
@@ -662,7 +648,7 @@ export function createClimatePanel({
             modeValue,
             deviceState.purifier
               ? (purifierPresetLabels as any)[String(modeValue).trim().toLowerCase()] || modeValue
-              : climateModeLabel2(modeValue, deviceState.waterHeater ? 'water-heater' : 'air-conditioner'),
+              : climateModeLabel(modeValue, deviceState.waterHeater ? 'water-heater' : 'air-conditioner'),
           ]),
         ),
       ],
@@ -694,7 +680,7 @@ export function createClimatePanel({
         Object.fromEntries(
           (deviceState.presetModes || []).map((presetModeValue) => [
             presetModeValue,
-            climateModeLabel2(presetModeValue),
+            climateModeLabel(presetModeValue),
           ]),
         ),
       ],
@@ -799,14 +785,14 @@ export function createClimatePanel({
                   ? '风扇控制'
                   : '空调控制',
     ),
-      (titleElement.textContent = climateDialogTitle2(activeItem.label, deviceState.name, activeItem.climateType)),
+      (titleElement.textContent = climateDialogTitle(activeItem.label, deviceState.name, activeItem.climateType)),
       (titleElement.title = titleElement.textContent),
       (statusElement.textContent = viewModel.editing
         ? '控制预览'
         : hasEntity
           ? deviceState.available
             ? (draftPowerOn ?? deviceState.on)
-              ? climateModeLabel2(draftMode ?? deviceState.mode)
+              ? climateModeLabel(draftMode ?? deviceState.mode)
               : '已关闭'
             : '设备不可用'
           : '尚未绑定设备'),
@@ -823,7 +809,7 @@ export function createClimatePanel({
       deviceState.waterHeater &&
         deviceState.available &&
         !viewModel.editing &&
-        (statusElement.textContent = waterHeaterStatusLabel2(deviceState.raw)),
+        (statusElement.textContent = waterHeaterCapabilityStatusLabel(deviceState.raw)),
       activeItem.waterHeater &&
         !hasEntity &&
         !viewModel.editing &&
@@ -1066,7 +1052,7 @@ export function createClimatePanel({
             controlEntry.field === 'mode' ? effectiveMode : (deviceState as any)[controlEntry.field] || '',
           entryLabel =
             controlEntry.labels[entryValue] ||
-            (controlEntry.field === 'mode' ? climateModeLabel2(entryValue) : entryValue)
+            (controlEntry.field === 'mode' ? climateModeLabel(entryValue) : entryValue)
         popupPickers.sync(controlEntry, entryValue, entryLabel, !isControllable)
       } else
         controlEntry.element.setAttribute(
@@ -1130,9 +1116,9 @@ export function createClimatePanel({
           ? nextViewModel.state
           : nextViewModel.item?.exhaustFan
             ? nextEntityId.startsWith('switch.')
-              ? exhaustSwitchState2(nextEntityId, nextViewModel.state)
-              : exhaustFanState2(nextViewModel.item, nextViewModel.states || {})
-            : climateState2(nextEntityId, nextViewModel.state)),
+              ? exhaustSwitchState(nextEntityId, nextViewModel.state)
+              : exhaustFanState(nextViewModel.item, nextViewModel.states || {})
+            : climateState(nextEntityId, nextViewModel.state)),
       nextViewModel.item?.pedestalFan &&
         !nextEntityId &&
         (deviceState = {
@@ -1240,11 +1226,7 @@ export function waterHeaterCapabilityStatusLabel(entityState: any) {
           ? '高需求'
           : climateRendererModule.climateModeLabel(presentationMode, 'water-heater'))
 }
-const {
-  climateIsPoweredOn: climateIsPoweredOn,
-  climateIsRunning: climateIsRunning,
-  climatePowerCommand: climatePowerCommand,
-} = climateRendererModule
+const { climateIsPoweredOn, climateIsRunning, climatePowerCommand } = climateRendererModule
 export const {
   climateModeLabel,
   climateModeIcon,
