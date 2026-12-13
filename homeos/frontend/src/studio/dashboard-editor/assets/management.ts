@@ -84,6 +84,21 @@ export interface AssetManagementDeps {
   userImageUploader: UserImageUploader
 }
 
+/**
+ * 实体选择器的分页过滤：按空白拆词，每个词都要在 matchText 给出的文案里命中（都不区分大小写），
+ * 再按页切片。两处选择器（流水线数值实体、百分比实体）原本逐行同构，差别只有参与匹配的文案。
+ */
+function storeQueryPage(items: any[], { query, page, pageSize }: any, matchText: (item: any) => string) {
+  const searchTerms = String(query || '')
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+  const matchedItems = items.filter((item: any) =>
+    searchTerms.every((searchTerm: string) => matchText(item).toLowerCase().includes(searchTerm)),
+  )
+  return { items: matchedItems.slice((page - 1) * pageSize, page * pageSize), total: matchedItems.length }
+}
+
 export function onPopupModuleClimateDeviceTypeClick(deps: AssetManagementDeps, climateDeviceTypeClickEvent: any) {
   const climateDeviceTypeClickEventState =
     climateDeviceTypeClickEvent === deps.imageAssetButtonElement
@@ -379,33 +394,12 @@ export async function onSessionsRevokeOthersConfirmButtonClick(
       selectedText: onSessionsRevokeCancelButtonClick || '未绑定',
       emptyText: '没有匹配的实体',
       itemClass: 'entity-list',
-      getPage({
-        query: onLogoutButtonClick,
-        page: onGlobalColorPickerSaturationValuePointerdown,
-        pageSize: saturationPointerDownEvent,
-      }: any) {
-        const split = String(onLogoutButtonClick || '')
-            .toLowerCase()
-            .trim()
-            .split(/\s+/),
-          filteredItemsText = availableItemsValue.filter((onGlobalColorPickerSaturationValuePointermove: any) =>
-            split.every((saturationPointerMoveEvent) =>
-              (
-                deps.runMode(onGlobalColorPickerSaturationValuePointermove) +
-                ' ' +
-                onGlobalColorPickerSaturationValuePointermove.entityId
-              )
-                .toLowerCase()
-                .includes(saturationPointerMoveEvent),
-            ),
-          )
-        return {
-          items: filteredItemsText.slice(
-            (onGlobalColorPickerSaturationValuePointerdown - 1) * saturationPointerDownEvent,
-            onGlobalColorPickerSaturationValuePointerdown * saturationPointerDownEvent,
-          ),
-          total: filteredItemsText.length,
-        }
+      getPage({ query, page, pageSize }: any) {
+        return storeQueryPage(
+          availableItemsValue,
+          { query, page, pageSize },
+          (availableItem: any) => deps.runMode(availableItem) + ' ' + availableItem.entityId,
+        )
       },
       renderSelectedActions: () => [
         deps.createEditorEntityPickerOption('清除绑定', !onSessionsRevokeCancelButtonClick),
@@ -565,29 +559,12 @@ export async function saturationPointerMoveEventState(
         : '未绑定',
       emptyText: '没有匹配的百分比实体',
       itemClass: 'entity-list',
-      getPage({
-        query: onGlobalColorPickerCopyButtonClickState,
-        page: copyColorErrorState,
-        pageSize: onGlobalColorPickerPasteButtonClickState,
-      }: any) {
-        const searchTerms = String(onGlobalColorPickerCopyButtonClickState || '')
-            .toLowerCase()
-            .trim()
-            .split(/\s+/),
-          filteredItemsCount = availableItemsConfig.filter((filteredItemsIndex: any) =>
-            searchTerms.every((pickerGuardClickEventState) =>
-              (filteredItemsIndex.name + ' ' + filteredItemsIndex.entityId + ' ' + filteredItemsIndex.sourceLabel)
-                .toLowerCase()
-                .includes(pickerGuardClickEventState),
-            ),
-          )
-        return {
-          items: filteredItemsCount.slice(
-            (copyColorErrorState - 1) * onGlobalColorPickerPasteButtonClickState,
-            copyColorErrorState * onGlobalColorPickerPasteButtonClickState,
-          ),
-          total: filteredItemsCount.length,
-        }
+      getPage({ query, page, pageSize }: any) {
+        return storeQueryPage(
+          availableItemsConfig,
+          { query, page, pageSize },
+          (availableItem: any) => availableItem.name + ' ' + availableItem.entityId + ' ' + availableItem.sourceLabel,
+        )
       },
       renderSelectedActions: () => [deps.createEditorEntityPickerOption('清除绑定', !copyColorError.entityId)],
       renderItem(documentPointerDownCaptureEvent: any) {

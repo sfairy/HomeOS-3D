@@ -40,12 +40,17 @@ export function runtimeCoverStateIsActive(coverEntityState: any) {
     ? coverPositionValue > POSITION_TOLERANCE_PERCENT
     : runtimeEntityStateIsActive(coverStateData)
 }
-export function relatedDeviceEntity(
+/**
+ * 在同一设备的同领域实体里挑一个可用候选：取源实体的 deviceId，筛出 deviceId + domain 匹配、
+ * 元数据可用的候选，再按调用方给的规则排序取第一个。两个调用方的差异（还要求哪些条件、怎么排序）
+ * 全部由入参表达，取源实体/展开候选/取首项这段样板只写一份。
+ */
+function relatedDeviceCandidate(
   entityByEntityId: any,
   entityId: any,
   domain: any,
-  translationKey: any,
-  preferredEntityId = '',
+  isEligibleCandidate: (deviceCandidate: any) => boolean,
+  compareCandidates: (leftCandidate: any, rightCandidate: any) => number,
 ) {
   const sourceEntity = entityByEntityId.get(entityId)
   if (!sourceEntity?.deviceId) return null
@@ -53,11 +58,24 @@ export function relatedDeviceEntity(
     (deviceCandidate) =>
       deviceCandidate.deviceId === sourceEntity.deviceId &&
       deviceCandidate.domain === domain &&
-      deviceCandidate.translationKey === translationKey &&
-      entityMetadataIsAvailable(deviceCandidate),
+      entityMetadataIsAvailable(deviceCandidate) &&
+      isEligibleCandidate(deviceCandidate),
   )
-  return (
-    deviceCandidates.sort((leftDeviceCandidate, rightDeviceCandidate) => {
+  return deviceCandidates.sort(compareCandidates)[0] || null
+}
+export function relatedDeviceEntity(
+  entityByEntityId: any,
+  entityId: any,
+  domain: any,
+  translationKey: any,
+  preferredEntityId = '',
+) {
+  return relatedDeviceCandidate(
+    entityByEntityId,
+    entityId,
+    domain,
+    (deviceCandidate: any) => deviceCandidate.translationKey === translationKey,
+    (leftDeviceCandidate: any, rightDeviceCandidate: any) => {
       const leftDeviceEntityId = String(leftDeviceCandidate.entityId || ''),
         rightDeviceEntityId = String(rightDeviceCandidate.entityId || '')
       if (leftDeviceEntityId === preferredEntityId) return -1
@@ -70,21 +88,16 @@ export function relatedDeviceEntity(
           : -1
         : leftDeviceEntityId.length - rightDeviceEntityId.length ||
             leftDeviceEntityId.localeCompare(rightDeviceEntityId)
-    }),
-    deviceCandidates[0] || null
+    },
   )
 }
 export function relatedDeviceDomainEntity(domainEntityByEntityId: any, targetEntityId: any, targetDomain: any) {
-  const domainSourceEntity = domainEntityByEntityId.get(targetEntityId)
-  if (!domainSourceEntity?.deviceId) return null
-  const domainCandidates = [...domainEntityByEntityId.values()].filter(
-    (domainCandidate) =>
-      domainCandidate.deviceId === domainSourceEntity.deviceId &&
-      domainCandidate.domain === targetDomain &&
-      entityMetadataIsAvailable(domainCandidate),
-  )
-  return (
-    domainCandidates.sort((leftDomainCandidate, rightDomainCandidate) => {
+  return relatedDeviceCandidate(
+    domainEntityByEntityId,
+    targetEntityId,
+    targetDomain,
+    () => true,
+    (leftDomainCandidate: any, rightDomainCandidate: any) => {
       const leftLightScore = /灯|照明|light/i.test(
           (leftDomainCandidate.name || '') + ' ' + (leftDomainCandidate.entityId || ''),
         )
@@ -100,8 +113,7 @@ export function relatedDeviceDomainEntity(domainEntityByEntityId: any, targetEnt
         String(leftDomainCandidate.entityId || '').length - String(rightDomainCandidate.entityId || '').length ||
         String(leftDomainCandidate.entityId || '').localeCompare(String(rightDomainCandidate.entityId || ''))
       )
-    }),
-    domainCandidates[0] || null
+    },
   )
 }
 const airerNamePattern = /airer|clothes.?rack|laundry.?rack|晾衣机|晾衣架/i,

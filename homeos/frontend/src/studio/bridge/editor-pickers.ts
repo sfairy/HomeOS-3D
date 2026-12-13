@@ -402,6 +402,79 @@ export function createInteraction3dEditorPickers({
       currentElement
     )
   }
+  /**
+   * 「整台设备 → 多实体」类绑定（扫地机 / NAS）共用同一套选择器：载入设备目录、把 profile 摊成
+   * 下拉项（名称/房间/集成/实体 ID 都可搜）、选中后回传整份 profile。域、图标、文案、清除按钮
+   * 文案与选项名装饰全部由调用方传入，两份原本逐行相同的流程只保留一份。
+   */
+  async function openDeviceProfileEntityPicker({
+    listProfiles: listDeviceProfiles,
+    formatOptionName: formatDeviceOptionName,
+    domain: deviceDomain,
+    icon: deviceIcon,
+    title: pickerTitle,
+    subtitle: pickerSubtitle,
+    searchPlaceholder: pickerSearchPlaceholder,
+    emptyText: pickerEmptyText,
+    clearLabel: pickerClearLabel,
+    renderItemSuffix: deviceKindSuffix,
+    trigger: pickerTrigger,
+    current: currentDeviceId = '',
+    onSelect: onDeviceSelect,
+  }: any) {
+    await ensureEntities!()
+    const deviceList = await loadDeviceProfiles()
+    if (!pickerTrigger.isConnected) return null
+    const deviceProfiles = listDeviceProfiles(getEntities!(), deviceList),
+      deviceOptions = deviceProfiles.map((deviceProfile: any) => ({
+        entityId: deviceProfile.deviceId,
+        name: formatDeviceOptionName(deviceProfile),
+        roomName: resolveRoomName(deviceProfile, deviceList),
+        integrationName: resolveIntegrationName(deviceProfile, deviceList),
+        domain: deviceDomain,
+        icon: deviceIcon,
+      }))
+    return openPicker!({
+      kind: 'entity',
+      title: pickerTitle,
+      subtitle: pickerSubtitle,
+      searchPlaceholder: pickerSearchPlaceholder,
+      triggerButton: pickerTrigger,
+      pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
+      itemClass: 'entity-list',
+      emptyText: pickerEmptyText,
+      getPage: ({ query: deviceQuery, page: devicePage }: any) =>
+        editorEntityPickerPage(
+          deviceOptions.filter((deviceOption: any) =>
+            (
+              deviceOption.name +
+              ' ' +
+              (deviceOption.roomName || '') +
+              ' ' +
+              (deviceOption.integrationName || '') +
+              ' ' +
+              deviceOption.entityId
+            )
+              .toLowerCase()
+              .includes(String(deviceQuery || '').toLowerCase()),
+          ),
+          devicePage,
+          null,
+        ),
+      renderSelectedContent: () => [
+        createCurrentDeviceOption(deviceOptions.find((deviceOption: any) => deviceOption.entityId === currentDeviceId)),
+      ],
+      renderSelectedActions: () => [elements.editorPickerClearAction(pickerClearLabel, !currentDeviceId)],
+      renderItem: (deviceOptionItem: any) => createDeviceOption(deviceOptionItem, currentDeviceId, deviceKindSuffix),
+      onSelect: (selectedDeviceId: any) => {
+        const selectedDeviceProfile = deviceProfiles.find(
+          (matchedDeviceProfile: any) => matchedDeviceProfile.deviceId === selectedDeviceId,
+        )
+        ;(!selectedDeviceId || selectedDeviceProfile) &&
+          onDeviceSelect(selectedDeviceProfile ? structuredClone(selectedDeviceProfile) : null)
+      },
+    })
+  }
   return {
     // 触发按钮的展示名：优先走实体所属设备名（`formatEntityPrimaryName`），
     // 没有注入格式化器时退回实体自身名称。**不回落实体 ID**：调用方会给占位文案。
@@ -699,118 +772,40 @@ export function createInteraction3dEditorPickers({
       })
     },
     async vacuum({ trigger: vacuumTrigger, current: currentVacuumDeviceId = '', onSelect: onVacuumSelect }: any) {
-      await ensureEntities!()
-      const vacuumDevices = await loadDeviceProfiles()
-      if (!vacuumTrigger.isConnected) return null
-      const vacuumDeviceProfiles = vacuumProfiles(getEntities!(), vacuumDevices),
-        vacuumOptions = vacuumDeviceProfiles.map((vacuumProfile) => ({
-          entityId: vacuumProfile.deviceId,
-          name: vacuumProfile.name,
-          roomName: resolveRoomName(vacuumProfile, vacuumDevices),
-          integrationName: resolveIntegrationName(vacuumProfile, vacuumDevices),
-          domain: 'vacuum',
-          icon: 'mdi:robot-vacuum',
-        }))
-      return openPicker!({
-        kind: 'entity',
+      return openDeviceProfileEntityPicker({
+        listProfiles: vacuumProfiles,
+        formatOptionName: (vacuumProfile: any) => vacuumProfile.name,
+        domain: 'vacuum',
+        icon: 'mdi:robot-vacuum',
         title: '选择扫地机设备',
         subtitle: '自动识别主实体、地图和相关状态；支持多台设备独立配置。',
         searchPlaceholder: '搜索设备名称、房间或集成',
-        triggerButton: vacuumTrigger,
-        pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
-        itemClass: 'entity-list',
         emptyText: '没有找到扫地机，请先在 Home Assistant 中接入设备并启用 vacuum 实体。',
-        getPage: ({ query: vacuumQuery, page: vacuumPage }: any) =>
-          editorEntityPickerPage(
-            vacuumOptions.filter((vacuumSearchOption) =>
-              (
-                vacuumSearchOption.name +
-                ' ' +
-                (vacuumSearchOption.roomName || '') +
-                ' ' +
-                (vacuumSearchOption.integrationName || '') +
-                ' ' +
-                vacuumSearchOption.entityId
-              )
-                .toLowerCase()
-                .includes(String(vacuumQuery || '').toLowerCase()),
-            ),
-            vacuumPage,
-            null,
-          ),
-        renderSelectedContent: () => [
-          createCurrentDeviceOption(
-            vacuumOptions.find((selectedVacuumOption) => selectedVacuumOption.entityId === currentVacuumDeviceId),
-          ),
-        ],
-        renderSelectedActions: () => [elements.editorPickerClearAction('不绑定设备', !currentVacuumDeviceId)],
-        renderItem: (vacuumOptionItem: any) => createDeviceOption(vacuumOptionItem, currentVacuumDeviceId),
-        onSelect: (selectedVacuumDeviceId: any) => {
-          const selectedVacuumDevice = vacuumDeviceProfiles.find(
-            (matchedVacuumProfile) => matchedVacuumProfile.deviceId === selectedVacuumDeviceId,
-          )
-          ;(!selectedVacuumDeviceId || selectedVacuumDevice) &&
-            onVacuumSelect(selectedVacuumDevice ? structuredClone(selectedVacuumDevice) : null)
-        },
+        clearLabel: '不绑定设备',
+        renderItemSuffix: '设备',
+        trigger: vacuumTrigger,
+        current: currentVacuumDeviceId,
+        onSelect: onVacuumSelect,
       })
     },
     async nas({ trigger: nasTrigger, current: currentNasDeviceId = '', onSelect: onNasSelect }: any) {
-      await ensureEntities!()
-      const nasDevices = await loadDeviceProfiles()
-      if (!nasTrigger.isConnected) return null
-      const nasDeviceProfiles = nasProfiles(getEntities!(), nasDevices),
-        nasOptions = nasDeviceProfiles.map((nasProfile) => ({
-          entityId: nasProfile.deviceId,
-          name:
-            nasProfile.name +
-            ' · ' +
-            (nasProfile.metrics.length ? nasProfile.metrics.length + ' 项状态' : '暂无状态指标'),
-          roomName: resolveRoomName(nasProfile, nasDevices),
-          integrationName: resolveIntegrationName(nasProfile, nasDevices),
-          domain: 'sensor',
-          icon: 'mdi:nas',
-        }))
-      return openPicker!({
-        kind: 'entity',
+      return openDeviceProfileEntityPicker({
+        listProfiles: nasProfiles,
+        formatOptionName: (nasProfile: any) =>
+          nasProfile.name +
+          ' · ' +
+          (nasProfile.metrics.length ? nasProfile.metrics.length + ' 项状态' : '暂无状态指标'),
+        domain: 'sensor',
+        icon: 'mdi:nas',
         title: '选择 NAS 数据来源',
         subtitle: '选择整台 NAS，自动匹配它的状态实体。',
         searchPlaceholder: '搜索 NAS 名称、房间或集成',
-        triggerButton: nasTrigger,
-        pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
-        itemClass: 'entity-list',
         emptyText: '未找到飞牛、群晖或绿联设备。请确认 Home Assistant 已接入对应集成，并在 HomeOS 同步设备目录。',
-        getPage: ({ query: nasQuery, page: nasPage }: any) =>
-          editorEntityPickerPage(
-            nasOptions.filter((nasSearchOption) =>
-              (
-                nasSearchOption.name +
-                ' ' +
-                (nasSearchOption.roomName || '') +
-                ' ' +
-                (nasSearchOption.integrationName || '') +
-                ' ' +
-                nasSearchOption.entityId
-              )
-                .toLowerCase()
-                .includes(String(nasQuery || '').toLowerCase()),
-            ),
-            nasPage,
-            null,
-          ),
-        renderSelectedContent: () => [
-          createCurrentDeviceOption(
-            nasOptions.find((selectedNasOption) => selectedNasOption.entityId === currentNasDeviceId),
-          ),
-        ],
-        renderSelectedActions: () => [elements.editorPickerClearAction('不使用数据来源', !currentNasDeviceId)],
-        renderItem: (nasOptionItem: any) => createDeviceOption(nasOptionItem, currentNasDeviceId, 'NAS'),
-        onSelect: (selectedNasDeviceId: any) => {
-          const selectedNasDevice = nasDeviceProfiles.find(
-            (matchedNasProfile) => matchedNasProfile.deviceId === selectedNasDeviceId,
-          )
-          ;(!selectedNasDeviceId || selectedNasDevice) &&
-            onNasSelect(selectedNasDevice ? structuredClone(selectedNasDevice) : null)
-        },
+        clearLabel: '不使用数据来源',
+        renderItemSuffix: 'NAS',
+        trigger: nasTrigger,
+        current: currentNasDeviceId,
+        onSelect: onNasSelect,
       })
     },
     icon({
