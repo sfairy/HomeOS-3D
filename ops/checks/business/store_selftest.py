@@ -651,11 +651,118 @@ def _store_money_flow() -> None:
         check("失败后 fulfilled_at 被清空", order.fulfilled_at is None, str(order.fulfilled_at))
 
 
+    def test_sweeper_retry_attempts_bounded() -> None:
+        """履约失败的重试次数必须逐轮累积，并在上限处停下。
+
+        ``_retry_failed_fulfillments`` 里「次数先加一再试」这一步踩的是保存点语义：
+        若累加落在保存点内部，履约失败回滚会把次数一起回滚，巡检每轮都从 0 重试，
+        上限形同不存在，失败订单永远在重试队列里打转。这里用真实 SQLite + 真实
+        ``fulfill_order`` 失败路径跑满上限，断言次数确实落库、且达到上限后不再被选中。
+        """
+        from contextlib import contextmanager
+        from typing import Any, cast
+
+        from src.payments import sweeper
+
+        class _RetryDatabase:
+            """只提供 ``session()`` 的假数据库：重试入口只用这一个接口。"""
+
+            def __init__(self, session):
+                self._session = session
+
+            @contextmanager
+            def session(self):
+                try:
+                    yield self._session
+                    self._session.commit()
+                except Exception:
+                    self._session.rollback()
+                    raise
+
+        session = make_session()
+        make_setting(session)
+        license_row, customer, _base, _account = make_base_license(session)
+        # 商品没有功能码 → 履约必然失败，正好用来跑满重试上限。
+        broken = Product(
+            name="坏商品",
+            product_type="base",
+            price_cents=1000,
+            feature_codes_json=json.dumps([]),
+            validity_days=30,
+        )
+        session.add(broken)
+        session.flush()
+        order = Order(
+            order_no="ORD-RETRY",
+            customer_id=customer.id,
+            account_id=license_row.account_id,
+            email="buyer@example.com",
+            product_id=broken.id,
+            product_name=broken.name,
+            license_action="issue",
+            amount_cents=1000,
+            status="fulfillment_failed",
+            paid_at=utcnow(),
+        )
+        session.add(order)
+        session.flush()
+
+        # 假库只实现重试入口真正用到的 session()；settings 在该入口里不参与判定。
+        database = cast(Any, _RetryDatabase(session))
+        settings = cast(Any, None)
+        recovered = 0
+        for round_index in range(1, sweeper.MAX_FULFILLMENT_RETRIES + 1):
+            recovered += sweeper._retry_failed_fulfillments(database, settings, limit=10)
+            session.refresh(order)
+            check(
+                f"第 {round_index} 轮重试后次数为 {round_index}",
+                order.fulfillment_attempts == round_index,
+                str(order.fulfillment_attempts),
+            )
+            check(
+                f"第 {round_index} 轮仍未履约",
+                order.status == "fulfillment_failed",
+                str(order.status),
+            )
+        check("失败订单没有被补发", recovered == 0, str(recovered))
+        sweeper._retry_failed_fulfillments(database, settings, limit=10)
+        session.refresh(order)
+        check(
+            "达到上限后不再被选中",
+            order.fulfillment_attempts == sweeper.MAX_FULFILLMENT_RETRIES,
+            str(order.fulfillment_attempts),
+        )
+
+        # 修好商品后应能自动补发，并且补发那一轮也照样记一次。
+        broken.feature_codes_json = json.dumps(["ha.control"])
+        session.flush()
+        session.add(
+            Order(
+                order_no="ORD-RETRY-OK",
+                customer_id=customer.id,
+                account_id=license_row.account_id,
+                email="buyer@example.com",
+                product_id=broken.id,
+                product_name=broken.name,
+                license_action="issue",
+                amount_cents=1000,
+                status="fulfillment_failed",
+                paid_at=utcnow(),
+            )
+        )
+        session.flush()
+        check("修好后自动补发一笔", sweeper._retry_failed_fulfillments(database, settings, limit=10) == 1)
+        healed = session.scalars(select(Order).where(Order.order_no == "ORD-RETRY-OK")).one()
+        check("补发后状态为 fulfilled", healed.status == "fulfilled", str(healed.status))
+        check("补发那一轮也记了次数", healed.fulfillment_attempts == 1, str(healed.fulfillment_attempts))
+
+
     def main() -> int:
         test_addon_refund_restores_window_when_another_grant_remains()
         test_addon_refund_disables_entitlement_when_no_grant_left()
         test_refund_snapshot_is_idempotent()
         test_manual_settlement_status_allows_failure_marking()
+        test_sweeper_retry_attempts_bounded()
         report("商店资金流程")
         return 0
     main()

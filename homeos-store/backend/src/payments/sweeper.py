@@ -7,7 +7,7 @@ import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, update
+from sqlalchemy import select
 
 from .reconcile import SweepResult, reconcile_due_orders
 from ..commerce import fulfill
@@ -211,9 +211,10 @@ def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, l
     with database.session() as session:
         setting = site_config.get_setting(session)
         moment = utcnow()
-        order_ids = list(
+        # 直接取整行：先取 id 再 session.get 会让同一批订单多一轮往返。
+        orders = list(
             session.scalars(
-                select(Order.id)
+                select(Order)
                 .where(Order.status == "fulfillment_failed")
                 .where(Order.fulfillment_attempts < MAX_FULFILLMENT_RETRIES)
                 # 用 paid_at 而不是 created_at：下单早、支付晚的订单（用户挂机半小时再扫码）
@@ -223,16 +224,12 @@ def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, l
                 .limit(max(1, int(limit)))
             )
         )
-        for order_id in order_ids:
-            order = session.get(Order, order_id)
-            if order is None or order.fulfillment_mode == "manual":
+        for order in orders:
+            if order.fulfillment_mode == "manual":
                 continue
-            session.execute(
-                update(Order)
-                .where(Order.id == order.id)
-                .values(fulfillment_attempts=Order.fulfillment_attempts + 1)
-                .execution_options(synchronize_session=False)
-            )
+            # 次数在 ORM 对象上累加、并在起保存点之前落库：begin_nested 的自动 flush 发生在
+            # 保存点内部，履约失败回滚时会把次数一起回滚，重试次数就变成了无限。
+            order.fulfillment_attempts = int(order.fulfillment_attempts or 0) + 1
             session.flush()
             try:
                 with session.begin_nested():
