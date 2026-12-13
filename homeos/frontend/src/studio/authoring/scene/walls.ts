@@ -1,9 +1,6 @@
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { type WallBandOptions, type WallTopSurfaceOptions, type WallSurfaceMaterialOptions } from '../app-types'
-import {
-  mergeGeometries,
-  mergeGeometries as mergeGeometries2,
-} from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import { mergeGeometries } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import {
   wallEmissiveIntensity,
   wallFilmOpacity,
@@ -12,7 +9,6 @@ import {
   setWallCornerDistances,
   setWallGradientHeight,
   WALL_SURFACE_FINISH,
-  wallEmissiveIntensity as wallEmissiveIntensity2,
 } from '../materials/wall'
 import {
   canonicalPolygonKey,
@@ -596,7 +592,7 @@ export function createSceneWallSideMaterial(
 ) {
   const warmWood = deps.backgroundSettings().warmWood && wallSideOptions.polygonOffset !== true,
     isWallSideOpaque = wallSideOpacity >= 0.999,
-    We2 = deps.isEmbedStageMode && !isWallSideOpaque,
+    alphaWallBand = deps.isEmbedStageMode && !isWallSideOpaque,
     wallSideMaterial = createWallSideMaterial(
       THREE,
       {
@@ -621,7 +617,7 @@ export function createSceneWallSideMaterial(
         side: THREE.DoubleSide,
         emissive: wallSideOptions.emissive ?? wallSideColor,
 
-        emissiveIntensity: wallSideOptions.emissiveIntensity ?? wallEmissiveIntensity2(warmWood),
+        emissiveIntensity: wallSideOptions.emissiveIntensity ?? wallEmissiveIntensity(warmWood),
       },
       wallSideOptions.polygonOffset !== true,
       deps.isEmbedStageMode && typeof window < 'u'
@@ -629,7 +625,7 @@ export function createSceneWallSideMaterial(
         : '',
       warmWood,
     )
-  return ((wallSideMaterial.userData.alphaWallBand = We2), wallSideMaterial)
+  return ((wallSideMaterial.userData.alphaWallBand = alphaWallBand), wallSideMaterial)
 }
 
 function createHiddenBasicMaterial(_deps: StudioWallsDeps) {
@@ -779,8 +775,8 @@ function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any
   if (!wallPolygonList.length || isWallTrialShaderEnabled(deps)) return
   const wallShapes = wallPolygonList.map((wallPolygon: any) => {
       const expandedPolygon = expandPolygonOutward(deps, wallPolygon, 0.028),
-        reverse2 = polygonArea(expandedPolygon) >= 0 ? expandedPolygon : [...expandedPolygon].reverse()
-      return createOutlinePath(deps, THREE.Shape, reverse2)
+        orientedPolygon = polygonArea(expandedPolygon) >= 0 ? expandedPolygon : [...expandedPolygon].reverse()
+      return createOutlinePath(deps, THREE.Shape, orientedPolygon)
     }),
     wallShapeGeometries = wallShapes.map((wallShape: any) => {
       const wallShapeGeometry = new THREE.ShapeGeometry(wallShape, 1)
@@ -790,7 +786,7 @@ function createWallContactShadowMesh(deps: StudioWallsDeps, wallPolygonList: any
         wallShapeGeometry
       )
     }),
-    mergedContactGeometry = mergeGeometries2(wallShapeGeometries)
+    mergedContactGeometry = mergeGeometries(wallShapeGeometries)
   if ((wallShapeGeometries.forEach((disposableGeometry: any) => disposableGeometry.dispose()), !mergedContactGeometry))
     return
   const wallContactShadowMesh = new THREE.Mesh(
@@ -897,15 +893,15 @@ export function buildInteriorScene(
         wallJoinExtensions[currentWall.id],
       )
       if (!spanFootprint) continue
-      const join5 = [
+      const volumeKey = [
         currentWall.id,
         canonicalPolygonKey(spanFootprint, 4),
         wallSolidPiece.bottom.toFixed(5),
         wallSolidPiece.top.toFixed(5),
         wallOpacity.toFixed(4),
       ].join('|')
-      wallVolumeKeySet.has(join5) ||
-        (wallVolumeKeySet.add(join5),
+      wallVolumeKeySet.has(volumeKey) ||
+        (wallVolumeKeySet.add(volumeKey),
         wallVolumes.push({
           wallId: currentWall.id,
           footprint: spanFootprint,
@@ -916,7 +912,7 @@ export function buildInteriorScene(
         }))
     }
   }
-  const sort5 = [
+  const wallLevels = [
     ...new Set(
       wallVolumes
         .flatMap((flatWallVolume) => [flatWallVolume.bottom, flatWallVolume.top])
@@ -944,16 +940,16 @@ export function buildInteriorScene(
     wallVolumes,
     floorSurfaceY: interiorFloorSurfaceY,
   }
-  sort5
+  wallLevels
     .slice(0, -1)
     .forEach((lowerWallLevel, wallLevelIndex) =>
-      buildWallLevelLayers(wallLevelContext, lowerWallLevel, sort5[wallLevelIndex + 1]),
+      buildWallLevelLayers(wallLevelContext, lowerWallLevel, wallLevels[wallLevelIndex + 1]),
     )
   for (const openingWall of deps.studioState.walls) {
     const openingWallDeltaX = openingWall.end.x - openingWall.start.x,
       openingWallDeltaZ = openingWall.end.y - openingWall.start.y,
-      hypot7 = Math.hypot(openingWallDeltaX, openingWallDeltaZ)
-    if (!hypot7) continue
+      openingWallLength = Math.hypot(openingWallDeltaX, openingWallDeltaZ)
+    if (!openingWallLength) continue
     const openingWallAngle = -Math.atan2(openingWallDeltaZ, openingWallDeltaX)
     for (const currentWindow of deps.studioState.windows.filter(
       (buildInteriorSceneWindowCandidate: any) => buildInteriorSceneWindowCandidate.wallId === openingWall.id,
@@ -1082,7 +1078,7 @@ export function buildInteriorScene(
         (railingGroup.rotation.y = openingWallAngle)
       const railingWidth = Math.min(currentRailing.width, wallLengthMeters(openingWall, interiorPixelsPerMeter)),
         railingHeight = Math.min(currentRailing.height, openingWall.height),
-        accent2 = deps.createSelectionRef('railing', currentRailing.id)
+        railingSelectionRef = deps.createSelectionRef('railing', currentRailing.id)
           ? backgroundSettingsSnapshot.accent
           : backgroundSettingsSnapshot.frame,
         railingPostThickness = Math.min(Math.max(railingWidth * 0.012, 0.028), 0.05),
@@ -1130,7 +1126,7 @@ export function buildInteriorScene(
             0,
           ])
       }
-      deps.addArchitectureMesh(railingGroup, railingPostSpans, accent2, railingMaterialOptions),
+      deps.addArchitectureMesh(railingGroup, railingPostSpans, railingSelectionRef, railingMaterialOptions),
         deps.addArchitectureMesh(
           railingGroup,
           railingRailSpans,
