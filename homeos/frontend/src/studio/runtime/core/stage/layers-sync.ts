@@ -113,8 +113,8 @@ function syncMediaStatusOverlays(
 
 export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
   const isNasOverlayEnabled = deps.startupProgress > 0 && !deps.isAwaitingFloorViewAdjust && !deps.isRangeEditorOpen,
-    modelRoot3 = deps.mountOptions.modelRoot,
-    sceneRevision3 = deps.mountOptions.sceneRevision,
+    nasModelRoot = deps.mountOptions.modelRoot,
+    nasSceneRevision = deps.mountOptions.sceneRevision,
     nasSizeScale = deps.selectedFloorId === 'all' ? 0.75 : 1,
     nasBrightnessScale =
       deps.selectedFloorId !== 'all' &&
@@ -125,8 +125,8 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
         : 0.6
   if (
     !(
-      deps.nasSyncSnapshot?.root === modelRoot3 &&
-      deps.nasSyncSnapshot.revision === sceneRevision3 &&
+      deps.nasSyncSnapshot?.root === nasModelRoot &&
+      deps.nasSyncSnapshot.revision === nasSceneRevision &&
       deps.nasSyncSnapshot.config === deps.options &&
       deps.nasSyncSnapshot.states === deps.deviceStates &&
       deps.nasSyncSnapshot.enabled === isNasOverlayEnabled &&
@@ -135,8 +135,8 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
     )
   ) {
     ;(deps.nasSyncSnapshot = {
-      root: modelRoot3,
-      revision: sceneRevision3,
+      root: nasModelRoot,
+      revision: nasSceneRevision,
       config: deps.options,
       states: deps.deviceStates,
       enabled: isNasOverlayEnabled,
@@ -144,8 +144,8 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
       brightness: nasBrightnessScale,
     }),
       deps.nasStatus.sync({
-        root: modelRoot3,
-        revision: sceneRevision3,
+        root: nasModelRoot,
+        revision: nasSceneRevision,
         bindings: deps.collectNasBindings(),
         states: deps.deviceStates,
         enabled: isNasOverlayEnabled,
@@ -153,8 +153,8 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
         brightness: nasBrightnessScale,
       }),
       syncMediaStatusOverlays(deps, {
-        root: modelRoot3,
-        revision: sceneRevision3,
+        root: nasModelRoot,
+        revision: nasSceneRevision,
         enabled: isNasOverlayEnabled,
         sizeScale: nasSizeScale,
         brightness: nasBrightnessScale,
@@ -165,8 +165,8 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
       sync: (next: any) => void
     }>)
       waterHeaterStatus.sync({
-        root: modelRoot3,
-        revision: sceneRevision3,
+        root: nasModelRoot,
+        revision: nasSceneRevision,
         bindings: deps.options.environment?.waterHeaters || [],
         states: deps.deviceStates,
         enabled: isNasOverlayEnabled,
@@ -175,8 +175,8 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
       })
     for (const statusGenericDeviceKind of GENERIC_DEVICE_KINDS)
       deps.entries[statusGenericDeviceKind].sync({
-        root: modelRoot3,
-        revision: sceneRevision3,
+        root: nasModelRoot,
+        revision: nasSceneRevision,
         bindings: deps.collectGenericDeviceBindings(statusGenericDeviceKind),
         states: deps.deviceStates,
         enabled: isNasOverlayEnabled,
@@ -188,47 +188,47 @@ export function syncNasOverlayCore(deps: StageLayersSyncDeps) {
 
 export function syncEnvironmentLayersCore(deps: StageLayersSyncDeps) {
   if (deps.startupProgress === 0) return
-  const modelRoot4 = deps.mountOptions.modelRoot,
-    sceneRevision4 = deps.mountOptions.sceneRevision,
-    environmentRevision = deps.mountOptions.environmentRevision ?? sceneRevision4,
-    document3 = deps.mountOptions.document
+  const environmentModelRoot = deps.mountOptions.modelRoot,
+    environmentSceneRevision = deps.mountOptions.sceneRevision,
+    environmentRevision = deps.mountOptions.environmentRevision ?? environmentSceneRevision,
+    environmentDocument = deps.mountOptions.document
   ;(!deps.environmentSyncSnapshot ||
-    deps.environmentSyncSnapshot.root !== modelRoot4 ||
-    deps.environmentSyncSnapshot.revision !== sceneRevision4 ||
+    deps.environmentSyncSnapshot.root !== environmentModelRoot ||
+    deps.environmentSyncSnapshot.revision !== environmentSceneRevision ||
     deps.environmentSyncSnapshot.environmentRevision !== environmentRevision ||
-    deps.environmentSyncSnapshot.source !== document3 ||
+    deps.environmentSyncSnapshot.source !== environmentDocument ||
     deps.environmentSyncSnapshot.config !== deps.options ||
     deps.environmentSyncSnapshot.states !== deps.deviceStates) &&
     (deps.speakerRings.sync({
-      root: modelRoot4,
-      revision: sceneRevision4,
+      root: environmentModelRoot,
+      revision: environmentSceneRevision,
       bindings: deps.collectSpeakerBindings(),
       states: deps.deviceStates,
     }),
     deps.carCharging.sync({
-      root: modelRoot4,
+      root: environmentModelRoot,
       revision: environmentRevision,
       retainedRoots: deps.mountOptions.retainedModelRoots || [],
       bindings: deps.options.devices?.cars || [],
       states: deps.deviceStates,
     }),
     deps.airerMotion.sync({
-      root: modelRoot4,
+      root: environmentModelRoot,
       revision: environmentRevision,
       bindings: deps.collectCoverBindings().filter((airerSyncBinding: any) => airerSyncBinding.airer),
       states: deps.deviceStates,
     }),
     deps.fanMotion.sync({
-      root: modelRoot4,
+      root: environmentModelRoot,
       revision: environmentRevision,
       bindings: deps.options.environment?.fans || [],
       states: deps.deviceStates,
     }),
     (deps.environmentSyncSnapshot = {
-      root: modelRoot4,
-      revision: sceneRevision4,
+      root: environmentModelRoot,
+      revision: environmentSceneRevision,
       environmentRevision: environmentRevision,
-      source: document3,
+      source: environmentDocument,
       config: deps.options,
       states: deps.deviceStates,
     }))
@@ -238,23 +238,23 @@ export function syncEnvironmentLayersCore(deps: StageLayersSyncDeps) {
         ? deps.text
         : deps.focusedItemId
       : ''
-  ;(deps.televisionSyncSnapshot?.root === modelRoot4 &&
-    deps.televisionSyncSnapshot.revision === sceneRevision4 &&
+  ;(deps.televisionSyncSnapshot?.root === environmentModelRoot &&
+    deps.televisionSyncSnapshot.revision === environmentSceneRevision &&
     deps.televisionSyncSnapshot.config === deps.options &&
     deps.televisionSyncSnapshot.states === deps.deviceStates &&
     deps.televisionSyncSnapshot.focused === focusedModelKey &&
     deps.televisionSyncSnapshot.module === deps.activeModule) ||
     ((deps.televisionSyncSnapshot = {
-      root: modelRoot4,
-      revision: sceneRevision4,
+      root: environmentModelRoot,
+      revision: environmentSceneRevision,
       config: deps.options,
       states: deps.deviceStates,
       focused: focusedModelKey,
       module: deps.activeModule,
     }),
     deps.televisionScreens.sync({
-      root: modelRoot4,
-      revision: sceneRevision4,
+      root: environmentModelRoot,
+      revision: environmentSceneRevision,
       bindings: deps.collectTelevisionBindings(),
       states: deps.deviceStates,
       focusedModel: '',
@@ -264,28 +264,28 @@ export function syncEnvironmentLayersCore(deps: StageLayersSyncDeps) {
 
 export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
   const stageBoundingRect = deps.element.getBoundingClientRect(),
-    width2 = deps.mediaViewportSize?.width || stageBoundingRect.width,
+    sourceWidth = deps.mediaViewportSize?.width || stageBoundingRect.width,
     height = deps.mediaViewportSize?.height || stageBoundingRect.height
-  if (!(width2 > 0 && height > 0 && stageBoundingRect.width > 0 && stageBoundingRect.height > 0)) return
+  if (!(sourceWidth > 0 && height > 0 && stageBoundingRect.width > 0 && stageBoundingRect.height > 0)) return
   ;(deps.containerViewportSize = {
     width: stageBoundingRect.width,
     height: stageBoundingRect.height,
   }),
-    (deps.mediaScale = stageBoundingRect.width / width2)
+    (deps.mediaScale = stageBoundingRect.width / sourceWidth)
   const stageScaleY = stageBoundingRect.height / height,
     // 触控缩放用等比 fit，避免横向/纵向非均匀 stretch 造成 UI 变形。
     uniformMediaScale = Math.min(deps.mediaScale, stageScaleY),
     hasMediaViewport = !!deps.mediaViewportSize,
     isTouchScalingEnabled = typeof deps.mountOptions < 'u' && hasMediaViewport,
-    width3 = isTouchScalingEnabled ? width2 : stageBoundingRect.width,
-    height2 = isTouchScalingEnabled ? height : stageBoundingRect.height,
+    presentationWidth = isTouchScalingEnabled ? sourceWidth : stageBoundingRect.width,
+    presentationHeight = isTouchScalingEnabled ? height : stageBoundingRect.height,
     uiScaleX = hasMediaViewport ? uniformMediaScale : 1,
     uiScaleY = hasMediaViewport ? uniformMediaScale : 1
   deps.value = hasMediaViewport
     ? {
         x: uiScaleX,
         y: uiScaleY,
-        width: width2,
+        width: sourceWidth,
         height: height,
       }
     : null
@@ -300,7 +300,7 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
    * 这里按舞台宽度收敛缩放（两侧各留 12px，与 placeNavigationGroup 的边距一致），
    * 下限 1×：再小字号就只有 8px，宁可轻微溢出也不能看不清。
    */
-  const categoryFitScale = Math.max(1, (width3 - 24) / categoryBarWidth)
+  const categoryFitScale = Math.max(1, (presentationWidth - 24) / categoryBarWidth)
   const navigationConfig = deps.options.navigation || {},
     normalizeNavigationScale = (navigationScaleConfig: any) =>
       Number.isFinite(navigationScaleConfig?.scale) ? Math.max(0.5, Math.min(10, navigationScaleConfig.scale)) : 1,
@@ -319,11 +319,11 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
           0,
           parseFloat(deps.getComputedStyle(deps.speakerPanel.root).maxHeight) - deps.speakerPanel.root.offsetHeight,
         )
-  deps.presentationLayerElement.style.setProperty('--i3d-presentation-width', width3 + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-presentation-height', height2 + 'px'),
+  deps.presentationLayerElement.style.setProperty('--i3d-presentation-width', presentationWidth + 'px'),
+    deps.presentationLayerElement.style.setProperty('--i3d-presentation-height', presentationHeight + 'px'),
     deps.presentationLayerElement.style.setProperty('--i3d-touch-hit-width', 44 / uiScaleX + 'px'),
     deps.presentationLayerElement.style.setProperty('--i3d-touch-hit-height', 44 / uiScaleY + 'px'),
-    deps.presentationLayerElement.style.setProperty('--i3d-media-canvas-width', width2 + 'px'),
+    deps.presentationLayerElement.style.setProperty('--i3d-media-canvas-width', sourceWidth + 'px'),
     deps.presentationLayerElement.style.setProperty('--i3d-media-canvas-height', height + 'px'),
     deps.presentationLayerElement.style.setProperty('--i3d-media-scale-x', String(uiScaleX)),
     deps.presentationLayerElement.style.setProperty('--i3d-media-scale-y', String(uiScaleY)),
@@ -349,11 +349,17 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
             : percentFallback,
         max = Math.max(
           12 + groupSpanX / 2,
-          Math.min(width3 - 12 - groupSpanX / 2, (width3 * clampPercent('x', placementPercentPair[0])) / 100),
+          Math.min(
+            presentationWidth - 12 - groupSpanX / 2,
+            (presentationWidth * clampPercent('x', placementPercentPair[0])) / 100,
+          ),
         ),
         navigationTopPosition = Math.max(
           12 + groupSpanY / 2,
-          Math.min(height2 - 12 - groupSpanY / 2, (height2 * clampPercent('y', placementPercentPair[1])) / 100),
+          Math.min(
+            presentationHeight - 12 - groupSpanY / 2,
+            (presentationHeight * clampPercent('y', placementPercentPair[1])) / 100,
+          ),
         )
       return (
         (navigationTargetElement.style.left = max + 'px'),
@@ -394,8 +400,8 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     Math.max(12, navigationBottomOffset - 50 * categoryScaleFactor) + 'px',
   )
   const popupPlacement = deps.computePopupPlacement({
-    width: width3,
-    height: height2,
+    width: presentationWidth,
+    height: presentationHeight,
     panelWidth: lightPanelWidth,
     panelHeight: speakerPanelReservedHeight,
     defaultTop: popupDefaultTop,
@@ -410,14 +416,14 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     deps.lightPanelSection.style.setProperty('--i3d-control-max-height', popupPlacement.maxHeight + 'px'),
     (deps.lightPanelSection.style.right = popupPlacement.right + 'px'),
     Object.assign(deps.presentationLayerElement.style, {
-      width: width3 + 'px',
-      height: height2 + 'px',
+      width: presentationWidth + 'px',
+      height: presentationHeight + 'px',
       transform: isTouchScalingEnabled ? 'scale(' + uniformMediaScale + ',' + uniformMediaScale + ')' : 'none',
     })
   const presentationUiSignature = JSON.stringify({
     fixedUi: hasMediaViewport,
-    width: width3,
-    height: height2,
+    width: presentationWidth,
+    height: presentationHeight,
     uiScaleX: uiScaleX,
     uiScaleY: uiScaleY,
   })
@@ -427,11 +433,11 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     postHostMessage({
       type: 'presentation-ui',
       fixedUi: hasMediaViewport,
-      width: width3,
-      height: height2,
+      width: presentationWidth,
+      height: presentationHeight,
       uiScaleX: uiScaleX,
       uiScaleY: uiScaleY,
-      sourceWidth: width2,
+      sourceWidth: sourceWidth,
       sourceHeight: height,
     })),
     deps.cameraMotionSnapshot?.focused && (deps.cameraMotionSnapshot.targetInset = deps.computeFocusInset()),
