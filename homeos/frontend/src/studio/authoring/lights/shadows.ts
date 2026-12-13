@@ -67,12 +67,12 @@ export function setupSceneShadows(
     // 图集路径与分层路径是互斥的，相加会把预算算得比实际紧张，提前把分层路径关掉。
     controllerAreaUnits = runtime.appCtx.lightPrecompileController?.areaTextureUnits?.() || 0,
     controllerDirectionalUnits = runtime.appCtx.lightPrecompileController?.directionalTextureUnits?.() || 0,
-    Gw2 = Math.max(rectAreaShadowUnits, controllerAreaUnits),
+    areaShadowUnits = Math.max(rectAreaShadowUnits, controllerAreaUnits),
     availableShadowUnits =
       maxTextureUnits -
       maxMaterialTextures -
       Math.max(nonSpotShadowUnitCount, controllerDirectionalUnits) -
-      Gw2 -
+      areaShadowUnits -
       reservedTextureUnits,
     shadowAtlasUnits =
       runtime.appCtx.lightPrecompileController?.textureUnitsFor?.(
@@ -95,11 +95,11 @@ export function setupSceneShadows(
           ? runtime.appCtx.lightPrecompileController.schedule(shadowSetupRoot)
           : runtime.collectShadowCandidates(shadowSetupRoot).length,
       sync = runtime.appCtx.lightPrecompileController.sync(shadowSetupRoot),
-      domElement7 = runtime.appCtx.threeRenderer.domElement
-    ;(domElement7.dataset.fragmentTextureUnits = String(maxTextureUnits)),
-      (domElement7.dataset.materialTextureUnits = String(maxMaterialTextures)),
-      (domElement7.dataset.spotShadowLimit = String(schedule)),
-      (domElement7.dataset.activeSpotShadows = String(sync))
+      atlasStatsElement = runtime.appCtx.threeRenderer.domElement
+    ;(atlasStatsElement.dataset.fragmentTextureUnits = String(maxTextureUnits)),
+      (atlasStatsElement.dataset.materialTextureUnits = String(maxMaterialTextures)),
+      (atlasStatsElement.dataset.spotShadowLimit = String(schedule)),
+      (atlasStatsElement.dataset.activeSpotShadows = String(sync))
     let activeUserLightCount = 0
     return (
       shadowSetupRoot.traverse((countedUserLight: any) => {
@@ -108,7 +108,7 @@ export function setupSceneShadows(
           countedUserLight.visible !== false &&
           (activeUserLightCount += 1)
       }),
-      (domElement7.dataset.activeUserLights = String(activeUserLightCount)),
+      (atlasStatsElement.dataset.activeUserLights = String(activeUserLightCount)),
       sync
     )
   }
@@ -116,7 +116,7 @@ export function setupSceneShadows(
     maxTextureUnits: maxTextureUnits,
     materialTextureUnits: maxMaterialTextures,
     nonSpotShadowTextureUnits: nonSpotShadowUnitCount,
-    rectAreaLightTextureUnits: Gw2,
+    rectAreaLightTextureUnits: areaShadowUnits,
     reservedTextureUnits: runtime.appCtx.lightPrecompileController
       ? Math.max(reservedTextureUnits, shadowAtlasUnits)
       : reservedTextureUnits,
@@ -139,12 +139,12 @@ export function setupSceneShadows(
         ((appliedSpotShadowCount += 1),
         spotShadowLight.shadow && !spotShadowLight.shadow.map && (spotShadowLight.shadow.needsUpdate = true))
   })
-  const domElement8 = runtime.appCtx.threeRenderer.domElement
-  ;(domElement8.dataset.spotShadowMode = 'individual'),
-    (domElement8.dataset.fragmentTextureUnits = String(maxTextureUnits)),
-    (domElement8.dataset.materialTextureUnits = String(maxMaterialTextures)),
-    (domElement8.dataset.spotShadowLimit = String(spotShadowLimit)),
-    (domElement8.dataset.activeSpotShadows = String(appliedSpotShadowCount))
+  const spotStatsElement = runtime.appCtx.threeRenderer.domElement
+  ;(spotStatsElement.dataset.spotShadowMode = 'individual'),
+    (spotStatsElement.dataset.fragmentTextureUnits = String(maxTextureUnits)),
+    (spotStatsElement.dataset.materialTextureUnits = String(maxMaterialTextures)),
+    (spotStatsElement.dataset.spotShadowLimit = String(spotShadowLimit)),
+    (spotStatsElement.dataset.activeSpotShadows = String(appliedSpotShadowCount))
   let visibleUserLightCount = 0
   return (
     shadowSetupRoot.traverse((visibleUserLight: any) => {
@@ -153,7 +153,7 @@ export function setupSceneShadows(
         visibleUserLight.visible !== false &&
         (visibleUserLightCount += 1)
     }),
-    (domElement8.dataset.activeUserLights = String(visibleUserLightCount)),
+    (spotStatsElement.dataset.activeUserLights = String(visibleUserLightCount)),
     appliedSpotShadowCount
   )
 }
