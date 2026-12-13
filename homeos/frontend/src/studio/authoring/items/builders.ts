@@ -3884,11 +3884,11 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
      * 异形柱（GLB）是单面实体，那一侧取 `wallFilmOpacity`，两条路径因此落到同一个浓度。
      */
     const pillarWallOpacity = yt4.wallOpacity,
-      hg2 = createWallSideMaterial(yt4.wall, pillarWallOpacity, {
+      wallSideMaterial = createWallSideMaterial(yt4.wall, pillarWallOpacity, {
         depthWrite: false,
         depthFunc: THREE.LessDepth,
       }),
-      fg2 = createWallTopMaterial(yt4.wall, pillarWallOpacity, {
+      wallTopMaterial = createWallTopMaterial(yt4.wall, pillarWallOpacity, {
         topColor: yt4.wallTop ?? yt4.wall,
       }),
       pillarShape = normalizePillarShape(modelItem.pillarShape),
@@ -3898,7 +3898,9 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
           : buildPillarSolidGeometry(pillarShape, width6, depth, height6),
       pillarMesh = new THREE.Mesh(
         pillarGeometry,
-        pillarShape === 'square' ? [hg2, hg2, fg2, hg2, hg2, hg2] : [fg2, hg2],
+        pillarShape === 'square'
+          ? [wallSideMaterial, wallSideMaterial, wallTopMaterial, wallSideMaterial, wallSideMaterial, wallSideMaterial]
+          : [wallTopMaterial, wallSideMaterial],
       )
     ;(pillarMesh.position.y = height6 * 0.5),
       setWallGradientHeight(THREE, pillarMesh.geometry, 'y', height6 * 0.5, 1, height6),

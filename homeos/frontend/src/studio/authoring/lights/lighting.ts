@@ -32,49 +32,66 @@ import { lightEffectColorHex } from '@/studio/bridge/light-motion'
 import { dashboardCanvasFont } from '@/studio/shared/dashboard-fonts'
 
 export function refreshBaseLighting(runtime: StudioAppRuntime) {
-  const yt2 = runtime.backgroundSettings(),
-    vn2 = runtime.appCtx.baseLightingSettings
+  const backgroundSettingsSnapshot = runtime.backgroundSettings(),
+    baseLightingSettings = runtime.appCtx.baseLightingSettings
   if (!runtime.appCtx.threeScene || !runtime.appCtx.threeRenderer) return
   ;(runtime.appCtx.threeScene.background = null),
-    runtime.appCtx.threeRenderer.setClearColor(yt2.background, 0),
+    runtime.appCtx.threeRenderer.setClearColor(backgroundSettingsSnapshot.background, 0),
     (runtime.appCtx.threeScene.fog = null),
-    (runtime.appCtx.threeRenderer.toneMappingExposure = vn2.exposure)
+    (runtime.appCtx.threeRenderer.toneMappingExposure = baseLightingSettings.exposure)
 
   const intensityScale = runtime.isEmbedStageMode ? 0.5 : 1
   const isStageSurface = runtime.isEmbedStageMode === true
   runtime.appCtx.hemisphereLight &&
-    (runtime.appCtx.hemisphereLight.color.setHex(yt2.warmWood ? 16776178 : 14606046),
-    runtime.appCtx.hemisphereLight.groundColor.setHex(yt2.warmWood ? 10524035 : 2236962),
-    (runtime.appCtx.hemisphereLight.intensity = vn2.hemisphereIntensity * intensityScale)),
+    (runtime.appCtx.hemisphereLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16776178 : 14606046),
+    runtime.appCtx.hemisphereLight.groundColor.setHex(backgroundSettingsSnapshot.warmWood ? 10524035 : 2236962),
+    (runtime.appCtx.hemisphereLight.intensity = baseLightingSettings.hemisphereIntensity * intensityScale)),
     runtime.appCtx.ambientLight &&
-      (runtime.appCtx.ambientLight.color.setHex(yt2.warmWood ? 15592162 : 10132122),
-      (runtime.appCtx.ambientLight.intensity = vn2.ambientIntensity * intensityScale)),
+      (runtime.appCtx.ambientLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 15592162 : 10132122),
+      (runtime.appCtx.ambientLight.intensity = baseLightingSettings.ambientIntensity * intensityScale)),
     runtime.appCtx.mainDirectionalLight &&
-      (runtime.appCtx.mainDirectionalLight.color.setHex(yt2.warmWood ? 16774367 : 16053492),
-      (runtime.appCtx.mainDirectionalLight.intensity = vn2.mainIntensity * intensityScale),
-      runtime.positionLightFromAngles(runtime.appCtx.mainDirectionalLight, vn2.mainAzimuth, vn2.mainElevation, 18.4),
+      (runtime.appCtx.mainDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16774367 : 16053492),
+      (runtime.appCtx.mainDirectionalLight.intensity = baseLightingSettings.mainIntensity * intensityScale),
+      runtime.positionLightFromAngles(
+        runtime.appCtx.mainDirectionalLight,
+        baseLightingSettings.mainAzimuth,
+        baseLightingSettings.mainElevation,
+        18.4,
+      ),
       applySunShadowTuning(runtime.appCtx.mainDirectionalLight, {
         isStageSurface,
         isGroundShadowEnabled: runtime.appCtx.isGroundShadowEnabled,
-        mainShadowIntensity: vn2.mainShadowIntensity,
+        mainShadowIntensity: baseLightingSettings.mainShadowIntensity,
       }),
       // 区域光补丁里的「太阳方向」必须和这盏灯同一份：方向取「指向光源」的单位向量
       // （`positionLightFromAngles` 把灯摆在原点之外 18.4m 处、target 仍是原点），
       // 阴影参考值取刚调好的 `shadow.intensity`。墙面的朝向差、落影强度都从这里来。
       runtime.appCtx.regionLightController?.setSunDirection?.(
-        Math.cos(THREE.MathUtils.degToRad(vn2.mainAzimuth)) * Math.cos(THREE.MathUtils.degToRad(vn2.mainElevation)),
-        Math.sin(THREE.MathUtils.degToRad(vn2.mainElevation)),
-        Math.sin(THREE.MathUtils.degToRad(vn2.mainAzimuth)) * Math.cos(THREE.MathUtils.degToRad(vn2.mainElevation)),
+        Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainAzimuth)) *
+          Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
+        Math.sin(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
+        Math.sin(THREE.MathUtils.degToRad(baseLightingSettings.mainAzimuth)) *
+          Math.cos(THREE.MathUtils.degToRad(baseLightingSettings.mainElevation)),
       ),
       runtime.appCtx.regionLightController?.setSunShadowScale?.(runtime.appCtx.mainDirectionalLight.shadow.intensity)),
     runtime.appCtx.fillDirectionalLight &&
-      (runtime.appCtx.fillDirectionalLight.color.setHex(yt2.warmWood ? 14346221 : 10921638),
-      (runtime.appCtx.fillDirectionalLight.intensity = vn2.fillIntensity * intensityScale),
-      runtime.positionLightFromAngles(runtime.appCtx.fillDirectionalLight, vn2.fillAzimuth, vn2.fillElevation, 15.2)),
+      (runtime.appCtx.fillDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 14346221 : 10921638),
+      (runtime.appCtx.fillDirectionalLight.intensity = baseLightingSettings.fillIntensity * intensityScale),
+      runtime.positionLightFromAngles(
+        runtime.appCtx.fillDirectionalLight,
+        baseLightingSettings.fillAzimuth,
+        baseLightingSettings.fillElevation,
+        15.2,
+      )),
     runtime.appCtx.topDirectionalLight &&
-      (runtime.appCtx.topDirectionalLight.color.setHex(yt2.warmWood ? 16776693 : 16250871),
-      (runtime.appCtx.topDirectionalLight.intensity = vn2.topIntensity * intensityScale),
-      runtime.positionLightFromAngles(runtime.appCtx.topDirectionalLight, vn2.topAzimuth, vn2.topElevation, 16.1))
+      (runtime.appCtx.topDirectionalLight.color.setHex(backgroundSettingsSnapshot.warmWood ? 16776693 : 16250871),
+      (runtime.appCtx.topDirectionalLight.intensity = baseLightingSettings.topIntensity * intensityScale),
+      runtime.positionLightFromAngles(
+        runtime.appCtx.topDirectionalLight,
+        baseLightingSettings.topAzimuth,
+        baseLightingSettings.topElevation,
+        16.1,
+      ))
   // 上面刚把灯光恢复到「基线」。天气系数必须以这份基线为基准重新叠回去：
   // 不补这一下的话，用户改一次基础光、或场景重建一次，天气就被冲掉（雨还在下、灯回到满亮）。
   runtime.appCtx.weatherAtmosphere?.refreshBaseline()
@@ -135,13 +152,14 @@ export function syncBaseLightingControls(runtime: StudioAppRuntime) {
 }
 
 export function applyBaseLighting(runtime: StudioAppRuntime, baseLightingConfig: any) {
-  const vn3 = runtime.appCtx.baseLightingSettings
+  const baseLightingSettings = runtime.appCtx.baseLightingSettings
   ;(runtime.appCtx.baseLightingSettings = normalizeBaseLighting(baseLightingConfig)),
     runtime.syncBaseLightingControls(),
     runtime.refreshBaseLighting(),
     runtime.refreshSceneRender({
       shadows: Object.keys(DEFAULT_BASE_LIGHTING).some(
-        (lightingKey) => (vn3 as any)[lightingKey] !== (runtime.appCtx.baseLightingSettings as any)[lightingKey],
+        (lightingKey) =>
+          (baseLightingSettings as any)[lightingKey] !== (runtime.appCtx.baseLightingSettings as any)[lightingKey],
       ),
     })
 }
@@ -190,8 +208,9 @@ export function saveBaseLightingEdit(runtime: StudioAppRuntime) {
   // 记下打开面板时的修订：保存时据此判断「面板打开期间别的页面是否写过」。
   lightingPanelOpenedRevision = runtime.appCtx.localSaveRevision
   lightingPanelOpenedStyle = String(runtime.appCtx.sceneStyle || 'default')
-  const en2 = runtime.exportDialogElement?.open ? runtime.exportDialogElement : document.body
-  runtime.baseLightControlsElement.parentElement !== en2 && en2.append(runtime.baseLightControlsElement),
+  const overlayRoot = runtime.exportDialogElement?.open ? runtime.exportDialogElement : document.body
+  runtime.baseLightControlsElement.parentElement !== overlayRoot &&
+    overlayRoot.append(runtime.baseLightControlsElement),
     runtime.baseLightControlsElement.hidden && runtime.applyBaseLighting(baseLightingForCurrentStyle(runtime)),
     (runtime.baseLightControlsElement.hidden = false)
   const panelBoundingRect = runtime.baseLightControlsElement.getBoundingClientRect()
@@ -445,7 +464,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
     const lightDeltaPainter = lightDeltaCanvas.getContext('2d')
     if (!compositePainter || !lightDeltaPainter) throw new Error('当前浏览器无法合成多灯缓存。')
     const lightLayerCanvasByKey = new Map(),
-      jl3 = ensureLightCache(previewLightEntries)
+      lightCache = ensureLightCache(previewLightEntries)
     if (
       (await awaitNextFramePair(),
       Et3 !== appCtx.modelRevisionCounter ||
@@ -455,7 +474,7 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
         !areLightsEnabled())
     )
       return
-    showLightCacheFor(jl3),
+    showLightCacheFor(lightCache),
       compositePainter.clearRect(0, 0, width5, height5),
       appCtx.sceneRootNode.traverse((gridObject: any) => {
         gridObject.userData?.exportRole === 'grid' &&
@@ -476,11 +495,11 @@ export async function beginLightingPreview(deps: BeginLightingPreviewDeps) {
       lightDeltaPainter.clearRect(0, 0, width5, height5)
       {
         cachedLightPixels ||
-          (showLightCacheFor(jl3), rerenderScene(), (cachedLightPixels = captureFramePixels(width5, height5))),
-          showLightCacheFor(jl3, previewItemKey),
+          (showLightCacheFor(lightCache), rerenderScene(), (cachedLightPixels = captureFramePixels(width5, height5))),
+          showLightCacheFor(lightCache, previewItemKey),
           rerenderScene()
-        const ff2 = captureFramePixels(width5, height5),
-          lightDeltaPixels = buildLightDeltaPixels(cachedLightPixels.data, ff2.data)
+        const framePixels = captureFramePixels(width5, height5),
+          lightDeltaPixels = buildLightDeltaPixels(cachedLightPixels.data, framePixels.data)
         lightDeltaPainter.putImageData(new ImageData(lightDeltaPixels, width5, height5), 0, 0)
       }
       compositePainter.drawImage(lightDeltaCanvas, 0, 0)
@@ -787,20 +806,20 @@ export function planLightPrecompileBatches(runtime: StudioAppRuntime) {
   const flat = [...lightsByGroupId.values()].flat(),
     processedSignatureSet = new Set(),
     lightBatches: any = [],
-    lg2 = lightSignatureOf(visibleLights),
+    currentLightSignature = lightSignatureOf(visibleLights),
     lightCacheKey = runtime.appCtx.sceneRootNode.uuid + ':' + runtime.appCtx.externalPrecompilePassCount
   runtime.appCtx.currentPrecompileSignature !== lightCacheKey &&
     ((runtime.appCtx.currentPrecompileSignature = lightCacheKey), runtime.precompiledMaterialKeySet.clear())
   const addLightBatch = (planLightPrecompileBatchesLightEntries: any, lightChanges: any, isForcedBatch = false) => {
-    const lg3 = lightSignatureOf(planLightPrecompileBatchesLightEntries)
-    processedSignatureSet.has(lg3) ||
-      (processedSignatureSet.add(lg3),
-      !runtime.precompiledMaterialKeySet.has(lg3) &&
+    const batchLightSignature = lightSignatureOf(planLightPrecompileBatchesLightEntries)
+    processedSignatureSet.has(batchLightSignature) ||
+      (processedSignatureSet.add(batchLightSignature),
+      !runtime.precompiledMaterialKeySet.has(batchLightSignature) &&
         ((!isForcedBatch &&
-          lg3 !== lg2 &&
+          batchLightSignature !== currentLightSignature &&
           runtime.precompiledMaterialKeySet.size + lightBatches.length >= runtime.maxPrecompileBatchSize) ||
           lightBatches.push({
-            signature: lg3,
+            signature: batchLightSignature,
             lights: lightChanges
               .filter((batchLightEntry: any) => batchLightEntry.visible)
               .map((lightChangeRecord: any) => lightChangeRecord.light),
@@ -894,11 +913,11 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
           runtime.scheduleLightPrecompile(240)
           return
         }
-        const qv3 = runtime.planLightPrecompileBatches(),
+        const precompileBatches = runtime.planLightPrecompileBatches(),
           lightSceneRoot = runtime.appCtx.sceneRootNode,
-          ue2 = runtime.appCtx.threeScene,
+          threeScene = runtime.appCtx.threeScene,
           activeRenderer = runtime.appCtx.threeRenderer
-        if (!qv3.length) {
+        if (!precompileBatches.length) {
           ;(runtime.appCtx.isEnvironmentLoading = false),
             (activeRenderer.domElement.dataset.lightPrecompileState = 'ready'),
             runtime.updateExternalModelDataset()
@@ -907,17 +926,17 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
         ;(runtime.appCtx.isLightPrecompileRunning = true),
           (runtime.appCtx.isEnvironmentLoading = false),
           (activeRenderer.domElement.dataset.lightPrecompileState = 'working'),
-          (activeRenderer.domElement.dataset.lightPrecompilePlanCount = String(qv3.length))
+          (activeRenderer.domElement.dataset.lightPrecompilePlanCount = String(precompileBatches.length))
         const shouldAbortPrecompile = () =>
           runtime.appCtx.sceneRootNode === lightSceneRoot &&
-          runtime.appCtx.threeScene === ue2 &&
+          runtime.appCtx.threeScene === threeScene &&
           runtime.appCtx.threeRenderer === activeRenderer &&
           !runtime.appCtx.isEnvironmentLoading &&
           !runtime.shouldSuspendSceneWork() &&
           !runtime.shouldDeferSceneWork()
         let isPrecompileComplete = true
         try {
-          for (const pendingLightBatch of qv3) {
+          for (const pendingLightBatch of precompileBatches) {
             if ((await runtime.waitForIdleFrame(), !shouldAbortPrecompile())) {
               ;(isPrecompileComplete = false), (runtime.appCtx.isEnvironmentLoading = true)
               break
@@ -939,7 +958,7 @@ export function scheduleLightPrecompile(runtime: StudioAppRuntime, delayMs = 360
               }),
                 (compilePromise = precompileShaderPrograms(
                   activeRenderer,
-                  ue2,
+                  threeScene,
                   runtime.appCtx.threeCamera,
                   shouldAbortPrecompile,
                 ))
@@ -995,8 +1014,8 @@ export function scheduleExternalPrecompile(runtime: StudioAppRuntime, initialDel
           runtime.scheduleExternalPrecompile(240)
           return
         }
-        const sg2 = runtime.collectSharedMaterials()
-        if (!sg2.length) {
+        const sharedMaterials = runtime.collectSharedMaterials()
+        if (!sharedMaterials.length) {
           ;(runtime.appCtx.isRecoveryRender = false),
             runtime.updateExternalModelDataset(),
             runtime.scheduleLightPrecompile()
@@ -1010,7 +1029,9 @@ export function scheduleExternalPrecompile(runtime: StudioAppRuntime, initialDel
             rebuildAtlas: false,
           }),
             runtime.appCtx.threeRenderer.compile(runtime.appCtx.threeScene, runtime.appCtx.threeCamera),
-            sg2.forEach((materialToCache: any) => runtime.disposedMaterialSet.add(materialToCache as object)),
+            sharedMaterials.forEach((materialToCache: any) =>
+              runtime.disposedMaterialSet.add(materialToCache as object),
+            ),
             (runtime.appCtx.externalPrecompilePassCount += 1),
             (runtime.appCtx.threeRenderer.domElement.dataset.externalPrecompileState = 'ready')
         } catch (precompileError) {
@@ -1045,7 +1066,7 @@ export function addStripLightPreview(runtime: StudioAppRuntime, stripPreviewPare
 
 export function applyAccentEmissive(runtime: StudioAppRuntime, accentRoot: any, isAccentActive: any) {
   if (!isAccentActive) return
-  const yt3 = runtime.backgroundSettings()
+  const backgroundSettingsSnapshot = runtime.backgroundSettings()
   accentRoot.traverse((accentObject: any) => {
     const accentMaterials = Array.isArray(accentObject.material)
       ? accentObject.material
@@ -1054,7 +1075,8 @@ export function applyAccentEmissive(runtime: StudioAppRuntime, accentRoot: any, 
         : []
     for (const accentMaterial of accentMaterials)
       accentMaterial?.isMeshStandardMaterial &&
-        ((accentMaterial.emissive = new THREE.Color(yt3.accent)), (accentMaterial.emissiveIntensity = 0.32))
+        ((accentMaterial.emissive = new THREE.Color(backgroundSettingsSnapshot.accent)),
+        (accentMaterial.emissiveIntensity = 0.32))
   })
 }
 
