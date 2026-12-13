@@ -264,8 +264,8 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
     stageCanvasHeightPx = Number(deps.activeProject.document.canvas.height || 1940),
     currentWidthPx = Number(inspectorComponent.position?.width || 100),
     currentHeightPx = Number(inspectorComponent.position?.height || 100),
-    width2 = Number.isFinite(transform.width) ? transform.width : currentWidthPx,
-    height2 = Number.isFinite(transform.height) ? transform.height : currentHeightPx,
+    nextWidthPx = Number.isFinite(transform.width) ? transform.width : currentWidthPx,
+    nextHeightPx = Number.isFinite(transform.height) ? transform.height : currentHeightPx,
     isIconButtonKind = ['icon-button', 'device-button', 'presence-sensor'].includes(inspectorComponent.type),
     leftControlElement =
       inspectorComponent.type === 'title-button'
@@ -295,7 +295,7 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
                               : inspectorComponent.type === 'panel-frame'
                                 ? deps.panelFrameLeftInputElement
                                 : deps.imageLeftInputElement,
-    Vd2 =
+    topControlElement =
       inspectorComponent.type === 'title-button'
         ? deps.titleButtonTopElement
         : inspectorComponent.type === 'light-statistics'
@@ -323,7 +323,7 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
                               : inspectorComponent.type === 'panel-frame'
                                 ? deps.panelFrameTopInputElement
                                 : deps.imageTopInputElement,
-    Yr2 =
+    scaleControlElement =
       inspectorComponent.type === 'title-button'
         ? deps.titleButtonScaleElement
         : inspectorComponent.type === 'light-statistics'
@@ -381,10 +381,12 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
                                 : deps.imageRotationInputElement
   Number.isFinite(transform.x) &&
     (leftControlElement.value = roundField(
-      clampNumber(((transform.x + width2 / 2) / stageCanvasWidthPx) * 100, 0, 100),
+      clampNumber(((transform.x + nextWidthPx / 2) / stageCanvasWidthPx) * 100, 0, 100),
     )),
     Number.isFinite(transform.y) &&
-      (Vd2.value = roundField(clampNumber(((transform.y + height2 / 2) / stageCanvasHeightPx) * 100, 0, 100))),
+      (topControlElement.value = roundField(
+        clampNumber(((transform.y + nextHeightPx / 2) / stageCanvasHeightPx) * 100, 0, 100),
+      )),
     deps.navigationLabelTextInputElement(inspectorComponent) &&
       Number.isFinite(transform.width) &&
       (deps.navigationWidthElement.value = roundField(
@@ -469,7 +471,7 @@ export function applyTransformToInspectorCore(deps: InspectorSyncDeps, syncedCom
       (deps.panelFrameHeightInputElement.value = roundField(
         clampNumber((transform.height / stageCanvasHeightPx) * 100, 0.1, 100),
       )),
-    Number.isFinite(transform.scale) && (Yr2.value = roundField(transform.scale * 100)),
+    Number.isFinite(transform.scale) && (scaleControlElement.value = roundField(transform.scale * 100)),
     Number.isFinite(transform.rotation) && (rotationControlElement.value = roundField(transform.rotation))
 }
 
@@ -569,14 +571,14 @@ export function previewModeForIconCore(
           }),
           onPresenceSensorKindSelectChangeState)
         ) {
-          const property2 =
+          const propertyKey =
               typeof onPresenceSensorKindSelectChangeState.property == 'function'
                 ? onPresenceSensorKindSelectChangeState.property(sensorKindComponent)
                 : onPresenceSensorKindSelectChangeState.property,
             requestedSensorKind =
               onPresenceSensorKindSelectChangeState.limits?.(sensorKindComponent, sensorKindDraftDocument) ||
               onPresenceSensorKindSelectChangeState
-          sensorKindComponent.properties[property2] =
+          sensorKindComponent.properties[propertyKey] =
             onPresenceSensorKindSelectChange.target.type === 'color'
               ? onPresenceSensorKindSelectChange.target.value
               : clampNumber(
@@ -627,11 +629,11 @@ export function sharedReferenceIdCore(
         ? deps.removedComponent().type
         : onShowEditorPreviewButtonClick,
       extraAltResult = deps.runExtraAlt(effectAssetIdState),
-      hidden12 = extraAltResult.menu.hidden
-    deps.runShadow(hidden12 ? extraAltResult.except : null),
-      (extraAltResult.menu.hidden = !hidden12),
-      extraAltResult.button.setAttribute('aria-expanded', String(hidden12)),
-      hidden12 &&
+      menuWasHidden = extraAltResult.menu.hidden
+    deps.runShadow(menuWasHidden ? extraAltResult.except : null),
+      (extraAltResult.menu.hidden = !menuWasHidden),
+      extraAltResult.button.setAttribute('aria-expanded', String(menuWasHidden)),
+      menuWasHidden &&
         (deps.runExtraVariant(extraAltResult.search.value, effectAssetIdState),
         deps.resolveAssetPreviewUrl(effectAssetIdState),
         window.requestAnimationFrame(() => {
@@ -651,7 +653,7 @@ export function sharedReferenceIdCore(
       const soundToggleDocumentElement = onSoundToggleButtonClick.target.closest('[data-entity-id]'),
         effectAssetSize = deps.selectedComponentId
       if (!soundToggleDocumentElement || !effectAssetSize) return
-      const entityId2 = soundToggleDocumentElement.dataset.entityId
+      const pickedEntityId = soundToggleDocumentElement.dataset.entityId
       deps.runShadow(),
         deps.mutateDocument((soundToggleError: any) => {
           const soundToggleErrorState = findComponent(soundToggleError, effectAssetSize)?.component
@@ -664,17 +666,17 @@ export function sharedReferenceIdCore(
             (soundToggleErrorState.actions = {
               ...(soundToggleErrorState.actions || {}),
             }),
-            entityId2)
+            pickedEntityId)
           ) {
             if (
               ((soundToggleErrorState.bindings.entity = {
-                entityId: entityId2,
+                entityId: pickedEntityId,
               }),
               soundToggleErrorState.type === 'light-statistics')
             )
               for (const onShowPageEditorButtonClick of ['tap', 'doubleTap', 'hold']) {
                 const effectAssetComponentState = soundToggleErrorState.actions?.[onShowPageEditorButtonClick]
-                ;((effectAssetComponentState?.type === 'toggle' && !entityIdSupportsToggle(entityId2)) ||
+                ;((effectAssetComponentState?.type === 'toggle' && !entityIdSupportsToggle(pickedEntityId)) ||
                   (effectAssetComponentState && !ACTION_TYPES.includes(effectAssetComponentState.type))) &&
                   delete soundToggleErrorState.actions[onShowPageEditorButtonClick]
               }
@@ -731,7 +733,7 @@ export function sharedReferenceIdCore(
             ;(soundToggleErrorState.actions = {}), delete soundToggleErrorState.properties.relatedEntities
             return
           }
-          if (entityId2 !== onShowPageEditorButtonClickState) {
+          if (pickedEntityId !== onShowPageEditorButtonClickState) {
             if (
               ((soundToggleErrorState.properties = {
                 ...(soundToggleErrorState.properties || {}),
@@ -742,7 +744,7 @@ export function sharedReferenceIdCore(
               return
             }
             ;(
-              entityId2
+              pickedEntityId
                 ? relatedPopupContext(soundToggleErrorState, deps.entitiesByEntityId(), deps.devicesByDeviceId())
                 : null
             )
