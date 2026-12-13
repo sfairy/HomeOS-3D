@@ -399,7 +399,9 @@ class HomeModeService:
             return mode_to_dict(mode)
 
     async def update(self, mode_id: str, data: dict[str, Any]) -> dict[str, Any]:
-        mode_snapshot = self.update_sync(mode_id, data)
+        # 同步写库会把 SQLite 写锁等待（最坏 busy_timeout）压到事件循环上；
+        # 与 create/remove 保持同一口径，丢进 executor。
+        mode_snapshot = await run_db(self.update_sync, mode_id, data)
         await self.reload_trigger_bindings()
         return mode_snapshot
 

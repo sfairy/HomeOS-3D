@@ -435,6 +435,7 @@ class UiConfigService:
         layout: Any,
         *,
         expected_updated_at: datetime | None = None,
+        emit: bool = True,
     ) -> dict[str, Any]:
         layout_json = json.dumps(to_input_json(layout, {}), ensure_ascii=False)
         now = datetime.now(UTC)
@@ -458,17 +459,20 @@ class UiConfigService:
                 )
             if not result.rowcount:
                 session.rollback()
-                return self._create_if_absent(project_id, layout_json, now)
+                return self._create_if_absent(project_id, layout_json, now, emit=emit)
             session.commit()
             config = self._find(session, project_id)
             if config is None:  # pragma: no cover - 刚更新过的行不会消失（非并发删除）
                 raise BusinessException(ErrorCode.CONFIG_ERROR, api_error("UI_CONFIG_LOAD_FAILED"))
             result_payload = self._record(config)
 
-        self._emit_config_updated()
+        if emit:
+            self._emit_config_updated()
         return result_payload
 
-    def _create_if_absent(self, project_id: str, layout_json: str, now: datetime) -> dict[str, Any]:
+    def _create_if_absent(
+        self, project_id: str, layout_json: str, now: datetime, *, emit: bool = True
+    ) -> dict[str, Any]:
         """条件 UPDATE 没打到行时的收尾：确实不存在才 INSERT，否则就是版本冲突。"""
         with self._session_factory() as session:
             if self._find(session, project_id) is not None:
@@ -494,7 +498,8 @@ class UiConfigService:
                 raise BusinessException(ErrorCode.CONFIG_ERROR, api_error("UI_CONFIG_LOAD_FAILED"))
             result = self._record(config)
 
-        self._emit_config_updated()
+        if emit:
+            self._emit_config_updated()
         return result
 
     async def save_config_from_body(self, project_id: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -508,10 +513,22 @@ class UiConfigService:
             bad_request(api_error("UI_CONFIG_DATA_INVALID"))
         expected = _parse_expected_updated_at(body.get("expectedUpdatedAt"))
 
+        # 读旧 layout（密钥回填）/ 条件 UPDATE / 建行都是同步 SQLite，慢查询或写锁
+        # 等待会把整个进程的其它请求一起卡住；emit 必须留在事件循环线程（emit_soon
+        # 在无运行循环的工作线程里会静默丢掉事件），因此在 to_thread 返回后再广播。
+        data = await asyncio.to_thread(
+            self._save_config_from_body_sync, project_id, layout_raw, expected
+        )
+        self._emit_config_updated()
+        return {"success": True, "data": data}
+
+    def _save_config_from_body_sync(
+        self, project_id: str, layout_raw: dict[str, Any], expected: datetime | None
+    ) -> dict[str, Any]:
         existing_layout = self._load_layout_for_secret_backfill(project_id)
         merged_layout = merge_layout_secrets_on_save(layout_raw, existing_layout)
         result = self.save_config_checked(
-            project_id, merged_layout, expected_updated_at=expected
+            project_id, merged_layout, expected_updated_at=expected, emit=False
         )
         # 保存响应同样脱敏：明文密钥不该回传给浏览器（前端并不消费这份 layout，
         # 但响应会出现在 devtools / 反代日志里）。
@@ -519,10 +536,10 @@ class UiConfigService:
         data = dict(result) if isinstance(result, dict) else {}
         if isinstance(stored, dict):
             data["layout"] = mask_layout(stored)
-        return {"success": True, "data": data}
+        return data
 
     async def delete_profile_safe(self, project_id: str) -> dict[str, Any]:
-        self.delete_profile(project_id)
+        await asyncio.to_thread(self.delete_profile, project_id)
         return {"success": True}
 
     def delete_profile(self, project_id: str) -> None:
@@ -584,9 +601,13 @@ class UiConfigService:
         configs = (body or {}).get("configs")
         if not isinstance(configs, list):
             bad_request(api_error("UI_CONFIG_DATA_INVALID"))
-        return self.import_all_configs(configs)
+        result = await asyncio.to_thread(self.import_all_configs, configs, emit=False)
+        self._emit_config_updated()
+        return result
 
-    def import_all_configs(self, configs: list[dict[str, Any]]) -> dict[str, Any]:
+    def import_all_configs(
+        self, configs: list[dict[str, Any]], *, emit: bool = True
+    ) -> dict[str, Any]:
         logger.info("正在恢复所有项目配置(%s 项)...", len(configs))
         valid = [
             item
@@ -642,7 +663,8 @@ class UiConfigService:
                     config.updated_at = now
             session.commit()
 
-        self._emit_config_updated()
+        if emit:
+            self._emit_config_updated()
         return {"success": True, "count": len(rows_to_write)}
 
     # 静态资源委托

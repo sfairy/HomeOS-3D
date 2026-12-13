@@ -673,6 +673,12 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
         await shutdown(label, service.stop)
     await shutdown_business_monitors(app, shutdown)
     await shutdown("家庭模式", startup.home_mode.stop)
+    # 客户端在线/电池状态由两个裸 task 周期落库；服务没登记在 startup 上，只能从
+    # app.state 取。stop() 会 cancel 两个循环并 flush 待落库的运行时状态，必须赶在
+    # 数据库 dispose 之前。
+    client_power = getattr(app.state, "client_power", None)
+    if client_power is not None:
+        await shutdown("客户端系统信息", client_power.stop)
     proactive = getattr(app.state, "agent_proactive", None)
     if proactive is not None:
         await shutdown("主动管家", proactive.stop)
@@ -701,7 +707,9 @@ async def shutdown_all(app: FastAPI, startup: Any) -> None:
 
     await shutdown("媒体代理连接池", close_shared_media_clients)
     await shutdown("Agent 共享 HTTP 连接池", close_shared_http_client)
-    await shutdown("事件日志刷盘", startup.event_log_service.flush)
+    # aclose 会先取消待触发的定时刷盘、等在途批次结束，再刷缓冲区剩余日志；
+    # 直接调 flush 会与在途任务并发抢同一份 buffer。
+    await shutdown("事件日志刷盘", startup.event_log_service.aclose)
     # 设备时序的写入队列要先落盘再释放数据库（否则关停窗口里的状态变更会丢）。
     await shutdown_agent_timeline(app, shutdown)
     # 延迟写入队列要在关写线程**之前**排空：它里面的每一条最终都走 ``append``，

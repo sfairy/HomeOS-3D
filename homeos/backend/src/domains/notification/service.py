@@ -291,7 +291,7 @@ class NotificationService:
             with contextlib.suppress(asyncio.CancelledError, Exception):
                 await task
             self._escalation_task = None
-        self._prune_helper.dispose()
+        await self._prune_helper.dispose()
 
     def bind_events(self) -> None:
         """订阅领域事件（对齐 ``@OnEvent`` 装饰的方法集）。"""

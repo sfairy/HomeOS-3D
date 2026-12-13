@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import inspect
 import json
 import logging
@@ -1009,11 +1010,14 @@ class NotificationPruneHelper:
         self._in_flight: asyncio.Task[None] | None = None
         self._needs_rerun = False
         self._debounce_handle: asyncio.TimerHandle | None = None
+        #: 停机标记：dispose 之后既要挡住新的防抖调度，也要挡住 in-flight 任务在
+        #: finally 里因 _needs_rerun 再次 schedule 出一条新的定时器。
+        self._disposed = False
 
     # 调度
     def schedule_prune_old_notifications(self) -> None:
         """调度通知条数软上限清理（防抖 500ms）。"""
-        if self._debounce_handle is not None:
+        if self._disposed or self._debounce_handle is not None:
             return
         try:
             loop = asyncio.get_running_loop()
@@ -1023,6 +1027,8 @@ class NotificationPruneHelper:
 
     def _run_when_idle(self) -> None:
         self._debounce_handle = None
+        if self._disposed:
+            return
         if self._in_flight is not None and not self._in_flight.done():
             self._needs_rerun = True
             return
@@ -1043,15 +1049,26 @@ class NotificationPruneHelper:
             logger.warning("清理过期通知失败: %s", exc)
         finally:
             self._in_flight = None
-            if self._needs_rerun:
+            if self._needs_rerun and not self._disposed:
                 self._needs_rerun = False
                 self.schedule_prune_old_notifications()
 
-    def dispose(self) -> None:
-        """模块销毁时清理防抖定时器。"""
+    async def dispose(self) -> None:
+        """模块销毁时清理防抖定时器，并取消/等待在途清理任务。
+
+        只 cancel 防抖而不碰 _in_flight 时，停机瞬间正在跑的 DELETE 事务会
+        变成无人等待的孤儿任务；数据库随后 dispose，任务在关闭的引擎上抛错。
+        """
+        self._disposed = True
         if self._debounce_handle is not None:
             self._debounce_handle.cancel()
             self._debounce_handle = None
+        task = self._in_flight
+        self._in_flight = None
+        if task is not None and not task.done():
+            task.cancel()
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await task
 
     def _prune_old_notifications_sync(self) -> None:
         maximum = int(self._get_cfg().get("maxNotifications") or 500)

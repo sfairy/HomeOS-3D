@@ -385,9 +385,6 @@ class MediaService:
             return None
 
     # ------------------------------------------------------------------ MoviePilot 入库
-    def _initialized(self) -> bool:
-        return self._read_cursor() is not None
-
     def _read_cursor(self) -> str | None:
         try:
             from ...platform.core.db.runtime_kv import load_runtime_kv
@@ -420,7 +417,9 @@ class MediaService:
         url, token = self._mp()
         if not url:
             return {"success": False, "message": "未配置 MoviePilot 地址", "added": 0}
-        cursor = self._read_cursor()
+        # 游标读写是同步 SQLite：轮询线程与事件循环共用同一个进程，读一次库、
+        # 写一次库都可能在 WAL 检查点/写锁上阻塞，必须离开事件循环。
+        cursor = await asyncio.to_thread(self._read_cursor)
         headers = {"authorization": f"Bearer {token}"} if token else {}
         try:
             async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
@@ -429,13 +428,13 @@ class MediaService:
             return {"success": False, "message": f"轮询失败：{exc}", "added": 0}
         if error:
             return {"success": False, "message": error, "added": added}
-        if not self._initialized():
+        if cursor is None:
             # 首轮只建游标：不通知历史，也不导历史。
             if newest:
-                self._write_cursor(newest)
+                await asyncio.to_thread(self._write_cursor, newest)
             return {"success": True, "added": 0, "initialized": True}
         if found_cursor and newest:
-            self._write_cursor(newest)
+            await asyncio.to_thread(self._write_cursor, newest)
         if added:
             # 有新入库才值得扫一次表：入库表是只增表，没有清理策略就会一直涨。
             await asyncio.to_thread(self._prune_arrivals)
@@ -486,7 +485,9 @@ class MediaService:
                 if cursor is not None and remote_id == cursor:
                     found_cursor = True
                     break
-                if importing and self._is_success(item) and self._upsert_arrival(item, remote_id, url):
+                if importing and self._is_success(item) and await asyncio.to_thread(
+                    self._upsert_arrival, item, remote_id, url
+                ):
                     added += 1
                 newest = newest or remote_id
             if found_cursor:

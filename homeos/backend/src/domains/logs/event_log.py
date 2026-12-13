@@ -146,6 +146,13 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         #: 上游重复投递（对账撞窗口、集成重连补发）会**永久多计**，必须自己拦。
         self._energy_seen: set[tuple[str, Any]] = set()
         self._flush_timer: asyncio.TimerHandle | None = None
+        #: 在途的异步 flush 任务。不持有引用时任务只被事件循环弱引用，长耗时写库期间
+        #: 可能被 GC 掉（协程在 __del__ 里报 "Task was destroyed but it is pending"），
+        #: 停机时也无从等待 —— 最后一小批日志会随进程退出丢掉。
+        self._flush_tasks: set[asyncio.Task[None]] = set()
+        #: 停机标记：aclose 之后不再接受新的定时/立即刷盘，避免定时器在数据库
+        #: dispose 之后才触发。
+        self._closing = False
         self._loop: asyncio.AbstractEventLoop | None = None
         self._dropped_events = 0
         #: 批量写入与「清空全部」串行化用的跨线程锁（两者都跑在工作线程里）。
@@ -321,6 +328,8 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         return []
 
     def _schedule_flush(self, immediate: bool = False) -> None:
+        if self._closing:
+            return
         if not self._buffer and not self._energy_buffer:
             return
         loop = self._loop
@@ -342,6 +351,8 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
 
         def _fire() -> None:
             self._flush_timer = None
+            if self._closing:
+                return
             self._spawn(loop, self.flush())
 
         self._flush_timer = loop.call_later(interval, _fire)
@@ -353,13 +364,70 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
             self._schedule_flush()
 
     def _spawn(self, loop: asyncio.AbstractEventLoop, coro) -> None:
+        def _track(task: asyncio.Task[None]) -> None:
+            self._flush_tasks.add(task)
+            task.add_done_callback(self._on_flush_done)
+
         try:
             if asyncio.get_running_loop() is loop:
-                loop.create_task(coro)
+                _track(loop.create_task(coro, name="event-log-flush"))
             else:
-                loop.call_soon_threadsafe(lambda: loop.create_task(coro))
+                loop.call_soon_threadsafe(
+                    lambda: _track(loop.create_task(coro, name="event-log-flush"))
+                )
         except RuntimeError:
-            loop.call_soon_threadsafe(lambda: loop.create_task(coro))
+            loop.call_soon_threadsafe(
+                lambda: _track(loop.create_task(coro, name="event-log-flush"))
+            )
+
+    def _on_flush_done(self, task: asyncio.Task[None]) -> None:
+        self._flush_tasks.discard(task)
+        if task.cancelled():
+            return
+        error = task.exception()
+        if error is not None:
+            logger.warning("事件日志异步刷盘任务失败: %s", error)
+
+    async def aclose(self) -> None:
+        """停机：取消待触发的定时器，等在途 flush 结束，再刷掉缓冲区剩余日志。
+
+        收尾刷盘最多重试一次：写锁等待、磁盘瞬时错误在停机窗口里并不罕见，
+        第一次失败后缓冲区会自动回灌；仍失败则明确报出剩余条数，而不是
+        让日志随着进程退出静默消失。
+        """
+        self._closing = True
+        timer = self._flush_timer
+        self._flush_timer = None
+        if timer is not None:
+            timer.cancel()
+        pending = list(self._flush_tasks)
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+        for attempt in range(2):
+            await self.flush()
+            if not self._buffer and not self._energy_buffer:
+                return
+            if attempt == 0:
+                logger.warning(
+                    "事件日志收尾刷盘未清空（剩余 %s 条），重试一次", len(self._buffer)
+                )
+        logger.error(
+            "停机时仍有 %s 条事件日志 / %s 条能耗未落盘，将随进程退出丢失",
+            len(self._buffer),
+            len(self._energy_buffer),
+        )
+
+    def _requeue_failed_batch(
+        self, batch: list[dict[str, Any]], energy_batch: list[dict[str, Any]]
+    ) -> int:
+        """把没写成的批次放回缓冲区头部，返回实际回灌的条数。"""
+        max_requeue = int(self._ops.get("eventLogMaxRequeueBuffer") or 500)
+        room = max(0, max_requeue - len(self._buffer))
+        if room > 0:
+            self._buffer = batch[:room] + self._buffer
+            # 能耗行同样要回灌：它们是记账的唯一来源，丢了就是永久缺口。
+            self._energy_buffer = energy_batch[:room] + self._energy_buffer
+        return room
 
     async def flush(self) -> None:
         if not self._buffer and not self._energy_buffer:
@@ -372,13 +440,20 @@ class EventLogService(EventLogReportMixin, EnergyReportExtraMixin, EnergyStoreMi
         self._energy_buffer = []
         try:
             await asyncio.to_thread(self._write_batch, batch, epoch, energy_batch)
-        except Exception as error:
-            max_requeue = int(self._ops.get("eventLogMaxRequeueBuffer") or 500)
-            room = max(0, max_requeue - len(self._buffer))
+        except asyncio.CancelledError:
+            # 取消可能发生在 executor 真正提交之前（此时一条都没写），也可能
+            # 发生在写库途中，不能假定这一批已经落盘；回灌后由下一次 flush 负责。
+            # 不在这里重排定时器：取消通常意味着循环/进程正在收尾。
+            room = self._requeue_failed_batch(batch, energy_batch)
             if room > 0:
-                self._buffer = batch[:room] + self._buffer
-                # 能耗行同样要回灌：它们是记账的唯一来源，丢了就是永久缺口。
-                self._energy_buffer = energy_batch[:room] + self._energy_buffer
+                logger.warning("事件日志刷盘被取消，已回灌 %s 条", min(room, len(batch)))
+            else:
+                self._dropped_events += len(batch)
+                logger.error("事件日志刷盘被取消且缓冲区已满，丢弃 %s 条", len(batch))
+            raise
+        except Exception as error:
+            room = self._requeue_failed_batch(batch, energy_batch)
+            if room > 0:
                 logger.warning("批量写入事件失败: %s,已回灌 %s 条", error, min(room, len(batch)))
                 self._schedule_flush()
             else:

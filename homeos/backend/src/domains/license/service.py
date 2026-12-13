@@ -226,6 +226,9 @@ class LicenseService:
         self._transport = transport
         self._endpoint_pool = endpoint_pool or LicenseEndpointPool(settings.effective_license_server_batches)
         self._task = None
+        #: 心跳循环「连续失败」的当前退避秒数；成功一轮就复位。用于兜住
+        #: 读库/连接池这类**每次都会**失败的环境问题，避免循环 1 秒一次空转。
+        self._heartbeat_error_delay = float(RETRY_DELAYS[0])
         self._heartbeat_lock = asyncio.Lock()
         self._stop = asyncio.Event()
         self._schedule_changed = asyncio.Event()
@@ -584,6 +587,7 @@ class LicenseService:
         if self._endpoint_pool.configured:
             self._stop.clear()
             self._task = asyncio.create_task(self._heartbeat_loop(), name="license-heartbeat")
+            self._task.add_done_callback(self._on_heartbeat_done)
 
     def _prepare_start(self) -> None:
         """启动准备：拿进程锁、读取并校验本地状态、算好首次尝试时刻。
@@ -945,10 +949,10 @@ class LicenseService:
         generation = self._success_generation
         async with self._credential_operation():
             if generation != self._success_generation:
-                return self.status()
+                return await self.status_async()
             # 同步 SQLite 读必须离开事件循环：心跳在每次状态查询与 5 分钟周期里都会跑。
             if await self._run_local(self._in_session, lambda _db, state: state.status in TERMINAL_STATES):
-                return self.status()
+                return await self.status_async()
             return await self._heartbeat_unlocked()
 
     async def _heartbeat_unlocked(self) -> dict:
@@ -983,28 +987,28 @@ class LicenseService:
         generation = self._success_generation
         async with self._credential_operation():
             if generation != self._success_generation:
-                return self.status()
+                return await self.status_async()
             if await self._run_local(self._in_session, lambda _db, state: state.status in TERMINAL_STATES):
-                return self.status()
+                return await self.status_async()
             return await self._recover_unlocked()
 
     async def retry_now(self) -> dict:
         """并发点击共用同一个任务，令牌轮换从不排队。"""
         if self._retry_task is not None and not self._retry_task.done():
             await asyncio.shield(self._retry_task)
-            return self.status()
+            return await self.status_async()
         if time.monotonic() < self._manual_retry_after:
-            return self.status()
+            return await self.status_async()
         self._manual_retry_after = time.monotonic() + 2
         self._retry_task = asyncio.create_task(self._manual_retry(), name="license-manual-retry")
         await asyncio.shield(self._retry_task)
-        return self.status()
+        return await self.status_async()
 
     async def _manual_retry(self) -> dict | None:
         generation = self._success_generation
         async with self._credential_operation():
             if generation != self._success_generation:
-                return self.status()
+                return await self.status_async()
             settled = await self._run_durable(self._in_session, lambda db, _state: self._prepare_manual_retry(db))
             if settled is not None:
                 return settled
@@ -1016,7 +1020,7 @@ class LicenseService:
                 logger.info("手动重试恢复授权失败，保持当前状态", exc_info=True)
             finally:
                 self._manual_retry_after = time.monotonic() + 2
-            return self.status()
+            return await self.status_async()
 
     def _prepare_manual_retry(self, database) -> dict | None:
         """手动重试准备：先把「时钟回拨 / 租约过期」这类可自愈状态纠回来，再校验。
@@ -1043,7 +1047,7 @@ class LicenseService:
             self._record_failure("租约恢复", "没有可用的租约恢复凭证，请重新激活。")
             error = LicenseClientError("没有可用的租约恢复凭证，请重新激活。", code="CREDENTIAL_MISSING")
             if self._keep_valid_session("没有可用的租约恢复凭证"):
-                return self.status()
+                return await self.status_async()
             self._mark_failure(error)
             raise error
         recovery_token = ""
@@ -1060,7 +1064,7 @@ class LicenseService:
                 self._raise_credential_error(error)
             # 恢复请求被拒 / 网络失败但本地签名租约仍有效：保持现状，不把可用授权打成终态。
             if self._keep_valid_session(str(error)):
-                return self.status()
+                return await self.status_async()
             self._mark_failure(error)
             raise LicenseClientError(
                 str(error), status_code=getattr(error, "status_code", None), code=self._error_code
@@ -1225,39 +1229,69 @@ class LicenseService:
         return self._heartbeat_wait_seconds(state)
 
     async def _heartbeat_loop(self) -> None:
+        """续租/吊销轮询的容错外壳。
+
+        迭代里任何异常（连接池超时、SQLITE_BUSY、磁盘满、库损坏……）都只退避重试，
+        绝不让后台任务静默退出：旧实现把「读调度间隔」放在 try 之外，一次抖动就会让
+        心跳永久停摆 —— 不再续租、不再轮询吊销，直到进程重启才恢复。
+        """
         while not self._stop.is_set():
-            self._schedule_changed.clear()
-            # 两处读库都在 `_run_local` 里：调度循环与 WS 状态推送共用同一个事件循环。
-            wait_seconds = await self._run_local(
-                self._in_session, lambda _db, state: self._scheduled_wait_seconds(state)
-            )
             try:
-                await asyncio.wait_for(self._schedule_changed.wait(), timeout=wait_seconds)
-            except TimeoutError:
-                license_id, status, expires_at = await self._run_local(
-                    self._in_session, lambda _db, state: (state.license_id, state.status, state.lease_expires_at)
+                await self._heartbeat_iteration()
+            except asyncio.CancelledError:
+                raise
+            except Exception as error:
+                delay = self._heartbeat_error_delay
+                self._heartbeat_error_delay = min(delay * 2, float(RETRY_DELAYS[-1]))
+                logger.exception(
+                    "授权心跳循环异常（%s），%.0f 秒后重试", type(error).__name__, delay
                 )
-                if not license_id or status in TERMINAL_STATES or self._schedule_changed.is_set():
-                    continue
-                expires = aware(expires_at)
-                recover = self._startup_validation_pending or status in {"LEASE_EXPIRED", "RECOVERY_RETRY"}
-                recover = recover or bool(expires and expires <= datetime.now(UTC))
-                self._endpoint_pool.retry_failed()
                 try:
-                    if recover:
-                        await self.recover()
-                    else:
-                        await self.heartbeat()
-                except LicenseClientError:
+                    await asyncio.wait_for(self._stop.wait(), timeout=delay)
+                except TimeoutError:
                     continue
-                except Exception as error:
-                    error_name = type(error).__name__
-                    self._log_event("error", f"""授权检查发生异常（{error_name}），后台稍后重试。""")
-                    self._mark_failure(
-                        LicenseClientError("授权检查暂时失败，请稍后重试。", code="LICENSE_CHECK_FAILED")
-                    )
-                if self._stop.is_set():
-                    break
+            else:
+                self._heartbeat_error_delay = float(RETRY_DELAYS[0])
+
+    def _on_heartbeat_done(self, task: asyncio.Task[None]) -> None:
+        """心跳任务意外结束时留下明确日志；正常停机（cancel/stop）不报警。"""
+        if task.cancelled() or self._stop.is_set():
+            return
+        error = task.exception()
+        if error is not None:
+            logger.error("授权心跳循环意外退出", exc_info=error)
+
+    async def _heartbeat_iteration(self) -> None:
+        self._schedule_changed.clear()
+        # 两处读库都在 `_run_local` 里：调度循环与 WS 状态推送共用同一个事件循环。
+        wait_seconds = await self._run_local(
+            self._in_session, lambda _db, state: self._scheduled_wait_seconds(state)
+        )
+        try:
+            await asyncio.wait_for(self._schedule_changed.wait(), timeout=wait_seconds)
+        except TimeoutError:
+            license_id, status, expires_at = await self._run_local(
+                self._in_session, lambda _db, state: (state.license_id, state.status, state.lease_expires_at)
+            )
+            if not license_id or status in TERMINAL_STATES or self._schedule_changed.is_set():
+                return
+            expires = aware(expires_at)
+            recover = self._startup_validation_pending or status in {"LEASE_EXPIRED", "RECOVERY_RETRY"}
+            recover = recover or bool(expires and expires <= datetime.now(UTC))
+            self._endpoint_pool.retry_failed()
+            try:
+                if recover:
+                    await self.recover()
+                else:
+                    await self.heartbeat()
+            except LicenseClientError:
+                return
+            except Exception as error:
+                error_name = type(error).__name__
+                self._log_event("error", f"""授权检查发生异常（{error_name}），后台稍后重试。""")
+                self._mark_failure(
+                    LicenseClientError("授权检查暂时失败，请稍后重试。", code="LICENSE_CHECK_FAILED")
+                )
 
     @staticmethod
     def _signed_timestamp(payload: dict, key: str) -> datetime | None:

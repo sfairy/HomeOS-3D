@@ -147,11 +147,16 @@ class ClientPowerService:
 
     async def stop(self) -> None:
         """停止定时任务并同步最后一次状态到数据库。"""
-        for task in (self._persist_task, self._stale_task):
-            if task is not None and not task.done():
-                task.cancel()
+        tasks = [task for task in (self._persist_task, self._stale_task) if task is not None]
         self._persist_task = None
         self._stale_task = None
+        for task in tasks:
+            if not task.done():
+                task.cancel()
+        if tasks:
+            # 必须等循环真正退出再 flush：落库循环可能正卡在 to_thread 里写 KV，
+            # 两个写者并发会互相覆盖（旧快照盖掉新快照）。
+            await asyncio.gather(*tasks, return_exceptions=True)
         await self.flush_persisted_runtime()
 
     async def _persist_loop(self) -> None:
@@ -722,6 +727,12 @@ class ClientPowerService:
             )
             for cid in flushed_purge_ids:
                 self._purged_runtime_ids.discard(cid)
+        except asyncio.CancelledError:
+            # 上面在第一个 await 之前就把 _dirty 置成了 False：若停机把这轮 flush
+            # 取消在这里，stop() 随后那次 flush 会以为「没有脏数据」直接返回，
+            # 最后一批电量/在线状态就丢了。恢复标记后重新抛出，由 stop 再刷一次。
+            self._dirty = True
+            raise
         except Exception as exc:
             self._dirty = True
             logger.warning("持久化客户端系统信息状态失败: %s", exc)

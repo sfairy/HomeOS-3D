@@ -234,6 +234,9 @@ class AgentTimelineService:
         self._numeric_last: dict[str, float] = {}
         self._written = 0
         self._dropped = 0
+        #: 批量落库失败的批次数（写失败不重试，但必须留下可观测的计数：
+        #: 静默 debug 会让「时序数据一直缺」变成查不出来的悬案）。
+        self._write_failures = 0
         self._prune_lock = asyncio.Lock()
         self._retention_days = _resolve_retention_days()
         #: 写入队列与单消费者：把「每条状态变更一个后台任务」收敛成一次批量落库，
@@ -373,7 +376,13 @@ class AgentTimelineService:
             except asyncio.CancelledError:
                 raise
             except Exception as exc:
-                logger.debug("批量写入设备时序失败: %s (%s 条)", exc, len(batch))
+                self._write_failures += 1
+                logger.warning(
+                    "批量写入设备时序失败: %s (%s 条，累计失败 %s 批)",
+                    exc,
+                    len(batch),
+                    self._write_failures,
+                )
             finally:
                 for _ in batch:
                     queue.task_done()
@@ -400,7 +409,10 @@ class AgentTimelineService:
             try:
                 await run_db(self._write_many_sync, rows)
             except Exception as exc:
-                logger.debug("关停时落盘设备时序失败: %s", exc)
+                self._write_failures += 1
+                logger.warning(
+                    "关停时落盘设备时序失败: %s（累计失败 %s 批）", exc, self._write_failures
+                )
 
     # 本地命令标记
     def mark_local_control(self, entity_id: str, actor: Any = None) -> None:
