@@ -2035,25 +2035,46 @@ export function createCoverDetailsControls(
     coverMotionState: any = null,
     airerHoldPosition: any = null,
     airerHoldExpiryMs = 0,
-    dreamCurtainTarget: any = null
+    dreamCurtainTarget: any = null,
+    // 下三个缓存记录「上一次真正写进 DOM / classList 的值」，逐帧调用时用来跳过重复写入
+    appliedCoverSliderText = '',
+    appliedCoverPercentText = '',
+    appliedCoverActionPhase = ''
   const clearCoverMotionTimers = () => {
       window.cancelAnimationFrame(coverHandleIndex), (coverHandleIndex = 0)
     },
-    updateCoverPosition = (nextCoverPosition: any, coverMotionPhase = '') => {
-      ;(displayCoverPosition = Math.max(0, Math.min(100, Number(nextCoverPosition) || 0))),
-        (coverPositionSlider.value = String(displayCoverPosition)),
-        applyRangeProgressCss(coverPositionSlider, displayCoverPosition + '%'),
-        (coverPositionOutputElement.textContent = Math.round(displayCoverPosition) + '%')
+    // 按钮 is-active 只取决于动作相位（opening / closing），与位置无关。
+    // 开合动画期间 updateCoverPosition 每帧调一次，改前每帧都要对三个按钮各做一遍 classList.toggle。
+    syncCoverActionActivePhase = (coverMotionPhase: string) => {
+      if (coverMotionPhase === appliedCoverActionPhase) return
+      appliedCoverActionPhase = coverMotionPhase
+      const activeCoverService =
+        coverMotionPhase === 'opening' ? openCoverService : coverMotionPhase === 'closing' ? closeCoverService : ''
       for (const coverActionButtonElement of coverActionEntries)
         coverActionButtonElement.classList.toggle(
           'is-active',
-          coverActionButtonElement.dataset.coverAction ===
-            (coverMotionPhase === 'opening'
-              ? openCoverService
-              : coverMotionPhase === 'closing'
-                ? closeCoverService
-                : ''),
+          coverActionButtonElement.dataset.coverAction === activeCoverService,
         )
+    },
+    updateCoverPosition = (nextCoverPosition: any, coverMotionPhase = '') => {
+      displayCoverPosition = Math.max(0, Math.min(100, Number(nextCoverPosition) || 0))
+      const coverSliderText = String(displayCoverPosition),
+        coverPercentText = Math.round(displayCoverPosition) + '%'
+      // 滑块与轨道进度必须跟手（逐帧写），但写同一个值是纯浪费：起手那帧位置就等于起点，
+      // 且设备状态推送触发的 syncCoverDetails 里位置多数时候根本没变。
+      if (coverSliderText !== appliedCoverSliderText) {
+        appliedCoverSliderText = coverSliderText
+        coverPositionSlider.value = coverSliderText
+        applyRangeProgressCss(coverPositionSlider, displayCoverPosition + '%')
+      }
+      // 百分比文案是取整后的整数，1% 以内的位移不该重写文本节点
+      if (coverPercentText !== appliedCoverPercentText) {
+        appliedCoverPercentText = coverPercentText
+        coverPositionOutputElement.textContent = coverPercentText
+      }
+      syncCoverActionActivePhase(coverMotionPhase)
+      // 仍然逐帧回调：details.ts:1498 的 onVisualChange 用 position 驱动 3D 开合动画与实时
+      // 位置文案，把它降到「相位变化」会直接变成动画卡顿；这里只去掉无变化的重复 DOM 写入。
       onCoverVisualChange?.({
         position: displayCoverPosition,
         state: coverMotionPhase,
