@@ -1,5 +1,5 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
-import { distance as distance2, pointInRotatedRectangle } from '../plan/geometry'
+import { distance, pointInRotatedRectangle } from '../plan/geometry'
 import { isCourtyardDrawing } from '../loaders/normalization'
 import { itemPlanFootprint, itemPlanFootprintCenter, itemWithPlanFootprint } from '../items/item-posture'
 import { isPointInBounds, boundsIntersectSegment } from '../scene-geometry'
@@ -164,8 +164,8 @@ export function projectedPixelsPerMeter(
   const start = project(from)
   const end = project(to)
   if (!start || !end) return 0
-  const distance = Math.hypot(end.x - start.x, end.y - start.y)
-  return Number.isFinite(distance) ? distance : 0
+  const projectedDistance = Math.hypot(end.x - start.x, end.y - start.y)
+  return Number.isFinite(projectedDistance) ? projectedDistance : 0
 }
 
 /** 屏幕坐标 → 归一化设备坐标（-1..1，Y 轴翻转）。 */ export function screenToNdc(
@@ -190,7 +190,7 @@ function hitsRotationControl(
   pointerPoint: { x: number; y: number },
   hitRadius: number,
 ): boolean {
-  return distance2(pointerPoint, handles.rotationHandle) <= hitRadius
+  return distance(pointerPoint, handles.rotationHandle) <= hitRadius
 }
 
 export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
@@ -217,7 +217,7 @@ export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
   )
     return null
   const hitCorner = handleGeometry.corners.find(
-    (cornerCandidate: any) => distance2(pointerPoint, cornerCandidate.point) <= handleHitRadius,
+    (cornerCandidate: any) => distance(pointerPoint, cornerCandidate.point) <= handleHitRadius,
   )
   if (hitCorner)
     return {
@@ -229,7 +229,7 @@ export function hitTestHandle(runtime: StudioAppRuntime, pointerPoint: any) {
   // 边中点手柄 —— 只改宽度或只改深度（角手柄是两维一起改）；风扇不画边手柄。
   const edgeHandles =
     selectedObject.type === 'fan' ? [] : (handleGeometry.edges as Array<{ point: { x: number; y: number } }>)
-  const hitEdge = edgeHandles.find((edgeCandidate) => distance2(pointerPoint, edgeCandidate.point) <= handleHitRadius)
+  const hitEdge = edgeHandles.find((edgeCandidate) => distance(pointerPoint, edgeCandidate.point) <= handleHitRadius)
   return hitEdge
     ? {
         type: 'resize-item',

@@ -1,7 +1,7 @@
 import { type StudioAppRuntime } from '../app-runtime/contract'
 import { exactHeightBoundsOf } from './editor-3d'
-import { pointInRotatedRectangle as pointInRotatedRectangle2 } from '../plan/geometry'
-import { itemWithPlanFootprint as itemWithPlanFootprint2 } from '../items/item-posture'
+import { pointInRotatedRectangle } from '../plan/geometry'
+import { itemWithPlanFootprint } from '../items/item-posture'
 import { isPlacedItemHidden, isPlacedItemLocked } from '../items/placement/placed-item-state'
 import { itemTypeCatalog, lampItemTypeSet } from '../items/item-catalog'
 import { itemElevationMeaning } from '../loaders/normalization'
@@ -61,7 +61,7 @@ type PlanItemLike = {
 
 /** 命中盒：小件（插座）有一个最小像素下限，必须与 `hitTestPlanItem` 保持一致。 */
 function hitBoxFor(item: PlanItemLike, pixelsPerMeter: number, zoom: number) {
-  if (item.type !== 'smart-socket-86') return itemWithPlanFootprint2(item, pixelsPerMeter)
+  if (item.type !== 'smart-socket-86') return itemWithPlanFootprint(item, pixelsPerMeter)
   const minimum = 12 / (pixelsPerMeter * zoom)
   return { ...item, width: Math.max(item.width, minimum), depth: Math.max(item.depth, minimum) }
 }
@@ -122,7 +122,7 @@ function collectOverlapCandidates(runtime: StudioAppRuntime, planPoint: { x: num
   const allItems = appCtx.studioState.items as unknown as PlanItemLike[]
   allItems.forEach((item, index) => {
     if (!isOverlapCandidateItem(runtime, item)) return
-    if (!pointInRotatedRectangle2(planPoint, hitBoxFor(item, pixelsPerMeter, zoom), pixelsPerMeter)) return
+    if (!pointInRotatedRectangle(planPoint, hitBoxFor(item, pixelsPerMeter, zoom), pixelsPerMeter)) return
     hits.push({ item, index, bounds: exactHeightBoundsOf(runtime, item.id) })
   })
   // 与「已放置」清单同序（高度上限 → 下限 → 楼层内原序），列表与浮层的顺序才一致。

@@ -646,9 +646,9 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       ctx.ibeEffectRotationElement,
     ])
       effectSizeInputElement.disabled = effectLayoutMode === 'fill'
-    const bL2 = ctx.readEffectNaturalSize(effectProperties)
-    ctx.ibeEffectSizeHintElement.textContent = bL2
-      ? '原始尺寸：' + roundField(bL2.width) + ' × ' + roundField(bL2.height) + '；仅支持等比缩放。'
+    const naturalSize = ctx.readEffectNaturalSize(effectProperties)
+    ctx.ibeEffectSizeHintElement.textContent = naturalSize
+      ? '原始尺寸：' + roundField(naturalSize.width) + ' × ' + roundField(naturalSize.height) + '；仅支持等比缩放。'
       : '效果图片将按原始尺寸等比缩放。'
     const effectLayerName = iconButtonEffectInspectorLayer(
       createdInstanceConfig,

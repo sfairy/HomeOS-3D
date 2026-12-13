@@ -1124,9 +1124,9 @@ export function collectChangedComponents(
       editorComponentStructure(previousEntry.component) !== editorComponentStructure(nextEntry.component)
     )
       return null
-    const { children: component3, ...component4 } = previousEntry.component,
-      { children: component5, ...component6 } = nextEntry.component
-    if (JSON.stringify(component4) !== JSON.stringify(component6)) {
+    const { children: component3, ...previousComponentWithoutChildren } = previousEntry.component,
+      { children: component5, ...nextComponentWithoutChildren } = nextEntry.component
+    if (JSON.stringify(previousComponentWithoutChildren) !== JSON.stringify(nextComponentWithoutChildren)) {
       if (!deps.editorCtx.editorRenderer.componentHosts.has(componentIdKey)) {
         let ancestorEntry = nextEntry
         for (; ancestorEntry.parentId; ) ancestorEntry = nextEntries.entries.get(ancestorEntry.parentId)

@@ -574,8 +574,8 @@ export function createContactShadowController({
     fallbackMaterial: any,
     refreshCasterVisibility: any,
   ) {
-    const $e2: SurfaceLevel[] = resolveSurfaceLevels(casterMeshes, floorBaseY),
-      levelHeights = $e2.map((surfaceLevel) => surfaceLevel.height)
+    const surfaceLevels: SurfaceLevel[] = resolveSurfaceLevels(casterMeshes, floorBaseY),
+      levelHeights = surfaceLevels.map((surfaceLevel) => surfaceLevel.height)
     if (((surfaceEntry.uniforms.plan2SurfaceOpacity.value = 0), !levelHeights.length)) {
       surfaceEntry.surface?.dispose(),
         surfaceEntry.lookup?.dispose(),
@@ -638,7 +638,7 @@ export function createContactShadowController({
       let batchStartedAt = now(),
         batchPassCount = 0
       for (let levelIndex = 0; levelIndex < levelHeights.length; levelIndex++) {
-        bakeCamera.position.set(surfaceCenterX, floorBaseY + $e2[levelIndex].top + 0.003, surfaceCenterZ),
+        bakeCamera.position.set(surfaceCenterX, floorBaseY + surfaceLevels[levelIndex].top + 0.003, surfaceCenterZ),
           bakeCamera.lookAt(surfaceCenterX, bakeCamera.position.y + 1, surfaceCenterZ),
           bakeCamera.updateMatrixWorld(true),
           refreshCasterVisibility(bakeCamera),
@@ -690,7 +690,7 @@ export function createContactShadowController({
           continue
         const max = Math.max(
           1,
-          Math.min(65535, Math.floor((($e2[nearestLevelIndex].top + 0.003) / maxLookupHeight) * 65535)),
+          Math.min(65535, Math.floor(((surfaceLevels[nearestLevelIndex].top + 0.003) / maxLookupHeight) * 65535)),
         )
         ;(uint8Array[lookupIndex * 4] = nearestLevelIndex % ceil),
           (uint8Array[lookupIndex * 4 + 1] = Math.floor(nearestLevelIndex / ceil)),
