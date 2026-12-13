@@ -140,17 +140,20 @@ def is_latest_fulfilled_grant(
     my_moment = _fulfilled_grant_moment(order)
     if my_moment is None:
         return True
-    for other in session.scalars(
-        select(Order)
+    # 只问「有没有更晚的一笔」，把比较交给数据库：原先要把同商品的全部履约单
+    # 整行取回再在 Python 里逐条比时刻，重复购买越多读得越多，结论却只是一个布尔值。
+    # ``coalesce`` 与 :func:`_fulfilled_grant_moment` 的「没有 fulfilled_at 就用
+    # created_at」逐字对应。
+    newer = session.scalars(
+        select(Order.id)
         .where(Order.id != order.id)
         .where(Order.license_id == license_id)
         .where(Order.product_id == product_id)
         .where(Order.status == "fulfilled")
-    ):
-        other_moment = _fulfilled_grant_moment(other)
-        if other_moment is not None and other_moment > my_moment:
-            return False
-    return True
+        .where(func.coalesce(Order.fulfilled_at, Order.created_at) > my_moment)
+        .limit(1)
+    ).first()
+    return newer is None
 
 
 def _restore_entitlement_window(snapshot: dict[str, Any], entitlement: Entitlement) -> None:
@@ -172,14 +175,29 @@ def revert_license_change(session: Session, *, order: Order, license: License) -
     if not isinstance(snapshot, dict) or not snapshot:
         return False
 
-    for entitlement in session.scalars(select(Entitlement).where(Entitlement.license_id == license.id)):
-        if entitlement.product_id != order.product_id:
-            continue
-        if has_other_live_grant(session, order=order, license_id=license.id, product_id=order.product_id):
+    # 这两个判据只与 (license_id, order.product_id) 有关，与循环里的权益行无关：
+    # 原先放在循环内，重复购买的授权上每行权益都要重复查两次库。
+    entitlements = session.scalars(
+        select(Entitlement)
+        .where(Entitlement.license_id == license.id)
+        .where(Entitlement.product_id == order.product_id)
+    ).all()
+    other_live_grant = False
+    restores_window = False
+    if entitlements:
+        other_live_grant = has_other_live_grant(
+            session, order=order, license_id=license.id, product_id=order.product_id
+        )
+        # 只有「还有别的有效发放」时才需要判是不是最新一笔（与原先的短路求值一致）
+        restores_window = other_live_grant and is_latest_fulfilled_grant(
+            session, order, license.id, order.product_id
+        )
+    for entitlement in entitlements:
+        if other_live_grant:
             # 还有别的有效发放：不能停用这条权益。仅当本单是该商品最新履约单时，
             # 才把窗口还原为本单快照（收回本单叠加时长）；否则留下当前窗口，
             # 避免旧单退款抹掉更新一笔已付时长。
-            if is_latest_fulfilled_grant(session, order, license.id, order.product_id):
+            if restores_window:
                 _restore_entitlement_window(snapshot, entitlement)
             continue
         entitlement.active = False
