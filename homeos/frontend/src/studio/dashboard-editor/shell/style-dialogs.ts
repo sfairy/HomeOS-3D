@@ -150,12 +150,14 @@ export function openNavigationStyleApplyDialog(deps: StyleDialogsDeps) {
     deps.navigationStyleApplyPropertiesElement.replaceChildren(
       ...navigationStyleKeys.map((deleteAssetFolderError: any) => {
         const isNavigationIconMenuHidden = (entryStateEntry as any)[deleteAssetFolderError],
-          $e8 = deps.entryStateRecord(createdInstanceName, deleteAssetFolderError)
+          previousEntryValue = deps.entryStateRecord(createdInstanceName, deleteAssetFolderError)
         return createNavigationStyleApplyOption({
           value: deleteAssetFolderError,
           label: isNavigationIconMenuHidden.label,
           detail:
-            isNavigationIconMenuHidden.group + ' · ' + deps.onDeleteAssetCancelButtonClick(deleteAssetFolderError, $e8),
+            isNavigationIconMenuHidden.group +
+            ' · ' +
+            deps.onDeleteAssetCancelButtonClick(deleteAssetFolderError, previousEntryValue),
         })
       }),
     ),

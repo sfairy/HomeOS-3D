@@ -258,7 +258,7 @@ export function syncEffectAssetSelection(deps: PopupInspectorsDeps, effectOwnerC
 
 export function assignActionControlIds(_deps: PopupInspectorsDeps, controlElement: any) {
   const formId = controlElement.closest('.inspector-form[id]')?.id || 'component-action',
-    replace3 = String(controlElement.dataset.actionTrigger || 'action').replace(/[^a-zA-Z0-9_-]/g, '-'),
+    actionTriggerSlug = String(controlElement.dataset.actionTrigger || 'action').replace(/[^a-zA-Z0-9_-]/g, '-'),
     idSelectorPairs = [
       ['[data-action-target]', 'target'],
       ['[data-popup-source]', 'popup-source'],
@@ -271,7 +271,7 @@ export function assignActionControlIds(_deps: PopupInspectorsDeps, controlElemen
     targetControlElement &&
       !targetControlElement.id &&
       !targetControlElement.name &&
-      (targetControlElement.id = formId + '-' + replace3 + '-' + idSuffix)
+      (targetControlElement.id = formId + '-' + actionTriggerSlug + '-' + idSuffix)
   }
 }
 

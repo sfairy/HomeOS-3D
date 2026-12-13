@@ -854,8 +854,8 @@ export function renderPagedPickerDialog(
         '[data-editor-picker-value]',
       )
       if (!popupListItemElement || !templateItemElementElement.contains(popupListItemElement)) return
-      const editorPickerValue2 = popupListItemElement.dataset.editorPickerValue
-      popupIdRef.close(), onAddComponentButtonClickState(editorPickerValue2)
+      const pickerValue = popupListItemElement.dataset.editorPickerValue
+      popupIdRef.close(), onAddComponentButtonClickState(pickerValue)
     }),
     (deps.popupBeingRenamedValue = popupIdRef),
     popupBeingRenamedName?.setAttribute('aria-expanded', 'true'),

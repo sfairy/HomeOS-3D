@@ -4926,7 +4926,7 @@ export function bootEditor(): void {
             )?.component
             if (!navigationVisibilityComponentId || !navigationLabelTextInputElement(navigationVisibilityComponentId))
               return
-            const $e7 = entryStateRecord(navigationVisibilityComponentId, navigationVisibilityProperty)
+            const previousVisibilityEntry = entryStateRecord(navigationVisibilityComponentId, navigationVisibilityProperty)
             ;(navigationVisibilityComponentId.properties = {
               ...(navigationVisibilityComponentId.properties || {}),
               [navigationVisibilityProperty]:
@@ -4935,7 +4935,7 @@ export function bootEditor(): void {
               onImageAssetUploadButtonClick(
                 onNavigationVisibilityButtonClickState,
                 navigationVisibilityProperty,
-                $e7,
+                previousVisibilityEntry,
                 entryStateRecord(navigationVisibilityComponentId, navigationVisibilityProperty),
               )
           })
