@@ -22,7 +22,7 @@ export function configuredModuleKinds(moduleConfigSource: Record<string, any> = 
   return [
     /**
      * `overview` 必须排在最前：舞台导航的第一个页签是「3D」（总览），
-     * `stage/refresh.ts` 用 `configuredModuleKinds2.indexOf(kind) < 0` 决定页签是否隐藏，
+     * `stage/refresh.ts` 用 `configuredModuleKinds.indexOf(kind) < 0` 决定页签是否隐藏，
      * 少了这一项，「3D」页签会被无条件隐藏、点击也被 `switchModule` 的
      * `includes` 判断拒掉 —— 表现为「导航里的 3D 按钮不见了」。
      * 它本身没有设备配置，但确实是可配置的一级导航分类（`FLOOR_CATEGORY_CHOICES`
