@@ -5,16 +5,16 @@ import { componentLabel, removeComponent } from '../editor'
 import { confirmAction } from '../../shared/ui'
 
 export async function deleteComponentIds(deps: ComponentEditingDeps, deleteComponentId: unknown) {
-  const nl5 = deps.removalPageEntry(deleteComponentId)
-  if (!nl5.length) {
+  const removalPage = deps.removalPageEntry(deleteComponentId)
+  if (!removalPage.length) {
     deps.handleOperationError(new Error('没有找到要删除的控件。'))
     return
   }
   const targetLabel =
-    nl5.length > 1
-      ? '已选择的 ' + nl5.length + ' 个控件'
+    removalPage.length > 1
+      ? '已选择的 ' + removalPage.length + ' 个控件'
       : componentLabel(
-          findComponent(deps.editorCtx.activeProject?.document, nl5[0])?.component || {
+          findComponent(deps.editorCtx.activeProject?.document, removalPage[0])?.component || {
             type: '控件',
           },
         )
@@ -26,7 +26,7 @@ export async function deleteComponentIds(deps: ComponentEditingDeps, deleteCompo
     tone: 'danger',
   })
   if (!confirmed) return
-  const deleteIdSet = new Set(nl5)
+  const deleteIdSet = new Set(removalPage)
   deps.editorCtx.selectedComponentIdsSet = new Set(
     [...deps.editorCtx.selectedComponentIdsSet].filter((deletedComponentId) => !deleteIdSet.has(deletedComponentId)),
   )
@@ -35,6 +35,6 @@ export async function deleteComponentIds(deps: ComponentEditingDeps, deleteCompo
   if (deleteIdSet.has(deps.editorCtx.selectionAnchorComponentId))
     deps.editorCtx.selectionAnchorComponentId = deps.editorCtx.selectedComponentId
   deps.mutateDocument((documentDraft: unknown) => {
-    for (const componentId of nl5) removeComponent(documentDraft, componentId)
+    for (const componentId of removalPage) removeComponent(documentDraft, componentId)
   })
 }

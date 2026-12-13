@@ -393,7 +393,7 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
     '--i3d-navigation-bottom',
     Math.max(12, navigationBottomOffset - 50 * categoryScaleFactor) + 'px',
   )
-  const us2 = deps.computePopupPlacement({
+  const popupPlacement = deps.computePopupPlacement({
     width: width3,
     height: height2,
     panelWidth: lightPanelWidth,
@@ -405,10 +405,10 @@ export function syncLayoutMetricsCore(deps: StageLayersSyncDeps) {
       ? deps.lightPanelSection.scrollHeight
       : 0,
   })
-  deps.lightPanelSection.style.setProperty('--i3d-control-top', us2.top + 'px'),
-    deps.lightPanelSection.style.setProperty('--i3d-control-scale', String(us2.scale)),
-    deps.lightPanelSection.style.setProperty('--i3d-control-max-height', us2.maxHeight + 'px'),
-    (deps.lightPanelSection.style.right = us2.right + 'px'),
+  deps.lightPanelSection.style.setProperty('--i3d-control-top', popupPlacement.top + 'px'),
+    deps.lightPanelSection.style.setProperty('--i3d-control-scale', String(popupPlacement.scale)),
+    deps.lightPanelSection.style.setProperty('--i3d-control-max-height', popupPlacement.maxHeight + 'px'),
+    (deps.lightPanelSection.style.right = popupPlacement.right + 'px'),
     Object.assign(deps.presentationLayerElement.style, {
       width: width3 + 'px',
       height: height2 + 'px',

@@ -216,7 +216,7 @@ export function createClimatePanel({
     },
     rootElement = hostElement || createElement('section', '')
   rootElement.classList.add('i3d-climate-panel')
-  const je2 = createPopupPickers(rootElement, createElement),
+  const popupPickers = createPopupPickers(rootElement, createElement),
     headingElement = createElement('div', 'i3d-climate-heading i3d-popup-heading'),
     titleElement = createElement('h3', '', '空调'),
     statusElement = createElement('p', '', '尚未绑定设备'),
@@ -639,7 +639,7 @@ export function createClimatePanel({
       ),
     )
   function buildChoiceGroups() {
-    je2.close(), replaceChildren(mainGroupsElement), (choiceButtons = [])
+    popupPickers.close(), replaceChildren(mainGroupsElement), (choiceButtons = [])
     // 温控卡形态：壁挂炉只保留「运行模式 / 预设 / 方向」，风速与摆风交给空调卡。
     // 判据与上游一致 —— 只有显式 `climate` 才是空调卡，其余（含未设置）都按温控卡。
     // 注意这里在 `render` 之外，不能用 `activeItem`，只能直接读 `viewModel.item`。
@@ -725,7 +725,7 @@ export function createClimatePanel({
             (optionValues.length > 4 ||
               optionValues.some((listedOption: any) => [...(optionLabels[listedOption] || listedOption)].length > 8))))
       ) {
-        const groupPicker = je2.create(groupLabel, optionValues, optionLabels, (pickedValue: any) =>
+        const groupPicker = popupPickers.create(groupLabel, optionValues, optionLabels, (pickedValue: any) =>
           deviceState.purifier && service === 'set_preset_mode'
             ? requestPresetOrMode(service, pickedValue)
             : requestControl(service, pickedValue),
@@ -1067,7 +1067,7 @@ export function createClimatePanel({
           entryLabel =
             controlEntry.labels[entryValue] ||
             (controlEntry.field === 'mode' ? climateModeLabel2(entryValue) : entryValue)
-        je2.sync(controlEntry, entryValue, entryLabel, !isControllable)
+        popupPickers.sync(controlEntry, entryValue, entryLabel, !isControllable)
       } else
         controlEntry.element.setAttribute(
           'aria-pressed',
@@ -1191,7 +1191,7 @@ export function createClimatePanel({
     isDisposed ||
       ((isDisposed = true),
       instanceId++,
-      je2.close(),
+      popupPickers.close(),
       clearPendingState(),
       speedFeedback.reset(),
       feedbackTracker.dispose(),
@@ -1211,7 +1211,7 @@ export function createClimatePanel({
       dispose: dispose,
       cancelPending() {
         instanceId++,
-          je2.close(),
+          popupPickers.close(),
           (pendingControlCount = 0),
           (pendingControlPromise = Promise.resolve()),
           (isSending = false),

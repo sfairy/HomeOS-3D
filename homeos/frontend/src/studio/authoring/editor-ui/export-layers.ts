@@ -20,7 +20,7 @@ interface StudioExportLayerDeps {
 
 export function renderExportLayers(deps: StudioExportLayerDeps) {
   if (!deps.exportGroupFilesElement) return
-  const wl2 = deps.getOrderedFloorList(),
+  const orderedFloors = deps.getOrderedFloorList(),
     exportLayerItems: any = [],
     addExportLayerItem = (layerFileKey: any, layerLabel: any, layerNote: any) => {
       const exportLayerRow = document.createElement('li'),
@@ -37,11 +37,11 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
         exportLayerItems.push(exportLayerRow)
     }
   deps
-    .listScreenRows(wl2)
+    .listScreenRows(orderedFloors)
     .forEach(({ floor: layerFloor, item: renderExportLayersScreenItem, index: screenIndex, key: screenKey }: any) => {
       const screenLayerName =
         '' +
-        (wl2.length > 1 ? layerFloor.name + '-' : '') +
+        (orderedFloors.length > 1 ? layerFloor.name + '-' : '') +
         (renderExportLayersScreenItem.screenLayerName || '电视画面 ' + (screenIndex + 1))
       addExportLayerItem(
         'screen:' + screenKey,
@@ -50,7 +50,7 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
       )
     }),
     deps
-      .listChargingRows(wl2)
+      .listChargingRows(orderedFloors)
       .forEach(
         ({
           floor: vehicleLayerFloor,
@@ -60,7 +60,7 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
         }: any) => {
           const vehicleLayerName =
             '' +
-            (wl2.length > 1 ? vehicleLayerFloor.name + '-' : '') +
+            (orderedFloors.length > 1 ? vehicleLayerFloor.name + '-' : '') +
             (renderExportLayersVehicleItem.chargingLayerName || '汽车充电 ' + (vehicleIndex + 1))
           addExportLayerItem(
             'vehicle:' + vehicleKey,
@@ -70,10 +70,12 @@ export function renderExportLayers(deps: StudioExportLayerDeps) {
         },
       ),
     deps
-      .listLightGroupRows(wl2)
+      .listLightGroupRows(orderedFloors)
       .forEach(({ floor: groupLayerFloor, group: layerLightGroup, index: groupIndex, key: groupLayerKey }: any) => {
         const groupLayerName =
-          '' + (wl2.length > 1 ? groupLayerFloor.name + '-' : '') + (layerLightGroup.name || '灯组-' + (groupIndex + 1))
+          '' +
+          (orderedFloors.length > 1 ? groupLayerFloor.name + '-' : '') +
+          (layerLightGroup.name || '灯组-' + (groupIndex + 1))
         addExportLayerItem(
           'group:' + groupLayerKey,
           sanitizeExportName(groupLayerName, '灯组-' + (groupIndex + 1)) + '.' + EXPORT_IMAGE_EXTENSION,

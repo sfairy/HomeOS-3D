@@ -348,12 +348,12 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     ctx.onGlobalColorPickerHexTextInputInput(createdInstanceConfig),
   )
   const isNavigationButton = createdInstanceConfig?.type === 'panel-frame',
-    re2 = ctx.navigationLabelTextInputElement(createdInstanceConfig),
+    navigationLabelInput = ctx.navigationLabelTextInputElement(createdInstanceConfig),
     isGroup = createdInstanceConfig?.type === 'group',
     // 页面背景：仪表盘文档组件，检查器与其它 inspector 同级。
     isPageBackground = createdInstanceConfig?.type === 'page-background'
   sweepStalePreviewStates(ctx, createdInstanceConfig?.id, [
-    [ctx.navigationPreviewStateByComponentId, Boolean(re2)],
+    [ctx.navigationPreviewStateByComponentId, Boolean(navigationLabelInput)],
     [ctx.iconButtonEffectPreviewStateByComponentId, isIconButtonEffect],
     [ctx.iconButtonPreviewStateByComponentId, isIconButtonLike],
     [ctx.airConditionerPreviewStateByComponentId, isAirConditioner],
@@ -379,7 +379,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     isEventLogWall ||
     isNavigationButton ||
     isPageBackground ||
-    re2
+    navigationLabelInput
   ;(ctx.inspectorEmptyElement.hidden = hasInspector),
     isGroup &&
       (ctx.inspectorEmptyElement.querySelector('p').textContent =
@@ -399,7 +399,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     (ctx.lineChartInspectorElement.hidden = !isLineChart),
     (ctx.eventLogWallInspectorElement.hidden = !isEventLogWall),
     (ctx.panelFrameInspectorFormElement.hidden = !isNavigationButton),
-    (ctx.navigationInspectorFormElement.hidden = !re2)
+    (ctx.navigationInspectorFormElement.hidden = !navigationLabelInput)
   // 页面背景：显隐与字段填充都在模块里（`page-background-inspector` 节点常驻）。
   // 这里只转发两个宿主能力，避免再给本函数加分支。
   applyPageBackgroundInspector(createdInstanceConfig, ctx)
@@ -726,7 +726,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       ctx.syncVacuumMapInspector(createdInstanceConfig)
     return
   }
-  if (re2) {
+  if (navigationLabelInput) {
     ctx.runShadow(ctx.navigationIconMenuElement.hidden ? null : 'navigation-icon'),
       ctx.syncNavigationInspector(createdInstanceConfig)
     return

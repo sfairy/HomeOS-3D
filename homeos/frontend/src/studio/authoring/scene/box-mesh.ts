@@ -125,9 +125,12 @@ export function addArchitectureMesh(
   architectureColor: any,
   architectureOptions: ArchitectureMeshOptions = {},
 ) {
-  const fv2 = mergeBoxGeometries(deps, architectureSpecs)
-  if (!fv2) return null
-  const architectureMesh = new THREE.Mesh(fv2, createBoxMaterial(deps, architectureColor, architectureOptions))
+  const mergedGeometry = mergeBoxGeometries(deps, architectureSpecs)
+  if (!mergedGeometry) return null
+  const architectureMesh = new THREE.Mesh(
+    mergedGeometry,
+    createBoxMaterial(deps, architectureColor, architectureOptions),
+  )
   return (
     (architectureMesh.castShadow = architectureOptions.castShadow !== false),
     (architectureMesh.receiveShadow = architectureOptions.receiveShadow !== false),

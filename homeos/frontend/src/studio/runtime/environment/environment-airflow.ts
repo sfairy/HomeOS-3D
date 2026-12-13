@@ -409,9 +409,11 @@ export function createEnvironmentAirflow({
       )
     for (const bindingConfig of flatMap) {
       if (bindingConfig.visible === false || bindingConfig.modelId == null) continue
-      const ee2 = sceneModelKey(bindingConfig.floorId, bindingConfig.modelId),
-        bindingKey = bindingConfig.bathEffect ? ee2 + '/' + bindingConfig.bathEffect : ee2,
-        boundModel = map.get(ee2)
+      const bindingSceneModelKey = sceneModelKey(bindingConfig.floorId, bindingConfig.modelId),
+        bindingKey = bindingConfig.bathEffect
+          ? bindingSceneModelKey + '/' + bindingConfig.bathEffect
+          : bindingSceneModelKey,
+        boundModel = map.get(bindingSceneModelKey)
       if (
         !boundModel ||
         // 这些设备自带叶片/加热腔体动画，叠气流条纹会穿模（吊扇同样在列）。

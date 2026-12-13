@@ -299,21 +299,22 @@ function bindColorPickerKeyboard(deps: ShellControlsDeps) {
 
 export function setWorkspaceHasProject(deps: ShellControlsDeps) {
   if (!deps.editorCtx.activeColorInputElement) return
-  const he2 = deps.editorCtx.activeColorInputElement,
-    isPositionColorPicker = normalizedHexColor(he2.value) !== deps.editorCtx.activeColorHex
+  const activeColorInputElement = deps.editorCtx.activeColorInputElement,
+    isPositionColorPicker = normalizedHexColor(activeColorInputElement.value) !== deps.editorCtx.activeColorHex
   ;(deps.globalColorPickerElement.hidden = true),
     (deps.editorCtx.activeColorInputElement = null),
     (deps.editorCtx.colorPickerDragPointerId = null),
     isPositionColorPicker &&
-      he2.dispatchEvent(
+      activeColorInputElement.dispatchEvent(
         new Event('change', {
           bubbles: true,
         }),
       ),
-    deps.coverKindDraftDocument(he2)
+    deps.coverKindDraftDocument(activeColorInputElement)
   // 焦点还原：关掉取色器时键盘焦点必须回到最初触发它的输入框，
   // 否则焦点会落到 body（下一次 Tab 从页面开头重新开始）。
-  if (he2 instanceof HTMLElement && he2.isConnected) he2.focus()
+  if (activeColorInputElement instanceof HTMLElement && activeColorInputElement.isConnected)
+    activeColorInputElement.focus()
 }
 
 export function hasActiveProject(deps: ShellControlsDeps) {

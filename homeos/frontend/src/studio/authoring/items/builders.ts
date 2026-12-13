@@ -29,7 +29,17 @@ import { beamCapGeometry, beamSideGeometry, pillarBeamJoint } from '../plan/stru
  */
 
 function buildBath(scope: ItemModelScope): boolean {
-  const { itemModelNode, modelItem, width6, depth, height6, yt4, furnitureSoft, furnitureLight, furnitureDark } = scope
+  const {
+    itemModelNode,
+    modelItem,
+    width6,
+    depth,
+    height6,
+    backgroundSettingsSnapshot,
+    furnitureSoft,
+    furnitureLight,
+    furnitureDark,
+  } = scope
 
   if (modelItem.type === 'toilet') {
     const toiletBaseMesh = new THREE.Mesh(
@@ -278,7 +288,7 @@ function buildBath(scope: ItemModelScope): boolean {
           itemModelNode,
           [0.026, 0.026, height6 * 0.16],
           [bathtubFootX, height6 * 0.08, bathtubFootZ],
-          yt4.furnitureDark,
+          backgroundSettingsSnapshot.furnitureDark,
           {
             segments: 12,
             metalness: 0.42,
@@ -390,32 +400,44 @@ const BATH_HEATER_SIZE = Object.freeze({ width: 0.6, depth: 0.3, height: 0.1 })
  * 供气流特效按安装面定位，当前没有消费方也不产生额外开销。
  */
 function buildBathHeater(scope: ItemModelScope): boolean {
-  const { itemModelNode, modelItem, yt4 } = scope
+  const { itemModelNode, modelItem, backgroundSettingsSnapshot } = scope
   if (modelItem.type !== 'bath-heater') return false
 
   const width = Number(modelItem.width) || BATH_HEATER_SIZE.width
   const depth = Number(modelItem.depth) || BATH_HEATER_SIZE.depth
   const height = Number(modelItem.height) || BATH_HEATER_SIZE.height
-  const warmWood = Boolean(yt4.warmWood)
+  const warmWood = Boolean(backgroundSettingsSnapshot.warmWood)
 
   // 暖木色下灯面偏暖、风口偏棕，冷色主题保持中性灰绿；与上游 `pb()` 同口径。
   const diffuserColor = warmWood ? 0xffefe8 : 0xe8f0e2
   const diffuserEmissive = warmWood ? 0xfff2e0 : 0xdff0e6
-  const recessColor = yt4.applianceDark
+  const recessColor = backgroundSettingsSnapshot.applianceDark
   const louverColor = warmWood ? 0x94897a : 0x83909a
 
   // 外壳：主机身，略小于安装尺寸，留出面板边框。
-  box(itemModelNode, [width * 0.91, height * 0.76, depth * 0.83], [0, -height * 0.38, 0], yt4.appliance, {
-    radius: Math.min(width * 0.91, height * 0.76, depth * 0.83) * 0.2,
-    roughness: 0.57,
-  })
+  box(
+    itemModelNode,
+    [width * 0.91, height * 0.76, depth * 0.83],
+    [0, -height * 0.38, 0],
+    backgroundSettingsSnapshot.appliance,
+    {
+      radius: Math.min(width * 0.91, height * 0.76, depth * 0.83) * 0.2,
+      roughness: 0.57,
+    },
+  )
   // 接缝：机身与面板之间的深色分模线。
-  box(itemModelNode, [width * 0.98, height * 0.075, depth * 0.96], [0, -height * 0.735, 0], yt4.applianceDark, {
-    rounded: false,
-    roughness: 0.64,
-  })
+  box(
+    itemModelNode,
+    [width * 0.98, height * 0.075, depth * 0.96],
+    [0, -height * 0.735, 0],
+    backgroundSettingsSnapshot.applianceDark,
+    {
+      rounded: false,
+      roughness: 0.64,
+    },
+  )
   // 面板边框：与吊顶贴合的外圈。
-  box(itemModelNode, [width, height * 0.175, depth], [0, -height * 0.82, 0], yt4.applianceSoft, {
+  box(itemModelNode, [width, height * 0.175, depth], [0, -height * 0.82, 0], backgroundSettingsSnapshot.applianceSoft, {
     radius: Math.min(width, height * 0.175, depth) * 0.2,
     roughness: 0.35,
   })
@@ -480,7 +502,17 @@ function buildBathHeater(scope: ItemModelScope): boolean {
  */
 
 function buildClimateSecurity(scope: ItemModelScope): boolean {
-  const { itemModelNode, modelItem, width6, depth, height6, yt4, furnitureSoft, furnitureLight, furnitureDark } = scope
+  const {
+    itemModelNode,
+    modelItem,
+    width6,
+    depth,
+    height6,
+    backgroundSettingsSnapshot,
+    furnitureSoft,
+    furnitureLight,
+    furnitureDark,
+  } = scope
 
   if (modelItem.type === 'wallac') {
     box(itemModelNode, [width6, height6, depth], [0, height6 * 0.5, 0], furnitureLight, {
@@ -572,11 +604,11 @@ function buildClimateSecurity(scope: ItemModelScope): boolean {
       })
     return true
   } else if (modelItem.type === 'camera' || modelItem.type === 'presence') {
-    addSecurityModel(THREE, itemModelNode, modelItem, yt4)
+    addSecurityModel(THREE, itemModelNode, modelItem, backgroundSettingsSnapshot)
     return true
   } else if (modelItem.type === 'nas') {
-    const applianceSoft = yt4.applianceSoft ?? furnitureSoft,
-      applianceDark = yt4.applianceDark ?? furnitureDark
+    const applianceSoft = backgroundSettingsSnapshot.applianceSoft ?? furnitureSoft,
+      applianceDark = backgroundSettingsSnapshot.applianceDark ?? furnitureDark
     box(itemModelNode, [width6, height6 * 0.94, depth * 0.94], [0, height6 * 0.53, -depth * 0.03], applianceSoft, {
       radius: Math.min(width6, height6, depth) * 0.025,
       roughness: 0.82,
@@ -690,7 +722,7 @@ function buildDecor(scope: ItemModelScope): boolean {
     width6,
     depth,
     height6,
-    yt4,
+    backgroundSettingsSnapshot,
     furniture,
     furnitureSoft,
     furnitureDark,
@@ -747,8 +779,8 @@ function buildDecor(scope: ItemModelScope): boolean {
       })
     return true
   } else if (modelItem.type === 'floorlamp') {
-    const floorLampBody = yt4.floorLampBody ?? furnitureDark,
-      floorLampBody2 = yt4.floorLampBody ?? furnitureSoft,
+    const floorLampBody = backgroundSettingsSnapshot.floorLampBody ?? furnitureDark,
+      floorLampBody2 = backgroundSettingsSnapshot.floorLampBody ?? furnitureSoft,
       floorlampBaseX = -width6 * 0.34,
       floorlampShadeX = width6 * 0.31,
       floorlampBaseRadius = Math.min(width6 * 0.13, depth * 0.34),
@@ -798,7 +830,7 @@ function buildDecor(scope: ItemModelScope): boolean {
         itemModelNode,
         [floorlampShadeRadius * 0.94, floorlampShadeRadius * 0.98, 0.025],
         [floorlampShadeX, floorlampShadeY, 0],
-        yt4.floorLampBody ? yt4.applianceSoft : furnitureDark,
+        backgroundSettingsSnapshot.floorLampBody ? backgroundSettingsSnapshot.applianceSoft : furnitureDark,
         {
           segments: 32,
           metalness: 0.12,
@@ -871,7 +903,7 @@ function buildDecor(scope: ItemModelScope): boolean {
               roughness: 0.9,
             }),
           ),
-          plantWarmWoodScale = yt4.warmWood ? 1.85 : 1
+          plantWarmWoodScale = backgroundSettingsSnapshot.warmWood ? 1.85 : 1
         plantBerryMesh.scale.set(
           width6 * 0.045 * plantWarmWoodScale,
           height6 * 0.085 * plantWarmWoodScale,
@@ -1584,7 +1616,16 @@ function buildLaundry(scope: ItemModelScope): boolean {
  */
 
 function buildLightingGlass(scope: ItemModelScope): boolean {
-  const { itemModelNode, modelItem, width6, depth, height6, yt4, furnitureSoft, furnitureLight } = scope
+  const {
+    itemModelNode,
+    modelItem,
+    width6,
+    depth,
+    height6,
+    backgroundSettingsSnapshot,
+    furnitureSoft,
+    furnitureLight,
+  } = scope
 
   if (modelItem.type === 'walllamp') {
     const walllampMountZ = -depth * 0.5 + 0.018,
@@ -1593,16 +1634,22 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
         metalness: 0.64,
         roughness: 0.22,
       }
-    box(itemModelNode, [width6 * 0.68, height6 * 0.5, 0.035], [0, height6 * 0.52, walllampMountZ], yt4.furniture, {
-      radius: 0.02,
-      metalness: 0.18,
-      roughness: 0.46,
-    }),
+    box(
+      itemModelNode,
+      [width6 * 0.68, height6 * 0.5, 0.035],
+      [0, height6 * 0.52, walllampMountZ],
+      backgroundSettingsSnapshot.furniture,
+      {
+        radius: 0.02,
+        metalness: 0.18,
+        roughness: 0.46,
+      },
+    ),
       cyl(
         itemModelNode,
         [width6 * 0.11, width6 * 0.11, 0.035],
         [0, height6 * 0.57, walllampMountZ - 0.012],
-        yt4.furnitureSoft,
+        backgroundSettingsSnapshot.furnitureSoft,
         {
           segments: 24,
           rotationX: Math.PI / 2,
@@ -1610,11 +1657,17 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
           roughness: 0.34,
         },
       ),
-      box(itemModelNode, [0.04, height6 * 0.2, depth * 0.28], [0, height6 * 0.57, -depth * 0.3], yt4.furniture, {
-        ...walllampBracketOptions,
-        metalness: 0.18,
-        roughness: 0.46,
-      })
+      box(
+        itemModelNode,
+        [0.04, height6 * 0.2, depth * 0.28],
+        [0, height6 * 0.57, -depth * 0.3],
+        backgroundSettingsSnapshot.furniture,
+        {
+          ...walllampBracketOptions,
+          metalness: 0.18,
+          roughness: 0.46,
+        },
+      )
     const walllampShadeMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(width6 * 0.3, width6 * 0.19, height6 * 0.38, 24, 1, true),
       new THREE.MeshStandardMaterial({
@@ -1653,7 +1706,7 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
       itemModelNode,
       [glasspartitionGlassWidth, glasspartitionGlassHeight, Math.max(depth * 0.24, 0.012)],
       [0, height6 * 0.5, 0],
-      yt4.glass,
+      backgroundSettingsSnapshot.glass,
       {
         rounded: false,
         transparent: true,
@@ -1671,28 +1724,28 @@ function buildLightingGlass(scope: ItemModelScope): boolean {
         itemModelNode,
         [width6, glasspartitionFrameWidth, glasspartitionFrameDepth],
         [0, glasspartitionFrameWidth * 0.5, 0],
-        yt4.frame,
+        backgroundSettingsSnapshot.frame,
         glasspartitionFrameOptions,
       ),
       box(
         itemModelNode,
         [width6, glasspartitionFrameWidth, glasspartitionFrameDepth],
         [0, height6 - glasspartitionFrameWidth * 0.5, 0],
-        yt4.frame,
+        backgroundSettingsSnapshot.frame,
         glasspartitionFrameOptions,
       ),
       box(
         itemModelNode,
         [glasspartitionFrameWidth, height6, glasspartitionFrameDepth],
         [-width6 * 0.5 + glasspartitionFrameWidth * 0.5, height6 * 0.5, 0],
-        yt4.frame,
+        backgroundSettingsSnapshot.frame,
         glasspartitionFrameOptions,
       ),
       box(
         itemModelNode,
         [glasspartitionFrameWidth, height6, glasspartitionFrameDepth],
         [width6 * 0.5 - glasspartitionFrameWidth * 0.5, height6 * 0.5, 0],
-        yt4.frame,
+        backgroundSettingsSnapshot.frame,
         glasspartitionFrameOptions,
       )
     for (const glasspartitionHingeX of [-width6 * 0.34, width6 * 0.34])
@@ -1722,7 +1775,7 @@ function buildLiving(scope: ItemModelScope): boolean {
     width6,
     depth,
     height6,
-    yt4,
+    backgroundSettingsSnapshot,
     furniture,
     furnitureSoft,
     furnitureLight,
@@ -2045,7 +2098,7 @@ function buildLiving(scope: ItemModelScope): boolean {
       rounded: false,
       roughness: 0.56,
     }),
-      box(itemModelNode, [width6, 0.035, depth], [0, baseCabinetHeight, 0], yt4.frame, {
+      box(itemModelNode, [width6, 0.035, depth], [0, baseCabinetHeight, 0], backgroundSettingsSnapshot.frame, {
         rounded: false,
         metalness: 0.34,
         roughness: 0.3,
@@ -2054,28 +2107,28 @@ function buildLiving(scope: ItemModelScope): boolean {
         itemModelNode,
         [width6 - cabinetFrameSize * 2, upperCabinetHeight, cabinetFrameSize],
         [0, baseCabinetTopY + upperCabinetHeight * 0.5, -depth * 0.5 + cabinetFrameSize * 0.5],
-        yt4.glass,
+        backgroundSettingsSnapshot.glass,
         cabinetOptions,
       ),
       box(
         itemModelNode,
         [width6 - cabinetFrameSize * 2, upperCabinetHeight, cabinetFrameSize],
         [0, baseCabinetTopY + upperCabinetHeight * 0.5, depth * 0.5 - cabinetFrameSize * 0.5],
-        yt4.glass,
+        backgroundSettingsSnapshot.glass,
         cabinetOptions,
       ),
       box(
         itemModelNode,
         [cabinetFrameSize, upperCabinetHeight, depth - cabinetFrameSize * 2],
         [-width6 * 0.5 + cabinetFrameSize * 0.5, baseCabinetTopY + upperCabinetHeight * 0.5, 0],
-        yt4.glass,
+        backgroundSettingsSnapshot.glass,
         cabinetOptions,
       ),
       box(
         itemModelNode,
         [cabinetFrameSize, upperCabinetHeight, depth - cabinetFrameSize * 2],
         [width6 * 0.5 - cabinetFrameSize * 0.5, baseCabinetTopY + upperCabinetHeight * 0.5, 0],
-        yt4.glass,
+        backgroundSettingsSnapshot.glass,
         cabinetOptions,
       )
     return true
@@ -2287,7 +2340,7 @@ function buildMediaBath(scope: ItemModelScope): boolean {
     width6,
     depth,
     height6,
-    yt4,
+    backgroundSettingsSnapshot,
     furniture,
     furnitureSoft,
     furnitureLight,
@@ -2466,7 +2519,7 @@ function buildMediaBath(scope: ItemModelScope): boolean {
       itemModelNode,
       [width6 * 0.54, vanityMirrorHeight, 0.025],
       [0, vanityCounterY + vanityMirrorHeight * 0.5, -depth * 0.43],
-      yt4.glass,
+      backgroundSettingsSnapshot.glass,
       {
         transparent: true,
         opacity: 0.42,
@@ -2723,7 +2776,7 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
     width6,
     depth,
     height6,
-    yt4,
+    backgroundSettingsSnapshot,
     furniture,
     furnitureSoft,
     furnitureLight,
@@ -2731,7 +2784,7 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
   } = scope
 
   if (modelItem.type === 'shower') {
-    const showerMetal = yt4.showerMetal ?? furnitureLight,
+    const showerMetal = backgroundSettingsSnapshot.showerMetal ?? furnitureLight,
       showerRailZ = -depth * 0.42,
       showerRailBottomY = height6 * 0.13,
       showerRailTopY = height6 * 0.9,
@@ -2852,7 +2905,7 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
       itemModelNode,
       [basinMirrorWidth, basinMirrorHeight, 0.018],
       [0, basinMirrorTopY + basinMirrorHeight * 0.5, basinMirrorZ],
-      yt4.glass,
+      backgroundSettingsSnapshot.glass,
       {
         rounded: false,
         transparent: true,
@@ -2913,7 +2966,7 @@ function buildStorageLower(scope: ItemModelScope): boolean {
     width6,
     depth,
     height6,
-    yt4,
+    backgroundSettingsSnapshot,
     furniture,
     furnitureSoft,
     furnitureLight,
@@ -3263,7 +3316,7 @@ function buildStorageLower(scope: ItemModelScope): boolean {
         itemModelNode,
         [glasscabinetWindowWidth, glasscabinetWindowHeight, 0.018],
         [glasscabinetColumnCenterX, glasscabinetTowerBaseY + glasscabinetTowerHeight * 0.5, glasscabinetFrontZ],
-        yt4.glass,
+        backgroundSettingsSnapshot.glass,
         glasscabinetGlassOptions,
       ),
         box(
@@ -3473,7 +3526,7 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
     width6,
     depth,
     height6,
-    yt4,
+    backgroundSettingsSnapshot,
     furniture,
     furnitureSoft,
     furnitureLight,
@@ -3818,9 +3871,14 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
     // 横梁：与柱子同一套墙体材质（配墙）。默认是闭合盒体；
     // 当调用方提供了 `structurePillars`（同层柱子）时，用结构布尔把梁切成柱外段，
     // 避免梁端插进柱体内部产生暗线（上游 `pillarBeamJoint`）。
-    const beamWallOpacity = yt4.wallOpacity,
-      beamSide = createWallSideMaterial(yt4.wall, beamWallOpacity, { depthWrite: false, depthFunc: THREE.LessDepth }),
-      beamCap = createWallTopMaterial(yt4.wall, beamWallOpacity, { topColor: yt4.wallTop ?? yt4.wall }),
+    const beamWallOpacity = backgroundSettingsSnapshot.wallOpacity,
+      beamSide = createWallSideMaterial(backgroundSettingsSnapshot.wall, beamWallOpacity, {
+        depthWrite: false,
+        depthFunc: THREE.LessDepth,
+      }),
+      beamCap = createWallTopMaterial(backgroundSettingsSnapshot.wall, beamWallOpacity, {
+        topColor: backgroundSettingsSnapshot.wallTop ?? backgroundSettingsSnapshot.wall,
+      }),
       beamPixelsPerMeter = Number(modelItem.pixelsPerMeter) || 100,
       beamJoint =
         Array.isArray(modelItem.structurePillars) && modelItem.structurePillars.length
@@ -3883,13 +3941,13 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
      * 0.80，比墙（0.59）浓一大截，配墙后柱体成了画面里最实的一块。
      * 异形柱（GLB）是单面实体，那一侧取 `wallFilmOpacity`，两条路径因此落到同一个浓度。
      */
-    const pillarWallOpacity = yt4.wallOpacity,
-      wallSideMaterial = createWallSideMaterial(yt4.wall, pillarWallOpacity, {
+    const pillarWallOpacity = backgroundSettingsSnapshot.wallOpacity,
+      wallSideMaterial = createWallSideMaterial(backgroundSettingsSnapshot.wall, pillarWallOpacity, {
         depthWrite: false,
         depthFunc: THREE.LessDepth,
       }),
-      wallTopMaterial = createWallTopMaterial(yt4.wall, pillarWallOpacity, {
-        topColor: yt4.wallTop ?? yt4.wall,
+      wallTopMaterial = createWallTopMaterial(backgroundSettingsSnapshot.wall, pillarWallOpacity, {
+        topColor: backgroundSettingsSnapshot.wallTop ?? backgroundSettingsSnapshot.wall,
       }),
       pillarShape = normalizePillarShape(modelItem.pillarShape),
       pillarGeometry =
@@ -4070,7 +4128,7 @@ interface ItemModelLocals {
   width6: any
   depth: any
   height6: any
-  yt4: any
+  backgroundSettingsSnapshot: any
   furniture: any
   appliance: any
   furnitureSoft: any

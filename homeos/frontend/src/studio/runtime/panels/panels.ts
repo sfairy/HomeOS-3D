@@ -1216,16 +1216,16 @@ function createImageExtraPanel({
 
 const inputDomains = new Set(['text', 'date', 'time', 'datetime'])
 
-const pad2 = (value: any) => String(value).padStart(2, '0')
+const padTwoDigits = (value: any) => String(value).padStart(2, '0')
 
 /** HA 的 datetime 是 ISO 字符串，`<input type="datetime-local">` 要本地时间。 */
 export function inputValue(domain: string, state: any): string {
   if (domain !== 'datetime') return String(state ?? '')
   const parsed = new Date(state)
   if (!Number.isFinite(parsed.getTime())) return ''
-  return `${parsed.getFullYear()}-${pad2(parsed.getMonth() + 1)}-${pad2(parsed.getDate())}T${pad2(
+  return `${parsed.getFullYear()}-${padTwoDigits(parsed.getMonth() + 1)}-${padTwoDigits(parsed.getDate())}T${padTwoDigits(
     parsed.getHours(),
-  )}:${pad2(parsed.getMinutes())}:${pad2(parsed.getSeconds())}`
+  )}:${padTwoDigits(parsed.getMinutes())}:${padTwoDigits(parsed.getSeconds())}`
 }
 
 const SERVICE_DATA_KEYS: Record<string, string> = {

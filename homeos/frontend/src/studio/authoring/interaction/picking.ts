@@ -336,8 +336,11 @@ export function hitTestPlanItem(deps: HitTestPlanItemDeps, planHitPoint: any) {
   }
   if (isLightCategoryHit) return null
   for (const windowSurfaceRecord of [...appCtx.studioState.windows].reverse()) {
-    const xo9 = wallWindowSpan(windowSurfaceRecord)
-    if (xo9 && projectPointToSegment(planHitPoint, xo9.start, xo9.end).distance <= 10 / appCtx.planView.zoom)
+    const windowSpan = wallWindowSpan(windowSurfaceRecord)
+    if (
+      windowSpan &&
+      projectPointToSegment(planHitPoint, windowSpan.start, windowSpan.end).distance <= 10 / appCtx.planView.zoom
+    )
       return {
         kind: 'window',
         id: windowSurfaceRecord.id,

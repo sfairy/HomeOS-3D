@@ -74,7 +74,7 @@ export function createSceneItem(
   }
   const downlight3 = (lightPresetCatalog as any)[sceneItemType] || lightPresetCatalog.downlight,
     _a2 = lampItemTypeSet.has(sceneItemType) ? getLightGroups() : null,
-    ft2 = captureUndoSnapshot(),
+    undoSnapshot = captureUndoSnapshot(),
     createdItem = {
       id: generateId('item'),
       type: sceneItemType,
@@ -201,8 +201,8 @@ export function createSceneItem(
     anchorGate(createdItem, appCtx.studioState.items, getPixelsPerMeter(), 24 / appCtx.planView.zoom),
     appCtx.studioState.items.push(createdItem),
     syncCourtyardGates(appCtx.studioState.items, getPixelsPerMeter()),
-    validateSelectionChange(ft2) &&
-      (applyPlacementChange(ft2),
+    validateSelectionChange(undoSnapshot) &&
+      (applyPlacementChange(undoSnapshot),
       selectSceneObject('item', createdItem.id),
       appCtx.activeToolName !== 'courtyard-gate' && selectStudioTool('select'),
       refreshScopeItems(resolvePreviewScope(createdItem)),

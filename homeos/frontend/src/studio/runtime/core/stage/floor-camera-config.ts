@@ -6,36 +6,41 @@ export function buildFloorCameraConfig(
   applyPageAppearancePreset: (config: any) => any,
   transformFloorCamera: (pose: any, floorSelectionId?: any, isImmediate?: boolean) => any,
 ) {
-  const as2 = applyPageAppearancePreset(structuredClone(rawFloorConfig))
+  const pageAppearance = applyPageAppearancePreset(structuredClone(rawFloorConfig))
   if (
-    ((as2.camera = transformFloorCamera(as2.floorCameras?.[as2.floorSelection] || as2.camera, as2.floorSelection)),
-    (as2.lights = (as2.lights || []).map((configLightEntry: any) => ({
+    ((pageAppearance.camera = transformFloorCamera(
+      pageAppearance.floorCameras?.[pageAppearance.floorSelection] || pageAppearance.camera,
+      pageAppearance.floorSelection,
+    )),
+    (pageAppearance.lights = (pageAppearance.lights || []).map((configLightEntry: any) => ({
       ...configLightEntry,
       ...(configLightEntry.focusCamera
         ? {
-            focusCamera: transformFloorCamera(configLightEntry.focusCamera, as2.floorSelection),
+            focusCamera: transformFloorCamera(configLightEntry.focusCamera, pageAppearance.floorSelection),
           }
         : {}),
     }))),
-    as2.security?.cameras &&
-      (as2.security.cameras = (as2.security.cameras || []).map((configCameraEntry: any) => ({
+    pageAppearance.security?.cameras &&
+      (pageAppearance.security.cameras = (pageAppearance.security.cameras || []).map((configCameraEntry: any) => ({
         ...configCameraEntry,
         ...(configCameraEntry.focusCamera
           ? {
-              focusCamera: transformFloorCamera(configCameraEntry.focusCamera, as2.floorSelection),
+              focusCamera: transformFloorCamera(configCameraEntry.focusCamera, pageAppearance.floorSelection),
             }
           : {}),
       }))),
-    as2.security?.presenceSensors &&
-      (as2.security.presenceSensors = as2.security.presenceSensors.map((configPresenceEntry: any) => ({
-        ...configPresenceEntry,
-        ...(configPresenceEntry.focusCamera
-          ? {
-              focusCamera: transformFloorCamera(configPresenceEntry.focusCamera, as2.floorSelection),
-            }
-          : {}),
-      }))),
-    as2.environment)
+    pageAppearance.security?.presenceSensors &&
+      (pageAppearance.security.presenceSensors = pageAppearance.security.presenceSensors.map(
+        (configPresenceEntry: any) => ({
+          ...configPresenceEntry,
+          ...(configPresenceEntry.focusCamera
+            ? {
+                focusCamera: transformFloorCamera(configPresenceEntry.focusCamera, pageAppearance.floorSelection),
+              }
+            : {}),
+        }),
+      )),
+    pageAppearance.environment)
   ) {
     for (const environmentGroupName of [
       'airConditioners',
@@ -47,12 +52,12 @@ export function buildFloorCameraConfig(
       'curtainGroups',
       'temperatureHumidity',
     ])
-      as2.environment[environmentGroupName] = (as2.environment[environmentGroupName] || []).map(
+      pageAppearance.environment[environmentGroupName] = (pageAppearance.environment[environmentGroupName] || []).map(
         (environmentGroupEntry: any) => ({
           ...environmentGroupEntry,
           ...(environmentGroupEntry.focusCamera
             ? {
-                focusCamera: transformFloorCamera(environmentGroupEntry.focusCamera, as2.floorSelection),
+                focusCamera: transformFloorCamera(environmentGroupEntry.focusCamera, pageAppearance.floorSelection),
               }
             : {}),
         }),
@@ -65,19 +70,24 @@ export function buildFloorCameraConfig(
     'vacuums',
     ...GENERIC_DEVICE_KINDS.map((profileDeviceKindName) => genericDeviceProfile(profileDeviceKindName).collection),
   ])
-    as2.devices?.[deviceGroupName] &&
-      (as2.devices[deviceGroupName] = as2.devices[deviceGroupName].map((configDeviceEntry: any) => ({
-        ...configDeviceEntry,
-        ...(configDeviceEntry.focusCamera
-          ? {
-              focusCamera: transformFloorCamera(configDeviceEntry.focusCamera, as2.floorSelection),
-            }
-          : {}),
-      })))
-  if (as2.devices?.vacuums) {
-    for (const configVacuumEntry of as2.devices.vacuums)
+    pageAppearance.devices?.[deviceGroupName] &&
+      (pageAppearance.devices[deviceGroupName] = pageAppearance.devices[deviceGroupName].map(
+        (configDeviceEntry: any) => ({
+          ...configDeviceEntry,
+          ...(configDeviceEntry.focusCamera
+            ? {
+                focusCamera: transformFloorCamera(configDeviceEntry.focusCamera, pageAppearance.floorSelection),
+              }
+            : {}),
+        }),
+      ))
+  if (pageAppearance.devices?.vacuums) {
+    for (const configVacuumEntry of pageAppearance.devices.vacuums)
       configVacuumEntry.followCamera &&
-        (configVacuumEntry.followCamera = transformFloorCamera(configVacuumEntry.followCamera, as2.floorSelection))
+        (configVacuumEntry.followCamera = transformFloorCamera(
+          configVacuumEntry.followCamera,
+          pageAppearance.floorSelection,
+        ))
   }
-  return as2
+  return pageAppearance
 }

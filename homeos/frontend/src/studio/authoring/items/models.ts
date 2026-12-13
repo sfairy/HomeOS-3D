@@ -1415,14 +1415,14 @@ export function addTelevisionModel(
     (screenGlowMesh.castShadow = false),
     (screenGlowMesh.receiveShadow = false),
     televisionParent.add(screenGlowMesh)
-  const uv2 = createTelevisionPoster(deps),
+  const televisionPoster = createTelevisionPoster(deps),
     screenEdgeMaterial = new THREE.MeshBasicMaterial({
       color: 527122,
       toneMapped: false,
     }),
     screenBackMaterial = new THREE.MeshBasicMaterial({
-      color: uv2 ? 16777215 : 1519946,
-      map: uv2,
+      color: televisionPoster ? 16777215 : 1519946,
+      map: televisionPoster,
       toneMapped: false,
       polygonOffset: true,
       polygonOffsetFactor: -2,

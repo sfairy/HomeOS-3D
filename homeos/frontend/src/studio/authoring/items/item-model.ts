@@ -118,33 +118,33 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
   const width6 = modelItem.width,
     depth = modelItem.depth,
     height6 = modelItem.height,
-    yt4 = backgroundSettings(),
-    furniture = yt4.furniture,
-    appliance = yt4.appliance ?? furniture,
-    furnitureSoft = modelItem.type === 'sofa' ? (yt4.sofaFabric ?? yt4.furnitureSoft) : yt4.furnitureSoft,
-    furnitureLight = yt4.furnitureLight,
-    furnitureDark = yt4.furnitureDark
+    backgroundSettingsSnapshot = backgroundSettings(),
+    furniture = backgroundSettingsSnapshot.furniture,
+    appliance = backgroundSettingsSnapshot.appliance ?? furniture,
+    furnitureSoft = modelItem.type === 'sofa' ? (backgroundSettingsSnapshot.sofaFabric ?? backgroundSettingsSnapshot.furnitureSoft) : backgroundSettingsSnapshot.furnitureSoft,
+    furnitureLight = backgroundSettingsSnapshot.furnitureLight,
+    furnitureDark = backgroundSettingsSnapshot.furnitureDark
   if (modelItem.type === 'airer')
     return (
-      itemModelNode.add(createAirerModel(THREE, modelItem, yt4)),
+      itemModelNode.add(createAirerModel(THREE, modelItem, backgroundSettingsSnapshot)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'fan')
     return (
-      itemModelNode.add(createFanModel(THREE, mergeGeometries, modelItem, yt4)),
+      itemModelNode.add(createFanModel(THREE, mergeGeometries, modelItem, backgroundSettingsSnapshot)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'speaker')
     return (
-      itemModelNode.add(createSpeakerModel(THREE, modelItem, yt4)),
+      itemModelNode.add(createSpeakerModel(THREE, modelItem, backgroundSettingsSnapshot)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
   if (modelItem.type === 'mural')
     return (
-      itemModelNode.add(createMuralModel(THREE, modelItem, yt4)),
+      itemModelNode.add(createMuralModel(THREE, modelItem, backgroundSettingsSnapshot)),
       applyAccentEmissive(itemModelNode, createSelectionRef('item', modelItem.id)),
       itemModelNode
     )
@@ -160,7 +160,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
         dark: furnitureDark,
         light: furnitureLight,
       }),
-      yt4.warmWood &&
+      backgroundSettingsSnapshot.warmWood &&
         itemModelNode.traverse((curtainPart: any) => {
           curtainPart.userData.curtainPart === 'cloth' &&
             curtainPart.material &&
@@ -203,7 +203,7 @@ export function buildItemModel(deps: StudioItemModelDeps, modelItem: any, modelS
     width6,
     depth,
     height6,
-    yt4,
+    backgroundSettingsSnapshot,
     furniture,
     appliance,
     furnitureSoft,

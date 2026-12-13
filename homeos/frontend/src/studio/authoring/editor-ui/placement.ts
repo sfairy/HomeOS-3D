@@ -55,7 +55,7 @@ export function applySnapTolerance(runtime: StudioAppRuntime, resizeMoveEvent: a
   const draggedDetailsPanelRect = runtime.detailsPanelElement.getBoundingClientRect(),
     draggedStudioShellRect = runtime.studioShellElement.getBoundingClientRect()
   if (draggedDetailsPanelRect.height <= 0 || draggedStudioShellRect.width <= 0) return
-  const yl4 = runtime.getPanelRatioLimits(),
+  const ratioLimits = runtime.getPanelRatioLimits(),
     dragDeltaX = resizeMoveEvent.clientX - runtime.appCtx.dragStart.startX,
     dragDeltaY = resizeMoveEvent.clientY - runtime.appCtx.dragStart.startY
   if (Math.hypot(dragDeltaX, dragDeltaY) < 2) return
@@ -64,13 +64,13 @@ export function applySnapTolerance(runtime: StudioAppRuntime, resizeMoveEvent: a
     widthRatioDelta = dragDeltaX / draggedStudioShellRect.width
   ;(runtime.appCtx.studioState.settings.previewPanelRatio = clamp(
     runtime.appCtx.dragStart.startPreviewRatio + heightRatioDelta,
-    yl4.minimumHeightRatio,
-    yl4.maximumHeightRatio,
+    ratioLimits.minimumHeightRatio,
+    ratioLimits.maximumHeightRatio,
   )),
     (runtime.appCtx.studioState.settings.detailsPanelWidthRatio = clamp(
       runtime.appCtx.dragStart.startWidthRatio - widthRatioDelta,
-      yl4.minimumWidthRatio,
-      yl4.maximumWidthRatio,
+      ratioLimits.minimumWidthRatio,
+      ratioLimits.maximumWidthRatio,
     )),
     runtime.applyPanelRatios(),
     runtime.applyDetailsRatio(),

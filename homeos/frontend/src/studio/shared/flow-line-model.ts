@@ -145,13 +145,13 @@ export function constrainFlowPoint(
       axis: null as any,
     }
   const abs = Math.abs(clampedPoint[0] - anchorPoint[0]),
-    abs2 = Math.abs(clampedPoint[1] - anchorPoint[1])
-  return !lockedAxis && Math.max(abs, abs2) < 0.003
+    heightDelta = Math.abs(clampedPoint[1] - anchorPoint[1])
+  return !lockedAxis && Math.max(abs, heightDelta) < 0.003
     ? {
         point: [...anchorPoint],
         axis: null as any,
       }
-    : ((lockedAxis ||= abs * axisWeights[0] >= abs2 * axisWeights[1] ? 'x' : 'y'),
+    : ((lockedAxis ||= abs * axisWeights[0] >= heightDelta * axisWeights[1] ? 'x' : 'y'),
       {
         point: lockedAxis === 'x' ? [clampedPoint[0], anchorPoint[1]] : [anchorPoint[0], clampedPoint[1]],
         axis: lockedAxis,

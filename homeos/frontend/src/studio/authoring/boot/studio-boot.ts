@@ -117,12 +117,12 @@ export async function startupStudio(deps: StudioBootDeps) {
     studioStartupPhase('正在读取户型…')
     const draftRequest = deps.fetchStudioApi(stageStartup?.path || '/studio3d', {}, stageStartup?.response)
     // 草稿请求与遮罩共用中止信号：用户点重试 / 关页面时不再白等一次往返。
-    const xa3 = await (overlayActive ? studioStartupWait(draftRequest) : draftRequest)
+    const startupDraft = await (overlayActive ? studioStartupWait(draftRequest) : draftRequest)
     // 首帧面板比例缓存：记下**服务端草稿里的原值**（未经布局夹紧），下次进入绘制台
     // 先按它排布，避免「先按 CSS 兜底画一帧、再跳到用户宽度」的列宽跳变。
     // 必须用原始 payload 而不是净化后的文档：后者会被引擎的夹紧写回，重复进入时会带上
     // 一次错误测量的结果。视图设置存在**活动楼层**的 scene.settings 里（不是在顶层）。
-    const draftSceneRecord = xa3?.scene
+    const draftSceneRecord = startupDraft?.scene
     const draftFloorRecord = Array.isArray(draftSceneRecord?.floors)
       ? draftSceneRecord.floors.find((floor: any) => floor?.id === draftSceneRecord.activeFloorId) ||
         draftSceneRecord.floors[0]
@@ -140,17 +140,21 @@ export async function startupStudio(deps: StudioBootDeps) {
     let sceneDocument: any = null
     if (stageStartup) {
       const { cache: startupCache, key: startupKey } = stageStartup,
-        preparedDocument = prepareSceneDocument(xa3, startupCache.peek(startupKey), deps.normalizeDocument)
+        preparedDocument = prepareSceneDocument(startupDraft, startupCache.peek(startupKey), deps.normalizeDocument)
       ;(sceneDocument = preparedDocument.document),
         deps.stageLoadTiming(preparedDocument.reused ? 'scene-preparation-reused' : 'scene-preparation-built'),
-        preparedDocument.reused || startupCache.schedule(startupKey, xa3, sceneDocument)
+        preparedDocument.reused || startupCache.schedule(startupKey, startupDraft, sceneDocument)
     }
     await waitForStudioFonts(deps.isAutoDiagramEmbed)
     // 阶段③：整篇草稿落进文档模型后，真正的建场景在下一帧的 rAF 里跑（requestSceneRebuild）。
     // 文案在这里换成「构建」，用户才不会以为还卡在网络请求上。
     studioStartupPhase('正在构建户型…')
     await registryReady
-    if ((await deps.applyLoadedDraft(xa3, sceneDocument), deps.stageLoadTiming('draft-loaded'), deps.isEmbeddedStage)) {
+    if (
+      (await deps.applyLoadedDraft(startupDraft, sceneDocument),
+      deps.stageLoadTiming('draft-loaded'),
+      deps.isEmbeddedStage)
+    ) {
       const module = await stageStartup!.module
       await new Promise(requestAnimationFrame),
         module.mountStage(deps.runStudioRenderLoop()),

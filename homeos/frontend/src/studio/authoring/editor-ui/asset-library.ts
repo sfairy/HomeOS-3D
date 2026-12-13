@@ -156,7 +156,7 @@ function filterDecorationCards(searchText: string): number {
 export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) {
   // 合法大类只在模型库里定义一次：非法值回落 `home`，卡片过滤与按钮态都用收窄后的值。
   const selectedAssetCategory = normalizeLibraryCategory(assetCategory),
-    ao7 = runtime.getPreviewScopeSelection()
+    previewScopeSelection = runtime.getPreviewScopeSelection()
   runtime.hideLightGroupActionMenu(), (runtime.appCtx.activeLibraryCategory = selectedAssetCategory)
   for (const assetCategoryButton of runtime.assetCategoryButtons) {
     const isActiveAssetCategory = assetCategoryButton.dataset.assetCategory === selectedAssetCategory
@@ -188,5 +188,5 @@ export function setAssetCategory(runtime: StudioAppRuntime, assetCategory: any) 
     runtime.syncLightGroupList(),
     runtime.refreshStudioUi(),
     runtime.refreshStudioView(),
-    ao7 !== runtime.getPreviewScopeSelection() && runtime.setPreviewScope(ao7)
+    previewScopeSelection !== runtime.getPreviewScopeSelection() && runtime.setPreviewScope(previewScopeSelection)
 }
