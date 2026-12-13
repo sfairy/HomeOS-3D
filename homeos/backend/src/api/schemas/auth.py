@@ -5,7 +5,9 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ...platform.security.passwords import (
+from homeos_shared.password_policy import (
+    PASSWORD_MAX_LENGTH,
+    PASSWORD_MIN_LENGTH,
     PASSWORD_POLICY_MESSAGE,
     is_password_policy_compliant,
 )
@@ -13,13 +15,11 @@ from ...platform.security.passwords import (
 CONTROL_CHARACTERS = re.compile("[\\x00-\\x1f\\x7f]")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-#: 新口令的长度上下界（与 ``is_password_policy_compliant`` 内部判定一致）。
-PASSWORD_MIN_LENGTH = 8
-PASSWORD_MAX_LENGTH = 128
-
-
 def _check_password_policy(value: str) -> str:
-    """请求解析期就挡下弱口令（早于任何「消费验证码」的副作用）。"""
+    """请求解析期就挡下弱口令（早于任何「消费验证码」的副作用）。
+
+    长度上下界与判据都来自 ``homeos_shared.password_policy``：这里若再抄一份字面量,
+    共享实现一改就会变成「Field 放行、校验器拒绝」的自相矛盾。"""
     if not is_password_policy_compliant(value):
         raise ValueError(PASSWORD_POLICY_MESSAGE)
     return value
