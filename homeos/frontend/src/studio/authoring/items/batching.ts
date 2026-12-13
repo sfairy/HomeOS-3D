@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeome
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import {
   mergeGeometries,
-  mergeGeometries as mergeGeometries2,
+  mergeGeometries as mergeGeometriesImpl,
 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { buildStaticMaterialKey } from '../materials/static-material-key'
 import { nextBatchItemTypeSet } from './item-catalog'
@@ -818,7 +818,7 @@ export function buildMaterialSignature(signatureMesh: any) {
 export function collectSharedMeshRecords(modelRootGroup: any) {
   if ((modelRootGroup.updateMatrixWorld(true), modelRootGroup.updateMatrix(), modelRootGroup.matrix.determinant() < 0))
     return null
-  const invert2 = modelRootGroup.matrixWorld.clone().invert(),
+  const modelRootInverse = modelRootGroup.matrixWorld.clone().invert(),
     sharedMeshRecords: any = []
   let isBatchable = true
   return (
@@ -837,7 +837,7 @@ export function collectSharedMeshRecords(modelRootGroup: any) {
         isBatchable = false
         return
       }
-      const multiplyMatrices2 = new THREE.Matrix4().multiplyMatrices(invert2, candidateMesh.matrixWorld),
+      const relativeMeshMatrix = new THREE.Matrix4().multiplyMatrices(modelRootInverse, candidateMesh.matrixWorld),
         materialSignature = buildMaterialSignature(candidateMesh)
       if (!materialSignature) {
         isBatchable = false
@@ -845,11 +845,13 @@ export function collectSharedMeshRecords(modelRootGroup: any) {
       }
       sharedMeshRecords.push({
         mesh: candidateMesh,
-        relativeMatrix: multiplyMatrices2,
+        relativeMatrix: relativeMeshMatrix,
         signature: JSON.stringify([
           candidateMesh.geometry.uuid,
           materialSignature,
-          multiplyMatrices2.elements.map((roundedCoordinate: any) => Math.round(roundedCoordinate * 1000000) / 1000000),
+          relativeMeshMatrix.elements.map(
+            (roundedCoordinate: any) => Math.round(roundedCoordinate * 1000000) / 1000000,
+          ),
           candidateMesh.castShadow,
           candidateMesh.receiveShadow,
           candidateMesh.renderOrder,
@@ -892,7 +894,7 @@ export function mergeStaticItemMeshesCore(
   const { appCtx, isEmbeddedStage, instanceTestTypeSet, createSelectionRef } = deps,
     staticGroupsBySignature = new Map(),
     attributeNamesOf = (mergeItemEntriesSourceMesh: any) => {
-      const sort3 = Object.keys(mergeItemEntriesSourceMesh.geometry.attributes)
+      const geometryAttributeNames = Object.keys(mergeItemEntriesSourceMesh.geometry.attributes)
         .filter(
           (mergeItemEntriesSourceMeshAttributeName) =>
             mergeItemEntriesSourceMeshAttributeName !== 'color' || mergeItemEntriesSourceMesh.material.vertexColors,
@@ -902,8 +904,8 @@ export function mergeStaticItemMeshesCore(
         Object.values(mergeItemEntriesSourceMesh.material).some(
           (mergeItemEntriesSourceMeshMaterialValue: any) => mergeItemEntriesSourceMeshMaterialValue?.isTexture,
         )
-        ? sort3
-        : sort3.filter(
+        ? geometryAttributeNames
+        : geometryAttributeNames.filter(
             (textureAttributeName) =>
               textureAttributeName === 'position' ||
               textureAttributeName === 'normal' ||
@@ -974,19 +976,22 @@ export function mergeStaticItemMeshesCore(
         staticGroupsBySignature.has(staticBatchKey) || staticGroupsBySignature.set(staticBatchKey, []),
           staticGroupsBySignature.get(staticBatchKey).push(staticMesh)
       })
-  const invert4 = mergeSceneRoot.matrixWorld.clone().invert(),
+  const mergeRootInverse = mergeSceneRoot.matrixWorld.clone().invert(),
     staticBatchStats: any[] = [],
     /** 只用来 `dispose()` 的被吃掉材质；显式写清「只需要 dispose」比 `Set<unknown>` + 使用点强转更准。 */
     disposableMaterialSet = new Set<{ dispose?: () => void }>()
   for (const staticGroup of staticGroupsBySignature.values()) {
     if (staticGroup.length < 2) continue
     const clonedGeometries = staticGroup.map((mergedSourceMesh: any) => {
-        const multiplyMatrices4 = new THREE.Matrix4().multiplyMatrices(invert4, mergedSourceMesh.matrixWorld),
-          clone5 = mergedSourceMesh.geometry.clone()
+        const relativeSourceMatrix = new THREE.Matrix4().multiplyMatrices(
+            mergeRootInverse,
+            mergedSourceMesh.matrixWorld,
+          ),
+          mergedGeometryClone = mergedSourceMesh.geometry.clone()
         if (isEmbeddedStage) {
           const keptAttributeNames = attributeNamesOf(mergedSourceMesh)
-          for (const mergedAttributeName of Object.keys(clone5.attributes))
-            keptAttributeNames.includes(mergedAttributeName) || clone5.deleteAttribute(mergedAttributeName)
+          for (const mergedAttributeName of Object.keys(mergedGeometryClone.attributes))
+            keptAttributeNames.includes(mergedAttributeName) || mergedGeometryClone.deleteAttribute(mergedAttributeName)
           for (const keptAttribute of keptAttributeNames) {
             const sourceAttribute = mergedSourceMesh.geometry.attributes[keptAttribute]
             if (
@@ -1003,34 +1008,39 @@ export function mergeStaticItemMeshesCore(
                   componentIndex < 4
                     ? sourceAttribute[componentAccessors[componentIndex]](vertexIndex)
                     : sourceAttribute.getComponent(vertexIndex, componentIndex)
-            clone5.setAttribute(keptAttribute, new THREE.BufferAttribute(float32Array, sourceAttribute.itemSize))
+            mergedGeometryClone.setAttribute(
+              keptAttribute,
+              new THREE.BufferAttribute(float32Array, sourceAttribute.itemSize),
+            )
           }
           if (!mergedSourceMesh.material.vertexColors) {
-            const count2 = clone5.attributes.position.count,
-              componentArray = new Float32Array(count2 * 3),
-              color2 = mergedSourceMesh.material.color
-            for (let colorVertexIndex = 0; colorVertexIndex < count2; colorVertexIndex++)
-              (componentArray[colorVertexIndex * 3] = color2.r),
-                (componentArray[colorVertexIndex * 3 + 1] = color2.g),
-                (componentArray[colorVertexIndex * 3 + 2] = color2.b)
-            clone5.setAttribute('color', new THREE.BufferAttribute(componentArray, 3))
+            const positionVertexCount = mergedGeometryClone.attributes.position.count,
+              componentArray = new Float32Array(positionVertexCount * 3),
+              sourceMaterialColor = mergedSourceMesh.material.color
+            for (let colorVertexIndex = 0; colorVertexIndex < positionVertexCount; colorVertexIndex++)
+              (componentArray[colorVertexIndex * 3] = sourceMaterialColor.r),
+                (componentArray[colorVertexIndex * 3 + 1] = sourceMaterialColor.g),
+                (componentArray[colorVertexIndex * 3 + 2] = sourceMaterialColor.b)
+            mergedGeometryClone.setAttribute('color', new THREE.BufferAttribute(componentArray, 3))
           }
-          if (!clone5.index) {
-            const count3 = clone5.attributes.position.count,
-              uint16Array = count3 <= 65536 ? new Uint16Array(count3) : new Uint32Array(count3)
-            for (let indexVertex = 0; indexVertex < count3; indexVertex++) uint16Array[indexVertex] = indexVertex
-            clone5.setIndex(new THREE.BufferAttribute(uint16Array, 1))
+          if (!mergedGeometryClone.index) {
+            const indexVertexCount = mergedGeometryClone.attributes.position.count,
+              uint16Array =
+                indexVertexCount <= 65536 ? new Uint16Array(indexVertexCount) : new Uint32Array(indexVertexCount)
+            for (let indexVertex = 0; indexVertex < indexVertexCount; indexVertex++)
+              uint16Array[indexVertex] = indexVertex
+            mergedGeometryClone.setIndex(new THREE.BufferAttribute(uint16Array, 1))
           }
         }
-        return clone5.applyMatrix4(multiplyMatrices4)
+        return mergedGeometryClone.applyMatrix4(relativeSourceMatrix)
       }),
-      mergedGeometry = mergeGeometries2(clonedGeometries)
+      mergedGeometry = mergeGeometriesImpl(clonedGeometries)
     if ((clonedGeometries.forEach((clonedGeometry: any) => clonedGeometry.dispose()), !mergedGeometry)) continue
     const representativeMesh = staticGroup[0],
       isVertexColorInjected = isEmbeddedStage && !representativeMesh.material.vertexColors,
-      clone6 = isVertexColorInjected ? representativeMesh.material.clone() : representativeMesh.material
-    isVertexColorInjected && (clone6.color.setRGB(1, 1, 1), (clone6.vertexColors = true))
-    const mergedMesh = new THREE.Mesh(mergedGeometry, clone6)
+      mergedMaterial = isVertexColorInjected ? representativeMesh.material.clone() : representativeMesh.material
+    isVertexColorInjected && (mergedMaterial.color.setRGB(1, 1, 1), (mergedMaterial.vertexColors = true))
+    const mergedMesh = new THREE.Mesh(mergedGeometry, mergedMaterial)
     isEmbeddedStage && (mergedMesh.matrixAutoUpdate = false),
       (mergedMesh.castShadow = representativeMesh.castShadow),
       (mergedMesh.receiveShadow = representativeMesh.receiveShadow),
