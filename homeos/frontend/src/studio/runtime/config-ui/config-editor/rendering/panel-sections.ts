@@ -16,8 +16,8 @@ import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { catalogEntityLabel } from './catalog-entity-label'
 import {
   defaultDeviceStatusRule,
-  deviceIndicatorChoices as deviceIndicatorChoices2,
-  deviceStatusChoices as deviceStatusChoices2,
+  deviceIndicatorChoices,
+  deviceStatusChoices,
   NUMERIC_OPERATORS,
 } from '../../../device/device'
 import { indicatorConditionFields, indicatorEntitySupport } from './indicator-condition-editor'
@@ -231,10 +231,10 @@ export function renderStatusRuleSection(
       // 行内分支用的是 `deviceIndicatorChoices`（比 `deviceStatusChoices` 多一层域状态表：
       // 门锁 / 扫地机 / 幕布 / 空调模式 / 热水器模式），只在它不可用时才退化到二进制状态表。
       // 这里必须同口径，否则同一实体可能在「行内下拉」与「设置匹配条件」之间跳变。
-      typeof deviceIndicatorChoices2 == 'function'
-        ? deviceIndicatorChoices2
-        : typeof deviceStatusChoices2 == 'function'
-          ? deviceStatusChoices2
+      typeof deviceIndicatorChoices == 'function'
+        ? deviceIndicatorChoices
+        : typeof deviceStatusChoices == 'function'
+          ? deviceStatusChoices
           : (statusEntityRecord: { entityId?: string } = {}) => {
               const entityDomain = String(statusEntityRecord.entityId || '').split('.')[0]
               return ['binary_sensor', 'switch', 'input_boolean', 'light', 'fan'].includes(entityDomain)
@@ -394,7 +394,7 @@ export function renderStatusRuleSection(
       let isRefreshingRules = false
       try {
         if (!editorHost.pickers?.entity) throw new Error('实体选择器尚未准备好，请刷新页面。')
-        const entity2 = await editorHost.pickers.entity({
+        const statusPicker = await editorHost.pickers.entity({
           trigger: statusPickerGeneration,
           current: existingRule?.entityId || '',
           deviceKind: 'device-status',
@@ -447,7 +447,7 @@ export function renderStatusRuleSection(
                 )
           },
         })
-        canRefreshItem(ruleRefreshGeneration) ? (editorHost.pickerHandle = entity2) : entity2?.close()
+        canRefreshItem(ruleRefreshGeneration) ? (editorHost.pickerHandle = statusPicker) : statusPicker?.close()
       } catch (statusPickerError: any) {
         canRefreshItem(ruleRefreshGeneration) &&
           (editorHost.errorMessageElement.textContent = statusPickerError.message)
@@ -1026,7 +1026,7 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
           try {
             if (!editorHost.pickers?.entity) throw new Error('实体选择器尚未准备好，请刷新页面。')
             editorHost.pickerHandle?.close?.()
-            const entity3 = await editorHost.pickers.entity({
+            const humidityPicker = await editorHost.pickers.entity({
               trigger: groupSizeDetailsElement,
               current: selectedFloorLabel[entityIdFieldName] || '',
               deviceKind: 'temperature-humidity',
@@ -1043,8 +1043,8 @@ export function renderExtraControlsSection(deps: PanelSectionsDeps) {
               },
             })
             editorHost.isDisposed || !editorHost.isAccessAllowed || groupSizeGridElement !== editorHost.pickerGeneration
-              ? entity3?.close()
-              : (editorHost.pickerHandle = entity3)
+              ? humidityPicker?.close()
+              : (editorHost.pickerHandle = humidityPicker)
           } catch (pickedGroupIconSizeValue: any) {
             editorHost.isDisposed || (editorHost.errorMessageElement.textContent = pickedGroupIconSizeValue.message)
           }
