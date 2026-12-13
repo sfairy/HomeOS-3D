@@ -15,7 +15,7 @@ import {
   UNSUPPORTED_LIGHT_VISUAL_BRIGHTNESS_PERCENT,
   UNSUPPORTED_LIGHT_VISUAL_TEMPERATURE_KELVIN,
   climateControlStructureKey,
-  climateEffectMode as climateEffectMode2,
+  climateEffectMode as climateEffectModeImpl,
   climateIsPoweredOn,
   climateIsRunning,
   climateModeIcon,
@@ -26,13 +26,13 @@ import {
   climatePresentationMode,
   climateSwingModeLabel,
   hsToRgbColor,
-  lightColorHs as lightColorHs2,
+  lightColorHs as lightColorHsImpl,
   lightColorPickerHsFromPoint,
   lightColorPickerPointFromHs,
-  lightColorRgb as lightColorRgb2,
+  lightColorRgb as lightColorRgbImpl,
   lightColorServiceData,
   lightControlMode,
-  lightControlModes as lightControlModes2,
+  lightControlModes as lightControlModesImpl,
   lightPresetBrightnessServiceData,
   lightPresetPendingDecision,
   lightRealtimeCapabilities,
@@ -49,7 +49,7 @@ import { domElement, uiButton } from '@/studio/shared/util/dom'
 import { createUiIcon, createUiIconSlot } from '../shared/ui'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import {
-  airerDevicePosition as airerDevicePosition2,
+  airerDevicePosition as airerDevicePositionImpl,
   airerPresentationPositionForState,
   airerReportedPosition,
   coverPendingDisplayPosition,
@@ -61,17 +61,17 @@ import {
   waterHeaterRelatedEntityLabel,
 } from './controls/cover-runtime'
 import { showRuntimeDialog } from './popups'
-import { cameraPopupLayout as cameraPopupLayout2, cameraPreviewRatio, popupPlacement } from '../bridge/presets'
+import { cameraPopupLayout as cameraPopupLayoutImpl, cameraPreviewRatio, popupPlacement } from '../bridge/presets'
 import { mountCameraMedia } from '@/studio/panel-renderer/registry/camera-media'
 import { createCameraAudio, mountCameraAudioButton } from '@/studio/shared/camera'
 import type { CameraAudioHandle } from '@/studio/shared/camera'
 import {
   relatedEntityLabel,
   relatedEntityNeedsConfirmation,
-  relatedEntityOptions as relatedEntityOptions2,
+  relatedEntityOptions as relatedEntityOptionsImpl,
   relatedEntitySelectService,
   relatedPopupContext,
-  selectedRelatedEntities as selectedRelatedEntities2,
+  selectedRelatedEntities as selectedRelatedEntitiesImpl,
 } from '../shared/related-entities'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 
@@ -724,7 +724,7 @@ export function createClimateDetailsControls(
   }: any = {},
 ): ComponentControllerElement {
   const climateNormalizedCapabilities = normalizeClimateCapabilities(climateState),
-    attributes2 = climateNormalizedCapabilities.attributes,
+    climateAttributes = climateNormalizedCapabilities.attributes,
     climateEntityDomain = String(climateDetailsEntityId || '').split('.', 1)[0],
     climateModeOptionLabels = {
       entityId: climateDetailsEntityId,
@@ -741,7 +741,7 @@ export function createClimateDetailsControls(
     )),
     (climateDetailsPanel.inert = !isClimateInteractive)
   const currentTemperature = climateNormalizedCapabilities.currentTemperature,
-    targetTemperature2 = climateNormalizedCapabilities.targetTemperature,
+    capabilityTargetTemperature = climateNormalizedCapabilities.targetTemperature,
     minimumTemperature = climateNormalizedCapabilities.minimumTemperature,
     maximumTemperature = climateNormalizedCapabilities.maximumTemperature,
     temperatureStep = climateNormalizedCapabilities.temperatureStep,
@@ -750,7 +750,7 @@ export function createClimateDetailsControls(
       climateNormalizedCapabilities.supportsTargetTemperature,
     isWaterHeater = climateEntityDomain === 'water_heater'
   climateDetailsPanel.classList.toggle('without-temperature', !supportsTargetTemperature)
-  let targetTemperatureValue = supportsTargetTemperature ? targetTemperature2 : minimumTemperature,
+  let targetTemperatureValue = supportsTargetTemperature ? capabilityTargetTemperature : minimumTemperature,
     temperatureCommitTimer: any = null,
     temperatureSyncTimer: any = null,
     temperatureControlTimer: any = null
@@ -812,7 +812,7 @@ export function createClimateDetailsControls(
     (temperatureIncreaseButton.textContent = '+'),
     temperatureIncreaseButton.setAttribute('aria-label', '提高设定温度')
   let climateDetailsSnapshot = climateState
-  const climateEffectMode = (climateStateArg: any) => climateEffectMode2(climateStateArg, climateStructureType),
+  const climateEffectMode = (climateStateArg: any) => climateEffectModeImpl(climateStateArg, climateStructureType),
     syncClimateDetails = (nextClimateState = climateDetailsSnapshot) => {
       climateDetailsSnapshot = nextClimateState || climateDetailsSnapshot
       const climateVisualModeName = climateEffectMode(climateDetailsSnapshot),
@@ -858,9 +858,9 @@ export function createClimateDetailsControls(
           accentSoft: mixedColor,
           targetTemperature: supportsTargetTemperature ? targetTemperatureValue : null,
         })
-      const currentTemperature2 = normalizeClimateCapabilities(climateDetailsSnapshot).currentTemperature
+      const currentTemperatureValue = normalizeClimateCapabilities(climateDetailsSnapshot).currentTemperature
       temperatureCurrentLabel.textContent =
-        currentTemperature2 !== null ? '当前温度 ' + currentTemperature2 + '°C' : '当前温度 --'
+        currentTemperatureValue !== null ? '当前温度 ' + currentTemperatureValue + '°C' : '当前温度 --'
       const climateServiceStateKey = (climateServiceName: any) =>
         climateServiceName === 'set_hvac_mode'
           ? climateDetailsSnapshot?.state
@@ -1046,14 +1046,14 @@ export function createClimateDetailsControls(
     if (!isClimateInteractive || !supportsTargetTemperature) return
     const temperatureDialRect = temperatureDialBox.getBoundingClientRect(),
       dialRadius = Math.min(temperatureDialRect.width, temperatureDialRect.height) / 2,
-      hypot4 = Math.hypot(
+      dialPointDistance = Math.hypot(
         createClimateDetailsControlsPointerDownEvent.clientX -
           (temperatureDialRect.left + temperatureDialRect.width / 2),
         createClimateDetailsControlsPointerDownEvent.clientY -
           (temperatureDialRect.top + temperatureDialRect.height / 2),
       )
     ;(createClimateDetailsControlsPointerDownEvent.target !== temperatureThumbButton &&
-      Math.abs(hypot4 - dialRadius) > 34) ||
+      Math.abs(dialPointDistance - dialRadius) > 34) ||
       (createClimateDetailsControlsPointerDownEvent.preventDefault(),
       (activePointer = {
         pointerId: createClimateDetailsControlsPointerDownEvent.pointerId,
@@ -1261,7 +1261,7 @@ export function createClimateDetailsControls(
                         preset_mode: optionValue,
                       },
                     },
-                    effectMode = climateEffectMode2(climateStateOptions, climateStructureType)
+                    effectMode = climateEffectModeImpl(climateStateOptions, climateStructureType)
                   ;(climateStateOptions.attributes.hvac_action = isClimateActive
                     ? 'idle'
                     : effectMode === 'cool'
@@ -1315,14 +1315,16 @@ export function createClimateDetailsControls(
           }),
           selectMenuElement.addEventListener('keydown', (menuKeyEvent) => {
             const menuOptions = [...selectMenuElement.querySelectorAll<HTMLElement>('[role="option"]')],
-              indexOf2 = menuOptions.findIndex((menuOptionElement) => menuOptionElement === document.activeElement)
+              focusedMenuOptionIndex = menuOptions.findIndex(
+                (menuOptionElement) => menuOptionElement === document.activeElement,
+              )
             if (menuKeyEvent.key === 'Escape')
               menuKeyEvent.preventDefault(), openSelectMenu(), selectTriggerButton.focus()
             else {
               if (menuKeyEvent.key === 'ArrowDown' || menuKeyEvent.key === 'ArrowUp') {
                 menuKeyEvent.preventDefault()
                 const keyDirection = menuKeyEvent.key === 'ArrowDown' ? 1 : -1
-                menuOptions[(indexOf2 + keyDirection + menuOptions.length) % menuOptions.length]?.focus()
+                menuOptions[(focusedMenuOptionIndex + keyDirection + menuOptions.length) % menuOptions.length]?.focus()
               } else
                 (menuKeyEvent.key === 'Enter' || menuKeyEvent.key === ' ') &&
                   (menuKeyEvent.preventDefault(), clickFocusedElement())
@@ -1433,7 +1435,7 @@ export function createClimateDetailsControls(
                         preset_mode: detailsOptionValue,
                       },
                     },
-                    waterHeaterEffectMode = climateEffectMode2(waterHeaterStateOptions, climateStructureType)
+                    waterHeaterEffectMode = climateEffectModeImpl(waterHeaterStateOptions, climateStructureType)
                   ;(waterHeaterStateOptions.attributes.hvac_action = isOptionActive
                     ? 'idle'
                     : waterHeaterEffectMode === 'cool'
@@ -1484,7 +1486,7 @@ export function createClimateDetailsControls(
     label: '运行模式',
     values: operationModeValues,
     current: String(
-      climateStructureType === 'water-heater' ? attributes2.operation_mode || '' : climateState?.state || '',
+      climateStructureType === 'water-heater' ? climateAttributes.operation_mode || '' : climateState?.state || '',
     ),
     service: climateStructureType === 'water-heater' ? 'set_operation_mode' : 'set_hvac_mode',
     dataKey: climateStructureType === 'water-heater' ? 'operation_mode' : 'hvac_mode',
@@ -1522,10 +1524,10 @@ export function createClimateDetailsControls(
     const fanSliderIcon = createUiIconSlot(document, 'fan')
     const fanSliderLabel = domElement(document, 'strong', null, '风速')
     const fanSpeedBadge = document.createElement('output'),
-      fanModeIndex = Math.max(0, manualFanModes.indexOf(attributes2.fan_mode))
+      fanModeIndex = Math.max(0, manualFanModes.indexOf(climateAttributes.fan_mode))
     let committedFanModeIndex = fanModeIndex,
-      isAutoFanMode = !!(autoFanMode && attributes2.fan_mode === autoFanMode),
-      fanMode = attributes2.fan_mode
+      isAutoFanMode = !!(autoFanMode && climateAttributes.fan_mode === autoFanMode),
+      fanMode = climateAttributes.fan_mode
     const fanSpeedSlider = document.createElement('input')
     ;(fanSpeedSlider.type = 'range'),
       (fanSpeedSlider.min = '0'),
@@ -1675,7 +1677,7 @@ export function createClimateDetailsControls(
   createClimateDetailsGroup({
     label: climateNormalizedCapabilities.horizontalSwingModes.length ? '纵向摆风' : '摆风',
     values: climateNormalizedCapabilities.swingModes,
-    current: attributes2.swing_mode,
+    current: climateAttributes.swing_mode,
     service: 'set_swing_mode',
     dataKey: 'swing_mode',
     labels: swingModeLabels,
@@ -1699,7 +1701,7 @@ export function createClimateDetailsControls(
   createClimateDetailsGroup({
     label: '水平摆风',
     values: climateNormalizedCapabilities.horizontalSwingModes,
-    current: attributes2.swing_horizontal_mode,
+    current: climateAttributes.swing_horizontal_mode,
     service: 'set_swing_horizontal_mode',
     dataKey: 'swing_horizontal_mode',
     labels: horizontalSwingLabels,
@@ -1723,7 +1725,7 @@ export function createClimateDetailsControls(
   createClimateDetailsGroup({
     label: '预设模式',
     values: climateNormalizedCapabilities.presetModes,
-    current: attributes2.preset_mode,
+    current: climateAttributes.preset_mode,
     service: 'set_preset_mode',
     dataKey: 'preset_mode',
     labels: presetModeLabels,
@@ -1742,11 +1744,11 @@ export function createClimateDetailsControls(
     const climateLoadingLabel = document.createElement('strong'),
       climateLoadingHint = document.createElement('span')
     ;(climateStateListener = (climateLoadingStatePayload: any) => {
-      const lowerCase8 = String(climateLoadingStatePayload?.state || '')
+      const loadingStateText = String(climateLoadingStatePayload?.state || '')
           .trim()
           .toLowerCase(),
-        isClimateLoading = !climateLoadingStatePayload || !lowerCase8 || lowerCase8 === 'unknown',
-        isClimateUnavailable = lowerCase8 === 'unavailable'
+        isClimateLoading = !climateLoadingStatePayload || !loadingStateText || loadingStateText === 'unknown',
+        isClimateUnavailable = loadingStateText === 'unavailable'
       climateLoadingSection.classList.toggle('is-loading', isClimateLoading),
         climateLoadingSection.classList.toggle('is-unavailable', isClimateUnavailable),
         (climateLoadingLabel.textContent = isClimateLoading
@@ -1783,19 +1785,19 @@ export function createClimateDetailsControls(
       ;(climateDetailsSnapshot = climateStateSnapshot),
         climateStateListener?.(climateStateSnapshot),
         fanCapabilitiesListener?.(climateStateSnapshot)
-      const targetTemperature3 = normalizeClimateCapabilities(climateStateSnapshot).targetTemperature,
+      const snapshotTargetTemperature = normalizeClimateCapabilities(climateStateSnapshot).targetTemperature,
         reconciledTemperature = reconcileClimateTargetTemperature(
           previousTemperature,
-          targetTemperature3,
+          snapshotTargetTemperature,
           temperatureCommitTimer,
           temperatureStep,
         )
       ;(temperatureCommitTimer === null || reconciledTemperature.confirmed) &&
         (previousTemperature = reconciledTemperature.temperature),
         (targetTemperatureValue = previousTemperature),
-        targetTemperature3 !== null &&
+        snapshotTargetTemperature !== null &&
           (temperatureCommitTimer === null || reconciledTemperature.confirmed) &&
-          (committedTemperature = targetTemperature3),
+          (committedTemperature = snapshotTargetTemperature),
         temperatureCommitTimer !== null &&
           reconciledTemperature.confirmed &&
           (isWaterHeater ? applyLocalTemperature() : applyCommittedTemperature()),
@@ -1970,7 +1972,7 @@ export function createCoverDetailsControls(
               isAirer && coverAction.action ? (airerActionEntityIds as any)[coverAction.action] : ''
             if (isAirer && coverCommandEntityId && ['up', 'down'].includes(coverAction.action)) {
               const airerMoveTargetPosition = coverAction.action === 'up' ? 100 : 0,
-                airerMovePosition = airerDevicePosition2(airerMoveTargetPosition, positionCalibration)
+                airerMovePosition = airerDevicePositionImpl(airerMoveTargetPosition, positionCalibration)
               await this.callEntityService('number', 'set_value', coverCommandEntityId, {
                 value: airerMovePosition,
               })
@@ -2227,7 +2229,7 @@ export function createCoverDetailsControls(
     coverPositionSlider.addEventListener('change', async () => {
       if (((isCoverMotionActive = false), !isCoverInteractive)) return
       const sliderTargetValue = Number(coverPositionSlider.value),
-        airerDevicePosition = airerDevicePosition2(sliderTargetValue, positionCalibration)
+        airerDevicePosition = airerDevicePositionImpl(sliderTargetValue, positionCalibration)
       coverControlsPanel.holdCoverPosition!(sliderTargetValue)
       try {
         isAirer && coverCommandEntityId
@@ -2297,8 +2299,8 @@ export function createLightDetailsControls(
   }: any = {},
 ): ComponentControllerElement {
   const lightStateAttributes = lightState?.attributes || {},
-    startsWith3 = lightEntityId.startsWith('light.'),
-    hasColorPicker = startsWith3 && lightSupportsColor(lightStateAttributes),
+    isLightEntity = lightEntityId.startsWith('light.'),
+    hasColorPicker = isLightEntity && lightSupportsColor(lightStateAttributes),
     { brightness: supportsBrightness, colorTemperature: supportsColorTemperature } = lightRealtimeCapabilities(
       lightEntityId,
       lightState,
@@ -2309,7 +2311,7 @@ export function createLightDetailsControls(
     lightDetailsControlsElement.classList.toggle('has-color-picker', hasColorPicker),
     (lightDetailsControlsElement.inert = !isLightInteractive)
   const sliderByPayloadKey = new Map(),
-    lightControlModes = lightControlModes2(lightStateAttributes)
+    lightControlModes = lightControlModesImpl(lightStateAttributes)
   let currentLightMode = lightControlMode(lightStateAttributes.color_mode, lightControlModes)
   const lightModeSelect = document.createElement('select')
   ;(lightModeSelect.className = 'hb-light-mode'),
@@ -2461,7 +2463,7 @@ export function createLightDetailsControls(
     lightColorHs: any = null,
     isColorPickerBound = false
   if (hasColorPicker) {
-    const initialColorHs = lightColorHs2(lightStateAttributes) || [0, 0]
+    const initialColorHs = lightColorHsImpl(lightStateAttributes) || [0, 0]
     ;(lightColorHs = {
       hue: Number(initialColorHs[0]) || 0,
       saturation: Number(initialColorHs[1]) || 0,
@@ -2669,14 +2671,14 @@ export function createLightDetailsControls(
     (lightPresetsBox.hidden = hasColorPicker || (!supportsBrightness && !supportsColorTemperatureControl))
   const lightPresetEntries = lightPresetDefinitions.map((presetDefinition) => {
     const lightPresetButton = document.createElement('button')
-    ;(lightPresetButton.type = 'button'), (lightPresetButton.disabled = !startsWith3)
+    ;(lightPresetButton.type = 'button'), (lightPresetButton.disabled = !isLightEntity)
     const lightPresetLabel = domElement(document, 'strong', null, presetDefinition.label)
     const lightPresetDetailElement = document.createElement('small')
     return (
       (lightPresetDetailElement.textContent = supportsBrightness ? presetDefinition.detail : '开启'),
       lightPresetButton.append(lightPresetLabel, lightPresetDetailElement),
       lightPresetButton.addEventListener('click', async () => {
-        if (!isLightInteractive || !startsWith3) return
+        if (!isLightInteractive || !isLightEntity) return
         const presetColorTemperatureKelvin = colorTemperatureFromPercent(presetDefinition),
           lightPresetServicePayload: ComponentPayload = {}
         supportsBrightness &&
@@ -2748,18 +2750,20 @@ export function createLightDetailsControls(
   const syncLightStateDetails = (nextLightDetailsState: any) => {
     const lightDetailsAttributes = nextLightDetailsState?.attributes || {},
       isLightOn = nextLightDetailsState?.state === 'on',
-      NaN3 = Number.isFinite(Number(lightDetailsAttributes.brightness))
+      brightnessPercentReported = Number.isFinite(Number(lightDetailsAttributes.brightness))
         ? (Number(lightDetailsAttributes.brightness) / 255) * 100
         : NaN,
-      NaN4 = Number.isFinite(Number(lightDetailsAttributes.color_temp))
+      colorTempKelvinReported = Number.isFinite(Number(lightDetailsAttributes.color_temp))
         ? 1000000 / Number(lightDetailsAttributes.color_temp)
         : NaN,
-      reportedColorTemperatureKelvin = Number(lightDetailsAttributes.color_temp_kelvin) || NaN4
+      reportedColorTemperatureKelvin = Number(lightDetailsAttributes.color_temp_kelvin) || colorTempKelvinReported
     for (const presetControlEntry of lightPresetEntries) {
       const presetColorTemperatureTarget = colorTemperatureFromPercent(presetControlEntry),
         colorTemperatureTolerance = Math.max(50, (maxColorTemperatureKelvin - minColorTemperatureKelvin) * 0.06),
         finite3 =
-          !supportsBrightness || (Number.isFinite(NaN3) && Math.abs(NaN3 - presetControlEntry.brightnessPercent) <= 4),
+          !supportsBrightness ||
+          (Number.isFinite(brightnessPercentReported) &&
+            Math.abs(brightnessPercentReported - presetControlEntry.brightnessPercent) <= 4),
         finite4 =
           !supportsColorTemperatureControl ||
           (Number.isFinite(reportedColorTemperatureKelvin) &&
@@ -2776,18 +2780,20 @@ export function createLightDetailsControls(
       lightRealtimeAttributes.color_mode &&
         applyLightMode(lightControlMode(lightRealtimeAttributes.color_mode, lightControlModes))
       const colorTemperatureSliderControl = sliderByPayloadKey.get('color_temp_kelvin'),
-        NaN5 = Number.isFinite(Number(lightRealtimeAttributes.color_temp))
+        realtimeColorTempKelvinReported = Number.isFinite(Number(lightRealtimeAttributes.color_temp))
           ? 1000000 / Number(lightRealtimeAttributes.color_temp)
           : NaN,
-        realtimeColorTemperatureKelvin = Number(lightRealtimeAttributes.color_temp_kelvin) || NaN5,
+        realtimeColorTemperatureKelvin =
+          Number(lightRealtimeAttributes.color_temp_kelvin) || realtimeColorTempKelvinReported,
         brightnessSliderControl = sliderByPayloadKey.get('brightness_pct'),
-        NaN6 = Number.isFinite(Number(lightRealtimeAttributes.brightness))
+        realtimeBrightnessPercentReported = Number.isFinite(Number(lightRealtimeAttributes.brightness))
           ? (Number(lightRealtimeAttributes.brightness) / 255) * 100
           : NaN
       if (lightPresetPending) {
         const finite5 =
             !supportsBrightness ||
-            (Number.isFinite(NaN6) && Math.abs(NaN6 - lightPresetPending.brightnessPercent) <= 4),
+            (Number.isFinite(realtimeBrightnessPercentReported) &&
+              Math.abs(realtimeBrightnessPercentReported - lightPresetPending.brightnessPercent) <= 4),
           finite6 =
             !supportsColorTemperatureControl ||
             (Number.isFinite(realtimeColorTemperatureKelvin) &&
@@ -2800,7 +2806,7 @@ export function createLightDetailsControls(
       }
       const pendingColorTemperatureKelvin =
           lightPresetPending?.colorTemperatureKelvin ?? realtimeColorTemperatureKelvin,
-        pendingBrightnessPercent = lightPresetPending?.brightnessPercent ?? NaN6
+        pendingBrightnessPercent = lightPresetPending?.brightnessPercent ?? realtimeBrightnessPercentReported
       if (
         (colorTemperatureSliderControl?.supported &&
           Number.isFinite(pendingColorTemperatureKelvin) &&
@@ -2812,7 +2818,7 @@ export function createLightDetailsControls(
           brightnessSliderControl.updateSliderValue()),
         lightColorPickerPanel)
       ) {
-        const realtimeColorHs = lightColorHs2(lightRealtimeAttributes)
+        const realtimeColorHs = lightColorHsImpl(lightRealtimeAttributes)
         realtimeColorHs &&
           lightColorPickerPanel.syncColorPicker({
             hue: realtimeColorHs[0],
@@ -2853,7 +2859,7 @@ export function createLightDetailsControls(
         isOn: lightStateArg.state === 'on',
         colorTemperatureKelvin: visualColorTemperature,
         brightnessPercent: visualBrightnessPercent,
-        colorRgb: hasColorPicker ? lightColorRgb2(lightRealtimeAttributes) : null,
+        colorRgb: hasColorPicker ? lightColorRgbImpl(lightRealtimeAttributes) : null,
       })
     }),
     applyLightMode(currentLightMode),
@@ -2969,14 +2975,14 @@ export function createMediaBrowserControl(
             (mediaBrowserLocationElement.textContent = mediaItemTitle(browseMedia) || '媒体库'),
             (mediaBrowserBackElement.hidden = mediaHistoryEntries.length === 0),
             mediaBrowserListElement.replaceChildren()
-          const children2 = Array.isArray(browseMedia?.children) ? browseMedia.children : []
-          if (!children2.length) {
+          const mediaChildren = Array.isArray(browseMedia?.children) ? browseMedia.children : []
+          if (!mediaChildren.length) {
             const mediaEmptyElement = document.createElement('p')
             ;(mediaEmptyElement.className = 'hb-media-browser-empty'),
               (mediaEmptyElement.textContent = '此处没有可播放的媒体。'),
               mediaBrowserListElement.append(mediaEmptyElement)
           }
-          children2.forEach((mediaChildEntry: any) => {
+          mediaChildren.forEach((mediaChildEntry: any) => {
             const mediaItemElement = domElement(document, 'div', 'hb-media-browser-item')
             const mediaItemTitleElement = document.createElement('span')
             ;(mediaItemTitleElement.className = 'hb-media-browser-item-title'),
@@ -3014,7 +3020,7 @@ export function createMediaBrowserControl(
           }),
             (mediaBrowserPanelElement.hidden = false),
             mediaBrowserTriggerElement.setAttribute('aria-expanded', 'true'),
-            setMediaStatus(children2.length ? children2.length + ' 项' : '')
+            setMediaStatus(mediaChildren.length ? mediaChildren.length + ' 项' : '')
         } catch (mediaLoadError: any) {
           const mediaErrorMessage = String(mediaLoadError?.message || '媒体目录读取失败')
           setMediaStatus(
@@ -3429,9 +3435,9 @@ export function showCameraPreview(
               cameraPreviewHeading.offsetHeight ||
               58,
           )
-      let cameraPopupLayout = cameraPopupLayout2(sourceWidth, sourceHeight, cameraMediaRatio, measureCameraPopup())
+      let cameraPopupLayout = cameraPopupLayoutImpl(sourceWidth, sourceHeight, cameraMediaRatio, measureCameraPopup())
       ;(cameraPreviewDialog.style.width = cameraPopupLayout.panelWidth + 'px'),
-        (cameraPopupLayout = cameraPopupLayout2(sourceWidth, sourceHeight, cameraMediaRatio, measureCameraPopup()))
+        (cameraPopupLayout = cameraPopupLayoutImpl(sourceWidth, sourceHeight, cameraMediaRatio, measureCameraPopup()))
       const { panelWidth: popupPanelWidth, mediaHeight: popupMediaHeight, top: popupTopOffset } = cameraPopupLayout,
         cameraPopupPlacement = popupPlacement({
           width: sourceWidth,
@@ -3493,7 +3499,7 @@ export function createWaterHeaterExtensionControls(
       ? relatedPopupContext(componentRecord, this.entityMetadata, this.deviceMetadata, this.states)
       : null,
     selectedRelatedEntities = componentRecord
-      ? selectedRelatedEntities2(componentRecord, this.entityMetadata, this.deviceMetadata, this.states)
+      ? selectedRelatedEntitiesImpl(componentRecord, this.entityMetadata, this.deviceMetadata, this.states)
       : null,
     excludedEntityIdSet = new Set(excludedEntityIdsInput),
     relatedEntityControls = (
@@ -3529,7 +3535,7 @@ export function createWaterHeaterExtensionControls(
     extensionGrid = document.createElement('div')
   extensionGrid.className = 'hb-water-heater-extension-grid'
   for (const relatedEntity of relatedEntityControls) {
-    const entityId2 = relatedEntity.entityId,
+    const relatedEntityId = relatedEntity.entityId,
       controlEntityDomain = String(relatedEntity.domain || ''),
       entityLabel = relatedPopupEntities
         ? relatedEntityLabel(relatedPopupEntities, relatedEntity)
@@ -3545,13 +3551,13 @@ export function createWaterHeaterExtensionControls(
       const extensionToggleStateLabel = document.createElement('small')
       extensionToggleWrapper.append(extensionToggleLabel, extensionToggleStateLabel),
         extensionToggleButton.append(extensionToggleIcon, extensionToggleWrapper)
-      let relatedEntityState = resolveEntityState(entityId2),
+      let relatedEntityState = resolveEntityState(relatedEntityId),
         isToggleBusy = false
       const syncExtensionToggle = (nextToggleState = relatedEntityState) => {
         relatedEntityState = nextToggleState || relatedEntityState
-        const lowerCase9 = String(relatedEntityState?.state || '').toLowerCase(),
-          isEntityUnavailable = ['unknown', 'unavailable'].includes(lowerCase9),
-          isEntityOn = lowerCase9 === 'on'
+        const entityStateText = String(relatedEntityState?.state || '').toLowerCase(),
+          isEntityUnavailable = ['unknown', 'unavailable'].includes(entityStateText),
+          isEntityOn = entityStateText === 'on'
         extensionToggleButton.classList.toggle('is-on', isEntityOn && !isEntityUnavailable),
           extensionToggleButton.classList.toggle('is-unavailable', isEntityUnavailable),
           (extensionToggleButton.disabled =
@@ -3575,7 +3581,7 @@ export function createWaterHeaterExtensionControls(
             state: isNextStateOn ? 'on' : 'off',
           })
         try {
-          await this.callEntityService('homeassistant', 'toggle', entityId2)
+          await this.callEntityService('homeassistant', 'toggle', relatedEntityId)
         } catch (toggleStateError: any) {
           syncExtensionToggle(confirmedEntityState), this.options.onError?.(toggleStateError)
         } finally {
@@ -3583,7 +3589,7 @@ export function createWaterHeaterExtensionControls(
         }
       }),
         syncExtensionToggle(relatedEntityState),
-        registerStateHandler(entityId2, syncExtensionToggle),
+        registerStateHandler(relatedEntityId, syncExtensionToggle),
         extensionGrid.append(extensionToggleButton)
     } else {
       if (['select', 'input_select'].includes(controlEntityDomain)) {
@@ -3606,18 +3612,18 @@ export function createWaterHeaterExtensionControls(
             'hb-related-select-' +
             String(this.renderNamespace || 'runtime').replace(/[^a-z0-9_-]/gi, '-') +
             '-' +
-            entityId2.replace(/[^a-z0-9_-]/gi, '-')),
+            relatedEntityId.replace(/[^a-z0-9_-]/gi, '-')),
           relatedSelectMenu.setAttribute('role', 'listbox'),
           relatedSelectMenu.setAttribute('popover', 'auto'),
           (relatedSelectMenu.hidden = true),
           relatedSelectTriggerButton.setAttribute('aria-controls', relatedSelectMenu.id)
-        let selectEntityState = resolveEntityState(entityId2),
+        let selectEntityState = resolveEntityState(relatedEntityId),
           selectStateValue = String(selectEntityState?.state || ''),
           isSelectBusy = false,
           cachedOptionsSignature = '',
           relatedEntityOptions: any = []
         const bathHeaterLabelOptions = {
-            entityId: entityId2,
+            entityId: relatedEntityId,
             entityMetadata: this.entityMetadata,
             entityTranslations: this.entityTranslations,
             attributes: ['options', 'option'],
@@ -3689,8 +3695,8 @@ export function createWaterHeaterExtensionControls(
               })
             try {
               const selectService = relatedEntitySelectService(controlEntityDomain)
-              if (!selectService) throw new Error('实体 ' + entityId2 + ' 不支持选项服务。')
-              await this.callEntityService(selectService.domain, selectService.service, entityId2, {
+              if (!selectService) throw new Error('实体 ' + relatedEntityId + ' 不支持选项服务。')
+              await this.callEntityService(selectService.domain, selectService.service, relatedEntityId, {
                 option: optionStateValue,
               }),
                 (selectStateValue = optionStateValue)
@@ -3723,7 +3729,7 @@ export function createWaterHeaterExtensionControls(
           syncRelatedSelect = (nextSelectState = selectEntityState) => {
             selectEntityState = nextSelectState || selectEntityState
             const selectStateText = String(selectEntityState?.state || ''),
-              availableOptions = relatedEntityOptions2(relatedEntity, selectEntityState)
+              availableOptions = relatedEntityOptionsImpl(relatedEntity, selectEntityState)
             relatedEntityOptions = availableOptions
             const stringify = JSON.stringify(availableOptions)
             if (stringify !== cachedOptionsSignature)
@@ -3758,7 +3764,7 @@ export function createWaterHeaterExtensionControls(
           }),
           relatedSelectMenu.addEventListener('keydown', (relatedMenuKeyEvent) => {
             const relatedMenuOptions = [...relatedSelectMenu.querySelectorAll<HTMLElement>('[role="option"]')],
-              indexOf3 = relatedMenuOptions.findIndex(
+              focusedRelatedOptionIndex = relatedMenuOptions.findIndex(
                 (relatedOptionElement) => relatedOptionElement === document.activeElement,
               )
             if (relatedMenuKeyEvent.key === 'Escape')
@@ -3768,7 +3774,8 @@ export function createWaterHeaterExtensionControls(
                 relatedMenuKeyEvent.preventDefault()
                 const relatedKeyDirection = relatedMenuKeyEvent.key === 'ArrowDown' ? 1 : -1
                 relatedMenuOptions[
-                  (indexOf3 + relatedKeyDirection + relatedMenuOptions.length) % relatedMenuOptions.length
+                  (focusedRelatedOptionIndex + relatedKeyDirection + relatedMenuOptions.length) %
+                    relatedMenuOptions.length
                 ]?.focus()
               } else
                 (relatedMenuKeyEvent.key === 'Enter' || relatedMenuKeyEvent.key === ' ') &&
@@ -3784,7 +3791,7 @@ export function createWaterHeaterExtensionControls(
           }),
           extensionSelectWrapper.append(extensionSelectLabel, relatedSelectTriggerButton, relatedSelectMenu),
           syncRelatedSelect(selectEntityState),
-          registerStateHandler(entityId2, syncRelatedSelect),
+          registerStateHandler(relatedEntityId, syncRelatedSelect),
           extensionGrid.append(extensionSelectWrapper)
       } else {
         if (['number', 'input_number'].includes(controlEntityDomain)) {
@@ -3799,7 +3806,7 @@ export function createWaterHeaterExtensionControls(
             (incrementButton.textContent = '+'),
             extensionNumberControlsBox.append(decrementButton, numberValueBadge, incrementButton),
             extensionNumberWrapper.append(extensionNumberLabel, extensionNumberControlsBox)
-          let numberEntityState = resolveEntityState(entityId2),
+          let numberEntityState = resolveEntityState(relatedEntityId),
             numberValue = Number(numberEntityState?.state),
             isNumberBusy = false
           const resolveNumberCapabilities = () => {
@@ -3845,7 +3852,7 @@ export function createWaterHeaterExtensionControls(
                   state: String(nextNumberValue),
                 })
               try {
-                await this.callEntityService(controlEntityDomain, 'set_value', entityId2, {
+                await this.callEntityService(controlEntityDomain, 'set_value', relatedEntityId, {
                   value: nextNumberValue,
                 }),
                   (numberValue = nextNumberValue)
@@ -3858,7 +3865,7 @@ export function createWaterHeaterExtensionControls(
           decrementButton.addEventListener('click', () => stepNumberValue(-1)),
             incrementButton.addEventListener('click', () => stepNumberValue(1)),
             syncNumberState(numberEntityState),
-            registerStateHandler(entityId2, syncNumberState),
+            registerStateHandler(relatedEntityId, syncNumberState),
             extensionGrid.append(extensionNumberWrapper)
         } else {
           if (controlEntityDomain === 'button') {
@@ -3885,17 +3892,17 @@ export function createWaterHeaterExtensionControls(
                 })
                 if (!accepted) return
               }
-              ;(isActionBusy = true), syncActionButton(resolveEntityState(entityId2))
+              ;(isActionBusy = true), syncActionButton(resolveEntityState(relatedEntityId))
               try {
-                await this.callEntityService('button', 'press', entityId2)
+                await this.callEntityService('button', 'press', relatedEntityId)
               } catch (actionUpdateError: any) {
                 this.options.onError?.(actionUpdateError)
               } finally {
-                ;(isActionBusy = false), syncActionButton(resolveEntityState(entityId2))
+                ;(isActionBusy = false), syncActionButton(resolveEntityState(relatedEntityId))
               }
             }),
-              syncActionButton(resolveEntityState(entityId2)),
-              registerStateHandler(entityId2, syncActionButton),
+              syncActionButton(resolveEntityState(relatedEntityId)),
+              registerStateHandler(relatedEntityId, syncActionButton),
               extensionGrid.append(extensionActionButton)
           } else {
             if (['sensor', 'binary_sensor'].includes(controlEntityDomain)) {
@@ -3915,8 +3922,8 @@ export function createWaterHeaterExtensionControls(
                     readonlyValueRow.classList.toggle('is-unavailable', isReadonlyUnavailable)
                 }
               readonlyValueRow.append(readonlyValueLabel, readonlyValueStateLabel),
-                syncReadonlyValue(resolveEntityState(entityId2)),
-                registerStateHandler(entityId2, syncReadonlyValue),
+                syncReadonlyValue(resolveEntityState(relatedEntityId)),
+                registerStateHandler(relatedEntityId, syncReadonlyValue),
                 extensionGrid.append(readonlyValueRow)
             }
           }
