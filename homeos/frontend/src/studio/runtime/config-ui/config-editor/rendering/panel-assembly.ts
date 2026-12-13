@@ -807,7 +807,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                         ])),
                     targetField === 'device')
                   ) {
-                    const deviceId2 = bindingContainer ? temperatureHumidityPickerKinds() : vector.deviceId,
+                    const boundDeviceId = bindingContainer ? temperatureHumidityPickerKinds() : vector.deviceId,
                       pickedDeviceId = pickedDevice?.deviceId || '',
                       hasBoundExtras =
                         bindingContainer &&
@@ -822,7 +822,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                           vector.workingState ||
                           vector.statusRules
                         ),
-                      hasDeviceChanged = deviceId2 !== pickedDeviceId || (!pickedDeviceId && hasBoundExtras),
+                      hasDeviceChanged = boundDeviceId !== pickedDeviceId || (!pickedDeviceId && hasBoundExtras),
                       clearDeviceExtras = () => {
                         hasDeviceChanged &&
                           ((vector.extraControls = []),
@@ -846,7 +846,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                               enabled: false,
                               wheels: {},
                             }))
-                        const isSameDeviceId = bindingContainer && !!pickedDeviceId && deviceId2 === pickedDeviceId
+                        const isSameDeviceId = bindingContainer && !!pickedDeviceId && boundDeviceId === pickedDeviceId
                         if (
                           ((vector.deviceId = pickedDevice?.deviceId || ''),
                           (vector.deviceName = pickedDevice?.name || ''),
@@ -877,7 +877,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                         autoPickGameMainEntity(vector, editorHost.deviceKind, pickedDevice?.entities || [])
                         refreshEditorPreview(), renderPanel()
                       }
-                    ;(deviceId2 || hasBoundExtras) && hasDeviceChanged
+                    ;(boundDeviceId || hasBoundExtras) && hasDeviceChanged
                       ? openDeviceChangeDialog(
                           clearDeviceExtras,
                           bindingContainer
@@ -2494,11 +2494,11 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
         }),
           followOffsetInput.addEventListener('change', () => {
             if (!editorHost.isAccessAllowed || editorHost.isDisposed) return
-            const NaN5 = followOffsetInput.value.trim() === '' ? NaN : Number(followOffsetInput.value)
-            Number.isFinite(NaN5) &&
+            const typedOffsetValue = followOffsetInput.value.trim() === '' ? NaN : Number(followOffsetInput.value)
+            Number.isFinite(typedOffsetValue) &&
               ((editorHost.draftProperties.navigation = {
                 ...editorHost.draftProperties.navigation,
-                followOffset: Math.max(0, Math.min(300, NaN5)),
+                followOffset: Math.max(0, Math.min(300, typedOffsetValue)),
               }),
               refreshEditorPreview()),
               (followOffsetInput.value = String(editorHost.draftProperties.navigation?.followOffset ?? 16))
@@ -3071,7 +3071,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             try {
               if ((await pendingCameraQueue, editorHost.isDisposed)) return
               if (isPreviewStale()) return reportStalePreview()
-              const focusCommand2 = await editorHost.editorRuntime.focusCommand(
+              const focusResult = await editorHost.editorRuntime.focusCommand(
                 cameraPropertyKey === 'followCamera' && cameraCommand === 'edit-light-camera'
                   ? 'edit-follow-camera'
                   : cameraCommand,
@@ -3081,14 +3081,14 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
               if (editorHost.isDisposed) return
               if (isPreviewStale()) return reportStalePreview()
               cameraCommand === 'save-light-camera'
-                ? ((vector[cameraPropertyKey] = focusCommand2.camera),
+                ? ((vector[cameraPropertyKey] = focusResult.camera),
                   (editorHost.isCameraEditing = false),
                   (editorHost.pendingCameraDraft = null),
                   refreshEditorPreview())
                 : cameraCommand === 'cancel-light-camera'
                   ? ((editorHost.isCameraEditing = false), (editorHost.pendingCameraDraft = null))
                   : cameraCommand !== 'preview-light-camera' &&
-                    ((editorHost.isCameraEditing = true), (editorHost.pendingCameraDraft = focusCommand2.camera))
+                    ((editorHost.isCameraEditing = true), (editorHost.pendingCameraDraft = focusResult.camera))
             } catch (cameraCommandError: any) {
               editorHost.isDisposed || (editorHost.errorMessageElement.textContent = cameraCommandError.message)
             } finally {
