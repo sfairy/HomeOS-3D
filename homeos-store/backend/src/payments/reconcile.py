@@ -189,8 +189,8 @@ def reconcile_pending_orders_bounded(
     setting: StoreSetting,
     limit: int = LIST_RECONCILE_LIMIT,
     budget_seconds: float = LIST_RECONCILE_BUDGET_SECONDS,
-) -> int:
-    """账号中心订单列表的主动对账：有界并发 + 总预算，返回实际入账笔数。
+) -> list[Order]:
+    """账号中心订单列表的主动对账：有界并发 + 总预算，返回实际入账的订单。
 
     列表是交互路径：若对每笔待支付订单串行查单，一笔慢渠道（HTTP 单次默认 15s 超时）
     就能把响应时间拖到几十秒。这里只并发查最多的 limit 笔、最多等 budget_seconds；
@@ -200,7 +200,7 @@ def reconcile_pending_orders_bounded(
     candidates: list[tuple[Order, str, object]] = []
     wanted = max(0, int(limit))
     if wanted <= 0 or not orders:
-        return 0
+        return []
     for order in orders:
         if order.status != "pending":
             continue
@@ -216,9 +216,9 @@ def reconcile_pending_orders_bounded(
         if len(candidates) >= wanted:
             break
     if not candidates:
-        return 0
+        return []
 
-    settled = 0
+    settled: list[Order] = []
     executor = ThreadPoolExecutor(max_workers=len(candidates), thread_name_prefix="store-reconcile")
     try:
         futures = {
@@ -244,7 +244,7 @@ def reconcile_pending_orders_bounded(
                     provider=provider,
                     node=node,
                 ):
-                    settled += 1
+                    settled.append(order)
             except Exception as error:
                 # 单笔入账失败只影响这一笔：记 incident，列表照常返回。
                 incidents.note("reconcile.poll", order_no=order.order_no, error=error)

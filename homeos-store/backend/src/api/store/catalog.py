@@ -319,17 +319,19 @@ def _reconcile_payment(session, request: Request, order: Order) -> None:
         logger.exception("订单查单对账失败 order=%s", order.order_no)
 
 
-def _reconcile_payments(session, request: Request, orders: list[Order]) -> None:
+def _reconcile_payments(session, request: Request, orders: list[Order]) -> list[Order]:
     """订单列表的批量对账：有界并发 + 总预算，慢渠道不再拖垮列表响应。
 
     超出预算的订单不在这里死等，交给既有的 payment_sweep_loop 后台巡检补账。
+    返回实际入账的订单，并在返回前把它们的列与 ``license`` 关系读回来：入账走的是
+    绕开 ORM 的 CAS 更新，入账本身不会更新列表里的对象。
     """
     pending = [item for item in orders if item.status == "pending"]
     if not pending:
-        return
+        return []
     setting = site_config.get_setting(session)
     try:
-        reconcile_pending_orders_bounded(
+        settled = reconcile_pending_orders_bounded(
             session,
             orders=pending,
             settings=request.app.state.settings,
@@ -338,6 +340,27 @@ def _reconcile_payments(session, request: Request, orders: list[Order]) -> None:
     except Exception as error:
         incidents.note("reconcile.poll", error=error)
         logger.exception("订单列表批量查单对账失败")
+        return []
+    _reload_orders(session, settled)
+    return settled
+
+
+def _reload_orders(session, orders: list[Order]) -> None:
+    """把入账后的订单连同 ``license`` 关系一次性重新读回来。
+
+    入账改的是数据库里的行（CAS ``UPDATE`` / 失败标记），内存对象的列会滞后；而列表
+    查询靠 ``selectinload(Order.license)`` 渲染 ``codeHint``。逐笔 ``session.refresh``
+    连关系一起丢弃，渲染时就会退化成每行一条 licenses 查询；这里用一次带
+    ``populate_existing`` 的批量查询同时刷列和关系（固定两条 SELECT）。
+    """
+    if not orders:
+        return
+    session.scalars(
+        select(Order)
+        .where(Order.id.in_([item.id for item in orders]))
+        .options(selectinload(Order.license))
+        .execution_options(populate_existing=True)
+    ).all()
 
 
 def _wallet_payload(wallet: ReferralWallet | None) -> dict | None:

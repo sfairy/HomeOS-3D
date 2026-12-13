@@ -757,12 +757,82 @@ def _store_money_flow() -> None:
         check("补发那一轮也记了次数", healed.fulfillment_attempts == 1, str(healed.fulfillment_attempts))
 
 
+    def test_list_reload_keeps_license_hint() -> None:
+        """列表对账后必须把「列 + license 关系」一起刷回来，且不能退化成逐行查询。
+
+        入账是绕开 ORM 的 CAS ``UPDATE``，列表页又靠 ``selectinload(Order.license)``
+        渲染 ``codeHint``。逐笔 ``session.refresh`` 会把预加载的关系一并过期，渲染就
+        退化成每行一条 licenses 查询。这里用真实 SQLite 走一遍「列表查询 → Core 更新
+        → 重读」，断言状态与 codeHint 都刷新到位，且渲染过程不再多发 SELECT。
+        """
+        from sqlalchemy import event, update
+        from sqlalchemy.orm import selectinload
+        from src.api.store.catalog import _reload_orders
+        from src.core.serializers import order_payload
+
+        session = make_session()
+        make_setting(session)
+        license_row, _customer, product, _account = make_base_license(session)
+        license_row.code_hint = "ABCD-1234"
+        order = Order(
+            order_no="ORD-RELOAD",
+            customer_id=license_row.customer_id,
+            account_id=license_row.account_id,
+            email="buyer@example.com",
+            product_id=product.id,
+            product_name=product.name,
+            license_action="issue",
+            license_id=license_row.id,
+            amount_cents=10000,
+            status="pending",
+            payment_provider="alipay",
+        )
+        session.add(order)
+        session.flush()
+        session.expire_all()
+
+        statements: list[str] = []
+
+        def _capture(_conn, _cursor, statement, _parameters, _context, _executemany):
+            if statement.lstrip().upper().startswith("SELECT"):
+                statements.append(statement)
+
+        bind = session.get_bind()
+        event.listen(bind, "before_cursor_execute", _capture)
+        try:
+            page = list(
+                session.scalars(
+                    select(Order)
+                    .where(Order.account_id == license_row.account_id)
+                    .options(selectinload(Order.license))
+                )
+            )
+            # 模拟入账：CAS 更新绕开 ORM，内存里的对象仍停在 pending。
+            session.execute(
+                update(Order)
+                .where(Order.id == order.id)
+                .values(status="paid", payment_trade_no="TRADE-1")
+                .execution_options(synchronize_session=False)
+            )
+            session.flush()
+            check("入账后对象仍是旧状态", page[0].status == "pending", str(page[0].status))
+            _reload_orders(session, page)
+            check("重读后状态已刷新", page[0].status == "paid", str(page[0].status))
+            statements.clear()
+            payload = order_payload(page[0])
+            check("列表载荷仍带 codeHint", payload.get("codeHint") == "ABCD-1234", str(payload.get("codeHint")))
+            check("渲染 codeHint 不再额外查库", not statements, "；".join(statements))
+        finally:
+            event.remove(bind, "before_cursor_execute", _capture)
+
+
     def main() -> int:
         test_addon_refund_restores_window_when_another_grant_remains()
         test_addon_refund_disables_entitlement_when_no_grant_left()
         test_refund_snapshot_is_idempotent()
         test_manual_settlement_status_allows_failure_marking()
         test_sweeper_retry_attempts_bounded()
+        test_list_reload_keeps_license_hint()
         report("商店资金流程")
         return 0
     main()

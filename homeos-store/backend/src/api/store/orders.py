@@ -111,11 +111,10 @@ def list_orders(
     pending = [item for item in orders if item.status == "pending"]
     # 列表路径不再逐笔串行查单（一笔慢渠道就能把响应拖到几十秒）：有界并发 + 总预算，
     # 超出预算的订单交给后台 payment_sweep_loop 巡检补账；响应字段与排序保持不变。
+    # 入账订单的列与 license 关系由 _reconcile_payments 一并重读，这里不再逐笔 refresh。
     _reconcile_payments(session, request, pending)
     # 读路径不再同步跑 ``expire_stale_orders``（GET 上开写事务、单次最多改 200 笔订单
     # 加商品/优惠码计数）。过期收尾由支付巡检覆盖，列表最多滞后一轮（30s）。
-    for item in pending:
-        session.refresh(item)
     return {
         "items": [order_payload(order) for order in orders],
         "ordersTotal": _account_orders_total(session, account),
