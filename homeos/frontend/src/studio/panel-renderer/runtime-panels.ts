@@ -33,7 +33,7 @@ import { EVENT_LOG_WALL_AUTO_ENTITY_LIMIT, isEventLogWallDomain } from './contro
 import {
   collectComponents,
   collectEntityIds,
-  lineChartRuntimeStateNeedsHydration as lineChartRuntimeStateNeedsHydration2,
+  lineChartRuntimeStateNeedsHydration as lineChartRuntimeStateNeedsHydrationImpl,
   syncedLineChartProperties,
 } from './document'
 import {
@@ -208,14 +208,14 @@ export function updateOptimisticToggleVisuals(
 ) {
   for (const [optimisticComponentId, optimisticComponentRecord] of self.componentRecords) {
     const optimisticEntityIdValue = optimisticComponentRecord.bindings?.entity?.entityId,
-      powerEntityId3 = optimisticEntityIdValue
+      componentPowerEntityId = optimisticEntityIdValue
         ? self.powerEntityId(optimisticComponentRecord, optimisticEntityIdValue)
         : ''
     if (
       !optimisticEntityIdValue ||
       (componentIdFilterSet
         ? !componentIdFilterSet.has(optimisticComponentId)
-        : powerEntityId3 !== optimisticToggleEntityId)
+        : componentPowerEntityId !== optimisticToggleEntityId)
     )
       continue
     if (optimisticComponentRecord.type === 'scene-mode') {
@@ -234,17 +234,22 @@ export function updateOptimisticToggleVisuals(
       )
     )
       continue
-    const optimisticEntityState = self.states.get(powerEntityId3),
-      startsWith = String(powerEntityId3 || '').startsWith('cover.'),
+    const optimisticEntityState = self.states.get(componentPowerEntityId),
+      startsWith = String(componentPowerEntityId || '').startsWith('cover.'),
       isCoverDream =
         startsWith &&
-        coverComponentIsDream(optimisticComponentRecord, powerEntityId3, optimisticEntityState, self.entityMetadata),
+        coverComponentIsDream(
+          optimisticComponentRecord,
+          componentPowerEntityId,
+          optimisticEntityState,
+          self.entityMetadata,
+        ),
       runtimePowerComponent = self.runtimePowerComponent(optimisticComponentRecord, optimisticEntityIdValue),
       isActiveStateDesired = startsWith
         ? isCoverDream
           ? runtimeEntityStateIsActive(optimisticEntityState)
           : runtimeCoverStateIsActive(optimisticEntityState)
-        : entityPowerIsOn(powerEntityId3, optimisticEntityState, runtimePowerComponent),
+        : entityPowerIsOn(componentPowerEntityId, optimisticEntityState, runtimePowerComponent),
       previewStateText = self.componentPreviewStates.get(optimisticComponentId) || 'auto',
       isStateOptimistic =
         previewStateText === 'on'
@@ -256,7 +261,7 @@ export function updateOptimisticToggleVisuals(
                   optimisticComponentRecord,
                   self.entityMetadata,
                   self.states,
-                  powerEntityId3,
+                  componentPowerEntityId,
                 )
               ? !isActiveStateDesired
               : isActiveStateDesired,
@@ -426,24 +431,24 @@ export function applyOptimisticToggle(
   optimisticComponent: any = null,
 ) {
   const optimisticEntityIdString = optimisticToggleTarget,
-    powerEntityId4 = self.powerEntityId(optimisticComponent, optimisticEntityIdString),
-    optimisticStateRecord = self.states.get(powerEntityId4),
+    optimisticPowerEntityId = self.powerEntityId(optimisticComponent, optimisticEntityIdString),
+    optimisticStateRecord = self.states.get(optimisticPowerEntityId),
     optimisticStatePayload = optimisticStateRecord?.newState ||
       optimisticStateRecord || {
-        entityId: powerEntityId4,
+        entityId: optimisticPowerEntityId,
         attributes: {} as Record<string, any>,
       },
-    startsWith2 = String(powerEntityId4 || '').startsWith('cover.'),
+    isCoverEntityId = String(optimisticPowerEntityId || '').startsWith('cover.'),
     isDreamCover =
-      startsWith2 &&
-      coverComponentIsDream(optimisticComponent, powerEntityId4, optimisticStateRecord, self.entityMetadata),
-    runtimePowerComponent2 = self.runtimePowerComponent(optimisticComponent, optimisticEntityIdString),
-    isCoverOpen = !(startsWith2
+      isCoverEntityId &&
+      coverComponentIsDream(optimisticComponent, optimisticPowerEntityId, optimisticStateRecord, self.entityMetadata),
+    optimisticPowerComponent = self.runtimePowerComponent(optimisticComponent, optimisticEntityIdString),
+    isCoverOpen = !(isCoverEntityId
       ? isDreamCover
         ? runtimeEntityStateIsActive(optimisticStateRecord)
         : runtimeCoverStateIsActive(optimisticStateRecord)
-      : entityPowerIsOn(powerEntityId4, optimisticStateRecord, runtimePowerComponent2)),
-    coverTogglePayload = startsWith2
+      : entityPowerIsOn(optimisticPowerEntityId, optimisticStateRecord, optimisticPowerComponent)),
+    coverTogglePayload = isCoverEntityId
       ? {
           ...optimisticStatePayload,
           state: isCoverOpen ? 'open' : 'closed',
@@ -456,9 +461,9 @@ export function applyOptimisticToggle(
                 },
               }),
         }
-      : optimisticToggleState(powerEntityId4, optimisticStatePayload, runtimePowerComponent2)
-  if (isCoverOpen && String(powerEntityId4 || '').startsWith('light.')) {
-    const cachedLightVisualState = self.cachedLightVisualState(powerEntityId4)
+      : optimisticToggleState(optimisticPowerEntityId, optimisticStatePayload, optimisticPowerComponent)
+  if (isCoverOpen && String(optimisticPowerEntityId || '').startsWith('light.')) {
+    const cachedLightVisualState = self.cachedLightVisualState(optimisticPowerEntityId)
     cachedLightVisualState?.attributes &&
       (coverTogglePayload.attributes = {
         ...(coverTogglePayload.attributes || {}),
@@ -471,7 +476,7 @@ export function applyOptimisticToggle(
           newState: coverTogglePayload,
         }
       : coverTogglePayload,
-    optimisticEntityKey = String(powerEntityId4 || ''),
+    optimisticEntityKey = String(optimisticPowerEntityId || ''),
     optimisticPendingRecord = {
       desiredActive: isCoverOpen,
       expiresAt: Date.now() + 8000,
@@ -480,24 +485,24 @@ export function applyOptimisticToggle(
   const optimisticTimeoutId = window.setTimeout(() => {
     self.pendingOptimisticStates.get(optimisticEntityKey) === optimisticPendingRecord &&
       (self.pendingOptimisticStates.delete(optimisticEntityKey),
-      self.states.get(powerEntityId4) === confirmedOptimisticState &&
+      self.states.get(optimisticPowerEntityId) === confirmedOptimisticState &&
         (optimisticStateRecord === undefined
-          ? self.states.delete(powerEntityId4)
-          : self.states.set(powerEntityId4, optimisticStateRecord),
-        self.updateOptimisticToggleVisuals(powerEntityId4)))
+          ? self.states.delete(optimisticPowerEntityId)
+          : self.states.set(optimisticPowerEntityId, optimisticStateRecord),
+        self.updateOptimisticToggleVisuals(optimisticPowerEntityId)))
   }, 8000)
   return (
-    self.states.set(powerEntityId4, confirmedOptimisticState),
-    self.updateOptimisticToggleVisuals(powerEntityId4),
+    self.states.set(optimisticPowerEntityId, confirmedOptimisticState),
+    self.updateOptimisticToggleVisuals(optimisticPowerEntityId),
     () => {
       window.clearTimeout(optimisticTimeoutId),
         self.pendingOptimisticStates.get(optimisticEntityKey) === optimisticPendingRecord &&
           self.pendingOptimisticStates.delete(optimisticEntityKey),
-        self.states.get(powerEntityId4) === confirmedOptimisticState &&
+        self.states.get(optimisticPowerEntityId) === confirmedOptimisticState &&
           (optimisticStateRecord === undefined
-            ? self.states.delete(powerEntityId4)
-            : self.states.set(powerEntityId4, optimisticStateRecord),
-          self.updateOptimisticToggleVisuals(powerEntityId4))
+            ? self.states.delete(optimisticPowerEntityId)
+            : self.states.set(optimisticPowerEntityId, optimisticStateRecord),
+          self.updateOptimisticToggleVisuals(optimisticPowerEntityId))
     }
   )
 }
@@ -704,59 +709,61 @@ export async function dispatchAction(
       self.toggleVirtualEntity(toggleEntityId)
       return
     }
-    const powerEntityId5 =
+    const togglePowerEntityId =
         typeof self.powerEntityId == 'function'
           ? self.powerEntityId(toggleComponentRecord, toggleEntityId)
           : toggleEntityId,
-      toggleEntityDomain = powerEntityId5.split('.', 1)[0]
+      toggleEntityDomain = togglePowerEntityId.split('.', 1)[0]
     if (['button', 'script'].includes(toggleEntityDomain)) {
       const toggleServiceCommand = entityToggleCommand(
-        powerEntityId5,
-        self.states.get(powerEntityId5),
+        togglePowerEntityId,
+        self.states.get(togglePowerEntityId),
         toggleComponentRecord,
       )
       await self.callEntityService(
         toggleServiceCommand.domain,
         toggleServiceCommand.service,
-        powerEntityId5,
+        togglePowerEntityId,
         toggleServiceCommand.data,
       )
       return
     }
-    const toggleTargetState = isOptimisticAlreadyApplied ? optimisticPreviousValue : self.states.get(powerEntityId5),
+    const toggleTargetState = isOptimisticAlreadyApplied
+        ? optimisticPreviousValue
+        : self.states.get(togglePowerEntityId),
       optimisticToggle = isOptimisticAlreadyApplied
         ? optimisticRollbackCallback || (() => {})
-        : self.applyOptimisticToggle(powerEntityId5, toggleComponentRecord)
+        : self.applyOptimisticToggle(togglePowerEntityId, toggleComponentRecord)
     try {
       if (toggleEntityDomain === 'cover') {
         const optimisticStatesMap = new Map(self.states)
         toggleTargetState === undefined
-          ? optimisticStatesMap.delete(powerEntityId5)
-          : optimisticStatesMap.set(powerEntityId5, toggleTargetState),
+          ? optimisticStatesMap.delete(togglePowerEntityId)
+          : optimisticStatesMap.set(togglePowerEntityId, toggleTargetState),
           await self.callEntityService(
             'cover',
             coverToggleServiceForComponent(
               toggleComponentRecord,
               self.entityMetadata,
               optimisticStatesMap,
-              powerEntityId5,
+              togglePowerEntityId,
             ),
-            powerEntityId5,
+            togglePowerEntityId,
           )
       } else {
         if (['climate', 'fan', 'water_heater', 'media_player'].includes(toggleEntityDomain)) {
-          const runtimePowerComponent4 =
+          const togglePowerComponent =
               typeof self.runtimePowerComponent == 'function'
                 ? self.runtimePowerComponent(toggleComponentRecord, toggleEntityId)
                 : toggleComponentRecord,
-            coverServiceCommand = entityToggleCommand(powerEntityId5, toggleTargetState, runtimePowerComponent4)
+            coverServiceCommand = entityToggleCommand(togglePowerEntityId, toggleTargetState, togglePowerComponent)
           await self.callEntityService(
             coverServiceCommand.domain,
             coverServiceCommand.service,
-            powerEntityId5,
+            togglePowerEntityId,
             coverServiceCommand.data,
           )
-        } else await self.callEntityService('homeassistant', 'toggle', powerEntityId5)
+        } else await self.callEntityService('homeassistant', 'toggle', togglePowerEntityId)
       }
     } catch (toggleError: any) {
       throw (optimisticToggle(), toggleError)
@@ -1208,7 +1215,7 @@ export function connectRuntime(this: PanelRenderer, { force: isForcedConnect = f
         }
         this.refreshRuntimeComponents([...activeEntityIdSet, ...this.removedRuntimeEntityIds]),
           snapshotStates.some(
-            (stateNeedingHydration: any) => !lineChartRuntimeStateNeedsHydration2(stateNeedingHydration),
+            (stateNeedingHydration: any) => !lineChartRuntimeStateNeedsHydrationImpl(stateNeedingHydration),
           ) &&
             (window.clearTimeout(this.runtimeHydrationRetryTimer!),
             (this.runtimeHydrationRetryTimer = null),
@@ -1693,8 +1700,8 @@ export function runtimeEntityIdsForComponent(self: PanelRenderer, runtimeEntityC
     boundEntityId = runtimeEntityComponent?.bindings?.entity?.entityId || ''
   if (boundEntityId) {
     runtimeEntityIdCollection.add(boundEntityId)
-    const powerEntityId2 = self.powerEntityId(runtimeEntityComponent, boundEntityId)
-    powerEntityId2 && runtimeEntityIdCollection.add(powerEntityId2)
+    const boundPowerEntityId = self.powerEntityId(runtimeEntityComponent, boundEntityId)
+    boundPowerEntityId && runtimeEntityIdCollection.add(boundPowerEntityId)
     const resolvedDeviceProfile = self.deviceProfile(boundEntityId)
     for (const roleBindingEntityId of Object.values(resolvedDeviceProfile?.roles || {}) as string[])
       roleBindingEntityId && runtimeEntityIdCollection.add(roleBindingEntityId)
@@ -2150,7 +2157,7 @@ export function scheduleRuntimeHydrationRetry(self: PanelRenderer, subscription:
       pendingEntityIds.filter(
         (hydrationEntityId: any) =>
           hydrationEntityIdSet.has(hydrationEntityId) &&
-          lineChartRuntimeStateNeedsHydration2(self.states.get(hydrationEntityId)),
+          lineChartRuntimeStateNeedsHydrationImpl(self.states.get(hydrationEntityId)),
       ).length > 0
     )
   }
@@ -2281,34 +2288,35 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
     }),
     fetchHistorySeries = async () => {
       for (; requestEntries.length; ) {
-        const [shift2, shift3] = requestEntries.shift()!
+        const [requestEntityId, historyRequest] = requestEntries.shift()!
         if (
           self.destroyed ||
           isDocumentHidden() ||
-          !historyRequestStillRelevant(shift3, getHistoryRequestSnapshot()) ||
-          !self.historyRequestPolicy.canRequest(shift2)
+          !historyRequestStillRelevant(historyRequest, getHistoryRequestSnapshot()) ||
+          !self.historyRequestPolicy.canRequest(requestEntityId)
         )
           continue
-        const cachedSeries = self.historySeries.get(shift2),
-          cachedSeriesEntry = self.historySeriesCache.get(historySeriesCacheKey(shift2, shift3.hours)),
+        const cachedSeries = self.historySeries.get(requestEntityId),
+          cachedSeriesEntry = self.historySeriesCache.get(historySeriesCacheKey(requestEntityId, historyRequest.hours)),
           combinedSeries = [cachedSeries, cachedSeriesEntry]
             .filter(
-              (seriesEntry) => seriesEntry && seriesEntry.hours === shift3.hours && Array.isArray(seriesEntry.points),
+              (seriesEntry) =>
+                seriesEntry && seriesEntry.hours === historyRequest.hours && Array.isArray(seriesEntry.points),
             )
             .sort((seriesEntryA, seriesEntryB) => seriesEntryB.fetchedAt - seriesEntryA.fetchedAt)[0]
-        if (combinedSeries && requestTimestamp - combinedSeries.fetchedAt < shift3.interval * 1000) {
+        if (combinedSeries && requestTimestamp - combinedSeries.fetchedAt < historyRequest.interval * 1000) {
           cachedSeries !== combinedSeries &&
-            (self.historySeries.set(shift2, combinedSeries), (hasHistoryChanged = true))
+            (self.historySeries.set(requestEntityId, combinedSeries), (hasHistoryChanged = true))
           continue
         }
-        if (self.historyFetches.has(shift2)) continue
-        self.historyFetches.add(shift2)
+        if (self.historyFetches.has(requestEntityId)) continue
+        self.historyFetches.add(requestEntityId)
         const abortController = typeof AbortController == 'function' ? new AbortController() : null
         abortController && self.historyAbortControllers.add(abortController)
         const historyFetchTimer = window.setTimeout(() => abortController?.abort(), HISTORY_FETCH_TIMEOUT_MS)
         try {
           const historyResponse = await fetch(
-            '/api/v1/ha/history?entityId=' + encodeURIComponent(shift2) + '&hours=' + shift3.hours,
+            '/api/v1/ha/history?entityId=' + encodeURIComponent(requestEntityId) + '&hours=' + historyRequest.hours,
             {
               credentials: 'same-origin',
               headers: {
@@ -2322,36 +2330,41 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
             },
           )
           if (!historyResponse.ok) {
-            if (!historyRequestStillRelevant(shift3, getHistoryRequestSnapshot()) || self.destroyed) continue
+            if (!historyRequestStillRelevant(historyRequest, getHistoryRequestSnapshot()) || self.destroyed) continue
             shouldRetryHistory =
-              Number.isFinite(self.historyRequestPolicy.failure(shift2, historyResponse.status)) || shouldRetryHistory
+              Number.isFinite(self.historyRequestPolicy.failure(requestEntityId, historyResponse.status)) ||
+              shouldRetryHistory
             continue
           }
           const json = await historyResponse.json()
-          if (self.destroyed || isDocumentHidden() || !historyRequestStillRelevant(shift3, getHistoryRequestSnapshot()))
+          if (
+            self.destroyed ||
+            isDocumentHidden() ||
+            !historyRequestStillRelevant(historyRequest, getHistoryRequestSnapshot())
+          )
             continue
           if (!Array.isArray(json.points)) throw new Error('历史数据格式异常')
-          self.historyRequestPolicy?.success(shift2)
+          self.historyRequestPolicy?.success(requestEntityId)
           const historySeriesOptions = {
             points: json.points,
-            hours: shift3.hours,
+            hours: historyRequest.hours,
             fetchedAt: Date.now(),
           }
-          self.historySeries.set(shift2, historySeriesOptions),
-            cacheHistorySeries(self.historySeriesCache, shift2, historySeriesOptions),
+          self.historySeries.set(requestEntityId, historySeriesOptions),
+            cacheHistorySeries(self.historySeriesCache, requestEntityId, historySeriesOptions),
             (hasHistoryChanged = true)
         } catch (historyFetchError: any) {
           if (
             self.destroyed ||
             isDocumentHidden() ||
             abortController?.signal.reason === 'lifecycle' ||
-            !historyRequestStillRelevant(shift3, getHistoryRequestSnapshot())
+            !historyRequestStillRelevant(historyRequest, getHistoryRequestSnapshot())
           )
             continue
-          self.historyRequestPolicy.failure(shift2),
+          self.historyRequestPolicy.failure(requestEntityId),
             historyFetchError?.name === 'AbortError' &&
               window.HomeOSLog?.report!('warning', '网络请求', '历史曲线请求超时', {
-                entityId: shift2,
+                entityId: requestEntityId,
                 phase: 'history-timeout',
                 path: '/api/v1/ha/history',
                 durationMs: HISTORY_FETCH_TIMEOUT_MS,
@@ -2359,7 +2372,7 @@ export async function refreshHistorySeriesPass(self: PanelRenderer) {
             (shouldRetryHistory = true)
         } finally {
           window.clearTimeout(historyFetchTimer),
-            self.historyFetches.delete(shift2),
+            self.historyFetches.delete(requestEntityId),
             self.historyAbortControllers.delete(abortController!)
         }
       }

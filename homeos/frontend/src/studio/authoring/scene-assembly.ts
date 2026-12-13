@@ -5,9 +5,9 @@ import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import {
-  axisLockedPoint as axisLockedPoint2,
+  axisLockedPoint as axisLockedPointImpl,
   clamp,
-  distance as distance2,
+  distance as distanceImpl,
   polygonArea,
   snapPoint,
   subtractPolygonLoops,
@@ -37,7 +37,7 @@ import { compactStaticDeviceParts } from './items/batching'
 import { isCourtyardPlanItem } from './plan/courtyard-palette'
 import {
   courtyardBoundaryPoints,
-  courtyardFootprintLoops as courtyardFootprintLoops2,
+  courtyardFootprintLoops as courtyardFootprintLoopsImpl,
   outerPerimeterLine,
   sceneContentBounds,
   sceneModelOrigin,
@@ -46,7 +46,7 @@ import { applyShadowReceiverTrial } from './shadow-receiver-trial'
 import { buildStaticMaterialKey } from './materials/static-material-key'
 import { compactRuntimeFurniture } from './items/runtime-furniture'
 import { cacheObjectTransforms } from '@/studio/bridge/scene/matrix-cache'
-import { mergeGeometries as mergeGeometries2 } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
+import { mergeGeometries as mergeGeometriesImpl } from '/static/vendor/three/0.187.0/BufferGeometryUtils.js'
 import { lampItemTypeSet, tvMountStyleSet } from './items/item-catalog'
 import { isPlacedItemHidden, placedVisibilityKey, placedVisibilityKeyFor } from './items/placement/placed-item-state'
 import { applyItemOrientation, buildFloorEdgeOutline, createGroundGrid } from './scene-geometry'
@@ -294,18 +294,20 @@ export function addRugMeshes(
   const rugGeometry = runtime.buildRugGeometry(rugItem.width, rugItem.height, rugItem.depth)
   if (!rugGeometry) return false
   const rugSelection = runtime.createSelectionRef('item', rugItem.id),
-    clone3 = rugSelection ? runtime.createRugMaterial(rugBaseColor).clone() : runtime.createRugMaterial(rugBaseColor),
-    rugBaseMesh = new THREE.Mesh(rugGeometry.base, clone3)
+    rugBaseMaterial = rugSelection
+      ? runtime.createRugMaterial(rugBaseColor).clone()
+      : runtime.createRugMaterial(rugBaseColor),
+    rugBaseMesh = new THREE.Mesh(rugGeometry.base, rugBaseMaterial)
   ;(rugBaseMesh.position.y = rugGeometry.rugThickness * 0.5),
     (rugBaseMesh.castShadow = false),
     (rugBaseMesh.receiveShadow = true),
     (rugBaseMesh.userData.rugSharedGeometry = true),
     (rugBaseMesh.userData.rugSharedMaterial = !rugSelection),
     rugParent.add(rugBaseMesh)
-  const clone4 = rugSelection
+  const rugInsetMaterial = rugSelection
       ? runtime.createRugMaterial(rugInsetColor, true).clone()
       : runtime.createRugMaterial(rugInsetColor, true),
-    rugInsetMesh = new THREE.Mesh(rugGeometry.inset, clone4)
+    rugInsetMesh = new THREE.Mesh(rugGeometry.inset, rugInsetMaterial)
   return (
     (rugInsetMesh.rotation.x = -Math.PI / 2),
     (rugInsetMesh.position.y = rugGeometry.rugThickness + 0.001),
@@ -410,7 +412,7 @@ export function getMaxTextureUnits(runtime: StudioAppRuntime) {
 function batchSignatureGroup(
   runtime: StudioAppRuntime,
   batchSceneRoot: any,
-  invert3: any,
+  invertedWorldMatrix: any,
   signatureGroup: Array<{ item: { type: string; id: string }; group: unknown; descriptors: Array<{ mesh: any }> }>,
 ): { type: string; instances: number; before: number; after: number } | null {
   const descriptorCount = signatureGroup[0].descriptors.length
@@ -436,11 +438,11 @@ function batchSignatureGroup(
           ({ item: batchItemEntry }: any) => batchItemEntry.id,
         )),
         signatureGroup.forEach(({ descriptors: batchDescriptor }: any, instanceIndex: any) => {
-          const multiplyMatrices3 = new THREE.Matrix4().multiplyMatrices(
-            invert3,
+          const instanceMatrix = new THREE.Matrix4().multiplyMatrices(
+            invertedWorldMatrix,
             batchDescriptor[descriptorIndex].mesh.matrixWorld,
           )
-          instancedMesh.setMatrixAt(instanceIndex, multiplyMatrices3)
+          instancedMesh.setMatrixAt(instanceIndex, instanceMatrix)
         }),
         (instancedMesh.instanceMatrix.needsUpdate = true),
         instancedMesh.computeBoundingBox(),
@@ -522,11 +524,11 @@ export function batchSharedMeshes(runtime: StudioAppRuntime, batchSceneRoot: any
     declaredIds.push(String(batchItem.id))
   }
   batchSceneRoot.updateMatrixWorld(true)
-  const invert3 = batchSceneRoot.matrixWorld.clone().invert(),
+  const invertedWorldMatrix = batchSceneRoot.matrixWorld.clone().invert(),
     instanceBatchStats: any[] = []
   for (const signatureGroup of signatureGroupsByKey.values()) {
     if (signatureGroup.length < 2) continue
-    const groupStats = batchSignatureGroup(runtime, batchSceneRoot, invert3, signatureGroup)
+    const groupStats = batchSignatureGroup(runtime, batchSceneRoot, invertedWorldMatrix, signatureGroup)
     // 失败时返回 null：原件保持不动（由原对象继续绘制），继续处理下一组。
     groupStats && instanceBatchStats.push(groupStats)
   }
@@ -577,10 +579,10 @@ export function collectSharedMaterials(runtime: StudioAppRuntime) {
 
 export function updateExternalModelDataset(runtime: StudioAppRuntime) {
   if (!runtime.appCtx.threeRenderer?.domElement) return
-  const modelLoadState3 = runtime.externalModelRegistry.modelLoadState()
-  ;(runtime.appCtx.threeRenderer.domElement.dataset.externalSharedMaterialCount = String(modelLoadState3.materials)),
+  const modelLoadSnapshot = runtime.externalModelRegistry.modelLoadState()
+  ;(runtime.appCtx.threeRenderer.domElement.dataset.externalSharedMaterialCount = String(modelLoadSnapshot.materials)),
     (runtime.appCtx.threeRenderer.domElement.dataset.externalMaterialReuseCount = String(
-      modelLoadState3.materialReuses,
+      modelLoadSnapshot.materialReuses,
     )),
     (runtime.appCtx.threeRenderer.domElement.dataset.externalPrecompilePassCount = String(
       runtime.appCtx.externalPrecompilePassCount,
@@ -782,7 +784,7 @@ export function buildLayerGroup(
         layerItemRecords.filter(({ item: layerItemRef }) => !runtime.createSelectionRef('item', layerItemRef.id)),
         {
           THREE,
-          mergeGeometries: mergeGeometries2,
+          mergeGeometries: mergeGeometriesImpl,
           materialKey: buildStaticMaterialKey,
         },
       ),
@@ -1226,15 +1228,15 @@ export function updateModelLoadIndicator(
   isPresentationPending: any,
 ) {
   try {
-    const pending2 = runtime.modelPresentationState.pending
+    const presentationPending = runtime.modelPresentationState.pending
     if (
       ((runtime.modelPresentationState.pending = isPresentationPending),
-      !runtime.modelPresentationState.presented || pending2 || !isPresentationPending)
+      !runtime.modelPresentationState.presented || presentationPending || !isPresentationPending)
     )
       return
-    const pending3 = loadStateSnapshot.pending ?? loadStateSnapshot.active + loadStateSnapshot.queued
-    runtime.emitRuntimeDiagnostic(pending3 > 0 ? 'models-loading-resumed' : 'models-completion-resumed', {
-      pending: pending3,
+    const pendingModelCount = loadStateSnapshot.pending ?? loadStateSnapshot.active + loadStateSnapshot.queued
+    runtime.emitRuntimeDiagnostic(pendingModelCount > 0 ? 'models-loading-resumed' : 'models-completion-resumed', {
+      pending: pendingModelCount,
       active: loadStateSnapshot.active,
       queued: loadStateSnapshot.queued,
       replacementPending: runtime.appCtx.isModelLoadPending,
@@ -1725,7 +1727,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
       (new URLSearchParams(window.location.search).get('wall-trial') ?? defaultWallRuntimeProfile)
         .split(',')
         .includes('merge') &&
-      mergeWallBands(THREE, appCtx.sceneRootNode, mergeGeometries2),
+      mergeWallBands(THREE, appCtx.sceneRootNode, mergeGeometriesImpl),
     isEmbeddedStage &&
       new URLSearchParams(window.location.search).get('furniture-runtime') !== 'baseline' &&
       compactRuntimeFurniture(
@@ -1733,7 +1735,7 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
         placedItemRecords.filter(({ item: locatedItemRef }) => !createSelectionRef('item', locatedItemRef.id)),
         {
           THREE,
-          mergeGeometries: mergeGeometries2,
+          mergeGeometries: mergeGeometriesImpl,
           materialKey: buildStaticMaterialKey,
         },
       ),
@@ -1813,19 +1815,19 @@ export function computeSceneExtent(runtime: StudioAppRuntime) {
   runtime.appCtx.sceneRootNode.updateWorldMatrix(true, true),
     runtime.appCtx.mainDirectionalLight.updateWorldMatrix(true, false),
     runtime.appCtx.mainDirectionalLight.target.updateWorldMatrix(true, false)
-  const camera3 = runtime.appCtx.mainDirectionalLight.shadow.camera,
+  const shadowCamera = runtime.appCtx.mainDirectionalLight.shadow.camera,
     setFromMatrixPosition = new THREE.Vector3().setFromMatrixPosition(runtime.appCtx.mainDirectionalLight.matrixWorld),
-    setFromMatrixPosition2 = new THREE.Vector3().setFromMatrixPosition(
-      runtime.appCtx.mainDirectionalLight.target.matrixWorld,
-    )
-  camera3.position.copy(setFromMatrixPosition), camera3.lookAt(setFromMatrixPosition2), camera3.updateMatrixWorld(true)
+    shadowTarget = new THREE.Vector3().setFromMatrixPosition(runtime.appCtx.mainDirectionalLight.target.matrixWorld)
+  shadowCamera.position.copy(setFromMatrixPosition),
+    shadowCamera.lookAt(shadowTarget),
+    shadowCamera.updateMatrixWorld(true)
   const sceneMinPoint = new THREE.Vector3(Infinity, Infinity, Infinity),
     sceneMaxPoint = new THREE.Vector3(-Infinity, -Infinity, -Infinity)
   for (const sceneBoundsX of [sceneBounds.min.x, sceneBounds.max.x])
     for (const sceneBoundsY of [sceneBounds.min.y, sceneBounds.max.y])
       for (const sceneBoundsZ of [sceneBounds.min.z, sceneBounds.max.z]) {
         const matrix4 = new THREE.Vector3(sceneBoundsX, sceneBoundsY, sceneBoundsZ).applyMatrix4(
-          camera3.matrixWorldInverse,
+          shadowCamera.matrixWorldInverse,
         )
         sceneMinPoint.min(matrix4), sceneMaxPoint.max(matrix4)
       }
@@ -1835,13 +1837,13 @@ export function computeSceneExtent(runtime: StudioAppRuntime) {
     sceneMaxDepth = -sceneMinPoint.z,
     shadowExtent = Math.max(minPointDistance, (sceneMaxDepth - sceneMinDepth) * 0.08)
   return (
-    (camera3.left = sceneMinPoint.x - groundExtent),
-    (camera3.right = sceneMaxPoint.x + groundExtent),
-    (camera3.bottom = sceneMinPoint.y - groundExtent),
-    (camera3.top = sceneMaxPoint.y + groundExtent),
-    (camera3.near = Math.max(0.1, sceneMinDepth - shadowExtent)),
-    (camera3.far = Math.max(camera3.near + 1, sceneMaxDepth + shadowExtent)),
-    camera3.updateProjectionMatrix(),
+    (shadowCamera.left = sceneMinPoint.x - groundExtent),
+    (shadowCamera.right = sceneMaxPoint.x + groundExtent),
+    (shadowCamera.bottom = sceneMinPoint.y - groundExtent),
+    (shadowCamera.top = sceneMaxPoint.y + groundExtent),
+    (shadowCamera.near = Math.max(0.1, sceneMinDepth - shadowExtent)),
+    (shadowCamera.far = Math.max(shadowCamera.near + 1, sceneMaxDepth + shadowExtent)),
+    shadowCamera.updateProjectionMatrix(),
     (runtime.appCtx.mainDirectionalLight.shadow.needsUpdate = true),
     true
   )
@@ -1861,16 +1863,16 @@ export function updateCameraView(runtime: StudioAppRuntime, cameraViewOptions: U
       runtime.computeSceneBounds({
         excludeModelLayers: new Set(['items', 'lights']),
       }),
-    size2 =
+    sceneSize =
       (isShowingAllFloors || courtyardBounds) && !sceneBounds.isEmpty()
         ? sceneBounds.getSize(new THREE.Vector3())
         : null,
     sceneCenterVector = sceneBounds.isEmpty() ? null : sceneBounds.getCenter(new THREE.Vector3()),
-    cameraTargetRadius = size2
-      ? clamp(Math.max(size2.x, size2.z), 5, 100)
+    cameraTargetRadius = sceneSize
+      ? clamp(Math.max(sceneSize.x, sceneSize.z), 5, 100)
       : clamp(Math.max(contentBounds.width, contentBounds.height) / cameraViewPpm, 5, 35),
-    sceneHeight = size2
-      ? size2.y
+    sceneHeight = sceneSize
+      ? sceneSize.y
       : Math.max(0, ...runtime.appCtx.studioState.walls.map((viewWall) => viewWall.height || 0)),
     cameraViewOptionsCameraDistance = Math.max(cameraTargetRadius * 1.18, cameraTargetRadius + sceneHeight * 0.32)
   ;(runtime.appCtx.threeCamera.userData.frameSize = cameraViewOptionsCameraDistance),
@@ -1895,8 +1897,8 @@ export function updateCameraView(runtime: StudioAppRuntime, cameraViewOptions: U
       runtime.appCtx.threeCamera.position.set(cameraTarget.x, cameraTarget.y + cameraDistanceResult, cameraTarget.z)
   else {
     runtime.appCtx.threeCamera.up.set(0, 1, 0)
-    const normalize2 = new THREE.Vector3(1.08, 1.7, 1.12).normalize()
-    runtime.appCtx.threeCamera.position.copy(cameraTarget).addScaledVector(normalize2, cameraDistanceResult)
+    const cameraDirectionUnit = new THREE.Vector3(1.08, 1.7, 1.12).normalize()
+    runtime.appCtx.threeCamera.position.copy(cameraTarget).addScaledVector(cameraDirectionUnit, cameraDistanceResult)
   }
   runtime.updateCameraPlanes(runtime.appCtx.threeCamera, cameraTarget),
     (runtime.appCtx.threeCamera.zoom = 1),
@@ -1916,11 +1918,11 @@ export function axisLockedDistance(
   const measurePpm = runtime.getPixelsPerMeter() || 100
   if (!runtime.isSnapEnabled()) {
     if (isShiftPressed && dragEndPoint) {
-      const axisLockedPoint = axisLockedPoint2(dragStartPoint, dragEndPoint)
+      const axisLockedPoint = axisLockedPointImpl(dragStartPoint, dragEndPoint)
       return {
         ...axisLockedPoint,
         kind: 'axis',
-        distance: distance2(dragStartPoint, axisLockedPoint.point),
+        distance: distanceImpl(dragStartPoint, axisLockedPoint.point),
       }
     }
     return {
@@ -1957,7 +1959,7 @@ export function formatMeasurement(runtime: StudioAppRuntime, measurementRecord =
   const measurementTolerance = Math.max(1, (runtime.getPixelsPerMeter() || 100) * 0.01)
   return (
     measurementRecord.kind === 'endpoint' &&
-    distance2(measurementRecord.point, runtime.appCtx.snapEndpointPoint) <= measurementTolerance
+    distanceImpl(measurementRecord.point, runtime.appCtx.snapEndpointPoint) <= measurementTolerance
   )
 }
 
@@ -1997,7 +1999,7 @@ export function buildCourtyardFoundation(
       (runtime.appCtx.sceneRootNode.remove(foundationChildObject), runtime.disposeObjectTree(foundationChildObject))
   runtime.appCtx.sceneRootNode.userData.floorEdgeKey = courtyardSignature
   const courtyardFootprintLoops = courtyardDrawingList.length
-      ? courtyardFootprintLoops2(
+      ? courtyardFootprintLoopsImpl(
           floorEdgeIndoorLoops,
           courtyardDrawingList,
           courtyardPixelsPerMeter,
@@ -2201,13 +2203,13 @@ export function* buildFloorsAsync(
       scene: true,
       preserveLightCache: preserveLightCacheSnapshot,
     })
-  const sort6 = [...runtime.appCtx.studioProject.floors].sort(
+  const floorsByElevation = [...runtime.appCtx.studioProject.floors].sort(
       (firstFloor, secondFloor) => firstFloor.elevation - secondFloor.elevation,
     ),
     floorGap = runtime.appCtx.pendingRuntimeSettings
       ? finite(runtime.appCtx.studioProject.exportFloorGap, 3)
       : finite(runtime.appCtx.studioProject.previewFloorGap, 3)
-  for (const [floorSortIndex, preserveLightCacheSnapshotFloorRecord] of sort6.entries()) {
+  for (const [floorSortIndex, preserveLightCacheSnapshotFloorRecord] of floorsByElevation.entries()) {
     const floorGroupContainer = new THREE.Group()
     ;(floorGroupContainer.name = 'floor-' + preserveLightCacheSnapshotFloorRecord.id),
       (floorGroupContainer.userData.floorId = preserveLightCacheSnapshotFloorRecord.id)
@@ -2251,7 +2253,7 @@ export function* buildFloorsAsync(
         finite(preserveLightCacheSnapshotFloorRecord.rotation, 0),
       )),
       rootForFloors.add(floorGroupContainer),
-      floorSortIndex < sort6.length - 1 && (yield)
+      floorSortIndex < floorsByElevation.length - 1 && (yield)
   }
   ;(runtime.appCtx.sceneRootNode = rootForFloors),
     (runtime.appCtx.studioState = viewModelForFloors),
@@ -2278,11 +2280,11 @@ export function syncFloorGroups(runtime: StudioAppRuntime, layerKeySet: any) {
     viewModelForFloorSync = runtime.appCtx.studioState,
     activeFloorId = runtime.appCtx.activeFloorId,
     sceneOrigin = runtime.appCtx.sceneModelOrigin,
-    sort7 = [...runtime.appCtx.studioProject.floors].sort(
+    floorsForSync = [...runtime.appCtx.studioProject.floors].sort(
       (firstSortFloor, secondSortFloor) => firstSortFloor.elevation - secondSortFloor.elevation,
     )
   if (
-    sort7.some(
+    floorsForSync.some(
       (syncFloor) =>
         !rootForFloorSync.children.some(
           (existingFloorChild: any) => existingFloorChild.userData?.floorId === syncFloor.id,
@@ -2293,7 +2295,7 @@ export function syncFloorGroups(runtime: StudioAppRuntime, layerKeySet: any) {
     return
   }
   try {
-    for (const [floorSyncIndex, syncFloorRecord] of sort7.entries())
+    for (const [floorSyncIndex, syncFloorRecord] of floorsForSync.entries())
       if (
         layerKeySet.has(syncFloorRecord.id) &&
         ((runtime.appCtx.sceneRootNode = rootForFloorSync.children.find(
@@ -2396,12 +2398,12 @@ export function buildLayerForFloor(
     viewModelForLayer = runtime.appCtx.studioState,
     activeFloorId = runtime.appCtx.activeFloorId,
     sceneOrigin = runtime.appCtx.sceneModelOrigin,
-    sort8 = [...(runtime.appCtx.studioProject?.floors || [])].sort(
+    floorsForLayers = [...(runtime.appCtx.studioProject?.floors || [])].sort(
       (firstLayerFloor, secondLayerFloor) => firstLayerFloor.elevation - secondLayerFloor.elevation,
     )
-  if (!layerFloorRoot || !sort8.length) return false
+  if (!layerFloorRoot || !floorsForLayers.length) return false
   try {
-    for (const layerFloorRecord of sort8) {
+    for (const layerFloorRecord of floorsForLayers) {
       const layerFloorGroup = layerFloorRoot.children.find(
         (layerFloorChild: any) => layerFloorChild.userData?.floorId === layerFloorRecord.id,
       )
@@ -3225,10 +3227,10 @@ export function requestSceneRebuild(runtime: StudioAppRuntime, rebuildOptions: S
         runtime.appCtx.hasAllFloorsSelected = false
         const shouldPreserveLightCacheOnRebuild = !runtime.appCtx.isLightCachePreserved
         runtime.appCtx.isLightCachePreserved = false
-        const Hr2 = typeof runtime.appCtx.isRuntimeWarmupDone < 'u' && runtime.appCtx.isRuntimeWarmupDone
+        const isWarmupDone = typeof runtime.appCtx.isRuntimeWarmupDone < 'u' && runtime.appCtx.isRuntimeWarmupDone
         typeof runtime.appCtx.isRuntimeWarmupDone < 'u' && (runtime.appCtx.isRuntimeWarmupDone = false),
           typeof runtime.stageLoadTiming == 'function' && runtime.stageLoadTiming('rebuild-start'),
-          Hr2 &&
+          isWarmupDone &&
           !hasAllFloorsSelected &&
           !rebuildScopeSet.has('architecture') &&
           !rebuildScopeSet.has('lights') &&
@@ -3250,7 +3252,7 @@ export function requestSceneRebuild(runtime: StudioAppRuntime, rebuildOptions: S
                 })
               : runtime.buildFloorAtIndex(rebuildScopeSet, {
                   preserveLightCache: shouldPreserveLightCacheOnRebuild,
-                  allowTransforms: !Hr2 && rebuildScopeSet.size === 1 && rebuildScopeSet.has('items'),
+                  allowTransforms: !isWarmupDone && rebuildScopeSet.size === 1 && rebuildScopeSet.has('items'),
                 }),
           typeof runtime.stageLoadTiming == 'function' && runtime.stageLoadTiming('rebuild-end')
         const rendererLost = runtime.appCtx.isRendererLost
@@ -3269,13 +3271,13 @@ export function getSceneContentBounds(runtime: StudioAppRuntime) {
 export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStack: isPhysicalStack = false } = {}) {
   if (!runtime.appCtx.studioProject?.floors?.length) return null
   const isAllFloors = runtime.getPreviewFloorMode() === 'all',
-    sort4 = isAllFloors
+    candidateFloors = isAllFloors
       ? [...runtime.appCtx.studioProject.floors].sort((floorA, floorB) => floorA.elevation - floorB.elevation)
       : runtime.appCtx.studioProject.floors.filter(
           (isPhysicalStackFloorMatch: any) => isPhysicalStackFloorMatch.id === runtime.appCtx.activeFloorId,
         )
   if (
-    !sort4.some((isPhysicalStackFloorCandidate: any) =>
+    !candidateFloors.some((isPhysicalStackFloorCandidate: any) =>
       isPhysicalStackFloorCandidate.scene.items.some(isCourtyardDrawing),
     )
   )
@@ -3285,12 +3287,12 @@ export function computeCourtyardBounds(runtime: StudioAppRuntime, { physicalStac
       ? finite(runtime.appCtx.studioProject.exportFloorGap, 3)
       : finite(runtime.appCtx.studioProject.previewFloorGap, 3)
   return (
-    sort4.forEach((isPhysicalStackFloorEntry: any, isPhysicalStackFloorIndex: any) => {
+    candidateFloors.forEach((isPhysicalStackFloorEntry: any, isPhysicalStackFloorIndex: any) => {
       const isPhysicalStackPixelsPerMeter = isPhysicalStackFloorEntry.scene.calibration?.pixelsPerMeter || 100,
         isPhysicalStackFloorModelOrigin = sceneModelOrigin(isPhysicalStackFloorEntry.scene, isPhysicalStackFloorEntry),
         floorElevationOffset = isAllFloors
           ? isPhysicalStack
-            ? isPhysicalStackFloorEntry.elevation - sort4[0].elevation
+            ? isPhysicalStackFloorEntry.elevation - candidateFloors[0].elevation
             : isPhysicalStackFloorIndex * floorGapMeters
           : 0,
         maxCourtyardHeight = Math.max(
@@ -3420,7 +3422,7 @@ export async function waitForSceneReady(runtime: StudioAppRuntime, sceneWaitTime
     floorsSnapshotRef = runtime.appCtx.threeRenderer,
     threeScene = runtime.appCtx.threeScene,
     cameraSnapshotRef = runtime.appCtx.threeCamera,
-    Gt2 = runtime.appCtx.sceneRevisionCount,
+    sceneRevision = runtime.appCtx.sceneRevisionCount,
     isSceneStable = () =>
       !runtime.assetLoaderState.disposed &&
       !runtime.appCtx.isDisposed &&
@@ -3430,10 +3432,13 @@ export async function waitForSceneReady(runtime: StudioAppRuntime, sceneWaitTime
       runtime.appCtx.threeRenderer === floorsSnapshotRef &&
       runtime.appCtx.threeScene === threeScene &&
       runtime.appCtx.threeCamera === cameraSnapshotRef &&
-      runtime.appCtx.sceneRevisionCount === Gt2
+      runtime.appCtx.sceneRevisionCount === sceneRevision
   threeScene.updateMatrixWorld(true),
     runtime.appCtx.regionLightController.sync(cameraSnapshotRef),
-    sceneWaitTimeout?.preparePresentationMaterials?.(sceneSnapshotRef, Gt2 + ':' + runtime.appCtx.curtainFrameKey)
+    sceneWaitTimeout?.preparePresentationMaterials?.(
+      sceneSnapshotRef,
+      sceneRevision + ':' + runtime.appCtx.curtainFrameKey,
+    )
   await completeSceneReadyWarmup({
     runtime,
     floors: floorsSnapshotRef,
