@@ -50,11 +50,11 @@ export function addLightModel(
     lampEnabled = isLampEnabled(lightModelItem) && finite(lightModelItem.lightBrightness, 0) > 0,
     isLightPreviewEnabled =
       !appCtx.pendingRuntimeSettings && appCtx.overriddenFloorIds === null && (isEmbeddedStage || !areLightsEnabled()),
-    Xr3 = !appCtx.pendingRuntimeSettings && appCtx.isResidentCacheMode
-  if (!lampEnabled && !isLightPreviewEnabled && !Xr3) return
-  const downlight4 = (lightPresetCatalog as any)[lightModelItem.type] || lightPresetCatalog.downlight,
+    canUseResidentCache = !appCtx.pendingRuntimeSettings && appCtx.isResidentCacheMode
+  if (!lampEnabled && !isLightPreviewEnabled && !canUseResidentCache) return
+  const lightPreset = (lightPresetCatalog as any)[lightModelItem.type] || lightPresetCatalog.downlight,
     lightBrightnessRatio =
-      clamp(finite(lightModelItem.lightBrightness, downlight4.brightness), 0, isEmbeddedStage ? 150 : 100) / 100,
+      clamp(finite(lightModelItem.lightBrightness, lightPreset.brightness), 0, isEmbeddedStage ? 150 : 100) / 100,
     lightTypeIntensityFactor = (lightIntensityFactor as any)[lightModelItem.type] || 1.1,
     lightGroup = resolveLightGroup(lightModelItem)
   if (lightModelItem.type === 'striplight') {
@@ -71,9 +71,9 @@ export function addLightModel(
     return
   }
   const isInShadowSet = shadowLightIdSet?.has(lightModelItem.id) === true,
-    spotLightRange = clamp(finite(lightModelItem.lightRange, downlight4.range), 0.5, 10),
+    spotLightRange = clamp(finite(lightModelItem.lightRange, lightPreset.range), 0.5, 10),
     spotLightAngle = clamp(
-      finite(lightModelItem.lightAngle, downlight4.angle),
+      finite(lightModelItem.lightAngle, lightPreset.angle),
       15,
       lightAngleLimitForType(lightModelItem.type),
     ),
@@ -128,7 +128,7 @@ export function addLightModel(
       (spotLight.userData.lightGroupId = lightGroup?.id || ''),
       (spotLight.userData.lightFloorId = appCtx.activeFloorId),
       (spotLight.userData.lightType = lightModelItem.type),
-      (spotLight.userData.lightBrightness = finite(lightModelItem.lightBrightness, downlight4.brightness)),
+      (spotLight.userData.lightBrightness = finite(lightModelItem.lightBrightness, lightPreset.brightness)),
       (spotLight.userData.shadowCandidate = true),
       (spotLight.userData.prewarmShadow = isEmbeddedStage),
       (spotLight.userData.lightOnIntensity = spotLightIntensity / spotLightCount),
