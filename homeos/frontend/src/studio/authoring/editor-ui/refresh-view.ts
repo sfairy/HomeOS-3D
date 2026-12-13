@@ -184,7 +184,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
     planCanvasRenderer.translate(-appCtx.planViewWidth / 2, -appCtx.planViewHeight / 2),
     appCtx.backgroundImageSource && appCtx.studioState.background && appCtx.studioState.settings.backgroundVisible)
   ) {
-    const zr6 = planToScreen({
+    const planOrigin = planToScreen({
       x: 0,
       y: 0,
     })
@@ -192,8 +192,8 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       (planCanvasRenderer.globalAlpha = isLightCategory ? 0.3 : 0.54),
       planCanvasRenderer.drawImage(
         appCtx.backgroundImageSource,
-        zr6.x,
-        zr6.y,
+        planOrigin.x,
+        planOrigin.y,
         appCtx.studioState.background.width * appCtx.planView.zoom,
         appCtx.studioState.background.height * appCtx.planView.zoom,
       ),
@@ -212,12 +212,13 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
         cap: 'square',
       })
     if ((planCanvasRenderer.restore(), appCtx.alignmentState.referencePoint)) {
-      const ji2 = worldPointForFloor(
+      const alignmentReferencePoint = worldPointForFloor(
         appCtx.alignmentState.referencePoint,
         appCtx.alignmentState.referenceFloor,
         getActiveFloor(),
       )
-      drawPointMarker(ji2, GUIDE_WARM_COLOR, 4.5), drawLabelText(ji2, '参照点', GUIDE_WARM_COLOR)
+      drawPointMarker(alignmentReferencePoint, GUIDE_WARM_COLOR, 4.5),
+        drawLabelText(alignmentReferencePoint, '参照点', GUIDE_WARM_COLOR)
     }
   }
   planCanvasRenderer.save(), isLightCategory && (planCanvasRenderer.globalAlpha = 0.48)
@@ -228,16 +229,16 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
   const themeController = materialThemeController()
   const planWallColor = themeController.current() ? themeController.planColor('wall') : '#c7d0d7'
   for (const hitWallRecord of appCtx.studioState.walls) {
-    const ne4 = createSelectionRef('wall', hitWallRecord.id),
+    const wallSelection = createSelectionRef('wall', hitWallRecord.id),
       wallLineWidth = Math.max(hitWallRecord.thickness * wallPixelsPerMeter * appCtx.planView.zoom, 4)
-    ne4 &&
+    wallSelection &&
       drawGuideSegment(hitWallRecord.start, hitWallRecord.end, {
         color: 'rgba(255, 157, 46, .38)',
         width: wallLineWidth + 7,
         cap: 'square',
       }),
       drawGuideSegment(hitWallRecord.start, hitWallRecord.end, {
-        color: ne4 ? '#f1d7b9' : planWallColor,
+        color: wallSelection ? '#f1d7b9' : planWallColor,
         width: wallLineWidth,
         cap: 'square',
       }),
@@ -245,10 +246,10 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
         color: 'rgba(39, 51, 61, .82)',
         width: 1,
       }),
-      (appCtx.activeToolName === 'wall' || ne4) &&
-        (drawPointMarker(hitWallRecord.start, ne4 ? '#ff9d2e' : '#6c7c88', 3.5),
-        drawPointMarker(hitWallRecord.end, ne4 ? '#ff9d2e' : '#6c7c88', 3.5)),
-      ne4 &&
+      (appCtx.activeToolName === 'wall' || wallSelection) &&
+        (drawPointMarker(hitWallRecord.start, wallSelection ? '#ff9d2e' : '#6c7c88', 3.5),
+        drawPointMarker(hitWallRecord.end, wallSelection ? '#ff9d2e' : '#6c7c88', 3.5)),
+      wallSelection &&
         appCtx.selectedItems.length <= 1 &&
         drawLabelText(
           {
@@ -260,21 +261,21 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
         )
   }
   for (const windowHitRecord of appCtx.studioState.windows) {
-    const xo7 = wallWindowSpan(windowHitRecord)
-    if (!xo7) continue
-    const ne5 = createSelectionRef('window', windowHitRecord.id)
+    const windowSpan = wallWindowSpan(windowHitRecord)
+    if (!windowSpan) continue
+    const windowSelection = createSelectionRef('window', windowHitRecord.id)
     if (
-      (drawGuideSegment(xo7.start, xo7.end, {
+      (drawGuideSegment(windowSpan.start, windowSpan.end, {
         color: 'rgba(7, 16, 21, .9)',
-        width: Math.max(10, xo7.wall.thickness * wallPixelsPerMeter * appCtx.planView.zoom + 5),
+        width: Math.max(10, windowSpan.wall.thickness * wallPixelsPerMeter * appCtx.planView.zoom + 5),
         cap: 'butt',
       }),
-      drawGuideSegment(xo7.start, xo7.end, {
-        color: ne5 ? '#ffaf46' : '#43d2e6',
-        width: ne5 ? 5 : 3,
+      drawGuideSegment(windowSpan.start, windowSpan.end, {
+        color: windowSelection ? '#ffaf46' : '#43d2e6',
+        width: windowSelection ? 5 : 3,
         cap: 'butt',
       }),
-      drawGuideSegment(xo7.start, xo7.end, {
+      drawGuideSegment(windowSpan.start, windowSpan.end, {
         color: 'rgba(224, 250, 255, .9)',
         width: 1,
         cap: 'butt',
@@ -282,32 +283,32 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       windowHitRecord.hasDivider !== false && windowHitRecord.width > 1.2)
     ) {
       const windowNormalVector = {
-          x: -xo7.unit.y,
-          y: xo7.unit.x,
+          x: -windowSpan.unit.y,
+          y: windowSpan.unit.x,
         },
         windowFrameOffset = Math.max(
-          xo7.wall.thickness * wallPixelsPerMeter * appCtx.planView.zoom * 0.72,
+          windowSpan.wall.thickness * wallPixelsPerMeter * appCtx.planView.zoom * 0.72,
           5 / appCtx.planView.zoom,
         )
       drawGuideSegment(
         {
-          x: xo7.center.x - windowNormalVector.x * windowFrameOffset,
-          y: xo7.center.y - windowNormalVector.y * windowFrameOffset,
+          x: windowSpan.center.x - windowNormalVector.x * windowFrameOffset,
+          y: windowSpan.center.y - windowNormalVector.y * windowFrameOffset,
         },
         {
-          x: xo7.center.x + windowNormalVector.x * windowFrameOffset,
-          y: xo7.center.y + windowNormalVector.y * windowFrameOffset,
+          x: windowSpan.center.x + windowNormalVector.x * windowFrameOffset,
+          y: windowSpan.center.y + windowNormalVector.y * windowFrameOffset,
         },
         {
-          color: ne5 ? '#ffaf46' : 'rgba(224, 250, 255, .9)',
+          color: windowSelection ? '#ffaf46' : 'rgba(224, 250, 255, .9)',
           width: 1.5,
           cap: 'butt',
         },
       )
     }
-    ne5 &&
+    windowSelection &&
       appCtx.selectedItems.length <= 1 &&
-      drawLabelText(xo7.center, windowHitRecord.width.toFixed(2) + ' m', '#43d2e6')
+      drawLabelText(windowSpan.center, windowHitRecord.width.toFixed(2) + ' m', '#43d2e6')
   }
   for (const doorHitRecord of appCtx.studioState.doors) drawDoor(doorHitRecord)
   for (const railingHitRecord of appCtx.studioState.railings) drawRailing(railingHitRecord)
@@ -329,9 +330,9 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
   for (const nonLampItem of visiblePlanItems)
     !lampItemTypeSet.has(nonLampItem.type) && nonLampItem.type !== 'courtyard-area' && drawCourtyardArea(nonLampItem)
   if (!appCtx.alignmentState) {
-    const ty2 = computeWallPolygons(wallPixelsPerMeter)
-    for (const openLoop of ty2)
-      drawPolygonPath(openLoop), ty2.length <= 3 && drawLabelText(openLoop, '未闭合', '#ff766e')
+    const wallPolygons = computeWallPolygons(wallPixelsPerMeter)
+    for (const openLoop of wallPolygons)
+      drawPolygonPath(openLoop), wallPolygons.length <= 3 && drawLabelText(openLoop, '未闭合', '#ff766e')
   }
   if ((planCanvasRenderer.restore(), isLightCategory)) {
     for (const litLampItem of visiblePlanItems) lampItemTypeSet.has(litLampItem.type) && drawCourtyardArea(litLampItem)
@@ -366,7 +367,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       drawPointMarker(appCtx.hoverPoint, '#ff9d2e')),
     appCtx.segmentStartPoint && appCtx.snapHit)
   ) {
-    const eg2 = formatMeasurement(appCtx.snapHit)
+    const snapMeasurement = formatMeasurement(appCtx.snapHit)
     drawGuideSegment(appCtx.segmentStartPoint, appCtx.snapHit.point, {
       color: '#ff9d2e',
       width: 2,
@@ -375,8 +376,8 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       drawPointMarker(appCtx.segmentStartPoint, '#ff9d2e'),
       drawPointMarker(
         appCtx.snapHit.point,
-        eg2 ? '#76cfa1' : appCtx.snapHit.kind ? '#43d2e6' : '#ff9d2e',
-        eg2 ? 5 : 3.5,
+        snapMeasurement ? '#76cfa1' : appCtx.snapHit.kind ? '#43d2e6' : '#ff9d2e',
+        snapMeasurement ? 5 : 3.5,
       )
     const segmentLengthMeters = distance(appCtx.segmentStartPoint, appCtx.snapHit.point) / wallPixelsPerMeter
     drawLabelText(
@@ -387,7 +388,7 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
       segmentLengthMeters.toFixed(2) + ' m',
       '#ffb04a',
     ),
-      eg2 && drawLabelText(appCtx.snapHit.point, '点击闭合空间', '#76cfa1')
+      snapMeasurement && drawLabelText(appCtx.snapHit.point, '点击闭合空间', '#76cfa1')
   } else
     appCtx.snapHit?.kind &&
       ['wall', 'scale'].includes(appCtx.activeToolName) &&
@@ -399,9 +400,9 @@ export function refreshStudioView(deps: RefreshStudioViewDeps) {
         t: appCtx.windowPlacement.t,
         width: 1.4,
       },
-      xo8 = wallWindowSpan(windowPlacementRecord)
-    xo8 &&
-      drawGuideSegment(xo8.start, xo8.end, {
+      placementWindowSpan = wallWindowSpan(windowPlacementRecord)
+    placementWindowSpan &&
+      drawGuideSegment(placementWindowSpan.start, placementWindowSpan.end, {
         color: 'rgba(67, 210, 230, .75)',
         width: 5,
         dash: [5, 4],
@@ -648,13 +649,13 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
       setControlValue(controlElement, editNumberText(numericValue))
       rememberNumberValue(controlElement, numericValue)
     },
-    at4 = getSelectedObject(),
+    selectedObject = getSelectedObject(),
     selectionCount = appCtx.selectedItems.length
   if (
-    (planPainter?.refresh(at4),
-    (inspectorEmptyElement.hidden = !!at4),
-    (selectionInspectorElement.hidden = !at4),
-    (deleteSelectionButton.disabled = !at4 && !selectionCount),
+    (planPainter?.refresh(selectedObject),
+    (inspectorEmptyElement.hidden = !!selectedObject),
+    (selectionInspectorElement.hidden = !selectedObject),
+    (deleteSelectionButton.disabled = !selectedObject && !selectionCount),
     selectionCount)
   ) {
     ;(inspectorEmptyElement.hidden = false),
@@ -666,23 +667,23 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
   if (
     ((inspectorEmptyElement.querySelector('strong').textContent = '选择画布中的对象'),
     (inspectorEmptyElement.querySelector('p').textContent = '选中墙体、窗户、门或家具后，可在这里精确调整。'),
-    (selectElement('#courtyard-gate-style-field').hidden = !isCourtyardGate(at4)),
-    isCourtyardGate(at4) &&
-      ((selectElement('#courtyard-gate-style').value = at4.type),
+    (selectElement('#courtyard-gate-style-field').hidden = !isCourtyardGate(selectedObject)),
+    isCourtyardGate(selectedObject) &&
+      ((selectElement('#courtyard-gate-style').value = selectedObject.type),
       syncStudioSelect(selectElement('#courtyard-gate-style'))),
-    !(!at4 || !appCtx.selectedItem))
+    !(!selectedObject || !appCtx.selectedItem))
   ) {
     // 备注只对「门 / 物件」开放：灯具有灯组与批量入口、平面标签与庭院绘制走各自的命名，
     // 都不参与 3D 交互里的模型选择，给了输入框反而会让人以为能按备注选中。
     const isRemarkableModel =
-      at4 &&
+      selectedObject &&
       (appCtx.selectedItem.kind === 'door' ||
         (appCtx.selectedItem.kind === 'item' &&
-          at4.type !== 'planlabel' &&
-          !lampItemTypeSet.has(at4.type) &&
-          !isCourtyardDrawing(at4)))
+          selectedObject.type !== 'planlabel' &&
+          !lampItemTypeSet.has(selectedObject.type) &&
+          !isCourtyardDrawing(selectedObject)))
     ;(selectElement('#model-remark-field').hidden = !isRemarkableModel),
-      isRemarkableModel && setControlValue(selectElement('#model-remark'), normalizeModelRemark(at4.remark))
+      isRemarkableModel && setControlValue(selectElement('#model-remark'), normalizeModelRemark(selectedObject.remark))
     if (
       ((lightPreviewNoteElement.hidden = true),
       selectionHeadingElement.classList.remove('light-selected'),
@@ -692,27 +693,29 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
       (railingFieldsElement.hidden = appCtx.selectedItem.kind !== 'railing'),
       (itemFieldsElement.hidden = appCtx.selectedItem.kind !== 'item'),
       (selectionIdElement.hidden = appCtx.selectedItem.kind === 'item'),
-      (selectionIdElement.textContent = selectionIdElement.hidden ? '' : at4.id),
-      isCourtyardDrawing(at4))
+      (selectionIdElement.textContent = selectionIdElement.hidden ? '' : selectedObject.id),
+      isCourtyardDrawing(selectedObject))
     ) {
       ;(itemFieldsElement.hidden = true),
-        (selectElement('#selection-title').textContent = (itemTypeCatalog as any)[at4.type].name)
+        (selectElement('#selection-title').textContent = (itemTypeCatalog as any)[selectedObject.type].name)
       return
     }
 
-    appCtx.selectedItem.kind === 'door' ? renderDoorMaterialPanel(at4) : renderMaterialSlotPanel(at4)
+    appCtx.selectedItem.kind === 'door'
+      ? renderDoorMaterialPanel(selectedObject)
+      : renderMaterialSlotPanel(selectedObject)
     if (appCtx.selectedItem.kind === 'wall') {
       ;(selectElement('#selection-title').textContent = '墙体'),
         setControlValue(
           selectElement('#wall-length'),
-          wallLengthMeters(at4, getPixelsPerMeter() || 1).toFixed(2) + ' m',
+          wallLengthMeters(selectedObject, getPixelsPerMeter() || 1).toFixed(2) + ' m',
         ),
-        setNumericControlValue(selectElement('#wall-height'), at4.height),
-        setNumericControlValue(selectElement('#wall-thickness'), at4.thickness)
+        setNumericControlValue(selectElement('#wall-height'), selectedObject.height),
+        setNumericControlValue(selectElement('#wall-thickness'), selectedObject.thickness)
       const customWallOpacity =
-        at4.opacity === null || at4.opacity === undefined
+        selectedObject.opacity === null || selectedObject.opacity === undefined
           ? null
-          : clamp(finite(at4.opacity, appCtx.studioState.settings.wallOpacity), 0, 1)
+          : clamp(finite(selectedObject.opacity, appCtx.studioState.settings.wallOpacity), 0, 1)
       ;(selectElement('#wall-opacity-mode').value = customWallOpacity === null ? 'global' : 'custom'),
         setControlValue(
           selectElement('#wall-opacity'),
@@ -720,20 +723,22 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
         ),
         (selectElement('#wall-opacity').disabled = customWallOpacity === null),
         syncStudioSelect(selectElement('#wall-opacity-mode')),
-        (selectElement('#wall-open-end-mode').value = at4.allowOpenEnd === true ? 'allowed' : 'auto'),
+        (selectElement('#wall-open-end-mode').value = selectedObject.allowOpenEnd === true ? 'allowed' : 'auto'),
         syncStudioSelect(selectElement('#wall-open-end-mode'))
     } else {
       if (appCtx.selectedItem.kind === 'window')
-        (selectElement('#selection-title').textContent = isCustomWindow(at4) ? '自定义窗户' : '窗户'),
-          (selectElement('#window-customize').textContent = isCustomWindow(at4) ? '编辑自定义窗型…' : '自定义窗型…'),
-          (selectElement('#window-ordinary').hidden = !isCustomWindow(at4)),
-          (selectElement('#window-divider').disabled = isCustomWindow(at4)),
-          setNumericControlValue(selectElement('#window-width'), at4.width),
-          setNumericControlValue(selectElement('#window-height'), at4.height),
-          setNumericControlValue(selectElement('#window-sill'), at4.sill),
-          (selectElement('#window-divider').value = at4.hasDivider === false ? 'without' : 'with'),
+        (selectElement('#selection-title').textContent = isCustomWindow(selectedObject) ? '自定义窗户' : '窗户'),
+          (selectElement('#window-customize').textContent = isCustomWindow(selectedObject)
+            ? '编辑自定义窗型…'
+            : '自定义窗型…'),
+          (selectElement('#window-ordinary').hidden = !isCustomWindow(selectedObject)),
+          (selectElement('#window-divider').disabled = isCustomWindow(selectedObject)),
+          setNumericControlValue(selectElement('#window-width'), selectedObject.width),
+          setNumericControlValue(selectElement('#window-height'), selectedObject.height),
+          setNumericControlValue(selectElement('#window-sill'), selectedObject.sill),
+          (selectElement('#window-divider').value = selectedObject.hasDivider === false ? 'without' : 'with'),
           syncStudioSelect(selectElement('#window-divider')),
-          setControlValue(selectElement('#window-position'), Math.round(at4.t * 100) + '%')
+          setControlValue(selectElement('#window-position'), Math.round(selectedObject.t * 100) + '%')
       else {
         if (appCtx.selectedItem.kind === 'door')
           (selectElement('#selection-title').textContent =
@@ -748,66 +753,70 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 'roller-shutter': '卷帘门',
                 'frame-only': '仅门框',
               } as any
-            )[at4.doorType] || '普通平开门'),
-            (selectElement('#door-type').value = at4.doorType || 'solid'),
+            )[selectedObject.doorType] || '普通平开门'),
+            (selectElement('#door-type').value = selectedObject.doorType || 'solid'),
             syncStudioSelect(selectElement('#door-type')),
-            setNumericControlValue(selectElement('#door-width'), at4.width),
-            setNumericControlValue(selectElement('#door-height'), at4.height),
-            setControlValue(selectElement('#door-position'), Math.round(at4.t * 100) + '%'),
+            setNumericControlValue(selectElement('#door-width'), selectedObject.width),
+            setNumericControlValue(selectElement('#door-height'), selectedObject.height),
+            setControlValue(selectElement('#door-position'), Math.round(selectedObject.t * 100) + '%'),
             // 走 setControlValue：正在输入的框不能被后台刷新（自动保存/设备状态）回写覆盖。
-            setControlValue(selectElement('#door-default-opening'), doorOpeningInputValue(at4)),
-            (selectElement('.door-actions').hidden = at4.doorType === 'frame-only'),
+            setControlValue(selectElement('#door-default-opening'), doorOpeningInputValue(selectedObject)),
+            (selectElement('.door-actions').hidden = selectedObject.doorType === 'frame-only'),
             // 仅门框没有门扇，默认开度对它没有意义：整块字段（含说明）一起隐藏。
-            (selectElement('#door-opening-field').hidden = at4.doorType === 'frame-only'),
-            (selectElement('#door-hinge').hidden = ['double', 'roller-shutter', 'frame-only'].includes(at4.doorType)),
-            (selectElement('#door-swing').hidden = ['sliding-glass', 'frame-only'].includes(at4.doorType)),
-            (selectElement('#door-hinge').textContent = at4.doorType === 'sliding-glass' ? '左右推拉' : '左右换边'),
+            (selectElement('#door-opening-field').hidden = selectedObject.doorType === 'frame-only'),
+            (selectElement('#door-hinge').hidden = ['double', 'roller-shutter', 'frame-only'].includes(
+              selectedObject.doorType,
+            )),
+            (selectElement('#door-swing').hidden = ['sliding-glass', 'frame-only'].includes(selectedObject.doorType)),
+            (selectElement('#door-hinge').textContent =
+              selectedObject.doorType === 'sliding-glass' ? '左右推拉' : '左右换边'),
             (selectElement('#door-swing').textContent =
-              at4.doorType === 'double'
+              selectedObject.doorType === 'double'
                 ? '双扇内外开'
-                : at4.doorType === 'entry-child-mother'
+                : selectedObject.doorType === 'entry-child-mother'
                   ? '子母内外开'
-                  : at4.doorType === 'roller-shutter'
+                  : selectedObject.doorType === 'roller-shutter'
                     ? '内外侧'
                     : '内外翻转')
         else {
           if (appCtx.selectedItem.kind === 'railing')
             (selectElement('#selection-title').textContent = '玻璃栏杆'),
-              setNumericControlValue(selectElement('#railing-width'), at4.width),
-              setNumericControlValue(selectElement('#railing-height'), at4.height),
-              setControlValue(selectElement('#railing-position'), Math.round(at4.t * 100) + '%')
+              setNumericControlValue(selectElement('#railing-width'), selectedObject.width),
+              setNumericControlValue(selectElement('#railing-height'), selectedObject.height),
+              setControlValue(selectElement('#railing-position'), Math.round(selectedObject.t * 100) + '%')
           else {
-            const itemTypeDefinition = (itemTypeCatalog as any)[at4.type],
-              isPlanLabel = at4.type === 'planlabel',
-              isLightItem = lampItemTypeSet.has(at4.type)
+            const itemTypeDefinition = (itemTypeCatalog as any)[selectedObject.type],
+              isPlanLabel = selectedObject.type === 'planlabel',
+              isLightItem = lampItemTypeSet.has(selectedObject.type)
             if (
-              ((selectElement('#selection-title').textContent = itemSelectionTitle(at4, itemTypeDefinition)),
+              ((selectElement('#selection-title').textContent = itemSelectionTitle(selectedObject, itemTypeDefinition)),
               (lightPreviewNoteElement.hidden = !isLightItem),
               selectionHeadingElement.classList.toggle('light-selected', isLightItem),
               (labelTextFieldsElement.hidden = !isPlanLabel),
               (lightFieldsElement.hidden = !isLightItem),
-              (curtainPositionFieldElement.hidden = at4.type !== 'curtain'),
-              (selectElement('#fridge-style-fields').hidden = at4.type !== 'fridge'),
-              (selectElement('#pipeline-dispenser-style-field').hidden = at4.type !== 'pipelinewaterpurifier'),
-              at4.type === 'pipelinewaterpurifier' &&
+              (curtainPositionFieldElement.hidden = selectedObject.type !== 'curtain'),
+              (selectElement('#fridge-style-fields').hidden = selectedObject.type !== 'fridge'),
+              (selectElement('#pipeline-dispenser-style-field').hidden =
+                selectedObject.type !== 'pipelinewaterpurifier'),
+              selectedObject.type === 'pipelinewaterpurifier' &&
                 setControlValue(
                   selectElement('#pipeline-dispenser-style'),
-                  normalizePipelineDispenserStyle(at4.pipelineDispenserStyle),
+                  normalizePipelineDispenserStyle(selectedObject.pipelineDispenserStyle),
                 ),
-              at4.type === 'fridge')
+              selectedObject.type === 'fridge')
             ) {
               for (const fridgeStyleInput of document.querySelectorAll<StudioControlElement>(
                 'input[name="fridge-style"]',
               ))
                 fridgeStyleInput.checked =
-                  fridgeStyleInput.value === (at4.fridgeStyle === 'double' ? 'double' : 'standard')
+                  fridgeStyleInput.value === (selectedObject.fridgeStyle === 'double' ? 'double' : 'standard')
             }
             if (
-              ((selectElement('#curtain-track-fields').hidden = at4.type !== 'curtain'),
-              (selectElement('#airer-model-fields').hidden = at4.type !== 'airer'),
-              at4.type === 'airer')
+              ((selectElement('#curtain-track-fields').hidden = selectedObject.type !== 'curtain'),
+              (selectElement('#airer-model-fields').hidden = selectedObject.type !== 'airer'),
+              selectedObject.type === 'airer')
             ) {
-              const airerDimensions = airerDimensions2(at4)
+              const airerDimensions = airerDimensions2(selectedObject)
               setControlValue(
                 selectElement('#airer-style'),
                 airerDimensions.airerStyle === 'single' ? 'single' : 'double',
@@ -816,16 +825,19 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 setControlValue(selectElement('#airer-preview'), String(airerDimensions.airerPreview))
             }
             if (
-              ((selectElement('#item-elevation').min = String(itemMinimumElevation(at4.type))),
-              (selectElement('#item-elevation').title = itemElevationHint(at4.type)),
+              ((selectElement('#item-elevation').min = String(itemMinimumElevation(selectedObject.type))),
+              (selectElement('#item-elevation').title = itemElevationHint(selectedObject.type)),
               // 字段标签本身随类型变化（底部离地 / 安装偏移 / 光源安装高度 …）。
-              (selectElement('#item-elevation-label').textContent = itemElevationMeaning(at4.type).label),
+              (selectElement('#item-elevation-label').textContent = itemElevationMeaning(selectedObject.type).label),
               // 「底部离地」下方的说明行（同上）：提示 + 实际高度读数 + 缩放操作提示。
-              (selectElement('#item-height-explanation').textContent = itemHeightExplanation(at4, heightBoundsOf)),
-              (selectElement('#fan-model-fields').hidden = at4.type !== 'fan'),
-              at4.type === 'fan')
+              (selectElement('#item-height-explanation').textContent = itemHeightExplanation(
+                selectedObject,
+                heightBoundsOf,
+              )),
+              (selectElement('#fan-model-fields').hidden = selectedObject.type !== 'fan'),
+              selectedObject.type === 'fan')
             ) {
-              const fanDimensions = fanDimensions2(at4)
+              const fanDimensions = fanDimensions2(selectedObject)
               setNumericControlValue(selectElement('#fan-model-scale'), fanDimensions.fanScale * 100),
                 setNumericControlValue(selectElement('#fan-model-height'), fanDimensions.fanHeight)
             }
@@ -835,25 +847,27 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
               selectElement('#item-depth'),
             ])
               itemDimensionInput.readOnly =
-                at4.type === 'fan' || (at4.type === 'airer' && itemDimensionInput.id === 'item-height')
-            ;(itemHeightFieldElement.hidden = isPlanLabel || isLightItem || at4.type === 'flooropening'),
-              (itemElevationFieldElement.hidden = isPlanLabel || at4.type === 'flooropening'),
-              (itemRotationFieldElement.hidden = at4.type === 'ceilinglight'),
-              (itemRotationActionsElement.hidden = at4.type === 'ceilinglight'),
+                selectedObject.type === 'fan' ||
+                (selectedObject.type === 'airer' && itemDimensionInput.id === 'item-height')
+            ;(itemHeightFieldElement.hidden = isPlanLabel || isLightItem || selectedObject.type === 'flooropening'),
+              (itemElevationFieldElement.hidden = isPlanLabel || selectedObject.type === 'flooropening'),
+              (itemRotationFieldElement.hidden = selectedObject.type === 'ceilinglight'),
+              (itemRotationActionsElement.hidden = selectedObject.type === 'ceilinglight'),
               (selectElement('#item-depth').readOnly =
-                at4.type === 'fan' ||
-                (at4.type === 'curtain' && normalizeCurtainTrack(at4).curtainTrack !== 'straight'))
-            const includes = ['camera', 'presence', 'outdoor-camera'].includes(at4.type)
+                selectedObject.type === 'fan' ||
+                (selectedObject.type === 'curtain' &&
+                  normalizeCurtainTrack(selectedObject).curtainTrack !== 'straight'))
+            const includes = ['camera', 'presence', 'outdoor-camera'].includes(selectedObject.type)
             // 三轴物件：两个倾斜自由度复用同一对字段，文案换成「左右倾斜 / 前后俯仰」。
-            const threeAxisTilt = supportsItemThreeRotation(at4)
+            const threeAxisTilt = supportsItemThreeRotation(selectedObject)
             ;(itemVerticalRotationFieldElement.hidden = !(isLightItem || includes || threeAxisTilt)),
               (itemVerticalRotationFieldElement.title = includes
                 ? '0° 正装，±90° 侧装，180° 倒装；离地高度为底座安装点高度'
                 : threeAxisTilt
                   ? '绕自身深度轴左右倾斜；Alt + ←/→ 可按键微调'
                   : ''),
-              (itemStripRollFieldElement.hidden = !(at4.type === 'striplight' || threeAxisTilt)),
-              (itemStripOrientationHeadingElement.hidden = !(at4.type === 'striplight' || threeAxisTilt)),
+              (itemStripRollFieldElement.hidden = !(selectedObject.type === 'striplight' || threeAxisTilt)),
+              (itemStripOrientationHeadingElement.hidden = !(selectedObject.type === 'striplight' || threeAxisTilt)),
               // 三轴物件的「前后俯仰」与灯带的「出光方向」共用同一输入框，但含义不同。
               (selectElement('#item-strip-roll-label').textContent = threeAxisTilt ? '前后俯仰（°）' : '出光方向（°）'),
               (selectElement('#item-strip-roll-field').title = threeAxisTilt
@@ -862,151 +876,178 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
               (selectElement('#item-strip-roll').min = threeAxisTilt ? '-90' : '0'),
               (selectElement('#item-strip-roll').max = threeAxisTilt ? '90' : '360'),
               syncPlaceSurfaceVisibility(selectElement, isLightItem, isPlanLabel),
-              (itemLightSourceVisibilityFieldElement.hidden = at4.type !== 'striplight'),
-              (pillarShapeFieldElement.hidden = at4.type !== 'pillar'),
-              (pillarAxisFieldElement.hidden = at4.type !== 'pillar'),
-              (stripAxisFieldElement.hidden = at4.type !== 'striplight'),
-              (roundTableTurntableFieldElement.hidden = !roundTableTypeSet.has(at4.type)),
-              (selectElement('#sofa-chaise-side-field').hidden = at4.type !== 'sofa-l'),
-              (selectElement('#mural-style-field').hidden = at4.type !== 'mural'),
-              (selectElement('#featurewall-style-field').hidden = at4.type !== 'featurewall'),
-              at4.type === 'sofa-l' &&
-                ((selectElement('#sofa-chaise-side').value = at4.sofaChaiseSide === 'left' ? 'left' : 'right'),
+              (itemLightSourceVisibilityFieldElement.hidden = selectedObject.type !== 'striplight'),
+              (pillarShapeFieldElement.hidden = selectedObject.type !== 'pillar'),
+              (pillarAxisFieldElement.hidden = selectedObject.type !== 'pillar'),
+              (stripAxisFieldElement.hidden = selectedObject.type !== 'striplight'),
+              (roundTableTurntableFieldElement.hidden = !roundTableTypeSet.has(selectedObject.type)),
+              (selectElement('#sofa-chaise-side-field').hidden = selectedObject.type !== 'sofa-l'),
+              (selectElement('#mural-style-field').hidden = selectedObject.type !== 'mural'),
+              (selectElement('#featurewall-style-field').hidden = selectedObject.type !== 'featurewall'),
+              selectedObject.type === 'sofa-l' &&
+                ((selectElement('#sofa-chaise-side').value =
+                  selectedObject.sofaChaiseSide === 'left' ? 'left' : 'right'),
                 syncStudioSelect(selectElement('#sofa-chaise-side'))),
-              (stairDirectionFieldElement.hidden = !openStairTypeSet.has(at4.type)),
-              (tvMountStyleFieldElement.hidden = at4.type !== 'tv'),
+              (stairDirectionFieldElement.hidden = !openStairTypeSet.has(selectedObject.type)),
+              (tvMountStyleFieldElement.hidden = selectedObject.type !== 'tv'),
               // 智能屏：安装方式决定模型（桌面款 / 壁挂款）与外形尺寸，切换由 applyToolSetting 落地。
               // 智能屏安装方式：字段可见性与取值同步都收进 helper，不给巨型函数加分支。
-              syncSmartDisplayMountField(at4),
-              (selectElement('#storage-section-field').hidden = !STORAGE_SECTION_TYPES.has(at4.type)),
-              STORAGE_SECTION_TYPES.has(at4.type) &&
-                ((selectElement('#storage-section').value = storageSectionStyle(at4)),
+              syncSmartDisplayMountField(selectedObject),
+              (selectElement('#storage-section-field').hidden = !STORAGE_SECTION_TYPES.has(selectedObject.type)),
+              STORAGE_SECTION_TYPES.has(selectedObject.type) &&
+                ((selectElement('#storage-section').value = storageSectionStyle(selectedObject)),
                 syncStudioSelect(selectElement('#storage-section'))),
-              (shoeCabinetActionsElement.hidden = at4.type !== 'shoecabinet'),
-              shoeCabinetMirrorButton.setAttribute('aria-pressed', at4.shoeCabinetMirrored === true ? 'true' : 'false'),
+              (shoeCabinetActionsElement.hidden = selectedObject.type !== 'shoecabinet'),
+              shoeCabinetMirrorButton.setAttribute(
+                'aria-pressed',
+                selectedObject.shoeCabinetMirrored === true ? 'true' : 'false',
+              ),
               (selectElement('#item-rotation-label').textContent =
-                at4.type === 'striplight' ? '平面旋转（°）' : isLightItem ? '平面方向（°）' : '旋转角度（°）'),
-              (selectElement('#item-rotation').min = at4.type === 'striplight' ? '0' : '-360'),
+                selectedObject.type === 'striplight'
+                  ? '平面旋转（°）'
+                  : isLightItem
+                    ? '平面方向（°）'
+                    : '旋转角度（°）'),
+              (selectElement('#item-rotation').min = selectedObject.type === 'striplight' ? '0' : '-360'),
               (selectElement('#item-rotation').max = '360'),
               (itemVerticalRotationLabelElement.textContent = threeAxisTilt
                 ? '左右倾斜（°）'
-                : at4.type === 'striplight'
+                : selectedObject.type === 'striplight'
                   ? '安装倾斜（°）'
                   : includes
                     ? '安装翻转／侧装（°）'
                     : '出光角度（°）'),
               (selectElement('#item-vertical-rotation').min =
-                at4.type === 'striplight' ? '0' : includes ? '-180' : threeAxisTilt ? '-90' : '-90'),
+                selectedObject.type === 'striplight' ? '0' : includes ? '-180' : threeAxisTilt ? '-90' : '-90'),
               (selectElement('#item-vertical-rotation').max =
-                at4.type === 'striplight' ? '360' : includes ? '180' : threeAxisTilt ? '90' : '90')
+                selectedObject.type === 'striplight' ? '360' : includes ? '180' : threeAxisTilt ? '90' : '90')
             for (const lightControlElement of applyLightPropertyControls) lightControlElement.hidden = !isLightItem
-            syncStripInspectorFields(at4, selectElement)
+            syncStripInspectorFields(selectedObject, selectElement)
             if (
               ((itemWidthLabelElement.textContent =
-                at4.type === 'flooropening'
+                selectedObject.type === 'flooropening'
                   ? '洞口宽（m）'
-                  : at4.type === 'striplight'
+                  : selectedObject.type === 'striplight'
                     ? '发光长度（m）'
-                    : at4.type === 'pillar'
+                    : selectedObject.type === 'pillar'
                       ? '长（m）'
                       : '宽（m）'),
-              at4.type === 'curtain' && (itemWidthLabelElement.textContent = '主边长度（m）'),
+              selectedObject.type === 'curtain' && (itemWidthLabelElement.textContent = '主边长度（m）'),
               (itemDepthLabelElement.textContent =
-                at4.type === 'flooropening'
+                selectedObject.type === 'flooropening'
                   ? '洞口长（m）'
-                  : at4.type === 'striplight'
+                  : selectedObject.type === 'striplight'
                     ? '发光宽度（m）'
                     : isPlanLabel
                       ? '铭牌高（m）'
-                      : at4.type === 'pillar'
+                      : selectedObject.type === 'pillar'
                         ? '宽（m）'
                         : '深（m）'),
               isPlanLabel &&
-                (setControlValue(selectElement('#label-title'), at4.title || '家庭总览'),
+                (setControlValue(selectElement('#label-title'), selectedObject.title || '家庭总览'),
                 setControlValue(
                   selectElement('#label-title-spacing'),
-                  Math.round(clamp(finite(at4.titleSpacing, 1.05), 0, 1.8) * 100),
+                  Math.round(clamp(finite(selectedObject.titleSpacing, 1.05), 0, 1.8) * 100),
                 ),
-                setControlValue(selectElement('#label-subtitle'), at4.subtitle || 'HOME PLAN'),
+                setControlValue(selectElement('#label-subtitle'), selectedObject.subtitle || 'HOME PLAN'),
                 setControlValue(
                   selectElement('#label-subtitle-spacing'),
-                  Math.round(clamp(finite(at4.subtitleSpacing, 0.08), 0, 0.6) * 100),
+                  Math.round(clamp(finite(selectedObject.subtitleSpacing, 0.08), 0, 0.6) * 100),
                 ),
                 setControlValue(
                   selectElement('#label-line-length'),
-                  Math.round(clamp(finite(at4.lineLength, 0.86), 0.3, 1) * 100),
+                  Math.round(clamp(finite(selectedObject.lineLength, 0.86), 0.3, 1) * 100),
                 ),
-                setControlValue(selectElement('#label-color'), normalizePlanLabelColor(at4.labelColor))),
+                setControlValue(selectElement('#label-color'), normalizePlanLabelColor(selectedObject.labelColor))),
               isLightItem)
             ) {
-              const downlight2 = (lightPresetCatalog as any)[at4.type] || lightPresetCatalog.downlight
-              ;(appCtx.activeLightGroupId = resolveLightGroup(at4)?.id || getLightGroups().id),
+              const downlight2 = (lightPresetCatalog as any)[selectedObject.type] || lightPresetCatalog.downlight
+              ;(appCtx.activeLightGroupId = resolveLightGroup(selectedObject)?.id || getLightGroups().id),
                 syncLightGroupList(),
-                syncLightGroupSelect(at4),
+                syncLightGroupSelect(selectedObject),
                 setControlValue(
                   selectElement('#light-temperature'),
-                  Math.round(clamp(finite(at4.lightTemperature, downlight2.temperature), 2200, 6500)),
+                  Math.round(clamp(finite(selectedObject.lightTemperature, downlight2.temperature), 2200, 6500)),
                 ),
                 setControlValue(
                   selectElement('#light-brightness'),
-                  Math.round(clamp(finite(at4.lightBrightness, downlight2.brightness), 0, 100)),
+                  Math.round(clamp(finite(selectedObject.lightBrightness, downlight2.brightness), 0, 100)),
                 ),
                 setControlValue(
                   selectElement('#light-range'),
-                  clamp(finite(at4.lightRange, downlight2.range), 0.5, 10).toFixed(1),
+                  clamp(finite(selectedObject.lightRange, downlight2.range), 0.5, 10).toFixed(1),
                 ),
-                (selectElement('#light-angle').max = String(lightAngleLimitForType(at4.type))),
+                (selectElement('#light-angle').max = String(lightAngleLimitForType(selectedObject.type))),
                 setControlValue(
                   selectElement('#light-angle'),
-                  Math.round(clamp(finite(at4.lightAngle, downlight2.angle), 15, lightAngleLimitForType(at4.type))),
+                  Math.round(
+                    clamp(
+                      finite(selectedObject.lightAngle, downlight2.angle),
+                      15,
+                      lightAngleLimitForType(selectedObject.type),
+                    ),
+                  ),
                 )
               const itemVerticalRotation =
-                at4.type === 'striplight'
-                  ? normalizeFullRotation(at4.verticalRotation)
+                selectedObject.type === 'striplight'
+                  ? normalizeFullRotation(selectedObject.verticalRotation)
                   : threeAxisTilt
-                    ? clamp(finite(at4.verticalRotation, 0), -90, 90)
-                    : clamp(finite(at4.verticalRotation, 0), -90, 90)
+                    ? clamp(finite(selectedObject.verticalRotation, 0), -90, 90)
+                    : clamp(finite(selectedObject.verticalRotation, 0), -90, 90)
               setControlValue(selectElement('#item-vertical-rotation'), Math.round(itemVerticalRotation * 100) / 100),
                 setControlValue(
                   itemStripRollInput,
                   Math.round(
-                    clamp(finite(at4.type === 'striplight' ? at4.stripRollRotation : at4.rollRotation, 0), 0, 360) *
-                      100,
+                    clamp(
+                      finite(
+                        selectedObject.type === 'striplight'
+                          ? selectedObject.stripRollRotation
+                          : selectedObject.rollRotation,
+                        0,
+                      ),
+                      0,
+                      360,
+                    ) * 100,
                   ) / 100,
                 ),
-                (itemLightSourceVisibleInput.checked = at4.lightSourceVisible !== false)
+                (itemLightSourceVisibleInput.checked = selectedObject.lightSourceVisible !== false)
             }
             if (threeAxisTilt) {
               // 三轴物件：同一对输入框承载「左右倾斜 / 前后俯仰」。
               // 这段必须**在灯类分支之外**：家具不是灯，走不到上面那个 `if`。
               setControlValue(
                 selectElement('#item-vertical-rotation'),
-                Math.round(clamp(finite(at4.verticalRotation, 0), -90, 90) * 100) / 100,
+                Math.round(clamp(finite(selectedObject.verticalRotation, 0), -90, 90) * 100) / 100,
               )
-              setControlValue(itemStripRollInput, Math.round(clamp(finite(at4.rollRotation, 0), -90, 90) * 100) / 100)
+              setControlValue(
+                itemStripRollInput,
+                Math.round(clamp(finite(selectedObject.rollRotation, 0), -90, 90) * 100) / 100,
+              )
             }
             if (
               (includes &&
                 syncControlValue(
                   selectElement('#item-vertical-rotation'),
-                  Math.round(clamp(finite(at4.verticalRotation, 0), -180, 180) * 100) / 100,
+                  Math.round(clamp(finite(selectedObject.verticalRotation, 0), -180, 180) * 100) / 100,
                 ),
-              at4.type === 'curtain')
+              selectedObject.type === 'curtain')
             ) {
-              const isRollerCurtain = at4.curtainForm === 'roller'
+              const isRollerCurtain = selectedObject.curtainForm === 'roller'
               ;(selectElement('#curtain-form').value = isRollerCurtain ? 'roller' : 'standard'),
                 syncStudioSelect(selectElement('#curtain-form')),
                 (curtainPositionFieldElement.hidden = isRollerCurtain),
                 (selectElement('#curtain-track-field').hidden = isRollerCurtain),
-                (selectElement('#curtain-position').value = ['left', 'right', 'split'].includes(at4.curtainPosition)
-                  ? at4.curtainPosition
+                (selectElement('#curtain-position').value = ['left', 'right', 'split'].includes(
+                  selectedObject.curtainPosition,
+                )
+                  ? selectedObject.curtainPosition
                   : 'split'),
                 syncStudioSelect(selectElement('#curtain-position'))
-              const curtainTrackSettings = normalizeCurtainTrack(at4)
+              const curtainTrackSettings = normalizeCurtainTrack(selectedObject)
               for (const [curtainControlId, curtainControlValue] of [
                 ['curtain-track', curtainTrackSettings.curtainTrack],
                 ['curtain-corner', curtainTrackSettings.curtainCorner],
-                ['curtain-fabric', at4.curtainFabric || 'cloth'],
+                ['curtain-fabric', selectedObject.curtainFabric || 'cloth'],
               ])
                 (selectElement('#' + curtainControlId).value = curtainControlValue),
                   syncStudioSelect(selectElement('#' + curtainControlId))
@@ -1024,49 +1065,52 @@ export function refreshStudioUiInner(deps: RefreshStudioUiInnerDeps, shouldClear
                 (selectElement('#curtain-right-length-field').hidden =
                   curtainTrackSettings.curtainTrack === 'straight' ||
                   (curtainTrackSettings.curtainTrack === 'l' && curtainTrackSettings.curtainCorner !== 'right')),
-                (selectElement('#curtain-meet-field').hidden = isRollerCurtain || at4.curtainPosition !== 'split')
+                (selectElement('#curtain-meet-field').hidden =
+                  isRollerCurtain || selectedObject.curtainPosition !== 'split')
             }
-            roundTableTypeSet.has(at4.type) &&
-              ((selectElement('#round-table-turntable').value = isTurntableRoundTable(at4) ? 'with' : 'without'),
+            roundTableTypeSet.has(selectedObject.type) &&
+              ((selectElement('#round-table-turntable').value = isTurntableRoundTable(selectedObject)
+                ? 'with'
+                : 'without'),
               syncStudioSelect(selectElement('#round-table-turntable'))),
-              openStairTypeSet.has(at4.type) &&
-                ((selectElement('#stair-direction').value = ['left', 'right'].includes(at4.stairDirection)
-                  ? at4.stairDirection
+              openStairTypeSet.has(selectedObject.type) &&
+                ((selectElement('#stair-direction').value = ['left', 'right'].includes(selectedObject.stairDirection)
+                  ? selectedObject.stairDirection
                   : 'right'),
                 syncStudioSelect(selectElement('#stair-direction'))),
-              at4.type === 'tv' &&
-                ((selectElement('#tv-mount-style').value = tvMountStyleSet.has(at4.tvMountStyle)
-                  ? at4.tvMountStyle
+              selectedObject.type === 'tv' &&
+                ((selectElement('#tv-mount-style').value = tvMountStyleSet.has(selectedObject.tvMountStyle)
+                  ? selectedObject.tvMountStyle
                   : 'standard'),
                 syncStudioSelect(selectElement('#tv-mount-style'))),
-              at4.type === 'mural' &&
-                ((selectElement('#mural-style').value = normalizeMuralArtStyle(at4.muralStyle)),
+              selectedObject.type === 'mural' &&
+                ((selectElement('#mural-style').value = normalizeMuralArtStyle(selectedObject.muralStyle)),
                 syncStudioSelect(selectElement('#mural-style'))),
-              at4.type === 'featurewall' &&
-                ((selectElement('#featurewall-style').value = normalizeFeatureWallStyle(at4.wallStyle)),
+              selectedObject.type === 'featurewall' &&
+                ((selectElement('#featurewall-style').value = normalizeFeatureWallStyle(selectedObject.wallStyle)),
                 syncStudioSelect(selectElement('#featurewall-style'))),
-              at4.type === 'pillar' &&
-                ((selectElement('#pillar-shape').value = normalizePillarShape(at4.pillarShape)),
+              selectedObject.type === 'pillar' &&
+                ((selectElement('#pillar-shape').value = normalizePillarShape(selectedObject.pillarShape)),
                 syncStudioSelect(selectElement('#pillar-shape')),
-                (selectElement('#pillar-axis').value = normalizePillarAxis(at4.pillarAxis)),
+                (selectElement('#pillar-axis').value = normalizePillarAxis(selectedObject.pillarAxis)),
                 syncStudioSelect(selectElement('#pillar-axis'))),
-              at4.type === 'striplight' &&
-                ((selectElement('#strip-mount').value = resolveStripMount(at4)),
+              selectedObject.type === 'striplight' &&
+                ((selectElement('#strip-mount').value = resolveStripMount(selectedObject)),
                 syncStudioSelect(selectElement('#strip-mount'))),
-              setNumericControlValue(selectElement('#item-x'), at4.x / (getPixelsPerMeter() || 1)),
-              setNumericControlValue(selectElement('#item-y'), at4.y / (getPixelsPerMeter() || 1))
-            const dimensionPolicy = itemDimensionPolicy(at4.type)
+              setNumericControlValue(selectElement('#item-x'), selectedObject.x / (getPixelsPerMeter() || 1)),
+              setNumericControlValue(selectElement('#item-y'), selectedObject.y / (getPixelsPerMeter() || 1))
+            const dimensionPolicy = itemDimensionPolicy(selectedObject.type)
             for (const footprintInput of [selectElement('#item-width'), selectElement('#item-depth')])
-              (footprintInput.min = String(itemMinimumFootprint(at4.type))),
+              (footprintInput.min = String(itemMinimumFootprint(selectedObject.type))),
                 (footprintInput.step = String(dimensionPolicy.widthStep))
-            setNumericControlValue(selectElement('#item-width'), at4.width),
-              (itemHeightLabelElement.textContent = pillarIsLying(at4) ? '长（m）' : '高（m）'),
-              (selectElement('#item-height').min = String(itemMinimumHeight(at4.type))),
+            setNumericControlValue(selectElement('#item-width'), selectedObject.width),
+              (itemHeightLabelElement.textContent = pillarIsLying(selectedObject) ? '长（m）' : '高（m）'),
+              (selectElement('#item-height').min = String(itemMinimumHeight(selectedObject.type))),
               (selectElement('#item-height').step = String(dimensionPolicy.heightStep)),
-              setNumericControlValue(selectElement('#item-height'), at4.height),
-              setNumericControlValue(selectElement('#item-depth'), at4.depth),
-              setNumericControlValue(selectElement('#item-elevation'), at4.elevation || 0),
-              setNumericControlValue(selectElement('#item-rotation'), at4.rotation)
+              setNumericControlValue(selectElement('#item-height'), selectedObject.height),
+              setNumericControlValue(selectElement('#item-depth'), selectedObject.depth),
+              setNumericControlValue(selectElement('#item-elevation'), selectedObject.elevation || 0),
+              setNumericControlValue(selectElement('#item-rotation'), selectedObject.rotation)
           }
         }
       }
