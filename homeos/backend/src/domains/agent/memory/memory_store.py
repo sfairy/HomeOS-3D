@@ -18,7 +18,7 @@ from typing import Any
 from sqlalchemy import delete, select
 
 from ....platform.core.db.models import AgentMemoryRow
-from ....platform.core.runtime.clock import now_ms as _now_ms
+from ....platform.core.runtime.clock import now_ms
 
 logger = logging.getLogger("homeos.agent.memory")
 
@@ -180,7 +180,7 @@ class AgentMemoryService:
 
     def _load(self, scope: str) -> dict[tuple[str, str], str]:
         cached = self._cache.get(scope)
-        if cached is not None and _now_ms() - cached[0] < CACHE_TTL_MS:
+        if cached is not None and now_ms() - cached[0] < CACHE_TTL_MS:
             return cached[1]
         items: dict[tuple[str, str], str] = dict(self._local.get(scope, {}))
         if self._session_factory is not None:
@@ -196,7 +196,7 @@ class AgentMemoryService:
         # 长期记忆再存一份。按插入顺序淘汰最早的 scope（TTL 之外的第二道闸）。
         if len(self._cache) >= MAX_CACHED_SCOPES and scope not in self._cache:
             self._cache.pop(next(iter(self._cache)), None)
-        self._cache[scope] = (_now_ms(), items)
+        self._cache[scope] = (now_ms(), items)
         return items
 
     def alias_map(self, scope: str) -> dict[str, str]:

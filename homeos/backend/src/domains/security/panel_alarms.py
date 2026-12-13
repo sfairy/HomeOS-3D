@@ -35,7 +35,7 @@ from .zones import (
 from ..proxy.verification import describe_service_verification
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ...platform.core.entity.domain import get_entity_domain
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.security.panel")
 
@@ -813,7 +813,7 @@ class SecurityAlarmHelper:
                 "zones": zone_ids,
                 "zoneNames": zone_names,
                 "mode": self._get_current_mode(),
-                "timestamp": _iso_now(),
+                "timestamp": iso_now_ms(),
             },
         )
         self._state_helper.schedule_security_event(
@@ -923,7 +923,7 @@ class SecurityAlarmHelper:
                 "zones": [],
                 "zoneNames": "烟雾告警" if is_smoke else ("燃气泄漏" if is_gas else "漏水告警"),
                 "mode": "safety",
-                "timestamp": _iso_now(),
+                "timestamp": iso_now_ms(),
             },
         )
 
@@ -1077,7 +1077,7 @@ class SecurityEmergencyRunnerHelper:
 
         await self._bus.emit(
             "security.emergencyCompleted",
-            {**results, "mode": cfg.get("mode"), "timestamp": _iso_now()},
+            {**results, "mode": cfg.get("mode"), "timestamp": iso_now_ms()},
         )
         logger.warning(
             "求救联动完成: 自定义 %s, 警报器 %s, 灯具 %s, 失败 %s",

@@ -17,7 +17,7 @@ from typing import Any
 from .geo import haversine_distance_km, is_valid_home_coordinate
 from .types import EewRawMessage
 from ...platform.core.db.json_field import object_field
-from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.clock import now_ms_float
 from ...platform.core.runtime.numbers import number_or_nan
 
 # ── CENC feed ──────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@ def resolve_ceic_speedsearch_url(period: str) -> str:
 
 
 def _period_cutoff_ms(period: str, now: float | None = None) -> float:
-    base = _now_ms() if now is None else now
+    base = now_ms_float() if now is None else now
     return base - _PERIOD_MS.get(period, _PERIOD_MS["day"])
 
 

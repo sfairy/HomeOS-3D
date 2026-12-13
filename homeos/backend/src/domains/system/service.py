@@ -22,7 +22,7 @@ from typing import Any
 import httpx
 
 from ... import load_app_version
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 from ...platform.core.runtime.process_memory import get_process_memory_health
 
 logger = logging.getLogger("homeos.system")
@@ -69,7 +69,7 @@ class SystemService:
     # 版本 / 健康
     async def get_system_info(self) -> dict[str, Any]:
         """获取系统版本信息（启动时缓存）。"""
-        return {"version": self._cached_version or "unknown", "timestamp": _iso_now()}
+        return {"version": self._cached_version or "unknown", "timestamp": iso_now_ms()}
 
     async def get_health(self) -> dict[str, Any]:
         mem_health = get_process_memory_health()
@@ -277,7 +277,7 @@ class SystemService:
             "publicIpv4": ipv4,
             "publicIpv6": ipv6,
             "localIpv6": local_ipv6,
-            "timestamp": _iso_now(),
+            "timestamp": iso_now_ms(),
         }
 
 

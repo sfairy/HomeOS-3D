@@ -10,7 +10,7 @@ from typing import Any
 
 from ...platform.core.db.json_field import object_field
 from ...platform.core.runtime.background import spawn_awaitable, spawn_background
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.state_store.entity_area")
 
@@ -438,7 +438,7 @@ class EntityAreaEnrichmentService:
         if not entity_ids or self._state_store is None:
             return
         await self.ensure_loaded()
-        changed_at = _iso_now()
+        changed_at = iso_now_ms()
         batch_size = 40
         for index in range(0, len(entity_ids), batch_size):
             batch = entity_ids[index : index + batch_size]

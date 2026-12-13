@@ -6,7 +6,7 @@ from typing import Any
 from ...platform.core.db.json_field import object_field
 from ...platform.core.entity.controllable import CONTROLLABLE_DOMAINS
 from ...platform.core.entity.domain import get_entity_domain
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 #: 每类采样上限，避免响应体过大
 SAMPLE_LIMIT = 8
@@ -258,7 +258,7 @@ class DeviceHealthService:
                 "samples": update_candidates[:SAMPLE_LIMIT],
             },
             "totalEntities": total_entities,
-            "generatedAt": _iso_now(),
+            "generatedAt": iso_now_ms(),
         }
 
 

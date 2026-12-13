@@ -13,7 +13,7 @@ from typing import Any
 
 from .bus import LocalEventBus
 from .catalog import infer_room_id_from_entity_id
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.security.mmwave")
 
@@ -199,7 +199,7 @@ class MmWavePresenceService:
             "vacantRooms": len(all_rooms) - len(occupied),
             "rooms": all_rooms,
             "homeOccupied": len(occupied) > 0,
-            "timestamp": _iso_now(),
+            "timestamp": iso_now_ms(),
         }
 
 

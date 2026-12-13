@@ -24,7 +24,7 @@ from .types import (
     EewEventFingerprint,
     EewRawMessage,
 )
-from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.clock import now_ms_float
 from ...platform.core.runtime.numbers import number_or_zero
 
 logger = logging.getLogger("homeos.earthquake.eval_parts")
@@ -145,7 +145,7 @@ def _build_eew_alert_decision(
     distance = gate["distanceKm"]
     local_intensity = gate["localIntensity"]
     # 倒计时按震源距（含深度）：忽略深度会低估传播距离、倒计时偏短。
-    countdown = compute_s_wave_countdown(hypocentral_distance_km(distance, eew.depth), eew.origin_time, _now_ms())
+    countdown = compute_s_wave_countdown(hypocentral_distance_km(distance, eew.depth), eew.origin_time, now_ms_float())
 
     analysis_log = f"📊 EEW 分析:距离={distance:.1f}km 倒计时={countdown:.1f}s 烈度={local_intensity}"
 
@@ -523,8 +523,8 @@ def compute_usgs_backup_gate(
     """判断是否启用 USGS 兜底；返回 ``(use_backup, disconnected_since)``。"""
     if wolfx_connected:
         return False, 0.0
-    since = disconnected_since or _now_ms()
-    return _now_ms() - since >= down_for_ms, since
+    since = disconnected_since or now_ms_float()
+    return now_ms_float() - since >= down_for_ms, since
 
 
 def sync_diagnostics_connection(
@@ -538,7 +538,7 @@ def sync_diagnostics_connection(
     effective = wolfx_connected and coords_ok
     if effective:
         return True, 0.0
-    return False, disconnected_since or _now_ms()
+    return False, disconnected_since or now_ms_float()
 
 
 def build_cluster_connection_status(

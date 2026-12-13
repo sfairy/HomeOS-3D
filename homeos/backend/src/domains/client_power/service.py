@@ -25,8 +25,7 @@ from ..app_config.pricing import is_peak_time
 from ..app_config.service import APP_CONFIG_UPDATED
 from ..security.layout import schedule_security_event
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
-from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.clock import iso_now_ms, now_ms_float
 
 logger = logging.getLogger("homeos.client_power")
 
@@ -353,7 +352,7 @@ class ClientPowerService:
             return {"accepted": False, "configured": False}
 
         normalized = normalize_client_system_report(dto)
-        now = _iso_now()
+        now = iso_now_ms()
         client_cfg = self._find_client_config(client_id)
         configured = client_cfg is not None
 
@@ -410,7 +409,7 @@ class ClientPowerService:
             return
 
         existing = self._states.get(client_id)
-        last_report_at = payload.get("lastReportAt") or _iso_now()
+        last_report_at = payload.get("lastReportAt") or iso_now_ms()
         # 幂等 + 防旧事件覆盖：本地已有 >= 该时间戳的状态则跳过
         if existing is not None and existing.last_report_at >= last_report_at:
             return
@@ -449,7 +448,7 @@ class ClientPowerService:
         """返回所有客户端状态快照与待配对列表，供前端状态面板渲染。"""
         cfg = self.cfg()
         stale_ms = cfg.stale_timeout_sec * 1000
-        now = _now_ms()
+        now = now_ms_float()
         pending = self._collect_pending_clients()
         clients = []
         for state in self._states.values():
@@ -486,7 +485,7 @@ class ClientPowerService:
         if state is not None:
             stale_ms = self.cfg().stale_timeout_sec * 1000
             last_ms = _parse_iso_ms(state.last_report_at)
-            if last_ms >= 0 and (_now_ms() - last_ms) <= stale_ms:
+            if last_ms >= 0 and (now_ms_float() - last_ms) <= stale_ms:
                 return {"dismissed": False, "reason": "online"}
         had_pending = self._pending.pop(client_id, None) is not None
         had_state = self._states.pop(client_id, None) is not None
@@ -553,7 +552,7 @@ class ClientPowerService:
 
     def _prune_pending(self, now_ms: float | None = None) -> None:
         """限制待配对记录内存增长：淘汰超 TTL 的旧条目，超上限时淘汰最旧条目。"""
-        now = _now_ms() if now_ms is None else now_ms
+        now = now_ms_float() if now_ms is None else now_ms
         pruned = False
         for cid, pending in list(self._pending.items()):
             last_ms = _parse_iso_ms(pending.last_report_at)
@@ -581,7 +580,7 @@ class ClientPowerService:
     def _refresh_online_flags(self) -> None:
         """周期刷新在线标志：超过 staleTimeoutSec 未上报视为离线。"""
         stale_ms = self.cfg().stale_timeout_sec * 1000
-        now = _now_ms()
+        now = now_ms_float()
         changed = False
         for state in self._states.values():
             last_ms = _parse_iso_ms(state.last_report_at)
@@ -686,8 +685,8 @@ class ClientPowerService:
                 self._pending[cid] = PendingClientState(
                     client_id=cid,
                     system_info=pending.get("systemInfo"),
-                    first_seen_at=str(pending.get("firstSeenAt") or pending.get("lastReportAt") or _iso_now()),
-                    last_report_at=str(pending.get("lastReportAt") or _iso_now()),
+                    first_seen_at=str(pending.get("firstSeenAt") or pending.get("lastReportAt") or iso_now_ms()),
+                    last_report_at=str(pending.get("lastReportAt") or iso_now_ms()),
                 )
         except Exception as exc:
             logger.warning("加载客户端系统信息运行时状态失败: %s", exc)

@@ -31,7 +31,7 @@ from .zones import (
 )
 from ...platform.core.db.models import SecurityEvent
 from ...platform.core.http.errors import api_error, bad_request
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.security.panel")
 
@@ -237,7 +237,7 @@ class SecurityPanelService:
             {
                 "count": len(self._zones),
                 "zones": zones_payload,
-                "timestamp": _iso_now(),
+                "timestamp": iso_now_ms(),
             },
         )
         # 区域变化会改变「哪些传感器参与告警」，必须同步一次模式快照：
@@ -249,7 +249,7 @@ class SecurityPanelService:
                 "zones": armed_zone_ids if armed_zone_ids is not None else [],
                 "zonesDetail": zones_payload,
                 "armedAt": self._armed_at,
-                "timestamp": _iso_now(),
+                "timestamp": iso_now_ms(),
                 "source": "zones",
                 "degraded": False,
                 "failedItems": [],
@@ -501,7 +501,7 @@ class SecurityPanelService:
                     "zones": armed_zone_ids,
                     "zonesDetail": [dict(z) for z in self._zones],
                     "armedAt": self._armed_at,
-                    "timestamp": _iso_now(),
+                    "timestamp": iso_now_ms(),
                     "source": opts.get("source") or "manual",
                     "degraded": False,
                     "failedItems": [],
@@ -574,7 +574,7 @@ class SecurityPanelService:
                     "zones": [],
                     "zonesDetail": [dict(z) for z in self._zones],
                     "armedAt": None,
-                    "timestamp": _iso_now(),
+                    "timestamp": iso_now_ms(),
                     "source": opts.get("source") or "manual",
                     "degraded": degraded,
                     "failedItems": action_result["failedItems"],
@@ -633,7 +633,7 @@ class SecurityPanelService:
         # 而且先结束的那次会在 finally 里清标志，让第三个请求再插进来。
         self._emergency_running = True
         try:
-            await self._bus.emit("security.emergency", {"action": action, "timestamp": _iso_now()})
+            await self._bus.emit("security.emergency", {"action": action, "timestamp": iso_now_ms()})
             self.state_helper.schedule_security_event("emergency", f"紧急求助: {action}", source=source, actor=actor)
         except BaseException:
             # 前置广播失败必须立刻释放标志，否则这条通道的求助会被永久判为「进行中」。
@@ -646,7 +646,7 @@ class SecurityPanelService:
             logger.warning("紧急求助联动失败: %s", exc)
             await self._bus.emit(
                 "security.emergencyFailed",
-                {"action": action, "error": str(exc), "timestamp": _iso_now()},
+                {"action": action, "error": str(exc), "timestamp": iso_now_ms()},
             )
             return {
                 "success": False,
@@ -666,7 +666,7 @@ class SecurityPanelService:
                     "action": action,
                     "failed": failed,
                     "results": result,
-                    "timestamp": _iso_now(),
+                    "timestamp": iso_now_ms(),
                 },
             )
         return {

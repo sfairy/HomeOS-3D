@@ -14,7 +14,7 @@ import logging
 from collections.abc import Callable
 from typing import Any
 
-from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.clock import now_ms_float
 
 try:  # pragma: no cover - 依赖存在时导入
     import websockets
@@ -120,7 +120,7 @@ class WolfxWsClient:
         # 缺少 python-socks 时直接抛 ImportError 导致无限重连。
         self._ws = await websockets.connect(WOLFX_WS_URL, ping_interval=None, proxy=None)
         self._state = "open"
-        self._connected_at = _now_ms()
+        self._connected_at = now_ms_float()
         self._last_activity_at = self._connected_at
         logger.info("🔗 Wolfx EEW WebSocket 已连接")
         await self._heartbeat_loop_task()
@@ -153,7 +153,7 @@ class WolfxWsClient:
     async def _read_loop(self) -> None:
         while not self._stop.is_set() and self._ws is not None:
             raw = await self._ws.recv()
-            self._last_activity_at = _now_ms()
+            self._last_activity_at = now_ms_float()
             text = raw.decode("utf-8", "ignore") if isinstance(raw, bytes) else str(raw)
             text = text.strip()
             if not text or text == "pong":

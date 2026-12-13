@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..state.store import MemoryStateStore, SharedStateStore
-from ....platform.core.runtime.clock import now_ms as _now_ms
+from ....platform.core.runtime.clock import now_ms
 
 logger = logging.getLogger("homeos.agent.short_term_memory")
 
@@ -104,13 +104,13 @@ class AgentShortTermMemoryService:
         session = ShortTermSession.from_payload(self._store.get(self._ns, session_id))
         if session is None:
             return None
-        if _now_ms() - session.last_active > SESSION_TTL_MS:
+        if now_ms() - session.last_active > SESSION_TTL_MS:
             self._store.delete(self._ns, session_id)
             return None
         return session
 
     def _save(self, session_id: str, session: ShortTermSession) -> None:
-        session.last_active = _now_ms()
+        session.last_active = now_ms()
         self._store.set(self._ns, session_id, session.to_payload(), ttl_seconds=self._ttl_seconds())
 
     def _make_room(self) -> None:

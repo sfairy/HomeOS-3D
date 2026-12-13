@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from ..state.store import MemoryStateStore, SharedStateStore
-from ....platform.core.runtime.clock import now_ms as _now_ms
+from ....platform.core.runtime.clock import now_ms
 
 logger = logging.getLogger("homeos.agent.runtime.tool_runtime")
 
@@ -45,7 +45,7 @@ class PendingBatch:
 
     calls: list[tuple[str, dict[str, Any]]]
     summary: str
-    created_at: int = field(default_factory=_now_ms)
+    created_at: int = field(default_factory=now_ms)
 
     def to_payload(self) -> dict[str, Any]:
         return {
@@ -69,7 +69,7 @@ class PendingBatch:
         return cls(
             calls=calls,
             summary=str(payload.get("summary") or ""),
-            created_at=int(created_at) if isinstance(created_at, (int, float)) else _now_ms(),
+            created_at=int(created_at) if isinstance(created_at, (int, float)) else now_ms(),
         )
 
 
@@ -79,7 +79,7 @@ class UndoRecord:
 
     snapshot: list[dict[str, Any]]
     summary: str
-    created_at: int = field(default_factory=_now_ms)
+    created_at: int = field(default_factory=now_ms)
 
     def to_payload(self) -> dict[str, Any]:
         return {
@@ -99,7 +99,7 @@ class UndoRecord:
         return cls(
             snapshot=snapshot,
             summary=str(payload.get("summary") or ""),
-            created_at=int(created_at) if isinstance(created_at, (int, float)) else _now_ms(),
+            created_at=int(created_at) if isinstance(created_at, (int, float)) else now_ms(),
         )
 
 
@@ -144,7 +144,7 @@ class BatchOperationService:
         batch = PendingBatch.from_payload(self._store.get(PENDING_NAMESPACE, key))
         if batch is None:
             return None
-        if _now_ms() - batch.created_at > PENDING_TTL_MS:
+        if now_ms() - batch.created_at > PENDING_TTL_MS:
             self._store.delete(PENDING_NAMESPACE, key)
             logger.info("批量操作确认超时,已丢弃: key=%s", key)
             return None
@@ -163,7 +163,7 @@ class BatchOperationService:
             ttl_seconds=PENDING_TTL_MS / 1000,
         )
         batch = PendingBatch.from_payload(payload)
-        if batch is not None and _now_ms() - batch.created_at > PENDING_TTL_MS:
+        if batch is not None and now_ms() - batch.created_at > PENDING_TTL_MS:
             logger.info("批量操作确认超时,已丢弃: key=%s", key)
             return None
         return batch
@@ -198,7 +198,7 @@ class BatchOperationService:
         record = UndoRecord.from_payload(payload)
         if record is None:
             return None
-        if _now_ms() - record.created_at > UNDO_TTL_MS:
+        if now_ms() - record.created_at > UNDO_TTL_MS:
             logger.info("撤销快照已过期: key=%s", key)
             return None
         return record

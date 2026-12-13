@@ -29,7 +29,7 @@ from ...platform.core.ha.service_payload_rules import (
 )
 from ...platform.core.http.errors import BusinessException, ErrorCode, api_error
 from ...platform.core.runtime.app_config import load_raw_config
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 from ...platform.core.runtime.numbers import reading_float_or
 
 logger = logging.getLogger("homeos.command_proxy")
@@ -555,7 +555,7 @@ class CommandProxyService:
                     "success": False,
                     "pending": True,
                     "message_id": f"idem-{idempotency_key}",
-                    "timestamp": _iso_now(),
+                    "timestamp": iso_now_ms(),
                     "queued": False,
                     "skipped": False,
                     "data": {"skipped": False, "reason": "idempotency_inflight"},
@@ -595,7 +595,7 @@ class CommandProxyService:
             result = {
                 "success": True,
                 "message_id": message_id,
-                "timestamp": _iso_now(),
+                "timestamp": iso_now_ms(),
                 "queued": queued,
                 "skipped": False,
                 "verified": verification["verified"],
@@ -688,7 +688,7 @@ def _offline_queued_result(message_id: str, entity_id: str) -> dict[str, Any]:
     return {
         "success": True,
         "message_id": message_id,
-        "timestamp": _iso_now(),
+        "timestamp": iso_now_ms(),
         "queued": True,
         "pending": True,
         "skipped": False,

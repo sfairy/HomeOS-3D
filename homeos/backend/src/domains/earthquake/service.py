@@ -61,7 +61,7 @@ from .wolfx_ws import WolfxWsClient
 from ..ha.config.ha_config import load_active_ha_endpoints
 from ..security.layout import load_active_project_layout
 from ...platform.core.http.errors import BusinessException, ErrorCode
-from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.clock import now_ms_float
 from ...platform.core.runtime.config_events import subscribe as subscribe_config_updates
 
 logger = logging.getLogger("homeos.earthquake.service")
@@ -556,7 +556,7 @@ class EarthquakeGlobalService:
             "source": source,
             "period": period,
             "minMagnitude": min_magnitude,
-            "fetchedAt": _now_ms(),
+            "fetchedAt": now_ms_float(),
             "cached": False,
             "stale": False,
             "homeCoordinates": home_coordinates,
@@ -695,7 +695,7 @@ class EarthquakeGlobalService:
         fetched_at = _to_number(entry.get("fetchedAt"), 0)
         if not fetched_at:
             return None
-        age_sec = (_now_ms() - fetched_at) / 1000
+        age_sec = (now_ms_float() - fetched_at) / 1000
         if age_sec < 0:
             return None
         if not allow_stale and age_sec > CACHE_FRESH_SEC:
@@ -719,7 +719,7 @@ class EarthquakeGlobalService:
             "items": result.get("items"),
         }
         # 顺带清理过期条目，避免长跑进程缓存无界增长
-        now = _now_ms()
+        now = now_ms_float()
         stale_keys = [
             cache_key
             for cache_key, entry in self._cache.items()
@@ -838,7 +838,7 @@ class EarthquakeService(EarthquakeStatusMixin):
         self._process_chain: asyncio.Task[None] | None = None
         self._diagnostics = EewDiagnosticsBuffer()
         self._recent_fingerprints: list[EewEventFingerprint] = []
-        self._wolfx_disconnected_since = _now_ms()
+        self._wolfx_disconnected_since = now_ms_float()
 
         self._wolfx = WolfxWsClient(
             on_message=self.handle_message,
@@ -940,7 +940,7 @@ class EarthquakeService(EarthquakeStatusMixin):
 
     # 运行时配置
     async def ensure_runtime_config(self, force: bool = False) -> EarthquakeRuntimeConfig:
-        now = _now_ms()
+        now = now_ms_float()
         prev_enabled = self._runtime.enabled
         prev_coords_ok = self.has_home_coordinates()
         if not force and now - self._config_loaded_at < CONFIG_CACHE_MS:
@@ -1014,13 +1014,13 @@ class EarthquakeService(EarthquakeStatusMixin):
         if not self._runtime.enabled or not self.has_home_coordinates():
             self._spawn(self._wolfx.disconnect())
             if not self._wolfx_disconnected_since:
-                self._wolfx_disconnected_since = _now_ms()
+                self._wolfx_disconnected_since = now_ms_float()
             return
         if self._leader is not None and self._leader.is_eew_leader():
             was_connected = self._wolfx.is_connected()
             self._spawn(self._wolfx.connect())
             if not was_connected and not self._wolfx.is_connected() and not self._wolfx_disconnected_since:
-                self._wolfx_disconnected_since = _now_ms()
+                self._wolfx_disconnected_since = now_ms_float()
 
     # HA 坐标
     async def resolve_ha_credentials(self) -> dict[str, str]:
@@ -1201,7 +1201,7 @@ class EarthquakeService(EarthquakeStatusMixin):
         )
 
         self._latest_alert_payload = alert_payload
-        self._latest_alert_time = _now_ms()
+        self._latest_alert_time = now_ms_float()
         try:
             await asyncio.to_thread(append_alert_history_prisma, self._session_factory, alert_payload)
         except Exception as exc:
@@ -1232,7 +1232,7 @@ class EarthquakeService(EarthquakeStatusMixin):
     async def _update_dedupe_state(self, state: EewDedupeState) -> None:
         self._active_event_id = state.activeEventId
         self._last_magnitude = state.lastMagnitude
-        self._last_event_time = _now_ms()
+        self._last_event_time = now_ms_float()
         if state.recent:
             self._recent_fingerprints = state.recent
         self._reset_dedupe_clear_timer()
@@ -1261,7 +1261,7 @@ class EarthquakeService(EarthquakeStatusMixin):
         if not is_valid_home_coordinate(home_lat, home_lon):
             return {"ok": False, "message": "未配置有效的家庭坐标，无法触发模拟演练"}
 
-        now = _now_ms()
+        now = now_ms_float()
         assert home_lat is not None and home_lon is not None
         lat = home_lat + 0.15
         lon = home_lon + 0.15
@@ -1301,7 +1301,7 @@ class EarthquakeService(EarthquakeStatusMixin):
         event_id = self._latest_alert_payload.eventId
         if event_id and event_id in self._dismissed_event_ids:
             return {"isActive": False, "payload": None}
-        age = _now_ms() - self._latest_alert_time
+        age = now_ms_float() - self._latest_alert_time
         is_active = age < LATEST_ALERT_TTL_MS
         return {
             "isActive": is_active,
@@ -1366,7 +1366,7 @@ class EarthquakeService(EarthquakeStatusMixin):
             logger.warning("目录震情去重查询失败,继续写入: %s", exc)
 
         distance = round(gate["distanceKm"] * 10) / 10
-        countdown = round(compute_s_wave_countdown(distance, float(item.get("originTime") or 0), _now_ms()) * 10) / 10
+        countdown = round(compute_s_wave_countdown(distance, float(item.get("originTime") or 0), now_ms_float()) * 10) / 10
         intensity = item.get("intensity")
         payload = EarthquakeAlertPayload(
             eventId=event_id,
@@ -1404,13 +1404,13 @@ class EarthquakeService(EarthquakeStatusMixin):
         return True
 
     def _find_catalog_history(self, event_id: str) -> bool:
-        from sqlalchemy import select as _select
+        from sqlalchemy import select
 
         from ...platform.core.db.models import EarthquakeAlertHistory
 
         with self._session_factory() as session:
             row = session.execute(
-                _select(EarthquakeAlertHistory.id).where(EarthquakeAlertHistory.event_id == event_id)
+                select(EarthquakeAlertHistory.id).where(EarthquakeAlertHistory.event_id == event_id)
             ).scalar_one_or_none()
             return row is not None
 

@@ -38,7 +38,7 @@ from ..platform.core.db.pagination import (
 from ..platform.core.http.errors import api_error, forbidden, not_found
 from ..platform.core.http.validators import string_list, string_value
 from ..platform.core.runtime.booleans import parse_boolean_query
-from ..platform.core.runtime.clock import iso_now_ms as _iso_now
+from ..platform.core.runtime.clock import iso_now_ms
 from ..platform.security.auth_context import require_user
 from ..platform.security.entity_access import (
     filter_entities_by_access,
@@ -266,7 +266,7 @@ async def get_changed_entities(
     return {
         "count": len(entities),
         "lastEventId": store.get_latest_change_id(),
-        "timestamp": _iso_now(),
+        "timestamp": iso_now_ms(),
         "haSynced": store.is_ha_synced(),
         "truncated": truncation is not None,
         "truncationReason": truncation or "",
@@ -541,7 +541,7 @@ async def _refresh_entity_from_ha(request: Request, entity_id: str) -> dict[str,
             "entity_id": entity_id,
             "old_state": cached,
             "new_state": enriched,
-            "changed_at": _iso_now(),
+            "changed_at": iso_now_ms(),
         }
     )
     # 读接口写入了共享读模型，就必须把变更广播出去：否则刷新的一方（以及之后按
@@ -559,7 +559,7 @@ async def _refresh_entity_from_ha(request: Request, entity_id: str) -> dict[str,
                         "entity_id": entity_id,
                         "old_state": cached,
                         "new_state": enriched,
-                        "changed_at": _iso_now(),
+                        "changed_at": iso_now_ms(),
                     }
                 ]
             )

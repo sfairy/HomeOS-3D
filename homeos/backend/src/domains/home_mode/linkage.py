@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...platform.core.runtime.clock import now_ms as _now_ms
+from ...platform.core.runtime.clock import now_ms
 
 HOME_MODE_LINKAGE_PRIORITY: dict[str, int] = {
     "manual": 100,
@@ -65,7 +65,7 @@ class HomeModeLinkageArbiter:
         manual_lock_ms: int | None = None,
         now: int | None = None,
     ) -> dict[str, Any]:
-        timestamp = now if now is not None else _now_ms()
+        timestamp = now if now is not None else now_ms()
         self._prune(timestamp)
         src = str(source or "trigger").strip() or "trigger"
         priority = HOME_MODE_LINKAGE_PRIORITY.get(src, 15)
@@ -92,6 +92,6 @@ class HomeModeLinkageArbiter:
         return {"ok": True, "token": self._seq}
 
     def _prune(self, now: int | None = None) -> None:
-        timestamp = now if now is not None else _now_ms()
+        timestamp = now if now is not None else now_ms()
         if self._claim and self._claim["until"] <= timestamp:
             self._claim = None

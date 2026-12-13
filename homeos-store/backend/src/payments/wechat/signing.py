@@ -24,9 +24,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.x509 import load_pem_x509_certificate
 
-from ..pem import load_private_key as _parse_private_key
-from ..pem import load_public_key as _parse_public_key
-from ..pem import strip_wrapping as _strip_wrapping
+from ..pem import load_private_key, load_public_key, strip_wrapping
 
 
 class WeChatPaymentError(RuntimeError):
@@ -49,7 +47,7 @@ def new_nonce(length: int = 32) -> str:
 def _load_private_key(raw: str):
     """解析商户 API 私钥（apiclient_key.pem）。支持 PKCS#8 与 PKCS#1。"""
     try:
-        return _parse_private_key(raw)
+        return load_private_key(raw)
     except ValueError as error:
         raise WeChatPaymentError(
             "无法解析商户 API 私钥：请填写微信支付商户平台下载的 apiclient_key.pem 内容。"
@@ -59,7 +57,7 @@ def _load_private_key(raw: str):
 def _load_public_key(raw: str):
     """解析「微信支付公钥」或平台证书里的公钥。"""
     try:
-        return _parse_public_key(raw, allow_certificate=True)
+        return load_public_key(raw, allow_certificate=True)
     except ValueError as error:
         message = str(error)
         if "certificate public key is not RSA" in message:
@@ -127,7 +125,7 @@ def serial_from_certificate(pem: str) -> str:
 
     只是方便运营：把证书内容贴进来就能填出序列号，省得再去网页上抄。
     """
-    text = _strip_wrapping(pem)
+    text = strip_wrapping(pem)
     if "BEGIN CERTIFICATE" not in text:
         raise WeChatPaymentError("这不是一份 PEM 证书（缺少 BEGIN CERTIFICATE）。")
     try:

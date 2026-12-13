@@ -18,7 +18,7 @@ from .layout import (
     schedule_security_event,
 )
 from ...platform.core.entity.domain import get_entity_domain
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.security.drill")
 
@@ -84,7 +84,7 @@ class HazardDrillService:
                 "zones": [],
                 "zoneNames": f"{label}演习",
                 "mode": "safety",
-                "timestamp": _iso_now(),
+                "timestamp": iso_now_ms(),
             },
         )
 

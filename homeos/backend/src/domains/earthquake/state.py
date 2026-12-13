@@ -20,7 +20,7 @@ from .geo import compute_s_wave_countdown, is_eew_simulation_event_id, normalize
 from .threshold import evaluate_local_quake_thresholds
 from .types import EarthquakeAlertPayload, EarthquakeRuntimeConfig
 from ...platform.core.db.models import EarthquakeAlertHistory
-from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.clock import now_ms_float
 from ...platform.core.runtime.home_time import format_time_only
 from ...platform.core.runtime.numbers import number_or_nan
 
@@ -253,7 +253,7 @@ def should_notify_catalog_event(quake: dict[str, Any], opts: dict[str, Any]) -> 
 
 def s_wave_countdown_for(quake: dict[str, Any]) -> float:
     """基于目录事件计算横波倒计时（秒）。"""
-    return compute_s_wave_countdown(float(quake.get("distanceKm") or 0), float(quake.get("originTime") or 0), _now_ms())
+    return compute_s_wave_countdown(float(quake.get("distanceKm") or 0), float(quake.get("originTime") or 0), now_ms_float())
 
 
 # ── 内部工具 ───────────────────────────────────────────────────────────

@@ -18,7 +18,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
 
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.jobs")
 
@@ -82,7 +82,7 @@ class JobRegistryService:
             if entry is None:
                 return
             entry["runs"] += 1
-            entry["lastRunAt"] = _iso_now()
+            entry["lastRunAt"] = iso_now_ms()
             entry["lastError"] = None
             if opts.get("intervalMs"):
                 entry["intervalMs"] = opts["intervalMs"]

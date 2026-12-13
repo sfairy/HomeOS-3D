@@ -123,7 +123,7 @@ from .turn_budget import (
     estimate_cost_cny,
     truncate_tool_result,
 )
-from ....platform.core.runtime.clock import now_ms as _now_ms
+from ....platform.core.runtime.clock import now_ms
 
 
 class AgentService:
@@ -532,7 +532,7 @@ class AgentService:
             options=options,
             state=state if state is not None else {"short_term_reset": False},
             actor=options.actor if options else None,
-            start_ms=_now_ms(),
+            start_ms=now_ms(),
             deadline_at=time.monotonic() + TURN_TIMEOUT_SECONDS,
             # 因果链 id：同一轮里的缓存命中、工具调用、时序事件、实证记录共用它。
             context_id=uuid4().hex,
@@ -708,7 +708,7 @@ class AgentService:
     ) -> AgentChatResponse:
         """暂存批量计划并返回确认提示。"""
         self._batch_ops.stage(self._batch_key(ctx), calls, summary)
-        total_ms = _now_ms() - ctx.start_ms
+        total_ms = now_ms() - ctx.start_ms
         return AgentChatResponse(
             reply=self._batch_confirm_prompt(summary),
             speak=True,
@@ -737,7 +737,7 @@ class AgentService:
         撤销快照与短时记忆目标只按控制类调用记账：查询失败不该说成「批量操作失败」，
         更不该把查询结果写进撤销快照。查询结果摘要补在回复末尾，避免用户看不到答案。
         """
-        s0 = _now_ms()
+        s0 = now_ms()
         snapshot: list[dict[str, Any]] = []
         all_ok = True
         any_blocked = False
@@ -771,14 +771,14 @@ class AgentService:
             any_blocked = any_blocked or outcome.blocked
             if outcome.applied:
                 self._remember_targets(ctx, tool_name, tool_args, tool_result)
-        ctx.tool_ms += _now_ms() - s0
+        ctx.tool_ms += now_ms() - s0
         # 去重：同一实体只保留第一次（最早）的执行前状态
         deduped: dict[str, dict[str, Any]] = {}
         for item in snapshot:
             if isinstance(item, dict) and item.get("entity_id"):
                 deduped.setdefault(str(item["entity_id"]), item)
         self._batch_ops.remember_undo(key, list(deduped.values()), summary)
-        total_ms = _now_ms() - ctx.start_ms
+        total_ms = now_ms() - ctx.start_ms
         outcome = "success" if all_ok else ("blocked" if any_blocked else "failed")
         logger.info(
             "批量操作执行完成: key=%s calls=%s ok=%s outcome=%s total=%sms",
@@ -823,14 +823,14 @@ class AgentService:
         calls = build_undo_calls(snapshot)
         if not calls:
             return self._empty_system_reply(self._t("这批操作没有可恢复的开关或亮度状态。", "Nothing can be restored."))
-        s0 = _now_ms()
+        s0 = now_ms()
         ok_count = 0
         for tool_name, tool_args in calls:
             tool_result = await self._call_tool(ctx, tool_name, tool_args)
             if self._record_tool_result(ctx, tool_name, tool_args, tool_result).applied:
                 ok_count += 1
-        ctx.tool_ms += _now_ms() - s0
-        total_ms = _now_ms() - ctx.start_ms
+        ctx.tool_ms += now_ms() - s0
+        total_ms = now_ms() - ctx.start_ms
         logger.info(
             "撤销批量操作: summary=%s restored=%s/%s total=%sms",
             summary,
@@ -1054,7 +1054,7 @@ class AgentService:
             }
             self._audit_control(ctx, name, payload, blocked, 0)
             return blocked
-        started = _now_ms()
+        started = now_ms()
         result: Any
         # 单次工具超时不能超过整轮剩余时间：否则一个卡住的 HA 调用会把整轮拖过 deadline
         remaining = ctx.remaining_seconds()
@@ -1069,7 +1069,7 @@ class AgentService:
             logger.warning("工具执行超时: %s", name)
         except Exception as exc:
             result = {"error": agent_text("tool_error", self._lang_code(), detail=str(exc) or "unknown")}
-        elapsed = _now_ms() - started
+        elapsed = now_ms() - started
         # 契约统一：补 ``ok``（失败再补 ``error``），审计与后续消费方只认这一个真值
         result = normalize_tool_result(result)
         if self._negative is not None and not bool(result.get("ok", True)):
@@ -1271,7 +1271,7 @@ class AgentService:
         # 待确认缓存（LLM 路径首次学习、尚未二次验证）
         if cached.confirmed is False:
             self._cmd_cache.confirm(ctx.user_message, ctx.actor.user_id if ctx.actor else None)
-            total_ms = _now_ms() - ctx.start_ms
+            total_ms = now_ms() - ctx.start_ms
             logger.info("缓存待确认,提示用户确认: %s total=%sms", cached.tool_name, total_ms)
             # 刻意**不带** ``confirmation`` 载荷：确认机制是「再说一次即可执行」，
             # 而 ``confirmation`` 会让前端渲染「确认 / 取消」按钮 —— 点下去只是把
@@ -1289,9 +1289,9 @@ class AgentService:
                 usage=_empty_usage(),
             )
         # 已确认（confirmed === true）：直接执行工具，跳过 LLM
-        s0 = _now_ms()
+        s0 = now_ms()
         tool_result = await self._call_tool(ctx, cached.tool_name, cached.tool_args)
-        ctx.tool_ms = _now_ms() - s0
+        ctx.tool_ms = now_ms() - s0
         outcome = self._record_tool_result(ctx, cached.tool_name, cached.tool_args, tool_result)
         if not outcome.applied:
             # 缓存执行失败：设备可能已变更，删除过期缓存后降级到快路径 / LLM
@@ -1300,7 +1300,7 @@ class AgentService:
             # 轨迹里已经写进了这次失败调用：回滚掉，避免响应里出现「没执行却报成功」的 chip。
             ctx.tool_trace.pop()
             return None
-        total_ms = _now_ms() - ctx.start_ms
+        total_ms = now_ms() - ctx.start_ms
         logger.info(
             "缓存命中: %s total=%sms hitCount=%s",
             cached.tool_name,
@@ -1345,7 +1345,7 @@ class AgentService:
             provider="fast-path",
             rounds=0,
             tool_calls=ctx.tool_trace,
-            timing={"llmMs": 0, "toolMs": 0, "totalMs": _now_ms() - ctx.start_ms},
+            timing={"llmMs": 0, "toolMs": 0, "totalMs": now_ms() - ctx.start_ms},
             usage=_empty_usage(),
         )
 
@@ -1354,9 +1354,9 @@ class AgentService:
         query_fast = self._match_query_fast_path(ctx.user_message)
         if not query_fast:
             return None
-        s0 = _now_ms()
+        s0 = now_ms()
         snap = await self._call_tool(ctx, "get_area_snapshot", {"area_id": query_fast["roomName"]})
-        ctx.tool_ms = _now_ms() - s0
+        ctx.tool_ms = now_ms() - s0
         sensors = (snap or {}).get("sensors") or {}
         if query_fast["type"] == "temperature" and _sensor_value(sensors.get("temperature")):
             return self._build_sensor_query_reply(ctx, query_fast, "temperature", sensors)
@@ -1389,7 +1389,7 @@ class AgentService:
                     "resultPreview": "",
                 }
             ],
-            timing={"llmMs": 0, "toolMs": ctx.tool_ms, "totalMs": _now_ms() - ctx.start_ms},
+            timing={"llmMs": 0, "toolMs": ctx.tool_ms, "totalMs": now_ms() - ctx.start_ms},
             usage=_empty_usage(),
         )
 
@@ -1417,14 +1417,14 @@ class AgentService:
         # 「开一盏灯」类歧义：房间内多盏可用灯，列候选让用户选，绝不静默全开。
         if fast.get("kind") == "ambiguous":
             return self._ambiguous_fast_reply(ctx, fast)
-        s0 = _now_ms()
+        s0 = now_ms()
         tool_name, tool_args = _build_control_fast_call(fast)
         # 整房间 / 全屋批量控制：先确认，避免「关灯」误关整屋
         if fast["kind"] == "room":
             summary = self._describe_fast_action(fast)
             return self._stage_batch(ctx, [(tool_name, tool_args)], summary)
         tool_result = await self._call_tool(ctx, tool_name, tool_args)
-        ctx.tool_ms = _now_ms() - s0
+        ctx.tool_ms = now_ms() - s0
         # 点歌多版本：不能只回一个空成功/失败 —— 用户看不到候选就没法说「第二个」。
         # 候选已由 `_call_tool` 存进候选槽，这里把名字念出来。
         if (
@@ -1453,14 +1453,14 @@ class AgentService:
                 provider="fast-path",
                 rounds=1,
                 tool_calls=ctx.tool_trace,
-                timing={"llmMs": 0, "toolMs": ctx.tool_ms, "totalMs": _now_ms() - ctx.start_ms},
+                timing={"llmMs": 0, "toolMs": ctx.tool_ms, "totalMs": now_ms() - ctx.start_ms},
                 usage=_empty_usage(),
             )
         outcome = self._record_tool_result(ctx, tool_name, tool_args, tool_result)
         evidence = self._evidence_for(ctx, tool_name, tool_args, tool_result)
         ok = outcome.applied
         blocked = outcome.blocked
-        total_ms = _now_ms() - ctx.start_ms
+        total_ms = now_ms() - ctx.start_ms
         logger.info("快路径: %s total=%sms ok=%s blocked=%s", tool_name, total_ms, ok, blocked)
         # 控制成功则回写缓存（快路径默认 confirmed）
         if ok:
@@ -1612,7 +1612,7 @@ class AgentService:
         on_progress: Callable[[dict[str, Any]], None] | None,
     ) -> LlmChatResult | None:
         """调用一次 LLM 并累计 token / 耗时；返回 None 表示已触发 prompt token 硬上限。"""
-        l0 = _now_ms()
+        l0 = now_ms()
         chat_opts = (
             LlmChatOptions(on_token=lambda text: on_progress({"type": "token", "text": text})) if on_progress else None
         )
@@ -1624,7 +1624,7 @@ class AgentService:
                 timeout=timeout,
             )
         except TimeoutError:
-            ctx.llm_ms += _now_ms() - l0
+            ctx.llm_ms += now_ms() - l0
             logger.warning("整轮对话超时, 最后一轮 LLM 未返回: rounds=%s", loop.rounds)
             loop.reply = self._t(
                 "这轮处理时间过长，已先停下。请稍后重试或把指令拆成几步。",
@@ -1641,7 +1641,7 @@ class AgentService:
                 ErrorCode.EXTERNAL_ERROR,
                 api_error("AGENT_LLM_UPSTREAM_ERROR", "unknown", str(exc) or ""),
             ) from exc
-        ctx.llm_ms += _now_ms() - l0
+        ctx.llm_ms += now_ms() - l0
         if chat_result.usage is not None:
             round_prompt_tokens = chat_result.usage.prompt_tokens
             loop.prompt_tokens += round_prompt_tokens
@@ -1690,9 +1690,9 @@ class AgentService:
         batch = _ToolBatchOutcome()
         for call in calls:
             is_control = call.name in CONTROL_TOOL_NAMES
-            s0 = _now_ms()
+            s0 = now_ms()
             tool_result = await self._call_tool(ctx, call.name, call.arguments or {})
-            ctx.tool_ms += _now_ms() - s0
+            ctx.tool_ms += now_ms() - s0
             # 截断大工具结果后再回填 LLM 上下文，防止实体状态 / 日志撑爆 prompt
             outcome = self._record_tool_result(ctx, call.name, call.arguments, tool_result, truncate=True)
             _emit_tool_progress(on_progress, call, outcome.serialized)
@@ -1728,7 +1728,7 @@ class AgentService:
     def _finalize_llm_reply(self, ctx: _ChatRunContext, loop: _LlmLoopResult) -> AgentChatResponse:
         """LLM 循环收尾：统计耗时 / 成本、回写缓存并构造响应。"""
         self._cmd_cache.record_outcome(loop.outcome)
-        total_ms = _now_ms() - ctx.start_ms
+        total_ms = now_ms() - ctx.start_ms
         provider = str(self._llm.name or "")
         pricing = resolve_pricing(provider)
         estimated_cost_cny = estimate_cost_cny(

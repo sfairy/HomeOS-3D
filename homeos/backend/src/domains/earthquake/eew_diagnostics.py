@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ...platform.core.runtime.clock import now_ms_float as _now_ms
+from ...platform.core.runtime.clock import now_ms_float
 
 FILTER_RING_MAX = 30
 
@@ -29,7 +29,7 @@ class EewDiagnosticsBuffer:
     def record_filter(self, entry: dict[str, Any]) -> None:
         self._filters.append(
             {
-                "at": entry.get("at") if entry.get("at") is not None else _now_ms(),
+                "at": entry.get("at") if entry.get("at") is not None else now_ms_float(),
                 "source": entry.get("source"),
                 "reason": entry.get("reason"),
                 "eventId": entry.get("eventId"),
@@ -42,7 +42,7 @@ class EewDiagnosticsBuffer:
         row = self._sources.get(source_id)
         if row is None:
             return
-        now = _now_ms()
+        now = now_ms_float()
         row["lastPollAt"] = now
         if result.get("ok"):
             if result.get("touchedSuccess") is not False:
@@ -52,7 +52,7 @@ class EewDiagnosticsBuffer:
             row["lastError"] = result.get("error") or "unknown"
 
     def touch_wolfx_activity(self, connected: bool) -> None:
-        now = _now_ms()
+        now = now_ms_float()
         row = self._sources["wolfx"]
         row["lastPollAt"] = now
         if connected:
@@ -71,7 +71,7 @@ class EewDiagnosticsBuffer:
         if status.get("connected"):
             row["lastError"] = None
             if not row["lastSuccessAt"]:
-                row["lastSuccessAt"] = _now_ms()
+                row["lastSuccessAt"] = now_ms_float()
             if not row["lastPollAt"]:
                 row["lastPollAt"] = row["lastSuccessAt"]
         elif status.get("state") and status["state"] != "open":

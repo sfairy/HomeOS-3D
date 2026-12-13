@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import delete, select
 
 from ....platform.core.db.models import AgentCommandCacheRow
-from ....platform.core.runtime.clock import now_ms as _now_ms
+from ....platform.core.runtime.clock import now_ms
 
 logger = logging.getLogger("homeos.agent.command_cache")
 
@@ -276,20 +276,20 @@ class CommandCacheService:
         until = self._unstable.get(key)
         if until is None:
             return False
-        if until <= _now_ms():
+        if until <= now_ms():
             self._unstable.pop(key, None)
             return False
         return True
 
     def _mark_unstable(self, key: str) -> None:
         if len(self._unstable) >= UNSTABLE_MAX:
-            now = _now_ms()
+            now = now_ms()
             expired = [item for item, until in self._unstable.items() if until <= now]
             for item in expired:
                 self._unstable.pop(item, None)
             while len(self._unstable) >= UNSTABLE_MAX:
                 self._unstable.pop(next(iter(self._unstable)), None)
-        self._unstable[key] = _now_ms() + UNSTABLE_TTL_MS
+        self._unstable[key] = now_ms() + UNSTABLE_TTL_MS
 
     def _forget(self, key: str) -> bool:
         existed = self._cache.pop(key, None) is not None
@@ -436,7 +436,7 @@ class CommandCacheService:
     ) -> None:
         """记录最近一次操作（无论是否学进缓存），供纠正逻辑使用。"""
         self._last_action = LastAction(
-            timestamp=_now_ms(),
+            timestamp=now_ms(),
             raw_text=text,
             tool_name=tool_name,
             tool_args=dict(tool_args or {}),
@@ -471,7 +471,7 @@ class CommandCacheService:
             return False
         if (user_id or "").strip() and last.user_id and last.user_id != (user_id or "").strip():
             return False
-        if _now_ms() - last.timestamp > CORRECTION_WINDOW:
+        if now_ms() - last.timestamp > CORRECTION_WINDOW:
             return False
         if tool_name != last.tool_name:
             return False

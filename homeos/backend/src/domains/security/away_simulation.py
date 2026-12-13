@@ -22,8 +22,7 @@ from .layout import schedule_security_event
 from ...platform.core.db.exec import run_db
 from ...platform.core.db.models import AwayPatternBucket
 from ...platform.core.entity.domain import get_entity_domain
-from ...platform.core.runtime.clock import iso_ms_or_none
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_ms_or_none, iso_now_ms
 from ...platform.core.runtime.zoned_time import zoned_date_parts
 
 logger = logging.getLogger("homeos.security.away_sim")
@@ -100,7 +99,7 @@ class AwaySimulationService:
             return
         await self._load_pattern_buckets()
         self._enabled = True
-        self._started_at = str(payload.get("startedAt") or _iso_now())
+        self._started_at = str(payload.get("startedAt") or iso_now_ms())
         try:
             self._active_start_hour = int(payload.get("activeStartHour") or 18)
             self._active_end_hour = int(payload.get("activeEndHour") or 23)
@@ -353,7 +352,7 @@ class AwaySimulationService:
                 AWAY_SIM_SYNC_EVENT,
                 {
                     "enabled": False,
-                    "timestamp": _iso_now(),
+                    "timestamp": iso_now_ms(),
                     "activeStartHour": self._active_start_hour,
                     "activeEndHour": self._active_end_hour,
                     "lightPool": [],
@@ -367,7 +366,7 @@ class AwaySimulationService:
             return self.get_status()
 
         self._enabled = True
-        self._started_at = _iso_now()
+        self._started_at = iso_now_ms()
         logger.info(
             "离家模拟已启用,灯具池 %s 个,窗帘池 %s 个,活跃时段 %s:00-%s:00",
             len(self._light_pool),
@@ -422,7 +421,7 @@ class AwaySimulationService:
             self._last_cover_toggled = None
             self._last_cover_action = None
         logger.info("离家模拟已停用")
-        await self._bus.emit(AWAY_SIM_SYNC_EVENT, {"enabled": False, "timestamp": _iso_now()})
+        await self._bus.emit(AWAY_SIM_SYNC_EVENT, {"enabled": False, "timestamp": iso_now_ms()})
         return self.get_status()
 
     # 定时切换

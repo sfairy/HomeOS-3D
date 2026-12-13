@@ -24,7 +24,7 @@ from homeos_shared.uvicorn_messages import (
     localize_uvicorn_message,
 )
 
-from .clock import iso_now_ms as _iso_now
+from .clock import iso_now_ms
 from .observability import get_trace_id
 from .shutdown_noise import install_shutdown_noise_filter
 from .status_log_dedupe import StatusLogDedupeFilter
@@ -361,7 +361,7 @@ class NestStyleFormatter(logging.Formatter):
                 "pid": self._pid,
                 "context": context,
                 "message": message,
-                "ts": _iso_now(),
+                "ts": iso_now_ms(),
             }
             if record.exc_text:
                 payload["stack"] = record.exc_text

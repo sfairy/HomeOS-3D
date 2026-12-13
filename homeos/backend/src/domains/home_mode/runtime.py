@@ -12,7 +12,7 @@ from typing import Any
 from .validation import ModeActionRejected, validate_mode_actions
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
 from ...platform.core.http.errors import api_error, bad_request
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 from ...platform.core.runtime.numbers import clamp_int
 from ...platform.core.runtime.zoned_time import normalize_home_mode_time_at
 
@@ -365,7 +365,7 @@ class HomeModeRuntimeLogStore:
             {
                 **entry,
                 "id": _new_id(""),
-                "executedAt": _iso_now(),
+                "executedAt": iso_now_ms(),
             },
         )
         if len(self._trigger_logs) > limits["maxTriggerLogs"]:
@@ -379,7 +379,7 @@ class HomeModeRuntimeLogStore:
             {
                 **entry,
                 "id": _new_id("hm_"),
-                "executedAt": _iso_now(),
+                "executedAt": iso_now_ms(),
             },
         )
         if len(self._execution_history) > limits["maxExecHistory"]:

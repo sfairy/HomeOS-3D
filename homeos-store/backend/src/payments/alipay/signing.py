@@ -12,8 +12,7 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
 from ..base import PaymentError
-from ..pem import load_private_key as _parse_private_key
-from ..pem import load_public_key as _parse_public_key
+from ..pem import load_private_key, load_public_key
 from ..urls import callback_url_check, url_port
 from ..urls import validate_callback_url as _validate_callback_url
 from ...commerce import money
@@ -39,7 +38,7 @@ def cents_from_yuan(value: object) -> int | None:
 
 def _load_private_key(raw: str):
     try:
-        return _parse_private_key(raw)
+        return load_private_key(raw)
     except ValueError as error:
         raise PaymentError(
             "无法解析支付宝应用私钥：请确认是 RSA 私钥（PKCS1 或 PKCS8，2048 位），"
@@ -49,7 +48,7 @@ def _load_private_key(raw: str):
 
 def _load_public_key(raw: str):
     try:
-        return _parse_public_key(raw)
+        return load_public_key(raw)
     except ValueError as error:
         raise PaymentError(
             "无法解析支付宝公钥：请填写支付宝开放平台里的「支付宝公钥」，"

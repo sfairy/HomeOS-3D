@@ -13,7 +13,7 @@ from typing import Any
 
 from .bus import LocalEventBus
 from .dismissed import load_dismissed_id_set, persist_dismissed_id_set
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.security.frigate")
 
@@ -149,7 +149,7 @@ class FrigateService:
             camera_name = attrs.get("friendly_name") or entity_id
             self._camera_status[str(camera_name)] = {
                 "online": state != "unavailable",
-                "lastEvent": _iso_now(),
+                "lastEvent": iso_now_ms(),
             }
 
     async def _process_detection(self, entity_id: str, attrs: dict[str, Any]) -> None:
@@ -180,7 +180,7 @@ class FrigateService:
             "label": label,
             "score": min(100.0, max(0.0, score)),
             "box": self._extract_box(attrs),
-            "timestamp": _iso_now(),
+            "timestamp": iso_now_ms(),
             "snapshotUrl": attrs.get("entity_picture") or attrs.get("snapshot_url") or None,
             "clipUrl": attrs.get("clip_url") or None,
         }

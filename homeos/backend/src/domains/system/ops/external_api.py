@@ -20,8 +20,7 @@ from contextlib import suppress
 from datetime import UTC, datetime
 from typing import Any
 
-from ....platform.core.runtime.clock import iso_now_ms as _iso_now
-from ....platform.core.runtime.clock import now_ms_float as _now_ms
+from ....platform.core.runtime.clock import iso_now_ms, now_ms_float
 
 # 时间字符串解析用正则：模块级编译一次，避免在每个请求里重复编译。
 _LEADING_DIGITS_RE = re.compile(r"\d+")
@@ -388,14 +387,14 @@ class ExternalApiService:
                 "nextTierPrice": tier2_price,
                 "nextTierThreshold": int(_to_float(p.get("tier1Kwh"), 2880)),
                 "region": str(p.get("regionLabel") or "").strip() or "默认",
-                "lastUpdated": _iso_now(),
+                "lastUpdated": iso_now_ms(),
             }
         )
 
     def update_pricing(self, config: dict[str, Any]) -> None:
         """手动更新电价配置（覆盖内存快照）。"""
         self._electricity_price.update(config)
-        self._electricity_price["lastUpdated"] = _iso_now()
+        self._electricity_price["lastUpdated"] = iso_now_ms()
         # 调用方（动态电价同步）会输出汇总行；这里只留 DEBUG 供排查。
         logger.debug("电价配置已更新（%s 项）", len(config))
 
@@ -524,7 +523,7 @@ class ExternalApiService:
                 "region": str(body.get("region") or self._electricity_price["region"] or "动态"),
                 "currency": str(body.get("currency") or "CNY"),
                 "schedule": schedule,
-                "updatedAt": _iso_now(),
+                "updatedAt": iso_now_ms(),
             }
             self._dynamic_price_error = ""
             averages = self._today_average_prices()
@@ -658,7 +657,7 @@ class ExternalApiService:
         api_key = str(cfg.get("openWeatherApiKey") or "").strip()
         if not api_key:
             return self._get_ha_fallback_weather()
-        now = _now_ms()
+        now = now_ms_float()
         if self._weather_snapshot and now - self._weather_snapshot["fetchedAt"] < WEATHER_SNAPSHOT_TTL_MS:
             return {
                 "source": "openweather",
@@ -707,7 +706,7 @@ class ExternalApiService:
                 "source": "openweather",
                 "temperature": temperature,
                 "condition": condition,
-                "fetchedAt": _iso_now(),
+                "fetchedAt": iso_now_ms(),
             }
         except Exception as err:
             logger.debug("当前天气获取失败,降级 HA 实体: %s", err)
@@ -720,7 +719,7 @@ class ExternalApiService:
         if not api_key:
             return {"list": [], "cached": False}
         size = min(40, max(1, int(cnt if cnt is not None else 8)))
-        now = _now_ms()
+        now = now_ms_float()
         hit = self._forecast_cache.get(size)
         if hit and now - hit["fetchedAt"] < FORECAST_TTL_MS:
             return {"list": hit["list"], "cached": True}
@@ -781,7 +780,7 @@ class ExternalApiService:
             "entityId": entity_id,
             "temperature": temperature if not math.isnan(temperature) else None,
             "condition": str(attributes.get("condition") or ""),
-            "fetchedAt": _iso_now(),
+            "fetchedAt": iso_now_ms(),
         }
 
     # 委托工具（保持 Nest 服务同日历工具方法）

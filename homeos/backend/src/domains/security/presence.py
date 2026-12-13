@@ -18,7 +18,7 @@ from typing import Any
 from .bus import LocalEventBus
 from .mmwave import MmWavePresenceService
 from ...platform.core.db.runtime_kv import load_runtime_kv, persist_runtime_kv
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 logger = logging.getLogger("homeos.security.presence")
 
@@ -227,7 +227,7 @@ class PresenceService:
                 "name": person["name"],
                 "source": "configured",
                 "atHome": at_home,
-                "lastSeen": last_seen or _iso_now(),
+                "lastSeen": last_seen or iso_now_ms(),
             }
             if person.get("userId"):
                 entry["userId"] = person["userId"]
@@ -363,7 +363,7 @@ class PresenceService:
                 self._entity_states[entity_id] = {
                     **prev,
                     "name": name,
-                    "lastSeen": _iso_now(),
+                    "lastSeen": iso_now_ms(),
                 }
                 self._mark_dirty()
             return None
@@ -376,7 +376,7 @@ class PresenceService:
             "name": name,
             "source": source,
             "atHome": at_home,
-            "lastSeen": _iso_now(),
+            "lastSeen": iso_now_ms(),
         }
         self._mark_dirty()
         self._sync_person_aggregates(True)
@@ -408,7 +408,7 @@ class PresenceService:
 
         self._bus.emit_soon(
             "presence.changed",
-            {"memberId": member_id, "name": name, "atHome": at_home, "timestamp": _iso_now()},
+            {"memberId": member_id, "name": name, "atHome": at_home, "timestamp": iso_now_ms()},
         )
         if at_home:
             logger.info("🏠 %s 已到家", name)
@@ -489,7 +489,7 @@ class PresenceService:
         if now - latest_away >= self._away_threshold_ms:
             self._everyone_left_emitted = True
             self._mark_dirty()
-            await self._bus.emit("presence.everyoneLeft", {"lastMember": last_member_name, "timestamp": _iso_now()})
+            await self._bus.emit("presence.everyoneLeft", {"lastMember": last_member_name, "timestamp": iso_now_ms()})
             logger.info("所有成员已离家")
 
     def remove_member(self, entity_id: str) -> None:

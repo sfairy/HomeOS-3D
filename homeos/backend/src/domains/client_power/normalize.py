@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from .percent import normalize_percent
-from ...platform.core.runtime.clock import iso_now_ms as _iso_now
+from ...platform.core.runtime.clock import iso_now_ms
 
 #: 上报未携带 systemInfo 时使用的最小默认结构。
 DEFAULT_SYSTEM_INFO: dict[str, Any] = {
@@ -61,9 +61,9 @@ def normalize_client_system_report(dto: dict[str, Any]) -> dict[str, Any]:
     battery = battery_from_dto(system_info_raw)
     if isinstance(system_info_raw, dict):
         system_info = {**DEFAULT_SYSTEM_INFO, **system_info_raw}
-        system_info.setdefault("reportedAt", _iso_now())
+        system_info.setdefault("reportedAt", iso_now_ms())
     else:
-        system_info = {**DEFAULT_SYSTEM_INFO, "reportedAt": _iso_now()}
+        system_info = {**DEFAULT_SYSTEM_INFO, "reportedAt": iso_now_ms()}
     system_info["battery"] = battery
     return {
         "systemInfo": system_info,

@@ -16,7 +16,7 @@ from datetime import datetime
 from typing import Any
 
 from ..platform.core.db.json_field import object_field
-from ..platform.core.runtime.clock import iso_now_ms as _iso_now
+from ..platform.core.runtime.clock import iso_now_ms
 
 #: 最近变更环形缓冲容量（``stateStore.maxRecentChanges`` 默认值，与 Nest 一致）。
 _RECENT_CHANGES_MAX = 3000
@@ -153,7 +153,7 @@ class StateStore:
             changes.append({"entity_id": entity_id, "old_state": existing, "new_state": None})
         self._states = next_states
         self._ha_synced = True
-        self._last_synced_at = _iso_now()
+        self._last_synced_at = iso_now_ms()
         self._last_state_change_at = time.time() * 1000
         # 「发现变化的时刻」而不是实体自带的 last_updated：环形缓冲的 ``at`` 必须单调
         # 递增，否则 ``is_replay_truncated`` 拿 ``_recent[0].at`` 判起点会误判截断。
