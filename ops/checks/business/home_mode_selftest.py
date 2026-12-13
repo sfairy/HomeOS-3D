@@ -512,9 +512,9 @@ def _home_mode_restore() -> None:
         check("回落写触发日志", bool(deps.trigger_logs) and deps.trigger_logs[0]["source"] == "auto_settle")
         check("回落文案含分钟数", "20" in str(result.get("message")), str(result.get("message")))
 
-        deps2 = FakeDeps(modes=[{**mode, "isActive": False}], active=[])
-        idle = asyncio.run(settle_home_mode(state, deps2, "m-home"))
-        check("不在生效时不回落", idle.get("settled") is None and deps2.cleared == [])
+        idle_deps = FakeDeps(modes=[{**mode, "isActive": False}], active=[])
+        idle = asyncio.run(settle_home_mode(state, idle_deps, "m-home"))
+        check("不在生效时不回落", idle.get("settled") is None and idle_deps.cleared == [])
 
 
     def test_settle_persistence_fields() -> None:

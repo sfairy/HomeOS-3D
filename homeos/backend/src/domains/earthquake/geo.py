@@ -22,18 +22,18 @@ SICHUAN_BASIN = {"latMin": 28.0, "latMax": 33.0, "lonMin": 102.0, "lonMax": 108.
 EEW_COUNTDOWN_LEAD_OPTIONS = (60, 30, 0)
 
 
-def haversine_distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+def haversine_distance_km(start_lat: float, start_lon: float, end_lat: float, end_lon: float) -> float:
     """Haversine 大圆距离（km）；浮点误差夹紧到 [0,1] 保证极值仍返回有限距离。
 
     任一坐标为非有限数（NaN/Inf）时返回 ``NaN``，交由调用方判定，
     避免 ``min/max`` 夹紧把无效坐标静默变成 0km（会误判为「就在家门口」）。
     """
-    if not all(math.isfinite(v) for v in (lat1, lon1, lat2, lon2)):
+    if not all(math.isfinite(v) for v in (start_lat, start_lon, end_lat, end_lon)):
         return float("nan")
-    d_lat = math.radians(lat2 - lat1)
-    d_lon = math.radians(lon2 - lon1)
-    a = math.sin(d_lat / 2) * math.sin(d_lat / 2) + math.cos(math.radians(lat1)) * math.cos(
-        math.radians(lat2)
+    d_lat = math.radians(end_lat - start_lat)
+    d_lon = math.radians(end_lon - start_lon)
+    a = math.sin(d_lat / 2) * math.sin(d_lat / 2) + math.cos(math.radians(start_lat)) * math.cos(
+        math.radians(end_lat)
     ) * math.sin(d_lon / 2) * math.sin(d_lon / 2)
     clamped = min(1.0, max(0.0, a))
     c = 2 * math.atan2(math.sqrt(clamped), math.sqrt(1 - clamped))

@@ -30,7 +30,7 @@ def _format_short_label(value: str) -> str:
     return value
 
 
-def _round2(number: float) -> float:
+def _round_hundredths(number: float) -> float:
     return round(number * 100) / 100
 
 
@@ -102,14 +102,14 @@ def read_daily_history(
         {
             "date": (start + timedelta(days=offset)).isoformat(),
             "label": _format_short_label((start + timedelta(days=offset)).isoformat()),
-            "value": _round2(mapping.get((start + timedelta(days=offset)).isoformat(), 0.0)),
+            "value": _round_hundredths(mapping.get((start + timedelta(days=offset)).isoformat(), 0.0)),
         }
         for offset in range(days)
     ]
     return {
         "range": "W" if days == 7 else "M",
         "unit": resolve_unit(session, ids, unit=unit),
-        "total": _round2(sum(item["value"] for item in series)),
+        "total": _round_hundredths(sum(item["value"] for item in series)),
         "source": "daily" if mapping else "empty",
         "series": series,
     }
@@ -154,7 +154,7 @@ def read_year_history(session: Any, ids: list[str], today: Any, *, unit: str | N
         {
             "date": month,
             "label": f"{int(month[5:7])}月",
-            "value": _round2(mapping.get(month, 0.0)),
+            "value": _round_hundredths(mapping.get(month, 0.0)),
         }
         for month in months
     ]
@@ -162,7 +162,7 @@ def read_year_history(session: Any, ids: list[str], today: Any, *, unit: str | N
         "range": "Y",
         # 与过滤条件一致：调用方传了 unit 时回显该单位，避免 UI 把电标成气。
         "unit": unit or (resolve_unit(session, ids) if ids else "kWh"),
-        "total": _round2(sum(item["value"] for item in series)),
+        "total": _round_hundredths(sum(item["value"] for item in series)),
         "source": source,
         "series": series,
     }

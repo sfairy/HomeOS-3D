@@ -850,38 +850,41 @@ def _voice_device() -> None:
             "capabilities": ["end_conversation"],
         }
         options = AgentChatOptions(voice_context=voice)
-        host = Host()
+        direct_host = Host()
 
         # 显式口令：入口处直接返回，不经过 LLM。
         # ``_voice_end_reply`` / ``_attach_voice_end`` 是实例方法，这里以未绑定函数调用并传一个
         # 只实现所需成员（``_sessions`` / ``_short_term`` / 收麦正则）的替身；``Host`` 与
         # ``AgentService`` 必然不兼容，所以在**传参处** cast，而不是把 ``host`` 本身声明成
         # ``AgentService`` —— 后者会让下面读 ``host._sessions.cleared`` 变成属性错误。
-        direct = AgentService._voice_end_reply(cast(AgentService, host), "退下", options, "voice:s1")
+        direct = AgentService._voice_end_reply(cast(AgentService, direct_host), "退下", options, "voice:s1")
         check("「退下」直接收麦", direct is not None and direct.reply == "")
         check(
             "「退下」带 end_conversation",
             bool(direct and direct.terminal_actions and direct.terminal_actions[0]["type"] == "end_conversation"),
         )
-        check("「退下」清空会话", host._sessions.cleared == ["voice:s1"] and host._short_term.cleared == ["voice:s1"])
+        check(
+            "「退下」清空会话",
+            direct_host._sessions.cleared == ["voice:s1"] and direct_host._short_term.cleared == ["voice:s1"],
+        )
 
         # 晚安：场景照常跑，结果补收麦动作。
-        host2 = Host()
+        goodnight_host = Host()
         reply = AgentChatResponse(reply="晚安，已为您关闭灯光。", speak=True)
-        ended = AgentService._attach_voice_end(cast(AgentService, host2), reply, "晚安", options, "voice:s2")
+        ended = AgentService._attach_voice_end(cast(AgentService, goodnight_host), reply, "晚安", options, "voice:s2")
         check("「晚安」挂上 end_conversation", ended and reply.terminal_actions[0]["type"] == "end_conversation")
-        check("「晚安」清空会话", host2._sessions.cleared == ["voice:s2"])
+        check("「晚安」清空会话", goodnight_host._sessions.cleared == ["voice:s2"])
         check("「晚安」保留场景回复", reply.reply.startswith("晚安"))
 
         # 没有能力声明 / 非音箱来源：不能把 web 端一句「晚安」当收麦。
-        host3 = Host()
+        web_host = Host()
         plain = AgentChatResponse(reply="晚安")
         check(
             "web 端不收麦",
-            AgentService._attach_voice_end(cast(AgentService, host3), plain, "晚安", AgentChatOptions(), None) is False,
+            AgentService._attach_voice_end(cast(AgentService, web_host), plain, "晚安", AgentChatOptions(), None) is False,
         )
         check("web 端无动作", plain.terminal_actions == [])
-        check("web 端不清会话", host3._sessions.cleared == [])
+        check("web 端不清会话", web_host._sessions.cleared == [])
 
 
     def test_wake_word_gateway() -> None:
@@ -944,13 +947,13 @@ def _voice_device() -> None:
         check("镜像写入本地配置", any(item.get("voice", {}).get("wakeWords") == ["小智", "小爱"] for item in cfg.updates))
 
         # 版本不一致：本地就拦下，不发 PUT。
-        http2 = FakeHttp([200], [read_body])
+        stale_version_http = FakeHttp([200], [read_body])
         try:
-            WakeWordGateway(cfg, http=http2).update("add", ["小爱"], 2)
+            WakeWordGateway(cfg, http=stale_version_http).update("add", ["小爱"], 2)
             check("版本不一致必须 409", False)
         except WakeWordError as error:
             check("版本不一致必须 409", error.status == 409)
-        check("版本不一致不发 PUT", all(call[0] == "GET" for call in http2.calls))
+        check("版本不一致不发 PUT", all(call[0] == "GET" for call in stale_version_http.calls))
 
         # 非整数版本号：拒绝，而不是静默跳过 CAS。
         try:
@@ -961,27 +964,29 @@ def _voice_device() -> None:
 
         # 网关返回 409 / 400 的语义映射。
         for status, expected in ((409, 409), (400, 400)):
-            http3 = FakeHttp([200, status], [read_body, "{}"])
+            gateway_error_http = FakeHttp([200, status], [read_body, "{}"])
             try:
-                WakeWordGateway(cfg, http=http3).update("replace", ["小智"], 3)
+                WakeWordGateway(cfg, http=gateway_error_http).update("replace", ["小智"], 3)
                 check(f"网关 {status} 必须透传", False)
             except WakeWordError as error:
                 check(f"网关 {status} 必须透传", error.status == expected)
 
-        http4 = FakeHttp([200, 200], [read_body, '{"words": ["别的"], "version": 4}'])
-        cfg4 = FakeConfig({"gatewayUrl": "http://192.168.1.9:9000", "gatewaySecret": secret})
+        echo_mismatch_http = FakeHttp([200, 200], [read_body, '{"words": ["别的"], "version": 4}'])
+        echo_mismatch_cfg = FakeConfig({"gatewayUrl": "http://192.168.1.9:9000", "gatewaySecret": secret})
         try:
-            WakeWordGateway(cfg4, http=http4).update("add", ["小爱"], 3)
+            WakeWordGateway(echo_mismatch_cfg, http=echo_mismatch_http).update("add", ["小爱"], 3)
             check("回显不一致必须报错", False)
         except WakeWordError as error:
             check("回显不一致必须报错", error.status == 503)
-        check("回显不一致不写镜像", cfg4.updates == [])
+        check("回显不一致不写镜像", echo_mismatch_cfg.updates == [])
 
         # 镜像版本只增不减：本地已经是 5 时，一次「版本 4」的写入不应把版本改小。
-        cfg5 = FakeConfig({"gatewayUrl": "http://192.168.1.9:9000", "gatewaySecret": secret, "wakeWordsVersion": 5})
-        gateway5 = WakeWordGateway(cfg5, http=FakeHttp([200, 200], [read_body, write_body]))
-        gateway5.update("add", ["小爱"], 3)
-        check("镜像版本不回退", cfg5.updates == [])
+        version_floor_cfg = FakeConfig({"gatewayUrl": "http://192.168.1.9:9000", "gatewaySecret": secret, "wakeWordsVersion": 5})
+        version_floor_gateway = WakeWordGateway(
+            version_floor_cfg, http=FakeHttp([200, 200], [read_body, write_body])
+        )
+        version_floor_gateway.update("add", ["小爱"], 3)
+        check("镜像版本不回退", version_floor_cfg.updates == [])
 
 
     def test_expired_pairing_cleanup() -> None:

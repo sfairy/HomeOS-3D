@@ -48,7 +48,7 @@ from ..client_power.energy_meter import (
 )
 from ..energy.history import (
     _format_short_label,
-    _round2,
+    _round_hundredths,
     read_range_history,
     select_energy_candidates,
 )
@@ -227,17 +227,17 @@ def _build_day_labels(start: datetime, end: datetime) -> list[str]:
     return labels
 
 
-def _round1(number: float) -> float:
+def _round_tenths(number: float) -> float:
     return round(number * 10) / 10
 
 
-def _build_compare_row(key: str, current: float, previous: float | None, rounder=_round2) -> dict[str, Any]:
+def _build_compare_row(key: str, current: float, previous: float | None, rounder=_round_hundredths) -> dict[str, Any]:
     cur = rounder(current)
     prev = None if previous is None else rounder(previous)
     delta = rounder(cur - (prev or 0))
     delta_pct: float | None = None
     if prev is not None:
-        delta_pct = _round1(delta / prev * 100) if prev != 0 else (None if cur != 0 else 0)
+        delta_pct = _round_tenths(delta / prev * 100) if prev != 0 else (None if cur != 0 else 0)
     return {"key": key, "current": cur, "previous": prev, "delta": delta, "deltaPct": delta_pct}
 
 
@@ -557,7 +557,7 @@ class EventLogReportMixin:
             cur_rooms = self._aggregate_env_by_room(session, periods["current"], column)
             prev_rooms = self._aggregate_env_by_room(session, periods["previous"], column)
         prev_map = dict(prev_rooms)
-        by_entity = [_build_compare_row(room, avg or 0, prev_map.get(room), _round1) for room, avg in cur_rooms]
+        by_entity = [_build_compare_row(room, avg or 0, prev_map.get(room), _round_tenths) for room, avg in cur_rooms]
         return self._assemble_response(
             "environment", granularity, field, unit, periods, cur_series, prev_series, by_entity
         )
@@ -572,7 +572,7 @@ class EventLogReportMixin:
             )
             .group_by(day_expr)
         ).all()
-        mapping = {bucket_key: (None if avg is None else _round1(float(avg))) for bucket_key, avg in rows}
+        mapping = {bucket_key: (None if avg is None else _round_tenths(float(avg))) for bucket_key, avg in rows}
         return [
             {
                 "date": date,
@@ -688,7 +688,7 @@ class EventLogReportMixin:
 
         current_total = (mean_of(cur_series) or 0) if metric == "environment" else sum_of(cur_series)
         previous_total = mean_of(prev_series) if metric == "environment" else sum_of(prev_series)
-        rounder = round if metric == "events" else _round2
+        rounder = round if metric == "events" else _round_hundredths
         totals = _build_compare_row("total", current_total, previous_total, rounder)
         return {
             "metric": metric,
@@ -804,7 +804,7 @@ def _to_energy_series(rows: list[dict[str, Any]], period) -> list[dict[str, Any]
             continue
         mapping[delta_row["date"]] = mapping.get(delta_row["date"], 0.0) + delta_row["delta"]
     return [
-        {"date": date, "label": _format_short_label(date), "value": _round2(mapping.get(date, 0.0))}
+        {"date": date, "label": _format_short_label(date), "value": _round_hundredths(mapping.get(date, 0.0))}
         for date in _build_day_labels(period["start"], period["end"])
     ]
 
@@ -826,7 +826,7 @@ def _build_energy_by_entity(cur_rows, prev_rows, periods) -> list[dict[str, Any]
 
 
 def _to_hours_series(rows: list[tuple[str, float]], period) -> list[dict[str, Any]]:
-    mapping = {day: _round2(ms / 3_600_000) for day, ms in rows}
+    mapping = {day: _round_hundredths(ms / 3_600_000) for day, ms in rows}
     return [
         {"date": date, "label": _format_short_label(date), "value": mapping.get(date, 0)}
         for date in _build_day_labels(period["start"], period["end"])
@@ -834,7 +834,7 @@ def _to_hours_series(rows: list[tuple[str, float]], period) -> list[dict[str, An
 
 
 def _build_insights(metric, cur_series, by_entity) -> dict[str, Any]:
-    avg_round = round if metric == "events" else (_round1 if metric == "environment" else _round2)
+    avg_round = round if metric == "events" else (_round_tenths if metric == "environment" else _round_hundredths)
     peak_day = None
     total = 0.0
     active_days = 0

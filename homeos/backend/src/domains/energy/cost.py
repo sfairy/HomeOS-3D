@@ -131,19 +131,20 @@ def _tiered_cost(kwh: float, prices: dict[str, Any]) -> float:
     if kwh <= 0:
         return 0.0
     t1, t2, t3 = prices["tierPrices"]
-    limit1 = prices["monthlyTier1Kwh"]
-    if limit1 <= 0:
+    first_tier_quota = prices["monthlyTier1Kwh"]
+    if first_tier_quota <= 0:
         return kwh * (t1 or prices["fixed"])
     remaining = kwh
     cost = 0.0
-    first = min(remaining, limit1)
+    first = min(remaining, first_tier_quota)
     cost += first * t1
     remaining -= first
     if remaining <= 0:
         return cost
-    # 第二档上限在配置里没有独立字段：按电力行业惯例取第一档的两倍。
-    second_limit = limit1
-    second = min(remaining, second_limit)
+    # 第二档上限在配置里没有独立字段：按电力行业惯例取第一档的两倍，
+    # 也就是「第一档额度用完后再走同样宽的一段」。
+    second_tier_band = first_tier_quota
+    second = min(remaining, second_tier_band)
     cost += second * t2
     remaining -= second
     if remaining > 0:

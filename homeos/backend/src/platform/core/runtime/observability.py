@@ -279,9 +279,9 @@ class EventLoopLagMonitor:
         if not values:
             return LoopLagSnapshot(p50=0.0, p99=0.0, max=0.0, count=0)
         return LoopLagSnapshot(
-            p50=_round2(_percentile(values, 50)),
-            p99=_round2(_percentile(values, 99)),
-            max=_round2(values[-1]),
+            p50=_round_hundredths(_percentile(values, 50)),
+            p99=_round_hundredths(_percentile(values, 99)),
+            max=_round_hundredths(values[-1]),
             count=len(values),
         )
 
@@ -322,7 +322,7 @@ def _percentile(sorted_values: list[float], percentile_rank: float) -> float:
     return sorted_values[index]
 
 
-def _round2(value: float) -> float:
+def _round_hundredths(value: float) -> float:
     return round(value * 100) / 100
 
 
@@ -340,9 +340,9 @@ def get_ha_sync_latency_snapshots() -> list[LatencySnapshot]:
         out.append(
             LatencySnapshot(
                 stage=stage,
-                p50=_round2(_percentile(ordered, 50)),
-                p99=_round2(_percentile(ordered, 99)),
-                max=_round2(ordered[-1]),
+                p50=_round_hundredths(_percentile(ordered, 50)),
+                p99=_round_hundredths(_percentile(ordered, 99)),
+                max=_round_hundredths(ordered[-1]),
                 count=len(ordered),
             )
         )

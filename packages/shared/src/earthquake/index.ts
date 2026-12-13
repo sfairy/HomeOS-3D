@@ -115,18 +115,18 @@ type IntensityEstimateOpts = {
 /**
  * 计算两个经纬度坐标之间的 Haversine 大圆距离（km）。
  *
- * @param lat1 起点纬度
- * @param lon1 起点经度
- * @param lat2 终点纬度
- * @param lon2 终点经度
+ * @param startLat 起点纬度
+ * @param startLon 起点经度
+ * @param endLat 终点纬度
+ * @param endLon 终点经度
  * @returns 距离（km）
  */
-export function haversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const dLat = ((lat2 - lat1) * Math.PI) / 180
-  const dLon = ((lon2 - lon1) * Math.PI) / 180
+export function haversineDistanceKm(startLat: number, startLon: number, endLat: number, endLon: number): number {
+  const dLat = ((endLat - startLat) * Math.PI) / 180
+  const dLon = ((endLon - startLon) * Math.PI) / 180
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2)
+    Math.cos((startLat * Math.PI) / 180) * Math.cos((endLat * Math.PI) / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2)
   // Logic fix: 浮点误差可能让 a 略微超出 [0,1]，导致 sqrt(1 - a) 得到 NaN。
   // 夹紧到 [0,1] 保证对跖点等极值场景仍返回有限距离。
   const clamped = Math.min(1, Math.max(0, a))

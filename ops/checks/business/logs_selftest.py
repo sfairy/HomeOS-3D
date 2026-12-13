@@ -257,8 +257,8 @@ def _event_log() -> None:
 
         # 同实体同变化但不同时刻 = 真实的不同事件，不能折叠。
         # （同一条 ``row`` 已在上一批写过，库级唯一索引会忽略它 —— 所以新增的是 1 行。）
-        row2 = dict(row, created_at=AT_B)
-        service._write_batch([row, row2], service._clear_epoch)
+        later_row = dict(row, created_at=AT_B)
+        service._write_batch([row, later_row], service._clear_epoch)
         check("不同时刻不算重复", count_rows(factory) == 2, f"实际 {count_rows(factory)} 行")
 
 

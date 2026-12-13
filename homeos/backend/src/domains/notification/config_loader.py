@@ -154,18 +154,18 @@ class NotificationDeduplicator:
         """
         if life_safety or resolved or level == "danger":
             return False
-        key24 = self._idempotency_key(source, entity_id, message, action_prompt, idempotency_key, level=level)
-        key10 = _digest("c", source, entity_id or "", _normalize(message))
+        idempotency_entry_key = self._idempotency_key(source, entity_id, message, action_prompt, idempotency_key, level=level)
+        content_dedupe_entry_key = _digest("c", source, entity_id or "", _normalize(message))
         now = self._now()
         with self._lock:
             self._ensure_loaded()
-            if key24 is not None and self._within(key24, now, IDEMPOTENCY_TTL_SECONDS):
+            if idempotency_entry_key is not None and self._within(idempotency_entry_key, now, IDEMPOTENCY_TTL_SECONDS):
                 return True
-            if self._within(key10, now, CONTENT_DEDUPE_SECONDS):
+            if self._within(content_dedupe_entry_key, now, CONTENT_DEDUPE_SECONDS):
                 return True
-            if key24 is not None:
-                self._entries[key24] = now
-            self._entries[key10] = now
+            if idempotency_entry_key is not None:
+                self._entries[idempotency_entry_key] = now
+            self._entries[content_dedupe_entry_key] = now
             self._prune(now)
             self._maybe_persist()
         return False

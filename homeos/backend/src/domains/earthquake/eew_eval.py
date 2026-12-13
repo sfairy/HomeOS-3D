@@ -299,12 +299,13 @@ class PlaceLocalizeDeps:
     get: Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 
 
-def _fixed2(value: float) -> str:
+def _coord_text(value: float) -> str:
+    """坐标转两位小数的文本（同一位置的不同浮点写法要落到同一个 key）。"""
     return f"{float(value):.2f}"
 
 
 def coord_key(latitude: float, longitude: float) -> str:
-    return f"{_fixed2(latitude)}:{_fixed2(longitude)}"
+    return f"{_coord_text(latitude)}:{_coord_text(longitude)}"
 
 
 def _push(parts: list[str], value: Any) -> None:

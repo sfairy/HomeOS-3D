@@ -103,16 +103,16 @@ def _circadian() -> None:
     def test_brightness_only_when_enabled() -> None:
         cfg = {"lightEntityIds": ["light.bed"], "dayKelvin": 5000, "nightKelvin": 2700}
         entities = {"sun.sun": {"entity_id": "sun.sun", "attributes": {"elevation": -20}}, "light.bed": light("light.bed")}
-        engine, proxy = build(entities, cfg)
-        asyncio.run(engine.tick())
-        data = proxy.calls[0][0]["service_data"]
-        check("默认不改亮度", "brightness_pct" not in data, str(data))
+        default_engine, default_proxy = build(entities, cfg)
+        asyncio.run(default_engine.tick())
+        default_data = default_proxy.calls[0][0]["service_data"]
+        check("默认不改亮度", "brightness_pct" not in default_data, str(default_data))
 
-        cfg2 = {**cfg, "applyBrightness": True, "nightBrightnessPct": 20}
-        engine2, proxy2 = build(entities, cfg2)
-        asyncio.run(engine2.tick())
-        data2 = proxy2.calls[0][0]["service_data"]
-        check("显式开启后才改亮度", data2.get("brightness_pct") == 20, str(data2))
+        brightness_cfg = {**cfg, "applyBrightness": True, "nightBrightnessPct": 20}
+        brightness_engine, brightness_proxy = build(entities, brightness_cfg)
+        asyncio.run(brightness_engine.tick())
+        brightness_data = brightness_proxy.calls[0][0]["service_data"]
+        check("显式开启后才改亮度", brightness_data.get("brightness_pct") == 20, str(brightness_data))
 
 
     def test_skips_lights_without_color_temp() -> None:
@@ -126,20 +126,24 @@ def _circadian() -> None:
                 "attributes": {"supported_color_modes": ["onoff"]},
             },
         }
-        engine, proxy = build(entities, cfg)
-        asyncio.run(engine.tick())
-        check("显式声明 onoff 的灯不下发", not proxy.calls, str(proxy.calls))
+        onoff_engine, onoff_proxy = build(entities, cfg)
+        asyncio.run(onoff_engine.tick())
+        check("显式声明 onoff 的灯不下发", not onoff_proxy.calls, str(onoff_proxy.calls))
 
         entities["light.fixed"]["attributes"] = {"supported_color_modes": ["color_temp"]}
-        engine2, proxy2 = build(entities, cfg)
-        asyncio.run(engine2.tick())
-        check("声明支持色温的灯正常下发", len(proxy2.calls) == 1, str(proxy2.calls))
+        color_temp_engine, color_temp_proxy = build(entities, cfg)
+        asyncio.run(color_temp_engine.tick())
+        check("声明支持色温的灯正常下发", len(color_temp_proxy.calls) == 1, str(color_temp_proxy.calls))
 
         # 没上报能力位（自研集成）→ 仍然尝试：静默跳过会让「配了却没反应」难以排查。
         entities["light.fixed"]["attributes"] = {}
-        engine3, proxy3 = build(entities, cfg)
-        asyncio.run(engine3.tick())
-        check("未上报能力位时按尝试处理", len(proxy3.calls) == 1, str(proxy3.calls))
+        unknown_capability_engine, unknown_capability_proxy = build(entities, cfg)
+        asyncio.run(unknown_capability_engine.tick())
+        check(
+            "未上报能力位时按尝试处理",
+            len(unknown_capability_proxy.calls) == 1,
+            str(unknown_capability_proxy.calls),
+        )
 
 
     def test_deadband_skips_noop() -> None:

@@ -77,9 +77,9 @@ def _notification_mute() -> None:
             check("也没有发事件", not bus.events, str(bus.events))
 
             danger_cfg = {"globalNotifyEnabled": True, "mutedSources": ["security"]}
-            helper2, _bus2 = make_helper(danger_cfg)
+            danger_helper, _danger_bus = make_helper(danger_cfg)
             # danger 级永不静音：静音一个来源不能连带吞掉真正的告警
-            result = await helper2.notify("danger", "燃气泄漏", "security")
+            result = await danger_helper.notify("danger", "燃气泄漏", "security")
             check("danger 级穿透静音", result is not None, str(result))
 
         asyncio.run(scenario())
@@ -120,19 +120,32 @@ def _notification_mute() -> None:
             spoken = [name for name, _payload in bus.events if name == "tts.speak"]
             check("矩阵关闭时不播报", not spoken, str(bus.events))
 
-            cfg2 = {
+            off_cfg = {
+                "globalNotifyEnabled": True,
+                "voice": {"ttsAlerts": {"enabled": True, "waterAnomaly": False}},
+            }
+            off_helper, off_bus = make_helper(off_cfg)
+            await off_helper.notify("danger", "检测到漏水", "water")
+            spoken_while_off = [name for name, _payload in off_bus.events if name == "tts.speak"]
+            check("矩阵关闭时不播报", not spoken_while_off, str(off_bus.events))
+
+            on_cfg = {
                 "globalNotifyEnabled": True,
                 "voice": {"ttsAlerts": {"enabled": True, "waterAnomaly": True}},
             }
-            helper2, bus2 = make_helper(cfg2)
-            await helper2.notify("danger", "检测到漏水", "water")
-            spoken2 = [name for name, _payload in bus2.events if name == "tts.speak"]
-            check("矩阵开启时播报", len(spoken2) == 1, str(bus2.events))
+            on_helper, on_bus = make_helper(on_cfg)
+            await on_helper.notify("danger", "检测到漏水", "water")
+            spoken_while_on = [name for name, _payload in on_bus.events if name == "tts.speak"]
+            check("矩阵开启时播报", len(spoken_while_on) == 1, str(on_bus.events))
 
-            cfg3 = {"globalNotifyEnabled": True, "voice": {"ttsAlerts": {"enabled": False}}}
-            helper3, bus3 = make_helper(cfg3)
-            await helper3.notify("danger", "检测到漏水", "water")
-            check("总开关关闭时不播报", all(name != "tts.speak" for name, _ in bus3.events), str(bus3.events))
+            master_off_cfg = {"globalNotifyEnabled": True, "voice": {"ttsAlerts": {"enabled": False}}}
+            master_off_helper, master_off_bus = make_helper(master_off_cfg)
+            await master_off_helper.notify("danger", "检测到漏水", "water")
+            check(
+                "总开关关闭时不播报",
+                all(name != "tts.speak" for name, _ in master_off_bus.events),
+                str(master_off_bus.events),
+            )
 
         asyncio.run(scenario())
 
@@ -168,14 +181,26 @@ def _notification_mute() -> None:
 
         async def scenario():
             cfg = {"globalNotifyEnabled": True, "voice": {"ttsAlerts": {"enabled": True, "safetyGas": True}}}
-            helper, bus = make_helper(cfg)
-            await helper.notify("danger", "燃气泄漏", "security", None, {"bypassDnd": True, "voiceKey": "safetyGas"})
-            check("voiceKey 覆盖来源映射后可播报", any(name == "tts.speak" for name, _ in bus.events), str(bus.events))
+            gas_on_helper, gas_on_bus = make_helper(cfg)
+            await gas_on_helper.notify(
+                "danger", "燃气泄漏", "security", None, {"bypassDnd": True, "voiceKey": "safetyGas"}
+            )
+            check(
+                "voiceKey 覆盖来源映射后可播报",
+                any(name == "tts.speak" for name, _ in gas_on_bus.events),
+                str(gas_on_bus.events),
+            )
 
             cfg_off = {"globalNotifyEnabled": True, "voice": {"ttsAlerts": {"enabled": True, "safetyGas": False}}}
-            helper2, bus2 = make_helper(cfg_off)
-            await helper2.notify("danger", "燃气泄漏", "security", None, {"bypassDnd": True, "voiceKey": "safetyGas"})
-            check("对应开关关闭时不播报", all(name != "tts.speak" for name, _ in bus2.events), str(bus2.events))
+            gas_off_helper, gas_off_bus = make_helper(cfg_off)
+            await gas_off_helper.notify(
+                "danger", "燃气泄漏", "security", None, {"bypassDnd": True, "voiceKey": "safetyGas"}
+            )
+            check(
+                "对应开关关闭时不播报",
+                all(name != "tts.speak" for name, _ in gas_off_bus.events),
+                str(gas_off_bus.events),
+            )
 
         asyncio.run(scenario())
 
