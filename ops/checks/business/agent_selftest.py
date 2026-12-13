@@ -1124,6 +1124,101 @@ def _voice_device() -> None:
     main()
 
 
+def _scheduler_action() -> None:
+    """计划任务多目标动作自检：并发下发、顺序保持、失败合并、异常语义。
+
+    覆盖：
+    - 20 个目标时并发峰值 == TARGET_CONCURRENCY，结果与 entity_ids 都保持输入顺序，
+      且每条子命令都不再携带 entity_ids；
+    - 单目标 / 非控制工具仍直接透传给 execute，不走合并；
+    - 部分失败时整体 success=False、okCount 正确、message 带实体与原因；
+    - execute 抛异常时按 targets 顺序抛第一个，且其余目标已并发下发完。
+    """
+
+    import asyncio
+    from typing import Any
+
+    from _selftest_harness import check, ensure_repo_on_path
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.domains.agent.policy.scheduler_action import (
+        TARGET_CONCURRENCY,
+        control_targets,
+        run_action,
+    )
+
+    class FakeTools:
+        """记录并发峰值与下发参数；可按实体返回失败或抛异常。"""
+
+        def __init__(self, fail: set[str] | None = None, raise_on: set[str] | None = None) -> None:
+            self.calls: list[dict[str, Any]] = []
+            self.inflight = 0
+            self.max_inflight = 0
+            self.fail = fail or set()
+            self.raise_on = raise_on or set()
+
+        async def execute(self, name: str, args: dict[str, Any], actor: Any = None) -> dict[str, Any]:
+            self.inflight += 1
+            self.max_inflight = max(self.max_inflight, self.inflight)
+            try:
+                await asyncio.sleep(0)
+                self.calls.append({"name": name, **args})
+                entity_id = str(args.get("entity_id") or "")
+                if entity_id in self.raise_on:
+                    raise RuntimeError(f"boom {entity_id}")
+                if entity_id in self.fail:
+                    return {"success": False, "message": "离线"}
+                return {"success": True, "entityId": entity_id}
+            finally:
+                self.inflight -= 1
+
+    def run(tools: FakeTools, name: str, args: dict[str, Any]) -> Any:
+        return asyncio.run(run_action(tools, name, args, None))
+
+    targets = [f"light.room_{index}" for index in range(20)]
+    tools = FakeTools()
+    merged = run(tools, "control_device", {"entity_ids": targets, "service": "turn_off"})
+    check("多目标并发峰值等于上限", tools.max_inflight == TARGET_CONCURRENCY, str(tools.max_inflight))
+    check("多目标结果保持输入顺序", [item["entityId"] for item in merged["results"]] == targets)
+    check("多目标 entity_ids 保持输入顺序", merged["entity_ids"] == targets)
+    check("多目标全部生效", merged["success"] is True and merged["okCount"] == len(targets))
+    check("子命令不再携带 entity_ids", all("entity_ids" not in call for call in tools.calls))
+
+    single = FakeTools()
+    one = run(single, "control_device", {"entity_id": "light.a", "service": "turn_off"})
+    check("单目标原样返回", one == {"success": True, "entityId": "light.a"}, repr(one))
+    check("单目标只下发一次", len(single.calls) == 1 and single.max_inflight == 1)
+
+    passthrough = FakeTools()
+    run(passthrough, "send_notification", {"entity_ids": ["light.a"], "message": "hi"})
+    check("非控制工具透传且剥离 entity_ids", "entity_ids" not in passthrough.calls[0])
+
+    partial = FakeTools(fail={"light.room_3"})
+    failed = run(
+        partial,
+        "control_device",
+        {"entity_ids": ["light.room_1", "light.room_3", "light.room_2"], "service": "turn_off"},
+    )
+    check("部分失败整体判失败", failed["success"] is False and failed["okCount"] == 2)
+    check("失败信息带实体与原因", "light.room_3: 离线" in str(failed.get("message")), str(failed.get("message")))
+
+    raising = FakeTools(raise_on={"light.b"})
+    error = ""
+    try:
+        run(raising, "control_device", {"entity_ids": ["light.a", "light.b", "light.c"], "service": "turn_off"})
+    except RuntimeError as exc:
+        error = str(exc)
+    check("异常按 targets 顺序抛出", error == "boom light.b", error)
+    check("异常发生时其余目标仍已下发", len(raising.calls) == 3, str(len(raising.calls)))
+
+    check(
+        "control_targets 去重且忽略空串",
+        control_targets({"entity_ids": ["light.a", " light.a ", "", "light.b"]}) == ["light.a", "light.b"],
+    )
+    check("control_targets 回落单实体", control_targets({"entity_id": " light.a "}) == ["light.a"])
+    check("control_targets 空动作返回空表", control_targets({}) == [])
+
 def _tool_schemas() -> None:
     """LLM 工具 schema 表缓存自检：一轮对话一次构建，取用不得污染缓存。
 
@@ -1166,6 +1261,7 @@ def main() -> int:
     _model_connection()
     _wake_words_board()
     _voice_device()
+    _scheduler_action()
     _tool_schemas()
     report("Agent 与语音")
     return 0
