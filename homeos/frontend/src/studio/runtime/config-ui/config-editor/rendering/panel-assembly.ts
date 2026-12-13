@@ -90,7 +90,7 @@ interface PickerChoiceRecord {
 }
 
 interface PanelAssemblyDeps {
-  /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.createElement` / `editorHost.structuredClone2` 等）。 */
+  /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.createElement` / `editorHost.draftProperties` 等）。 */
   editorHost: any
   /** 批处理按钮重建器的可变单元（代理到宿主 `let refreshBatchButtons`）。 */
   refreshBatchButtonsCell: { current: () => any }
@@ -328,8 +328,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
     if (
       !editorHost.usesModelBinding &&
       normalizeInteraction3dLightingMode(
-        editorHost.structuredClone2.lightingMode,
-        editorHost.structuredClone2.lightingModeVersion,
+        editorHost.draftProperties.lightingMode,
+        editorHost.draftProperties.lightingModeVersion,
       ) === 'region'
     ) {
       const rangeSectionElement = createConfigSection('照射范围'),
@@ -347,7 +347,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 onSave(savedLightRegion: any) {
                   if (editorHost.isDisposed || !editorHost.isAccessAllowed)
                     throw new Error('灯光配置已关闭，请重新打开。')
-                  ;(editorHost.structuredClone2.lightRegionOverrides = structuredClone(savedLightRegion)),
+                  ;(editorHost.draftProperties.lightRegionOverrides = structuredClone(savedLightRegion)),
                     refreshEditorPreview()
                 },
                 onClose() {
@@ -372,7 +372,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (!rangeEditorButton) return
       ;(rangeEditorButton.dataset ||= {}),
         (rangeEditorButton.dataset.interaction3dRangeEditor = 'true'),
-        (rangeEditorButton.disabled = editorHost.isRangeEditorOpen || !editorHost.structuredClone2.sceneId),
+        (rangeEditorButton.disabled = editorHost.isRangeEditorOpen || !editorHost.draftProperties.sceneId),
         rangeSectionElement.append(
           rangeEditorButton,
           editorHost.createElement(
@@ -546,7 +546,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
             ),
             editorHost.isCoverMode &&
               editorHost.findCurtainGroupOf(vector.id) &&
-              (editorHost.structuredClone2.environment.curtainGroups = editorHost
+              (editorHost.draftProperties.environment.curtainGroups = editorHost
                 .getCurtainGroupList()
                 .filter((groupMemberProbe: any) => !groupMemberProbe.memberIds.includes(vector.id))),
             (editorHost.text = ''),
@@ -1411,8 +1411,8 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       // `withInteractionLightEffects`，舞台与面板共用一份口径。轻量柔光不走这里。
       const isStandardLightingMode =
         normalizeInteraction3dLightingMode(
-          editorHost.structuredClone2.lightingMode,
-          editorHost.structuredClone2.lightingModeVersion,
+          editorHost.draftProperties.lightingMode,
+          editorHost.draftProperties.lightingModeVersion,
         ) === 'standard'
       const appendStandardLightEffectsEditor = () => {
         if (
@@ -2319,7 +2319,7 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
       if (editorHost.isCoverMode) {
         if (!matchedCurtainGroup) {
           const combineCurtainButton = editorHost.createButton('组合另一扇窗帘', () => openCurtainGroupDialog(vector))
-          ;(combineCurtainButton.disabled = !curtainGroupCandidates(editorHost.structuredClone2.environment, vector.id)
+          ;(combineCurtainButton.disabled = !curtainGroupCandidates(editorHost.draftProperties.environment, vector.id)
             .length),
             currentContainer.append(
               combineCurtainButton,
@@ -2489,19 +2489,19 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
           min: '0',
           max: '300',
           step: '1',
-          value: String(editorHost.structuredClone2.navigation?.followOffset ?? 16),
+          value: String(editorHost.draftProperties.navigation?.followOffset ?? 16),
           title: '所有扫地机共用此标签偏移',
         }),
           followOffsetInput.addEventListener('change', () => {
             if (!editorHost.isAccessAllowed || editorHost.isDisposed) return
             const NaN5 = followOffsetInput.value.trim() === '' ? NaN : Number(followOffsetInput.value)
             Number.isFinite(NaN5) &&
-              ((editorHost.structuredClone2.navigation = {
-                ...editorHost.structuredClone2.navigation,
+              ((editorHost.draftProperties.navigation = {
+                ...editorHost.draftProperties.navigation,
                 followOffset: Math.max(0, Math.min(300, NaN5)),
               }),
               refreshEditorPreview()),
-              (followOffsetInput.value = String(editorHost.structuredClone2.navigation?.followOffset ?? 16))
+              (followOffsetInput.value = String(editorHost.draftProperties.navigation?.followOffset ?? 16))
           }),
           createSettingRow(currentContainer, '跟随标签上移（px）', followOffsetInput)
         for (const [vacuumToggleKey, vacuumToggleLabel] of [

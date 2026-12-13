@@ -26,7 +26,7 @@ function lightGroupProgress(host: PickerEditorHost): ConfigurationProgress {
   return configurationProgress({
     ready: Boolean(floorRecord),
     models: lightGroupModels,
-    bindings: host.structuredClone2?.lights || [],
+    bindings: host.draftProperties?.lights || [],
     // 别的楼层的灯不算本层「已配置」，回空串让进度只统计当前楼层。
     bindingKey: (lightBinding: { floorId?: string; groupId?: string }) =>
       lightBinding.floorId === host.floorSelection ? lightBinding.groupId : '',

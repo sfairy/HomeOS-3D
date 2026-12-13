@@ -3713,10 +3713,10 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
       ;(ctx.orbitTargetVector = orbitPivot ? new THREE.Vector3().fromArray(orbitPivot) : null), configureOrbitControls()
     },
     orbitCameraPose(orbitPose: any, topRotation: any) {
-      const structuredClone2 = structuredClone(orbitPose),
+      const orbitPoseSnapshot = structuredClone(orbitPose),
         normalizedTopRotation = finite(topRotation, 0) % (Math.PI * 2)
       if (Math.abs(normalizedTopRotation) < 1e-12 || Math.abs(Math.abs(normalizedTopRotation) - Math.PI * 2) < 1e-12)
-        return structuredClone2
+        return orbitPoseSnapshot
       ctx.orbitTargetVector ||
         (ctx.orbitTargetVector = computeCameraTarget(new THREE.Vector3().fromArray(orbitPose.target)))
       const setFromAxisAngle = new THREE.Quaternion().setFromAxisAngle(
@@ -3724,7 +3724,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         normalizedTopRotation,
       )
       for (const cameraPoseKey of ['position', 'target'])
-        structuredClone2[cameraPoseKey] = new THREE.Vector3()
+        orbitPoseSnapshot[cameraPoseKey] = new THREE.Vector3()
           .fromArray(orbitPose[cameraPoseKey])
           .sub(ctx.orbitTargetVector)
           .applyQuaternion(setFromAxisAngle)
@@ -3739,7 +3739,7 @@ export function runStudioRenderLoop(deps: StudioRenderDeps): any {
         ;(array2 = new THREE.Vector3(Math.sin(degToRad7), 0, -Math.cos(degToRad7))),
           array2.clone().cross(scratchVector).lengthSq() < 1e-12 && array2.set(1, 0, 0)
       }
-      return ((structuredClone2.up = array2.applyQuaternion(setFromAxisAngle).toArray()), structuredClone2)
+      return ((orbitPoseSnapshot.up = array2.applyQuaternion(setFromAxisAngle).toArray()), orbitPoseSnapshot)
     },
     setFocusViewport(focusViewport: any) {
       const focusWeight = clamp(finite(focusViewport, 0), 0, 0.7)

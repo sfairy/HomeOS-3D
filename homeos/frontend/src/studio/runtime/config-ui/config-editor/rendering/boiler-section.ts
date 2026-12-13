@@ -42,7 +42,7 @@ type BoilerEditorHost = {
   deviceKind?: string
   floorSelection?: string
   sceneMetadata?: { floors?: ReadonlyArray<{ id?: string }> } | null
-  structuredClone2: { environment?: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown> }
+  draftProperties: { environment?: { heatingBoilers?: BoilerBinding[] } & Record<string, unknown> }
   entities: ReadonlyArray<{ entityId?: string; name?: string }>
   errorMessageElement: { textContent: string }
   pickerGeneration: number
@@ -88,7 +88,7 @@ const PANEL_STYLES: ReadonlyArray<[string, string]> = [
 /**
  * 取本层的壁挂炉绑定记录（**只读**；不存在时返回 null）。
  *
- * 只在渲染时读、不在渲染时建：`buildRuntimeProperties` 会把 `structuredClone2` 整份展开，
+ * 只在渲染时读、不在渲染时建：`buildRuntimeProperties` 会把 `draftProperties` 整份展开，
  * 所以「打开配置面板」不该让文档变成脏的（否则用户什么都没改也会看到「有未保存修改」）。
  */
 function boilerBindingFor(
@@ -147,7 +147,7 @@ export function renderBoilerSection(deps: BoilerSectionDeps): void {
 
 /** 本次渲染的上下文：环境对象 / 当前楼层 / 只读绑定快照（含默认值）。 */
 function resolveBoilerContext(editorHost: BoilerEditorHost) {
-  const environment = (editorHost.structuredClone2.environment ??= {}) as {
+  const environment = (editorHost.draftProperties.environment ??= {}) as {
     heatingBoilers?: BoilerBinding[]
   } & Record<string, unknown>
   const floorId = String(editorHost.floorSelection || editorHost.sceneMetadata?.floors?.[0]?.id || '')

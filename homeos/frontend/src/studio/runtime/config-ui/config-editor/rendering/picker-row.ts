@@ -60,7 +60,7 @@ export interface PickerEditorHost {
     floors?: ReadonlyArray<Record<string, unknown>>
     environment?: Record<string, unknown>
   } | null
-  structuredClone2?: {
+  draftProperties?: {
     devices?: Record<string, unknown>
     environment?: Record<string, unknown>
     /** 灯光条目（`groupId` 是灯组归属，列表进度按它算「已配置」）。 */
@@ -212,7 +212,7 @@ function progressBindings(
   targetFloor: Record<string, unknown> | undefined,
   collectionKey: string,
 ): ReadonlyArray<PickerRecord> {
-  const configurationDraft = editorHost.structuredClone2,
+  const configurationDraft = editorHost.draftProperties,
     draftBindings = configurationDraft?.environment?.[collectionKey] ?? configurationDraft?.devices?.[collectionKey],
     rawBindings = draftBindings
       ? asRecordList(draftBindings)

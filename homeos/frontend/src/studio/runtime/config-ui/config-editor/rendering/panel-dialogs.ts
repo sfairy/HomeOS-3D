@@ -312,7 +312,7 @@ export function openAddDialog(deps: PanelDialogsDeps, addDialogTriggerEvent: any
                 floorModelEntry as { modelId?: string; legacyModels?: ReadonlyArray<{ modelId?: string }> },
                 String(currentFloorRecord?.id || ''),
                 'window-opener',
-                editorHost.structuredClone2,
+                editorHost.draftProperties,
               )
             : ''
       return {
@@ -510,7 +510,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
   )
     return
   const curtainGroupCandidates: { id?: string; entityId?: string; label?: string }[] = curtainGroupCandidates2(
-    editorHost.structuredClone2.environment,
+    editorHost.draftProperties.environment,
     onCancel.id,
   )
   if (!curtainGroupCandidates.length) return
@@ -557,7 +557,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
     )
       try {
         const trimmedStatusValues = createCurtainGroup2(
-          editorHost.structuredClone2.environment,
+          editorHost.draftProperties.environment,
           onCancel.id,
           statusBodyElement.value,
           randomUUID(),
@@ -566,7 +566,7 @@ export function openCurtainGroupDialog(deps: PanelDialogsDeps, onCancel: any) {
         // 但「找不到那扇窗帘」要单独给一句明确的文案（原文）。
         if (!trimmedStatusValues) throw new Error('该窗帘已变更，请重新选择。')
         ;(trimmedStatusValues.label = statusEntityInputElement.value.trim() || '双层窗帘'),
-          (editorHost.structuredClone2.environment.curtainGroups = [
+          (editorHost.draftProperties.environment.curtainGroups = [
             ...editorHost.getCurtainGroupList(),
             trimmedStatusValues,
           ]),
@@ -916,7 +916,7 @@ export function openCurtainGroupBatchApplyDialog(deps: PanelDialogsDeps, sourceG
         : {}),
     })),
     selectedFieldKeys = (
-      linkedFieldProbe ? editorHost.structuredClone2.environment.curtainGroups : editorHost.getItemList()
+      linkedFieldProbe ? editorHost.draftProperties.environment.curtainGroups : editorHost.getItemList()
     ).filter(
       (batchCancelEvent: any) =>
         batchCancelEvent.id !== sourceGroup.id &&

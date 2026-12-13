@@ -50,7 +50,7 @@ import { openConfigurationPicker } from '../../configuration-picker'
  * 所以按 deps 注入与闭包捕获等价。
  */
 interface PanelSectionsDeps {
-  /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.structuredClone2` / `editorHost.createElement` 等）。 */
+  /** 配置编辑器上下文对象（`editorHost.panelElement` / `editorHost.draftProperties` / `editorHost.createElement` 等）。 */
   editorHost: any
   /** 关闭「新增」确认弹窗。 */
   closeAddDialog: () => any
@@ -98,15 +98,15 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
   if (editorHost.deviceKind === 'heating-boiler') return
   if (
     (editorHost.usesStatusPanel &&
-      (editorHost.structuredClone2.devices = {
-        ...editorHost.structuredClone2.devices,
-        [editorHost.collectionKey]: editorHost.structuredClone2.devices?.[editorHost.collectionKey] || [],
+      (editorHost.draftProperties.devices = {
+        ...editorHost.draftProperties.devices,
+        [editorHost.collectionKey]: editorHost.draftProperties.devices?.[editorHost.collectionKey] || [],
       }),
     editorHost.isTemperatureHumidityMode)
   ) {
-    editorHost.structuredClone2.environment = {
-      ...editorHost.structuredClone2.environment,
-      temperatureHumidity: (editorHost.structuredClone2.environment?.temperatureHumidity || []).map(
+    editorHost.draftProperties.environment = {
+      ...editorHost.draftProperties.environment,
+      temperatureHumidity: (editorHost.draftProperties.environment?.temperatureHumidity || []).map(
         normalizeTemperatureHumidity,
       ),
     }
@@ -115,15 +115,15 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
   if (
     (editorHost.usesModelBinding &&
       !editorHost.usesStatusPanel &&
-      (editorHost.structuredClone2.environment = {
-        ...editorHost.structuredClone2.environment,
-        dimStrength: Number.isFinite(editorHost.structuredClone2.environment?.dimStrength)
-          ? Math.max(0, Math.min(100, editorHost.structuredClone2.environment.dimStrength))
+      (editorHost.draftProperties.environment = {
+        ...editorHost.draftProperties.environment,
+        dimStrength: Number.isFinite(editorHost.draftProperties.environment?.dimStrength)
+          ? Math.max(0, Math.min(100, editorHost.draftProperties.environment.dimStrength))
           : 70,
-        [editorHost.collectionKey]: editorHost.structuredClone2.environment?.[editorHost.collectionKey] || [],
+        [editorHost.collectionKey]: editorHost.draftProperties.environment?.[editorHost.collectionKey] || [],
         ...(editorHost.isCoverMode
           ? {
-              curtainGroups: (editorHost.structuredClone2.environment?.curtainGroups || []).map(
+              curtainGroups: (editorHost.draftProperties.environment?.curtainGroups || []).map(
                 (curtainGroupItem: any) => ({
                   ...curtainGroupItem,
 
@@ -135,7 +135,7 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
       }),
     editorHost.isVacuumShortcutMode)
   ) {
-    for (const vacuumModelItem of editorHost.structuredClone2.devices.vacuums)
+    for (const vacuumModelItem of editorHost.draftProperties.devices.vacuums)
       vacuumModelItem.shortcuts = (vacuumModelItem.shortcuts || []).map((vacuumShortcutItem: any) =>
         vacuumShortcutItem.visible === false
           ? {
@@ -147,7 +147,7 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
           : vacuumShortcutItem,
       )
   }
-  ;(editorHost.vacuumId ||= editorHost.structuredClone2.devices?.vacuums?.[0]?.id || ''),
+  ;(editorHost.vacuumId ||= editorHost.draftProperties.devices?.vacuums?.[0]?.id || ''),
     editorHost.isVacuumMode && (editorHost.text = editorHost.vacuumId),
     editorHost.setItemList(
       (editorHost.getItemList() || [])
@@ -164,8 +164,8 @@ export function ensureItemCollections(deps: PanelSectionsDeps) {
               : withInteractionLightEffects(
                   normalizedItem,
                   normalizeInteraction3dLightingMode(
-                    editorHost.structuredClone2.lightingMode,
-                    editorHost.structuredClone2.lightingModeVersion,
+                    editorHost.draftProperties.lightingMode,
+                    editorHost.draftProperties.lightingModeVersion,
                   ),
                 )),
             size: size,
@@ -870,7 +870,7 @@ export function renderCurtainGroupSection(deps: PanelSectionsDeps, curtainGroup:
       focusSectionElement.append(resetFocusButtonElement)
   }
   const dissolveGroupButton = editorHost.createButton('解除组合', () => {
-    ;(editorHost.structuredClone2.environment.curtainGroups = editorHost
+    ;(editorHost.draftProperties.environment.curtainGroups = editorHost
       .getCurtainGroupList()
       .filter((remainingGroupProbe: any) => remainingGroupProbe.id !== curtainGroup.id)),
       (editorHost.text = curtainGroup.memberIds[0]),
@@ -1209,7 +1209,7 @@ export function renderVacuumShortcutPanel(deps: PanelSectionsDeps) {
     !editorHost.sceneMetadata)
   )
     return
-  const vacuumModels = editorHost.structuredClone2.devices?.vacuums || []
+  const vacuumModels = editorHost.draftProperties.devices?.vacuums || []
   if (!vacuumModels.length) {
     editorHost.panelElement.append(
       editorHost.createElement('p', 'i3d-note', '当前楼层尚未配置扫地机，请先在设备与地图中添加并绑定。'),

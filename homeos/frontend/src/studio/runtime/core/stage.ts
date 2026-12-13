@@ -2133,7 +2133,7 @@ export function mountStage(mountOptions: any) {
         ) ||
         followableVacuums[0]
     if (!followVacuum) return
-    const structuredClone2 = structuredClone(mountOptions.cameraState(true))
+    const cameraStateSnapshot = structuredClone(mountOptions.cameraState(true))
     postHostMessage({
       type: 'vacuum-follow-state',
       active: true,
@@ -2146,14 +2146,14 @@ export function mountStage(mountOptions: any) {
       }),
       (ctx.cameraMotionSnapshot = null),
       mountOptions.endCameraMotion(),
-      (ctx.followReturnCamera = structuredClone2),
+      (ctx.followReturnCamera = cameraStateSnapshot),
       (ctx.followVacuumId = followVacuum.id),
       (ctx.followCameraPose = structuredClone(
         followVacuum.followCamera ||
           vacuumBirdCamera(
-            ctx.options.camera || structuredClone2,
+            ctx.options.camera || cameraStateSnapshot,
             mountOptions.environmentModelPose(followVacuum.floorId, followVacuum.modelId)?.center ||
-              structuredClone2.target,
+              cameraStateSnapshot.target,
           ),
       )),
       mountOptions.setFocusViewport(0),

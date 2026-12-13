@@ -288,7 +288,7 @@ export async function openInteraction3dEditor({
     viewElement.append(aspectBoxElement, statusElement)
   const errorMessageElement = createElement('p', 'i3d-error')
   errorMessageElement.setAttribute('role', 'status')
-  let structuredClone2 = structuredClone(component.properties || {}),
+  let draftProperties = structuredClone(component.properties || {}),
     text = '',
     selectedCurtainGroupId = '',
     sceneMetadata: any = null,
@@ -296,11 +296,10 @@ export async function openInteraction3dEditor({
     isDisposed = false,
     // fail-closed：首个 access 事件（或上面那次请求）到达前一律按「无权限」渲染。
     isAccessAllowed = initialAccessAllowed,
-    floorSelection =
-      editingFloorId || (structuredClone2.floorSelection !== 'all' ? structuredClone2.floorSelection : '')
-  structuredClone2.environment?.temperatureHumidity &&
-    (structuredClone2.environment.temperatureHumidity =
-      structuredClone2.environment.temperatureHumidity.map(normalizeTemperatureHumidity))
+    floorSelection = editingFloorId || (draftProperties.floorSelection !== 'all' ? draftProperties.floorSelection : '')
+  draftProperties.environment?.temperatureHumidity &&
+    (draftProperties.environment.temperatureHumidity =
+      draftProperties.environment.temperatureHumidity.map(normalizeTemperatureHumidity))
   // 借用编辑器里的运行时：它早就 `ready` 过一次，配置会话换上来的新 `onReady` 不会再被
   // 调用一次（舞台只在首次加载 / 重载户型时发 `ready` / `model-metadata`），所以元数据
   // 不会自己送到这里。不补这一步，`sceneMetadata` 一直是 null：画面正常、右栏却是空的
@@ -333,7 +332,7 @@ export async function openInteraction3dEditor({
     renderAirflowSection = () => {}
   const map = new Map(),
     findVacuumModel = () =>
-      structuredClone2.devices?.vacuums?.find((vacuumModelProbe: any) => vacuumModelProbe.id === vacuumId),
+      draftProperties.devices?.vacuums?.find((vacuumModelProbe: any) => vacuumModelProbe.id === vacuumId),
     /**
      * `climate` / `bath-heater` 共用 `airConditioners`：本仓的浴霸不是独立模型类型，而是
      * 挂在空调模型上的 `climateType`。两个类别必须各看一半，否则同一台设备会在两个分类里
@@ -344,35 +343,35 @@ export async function openInteraction3dEditor({
       const itemList = isVacuumShortcutMode
         ? findVacuumModel()?.shortcuts || []
         : usesStatusPanel
-          ? structuredClone2.devices[collectionKey]
+          ? draftProperties.devices[collectionKey]
           : usesModelBinding || isTemperatureHumidityMode
-            ? structuredClone2.environment[collectionKey]
-            : structuredClone2.lights
+            ? draftProperties.environment[collectionKey]
+            : draftProperties.lights
       return splitsClimateBindings()
         ? (itemList || []).filter((binding: { climateType?: unknown }) => bindingBelongsToKind(binding, deviceKind))
         : itemList
     },
     setItemList = (nextItemList: any) => {
       if (splitsClimateBindings()) {
-        structuredClone2.environment ||= {}
-        const previousItemList = structuredClone2.environment[collectionKey] || []
-        structuredClone2.environment[collectionKey] = mergeClimateBindings(previousItemList, nextItemList, deviceKind)
+        draftProperties.environment ||= {}
+        const previousItemList = draftProperties.environment[collectionKey] || []
+        draftProperties.environment[collectionKey] = mergeClimateBindings(previousItemList, nextItemList, deviceKind)
         return
       }
       isVacuumShortcutMode
         ? findVacuumModel() && (findVacuumModel().shortcuts = nextItemList)
         : usesStatusPanel
-          ? (structuredClone2.devices[collectionKey] = nextItemList)
+          ? (draftProperties.devices[collectionKey] = nextItemList)
           : usesModelBinding || isTemperatureHumidityMode
-            ? (structuredClone2.environment[collectionKey] = nextItemList)
-            : (structuredClone2.lights = nextItemList)
+            ? (draftProperties.environment[collectionKey] = nextItemList)
+            : (draftProperties.lights = nextItemList)
     },
     /** 未分桶的整份草稿集合（新增/关联模型去重要看全部，不能只看当前类别那一半）。 */
     getCollectionItemList = () =>
       usesModelBinding || isTemperatureHumidityMode
-        ? structuredClone2.environment?.[collectionKey] || []
+        ? draftProperties.environment?.[collectionKey] || []
         : getItemList(),
-    getCurtainGroupList = () => structuredClone2.environment?.curtainGroups || [],
+    getCurtainGroupList = () => draftProperties.environment?.curtainGroups || [],
     findCurtainGroupOf = (curtainId: any) =>
       getCurtainGroupList().find((curtainGroupEntry: any) => curtainGroupEntry.memberIds.includes(curtainId)),
     describeGroupFieldValue = () => {
@@ -575,10 +574,10 @@ export async function openInteraction3dEditor({
       },
     )
     __gs(
-      'structuredClone2',
-      () => structuredClone2,
+      'draftProperties',
+      () => draftProperties,
       (value) => {
-        structuredClone2 = value
+        draftProperties = value
       },
     )
     __gs(
@@ -826,7 +825,7 @@ export async function openInteraction3dEditor({
     let resolvedSelectedId = nextSelectedId
     if (isVacuumShortcutMode) {
       const vacuumDeviceId = previewEditEvent.vacuumId || vacuumId,
-        vacuumModel = structuredClone2.devices?.vacuums?.find(
+        vacuumModel = draftProperties.devices?.vacuums?.find(
           (vacuumCandidate: any) => vacuumCandidate.id === vacuumDeviceId,
         ),
         matchedShortcut = (vacuumModel?.shortcuts || []).find(
@@ -954,7 +953,7 @@ export async function openInteraction3dEditor({
             }
             if (
               (editEvent.action === 'light-region-overrides' &&
-                ((structuredClone2.lightRegionOverrides = structuredClone(editEvent.overrides || {})),
+                ((draftProperties.lightRegionOverrides = structuredClone(editEvent.overrides || {})),
                 isDirty++,
                 __editorHost.configurationFeedback?.changed()),
               isVacuumShortcutMode)
@@ -1022,11 +1021,11 @@ export async function openInteraction3dEditor({
                 refreshEditorPreview())
             }
             editEvent.action === 'camera' &&
-              ((structuredClone2.floorCameras = {
-                ...structuredClone2.floorCameras,
+              ((draftProperties.floorCameras = {
+                ...draftProperties.floorCameras,
                 [floorSelection]: editEvent.camera,
               }),
-              floorSelection === structuredClone2.floorSelection && (structuredClone2.camera = editEvent.camera),
+              floorSelection === draftProperties.floorSelection && (draftProperties.camera = editEvent.camera),
               (errorMessageElement.textContent = '默认视角已记录，保存配置后生效。'))
           }
         },

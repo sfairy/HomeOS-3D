@@ -37,7 +37,7 @@ type DoorContactRecord = {
 
 /** 本段真正用到的宿主能力（窄接口，避免把整个编辑器上下文传进来）。 */
 type DoorOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
-  structuredClone2: { environment?: { security?: { locks?: DoorContactRecord[] } } & Record<string, unknown> }
+  draftProperties: { environment?: { security?: { locks?: DoorContactRecord[] } } & Record<string, unknown> }
   /** 舞台下发的「预览开 / 关」动作；没有就禁用预览按钮。 */
   previewDoorMotion?: (itemId: string, opening: boolean) => unknown
 }
@@ -110,7 +110,7 @@ export function renderDoorOpenerSection(deps: DoorOpenerSectionDeps, item: DoorO
     sectionElement = createConfigSection('开门器'),
     settingsRow = createConfigRow(sectionElement),
     switchMode = normalizeDoorSwitchMode(item.switchMode),
-    floorContacts = floorDoorContacts(editorHost.structuredClone2.environment, String(item.floorId || ''))
+    floorContacts = floorDoorContacts(editorHost.draftProperties.environment, String(item.floorId || ''))
   sectionElement.append(editorHost.createElement('p', 'i3d-note', doorContactNote(floorContacts)))
   // 开关动作：方式 + 极性。点动型隐藏极性（复位语义下不成立）。
   // `cover` 域的门机自己带行程，没有「开关方式」这一档 —— 与上游「绑定 cover 或 switch 实体」同口径。

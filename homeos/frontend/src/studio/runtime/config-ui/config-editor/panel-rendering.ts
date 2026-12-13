@@ -271,19 +271,19 @@ export function attachEditorPanelRendering(editorHost: any) {
     return renderResult
   }
   function buildCurtainGroupOptions() {
-    editorHost.structuredClone2.environment?.curtainGroups &&
-      (editorHost.structuredClone2.environment.curtainGroups = validCurtainGroups(
-        editorHost.structuredClone2.environment,
+    editorHost.draftProperties.environment?.curtainGroups &&
+      (editorHost.draftProperties.environment.curtainGroups = validCurtainGroups(
+        editorHost.draftProperties.environment,
       ))
   }
   ensureItemCollections()
   for (const normalizedBatchItem of [
-    ...(editorHost.structuredClone2.environment?.airConditioners || []),
-    ...(editorHost.structuredClone2.environment?.airers || []),
-    ...(editorHost.structuredClone2.environment?.fans || []),
-    ...(editorHost.structuredClone2.environment?.exhaustFans || []),
-    ...(editorHost.structuredClone2.environment?.airPurifiers || []),
-    ...(editorHost.structuredClone2.environment?.waterHeaters || []),
+    ...(editorHost.draftProperties.environment?.airConditioners || []),
+    ...(editorHost.draftProperties.environment?.airers || []),
+    ...(editorHost.draftProperties.environment?.fans || []),
+    ...(editorHost.draftProperties.environment?.exhaustFans || []),
+    ...(editorHost.draftProperties.environment?.airPurifiers || []),
+    ...(editorHost.draftProperties.environment?.waterHeaters || []),
   ])
     normalizedBatchItem.extraControls = (normalizedBatchItem.extraControls || []).map(
       ({ label: batchControlLabel, ...batchControlRest }: any) => ({
@@ -374,7 +374,7 @@ export function attachEditorPanelRendering(editorHost: any) {
   saveStatusElement.setAttribute('role', 'status')
   // 保存反馈统一走状态机：脏状态按「属性快照 JSON」比较，退出前能拦住未保存的修改。
   const configurationFeedback = createConfigurationFeedback({
-    read: () => editorHost.structuredClone2,
+    read: () => editorHost.draftProperties,
     status: saveStatusElement,
     document,
     // 扫地机窗口是从「设备与地图」跳过来的子流程：上游在保存后要求用户回到上一窗口，
@@ -393,7 +393,7 @@ export function attachEditorPanelRendering(editorHost: any) {
       editorHost.isCameraCommandPending
     )
       return
-    for (const carRecord of editorHost.structuredClone2.devices?.cars || []) {
+    for (const carRecord of editorHost.draftProperties.devices?.cars || []) {
       if (!carRecord.chargingStates) continue
       const chargingMappingError = carChargingMappingError(carRecord.chargingStates)
       if (chargingMappingError) {
@@ -473,10 +473,10 @@ export function attachEditorPanelRendering(editorHost: any) {
           ? editorHost.findVacuumModel().floorId
           : editorHost.floorSelection,
       camera =
-        editorHost.structuredClone2.floorCameras?.[floorId] ||
-        (floorId === editorHost.structuredClone2.floorSelection ? editorHost.structuredClone2.camera : null)
+        editorHost.draftProperties.floorCameras?.[floorId] ||
+        (floorId === editorHost.draftProperties.floorSelection ? editorHost.draftProperties.camera : null)
     return {
-      ...editorHost.structuredClone2,
+      ...editorHost.draftProperties,
       floorSelection: floorId,
       ...(camera === undefined
         ? {}

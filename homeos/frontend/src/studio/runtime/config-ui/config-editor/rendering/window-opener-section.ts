@@ -16,7 +16,7 @@ type WindowContactRecord = {
 
 /** 本段真正用到的宿主能力（窄接口，避免把整个编辑器上下文传进来）。 */
 type WindowOpenerEditorHost = OpenerSectionChrome['editorHost'] & {
-  structuredClone2: { environment?: { security?: { windows?: WindowContactRecord[] } } & Record<string, unknown> }
+  draftProperties: { environment?: { security?: { windows?: WindowContactRecord[] } } & Record<string, unknown> }
   /** 舞台下发的「预览开窗 / 关窗」动作；没有就禁用预览按钮。 */
   previewWindowMotion?: (itemId: string, opening: boolean) => unknown
 }
@@ -61,7 +61,7 @@ export function renderWindowOpenerSection(deps: WindowOpenerSectionDeps, item: W
   const { editorHost, createConfigSection, createConfigRow } = deps,
     sectionElement = createConfigSection('开窗器'),
     settingsRow = createConfigRow(sectionElement),
-    floorContacts = floorWindowContacts(editorHost.structuredClone2.environment, String(item.floorId || ''))
+    floorContacts = floorWindowContacts(editorHost.draftProperties.environment, String(item.floorId || ''))
   sectionElement.append(editorHost.createElement('p', 'i3d-note', windowContactNote(floorContacts)))
   appendMotionSourceSelect(deps, settingsRow, item, [
     ['auto', '自动：有位置用开窗器，无位置用窗磁'],

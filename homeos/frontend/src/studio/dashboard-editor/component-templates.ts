@@ -1825,7 +1825,7 @@ export function createComponentFromTemplate(templateId: any, templateOptions: an
     },
     componentDefaults = (componentDefaultsByType as any)[options.type]
   if (!componentDefaults) return options
-  const structuredClone2 = structuredClone(componentDefaults.properties || {}),
+  const propertiesDraft = structuredClone(componentDefaults.properties || {}),
     structuredClone3 = structuredClone(componentDefaults.style || {}),
     dimensions = componentDefaults.dimensions,
     position = {
@@ -1844,7 +1844,7 @@ export function createComponentFromTemplate(templateId: any, templateOptions: an
     position: position,
     properties: {
       ...options.properties,
-      ...structuredClone2,
+      ...propertiesDraft,
       instanceName: options.properties.instanceName,
     },
     style: {
