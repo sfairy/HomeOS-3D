@@ -33,6 +33,8 @@ import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { resolvePython } from "../../../ops/lib/python.mjs";
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FRONTEND = resolve(HERE, "..");
 const SOURCE_CSS = join(FRONTEND, "font", "font-awesome.css");
@@ -200,31 +202,12 @@ function buildSubsetCss({ sourceCss, usedIcons }) {
   };
 }
 
-/**
- * 找可用的 Python 解释器（带 fontTools）。
- *
- * 优先 `HOMEOS_PYTHON`（仓内 .venv-store 的 python），其次 PATH 上的 python3。
- * 都没有就返回空串，由调用方降级成「只生成 CSS」。
- */
-function resolvePython(explicit) {
-  const candidates = [
-    explicit,
-    process.env.HOMEOS_PYTHON,
-    // 仓内统一的 store venv（ops/lib/py.mjs 用的就是它）。
-    join(HERE, "..", "..", "..", ".venv-store", "bin", "python"),
-    "python3",
-    "python",
-  ].filter(Boolean);
-  for (const candidate of candidates) {
-    const probe = spawnSync(candidate, ["-c", "import fontTools, brotli"], { encoding: "utf8" });
-    if (probe.status === 0) return candidate;
-  }
-  return "";
-}
+/** 解释器「可用」的判定：能 import fontTools（woff2 输出还要 brotli）。 */
+const FONT_TOOLS_PROBE = ["-c", "import fontTools, brotli"];
 
 /** 用 fontTools 生成字体子集。产物已入库，构建链不依赖 Python 字体工具。 */
 function buildSubsetFont(codepoints, { python = "" } = {}) {
-  const interpreter = resolvePython(python);
+  const interpreter = resolvePython({ probeArgs: FONT_TOOLS_PROBE, extra: [python] });
   if (!interpreter) {
     return { ok: false, reason: "未找到带 fontTools 的 python（pip install fonttools brotli）" };
   }
@@ -265,7 +248,7 @@ function subsetReport() {
  * 降级成「体积变小」+「CSS 与扫描一致」两条断言，而不是伪造通过。
  */
 function verifyCoverage(codepoints) {
-  const interpreter = resolvePython(process.env.HOMEOS_PYTHON || "");
+  const interpreter = resolvePython({ probeArgs: FONT_TOOLS_PROBE });
   if (!interpreter) return null;
   const script =
     "import json,sys\n" +

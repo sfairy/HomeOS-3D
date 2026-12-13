@@ -1,41 +1,11 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 
+import { pythonCandidates, resolvePython } from './python.mjs'
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../..')
-
-/** 共享 venv 的解释器路径（Windows 的目录布局不同）。 */
-const VENV_PYTHON = path.join(
-  REPO_ROOT,
-  '.venv-store',
-  process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
-)
-
-/** 按优先级排列的候选；不存在的直接跳过。 */
-function candidates() {
-  const list = []
-  const override = process.env.HOMEOS_PYTHON?.trim()
-  if (override) list.push(override)
-  if (existsSync(VENV_PYTHON)) list.push(VENV_PYTHON)
-  list.push(process.platform === 'win32' ? 'python' : 'python3')
-  if (process.platform === 'win32') list.push('python3')
-  return list
-}
-
-/**
- * 逐个候选试跑 `-c ''`：路径存在不等于能执行（架构不符、venv 半损坏都会在这里暴露），
- * 而「先 --version 再真正跑」等于每次多一个进程，直接在真实命令上按 ENOENT 回落更省。
- */
-function resolvePython() {
-  for (const candidate of candidates()) {
-    if (candidate.includes(path.sep) && !existsSync(candidate)) continue
-    const probe = spawnSync(candidate, ['-c', ''], { stdio: 'ignore' })
-    if (!probe.error && probe.status === 0) return candidate
-  }
-  return null
-}
 
 const args = process.argv.slice(2)
 if (args.includes('--which')) {
@@ -56,7 +26,7 @@ if (args.length === 0) {
 const python = resolvePython()
 if (!python) {
   console.error('[py] 找不到 Python 解释器。')
-  console.error(`[py] 试过：${candidates().join('、')}`)
+  console.error(`[py] 试过：${pythonCandidates().join('、')}`)
   console.error('[py] 修法：在仓库根跑 `bun run dev:prepare` 建共享 venv `.venv-store`，')
   console.error('[py]       或用 HOMEOS_PYTHON=/path/to/python 指定解释器。')
   process.exit(127)
