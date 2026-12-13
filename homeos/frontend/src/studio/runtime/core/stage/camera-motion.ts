@@ -80,7 +80,7 @@ interface StageCameraMotionDeps {
   readCoverFeedback: any
   coverPanelOptions: any
   readLightState: any
-  runLightCommand: any
+  sendLightCommand: any
   screenPointToFloor: any
   stageModelIndex: any
 }
@@ -561,7 +561,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
   }
   const markerLightState = deps.readLightState(activatedMarkerItem.entityId)
   if (markerClickAction === 'turn-on') {
-    markerLightState.available && deps.runLightCommand('power', !markerLightState.on, activatedMarkerItem)
+    markerLightState.available && deps.sendLightCommand('power', !markerLightState.on, activatedMarkerItem)
     return
   }
   if (
@@ -569,12 +569,12 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
     markerLightState.available &&
     markerLightState.on
   ) {
-    deps.runLightCommand('power', false, activatedMarkerItem)
+    deps.sendLightCommand('power', false, activatedMarkerItem)
     return
   }
   if (markerClickAction === 'turn-on-panel') {
     focusMarkerByIdCore(deps, activatedMarkerId, 'panel'),
-      markerLightState.available && !markerLightState.on && deps.runLightCommand('power', true, activatedMarkerItem)
+      markerLightState.available && !markerLightState.on && deps.sendLightCommand('power', true, activatedMarkerItem)
     return
   }
   ;(markerClickAction === 'turn-on-focus' &&
@@ -586,7 +586,7 @@ export function activateMarkerCore(deps: StageCameraMotionDeps, activatedMarkerI
       markerClickAction === 'turn-on-focus' &&
       markerLightState.available &&
       !markerLightState.on &&
-      deps.runLightCommand('power', true)
+      deps.sendLightCommand('power', true)
 }
 
 export function beginMarkerDragCore(deps: StageCameraMotionDeps, dragStartEvent: any, dragMarkerId: any) {

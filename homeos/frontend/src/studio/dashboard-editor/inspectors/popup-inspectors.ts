@@ -61,12 +61,12 @@ export interface PopupInspectorsDeps {
   probeAssetNaturalSize: any
   removedComponent: any
   resolveEffectAssetUrl: any
-  runAlt: any
-  runBackup: any
-  runExtraFallback: any
-  runMode: any
-  runQueue: any
-  runSnapshot: any
+  registerOverflowScrollPreviewRow: any
+  setPickerButtonLabel: any
+  syncPopupEntityPickerButton: any
+  formatEntitySummary: any
+  describeEntityDomain: any
+  formatEntityLabel: any
   syncAssetFolderOptions: any
   timeColorElement: any
   timeFontSizeElement: any
@@ -313,9 +313,9 @@ export function syncPopupEntityButton(deps: PopupInspectorsDeps, configElement: 
     popupPickerButtonElement = configElement?.querySelector('[data-popup-entity-button]')
   if (!popupPickerButtonElement) return
   const buttonLabel = popupEntity
-    ? '[' + deps.runQueue(popupEntity) + '] ' + deps.runSnapshot(popupEntity)
+    ? '[' + deps.describeEntityDomain(popupEntity) + '] ' + deps.formatEntityLabel(popupEntity)
     : popupEntityId || '选择实体'
-  deps.runBackup(popupPickerButtonElement, buttonLabel, popupEntityId || buttonLabel),
+  deps.setPickerButtonLabel(popupPickerButtonElement, buttonLabel, popupEntityId || buttonLabel),
     (popupPickerButtonElement.dataset.entityId = popupEntityId),
     popupPickerButtonElement._entityCopySync?.()
 }
@@ -330,7 +330,7 @@ export function renderPopupEntityOptions(deps: PopupInspectorsDeps, popupConfigE
     filteredEntities = deps.editorCtx.entities.filter(
       (listedPopupEntity: any) =>
         !normalizedPopupQuery ||
-        (deps.runMode(listedPopupEntity) + ' ' + listedPopupEntity.entityId)
+        (deps.formatEntitySummary(listedPopupEntity) + ' ' + listedPopupEntity.entityId)
           .toLocaleLowerCase('zh-CN')
           .includes(normalizedPopupQuery),
     )
@@ -507,7 +507,7 @@ export function buildWeatherInspectorContext(deps: PopupInspectorsDeps) {
     get activeProject() {
       return deps.editorCtx.activeProject
     },
-    runExtraFallback: deps.runExtraFallback,
+    syncPopupEntityPickerButton: deps.syncPopupEntityPickerButton,
     weatherTypeElement: deps.weatherTypeElement,
     weatherLabelElement: deps.weatherLabelElement,
     weatherIconVisibleElement: deps.weatherIconVisibleElement,

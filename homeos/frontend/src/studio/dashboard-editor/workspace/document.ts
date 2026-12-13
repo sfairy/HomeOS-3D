@@ -54,9 +54,9 @@ export interface WorkspaceDocumentDeps {
   renderWorkspaceResolution: (...args: any[]) => any
   resetPreviewStates: (...args: any[]) => any
   resizeWorkspaceCanvas: (...args: any[]) => any
-  runAuxBackup: any
-  runCase: any
-  runSlot: any
+  normalizeSensorKind: any
+  renderDashboardPreview: any
+  destroyDashboardPreviewRenderer: any
   runtimeStateCacheById: any
   setComponentScope: any
   setSettingsMessage: any
@@ -84,11 +84,11 @@ export function renderDashboardPreview(
   displayDeviceUnbindButtonElement = deps.pageSelectElement.value,
 ) {
   if (deps.editorCtx.editorMode !== 'dashboard') {
-    deps.runSlot()
+    deps.destroyDashboardPreviewRenderer()
     return
   }
   if (!deps.editorCtx.activeProject?.document?.pages?.length) {
-    deps.runSlot(),
+    deps.destroyDashboardPreviewRenderer(),
       (deps.dashboardPreviewElement.innerHTML =
         '<div class="canvas-message"><strong>' +
         (deps.editorCtx.activeProject ? '请从左侧新建页面。' : '请从左侧新建仪表盘。') +
@@ -181,7 +181,7 @@ export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any)
     modeToggleButton.classList.toggle('active', modeToggleActive),
       modeToggleButton.setAttribute('aria-selected', String(modeToggleActive))
   isEditingPage
-    ? (deps.runSlot(),
+    ? (deps.destroyDashboardPreviewRenderer(),
       deps.editorCtx.activeProject?.document?.pages?.length &&
         (deps.ensureEditorRenderer().setDocument(deps.editorCtx.activeProject.document, deps.pageSelectElement.value),
         deps.editorCtx.editorRenderer.setSelectedComponents(
@@ -192,7 +192,7 @@ export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any)
     : isDashboardMode
       ? (deps.editorCtx.editorRenderer?.destroy(),
         (deps.editorCtx.editorRenderer = null),
-        deps.runCase(),
+        deps.renderDashboardPreview(),
         window.requestAnimationFrame(() => deps.editorCtx.dashboardPreviewRenderer?.resize()))
       : isPopupMode &&
         (deps.clearComponentSelection(),
@@ -200,7 +200,7 @@ export function setEditorMode(deps: WorkspaceDocumentDeps, editorModeValue: any)
         deps.coverMotorButtonElement(),
         deps.editorCtx.editorRenderer?.destroy(),
         (deps.editorCtx.editorRenderer = null),
-        deps.runSlot(),
+        deps.destroyDashboardPreviewRenderer(),
         deps.renderCustomPopupEditor())
 }
 
@@ -492,7 +492,7 @@ export function findPageComponentsByType(deps: WorkspaceDocumentDeps, typeFilter
 
 export function findReplaceableComponents(deps: WorkspaceDocumentDeps, sourceComponent: any) {
   if (!sourceComponent) return []
-  const sourceBackupKind = deps.runAuxBackup(sourceComponent)
+  const sourceBackupKind = deps.normalizeSensorKind(sourceComponent)
   return [
     ...deps
       .collectComponentsByType(deps.editorCtx.activeProject?.document?.sharedComponents, sourceComponent.type)
@@ -507,7 +507,7 @@ export function findReplaceableComponents(deps: WorkspaceDocumentDeps, sourceCom
   ].filter(
     ({ component: filterMatch }) =>
       filterMatch.id !== sourceComponent.id &&
-      (sourceComponent.type !== 'presence-sensor' || deps.runAuxBackup(filterMatch) === sourceBackupKind),
+      (sourceComponent.type !== 'presence-sensor' || deps.normalizeSensorKind(filterMatch) === sourceBackupKind),
   )
 }
 

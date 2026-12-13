@@ -22,7 +22,7 @@ interface StageControlsDeps {
   wakeSceneBackground: any
   updateDevicePanel: any
   applyLightStates: any
-  runLightCommand: any
+  sendLightCommand: any
   lightControlsElement: any
   currentModuleBindings: any
   text: any
@@ -112,7 +112,7 @@ export function buildSliderControlCore(
           preview: true,
         }))
     }),
-    rangeInput.addEventListener('change', () => void deps.runLightCommand(sliderKey, Number(rangeInput.value))),
+    rangeInput.addEventListener('change', () => void deps.sendLightCommand(sliderKey, Number(rangeInput.value))),
     syncSliderProgress(),
     deps.lightControlsElement.append(sliderFieldLabel),
     {

@@ -29,7 +29,7 @@ interface StageRefreshDeps {
   exitFocusMode: any
   cancelMarkerDrag: any
   pendingFloorId: any
-  runModuleSwitchAnimation: any
+  animateModuleSwitch: any
   syncLockMotion: any
   transformFloorCamera: any
   baseStageConfig: any
@@ -138,7 +138,7 @@ export function selectFloorCore(deps: StageRefreshDeps, targetFloorId: any) {
     orbitCenter = deps.mountOptions.getOrbitCenter?.(),
     cameraMotionState = deps.mountOptions.getCameraMotionState?.()
   ;(deps.pendingFloorId = targetFloorId),
-    deps.runModuleSwitchAnimation(() => {
+    deps.animateModuleSwitch(() => {
       deps.syncLockMotion(), (deps.selectedFloorId = targetFloorId)
       const transitionFloor = deps.mountOptions.transitionFloor
           ? deps.mountOptions.transitionFloor(targetFloorId)

@@ -665,15 +665,12 @@ export function bootEditor(): void {
       value,
       hidePopupActionsMenu,
       closeCustomSelect,
-      positionCustomSelectMenu,
       selectableEntities,
       openEntityPicker,
       closeAllDropdownMenus,
       closeDropdownMenu,
-      openColorPickerForInput,
       setWorkspaceHasProject,
       destroyDashboardPreview,
-      syncWorkspaceEmptyState,
     } = shellControls
     const workspaceDocument = bindDeps(workspaceDocumentDeps)({
       destroyDashboardPreviewRenderer: destroyDashboardPreviewRendererImpl,
@@ -703,8 +700,6 @@ export function bootEditor(): void {
       mutateDocument: mutateDocumentImpl,
     })
     const {
-      destroyDashboardPreviewRenderer,
-      renderDashboardPreview,
       setEditorMode,
       syncDefaultPageAction,
       resizeWorkspaceCanvas,
@@ -713,7 +708,6 @@ export function bootEditor(): void {
       groupSelectedComponents,
       ungroupComponent,
       openGroupRenameDialog,
-      normalizeHexColor,
       removedComponent,
       findReplaceableComponents,
       syncRendererSelection,
@@ -795,29 +789,20 @@ export function bootEditor(): void {
     })
     const {
       describeEntityDomain,
-      normalizeWhitespace,
-      resolveEntityDisplayName,
       formatEntityLabel,
       formatEntityPrimaryName,
       formatEntitySummary,
-      collectEntityIds,
-      describeEntityState,
       showLightStatisticsMessage,
       clearLightStatisticsSelection,
       renderLightStatisticsEntityOptions,
       addLightStatisticsEntity,
       effectIconName,
       removeLightStatisticsEntityAt,
-      renderLightStatisticsEntityList,
-      flattenComponentTree,
-      collectPageComponents,
-      findIconVisibilityVirtualEntity,
       resolveEntityCatalog,
       registerOverflowScrollPreviewRow,
       resolveOverflowScrollPreviewContainer,
       findEnclosingScrollPreviewRow,
       stopOverflowScrollAnimation,
-      ensureInspectorPickerValueSpan,
       setPickerButtonLabel,
     } = entityLabels
     const iconPickers = bindDeps(iconPickersDeps)({
@@ -853,12 +838,8 @@ export function bootEditor(): void {
       resolveMdiIconUrl,
       renderNavigationIconButton,
       renderEntityIconButtonPreview,
-      renderLightStatisticsButtonIcon,
       copyTextToClipboard,
       enhanceEntityCopyButtons,
-      ensureIconListPaginationState,
-      hideIconNameTooltip,
-      showIconNameTooltip,
       bindIconNameTooltipEvents,
       bindIconListInfiniteScroll,
       iconTooltipElementCount,
@@ -906,7 +887,6 @@ export function bootEditor(): void {
       syncPopupEntityPickerButton,
       resolveAssetPreviewUrl,
       refreshImageAssetPickerPreview,
-      resolveAssetFileUrl,
       resolveEffectAssetUrl,
       findAssetById,
       assetDisplayName,
@@ -956,7 +936,6 @@ export function bootEditor(): void {
       renderPopupEntityOptions,
       positionPopupEntityMenu,
       timeFitComponent,
-      renderTimeInspector,
       weatherProperties,
       fitWeatherComponentToDimensions,
       entitiesByEntityId,
@@ -996,7 +975,6 @@ export function bootEditor(): void {
       pollAssetCatalogVersion,
       ensureEntitiesLoaded,
       renderCustomPopupSelector,
-      syncPopupEntityInputs,
       syncPopupModuleClimateDeviceType,
       initialPopupId,
       renderPopupModuleEntityOptions,
@@ -1040,7 +1018,6 @@ export function bootEditor(): void {
       discardRecoverySnapshot,
       persistRecoverySnapshot,
       writeError,
-      resetHistoryState,
       refreshDirtyState,
       historyEntries,
       historyEntry,
@@ -1145,9 +1122,7 @@ export function bootEditor(): void {
       applyNavigationPreviewState,
       syncNavigationPreviewFromElement,
       navigationPropertyNameFromElement,
-      resolveComponentStyleValue,
       collectChangedLineChartStyleKeys,
-      resolveNavigationStyleValue,
     } = navigationPreview
     const styleApply = bindDeps(styleApplyDeps)({
       collectChangedTitleButtonStyleKeys: collectChangedTitleButtonStyleKeysImpl,
@@ -1177,19 +1152,11 @@ export function bootEditor(): void {
       onAssetOptionsClick: onAssetOptionsClickImpl,
     })
     const {
-      collectChangedTitleButtonStyleKeys,
       collectChangedAirConditionerStyleKeys,
-      resolveAirConditionerStyleValue,
-      collectChangedIconButtonEffectStyleKeys,
       normalizeSensorKind,
-      resolvePresenceSensorStyleKeys,
       appliedStylePropertyKey,
-      resolveCameraStyleValue,
-      collectChangedCameraStyleKeys,
-      resolvePanelFrameStyleValue,
       collectChangedPanelFrameStyleKeys,
       entryStateRecord,
-      areStyleValuesEqual,
       onImageAssetUploadButtonClick,
     } = styleApply
     const styleDialogs = bindDeps(styleDialogsDeps)({
@@ -1221,7 +1188,6 @@ export function bootEditor(): void {
     })
     const {
       collectPendingNavigationStyleKeys,
-      applyNavigationStyleToTargets,
       openNavigationStyleApplyDialog,
       imageAssetClickEvent,
       openCameraStyleApplyDialog,
@@ -1266,7 +1232,6 @@ export function bootEditor(): void {
       previewModeForIcon,
       sharedReferenceId,
       nudgeDeltaX,
-      clickPopupListOption,
       onPopupListContextmenu,
       openEntityCopyBackupPicker,
       openLightStatisticsCopyBackupPicker,
@@ -1393,9 +1358,6 @@ export function bootEditor(): void {
         },
         get requestJsonDeps() {
           return requestJsonDeps
-        },
-        get runEntry() {
-          return openColorPickerForInput
         },
       }
     }
@@ -2038,15 +2000,6 @@ export function bootEditor(): void {
           return iconButtonPreviewStateByComponentId
         },
         navigationPreviewStateByComponentId,
-        get runAuxBackup() {
-          return normalizeSensorKind
-        },
-        get runCase() {
-          return renderDashboardPreview
-        },
-        get runSlot() {
-          return destroyDashboardPreviewRenderer
-        },
         get runtimeStateCacheById() {
           return runtimeStateCacheById
         },
@@ -2094,9 +2047,6 @@ export function bootEditor(): void {
         ...homeElements,
         ...fn,
         editorCtx,
-        get runStore() {
-          return normalizeHexColor
-        },
       }
     }
     const helperEntityDomainSet = new Set([
@@ -2162,54 +2112,6 @@ export function bootEditor(): void {
         get MAX_LIGHT_STATISTICS_ENTITIES() {
           return MAX_LIGHT_STATISTICS_ENTITIES
         },
-        get runAlt() {
-          return registerOverflowScrollPreviewRow
-        },
-        get runBackup() {
-          return setPickerButtonLabel
-        },
-        get runChunk() {
-          return collectPageComponents
-        },
-        get runCursor() {
-          return normalizeWhitespace
-        },
-        get runDelta() {
-          return showLightStatisticsMessage
-        },
-        get runFallback() {
-          return ensureInspectorPickerValueSpan
-        },
-        get runGroup() {
-          return flattenComponentTree
-        },
-        get runLimit() {
-          return clearLightStatisticsSelection
-        },
-        get runMode() {
-          return formatEntitySummary
-        },
-        get runOrder() {
-          return collectEntityIds
-        },
-        get runPortion() {
-          return resolveEntityCatalog
-        },
-        get runQueue() {
-          return describeEntityDomain
-        },
-        get runRange() {
-          return describeEntityState
-        },
-        get runSegment() {
-          return findIconVisibilityVirtualEntity
-        },
-        get runSnapshot() {
-          return formatEntityLabel
-        },
-        get runSource() {
-          return resolveEntityDisplayName
-        },
       }
     }
     const MAX_LIGHT_STATISTICS_ENTITIES = 100
@@ -2264,27 +2166,6 @@ export function bootEditor(): void {
         get iconListStateByElement() {
           return iconListStateByElement
         },
-        get runDual() {
-          return resolveMdiIconUrl
-        },
-        get runFallback() {
-          return ensureInspectorPickerValueSpan
-        },
-        get runLeft() {
-          return showIconNameTooltip
-        },
-        get runLimit() {
-          return clearLightStatisticsSelection
-        },
-        get runLower() {
-          return hideIconNameTooltip
-        },
-        get runPrimary() {
-          return closePickerMenu
-        },
-        get runState() {
-          return closeCustomSelect
-        },
       }
     }
     enhanceEntityCopyButtons()
@@ -2324,33 +2205,6 @@ export function bootEditor(): void {
         },
         editorCtx,
         pendingAssetProbeKeysSet,
-        get runAlt() {
-          return registerOverflowScrollPreviewRow
-        },
-        get runExtraAlt() {
-          return resolveEntityPickerConfig
-        },
-        get runExtraTwin() {
-          return resolveAssetFileUrl
-        },
-        get runExtraVariant() {
-          return renderRelatedPopupEntityOptions
-        },
-        get runMode() {
-          return formatEntitySummary
-        },
-        get runPortion() {
-          return resolveEntityCatalog
-        },
-        get runQueue() {
-          return describeEntityDomain
-        },
-        get runSnapshot() {
-          return formatEntityLabel
-        },
-        get runState() {
-          return closeCustomSelect
-        },
       }
     }
     const {
@@ -2446,24 +2300,6 @@ export function bootEditor(): void {
           return customPopupEditorElement
         },
         editorCtx,
-        get runAlt() {
-          return registerOverflowScrollPreviewRow
-        },
-        get runBackup() {
-          return setPickerButtonLabel
-        },
-        get runExtraFallback() {
-          return syncPopupEntityPickerButton
-        },
-        get runMode() {
-          return formatEntitySummary
-        },
-        get runQueue() {
-          return describeEntityDomain
-        },
-        get runSnapshot() {
-          return formatEntityLabel
-        },
       }
     }
     function inspectorContextsDeps(): InspectorContextsDeps {
@@ -2494,60 +2330,6 @@ export function bootEditor(): void {
           return iconButtonPreviewStateByComponentId
         },
         navigationPreviewStateByComponentId,
-        get runAlt() {
-          return registerOverflowScrollPreviewRow
-        },
-        get runAltOuter() {
-          return collectChangedTitleButtonStyleKeys
-        },
-        get runAmount() {
-          return renderLightStatisticsEntityOptions
-        },
-        get runAuxAlt() {
-          return collectChangedIconButtonEffectStyleKeys
-        },
-        get runAuxLower() {
-          return collectChangedCameraStyleKeys
-        },
-        get runBackup() {
-          return setPickerButtonLabel
-        },
-        get runCursor() {
-          return normalizeWhitespace
-        },
-        get runExtraFallback() {
-          return syncPopupEntityPickerButton
-        },
-        get runExtraLeft() {
-          return syncPopupModuleClimateDeviceType
-        },
-        get runExtraLower() {
-          return syncPopupEntityInputs
-        },
-        get runExtraPeer() {
-          return renderTimeInspector
-        },
-        get runLimit() {
-          return clearLightStatisticsSelection
-        },
-        get runLocal() {
-          return renderLightStatisticsButtonIcon
-        },
-        get runMode() {
-          return formatEntitySummary
-        },
-        get runQueue() {
-          return describeEntityDomain
-        },
-        get runShadow() {
-          return closeOtherPickerMenus
-        },
-        get runSnapshot() {
-          return formatEntityLabel
-        },
-        get runZone() {
-          return renderLightStatisticsEntityList
-        },
         get structureVolatileTypesSet() {
           return structureVolatileTypesSet
         },
@@ -2606,29 +2388,8 @@ export function bootEditor(): void {
           return recoverySaveAttempts
         },
         setRecoverySaveAttempts,
-        get runCase() {
-          return renderDashboardPreview
-        },
-        get runExtraLower() {
-          return syncPopupEntityInputs
-        },
-        get runExtraOld() {
-          return resetHistoryState
-        },
-        get runExtraOuter() {
-          return renderCustomPopupSelector
-        },
-        get runKey() {
-          return syncWorkspaceEmptyState
-        },
-        get runSlot() {
-          return destroyDashboardPreviewRenderer
-        },
         get runtimeStateCacheById() {
           return runtimeStateCacheById
-        },
-        get runZone() {
-          return renderLightStatisticsEntityList
         },
         get virtualEntityStateCacheById() {
           return virtualEntityStateCacheById
@@ -3656,12 +3417,6 @@ export function bootEditor(): void {
         },
         get navigationToggleStateByElement() {
           return navigationToggleStateByElement
-        },
-        get runAltCopy() {
-          return resolveComponentStyleValue
-        },
-        get runExtraTwin() {
-          return resolveAssetFileUrl
         },
       }
     }
@@ -4961,27 +4716,6 @@ export function bootEditor(): void {
         get panelFrameBaselineByComponentId() {
           return panelFrameBaselineByComponentId
         },
-        get runAltNew() {
-          return resolveAirConditionerStyleValue
-        },
-        get runAltPeer() {
-          return resolveNavigationStyleValue
-        },
-        get runAuxBackup() {
-          return normalizeSensorKind
-        },
-        get runAuxInner() {
-          return resolveCameraStyleValue
-        },
-        get runAuxOld() {
-          return resolvePanelFrameStyleValue
-        },
-        get runAuxPeer() {
-          return resolvePresenceSensorStyleKeys
-        },
-        get runVariantFallback() {
-          return areStyleValuesEqual
-        },
       }
     }
     function styleDialogsDeps(): StyleDialogsDeps {
@@ -5185,42 +4919,6 @@ export function bootEditor(): void {
         ICON_PAGE_SIZE,
         popupBeingRenamed,
         entityPickerHintText,
-        get runConfig() {
-          return positionCustomSelectMenu
-        },
-        get runCopyBackup() {
-          return renderCopyBackupDialog
-        },
-        get runCopyLast() {
-          return requestDeleteAssetFolder
-        },
-        get runCopyTwin() {
-          return clickPopupListOption
-        },
-        get runExtraAlt() {
-          return resolveEntityPickerConfig
-        },
-        get runExtraVariant() {
-          return renderRelatedPopupEntityOptions
-        },
-        get runMode() {
-          return formatEntitySummary
-        },
-        get runOuter() {
-          return ensureIconListPaginationState
-        },
-        get runPortion() {
-          return resolveEntityCatalog
-        },
-        get runSegment() {
-          return findIconVisibilityVirtualEntity
-        },
-        get runShadow() {
-          return closeOtherPickerMenus
-        },
-        get runState() {
-          return closeCustomSelect
-        },
       }
     }
 
@@ -5239,30 +4937,6 @@ export function bootEditor(): void {
           return editorAssetToolbar
         },
         editorCtx,
-        get runCopyBackup() {
-          return renderCopyBackupDialog
-        },
-        get runCopyFirst() {
-          return requestDeleteUserAsset
-        },
-        get runCopyLower() {
-          return selectAssetFolder
-        },
-        get runCopyTwin() {
-          return clickPopupListOption
-        },
-        get runMode() {
-          return formatEntitySummary
-        },
-        get runShadow() {
-          return closeOtherPickerMenus
-        },
-        get runSnapshot() {
-          return formatEntityLabel
-        },
-        get runVariantLower() {
-          return applyNavigationStyleToTargets
-        },
         get userImageUploader() {
           return userImageUploader
         },

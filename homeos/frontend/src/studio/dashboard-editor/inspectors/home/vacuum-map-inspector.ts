@@ -3,7 +3,7 @@ import { clampNumber, roundField } from '../../editor'
 
 interface VacuumMapInspectorContext {
   activeProject: any
-  runExtraFallback: any
+  syncPopupEntityPickerButton: any
   vacuumMapLabelElement: any
   vacuumMapLeftElement: any
   vacuumMapOpacityElement: any
@@ -20,7 +20,7 @@ export function syncVacuumMapInspector(ctx: VacuumMapInspectorContext, vacuumMap
     vacuumMapWidthPx = Number(vacuumMapPosition.width || 100),
     vacuumMapHeightPx = Number(vacuumMapPosition.height || 100)
   ;(ctx.vacuumMapLabelElement.value = vacuumMapProperties.label || ''),
-    ctx.runExtraFallback(vacuumMapComponent),
+    ctx.syncPopupEntityPickerButton(vacuumMapComponent),
     (ctx.vacuumMapOpacityElement.value = roundField(Number(vacuumMapProperties.opacity ?? 0.5) * 100)),
     (ctx.vacuumMapLeftElement.value = roundField(
       clampNumber(((Number(vacuumMapPosition.x || 0) + vacuumMapWidthPx / 2) / vacuumMapCanvasWidthPx) * 100, 0, 100),

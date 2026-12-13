@@ -51,8 +51,8 @@ export interface NavigationPreviewDeps {
   navigationWidthElement: any
   previewSyncEventName: (...args: any[]) => any
   removedComponent: any
-  runAltCopy: any
-  runExtraTwin: any
+  resolveComponentStyleValue: any
+  resolveAssetFileUrl: any
   setNavigationPreviewState: (...args: any[]) => any
 }
 
@@ -177,7 +177,7 @@ export function createImageAlignOption(deps: NavigationPreviewDeps, imageCompone
     (optionRadioElement.checked = isChosenImage)
   const optionPreviewElement = domElement(document, 'span', 'effect-image-align-option-preview')
   const foundAsset = deps.findAssetById(imageComponentOption.properties?.assetId || ''),
-    assetTwin = deps.runExtraTwin(foundAsset)
+    assetTwin = deps.resolveAssetFileUrl(foundAsset)
   if (assetTwin) {
     const optionPreviewImage = document.createElement('img')
     ;(optionPreviewImage.src = assetTwin),
@@ -424,8 +424,10 @@ export function collectChangedLineChartStyleKeys(deps: NavigationPreviewDeps, co
       deps.lineChartBaselineByComponentId.set(component.id, navigationPreviousVisibility)),
     Object.keys(navigationVisibilityComponentValue).filter(
       (navigationPreviousVisibilityState) =>
-        JSON.stringify(deps.runAltCopy(component, navigationPreviousVisibilityState)) !==
-        JSON.stringify(deps.runAltCopy(navigationPreviousVisibility, navigationPreviousVisibilityState)),
+        JSON.stringify(deps.resolveComponentStyleValue(component, navigationPreviousVisibilityState)) !==
+        JSON.stringify(
+          deps.resolveComponentStyleValue(navigationPreviousVisibility, navigationPreviousVisibilityState),
+        ),
     )
   )
 }

@@ -55,13 +55,13 @@ export interface IconPickersDeps {
   navigationIconMenuElement: any
   navigationIconOptionsElement: any
   removedComponent: any
-  runDual: any
-  runFallback: any
-  runLeft: any
-  runLimit: any
-  runLower: any
-  runPrimary: any
-  runState: any
+  resolveMdiIconUrl: any
+  ensureInspectorPickerValueSpan: any
+  showIconNameTooltip: any
+  clearLightStatisticsSelection: any
+  hideIconNameTooltip: any
+  closePickerMenu: any
+  closeCustomSelect: any
   titleButtonEntityButtonElement: any
   titleButtonEntityMenuElement: any
   titleButtonIconButtonElement: any
@@ -79,49 +79,51 @@ export function closePickerMenu(deps: IconPickersDeps, iconButtonFollowsEntityEl
     triggerButton.setAttribute('aria-expanded', 'false'),
     iconButtonFollowsEntityElement === deps.imageAssetMenuElement &&
       (deps.hideAssetLargePreview(),
-      deps.runState(deps.customSelectsBySelectElement.get(deps.imageAssetFolderSelectElement))),
+      deps.closeCustomSelect(deps.customSelectsBySelectElement.get(deps.imageAssetFolderSelectElement))),
     iconButtonFollowsEntityElement === deps.ibeAssetMenuElement &&
-      (deps.hideAssetLargePreview(), deps.runState(deps.customSelectsBySelectElement.get(deps.ibeAssetFolderElement)))
+      (deps.hideAssetLargePreview(),
+      deps.closeCustomSelect(deps.customSelectsBySelectElement.get(deps.ibeAssetFolderElement)))
 }
 
 export function closeOtherPickerMenus(deps: IconPickersDeps, excludedKind: any = null) {
   if (
-    (excludedKind !== 'entity' && deps.runPrimary(deps.imageEntityMenuElement, deps.imageEntityButtonElement),
+    (excludedKind !== 'entity' && deps.closePickerMenu(deps.imageEntityMenuElement, deps.imageEntityButtonElement),
     excludedKind !== 'weather-entity' &&
-      deps.runPrimary(deps.weatherEntityMenuElement, deps.weatherEntityButtonElement),
+      deps.closePickerMenu(deps.weatherEntityMenuElement, deps.weatherEntityButtonElement),
     excludedKind !== 'line-chart-entity' &&
-      deps.runPrimary(deps.lineChartEntityMenuElement, deps.lineChartEntityButtonElement),
-    excludedKind !== 'ibe-entity' && deps.runPrimary(deps.ibeEntityMenuElement, deps.ibeEntityButtonElement),
+      deps.closePickerMenu(deps.lineChartEntityMenuElement, deps.lineChartEntityButtonElement),
+    excludedKind !== 'ibe-entity' && deps.closePickerMenu(deps.ibeEntityMenuElement, deps.ibeEntityButtonElement),
     excludedKind !== 'icon-button-entity' &&
-      deps.runPrimary(deps.iconButtonEntityMenuElement, deps.iconButtonEntityButtonElement),
+      deps.closePickerMenu(deps.iconButtonEntityMenuElement, deps.iconButtonEntityButtonElement),
     excludedKind !== 'vacuum-map-entity' &&
-      deps.runPrimary(deps.vacuumMapEntityMenuElement, deps.vacuumMapEntityButtonElement),
-    excludedKind !== 'camera-entity' && deps.runPrimary(deps.cameraEntityMenuElement, deps.cameraEntityButtonElement),
+      deps.closePickerMenu(deps.vacuumMapEntityMenuElement, deps.vacuumMapEntityButtonElement),
+    excludedKind !== 'camera-entity' &&
+      deps.closePickerMenu(deps.cameraEntityMenuElement, deps.cameraEntityButtonElement),
     excludedKind !== 'air-conditioner-entity' &&
-      deps.runPrimary(deps.airConditionerEntityMenuElement, deps.airConditionerEntityButtonElement),
+      deps.closePickerMenu(deps.airConditionerEntityMenuElement, deps.airConditionerEntityButtonElement),
     excludedKind !== 'title-button-entity' &&
-      deps.runPrimary(deps.titleButtonEntityMenuElement, deps.titleButtonEntityButtonElement),
+      deps.closePickerMenu(deps.titleButtonEntityMenuElement, deps.titleButtonEntityButtonElement),
     excludedKind !== 'light-statistics-entity')
   ) {
     const isIconButtonFollowsEntity = !deps.lightStatisticsEntityMenuElement.hidden
-    deps.runPrimary(deps.lightStatisticsEntityMenuElement, deps.lightStatisticsEntityButtonElement),
-      isIconButtonFollowsEntity && deps.runLimit()
+    deps.closePickerMenu(deps.lightStatisticsEntityMenuElement, deps.lightStatisticsEntityButtonElement),
+      isIconButtonFollowsEntity && deps.clearLightStatisticsSelection()
   }
   excludedKind !== 'light-statistics-action-entity' &&
-    deps.runPrimary(deps.lightStatisticsActionEntityMenuElement, deps.lightStatisticsActionEntityButtonElement),
+    deps.closePickerMenu(deps.lightStatisticsActionEntityMenuElement, deps.lightStatisticsActionEntityButtonElement),
     excludedKind !== 'navigation-entity' &&
-      deps.runPrimary(deps.navigationEntityMenuElement, deps.navigationEntityButtonElement),
-    excludedKind !== 'asset' && deps.runPrimary(deps.imageAssetMenuElement, deps.imageAssetButtonElement),
-    excludedKind !== 'ibe-asset' && deps.runPrimary(deps.ibeAssetMenuElement, deps.ibeAssetButtonElement),
-    excludedKind !== 'ibe-icon' && deps.runPrimary(deps.ibeIconMenuElement, deps.ibeIconButtonElement),
+      deps.closePickerMenu(deps.navigationEntityMenuElement, deps.navigationEntityButtonElement),
+    excludedKind !== 'asset' && deps.closePickerMenu(deps.imageAssetMenuElement, deps.imageAssetButtonElement),
+    excludedKind !== 'ibe-asset' && deps.closePickerMenu(deps.ibeAssetMenuElement, deps.ibeAssetButtonElement),
+    excludedKind !== 'ibe-icon' && deps.closePickerMenu(deps.ibeIconMenuElement, deps.ibeIconButtonElement),
     excludedKind !== 'icon-button-icon' &&
-      deps.runPrimary(deps.iconButtonIconMenuElement, deps.iconButtonIconButtonElement),
+      deps.closePickerMenu(deps.iconButtonIconMenuElement, deps.iconButtonIconButtonElement),
     excludedKind !== 'title-button-icon' &&
-      deps.runPrimary(deps.titleButtonIconMenuElement, deps.titleButtonIconButtonElement),
+      deps.closePickerMenu(deps.titleButtonIconMenuElement, deps.titleButtonIconButtonElement),
     excludedKind !== 'light-statistics-icon' &&
-      deps.runPrimary(deps.lightStatisticsIconMenuElement, deps.lightStatisticsIconButtonElement),
+      deps.closePickerMenu(deps.lightStatisticsIconMenuElement, deps.lightStatisticsIconButtonElement),
     excludedKind !== 'navigation-icon' &&
-      deps.runPrimary(deps.navigationIconMenuElement, deps.navigationIconButtonElement)
+      deps.closePickerMenu(deps.navigationIconMenuElement, deps.navigationIconButtonElement)
 }
 
 export function resolveMdiIconUrl(_deps: IconPickersDeps, iconName: any) {
@@ -135,7 +137,7 @@ export function renderNavigationIconButton(deps: IconPickersDeps, iconName: any)
   const iconButtonIconPreviewElement = String(iconName || ''),
     iconButtonIconLabelElement = deps.navigationIconButtonElement.querySelector('i'),
     iconButtonIconUrl = deps.navigationIconButtonElement.querySelector('span'),
-    duplicateCandidate = deps.runDual(iconButtonIconPreviewElement)
+    duplicateCandidate = deps.resolveMdiIconUrl(iconButtonIconPreviewElement)
   ;(iconButtonIconLabelElement.hidden = !duplicateCandidate),
     (iconButtonIconLabelElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (iconButtonIconLabelElement.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
@@ -150,7 +152,7 @@ export function renderTitleButtonIconPreview(deps: IconPickersDeps, titleButtonI
   const effectIconValueValue = String(titleButtonIconName || ''),
     effectIconPreviewElementBar = deps.ibeIconButtonElement.querySelector('i'),
     titleButtonIconValue = deps.ibeIconButtonElement.querySelector('span'),
-    duplicateCandidate = deps.runDual(effectIconValueValue)
+    duplicateCandidate = deps.resolveMdiIconUrl(effectIconValueValue)
   ;(effectIconPreviewElementBar.hidden = !duplicateCandidate),
     (effectIconPreviewElementBar.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (effectIconPreviewElementBar.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
@@ -164,7 +166,7 @@ export function renderEntityIconButtonPreview(deps: IconPickersDeps, iconName: a
     includes = ['device-button', 'presence-sensor'].includes(deps.removedComponent()?.type),
     titleIconLabelElement = deps.iconButtonIconButtonElement.querySelector('i'),
     titleIconUrl = deps.iconButtonIconButtonElement.querySelector('span'),
-    duplicateCandidate = deps.runDual(titleIconPreviewElement)
+    duplicateCandidate = deps.resolveMdiIconUrl(titleIconPreviewElement)
   ;(titleIconLabelElement.hidden = !duplicateCandidate),
     (titleIconLabelElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (titleIconLabelElement.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
@@ -179,7 +181,7 @@ export function renderLightStatisticsIconPreview(deps: IconPickersDeps, iconName
   const titleButtonIconValueState = String(iconName || ''),
     titleIconPreviewElementElement = deps.titleButtonIconButtonElement.querySelector('i'),
     statisticsIconValue = deps.titleButtonIconButtonElement.querySelector('span'),
-    duplicateCandidate = deps.runDual(titleButtonIconValueState)
+    duplicateCandidate = deps.resolveMdiIconUrl(titleButtonIconValueState)
   ;(titleIconPreviewElementElement.hidden = !duplicateCandidate),
     (titleIconPreviewElementElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (titleIconPreviewElementElement.style.webkitMaskImage = duplicateCandidate
@@ -196,7 +198,7 @@ export function renderLightStatisticsButtonIcon(deps: IconPickersDeps, iconName:
   const statisticsIconPreviewElement = String(iconName ?? 'mdi:lightbulb-group-outline'),
     statisticsIconLabelElement = deps.lightStatisticsIconButtonElement.querySelector('i'),
     statisticsIconUrl = deps.lightStatisticsIconButtonElement.querySelector('span'),
-    duplicateCandidate = deps.runDual(statisticsIconPreviewElement)
+    duplicateCandidate = deps.resolveMdiIconUrl(statisticsIconPreviewElement)
   ;(statisticsIconLabelElement.hidden = !duplicateCandidate),
     (statisticsIconLabelElement.style.maskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
     (statisticsIconLabelElement.style.webkitMaskImage = duplicateCandidate ? 'url("' + duplicateCandidate + '")' : ''),
@@ -230,7 +232,7 @@ export function enhanceEntityCopyButton(
 ) {
   if (!copyButtonHostElement || copyButtonHostElement.dataset.entityCopyReady === 'true')
     return copyButtonHostElement._entityCopySync
-  deps.runFallback(copyButtonHostElement)
+  deps.ensureInspectorPickerValueSpan(copyButtonHostElement)
   const entityCopyRowElement = domElement(document, 'div', 'entity-picker-field-row')
   const entityCopyButtonElement = document.createElement('button')
   ;(entityCopyButtonElement.type = 'button'),
@@ -308,7 +310,7 @@ export function hideIconNameTooltip(deps: IconPickersDeps) {
 }
 
 export function showIconNameTooltip(deps: IconPickersDeps, iconTooltipElementElement: any, tooltipLabel: any) {
-  deps.runLower()
+  deps.hideIconNameTooltip()
   const iconTooltipElementPanel = iconTooltipElementElement.closest('dialog')
   if (!iconTooltipElementPanel?.open || !tooltipLabel) return
   const iconTooltipElementSection = document.createElement('div')
@@ -329,10 +331,10 @@ export function showIconNameTooltip(deps: IconPickersDeps, iconTooltipElementEle
 }
 
 export function bindIconNameTooltipEvents(deps: IconPickersDeps, hostElement: any, tooltipLabel: any) {
-  hostElement.addEventListener('pointerenter', () => deps.runLeft(hostElement, tooltipLabel)),
-    hostElement.addEventListener('pointerleave', deps.runLower),
-    hostElement.addEventListener('focus', () => deps.runLeft(hostElement, tooltipLabel)),
-    hostElement.addEventListener('blur', deps.runLower)
+  hostElement.addEventListener('pointerenter', () => deps.showIconNameTooltip(hostElement, tooltipLabel)),
+    hostElement.addEventListener('pointerleave', deps.hideIconNameTooltip),
+    hostElement.addEventListener('focus', () => deps.showIconNameTooltip(hostElement, tooltipLabel)),
+    hostElement.addEventListener('blur', deps.hideIconNameTooltip)
 }
 
 export function bindIconListInfiniteScroll(deps: IconPickersDeps, iconTooltipElementList: any, loadMore: any) {

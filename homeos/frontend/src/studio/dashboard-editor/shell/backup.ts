@@ -128,18 +128,18 @@ export interface CopyBackupPickersDeps {
   renderPopupEntityOptions: any
   requestJson: any
   resolveAssetPreviewUrl: any
-  runConfig: any
-  runCopyBackup: any
-  runCopyLast: any
-  runCopyTwin: any
-  runExtraAlt: any
-  runExtraVariant: any
-  runMode: any
-  runOuter: any
-  runPortion: any
-  runSegment: any
-  runShadow: any
-  runState: any
+  positionCustomSelectMenu: any
+  renderCopyBackupDialog: any
+  requestDeleteAssetFolder: any
+  clickPopupListOption: any
+  resolveEntityPickerConfig: any
+  renderRelatedPopupEntityOptions: any
+  formatEntitySummary: any
+  ensureIconListPaginationState: any
+  resolveEntityCatalog: any
+  findIconVisibilityVirtualEntity: any
+  closeOtherPickerMenus: any
+  closeCustomSelect: any
   selectedComponentIdsFromDom: any
   setComponentsRotation: any
   syncPopupEntityButton: any
@@ -187,11 +187,11 @@ export function titleButtonMenuDeps(deps: CopyBackupPickersDeps) {
     get canDeleteAssetFolder() {
       return deps.canDeleteAssetFolder
     },
-    get runState() {
-      return deps.runState
+    get closeCustomSelect() {
+      return deps.closeCustomSelect
     },
-    get runConfig() {
-      return deps.runConfig
+    get positionCustomSelectMenu() {
+      return deps.positionCustomSelectMenu
     },
     get closeProjectMenu() {
       return deps.closeProjectMenu
@@ -205,11 +205,11 @@ export function titleButtonMenuDeps(deps: CopyBackupPickersDeps) {
     set openCustomSelect(value) {
       deps.editorCtx.openCustomSelect = value
     },
-    get runCopyLast() {
-      return deps.runCopyLast
+    get requestDeleteAssetFolder() {
+      return deps.requestDeleteAssetFolder
     },
-    get runOuter() {
-      return deps.runOuter
+    get ensureIconListPaginationState() {
+      return deps.ensureIconListPaginationState
     },
     get effectVariantUrlState() {
       return deps.effectVariantUrlState
@@ -540,14 +540,14 @@ export function inspectorSyncDeps(deps: CopyBackupPickersDeps) {
     get setComponentsRotation() {
       return deps.setComponentsRotation
     },
-    get runExtraAlt() {
-      return deps.runExtraAlt
+    get resolveEntityPickerConfig() {
+      return deps.resolveEntityPickerConfig
     },
-    get runShadow() {
-      return deps.runShadow
+    get closeOtherPickerMenus() {
+      return deps.closeOtherPickerMenus
     },
-    get runExtraVariant() {
-      return deps.runExtraVariant
+    get renderRelatedPopupEntityOptions() {
+      return deps.renderRelatedPopupEntityOptions
     },
     get resolveAssetPreviewUrl() {
       return deps.resolveAssetPreviewUrl
@@ -685,7 +685,7 @@ export function onPopupListContextmenu(deps: CopyBackupPickersDeps, popupListMen
       },
     ].find((onPopupActionsButtonClick) => onPopupActionsButtonClick.button === popupListMenuEvent)
   if (!popupMenuRect) return false
-  deps.runCopyBackup({
+  deps.renderCopyBackupDialog({
     kind: 'icon',
     title: popupMenuRect.title,
     searchPlaceholder: '搜索图标名称',
@@ -731,7 +731,7 @@ export function onPopupListContextmenu(deps: CopyBackupPickersDeps, popupListMen
       return ((clearOptionState.dataset.editorPickerValue = popupActionTargetIdState.name), clearOptionState)
     },
     onSelect: (popupActionTargetIdValue: any) =>
-      deps.runCopyTwin(popupMenuRect.options, popupMenuRect.datasetKey, popupActionTargetIdValue),
+      deps.clickPopupListOption(popupMenuRect.options, popupMenuRect.datasetKey, popupActionTargetIdValue),
   })
   return true
 }
@@ -757,7 +757,10 @@ export function openEntityCopyBackupPicker(deps: CopyBackupPickersDeps, triggerE
                 'camera',
                 'air-conditioner',
                 'navigation-button',
-              ].find((templatePageMatchValue) => deps.runExtraAlt(templatePageMatchValue).button === triggerElement)
+              ].find(
+                (templatePageMatchValue) =>
+                  deps.resolveEntityPickerConfig(templatePageMatchValue).button === triggerElement,
+              )
   if (!duplicatedPopupIdValue) return false
   const draftGroupEntryState = deps.editorCtx.selectedComponentId
   if (
@@ -768,20 +771,21 @@ export function openEntityCopyBackupPicker(deps: CopyBackupPickersDeps, triggerE
     )
   )
     return true
-  const extraAltResult = deps.runExtraAlt(duplicatedPopupIdValue),
+  const extraAltResult = deps.resolveEntityPickerConfig(duplicatedPopupIdValue),
     draftGroupComponentValue = duplicatedPopupId?.bindings?.entity?.entityId || '',
     targetComponentCollectionState =
       deps
-        .runPortion(duplicatedPopupIdValue)
+        .resolveEntityCatalog(duplicatedPopupIdValue)
         .find(
           (popupDuplicateDraftDocument: any) => popupDuplicateDraftDocument.entityId === draftGroupComponentValue,
         ) || null,
-    insertionCollectionState = duplicatedPopupIdValue === 'scene-mode' ? null : deps.runSegment()[0] || null,
+    insertionCollectionState =
+      duplicatedPopupIdValue === 'scene-mode' ? null : deps.findIconVisibilityVirtualEntity()[0] || null,
     popupToDuplicate = deps
       .editorEntityMatches(duplicatedPopupIdValue, '')
       .findIndex((popupToDuplicateState: any) => popupToDuplicateState.entityId === draftGroupComponentValue)
   return (
-    deps.runCopyBackup({
+    deps.renderCopyBackupDialog({
       kind: 'entity',
       title: '选择实体',
       subtitle: deps.editorPickerComponentTypeLabel(duplicatedPopupIdValue) + ' · ' + deps.entityPickerHintText,
@@ -805,7 +809,7 @@ export function openEntityCopyBackupPicker(deps: CopyBackupPickersDeps, triggerE
       renderItem: (popupDuplicateMatchState: any) =>
         deps.createIconPickerOption(popupDuplicateMatchState, draftGroupComponentValue),
       onSelect: (popupDuplicateMatchValue: any) =>
-        deps.runCopyTwin(extraAltResult.options, 'entityId', popupDuplicateMatchValue),
+        deps.clickPopupListOption(extraAltResult.options, 'entityId', popupDuplicateMatchValue),
     }),
     true
   )
@@ -829,7 +833,7 @@ export function openLightStatisticsCopyBackupPicker(deps: CopyBackupPickersDeps)
         .trim()
         .toLocaleLowerCase('zh-CN')
       return deps
-        .runPortion('light-statistics')
+        .resolveEntityCatalog('light-statistics')
         .map((mappedItemsOrder: any, mappedItemsScope: any) => ({
           entity: mappedItemsOrder,
           index: mappedItemsScope,
@@ -838,7 +842,11 @@ export function openLightStatisticsCopyBackupPicker(deps: CopyBackupPickersDeps)
         .filter(
           ({ entity: popupModuleCopyState }: any) =>
             !duplicatedPopup ||
-            (deps.runMode(popupModuleCopyState) + ' ' + deps.renderNavigationIconPreview(popupModuleCopyState))
+            (
+              deps.formatEntitySummary(popupModuleCopyState) +
+              ' ' +
+              deps.renderNavigationIconPreview(popupModuleCopyState)
+            )
               .toLocaleLowerCase('zh-CN')
               .includes(duplicatedPopup),
         )
@@ -854,8 +862,8 @@ export function openLightStatisticsCopyBackupPicker(deps: CopyBackupPickersDeps)
     popupToDelete = popupDuplicateMatchHandler('').findIndex(
       (popupToDeleteState: any) => popupToDeleteState.entityId === deps.editorCtx.statisticsEntityId,
     ),
-    popupDeleteCandidateState = deps.runSegment()[0] || null
-  deps.runCopyBackup({
+    popupDeleteCandidateState = deps.findIconVisibilityVirtualEntity()[0] || null
+  deps.renderCopyBackupDialog({
     kind: 'entity',
     title: deps.editorCtx.statisticsReplaceIndex >= 0 ? '选择替换实体' : '添加统计实体',
     subtitle: deps.entityPickerHintText,
@@ -878,7 +886,7 @@ export function openLightStatisticsCopyBackupPicker(deps: CopyBackupPickersDeps)
     renderItem: (onDeletePopupConfirmButtonClick: any) =>
       deps.createIconPickerOption(onDeletePopupConfirmButtonClick, deps.editorCtx.statisticsEntityId),
     onSelect: (popupIdToDelete: any) =>
-      deps.runCopyTwin(deps.lightStatisticsEntityOptionsElement, 'lightStatisticsEntityId', popupIdToDelete),
+      deps.clickPopupListOption(deps.lightStatisticsEntityOptionsElement, 'lightStatisticsEntityId', popupIdToDelete),
   })
   return true
 }
@@ -899,7 +907,7 @@ export function openPopupEntityCopyBackupPicker(deps: CopyBackupPickersDeps, pop
   const popupIdMatchValue = popupDeleteDraftDocument.value || '',
     popupIdMatchConfig =
       deps.editorCtx.entities.find((popupIdMatch: any) => popupIdMatch.entityId === popupIdMatchValue) || null,
-    clearPopupModuleReferencesState = deps.runSegment()[0] || null,
+    clearPopupModuleReferencesState = deps.findIconVisibilityVirtualEntity()[0] || null,
     clearPopupModuleReferences = (clearPopupModuleReferencesValue: any) => {
       const groupHeight = String(clearPopupModuleReferencesValue || '')
         .trim()
@@ -908,7 +916,7 @@ export function openPopupEntityCopyBackupPicker(deps: CopyBackupPickersDeps, pop
         (componentNodesState: any) =>
           !componentNodesState.virtual &&
           (!groupHeight ||
-            (deps.runMode(componentNodesState) + ' ' + componentNodesState.entityId)
+            (deps.formatEntitySummary(componentNodesState) + ' ' + componentNodesState.entityId)
               .toLocaleLowerCase('zh-CN')
               .includes(groupHeight)),
       )
@@ -917,7 +925,7 @@ export function openPopupEntityCopyBackupPicker(deps: CopyBackupPickersDeps, pop
       (componentNodes: any) => componentNodes.entityId === popupIdMatchValue,
     )
   return (
-    deps.runCopyBackup({
+    deps.renderCopyBackupDialog({
       kind: 'entity',
       title: '选择弹窗实体',
       subtitle: deps.entityPickerHintText,
@@ -940,7 +948,7 @@ export function openPopupEntityCopyBackupPicker(deps: CopyBackupPickersDeps, pop
       renderSelectedContent: () => [deps.createEditorPickerCurrentEntity(popupIdMatchConfig)],
       renderSelectedActions: () => [deps.createEditorEntityPickerOption('不使用实体', !popupIdMatchValue)],
       onSelect: (onPopupModuleCloseButtonClick: any) =>
-        deps.runCopyTwin(popupEntityOptionsElement, 'popupActionEntityId', onPopupModuleCloseButtonClick),
+        deps.clickPopupListOption(popupEntityOptionsElement, 'popupActionEntityId', onPopupModuleCloseButtonClick),
     }),
     true
   )
@@ -962,7 +970,7 @@ export function onPopupModuleCancelButtonClick(deps: CopyBackupPickersDeps) {
         (onPopupModuleEntityButtonClick: any) =>
           onPopupModuleEntityButtonClick.entityId === onPopupModuleCancelButtonClickState,
       ) || null,
-    isPopupModuleEntityMenuHidden = deps.runSegment()[0] || null,
+    isPopupModuleEntityMenuHidden = deps.findIconVisibilityVirtualEntity()[0] || null,
     isPopupModuleEntityMenuHiddenHandler = (onSoundToggleButtonClickState: any) => {
       const soundToggleDocument = String(onSoundToggleButtonClickState || '')
         .trim()
@@ -976,7 +984,11 @@ export function onPopupModuleCancelButtonClick(deps: CopyBackupPickersDeps) {
           ({ entity: onShowPageEditorButtonClickValue }: any) =>
             !onShowPageEditorButtonClickValue.virtual &&
             (!soundToggleDocument ||
-              (deps.runMode(onShowPageEditorButtonClickValue) + ' ' + onShowPageEditorButtonClickValue.entityId)
+              (
+                deps.formatEntitySummary(onShowPageEditorButtonClickValue) +
+                ' ' +
+                onShowPageEditorButtonClickValue.entityId
+              )
                 .toLocaleLowerCase('zh-CN')
                 .includes(soundToggleDocument)),
         )
@@ -1002,7 +1014,7 @@ export function onPopupModuleCancelButtonClick(deps: CopyBackupPickersDeps) {
         onPopupModuleEntitySearchInputInput.entityId === onPopupModuleCancelButtonClickState,
     )
   return (
-    deps.runCopyBackup({
+    deps.renderCopyBackupDialog({
       kind: 'entity',
       title: '选择模块实体',
       subtitle: deps.entityPickerHintText,
@@ -1032,7 +1044,7 @@ export function onPopupModuleCancelButtonClick(deps: CopyBackupPickersDeps) {
         deps.createEditorEntityPickerOption('不使用实体', !onPopupModuleCancelButtonClickState),
       ],
       onSelect: (onPopupNameCancelButtonClickState: any) =>
-        deps.runCopyTwin(
+        deps.clickPopupListOption(
           deps.popupModuleEntityOptionsElement,
           'popupModuleEntityId',
           onPopupNameCancelButtonClickState,

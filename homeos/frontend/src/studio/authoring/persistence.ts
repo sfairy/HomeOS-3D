@@ -824,7 +824,7 @@ export async function flushAutosave(runtime: StudioAppRuntime): Promise<void> {
   runtime.appCtx.isInteractionDeferredSave = false
   window.clearTimeout(runtime.appCtx.autosaveTimeoutId), (runtime.appCtx.autosaveTimeoutId = null)
   try {
-    await runtime.runStudioSaveOnce('autosave')
+    await runtime.flushStudioSaveOnce('autosave')
   } finally {
     for (const saveWaiter of runtime.saveWaiterResolvers) saveWaiter()
     runtime.saveWaiterResolvers.clear(), runtime.scheduleAutosave()
@@ -851,7 +851,7 @@ export function sceneSyncFlushIsDirty(runtime: StudioAppRuntime): boolean {
 
 export async function flushSceneSyncRuntime(runtime: StudioAppRuntime): Promise<'saved' | 'conflict' | 'failed'> {
   try {
-    const sceneSyncFlushResult = await runtime.runStudioSaveOnce('autosave')
+    const sceneSyncFlushResult = await runtime.flushStudioSaveOnce('autosave')
     if (sceneSyncFlushResult.ok) return 'saved'
     return sceneSyncFlushResult.reason === 'conflict' || sceneSyncFlushResult.reason === 'confirmation-required'
       ? 'conflict'

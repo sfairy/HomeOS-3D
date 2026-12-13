@@ -35,8 +35,8 @@ interface CameraInspectorContext {
   findReplaceableComponents: any
   getSelectedComponentId: any
   mutateDocument: any
-  runAuxLower: any
-  runExtraFallback: any
+  collectChangedCameraStyleKeys: any
+  syncPopupEntityPickerButton: any
   selectedComponentIdsSet: any
   syncComponentActionControls: any
 }
@@ -57,7 +57,7 @@ export function syncCameraInspector(ctx: CameraInspectorContext, cameraComponent
     cameraWidthPx = Number(cameraPosition.width || 100),
     cameraHeightPx = Number(cameraPosition.height || 100)
   ;(ctx.cameraLabelElement.value = cameraProperties.label || ''),
-    ctx.runExtraFallback(cameraComponent),
+    ctx.syncPopupEntityPickerButton(cameraComponent),
     setInspectorToggle(ctx.cameraMediaVisibleElement, cameraProperties.mediaVisible !== false)
   // 视频来源：`entity` 走 HA 实体（HLS→MJPEG→快照），`go2rtc` 走局域网地址（同源 MSE 中继）。
   const cameraSource = cameraProperties.cameraSource === 'go2rtc' ? 'go2rtc' : 'entity'
@@ -118,7 +118,7 @@ export function syncCameraInspector(ctx: CameraInspectorContext, cameraComponent
     (ctx.cameraRotationElement.disabled = false),
     (ctx.cameraScaleElement.disabled = false)
   const cameraReplaceableCount = ctx.findReplaceableComponents(cameraComponent).length,
-    cameraApplyTargetCount = ctx.runAuxLower(cameraComponent).length
+    cameraApplyTargetCount = ctx.collectChangedCameraStyleKeys(cameraComponent).length
   ;(ctx.cameraApplyStyleElement.disabled = !cameraReplaceableCount || !cameraApplyTargetCount),
     (ctx.cameraApplyCountElement.textContent = cameraApplyTargetCount + ' 项修改'),
     (ctx.cameraApplyStyleElement.textContent = '一键应用到同类型控件')

@@ -112,9 +112,9 @@ interface InspectorSyncDeps {
   coverMotorButtonElement: any
   mutateDocument: any
   setComponentsRotation: any
-  runExtraAlt: any
-  runShadow: any
-  runExtraVariant: any
+  resolveEntityPickerConfig: any
+  closeOtherPickerMenus: any
+  renderRelatedPopupEntityOptions: any
   resolveAssetPreviewUrl: any
   entitiesByEntityId: any
   devicesByDeviceId: any
@@ -623,18 +623,18 @@ export function sharedReferenceIdCore(
   onShowEditorPreviewButtonClick: any,
   onShowDashboardPreviewButtonClick = [onShowEditorPreviewButtonClick],
 ) {
-  const extraAltResult = deps.runExtraAlt(onShowEditorPreviewButtonClick)
+  const extraAltResult = deps.resolveEntityPickerConfig(onShowEditorPreviewButtonClick)
   extraAltResult.button.addEventListener('click', () => {
     const effectAssetIdState = onShowDashboardPreviewButtonClick.includes(deps.removedComponent()?.type)
         ? deps.removedComponent().type
         : onShowEditorPreviewButtonClick,
-      extraAltResult = deps.runExtraAlt(effectAssetIdState),
+      extraAltResult = deps.resolveEntityPickerConfig(effectAssetIdState),
       menuWasHidden = extraAltResult.menu.hidden
-    deps.runShadow(menuWasHidden ? extraAltResult.except : null),
+    deps.closeOtherPickerMenus(menuWasHidden ? extraAltResult.except : null),
       (extraAltResult.menu.hidden = !menuWasHidden),
       extraAltResult.button.setAttribute('aria-expanded', String(menuWasHidden)),
       menuWasHidden &&
-        (deps.runExtraVariant(extraAltResult.search.value, effectAssetIdState),
+        (deps.renderRelatedPopupEntityOptions(extraAltResult.search.value, effectAssetIdState),
         deps.resolveAssetPreviewUrl(effectAssetIdState),
         window.requestAnimationFrame(() => {
           deps.resolveAssetPreviewUrl(effectAssetIdState),
@@ -647,14 +647,14 @@ export function sharedReferenceIdCore(
       const effectAssetRecordState = onShowDashboardPreviewButtonClick.includes(deps.removedComponent()?.type)
         ? deps.removedComponent().type
         : onShowEditorPreviewButtonClick
-      deps.runExtraVariant(extraAltResult.search.value, effectAssetRecordState)
+      deps.renderRelatedPopupEntityOptions(extraAltResult.search.value, effectAssetRecordState)
     }),
     extraAltResult.options.addEventListener('click', (onSoundToggleButtonClick: any) => {
       const soundToggleDocumentElement = onSoundToggleButtonClick.target.closest('[data-entity-id]'),
         effectAssetSize = deps.selectedComponentId
       if (!soundToggleDocumentElement || !effectAssetSize) return
       const pickedEntityId = soundToggleDocumentElement.dataset.entityId
-      deps.runShadow(),
+      deps.closeOtherPickerMenus(),
         deps.mutateDocument((soundToggleError: any) => {
           const soundToggleErrorState = findComponent(soundToggleError, effectAssetSize)?.component
           if (!soundToggleErrorState || !onShowDashboardPreviewButtonClick.includes(soundToggleErrorState.type)) return

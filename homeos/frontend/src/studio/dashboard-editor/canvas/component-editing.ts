@@ -59,7 +59,7 @@ export interface ComponentEditingDeps {
   renderCopyScaleOptions: any
   renderCopyTargetOptions: any
   requestJson: any
-  runStore: any
+  normalizeHexColor: any
   selectComponent: any
   setComponentScope: any
   setComponentsVisibility: any
@@ -242,7 +242,7 @@ export function openComponentMenu(deps: ComponentEditingDeps, menuEvent: any, op
         deps.editorCtx.activeProject?.document,
         labelColorComponentId,
       )?.component
-      return deps.runStore(labelColorComponent?.style?.editorLabelColor)
+      return deps.normalizeHexColor(labelColorComponent?.style?.editorLabelColor)
     }),
     sharedLabelColor = labelColorValues.every((labelColorValue) => labelColorValue === labelColorValues[0])
       ? labelColorValues[0]
@@ -528,7 +528,7 @@ export function setComponentsLabelColor(
 ) {
   const labelColorTargetIds = [...new Set(labelColorComponentIds || [])]
   if (!labelColorTargetIds.length) return
-  const storedLabelColor = deps.runStore(newLabelColorValue)
+  const storedLabelColor = deps.normalizeHexColor(newLabelColorValue)
   deps.mutateDocument((labelColorDocument: any) => {
     for (const sortedLabelColorComponentId of labelColorTargetIds) {
       const targetLabelColorComponent = findComponent(labelColorDocument, sortedLabelColorComponentId)?.component
@@ -569,7 +569,7 @@ export function renderComponentList(
         listComponent.id === deps.editorCtx.selectedComponentId,
       ),
       componentItemElement.classList.toggle('group-item', listComponent.type === 'group')
-    const storedLabelColor = deps.runStore(listComponent.style?.editorLabelColor)
+    const storedLabelColor = deps.normalizeHexColor(listComponent.style?.editorLabelColor)
     componentItemElement.classList.toggle('has-color-label', !!storedLabelColor),
       storedLabelColor && componentItemElement.style.setProperty('--element-label-color', storedLabelColor)
     const itemIconElement = document.createElement('i')

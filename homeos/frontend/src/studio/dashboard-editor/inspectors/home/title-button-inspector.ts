@@ -6,8 +6,8 @@ interface TitleButtonInspectorContext {
   activeProject: any
   findReplaceableComponents: any
   renderLightStatisticsIconPreview: any
-  runAltOuter: any
-  runExtraFallback: any
+  collectChangedTitleButtonStyleKeys: any
+  syncPopupEntityPickerButton: any
   selectedComponentIdsSet: any
   syncComponentActionControls: any
   titleButtonActionControlsElement: any
@@ -65,7 +65,7 @@ export function syncTitleButtonInspector(ctx: TitleButtonInspectorContext, title
     titleWidthPx = Number(titlePosition.width || 100),
     titleHeightPx = Number(titlePosition.height || 100)
   ;(ctx.titleButtonLabelElement.value = titleProperties.label || ''),
-    ctx.runExtraFallback(titleButtonComponent),
+    ctx.syncPopupEntityPickerButton(titleButtonComponent),
     setInspectorToggle(ctx.titleButtonMainVisibleElement, titleProperties.mainTextVisible !== false),
     setInspectorToggle(ctx.titleButtonSecondaryVisibleElement, titleProperties.secondaryTextVisible !== false),
     setInspectorToggle(ctx.titleButtonFrameVisibleElement, titleProperties.frameVisible !== false),
@@ -123,7 +123,7 @@ export function syncTitleButtonInspector(ctx: TitleButtonInspectorContext, title
     titleSizeInputElement.disabled = isTitleMultiSelection
   ;(ctx.titleButtonRotationElement.disabled = false), (ctx.titleButtonScaleElement.disabled = false)
   const titleReplaceableCount = ctx.findReplaceableComponents(titleButtonComponent).length,
-    titleApplyTargetCount = ctx.runAltOuter(titleButtonComponent).length
+    titleApplyTargetCount = ctx.collectChangedTitleButtonStyleKeys(titleButtonComponent).length
   ;(ctx.titleButtonApplyStyleElement.disabled = !titleReplaceableCount || !titleApplyTargetCount),
     (ctx.titleButtonApplyCountElement.textContent = titleApplyTargetCount + ' 项修改'),
     (ctx.titleButtonApplyStyleElement.textContent = '一键应用到同类型控件'),

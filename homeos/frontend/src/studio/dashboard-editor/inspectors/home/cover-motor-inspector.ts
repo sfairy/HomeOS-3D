@@ -405,7 +405,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
   applyPageBackgroundInspector(createdInstanceConfig, ctx)
   const startsWith = String(createdInstanceConfig?.bindings?.entity?.entityId || '').startsWith('cover.')
   if (((ctx.coverSettingsInspectorElement.hidden = !hasInspector || !startsWith), !hasInspector)) {
-    ctx.runShadow(),
+    ctx.closeOtherPickerMenus(),
       (ctx.inspectorEmptyElement.querySelector('p').textContent = createdInstanceConfig
         ? '“' + componentLabel(createdInstanceConfig) + '”的专属属性尚未实现。'
         : '选择一个控件开始编辑。')
@@ -545,7 +545,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         for (const lightEntity of lightEntities) {
           const entityOptionElement = document.createElement('option')
           ;(entityOptionElement.value = lightEntity.entityId),
-            (entityOptionElement.textContent = ctx.runMode(lightEntity)),
+            (entityOptionElement.textContent = ctx.formatEntitySummary(lightEntity)),
             entitySelectElement.append(entityOptionElement)
         }
         if (
@@ -559,7 +559,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
           )
           ;(missingEntityOptionElement.value = boundLightEntityId),
             (missingEntityOptionElement.textContent = missingBoundLightEntity
-              ? ctx.runMode(missingBoundLightEntity)
+              ? ctx.formatEntitySummary(missingBoundLightEntity)
               : '已绑定实体（当前楼层未找到）'),
             entitySelectElement.append(missingEntityOptionElement)
         }
@@ -580,7 +580,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
           : 'ibe-icon'
         : 'ibe-asset'
       : 'ibe-entity'
-    ctx.runShadow(openMenuName)
+    ctx.closeOtherPickerMenus(openMenuName)
     const effectProperties = createdInstanceConfig.properties || {},
       effectPosition = createdInstanceConfig.position || {},
       effectCanvasWidthPx = Number(ctx.activeProject.document.canvas.width || 2778),
@@ -596,7 +596,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       (realtimeCheckboxElement.disabled = false),
         (realtimeCheckboxElement.title = ''),
         realtimeCheckboxElement.closest('.check-row')?.classList.remove('is-disabled')
-    ctx.runExtraFallback(createdInstanceConfig),
+    ctx.syncPopupEntityPickerButton(createdInstanceConfig),
       ctx.syncEffectAssetSelection(createdInstanceConfig),
       ctx.renderTitleButtonIconPreview(effectProperties.icon || ''),
       (ctx.ibeIconOffColorElement.value = effectProperties.iconOffColor || '#9aa5ad'),
@@ -675,7 +675,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
       (ctx.ibeActionSectionElement.hidden = isEffectLayer),
       (ctx.ibeEffectSectionElement.hidden = !isEffectLayer)
     const effectReplaceableCount = ctx.findReplaceableComponents(createdInstanceConfig).length,
-      effectApplyTargetCount = ctx.runAuxAlt(createdInstanceConfig).length
+      effectApplyTargetCount = ctx.collectChangedIconButtonEffectStyleKeys(createdInstanceConfig).length
     ;(ctx.ibeApplyStyleElement.disabled = !effectReplaceableCount || !effectApplyTargetCount),
       (ctx.ibeApplyCountElement.textContent = effectApplyTargetCount + ' 项修改'),
       (ctx.ibeApplyStyleElement.textContent = '一键应用到同类型控件'),
@@ -683,7 +683,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     return
   }
   if (isAirConditioner) {
-    ctx.runShadow(ctx.airConditionerEntityMenuElement.hidden ? null : 'air-conditioner-entity'),
+    ctx.closeOtherPickerMenus(ctx.airConditionerEntityMenuElement.hidden ? null : 'air-conditioner-entity'),
       ctx.syncAirConditionerInspector(createdInstanceConfig)
     return
   }
@@ -693,7 +693,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         ? null
         : 'title-button-icon'
       : 'title-button-entity'
-    ctx.runShadow(titleMenuName), ctx.syncTitleButtonInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(titleMenuName), ctx.syncTitleButtonInspector(createdInstanceConfig)
     return
   }
   if (isLightStatisticsComponent) {
@@ -704,7 +704,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
           : 'light-statistics-icon'
         : 'light-statistics-action-entity'
       : 'light-statistics-entity'
-    ctx.runShadow(statisticsMenuName), ctx.syncLightStatisticsInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(statisticsMenuName), ctx.syncLightStatisticsInspector(createdInstanceConfig)
     return
   }
   if (isIconButtonLike) {
@@ -713,50 +713,50 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
         ? null
         : 'icon-button-icon'
       : 'icon-button-entity'
-    ctx.runShadow(iconButtonMenuName), ctx.syncIconButtonInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(iconButtonMenuName), ctx.syncIconButtonInspector(createdInstanceConfig)
     return
   }
   if (isCamera) {
-    ctx.runShadow(ctx.cameraEntityMenuElement.hidden ? null : 'camera-entity'),
+    ctx.closeOtherPickerMenus(ctx.cameraEntityMenuElement.hidden ? null : 'camera-entity'),
       ctx.syncCameraInspector(createdInstanceConfig)
     return
   }
   if (isVacuumMap) {
-    ctx.runShadow(ctx.vacuumMapEntityMenuElement.hidden ? null : 'vacuum-map-entity'),
+    ctx.closeOtherPickerMenus(ctx.vacuumMapEntityMenuElement.hidden ? null : 'vacuum-map-entity'),
       ctx.syncVacuumMapInspector(createdInstanceConfig)
     return
   }
   if (navigationLabelInput) {
-    ctx.runShadow(ctx.navigationIconMenuElement.hidden ? null : 'navigation-icon'),
+    ctx.closeOtherPickerMenus(ctx.navigationIconMenuElement.hidden ? null : 'navigation-icon'),
       ctx.syncNavigationInspector(createdInstanceConfig)
     return
   }
   if (isTime) {
-    ctx.runShadow(), ctx.runExtraPeer(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(), ctx.renderTimeInspector(createdInstanceConfig)
     return
   }
   if (isDate) {
-    ctx.runShadow(), ctx.syncTimeInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(), ctx.syncTimeInspector(createdInstanceConfig)
     return
   }
   if (isWeather) {
-    ctx.runShadow(), ctx.syncWeatherInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(), ctx.syncWeatherInspector(createdInstanceConfig)
     return
   }
   if (isPanelFrame) {
-    ctx.runShadow()
+    ctx.closeOtherPickerMenus()
     return
   }
   if (isLineChart) {
-    ctx.runShadow(), ctx.syncLineChartInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(), ctx.syncLineChartInspector(createdInstanceConfig)
     return
   }
   if (isEventLogWall) {
-    ctx.runShadow(), ctx.syncEventLogWallInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(), ctx.syncEventLogWallInspector(createdInstanceConfig)
     return
   }
   if (isNavigationButton) {
-    ctx.runShadow(), ctx.syncPanelFrameInspector(createdInstanceConfig)
+    ctx.closeOtherPickerMenus(), ctx.syncPanelFrameInspector(createdInstanceConfig)
     return
   }
   const imageProperties = createdInstanceConfig.properties || {},
@@ -767,7 +767,7 @@ export function coverMotorButtonElement(ctx: CoverMotorInspectorContext) {
     imageHeightPx = Number(imagePosition.height || 100)
   ;(ctx.imageTypeElement.value = '图片'),
     (ctx.imageLabelElement.value = imageProperties.label || ''),
-    ctx.runExtraFallback(createdInstanceConfig),
+    ctx.syncPopupEntityPickerButton(createdInstanceConfig),
     ctx.syncImageAssetSelection(createdInstanceConfig),
     (ctx.imageOpacityInputElement.value = roundField(Number(imageProperties.opacity ?? 1) * 100)),
     (ctx.imageLeftInputElement.value = roundField(

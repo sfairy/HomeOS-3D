@@ -4,7 +4,7 @@ import { inspectorComponentMetrics } from '../basic'
 
 interface WeatherInspectorContext {
   activeProject: any
-  runExtraFallback: any
+  syncPopupEntityPickerButton: any
   weatherConditionVisibleElement: any
   weatherForecastEnabledElement: any
   weatherHumidityVisibleElement: any
@@ -38,7 +38,7 @@ export function syncWeatherInspector(ctx: WeatherInspectorContext, weatherCompon
       scale: LINE_CHART_DEFAULT_THRESHOLD_TOKENS,
       rotation: LINE_CHART_DEFAULT_THRESHOLD_TOKENSState,
     }: any = inspectorComponentMetrics(weatherComponent, ctx.activeProject.document)
-  ctx.runExtraFallback(weatherComponent),
+  ctx.syncPopupEntityPickerButton(weatherComponent),
     (ctx.weatherTypeElement.value = '天气'),
     (ctx.weatherLabelElement.value = availablePropertiesEntry.label || '')
   for (const forecastEnabledElement of ctx.weatherForecastEnabledElement.querySelectorAll(

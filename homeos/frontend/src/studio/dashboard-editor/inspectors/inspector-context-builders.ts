@@ -236,24 +236,24 @@ export interface InspectorContextsDeps {
   renderTitleButtonIconPreview: any
   requestJson: any
   resizeWorkspaceCanvas: any
-  runAlt: any
-  runAltOuter: any
-  runAmount: any
-  runAuxAlt: any
-  runAuxLower: any
-  runBackup: any
-  runCursor: any
-  runExtraFallback: any
-  runExtraLeft: any
-  runExtraLower: any
-  runExtraPeer: any
-  runLimit: any
-  runLocal: any
-  runMode: any
-  runQueue: any
-  runShadow: any
-  runSnapshot: any
-  runZone: any
+  registerOverflowScrollPreviewRow: any
+  collectChangedTitleButtonStyleKeys: any
+  renderLightStatisticsEntityOptions: any
+  collectChangedIconButtonEffectStyleKeys: any
+  collectChangedCameraStyleKeys: any
+  setPickerButtonLabel: any
+  normalizeWhitespace: any
+  syncPopupEntityPickerButton: any
+  syncPopupModuleClimateDeviceType: any
+  syncPopupEntityInputs: any
+  renderTimeInspector: any
+  clearLightStatisticsSelection: any
+  renderLightStatisticsButtonIcon: any
+  formatEntitySummary: any
+  describeEntityDomain: any
+  closeOtherPickerMenus: any
+  formatEntityLabel: any
+  renderLightStatisticsEntityList: any
   selectableEntities: any
   setComponentsRotation: any
   setEditorMode: any
@@ -346,7 +346,7 @@ export function buildTitleButtonInspectorContext(deps: InspectorContextsDeps) {
       return deps.editorCtx.selectedComponentIdsSet
     },
     titleButtonLabelElement: deps.titleButtonLabelElement,
-    runExtraFallback: deps.runExtraFallback,
+    syncPopupEntityPickerButton: deps.syncPopupEntityPickerButton,
     titleButtonMainVisibleElement: deps.titleButtonMainVisibleElement,
     titleButtonSecondaryVisibleElement: deps.titleButtonSecondaryVisibleElement,
     titleButtonFrameVisibleElement: deps.titleButtonFrameVisibleElement,
@@ -390,7 +390,7 @@ export function buildTitleButtonInspectorContext(deps: InspectorContextsDeps) {
     titleButtonScaleElement: deps.titleButtonScaleElement,
     titleButtonRotationElement: deps.titleButtonRotationElement,
     findReplaceableComponents: deps.findReplaceableComponents,
-    runAltOuter: deps.runAltOuter,
+    collectChangedTitleButtonStyleKeys: deps.collectChangedTitleButtonStyleKeys,
     titleButtonApplyStyleElement: deps.titleButtonApplyStyleElement,
     titleButtonApplyCountElement: deps.titleButtonApplyCountElement,
     syncComponentActionControls: deps.syncComponentActionControls,
@@ -413,14 +413,14 @@ export function buildLightStatisticsInspectorContext(deps: InspectorContextsDeps
     set statisticsComponentId(value: any) {
       deps.editorCtx.statisticsComponentId = value
     },
-    runLimit: deps.runLimit,
+    clearLightStatisticsSelection: deps.clearLightStatisticsSelection,
     lightStatisticsLabelElement: deps.lightStatisticsLabelElement,
     lightStatisticsTitleElement: deps.lightStatisticsTitleElement,
-    runExtraFallback: deps.runExtraFallback,
+    syncPopupEntityPickerButton: deps.syncPopupEntityPickerButton,
     lightStatisticsIconVisibleElement: deps.lightStatisticsIconVisibleElement,
     lightStatisticsTitleVisibleElement: deps.lightStatisticsTitleVisibleElement,
     lightStatisticsCountVisibleElement: deps.lightStatisticsCountVisibleElement,
-    runLocal: deps.runLocal,
+    renderLightStatisticsButtonIcon: deps.renderLightStatisticsButtonIcon,
     lightStatisticsIconColorElement: deps.lightStatisticsIconColorElement,
     lightStatisticsIconActiveColorElement: deps.lightStatisticsIconActiveColorElement,
     lightStatisticsIconSizeElement: deps.lightStatisticsIconSizeElement,
@@ -444,12 +444,12 @@ export function buildLightStatisticsInspectorContext(deps: InspectorContextsDeps
     get selectedComponentIdsSet() {
       return deps.editorCtx.selectedComponentIdsSet
     },
-    runBackup: deps.runBackup,
+    setPickerButtonLabel: deps.setPickerButtonLabel,
     lightStatisticsEntityButtonElement: deps.lightStatisticsEntityButtonElement,
     statisticsReplaceIndex: deps.editorCtx.statisticsReplaceIndex,
-    runZone: deps.runZone,
+    renderLightStatisticsEntityList: deps.renderLightStatisticsEntityList,
     lightStatisticsEntityMenuElement: deps.lightStatisticsEntityMenuElement,
-    runAmount: deps.runAmount,
+    renderLightStatisticsEntityOptions: deps.renderLightStatisticsEntityOptions,
     lightStatisticsEntitySearchElement: deps.lightStatisticsEntitySearchElement,
     syncComponentActionControls: deps.syncComponentActionControls,
     lightStatisticsActionControlsElement: deps.lightStatisticsActionControlsElement,
@@ -466,7 +466,7 @@ export function buildCameraInspectorContext(deps: InspectorContextsDeps) {
       return deps.editorCtx.activeProject
     },
     cameraLabelElement: deps.cameraLabelElement,
-    runExtraFallback: deps.runExtraFallback,
+    syncPopupEntityPickerButton: deps.syncPopupEntityPickerButton,
     cameraMediaVisibleElement: deps.cameraMediaVisibleElement,
     cameraSourceOptionsElement: deps.cameraSourceOptionsElement,
     cameraEntityPickerElement: deps.cameraEntityPickerElement,
@@ -493,7 +493,7 @@ export function buildCameraInspectorContext(deps: InspectorContextsDeps) {
       return deps.editorCtx.selectedComponentIdsSet
     },
     findReplaceableComponents: deps.findReplaceableComponents,
-    runAuxLower: deps.runAuxLower,
+    collectChangedCameraStyleKeys: deps.collectChangedCameraStyleKeys,
     cameraApplyStyleElement: deps.cameraApplyStyleElement,
     cameraApplyCountElement: deps.cameraApplyCountElement,
     syncComponentActionControls: deps.syncComponentActionControls,
@@ -515,7 +515,7 @@ export function buildVacuumMapInspectorContext(deps: InspectorContextsDeps) {
       return deps.editorCtx.activeProject
     },
     vacuumMapLabelElement: deps.vacuumMapLabelElement,
-    runExtraFallback: deps.runExtraFallback,
+    syncPopupEntityPickerButton: deps.syncPopupEntityPickerButton,
     vacuumMapOpacityElement: deps.vacuumMapOpacityElement,
     vacuumMapLeftElement: deps.vacuumMapLeftElement,
     vacuumMapTopElement: deps.vacuumMapTopElement,
@@ -674,11 +674,11 @@ export function buildCoverMotorInspectorContext(deps: InspectorContextsDeps): Co
     renderNavigationIconPreview: deps.renderNavigationIconPreview,
     renderTitleButtonIconPreview: deps.renderTitleButtonIconPreview,
     resizeWorkspaceCanvas: deps.resizeWorkspaceCanvas,
-    runAuxAlt: deps.runAuxAlt,
-    runExtraFallback: deps.runExtraFallback,
-    runExtraPeer: deps.runExtraPeer,
-    runMode: deps.runMode,
-    runShadow: deps.runShadow,
+    collectChangedIconButtonEffectStyleKeys: deps.collectChangedIconButtonEffectStyleKeys,
+    syncPopupEntityPickerButton: deps.syncPopupEntityPickerButton,
+    renderTimeInspector: deps.renderTimeInspector,
+    formatEntitySummary: deps.formatEntitySummary,
+    closeOtherPickerMenus: deps.closeOtherPickerMenus,
     selectableEntities: deps.selectableEntities,
     selectedComponentIdsSet: deps.editorCtx.selectedComponentIdsSet,
     setComponentsRotation: deps.setComponentsRotation,
@@ -788,7 +788,7 @@ export async function ensureEntitiesLoaded(
             deps.editorCtx.devices
               .map(
                 (mappedItemsCache: any) =>
-                  [String(mappedItemsCache.deviceId || ''), deps.runCursor(mappedItemsCache.name)] as const,
+                  [String(mappedItemsCache.deviceId || ''), deps.normalizeWhitespace(mappedItemsCache.name)] as const,
               )
               .filter(
                 ([entitiesResponseState, entitiesResponseValue]: any) => entitiesResponseState && entitiesResponseValue,
@@ -831,7 +831,7 @@ export async function ensureEntitiesLoaded(
             deps.editorCtx.entityResourcesByDeviceId,
             deps.editorCtx.devices,
           ),
-          deps.runExtraLower(),
+          deps.syncPopupEntityInputs(),
           (entitiesResponseConfig || devicesResponseState) &&
             deps.writeError({
               preserveRecovery: !!deps.editorCtx.recoverySnapshot,
@@ -944,17 +944,21 @@ export function initialPopupId(deps: InspectorContextsDeps) {
     customPopupListState = deps.editorCtx.entities.find(
       (renderPopupListState: any) => renderPopupListState.entityId === customPopupList,
     ),
-    customPopupListName = customPopupListState ? deps.runSnapshot(customPopupListState) : '',
+    customPopupListName = customPopupListState ? deps.formatEntityLabel(customPopupListState) : '',
     // 按钮显示名而不是实体 ID；ID 由第三个参数进 `title`，悬停仍可排障。
     customPopupListValue = customPopupListState
       ? '[' +
-        deps.runQueue(customPopupListState) +
+        deps.describeEntityDomain(customPopupListState) +
         '] ' +
         (customPopupListName && customPopupListName !== customPopupList ? customPopupListName : '已绑定实体')
       : customPopupList
         ? '已绑定实体'
         : '选择实体'
-  deps.runBackup(deps.popupModuleEntityButtonElement, customPopupListValue, customPopupList || customPopupListValue),
+  deps.setPickerButtonLabel(
+    deps.popupModuleEntityButtonElement,
+    customPopupListValue,
+    customPopupList || customPopupListValue,
+  ),
     (deps.popupModuleEntityButtonElement.dataset.entityId = customPopupList),
     deps.popupModuleEntityButtonElement._entityCopySync?.()
 }
@@ -975,7 +979,7 @@ export function renderPopupModuleEntityOptions(
       .filter(
         ({ entity: popupEntryValue }: any) =>
           !popupEmptyElementState ||
-          (deps.runMode(popupEntryValue) + ' ' + popupEntryValue.entityId)
+          (deps.formatEntitySummary(popupEntryValue) + ' ' + popupEntryValue.entityId)
             .toLocaleLowerCase('zh-CN')
             .includes(popupEmptyElementState),
       )
@@ -1034,7 +1038,7 @@ export function openPopupModuleDialog(deps: InspectorContextsDeps, popupModule: 
     ) || deps.editorCtx.entities[0]
   ;(deps.popupModuleFormElement.elements.entityId.value = popupModule?.entityId || defaultEntity?.entityId || ''),
     (deps.popupModuleFormElement.elements.title.value = popupModule?.title || ''),
-    deps.runExtraLeft(popupModule?.properties?.deviceType || popupModule?.deviceType || 'auto'),
+    deps.syncPopupModuleClimateDeviceType(popupModule?.properties?.deviceType || popupModule?.deviceType || 'auto'),
     (deps.popupModuleEntitySearchElement.value = ''),
     deps.initialPopupId(),
     deps.popupModuleEntityOptionsElement.replaceChildren(),

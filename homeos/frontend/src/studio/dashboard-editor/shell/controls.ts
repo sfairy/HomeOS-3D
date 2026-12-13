@@ -59,7 +59,7 @@ export interface ShellControlsDeps {
   projectActionsMenuElement: any
   renderWorkspaceResolution: any
   requestJsonDeps: any
-  runEntry: any
+  openColorPickerForInput: any
   setWorkspaceHasProject: (...args: any[]) => any
   unbindDisplayDeviceError: any
   value: (...args: any[]) => any
@@ -335,14 +335,14 @@ export function destroyDashboardPreview(
       (deps.colorPickerBoundInputById.set(previewPagePath, true),
       (previewPagePath.title = '打开颜色选择器'),
       previewPagePath.addEventListener('pointerdown', (changedPagePath) => {
-        changedPagePath.preventDefault(), deps.runEntry(previewPagePath)
+        changedPagePath.preventDefault(), deps.openColorPickerForInput(previewPagePath)
       }),
       previewPagePath.addEventListener('click', (renderDashboardDisplayLink) =>
         renderDashboardDisplayLink.preventDefault(),
       ),
       previewPagePath.addEventListener('keydown', (renderDashboardPreviewState) => {
         ;['Enter', ' '].includes(renderDashboardPreviewState.key) &&
-          (renderDashboardPreviewState.preventDefault(), deps.runEntry(previewPagePath))
+          (renderDashboardPreviewState.preventDefault(), deps.openColorPickerForInput(previewPagePath))
       }))
   })
 }

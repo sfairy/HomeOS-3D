@@ -2054,7 +2054,7 @@ export function bootStudio(): void {
         get rotateLocalPoint() {
           return rotateLocalPoint
         },
-        get runStudioSaveOnce() {
+        get flushStudioSaveOnce() {
           return flushStudioSaveOnce
         },
         get saveConflictDialogElement() {

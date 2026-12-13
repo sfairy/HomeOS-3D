@@ -33,12 +33,12 @@ interface LightStatisticsInspectorContext {
   lightStatisticsTitleWeightElement: any
   lightStatisticsTopElement: any
   lightStatisticsWidthElement: any
-  runAmount: any
-  runBackup: any
-  runExtraFallback: any
-  runLimit: any
-  runLocal: any
-  runZone: any
+  renderLightStatisticsEntityOptions: any
+  setPickerButtonLabel: any
+  syncPopupEntityPickerButton: any
+  clearLightStatisticsSelection: any
+  renderLightStatisticsButtonIcon: any
+  renderLightStatisticsEntityList: any
   selectedComponentIdsSet: any
   statisticsComponentId: any
   statisticsReplaceIndex: any
@@ -52,14 +52,16 @@ export function syncLightStatisticsInspector(ctx: LightStatisticsInspectorContex
     statisticsCanvasHeightPx = Number(ctx.activeProject.document.canvas.height || 1940),
     statisticsWidthPx = Number(statisticsPosition.width || 100),
     statisticsHeightPx = Number(statisticsPosition.height || 100)
-  ctx.statisticsComponentId && ctx.statisticsComponentId !== lightStatisticsComponent.id && ctx.runLimit(),
+  ctx.statisticsComponentId &&
+    ctx.statisticsComponentId !== lightStatisticsComponent.id &&
+    ctx.clearLightStatisticsSelection(),
     (ctx.lightStatisticsLabelElement.value = statisticsProperties.label || ''),
     (ctx.lightStatisticsTitleElement.value = statisticsProperties.title || '数量'),
-    ctx.runExtraFallback(lightStatisticsComponent),
+    ctx.syncPopupEntityPickerButton(lightStatisticsComponent),
     setInspectorToggle(ctx.lightStatisticsIconVisibleElement, statisticsProperties.iconVisible !== false),
     setInspectorToggle(ctx.lightStatisticsTitleVisibleElement, statisticsProperties.titleVisible !== false),
     setInspectorToggle(ctx.lightStatisticsCountVisibleElement, statisticsProperties.countVisible !== false),
-    ctx.runLocal(statisticsProperties.icon ?? 'mdi:lightbulb-group-outline'),
+    ctx.renderLightStatisticsButtonIcon(statisticsProperties.icon ?? 'mdi:lightbulb-group-outline'),
     (ctx.lightStatisticsIconColorElement.value = statisticsProperties.iconColor || '#8b9298'),
     (ctx.lightStatisticsIconActiveColorElement.value = statisticsProperties.iconActiveColor || '#f2a20d'),
     (ctx.lightStatisticsIconSizeElement.value = roundField(Number(statisticsProperties.iconSize ?? 42))),
@@ -101,11 +103,12 @@ export function syncLightStatisticsInspector(ctx: LightStatisticsInspectorContex
     (ctx.lightStatisticsHeightElement.disabled = isStatisticsMultiSelection),
     (ctx.lightStatisticsScaleElement.disabled = false),
     (ctx.lightStatisticsRotationElement.disabled = false),
-    ctx.runBackup(
+    ctx.setPickerButtonLabel(
       ctx.lightStatisticsEntityButtonElement,
       ctx.statisticsReplaceIndex >= 0 ? '选择替换实体' : '选择一个实体',
     ),
-    ctx.runZone(lightStatisticsComponent),
-    ctx.lightStatisticsEntityMenuElement.hidden || ctx.runAmount(ctx.lightStatisticsEntitySearchElement.value),
+    ctx.renderLightStatisticsEntityList(lightStatisticsComponent),
+    ctx.lightStatisticsEntityMenuElement.hidden ||
+      ctx.renderLightStatisticsEntityOptions(ctx.lightStatisticsEntitySearchElement.value),
     ctx.syncComponentActionControls(lightStatisticsComponent, ctx.lightStatisticsActionControlsElement)
 }

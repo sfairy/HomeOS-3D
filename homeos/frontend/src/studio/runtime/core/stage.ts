@@ -344,7 +344,7 @@ export function mountStage(mountOptions: any) {
       get applyLightStates() {
         return applyLightStates
       },
-      get runLightCommand() {
+      get sendLightCommand() {
         return sendLightCommand
       },
       lightControlsElement,
@@ -2707,7 +2707,7 @@ export function mountStage(mountOptions: any) {
       set pendingFloorId(value) {
         ctx.pendingFloorId = value
       },
-      get runModuleSwitchAnimation() {
+      get animateModuleSwitch() {
         return animateModuleSwitch
       },
       get syncLockMotion() {
@@ -3616,7 +3616,7 @@ export function mountStage(mountOptions: any) {
       get readLightState() {
         return readLightState
       },
-      get runLightCommand() {
+      get sendLightCommand() {
         return sendLightCommand
       },
       get screenPointToFloor() {

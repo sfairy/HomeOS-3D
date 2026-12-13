@@ -73,15 +73,15 @@ export interface AssetPickerDeps {
   renderNavigationIconPreview: any
   resolveAssetPreviewUrl: (...args: any[]) => any
   resolveEffectAssetUrl: (...args: any[]) => any
-  runAlt: any
-  runExtraAlt: any
-  runExtraTwin: any
-  runExtraVariant: any
-  runMode: any
-  runPortion: any
-  runQueue: any
-  runSnapshot: any
-  runState: any
+  registerOverflowScrollPreviewRow: any
+  resolveEntityPickerConfig: any
+  resolveAssetFileUrl: any
+  renderRelatedPopupEntityOptions: any
+  formatEntitySummary: any
+  resolveEntityCatalog: any
+  describeEntityDomain: any
+  formatEntityLabel: any
+  closeCustomSelect: any
   syncAssetFolderOptions: (...args: any[]) => any
   titleButtonEntityButtonElement: any
   titleButtonEntityMenuElement: any
@@ -332,11 +332,11 @@ export function resolveEntityPickerConfig(deps: AssetPickerDeps, componentType =
 }
 
 export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, description = '', componentType = 'image') {
-  const extraAltResult = deps.runExtraAlt(componentType),
+  const extraAltResult = deps.resolveEntityPickerConfig(componentType),
     relatedPopupElementView = deps.removedComponent()?.bindings?.entity?.entityId || '',
     relatedPopupElementStore = description.trim().toLocaleLowerCase('zh-CN'),
     relatedPopupElementCache = deps
-      .runPortion(componentType)
+      .resolveEntityCatalog(componentType)
       .map((mappedItemsFlag: any, mappedItemsSlot: any) => ({
         entity: mappedItemsFlag,
         index: mappedItemsSlot,
@@ -344,7 +344,11 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
       .filter(
         ({ entity: relatedPopupElementQueue }: any) =>
           !relatedPopupElementStore ||
-          (deps.runMode(relatedPopupElementQueue) + ' ' + deps.renderNavigationIconPreview(relatedPopupElementQueue))
+          (
+            deps.formatEntitySummary(relatedPopupElementQueue) +
+            ' ' +
+            deps.renderNavigationIconPreview(relatedPopupElementQueue)
+          )
             .toLocaleLowerCase('zh-CN')
             .includes(relatedPopupElementStore),
       )
@@ -379,15 +383,15 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
         )
       const relatedPopupElementSection = document.createElement('span')
       ;(relatedPopupElementSection.className = 'inspector-entity-option-content'),
-        (relatedPopupElementSection.title = deps.runMode(mappedItemsPhase))
+        (relatedPopupElementSection.title = deps.formatEntitySummary(mappedItemsPhase))
       const relatedPopupElementCard = document.createElement('span')
       relatedPopupElementCard.className = 'inspector-entity-option-line inspector-entity-name-line'
       const relatedPopupElementBar = document.createElement('span')
       ;(relatedPopupElementBar.className = 'inspector-entity-kind'),
-        (relatedPopupElementBar.textContent = '[' + deps.runQueue(mappedItemsPhase) + '] ')
+        (relatedPopupElementBar.textContent = '[' + deps.describeEntityDomain(mappedItemsPhase) + '] ')
       const relatedPopupElementList = document.createElement('span')
       ;(relatedPopupElementList.className = 'inspector-entity-name'),
-        (relatedPopupElementList.textContent = deps.runSnapshot(mappedItemsPhase)),
+        (relatedPopupElementList.textContent = deps.formatEntityLabel(mappedItemsPhase)),
         relatedPopupElementCard.append(relatedPopupElementBar, relatedPopupElementList)
       const relatedPopupElementRow = document.createElement('span')
       return (
@@ -395,7 +399,7 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
         (relatedPopupElementRow.textContent = mappedItemsPhase.entityId),
         (relatedPopupElementRow.title = mappedItemsPhase.entityId),
         relatedPopupElementSection.append(relatedPopupElementCard, relatedPopupElementRow),
-        deps.runAlt(relatedPopupElementPanel, relatedPopupElementCard),
+        deps.registerOverflowScrollPreviewRow(relatedPopupElementPanel, relatedPopupElementCard),
         relatedPopupElementPanel.append(relatedPopupElementSection),
         relatedPopupElementPanel
       )
@@ -414,44 +418,44 @@ export function renderRelatedPopupEntityOptions(deps: AssetPickerDeps, descripti
 /**
  * 实体绑定按钮的展示名：只要名字，**不要实体 ID**。
  *
- * `runSnapshot`（`formatEntityLabel`）已经按「设备名 → 实体名」解析，但它的最后一级
+ * `formatEntityLabel` 已经按「设备名 → 实体名」解析，但它的最后一级
  * 仍是实体 ID；这里把它判掉，让调用方统一退到「已绑定实体」这类占位文案。
  */
 function pickerEntityDisplayText(deps: AssetPickerDeps, entity: any): string {
-  const displayedName = String(deps.runSnapshot(entity) || '').trim()
+  const displayedName = String(deps.formatEntityLabel(entity) || '').trim()
   const entityId = String(entity?.entityId || '')
   return displayedName && displayedName !== entityId ? displayedName : ''
 }
 
 export function syncPopupEntityPickerButton(deps: AssetPickerDeps, triggerElement: any) {
-  const extraAltResult = deps.runExtraAlt(triggerElement.type),
+  const extraAltResult = deps.resolveEntityPickerConfig(triggerElement.type),
     relatedPopupElementTarget = triggerElement.bindings?.entity?.entityId || '',
     relatedPopupElementSource = deps
-      .runPortion(triggerElement.type)
+      .resolveEntityCatalog(triggerElement.type)
       .find((relatedPopupElementOrigin: any) => relatedPopupElementOrigin.entityId === relatedPopupElementTarget),
     // 按钮文案只要「[域] 名称」：`light.ke_ting_2` 这类实体 ID 对用户没有语义。
     // 完整摘要（名称 · ID）退到 `title`，悬停排障时仍拿得到。
     relatedPopupElementName = relatedPopupElementSource ? pickerEntityDisplayText(deps, relatedPopupElementSource) : '',
     relatedPopupElementLabel = relatedPopupElementName
-      ? '[' + deps.runQueue(relatedPopupElementSource) + '] ' + relatedPopupElementName
+      ? '[' + deps.describeEntityDomain(relatedPopupElementSource) + '] ' + relatedPopupElementName
       : relatedPopupElementTarget
         ? '已绑定实体'
         : '不使用实体',
     relatedPopupElementDetail = relatedPopupElementSource
-      ? deps.runMode(relatedPopupElementSource)
+      ? deps.formatEntitySummary(relatedPopupElementSource)
       : relatedPopupElementTarget
   let relatedPopupElementDraft = extraAltResult.button.querySelector('.inspector-picker-value')
   relatedPopupElementDraft ||
     ((relatedPopupElementDraft = document.createElement('span')),
     (relatedPopupElementDraft.className = 'inspector-picker-value'),
     extraAltResult.button.replaceChildren(relatedPopupElementDraft),
-    deps.runAlt(extraAltResult.button, relatedPopupElementDraft)),
+    deps.registerOverflowScrollPreviewRow(extraAltResult.button, relatedPopupElementDraft)),
     (relatedPopupElementDraft.textContent = relatedPopupElementLabel),
     (relatedPopupElementDraft.title = relatedPopupElementDetail || relatedPopupElementLabel),
     (extraAltResult.button.dataset.entityId = relatedPopupElementTarget),
     extraAltResult.button._entityCopySync?.(),
     (extraAltResult.search.value = ''),
-    extraAltResult.menu.hidden || deps.runExtraVariant('', triggerElement.type),
+    extraAltResult.menu.hidden || deps.renderRelatedPopupEntityOptions('', triggerElement.type),
     updateRelatedPopup(
       triggerElement,
       extraAltResult.relatedSettings === false ? null : extraAltResult.button.closest('.inspector-picker'),
@@ -459,7 +463,7 @@ export function syncPopupEntityPickerButton(deps: AssetPickerDeps, triggerElemen
 }
 
 export function resolveAssetPreviewUrl(deps: AssetPickerDeps, asset = 'image') {
-  const extraAltResult = deps.runExtraAlt(asset)
+  const extraAltResult = deps.resolveEntityPickerConfig(asset)
   if (extraAltResult.menu.hidden) return
   const assetIdText = extraAltResult.button.getBoundingClientRect(),
     userAssetId = 5,
@@ -513,7 +517,7 @@ export function resolveEffectAssetUrl(deps: AssetPickerDeps, effectAsset: any) {
   const effectVariantUrl = effectAsset?.effectVariant?.url
   return typeof effectVariantUrl == 'string' && effectVariantUrl.startsWith('/api/v1/assets/effect-variant?')
     ? effectVariantUrl
-    : deps.runExtraTwin(effectAsset)
+    : deps.resolveAssetFileUrl(effectAsset)
 }
 
 export function assetMatchesId(_deps: AssetPickerDeps, assetRecord: any, targetAssetId: any) {
@@ -565,7 +569,7 @@ export function syncAssetFolderOptions(deps: AssetPickerDeps, assetSourceKind: a
   if (folderNames) {
     const userAssetList = activeFolderSource === 'user' ? deps.editorCtx.userAssets : deps.editorCtx.userAssetsState
     ;(folderNames.wrapper.hidden = !userAssetList.some((sourceAssetItem: any) => sourceAssetItem.folder)),
-      folderNames.wrapper.hidden && deps.runState(folderNames)
+      folderNames.wrapper.hidden && deps.closeCustomSelect(folderNames)
   }
   folderSelectInputElement.hidden = activeFolderSource !== 'user'
 }
@@ -628,7 +632,7 @@ export function measureAssetImageSize(deps: AssetPickerDeps, measuredAsset: any)
               once: true,
             },
           ),
-          (image.src = deps.runExtraTwin(measuredAsset))
+          (image.src = deps.resolveAssetFileUrl(measuredAsset))
       })
 }
 

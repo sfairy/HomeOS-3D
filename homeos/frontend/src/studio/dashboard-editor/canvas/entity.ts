@@ -30,22 +30,22 @@ export interface EntityLabelsDeps {
   navigationIconValue: (...args: any[]) => any
   removedComponent: any
   renderNavigationIconPreview: any
-  runAlt: any
-  runBackup: any
-  runChunk: (...args: any[]) => any[]
-  runCursor: any
-  runDelta: any
-  runFallback: any
-  runGroup: any
-  runLimit: any
-  runMode: any
-  runOrder: (...args: any[]) => any[]
-  runPortion: any
-  runQueue: any
-  runRange: any
-  runSegment: any
-  runSnapshot: any
-  runSource: any
+  registerOverflowScrollPreviewRow: any
+  setPickerButtonLabel: any
+  collectPageComponents: (...args: any[]) => any[]
+  normalizeWhitespace: any
+  showLightStatisticsMessage: any
+  ensureInspectorPickerValueSpan: any
+  flattenComponentTree: any
+  clearLightStatisticsSelection: any
+  formatEntitySummary: any
+  collectEntityIds: (...args: any[]) => any[]
+  resolveEntityCatalog: any
+  describeEntityDomain: any
+  describeEntityState: any
+  findIconVisibilityVirtualEntity: any
+  formatEntityLabel: any
+  resolveEntityDisplayName: any
 }
 
 export function describeEntityDomain(deps: EntityLabelsDeps, entity: any) {
@@ -64,7 +64,7 @@ export function normalizeWhitespace(_deps: EntityLabelsDeps, text: any) {
 }
 
 export function navigationIconValue(deps: EntityLabelsDeps, entity: any) {
-  return deps.runCursor(deps.editorCtx.deviceNamesByDeviceId.get(String(entity?.deviceId || '')))
+  return deps.normalizeWhitespace(deps.editorCtx.deviceNamesByDeviceId.get(String(entity?.deviceId || '')))
 }
 
 export function resolveEntityDisplayName(
@@ -72,8 +72,8 @@ export function resolveEntityDisplayName(
   entity: any,
   displayName = deps.navigationIconValue(entity),
 ) {
-  const nameCursor = deps.runCursor(entity?.name),
-    originalNameCursor = deps.runCursor(entity?.originalName)
+  const nameCursor = deps.normalizeWhitespace(entity?.name),
+    originalNameCursor = deps.normalizeWhitespace(entity?.originalName)
   // 只回答「这个实体叫什么」：解析不到返回空串，由调用方给占位文案（不回落实体 ID）。
   if (!displayName) return nameCursor || originalNameCursor || ''
   const navigationIconValueState =
@@ -95,7 +95,9 @@ export function formatEntityLabel(deps: EntityLabelsDeps, entity: any, navigatio
   // 解析不到名字就返回空串：实体 ID 只允许出现在下拉的次级行，不能当名字用。
   if (entity?.virtual) return entity.name || ''
   const navigationIconLabel = deps.navigationIconValue(entity),
-    friendlyName = deps.runCursor(navigationIconPreviewElement) || deps.runSource(entity, navigationIconLabel)
+    friendlyName =
+      deps.normalizeWhitespace(navigationIconPreviewElement) ||
+      deps.resolveEntityDisplayName(entity, navigationIconLabel)
   return navigationIconLabel
     ? friendlyName && friendlyName !== navigationIconLabel
       ? navigationIconLabel + ' · ' + friendlyName
@@ -114,20 +116,20 @@ export function formatEntityPrimaryName(deps: EntityLabelsDeps, entity: any) {
   if (!entity) return ''
   if (entity.virtual) return entity.name || ''
   return (
-    deps.runSource(entity, '') ||
-    deps.runCursor(entity.name) ||
-    deps.runCursor(entity.originalName) ||
+    deps.resolveEntityDisplayName(entity, '') ||
+    deps.normalizeWhitespace(entity.name) ||
+    deps.normalizeWhitespace(entity.originalName) ||
     deps.navigationIconValue(entity) ||
     ''
   )
 }
 
 export function formatEntitySummary(deps: EntityLabelsDeps, entity: any) {
-  const entitySnapshot = deps.runSnapshot(entity),
+  const entitySnapshot = deps.formatEntityLabel(entity),
     navigationIconPreviewElementState = entity?.entityId || ''
   return (
     '[' +
-    deps.runQueue(entity) +
+    deps.describeEntityDomain(entity) +
     '] ' +
     entitySnapshot +
     (entitySnapshot && entitySnapshot !== navigationIconPreviewElementState
@@ -200,15 +202,15 @@ export function clearLightStatisticsSelection(deps: EntityLabelsDeps, { clearMes
     (deps.editorCtx.statisticsReplaceIndex = -1),
     (deps.editorCtx.statisticsComponentId = ''),
     (deps.lightStatisticsEntityPendingElement.hidden = true),
-    deps.runBackup(deps.lightStatisticsEntityButtonElement, '选择一个实体'),
-    runBound && deps.runDelta('')
+    deps.setPickerButtonLabel(deps.lightStatisticsEntityButtonElement, '选择一个实体'),
+    runBound && deps.showLightStatisticsMessage('')
 }
 
 export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query = '') {
   if (deps.removedComponent()?.type !== 'light-statistics') return
   const localeLowerCase = query.trim().toLocaleLowerCase('zh-CN'),
     navigationIconLabelElementConfig: HTMLElement[] = deps
-      .runPortion('light-statistics')
+      .resolveEntityCatalog('light-statistics')
       .map((mappedItemsValue: any, mappedItemsConfig: any) => ({
         entity: mappedItemsValue,
         index: mappedItemsConfig,
@@ -218,7 +220,7 @@ export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query
         ({ entity: navigationIconLabelElementRef }: any) =>
           !localeLowerCase ||
           (
-            deps.runMode(navigationIconLabelElementRef) +
+            deps.formatEntitySummary(navigationIconLabelElementRef) +
             ' ' +
             deps.renderNavigationIconPreview(navigationIconLabelElementRef)
           )
@@ -247,15 +249,15 @@ export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query
           )
         const navigationIconUrlElementElement = document.createElement('span')
         ;(navigationIconUrlElementElement.className = 'inspector-entity-option-content'),
-          (navigationIconUrlElementElement.title = deps.runMode(mappedItemsRef))
+          (navigationIconUrlElementElement.title = deps.formatEntitySummary(mappedItemsRef))
         const navigationIconUrlElementPanel = document.createElement('span')
         navigationIconUrlElementPanel.className = 'inspector-entity-option-line inspector-entity-name-line'
         const navigationIconUrlElementSection = document.createElement('span')
         ;(navigationIconUrlElementSection.className = 'inspector-entity-kind'),
-          (navigationIconUrlElementSection.textContent = '[' + deps.runQueue(mappedItemsRef) + '] ')
+          (navigationIconUrlElementSection.textContent = '[' + deps.describeEntityDomain(mappedItemsRef) + '] ')
         const navigationIconUrlElementCard = document.createElement('span')
         ;(navigationIconUrlElementCard.className = 'inspector-entity-name'),
-          (navigationIconUrlElementCard.textContent = deps.runSnapshot(mappedItemsRef)),
+          (navigationIconUrlElementCard.textContent = deps.formatEntityLabel(mappedItemsRef)),
           navigationIconUrlElementPanel.append(navigationIconUrlElementSection, navigationIconUrlElementCard)
         const navigationIconUrlElementBar = document.createElement('span')
         return (
@@ -263,7 +265,7 @@ export function renderLightStatisticsEntityOptions(deps: EntityLabelsDeps, query
           (navigationIconUrlElementBar.textContent = mappedItemsRef.entityId),
           (navigationIconUrlElementBar.title = mappedItemsRef.entityId),
           navigationIconUrlElementElement.append(navigationIconUrlElementPanel, navigationIconUrlElementBar),
-          deps.runAlt(navigationIconUrlElement, navigationIconUrlElementPanel),
+          deps.registerOverflowScrollPreviewRow(navigationIconUrlElement, navigationIconUrlElementPanel),
           navigationIconUrlElement.append(navigationIconUrlElementElement),
           navigationIconUrlElement
         )
@@ -287,13 +289,13 @@ export function addLightStatisticsEntity(
   if (
     navigationIconUrl?.type !== 'light-statistics' ||
     !deps
-      .runPortion('light-statistics')
+      .resolveEntityCatalog('light-statistics')
       .find((renderIconButtonEffectIconPreview: any) => renderIconButtonEffectIconPreview.entityId === entityId)
   )
     return
-  const existingIndex = deps.runOrder(navigationIconUrl).indexOf(entityId)
+  const existingIndex = deps.collectEntityIds(navigationIconUrl).indexOf(entityId)
   if (existingIndex >= 0 && existingIndex !== replaceIndex) {
-    deps.runDelta('该实体已添加，请选择其它实体。', true)
+    deps.showLightStatisticsMessage('该实体已添加，请选择其它实体。', true)
     return
   }
   return (
@@ -313,8 +315,11 @@ export function effectIconName(deps: EntityLabelsDeps) {
     )
   if (!effectIconValueState || !statisticsEntityId || !effectIconValue) return
   const effectIconPreviewElement = deps.removedComponent()
-  if (replaceIndex < 0 && deps.runOrder(effectIconPreviewElement).length >= deps.MAX_LIGHT_STATISTICS_ENTITIES) {
-    deps.runDelta('每个统计控件最多添加 ' + deps.MAX_LIGHT_STATISTICS_ENTITIES + ' 个实体。', true)
+  if (
+    replaceIndex < 0 &&
+    deps.collectEntityIds(effectIconPreviewElement).length >= deps.MAX_LIGHT_STATISTICS_ENTITIES
+  ) {
+    deps.showLightStatisticsMessage('每个统计控件最多添加 ' + deps.MAX_LIGHT_STATISTICS_ENTITIES + ' 个实体。', true)
     return
   }
   return deps
@@ -325,7 +330,7 @@ export function effectIconName(deps: EntityLabelsDeps) {
       )?.component
       if (!effectIconPreviewElementConfig || effectIconPreviewElementConfig.type !== 'light-statistics')
         return 'component-invalid'
-      const orderEntries = deps.runOrder(effectIconPreviewElementConfig),
+      const orderEntries = deps.collectEntityIds(effectIconPreviewElementConfig),
         duplicateIndex = orderEntries.indexOf(statisticsEntityId)
       if (duplicateIndex >= 0 && duplicateIndex !== replaceIndex) return 'duplicate'
       const effectIconPreviewElementRef =
@@ -343,7 +348,7 @@ export function effectIconName(deps: EntityLabelsDeps) {
         effectIconPreviewElementRef &&
           effectIconPreviewElementRef !== statisticsEntityId &&
           delete effectIconPreviewState[String(effectIconPreviewElementRef)],
-        (effectIconPreviewState[statisticsEntityId] = deps.runSnapshot(effectIconValue)),
+        (effectIconPreviewState[statisticsEntityId] = deps.formatEntityLabel(effectIconValue)),
         (effectIconPreviewElementConfig.properties = {
           ...(effectIconPreviewElementConfig.properties || {}),
           entityIds: orderEntries,
@@ -354,17 +359,23 @@ export function effectIconName(deps: EntityLabelsDeps) {
     })
     .then((effectIconPreviewElementEntry: any) =>
       effectIconPreviewElementEntry === 'limit-reached'
-        ? (deps.runDelta('每个统计控件最多添加 ' + deps.MAX_LIGHT_STATISTICS_ENTITIES + ' 个实体。', true),
+        ? (deps.showLightStatisticsMessage(
+            '每个统计控件最多添加 ' + deps.MAX_LIGHT_STATISTICS_ENTITIES + ' 个实体。',
+            true,
+          ),
           effectIconPreviewElementEntry)
         : effectIconPreviewElementEntry === 'duplicate'
-          ? (deps.runDelta('该实体已添加，请选择其它实体。', true), effectIconPreviewElementEntry)
+          ? (deps.showLightStatisticsMessage('该实体已添加，请选择其它实体。', true), effectIconPreviewElementEntry)
           : effectIconPreviewElementEntry === 'component-invalid'
-            ? (deps.runDelta('当前统计控件已发生变化，请重新选择。', true), effectIconPreviewElementEntry)
+            ? (deps.showLightStatisticsMessage('当前统计控件已发生变化，请重新选择。', true),
+              effectIconPreviewElementEntry)
             : ((effectIconPreviewElementEntry !== 'added' && effectIconPreviewElementEntry !== 'replaced') ||
-                (deps.runLimit({
+                (deps.clearLightStatisticsSelection({
                   clearMessage: false,
                 }),
-                deps.runDelta(effectIconPreviewElementEntry === 'replaced' ? '已更换统计实体。' : '已加入统计列表。')),
+                deps.showLightStatisticsMessage(
+                  effectIconPreviewElementEntry === 'replaced' ? '已更换统计实体。' : '已加入统计列表。',
+                )),
               effectIconPreviewElementEntry),
     )
 }
@@ -380,7 +391,7 @@ export function removeLightStatisticsEntityAt(deps: EntityLabelsDeps, entityInde
         effectIconPreviewElementRecord,
       )?.component
       if (!effectIconPreviewElementKey || effectIconPreviewElementKey.type !== 'light-statistics') return
-      const orderEntries = deps.runOrder(effectIconPreviewElementKey),
+      const orderEntries = deps.collectEntityIds(effectIconPreviewElementKey),
         [removedEntityId] = orderEntries.splice(entityIndex, 1),
         effectIconPreviewCache = {
           ...(effectIconPreviewElementKey.properties?.entityLabels || {}),
@@ -392,27 +403,27 @@ export function removeLightStatisticsEntityAt(deps: EntityLabelsDeps, entityInde
           entityLabels: effectIconPreviewCache,
         })
     }),
-    deps.runLimit())
+    deps.clearLightStatisticsSelection())
 }
 
 export function renderLightStatisticsEntityList(deps: EntityLabelsDeps, component = deps.removedComponent()) {
   if (component?.type !== 'light-statistics') return
-  const orderEntries = deps.runOrder(component),
+  const orderEntries = deps.collectEntityIds(component),
     effectIconPreviewElementPath = component.properties?.entityLabels || {}
   deps.lightStatisticsEntityCountElement.textContent = orderEntries.length + ' 个'
   const mappedItemsRecord = orderEntries.map((mappedItemsName, mappedItemsKey) => {
     const effectIconPreviewElementText =
         deps
-          .runPortion('light-statistics')
+          .resolveEntityCatalog('light-statistics')
           .find((effectIconNameState: any) => effectIconNameState.entityId === mappedItemsName) || null,
-      entityStatus = deps.runRange(mappedItemsName, effectIconPreviewElementText),
+      entityStatus = deps.describeEntityState(mappedItemsName, effectIconPreviewElementText),
       effectIconPreviewElementElement = document.createElement('div')
     effectIconPreviewElementElement.className =
       'light-statistics-entity-row ' + entityStatus.tone + (effectIconPreviewElementText ? '' : ' missing')
     const effectIconPreviewElementPanel = document.createElement('div'),
       effectIconPreviewElementSection = document.createElement('strong')
     effectIconPreviewElementSection.textContent = effectIconPreviewElementText
-      ? deps.runSnapshot(effectIconPreviewElementText)
+      ? deps.formatEntityLabel(effectIconPreviewElementText)
       : effectIconPreviewElementPath[String(mappedItemsName)] || mappedItemsName
     const effectIconValueElement = document.createElement('small')
     ;(effectIconValueElement.textContent = mappedItemsName + ' · ' + entityStatus.label),
@@ -453,19 +464,21 @@ export function collectPageComponents(deps: EntityLabelsDeps, page = deps.curren
     mappedItemsText = (page.sharedComponentIds || [])
       .map((mappedItemsCount: any) => mappedItemById.get(mappedItemsCount))
       .filter(Boolean)
-  return deps.runGroup([...(page.components || []), ...mappedItemsText])
+  return deps.flattenComponentTree([...(page.components || []), ...mappedItemsText])
 }
 
 export function findIconVisibilityVirtualEntity(deps: EntityLabelsDeps, page = deps.currentPage()) {
   return deps
-    .runChunk(page)
+    .collectPageComponents(page)
     .some((effectIconLabelElementValue) => effectIconLabelElementValue.type === 'icon-button-effect')
     ? [createIconVisibilityVirtualEntity(page?.path)]
     : []
 }
 
 export function resolveEntityCatalog(deps: EntityLabelsDeps, pageType = 'image') {
-  return pageType === 'scene-mode' ? deps.editorCtx.entities : [...deps.editorCtx.entities, ...deps.runSegment()]
+  return pageType === 'scene-mode'
+    ? deps.editorCtx.entities
+    : [...deps.editorCtx.entities, ...deps.findIconVisibilityVirtualEntity()]
 }
 
 export function registerOverflowScrollPreviewRow(
@@ -512,7 +525,7 @@ export function ensureInspectorPickerValueSpan(deps: EntityLabelsDeps, effectIco
       (effectIconUrl.className = 'inspector-picker-value'),
       (effectIconUrl.textContent = effectIconUrlElementElement.textContent.trim()),
       effectIconUrlElementElement.replaceChildren(effectIconUrl)),
-    deps.runAlt(effectIconUrlElementElement, effectIconUrl),
+    deps.registerOverflowScrollPreviewRow(effectIconUrlElementElement, effectIconUrl),
     effectIconUrl
   )
 }
@@ -523,7 +536,7 @@ export function setPickerButtonLabel(
   label: any,
   renderIconButtonIconPreview = '',
 ) {
-  const fallbackResult = deps.runFallback(triggerButton)
+  const fallbackResult = deps.ensureInspectorPickerValueSpan(triggerButton)
   fallbackResult &&
     ((fallbackResult.textContent = label),
     (fallbackResult.title = renderIconButtonIconPreview || label),
@@ -537,9 +550,9 @@ interface EntityOptionListEntity {
 }
 
 interface EntityOptionListDeps<T extends EntityOptionListEntity> {
-  runQueue: (entity: T) => string
-  runSnapshot: (entity: T) => string
-  runAlt: (button: HTMLElement, nameLine: HTMLElement) => void
+  describeEntityDomain: (entity: T) => string
+  formatEntityLabel: (entity: T) => string
+  registerOverflowScrollPreviewRow: (button: HTMLElement, nameLine: HTMLElement) => void
 }
 
 interface EntityOptionListOptions<T extends EntityOptionListEntity> {
@@ -564,13 +577,13 @@ export function renderEntityOptionButtons<T extends EntityOptionListEntity>(
       const content = domElement(document, 'span', 'inspector-entity-option-content')
       const nameLine = document.createElement('span')
       ;(nameLine.className = 'inspector-entity-option-line inspector-entity-name-line'),
-        (nameLine.textContent = '[' + deps.runQueue(entity) + '] ' + deps.runSnapshot(entity))
+        (nameLine.textContent = '[' + deps.describeEntityDomain(entity) + '] ' + deps.formatEntityLabel(entity))
       const idLine = document.createElement('span')
       return (
         (idLine.className = 'inspector-entity-option-line inspector-entity-id'),
         (idLine.textContent = entity.entityId),
         content.append(nameLine, idLine),
-        deps.runAlt(button, nameLine),
+        deps.registerOverflowScrollPreviewRow(button, nameLine),
         button.append(content),
         button
       )
@@ -594,11 +607,11 @@ export function openScenePopupEntityPicker(
   currentEntityId: string,
   onPick: (entityId: string) => void,
 ) {
-  const selectedEntity = deps.runPortion?.('scene-mode') ? undefined : undefined
+  const selectedEntity = deps.resolveEntityCatalog?.('scene-mode') ? undefined : undefined
   void selectedEntity
   triggerButton.setAttribute('disabled', 'true')
   try {
-    deps.runCopyBackup({
+    deps.renderCopyBackupDialog({
       kind: 'entity',
       title: '选择实体',
       subtitle: '情景模式 · ' + (deps.entityPickerHintText || ENTITY_PICKER_HINT),
@@ -635,7 +648,7 @@ export function openScenePopupIconPicker(
   const clearLabel = '不使用图标'
   triggerButton.setAttribute('disabled', 'true')
   try {
-    deps.runCopyBackup({
+    deps.renderCopyBackupDialog({
       kind: 'icon',
       title: '选择情景图标',
       searchPlaceholder: '搜索图标名称',

@@ -29,13 +29,13 @@ export interface StyleApplyDeps {
   navigationButtonSavedSettingsByComponentId: any
   onNavigationStyleApplyConfirmButtonClick: any
   panelFrameBaselineByComponentId: any
-  runAltNew: any
-  runAltPeer: any
-  runAuxBackup: any
-  runAuxInner: any
-  runAuxOld: any
-  runAuxPeer: any
-  runVariantFallback: any
+  resolveAirConditionerStyleValue: any
+  resolveNavigationStyleValue: any
+  normalizeSensorKind: any
+  resolveCameraStyleValue: any
+  resolvePanelFrameStyleValue: any
+  resolvePresenceSensorStyleKeys: any
+  areStyleValuesEqual: any
   styleTargetCheckbox: any
 }
 
@@ -45,8 +45,10 @@ export function collectChangedTitleButtonStyleKeys(deps: StyleApplyDeps, compone
     findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component
   return Object.keys(navigationPreviewClickComponentIdState).filter(
     (onNavigationStyleApplyCloseButtonClick) =>
-      JSON.stringify(deps.runAltPeer(component, onNavigationStyleApplyCloseButtonClick)) !==
-      JSON.stringify(deps.runAltPeer(navigationPreviewDatasetState, onNavigationStyleApplyCloseButtonClick)),
+      JSON.stringify(deps.resolveNavigationStyleValue(component, onNavigationStyleApplyCloseButtonClick)) !==
+      JSON.stringify(
+        deps.resolveNavigationStyleValue(navigationPreviewDatasetState, onNavigationStyleApplyCloseButtonClick),
+      ),
   )
 }
 
@@ -181,8 +183,10 @@ export function collectChangedIconButtonEffectStyleKeys(deps: StyleApplyDeps, co
       deps.iconButtonEffectBaselineByComponentId.set(component.id, navigationPreviousVisibilityValue)),
     Object.keys(styleSourceComponentIdState).filter(
       (styleSourceComponentIdValue) =>
-        JSON.stringify(deps.runAltNew(component, styleSourceComponentIdValue)) !==
-        JSON.stringify(deps.runAltNew(navigationPreviousVisibilityValue, styleSourceComponentIdValue)),
+        JSON.stringify(deps.resolveAirConditionerStyleValue(component, styleSourceComponentIdValue)) !==
+        JSON.stringify(
+          deps.resolveAirConditionerStyleValue(navigationPreviousVisibilityValue, styleSourceComponentIdValue),
+        ),
     )
   )
 }
@@ -239,12 +243,12 @@ export function formatSensorKindLabel(deps: StyleApplyDeps, sensorKind: any) {
       smoke: '烟雾传感器',
       'natural-gas': '天然气传感器',
     } as any
-  )[deps.runAuxBackup(sensorKind)]
+  )[deps.normalizeSensorKind(sensorKind)]
 }
 
 export function resolvePresenceSensorStyleKeys(deps: StyleApplyDeps, stylePropertyCheckbox: any) {
   const selectedTargetComponentIds = ['width', 'height', 'scale', 'rotation'],
-    stylePropertyKind = deps.runAuxBackup(stylePropertyCheckbox)
+    stylePropertyKind = deps.normalizeSensorKind(stylePropertyCheckbox)
   return stylePropertyKind === 'presence'
     ? [
         'iconColor',
@@ -312,7 +316,7 @@ export function appliedStylePropertyKey(deps: StyleApplyDeps, styleApplyButton: 
       )),
       deps.iconButtonBaselineByComponentId.set(styleApplyButton.id, styleFeedbackTimeoutId)),
     (styleApplyButton.type === 'presence-sensor'
-      ? deps.runAuxPeer(styleApplyButton)
+      ? deps.resolvePresenceSensorStyleKeys(styleApplyButton)
       : styleApplyButton.type === 'device-button'
         ? [
             'iconColor',
@@ -471,8 +475,8 @@ export function collectChangedCameraStyleKeys(deps: StyleApplyDeps, component: a
   const navigationIconDatasetName = findComponent(deps.editorCtx.baselineDocument, component.id)?.component || component
   return Object.keys(navigationIconOptionLabels).filter(
     (navigationIconDatasetNameState) =>
-      JSON.stringify(deps.runAuxInner(component, navigationIconDatasetNameState)) !==
-      JSON.stringify(deps.runAuxInner(navigationIconDatasetName, navigationIconDatasetNameState)),
+      JSON.stringify(deps.resolveCameraStyleValue(component, navigationIconDatasetNameState)) !==
+      JSON.stringify(deps.resolveCameraStyleValue(navigationIconDatasetName, navigationIconDatasetNameState)),
   )
 }
 
@@ -540,8 +544,8 @@ export function collectChangedPanelFrameStyleKeys(deps: StyleApplyDeps, componen
     Object.keys(navigationIconDraftDocumentConfig).filter((filteredItemsEntry) =>
       !navigationIconVisiblePreviousValue || navigationIconVisiblePreviousValue.type !== 'panel-frame'
         ? true
-        : JSON.stringify(deps.runAuxOld(component, filteredItemsEntry)) !==
-          JSON.stringify(deps.runAuxOld(navigationIconVisiblePreviousValue, filteredItemsEntry)),
+        : JSON.stringify(deps.resolvePanelFrameStyleValue(component, filteredItemsEntry)) !==
+          JSON.stringify(deps.resolvePanelFrameStyleValue(navigationIconVisiblePreviousValue, filteredItemsEntry)),
     )
   )
 }
@@ -610,7 +614,7 @@ export function onImageAssetUploadButtonClick(
     onIconButtonEffectAssetUploadButtonClick,
   )
   ;(!navigationIconVisiblePreviousValueState &&
-    deps.runVariantFallback(onIconButtonEffectAssetUploadInputChange, assetOptionsElement)) ||
+    deps.areStyleValuesEqual(onIconButtonEffectAssetUploadInputChange, assetOptionsElement)) ||
     (navigationIconVisiblePreviousValueState ||
       ((navigationIconVisiblePreviousValueState = new Map()),
       deps.navigationButtonSavedSettingsByComponentId.set(

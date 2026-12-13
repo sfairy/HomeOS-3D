@@ -19,7 +19,7 @@ import { createUiIcon } from '../shared/ui'
 /**
  * 导航「套用到其它控件」弹窗的目标选项 —— 从编辑器单体切出。
  *
- * `runVariantPeer` 是纯 DOM 构件（一个选项行，零依赖）；`runVariantLower` 把目标按页面分组渲染进
+ * 选项行是纯 DOM 构件（零依赖）；`applyNavigationStyleToTargets` 把目标按页面分组渲染进
  * 「应用到同类型控件」列表，需要宿主的表单元素引用，按 ctx 注入（唯一外部依赖）。
  * 调用点零改写（同名回引 + 宿主侧薄绑定）。
  */
@@ -559,8 +559,8 @@ export async function requestJson(deps: RequestJsonDeps, requestPath: any, reque
  * 薄转发器，调用点零改写（函数声明保持提升语义）。族内互调留在模块内，不进依赖袋。
  */
 interface RunCopyBackupDeps {
-  runCopyFallback: any
-  runShadow: any
+  closePopupRenameDialog: any
+  closeOtherPickerMenus: any
   imageAssetLargePreviewImageElement: any
   popupBeingRenamedValue: any
   hideAssetLargePreview: any
@@ -593,7 +593,7 @@ export function renderPagedPickerDialog(
     renderSelectedContent: popupNameSubmitEvent = null,
   }: any,
 ) {
-  deps.runCopyFallback(), onPopupNameCancelButtonClick && deps.runShadow()
+  deps.closePopupRenameDialog(), onPopupNameCancelButtonClick && deps.closeOtherPickerMenus()
   const popupNameSubmitEventElement = document.createElement('dialog')
   ;(popupNameSubmitEventElement.className = 'editor-paged-picker-dialog'),
     (popupNameSubmitEventElement.dataset.editorPickerKind = popupBeingRenamedConfig)
@@ -1392,13 +1392,13 @@ interface TitleButtonMenuDeps {
   imageAssetFolder: any
   effectAssetFolder: any
   canDeleteAssetFolder: any
-  runState: any
-  runConfig: any
+  closeCustomSelect: any
+  positionCustomSelectMenu: any
   closeProjectMenu: any
   value: any
   openCustomSelect: any
-  runCopyLast: any
-  runOuter: any
+  requestDeleteAssetFolder: any
+  ensureIconListPaginationState: any
   effectVariantUrlState: any
   requestJson: any
   ICON_PAGE_SIZE: any
@@ -1496,9 +1496,9 @@ export function loadNavigationIconOptionsCore(deps: TitleButtonMenuDeps, loadTit
     }),
   ),
     loadTitleButtonIconOptionsElement.disabled
-      ? deps.runState(pickLightStatisticsEntity)
+      ? deps.closeCustomSelect(pickLightStatisticsEntity)
       : pickLightStatisticsEntity.menu.hidden ||
-        window.requestAnimationFrame(() => deps.runConfig(pickLightStatisticsEntity))
+        window.requestAnimationFrame(() => deps.positionCustomSelectMenu(pickLightStatisticsEntity))
 }
 
 export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, registerOverflowPreviewRow: any) {
@@ -1545,7 +1545,7 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
     loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
     renderEntityPickerOptionsElement.addEventListener('click', () => {
       const hidden = renderLightStatisticsEntitiesElement.hidden
-      deps.runState(),
+      deps.closeCustomSelect(),
         deps.closeProjectMenu(),
         deps.value(),
         hidden &&
@@ -1553,7 +1553,7 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
           (renderLightStatisticsEntitiesElement.hidden = false),
           renderEntityPickerOptionsElement.setAttribute('aria-expanded', 'true'),
           (deps.openCustomSelect = options),
-          window.requestAnimationFrame(() => deps.runConfig(options)))
+          window.requestAnimationFrame(() => deps.positionCustomSelectMenu(options)))
     }),
     renderLightStatisticsEntitiesElement.addEventListener('click', (renderLightStatisticsEntityOptions) => {
       const closest = (renderLightStatisticsEntityOptions.target as Element).closest<HTMLElement>(
@@ -1562,7 +1562,7 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
       if (closest) {
         renderLightStatisticsEntityOptions.preventDefault(),
           renderLightStatisticsEntityOptions.stopPropagation(),
-          deps.runCopyLast(closest.dataset.assetFolderKind, closest.dataset.deleteStudio3dFolder)
+          deps.requestDeleteAssetFolder(closest.dataset.assetFolderKind, closest.dataset.deleteStudio3dFolder)
         return
       }
       const renderPopupModuleEntityOptionsElement = (
@@ -1572,7 +1572,7 @@ export function positionTitleButtonIconMenuCore(deps: TitleButtonMenuDeps, regis
       const resetLightStatisticsPicker = registerOverflowPreviewRow.value
       ;(registerOverflowPreviewRow.value = renderPopupModuleEntityOptionsElement.dataset.value),
         loadNavigationIconOptionsCore(deps, registerOverflowPreviewRow),
-        deps.runState(options),
+        deps.closeCustomSelect(options),
         registerOverflowPreviewRow.value !== resetLightStatisticsPicker &&
           registerOverflowPreviewRow.dispatchEvent(
             new Event('change', {
@@ -1602,7 +1602,7 @@ export function stopHoverScrollCore(deps: TitleButtonMenuDeps, syncEntityPickerV
       if (bindEntityPicker.key === 'Escape' && !syncPopupModuleEntityButton.hidden)
         return (
           bindEntityPicker.preventDefault(),
-          deps.runState(syncCustomSelect),
+          deps.closeCustomSelect(syncCustomSelect),
           syncPopupModuleDeviceTypeElement.focus(),
           true
         )
@@ -1629,7 +1629,7 @@ export function stopHoverScrollCore(deps: TitleButtonMenuDeps, syncEntityPickerV
       )
     },
     destroy() {
-      deps.runState(syncCustomSelect),
+      deps.closeCustomSelect(syncCustomSelect),
         syncCustomSelect.observer.disconnect(),
         syncPopupModuleEntityButton.remove(),
         deps.customSelectsBySelectElement.delete(syncEntityPickerValue)
@@ -1649,7 +1649,7 @@ export async function iconTooltipElementValueCore(
   }: any,
 ) {
   const iconTooltipElementKey = String(iconTooltipElementConfig || '').trim(),
-    sL2 = deps.runOuter(iconTooltipElementCard)
+    sL2 = deps.ensureIconListPaginationState(iconTooltipElementCard)
   if (!iconTooltipElementName || sL2.query !== iconTooltipElementKey) {
     ;(sL2.query = iconTooltipElementKey),
       (sL2.offset = 0),

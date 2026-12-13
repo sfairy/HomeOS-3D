@@ -514,10 +514,9 @@ export function closePopupRenameDialog(deps: StyleDialogsDeps) {
 
 export function createCopyBackupDeps(deps: StyleDialogsDeps) {
   return {
-    get runCopyFallback() {
-      return () => closePopupRenameDialog(deps)
-    },
-    get runShadow() {
+    // 消费者只要零参回调：模块函数的 deps 由闭包捕获，不把依赖袋本身透传出去。
+    closePopupRenameDialog: () => closePopupRenameDialog(deps),
+    get closeOtherPickerMenus() {
       return deps.closeOtherPickerMenus
     },
     get imageAssetLargePreviewImageElement() {

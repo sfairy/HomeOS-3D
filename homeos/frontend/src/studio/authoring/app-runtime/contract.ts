@@ -456,7 +456,7 @@ export interface StudioAppRuntime {
   readonly restoreLightVisibility: (...args: any[]) => any
   readonly retryStudioDraftLoad: (...args: any[]) => any
   readonly rotateLocalPoint: (...args: any[]) => any
-  readonly runStudioSaveOnce: (...args: any[]) => any
+  readonly flushStudioSaveOnce: (...args: any[]) => any
   readonly saveConflictDialogElement: any
   readonly saveExportPreset: (...args: any[]) => any
   readonly saveStateElement: any

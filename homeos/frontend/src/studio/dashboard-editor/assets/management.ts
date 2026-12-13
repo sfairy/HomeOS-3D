@@ -67,14 +67,14 @@ export interface AssetManagementDeps {
   renderEffectAssetOptions: any
   renderImageAssetOptions: any
   requestJson: any
-  runCopyBackup: any
-  runCopyFirst: any
-  runCopyLower: any
-  runCopyTwin: any
-  runMode: any
-  runShadow: any
-  runSnapshot: any
-  runVariantLower: any
+  renderCopyBackupDialog: any
+  requestDeleteUserAsset: any
+  selectAssetFolder: any
+  clickPopupListOption: any
+  formatEntitySummary: any
+  closeOtherPickerMenus: any
+  formatEntityLabel: any
+  applyNavigationStyleToTargets: any
   saturationPointerMoveEventState: any
   scheduleAssetPreview: any
   selectableEntities: any
@@ -129,7 +129,7 @@ export function onPopupModuleClimateDeviceTypeClick(deps: AssetManagementDeps, c
     )
   return (
     deps
-      .runCopyBackup({
+      .renderCopyBackupDialog({
         kind: climateDeviceTypeClickEventState + '-asset',
         title: isClimateDeviceTypeClickEvent ? '选择控件图片' : '选择效果图片',
         subtitle: '我的图片与HomeOS素材 · 固定分页加载',
@@ -175,9 +175,9 @@ export function onPopupModuleClimateDeviceTypeClick(deps: AssetManagementDeps, c
             popupModuleTargetPopupIdValue,
             deps.editorCtx.popupBeingRenamedValue?.dialog,
           ),
-        onDelete: deps.runCopyFirst,
+        onDelete: deps.requestDeleteUserAsset,
         onSelect: (popupModuleTypeState: any) =>
-          deps.runCopyTwin(
+          deps.clickPopupListOption(
             isClimateDeviceTypeClickEvent ? deps.imageAssetOptionsElement : deps.ibeAssetOptionsElement,
             'assetId',
             popupModuleTypeState,
@@ -229,7 +229,7 @@ export async function popupModuleTypeValue(
         uploadButton.disabled = false
       }
     })()
-  if (uploadResult.uploadedAssetIds.length) deps.runCopyLower(popupModuleTypeRef, 'user')
+  if (uploadResult.uploadedAssetIds.length) deps.selectAssetFolder(popupModuleTypeRef, 'user')
   uploadResult.errors.length && deps.handleOperationError(new Error(uploadResult.errors.join('\n')))
 }
 
@@ -243,11 +243,11 @@ export async function requestDeleteUserAsset(deps: AssetManagementDeps, assetId:
         ? Object.values(popupModuleSubmitEntityIdState).some(popupModuleSubmitEntityIdHandler)
         : popupModuleSubmitEntityIdState === foundAsset.assetId
   if (popupModuleSubmitEntityIdHandler(deps.editorCtx.activeProject?.document)) {
-    deps.runShadow(),
+    deps.closeOtherPickerMenus(),
       deps.handleOperationError(new Error('这张图片正在被当前仪表盘或弹窗使用，请先替换或移除后再删除。'))
     return
   }
-  deps.runShadow()
+  deps.closeOtherPickerMenus()
   const confirmed = await confirmAction({
     title: '删除上传图片',
     message: '确认删除“' + foundAsset.name + '”？\n正在被仪表盘或弹窗使用的图片不能删除。',
@@ -384,7 +384,7 @@ export async function onSessionsRevokeOthersConfirmButtonClick(
           onDisplayPairingCustomCodeTextInputInput.name ||
           onDisplayPairingCustomCodeTextInputInput.entityId,
       }))
-    deps.runCopyBackup({
+    deps.renderCopyBackupDialog({
       kind: 'entity',
       title: '选择流水线条数值实体',
       subtitle: '正数正向，负数反向，0 或不可用时只显示底线',
@@ -398,7 +398,7 @@ export async function onSessionsRevokeOthersConfirmButtonClick(
         return storeQueryPage(
           availableItemsValue,
           { query, page, pageSize },
-          (availableItem: any) => deps.runMode(availableItem) + ' ' + availableItem.entityId,
+          (availableItem: any) => deps.formatEntitySummary(availableItem) + ' ' + availableItem.entityId,
         )
       },
       renderSelectedActions: () => [
@@ -433,7 +433,7 @@ export function onGlobalColorPickerHexTextInputInput(deps: AssetManagementDeps, 
   return {
     document: deps.editorCtx.activeProject?.document,
     entities: deps.editorCtx.entities,
-    entityName: deps.runSnapshot,
+    entityName: deps.formatEntityLabel,
     enhance: (onSessionsRevokeCloseButtonClickState: any) => {
       deps.selectableEntities(onSessionsRevokeCloseButtonClickState),
         deps.destroyDashboardPreview(onSessionsRevokeCloseButtonClickState),
@@ -545,9 +545,9 @@ export async function saturationPointerMoveEventState(
         ...pickerGuardClickEvent,
         name:
           // 只印名字：实体未进目录时给占位文案，不把实体 ID 当下拉标题。
-          deps.runSnapshot(mappedItemByIdByCode.get(pickerGuardClickEvent.entityId)) || '未命名实体',
+          deps.formatEntityLabel(mappedItemByIdByCode.get(pickerGuardClickEvent.entityId)) || '未命名实体',
       }))
-    deps.runCopyBackup({
+    deps.renderCopyBackupDialog({
       kind: 'entity',
       title: '选择百分比实体',
       subtitle: '百分比状态、窗帘开合度、风扇百分比与湿度属性',
@@ -656,7 +656,7 @@ export function mutationRecord(deps: AssetManagementDeps) {
         })
       }),
     ),
-    deps.runVariantLower(mutationRecordState, '百分比柱状图'),
+    deps.applyNavigationStyleToTargets(mutationRecordState, '百分比柱状图'),
     (deps.navigationStyleApplyMessageElement.hidden = true),
     (deps.editorCtx.appliedStyleRecord = {
       sourceId: createdInstanceSlot.id,

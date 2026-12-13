@@ -93,13 +93,13 @@ export interface WorkspaceHistoryDeps {
   bindingRepair?: any
   resizeWorkspaceCanvas: any
   retainExistingSelection: any
-  runCase: any
-  runExtraLower: any
-  runExtraOld: any
-  runExtraOuter: any
-  runKey: any
-  runSlot: any
-  runZone: any
+  renderDashboardPreview: any
+  syncPopupEntityInputs: any
+  resetHistoryState: any
+  renderCustomPopupSelector: any
+  syncWorkspaceEmptyState: any
+  destroyDashboardPreviewRenderer: any
+  renderLightStatisticsEntityList: any
   runtimeStateCacheById: any
   saveButtonElement: any
   saveDraft: (...args: any[]) => any
@@ -337,7 +337,8 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
         // 「已开启 / 已关闭 / 不可用」会一直停在打开那一刻。
         ;(deps as any).scenePopupEditor?.syncStates?.()
         const runtimeSelectedComponent = deps.removedComponent()
-        runtimeSelectedComponent?.type === 'light-statistics' && deps.runZone(runtimeSelectedComponent)
+        runtimeSelectedComponent?.type === 'light-statistics' &&
+          deps.renderLightStatisticsEntityList(runtimeSelectedComponent)
       },
       onPageChange(pageSelection: any) {
         ;(deps.pageSelectElement.value = pageSelection.path),
@@ -362,7 +363,7 @@ export function ensureEditorRenderer(deps: WorkspaceHistoryDeps) {
 
 export function renderEditorWorkspace(deps: WorkspaceHistoryDeps, activePagePath: any = null) {
   deps.renderWorkspaceResolution(),
-    deps.runExtraOuter(deps.editorCtx.activeProject.document, deps.editorCtx.selectedPopupId)
+    deps.renderCustomPopupSelector(deps.editorCtx.activeProject.document, deps.editorCtx.selectedPopupId)
   const renderedPage = deps.renderPageSelect(deps.editorCtx.activeProject.document, activePagePath)
   if ((deps.setPageControlsEnabled(renderedPage), deps.resizeWorkspaceCanvas(), !renderedPage)) {
     deps.clearComponentSelection(),
@@ -371,7 +372,7 @@ export function renderEditorWorkspace(deps: WorkspaceHistoryDeps, activePagePath
       (deps.editorCanvasElement.innerHTML = '<div class="canvas-message"><strong>请从左侧新建页面。</strong></div>'),
       deps.renderComponentLists(),
       deps.coverMotorButtonElement(),
-      deps.runCase(activePagePath),
+      deps.renderDashboardPreview(activePagePath),
       deps.editorCtx.editorMode === 'popup' && deps.renderCustomPopupEditor()
     return
   }
@@ -387,10 +388,10 @@ export function renderEditorWorkspace(deps: WorkspaceHistoryDeps, activePagePath
     deps.renderComponentLists(),
     deps.coverMotorButtonElement(),
     deps.editorCtx.editorMode === 'dashboard'
-      ? deps.runCase(deps.pageSelectElement.value)
+      ? deps.renderDashboardPreview(deps.pageSelectElement.value)
       : deps.editorCtx.editorMode === 'popup'
         ? deps.renderCustomPopupEditor()
-        : deps.runSlot()
+        : deps.destroyDashboardPreviewRenderer()
 }
 
 export function syncHistoryButtons(deps: WorkspaceHistoryDeps) {
@@ -632,11 +633,11 @@ export async function historyEntry(deps: WorkspaceHistoryDeps, prunedEntry: any,
         deps.editorCtx.recoverySnapshot || deps.discardRecoverySnapshot(prunedEntry)
     })(),
     deps.clearComponentSelection(),
-    deps.runExtraOld(),
+    deps.resetHistoryState(),
     deps.writeError({
       preserveRecovery: !!deps.editorCtx.recoverySnapshot,
     }),
-    deps.runKey(true),
+    deps.syncWorkspaceEmptyState(true),
     (deps.projectSelectElement.value = prunedEntry),
     deps.loadNavigationIconOptions(deps.projectSelectElement),
     deps.renderEditorWorkspace(pruneCandidate),
@@ -683,7 +684,7 @@ async function initialPagePathInner(deps: WorkspaceHistoryDeps, loadProjects: un
       (deps.editorCtx.componentScopeState += 1),
       deps.editorCtx.editorRenderer?.destroy(),
       (deps.editorCtx.editorRenderer = null),
-      deps.runSlot(),
+      deps.destroyDashboardPreviewRenderer(),
       (deps.editorCtx.activeProject = null),
       deps.navigationButtonSavedSettingsByComponentId.clear(),
       clearCoverMotorDirectionValueById(),
@@ -696,9 +697,9 @@ async function initialPagePathInner(deps: WorkspaceHistoryDeps, loadProjects: un
       (deps.editorCtx.baselineDocument = null),
       (deps.editorCtx.savedDocumentSignature = ''),
       (deps.editorCtx.recoverySnapshot = null),
-      deps.runExtraOld(),
+      deps.resetHistoryState(),
       deps.writeError(),
-      deps.runKey(false),
+      deps.syncWorkspaceEmptyState(false),
       deps.setPageControlsEnabled(false),
       deps.projectSelectElement.append(new Option('暂无仪表盘', '')),
       deps.pageSelectElement.replaceChildren(new Option('暂无页面', '')),
@@ -712,7 +713,7 @@ async function initialPagePathInner(deps: WorkspaceHistoryDeps, loadProjects: un
       deps.loadNavigationIconOptions(deps.pageSelectElement),
       deps.loadNavigationIconOptions(deps.popupSelectElement),
       deps.renderComponentLists(),
-      deps.runCase()
+      deps.renderDashboardPreview()
     return
   }
   for (const preferredProjectId of deps.editorCtx.projects)
@@ -1127,7 +1128,7 @@ export async function syncAspectLockButton(deps: WorkspaceHistoryDeps) {
         (deps.editorCtx.entityResourcesByDeviceId = {}),
         deps.editorCtx.editorRenderer?.setEntityCatalog([], {}, []),
         deps.editorCtx.dashboardPreviewRenderer?.setEntityCatalog([], {}, []),
-        deps.runExtraLower(),
+        deps.syncPopupEntityInputs(),
         deps.interaction3dEntryActive() ||
           document.activeElement?.closest?.('.inspector-form') ||
           deps.coverMotorButtonElement())
