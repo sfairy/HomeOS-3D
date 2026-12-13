@@ -3193,7 +3193,7 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
     ),
     designWidth = measuredDialogWidth > 1 ? measuredDialogWidth : runtimeDialogScaleContext.designWidth,
     designHeight = measuredDialogHeight > 1 ? measuredDialogHeight : runtimeDialogScaleContext.designHeight,
-    runtimeDialogLayout2 = runtimeDialogLayout({
+    layoutMetrics = runtimeDialogLayout({
       layerWidth: width,
       layerHeight: height,
       layoutWidth: designWidth,
@@ -3202,19 +3202,19 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
       tightFill: runtimeDialogScaleContext.tightFill,
       targetOccupancy: runtimeDialogScaleContext.targetOccupancy,
     }),
-    scale5 = runtimeDialogLayout2.scale
+    dialogScale = layoutMetrics.scale
   ;(runtimeDialogScaleContext.dialog.style.position = 'absolute'),
     (runtimeDialogScaleContext.dialog.style.inset = 'auto'),
     (runtimeDialogScaleContext.dialog.style.top = dialogViewport.centerY + 'px'),
     (runtimeDialogScaleContext.dialog.style.left = dialogViewport.centerX + 'px'),
     (runtimeDialogScaleContext.dialog.style.margin = '0'),
-    (runtimeDialogScaleContext.dialog.style.transform = 'translate(-50%, -50%) scale(' + scale5 + ')'),
+    (runtimeDialogScaleContext.dialog.style.transform = 'translate(-50%, -50%) scale(' + dialogScale + ')'),
     (runtimeDialogScaleContext.dialog.style.transformOrigin = 'center'),
-    runtimeDialogScaleContext.dialog.style.setProperty('--hb-runtime-dialog-scale', String(scale5)),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogScale = scale5.toFixed(4)),
+    runtimeDialogScaleContext.dialog.style.setProperty('--hb-runtime-dialog-scale', String(dialogScale)),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogScale = dialogScale.toFixed(4)),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutWidth = String(Math.round(designWidth))),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutHeight = String(Math.round(designHeight))),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = runtimeDialogLayout2.safeInset.toFixed(2)),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = layoutMetrics.safeInset.toFixed(2)),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(Math.round(dialogViewport.width))),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(Math.round(dialogViewport.height)))
 }

@@ -29,14 +29,14 @@ export function beginMotionMeasurement(runtime: StudioAppRuntime, motionActivity
 export function endMotionMeasurement(runtime: StudioAppRuntime, motionSession: any) {
   if (!motionSession) return
   const diagnostics = runtime.diagnosticsState,
-    gpuContext2 = diagnostics.gpuContext,
-    gpuExtension2 = diagnostics.gpuExtension,
+    gpuContextHandle = diagnostics.gpuContext,
+    gpuTimerExtension = diagnostics.gpuExtension,
     gpuQueryActive = diagnostics.gpuQueryActive
-  if (((diagnostics.gpuQueryActive = null), !(!gpuContext2 || !gpuExtension2 || !gpuQueryActive)))
+  if (((diagnostics.gpuQueryActive = null), !(!gpuContextHandle || !gpuTimerExtension || !gpuQueryActive)))
     try {
-      gpuContext2.endQuery(gpuExtension2.TIME_ELAPSED_EXT), diagnostics.gpuQueriesPending.push(gpuQueryActive)
+      gpuContextHandle.endQuery(gpuTimerExtension.TIME_ELAPSED_EXT), diagnostics.gpuQueriesPending.push(gpuQueryActive)
     } catch {
-      gpuContext2.deleteQuery?.(gpuQueryActive), (diagnostics.gpuStatus = '不可用')
+      gpuContextHandle.deleteQuery?.(gpuQueryActive), (diagnostics.gpuStatus = '不可用')
     }
 }
 

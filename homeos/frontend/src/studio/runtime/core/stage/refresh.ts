@@ -12,7 +12,7 @@ import { buildMetadata } from './build-metadata'
 import { withStagePrefix } from './entry-id'
 import { expandGroupMembers, postHostMessage } from './stage-shared'
 import { mountRegionRangeEditor } from '../../config-ui/light-range-editor'
-import { pageDimming as pageDimming2, pageModelBindings } from '../../environment/environment-scene'
+import { pageDimming, pageModelBindings } from '../../environment/environment-scene'
 
 /** 依赖袋（宿主 `bootEditor` 作用域）：**每次调用现取**的普通对象，等价于闭包读值。
  * 本族切片只读不写（外层写入 0），所以不需要 getter / state 袋；宿主侧每个函数一个同名
@@ -148,9 +148,9 @@ export function selectFloorCore(deps: StageRefreshDeps, targetFloorId: any) {
             (targetFloorId === deps.baseStageConfig.floorSelection ? deps.baseStageConfig.camera : null),
           targetFloorId,
         ),
-        cameraState2 =
+        fallbackCameraState =
           floorCameraPose || deps.mountOptions.floorDefaultCamera?.(targetFloorId) || deps.mountOptions.cameraState()
-      ;(deps.activeCameraPose = floorCameraPose || cameraState2),
+      ;(deps.activeCameraPose = floorCameraPose || fallbackCameraState),
         (deps.options = deps.buildFloorCameraConfig({
           ...deps.baseStageConfig,
           floorSelection: targetFloorId,
@@ -170,7 +170,7 @@ export function selectFloorCore(deps: StageRefreshDeps, targetFloorId: any) {
         deps.syncNasOverlay(),
         deps.mountOptions.restoreCamera(cameraState, cameraMotionState),
         deps.startCameraMotion(
-          cameraState2,
+          fallbackCameraState,
           false,
           false,
           () => {
@@ -389,16 +389,21 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
         (availableStageBinding: any) =>
           availableStageBinding.modelAvailable && deps.matchesSelectedFloor(availableStageBinding),
       ),
-      pageDimming = pageDimming2(
+      pageDimmingConfig = pageDimming(
         deps.options,
         deps.activeModule,
         !!deps.focusedItemId && deps.panelDisplayMode !== 'panel',
       ),
-      enabled = !deps.isAwaitingFloorViewAdjust && !deps.isRangeEditorOpen && pageDimming.enabled,
+      enabled = !deps.isAwaitingFloorViewAdjust && !deps.isRangeEditorOpen && pageDimmingConfig.enabled,
       isTemperatureHumidityPreview = deps.isEditing && deps.activeModule === 'temperature-humidity',
       sceneBindings = isTemperatureHumidityPreview
         ? []
-        : pageModelBindings(deps.mountOptions.document.floors, modelBindings, pageDimming.page, deps.selectedFloorId)
+        : pageModelBindings(
+            deps.mountOptions.document.floors,
+            modelBindings,
+            pageDimmingConfig.page,
+            deps.selectedFloorId,
+          )
     if (deps.isEditing && !isTemperatureHumidityPreview && deps.text) {
       for (const sceneBinding of modelBindings)
         (sceneBinding.id === deps.text || sceneBinding.entryId === deps.text) &&
@@ -424,7 +429,7 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
         !deps.isAwaitingFloorViewAdjust &&
         !deps.isRangeEditorOpen &&
         deps.selectedFloorId !== 'all' &&
-        ['environment', 'devices', 'vacuum', 'security'].includes(pageDimming.page),
+        ['environment', 'devices', 'vacuum', 'security'].includes(pageDimmingConfig.page),
     ),
       deps.environmentAirflow.setRoot(deps.mountOptions.modelRoot, deps.mountOptions.sceneRevision),
       deps.deviceMist?.sync({
@@ -450,8 +455,8 @@ export function refreshStageUiCore(deps: StageRefreshDeps) {
       }),
       deps.environmentScene.setMode({
         enabled: enabled,
-        saturation: pageDimming.saturation,
-        dimStrength: enabled ? pageDimming.strength : 0,
+        saturation: pageDimmingConfig.saturation,
+        dimStrength: enabled ? pageDimmingConfig.strength : 0,
         bindings: sceneBindings,
         animateBindings: !deps.isEditing && !deps.isAwaitingFloorViewAdjust,
         states: deps.deviceStates,
@@ -567,10 +572,10 @@ export async function adoptSceneUpdateCore(deps: StageRefreshDeps, sceneUpdateIn
       return
     deps.mountOptions.setFloorGap?.(deps.baseStageConfig.floorGap),
       deps.mountOptions.setUniformOverviewStack?.(deps.baseStageConfig.uniformOverviewStack)
-    const floorSelection2 = deps.pendingFloorId || deps.baseStageConfig.floorSelection,
+    const requestedFloorSelection = deps.pendingFloorId || deps.baseStageConfig.floorSelection,
       // 单层户型不接受 "all"：否则会停在全屋总览，用户找不到唯一的楼层。
       resolvedFloorId =
-        resolveRuntimeFloor(deps.mountOptions.document.floors, floorSelection2) ||
+        resolveRuntimeFloor(deps.mountOptions.document.floors, requestedFloorSelection) ||
         deps.mountOptions.document.floors[0].id
     deps.pendingFloorId && (deps.pendingFloorId = resolvedFloorId),
       (deps.options = deps.buildFloorCameraConfig({

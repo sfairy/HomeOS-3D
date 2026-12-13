@@ -3642,20 +3642,20 @@ export function createWaterHeaterExtensionControls(
           positionRelatedMenu = () => {
             if (!isRelatedMenuVisible() && relatedSelectMenu.hidden) return
             const relatedTriggerBounds = relatedSelectTriggerButton.getBoundingClientRect(),
-              innerWidth3 = window.innerWidth,
-              innerHeight3 = window.innerHeight,
-              relatedMenuWidth = Math.min(Math.max(relatedTriggerBounds.width, 132), Math.max(132, innerWidth3 - 16))
+              viewportWidth = window.innerWidth,
+              viewportHeight = window.innerHeight,
+              relatedMenuWidth = Math.min(Math.max(relatedTriggerBounds.width, 132), Math.max(132, viewportWidth - 16))
             ;(relatedSelectMenu.style.width = relatedMenuWidth + 'px'),
-              (relatedSelectMenu.style.maxHeight = Math.min(216, Math.max(88, innerHeight3 - 16)) + 'px')
+              (relatedSelectMenu.style.maxHeight = Math.min(216, Math.max(88, viewportHeight - 16)) + 'px')
             const relatedMenuHeight = Math.min(relatedSelectMenu.scrollHeight || 0, 216),
-              relatedSpaceBelow = innerHeight3 - relatedTriggerBounds.bottom - 8,
+              relatedSpaceBelow = viewportHeight - relatedTriggerBounds.bottom - 8,
               relatedSpaceAbove = relatedTriggerBounds.top - 8,
               relatedMenuTop =
                 relatedSpaceBelow < Math.min(relatedMenuHeight, 140) && relatedSpaceAbove > relatedSpaceBelow
                   ? Math.max(8, relatedTriggerBounds.top - relatedMenuHeight - 4)
-                  : Math.min(innerHeight3 - relatedMenuHeight - 8, relatedTriggerBounds.bottom + 4)
+                  : Math.min(viewportHeight - relatedMenuHeight - 8, relatedTriggerBounds.bottom + 4)
             ;(relatedSelectMenu.style.left =
-              Math.max(8, Math.min(relatedTriggerBounds.left, innerWidth3 - relatedMenuWidth - 8)) + 'px'),
+              Math.max(8, Math.min(relatedTriggerBounds.left, viewportWidth - relatedMenuWidth - 8)) + 'px'),
               (relatedSelectMenu.style.top = Math.max(8, relatedMenuTop) + 'px')
           },
           openRelatedMenu = () => {
