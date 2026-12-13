@@ -1229,12 +1229,149 @@ def _store_setup_guard() -> None:
     main()
 
 
+def _store_payments() -> None:
+    """支付渠道自检与密钥校验的共用骨架（收敛后只剩一份实现）。
+
+    这两段原先是两个渠道各写一份：逐项结论的分组逻辑一字不差、只是三句话的措辞不同；
+    RSA 密钥校验的判定顺序也一致，只是异常类型与文案不同。收敛到 ``payments/base.py``
+    之后这里是唯一实现，所以固定住两件事：**文案逐字不变**、**顺序不反**（先判空、
+    再判解析、最后判位数——顺序反了会把「填错了一把公钥」报成「没有配置」）。
+    """
+
+    import sys
+
+    from _selftest_harness import ROOT, check, report
+
+    _STORE_BACKEND = ROOT / "homeos-store" / "backend"
+    if str(_STORE_BACKEND) not in sys.path:
+        sys.path.insert(0, str(_STORE_BACKEND))
+
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    from src.infra.net_probe import LEVEL_FAIL, LEVEL_PASS, LEVEL_WARN, check_result
+    from src.payments.alipay.signing import private_key_error, public_key_error
+    from src.payments.base import summarize_credential_checks
+    from src.payments.wechat.signing import merchant_private_key_error, platform_public_key_error
+
+    ALIPAY_PASSED = "凭据自检全部通过：网关验签、响应验签与回调地址配置均可用。"
+    ALIPAY_PENDING = "自检未通过（存在无法判定或需要留意的事项）："
+
+    all_pass = [
+        check_result("gateway-url", "网关地址", LEVEL_PASS, "https://openapi.alipay.com"),
+        check_result("private-key", "应用私钥", LEVEL_PASS, "格式与位数合法（RSA2048）。"),
+    ]
+    passed, message = summarize_credential_checks(
+        all_pass,
+        passed_message=ALIPAY_PASSED,
+        pending_prefix=ALIPAY_PENDING,
+        max_length=500,
+    )
+    check("全部通过时返回 True", passed is True, repr(passed))
+    check("全部通过时结论就是渠道原话", message == ALIPAY_PASSED, message)
+
+    mixed = [
+        check_result("gateway-url", "网关地址", LEVEL_PASS, "https://openapi.alipay.com"),
+        check_result("notify-url", "异步通知地址", LEVEL_WARN, "无法验证可达性。"),
+        check_result("private-key", "应用私钥", LEVEL_FAIL, "格式非法。"),
+    ]
+    passed, message = summarize_credential_checks(
+        mixed,
+        passed_message=ALIPAY_PASSED,
+        pending_prefix=ALIPAY_PENDING,
+    )
+    check("有失败项时返回 False", passed is False, repr(passed))
+    check("失败项优先于待确认项", message == "自检未通过：应用私钥 —— 格式非法。", message)
+
+    only_warn = [check_result("notify-url", "异步通知地址", LEVEL_WARN, "无法验证可达性。")]
+    _passed, message = summarize_credential_checks(
+        only_warn,
+        passed_message="X",
+        pending_prefix="自检通过但有待确认项：",
+    )
+    check(
+        "只有待确认项时用该渠道自己的措辞",
+        message == "自检通过但有待确认项：异步通知地址 —— 无法验证可达性。",
+        message,
+    )
+
+    long_checks = [check_result("private-key", "应用私钥", LEVEL_FAIL, "错" * 600)]
+    _passed, truncated = summarize_credential_checks(
+        long_checks,
+        passed_message="X",
+        pending_prefix="Y",
+        max_length=500,
+    )
+    check("给了 max_length 就截断", len(truncated) == 500, str(len(truncated)))
+    _passed, full = summarize_credential_checks(long_checks, passed_message="X", pending_prefix="Y")
+    check("不给 max_length 就不截断", len(full) > 500, str(len(full)))
+
+    check("支付宝私钥为空时的原话", private_key_error("") == "未配置应用私钥。", private_key_error(""))
+    check("支付宝公钥为空时的原话", public_key_error("  ") == "未配置支付宝公钥。", public_key_error("  "))
+    check(
+        "微信私钥为空时的原话",
+        merchant_private_key_error("") == "商户 API 私钥不能为空：请填 apiclient_key.pem 的内容。",
+        merchant_private_key_error(""),
+    )
+    check(
+        "微信公钥为空时的原话",
+        platform_public_key_error("") == "微信支付平台公钥不能为空：回调验签必须用它。",
+        platform_public_key_error(""),
+    )
+
+    broken = "-----BEGIN PRIVATE KEY-----\nnot-a-key\n-----END PRIVATE KEY-----"
+    check("解析失败时回该渠道的解析文案", "无法解析支付宝应用私钥" in private_key_error(broken), private_key_error(broken))
+    check("微信解析失败时回自己的文案", "无法解析商户 API 私钥" in merchant_private_key_error(broken), merchant_private_key_error(broken))
+
+    def pem(key_size: int) -> tuple[str, str]:
+        key = rsa.generate_private_key(public_exponent=65537, key_size=key_size)
+        private_text = key.private_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption(),
+        ).decode("ascii")
+        public_text = key.public_key().public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode("ascii")
+        return private_text, public_text
+
+    weak_private, _weak_public = pem(1024)
+    check(
+        "1024 位支付宝私钥被拒（位数结论拼法不变）",
+        private_key_error(weak_private)
+        == "应用私钥只有 1024 位，支付宝要求 RSA2048。请用支付宝密钥工具重新生成 2048 位密钥。",
+        private_key_error(weak_private),
+    )
+    check(
+        "1024 位微信私钥被拒（位数结论拼法不变）",
+        merchant_private_key_error(weak_private) == "商户私钥只有 1024 位，微信支付要求 RSA 2048。",
+        merchant_private_key_error(weak_private),
+    )
+
+    strong_private, strong_public = pem(2048)
+    check("2048 位支付宝私钥通过", private_key_error(strong_private) == "", private_key_error(strong_private))
+    check("2048 位支付宝公钥通过", public_key_error(strong_public) == "", public_key_error(strong_public))
+    check(
+        "2048 位微信私钥通过",
+        merchant_private_key_error(strong_private) == "",
+        merchant_private_key_error(strong_private),
+    )
+    check(
+        "2048 位微信公钥通过",
+        platform_public_key_error(strong_public) == "",
+        platform_public_key_error(strong_public),
+    )
+
+    report("商店支付")
+
+
 def main() -> int:
     _store_licensing()
     _store_links()
     _store_money_flow()
     _store_route_styles()
     _store_setup_guard()
+    _store_payments()
     report("商店")
     return 0
 

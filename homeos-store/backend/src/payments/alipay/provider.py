@@ -14,6 +14,7 @@ from ..base import (
     PaymentError,
     PaymentIntent,
     RefundResult,
+    summarize_credential_checks,
 )
 from ..channels import display_name_for
 from ..http_pool import DEFAULT_TIMEOUT_SECONDS
@@ -92,22 +93,6 @@ def _gateway_hint(settings: StoreSettings, sub_code: str) -> str:
         "。请确认 APPID 就是开放平台里那个应用的应用 ID，且该应用**已签约「当面付」**——"
         "未签约时生产网关同样回「应用不存在」，那是签约问题而不是密钥问题。"
     )
-
-
-def _summarize_diagnostics(checks: list[dict]) -> tuple[bool, str]:
-    """把逐项自检结论收成 ``(是否全部通过, 一句话结论)``。"""
-    passed = all(item["level"] == LEVEL_PASS for item in checks)
-    failures = [item for item in checks if item["level"] == LEVEL_FAIL]
-    warnings = [item for item in checks if item["level"] == LEVEL_WARN]
-    if passed:
-        message = "凭据自检全部通过：网关验签、响应验签与回调地址配置均可用。"
-    elif failures:
-        message = "自检未通过：" + "；".join(f"{item['label']} —— {item['detail']}" for item in failures)
-    else:
-        message = "自检未通过（存在无法判定或需要留意的事项）：" + "；".join(
-            f"{item['label']} —— {item['detail']}" for item in warnings
-        )
-    return passed, message[:500]
 
 
 class AlipayProvider:
@@ -402,7 +387,12 @@ class AlipayProvider:
             *self._diagnose_callback_urls(notify_url, return_url),
             self._diagnose_gateway_environment(settings),
         ]
-        passed, message = _summarize_diagnostics(checks)
+        passed, message = summarize_credential_checks(
+            checks,
+            passed_message="凭据自检全部通过：网关验签、响应验签与回调地址配置均可用。",
+            pending_prefix="自检未通过（存在无法判定或需要留意的事项）：",
+            max_length=500,
+        )
         return passed, message, checks
 
     def _diagnose_gateway_address(self, settings: StoreSettings) -> dict:

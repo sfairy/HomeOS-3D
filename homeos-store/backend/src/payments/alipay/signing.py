@@ -11,7 +11,7 @@ from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding
 
-from ..base import PaymentError
+from ..base import MIN_RSA_BITS, PaymentError, rsa_key_problem
 from ..pem import load_private_key, load_public_key
 from ..urls import callback_url_check, url_port
 from ..urls import validate_callback_url as _validate_callback_url
@@ -56,9 +56,6 @@ def _load_public_key(raw: str):
         ) from error
 
 
-MIN_RSA_BITS = 2048
-
-
 class ResponseSignatureMissing(PaymentError):
     """响应里没有 ``sign``：支付宝在「app_id / 私钥不对」这类错误上**不签名**
     """
@@ -69,36 +66,28 @@ class ResponseSignatureInvalid(PaymentError):
     """
 
 
-def _rsa_key_error(text: str, *, label: str, loader, hint: str = "") -> str:
-    """RSA 密钥的校验结论；合法时返回空串。
-
-    ``label`` 是错误文案里的主语（应用私钥 / 支付宝公钥），``hint`` 追加在位数不足提示之后。
-    两份原实现只在这两个常量上不同，拼出的字符串逐字保留。
-    """
-    if not (text or "").strip():
-        return f"未配置{label}。"
-    try:
-        key = loader(text)
-    except PaymentError as error:
-        return str(error)
-    if key.key_size < MIN_RSA_BITS:
-        return f"{label}只有 {key.key_size} 位，支付宝要求 RSA{MIN_RSA_BITS}。" + hint
-    return ""
-
-
 def private_key_error(text: str) -> str:
     """应用私钥的校验结论；合法时返回空串。"""
-    return _rsa_key_error(
+    return rsa_key_problem(
         text,
-        label="应用私钥",
+        empty_message="未配置应用私钥。",
         loader=_load_private_key,
-        hint="请用支付宝密钥工具重新生成 2048 位密钥。",
+        error_type=PaymentError,
+        too_small_message=lambda bits: (
+            f"应用私钥只有 {bits} 位，支付宝要求 RSA{MIN_RSA_BITS}。"
+            "请用支付宝密钥工具重新生成 2048 位密钥。"
+        ),
     )
 
 
 def public_key_error(text: str) -> str:
     """支付宝公钥的校验结论；合法时返回空串。"""
-    return _rsa_key_error(text, label="支付宝公钥", loader=_load_public_key)
+    return rsa_key_problem(
+        text,
+        empty_message="未配置支付宝公钥。",
+        loader=_load_public_key,
+        error_type=PaymentError,
+    )
 
 def key_pair_same_modulus(private_key_text: str, public_key_text: str) -> bool:
     """配置的「支付宝公钥」是否就是**应用私钥自己导出的公钥**（模数相同即等价）。

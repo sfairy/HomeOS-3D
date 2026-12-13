@@ -33,7 +33,7 @@ from .signing import (
     sign,
     verify_notification,
 )
-from ..base import CloseResult, PaymentError, PaymentIntent, RefundResult
+from ..base import CloseResult, PaymentError, PaymentIntent, RefundResult, summarize_credential_checks
 from ..channels import display_name_for
 from ..http_pool import request as http_request
 from ..urls import callback_url_check
@@ -495,19 +495,6 @@ class WeChatPayProvider:
                 checks.append(check_result(check_id, label, LEVEL_PASS, "已配置且格式合法。"))
         return checks
 
-    @staticmethod
-    def _summarize_credential_checks(checks: list[dict]) -> tuple[bool, str]:
-        passed = all(entry["level"] == LEVEL_PASS for entry in checks)
-        failures = [entry for entry in checks if entry["level"] == LEVEL_FAIL]
-        warnings = [entry for entry in checks if entry["level"] == LEVEL_WARN]
-        if passed:
-            return True, "凭据自检全部通过：网关验签与回调配置均可用。"
-        if failures:
-            return False, "自检未通过：" + "；".join(f"{entry['label']} —— {entry['detail']}" for entry in failures)
-        return False, "自检通过但有待确认项：" + "；".join(
-            f"{entry['label']} —— {entry['detail']}" for entry in warnings
-        )
-
     def diagnose_credentials(
         self,
         settings: StoreSettings,
@@ -547,7 +534,11 @@ class WeChatPayProvider:
                 reachable_hint="不配也能收款（轮询 + 巡检兜底），但配好会快很多。",
             )
         )
-        passed, message = self._summarize_credential_checks(checks)
+        passed, message = summarize_credential_checks(
+            checks,
+            passed_message="凭据自检全部通过：网关验签与回调配置均可用。",
+            pending_prefix="自检通过但有待确认项：",
+        )
         return passed, message, checks
 
 

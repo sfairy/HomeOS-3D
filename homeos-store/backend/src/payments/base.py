@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from ..config import StoreSettings
 from ..core.models import Order, StoreSetting
+from ..infra.net_probe import LEVEL_FAIL, LEVEL_PASS, LEVEL_WARN
 
 
 @dataclass(frozen=True)
@@ -85,3 +87,62 @@ class RefundResult:
 
 class PaymentError(RuntimeError):
     pass
+
+
+MIN_RSA_BITS = 2048
+
+
+def rsa_key_problem(
+    text: str,
+    *,
+    empty_message: str,
+    loader: Callable[[str], Any],
+    error_type: type[BaseException],
+    too_small_message: Callable[[int], str] | None = None,
+) -> str:
+    """RSA 密钥校验的统一骨架：为空 → 解析失败 → 位数不足，返回错误文案（空串表示合法）。
+
+    两个渠道的措辞、异常类型、是否要求位数都不同（支付宝两把钥匙都要 2048 位，
+    微信只有商户私钥查位数），所以每一句文案与探测方式都由调用方给出，这里只负责
+    判定顺序与返回形态 —— 顺序反了会把「填错了一把公钥」报成「没有配置」。
+    """
+    if not (text or "").strip():
+        return empty_message
+    try:
+        key = loader(text)
+    except error_type as error:
+        return str(error)
+    if too_small_message is not None:
+        bits = int(getattr(key, "key_size", 0) or 0)
+        if bits < MIN_RSA_BITS:
+            return too_small_message(bits)
+    return ""
+
+
+def summarize_credential_checks(
+    checks: list[dict],
+    *,
+    passed_message: str,
+    pending_prefix: str,
+    max_length: int | None = None,
+) -> tuple[bool, str]:
+    """把逐项自检结论收成 ``(是否全部通过, 一句话结论)``。
+
+    两个渠道的检查项结构相同（``check_result`` 造的 dict，带 level/label/detail），
+    差别只在三句话的措辞与结论长度上限上，所以文案由调用方传入。
+    ``max_length`` 是渠道自己的上限（支付宝的结论要进一条响应，限 500 字）。
+    """
+    if all(item["level"] == LEVEL_PASS for item in checks):
+        return True, passed_message
+    failures = [item for item in checks if item["level"] == LEVEL_FAIL]
+    if failures:
+        message = "自检未通过：" + "；".join(
+            f"{item['label']} —— {item['detail']}" for item in failures
+        )
+    else:
+        message = pending_prefix + "；".join(
+            f"{item['label']} —— {item['detail']}"
+            for item in checks
+            if item["level"] == LEVEL_WARN
+        )
+    return False, message[:max_length] if max_length else message

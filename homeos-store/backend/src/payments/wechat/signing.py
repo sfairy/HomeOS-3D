@@ -24,6 +24,7 @@ from cryptography.hazmat.primitives.asymmetric import padding
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.x509 import load_pem_x509_certificate
 
+from ..base import rsa_key_problem
 from ..pem import load_private_key, load_public_key, strip_wrapping
 
 
@@ -72,26 +73,23 @@ def _load_public_key(raw: str):
 
 def merchant_private_key_error(text: str) -> str:
     """校验商户私钥；返回错误文案，空串表示合法。"""
-    if not (text or "").strip():
-        return "商户 API 私钥不能为空：请填 apiclient_key.pem 的内容。"
-    try:
-        key = _load_private_key(text)
-    except WeChatPaymentError as error:
-        return str(error)
-    if key.key_size < 2048:
-        return f"商户私钥只有 {key.key_size} 位，微信支付要求 RSA 2048。"
-    return ""
+    return rsa_key_problem(
+        text,
+        empty_message="商户 API 私钥不能为空：请填 apiclient_key.pem 的内容。",
+        loader=_load_private_key,
+        error_type=WeChatPaymentError,
+        too_small_message=lambda bits: f"商户私钥只有 {bits} 位，微信支付要求 RSA 2048。",
+    )
 
 
 def platform_public_key_error(text: str) -> str:
     """校验微信支付平台公钥（或平台证书）；返回错误文案，空串表示合法。"""
-    if not (text or "").strip():
-        return "微信支付平台公钥不能为空：回调验签必须用它。"
-    try:
-        _load_public_key(text)
-    except WeChatPaymentError as error:
-        return str(error)
-    return ""
+    return rsa_key_problem(
+        text,
+        empty_message="微信支付平台公钥不能为空：回调验签必须用它。",
+        loader=_load_public_key,
+        error_type=WeChatPaymentError,
+    )
 
 
 def api_v3_key_error(text: str) -> str:
