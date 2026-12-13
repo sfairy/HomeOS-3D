@@ -84,10 +84,15 @@ export function createEnvironmentAirflow({
         if (sceneNode.isMesh && sceneNode.geometry?.attributes?.position) {
           const position = sceneNode.geometry.attributes.position
           if (position.count > 0 && typeof position.getX == 'function') {
-            const matrix4 = new THREE.Box3().setFromBufferAttribute(position).applyMatrix4(parentMatrix)
-            ;[matrix4.min.x, matrix4.min.y, matrix4.min.z, matrix4.max.x, matrix4.max.y, matrix4.max.z].every(
-              Number.isFinite,
-            ) && accumulatedBounds.union(matrix4)
+            const meshBounds = new THREE.Box3().setFromBufferAttribute(position).applyMatrix4(parentMatrix)
+            ;[
+              meshBounds.min.x,
+              meshBounds.min.y,
+              meshBounds.min.z,
+              meshBounds.max.x,
+              meshBounds.max.y,
+              meshBounds.max.z,
+            ].every(Number.isFinite) && accumulatedBounds.union(meshBounds)
           }
         }
         for (const childNode of sceneNode.children || [])
@@ -390,8 +395,12 @@ export function createEnvironmentAirflow({
       value?.traverse?.((traversedNode: any) => {
         if (traversedNode.userData?.environmentAirflow || traversedNode.userData?.environmentModelId == null) return
         let environmentFloorId = traversedNode.userData.environmentFloorId
-        for (let parent2 = traversedNode.parent; environmentFloorId == null && parent2; parent2 = parent2.parent)
-          environmentFloorId = parent2.userData?.environmentFloorId
+        for (
+          let ancestorNode = traversedNode.parent;
+          environmentFloorId == null && ancestorNode;
+          ancestorNode = ancestorNode.parent
+        )
+          environmentFloorId = ancestorNode.userData?.environmentFloorId
         map.set(sceneModelKey(environmentFloorId, traversedNode.userData.environmentModelId), traversedNode)
       }),
       (hasIndexedScene = true)
@@ -446,8 +455,8 @@ export function createEnvironmentAirflow({
       const binding = effect.binding,
         stateRecord = options instanceof Map ? options.get(binding.entityId) : (options as any)?.[binding.entityId],
         stateBody = stateRecord?.newState || stateRecord || {},
-        lowerCase = String(stateBody.state || '').toLowerCase(),
-        lowerCase2 = String(stateBody.attributes?.hvac_action || '').toLowerCase(),
+        modeState = String(stateBody.state || '').toLowerCase(),
+        hvacAction = String(stateBody.attributes?.hvac_action || '').toLowerCase(),
         isFocusTarget = !text || binding.id === text,
         isPurifierEffect = effect.layout?.type === 'airpurifier',
         // 同一份档位判定同时决定颜色与运动：除湿 / 送风不再共用 other 的羽流。
@@ -471,8 +480,8 @@ export function createEnvironmentAirflow({
           ? heaterReading.active.includes(binding.bathEffect)
           : purifierReading
             ? purifierReading.running
-            : !['', 'off', 'unknown', 'unavailable'].includes(lowerCase) &&
-              (lowerCase2 === '' || airflowActionSet.has(lowerCase2)),
+            : !['', 'off', 'unknown', 'unavailable'].includes(modeState) &&
+              (hvacAction === '' || airflowActionSet.has(hvacAction)),
         overviewUniformValue = isOverviewMode() ? 1 : 0,
         targetOpacity = isEnabled && isFocusTarget && includes ? (overviewUniformValue ? 1.45 : 1) : 0,
         uniforms = effect.mesh.material.uniforms
@@ -576,10 +585,10 @@ export function createEnvironmentAirflow({
         animatedEffect.lastTick = null
         continue
       }
-      const uniforms2 = animatedEffect.mesh.material.uniforms
+      const flowUniforms = animatedEffect.mesh.material.uniforms
       if (
-        uniforms2.flowOpacity.value !== animatedEffect.target ||
-        uniforms2.flowOverview.value !== animatedEffect.overviewTarget
+        flowUniforms.flowOpacity.value !== animatedEffect.target ||
+        flowUniforms.flowOverview.value !== animatedEffect.overviewTarget
       ) {
         animatedEffect.startTime === null && (animatedEffect.startTime = timestampMs)
         const fadeProgress = Math.max(0, Math.min(1, (timestampMs - animatedEffect.startTime) / 240)),
@@ -589,17 +598,18 @@ export function createEnvironmentAirflow({
           animatedOverviewValue =
             animatedEffect.startOverview +
             (animatedEffect.overviewTarget - animatedEffect.startOverview) * easedProgress
-        ;(uniforms2.flowOpacity.value !== opacityValue || uniforms2.flowOverview.value !== animatedOverviewValue) &&
+        ;(flowUniforms.flowOpacity.value !== opacityValue ||
+          flowUniforms.flowOverview.value !== animatedOverviewValue) &&
           (hasUniformsChanged = true),
-          (uniforms2.flowOpacity.value = opacityValue),
-          (uniforms2.flowOverview.value = animatedOverviewValue),
+          (flowUniforms.flowOpacity.value = opacityValue),
+          (flowUniforms.flowOverview.value = animatedOverviewValue),
           fadeProgress === 1
-            ? ((uniforms2.flowOpacity.value = animatedEffect.target),
-              (uniforms2.flowOverview.value = animatedEffect.overviewTarget),
+            ? ((flowUniforms.flowOpacity.value = animatedEffect.target),
+              (flowUniforms.flowOverview.value = animatedEffect.overviewTarget),
               (animatedEffect.mesh.visible = animatedEffect.target > 0))
             : (shouldAnimate = true)
       }
-      if (animatedEffect.mesh.visible && (animatedEffect.target > 0 || uniforms2.flowOpacity.value > 0)) {
+      if (animatedEffect.mesh.visible && (animatedEffect.target > 0 || flowUniforms.flowOpacity.value > 0)) {
         const isPurifierAnimation = animatedEffect.layout?.type === 'airpurifier',
           frameDeltaSeconds =
             animatedEffect.lastTick === null
@@ -608,18 +618,19 @@ export function createEnvironmentAirflow({
         if (
           ((animatedEffect.lastTick = timestampMs),
           isPurifierAnimation &&
-            (uniforms2.flowStrength.value +=
-              (animatedEffect.strengthTarget - uniforms2.flowStrength.value) * (1 - Math.exp(-frameDeltaSeconds * 7))),
+            (flowUniforms.flowStrength.value +=
+              (animatedEffect.strengthTarget - flowUniforms.flowStrength.value) *
+              (1 - Math.exp(-frameDeltaSeconds * 7))),
           animatedEffect.binding.bathEffect === 'light')
         ) {
           animatedEffect.lastTick = null
           continue
         }
         const flowTimeSeconds = isPurifierAnimation
-          ? uniforms2.flowTime.value + frameDeltaSeconds * (0.35 + uniforms2.flowStrength.value * 1.1)
+          ? flowUniforms.flowTime.value + frameDeltaSeconds * (0.35 + flowUniforms.flowStrength.value * 1.1)
           : (timestampMs / 1000) % 1000
-        uniforms2.flowTime.value !== flowTimeSeconds && (hasUniformsChanged = true),
-          (uniforms2.flowTime.value = flowTimeSeconds),
+        flowUniforms.flowTime.value !== flowTimeSeconds && (hasUniformsChanged = true),
+          (flowUniforms.flowTime.value = flowTimeSeconds),
           (shouldAnimate = true)
       } else animatedEffect.lastTick = null
     }
