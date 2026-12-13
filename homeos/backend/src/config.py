@@ -7,13 +7,18 @@
 
 from __future__ import annotations
 
-import hashlib
 import logging
 import math
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+
+from homeos_shared.license_keys import (
+    SIGNING_PUBLIC_KEY_FILENAME,
+    TRANSPORT_PUBLIC_KEY_FILENAME,
+    derive_key_id,
+)
 
 _logger = logging.getLogger(__name__)
 
@@ -185,17 +190,14 @@ DEFAULT_LICENSE_TRANSPORT_PUBLIC_KEY_SHA256 = "0a44cfca97901b69786c24c54658f30ea
 DEFAULT_LICENSE_SERVER_URL = "http://127.0.0.1:8802"
 DEFAULT_LICENSE_KEY_ID = "hb-local-2026"
 DEFAULT_LICENSE_TRANSPORT_KEY_ID = "hb-local-transport-2026"
-SIGNING_PUBLIC_KEY_FILENAME = "license-public.pem"
-TRANSPORT_PUBLIC_KEY_FILENAME = "license-transport-public.pem"
 
 
 def _derive_key_id(public_key_path: Path) -> str | None:
     """由公钥文件字节派生 keyId（``hb-<sha256 前 16 位>``），口径与商店侧一致。"""
     try:
-        payload = public_key_path.read_bytes()
+        return derive_key_id(public_key_path)
     except OSError:
         return None
-    return f"hb-{hashlib.sha256(payload).hexdigest()[:16]}"
 
 
 def _environment_batches(name: str) -> tuple[tuple[str, tuple[str, ...]], ...]:

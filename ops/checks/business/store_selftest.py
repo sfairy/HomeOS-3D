@@ -237,6 +237,28 @@ def _store_licensing() -> None:
         )
 
 
+    def test_license_key_files_stay_consistent_on_reload() -> None:
+        """密钥对落盘口径：keyId 取公钥文件字节，权限 0600 / 0644，二次加载不重生成。"""
+        import hashlib
+        import tempfile
+        from pathlib import Path
+
+        from src.licensing.keys import KeyPairPaths, generate_ed25519, key_id_from_public
+
+        with tempfile.TemporaryDirectory() as raw_dir:
+            paths = KeyPairPaths(Path(raw_dir) / "signing-private.pem", Path(raw_dir) / "license-public.pem")
+            generated = generate_ed25519(paths)
+            expected = hashlib.sha256(paths.public_path.read_bytes()).hexdigest()
+            check("新生成: 标记为新建", generated.created is True)
+            check("新生成: 指纹等于公钥文件字节 sha256", generated.sha256 == expected)
+            check("新生成: keyId 为 hb- + 指纹前 16 位", key_id_from_public(paths.public_path) == f"hb-{expected[:16]}")
+            check("落盘权限: 私钥 0600", paths.private_path.stat().st_mode & 0o777 == 0o600)
+            check("落盘权限: 公钥 0644", paths.public_path.stat().st_mode & 0o777 == 0o644)
+            reloaded = generate_ed25519(paths)
+            check("二次加载: 不重新生成", reloaded.created is False)
+            check("二次加载: 指纹不变", reloaded.sha256 == expected)
+
+
     def main() -> int:
         test_pending_is_failure_markable_once_paid()
         test_renewal_shifts_linked_entitlements()
@@ -246,6 +268,7 @@ def _store_licensing() -> None:
         test_refund_blocks_when_later_upgrade_paid()
         test_refund_check_ignores_unpaid_upgrade()
         test_refund_blocks_paid_but_unfulfilled_upgrade()
+        test_license_key_files_stay_consistent_on_reload()
         report("商店资金与授权口径")
         return 0
     main()

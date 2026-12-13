@@ -9,20 +9,23 @@ sha256 当成信任锚（``/v2/keys`` 原样下发）—— 服务端签发租�
 
 因此：同目录临时文件 + ``fsync`` + ``os.replace``；落盘前自校验可解析；读取时再校验
 私钥与公钥**确实成对**，不成对就从私钥重建公钥（而不是继续用损坏的那一份）。
+
+原子写与指纹 / keyId 的口径真源在 ``packages/shared-py/homeos_shared/license_keys.py``
+（``ops/license_keys.py``、``ops/docker/bootstrap_keys.py``、主应用 config 共用同一份）；
+本模块只负责需要 ``cryptography`` 的密钥生成与加载。
 """
 
 from __future__ import annotations
 
-import contextlib
-import hashlib
 import logging
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
+
+from homeos_shared.license_keys import derive_key_id, public_key_sha256, write_key_atomically
 
 logger = logging.getLogger("homeos.store.licensing.keys")
 
@@ -43,7 +46,7 @@ class GeneratedKeyPair:
 
 def key_id_from_public(public_path: Path) -> str:
     """由公钥**文件字节**派生 keyId（客户端按同一份字节校验指纹）。"""
-    return f"hb-{public_key_sha256(public_path)[:16]}"
+    return derive_key_id(public_path)
 
 
 def _public_pem(private_key) -> bytes:
@@ -61,23 +64,6 @@ def _private_pem(private_key) -> bytes:
     )
 
 
-def _atomic_write(path: Path, payload: bytes, mode: int) -> None:
-    """同目录临时文件 + fsync + ``os.replace``（见模块说明）。"""
-    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}-{os.urandom(4).hex()}")
-    try:
-        descriptor = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
-        with os.fdopen(descriptor, "wb") as handle:
-            handle.write(payload)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            with contextlib.suppress(OSError):
-                tmp.unlink()
-
-
 def _pair_consistent(private_path: Path, public_path: Path) -> bool:
     """私钥与公钥文件是否来自同一对密钥（可解析且互相匹配）。"""
     try:
@@ -93,11 +79,6 @@ def _pair_consistent(private_path: Path, public_path: Path) -> bool:
         )
     except (ValueError, TypeError):
         return False
-
-
-def public_key_sha256(path: Path) -> str:
-    """公钥 PEM 文件字节的 sha256（十六进制小写），与客户端校验口径一致。"""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _generate(paths: KeyPairPaths, private_key, *, force: bool) -> GeneratedKeyPair:
@@ -124,7 +105,7 @@ def _generate(paths: KeyPairPaths, private_key, *, force: bool) -> GeneratedKeyP
             logger.warning("授权私钥不可读，将重新生成一对新密钥：%s", paths.private_path)
         else:
             logger.warning("授权公钥与私钥不匹配（可能是上次写入中断），已从私钥重建公钥")
-            _atomic_write(paths.public_path, _public_pem(existing_private), 0o644)
+            write_key_atomically(paths.public_path, _public_pem(existing_private), mode=0o644)
             return GeneratedKeyPair(
                 paths.private_path,
                 paths.public_path,
@@ -138,8 +119,8 @@ def _generate(paths: KeyPairPaths, private_key, *, force: bool) -> GeneratedKeyP
     serialization.load_pem_private_key(private_pem, password=None)
     serialization.load_pem_public_key(public_pem)
     logger.info("生成新的授权密钥对：%s", paths.private_path.name)
-    _atomic_write(paths.private_path, private_pem, 0o600)
-    _atomic_write(paths.public_path, public_pem, 0o644)
+    write_key_atomically(paths.private_path, private_pem, mode=0o600)
+    write_key_atomically(paths.public_path, public_pem, mode=0o644)
     return GeneratedKeyPair(
         paths.private_path,
         paths.public_path,

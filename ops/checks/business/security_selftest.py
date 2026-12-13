@@ -1589,6 +1589,70 @@ def _embed_proxy_cookie() -> None:
     main()
 
 
+def _license_key_ids() -> None:
+    """授权公钥文件口径：共享模块、ops 同步 / 自举、主应用 config 必须算出同一个 keyId。
+
+    keyId 是「公钥**文件字节**的 sha256 前 16 位」。任何一处改成解析后重新序列化再算，
+    同一对密钥就会出现两个 keyId —— 服务端签发租约正常，客户端全部验签失败，日志里却
+    只有成功的激活记录。这里用一份固定 PEM 把那几处口径钉在一起（商店侧的同类断言在
+    ``store_selftest`` 里，两个自检不互相导入对方的包）。
+    """
+
+    import tempfile
+    from pathlib import Path
+
+    from _selftest_harness import check, ensure_repo_on_path
+
+    ensure_repo_on_path()
+
+    from homeos.backend.src.config import _derive_key_id as homeos_derive_key_id
+    from homeos_shared.license_keys import (
+        PUBLIC_KEY_MARKER,
+        SIGNING_PUBLIC_KEY_FILENAME,
+        TRANSPORT_PUBLIC_KEY_FILENAME,
+        derive_key_id,
+        is_pem_public_key,
+        keys_ready,
+        public_key_sha256,
+        write_key_atomically,
+    )
+    from ops import license_keys
+    from ops.docker import bootstrap_keys
+
+    # 固定 PEM（113 字节）与它的指纹 / keyId 是**金值**：改这条断言等于允许口径漂移。
+    golden = (
+        b"-----BEGIN PUBLIC KEY-----\n"
+        b"MCowBQYDK2VwAyEAGb9ECWmEzf6FQbrBZ9w7lshQhqowtrbLDFw4rXAxZuE=\n"
+        b"-----END PUBLIC KEY-----\n"
+    )
+    golden_sha256 = "f7a7c27ec5c95e97c8f2c4bc8483dad6b086101d7ce86272e09521ca25b32ead"
+    golden_key_id = "hb-f7a7c27ec5c95e97"
+
+    with tempfile.TemporaryDirectory() as raw_dir:
+        directory = Path(raw_dir)
+        signing = directory / SIGNING_PUBLIC_KEY_FILENAME
+        transport = directory / TRANSPORT_PUBLIC_KEY_FILENAME
+        secret = directory / "signing-private.pem"
+
+        check("公钥金值: PEM 头标记", PUBLIC_KEY_MARKER in golden)
+        check("公钥金值: 文件不存在时不算公钥", not is_pem_public_key(signing))
+        write_key_atomically(signing, golden)
+        check("公钥金值: 原子写落盘字节一致", signing.read_bytes() == golden)
+        check("公钥金值: 文件字节 sha256", public_key_sha256(signing) == golden_sha256)
+        check("公钥金值: keyId 为 hb- + 前 16 位", derive_key_id(signing) == golden_key_id)
+        check("公钥金值: 缺传输公钥时不算就绪", not keys_ready(directory))
+        write_key_atomically(transport, golden)
+        check("公钥金值: 两文件齐全即就绪", keys_ready(directory))
+        write_key_atomically(secret, b"-----BEGIN PRIVATE KEY-----\n", mode=0o600)
+        check("原子写: 私钥权限 0600", secret.stat().st_mode & 0o777 == 0o600)
+
+        check("口径: ops 同步模块", license_keys.derive_key_id(signing) == golden_key_id)
+        check("口径: ops 自举模块", bootstrap_keys.derive_key_id(signing) == golden_key_id)
+        check("口径: ops 自举模块指纹", bootstrap_keys.public_key_sha256(signing) == golden_sha256)
+        check("口径: 主应用 config", homeos_derive_key_id(signing) == golden_key_id)
+        check("口径: 主应用 config 缺文件不抛", homeos_derive_key_id(directory / "missing.pem") is None)
+
+
 def main() -> int:
     _security()
     _security_entry_delay()
@@ -1597,6 +1661,7 @@ def main() -> int:
     _viewer_acl()
     _middleware_shield()
     _embed_proxy_cookie()
+    _license_key_ids()
     report("安全")
     return 0
 

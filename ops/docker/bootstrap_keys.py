@@ -11,6 +11,9 @@
 
 取回结果落盘到数据卷（`APP_CLIENT_KEYS_DIR`），因此首次之后即使授权服务器暂时不可达，
 主应用也能照常离线启动。
+
+指纹 / keyId / PEM 完整性 / 原子写的口径真源在 ``packages/shared-py/homeos_shared/license_keys.py``，
+与商店侧、``ops/license_keys.py`` 共用；本模块只保留取回流程。
 """
 
 from __future__ import annotations
@@ -18,16 +21,32 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-SIGNING_PUBLIC_KEY_FILENAME = "license-public.pem"
-TRANSPORT_PUBLIC_KEY_FILENAME = "license-transport-public.pem"
+# 源码态 ``packages/shared-py`` 不在 sys.path（仓库没有根 pyproject.toml）；镜像里
+# ``homeos_shared`` 由 PYTHONPATH 提供，这条路径不存在就跳过。自举与
+# ``ops/license_keys.py`` 各自内联同一段：镜像只 COPY 这两个源文件（见
+# ``ops/ci/image_imports.py` 的清单），新增共享 helper 文件会漏进镜像。
+_SHARED_PY = Path(__file__).resolve().parents[2] / "packages" / "shared-py"
+if _SHARED_PY.is_dir() and str(_SHARED_PY) not in sys.path:
+    sys.path.insert(0, str(_SHARED_PY))
 
-PUBLIC_KEY_MARKER = b"-----BEGIN PUBLIC KEY-----"
+from homeos_shared.license_keys import (
+    PUBLIC_KEY_MARKER,
+    SIGNING_PUBLIC_KEY_FILENAME,
+    TRANSPORT_PUBLIC_KEY_FILENAME,
+    derive_key_id,
+    is_pem_public_key,
+    keys_ready,
+    public_key_sha256,
+    write_key_atomically,
+)
+
 MAX_PEM_BYTES = 4096
 
 KEYS_PATH = "/v2/keys"
@@ -38,46 +57,6 @@ FIRST_FETCH_WAIT_SECONDS = 120.0
 
 class LicenseKeyFetchError(RuntimeError):
     """取回授权公钥失败（网络、格式、指纹或连续性校验不通过）。"""
-
-
-def _key_path(directory: Path, name: str) -> Path:
-    return directory / name
-
-
-def _is_pem(path: Path) -> bool:
-    try:
-        payload = path.read_bytes()
-    except OSError:
-        return False
-    return bool(payload) and PUBLIC_KEY_MARKER in payload
-
-
-def keys_ready(directory: Path) -> bool:
-    """目录里是否已有可用的两个公钥。"""
-    return all(
-        _is_pem(_key_path(directory, name))
-        for name in (SIGNING_PUBLIC_KEY_FILENAME, TRANSPORT_PUBLIC_KEY_FILENAME)
-    )
-
-
-def public_key_sha256(path: Path) -> str:
-    """公钥**文件字节**的 sha256；与商店侧 ``key_id_from_public`` 同一口径。"""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def derive_key_id(path: Path) -> str:
-    """由公钥文件派生 keyId（``hb-<sha256 前 16 位>``），口径同商店侧。"""
-    return f"hb-{public_key_sha256(path)[:16]}"
-
-
-def _write_public(path: Path, payload: bytes) -> None:
-    """原子写公钥（0644）：容器里跑的是 uid 1000，权限错会让下次启动读不到。"""
-    temporary = path.with_name(f".{path.name}.tmp")
-    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
-    with os.fdopen(descriptor, "wb") as handle:
-        handle.write(payload)
-    os.chmod(temporary, 0o644)
-    os.replace(temporary, path)
 
 
 def _decode_pem(value: object, label: str) -> bytes:
@@ -148,11 +127,11 @@ def apply_license_keys(directory: Path, payload: dict, *, log: Callable[[str], N
     _check_fingerprint(payload, "licensePublicKeySha256", signing_sha256, "签名公钥")
     _check_fingerprint(payload, "licenseTransportPublicKeySha256", transport_sha256, "传输公钥")
 
-    signing_path = _key_path(directory, SIGNING_PUBLIC_KEY_FILENAME)
-    transport_path = _key_path(directory, TRANSPORT_PUBLIC_KEY_FILENAME)
+    signing_path = directory / SIGNING_PUBLIC_KEY_FILENAME
+    transport_path = directory / TRANSPORT_PUBLIC_KEY_FILENAME
 
     changed = True
-    if _is_pem(signing_path) and public_key_sha256(signing_path) == signing_sha256:
+    if is_pem_public_key(signing_path) and public_key_sha256(signing_path) == signing_sha256:
         changed = False
 
     directory.mkdir(parents=True, exist_ok=True)
@@ -160,9 +139,9 @@ def apply_license_keys(directory: Path, payload: dict, *, log: Callable[[str], N
     if changed:
         wanted.append((signing_path, signing))
     for path, content in wanted:
-        if _is_pem(path) and path.read_bytes() == content:
+        if is_pem_public_key(path) and path.read_bytes() == content:
             continue
-        _write_public(path, content)
+        write_key_atomically(path, content)
 
     log(
         f"授权公钥已同步：keyId={derive_key_id(signing_path)}"

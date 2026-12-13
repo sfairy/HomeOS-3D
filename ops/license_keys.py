@@ -4,36 +4,42 @@
 实际文件算出 sha256 注入 APP_LICENSE_*_SHA256。指纹必须现算：商店首次启动会随机生成
 密钥对，写死常量必然对不上，主应用自检只会报「指纹不匹配」而看不出真正原因。
 
-本模块是仓库内唯一一份公钥同步实现，调用方：ops/container_entrypoint.py、
+本模块是仓库内唯一一份公钥**同步**实现，调用方：ops/container_entrypoint.py、
 ops/dev.mjs（命令 ``python -m ops.license_keys dev-env``）、
 ops/docker/start_store.py、ops/docker/start_app.py。密钥生成只在商店侧，
 见 ensure_store_keys。
+
+指纹 / keyId / PEM 完整性 / 原子写的口径真源在 ``packages/shared-py/homeos_shared/license_keys.py``
+（商店侧与主应用 config 共用同一份）；本模块只保留同步流程。
 """
 
 from __future__ import annotations
 
-import hashlib
 import importlib
 import os
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-SIGNING_PUBLIC_KEY_FILENAME = "license-public.pem"
-TRANSPORT_PUBLIC_KEY_FILENAME = "license-transport-public.pem"
-PUBLIC_KEY_MARKER = b"-----BEGIN PUBLIC KEY-----"
+# 源码态 ``packages/shared-py`` 不在 sys.path（仓库没有根 pyproject.toml）；镜像里
+# ``homeos_shared`` 由 PYTHONPATH 提供，这条路径不存在就跳过。两个 ops 模块各自内联这段
+# 自举：镜像只 COPY ``ops/license_keys.py`` 与 ``ops/docker/`` 两个源（见
+# ``ops/ci/image_imports.py`` 的清单），新增共享 helper 文件会漏进镜像。
+_SHARED_PY = Path(__file__).resolve().parents[1] / "packages" / "shared-py"
+if _SHARED_PY.is_dir() and str(_SHARED_PY) not in sys.path:
+    sys.path.insert(0, str(_SHARED_PY))
+
+from homeos_shared.license_keys import (
+    SIGNING_PUBLIC_KEY_FILENAME,
+    TRANSPORT_PUBLIC_KEY_FILENAME,
+    derive_key_id,
+    keys_ready,
+    public_key_sha256,
+    write_key_atomically,
+)
 
 DEFAULT_STORE_KEYS_DIR = Path(__file__).resolve().parents[1] / "homeos-store" / "keys" / "local"
 DEFAULT_CLIENT_KEYS_DIR = Path(__file__).resolve().parents[1] / "keys"
-
-
-def public_key_sha256(path: Path) -> str:
-    """公钥文件字节的 sha256，与主应用 config 的校验口径一致。"""
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def derive_key_id(path: Path) -> str:
-    """由公钥文件派生 keyId（hb-<sha256 前 16 位>），口径同商店侧。"""
-    return f"hb-{public_key_sha256(path)[:16]}"
 
 
 def _mirror_public(sync_dir: Path, source: Path | None, name: str) -> bool:
@@ -53,10 +59,7 @@ def _mirror_public(sync_dir: Path, source: Path | None, name: str) -> bool:
     payload = source.read_bytes()
     if target.is_file() and target.read_bytes() == payload:
         return False
-    if target.exists():
-        target.chmod(0o644)
-    target.write_bytes(payload)
-    target.chmod(0o644)
+    write_key_atomically(target, payload)
     return True
 
 
@@ -91,19 +94,6 @@ def apply_client_key_env(environment: dict, client_keys_dir: Path) -> dict:
     environment["APP_LICENSE_PUBLIC_KEY_SHA256"] = pinned_signing or public_key_sha256(signing)
     environment["APP_LICENSE_TRANSPORT_PUBLIC_KEY_SHA256"] = pinned_transport or public_key_sha256(transport)
     return environment
-
-
-def keys_ready(directory: Path) -> bool:
-    """目录里两个公钥是否都已是完整 PEM。"""
-
-    def ok(path: Path) -> bool:
-        try:
-            payload = path.read_bytes()
-        except OSError:
-            return False
-        return bool(payload) and PUBLIC_KEY_MARKER in payload
-
-    return all(ok(directory / name) for name in (SIGNING_PUBLIC_KEY_FILENAME, TRANSPORT_PUBLIC_KEY_FILENAME))
 
 
 def _licensing_keys_module():
