@@ -826,6 +826,59 @@ def _store_money_flow() -> None:
             event.remove(bind, "before_cursor_execute", _capture)
 
 
+    def test_lease_entitlement_expiry_is_clamped() -> None:
+        """租约里的 expiresAt 必须是「授权与权益取更早者」。
+
+        ``entitlements_for`` / ``products_for`` 各写过一遍同一个回钳表达式：权益写长期、
+        授权只剩一个月时不回钳，客户端就会拿到一个永远到不了的日期，本地有效期缓存也
+        不会收紧。这里锁住提取出来的 _effective_expiry 的两个方向（回钳与不回钳）。
+        """
+        from src.core.clock import iso_z
+        from src.licensing.service import LicenseAuthority
+
+        session = make_session()
+        make_setting(session)
+        license_row, _customer, product, _account = make_base_license(session, days=30)
+        license_expiry = license_row.access_expires_at
+        assert license_expiry is not None
+        long_term = Entitlement(
+            customer_id=license_row.customer_id,
+            license_id=license_row.id,
+            product_id=product.id,
+            product_name=product.name,
+            feature_code="extra.long",
+            expires_at=license_expiry + timedelta(days=365),
+        )
+        short_term = Entitlement(
+            customer_id=license_row.customer_id,
+            license_id=license_row.id,
+            product_id=product.id,
+            product_name=product.name,
+            feature_code="extra.short",
+            # 比授权早 10 天：授权是长期，权益才是上限。
+            expires_at=license_expiry - timedelta(days=10),
+        )
+        session.add_all([long_term, short_term])
+        session.flush()
+
+        # 只测这两段纯格式化逻辑：绕开密钥环初始化（它不参与 expiresAt 计算）。
+        authority = object.__new__(LicenseAuthority)
+        now = utcnow()
+        payloads = {item["code"]: item for item in authority.entitlements_for(session, license_row, now)}
+        check(
+            "长期权益回钳到授权到期日",
+            payloads["extra.long"]["expiresAt"] == iso_z(license_expiry),
+            str(payloads["extra.long"]["expiresAt"]),
+        )
+        check(
+            "短期权益保留自己的到期日",
+            payloads["extra.short"]["expiresAt"] == iso_z(license_expiry - timedelta(days=10)),
+            str(payloads["extra.short"]["expiresAt"]),
+        )
+        products = {item["name"]: item for item in authority.products_for(session, license_row, now)}
+        check("回钳口径与商品视图一致", products[product.name]["expiresAt"] == iso_z(license_expiry))
+
+
     def main() -> int:
         test_addon_refund_restores_window_when_another_grant_remains()
         test_addon_refund_disables_entitlement_when_no_grant_left()
@@ -833,6 +886,7 @@ def _store_money_flow() -> None:
         test_manual_settlement_status_allows_failure_marking()
         test_sweeper_retry_attempts_bounded()
         test_list_reload_keeps_license_hint()
+        test_lease_entitlement_expiry_is_clamped()
         report("商店资金流程")
         return 0
     main()

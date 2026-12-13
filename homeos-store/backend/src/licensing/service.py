@@ -56,6 +56,18 @@ NONCE_REPLAY_DETAIL = "请求随机数已使用，请重新发起请求。"
 NONCE_CLEANUP_INTERVAL_SECONDS = 3600
 
 
+def _effective_expiry(license: License, entitlement: Entitlement) -> datetime | None:
+    """权益实际生效的截止时间：授权本身更早到期时以授权为准。
+
+    租约里的 ``expiresAt`` 必须是**实际**截止时间：权益写的是长期，授权可能只剩
+    一个月；不回钳就会给客户端一个永远到不了的日期，本地有效期缓存也不会收紧。
+    """
+    expires_at = entitlement.expires_at
+    if license.access_expires_at is not None and (expires_at is None or license.access_expires_at < expires_at):
+        return license.access_expires_at
+    return expires_at
+
+
 class LicenseAuthority:
     """持有密钥环，负责全部租约签发逻辑。"""
 
@@ -671,9 +683,7 @@ class LicenseAuthority:
         payloads: list[dict] = []
         live = entitlements if entitlements is not None else self._live_entitlements(session, license, now)
         for entitlement in live:
-            expires_at = entitlement.expires_at
-            if license.access_expires_at is not None and (expires_at is None or license.access_expires_at < expires_at):
-                expires_at = license.access_expires_at
+            expires_at = _effective_expiry(license, entitlement)
             payloads.append(
                 {
                     "code": entitlement.feature_code,
@@ -707,9 +717,7 @@ class LicenseAuthority:
             name = entitlement.product_name or license.product_name
             if not name or name in seen:
                 continue
-            expires_at = entitlement.expires_at
-            if license.access_expires_at is not None and (expires_at is None or license.access_expires_at < expires_at):
-                expires_at = license.access_expires_at
+            expires_at = _effective_expiry(license, entitlement)
             seen[name] = {
                 "name": name,
                 "type": entitlement.product_type or license.product_type,
