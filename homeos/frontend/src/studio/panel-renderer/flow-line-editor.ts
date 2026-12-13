@@ -154,10 +154,10 @@ export function openFlowLinePathEditor(
     }),
     nodeGroupElement = createSvgElement('g', {}),
     toNormalizedPoint = (pointerEvent: any) => {
-      const matrixTransform2 = new DOMPoint(pointerEvent.clientX, pointerEvent.clientY).matrixTransform(
+      const localPointerPoint = new DOMPoint(pointerEvent.clientX, pointerEvent.clientY).matrixTransform(
         drawingSvgElement.getScreenCTM().inverse(),
       )
-      return [matrixTransform2.x / clientWidth, matrixTransform2.y / clientHeight]
+      return [localPointerPoint.x / clientWidth, localPointerPoint.y / clientHeight]
     },
     pushUndoSnapshot = () => {
       historyEntries.push({
@@ -503,7 +503,7 @@ export function openFlowLinePathEditor(
     if (arrowKeyDelta && !isDrawing && selectedNodeIndex >= 0 && keyEvent.target.closest('svg')) {
       keyEvent.preventDefault()
       const moveStepPx = keyEvent.shiftKey ? 10 : 1,
-        point2 = constrainFlowPoint(
+        constrainedPoint = constrainFlowPoint(
           [
             list[selectedNodeIndex][0] + (arrowKeyDelta[0] * moveStepPx) / clientWidth,
             list[selectedNodeIndex][1] + (arrowKeyDelta[1] * moveStepPx) / clientHeight,
@@ -511,9 +511,9 @@ export function openFlowLinePathEditor(
           null,
           false,
         ).point
-      point2.some(
+      constrainedPoint.some(
         (nudgedValue: any, nudgedAxisIndex: any) => nudgedValue !== list[selectedNodeIndex][nudgedAxisIndex],
-      ) && (pushUndoSnapshot(), (list[selectedNodeIndex] = point2), renderEditorPreview())
+      ) && (pushUndoSnapshot(), (list[selectedNodeIndex] = constrainedPoint), renderEditorPreview())
     }
   }
   function handleDocumentKeyUp(keyUpEvent: any) {
@@ -535,12 +535,12 @@ export function openFlowLinePathEditor(
     attributes: true,
     attributeFilter: ['style'],
   })
-  const mutationObserver2 = new MutationObserver(() => {
+  const containerObserver = new MutationObserver(() => {
     !isSaving &&
       (!canvasElement.isConnected || !hostElement.isConnected || !editorRootElement.isConnected) &&
       destroyEditor()
   })
-  mutationObserver2.observe(containerElement, {
+  containerObserver.observe(containerElement, {
     childList: true,
     subtree: true,
   }),
@@ -556,7 +556,7 @@ export function openFlowLinePathEditor(
       previewNode?.destroyFlowLine?.(),
       resizeObserver.disconnect(),
       mutationObserver.disconnect(),
-      mutationObserver2.disconnect(),
+      containerObserver.disconnect(),
       document.removeEventListener('keydown', handleDocumentKeyDown, true),
       document.removeEventListener('keyup', handleDocumentKeyUp, true),
       window.removeEventListener('blur', resetInteraction),

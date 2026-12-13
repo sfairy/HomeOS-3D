@@ -840,7 +840,7 @@ function buildDecor(scope: ItemModelScope): boolean {
     return true
   } else if (modelItem.type === 'floorlamp') {
     const floorLampBody = backgroundSettingsSnapshot.floorLampBody ?? furnitureDark,
-      floorLampBody2 = backgroundSettingsSnapshot.floorLampBody ?? furnitureSoft,
+      floorLampSoftBody = backgroundSettingsSnapshot.floorLampBody ?? furnitureSoft,
       floorlampBaseX = -itemWidth * 0.34,
       floorlampShadeX = itemWidth * 0.31,
       floorlampBaseRadius = Math.min(itemWidth * 0.13, depth * 0.34),
@@ -877,7 +877,7 @@ function buildDecor(scope: ItemModelScope): boolean {
     const floorlampShadeMesh = new THREE.Mesh(
       new THREE.SphereGeometry(floorlampShadeRadius, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
       new THREE.MeshStandardMaterial({
-        color: floorLampBody2,
+        color: floorLampSoftBody,
         roughness: 0.62,
         metalness: 0.04,
       }),
@@ -2827,7 +2827,7 @@ function buildMisc(scope: ItemModelScope): boolean {
     isEmbeddedStage || addChargingPadModel(itemModelNode, modelItem, itemWidth, depth, itemHeight, isEmbeddedStage)
     return true
   } else if (modelItem.type === 'curtain') {
-    const curtainPosition2 = ['left', 'right', 'split'].includes(modelItem.curtainPosition)
+    const resolvedCurtainPosition = ['left', 'right', 'split'].includes(modelItem.curtainPosition)
         ? modelItem.curtainPosition
         : 'split',
       modelChildCount = itemModelNode.children.length
@@ -2898,9 +2898,9 @@ function buildMisc(scope: ItemModelScope): boolean {
           },
         )
     }
-    curtainPosition2 === 'left'
+    resolvedCurtainPosition === 'left'
       ? addPanelRow(-itemWidth * 0.5, itemWidth * 0.24)
-      : curtainPosition2 === 'right'
+      : resolvedCurtainPosition === 'right'
         ? addPanelRow(itemWidth * 0.26, itemWidth * 0.24)
         : (addPanelRow(-itemWidth * 0.5, itemWidth * 0.16), addPanelRow(itemWidth * 0.34, itemWidth * 0.16)),
       isEmbeddedStage &&
@@ -3034,10 +3034,10 @@ function buildShowerBasin(scope: ItemModelScope): boolean {
       showerHeadPoint = new THREE.Vector3(0, itemHeight * 0.76, depth * 0.08),
       showerSpoutDeltaY = showerHeadPoint.y - showerRailTopPoint.y,
       showerSpoutDeltaZ = showerHeadPoint.z - showerRailTopPoint.z,
-      hypot4 = Math.hypot(showerSpoutDeltaY, showerSpoutDeltaZ),
+      showerSpoutLength = Math.hypot(showerSpoutDeltaY, showerSpoutDeltaZ),
       showerSpoutMesh = box(
         itemModelNode,
-        [0.055, hypot4, 0.055],
+        [0.055, showerSpoutLength, 0.055],
         [0, (showerRailTopPoint.y + showerHeadPoint.y) * 0.5, (showerRailTopPoint.z + showerHeadPoint.z) * 0.5],
         showerMetal,
         showerMetalOptions,
@@ -4049,11 +4049,11 @@ function buildStorageUpper(scope: ItemModelScope): boolean {
         )
     const shelfClearWidth = Math.max(itemWidth - shelfPostSize * 2, shelfPostSize),
       shelfTotalHeight = itemHeight * 0.84,
-      hypot3 = Math.hypot(shelfClearWidth, shelfTotalHeight)
+      shelfBraceLength = Math.hypot(shelfClearWidth, shelfTotalHeight)
     for (const shelfBraceSign of [-1, 1]) {
       const shelfDiagonalBrace = box(
         itemModelNode,
-        [shelfPostSize * 0.48, hypot3, shelfPostSize * 0.42],
+        [shelfPostSize * 0.48, shelfBraceLength, shelfPostSize * 0.42],
         [0, itemHeight * 0.5, -depth * 0.5 + shelfPostSize * 0.18],
         furniture,
         {

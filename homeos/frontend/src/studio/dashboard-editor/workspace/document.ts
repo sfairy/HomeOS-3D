@@ -414,10 +414,10 @@ export function ungroupComponent(deps: WorkspaceDocumentDeps, groupIdToUngroup: 
       ) {
         for (const ungroupPageEntry of ungroupDocument.pages || []) {
           const ungroupPageSharedIds = ungroupPageEntry.sharedComponentIds || [],
-            indexOf2 = ungroupPageSharedIds.indexOf(groupIdToUngroup)
-          indexOf2 < 0 ||
+            sharedIndex = ungroupPageSharedIds.indexOf(groupIdToUngroup)
+          sharedIndex < 0 ||
             (ungroupPageSharedIds.splice(
-              indexOf2,
+              sharedIndex,
               1,
               ...ungroupedChildren.map((ungroupedChild: any) => ungroupedChild.id),
             ),
@@ -567,18 +567,20 @@ export function selectComponent(
     deps.editorCtx.selectedComponentId = clickedComponentId
   else {
     if (rangeSelection && isSameComponentScope && deps.editorCtx.selectionAnchorComponentId) {
-      const bE2 = deps.componentListForScope(clickedLocation.scope),
-        index = bE2.findIndex(
+      const scopeComponentList = deps.componentListForScope(clickedLocation.scope),
+        index = scopeComponentList.findIndex(
           (anchorListComponent: any) => anchorListComponent.id === deps.editorCtx.selectionAnchorComponentId,
         ),
-        clickedIndexInList = bE2.findIndex(
+        clickedIndexInList = scopeComponentList.findIndex(
           (clickedListComponent: any) => clickedListComponent.id === clickedComponentId,
         )
       if (index >= 0 && clickedIndexInList >= 0) {
         const [rangeStartIndex, rangeEndIndex] =
           index <= clickedIndexInList ? [index, clickedIndexInList] : [clickedIndexInList, index]
         ;(deps.editorCtx.selectedComponentIdsSet = new Set(
-          bE2.slice(rangeStartIndex, rangeEndIndex + 1).map((rangedComponent: any) => rangedComponent.id),
+          scopeComponentList
+            .slice(rangeStartIndex, rangeEndIndex + 1)
+            .map((rangedComponent: any) => rangedComponent.id),
         )),
           (deps.editorCtx.selectedComponentId = clickedComponentId)
       } else
@@ -625,9 +627,10 @@ export function mutateDocument(
   { throwOnError: throwOnWriteError = false } = {},
 ) {
   const throwOnWriteErrorState = deps.editorCtx.activeProject?.projectId,
-    Ie2 = deps.editorCtx.componentScopeState,
+    scopeSnapshot = deps.editorCtx.componentScopeState,
     queuedWriteHandler = () =>
-      deps.editorCtx.componentScopeState === Ie2 && deps.editorCtx.activeProject?.projectId === throwOnWriteErrorState,
+      deps.editorCtx.componentScopeState === scopeSnapshot &&
+      deps.editorCtx.activeProject?.projectId === throwOnWriteErrorState,
     caughtError = deps.editorCtx.writeQueuePromise
       .catch(() => {})
       .then(async () => {

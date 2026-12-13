@@ -112,15 +112,15 @@ export async function prepareBackground(sourceFile: any, importDiagnostics: Back
       detectedFormat === 'jpeg'
         ? !['jpg', 'jpeg'].includes(importDiagnostics.extension!)
         : importDiagnostics.extension !== targetExtension
-  let file1 = new File([sourceFile], baseFileName + '.' + targetExtension, {
+  let uploadFile = new File([sourceFile], baseFileName + '.' + targetExtension, {
     type: detectedFormat === 'heic' ? 'image/heic' : detectedFormat === 'avif' ? 'image/avif' : mimeType,
   })
   const adjustments = isFormatCorrected ? ['已识别并修正图片格式'] : []
   if (detectedFormat === 'svg')
     return (
-      (importDiagnostics.uploadBytes = file1.size),
+      (importDiagnostics.uploadBytes = uploadFile.size),
       {
-        file: file1,
+        file: uploadFile,
         adjustments: adjustments,
       }
     )
@@ -128,14 +128,14 @@ export async function prepareBackground(sourceFile: any, importDiagnostics: Back
   if (detectedFormat === 'heic' || detectedFormat === 'avif')
     return (
       adjustments.push('将由服务端转换为 PNG/JPEG'),
-      (importDiagnostics.uploadBytes = file1.size),
+      (importDiagnostics.uploadBytes = uploadFile.size),
       {
-        file: file1,
+        file: uploadFile,
         adjustments: adjustments,
       }
     )
   importDiagnostics.stage = '解码图片'
-  const fileObjectUrl = URL.createObjectURL(file1)
+  const fileObjectUrl = URL.createObjectURL(uploadFile)
   let loadedImage
   try {
     loadedImage = await loadImportedImage(fileObjectUrl)
@@ -164,9 +164,13 @@ export async function prepareBackground(sourceFile: any, importDiagnostics: Back
           canvasElement.toBlob(outputBlob, exportMimeType, 0.95),
         )
       if (!convertedBlob) throw createCodedError('图片转换失败，请另存为 PNG/JPG 后重试。', 'IMAGE_CONVERT')
-      file1 = new File([convertedBlob], baseFileName + '.' + (convertedBlob.type === 'image/jpeg' ? 'jpg' : 'png'), {
-        type: convertedBlob.type,
-      })
+      uploadFile = new File(
+        [convertedBlob],
+        baseFileName + '.' + (convertedBlob.type === 'image/jpeg' ? 'jpg' : 'png'),
+        {
+          type: convertedBlob.type,
+        },
+      )
     } finally {
       ;(canvasElement.width = 0), (canvasElement.height = 0)
     }
@@ -175,9 +179,9 @@ export async function prepareBackground(sourceFile: any, importDiagnostics: Back
   }
   return (
     (importDiagnostics.uploadSize = targetDimensions.width + ' × ' + targetDimensions.height),
-    (importDiagnostics.uploadBytes = file1.size),
+    (importDiagnostics.uploadBytes = uploadFile.size),
     {
-      file: file1,
+      file: uploadFile,
       adjustments: adjustments,
     }
   )

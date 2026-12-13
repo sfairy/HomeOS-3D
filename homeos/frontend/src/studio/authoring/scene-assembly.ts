@@ -1825,10 +1825,10 @@ export function computeSceneExtent(runtime: StudioAppRuntime) {
   for (const sceneBoundsX of [sceneBounds.min.x, sceneBounds.max.x])
     for (const sceneBoundsY of [sceneBounds.min.y, sceneBounds.max.y])
       for (const sceneBoundsZ of [sceneBounds.min.z, sceneBounds.max.z]) {
-        const matrix4 = new THREE.Vector3(sceneBoundsX, sceneBoundsY, sceneBoundsZ).applyMatrix4(
+        const sceneCornerPoint = new THREE.Vector3(sceneBoundsX, sceneBoundsY, sceneBoundsZ).applyMatrix4(
           shadowCamera.matrixWorldInverse,
         )
-        sceneMinPoint.min(matrix4), sceneMaxPoint.max(matrix4)
+        sceneMinPoint.min(sceneCornerPoint), sceneMaxPoint.max(sceneCornerPoint)
       }
   const sceneSpan = Math.max(sceneMaxPoint.x - sceneMinPoint.x, sceneMaxPoint.y - sceneMinPoint.y, 1),
     groundExtent = Math.max(minPointDistance, sceneSpan * 0.05),
