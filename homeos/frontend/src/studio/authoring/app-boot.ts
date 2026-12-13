@@ -4748,7 +4748,7 @@ export function bootStudio(): void {
             !lightPropertyBinding
           )
             return
-          const kd4 = normalizeLightPropertyValue(
+          const normalizedLightValue = normalizeLightPropertyValue(
             applyLightProperty,
             selectElement(lightPropertyBinding.input).value,
             lightTargetPlacedElement.type,
@@ -4756,27 +4756,27 @@ export function bootStudio(): void {
           ;(appCtx.pendingLightPropertyApply = {
             property: applyLightProperty,
             label: lightPropertyBinding.label,
-            value: kd4,
+            value: normalizedLightValue,
           }),
             (lightPropertyApplyTitleElement.textContent = '应用' + lightPropertyBinding.label),
-            (lightPropertyApplyValueElement.textContent = formatLightPropertyValue(applyLightProperty, kd4)),
+            (lightPropertyApplyValueElement.textContent = formatLightPropertyValue(applyLightProperty, normalizedLightValue)),
             buildLightGroupList(applyLightProperty),
             lightPropertyApplyDialogElement.showModal(),
             requestAnimationFrame(() => lightPropertyToggleAllButton.focus())
         })
       lightPropertyToggleAllButton.addEventListener('click', () => {
-        const ys4 = collectLightTargetInputs(),
-          shouldCheckAllTargets = !ys4.length || !ys4.every((partialToggleInput: any) => partialToggleInput.checked)
-        for (const synchronizedToggleInput of ys4) synchronizedToggleInput.checked = shouldCheckAllTargets
+        const allTargetInputs = collectLightTargetInputs(),
+          shouldCheckAllTargets = !allTargetInputs.length || !allTargetInputs.every((partialToggleInput: any) => partialToggleInput.checked)
+        for (const synchronizedToggleInput of allTargetInputs) synchronizedToggleInput.checked = shouldCheckAllTargets
         syncLightTargetGroups()
       }),
         lightPropertyTargetListElement.addEventListener('click', (lightTargetClickEvent: any) => {
           const closest = lightTargetClickEvent.target.closest('[data-light-target-group-toggle]')
           if (!closest) return
           const closestLightTargetRow = closest.closest('[data-light-target-group-id]'),
-            ys5 = collectLightTargetInputs(closestLightTargetRow),
-            isAllTargetsChecked = !ys5.every((allTargetsInput: any) => allTargetsInput.checked)
-          for (const bulkToggleInput of ys5) bulkToggleInput.checked = isAllTargetsChecked
+            groupTargetInputs = collectLightTargetInputs(closestLightTargetRow),
+            isAllTargetsChecked = !groupTargetInputs.every((allTargetsInput: any) => allTargetsInput.checked)
+          for (const bulkToggleInput of groupTargetInputs) bulkToggleInput.checked = isAllTargetsChecked
           syncLightTargetGroups()
         }),
         lightPropertyTargetListElement.addEventListener('change', syncLightTargetGroups),
@@ -4851,11 +4851,11 @@ export function bootStudio(): void {
               ;(gardenGateItemType = assetToolbarDragButton.dataset.itemType!), selectStudioTool('courtyard-gate')
               return
             }
-            const pr5 = screenToPlan({
+            const planCenter = screenToPlan({
               x: appCtx.planViewWidth / 2,
               y: appCtx.planViewHeight / 2,
             })
-            createSceneItem(assetToolbarDragButton.dataset.itemType, pr5)
+            createSceneItem(assetToolbarDragButton.dataset.itemType, planCenter)
           })
       bindModelDragDrop({
         appCtx,
@@ -5051,11 +5051,11 @@ export function bootStudio(): void {
           (panelPointerUpEvent?.pointerId !== undefined && appCtx.dragStart.pointerId !== panelPointerUpEvent.pointerId)
         )
           return
-        const qn4 = appCtx.dragStart
+        const dragSnapshot = appCtx.dragStart
         appCtx.dragStart = null
         const didPanelSizeChange =
-          Math.abs(appCtx.studioState.settings.previewPanelRatio - qn4.startPreviewRatio) > 0.0001 ||
-          Math.abs(appCtx.studioState.settings.detailsPanelWidthRatio - qn4.startWidthRatio) > 0.0001
+          Math.abs(appCtx.studioState.settings.previewPanelRatio - dragSnapshot.startPreviewRatio) > 0.0001 ||
+          Math.abs(appCtx.studioState.settings.detailsPanelWidthRatio - dragSnapshot.startWidthRatio) > 0.0001
         if (
           (detailsPanelElement.classList.remove('resizing'),
           studioShellElement.classList.remove('resizing'),
@@ -5063,8 +5063,8 @@ export function bootStudio(): void {
           shouldPersistPanelSize)
         )
           try {
-            detailsResizerElement.hasPointerCapture(qn4.pointerId) &&
-              detailsResizerElement.releasePointerCapture(qn4.pointerId)
+            detailsResizerElement.hasPointerCapture(dragSnapshot.pointerId) &&
+              detailsResizerElement.releasePointerCapture(dragSnapshot.pointerId)
           } catch {
             /* 指针捕获：指针已失效（pointercancel / 元素已卸载）时规范要求抛错，忽略即可 */
           }
@@ -5085,16 +5085,16 @@ export function bootStudio(): void {
               panelKeyDownEvent.key === 'ArrowLeft' ? 0.03 : panelKeyDownEvent.key === 'ArrowRight' ? -0.03 : 0
           if (!panelVerticalDelta && !panelHorizontalDelta) return
           panelKeyDownEvent.preventDefault()
-          const yl6 = getPanelRatioLimits()
+          const ratioLimits = getPanelRatioLimits()
           ;(appCtx.studioState.settings.previewPanelRatio = clamp2(
             appCtx.studioState.settings.previewPanelRatio + panelVerticalDelta,
-            yl6.minimumHeightRatio,
-            yl6.maximumHeightRatio,
+            ratioLimits.minimumHeightRatio,
+            ratioLimits.maximumHeightRatio,
           )),
             (appCtx.studioState.settings.detailsPanelWidthRatio = clamp2(
               appCtx.studioState.settings.detailsPanelWidthRatio + panelHorizontalDelta,
-              yl6.minimumWidthRatio,
-              yl6.maximumWidthRatio,
+              ratioLimits.minimumWidthRatio,
+              ratioLimits.maximumWidthRatio,
             )),
             applyPanelRatios(),
             applyDetailsRatio(),
@@ -5565,7 +5565,7 @@ export function bootStudio(): void {
             }
             ;(document.documentElement.dataset.materialTestStage = 'compiling'),
               appCtx.threeRenderer.compile(materialTestGroup, appCtx.threeCamera, appCtx.threeScene)
-            const size3 = new Set(materialTestResults).size
+            const uniqueMaterialCount = new Set(materialTestResults).size
             for (let materialWaitFrameIndex = 0; materialWaitFrameIndex < 600; materialWaitFrameIndex += 1) {
               const modelLoadState5 = externalModelRegistry.modelLoadState()
               if (modelLoadState5.active === 0 && modelLoadState5.queued === 0) break
@@ -5575,8 +5575,8 @@ export function bootStudio(): void {
               materialTestStats = {
                 models: 3,
                 slots: materialTestResults.length,
-                unique: size3,
-                shared: materialTestResults.length - size3,
+                unique: uniqueMaterialCount,
+                shared: materialTestResults.length - uniqueMaterialCount,
                 cacheMaterials: modelLoadState6.materials,
                 cacheReuses: modelLoadState6.materialReuses,
               }
