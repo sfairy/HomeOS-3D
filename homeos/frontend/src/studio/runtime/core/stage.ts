@@ -1,15 +1,15 @@
 import { createDeviceStateMemo } from './state-update-plan'
 import { cameraLabelHeight } from '@/studio/shared/camera-models'
-import { createAirerMotion as createAirerMotion2 } from '../airer/airer'
-import { createAnimationVisibility as createAnimationVisibility2 } from './animation-work'
-import { createCategoryTransitionDiagnostics as createCategoryTransitionDiagnostics2 } from '../navigation/navigation'
-import { createFanMotion as createFanMotion2 } from '../fan/fan'
-import { createCarCharging as createCarCharging2 } from '../vehicle/vehicle'
+import { createAirerMotion } from '../airer/airer'
+import { createAnimationVisibility } from './animation-work'
+import { createCategoryTransitionDiagnostics } from '../navigation/navigation'
+import { createFanMotion } from '../fan/fan'
+import { createCarCharging } from '../vehicle/vehicle'
 import { createCarPresence } from '../vehicle/car-presence'
 import { createCarOpeningMotion } from '../vehicle/car-openings'
 import { createCarTires } from '../vehicle/vehicle'
-import { createSpeakerPanel as createSpeakerPanel2 } from '../speaker/speaker'
-import { createSpeakerRings as createSpeakerRings2 } from '../speaker/speaker'
+import { createSpeakerPanel } from '../speaker/speaker'
+import { createSpeakerRings } from '../speaker/speaker'
 import { interaction3dControlTimeout } from '@/studio/shared/util/control-timeout'
 import { createMatrixPoseTracker } from '@/studio/shared/util/matrix-pose'
 import { withPageAppearancePreset as applyPageAppearancePreset } from '@/studio/bridge/presets'
@@ -20,90 +20,52 @@ import {
   buttonIconSize as resolveButtonIconSize,
   DEFAULT_BUTTON_SIZE as defaultButtonSize,
 } from '@/studio/bridge/presets'
-import {
-  createPresenceScene as createPresenceScene2,
-  createPresenceWaves as createPresenceWaves2,
-} from '../presence/presence'
-import { createLockPanel as createLockPanel2 } from '../security/security'
+import { createPresenceScene, createPresenceWaves } from '../presence/presence'
+import { createLockPanel } from '../security/security'
 import { createLockMotion as createLockMotion2 } from '../security/security'
 import { createSecurityAlarmOverlay, isSecurityAlarmKind } from '../security/security'
-import { doorModels as doorModels2 } from '../security/security'
-import { createWindowMotion as createWindowMotion2 } from '../window/window'
-import {
-  createWindowOpenerResolver as createWindowOpenerResolver2,
-  windowContacts as windowContacts2,
-} from '../window/window'
-import { createSceneBackground as createSceneBackground2 } from './scene-background'
-import { floorNavigationChoices as floorNavigationChoices2 } from './floor-choices'
-import {
-  createVacuumMotion as createVacuumMotion2,
-  createVacuumFollowCamera as createVacuumFollowCamera2,
-  vacuumBirdCamera as vacuumBirdCamera2,
-  vacuumFollowPose as vacuumFollowPose2,
-} from '../vacuum/vacuum'
-import {
-  createVacuumMaps as createVacuumMaps2,
-  vacuumStatusPresentation as vacuumStatusPresentation2,
-  vacuumBindingsForMap as vacuumBindingsForMap2,
-} from '../vacuum/vacuum'
+import { doorModels } from '../security/security'
+import { createWindowMotion } from '../window/window'
+import { createWindowOpenerResolver, windowContacts } from '../window/window'
+import { createSceneBackground } from './scene-background'
+import { floorNavigationChoices } from './floor-choices'
+import { createVacuumMotion, createVacuumFollowCamera, vacuumBirdCamera, vacuumFollowPose } from '../vacuum/vacuum'
+import { createVacuumMaps, vacuumStatusPresentation, vacuumBindingsForMap } from '../vacuum/vacuum'
 import { createRoborockPositionPoller, roborockPositionTargets } from '../vacuum/vacuum-position'
-import { createTelevisionPanel as createTelevisionPanel2 } from '../television/television'
-import { createTelevisionScreens as createTelevisionScreens2 } from '../television/television'
+import { createTelevisionPanel } from '../television/television'
+import { createTelevisionScreens } from '../television/television'
 import { mediaDeviceIndicator } from '../television/television'
 import { speakerIndicator } from '../speaker/speaker'
 import { SPEAKER_MODEL_TYPES, speakerModelProfile } from '../speaker/speaker'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
-import { createDevicePanel as createDevicePanel2 } from '../device/device'
+import { createDevicePanel } from '../device/device'
 import { createDeviceStatusReader } from '../device/device'
-import {
-  GENERIC_DEVICE_KINDS as GENERIC_DEVICE_KINDS2,
-  genericDeviceProfile as genericDeviceProfile2,
-  isGenericDeviceKind as isGenericDeviceKind2,
-} from '../device/device'
-import { createNasPanel as createNasPanel2 } from '../nas/nas'
-import { createNasStatus as createNasStatus2 } from '../nas/nas'
-import { createCameraStatus as createCameraStatus2 } from '../camera/camera'
-import {
-  coverState as coverState2,
-  coverIconIsOn as coverIconIsOn2,
-  coverCanAdjustBlades as coverCanAdjustBlades2,
-} from '../cover/cover'
-import { createCoverFeedback as createCoverFeedback2 } from '../cover/cover'
-import { createCoverPanel as createCoverPanel2 } from '../cover/cover'
-import { createCoverGroupPanel as createCoverGroupPanel2 } from '../cover/cover'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from '../device/device'
+import { createNasPanel } from '../nas/nas'
+import { createNasStatus } from '../nas/nas'
+import { createCameraStatus } from '../camera/camera'
+import { coverState, coverIconIsOn, coverCanAdjustBlades } from '../cover/cover'
+import { createCoverFeedback } from '../cover/cover'
+import { createCoverPanel } from '../cover/cover'
+import { createCoverGroupPanel } from '../cover/cover'
 import type { CurtainGroupLike } from '../cover/cover'
-import { validCurtainGroups as validCurtainGroups2, curtainGroupEntryId as curtainGroupEntryId2 } from '../cover/cover'
-import { createCurtainMotion as createCurtainMotion2 } from '../cover/cover'
-import { createEnvironmentAirflow as createEnvironmentAirflow2 } from '../environment/environment-airflow'
-import { createDeviceMist as createDeviceMist2 } from '../environment/device-mist'
-import { createRangehoodAirflow as createRangehoodAirflow2 } from '../environment/rangehood-airflow'
-import { createComputerScreens as createComputerScreens2 } from '../device/device'
-import { createScreenOutlines as createScreenOutlines2 } from '../environment/environment-halos'
-import { createClimateModeHistory as createClimateModeHistory2 } from '../climate/climate'
-import { createClimatePanel as createClimatePanel2 } from '../climate/climate'
-import { createEnvironmentScene as createEnvironmentScene2 } from '../environment/environment-scene'
-import { startSceneSync as startSceneSync2 } from './scene-sync'
-import {
-  createStateUpdatePlanner as createStateUpdatePlanner2,
-  lightBindingsForUpdate as lightBindingsForUpdate2,
-} from './state-update-plan'
-import {
-  createLightColorPicker as createLightColorPicker2,
-  createLightModeMenu as createLightModeMenu2,
-} from '../light/light'
-import {
-  createLightPreview as createLightPreview2,
-  createLightStateCache as createLightStateCache2,
-  lightRenderState as lightRenderState2,
-} from '../light/light'
-import { createDampedCameraMotion as createDampedCameraMotion2 } from '../camera/camera'
-import { carClickAction as carClickAction2 } from '../vehicle/vehicle'
-import {
-  resolvePageBehavior as resolvePageBehavior2,
-  createIdleRotation as createIdleRotation2,
-  createIdleIconVisibility as createIdleIconVisibility2,
-  createIdleFocusExit as createIdleFocusExit2,
-} from './idle-rotation'
+import { validCurtainGroups, curtainGroupEntryId } from '../cover/cover'
+import { createCurtainMotion } from '../cover/cover'
+import { createEnvironmentAirflow } from '../environment/environment-airflow'
+import { createDeviceMist } from '../environment/device-mist'
+import { createRangehoodAirflow } from '../environment/rangehood-airflow'
+import { createComputerScreens } from '../device/device'
+import { createScreenOutlines } from '../environment/environment-halos'
+import { createClimateModeHistory } from '../climate/climate'
+import { createClimatePanel } from '../climate/climate'
+import { createEnvironmentScene } from '../environment/environment-scene'
+import { startSceneSync } from './scene-sync'
+import { createStateUpdatePlanner, lightBindingsForUpdate } from './state-update-plan'
+import { createLightColorPicker, createLightModeMenu } from '../light/light'
+import { createLightPreview, createLightStateCache, lightRenderState } from '../light/light'
+import { createDampedCameraMotion } from '../camera/camera'
+import { carClickAction } from '../vehicle/vehicle'
+import { resolvePageBehavior, createIdleRotation, createIdleIconVisibility, createIdleFocusExit } from './idle-rotation'
 import {
   lightPresetEntries,
   configuredModuleKinds,
@@ -189,7 +151,7 @@ export function mountStage(mountOptions: any) {
   // 手势句柄：换楼层 / 页面卸载时解绑，否则「换层后手势重复响应」（AbortController 只解绑一次）。
   let viewGestureHandle: { dispose: () => void } | null = null
   const ctx = createStageContext()
-  ctx.pageBehavior = resolvePageBehavior2()
+  ctx.pageBehavior = resolvePageBehavior()
   // 外移到 stage/preview-markers.ts 的两个函数在这里收口宿主值：调用点保持不变，签名收敛在入口。
   const handleMarkerActivate = (markerEntry: any) => handleMarkerActivateImpl(markerEntry, ctx)
   const screenPointToFixedPercent = (pointerEvent: { clientX: number; clientY: number }) =>
@@ -197,7 +159,7 @@ export function mountStage(mountOptions: any) {
   const hasStageRect = () => !!ctx.value,
     noopStageCallback = () => {}
 
-  const stateUpdatePlanner = createStateUpdatePlanner2(),
+  const stateUpdatePlanner = createStateUpdatePlanner(),
     stageModelIndex = createStageModelIndex(mountOptions)
   const isOverviewOrAllFloors = () =>
       ctx.activeModule === 'overview' || (!ctx.isEditing && ctx.selectedFloorId === 'all'),
@@ -205,10 +167,10 @@ export function mountStage(mountOptions: any) {
       ctx.selectedFloorId === 'all' || floorBinding.floorId === ctx.selectedFloorId
   const wakeSceneBackground = () => ctx.sceneBackground?.wake(),
     wakeBackgroundAnimation = () => ctx.sceneBackground?.wakeAnimation(),
-    sceneBackgroundController = createSceneBackground2(mountOptions, wakeSceneBackground),
+    sceneBackgroundController = createSceneBackground(mountOptions, wakeSceneBackground),
     lockMotion = createLockMotion2(mountOptions),
-    windowMotion = createWindowMotion2(mountOptions),
-    windowOpenerResolver = createWindowOpenerResolver2()
+    windowMotion = createWindowMotion(mountOptions),
+    windowOpenerResolver = createWindowOpenerResolver()
   // 开窗器 / 窗磁解析出来的展示位置，按 `modelId:floorId` 缓存给配置面板和标记复用。
   const windowOpenerPreviews = new Map<string, any>()
   mountOptions.setBackgroundTheme?.(sceneBackgroundController)
@@ -218,7 +180,7 @@ export function mountStage(mountOptions: any) {
     lightGroupByKey = new Map(),
     sceneCacheByKey = new Map(),
     scratchVector = new three.Vector3()
-  const vector = createLightPreview2(),
+  const vector = createLightPreview(),
     lightHistoryScope = document.body?.dataset?.i3dLightHistoryScope
   if (lightHistoryScope)
     try {
@@ -231,8 +193,8 @@ export function mountStage(mountOptions: any) {
       storage: ctx.lightHistoryStorage,
       scope: lightHistoryScope,
     },
-    lightStateCache = createLightStateCache2(lightStateCacheOptions),
-    climateModeHistory = createClimateModeHistory2({
+    lightStateCache = createLightStateCache(lightStateCacheOptions),
+    climateModeHistory = createClimateModeHistory({
       storage: ctx.lightHistoryStorage,
       scope: lightHistoryScope,
     })
@@ -323,7 +285,7 @@ export function mountStage(mountOptions: any) {
   lampDrawingElement.append(lampAuraElement, lampBodyElement),
     powerButton.append(lampDrawingElement),
     lightPanelHeader.append(lightHeadingElement, powerButton)
-  const lightModeMenu = createLightModeMenu2((menuMode: any) => {
+  const lightModeMenu = createLightModeMenu((menuMode: any) => {
     const menuLightEntry = getFocusedEntry()
     if (!menuLightEntry) return
     const menuLightRenderState = resolveLightState(menuLightEntry)
@@ -339,7 +301,7 @@ export function mountStage(mountOptions: any) {
   })
   lightHeadingElement.append(lightModeMenu.root)
   const lightControlsElement = createStageElement('div', 'i3d-light-controls'),
-    lightColorPicker = createLightColorPicker2({
+    lightColorPicker = createLightColorPicker({
       onPreview(previewColor: any) {
         const previewLightEntry = getFocusedEntry()
         if (!previewLightEntry || ctx.isEditing || !resolveLightState(previewLightEntry).available) return null
@@ -555,7 +517,7 @@ export function mountStage(mountOptions: any) {
       bindingFloorId: commandDevice.floorId,
       bindingModelId: commandDevice.modelId,
     }),
-    climatePanel = createClimatePanel2({
+    climatePanel = createClimatePanel({
       modeHistory: climateModeHistory,
       onLayout: (climateLayout: any = null) => {
         ctx.isEditing &&
@@ -663,12 +625,12 @@ export function mountStage(mountOptions: any) {
       /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
     }
   const coverControlRequestsByRequestId = new Map(),
-    coverFeedback = createCoverFeedback2({
+    coverFeedback = createCoverFeedback({
       commandPreview: true,
       storage: ctx.coverFeedbackStorage,
       scope: lightHistoryScope,
     }),
-    dreamTiltFeedback = createCoverFeedback2({
+    dreamTiltFeedback = createCoverFeedback({
       commandPreview: true,
       travelTime: 2400,
     })
@@ -695,7 +657,7 @@ export function mountStage(mountOptions: any) {
   const nextCoverFeedbackDelay = () => Math.min(coverFeedback.nextDelay(), dreamTiltFeedback.nextDelay())
   function readCoverFeedback(
     feedbackBinding: any,
-    initialCoverState = coverState2(
+    initialCoverState = coverState(
       feedbackBinding.entityId,
       (ctx.deviceStates as any)[feedbackBinding.entityId],
       feedbackBinding,
@@ -731,8 +693,8 @@ export function mountStage(mountOptions: any) {
         return (
           (previewPosition !== null &&
             previewCoverBinding?.coverKind === 'dream' &&
-            !coverCanAdjustBlades2(
-              coverState2(
+            !coverCanAdjustBlades(
+              coverState(
                 previewCoverBinding.entityId,
                 (ctx.deviceStates as any)[previewCoverBinding.entityId],
                 previewCoverBinding,
@@ -808,8 +770,8 @@ export function mountStage(mountOptions: any) {
             ['set_cover_position', 'set_cover_tilt_position'].includes(coverControlRequest.service)
           if (
             includes &&
-            !coverCanAdjustBlades2(
-              coverState2(
+            !coverCanAdjustBlades(
+              coverState(
                 coverActionBinding.entityId,
                 (ctx.deviceStates as any)[coverActionBinding.entityId],
                 coverActionBinding,
@@ -879,7 +841,7 @@ export function mountStage(mountOptions: any) {
             wakeSceneBackground()
         }),
     },
-    coverPanel = createCoverPanel2({
+    coverPanel = createCoverPanel({
       ...coverPanelOptions,
       onLayout: (coverLayout) => {
         ctx.isEditing &&
@@ -931,7 +893,7 @@ export function mountStage(mountOptions: any) {
             })
         }),
     }),
-    coverGroupPanel = createCoverGroupPanel2(coverPanelOptions)
+    coverGroupPanel = createCoverGroupPanel(coverPanelOptions)
   function failCoverRequest(coverFailedRequestId: any, coverFailedErrorMessage: any) {
     const coverRequestEntry = coverControlRequestsByRequestId.get(coverFailedRequestId)
     coverRequestEntry &&
@@ -983,10 +945,10 @@ export function mountStage(mountOptions: any) {
             command: buildBindingCommand(mediaCommand, mediaTargetEntry),
           })
       }),
-    speakerPanel = createSpeakerPanel2({
+    speakerPanel = createSpeakerPanel({
       onControl: controlMediaDevice,
     }),
-    nasPanel = createNasPanel2({
+    nasPanel = createNasPanel({
       // 预览里拖动排序/缩放卡片后回传布局，仅在编辑态且正在编辑 NAS 时提交。
       onLayout: (nasLayout: { id?: string; group: string; layout: unknown }) => {
         ctx.isEditing &&
@@ -999,13 +961,13 @@ export function mountStage(mountOptions: any) {
           })
       },
     }),
-    televisionPanel = createTelevisionPanel2({
+    televisionPanel = createTelevisionPanel({
       onControl: controlMediaDevice,
     }),
-    devicePanel = createDevicePanel2({
+    devicePanel = createDevicePanel({
       onLayout: (genericDeviceLayout: any = null) => {
         ctx.isEditing &&
-          isGenericDeviceKind2(ctx.activeModule) &&
+          isGenericDeviceKind(ctx.activeModule) &&
           getFocusedEntry() &&
           postHostMessage({
             type: 'edit',
@@ -1022,7 +984,7 @@ export function mountStage(mountOptions: any) {
             ctx.isEditing ||
             ctx.isControlBusy ||
             ctx.activeModule !== 'devices' ||
-            !isGenericDeviceKind2(genericDeviceEntry?.deviceKind) ||
+            !isGenericDeviceKind(genericDeviceEntry?.deviceKind) ||
             !genericDeviceEntry.modelAvailable ||
             !(genericDeviceEntry.extraControls || []).some(
               (genericDeviceExtraControl: any) => genericDeviceExtraControl.entityId === genericDeviceControl.entityId,
@@ -1049,7 +1011,7 @@ export function mountStage(mountOptions: any) {
   function settleMediaRequest(mediaSettledRequestId: any, mediaSettleErrorMessage: any) {
     settleControlRequest(mediaControlRequestsByRequestId, mediaSettledRequestId, mediaSettleErrorMessage)
   }
-  const lockPanel = createLockPanel2({
+  const lockPanel = createLockPanel({
     onControl: (lockControl: any) =>
       new Promise((lockResolve, lockReject) => {
         const lockEntry = getFocusedEntry()
@@ -1093,7 +1055,7 @@ export function mountStage(mountOptions: any) {
     devicePanel.root,
     lockPanel.root,
   )
-  const curtainMotion = createCurtainMotion2({
+  const curtainMotion = createCurtainMotion({
     THREE: three,
     requestRender: () => wakeBackgroundAnimation(),
   })
@@ -1106,7 +1068,7 @@ export function mountStage(mountOptions: any) {
         })
       const coverIconElement = map.get('cover:' + trackedCoverBinding.id)
       coverIconElement &&
-        coverIconElement.classList.toggle('is-on', coverIconIsOn2(trackedCoverBinding, trackedCoverState))
+        coverIconElement.classList.toggle('is-on', coverIconIsOn(trackedCoverBinding, trackedCoverState))
     }
     for (const curtainGroupBinding of buildCurtainGroups()) {
       const coverGroupElement = map.get(
@@ -1122,7 +1084,7 @@ export function mountStage(mountOptions: any) {
             memberCoverState = readCoverFeedback(groupMemberBinding)
           memberCoverElement?.classList.toggle(
             'is-on',
-            groupMemberBinding.modelAvailable && coverIconIsOn2(groupMemberBinding, memberCoverState),
+            groupMemberBinding.modelAvailable && coverIconIsOn(groupMemberBinding, memberCoverState),
           ),
             memberCoverElement?.classList.toggle(
               'is-offline',
@@ -1199,9 +1161,8 @@ export function mountStage(mountOptions: any) {
     readDeviceStatus = (device: any, entityStates: any = {}) => deviceStatusReader(device, entityStates || {}),
     /** 历史快照覆盖的设备集合：通用设备各类集合 + 热水器（`_0x8733de`）。 */
     indicatorHistoryDevices = () => [
-      ...GENERIC_DEVICE_KINDS2.flatMap(
-        (indicatorDeviceKind: any) =>
-          ctx.options.devices?.[genericDeviceProfile2(indicatorDeviceKind).collection] || [],
+      ...GENERIC_DEVICE_KINDS.flatMap(
+        (indicatorDeviceKind: any) => ctx.options.devices?.[genericDeviceProfile(indicatorDeviceKind).collection] || [],
       ),
       ...(ctx.options.environment?.waterHeaters || []),
     ],
@@ -1220,18 +1181,18 @@ export function mountStage(mountOptions: any) {
     invalidateStatusHistory = (invalidatedEntityIds: any) => {
       deviceStatusReader.forgetEntities(invalidatedEntityIds)
     },
-    nasStatus = createNasStatus2({
+    nasStatus = createNasStatus({
       THREE: three,
       requestFrame: () => {
         mountOptions.requestRender?.(), wakeBackgroundAnimation()
       },
     }),
     entries = Object.fromEntries(
-      GENERIC_DEVICE_KINDS2.map((waterHeaterKindName) => [
+      GENERIC_DEVICE_KINDS.map((waterHeaterKindName) => [
         waterHeaterKindName,
-        createNasStatus2({
+        createNasStatus({
           THREE: three,
-          modelType: genericDeviceProfile2(waterHeaterKindName).modelType,
+          modelType: genericDeviceProfile(waterHeaterKindName).modelType,
           readState: readDeviceStatus,
           requestFrame: () => {
             mountOptions.requestRender?.(), wakeBackgroundAnimation()
@@ -1239,7 +1200,7 @@ export function mountStage(mountOptions: any) {
         }),
       ]),
     ),
-    projectorStatus = createNasStatus2({
+    projectorStatus = createNasStatus({
       THREE: three,
       modelType: 'projector',
       readState: mediaDeviceIndicator,
@@ -1250,7 +1211,7 @@ export function mountStage(mountOptions: any) {
     speakerStatusByModelType = Object.fromEntries(
       SPEAKER_MODEL_TYPES.filter((speakerModelType) => speakerModelType !== 'speaker').map((speakerModelType) => [
         speakerModelType,
-        createNasStatus2({
+        createNasStatus({
           THREE: three,
           modelType: speakerModelType,
           readState: speakerIndicator,
@@ -1263,7 +1224,7 @@ export function mountStage(mountOptions: any) {
     waterHeaterStatusByModelType = Object.fromEntries(
       ['storagewaterheater', 'gaswaterheater'].map((waterHeaterModelType) => [
         waterHeaterModelType,
-        createNasStatus2({
+        createNasStatus({
           THREE: three,
           modelType: waterHeaterModelType,
           readState: readDeviceStatus,
@@ -1273,7 +1234,7 @@ export function mountStage(mountOptions: any) {
         }),
       ]),
     )
-  const cameraStatus = createCameraStatus2({
+  const cameraStatus = createCameraStatus({
     THREE: three,
     requestFrame: () => mountOptions.requestRender?.(),
   })
@@ -1543,7 +1504,7 @@ export function mountStage(mountOptions: any) {
   }
   // 动画可见性裁剪：包围球 + 视锥（`animation-work`）。
   // 反射通道单独放行（镜子里的设备仍要动），与上游 `mayReflect` 语义一致。
-  const animationVisibility = createAnimationVisibility2({
+  const animationVisibility = createAnimationVisibility({
       THREE: three,
       getCamera: (visibilityTarget: any) => mountOptions.presentationCamera?.(visibilityTarget) || mountOptions.camera,
       getRevision: () => mountOptions.environmentRevision ?? mountOptions.sceneRevision,
@@ -1553,7 +1514,7 @@ export function mountStage(mountOptions: any) {
       mountOptions.requestDynamicRender?.() ?? mountOptions.requestEffectRender?.() ?? mountOptions.requestRender?.(),
         wakeBackgroundAnimation()
     },
-    televisionScreens = createTelevisionScreens2({
+    televisionScreens = createTelevisionScreens({
       THREE: three,
       requestFrame: (televisionModelRoot) => {
         mountOptions.requestRender?.(),
@@ -1561,7 +1522,7 @@ export function mountStage(mountOptions: any) {
           wakeBackgroundAnimation()
       },
     }),
-    airerMotion = createAirerMotion2({
+    airerMotion = createAirerMotion({
       requestFrame: () => {
         mountOptions.requestRender?.(), wakeBackgroundAnimation()
       },
@@ -1569,7 +1530,7 @@ export function mountStage(mountOptions: any) {
       setRenderObjects: (airerRenderObjects: unknown[]) =>
         mountOptions.setDynamicRenderObjects?.('airer', airerRenderObjects),
     }),
-    fanMotion = createFanMotion2({
+    fanMotion = createFanMotion({
       THREE: three,
       requestFrame: () => {
         mountOptions.requestRender?.(), wakeBackgroundAnimation()
@@ -1578,7 +1539,7 @@ export function mountStage(mountOptions: any) {
       isVisible: (fanModel: any) => animationVisibility.visible(fanModel, { reflected: true }),
       setRenderObjects: (fanRenderObjects: any[]) => mountOptions.setDynamicRenderObjects?.('fan', fanRenderObjects),
     }),
-    carCharging = createCarCharging2({
+    carCharging = createCarCharging({
       requestFrame: () => {
         mountOptions.requestRender?.(), wakeBackgroundAnimation()
       },
@@ -1628,7 +1589,7 @@ export function mountStage(mountOptions: any) {
         ((ctx.lastIdleFrameMs = 0), syncLockMotion(), syncMarkers(), wakeSceneBackground())
   })
   ctx.hasStartupProgressListener = true
-  const speakerRings = createSpeakerRings2({
+  const speakerRings = createSpeakerRings({
     requestFrame: () => {
       mountOptions.requestRender?.(), wakeBackgroundAnimation()
     },
@@ -1740,7 +1701,7 @@ export function mountStage(mountOptions: any) {
         states: ctx.deviceStates,
       }))
   }
-  const environmentScene = createEnvironmentScene2({
+  const environmentScene = createEnvironmentScene({
     THREE: three,
     prepareMaterials: () => mountOptions.prepareEnvironmentMaterials?.(),
     requestFrame: (environmentModelRoot: any = null) => {
@@ -1760,7 +1721,7 @@ export function mountStage(mountOptions: any) {
       mountOptions.requestRender?.(), wakeBackgroundAnimation()
     },
   }
-  const environmentAirflow = createEnvironmentAirflow2(environmentAirflowOptions)
+  const environmentAirflow = createEnvironmentAirflow(environmentAirflowOptions)
   mountOptions.setEnvironmentAirflow?.(environmentAirflow)
   // 设备类环境特效（喷雾 / 吸风 / 电脑屏幕）与气候气流分开：前者跟随通用设备绑定，
   // 后者只服务空调类实体；三者都在同一渲染帧循环里 tick。
@@ -1771,16 +1732,16 @@ export function mountStage(mountOptions: any) {
     },
     getCamera: () => mountOptions.camera,
   }
-  const deviceMist = createDeviceMist2(deviceMistOptions)
+  const deviceMist = createDeviceMist(deviceMistOptions)
   mountOptions.setDeviceMist?.(deviceMist)
-  const rangehoodAirflow = createRangehoodAirflow2({
+  const rangehoodAirflow = createRangehoodAirflow({
     THREE: three,
     requestFrame: () => {
       mountOptions.requestRender?.(), wakeBackgroundAnimation()
     },
   })
   mountOptions.setRangehoodAirflow?.(rangehoodAirflow)
-  const computerScreens = createComputerScreens2({
+  const computerScreens = createComputerScreens({
     THREE: three,
     requestFrame: () => {
       mountOptions.requestRender?.(), wakeBackgroundAnimation()
@@ -1886,7 +1847,7 @@ export function mountStage(mountOptions: any) {
     getViewportSize: () => ({ width: element.clientWidth, height: element.clientHeight }),
     postMessage: postHostMessage,
   })
-  const screenOutlines = createScreenOutlines2({
+  const screenOutlines = createScreenOutlines({
       THREE: three,
       container: presentationLayerElement,
 
@@ -1895,7 +1856,7 @@ export function mountStage(mountOptions: any) {
       getObjectCamera: (screenOutlineObject: any) =>
         mountOptions.presentationCamera?.(screenOutlineObject) || mountOptions.camera,
     }),
-    editorSelectionOutlines = createScreenOutlines2({
+    editorSelectionOutlines = createScreenOutlines({
       THREE: three,
       container: presentationLayerElement,
       camera: mountOptions.camera,
@@ -1992,7 +1953,7 @@ export function mountStage(mountOptions: any) {
   }
   function buildCurtainGroups() {
     const sourceCoverBindings = collectCoverBindings()
-    return validCurtainGroups2(ctx.options.environment)
+    return validCurtainGroups(ctx.options.environment)
       .map(
         (
           curtainGroupSource: CurtainGroupLike & {
@@ -2011,7 +1972,7 @@ export function mountStage(mountOptions: any) {
           return representativeMember
             ? {
                 ...curtainGroupSource,
-                id: curtainGroupEntryId2(curtainGroupSource),
+                id: curtainGroupEntryId(curtainGroupSource),
                 deviceKind: 'cover',
                 entityId: '',
                 modelId: representativeMember.modelId,
@@ -2034,7 +1995,7 @@ export function mountStage(mountOptions: any) {
   }
   function collectGroupedCovers() {
     const groupMemberIdSet = new Set(
-      validCurtainGroups2(ctx.options.environment).flatMap((groupMemberIdList) => groupMemberIdList.memberIds),
+      validCurtainGroups(ctx.options.environment).flatMap((groupMemberIdList) => groupMemberIdList.memberIds),
     )
     return [
       ...buildCurtainGroups(),
@@ -2062,7 +2023,7 @@ export function mountStage(mountOptions: any) {
     }
   }
   function collectGenericDeviceBindings(collectDeviceKind: any) {
-    const deviceProfile = genericDeviceProfile2(collectDeviceKind)
+    const deviceProfile = genericDeviceProfile(collectDeviceKind)
     return deviceProfile
       ? (ctx.options.devices?.[deviceProfile.collection] || []).map((profileDeviceEntry: any) => {
           const deviceModel = stageModelIndex.item(
@@ -2075,7 +2036,7 @@ export function mountStage(mountOptions: any) {
             // 车辆：标签与车模共用 `interactionEnabled` + `clickAction`，默认不响应点击。
             clickAction:
               collectDeviceKind === 'smallcar'
-                ? carClickAction2(profileDeviceEntry)
+                ? carClickAction(profileDeviceEntry)
                 : profileDeviceEntry.clickAction || 'focus-panel',
             deviceKind: collectDeviceKind,
             deviceLabel: deviceProfile.label,
@@ -2168,7 +2129,7 @@ export function mountStage(mountOptions: any) {
           (followCandidateVacuum: any) => 'vacuum:' + followCandidateVacuum.id === ctx.focusedItemId,
         ) ||
         followableVacuums.find(
-          (activeFollowVacuum: any) => vacuumStatusPresentation2(activeFollowVacuum, ctx.deviceStates).active,
+          (activeFollowVacuum: any) => vacuumStatusPresentation(activeFollowVacuum, ctx.deviceStates).active,
         ) ||
         followableVacuums[0]
     if (!followVacuum) return
@@ -2189,7 +2150,7 @@ export function mountStage(mountOptions: any) {
       (ctx.followVacuumId = followVacuum.id),
       (ctx.followCameraPose = structuredClone(
         followVacuum.followCamera ||
-          vacuumBirdCamera2(
+          vacuumBirdCamera(
             ctx.options.camera || structuredClone2,
             mountOptions.environmentModelPose(followVacuum.floorId, followVacuum.modelId)?.center ||
               structuredClone2.target,
@@ -2204,7 +2165,7 @@ export function mountStage(mountOptions: any) {
       syncAvailability(),
       wakeSceneBackground()
   })
-  const vacuumFollowCamera = createVacuumFollowCamera2(three)
+  const vacuumFollowCamera = createVacuumFollowCamera(three)
   // 跟拍用的一次性容器：`revealFollowCamera` 每帧都跑（面板以 60fps 播放动画时），
   // 原地复用避免每帧产生 3 个 Vector3 + 2 次数组展开 + `toArray()` 的垃圾，
   // 低内存墙屏上的 GC 锯齿就是这类每帧分配堆出来的。
@@ -2230,7 +2191,7 @@ export function mountStage(mountOptions: any) {
     if (vacuumCenter) followScratchCenter.set(vacuumCenter[0], vacuumCenter[1], vacuumCenter[2])
     else followScratchCenter.copy(worldPosition)
     const add = followScratchCenter.add(followScratchLift),
-      followPose = vacuumFollowPose2(ctx.followCameraPose, add.toArray(followScratchPosition)),
+      followPose = vacuumFollowPose(ctx.followCameraPose, add.toArray(followScratchPosition)),
       followTargetVector = followScratchTarget.set(
         followPose.position[0],
         followPose.position[1],
@@ -2243,11 +2204,11 @@ export function mountStage(mountOptions: any) {
   const isPanelDeviceKind = (panelDeviceEntry: any) =>
       ['lock', 'nas', 'speaker', 'vacuum', 'presence', 'camera'].includes(panelDeviceEntry?.deviceKind) ||
       isMediaDeviceKind(panelDeviceEntry?.deviceKind) ||
-      isGenericDeviceKind2(panelDeviceEntry?.deviceKind),
-    vacuumMaps = createVacuumMaps2(mountOptions, () => {
+      isGenericDeviceKind(panelDeviceEntry?.deviceKind),
+    vacuumMaps = createVacuumMaps(mountOptions, () => {
       mountOptions.requestRender?.(), wakeBackgroundAnimation()
     }),
-    vacuumMotion = createVacuumMotion2(mountOptions, wakeSceneBackground),
+    vacuumMotion = createVacuumMotion(mountOptions, wakeSceneBackground),
     // 石头位置轮询：结果只补状态副本里的 `hb_roborock_*`，不改事实源。
     polledRoborockPositions = new Map<string, { x: number; y: number; heading?: number | null }>(),
     roborockPoller = createRoborockPositionPoller((item: any, result: any) => {
@@ -2256,8 +2217,8 @@ export function mountStage(mountOptions: any) {
       syncVacuumMotion()
       mountOptions.requestRender?.()
     }),
-    presenceScene = createPresenceScene2(mountOptions, wakeSceneBackground, undefined),
-    presenceWaves = createPresenceWaves2(mountOptions, wakeBackgroundAnimation)
+    presenceScene = createPresenceScene(mountOptions, wakeSceneBackground, undefined),
+    presenceWaves = createPresenceWaves(mountOptions, wakeBackgroundAnimation)
   const presenceHitLayerElement = createStageElement('div', 'i3d-presence-hit-layer')
   presenceHitLayerElement.setAttribute('aria-hidden', 'true'), presentationLayerElement.append(presenceHitLayerElement)
   const presenceHitBoxesByRectId = new Map()
@@ -2355,7 +2316,7 @@ export function mountStage(mountOptions: any) {
       ((ctx.vacuumSyncSignature = vacuumSyncSignatureParts),
       syncRoborockPolling(isVacuumSyncEnabled),
       vacuumMotion.sync(
-        vacuumBindingsForMap2(ctx.options.devices?.vacuums || [], ctx.deviceStates),
+        vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates),
         vacuumStatesWithPolledPositions(),
         isVacuumSyncEnabled,
       ))
@@ -2372,7 +2333,7 @@ export function mountStage(mountOptions: any) {
       roborockPoller.sync('stage', [])
       return
     }
-    const bindings = vacuumBindingsForMap2(ctx.options.devices?.vacuums || [], ctx.deviceStates)
+    const bindings = vacuumBindingsForMap(ctx.options.devices?.vacuums || [], ctx.deviceStates)
     const targets = roborockPositionTargets(
       bindings as any,
       ctx.deviceStates as any,
@@ -2434,7 +2395,7 @@ export function mountStage(mountOptions: any) {
       )) ||
       ((ctx.vacuumMapSignature = vacuumMapSignatureParts),
       vacuumMaps.sync(
-        vacuumBindingsForMap2(collectVacuumBindings(), ctx.deviceStates),
+        vacuumBindingsForMap(collectVacuumBindings(), ctx.deviceStates),
         isVacuumMapVisible,
         ctx.selectedFloorId,
         ctx.deviceStates,
@@ -2469,8 +2430,8 @@ export function mountStage(mountOptions: any) {
           vacuumShortcutEntry.visible !== false &&
           (ctx.isEditing || vacuumShortcutEntry.entityId) &&
           (ctx.isEditing ||
-            (!vacuumStatusPresentation2(vacuumShortcutEntry, ctx.deviceStates).active &&
-              !vacuumStatusPresentation2(vacuumShortcutEntry, ctx.deviceStates).paused)),
+            (!vacuumStatusPresentation(vacuumShortcutEntry, ctx.deviceStates).active &&
+              !vacuumStatusPresentation(vacuumShortcutEntry, ctx.deviceStates).paused)),
       )
       .flatMap((vacuumShortcutSource: any) =>
         (vacuumShortcutSource.shortcuts || [])
@@ -2587,7 +2548,7 @@ export function mountStage(mountOptions: any) {
     if (ctx.activeModule === 'vacuum' || ctx.activeModule === 'vacuum-shortcut')
       return [...collectVacuumShortcuts(), ...collectVacuumBindings()]
     if (
-      ['water-heater', 'airer', 'nas', 'speaker', ...MEDIA_DEVICE_KINDS, ...GENERIC_DEVICE_KINDS2].includes(
+      ['water-heater', 'airer', 'nas', 'speaker', ...MEDIA_DEVICE_KINDS, ...GENERIC_DEVICE_KINDS].includes(
         ctx.activeModule,
       )
     )
@@ -2597,7 +2558,7 @@ export function mountStage(mountOptions: any) {
         ...collectNasBindings(),
         ...collectSpeakerBindings(),
         ...collectTelevisionBindings(),
-        ...GENERIC_DEVICE_KINDS2.flatMap((previewDeviceKind: any) => collectGenericDeviceBindings(previewDeviceKind)),
+        ...GENERIC_DEVICE_KINDS.flatMap((previewDeviceKind: any) => collectGenericDeviceBindings(previewDeviceKind)),
       ]
     if (['climate', 'fan', 'purifier', 'cover', 'temperature-humidity'].includes(ctx.activeModule))
       return [
@@ -2675,7 +2636,7 @@ export function mountStage(mountOptions: any) {
         ctx.isAwaitingFloorViewAdjust ||
         ctx.isRangeEditorOpen ||
         mountOptions.document.floors.length < 2)
-    const floorChoices = floorNavigationChoices2(mountOptions.document.floors, ctx.options.floorNumbers),
+    const floorChoices = floorNavigationChoices(mountOptions.document.floors, ctx.options.floorNumbers),
       outsideFloorId =
         ctx.selectedFloorId === 'all'
           ? floorChoices.filter(([floorChoiceId]) => floorChoiceId !== 'all').at(-1)?.[0] || ''
@@ -3060,8 +3021,8 @@ export function mountStage(mountOptions: any) {
     const contactBindingSet = new Set<any>(),
       windowBindings: any[] = []
     for (const opener of openers) {
-      const contacts = windowContacts2(opener, securityWindows, stageModelIndex.window(opener.floorId, opener.modelId)),
-        openerCoverState = coverState2(opener.entityId, (ctx.deviceStates as any)[opener.entityId], {
+      const contacts = windowContacts(opener, securityWindows, stageModelIndex.window(opener.floorId, opener.modelId)),
+        openerCoverState = coverState(opener.entityId, (ctx.deviceStates as any)[opener.entityId], {
           coverKind: 'window-opener',
         }),
         openerPreviewState =
@@ -3104,7 +3065,7 @@ export function mountStage(mountOptions: any) {
               (lockFloorModel: any) => lockFloorModel.id === lockSourceEntry.floorId,
             ),
             lockDoorModel =
-              lockFloor && doorModels2(lockFloor).find((lockDoor: any) => lockDoor.modelId === lockSourceEntry.modelId)
+              lockFloor && doorModels(lockFloor).find((lockDoor: any) => lockDoor.modelId === lockSourceEntry.modelId)
           return {
             ...withStagePrefix(lockSourceEntry, 'lock:'),
             hinge: lockSourceEntry.hinge || lockDoorModel?.hinge || 'left',
@@ -3342,7 +3303,7 @@ export function mountStage(mountOptions: any) {
    * 分类过渡采样：只在 `selectModule()` 的一次切换期间开启。
    * 采样结果通过 `reportLifecycle` 上报（`category-transition-profile` / `-slow`）。
    */
-  const categoryTransitionDiagnostics = createCategoryTransitionDiagnostics2({
+  const categoryTransitionDiagnostics = createCategoryTransitionDiagnostics({
       report: (diagnosticsCode: any, diagnosticsCounts: Record<string, any>) =>
         mountOptions.reportLifecycle?.(diagnosticsCode, diagnosticsCounts),
     }),
@@ -3451,7 +3412,7 @@ export function mountStage(mountOptions: any) {
     const isPartialLightPatch = !isEditorActive && lightStatePatch && mountOptions.lightStatePatchReady === true,
       lightBindingList = (ctx.options.lights || []).filter((lightBinding: any) => lightBinding.entityId),
       targetLightBindings = isPartialLightPatch
-        ? lightBindingsForUpdate2(lightBindingList, lightStatePatch)
+        ? lightBindingsForUpdate(lightBindingList, lightStatePatch)
         : lightBindingList
     mountOptions.setLightStates(
       targetLightBindings.map((targetLightBinding: any) => {
@@ -3463,7 +3424,7 @@ export function mountStage(mountOptions: any) {
           ...applyInteractionLightEffects(targetLightBinding, lightingMode),
           ...(ctx.isEditing && ctx.lightEditPreview?.id === targetLightBinding.id
             ? targetLightStateView
-            : lightRenderState2(targetLightStateView)),
+            : lightRenderState(targetLightStateView)),
           ...(isEditorActive && targetLightBinding.id !== editedLightEntityId
             ? {
                 on: false,
@@ -3836,7 +3797,7 @@ export function mountStage(mountOptions: any) {
       to: structuredClone(normalizedCameraPose),
       inset: ctx.focusInset,
       targetInset: isFocused ? computeFocusInset() : 0,
-      transition: createDampedCameraMotion2(three, beginCameraMotion, normalizedCameraPose, {
+      transition: createDampedCameraMotion(three, beginCameraMotion, normalizedCameraPose, {
         immediate: isReducedMotion,
         owner: motionOwner,
         floorFrame: floorFrame,
@@ -3854,7 +3815,7 @@ export function mountStage(mountOptions: any) {
       ctx.cameraMotionSnapshot && (ctx.cameraMotionSnapshot.firstFrame = true),
       wakeSceneBackground()
   }
-  const idleRotationControl = createIdleRotation2({
+  const idleRotationControl = createIdleRotation({
       returnToBase(returnCallback: any) {
         ;(ctx.isCameraRotating = true),
           (ctx.idleRotationCameraPose = structuredClone(
@@ -3905,16 +3866,16 @@ export function mountStage(mountOptions: any) {
           syncCameraInteraction()
       },
     }),
-    idleIconVisibilityControl = createIdleIconVisibility2({
+    idleIconVisibilityControl = createIdleIconVisibility({
       onChange(isIconVisible) {
         ;(ctx.isUserActive = isIconVisible), syncStageVisibility()
       },
     }),
-    idleFocusExitControl = createIdleFocusExit2({
+    idleFocusExitControl = createIdleFocusExit({
       onExit: () => exitFocusMode(),
     })
   function configureIdleBehaviors() {
-    ;(ctx.pageBehavior = resolvePageBehavior2(ctx.options, ctx.activeModule)),
+    ;(ctx.pageBehavior = resolvePageBehavior(ctx.options, ctx.activeModule)),
       idleRotationControl.configure(ctx.pageBehavior.autoRotate),
       idleIconVisibilityControl.configure(ctx.pageBehavior.idleHideIcons),
       idleFocusExitControl.configure(ctx.pageBehavior.idleExitFocus),
@@ -4926,7 +4887,7 @@ export function mountStage(mountOptions: any) {
     resizeObserver.observe(navigationLayerElement),
     resizeObserver.observe(floorTabsElement)
   const sceneSync = mountOptions.readSceneUpdate
-    ? startSceneSync2({
+    ? startSceneSync({
         eligible: () =>
           !ctx.isControlBusy &&
           ctx.isStagePresented &&

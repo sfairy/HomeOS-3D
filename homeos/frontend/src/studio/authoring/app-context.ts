@@ -12,7 +12,7 @@
  * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
  * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
  */
-import type { normalizeBaseLighting as normalizeBaseLighting2 } from './loaders/normalization'
+import type { normalizeBaseLighting } from './loaders/normalization'
 import type { createStudioDocument } from './scene/payload/scene-payload'
 import type { ListDragRowSession } from './app-types'
 
@@ -184,7 +184,7 @@ export interface StudioAppContext {
     refreshBaseline(): void
     dispose(): void
   } | null
-  baseLightingSettings: ReturnType<typeof normalizeBaseLighting2>
+  baseLightingSettings: ReturnType<typeof normalizeBaseLighting>
   pointerDragState: any
   lightPreviewWorker: any
   isLightCacheReady: boolean
@@ -393,7 +393,7 @@ export function createStudioAppContext(): StudioAppContext {
     topDirectionalLight: null,
     lightPrecompileController: null,
     weatherAtmosphere: null,
-    baseLightingSettings: undefined as unknown as ReturnType<typeof normalizeBaseLighting2>,
+    baseLightingSettings: undefined as unknown as ReturnType<typeof normalizeBaseLighting>,
     pointerDragState: null,
     lightPreviewWorker: null,
     isLightCacheReady: true,

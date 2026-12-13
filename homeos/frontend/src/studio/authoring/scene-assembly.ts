@@ -3,7 +3,7 @@ import { decorateWarmFloor } from './scene/studio-scene-style'
 import { DEFAULT_BASE_LIGHTING, finite, isCourtyardDrawing, normalizeBaseLighting } from './loaders/normalization'
 import * as ns from '/static/vendor/three/0.187.0/three.module.min.js'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import { RoundedBoxGeometry as RoundedBoxGeometry2 } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
+import { RoundedBoxGeometry } from '/static/vendor/three/0.187.0/RoundedBoxGeometry.js'
 import {
   axisLockedPoint as axisLockedPoint2,
   clamp,
@@ -250,7 +250,7 @@ export function buildRugGeometry(runtime: StudioAppRuntime, rugWidth: any, rugTh
   if (!runtime.floorGroupCacheByKey.has(rugGeometryKey)) {
     const rugMinDimension = Math.max(Math.min(rugWidth, clampedRugThickness, rugDepth), 0.001),
       rugCornerRadius = Math.min(Math.min(rugWidth, rugDepth) * 0.018, rugMinDimension * 0.45, 0.08),
-      rugBaseGeometry = new RoundedBoxGeometry2(rugWidth, clampedRugThickness, rugDepth, 2, rugCornerRadius),
+      rugBaseGeometry = new RoundedBoxGeometry(rugWidth, clampedRugThickness, rugDepth, 2, rugCornerRadius),
       rugInsetGeometry = new THREE.PlaneGeometry(rugWidth * 0.88, rugDepth * 0.84)
     runtime.floorGroupCacheByKey.set(rugGeometryKey, {
       base: rugBaseGeometry,

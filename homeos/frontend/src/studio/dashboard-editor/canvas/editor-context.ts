@@ -12,12 +12,12 @@
  * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
  * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
  */
-import type { normalizeBaseLighting as normalizeBaseLighting2 } from '../../authoring/loaders/normalization'
+import type { normalizeBaseLighting } from '../../authoring/loaders/normalization'
 import type { DashboardFontSettings } from '../dashboard'
 
 export interface EditorContext {
   baseLightingComponentId: string
-  baseLightingSettings: ReturnType<typeof normalizeBaseLighting2>
+  baseLightingSettings: ReturnType<typeof normalizeBaseLighting>
   lightingPanelDragStateState: any
   lightingPanelDragState: any
   lightingPanelDragFrame: number | null
@@ -136,7 +136,7 @@ export interface EditorContext {
 export function createEditorContext(): EditorContext {
   return {
     baseLightingComponentId: '',
-    baseLightingSettings: undefined as unknown as ReturnType<typeof normalizeBaseLighting2>,
+    baseLightingSettings: undefined as unknown as ReturnType<typeof normalizeBaseLighting>,
     lightingPanelDragStateState: null,
     lightingPanelDragState: null,
     lightingPanelDragFrame: null,

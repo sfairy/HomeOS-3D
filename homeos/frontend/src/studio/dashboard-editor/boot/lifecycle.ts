@@ -1,75 +1,75 @@
 import { DEFAULT_PERSPECTIVE_CORNERS } from '../metadata/editor-perspective-constants'
-import { applyFlowLineStyle as applyFlowLineStyle2 } from '../../shared/flow-line-model'
+import { applyFlowLineStyle } from '../../shared/flow-line-model'
 import {
-  applyPercentageBarChange as applyPercentageBarChange2,
-  percentageBarDefaults as percentageBarDefaults2,
+  applyPercentageBarChange,
+  percentageBarDefaults,
 } from '../../shared/percentage-bar-model'
 
-import { createComponentFromTemplate as createComponentFromTemplate2 } from '../component-templates'
+import { createComponentFromTemplate } from '../component-templates'
 import {
-  clone as clone2,
-  newId as newId2,
-  normalizedHexColor as normalizedHexColor2,
-  rgbToHex as rgbToHex2,
-  clampNumber as clampNumber2,
+  clone,
+  newId,
+  normalizedHexColor,
+  rgbToHex,
+  clampNumber,
 } from '../editor'
 // 3/6 位校验 + 非法回落黑（原 studio 副本不校验输入，非法值产 NaN 通道，已删）
-import { packPopupModules as packPopupModules2 } from '../../shared/popup-layout'
+import { packPopupModules } from '../../shared/popup-layout'
 import {
-  countComponentsOutsideCanvas as countComponentsOutsideCanvas2,
-  resizeDashboardDocument as resizeDashboardDocument2,
+  countComponentsOutsideCanvas,
+  resizeDashboardDocument,
 } from '../dashboard'
 import {
-  copyComponentsAcrossDocuments as copyComponentsAcrossDocuments2,
-  copyComponentsToTarget as copyComponentsToTarget2,
+  copyComponentsAcrossDocuments,
+  copyComponentsToTarget,
 } from '../component-transfer'
 import {
-  manualRelatedEntityConfig as manualRelatedEntityConfig2,
-  relatedPopupContext as relatedPopupContext2,
+  manualRelatedEntityConfig,
+  relatedPopupContext,
 } from '../../shared/related-entities'
 import { dashboardFontChoices } from '../../shared/dashboard-fonts'
 import { createDashboardFontSettings } from '../dashboard'
 import { createUserImageUploader } from '../../shared/user-image-upload'
 import type { UserImageUploadState } from '../../shared/user-image-upload'
-import { ensureRegistryComponents as ensureRegistryComponents2 } from '../../panel-renderer/registry/index'
+import { ensureRegistryComponents } from '../../panel-renderer/registry/index'
 import {
-  deferHiddenEditorDialogs as deferHiddenEditorDialogs2,
-  installSettingsDialogBackdropGuard as installSettingsDialogBackdropGuard2,
+  deferHiddenEditorDialogs,
+  installSettingsDialogBackdropGuard,
 } from '../editor'
-import { createEditorPickerElements as createEditorPickerElements2 } from '../picker'
+import { createEditorPickerElements } from '../picker'
 
-import { createEditorPickerQueries as createEditorPickerQueries2 } from '@/studio/shared/picker/editor-picker-queries'
-import { createEditorAssetMatcher as createEditorAssetMatcher2 } from '../picker'
-import { createEditorPickerLifecycle as createEditorPickerLifecycle2 } from '../picker'
-import { createInteraction3dEditorPickers as createInteraction3dEditorPickers2 } from '../../bridge/editor-pickers'
+import { createEditorPickerQueries } from '@/studio/shared/picker/editor-picker-queries'
+import { createEditorAssetMatcher } from '../picker'
+import { createEditorPickerLifecycle } from '../picker'
+import { createInteraction3dEditorPickers } from '../../bridge/editor-pickers'
 
-import { createEditorAssetToolbar as createEditorAssetToolbar2 } from '../picker'
-import { actionNeedsCurrentEntity as actionNeedsCurrentEntity2 } from '../../shared/action-rules'
+import { createEditorAssetToolbar } from '../picker'
+import { actionNeedsCurrentEntity } from '../../shared/action-rules'
 import {
   findComponent as findComponent2,
-  findComponentInItems as findComponentInItems2,
-  findComponentLocation as findComponentLocation2,
+  findComponentInItems,
+  findComponentLocation,
 } from '../component-tree'
 import {
-  applyCollectionLayerOrder as applyCollectionLayerOrder2,
+  applyCollectionLayerOrder,
   componentLabel as componentLabel2,
-  nextTemplateInstanceName as nextTemplateInstanceName2,
-  syncSharedComponentReferenceOrder as syncSharedComponentReferenceOrder2,
+  nextTemplateInstanceName,
+  syncSharedComponentReferenceOrder,
 } from '../editor'
 
 import {
-  clonePageWithFreshIds as clonePageWithFreshIds2,
-  findCustomPopup as findCustomPopup2,
-  normalizedPopupClimateDeviceType as normalizedPopupClimateDeviceType2,
-  uniquePagePath as uniquePagePath2,
+  clonePageWithFreshIds,
+  findCustomPopup,
+  normalizedPopupClimateDeviceType,
+  uniquePagePath,
 } from '../editor'
-import { createRecoveryWriter as createRecoveryWriter2, documentSignature as documentSignature2 } from '../editor'
-import { hasInteractionBindings as hasInteractionBindings2 } from '@/studio/platform/navigation/binding-repair'
+import { createRecoveryWriter, documentSignature } from '../editor'
+import { hasInteractionBindings } from '@/studio/platform/navigation/binding-repair'
 import {
-  DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
-  normalizeBaseLighting as normalizeBaseLighting2,
+  DEFAULT_BASE_LIGHTING,
+  normalizeBaseLighting,
 } from '../../authoring/loaders/normalization'
-import { floorplanAutoDiagramExportResolution as floorplanAutoDiagramExportResolution2 } from '../floorplan-auto-diagram-layout'
+import { floorplanAutoDiagramExportResolution } from '../floorplan-auto-diagram-layout'
 
 import { createEditorResources } from '@/studio/platform/editor-resources'
 import { createLegacyScope } from '@/studio/platform/legacy-scope'
@@ -598,7 +598,7 @@ export function bootEditor(): void {
         tone: 'danger',
       })
       if (!confirmed) return
-      const deletePageDocument = clone2(editorCtx.activeProject.document),
+      const deletePageDocument = clone(editorCtx.activeProject.document),
         deletedPageIndex = deletePageDocument.pages.findIndex(
           (deletedPageCandidate: any) => deletedPageCandidate.path === pagePath,
         )
@@ -1286,7 +1286,7 @@ export function bootEditor(): void {
     // 不会提升：引导期第一次调用转发器（下面的 `previewModeForIcon(...)` / `sharedReferenceId(...)`）
     // 就发生在 5xxx 之前，所以要在这里先初始化，否则依赖袋求值时撞进 TDZ。
     const entityPickerHintText = '推荐去 HA 复制实体 ID，粘贴搜索。可精准选择。'
-    const { deferUntilEntitiesLoaded: popupBeingRenamed }: any = createEditorPickerLifecycle2({
+    const { deferUntilEntitiesLoaded: popupBeingRenamed }: any = createEditorPickerLifecycle({
       getEntitiesLoaded: () => editorCtx.isAreEntitiesLoaded,
       getEntityLoadPromise: () => editorCtx.entitiesLoadPromise,
       loadEntities: ensureEntitiesLoaded,
@@ -1344,11 +1344,11 @@ export function bootEditor(): void {
     // 引导体自己创建的资源统一登记到托管实例：释放逻辑只有一份（editor-resources.ts），
     // 回收清单也从「散落的 let / 数组」变成这一个句柄。
     const editorResources = createEditorResources('editor-home')
-    installSettingsDialogBackdropGuard2()
+    installSettingsDialogBackdropGuard()
     // 组件族是全量的按需 chunk：编辑器里用户随时能插入任意类型，所以这里**在引导阶段就预取全量**，
     // 不跟着某份草稿裁剪。预取与随后的取数/建 DOM 并行，正常情况下第一次 setDocument 时已就绪；
     // 万一没赶上，`PanelRenderer.setDocument` 末尾还有一次「补到新族就重渲染」的兜底。
-    ensureRegistryComponents2().catch((registryError: unknown) => {
+    ensureRegistryComponents().catch((registryError: unknown) => {
       console.error('[editor] 组件族 chunk 预取失败', registryError)
     })
     const EDITOR_DESIGN_WIDTH = 1020,
@@ -1858,7 +1858,7 @@ export function bootEditor(): void {
       dashboardPreviewElement = findElement('#dashboard-preview'),
       customPopupEditorElement = findElement('#custom-popup-editor')
 
-    editorCtx.baseLightingSettings = normalizeBaseLighting2(DEFAULT_BASE_LIGHTING2)
+    editorCtx.baseLightingSettings = normalizeBaseLighting(DEFAULT_BASE_LIGHTING)
 
     const historySeriesCacheById = new Map(),
       runtimeStateCacheById = new Map(),
@@ -2370,7 +2370,7 @@ export function bootEditor(): void {
         editorPickerClearAction: createEditorEntityPickerOption,
         createEditorPickerCurrentEntity: createEditorPickerCurrentEntity,
         createEditorPickerCurrentAsset: createEditorPickerCurrentAsset,
-      } = createEditorPickerElements2({
+      } = createEditorPickerElements({
         entityKindLabel: describeEntityDomain,
         entityPickerPrimaryName: formatEntityLabel,
         entityPickerText: formatEntitySummary,
@@ -2381,13 +2381,13 @@ export function bootEditor(): void {
         mdiIconUrl: resolveMdiIconUrl,
       }),
       { editorEntityMatches: editorEntityMatches, editorPickerComponentTypeLabel: editorPickerComponentTypeLabel } =
-        createEditorPickerQueries2({
+        createEditorPickerQueries({
           entityPickerConfig: resolveEntityPickerConfig,
           pickerEntitiesForComponentType: resolveEntityCatalog,
           entityPickerText: formatEntitySummary,
           entityDomain: renderNavigationIconPreview,
         }),
-      editorPickers = createInteraction3dEditorPickers2({
+      editorPickers = createInteraction3dEditorPickers({
         getState: (stateEntityId) => editorCtx.editorRenderer?.states?.get(stateEntityId),
         openPicker: (pickerPayload) => renderCopyBackupDialog(pickerPayload),
         fetchIcons: (iconQuery, iconLimit, iconOffset) =>
@@ -2411,7 +2411,7 @@ export function bootEditor(): void {
         request: (uploadPath, uploadOptions) => requestJson(uploadPath, uploadOptions),
         onCatalogUpdated: () => reloadAssetCatalog({ refreshInspector: false }),
       }),
-      editorAssetMatcher = createEditorAssetMatcher2({
+      editorAssetMatcher = createEditorAssetMatcher({
         getImageSource: () => editorCtx.imageAssetFolder,
         getImageFolder: () => editorCtx.imageAssetFolderState,
         getIbeSource: () => editorCtx.effectAssetFolder,
@@ -2419,7 +2419,7 @@ export function bootEditor(): void {
         getUserAssets: () => editorCtx.userAssets,
         getBuiltinAssets: () => editorCtx.userAssetsState,
       }),
-      editorAssetToolbar = createEditorAssetToolbar2({
+      editorAssetToolbar = createEditorAssetToolbar({
         documentObject: document,
         getSource: (editorAssetToolbarState: any) =>
           editorAssetToolbarState === 'image' ? editorCtx.imageAssetFolder : editorCtx.effectAssetFolder,
@@ -2645,7 +2645,7 @@ export function bootEditor(): void {
       }
     }
 
-    const recoveryWriter = createRecoveryWriter2(persistRecoverySnapshot, {
+    const recoveryWriter = createRecoveryWriter(persistRecoverySnapshot, {
       onWriteFailed: () =>
         setSettingsMessage(
           projectMessageElement,
@@ -2760,8 +2760,8 @@ export function bootEditor(): void {
             currentCanvasHeight = Number(editorCtx.activeProject?.document?.canvas?.height || 1940),
             outsideComponentCount =
               formCanvasWidth !== currentCanvasWidth || formCanvasHeight !== currentCanvasHeight
-                ? countComponentsOutsideCanvas2(
-                    resizeDashboardDocument2(editorCtx.activeProject.document, formCanvasWidth, formCanvasHeight, {
+                ? countComponentsOutsideCanvas(
+                    resizeDashboardDocument(editorCtx.activeProject.document, formCanvasWidth, formCanvasHeight, {
                       lockContent: true,
                     }),
                     formCanvasWidth,
@@ -2787,7 +2787,7 @@ export function bootEditor(): void {
           )
         try {
           if (editorCtx.projectDialogMode === 'resize') {
-            const resizedDocument = resizeDashboardDocument2(
+            const resizedDocument = resizeDashboardDocument(
               editorCtx.activeProject.document,
               formCanvasWidth,
               formCanvasHeight,
@@ -2799,7 +2799,7 @@ export function bootEditor(): void {
             projectDialogElement.close()
           } else {
             if (editorCtx.projectDialogMode === 'edit') {
-              const renamedDocument = clone2(editorCtx.activeProject.document)
+              const renamedDocument = clone(editorCtx.activeProject.document)
               if (((renamedDocument.name = projectNameInput), !(await projectSummary(renamedDocument)))) return
               projectDialogElement.close()
             } else {
@@ -2934,7 +2934,7 @@ export function bootEditor(): void {
       pageFormElement.addEventListener('submit', async (pageSubmitEvent: any) => {
         pageSubmitEvent.preventDefault()
         const pageNameInput = String(new FormData(pageFormElement).get('name') || '').trim(),
-          pageDraftDocument = clone2(editorCtx.activeProject.document),
+          pageDraftDocument = clone(editorCtx.activeProject.document),
           pageSelectPath = pageSelectElement.value
         ;(pageSubmitElement.disabled = true),
           setSettingsMessage(
@@ -2949,9 +2949,9 @@ export function bootEditor(): void {
             if (((renamedPage.name = pageNameInput), !(await projectSummary(pageDraftDocument, pageSelectPath)))) return
           } else {
             const newPageObject = {
-                id: newId2('page'),
+                id: newId('page'),
                 name: pageNameInput,
-                path: uniquePagePath2(editorCtx.activeProject?.document?.pages, pageNameInput),
+                path: uniquePagePath(editorCtx.activeProject?.document?.pages, pageNameInput),
                 sharedComponentIds: pageDraftDocument.sharedComponents.map(
                   (bindDialogSection: any) => bindDialogSection.id,
                 ),
@@ -3028,7 +3028,7 @@ export function bootEditor(): void {
           closeDeletePopupDialog('rename')
           return
         }
-        const pageActionDocument = clone2(editorCtx.activeProject.document),
+        const pageActionDocument = clone(editorCtx.activeProject.document),
           pageIndex = pageActionDocument.pages.findIndex(
             (pageIndexCandidate: any) => pageIndexCandidate.path === activePage.path,
           )
@@ -3044,7 +3044,7 @@ export function bootEditor(): void {
           return
         }
         if (pageAction === 'duplicate') {
-          const duplicatedPage = clonePageWithFreshIds2(activePage, activePage.name + ' 副本', editorCtx.activeProject.document.pages)
+          const duplicatedPage = clonePageWithFreshIds(activePage, activePage.name + ' 副本', editorCtx.activeProject.document.pages)
           pageActionDocument.pages.splice(pageIndex + 1, 0, duplicatedPage)
           try {
             await projectSummary(pageActionDocument, duplicatedPage.path)
@@ -3141,7 +3141,7 @@ export function bootEditor(): void {
           isCrossProjectCopy = copyComponentPageScopeSelectElement.value === 'other',
           // 检查失效配置是异步的：期间源仪表盘若被改过，再复制会把别人的修改盖回去。
           copySourceProjectId = editorCtx.activeProject?.projectId,
-          copySourceSignature = documentSignature2(editorCtx.activeProject?.document)
+          copySourceSignature = documentSignature(editorCtx.activeProject?.document)
         if (!(!editorCtx.activeProject || !componentIdsToCopy.length || !copyTargetValue)) {
           ;(copyComponentPageSubmitElement.disabled = true),
             setSettingsMessage(copyComponentPageMessageElement, '正在复制控件…')
@@ -3154,19 +3154,19 @@ export function bootEditor(): void {
                 editorCtx.copyTargetDraft.projectId !== copyTargetProjectId
               )
                 throw new Error('目标仪表盘尚未加载完成，请稍后重试。')
-              const targetProjectDraftDocument = clone2(editorCtx.copyTargetDraft.document),
+              const targetProjectDraftDocument = clone(editorCtx.copyTargetDraft.document),
                 copyScaleMode = copyComponentScaleOptionsElement.hidden
                   ? 'none'
                   : copyComponentPageFormElement.elements.copyScaleMode.value
               let droppedActionCount = 0
-              const copiedComponents = copyComponentsAcrossDocuments2(
+              const copiedComponents = copyComponentsAcrossDocuments(
                 editorCtx.activeProject.document,
                 targetProjectDraftDocument,
                 componentIdsToCopy,
                 copyTargetValue,
                 {
-                  cloneValue: clone2,
-                  createId: () => newId2('component'),
+                  cloneValue: clone,
+                  createId: () => newId('component'),
                   componentLabel: componentLabel2,
                   scaleMode: copyScaleMode,
                   onInvalidAction: () => {
@@ -3181,7 +3181,7 @@ export function bootEditor(): void {
                 !!editorCtx.activeProject &&
                 editorCtx.activeProject.projectId === copySourceProjectId &&
                 copyComponentPageDialogElement.open
-              if (hasInteractionBindings2(copiedComponents)) {
+              if (hasInteractionBindings(copiedComponents)) {
                 const repairedTarget = await workspaceHistoryDeps().bindingRepair?.prepare({
                   panelDocument: copyTargetDocument,
                   componentIds: copiedComponents.map((copiedComponentItem: any) => copiedComponentItem.id),
@@ -3194,7 +3194,7 @@ export function bootEditor(): void {
                   return
                 }
                 // 检查期间源仪表盘被改过：再复制会把别的修改盖回去。
-                if (copySourceSignature !== documentSignature2(editorCtx.activeProject.document))
+                if (copySourceSignature !== documentSignature(editorCtx.activeProject.document))
                   throw new Error('检查期间源仪表盘已有新修改，请重新复制。')
                 copyTargetDocument = repairedTarget.document || copyTargetDocument
               }
@@ -3242,16 +3242,16 @@ export function bootEditor(): void {
                 )
               return
             }
-            const localDraftDocument = clone2(editorCtx.activeProject.document),
-              copiedLocalComponents = copyComponentsToTarget2(localDraftDocument, componentIdsToCopy, copyTargetValue, {
-                cloneValue: clone2,
-                createId: () => newId2('component'),
+            const localDraftDocument = clone(editorCtx.activeProject.document),
+              copiedLocalComponents = copyComponentsToTarget(localDraftDocument, componentIdsToCopy, copyTargetValue, {
+                cloneValue: clone,
+                createId: () => newId('component'),
                 componentLabel: componentLabel2,
               })
             if (!copiedLocalComponents.length) throw new Error('目标页面或源控件已发生变化，请重新操作。')
             // 先清掉副本里的失效配置；期间文档又被改过就要求重新复制。
             let localCopyDocument = localDraftDocument
-            if (hasInteractionBindings2(copiedLocalComponents)) {
+            if (hasInteractionBindings(copiedLocalComponents)) {
               const isLocalCopyCurrent = () =>
                 !!editorCtx.activeProject &&
                 editorCtx.activeProject.projectId === copySourceProjectId &&
@@ -3267,7 +3267,7 @@ export function bootEditor(): void {
                   setSettingsMessage(copyComponentPageMessageElement, '已取消复制，原配置保持不变。')
                 return
               }
-              if (copySourceSignature !== documentSignature2(editorCtx.activeProject.document))
+              if (copySourceSignature !== documentSignature(editorCtx.activeProject.document))
                 throw new Error('检查期间仪表盘已有新修改，请重新复制。')
               localCopyDocument = repairedLocalCopy.document || localCopyDocument
             }
@@ -3548,7 +3548,7 @@ export function bootEditor(): void {
           lightFieldElement('preview', lightInputNode()))
       })
     floorplanAutoLightingResetButtonElement.addEventListener('click', () => {
-      openLightingPanel(DEFAULT_BASE_LIGHTING2),
+      openLightingPanel(DEFAULT_BASE_LIGHTING),
         (floorplanAutoLightingStatusElement.textContent = '已预览默认光照，点击保存后生效。'),
         lightFieldElement('reset')
     })
@@ -3595,14 +3595,14 @@ export function bootEditor(): void {
       // 只登记目标坐标；实际写样式在下一帧统一执行 —— pointermove 一帧可触发多次，
       // 每次都写样式+读布局会让拖拽跟随变卡（每次两趟布局）。
       editorCtx.lightingPanelDragPending = {
-        x: clampNumber2(
+        x: clampNumber(
           editorCtx.lightingPanelDragStateState.startLeft +
             lightingDragMoveEvent.clientX -
             editorCtx.lightingPanelDragStateState.startX,
           8,
           editorCtx.lightingPanelDragStateState.maxLeft,
         ),
-        y: clampNumber2(
+        y: clampNumber(
           editorCtx.lightingPanelDragStateState.startTop +
             lightingDragMoveEvent.clientY -
             editorCtx.lightingPanelDragStateState.startY,
@@ -3693,18 +3693,18 @@ export function bootEditor(): void {
       settleDialog: settleAutoDiagramDialog,
       closeDialog: closeAutoDiagramDialog,
       cancelRemoveDraftDocument,
-      exportResolution: floorplanAutoDiagramExportResolution2,
+      exportResolution: floorplanAutoDiagramExportResolution,
     })
     bindFloorplanAutoDiagramMessages({
       AUTO_DIAGRAM_LAYOUT_VERSION,
-      applyCollectionLayerOrder2,
-      clampNumber2,
-      clone2,
+      applyCollectionLayerOrder,
+      clampNumber,
+      clone,
       coverMotorButtonElement,
-      createComponentFromTemplate2,
+      createComponentFromTemplate,
       editorCtx,
       findComponent2,
-      findComponentLocation2,
+      findComponentLocation,
       floorplanAutoDiagramFloorSelectElement,
       floorplanAutoDiagramFolderTextInputElement,
       floorplanAutoDiagramOpenStudioButtonElement,
@@ -3715,14 +3715,14 @@ export function bootEditor(): void {
       handleOperationError,
       lightingPayload,
       mutateDocument,
-      newId2,
-      normalizeBaseLighting2,
+      newId,
+      normalizeBaseLighting,
       onWindowMessage,
       openLightingPanel,
       pageSelectElement,
       removeComponent,
       renderComponentLists,
-      syncSharedComponentReferenceOrder2,
+      syncSharedComponentReferenceOrder,
     })
     const { exportSpliceErrorById, iconEffectStateByInput, exportSpliceErrorSet } =
       createExportSpliceTables(homeElements)
@@ -3745,7 +3745,7 @@ export function bootEditor(): void {
               : Number(effectInputEvent.target.value)
         if (propertyConfig.type !== 'boolean' && effectInputEvent.target.type !== 'color') {
           if (!Number.isFinite(checked2)) return
-          checked2 = clampNumber2(checked2, propertyConfig.min!, propertyConfig.max!) / (propertyConfig.divisor || 1)
+          checked2 = clampNumber(checked2, propertyConfig.min!, propertyConfig.max!) / (propertyConfig.divisor || 1)
         }
         editorCtx.editorRenderer?.previewComponentProperties(inspectedEffectComponent.id, {
           [propertyConfig.property]: checked2,
@@ -3761,27 +3761,27 @@ export function bootEditor(): void {
         effectPositionHeight = Number(inspectedEffectComponent.position?.height || 100)
       effectInputEvent.target === ibeLeftElement
         ? editorCtx.editorRenderer?.previewComponentTransform(inspectedEffectComponent.id, {
-            x: (effectCanvasWidth * clampNumber2(transformInputValue, 0, 100)) / 100 - effectPositionWidth / 2,
+            x: (effectCanvasWidth * clampNumber(transformInputValue, 0, 100)) / 100 - effectPositionWidth / 2,
           })
         : effectInputEvent.target === ibeTopElement
           ? editorCtx.editorRenderer?.previewComponentTransform(inspectedEffectComponent.id, {
-              y: (effectCanvasHeight * clampNumber2(transformInputValue, 0, 100)) / 100 - effectPositionHeight / 2,
+              y: (effectCanvasHeight * clampNumber(transformInputValue, 0, 100)) / 100 - effectPositionHeight / 2,
             })
           : effectInputEvent.target === ibeWidthElement
             ? editorCtx.editorRenderer?.previewComponentTransform(inspectedEffectComponent.id, {
-                width: (effectCanvasWidth * clampNumber2(transformInputValue, 0.1, 100)) / 100,
+                width: (effectCanvasWidth * clampNumber(transformInputValue, 0.1, 100)) / 100,
               })
             : effectInputEvent.target === ibeHeightElement
               ? editorCtx.editorRenderer?.previewComponentTransform(inspectedEffectComponent.id, {
-                  height: (effectCanvasHeight * clampNumber2(transformInputValue, 0.1, 100)) / 100,
+                  height: (effectCanvasHeight * clampNumber(transformInputValue, 0.1, 100)) / 100,
                 })
               : effectInputEvent.target === ibeScaleElement
                 ? editorCtx.editorRenderer?.previewComponentTransform(inspectedEffectComponent.id, {
-                    scale: clampNumber2(transformInputValue, 1, 500) / 100,
+                    scale: clampNumber(transformInputValue, 1, 500) / 100,
                   })
                 : effectInputEvent.target === ibeRotationElement &&
                   editorCtx.editorRenderer?.previewComponentTransform(inspectedEffectComponent.id, {
-                    rotation: clampNumber2(transformInputValue, -360, 360),
+                    rotation: clampNumber(transformInputValue, -360, 360),
                   })
     })
     iconButtonEffectInspectorElement.addEventListener('change', (effectChangeEvent: any) => {
@@ -3813,7 +3813,7 @@ export function bootEditor(): void {
               ? changedEffectInput.checked
               : changedEffectInput.type === 'color'
                 ? changedEffectInput.value
-                : clampNumber2(
+                : clampNumber(
                     Number(changedEffectInput.value),
                     changedPropertyConfig.min!,
                     changedPropertyConfig.max!,
@@ -3825,25 +3825,25 @@ export function bootEditor(): void {
           effectNumericValue = Number(changedEffectInput.value)
         changedEffectInput === ibeLeftElement
           ? (effectComponentInDraft.position.x =
-              (effectDocCanvasWidth * clampNumber2(effectNumericValue, 0, 100)) / 100 -
+              (effectDocCanvasWidth * clampNumber(effectNumericValue, 0, 100)) / 100 -
               Number(effectComponentInDraft.position.width || 100) / 2)
           : changedEffectInput === ibeTopElement
             ? (effectComponentInDraft.position.y =
-                (effectDocCanvasHeight * clampNumber2(effectNumericValue, 0, 100)) / 100 -
+                (effectDocCanvasHeight * clampNumber(effectNumericValue, 0, 100)) / 100 -
                 Number(effectComponentInDraft.position.height || 100) / 2)
             : changedEffectInput === ibeWidthElement
               ? (effectComponentInDraft.position.width =
-                  (effectDocCanvasWidth * clampNumber2(effectNumericValue, 0.1, 100)) / 100)
+                  (effectDocCanvasWidth * clampNumber(effectNumericValue, 0.1, 100)) / 100)
               : changedEffectInput === ibeHeightElement
                 ? (effectComponentInDraft.position.height =
-                    (effectDocCanvasHeight * clampNumber2(effectNumericValue, 0.1, 100)) / 100)
+                    (effectDocCanvasHeight * clampNumber(effectNumericValue, 0.1, 100)) / 100)
                 : changedEffectInput === ibeScaleElement
-                  ? (effectComponentInDraft.style.scale = clampNumber2(effectNumericValue, 1, 500) / 100)
+                  ? (effectComponentInDraft.style.scale = clampNumber(effectNumericValue, 1, 500) / 100)
                   : changedEffectInput === ibeRotationElement &&
                     setComponentsRotation(
                       effectChangeDraftDocument,
                       effectComponentId,
-                      clampNumber2(effectNumericValue, -360, 360),
+                      clampNumber(effectNumericValue, -360, 360),
                     )
       })
     })
@@ -3889,7 +3889,7 @@ export function bootEditor(): void {
               alignDraftDocument.pages?.find(
                 (alignPageCandidate: any) => alignPageCandidate.path === pageSelectElement.value,
               ) || alignDraftDocument.pages?.[0],
-            referenceImageComponent = findComponentInItems2(currentAlignPage?.components, pendingAlignComponentId)
+            referenceImageComponent = findComponentInItems(currentAlignPage?.components, pendingAlignComponentId)
           if (
             !alignComponent ||
             alignComponent.type !== 'icon-button-effect' ||
@@ -3912,7 +3912,7 @@ export function bootEditor(): void {
               : {
                   effectLeft: ((Number(referencePosition.x || 0) + referenceWidth / 2) / alignCanvasWidth) * 100,
                   effectTop: ((Number(referencePosition.y || 0) + referenceHeight / 2) / alignCanvasHeight) * 100,
-                  effectScale: clampNumber2(Number(referenceImageComponent.style?.scale || 1), 0.01, 5),
+                  effectScale: clampNumber(Number(referenceImageComponent.style?.scale || 1), 0.01, 5),
                   effectRotation: Number(referencePosition.rotation || 0),
                 }),
           }
@@ -4436,7 +4436,7 @@ export function bootEditor(): void {
         if (propertyConfig) {
           if (String(inputElement.value).trim() === '' || !Number.isFinite(Number(inputElement.value))) return
           const propertyValue =
-              clampNumber2(Number(inputElement.value), propertyConfig.minimum, propertyConfig.maximum) /
+              clampNumber(Number(inputElement.value), propertyConfig.minimum, propertyConfig.maximum) /
               propertyConfig.divisor,
             nextProperties = {
               ...(inspectorComponent.properties || {}),
@@ -4460,25 +4460,25 @@ export function bootEditor(): void {
           positionWidth = Number(inspectorComponent.position?.width || 100),
           positionHeight = Number(inspectorComponent.position?.height || 100)
         if (inputElement === transformTargets.left) {
-          const clampedLeft = clampNumber2(numericValue, 0, 100)
+          const clampedLeft = clampNumber(numericValue, 0, 100)
           editorCtx.editorRenderer?.previewComponentTransform(inspectorComponent.id, {
             x: (canvasWidth * clampedLeft) / 100 - positionWidth / 2,
           })
         } else {
           if (inputElement === transformTargets.top) {
-            const clampedTop = clampNumber2(numericValue, 0, 100)
+            const clampedTop = clampNumber(numericValue, 0, 100)
             editorCtx.editorRenderer?.previewComponentTransform(inspectorComponent.id, {
               y: (canvasHeight * clampedTop) / 100 - positionHeight / 2,
             })
           } else {
             if (inputElement === transformTargets.scale) {
-              const clampedScale = clampNumber2(numericValue, 1, 500)
+              const clampedScale = clampNumber(numericValue, 1, 500)
               editorCtx.editorRenderer?.previewComponentTransform(inspectorComponent.id, {
                 scale: clampedScale / 100,
               })
             } else {
               if (inputElement === transformTargets.rotation) {
-                const clampedRotation = clampNumber2(numericValue, -360, 360)
+                const clampedRotation = clampNumber(numericValue, -360, 360)
                 editorCtx.editorRenderer?.previewComponentTransform(inspectorComponent.id, {
                   rotation: clampedRotation,
                 })
@@ -4535,24 +4535,24 @@ export function bootEditor(): void {
             ? (timeChangeComponent.properties[timeColorKey] = changedTimeInput.value)
             : timeChangeConfig
               ? ((timeChangeComponent.properties[timeChangeConfig.property] =
-                  clampNumber2(timeChangeValue, timeChangeConfig.minimum, timeChangeConfig.maximum) /
+                  clampNumber(timeChangeValue, timeChangeConfig.minimum, timeChangeConfig.maximum) /
                   timeChangeConfig.divisor),
                 timeChangeConfig.resizes && timeFitComponent(timeChangeComponent, timeChangeComponent.properties))
               : changedTimeInput === timeLeftElement
                 ? (timeChangeComponent.position.x =
-                    (timeDocCanvasWidth * clampNumber2(timeChangeValue, 0, 100)) / 100 -
+                    (timeDocCanvasWidth * clampNumber(timeChangeValue, 0, 100)) / 100 -
                     Number(timeChangeComponent.position.width || 100) / 2)
                 : changedTimeInput === timeTopElement
                   ? (timeChangeComponent.position.y =
-                      (timeDocCanvasHeight * clampNumber2(timeChangeValue, 0, 100)) / 100 -
+                      (timeDocCanvasHeight * clampNumber(timeChangeValue, 0, 100)) / 100 -
                       Number(timeChangeComponent.position.height || 100) / 2)
                   : changedTimeInput === timeScaleElement
-                    ? (timeChangeComponent.style.scale = clampNumber2(timeChangeValue, 1, 500) / 100)
+                    ? (timeChangeComponent.style.scale = clampNumber(timeChangeValue, 1, 500) / 100)
                     : changedTimeInput === timeRotationElement &&
                       setComponentsRotation(
                         timeChangeDraftDocument,
                         timeChangeComponentId,
-                        clampNumber2(timeChangeValue, -360, 360),
+                        clampNumber(timeChangeValue, -360, 360),
                       )
         })
       }
@@ -4638,7 +4638,7 @@ export function bootEditor(): void {
             ? (dateChangeComponent.properties[dateChangeColorProperty] = dateChangeInputElement.value)
             : dateChangePropertyConfig
               ? ((dateChangeComponent.properties[dateChangePropertyConfig.property] =
-                  clampNumber2(
+                  clampNumber(
                     dateChangeInputNumber,
                     dateChangePropertyConfig.minimum,
                     dateChangePropertyConfig.maximum,
@@ -4647,19 +4647,19 @@ export function bootEditor(): void {
                   weatherProperties(dateChangeComponent, dateChangeComponent.properties))
               : dateChangeInputElement === dateLeftElement
                 ? (dateChangeComponent.position.x =
-                    (dateChangeCanvasWidth * clampNumber2(dateChangeInputNumber, 0, 100)) / 100 -
+                    (dateChangeCanvasWidth * clampNumber(dateChangeInputNumber, 0, 100)) / 100 -
                     Number(dateChangeComponent.position.width || 100) / 2)
                 : dateChangeInputElement === dateTopElement
                   ? (dateChangeComponent.position.y =
-                      (dateChangeCanvasHeight * clampNumber2(dateChangeInputNumber, 0, 100)) / 100 -
+                      (dateChangeCanvasHeight * clampNumber(dateChangeInputNumber, 0, 100)) / 100 -
                       Number(dateChangeComponent.position.height || 100) / 2)
                   : dateChangeInputElement === dateScaleElement
-                    ? (dateChangeComponent.style.scale = clampNumber2(dateChangeInputNumber, 1, 500) / 100)
+                    ? (dateChangeComponent.style.scale = clampNumber(dateChangeInputNumber, 1, 500) / 100)
                     : dateChangeInputElement === dateRotationElement &&
                       setComponentsRotation(
                         dateChangeDraftDocument,
                         dateChangeComponentId,
-                        clampNumber2(dateChangeInputNumber, -360, 360),
+                        clampNumber(dateChangeInputNumber, -360, 360),
                       )
         })
       }
@@ -4704,7 +4704,7 @@ export function bootEditor(): void {
         if (String(weatherInputElement.value).trim() === '' || !Number.isFinite(Number(weatherInputElement.value)))
           return
         const weatherInputPropertyValue =
-            clampNumber2(
+            clampNumber(
               Number(weatherInputElement.value),
               weatherInputPropertyConfig.minimum,
               weatherInputPropertyConfig.maximum,
@@ -4732,25 +4732,25 @@ export function bootEditor(): void {
         weatherTransformComponentWidth = Number(weatherInputComponent.position?.width || 100),
         weatherTransformComponentHeight = Number(weatherInputComponent.position?.height || 100)
       if (weatherInputElement === weatherLeftElement) {
-        const weatherLeftPercent = clampNumber2(weatherTransformInputNumber, 0, 100)
+        const weatherLeftPercent = clampNumber(weatherTransformInputNumber, 0, 100)
         editorCtx.editorRenderer?.previewComponentTransform(weatherInputComponent.id, {
           x: (weatherTransformCanvasWidth * weatherLeftPercent) / 100 - weatherTransformComponentWidth / 2,
         })
       } else {
         if (weatherInputElement === weatherTopElement) {
-          const weatherTopPercent = clampNumber2(weatherTransformInputNumber, 0, 100)
+          const weatherTopPercent = clampNumber(weatherTransformInputNumber, 0, 100)
           editorCtx.editorRenderer?.previewComponentTransform(weatherInputComponent.id, {
             y: (weatherTransformCanvasHeight * weatherTopPercent) / 100 - weatherTransformComponentHeight / 2,
           })
         } else {
           if (weatherInputElement === weatherScaleElement) {
-            const weatherScalePercent = clampNumber2(weatherTransformInputNumber, 1, 500)
+            const weatherScalePercent = clampNumber(weatherTransformInputNumber, 1, 500)
             editorCtx.editorRenderer?.previewComponentTransform(weatherInputComponent.id, {
               scale: weatherScalePercent / 100,
             })
           } else {
             if (weatherInputElement === weatherRotationElement) {
-              const weatherRotationDegrees = clampNumber2(weatherTransformInputNumber, -360, 360)
+              const weatherRotationDegrees = clampNumber(weatherTransformInputNumber, -360, 360)
               editorCtx.editorRenderer?.previewComponentTransform(weatherInputComponent.id, {
                 rotation: weatherRotationDegrees,
               })
@@ -4799,7 +4799,7 @@ export function bootEditor(): void {
             ? (weatherChangeComponent.properties[weatherChangeColorProperty] = weatherChangeInputElement.value)
             : weatherChangePropertyConfig
               ? ((weatherChangeComponent.properties[weatherChangePropertyConfig.property] =
-                  clampNumber2(
+                  clampNumber(
                     weatherChangeInputNumber,
                     weatherChangePropertyConfig.minimum,
                     weatherChangePropertyConfig.maximum,
@@ -4808,19 +4808,19 @@ export function bootEditor(): void {
                   fitWeatherComponentToDimensions(weatherChangeComponent, weatherChangeComponent.properties))
               : weatherChangeInputElement === weatherLeftElement
                 ? (weatherChangeComponent.position.x =
-                    (weatherChangeCanvasWidth * clampNumber2(weatherChangeInputNumber, 0, 100)) / 100 -
+                    (weatherChangeCanvasWidth * clampNumber(weatherChangeInputNumber, 0, 100)) / 100 -
                     Number(weatherChangeComponent.position.width || 100) / 2)
                 : weatherChangeInputElement === weatherTopElement
                   ? (weatherChangeComponent.position.y =
-                      (weatherChangeCanvasHeight * clampNumber2(weatherChangeInputNumber, 0, 100)) / 100 -
+                      (weatherChangeCanvasHeight * clampNumber(weatherChangeInputNumber, 0, 100)) / 100 -
                       Number(weatherChangeComponent.position.height || 100) / 2)
                   : weatherChangeInputElement === weatherScaleElement
-                    ? (weatherChangeComponent.style.scale = clampNumber2(weatherChangeInputNumber, 1, 500) / 100)
+                    ? (weatherChangeComponent.style.scale = clampNumber(weatherChangeInputNumber, 1, 500) / 100)
                     : weatherChangeInputElement === weatherRotationElement &&
                       setComponentsRotation(
                         weatherChangeDraftDocument,
                         weatherChangeComponentId,
-                        clampNumber2(weatherChangeInputNumber, -360, 360),
+                        clampNumber(weatherChangeInputNumber, -360, 360),
                       )
         })
       }
@@ -5081,15 +5081,15 @@ export function bootEditor(): void {
     /** 导航「套用到其它控件」目标列表（P4 搬进 `navigation-style-apply/target-options`，此处只转发句柄）。 */
     const navigationStyleApplyTargetDeps = () => ({ navigationStyleApplyTargetsElement })
     bindNavigationStyleWiring({
-      actionNeedsCurrentEntity2,
+      actionNeedsCurrentEntity,
       addLightStatisticsEntity,
       airConditionerApplyStyleElement,
       airConditionerBaselineByComponentId,
       applyCameraDimensionChange,
       applyEffectAssetDimensionChange,
-      applyFlowLineStyle2,
+      applyFlowLineStyle,
       applyLineChartDimensionChange,
-      applyPercentageBarChange2,
+      applyPercentageBarChange,
       cameraApplyStyleElement,
       closeOtherPickerMenus,
       closePickerMenu,
@@ -5142,7 +5142,7 @@ export function bootEditor(): void {
       lightStatisticsIconOptionsElement,
       lightStatisticsIconSearchElement,
       lineChartApplyStyleButtonElement,
-      manualRelatedEntityConfig2,
+      manualRelatedEntityConfig,
       mutateDocument,
       navigationApplyStyleElement,
       navigationButtonSavedSettingsByComponentId,
@@ -5173,7 +5173,7 @@ export function bootEditor(): void {
       openTitleButtonStyleApplyDialog,
       panelFrameApplyStyleButtonElement,
       panelFrameBaselineByComponentId,
-      percentageBarDefaults2,
+      percentageBarDefaults,
       positionIbeIconMenu,
       positionIconButtonIconMenu,
       positionLightStatisticsEntityMenu,
@@ -5181,7 +5181,7 @@ export function bootEditor(): void {
       positionNavigationIconMenu,
       recoveredComponentId,
       refreshImageAssetPickerPreview,
-      relatedPopupContext2,
+      relatedPopupContext,
       removeLightStatisticsEntityAt,
       removedComponent,
       renderLightStatisticsEntityOptions,
@@ -5376,14 +5376,14 @@ export function bootEditor(): void {
     bindAssetDialogWiring({
       addComponentButtonElement,
       applyAssetNaturalSize,
-      applyCollectionLayerOrder2,
-      clone2,
+      applyCollectionLayerOrder,
+      clone,
       closeOtherPickerMenus,
       componentTemplateCloseElement,
       componentTemplateDialogElement,
       componentTemplateListElement,
       coverMotorButtonElement,
-      createComponentFromTemplate2,
+      createComponentFromTemplate,
       discardRecoverySnapshot,
       documentSource,
       editorCtx,
@@ -5412,8 +5412,8 @@ export function bootEditor(): void {
       loadNavigationIconOptions,
       measureAssetImageSize,
       mutateDocument,
-      newId2,
-      nextTemplateInstanceName2,
+      newId,
+      nextTemplateInstanceName,
       pageBackgroundAssetButtonElement,
       pageSelectElement,
       positionEffectAssetMenu,
@@ -5450,7 +5450,7 @@ export function bootEditor(): void {
       syncAssetFolderOptions,
       syncDefaultPageAction,
       syncHistoryButtons,
-      syncSharedComponentReferenceOrder2,
+      syncSharedComponentReferenceOrder,
       undoElement,
       value,
       writeError,
@@ -5462,7 +5462,7 @@ export function bootEditor(): void {
       onDocumentKeydown.preventDefault()
       const duplicatedPopupState = popupNameFormElement.elements.name.value.trim()
       if (!duplicatedPopupState) return
-      const targetPopupId = editorCtx.popupDialogMode === 'create' ? newId2('custom-popup') : editorCtx.selectedPopupId
+      const targetPopupId = editorCtx.popupDialogMode === 'create' ? newId('custom-popup') : editorCtx.selectedPopupId
       popupNameDialogElement.close(),
         mutateDocument((documentKeydownEvent: any) => {
           if (
@@ -5517,10 +5517,10 @@ export function bootEditor(): void {
         (popupActionsMenuElement.style.top = '0px')
       const targetBoundsRecord = popupActionsMenuElement.getBoundingClientRect()
       ;(popupActionsMenuElement.style.left =
-        clampNumber2(invalidateEditorLayoutMetrics.clientX, 8, window.innerWidth - targetBoundsRecord.width - 8) +
+        clampNumber(invalidateEditorLayoutMetrics.clientX, 8, window.innerWidth - targetBoundsRecord.width - 8) +
         'px'),
         (popupActionsMenuElement.style.top =
-          clampNumber2(invalidateEditorLayoutMetrics.clientY, 8, window.innerHeight - targetBoundsRecord.height - 8) +
+          clampNumber(invalidateEditorLayoutMetrics.clientY, 8, window.innerHeight - targetBoundsRecord.height - 8) +
           'px')
     })
     popupActionsButtonElement.addEventListener('click', () => {
@@ -5540,17 +5540,17 @@ export function bootEditor(): void {
           return
         }
         if (requestedPopupAction === 'duplicate') {
-          const cssVarNameState = newId2('custom-popup')
+          const cssVarNameState = newId('custom-popup')
           ;(editorCtx.selectedPopupId = cssVarNameState),
             mutateDocument((cssVarName: any) => {
               const fallbackPxState = (cssVarName.customPopups || []).find((fallbackPx: any) => fallbackPx.id === actionPopupId)
               if (!fallbackPxState) return
-              const rawValue = clone2(fallbackPxState)
+              const rawValue = clone(fallbackPxState)
               ;(rawValue.id = cssVarNameState),
                 (rawValue.name = fallbackPxState.name + '_副本'),
                 (rawValue.modules = (rawValue.modules || []).map((mappedItemsDelta: any) => ({
                   ...mappedItemsDelta,
-                  id: newId2('popup-module'),
+                  id: newId('popup-module'),
                 }))),
                 cssVarName.customPopups.push(rawValue)
             })
@@ -5648,9 +5648,9 @@ export function bootEditor(): void {
         popupModuleTypeKey = popupModuleFormElement.elements.type.value,
         shellWidth = popupModuleFormElement.elements.entityId.value,
         popupModuleTitleValue = popupModuleFormElement.elements.title.value.trim(),
-        popupModuleDeviceTypeValue = normalizedPopupClimateDeviceType2(popupModuleFormElement.elements.deviceType.value)
+        popupModuleDeviceTypeValue = normalizedPopupClimateDeviceType(popupModuleFormElement.elements.deviceType.value)
       if (!modulePopupId || !shellWidth) return
-      const columnGapWidth = findCustomPopup2(editorCtx.activeProject?.document, editorCtx.selectedPopupId),
+      const columnGapWidth = findCustomPopup(editorCtx.activeProject?.document, editorCtx.selectedPopupId),
         popupModuleDraftEntryState = {
           id: editorCtx.selectedPopupModuleId || 'candidate',
           type: popupModuleTypeKey,
@@ -5678,7 +5678,7 @@ export function bootEditor(): void {
                 : mappedItemsFactor,
             )
           : [...(columnGapWidth?.modules || []), popupModuleDraftEntryState]
-      if (!columnGapWidth || !packPopupModules2(overheadWidth, columnGapWidth.layout).fits) {
+      if (!columnGapWidth || !packPopupModules(overheadWidth, columnGapWidth.layout).fits) {
         handleOperationError(new Error('当前布局已超过 3 行，可增加列数或删除其它模块。'))
         return
       }
@@ -5717,7 +5717,7 @@ export function bootEditor(): void {
             return
           }
           popupModuleExisting.modules.push({
-            id: newId2('popup-module'),
+            id: newId('popup-module'),
             type: popupModuleTypeKey,
             entityId: shellWidth,
             ...(popupModuleTitleValue
@@ -5829,7 +5829,7 @@ export function bootEditor(): void {
         editorPanelLimits.stopPropagation()
         const scaleInputValueValue = Number((editorPanelLimits.target as HTMLInputElement).value)
         if (!Number.isFinite(scaleInputValueValue)) return
-        const scaledPlacementsState = scaledSelectionPlacements(clampNumber2(scaleInputValueValue, 1, 500) / 100)
+        const scaledPlacementsState = scaledSelectionPlacements(clampNumber(scaleInputValueValue, 1, 500) / 100)
         scaledPlacementsState.length &&
           editorCtx.editorRenderer?.previewComponentsTransform(scaledPlacementsState, editorCtx.selectedComponentId)
       },
@@ -5853,7 +5853,7 @@ export function bootEditor(): void {
           return
         }
         const selectedComponentIdIndexSet = new Set(editorCtx.selectedComponentIdsSet),
-          changedScaledPlacementsState = scaledSelectionPlacements(clampNumber2(changeInputValueState, 1, 500) / 100)
+          changedScaledPlacementsState = scaledSelectionPlacements(clampNumber(changeInputValueState, 1, 500) / 100)
         changedScaledPlacementsState.length &&
           mutateDocument((scaleDraftDocumentState: any) => {
             for (const scaledPlacementState of changedScaledPlacementsState) {
@@ -6016,13 +6016,13 @@ export function bootEditor(): void {
     formatLastSeen(document)
     const entryStateHandler = (pointerEvent: any) => {
       const targetBoundsName = globalColorPickerSvElement.getBoundingClientRect()
-      ;(editorCtx.colorPickerSaturation = clampNumber2(
+      ;(editorCtx.colorPickerSaturation = clampNumber(
         (pointerEvent.clientX - targetBoundsName.left) / Math.max(1, targetBoundsName.width),
         0,
         1,
       )),
         (editorCtx.colorPickerBrightness =
-          1 - clampNumber2((pointerEvent.clientY - targetBoundsName.top) / Math.max(1, targetBoundsName.height), 0, 1)),
+          1 - clampNumber((pointerEvent.clientY - targetBoundsName.top) / Math.max(1, targetBoundsName.height), 0, 1)),
         closeAllDropdownMenus()
     }
     globalColorPickerSvElement.addEventListener('pointerdown', (layoutAction: any) => {
@@ -6043,15 +6043,15 @@ export function bootEditor(): void {
     })
     globalColorPickerHueRangeInputElement.addEventListener('input', () => {
       editorCtx.activeColorInputElement &&
-        ((editorCtx.colorPickerHue = clampNumber2(Number(globalColorPickerHueRangeInputElement.value), 0, 360)),
+        ((editorCtx.colorPickerHue = clampNumber(Number(globalColorPickerHueRangeInputElement.value), 0, 360)),
         closeAllDropdownMenus())
     })
     globalColorPickerHexTextInputElement.addEventListener('input', () => {
-      const rawValueState = normalizedHexColor2(globalColorPickerHexTextInputElement.value)
+      const rawValueState = normalizedHexColor(globalColorPickerHexTextInputElement.value)
       rawValueState && openEntityPicker(rawValueState, true)
     })
     globalColorPickerHexTextInputElement.addEventListener('change', () => {
-      const numericValueState = normalizedHexColor2(globalColorPickerHexTextInputElement.value)
+      const numericValueState = normalizedHexColor(globalColorPickerHexTextInputElement.value)
       numericValueState
         ? openEntityPicker(numericValueState, true)
         : editorCtx.activeColorInputElement &&
@@ -6061,11 +6061,11 @@ export function bootEditor(): void {
     })
     const readEditorLayoutMetricsHandler = () => {
       if (!editorCtx.activeColorInputElement) return
-      const shellWidthState = clampNumber2(Number(globalColorPickerRedInputElement.value), 0, 255),
-        columnGapWidthState = clampNumber2(Number(globalColorPickerGreenInputElement.value), 0, 255),
-        overheadWidthState = clampNumber2(Number(globalColorPickerBlueInputElement.value), 0, 255)
+      const shellWidthState = clampNumber(Number(globalColorPickerRedInputElement.value), 0, 255),
+        columnGapWidthState = clampNumber(Number(globalColorPickerGreenInputElement.value), 0, 255),
+        overheadWidthState = clampNumber(Number(globalColorPickerBlueInputElement.value), 0, 255)
       ;[shellWidthState, columnGapWidthState, overheadWidthState].every(Number.isFinite) &&
-        openEntityPicker(rgbToHex2(shellWidthState, columnGapWidthState, overheadWidthState), true)
+        openEntityPicker(rgbToHex(shellWidthState, columnGapWidthState, overheadWidthState), true)
     }
     for (const onInspectorScroll of [
       globalColorPickerRedInputElement,
@@ -6092,7 +6092,7 @@ export function bootEditor(): void {
       if (editorCtx.activeColorInputElement)
         try {
           const panelElementState = await navigator.clipboard.readText(),
-            panelWidthState = normalizedHexColor2(panelElementState)
+            panelWidthState = normalizedHexColor(panelElementState)
           if (!panelWidthState) throw new Error('剪贴板中没有可用的十六进制颜色值。')
           ;(globalColorPickerHexTextInputElement.value = panelWidthState.toUpperCase()),
             openEntityPicker(panelWidthState, true),
@@ -6145,7 +6145,7 @@ export function bootEditor(): void {
       subtree: true,
     })
     editorResources.observe(editorBodyObserver)
-    deferHiddenEditorDialogs2()
+    deferHiddenEditorDialogs()
     setEditorMode('edit')
     for (const disposePoll of [
       schedulePoll(

@@ -1,13 +1,13 @@
-import { moveStepMeters as moveStepMeters2, planDirectionForScreenArrow } from './edit-metrics'
+import { moveStepMeters, planDirectionForScreenArrow } from './edit-metrics'
 import { resolveStageLightingPipeline } from './scene/stage-lighting-mode'
-import { courtyardPlanColor as courtyardPlanColor2 } from './plan/courtyard-palette'
+import { courtyardPlanColor } from './plan/courtyard-palette'
 
 import {
-  buildingFootprints as buildingFootprints2,
-  anchorGate as anchorGate2,
-  isCourtyardGate as isCourtyardGate2,
+  buildingFootprints,
+  anchorGate,
+  isCourtyardGate,
 } from './plan/courtyard-geometry'
-import { createCourtyardDrawingEditor as createCourtyardDrawingEditor2 } from './plan/courtyard-editor'
+import { createCourtyardDrawingEditor } from './plan/courtyard-editor'
 
 import {
   generateExportBundle as generateExportBundleImpl,
@@ -452,8 +452,8 @@ import {
 import { bindAutoDiagramMessages } from './app-runtime/iframe-messages'
 import { applyEditorMaterialTheme } from './materials/material-theme-binding'
 import {
-  setMaterialThemeScenePaletteProvider as setMaterialThemeScenePaletteProvider2,
-  setMaterialThemeTextureErrorReporter as setMaterialThemeTextureErrorReporter2,
+  setMaterialThemeScenePaletteProvider,
+  setMaterialThemeTextureErrorReporter,
 } from './materials/material-theme'
 import { bindGlobalShortcuts } from './app-runtime/keyboard-shortcuts'
 import { disposeDecorationLibrary } from './editor-ui/decoration-library'
@@ -645,41 +645,41 @@ let effectCache: any = null,
 
 import { materialStyleGroupFor, materialStyleLabel, normalizeMaterialStyle } from './materials/material'
 
-import { createLoadTiming as createLoadTiming2 } from '@/studio/bridge/scene/load-timing'
-import { stageStartup as stageStartup2 } from './stage-startup'
+import { createLoadTiming } from '@/studio/bridge/scene/load-timing'
+import { stageStartup } from './stage-startup'
 import { createPreviewTransformCache } from './preview-transforms'
 
-const stageLoadTiming = createLoadTiming2('stage')
+const stageLoadTiming = createLoadTiming('stage')
 stageLoadTiming('module-ready')
 
-import { createRenderCache as createRenderCache2 } from '@/studio/bridge/scene/render-cache'
-import { syncHtmlRangeProgress as syncHtmlRangeProgress2 } from '@/studio/shared/util/range-progress'
+import { createRenderCache } from '@/studio/bridge/scene/render-cache'
+import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
-import { SameOriginDRACOLoader as SameOriginDRACOLoader2 } from './export/draco-loader'
-import { createModelAssetLoader as createModelAssetLoader2 } from './loaders/model-asset-loader'
+import { SameOriginDRACOLoader } from './export/draco-loader'
+import { createModelAssetLoader } from './loaders/model-asset-loader'
 
-import { clamp as clamp2, distance as distance2 } from './plan/geometry'
+import { clamp, distance } from './plan/geometry'
 import { clampCameraFocalLength } from './scene/camera-constraints'
 
 import {
-  normalizeActiveExportPresetSlot as normalizeActiveExportPresetSlot2,
-  normalizeExportPresetSlots as normalizeExportPresetSlots2,
+  normalizeActiveExportPresetSlot,
+  normalizeExportPresetSlots,
 } from './export/presets'
 import {
-  initializeNumberInputs as initializeNumberInputs2,
-  initializeStudioSelects as initializeStudioSelects2,
+  initializeNumberInputs,
+  initializeStudioSelects,
 } from './editor-ui/widgets'
 import {
-  createExternalModelManager as createExternalModelManager2,
-  ALL_ITEM_MODELS as ALL_ITEM_MODELS2,
+  createExternalModelManager,
+  ALL_ITEM_MODELS,
 } from './loaders/studio-external-models'
 import { createPlanDrawingTools as createPlanDrawingTools2 } from './plan/canvas-primitives'
 import {
-  DEFAULT_BASE_LIGHTING as DEFAULT_BASE_LIGHTING2,
-  finite as finite2,
-  normalizeBaseLighting as normalizeBaseLighting2,
-  normalizeFullRotation as normalizeFullRotation2,
-  normalizeLabelText as normalizeLabelText2,
+  DEFAULT_BASE_LIGHTING,
+  finite,
+  normalizeBaseLighting,
+  normalizeFullRotation,
+  normalizeLabelText,
 } from './loaders/normalization'
 
 import { itemTypeCatalog, lampItemTypeSet, stairItemTypeSet } from './items/item-catalog'
@@ -2446,7 +2446,7 @@ export function bootStudio(): void {
       const publishModelLoadState = (...args: any[]): any => (publishModelLoadStateImpl as any)(studioRuntime, ...args)
       const emitRuntimeDiagnostic = (...args: any[]): any => (emitRuntimeDiagnosticImpl as any)(studioRuntime, ...args)
       // 材质贴图失败 → 诊断（宿主机收敛成短码 `3D-M01`「部分材质未能载入，已使用基础外观」）。
-      setMaterialThemeTextureErrorReporter2((textureId: string) => {
+      setMaterialThemeTextureErrorReporter((textureId: string) => {
         try {
           emitRuntimeDiagnostic('material-warning', { materialTextureId: textureId })
         } catch {
@@ -2455,7 +2455,7 @@ export function bootStudio(): void {
       })
       // 主题取色用的场景调色板：工作台「继承基底」、2D 导图墙色、程序化门都只有 slotId，
       // 不注册会退回槽位兜底常量（`floor` 深蓝 / `wall` 橄榄）。
-      setMaterialThemeScenePaletteProvider2(() => {
+      setMaterialThemeScenePaletteProvider(() => {
         try {
           return studioRuntime.backgroundSettings()
         } catch {
@@ -3069,7 +3069,7 @@ export function bootStudio(): void {
       const studioRootElement = document.querySelector('.studio-chrome-root') || document
       const selectElement = (selectorText: any) => studioRootElement.querySelector(selectorText),
         isEmbeddedStage = window.location.pathname === '/api/v1/modules/interaction3d/stage.html',
-        geometryCacheHandle: any = isEmbeddedStage ? stageStartup2?.geometryCache : null,
+        geometryCacheHandle: any = isEmbeddedStage ? stageStartup?.geometryCache : null,
         stageSearchParams = new URLSearchParams(window.location.search),
         isEmbedStageMode = isEmbeddedStage && resolveStageLightingPipeline(stageSearchParams),
         defaultWallRuntimeProfile = 'baseline'
@@ -3077,7 +3077,7 @@ export function bootStudio(): void {
       // 把舞台上下文交给用户装饰的模型登记表（见 `applyUserDecorationStageContext`）。
       applyUserDecorationStageContext(isEmbeddedStage)
       const renderCacheWriter = isEmbeddedStage
-        ? createRenderCache2({
+        ? createRenderCache({
             sceneId: new URLSearchParams(window.location.search).get('sceneId'),
             projectId: new URLSearchParams(window.location.search).get('projectId'),
             report: (reportPayload) => {
@@ -3313,12 +3313,12 @@ export function bootStudio(): void {
         const deviceCoreCount = Math.max(1, Math.floor(Number(navigator.hardwareConcurrency) || 2))
         return Math.min(6, Math.max(2, deviceCoreCount))
       }
-      const modelAssetLoader = createModelAssetLoader2({
+      const modelAssetLoader = createModelAssetLoader({
         THREE,
         resolveGLTFLoader: () =>
           import('/static/vendor/three/0.187.0/GLTFLoader.js').then((loaderModule: any) => loaderModule.GLTFLoader),
         createDracoLoader(loaderConfig: any) {
-          const dracoLoader = new SameOriginDRACOLoader2(
+          const dracoLoader = new SameOriginDRACOLoader(
             '/static/3d-studio/export/draco-decoder-worker.js',
             loaderConfig,
           )
@@ -3358,9 +3358,9 @@ export function bootStudio(): void {
             (appCtx.deferredModelTypes.includes(modelTypeName) || appCtx.deferredModelTypes.push(modelTypeName),
             scheduleModelLoadFlush())
         })
-      const externalModelRegistry = createExternalModelManager2({
+      const externalModelRegistry = createExternalModelManager({
           THREE,
-          geometryCache: isEmbeddedStage ? stageStartup2?.furnitureCache : null,
+          geometryCache: isEmbeddedStage ? stageStartup?.furnitureCache : null,
           loader: modelAssetLoader,
           stairItemTypes: stairItemTypeSet,
           isModelInUse: checkModelInUse,
@@ -3546,7 +3546,7 @@ export function bootStudio(): void {
       const defaultExportWidth = 1852,
         defaultExportHeight = 1293
       appCtx.exportAspectRatio = defaultExportWidth / defaultExportHeight
-      appCtx.baseLightingSettings = normalizeBaseLighting2(DEFAULT_BASE_LIGHTING2)
+      appCtx.baseLightingSettings = normalizeBaseLighting(DEFAULT_BASE_LIGHTING)
       try {
         typeof BroadcastChannel == 'function' &&
           (appCtx.lightPreviewWorker = new BroadcastChannel('homeos-studio3d-base-lighting-v1'))
@@ -4699,7 +4699,7 @@ export function bootStudio(): void {
             return
           }
           const floorRenamePayload = uniqueFloorName(
-            normalizeLabelText2(floorRenameInputElement.value, renamedFloor.name, 24),
+            normalizeLabelText(floorRenameInputElement.value, renamedFloor.name, 24),
             renamedFloor.id,
           )
           floorRenamePayload !== renamedFloor.name &&
@@ -4724,7 +4724,7 @@ export function bootStudio(): void {
             applyLightGroupRename()
             return
           }
-          const normalizedLightGroupName = normalizeLabelText2(
+          const normalizedLightGroupName = normalizeLabelText(
             lightGroupRenameInputElement.value,
             createdLightGroup.name,
             24,
@@ -4811,7 +4811,7 @@ export function bootStudio(): void {
             }))
             .filter(
               (lightTargetChange) =>
-                Math.abs(finite2(lightTargetChange.item[Oi2]) - lightTargetChange.value) > 0.000001,
+                Math.abs(finite(lightTargetChange.item[Oi2]) - lightTargetChange.value) > 0.000001,
             )
           if (lightTargetChanges.length) {
             deselectAll()
@@ -4824,8 +4824,8 @@ export function bootStudio(): void {
         selectElement('#courtyard-gate-style').addEventListener('change', () => {
           const gatePlacedElement = getSelectedObject(),
             courtyardGateStyle = selectElement('#courtyard-gate-style').value
-          !isCourtyardGate2(gatePlacedElement) ||
-            !isCourtyardGate2({
+          !isCourtyardGate(gatePlacedElement) ||
+            !isCourtyardGate({
               type: courtyardGateStyle,
             }) ||
             (deselectAll(),
@@ -4844,7 +4844,7 @@ export function bootStudio(): void {
         }),
           assetToolbarDragButton.addEventListener('click', () => {
             if (
-              isCourtyardGate2({
+              isCourtyardGate({
                 type: assetToolbarDragButton.dataset.itemType,
               })
             ) {
@@ -4862,11 +4862,11 @@ export function bootStudio(): void {
         applyCameraSnapshot,
         applyPlacementChange,
         axisLockedDistance,
-        buildingFootprints2,
+        buildingFootprints,
         captureUndoSnapshot,
         cachedWallPolygons,
-        courtyardPlanColor2,
-        createCourtyardDrawingEditor2,
+        courtyardPlanColor,
+        createCourtyardDrawingEditor,
         createSceneItem,
         createSelectionRef,
         cursorPositionElement,
@@ -4944,8 +4944,8 @@ export function bootStudio(): void {
         handleCanvasSizeInput,
         makeUniquePresetName,
         markDocumentDirty,
-        normalizeActiveExportPresetSlot2,
-        normalizeExportPresetSlots2,
+        normalizeActiveExportPresetSlot,
+        normalizeExportPresetSlots,
         openExportDialog,
         openPresetDeleteDialog,
         openPresetRenameDialog,
@@ -4960,7 +4960,7 @@ export function bootStudio(): void {
         syncExportControls,
       })
       bindAutoDiagramMessages({
-        DEFAULT_BASE_LIGHTING2,
+        DEFAULT_BASE_LIGHTING,
         appCtx,
         applyBaseLighting,
         applyCameraFocalLength,
@@ -4971,7 +4971,7 @@ export function bootStudio(): void {
         autoDiagramComponentId,
         baseLightControlsElement,
         cameraSettings,
-        clamp2,
+        clamp,
         confirmLightingDialog,
         exportDialogElement,
         exportFolderNameInput,
@@ -4979,7 +4979,7 @@ export function bootStudio(): void {
         exportLockRatioInput,
         exportWidthInput,
         fetchStudioApi,
-        finite2,
+        finite,
         generateExportBundle,
         getActiveFloor,
         getCameraFocalLength,
@@ -5086,12 +5086,12 @@ export function bootStudio(): void {
           if (!panelVerticalDelta && !panelHorizontalDelta) return
           panelKeyDownEvent.preventDefault()
           const ratioLimits = getPanelRatioLimits()
-          ;(appCtx.studioState.settings.previewPanelRatio = clamp2(
+          ;(appCtx.studioState.settings.previewPanelRatio = clamp(
             appCtx.studioState.settings.previewPanelRatio + panelVerticalDelta,
             ratioLimits.minimumHeightRatio,
             ratioLimits.maximumHeightRatio,
           )),
-            (appCtx.studioState.settings.detailsPanelWidthRatio = clamp2(
+            (appCtx.studioState.settings.detailsPanelWidthRatio = clamp(
               appCtx.studioState.settings.detailsPanelWidthRatio + panelHorizontalDelta,
               ratioLimits.minimumWidthRatio,
               ratioLimits.maximumWidthRatio,
@@ -5145,7 +5145,7 @@ export function bootStudio(): void {
       for (const cameraPresetButtonFocalLengthInput of cameraFocalLengthControls)
         cameraPresetButtonFocalLengthInput.addEventListener('change', () => {
           const clampedFocalLength = clampCameraFocalLength(
-            finite2(cameraPresetButtonFocalLengthInput.value, getCameraFocalLength()),
+            finite(cameraPresetButtonFocalLengthInput.value, getCameraFocalLength()),
           )
           for (const focalLengthInputField of cameraFocalLengthControls)
             focalLengthInputField.value = String(Math.round(clampedFocalLength))
@@ -5177,7 +5177,7 @@ export function bootStudio(): void {
       closeBaseLightingButton?.addEventListener('click', openLightingDialog),
         saveBaseLightingButton?.addEventListener('click', confirmLightingDialog),
         resetBaseLightingButton?.addEventListener('click', () => {
-          applyBaseLighting(DEFAULT_BASE_LIGHTING2)
+          applyBaseLighting(DEFAULT_BASE_LIGHTING)
         }),
         baseLightHeaderElement?.addEventListener('pointerdown', (viewportPointerDownEvent: any) => {
           if (viewportPointerDownEvent.button !== 0 || viewportPointerDownEvent.target.closest('button')) return
@@ -5208,9 +5208,9 @@ export function bootStudio(): void {
             maxViewportTop = Math.max(8, window.innerHeight - dragViewportRectBox.height - 8)
           ;(baseLightControlsElement.style.right = 'auto'),
             (baseLightControlsElement.style.left =
-              clamp2(appCtx.pointerDragState.startLeft + viewportDragDeltaX, 8, maxViewportLeft) + 'px'),
+              clamp(appCtx.pointerDragState.startLeft + viewportDragDeltaX, 8, maxViewportLeft) + 'px'),
             (baseLightControlsElement.style.top =
-              clamp2(appCtx.pointerDragState.startTop + viewportDragDeltaY, 8, maxViewportTop) + 'px')
+              clamp(appCtx.pointerDragState.startTop + viewportDragDeltaY, 8, maxViewportTop) + 'px')
         })
       const finishViewportDrag = (viewportPointerUpEvent: any) => {
         !appCtx.pointerDragState ||
@@ -5221,7 +5221,7 @@ export function bootStudio(): void {
         baseLightHeaderElement?.addEventListener('pointercancel', finishViewportDrag),
         appCtx.lightPreviewWorker?.addEventListener('message', (lightingMessageEvent: any) => {
           if (lightingMessageEvent.data?.type !== 'base-lighting-saved') return
-          const lightingMessageEventNormalizedBaseLighting = normalizeBaseLighting2(lightingMessageEvent.data.lighting)
+          const lightingMessageEventNormalizedBaseLighting = normalizeBaseLighting(lightingMessageEvent.data.lighting)
           appCtx.studioProject && (appCtx.studioProject.baseLighting = lightingMessageEventNormalizedBaseLighting),
             applyBaseLighting(lightingMessageEventNormalizedBaseLighting)
         }),
@@ -5250,10 +5250,10 @@ export function bootStudio(): void {
         })
       snapToleranceInput.addEventListener('input', () => {
         ;(snapToleranceValueElement.textContent = snapToleranceInput.value + ' px'),
-          syncHtmlRangeProgress2(snapToleranceInput)
+          syncHtmlRangeProgress(snapToleranceInput)
       }),
         snapToleranceInput.addEventListener('change', () => {
-          const snapToleranceValue = clamp2(Math.round(finite2(snapToleranceInput.value, 13)), 6, 24)
+          const snapToleranceValue = clamp(Math.round(finite(snapToleranceInput.value, 13)), 6, 24)
           snapToleranceValue !== appCtx.studioState.settings.snapTolerance &&
             (deselectAll(),
             (appCtx.studioState.settings.snapTolerance = snapToleranceValue),
@@ -5272,8 +5272,8 @@ export function bootStudio(): void {
         }),
         scaleFormElement.addEventListener('submit', (alignmentSubmitEvent: any) => {
           if ((alignmentSubmitEvent.preventDefault(), !appCtx.measureSpan)) return
-          const floorOffsetValue = finite2(referenceMetersInput.value, 0),
-            floorReferenceDistance = distance2(appCtx.measureSpan.start, appCtx.measureSpan.end)
+          const floorOffsetValue = finite(referenceMetersInput.value, 0),
+            floorReferenceDistance = distance(appCtx.measureSpan.start, appCtx.measureSpan.end)
           if (floorOffsetValue <= 0 || floorReferenceDistance <= 0) {
             showToast('请输入有效的真实长度。', 'error')
             return
@@ -5419,7 +5419,7 @@ export function bootStudio(): void {
         setItemMaterialStyle,
         setItemMaterialSurfaceOverride,
         shoeCabinetMirrorButton,
-        syncHtmlRangeProgress2,
+        syncHtmlRangeProgress,
         toggleInspectorGroup,
       })
       bindWindowDesignerWiring({
@@ -5461,7 +5461,7 @@ export function bootStudio(): void {
             nextRotation = rotatePlacedElement.rotation + Number(rotateControlButton.dataset.rotate)
           if (
             ((rotatePlacedElement.rotation =
-              rotatePlacedElement.type === 'striplight' ? normalizeFullRotation2(nextRotation) : nextRotation % 360),
+              rotatePlacedElement.type === 'striplight' ? normalizeFullRotation(nextRotation) : nextRotation % 360),
             !validateSelectionChange(elementSnapshot))
           ) {
             refreshScopeItems(resolvePreviewScope(rotatePlacedElement))
@@ -5473,7 +5473,7 @@ export function bootStudio(): void {
         })
       bindGlobalShortcuts({
         resources: studioResources,
-        anchorGate2,
+        anchorGate,
         appCtx,
         applyPlacementChange,
         buildItemModel,
@@ -5491,12 +5491,12 @@ export function bootStudio(): void {
         getPreviewScopeSelection,
         hasUnsavedChanges,
         hideLightGroupActionMenu,
-        isCourtyardGate2,
+        isCourtyardGate,
         isEmbeddedStage,
         itemTypeCatalog,
         markDocumentDirty,
         mirrorSelection,
-        moveStepMeters2,
+        moveStepMeters,
         planCanvasElement,
         planDirectionForScreenArrow,
         redoStudioHistory,
@@ -5527,7 +5527,7 @@ export function bootStudio(): void {
           try {
             document.documentElement.dataset.materialTestStage = 'loading'
             const materialTestDefinition = (itemTypeCatalog as any)[materialTestType]
-            if (!materialTestDefinition || !(ALL_ITEM_MODELS2 as any)[materialTestType])
+            if (!materialTestDefinition || !(ALL_ITEM_MODELS as any)[materialTestType])
               throw new Error('Unsupported material test type: ' + materialTestType)
             if (!(await ensureExternalModelLoaded(materialTestType)))
               throw new Error('Material test model failed to load: ' + materialTestType)
@@ -5653,8 +5653,8 @@ export function bootStudio(): void {
         }
       }
       new ResizeObserver(resizePlanStage).observe(planStageElement)
-      const disposeEnhancedSelects = initializeStudioSelects2()
-      initializeNumberInputs2(), syncBaseLightingControls()
+      const disposeEnhancedSelects = initializeStudioSelects()
+      initializeNumberInputs(), syncBaseLightingControls()
       function runStudioRenderLoop(): any {
         const studioRenderLoop = runStudioRenderLoopImpl(renderLoopDeps())
         setStudioRenderLoop(studioRenderLoop)

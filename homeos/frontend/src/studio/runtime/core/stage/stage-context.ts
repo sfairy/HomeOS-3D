@@ -12,7 +12,7 @@
  * **不要**把退化成 `any` 的 receiver 当小事 —— 宿主里 `ctx.x.items.map(cb)` 一旦 receiver 是 `any`，
  * `cb` 就退化成隐式 `any`（`TS7006`），精确类型的价值正是在这里。
  */
-import type { resolvePageBehavior as resolvePageBehavior2 } from '../idle-rotation'
+import type { resolvePageBehavior } from '../idle-rotation'
 import type { configuredModuleKinds } from './stage-shared'
 
 interface StageContext {
@@ -33,7 +33,7 @@ interface StageContext {
   activeCameraPose: any
   isStagePresented: boolean
   animationFrameRequestId: number
-  pageBehavior: ReturnType<typeof resolvePageBehavior2>
+  pageBehavior: ReturnType<typeof resolvePageBehavior>
   activeModule: string
   selectedSecurityKind: string
   editingVacuumId: string
@@ -129,7 +129,7 @@ export function createStageContext(): StageContext {
     activeCameraPose: null,
     isStagePresented: false,
     animationFrameRequestId: 0,
-    pageBehavior: undefined as unknown as ReturnType<typeof resolvePageBehavior2>,
+    pageBehavior: undefined as unknown as ReturnType<typeof resolvePageBehavior>,
     activeModule: 'overview',
     selectedSecurityKind: '',
     editingVacuumId: '',

@@ -1,16 +1,16 @@
 /**
  * 复制与备份选择器：实体/统计数据/弹窗实体的复制备份、标题按钮菜单与图标提示。
  */
-import { EDITOR_PICKER_PAGE_SIZES as EDITOR_PICKER_PAGE_SIZES2 } from '@/studio/shared/picker/editor-picker-pagination'
+import { EDITOR_PICKER_PAGE_SIZES } from '@/studio/shared/picker/editor-picker-pagination'
 import { EditorContext } from '../canvas/editor-context'
 import { applyTransformToInspectorCore } from '../inspectors/inspector-sync'
-import { editorEntityPickerInitialPage as editorEntityPickerInitialPage2 } from '@/studio/shared/picker/editor-picker-pagination'
-import { editorEntityPickerPage as editorEntityPickerPage2 } from '@/studio/shared/picker/editor-picker-pagination'
+import { editorEntityPickerInitialPage } from '@/studio/shared/picker/editor-picker-pagination'
+import { editorEntityPickerPage } from '@/studio/shared/picker/editor-picker-pagination'
 import { iconTooltipElementValueCore } from '../editor-tools'
-import { lightStatisticsEntitySupport as lightStatisticsEntitySupport2 } from '@/studio/panel-renderer/controls/light-statistics-runtime'
+import { lightStatisticsEntitySupport } from '@/studio/panel-renderer/controls/light-statistics-runtime'
 import { loadNavigationIconOptionsCore } from '../editor-tools'
 import { nudgeDeltaXCore } from '../editor-tools'
-import { popupModuleEntityRecommended as popupModuleEntityRecommended2 } from '../editor'
+import { popupModuleEntityRecommended } from '../editor'
 import { positionTitleButtonIconMenuCore } from '../editor-tools'
 import { previewModeForIconCore } from '../inspectors/inspector-sync'
 import { sharedReferenceIdCore } from '../inspectors/inspector-sync'
@@ -690,7 +690,7 @@ export function onPopupListContextmenu(deps: CopyBackupPickersDeps, popupListMen
     title: popupMenuRect.title,
     searchPlaceholder: '搜索图标名称',
     triggerButton: popupListMenuEvent,
-    pageSize: EDITOR_PICKER_PAGE_SIZES2.icon,
+    pageSize: EDITOR_PICKER_PAGE_SIZES.icon,
     selectedText: '',
     emptyText: '没有匹配的图标',
     itemClass: 'icon-grid',
@@ -787,14 +787,14 @@ export function openEntityCopyBackupPicker(deps: CopyBackupPickersDeps, triggerE
       subtitle: deps.editorPickerComponentTypeLabel(duplicatedPopupIdValue) + ' · ' + deps.entityPickerHintText,
       searchPlaceholder: '搜索实体名称或 ID',
       triggerButton: triggerElement,
-      pageSize: EDITOR_PICKER_PAGE_SIZES2.entity,
-      initialPage: editorEntityPickerInitialPage2(popupToDuplicate, insertionCollectionState),
+      pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
+      initialPage: editorEntityPickerInitialPage(popupToDuplicate, insertionCollectionState),
       selectedText: draftGroupComponentValue || '不使用实体',
       emptyText: '没有匹配的实体',
       itemClass: 'entity-list',
       getPage({ query: popupToDuplicateValue, page: popupToDuplicateConfig }: any) {
         const entityMatches = deps.editorEntityMatches(duplicatedPopupIdValue, popupToDuplicateValue)
-        return editorEntityPickerPage2(entityMatches, popupToDuplicateConfig, insertionCollectionState)
+        return editorEntityPickerPage(entityMatches, popupToDuplicateConfig, insertionCollectionState)
       },
       renderLeadingItems: (popupToDuplicateRef: any) =>
         popupToDuplicateRef.page === 1 && insertionCollectionState
@@ -833,7 +833,7 @@ export function openLightStatisticsCopyBackupPicker(deps: CopyBackupPickersDeps)
         .map((mappedItemsOrder: any, mappedItemsScope: any) => ({
           entity: mappedItemsOrder,
           index: mappedItemsScope,
-          support: lightStatisticsEntitySupport2(mappedItemsOrder),
+          support: lightStatisticsEntitySupport(mappedItemsOrder),
         }))
         .filter(
           ({ entity: popupModuleCopyState }: any) =>
@@ -861,15 +861,15 @@ export function openLightStatisticsCopyBackupPicker(deps: CopyBackupPickersDeps)
     subtitle: deps.entityPickerHintText,
     searchPlaceholder: '搜索实体名称或 ID',
     triggerButton: deps.lightStatisticsEntityButtonElement,
-    pageSize: EDITOR_PICKER_PAGE_SIZES2.entity,
-    initialPage: editorEntityPickerInitialPage2(popupToDelete, popupDeleteCandidateState),
+    pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
+    initialPage: editorEntityPickerInitialPage(popupToDelete, popupDeleteCandidateState),
     selectedText: deps.editorCtx.statisticsEntityId || '不使用实体',
     emptyText: '没有匹配的实体',
     itemClass: 'entity-list',
     closeLegacyPickers: false,
     getPage({ query: popupDeleteCandidate, page: bindPopupModuleSection }: any) {
       const createdComponentState = popupDuplicateMatchHandler(popupDeleteCandidate)
-      return editorEntityPickerPage2(createdComponentState, bindPopupModuleSection, popupDeleteCandidateState)
+      return editorEntityPickerPage(createdComponentState, bindPopupModuleSection, popupDeleteCandidateState)
     },
     renderLeadingItems: (onDeletePopupDialogClose: any) =>
       onDeletePopupDialogClose.page === 1 && popupDeleteCandidateState
@@ -923,14 +923,14 @@ export function openPopupEntityCopyBackupPicker(deps: CopyBackupPickersDeps, pop
       subtitle: deps.entityPickerHintText,
       searchPlaceholder: '搜索实体名称或 ID',
       triggerButton: popupDeleteDraftDocumentElement,
-      pageSize: EDITOR_PICKER_PAGE_SIZES2.entity,
-      initialPage: editorEntityPickerInitialPage2(createdWidthState, clearPopupModuleReferencesState),
+      pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
+      initialPage: editorEntityPickerInitialPage(createdWidthState, clearPopupModuleReferencesState),
       selectedText: popupIdMatchValue || '不使用实体',
       emptyText: '没有匹配的实体',
       itemClass: 'entity-list',
       getPage({ query: componentNode, page: componentActionKey }: any) {
         const createdHeightValue = clearPopupModuleReferences(componentNode)
-        return editorEntityPickerPage2(createdHeightValue, componentActionKey, clearPopupModuleReferencesState)
+        return editorEntityPickerPage(createdHeightValue, componentActionKey, clearPopupModuleReferencesState)
       },
       renderItem: (componentActionValue: any) => deps.createIconPickerOption(componentActionValue, popupIdMatchValue),
       renderLeadingItems: (popupPage: any) =>
@@ -983,13 +983,13 @@ export function onPopupModuleCancelButtonClick(deps: CopyBackupPickersDeps) {
         .sort(
           (onShowPopupEditorButtonClickState: any, onProjectSelectChangeState: any) =>
             Number(
-              popupModuleEntityRecommended2(
+              popupModuleEntityRecommended(
                 onProjectSelectChangeState.entity,
                 deps.popupModuleFormElement.elements.type.value,
               ),
             ) -
               Number(
-                popupModuleEntityRecommended2(
+                popupModuleEntityRecommended(
                   onShowPopupEditorButtonClickState.entity,
                   deps.popupModuleFormElement.elements.type.value,
                 ),
@@ -1008,14 +1008,14 @@ export function onPopupModuleCancelButtonClick(deps: CopyBackupPickersDeps) {
       subtitle: deps.entityPickerHintText,
       searchPlaceholder: '搜索实体名称或 ID',
       triggerButton: deps.popupModuleEntityButtonElement,
-      pageSize: EDITOR_PICKER_PAGE_SIZES2.entity,
-      initialPage: editorEntityPickerInitialPage2(selectedPageComponentState, isPopupModuleEntityMenuHidden),
+      pageSize: EDITOR_PICKER_PAGE_SIZES.entity,
+      initialPage: editorEntityPickerInitialPage(selectedPageComponentState, isPopupModuleEntityMenuHidden),
       selectedText: onPopupModuleCancelButtonClickState || '不使用实体',
       emptyText: '没有匹配的实体',
       itemClass: 'entity-list',
       getPage({ query: onPopupModuleEntityOptionsClick, page: popupModuleEntityClickEvent }: any) {
         const popupModuleEntityElement = isPopupModuleEntityMenuHiddenHandler(onPopupModuleEntityOptionsClick)
-        return editorEntityPickerPage2(
+        return editorEntityPickerPage(
           popupModuleEntityElement,
           popupModuleEntityClickEvent,
           isPopupModuleEntityMenuHidden,

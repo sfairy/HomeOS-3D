@@ -21,7 +21,7 @@ import {
   constrainCameraPose as constrainCameraPose2,
   constrainCameraPosition,
 } from './scene/camera-constraints'
-import { OrbitControls as OrbitControls2 } from '/static/vendor/three/0.187.0/OrbitControls.js'
+import { OrbitControls } from '/static/vendor/three/0.187.0/OrbitControls.js'
 import { createStudioOrbitControls } from './app-resources'
 import { normalizeActiveExportPresetSlot } from './export/presets'
 import { isPerformanceDiagnostics as hasPerformanceDiagnosticsFlag, urlFlag } from './render-kit/url-flags'
@@ -485,7 +485,7 @@ export function handleOrbitEnd(runtime: StudioAppRuntime) {
 
 export function createOrbitControls(runtime: StudioAppRuntime, orbitCamera: any) {
   const orbitControlsHandle = createStudioOrbitControls(
-    OrbitControls2,
+    OrbitControls,
     orbitCamera,
     runtime.appCtx.threeRenderer.domElement,
     {
