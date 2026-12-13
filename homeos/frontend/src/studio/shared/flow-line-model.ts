@@ -76,8 +76,7 @@ type FlowLineConfig = {
 }
 
 export function normalizeFlowLine(rawConfig: FlowLineConfig = {}) {
-  const FLOW_LINE_DEFAULTS2 = FLOW_LINE_DEFAULTS,
-    config = rawConfig,
+  const config = rawConfig,
     map = Array.isArray(config.points)
       ? config.points
           .slice(0, 256)
@@ -90,45 +89,45 @@ export function normalizeFlowLine(rawConfig: FlowLineConfig = {}) {
                 .every((coordinateValue) => typeof coordinateValue == 'number' && Number.isFinite(coordinateValue)),
           )
           .map((pointPair) => pointPair.slice(0, 2).map((clampedCoordinate) => flowClamp(clampedCoordinate, 0, 1)))
-      : FLOW_LINE_DEFAULTS2.points.map((defaultPoint) => [...defaultPoint])
+      : FLOW_LINE_DEFAULTS.points.map((defaultPoint) => [...defaultPoint])
   return {
     effect: config.effect === 'energy' ? 'energy' : 'water',
-    shape: ['straight', 'rounded', 'curve'].includes(config.shape!) ? config.shape : FLOW_LINE_DEFAULTS2.shape,
+    shape: ['straight', 'rounded', 'curve'].includes(config.shape!) ? config.shape : FLOW_LINE_DEFAULTS.shape,
     points: map,
-    color: sanitizeHexColor(config.color, FLOW_LINE_DEFAULTS2.color),
-    headColor: sanitizeHexColor(config.headColor, FLOW_LINE_DEFAULTS2.headColor),
-    baseColor: sanitizeHexColor(config.baseColor, FLOW_LINE_DEFAULTS2.baseColor),
-    width: flowClamp(config.width, 1, 40, FLOW_LINE_DEFAULTS2.width),
-    speed: flowClamp(config.speed, 0, 500, FLOW_LINE_DEFAULTS2.speed),
+    color: sanitizeHexColor(config.color, FLOW_LINE_DEFAULTS.color),
+    headColor: sanitizeHexColor(config.headColor, FLOW_LINE_DEFAULTS.headColor),
+    baseColor: sanitizeHexColor(config.baseColor, FLOW_LINE_DEFAULTS.baseColor),
+    width: flowClamp(config.width, 1, 40, FLOW_LINE_DEFAULTS.width),
+    speed: flowClamp(config.speed, 0, 500, FLOW_LINE_DEFAULTS.speed),
     direction: Number(config.direction) === -1 ? -1 : 1,
     controlMode: config.controlMode === 'entity-sign' ? 'entity-sign' : 'manual',
-    tail: flowClamp(config.tail, 2, 300, FLOW_LINE_DEFAULTS2.tail),
-    spacing: flowClamp(config.spacing, 10, 600, FLOW_LINE_DEFAULTS2.spacing),
-    glow: flowClamp(config.glow, 0, 100, FLOW_LINE_DEFAULTS2.glow),
-    opacity: flowClamp(config.opacity, 0, 1, FLOW_LINE_DEFAULTS2.opacity),
-    baseOpacity: flowClamp(config.baseOpacity, 0, 1, FLOW_LINE_DEFAULTS2.baseOpacity),
-    radius: flowClamp(config.radius, 0, 150, FLOW_LINE_DEFAULTS2.radius),
+    tail: flowClamp(config.tail, 2, 300, FLOW_LINE_DEFAULTS.tail),
+    spacing: flowClamp(config.spacing, 10, 600, FLOW_LINE_DEFAULTS.spacing),
+    glow: flowClamp(config.glow, 0, 100, FLOW_LINE_DEFAULTS.glow),
+    opacity: flowClamp(config.opacity, 0, 1, FLOW_LINE_DEFAULTS.opacity),
+    baseOpacity: flowClamp(config.baseOpacity, 0, 1, FLOW_LINE_DEFAULTS.baseOpacity),
+    radius: flowClamp(config.radius, 0, 150, FLOW_LINE_DEFAULTS.radius),
     baseVisible: config.baseVisible !== false,
     headVisible: config.headVisible !== false,
     animated: config.animated !== false,
   }
 }
 export function flowLineMotion(inputConfig: any, stateEvent: any) {
-  const normalizeFlowLine2 = normalizeFlowLine(inputConfig),
+  const lineConfig = normalizeFlowLine(inputConfig),
     resolvedState = stateEvent?.newState || stateEvent
   let num = 1
-  if (normalizeFlowLine2.controlMode === 'entity-sign') {
+  if (lineConfig.controlMode === 'entity-sign') {
     const rawStateValue = resolvedState?.state,
       trim = typeof rawStateValue == 'number' || typeof rawStateValue == 'string' ? String(rawStateValue).trim() : '',
-      NaN2 = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trim) ? Number(trim) : NaN
+      parsedStateValue = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(trim) ? Number(trim) : NaN
     num =
-      resolvedState?.available === false || stateEvent?.available === false || !Number.isFinite(NaN2)
+      resolvedState?.available === false || stateEvent?.available === false || !Number.isFinite(parsedStateValue)
         ? 0
-        : Math.sign(NaN2)
+        : Math.sign(parsedStateValue)
   }
   return {
-    direction: normalizeFlowLine2.controlMode === 'entity-sign' ? num || 1 : normalizeFlowLine2.direction,
-    running: normalizeFlowLine2.animated && normalizeFlowLine2.speed > 0 && num !== 0,
+    direction: lineConfig.controlMode === 'entity-sign' ? num || 1 : lineConfig.direction,
+    running: lineConfig.animated && lineConfig.speed > 0 && num !== 0,
   }
 }
 export function constrainFlowPoint(
@@ -205,33 +204,34 @@ export function flowLinePath(
     const previousVertex = scaledPoints[vertexIndex - 1],
       currentVertex = scaledPoints[vertexIndex],
       nextVertex = scaledPoints[vertexIndex + 1],
-      hypot = Math.hypot(currentVertex[0] - previousVertex[0], currentVertex[1] - previousVertex[1]),
-      hypot2 = Math.hypot(nextVertex[0] - currentVertex[0], nextVertex[1] - currentVertex[1]),
-      min = Math.min(cornerRadius, hypot / 2, hypot2 / 2)
+      segmentLength = Math.hypot(currentVertex[0] - previousVertex[0], currentVertex[1] - previousVertex[1]),
+      nextSegmentLength = Math.hypot(nextVertex[0] - currentVertex[0], nextVertex[1] - currentVertex[1]),
+      cornerOffset = Math.min(cornerRadius, segmentLength / 2, nextSegmentLength / 2)
     pathString +=
       ' L ' +
       currentVertex.map(
         (vertexCoordinate: any, vertexAxisIndex: any) =>
-          vertexCoordinate + ((previousVertex[vertexAxisIndex] - vertexCoordinate) * min) / (hypot || 1),
+          vertexCoordinate +
+          ((previousVertex[vertexAxisIndex] - vertexCoordinate) * cornerOffset) / (segmentLength || 1),
       ) +
       ' Q ' +
       currentVertex +
       ' ' +
       currentVertex.map(
         (nextVertexCoordinate: any, nextVertexAxisIndex: any) =>
-          nextVertexCoordinate + ((nextVertex[nextVertexAxisIndex] - nextVertexCoordinate) * min) / (hypot2 || 1),
+          nextVertexCoordinate +
+          ((nextVertex[nextVertexAxisIndex] - nextVertexCoordinate) * cornerOffset) / (nextSegmentLength || 1),
       )
   }
   return pathString + (' L ' + scaledPoints.at(-1))
 }
 export function applyFlowLineStyle(styleSource: any, styleTarget: any, changedFields: any) {
-  const normalizeFlowLine3 = normalizeFlowLine(styleSource.properties)
+  const styleSnapshot = normalizeFlowLine(styleSource.properties)
   styleTarget.properties = {
     ...styleTarget.properties,
   }
   for (const fieldKey of changedFields)
-    Object.hasOwn(FLOW_LINE_FIELDS, fieldKey) &&
-      (styleTarget.properties[fieldKey] = (normalizeFlowLine3 as any)[fieldKey])
+    Object.hasOwn(FLOW_LINE_FIELDS, fieldKey) && (styleTarget.properties[fieldKey] = (styleSnapshot as any)[fieldKey])
 }
 export function fitFlowLinePath(flowEntity: any, flowPoints: any) {
   const options = flowEntity.position || {},
