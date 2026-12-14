@@ -220,10 +220,8 @@ class SetupGuard:
     def discard_file(self) -> None:
         """删除**本商店自动生成**的残留密钥文件。
 
-        与 :meth:`consume` 的差别只在「不消耗内存里的 token」：两者都在删同一个一次性
-        凭据文件，失败口径必须一致 —— 都留痕。旧实现这里静默 ``pass``，于是磁盘上
-        留着一份明文引导密钥而运维毫无线索（``consume`` 那条却会 WARNING，同一件事
-        两种口径本身就是隐患）。
+        与 :meth:`consume` 的差别只在「不消耗内存里的 token」；两者对删除失败都必须
+        留痕，不能静默留下一份明文引导密钥。
         """
         try:
             if not self.path.is_file():

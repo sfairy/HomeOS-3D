@@ -207,17 +207,14 @@ let cacheCleanupTimer: ReturnType<typeof setTimeout> | null = null
 
 /** 清理过期（>60s）与超量缓存条目；若仍有残留则继续调度下一轮清理 */
 function cleanupExpiredCache() {
-  // 先把句柄置空再干活：定时器已经触发，句柄仍留着会让下面的 scheduleCacheCleanup()
-  // 与后续所有调用都在 `if (cacheCleanupTimer) return` 处提前返回 ——
-  // 清理链在第一次成功清扫后就永久死掉，>60s 的条目从此常驻。
+  // 先把句柄置空再干活：定时器已触发，留着句柄会让 scheduleCacheCleanup() 直接返回，
+  // 清理链在第一轮后永久停止。
   cacheCleanupTimer = null
   const now = Date.now()
   for (const [key, entry] of sharedCache) {
     if (now - entry.at > 60_000) sharedCache.delete(key)
   }
   // 超量淘汰：按插入顺序（Map 保序）丢最旧的，直到回到上限。
-  // 旧实现在删除过程中用 `sharedCache.size` 做比较基数，尺寸一边删一边变，
-  // 最终会停在 `MAX_CACHE_ENTRIES + 1` 条（差一），且一旦删到空就永不复排。
   let excess = sharedCache.size - MAX_CACHE_ENTRIES
   if (excess > 0) {
     for (const key of sharedCache.keys()) {

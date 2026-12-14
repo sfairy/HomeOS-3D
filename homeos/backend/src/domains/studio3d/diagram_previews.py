@@ -399,7 +399,14 @@ def prune_previews(root: Path, now: float | None = None) -> int:
         try:
             if directory.is_symlink() or not directory.is_dir():
                 continue
-            if current - directory.stat().st_mtime < PREVIEW_LIFETIME:
+            meta_path = directory / "meta.json"
+            # 续期只 touch meta.json（见 _metadata / retain_previews），
+            # 目录 mtime 在内部文件变动后不可靠。
+            try:
+                last_used = meta_path.stat().st_mtime if meta_path.is_file() else directory.stat().st_mtime
+            except OSError:
+                continue
+            if current - last_used < PREVIEW_LIFETIME:
                 continue
             shutil.rmtree(directory, ignore_errors=True)
             removed += 1

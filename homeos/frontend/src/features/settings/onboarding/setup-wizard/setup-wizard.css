@@ -377,7 +377,7 @@
 
 .sw-welcome__title {
   margin: 0;
-  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+  font-size: clamp(1.1rem, calc(2.2 * var(--hos-screen-w, 100vw) / 100), 1.3rem);
   font-weight: 800;
   color: var(--hos-fg-1);
   letter-spacing: -0.02em;

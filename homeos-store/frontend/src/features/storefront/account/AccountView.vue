@@ -35,6 +35,19 @@ const site = useSiteStore();
 const confirm = useConfirmStore();
 const toast = useStoreToast();
 
+const DATE_TIME_FORMAT = new Intl.DateTimeFormat("zh-CN");
+const DATE_FORMAT = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "numeric", day: "numeric" });
+
+function formatDateTime(value: unknown): string {
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime()) ? "—" : DATE_TIME_FORMAT.format(date);
+}
+
+function formatDate(value: unknown): string {
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime()) ? "—" : DATE_FORMAT.format(date);
+}
+
 const activeTab = ref<"licenses" | "addons" | "orders">("licenses");
 const releaseLicense = ref<StoreLicense | null>(null);
 const releasePassword = ref("");
@@ -440,7 +453,7 @@ async function copyActivationCode(item: StoreLicense) {
                   <ul class="hb-account-facts">
                     <li><small>来源</small><span>{{ item.issuanceSourceLabel || "后台发放" }}</span></li>
                     <li><small>期限</small><span :class="{ 'is-accent': !item.validityDays }">{{ licensePeriod(item) }}</span></li>
-                    <li><small>发卡时间</small><span>{{ new Date(String(item.issuedAt)).toLocaleString("zh-CN") }}</span></li>
+                    <li><small>发卡时间</small><span>{{ formatDateTime(item.issuedAt) }}</span></li>
                   </ul>
                   <section v-if="item.active && deployScripts.length" class="hb-deploy" aria-label="一键部署指令">
                     <header class="hb-deploy__head">
@@ -490,7 +503,7 @@ async function copyActivationCode(item: StoreLicense) {
                   <div class="hb-account-body">
                     <ul class="hb-account-facts">
                       <li><small>附加到</small><span>{{ entitlementTarget(item, licenses) }}</span></li>
-                      <li><small>有效期</small><span :class="{ 'is-accent': !item.expiresAt }">{{ item.expiresAt ? `有效至 ${new Date(String(item.expiresAt)).toLocaleDateString("zh-CN")}` : "永久" }}</span></li>
+                      <li><small>有效期</small><span :class="{ 'is-accent': !item.expiresAt }">{{ item.expiresAt ? `有效至 ${formatDate(item.expiresAt)}` : "永久" }}</span></li>
                     </ul>
                   </div>
                 </article>
@@ -528,7 +541,7 @@ async function copyActivationCode(item: StoreLicense) {
                   </p>
                 </div>
                 <div class="hb-account-order-side">
-                  <span>{{ new Date(String(item.createdAt)).toLocaleDateString("zh-CN") }}</span>
+                  <span>{{ formatDate(item.createdAt) }}</span>
                   <div v-if="item.status === 'pending' && item.payment?.qrCode" class="hb-account-actions">
                     <button type="button" class="hb-button hb-button--secondary" @click="payOrder(item)">继续支付</button>
                   </div>

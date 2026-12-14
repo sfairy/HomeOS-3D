@@ -211,7 +211,7 @@ const transcriptText = computed(() => props.transcript || '正在聆听…')
   align-items: center;
   gap: 6px;
   width: 184px;
-  max-width: 92vw;
+  max-width: calc(var(--hos-screen-w, 100vw) * 0.92);
   padding: 12px 14px;
   border-radius: 18px;
   transform: translateX(-50%);

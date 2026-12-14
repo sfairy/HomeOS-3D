@@ -22,11 +22,13 @@ import logging
 import math
 import os
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import load_only
+
+from homeos_shared.clock import naive_utc, naive_utc_now
 
 from ....platform.core.db.exec import run_db
 from ....platform.core.db.json_field import read_json_object
@@ -175,28 +177,21 @@ def _aware_to_naive_utc(value: Any) -> datetime:
     时长相减会抛「can't subtract offset-naive and offset-aware」，整批写入失败。
     """
     if isinstance(value, datetime):
-        if value.tzinfo is not None:
-            return value.astimezone(UTC).replace(tzinfo=None)
-        return value
+        return naive_utc(value)
     return _parse_time(value)
 
 
 def _parse_time(raw: Any) -> datetime:
     """解析 HA 的 ISO 时间；非法 / 缺失回退当前时间（不带时区偏移，落库口径统一）。"""
     if isinstance(raw, datetime):
-        moment = raw
-    elif isinstance(raw, str) and raw.strip():
+        return naive_utc(raw)
+    if isinstance(raw, str) and raw.strip():
         text = raw.strip().replace("Z", "+00:00")
         try:
-            moment = datetime.fromisoformat(text)
+            return naive_utc(datetime.fromisoformat(text))
         except ValueError:
             logger.debug("状态时间格式非法，回退当前时间: %s", text)
-            moment = datetime.now(UTC)
-    else:
-        moment = datetime.now(UTC)
-    if moment.tzinfo is not None:
-        moment = moment.astimezone(UTC).replace(tzinfo=None)
-    return moment
+    return naive_utc_now()
 
 
 def _state_of(value: Any) -> str | None:
@@ -693,7 +688,7 @@ class AgentTimelineService:
         """按实体 / 区域 + 时间窗查询翻转记录（最新在前）。"""
         hours = max(1, min(24 * 60, int(hours or 24)))
         limit = max(1, min(MAX_QUERY_ROWS, int(limit or 50)))
-        since = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=hours)
+        since = naive_utc_now() - timedelta(hours=hours)
         try:
             rows = await run_db(self._query_sync, entity_id, area_id, since, limit)
         except Exception as exc:
@@ -806,7 +801,7 @@ class AgentTimelineService:
         if self._log_session_factory is None:
             return 0
         async with self._prune_lock:
-            cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(days=self._retention_days)
+            cutoff = naive_utc_now() - timedelta(days=self._retention_days)
             try:
                 removed = await run_db(self._prune_sync, cutoff)
             except Exception as exc:

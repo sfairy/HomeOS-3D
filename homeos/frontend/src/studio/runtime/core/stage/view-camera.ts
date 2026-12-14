@@ -31,15 +31,13 @@ export type OrbitLike = { position: Vec3Like; target: Vec3Like }
  * 后者会让相机翻到地面以下（y 变成负数），画面里地板消失、只剩背面。
  */
 const VIEW_CAMERA_MIN_POLAR = 0.08
+import { clamp } from '@homeos/shared/math/clamp'
+
 const VIEW_CAMERA_MAX_POLAR = Math.PI / 2 - 0.08
 
 /** 缩放的最近 / 最远距离（米）。太近会穿进墙体，太远整个户型变成一个小点。 */
 const VIEW_CAMERA_MIN_DISTANCE = 1.2
 const VIEW_CAMERA_MAX_DISTANCE = 240
-
-function clamp(value: number, min: number, max: number): number {
-  return value < min ? min : value > max ? max : value
-}
 
 /** 把值写回向量（兼容 `Vector3` 的 set 与纯对象）。 */
 function writeVec(target: Vec3Like, x: number, y: number, z: number): void {

@@ -259,14 +259,30 @@ watch(
 // 按区域重新分组传感器：未分区传感器归入「未分区」组；无区域时回退到原分组
 const zoneGroupedSensors = computed(() => {
   if (!props.liveZones.length) return props.groupedListSensors
+  const zoneIdsByEntity = new Map()
+  for (const zone of props.liveZones) {
+    for (const entityId of zone.sensors || []) {
+      const list = zoneIdsByEntity.get(entityId)
+      if (list) list.push(zone.id)
+      else zoneIdsByEntity.set(entityId, [zone.id])
+    }
+  }
+  const itemsByZone = new Map()
   const assigned = new Set()
+  for (const sensor of props.listSensors) {
+    const zoneIds = zoneIdsByEntity.get(sensor.entity_id)
+    if (!zoneIds) continue
+    assigned.add(sensor.entity_id)
+    for (const zoneId of zoneIds) {
+      const items = itemsByZone.get(zoneId)
+      if (items) items.push(sensor)
+      else itemsByZone.set(zoneId, [sensor])
+    }
+  }
   const groups = []
   for (const zone of props.liveZones) {
-    const items = props.listSensors.filter((sensor) => zone.sensors?.includes(sensor.entity_id))
-    items.forEach((sensor) => assigned.add(sensor.entity_id))
-    if (items.length) {
-      groups.push({ type: `zone:${zone.id}`, label: zone.name, items })
-    }
+    const items = itemsByZone.get(zone.id)
+    if (items?.length) groups.push({ type: `zone:${zone.id}`, label: zone.name, items })
   }
   const unassigned = props.listSensors.filter((sensor) => !assigned.has(sensor.entity_id))
   if (unassigned.length) {

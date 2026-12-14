@@ -8,6 +8,8 @@ from typing import Any
 
 from sqlalchemy import delete, select
 
+from homeos_shared.clock import naive_utc, naive_utc_now
+
 from ..proxy.outcome import ControlOutcome, outcome_from_tool_result
 from ...platform.core.db.models import DeviceTimer
 
@@ -67,10 +69,6 @@ def resolve_service(entity_id: str, action: str | None) -> str:
     return table.get(domain) or CLOSING_SERVICES.get(domain) or "turn_off"
 
 
-def naive_utc(moment: datetime) -> datetime:
-    return moment.astimezone(UTC).replace(tzinfo=None) if moment.tzinfo else moment
-
-
 def iso_utc(moment: datetime) -> str:
     aware = moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
     return aware.strftime("%Y-%m-%dT%H:%M:%S.") + f"{aware.microsecond // 1000:03d}Z"
@@ -125,7 +123,7 @@ class DeviceTimerService:
     async def start(self) -> None:
         """载入未过期的计时器；已过期的立即补发（不能静默丢）。"""
         rows = await asyncio.to_thread(self._load_rows)
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = naive_utc_now()
         for row in rows:
             fire_at = row["fireAt"]
             if fire_at > now:
@@ -162,7 +160,7 @@ class DeviceTimerService:
     ) -> dict[str, Any]:
         domain, name, value = validate_timer_request(entity_id, service, seconds)
         entity = entity_id.strip()
-        fire_at = datetime.now(UTC).replace(tzinfo=None) + timedelta(seconds=value)
+        fire_at = naive_utc_now() + timedelta(seconds=value)
         payload = json.dumps(service_data or {}, ensure_ascii=False)
         timer_id = await asyncio.to_thread(self._upsert, entity, domain, name, payload, fire_at, created_by)
         previous_id = self._entity_timer.pop(entity, None)
@@ -192,7 +190,7 @@ class DeviceTimerService:
 
     async def list_timers(self) -> list[dict[str, Any]]:
         rows = await asyncio.to_thread(self._load_rows)
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = naive_utc_now()
         return [
             {
                 "id": row["id"],
@@ -216,7 +214,7 @@ class DeviceTimerService:
         *,
         overdue: bool = False,
     ) -> None:
-        delay = max(0.0, (fire_at - datetime.now(UTC).replace(tzinfo=None)).total_seconds())
+        delay = max(0.0, (fire_at - naive_utc_now()).total_seconds())
         self._entity_timer[entity_id] = timer_id
         self._tasks[timer_id] = asyncio.create_task(
             self._wait_and_fire(timer_id, entity_id, service, service_data, delay, overdue=overdue)

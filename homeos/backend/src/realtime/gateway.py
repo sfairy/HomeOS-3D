@@ -36,6 +36,8 @@ from socketio import msgpack_packet, packet
 from socketio.async_manager import AsyncManager
 from sqlalchemy.orm import Session
 
+from homeos_shared.clock import naive_utc_now
+
 from .state_delta import (
     is_entity_visible_to_client,
     parse_state_replay_params,
@@ -204,7 +206,7 @@ class BroadcastMixin:
                     return
                 existing = [item for item in parse_json_array(row.delivery_channels) if isinstance(item, str)]
                 merged = list(dict.fromkeys([*existing, *channels]))
-                row.delivered_at = datetime.now(UTC).replace(tzinfo=None)
+                row.delivered_at = naive_utc_now()
                 row.delivery_channels = json.dumps(merged, ensure_ascii=False)
                 session.commit()
 

@@ -15,12 +15,9 @@ from __future__ import annotations
 import time
 from datetime import UTC, datetime
 
+from homeos_shared.clock import utc_now
+
 __all__ = ["iso_ms_or_none", "iso_now_ms", "now_ms", "now_ms_float", "parse_iso_ms", "utc_now"]
-
-
-def utc_now() -> datetime:
-    """当前 UTC 时间（带时区）。"""
-    return datetime.now(UTC)
 
 
 def iso_now_ms() -> str:

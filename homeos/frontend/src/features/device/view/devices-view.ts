@@ -331,17 +331,13 @@ export function useDevicesView() {
     applyQueryFilters()
   })
 
-  watch(
-    currentFilter,
-    (parsedFilters) => {
-      try {
-        sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(parsedFilters))
-      } catch {
-        // 忽略：sessionStorage 不可用或解析失败
-      }
-    },
-    { deep: true },
-  )
+  watch(currentFilter, (parsedFilters) => {
+    try {
+      sessionStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(parsedFilters))
+    } catch {
+      // 忽略：sessionStorage 不可用或解析失败
+    }
+  })
 
   /**
    * 把 query 里的 `domain` / `status` 应用到当前筛选。

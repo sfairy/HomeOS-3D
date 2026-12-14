@@ -440,7 +440,7 @@
 
 .media-modal__title {
   margin: 0;
-  font-size: clamp(26px, 3.5vw, 34px);
+  font-size: clamp(26px, calc(3.5 * var(--hos-screen-w, 100vw) / 100), 34px);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.12;
@@ -650,7 +650,7 @@
 
   .media-modal__art-frame {
     max-height: 260px;
-    height: min(56vw, 260px);
+    height: min(calc(var(--hos-screen-w, 100vw) * 0.56), 260px);
     border-radius: var(--hos-radius-panel);
   }
 

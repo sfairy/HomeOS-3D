@@ -102,9 +102,8 @@ def _require_same_origin(request: Request) -> None:
 def _matches_request_id(item: dict, request_id: str) -> bool:
     """这条事件是否由该请求产生（含合并计数后的首次 / 最近 / 近期编号）。
 
-    ``context`` 必须是 dict：老记录或外部写入方可能把它写成字符串/数组，
-    旧实现的 ``(item.get('context') or {}).get(...)`` 遇到 truthy 非 dict 会
-    ``AttributeError`` —— 整个日志页 500，而不是「这一条不匹配」。
+    ``context`` 必须是 dict：老记录或外部写入方可能写成字符串/数组，
+    此时直接判不匹配，避免 ``AttributeError`` 拖垮整页日志。
     """
     context = item.get('context')
     if not isinstance(context, dict):
@@ -127,11 +126,7 @@ def _matches_correlation(item: dict, correlation_id: str) -> bool:
 
 
 def _is_related(item: dict, request_id: str | None, correlation_id: str | None) -> bool:
-    """这条事件是否属于「同一次故障」（编号直接命中）。
-
-    只要「请求编号」或「关联编号」任一命中就算相关。调用方把本函数包成 ``related``
-    谓词交给 ``event_page``，由存储层在扫描时短路 —— 不必先把全部事件取回内存再筛。
-    """
+    """这条事件是否属于同一次故障：请求编号或关联编号任一命中。"""
     return bool(
         (request_id and _matches_request_id(item, request_id))
         or (correlation_id and _matches_correlation(item, correlation_id))
@@ -192,8 +187,7 @@ def _export_heading(store, *, version: str, revision: str | None, count: int) ->
 
 
 class ClientLogLimiter:
-    '限制匿名上报，避免为每个任意 IP 各增长一条记录。'
-
+    """限制客户端上报，避免为每个任意 IP 各增长一条记录。"""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
@@ -210,11 +204,9 @@ class ClientLogLimiter:
             for queue in (bucket, self._all):
                 while queue and queue[0] <= now - 60:
                     queue.popleft()
-            # 已登录日志上报 120 条/分钟：后端 / HA 重启一次就会同时冒出十几条
-            # 「网络连接失败」与「实时状态连接已断开（1006）」，30 条/分钟的旧预算
-            # 会被一波启动风暴直接打穿（表现为控制台 POST /api/v1/logs/events 429，
-            # 事件被迫退避几分钟才补传）。匿名上报仍沿用 30 条/分钟；
-            # Web Vitals 每 10s 一批（最多 8 项）同样 120 条/分钟。全局 600 条/分钟兜底。
+            # 预算：已登录上报 120 条/分钟（后端或 HA 重启会成批冒出断连日志），
+            # 匿名上报 30 条/分钟，Web Vitals 每 10s 最多一批 8 项同样 120 条/分钟；
+            # 全局 600 条/分钟兜底。
             if len(bucket) >= per_client_limit or len(self._all) >= 600:
                 return False
             bucket.append(now)
@@ -228,9 +220,8 @@ def _limit_client_log(request: Request, *, anonymous: bool, per_client_limit: in
         if not hasattr(store, 'client_limiter'):
             store.client_limiter = ClientLogLimiter()
         limiter = store.client_limiter
-    # 匿名上报按可信代理解析后的真实客户端分桶：直接用 TCP 对端地址时，
-    # 经镜像内置回环反代部署的客户端会共享同一个桶（30 条/分钟），
-    # 一个页面刷屏就会让所有人的上报被 429 拦截。无法判定客户端时退化为全局桶。
+    # 按可信代理解析后的真实客户端分桶；无法判定时退化为全局桶，
+    # 避免反代部署下所有客户端共享同一预算。
     address = resolve_client_address_from_request(request)
     peer = address.ip if address.per_client and address.ip else 'unknown'
     if not limiter.allow(peer, anonymous=anonymous, per_client_limit=per_client_limit):
@@ -327,7 +318,7 @@ def export_global_logs(
                 f"最近发生={item.get('lastTimestamp') or item.get('timestamp') or ''}",
                 f"客户端发生时间={item.get('clientTimestamp') or ''}",
                 f"客户端最近发生={item.get('lastClientTimestamp') or item.get('clientTimestamp') or ''}",
-                format_log_context(item.get('context') or {}),
+                format_log_context(item.get('context') if isinstance(item.get('context'), dict) else {}),
                 str(item.get('details') or ''),
             )
         )
@@ -404,8 +395,7 @@ def list_global_logs(
 
 @router.post('/events', status_code=status.HTTP_204_NO_CONTENT)
 def create_client_log_event(payload: ClientLogEvent, request: Request, viewer: CurrentViewer) -> Response:
-    # 已登录页面独占一个客户端预算：一次启动风暴（后端/HA 重启）能在一个窗口里
-    # 产生 40+ 条上报，沿用匿名侧的 30 条/分钟必然 429，见 ClientLogLimiter.allow。
+    # 已登录页面使用 120 条/分钟预算：启动风暴可能在一个窗口内产生 40+ 条上报。
     _limit_client_log(request, anonymous=False, per_client_limit=120)
     _append_client_event(payload, request, viewer)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -435,7 +425,7 @@ def create_public_client_log_event(payload: ClientLogEvent, request: Request, re
 def create_public_client_metric(payload: ClientMetricSample, request: Request) -> Response:
     """匿名 Web Vitals / 错误 / 重连上报；同源 + 限流，聚合进 `/metrics`。"""
     _require_same_origin(request)
-    _limit_client_log(request, anonymous=True, per_client_limit=30)
+    _limit_client_log(request, anonymous=True, per_client_limit=120)
     record_client_metric(payload.name, payload.page, payload.value)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

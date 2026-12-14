@@ -1766,7 +1766,7 @@
     justify-content: center;
   }
   .home-mode-panel .hm-item-nav__row {
-    max-width: min(168px, 72vw);
+    max-width: min(168px, calc(var(--hos-screen-w, 100vw) * 0.72));
   }
   .hm-action-card__fields-grid {
     grid-template-columns: minmax(0, 1fr);

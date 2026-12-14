@@ -157,19 +157,18 @@ export function formatDetailedDateTimeOrDash(iso: DateInput): string {
   return formatDetailedDateTime(iso) || '—'
 }
 
+const NUMBER_FORMATTERS = new Map<string, Intl.NumberFormat>()
+const NUMBER_FORMATTERS_MAX = 16
+
 /** 整数计数：如 "1,234" */
 export function formatLocaleNumber(n: number, locale = 'zh-CN'): string {
-  return new Intl.NumberFormat(locale).format(n)
-}
-
-/** 毫秒时长：如 "45分钟" / "2小时30分钟" */
-export function formatDurationMs(ms: number | null | undefined): string {
-  if (ms == null || Number.isNaN(ms)) return '—'
-  const minutes = Math.round(ms / 60000)
-  if (minutes < 60) return `${minutes}分钟`
-  const hours = Math.floor(minutes / 60)
-  const mins = minutes % 60
-  return mins > 0 ? `${hours}小时${mins}分钟` : `${hours}小时`
+  let formatter = NUMBER_FORMATTERS.get(locale)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale)
+    if (NUMBER_FORMATTERS.size >= NUMBER_FORMATTERS_MAX) NUMBER_FORMATTERS.clear()
+    NUMBER_FORMATTERS.set(locale, formatter)
+  }
+  return formatter.format(n)
 }
 
 type RelativeTimeTier = { withinMs: number; label: (elapsedMs: number) => string }
@@ -647,12 +646,21 @@ function languagePrefersHour12(language?: string): boolean {
   return HOUR12_LANGUAGES.has(raw)
 }
 
+let cachedHour12: boolean | null = null
+
 /** 当前是否使用 12 小时制（显式偏好优先，其次语言推断）。 */
 function resolveHour12(): boolean {
+  if (cachedHour12 !== null) return cachedHour12
   const stored = readStoredPreference()
-  if (stored === '12') return true
-  if (stored === '24') return false
-  return languagePrefersHour12()
+  const resolved = stored === '12' ? true : stored === '24' ? false : languagePrefersHour12()
+  cachedHour12 = resolved
+  return resolved
+}
+
+if (typeof globalThis.addEventListener === 'function') {
+  globalThis.addEventListener('storage', (event) => {
+    if (!event.key || event.key === TIME_FORMAT_STORAGE_KEY) cachedHour12 = null
+  })
 }
 
 /** 供 ``Intl.DateTimeFormatOptions`` 展开使用：``{ hour12: boolean }``。 */

@@ -1,20 +1,13 @@
 import type { StudioAppRuntime } from '../app-runtime/contract'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 
 export function readInspectorGroupCollapseState(runtime: StudioAppRuntime) {
-  try {
-    const storedState = JSON.parse(window.localStorage.getItem(runtime.INSPECTOR_GROUP_STORAGE_KEY) || '{}')
-    return storedState && typeof storedState == 'object' ? storedState : {}
-  } catch {
-    return {}
-  }
+  const storedState = readLocalStorageJson<Record<string, unknown>>(runtime.INSPECTOR_GROUP_STORAGE_KEY, {})
+  return storedState && typeof storedState == 'object' ? storedState : {}
 }
 
 export function writeInspectorGroupCollapseState(runtime: StudioAppRuntime, collapseState: any) {
-  try {
-    window.localStorage.setItem(runtime.INSPECTOR_GROUP_STORAGE_KEY, JSON.stringify(collapseState))
-  } catch {
-    /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
-  }
+  writeLocalStorageJson(runtime.INSPECTOR_GROUP_STORAGE_KEY, collapseState)
 }
 
 /** 组内是否还有可见字段。 */

@@ -25,39 +25,34 @@ export async function verifyDeviceEntities(
       (entity.entityId?.startsWith('sensor.') ||
         (deviceKind === 'smallcar' && entity.entityId?.startsWith('binary_sensor.'))),
   )
-  if (!candidates.length || signal.aborted) return []
+  if (!candidates.length) return []
+  if (signal.aborted) return null
   const entityIds: string[] = candidates.map((entity) => entity.entityId)
-  const domainOf = (entityId: unknown) => String(entityId || '').split('.')[0]
   let stream: any
   let timeoutId: any
   let onAbort: any
   try {
     return await new Promise((resolve) => {
-      let verified: any[] = []
       onAbort = () => resolve(null)
       signal.addEventListener('abort', onAbort, { once: true })
-      timeoutId = setTimeout(() => resolve(verified), 3000)
+      timeoutId = setTimeout(() => resolve(null), 3000)
       stream = createStream({
         onInvalidate: onAbort,
         onStates(states: Record<string, any>, source?: string, connected?: boolean) {
           if (!Object.keys(states).length) return
           if ((catalogSource || '') !== (source || '')) return onAbort()
-          if (connected === false) return resolve([])
-          const unavailableDomains = new Set<string>()
-          for (const entityId of entityIds) {
+          if (connected === false) return resolve(null)
+          const verified: any[] = []
+          for (const entity of candidates) {
+            const entityId = entity.entityId
             const state = states[entityId]
-            if (state?.haSource && state.haSource !== catalogSource) return onAbort()
+            if (state?.haSource && state.haSource !== catalogSource) return resolve(null)
             if (!state || state.available === false || ['unknown', 'unavailable'].includes(state.state)) {
-              unavailableDomains.add(domainOf(entityId))
+              return resolve(null)
             }
+            verified.push({ ...entity, attributes: state.attributes || {} })
           }
-          verified = candidates
-            .filter((entity) => !unavailableDomains.has(domainOf(entity.entityId)))
-            .map((entity) => ({
-              ...entity,
-              attributes: states[entity.entityId].attributes || {},
-            }))
-          if (!unavailableDomains.size) resolve(verified)
+          resolve(verified)
         },
       })
       stream.configure(entityIds)

@@ -12,6 +12,7 @@
  * 一并收进来。
  */
 import { toRaw } from 'vue'
+import { clamp } from '@homeos/shared/math/clamp'
 
 /**
  * 解析用户输入的数值。
@@ -37,7 +38,7 @@ export function parseOptionalNumber(raw: unknown): number | null {
 export function clampNum(value: unknown, min: number, max: number): number {
   const n = parseOptionalNumber(value)
   if (n == null) return min
-  return Math.min(max, Math.max(min, n))
+  return clamp(n, min, max)
 }
 
 /**

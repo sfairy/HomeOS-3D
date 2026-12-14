@@ -1,6 +1,6 @@
 @import "../core/runtime.css";
 .i3d-presence-editor {
-  width: min(1600px, calc(100vw - 32px));
+  width: min(1600px, calc(var(--hos-screen-w, 100vw) - 32px));
 }
 .presence-status {
   max-width: 380px;
@@ -107,6 +107,7 @@
 }
 .presence-colors button {
   flex: 1;
+  min-width: 0;
 }
 .presence-colors button:before {
   content: "";

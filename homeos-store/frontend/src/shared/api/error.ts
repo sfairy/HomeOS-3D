@@ -3,6 +3,7 @@
  *
  * 归位说明：原 `shared/api-error.ts`（域根散件）→ `shared/api/error.ts`，与 `api/http.ts` 同域。
  */
+import { parseRetryAfterSeconds as parseRetryAfter } from "@homeos/shared/utils/retry-after";
 
 type DetailEntry = {
   loc?: unknown;
@@ -43,24 +44,6 @@ type ApiError = Error & {
   payload?: unknown;
   retryAfter?: number;
 };
-
-/**
- * `Retry-After` → 秒数，解析不出来就是 `0`。
- *
- * RFC 9110 允许两种写法：非负整数秒（限流场景下的实际做法）或 HTTP 日期。两种都要认 ——
- * 只认整数的话，某天换成日期形式，前端就会静默退化成「不显示等待时间」。
- *
- * 返回 `0` 而不是 `NaN`：调用方一律写 `if (seconds > 0)`，`NaN` 的比较结果恒为 false，
- * 看起来能跑，实际是把「格式没读懂」伪装成「服务端没给」。
- */
-function parseRetryAfter(raw: string | null | undefined): number {
-  const text = (raw || "").trim();
-  if (!text) return 0;
-  if (/^\d+$/.test(text)) return Number(text);
-  const at = Date.parse(text);
-  if (Number.isNaN(at)) return 0;
-  return Math.max(0, Math.ceil((at - Date.now()) / 1000));
-}
 
 /** 从任意异常里取 `Retry-After` 秒数；不是限流错误时返回 `0`。 */
 export function retryAfterSeconds(error: unknown): number {

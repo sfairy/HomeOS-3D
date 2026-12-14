@@ -7,6 +7,7 @@ import { createNaturalWoodMaterials, type NaturalWoodMaterialLibrary } from '../
 import { createNaturalWoodEnvironment } from '../materials/natural-wood/environment'
 import { reportDegradation } from '../../shared/degradation'
 import { setActiveNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
+import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 /**
  * 预览风格（`#editor-scene-style`）的读写与应用。
@@ -23,21 +24,13 @@ const PREVIEW_STYLE_STORAGE_KEY = 'ha-bridge:studio:preview-style'
 
 /** 读取预览风格；未设置或不可用时返回 `null`（调用方决定回落到草稿还是默认）。 */
 function readPreviewStyle(): SceneStyleId | null {
-  try {
-    const raw = localStorage.getItem(PREVIEW_STYLE_STORAGE_KEY)
-    if (!raw) return null
-    return normalizeSceneStyle(raw.replace(/^"|"$/g, ''))
-  } catch {
-    return null
-  }
+  const raw = readLocalStorage(PREVIEW_STYLE_STORAGE_KEY)
+  if (!raw) return null
+  return normalizeSceneStyle(raw.replace(/^"|"$/g, ''))
 }
 
 function persistPreviewStyle(style: SceneStyleId): void {
-  try {
-    localStorage.setItem(PREVIEW_STYLE_STORAGE_KEY, style)
-  } catch {
-    /* 存储不可用时仅本次生效 */
-  }
+  writeLocalStorage(PREVIEW_STYLE_STORAGE_KEY, style)
 }
 
 /** 编辑器预览用的风格：本机偏好优先，其次草稿，最后默认。 */

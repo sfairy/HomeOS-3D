@@ -29,7 +29,7 @@ def _timeline() -> None:
     ensure_repo_on_path()
 
     from homeos.backend.src.domains.agent.memory.timeline import AgentTimelineService, _numeric_jump
-    from homeos.backend.src.platform.core.db import models  # noqa: F401
+    from homeos.backend.src.platform.core.db import models  # noqa: F401  # pyright: ignore[reportUnusedImport]
     from homeos.backend.src.platform.core.db.models import AgentContextTimeline
     from homeos.backend.src.schema_assembly import create_all_schemas
 

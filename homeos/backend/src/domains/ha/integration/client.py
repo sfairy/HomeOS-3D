@@ -18,6 +18,7 @@ import httpx
 
 from .control_pool import HAControlConfiguration, HAControlPool
 from .errors import endpoint_failure_reason
+from .exceptions import HAAuthError, HAClientError, HAProtocolError
 from .http_pool import HAHttpClientPool, HAHttpConfiguration
 from .service_retry import (
     _service_call_retry_safe,
@@ -47,25 +48,6 @@ def _websockets():
 #: 用 ``__name__`` 会得到 ``src.*``，冒到没有 handler 的 root 后走 ``logging.lastResort``
 #: （裸消息写 stderr、只放行 WARNING 以上）。
 LOGGER = logging.getLogger("homeos.ha_rest")
-
-
-class HAClientError(RuntimeError):
-    pass
-
-
-class HAAuthError(HAClientError):
-    """凭据层面的失败：令牌无效 / 权限不足（HTTP 401/403、WS auth_invalid）。
-
-    单独成类是为了让重连循环能区分「换令牌才有救」和「网络恢复就好」——两者的提示语
-    与用户动作完全不同。继承 ``HAClientError``，既有的捕获点语义不变。
-    """
-
-
-class HAProtocolError(HAClientError):
-    """协议层面的失败：对端答非所问（缺 auth_required、单条数据超限）。
-
-    通常意味着地址指向的不是 HA 本体（反代登录页）或版本/配置不匹配，重试无用。
-    """
 
 
 def normalize_base_url(value: str) -> str:

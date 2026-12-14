@@ -434,7 +434,7 @@ def _device_profile() -> None:
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
-    import homeos.backend.src.domains.device_profile.schema as profile_models  # noqa: F401
+    import homeos.backend.src.domains.device_profile.schema as profile_models  # noqa: F401  # pyright: ignore[reportUnusedImport]
 
     ensure_repo_on_path()
 
@@ -789,7 +789,7 @@ def _device_timer() -> None:
         DeviceTimerService,
         validate_timer_request,
     )
-    from homeos.backend.src.platform.core.db import models  # noqa: F401
+    from homeos.backend.src.platform.core.db import models  # noqa: F401  # pyright: ignore[reportUnusedImport]
     from homeos.backend.src.platform.core.db.database import Base
     from homeos.backend.src.platform.core.db.models import DeviceTimer
 

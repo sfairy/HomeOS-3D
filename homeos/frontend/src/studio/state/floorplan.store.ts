@@ -3,6 +3,7 @@
  */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 import {
   dispatchStudioCommand,
   getStudioFacadeBus,
@@ -14,13 +15,8 @@ import {
 const PANEL_STORAGE_KEY = 'homeos.studio-floorplan.panels'
 
 function readPrefs(): { libraryCollapsed: boolean; planFocus: boolean } {
-  try {
-    const raw = localStorage.getItem(PANEL_STORAGE_KEY)
-    if (!raw) return { libraryCollapsed: false, planFocus: false }
-    return { libraryCollapsed: false, planFocus: false, ...JSON.parse(raw) }
-  } catch {
-    return { libraryCollapsed: false, planFocus: false }
-  }
+  const stored = readLocalStorageJson<Record<string, unknown> | null>(PANEL_STORAGE_KEY, null)
+  return { libraryCollapsed: false, planFocus: false, ...(stored && typeof stored === 'object' ? stored : {}) }
 }
 
 export const useStudioFloorplanStore = defineStore('studioFloorplan', () => {
@@ -44,13 +40,10 @@ export const useStudioFloorplanStore = defineStore('studioFloorplan', () => {
 
   function persist() {
     try {
-      localStorage.setItem(
-        PANEL_STORAGE_KEY,
-        JSON.stringify({
-          libraryCollapsed: libraryCollapsed.value,
-          planFocus: planFocus.value,
-        }),
-      )
+      writeLocalStorageJson(PANEL_STORAGE_KEY, {
+        libraryCollapsed: libraryCollapsed.value,
+        planFocus: planFocus.value,
+      })
     } catch {
       /* ignore */
     }

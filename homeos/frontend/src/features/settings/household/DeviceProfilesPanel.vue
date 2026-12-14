@@ -339,9 +339,11 @@ const defaultEntityOptions = computed(() =>
 
 /** 类型筛选分段（带各自数量；数量为 0 的域不出现，避免空段占位）。 */
 const domainSegments = computed(() => {
+  const counts = new Map()
+  for (const item of profiles.value) counts.set(item.domain, (counts.get(item.domain) || 0) + 1)
   const segments = [{ key: '', label: '全部', count: profiles.value.length }]
   for (const [key, label] of Object.entries(DOMAIN_LABELS)) {
-    const count = profiles.value.filter((item) => item.domain === key).length
+    const count = counts.get(key) || 0
     if (count) segments.push({ key, label, count })
   }
   return segments

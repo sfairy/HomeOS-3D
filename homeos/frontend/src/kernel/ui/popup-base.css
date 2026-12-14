@@ -74,10 +74,10 @@
   .popup-shell,
   .popup-shell--wide,
   .popup-shell--narrow {
-    width: min(320px, 90vw);
+    width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.9));
   }
   .popup-shell--narrow {
-    width: min(270px, 90vw);
+    width: min(270px, calc(var(--hos-screen-w, 100vw) * 0.9));
   }
 }
 
@@ -86,7 +86,7 @@
   .popup-shell,
   .popup-shell--wide,
   .popup-shell--narrow {
-    width: 90vw;
+    width: calc(var(--hos-screen-w, 100vw) * 0.9);
   }
 }
 

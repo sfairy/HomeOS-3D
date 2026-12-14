@@ -113,6 +113,10 @@ import { RefreshCw, AlertCircle, Clock3 } from '@lucide/vue'
 import { fetchSystemJobs } from '@/kernel/http/index'
 import { extractErrorMessage } from '@/kernel/core/error-message'
 import { formatDetailedDateTimeOrDash } from '@/kernel/format/text'
+import {
+  formatDurationMsAdaptive as formatInterval,
+  formatDurationMsEnShort as formatDuration,
+} from '@homeos/shared/format/duration'
 import { useDiagnosticsSection } from './index'
 
 const props = defineProps({
@@ -160,21 +164,6 @@ function jobStateLabel(job) {
   if (job.lastError) return '运行异常'
   if (job.runs > 0) return '运行正常'
   return '已登记未运行'
-}
-
-function formatInterval(ms) {
-  if (!Number.isFinite(ms) || ms <= 0) return '—'
-  if (ms < 1000) return `${ms}ms`
-  if (ms < 60_000) return `${Math.round(ms / 1000)}s`
-  if (ms < 3_600_000) return `${Math.round(ms / 60_000)}m`
-  if (ms < 86_400_000) return `${(ms / 3_600_000).toFixed(1)}h`
-  return `${(ms / 86_400_000).toFixed(1)}d`
-}
-
-function formatDuration(ms) {
-  if (ms == null || !Number.isFinite(ms)) return '—'
-  if (ms < 1000) return `${ms}ms`
-  return `${(ms / 1000).toFixed(1)}s`
 }
 
 function formatTime(iso) {

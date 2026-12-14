@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, TypedDict
 
 from sqlalchemy import func, or_, select
 
+from homeos_shared.clock import naive_utc
 from homeos_shared.timeseries_bucket import build_time_series, resolve_granularity
 
 logger = logging.getLogger("homeos.event_log")
@@ -710,9 +711,7 @@ def _parse_time(raw: Any) -> datetime | None:
 
 def _naive_utc(when: datetime) -> datetime:
     """SQLite 存储无时区偏移，统一按 UTC naive 存取，避免比较错位。"""
-    if when.tzinfo is None:
-        return when
-    return when.astimezone(UTC).replace(tzinfo=None)
+    return naive_utc(when)
 
 
 def _state_attributes(raw_state: Any) -> dict[str, Any] | None:

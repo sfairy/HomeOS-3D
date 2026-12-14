@@ -2,8 +2,6 @@
 """
 from __future__ import annotations
 
-from datetime import UTC
-
 from fastapi import HTTPException, Request, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -14,7 +12,7 @@ from ...commerce.catalog_queries import (
     license_meta,
     product_stats,
 )
-from ...core.clock import iso_z, utcnow
+from ...core.clock import iso_z, naive_utc, utcnow
 from ...core.models import (
     Account,
     Coupon,
@@ -292,9 +290,7 @@ def _release_snapshot_conflict(payload: ReleaseDeviceRequest, binding) -> str | 
         return "授权绑定的设备已变更，请刷新后重新确认。"
     expected_at = payload.expected_activated_at
     if expected_at is not None:
-        normalized = expected_at
-        if normalized.tzinfo is not None:
-            normalized = normalized.astimezone(UTC).replace(tzinfo=None)
+        normalized = naive_utc(expected_at)
         actual = binding.activated_at
         if actual is None or abs((actual - normalized).total_seconds()) > 1:
             return "授权绑定的设备已变更，请刷新后重新确认。"

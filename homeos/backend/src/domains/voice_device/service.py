@@ -24,6 +24,8 @@ from typing import Any
 
 from sqlalchemy import delete, select, update
 
+from homeos_shared.clock import naive_utc_now
+
 from ...platform.core.db.models import User, VoiceDeviceGrant
 
 logger = logging.getLogger("homeos.voice_device")
@@ -50,7 +52,7 @@ class VoiceDeviceError(Exception):
 
 def utc_now() -> datetime:
     """UTC naive：与库里的 ``DateTime`` 列（无时区）同一口径。"""
-    return datetime.now(UTC).replace(tzinfo=None)
+    return naive_utc_now()
 
 
 def _hash(value: str) -> str:

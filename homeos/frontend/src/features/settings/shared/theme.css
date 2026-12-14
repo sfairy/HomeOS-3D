@@ -1731,8 +1731,8 @@ input.settings-field {
   position: absolute;
   top: -80px;
   right: -60px;
-  width: min(480px, 50vw);
-  height: min(480px, 50vw);
+  width: min(480px, calc(var(--hos-screen-w, 100vw) * 0.5));
+  height: min(480px, calc(var(--hos-screen-w, 100vw) * 0.5));
   border-radius: 50%;
   background: radial-gradient(
     circle,
@@ -2134,7 +2134,7 @@ input.settings-field {
   .settings-shell--compact .settings-sidebar--desktop {
     position: absolute;
     inset: 0 auto 0 0;
-    width: min(86vw, 320px);
+    width: min(calc(var(--hos-screen-w, 100vw) * 0.86), 320px);
     min-width: 0;
     max-width: none;
     height: 100%;

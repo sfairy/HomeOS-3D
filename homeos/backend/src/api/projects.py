@@ -11,7 +11,7 @@ from typing import Any, cast
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
-from sqlalchemy import Table, delete, select, update
+from sqlalchemy import Table, delete, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from .ha.routes import ha_catalog_status
@@ -597,7 +597,21 @@ def _remove_popup_refs_from_drafts(
     被改写的位置同步记录为撤销回执，调用方随响应下发；
     保存失败回滚时整个事务回退，回执不会泄露。
     """
-    for referenced_draft in database.scalars(select(ProjectDraft).where(ProjectDraft.project_id != project_id)):
+    if not removed_popup_ids:
+        return
+    candidates = database.scalars(
+        select(ProjectDraft)
+        .where(ProjectDraft.project_id != project_id)
+        .where(
+            or_(
+                *(
+                    ProjectDraft.document_json.contains(popup_id, autoescape=True)
+                    for popup_id in removed_popup_ids
+                )
+            )
+        )
+    )
+    for referenced_draft in candidates:
         try:
             referenced_document = json.loads(referenced_draft.document_json)
         except (TypeError, json.JSONDecodeError):  # fmt: skip

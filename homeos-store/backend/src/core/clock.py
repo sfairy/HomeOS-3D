@@ -1,20 +1,15 @@
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
+
+from homeos_shared.clock import naive_utc, naive_utc_now
 
 __all__ = ["iso", "iso_micro", "iso_z", "naive_utc", "utcnow"]
 
 
 def utcnow() -> datetime:
     """返回 naive UTC 时间，便于 SQLite 存储与比较。"""
-    return datetime.now(UTC).replace(tzinfo=None)
-
-
-def naive_utc(value: datetime | None) -> datetime | None:
-    """时区归一的**唯一**实现：带时区的值先换算到 UTC，再去掉时区。"""
-    if value is None or value.tzinfo is None:
-        return value
-    return value.astimezone(UTC).replace(tzinfo=None)
+    return naive_utc_now()
 
 
 def iso(value: datetime | None) -> str | None:

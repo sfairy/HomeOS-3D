@@ -16,7 +16,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(5px, 1.4vw, 12px);
+  gap: clamp(5px, calc(1.4 * var(--hos-screen-w, 100vw) / 100), 12px);
   padding-bottom: 2%;
   background: inherit;
   opacity: 0;
@@ -51,7 +51,7 @@
   font-family:
     "Savoye LET", "Snell Roundhand", "Bradley Hand", "Noteworthy", "Hannotate SC", cursive,
     var(--hos-font-sans, sans-serif);
-  font-size: clamp(20px, 5vw, 38px);
+  font-size: clamp(20px, calc(5 * var(--hos-screen-w, 100vw) / 100), 38px);
   font-weight: var(--hos-fw-regular);
   line-height: var(--hos-lh-tight);
 }

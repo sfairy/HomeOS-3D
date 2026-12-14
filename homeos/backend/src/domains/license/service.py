@@ -997,6 +997,19 @@ class LicenseService:
                 self._record_status(state.status)
                 self._record_failure("本地校验", error, sensitive_values=(signed_lease,))
                 raise LicenseClientError(str(error)) from error
+            features = payload.get("features")
+            if not isinstance(features, list) or not all(isinstance(item, str) for item in features):
+                problem = "授权服务器返回的权益列表无效。"
+                state.status = "INVALID"
+                state.last_error = problem
+                database.commit()
+                self._record_status("INVALID", problem)
+                raise LicenseClientError(problem)
+            for token_key in ("sessionToken", "recoveryToken"):
+                if token_key in response and (
+                    not isinstance(response[token_key], str) or not response[token_key].strip()
+                ):
+                    raise LicenseClientError("授权服务器返回的凭证格式无效。", code="LICENSE_RESPONSE_INVALID")
             expires_at = parse_timestamp(payload["expiresAt"])
             issued_at = parse_timestamp(payload["issuedAt"])
             lease_sequence = payload["leaseSequence"]
@@ -1012,13 +1025,15 @@ class LicenseService:
                     for field in ("activationCodeId", "instanceId", "leaseSequence", "sessionId", "leaseId")
                 ):
                     raise LicenseClientError("签名租约与恢复回执不匹配。", code="LICENSE_RESPONSE_INVALID")
-                if confirm and (
-                    payload["sessionId"] != state.session_id
-                    or "sessionToken" in response
-                    or "recoveryToken" in response
-                ):
-                    raise LicenseClientError("确认回执的会话不匹配。", code="LICENSE_RESPONSE_INVALID")
-                if attempt.phase == "ack_pending":
+                if confirm:
+                    if (
+                        payload["sessionId"] != state.session_id
+                        or payload["sessionId"] != attempt.target_session
+                        or "sessionToken" in response
+                        or "recoveryToken" in response
+                    ):
+                        raise LicenseClientError("确认回执的会话不匹配。", code="LICENSE_RESPONSE_INVALID")
+                elif attempt.phase == "ack_pending":
                     if (
                         payload["sessionId"] != attempt.target_session
                         or response["recoveryAttemptExpiresAt"] != attempt.deadline
@@ -1097,8 +1112,8 @@ class LicenseService:
             state.signed_lease = signed_lease
             state.lease_issued_at = issued_at
             state.lease_expires_at = expires_at
-            state.product_edition = "full"
-            state.feature_set = json.dumps(payload["features"], separators=(",", ":"))
+            state.product_edition = lease_product_edition(payload)
+            state.feature_set = json.dumps(features, separators=(",", ":"))
             state.heartbeat_interval_seconds = max(30, int(response.get("heartbeatIn", 300)))
             if "sessionToken" in response:
                 state.encrypted_session_token = self.cipher.encrypt(response["sessionToken"])
@@ -1773,7 +1788,7 @@ class LicenseService:
             "publicKeyFingerprint": self._public_key_fingerprint(),
             "leaseId": state.lease_id,
             "leaseSequence": state.lease_sequence,
-            "edition": (state.product_edition or edition_from_products(visible_products)) if allowed else None,
+            "edition": edition_from_products(visible_products) if allowed else None,
             "features": visible_features if allowed else [],
             "featureAccess": {
                 "editor": _granted(FEATURE_EDITOR),

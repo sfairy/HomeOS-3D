@@ -187,7 +187,7 @@ defineExpose({ open, close })
 
 <style scoped>
 .change-password {
-  width: min(420px, calc(100vw - 32px));
+  width: min(420px, calc(var(--hos-screen-w, 100vw) - 32px));
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 18px;
   background: #0f172a;

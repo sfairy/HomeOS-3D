@@ -11,6 +11,8 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from homeos_shared.clock import naive_utc, naive_utc_now
+
 logger = logging.getLogger("homeos.agent.scheduler")
 
 #: cron 允许的字符集（挡住注入式的怪异表达式）
@@ -23,7 +25,7 @@ MIN_RECURRING_INTERVAL_MINUTES = 5
 
 
 def now_naive() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return naive_utc_now()
 
 
 def parse_iso(raw: Any) -> datetime | None:
@@ -41,9 +43,7 @@ def parse_iso(raw: Any) -> datetime | None:
             return None
     else:
         return None
-    if moment.tzinfo is not None:
-        moment = moment.astimezone(UTC).replace(tzinfo=None)
-    return moment
+    return naive_utc(moment)
 
 
 def localize(moment: datetime, timezone_name: str) -> datetime:
@@ -90,7 +90,7 @@ def next_cron_run(cron: str, timezone_name: str, after: datetime) -> datetime | 
         return None
     if nxt is None:
         return None
-    return nxt.astimezone(UTC).replace(tzinfo=None)
+    return naive_utc(nxt)
 
 
 def delay_minutes(value: Any) -> float | None:

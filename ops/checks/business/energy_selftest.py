@@ -151,7 +151,7 @@ def _energy_guard() -> None:
         EnergyMonitor,
         describe_energy_config,
     )
-    from homeos.backend.src.platform.core.db import models  # noqa: F401
+    from homeos.backend.src.platform.core.db import models  # noqa: F401  # pyright: ignore[reportUnusedImport]
     from homeos.backend.src.platform.core.db.database import Base
     from homeos.backend.src.platform.core.db.models import EnergyUsageDaily
 

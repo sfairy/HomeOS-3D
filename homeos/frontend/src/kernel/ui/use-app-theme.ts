@@ -2,6 +2,7 @@
 import { onMounted, onUnmounted } from 'vue'
 import { getConfigSection, onConfigChange } from '@/kernel/config/frontend-config.store'
 import type { ConfigChangeListener } from '@/kernel/config/frontend-config.types'
+import { normalizeHexColor } from '@homeos/shared/utils/color'
 import { hexToRgb, resolveReadableAccent } from '@/kernel/ui/color'
 
 /** 已提示过的不可读强调色，避免配置变更时刷屏。 */
@@ -21,8 +22,12 @@ function applyUiConfig(ui: { accentColor?: string } | null | undefined) {
   const root = document.documentElement
   const configured = ui?.accentColor?.trim() || '#0A84FF'
   const accent = resolveReadableAccent(configured)
-  if (accent !== configured.toUpperCase() && !warnedAccents.has(configured)) {
-    warnedAccents.add(configured)
+  // 与 resolveReadableAccent 内部一致：按归一化后的小写 HEX 比较，
+  // 否则合法颜色会因大小写不同被误判为「已回落」而刷警告。
+  const normalizedConfigured = normalizeHexColor(configured)
+  const warnKey = normalizedConfigured ?? configured
+  if (accent !== normalizedConfigured && !warnedAccents.has(warnKey)) {
+    warnedAccents.add(warnKey)
     console.warn(`[theme] accentColor ${configured} 与深色画布或按钮文字对比度不足，已回落到 ${accent}。`)
   }
   const rgb = hexToRgb(accent)

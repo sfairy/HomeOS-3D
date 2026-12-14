@@ -7,10 +7,12 @@ import contextlib
 import logging
 import time
 from collections.abc import Callable
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from typing import Any, TypeVar
 
 from sqlalchemy import and_, delete, func, or_, select
+
+from homeos_shared.clock import naive_utc_now
 
 from .config_loader import (
     NotificationDeduplicator,
@@ -698,7 +700,7 @@ class NotificationService:
 
     async def get_stats(self, hours: Any = None, source: str | None = None) -> dict[str, Any]:
         window_hours = clamp_notification_stats_hours(hours, 24)
-        since = datetime.now(UTC).replace(tzinfo=None) - timedelta(hours=window_hours)
+        since = naive_utc_now() - timedelta(hours=window_hours)
         source_filter = (source or "").strip()
         source_condition = build_notification_source_conditions(source_filter) if source_filter else None
 

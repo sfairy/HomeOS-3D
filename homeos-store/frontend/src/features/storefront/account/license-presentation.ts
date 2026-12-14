@@ -22,10 +22,17 @@ export function licenseTitle(item: StoreLicense, index: number, total: number): 
   return item.userLabel || `主授权 #${total - index}`;
 }
 
+const DATE_FORMAT = new Intl.DateTimeFormat("zh-CN", { year: "numeric", month: "numeric", day: "numeric" });
+
+function formatDate(value: unknown): string {
+  const date = new Date(String(value));
+  return Number.isNaN(date.getTime()) ? "—" : DATE_FORMAT.format(date);
+}
+
 export function licensePeriod(item: StoreLicense): string {
   if (!item.accessExpiresAt) return item.validityDays ? `${item.validityDays} 天` : "永久授权";
-  const start = item.accessStartedAt ? new Date(String(item.accessStartedAt)).toLocaleDateString("zh-CN") : "发卡日";
-  const end = new Date(String(item.accessExpiresAt)).toLocaleDateString("zh-CN");
+  const start = item.accessStartedAt ? formatDate(item.accessStartedAt) : "发卡日";
+  const end = formatDate(item.accessExpiresAt);
   return `${start} 至 ${end}`;
 }
 

@@ -68,7 +68,7 @@ useBodyScrollLock(visible, 'LandscapePrompt')
 }
 
 .hos-landscape-prompt__card {
-  width: min(360px, calc(100vw - 48px));
+  width: min(360px, calc(var(--hos-screen-w, 100vw) - 48px));
   padding: 24px 20px;
   border-radius: var(--hos-radius-card);
   border: 1px solid var(--hos-glass-border);

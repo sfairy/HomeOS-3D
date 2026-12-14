@@ -4,6 +4,7 @@ import { brightnessToPercent } from '@/domain/entity/control/light'
 import { volumeLevelToPercent } from '@/domain/entity/control/media-player'
 import { formatLocaleString } from '@/kernel/format/text'
 import { resolveTemperatureUnit } from '@/domain/entity/temperature-unit'
+import { formatDurationSecondsClock as formatDurationSeconds } from '@homeos/shared/format/duration'
 
 const MEASUREMENT_ATTR_KEYS = new Set([
   'temperature',
@@ -440,15 +441,6 @@ function defaultUnitForKey(key: string): string | null {
   if (key === 'humidity' || key === 'current_humidity' || key === 'target_humidity' || key === 'cloud_coverage')
     return '%'
   return null
-}
-
-function formatDurationSeconds(sec: number): string {
-  const totalSeconds = Math.max(0, Math.round(sec))
-  const h = Math.floor(totalSeconds / 3600)
-  const minutes = Math.floor((totalSeconds % 3600) / 60)
-  const seconds = totalSeconds % 60
-  if (h > 0) return `${h}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
-  return `${minutes}:${String(seconds).padStart(2, '0')}`
 }
 
 function formatPlainNumber(value: number): string {

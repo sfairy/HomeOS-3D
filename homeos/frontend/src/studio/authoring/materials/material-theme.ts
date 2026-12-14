@@ -19,6 +19,7 @@
  * `applyNaturalWoodThemeIfActive` —— 具体见 `studio-external-models.ts` 的调用顺序。
  */
 
+import { clampOr } from '@homeos/shared/math/clamp'
 import {
   MATERIAL_THEME_SLOTS,
   MATERIAL_THEME_SURFACE_SAMPLER_BUDGET,
@@ -353,8 +354,8 @@ function themeContentSignature(theme: MaterialThemeDocument | null): string {
 }
 
 function clampNumber(value: unknown, low: number, high: number, fallback: number): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
-  return Math.min(high, Math.max(low, value))
+  if (typeof value !== 'number') return fallback
+  return clampOr(value, low, high, fallback)
 }
 
 /**

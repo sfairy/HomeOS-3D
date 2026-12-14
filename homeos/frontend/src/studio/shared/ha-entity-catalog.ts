@@ -38,6 +38,7 @@ export async function readHAEntityCatalog(
   let offset = 0
   let total: number | null = null
   let snapshot: { source: unknown; revision: unknown; scope: unknown } | null = null
+  let completed = false
   for (let pageIndex = 0; pageIndex < maxPages; pageIndex += 1) {
     const page = await fetchPage(pageSize, offset)
     if (!page || typeof page !== 'object') {
@@ -64,9 +65,9 @@ export async function readHAEntityCatalog(
     if (snapshot === null) {
       snapshot = current
     } else if (
-      (current.source !== undefined && current.source !== snapshot.source) ||
-      (current.revision !== undefined && current.revision !== snapshot.revision) ||
-      (current.scope !== undefined && current.scope !== snapshot.scope)
+      current.source !== snapshot.source ||
+      current.revision !== snapshot.revision ||
+      current.scope !== snapshot.scope
     ) {
       throw new EntityCatalogError(
         current.source !== snapshot.source ? 'HA_SOURCE_CHANGED' : 'HA_CATALOG_CHANGED',
@@ -83,8 +84,20 @@ export async function readHAEntityCatalog(
       entities.push(item)
     }
     offset += page.items.length
-    if (page.items.length === 0) break
-    if (total !== null ? entities.length >= total : page.items.length < limit) break
+    if (page.items.length === 0 || page.items.length < limit) {
+      if (total !== null && offset < total) {
+        throw new EntityCatalogError('HA_CATALOG_CHANGED', '目录已更新，请稍后重试。')
+      }
+      completed = true
+      break
+    }
+    if (total !== null && offset >= total) {
+      completed = true
+      break
+    }
+  }
+  if (!completed) {
+    throw new EntityCatalogError('HA_CATALOG_INVALID', '实体目录分页超出上限。')
   }
   return entities
 }

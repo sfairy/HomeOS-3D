@@ -11,8 +11,10 @@ import hashlib
 import json
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from typing import Any
+
+from homeos_shared.clock import naive_utc_now
 
 from ...platform.core.runtime.numbers import iso_seconds_or_none
 from ...platform.core.runtime.text import clean_text
@@ -40,7 +42,7 @@ _RAW_PROMPT_KEYS = ("rawPrompt", "raw_prompt", "intent_text", "intentText")
 
 
 def naive_now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return naive_utc_now()
 
 
 def first(source: dict[str, Any], keys: tuple[str, ...]) -> Any:

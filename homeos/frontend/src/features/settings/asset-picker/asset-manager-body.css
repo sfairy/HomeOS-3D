@@ -48,7 +48,7 @@
   min-height: 0;
 }
 
-.asset-grid {
+.asset-manager .asset-grid {
   flex: 1;
   min-height: 0;
   overflow-y: auto;

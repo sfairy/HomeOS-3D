@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +17,7 @@ from ...commerce.order_status import (
     FULFILLABLE_STATUSES as ORDER_FULFILLABLE_STATUSES,
 )
 from ...commerce.order_status import ORDER_STATUS_LABELS
-from ...core.clock import iso, iso_z, utcnow
+from ...core.clock import iso, iso_z, naive_utc, utcnow
 from ...core.deps import AdminAccount, SettingsDep
 from ...core.models import (
     Account,
@@ -40,11 +40,7 @@ logger = logging.getLogger(__name__)
 def _naive_utc(value: datetime | None) -> datetime | None:
     """把后台传入的时间统一成 naive UTC。
     """
-    if value is None:
-        return None
-    if value.tzinfo is None:
-        return value
-    return value.astimezone(UTC).replace(tzinfo=None)
+    return naive_utc(value)
 
 
 def _admin_actor(admin: AdminAccount) -> str:

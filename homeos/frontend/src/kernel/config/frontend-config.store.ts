@@ -1,6 +1,7 @@
 /** 前端公共配置（AppPublicConfig）状态管理 */
 import { ref } from 'vue'
 import { logger } from '@/kernel/core/logger'
+import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 import { AGENT_QUICK_PROMPTS } from '@/kernel/index'
 import { SS_DEFAULTS } from '@/kernel/index'
 import type { ClientPowerWakePublic } from '@homeos/shared'
@@ -267,10 +268,9 @@ interface CachedConfig {
 }
 
 function readCachedConfig(): Partial<AppPublicConfig> | null {
-  if (typeof localStorage === 'undefined') return null
+  const raw = readLocalStorage(CONFIG_CACHE_KEY)
+  if (!raw) return null
   try {
-    const raw = localStorage.getItem(CONFIG_CACHE_KEY)
-    if (!raw) return null
     const parsed = JSON.parse(raw) as CachedConfig
     if (!parsed?.data || typeof parsed.at !== 'number') return null
     if (Date.now() - parsed.at > CONFIG_CACHE_TTL_MS) return null
@@ -282,10 +282,10 @@ function readCachedConfig(): Partial<AppPublicConfig> | null {
 }
 
 function writeCachedConfig(data: Partial<AppPublicConfig> | null | undefined): void {
-  if (!data || typeof localStorage === 'undefined') return
+  if (!data) return
+  const payload: CachedConfig = { at: Date.now(), data }
   try {
-    const payload: CachedConfig = { at: Date.now(), data }
-    localStorage.setItem(CONFIG_CACHE_KEY, JSON.stringify(payload))
+    writeLocalStorage(CONFIG_CACHE_KEY, JSON.stringify(payload))
   } catch {
     // 写失败不影响本次运行（配置已在内存里）。
   }

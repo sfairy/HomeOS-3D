@@ -1,4 +1,5 @@
 import { getEntityDisplayName } from '@/domain/entity/derived'
+import { formatDurationMsHm, formatDurationMsHmPadded } from '@homeos/shared/format/duration'
 
 /**
  * 天启（tianqi）气象站「生活指数」实体约定。
@@ -355,16 +356,7 @@ export function formatDaylightDuration(sunrise: Date | null, sunset: Date | null
   if (!sunrise || !sunset) return ''
   const diff = sunset.getTime() - sunrise.getTime()
   if (diff <= 0) return ''
-  const h = Math.floor(diff / 3_600_000)
-  const m = Math.floor((diff % 3_600_000) / 60_000)
-  return `日照 ${h}h${m}m`
-}
-
-function formatDurationShort(ms: number): string {
-  if (ms <= 0) return ''
-  const h = Math.floor(ms / 3_600_000)
-  const m = Math.floor((ms % 3_600_000) / 60_000)
-  return h > 0 ? `${h}h${m}m` : `${m}m`
+  return `日照 ${formatDurationMsHmPadded(diff)}`
 }
 
 /** 距下一次日出/日落的倒计时文案（Hub 嵌入紧凑展示） */
@@ -378,7 +370,7 @@ export function formatSunCountdown(
   if (!target) return ''
   const diff = target.getTime() - nowMs
   if (diff <= 0) return isDay ? '已日落' : '已日出'
-  const time = formatDurationShort(diff)
+  const time = formatDurationMsHm(diff)
   return isDay ? `距日落 ${time}` : `距日出 ${time}`
 }
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import logging
 
-from sqlalchemy import func, select, update
+from sqlalchemy import exists, func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -93,13 +93,13 @@ def _pick_free_code(session: Session, account: Account) -> str:
     """
     for _ in range(32):
         candidate = new_referral_code()
-        taken = session.scalars(
-            select(ReferralWallet.id).where(ReferralWallet.code == candidate)
-        ).first()
-        other = session.scalars(
-            select(Account.id).where(Account.referral_code == candidate)
-        ).first()
-        if taken is None and other is None:
+        taken = session.scalar(
+            select(
+                exists().where(ReferralWallet.code == candidate)
+                | exists().where(Account.referral_code == candidate)
+            )
+        )
+        if not taken:
             account.referral_code = candidate
             return candidate
     raise RuntimeError("无法生成唯一邀请码，请稍后重试。")

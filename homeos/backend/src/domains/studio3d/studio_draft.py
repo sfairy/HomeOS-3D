@@ -23,12 +23,23 @@ def normalize_legacy_ids(scene: dict) -> dict:
     if not isinstance(floors, list):
         return normalized
     seen: set[str] = set()
+    existing = {
+        floor.get("id")
+        for floor in floors
+        if isinstance(floor, dict) and isinstance(floor.get("id"), str) and floor["id"].strip()
+    }
     for floor_index, floor in enumerate(floors):
         if not isinstance(floor, dict):
             continue
         floor_id = floor.get("id")
         if not isinstance(floor_id, str) or not floor_id.strip() or floor_id in seen:
-            floor_id = f"floor-{floor_index + 1}"
+            base_id = f"floor-{floor_index + 1}"
+            candidate = base_id
+            suffix = 2
+            while candidate in seen or candidate in existing:
+                candidate = f"{base_id}-{suffix}"
+                suffix += 1
+            floor_id = candidate
             floor["id"] = floor_id
         seen.add(floor_id)
         payload = floor.get("scene")
@@ -39,7 +50,10 @@ def normalize_legacy_ids(scene: dict) -> dict:
             if not isinstance(entries, list):
                 continue
             for entry_index, entry in enumerate(entries):
-                if isinstance(entry, dict) and not isinstance(entry.get("id"), str):
+                if not isinstance(entry, dict):
+                    continue
+                entry_id = entry.get("id")
+                if not isinstance(entry_id, str) or not entry_id.strip():
                     entry["id"] = f"{floor_id}-{key}-{entry_index + 1}"
     return normalized
 

@@ -382,7 +382,7 @@
                     <option value="">全部分类</option>
                 </select>
                 <input id="global-log-search" type="search" maxlength="128" placeholder="搜索来源、分类或内容"
-                    autocomplete="off">
+                    aria-label="搜索全局日志" autocomplete="off">
                 <button id="global-log-refresh" type="button">刷新</button>
                 <button id="global-log-copy" type="button">复制筛选结果</button>
             </div>

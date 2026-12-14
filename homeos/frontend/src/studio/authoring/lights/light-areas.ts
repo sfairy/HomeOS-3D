@@ -7,6 +7,7 @@ import { clamp } from '../plan/geometry'
 import { lightAngleLimitForType, lightPresetFor } from './app-light-data'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { type StudioAppContext } from '../app-context'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 
 /** 按区域头的拖放结果重排区域顺序。 */
 export function moveAreaRow(runtime: StudioAppRuntime, draggedAreaId: any, targetAreaId: any, insertAfterFlag: any) {
@@ -93,19 +94,15 @@ export async function refreshLightAreasFromHa(runtime: StudioAppRuntime) {
 }
 
 export function readSavedLightAreaOrder(runtime: StudioAppRuntime): string[] {
-  try {
-    const savedOrder = JSON.parse(window.localStorage.getItem(runtime.LIGHT_AREA_ORDER_STORAGE_KEY) || '[]')
-    return Array.isArray(savedOrder) ? savedOrder.map((areaIdItem) => String(areaIdItem)) : []
-  } catch (lightAreaOrderError: any) {
-    return []
-  }
+  const savedOrder = readLocalStorageJson<unknown>(runtime.LIGHT_AREA_ORDER_STORAGE_KEY, [])
+  return Array.isArray(savedOrder) ? savedOrder.map((areaIdItem) => String(areaIdItem)) : []
 }
 
 export function persistLightAreaOrder(runtime: StudioAppRuntime) {
   try {
-    window.localStorage.setItem(
+    writeLocalStorageJson(
       runtime.LIGHT_AREA_ORDER_STORAGE_KEY,
-      JSON.stringify(runtime.appCtx.lightAreaRecords.map((areaRecord) => areaRecord.areaId)),
+      runtime.appCtx.lightAreaRecords.map((areaRecord) => areaRecord.areaId),
     )
   } catch (lightAreaOrderError: any) {
     /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */

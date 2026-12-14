@@ -123,9 +123,7 @@ def verify(connection: sqlite3.Connection, days: int = 2) -> int:
 
 def rebuild(connection: sqlite3.Connection, days: int | None, batch: int) -> int:
     tz = _resolve_timezone(connection)
-    # ``--days N`` 只重算最近 N 天，就必须只删这 N 天的汇总：旧实现无条件
-    # ``DELETE FROM event_log_stats_hourly`` 再只回填 N 天，超出保留期的历史桶被永久抹掉
-    # （脚本自己的文档还推荐「改时区后跑 --rebuild --days 7」，等于每次都清空历史）。
+    # ``--days N`` 只重算最近 N 天，就必须只删这 N 天的汇总，否则超出保留期的历史桶会被抹掉。
     if days is None:
         connection.execute("DELETE FROM event_log_stats_hourly")
     else:

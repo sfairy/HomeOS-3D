@@ -194,7 +194,7 @@ __all__ = [
 import re
 from typing import Literal
 
-from ..alerts.messages import format_security_alarm_message
+from ..alerts.messages import format_security_alarm_message  # pyright: ignore[reportUnusedImport]
 
 HazardSensorKind = Literal["smoke", "gas", "leak"]
 

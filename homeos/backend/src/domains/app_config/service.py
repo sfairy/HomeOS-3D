@@ -13,6 +13,8 @@ import threading
 from datetime import UTC, datetime
 from typing import Any
 
+from homeos_shared.clock import naive_utc
+
 from .constants import (
     APP_CONFIG_SCHEMA_VERSION,
     CONFIG_AUDIT_STORAGE_ID,
@@ -98,17 +100,14 @@ def _as_naive_utc(value: datetime) -> datetime:
     ``can't compare offset-naive and offset-aware datetimes`` —— 这个异常会被外层
     ``except`` 吞掉，表现得像"没有外部写入"，正好把双写问题藏起来。
     """
-    return value.astimezone(UTC).replace(tzinfo=None) if value.tzinfo is not None else value
+    return naive_utc(value)
 
 
 def _parse_iso(value: str) -> datetime:
     text = str(value or "").strip()
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
-    parsed = datetime.fromisoformat(text)
-    if parsed.tzinfo is not None:
-        parsed = parsed.astimezone(UTC).replace(tzinfo=None)
-    return parsed
+    return naive_utc(datetime.fromisoformat(text))
 
 
 class AppConfigService:

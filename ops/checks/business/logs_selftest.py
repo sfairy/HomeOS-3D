@@ -30,7 +30,7 @@ def _event_log() -> None:
     from homeos.backend.src.domains.logs import event_log as event_log_module
     from homeos.backend.src.domains.logs import event_log_report as report_module
     from homeos.backend.src.domains.logs.event_log import EventLogService
-    from homeos.backend.src.platform.core.db import models  # noqa: F401
+    from homeos.backend.src.platform.core.db import models  # noqa: F401  # pyright: ignore[reportUnusedImport]
     from homeos.backend.src.platform.core.db.models import EventLog
     from homeos.backend.src.schema_assembly import create_all_schemas
 

@@ -1,50 +1,32 @@
-# HomeOS —— 管理员 / 开发者部署：授权商店 + 主应用同机（自包含，不需要 .env）
-#
+# HomeOS —— 管理员 / 开发者部署：商店 + 主应用同机（自包含，不需要 .env）
 #   docker compose up -d
 #
-# 不变式：用这份文件，商店与主应用永远在同一台机器、同一个网络。主应用出站固定走服务名
-# http://homeos-store:8802，授权公钥走共享卷（启动时不联网，且与商店侧同一路径
-# /data/client-keys）。客户机那份是
-# docker-compose.app.yml（只有主应用，商店地址写死公网域名）。
+# 商店与主应用永远同机、同网络：
+#   · 容器出站：APP_LICENSE_SERVER_URL=http://homeos-store:8802（写死，别改成域名）
+#   · 授权公钥：共享卷，两侧同一路径 /data/client-keys（启动不联网）
+# 客户机用 docker-compose.app.yml（只有主应用，商店地址写死公网域名）。
 #
-# 四条地址链路，别混：
-#   ① 容器 → 商店      APP_LICENSE_SERVER_URL=http://homeos-store:8802（写死，别改成域名）
-#   ② 浏览器 → 主应用  https://homelife.iepose.cn（穿透）/ http://<IP>:8801、https://<IP>:8803（内网）
-#   ③ 浏览器 → 商店    默认**一律走公网域名** https://homelifepay.iepose.cn（APP_STORE_URL
-#                      显式写死，见下方 environment）。注册 / 激活 / 商店入口因此永远不会
-#                      落到 `<局域网IP>:8802`。要让局域网用户走同机商店，再覆盖 APP_STORE_URL。
-#                      商店端口默认发布到 0.0.0.0，所以 `http://<IP>:8802` 本身是通的。
-#   ④ 支付平台 → 商店  由 STORE_BASE_URL 推导的回调地址（必须填公网域名）
+# 四条地址链路：
+#   ① 容器 → 商店      http://homeos-store:8802
+#   ② 浏览器 → 主应用  https://homelife.iepose.cn（公网）/ http://<IP>:8801、https://<IP>:8803（内网）
+#   ③ 浏览器 → 商店    默认公网 https://homelifepay.iepose.cn（可覆盖 APP_STORE_URL 走 http://<IP>:8802）
+#   ④ 支付平台 → 商店  由 STORE_BASE_URL 推导的回调地址（须公网域名）
 #
-# 入口组合（两条入口必须同时可用，缺一不可）：
-#   ├ 内网  http://<IP>:8801 · https://<IP>:8803（自签）· 商店 http://<IP>:8802
-#   └ 公网  https://homelife（主应用）· https://homelifepay（商店），TLS 在隧道/跳板机边缘终止
-#   公网只解析到一个域名时，另一条入口的链接会指不过去；两条都要映射（见 TUNNEL-ACCESS.md）。
-#
-# 端口：8801 / 8803 主应用（HTTP / 镜像内置自签 HTTPS）、8802 商店（HTTP）。
-# 商店不提供 HTTPS，也没有 8804 —— 公网 TLS 只终止在隧道 / 跳板机的 80·443 上。
-# 穿透回灌：主应用 → 127.0.0.1:8801，商店 → 127.0.0.1:8802（TLS 只终止在隧道边缘）。
+# 入口：
+#   内网 http://<IP>:8801 · https://<IP>:8803（自签）· 商店 http://<IP>:8802
+#   公网 https://homelife、https://homelifepay（TLS 在隧道 / 反代边缘终止）
+#   两个域名都要解析并映射（见 TUNNEL-ACCESS.md）；商店无 HTTPS 端口（没有 8804）。
 #
 # 首次启动：
 #   sudo mkdir -p /host/etc /host/sys/class/dmi
 #   sudo ln -sfn /etc/machine-id   /host/etc/machine-id
-#   sudo ln -sfn /sys/class/dmi/id /host/sys/class/dmi/id     # 必须在首次 up 之前建好
+#   sudo ln -sfn /sys/class/dmi/id /host/sys/class/dmi/id
 #   docker compose up -d
-#   docker logs homeos-store 2>&1 | grep -m1 SETUP-TOKEN=     # 用它打开 /setup 建管理员
+#   docker logs homeos-store 2>&1 | grep -m1 SETUP-TOKEN=   # 打开 /setup 建管理员
 #
-# 后续步骤（发激活码、客户机注册）、公网接入、内网穿透、上线自检：
-#   根 README §5（部署）· ops/deploy/（反代与隧道配置示例）· 本文件与 .env.example 的注释
-#
-# 升级：docker compose pull && docker compose up -d。永远不要 down -v（会连数据卷一起删）。
-#
-# 备份包放在本文件同目录的 ./backups（bind mount 到容器 /data/backups）：服务器全量 /
-# 自动备份 / 网页导出的 .habackup 都在那里，宿主机直接可见，换机时整目录拷走即可。
-# 首次 up 前不必手工建 —— Docker 会建；但宿主目录属主必须是容器 uid 1000（entrypoint 会校正）。
-#
-# UI 素材放在本文件同目录的 ./assets（bind mount 到容器 /app/assets）：图标 / 背景图 /
-# 音效 / Logo 直接在宿主机替换同名文件即可，刷新页面生效，不用重建镜像。首次启动由
-# entrypoint 从镜像内置种子（/app/assets-default）铺入空子目录；已有内容的子目录不动，
-# 因此替换过的不会被覆盖、删掉的单个文件也不会复活。恢复出厂默认：清空该子目录后 restart。
+# 详见 README §5、ops/deploy/、.env.example。
+# 升级：docker compose pull && docker compose up -d；切勿 down -v（会删数据卷）。
+# ./backups、./assets 挂载到容器：备份包宿主机可见；UI 素材可直接替换，刷新生效。
 
 name: homeos
 
@@ -54,25 +36,14 @@ services:
     container_name: homeos-store
     restart: unless-stopped
     stop_grace_period: 30s
-    # 容器硬化：入口脚本需要 root 做 chown / setuid，因此不能 cap_drop ALL；
-    # 但禁止「再提权」（no-new-privileges 会拦掉 setuid 二进制与 capability 增益）。
+    # 入口脚本需 root 做 chown / setuid，不能 cap_drop ALL；禁止再提权。
     security_opt:
       - no-new-privileges:true
     ports:
-      # 只发布 8802：局域网直连与公网反代 / 隧道都从这里进。
-      #
-      # 默认绑 0.0.0.0（整个宿主机所有网卡）。理由：内网穿透 / 反代多数跑在宿主上，
-      # 目标习惯性写成 `http://<宿主局域网IP>:8802` —— 只绑回环时那个地址必然连不上，
-      # 而容器日志里的「监听 0.0.0.0:8802」是**容器内视角**，与宿主发布了什么无关，
-      # 于是表现为「服务明明起来了、穿透却报目标不在线」。
-      #
-      # 代价要说清：商店没有内置 TLS，绑 0.0.0.0 等于把管理后台与会话 Cookie 明文
-      # 暴露给整个局域网（Docker 端口映射还会绕过 ufw / firewalld）。两种收窄方式：
-      #   1. 公网接入用隧道 / 反代时，**最安全的做法**是把它绑回环，并让隧道目标写
-      #      `http://127.0.0.1:8802`（此时商店看到的对端就是回环，转发头天然被采信）：
-      #          STORE_BIND=127.0.0.1
-      #   2. 要保留局域网直连又不想监听所有网卡：钉死某个网卡地址（换 IP 会失效）：
-      #          STORE_BIND=192.168.1.20
+      # 默认绑 0.0.0.0：方便宿主上的隧道 / 反代直连；可用 STORE_BIND 收窄：
+      #   公网走隧道 → STORE_BIND=127.0.0.1，隧道目标写 http://127.0.0.1:8802
+      #   保留局域网直连 → STORE_BIND=192.168.1.20（钉死网卡 IP）
+      # 注意：商店无内置 TLS，绑 0.0.0.0 会明文暴露管理后台（Docker 还会绕过防火墙）。
       - "${STORE_BIND:-0.0.0.0}:8802:8802"
     environment:
       APP_ENVIRONMENT: production
@@ -82,32 +53,21 @@ services:
       APP_CLIENT_KEYS_DIR: /data/client-keys
       STORE_HOST: 0.0.0.0
       STORE_PORT: "8802"
-      # 商店的对外身份：支付回调、同源判定、商店链接都按它推导。
-      # 必须是公网域名（不能是 8802 / 服务名）；内网 http 直连是另一个入口，不改这里。
-      # 换域名时用同名环境变量覆盖，别改这份被跟踪的文件（改完容易连自己的域名一起提交）。
+      # 商店对外身份：支付回调 / 同源判定 / 商店链接都按它推导，须公网域名。
+      # 换域名用环境变量覆盖，别改这份被跟踪的文件。
       STORE_BASE_URL: ${STORE_BASE_URL:-https://homelifepay.iepose.cn}
-      # 站点默认客服邮箱（只影响新建站点；之后在 /admin 改）。留空 = 内置默认值。
+      # 默认客服邮箱（仅影响新建站点，之后可在 /admin 改）；留空用内置默认。
       STORE_SUPPORT_EMAIL: ${STORE_SUPPORT_EMAIL:-}
-      # 会话 Cookie 的 Secure：auto = 按本次请求实际协议判定（https 带、内网 http 不带）。
-      # true / false 只适合单一协议部署，双入口请保持 auto。依赖入口透传 X-Forwarded-Proto。
+      # 会话 Cookie Secure：auto = 按请求实际协议判定（双入口必须保持 auto）。
       STORE_COOKIE_SECURE: "auto"
-      # 可信代理：只列**精确地址**，绝不填整个私网段 —— 同网段任意容器都能带
-      # X-Forwarded-For 冒充任意来源 IP，绕过 MCP 白名单与按 IP 的登录/注册限流。
-      #   127.0.0.1,::1   —— 容器内回环。
-      #   172.28.0.1      —— 本机作为代理的那条路：隧道 / 反代在**宿主机**上，目标是
-      #                      `http://<宿主局域网IP>:8802` 时，商店看到的 TCP 对端就是
-      #                      compose 网桥网关（本文件固定子网 172.28.0.0/24 → 网关 .1）。
-      #                      LAN 设备直连已发布端口时源是它自己的真实 IP（不被信任），
-      #                      所以这里放开网关不会让直连方伪造来源。
-      # 改过 HOMEOS_NET_SUBNET 时网关跟着变（<子网>.1），请覆盖本变量。
-      # 解析不到这个值时它退化成「不信任何转发头」：HTTPS 入口的 Session Cookie 会
-      # 不带 Secure、HSTS 也不发，且所有经代理的请求共用一个限流桶（登录仍可用）。
+      # 可信代理：只列精确地址，绝不填整个私网段（否则可伪造 X-Forwarded-For）。
+      #   127.0.0.1,::1 —— 容器内回环
+      #   172.28.0.1     —— compose 网桥网关（宿主反代 / 隧道访问 <宿主IP>:8802 时的对端）
+      # 改过 HOMEOS_NET_SUBNET 时网关同步变为 <子网>.1，请覆盖本变量；
+      # 解析失败 = 不信任何转发头（HTTPS Cookie 不带 Secure、HSTS 不发、限流共桶）。
       STORE_TRUSTED_PROXIES: ${STORE_TRUSTED_PROXIES:-127.0.0.1,::1,172.28.0.1}
-      # 商店没有任何 HTTPS 入口：内网 http://<IP>:8802，公网由隧道 / 反代在 80·443 终止 TLS。
-      # 验证码投递：log = 只写容器日志（首装够用）。公开售卖前请在 /admin 配好 SMTP，
-      # 否则客户收不到验证码。
-      # fail-closed：log 模式下不再把明文验证码写进日志；本机首装要看码时临时设置
-      # STORE_LOG_PLAINTEXT_CODE: "1"，装完请删掉这一行。
+      # 验证码投递：log = 只写容器日志；正式售卖前请在 /admin 配好 SMTP。
+      # 默认 fail-closed 不记录明文验证码，本机首装看码可临时设 STORE_LOG_PLAINTEXT_CODE=1。
       STORE_MAIL_MODE: log
     volumes:
       - homeos-store-data:/data
@@ -115,22 +75,18 @@ services:
       - homeos-client-keys:/data/client-keys
     networks:
       - homeos-net
-    # ── 资源与日志上限（性能报告 B1）──────────────────────────────────────────
-    # 依据：实测稳态 RSS ~157MB（应用 / 商店同镜像族）。内存给 ~3 倍余量，防止泄漏式增长撞满
-    # 宿主；cpus 限单核（商店是轻负载 HTTP 服务）；pids 防 fork 炸弹 / 线程泄漏。
-    # 全部可用环境变量覆盖，不必改这份被跟踪的文件：HOMEOS_STORE_MEM_LIMIT / _CPUS / _PIDS_LIMIT、
-    # HOMEOS_LOG_MAX_SIZE / HOMEOS_LOG_MAX_FILE。
+    # 资源与日志上限，均可用环境变量覆盖：
+    # HOMEOS_STORE_MEM_LIMIT / _CPUS / _PIDS_LIMIT、HOMEOS_LOG_MAX_SIZE / _MAX_FILE。
     mem_limit: ${HOMEOS_STORE_MEM_LIMIT:-512m}
     cpus: ${HOMEOS_STORE_CPUS:-1.0}
     pids_limit: ${HOMEOS_STORE_PIDS_LIMIT:-512}
     logging:
-      # 默认 json-file 日志会无限增长（长期运行写满宿主磁盘）；单文件 10MB × 3 个轮转。
+      # json-file 轮转，防止日志写满宿主磁盘。
       driver: json-file
       options:
         max-size: ${HOMEOS_LOG_MAX_SIZE:-10m}
         max-file: ${HOMEOS_LOG_MAX_FILE:-3}
     healthcheck:
-      # 商店只有一个对外服务端口：8802。
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8802/healthz >/dev/null"]
       interval: 30s
       timeout: 5s
@@ -140,119 +96,78 @@ services:
   homeos:
     image: ghcr.io/sfairy/homeos:latest
     container_name: homeos
-    # 固定 hostname：授权实例指纹会把它编进去，换掉等于换设备。
+    # 固定 hostname：授权指纹会把它编进去，换掉等于换设备。
     hostname: homeos
     restart: unless-stopped
     stop_grace_period: 30s
-    # 容器硬化：入口脚本需要 root 做 chown / setuid，因此不能 cap_drop ALL；
-    # 但禁止「再提权」（no-new-privileges 会拦掉 setuid 二进制与 capability 增益）。
+    # 入口脚本需 root 做 chown / setuid，不能 cap_drop ALL；禁止再提权。
     security_opt:
       - no-new-privileges:true
-    # 商店先 healthy 再起主应用，省掉首次启动取公钥的等待。
+    # 商店先 healthy 再起主应用，省掉首次取公钥的等待。
     depends_on:
       homeos-store:
         condition: service_healthy
     ports:
-      # 8801：HTTP 直连；8803：内置 Caddy 的 HTTPS（自签证书）。
+      # 8801：HTTP 直连；8803：内置 Caddy HTTPS（自签证书）。
       - "8801:8801"
       - "8803:8803"
     environment:
       APP_ENVIRONMENT: production
-      # 容器出站：同项目服务名，永远不用改（换 IP / 域名 / 入口抖动都不影响）。
+      # 容器出站：同项目服务名，无需修改。
       APP_LICENSE_SERVER_URL: http://homeos-store:8802
-      # 浏览器打开的商店地址（登录页「忘记密码 / 商店」，以及注册页 / 激活页的购买入口）。
-      # 与上一行用途不同，别混：上一行是容器出站，这一行是**浏览器**要打开的绝对地址。
-      #
-      # 默认写死公网域名，并故意与 STORE_BASE_URL 同域：注册 / 激活 / 商店链接一律走公网，
-      # 不会因为访问者从局域网 IP 打开主应用就被推导成 `<同一 IP>:8802`。商店端口本身
-      # 默认已发布到 0.0.0.0，所以想让局域网用户也走同机商店，只需覆盖这一行：
-      #   APP_STORE_URL=http://<宿主IP>:8802
-      # 推导逻辑（未显式配置时）见 domains/store/discovery.py：商店声明 STORE_BASE_URL 时
-      # 声明优先，只有没声明才拼同机端口。
+      # 浏览器打开的商店地址（登录页 / 注册页 / 激活页入口），默认公网域名。
+      # 想让局域网用户走同机商店，覆盖为 http://<宿主IP>:8802。
       APP_STORE_URL: ${APP_STORE_URL:-https://homelifepay.iepose.cn}
-      # 授权公钥目录：**全部分部署形态都是 /data/client-keys**（镜像默认、客户机 compose、
-      # 这里的同机部署）。差别只在「这份文件从哪来」，不在路径名：
-      #   · 同机 → 商店写出的 homeos-client-keys 卷按只读挂到同一路径（下面 volumes）；
-      #   · 客户机 → 数据卷内缓存，首次联网向商店取回。
-      # 不要再引入第二个路径（历史上的 /shared-keys 已废弃）：路径一多，排查「为什么读的
-      # 是旧公钥」就变成比对三份配置。
+      # 授权公钥目录：所有部署形态统一为 /data/client-keys。
+      # 同机 → 只读挂载商店的公钥卷；客户机 → 卷内缓存。别再引入第二路径。
       APP_CLIENT_KEYS_DIR: /data/client-keys
-      # 会话 / CSRF Cookie：auto = 按本次请求实际协议判定（双入口部署必须用它）。
+      # 会话 / CSRF Cookie：auto = 按请求实际协议判定（双入口必须用它）。
       COOKIE_SECURE: "auto"
-      # 可信代理：只列**精确地址**，绝不填整个私网段 —— 同网段任意容器都能伪造
-      # X-Forwarded-For，绕过 MCP IP 白名单与按 IP 的限流。
-      #   127.0.0.1,::1   —— 容器内 Caddy（8803）。
-      #   172.28.0.1      —— 本机作为代理的那条路：隧道 / 反代在**宿主机**上、目标是
-      #                      `http://<宿主局域网IP>:8801` 时，应用看到的 TCP 对端就是
-      #                      compose 网桥网关（本文件固定子网 172.28.0.0/24 → 网关 .1）。
-      #                      不列它的话 `X-Forwarded-Proto: https` 不被采信：公网 HTTPS
-      #                      入口的会话 Cookie 不带 Secure、HSTS 也不发。
-      # 改过 HOMEOS_NET_SUBNET 时网关跟着变（<子网>.1），请覆盖这两个变量。
+      # 可信代理：只列精确地址，绝不填整个私网段。
+      #   127.0.0.1,::1 —— 容器内 Caddy（8803）
+      #   172.28.0.1     —— compose 网桥网关；不列它则 HTTPS 代理头不被采信
+      # 改过 HOMEOS_NET_SUBNET 时网关同步变为 <子网>.1，请覆盖。
       APP_TRUSTED_PROXIES: ${APP_TRUSTED_PROXIES:-127.0.0.1,::1,172.28.0.1}
-      # uvicorn 自己也要信同一层（它负责改写 scope 的 scheme）；两行必须同口径。
+      # uvicorn 也要信同一层；两行必须同口径。
       UVICORN_FORWARDED_ALLOW_IPS: ${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1,::1,172.28.0.1}
-      # 主应用公网地址（穿透后的域名）。同源校验、WebSocket 来源、socket.io 白名单都认它；
-      # 填了之后局域网 IP 直连仍然可用（校验同时接受与本请求 Host 同源）。
+      # 主应用公网地址：同源校验、WebSocket 来源、socket.io 白名单都认它；
+      # 局域网 IP 直连仍可用。
       APP_BASE_URL: ${APP_BASE_URL:-https://homelife.iepose.cn}
-      # 「额外公开访问来源」：同一台机器被多个反代地址访问时的其余入口。
-      # 逗号分隔，每项必须是完整来源（scheme://host:port，带实际端口、不带路径）。
-      # 校验在启动期完成：写错会直接启动失败并给出中文原因，而不是「这个入口偶尔 403」。
+      # 额外公开访问来源：逗号分隔的完整来源（scheme://host:port，无路径），启动期校验。
       APP_ADDITIONAL_PUBLIC_ORIGINS: ${APP_ADDITIONAL_PUBLIC_ORIGINS:-}
-      # 内网 HTTPS(8803) 的证书签给谁：用 IP 访问时填那个 IP（用主机名访问可不改）。
+      # 内网 HTTPS(8803) 证书签给谁：用 IP 访问时填该 IP。
       APP_HTTPS_DEFAULT_SNI: ${APP_HTTPS_DEFAULT_SNI:-homeos.local}
-      # 内置反代的访问日志：默认 discard（不写），排查反代层问题（502 / TLS / 跨域 /
-      # 压缩 / 长连接）时才设 stdout。别留空值 —— 空串会让 Caddyfile 的 output 少一个
-      # 参数、反代起不来；启动器会把空值/非法值摘掉并告警，但仍然建议显式写 discard。
+      # 内置反代访问日志：默认 discard，建议显式写（空值会导致反代起不来）。
       HOMEOS_CADDY_ACCESS_LOG: ${HOMEOS_CADDY_ACCESS_LOG:-discard}
-      # 授权实例指纹：留空 = 由上面的 /host 挂载派生（Linux 默认）。
-      # 没有 /host 的宿主（macOS）用 HOMEOS_FINGERPRINT_* 钉住；改名是为了不和
-      # ops/dev.mjs 共用的 .env 键冲突（理由见 docker-compose.app.yml 的同一段注释）。
+      # 授权实例指纹：留空 = 由下方 /host 挂载派生（Linux 默认）。
+      # macOS 等无 /host 宿主用 HOMEOS_FINGERPRINT_* 钉住（避免与 ops/dev.mjs 的 .env 键冲突）。
       APP_HARDWARE_MACHINE_ID: ${HOMEOS_FINGERPRINT_MACHINE_ID:-}
       APP_HARDWARE_BOARD_ID: ${HOMEOS_FINGERPRINT_BOARD_ID:-}
     volumes:
       - homeos-data:/data
       - homeos-secrets:/run/secrets
-      # 公钥卷挂在数据卷**里面**（/data/client-keys），与 APP_CLIENT_KEYS_DIR 同名。
-      # 为什么值得这么嵌套：主应用在所有部署里只认这一个路径，商店侧写的也是同一路径 ——
-      # 换机器时「公钥在哪」只有一个答案。Docker 支持父/子路径同时挂载，子挂载覆盖父挂载的
-      # 那一角；叠加处的属主校正会因 EROFS 被跳过（见 ops/container_entrypoint.py 的
-      # chown_tree_if_needed，它会把只读子树剪掉而不是整棵树放弃）。
       - homeos-client-keys:/data/client-keys:ro
-      # 备份包（服务器全量 / 自动备份 / 业务导出 .habackup）落到**本文件同目录**的
-      # ./backups，宿主机直接可见、可拷走，不必 docker cp。
-      # 容器内路径不变（仍是 /data/backups），所以「备份不能把自己装进包里」的排除逻辑
-      # 与镜像默认完全一致；这里只是在数据卷上叠一层 bind mount。
-      # 属主由 ops/container_entrypoint.py 在降权前校正为 uid 1000（homeos），
-      # 否则宿主上 root 建的目录会让备份写入失败。
+      # 备份包落到同目录 ./backups（宿主机可见）；容器内仍是 /data/backups。
       - ./backups:/data/backups
-      # 随包 UI 素材（图标 / 背景图 / 音效 / Logo）落到**本文件同目录**的 ./assets，
-      # 宿主机上直接替换同名文件即可生效（刷新页面，不用重建镜像、不用进容器）。
-      # 首次启动时 entrypoint 会从镜像内置种子（/app/assets-default）把空子目录铺满；
-      # 已有内容的子目录原样保留：替换过的文件不会被覆盖，删掉的单个文件也不会复活。
-      # 想让某个子目录恢复出厂默认：清空它（如 rm -rf ./assets/logo）再 restart homeos。
+      # UI 素材落到同目录 ./assets：替换同名文件刷新即生效；
+      # 首次启动从镜像种子铺入空子目录，已有内容不覆盖；清空子目录再 restart 可恢复默认。
       - ./assets:/app/assets
-      # 授权实例指纹来源，默认是 /host 符号链接（见文件头）。两个源路径可用
-      # HOMEOS_MACHINE_ID_PATH / HOMEOS_DMI_PATH 覆盖：只给没有 /host 的宿主（macOS /
-      # Docker Desktop）用，指纹本身则由 APP_HARDWARE_* 钉住（下面 environment 里映射）。
+      # 授权实例指纹来源（/host 符号链接，见文件头）；可用下方变量覆盖源路径。
       - ${HOMEOS_MACHINE_ID_PATH:-/host/etc/machine-id}:/host/etc/machine-id:ro
       - ${HOMEOS_DMI_PATH:-/host/sys/class/dmi/id}:/host/sys/class/dmi/id:ro
     networks:
       - homeos-net
-    # ── 资源与日志上限（性能报告 B1）──────────────────────────────────────────
-    # 依据：实测稳态 RSS ~157MB（前台渲染 / 3D 在浏览器侧，容器主要跑 API + 内置 Caddy）。
-    # 内存 768m 给足余量；cpus 2.0 覆盖内置反代 + 后端 + 周期性备份线程；pids 512 同上。
-    # 全部可用环境变量覆盖：HOMEOS_APP_MEM_LIMIT / _CPUS / _PIDS_LIMIT、HOMEOS_LOG_MAX_SIZE / _MAX_FILE。
+    # 资源与日志上限，均可用环境变量覆盖：
+    # HOMEOS_APP_MEM_LIMIT / _CPUS / _PIDS_LIMIT、HOMEOS_LOG_MAX_SIZE / _MAX_FILE。
     mem_limit: ${HOMEOS_APP_MEM_LIMIT:-768m}
     cpus: ${HOMEOS_APP_CPUS:-2.0}
     pids_limit: ${HOMEOS_APP_PIDS_LIMIT:-512}
-    # 单进程要同时持有 SSE / WebSocket / go2rtc / HA 媒体连接；默认 nofile 在部分
-    # 发行版上只有 1024，多媒体并发时会出现「随机连不上」的假故障。显式抬高。
+    # 抬高 nofile：SSE / WebSocket / 媒体连接并发时避免默认 1024 限制导致假故障。
     ulimits:
       nofile:
         soft: ${HOMEOS_APP_NOFILE:-65536}
         hard: ${HOMEOS_APP_NOFILE:-65536}
     logging:
-      # 与商店一致：json-file 轮转，避免长期运行写满宿主磁盘（20MB 上限/服务）。
       driver: json-file
       options:
         max-size: ${HOMEOS_LOG_MAX_SIZE:-10m}
@@ -263,14 +178,11 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      # 启动期有 15 个串行阶段（迁移 / 自愈扫描 / 授权预热），大库上可能超过 60s。
-      # 给到 120s 以免「还在迁移就被判不健康 → 重启 → 又从头迁移」的循环。
+      # 启动期较长（迁移 / 自愈扫描 / 授权预热），给足 120s 防重启循环。
       start_period: ${HOMEOS_APP_HEALTH_START_PERIOD:-120s}
 
-  # 可选：内置 Caddy 入口（真实证书 HTTPS，自动申请续期）。
-  # 只在本机 80/443 没有别的入口时才开 —— 已有 openresty / NAS 反代不要开（会抢端口）。
-  # 开启时把下面整段与文件末尾两个 caddy-public-* 卷一起取消注释，并在仓库根执行 compose
-  # （挂载用的是相对路径 ./ops/deploy/...）。商店 environment 已按公网口径配好，不用改。
+  # 可选：内置 Caddy 入口（真实证书 HTTPS）。仅当本机 80/443 空闲时启用。
+  # 开启时取消注释本段与文末 caddy-public-* 卷，并在仓库根执行 compose。
   #
   # caddy-public:
   #   image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -283,7 +195,7 @@ services:
   #     - "443:443"
   #   environment:
   #     STORE_DOMAIN: ${STORE_DOMAIN:-homelifepay.iepose.cn}
-  #     ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL 必填}   # 证书通知邮箱，不能是个人默认值
+  #     ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL 必填}   # 证书通知邮箱
   #   volumes:
   #     - ./ops/deploy/Caddyfile.public.example:/etc/caddy/Caddyfile:ro
   #     - caddy-public-data:/data
@@ -294,7 +206,7 @@ services:
 networks:
   homeos-net:
     name: homeos-net
-    # 固定子网：可信代理只填精确地址时，这里也要与之对应；不再依赖「整个 172.16/12」。
+    # 固定子网，与可信代理中的网关地址对应。
     ipam:
       config:
         - subnet: ${HOMEOS_NET_SUBNET:-172.28.0.0/24}
@@ -303,8 +215,8 @@ volumes:
   homeos-store-data:     # 商店：库、订单、审计、授权私钥
   homeos-license-keys:
   homeos-client-keys:    # 商店写、主应用只读的公钥镜像
-  homeos-data:           # 主应用：数据（备份包已改用 ./backups bind mount，见 homeos.volumes）
-  homeos-secrets:        # 主应用：签名密钥
+  homeos-data:           # 主应用数据（备份包走 ./backups bind mount）
+  homeos-secrets:        # 主应用签名密钥
   # 开启上方 caddy-public 时取消注释：
   # caddy-public-data:
   # caddy-public-config:

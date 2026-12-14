@@ -1,9 +1,8 @@
+import { clampOr } from '@homeos/shared/math/clamp'
 import { snapEditDelta } from '../edit-metrics'
 
 export function clamp(rawValue: unknown, minValue: number, maxValue: number): number {
-  const value = Number(rawValue)
-  if (!Number.isFinite(value)) return minValue
-  return Math.min(maxValue, Math.max(minValue, value))
+  return clampOr(rawValue, minValue, maxValue, minValue)
 }
 
 /**

@@ -1,3 +1,4 @@
+import { clamp } from '@homeos/shared/math/clamp'
 import type { AgentCompanionConfig, HaConfig, SecurityCameraBinding } from '@/kernel/layout-config'
 import type { DoorbellConfig } from '@/kernel/setup-wizard'
 import {
@@ -61,7 +62,7 @@ export function roundCompanionPercent(value: number): number {
 export function clampCompanionPercent(value: unknown, fallback: number): number {
   const n = Number(value)
   if (!Number.isFinite(n)) return roundCompanionPercent(fallback)
-  return roundCompanionPercent(Math.min(100, Math.max(0, n)))
+  return roundCompanionPercent(clamp(n, 0, 100))
 }
 
 export function normalizeAgentCompanion(raw?: Partial<AgentCompanionConfig> | null): AgentCompanionConfig {

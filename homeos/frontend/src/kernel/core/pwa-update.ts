@@ -1,4 +1,6 @@
 /** - 注册 /sw.js 并监听 updatefound / controllerchange，在 SW 更新就绪时回调提示用户刷新； */
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
+
 /** sessionStorage key：标记本会话已确认 SW 无法注册，避免反复重试刷屏 */
 const SW_SKIP_KEY = 'homeos:sw-skip'
 
@@ -54,16 +56,9 @@ function markServiceWorkerSkipped() {
 
 /** 读取「稍后」冷却记录（存储不可用时退回内存兜底） */
 function readSnooze(): SnoozeRecord | null {
-  try {
-    const raw = localStorage.getItem(UPDATE_SNOOZE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<SnoozeRecord> | null
-      if (typeof parsed?.version === 'string' && typeof parsed.until === 'number') {
-        return { version: parsed.version, until: parsed.until }
-      }
-    }
-  } catch {
-    /* ignore storage 不可用 / 脏数据 */
+  const parsed = readLocalStorageJson<Partial<SnoozeRecord> | null>(UPDATE_SNOOZE_KEY, null)
+  if (typeof parsed?.version === 'string' && typeof parsed.until === 'number') {
+    return { version: parsed.version, until: parsed.until }
   }
   return memorySnooze
 }
@@ -72,11 +67,7 @@ function readSnooze(): SnoozeRecord | null {
 function writeSnooze(version: string): void {
   const record: SnoozeRecord = { version, until: Date.now() + UPDATE_SNOOZE_MS }
   memorySnooze = record
-  try {
-    localStorage.setItem(UPDATE_SNOOZE_KEY, JSON.stringify(record))
-  } catch {
-    /* ignore storage 不可用 */
-  }
+  writeLocalStorageJson(UPDATE_SNOOZE_KEY, record)
 }
 
 /**

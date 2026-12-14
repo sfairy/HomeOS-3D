@@ -26,10 +26,9 @@ export function useEnsureVisibleEntities(idsRef: MaybeRefOrGetter<string[]>, opt
   watch(
     idsRef,
     (ids) => {
-      const list = typeof idsRef === 'function' ? idsRef() : Array.isArray(ids) ? ids : []
-      void ensureBatch(list)
+      void ensureBatch(Array.isArray(ids) ? ids : [])
     },
-    { immediate, deep: true },
+    { immediate },
   )
   return { ensureBatch }
 }

@@ -122,8 +122,7 @@
   /* 中性发丝边框：与上方蓝色语义边框区分，用于列表分隔 / 控件描边 */
   --hos-border-hairline: rgba(255, 255, 255, 0.08);
   --hos-border-hairline-strong: rgba(255, 255, 255, 0.14);
-  --page-accent: #60a5fa;
-  --page-accent-rgb: 96, 165, 250;
+  /* --page-accent / --page-accent-rgb 由 theme-overrides.css 统一给出（默认 emerald）。 */
   --hos-shadow-panel: 0 10px 36px rgba(0, 0, 0, 0.38);
   --hos-shadow-card: 0 4px 18px rgba(0, 0, 0, 0.28);
   --hos-shadow-card-hover: 0 8px 28px rgba(0, 0, 0, 0.34);

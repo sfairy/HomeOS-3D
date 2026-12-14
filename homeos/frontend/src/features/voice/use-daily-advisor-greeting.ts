@@ -19,6 +19,7 @@ import { useServerTts } from '@/features/voice/use-server-tts'
 import { useTtsSpeak } from '@/domain/voice/use-tts-speak'
 import { previewDailyAdvisor } from '@/domain/voice/speech-templates'
 import { logger } from '@/kernel/core/logger'
+import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 /** 当天是否已问候（localStorage 里存的日期串） */
 const GREETING_DAY_KEY = 'homeos_daily_advisor_spoken_day'
@@ -33,21 +34,11 @@ function localDayKey(now = new Date()): string {
 }
 
 function readStoredDay(): string {
-  if (typeof localStorage === 'undefined') return ''
-  try {
-    return String(localStorage.getItem(GREETING_DAY_KEY) || '')
-  } catch {
-    return ''
-  }
+  return readLocalStorage(GREETING_DAY_KEY) ?? ''
 }
 
 function writeStoredDay(day: string): void {
-  if (typeof localStorage === 'undefined') return
-  try {
-    localStorage.setItem(GREETING_DAY_KEY, day)
-  } catch {
-    /* 隐私模式下写入会抛错：问候本身不影响主流程 */
-  }
+  writeLocalStorage(GREETING_DAY_KEY, day)
 }
 
 /** 今天是否已经问候过（设置页状态文案也用这个）。 */

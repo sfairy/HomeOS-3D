@@ -369,7 +369,8 @@ canvas:focus-visible {
 }
 /* 库折叠 / 平面聚焦：只压列宽，勿 display:none（会触发表格重排） */
 .studio-chrome-root.sc-shell--library-rail .studio-shell {
-  grid-template-columns: 0 minmax(400px, 1fr) minmax(420px, var(--details-panel-width, 29vw)) !important;
+  grid-template-columns: 0 minmax(400px, 1fr)
+    minmax(420px, var(--details-panel-width, calc(var(--hos-screen-w, 100vw) * 0.29))) !important;
 }
 .studio-chrome-root.sc-shell--plan-focus .studio-shell {
   grid-template-columns: 204px minmax(400px, 1fr) 0 !important;
@@ -6645,6 +6646,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .preview-camera-row > :is(button, .fixed-camera-actions, .preview-view-switch, .camera-focal-control),
 .preview-camera-row :is(.preview-camera-switch) {
   flex: 1 1 auto;
+  min-width: 0;
 }
 
 /* 「相机设置」是折叠开关：带一个朝下的小箭头，展开后翻转朝上。 */
@@ -6820,6 +6822,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 .preview-camera-row > :is(button, .preview-camera-switch, .fixed-camera-actions),
 .preview-camera-row :is(.preview-camera-switch, .fixed-camera-actions) button {
   flex: 1 1 auto;
+  min-width: 0;
 }
 .preview-camera-toggle[aria-expanded="true"] {
   border-color: var(--line-strong);

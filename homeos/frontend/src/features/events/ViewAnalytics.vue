@@ -263,14 +263,10 @@ function bindChartClicks() {
   })
 }
 
-// 监听数据与筛选变化触发重渲：deep 监听 stats 因其后端对象引用可能不变
-watch(
-  [() => props.stats, () => props.hours, () => props.entityFilter, () => props.domainFilter],
-  () => {
-    schedule()
-  },
-  { deep: true },
-)
+// 监听数据与筛选变化触发重渲：stats 每次加载整体替换，浅监听即可。
+watch([() => props.stats, () => props.hours, () => props.entityFilter, () => props.domainFilter], () => {
+  schedule()
+})
 </script>
 
 <style src="@/kernel/ui/list-page/analytics.css"></style>

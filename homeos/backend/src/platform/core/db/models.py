@@ -9,7 +9,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import datetime
 
 from sqlalchemy import (
     Boolean,
@@ -25,6 +25,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from homeos_shared.clock import utc_now
+
 from .database import Base, new_uuid
 
 # 设备倒计时表在独立模块：import 只为把表注册进 metadata（create_all 依赖它）。
@@ -32,10 +34,6 @@ from .device_timer_model import DeviceTimer  # noqa: F401  # pyright: ignore[rep
 from .log_base import LogBase
 from .model_mixins import AlertRuleStructuredMixin, AlertRuleTimingMixin, HomeModeExtraMixin
 from .water_usage_model import WaterUsageDaily  # noqa: F401  # pyright: ignore[reportUnusedImport]
-
-
-def utc_now() -> datetime:
-    return datetime.now(UTC)
 
 
 def _energy_unit_column():

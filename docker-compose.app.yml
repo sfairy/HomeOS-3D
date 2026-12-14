@@ -1,49 +1,35 @@
-# HomeOS —— 客户机部署（发给客户的就是这一份，自包含，不需要 .env）
-#
+# HomeOS —— 客户机部署（发给客户，自包含，不需要 .env）
 #   docker compose -f docker-compose.app.yml up -d
 #
-# 只有主应用。商店在厂商那台（docker-compose.yml），本机通过公网域名访问它：
-#   APP_LICENSE_SERVER_URL  容器出站（取公钥 / 激活 / 心跳 / 代发验证码）
-#   APP_STORE_URL           登录页「忘记密码 / 商店」链接（给浏览器）
+# 只有主应用，商店在厂商侧，本机通过公网访问（两条地址均勿改，商店无 HTTPS 端口）：
+#   APP_LICENSE_SERVER_URL  容器出站（取公钥 / 激活 / 心跳）
+#   APP_STORE_URL           浏览器打开的商店入口
 #
-# 不变式：两条商店地址永远是 https://homelifepay.iepose.cn，**不要改**。客户机不在厂商
-# 局域网内，私网地址装到别处就连不上；本机也没有商店容器，所以商店**只能**走公网 ——
-# 这里没有「同机 :8802」那条分支（那是开发者那份 docker-compose.yml 的事）。
-# 商店也没有 HTTPS 端口（没有 8804），别往那边指。
-#
-# 端口：8801（HTTP）/ 8803（内置自签 HTTPS），冲突就改 `ports:` 左侧。
-# 内网直连用这两个端口；要让外网访问，由隧道 / 反代把 443 回灌到 127.0.0.1:8801，
-# 并把本机的公网地址填进 APP_BASE_URL（见下方 environment）。
+# 端口：8801（HTTP）/ 8803（内置自签 HTTPS），冲突时改左侧映射。
+# 外网访问由隧道 / 反代把 443 回灌到 127.0.0.1:8801，并把公网地址填进 APP_BASE_URL。
 #
 # 首次启动（Linux 客户机）：
 #   sudo mkdir -p /host/etc /host/sys/class/dmi
 #   sudo ln -sfn /etc/machine-id   /host/etc/machine-id
-#   sudo ln -sfn /sys/class/dmi/id /host/sys/class/dmi/id     # 必须在首次 up 之前建好
-#   curl -fsS https://homelifepay.iepose.cn/v2/keys | head -c 120   # 先在客户机验证可达
+#   sudo ln -sfn /sys/class/dmi/id /host/sys/class/dmi/id
+#   curl -fsS https://homelifepay.iepose.cn/v2/keys | head -c 120   # 验证可达
 #   docker compose -f docker-compose.app.yml up -d
 #
-# macOS（Docker Desktop）本地验证不需要上面三步，也不用第二份 compose 文件：
-# macOS 既没有 /etc/machine-id、/sys/class/dmi，Docker Desktop 也只共享 /Users、/Volumes、
-# /private、/tmp，直接 up 会报 `mounts denied: The path /host/etc/machine-id is not
-# shared from the host`。改在仓库根 .env（已被 git 忽略）里给三条变量即可：
-#   HOMEOS_MACHINE_ID_PATH=.        # 两条 /host 挂载改指向可共享路径（内容不参与指纹）
+# macOS（Docker Desktop）本地验证：在仓库根 .env 设置
+#   HOMEOS_MACHINE_ID_PATH=.          # 避开不可共享的 /host 路径
 #   HOMEOS_DMI_PATH=.
-#   HOMEOS_FINGERPRINT_MACHINE_ID=  # ioreg -rd1 -c IOPlatformExpertDevice 的 IOPlatformUUID
-#   HOMEOS_FINGERPRINT_BOARD_ID=    # 同上文件的 IOPlatformSerialNumber
-# 指纹值一旦钉住就别再改（改 = 换设备，需先在商店解绑）。
-# 然后打开 http://<本机地址>:8801/ ：
-#   · 已有账号 → 登录页填账号（或注册邮箱）+ 密码直接进入；
-#   · 首次部署（本机零用户）→ 登录页会多出「创建本机唯一账号」，注册成功后**自动打开商店
-#     购买授权**，当前页进 /activate 填激活码（邮箱一般已预填）；
-#   · 还没有激活码 → 激活页上有「去商店购买授权 / 商店账号中心」两个入口，随时能回去买。
-# 商店账号与本机账号是两套：激活码按**下单邮箱**归属，激活页的「授权邮箱」必须与它一致。
-# 手动直达 /register 也行（零用户时守卫会放行）。
+#   HOMEOS_FINGERPRINT_MACHINE_ID=... # ioreg 的 IOPlatformUUID
+#   HOMEOS_FINGERPRINT_BOARD_ID=...   # ioreg 的 IOPlatformSerialNumber
+# 指纹一旦钉住别再改（改 = 换设备，需先在商店解绑）。
 #
-# 卡在某个页面时先跑本机自检（四条地址链路 + 授权状态一次看完）：
-#   bash ops/deploy/preflight.sh
+# 打开 http://<本机地址>:8801/ ：
+#   已有账号 → 登录页登录；首次部署 → 「创建本机唯一账号」，注册后自动打开商店；
+#   无激活码 → 激活页有购买 / 商店中心入口。
+#   商店账号与本机账号独立：激活码按「授权邮箱」归属。
 #
-# 升级：pull + up -d。升级不动数据卷；永远不要 down -v。
-# 授权 1 激活码 : 1 设备，换机器 / 改 hostname / 改 /host 挂载都会换指纹，需厂商后台解绑。
+# 自检：bash ops/deploy/preflight.sh
+# 升级：pull + up -d；切勿 down -v。
+# 1 激活码 : 1 设备，换机器 / 改 hostname / 改 /host 挂载需厂商解绑。
 
 name: homeos
 
@@ -51,82 +37,60 @@ services:
   homeos:
     image: ghcr.io/sfairy/homeos:latest
     container_name: homeos
-    # 固定 hostname：授权实例指纹会把它编进去，换掉等于换设备。
+    # 固定 hostname：授权指纹会把它编进去，换掉等于换设备。
     hostname: homeos
     restart: unless-stopped
     stop_grace_period: 30s
-    # 容器硬化：入口脚本需要 root 做 chown / setuid，因此不能 cap_drop ALL；
-    # 但禁止「再提权」（no-new-privileges 会拦掉 setuid 二进制与 capability 增益）。
+    # 入口脚本需 root 做 chown / setuid，不能 cap_drop ALL；禁止再提权。
     security_opt:
       - no-new-privileges:true
     ports:
-      # 8801：HTTP 直连；8803：内置 Caddy 的 HTTPS（自签证书）。
+      # 8801：HTTP 直连；8803：内置 Caddy HTTPS（自签证书）。
       - "8801:8801"
       - "8803:8803"
     environment:
       APP_ENVIRONMENT: production
-      # 厂商公网商店地址，写死不要改（详见文件头）。留空会导致容器启动即退出。
+      # 厂商公网商店地址（容器出站），勿改；留空会导致启动即退出。
       APP_LICENSE_SERVER_URL: ${APP_LICENSE_SERVER_URL:-https://homelifepay.iepose.cn}
-      # 登录页商店入口（浏览器用）。客户机**只有**公网这一条路（本机没有商店容器），
-      # 所以这里显式写死：既不依赖「向商店问地址」那一步的网络往返，也不会在商店临时
-      # 不可达时把入口弄丢。别再兜底成 127.0.0.1 —— 那是**访问者自己**的电脑。
+      # 浏览器商店入口；客户机只能走公网，勿兜底成 127.0.0.1。
       APP_STORE_URL: ${APP_STORE_URL:-https://homelifepay.iepose.cn}
-      # 公钥缓存：首次从商店取回后即可离线启动。
+      # 公钥缓存：首次取回后可离线启动。
       APP_CLIENT_KEYS_DIR: /data/client-keys
-      # 会话 / CSRF Cookie：auto = 按本次请求实际协议判定（8801 明文不带、8803 或反代带）。
+      # 会话 / CSRF Cookie：auto = 按请求实际协议判定。
       COOKIE_SECURE: "auto"
-      # 可信代理：只信回环。纯局域网部署不需要更多；宿主反代 / 隧道请填实际代理的
-      # 精确地址（例如 172.28.0.1），不要填整个私网段。
+      # 可信代理：只填精确地址（宿主反代 / 隧道填实际代理地址），不要填私网段。
       APP_TRUSTED_PROXIES: ${APP_TRUSTED_PROXIES:-127.0.0.1,::1}
       UVICORN_FORWARDED_ALLOW_IPS: ${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1,::1}
-      # 本机也走反代 / 内网穿透时填浏览器用的公网地址（例如 https://home.example.com）；
-      # 纯局域网留空即可。填了之后**局域网 IP:端口 仍然可用**（同源判定与 WebSocket 都
-      # 额外接受「与本请求 Host 同源」）；不填时公网域名的实时通道也能靠这条同源兜底建立，
-      # 填它只是为了在反代改写 Host 的场景下更稳。
+      # 本机走反代 / 穿透时填浏览器用的公网地址；纯局域网留空。
+      # 填了之后局域网 IP:端口仍可用。
       APP_BASE_URL: ${HOMEOS_PUBLIC_URL:-}
-      # 「额外公开访问来源」：客户机同时挂多个域名 / 端口反代时，把其余入口写在这里。
-      # 逗号分隔，每项必须是完整来源（scheme://host:port，带实际端口、不带路径）。
+      # 额外公开访问来源：逗号分隔的完整来源（scheme://host:port，无路径）。
       APP_ADDITIONAL_PUBLIC_ORIGINS: ${APP_ADDITIONAL_PUBLIC_ORIGINS:-}
-      # 内网 HTTPS(8803) 的证书签给谁：用 IP 访问时填那个 IP（用主机名访问可不改）。
+      # 内网 HTTPS(8803) 证书签给谁：用 IP 访问时填该 IP。
       APP_HTTPS_DEFAULT_SNI: ${APP_HTTPS_DEFAULT_SNI:-homeos.local}
-      # 内置反代的访问日志：默认 discard（不写），排查反代层问题（502 / TLS / 跨域 /
-      # 压缩 / 长连接）时才设 stdout。别留空值 —— 空串会让 Caddyfile 的 output 少一个
-      # 参数、反代起不来；启动器会把空值/非法值摘掉并告警，但仍然建议显式写 discard。
+      # 内置反代访问日志：默认 discard，建议显式写（空值会导致反代起不来）。
       HOMEOS_CADDY_ACCESS_LOG: ${HOMEOS_CADDY_ACCESS_LOG:-discard}
-      # 授权实例指纹：留空 = 由下面两条 /host 挂载派生（Linux 客户机默认，别填）。
-      # 没有 /host 的宿主（macOS / Docker Desktop）用 HOMEOS_FINGERPRINT_* 钉住，
-      # hardware.py 见到 override 就直接返回，不再去读那两个路径。
-      # 为什么在这里改一次名：仓库根 .env 会被 ops/dev.mjs 一并加载，直接叫 APP_HARDWARE_*
-      # 会把本机开发环境的实例身份也一起改掉（本地开发时指纹由 hardware.py 现算）。
+      # 授权实例指纹：留空 = 由下方 /host 挂载派生（Linux 默认）。
+      # macOS 等无 /host 宿主用 HOMEOS_FINGERPRINT_* 钉住
+      # （改名避免与 ops/dev.mjs 加载的 .env 中 APP_HARDWARE_* 冲突）。
       APP_HARDWARE_MACHINE_ID: ${HOMEOS_FINGERPRINT_MACHINE_ID:-}
       APP_HARDWARE_BOARD_ID: ${HOMEOS_FINGERPRINT_BOARD_ID:-}
     volumes:
       - homeos-data:/data
       - homeos-secrets:/run/secrets
-      # 备份包落到**本文件同目录**的 ./backups，宿主机直接可见（拷贝 / 归档 / 换机迁移
-      # 都不必再 docker cp）。容器内路径仍是 /data/backups，与镜像默认一致。
+      # 备份包落到同目录 ./backups（宿主机可见）；容器内仍是 /data/backups。
       - ./backups:/data/backups
-      # 随包 UI 素材（图标 / 背景图 / 音效 / Logo）落到**本文件同目录**的 ./assets，
-      # 宿主机上直接替换同名文件即可生效（刷新页面，不用重建镜像、不用进容器）。
-      # 首次启动时 entrypoint 会从镜像内置种子（/app/assets-default）把空子目录铺满；
-      # 已有内容的子目录原样保留：替换过的文件不会被覆盖，删掉的单个文件也不会复活。
-      # 想让某个子目录恢复出厂默认：清空它（如 rm -rf ./assets/logo）再 restart homeos。
-      # Docker 会在首次 up 时自动建目录；宿主目录属主最好保持当前用户（容器只读它）。
+      # UI 素材落到同目录 ./assets：替换同名文件刷新即生效；
+      # 首次启动从镜像种子铺入空子目录，已有内容不覆盖；清空子目录再 restart 可恢复默认。
       - ./assets:/app/assets
-      # 授权实例指纹来源：默认是 Linux 客户机的 /host 符号链接（见文件头）。
-      # 两个源路径可用 HOMEOS_MACHINE_ID_PATH / HOMEOS_DMI_PATH 覆盖，只给没有 /host 的
-      # 宿主（macOS）用：指向任意**可共享**路径即可（挂成目录 / 读不到都无妨，指纹由上面
-      # 的 APP_HARDWARE_* 钉住）。保持默认值 = 与原来完全一致。
+      # 授权指纹来源（/host 符号链接，见文件头）；可用下方变量覆盖源路径。
       - ${HOMEOS_MACHINE_ID_PATH:-/host/etc/machine-id}:/host/etc/machine-id:ro
       - ${HOMEOS_DMI_PATH:-/host/sys/class/dmi/id}:/host/sys/class/dmi/id:ro
-    # ── 资源与日志上限（性能报告 B1）──────────────────────────────────────────
-    # 与 docker-compose.yml 的 homeos 服务同一口径：实测稳态 RSS ~157MB，768m / 2.0 核 / pids 512。
-    # 全部可用环境变量覆盖，不必改这份被跟踪的文件。
+    # 资源与日志上限，均可用环境变量覆盖（与 docker-compose.yml 同口径）。
     mem_limit: ${HOMEOS_APP_MEM_LIMIT:-768m}
     cpus: ${HOMEOS_APP_CPUS:-2.0}
     pids_limit: ${HOMEOS_APP_PIDS_LIMIT:-512}
     logging:
-      # json-file 轮转：单文件 10MB × 3 个（约 30MB/服务上限）。
       driver: json-file
       options:
         max-size: ${HOMEOS_LOG_MAX_SIZE:-10m}
@@ -140,12 +104,12 @@ services:
       start_period: 60s
 
 volumes:
-  homeos-data:      # 数据（公钥缓存等；备份包走 ./backups 的 bind mount）
+  homeos-data:      # 数据（公钥缓存等；备份包走 ./backups bind mount）
   homeos-secrets:   # 签名密钥
 
 networks:
   default:
-    # 固定子网：可信代理只填精确地址时与之对应，不再依赖「整个 172.16/12」。
+    # 固定子网，与可信代理中的网关地址对应。
     ipam:
       config:
         - subnet: ${HOMEOS_NET_SUBNET:-172.29.0.0/24}

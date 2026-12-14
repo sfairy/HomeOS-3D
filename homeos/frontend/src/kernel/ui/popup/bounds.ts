@@ -11,16 +11,11 @@ import type { PopupPlacementBounds } from '@/kernel/ui/popup-placement'
 /**
  * 读取弹窗定位坐标系里的可用尺寸。
  *
- * 关键区分（曾经这里两种坐标系混用，产出过 P1）：
- * - **画布坐标系**（缩放开启，或 teleport 祖先带了包含块属性）：`#teleport-target` 被
+ * - **画布坐标系**（缩放开启，或 teleport 祖先带包含块属性）：`#teleport-target` 被
  *   `transform` / `contain` 收成固定包含块，锚点矩形已由 `viewportRectToPopupCoords`
- *   换算到画布单位，所以边界要用「壳层尺寸 / 缩放比」；
- * - **视口坐标系**（流式模式）：`fixed` 的包含块就是视口，锚点矩形是视口坐标，
- *   边界必须是 `window.innerWidth/Height`。
- *
- * 旧实现无条件返回 `#teleport-target` 的尺寸：流式模式下壳层有 `max-width`（默认 ≤1680），
- * 于是一旦窗口更宽，夹取上界就变成壳宽，锚点却还在视口右半边 —— 弹窗被拽到左侧、
- * 箭头指向空白。
+ *   换算到画布单位，边界用「壳层尺寸 / 缩放比」；
+ * - **视口坐标系**（流式模式）：`fixed` 包含块是视口，边界必须是 `window.innerWidth/Height`。
+ *   壳层可能有 `max-width`，误用壳宽会把视口右侧的弹窗夹到左边。
  */
 export function getTeleportContainerSize() {
   const tel = typeof document !== 'undefined' ? document.getElementById('teleport-target') : null

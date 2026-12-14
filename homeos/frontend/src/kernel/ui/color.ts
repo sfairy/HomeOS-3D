@@ -1,28 +1,11 @@
 /** HEX 颜色工具（全局唯一实现） */
+import { normalizeHexColor } from '@homeos/shared/utils/color'
 
 /** RGB 通道值对象 */
 interface Rgb {
   r: number
   g: number
   b: number
-}
-
-/**
- * 把颜色字符串规范化为 6 位大写 HEX（含 #）。
- *
- * 支持 3 位 HEX 展开、自动补 # 前缀；非法格式返回 null。
- */
-function normalizeHexColor(color: string | null | undefined): string | null {
-  if (!color) return null
-  const raw = String(color).trim()
-  if (!raw) return null
-  const hex = raw.startsWith('#') ? raw : `#${raw}`
-  if (/^#[0-9a-fA-F]{6}$/.test(hex)) return hex.toUpperCase()
-  if (/^#[0-9a-fA-F]{3}$/.test(hex)) {
-    const [, a, b, c] = hex
-    return `#${a}${a}${b}${b}${c}${c}`.toUpperCase()
-  }
-  return null
 }
 
 /**

@@ -14,6 +14,8 @@
  * 「±5 档到底差多少」「哪种铺面支持调深浅」可以直接断言。
  */
 
+import { clamp } from '@homeos/shared/math/clamp'
+
 /** 一档色档对应的明度偏移（相对 1.0 的乘数）。±5 档 → 约 ±30%。 */
 const FLOOR_TONE_STEP = 0.06
 
@@ -239,10 +241,6 @@ function finiteNumber(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? parsed : fallback
 }
 
-function clampNumber(value: number, min: number, max: number): number {
-  return value < min ? min : value > max ? max : value
-}
-
 function normalizeFinish(value: unknown): FloorFinish {
   return (FLOOR_FINISHES as readonly string[]).includes(String(value) as FloorFinish) ? (value as FloorFinish) : 'theme'
 }
@@ -251,8 +249,8 @@ function normalizeFinish(value: unknown): FloorFinish {
 function ringPoint(rawPoint: unknown): FloorPoint | null {
   if (!rawPoint || typeof rawPoint !== 'object') return null
   const source = rawPoint as FloorPoint
-  const x = clampNumber(finiteNumber(source.x, Number.NaN), -MAX_COORD, MAX_COORD)
-  const y = clampNumber(finiteNumber(source.y, Number.NaN), -MAX_COORD, MAX_COORD)
+  const x = clamp(finiteNumber(source.x, Number.NaN), -MAX_COORD, MAX_COORD)
+  const y = clamp(finiteNumber(source.y, Number.NaN), -MAX_COORD, MAX_COORD)
   if (!Number.isFinite(x) || !Number.isFinite(y)) return null
   return { x, y }
 }
@@ -338,7 +336,7 @@ export function normalizeFloorRegions(rawRegions: unknown): FloorRegion[] {
 export function normalizeFloorTones(rawTones: unknown): FloorTone {
   const source = (rawTones && typeof rawTones === 'object' ? rawTones : {}) as Partial<FloorTone>
   const pick = (value: unknown): number =>
-    clampNumber(Math.round(finiteNumber(value, 0)), -FLOOR_TONE_LIMIT, FLOOR_TONE_LIMIT)
+    clamp(Math.round(finiteNumber(value, 0)), -FLOOR_TONE_LIMIT, FLOOR_TONE_LIMIT)
   return { wood: pick(source.wood), tile: pick(source.tile) }
 }
 
@@ -352,7 +350,7 @@ export function normalizeFloorTones(rawTones: unknown): FloorTone {
 export function normalizeRegionTones(rawTones: unknown): FloorRegionTones {
   const source = (rawTones && typeof rawTones === 'object' ? rawTones : {}) as Partial<FloorRegionTones>
   const pick = (style: FloorToneStyle): number =>
-    clampNumber(Math.round(finiteNumber(source[style], 0)), -FLOOR_TONE_LIMIT, FLOOR_TONE_LIMIT)
+    clamp(Math.round(finiteNumber(source[style], 0)), -FLOOR_TONE_LIMIT, FLOOR_TONE_LIMIT)
   return { default: pick('default'), 'warm-wood': pick('warm-wood'), 'natural-wood': pick('natural-wood') }
 }
 

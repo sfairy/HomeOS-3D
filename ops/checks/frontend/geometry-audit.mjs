@@ -91,12 +91,132 @@ const FIXED_HANDLED_BY_JS = new Map([
     '.plan2-range-editor .custom-select-menu',
     ' light-range-editor.ts#positionSelectMenu 与 select-controls.ts#positionMenu 都会经 fixedContainingBlockOrigin 换算',
   ],
+  [
+    '.custom-select-menu',
+    ' select-controls.ts#positionMenu 经 fixedContainingBlockOrigin 换算（light-range-editor.ts#positionSelectMenu 同）',
+  ],
+  [
+    '.i3d-editor .custom-select-menu, .i3d-select .custom-select-menu',
+    ' 由 select-controls.ts#positionMenu 经 fixedContainingBlockOrigin 换算（菜单装饰器唯一创建方）',
+  ],
   ['.device-row-menu', ' DeviceRow.vue#openMenu 用 viewportPointToPopupAnchor + getTeleportContainerSize 换算'],
   ['.device-row-menu-overlay', ' 同上，遮罩与菜单同一套画布坐标'],
   [
     '.tab-bar__more-portal',
     ' 顶栏占满画布顶部，包含块原点与画布原点重合；且 MainLayout 用 viewportPointToPopupAnchor 换算坐标',
   ],
+])
+
+/**
+ * 已人工核验为安全的 fixed 选择器（不依赖 JS 换算坐标）。
+ *
+ * 只有三种成立情形，且每条都要写明证据来源：
+ * 1. 顶层元素：原生 `<dialog>` 经 `showModal()` 或 `popover` 打开，fixed 相对视口；
+ * 2. 挂到 `document.body` / 独立 HTML 壳：不在缩放画布（`.app-shell`）内，也没有
+ *    transform / contain 祖先；
+ * 3. `inset: 0` 铺满包含块的画布级遮罩：包含块就是 `.app-shell` 画布，子元素居中等，
+ *    不把 viewport 坐标写进 left/top。
+ *
+ * 键与 `FIXED_HANDLED_BY_JS` 一样用 `normalizeSelector()` 后的完整选择器；选择器或
+ * DOM 层次变更而未同步本表时会重新报出来，避免静默漏掉新引入的缺陷。
+ */
+const FIXED_VERIFIED_SAFE = new Map([
+  ['dialog:modal', '原生模态 dialog 由 showModal() 提升到顶层，fixed 以视口为包含块'],
+  ['.studio-loading', '首屏加载遮罩，模板在 index.html <body> 直接子级（缩放壳之外）'],
+  ['.light-row-drag-ghost', 'drag-and-drop.ts#createDragGhost 挂到 document.body，坐标按指针视口位置计算'],
+  [
+    '.light-group-context-menu',
+    '右键菜单在 StudioView 根级 / document.body；装饰库菜单已由 decoration-library.ts 挪到 body，避开 .library-panel 的 transform',
+  ],
+  ['.base-light-controls', 'app-boot.ts / lighting.ts 将其挪到 document.body（或顶层导出 dialog），按视口坐标夹取位置'],
+  ['.scale-dialog', '原生 dialog，经 showModal() 进入顶层；studio 顶层路由也没有缩放壳'],
+  ['.export-dialog', '原生 dialog，经 showModal() 进入顶层；studio 顶层路由也没有缩放壳'],
+  ['.toast', 'creator/Overlays 根级元素，studio 顶层路由无 transform/contain 祖先'],
+  ['.overlap-items', 'overlap-and-preview.ts#installOverlapAndPreview 将 #overlap-items 挪到 document.body'],
+  ['.studio-asset-preview', 'overlap-and-preview.ts#installOverlapAndPreview 将 #asset-preview 挪到 document.body'],
+  [
+    '.studio-select-menu.studio-select-floating-menu',
+    'widgets.ts#enhanceStudioSelect 将带 data-floating-menu 的菜单 append 到 document.body',
+  ],
+  [
+    '.studio-select-floating-menu',
+    'widgets.ts#enhanceStudioSelect 将带 data-floating-menu 的菜单 append 到 document.body',
+  ],
+  ['.apple-install-trigger', 'apple-install-guide.ts 挂到 document.body'],
+  ['.apple-install-dialog', 'apple-install-guide.ts 挂到 document.body 的顶层 dialog'],
+  ['#display-splash', 'display.html 首屏遮罩，独立展示页不在缩放壳内'],
+  ['#display-connection-status', 'display 展示页为顶层路由（无 .app-shell），fixed 相对视口'],
+  [
+    'html.ipad-pwa-display, html.ipad-pwa-display body',
+    '选择器目标就是 html/body 根元素（iPad PWA 锁定整页），包含块即视口',
+  ],
+  [
+    '.hb-line-chart-tooltip',
+    'sync-family.ts 按 tooltipScale 与包含块（body / dialog layer）换算 left/top，均落在视口或对应坐标系',
+  ],
+  ['.hb-electric-bed-select-menu', 'popover=auto 提升到顶层，位置由 positionScaledPopupMenu 做缩放换算'],
+  ['.hb-related-select-menu', 'popover=auto 提升到顶层，left/top 按视口坐标写入'],
+  ['.hb-climate-select-menu', 'popover=auto 提升到顶层，位置由 positionScaledPopupMenu 做缩放换算'],
+  ['#homeos-boot-overlay', 'index.html 启动遮罩，body 根级、应用挂载前显示（缩放壳之外）'],
+  [
+    '.app-chrome-toast-host :deep(.notification-container)',
+    'App.vue 根级 toast 宿主，位于 router-view/.app-shell 之外，fixed 相对视口',
+  ],
+  ['.hos-modal-root', '全屏模态根：inset:0 铺满其包含块（壳内即画布、无壳时视口），内部 flex 居中，不写视口坐标'],
+  ['.settings-modal-overlay', '设置页全屏遮罩：inset:0 覆盖缩放画布（画布单位），内部 flex 居中，不写视口坐标'],
+  [
+    '.scale-dialog, .settings-dialog.delete-dialog, .settings-dialog.recovery-dialog, .settings-dialog.error-dialog, .hos-modal-native-dialog, .settings-dialog.i3d-unsaved-dialog',
+    '原生模态 dialog 经 showModal() 进入顶层，fixed 相对视口',
+  ],
+  ['.i3d-extra-gesture-hint', 'climate.ts 将拖拽提示挂到 doc.body，left/top 按 clientX/clientY 与拖拽缩放比换算'],
+  ['.i3d-extra-sort-ghost', 'climate.ts 将排序影子挂到 doc.body，left/top 按 clientX/clientY 与拖拽缩放比换算'],
+  [
+    '.i3d-extra-select-menu',
+    'popover=auto/manual 提升到顶层；climate.ts 在无 showPopover 时移到 doc.body，位置按锚点矩形与缩放换算',
+  ],
+  [
+    'dialog.hb-interaction3d-runtime.is-borrowed-editor',
+    '编辑器页挂载的 <dialog open> 位于顶层路由 /studio/editor；预览入口经 showModal() 进顶层',
+  ],
+  [
+    '.i3d-alarm-overlay',
+    'screen 模式由 runtime.ts 挂到 document.body；preview 模式 runtime.css 覆写为 position:absolute 相对舞台宿主',
+  ],
+  ['.interaction3d-stage .i3d-speaker-media-dialog', 'speaker.ts 经 mediaDialog.showModal() 打开，顶层定位'],
+  [
+    '.feature-picker.is-open .feature-picker__pop',
+    'FeaturePicker.vue 带 popover=manual，打开时进顶层，位置由 placePopover 计算',
+  ],
+  ['.menu.is-open .menu__pop', 'RowMenu.vue 带 popover=manual，打开时进顶层，位置由 placePopover 计算'],
+  ['#admin-login', '门店后台整页壳；门店端无缩放壳（无 ScaledViewport / transform 祖先）'],
+  ['#admin-toast', '门店后台轻提示；门店端无缩放壳，fixed 相对视口'],
+  ['.hb-boot-shell', 'index.html 启动占位壳，body 根级、Vue 挂载前（门店端无缩放壳）'],
+  [
+    '.hb-confirm-dialog.is-fallback',
+    '无 <dialog> showModal 时的 fixed 兜底；挂载在门店 App 根级，门店端无 transform/contain 祖先',
+  ],
+  ['.hb-page-shell', '门店前台整页壳；门店端无缩放壳，fixed 相对视口'],
+  ['.hb-auth-stage', '门店认证整页场景壳；认证路由也不在主壳缩放区内'],
+  ['.hb-toast', 'store App.vue 根级 toast；门店端无缩放壳，fixed 相对视口'],
+  [
+    '.component-context-menu',
+    'EditorView 根级 <Overlays /> 浮层；/studio/editor 为顶层路由，无 transform/contain 祖先',
+  ],
+  ['.global-color-picker', 'EditorView 根级 <Overlays /> 浮层；顶层路由无 transform/contain 祖先'],
+  [
+    '#image-entity-menu, #weather-entity-menu, #line-chart-entity-menu, #ibe-entity-menu, #image-asset-menu, #ibe-asset-menu, #ibe-icon-menu, #icon-button-entity-menu, #vacuum-map-entity-menu, #camera-entity-menu, #air-conditioner-entity-menu, #title-button-entity-menu, #light-statistics-entity-menu, #light-statistics-action-entity-menu, #navigation-entity-menu, #icon-button-icon-menu, #title-button-icon-menu, #light-statistics-icon-menu, #navigation-icon-menu',
+    '编辑器 LayoutInspectors 内下拉菜单，按视口坐标定位；编辑器面板无 transform/contain 祖先',
+  ],
+  ['.image-asset-large-preview', 'EditorView 根级 <Overlays /> 浮层；顶层路由无 transform/contain 祖先'],
+  ['.editor-paged-picker-dialog', '原生 dialog，append body 且经 showModal() 进入顶层'],
+  ['.editor-icon-name-tooltip', 'icons.ts 挂到打开中的 <dialog>（顶层），left/top 按视口矩形计算'],
+  ['.popup-related-entity-dialog', '原生 dialog，append body 且经 showModal() 进入顶层'],
+  ['.settings-dialog', '原生模态 dialog（各处经 showModal() 打开），顶层定位'],
+  ['.floorplan-auto-diagram-complete-overlay', 'navigation-preview.ts 挂到 document.body'],
+  ['.floorplan-auto-lighting-panel', 'EditorView 根级 <Overlays /> 浮层；顶层路由无 transform/contain 祖先'],
+  ['.popup-list-context-menu', 'EditorView 左侧面板内 fixed 菜单；编辑器面板无 transform/contain 祖先，按视口坐标定位'],
+  ['.component-popup-entity-menu', '编辑器属性面板内下拉菜单；面板无 transform/contain 祖先'],
+  ['.binding-repair-dialog', 'binding-repair.ts 挂到 document.body'],
 ])
 
 const files = collectAuditFiles()
@@ -194,6 +314,9 @@ function auditCanvasUnits() {
     /\/public\/static\/global-log\.css$/,
     /\/public\/static\/spa-shell\.css$/,
     /\/public\/static\/dashboard-fonts\.css$/,
+    // `.viewport-frame` 就是缩放壳的最外层视口框（`.app-shell` 的祖先），
+    // 这里 `100vw/100dvh` 正是物理视口语义；壳内画布单位由 use-scaling 注入到 `.app-shell`。
+    /\/src\/app\/scaled-viewport\.css$/,
   ]
 
   /** 每个文件只出一条汇总（逐条报会把 150 行清单压掉真正的信号）。 */
@@ -281,6 +404,11 @@ function auditFixedInContainedAncestor(root) {
       const handled = FIXED_HANDLED_BY_JS.get(self)
       if (handled) {
         verified.push(`\`${self}\`：${handled}`)
+        continue
+      }
+      const verifiedSafe = FIXED_VERIFIED_SAFE.get(self)
+      if (verifiedSafe) {
+        verified.push(`\`${self}\`：${verifiedSafe}`)
         continue
       }
       const localCaught = ancestorSelectors(self).find((ancestor) => localContaining.has(ancestor))

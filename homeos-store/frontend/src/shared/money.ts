@@ -3,8 +3,10 @@ const GROUPED_NUMBER: Intl.NumberFormatOptions = {
   maximumFractionDigits: 2,
 };
 
+const MONEY_FORMATTER = new Intl.NumberFormat("zh-CN", GROUPED_NUMBER);
+
 function numberText(cents: number): string {
-  return (cents / 100).toLocaleString("zh-CN", GROUPED_NUMBER);
+  return MONEY_FORMATTER.format(cents / 100);
 }
 
 /** 带货币符号的金额：`¥1,299.00`。入参是分值（分），缺值时请由调用方显式决定如何显示。 */

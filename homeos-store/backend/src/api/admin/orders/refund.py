@@ -629,25 +629,40 @@ def _revoke_order_entitlements(session, order: Order) -> None:
             session.flush()
             return
 
-    for license in session.scalars(select(License).where(License.order_id == order.id)):
-        license.active = False
-        license.revoked_at = utcnow()
-        for binding in session.scalars(select(DeviceBinding).where(DeviceBinding.license_id == license.id)):
-            binding.active = False
-            binding.released_at = utcnow()
-            session.execute(delete(LicenseSession).where(LicenseSession.binding_id == binding.id))
-            session.execute(delete(RecoveryToken).where(RecoveryToken.binding_id == binding.id))
-    for entitlement in session.scalars(select(Entitlement).where(Entitlement.license_id == order.license_id)):
-        if entitlement.product_id != order.product_id:
-            continue
-        if fulfill.has_other_live_grant(
-            session,
-            order=order,
-            license_id=order.license_id,
-            product_id=order.product_id,
-        ):
-            continue
-        entitlement.active = False
+    now = utcnow()
+    licenses = list(session.scalars(select(License).where(License.order_id == order.id)))
+    if licenses:
+        for license in licenses:
+            license.active = False
+            license.revoked_at = now
+        bindings = list(
+            session.scalars(
+                select(DeviceBinding).where(DeviceBinding.license_id.in_([item.id for item in licenses]))
+            )
+        )
+        if bindings:
+            for binding in bindings:
+                binding.active = False
+                binding.released_at = now
+            binding_ids = [binding.id for binding in bindings]
+            session.execute(delete(LicenseSession).where(LicenseSession.binding_id.in_(binding_ids)))
+            session.execute(delete(RecoveryToken).where(RecoveryToken.binding_id.in_(binding_ids)))
+    entitlements = list(
+        session.scalars(
+            select(Entitlement).where(
+                Entitlement.license_id == order.license_id,
+                Entitlement.product_id == order.product_id,
+            )
+        )
+    )
+    if entitlements and not fulfill.has_other_live_grant(
+        session,
+        order=order,
+        license_id=order.license_id,
+        product_id=order.product_id,
+    ):
+        for entitlement in entitlements:
+            entitlement.active = False
 
 
 def _offline_refund_reason(order: Order) -> str:

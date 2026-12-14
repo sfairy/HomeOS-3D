@@ -22,6 +22,7 @@ import { materialSlotGroupOf } from './material'
 import { materialSlabLabel } from '../editor-ui/naming'
 import { materialSlotGroupView } from '../editor-ui/asset-library'
 import { domElement } from '@/studio/shared/util/dom'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 
 /** 把当前物件的出图结果存成一档个人预设（同名同组覆盖）。 */
@@ -317,11 +318,7 @@ export function setItemMaterialSurfaceOverride(
 }
 
 export function readStoredCustomMaterialStyles(runtime: StudioAppRuntime) {
-  try {
-    return JSON.parse(window.localStorage.getItem(runtime.MATERIAL_STYLE_CUSTOM_STORAGE_KEY) || '[]')
-  } catch {
-    return []
-  }
+  return readLocalStorageJson<unknown[]>(runtime.MATERIAL_STYLE_CUSTOM_STORAGE_KEY, [])
 }
 
 /** 把存储里的个人预设装进档位表； */
@@ -337,11 +334,7 @@ export function ensureCustomMaterialStylesLoaded(runtime: StudioAppRuntime) {
 }
 
 export function writeStoredCustomMaterialStyles(runtime: StudioAppRuntime, records: any) {
-  try {
-    window.localStorage.setItem(runtime.MATERIAL_STYLE_CUSTOM_STORAGE_KEY, JSON.stringify(records))
-  } catch {
-    /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
-  }
+  writeLocalStorageJson(runtime.MATERIAL_STYLE_CUSTOM_STORAGE_KEY, records)
 }
 
 export function materialSlotPanelSignatureFor(runtime: StudioAppRuntime, modelItem: any, materialSlotEntries: any) {

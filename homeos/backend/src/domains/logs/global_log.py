@@ -127,6 +127,8 @@ CONTEXT_LABELS = {
 def format_log_context(context: dict[str, Any]) -> str:
     """把日志上下文渲染成中文标签文本（查看器与导出共用同一份词表）。"""
     lines: list[str] = []
+    if not isinstance(context, dict):
+        return ""
     for key, value in context.items():
         if key == "reason" and context.get("eventType") not in {None, "运行故障"}:
             label = "说明"

@@ -589,22 +589,23 @@ function useMainLayoutNavMenu(options: {
     )
   }
 
-  // 监听布局配置中影响菜单的字段变化：任一变化即整体重建菜单（deep 监听数组/对象）
-  watch(
-    () => ({
-      order: layoutStore.layoutConfig.navTabOrder,
-      visibility: layoutStore.layoutConfig.navTabVisibility,
-      placement: layoutStore.layoutConfig.navTabPlacement,
-      embeds: layoutStore.layoutConfig.customEmbeds,
-      moviePilot: resolveMoviePilotUrl(layoutStore.layoutConfig),
-      featureAccess: navOptions.value.featureAccess,
+  // 导航菜单只依赖这几个字段：读取它们建立浅依赖，避免 deep 遍历整份布局配置；
+  // 内嵌页名称/图标可被 v-model 原地修改，故展开成字符串签名以捕获嵌套变更。
+  const navMenuDeps = computed(() => {
+    const layout = layoutStore.layoutConfig
+    return {
+      order: (layout.navTabOrder || []).join('\u0001'),
+      visibility: Object.entries(layout.navTabVisibility || {}),
+      placement: Object.entries(layout.navTabPlacement || {}),
+      embeds: (layout.customEmbeds || []).map((embed) => [embed.id, embed.name || '', embed.icon || '']),
+      moviePilot: resolveMoviePilotUrl(layout),
+      featureAccess: licenseFeatureAccess.value,
       width: viewportWidth.value,
-    }),
-    () => {
-      rebuildNavMenu()
-    },
-    { deep: true },
-  )
+    }
+  })
+  watch(navMenuDeps, () => {
+    rebuildNavMenu()
+  })
   // 路由切换时收起“更多”下拉，避免离开当前页后下拉残留
   watch(
     () => route.path,

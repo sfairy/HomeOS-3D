@@ -5,6 +5,7 @@ import {
   type PageBackground,
   type PageBackgroundPosition,
 } from '@/kernel/page-background'
+import { clamp } from '@homeos/shared/math/clamp'
 /** 用户素材的 URL 生成（与其它控件共用同一套口径：`user:` 前缀走资产接口）。 */
 type ResolveAssetUrl = (assetId: string) => string | undefined
 
@@ -25,10 +26,6 @@ type MountPageBackgroundOptions = {
 
 const DEFAULT_CANVAS_WIDTH = 2778
 const DEFAULT_CANVAS_HEIGHT = 1940
-
-function clamp(value: number, min: number, max: number): number {
-  return value < min ? min : value > max ? max : value
-}
 
 /**
  * 背景盒：铺满 = 画布；自由 = 组件 `position`；旧移植期文档回落到百分比盒。

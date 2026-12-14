@@ -406,7 +406,7 @@
 }
 .interaction3d-thumbnail .interaction3d-cover-message {
   max-width: 190px;
-  font-size: clamp(9px, 0.68vw, 11px);
+  font-size: clamp(9px, calc(0.68 * var(--hos-screen-w, 100vw) / 100), 11px);
   line-height: 1.65;
 }
 .interaction3d-cover-title[hidden] {
@@ -711,7 +711,7 @@
   right: 9px;
 }
 .settings-dialog.i3d-performance-dialog {
-  width: min(420px, calc(100vw - 32px));
+  width: min(420px, calc(var(--hos-screen-w, 100vw) - 32px));
   padding: 22px;
   box-sizing: border-box;
 }

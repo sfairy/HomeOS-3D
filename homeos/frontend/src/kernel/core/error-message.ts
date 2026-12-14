@@ -1,5 +1,6 @@
 /** - 识别后端不可达错误（502/503/504/网络错误/超时）； */
 import { HTTP_MESSAGE_PATTERNS, HTTP_MESSAGE_TEXTS } from '@homeos/shared'
+import { parseRetryAfterSeconds } from '@homeos/shared/utils/retry-after'
 /** Axios 风格错误的最小结构（无需引入 axios 类型） */
 type AxiosLikeError = {
   response?: {
@@ -21,9 +22,10 @@ function readRetryAfterSeconds(headers?: Record<string, unknown>): number | null
   if (!headers) return null
   const raw =
     headers['retry-after'] ?? headers['Retry-After'] ?? headers['retry-after-default'] ?? headers['Retry-After-default']
-  const n = Number(Array.isArray(raw) ? raw[0] : raw)
-  if (!Number.isFinite(n) || n <= 0) return null
-  return Math.ceil(n)
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (value == null) return null
+  const seconds = parseRetryAfterSeconds(String(value))
+  return seconds > 0 ? seconds : null
 }
 
 /** 限流提示：尽量带上等待时间（无 Retry-After 时回退到共享默认文案） */

@@ -16,11 +16,13 @@ import asyncio
 import hashlib
 import json
 import logging
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
 from sqlalchemy import delete, select
+
+from homeos_shared.clock import naive_utc, naive_utc_now
 
 from .schema import MediaArrival
 from ...platform.core.runtime.numbers import iso_seconds_or_none
@@ -442,7 +444,7 @@ class MediaService:
 
     def _prune_arrivals(self) -> None:
         """清理过旧 / 超量的入库记录（最多每小时一次，失败不影响轮询）。"""
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = naive_utc_now()
         if self._last_prune is not None and now - self._last_prune < ARRIVAL_PRUNE_INTERVAL:
             return
         self._last_prune = now
@@ -588,7 +590,7 @@ class MediaService:
         return len(notified_ids)
 
     def _pending_groups(self) -> dict[str, list[dict[str, Any]]]:
-        cutoff = datetime.now(UTC).replace(tzinfo=None) - ARRIVAL_NOTIFY_DELAY
+        cutoff = naive_utc_now() - ARRIVAL_NOTIFY_DELAY
         with self._session_factory() as session:
             rows = session.scalars(
                 select(MediaArrival).where(MediaArrival.notified_at.is_(None), MediaArrival.arrived_at <= cutoff)
@@ -608,7 +610,7 @@ class MediaService:
             return groups
 
     def _mark_notified(self, ids: list[str]) -> None:
-        now = datetime.now(UTC).replace(tzinfo=None)
+        now = naive_utc_now()
         with self._session_factory() as session:
             for row in session.scalars(select(MediaArrival).where(MediaArrival.id.in_(ids))).all():
                 row.notified_at = now
@@ -683,16 +685,16 @@ def _parse_time(raw: Any) -> datetime:
     """
     text = clean_text(raw)
     if not text:
-        return datetime.now(UTC).replace(tzinfo=None)
+        return naive_utc_now()
     try:
         parsed = datetime.fromisoformat(text)
     except (ValueError, TypeError) as exc:  # fmt: skip
         logger.debug("无法解析入库时间戳 %r: %s", raw, exc)
-        return datetime.now(UTC).replace(tzinfo=None)
+        return naive_utc_now()
     if parsed.tzinfo is None:
         # 无时区的按 UTC 解释：与库列语义一致，也避免按服务器本地时区抖动。
         return parsed
-    return parsed.astimezone(UTC).replace(tzinfo=None)
+    return naive_utc(parsed)
 
 
 def _resolve_poster(item: dict[str, Any], mp_url: str) -> str | None:

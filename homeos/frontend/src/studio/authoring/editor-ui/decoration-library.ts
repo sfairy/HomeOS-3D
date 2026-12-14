@@ -56,7 +56,9 @@ const panelState: {
   bound: boolean
   loading: boolean
   bindingController: AbortController | null
-} = { library: null, bound: false, loading: false, bindingController: null }
+  /** 已挪到 body 的装饰菜单；卸载时显式移除，避免残留孤立节点。 */
+  boundMenu: HTMLElement | null
+} = { library: null, bound: false, loading: false, bindingController: null, boundMenu: null }
 
 /** 清空缓存（上传/删除后强制重拉）。 */
 function invalidate(): void {
@@ -72,6 +74,8 @@ function invalidate(): void {
 export function disposeDecorationLibrary(): void {
   panelState.bindingController?.abort()
   panelState.bindingController = null
+  panelState.boundMenu?.remove()
+  panelState.boundMenu = null
   panelState.bound = false
   panelState.library = null
   panelState.loading = false
@@ -166,6 +170,10 @@ function bindCardDrag(panel: HTMLElement): void {
  */
 function bindPanelClicks(runtime: StudioAppRuntime, panel: HTMLElement): void {
   const menu = document.querySelector<HTMLElement>('[data-decoration-menu]')
+  // 菜单必须挂到 document.body：.library-panel 带 transform（折叠/展开过渡），
+  // 会成为 fixed 的包含块并裁切菜单，让按视口坐标写入的 left/top 整体错位。
+  if (menu && menu.parentElement !== document.body) document.body.append(menu)
+  panelState.boundMenu = menu
   panel.addEventListener('click', (clickEvent) => {
     const target = clickEvent.target
     if (!(target instanceof Element)) return

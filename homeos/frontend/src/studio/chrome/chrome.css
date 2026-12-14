@@ -16,8 +16,8 @@
   --sc-header-height: 52px;
   color: var(--hos-fg-1);
   background: var(--hos-bg-canvas);
-  min-height: 100vh;
-  min-height: 100dvh;
+  min-height: var(--hos-screen-h, 100vh);
+  min-height: var(--hos-screen-h, 100dvh);
 }
 
 /* 小屏提示：默认不占位，窄屏在顶栏下显示一条说明。
@@ -253,7 +253,7 @@ html.editor-viewport-fit body {
 }
 
 .sc-shortcuts-card {
-  width: min(440px, calc(100vw - 32px));
+  width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
   padding: var(--hos-panel-padding-default);
   border: var(--hos-hairline) solid var(--hos-line-2);
   border-radius: var(--hos-r-3);
@@ -359,8 +359,8 @@ html.editor-viewport-fit body {
    */
   grid-template-columns: var(--sc-left, 250px) minmax(520px, 1fr) var(--sc-right, 250px);
   grid-template-areas: "nav workspace inspector";
-  height: calc(100vh - var(--sc-header-height));
-  height: calc(100dvh - var(--sc-header-height));
+  height: calc(var(--hos-screen-h, 100vh) - var(--sc-header-height));
+  height: calc(var(--hos-screen-h, 100dvh) - var(--sc-header-height));
   min-height: 560px;
   overflow: hidden;
   background: var(--hos-bg-canvas);
@@ -439,8 +439,8 @@ html.editor-viewport-fit body {
 .studio-chrome-root .studio-shell {
   /* 列宽跟随原 studio.css（204 | 1fr | ~29vw），只校正顶栏高度占用 */
   grid-template-areas: "library plan details";
-  height: calc(100vh - var(--sc-header-height));
-  height: calc(100dvh - var(--sc-header-height));
+  height: calc(var(--hos-screen-h, 100vh) - var(--sc-header-height));
+  height: calc(var(--hos-screen-h, 100dvh) - var(--sc-header-height));
   min-height: 480px;
   min-width: 0;
   overflow: hidden;
@@ -527,7 +527,9 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
 }
 
 .studio-chrome-root.sc-shell--library-rail .studio-shell {
-  grid-template-columns: 0 minmax(400px, 1fr) minmax(420px, var(--details-panel-width, 29vw)) !important;
+  grid-template-columns:
+    0 minmax(400px, 1fr)
+    minmax(420px, var(--details-panel-width, calc(var(--hos-screen-w, 100vw) * 0.29))) !important;
 }
 
 .studio-chrome-root.sc-shell--plan-focus .studio-shell {
@@ -695,8 +697,8 @@ body.interaction3d-stage.is-background-hidden #preview-3d {
     top: var(--sc-header-height, 56px);
     bottom: 0;
     z-index: 40;
-    width: min(320px, 86vw);
-    max-width: 86vw;
+    width: min(320px, calc(var(--hos-screen-w, 100vw) * 0.86));
+    max-width: calc(var(--hos-screen-w, 100vw) * 0.86);
     box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
     overflow: auto;
     -webkit-overflow-scrolling: touch;

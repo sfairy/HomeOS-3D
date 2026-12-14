@@ -22,6 +22,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from homeos_shared import license_transport
+from homeos_shared.clock import naive_utc
 from homeos_shared.license_transport import (
     AES_GCM_IV_LENGTH,
     REQUEST_DIRECTION,
@@ -229,9 +230,7 @@ def as_naive_utc(value: datetime) -> datetime:
     ``can't subtract offset-naive and offset-aware datetimes`` —— 一个「只在轮换时才炸」
     的错误，比不轮换更难查。
     """
-    if value.tzinfo is None:
-        return value
-    return value.astimezone(UTC).replace(tzinfo=None)
+    return naive_utc(value)
 
 
 class KeyRegistry:

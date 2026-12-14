@@ -14,6 +14,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
 from sqlalchemy.exc import IntegrityError
 
+from homeos_shared.clock import naive_utc
 from homeos_shared.precompressed_static import PrecompressedStaticFiles
 from homeos_shared.schema_core import mark_clean_shutdown
 from homeos_shared.single_process import assert_single_process
@@ -179,7 +180,7 @@ def _retired_at(settings: StoreSettings) -> datetime:
         else:
             return as_naive_utc(parsed)
     stamp = settings.retired_public_key_path.stat().st_mtime
-    return datetime.fromtimestamp(stamp, tz=UTC).replace(tzinfo=None)
+    return naive_utc(datetime.fromtimestamp(stamp, tz=UTC))
 
 
 def build_key_registry(settings: StoreSettings):
@@ -445,10 +446,8 @@ def _install_exception_handler(app: FastAPI) -> None:
     async def integrity_error(request: Request, error: IntegrityError) -> Response:
         """唯一约束冲突 → 409，而不是 500。
 
-        注册 / 改邮箱都是「先 select 查重 → 再 flush 插入」，两步之间没有锁：并发两次
-        同邮箱时后者会撞唯一索引。修前这个 ``IntegrityError`` 一路冒到 ``Exception``
-        处理器变成「服务器内部错误，请稍后重试」，用户看到的是故障而不是「这个邮箱已被注册」，
-        而且日志里每天都是一堆被当成 bug 的 500。
+        注册 / 改邮箱都是「先 select 查重 → 再 flush 插入」，两步之间没有锁：并发写入
+        同邮箱时后者会撞唯一索引，应返回可操作的冲突提示而不是通用 500。
         """
         logger.warning(
             "唯一约束冲突（并发写入）：%s %s",

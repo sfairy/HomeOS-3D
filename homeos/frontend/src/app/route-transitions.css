@@ -131,21 +131,21 @@ html[data-page-assets-pending] {
 .homeos-theme-atmosphere::after {
   content: "";
   position: absolute;
-  width: 52vw;
-  height: 52vw;
+  width: calc(var(--hos-screen-w, 100vw) * 0.52);
+  height: calc(var(--hos-screen-w, 100vw) * 0.52);
   border-radius: 50%;
   opacity: 0.72;
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
 .homeos-theme-atmosphere::before {
-  left: -18vw;
-  top: -22vw;
+  left: calc(var(--hos-screen-w, 100vw) * -0.18);
+  top: calc(var(--hos-screen-w, 100vw) * -0.22);
   background: radial-gradient(circle, var(--hos-glow-accent-soft), transparent 68%);
 }
 .homeos-theme-atmosphere::after {
-  right: -20vw;
-  bottom: -24vw;
+  right: calc(var(--hos-screen-w, 100vw) * -0.2);
+  bottom: calc(var(--hos-screen-w, 100vw) * -0.24);
   background: radial-gradient(circle, var(--hos-glow-accent-faint), transparent 68%);
 }
 @media (prefers-reduced-motion: reduce) {

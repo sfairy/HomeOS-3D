@@ -20,6 +20,8 @@ from typing import Any
 
 from sqlalchemy import select, update
 
+from homeos_shared.clock import naive_utc_now
+
 from .schema import (
     ACTION_CREATE,
     ACTION_DELETE,
@@ -407,9 +409,7 @@ class LearningStore:
 
 
 def _naive_now():
-    from datetime import UTC, datetime
-
-    return datetime.now(UTC).replace(tzinfo=None)
+    return naive_utc_now()
 
 
 def _row(row: AgentLearningConfig) -> dict[str, Any]:

@@ -891,9 +891,13 @@ function useDiagnosticsPerf() {
       if (v) recordFpsSample(v)
     })
     stopPerfStatsWatch = watch(
-      () => entitiesStore.perfStats,
-      (s) => tickPerfBaselineCounters(s),
-      { deep: true },
+      () => [
+        entitiesStore.perfStats.derivedRebuilds,
+        entitiesStore.perfStats.wsBatchCount,
+        entitiesStore.perfStats.listenerCount,
+      ],
+      ([derivedRebuilds, wsBatchCount, listenerCount]) =>
+        tickPerfBaselineCounters({ derivedRebuilds, wsBatchCount, listenerCount }),
     )
     if (baselineSampling.value) startBaselinePreviewTimer()
   }

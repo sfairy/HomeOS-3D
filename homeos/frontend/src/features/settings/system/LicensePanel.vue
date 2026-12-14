@@ -284,6 +284,7 @@ import {
 } from '@/domain/api/license'
 import { setLicenseFeatureAccess } from '@/domain/license/license'
 import { featureLabel } from '@/kernel/registry/feature-labels'
+import { formatDurationSecondsZh as formatDuration } from '@homeos/shared/format/duration'
 import { isUnauthorizedError } from '@/kernel/core/error-message'
 
 defineProps({ activeTab: { type: String, default: 'license' } })
@@ -581,18 +582,6 @@ function formatTime(value) {
 function formatExpiry(value) {
   if (!value) return '永久'
   return `至 ${formatTime(value)}`
-}
-
-/** 秒 → 人话时长；非法输入返回「—」。 */
-function formatDuration(seconds) {
-  const total = Number(seconds)
-  if (!Number.isFinite(total) || total <= 0) return '—'
-  if (total < 60) return `${Math.round(total)} 秒`
-  const minutes = Math.floor(total / 60)
-  if (minutes < 60) return `${minutes} 分钟`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours} 小时 ${minutes % 60} 分`
-  return `${Math.floor(hours / 24)} 天 ${hours % 24} 时`
 }
 
 /** 把面板拿到的 featureAccess 同步进全局门禁缓存，刷新导航/壳层显隐。 */

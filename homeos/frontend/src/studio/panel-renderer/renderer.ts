@@ -12,6 +12,7 @@ import {
 import { onPageCacheResume, onPageCacheSuspend } from '../../kernel/page-cache-lifecycle'
 import { createDashboardFonts, reportDashboardFontError } from '../shared/dashboard-fonts'
 import { randomUUID } from '@/kernel/core/random-uuid'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 
 import { applyXiaomiDeviceProfile, resolveXiaomiDeviceProfile } from '../platform/entity-role-profiles'
 import { relatedPopupContext } from '../shared/related-entities'
@@ -1579,21 +1580,18 @@ export class PanelRenderer {
     if (!lightEntityIdText.startsWith('light.')) return null
     const cachedLightVisual = this.confirmedLightVisualStates.get(lightEntityIdText)
     if (cachedLightVisual) return cachedLightVisual
-    try {
-      const storedLightVisual = JSON.parse(
-        window.localStorage?.getItem('homeos:light-visual:' + lightEntityIdText) || 'null',
-      )
-      if (!storedLightVisual?.attributes || Date.now() - Number(storedLightVisual.at || 0) > 720 * 60 * 60 * 1000)
-        return null
-      const lightVisualRecord = {
-        entityId: lightEntityIdText,
-        state: 'on',
-        attributes: storedLightVisual.attributes,
-      }
-      return (this.confirmedLightVisualStates.set(lightEntityIdText, lightVisualRecord), lightVisualRecord)
-    } catch {
+    const storedLightVisual = readLocalStorageJson<{ attributes?: any; at?: number } | null>(
+      'homeos:light-visual:' + lightEntityIdText,
+      null,
+    )
+    if (!storedLightVisual?.attributes || Date.now() - Number(storedLightVisual.at || 0) > 720 * 60 * 60 * 1000)
       return null
+    const lightVisualRecord = {
+      entityId: lightEntityIdText,
+      state: 'on',
+      attributes: storedLightVisual.attributes,
     }
+    return (this.confirmedLightVisualStates.set(lightEntityIdText, lightVisualRecord), lightVisualRecord)
   }
   ['rememberLightVisualState'](rememberedLightEntityId: any, rememberedLightState: any) {
     const lightEntityIdKey = String(rememberedLightEntityId || ''),
@@ -1629,17 +1627,10 @@ export class PanelRenderer {
       attributes: lightAttributesRecord,
     }
     this.confirmedLightVisualStates.set(lightEntityIdKey, confirmedLightRecord)
-    try {
-      window.localStorage?.setItem(
-        'homeos:light-visual:' + lightEntityIdKey,
-        JSON.stringify({
-          at: Date.now(),
-          attributes: lightAttributesRecord,
-        }),
-      )
-    } catch {
-      /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
-    }
+    writeLocalStorageJson('homeos:light-visual:' + lightEntityIdKey, {
+      at: Date.now(),
+      attributes: lightAttributesRecord,
+    })
   }
   ['optimisticStateIsConfirmed'](optimisticEntityId: any, optimisticInputPayload: any) {
     return optimisticStateIsConfirmed(this, optimisticEntityId, optimisticInputPayload)

@@ -1909,7 +1909,7 @@
 }
 .hb-entity-details-dialog.vacuum-details .hb-entity-details-card {
   position: relative;
-  max-height: min(458px, calc(100vh - 60px));
+  max-height: min(458px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.vacuum-details .hb-entity-details-heading {
   position: relative;
@@ -2499,7 +2499,7 @@
   max-height: min(560px, calc(100% - 20px));
 }
 .hb-entity-details-dialog.vacuum-details.has-related-extensions .hb-entity-details-card {
-  max-height: min(560px, calc(100vh - 60px));
+  max-height: min(560px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.vacuum-details.has-related-extensions .hb-vacuum-details-layout {
   padding-bottom: 10px;
@@ -2672,7 +2672,7 @@
     inset 0 0 46px #6f849209;
 }
 .hb-entity-details-dialog.electric-bed-details .hb-entity-details-card {
-  max-height: min(580px, calc(100vh - 60px));
+  max-height: min(580px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.electric-bed-details .hb-entity-details-heading > div {
   display: grid;
@@ -3281,7 +3281,7 @@
 }
 .hb-entity-details-dialog.line-chart-details .hb-entity-details-card {
   position: relative;
-  max-height: min(540px, calc(100vh - 60px));
+  max-height: min(540px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.line-chart-details .hb-entity-details-heading {
   position: relative;
@@ -3408,7 +3408,7 @@
   background: #f4a81612;
 }
 .hb-entity-details-dialog.light-details .hb-entity-details-card {
-  max-height: min(620px, calc(100vh - 60px));
+  max-height: min(620px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-light-details-layout {
   position: relative;
@@ -3687,7 +3687,7 @@
     inset 0 0 46px #6f849209;
 }
 .hb-entity-details-dialog.switch-details .hb-entity-details-card {
-  max-height: min(500px, calc(100vh - 60px));
+  max-height: min(500px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.switch-details .hb-entity-details-heading {
   min-height: 120px;
@@ -3949,7 +3949,7 @@
     inset 0 0 46px #6f849209;
 }
 .hb-entity-details-dialog.cover-details .hb-entity-details-card {
-  max-height: min(620px, calc(100vh - 60px));
+  max-height: min(620px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.cover-details .hb-entity-details-heading {
   position: relative;
@@ -4552,13 +4552,13 @@
 }
 .hb-entity-details-dialog.climate-details .hb-entity-details-card {
   position: relative;
-  max-height: min(540px, calc(100vh - 60px));
+  max-height: min(540px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.climate-details.has-related-extensions {
   max-height: min(620px, calc(100% - 20px));
 }
 .hb-entity-details-dialog.climate-details.has-related-extensions .hb-entity-details-card {
-  max-height: min(620px, calc(100vh - 60px));
+  max-height: min(620px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.climate-details .hb-entity-details-heading {
   position: relative;
@@ -7297,8 +7297,8 @@
 }
 .hb-custom-popup-card {
   position: relative;
-  width: min(840px, calc(100vw - 46px));
-  max-height: calc(100vh - 46px);
+  width: min(840px, calc(var(--hos-screen-w, 100vw) - 46px));
+  max-height: calc(var(--hos-screen-h, 100vh) - 46px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -9574,13 +9574,13 @@
 }
 .hb-entity-details-dialog.air-purifier-details .hb-entity-details-card {
   position: relative;
-  max-height: min(520px, calc(100vh - 60px));
+  max-height: min(520px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.air-purifier-details.has-related-extensions {
   max-height: min(620px, calc(100% - 20px));
 }
 .hb-entity-details-dialog.air-purifier-details.has-related-extensions .hb-entity-details-card {
-  max-height: min(620px, calc(100vh - 60px));
+  max-height: min(620px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.air-purifier-details .hb-entity-details-heading {
   position: relative;
@@ -10695,7 +10695,7 @@
   --hb-presence-accent: var(--hb-presence-occupied, #77d6be);
 }
 .hb-entity-details-dialog.presence-details .hb-entity-details-card {
-  max-height: min(560px, calc(100vh - 60px));
+  max-height: min(560px, calc(var(--hos-screen-h, 100vh) - 60px));
 }
 .hb-entity-details-dialog.presence-details .hb-entity-details-heading {
   min-height: 124px;
@@ -12706,7 +12706,7 @@
   top: calc(100% + 8px);
   right: 0;
   width: max-content;
-  max-width: min(260px, 75vw);
+  max-width: min(260px, calc(var(--hos-screen-w, 100vw) * 0.75));
   padding: 7px 10px;
   border: 1px solid rgba(255, 150, 150, 0.38);
   border-radius: 9px;

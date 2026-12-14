@@ -9,6 +9,8 @@
  * 对外契约（供 `display.ts` 调用，id 与形状不可改）：
  * `window.HomeOSDisplayBoot = { setDocument, ready, fail, reveal, pending, failed }`
  */
+import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+
 const SPLASH_PHASE_LOADING = 'loading' as const
 
 type SplashPhase = 'loading' | 'waiting' | 'slow' | 'leaving' | 'done' | 'error'
@@ -24,11 +26,7 @@ export function bootDisplayBoot(): void {
     themeStorageKey = `homeos:display-theme:${location.pathname}`,
     warmStorageKey = `homeos:display-warm:${location.pathname}`
   let isWarmStart = false
-  try {
-    isWarmStart = !isCapturePreview && localStorage.getItem(warmStorageKey) === '1'
-  } catch {
-    /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
-  }
+  isWarmStart = !isCapturePreview && readLocalStorage(warmStorageKey) === '1'
   const isAppleUserAgent = /\bHomeOS-Apple\/\d/.test(globalThis.navigator?.userAgent || ''),
     isWarmBoot = isWarmStart || isAppleUserAgent,
     isPerfDiagnosticsEnabled = new URLSearchParams(location.search).get('performance-diagnostics') === '1',
@@ -46,12 +44,8 @@ export function bootDisplayBoot(): void {
   logBootPhase('boot'),
     documentElement.classList.toggle('display-warm-start', isWarmBoot),
     documentElement.classList.toggle('capture-preview', isCapturePreview)
-  try {
-    const storedTheme = localStorage.getItem(themeStorageKey)
-    ;(storedTheme === 'dark' || storedTheme === 'light') && (documentElement.dataset.displayTheme = storedTheme)
-  } catch {
-    /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
-  }
+  const storedTheme = readLocalStorage(themeStorageKey)
+  ;(storedTheme === 'dark' || storedTheme === 'light') && (documentElement.dataset.displayTheme = storedTheme)
   let splashPhase: SplashPhase = isCapturePreview ? 'done' : SPLASH_PHASE_LOADING,
     pollTimer: any,
     loadingTimeoutTimer: any,
@@ -93,11 +87,8 @@ export function bootDisplayBoot(): void {
         : /(^|[-_])dark($|[-_])/.test(themeLabel) && (themeName = 'dark')
     }
     themeName ? (documentElement.dataset.displayTheme = themeName) : delete documentElement.dataset.displayTheme
-    try {
-      themeName ? localStorage.setItem(themeStorageKey, themeName) : localStorage.removeItem(themeStorageKey)
-    } catch {
-      /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
-    }
+    if (themeName) writeLocalStorage(themeStorageKey, themeName)
+    else removeLocalStorage(themeStorageKey)
   }
   function showError(error: any, canEnter = false) {
     if (splashPhase === 'done' || splashPhase === 'error') return
@@ -142,13 +133,7 @@ export function bootDisplayBoot(): void {
                 documentElement.classList.remove('display-booting')
                 splashPhase = 'done'
                 logBootPhase('entered')
-                if (isFirstScreenReady) {
-                  try {
-                    localStorage.setItem(warmStorageKey, '1')
-                  } catch {
-                    /* 存储写入是 best-effort：隐私模式 / 配额 / 序列化失败都不应影响本次渲染 */
-                  }
-                }
+                if (isFirstScreenReady) writeLocalStorage(warmStorageKey, '1')
                 imageByUrl.clear(),
                   hadFocusInside &&
                     shellElement?.focus({

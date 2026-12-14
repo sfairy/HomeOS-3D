@@ -177,7 +177,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
    · 面板宽度随窗口伸缩：宽屏给足双列行的横向空间，窄屏由 720px 媒体查询兜底；
    · 控件高度统一 32px：输入框、下拉、触发器、分区级按钮排在同一基线上。
    */
-  --i3d-panel-width: clamp(272px, 20vw, 332px);
+  --i3d-panel-width: clamp(272px, calc(20 * var(--hos-screen-w, 100vw) / 100), 332px);
   --i3d-control-height: 32px;
   /*
    破坏性操作（删除 / 移除）的配色：常态 / 悬停 / 按下三档 + 图标。
@@ -1411,10 +1411,10 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   font-weight: 400;
 }
 .i3d-batch-dialog {
-  max-height: calc(100dvh - 24px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 24px);
 }
 .i3d-batch-dialog .navigation-style-apply-body {
-  max-height: calc(100dvh - 110px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 110px);
 }
 .i3d-batch-dialog [hidden] {
   display: none !important;
@@ -1489,7 +1489,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   cursor: default;
 }
 .i3d-nas-fields {
-  max-height: min(50dvh, 440px);
+  max-height: min(calc(var(--hos-screen-h, 100dvh) * 0.5), 440px);
   overflow: auto;
   overscroll-behavior: contain;
 }
@@ -1509,6 +1509,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 .i3d-nas-fields-heading h4 {
   flex: 1;
+  min-width: 0;
   margin: 0;
 }
 .i3d-nas-fields-heading button,
@@ -1543,10 +1544,10 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   flex: none;
 }
 .i3d-vacuum-map-editor {
-  width: min(1100px, 96vw);
-  height: min(790px, 94dvh);
-  max-width: 96vw;
-  max-height: 94dvh;
+  width: min(1100px, calc(var(--hos-screen-w, 100vw) * 0.96));
+  height: min(790px, calc(var(--hos-screen-h, 100dvh) * 0.94));
+  max-width: calc(var(--hos-screen-w, 100vw) * 0.96);
+  max-height: calc(var(--hos-screen-h, 100dvh) * 0.94);
   padding: 0;
   border: 1px solid #485269;
   overflow: hidden;
@@ -2531,7 +2532,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
  控件区统一用 --i3d-control-max-height 收口，反馈条用 --i3d-feedback-top 贴顶。
  */
 .i3d-climate-panel {
-  --i3d-control-max-height: 62vh;
+  --i3d-control-max-height: calc(var(--hos-screen-h, 100vh) * 0.62);
   --i3d-feedback-top: 0px;
 }
 .i3d-climate-panel .i3d-popup-body {
@@ -2789,7 +2790,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   display: grid;
   gap: 14px;
   min-height: 0;
-  max-height: calc(100dvh - 126px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 126px);
   padding: 18px 20px 20px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -2894,11 +2895,11 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 }
 @media (max-width: 600px) {
   .i3d-device-category-dialog {
-    width: calc(100vw - 20px);
-    max-height: calc(100dvh - 20px);
+    width: calc(var(--hos-screen-w, 100vw) - 20px);
+    max-height: calc(var(--hos-screen-h, 100dvh) - 20px);
   }
   .i3d-device-category-dialog .i3d-device-category-dialog-body {
-    max-height: calc(100dvh - 114px);
+    max-height: calc(var(--hos-screen-h, 100dvh) - 114px);
     padding: 14px;
   }
   .i3d-device-category-options {
@@ -3102,12 +3103,12 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
 
 /* 配置入口的楼层选择：单层直接进入，多层弹这一张列表。 */
 .i3d-floor-entry-dialog {
-  width: min(400px, calc(100vw - 40px));
+  width: min(400px, calc(var(--hos-screen-w, 100vw) - 40px));
 }
 .i3d-floor-entry-options {
   display: grid;
   gap: 8px;
-  max-height: 50vh;
+  max-height: calc(var(--hos-screen-h, 100vh) * 0.5);
   overflow-y: auto;
   margin: 18px 0;
 }
@@ -3221,7 +3222,7 @@ dialog.hb-interaction3d-runtime.is-borrowed-editor::backdrop {
   white-space: nowrap;
 }
 .i3d-indicator-dialog {
-  width: min(500px, calc(100vw - 24px));
+  width: min(500px, calc(var(--hos-screen-w, 100vw) - 24px));
 }
 .i3d-indicator-dialog .i3d-add-dialog-body {
   gap: 12px;

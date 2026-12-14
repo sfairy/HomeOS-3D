@@ -3183,6 +3183,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 }
 .plan2-range-editor .p2r-view-switch button {
   flex: 1;
+  min-width: 0;
   padding: 7px 3px;
   font-size: var(--hos-fs-1, 11px);
 }
@@ -4000,6 +4001,7 @@ html[data-glass-effect="static"] .interaction3d-stage .i3d-light-panel {
 .i3d-speaker-volume > .i3d-speaker-actions {
   flex: 1;
   width: 0;
+  min-width: 0;
 }
 .i3d-speaker-volume > button {
   flex: 0 0 72px;

@@ -3948,9 +3948,10 @@ h2 {
 .settings-dialog.floorplan-auto-diagram-dialog {
   width: min(720px, calc(100vw - 40px));
 }
-/* 3D 配置入口的楼层选择弹窗挂在 2D 壳的 body 上，样式必须在 app.css 里。 */
+/* 3D 配置入口的楼层选择弹窗挂在 2D 壳的 body 上，样式必须在 app.css 里。
+   宽度取值与 runtime.css 保持一致（走画布单位），避免加载顺序决定生效值。 */
 .i3d-floor-entry-dialog {
-  width: min(400px, calc(100vw - 40px));
+  width: min(400px, calc(var(--hos-screen-w, 100vw) - 40px));
 }
 .floorplan-auto-diagram-guide {
   display: grid;

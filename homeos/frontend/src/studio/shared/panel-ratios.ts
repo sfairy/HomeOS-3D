@@ -14,6 +14,8 @@
  * `entries/StudioView.vue`（首帧读）都要用，放 `app/shared` 这个叶子层避免成环。
  */
 
+import { readLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
+
 const STORAGE_KEY = 'homeos.studio-floorplan.panel-ratios'
 
 interface StudioPanelRatios {
@@ -36,10 +38,9 @@ function clampRatio(value: unknown, [min, max]: readonly [number, number]): numb
 
 /** 读出上次落地的比例；没有缓存或缓存损坏时返回 `null`（调用方落回 CSS 兜底）。 */
 function readStudioPanelRatios(): StudioPanelRatios | null {
-  if (typeof localStorage === 'undefined') return null
+  const raw = readLocalStorage(STORAGE_KEY)
+  if (!raw) return null
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<StudioPanelRatios> | null
     if (!parsed || typeof parsed !== 'object') return null
     const width = clampRatio(parsed.detailsPanelWidthRatio, WIDTH_RANGE)
@@ -58,7 +59,6 @@ function readStudioPanelRatios(): StudioPanelRatios | null {
  * 读改写。`patch` 允许只更新一个字段（两个 apply 函数各自只负责自己那个）。
  */
 export function writeStudioPanelRatios(patch: Partial<StudioPanelRatios>): void {
-  if (typeof localStorage === 'undefined') return
   const stored = readStudioPanelRatios()
   const current = stored ?? FALLBACK
   const next: StudioPanelRatios = {
@@ -74,7 +74,7 @@ export function writeStudioPanelRatios(patch: Partial<StudioPanelRatios>): void 
     Math.abs(next.previewPanelRatio - stored.previewPanelRatio) < 0.0005
   if (unchanged) return
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+    writeLocalStorage(STORAGE_KEY, JSON.stringify(next))
   } catch {
     /* 隐私模式 / 配额满：首帧退回 CSS 兜底即可，不影响功能 */
   }

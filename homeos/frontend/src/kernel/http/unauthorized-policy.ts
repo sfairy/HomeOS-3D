@@ -69,8 +69,7 @@ interface UnauthorizedDecisionInput {
 /**
  * 决定这次 401 该做什么。
  *
- * 顺序是这轮修复的核心：**先尝试静默刷新，失败后才计入熔断**。
- * 旧实现先判熔断再刷新，于是并发 401 的第 4 条直接登出。
+ * 顺序是契约：**先尝试静默刷新，失败后才计入熔断**，否则并发 401 会在刷新前提前登出。
  */
 export function decideUnauthorizedAction(input: UnauthorizedDecisionInput): UnauthorizedAction {
   if (!input.authRetried) return 'refresh-and-retry'

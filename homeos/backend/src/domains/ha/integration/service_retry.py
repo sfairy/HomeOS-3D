@@ -267,7 +267,7 @@ def classify_connector_failure(error: BaseException) -> str:
     # 失败分类只在 HA 连接出问题时才跑；websockets 的导入链（约 20 ms）不应算进冷启动。
     import websockets.exceptions
 
-    from .client import HAClientError
+    from .exceptions import HAClientError
 
     if isinstance(error, websockets.exceptions.ConnectionClosedOK):
         return FAILURE_DISCONNECTED
@@ -310,7 +310,7 @@ def classify_disconnect_reason(error: BaseException) -> str:
     这边决定是否值得提示用户动手。判断顺序按「越能归因越先判」：
     鉴权类异常在 ``HAClient`` 里已经翻译成中文短句，这里只认类型。
     """
-    from .client import HAAuthError, HAClientError, HAProtocolError
+    from .exceptions import HAAuthError, HAClientError, HAProtocolError
 
     if isinstance(error, HAAuthError):
         return FAILURE_AUTH

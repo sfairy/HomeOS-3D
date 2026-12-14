@@ -127,7 +127,7 @@
   padding: 14px 12px 14px 0;
   border: none;
   background: transparent;
-  font-size: clamp(1.05rem, 2vw, 1.25rem);
+  font-size: clamp(1.05rem, calc(2 * var(--hos-screen-w, 100vw) / 100), 1.25rem);
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #fff;

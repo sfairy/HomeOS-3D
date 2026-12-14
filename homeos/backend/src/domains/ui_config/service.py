@@ -21,6 +21,8 @@ from typing import Any
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
+from homeos_shared.clock import naive_utc
+
 from .layout_secrets import (
     mask_layout,
     merge_layout_secrets_on_save,
@@ -403,7 +405,7 @@ class UiConfigService:
         ``floor(X, 1ms)``，因此 ``X`` 落在该区间内即视为同一版本。
         直接拿 datetime 相等比较会把所有请求都判成冲突。
         """
-        naive = expected.astimezone(UTC).replace(tzinfo=None)
+        naive = naive_utc(expected)
         lo = naive.replace(microsecond=(naive.microsecond // 1000) * 1000)
         return lo, lo + timedelta(milliseconds=1)
 

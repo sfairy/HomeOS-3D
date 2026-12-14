@@ -153,6 +153,10 @@ const INTENTIONAL_DUPLICATES = new Map([
     'dialog:modal',
     '`app.css` 与 `3d-studio/studio.css` 是两个独立的固定路径样式表：前者服务仪表盘与展示页，后者只在户型图编辑器挂载；各自必须能单独工作，不能依赖另一张已加载',
   ],
+  [
+    '.i3d-floor-entry-dialog',
+    '`app.css` 服务 2D 壳（弹窗挂在 2D body），`runtime.css` 随 3D 编辑器模块加载；两张表各自都要能单独给出正确宽度',
+  ],
 ])
 
 /** @type {import('./audit-lib.mjs').Issue[]} */

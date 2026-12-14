@@ -22,6 +22,8 @@ from typing import Any
 
 from sqlalchemy import delete, literal_column, select, text
 
+from homeos_shared.clock import naive_utc_now
+
 from ..logs.event_stats_rollup import backfill_missing_bucket_utc, prune_before
 from ...platform.core.db.log_database import LOG_TABLE_NAMES
 from ...platform.core.db.models import (
@@ -395,7 +397,7 @@ class DatabaseRetentionService:
 
     def cutoff_for_days(self, days: int) -> datetime:
         """返回「当前时间 - days」的 **naive UTC** 时间（与库中 ``createdAt`` 存储格式一致）。"""
-        return datetime.now(UTC).replace(tzinfo=None) - timedelta(days=days)
+        return naive_utc_now() - timedelta(days=days)
 
     def get_cutoff_date(self) -> datetime:
         return self.cutoff_for_days(self._retention_days)

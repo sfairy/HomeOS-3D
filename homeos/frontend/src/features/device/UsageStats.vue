@@ -143,7 +143,8 @@ import type { EChartsCoreOption } from 'echarts/core'
 import type * as EchartsModuleNS from '@/kernel/chart'
 import { useDeviceUsageStats } from '@/features/device/model/device'
 import ChartHeader from './ChartHeader.vue'
-import { formatLocaleDate, formatDurationMs } from '@/kernel/format/text'
+import { formatLocaleDate } from '@/kernel/format/text'
+import { formatDurationMsZhCoarse as formatDurationMs } from '@homeos/shared/format/duration'
 import { DEVICE_CHART_COPY, MERGE_CHART_OPTION, formatDualMetricTooltip } from '@/kernel/chart'
 import {
   deviceChartBase,

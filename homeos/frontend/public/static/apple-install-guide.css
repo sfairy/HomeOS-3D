@@ -17,9 +17,9 @@
   position: fixed;
   inset: 0;
   margin: auto;
-  width: min(440px, calc(100vw - 32px));
+  width: min(440px, calc(var(--hos-screen-w, 100vw) - 32px));
   height: fit-content;
-  max-height: calc(100dvh - 40px);
+  max-height: calc(var(--hos-screen-h, 100dvh) - 40px);
   overflow: auto;
   padding: 28px;
   border: 1px solid #34453f;

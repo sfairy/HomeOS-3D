@@ -4,10 +4,12 @@ import { formatCents } from "@store/shared/money";
 
 export const money = formatCents;
 
+const COUNT_FORMATTER = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 });
+
 export function num(value: unknown): string {
   const parsed = Number(value || 0);
   if (!Number.isFinite(parsed)) return "0";
-  return parsed.toLocaleString("zh-CN", { maximumFractionDigits: 2 });
+  return COUNT_FORMATTER.format(parsed);
 }
 
 export function valueSize(value: unknown): string {
@@ -54,12 +56,16 @@ export function localInput(value: unknown): string {
   return parts ? `${parts.date}T${parts.minute}` : "";
 }
 
+let cachedZoneLabel: string | null = null;
+
 export function localZoneLabel(): string {
+  if (cachedZoneLabel !== null) return cachedZoneLabel;
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || "本地时区";
+    cachedZoneLabel = Intl.DateTimeFormat().resolvedOptions().timeZone || "本地时区";
   } catch {
-    return "本地时区";
+    cachedZoneLabel = "本地时区";
   }
+  return cachedZoneLabel;
 }
 
 export function utcInput(value: unknown): string | null {

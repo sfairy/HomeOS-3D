@@ -331,14 +331,10 @@ export function useEarthquakeHistoryAnalytics(
     }
   }
 
-  // 数据/周期/标签变化时重新调度渲染（深度监听以感知 items 内部变化）
-  watch(
-    [() => unref(props.items), () => unref(props.period), () => unref(props.tab)],
-    () => {
-      schedule()
-    },
-    { deep: true },
-  )
+  // 数据/周期/标签变化时重新调度渲染（父组件整体替换 items 数组）
+  watch([() => unref(props.items), () => unref(props.period), () => unref(props.tab)], () => {
+    schedule()
+  })
 
   return {
     magChartRef,

@@ -5,6 +5,7 @@ import {
   weatherAtmosphereProfile,
   type WeatherAtmosphereProfile,
 } from '@/studio/platform/weather-atmosphere'
+import { clamp } from '@homeos/shared/math/clamp'
 import { weatherFlashEnvelope } from '@/studio/platform/weather-flash'
 import { finite } from '../loaders/normalization'
 import { type StudioAppContext } from '../app-context'
@@ -105,7 +106,6 @@ type WeatherAtmosphereControllerOptions = {
   cancel?: (handle: ReturnType<typeof setTimeout>) => void
 }
 
-const clamp = (value: number, from: number, to: number) => (value < from ? from : value > to ? to : value)
 const lerp = (from: number, to: number, amount: number) => from + (to - from) * amount
 
 function lerpProfile(

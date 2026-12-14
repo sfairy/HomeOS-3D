@@ -5,6 +5,7 @@ import { writeStudioPanelRatios } from '@/studio/shared/panel-ratios'
 import { cancelEditor3D } from './editor-3d'
 import { dismissOverlapPicker } from './overlap-and-preview'
 import { registerOverlayObstacles } from './overlay-obstacles'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 
 export function getPanelRatioLimits(runtime: StudioAppRuntime) {
   const detailsPanelRect = runtime.detailsPanelElement.getBoundingClientRect(),
@@ -243,22 +244,12 @@ interface WorkspaceState {
 }
 
 function readMode(): WorkspaceMode {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    const parsed = raw ? (JSON.parse(raw) as { mode?: unknown } | null) : null
-    return parsed?.mode === 'three' ? 'three' : 'plan'
-  } catch {
-    // 存储被禁用 / 内容损坏时回落平面，不要让引导失败。
-    return 'plan'
-  }
+  const parsed = readLocalStorageJson<{ mode?: unknown } | null>(STORAGE_KEY, null)
+  return parsed?.mode === 'three' ? 'three' : 'plan'
 }
 
 function persistMode(mode: WorkspaceMode): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ mode }))
-  } catch {
-    /* 存储不可用时仅本次生效 */
-  }
+  writeLocalStorageJson(STORAGE_KEY, { mode })
 }
 
 /** 找齐五个容器；缺任何一个就说明不在编辑器页面，直接放弃。 */

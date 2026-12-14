@@ -14,6 +14,8 @@ from typing import Any, ClassVar
 
 from sqlalchemy import delete, func, select
 
+from homeos_shared.clock import naive_utc_now
+
 from .config_loader import NotificationDeduplicator, merge_notification_settings, parse_json_array
 from ..alerts.channels import resolve_alert_rule_channels, resolve_lan_channels
 from ..alerts.condition import evaluate_condition, normalize_operator
@@ -433,7 +435,7 @@ class NotificationDispatchHelper:
                 record = session.get(Notification, notification_id)
                 if record is not None:
                     # 与 gateway_broadcasts._mark_notification_delivered 保持同一口径：naive UTC。
-                    record.delivered_at = datetime.now(UTC).replace(tzinfo=None)
+                    record.delivered_at = naive_utc_now()
                     session.commit()
         except Exception as exc:
             logger.debug("标记通知投递时间失败: %s", exc)

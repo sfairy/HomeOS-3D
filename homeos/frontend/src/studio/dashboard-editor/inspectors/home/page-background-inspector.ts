@@ -21,6 +21,7 @@ import {
 } from '@/studio/shared/page-background'
 
 import { readPosition } from '@/kernel/page-background'
+import { clamp } from '@homeos/shared/math/clamp'
 import {
   applyPageBackgroundEdit,
   pageBackgroundLegacyBox,
@@ -304,8 +305,4 @@ function defaultCanvasBox(canvas?: { width?: number; height?: number }): PageBac
     width: Number(canvas?.width || DEFAULT_CANVAS_WIDTH),
     height: Number(canvas?.height || DEFAULT_CANVAS_HEIGHT),
   }
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return value < min ? min : value > max ? max : value
 }

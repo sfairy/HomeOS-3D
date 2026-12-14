@@ -15,6 +15,8 @@ from typing import Any
 
 from sqlalchemy import select
 
+from homeos_shared.clock import naive_utc_now
+
 from .host import HomeToolsHost, _error_message, _s, logger
 from ..runtime.agent_actor import AgentActor
 from ...client_power.energy_meter import business_day_key, business_month_key
@@ -222,7 +224,7 @@ class HomeToolsInsightsMixin(HomeToolsHost):
         limit = _clamped_int(args.get("limit"), 20, 1, MAX_EVENT_ROWS)
         entity_id = _s(args.get("entity_id")).strip()
         domain = _s(args.get("domain")).strip()
-        since = (datetime.now(UTC) - timedelta(hours=hours)).replace(tzinfo=None)
+        since = naive_utc_now() - timedelta(hours=hours)
         # 受限账号先取更多再过滤：否则 limit 会把可见记录挤掉
         fetch_size = MAX_EVENT_ROWS * 4 if self._read_restrictions(actor) else limit
         try:

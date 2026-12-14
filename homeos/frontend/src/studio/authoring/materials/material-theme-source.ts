@@ -13,6 +13,7 @@
  */
 
 import { MATERIAL_THEME_SLOTS } from './material-theme-slots'
+import { readLocalStorage, removeLocalStorage, writeLocalStorage } from '@/kernel/core/local-storage'
 
 /** 主题 id：`mtheme:<32 位小写 hex>`。 */
 const THEME_ID_PATTERN = /^mtheme:[0-9a-f]{32}$/
@@ -48,28 +49,16 @@ export function normalizeMaterialThemeId(value: unknown): string | null {
 /** 主题身份 = `[id, revision, updatedAt?]`；用于缓存键与「是否同一版」。 */
 
 export function readDrawingMaterialThemeId(): string | null {
-  try {
-    return normalizeMaterialThemeId(localStorage.getItem(DRAWING_MATERIAL_THEME_KEY))
-  } catch {
-    return null
-  }
+  return normalizeMaterialThemeId(readLocalStorage(DRAWING_MATERIAL_THEME_KEY))
 }
 
 export function writeDrawingMaterialThemeId(themeId: string | null): void {
-  try {
-    if (themeId) localStorage.setItem(DRAWING_MATERIAL_THEME_KEY, themeId)
-    else localStorage.removeItem(DRAWING_MATERIAL_THEME_KEY)
-  } catch {
-    /* 隐私模式下 localStorage 不可写：主题仍生效，只是不记忆 */
-  }
+  if (themeId) writeLocalStorage(DRAWING_MATERIAL_THEME_KEY, themeId)
+  else removeLocalStorage(DRAWING_MATERIAL_THEME_KEY)
 }
 
 export function notifyMaterialThemesChanged(): void {
-  try {
-    localStorage.setItem(MATERIAL_THEMES_CHANGED_KEY, `${Date.now()}/${Math.random()}`)
-  } catch {
-    /* 同上 */
-  }
+  writeLocalStorage(MATERIAL_THEMES_CHANGED_KEY, `${Date.now()}/${Math.random()}`)
   globalThis.dispatchEvent?.(new Event('hb-material-themes-changed'))
 }
 

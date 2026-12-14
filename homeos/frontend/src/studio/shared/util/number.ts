@@ -1,16 +1,15 @@
+import { clamp } from '@homeos/shared/math/clamp'
+
 /**
  * 数值收敛工具：studio 侧的「夹取区间」与「非有限数兜底」口径。
  *
- * 与 `kernel/format/numeric.ts` 的 `clampNumberWithFallback` 分工不同：那个带 fallback 参数，
- * 非有限输入退回调用方给的值；本文件的 `clampNumber` **没有** fallback，它把 ±Infinity 也当数值
- * 夹到区间端点（`Math.max/min` 的原生行为），NaN 则原样透出。
- * 正因为这层差异，`clampNumber` 不能改写成 `clampNumberWithFallback` 的薄封装 —— 那会把几何换算里
- * 除零得到的 ±Infinity 变成 fallback / NaN，直接污染尺寸计算。
+ * `clampNumber` 转发 `@homeos/shared/math/clamp` 的 `clamp`：没有 fallback，±Infinity 夹到端点、
+ * NaN 原样透出；带 fallback 的场景用 `kernel/format/numeric.ts` 的 `clampNumberWithFallback`。
  */
 
 /** 把数值夹到 `[lowerBound, upperBound]`； */
 export function clampNumber(sourceNumber: number, lowerBound: number, upperBound: number): number {
-  return Math.max(lowerBound, Math.min(upperBound, sourceNumber))
+  return clamp(sourceNumber, lowerBound, upperBound)
 }
 
 /** 非有限数（NaN / ±Infinity / 非 number 类型）时退回 `fallbackValue`。 */

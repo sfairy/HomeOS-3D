@@ -3,6 +3,7 @@
  */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
+import { readLocalStorageJson, writeLocalStorageJson } from '@/kernel/core/local-storage'
 import {
   dispatchEditorCommand,
   getEditorFacadeBus,
@@ -21,13 +22,8 @@ const DEFAULT_PANEL_PREFS = Object.freeze({
 })
 
 function readPanelPrefs(): { leftCollapsed: boolean; rightCollapsed: boolean; leftWidth: number; rightWidth: number } {
-  try {
-    const raw = localStorage.getItem(PANEL_STORAGE_KEY)
-    if (!raw) return { ...DEFAULT_PANEL_PREFS }
-    return { ...DEFAULT_PANEL_PREFS, ...JSON.parse(raw) }
-  } catch {
-    return { ...DEFAULT_PANEL_PREFS }
-  }
+  const stored = readLocalStorageJson<Record<string, unknown> | null>(PANEL_STORAGE_KEY, null)
+  return { ...DEFAULT_PANEL_PREFS, ...(stored && typeof stored === 'object' ? stored : {}) }
 }
 
 export const useStudioEditorStore = defineStore('studioEditor', () => {
@@ -49,15 +45,12 @@ export const useStudioEditorStore = defineStore('studioEditor', () => {
 
   function persistPanels() {
     try {
-      localStorage.setItem(
-        PANEL_STORAGE_KEY,
-        JSON.stringify({
-          leftCollapsed: leftCollapsed.value,
-          rightCollapsed: rightCollapsed.value,
-          leftWidth: leftWidth.value,
-          rightWidth: rightWidth.value,
-        }),
-      )
+      writeLocalStorageJson(PANEL_STORAGE_KEY, {
+        leftCollapsed: leftCollapsed.value,
+        rightCollapsed: rightCollapsed.value,
+        leftWidth: leftWidth.value,
+        rightWidth: rightWidth.value,
+      })
     } catch {
       /* ignore quota */
     }

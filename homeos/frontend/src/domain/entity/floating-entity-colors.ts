@@ -1,5 +1,6 @@
 /** 户型图浮动实体卡片配色工具 */
 import { getEntityDomain } from '@homeos/shared'
+import { normalizeHexColor } from '@homeos/shared/utils/color'
 import type { FloatingWidget, FloatingWidgetConfig } from '@/kernel/layout-config'
 import { entityDomainColor } from '@/kernel/index'
 import { isCommEntity, isElectricityEntity, isGasEntity, isWaterEntity } from '@/domain/entity/state'
@@ -30,9 +31,6 @@ type AfhThemeDef = {
   accent: string
   gradient: string
 }
-
-const HEX6 = /^#?[0-9a-fA-F]{6}$/
-const HEX3 = /^#?[0-9a-fA-F]{3}$/
 
 /** 浮动卡片主题强调色（与设置色板、实卡 CSS 共用） */
 const AFH_THEME_ACCENT: Record<AfhThemeId, string> = {
@@ -149,24 +147,7 @@ const DOMAIN_THEME: Record<string, AfhThemeId> = {
 
 const SEMANTIC_THEME_IDS = new Set<string>(['auto', 'glass', ''])
 
-/** 规范化 #RRGGBB；无效输入返回 null */
-export function normalizeHexColor(input: unknown): string | null {
-  if (typeof input !== 'string') return null
-  const raw = input.trim()
-  if (!raw) return null
-  if (HEX6.test(raw)) {
-    return raw.startsWith('#') ? raw.toLowerCase() : `#${raw.toLowerCase()}`
-  }
-  if (HEX3.test(raw)) {
-    const hex = raw.startsWith('#') ? raw.slice(1) : raw
-    const expanded = hex
-      .split('')
-      .map((ch) => `${ch}${ch}`)
-      .join('')
-    return `#${expanded.toLowerCase()}`
-  }
-  return null
-}
+export { normalizeHexColor }
 
 function parseEntityFloatingCustomColors(
   config: FloatingWidgetConfig | Record<string, unknown> | undefined,

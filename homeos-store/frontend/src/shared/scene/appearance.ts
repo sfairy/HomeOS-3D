@@ -7,6 +7,8 @@
  * 也不会出现「样式表改了一处、配色面板还写着旧值」的分裂。
  */
 
+import { normalizeHexColor } from "@homeos/shared/utils/color";
+
 type ColorName = "accent" | "lumen" | "aura" | "eco";
 
 export const CONFIGURABLE: readonly ColorName[] = ["accent", "lumen", "aura", "eco"];
@@ -66,12 +68,7 @@ export const DEFAULT_PRESET = "amber";
 
 /** `#abc` / `#aabbcc` / `aabbcc` → `#aabbcc`；其余返回 null。 */
 export function normalizeHex(input: unknown): string | null {
-  if (typeof input !== "string") return null;
-  const value = input.trim().replace(/^#/, "").toLowerCase();
-  if (/^[0-9a-f]{3}$/.test(value)) {
-    return `#${value[0]}${value[0]}${value[1]}${value[1]}${value[2]}${value[2]}`;
-  }
-  return /^[0-9a-f]{6}$/.test(value) ? `#${value}` : null;
+  return normalizeHexColor(input);
 }
 
 function hexToRgb(hex: string): number[] {

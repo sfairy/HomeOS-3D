@@ -932,8 +932,8 @@ def _font_glyph_coverage() -> None:
           shellcheck / actionlint 缺工具的口径）。
         """
         try:
-            import brotli  # noqa: F401
-            import fontTools.ttLib  # noqa: F401
+            import brotli  # noqa: F401  # pyright: ignore[reportUnusedImport]
+            import fontTools.ttLib  # noqa: F401  # pyright: ignore[reportUnusedImport]
         except ModuleNotFoundError:
             if os.environ.get("HOMEOS_GATE_CONTEXT") == "ci":
                 check("fontTools 与 brotli 可用", False, _FONT_TOOLS_HINT)

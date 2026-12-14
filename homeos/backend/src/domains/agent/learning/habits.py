@@ -15,10 +15,12 @@ from __future__ import annotations
 
 import logging
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from sqlalchemy import select
+
+from homeos_shared.clock import naive_utc_now
 
 from .schema import (
     HABIT_DISMISSED,
@@ -42,7 +44,7 @@ MAX_STEP_HISTORY = 1000
 
 
 def _now() -> datetime:
-    return datetime.now(UTC).replace(tzinfo=None)
+    return naive_utc_now()
 
 
 #: 候选类型：同一设备 + 同一动作在同一小时反复出现（「每天 22 点关客厅灯」）

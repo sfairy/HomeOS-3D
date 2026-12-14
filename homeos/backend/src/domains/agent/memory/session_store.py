@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, timedelta
 from typing import Any
 
 from sqlalchemy import and_, delete, or_, select
+
+from homeos_shared.clock import naive_utc_now
 
 from ....platform.core.db.models import AgentSessionRow
 from ....platform.core.runtime.clock import now_ms as _now_ms
@@ -253,7 +255,7 @@ class AgentSessionStoreService:
             return
         self._last_pruned_at = now_ms
         # SQLite 无时区存储：与其它删除路径一致，统一用 UTC naive 比较
-        cutoff = datetime.now(UTC).replace(tzinfo=None) - timedelta(milliseconds=SESSION_TTL_MS)
+        cutoff = naive_utc_now() - timedelta(milliseconds=SESSION_TTL_MS)
         try:
             with self._session_factory() as session:
                 session.execute(delete(AgentSessionRow).where(AgentSessionRow.created_at < cutoff))

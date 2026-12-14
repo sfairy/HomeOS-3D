@@ -37,6 +37,7 @@ import {
 } from '@lucide/vue'
 import { useChromeStore } from '../../../../kernel/ui/chrome-store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
+import { clamp } from '@homeos/shared/math/clamp'
 import { clonePlain } from '@/kernel/format/values'
 import { useRegisterSettingsTabPending } from '@/domain/layout/pending'
 import { getDefaultLayout } from '@/domain/layout/store/defaults'
@@ -678,7 +679,7 @@ function clampInt(value: unknown, fallback: number, minimum: number, maximum: nu
 
 /** 小数夹紧（下限 + 上限）。 */
 function clampNumber(value: unknown, fallback: number, minimum: number, maximum: number): number {
-  return Math.min(maximum, Math.max(minimum, numberOr(value, fallback)))
+  return clamp(numberOr(value, fallback), minimum, maximum)
 }
 
 /** 看门狗字段兜底（区间与后端 AgentConfigService 的夹紧保持一致） */ function readWatchdog(

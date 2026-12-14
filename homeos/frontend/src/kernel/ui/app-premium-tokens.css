@@ -121,9 +121,7 @@
   --set-border-subtle: var(--premium-border);
   --set-border-strong: var(--premium-border-strong);
 
-  /* ── 暗色背景（全局共享 · 内凹井） ── */
-  --set-bg-dark: rgba(0, 0, 0, 0.28);
-  --set-bg-dark-hover: rgba(0, 0, 0, 0.36);
+  /* ── 暗色背景（全局共享 · 内凹井；最终值由 theme-overrides.css 统一给出） ── */
 
   /* ── 语义强调色（全局共享） ── */
   --set-info: #7dd3fc;
@@ -148,8 +146,6 @@
   --set-success-border: rgba(52, 211, 153, 0.22);
 
   --set-neutral: #94a3b8;
-  --set-neutral-rgb: 148, 163, 184;
-  --set-neutral-bg: rgba(148, 163, 184, 0.1);
   --set-neutral-border: rgba(148, 163, 184, 0.18);
 
   /*
@@ -166,8 +162,7 @@
   --set-transition-fast: 0.15s ease;
   --set-transition-normal: 0.2s ease;
 
-  /* ── 页面主色派生（由 --page-accent 注入，全局默认 emerald） ── */
-  --page-accent-rgb: 52, 211, 153;
+  /* ── 页面主色派生（--page-accent / --page-accent-rgb 由 theme-overrides.css 提供，默认 emerald） ── */
   --page-accent-bg: rgba(var(--page-accent-rgb), 0.12);
   --page-accent-bg-strong: rgba(var(--page-accent-rgb), 0.18);
   --page-accent-border: rgba(var(--page-accent-rgb), 0.22);
