@@ -7,6 +7,7 @@ import json
 import logging
 import math
 import re
+import stat
 import time
 import warnings
 from pathlib import Path
@@ -197,6 +198,57 @@ def user_asset_payload(root: Path, asset_id: str, path: Path, dimensions: tuple[
     return body
 
 
+#: 效果派生图缓存修剪：超时（7 天）、总量（512 MiB）、文件数（512）与每次批量上限。
+EFFECT_VARIANT_TTL_SECONDS = 7 * 24 * 3600
+EFFECT_VARIANT_MAX_BYTES = 512 * 1024 * 1024
+EFFECT_VARIANT_MAX_FILES = 512
+EFFECT_VARIANT_PRUNE_BATCH = 64
+_EFFECT_VARIANT_PRUNE_INTERVAL = 300.0
+_last_effect_variant_prune = 0.0
+
+
+def prune_effect_variants(cache_root: Path, *, now: float | None = None) -> int:
+    """按 TTL / 总字节 / 文件数 / 批量修剪派生图缓存，返回删除数量。"""
+    if not cache_root.is_dir():
+        return 0
+    current = time.time() if now is None else now
+    entries: list[tuple[float, int, Path]] = []
+    for entry in cache_root.iterdir():
+        try:
+            info = entry.lstat()
+        except OSError:
+            continue
+        if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode):
+            continue
+        entries.append((info.st_mtime, info.st_size, entry))
+    removed: list[Path] = []
+    alive: list[tuple[float, int, Path]] = []
+    for mtime, size, path in entries:
+        if current - mtime > EFFECT_VARIANT_TTL_SECONDS:
+            removed.append(path)
+        else:
+            alive.append((mtime, size, path))
+    alive.sort(key=lambda item: item[0])
+    total_bytes = sum(item[1] for item in alive)
+    while len(alive) > EFFECT_VARIANT_MAX_FILES or total_bytes > EFFECT_VARIANT_MAX_BYTES:
+        if len(removed) >= EFFECT_VARIANT_PRUNE_BATCH:
+            break
+        _mtime, size, path = alive.pop(0)
+        total_bytes -= size
+        removed.append(path)
+    for path in removed:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        if path.suffix == '.png':
+            try:
+                path.with_suffix('.json').unlink(missing_ok=True)
+            except OSError:
+                pass
+    return len(removed)
+
+
 def effect_variant_payload(path: Path, full_asset_id: str, version: str, cache_root: Path) -> tuple[dict, Path] | None:
     '生成仅供运行时渲染器使用的非破坏性 alpha 裁剪 PNG。'
     if path.suffix.lower() not in {'.png', '.webp'}:
@@ -346,8 +398,14 @@ def user_asset_sort_key(asset: dict) -> tuple[str, int, int, str]:
 def studio3d_export_file(root: Path, folder_name: str, filename: str) -> Path | None:
     if not folder_name or folder_name in {'.', '..'} or Path(folder_name).name != folder_name or folder_name.startswith('.') or not filename or filename in {'.', '..'} or Path(filename).name != filename or filename.startswith('.') or Path(filename).suffix.lower() not in {'.png', '.webp'}:
         return None
-    folder = (root / folder_name).resolve()
-    path = (folder / filename).resolve()
+    if root.is_symlink():
+        return None
+    raw_folder = root / folder_name
+    raw_path = raw_folder / filename
+    if raw_folder.is_symlink() or raw_path.is_symlink():
+        return None
+    folder = raw_folder.resolve()
+    path = raw_path.resolve()
     if not (folder.is_relative_to(root) and path.is_relative_to(folder) and path.is_file()):
         return None
     return path
@@ -511,8 +569,73 @@ class AssetCatalog:
         self._effect_variant_paths = { }
         self._builtin_revision = uuid4().hex
         self._user_revision = uuid4().hex
+        # 展示端素材复核缓存：asset_ids → (检查时刻 monotonic, 版本摘要)。
+        self._display_reviews: dict[tuple[str, ...] | None, tuple[float, str | None]] = {}
+
+    def _display_stamp(self) -> str | None:
+        """对用户素材目录做一次防符号链接的文件身份摘要；异常返回 None。"""
+        if self.user_root.is_symlink():
+            return None
+        stamps: list[str] = []
+        try:
+            root_info = self.user_root.lstat()
+        except FileNotFoundError:
+            return hashlib.sha256(b'empty').hexdigest()
+        except OSError:
+            return None
+        stamps.append(f'{root_info.st_mtime_ns}:{root_info.st_size}')
+        try:
+            directories = sorted(self.user_root.iterdir(), key=lambda item: item.name)
+        except OSError:
+            return None
+        for directory in directories:
+            try:
+                info = directory.lstat()
+            except OSError:
+                return None
+            if stat.S_ISLNK(info.st_mode):
+                return None
+            if not stat.S_ISDIR(info.st_mode):
+                continue
+            try:
+                children = sorted(directory.iterdir(), key=lambda item: item.name)
+            except OSError:
+                return None
+            for child in children:
+                try:
+                    child_info = child.lstat()
+                except OSError:
+                    return None
+                if stat.S_ISLNK(child_info.st_mode):
+                    return None
+                if stat.S_ISREG(child_info.st_mode):
+                    stamps.append(
+                        f'{directory.name}/{child.name}:{child_info.st_mtime_ns}:{child_info.st_size}:{child_info.st_ino}'
+                    )
+        return hashlib.sha256('\n'.join(stamps).encode('utf-8')).hexdigest()
+
+    def display_user_version(self, asset_ids=None) -> str | None:
+        """展示端使用的用户素材复核版本：1 秒内复用，检测目录内变更与符号链接。"""
+        key = tuple(sorted(asset_ids)) if asset_ids is not None else None
+        now = time.monotonic()
+        with self.mutation_lock:
+            cached = self._display_reviews.get(key)
+        if cached is not None and now - cached[0] < 1.0:
+            return cached[1]
+        stamp = self._display_stamp()
+        with self.mutation_lock:
+            self._display_reviews[key] = (now, stamp)
+        return stamp
 
     def _attach_effect_variant(self, body: dict, path: Path) -> None:
+        global _last_effect_variant_prune
+        now = time.monotonic()
+        if now - _last_effect_variant_prune >= _EFFECT_VARIANT_PRUNE_INTERVAL:
+            _last_effect_variant_prune = now
+            try:
+                prune_effect_variants(self.effect_variants_root)
+            except OSError:
+                pass
         try:
             generated = effect_variant_payload(path, str(body['assetId']), str(body['version']), self.effect_variants_root)
         except OSError:
@@ -537,10 +660,15 @@ class AssetCatalog:
             for stale in [key for key in self._effect_variant_paths if key.startswith('builtin:')]:
                 self._effect_variant_paths.pop(stale, None)
             for path in self.built_in_root.rglob('*'):
-                if not path.is_file() or path.name.startswith('.') or path.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
+                if path.is_symlink() or not path.is_file() or path.name.startswith('.') or path.suffix.lower() not in SUPPORTED_IMAGE_SUFFIXES:
                     continue
                 resolved = path.resolve()
                 if not resolved.is_relative_to(self.built_in_root):
+                    continue
+                try:
+                    if not resolved.is_file() or resolved.is_symlink():
+                        continue
+                except OSError:
                     continue
                 relative_path = resolved.relative_to(self.built_in_root).as_posix()
                 try:

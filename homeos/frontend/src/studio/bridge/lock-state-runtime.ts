@@ -1,3 +1,10 @@
+import {
+  COURTYARD_GATES,
+  COURTYARD_GATE_MODEL_PREFIX,
+  courtyardGateModelId,
+  isCourtyardGate,
+} from '../shared/courtyard-gates'
+
 export const LOCK_ENTITY_FIELDS = [
   'entityId',
   'doorEntityId',
@@ -6,6 +13,9 @@ export const LOCK_ENTITY_FIELDS = [
   'lowBatteryEntityId',
   'tamperEntityId',
 ]
+export const isDoorModelId = (modelId: any) =>
+  typeof modelId === 'string' && (modelId.startsWith('door:') || modelId.startsWith(COURTYARD_GATE_MODEL_PREFIX))
+
 const normalizeStateEntry = (stateEntry: any) => stateEntry?.newState || stateEntry,
   isEntityUsable = (usableEntry: any) =>
     usableEntry &&
@@ -75,9 +85,12 @@ function doorOpenRatioFromText(normalizedText: any) {
     return 0
   return null
 }
-function doorOpenRatioFromEntry(entry: any) {
+function doorOpenRatioFromEntry(entry: any, numericDoorContact = false) {
   if (!isEntityUsable(entry)) return null
   for (const normalizedText of pendingDoorStateTexts(entry)) {
+    // 门模型（墙体门 / 庭院门）绑定的二元传感器常直接上报 1/0；
+    // 非门模型仍按既有文本表解析，避免把普通传感器的数值误当门磁。
+    if (numericDoorContact && (normalizedText === '1' || normalizedText === '0')) return normalizedText === '1' ? 1 : 0
     const readRatio = doorOpenRatioFromText(normalizedText)
     if (readRatio !== null) return readRatio
   }
@@ -265,7 +278,7 @@ export function lockState(lockItem: any, states: Record<string, any> = {}) {
         : eventState
           ? 1
           : 0
-      : doorOpenRatioFromEntry(doorEntry),
+      : doorOpenRatioFromEntry(doorEntry, isDoorModelId(lockItem.modelId)),
     doorAjar = doorOpenRatio !== null && doorOpenRatio > 0 && doorOpenRatio < 1,
     doorOpenLabel =
       doorOpenRatio === null ? '门状态未知' : doorAjar ? '门虚掩' : doorOpenRatio > 0 ? '门已打开' : '门已关闭',
@@ -327,33 +340,54 @@ const DOOR_TYPE_LABELS = {
   'frame-only': '门框',
 }
 export function doorModels(config: any) {
-  return (config?.scene?.doors?.length ? config.scene.doors : config?.doors || []).flatMap((door: any, index: any) => {
-    const modelId = door?.modelId || (String(door?.id || '').startsWith('door:') ? door.id : '')
-    if (modelId && !door?.wallId) {
-      const doorType = (DOOR_TYPE_LABELS as any)[door.doorType] ? door.doorType : 'solid'
+  const sceneDoors = (config?.scene?.doors?.length ? config.scene.doors : config?.doors || []).flatMap(
+    (door: any, index: any) => {
+      const modelId = door?.modelId || (isDoorModelId(door?.id) ? door.id : '')
+      if (modelId && !door?.wallId) {
+        const doorType = (DOOR_TYPE_LABELS as any)[door.doorType] ? door.doorType : 'solid'
+        return [
+          {
+            ...door,
+            modelId: modelId,
+            name: door.name || (DOOR_TYPE_LABELS as any)[doorType] + ' ' + (index + 1),
+            doorType: doorType,
+            doorLabel: door.doorLabel || (DOOR_TYPE_LABELS as any)[doorType],
+          },
+        ]
+      }
+      const wall = (config.scene?.walls || []).find((wallEntry: any) => wallEntry.id === door.wallId)
+      if (!wall) return []
+      const positionRatio = Math.max(0, Math.min(1, Number(door.t) || 0)),
+        resolvedDoorType = (DOOR_TYPE_LABELS as any)[door.doorType] ? door.doorType : 'solid'
       return [
         {
           ...door,
-          modelId: modelId,
-          name: door.name || (DOOR_TYPE_LABELS as any)[doorType] + ' ' + (index + 1),
-          doorType: doorType,
-          doorLabel: door.doorLabel || (DOOR_TYPE_LABELS as any)[doorType],
+          modelId: 'door:' + door.id,
+          name: door.name || (DOOR_TYPE_LABELS as any)[resolvedDoorType] + ' ' + (index + 1),
+          doorLabel: (DOOR_TYPE_LABELS as any)[resolvedDoorType],
+          x: wall.start.x + (wall.end.x - wall.start.x) * positionRatio,
+          y: wall.start.y + (wall.end.y - wall.start.y) * positionRatio,
         },
       ]
-    }
-    const wall = (config.scene?.walls || []).find((wallEntry: any) => wallEntry.id === door.wallId)
-    if (!wall) return []
-    const positionRatio = Math.max(0, Math.min(1, Number(door.t) || 0)),
-      resolvedDoorType = (DOOR_TYPE_LABELS as any)[door.doorType] ? door.doorType : 'solid'
-    return [
-      {
-        ...door,
-        modelId: 'door:' + door.id,
-        name: door.name || (DOOR_TYPE_LABELS as any)[resolvedDoorType] + ' ' + (index + 1),
-        doorLabel: (DOOR_TYPE_LABELS as any)[resolvedDoorType],
-        x: wall.start.x + (wall.end.x - wall.start.x) * positionRatio,
-        y: wall.start.y + (wall.end.y - wall.start.y) * positionRatio,
-      },
-    ]
-  })
+    },
+  )
+  const courtyardGateModels = (config?.scene?.items || [])
+    .filter((gate: any) => isCourtyardGate(gate) && gate.id)
+    .map((gate: any, index: number) => {
+      const gateDefinition = (COURTYARD_GATES as any)[gate.type]
+      const { id, name, remark, x, y, height, elevation } = gate
+      return {
+        modelId: courtyardGateModelId(id),
+        name: name || `${gateDefinition.label} ${index + 1}`,
+        remark,
+        x,
+        y,
+        height,
+        elevation,
+        hinge: 'left',
+        doorType: gateDefinition.doorType,
+        doorLabel: gateDefinition.label,
+      }
+    })
+  return sceneDoors.concat(courtyardGateModels)
 }

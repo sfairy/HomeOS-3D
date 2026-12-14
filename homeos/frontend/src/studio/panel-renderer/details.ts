@@ -56,6 +56,7 @@ import {
   relatedDeviceDomainEntity,
   relatedDeviceEntity,
 } from './controls/cover-runtime'
+import { paintCoverSlats } from '@/studio/runtime/cover/cover-position-controls'
 import { applyXiaomiDeviceProfile } from '../platform/entity-role-profiles'
 import { formatLineChartValue } from '@/studio/panel-renderer/controls/line-chart-runtime'
 import { renderLineChartDetails } from '@/studio/panel-renderer/registry/line-chart-details'
@@ -1000,7 +1001,11 @@ export function showEntityDetails(
           )
       }),
       airerLightSync(),
-      (coverVisualSync = ({ position: coverPosition = 0, state: coverEntityState = '' } = {}) => {
+      (coverVisualSync = ({
+        position: coverPosition = 0,
+        state: coverEntityState = '',
+        tiltEndpoints: coverTiltEndpointsValue = undefined,
+      }: any = {}) => {
         const clampedCoverPosition = Math.max(0, Math.min(100, Number(coverPosition) || 0)),
           coverPresentationState = coverPresentationStateImpl(
             {
@@ -1025,9 +1030,7 @@ export function showEntityDetails(
             '--hb-cover-single-panel-width',
             91.8 - clampedCoverPosition * 0.79 + '%',
           ),
-          coverVisualButton.style.setProperty('--hb-cover-slat-angle', clampedCoverPosition * 1.8 + 'deg'),
-          coverVisualButton.classList.toggle('is-tilt-reversed', clampedCoverPosition > 50),
-          coverVisualButton.classList.toggle('is-tilt-center', Math.abs(clampedCoverPosition - 50) <= 2),
+          paintCoverSlats(coverVisualButton, clampedCoverPosition, coverTiltEndpointsValue),
           coverVisualButton.classList.toggle(
             'is-open',
             isEntityDetailsPreviewIsDreamCover
@@ -1495,11 +1498,12 @@ export function showEntityDetails(
             motorState: motorStateValue,
             airerActionEntityIds: motorActionEntityIds,
             positionCalibration: airerPositionCalibration,
-            onVisualChange: ({ position: visualPosition, state: visualState }: any) => {
+            onVisualChange: ({ position: visualPosition, state: visualState, tiltEndpoints }: any) => {
               visualState && (isEntityDetailsPreviewEntityStateText = visualState),
                 coverVisualSync?.({
                   position: visualPosition,
                   state: visualState,
+                  tiltEndpoints,
                 })
               const coverVisualPresentationState = coverPresentationStateImpl(
                   {

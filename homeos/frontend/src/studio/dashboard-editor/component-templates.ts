@@ -230,6 +230,7 @@ const displayTemplates = [
           instanceName: dateInstanceName,
           showWeekday: true,
           showLunar: false,
+          calendarEnabled: false,
           primaryColor: '#8d9296',
           primarySize: 36,
           primaryWeight: 0.4,

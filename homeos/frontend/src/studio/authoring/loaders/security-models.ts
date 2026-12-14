@@ -85,6 +85,8 @@ export function addSecurityModel(
     addCylinderPart(modelWidth * 0.35, modelWidth * 0.36, modelHeight * 0.075, modelHeight * 0.0375, 'trim'),
       addCylinderPart(modelWidth * 0.27, modelWidth * 0.4, modelHeight * 0.35, modelHeight * 0.245),
       addSpherePart('shell', 0, modelHeight * 0.71, 0, modelWidth * 0.49, modelHeight * 0.29, modelDepth * 0.48),
+      // 镜头中心锚点：动态视野扇形从这里起算，与镜头网格前表面齐平。
+      (modelGroup.userData.cameraLensAnchor = [0, modelHeight * 0.71, modelDepth * 0.538]),
       addSpherePart(
         'dark',
         0,

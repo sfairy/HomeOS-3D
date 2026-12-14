@@ -1,4 +1,5 @@
 import { COURTYARD_MODELS, courtyardPalette } from '../plan/courtyard-palette'
+import { COURTYARD_GATES, isCourtyardGate } from '../../shared/courtyard-gates'
 import {
   prepareVehicleChargeGeometry,
   prepareSuvRoofGlass,
@@ -2495,7 +2496,12 @@ export function createExternalModelManager({
     parentGroup: any,
     targetSize: any,
     addOptions: ExternalModelStyleOptions = {},
-    { selected: isSelected = false, staticMaterialKey = null, staticVertexTint = true }: any = {},
+    {
+      selected: isSelected = false,
+      staticMaterialKey = null,
+      staticVertexTint = true,
+      articulateCourtyardGate = false,
+    }: any = {},
   ) {
     /**
      * 电视不走外部模型：机身/边框/发光线/挂装底座与屏幕贴图全部由 `addTelevisionModel`
@@ -2717,7 +2723,23 @@ export function createExternalModelManager({
       modelClone.position.set(-boundsCenter.x, -boundsBox.min.y, -boundsCenter.z)
     }
     applyModelAnchors(modelType, modelClone), (modelClone.userData.externalModelType = modelType)
-    return (parentGroup.add(modelClone), true)
+    parentGroup.add(modelClone)
+    if (articulateCourtyardGate && isCourtyardGate(targetSize)) {
+      parentGroup.updateMatrixWorld(true)
+      const gateLeaves: any[] = []
+      modelClone.traverse((leafNode: any) => {
+        leafNode.userData?.courtyardGateLeaf === true && gateLeaves.push(leafNode)
+      })
+      for (const leafNode of gateLeaves) {
+        parentGroup.attach(leafNode)
+        Object.assign(leafNode.userData, {
+          doorHingePivot: true,
+          doorFixedHinge: (COURTYARD_GATES as any)[targetSize.type].doorType === 'double',
+          doorOpenRotation: Math.sign(-leafNode.position.x) * threeNamespace.MathUtils.degToRad(80),
+        })
+      }
+    }
+    return true
   }
   /** 该物件是否挂外部 GLB 模型（`3d-studio` 检查面板据此决定要不要显示「材质属性」）。 */
   function hasExternalModelForItem(targetSize: any) {

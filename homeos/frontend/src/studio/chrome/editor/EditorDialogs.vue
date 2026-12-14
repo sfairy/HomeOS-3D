@@ -349,4 +349,54 @@
             </section>
         </div>
     </dialog>
+
+    <dialog id="global-log-dialog" class="settings-dialog global-log-dialog">
+        <div class="dialog-heading">
+            <div><span>GLOBAL LOG</span>
+                <h2>全局日志</h2>
+            </div><button id="global-log-close" class="icon-button" type="button" aria-label="关闭全局日志">×</button>
+        </div>
+        <div class="global-log-body">
+            <div class="global-log-toolbar">
+                <button id="global-log-faults" type="button" aria-pressed="false">只看运行故障</button>
+                <select id="global-log-type" aria-label="事件类型">
+                    <option value="">全部事件类型</option>
+                </select>
+                <select id="global-log-source" aria-label="日志来源">
+                    <option value="">全部来源</option>
+                </select>
+                <select id="global-log-time" aria-label="时间范围">
+                    <option value="">全部时间</option>
+                    <option value="1">最近一小时</option>
+                    <option value="24">最近一天</option>
+                    <option value="168">最近七天</option>
+                </select>
+                <select id="global-log-level" aria-label="日志级别">
+                    <option value="">全部级别</option>
+                    <option value="error">错误</option>
+                    <option value="warning">警告</option>
+                    <option value="success">成功</option>
+                    <option value="info">信息</option>
+                </select>
+                <select id="global-log-category" aria-label="日志分类">
+                    <option value="">全部分类</option>
+                </select>
+                <input id="global-log-search" type="search" maxlength="128" placeholder="搜索来源、分类或内容"
+                    autocomplete="off">
+                <button id="global-log-refresh" type="button">刷新</button>
+                <button id="global-log-copy" type="button">复制筛选结果</button>
+            </div>
+            <p id="global-log-status" class="global-log-status">正在读取全局日志…</p>
+            <div id="global-log-list" class="global-log-list" aria-live="polite"></div>
+            <div class="global-log-actions">
+                <div><button id="global-log-more" type="button" hidden>加载更多</button><button id="global-log-clear"
+                        class="danger-quiet" type="button">清空日志</button><select id="global-log-format"
+                        aria-label="导出格式">
+                        <option value="txt">文本 TXT</option>
+                        <option value="jsonl">结构化 JSONL</option>
+                    </select><button id="global-log-export" type="button">导出日志</button></div>
+                <button id="global-log-close-footer" class="primary" type="button">关闭</button>
+            </div>
+        </div>
+    </dialog>
 </template>

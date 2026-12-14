@@ -87,6 +87,12 @@ def _register_probe_routes(app: FastAPI, app_settings: Settings, version: str) -
 
     @app.get("/health/ready", include_in_schema=False)
     async def health_ready(request: Request):
+        coordinator = getattr(request.app.state, "business_backup", None)
+        if coordinator is not None and bool(getattr(coordinator, "recovery_required", False)):
+            return JSONResponse(
+                status_code=503,
+                content={"status": "unavailable", "code": "BACKUP_RECOVERY_REQUIRED"},
+            )
         database: Database = request.app.state.database
 
         def _probe() -> int:

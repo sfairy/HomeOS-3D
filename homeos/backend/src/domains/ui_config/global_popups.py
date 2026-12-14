@@ -1,12 +1,21 @@
 from __future__ import annotations
 
+import hmac
 import json
+import secrets
 from copy import deepcopy
 
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from .models import GlobalCustomPopupState
+
+#: 撤销回执签名密钥（进程内随机；回执只对当前进程生命周期内的撤销有效）。
+_UNDO_KEY = secrets.token_bytes(32)
+
+
+def _canonical(value) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def global_popup_state(database: Session) -> GlobalCustomPopupState:
@@ -60,22 +69,85 @@ def remap_popup_references(value, replacements: dict[str, str]) -> None:
         for item in value:
             remap_popup_references(item, replacements)
 
-def clear_popup_references(value, popup_ids: set[str]) -> int:
-    '''把指向已删除全局弹窗的操作转换为显式的空操作。'''
+def clear_popup_references(value, popup_ids: set[str], changes: list | None = None, path: tuple = ()) -> int:
+    '''把指向已删除全局弹窗的操作转换为显式的空操作。
+
+    ``changes`` 非空时记录被清空的位置与原动作，供撤销回执在「同一修订未变」时恢复。
+    '''
     if not popup_ids:
         return 0
     if isinstance(value, dict):
         data = value.get('data')
         if value.get('type') == 'more-info' and isinstance(data, dict) and data.get('popupSource') == 'custom' and data.get('popupId') in popup_ids:
+            if changes is not None:
+                changes.append([list(path), deepcopy(value)])
             value.clear()
             value.update({
                 'type': 'none',
                 'data': { } })
             return 1
-        return sum(clear_popup_references(item, popup_ids) for item in value.values())
+        return sum(
+            clear_popup_references(item, popup_ids, changes, (*path, key))
+            for key, item in value.items()
+        )
     if isinstance(value, list):
-        return sum(clear_popup_references(item, popup_ids) for item in value)
+        return sum(
+            clear_popup_references(item, popup_ids, changes, (*path, index))
+            for index, item in enumerate(value)
+        )
     return 0
+
+
+def popup_undo_receipt(owner: str, project_id: str, revision: int, changes: list) -> dict:
+    """签发一次弹窗引用清空的撤销回执（绑定 owner / 项目 / 修订 / 变更集）。"""
+    data = _canonical([owner, project_id, revision, changes])
+    return {
+        'projectId': project_id,
+        'revision': revision,
+        'changes': changes,
+        'signature': hmac.digest(_UNDO_KEY, data.encode('utf-8'), 'sha256').hex(),
+    }
+
+
+def restore_popup_references(owner: str, draft, receipt, added_ids) -> dict | None:
+    """只在草稿仍是当初那个未变修订、且对应弹窗已被重新加回时，回放清空的引用槽位。"""
+    if draft is None or not isinstance(receipt, dict) or not added_ids:
+        return None
+    if draft.revision != receipt.get('revision'):
+        return None
+    changes = receipt.get('changes')
+    signature = receipt.get('signature')
+    if not changes or not isinstance(changes, list) or not isinstance(signature, str) or not signature.isascii():
+        return None
+    expected = popup_undo_receipt(owner, draft.project_id, draft.revision, changes)
+    if not hmac.compare_digest(signature, expected['signature']):
+        return None
+    try:
+        document = json.loads(draft.document_json)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(document, dict):
+        return None
+    for entry in changes:
+        if not isinstance(entry, list) or len(entry) != 2:
+            return None
+        path, action = entry
+        if not isinstance(path, list) or not path or not isinstance(action, dict):
+            return None
+        data = action.get('data')
+        popup_id = data.get('popupId') if isinstance(data, dict) else None
+        if not isinstance(popup_id, str) or popup_id not in added_ids:
+            return None
+        slot = document
+        try:
+            for key in path:
+                slot = slot[key]
+        except (KeyError, IndexError, TypeError):
+            return None
+        if not isinstance(slot, dict) or slot != {'type': 'none', 'data': {}}:
+            return None
+        slot.update(deepcopy(action))
+    return document
 
 def hydrate_document_popups(database: Session, document: dict, *, referenced_only: bool = False) -> dict:
     hydrated = deepcopy(document)

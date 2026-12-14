@@ -44,6 +44,7 @@ import { GENERIC_DEVICE_KINDS, genericDeviceProfile, isGenericDeviceKind } from 
 import { createNasPanel } from '../nas/nas'
 import { createNasStatus } from '../nas/nas'
 import { createCameraStatus } from '../camera/camera'
+import { createCameraModelLookup, createCameraViews } from '../security/camera-view'
 import { coverState, coverIconIsOn, coverCanAdjustBlades } from '../cover/cover'
 import { createCoverFeedback } from '../cover/cover'
 import { createCoverPanel } from '../cover/cover'
@@ -1244,13 +1245,21 @@ export function mountStage(mountOptions: any) {
       cameraSyncRevision = mountOptions.sceneRevision,
       isCameraOverlayEnabled = !ctx.isAwaitingFloorViewAdjust && !ctx.isRangeEditorOpen,
       cameraBrightnessScale = ctx.activeModule === 'security' && ctx.selectedFloorId !== 'all' ? 1 : 0.55
+    const cameraViewTarget = ctx.focusedItemId || (ctx.isEditing ? ctx.text : '')
     if (
       ctx.cameraSyncSnapshot?.root === cameraSyncRoot &&
       ctx.cameraSyncSnapshot.revision === cameraSyncRevision &&
       ctx.cameraSyncSnapshot.config === ctx.options &&
       ctx.cameraSyncSnapshot.states === ctx.deviceStates &&
       ctx.cameraSyncSnapshot.enabled === isCameraOverlayEnabled &&
-      ctx.cameraSyncSnapshot.brightness === cameraBrightnessScale
+      ctx.cameraSyncSnapshot.brightness === cameraBrightnessScale &&
+      ctx.cameraSyncSnapshot.activeModule === ctx.activeModule &&
+      ctx.cameraSyncSnapshot.selectedFloorId === ctx.selectedFloorId &&
+      ctx.cameraSyncSnapshot.selectedSecurityKind === ctx.selectedSecurityKind &&
+      ctx.cameraSyncSnapshot.isEditing === ctx.isEditing &&
+      ctx.cameraSyncSnapshot.target === cameraViewTarget &&
+      ctx.cameraSyncSnapshot.floorTransitionActive === !!mountOptions.floorTransitionActive &&
+      ctx.cameraSyncSnapshot.cameraMotionOwner === (ctx.cameraMotionSnapshot?.owner || '')
     )
       return
     ctx.cameraSyncSnapshot = {
@@ -1260,6 +1269,13 @@ export function mountStage(mountOptions: any) {
       states: ctx.deviceStates,
       enabled: isCameraOverlayEnabled,
       brightness: cameraBrightnessScale,
+      activeModule: ctx.activeModule,
+      selectedFloorId: ctx.selectedFloorId,
+      selectedSecurityKind: ctx.selectedSecurityKind,
+      isEditing: ctx.isEditing,
+      target: cameraViewTarget,
+      floorTransitionActive: !!mountOptions.floorTransitionActive,
+      cameraMotionOwner: ctx.cameraMotionSnapshot?.owner || '',
     }
     const cameraSceneBindings = (ctx.options.security?.cameras || []).map((cameraSceneBinding: any) => {
       const cameraSceneModel = stageModelIndex.item(cameraSceneBinding.floorId, cameraSceneBinding.modelId, 'camera')
@@ -1277,6 +1293,20 @@ export function mountStage(mountOptions: any) {
       states: ctx.deviceStates,
       enabled: isCameraOverlayEnabled,
       brightness: cameraBrightnessScale,
+    })
+    cameraViews.sync({
+      bindings: ctx.options.security?.cameras || [],
+      enabled:
+        ctx.activeModule === 'security' &&
+        ctx.selectedFloorId !== 'all' &&
+        isCameraOverlayEnabled &&
+        mountOptions.floorTransitionActive !== true &&
+        ctx.cameraMotionSnapshot?.owner !== 'floor' &&
+        (!ctx.isEditing || ctx.selectedSecurityKind === 'camera'),
+      editing: ctx.isEditing,
+      target: cameraViewTarget,
+      floorId: ctx.selectedFloorId,
+      style: ctx.options.materialThemeId ? 'custom' : ctx.options.sceneStyle,
     })
   }
   function stageLayersSyncDeps() {
@@ -1508,6 +1538,12 @@ export function mountStage(mountOptions: any) {
       THREE: three,
       getCamera: (visibilityTarget: any) => mountOptions.presentationCamera?.(visibilityTarget) || mountOptions.camera,
       getRevision: () => mountOptions.environmentRevision ?? mountOptions.sceneRevision,
+    }),
+    cameraModelLookup = createCameraModelLookup(),
+    cameraViews = createCameraViews(mountOptions, {
+      findCamera: cameraModelLookup,
+      isVisible: (cameraModel: any, localSphere: any) => animationVisibility.visible(cameraModel, { localSphere }),
+      wake: wakeBackgroundAnimation,
     }),
     // 持续动画帧：优先走宿主的"动态渲染"通道（studio 有），运行时就退回普通渲染。
     requestAnimation = () => {
@@ -4417,6 +4453,7 @@ export function mountStage(mountOptions: any) {
     set cachedDocumentSource(value: any) {
       ctx.cachedDocumentSource = value
     },
+    cameraViews,
     get cameraMotionSnapshot() {
       return ctx.cameraMotionSnapshot
     },
@@ -4994,6 +5031,7 @@ export function mountStage(mountOptions: any) {
         },
         { label: 'devicePanel', run: () => devicePanel.dispose() },
         { label: 'cameraStatus', run: () => cameraStatus.dispose() },
+        { label: 'cameraViews', run: () => cameraViews.dispose() },
         { label: 'speakerPanel', run: () => speakerPanel.dispose() },
         { label: 'speakerRings', run: () => speakerRings.dispose() },
         { label: 'fanMotion', run: () => fanMotion.dispose() },

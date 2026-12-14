@@ -957,6 +957,7 @@ export function createVacuumMapImageLoader({
       currentState = reportedState?.newState || reportedState || {},
       vacuumStateAttributes = currentState.attributes || {},
       stateSignature = JSON.stringify([
+        entityId,
         currentState.state,
         currentState.updatedAt,
         currentState.last_updated,
@@ -976,10 +977,7 @@ export function createVacuumMapImageLoader({
       (lastStateSignature = stateSignature),
       isFirstSync
         ? ((retryCount = 0), loadMapImage())
-        : hasStateChanged &&
-          (loadingImage
-            ? (isRefreshPending = true)
-            : scheduleRefresh(Math.max(0, 1000 - (Date.now() - lastRequestAtMs))))
+        : hasStateChanged && (cancelImageLoad(), (retryCount = 0), (isRefreshPending = false), loadMapImage())
   }
   return {
     sync: syncState,

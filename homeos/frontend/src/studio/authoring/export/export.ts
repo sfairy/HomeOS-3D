@@ -38,12 +38,24 @@ import {
 } from '../app-types'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
 import { renderExportLayers as renderExportLayersCore, sanitizeExportName } from '../editor-ui/export-layers'
+import { exportJsonSizeValid, validateExportFolderName } from './studio-export-package'
 import { elementsById, openDialogPromise } from '../editor-ui/dialogs'
 import { lampItemTypeSet } from '../items/item-catalog'
 import { previewIssues } from '../loaders/preview-diagnostics'
 import { refreshStepChecklist } from '../editor-ui/onboarding'
 import { type StudioAppContext } from '../app-context'
 import { syncExportSceneStyleLabel } from '../editor-ui/preview-style'
+
+let autoDiagramPreviewProjectId = ''
+
+/** 记录自动导图内嵌舞台所属仪表盘编号：导出先暂存为私有预览，保存仪表盘时再发布。 */
+export function setAutoDiagramPreviewProjectId(projectId: unknown) {
+  autoDiagramPreviewProjectId = typeof projectId === 'string' ? projectId.trim() : ''
+}
+
+export function getAutoDiagramPreviewProjectId() {
+  return autoDiagramPreviewProjectId
+}
 
 /**
  * 导出前的装饰模型体检（对齐）。
@@ -114,8 +126,11 @@ function exportFolderNameError(rawFolderName: string): string | null {
   if (!folderName) return '请输入有效的文件夹名'
   // biome-ignore lint/suspicious/noControlCharactersInRegex: 导出名校验：控制字符属于必须拒绝的非法文件名范围
   if (/[<>:"/\\|?*\x00-\x1f\x7f]/.test(folderName)) return '请输入有效的文件夹名'
-  if (folderName.startsWith('.')) return '请输入有效的文件夹名'
-  if (/[. ]$/.test(folderName)) return '请输入有效的文件夹名'
+  try {
+    validateExportFolderName(folderName)
+  } catch {
+    return '请输入有效的文件夹名'
+  }
   return null
 }
 
@@ -1602,15 +1617,22 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
         }),
       ),
     }
-    if (
-      (selectedExportFiles.has('dataLights') &&
-        generatedFileEntries.push({
-          name: 'lights.json',
-          data: new TextEncoder().encode(JSON.stringify(exportManifest, null, 2) + '\n'),
-        }),
-      selectedExportFiles.has('dataScene'))
-    ) {
+    if (selectedExportFiles.has('dataLights')) {
+      if (!exportJsonSizeValid(exportManifest)) {
+        exportStatusElement.textContent = 'lights.json 超过单个 JSON 文件 64 MiB 上限'
+        return
+      }
+      generatedFileEntries.push({
+        name: 'lights.json',
+        data: new TextEncoder().encode(JSON.stringify(exportManifest, null, 2) + '\n'),
+      })
+    }
+    if (selectedExportFiles.has('dataScene')) {
       const exportScenePayload = getPreviewFloorMode() === 'all' ? captureStudioSnapshot() : captureUndoSnapshot()
+      if (!exportJsonSizeValid(exportScenePayload)) {
+        exportStatusElement.textContent = 'scene.json 超过单个 JSON 文件 64 MiB 上限'
+        return
+      }
       generatedFileEntries.push({
         name: 'scene.json',
         data: new TextEncoder().encode(JSON.stringify(exportScenePayload, null, 2) + '\n'),
@@ -1622,13 +1644,19 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
     const blob = new Blob([zipBytes], {
         type: 'application/zip',
       }),
+      previewProjectId = isAutoDiagramEmbed && autoDiagramComponentId ? getAutoDiagramPreviewProjectId() : '',
       saveExportBundle = (shouldOverwrite = false) =>
-        fetchStudioApi('/studio3d/exports', {
+        fetchStudioApi(previewProjectId ? '/studio3d/exports/previews' : '/studio3d/exports', {
           method: 'POST',
           body: blob,
           headers: {
             'Content-Type': 'application/zip',
             'X-Export-Folder': encodeURIComponent(trim),
+            ...(previewProjectId
+              ? {
+                  'X-Export-Project': previewProjectId,
+                }
+              : {}),
             ...(shouldOverwrite
               ? {
                   'X-Export-Overwrite': 'true',
@@ -1659,8 +1687,15 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
       }
       ;(exportStatusElement.textContent = '正在安全覆盖原导图…'), (saveResult = await saveExportBundle(true))
     }
-    ;(exportStatusElement.textContent = '已保存到 data/' + saveResult.relativePath),
-      showToast('导图已保存到 data/' + saveResult.relativePath, 'success')
+    const previewId =
+      previewProjectId && typeof saveResult?.previewId === 'string' && /^[a-f0-9]{32}$/.test(saveResult.previewId)
+        ? saveResult.previewId
+        : ''
+    if (previewProjectId && !previewId) throw new Error('未取得导图预览，请重新生成。')
+    exportStatusElement.textContent = previewProjectId
+      ? '预览已生成，等待仪表盘保存。'
+      : '已保存到 data/' + saveResult.relativePath
+    showToast(exportStatusElement.textContent, 'success')
     const parent = isAutoDiagramEmbed ? window.parent : window.opener
     autoDiagramComponentId &&
       parent &&
@@ -1674,6 +1709,7 @@ export async function generateExportBundle(deps: GenerateExportBundleDeps) {
           saved: {
             relativePath: String(saveResult?.relativePath || 'exports/' + trim),
             overwritten: saveResult?.overwritten === true,
+            ...(previewId ? { previewId } : {}),
           },
         },
         window.location.origin,

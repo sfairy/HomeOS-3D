@@ -566,6 +566,10 @@ type DeviceProfile = {
   statusIndicator?: boolean
   /** 电脑屏幕：允许把画面贴到模型屏幕上。 */
   screen?: boolean
+  /** 该型号在配置/运行期归入的一级分类（目前仅环境类家电使用）。 */
+  page?: 'environment'
+  /** 游戏机档案的机种标记（与上游 0.9.6 一致：switch / ps4）。 */
+  gameConsole?: 'switch' | 'ps4'
 }
 
 /** 绿植集合收纳的 11 种室内植物模型（`INDOOR_PLANT_MODEL_TYPES`）。 */
@@ -669,6 +673,20 @@ const HOUSEHOLD_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     icon: 'mdi:water-pump',
     height: 0.415,
   },
+  'electric-kettle': {
+    collection: 'electricKettles',
+    modelType: 'electric-kettle',
+    label: '电热水壶',
+    icon: 'mdi:kettle',
+    height: 0.264,
+  },
+  'health-kettle': {
+    collection: 'healthKettles',
+    modelType: 'health-kettle',
+    label: '养生壶',
+    icon: 'mdi:kettle-steam',
+    height: 0.264,
+  },
   dishwasher: {
     collection: 'dishwashers',
     modelType: 'dishwasher',
@@ -711,29 +729,33 @@ const HOUSEHOLD_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: '加湿器',
     icon: 'mdi:air-humidifier',
     height: 0.323,
+    page: 'environment',
   },
-  // 取暖器 / 除湿机 / 电动阀门。与后端 `DEVICE_PROFILES` 同名同集合；
+  // 除湿机 / 取暖器 / 电动阀门。与后端 `DEVICE_PROFILES` 同名同集合；
   // 三者复用通用家电面板（不新增渲染形态）。
-  heater: {
-    collection: 'heaters',
-    modelType: 'heater',
-    label: '取暖器',
-    icon: 'mdi:radiator',
-    height: 0.62,
-  },
+  // 顺序与上游一致：加湿器 → 除湿机 → 取暖器 →（电动阀门）→ 香氛机。
   dehumidifier: {
     collection: 'dehumidifiers',
     modelType: 'dehumidifier',
     label: '除湿机',
     icon: 'mdi:water-percent',
     height: 0.53,
+    page: 'environment',
+  },
+  heater: {
+    collection: 'heaters',
+    modelType: 'heater',
+    label: '取暖器',
+    icon: 'mdi:radiator',
+    height: 0.59,
+    page: 'environment',
   },
   'electric-valve': {
     collection: 'electricValves',
     modelType: 'electric-valve',
     label: '电动阀门',
     icon: 'mdi:valve',
-    height: 0.22,
+    height: 0.15,
   },
   'aroma-diffuser': {
     collection: 'aromaDiffusers',
@@ -741,6 +763,7 @@ const HOUSEHOLD_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: '香氛机',
     icon: 'mdi:spray',
     height: 0.1745,
+    page: 'environment',
   },
   'disinfection-cabinet': {
     collection: 'disinfectionCabinets',
@@ -851,14 +874,15 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: 'Switch 游戏机',
     icon: 'mdi:nintendo-switch',
     height: 0.128302,
+    gameConsole: 'switch',
   },
   playstation: {
     collection: 'playstations',
-    modelType: 'playstation',
-    modelTypes: Object.freeze(['playstation', 'ps5']),
+    modelType: 'ps5',
     label: 'PlayStation',
     icon: 'mdi:sony-playstation',
     height: 0.421,
+    gameConsole: 'ps4',
   },
   'pet-feeder': {
     collection: 'petFeeders',
@@ -880,6 +904,13 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: '宠物饮水机',
     icon: 'mdi:fountain',
     height: 0.200819,
+  },
+  aquarium: {
+    collection: 'aquariums',
+    modelType: 'aquarium',
+    label: '鱼缸',
+    icon: 'mdi:fishbowl-outline',
+    height: 1.4,
   },
   'pet-dryer': {
     collection: 'petDryers',
@@ -922,6 +953,27 @@ const OTHER_DEVICE_PROFILES: Record<string, DeviceProfile> = {
     label: '86型智能插座',
     icon: 'mdi:power-socket-eu',
     height: 0.086,
+  },
+  'electric-meter': {
+    collection: 'electricMeters',
+    modelType: 'electric-meter',
+    label: '电表',
+    icon: 'mdi:meter-electric-outline',
+    height: 0.169,
+  },
+  'gas-meter': {
+    collection: 'gasMeters',
+    modelType: 'gas-meter',
+    label: '燃气表',
+    icon: 'mdi:meter-gas-outline',
+    height: 0.293,
+  },
+  'water-meter': {
+    collection: 'waterMeters',
+    modelType: 'water-meter',
+    label: '水表',
+    icon: 'mdi:water-pump',
+    height: 0.096,
   },
 }
 

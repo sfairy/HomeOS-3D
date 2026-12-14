@@ -71,10 +71,7 @@ export function describeSecurityArmItems(data?: SecurityArmResult): string {
 
 /** 给 UI 层的布防/撤防结果解读 */
 export type SecurityArmUiOutcome =
-  | { kind: 'failed'; message: string }
-  | { kind: 'partial'; message: string }
-  | { kind: 'skipped' }
-  | { kind: 'ok' }
+  { kind: 'failed'; message: string } | { kind: 'partial'; message: string } | { kind: 'skipped' } | { kind: 'ok' }
 
 const PERSIST_WARNING = '（未能写入本机存储，重启后可能回退）'
 

@@ -58,7 +58,11 @@ def normalize_go2rtc_target(value: Any) -> str:
             "go2rtc 网页播放地址请使用 go2rtc 所在设备的局域网 IP，"
             "例如 192.168.1.100；暂不支持域名。"
         ) from error
-    if not (address.is_private or address.is_loopback or address.is_link_local):
+    mapped = address.ipv4_mapped if isinstance(address, ipaddress.IPv6Address) else None
+    effective = mapped if mapped is not None else address
+    if address.is_unspecified or effective.is_unspecified:
+        raise ValueError("go2rtc 网页播放地址请填写设备实际 IP，不能使用监听通配地址。")
+    if not (effective.is_private or effective.is_loopback or effective.is_link_local):
         raise ValueError("go2rtc 网页播放地址只支持局域网 IP，暂不支持公网 IP。")
     if parsed.path.rstrip("/") != "/stream.html":
         raise ValueError(

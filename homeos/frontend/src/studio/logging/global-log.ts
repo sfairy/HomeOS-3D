@@ -1,506 +1,641 @@
+import { appNotify } from '@/kernel/bridge/store-bridge'
+import { userMessage } from '@/kernel/core/user-message'
 import { assertStudioApiResponse, requestStudioApi } from '@/studio/shared/api/request'
-import { type DomControl } from '@/studio/shared/util/dom'
-import { domElement } from '@/studio/shared/util/dom'
+import { canWriteClipboardItem, copyTextToClipboard } from '@homeos/shared/utils/clipboard'
 
-async function apiFetch(path: string, options: { method?: string; body?: any; headers?: Record<string, string> } = {}) {
+async function apiFetch(
+  path: string,
+  options: { method?: string; body?: any; headers?: Record<string, string>; signal?: AbortSignal } = {},
+) {
   const result = await requestStudioApi(path, options)
   if (result.text && result.payload === null && result.response.ok)
     throw new Error('接口返回格式异常：' + path.split('?')[0])
   return assertStudioApiResponse(result)
 }
-setupGlobalLog({
-  api: apiFetch,
-})
 
-const LEVEL_LABELS = {
-  info: '信息',
-  success: '成功',
-  warning: '警告',
-  error: '错误',
-}
-const CONTEXT_LABELS = {
-  requestId: '请求编号',
-  requestIds: '近期请求编号',
-  firstRequestId: '首次请求编号',
-  lastRequestId: '最近请求编号',
-  correlationId: '关联事件编号',
-  path: '请求路径',
-  method: '请求方法',
-  status: '响应状态',
-  durationMs: '耗时（毫秒）',
-  durationMinMs: '最短耗时（毫秒）',
-  durationMaxMs: '最长耗时（毫秒）',
-  page: '页面',
-  pageSessionId: '本次页面编号',
-  peer: '请求来源地址（服务端观察）',
-  projectId: '仪表盘编号',
-  projectName: '仪表盘名称',
-  componentId: '控件编号',
-  componentIds: '关联控件编号（最多6项）',
-  componentName: '控件名称',
-  displayId: '显示设备编号',
-  displayName: '显示设备名称',
-  pairingId: '配对入口编号',
-  bindingId: '三维绑定编号',
-  bindingFloorId: '三维楼层编号',
-  bindingModelId: '三维模型编号',
-  entityId: '实体',
-  entityName: '实体名称',
-  service: '服务',
-  modelType: '模型类型',
-  operation: '相关操作',
-  eventType: '事件类型',
-  actor: '操作账号',
-  userAgent: '浏览器信息',
-  code: '原因代码',
-  reasonCode: '具体原因代码',
-  reason: '失败原因',
-  hint: '建议检查',
-  line: '行号',
-  column: '列号',
-  phase: '发生阶段',
-  hours: '历史范围（小时）',
-  revision: '当前修订',
-  previousRevision: '原修订',
-  persistenceState: '持久化状态',
-  retryAfterSeconds: '计划重试间隔（秒）',
-  droppedEvents: '浏览器丢失条数',
-  parameterFields: '服务参数字段（不含值）',
-  appVersion: '程序版本',
-  frontendRevision: '服务端前端修订',
-  clientFrontendRevision: '浏览器前端修订',
-  connectionName: 'HA连接名称',
-  connectionRevision: 'HA配置版本指纹（不含凭据）',
-}
-const EVENT_LABELS = {
-  startup: '程序启动',
-  ready: '程序就绪',
-  shutdown: '程序停止',
-  accepted: '建立连接',
-  rejected: '拒绝或终止连接',
-  disconnected: '连接断开',
-  subscribe: '订阅实体',
-  'camera-stream': '摄像头持续传输',
-  'device-control': '设备控制',
-  'component-action': '控件操作',
-  'runtime-operation': '显示端操作',
-  'editor-operation': '编辑器操作',
-  'save-draft': '仪表盘保存',
-  'display-refresh': '仪表盘刷新',
-  'studio-save': '户型草稿保存',
-  'studio-exit-save': '退出前保存户型',
-  'studio-export': '户型导出',
-  'studio-model-load': '3D 模型加载',
-  'studio-webgl-init': '3D 图形初始化',
-  'studio-webgl-context': '3D 图形上下文',
-  'studio-light-precompile': '灯光材质提前准备',
-  'studio-model-precompile': '模型材质提前准备',
-  'studio-initial-precompile': '首屏材质提前准备',
-  'studio-shadow-atlas': '聚光灯阴影图集生成',
-  'studio-light-cache': '光照缓存生成',
-  'studio-light-cache-restore': '光照缓存恢复',
-  'interaction3d-cache-write': '3D 缓存写入',
-  'interaction3d-settled-cache': '3D 稳定画面缓存',
-  'interaction3d-lifecycle': '3D 运行生命周期',
-  'websocket-reconnected': '实时连接恢复',
-  'websocket-disconnected': '实时连接断开',
-  'websocket-message': '实时消息处理',
-  'history-timeout': '历史曲线超时',
-  'model-hover-preview': '模型悬停预览',
-  'runtime-processing': '实时状态处理',
-  'device-control-failed': '设备服务调用失败',
-  'runtime-failure': '运行故障',
-  'fault-recovery': '故障恢复',
-  'image-asset': '图片资源',
-  'style-asset': '样式资源',
-  'script-asset': '脚本资源',
-  'video-init': '视频初始化',
-  'video-play': '视频播放',
-  'camera-live-sync': '摄像头实时画面同步',
-  'cover-memory': '窗帘位置记忆',
-  'ha-catalog': 'HA实体目录',
-  'ha-connect': 'HA连接',
-  'backup-generate': '生成业务备份',
-  'backup-inspect': '检查业务备份',
-  'backup-restore': '恢复业务备份',
-  'display-pairing': '显示设备配对管理',
-  'project-copy': '复制仪表盘',
-  'project-read': '读取仪表盘',
-  'entity-history': '读取实体历史',
-  'save-progress': '保存进度',
-  'save-auto-diagram-lighting': '保存导图光照',
-  'auth-operation': '授权操作',
-  'auth-state': '授权状态变化',
-  'admin-login': '管理员登录',
-  'admin-account': '管理员账号设置',
-  'login-ended': '结束登录',
-  'geometry-batch-fallback': '几何合批回退',
-  'lighting-notice': '灯光性能提示',
-}
-/**
- * 「涉及的对象」说明行（`global-log-explanation`）。
- *
- * 目标是「失败时能直接看出涉及哪个仪表盘 / 显示设备 / 控件 / 实体 / 模型」，
- * 所以把这几项从 context 里提出来单独成行，而不是让人在 details 里翻 40 个键。
- */
-const EXPLANATION_FIELDS: ReadonlyArray<readonly [string, string]> = [
-  ['projectName', '仪表盘'],
-  ['displayName', '显示设备'],
-  ['componentName', '控件'],
-  ['entityName', '实体'],
-  ['modelType', '模型'],
-]
-
-interface LogEntryLike {
-  context?: Record<string, unknown>
+interface LogDictionary {
+  phases: Record<string, string>
+  context: Record<string, string>
+  types: Record<string, string>
+  levels: Record<string, string>
+  sources: string[]
 }
 
-function explanationLines(entry: LogEntryLike): string[] {
-  const context = entry.context || {}
-  const lines: string[] = []
-  const objects = EXPLANATION_FIELDS.filter(([key]) => context[key]).map(([key, label]) => `${label}：${context[key]}`)
-  if (objects.length) lines.push(objects.join(' · '))
-  for (const [key, label] of [
-    ['reason', '失败原因'],
-    ['hint', '建议检查'],
-  ] as const) {
-    const value = context[key]
-    if (!value) continue
-    // `reason` 在不属于「运行故障」的事件里是解释性说明，用「说明」前缀更准确。
-    const prefix = key === 'reason' && context.eventType && context.eventType !== '运行故障' ? '说明' : label
-    lines.push(`${prefix}：${value}`)
-  }
-  return lines
+interface LogEntry {
+  id: string
+  level?: string
+  source?: string
+  category?: string
+  message?: string
+  eventType?: string
+  timestamp?: string
+  clientTimestamp?: string
+  lastTimestamp?: string
+  lastClientTimestamp?: string
+  repeatCount?: number
+  context?: Record<string, any>
+  details?: string
 }
 
-/** 「查看关联日志」按钮：只在有 requestId / correlationId 时出现。 */
-function appendRelatedButton(
-  bodyElement: HTMLElement,
-  entry: LogEntryLike,
-  onOpenRelated: (query: RelatedQuery) => void,
-): void {
-  const context = entry.context || {}
-  if (!context.requestId && !context.correlationId) return
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'global-log-related'
-  button.textContent = '查看关联日志'
-  button.addEventListener('click', () =>
-    onOpenRelated({
-      requestId: String(context.requestId || ''),
-      correlationId: String(context.correlationId || ''),
-    }),
-  )
-  bodyElement.append(button)
+interface LogResponse {
+  items?: LogEntry[]
+  categories?: string[]
+  dictionary?: LogDictionary
+  retentionDays?: number
+  total?: number
+  hasMore?: boolean
+  nextOffset?: number
+  storage?: Record<string, any>
+  related?: boolean
 }
 
-/** 条目正文的附加信息：涉及对象 / 失败原因 / 关联按钮。抽出来压 renderEntries 的分支数。 */
-function appendEntryExtras(
-  bodyElement: HTMLElement,
-  logEntry: LogEntryLike,
-  onOpenRelated: (query: RelatedQuery) => void,
-): void {
-  for (const line of explanationLines(logEntry)) {
-    const explanationElement = document.createElement('p')
-    explanationElement.className = 'global-log-explanation'
-    explanationElement.textContent = line
-    bodyElement.append(explanationElement)
-  }
-  appendRelatedButton(bodyElement, logEntry, onOpenRelated)
+interface QueryState {
+  level: string
+  category: string
+  type: string
+  source: string
+  time: string
+  search: string
+  pageSessionId: string
+  requestId: string
+  correlationId: string
 }
 
-/** 日志弹窗底部的状态行（每条信息都可能来自不同来源，集中拼装避免主流程膨胀）。 */
-function buildStatusText(
-  entryCount: number,
-  response: { total?: number; retentionDays?: number } | null | undefined,
-  storage: Record<string, unknown>,
-): string {
-  const num = (value: unknown) => Number(value || 0)
-  const bytes = num(storage.maxBytes)
-  const sizeLimitText = bytes ? ' / ' + (bytes / 1024 / 1024).toFixed(0) + ' MB 上限' : ''
-  const autoRefreshNote = entryCount > 200 ? ' · 查看历史时暂停自动刷新' : ''
-  const storageErrorText =
-    storage.healthy === false
-      ? ' · 日志存储异常：' +
-        String(storage.lastError || '写入失败') +
-        '（待写 ' +
-        num(storage.pendingEvents) +
-        '，丢弃 ' +
-        num(storage.droppedEvents) +
-        '）'
-      : ''
-  const writeFailureText =
-    storage.healthy !== false && (num(storage.writeFailures) > 0 || num(storage.droppedEvents) > 0)
-      ? ' · 历史写入失败 ' + num(storage.writeFailures) + ' 次，丢弃 ' + num(storage.droppedEvents) + ' 条'
-      : ''
-  return (
-    '已显示 ' +
-    entryCount +
-    ' / ' +
-    (response?.total ?? entryCount) +
-    ' 条 · 自动保留最近 ' +
-    (num(storage.retentionDays) || response?.retentionDays || 7) +
-    ' 天' +
-    sizeLimitText +
-    autoRefreshNote +
-    storageErrorText +
-    writeFailureText
-  )
+const EMPTY_DICTIONARY: LogDictionary = { phases: {}, context: {}, types: {}, levels: {}, sources: [] }
+
+function formatTimestamp(timestamp: unknown): string {
+  const parsed = new Date(String(timestamp || ''))
+  if (Number.isNaN(parsed.getTime())) return '时间未知'
+  return new Intl.DateTimeFormat('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+    hour12: false,
+  })
+    .format(parsed)
+    .replace(/\//g, '-')
 }
 
-function formatContextEntry(contextKey: any, contextValue: any) {
-  const eventLabel = contextKey === 'phase' ? (EVENT_LABELS as any)[contextValue] : null
-  return (
-    ((CONTEXT_LABELS as any)[contextKey] || contextKey) +
-    '（' +
-    contextKey +
-    '）：' +
-    (eventLabel ? eventLabel + '（' + contextValue + '）' : contextValue)
-  )
+function formatContextEntry(dictionary: LogDictionary, key: string, value: unknown): string {
+  const label = dictionary.context[key] || '其他信息'
+  const phases = dictionary.phases || {}
+  const display = key === 'phase' ? (Object.hasOwn(phases, String(value)) ? phases[String(value)] : '其他阶段') : value
+  return `${label}：${display}`
 }
-function formatTimestamp(timestamp: any) {
-  const parsedDate = new Date(timestamp)
-  return Number.isNaN(parsedDate.getTime())
-    ? '时间未知'
-    : new Intl.DateTimeFormat('zh-CN', {
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: false,
-      })
-        .format(parsedDate)
-        .replace(/\//g, '-')
-}
-/** 关联查询：任一字段非空即进入「只看这一次故障」的模式。 */
-type RelatedQuery = { requestId: string; correlationId: string }
 
-function setupGlobalLog({ api: apiRequest }: any) {
-  const globalLogOpenButton = document.querySelector<DomControl>('#global-log-open'),
-    globalLogDialogElement = document.querySelector<DomControl>('#global-log-dialog')
-  if (!globalLogOpenButton || !globalLogDialogElement || globalLogOpenButton.dataset.globalLogReady === 'true')
-    return null
-  globalLogOpenButton.dataset.globalLogReady = 'true'
-  const globalLogCloseButton = globalLogDialogElement.querySelector<DomControl>('#global-log-close'),
-    globalLogCloseFooterButton = globalLogDialogElement.querySelector<DomControl>('#global-log-close-footer'),
-    globalLogRefreshButton = globalLogDialogElement.querySelector<DomControl>('#global-log-refresh'),
-    globalLogExportButton = globalLogDialogElement.querySelector<DomControl>('#global-log-export'),
-    globalLogClearButton = globalLogDialogElement.querySelector<DomControl>('#global-log-clear'),
-    globalLogMoreButton = globalLogDialogElement.querySelector<DomControl>('#global-log-more'),
-    globalLogLevelSelect = globalLogDialogElement.querySelector<DomControl>('#global-log-level'),
-    globalLogCategorySelect = globalLogDialogElement.querySelector<DomControl>('#global-log-category'),
-    globalLogSearchInput = globalLogDialogElement.querySelector<DomControl>('#global-log-search'),
-    globalLogListElement = globalLogDialogElement.querySelector<DomControl>('#global-log-list'),
-    globalLogStatusElement = globalLogDialogElement.querySelector<DomControl>('#global-log-status')
-  let entries: any = [],
-    isLoading = false,
-    refreshTimer: any = null,
-    searchTimer: any = null,
-    nextOffset: any = null,
-    hasPendingRefresh = false,
-    /** 当前关联查询（空 = 全部日志）。 */
-    relatedQuery: RelatedQuery = { requestId: '', correlationId: '' },
-    relatedMode = false
+/** 读取筛选结果文本（用于复制，不带格式参数，沿用导出接口的筛选口径）。 */
+async function fetchFilteredLogText(query: string, signal?: AbortSignal): Promise<string> {
+  const response = await fetch(`/api/v1/logs/export?${query}`, { cache: 'no-store', signal })
+  if (!response.ok) throw new Error('读取筛选日志失败。')
+  return response.text()
+}
+
+export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
+  const openButton = document.querySelector<HTMLButtonElement>('#global-log-open')
+  const dialog = document.querySelector<HTMLDialogElement>('#global-log-dialog')
+  if (!openButton || !dialog || openButton.dataset.globalLogReady === 'true') return null
+  openButton.dataset.globalLogReady = 'true'
+  const logDialog: HTMLDialogElement = dialog
+
+  const closeButton = dialog.querySelector<HTMLButtonElement>('#global-log-close')!
+  const closeFooterButton = dialog.querySelector<HTMLButtonElement>('#global-log-close-footer')!
+  const refreshButton = dialog.querySelector<HTMLButtonElement>('#global-log-refresh')!
+  const exportButton = dialog.querySelector<HTMLButtonElement>('#global-log-export')!
+  const clearButton = dialog.querySelector<HTMLButtonElement>('#global-log-clear')!
+  const moreButton = dialog.querySelector<HTMLButtonElement>('#global-log-more')!
+  const levelSelect = dialog.querySelector<HTMLSelectElement>('#global-log-level')!
+  const categorySelect = dialog.querySelector<HTMLSelectElement>('#global-log-category')!
+  const searchInput = dialog.querySelector<HTMLInputElement>('#global-log-search')!
+  const listElement = dialog.querySelector<HTMLElement>('#global-log-list')!
+  const statusElement = dialog.querySelector<HTMLElement>('#global-log-status')!
+  const typeSelect = dialog.querySelector<HTMLSelectElement>('#global-log-type')!
+  const sourceSelect = dialog.querySelector<HTMLSelectElement>('#global-log-source')!
+  const timeSelect = dialog.querySelector<HTMLSelectElement>('#global-log-time')!
+  const faultsButton = dialog.querySelector<HTMLButtonElement>('#global-log-faults')!
+  const formatSelect = dialog.querySelector<HTMLSelectElement>('#global-log-format')!
+  const copyButton = dialog.querySelector<HTMLButtonElement>('#global-log-copy')!
+  const copyButtonLabel = copyButton.textContent || '复制筛选结果'
+
+  let dictionary: LogDictionary = EMPTY_DICTIONARY
+  let preparedCopy: { key: string; text: string } | null = null
+  let preparingCopy: { key: string; controller: AbortController } | null = null
+  let pageSessionId = ''
+  let lastListInteraction = 0
+  let renderedListKey = ''
+  let entries: LogEntry[] = []
+  let refreshTimer: number | null = null
+  let entryRequest: AbortController | null = null
+  let searchTimer: number | null = null
+  let activeQueryKey: string | null = null
+  let nextOffset: number | null = null
+  let pendingRefresh = false
+  let requestId = ''
+  let correlationId = ''
   const PAGE_SIZE = 200
-
-  const openRelated = (query: RelatedQuery): void => {
-    relatedQuery = query
+  const backToAllButton = document.createElement('button')
+  backToAllButton.type = 'button'
+  backToAllButton.className = 'global-log-related'
+  backToAllButton.textContent = '返回全部日志'
+  backToAllButton.addEventListener('click', () => {
+    pageSessionId = ''
+    requestId = ''
+    correlationId = ''
     void loadEntries()
+  })
+
+  function createRelatedButton(label: string, onClick: () => void): HTMLButtonElement {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.className = 'global-log-related'
+    button.textContent = label
+    button.addEventListener('click', onClick)
+    return button
   }
 
-  const backToAll = (): void => {
-    relatedQuery = { requestId: '', correlationId: '' }
-    void loadEntries()
+  async function copyLogText(text: string | Promise<string>): Promise<boolean> {
+    try {
+      const ok = await copyTextToClipboard(text)
+      if (!ok) throw new Error('复制失败。')
+      appNotify('日志已复制。', 'success')
+      return true
+    } catch (error) {
+      appNotify(userMessage(error, '复制失败，请检查剪贴板权限。'), 'error')
+      return false
+    }
   }
-  function renderEntries(entryList: any) {
-    if ((globalLogListElement!.replaceChildren(), !entryList.length)) {
+
+  function renderEntries(entryList: LogEntry[]) {
+    const scrollTop = listElement.scrollTop
+    const openEventIds = new Set(
+      [...listElement.querySelectorAll('details[open]')].map((element) => element.closest('article')?.dataset.eventId),
+    )
+    listElement.replaceChildren()
+    if (!entryList.length) {
       const emptyElement = document.createElement('div')
-      ;(emptyElement.className = 'global-log-empty'),
-        (emptyElement.textContent = '当前筛选条件下没有日志。'),
-        globalLogListElement!.append(emptyElement)
+      emptyElement.className = 'global-log-empty'
+      emptyElement.textContent = '当前筛选条件下没有日志。'
+      listElement.append(emptyElement)
       return
     }
-    const logListFragmentNode = document.createDocumentFragment()
-    for (const logEntry of entryList) {
-      const itemElement = domElement(document, 'article', 'global-log-item ' + (logEntry.level || 'info'))
+
+    const fragment = document.createDocumentFragment()
+    for (const entry of entryList) {
+      const itemElement = document.createElement('article')
+      itemElement.dataset.eventId = entry.id
+      itemElement.className = `global-log-item ${entry.level || 'info'}`
       const levelIcon = document.createElement('i')
       levelIcon.setAttribute('aria-hidden', 'true')
-      const bodyElement = document.createElement('div'),
-        messageElement = document.createElement('strong')
-      messageElement.textContent = logEntry.message || '未提供说明'
-      const metaElement = document.createElement('span'),
-        timeText = logEntry.clientTimestamp
-          ? '客户端发生 ' + formatTimestamp(logEntry.clientTimestamp) + ' · 接收 ' + formatTimestamp(logEntry.timestamp)
-          : formatTimestamp(logEntry.timestamp)
-      metaElement.textContent =
-        timeText + ' · ' + (logEntry.source || '系统后台') + ' · ' + (logEntry.category || '系统')
+      const bodyElement = document.createElement('div')
+      const messageElement = document.createElement('strong')
+      messageElement.textContent = entry.message || '未提供说明'
+      const metaElement = document.createElement('span')
+      const timeText = entry.clientTimestamp
+        ? `客户端发生 ${formatTimestamp(entry.clientTimestamp)} · 接收 ${formatTimestamp(entry.timestamp)}`
+        : formatTimestamp(entry.timestamp)
+      const typeText = entry.eventType
+        ? ` · ${dictionary.types[entry.eventType] || entry.eventType}`
+        : entry.context?.eventType
+          ? ` · ${entry.context.eventType}`
+          : ''
+      metaElement.textContent = `${timeText} · ${entry.source || '系统后台'} · ${entry.category || '系统'}${typeText}`
       bodyElement.append(messageElement, metaElement)
-      appendEntryExtras(bodyElement, logEntry, openRelated)
-      if (logEntry.details || Object.keys(logEntry.context || {}).length) {
-        const detailsElement = document.createElement('details'),
-          summaryElement = document.createElement('summary')
-        summaryElement.textContent = '查看详情'
-        const detailsPreElement = document.createElement('pre')
-        ;(detailsPreElement.textContent = [
-          ...Object.entries(logEntry.context || {}).map(([detailKey, detailValue]) =>
-            formatContextEntry(detailKey, detailValue),
-          ),
-          logEntry.details || '',
+
+      const context = entry.context || {}
+      if (
+        context.projectName ||
+        context.displayName ||
+        context.entityId ||
+        context.componentId ||
+        context.componentIds ||
+        context.modelType
+      ) {
+        const explanationElement = document.createElement('p')
+        explanationElement.className = 'global-log-explanation'
+        explanationElement.textContent = [
+          context.projectName && `仪表盘：${context.projectName}`,
+          context.displayName && `显示设备：${context.displayName}`,
+          context.entityId &&
+            `实体：${context.entityName ? context.entityName + '（' + context.entityId + '）' : context.entityId}`,
+          (context.componentName || context.componentIds || context.componentId) &&
+            `控件：${context.componentName || context.componentIds || context.componentId}`,
+          context.modelType && `模型类型：${context.modelType}`,
         ]
           .filter(Boolean)
-          .join('\n')),
-          detailsElement.append(summaryElement, detailsPreElement),
-          bodyElement.append(detailsElement)
+          .join(' · ')
+        bodyElement.append(explanationElement)
       }
-      if (Number(logEntry.repeatCount || 1) > 1) {
+      for (const [key, label] of [
+        ['reason', '失败原因'],
+        ['hint', '建议检查'],
+      ] as const) {
+        if (!context[key]) continue
+        const explanationElement = document.createElement('p')
+        explanationElement.className = 'global-log-explanation'
+        const prefix = key === 'reason' && context.eventType && context.eventType !== '运行故障' ? '说明' : label
+        explanationElement.textContent = `${prefix}：${context[key]}`
+        bodyElement.append(explanationElement)
+      }
+      if (entry.details || Object.keys(entry.context || {}).length) {
+        const detailsElement = document.createElement('details')
+        const summaryElement = document.createElement('summary')
+        summaryElement.textContent = '查看详情'
+        const detailsPreElement = document.createElement('pre')
+        detailsPreElement.textContent = [
+          ...Object.entries(entry.context || {})
+            .filter(
+              ([key, value]) =>
+                key !== 'reason' && key !== 'hint' && value !== null && value !== undefined && value !== '',
+            )
+            .map(([key, value]) => formatContextEntry(dictionary, key, value)),
+          entry.details || '',
+        ]
+          .filter(Boolean)
+          .join('\n')
+        detailsElement.open = openEventIds.has(entry.id)
+        detailsElement.append(summaryElement, detailsPreElement)
+        bodyElement.append(detailsElement)
+      }
+      const relatedRequestId = context.lastRequestId || context.requestId
+      if (relatedRequestId || context.correlationId) {
+        bodyElement.append(
+          createRelatedButton('查看关联日志', () => {
+            requestId = String(relatedRequestId || '')
+            correlationId = String(context.correlationId || '')
+            pageSessionId = ''
+            for (const control of [levelSelect, categorySelect, typeSelect, sourceSelect, timeSelect, searchInput])
+              control.value = ''
+            return loadEntries()
+          }),
+        )
+      }
+      if (Number(entry.repeatCount || 1) > 1) {
         const repeatElement = document.createElement('span')
-        ;(repeatElement.textContent =
-          '重复 ' +
-          logEntry.repeatCount +
-          ' 次 · 最近' +
-          (logEntry.lastClientTimestamp ? '发生' : '接收') +
-          ' ' +
-          formatTimestamp(logEntry.lastClientTimestamp || logEntry.lastTimestamp || logEntry.timestamp)),
-          bodyElement.append(repeatElement)
+        repeatElement.textContent = `重复 ${entry.repeatCount} 次 · 最近${entry.lastClientTimestamp ? '发生' : '接收'} ${formatTimestamp(entry.lastClientTimestamp || entry.lastTimestamp || entry.timestamp)}`
+        bodyElement.append(repeatElement)
       }
+      const rowActions = document.createElement('div')
+      rowActions.className = 'global-log-row-actions'
+      rowActions.append(
+        createRelatedButton('复制本条', () =>
+          copyLogText(
+            [
+              `${formatTimestamp(entry.timestamp)} · ${entry.source}`,
+              entry.message,
+              ...Object.entries(context).map(([key, value]) => formatContextEntry(dictionary, key, value)),
+              entry.details,
+            ]
+              .filter(Boolean)
+              .join('\n'),
+          ),
+        ),
+      )
+      if (context.pageSessionId) {
+        rowActions.append(
+          createRelatedButton('查看本次页面', () => {
+            pageSessionId = String(context.pageSessionId)
+            requestId = ''
+            correlationId = ''
+            for (const control of [levelSelect, categorySelect, typeSelect, sourceSelect, timeSelect, searchInput])
+              control.value = ''
+            return loadEntries()
+          }),
+        )
+      }
+      bodyElement.append(rowActions)
+
       const levelBadge = document.createElement('b')
-      ;(levelBadge.textContent = (LEVEL_LABELS as any)[logEntry.level] || '信息'),
-        itemElement.append(levelIcon, bodyElement, levelBadge),
-        logListFragmentNode.append(itemElement)
+      levelBadge.textContent = dictionary.levels[entry.level || ''] || '信息'
+      itemElement.append(levelIcon, bodyElement, levelBadge)
+      fragment.append(itemElement)
     }
-    globalLogListElement!.append(logListFragmentNode)
+    listElement.append(fragment)
+    listElement.scrollTop = scrollTop
   }
-  function syncCategoryOptions(categories: any) {
-    const currentCategory = globalLogCategorySelect!.value
-    globalLogCategorySelect!.replaceChildren(new Option('全部分类', ''))
-    for (const category of categories || []) globalLogCategorySelect!.add!(new Option(category, category))
-    globalLogCategorySelect!.value = [...globalLogCategorySelect!.options].some(
-      (option) => option.value === currentCategory,
-    )
-      ? currentCategory
-      : ''
+
+  function syncCategoryOptions(categories: string[]) {
+    const current = categorySelect.value
+    categorySelect.replaceChildren(new Option('全部分类', ''))
+    for (const category of categories || []) categorySelect.add(new Option(category, category))
+    categorySelect.value = [...categorySelect.options].some((option) => option.value === current) ? current : ''
   }
-  function buildQueryParams() {
-    const searchParams = new URLSearchParams()
-    return (
-      globalLogLevelSelect!.value && searchParams.set('level', globalLogLevelSelect!.value),
-      globalLogCategorySelect!.value && searchParams.set('category', globalLogCategorySelect!.value),
-      globalLogSearchInput!.value.trim() && searchParams.set('search', globalLogSearchInput!.value.trim()),
-      relatedQuery.requestId && searchParams.set('requestId', relatedQuery.requestId),
-      relatedQuery.correlationId && searchParams.set('correlationId', relatedQuery.correlationId),
-      searchParams
-    )
+
+  function queryState(): QueryState {
+    return {
+      level: levelSelect.value,
+      category: categorySelect.value,
+      type: typeSelect.value,
+      source: sourceSelect.value,
+      time: timeSelect.value,
+      search: searchInput.value.trim(),
+      pageSessionId,
+      requestId,
+      correlationId,
+    }
   }
-  async function loadEntries({ append: append = false } = {}) {
-    if (isLoading) {
-      append || (hasPendingRefresh = true)
+
+  function buildQueryParams(): URLSearchParams {
+    const params = new URLSearchParams()
+    const state = queryState()
+    if (state.level) params.set('level', state.level)
+    if (state.category) params.set('category', state.category)
+    if (state.search) params.set('search', state.search)
+    if (state.type) params.set('eventType', state.type)
+    if (state.source) params.set('source', state.source)
+    if (state.time) params.set('hours', state.time)
+    if (state.pageSessionId) params.set('pageSessionId', state.pageSessionId)
+    if (state.requestId) params.set('requestId', state.requestId)
+    if (state.correlationId) params.set('correlationId', state.correlationId)
+    return params
+  }
+
+  function cancelPreparedCopy() {
+    preparingCopy?.controller.abort()
+    preparingCopy = null
+    preparedCopy = null
+    copyButton.textContent = copyButtonLabel
+    copyButton.disabled = false
+  }
+
+  function invalidatePreparedCopyIfFilterChanged() {
+    const active = preparingCopy ?? preparedCopy
+    if (active && active.key !== buildQueryParams().toString()) cancelPreparedCopy()
+  }
+
+  async function copyFilteredLogs() {
+    invalidatePreparedCopyIfFilterChanged()
+    const query = buildQueryParams().toString()
+    if (canWriteClipboardItem()) return copyLogText(fetchFilteredLogText(query))
+    if (preparedCopy) {
+      const pending = preparedCopy
+      await copyLogText(pending.text)
+      if (preparedCopy === pending) cancelPreparedCopy()
       return
     }
-    ;(isLoading = true),
-      (globalLogRefreshButton!.disabled = true),
-      (globalLogMoreButton!.disabled = true),
-      append || ((entries = []), (nextOffset = null), (globalLogMoreButton!.hidden = true)),
-      (globalLogStatusElement!.textContent = '正在读取全局日志…')
+    if (preparingCopy) return
+    const pending = { key: query, controller: new AbortController() }
+    preparingCopy = pending
+    copyButton.disabled = true
+    copyButton.textContent = '正在准备筛选日志…'
     try {
-      const queryParams = buildQueryParams()
-      queryParams.set('limit', String(PAGE_SIZE)), queryParams.set('offset', String((append && nextOffset) || 0))
-      const response = await apiRequest('/logs?' + queryParams),
-        items = response?.items || []
-      ;(entries = append ? [...new Map([...entries, ...items].map((entry) => [entry.id, entry])).values()] : items),
-        (nextOffset = response?.hasMore ? response.nextOffset : null),
-        (relatedMode = Boolean(response?.related)),
-        syncCategoryOptions(response?.categories || []),
-        renderEntries(entries)
-      const storage = response?.storage || {}
-      globalLogStatusElement!.textContent = buildStatusText(entries.length, response, storage)
-      globalLogMoreButton!.hidden = nextOffset == null
-      // 关联模式给一个显式出口：否则用户只能关掉弹窗才能回到全部日志。
-      if (relatedMode) {
-        const backButton = document.createElement('button')
-        backButton.type = 'button'
-        backButton.className = 'global-log-related'
-        backButton.textContent = '返回全部日志'
-        backButton.addEventListener('click', backToAll)
-        globalLogStatusElement!.append(backButton)
+      const text = await fetchFilteredLogText(query, pending.controller.signal)
+      if (preparingCopy !== pending) return
+      if (!logDialog.open || query !== buildQueryParams().toString()) {
+        cancelPreparedCopy()
+        return
       }
-    } catch (caughtError: any) {
-      ;(globalLogStatusElement!.textContent = caughtError.message || '日志读取失败。'), append || renderEntries([])
-    } finally {
-      ;(isLoading = false),
-        (globalLogRefreshButton!.disabled = false),
-        (globalLogMoreButton!.disabled = false),
-        hasPendingRefresh && ((hasPendingRefresh = false), loadEntries())
+      preparedCopy = { key: query, text }
+      preparingCopy = null
+      copyButton.textContent = '复制已准备的日志'
+      copyButton.disabled = false
+    } catch (error) {
+      if (preparingCopy !== pending) return
+      cancelPreparedCopy()
+      appNotify(userMessage(error, '读取筛选日志失败。'), 'error')
     }
   }
-  function stopAutoRefresh() {
-    refreshTimer && window.clearInterval(refreshTimer), (refreshTimer = null)
+
+  function shouldPauseAutomaticRefresh(): boolean {
+    const selection = window.getSelection?.()
+    return (
+      Date.now() - lastListInteraction < 1800 ||
+      Boolean(listElement.querySelector('details[open]')) ||
+      Boolean(
+        selection &&
+          !selection.isCollapsed &&
+          (listElement.contains(selection.anchorNode) || listElement.contains(selection.focusNode)),
+      )
+    )
   }
-  async function openDialog() {
-    globalLogDialogElement!.open || globalLogDialogElement!.showModal!(),
-      await loadEntries(),
-      stopAutoRefresh(),
-      (refreshTimer = window.setInterval(() => {
-        entries.length <= PAGE_SIZE &&
-          !globalLogListElement!.querySelector<DomControl>('details[open]') &&
-          loadEntries()
-      }, 10000))
+
+  listElement.addEventListener(
+    'scroll',
+    () => {
+      lastListInteraction = Date.now()
+    },
+    { passive: true },
+  )
+
+  function resetEntriesState(key: string | null) {
+    entryRequest?.abort()
+    entryRequest = null
+    pendingRefresh = false
+    activeQueryKey = key
+    entries = []
+    renderedListKey = ''
+    nextOffset = null
+    moreButton.hidden = true
+    refreshButton.disabled = false
+    listElement.replaceChildren()
+    statusElement.textContent = '正在读取全局日志…'
   }
-  function closeDialog() {
-    stopAutoRefresh(), globalLogDialogElement!.open && globalLogDialogElement!.close!()
-  }
-  return (
-    globalLogOpenButton.addEventListener('click', openDialog),
-    globalLogCloseButton!.addEventListener('click', closeDialog),
-    globalLogCloseFooterButton!.addEventListener('click', closeDialog),
-    globalLogRefreshButton!.addEventListener('click', () => loadEntries()),
-    globalLogMoreButton!.addEventListener('click', () =>
-      loadEntries({
-        append: true,
-      }),
-    ),
-    globalLogLevelSelect!.addEventListener('change', () => loadEntries()),
-    globalLogCategorySelect!.addEventListener('change', () => loadEntries()),
-    globalLogSearchInput!.addEventListener('input', () => {
-      window.clearTimeout(searchTimer), (searchTimer = window.setTimeout(loadEntries, 250))
-    }),
-    globalLogDialogElement.addEventListener('close', stopAutoRefresh),
-    globalLogExportButton!.addEventListener('click', () => {
-      const downloadLink = document.createElement('a'),
-        exportParams = buildQueryParams()
-      ;(downloadLink.href = '/api/v1/logs/export' + (exportParams.size ? '?' + exportParams : '')),
-        (downloadLink.download = 'homeos-global-log-' + new Date().toISOString().slice(0, 10) + '.txt'),
-        document.body.append(downloadLink),
-        downloadLink.click(),
-        downloadLink.remove()
-    }),
-    globalLogClearButton!.addEventListener('click', async () => {
-      const { shellConfirm } = await import('@/studio/platform/shell-chrome')
+
+  async function loadEntries({ append = false, automatic = false }: { append?: boolean; automatic?: boolean } = {}) {
+    invalidatePreparedCopyIfFilterChanged()
+    const params = buildQueryParams()
+    const key = params.toString()
+    if (activeQueryKey !== key) resetEntriesState(key)
+    if (append && nextOffset == null) return
+    if (entryRequest) {
+      if (!append && !automatic) pendingRefresh = true
+      return
+    }
+    const controller = (entryRequest = new AbortController())
+    refreshButton.disabled = true
+    moreButton.disabled = true
+    if (!automatic && !append) statusElement.textContent = '正在读取全局日志…'
+    try {
+      params.set('limit', String(PAGE_SIZE))
+      params.set('offset', String((append && nextOffset) || 0))
+      const response = (await apiRequest(`/logs?${params}`, { signal: controller.signal })) as LogResponse
       if (
-        !(await shellConfirm({
-          title: '清空全局日志',
-          message: '确定清空当前全局日志吗？清空后无法恢复。',
-          confirmLabel: '清空',
-          cancelLabel: '取消',
-          tone: 'danger',
-        }))
+        controller !== entryRequest ||
+        key !== buildQueryParams().toString() ||
+        (automatic && shouldPauseAutomaticRefresh())
       )
         return
-      globalLogClearButton!.disabled = true
-      try {
-        await apiRequest('/logs', {
-          method: 'DELETE',
-        }),
-          await loadEntries()
-      } catch (clearError: any) {
-        globalLogStatusElement!.textContent = clearError.message || '日志清空失败。'
-      } finally {
-        globalLogClearButton!.disabled = false
+      if (response?.dictionary) {
+        dictionary = response.dictionary
+        if (typeSelect.options.length <= 1) {
+          for (const [value, label] of Object.entries(dictionary.types || {})) typeSelect.add(new Option(label, value))
+          for (const value of dictionary.sources || []) sourceSelect.add(new Option(value, value))
+        }
       }
-    }),
-    {
-      open: openDialog,
-      refresh: loadEntries,
+      const items = response?.items || []
+      entries = append ? [...new Map([...entries, ...items].map((item) => [item.id, item])).values()] : items
+      nextOffset = response?.hasMore ? (response.nextOffset ?? null) : null
+      const categories = response?.categories || []
+      if (
+        JSON.stringify([...categorySelect.options].slice(1).map((option) => option.value)) !==
+        JSON.stringify(categories)
+      )
+        syncCategoryOptions(categories)
+      const listKey = JSON.stringify([key, entries.map((item) => [item.id, item.lastTimestamp, item.repeatCount])])
+      if (!automatic || renderedListKey !== listKey) renderEntries(entries)
+      renderedListKey = listKey
+      faultsButton.setAttribute('aria-pressed', String(typeSelect.value === 'fault'))
+      const storage = response?.storage || {}
+      const sizeLimitText = storage.maxBytes ? ` / ${(storage.maxBytes / 1024 / 1024).toFixed(0)} MB 上限` : ''
+      const autoRefreshNote = entries.length > PAGE_SIZE ? ' · 查看历史时暂停自动刷新' : ''
+      const storageErrorText =
+        storage.healthy === false
+          ? ` · 日志存储异常：${storage.lastError || '写入失败'}（待写 ${storage.pendingEvents || 0}，丢弃 ${storage.droppedEvents || 0}）`
+          : ''
+      const writeFailureText =
+        storage.healthy !== false && (storage.writeFailures > 0 || storage.droppedEvents > 0)
+          ? ` · 历史写入失败 ${storage.writeFailures || 0} 次，丢弃 ${storage.droppedEvents || 0} 条`
+          : ''
+      const scopePrefix = pageSessionId
+        ? '正在查看本次页面的记录 · '
+        : correlationId
+          ? '正在查看同类故障及所选请求的关联日志 · '
+          : requestId
+            ? '正在查看同一请求的关联日志 · '
+            : ''
+      statusElement.textContent = `${scopePrefix}已显示 ${entries.length} / ${response?.total ?? entries.length} 条 · 自动保留最近 ${storage.retentionDays || response?.retentionDays || 7} 天${sizeLimitText}${autoRefreshNote}${storageErrorText}${writeFailureText}`
+      if (pageSessionId || requestId || correlationId) statusElement.append(backToAllButton)
+      moreButton.hidden = nextOffset == null
+    } catch (error) {
+      if (controller !== entryRequest || key !== buildQueryParams().toString()) return
+      statusElement.textContent = userMessage(error, '日志读取失败。')
+      if (!append && !automatic) {
+        renderedListKey = ''
+        entries = []
+        nextOffset = null
+        moreButton.hidden = true
+        renderEntries([])
+      }
+    } finally {
+      if (controller === entryRequest) {
+        entryRequest = null
+        refreshButton.disabled = false
+        moreButton.disabled = false
+        if (pendingRefresh) {
+          pendingRefresh = false
+          void loadEntries()
+        }
+      }
     }
-  )
+  }
+
+  function stopAutoRefresh() {
+    if (refreshTimer !== null) window.clearInterval(refreshTimer)
+    refreshTimer = null
+  }
+
+  async function openDialog() {
+    if (!logDialog.open) logDialog.showModal()
+    await loadEntries()
+    stopAutoRefresh()
+    if (logDialog.open) {
+      refreshTimer = window.setInterval(() => {
+        if (entries.length <= PAGE_SIZE && !shouldPauseAutomaticRefresh()) void loadEntries({ automatic: true })
+      }, 10000)
+    }
+  }
+
+  function closeDialog() {
+    stopAutoRefresh()
+    if (logDialog.open) logDialog.close()
+  }
+
+  openButton.addEventListener('click', openDialog)
+  closeButton.addEventListener('click', closeDialog)
+  closeFooterButton.addEventListener('click', closeDialog)
+  refreshButton.addEventListener('click', () => loadEntries())
+  moreButton.addEventListener('click', () => loadEntries({ append: true }))
+  for (const control of [levelSelect, categorySelect, typeSelect, sourceSelect, timeSelect]) {
+    control.addEventListener('change', () => {
+      requestId = ''
+      correlationId = ''
+      pageSessionId = ''
+      void loadEntries()
+    })
+  }
+  faultsButton.addEventListener('click', () => {
+    typeSelect.value = typeSelect.value === 'fault' ? '' : 'fault'
+    requestId = ''
+    correlationId = ''
+    pageSessionId = ''
+    void loadEntries()
+  })
+  copyButton.addEventListener('click', copyFilteredLogs)
+  searchInput.addEventListener('input', () => {
+    requestId = ''
+    correlationId = ''
+    pageSessionId = ''
+    invalidatePreparedCopyIfFilterChanged()
+    const nextKey = buildQueryParams().toString()
+    if (activeQueryKey !== nextKey) resetEntriesState(nextKey)
+    if (searchTimer !== null) window.clearTimeout(searchTimer)
+    searchTimer = window.setTimeout(() => loadEntries(), 250)
+  })
+  logDialog.addEventListener('close', () => {
+    if (logDialog.open) return
+    if (searchTimer !== null) window.clearTimeout(searchTimer)
+    searchTimer = null
+    stopAutoRefresh()
+    cancelPreparedCopy()
+    resetEntriesState(null)
+  })
+  exportButton.addEventListener('click', async () => {
+    exportButton.disabled = true
+    try {
+      const params = buildQueryParams()
+      const format = formatSelect.value || 'txt'
+      params.set('format', format)
+      const response = await fetch(`/api/v1/logs/export?${params}`, { cache: 'no-store' })
+      if (!response.ok) throw new Error('日志导出失败，请稍后重试。')
+      const url = URL.createObjectURL(await response.blob())
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `homeos-global-log-${new Date().toISOString().slice(0, 10)}.${format}`
+      document.body.append(link)
+      link.click()
+      link.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000)
+      appNotify('日志文件已生成。', 'success')
+    } catch (error) {
+      appNotify(userMessage(error, '日志导出失败，请稍后重试。'), 'error')
+    } finally {
+      exportButton.disabled = false
+    }
+  })
+  clearButton.addEventListener('click', async () => {
+    const { shellConfirm } = await import('@/studio/platform/shell-chrome')
+    if (
+      !(await shellConfirm({
+        title: '清空全局日志',
+        message: '确定清空当前全局日志吗？清空后无法恢复。',
+        confirmLabel: '清空',
+        cancelLabel: '取消',
+        tone: 'danger',
+      }))
+    )
+      return
+    clearButton.disabled = true
+    try {
+      await apiRequest('/logs', { method: 'DELETE' })
+      cancelPreparedCopy()
+      resetEntriesState(null)
+      appNotify('日志已清空。', 'success')
+      if (!logDialog.open) return
+      await loadEntries()
+    } catch (error) {
+      statusElement.textContent = userMessage(error, '日志清空失败。')
+      appNotify(userMessage(error, '日志清空失败。'), 'error')
+    } finally {
+      clearButton.disabled = false
+    }
+  })
+
+  return { open: openDialog, refresh: loadEntries }
 }
+
+const globalLog = setupGlobalLog({
+  api: apiFetch,
+})
+if (new URLSearchParams(window.location.search).get('view') === 'global-log') globalLog?.open()

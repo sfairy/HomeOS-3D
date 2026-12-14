@@ -33,7 +33,7 @@
 #
 # 两个 ARG 整体指向镜像站/私有仓库（ops/build.py 的 --base-mirror）：镜像站是**另一个仓库**，
 # 摘要必然不同，所以走镜像站时会显式去掉 `@sha256:…` 并在构建期打印警告（见 ops/build.py）。
-ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:41ffdbb4535cfbbf0217721cee1e491b961b3e72f2bd53b5504317a11f3ad381
+ARG PYTHON_IMAGE=python:3.15-slim-trixie@sha256:b70a7fb3e60ceaf202ec9643be7d05cfddd334840ec58c54cda64242d743e41d
 #: 与 python 同样按 digest 钉死。曾试过跟随 `latest`，因它是 TLS 终止与全部路由入口、
 #: 浮动会让上游改默认值时静默改变线上行为而收回（见文件顶部说明）。
 ARG CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0

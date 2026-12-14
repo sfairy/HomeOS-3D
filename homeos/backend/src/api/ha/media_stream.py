@@ -52,6 +52,8 @@ CAMERA_STREAM_LICENSE_CHECK_SECONDS = 1
 CAMERA_STREAM_MAX_SECONDS = 180
 # 上游空闲超时（秒）：MJPEG 正常每秒多帧，30s 没有任何字节说明上游已死。
 CAMERA_STREAM_IDLE_SECONDS = 30
+#: 流停止日志写入超时：全局日志落盘卡住时不能拖住上游连接关闭。
+MEDIA_STOP_LOG_TIMEOUT_SECONDS = 2
 
 # 摄像头授权判定的进程内 TTL 缓存：逐帧 `to_thread(allows)` 会把线程池打满，而授权状态
 # 本身允许秒级延迟。TTL 与长连复检间隔一致，因此「授权失效多久掐断」的最坏延迟不变。
@@ -299,7 +301,8 @@ async def _camera_stream_log(
     started = getattr(state, "camera_stream_started_at", None)
     if started is not None:
         context["durationMs"] = round((monotonic() - started) * 1000, 1)
-    await log.append_async(level, "Home Assistant", "摄像头", message, context=context, details=details)
+    with move_on_after(MEDIA_STOP_LOG_TIMEOUT_SECONDS):
+        await log.append_async(level, "Home Assistant", "摄像头", message, context=context, details=details)
 
 
 async def open_licensed_camera_stream(
@@ -327,7 +330,7 @@ async def open_licensed_camera_stream(
                     status_code=403,
                     detail={
                         "code": "LICENSE_RESTRICTED",
-                        "message": "当前授权状态不允许读取摄像头。",
+                        "message": "当前授权状态不允许读取媒体。",
                     },
                 )
             await asyncio.wait(

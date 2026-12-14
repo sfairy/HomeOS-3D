@@ -261,12 +261,7 @@ interface BatchPatch {
 }
 
 export type DocumentPatch =
-  | AddItemsPatch
-  | RemoveItemsPatch
-  | UpdateItemsPatch
-  | MoveItemsPatch
-  | ReplaceFieldPatch
-  | BatchPatch
+  AddItemsPatch | RemoveItemsPatch | UpdateItemsPatch | MoveItemsPatch | ReplaceFieldPatch | BatchPatch
 
 /** 文档里属于“版本/时间戳”的易变键：签名必须忽略它们，否则每次保存都像内容变了。 */
 const VOLATILE_DOCUMENT_KEYS: ReadonlySet<string> = new Set([
@@ -936,6 +931,8 @@ interface SaveRequestError {
   /** 后端返回的 detail（409/428 携带结构化字段）。 */
   detail?: any
   message?: string
+  /** 错误名（例如 TimeoutError），供保存状态文案区分超时与普通失败。 */
+  name?: string
 }
 
 type SaveErrorCategory = 'conflict' | 'confirmation' | 'payload-too-large' | 'auth' | 'invalid' | 'retryable'
@@ -1737,8 +1734,12 @@ function decideSceneSync(input: SceneSyncInput): SceneSyncDecision {
 /** 仅同步灯光：就地替换 baseLighting（保留引用，避免重渲染拿旧对象）。 */
 function applyBaseLighting(runtimeScene: any, remoteScene: any): boolean {
   if (!runtimeScene || !remoteScene) return false
-  if (runtimeScene.baseLighting === remoteScene.baseLighting) return false
-  runtimeScene.baseLighting = remoteScene.baseLighting
+  const lightingChanged = runtimeScene.baseLighting !== remoteScene.baseLighting
+  const byThemeChanged =
+    JSON.stringify(runtimeScene.baseLightingByTheme ?? null) !== JSON.stringify(remoteScene.baseLightingByTheme ?? null)
+  if (!lightingChanged && !byThemeChanged) return false
+  if (lightingChanged) runtimeScene.baseLighting = remoteScene.baseLighting
+  if (byThemeChanged) runtimeScene.baseLightingByTheme = remoteScene.baseLightingByTheme
   return true
 }
 

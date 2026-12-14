@@ -3,11 +3,11 @@
   "unit": "m",
   "note": "槽位契约：逐槽位锁定「原名 → 构件 → 角色 → 表面 → 外观目标」。角色来自运行时解析器，几何证据来自 GLB 实测；审计脚本只比对契约，不改名、不回写 GLB。",
   "totals": {
-    "models": 340,
-    "slots": 1616,
-    "withoutGeometry": 438,
+    "models": 343,
+    "slots": 1633,
+    "withoutGeometry": 428,
     "renamePending": 0,
-    "deadMaterials": 274,
+    "deadMaterials": 264,
     "sameRoleModels": 0
   },
   "models": [
@@ -19188,6 +19188,438 @@
       }
     },
     {
+      "id": "electric-meter",
+      "itemType": "electric-meter",
+      "family": "device",
+      "topologyClass": "solid",
+      "expectedSlotCount": 8,
+      "slots": [
+        {
+          "index": 0,
+          "name": "electric-meter-detail-body",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-body",
+          "component": "主体外壳（面积占比 65%（主体），中部(y=0.5)）",
+          "role": "body",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.323,
+              0.376,
+              0.474,
+              1
+            ],
+            "roughness": 0.62,
+            "metalness": 0.04,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 216,
+            "areaShare": 0.652,
+            "thinness": 0.419,
+            "shells": 112,
+            "yBand": 0.5,
+            "offset": [
+              0,
+              0,
+              -0.01
+            ],
+            "size": [
+              0.126,
+              0.169,
+              0.071
+            ],
+            "inverted": false
+          },
+          "confidence": 0.85,
+          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 1,
+          "name": "electric-meter-detail-front",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-front",
+          "component": "面板 / 门板（中部(y=0.51)）",
+          "role": "panel",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.462,
+              0.521,
+              0.617,
+              1
+            ],
+            "roughness": 0.56,
+            "metalness": 0.05,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 324,
+            "areaShare": 0.275,
+            "thinness": 0.156,
+            "shells": 168,
+            "yBand": 0.51,
+            "offset": [
+              0,
+              0.001,
+              0.027
+            ],
+            "size": [
+              0.116,
+              0.154,
+              0.024
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 2,
+          "name": "electric-meter-detail-hardware",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-hardware",
+          "component": "金属件（面积占比 0.4%（小件），薄板，中部(y=0.51)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.485,
+              0.515,
+              0.571,
+              1
+            ],
+            "roughness": 0.44,
+            "metalness": 0.32,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 192,
+            "areaShare": 0.004,
+            "thinness": 0.015,
+            "shells": 104,
+            "yBand": 0.51,
+            "offset": [
+              0,
+              0.001,
+              0.031
+            ],
+            "size": [
+              0.078,
+              0.133,
+              0.002
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 3,
+          "name": "electric-meter-detail-accent",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-accent",
+          "component": "饰条 / 点缀件（面积占比 0.2%（小件），薄板，中部(y=0.42)）",
+          "role": "accent",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.087,
+              0.205,
+              0.314,
+              1
+            ],
+            "roughness": 0.52,
+            "metalness": 0.13,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 108,
+            "areaShare": 0.002,
+            "thinness": 0.059,
+            "shells": 44,
+            "yBand": 0.42,
+            "offset": [
+              -0.02,
+              -0.014,
+              0.041
+            ],
+            "size": [
+              0.034,
+              0.004,
+              0.002
+            ],
+            "inverted": false
+          },
+          "confidence": 0.85,
+          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 4,
+          "name": "electric-meter-detail-bezel",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-bezel",
+          "component": "lacquer（面积占比 4.2%（小件），中部(y=0.51)）",
+          "role": "dark",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.021,
+              0.032,
+              0.038,
+              1
+            ],
+            "roughness": 0.65,
+            "metalness": 0.08,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 188,
+            "areaShare": 0.042,
+            "thinness": 0.086,
+            "shells": 98,
+            "yBand": 0.51,
+            "offset": [
+              0,
+              0.001,
+              0.037
+            ],
+            "size": [
+              0.088,
+              0.126,
+              0.011
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 5,
+          "name": "electric-meter-detail-lcd",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-lcd",
+          "component": "屏幕（面积占比 2.4%（小件），薄板，上部(y=0.64)）",
+          "role": "screen",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.361,
+              0.456,
+              0.356,
+              1
+            ],
+            "roughness": 0.37,
+            "metalness": 0.05,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 108,
+            "areaShare": 0.024,
+            "thinness": 0.026,
+            "shells": 44,
+            "yBand": 0.64,
+            "offset": [
+              0,
+              0.023,
+              0.044
+            ],
+            "size": [
+              0.078,
+              0.025,
+              0.002
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 6,
+          "name": "electric-meter-detail-ink",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-ink",
+          "component": "lacquer（面积占比 0.1%（小件），薄板，上部(y=0.64)）",
+          "role": "dark",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.037,
+              0.067,
+              0.054,
+              1
+            ],
+            "roughness": 0.83,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 66,
+            "areaShare": 0.001,
+            "thinness": 0,
+            "shells": 87,
+            "yBand": 0.64,
+            "offset": [
+              -0.002,
+              0.024,
+              0.045
+            ],
+            "size": [
+              0.06,
+              0.006,
+              0
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 7,
+          "name": "electric-meter-detail-indicator",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "electric-meter-detail-indicator",
+          "component": "lacquer（面积占比 0.1%（小件），中部(y=0.42)）",
+          "role": "indicator",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.171,
+              0.292,
+              0.198,
+              1
+            ],
+            "roughness": 0.46,
+            "metalness": 0.04,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 64,
+            "areaShare": 0.001,
+            "thinness": 0.47,
+            "shells": 34,
+            "yBand": 0.42,
+            "offset": [
+              0.029,
+              -0.014,
+              0.041
+            ],
+            "size": [
+              0.006,
+              0.006,
+              0.003
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        }
+      ],
+      "expectedRoles": [
+        "body",
+        "panel",
+        "metal",
+        "accent",
+        "dark",
+        "screen",
+        "indicator"
+      ],
+      "exceptions": [],
+      "source": {
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
+        "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电表.glb"
+      }
+    },
+    {
       "id": "electric-valve",
       "itemType": "electric-valve",
       "family": "device",
@@ -34456,7 +34888,7 @@
       "itemType": "garden-gate",
       "family": "garden",
       "topologyClass": "solid",
-      "expectedSlotCount": 6,
+      "expectedSlotCount": 3,
       "slots": [
         {
           "index": 0,
@@ -34634,141 +35066,12 @@
           },
           "confidence": 0.85,
           "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 3,
-          "name": "garden-gate-garden-leaf",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-garden-leaf",
-          "component": "叶片",
-          "role": "leaf",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "foliage",
-          "required": false,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#4F7A3D",
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": true
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.205,
-              0.242,
-              0.319,
-              1
-            ],
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 4,
-          "name": "garden-gate-garden-water",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-garden-water",
-          "component": "水面",
-          "role": "water",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "paint",
-          "required": false,
-          "alphaMode": "BLEND",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughness": 0.3,
-            "metalness": 0,
-            "alphaMode": "BLEND",
-            "opacity": 0.42,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.337,
-              0.392,
-              0.491,
-              0.42
-            ],
-            "roughness": 0.3,
-            "metalness": 0,
-            "alphaMode": "BLEND",
-            "alphaCutoff": null,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 5,
-          "name": "garden-gate-garden-accent",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-garden-accent",
-          "component": "饰条 / 点缀件",
-          "role": "accent",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "paint",
-          "required": false,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.337,
-              0.392,
-              0.491,
-              1
-            ],
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.85,
-          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
         }
       ],
       "expectedRoles": [
         "base",
         "light",
-        "dark",
-        "leaf",
-        "water",
-        "accent"
+        "dark"
       ],
       "exceptions": [],
       "source": {
@@ -34782,52 +35085,10 @@
       "itemType": "garden-gate-arch",
       "family": "garden",
       "topologyClass": "solid",
-      "expectedSlotCount": 6,
+      "expectedSlotCount": 2,
       "slots": [
         {
           "index": 0,
-          "name": "garden-gate-arch-garden-base",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-arch-garden-base",
-          "component": "底座 / 基座",
-          "role": "base",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "paint",
-          "required": false,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#7D8799",
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.205,
-              0.242,
-              0.319,
-              1
-            ],
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 1,
           "name": "garden-gate-arch-garden-light",
           "legacyName": null,
           "action": "keep",
@@ -34886,7 +35147,7 @@
           "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
         },
         {
-          "index": 2,
+          "index": 1,
           "name": "garden-gate-arch-garden-dark",
           "legacyName": null,
           "action": "keep",
@@ -34924,10 +35185,10 @@
             "emissiveFactor": null
           },
           "geometryEvidence": {
-            "triangles": 686,
+            "triangles": 676,
             "areaShare": 0.52,
             "thinness": 0.044,
-            "shells": 369,
+            "shells": 367,
             "yBand": 0.54,
             "offset": [
               0,
@@ -34943,141 +35204,11 @@
           },
           "confidence": 0.85,
           "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 3,
-          "name": "garden-gate-arch-garden-leaf",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-arch-garden-leaf",
-          "component": "叶片",
-          "role": "leaf",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "foliage",
-          "required": false,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#4F7A3D",
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": true
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.205,
-              0.242,
-              0.319,
-              1
-            ],
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 4,
-          "name": "garden-gate-arch-garden-water",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-arch-garden-water",
-          "component": "水面",
-          "role": "water",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "paint",
-          "required": false,
-          "alphaMode": "BLEND",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughness": 0.3,
-            "metalness": 0,
-            "alphaMode": "BLEND",
-            "opacity": 0.42,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.337,
-              0.392,
-              0.491,
-              0.42
-            ],
-            "roughness": 0.3,
-            "metalness": 0,
-            "alphaMode": "BLEND",
-            "alphaCutoff": null,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 5,
-          "name": "garden-gate-arch-garden-accent",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-arch-garden-accent",
-          "component": "饰条 / 点缀件",
-          "role": "accent",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "paint",
-          "required": false,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.337,
-              0.392,
-              0.491,
-              1
-            ],
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.85,
-          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
         }
       ],
       "expectedRoles": [
-        "base",
         "light",
-        "dark",
-        "leaf",
-        "water",
-        "accent"
+        "dark"
       ],
       "exceptions": [],
       "source": {
@@ -35417,7 +35548,7 @@
       "itemType": "garden-gate-solid",
       "family": "garden",
       "topologyClass": "solid",
-      "expectedSlotCount": 6,
+      "expectedSlotCount": 3,
       "slots": [
         {
           "index": 0,
@@ -35595,141 +35726,12 @@
           },
           "confidence": 0.85,
           "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 3,
-          "name": "garden-gate-solid-garden-leaf",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-solid-garden-leaf",
-          "component": "叶片",
-          "role": "leaf",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "foliage",
-          "required": false,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#4F7A3D",
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": true
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.205,
-              0.242,
-              0.319,
-              1
-            ],
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 4,
-          "name": "garden-gate-solid-garden-water",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-solid-garden-water",
-          "component": "水面",
-          "role": "water",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "paint",
-          "required": false,
-          "alphaMode": "BLEND",
-          "emissive": false,
-          "doubleSided": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughness": 0.3,
-            "metalness": 0,
-            "alphaMode": "BLEND",
-            "opacity": 0.42,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.337,
-              0.392,
-              0.491,
-              0.42
-            ],
-            "roughness": 0.3,
-            "metalness": 0,
-            "alphaMode": "BLEND",
-            "alphaCutoff": null,
-            "doubleSided": true,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.92,
-          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
-        },
-        {
-          "index": 5,
-          "name": "garden-gate-solid-garden-accent",
-          "legacyName": null,
-          "action": "keep",
-          "targetName": "garden-gate-solid-garden-accent",
-          "component": "饰条 / 点缀件",
-          "role": "accent",
-          "roleSource": "name",
-          "roleExplicit": false,
-          "surface": "paint",
-          "required": false,
-          "alphaMode": "OPAQUE",
-          "emissive": false,
-          "doubleSided": false,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          },
-          "embedded": {
-            "baseColorFactor": [
-              0.337,
-              0.392,
-              0.491,
-              1
-            ],
-            "roughness": 0.82,
-            "metalness": 0,
-            "alphaMode": "OPAQUE",
-            "alphaCutoff": null,
-            "doubleSided": false,
-            "emissiveFactor": null
-          },
-          "geometryEvidence": null,
-          "confidence": 0.85,
-          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
         }
       ],
       "expectedRoles": [
         "base",
         "light",
-        "dark",
-        "leaf",
-        "water",
-        "accent"
+        "dark"
       ],
       "exceptions": [],
       "source": {
@@ -52046,6 +52048,488 @@
         "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
         "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/庭院/花箱与花坛/菜圃模块.glb"
+      }
+    },
+    {
+      "id": "gas-meter",
+      "itemType": "gas-meter",
+      "family": "device",
+      "topologyClass": "solid",
+      "expectedSlotCount": 9,
+      "slots": [
+        {
+          "index": 0,
+          "name": "gas-meter-detail-body",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-body",
+          "component": "主体外壳（中部(y=0.42)）",
+          "role": "body",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.323,
+              0.376,
+              0.474,
+              1
+            ],
+            "roughness": 0.62,
+            "metalness": 0.04,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 408,
+            "areaShare": 0.509,
+            "thinness": 0.574,
+            "shells": 212,
+            "yBand": 0.42,
+            "offset": [
+              0,
+              -0.025,
+              -0.019
+            ],
+            "size": [
+              0.238,
+              0.243,
+              0.14
+            ],
+            "inverted": false
+          },
+          "confidence": 0.85,
+          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 1,
+          "name": "gas-meter-detail-front",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-front",
+          "component": "面板 / 门板（下部(y=0.4)）",
+          "role": "panel",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.462,
+              0.521,
+              0.617,
+              1
+            ],
+            "roughness": 0.56,
+            "metalness": 0.05,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 216,
+            "areaShare": 0.237,
+            "thinness": 0.203,
+            "shells": 100,
+            "yBand": 0.4,
+            "offset": [
+              0,
+              -0.029,
+              0.059
+            ],
+            "size": [
+              0.229,
+              0.222,
+              0.046
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 2,
+          "name": "gas-meter-detail-hardware",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-hardware",
+          "component": "金属件（中部(y=0.51)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.485,
+              0.515,
+              0.571,
+              1
+            ],
+            "roughness": 0.44,
+            "metalness": 0.32,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 476,
+            "areaShare": 0.201,
+            "thinness": 0.41,
+            "shells": 252,
+            "yBand": 0.51,
+            "offset": [
+              0,
+              0.003,
+              0.014
+            ],
+            "size": [
+              0.238,
+              0.284,
+              0.116
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 3,
+          "name": "gas-meter-detail-accent",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-accent",
+          "component": "饰条 / 点缀件（面积占比 0.1%（小件），薄板，中部(y=0.48)）",
+          "role": "accent",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.087,
+              0.205,
+              0.314,
+              1
+            ],
+            "roughness": 0.52,
+            "metalness": 0.13,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 108,
+            "areaShare": 0.001,
+            "thinness": 0.042,
+            "shells": 44,
+            "yBand": 0.48,
+            "offset": [
+              0,
+              -0.006,
+              0.084
+            ],
+            "size": [
+              0.048,
+              0.004,
+              0.002
+            ],
+            "inverted": false
+          },
+          "confidence": 0.85,
+          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 4,
+          "name": "gas-meter-detail-bezel",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-bezel",
+          "component": "lacquer（面积占比 3.9%（小件），上部(y=0.6)）",
+          "role": "dark",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.021,
+              0.032,
+              0.038,
+              1
+            ],
+            "roughness": 0.65,
+            "metalness": 0.08,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 842,
+            "areaShare": 0.039,
+            "thinness": 0.547,
+            "shells": 448,
+            "yBand": 0.6,
+            "offset": [
+              0,
+              0.029,
+              0.025
+            ],
+            "size": [
+              0.197,
+              0.234,
+              0.128
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 5,
+          "name": "gas-meter-detail-dial",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-dial",
+          "component": "面板 / 门板（面积占比 1.1%（小件），薄板，中部(y=0.58)）",
+          "role": "panel",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.791,
+              0.807,
+              0.745,
+              1
+            ],
+            "roughness": 0.62,
+            "metalness": 0.02,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 120,
+            "areaShare": 0.011,
+            "thinness": 0.02,
+            "shells": 68,
+            "yBand": 0.58,
+            "offset": [
+              0,
+              0.022,
+              0.088
+            ],
+            "size": [
+              0.132,
+              0.026,
+              0.003
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 6,
+          "name": "gas-meter-detail-ink",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-ink",
+          "component": "lacquer（面积占比 0.0%（小件），薄板，中部(y=0.58)）",
+          "role": "dark",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.037,
+              0.067,
+              0.054,
+              1
+            ],
+            "roughness": 0.83,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 34,
+            "areaShare": 0,
+            "thinness": 0,
+            "shells": 39,
+            "yBand": 0.58,
+            "offset": [
+              0.046,
+              0.023,
+              0.089
+            ],
+            "size": [
+              0.016,
+              0.009,
+              0
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 7,
+          "name": "gas-meter-detail-indicator",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-indicator",
+          "component": "lacquer（面积占比 0.0%（小件），中部(y=0.47)）",
+          "role": "indicator",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.171,
+              0.292,
+              0.198,
+              1
+            ],
+            "roughness": 0.46,
+            "metalness": 0.04,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 64,
+            "areaShare": 0,
+            "thinness": 0.27,
+            "shells": 34,
+            "yBand": 0.47,
+            "offset": [
+              0.06,
+              -0.008,
+              0.083
+            ],
+            "size": [
+              0.007,
+              0.007,
+              0.002
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 8,
+          "name": "gas-meter-detail-needle",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "gas-meter-detail-needle",
+          "component": "金属件（面积占比 0.0%（小件），薄板，中部(y=0.58)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.429,
+              0.093,
+              0.063,
+              1
+            ],
+            "roughness": 0.6,
+            "metalness": 0.05,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 2,
+            "areaShare": 0,
+            "thinness": 0,
+            "shells": 4,
+            "yBand": 0.58,
+            "offset": [
+              0.024,
+              0.022,
+              0.089
+            ],
+            "size": [
+              0.012,
+              0.016,
+              0
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        }
+      ],
+      "expectedRoles": [
+        "body",
+        "panel",
+        "metal",
+        "accent",
+        "dark",
+        "indicator"
+      ],
+      "exceptions": [],
+      "source": {
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
+        "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气表.glb"
       }
     },
     {
@@ -94171,6 +94655,539 @@
         "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
         "generatedAt": "2026-12-05T02:19:22.022Z",
         "geometry": "homeos/frontend/public/static/3d-studio/models/电器/洗衣烘干/洗衣机.glb"
+      }
+    },
+    {
+      "id": "water-meter",
+      "itemType": "water-meter",
+      "family": "device",
+      "topologyClass": "solid",
+      "expectedSlotCount": 10,
+      "slots": [
+        {
+          "index": 0,
+          "name": "water-meter-detail-body",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-body",
+          "component": "主体外壳（上部(y=0.6)）",
+          "role": "body",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.323,
+              0.376,
+              0.474,
+              1
+            ],
+            "roughness": 0.62,
+            "metalness": 0.04,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 128,
+            "areaShare": 0.123,
+            "thinness": 0.3,
+            "shells": 66,
+            "yBand": 0.6,
+            "offset": [
+              0,
+              0.01,
+              0
+            ],
+            "size": [
+              0.108,
+              0.032,
+              0.108
+            ],
+            "inverted": false
+          },
+          "confidence": 0.85,
+          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 1,
+          "name": "water-meter-detail-hardware",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-hardware",
+          "component": "金属件（上部(y=0.81)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.485,
+              0.515,
+              0.571,
+              1
+            ],
+            "roughness": 0.44,
+            "metalness": 0.32,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 128,
+            "areaShare": 0.098,
+            "thinness": 0.073,
+            "shells": 66,
+            "yBand": 0.81,
+            "offset": [
+              0,
+              0.03,
+              0
+            ],
+            "size": [
+              0.114,
+              0.008,
+              0.114
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 2,
+          "name": "water-meter-detail-accent",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-accent",
+          "component": "饰条 / 点缀件（顶部(y=0.89)）",
+          "role": "accent",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.087,
+              0.205,
+              0.314,
+              1
+            ],
+            "roughness": 0.52,
+            "metalness": 0.13,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 128,
+            "areaShare": 0.096,
+            "thinness": 0.082,
+            "shells": 66,
+            "yBand": 0.89,
+            "offset": [
+              0,
+              0.038,
+              0
+            ],
+            "size": [
+              0.114,
+              0.009,
+              0.114
+            ],
+            "inverted": false
+          },
+          "confidence": 0.85,
+          "basis": "明度候选经家族表还原角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 3,
+          "name": "water-meter-detail-bezel",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-bezel",
+          "component": "lacquer（中部(y=0.57)）",
+          "role": "dark",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.021,
+              0.032,
+              0.038,
+              1
+            ],
+            "roughness": 0.65,
+            "metalness": 0.08,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 402,
+            "areaShare": 0.08,
+            "thinness": 0.389,
+            "shells": 212,
+            "yBand": 0.57,
+            "offset": [
+              0,
+              0.007,
+              0
+            ],
+            "size": [
+              0.213,
+              0.083,
+              0.096
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 4,
+          "name": "water-meter-detail-dial",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-dial",
+          "component": "面板 / 门板（薄板，顶部(y=0.96)）",
+          "role": "panel",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.791,
+              0.807,
+              0.745,
+              1
+            ],
+            "roughness": 0.62,
+            "metalness": 0.02,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 138,
+            "areaShare": 0.055,
+            "thinness": 0.019,
+            "shells": 86,
+            "yBand": 0.96,
+            "offset": [
+              0,
+              0.044,
+              0
+            ],
+            "size": [
+              0.09,
+              0.002,
+              0.09
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 5,
+          "name": "water-meter-detail-ink",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-ink",
+          "component": "lacquer（面积占比 0.1%（小件），薄板，顶部(y=0.96)）",
+          "role": "dark",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.037,
+              0.067,
+              0.054,
+              1
+            ],
+            "roughness": 0.83,
+            "metalness": 0,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 286,
+            "areaShare": 0.001,
+            "thinness": 0.004,
+            "shells": 207,
+            "yBand": 0.96,
+            "offset": [
+              0,
+              0.044,
+              0.007
+            ],
+            "size": [
+              0.076,
+              0,
+              0.062
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 6,
+          "name": "water-meter-detail-indicator",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-indicator",
+          "component": "lacquer（面积占比 0.0%（小件），顶部(y=0.93)）",
+          "role": "indicator",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "lacquer",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.171,
+              0.292,
+              0.198,
+              1
+            ],
+            "roughness": 0.46,
+            "metalness": 0.04,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 48,
+            "areaShare": 0,
+            "thinness": 0.261,
+            "shells": 26,
+            "yBand": 0.93,
+            "offset": [
+              0.037,
+              0.042,
+              0.035
+            ],
+            "size": [
+              0.004,
+              0.001,
+              0.004
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 7,
+          "name": "water-meter-detail-needle",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-needle",
+          "component": "金属件（面积占比 0.1%（小件），顶部(y=0.98)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.429,
+              0.093,
+              0.063,
+              1
+            ],
+            "roughness": 0.6,
+            "metalness": 0.05,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 108,
+            "areaShare": 0.001,
+            "thinness": 0.084,
+            "shells": 56,
+            "yBand": 0.98,
+            "offset": [
+              -0.009,
+              0.046,
+              0.004
+            ],
+            "size": [
+              0.022,
+              0.002,
+              0.02
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 8,
+          "name": "water-meter-detail-brass",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-brass",
+          "component": "金属件（下部(y=0.29)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.451,
+              0.238,
+              0.067,
+              1
+            ],
+            "roughness": 0.43,
+            "metalness": 0.47,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 464,
+            "areaShare": 0.367,
+            "thinness": 0.265,
+            "shells": 244,
+            "yBand": 0.29,
+            "offset": [
+              0,
+              -0.02,
+              0
+            ],
+            "size": [
+              0.211,
+              0.056,
+              0.11
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        },
+        {
+          "index": 9,
+          "name": "water-meter-detail-thread",
+          "legacyName": null,
+          "action": "keep",
+          "targetName": "water-meter-detail-thread",
+          "component": "金属件（下部(y=0.31)）",
+          "role": "metal",
+          "roleSource": "name",
+          "roleExplicit": false,
+          "surface": "metal",
+          "required": true,
+          "alphaMode": "OPAQUE",
+          "emissive": false,
+          "doubleSided": false,
+          "target": null,
+          "embedded": {
+            "baseColorFactor": [
+              0.216,
+              0.12,
+              0.04,
+              1
+            ],
+            "roughness": 0.51,
+            "metalness": 0.45,
+            "alphaMode": "OPAQUE",
+            "alphaCutoff": null,
+            "doubleSided": false,
+            "emissiveFactor": null
+          },
+          "geometryEvidence": {
+            "triangles": 768,
+            "areaShare": 0.178,
+            "thinness": 0.22,
+            "shells": 400,
+            "yBand": 0.31,
+            "offset": [
+              0,
+              -0.018,
+              0
+            ],
+            "size": [
+              0.211,
+              0.048,
+              0.046
+            ],
+            "inverted": false
+          },
+          "confidence": 0.92,
+          "basis": "槽位名直接解析出角色；解析来源 name；几何指纹（面积占比 / 薄厚比 / 位置带）"
+        }
+      ],
+      "expectedRoles": [
+        "body",
+        "metal",
+        "accent",
+        "dark",
+        "panel",
+        "indicator"
+      ],
+      "exceptions": [],
+      "source": {
+        "audit": "homeos/frontend/scripts/models/specs/model-material-audit.json",
+        "generatedAt": "2026-12-05T02:19:22.022Z",
+        "geometry": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/水表.glb"
       }
     },
     {

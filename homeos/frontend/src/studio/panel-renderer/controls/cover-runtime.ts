@@ -7,6 +7,76 @@ export function runtimeEntityStateIsActive(runtimeEntity: any) {
   return ['on', 'open', 'true', 'home'].includes(normalizedStateText)
 }
 const POSITION_TOLERANCE_PERCENT = 1
+const COVER_FEATURE_BITS: Record<string, number> = Object.freeze({
+  open_cover: 1,
+  close_cover: 2,
+  set_cover_position: 4,
+  stop_cover: 8,
+  open_cover_tilt: 16,
+  close_cover_tilt: 32,
+  stop_cover_tilt: 64,
+  set_cover_tilt_position: 128,
+})
+export const REPORTED_COVER_STATE = Symbol('reportedCoverState')
+export function reportedCoverState(state: any) {
+  return state && Object.hasOwn(state, REPORTED_COVER_STATE) ? state[REPORTED_COVER_STATE] : state
+}
+export function reportedCoverPosition(value: any): number | null {
+  const parsed = typeof value === 'number' || (typeof value === 'string' && value.trim() !== '') ? Number(value) : NaN
+  return Number.isFinite(parsed) && parsed >= 0 && parsed <= 100 ? parsed : null
+}
+function coverSupportedFeatures(attributes: any): number {
+  const raw = attributes?.supported_features
+  const parsed = typeof raw === 'string' && /^[+]?\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(raw.trim()) ? Number(raw) : raw
+  return Number.isInteger(parsed) && parsed >= 0 && parsed <= 2147483647 ? parsed : 0
+}
+export function coverSupportsService(attributes: any, service: string): boolean {
+  const bit = COVER_FEATURE_BITS[service]
+  return !!bit && !!(coverSupportedFeatures(attributes) & bit)
+}
+export function hasNativeCoverTilt(attributes: any): boolean {
+  return (
+    !!(coverSupportedFeatures(attributes) & 240) || reportedCoverPosition(attributes?.current_tilt_position) !== null
+  )
+}
+export type CoverTiltEndpoints = { open: number; closed: number[]; declared: boolean }
+function normalizedTiltAngle(value: any): number | null {
+  if (typeof value !== 'number' && !(typeof value === 'string' && value.trim())) return null
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && Math.abs(parsed) <= 90 ? parsed : null
+}
+/** 叶片角度端点映射（`tilt_start_angle` / `tilt_end_angle` / `open_tilt_position` / `closed_tilt_positions`）。 */
+export function coverTiltEndpoints(attributes: any = {}): CoverTiltEndpoints {
+  const startAngle = normalizedTiltAngle(attributes.tilt_start_angle),
+    endAngle = normalizedTiltAngle(attributes.tilt_end_angle),
+    hasRange = startAngle !== null && endAngle !== null && startAngle !== endAngle,
+    reportedOpen = reportedCoverPosition(attributes.open_tilt_position),
+    reportedClosed = Array.isArray(attributes.closed_tilt_positions)
+      ? attributes.closed_tilt_positions
+          .map(reportedCoverPosition)
+          .filter((value: number | null) => value === 0 || value === 100)
+      : [],
+    open = hasRange ? Math.max(0, Math.min(100, Math.round((100 * -startAngle!) / (endAngle! - startAngle!)))) : 100,
+    defaultClosed =
+      !hasRange || Math.abs(startAngle!) > Math.abs(endAngle!)
+        ? [0]
+        : Math.abs(startAngle!) < Math.abs(endAngle!)
+          ? [100]
+          : [0, 100]
+  return {
+    open: reportedOpen ?? open,
+    closed: reportedClosed.length ? [...new Set(reportedClosed as number[])] : (defaultClosed as number[]),
+    declared: reportedOpen !== null || reportedClosed.length > 0 || hasRange,
+  }
+}
+export function coverTiltLegend(endpoints: CoverTiltEndpoints): string[] {
+  return [...new Set([0, endpoints.open, 100])]
+    .sort((left, right) => left - right)
+    .map((position) => {
+      const label = position === endpoints.open ? '打开' : endpoints.closed.includes(position) ? '关闭' : ''
+      return label ? `${position}% ${label}` : `${position}%`
+    })
+}
 function airerPositionFromState(entityState: any) {
   const runtimeStateData = entityState?.newState || entityState || {},
     rawPositionValue = Number(runtimeStateData.attributes?.current_position)

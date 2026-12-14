@@ -909,7 +909,9 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
       exportComponentElementState = data.saved || {
         relativePath: 'exports/' + exportFolderId,
         overwritten: false,
-      }
+      },
+      previewId = /^[a-f0-9]{32}$/.test(String(data.saved?.previewId || '')) ? String(data.saved.previewId) : '',
+      assetPrefix = previewId ? 'studio3d-preview:' + previewId + '/' : 'studio3d:' + exportFolderId + '/'
     if (!exportComponentId || !manifest || !exportFolderId) return
     ;(floorplanAutoDiagramOpenStudioButtonElement.disabled = false),
       (floorplanAutoDiagramOpenStudioButtonElement.textContent = '确定位置大小并后台生成'),
@@ -1030,7 +1032,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
                     ...(layerComponent.properties || {}),
                     instanceName: layerSpec.label,
                     label: layerSpec.label,
-                    assetId: 'studio3d:' + exportFolderId + '/' + layerSpec.file,
+                    assetId: assetPrefix + layerSpec.file,
                     naturalWidth: resolutionWidth,
                     naturalHeight: resolutionHeight,
                     opacity: 1,
@@ -1255,7 +1257,7 @@ export function bindFloorplanAutoDiagramMessages(deps: Record<string, any>): voi
                   label: overlaySpec.name,
                   note: overlaySpec.note,
                   icon: existingEffectComponent?.properties?.icon || overlaySpec.icon,
-                  effectAssetId: 'studio3d:' + exportFolderId + '/' + overlaySpec.file,
+                  effectAssetId: assetPrefix + overlaySpec.file,
                   effectNaturalWidth: resolutionWidth,
                   effectNaturalHeight: resolutionHeight,
                   effectReferenceImageId: preferredBaseLayer?.id || '',

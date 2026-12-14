@@ -106,7 +106,7 @@ DOOR_OPENER_TEXT_FIELDS = frozenset(DOOR_OPENER_BINDING_FIELDS) - DOOR_OPENER_NO
 
 #: 门机实体：switch（两态 + 开关方式）或 cover（自带行程）。binary_sensor 是门磁，不是控制实体。
 _DOOR_ENTITY_PATTERN = re.compile(r"(?:switch|cover)\.[a-z0-9_]+")
-_DOOR_MODEL_PATTERN = re.compile(r"door:[A-Za-z0-9._:-]{1,120}")
+_DOOR_MODEL_PATTERN = re.compile(r"(?:door:|courtyard-gate:)[A-Za-z0-9._:-]{1,120}")
 #: 裸门 id（不含冒号）：与 ``lock.py`` 共用同一批 id 字符集。
 _BARE_DOOR_ID_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,120}")
 

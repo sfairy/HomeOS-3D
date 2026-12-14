@@ -11,14 +11,23 @@ import threading
 import time
 from collections.abc import Collection
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 from sqlalchemy import select
 
-from .crypto import LeaseVerifier, LicenseCryptoError, LicenseTransportCipher, SecretCipher, parse_timestamp
-from .endpoints import LICENSE_RETRY_SECONDS, LicenseEndpoint, LicenseEndpointPool
+from .attempt import RecoveryAttempt
+from .crypto import (
+    RECOVERY_PROFILE,
+    LeaseVerifier,
+    LicenseCryptoError,
+    LicenseTransportCipher,
+    SecretCipher,
+    parse_timestamp,
+)
+from .endpoints import LICENSE_RETRY_SECONDS, LicenseEndpointPool
 from .features import (
     FEATURE_EDITOR,
     FEATURE_INTERACTION_3D,
@@ -39,11 +48,18 @@ from .lifecycle import (
     heartbeat_seconds,
     lease_features_and_products,
     mask_email,
-    min_heartbeat_seconds,
     signed_timestamp,
     verify_license_trust_anchors,
 )
 from .process_lock import LicenseProcessLock
+from .responses import (
+    LicenseClientError,
+    authenticated_error,
+    business_error,
+    ingress_rate_limit,
+    is_legacy_capability_probe,
+    valid_success,
+)
 from ...config import Settings
 from ...platform.core.db.database import Database
 from ...platform.core.db.models import LicenseState
@@ -56,6 +72,58 @@ EventLogLike = Any
 logger = logging.getLogger("homeos.license.service")
 
 RETRY_DELAYS = (2, 5, 10, 30, 60, 300)
+CLOCK_CHECK_SECONDS = 90
+LEGACY_REJECTION_RECHECKS = 3
+ACCESS_STATES = frozenset({"ACTIVE", "CONNECTION_WARNING"})
+CLOCK_SLOW = "授权服务器时间明显晚于本机时间，请先校准系统时间。"
+CLOCK_FAST = "本机时间明显快于授权服务器，请先校准系统时间。"
+BASE_FEATURES = frozenset(
+    {
+        "api",
+        "assets",
+        "editor",
+        "display",
+        "ha.sync",
+        "ui.base",
+        "ha.control",
+        "ha.configure",
+        "projects.write",
+        "runtime.websocket",
+    }
+)
+
+
+@dataclass(frozen=True)
+class _BoundLease:
+    claims: dict
+    issued_at: datetime
+    expires_at: datetime
+
+    def active_features(self, now: datetime) -> set[str]:
+        features = self.claims["features"]
+        if "all" in features:
+            return set(BASE_FEATURES)
+        entitlements = self.claims.get("entitlements")
+        if not isinstance(entitlements, list):
+            return set(features)
+        active: set[str] = set()
+        for entry in entitlements:
+            if not (isinstance(entry, dict) and isinstance(entry.get("code"), str)):
+                continue
+            expires_at = entry.get("expiresAt")
+            if expires_at:
+                try:
+                    if parse_timestamp(expires_at) <= now:
+                        continue
+                except LicenseCryptoError:
+                    continue
+            active.add(entry["code"])
+        return active
+
+
+class _ObsoleteResponse(Exception):
+    """A different local credential generation already owns the row."""
+
 
 #: 心跳间隔下限（秒）等纯计算已移到 ``heartbeat.py``；``service`` 继续对外导出这两个名字，
 #: 既有调用方（``bootstrap`` / 自检脚本）无需改动。
@@ -111,70 +179,6 @@ def lease_product_edition(lease: dict) -> str:
     return edition_from_products(products) if isinstance(products, list) else "base"
 
 
-class LicenseClientError(RuntimeError):
-    def __init__(
-        self,
-        message: str,
-        *,
-        status_code: int | None = None,
-        code: str | None = None,
-    ) -> None:
-        super().__init__(message)
-        self.status_code = status_code
-        self.code = code
-
-    @property
-    def is_confirmed_revocation(self) -> bool:
-        """仅当授权服务确认吊销时才返回 true。
-
-        401/403 也可能表示会话过期、恢复令牌失效，或授权节点收敛期间的瞬时竞态。
-        这些情况必须保留本地授权，以便客户端重试恢复。
-        """
-        if self.status_code not in {401, 403}:
-            return False
-        return self.code in CONFIRMED_REVOCATION_CODES
-
-    @property
-    def is_nonce_replay(self) -> bool:
-        """仅当授权服务明确拒绝了被重放的随机数时为真。
-
-        ``code`` 是结构化判据；文案比对留给还没有这个码的商店（409 也可能是并发请求撞在
-        同一个随机数上，两种判据都不认就说明不是重放保护拦下的）。
-        """
-        if self.status_code != 409:
-            return False
-        return self.code == "NONCE_REPLAY" or str(self) == NONCE_REPLAY_DETAIL
-
-    @property
-    def is_instance_mismatch(self) -> bool:
-        """商店说这份会话属于另一台机器：授权还在，重新激活即可。
-
-        必须与 :attr:`is_confirmed_revocation` 分开：若把这种情况按「已吊销」回给客户端
-        （``revoked=True`` 且不给码，兜底成 ``REVOKED``），客户端会当「授权没了」处理，
-        用户被卡在只能联系管理员的死局里；实际动作只是重新激活。
-        """
-        return self.status_code in {401, 403, 409} and self.code in INSTANCE_MISMATCH_CODES
-
-    @property
-    def requires_rebind(self) -> bool:
-        """商店已解除本机绑定：授权本身仍在，重新激活即可继续用。
-
-        与 :attr:`is_confirmed_revocation` 分开，是因为两者的下一步动作不同：
-        吊销是「这份授权没了，要找管理员」；被解绑是「这台机器不再绑在它上面，
-        重新激活即可」。只按 revoked 布尔值处理，会把被解绑的安装说成「请联系管理员」。
-        """
-        return self.status_code in {401, 403} and self.code in BINDING_RELEASED_CODES
-
-    @property
-    def is_access_expired(self) -> bool:
-        """商店说这份授权的有效期已结束。
-
-        与 :attr:`is_confirmed_revocation` 分开：到期是**可恢复**的 —— 到商店续费后
-        下一次心跳即恢复，客户端不该清本地数据、也不该停止自动重试。
-        """
-        return self.status_code in {403, 409} and self.code in ACCESS_EXPIRED_CODES
-
-
 MANUAL_ACTIVATION_REQUIRED = "LICENSE_ACTIVATION_REQUIRED"
 RATE_LIMIT_COOLDOWN_SECONDS = 120.0
 
@@ -190,9 +194,9 @@ STATUS_LABELS = {
     "INSTANCE_MISMATCH": "安装标识不匹配",
     "CLOCK_ROLLBACK": "系统时间异常",
     "DEACTIVATED": "已停用",
-    "RECOVERY_RETRY": "授权会话重试中",
-    "RECOVERY_REQUIRED": "授权会话需人工恢复",
-    "REMOTE_REJECTED": "授权后台明确拒绝",
+    "RECOVERY_RETRY": "会话重新验证中",
+    "RECOVERY_REQUIRED": "会话恢复需要管理员处理",
+    "REMOTE_REJECTED": "授权后台拒绝当前会话",
     "ACCESS_EXPIRED": "授权已到期",
     "STARTUP_VALIDATION_REQUIRED": "等待启动联网验证",
 }
@@ -226,37 +230,32 @@ class LicenseService:
         self._transport = transport
         self._endpoint_pool = endpoint_pool or LicenseEndpointPool(settings.effective_license_server_batches)
         self._task = None
-        #: 心跳循环「连续失败」的当前退避秒数；成功一轮就复位。用于兜住
-        #: 读库/连接池这类**每次都会**失败的环境问题，避免循环 1 秒一次空转。
         self._heartbeat_error_delay = float(RETRY_DELAYS[0])
         self._heartbeat_lock = asyncio.Lock()
         self._stop = asyncio.Event()
         self._schedule_changed = asyncio.Event()
-        #: 调度循环所在的事件循环。线程侧（``_state`` 在读盘线程里跑时）要唤醒调度
-        #: 只能走 ``call_soon_threadsafe``，因此必须记住这个引用，见 :meth:`_wake_schedule`。
         self._loop: asyncio.AbstractEventLoop | None = None
         self._cached_instance_id = None
         self._startup_validation_pending = False
-        #: 进程锁现在由 lifespan 在**迁移之前**拿到并贯穿整个运行期；只有当构造方
-        #: 没有传入锁（测试 / CLI 单跑）时，本服务才自己持有并负责释放。
         self._owns_process_lock = process_lock is None
         self._process_lock = process_lock or LicenseProcessLock(settings.data_dir)
         self._retry_task = None
         self._failures = 0
         self._next_attempt = None
         self._manual_retry_after = 0.0
+        self._activation_retry_after = 0.0
         self._error_code = None
         self._success_generation = 0
+        self._legacy_rechecks_remaining = 0
+        self._server_capabilities: tuple[bool, bool] | None = None
+        self._probe_again_at = 0.0
+        self._clock_sample: tuple[datetime, float] | None = None
+        self._schedule_loop: asyncio.AbstractEventLoop | None = None
         self._last_binding_confirm_at = 0.0
         self._rate_limited_until = 0.0
-        # allows() 热路径缓存：key=(lease_id, sequence, feature) → (monotonic_deadline, allowed)
         self._allow_cache: dict[tuple[str, int, str], tuple[float, bool]] = {}
         self._allow_cache_ttl_seconds = 2.0
-        #: ``allows()`` 快路径用的租约身份快照 ``(expires_at, lease_id, lease_sequence)``。
-        #: 只在 TTL 内可信，语义等同 ``_allow_cache`` 的陈旧窗口。
         self._identity_snapshot: tuple[float, str, int] | None = None
-        #: 授权状态变化监听器（同步回调，在状态真正变化时才触发）。WebSocket 网关靠它把
-        #: 「授权已被吊销」这类终态第一时间推给在线连接，而不必等下一次心跳轮询。
         self._status_listeners: list[Any] = []
 
     def add_status_listener(self, listener) -> None:
@@ -269,50 +268,44 @@ class LicenseService:
         return max(0.0, self._rate_limited_until - time.monotonic())
 
     async def _run_local(self, function, *args, **kwargs):
-        """把**只读**的授权本地 IO 丢到线程池，别让 sqlite 读 / 密钥文件读占住事件循环。
-
-        用 ``asyncio.to_thread`` 而不是 ``run_in_executor``：前者会把当前 ``contextvars``
-        复制进线程，日志里的请求关联字段才不会丢。
-        """
         return await asyncio.to_thread(function, *args, **kwargs)
 
     async def _run_durable(self, function, *args, **kwargs):
-        """把**会写盘**的授权本地操作丢线程，并且取消时先等这次写入跑完。
-
-        取消一个 ``to_thread`` 只是「不再等」，线程仍在写：对凭据（实例标识、激活码、
-        租约）这类文件，半截写入比失败更糟 —— 下次启动会读到一份自相矛盾的状态。
-        ``durable_work`` 保证要么完整写完、要么完全没写，再把取消抛给调用方。
-        """
         return await durable_work(function, *args, **kwargs)
 
     def _wake_schedule(self) -> None:
-        loop = self._loop
-        if loop is None or loop.is_closed():
-            # 调度循环没起来（未配置授权服务器 / 已停机）：没有谁在等，直接置位即可。
-            self._schedule_changed.set()
-            return
+        loop = self._schedule_loop or self._loop
         try:
-            running = asyncio.get_running_loop()
-        except RuntimeError as exc:
-            # 不在事件循环里（读盘线程调用）：这是**预期**路径，不是异常。
-            logger.debug("授权调度当前不在事件循环内：%s", exc)
-            running = None
-        if running is loop:
-            self._schedule_changed.set()
-            return
-        try:
-            loop.call_soon_threadsafe(self._schedule_changed.set)
-        except RuntimeError as exc:
-            # 循环在判定之后、投递之前关掉了：退化成直接置位，不往上抛。
-            logger.debug("授权调度循环已关闭，改为直接置位唤醒：%s", exc)
-            self._schedule_changed.set()
+            current = asyncio.get_running_loop()
+        except RuntimeError:
+            current = None
+        if loop is not None and not loop.is_closed() and loop is not current:
+            try:
+                loop.call_soon_threadsafe(self._schedule_changed.set)
+                return
+            except RuntimeError:
+                pass
+        self._schedule_changed.set()
 
-    async def _credential_snapshot(self) -> tuple[bool, str | None, str]:
-        """一次性取出激活凭据快照（``(已授权, 加密激活码, 邮箱)``）。
-
-        同一操作里只读一次：多次读盘会让「刚被并发激活改掉」的字段混进同一个决策。
-        """
-        return await self._run_durable(self._activation_credentials)
+    def _credential_snapshot(self) -> dict[str, Any]:
+        """一次性取出当前凭据代次快照，供恢复尝试与异步响应回写时做一致性校验。"""
+        with self.database.session_factory() as database:
+            state = self._state(database)
+            lease = self._read_bound_lease(state)
+            expires = lease.expires_at if lease else None
+            now = datetime.now(UTC)
+            return {
+                "instance_id": state.instance_id,
+                "license_id": state.license_id,
+                "session": state.encrypted_session_token,
+                "recovery": state.encrypted_recovery_token,
+                "sequence": state.lease_sequence,
+                "status": state.status,
+                "session_id": state.session_id,
+                "attempt": state.encrypted_recovery_attempt,
+                "expired": bool(expires is not None and expires <= now),
+                "wait": self._scheduled_wait_seconds(state, now, expires_at=expires),
+            }
 
     BINDING_CONFIRM_THROTTLE_SECONDS = 60.0
 
@@ -356,7 +349,6 @@ class LicenseService:
         try:
             self.event_log.append(level, "授权服务", "授权", message, context=context, details=details)
         except Exception as exc:
-            # 授权事件写不进日志不阻塞授权流程，但必须留痕：否则「授权失败」会查无实据。
             logger.warning("授权事件写入失败 level=%s message=%s: %s", level, message, exc)
 
     def _record_status(self, status: str, reason: str | None = None) -> None:
@@ -366,7 +358,6 @@ class LicenseService:
             if previous == status:
                 return
             self._observed_status = status
-            # 未知状态必须显式写出来：只显示一个裸状态码，排障时会被当成已知状态忽略。
             current_label = labels.get(status, f"未知状态（{status}）")
             previous_label = labels.get(previous, f"未知状态（{previous}）") if previous else None
             message = f"""授权状态：{current_label}"""
@@ -391,7 +382,6 @@ class LicenseService:
                 message,
                 context={"code": f"LICENSE_STATE_{status}"[:128], "reason": reason, "eventType": "状态变化"},
             )
-            # 锁内只取快照：监听器可能做 I/O（如断开 WebSocket），不能一直占着事件日志的锁。
             listeners = tuple(self._status_listeners)
         for listener in listeners:
             try:
@@ -425,7 +415,6 @@ class LicenseService:
                     "code": "LICENSE_OPERATION_FAILED",
                     "diagnostic_code": diagnostic_code,
                     "operation": operation,
-                    # 中文原因单独给一个键，日志面板不必再解析 message。
                     "chinese_reason": reason[:512],
                     "hint": "核对激活码与本机时间、网络；持续失败时携带诊断代码联系厂商。",
                 },
@@ -459,30 +448,7 @@ class LicenseService:
             if failure:
                 self._log_event("success", f"""授权本地校验已恢复；此前校验失败 {failure["count"]} 次。""")
 
-    async def _send_credential(
-        self, path: str, token_field: str, instance_id: str, lease_sequence: int, token: str
-    ) -> dict:
-        """拿着一份已解密凭据打一发续租请求，返回应用过的 payload。
-
-        心跳与租约恢复除了路径和凭据字段名之外完全同构：instanceId / leaseSequence /
-        clientVersion / nonce 四项逐字相同，随机数必须每次新生成。"""
-        response = await self._post(
-            path,
-            {
-                token_field: token,
-                "instanceId": instance_id,
-                "leaseSequence": lease_sequence,
-                "clientVersion": self.settings.version,
-                "nonce": secrets.token_urlsafe(24),
-            },
-        )
-        return self._apply_response(response)
-
     def _raise_credential_error(self, error: LicenseClientError) -> None:
-        """把服务端对凭据的拒绝翻译成本地状态并抛出；不是这四类就原样返回给调用方处理。
-
-        每个分支都先把本地状态落到对应的终态（或待重绑态）再抛，调用方拿到的是带
-        状态码与错误码的同一份文案 —— 两处续租流程共用，避免一处改了另一处漏改。"""
         if error.requires_rebind:
             self._mark_binding_released(str(error))
         elif error.is_instance_mismatch:
@@ -491,8 +457,8 @@ class LicenseService:
             self._mark_access_expired(str(error))
             raise LicenseClientError(str(error), status_code=error.status_code, code="ACCESS_EXPIRED") from error
         elif error.is_confirmed_revocation:
-            self._mark_revoked(str(error))
-            raise LicenseClientError(str(error), status_code=error.status_code) from error
+            self._mark_revoked(str(error), error.code or "LICENSE_REVOKED")
+            raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
         else:
             return
         raise LicenseClientError(str(error), status_code=error.status_code, code=error.code) from error
@@ -509,10 +475,8 @@ class LicenseService:
         try:
             saved = path.read_text(encoding="utf-8").strip()
         except FileNotFoundError:
-            # 首次启动：实例标识文件还不存在，属正常分支。
             saved = ""
         except OSError:
-            # 权限 / 磁盘问题会让「实例标识」被当成首次绑定重算，进而绑定到新实例。
             logger.warning("读取实例标识文件失败，本次按首次绑定处理: %s", path, exc_info=True)
             saved = ""
         value = hardware_instance_id(
@@ -566,6 +530,7 @@ class LicenseService:
             state.signed_lease = None
             state.encrypted_session_token = None
             state.encrypted_recovery_token = None
+            state.encrypted_recovery_attempt = None
             state.lease_issued_at = None
             state.lease_expires_at = None
             state.status = "INSTANCE_CHANGED" if state.license_id else "UNACTIVATED"
@@ -578,11 +543,8 @@ class LicenseService:
     async def start(self) -> None:
         if self._task is not None and not self._task.done():
             return
-        # 进程锁的 acquire 是幂等的：lifespan 通常已经持有它，这里只兜住
-        # 「服务被单独拉起」的场景（脚本 / 测试）。
         self._process_lock.acquire()
         self._loop = asyncio.get_running_loop()
-        # 读盘 + 验签是同步 IO：丢到线程池，别在启动期占住事件循环。
         await self._run_local(self._prepare_start)
         if self._endpoint_pool.configured:
             self._stop.clear()
@@ -590,12 +552,7 @@ class LicenseService:
             self._task.add_done_callback(self._on_heartbeat_done)
 
     def _prepare_start(self) -> None:
-        """启动准备：拿进程锁、读取并校验本地状态、算好首次尝试时刻。
-
-        与 :meth:`_prepare_manual_retry` 共用同一套「读状态 → 校验签名租约 → 记录状态」
-        口径：两条路径给出的 status 与 pending 标记必须一致，否则会出现「启动时不重试、
-        手动重试却立刻重试」这种自相矛盾。
-        """
+        """启动准备：读取并校验本地状态、算好首次尝试时刻。"""
         with self.database.session_factory() as database:
             state = self._state(database)
             self._validate_saved_state(state, database)
@@ -605,8 +562,16 @@ class LicenseService:
                 and state.signed_lease
                 and state.status not in TERMINAL_STATES
             )
+            self._legacy_rechecks_remaining = (
+                LEGACY_REJECTION_RECHECKS
+                if self.settings.license_required
+                and state.status == "REMOTE_REJECTED"
+                and state.license_id
+                and state.encrypted_recovery_token
+                else 0
+            )
             self._record_status("STARTUP_VALIDATION_REQUIRED" if self._startup_validation_pending else state.status)
-        if self._startup_validation_pending:
+        if self._startup_validation_pending or self._legacy_rechecks_remaining:
             self._next_attempt = time.monotonic()
 
     async def stop(self) -> None:
@@ -619,10 +584,53 @@ class LicenseService:
             await asyncio.gather(*tasks, return_exceptions=True)
         self._task = None
         self._loop = None
-        # 锁由谁拿到就由谁释放：lifespan 传进来的锁在停机末尾统一释放，这里重复
-        # release 会被 LicenseProcessLock 的 fd 判空挡掉，但语义上不该由服务代劳。
+        self._schedule_loop = None
         if self._owns_process_lock:
             self._process_lock.release()
+
+    def _defer_clock_check(self) -> None:
+        self._next_attempt = max(self._next_attempt or 0, time.monotonic() + CLOCK_CHECK_SECONDS)
+
+    def _prepare_check(self, *, recover: bool, manual: bool) -> dict | None:
+        with self.database.session_factory() as database:
+            state = self._state(database)
+            clock_locked = state.status == "CLOCK_ROLLBACK"
+            legacy_recheck = (
+                state.status == "REMOTE_REJECTED" and not manual and self._legacy_rechecks_remaining > 0
+            )
+            manual_recheck = manual and state.status in {"REMOTE_REJECTED", "RECOVERY_REQUIRED"}
+            if state.status in TERMINAL_STATES:
+                if not ((recover or clock_locked) or legacy_recheck or manual_recheck):
+                    return self._payload(state)
+            if manual and not state.license_id:
+                return self._payload(state)
+            lease = self._read_bound_lease(state)
+            now = datetime.now(UTC)
+            problem = self._clock_problem(state, lease.issued_at, now) if lease else None
+            if clock_locked and (
+                not state.encrypted_recovery_token or not lease or self._clock_sample_outside_window(now)
+            ):
+                self._defer_clock_check()
+                return self._payload(state)
+            if problem:
+                self._defer_clock_check()
+                if state.status in ACCESS_STATES | {"LEASE_EXPIRED"}:
+                    state.status = "CLOCK_ROLLBACK"
+                    state.last_error = problem
+                    database.commit()
+                    self._wake_schedule()
+                return self._payload(state)
+            if (
+                manual
+                and state.status in ACCESS_STATES | {"LEASE_EXPIRED"}
+                and state.signed_lease
+                and not lease
+            ):
+                self._validate_saved_state(state, database)
+                return self._payload(state)
+            if legacy_recheck:
+                self._legacy_rechecks_remaining -= 1
+            return None
 
     def _validate_saved_state(self, state: LicenseState, database) -> None:
         if not state.signed_lease or state.status in TERMINAL_STATES | {"UNACTIVATED"}:
@@ -639,8 +647,6 @@ class LicenseService:
                 raise LicenseCryptoError("本地授权会话与签名租约不一致。")
             expires = parse_timestamp(body["expiresAt"])
             now = datetime.now(UTC)
-            # 时间回拨只认签名租约里的 ``issuedAt``（商店私钥签的），不再叠加本地
-            # ``last_verified_at``：后者可写，抹掉就能绕过回拨判定。
             if parse_timestamp(body["issuedAt"]) > now + timedelta(seconds=self.settings.license_clock_skew_seconds):
                 state.status = "CLOCK_ROLLBACK"
                 state.last_error = "检测到系统时间回拨，请校准系统时间后重新验证授权。"
@@ -660,97 +666,303 @@ class LicenseService:
         database.commit()
         self._record_status(state.status)
 
+    def _bound_lease(self, state: LicenseState) -> _BoundLease:
+        signed_lease = state.signed_lease
+        if not signed_lease:
+            raise LicenseCryptoError("本地授权记录缺少签名租约或租约关联信息。")
+        claims = self.verifier.verify(signed_lease, state.instance_id)
+        if claims["activationCodeId"] != state.license_id:
+            raise LicenseCryptoError("本地授权标识与签名租约不一致。")
+        if claims["leaseId"] != state.lease_id or claims["sessionId"] != state.session_id:
+            raise LicenseCryptoError("本地租约或会话标识与签名租约不一致。")
+        if claims["leaseSequence"] != state.lease_sequence:
+            raise LicenseCryptoError("本地租约序号与签名租约不一致。")
+        return _BoundLease(claims, parse_timestamp(claims["issuedAt"]), parse_timestamp(claims["expiresAt"]))
+
+    def _decrypt_optional(self, value: str | None) -> str | None:
+        return self.cipher.decrypt(value) if value else None
+
+    def _read_bound_lease(self, state: LicenseState) -> _BoundLease | None:
+        try:
+            return self._bound_lease(state)
+        except LicenseCryptoError:
+            return None
+
+    def _clock_problem(self, state: LicenseState, issued_at: datetime, now: datetime) -> str | None:
+        skew = timedelta(seconds=self.settings.license_clock_skew_seconds)
+        last_verified = aware(state.last_verified_at)
+        if last_verified is not None and last_verified > now + skew:
+            return "检测到系统时间回拨，请校准系统时间后重新验证授权。"
+        if issued_at > now + skew:
+            return CLOCK_SLOW
+        return None
+
+    def _clock_sample_outside_window(self, now: datetime) -> bool:
+        if self._clock_sample is None:
+            return False
+        server_time, received_at = self._clock_sample
+        estimated = server_time + timedelta(seconds=time.monotonic() - received_at)
+        return abs((now - estimated).total_seconds()) > self.settings.license_clock_skew_seconds
+
+    async def _negotiate(self) -> tuple[bool, bool]:
+        if self._server_capabilities is None or time.monotonic() >= self._probe_again_at:
+            capabilities = await self._post("/v2/capabilities", {})
+            self._server_capabilities = (
+                capabilities["recoverAttemptV1"],
+                capabilities["encryptedErrorsV1"],
+            )
+            self._probe_again_at = time.monotonic() + LICENSE_RETRY_SECONDS
+        return self._server_capabilities
+
     async def _post(self, path: str, payload: dict) -> dict:
         candidates = self._endpoint_pool.candidates()
         if not self._endpoint_pool.configured:
             raise LicenseClientError("尚未配置授权服务器地址。")
         if not candidates:
             raise LicenseClientError("授权服务器暂时不可用，请稍后重试。")
-        current = dict(payload)
-        failure: LicenseClientError | None = None
-        # 服务端重放保护只让一个随机数生效一次。线路轮询（esa → eo → 直连）会把同一份载荷
-        # 原样重发：若前一条线其实已经受理、只是响应在路上丢了，后一条线必然收到
-        # 409「随机数已使用」。随机数不是凭据，换一个重发就能接着走；把它当成授权失败，
-        # 会把「上一次其实成功了」误报成失败给用户看。
-        for attempt in range(2):
-            if attempt:
-                if "nonce" not in current:
-                    break
-                current = {**current, "nonce": secrets.token_urlsafe(24)}
-            result, failure, replayed = await self._post_round(candidates, path, current)
-            if result is not None:
-                return result
-            if not replayed:
-                break
-        raise failure or LicenseClientError("无法连接授权服务器。")
-
-    async def _post_round(
-        self, candidates: list[LicenseEndpoint], path: str, payload: dict
-    ) -> tuple[dict | None, LicenseClientError | None, bool]:
-        """发一轮：按线路顺序试同一份载荷。
-
-        返回 ``(响应, 失败原因, 是否被重放保护拦下)``；第三项为真时调用方应换随机数重试。
-        """
-        last_failure = None
+        last_failure: LicenseClientError | None = None
+        attempts: list[str] = []
+        probe = path == "/v2/capabilities"
+        legacy_origin = False
+        profile = RECOVERY_PROFILE if ("recoveryAttemptId" in payload or "ackRecoveryAttemptId" in payload) else None
+        strict_errors = payload.get("acceptEncryptedErrors") == 1
         async with httpx.AsyncClient(
-            transport=self._transport, timeout=self.settings.license_request_timeout_seconds
+            transport=self._transport,
+            timeout=self.settings.license_request_timeout_seconds,
+            follow_redirects=False,
         ) as client:
-            for endpoint in candidates:
-                request_payload, response_key = self.transport_cipher.encrypt_request(payload, path)
+            for index, endpoint in enumerate(candidates, 1):
+                sent = {**payload, "nonce": secrets.token_urlsafe(24)} if (probe or profile) else payload
+                request_payload, response_key = self.transport_cipher.encrypt_request(sent, path, profile)
+                status: int | None = None
+                parsed: object = None
+                reason: str | None = None
+                code = "LICENSE_RESPONSE_INVALID"
                 try:
-                    response = await client.post(f"""{endpoint.base_url}{path}""", json=request_payload)
-                    if response.status_code >= 500:
-                        self._endpoint_pool.mark_failed(endpoint.base_url)
-                        last_failure = LicenseClientError(
-                            self._response_error_body(response)[0],
-                            status_code=response.status_code,
-                            code="LICENSE_SERVER_UNAVAILABLE",
-                        )
-                        continue
-                    if response.status_code >= 400:
-                        detail, response_code = self._response_error_body(response)
-                        error = LicenseClientError(
-                            detail,
-                            status_code=response.status_code,
-                            code="LICENSE_RATE_LIMITED" if response.status_code == 429 else response_code,
-                        )
-                        if error.is_nonce_replay:
-                            return None, error, True
-                        raise error
-                    if not response.content:
-                        return {}, None, False
-                    parsed = response.json()
-                    if not isinstance(parsed, dict):
-                        self._endpoint_pool.mark_failed(endpoint.base_url)
-                        last_failure = LicenseClientError("授权服务器响应格式无效。")
-                        continue
-                    parsed = self.transport_cipher.decrypt_response(parsed, path, response_key)
-                    return parsed, None, False
+                    response = await client.post(f"{endpoint.base_url}{path}", json=request_payload)
+                    status = response.status_code
+                    if 300 <= status < 400:
+                        reason = "重定向"
+                    elif status >= 500:
+                        reason = "线路或服务不可用"
+                        code = "LICENSE_SERVER_UNAVAILABLE"
+                    elif not response.content:
+                        reason = "空响应"
+                    try:
+                        parsed = response.json()
+                    except (ValueError, RecursionError):
+                        reason = "非 JSON" if reason is None else reason
+                    if 400 <= status < 500:
+                        now = datetime.now(UTC)
+                        retry_after = response.headers.get("Retry-After", "")
+                        if (
+                            probe
+                            and is_legacy_capability_probe(status, parsed)
+                            and response.headers.get("content-type", "").split(";")[0].strip().lower()
+                            == "application/json"
+                        ):
+                            legacy_origin = legacy_origin or endpoint.batch == "direct"
+                            attempts.append(f"{endpoint.batch} #{index} HTTP {status} 能力入口缺失")
+                            last_failure = LicenseClientError(
+                                "能力入口尚未得到授权源站确认。", status_code=404, code=code
+                            )
+                            continue
+                        denial: LicenseClientError | None = None
+                        if strict_errors:
+                            if isinstance(parsed, dict) and any(
+                                key in parsed for key in ("ciphertext", "keyId", "iv", "profile")
+                            ):
+                                try:
+                                    body = self.transport_cipher.decrypt_response(parsed, path, response_key, profile)
+                                    denial = authenticated_error(path, status, body, sent, retry_after, now)
+                                except LicenseCryptoError:
+                                    reason = "无法认证拒绝响应"
+                            elif status == 429:
+                                denial = ingress_rate_limit(retry_after, now)
+                        elif status == 429:
+                            denial = ingress_rate_limit(retry_after, now)
+                        else:
+                            denial = business_error(path, status, parsed, retry_after, now)
+                        if denial is None and status == 429:
+                            denial = ingress_rate_limit(retry_after, now)
+                        if denial is not None:
+                            denial.line_attempts = (
+                                *attempts, f"{endpoint.batch} #{index} HTTP {status} 已识别业务响应"
+                            )
+                            raise denial
+                        reason = reason or "未识别的拒绝响应"
+                    elif 200 <= status < 300 and isinstance(parsed, dict):
+                        decoded: dict | None = None
+                        try:
+                            decoded = self.transport_cipher.decrypt_response(parsed, path, response_key, profile)
+                        except LicenseCryptoError:
+                            reason = "无法认证响应"
+                        if decoded is not None and valid_success(path, sent, decoded):
+                            if attempts:
+                                operation = {
+                                    "/v2/capabilities": "能力探测",
+                                    "/v2/activate": "激活",
+                                    "/v2/heartbeat": "心跳",
+                                    "/v2/recover": "租约恢复",
+                                }[path]
+                                await self._run_local(
+                                    self._log_event,
+                                    "warning",
+                                    f"授权{operation}已切换线路。",
+                                    context={
+                                        "phase": "license-operation",
+                                        "operation": "授权" + operation,
+                                        "code": "LICENSE_ENDPOINT_FAILOVER",
+                                        "attemptCount": len(attempts) + 1,
+                                    },
+                                    details="\n".join(
+                                        [*attempts, f"{endpoint.batch} #{index} HTTP {status} 成功"]
+                                    ),
+                                )
+                            return decoded
+                        reason = "授权响应字段不完整" if decoded is not None else reason or "无法认证响应"
+                    elif reason is None:
+                        reason = "未预期的响应状态"
                 except httpx.HTTPError as error:
-                    self._endpoint_pool.mark_failed(endpoint.base_url)
-                    last_failure = LicenseClientError(
-                        "无法连接授权服务器。",
-                        code="NETWORK_TIMEOUT" if isinstance(error, httpx.TimeoutException) else "NETWORK_UNAVAILABLE",
-                    )
-                except ValueError:
-                    self._endpoint_pool.mark_failed(endpoint.base_url)
-                    last_failure = LicenseClientError("授权服务器响应格式无效。")
-                except LicenseCryptoError as error:
-                    self._endpoint_pool.mark_failed(endpoint.base_url)
-                    last_failure = LicenseClientError(str(error))
-        return None, last_failure, False
+                    timeout = isinstance(error, httpx.TimeoutException)
+                    reason = "连接超时" if timeout else "连接失败"
+                    code = "NETWORK_TIMEOUT" if timeout else "NETWORK_UNAVAILABLE"
+                self._endpoint_pool.mark_failed(endpoint.base_url)
+                attempts.append(f"{endpoint.batch} #{index} HTTP {status if status is not None else '-'} {reason}")
+                message = (
+                    "授权服务器响应格式无效。"
+                    if code == "LICENSE_RESPONSE_INVALID"
+                    else "无法连接授权服务器。"
+                )
+                last_failure = LicenseClientError(message, status_code=status, code=code)
+        if legacy_origin:
+            return {"recoverAttemptV1": False, "encryptedErrorsV1": False}
+        if last_failure is None:
+            raise LicenseClientError("无法连接授权服务器。", code="NETWORK_UNAVAILABLE")
+        last_failure.line_attempts = tuple(attempts)
+        raise last_failure
 
-    @staticmethod
-    def _response_error_body(response: httpx.Response) -> tuple[str, str | None]:
+    def _expect_state(self, state: LicenseState, snapshot: dict[str, Any]) -> None:
+        if (
+            state.instance_id != snapshot["instance_id"]
+            or state.license_id != snapshot["license_id"]
+            or state.encrypted_session_token != snapshot["session"]
+            or state.encrypted_recovery_token != snapshot["recovery"]
+            or state.lease_sequence != snapshot["sequence"]
+            or state.session_id != snapshot["session_id"]
+            or state.encrypted_recovery_attempt != snapshot.get("attempt")
+        ):
+            raise _ObsoleteResponse()
+
+    def _still_current(self, snapshot: dict[str, Any]) -> None:
+        with self.database.session_factory() as database:
+            self._expect_state(self._state(database), snapshot)
+
+    def _read_attempt(self, snapshot: dict[str, Any]) -> RecoveryAttempt | None:
+        if snapshot["attempt"] is None:
+            return None
+        row = RecoveryAttempt.open(self.cipher, snapshot["attempt"])
+        if (
+            not isinstance(snapshot["recovery"], str)
+            or row.license_id != snapshot["license_id"]
+            or row.instance_id != snapshot["instance_id"]
+            or (
+                row.phase == "intent"
+                and (
+                    row.sequence != snapshot["sequence"]
+                    or row.source_tag != row.credential_tag(snapshot["recovery"])
+                )
+            )
+            or (
+                row.phase == "ack_pending"
+                and (
+                    row.target_session != snapshot["session_id"]
+                    or row.sequence >= snapshot["sequence"]
+                )
+            )
+        ):
+            raise LicenseCryptoError("恢复操作与本地凭证代次不一致。")
+        return row
+
+    def _begin_attempt(self, snapshot: dict[str, Any], capabilities: tuple[bool, bool]) -> tuple[dict[str, Any], RecoveryAttempt]:
+        attempt = RecoveryAttempt.new(snapshot, *capabilities)
+        sealed = attempt.seal(self.cipher)
+        with self.database.session_factory() as database:
+            state = self._state(database)
+            self._expect_state(state, snapshot)
+            state.encrypted_recovery_attempt = sealed
+            database.commit()
+        return ({**snapshot, "attempt": sealed}, attempt)
+
+    async def _attempt_request(
+        self,
+        path: str,
+        body: dict[str, Any],
+        snapshot: dict[str, Any],
+        attempt: RecoveryAttempt,
+        *,
+        confirm: bool = False,
+    ) -> dict:
+        if attempt.encrypted_errors:
+            body["acceptEncryptedErrors"] = 1
+        payload = {**body, "clientVersion": self.settings.version, "nonce": secrets.token_urlsafe(24)}
         try:
-            parsed = response.json()
-        except ValueError:
-            return "授权服务器拒绝请求。", None
-        if not isinstance(parsed, dict):
-            return "授权服务器拒绝请求。", None
-        detail = parsed.get("detail", "授权服务器拒绝请求。")
-        code = parsed.get("code")
-        return str(detail), code if isinstance(code, str) and code else None
+            response = await self._post(path, payload)
+            return await self._run_local(
+                self._apply_response, response, expected=snapshot, attempt=attempt, confirm=confirm
+            )
+        except LicenseClientError as error:
+            await self._run_local(self._still_current, snapshot)
+            message = str(error)
+            for value in (
+                attempt.attempt_id,
+                body.get("recoveryToken"),
+                body.get("sessionToken"),
+                snapshot["attempt"],
+                snapshot["recovery"],
+                snapshot["session"],
+                attempt.original,
+            ):
+                if value:
+                    message = message.replace(str(value), "***")
+            if message != str(error):
+                raise LicenseClientError(
+                    message,
+                    status_code=error.status_code,
+                    code=error.code,
+                    retry_after=error.retry_after,
+                    line_attempts=error.line_attempts,
+                ) from error
+            raise
+
+    async def _receive_delivery(self, snapshot: dict[str, Any], attempt: RecoveryAttempt) -> dict:
+        source = await self._run_local(self.cipher.decrypt, attempt.original or snapshot["recovery"])
+        body = {
+            "recoveryToken": source,
+            "instanceId": attempt.instance_id,
+            "leaseSequence": attempt.sequence,
+        }
+        if attempt.mode == "enhanced":
+            body["recoveryAttemptId"] = attempt.attempt_id
+        return await self._attempt_request("/v2/recover", body, snapshot, attempt)
+
+    async def _saved_delivery(self, delivered: RecoveryAttempt) -> tuple[dict[str, Any], RecoveryAttempt]:
+        snapshot = await self._run_local(self._credential_snapshot)
+        attempt = await self._run_local(self._read_attempt, snapshot)
+        if attempt is None or attempt.phase != "ack_pending" or attempt.attempt_id != delivered.attempt_id:
+            raise _ObsoleteResponse()
+        return snapshot, attempt
+
+    async def _confirm_attempt(self, snapshot: dict[str, Any], attempt: RecoveryAttempt) -> dict:
+        session = await self._run_local(self.cipher.decrypt, snapshot["session"])
+        body = {
+            "sessionToken": session,
+            "leaseSequence": snapshot["sequence"],
+            "ackRecoveryAttemptId": attempt.attempt_id,
+        }
+        result = await self._attempt_request("/v2/heartbeat", body, snapshot, attempt, confirm=True)
+        await self._run_local(self._record_online_success, "租约恢复")
+        return result
 
     def _apply_response(
         self,
@@ -760,12 +972,24 @@ class LicenseService:
         activation_code: str | None = None,
         email: str | None = None,
         account_name: str | None = None,
+        expected: dict[str, Any] | None = None,
+        attempt: RecoveryAttempt | None = None,
+        confirm: bool = False,
     ) -> dict:
         signed_lease = response.get("signedLease", "")
         with self.database.session_factory() as database:
             state = self._state(database)
+            if expected is not None:
+                self._expect_state(state, expected)
+            enhanced = attempt is not None and attempt.mode == "enhanced"
+            if enhanced:
+                assert attempt is not None
+                request_field = "ackRecoveryAttemptId" if confirm else "recoveryAttemptId"
+                path = "/v2/heartbeat" if confirm else "/v2/recover"
+                if not valid_success(path, {request_field: attempt.attempt_id}, response):
+                    raise LicenseClientError("授权恢复回执不匹配。", code="LICENSE_RESPONSE_INVALID")
             try:
-                body = self.verifier.verify(signed_lease, state.instance_id)
+                payload = self.verifier.verify(signed_lease, state.instance_id)
             except LicenseCryptoError as error:
                 state.status = "INSTANCE_MISMATCH" if "当前实例" in str(error) else "INVALID"
                 state.last_error = str(error)
@@ -773,59 +997,114 @@ class LicenseService:
                 self._record_status(state.status)
                 self._record_failure("本地校验", error, sensitive_values=(signed_lease,))
                 raise LicenseClientError(str(error)) from error
-            expires_at = parse_timestamp(body["expiresAt"])
-            issued_at = parse_timestamp(body["issuedAt"])
-            lease_sequence = body["leaseSequence"]
+            expires_at = parse_timestamp(payload["expiresAt"])
+            issued_at = parse_timestamp(payload["issuedAt"])
+            lease_sequence = payload["leaseSequence"]
+            if enhanced:
+                assert attempt is not None
+                if lease_sequence <= state.lease_sequence:
+                    self._next_attempt = max(self._next_attempt or 0, time.monotonic() + RETRY_DELAYS[0])
+                    self._wake_schedule()
+                    raise _ObsoleteResponse()
+                claims = response.get("lease")
+                if isinstance(claims, dict) and any(
+                    claims.get(field) != payload[field]
+                    for field in ("activationCodeId", "instanceId", "leaseSequence", "sessionId", "leaseId")
+                ):
+                    raise LicenseClientError("签名租约与恢复回执不匹配。", code="LICENSE_RESPONSE_INVALID")
+                if confirm and (
+                    payload["sessionId"] != state.session_id
+                    or "sessionToken" in response
+                    or "recoveryToken" in response
+                ):
+                    raise LicenseClientError("确认回执的会话不匹配。", code="LICENSE_RESPONSE_INVALID")
+                if attempt.phase == "ack_pending":
+                    if (
+                        payload["sessionId"] != attempt.target_session
+                        or response["recoveryAttemptExpiresAt"] != attempt.deadline
+                        or response["sessionToken"] != self._decrypt_optional(state.encrypted_session_token)
+                        or response["recoveryToken"] != self._decrypt_optional(state.encrypted_recovery_token)
+                    ):
+                        raise LicenseClientError("补领结果与已保存的凭证代次不匹配。", code="LICENSE_RESPONSE_INVALID")
+                elif (
+                    payload["sessionId"] == state.session_id
+                    or response["recoveryToken"] == self._decrypt_optional(state.encrypted_recovery_token)
+                    or response["sessionToken"] == response["recoveryToken"]
+                ):
+                    raise LicenseClientError("换代回执未更换会话。", code="LICENSE_RESPONSE_INVALID")
             now = datetime.now(UTC)
-            if issued_at > now + timedelta(seconds=self.settings.license_clock_skew_seconds):
-                state.status = "CLOCK_ROLLBACK"
-                state.last_error = "授权服务器时间明显晚于本机时间，请先校准系统时间。"
-                database.commit()
-                self._record_status(state.status, state.last_error)
-                raise LicenseClientError(state.last_error or "")
-            if expires_at <= now:
+            if activation_code_hint is None and state.license_id and payload["activationCodeId"] != state.license_id:
+                problem = "授权服务器返回的授权标识与当前租约不一致。"
                 state.status = "INVALID"
-                state.last_error = "授权服务器返回了已到期租约。"
+                state.last_error = problem
                 database.commit()
-                self._record_status(state.status, state.last_error)
-                raise LicenseClientError(state.last_error or "")
+                self._record_status("INVALID", problem)
+                raise LicenseClientError(problem)
             if (
-                body["activationCodeId"] == state.license_id
+                payload["activationCodeId"] == state.license_id
                 and lease_sequence <= state.lease_sequence
                 and state.signed_lease != signed_lease
             ):
+                problem = "授权服务器返回了未递增的租约序号。"
                 state.status = "INVALID"
-                state.last_error = "授权服务器返回了未递增的租约序号。"
+                state.last_error = problem
                 database.commit()
-                self._record_status(state.status, state.last_error)
-                raise LicenseClientError(state.last_error or "")
-            state.license_id = body["activationCodeId"]
-            state.lease_id = body["leaseId"]
-            state.session_id = body["sessionId"]
+                self._record_status("INVALID", problem)
+                raise LicenseClientError(problem)
+            raw_server_time = response.get("serverTime")
+            try:
+                server_time = parse_timestamp(raw_server_time) if isinstance(raw_server_time, str) else None
+            except LicenseCryptoError:
+                server_time = None
+            if server_time is not None and server_time < issued_at:
+                server_time = None
+            if enhanced and server_time is None:
+                raise LicenseClientError("授权恢复回包缺少有效的服务器时间。", code="LICENSE_RESPONSE_INVALID")
+            skew = timedelta(seconds=self.settings.license_clock_skew_seconds)
+            ahead = bool(
+                server_time is not None
+                and server_time < expires_at
+                and (now - server_time) > skew
+                and (enhanced or expires_at <= now or state.status == "CLOCK_ROLLBACK")
+            )
+            if (server_time is not None and expires_at <= server_time) or (
+                expires_at <= now and not ahead
+            ):
+                problem = "授权服务器返回了已到期租约。"
+                state.status = "INVALID"
+                state.last_error = problem
+                database.commit()
+                self._record_status("INVALID", problem)
+                raise LicenseClientError(problem)
+            clock_problem = CLOCK_FAST if ahead else self._clock_problem(state, issued_at, now)
+            if enhanced and not confirm:
+                assert attempt is not None
+                original = attempt.original or state.encrypted_recovery_token
+                if original is None:
+                    raise LicenseClientError("没有可用的恢复凭证，请重新激活。", code="CREDENTIAL_MISSING")
+                deadline = response.get("recoveryAttemptExpiresAt")
+                if not isinstance(deadline, str) or not deadline:
+                    raise LicenseClientError("授权恢复回包缺少有效期。", code="LICENSE_RESPONSE_INVALID")
+                state.encrypted_recovery_attempt = attempt.delivered(
+                    original, payload["sessionId"], deadline
+                ).seal(self.cipher)
+            elif activation_code_hint or attempt is not None:
+                state.encrypted_recovery_attempt = None
+            state.license_id = payload["activationCodeId"]
+            state.lease_id = payload["leaseId"]
+            state.session_id = payload["sessionId"]
             state.lease_sequence = lease_sequence
             state.signed_lease = signed_lease
-            state.status = "ACTIVE"
-            state.lease_issued_at = parse_timestamp(body["issuedAt"])
+            state.lease_issued_at = issued_at
             state.lease_expires_at = expires_at
-            state.last_heartbeat_at = now
-            state.last_verified_at = now
-            state.product_edition = lease_product_edition(body)
-            features = body.get("features")
-            if not isinstance(features, list) or not all(isinstance(item, str) for item in features):
-                state.status = "INVALID"
-                state.last_error = "授权服务器返回的权益列表无效。"
-                database.commit()
-                self._record_status(state.status, state.last_error)
-                raise LicenseClientError(state.last_error or "")
-            state.feature_set = json.dumps(features)
-            state.heartbeat_interval_seconds = max(
-                min_heartbeat_seconds(), _heartbeat_seconds(response.get("heartbeatIn"))
-            )
-            state.last_error = None
-            state.deactivated_at = None
-            if state.activated_at is None:
-                state.activated_at = datetime.now(UTC)
-            if activation_code_hint:
+            state.product_edition = "full"
+            state.feature_set = json.dumps(payload["features"], separators=(",", ":"))
+            state.heartbeat_interval_seconds = max(30, int(response.get("heartbeatIn", 300)))
+            if "sessionToken" in response:
+                state.encrypted_session_token = self.cipher.encrypt(response["sessionToken"])
+            if "recoveryToken" in response:
+                state.encrypted_recovery_token = self.cipher.encrypt(response["recoveryToken"])
+            if activation_code_hint is not None:
                 state.activation_code_hint = activation_code_hint
             if activation_code:
                 state.encrypted_activation_code = self.cipher.encrypt(activation_code)
@@ -833,16 +1112,35 @@ class LicenseService:
                 state.activation_email = email
             if account_name:
                 state.activated_by = account_name
-            if response.get("sessionToken"):
-                state.encrypted_session_token = self.cipher.encrypt(response["sessionToken"])
-            if response.get("recoveryToken"):
-                state.encrypted_recovery_token = self.cipher.encrypt(response["recoveryToken"])
+            if clock_problem:
+                state.status = "CLOCK_ROLLBACK"
+                state.last_error = clock_problem
+            else:
+                state.status = "ACTIVE"
+                state.last_error = None
+                state.last_heartbeat_at = now
+                state.last_verified_at = max(aware(state.last_verified_at) or now, now)
+                state.deactivated_at = None
+                if state.activated_at is None:
+                    state.activated_at = now
             database.commit()
-            self.invalidate_allow_cache()
             self._startup_validation_pending = False
-            self._failures = 0
-            self._next_attempt = None
-            self._error_code = None
+            self._legacy_rechecks_remaining = 0
+            if clock_problem:
+                self._clock_sample = (server_time, time.monotonic()) if server_time is not None else None
+                self._next_attempt = time.monotonic() + CLOCK_CHECK_SECONDS
+                self._error_code = "CLOCK_INVALID"
+                self._record_status(state.status, clock_problem)
+                self._wake_schedule()
+                if enhanced and not confirm:
+                    return self._payload(state)
+                raise LicenseClientError(clock_problem, code="CLOCK_INVALID")
+            self._clock_sample = None
+            if not enhanced or confirm:
+                self._failures = 0
+                self._next_attempt = None
+                self._error_code = None
+            self.invalidate_allow_cache()
             self._success_generation += 1
             self._wake_schedule()
             return self._payload(state)
@@ -854,10 +1152,12 @@ class LicenseService:
     async def _activate_unlocked(
         self, activation_code: str, email: str | None = None, account_name: str | None = None
     ) -> dict:
-        instance_id = await self._run_local(self._in_session, lambda _db, state: state.instance_id)
+        if time.monotonic() < self._activation_retry_after:
+            raise LicenseClientError("请求过于频繁，请稍后重试。", code="RATE_LIMITED", status_code=429)
+        snapshot = await self._run_local(self._credential_snapshot)
         body = {
             "activationCode": activation_code.strip().upper(),
-            "instanceId": instance_id,
+            "instanceId": snapshot["instance_id"],
             "product": "homeos",
             "clientVersion": self.settings.version,
             "nonce": secrets.token_urlsafe(24),
@@ -867,10 +1167,12 @@ class LicenseService:
             self._record_failure("激活", "请输入购买授权时使用的邮箱。")
             raise LicenseClientError("请输入购买授权时使用的邮箱。", status_code=422)
         body["email"] = normalized_email
-        # 「授权用户增设账户名」：本机账号名随激活上报，商店写入设备绑定。
         normalized_account = (account_name or "").strip()
         if normalized_account:
             body["accountName"] = normalized_account
+        attempt = await self._run_local(self._read_attempt, snapshot)
+        if attempt is not None and attempt.mode == "enhanced" and attempt.encrypted_errors:
+            body["acceptEncryptedErrors"] = 1
         try:
             try:
                 response = await self._post("/v2/activate", body)
@@ -879,15 +1181,16 @@ class LicenseService:
                     raise
                 body["nonce"] = secrets.token_urlsafe(24)
                 response = await self._post("/v2/activate", body)
-            result = self._apply_response(
+            result = await self._run_local(
+                self._apply_response,
                 response,
-                # 与商店侧 ``code_hint`` 同一口径：取**末** 9 位（不是前 N 位）。
-                # 取前缀会让两端的「尾号」语义相反，且列宽只有 16 会截断。
                 activation_code_hint=activation_code.strip()[-9:],
                 activation_code=body["activationCode"],
                 email=normalized_email,
                 account_name=normalized_account or None,
             )
+        except _ObsoleteResponse:
+            return await self.status_async()
         except (LicenseClientError, LicenseCryptoError) as error:
             self._record_failure(
                 "激活",
@@ -900,17 +1203,23 @@ class LicenseService:
                     normalized_email,
                 ),
             )
-            # 只认「实例不匹配」这个码：409 也可能是重放保护拒了随机数，那跟绑定没关系，
-            # 按实例冲突记下来会让用户看到「该授权已绑定其他设备」这种牛头不对马嘴的提示。
-            if isinstance(error, LicenseClientError) and error.is_instance_mismatch:
-                self._mark_instance_conflict(str(error))
-            raise
+            if isinstance(error, LicenseClientError):
+                if error.code == "LICENSE_RATE_LIMITED" or error.code == "RATE_LIMITED":
+                    retry_after = error.retry_after
+                    delay = retry_after if retry_after is not None else RATE_LIMIT_COOLDOWN_SECONDS
+                    self._activation_retry_after = time.monotonic() + max(0.0, float(delay))
+                    error = LicenseClientError(
+                        str(error), status_code=429, code="RATE_LIMITED", retry_after=error.retry_after
+                    )
+                if error.is_instance_mismatch:
+                    self._mark_instance_conflict(str(error))
+            raise error if isinstance(error, LicenseClientError) else LicenseClientError(str(error)) from error
         self._record_online_success("激活")
         self._wake_schedule()
         return result
 
     async def reactivate(self, account_name: str | None = None) -> dict:
-        (licensed, encrypted_activation_code, email) = await self._credential_snapshot()
+        (licensed, encrypted_activation_code, email) = await self._run_durable(self._activation_credentials)
         if not licensed:
             raise LicenseClientError(
                 "当前安装尚未激活，请填写激活码完成激活。", status_code=409, code=MANUAL_ACTIVATION_REQUIRED
@@ -941,7 +1250,6 @@ class LicenseService:
             raise
 
     def _in_session(self, work: Any) -> Any:
-        """线程池里的同步会话工作：``work(session, state)`` 只做本地读写，别发网络请求。"""
         with self.database.session_factory() as database:
             return work(database, self._state(database))
 
@@ -950,37 +1258,58 @@ class LicenseService:
         async with self._credential_operation():
             if generation != self._success_generation:
                 return await self.status_async()
-            # 同步 SQLite 读必须离开事件循环：心跳在每次状态查询与 5 分钟周期里都会跑。
-            if await self._run_local(self._in_session, lambda _db, state: state.status in TERMINAL_STATES):
-                return await self.status_async()
+            blocked = await self._run_local(self._prepare_check, recover=False, manual=False)
+            if blocked is not None:
+                return blocked
             return await self._heartbeat_unlocked()
 
     async def _heartbeat_unlocked(self) -> dict:
-        encrypted, instance_id, lease_sequence = await self._run_local(
-            self._in_session,
-            lambda _db, state: (state.encrypted_session_token, state.instance_id, state.lease_sequence),
-        )
+        snapshot = await self._run_local(self._credential_snapshot)
+        encrypted = snapshot["session"]
         if not encrypted:
             return await self._recover_unlocked()
         session_token = ""
         try:
-            session_token = self.cipher.decrypt(encrypted)
-            result = await self._send_credential(
-                "/v2/heartbeat", "sessionToken", instance_id, lease_sequence, session_token
+            attempt = await self._run_local(self._read_attempt, snapshot)
+            if attempt is not None and attempt.mode == "enhanced":
+                return await self._recover_unlocked()
+            errors = attempt.encrypted_errors if attempt is not None else (await self._negotiate())[1]
+            session_token = await self._run_local(self.cipher.decrypt, encrypted)
+            body: dict[str, Any] = {
+                "sessionToken": session_token,
+                "instanceId": snapshot["instance_id"],
+                "leaseSequence": snapshot["sequence"],
+                "clientVersion": self.settings.version,
+                "nonce": secrets.token_urlsafe(24),
+            }
+            if errors:
+                body["acceptEncryptedErrors"] = 1
+            response = await self._post("/v2/heartbeat", body)
+            result = await self._run_local(
+                self._apply_response, response, expected=snapshot, attempt=attempt
             )
-            self._record_online_success("心跳")
+            await self._run_local(self._record_online_success, "心跳")
             return result
-        except (LicenseClientError, LicenseCryptoError) as error:
-            self._record_failure("心跳", error, sensitive_values=(session_token, encrypted))
-            if isinstance(error, LicenseClientError):
-                self._raise_credential_error(error)
-                if error.status_code == 401 or error.is_nonce_replay:
-                    # 401 与「随机数已使用」都说明手上的会话令牌不能用：前者是会话过期/失效，
-                    # 后者说明这次心跳被服务端的重放保护拦下，直接换一份新租约即可恢复。
-                    return await self._recover_unlocked()
-            self._mark_failure(error)
+        except _ObsoleteResponse:
+            return await self.status_async()
+        except LicenseCryptoError as error:
+            await self._run_local(
+                self._record_failure, "心跳", error, sensitive_values=(session_token, encrypted)
+            )
+            await self._run_local(self._mark_failure, error)
+            raise LicenseClientError(str(error), code=self._error_code) from error
+        except LicenseClientError as error:
+            await self._run_local(
+                self._record_failure, "心跳", error, sensitive_values=(session_token, encrypted)
+            )
+            if error.is_confirmed_revocation:
+                await self._run_local(self._mark_revoked, str(error), error.code or "LICENSE_REVOKED")
+                raise
+            if error.code in {"SESSION_INVALID", "SESSION_REPLACED", "LICENSE_SESSION_INVALID"} or error.is_nonce_replay:
+                return await self._recover_unlocked()
+            await self._run_local(self._mark_failure, error)
             raise LicenseClientError(
-                str(error), status_code=getattr(error, "status_code", None), code=self._error_code
+                str(error), status_code=error.status_code, code=self._error_code
             ) from error
 
     async def recover(self) -> dict:
@@ -988,9 +1317,7 @@ class LicenseService:
         async with self._credential_operation():
             if generation != self._success_generation:
                 return await self.status_async()
-            if await self._run_local(self._in_session, lambda _db, state: state.status in TERMINAL_STATES):
-                return await self.status_async()
-            return await self._recover_unlocked()
+            return await self._recover_unlocked(manual=False)
 
     async def retry_now(self) -> dict:
         """并发点击共用同一个任务，令牌轮换从不排队。"""
@@ -1009,63 +1336,90 @@ class LicenseService:
         async with self._credential_operation():
             if generation != self._success_generation:
                 return await self.status_async()
-            settled = await self._run_durable(self._in_session, lambda db, _state: self._prepare_manual_retry(db))
-            if settled is not None:
-                return settled
             self._endpoint_pool.retry_failed()
             try:
-                await self._recover_unlocked()
+                await self._recover_unlocked(manual=True)
             except LicenseClientError:
-                # 手动「重试恢复」后仍连不上授权服务器：把原因留下来（status 里也会体现）。
                 logger.info("手动重试恢复授权失败，保持当前状态", exc_info=True)
             finally:
                 self._manual_retry_after = time.monotonic() + 2
             return await self.status_async()
 
-    def _prepare_manual_retry(self, database) -> dict | None:
-        """手动重试准备：先把「时钟回拨 / 租约过期」这类可自愈状态纠回来，再校验。
-
-        终态（除可重试的两个）或从未激活时返回当前 payload —— 调用方据此直接返回，
-        不再打一发注定失败的恢复请求。
-        """
-        state = self._state(database)
-        if state.status == "CLOCK_ROLLBACK":
-            state.status = "ACTIVE"
-            self._validate_saved_state(state, database)
-        if state.status in {"ACTIVE", "LEASE_EXPIRED", "CONNECTION_WARNING"}:
-            self._validate_saved_state(state, database)
-        if state.status in TERMINAL_STATES - {"RECOVERY_REQUIRED", "REMOTE_REJECTED"} or not state.license_id:
-            return self._payload(state)
-        return None
-
-    async def _recover_unlocked(self) -> dict:
-        encrypted, instance_id, lease_sequence = await self._run_local(
-            self._in_session,
-            lambda _db, state: (state.encrypted_recovery_token, state.instance_id, state.lease_sequence),
-        )
+    async def _recover_unlocked(self, *, manual: bool = False) -> dict:
+        blocked = await self._run_local(self._prepare_check, recover=True, manual=manual)
+        if blocked is not None:
+            return blocked
+        snapshot = await self._run_local(self._credential_snapshot)
+        encrypted = snapshot["recovery"]
         if not encrypted:
-            self._record_failure("租约恢复", "没有可用的租约恢复凭证，请重新激活。")
+            await self._run_local(self._record_failure, "租约恢复", "没有可用的租约恢复凭证，请重新激活。")
             error = LicenseClientError("没有可用的租约恢复凭证，请重新激活。", code="CREDENTIAL_MISSING")
-            if self._keep_valid_session("没有可用的租约恢复凭证"):
-                return await self.status_async()
-            self._mark_failure(error)
+            await self._run_local(self._mark_failure, error)
             raise error
-        recovery_token = ""
         try:
-            recovery_token = self.cipher.decrypt(encrypted)
-            result = await self._send_credential(
-                "/v2/recover", "recoveryToken", instance_id, lease_sequence, recovery_token
-            )
-            self._record_online_success("租约恢复")
+            attempt = await self._run_local(self._read_attempt, snapshot)
+            if attempt is None:
+                capabilities = await self._negotiate()
+                snapshot, attempt = await self._run_local(self._begin_attempt, snapshot, capabilities)
+            if attempt.phase == "intent":
+                result = await self._receive_delivery(snapshot, attempt)
+                if attempt.mode == "legacy":
+                    await self._run_local(self._record_online_success, "租约恢复")
+                    return result
+                snapshot, attempt = await self._saved_delivery(attempt)
+                try:
+                    return await self._confirm_attempt(snapshot, attempt)
+                except LicenseClientError as error:
+                    session_denied = error.code in {"SESSION_INVALID", "SESSION_REPLACED", "LICENSE_SESSION_INVALID"}
+                    deadline = attempt.deadline
+                    expired = (
+                        deadline is not None
+                        and snapshot["status"] != "CLOCK_ROLLBACK"
+                        and datetime.now(UTC) >= parse_timestamp(deadline)
+                    )
+                    line_fault = error.code in {
+                        "NETWORK_TIMEOUT",
+                        "NETWORK_UNAVAILABLE",
+                        "LICENSE_RESPONSE_INVALID",
+                        "LICENSE_SERVER_UNAVAILABLE",
+                    }
+                    if not (
+                        session_denied
+                        or error.code == "RECOVERY_ACK_CONFLICT"
+                        or (expired and line_fault)
+                    ):
+                        raise
+                    try_source = session_denied and not expired
+                    if try_source:
+                        try:
+                            await self._receive_delivery(snapshot, attempt)
+                            saved, delivered = await self._saved_delivery(attempt)
+                            return await self._confirm_attempt(saved, delivered)
+                        except LicenseClientError as error:
+                            if error.code != "RECOVERY_TOKEN_INVALID":
+                                raise
+            else:
+                return await self._confirm_attempt(snapshot, attempt)
+            self._endpoint_pool.retry_failed()
+            self._probe_again_at = 0
+            capabilities = await self._negotiate()
+            snapshot, attempt = await self._run_local(self._begin_attempt, snapshot, capabilities)
+            result = await self._receive_delivery(snapshot, attempt)
+            if attempt.mode == "enhanced":
+                saved, delivered = await self._saved_delivery(attempt)
+                return await self._confirm_attempt(saved, delivered)
+            await self._run_local(self._record_online_success, "租约恢复")
             return result
+        except _ObsoleteResponse:
+            return await self._run_local(self.status)
         except (LicenseClientError, LicenseCryptoError) as error:
-            self._record_failure("租约恢复", error, sensitive_values=(recovery_token, encrypted))
-            if isinstance(error, LicenseClientError):
-                self._raise_credential_error(error)
-            # 恢复请求被拒 / 网络失败但本地签名租约仍有效：保持现状，不把可用授权打成终态。
-            if self._keep_valid_session(str(error)):
-                return await self.status_async()
-            self._mark_failure(error)
+            await self._run_local(
+                self._record_failure, "租约恢复", error, sensitive_values=(encrypted,)
+            )
+            if isinstance(error, LicenseClientError) and error.is_confirmed_revocation:
+                await self._run_local(self._mark_revoked, str(error), error.code or "LICENSE_REVOKED")
+                raise
+            await self._run_local(self._mark_failure, error)
             raise LicenseClientError(
                 str(error), status_code=getattr(error, "status_code", None), code=self._error_code
             ) from error
@@ -1083,7 +1437,7 @@ class LicenseService:
             body = self.verifier.verify(signed_lease, instance_id)
             expires_at = parse_timestamp(body["expiresAt"])
             issued_at = parse_timestamp(body["issuedAt"])
-        except (LicenseCryptoError, KeyError, TypeError, ValueError):  # fmt: skip
+        except (LicenseCryptoError, KeyError, TypeError, ValueError):
             return False
         now = datetime.now(UTC)
         if issued_at > now + timedelta(seconds=self.settings.license_clock_skew_seconds):
@@ -1098,18 +1452,16 @@ class LicenseService:
         )
         return True
 
-    def _mark_revoked(self, message: str) -> None:
+    def _mark_revoked(self, message: str, code: str = "LICENSE_REVOKED") -> None:
         with self.database.session_factory() as database:
             state = self._state(database)
             state.status = "REVOKED"
             state.last_error = message[:1000]
-            # 清掉签名租约：宽限期判定只看「租约是否存在 + 状态是否可宽限」。
-            # 留着租约等于给「停用后仍能控制设备」留了一条最长 30 天 + 90 天的路。
             state.signed_lease = ""
+            state.encrypted_recovery_attempt = None
             database.commit()
-        # 吊销是终态：允许缓存必须立刻失效，否则最坏情况下还能再放行 2 秒。
         self.invalidate_allow_cache()
-        self._error_code = "LICENSE_REVOKED"
+        self._error_code = code or "LICENSE_REVOKED"
         self._startup_validation_pending = False
         self._next_attempt = None
         self._record_status("REVOKED")
@@ -1121,6 +1473,7 @@ class LicenseService:
             state.status = "INSTANCE_MISMATCH"
             state.last_error = message[:1000]
             database.commit()
+        self.invalidate_allow_cache()
         self._error_code = "INSTANCE_MISMATCH"
         self._next_attempt = None
         self._record_status("INSTANCE_MISMATCH", message[:200])
@@ -1139,7 +1492,6 @@ class LicenseService:
         self._wake_schedule()
 
     def _mark_access_expired(self, message: str) -> None:
-        """授权到期：不停自动重试、不清本地授权 —— 商店侧续费后下一次心跳即恢复。"""
         with self.database.session_factory() as database:
             state = self._state(database)
             state.status = "ACCESS_EXPIRED"
@@ -1160,8 +1512,9 @@ class LicenseService:
         nonce_replay = isinstance(error, LicenseClientError) and error.is_nonce_replay
         if nonce_replay:
             code = "LICENSE_NONCE_REPLAY"
-        if code == "LICENSE_RATE_LIMITED":
+        if code in {"LICENSE_RATE_LIMITED", "RATE_LIMITED"}:
             self._rate_limited_until = time.monotonic() + RATE_LIMIT_COOLDOWN_SECONDS
+            code = "LICENSE_RATE_LIMITED"
         self._failures += 1
         retry = True
         delay = 2 if http_status == 401 else RETRY_DELAYS[min(self._failures - 1, len(RETRY_DELAYS) - 1)]
@@ -1203,7 +1556,9 @@ class LicenseService:
         self._wake_schedule()
 
     @staticmethod
-    def _heartbeat_wait_seconds(state: LicenseState, now: datetime | None = None) -> float | None:
+    def _heartbeat_wait_seconds(
+        state: LicenseState, now: datetime | None = None, *, expires_at: datetime | None = None
+    ) -> float | None:
         if not state.license_id or state.status in TERMINAL_STATES:
             return None
         if state.status == "RECOVERY_RETRY":
@@ -1213,85 +1568,78 @@ class LicenseService:
         interval = float(
             LICENSE_RETRY_SECONDS
             if state.status == "CONNECTION_WARNING"
-            else max(min_heartbeat_seconds(), state.heartbeat_interval_seconds)
+            else max(30, state.heartbeat_interval_seconds or 300)
         )
-        expires = aware(state.lease_expires_at)
+        expires = expires_at if expires_at is not None else aware(state.lease_expires_at)
         if expires is None:
             return interval
         remaining = (expires - (now or datetime.now(UTC))).total_seconds()
         return max(0, min(interval, remaining))
 
-    def _scheduled_wait_seconds(self, state: LicenseState) -> float | None:
+    def _scheduled_wait_seconds(
+        self, state: LicenseState, now: datetime | None = None, *, expires_at: datetime | None = None
+    ) -> float | None:
         if not state.license_id or state.status in TERMINAL_STATES:
             return None
         if self._next_attempt is not None:
             return max(0.0, self._next_attempt - time.monotonic())
-        return self._heartbeat_wait_seconds(state)
+        return self._heartbeat_wait_seconds(state, now, expires_at=expires_at)
+
+    def _can_auto_check(self) -> bool:
+        return not self._prepare_check(recover=False, manual=False)
 
     async def _heartbeat_loop(self) -> None:
-        """续租/吊销轮询的容错外壳。
-
-        迭代里任何异常（连接池超时、SQLITE_BUSY、磁盘满、库损坏……）都只退避重试，
-        绝不让后台任务静默退出：旧实现把「读调度间隔」放在 try 之外，一次抖动就会让
-        心跳永久停摆 —— 不再续租、不再轮询吊销，直到进程重启才恢复。
-        """
+        self._schedule_loop = asyncio.get_running_loop()
+        unexpected_failures = 0
         while not self._stop.is_set():
+            self._schedule_changed.clear()
+            snapshot = await self._run_local(self._credential_snapshot)
             try:
-                await self._heartbeat_iteration()
-            except asyncio.CancelledError:
-                raise
-            except Exception as error:
-                delay = self._heartbeat_error_delay
-                self._heartbeat_error_delay = min(delay * 2, float(RETRY_DELAYS[-1]))
-                logger.exception(
-                    "授权心跳循环异常（%s），%.0f 秒后重试", type(error).__name__, delay
-                )
-                try:
-                    await asyncio.wait_for(self._stop.wait(), timeout=delay)
-                except TimeoutError:
-                    continue
-            else:
-                self._heartbeat_error_delay = float(RETRY_DELAYS[0])
-
-    def _on_heartbeat_done(self, task: asyncio.Task[None]) -> None:
-        """心跳任务意外结束时留下明确日志；正常停机（cancel/stop）不报警。"""
-        if task.cancelled() or self._stop.is_set():
-            return
-        error = task.exception()
-        if error is not None:
-            logger.error("授权心跳循环意外退出", exc_info=error)
-
-    async def _heartbeat_iteration(self) -> None:
-        self._schedule_changed.clear()
-        # 两处读库都在 `_run_local` 里：调度循环与 WS 状态推送共用同一个事件循环。
-        wait_seconds = await self._run_local(
-            self._in_session, lambda _db, state: self._scheduled_wait_seconds(state)
-        )
-        try:
-            await asyncio.wait_for(self._schedule_changed.wait(), timeout=wait_seconds)
-        except TimeoutError:
-            license_id, status, expires_at = await self._run_local(
-                self._in_session, lambda _db, state: (state.license_id, state.status, state.lease_expires_at)
-            )
-            if not license_id or status in TERMINAL_STATES or self._schedule_changed.is_set():
+                await asyncio.wait_for(self._schedule_changed.wait(), timeout=snapshot["wait"])
+                continue
+            except TimeoutError:
+                pass
+            if self._stop.is_set():
                 return
-            expires = aware(expires_at)
-            recover = self._startup_validation_pending or status in {"LEASE_EXPIRED", "RECOVERY_RETRY"}
-            recover = recover or bool(expires and expires <= datetime.now(UTC))
+            snapshot = await self._run_local(self._credential_snapshot)
+            if snapshot["wait"] is not None and self._schedule_changed.is_set():
+                continue
+            recover = bool(
+                snapshot.get("attempt")
+                or self._startup_validation_pending
+                or snapshot["status"] in {"LEASE_EXPIRED", "CLOCK_ROLLBACK", "RECOVERY_RETRY", "REMOTE_REJECTED"}
+                or snapshot["expired"]
+            )
             self._endpoint_pool.retry_failed()
             try:
                 if recover:
                     await self.recover()
                 else:
                     await self.heartbeat()
+                unexpected_failures = 0
             except LicenseClientError:
-                return
+                unexpected_failures = 0
+            except asyncio.CancelledError:
+                raise
             except Exception as error:
-                error_name = type(error).__name__
-                self._log_event("error", f"""授权检查发生异常（{error_name}），后台稍后重试。""")
-                self._mark_failure(
-                    LicenseClientError("授权检查暂时失败，请稍后重试。", code="LICENSE_CHECK_FAILED")
+                delay = float(RETRY_DELAYS[min(unexpected_failures, len(RETRY_DELAYS) - 1)])
+                unexpected_failures += 1
+                self._next_attempt = max(self._next_attempt or 0, time.monotonic() + delay)
+                await self._run_local(
+                    self._log_event,
+                    "error",
+                    f"授权检查发生异常（{type(error).__name__}），后台稍后重试。",
                 )
+                if self._stop.is_set():
+                    return
+                await asyncio.sleep(delay)
+
+    def _on_heartbeat_done(self, task: asyncio.Task[None]) -> None:
+        if task.cancelled() or self._stop.is_set():
+            return
+        error = task.exception()
+        if error is not None:
+            logger.error("授权心跳循环意外退出", exc_info=error)
 
     @staticmethod
     def _signed_timestamp(payload: dict, key: str) -> datetime | None:
@@ -1453,7 +1801,11 @@ class LicenseService:
             "lastHeartbeatAt": aware(state.last_heartbeat_at),
             "lastVerifiedAt": aware(state.last_verified_at),
             "lastError": effective_error,
-            "errorCode": self._error_code
+            "errorCode": (
+                "LICENSE_RATE_LIMITED"
+                if self._error_code == "RATE_LIMITED"
+                else self._error_code
+            )
             or {
                 "RECOVERY_RETRY": "RECOVERY_TOKEN_INVALID",
                 "RECOVERY_REQUIRED": "LICENSE_REMOTE_REJECTED",

@@ -26,6 +26,99 @@ import { roundField } from '../editor'
 import { shellNotify } from '@/studio/platform/shell-chrome'
 import { validateGo2rtcDocument } from '@/studio/platform/go2rtc-url'
 
+/** 对齐上游 `editor-history.js#rebasePopupEdits`：把本地相对基线的弹窗修改叠加到远端弹窗列表上。 */
+export function rebasePopupEdits(base: any[] = [], local: any[] = [], remote: any[] = []): any[] {
+  const baseSignature = documentSignature(base)
+  if (baseSignature === documentSignature(local)) return clone(remote)
+  if (baseSignature === documentSignature(remote)) return clone(local)
+  const baseById = new Map(base.map((popup: any) => [popup?.id, popup]))
+  const localById = new Map(local.map((popup: any) => [popup?.id, popup]))
+  const result = new Map(remote.map((popup: any) => [popup?.id, popup]))
+  for (const popupId of new Set([...baseById.keys(), ...localById.keys()])) {
+    const localPopup = localById.get(popupId)
+    if (documentSignature(localPopup) !== documentSignature(baseById.get(popupId))) {
+      if (localPopup) result.set(popupId, localPopup)
+      else result.delete(popupId)
+    }
+  }
+  return clone([...result.values()])
+}
+
+/** 对齐上游 `$E`：保存/撤销回显后，按远端弹窗修订 rebase 当前文档与撤销栈里的弹窗编辑。 */
+export function reconcilePopupHistory(
+  deps: WorkspaceHistoryDeps,
+  baseDocument: any,
+  serverDocument: any,
+  localDocument: any = null,
+) {
+  const basePopups = baseDocument?.customPopups || []
+  const serverPopups = serverDocument?.customPopups || []
+  if (documentSignature(basePopups) === documentSignature(serverPopups)) return
+  if (localDocument) {
+    localDocument.customPopups = rebasePopupEdits(basePopups, localDocument.customPopups || [], serverPopups)
+  }
+  for (const entry of [...deps.historyState.undo, ...deps.historyState.redo]) {
+    if (entry?.document) {
+      entry.document.customPopups = rebasePopupEdits(basePopups, entry.document.customPopups || [], serverPopups)
+    }
+  }
+}
+
+/** 收集文档里会被清理器回收的私有预览与不可变场景编号。 */
+export function collectDraftLeaseReferences(document: any): { scenes: Set<string>; exports: Set<string> } {
+  const scenes = new Set<string>()
+  const exports = new Set<string>()
+  const visit = (node: any) => {
+    if (!node || typeof node !== 'object') return
+    for (const [key, value] of Object.entries<any>(node)) {
+      if (typeof value === 'string') {
+        if (key === 'sceneId' && /^[0-9a-f]{32}$/.test(value)) scenes.add(value)
+        else if (key.toLowerCase().endsWith('assetid') && value.startsWith('studio3d-preview:')) {
+          const token = value.slice('studio3d-preview:'.length).split('/')[0]
+          if (token) exports.add(token)
+        }
+      } else if (value && typeof value === 'object') visit(value)
+    }
+  }
+  visit(document)
+  return { scenes, exports }
+}
+
+/** 收集撤销/重做恢复的历史条目可能引用到的场景与素材编号。 */
+export function collectHistoryLeaseReferences(document: any): { scenes: Set<string>; assets: Set<string> } {
+  const scenes = new Set<string>()
+  const assets = new Set<string>()
+  const visit = (node: any) => {
+    if (!node || typeof node !== 'object') return
+    for (const [key, value] of Object.entries<any>(node)) {
+      if (typeof value === 'string') {
+        if (key === 'sceneId' && /^[a-f0-9]{32}$/.test(value)) scenes.add(value)
+        else if (key.toLowerCase().endsWith('assetid') && /^(user|studio3d|studio3d-preview):/.test(value))
+          assets.add(value)
+        else if (key === 'materialThemeId' && value.startsWith('mtheme:')) assets.add(value)
+        else if ((key === 'chinese' || key === 'latin') && value.startsWith('font:')) assets.add(value)
+      } else if (value && typeof value === 'object') visit(value)
+    }
+  }
+  visit(document)
+  return { scenes, assets }
+}
+
+async function renewDraftPreviewLease(deps: WorkspaceHistoryDeps, document: any) {
+  if (!deps.editorCtx.activeProject) return
+  const projectId = deps.editorCtx.activeProject.projectId
+  const { scenes, exports } = collectDraftLeaseReferences(document)
+  if (!scenes.size && !exports.size) return
+  try {
+    await deps.requestJson('/projects/' + encodeURIComponent(projectId) + '/draft-preview-lease', {
+      method: 'POST',
+      body: JSON.stringify({ scenes: [...scenes], exports: [...exports] }),
+    })
+  } catch {
+    // 续期失败不打断保存；真正的引用在下次保存或撤销时仍会被严格校验。
+  }
+}
+
 export interface WorkspaceHistoryDeps {
   editorCtx: EditorContext
   MAX_HISTORY_ENTRIES: any
@@ -909,6 +1002,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
       changedDuringSave = savedProjectSummary !== draftSignatureBeforeSave,
       isPopupsChanged = changedDuringSave,
       mergedDocument = changedDuringSave ? clone(deps.editorCtx.activeProject.document) : saveResponse.document
+    reconcilePopupHistory(deps, draftBeforeSave, saveResponse.document, changedDuringSave ? mergedDocument : null)
     isPopupsChanged &&
       documentSignature(mergedDocument.customPopups || []) === documentSignature(draftBeforeSave.customPopups || []) &&
       (mergedDocument.customPopups = clone(saveResponse.document.customPopups || [])),
@@ -926,6 +1020,8 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
         deps.airConditionerBaselineByComponentId.clear()),
       deps.refreshDirtyState(deps.historyState.undo, {
         kind: 'save',
+        popupUndo: saveResponse.popupUndo,
+        replacedDiagramFolders: saveResponse.replacedDiagramFolders,
         beforeSavedDocument: baselineBeforeSave,
         afterSavedDocument: clone(saveResponse.document),
       }),
@@ -942,6 +1038,7 @@ export async function saveDraft(deps: WorkspaceHistoryDeps) {
     // 保存期间的新编辑仍留在本地（mergedDocument 与回显不同）：明确告诉用户这批改动**还没存**，
     // 否则「看到『已保存』提示 + 内容也是新的」会让人以为全部落库，关掉页面就丢。
     changedDuringSave && shellNotify('已保存到点击保存时的内容；保存期间的新修改尚未保存，请再保存一次。', 'warning')
+    void renewDraftPreviewLease(deps, saveResponse.document)
   } catch (refreshAuthSession: any) {
     if (refreshAuthSession?.code === 'PROJECT_REVISION_CONFLICT') {
       await deps.recoverDraftConflict(draftProjectId, 'project')
@@ -997,6 +1094,7 @@ export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: a
         revision: deps.editorCtx.activeProject.revision,
         globalPopupRevision: deps.editorCtx.activeProject.globalPopupRevision,
         globalPopupsDirty: isPopupsChangedActive,
+        ...(keepHaForm.popupUndo ? { popupUndo: keepHaForm.popupUndo } : {}),
         document: beforeSavedDocument,
       }),
     })
@@ -1006,6 +1104,17 @@ export async function loadHaConnection(deps: WorkspaceHistoryDeps, keepHaForm: a
   )
     return false
   const entityLoadErrorState = clone(deps.editorCtx.activeProject.document)
+  if (previousConnectedSignature.popupUndo !== undefined) keepHaForm.popupUndo = previousConnectedSignature.popupUndo
+  if (
+    Array.isArray(previousConnectedSignature.popupUndoSkipped) &&
+    previousConnectedSignature.popupUndoSkipped.length
+  ) {
+    shellNotify(
+      '以下仪表盘已变更或撤销记录已过期，未恢复弹窗入口：' + previousConnectedSignature.popupUndoSkipped.join('、'),
+      'error',
+    )
+  }
+  reconcilePopupHistory(deps, beforeSavedDocument, previousConnectedSignature.document, entityLoadErrorState)
   return (
     (deps.editorCtx.baselineDocument = clone(previousConnectedSignature.document)),
     (deps.editorCtx.savedDocumentSignature = documentSignature(previousConnectedSignature.document)),
@@ -1068,6 +1177,28 @@ export async function entityLoadError(deps: WorkspaceHistoryDeps, syncHaConnecti
         }
         deps.refreshDirtyState(oppositeNow(), pop)
       } else {
+        // 撤销/重做恢复旧文档前，先为这份历史里新出现的场景、私有预览与历史素材续期；
+        // 否则被清理器判定为无引用的文件会在恢复瞬间变成 404。
+        const currentLease = collectHistoryLeaseReferences(deps.editorCtx.activeProject?.document)
+        const targetLease = collectHistoryLeaseReferences(pop.document)
+        const newScenes = [...targetLease.scenes].filter((sceneId) => !currentLease.scenes.has(sceneId))
+        const newAssets = [...targetLease.assets].filter((assetId) => !currentLease.assets.has(assetId))
+        if (newScenes.length || newAssets.length) {
+          const leaseProjectId = deps.editorCtx.activeProject.projectId
+          const leaseScope = deps.editorCtx.componentScopeState
+          const leaseSignature = documentSignature(deps.editorCtx.activeProject.document)
+          const isLeaseCurrent = () =>
+            deps.editorCtx.activeProject?.projectId === leaseProjectId &&
+            deps.editorCtx.componentScopeState === leaseScope
+          await deps.requestJson('/projects/' + encodeURIComponent(leaseProjectId) + '/draft-preview-lease', {
+            method: 'POST',
+            body: JSON.stringify({ scenes: newScenes, historyAssets: newAssets }),
+          })
+          if (!isLeaseCurrent()) return
+          if (documentSignature(deps.editorCtx.activeProject.document) !== leaseSignature) {
+            throw new Error('已保留等待期间的新编辑，请重试。')
+          }
+        }
         const historySnapshot = deps.historyEntries(),
           deadlineTime = Array.isArray(pop.selectedComponentIds)
             ? pop.selectedComponentIds.filter((collectHaConnectionInput: any) =>

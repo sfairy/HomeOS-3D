@@ -156,7 +156,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       HOMEOS_GATE_CONTEXT: ci
-      SHELLCHECK_VERSION: v0.11.0
+      SHELLCHECK_VERSION: v0.12.0
       ACTIONLINT_VERSION: 1.7.12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -183,7 +183,7 @@ jobs:
         env:
           # tarball 的 sha256：下载源（GitHub Releases）被劫持 / 镜像被替换时，
           # 版本号仍然对得上，只有内容哈希能发现。升级版本时同步更新这两行。
-          SHELLCHECK_SHA256: 8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
+          SHELLCHECK_SHA256: 28827970d4166f58329182a0593f506ea54b40e34f18414ff43392baff9dc754
           ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
         run: |
           curl -sSL -o /tmp/shellcheck.tar.xz \

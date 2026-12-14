@@ -253,6 +253,8 @@ export const ALL_ITEM_MODELS = Object.freeze({
   'outdoor-camera': createApplianceAssetDescriptor('outdoor-camera', {
     scaleBasis: [0.1717, 0.1717, 0.1717],
     preserveOrigin: true,
+    statusAnchor: [0.027, -0.1135, 0.1055],
+    cameraLensAnchor: [0, -0.1135, 0.10956],
   }),
   floorlamp: createApplianceAssetDescriptor(
     'floorlamp',

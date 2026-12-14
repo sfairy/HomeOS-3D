@@ -1231,6 +1231,15 @@ onBeforeUnmount(() => {
                     <button class="asset-card" type="button" draggable="true" data-item-type="electric-valve"
                         data-library-category="appliance" data-library-group="environment" data-library-name="电动阀门"
                         data-asset-subcategory="environment"><i>▤</i><span>电动阀门</span><small>独立模型</small></button>
+                    <button class="asset-card" type="button" draggable="true" data-item-type="electric-meter"
+                        data-library-category="appliance" data-library-group="environment" data-library-name="电表"
+                        data-asset-subcategory="environment"><i>▤</i><span>电表</span><small>壁挂数字表</small></button>
+                    <button class="asset-card" type="button" draggable="true" data-item-type="gas-meter"
+                        data-library-category="appliance" data-library-group="environment" data-library-name="燃气表"
+                        data-asset-subcategory="environment"><i>▣</i><span>燃气表</span><small>顶部双接头</small></button>
+                    <button class="asset-card" type="button" draggable="true" data-item-type="water-meter"
+                        data-library-category="appliance" data-library-group="environment" data-library-name="水表"
+                        data-asset-subcategory="water"><i>◉</i><span>水表</span><small>圆盘黄铜接头</small></button>
                     <button class="asset-card" type="button" draggable="true" data-item-type="storagewaterheater"
                         data-library-category="appliance" data-library-group="environment" data-library-name="储水式热水器"
                         data-asset-subcategory="water"><i>◉</i><span>储水式热水器</span><small>0.86 × 0.46m</small></button>

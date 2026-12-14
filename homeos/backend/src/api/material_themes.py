@@ -15,11 +15,12 @@ from __future__ import annotations
 
 import asyncio
 
-from fastapi import APIRouter, HTTPException, Request, status
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from fastapi.responses import Response
 
 from .projects import publish_material_themes_changed
 from ..dependencies import DatabaseSession, LicensedUser, LicensedViewer, viewer_asset_ids
+from ..domains.backup.business_backup import restore_generation
 from ..domains.studio3d.material_themes import (
     MaterialThemeConflict,
     MaterialThemeStore,
@@ -53,9 +54,18 @@ def _theme_id(path_id: str) -> str:
 
 
 @router.get("")
-def list_themes(request: Request, _viewer: LicensedViewer) -> dict:
+def list_themes(
+    request: Request,
+    database: DatabaseSession,
+    _viewer: LicensedViewer,
+    for_deletion: bool = Query(default=False, alias="forDeletion"),
+) -> dict:
     store = _store(request)
-    return {"themes": [theme.as_summary() for theme in store.list_themes()]}
+    payload: dict = {"themes": [theme.as_summary() for theme in store.list_themes()]}
+    if for_deletion:
+        # 删除确认页需要知道主题库是否刚被备份恢复过（revision 可能回退）。
+        payload["restoreGeneration"] = restore_generation(database)
+    return payload
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -89,6 +99,9 @@ def read_theme(
 async def update_theme(request: Request, theme_id: str, _user: LicensedUser) -> dict:
     store = _store(request)
     payload = await request.json()
+    if isinstance(payload, dict) and "expectedRevision" in payload and "revision" not in payload:
+        # 上游 0.9.6 契约使用 expectedRevision；存储层内部统一叫 revision。
+        payload = {**payload, "revision": payload.get("expectedRevision")}
     try:
         theme = await asyncio.to_thread(store.update, _theme_id(theme_id), payload)
     except MaterialThemeConflict as error:
@@ -110,11 +123,28 @@ async def delete_theme(
     theme_id: str,
     database: DatabaseSession,
     _user: LicensedUser,
+    expected_revision: int | None = Query(default=None, alias="expectedRevision"),
+    restore_generation_param: str | None = Query(default=None, alias="restoreGeneration"),
 ) -> Response:
     store = _store(request)
     asset_id = _theme_id(theme_id)
-    if store.get(asset_id) is None:
+    current = store.get(asset_id)
+    if current is None:
         raise theme_not_found()
+    if expected_revision is None or not restore_generation_param:
+        raise HTTPException(
+            status_code=status.HTTP_428_PRECONDITION_REQUIRED,
+            detail="缺少主题删除确认信息，未删除。请保留本地修改，刷新页面后重新确认。",
+        )
+    if current.revision != expected_revision or restore_generation_param != restore_generation(database):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={
+                "code": "MATERIAL_THEME_REVISION_CONFLICT",
+                "message": f"主题「{current.name}」已更新，未删除。请重新载入后再确认。",
+                "currentRevision": current.revision,
+            },
+        )
     projects = await asyncio.to_thread(projects_using_material_theme, database, asset_id)
     if projects:
         raise HTTPException(

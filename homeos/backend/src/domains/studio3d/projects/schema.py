@@ -65,6 +65,18 @@ class StudioInteractionSync(Base):
     document_json: Mapped[str] = mapped_column(Text, nullable=False, default="{}")
 
 
+class DiagramSaveReceipt(Base):
+    """自动导图保存回执：记录一次草稿保存发布的导图预览批次。"""
+
+    __tablename__ = "diagram_save_receipts"
+
+    transaction_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    project_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    payload_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    state: Mapped[str] = mapped_column(String(16), nullable=False, default="published")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+
 class StudioDraft(Base):
     """3D 户型图工作台草稿（单例行，id 恒为 1；全局一份 + 每项目快照）。"""
 

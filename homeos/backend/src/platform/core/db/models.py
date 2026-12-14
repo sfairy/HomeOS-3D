@@ -565,6 +565,7 @@ class LicenseState(Base):
     signed_lease: Mapped[str | None] = mapped_column(Text, nullable=True)
     encrypted_session_token: Mapped[str | None] = mapped_column(Text, nullable=True)
     encrypted_recovery_token: Mapped[str | None] = mapped_column(Text, nullable=True)
+    encrypted_recovery_attempt: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="UNACTIVATED", index=True)
     lease_issued_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

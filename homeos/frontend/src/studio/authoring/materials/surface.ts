@@ -34,17 +34,7 @@ import { createCachedCanvasTexture } from './texture-cache'
 
 /** 表面族 → 法线缩放清单（与材质审计的 `NORMAL_SCALE_BY_SURFACE` 同一口径）。 */
 type MaterialSurface =
-  | 'fabric'
-  | 'leather'
-  | 'wood'
-  | 'marble'
-  | 'stone'
-  | 'metal'
-  | 'lacquer'
-  | 'glass'
-  | 'ceramic'
-  | 'foliage'
-  | 'paint'
+  'fabric' | 'leather' | 'wood' | 'marble' | 'stone' | 'metal' | 'lacquer' | 'glass' | 'ceramic' | 'foliage' | 'paint'
 
 /**
  * 表面细节的各向异性过滤上限。

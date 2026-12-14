@@ -83,6 +83,11 @@ LOCK_TEXT_FIELDS = LOCK_FIELDS - LOCK_NON_TEXT_FIELDS
 LOCK_IDENTITY_FIELDS = ('id', 'floorId', 'modelId')
 #: 门模型 id 前缀：库里存的是 ``door:<id>``。
 DOOR_MODEL_PREFIX = 'door:'
+#: 庭院门是场景物品，但作为门模型绑定时用独立前缀，避免与墙体门冲突。
+COURTYARD_GATE_TYPES = ('garden-gate', 'garden-gate-solid', 'garden-gate-arch')
+COURTYARD_GATE_MODEL_PREFIX = 'courtyard-gate:'
+#: 门模型 id 模式：墙体门 ``door:<id>`` 与庭院门 ``courtyard-gate:<id>``。
+DOOR_MODEL_PATTERN = f'(?:door:|{COURTYARD_GATE_MODEL_PREFIX}).+'
 #: 门源枚举（默认 ``sensor``：单实体开关量）。
 DOOR_SOURCE = EnumSpec('doorSource', ('sensor', 'single-event', 'dual-event'), 'sensor')
 #: 合页方向 / 标签显示模式枚举。
@@ -139,20 +144,40 @@ def _fail_lock() -> NoReturn:
     raise HTTPException(422, detail='门锁配置无效，请检查门模型、实体及动画设置。')
 
 
+def courtyard_gate_model_ids(floor_scene: dict[str, Any]):
+    """楼层场景中所有可作为门模型绑定的庭院门 id（``courtyard-gate:<id>``）。"""
+    for item in floor_scene.get('items', []):
+        if not isinstance(item, dict) or item.get('type') not in COURTYARD_GATE_TYPES:
+            continue
+        item_id = item.get('id')
+        if not isinstance(item_id, str) or not item_id:
+            continue
+        yield COURTYARD_GATE_MODEL_PREFIX + item_id
+
+
+def canonical_door_id(model_id: str) -> str:
+    """规范化门模型 id：庭院门保持原样，墙体门统一为单个 ``door:`` 前缀。"""
+    if model_id.startswith(COURTYARD_GATE_MODEL_PREFIX):
+        return model_id
+    raw_model_id = model_id
+    while raw_model_id.startswith(DOOR_MODEL_PREFIX):
+        raw_model_id = raw_model_id[len(DOOR_MODEL_PREFIX) :]
+    return f'{DOOR_MODEL_PREFIX}{raw_model_id}' if raw_model_id else model_id
+
+
 def _validate_door_binding(ctx: ValidationContext, binding: Any) -> None:
     """单扇门的绑定校验：文本字段、身份、门源语义、动画与坐标。"""
     if not isinstance(binding, dict):
         _fail_lock()
     model_id = binding.get('modelId')
     if isinstance(model_id, str) and model_id:
-        # 门模型 id 统一带 ``door:`` 前缀。
-        binding['modelId'] = model_id if model_id.startswith(DOOR_MODEL_PREFIX) else f'{DOOR_MODEL_PREFIX}{model_id}'
+        binding['modelId'] = canonical_door_id(model_id)
     if not ctx.require_text(binding, tuple(LOCK_TEXT_FIELDS), MAX_LOCK_TEXT_LENGTH):
         _fail_lock()
     if (
         not ctx.require_value(binding, LOCK_IDENTITY_FIELDS)
         or binding['floorId'] == 'all'
-        or not binding['modelId'].startswith(DOOR_MODEL_PREFIX)
+        or not re.fullmatch(DOOR_MODEL_PATTERN, binding['modelId'])
     ):
         _fail_lock()
     if not ctx.enum(binding, DOOR_SOURCE) or not ctx.optional_patterns(binding, DOOR_EVENT_BINDINGS):
@@ -221,19 +246,26 @@ def validate_lock_bindings(ctx: ValidationContext, bindings: Any) -> None:
 
 def require_lock_model(binding: dict, scene: dict) -> None:
     """确认 ``binding['modelId']`` 在场景里仍指向一扇可用的门（否则 409）。"""
-    model_present = any(
-        DOOR_MODEL_PREFIX + str(scene_door.get('id')) == binding.get('modelId')
-        and scene_door.get('doorType') != 'frame-only'
-        and any(
-            scene_wall.get('id') == scene_door.get('wallId')
-            for scene_wall in scene_floor.get('scene', {}).get('walls', [])
-        )
-        for scene_floor in scene.get('floors', [])
-        if scene_floor.get('id') == binding.get('floorId')
-        for scene_door in scene_floor.get('scene', {}).get('doors', [])
-    )
-    if not model_present:
+    model_id = binding.get('modelId')
+    if not isinstance(model_id, str) or not model_id:
         raise HTTPException(409, detail='门模型已移除或更改，请重新配置。')
+    for scene_floor in scene.get('floors', []):
+        if scene_floor.get('id') != binding.get('floorId'):
+            continue
+        floor_scene = scene_floor.get('scene', {})
+        if model_id in courtyard_gate_model_ids(floor_scene):
+            return
+        if any(
+            DOOR_MODEL_PREFIX + str(scene_door.get('id')) == model_id
+            and scene_door.get('doorType') != 'frame-only'
+            and any(
+                scene_wall.get('id') == scene_door.get('wallId')
+                for scene_wall in floor_scene.get('walls', [])
+            )
+            for scene_door in floor_scene.get('doors', [])
+        ):
+            return
+    raise HTTPException(409, detail='门模型已移除或更改，请重新配置。')
 
 
 def validate_lock_command(service: str, command_params: Any, entity_state: Any) -> None:

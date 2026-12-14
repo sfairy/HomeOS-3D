@@ -1,13 +1,15 @@
 import { appendBackgroundOpacityControl } from '../core/label-appearance'
 import { openBatchApply, copyBatchFields } from '../config-ui/batch-apply'
 import { PRESENCE_TRIGGER_MODES, presenceTriggerIsTimed } from '../presence/presence'
-import { doorModels, identifyLockEntities, lockEntityRole } from '@/studio/bridge/lock-state-runtime'
+import { doorModels, identifyLockEntities, isDoorModelId, lockEntityRole } from '@/studio/bridge/lock-state-runtime'
+import { courtyardGateModelId, isCourtyardGate } from '@/studio/shared/courtyard-gates'
 import { CARD_TEXT_SIZE_PX } from '@/studio/bridge/presets'
 import { modelChoiceLabel } from '@/studio/shared/model-remarks'
 import { windowBindingHint, windowModels } from '@/studio/shared/scene/window/models'
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
 import { temperatureHumidityFloorCenter } from '@/studio/bridge/temperature-humidity'
 import { validateGo2rtcUrl } from '../camera/camera'
+import { cameraViewFields } from './camera-view-settings'
 import {
   SECURITY_ALARM_TYPES,
   createSecurityAlarmOverlay,
@@ -233,11 +235,22 @@ export async function openSecurityEditor({
     getCandidateModelId = (candidateModel: any) => candidateModel?.modelId || candidateModel?.id || ''
   function normalizeDoorModelIds() {
     for (const lockConfigItem of draftProperties.security.locks) {
-      if (!lockConfigItem?.modelId || String(lockConfigItem.modelId).startsWith('door:')) continue
+      if (!lockConfigItem?.modelId || isDoorModelId(lockConfigItem.modelId)) continue
       const matchingFloor = (sceneMetadata?.floors || []).find(
           (lockFloorMatch: any) => lockFloorMatch.id === lockConfigItem.floorId,
         ),
-        matchingDoorModel = (
+        matchingGateItem = (matchingFloor?.scene?.items || []).find(
+          (candidateGate: any) =>
+            isCourtyardGate(candidateGate) &&
+            candidateGate.id &&
+            (String(candidateGate.id) === String(lockConfigItem.modelId) ||
+              courtyardGateModelId(candidateGate.id) === String(lockConfigItem.modelId)),
+        )
+      if (matchingGateItem) {
+        lockConfigItem.modelId = courtyardGateModelId(matchingGateItem.id)
+        continue
+      }
+      const matchingDoorModel = (
           matchingFloor?.scene?.doors?.length ? matchingFloor.scene.doors : matchingFloor?.doors || []
         ).find((candidateDoorRecord: any) => {
           const doorModelIdText = String(candidateDoorRecord?.id || candidateDoorRecord?.modelId || '')
@@ -1022,7 +1035,8 @@ export async function openSecurityEditor({
             key: cameraFieldKey,
             label: cameraFieldLabel,
             fallback: cameraFieldFallback,
-          })))
+          }))) &&
+          batchFields.push(...cameraViewFields.map((cameraViewField) => ({ ...cameraViewField, optional: true })))
         : (batchFields = [
             ['waveEnabled', '显示感应光圈', true],
             ['waveScale', '光圈缩放', 1],
@@ -2358,6 +2372,51 @@ export async function openSecurityEditor({
         currentContainerElement.append(
           createElement('p', 'i3d-note', '点击标签聚焦并连接视频，退出时断开。可拖动标签调整位置。'),
         )
+        {
+          // 视野范围：动态视野示意只在编辑预览与安防分类生效，字段默认值与后端一致。
+          currentContainerElement = createSectionHeading('视野范围', { collapsible: false })
+          const viewToggleGridElement = createElement('div', 'i3d-security-scope-grid'),
+            viewNumberGridElement = createElement('div', 'i3d-coordinate-grid')
+          currentContainerElement.append(viewToggleGridElement, viewNumberGridElement)
+          for (const cameraViewField of cameraViewFields) {
+            const viewFieldKey = cameraViewField.key,
+              viewFieldValue = selectedItem[viewFieldKey] ?? cameraViewField.fallback
+            if (typeof cameraViewField.fallback === 'boolean') {
+              currentContainerElement = viewToggleGridElement
+              const toggleControlElement = createSegmentedField(
+                cameraViewField.label,
+                [
+                  ['on', '开启'],
+                  ['off', '关闭'],
+                ],
+                viewFieldValue ? 'on' : 'off',
+                (pickedValue: string) => {
+                  ;(selectedItem[viewFieldKey] = pickedValue === 'on'), markPropertiesDirty(), renderPanel()
+                },
+              )
+              if (viewFieldKey !== 'viewEnabled' && selectedItem.viewEnabled === false)
+                for (const toggleButtonElement of toggleControlElement.querySelectorAll('button'))
+                  toggleButtonElement.disabled = true
+            } else {
+              currentContainerElement = viewNumberGridElement
+              createNumberField(
+                String(cameraViewField.label).replace(/^视野/, ''),
+                viewFieldValue,
+                cameraViewField.min,
+                cameraViewField.max,
+                (nextViewValue: any) => {
+                  selectedItem[viewFieldKey] = nextViewValue
+                },
+                cameraViewField.step,
+                true,
+              )
+            }
+          }
+          if (selectedItem.viewEnabled === false)
+            for (const viewNumberInputElement of viewNumberGridElement.querySelectorAll('input'))
+              viewNumberInputElement.disabled = true
+          currentContainerElement.append(createElement('p', 'i3d-note', '视野跟随模型朝向，仅示意覆盖范围。'))
+        }
         const labelSettingsSectionElement = createSectionHeading('标签设置'),
           labelSettingsGridElement = createElement('div', 'i3d-security-scope-grid')
         labelSettingsSectionElement.append(labelSettingsGridElement),

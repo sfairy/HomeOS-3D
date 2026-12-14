@@ -345,6 +345,19 @@ class StateHub:
             else:
                 values = (self._states[key] for key in entity_ids if key in self._states)
             states = list(values)
+        epoch = self._runtime_epoch
+        source = self._runtime_source_identity
+        if epoch or source:
+            # 与 0.9.6 对齐：每条状态都带连接身份与纪元，前端据此丢弃换 HA 后的旧缓存。
+            decorated = []
+            for state in states:
+                row = dict(state)
+                if epoch:
+                    row["haEpoch"] = epoch
+                if source:
+                    row["haSource"] = source
+                decorated.append(row)
+            states = decorated
         return deepcopy(states) if self._copy_payload else states
 
     async def entity_ids(self) -> set[str]:
@@ -408,6 +421,14 @@ class StateHub:
         """
         payload = deepcopy(event) if self._copy_payload else event
         event_type = payload.get("type")
+        if event_type == "state_changed" and (
+            self._runtime_epoch or self._runtime_source_identity
+        ):
+            payload = dict(payload)
+            if self._runtime_epoch:
+                payload["haEpoch"] = self._runtime_epoch
+            if self._runtime_source_identity:
+                payload["haSource"] = self._runtime_source_identity
         entity_id = payload.get("entityId")
         for queue in tuple(self._subscribers):
             if event_type in ENTITY_SCOPED_EVENT_TYPES:

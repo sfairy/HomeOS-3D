@@ -2,90 +2,21 @@ import { randomUUID } from '@/kernel/core/random-uuid'
 import { componentActionIsSupported } from '../shared/action-rules'
 
 import { domElement } from '@/studio/shared/util/dom'
-export const maxRuntimeEntitySubscriptions = 1000,
-  defaultTargetOccupancy = 0.76,
-  compactTargetOccupancy = 0.7
+import { RUNTIME_DIALOG_TARGET_OCCUPANCY, RUNTIME_DIALOG_COMPACT_OCCUPANCY } from '../shared/runtime-dialog-layout'
 
-const maxPreferredScale = 1.6,
-  fillMaxScale = 2,
-  tightFillMaxScale = 2.12
+export {
+  runtimeDialogLayout,
+  runtimeDialogViewport,
+  weatherCalendarDialogSizing,
+} from '../shared/runtime-dialog-layout'
+
+export const maxRuntimeEntitySubscriptions = 1000
+export const defaultTargetOccupancy = RUNTIME_DIALOG_TARGET_OCCUPANCY
+export const compactTargetOccupancy = RUNTIME_DIALOG_COMPACT_OCCUPANCY
 
 /** 门帘位置死区：位置值大于该阈值即视为「已张开」，否则视为停在闭合端（0）。 */
 export const COVER_CLOSED_POSITION_EPSILON = 0.01
 
-export function runtimeDialogLayout({
-  layerWidth: layoutLayerWidth,
-  layerHeight: layoutLayerHeight,
-  layoutWidth: layoutWidth,
-  layoutHeight: layoutHeight,
-  fillAvailable: isFillAvailable = false,
-  tightFill: isTightFill = false,
-  targetOccupancy: targetOccupancy = defaultTargetOccupancy,
-}: any) {
-  const max = Math.max(1, Number(layoutLayerWidth) || 1),
-    dialogLayerHeight = Math.max(1, Number(layoutLayerHeight) || 1),
-    dialogLayoutWidth = Math.max(1, Number(layoutWidth) || 1),
-    dialogLayoutHeight = Math.max(1, Number(layoutHeight) || 1),
-    min = isTightFill
-      ? Math.min(40, Math.max(24, Math.min(max, dialogLayerHeight) * 0.03))
-      : isFillAvailable
-        ? Math.min(80, Math.max(32, Math.min(max, dialogLayerHeight) * 0.075))
-        : Math.min(64, Math.max(24, Math.min(max, dialogLayerHeight) * 0.05)),
-    dialogAvailableWidth = Math.max(1, max - min * 2),
-    dialogAvailableHeight = Math.max(1, dialogLayerHeight - min * 2),
-    dialogFitScale = Math.min(dialogAvailableWidth / dialogLayoutWidth, dialogAvailableHeight / dialogLayoutHeight),
-    clampedTargetOccupancy = Math.max(0.2, Math.min(1, Number(targetOccupancy) || defaultTargetOccupancy)),
-    requestedOccupancyScale = Math.min(
-      (max * clampedTargetOccupancy) / dialogLayoutWidth,
-      (dialogLayerHeight * clampedTargetOccupancy) / dialogLayoutHeight,
-    ),
-    cappedPreferredScale = Math.min(maxPreferredScale, requestedOccupancyScale),
-    dialogFinalScale = Math.min(
-      isFillAvailable ? (isTightFill ? tightFillMaxScale : fillMaxScale) : cappedPreferredScale,
-      dialogFitScale,
-    )
-  return {
-    availableWidth: dialogAvailableWidth,
-    availableHeight: dialogAvailableHeight,
-    fitScale: dialogFitScale,
-    preferredScale: cappedPreferredScale,
-    safeInset: min,
-    scale: Math.max(0.08, dialogFinalScale),
-  }
-}
-export function runtimeDialogViewport({
-  layerLeft: viewportLayerLeft = 0,
-  layerTop: viewportLayerTop = 0,
-  layerWidth: viewportLayerWidth,
-  layerHeight: viewportLayerHeight,
-  dashboardLeft: dashboardLeft,
-  dashboardTop: dashboardTop,
-  dashboardWidth: dashboardWidth,
-  dashboardHeight: dashboardHeight,
-}: any) {
-  const num = Number(viewportLayerLeft) || 0,
-    viewportLayerTopPx = Number(viewportLayerTop) || 0,
-    viewportLayerWidthPx = Math.max(1, Number(viewportLayerWidth) || 1),
-    viewportLayerHeightPx = Math.max(1, Number(viewportLayerHeight) || 1),
-    viewportLayerRightPx = num + viewportLayerWidthPx,
-    viewportLayerBottomPx = viewportLayerTopPx + viewportLayerHeightPx,
-    dashboardLeftPx = Number.isFinite(Number(dashboardLeft)) ? Number(dashboardLeft) : num,
-    dashboardTopPx = Number.isFinite(Number(dashboardTop)) ? Number(dashboardTop) : viewportLayerTopPx,
-    dashboardWidthPx = Math.max(1, Number(dashboardWidth) || viewportLayerWidthPx),
-    dashboardHeightPx = Math.max(1, Number(dashboardHeight) || viewportLayerHeightPx),
-    dashboardLeftLimitPx = Math.max(num, dashboardLeftPx),
-    dashboardTopLimitPx = Math.max(viewportLayerTopPx, dashboardTopPx),
-    dashboardRightLimitPx = Math.min(viewportLayerRightPx, dashboardLeftPx + dashboardWidthPx),
-    dashboardBottomLimitPx = Math.min(viewportLayerBottomPx, dashboardTopPx + dashboardHeightPx),
-    viewportBodyWidthPx = Math.max(1, dashboardRightLimitPx - dashboardLeftLimitPx),
-    viewportBodyHeightPx = Math.max(1, dashboardBottomLimitPx - dashboardTopLimitPx)
-  return {
-    width: viewportBodyWidthPx,
-    height: viewportBodyHeightPx,
-    centerX: dashboardLeftLimitPx - num + viewportBodyWidthPx / 2,
-    centerY: dashboardTopLimitPx - viewportLayerTopPx + viewportBodyHeightPx / 2,
-  }
-}
 export function assignComponentIdentifiers(componentNodeRecord: any) {
   componentNodeRecord.id = 'component-' + randomUUID()
   for (const childNodeRecord of componentNodeRecord.children || []) assignComponentIdentifiers(childNodeRecord)

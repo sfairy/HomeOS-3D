@@ -20,17 +20,7 @@ import { SEMANTIC_DEFAULT_BY_PALETTE_KEY, resolveSemanticRoleColor, semanticRole
 
 /** 表面族：决定默认粗糙度 / 金属度（对齐参考实现的 SURFACE_ROUGHNESS / SURFACE_METALNESS）。 */
 export type MaterialSurface =
-  | 'fabric'
-  | 'leather'
-  | 'wood'
-  | 'marble'
-  | 'stone'
-  | 'metal'
-  | 'lacquer'
-  | 'glass'
-  | 'ceramic'
-  | 'foliage'
-  | 'paint'
+  'fabric' | 'leather' | 'wood' | 'marble' | 'stone' | 'metal' | 'lacquer' | 'glass' | 'ceramic' | 'foliage' | 'paint'
 
 /** 石材板色号（大理石贴图的两支画法）：整块石材按**一张整图**贴到板面上，颜色由贴图自己带（材质基色只作一层薄染色），所以它不属于「表面族」的粗糙度兜底，而是独立的一层：抛光面 + 自带纹路。 */
 export type StoneSlabFlavor = 'marble' | 'marble-dark'
@@ -659,6 +649,9 @@ const FAMILY_BY_ITEM_TYPE: Readonly<Record<string, string>> = Object.freeze({
   'water-purifier': 'appliance',
   'disinfection-cabinet': 'appliance',
   'electric-valve': 'device',
+  'electric-meter': 'device',
+  'gas-meter': 'device',
+  'water-meter': 'device',
   'single-rail-rack': 'joinery',
   'drying-rack': 'joinery',
   'home-network-cabinet': 'joinery',

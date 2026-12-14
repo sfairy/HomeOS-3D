@@ -22,60 +22,120 @@ export function formatLocalDate(options: any, referenceDate = new Date()) {
     String(referenceDate.getDate()).padStart(2, '0')
   return options.showWeekday === false ? dateText : dateText + ' 星期' + '日一二三四五六'[referenceDate.getDay()]
 }
-const CHINESE_DIGITS: Readonly<Record<string, number>> = {
-  一: 1,
-  二: 2,
-  三: 3,
-  四: 4,
-  五: 5,
-  六: 6,
-  七: 7,
-  八: 8,
-  九: 9,
+
+const CHINESE_LUNAR_DAYS = [
+  '初一',
+  '初二',
+  '初三',
+  '初四',
+  '初五',
+  '初六',
+  '初七',
+  '初八',
+  '初九',
+  '初十',
+  '十一',
+  '十二',
+  '十三',
+  '十四',
+  '十五',
+  '十六',
+  '十七',
+  '十八',
+  '十九',
+  '二十',
+  '廿一',
+  '廿二',
+  '廿三',
+  '廿四',
+  '廿五',
+  '廿六',
+  '廿七',
+  '廿八',
+  '廿九',
+  '三十',
+]
+
+/** 解析农历日：`Intl` 的 chinese calendar 会输出「初一」「廿三」这类中文数字。 */
+function parseChineseLunarDay(dayText: unknown) {
+  const normalizedDayText = String(dayText ?? '').trim()
+  const dayNumber = Number(normalizedDayText)
+  if (Number.isInteger(dayNumber) && dayNumber >= 1 && dayNumber <= 30) return CHINESE_LUNAR_DAYS[dayNumber - 1]
+  const normalizedName = /^[一二三四五六七八九十]$/.test(normalizedDayText)
+    ? `初${normalizedDayText}`
+    : normalizedDayText.replace(/^二十(?=[一二三四五六七八九]$)/, '廿')
+  return CHINESE_LUNAR_DAYS.includes(normalizedName) ? normalizedName : ''
 }
 
-/**
- * 解析农历日：`Intl` 的 chinese calendar 会输出「初一」「十二」「廿三」「三十」
- * 这类中文数字，直接 `Number()` 是 NaN。也兼容少数实现输出阿拉伯数字。
- */
-function parseChineseLunarDay(dayText: unknown) {
-  if (typeof dayText === 'number') return Number.isInteger(dayText) ? dayText : NaN
-  if (typeof dayText !== 'string') return NaN
-  const normalizedDayText = dayText.trim()
-  if (/^\d+$/.test(normalizedDayText)) return Number(normalizedDayText)
-  if (!normalizedDayText) return NaN
-  if (normalizedDayText === '初十') return 10
-  if (normalizedDayText === '二十' || normalizedDayText === '廿十') return 20
-  if (normalizedDayText === '三十') return 30
-  const prefix = normalizedDayText[0],
-    digit = CHINESE_DIGITS[normalizedDayText[1]]
-  if (!digit) return NaN
-  return prefix === '初' ? digit : prefix === '十' ? 10 + digit : prefix === '廿' ? 20 + digit : NaN
+const dateTimeFormatterCache = new Map<string, Intl.DateTimeFormat>()
+let cachedDateTimeFormatterConstructor: typeof Intl.DateTimeFormat | undefined
+
+export function cachedDateTimeFormatter(locale: string, options: any = {}) {
+  cachedDateTimeFormatterConstructor !== Intl.DateTimeFormat &&
+    (dateTimeFormatterCache.clear(), (cachedDateTimeFormatterConstructor = Intl.DateTimeFormat))
+  const timeZone = options?.timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    cacheKey = JSON.stringify([locale, options, timeZone])
+  if (!dateTimeFormatterCache.has(cacheKey))
+    dateTimeFormatterCache.set(cacheKey, new Intl.DateTimeFormat(locale, options))
+  return dateTimeFormatterCache.get(cacheKey)!
+}
+
+/** 仅在页面可见时运行的秒表：弹窗/仪表盘切到后台时暂停，回来立刻刷新一次。 */
+export function mountVisibleClock(
+  onTick: () => void,
+  intervalMs: number,
+  visibilityDocument: any = document,
+  timersWindow: any = window,
+) {
+  let timerId: any
+  function refresh() {
+    timerId !== undefined && timersWindow.clearInterval(timerId)
+    timerId = undefined
+    !(visibilityDocument.hidden || visibilityDocument.visibilityState === 'hidden') &&
+      (onTick(), (timerId = timersWindow.setInterval(onTick, intervalMs)))
+  }
+  refresh()
+  visibilityDocument.addEventListener?.('visibilitychange', refresh)
+  return () => {
+    timerId !== undefined && timersWindow.clearInterval(timerId)
+    visibilityDocument.removeEventListener?.('visibilitychange', refresh)
+  }
+}
+
+export interface ChineseCalendarParts {
+  month: string
+  dayName: string
+  relatedYear?: string
+  yearName?: string
+}
+
+export function chineseCalendarParts(targetDate: Date, options: any = {}): ChineseCalendarParts | null {
+  try {
+    const formatter = cachedDateTimeFormatter('zh-CN-u-ca-chinese', {
+      month: 'long',
+      day: 'numeric',
+      numberingSystem: 'latn',
+      ...options,
+    })
+    if (formatter.resolvedOptions().calendar !== 'chinese') return null
+    const parts = formatter.formatToParts(targetDate),
+      findPart = (type: string) => parts.find((part) => part.type === type)?.value,
+      month = findPart('month'),
+      dayName = parseChineseLunarDay(findPart('day'))
+    return month && dayName
+      ? {
+          month,
+          dayName,
+          relatedYear: findPart('relatedYear'),
+          yearName: findPart('yearName'),
+        }
+      : null
+  } catch {
+    return null
+  }
 }
 
 export function formatLunarDate(targetDate = new Date()) {
-  try {
-    const lunarFormatter = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', {
-      // 显示数字固定为拉丁数字：否则部分浏览器会把「初七」再套一次本地化数字。
-      numberingSystem: 'latn',
-      month: 'long',
-      day: 'numeric',
-    })
-    if (lunarFormatter.resolvedOptions().calendar !== 'chinese') return ''
-    const parts = lunarFormatter.formatToParts(targetDate),
-      monthText = parts.find((part) => part.type === 'month')?.value,
-      dayNumber = parseChineseLunarDay(parts.find((dayPart) => dayPart.type === 'day')?.value)
-    if (!monthText || !Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 30) return ''
-    const dayText =
-      dayNumber === 10
-        ? '初十'
-        : dayNumber === 20
-          ? '二十'
-          : dayNumber === 30
-            ? '三十'
-            : '' + (dayNumber < 10 ? '初' : dayNumber < 20 ? '十' : '廿') + '一二三四五六七八九'[(dayNumber % 10) - 1]
-    return '农历' + monthText + dayText
-  } catch {
-    return ''
-  }
+  const lunarParts = chineseCalendarParts(targetDate)
+  return lunarParts ? `农历${lunarParts.month}${lunarParts.dayName}` : ''
 }

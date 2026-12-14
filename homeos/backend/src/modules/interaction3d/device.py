@@ -62,6 +62,16 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
         "model_type": "water-purifier",
         "label": "净水器",
     },
+    "electric-kettle": {
+        "collection": "electricKettles",
+        "model_type": "electric-kettle",
+        "label": "电热水壶",
+    },
+    "health-kettle": {
+        "collection": "healthKettles",
+        "model_type": "health-kettle",
+        "label": "养生壶",
+    },
     "ricecooker": {"collection": "riceCookers", "model_type": "ricecooker", "label": "电饭煲"},
     "steamoven": {"collection": "steamOvens", "model_type": "steamoven", "label": "蒸烤箱"},
     "air-fryer": {"collection": "airFryers", "model_type": "air-fryer", "label": "空气炸锅"},
@@ -80,6 +90,7 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
         "model_type": "pet-fountain",
         "label": "宠物饮水机",
     },
+    "aquarium": {"collection": "aquariums", "model_type": "aquarium", "label": "鱼缸"},
     "3d-printer": {"collection": "printers3d", "model_type": "3d-printer", "label": "3D打印机"},
     "router": {"collection": "routers", "model_type": "router", "label": "路由器"},
     "home-network-cabinet": {
@@ -132,6 +143,13 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
         "model_type": "smart-socket-86",
         "label": "86型智能插座",
     },
+    "electric-meter": {
+        "collection": "electricMeters",
+        "model_type": "electric-meter",
+        "label": "电表",
+    },
+    "gas-meter": {"collection": "gasMeters", "model_type": "gas-meter", "label": "燃气表"},
+    "water-meter": {"collection": "waterMeters", "model_type": "water-meter", "label": "水表"},
     "pipelinewaterpurifier": {
         "collection": "pipelineWaterPurifiers",
         "model_type": "pipelinewaterpurifier",
@@ -155,7 +173,7 @@ DEVICE_PROFILES: dict[str, dict[str, Any]] = {
     "playstation": {
         "collection": "playstations",
         "model_type": "playstation",
-        "model_types": ("playstation", "ps5"),
+        "model_types": ("ps5",),
         "label": "PlayStation",
     },
     "coffee-machine": {

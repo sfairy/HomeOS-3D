@@ -125,6 +125,14 @@ def go2rtc_connection_error(error: BaseException) -> tuple[str, str]:
         )
     if isinstance(error, InvalidStatus):
         status = error.response.status_code
+        if 300 <= status < 400:
+            return (
+                GO2RTC_HANDSHAKE_FAILED,
+                (
+                    f"go2rtc WebSocket 返回 HTTP {status} 跳转，"
+                    "请填写可直接连接 /api/ws 的最终地址。"
+                ),
+            )
         if status in _HTTP_DENIED_STATUS:
             return (
                 GO2RTC_CONNECT_DENIED,
@@ -437,13 +445,18 @@ async def _relay_go2rtc_stream(websocket: WebSocket, target: str) -> None:
     # 连接期与中继期的失败原因完全不同，用这个标记区分后再翻译错误码。
     upstream_connected = False
     try:
-        async with connect(
+        connection = connect(
             target,
             origin=origin,
+            proxy=None,
             ssl=ssl_context_for(target),
             open_timeout=UPSTREAM_OPEN_TIMEOUT,
             max_size=UPSTREAM_MAX_MESSAGE_SIZE,
-        ) as upstream:
+        )
+        # 不自动跟随 3xx：跳转地址可能是非白名单目标，交给握手错误翻译成明确提示。
+        if hasattr(connection, "process_redirect"):
+            connection.process_redirect = lambda exc: exc
+        async with connection as upstream:
             upstream_connected = True
             tasks = [
                 asyncio.create_task(_pump_client_to_upstream(websocket, upstream)),

@@ -36,6 +36,8 @@ interface FloorplanAutoDiagramWiringDeps {
   cancelRemoveDraftDocument: (...args: any[]) => any
   /** 由组件位置 + 画布推算导出分辨率。 */
   exportResolution: (position: any, canvas: any) => { width: number; height: number }
+  /** 当前仪表盘编号：用于把导图暂存为仅本仪表盘可见的私有预览。 */
+  projectId?: () => string
 }
 
 /** 挂载导图控件的全部事件监听（幂等：每次 `boot/lifecycle.ts` 模块初始化只调一次）。 */
@@ -59,6 +61,7 @@ export function bindFloorplanAutoDiagramControls(deps: FloorplanAutoDiagramWirin
     closeDialog,
     cancelRemoveDraftDocument,
     exportResolution,
+    projectId = () => '',
   } = deps
 
   const markPreviewing = (componentId: string) => {
@@ -110,6 +113,7 @@ export function bindFloorplanAutoDiagramControls(deps: FloorplanAutoDiagramWirin
       {
         type: 'homeos-floorplan-auto-diagram-generate',
         componentId: component.id,
+        projectId: String(projectId() || ''),
         width: resolution.width,
         height: resolution.height,
         folderName,

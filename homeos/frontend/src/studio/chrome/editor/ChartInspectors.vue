@@ -159,6 +159,15 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                                 readonly></label> <label>备注<input id="time-label" maxlength="128"></label>
                     </div>
                 </section>
+                <section class="inspector-section" id="time-calendar-section">
+                    <h3>万年历弹窗</h3>
+                    <div id="time-calendar-enabled" class="navigation-segmented-options" role="group"
+                        aria-label="万年历弹窗">
+                        <button type="button" data-time-calendar-enabled="off" aria-pressed="true">关闭</button>
+                        <button type="button" data-time-calendar-enabled="on" aria-pressed="false">开启</button>
+                    </div>
+                    <p class="inspector-hint">开启后，点击时间控件查看万年历，支持公历与农历浏览。</p>
+                </section>
                 <section class="inspector-section">
                     <h3>时间格式</h3>
                     <div class="time-format-options">
@@ -207,6 +216,15 @@ import ComponentActionTrigger from './ComponentActionTrigger.vue'
                     <div class="inspector-grid two-columns"> <label>类型<input id="date-type" value="日期"
                                 readonly></label> <label>备注<input id="date-label" maxlength="128"></label>
                     </div>
+                </section>
+                <section class="inspector-section" id="date-calendar-section">
+                    <h3>万年历弹窗</h3>
+                    <div id="date-calendar-enabled" class="navigation-segmented-options" role="group"
+                        aria-label="万年历弹窗">
+                        <button type="button" data-date-calendar-enabled="off" aria-pressed="true">关闭</button>
+                        <button type="button" data-date-calendar-enabled="on" aria-pressed="false">开启</button>
+                    </div>
+                    <p class="inspector-hint">开启后，点击日期控件查看万年历，支持公历与农历浏览。</p>
                 </section>
                 <section class="inspector-section">
                     <h3>显示内容</h3>

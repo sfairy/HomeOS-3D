@@ -875,6 +875,10 @@ interface StreamSlot {
   stateById: Map<string, any>
   /** 收到过完整 snapshot 才为 true；未 ready 的槽不参与供数。 */
   ready: boolean
+  /** 快照帧携带的 HA 连接身份 / 在线态 / 纪元（0.9.6）。 */
+  haSource?: string
+  haConnected?: boolean
+  haEpoch?: number
   /** socket 已关闭 / 已被退役。 */
   closed: boolean
   /** @param force 为 true 时连 CONNECTING 的 socket 也立刻关闭（bfcache 冻结前必须强制）。 */
@@ -921,7 +925,8 @@ function slotSubscribesEntity(slot: { ids: string[] }, entityId: string) {
 }
 
 interface LightStreamOptions {
-  onStates?: (states: Record<string, any>) => void
+  /** 第二组参数对齐 0.9.6：来源身份、HA 是否在线、连接纪元（供实体核对使用）。 */
+  onStates?: (states: Record<string, any>, haSource?: string, haConnected?: boolean, haEpoch?: number) => void
   onPatch?: ((patch: Record<string, any>) => void) | null
   /** 订阅态被重置（鉴权失败 / 连接失败 / 重同步）时回调：舞台据此让历史失效。 */
   onInvalidate?: (entityIds: string[]) => void
@@ -991,7 +996,8 @@ export function createLightStream({
 
   function emitStates() {
     // 一个槽都没 ready 之前不下发任何值：舞台侧据此继续显示占位，而不是一片 unavailable。
-    if (!readySlot()) {
+    const slot = readySlot()
+    if (!slot) {
       onStates({})
       return
     }
@@ -1002,6 +1008,9 @@ export function createLightStream({
           structuredClone(stateFor(wantedEntityId) || unavailableState(wantedEntityId)),
         ]),
       ),
+      slot.haSource,
+      slot.haConnected,
+      slot.haEpoch,
     )
   }
 
@@ -1238,6 +1247,21 @@ export function createLightStream({
           }
           if (messagePayload.type === 'snapshot' && Array.isArray(messagePayload.states)) {
             applySnapshotStates(slot, chunk.ids, messagePayload.states)
+            // 0.9.6 快照帧带 haSource / haConnected；实体条目带 haSource / haEpoch。
+            if (typeof messagePayload.haSource == 'string') slot.haSource = messagePayload.haSource
+            else {
+              const firstSourcedState = messagePayload.states.find(
+                (snapshotState: any) => typeof snapshotState?.haSource == 'string',
+              )
+              firstSourcedState && (slot.haSource = firstSourcedState.haSource)
+            }
+            if (messagePayload.haConnected !== undefined) slot.haConnected = messagePayload.haConnected !== false
+            else slot.haConnected = slot.haConnected !== false
+            const firstEpochState = messagePayload.states.find(
+              (snapshotState: any) => typeof snapshotState?.haEpoch == 'number',
+            )
+            firstEpochState && (slot.haEpoch = firstEpochState.haEpoch)
+            typeof messagePayload.haEpoch == 'number' && (slot.haEpoch = messagePayload.haEpoch)
             if (chunk.ready) {
               // 增量订阅后的补快照：整槽已经 ready，只需要把新值刷出去，不参与晋升计数。
               scheduleHeartbeatTimeout(HEARTBEAT_TIMEOUT_MS)

@@ -7,7 +7,7 @@ import logging
 import threading
 import time
 from collections import OrderedDict, deque
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response, status
@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from ..dependencies import CurrentUser, CurrentViewer, DatabaseSession, OwnerOnlyUser, authenticated_viewer
 from ..domains.logs.global_log import event_context, format_log_context, safe_context
+from ..domains.logs.log_dictionary import DICTIONARY, LEVEL_LABELS, SOURCE_NAMES
 from ..platform.core.http.frontend_resources import read_resource_revision
 from ..platform.core.runtime.client_metrics import record_client_metric
 from ..platform.security.client_address import resolve_client_address_from_request
@@ -24,6 +25,8 @@ from ..platform.security.request_origin import browser_origin_allowed
 
 router = APIRouter(prefix='/logs', tags=['global-logs'])
 logger = logging.getLogger(__name__)
+
+STAGE_PAGE = '/api/v1/modules/interaction3d/stage.html'
 
 
 class ClientLogEvent(BaseModel):
@@ -70,16 +73,7 @@ CLIENT_CONTEXT_KEYS = {
     'pageSessionId',
     'clientFrontendRevision',
 }
-PUBLIC_PAGES = {
-    '/',
-    '/pair',
-    '/login',
-    '/register',
-    '/reset-password',
-    '/display',
-    '/license-recovery',
-    '/3d-studio',
-}
+PUBLIC_PAGES = {'/', '/pair', '/login', '/setup', '/display', '/license', '/3d-studio'}
 
 
 class ClientMetricSample(BaseModel):
@@ -90,10 +84,19 @@ class ClientMetricSample(BaseModel):
     value: float = Field(ge=0, le=600000, allow_inf_nan=False)
 
 
+def report_page(page: str) -> str:
+    """归一化客户端上报的页面路径：嵌入会话只保留路径骨架，避免把令牌当页面名。"""
+    if page == '/embed/[session]':
+        return '/'
+    if page.startswith('/embed/[session]/'):
+        return '/embed/[session]'
+    return page
+
+
 def _require_same_origin(request: Request) -> None:
     """匿名上报只允许同源页面（判据与写操作共用 :func:`browser_origin_allowed`）。"""
     if not browser_origin_allowed(request, public_report=True):
-        raise HTTPException(status_code=403, detail='只允许同源页面上报。')
+        raise HTTPException(status_code=403, detail='日志只允许同源页面上报。')
 
 
 def _matches_request_id(item: dict, request_id: str) -> bool:
@@ -133,6 +136,45 @@ def _is_related(item: dict, request_id: str | None, correlation_id: str | None) 
         (request_id and _matches_request_id(item, request_id))
         or (correlation_id and _matches_correlation(item, correlation_id))
     )
+
+
+def event_filter(
+    kind: str | None = None,
+    source: str | None = None,
+    hours: int | None = None,
+    page_session: str | None = None,
+    request_id: str | None = None,
+    correlation_id: str | None = None,
+):
+    """组合查询谓词：事件类型 / 来源 / 时间窗 / 页面会话 / 请求与关联编号。"""
+    cutoff = datetime.now(UTC) - timedelta(hours=hours) if hours else None
+    canonical_source = SOURCE_NAMES.get(source, source) if source else None
+
+    def matches(item: dict) -> bool:
+        if kind and item.get('eventType') != kind:
+            return False
+        if canonical_source and item.get('source') != canonical_source:
+            return False
+        if page_session:
+            raw_context = item.get('context')
+            context = raw_context if isinstance(raw_context, dict) else {}
+            if context.get('pageSessionId') != page_session:
+                return False
+        if cutoff is not None:
+            raw_timestamp = item.get('lastTimestamp') or item.get('timestamp')
+            try:
+                timestamp = datetime.fromisoformat(str(raw_timestamp))
+            except (TypeError, ValueError):
+                return False
+            if timestamp.tzinfo is None:
+                timestamp = timestamp.replace(tzinfo=UTC)
+            if timestamp < cutoff:
+                return False
+        if request_id or correlation_id:
+            return _is_related(item, request_id, correlation_id)
+        return True
+
+    return matches if any((kind, source, hours, page_session, request_id, correlation_id)) else None
 
 
 def _export_heading(store, *, version: str, revision: str | None, count: int) -> str:
@@ -202,12 +244,20 @@ def _append_client_event(payload: ClientLogEvent, request: Request, viewer=None)
         if key in CLIENT_CONTEXT_KEYS
     })
     context['userAgent'] = request.headers.get('user-agent', '')[:384]
+    context['peer'] = request.client.host if request.client else 'unknown'
     if viewer is not None:
         source = payload.source
         context['actor'] = viewer.user.username
     else:
         source = '未登录页面'
         context['actor'] = '未登录'
+    page = report_page(str(context.get('page') or ''))
+    if page:
+        context['page'] = page
+    if page == STAGE_PAGE:
+        source = '3D 展示舞台'
+    elif page.startswith(('/display/', '/habridge/')):
+        source = '展示设备'
     token = event_context.set({})
     try:
         request.app.state.global_log.append(
@@ -224,12 +274,48 @@ def _append_client_event(payload: ClientLogEvent, request: Request, viewer=None)
 
 
 @router.get('/export', response_class=PlainTextResponse)
-def export_global_logs(request: Request, _user: CurrentUser, level: str | None = Query(None, pattern='^(info|success|warning|error)$'), category: str | None = Query(None, max_length=64), search: str | None = Query(None, max_length=128), requestId: str | None = Query(None, max_length=64), correlationId: str | None = Query(None, max_length=64)) -> PlainTextResponse:
-    items = list(reversed(request.app.state.global_log.list_events(limit=None, level=level, category=category, search=search)))
-    if requestId or correlationId:
-        items = [item for item in items if _is_related(item, requestId, correlationId)]
-    level_labels = {'info': '信息', 'success': '成功', 'warning': '警告', 'error': '错误'}
-    content = '\n'.join(
+def export_global_logs(
+    request: Request,
+    _user: CurrentUser,
+    level: str | None = Query(None, pattern='^(info|success|warning|error)$'),
+    category: str | None = Query(None, max_length=64),
+    search: str | None = Query(None, max_length=128),
+    requestId: str | None = Query(None, max_length=128),
+    correlationId: str | None = Query(None, max_length=128),
+    eventType: str | None = Query(None, max_length=64, pattern='^(fault|operation|security|telemetry)$'),
+    source: str | None = Query(None, max_length=64),
+    hours: int | None = Query(None, ge=1, le=168),
+    pageSessionId: str | None = Query(None, max_length=128),
+    format: str = Query('txt', pattern='^(txt|jsonl)$'),
+) -> PlainTextResponse:
+    items = list(
+        reversed(
+            request.app.state.global_log.list_events(
+                limit=None,
+                level=level,
+                category=category,
+                search=search,
+            )
+        )
+    )
+    matches = event_filter(
+        kind=eventType,
+        source=source,
+        hours=hours,
+        page_session=pageSessionId,
+        request_id=requestId,
+        correlation_id=correlationId,
+    )
+    if matches:
+        items = [item for item in items if matches(item)]
+    if format == 'jsonl':
+        return PlainTextResponse(
+            ''.join(json.dumps(item, ensure_ascii=False, separators=(',', ':')) + '\n' for item in items),
+            media_type='application/x-ndjson',
+            headers={'Content-Disposition': 'attachment; filename="homeos-global-log.jsonl"'},
+        )
+    level_labels = LEVEL_LABELS
+    content = '\n\n────────────────────────────────────\n\n'.join(
         ' | '.join(
             (
                 str(item.get('timestamp') or ''),
@@ -241,7 +327,6 @@ def export_global_logs(request: Request, _user: CurrentUser, level: str | None =
                 f"最近发生={item.get('lastTimestamp') or item.get('timestamp') or ''}",
                 f"客户端发生时间={item.get('clientTimestamp') or ''}",
                 f"客户端最近发生={item.get('lastClientTimestamp') or item.get('clientTimestamp') or ''}",
-                json.dumps(item.get('context') or {}, ensure_ascii=False, separators=(',', ':')),
                 format_log_context(item.get('context') or {}),
                 str(item.get('details') or ''),
             )
@@ -255,7 +340,11 @@ def export_global_logs(request: Request, _user: CurrentUser, level: str | None =
         revision=_frontend_revision(settings),
         count=len(items),
     )
-    return PlainTextResponse(heading + content, media_type='text/plain; charset=utf-8', headers={'Content-Disposition': 'attachment; filename="homeos-global-log.txt"'})
+    return PlainTextResponse(
+        heading + content,
+        media_type='text/plain; charset=utf-8',
+        headers={'Content-Disposition': 'attachment; filename="homeos-global-log.txt"'},
+    )
 
 
 def _frontend_revision(settings) -> str | None:
@@ -268,23 +357,41 @@ def _frontend_revision(settings) -> str | None:
 
 
 @router.get('')
-def list_global_logs(request: Request, _user: CurrentUser, level: str | None = Query(None, pattern='^(info|success|warning|error)$'), category: str | None = Query(None, max_length=64), search: str | None = Query(None, max_length=128), limit: int = Query(500, ge=1, le=2000), offset: int = Query(0, ge=0, le=1000000), requestId: str | None = Query(None, max_length=64), correlationId: str | None = Query(None, max_length=64)) -> dict:
+def list_global_logs(
+    request: Request,
+    _user: CurrentUser,
+    level: str | None = Query(None, pattern='^(info|success|warning|error)$'),
+    category: str | None = Query(None, max_length=64),
+    search: str | None = Query(None, max_length=128),
+    limit: int = Query(500, ge=1, le=2000),
+    offset: int = Query(0, ge=0, le=1000000),
+    requestId: str | None = Query(None, max_length=128),
+    correlationId: str | None = Query(None, max_length=128),
+    eventType: str | None = Query(None, max_length=64, pattern='^(fault|operation|security|telemetry)$'),
+    source: str | None = Query(None, max_length=64),
+    hours: int | None = Query(None, ge=1, le=168),
+    pageSessionId: str | None = Query(None, max_length=128),
+) -> dict:
     store = request.app.state.global_log
-    # 关联查询在存储层就短路：不必把整页全量事件取回内存再筛，total 也只算命中项。
-    related = (
-        (lambda item: _is_related(item, requestId, correlationId)) if (requestId or correlationId) else None
-    )
     items, total, categories = store.event_page(
         level=level,
         category=category,
         search=search,
         limit=limit,
         offset=offset,
-        related=related,
+        predicate=event_filter(
+            kind=eventType,
+            source=source,
+            hours=hours,
+            page_session=pageSessionId,
+            request_id=requestId,
+            correlation_id=correlationId,
+        ),
     )
     return {
         'items': items,
         'categories': categories,
+        'dictionary': DICTIONARY,
         'retentionDays': store.retention_days,
         'total': total,
         'offset': offset,
@@ -310,7 +417,8 @@ def create_public_client_log_event(payload: ClientLogEvent, request: Request, re
     if payload.level not in {'error', 'warning'}:
         raise HTTPException(status_code=422, detail='未登录页面只能上报异常。')
     page = str(payload.context.get('page') or '').split('?', 1)[0].split('#', 1)[0].rstrip('/') or '/'
-    if page not in PUBLIC_PAGES and not page.startswith(('/display/', '/homeos/', '/3d-studio/')):
+    page = report_page(page)
+    if page not in PUBLIC_PAGES and page != STAGE_PAGE and not page.startswith(('/display/', '/habridge/', '/3d-studio/')):
         raise HTTPException(status_code=422, detail='不支持的页面。')
     _limit_client_log(request, anonymous=True)
     try:
@@ -327,7 +435,7 @@ def create_public_client_log_event(payload: ClientLogEvent, request: Request, re
 def create_public_client_metric(payload: ClientMetricSample, request: Request) -> Response:
     """匿名 Web Vitals / 错误 / 重连上报；同源 + 限流，聚合进 `/metrics`。"""
     _require_same_origin(request)
-    _limit_client_log(request, anonymous=True, per_client_limit=120)
+    _limit_client_log(request, anonymous=True, per_client_limit=30)
     record_client_metric(payload.name, payload.page, payload.value)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

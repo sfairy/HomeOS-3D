@@ -16,6 +16,7 @@ import {
   renderIconButtonEffectLayer,
   renderRegisteredComponent,
 } from './registry/index'
+import { timeCalendarActionComponent } from './controls/time-calendar'
 import { weatherActionComponent } from './weather-forecast'
 import { createSceneActionRequests } from './scene-mode'
 
@@ -112,8 +113,9 @@ export function renderComponent(
     hostZIndex = baseRenderZIndex + Number(componentLayout.zIndex || 1),
     resolvedHostZIndex = componentHostZIndex(
       renderComponentRecord,
-      componentHostZIndex,
+      hostZIndex,
       renderParentElement === this.canvas,
+      baseRenderZIndex > 0,
     ),
     // `zoom` 得浏览器真支持才敢用；不支持时 helper 会退回 `transform: scale()` 的老路径。
     supportsCssZoom = typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('zoom', '1')
@@ -435,7 +437,7 @@ export function renderComponent(
       )
   else {
     const call = Object.hasOwn(renderComponentRecord.actions || {}, 'tap'),
-      runtimeActionOptions =
+      runtimeActionOptions = timeCalendarActionComponent(
         renderComponentRecord.type === 'camera' && renderComponentRecord.bindings?.entity?.entityId && !call
           ? {
               ...renderComponentRecord,
@@ -451,7 +453,8 @@ export function renderComponent(
             }
           : renderComponentRecord.type === 'weather'
             ? weatherActionComponent(renderComponentRecord)
-            : renderComponentRecord
+            : renderComponentRecord,
+      )
     if (
       (renderComponentRecord.type === 'light-statistics' &&
         componentHostElement.classList.add('hb-runtime-fitted-hit-area'),

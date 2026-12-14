@@ -1087,14 +1087,22 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                 // | 30k  |   720,454    |   303,106| 92       | 是（详情 chunk 82,092B） |
                 // | 28k  |   720,832    |   303,106| 96       | 否 |
                 // | 20k  |   721,057    |   303,106| 140      | 否 |
-                // 28_000 是「预算通过 + 两页懒加载边界不被 shared 合并打穿」同时成立的最大
-                // 阈值（30_000 起边界失效），JS chunk 数比 48_000 多 27 个、仍为两位数。
+                // Vite 8.4.3（rolldown 1.4）下 28_000 会把入口集不同的 chunk 合并：
+                // `studio-startup`（index 也静态引用）与仅属于 StudioView/lifecycle 的
+                // 3D 编辑模块被并进同一个 365KB `shared~index~StudioView~lifecycle`，
+                // 入口被迫整份加载，首屏 raw 从 ~720KB 涨到 984KB（dist-budget 失败）。
+                // 降到 1_000 等价于关闭跨入口集合并，首屏 raw 回到 560KB；chunk 变多
+                // 但只影响懒加载边界，devices 详情页仍不被首屏连带下载。
                 //
                 // 改这个值必须重跑 `bun run gate:build`（结构断言会经 chunk 图核对顶层常量顺序），并抽查
                 // devices 路由的 chunk 是否又 import 了 DetailPage 所在的 chunk。
                 name: 'shared',
+                // Vite 8.4.3 起，入口 chunk 若只剩纯 import/export 会被内联并从产物中删掉
+                // （index-*.js / index-*.css 随之消失，HTML 还会把所有依赖改写成
+                // <script type="module">）。入口模块必须留在入口 chunk 里，不能被兜底组收走。
+                test: /^(?!.*(?:[\\/]src[\\/]main\.ts|[\\/]index\.html)(?:$|\?))(?!.*\.css(?:$|\?))/,
                 entriesAware: true,
-                entriesAwareMergeThreshold: 28_000,
+                entriesAwareMergeThreshold: 1_000,
                 priority: 1,
               },
             ],

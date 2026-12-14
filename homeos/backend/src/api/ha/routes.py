@@ -108,6 +108,8 @@ MAX_RUNTIME_ENTITIES = 1000
 # 实时连接的授权复检间隔（秒）：连接建立后授权仍可能到期或被吊销，
 # 长连必须周期性回看，否则一份过期授权可以靠一条已建立的连接无限用下去。
 RUNTIME_LICENSE_CHECK_SECONDS = 30
+#: 实时连接收尾（关闭/写尾日志）的最长等待秒数，避免慢客户端拖住清理。
+RUNTIME_CLOSE_TIMEOUT_SECONDS = 2
 
 
 def _runtime_access_cache_seconds(websocket: WebSocket) -> float:
@@ -1094,6 +1096,17 @@ class _RuntimeSubscriptionState:
         self.supports_state_batch = False
 
 
+def _runtime_snapshot_frame(hub: Any, states: list[dict]) -> dict:
+    """0.9.6 快照帧：携带来源身份与连接态，前端据此判定实时状态能否采信。"""
+    frame: dict = {"type": "snapshot", "states": states}
+    source = getattr(hub, "runtime_source_identity", "")
+    if source:
+        frame["haSource"] = source
+    if not getattr(hub, "runtime_online", False):
+        frame["haConnected"] = False
+    return frame
+
+
 async def _send_runtime_state_frames(
     states: list[dict], subscription: _RuntimeSubscriptionState, send_licensed
 ) -> bool:
@@ -1161,7 +1174,7 @@ async def _runtime_subscribe_and_stream(
             await studio_ha.add_runtime_entity_watch(added, ensure_states=False)
         runtime_queue_put(
             subscription.queue,
-            {"type": "snapshot", "states": await studio_ha.state_hub.snapshot(next_ids)},
+            _runtime_snapshot_frame(studio_ha.state_hub, await studio_ha.state_hub.snapshot(next_ids)),
         )
         await _runtime_log(
             websocket,
@@ -1175,7 +1188,9 @@ async def _runtime_subscribe_and_stream(
         # 先清握手期残留帧再取快照：快照本身已经包含它们。
         drain_runtime_queue_now(subscription.queue)
         initial_snapshot = await websocket.app.state.studio_ha.state_hub.snapshot(entity_ids)
-        if not await send_licensed({"type": "snapshot", "states": initial_snapshot}):
+        if not await send_licensed(
+            _runtime_snapshot_frame(websocket.app.state.studio_ha.state_hub, initial_snapshot)
+        ):
             return
         # 首个状态帧必须无条件下发（不依赖订阅队列里是否残留过事件）：墙屏需要立刻知道
         # 中枢此刻是否在线，否则「HA 掉线」与「设备关着」在界面上完全一样。

@@ -81,7 +81,8 @@ function bindMaterialThemeChangeListener(runtime: StudioAppRuntime): void {
         if (theme) applyEditorMaterialTheme(runtime, theme)
       })
       .catch(() => {
-        /* 主题已删 / 网络问题：保持当前观感 */
+        /* 主题已删 / 网络问题：保持当前观感，并提示用户上次的主题仍在显示。 */
+        runtime.showToast('材质主题更新失败，暂时显示上次的主题', 'error')
       })
   }
   globalThis.addEventListener?.('hb-material-themes-changed', refresh)

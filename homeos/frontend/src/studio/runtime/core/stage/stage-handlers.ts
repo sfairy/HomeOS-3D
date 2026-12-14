@@ -1981,6 +1981,7 @@ export function createRunFrame(host: StageHandlersHost) {
         moving:
           host.startupProgress > 0 && (host.curtainMotion.isMoving() || host.nextCoverFeedbackDelay() <= 1000 / 30),
       })
+    host.cameraViews.tick(frameTimestamp)
     const tick = host.presenceWaves.tick(frameTimestamp),
       environmentAnimating = host.environmentScene.tick(frameTimestamp),
       tickDeviceMist = host.deviceMist?.tick(frameTimestamp),
@@ -2084,6 +2085,7 @@ export function createRunFrame(host: StageHandlersHost) {
         host.rangehoodAirflow?.nextDelay() ?? Infinity,
         host.nasStatus.nextDelay(),
         host.projectorStatus.nextDelay(),
+        host.cameraViews.nextDelay(frameTimestamp),
         ...Object.values<{ nextDelay: () => number }>(host.speakerStatusByModelType).map((speakerTickerForDelay) =>
           speakerTickerForDelay.nextDelay(),
         ),

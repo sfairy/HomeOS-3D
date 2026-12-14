@@ -59,6 +59,14 @@ class HATestRequest(HAConnectionInput):
     pass
 
 
+class CoverControlRef(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    project_id: str = Field(alias="projectId", min_length=1, max_length=255)
+    id: str = Field(min_length=1, max_length=255)
+    popup_id: str | None = Field(default=None, alias="popupId", min_length=1, max_length=255)
+
+
 class HAServiceCallRequest(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
@@ -66,9 +74,13 @@ class HAServiceCallRequest(BaseModel):
     service: str = Field(min_length=1, max_length=64, pattern="^[a-z0-9_]+$")
     entity_id: str = Field(alias="entityId", min_length=3, max_length=255, pattern="^[a-z0-9_]+\\.[a-z0-9_]+$")
     data: dict[str, Any] = Field(default_factory=dict)
+    #: 0.9.6：窗帘控件位置（梦幻帘/普通轨道判定用）；其它域可省略。
+    cover_binding: CoverControlRef | None = Field(default=None, alias="coverBinding")
+    dream_blades: bool = Field(default=False, alias="dreamBlades")
     #: 同一用户手势的幂等键（前端生成，自动重试时复用）。缺省时不去重 ——
     #: 「连按两次更亮」是两次独立手势，不该被服务端窗口合并掉。
     idempotency_key: str | None = Field(default=None, alias="idempotencyKey", max_length=128)
+    expected_ha_source: str | None = Field(default=None, alias="expectedHaSource", max_length=128)
 
 
 class HABrowseMediaRequest(BaseModel):
@@ -104,9 +116,19 @@ class ProjectDraftUpdate(BaseModel):
     global_popup_revision: int | None = Field(default=None, alias="globalPopupRevision", ge=1)
     global_popups_dirty: bool = Field(default=True, alias="globalPopupsDirty")
     document: dict[str, Any]
+    #: 撤销删除全局弹窗时，带回其它仪表盘被清空引用的撤销回执。
+    popup_undo: list[dict[str, Any]] = Field(default_factory=list, alias="popupUndo")
     #: 调用方「以为自己连的是哪台 HA」。换 HA 后旧页面保存会 409，
     #: 而不是把旧页面里的实体绑定悄悄写进新机器的项目。
     expected_ha_source: str | None = Field(default=None, alias="expectedHaSource", max_length=128)
+
+
+class DraftPreviewLease(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, extra="forbid")
+
+    history_assets: list[str] | None = Field(default=None, alias="historyAssets", max_length=1000)
+    scenes: list[str] = Field(default_factory=list, max_length=1000)
+    exports: list[str] = Field(default_factory=list, max_length=1000)
 
 
 class ProjectBindingCheckRequest(BaseModel):

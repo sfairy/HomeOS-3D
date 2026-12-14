@@ -23,8 +23,7 @@ type IndicatorFieldFactory = (rowContainer: any, rowLabel: any, rowControl: any)
 type IndicatorNodeFactory = (tagName: string, className?: string, text?: string) => any
 
 type IndicatorEntitySupport =
-  | { supported: false; reason: string; numeric?: undefined }
-  | { supported: true; reason?: undefined; numeric: boolean }
+  { supported: false; reason: string; numeric?: undefined } | { supported: true; reason?: undefined; numeric: boolean }
 
 /**
  * 实体是否可作为指示灯依据。
@@ -85,8 +84,34 @@ export function indicatorConditionFields({
     support = indicatorEntitySupport(entity, raw),
     unit = newState?.attributes?.unit_of_measurement || entity?.attributes?.unit_of_measurement || '',
     statusChoices = deviceIndicatorChoices(entity, raw),
-    isNumericRule = rule?.kind === 'numeric',
-    modeSelect = node('select')
+    isNumericRule = rule?.kind === 'numeric'
+  // 0.9.6：两态提醒（健康/异常）只用下拉选“提醒状态”，另一态自动作为恢复状态。
+  const healthChoices = statusChoices?.options
+  if (role === 'health' && !rule?.active && healthChoices?.length === 2) {
+    const healthStateSelect = node('select')
+    for (const { value: choiceValue, label: choiceLabel } of [
+      { value: '', label: '请选择提醒状态' },
+      ...healthChoices,
+    ]) {
+      const choiceOption = node('option', '', choiceLabel)
+      choiceOption.value = choiceValue
+      healthStateSelect.append(choiceOption)
+    }
+    healthStateSelect.value = ''
+    field(body, '提醒状态', healthStateSelect)
+    return {
+      readRule() {
+        const selectedState = healthStateSelect.value
+        if (!healthChoices.some((choice: any) => choice.value === selectedState)) throw Error('请选择提醒状态。')
+        return {
+          entityId: rule?.entityId,
+          active: selectedState,
+          inactive: healthChoices.find((choice: any) => choice.value !== selectedState)!.value,
+        }
+      },
+    }
+  }
+  const modeSelect = node('select')
   modeSelect.setAttribute('aria-label', '判断方式')
   for (const [modeValue, modeLabel] of [
     ['state', '文字／状态匹配'],

@@ -54,7 +54,13 @@ import {
   airerReportedPosition,
   coverPendingDisplayPosition,
   coverPositionReachedTarget,
+  coverSupportsService,
+  coverTiltEndpoints,
+  coverTiltLegend,
   dreamCurtainIsRetracted,
+  hasNativeCoverTilt,
+  reportedCoverPosition,
+  reportedCoverState,
   learnAirerPositionCalibration,
   physicalCoverState,
   relatedWaterHeaterEntities,
@@ -74,6 +80,8 @@ import {
   selectedRelatedEntities as selectedRelatedEntitiesImpl,
 } from '../shared/related-entities'
 import { shellConfirm } from '@/studio/platform/shell-chrome'
+import { dreamBladesAllowed } from '@/studio/runtime/cover/dream-blades'
+import { createCoverPositionRow, createNativeCoverTiltControls } from '@/studio/runtime/cover/cover-position-controls'
 
 export function createCapabilityDetailsControls(
   this: PanelRenderer,
@@ -1837,51 +1845,29 @@ export function createCoverDetailsControls(
 ): ComponentControllerElement {
   const coverControlsPanel: ComponentControllerElement = document.createElement('section')
   ;(coverControlsPanel.className = 'hb-cover-details-controls'), (coverControlsPanel.inert = !isCoverInteractive)
-  const coverPositionField = domElement(document, 'label', 'hb-cover-details-position')
-  const coverPositionHeading = domElement(document, 'span', 'hb-cover-details-position-heading')
-  const coverPositionLabel = document.createElement('strong')
-  coverPositionLabel.textContent = isTilt ? '叶片角度' : isAirer ? '晾杆高度' : '开合位置'
-  const coverPositionOutputElement = document.createElement('output')
-  coverPositionHeading.append(coverPositionLabel, coverPositionOutputElement)
-  const coverPositionSlider = document.createElement('input')
-  ;(coverPositionSlider.type = 'range'),
-    coverPositionSlider.classList.add('hb-range'),
-    (coverPositionSlider.min = '0'),
-    (coverPositionSlider.max = '100'),
-    (coverPositionSlider.step = '1')
-  const coverPositionLegend = document.createElement('span')
-  ;(coverPositionLegend.className = 'hb-cover-details-position-legend'),
-    isTilt
-      ? coverPositionLegend.append(
-          Object.assign(document.createElement('small'), {
-            textContent: '0 · 正向闭合',
-          }),
-          Object.assign(document.createElement('small'), {
-            textContent: '50 · 90°打开',
-          }),
-          Object.assign(document.createElement('small'), {
-            textContent: '100 · 反向闭合',
-          }),
-        )
-      : isAirer
-        ? coverPositionLegend.append(
-            Object.assign(document.createElement('small'), {
-              textContent: '下降',
-            }),
-            Object.assign(document.createElement('small'), {
-              textContent: '升起',
-            }),
-          )
-        : coverPositionLegend.append(
-            Object.assign(document.createElement('small'), {
-              textContent: '关闭',
-            }),
-            Object.assign(document.createElement('small'), {
-              textContent: '打开',
-            }),
-          ),
-    coverPositionField.append(coverPositionHeading, coverPositionSlider, coverPositionLegend)
+  const positionRow = createCoverPositionRow(
+    isTilt ? '叶片角度' : isAirer ? '晾杆高度' : '开合位置',
+    isTilt ? ['0 · 一侧闭合', '50 · 90°打开', '100 · 反向闭合'] : isAirer ? ['下降', '升起'] : ['关闭', '打开'],
+  )
+  const coverPositionField = positionRow.root
+  const coverPositionOutputElement = positionRow.output
+  const coverPositionSlider = positionRow.slider
+  const coverDefaultLegend = isTilt
+    ? ['0 · 一侧闭合', '50 · 90°打开', '100 · 反向闭合']
+    : isAirer
+      ? ['下降', '升起']
+      : ['关闭', '打开']
   const coverActionsRow = domElement(document, 'div', 'hb-cover-details-actions')
+  const coverNativeTiltControls = createNativeCoverTiltControls(async (tiltService, tiltData) => {
+    const restoreCoverTiltFeedback = this.captureDeviceFeedback()
+    try {
+      await this.callEntityService('cover', tiltService, coverDetailsEntityId, tiltData)
+    } catch (tiltControlError: any) {
+      restoreCoverTiltFeedback()
+      this.options.onError?.(tiltControlError)
+    }
+  })
+  coverNativeTiltControls.root.hidden = true
   const openCoverService = 'open_cover',
     stopCoverService = 'stop_cover',
     closeCoverService = 'close_cover',
@@ -1957,7 +1943,9 @@ export function createCoverDetailsControls(
       (coverActionLabel.textContent = coverAction.label),
       coverActionButton.append(coverActionIcon, coverActionLabel),
       coverActionButton.addEventListener('click', async () => {
-        if (isCoverInteractive) {
+        if (coverActionButton.disabled || !isCoverInteractive || coverActionButton.classList.contains('is-pending'))
+          return
+        {
           isTilt &&
             typeof coverAction.curtainRetracted == 'boolean' &&
             coverControlsPanel.beginDreamCurtainMotion?.(coverAction.curtainRetracted),
@@ -1993,7 +1981,7 @@ export function createCoverDetailsControls(
         }
       }),
       coverActionsRow.append(coverActionButton),
-      coverActionButton
+      { button: coverActionButton, definition: coverAction }
     )
   })
   let coverPositionStateSnapshot = positionStateOption,
@@ -2009,23 +1997,32 @@ export function createCoverDetailsControls(
       )
   }
   syncCoverDerivedState()
-  let coverStateText = String(coverStateObject?.state || '')
+  let coverStateText = String(coverStateObject?.state || ''),
+    currentTiltControlMode = isTiltMode
+  const reversedCoverAxis = isMotorReversed && !isAirer && !isTilt && !isTiltMode
+  const coverStateAvailable = (positionSourceState: any) => {
+    const source = reportedCoverState(positionSourceState)
+    return source?.available !== false && ['open', 'closed', 'opening', 'closing'].includes(String(source?.state || ''))
+  }
+  const reverseAxisValue = (value: number) => (reversedCoverAxis ? 100 - value : value)
   const resolveCoverPosition = (positionSourceState: any) => {
+    const source = reportedCoverState(positionSourceState)
+    if (!coverStateAvailable(source)) return null
     const computedCoverPosition = isAirer
-      ? airerReportedPosition(coverPositionStateSnapshot, positionSourceState, positionCalibration)
-      : Number(positionSourceState?.attributes?.[isTiltMode ? 'current_tilt_position' : 'current_position'])
-    if (Number.isFinite(computedCoverPosition)) {
+      ? airerReportedPosition(coverPositionStateSnapshot, source, positionCalibration)
+      : reportedCoverPosition(source?.attributes?.[isTiltMode ? 'current_tilt_position' : 'current_position'])
+    if (computedCoverPosition !== null) {
       const clampedPosition = Math.max(0, Math.min(100, computedCoverPosition))
       return isAirer
         ? airerPresentationPositionForState(
             clampedPosition,
-            coverStateText || positionSourceState?.state,
+            coverStateText || source?.state,
             positionCalibration,
             isMotorReversed,
           )
-        : clampedPosition
+        : reverseAxisValue(clampedPosition)
     }
-    return positionSourceState?.state === 'open' ? 100 : 0
+    return !isTilt && !isTiltMode && source?.state === 'closed' ? reverseAxisValue(0) : null
   }
   let primaryCoverState = coverStateObject,
     resolvedCoverPosition = resolveCoverPosition(coverStateObject),
@@ -2039,7 +2036,8 @@ export function createCoverDetailsControls(
     // 下三个缓存记录「上一次真正写进 DOM / classList 的值」，逐帧调用时用来跳过重复写入
     appliedCoverSliderText = '',
     appliedCoverPercentText = '',
-    appliedCoverActionPhase = ''
+    appliedCoverActionPhase = '',
+    lastCoverTiltEndpoints: any = undefined
   const clearCoverMotionTimers = () => {
       window.cancelAnimationFrame(coverHandleIndex), (coverHandleIndex = 0)
     },
@@ -2050,22 +2048,24 @@ export function createCoverDetailsControls(
       appliedCoverActionPhase = coverMotionPhase
       const activeCoverService =
         coverMotionPhase === 'opening' ? openCoverService : coverMotionPhase === 'closing' ? closeCoverService : ''
-      for (const coverActionButtonElement of coverActionEntries)
+      for (const { button: coverActionButtonElement } of coverActionEntries)
         coverActionButtonElement.classList.toggle(
           'is-active',
           coverActionButtonElement.dataset.coverAction === activeCoverService,
         )
     },
     updateCoverPosition = (nextCoverPosition: any, coverMotionPhase = '') => {
-      displayCoverPosition = Math.max(0, Math.min(100, Number(nextCoverPosition) || 0))
-      const coverSliderText = String(displayCoverPosition),
-        coverPercentText = Math.round(displayCoverPosition) + '%'
+      displayCoverPosition =
+        nextCoverPosition === null ? null : Math.max(0, Math.min(100, Number(nextCoverPosition) || 0))
+      const coverSliderText = String(displayCoverPosition ?? 0),
+        coverPercentText = displayCoverPosition === null ? '位置未知' : Math.round(displayCoverPosition) + '%'
       // 滑块与轨道进度必须跟手（逐帧写），但写同一个值是纯浪费：起手那帧位置就等于起点，
       // 且设备状态推送触发的 syncCoverDetails 里位置多数时候根本没变。
       if (coverSliderText !== appliedCoverSliderText) {
         appliedCoverSliderText = coverSliderText
         coverPositionSlider.value = coverSliderText
-        applyRangeProgressCss(coverPositionSlider, displayCoverPosition + '%')
+        applyRangeProgressCss(coverPositionSlider, (displayCoverPosition ?? 0) + '%')
+        coverPositionSlider.style.setProperty('--hb-cover-position-progress', `${displayCoverPosition ?? 0}%`)
       }
       // 百分比文案是取整后的整数，1% 以内的位移不该重写文本节点
       if (coverPercentText !== appliedCoverPercentText) {
@@ -2078,12 +2078,12 @@ export function createCoverDetailsControls(
       onCoverVisualChange?.({
         position: displayCoverPosition,
         state: coverMotionPhase,
+        tiltEndpoints: lastCoverTiltEndpoints,
       })
     }
   ;(coverControlsPanel.setDreamCurtainRetracted = (retractedState, isCurtainMoving = false) => {
     isTilt &&
       ((isCurtainRetractedState = !!retractedState),
-      (coverPositionSlider.disabled = !isCoverInteractive),
       onCurtainPositionChange?.({
         retracted: isCurtainRetractedState,
         moving: !!isCurtainMoving,
@@ -2103,6 +2103,10 @@ export function createCoverDetailsControls(
     }),
     (coverControlsPanel.beginCoverMotion = (targetCoverPosition, coverMotionPhaseName) => {
       clearCoverMotionTimers(), (airerHoldPosition = null), (airerHoldExpiryMs = 0)
+      if (displayCoverPosition === null) {
+        coverMotionState = null
+        return
+      }
       const motionStartPosition = displayCoverPosition,
         motionTargetPosition = Math.max(0, Math.min(100, Number(targetCoverPosition) || 0))
       coverMotionState = {
@@ -2138,7 +2142,7 @@ export function createCoverDetailsControls(
     (coverControlsPanel.holdCoverPosition = (holdCoverPosition) => {
       clearCoverMotionTimers(), (airerHoldPosition = null), (airerHoldExpiryMs = 0)
       const holdTargetPosition = Math.max(0, Math.min(100, Number(holdCoverPosition) || 0)),
-        holdInitialPosition = resolvedCoverPosition,
+        holdInitialPosition = resolvedCoverPosition ?? 0,
         holdDirection = holdTargetPosition >= holdInitialPosition ? 1 : -1,
         holdMotionPhase =
           isTilt || Math.abs(holdTargetPosition - holdInitialPosition) < 0.5
@@ -2168,7 +2172,69 @@ export function createCoverDetailsControls(
     const currentServerPosition =
       isAirer && airerHoldPosition !== null ? airerHoldPosition : resolveCoverPosition(primaryStateSource)
     resolvedCoverPosition = currentServerPosition
-    const serverStateText = String(primaryStateSource?.state || '')
+    const reportedSourceState = reportedCoverState(primaryStateSource)
+    const serverStateText = String(reportedSourceState?.state || '')
+    const coverAttributes = reportedSourceState?.attributes || {}
+    const coverAvailable = coverStateAvailable(reportedSourceState)
+    const coverHasTiltFeedback = hasNativeCoverTilt(coverAttributes)
+    const coverEffectiveTiltMode = isTiltMode || coverHasTiltFeedback
+    currentTiltControlMode = coverEffectiveTiltMode
+    const coverNativeTilt = !isAirer && !isTilt && coverHasTiltFeedback
+    const coverPositionService = coverEffectiveTiltMode ? 'set_cover_tilt_position' : 'set_cover_position'
+    const coverPositionControlSupported =
+      (isAirer && !!coverCommandEntityId) || coverSupportsService(coverAttributes, coverPositionService)
+    const dreamBladesPermitted =
+      !isTilt || dreamBladesAllowed(reportedSourceState, coverHasTiltFeedback, isMotorReversed)
+    coverPositionSlider.disabled =
+      !isCoverInteractive || !coverAvailable || !dreamBladesPermitted || !coverPositionControlSupported
+    if (coverPositionSlider.disabled) {
+      clearCoverMotionTimers()
+      coverMotionState = null
+    }
+    for (const { button: actionButton, definition: actionDefinition } of coverActionEntries) {
+      const airerActionSupported =
+        isAirer &&
+        ((!!actionDefinition.action && !!(airerActionEntityIds as any)[actionDefinition.action]) ||
+          (!!coverCommandEntityId && ['up', 'down'].includes(actionDefinition.action)))
+      actionButton.disabled =
+        !isCoverInteractive ||
+        !coverAvailable ||
+        !(airerActionSupported || coverSupportsService(coverAttributes, actionDefinition.service))
+      actionButton.classList.toggle('is-disabled', actionButton.disabled)
+    }
+    coverControlsPanel.classList.toggle('has-native-tilt', coverNativeTilt)
+    coverNativeTiltControls.sync(reportedSourceState, coverNativeTilt, coverAvailable, isCoverInteractive)
+    if (coverNativeTilt) {
+      coverActionsRow.hidden = !coverActionEntries.some(({ definition: actionDefinition }) =>
+        isAirer
+          ? (!!actionDefinition.action && !!(airerActionEntityIds as any)[actionDefinition.action]) ||
+            (!!coverCommandEntityId && ['up', 'down'].includes(actionDefinition.action))
+          : coverSupportsService(coverAttributes, actionDefinition.service),
+      )
+      coverPositionField.hidden =
+        coverActionsRow.hidden &&
+        !coverSupportsService(coverAttributes, 'set_cover_position') &&
+        reportedCoverPosition(coverAttributes.current_position) === null
+    } else {
+      coverActionsRow.hidden = false
+      coverPositionField.hidden = false
+    }
+    if (isTilt) {
+      const dreamTiltEndpoints = coverHasTiltFeedback ? coverTiltEndpoints(coverAttributes) : undefined
+      lastCoverTiltEndpoints = dreamTiltEndpoints
+      positionRow.setLegend(dreamTiltEndpoints?.declared ? coverTiltLegend(dreamTiltEndpoints) : coverDefaultLegend)
+    }
+    if (!coverAvailable) {
+      clearCoverMotionTimers()
+      coverMotionState = null
+      dreamCurtainTarget = null
+      isCoverMotionActive = false
+      isTilt && coverControlsPanel.setDreamCurtainRetracted?.(false)
+      updateCoverPosition(null, 'unavailable')
+      appliedCoverPercentText = '不可用'
+      coverPositionOutputElement.textContent = '不可用'
+      return
+    }
     if (isTilt) {
       const physicalState = physicalCoverState(serverStateText, isMotorReversed),
         isAirerCurtainRetracted = dreamCurtainIsRetracted(serverStateText, isMotorReversed)
@@ -2240,15 +2306,17 @@ export function createCoverDetailsControls(
   }
   return (
     coverPositionSlider.addEventListener('pointerdown', () => {
-      ;(isCoverMotionActive = true), clearCoverMotionTimers(), (coverMotionState = null)
+      coverPositionSlider.disabled ||
+        ((isCoverMotionActive = true), clearCoverMotionTimers(), (coverMotionState = null))
     }),
     coverPositionSlider.addEventListener('input', () => {
+      if (coverPositionSlider.disabled) return
       ;(isCoverMotionActive = true), clearCoverMotionTimers(), (coverMotionState = null)
       const sliderPositionValue = Number(coverPositionSlider.value)
       updateCoverPosition(sliderPositionValue, isTilt ? '' : sliderPositionValue > 0 ? 'open' : 'closed')
     }),
     coverPositionSlider.addEventListener('change', async () => {
-      if (((isCoverMotionActive = false), !isCoverInteractive)) return
+      if (((isCoverMotionActive = false), !isCoverInteractive || coverPositionSlider.disabled)) return
       const sliderTargetValue = Number(coverPositionSlider.value),
         airerDevicePosition = airerDevicePositionImpl(sliderTargetValue, positionCalibration)
       coverControlsPanel.holdCoverPosition!(sliderTargetValue)
@@ -2259,10 +2327,10 @@ export function createCoverDetailsControls(
             })
           : await this.callEntityService(
               'cover',
-              isTiltMode ? 'set_cover_tilt_position' : 'set_cover_position',
+              currentTiltControlMode ? 'set_cover_tilt_position' : 'set_cover_position',
               coverDetailsEntityId,
               {
-                [isTiltMode ? 'tilt_position' : 'position']: sliderTargetValue,
+                [currentTiltControlMode ? 'tilt_position' : 'position']: sliderTargetValue,
               },
             )
       } catch (coverSyncError: any) {
@@ -2274,7 +2342,7 @@ export function createCoverDetailsControls(
     coverPositionSlider.addEventListener('pointercancel', () => {
       ;(isCoverMotionActive = false), syncCoverDetails(primaryCoverState)
     }),
-    coverControlsPanel.append(coverPositionField, coverActionsRow),
+    coverControlsPanel.append(coverPositionField, coverNativeTiltControls.root, coverActionsRow),
     (coverControlsPanel.syncCoverState = (coverStateSourceArg) =>
       syncCoverDetails(coverStateSourceArg, {
         primary: true,
@@ -2300,7 +2368,11 @@ export function createCoverDetailsControls(
         syncCoverDetails(primaryCoverState)
     }),
     (coverControlsPanel.cleanupCoverDetails = () => {
-      clearCoverMotionTimers(), (coverMotionState = null), (dreamCurtainTarget = null), (isCoverMotionActive = false)
+      clearCoverMotionTimers(),
+        (coverMotionState = null),
+        (dreamCurtainTarget = null),
+        (isCoverMotionActive = false),
+        coverNativeTiltControls.root.remove()
     }),
     syncCoverDetails(coverStateObject, {
       primary: true,

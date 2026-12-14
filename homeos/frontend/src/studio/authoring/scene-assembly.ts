@@ -34,6 +34,7 @@ import { mergeStaticItemMeshesCore } from './items/batching'
 import { BATCH_FALLBACK, reportDegradation, reportDegradationRecovered } from '../shared/degradation'
 import { compactStaticDeviceParts } from './items/batching'
 import { isCourtyardPlanItem } from './plan/courtyard-palette'
+import { courtyardGateModelId, isCourtyardGate } from '../shared/courtyard-gates'
 import {
   courtyardBoundaryPoints,
   courtyardFootprintLoops as courtyardFootprintLoopsImpl,
@@ -505,6 +506,7 @@ export function batchSharedMeshes(runtime: StudioAppRuntime, batchSceneRoot: any
           'suv',
           'scooter',
         ].includes(batchItem.type)) ||
+      isCourtyardGate(batchItem) ||
       runtime.createSelectionRef('item', batchItem.id)
     )
       continue
@@ -699,51 +701,55 @@ export function buildLayerGroup(
     if (lampItemTypeSet.has(layerItem.type) !== isLightsLayer) continue
     const world = floorWorldMapper.toWorld(layerItem)
     if (layerItem.type === 'flooropening') continue
-    const layerItemModel = runtime.buildItemModel(layerItem, lightsLayerSpecs)
+    const layerItemModel = runtime.buildItemModel(layerItem, lightsLayerSpecs),
+      layerModelId = isCourtyardGate(layerItem) ? courtyardGateModelId(layerItem.id) : layerItem.id
     runtime.isEmbeddedStage &&
       !runtime.createSelectionRef('item', layerItem.id) &&
       compactStaticDeviceParts(THREE, layerItemModel, layerItem.type, buildStaticMaterialKey),
       runtime.isEmbeddedStage &&
         Object.assign(layerItemModel.userData, {
-          editorModelId: layerItem.id,
+          editorModelId: layerModelId,
           editorFloorId: runtime.appCtx.activeFloorId,
         }),
       runtime.isEmbedStageMode &&
         ['smallcar', 'suv', 'scooter'].includes(layerItem.type) &&
         (layerItemModel.userData.preserveDetailedSurface = true),
       runtime.isEmbeddedStage &&
-        [
-          'airer',
-          'fan',
-          'ceiling-fan',
-          'exhaust-fan',
-          'storagewaterheater',
-          'gaswaterheater',
-          'airpurifier',
-          'wallac',
-          'floorac',
-          'airoutlet',
-          'curtain',
-          'nas',
-          'fridge',
-          'freezer',
-          'dishwasher',
-          'washer',
-          'dryer',
-          'plant',
-          'camera',
-          'presence',
-          'speaker',
-          'tv',
-          'robotvacuum',
-          'smallcar',
-          'suv',
-          'scooter',
-        ].includes(layerItem.type) &&
-        ((layerItemModel.userData.environmentModelId = layerItem.id),
-        (layerItemModel.userData.environmentModelType = ['smallcar', 'suv', 'scooter'].includes(layerItem.type)
-          ? 'smallcar'
-          : layerItem.type),
+        (isCourtyardGate(layerItem) ||
+          [
+            'airer',
+            'fan',
+            'ceiling-fan',
+            'exhaust-fan',
+            'storagewaterheater',
+            'gaswaterheater',
+            'airpurifier',
+            'wallac',
+            'floorac',
+            'airoutlet',
+            'curtain',
+            'nas',
+            'fridge',
+            'freezer',
+            'dishwasher',
+            'washer',
+            'dryer',
+            'plant',
+            'camera',
+            'presence',
+            'speaker',
+            'tv',
+            'robotvacuum',
+            'smallcar',
+            'suv',
+            'scooter',
+          ].includes(layerItem.type)) &&
+        ((layerItemModel.userData.environmentModelId = layerModelId),
+        (layerItemModel.userData.environmentModelType = isCourtyardGate(layerItem)
+          ? 'door'
+          : ['smallcar', 'suv', 'scooter'].includes(layerItem.type)
+            ? 'smallcar'
+            : layerItem.type),
         (layerItemModel.userData.environmentFloorId = runtime.appCtx.activeFloorId),
         /*
          * 开合件是车身的**子节点**（`mountCarOpeningParts` 挂进来的），
@@ -864,7 +870,12 @@ export function sceneCacheDescriptor(runtime: StudioAppRuntime, descriptorWidth:
       stableCacheJSON({
         ...(floors.some((floorRecord: any) => floorRecord.scene.items.some(isCourtyardDrawing))
           ? {
-              courtyardGeometry: 'v5-foundation-finish-perimeter',
+              courtyardGeometry: 'v6-courtyard-cutouts-and-gates',
+            }
+          : {}),
+        ...(floors.some((floorRecord: any) => floorRecord.scene.floorRegions?.length)
+          ? {
+              floorFinishGeometry: 'v5-region-owned-cap',
             }
           : {}),
         version: RENDER_CACHE_VERSION,
@@ -872,8 +883,13 @@ export function sceneCacheDescriptor(runtime: StudioAppRuntime, descriptorWidth:
         windowGeometry: 'v2-opening-clearance',
         regionFalloff: 'v2-broad',
         regionLightGain: 'v3-default80',
-        wallUnion: 'v3-near-collinear',
-        scene: cacheSceneDescriptor(floors),
+        wallUnion: 'v5-joined-corner-openings',
+        standardLighting: 'v5-shadow-frame-recovery',
+        scene: cacheSceneDescriptor(
+          floors,
+          runtime.getActiveFloor()?.id ?? null,
+          materialThemeController().contentSignature() || null,
+        ),
         // `Pc.contextKey` 的第一项：隐藏 / 显示会改变这一层该画什么，
         // 缓存描述里不带它就会复用隐藏前的渲染结果。**逐层**取指纹 ——
         // 全楼视图下在第 2 层隐藏物件，第 1 层是当前层，只取当前层会漏。
@@ -1289,6 +1305,7 @@ export function applyItemOptimization(
       selected: runtime.createSelectionRef('item', itemRecordRef.id),
       staticMaterialKey: buildStaticMaterialKey,
       staticVertexTint: runtime.isEmbeddedStage,
+      articulateCourtyardGate: runtime.isEmbeddedStage,
     },
   )
   return (runtime.publishModelLoadState(), addExternalItemModel)
@@ -1646,59 +1663,63 @@ export function buildStudioScene(deps: BuildStudioSceneDeps, { preserveLightCach
   for (const placedItem of drawableItemRecords) {
     const placedItemWorldPoint = planPointToWorld(placedItem)
     const itemModel = buildItemModel(
-      placedItem.type === 'beam' && sceneStructurePillars.length
-        ? {
-            ...placedItem,
-            structurePillars: sceneStructurePillars,
-            pixelsPerMeter: buildStudioSceneScenePixelsPerMeter,
-          }
-        : placedItem,
-      lightSourceSpecs,
-    )
+        placedItem.type === 'beam' && sceneStructurePillars.length
+          ? {
+              ...placedItem,
+              structurePillars: sceneStructurePillars,
+              pixelsPerMeter: buildStudioSceneScenePixelsPerMeter,
+            }
+          : placedItem,
+        lightSourceSpecs,
+      ),
+      placedModelId = isCourtyardGate(placedItem) ? courtyardGateModelId(placedItem.id) : placedItem.id
     isEmbeddedStage &&
       !createSelectionRef('item', placedItem.id) &&
       compactStaticDeviceParts(THREE, itemModel, placedItem.type, buildStaticMaterialKey),
       isEmbeddedStage &&
         Object.assign(itemModel.userData, {
-          editorModelId: placedItem.id,
+          editorModelId: placedModelId,
           editorFloorId: appCtx.activeFloorId,
         }),
       isEmbedStageMode &&
         ['smallcar', 'suv', 'scooter'].includes(placedItem.type) &&
         (itemModel.userData.preserveDetailedSurface = true),
       isEmbeddedStage &&
-        [
-          'airer',
-          'fan',
-          'ceiling-fan',
-          'exhaust-fan',
-          'storagewaterheater',
-          'gaswaterheater',
-          'airpurifier',
-          'wallac',
-          'floorac',
-          'airoutlet',
-          'curtain',
-          'nas',
-          'fridge',
-          'freezer',
-          'dishwasher',
-          'washer',
-          'dryer',
-          'plant',
-          'camera',
-          'presence',
-          'speaker',
-          'tv',
-          'robotvacuum',
-          'smallcar',
-          'suv',
-          'scooter',
-        ].includes(placedItem.type) &&
-        ((itemModel.userData.environmentModelId = placedItem.id),
-        (itemModel.userData.environmentModelType = ['smallcar', 'suv', 'scooter'].includes(placedItem.type)
-          ? 'smallcar'
-          : placedItem.type),
+        (isCourtyardGate(placedItem) ||
+          [
+            'airer',
+            'fan',
+            'ceiling-fan',
+            'exhaust-fan',
+            'storagewaterheater',
+            'gaswaterheater',
+            'airpurifier',
+            'wallac',
+            'floorac',
+            'airoutlet',
+            'curtain',
+            'nas',
+            'fridge',
+            'freezer',
+            'dishwasher',
+            'washer',
+            'dryer',
+            'plant',
+            'camera',
+            'presence',
+            'speaker',
+            'tv',
+            'robotvacuum',
+            'smallcar',
+            'suv',
+            'scooter',
+          ].includes(placedItem.type)) &&
+        ((itemModel.userData.environmentModelId = placedModelId),
+        (itemModel.userData.environmentModelType = isCourtyardGate(placedItem)
+          ? 'door'
+          : ['smallcar', 'suv', 'scooter'].includes(placedItem.type)
+            ? 'smallcar'
+            : placedItem.type),
         (itemModel.userData.environmentFloorId = appCtx.activeFloorId),
         // 开合件子节点同步同一身份（见上一处同名注释）。
         itemModel.userData.hbCarOpeningParts &&

@@ -24,7 +24,9 @@ from sqlalchemy.orm import Session
 
 from homeos_shared.artifact_versions import DASHBOARD_SCHEMA_VERSION
 
+from .json_validation import require_finite_json
 from .projects.schema import StudioInteractionSync
+from .studio_draft import validate_studio_scene
 from ...platform.core.http.upload_limits import MAX_STUDIO3D_DRAFT_BYTES
 
 logger = logging.getLogger(__name__)
@@ -49,8 +51,10 @@ def encode_scene(scene: dict) -> str:
     上限放在序列化这一刻而不是依赖数据库触发器：触发器只会抛 IntegrityError，
     路由层拿不到「是体积超了」这个语义，用户看到的会是 500。
     """
+    validated = validate_studio_scene(scene)
+    require_finite_json(validated, message="户型图数据包含非法数值。")
     try:
-        encoded = json.dumps(scene, ensure_ascii=False, separators=(",", ":"))
+        encoded = json.dumps(validated, ensure_ascii=False, separators=(",", ":"))
     except (TypeError, ValueError) as error:
         raise HTTPException(422, "户型图数据无法序列化。") from error
     if len(encoded.encode("utf-8")) > MAX_STUDIO3D_DRAFT_BYTES:

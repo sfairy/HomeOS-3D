@@ -45,6 +45,9 @@ export function entityIdSupportsToggle(entityId: any) {
 function componentHasGo2rtcCameraSource(component: any) {
   return component?.properties?.cameraSource === 'go2rtc' && !!String(component?.properties?.go2rtcUrl || '').trim()
 }
+export function componentCalendarEnabled(component: any) {
+  return (component?.type === 'time' || component?.type === 'date') && component.properties?.calendarEnabled === true
+}
 export function componentActionIsSupported(
   component: any,
   action: any,
@@ -55,14 +58,20 @@ export function componentActionIsSupported(
     ['presence-sensor', 'flow-line', 'percentage-bar'].includes(component?.type)
   )
     return false
-  const targetEntityId = String(component?.bindings?.entity?.entityId || '')
+  const go2rtcCamera = component?.type === 'camera' && component.properties?.cameraSource === 'go2rtc'
+  const targetEntityId = go2rtcCamera ? '' : String(component?.bindings?.entity?.entityId || '')
   if (action.type === 'toggle') return entityIdSupportsToggle(targetEntityId)
   if (action.type === 'navigate') {
     const targetPath = String(action.target || '')
     return !!targetPath && (!allowedPagePaths || allowedPagePaths.has(targetPath))
   }
   const popupSource = actionPopupSource(action)
-  if (popupSource === 'current') return !!targetEntityId || componentHasGo2rtcCameraSource(component)
+  if (popupSource === 'current')
+    return !!(
+      targetEntityId ||
+      (go2rtcCamera && componentHasGo2rtcCameraSource(component)) ||
+      componentCalendarEnabled(component)
+    )
   if (popupSource === 'entity') return !!action.data?.entityId
   const popupId = String(action.data?.popupId || '')
   return !!popupId && (!allowedPopupIds || allowedPopupIds.has(popupId))

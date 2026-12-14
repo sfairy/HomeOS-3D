@@ -1,6 +1,7 @@
 import type { EditorResources } from '@/studio/platform/editor-resources'
 
 import { type StudioControlElement } from '../app-types'
+import { trimSharedGeometryCache } from '../shared-geometry-cache'
 
 /* 全局键盘/窗口消息短路（撤销重做、相机、导出快捷键等）。
  *
@@ -270,7 +271,14 @@ export function bindGlobalShortcuts(deps: Record<string, any>): void {
         itemModel = buildItemModel(furnitureExportItem)
       ;(itemModel.name = 'homeos-v1-' + furnitureExportType), itemModel.updateMatrixWorld(true)
       const jSON = itemModel.toJSON()
-      return (disposeObjectTree(itemModel), jSON)
+      disposeObjectTree(itemModel)
+      // 离线导出单件模型时，地毯几何缓存只增不减；超过阈值顺手按场景存活集修剪。
+      const exportedRugCache = appCtx.floorGroupCacheByKey
+      if (furnitureExportItem.type === 'rug' && exportedRugCache?.size > 32)
+        trimSharedGeometryCache(exportedRugCache, [appCtx.threeScene, appCtx.sceneRootNode], {
+          members: (rugRecord: any) => [rugRecord?.base, rugRecord?.inset],
+        })
+      return jSON
     }
     const modelExportType = new URLSearchParams(window.location.search).get('model-export')
     if (modelExportType && modelExportType !== '1') {

@@ -1,6 +1,12 @@
 import { withoutModelRemarks } from '../../shared/model-remarks'
+import { canonicalizeContent } from './content-key'
 
 export { canonicalizeContent, sceneContentKey } from './content-key'
+
+/** 与上游 `stableCacheJSON` 同口径的键排序序列化。 */
+function canonicalJSON(value: unknown): string {
+  return JSON.stringify(canonicalizeContent(value))
+}
 
 const VIEW_SETTING_KEYS = [
     'planViewRotation',
@@ -73,29 +79,96 @@ function stableEquals(left: any, right: any): boolean {
   }
   return Number.isNaN(left) && Number.isNaN(right)
 }
+/** 去掉楼层饰面/区域色调，用于「仅饰面变化」的按需刷新与同步判定。 */
+export function withoutFloorTones(scene: any) {
+  const next = omitKeys(scene, ['floorFinishTones'])
+  if (Array.isArray(next.floorRegions))
+    next.floorRegions = next.floorRegions.map((region: any) => (region ? omitKeys(region, ['tones']) : region))
+  return next
+}
+/** 保存回执匹配：服务端版本恰好 +1，且除灯具分区覆盖外场景内容一致。 */
+export function matchesStudioWrite(savedScene: any, nextSavedScene: any): boolean {
+  return !!(
+    savedScene &&
+    nextSavedScene?.scene &&
+    nextSavedScene.revision === savedScene.revision + 1 &&
+    canonicalJSON(omitKeys(savedScene.scene, ['lightRegionOverrides'])) ===
+      canonicalJSON(omitKeys(nextSavedScene.scene, ['lightRegionOverrides']))
+  )
+}
+export function savedLightRangesOnlyChanged(previousScene: any, nextScene: any): boolean {
+  return (
+    !!previousScene &&
+    !!nextScene &&
+    canonicalJSON(previousScene.lightRegionOverrides) !== canonicalJSON(nextScene.lightRegionOverrides) &&
+    canonicalJSON(omitKeys(previousScene, ['lightRegionOverrides'])) ===
+      canonicalJSON(omitKeys(nextScene, ['lightRegionOverrides']))
+  )
+}
+export function savedFloorToneChanges(previousScene: any, nextScene: any): Set<string> | null {
+  if (
+    !Array.isArray(previousScene?.floors) ||
+    !Array.isArray(nextScene?.floors) ||
+    previousScene.floors.length !== nextScene.floors.length
+  )
+    return null
+  const changedFloorIds = new Set<string>(),
+    toneSignature = (scene: any) => [
+      scene.floorFinishTones,
+      Array.isArray(scene.floorRegions) ? scene.floorRegions.map((region: any) => region?.tones || {}) : [],
+    ]
+  for (const [floorIndex, nextFloor] of nextScene.floors.entries()) {
+    const previousFloor = previousScene.floors[floorIndex]
+    if (
+      !nextFloor?.scene ||
+      !previousFloor?.scene ||
+      typeof nextFloor.id !== 'string' ||
+      previousFloor.id !== nextFloor.id
+    )
+      return null
+    if (canonicalJSON(toneSignature(previousFloor.scene)) !== canonicalJSON(toneSignature(nextFloor.scene)))
+      changedFloorIds.add(nextFloor.id)
+  }
+  if (!changedFloorIds.size) return null
+  const withoutTonesScene = (scene: any) => ({
+    ...scene,
+    floors: scene.floors.map((floor: any) => ({ ...floor, scene: withoutFloorTones(floor.scene) })),
+  })
+  return canonicalJSON(withoutTonesScene(previousScene)) === canonicalJSON(withoutTonesScene(nextScene))
+    ? changedFloorIds
+    : null
+}
 const floorComparisonShape = (floor: any) => ({
     ...withoutModelRemarks(floor.scene),
     settings: omitKeys(floor.scene?.settings, VIEW_SETTING_KEYS),
   }),
   floorIdentityShape = (sourceFloor: any) => omitKeys(sourceFloor, ['scene', 'name', 'aligned', 'alignmentPending'])
 
-export function sceneUpdatePlan(previousScene: any, nextScene: any) {
+export function sceneUpdatePlan(
+  previousScene: any,
+  nextScene: any,
+  { ignoreFloorFinishTones = false }: { ignoreFloorFinishTones?: boolean } = {},
+) {
   const previousFloorsById = new Map(previousScene.floors.map((listedFloor: any) => [listedFloor.id, listedFloor])),
-    sharedSceneShape = (scene: any) => omitKeys(scene, [...FLOOR_SHARED_KEYS, 'floors', 'baseLighting']),
+    sharedSceneShape = (scene: any) =>
+      omitKeys(scene, [...FLOOR_SHARED_KEYS, 'floors', 'baseLighting', 'baseLightingByTheme']),
     isSceneChanged =
       !stableEquals(sharedSceneShape(previousScene), sharedSceneShape(nextScene)) ||
       !stableEquals(previousScene.floors.map(floorIdentityShape), nextScene.floors.map(floorIdentityShape)),
+    floorShape = (floor: any) => {
+      const shape = floorComparisonShape(floor)
+      return ignoreFloorFinishTones ? withoutFloorTones(shape) : shape
+    },
     changedFloorIds = nextScene.floors
       .filter(
         (candidateFloor: any) =>
           !previousFloorsById.has(candidateFloor.id) ||
-          !stableEquals(
-            floorComparisonShape(previousFloorsById.get(candidateFloor.id)),
-            floorComparisonShape(candidateFloor),
-          ),
+          !stableEquals(floorShape(previousFloorsById.get(candidateFloor.id)), floorShape(candidateFloor)),
       )
       .map((changedFloor: any) => changedFloor.id),
-    isLightingChanged = !stableEquals(previousScene.baseLighting, nextScene.baseLighting)
+    isLightingChanged =
+      !stableEquals(previousScene.baseLighting, nextScene.baseLighting) ||
+      !stableEquals(previousScene.baseLightingByTheme, nextScene.baseLightingByTheme)
   return {
     full: isSceneChanged,
     floors: changedFloorIds,

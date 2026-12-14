@@ -8,7 +8,9 @@ import {
 } from './registry/index'
 import {
   coverMotorIsReversedForComponent,
+  coverSupportsService,
   coverToggleServiceForComponent,
+  reportedCoverState,
   relatedAirerCurrentPositionSensor,
   relatedAirerLightEntity,
   relatedAirerMotorActionEntities,
@@ -27,6 +29,7 @@ import { PanelRenderer } from './renderer'
 import { ComponentPayload } from './renderer-types'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { componentSupportsAction, isDocumentHidden, maxRuntimeEntitySubscriptions } from './renderer-primitives'
+import { componentCalendarEnabled } from '../shared/action-rules'
 import { isVirtualEntityId } from '../shared/virtual-entities'
 import { interaction3dControlTimeout } from '../shared/util/control-timeout'
 import { EVENT_LOG_WALL_AUTO_ENTITY_LIMIT, isEventLogWallDomain } from './controls/event-log-runtime'
@@ -507,16 +510,52 @@ export function applyOptimisticToggle(
   )
 }
 
+/** 实体状态是否不可用（与上游 `Nt` 同口径）。`button` 的 `unknown` 视作可用。 */
+function runtimeEntityStateUnavailable(state: any, isButtonEntity = false): boolean {
+  const resolved = state?.newState || state
+  if (!resolved?.state) return true
+  if (resolved.available === false || resolved.state === 'unavailable') return true
+  return resolved.state === 'unknown' && !(isButtonEntity && resolved.available === true)
+}
+
+export function guardTouchNavigationClick(self: PanelRenderer, { clientX, clientY, pointerId, pointerType }: any) {
+  self.clearTouchNavigationClick?.()
+  const containerElement = self.container
+  const release = () => {
+    window.clearTimeout(guardTimerId)
+    containerElement.removeEventListener('pointerdown', release, true)
+    containerElement.removeEventListener('click', guardClick, true)
+    if (self.clearTouchNavigationClick === release) self.clearTouchNavigationClick = null
+  }
+  const guardClick = (clickEvent: any) => {
+    if (
+      !clickEvent.detail ||
+      Math.hypot(clickEvent.clientX - clientX, clickEvent.clientY - clientY) > 4 ||
+      (clickEvent.pointerType === pointerType && clickEvent.pointerId !== pointerId)
+    ) {
+      return
+    }
+    release()
+    clickEvent.preventDefault()
+    clickEvent.stopImmediatePropagation()
+  }
+  const guardTimerId = window.setTimeout(release, 700)
+  self.clearTouchNavigationClick = release
+  containerElement.addEventListener('pointerdown', release, true)
+  containerElement.addEventListener('click', guardClick, true)
+}
+
 export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, actionOptions: any) {
   let tapTimeoutId: any = null,
+    pointerUpTapTimeoutId: any = null,
     holdTimeoutId: any = null,
-    moveTimeoutId: any = null,
-    hasLongPressed = false,
+    clickSingleTapReady = false,
     activePointerRecord: any = null,
     lastTapRecord: any = null,
     tapCooldownUntil = 0,
     optimisticRollbackHandler: any = null,
-    optimisticPreviousState: any
+    optimisticPreviousState: any,
+    controlCheckEpoch: number | undefined = undefined
   const tap = componentSupportsAction(actionOptions, actionOptions.actions?.tap) ? actionOptions.actions.tap : null,
     doubleTap = componentSupportsAction(actionOptions, actionOptions.actions?.doubleTap)
       ? actionOptions.actions.doubleTap
@@ -525,145 +564,277 @@ export function bindRuntimeActions(self: PanelRenderer, actionHostElement: any, 
     hasTapAction = !!(tap?.type && tap.type !== 'none'),
     hasDoubleTapAction = !!(doubleTap?.type && doubleTap.type !== 'none'),
     hasHoldAction = !!(hold?.type && hold.type !== 'none'),
-    resetTapState = () => {
+    calendarTriggerElement =
+      componentCalendarEnabled(actionOptions) &&
+      tap?.type === 'more-info' &&
+      (tap.data?.popupSource || 'current') === 'current'
+        ? actionHostElement
+        : null,
+    runTapAction = (runtimeOptions: Record<string, any> = {}, activation: 'keyboard' | 'pointer' = 'pointer') =>
+      calendarTriggerElement
+        ? self.runAction(actionOptions, tap, {
+            ...runtimeOptions,
+            calendarTrigger: calendarTriggerElement,
+            calendarActivation: activation,
+          })
+        : self.runAction(actionOptions, tap, runtimeOptions),
+    displayConnection = self.options?.displayConnection,
+    actionAllowed = (actionRecord: any) => {
+      if (
+        !displayConnection ||
+        actionRecord?.type !== 'toggle' ||
+        isVirtualEntityId(actionOptions.bindings?.entity?.entityId)
+      )
+        return true
+      if (
+        displayConnection.controlsAvailable &&
+        (controlCheckEpoch === undefined || controlCheckEpoch === displayConnection.epoch)
+      )
+        return true
+      displayConnection.controlError?.()
+      return false
+    },
+    applyOptimisticTap = () => {
       if (optimisticRollbackHandler || tap?.type !== 'toggle') return
       const bindingEntityId = actionOptions.bindings?.entity?.entityId
-      bindingEntityId &&
-        !isVirtualEntityId(bindingEntityId) &&
-        ((optimisticPreviousState = self.states.get(self.powerEntityId(actionOptions, bindingEntityId))),
-        (optimisticRollbackHandler = self.applyOptimisticToggle(bindingEntityId, actionOptions)))
+      if (!bindingEntityId || isVirtualEntityId(bindingEntityId)) return
+      const powerEntityId = self.powerEntityId(actionOptions, bindingEntityId),
+        currentState = self.states.get(powerEntityId)
+      if (
+        ['button', 'script'].includes(String(powerEntityId || '').split('.', 1)[0]) ||
+        runtimeEntityStateUnavailable(currentState)
+      )
+        return
+      optimisticPreviousState = currentState
+      optimisticRollbackHandler = self.applyOptimisticToggle(bindingEntityId, actionOptions)
     },
-    clearTapTimers = () => {
-      optimisticRollbackHandler?.(), (optimisticRollbackHandler = null), (optimisticPreviousState = undefined)
+    clearTapState = () => {
+      optimisticRollbackHandler?.()
+      optimisticRollbackHandler = null
+      optimisticPreviousState = undefined
     },
-    resetPointerState = () => {
+    resetPointerState = (inputSource: 'keyboard' | 'pointer' = 'pointer') => {
       const rollbackHandler = optimisticRollbackHandler,
         previousEntityState = optimisticPreviousState
-      ;(optimisticRollbackHandler = null),
-        (optimisticPreviousState = undefined),
-        hasTapAction &&
-          self.runAction(actionOptions, tap, {
+      optimisticRollbackHandler = null
+      optimisticPreviousState = undefined
+      hasTapAction &&
+        runTapAction(
+          {
             optimisticAlreadyApplied: !!rollbackHandler,
             optimisticRollback: rollbackHandler,
             optimisticPreviousState: previousEntityState,
-          })
+          },
+          inputSource,
+        )
+    },
+    clearHoldTimer = () => {
+      window.clearTimeout(holdTimeoutId)
+      holdTimeoutId = null
+    },
+    clearPointerSession = () => {
+      clearHoldTimer()
+      activePointerRecord = null
+      holdTriggered = false
+      window.removeEventListener?.('blur', handleWindowBlur)
+    },
+    handleWindowBlur = () => {
+      clearPointerSession()
+      clickSingleTapReady = false
     }
+  let holdTriggered = false
   // A3：键盘激活（Enter / Space）复用 click 的二择语义，避免与 pointer click 双触发。
-  // 只有 role=button + 可聚焦（tabIndex>=0）的宿主才绑定，普通组件容器仍走 pointer。
   const isKeyboardActionHost = () =>
-      actionHostElement.getAttribute('role') === 'button' && actionHostElement.tabIndex >= 0,
+      actionHostElement.getAttribute('role') === 'button' && actionHostElement.tabIndex >= 0 && !calendarTriggerElement,
     activateActionByKeyboard = () => {
-      hasDoubleTapAction
-        ? (resetTapState(),
-          window.clearTimeout(tapTimeoutId),
-          (tapTimeoutId = window.setTimeout(() => {
-            resetPointerState()
-          }, 180)))
-        : hasTapAction
-          ? self.runAction(actionOptions, tap)
-          : hasHoldAction && self.runAction(actionOptions, hold)
+      if (hasDoubleTapAction) {
+        clearTapState()
+        if (!actionAllowed(tap)) return
+        applyOptimisticTap()
+        window.clearTimeout(tapTimeoutId)
+        tapTimeoutId = window.setTimeout(() => {
+          tapTimeoutId = null
+          clickSingleTapReady = hasTapAction
+          resetPointerState('keyboard')
+        }, 500)
+      } else if (hasTapAction) {
+        actionAllowed(tap) && runTapAction({}, 'keyboard')
+      } else if (hasHoldAction && actionAllowed(hold)) {
+        self.runAction(actionOptions, hold)
+      }
     },
     handleKeyboardActivation = (keyboardEvent: any) => {
-      keyboardEvent.repeat ||
+      if (
+        keyboardEvent.repeat ||
         keyboardEvent.target !== actionHostElement ||
         !isKeyboardActionHost() ||
-        (keyboardEvent.key !== 'Enter' && keyboardEvent.key !== ' ' && keyboardEvent.key !== 'Spacebar') ||
-        (keyboardEvent.preventDefault(),
-        keyboardEvent.stopPropagation(),
-        (hasLongPressed = false),
-        activateActionByKeyboard())
+        (keyboardEvent.key !== 'Enter' && keyboardEvent.key !== ' ' && keyboardEvent.key !== 'Spacebar')
+      )
+        return
+      keyboardEvent.preventDefault()
+      keyboardEvent.stopPropagation()
+      clickSingleTapReady = false
+      activateActionByKeyboard()
     }
-  ;(actionHostElement.style.touchAction = 'manipulation'),
-    actionHostElement.addEventListener('contextmenu', (menuPointerEvent: any) => menuPointerEvent.preventDefault()),
-    actionHostElement.addEventListener('selectstart', (selectStartEvent: any) => selectStartEvent.preventDefault()),
-    actionHostElement.addEventListener('dragstart', (dragStartEvent: any) => dragStartEvent.preventDefault()),
-    actionHostElement.addEventListener('pointerdown', (pointerDownEvent: any) => {
-      ;(hasLongPressed = false),
-        (activePointerRecord = {
-          pointerId: pointerDownEvent.pointerId,
-          pointerType: pointerDownEvent.pointerType || 'mouse',
-          x: pointerDownEvent.clientX,
-          y: pointerDownEvent.clientY,
-          moved: false,
-        }),
-        hasHoldAction &&
-          (moveTimeoutId = window.setTimeout(() => {
-            ;(hasLongPressed = true),
-              (lastTapRecord = null),
-              window.clearTimeout(holdTimeoutId),
-              self.runAction(actionOptions, hold)
-          }, 400))
+  actionHostElement.style.touchAction = 'manipulation'
+  if (calendarTriggerElement) {
+    const calendarTrigger = calendarTriggerElement as HTMLElement
+    calendarTrigger.tabIndex = 0
+    calendarTrigger.classList.add('hb-calendar-trigger')
+    calendarTrigger.setAttribute('role', 'button')
+    calendarTrigger.setAttribute('aria-haspopup', 'dialog')
+    let calendarSpacePressed = false
+    const calendarKeyAllowed = (keyboardEvent: KeyboardEvent) =>
+        !keyboardEvent.altKey && !keyboardEvent.ctrlKey && !keyboardEvent.metaKey,
+      handleCalendarKeydown = (keyboardEvent: KeyboardEvent) => {
+        if (keyboardEvent.repeat || keyboardEvent.target !== calendarTrigger || !calendarKeyAllowed(keyboardEvent))
+          return
+        if (keyboardEvent.key !== 'Enter' && keyboardEvent.key !== ' ') return
+        keyboardEvent.preventDefault()
+        keyboardEvent.key === 'Enter' ? runTapAction({}, 'keyboard') : (calendarSpacePressed = true)
+      },
+      handleCalendarKeyup = (keyboardEvent: KeyboardEvent) => {
+        if (keyboardEvent.key !== ' ' || !calendarSpacePressed) return
+        calendarSpacePressed = false
+        if (!calendarKeyAllowed(keyboardEvent)) return
+        keyboardEvent.preventDefault()
+        runTapAction({}, 'keyboard')
+      },
+      handleCalendarBlur = () => {
+        calendarSpacePressed = false
+      }
+    calendarTrigger.addEventListener('keydown', handleCalendarKeydown)
+    calendarTrigger.addEventListener('keyup', handleCalendarKeyup)
+    calendarTrigger.addEventListener('blur', handleCalendarBlur)
+    self.cleanups.push(() => {
+      calendarTrigger.removeEventListener('keydown', handleCalendarKeydown)
+      calendarTrigger.removeEventListener('keyup', handleCalendarKeyup)
+      calendarTrigger.removeEventListener('blur', handleCalendarBlur)
     })
-  const clearLongPressTimer = () => window.clearTimeout(moveTimeoutId)
+  }
+  actionHostElement.addEventListener('contextmenu', (menuPointerEvent: any) => menuPointerEvent.preventDefault())
+  actionHostElement.addEventListener('selectstart', (selectStartEvent: any) => selectStartEvent.preventDefault())
+  actionHostElement.addEventListener('dragstart', (dragStartEvent: any) => dragStartEvent.preventDefault())
+  actionHostElement.addEventListener('pointerdown', (pointerDownEvent: any) => {
+    clearPointerSession()
+    clickSingleTapReady = false
+    if (pointerDownEvent.isPrimary === false || pointerDownEvent.button > 0) return
+    if (calendarTriggerElement && pointerDownEvent.button === 0) {
+      pointerDownEvent.preventDefault()
+      if (document.activeElement === calendarTriggerElement) (calendarTriggerElement as HTMLElement).blur?.()
+    }
+    controlCheckEpoch = displayConnection?.controlsAvailable === false ? -1 : displayConnection?.epoch
+    activePointerRecord = {
+      pointerId: pointerDownEvent.pointerId,
+      pointerType: pointerDownEvent.pointerType || 'mouse',
+      x: pointerDownEvent.clientX,
+      y: pointerDownEvent.clientY,
+      moved: false,
+    }
+    window.addEventListener?.('blur', handleWindowBlur)
+    if (hasHoldAction) {
+      const armedPointerRecord = activePointerRecord
+      holdTimeoutId = window.setTimeout(() => {
+        if (activePointerRecord !== armedPointerRecord || armedPointerRecord.moved) return
+        holdTimeoutId = null
+        activePointerRecord = null
+        lastTapRecord = null
+        holdTriggered = true
+        window.clearTimeout(pointerUpTapTimeoutId)
+        actionAllowed(hold) && self.runAction(actionOptions, hold)
+      }, 400)
+    }
+  })
   actionHostElement.addEventListener('pointermove', (pointerMoveEvent: any) => {
     !activePointerRecord ||
       activePointerRecord.pointerId !== pointerMoveEvent.pointerId ||
       Math.hypot(pointerMoveEvent.clientX - activePointerRecord.x, pointerMoveEvent.clientY - activePointerRecord.y) <=
         18 ||
-      ((activePointerRecord.moved = true), clearLongPressTimer())
-  }),
-    actionHostElement.addEventListener('pointerup', (pointerUpEvent: any) => {
-      clearLongPressTimer()
-      const activePointerState =
-        activePointerRecord?.pointerId === pointerUpEvent.pointerId ? activePointerRecord : null
-      if (
-        ((activePointerRecord = null),
-        !activePointerState || activePointerState.pointerType === 'mouse' || activePointerState.moved || hasLongPressed)
-      )
-        return
-      pointerUpEvent.preventDefault(), (tapCooldownUntil = performance.now() + 700)
-      const currentTimeMs = performance.now()
-      if (
-        hasDoubleTapAction &&
-        lastTapRecord &&
-        currentTimeMs - lastTapRecord.time <= 180 &&
-        Math.hypot(pointerUpEvent.clientX - lastTapRecord.x, pointerUpEvent.clientY - lastTapRecord.y) <= 34
-      ) {
-        window.clearTimeout(holdTimeoutId),
-          clearTapTimers(),
-          (lastTapRecord = null),
-          self.runAction(actionOptions, doubleTap)
-        return
+      ((activePointerRecord.moved = true), clearHoldTimer())
+  })
+  actionHostElement.addEventListener('pointerup', (pointerUpEvent: any) => {
+    const activePointerState = activePointerRecord?.pointerId === pointerUpEvent.pointerId ? activePointerRecord : null
+    if (!activePointerState) return
+    const holdWasTriggered = holdTriggered
+    clearPointerSession()
+    if (activePointerState.pointerType === 'mouse' || activePointerState.moved || holdWasTriggered) return
+    pointerUpEvent.preventDefault()
+    tapCooldownUntil = performance.now() + 700
+    const currentTimeMs = performance.now()
+    if (
+      hasDoubleTapAction &&
+      lastTapRecord &&
+      currentTimeMs - lastTapRecord.time <= 180 &&
+      Math.hypot(pointerUpEvent.clientX - lastTapRecord.x, pointerUpEvent.clientY - lastTapRecord.y) <= 34
+    ) {
+      window.clearTimeout(pointerUpTapTimeoutId)
+      clearTapState()
+      lastTapRecord = null
+      if (actionAllowed(doubleTap)) {
+        doubleTap.type === 'navigate' && guardTouchNavigationClick(self, pointerUpEvent)
+        self.runAction(actionOptions, doubleTap)
       }
-      ;(lastTapRecord = {
-        time: currentTimeMs,
-        x: pointerUpEvent.clientX,
-        y: pointerUpEvent.clientY,
-      }),
-        hasDoubleTapAction
-          ? (resetTapState(),
-            window.clearTimeout(holdTimeoutId),
-            (holdTimeoutId = window.setTimeout(() => {
-              resetPointerState(), (lastTapRecord = null)
-            }, 180)))
-          : (hasTapAction && self.runAction(actionOptions, tap), (lastTapRecord = null))
-    }),
-    actionHostElement.addEventListener('pointercancel', () => {
-      clearLongPressTimer(), (activePointerRecord = null)
-    }),
-    actionHostElement.addEventListener('click', () => {
-      performance.now() < tapCooldownUntil ||
-        hasLongPressed ||
-        (hasDoubleTapAction
-          ? (resetTapState(),
-            window.clearTimeout(tapTimeoutId),
-            (tapTimeoutId = window.setTimeout(() => {
-              resetPointerState()
-            }, 180)))
-          : hasTapAction && self.runAction(actionOptions, tap))
-    }),
-    actionHostElement.addEventListener('dblclick', () => {
-      window.clearTimeout(tapTimeoutId),
-        clearTapTimers(),
-        hasDoubleTapAction && self.runAction(actionOptions, doubleTap)
-    }),
-    actionHostElement.addEventListener('keydown', handleKeyboardActivation),
-    self.cleanups.push(() => {
-      window.clearTimeout(tapTimeoutId),
-        window.clearTimeout(holdTimeoutId),
-        window.clearTimeout(moveTimeoutId),
-        clearTapTimers()
-    })
+      return
+    }
+    lastTapRecord = {
+      time: currentTimeMs,
+      x: pointerUpEvent.clientX,
+      y: pointerUpEvent.clientY,
+    }
+    if (hasDoubleTapAction) {
+      if (!actionAllowed(tap)) return
+      applyOptimisticTap()
+      window.clearTimeout(pointerUpTapTimeoutId)
+      pointerUpTapTimeoutId = window.setTimeout(() => {
+        resetPointerState()
+        lastTapRecord = null
+      }, 180)
+    } else if (hasTapAction && actionAllowed(tap)) {
+      tap.type === 'navigate' && guardTouchNavigationClick(self, pointerUpEvent)
+      runTapAction()
+    }
+    lastTapRecord = hasDoubleTapAction ? lastTapRecord : null
+  })
+  const cancelPointer = (cancelEvent: any) => {
+    if (!activePointerRecord || activePointerRecord.pointerId !== cancelEvent.pointerId) return
+    clearPointerSession()
+  }
+  for (const cancelEventName of ['pointercancel', 'pointerleave', 'lostpointercapture'] as const) {
+    actionHostElement.addEventListener(cancelEventName, cancelPointer)
+  }
+  actionHostElement.addEventListener('click', (clickEvent: any) => {
+    if (performance.now() < tapCooldownUntil || holdTriggered) return
+    const activationSource = clickEvent.detail === 0 && !clickEvent.pointerType ? 'keyboard' : 'pointer'
+    if (hasDoubleTapAction) {
+      if (clickEvent.detail > 1) return
+      clickSingleTapReady = false
+      if (!actionAllowed(tap)) return
+      applyOptimisticTap()
+      window.clearTimeout(tapTimeoutId)
+      tapTimeoutId = window.setTimeout(() => {
+        tapTimeoutId = null
+        clickSingleTapReady = hasTapAction
+        resetPointerState(activationSource)
+      }, 500)
+    } else if (hasTapAction && actionAllowed(tap)) {
+      runTapAction({}, activationSource)
+    }
+  })
+  actionHostElement.addEventListener('dblclick', () => {
+    window.clearTimeout(tapTimeoutId)
+    tapTimeoutId = null
+    clearTapState()
+    if (!clickSingleTapReady && hasDoubleTapAction && actionAllowed(doubleTap)) {
+      self.runAction(actionOptions, doubleTap)
+    }
+  })
+  actionHostElement.addEventListener('keydown', handleKeyboardActivation)
+  self.cleanups.push(() => {
+    window.clearTimeout(tapTimeoutId)
+    window.clearTimeout(pointerUpTapTimeoutId)
+    clearPointerSession()
+    clearTapState()
+  })
 }
 export function triggerRuntimeAction(
   self: PanelRenderer,
@@ -696,10 +867,14 @@ export async function dispatchAction(
     optimisticAlreadyApplied: isOptimisticAlreadyApplied = false,
     optimisticRollback: optimisticRollbackCallback = null,
     optimisticPreviousState: optimisticPreviousValue,
+    calendarTrigger: calendarTriggerElement,
+    calendarActivation,
   }: {
     optimisticAlreadyApplied?: boolean
     optimisticRollback?: any
     optimisticPreviousState?: any
+    calendarTrigger?: HTMLElement
+    calendarActivation?: 'keyboard' | 'pointer'
   } = {},
 ) {
   if (toggleActionRecord.type === 'toggle') {
@@ -713,13 +888,17 @@ export async function dispatchAction(
         typeof self.powerEntityId == 'function'
           ? self.powerEntityId(toggleComponentRecord, toggleEntityId)
           : toggleEntityId,
-      toggleEntityDomain = togglePowerEntityId.split('.', 1)[0]
+      toggleEntityDomain = togglePowerEntityId.split('.', 1)[0],
+      toggleCurrentState = self.states.get(togglePowerEntityId)
+    if (
+      self.removedRuntimeEntityIds?.has(togglePowerEntityId) ||
+      runtimeEntityStateUnavailable(toggleCurrentState, toggleEntityDomain === 'button')
+    ) {
+      optimisticRollbackCallback?.()
+      throw new Error('设备当前不可用，操作未发送。')
+    }
     if (['button', 'script'].includes(toggleEntityDomain)) {
-      const toggleServiceCommand = entityToggleCommand(
-        togglePowerEntityId,
-        self.states.get(togglePowerEntityId),
-        toggleComponentRecord,
-      )
+      const toggleServiceCommand = entityToggleCommand(togglePowerEntityId, toggleCurrentState, toggleComponentRecord)
       await self.callEntityService(
         toggleServiceCommand.domain,
         toggleServiceCommand.service,
@@ -728,9 +907,7 @@ export async function dispatchAction(
       )
       return
     }
-    const toggleTargetState = isOptimisticAlreadyApplied
-        ? optimisticPreviousValue
-        : self.states.get(togglePowerEntityId),
+    const toggleTargetState = isOptimisticAlreadyApplied ? optimisticPreviousValue : toggleCurrentState,
       optimisticToggle = isOptimisticAlreadyApplied
         ? optimisticRollbackCallback || (() => {})
         : self.applyOptimisticToggle(togglePowerEntityId, toggleComponentRecord)
@@ -739,17 +916,19 @@ export async function dispatchAction(
         const optimisticStatesMap = new Map(self.states)
         toggleTargetState === undefined
           ? optimisticStatesMap.delete(togglePowerEntityId)
-          : optimisticStatesMap.set(togglePowerEntityId, toggleTargetState),
-          await self.callEntityService(
-            'cover',
-            coverToggleServiceForComponent(
-              toggleComponentRecord,
-              self.entityMetadata,
-              optimisticStatesMap,
-              togglePowerEntityId,
-            ),
+          : optimisticStatesMap.set(togglePowerEntityId, toggleTargetState)
+        const coverToggleService = coverToggleServiceForComponent(
+            toggleComponentRecord,
+            self.entityMetadata,
+            optimisticStatesMap,
             togglePowerEntityId,
-          )
+          ),
+          coverStateRecord = reportedCoverState(toggleCurrentState),
+          coverAttributes = (coverStateRecord?.newState || coverStateRecord)?.attributes
+        if (!coverSupportsService(coverAttributes, coverToggleService)) {
+          throw new Error('设备当前不支持此窗帘操作。')
+        }
+        await self.callEntityService('cover', coverToggleService, togglePowerEntityId)
       } else {
         if (['climate', 'fan', 'water_heater', 'media_player'].includes(toggleEntityDomain)) {
           const togglePowerComponent =
@@ -771,7 +950,10 @@ export async function dispatchAction(
     return
   }
   if (toggleActionRecord.type === 'more-info') {
-    self.showActionPopup(toggleComponentRecord, toggleActionRecord)
+    self.showActionPopup(toggleComponentRecord, toggleActionRecord, {
+      calendarTrigger: calendarTriggerElement,
+      calendarActivation,
+    })
     return
   }
   if (toggleActionRecord.type === 'navigate') {
@@ -790,8 +972,14 @@ export async function callEntityService(
   serviceName: string,
   serviceEntityId: string,
   servicePayload: Record<string, unknown> = {},
+  serviceOptions: {
+    signal?: AbortSignal
+    expectedHaSource?: string
+    dreamBlades?: boolean
+    coverBinding?: any
+  } = {},
 ) {
-  await requestHAControl(serviceDomain, serviceName, serviceEntityId, servicePayload)
+  await requestHAControl(serviceDomain, serviceName, serviceEntityId, servicePayload, serviceOptions)
 }
 
 /**
@@ -808,6 +996,12 @@ async function requestHAControl(
   serviceName: string,
   serviceEntityId: string,
   servicePayload: Record<string, unknown> = {},
+  serviceOptions: {
+    signal?: AbortSignal
+    expectedHaSource?: string
+    dreamBlades?: boolean
+    coverBinding?: any
+  } = {},
 ) {
   const controlTimeoutMs = interaction3dControlTimeout({
       domain: serviceDomain,
@@ -829,6 +1023,9 @@ async function requestHAControl(
       data: servicePayload,
       // 同一手势的幂等键：断网重发（浏览器/代理层）不会真的执行两次。
       idempotency_key: randomUUID(),
+      ...(serviceOptions.expectedHaSource ? { expected_ha_source: serviceOptions.expectedHaSource } : {}),
+      ...(serviceOptions.dreamBlades !== undefined ? { dream_blades: serviceOptions.dreamBlades } : {}),
+      ...(serviceOptions.coverBinding ? { cover_binding: serviceOptions.coverBinding } : {}),
     }),
     hbLogContext: {
       entityId: serviceEntityId,

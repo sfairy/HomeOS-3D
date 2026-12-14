@@ -768,12 +768,21 @@ def _require_binding_model_by_kind(
     )
 
 
+def _read_project_document(request: Request, project_id: str) -> dict | None:
+    with request.app.state.database.session_factory() as database:
+        draft = database.get(ProjectDraft, project_id)
+        return decode_draft_document(draft)
+
+
 def _validate_environment_command(
     command: Interaction3dControlRequest,
     name: str,
     flags: _EnvironmentDeviceFlags,
     bindings: list[dict],
     states: list[dict],
+    *,
+    properties: dict | None = None,
+    cover_document: dict | None = None,
 ) -> None:
     """按设备类型分发到空调 / 窗帘 / 热水器 / 净化器的命令参数校验。"""
     state_row = states[0] if states else None
@@ -782,17 +791,33 @@ def _validate_environment_command(
 
         validate_water_heater_command(command.service, command.data, state_row)
     elif flags.is_cover:
-        dream = any(
-            binding.get('entityId') == command.entity_id and binding.get('coverKind') == 'dream'
-            for binding in bindings
+        from .cover import resolve_cover_context
+
+        dream = (
+            any(
+                binding.get('entityId') == command.entity_id and binding.get('coverKind') == 'dream'
+                for binding in bindings
+            )
+            or (properties or {}).get('coverKind') == 'dream'
         )
+        directions, standard_rail = resolve_cover_context(
+            cover_document,
+            properties,
+            command.entity_id,
+            command.service,
+            dream_blades=dream,
+        )
+        motor_reversed = None if len(directions) > 1 else (True in directions)
         validate_cover_command(
             command.service,
             command.data,
             state_row,
             dream=dream,
+            motor_reversed=motor_reversed,
+            standard_rail=standard_rail,
             airer=flags.is_airer,
             window=flags.is_window_opener,
+            door=bool(getattr(flags, 'is_door_opener', False)),
         )
     elif flags.is_exhaust:
         # 排气扇主实体：switch 只允许开关，fan 额外允许 set_percentage；其余 422。
@@ -1256,7 +1281,21 @@ async def _control_environment_device(
         )
     if _primary_entity_mismatch(primary, flags, entity):
         raise HTTPException(403, detail='主实体已不属于当前绑定设备，请重新绑定。')
-    _validate_environment_command(command, name, flags, bindings, states)
+    cover_document = None
+    if flags.is_cover and command.project_id:
+        try:
+            cover_document = await run_in_threadpool(_read_project_document, request, command.project_id)
+        except Exception:
+            cover_document = None
+    _validate_environment_command(
+        command,
+        name,
+        flags,
+        bindings,
+        states,
+        properties=properties,
+        cover_document=cover_document,
+    )
     return await _dispatch_environment_command(command, request, database, viewer, primary, flags)
 
 
@@ -1526,13 +1565,21 @@ def get_access(response: Response, request: Request, _viewer: LicensedViewer) ->
 def get_config(project_id: str, component_id: str, request: Request, database: DatabaseSession, viewer: LicensedViewer) -> dict:
     require_viewer_project(viewer, project_id)
     require_access(request)
-    draft = database.get(ProjectDraft, project_id)
-    if draft is None:
-        raise HTTPException(404, detail='仪表盘不存在。')
-    component = find_module_component(decode_draft_document(draft) or {}, component_id)
-    if component is None:
+    from .control_index import control_component
+
+    revision, projection = control_component(database, project_id, component_id)
+    if projection is None:
+        draft = database.get(ProjectDraft, project_id)
+        if draft is None:
+            raise HTTPException(404, detail='仪表盘不存在。')
         raise HTTPException(404, detail='3D 交互控件不存在。')
-    return {'projectId': project_id, 'componentId': component_id, 'phase': 'authorization-shell', 'component': component}
+    return {
+        'projectId': project_id,
+        'componentId': component_id,
+        'revision': revision,
+        'phase': 'authorization-shell',
+        'component': projection.as_dict(),
+    }
 
 
 @router.get('/cover-memory')

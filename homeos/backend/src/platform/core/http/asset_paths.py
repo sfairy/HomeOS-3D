@@ -287,15 +287,30 @@ def user_asset_file(root: Path, asset_id: str) -> Path | None:
     """
     if not ASSET_ID.fullmatch(asset_id):
         return None
-    directory = (root / asset_id).resolve()
+    if root.is_symlink():
+        return None
+    raw_directory = root / asset_id
+    if raw_directory.is_symlink() or not raw_directory.is_dir():
+        return None
+    directory = raw_directory.resolve()
     if not directory.is_relative_to(root) or not directory.is_dir():
         return None
     matches = [
         item
         for item in directory.iterdir()
-        if item.is_file() and not item.name.startswith(".") and item.suffix.lower() in UPLOAD_IMAGE_SUFFIXES
+        if not item.is_symlink()
+        and item.is_file()
+        and not item.name.startswith(".")
+        and item.suffix.lower() in UPLOAD_IMAGE_SUFFIXES
     ]
-    return matches[0] if len(matches) == 1 else None
+    if len(matches) != 1:
+        return None
+    try:
+        if not matches[0].lstat() or matches[0].is_symlink():
+            return None
+    except OSError:
+        return None
+    return matches[0]
 
 
 #: 内置素材「隐藏标记」文件：用户删除随包默认素材时只记录相对路径，而不是真去改只读的

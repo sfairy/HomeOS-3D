@@ -470,16 +470,7 @@ export type EntityReferenceKind =
  *  - display / favorite / config / reference：展示 / 收藏 / 配置 / 一般引用
  */
 type EntityReferenceRole =
-  | 'trigger'
-  | 'condition'
-  | 'action'
-  | 'member'
-  | 'watch'
-  | 'binding'
-  | 'display'
-  | 'favorite'
-  | 'config'
-  | 'reference'
+  'trigger' | 'condition' | 'action' | 'member' | 'watch' | 'binding' | 'display' | 'favorite' | 'config' | 'reference'
 
 /**
  * 单条反向引用记录。
@@ -535,12 +526,7 @@ export interface EntityReferenceUnlinkRequest {
  *  - updated：更新了配置
  */
 type EntityReferenceUnlinkAction =
-  | 'cleared'
-  | 'filtered'
-  | 'removed_item'
-  | 'deleted_rule'
-  | 'deleted_widget'
-  | 'updated'
+  'cleared' | 'filtered' | 'removed_item' | 'deleted_rule' | 'deleted_widget' | 'updated'
 
 /**
  * 解绑结果：包含操作是否成功、动作类型、剩余引用快照。

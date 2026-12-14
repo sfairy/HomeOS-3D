@@ -8,6 +8,7 @@ import {
 import { buildStaticMaterialKey } from '../materials/static-material-key'
 import { nextBatchItemTypeSet } from './item-catalog'
 import { finite } from '../loaders/normalization'
+import { isCourtyardGate } from '../../shared/courtyard-gates'
 
 /** 家具 / 设备模型共用的网格原语（`addBoxMesh`）与柜体拼装（`addFurnitureAssembly`）。
  *
@@ -385,6 +386,9 @@ const indexCompactionTypeSet = new Set([
     'water-purifier',
     'disinfection-cabinet',
     'electric-valve',
+    'electric-meter',
+    'gas-meter',
+    'water-meter',
     'single-rail-rack',
     'drying-rack',
     'home-network-cabinet',
@@ -946,6 +950,7 @@ export function mergeStaticItemMeshesCore(
           'suv',
           'scooter',
         ].includes(staticItem.type)) ||
+      isCourtyardGate(staticItem) ||
       createSelectionRef('item', staticItem.id) ||
       staticItemGroup.traverse((staticMesh: any) => {
         if (

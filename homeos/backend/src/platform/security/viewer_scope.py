@@ -9,13 +9,13 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, Request, Response
+from fastapi import Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
 from .auth_context import authenticate_session, resolve_restrictions
 from .entity_access import is_entity_allowed
 from ..core.db.models import User
-from ..core.http.errors import api_error, forbidden, unauthorized
+from ..core.http.errors import api_error, forbidden
 
 
 def get_database_session(request: Request):
@@ -74,9 +74,21 @@ def authenticated_viewer(
 ) -> ViewerPrincipal:
     user = resolve_session_user(request, response, database, refresh=refresh)
     if user is None:
-        # 与 ``authenticated_user`` / ``auth_context.get_current_user`` 同一口径。
-        unauthorized("请先登录。")
+        if request.cookies.get(_settings_cookie_name(request)):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "ADMIN_SESSION_INVALID", "message": "管理员登录状态已失效，请重新登录。"},
+            )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "VIEWER_AUTH_REQUIRED", "message": "请先登录。"},
+        )
     return ViewerPrincipal(user=user)
+
+
+def _settings_cookie_name(request: Request) -> str:
+    settings = getattr(getattr(request.app, "state", None), "settings", None)
+    return str(getattr(settings, "cookie_name", "") or "homeos_session")
 
 
 def revalidate_viewer(request: Request) -> ViewerPrincipal:

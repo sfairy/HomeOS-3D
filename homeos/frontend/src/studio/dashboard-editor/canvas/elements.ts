@@ -402,6 +402,7 @@ function inspectorsChartsElements(findElement: ElementQuery) {
   const timeInspectorElement = findElement('#time-inspector')
   const timeTypeElement = findElement('#time-type')
   const timeLabelElement = findElement('#time-label')
+  const timeCalendarEnabledElement = findElement('#time-calendar-enabled')
   const timeHourFormatElement = findElement('#time-hour-format')
   const timeSecondsElement = findElement('#time-seconds')
   const timeColorElement = findElement('#time-color')
@@ -416,6 +417,7 @@ function inspectorsChartsElements(findElement: ElementQuery) {
   const dateInspectorElement = findElement('#date-inspector')
   const dateTypeElement = findElement('#date-type')
   const dateLabelElement = findElement('#date-label')
+  const dateCalendarEnabledElement = findElement('#date-calendar-enabled')
   const dateWeekdayElement = findElement('#date-weekday')
   const dateLunarElement = findElement('#date-lunar')
   const datePrimaryColorElement = findElement('#date-primary-color')
@@ -517,6 +519,7 @@ function inspectorsChartsElements(findElement: ElementQuery) {
     timeInspectorElement,
     timeTypeElement,
     timeLabelElement,
+    timeCalendarEnabledElement,
     timeHourFormatElement,
     timeSecondsElement,
     timeColorElement,
@@ -531,6 +534,7 @@ function inspectorsChartsElements(findElement: ElementQuery) {
     dateInspectorElement,
     dateTypeElement,
     dateLabelElement,
+    dateCalendarEnabledElement,
     dateWeekdayElement,
     dateLunarElement,
     datePrimaryColorElement,

@@ -1,4 +1,5 @@
 import { windowModels } from '@/studio/shared/scene/window/models'
+import { COURTYARD_GATE_MODEL_PREFIX, isCourtyardGate } from '@/studio/shared/courtyard-gates'
 import { warnIfStageLocatorLeaks } from './entry-id'
 
 /**
@@ -107,13 +108,23 @@ export function createStageModelIndex(mountOptions: any) {
           floorEntry.byId.has(itemId) || floorEntry.byId.set(itemId, []), floorEntry.byId.get(itemId).push(floorItem)
         }
       }
-      return floorEntry.byId
-        .get(modelId)
-        ?.find(
-          (candidateItem: any) =>
-            modelTypes === undefined ||
-            (Array.isArray(modelTypes) ? modelTypes.includes(candidateItem.type) : candidateItem.type === modelTypes),
+      const courtyardGateId =
+        typeof modelId === 'string' && modelId.startsWith(COURTYARD_GATE_MODEL_PREFIX)
+          ? modelId.slice(COURTYARD_GATE_MODEL_PREFIX.length)
+          : null
+      return floorEntry.byId.get(courtyardGateId ?? modelId)?.find((candidateItem: any) => {
+        if (courtyardGateId !== null) {
+          if (!isCourtyardGate(candidateItem)) return false
+          if (modelTypes === undefined) return true
+          return Array.isArray(modelTypes)
+            ? modelTypes.includes('door') || modelTypes.includes(candidateItem.type)
+            : modelTypes === 'door' || candidateItem.type === modelTypes
+        }
+        return (
+          modelTypes === undefined ||
+          (Array.isArray(modelTypes) ? modelTypes.includes(candidateItem.type) : candidateItem.type === modelTypes)
         )
+      })
     },
     /**
      * 窗扇模型：和 `.item()` 分开是因为窗扇不是 `scene.items`，而是由

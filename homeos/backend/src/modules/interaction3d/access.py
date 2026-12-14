@@ -103,12 +103,35 @@ def module_components(value, path=()):
             yield from module_components(item, (*path, str(identity)))
 
 
+def _object_field(component: dict, key: str) -> dict:
+    value = component.get(key, {})
+    if not isinstance(value, dict):
+        raise HTTPException(
+            422,
+            detail={
+                'code': 'INTERACTION3D_CONFIG_INVALID',
+                'message': f'3D 交互控件的 {key} 必须为对象。',
+            },
+        )
+    return value
+
+
+def document_scene_ids(value) -> set[str]:
+    """遍历普通/嵌套/共享组件，读取已保存的 sceneId 集合。"""
+    result: set[str] = set()
+    for _, component in module_components(value):
+        scene_id = _object_field(component, 'properties').get('sceneId')
+        if isinstance(scene_id, str) and scene_id:
+            result.add(scene_id)
+    return result
+
+
 def validate_module_component(component: dict) -> None:
     if component.get('componentVersion', 1) != 1:
         raise HTTPException(422, detail='不支持的 3D 交互控件版本。')
     if component.get('bindings') or component.get('actions') or component.get('children'):
         raise HTTPException(422, detail='当前版本的 3D 交互控件不支持此设备绑定、交互动作或子控件配置。')
-    validate_config(component.get('properties', {}))
+    validate_config(_object_field(component, 'properties'))
 
 
 def require_document_changes(request: Request, document: dict, previous: dict | None = None, *, database=None) -> None:
@@ -199,23 +222,10 @@ def _project_scene_ids(database, project_id: str) -> set[str] | None:
         return None
     if not isinstance(document, dict):
         return None
-    found: set[str] = set()
-
-    def _walk(node, depth: int = 0) -> None:
-        if depth > 64:  # 深递归护栏：损坏文档不该把请求线程打爆
-            return
-        if isinstance(node, dict):
-            for key, value in node.items():
-                if key == 'sceneId' and isinstance(value, str) and value:
-                    found.add(value.removeprefix('user:'))
-                    continue
-                _walk(value, depth + 1)
-        elif isinstance(node, list):
-            for item in node:
-                _walk(item, depth + 1)
-
-    _walk(document)
-    return found
+    try:
+        return {scene_id.removeprefix('user:') for scene_id in document_scene_ids(document)}
+    except HTTPException:
+        return None
 
 
 def require_scene_viewer(request, database, viewer, scene_id, project_id):

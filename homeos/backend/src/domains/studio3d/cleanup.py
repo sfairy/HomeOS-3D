@@ -31,6 +31,7 @@ from fastapi import HTTPException, status
 from . import draft_repository
 from ...modules.interaction3d.access import module_components, scene_snapshot_file
 from ...modules.interaction3d.device import GENERIC_DEVICE_COLLECTIONS
+from ...modules.interaction3d.lock import canonical_door_id, courtyard_gate_model_ids
 from ...modules.interaction3d.media_device import MEDIA_DEVICE_COLLECTIONS
 from ...modules.interaction3d.window import window_targets
 
@@ -101,6 +102,7 @@ def identities(scene) -> set[tuple[str, str, str]]:
         result.update(
             (floor["id"], "door", f"door:{item['id']}") for item in payload.get("doors", []) if item.get("id")
         )
+        result.update((floor["id"], "door", model_id) for model_id in courtyard_gate_model_ids(payload))
         # 窗扇：只有「自定义窗型 + 版式 v1」的窗才有可绑定的叶子窗扇。
         # ``window_targets`` 是单场景视角（校验开窗器时按楼层取 scene），
         # 这里补齐 floorId，让它与其它绑定身份同构。
@@ -133,16 +135,21 @@ def binding_key(item, path):
     if path in FLOOR_COLLECTIONS:
         return (item.get("floorId"), "floor", item.get("floorId"))
     if path == ("security", "locks"):
-        return (item.get("floorId"), "door", item.get("modelId"))
+        model_id = item.get("modelId")
+        return (
+            item.get("floorId"),
+            "door",
+            canonical_door_id(model_id) if isinstance(model_id, str) and model_id else model_id,
+        )
     if path in WINDOW_COLLECTIONS:
         return (item.get("floorId"), "window", item.get("modelId"))
-    # 开门器与锁共用「门」这个身份空间：两边的 modelId 都是 `door:{id}`。
+    # 开门器与锁共用「门」这个身份空间：墙体门 `door:{id}`、庭院门 `courtyard-gate:{id}`。
     # 容错补前缀：校验层允许裸门 id（上层会补），若有人存了裸 id 而不补，
     # 身份就会永远对不上、每次保存都被当孤儿删掉。
     if path in DOOR_COLLECTIONS:
         model_id = item.get("modelId")
-        if isinstance(model_id, str) and model_id and not model_id.startswith("door:"):
-            model_id = f"door:{model_id}"
+        if isinstance(model_id, str) and model_id:
+            model_id = canonical_door_id(model_id)
         return (item.get("floorId"), "door", model_id)
     return (
         item.get("floorId"),

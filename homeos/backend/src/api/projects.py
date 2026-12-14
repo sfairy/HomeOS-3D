@@ -6,6 +6,7 @@ import json
 import logging
 import re
 from contextlib import nullcontext
+from pathlib import Path
 from typing import Any, cast
 from uuid import uuid4
 
@@ -16,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from .ha.routes import ha_catalog_status
 from .proxy.go2rtc import validate_camera_source_addresses
 from ..api_payloads import (
+    DraftPreviewLease,
     ProjectBindingCheckRequest,
     ProjectCreateRequest,
     ProjectDeleteRequest,
@@ -35,31 +37,48 @@ from ..domains.studio3d.cleanup import (
     repair_binding_document,
     require_current_binding_references,
 )
+from ..domains.studio3d.diagram_previews import (
+    PREFIX as PREVIEW_PREFIX,
+)
+from ..domains.studio3d.diagram_previews import (
+    commit_diagram_save,
+    diagram_write_guard,
+    require_history_preview,
+    resolve_document_previews,
+    retain_previews,
+)
+from ..domains.studio3d.json_validation import require_finite_json_value
+from ..domains.studio3d.models import MODEL_UUID, RETIRED_SCENE_KEY
 from ..domains.studio3d.projects.schema import (
     Project,
     ProjectDraft,
     ProjectDraftEntityRef,
 )
+from ..domains.studio3d.scene_cleanup import prune_after_edit, retain_scene
 from ..domains.ui_config.global_popups import (
     clear_popup_references,
     global_popup_state,
     global_popups,
     hydrate_document_popups,
+    popup_undo_receipt,
+    restore_popup_references,
     strip_document_popups,
 )
 from ..domains.ui_config.models import GlobalCustomPopupState
+from ..modules.interaction3d.access import (
+    document_scene_ids,
+    require_ha_source,
+)
 from ..modules.interaction3d.access import (
     require_access as require_interaction3d_access,
 )
 from ..modules.interaction3d.access import (
     require_document_changes as require_interaction3d_changes,
 )
-from ..modules.interaction3d.access import (
-    require_ha_source,
-)
 from ..panel.asset_refs import material_theme_ids_in_document, validate_assets
 from ..panel.documents import create_blank_project
 from ..panel.schema import validate_panel_document
+from ..platform.core.db.database import begin_read_snapshot
 from ..platform.core.db.exec import run_db
 from ..platform.core.entity.refs import document_entity_ids
 from ..platform.core.http.diagnostics import log_operation
@@ -123,6 +142,34 @@ def validate_document_material_themes(request: Request, document: dict) -> None:
     )
 
 
+def require_available_project_scenes(settings, scene_ids: set[str], *, introducing: bool = True) -> None:
+    """与素材目录写锁同锁校验项目新引入/保留的场景快照仍然有效。"""
+    directory = Path(settings.data_dir) / "modules" / "interaction3d" / "scenes"
+    for scene_id in sorted(scene_ids):
+        if not isinstance(scene_id, str) or MODEL_UUID.fullmatch(scene_id) is None:
+            continue
+        try:
+            snapshot = json.loads((directory / f"{scene_id}.json").read_text(encoding="utf-8"))
+        except (FileNotFoundError, ValueError):
+            snapshot = None
+        if introducing and (not isinstance(snapshot, dict) or not isinstance(snapshot.get("scene"), dict)):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={
+                    "code": "SCENE_MISSING",
+                    "message": f"户型快照已失效，请重新载入户型：{scene_id}",
+                },
+            )
+        if isinstance(snapshot, dict) and snapshot.get(RETIRED_SCENE_KEY) is True:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "STUDIO3D_BINDING_CONFLICT",
+                    "message": "此户型快照中的装饰已删除。请从「户型与布局」重新载入户型后再保存。",
+                },
+            )
+
+
 def serialize_document(document: object) -> str:
     return json.dumps(document, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
@@ -171,6 +218,7 @@ def commit_project_name(database: DatabaseSession) -> None:
 @router.get("")
 def list_projects(database: DatabaseSession, viewer: LicensedViewer) -> dict:
     # 查看者恒为登录会话，可见全部仪表盘（与编辑器同权限）。
+    begin_read_snapshot(database)
     projects = list(database.scalars(select(Project).order_by(Project.updated_at.desc())))
     drafts = (
         {
@@ -228,6 +276,10 @@ def create_project(body: ProjectCreateRequest, request: Request, database: Datab
     ensure_unique_project_name(database, body.name)
     project_id = str(uuid4())
     document = create_blank_project(project_id, body.name, body.canvas_width, body.canvas_height)
+    with diagram_write_guard(request):
+        require_available_project_scenes(
+            request.app.state.settings, document_scene_ids(document), introducing=False
+        )
     project = Project(
         id=project_id,
         name=body.name,
@@ -310,6 +362,7 @@ def duplicate_project(
     _replace_draft_entity_refs(database, duplicate_id, stored_document)
     commit_project_name(database)
     database.refresh(duplicate)
+    prune_after_edit(request.app)
     log_operation(
         request,
         "success",
@@ -343,6 +396,7 @@ def delete_project(
     project_name = project.name
     database.delete(project)
     database.commit()
+    prune_after_edit(request.app)
     log_operation(
         request,
         "warning",
@@ -366,6 +420,7 @@ async def get_project_draft(
     require_viewer_project(viewer, project_id)
 
     def _load_draft_payload() -> tuple[ProjectDraft | None, dict | None, int, str]:
+        begin_read_snapshot(database)
         draft = database.get(ProjectDraft, project_id)
         if draft is None:
             return None, None, 0, ""
@@ -415,6 +470,7 @@ def get_project_revision(
     这是「减少公网仪表盘传输量」的落点。
     """
     require_viewer_project(viewer, project_id)
+    begin_read_snapshot(database)
     draft = database.get(ProjectDraft, project_id)
     if draft is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目草稿不存在。")
@@ -427,7 +483,15 @@ def get_project_revision(
     add_material_theme_revision(request, draft.document_json, payload)
     if display_assets:
         versions = request.app.state.asset_catalog.versions()
-        payload["assetVersions"] = {"builtin": versions["builtin"], "user": versions["user"]}
+        catalog = request.app.state.asset_catalog
+        user_version = versions["user"]
+        display_version = getattr(catalog, "display_user_version", None)
+        if callable(display_version):
+            # 展示端用文件指纹复核用户素材（含符号链接拒绝），不依赖进程内随机 revision。
+            reviewed = display_version(None)
+            if reviewed is not None:
+                user_version = reviewed
+        payload["assetVersions"] = {"builtin": versions["builtin"], "user": user_version}
     if display_review:
         payload["displayReview"] = 1
         payload["haCatalog"] = ha_catalog_status(request, database)
@@ -522,15 +586,24 @@ def _write_global_popups(
 
 
 def _remove_popup_refs_from_drafts(
-    database: DatabaseSession, user_id: str, removed_popup_ids: set[str], project_id: str
+    database: DatabaseSession,
+    user_id: str,
+    removed_popup_ids: set[str],
+    project_id: str,
+    receipts: list[dict] | None = None,
 ) -> None:
-    """把已删除的全局弹窗引用从其余仪表盘草稿中摘除（逐草稿乐观锁）。"""
+    """把已删除的全局弹窗引用从其余仪表盘草稿中摘除（逐草稿乐观锁）。
+
+    被改写的位置同步记录为撤销回执，调用方随响应下发；
+    保存失败回滚时整个事务回退，回执不会泄露。
+    """
     for referenced_draft in database.scalars(select(ProjectDraft).where(ProjectDraft.project_id != project_id)):
         try:
             referenced_document = json.loads(referenced_draft.document_json)
         except (TypeError, json.JSONDecodeError):  # fmt: skip
             continue
-        if not clear_popup_references(referenced_document, removed_popup_ids):
+        cleared_changes: list = []
+        if not clear_popup_references(referenced_document, removed_popup_ids, cleared_changes):
             continue
         referenced_result = database.execute(
             update(ProjectDraft)
@@ -553,6 +626,10 @@ def _remove_popup_refs_from_drafts(
                     "code": "PROJECT_REVISION_CONFLICT",
                     "message": "其他仪表盘正在更新，组合弹窗尚未删除，请重试。",
                 },
+            )
+        if receipts is not None:
+            receipts.append(
+                popup_undo_receipt(user_id, referenced_draft.project_id, referenced_draft.revision + 1, cleared_changes)
             )
 
 
@@ -669,6 +746,7 @@ def _draft_update_response(
     database: DatabaseSession,
     project_id: str,
     project_name: object,
+    extra: dict | None = None,
 ) -> dict:
     """写入成功后的收尾：刷新实体缓存、记录日志并返回回显载荷。"""
     background_tasks.add_task(request.app.state.studio_ha.refresh_persistent_entity_ids, ensure_states=False)
@@ -698,8 +776,94 @@ def _draft_update_response(
         "document": hydrated_document,
         "updatedAt": draft.updated_at,
     }
+    if extra:
+        draft_body.update(extra)
     database.close()
     return draft_body
+
+
+@router.post("/{project_id}/draft-preview-lease", status_code=status.HTTP_204_NO_CONTENT)
+def renew_draft_previews(
+    project_id: str,
+    payload: DraftPreviewLease,
+    request: Request,
+    database: DatabaseSession,
+    user: LicensedUser,
+) -> Response:
+    """编辑器打开期间续期场景租约、私有自动导图预览与历史素材引用。"""
+    require_project_write(request)
+    if database.get(Project, project_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="仪表盘不存在。")
+    settings = request.app.state.settings
+    catalog = request.app.state.asset_catalog
+    with catalog.mutation_lock:
+        if payload.history_assets is not None:
+            require_available_project_scenes(settings, set(payload.scenes), introducing=True)
+            for asset_id in payload.history_assets:
+                if asset_id.startswith(PREVIEW_PREFIX):
+                    require_history_preview(
+                        settings.studio3d_exports_dir, asset_id, project_id, user.id
+                    )
+                elif not catalog.asset_exists(asset_id):
+                    raise HTTPException(
+                        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                        detail={
+                            "code": "ASSET_MISSING",
+                            "message": f"历史素材已不存在：{asset_id}",
+                        },
+                    )
+        for scene_id in set(payload.scenes):
+            retain_scene(settings, scene_id)
+        retain_previews(settings.studio3d_exports_dir, set(payload.exports), project_id, user.id)
+        database.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.post("/{project_id}/draft/restore-popup-references")
+def restore_project_popup_references(
+    project_id: str,
+    body: dict,
+    request: Request,
+    database: DatabaseSession,
+    user: LicensedUser,
+) -> dict:
+    """撤销一次全局弹窗被删时服务端对其他仪表盘引用的自动清空。
+
+    只有目标草稿仍是回执签发时的修订、且签名有效时才回放；否则返回 409。
+    """
+    require_project_write(request)
+    draft = database.get(ProjectDraft, project_id)
+    if draft is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="项目草稿不存在。")
+    receipt = body.get("receipt") if isinstance(body, dict) else None
+    revision = body.get("revision") if isinstance(body, dict) else None
+    added_ids = body.get("addedPopupIds") if isinstance(body, dict) else None
+    if not isinstance(revision, int) or not isinstance(added_ids, list):
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="请求参数不完整。")
+    if draft.revision != revision:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "PROJECT_REVISION_CONFLICT", "message": "草稿已被其他页面更新。"},
+        )
+    restored = restore_popup_references(user.id, draft, receipt, {str(item) for item in added_ids})
+    if restored is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail={"code": "POPUP_RESTORE_CONFLICT", "message": "弹窗引用无法恢复，请刷新后重试。"},
+        )
+    restored = validate_panel_document(restored)
+    stored = strip_document_popups(restored)
+    with diagram_write_guard(request):
+        _write_draft_document(database, user.id, project_id, body["revision"], serialize_document(stored), restored["schemaVersion"])
+        _replace_draft_entity_refs(database, project_id, stored)
+        database.commit()
+    prune_after_edit(request.app)
+    return _draft_update_response(request, BackgroundTasks(), database, project_id, body.get("projectName") or restricted_project_name(database, project_id))
+
+
+def restricted_project_name(database: DatabaseSession, project_id: str) -> str:
+    project = database.get(Project, project_id)
+    return project.name if project is not None else project_id
 
 
 @router.put("/{project_id}/draft")
@@ -733,6 +897,8 @@ def update_project_draft(
     removed_popup_ids = _collect_removed_popup_ids(document_value, stored_global_popups, body.global_popups_dirty)
     clear_popup_references(document_value, removed_popup_ids)
     try:
+        require_finite_json_value(document_value, location="document")
+        require_finite_json_value(body.popup_undo, location="popupUndo")
         document = validate_panel_document(document_value)
         # 摄像头地址在这里把关：保存期只做字面量/格式校验（不连摄像头），
         # 已停用的地址保留下来，切回 go2rtc 时不必重填。
@@ -767,21 +933,85 @@ def update_project_draft(
             },
         )
     stored_document = strip_document_popups(document)
+    previous_scenes = document_scene_ids(previous_document)
+    next_scenes = document_scene_ids(document)
+    introduced_scenes = document_scene_ids(stored_document) - document_scene_ids(
+        strip_document_popups(previous_document)
+    )
+    if global_popups_changed:
+        introduced_scenes |= document_scene_ids(submitted_popups) - document_scene_ids(stored_global_popups)
+    removed_scenes = previous_scenes - next_scenes
+    # 自动导图私有预览：在本请求副本上解析为正式素材 id，保存时原子发布。
+    pending_previews = resolve_document_previews(
+        document, request.app.state.settings, project_id, user.id
+    )
     serialized_document = serialize_document(stored_document)
-    asset_guard = request.app.state.asset_catalog.mutation_lock if user_asset_ids else nullcontext()
+    asset_guard = (
+        diagram_write_guard(request)
+        if (user_asset_ids or pending_previews)
+        else nullcontext()
+    )
+    popup_receipts: list[dict] = []
+    popup_undo_skipped: list[str] = []
+    submitted_popup_ids = {
+        popup_id
+        for popup in submitted_popups
+        if isinstance(popup, dict) and isinstance((popup_id := popup.get("id")), str)
+    }
+    stored_popup_ids = {
+        popup_id
+        for popup in stored_global_popups
+        if isinstance(popup, dict) and isinstance((popup_id := popup.get("id")), str)
+    }
+    added_popup_ids = submitted_popup_ids - stored_popup_ids
+    for receipt in body.popup_undo:
+        other_id = receipt.get("projectId") if isinstance(receipt, dict) else None
+        if not isinstance(other_id, str) or other_id == project_id:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="无效的弹窗撤销记录。")
+        other = database.get(ProjectDraft, other_id, populate_existing=True)
+        if other is None:
+            other_name = database.scalar(select(Project.name).where(Project.id == other_id)) or other_id
+            popup_undo_skipped.append(other_name)
+            continue
+        restored = restore_popup_references(user.id, other, receipt, added_popup_ids)
+        if restored is None:
+            other_name = database.scalar(select(Project.name).where(Project.id == other_id)) or other_id
+            popup_undo_skipped.append(other_name)
+            continue
+        validated_restored = validate_panel_document(restored)
+        stored_restored = strip_document_popups(validated_restored)
+        other.document_json = serialize_document(stored_restored)
+        _replace_draft_entity_refs(database, other_id, stored_restored)
+        other.updated_by = user.id
+        other.revision += 1
+        database.flush()
+    require_available_project_scenes(request.app.state.settings, introduced_scenes)
+    for scene_id in removed_scenes:
+        retain_scene(request.app.state.settings, scene_id)
     with asset_guard:
         if user_asset_ids:
             validate_document_assets(request, document)
         if global_popups_changed:
             _write_global_popups(database, user.id, submitted_popups, expected_global_popup_revision)
             if removed_popup_ids:
-                _remove_popup_refs_from_drafts(database, user.id, removed_popup_ids, project_id)
+                _remove_popup_refs_from_drafts(
+                    database, user.id, removed_popup_ids, project_id, popup_receipts
+                )
         _write_draft_document(
             database, user.id, project_id, body.revision, serialized_document, document["schemaVersion"]
         )
         _replace_draft_entity_refs(database, project_id, stored_document)
         database.execute(update(Project).where(Project.id == project_id).values(name=document["name"]))
+        commit_diagram_save(
+            request.app.state.settings,
+            database,
+            request.app.state.asset_catalog,
+            pending_previews,
+            project_id,
+        )
         commit_project_name(database)
+    if removed_scenes:
+        background_tasks.add_task(prune_after_edit, request.app)
     log_operation(
         request,
         "success",
@@ -803,4 +1033,9 @@ def update_project_draft(
         project_id,
         body.revision + 1,
     )
-    return _draft_update_response(request, background_tasks, database, project_id, document["name"])
+    extra: dict[str, Any] = {}
+    if popup_receipts:
+        extra["popupUndo"] = popup_receipts
+    if popup_undo_skipped:
+        extra["popupUndoSkipped"] = popup_undo_skipped
+    return _draft_update_response(request, background_tasks, database, project_id, document["name"], extra or None)

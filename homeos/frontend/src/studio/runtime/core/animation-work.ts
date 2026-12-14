@@ -63,7 +63,7 @@ export function createAnimationCadence(frameIntervalMs = 1000 / 30): AnimationCa
 }
 
 type AnimationVisibility = {
-  visible: (target: any, options?: { reflected?: boolean; padding?: number }) => boolean
+  visible: (target: any, options?: { reflected?: boolean; padding?: number; localSphere?: any }) => boolean
   invalidate: () => void
 }
 
@@ -90,7 +90,30 @@ export function createAnimationVisibility({
     cachedRevision: any
   const sphere = new THREE.Sphere(),
     projectionMatrix = new THREE.Matrix4(),
-    frustum = new THREE.Frustum()
+    frustumCache = new WeakMap<any, { projection: any; view: any; frustum: any }>()
+
+  /** 按摄像机缓存视锥：同一摄像机连续帧投影/视图矩阵不变时复用上次结果。 */
+  function getFrustum(camera: any) {
+    camera.updateMatrixWorld()
+    let cached = frustumCache.get(camera)
+    if (cached?.projection.equals(camera.projectionMatrix) && cached.view.equals(camera.matrixWorldInverse))
+      return cached.frustum
+    if (!cached) {
+      cached = {
+        projection: new THREE.Matrix4(),
+        view: new THREE.Matrix4(),
+        frustum: new THREE.Frustum(),
+      }
+      frustumCache.set(camera, cached)
+    }
+    cached.projection.copy(camera.projectionMatrix)
+    cached.view.copy(camera.matrixWorldInverse)
+    projectionMatrix.copy(cached.projection)
+    // 稍微收缩投影矩阵，避免贴边对象在剔除边界上闪烁。
+    for (const elementIndex of [0, 4, 8, 12, 1, 5, 9, 13]) projectionMatrix.elements[elementIndex] *= 0.9
+    cached.frustum.setFromProjectionMatrix(projectionMatrix.multiply(cached.view))
+    return cached.frustum
+  }
 
   /** 对象自身几何 + 子节点偏移的保守包围半径。 */
   function boundRadius(target: any): number {
@@ -109,7 +132,7 @@ export function createAnimationVisibility({
   }
 
   return {
-    visible(target, { reflected = false, padding = 0 } = {}) {
+    visible(target, { reflected = false, padding = 0, localSphere = null } = {}) {
       if (!target) return true
       for (let ancestor = target; ancestor; ancestor = ancestor.parent) if (ancestor.visible === false) return false
       if (reflected && mayReflect(target)) return true
@@ -120,23 +143,24 @@ export function createAnimationVisibility({
       }
       const camera = getCamera?.(target)
       if (!camera?.projectionMatrix || !target.matrixWorld) return true
-      let radius = boundsCache.get(target)
-      if (radius === undefined) {
-        radius = boundRadius(target)
-        boundsCache.set(target, radius)
+      if (localSphere) {
+        // 调用方给出模型局部坐标的精确包围球（如摄像头视野扇形），不再用整模型粗包围半径。
+        sphere.copy(localSphere)
+        sphere.radius += padding
+      } else {
+        let radius = boundsCache.get(target)
+        if (radius === undefined) {
+          radius = boundRadius(target)
+          boundsCache.set(target, radius)
+        }
+        if (!Number.isFinite(radius + padding)) return true
+        sphere.center.set(0, 0, 0)
+        sphere.radius = radius + padding
       }
-      if (!Number.isFinite(radius)) return true
+      if (!Number.isFinite(sphere.radius)) return true
       target.updateWorldMatrix(true, false)
-      camera.updateMatrixWorld()
-      sphere.center.set(0, 0, 0)
-      sphere.radius = radius + padding
       sphere.applyMatrix4(target.matrixWorld)
-      // 稍微收缩投影矩阵，避免贴边对象在剔除边界上闪烁。
-      projectionMatrix.copy(camera.projectionMatrix)
-      for (const elementIndex of [0, 4, 8, 12, 1, 5, 9, 13]) projectionMatrix.elements[elementIndex] *= 0.9
-      return frustum
-        .setFromProjectionMatrix(projectionMatrix.multiply(camera.matrixWorldInverse))
-        .intersectsSphere(sphere)
+      return getFrustum(camera).intersectsSphere(sphere)
     },
     invalidate() {
       boundsCache = new WeakMap()

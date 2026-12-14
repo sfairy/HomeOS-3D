@@ -80,6 +80,7 @@ const TEXTURE_BASE = '/static/3d-studio/materials/natural-wood'
 type ThreeLike = {
   MeshPhysicalMaterial: new (params: Record<string, unknown>) => any
   Color: new (value: number | string) => any
+  Float32BufferAttribute: new (array: Float32Array, itemSize: number) => any
   TextureLoader: new () => {
     load: (url: string, onLoad?: (texture: any) => void, onProgress?: () => void, onError?: (e: unknown) => void) => any
   }
@@ -129,6 +130,13 @@ export interface NaturalWoodMaterialLibrary {
   modelCoverage: (itemType: string) => boolean
   /** 装载后处理几何（法线 / 切线，供按米采样使用）。 */
   prepareGeometry: (mesh: any) => void
+  /**
+   * 为按局部坐标采样的材质取得一份带 `nwLocalPosition` / `nwLocalNormal` 的几何拷贝。
+   * 同一源几何只拷贝一次；源几何释放或材质库 dispose 时副本一起释放。
+   */
+  geometry: (geometry: any) => any
+  /** 源几何对应的派生拷贝（用于共享几何缓存的存活判定与显存统计）。 */
+  geometryCopy: (geometry: any) => any
   /** 把已有材质的 shader 钩子复制到克隆体（合批 / 实例化时用）。 */
   retainShader: (target: any, source: any) => boolean
   /** 释放贴图与材质。 */
@@ -383,6 +391,10 @@ interface NaturalWoodState {
   disposed: boolean
   loaded: boolean
   loadPromise: Promise<void> | null
+  /** 源几何 → 派生的局部坐标几何拷贝。 */
+  geometryCopies: Map<any, any>
+  /** 派生拷贝 → 释放函数（库 dispose 时统一回收并解绑源几何事件）。 */
+  geometryCopyCleanups: Map<any, () => void>
 }
 
 const TEXTURE_ENTRIES: ReadonlyArray<readonly [string, string]> = Object.freeze([
@@ -602,6 +614,8 @@ export function createNaturalWoodMaterials(three: ThreeLike): NaturalWoodMateria
     three,
     materialCache: new Map(),
     textures: {},
+    geometryCopies: new Map(),
+    geometryCopyCleanups: new Map(),
     disposed: false,
     loaded: false,
     loadPromise: null,
@@ -651,6 +665,37 @@ export function createNaturalWoodMaterials(three: ThreeLike): NaturalWoodMateria
       if (geometry.attributes?.normal && !geometry.attributes.nwLocalNormal)
         geometry.setAttribute('nwLocalNormal', geometry.attributes.normal.clone())
     },
+    geometry: (sourceGeometry) => {
+      if (!sourceGeometry?.attributes?.position || !sourceGeometry?.attributes?.normal) return sourceGeometry
+      const cachedCopy = state.geometryCopies.get(sourceGeometry)
+      if (cachedCopy) return cachedCopy
+      const copiedGeometry = sourceGeometry.clone()
+      const copyVectorAttribute = (sourceAttribute: any) => {
+        const sourceArray = sourceAttribute.array ?? sourceAttribute.data?.array
+        const copiedArray = new Float32Array(sourceAttribute.count * 3)
+        for (let vertexIndex = 0; vertexIndex < sourceAttribute.count; vertexIndex++) {
+          copiedArray[vertexIndex * 3] = sourceAttribute.getX(vertexIndex)
+          copiedArray[vertexIndex * 3 + 1] = sourceAttribute.getY(vertexIndex)
+          copiedArray[vertexIndex * 3 + 2] = sourceAttribute.getZ(vertexIndex)
+        }
+        const attribute = new state.three.Float32BufferAttribute(copiedArray, 3)
+        if (sourceArray && attribute?.array) attribute.array = copiedArray
+        return attribute
+      }
+      copiedGeometry.setAttribute('nwLocalPosition', copyVectorAttribute(sourceGeometry.attributes.position))
+      copiedGeometry.setAttribute('nwLocalNormal', copyVectorAttribute(sourceGeometry.attributes.normal))
+      const releaseCopy = () => {
+        sourceGeometry.removeEventListener?.('dispose', releaseCopy)
+        state.geometryCopyCleanups.delete(releaseCopy)
+        state.geometryCopies.delete(sourceGeometry)
+        copiedGeometry.dispose?.()
+      }
+      sourceGeometry.addEventListener?.('dispose', releaseCopy)
+      state.geometryCopies.set(sourceGeometry, copiedGeometry)
+      state.geometryCopyCleanups.set(releaseCopy, releaseCopy)
+      return copiedGeometry
+    },
+    geometryCopy: (sourceGeometry) => state.geometryCopies.get(sourceGeometry),
     retainShader: (target, source) => {
       if (!source?.userData?.naturalWoodKind) return false
       target.onBeforeCompile = source.onBeforeCompile
@@ -665,6 +710,9 @@ export function createNaturalWoodMaterials(three: ThreeLike): NaturalWoodMateria
       for (const texture of Object.values(state.textures)) texture?.dispose?.()
       for (const material of state.materialCache.values()) material?.dispose?.()
       state.materialCache.clear()
+      for (const cleanupCopy of [...state.geometryCopyCleanups.values()]) cleanupCopy()
+      state.geometryCopyCleanups.clear()
+      state.geometryCopies.clear()
       state.textures = {}
     },
     palette: NATURAL_WOOD_PALETTE,

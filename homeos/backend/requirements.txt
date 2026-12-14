@@ -7,11 +7,11 @@
 #
 # 对齐仓库既有 Python 后端（homeos-3d / homeos-store）的版本区间；SQLite 走标准库，
 # 无需额外驱动。本地开发 `pip install -r requirements.txt`。
-# 版本下限已于 2026-11 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
+# 版本下限已于 2026-12 对齐 PyPI 最新稳定版（与 homeos-store 的区间取齐）。
 
-fastapi>=0.167.0
-uvicorn[standard]>=0.56.0
-python-socketio>=5.19.0
+fastapi>=0.168.0
+uvicorn[standard]>=0.57.0
+python-socketio>=5.20.0
 msgpack>=1.2.4
 pydantic>=2.14.4
 # 响应体序列化：FastAPI 的 JSONResponse 走标准库 json + jsonable_encoder（纯 Python 递归

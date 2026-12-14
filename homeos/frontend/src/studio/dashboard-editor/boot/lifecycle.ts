@@ -1642,6 +1642,7 @@ export function bootEditor(): void {
       cameraScaleElement,
       cameraApplyStyleElement,
       timeInspectorElement,
+      timeCalendarEnabledElement,
       timeHourFormatElement,
       timeSecondsElement,
       timeColorElement,
@@ -1654,6 +1655,7 @@ export function bootEditor(): void {
       timeScaleElement,
       timeRotationElement,
       dateInspectorElement,
+      dateCalendarEnabledElement,
       dateWeekdayElement,
       dateLunarElement,
       dateLeftElement,
@@ -2240,6 +2242,7 @@ export function bootEditor(): void {
             '/icons?query=' + encodeURIComponent(iconQuery) + '&limit=' + iconLimit + '&offset=' + iconOffset,
           ),
         getEntities: () => editorCtx.entities,
+        getCatalogSource: () => editorCtx.haSource || '',
         ensureEntities: () =>
           editorCtx.isAreEntitiesLoaded ? Promise.resolve() : editorCtx.entitiesLoadPromise || ensureEntitiesLoaded(),
         entityPickerText: formatEntitySummary,
@@ -3440,6 +3443,7 @@ export function bootEditor(): void {
       closeDialog: closeAutoDiagramDialog,
       cancelRemoveDraftDocument,
       exportResolution: floorplanAutoDiagramExportResolution,
+      projectId: () => String(editorCtx.activeProject?.projectId || ''),
     })
     bindFloorplanAutoDiagramMessages({
       AUTO_DIAGRAM_LAYOUT_VERSION,
@@ -4303,6 +4307,22 @@ export function bootEditor(): void {
         })
       }
     })
+    for (const [timeCalendarTarget, timeCalendarType] of [
+      [timeCalendarEnabledElement, 'time'],
+      [dateCalendarEnabledElement, 'date'],
+    ] as const) {
+      timeCalendarTarget?.addEventListener('click', (calendarEvent: any) => {
+        const calendarButton = calendarEvent.target.closest(`[data-${timeCalendarType}-calendar-enabled]`),
+          calendarComponentId = editorCtx.selectedComponentId
+        if (!calendarButton || !calendarComponentId) return
+        const calendarEnabled = calendarButton.dataset[`${timeCalendarType}CalendarEnabled`] === 'on'
+        mutateDocument((calendarDraftDocument: any) => {
+          const calendarComponent = findComponent(calendarDraftDocument, calendarComponentId)?.component
+          if (!calendarComponent || calendarComponent.type !== timeCalendarType) return
+          calendarComponent.properties = { ...(calendarComponent.properties || {}), calendarEnabled }
+        })
+      })
+    }
     for (const onTimeToggleClick of [timeHourFormatElement, timeSecondsElement])
       onTimeToggleClick.addEventListener('click', (timeToggleClickEvent: any) => {
         const timeToggleComponentId = editorCtx.selectedComponentId,

@@ -5,36 +5,72 @@
  * 这里按「未引用条目数 + 未引用字节数」双阈值回收，避免显存无限增长。
  */
 
+/**
+ * 修剪共享几何缓存（`studio-shared-geometry-cache`）。
+ *
+ * 支持两类特殊缓存条目：
+ * - `members`：一条缓存记录拥有多份几何体（如地毯的 `{base, inset}`）；
+ * - `derived`：场景里使用的是由缓存几何派生的拷贝（自然木语补 `nwLocal*` 属性），
+ *   判定存活与统计显存时必须把派生几何一起算进来，否则会误删仍在用的源几何。
+ *
+ * 字节统计按底层 `ArrayBuffer` 去重：共享同一 buffer 的多个几何体只计一次，
+ * 淘汰时仅在最后一个引用释放后才扣减。
+ */
+
 type SharedGeometryCacheStats = {
   unusedEntries: number
   unusedBytes: number
   evicted: number
 }
 
-/** 估算几何体占用的字节数（索引 + 全部属性数组）。 */
-function geometryByteSize(geometry: any) {
-  const bufferSet = new Set<ArrayBufferLike>()
-  for (const attribute of [geometry.index, ...Object.values(geometry.attributes || {})]) {
-    const bufferArray = (attribute as any)?.isInterleavedBufferAttribute
-      ? (attribute as any).data?.array
-      : (attribute as any)?.array
-    bufferArray && bufferSet.add(bufferArray)
+type GeometryRecord = {
+  key: any
+  owned: any[]
+  storage: Set<ArrayBufferLike>
+}
+
+type SharedGeometryTrimOptions = {
+  maxUnusedEntries?: number
+  maxUnusedBytes?: number
+  members?: (entry: any) => any[]
+  derived?: (geometry: any) => any
+}
+
+/** 收集一条缓存记录真正拥有的几何体（默认就是条目本身）。 */
+function geometryMembersOf(entry: any, members?: (entry: any) => any[]): any[] {
+  if (!entry) return []
+  if (!members) return [entry]
+  const result = members(entry)
+  return Array.isArray(result) ? result.filter(Boolean) : result ? [result] : []
+}
+
+/** 收集几何体引用的全部底层 buffer（索引 + 所有属性）。 */
+function geometryStorageBuffers(geometries: any[]): Set<ArrayBufferLike> {
+  const storage = new Set<ArrayBufferLike>()
+  for (const geometry of geometries) {
+    for (const attribute of [geometry?.index, ...Object.values(geometry?.attributes || {})]) {
+      const attr = attribute as any
+      const buffer = (attr?.data ?? attr)?.array?.buffer
+      if (buffer) storage.add(buffer)
+    }
   }
-  return [...bufferSet].reduce((total, bufferArray) => total + bufferArray.byteLength, 0)
+  return storage
 }
 
 /**
  * 修剪共享几何缓存。
  *
- * @param cache            `Map<key, geometry>`
+ * @param cache            `Map<key, geometry>`（或 `{base, inset}` 等聚合记录）
  * @param sceneRoots       当前仍在用的场景根；其子树里的几何体一律保留
  * @param maxUnusedEntries 允许保留的未引用条目数（默认 32）
  * @param maxUnusedBytes   允许保留的未引用字节数（默认 2 MiB）
+ * @param members          把单条缓存记录拆成其拥有的几何体列表
+ * @param derived          由缓存几何派生出的几何体；场景引用派生体时保留源几何
  */
 export function trimSharedGeometryCache(
   cache: Map<any, any>,
   sceneRoots: any[],
-  { maxUnusedEntries = 32, maxUnusedBytes = 2 * 1024 * 1024 } = {},
+  { maxUnusedEntries = 32, maxUnusedBytes = 2 * 1024 * 1024, members, derived }: SharedGeometryTrimOptions = {},
 ): SharedGeometryCacheStats {
   const liveGeometrySet = new Set<any>(),
     visitedNodeSet = new Set<any>()
@@ -45,27 +81,43 @@ export function trimSharedGeometryCache(
     })
   }
 
-  const unusedRecords: { key: any; geometry: any; size: number }[] = [],
-    referenceCountByGeometry = new Map<any, number>()
+  const unusedRecords: GeometryRecord[] = [],
+    ownedReferenceCount = new Map<any, number>(),
+    storageReferenceCount = new Map<ArrayBufferLike, number>()
   let unusedBytes = 0
-  for (const [cacheKey, geometry] of cache) {
-    referenceCountByGeometry.set(geometry, (referenceCountByGeometry.get(geometry) || 0) + 1)
-    if (liveGeometrySet.has(geometry)) continue
-    const size = geometryByteSize(geometry)
-    unusedRecords.push({ key: cacheKey, geometry, size })
-    unusedBytes += size
+  for (const [cacheKey, entry] of cache) {
+    const ownedGeometryList = geometryMembersOf(entry, members),
+      derivedGeometryList = derived ? ownedGeometryList.map((geometry) => derived(geometry)).filter(Boolean) : [],
+      allGeometryList = derivedGeometryList.length ? ownedGeometryList.concat(derivedGeometryList) : ownedGeometryList
+    for (const ownedGeometry of ownedGeometryList)
+      ownedReferenceCount.set(ownedGeometry, (ownedReferenceCount.get(ownedGeometry) || 0) + 1)
+    if (allGeometryList.some((geometry) => liveGeometrySet.has(geometry))) continue
+    const storageBuffers = geometryStorageBuffers(allGeometryList)
+    for (const storageBuffer of storageBuffers) {
+      const existingCount = storageReferenceCount.get(storageBuffer) || 0
+      if (!existingCount) unusedBytes += storageBuffer.byteLength
+      storageReferenceCount.set(storageBuffer, existingCount + 1)
+    }
+    unusedRecords.push({ key: cacheKey, owned: ownedGeometryList, storage: storageBuffers })
   }
 
   let unusedEntries = unusedRecords.length,
     evicted = 0
   for (const record of unusedRecords) {
     if (unusedEntries <= maxUnusedEntries && unusedBytes <= maxUnusedBytes) break
-    cache.delete(record.key),
-      unusedEntries--,
-      (unusedBytes -= record.size),
-      evicted++,
-      referenceCountByGeometry.set(record.geometry, (referenceCountByGeometry.get(record.geometry) || 0) - 1),
-      referenceCountByGeometry.get(record.geometry) || record.geometry.dispose()
+    cache.delete(record.key)
+    unusedEntries -= 1
+    evicted += 1
+    for (const storageBuffer of record.storage) {
+      const remainingCount = (storageReferenceCount.get(storageBuffer) || 0) - 1
+      storageReferenceCount.set(storageBuffer, remainingCount)
+      if (!remainingCount) unusedBytes -= storageBuffer.byteLength
+    }
+    for (const ownedGeometry of record.owned) {
+      const remainingCount = (ownedReferenceCount.get(ownedGeometry) || 0) - 1
+      ownedReferenceCount.set(ownedGeometry, remainingCount)
+      if (!remainingCount) ownedGeometry?.dispose?.()
+    }
   }
   return { unusedEntries, unusedBytes, evicted }
 }

@@ -98,10 +98,7 @@ export function lightStatisticsEntitySupport(supportEntity: any) {
 }
 /** 控件/实体标识的最小形状（只读这几个键，其余交给 climate 判定函数）。 */
 type EntityLike =
-  | string
-  | null
-  | undefined
-  | { entityId?: unknown; entity_id?: unknown; name?: unknown; originalName?: unknown }
+  string | null | undefined | { entityId?: unknown; entity_id?: unknown; name?: unknown; originalName?: unknown }
 
 /** 控件引用 → 实体 id（字符串直接用，否则读 `entityId` / `entity_id`）。 */
 function entityIdOf(statusEntity: EntityLike): string {

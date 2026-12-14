@@ -23,7 +23,8 @@ function isCatalogDeviceKind(kind: string): boolean {
     kind === 'nas' ||
     isMediaDeviceKind(kind) ||
     kind === 'speaker' ||
-    GENERIC_DEVICE_KINDS.includes(kind)
+    // 环境页型号（加湿器 / 除湿机 / 取暖器 / 香氛机）只在「环境类别」里出现，不属于设备类别。
+    (GENERIC_DEVICE_KINDS.includes(kind) && genericDeviceProfile(kind)?.page !== 'environment')
   )
 }
 

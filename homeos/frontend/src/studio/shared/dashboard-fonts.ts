@@ -65,9 +65,7 @@ const facesByDocument = new WeakMap<Document, Map<string, FaceRecord>>()
 
 /** 只关心 `theme.fonts` 的文档切面：编辑器草稿、渲染器文档都满足。 */
 export type DashboardFontDocument =
-  | { theme?: { fonts?: Partial<DashboardFontChoices> | null } | null }
-  | null
-  | undefined
+  { theme?: { fonts?: Partial<DashboardFontChoices> | null } | null } | null | undefined
 
 export function dashboardFontChoices(document: DashboardFontDocument): DashboardFontChoices {
   const fonts = document?.theme?.fonts

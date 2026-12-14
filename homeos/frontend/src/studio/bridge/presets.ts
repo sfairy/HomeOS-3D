@@ -1,3 +1,4 @@
+import { ENVIRONMENT_APPLIANCES } from '@/studio/platform/navigation/defaults'
 /** 3D 场景圆形按钮的两个基础度量：默认边长与图标占比。 */
 
 /** 按钮未配置 size 时的默认边长（px）。 */
@@ -555,15 +556,16 @@ type PageBehaviorConfig = {
   [behaviorName: string]: any
 }
 export function resolvePageBehavior(behavior: PageBehaviorConfig = {}, pageKind = 'light') {
-  const normalizedPage =
-      {
-        climate: 'environment',
-        cover: 'environment',
-        nas: 'devices',
-        speaker: 'devices',
-        television: 'devices',
-        'vacuum-shortcut': 'vacuum',
-      }[pageKind] || pageKind,
+  const normalizedPage = Object.hasOwn(ENVIRONMENT_APPLIANCES, pageKind)
+      ? 'environment'
+      : {
+          climate: 'environment',
+          cover: 'environment',
+          nas: 'devices',
+          speaker: 'devices',
+          television: 'devices',
+          'vacuum-shortcut': 'vacuum',
+        }[pageKind] || pageKind,
     scopeBehaviors = behavior.behaviorScope === 'page' ? behavior.pageBehaviors?.[normalizedPage] : null,
     mergeBehavior = (name: any, defaults: any) => {
       const scopedBehavior = scopeBehaviors?.[name]

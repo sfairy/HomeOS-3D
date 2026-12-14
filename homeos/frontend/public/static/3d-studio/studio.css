@@ -2565,8 +2565,8 @@ html.list-drag-active * {
     gap: 5px;
   }
   .preview-tools .studio-select {
-    flex-basis: 78px;
-    width: 78px;
+    flex-basis: auto;
+    width: auto;
   }
   .preview-view-controls .floor-gap-control {
     gap: 2px;
@@ -5471,10 +5471,10 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 
 /* 原生 select 的兜底尺寸：JS 把它升级成 `.studio-select` 之前，首帧不能是一条通栏。
-   差值 100 + 边框 = 与升级后的 `.studio-select` 同宽，升级瞬间不跳。 */
+   宽度随当前选项文字自适应，与升级后的 `.studio-select` 同口径。 */
 #editor-scene-style {
   flex: 0 0 auto;
-  width: 100px;
+  width: auto;
   height: 28px;
   font-size: 10px;
   padding: 2px 6px;
@@ -5485,23 +5485,16 @@ body.auto-diagram-embedded .export-preview-frame {
 }
 
 /* 风格选择器在**光影行**里（紧挨「进阶设置」），高度对齐该行按钮（28px）。
-   `preview-tools` 那组保留同样的尺寸：它仍是 selector 的合法落点（嵌入态可能搬回第二行）。 */
+   `preview-tools` 那组保留同样的尺寸：它仍是 selector 的合法落点（嵌入态可能搬回第二行）。
+   宽度不再写死 100px / 78px，随当前选项文字自适应。 */
 .preview-lighting-row .studio-select,
 .preview-tools .studio-select {
-  flex: 0 0 100px;
-  width: 100px;
-}
-/* 窄面板把选择器收到 78px（上游同款阈值）。算术：开关 148 + 选择器 78 +
-   进阶设置 88 + 两处 7px 间距 = 328px，刚好塞进第一行；保持 100px 就是 350px，
-   整组会被挤到下一行、白吃掉 3D 画布的高度。 */
-@container (max-width: 560px) {
-  .preview-lighting-row .studio-select {
-    flex: 0 0 78px;
-    width: 78px;
-  }
+  flex: 0 0 auto;
+  width: auto;
 }
 .preview-lighting-row .studio-select-trigger,
 .preview-tools .studio-select-trigger {
+  width: auto;
   height: 28px;
   line-height: 26px;
   padding: 0 24px 0 8px;
@@ -6339,7 +6332,7 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 
  放在 `preview-heading-main` 里（标题右侧），而不是另起一段工具条：
  它影响的是「整个预览怎么打光」，与「看哪一层 / 哪个视角」不是同一类操作。
- 分段开关宽度固定 148px、两列等分 —— 字数不同（3+3）也能保持两半等宽。
+ 分段开关与按钮都按文字内容自适应宽度，不再写死 148px / 88px 或等分拉伸。
  */
 .preview-lighting-row {
   max-width: 100%;
@@ -6354,9 +6347,9 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 
 .preview-lighting-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  width: 148px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
   padding: 2px;
   gap: 2px;
   border: 1px solid #495767;
@@ -6365,7 +6358,9 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
 }
 
 .preview-lighting-switch button[data-drawing-lighting] {
+  flex: 0 0 auto;
   min-width: 0;
+  width: auto;
   padding: 4px 5px;
   border: 0;
   border-radius: 5px;
@@ -6391,10 +6386,12 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
   outline-offset: -2px;
 }
 
-/* 「进阶设置 / 调整柔光范围」是橙色描边按钮：它在标题条里唯一一个「会开面板」的入口。 */
+/* 「进阶设置 / 调整柔光范围」是橙色描边按钮：它在标题条里唯一一个「会开面板」的入口。
+   宽度随文字自适应（此前写死 88px，4 字与 5 字同样宽显得空）。 */
 .preview-heading .preview-lighting-options button {
-  width: 88px;
-  padding: 4px 6px;
+  width: auto;
+  flex: 0 0 auto;
+  padding: 0 10px;
   border-color: #ffa73a57;
   color: #ffc071;
   background: #ff9d2e12;
@@ -6990,20 +6987,18 @@ body:has(.studio-shell[data-editor-workspace]) .studio-header {
     flex-wrap: wrap;
     gap: 6px;
   }
+  /* 分段开关不再三等分拉伸：宽度随按钮文字自适应，空间不够时整组折行。 */
   .preview-heading
     .preview-view-controls
     > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch) {
-    flex: 1 1 0;
+    flex: 0 1 auto;
     min-width: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* 两半等宽：文字居中，不再出现「当前层 38px / 全楼 28px」这种一大一小。 */
   .preview-heading
     .preview-view-controls
     > :is(.preview-sync-switch, .preview-floor-switch, .preview-view-switch)
     button {
-    padding: 0 2px;
+    padding: 0 8px;
     text-align: center;
   }
   /* 条件控件（层间距 / 等比例叠加 / 已更新）不参与三等分，自然折到下一行。 */

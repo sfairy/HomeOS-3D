@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+from contextlib import nullcontext
 from typing import Any
 from urllib.parse import unquote
 from uuid import uuid4
@@ -27,7 +28,7 @@ from sqlalchemy.orm import Session
 from starlette.concurrency import run_in_threadpool
 
 from ..dependencies import DatabaseSession, LicensedUser
-from ..domains.studio3d import export_service, service
+from ..domains.studio3d import diagram_previews, export_service, service
 from ..domains.studio3d.model_glb import (
     MAX_IMAGE_PIXELS,
     MAX_IMAGE_SIDE,
@@ -43,6 +44,7 @@ from ..domains.studio3d.models import (
     MAX_MODEL_BYTES,
     MODEL_CONTENT_TYPE,
 )
+from ..domains.studio3d.projects.schema import Project
 from ..domains.studio3d.schemas import Studio3DDraftUpdate, StudioLightRangesUpdate
 from ..panel.asset_refs import studio_asset_ids
 from ..platform.core.http.diagnostics import log_operation
@@ -261,6 +263,117 @@ async def save_studio3d_export(request: Request, database: DatabaseSession, _use
     finally:
         if temporary_archive.exists():
             temporary_archive.unlink()
+
+
+@router.post("/exports/previews/webp-fallback", status_code=status.HTTP_201_CREATED, response_model=None)
+async def export_preview_webp_fallback(request: Request, _user: LicensedUser) -> Response:
+    return await export_webp_fallback(request, _user)
+
+
+@router.post("/exports/previews", status_code=status.HTTP_201_CREATED)
+async def stage_studio3d_previews(request: Request, database: DatabaseSession, _user: LicensedUser) -> dict:
+    """把自动导图打包的 ZIP 暂存为私有预览（不立即发布到 exports 目录）。"""
+    project_id = request.headers.get("x-export-project", "").strip()
+    if not project_id:
+        raise BusinessException(
+            ErrorCode.VALIDATION_FAILED, api_error("STUDIO3D_PREVIEW_PROJECT_REQUIRED"), 422
+        )
+    project = database.get(Project, project_id)
+    if project is None:
+        raise BusinessException(ErrorCode.NOT_FOUND, api_error("STUDIO3D_PREVIEW_PROJECT_NOT_FOUND"), 404)
+    name = export_service.folder_name(request)
+    overwrite = request.headers.get("x-export-overwrite", "").strip().lower() == "true"
+    if export_service.export_folder_exists(request, name):
+        if not overwrite:
+            raise export_service._folder_exists(name)
+        usages = await run_in_threadpool(export_service.scan_usages, database, name)
+        if usages:
+            raise export_service.export_in_use(usages)
+    temporary_archive = request.app.state.settings.studio3d_exports_dir / f".upload-{uuid4().hex}.zip"
+    written = 0
+    try:
+        sink = await asyncio.to_thread(temporary_archive.open, "xb")
+        try:
+            async for chunk in request.stream():
+                written += len(chunk)
+                if written > MAX_STUDIO3D_EXPORT_ARCHIVE_BYTES:
+                    raise HTTPException(413, "导出 ZIP 超过 NAS 保存上限。")
+                await asyncio.to_thread(sink.write, chunk)
+            await asyncio.to_thread(sink.flush)
+            await asyncio.to_thread(os.fsync, sink.fileno())
+        finally:
+            await asyncio.to_thread(sink.close)
+        temporary_archive.chmod(0o600)
+        if written == 0:
+            raise HTTPException(422, "导出 ZIP 为空。")
+        entries = await run_in_threadpool(export_service.validate_archive, temporary_archive)
+        root = request.app.state.settings.studio3d_exports_dir
+        staging = root / f".preview-staging-{uuid4().hex}"
+        staging.mkdir(mode=0o700)
+
+        def _stage() -> tuple[str, list[str]]:
+            try:
+                export_service._extract_package(temporary_archive, staging, entries, name)
+                images = [
+                    entry.filename
+                    for entry in entries
+                    if entry.filename.lower().endswith((".png", ".webp"))
+                ]
+                token = diagram_previews.stage_export(
+                    root, staging, name, project_id, _user.id, images
+                )
+                return token, sorted(set(images))
+            except BaseException:
+                import shutil
+
+                shutil.rmtree(staging, ignore_errors=True)
+                raise
+
+        with diagram_previews.diagram_write_guard(request):
+            token, images = await run_in_threadpool(_stage)
+        return {
+            "folderName": name,
+            "previewId": token,
+            "token": token,
+            "overwritten": False,
+            "files": images,
+            "images": images,
+        }
+    finally:
+        if temporary_archive.exists():
+            temporary_archive.unlink()
+
+
+@router.get("/exports/previews/{token}/{filename}", response_model=None)
+def read_studio3d_preview(
+    token: str,
+    filename: str,
+    request: Request,
+    _user: LicensedUser,
+    project_id: str | None = None,
+) -> Response:
+    from ..domains.studio3d.open_file_response import open_file_response
+
+    exports_root = request.app.state.settings.studio3d_exports_dir
+    catalog = getattr(request.app.state, "asset_catalog", None)
+    lock = getattr(catalog, "mutation_lock", None)
+    with lock if lock is not None else nullcontext():
+        path = diagram_previews.preview_file(
+            exports_root,
+            token,
+            filename,
+            _user.id,
+            project_id=project_id,
+        )
+    try:
+        return open_file_response(
+            path,
+            "image/webp" if path.suffix.lower() == ".webp" else "image/png",
+            "private, no-store",
+            root=exports_root,
+        )
+    except OSError as error:
+        raise HTTPException(status_code=404, detail="暂存图片不存在。") from error
 
 
 @router.delete("/exports", status_code=status.HTTP_204_NO_CONTENT)

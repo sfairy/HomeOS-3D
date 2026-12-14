@@ -3,6 +3,7 @@ import { selectShadowCastingLightIds, spotShadowTextureUnitLimit } from '../plan
 import { finite } from '../loaders/normalization'
 import { maxTextureUnitLimit, shadowTextureUnits, reservedTextureUnits } from '../scene/payload/scene-payload'
 import { trimSharedGeometryCache, trimSharedMaterialCache } from '../shared-geometry-cache'
+import { activeNaturalWoodLibrary } from '../materials/natural-wood/model-theme'
 
 export function collectShadowCandidates(runtime: StudioAppRuntime, shadowSearchRoot = runtime.appCtx.sceneRootNode) {
   const shadowCandidates: any = []
@@ -203,7 +204,12 @@ export function setShadowFreeze(runtime: StudioAppRuntime, isFrozen = true) {
     runtime.previewResources?.release(),
     runtime.shouldTrimSharedGeometry &&
       ((runtime.shouldTrimSharedGeometry = false),
-      trimSharedGeometryCache(runtime.geometryCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),
+      trimSharedGeometryCache(runtime.geometryCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode], {
+        derived: activeNaturalWoodLibrary()?.geometryCopy,
+      }),
+      trimSharedGeometryCache(runtime.floorGroupCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode], {
+        members: (rugRecord: any) => [rugRecord?.base, rugRecord?.inset],
+      }),
       // 材质缓存同批修剪：这两张表的 key 是完整材质签名，长编辑里只增不减，
       // 而 `disposeObjectTree` 会跳过所有「共享」标记的资源。
       trimSharedMaterialCache(runtime.textureCacheByKey, [runtime.appCtx.threeScene, runtime.appCtx.sceneRootNode]),

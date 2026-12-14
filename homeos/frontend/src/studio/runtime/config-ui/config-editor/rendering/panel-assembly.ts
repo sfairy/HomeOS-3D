@@ -776,6 +776,22 @@ export function renderPanelImpl(deps: PanelAssemblyDeps) {
                 editorHost.isMediaDeviceMode,
                 isBathHeaterMode,
               ),
+              onVerifyStatus(verifyStatusMessage: string) {
+                if (
+                  !editorHost.isDisposed &&
+                  isEntityField === editorHost.pickerGeneration &&
+                  editorHost.getItemList().includes(vector)
+                )
+                  editorHost.errorMessageElement.textContent = verifyStatusMessage
+              },
+              onVerifyError(verifyErrorMessage: string) {
+                if (
+                  !editorHost.isDisposed &&
+                  isEntityField === editorHost.pickerGeneration &&
+                  editorHost.getItemList().includes(vector)
+                )
+                  editorHost.errorMessageElement.textContent = verifyErrorMessage
+              },
               entityFilter:
                 bindingContainer && targetField === 'entity' && vector.deviceId
                   ? (deviceIdFilterProbe: any) =>

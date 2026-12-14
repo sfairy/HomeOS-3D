@@ -89,6 +89,12 @@ export function setBuiltinAssetVersions(assetVersionEntries: unknown[] = []) {
 
 export function resolveAssetSource(assetKey: unknown) {
   const normalizedAssetKey = String(assetKey || '')
+  if (normalizedAssetKey.startsWith('studio3d-preview:')) {
+    const previewSegments = normalizedAssetKey.slice(17).split('/')
+    return /^[a-f0-9]{32}$/.test(previewSegments[0]) && previewSegments[1]
+      ? '/api/v1/studio3d/exports/previews/' + previewSegments[0] + '/' + encodeURIComponent(previewSegments[1])
+      : ''
+  }
   if (urlByAssetId.has(normalizedAssetKey)) return urlByAssetId.get(normalizedAssetKey)
   if (normalizedAssetKey.startsWith('studio3d:')) {
     const studio3dPartSegments = normalizedAssetKey.slice(9).split('/')

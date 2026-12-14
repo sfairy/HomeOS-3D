@@ -1,4 +1,5 @@
 import { DEFAULT_BUTTON_SIZE, buttonIconSize } from '@/studio/bridge/presets'
+import { dreamBladesAllowed } from '@/studio/runtime/cover/dream-blades'
 import { createPurifierExtras } from '../climate/climate'
 import {
   airerMapControlPosition,
@@ -1858,7 +1859,12 @@ export function createCoverPanel({
     canAdjustSlider = () =>
       canControl() &&
       (viewModel.item?.coverKind === 'dream'
-        ? coverCanAdjustBlades(deviceState, resolvePresentation())
+        ? coverCanAdjustBlades(deviceState, resolvePresentation()) &&
+          dreamBladesAllowed(
+            { ...((deviceState.raw || {}) as any), available: deviceState.available },
+            !!deviceState.hasTiltFeedback,
+            false,
+          )
         : deviceState.positionSupported)
   function clearPendingIntent() {
     intentTimeoutId !== null && clearTimeout(intentTimeoutId), (intentTimeoutId = null), (pendingIntent = null)
@@ -2856,6 +2862,7 @@ export function coverState(
     raw: rawState,
     available: isAvailable,
     dream: isDreamCover,
+    hasTiltFeedback: hasTiltFeedback,
     overallFeedbackAvailable: hasOverallFeedback,
     // 开窗器附带行程参数，渲染层据此做「开门 20s」那类补间。
     ...(isWindowOpener
@@ -2977,7 +2984,12 @@ export function coverControl(coverDevice: any, serviceName: any, targetPosition:
   if (
     coverDevice.dream &&
     ['set_cover_position', 'set_cover_tilt_position', 'open_cover_tilt', 'close_cover_tilt'].includes(serviceName) &&
-    !coverCanAdjustBlades(coverDevice)
+    (!coverCanAdjustBlades(coverDevice) ||
+      !dreamBladesAllowed(
+        { ...((coverDevice.raw || {}) as any), available: coverDevice.available },
+        !!coverDevice.hasTiltFeedback,
+        false,
+      ))
   )
     throw new Error('只有确认整体完全关闭且停止后，才能调整叶片。')
   let serviceData: Record<string, any> = {}

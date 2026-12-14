@@ -1,4 +1,5 @@
 import { domElement } from '@/studio/shared/util/dom'
+import { mediaContentKey, revisionedMediaArtwork } from '@/studio/panel-renderer/media-playback'
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
 import { isWarmSceneStyle } from '@/studio/shared/scene-styles'
@@ -134,20 +135,42 @@ export function createTelevisionPanel({
     const powerControl = televisionPower(viewModel.item, viewModel.states, powerOn)
     if (!powerControl.available || !powerControl.supported) return
     const powerInstanceAtSend = instanceId
+    let powerAccepted = false,
+      powerDeadlineReached = false
+    const finishPowerTimeout = () => {
+      const latestPower = viewModel ? televisionPower(viewModel.item, viewModel.states) : null
+      if (powerAccepted && latestPower && latestPower.available && latestPower.on === powerOn) {
+        clearPendingPower()
+        errorElement.textContent = ''
+      } else if (powerAccepted) {
+        clearPendingPower()
+        // 0.9.6：命令已被 HA 接收但状态回报迟迟未更新，明确告诉用户而不是无限“开机中…”。
+        errorElement.textContent = '已发送指令，设备状态尚未更新'
+      } else {
+        clearPendingPower()
+      }
+      render()
+    }
     powerTimeoutId !== null && clearTimeout(powerTimeoutId),
       (pendingPower = powerOn),
       (isPowerConfirmed = false),
       (errorElement.textContent = ''),
       render(),
       (powerTimeoutId = setTimeout(() => {
-        !isDisposed && instanceId === powerInstanceAtSend && (clearPendingPower(), render())
+        powerTimeoutId = null
+        if (isDisposed || instanceId !== powerInstanceAtSend || pendingPower !== powerOn) return
+        powerDeadlineReached = true
+        if (powerAccepted) finishPowerTimeout()
+        else clearPendingPower(), render()
       }, 14000))
     try {
-      await onControl(powerControl.command),
-        !isDisposed &&
-          powerInstanceAtSend === instanceId &&
-          pendingPower === powerOn &&
-          ((isPowerConfirmed = true), render())
+      await onControl(powerControl.command)
+      if (!isDisposed && powerInstanceAtSend === instanceId && pendingPower === powerOn) {
+        powerAccepted = true
+        isPowerConfirmed = true
+        if (powerDeadlineReached) finishPowerTimeout()
+        else render()
+      }
     } catch (powerError: any) {
       !isDisposed &&
         powerInstanceAtSend === instanceId &&
@@ -636,25 +659,9 @@ export function televisionState(televisionConfig: any, entityStateStore: Record<
       isOn && normalizedState === 'playing' && Number.isFinite(mediaPositionUpdatedAtMs)
         ? Math.max(0, (nowMs - mediaPositionUpdatedAtMs) / 1000)
         : 0
-  let artworkUrl = isOn && !isIdle ? televisionArtwork(stateAttributes) : ''
+  const artworkUrl = isOn && !isIdle ? revisionedMediaArtwork(televisionArtwork(stateAttributes), stateAttributes) : ''
+  const contentKey = mediaContentKey(stateAttributes)
   const customPosterUrl = televisionPosterAssetUrl(televisionConfig)
-  if (artworkUrl) {
-    const artworkIdentityJson = JSON.stringify([
-      stateAttributes.media_content_id,
-      stateAttributes.media_title,
-      stateAttributes.media_series_title,
-      stateAttributes.media_season,
-      stateAttributes.media_episode,
-      stateAttributes.media_album_name,
-      stateAttributes.media_artist,
-      stateAttributes.app_name,
-      stateAttributes.source,
-    ])
-    let artworkHash = 2166136261
-    for (let charIndex = 0; charIndex < artworkIdentityJson.length; charIndex++)
-      artworkHash = Math.imul(artworkHash ^ artworkIdentityJson.charCodeAt(charIndex), 16777619)
-    artworkUrl += (artworkUrl.includes('?') ? '&' : '?') + 'hb_i3d=' + (artworkHash >>> 0).toString(36)
-  }
   return {
     state: normalizedState,
     available: isAvailable,
@@ -693,6 +700,7 @@ export function televisionState(televisionConfig: any, entityStateStore: Record<
     app: String(stateAttributes.app_name || stateAttributes.source || ''),
     artist: String(stateAttributes.media_artist || ''),
     artwork: artworkUrl,
+    contentKey,
     customPosterUrl: customPosterUrl,
     screenImageUrl: artworkUrl || (isOn ? customPosterUrl : ''),
     duration: mediaDurationSeconds! > 0 ? mediaDurationSeconds : null,

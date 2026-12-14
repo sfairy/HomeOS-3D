@@ -23,6 +23,7 @@ import { normalizedPopupClimateDeviceType, popupModuleEntityRecommended, findCus
 import { renderEntityOptionButtons } from '../canvas/entity'
 
 import { domElement } from '@/studio/shared/util/dom'
+import { readHAEntityCatalog } from '@/studio/shared/ha-entity-catalog'
 export interface InspectorContextsDeps {
   editorCtx: EditorContext
   bindingRepair?: any
@@ -758,15 +759,20 @@ export async function ensureEntitiesLoaded(
       ? (await deps.editorCtx.entitiesLoadPromise, ensureEntitiesLoaded(deps))
       : deps.editorCtx.entitiesLoadPromise
     : ((deps.editorCtx.entitiesLoadPromise = (async () => {
-        const collectedEntities: any[] = []
-        let entityOffset = 0,
-          entityTotal = 0
-        do {
-          const entitiesResponse = await deps.requestJson('/ha/entities?limit=500&offset=' + entityOffset)
-          collectedEntities.push(...(entitiesResponse.items || [])),
-            (entityTotal = Number(entitiesResponse.total || 0)),
-            (entityOffset += Number(entitiesResponse.limit || 500))
-        } while (collectedEntities.length < entityTotal)
+        // 0.9.6 严格分页：校验 total/limit/offset、实体去重与目录来源/修订快照；
+        // 翻页途中目录变化时按 code 重试一次，避免旧/新两页混成一份目录。
+        const fetchEntityCatalog = () =>
+          readHAEntityCatalog(async (limitRead, offsetRead) => {
+            const entitiesResponse = await deps.requestJson('/ha/entities?limit=' + limitRead + '&offset=' + offsetRead)
+            return entitiesResponse || undefined
+          })
+        let collectedEntities: any[]
+        try {
+          collectedEntities = await fetchEntityCatalog()
+        } catch (catalogReadError: any) {
+          if (!['HA_CATALOG_CHANGED', 'HA_SOURCE_CHANGED'].includes(catalogReadError?.code)) throw catalogReadError
+          collectedEntities = await fetchEntityCatalog()
+        }
         deps.editorCtx.entities = collectedEntities.filter(
           (filteredItemsConfig) => filteredItemsConfig.status !== 'missing',
         )

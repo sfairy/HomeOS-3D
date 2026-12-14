@@ -1965,6 +1965,11 @@ CAMERA_FIELDS = frozenset(
         'fit',
         'go2rtcUrl',
         'backgroundOpacity',
+        'viewEnabled',
+        'viewAnimated',
+        'viewAngle',
+        'viewDistance',
+        'viewTransparency',
     }
 )
 #: 摄像头身份字段：必须存在、非空、且是长度受限文本。
@@ -1983,11 +1988,14 @@ CAMERA_NUMBER_BOUNDS: tuple[tuple[str, float, float], ...] = (
     ('y', -1_000_000, 1_000_000),
     ('height', -1000, 1000),
     ('backgroundOpacity', 0, 1),
+    ('viewAngle', 15, 180),
+    ('viewDistance', 0.5, 20),
+    ('viewTransparency', 0, 100),
 )
 #: 摄像头「只要求为正数」的尺寸字段：上限由前端画布约束，服务端不再卡死区间。
 CAMERA_SIZE_FIELDS = ('size', 'iconSize', 'fontSize', 'hitSize')
 #: 摄像头开关字段。
-CAMERA_FLAG_FIELDS = ('visible', 'buttonHidden')
+CAMERA_FLAG_FIELDS = ('visible', 'buttonHidden', 'viewEnabled', 'viewAnimated')
 
 #: 人体感应字段白名单。
 PRESENCE_FIELDS = frozenset(

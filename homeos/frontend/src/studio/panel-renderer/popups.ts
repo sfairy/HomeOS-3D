@@ -1,6 +1,7 @@
 import { createCameraAudio, mountCameraAudioButton } from '@/studio/shared/camera'
 import type { CameraAudioHandle } from '@/studio/shared/camera'
 import { mountCameraMedia } from '@/studio/panel-renderer/registry/camera-media'
+import { createMediaPlaybackActions, mediaServiceAvailable, revisionedMediaArtwork } from './media-playback'
 import { domElement } from '@/studio/shared/util/dom'
 import {
   COVER_CLOSED_POSITION_EPSILON,
@@ -13,6 +14,7 @@ import {
   popupModuleDialogTitle,
   runtimeDialogLayout,
   runtimeDialogViewport,
+  weatherCalendarDialogSizing,
   entityStateOrUnknown,
   unwrappedEntityState,
 } from './renderer-primitives'
@@ -35,6 +37,7 @@ import {
   relatedAirerPositionNumberEntity,
   relatedDeviceDomainEntity,
 } from './controls/cover-runtime'
+import { paintCoverSlats } from '@/studio/runtime/cover/cover-position-controls'
 import { applyXiaomiDeviceProfile } from '../platform/entity-role-profiles'
 import {
   bathHeaterModeUsesAirflow,
@@ -60,6 +63,9 @@ import { syncedLineChartProperties } from './document'
 import { createUiIconSlot } from '../shared/ui'
 import { shellOpenMediaPlayer } from '@/studio/platform/shell-chrome'
 import { createSceneActionRequests } from './scene-mode'
+import { componentCalendarEnabled } from '../shared/action-rules'
+import { WEATHER_CALENDAR_LANDSCAPE } from '../shared/runtime-dialog-layout'
+import { createTimeCalendar } from './controls/time-calendar'
 import { createScenePopupView } from './scene-popup'
 import { SCENE_POPUP_LAYOUT, scenePopupEnabled, scenePopupItems, scenePopupTitle } from './scene-popup-model'
 import { createWeatherForecast, requestWeatherForecast, weatherSceneStyle } from './weather-forecast'
@@ -1320,7 +1326,11 @@ export function showCustomPopup(
                         this.deviceMetadata,
                         entityId,
                       ),
-                      syncAirerVisual = ({ position: airerVisualPosition = 0, state: airerEntityState = '' } = {}) => {
+                      syncAirerVisual = ({
+                        position: airerVisualPosition = 0,
+                        state: airerEntityState = '',
+                        tiltEndpoints: coverTiltEndpointsValue = undefined,
+                      }: any = {}) => {
                         const clampedAirerPosition = Math.max(0, Math.min(100, Number(airerVisualPosition) || 0)),
                           coverDisplayState = coverPresentationState(
                             {
@@ -1350,15 +1360,7 @@ export function showCustomPopup(
                             '--hb-cover-single-panel-width',
                             91.8 - clampedAirerPosition * 0.79 + '%',
                           ),
-                          coverVisualElement.style.setProperty(
-                            '--hb-cover-slat-angle',
-                            clampedAirerPosition * 1.8 + 'deg',
-                          ),
-                          coverVisualElement.classList.toggle('is-tilt-reversed', clampedAirerPosition > 50),
-                          coverVisualElement.classList.toggle(
-                            'is-tilt-center',
-                            Math.abs(clampedAirerPosition - 50) <= 2,
-                          ),
+                          paintCoverSlats(coverVisualElement, clampedAirerPosition, coverTiltEndpointsValue),
                           coverVisualElement.classList.toggle(
                             'is-open',
                             isDreamCurtain
@@ -1876,30 +1878,11 @@ export function showCustomPopup(
                           ),
                           popupNowPlayingSection.append(popupMediaArtworkImage, popupMediaCopyBox)
                         const popupMediaActionsRow = domElement(document, 'div', 'hb-media-player-actions')
-                        const createPopupMediaButton = (popupButtonLabel: any, popupMediaService: any) => {
-                            const popupMediaButton = document.createElement('button')
-                            return (
-                              (popupMediaButton.type = 'button'),
-                              (popupMediaButton.textContent = popupButtonLabel),
-                              popupMediaButton.addEventListener('click', async () => {
-                                if (!isCustomPopupPreview) {
-                                  popupMediaButton.disabled = true
-                                  try {
-                                    await this.callEntityService('media_player', popupMediaService, entityId)
-                                  } catch (popupMediaControlError: any) {
-                                    this.options.onError?.(popupMediaControlError)
-                                  } finally {
-                                    popupMediaButton.disabled = false
-                                  }
-                                }
-                              }),
-                              popupMediaActionsRow.append(popupMediaButton),
-                              popupMediaButton
-                            )
-                          },
-                          popupMediaPreviousButton = createPopupMediaButton('上一曲', 'media_previous_track'),
-                          popupMediaPlayButton = createPopupMediaButton('播放', 'media_play_pause'),
-                          popupMediaNextButton = createPopupMediaButton('下一曲', 'media_next_track'),
+                        const syncPopupPlaybackActions = createMediaPlaybackActions(popupMediaActionsRow, {
+                            preview: isCustomPopupPreview,
+                            send: (service: string) => this.callEntityService('media_player', service, entityId),
+                            onError: (error: unknown) => this.options.onError?.(error),
+                          }),
                           mediaBrowserControl2 = this.createMediaBrowserControl(entityId, {
                             preview: isCustomPopupPreview,
                           })
@@ -2036,8 +2019,7 @@ export function showCustomPopup(
                           popupMediaVolumeSlider.addEventListener('change', handlePopupVolumeChange)
                         const syncPopupMediaState = (nextPopupMediaState: any) => {
                           const popupMediaAttributes = nextPopupMediaState?.attributes || {},
-                            lowerCase7 = String(nextPopupMediaState?.state || 'unknown').toLowerCase(),
-                            popupMediaSupportedFeatures = Number(popupMediaAttributes.supported_features || 0)
+                            lowerCase7 = String(nextPopupMediaState?.state || 'unknown').toLowerCase()
                           mediaBrowserControl2.sync(nextPopupMediaState)
                           const popupMediaStateLabels = {
                             off: '已关闭',
@@ -2065,13 +2047,7 @@ export function showCustomPopup(
                                 .join(' · ') ||
                               popupMediaAttributes.media_content_type ||
                               '媒体播放器'),
-                            (popupMediaPlayButton.textContent = lowerCase7 === 'playing' ? '暂停' : '播放'),
-                            (popupMediaPlayButton.disabled =
-                              isCustomPopupPreview || ['off', 'unavailable', 'unknown'].includes(lowerCase7)),
-                            (popupMediaPreviousButton.disabled =
-                              isCustomPopupPreview || !(popupMediaSupportedFeatures & 16)),
-                            (popupMediaNextButton.disabled =
-                              isCustomPopupPreview || !(popupMediaSupportedFeatures & 32)),
+                            syncPopupPlaybackActions(nextPopupMediaState),
                             popupMediaSpeakerVisualElement.classList.toggle('is-playing', lowerCase7 === 'playing'),
                             popupMediaSpeakerVisualElement.classList.toggle('is-paused', lowerCase7 === 'paused'),
                             popupMediaSpeakerVisualElement.classList.toggle(
@@ -2093,6 +2069,8 @@ export function showCustomPopup(
                             (isPopupVolumeDragging = lowerCase7 === 'playing'),
                             popupMediaPositionTick()
                           const popupReportVolumeLevel = Number(popupMediaAttributes.volume_level)
+                          popupMediaVolumeSlider.disabled =
+                            isCustomPopupPreview || !mediaServiceAvailable(nextPopupMediaState, 'volume_set')
                           ;(popupMediaVolumeSection.hidden = !Number.isFinite(popupReportVolumeLevel)),
                             Number.isFinite(popupReportVolumeLevel) &&
                               (popupLastCommittedVolume === null
@@ -2106,7 +2084,7 @@ export function showCustomPopup(
                                       popupLastCommittedVolume = null
                                     }, 1800)))
                                   : window.clearTimeout(popupVolumeSyncTimer))
-                          const popupCandidateArtworkUrl =
+                          const popupCandidateArtworkUrl = revisionedMediaArtwork(
                             [
                               popupMediaAttributes.entity_picture_local,
                               popupMediaAttributes.entity_picture,
@@ -2117,7 +2095,9 @@ export function showCustomPopup(
                                 (popupArtworkPath) =>
                                   popupArtworkPath.startsWith('/api/media_player_proxy/') ||
                                   popupArtworkPath.startsWith('/api/image_proxy/'),
-                              ) || ''
+                              ) || '',
+                            popupMediaAttributes,
+                          )
                           popupCandidateArtworkUrl !== popupArtworkUrl &&
                             ((popupArtworkUrl = popupCandidateArtworkUrl),
                             (popupMediaArtworkImage.hidden = !popupArtworkUrl),
@@ -2338,9 +2318,22 @@ export function showActionPopup(
   self: PanelRenderer,
   popupComponent: any,
   popupActionRecord: any,
-  { preview: isPopupPreview = false } = {},
+  {
+    preview: isPopupPreview = false,
+    calendarTrigger: popupCalendarTrigger,
+    calendarActivation: popupCalendarActivation,
+  }: {
+    preview?: boolean
+    calendarTrigger?: HTMLElement | null
+    calendarActivation?: 'keyboard' | 'pointer'
+  } = {},
 ) {
   const popupSourceMode = popupActionRecord?.data?.popupSource || 'current'
+  // 万年历优先于天气/实体弹窗：开启 calendarEnabled 的时间/日期控件点开就是日历。
+  if (popupSourceMode === 'current' && componentCalendarEnabled(popupComponent)) {
+    self.showTimeCalendar(popupComponent, popupCalendarTrigger, popupCalendarActivation)
+    return
+  }
   // 天气控件必须在这里就分流：否则会继续走「按实体构造弹窗」，weather 域被映射成
   // device-button，最终弹出的是普通实体详情而不是天气预报（同一分支）。
   if (
@@ -3097,6 +3090,7 @@ export function registerRuntimeDialogScale(
   dialogElement: any,
   dialogDesignWidth: any,
   dialogDesignHeight: any,
+  resolveSizing?: any,
 ) {
   const hasStableMotion = runtimeDialogUsesStableMotion()
   dialogLayerElement.classList.toggle('hb-runtime-stable-motion', hasStableMotion),
@@ -3109,6 +3103,7 @@ export function registerRuntimeDialogScale(
     dialog: dialogElement,
     designWidth: Math.max(1, Number(dialogDesignWidth) || 1),
     designHeight: Math.max(1, Number(dialogDesignHeight) || 1),
+    resolveSizing,
     fillAvailable:
       dialogElement.dataset.runtimeDialogLayout === 'fill' || dialogElement.classList.contains('media-player-details'),
     tightFill: dialogElement.classList.contains('media-player-details'),
@@ -3157,65 +3152,82 @@ export function updateRuntimeDialogScale(self: PanelRenderer) {
   if (!runtimeDialogScaleContext?.dialog?.isConnected || !runtimeDialogScaleContext.dialogLayer?.isConnected) return
   const dialogLayerRect = runtimeDialogScaleContext.dialogLayer.getBoundingClientRect(),
     viewportRect = self.viewport?.getBoundingClientRect(),
-    // 画布按容器尺寸等比缩放（`canvas.style.transform = scale(…)`，或展示页用 `zoom`），
-    // 于是 layer 的 `getBoundingClientRect()` 是**屏幕像素**，而 `left/top`、`offsetWidth`
-    // 是**布局像素**。两者差一个缩放系数：混用会让弹窗整体往左上角偏、并且比设计尺寸小一圈
-    // （76% 占位算出 68%）。这里先统一折回 layer 的布局坐标系再算。
-    layerLayoutWidth = Math.max(
-      1,
-      Number(runtimeDialogScaleContext.dialogLayer.clientWidth || dialogLayerRect.width || 0) || 1,
-    ),
-    layerLayoutHeight = Math.max(
-      1,
-      Number(runtimeDialogScaleContext.dialogLayer.clientHeight || dialogLayerRect.height || 0) || 1,
-    ),
-    screenPerLayoutX = dialogLayerRect.width / layerLayoutWidth,
-    screenPerLayoutY = dialogLayerRect.height / layerLayoutHeight,
     dialogViewport = runtimeDialogViewport({
-      layerLeft: 0,
-      layerTop: 0,
-      layerWidth: layerLayoutWidth,
-      layerHeight: layerLayoutHeight,
-      dashboardLeft: viewportRect ? (viewportRect.left - dialogLayerRect.left) / screenPerLayoutX : 0,
-      dashboardTop: viewportRect ? (viewportRect.top - dialogLayerRect.top) / screenPerLayoutY : 0,
-      dashboardWidth: viewportRect?.width ? viewportRect.width / screenPerLayoutX : layerLayoutWidth,
-      dashboardHeight: viewportRect?.height ? viewportRect.height / screenPerLayoutY : layerLayoutHeight,
+      layerLeft: dialogLayerRect.left,
+      layerTop: dialogLayerRect.top,
+      layerWidth:
+        dialogLayerRect.width ||
+        runtimeDialogScaleContext.dialogLayer.clientWidth ||
+        self.container?.clientWidth ||
+        dialogLayerRect.width,
+      layerHeight:
+        dialogLayerRect.height ||
+        runtimeDialogScaleContext.dialogLayer.clientHeight ||
+        self.container?.clientHeight ||
+        dialogLayerRect.height,
+      dashboardLeft: viewportRect?.left,
+      dashboardTop: viewportRect?.top,
+      dashboardWidth: viewportRect?.width,
+      dashboardHeight: viewportRect?.height,
     }),
     width = dialogViewport.width,
     height = dialogViewport.height,
-    measuredDialogWidth = Math.max(
-      Number(runtimeDialogScaleContext.dialog.offsetWidth || 0),
-      Number(runtimeDialogScaleContext.dialog.scrollWidth || 0),
-    ),
-    measuredDialogHeight = Math.max(
-      Number(runtimeDialogScaleContext.dialog.offsetHeight || 0),
-      Number(runtimeDialogScaleContext.dialog.scrollHeight || 0),
-    ),
-    designWidth = measuredDialogWidth > 1 ? measuredDialogWidth : runtimeDialogScaleContext.designWidth,
-    designHeight = measuredDialogHeight > 1 ? measuredDialogHeight : runtimeDialogScaleContext.designHeight,
+    dialogElement = runtimeDialogScaleContext.dialog,
+    sizing = runtimeDialogScaleContext.resolveSizing?.(width, height),
+    designWidth = sizing?.designWidth ?? runtimeDialogScaleContext.designWidth,
+    designHeight = sizing?.designHeight ?? runtimeDialogScaleContext.designHeight
+  if (sizing) {
+    if (dialogElement.dataset.dialogLayout !== sizing.layout) dialogElement.dataset.dialogLayout = sizing.layout
+    const widthCss = designWidth + 'px',
+      heightCss = designHeight + 'px'
+    if (dialogElement.style.width !== widthCss) {
+      dialogElement.style.width = widthCss
+      dialogElement.style.minWidth = widthCss
+    }
+    if (dialogElement.style.getPropertyValue('--hb-runtime-dialog-design-height') !== heightCss) {
+      dialogElement.style.setProperty('--hb-runtime-dialog-design-height', heightCss)
+    }
+  }
+  const measuredDialogWidth = Math.max(Number(dialogElement.offsetWidth || 0), Number(dialogElement.scrollWidth || 0)),
+    measuredDialogHeight = Math.max(Number(dialogElement.offsetHeight || 0), Number(dialogElement.scrollHeight || 0)),
+    layoutWidth = measuredDialogWidth > 1 ? measuredDialogWidth : designWidth,
+    layoutHeight = measuredDialogHeight > 1 ? measuredDialogHeight : designHeight,
     layoutMetrics = runtimeDialogLayout({
       layerWidth: width,
       layerHeight: height,
-      layoutWidth: designWidth,
-      layoutHeight: designHeight,
+      layoutWidth,
+      layoutHeight,
       fillAvailable: runtimeDialogScaleContext.fillAvailable,
       tightFill: runtimeDialogScaleContext.tightFill,
       targetOccupancy: runtimeDialogScaleContext.targetOccupancy,
+      targetOccupancyX: sizing?.targetOccupancyX,
+      targetOccupancyY: sizing?.targetOccupancyY,
+      safeInsetX: sizing?.safeInsetX,
+      safeInsetY: sizing?.safeInsetY,
+      maxUpscale: sizing?.maxUpscale,
     }),
     dialogScale = layoutMetrics.scale
-  ;(runtimeDialogScaleContext.dialog.style.position = 'absolute'),
-    (runtimeDialogScaleContext.dialog.style.inset = 'auto'),
-    (runtimeDialogScaleContext.dialog.style.top = dialogViewport.centerY + 'px'),
-    (runtimeDialogScaleContext.dialog.style.left = dialogViewport.centerX + 'px'),
-    (runtimeDialogScaleContext.dialog.style.margin = '0'),
-    (runtimeDialogScaleContext.dialog.style.transform = 'translate(-50%, -50%) scale(' + dialogScale + ')'),
-    (runtimeDialogScaleContext.dialog.style.transformOrigin = 'center'),
-    runtimeDialogScaleContext.dialog.style.setProperty('--hb-runtime-dialog-scale', String(dialogScale)),
+  ;(dialogElement.style.position = 'absolute'),
+    (dialogElement.style.inset = 'auto'),
+    (dialogElement.style.top = dialogViewport.centerY + 'px'),
+    (dialogElement.style.left = dialogViewport.centerX + 'px'),
+    (dialogElement.style.margin = '0'),
+    (dialogElement.style.transform = 'translate(-50%, -50%) scale(' + dialogScale + ')'),
+    (dialogElement.style.transformOrigin = 'center'),
+    dialogElement.style.setProperty('--hb-runtime-dialog-scale', String(dialogScale)),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogScale = dialogScale.toFixed(4)),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutWidth = String(Math.round(designWidth))),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogLayoutHeight = String(Math.round(designHeight))),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = layoutMetrics.safeInset.toFixed(2)),
-    (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(Math.round(dialogViewport.width))),
+    (runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInset = layoutMetrics.safeInset.toFixed(2))
+  if (sizing) {
+    runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInsetX = (
+      sizing.safeInsetX ?? layoutMetrics.safeInset
+    ).toFixed(2)
+    runtimeDialogScaleContext.dialogLayer.dataset.dialogSafeInsetY = (
+      sizing.safeInsetY ?? layoutMetrics.safeInset
+    ).toFixed(2)
+  }
+  ;(runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportWidth = String(Math.round(dialogViewport.width))),
     (runtimeDialogScaleContext.dialogLayer.dataset.dialogViewportHeight = String(Math.round(dialogViewport.height)))
 }
 export function clearRuntimeDialogScale(self: PanelRenderer, closingDialogElement: any) {
@@ -3243,13 +3255,14 @@ export function bindRuntimeDialogOutsideDismiss(
   outsideDismissLayer: any,
   outsideClickDialog: any,
   outsideDismissCardElement: any,
+  outsideDismissHandler: () => void = () => outsideClickDialog.close(),
 ) {
   const outsideClickGraceUntilMs = performance.now() + 320
   outsideDismissLayer.addEventListener('click', (outsideClickEvent: any) => {
     outsideDismissCardElement.contains(outsideClickEvent.target) ||
       (outsideClickEvent.preventDefault(),
       outsideClickEvent.stopPropagation(),
-      !(performance.now() < outsideClickGraceUntilMs) && outsideClickDialog.close())
+      !(performance.now() < outsideClickGraceUntilMs) && outsideDismissHandler())
   })
 }
 
@@ -3341,12 +3354,7 @@ export function showScenePopup(
   return scenePopupDialog
 }
 
-/** 天气预报弹窗接缝：把 `weather-forecast.ts` 的会话挂到面板渲染器的弹窗生命周期上。 */
-
-/** 弹窗设计尺寸（上游 760×540）：卡片 CSS 高 538，缩放基准必须一致，否则会被裁切/拉伸。 */
-const WEATHER_DIALOG_DESIGN_WIDTH = 760
-const WEATHER_DIALOG_DESIGN_HEIGHT = 540
-
+/** 天气预报 / 万年历弹窗接缝：共用同一套 760×540（及竖屏/矮横屏）缩放与弹窗生命周期。 */
 export function showWeatherForecast(
   this: PanelRenderer,
   weatherDetailsComponent: any,
@@ -3362,45 +3370,117 @@ export function showWeatherForecast(
       state: this.states.get(weatherEntityId),
       sceneStyle: weatherSceneTheme,
       fetchForecast: requestWeatherForecast,
-    }),
-    { dialog: weatherDialog, card: weatherCard } = weatherForecast,
+    })
+  showWeatherSizedDialog(
+    this,
+    weatherForecast,
+    weatherSceneTheme,
+    new Map([[weatherEntityId, [weatherForecast.syncState]]]),
+  )
+  void weatherForecast.load()
+}
+
+export function showTimeCalendar(
+  this: PanelRenderer,
+  _timeCalendarComponent: any,
+  calendarTrigger?: HTMLElement | null,
+  calendarActivation: 'keyboard' | 'pointer' = 'keyboard',
+) {
+  this.closeRuntimeDialog()
+  const calendarSceneTheme = weatherSceneStyle(this.document, this.page),
+    timeCalendar = createTimeCalendar({
+      sceneStyle: calendarSceneTheme,
+    })
+  showWeatherSizedDialog(
+    this,
+    timeCalendar,
+    calendarSceneTheme,
+    undefined,
+    calendarTrigger || undefined,
+    calendarActivation,
+  )
+}
+
+export function showWeatherSizedDialog(
+  self: PanelRenderer,
+  weatherSizedHandle: {
+    dialog: HTMLDialogElement
+    card: HTMLElement
+    setDismiss?: (handler: ((activation?: 'keyboard' | 'pointer') => void) | null) => void
+    dispose: () => void
+  },
+  sceneStyle: string,
+  stateHandlers?: Map<string, any>,
+  calendarTrigger?: HTMLElement,
+  calendarActivation?: 'keyboard' | 'pointer',
+) {
+  const { dialog: weatherDialog } = weatherSizedHandle,
     weatherOverlay = document.createElement('div')
-  ;(weatherOverlay.className = 'hb-renderer-runtime-dialog-layer hb-runtime-no-select'),
-    (weatherOverlay.dataset.runtimeDialogTheme = weatherSceneTheme),
-    (weatherOverlay.tabIndex = -1),
-    weatherOverlay.append(weatherDialog),
-    this.container.append(weatherOverlay),
-    (this.detailsDialog = weatherDialog)
-  this.detailsStateSync = {
-    dialog: weatherDialog,
-    handlers: new Map([[weatherEntityId, [weatherForecast.syncState]]]),
+  weatherOverlay.className = 'hb-renderer-runtime-dialog-layer hb-runtime-no-select'
+  weatherOverlay.dataset.runtimeDialogTheme = sceneStyle
+  if (!calendarTrigger) weatherOverlay.tabIndex = -1
+  weatherOverlay.append(weatherDialog)
+  self.container.append(weatherOverlay)
+  self.detailsDialog = weatherDialog
+  if (stateHandlers) {
+    self.detailsStateSync = {
+      dialog: weatherDialog,
+      handlers: stateHandlers,
+    }
   }
-  this.registerRuntimeDialogScale(
+  self.registerRuntimeDialogScale(
     weatherOverlay,
     weatherDialog,
-    WEATHER_DIALOG_DESIGN_WIDTH,
-    WEATHER_DIALOG_DESIGN_HEIGHT,
+    WEATHER_CALENDAR_LANDSCAPE.designWidth,
+    WEATHER_CALENDAR_LANDSCAPE.designHeight,
+    weatherCalendarDialogSizing,
   )
-  this.bindRuntimeDialogOutsideDismiss(weatherOverlay, weatherDialog, weatherCard)
-  const handleWeatherKeydown = (weatherKeyEvent: KeyboardEvent) => {
+  let closedByDismiss = false
+  const blurPointerTrigger = () => {
+      calendarTrigger &&
+        calendarActivation === 'pointer' &&
+        document.activeElement === calendarTrigger &&
+        calendarTrigger.blur()
+    },
+    dismissDialog = () => {
+      if (self.detailsDialog !== weatherDialog || !weatherDialog.open) return
+      closedByDismiss = true
+      weatherDialog.close()
+      blurPointerTrigger()
+    }
+  weatherSizedHandle.setDismiss?.(dismissDialog)
+  self.bindRuntimeDialogOutsideDismiss(weatherOverlay, weatherDialog, weatherDialog, dismissDialog)
+  const handleWeatherSizedKeydown = (weatherKeyEvent: KeyboardEvent) => {
     weatherKeyEvent.key === 'Escape' &&
       weatherDialog.open &&
-      this.detailsDialog === weatherDialog &&
-      (weatherKeyEvent.preventDefault(), weatherKeyEvent.stopPropagation(), weatherDialog.close())
+      self.detailsDialog === weatherDialog &&
+      (weatherKeyEvent.preventDefault(), weatherKeyEvent.stopPropagation(), dismissDialog())
   }
-  document.addEventListener('keydown', handleWeatherKeydown, true),
-    weatherDialog.addEventListener(
-      'close',
-      () => {
-        document.removeEventListener('keydown', handleWeatherKeydown, true),
-          weatherForecast.dispose(),
-          this.clearRuntimeDialogScale(weatherDialog),
-          this.detailsDialog === weatherDialog && (this.detailsDialog = null),
-          this.detailsStateSync?.dialog === weatherDialog && (this.detailsStateSync = null),
-          weatherOverlay.remove()
-      },
-      { once: true },
-    ),
-    showRuntimeDialog(weatherDialog),
-    void weatherForecast.load()
+  document.addEventListener('keydown', handleWeatherSizedKeydown, true)
+  weatherDialog.addEventListener(
+    'close',
+    () => {
+      document.removeEventListener('keydown', handleWeatherSizedKeydown, true)
+      weatherSizedHandle.dispose()
+      self.clearRuntimeDialogScale(weatherDialog)
+      const wasCurrentDialog = self.detailsDialog === weatherDialog
+      if (wasCurrentDialog) self.detailsDialog = null
+      if (self.detailsStateSync?.dialog === weatherDialog) self.detailsStateSync = null
+      weatherOverlay.remove()
+      if (
+        wasCurrentDialog &&
+        closedByDismiss &&
+        calendarActivation === 'keyboard' &&
+        !self.destroyed &&
+        calendarTrigger?.isConnected &&
+        self.container.contains(calendarTrigger)
+      ) {
+        calendarTrigger.focus({ preventScroll: true })
+      }
+      if (!self.detailsDialog) blurPointerTrigger()
+    },
+    { once: true },
+  )
+  blurPointerTrigger()
+  showRuntimeDialog(weatherDialog)
 }

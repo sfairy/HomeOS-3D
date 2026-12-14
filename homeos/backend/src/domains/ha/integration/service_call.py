@@ -113,6 +113,79 @@ def load_ha_entity_context(
         return connection, entity_exists
 
 
+def _saved_cover_context(request: Any, payload: Any) -> tuple[dict | None, dict | None]:
+    """读取已保存的 2D 控件 / 弹窗窗帘属性（仅用于轨道方向与梦幻帘校验）。"""
+    import json as _json
+
+    from ...studio3d.projects.schema import ProjectDraft
+    from ....domains.ui_config.global_popups import hydrate_document_popups
+    from ....panel.entity_refs import saved_cover_properties
+
+    ref = getattr(payload, "cover_binding", None)
+    if ref is None:
+        return None, None
+    project_id = getattr(ref, "project_id", None)
+    control_id = getattr(ref, "id", None)
+    popup_id = getattr(ref, "popup_id", None)
+    if not project_id or not control_id:
+        return None, None
+    with request.app.state.database.session_factory() as database:
+        draft = database.get(ProjectDraft, project_id)
+        if draft is None:
+            return None, None
+        try:
+            document = _json.loads(draft.document_json)
+        except (TypeError, ValueError):
+            return None, None
+        if not isinstance(document, dict):
+            return None, None
+        if popup_id:
+            document = hydrate_document_popups(database, document, referenced_only=True)
+        return document, saved_cover_properties(document, payload.entity_id, control_id, popup_id)
+
+
+async def _validate_cover_service_call(request: Any, payload: Any) -> None:
+    from fastapi import HTTPException
+
+    from ....modules.interaction3d.cover import (
+        COVER_SERVICES,
+        resolve_cover_context,
+        validate_cover_command,
+    )
+
+    service = getattr(payload, "service", "")
+    if getattr(payload, "domain", "") != "cover" or service not in COVER_SERVICES:
+        return
+    document, properties = await asyncio.to_thread(_saved_cover_context, request, payload)
+    directions, standard_rail = resolve_cover_context(
+        document,
+        properties,
+        payload.entity_id,
+        service,
+        dream_blades=bool(getattr(payload, "dream_blades", False)),
+    )
+    motor_reversed = None if len(directions) > 1 else (True in directions)
+    state_hub = getattr(getattr(request.app.state.studio_ha, "state_hub", None), "snapshot", None)
+    reports = None
+    if state_hub is not None:
+        try:
+            reports = await state_hub({payload.entity_id})
+        except Exception:
+            reports = None
+    state = reports[0] if reports else None
+    try:
+        validate_cover_command(
+            service,
+            payload.data,
+            state,
+            dream=True,
+            motor_reversed=motor_reversed,
+            standard_rail=standard_rail,
+        )
+    except HTTPException as error:
+        raise ServiceCallRejected(error.status_code, str(error.detail)) from error
+
+
 def _validate_service_call(payload: ServiceCallPayload) -> None:
     """白名单 + 参数字段 + 灯光参数 + 域匹配。
 
@@ -162,6 +235,7 @@ async def execute_service_call(
         None,
         RegistryTargetResolver(request),
     )
+    await _validate_cover_service_call(request, payload)
     try:
         # 唯一执行出口：CommandProxyService（幂等去重 → 高风险拦截 → HA 下发）。
         envelope = await dispatch_service_call(

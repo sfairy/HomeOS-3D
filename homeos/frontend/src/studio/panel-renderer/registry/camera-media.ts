@@ -881,6 +881,18 @@ export function mountCameraMedia({
     }
   }
 
+  const handleNetworkOnline = () => {
+    if (isTransportDisposed || isPageHidden) return
+    const state = legacyContainerElement.dataset.cameraState || ''
+    if (
+      hasVideoStarted &&
+      !['failed', 'unavailable', 'setup-failed', 'hls-failed', 'retrying', 'suspended'].includes(state)
+    )
+      return
+    disposeCameraTransport()
+    resumeDeferredPlayback()
+  }
+  window.addEventListener('online', handleNetworkOnline)
   document.addEventListener('visibilitychange', handlePageHidden)
   if (isPageHidden) {
     cameraVisualState.setState('suspended')
@@ -894,6 +906,7 @@ export function mountCameraMedia({
   }
   registerLegacyCleanup(() => {
     isTransportDisposed = true
+    window.removeEventListener('online', handleNetworkOnline)
     document.removeEventListener('visibilitychange', handlePageHidden)
     disposeCameraTransport()
     cameraVisualState.dispose()

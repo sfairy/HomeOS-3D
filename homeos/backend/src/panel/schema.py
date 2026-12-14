@@ -231,16 +231,16 @@ def validate_component_properties(component: PanelComponent) -> None:
     后端硬编码全部 schema 会让模板演进必须同时发后端版本。目前只管两处：
 
     - ``materialThemeId``（3D / 户型图导图共用）：必须是合法 `mtheme:` 或 `null`；
-    - ``time`` 组件的 ``calendarEnabled``：必须是布尔。
+    - ``time`` / ``date`` 组件的 ``calendarEnabled``：必须是布尔。
     """
     properties = component.properties or {}
     theme_id = properties.get("materialThemeId")
     if theme_id is not None and (not isinstance(theme_id, str) or not MATERIAL_THEME_ID.match(theme_id)):
         raise ValueError(f"无效材质主题 ID：{theme_id}")
-    if component.type == "time":
+    if component.type in frozenset({"time", "date"}):
         calendar_enabled = properties.get("calendarEnabled")
         if calendar_enabled is not None and not isinstance(calendar_enabled, bool):
-            raise ValueError("时间组件的 calendarEnabled 必须是布尔值")
+            raise ValueError("时间或日期组件的 calendarEnabled 必须是布尔值")
 
 
 class PanelPage(ExtensibleModel):
@@ -327,5 +327,8 @@ class PanelDocument(ExtensibleModel):
 
 
 def validate_panel_document(value: dict[str, Any]) -> dict[str, Any]:
+    from ..domains.studio3d.json_validation import require_finite_json_value
+
+    require_finite_json_value(value)
     document = PanelDocument.model_validate(value)
     return document.model_dump(mode="json", by_alias=True, exclude_none=True)

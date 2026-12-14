@@ -1,5 +1,6 @@
 import { withCsrf } from '@/kernel/http/csrf'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
+import { userMessage, validationErrorMessage } from '@/kernel/core/user-message'
 
 /**
  * studio 侧统一 HTTP 入口。
@@ -21,15 +22,26 @@ export function apiErrorDetail(payload: any): any {
   return payload && typeof payload == 'object' ? payload.detail : undefined
 }
 
-/** HTTP 错误文案：`detail.message` → 字符串 `detail` → 兜底文案。 */
+/**
+ * HTTP 错误文案：`detail.message` → 字符串 `detail` → 校验数组 → 兜底文案，
+ * 统一经过 `userMessage` 收敛为面向用户的中文提示。
+ */
 export function apiErrorMessage(
   payload: any,
   status: number,
-  fallbackMessage = '请求失败（HTTP ' + status + '）',
+  fallbackMessage = '请求未完成，请查看日志中的具体原因。',
 ): string {
   const detail = apiErrorDetail(payload)
-  const detailMessage = typeof detail == 'string' ? detail : detail && typeof detail == 'object' ? detail.message : ''
-  return typeof detailMessage == 'string' && detailMessage ? detailMessage : fallbackMessage
+  if (typeof detail === 'string' && detail.trim()) return userMessage(detail, fallbackMessage)
+  if (Array.isArray(detail)) return validationErrorMessage(detail)
+  if (detail && typeof detail === 'object') {
+    if (typeof detail.message === 'string' && detail.message.trim()) return userMessage(detail.message, fallbackMessage)
+    if (typeof detail.reason === 'string' && detail.reason.trim()) return userMessage(detail.reason, fallbackMessage)
+    if (Array.isArray(detail.errors)) return validationErrorMessage(detail.errors)
+  }
+  if (typeof payload?.message === 'string' && payload.message.trim())
+    return userMessage(payload.message, fallbackMessage)
+  return status ? fallbackMessage : fallbackMessage
 }
 
 /**

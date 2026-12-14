@@ -196,6 +196,10 @@ watch(
           <Shapes class="w-3.5 h-3.5" />
           户型图绘制
         </button>
+        <button id="global-log-open" class="sc-btn global-log-open" type="button" title="全局日志">
+          <i aria-hidden="true"></i>
+          日志
+        </button>
         <button
           type="button"
           class="sc-btn sc-btn--primary"

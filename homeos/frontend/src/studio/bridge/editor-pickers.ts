@@ -10,6 +10,7 @@ import { isMediaDeviceKind } from './presets'
 import { matchesTemperatureHumidityEntity, ENVIRONMENT_SENSORS } from './temperature-humidity'
 import type { HaEntityEntry } from '@/studio/shared/util/ha-entity'
 import { alarmDeviceProfiles } from '@/studio/platform/security-alarm-profile'
+import { verifyDeviceEntities } from './device-entity-verify'
 const DEFAULT_LIGHT_ICON = 'mdi:lightbulb-outline',
   isValidIconId = (iconId: any) => typeof iconId == 'string' && /^mdi:[a-z0-9][a-z0-9-]{0,119}$/.test(iconId),
   isAvailableRecord = (record: any) =>
@@ -323,6 +324,7 @@ export function createInteraction3dEditorPickers({
   entityPickerLabel: entityPickerLabel,
   elements: elements,
   deviceKind: deviceKind = 'light',
+  getCatalogSource: getCatalogSource,
   fetchAreas: fetchAreas = async () => {
     const areasResponse = await fetch('/api/v1/ha/areas')
     if (!areasResponse.ok) throw new Error('房间目录暂时不可用')
@@ -334,6 +336,7 @@ export function createInteraction3dEditorPickers({
     return (await devicesResponse.json()).items || []
   },
 }: EditorPickersOptions) {
+  let deviceVerifyAbort: AbortController | null = null
   const buildEntityCatalog = () =>
     getEntities!().map((entity) => {
       const entityState = getState(entity.entityId),
@@ -482,6 +485,7 @@ export function createInteraction3dEditorPickers({
       return entity ? entityPickerLabel?.(entity) || entity.name || '' : ''
     },
     entityCatalog: buildEntityCatalog,
+    getCatalogSource: () => String(getCatalogSource?.() || ''),
     /** 按实体 id 读实时状态：调用方要取 `attributes.friendly_name`（HA 改名立即生效）。 */
     entityState(entityId: unknown) {
       const stateKey = String(entityId || '')
@@ -501,7 +505,10 @@ export function createInteraction3dEditorPickers({
       trigger: deviceTrigger,
       current: currentDeviceId = '',
       deviceIcon: deviceIconName = 'mdi:devices',
+      deviceKind: pickerDeviceKind = deviceKind,
       onSelect: onDeviceSelect,
+      onVerifyStatus: onDeviceVerifyStatus,
+      onVerifyError: onDeviceVerifyError,
       title: devicePickerTitle = '选择设备',
       deviceFilter: deviceFilterFn = (_deviceRecord: any, _deviceEntities: any[]) => true,
     }: any) {
@@ -569,35 +576,62 @@ export function createInteraction3dEditorPickers({
         renderSelectedContent: () => [createCurrentDeviceOption(currentDeviceOption)],
         renderSelectedActions: () => [elements.editorPickerClearAction('不绑定设备', !currentDeviceId)],
         renderItem: (deviceOptionItem: any) => createDeviceOption(deviceOptionItem, currentDeviceId),
-        onSelect: (selectedDeviceId: any) => {
+        onSelect: async (selectedDeviceId: any) => {
           const selectedDeviceOption = deviceOptions.find(
             (selectedDeviceMatch: any) => selectedDeviceMatch.entityId === selectedDeviceId,
           )
-          ;(!selectedDeviceId || selectedDeviceOption) &&
-            onDeviceSelect(
-              selectedDeviceOption
-                ? {
-                    deviceId: selectedDeviceId,
-                    name: selectedDeviceOption.name,
-                    entities: getEntities!()
-                      .filter(
-                        (deviceEntityRecord) =>
-                          (deviceEntityRecord.deviceId || deviceEntityRecord.device_id) === selectedDeviceId,
-                      )
-                      .map((deviceEntityEntry) => {
-                        const deviceEntityState = getState(deviceEntityEntry.entityId || deviceEntityEntry.entity_id),
-                          deviceEntityLatestState = deviceEntityState?.newState || deviceEntityState
-                        return {
-                          ...deviceEntityEntry,
-                          attributes: {
-                            ...deviceEntityEntry.attributes,
-                            ...deviceEntityLatestState?.attributes,
-                          },
-                        }
-                      }),
-                  }
-                : null,
-            )
+          if (selectedDeviceId && !selectedDeviceOption) return
+          let selectedProfile: any = null
+          if (selectedDeviceOption) {
+            const catalogSource = String(getCatalogSource?.() || '')
+            let deviceEntities = getEntities!()
+              .filter(
+                (deviceEntityRecord) =>
+                  (deviceEntityRecord.deviceId || deviceEntityRecord.device_id) === selectedDeviceId,
+              )
+              .map((deviceEntityEntry) => {
+                const deviceEntityState = getState(deviceEntityEntry.entityId || deviceEntityEntry.entity_id),
+                  deviceEntityLatestState = deviceEntityState?.newState || deviceEntityState
+                return {
+                  ...deviceEntityEntry,
+                  attributes: {
+                    ...deviceEntityEntry.attributes,
+                    ...deviceEntityLatestState?.attributes,
+                  },
+                }
+              })
+            if (['smallcar', 'switch-console'].includes(pickerDeviceKind)) {
+              deviceVerifyAbort?.abort()
+              const controller = (deviceVerifyAbort = new AbortController())
+              onDeviceVerifyStatus?.('正在核对设备实体…')
+              let verified: any[] | null
+              try {
+                verified = await verifyDeviceEntities(
+                  deviceEntities,
+                  pickerDeviceKind,
+                  catalogSource,
+                  controller.signal,
+                )
+              } catch (verifyError: any) {
+                if (!controller.signal.aborted)
+                  onDeviceVerifyError?.(verifyError?.message || '设备实体核对失败，请重新选择设备。')
+                return
+              }
+              if (controller.signal.aborted) return
+              if (!verified || catalogSource !== String(getCatalogSource?.() || '')) {
+                onDeviceVerifyError?.('设备状态已变化，请重新选择设备。')
+                return
+              }
+              deviceEntities = verified
+              onDeviceVerifyStatus?.('')
+            }
+            selectedProfile = {
+              deviceId: selectedDeviceId,
+              name: selectedDeviceOption.name,
+              entities: deviceEntities,
+            }
+          }
+          onDeviceSelect(selectedProfile)
         },
       })
     },

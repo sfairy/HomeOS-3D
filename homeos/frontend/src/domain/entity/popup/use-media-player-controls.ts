@@ -11,10 +11,7 @@ import type { HaEntityState } from '@/kernel/entity'
 
 /** 媒体播放器数据源：可为 entity_id 字符串、实体对象、null/undefined */
 type MediaPlayerSource =
-  | string
-  | { entity_id?: string; state?: string; attributes?: HaEntityState['attributes'] }
-  | null
-  | undefined
+  string | { entity_id?: string; state?: string; attributes?: HaEntityState['attributes'] } | null | undefined
 
 /**
  * PlayerModal 与 MediaPlayerPopup 共用的 media_player 控制逻辑。

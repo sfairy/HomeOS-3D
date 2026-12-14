@@ -152,6 +152,22 @@ def _configure_sqlite(dbapi_connection, _connection_record) -> None:
         cursor.close()
 
 
+def begin_read_snapshot(session) -> None:
+    """为会话开启一次只读事务快照，保证同一请求内多次 SELECT 看到同一时刻的库状态。
+
+    对齐上游 0.9.6 ``database.begin_read_snapshot``：草稿与全局弹窗、素材版本需要一致快照，
+    否则并发保存可能读到「草稿已更新、弹窗仍是旧版本」的撕裂组合。
+    """
+    try:
+        connection = session.connection()
+        driver = connection.connection.driver_connection
+        if driver is not None and not getattr(driver, "in_transaction", False):
+            driver.execute("BEGIN")
+    except Exception:
+        # 不同方言（如 Postgres）或连接已被驱动托管时无需显式 BEGIN。
+        return
+
+
 class Database:
     """全局 Engine + 会话工厂封装。"""
 

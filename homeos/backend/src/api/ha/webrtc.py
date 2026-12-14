@@ -81,7 +81,7 @@ async def _require_camera_license(request: Request) -> None:
             status_code=403,
             detail={
                 'code': 'LICENSE_RESTRICTED',
-                'message': '当前授权状态不允许读取摄像头。',
+                'message': '当前授权状态不允许读取媒体。',
             },
         )
 

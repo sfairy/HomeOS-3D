@@ -3738,6 +3738,52 @@
       "flagship": false
     },
     {
+      "id": "electric-meter",
+      "itemTypes": [
+        "electric-meter"
+      ],
+      "name": "电表",
+      "folder": "appliance/environment",
+      "category": "appliance/environment",
+      "mount": "floor",
+      "origin": "floor-center",
+      "size": [
+        0.126,
+        0.169,
+        0.09
+      ],
+      "sizeSource": "registry:scaleBasis",
+      "registrySize": [
+        0.126,
+        0.169,
+        0.09
+      ],
+      "topologyClass": "solid",
+      "materialFamily": "device",
+      "shading": "auto",
+      "animated": false,
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "triangleBudget": null,
+      "reference": {
+        "type": "registry",
+        "title": "ALL_ITEM_MODELS[\"electric-meter\"]?.scaleBasis",
+        "confidence": 0.8
+      },
+      "assumptions": [
+        {
+          "claim": "注册表 scaleBasis 即模型原生世界的目标包围盒",
+          "basis": "ALL_ITEM_MODELS 的 scaleBasis，运行时按该尺寸摆放",
+          "confidence": 0.8,
+          "risk": "形态风格差异"
+        }
+      ],
+      "exceptions": [],
+      "flagship": false
+    },
+    {
       "id": "electric-valve",
       "itemTypes": [
         "electric-valve"
@@ -8742,6 +8788,52 @@
           "basis": "ALL_ITEM_MODELS 的 scaleBasis，运行时按该尺寸摆放",
           "confidence": 0.8,
           "risk": "尺寸不确定"
+        }
+      ],
+      "exceptions": [],
+      "flagship": false
+    },
+    {
+      "id": "gas-meter",
+      "itemTypes": [
+        "gas-meter"
+      ],
+      "name": "燃气表",
+      "folder": "appliance/environment",
+      "category": "appliance/environment",
+      "mount": "floor",
+      "origin": "floor-center",
+      "size": [
+        0.238,
+        0.293,
+        0.178
+      ],
+      "sizeSource": "registry:scaleBasis",
+      "registrySize": [
+        0.238,
+        0.293,
+        0.178
+      ],
+      "topologyClass": "solid",
+      "materialFamily": "device",
+      "shading": "auto",
+      "animated": false,
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "triangleBudget": null,
+      "reference": {
+        "type": "registry",
+        "title": "ALL_ITEM_MODELS[\"gas-meter\"]?.scaleBasis",
+        "confidence": 0.8
+      },
+      "assumptions": [
+        {
+          "claim": "注册表 scaleBasis 即模型原生世界的目标包围盒",
+          "basis": "ALL_ITEM_MODELS 的 scaleBasis，运行时按该尺寸摆放",
+          "confidence": 0.8,
+          "risk": "形态风格差异"
         }
       ],
       "exceptions": [],
@@ -16452,6 +16544,52 @@
       ],
       "exceptions": [],
       "flagship": true
+    },
+    {
+      "id": "water-meter",
+      "itemTypes": [
+        "water-meter"
+      ],
+      "name": "水表",
+      "folder": "appliance/environment",
+      "category": "appliance/environment",
+      "mount": "floor",
+      "origin": "floor-center",
+      "size": [
+        0.213,
+        0.096,
+        0.114
+      ],
+      "sizeSource": "registry:scaleBasis",
+      "registrySize": [
+        0.213,
+        0.096,
+        0.114
+      ],
+      "topologyClass": "solid",
+      "materialFamily": "device",
+      "shading": "auto",
+      "animated": false,
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "triangleBudget": null,
+      "reference": {
+        "type": "registry",
+        "title": "ALL_ITEM_MODELS[\"water-meter\"]?.scaleBasis",
+        "confidence": 0.8
+      },
+      "assumptions": [
+        {
+          "claim": "注册表 scaleBasis 即模型原生世界的目标包围盒",
+          "basis": "ALL_ITEM_MODELS 的 scaleBasis，运行时按该尺寸摆放",
+          "confidence": 0.8,
+          "risk": "形态风格差异"
+        }
+      ],
+      "exceptions": [],
+      "flagship": false
     },
     {
       "id": "water-purifier",

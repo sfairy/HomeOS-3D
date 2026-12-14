@@ -222,7 +222,7 @@ async def _guard_media_request(request: Request) -> None:
             status_code=403,
             detail={
                 "code": "LICENSE_RESTRICTED",
-                "message": "当前授权状态不允许读取摄像头。",
+                "message": "当前授权状态不允许读取媒体。",
             },
         )
 
@@ -485,6 +485,22 @@ async def _respond_from_upstream(
     fallback = await _stale_media_artwork_response(request, client_config, upstream, client, owns_client)
     if fallback is not None:
         return fallback
+    if upstream.status_code >= 400:
+        error_headers = {"cache-control": "private, no-store"}
+        for header_name in ("retry-after", "content-range"):
+            if header_name in upstream.headers:
+                error_headers[header_name] = upstream.headers[header_name]
+        error_message = "Home Assistant 无法提供该媒体。"
+        error_detail: object = (
+            {"code": "HA_ACCESS_DENIED", "message": error_message}
+            if upstream.status_code == 401
+            else error_message
+        )
+        with CancelScope(shield=True):
+            await upstream.aclose()
+            if owns_client:
+                await client.aclose()
+        raise HTTPException(status_code=upstream.status_code, detail=error_detail, headers=error_headers)
     response_headers = _response_headers(request, upstream, client_config)
     _record_media_artwork(request, client_config, upstream)
     if kind.stream:
@@ -610,7 +626,7 @@ async def camera_hls_stream(entity_id: str, request: Request, viewer: ShortLived
             status_code=403,
             detail={
                 "code": "LICENSE_RESTRICTED",
-                "message": "当前授权状态不允许读取摄像头。",
+                "message": "当前授权状态不允许读取媒体。",
             },
         )
     connection = await asyncio.to_thread(

@@ -4,6 +4,9 @@ import type { DomControl } from '@/studio/shared/util/dom'
 import { navigateInShell } from '@/studio/platform/shell-navigation'
 import { assertStudioApiResponse, requestStudioApi, type StudioApiResult } from '@/studio/shared/api/request'
 import { haSourceChangedMessage } from '@/kernel/ha-source-messages'
+import { readHAEntityCatalog } from '@/studio/shared/ha-entity-catalog'
+import { appNotify } from '@/kernel/bridge/store-bridge'
+import { userMessage } from '@/kernel/core/user-message'
 import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '../../kernel/sidebar-background'
 import { createDisplayRecovery } from './recovery'
 
@@ -379,17 +382,19 @@ export function bootDisplay(): void {
             return
           }
           if (hasCatalogChange) {
-            const entityAccumulator: any[] = []
-            let offset = 0,
-              total = 0
-            do {
-              const entityPage = await apiRequest('/ha/entities?limit=500&offset=' + offset)
-              if (!entityPage) return
-              entityAccumulator.push(...(entityPage.items || [])),
-                (total = Number(entityPage.total || 0)),
-                (offset += Number(entityPage.limit || 500))
-            } while (entityAccumulator.length < total)
-            entityRecords = entityAccumulator
+            const catalog = await readHAEntityCatalog(async (limit, offset) => {
+              const entityPage = await apiRequest('/ha/entities?limit=' + limit + '&offset=' + offset)
+              return entityPage || undefined
+            }).catch(async (catalogFailure: any) => {
+              if (catalogFailure?.code !== 'HA_CATALOG_CHANGED' && catalogFailure?.code !== 'HA_SOURCE_CHANGED') {
+                throw catalogFailure
+              }
+              return readHAEntityCatalog(async (limit, offset) => {
+                const entityPage = await apiRequest('/ha/entities?limit=' + limit + '&offset=' + offset)
+                return entityPage || undefined
+              })
+            })
+            entityRecords = catalog
             const deviceResponse = await apiRequest('/ha/devices').catch(() => null)
             deviceResponse && (deviceRecords = deviceResponse.items || []), (lastSyncFingerprint = fingerprint)
           }
@@ -592,6 +597,8 @@ export function bootDisplay(): void {
             ((document.title = title + ' · 全屋智能家居'),
             panelRenderer ||
               ((panelRenderer = new PanelRenderer(displayRootElement!, {
+                displayConnection,
+                onError: (rendererError: unknown) => appNotify(userMessage(rendererError), 'error'),
                 scaleMode: 'contain',
               })),
               pushCatalogToRenderer()),
@@ -674,6 +681,26 @@ export function bootDisplay(): void {
     block: (error) => handleDisplayError(error),
     isStarting: () => Boolean(window.HomeOSDisplayBoot?.pending),
   })
+  const displayConnection = {
+    get controlsAvailable() {
+      return recovery.controlsAvailable
+    },
+    get epoch() {
+      return recovery.epoch
+    },
+    get haOffline() {
+      return recovery.haOffline
+    },
+    controlError() {
+      const message = recovery.haOffline
+        ? 'Home Assistant 连接已断开，等待恢复…'
+        : recovery.controlsAvailable
+          ? '连接已更新，请重新操作。'
+          : '当前未连接，设备操作未发送。'
+      appNotify(message, 'warning')
+      return new Error(message)
+    },
+  }
   // 所有刷新（周期兜底 / 页面恢复 / WS 事件）都必须走 `recovery.check`：
   // 「一次抖动不算断线、连续两次才中断」的判定在恢复控制器里，绕过它直接刷新
   // 就等于把修复架空（之前 `refreshNow` 就是直接 `refreshDisplay`

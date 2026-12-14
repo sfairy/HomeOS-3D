@@ -42,6 +42,9 @@ const DEVICE_CATEGORY_GROUPS: ReadonlyArray<readonly [string, readonly string[]]
       'router',
       'home-network-cabinet',
       'smart-socket-86',
+      'electric-meter',
+      'gas-meter',
+      'water-meter',
     ],
   ],
   [
@@ -56,14 +59,12 @@ const DEVICE_CATEGORY_GROUPS: ReadonlyArray<readonly [string, readonly string[]]
       'dryer',
       'rangehood',
       'water-purifier',
+      'electric-kettle',
+      'health-kettle',
       'ricecooker',
       'steamoven',
       'air-fryer',
-      'humidifier',
-      'dehumidifier',
-      'heater',
       'electric-valve',
-      'aroma-diffuser',
       'pressure-cooker',
       'disinfection-cabinet',
       'tea_bar_machine',
@@ -90,6 +91,7 @@ const DEVICE_CATEGORY_GROUPS: ReadonlyArray<readonly [string, readonly string[]]
       'pet-fountain',
       'smart-litter-box',
       'pet-dryer',
+      'aquarium',
     ],
   ],
 ] as ReadonlyArray<readonly [string, readonly string[]]>)
@@ -117,9 +119,16 @@ export function deviceCategoryGroups(): Array<[string, string[]]> {
           }),
         ] as [string, string[]],
     ).filter(([, groupKinds]) => groupKinds.length),
-    leftoverKinds = ['nas', ...MEDIA_DEVICE_KINDS, 'speaker', 'water-heater', 'airer', ...GENERIC_DEVICE_KINDS].filter(
-      (deviceKind) => !groupedKinds.has(deviceKind),
-    )
+    // 环境页型号（`page: 'environment'`，加湿器 / 除湿机 / 取暖器 / 香氛机）只在「环境类别」里出现，
+    // 不能落进「其他设备」——与上游设备类别分组保持一致。
+    leftoverKinds = [
+      'nas',
+      ...MEDIA_DEVICE_KINDS,
+      'speaker',
+      'water-heater',
+      'airer',
+      ...GENERIC_DEVICE_KINDS.filter((deviceKind) => genericDeviceProfile(deviceKind)?.page !== 'environment'),
+    ].filter((deviceKind) => !groupedKinds.has(deviceKind))
   if (leftoverKinds.length) {
     // 合并进静态的「其他设备」分组，而不是再 push 一个同名分组——
     // 否则弹窗里会出现两个「其他设备」标题（未分组型号如 sofa 会被单独成组）。

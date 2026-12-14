@@ -91,7 +91,7 @@ export function mountRegionRangeEditor(
     (editorElement.hidden = true),
     editorElement.setAttribute('aria-label', '平面光区编辑'),
     (editorElement.innerHTML =
-      '\n    <svg aria-label="灯具与照射范围" role="group"></svg>\n    <header class="p2r-top"><div class="p2r-title">平面光区编辑<small>拖动边角调整范围，按住 Shift 等比例缩放</small></div><span class="p2r-compact-caption">自由拖动 · Shift 等比</span></header>\n    <div class="p2r-panel">\n      <h3>照射范围</h3>\n      <div class="p2r-view-switch" role="group" aria-label="编辑视图">\n        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>\n        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>\n      </div>\n      <div class="p2r-selectors">\n        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>\n        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>\n      </div>\n      <div class="p2r-grid">\n        <label class="p2r-field p2r-shape">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆形</option><option value="square">方形</option></select></label>\n        <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-rotation">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>\n      </div>\n      <h3>离地照明范围</h3>\n      <div class="p2r-grid">\n        <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n        <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n      </div>\n      <p class="p2r-status" data-height-summary></p>\n      <p class="p2r-status">从本层地面算起，0 米是地面；留空自动。切到“3D 预览”可边调高度边看效果。</p>\n      <div class="p2r-options">\n        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="group" type="checkbox">同步本组范围</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>仅预览当前灯</span></label>\n      </div>\n      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>\n      <p class="p2r-status" role="status" aria-live="polite"></p>\n    </div>\n    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>'),
+      '\n    <svg aria-label="灯具与照射范围" role="group"></svg>\n    <header class="p2r-top"><div class="p2r-title">平面光区编辑<small>拖动边角调整范围，按住 Shift 等比例缩放</small></div><span class="p2r-compact-caption">自由拖动 · Shift 等比</span></header>\n    <div class="p2r-panel">\n      <h3>照射范围</h3>\n      <div class="p2r-view-switch" role="group" aria-label="编辑视图">\n        <button type="button" data-action="view-plan" aria-pressed="true">平面编辑</button>\n        <button type="button" data-action="view-3d" aria-pressed="false">3D 预览</button>\n      </div>\n      <div class="p2r-selectors">\n        <label class="p2r-field">楼层<select data-field="floor" aria-label="楼层"></select></label>\n        <label class="p2r-field">灯具<select data-field="fixture" aria-label="灯具"></select></label>\n      </div>\n      <div class="p2r-grid">\n        <label class="p2r-field p2r-shape">光区形状<select data-field="shape" aria-label="光区形状"><option value="circle">圆／椭圆</option><option value="square">矩形</option></select></label>\n        <label class="p2r-field"><span data-width-label>宽度（米）</span><input data-field="width" aria-label="宽度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field"><span data-depth-label>深度（米）</span><input data-field="depth" aria-label="深度（米）" type="number" min="0.5" max="20" step="0.1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-rotation">旋转（度）<input data-field="rotation" aria-label="旋转（度）" type="number" min="-180" max="180" step="1" inputmode="decimal"></label>\n        <label class="p2r-field p2r-soft-field">边缘柔和度<span class="p2r-softness"><input data-field="softness" class="hos-range-ui" aria-label="边缘柔和度" type="range" min="5" max="100" step="1"><output data-soft-value>35%</output></span></label>\n      </div>\n      <h3>离地照明范围</h3>\n      <div class="p2r-grid">\n        <label class="p2r-field">最低照到（米）<input data-field="heightMin" aria-label="最低照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n        <label class="p2r-field">最高照到（米）<input data-field="heightMax" aria-label="最高照到（米）" type="number" min="0" max="20" step="0.05" placeholder="自动" inputmode="decimal"></label>\n      </div>\n      <p class="p2r-status" data-height-summary></p>\n      <p class="p2r-status">从本层地面算起，0 米是地面；留空自动。切到“3D 预览”可边调高度边看效果。</p>\n      <div class="p2r-options">\n        <label class="p2r-check i3d-setting-toggle"><input data-field="moveCenter" type="checkbox">允许移动范围中心</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="group" type="checkbox">同组一起调</label>\n        <label class="p2r-check i3d-setting-toggle"><input data-field="preview" type="checkbox"><span data-preview-label>仅预览当前灯</span></label>\n      </div>\n      <p class="p2r-status" data-edit-scope hidden></p>\n      <div class="p2r-actions"><button type="button" data-action="reset-center">中心回到灯位</button><button type="button" data-action="reset">恢复模型默认</button><button type="button" class="p2r-done" data-action="close">完成</button></div>\n      <p class="p2r-status" role="status" aria-live="polite"></p>\n    </div>\n    <div class="p2r-help">外边界为光照衰减到零的位置 · 范围不代表墙体挡光</div>'),
     (editorElement.querySelector('[data-action=close]').hidden = standalone),
     editorHost.container.append(editorElement)
   const svgElement = editorElement.querySelector('svg'),
@@ -219,10 +219,20 @@ export function mountRegionRangeEditor(
       'heightMax',
     ])
       fieldElements[fieldToDisable].disabled = !hasSelectedRegion
+    const scopeElement = editorElement.querySelector('[data-edit-scope]')
+    if (scopeElement) {
+      scopeElement.hidden = !hasSelectedRegion || selectedSiblings.length < 2
+      scopeElement.textContent =
+        !hasSelectedRegion || selectedSiblings.length < 2
+          ? ''
+          : fieldElements.group.checked
+            ? '同组 ' + selectedSiblings.length + ' 盏，在各自灯位应用相同调整'
+            : '同组 ' + selectedSiblings.length + ' 盏，当前只调这一盏'
+    }
     if (
       ((fieldElements.group.disabled = selectedSiblings.length < 2),
       (editorElement.querySelector('[data-preview-label]').textContent =
-        fieldElements.group.checked && selectedSiblings.length > 1 ? '仅预览当前灯组' : '仅预览当前灯'),
+        fieldElements.group.checked && selectedSiblings.length > 1 ? '只看这一组' : '只看这盏灯'),
       (editorElement.querySelector('[data-action=reset]').disabled = !hasSelectedRegion),
       (editorElement.querySelector('[data-action=reset-center]').hidden =
         !selectedRegion || (!selectedRegion.offsetX && !selectedRegion.offsetZ)),
@@ -251,15 +261,15 @@ export function mountRegionRangeEditor(
         syncHtmlRangeProgress(fieldElements.softness),
         (softnessOutputElement.value = fieldElements.softness.value + '%'),
         (statusElement.textContent =
-          fieldElements.group.checked && selectedSiblings.length > 1
-            ? '本组 ' + selectedSiblings.length + ' 盏 · 修改会同步到各自灯位'
-            : selectedSiblings.length > 1
-              ? '本组 ' + selectedSiblings.length + ' 盏 · 当前只调整这一盏'
-              : isThreeDPreview
-                ? '旋转或缩放查看效果 · 修改高度实时预览'
-                : selectedRegion.moveCenterEnabled
-                  ? '拖动光区或中心十字移动范围 · 灯位不变'
-                  : '范围中心已锁定 · 可拖动边角调整大小')
+          selectedSiblings.length > 1
+            ? fieldElements.group.checked
+              ? '同组 ' + selectedSiblings.length + ' 盏，在各自灯位应用相同调整'
+              : '同组 ' + selectedSiblings.length + ' 盏，当前只调这一盏'
+            : isThreeDPreview
+              ? '旋转或缩放查看效果 · 修改高度实时预览'
+              : selectedRegion.moveCenterEnabled
+                ? '拖动光区或中心十字移动范围 · 灯位不变'
+                : '范围中心已锁定 · 可拖动边角调整大小')
     } else statusElement.textContent = '当前楼层暂无可编辑灯具，请切换楼层。'
     saveErrorText
       ? ((statusElement.textContent = '本次保存未成功：' + saveErrorText + '。当前预览仍保留。'),

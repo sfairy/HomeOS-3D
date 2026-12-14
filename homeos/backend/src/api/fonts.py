@@ -17,7 +17,6 @@ from typing import Any
 from urllib.parse import unquote
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
-from fastapi.responses import FileResponse
 
 from ..dependencies import (
     DatabaseSession,
@@ -134,7 +133,7 @@ async def upload_font(request: Request, _user: LicensedUser) -> dict:
 
 
 @router.get("/user/{font_id}")
-def read_font(font_id: str, request: Request, database: DatabaseSession, viewer: LicensedViewer) -> FileResponse:
+def read_font(font_id: str, request: Request, database: DatabaseSession, viewer: LicensedViewer) -> Response:
     full_id = f"font:{font_id}"
     allowed = viewer_asset_ids(database, viewer)
     if allowed is not None and full_id not in allowed:
@@ -143,9 +142,17 @@ def read_font(font_id: str, request: Request, database: DatabaseSession, viewer:
     if found is None:
         raise HTTPException(status_code=404, detail="字体不存在。")
     _body, path = found
-    response = FileResponse(path, media_type=FONT_TYPES[path.suffix.lower()])
-    response.headers["Cache-Control"] = _IMMUTABLE_CACHE
-    return response
+    from ..domains.studio3d.open_file_response import open_file_response
+
+    try:
+        return open_file_response(
+            path,
+            FONT_TYPES[path.suffix.lower()],
+            "private, no-store",
+            root=request.app.state.asset_catalog.fonts.root,
+        )
+    except OSError as error:
+        raise HTTPException(status_code=404, detail="字体不存在。") from error
 
 
 @router.delete("/user/{font_id}", status_code=status.HTTP_204_NO_CONTENT)

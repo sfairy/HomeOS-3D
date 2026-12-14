@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import draft_repository
+from .json_validation import require_finite_json_value
 from .projects.schema import Project
 from ..ui_config.global_popups import global_popups
 from ...panel.asset_refs import saved_project_documents
@@ -157,7 +158,10 @@ def _validate_json_entries(archive: zipfile.ZipFile, names: set[str]) -> None:
             raise HTTPException(413, "导出包单个文件超过 NAS 保存上限。")
         try:
             value = json.loads(raw)
+            require_finite_json_value(value, location=json_name)
         except (UnicodeDecodeError, json.JSONDecodeError) as error:
+            raise HTTPException(422, f"{json_name} 内容无效。") from error
+        except ValueError as error:
             raise HTTPException(422, f"{json_name} 内容无效。") from error
         if not isinstance(value, dict):
             raise HTTPException(422, f"{json_name} 内容无效。")

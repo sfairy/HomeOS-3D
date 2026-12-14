@@ -4,9 +4,9 @@
   "unit": "m",
   "note": "由 scripts/models/build-material-audit.mjs 从磁盘 GLB + 运行时角色解析器合成；target 沿用上一版契约（美术意图不可推导）。",
   "totals": {
-    "models": 340,
-    "materials": 1616,
-    "deadMaterials": 274,
+    "models": 343,
+    "materials": 1633,
+    "deadMaterials": 264,
     "atlasMaterials": 2
   },
   "models": [
@@ -12651,6 +12651,252 @@
       ]
     },
     {
+      "id": "electric-meter",
+      "diskId": "electric-meter",
+      "itemType": "electric-meter",
+      "family": "device",
+      "source": "lite",
+      "variants": {
+        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电表-lite.glb",
+        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/电表.glb"
+      },
+      "expectedSlotCount": 8,
+      "materials": [
+        {
+          "index": 0,
+          "name": "electric-meter-detail-body",
+          "role": "body",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "lightness-remapped",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.3231432091022285,
+            0.37626212298046485,
+            0.47353149613845735,
+            1
+          ],
+          "roughnessFactor": 0.62,
+          "metallicFactor": 0.04,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 1,
+          "name": "electric-meter-detail-front",
+          "role": "panel",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.46207699964472876,
+            0.5209955731953768,
+            0.6172065624120635,
+            1
+          ],
+          "roughnessFactor": 0.56,
+          "metallicFactor": 0.05,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 2,
+          "name": "electric-meter-detail-hardware",
+          "role": "metal",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "metal",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.48514994004665124,
+            0.514917665367466,
+            0.5711248294565854,
+            1
+          ],
+          "roughnessFactor": 0.44,
+          "metallicFactor": 0.32,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 3,
+          "name": "electric-meter-detail-accent",
+          "role": "accent",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "lightness-remapped",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.0865004620280852,
+            0.20507873637973145,
+            0.3139887133649649,
+            1
+          ],
+          "roughnessFactor": 0.52,
+          "metallicFactor": 0.13,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 4,
+          "name": "electric-meter-detail-bezel",
+          "role": "dark",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.02121901037134225,
+            0.031896033067374104,
+            0.03820437158923601,
+            1
+          ],
+          "roughnessFactor": 0.65,
+          "metallicFactor": 0.08,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 5,
+          "name": "electric-meter-detail-lcd",
+          "role": "screen",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.3613067797729723,
+            0.45641102317066595,
+            0.35640014413537763,
+            1
+          ],
+          "roughnessFactor": 0.37,
+          "metallicFactor": 0.05,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 6,
+          "name": "electric-meter-detail-ink",
+          "role": "dark",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.036889450395083165,
+            0.06662593863608139,
+            0.054480276435339814,
+            1
+          ],
+          "roughnessFactor": 0.83,
+          "metallicFactor": 0,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 7,
+          "name": "electric-meter-detail-indicator",
+          "role": "indicator",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.17144110072255403,
+            0.2917706498067336,
+            0.19806931954941637,
+            1
+          ],
+          "roughnessFactor": 0.46,
+          "metallicFactor": 0.04,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        }
+      ]
+    },
+    {
       "id": "electric-valve",
       "diskId": "electric-valve",
       "itemType": "electric-valve",
@@ -23215,7 +23461,7 @@
         "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院门-lite.glb",
         "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/庭院门.glb"
       },
-      "expectedSlotCount": 6,
+      "expectedSlotCount": 3,
       "materials": [
         {
           "index": 0,
@@ -23228,7 +23474,7 @@
           },
           "surface": "paint",
           "used": true,
-          "primitiveCount": 1,
+          "primitiveCount": 2,
           "alphaMode": "OPAQUE",
           "alphaCutoff": null,
           "doubleSided": false,
@@ -23302,7 +23548,7 @@
           },
           "surface": "paint",
           "used": true,
-          "primitiveCount": 1,
+          "primitiveCount": 3,
           "alphaMode": "OPAQUE",
           "alphaCutoff": null,
           "doubleSided": false,
@@ -23327,117 +23573,6 @@
             "emissiveHex": "—",
             "doubleSided": false
           }
-        },
-        {
-          "index": 3,
-          "name": "garden-gate-garden-leaf",
-          "role": "leaf",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "semantic",
-            "action": "keep"
-          },
-          "surface": "foliage",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "OPAQUE",
-          "alphaCutoff": null,
-          "doubleSided": false,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.20507873637973145,
-            0.24228112245478564,
-            0.31854677811435356,
-            1
-          ],
-          "roughnessFactor": 0.82,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#4F7A3D",
-            "roughnessFactor": 0.82,
-            "metallicFactor": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": true
-          }
-        },
-        {
-          "index": 4,
-          "name": "garden-gate-garden-water",
-          "role": "water",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "semantic",
-            "action": "keep"
-          },
-          "surface": "paint",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "BLEND",
-          "alphaCutoff": null,
-          "doubleSided": true,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.3371636150376657,
-            0.3915724777393922,
-            0.4910208498384856,
-            0.42
-          ],
-          "roughnessFactor": 0.3,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughnessFactor": 0.3,
-            "metallicFactor": 0,
-            "alphaMode": "BLEND",
-            "opacity": 0.42,
-            "emissiveHex": "—",
-            "doubleSided": false
-          }
-        },
-        {
-          "index": 5,
-          "name": "garden-gate-garden-accent",
-          "role": "accent",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "lightness-remapped",
-            "action": "keep"
-          },
-          "surface": "paint",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "OPAQUE",
-          "alphaCutoff": null,
-          "doubleSided": false,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.3371636150376657,
-            0.3915724777393922,
-            0.4910208498384856,
-            1
-          ],
-          "roughnessFactor": 0.82,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughnessFactor": 0.82,
-            "metallicFactor": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          }
         }
       ]
     },
@@ -23451,47 +23586,10 @@
         "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/拱形铁艺院门-lite.glb",
         "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/拱形铁艺院门.glb"
       },
-      "expectedSlotCount": 6,
+      "expectedSlotCount": 2,
       "materials": [
         {
           "index": 0,
-          "name": "garden-gate-arch-garden-base",
-          "role": "base",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "semantic",
-            "action": "keep"
-          },
-          "surface": "paint",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "OPAQUE",
-          "alphaCutoff": null,
-          "doubleSided": false,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.20507873637973145,
-            0.24228112245478564,
-            0.31854677811435356,
-            1
-          ],
-          "roughnessFactor": 0.82,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#7D8799",
-            "roughnessFactor": 0.82,
-            "metallicFactor": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          }
-        },
-        {
-          "index": 1,
           "name": "garden-gate-arch-garden-light",
           "role": "light",
           "roleSource": "name",
@@ -23528,7 +23626,7 @@
           }
         },
         {
-          "index": 2,
+          "index": 1,
           "name": "garden-gate-arch-garden-dark",
           "role": "dark",
           "roleSource": "name",
@@ -23556,117 +23654,6 @@
           "pbrReplacedByRuntime": true,
           "target": {
             "baseColorHex": "#525D71",
-            "roughnessFactor": 0.82,
-            "metallicFactor": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          }
-        },
-        {
-          "index": 3,
-          "name": "garden-gate-arch-garden-leaf",
-          "role": "leaf",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "semantic",
-            "action": "keep"
-          },
-          "surface": "foliage",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "OPAQUE",
-          "alphaCutoff": null,
-          "doubleSided": false,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.20507873637973145,
-            0.24228112245478564,
-            0.31854677811435356,
-            1
-          ],
-          "roughnessFactor": 0.82,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#4F7A3D",
-            "roughnessFactor": 0.82,
-            "metallicFactor": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": true
-          }
-        },
-        {
-          "index": 4,
-          "name": "garden-gate-arch-garden-water",
-          "role": "water",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "semantic",
-            "action": "keep"
-          },
-          "surface": "paint",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "BLEND",
-          "alphaCutoff": null,
-          "doubleSided": true,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.3371636150376657,
-            0.3915724777393922,
-            0.4910208498384856,
-            0.42
-          ],
-          "roughnessFactor": 0.3,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughnessFactor": 0.3,
-            "metallicFactor": 0,
-            "alphaMode": "BLEND",
-            "opacity": 0.42,
-            "emissiveHex": "—",
-            "doubleSided": false
-          }
-        },
-        {
-          "index": 5,
-          "name": "garden-gate-arch-garden-accent",
-          "role": "accent",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "lightness-remapped",
-            "action": "keep"
-          },
-          "surface": "paint",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "OPAQUE",
-          "alphaCutoff": null,
-          "doubleSided": false,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.3371636150376657,
-            0.3915724777393922,
-            0.4910208498384856,
-            1
-          ],
-          "roughnessFactor": 0.82,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
             "roughnessFactor": 0.82,
             "metallicFactor": 0,
             "alphaMode": "OPAQUE",
@@ -23923,7 +23910,7 @@
         "lite": "homeos/frontend/public/static/3d-studio/models/庭院/设施/双扇实木院门-lite.glb",
         "full": "homeos/frontend/public/static/3d-studio/models/庭院/设施/双扇实木院门.glb"
       },
-      "expectedSlotCount": 6,
+      "expectedSlotCount": 3,
       "materials": [
         {
           "index": 0,
@@ -23936,7 +23923,7 @@
           },
           "surface": "paint",
           "used": true,
-          "primitiveCount": 1,
+          "primitiveCount": 2,
           "alphaMode": "OPAQUE",
           "alphaCutoff": null,
           "doubleSided": false,
@@ -24010,7 +23997,7 @@
           },
           "surface": "paint",
           "used": true,
-          "primitiveCount": 1,
+          "primitiveCount": 3,
           "alphaMode": "OPAQUE",
           "alphaCutoff": null,
           "doubleSided": false,
@@ -24028,117 +24015,6 @@
           "pbrReplacedByRuntime": true,
           "target": {
             "baseColorHex": "#525D71",
-            "roughnessFactor": 0.82,
-            "metallicFactor": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": false
-          }
-        },
-        {
-          "index": 3,
-          "name": "garden-gate-solid-garden-leaf",
-          "role": "leaf",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "semantic",
-            "action": "keep"
-          },
-          "surface": "foliage",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "OPAQUE",
-          "alphaCutoff": null,
-          "doubleSided": false,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.20507873637973145,
-            0.24228112245478564,
-            0.31854677811435356,
-            1
-          ],
-          "roughnessFactor": 0.82,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#4F7A3D",
-            "roughnessFactor": 0.82,
-            "metallicFactor": 0,
-            "alphaMode": "OPAQUE",
-            "opacity": 1,
-            "emissiveHex": "—",
-            "doubleSided": true
-          }
-        },
-        {
-          "index": 4,
-          "name": "garden-gate-solid-garden-water",
-          "role": "water",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "semantic",
-            "action": "keep"
-          },
-          "surface": "paint",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "BLEND",
-          "alphaCutoff": null,
-          "doubleSided": true,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.3371636150376657,
-            0.3915724777393922,
-            0.4910208498384856,
-            0.42
-          ],
-          "roughnessFactor": 0.3,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
-            "roughnessFactor": 0.3,
-            "metallicFactor": 0,
-            "alphaMode": "BLEND",
-            "opacity": 0.42,
-            "emissiveHex": "—",
-            "doubleSided": false
-          }
-        },
-        {
-          "index": 5,
-          "name": "garden-gate-solid-garden-accent",
-          "role": "accent",
-          "roleSource": "name",
-          "naming": {
-            "semantics": "lightness-remapped",
-            "action": "keep"
-          },
-          "surface": "paint",
-          "used": false,
-          "primitiveCount": 0,
-          "alphaMode": "OPAQUE",
-          "alphaCutoff": null,
-          "doubleSided": false,
-          "emissiveFactor": null,
-          "baseColorFactor": [
-            0.3371636150376657,
-            0.3915724777393922,
-            0.4910208498384856,
-            1
-          ],
-          "roughnessFactor": 0.82,
-          "metallicFactor": 0,
-          "hasBaseColorTexture": false,
-          "hasNormalTexture": false,
-          "pbrReplacedByRuntime": true,
-          "target": {
-            "baseColorHex": "#9DA8BA",
             "roughnessFactor": 0.82,
             "metallicFactor": 0,
             "alphaMode": "OPAQUE",
@@ -36071,6 +35947,281 @@
             "emissiveHex": "—",
             "doubleSided": false
           }
+        }
+      ]
+    },
+    {
+      "id": "gas-meter",
+      "diskId": "gas-meter",
+      "itemType": "gas-meter",
+      "family": "device",
+      "source": "lite",
+      "variants": {
+        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气表-lite.glb",
+        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/燃气表.glb"
+      },
+      "expectedSlotCount": 9,
+      "materials": [
+        {
+          "index": 0,
+          "name": "gas-meter-detail-body",
+          "role": "body",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "lightness-remapped",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.3231432091022285,
+            0.37626212298046485,
+            0.47353149613845735,
+            1
+          ],
+          "roughnessFactor": 0.62,
+          "metallicFactor": 0.04,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 1,
+          "name": "gas-meter-detail-front",
+          "role": "panel",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.46207699964472876,
+            0.5209955731953768,
+            0.6172065624120635,
+            1
+          ],
+          "roughnessFactor": 0.56,
+          "metallicFactor": 0.05,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 2,
+          "name": "gas-meter-detail-hardware",
+          "role": "metal",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "metal",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.48514994004665124,
+            0.514917665367466,
+            0.5711248294565854,
+            1
+          ],
+          "roughnessFactor": 0.44,
+          "metallicFactor": 0.32,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 3,
+          "name": "gas-meter-detail-accent",
+          "role": "accent",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "lightness-remapped",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.0865004620280852,
+            0.20507873637973145,
+            0.3139887133649649,
+            1
+          ],
+          "roughnessFactor": 0.52,
+          "metallicFactor": 0.13,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 4,
+          "name": "gas-meter-detail-bezel",
+          "role": "dark",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.02121901037134225,
+            0.031896033067374104,
+            0.03820437158923601,
+            1
+          ],
+          "roughnessFactor": 0.65,
+          "metallicFactor": 0.08,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 5,
+          "name": "gas-meter-detail-dial",
+          "role": "panel",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.7912979403281553,
+            0.8069522576650873,
+            0.7454042095350284,
+            1
+          ],
+          "roughnessFactor": 0.62,
+          "metallicFactor": 0.02,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 6,
+          "name": "gas-meter-detail-ink",
+          "role": "dark",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.036889450395083165,
+            0.06662593863608139,
+            0.054480276435339814,
+            1
+          ],
+          "roughnessFactor": 0.83,
+          "metallicFactor": 0,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 7,
+          "name": "gas-meter-detail-indicator",
+          "role": "indicator",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.17144110072255403,
+            0.2917706498067336,
+            0.19806931954941637,
+            1
+          ],
+          "roughnessFactor": 0.46,
+          "metallicFactor": 0.04,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 8,
+          "name": "gas-meter-detail-needle",
+          "role": "metal",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "metal",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.4286904966038916,
+            0.09305896283800832,
+            0.06301001764564068,
+            1
+          ],
+          "roughnessFactor": 0.6,
+          "metallicFactor": 0.05,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
         }
       ]
     },
@@ -63910,6 +64061,310 @@
             "emissiveHex": "—",
             "doubleSided": false
           }
+        }
+      ]
+    },
+    {
+      "id": "water-meter",
+      "diskId": "water-meter",
+      "itemType": "water-meter",
+      "family": "device",
+      "source": "lite",
+      "variants": {
+        "lite": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/水表-lite.glb",
+        "full": "homeos/frontend/public/static/3d-studio/models/电器/环境设备/水表.glb"
+      },
+      "expectedSlotCount": 10,
+      "materials": [
+        {
+          "index": 0,
+          "name": "water-meter-detail-body",
+          "role": "body",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "lightness-remapped",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.3231432091022285,
+            0.37626212298046485,
+            0.47353149613845735,
+            1
+          ],
+          "roughnessFactor": 0.62,
+          "metallicFactor": 0.04,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 1,
+          "name": "water-meter-detail-hardware",
+          "role": "metal",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "metal",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.48514994004665124,
+            0.514917665367466,
+            0.5711248294565854,
+            1
+          ],
+          "roughnessFactor": 0.44,
+          "metallicFactor": 0.32,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 2,
+          "name": "water-meter-detail-accent",
+          "role": "accent",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "lightness-remapped",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.0865004620280852,
+            0.20507873637973145,
+            0.3139887133649649,
+            1
+          ],
+          "roughnessFactor": 0.52,
+          "metallicFactor": 0.13,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 3,
+          "name": "water-meter-detail-bezel",
+          "role": "dark",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.02121901037134225,
+            0.031896033067374104,
+            0.03820437158923601,
+            1
+          ],
+          "roughnessFactor": 0.65,
+          "metallicFactor": 0.08,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 4,
+          "name": "water-meter-detail-dial",
+          "role": "panel",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.7912979403281553,
+            0.8069522576650873,
+            0.7454042095350284,
+            1
+          ],
+          "roughnessFactor": 0.62,
+          "metallicFactor": 0.02,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 5,
+          "name": "water-meter-detail-ink",
+          "role": "dark",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.036889450395083165,
+            0.06662593863608139,
+            0.054480276435339814,
+            1
+          ],
+          "roughnessFactor": 0.83,
+          "metallicFactor": 0,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 6,
+          "name": "water-meter-detail-indicator",
+          "role": "indicator",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "lacquer",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.17144110072255403,
+            0.2917706498067336,
+            0.19806931954941637,
+            1
+          ],
+          "roughnessFactor": 0.46,
+          "metallicFactor": 0.04,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 7,
+          "name": "water-meter-detail-needle",
+          "role": "metal",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "metal",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.4286904966038916,
+            0.09305896283800832,
+            0.06301001764564068,
+            1
+          ],
+          "roughnessFactor": 0.6,
+          "metallicFactor": 0.05,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 8,
+          "name": "water-meter-detail-brass",
+          "role": "metal",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "metal",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.450785782828426,
+            0.23839757380151394,
+            0.06662593863608139,
+            1
+          ],
+          "roughnessFactor": 0.43,
+          "metallicFactor": 0.47,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
+        },
+        {
+          "index": 9,
+          "name": "water-meter-detail-thread",
+          "role": "metal",
+          "roleSource": "name",
+          "naming": {
+            "semantics": "semantic",
+            "action": "keep"
+          },
+          "surface": "metal",
+          "used": true,
+          "primitiveCount": 1,
+          "alphaMode": "OPAQUE",
+          "alphaCutoff": null,
+          "doubleSided": false,
+          "emissiveFactor": null,
+          "baseColorFactor": [
+            0.21586050010324415,
+            0.11953842797895521,
+            0.03954623527052923,
+            1
+          ],
+          "roughnessFactor": 0.51,
+          "metallicFactor": 0.45,
+          "hasBaseColorTexture": false,
+          "hasNormalTexture": false,
+          "pbrReplacedByRuntime": true,
+          "target": null
         }
       ]
     },

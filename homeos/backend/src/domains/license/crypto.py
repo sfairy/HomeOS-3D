@@ -31,6 +31,8 @@ from homeos_shared.license_transport import (
     transport_aad,
 )
 
+RECOVERY_PROFILE = 'recover-attempt-v1'
+
 
 class LicenseCryptoError(RuntimeError):
     """授权相关的密码学错误，涵盖格式非法、指纹不符、验签失败与解密失败。"""
@@ -93,7 +95,19 @@ class LicenseTransportCipher:
         except (TypeError, ValueError) as error:
             raise LicenseCryptoError('授权传输响应编码无效。') from error
 
-    def encrypt_request(self, payload: dict[str, Any], path: str) -> tuple[dict[str, str], bytes]:
+    def _profile_aad(self, base: bytes, profile: str | None) -> bytes:
+        if profile is None:
+            return base
+        if profile != RECOVERY_PROFILE:
+            raise LicenseCryptoError('不支持此授权传输 profile。')
+        return base + b'\x00' + profile.encode('ascii')
+
+    def encrypt_request(
+        self,
+        payload: dict[str, Any],
+        path: str,
+        profile: str | None = None,
+    ) -> tuple[dict[str, str], bytes]:
         """加密一次请求体，返回（信封字段字典，响应解密所需的对称密钥）。
 
         ``path`` 参与密钥派生与 AAD 绑定；返回的 key 必须原样保留用于解密配对的响应。
@@ -101,16 +115,25 @@ class LicenseTransportCipher:
         ephemeral = X25519PrivateKey.generate()
         key = self._session_key(ephemeral.exchange(self._key), path)
         iv = os.urandom(AES_GCM_IV_LENGTH)
-        aad = transport_aad(REQUEST_DIRECTION, self.key_id, path)
+        aad = self._profile_aad(transport_aad(REQUEST_DIRECTION, self.key_id, path), profile)
         ciphertext = AESGCM(key).encrypt(iv, canonical_json_bytes(payload), aad)
         public_key = ephemeral.public_key().public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw)
-        return ({
+        envelope = {
             'keyId': self.key_id,
             'ephemeralPublicKey': b64url_encode(public_key),
             'iv': b64url_encode(iv),
-            'ciphertext': b64url_encode(ciphertext)}, key)
+            'ciphertext': b64url_encode(ciphertext)}
+        if profile is not None:
+            envelope['profile'] = profile
+        return envelope, key
 
-    def decrypt_response(self, envelope: dict[str, Any], path: str, key: bytes) -> dict[str, Any]:
+    def decrypt_response(
+        self,
+        envelope: dict[str, Any],
+        path: str,
+        key: bytes,
+        profile: str | None = None,
+    ) -> dict[str, Any]:
         """解密与某个请求配对的响应信封。
 
         ``path`` 必须与加密时一致，``key`` 为 ``encrypt_request`` 返回的对称密钥
@@ -120,11 +143,15 @@ class LicenseTransportCipher:
         """
         if envelope.get('keyId') != self.key_id:
             raise LicenseCryptoError('授权传输响应 keyId 不匹配。')
+        if profile not in (None, RECOVERY_PROFILE):
+            raise LicenseCryptoError('授权传输响应 profile 不匹配。')
+        if envelope.get('profile') != profile or (profile is None and 'profile' in envelope):
+            raise LicenseCryptoError('授权传输响应 profile 不匹配。')
         iv = self._decode(envelope.get('iv', ''))
         ciphertext = self._decode(envelope.get('ciphertext', ''))
         if len(iv) != AES_GCM_IV_LENGTH:
             raise LicenseCryptoError('授权传输响应 IV 长度无效。')
-        aad = transport_aad(RESPONSE_DIRECTION, self.key_id, path)
+        aad = self._profile_aad(transport_aad(RESPONSE_DIRECTION, self.key_id, path), profile)
         try:
             plaintext = AESGCM(key).decrypt(iv, ciphertext, aad)
             payload = json.loads(plaintext)

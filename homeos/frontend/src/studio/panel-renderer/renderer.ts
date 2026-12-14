@@ -119,6 +119,7 @@ import { showAirPurifierDetails } from './details'
 import { showCustomPopup } from './popups'
 import { showEntityDetails } from './details'
 import { showWeatherForecast } from './popups'
+import { showTimeCalendar } from './popups'
 import { showScenePopup } from './popups'
 import { showPresenceDetails } from './details'
 import { showVacuumDetails } from './details'
@@ -211,6 +212,7 @@ import {
   previewAction,
   dispatchAction,
   callEntityService,
+  guardTouchNavigationClick,
 } from './runtime-panels'
 import { optimisticStateIsConfirmed, updateOptimisticToggleVisuals, applyOptimisticToggle } from './runtime-panels'
 export { setBuiltinAssetVersions }
@@ -304,6 +306,11 @@ export interface PanelRenderer {
   showCustomPopup(customPopupModule: any, options?: any): any
   showEntityDetails(entityDetailsComponent: any, options?: any): any
   showWeatherForecast(weatherDetailsComponent: any, options?: any): any
+  showTimeCalendar(
+    timeCalendarComponent: any,
+    calendarTrigger?: HTMLElement | null,
+    calendarActivation?: 'keyboard' | 'pointer',
+  ): any
   showScenePopup(scenePopupComponent: any, options?: { preview?: boolean }): any
   showVacuumDetails(vacuumComponent: any, options?: any): any
   showPresenceDetails(presenceComponent: any, options?: any): any
@@ -340,6 +347,7 @@ export class PanelRenderer {
   declare historyRetryTimer: number
   declare historyRetryAttempt: number
   declare historyDocumentGeneration: number
+  declare historySourceGeneration: number
   declare historyPopupGeneration: number
   declare historyChartRefreshers: Set<any>
   declare historyPollTimer: number
@@ -388,6 +396,7 @@ export class PanelRenderer {
   declare lastRuntimeResumeAt: number
   declare runtimeEntityLimitSignature: string
   declare removedRuntimeEntityIds: Set<string>
+  declare clearTouchNavigationClick: (() => void) | null
   declare pendingOptimisticStates: Map<any, any>
   declare confirmedLightVisualStates: Map<any, any>
   declare destroyed: boolean
@@ -439,6 +448,7 @@ export class PanelRenderer {
       (this.historyRetryTimer = 0),
       (this.historyRetryAttempt = 0),
       (this.historyDocumentGeneration = 0),
+      (this.historySourceGeneration = 0),
       (this.historyPopupGeneration = 0),
       (this.historyChartRefreshers = new Set()),
       (this.runtimeStateHandlers = new Map()),
@@ -492,6 +502,7 @@ export class PanelRenderer {
       (this.lastRuntimeResumeAt = 0),
       (this.runtimeEntityLimitSignature = ''),
       (this.removedRuntimeEntityIds = new Set()),
+      (this.clearTouchNavigationClick = null),
       (this.pendingOptimisticStates = new Map()),
       (this.confirmedLightVisualStates = new Map()),
       (this.destroyed = false),
@@ -1915,6 +1926,9 @@ export class PanelRenderer {
   ['bindRuntimeActions'](actionHostElement: any, actionOptions: any) {
     return bindRuntimeActions(this, actionHostElement, actionOptions)
   }
+  ['guardTouchNavigationClick'](navigationPointerEvent: any) {
+    return guardTouchNavigationClick(this, navigationPointerEvent)
+  }
   ['runAction'](runtimeActionComponent: any, actionPayload: any, actionRuntimeOptions: Record<string, any> = {}) {
     return triggerRuntimeAction(this, runtimeActionComponent, actionPayload, actionRuntimeOptions)
   }
@@ -1924,7 +1938,15 @@ export class PanelRenderer {
   ['popupComponentForEntity'](popupEntityId: any, popupLabel = '') {
     return popupComponentForEntity(this, popupEntityId, popupLabel)
   }
-  ['showActionPopup'](popupComponent: any, popupActionRecord: any, arg?: { preview?: boolean | undefined }) {
+  ['showActionPopup'](
+    popupComponent: any,
+    popupActionRecord: any,
+    arg?: {
+      preview?: boolean | undefined
+      calendarTrigger?: HTMLElement | null | undefined
+      calendarActivation?: 'keyboard' | 'pointer' | undefined
+    },
+  ) {
     return showActionPopup(this, popupComponent, popupActionRecord, arg)
   }
   async ['dispatchAction'](
@@ -1934,6 +1956,8 @@ export class PanelRenderer {
       optimisticAlreadyApplied?: boolean
       optimisticRollback?: any
       optimisticPreviousState?: any
+      calendarTrigger?: HTMLElement | undefined
+      calendarActivation?: 'keyboard' | 'pointer' | undefined
     },
   ) {
     return dispatchAction(this, toggleComponentRecord, toggleActionRecord, arg)
@@ -1943,8 +1967,20 @@ export class PanelRenderer {
     serviceName: any,
     serviceEntityId: any,
     servicePayload: Record<string, any> = {},
+    serviceOptions: Record<string, any> = {},
   ) {
-    return callEntityService(this, serviceDomain, serviceName, serviceEntityId, servicePayload)
+    return callEntityService(this, serviceDomain, serviceName, serviceEntityId, servicePayload, serviceOptions)
+  }
+  ['captureDeviceFeedback'](targetDialogElement: any = this.detailsDialog) {
+    const sourceGeneration = this.historySourceGeneration,
+      displayConnection = this.options?.displayConnection,
+      controlEpoch = displayConnection?.epoch
+    return () =>
+      (!displayConnection || (displayConnection.controlsAvailable && controlEpoch === displayConnection.epoch)) &&
+      !this.destroyed &&
+      this.detailsDialog === targetDialogElement &&
+      (!targetDialogElement || targetDialogElement.open) &&
+      this.historySourceGeneration === sourceGeneration
   }
   async ['browseMedia'](mediaEntityId: any, mediaContentId = 'media-source://', mediaContentType = '') {
     return browseMedia(this, mediaEntityId, mediaContentId, mediaContentType)
@@ -1957,8 +1993,16 @@ export class PanelRenderer {
     dialogElement: any,
     dialogDesignWidth: any,
     dialogDesignHeight: any,
+    resolveSizing?: any,
   ) {
-    return registerRuntimeDialogScale(this, dialogLayerElement, dialogElement, dialogDesignWidth, dialogDesignHeight)
+    return registerRuntimeDialogScale(
+      this,
+      dialogLayerElement,
+      dialogElement,
+      dialogDesignWidth,
+      dialogDesignHeight,
+      resolveSizing,
+    )
   }
   ['updateRuntimeDialogScale']() {
     return updateRuntimeDialogScale(this)
@@ -1973,8 +2017,15 @@ export class PanelRenderer {
     outsideDismissLayer: any,
     outsideClickDialog: any,
     outsideDismissCardElement: any,
+    outsideDismissHandler?: () => void,
   ) {
-    return bindRuntimeDialogOutsideDismiss(this, outsideDismissLayer, outsideClickDialog, outsideDismissCardElement)
+    return bindRuntimeDialogOutsideDismiss(
+      this,
+      outsideDismissLayer,
+      outsideClickDialog,
+      outsideDismissCardElement,
+      outsideDismissHandler,
+    )
   }
   ['openInteraction3dCameraPreview'](
     cameraControlComponent: any,
@@ -2069,6 +2120,8 @@ export class PanelRenderer {
   }
   ['destroy']() {
     this.destroyed = true
+    this.clearTouchNavigationClick?.()
+    this.clearTouchNavigationClick = null
     this.dashboardFonts?.dispose(), (this.dashboardFonts = null)
     for (const destroyHistoryAbortController of this.historyAbortControllers)
       destroyHistoryAbortController.abort('lifecycle')
@@ -2113,6 +2166,7 @@ Object.assign(PanelRenderer.prototype, {
   showCustomPopup,
   showEntityDetails,
   showWeatherForecast,
+  showTimeCalendar,
   showScenePopup,
   showPresenceDetails,
   showVacuumDetails,

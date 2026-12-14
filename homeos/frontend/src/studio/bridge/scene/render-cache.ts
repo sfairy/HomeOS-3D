@@ -81,33 +81,53 @@ export function stableCacheJSON(payload: any) {
       : rawValue,
   )
 }
-export function cacheSceneDescriptor(floors: any) {
+export function cacheSceneDescriptor(floors: any, activeFloorId: string | null = null, materialTheme: any = null) {
   const omitProperties = (source: any, omittedKeys: any) =>
     Object.fromEntries(Object.entries(source || {}).filter(([propertyName]) => !omittedKeys.includes(propertyName)))
-  return floors.map((floor: any) => ({
-    ...floor,
-    name: undefined as any,
-    scene: {
-      ...floor.scene,
-      settings: omitProperties(floor.scene.settings, [
-        'cameraView',
-        'cameraMode',
-        'cameraFocalLength',
-        'cameraTopRotation',
-        'fixedCameraView',
-        'planViewRotation',
-        'livePreviewEnabled',
-        'previewPanelRatio',
-        'detailsPanelWidthRatio',
-      ]),
-      lightGroups: floor.scene.lightGroups?.map((lightGroup: any) => omitProperties(lightGroup, ['enabled', 'name'])),
-      items: floor.scene.items.map((sceneItem: any) =>
-        ['downlight', 'ceilinglight', 'striplight'].includes(sceneItem.type)
-          ? omitProperties(sceneItem, ['lightBrightness', 'lightTemperature', 'lightColorRgb'])
-          : sceneItem,
-      ),
-    },
-  }))
+  const descriptorFloors = floors.map((floor: any) => {
+    const { floorRegions, floorFinishTones, ...remainingScene } = floor.scene
+    const selectedFloorFinishTones = activeFloorId ? floorFinishTones?.[activeFloorId] : floorFinishTones
+    const selectedFloorRegions = floorRegions?.map(({ tones, ...region }: any) => {
+      const selectedTones =
+        activeFloorId && tones?.[activeFloorId] !== undefined
+          ? { [activeFloorId]: tones[activeFloorId] }
+          : activeFloorId
+            ? null
+            : tones
+      return selectedTones && Object.keys(selectedTones).length ? { ...region, tones: selectedTones } : region
+    })
+    return {
+      ...floor,
+      name: undefined as any,
+      scene: {
+        ...remainingScene,
+        ...(selectedFloorRegions?.length ? { floorRegions: selectedFloorRegions } : {}),
+        ...(selectedFloorRegions?.length && selectedFloorFinishTones && Object.keys(selectedFloorFinishTones).length
+          ? { floorFinishTones: selectedFloorFinishTones }
+          : {}),
+        settings: omitProperties(remainingScene.settings, [
+          'cameraView',
+          'cameraMode',
+          'cameraFocalLength',
+          'cameraTopRotation',
+          'fixedCameraView',
+          'planViewRotation',
+          'livePreviewEnabled',
+          'previewPanelRatio',
+          'detailsPanelWidthRatio',
+        ]),
+        lightGroups: remainingScene.lightGroups?.map((lightGroup: any) =>
+          omitProperties(lightGroup, ['enabled', 'name']),
+        ),
+        items: remainingScene.items.map((sceneItem: any) =>
+          ['downlight', 'ceilinglight', 'striplight'].includes(sceneItem.type)
+            ? omitProperties(sceneItem, ['lightBrightness', 'lightTemperature', 'lightColorRgb'])
+            : sceneItem,
+        ),
+      },
+    }
+  })
+  return materialTheme ? { floors: descriptorFloors, materialTheme } : descriptorFloors
 }
 /** report 回调负载：一次缓存统计快照（全部为数值，便于直接 JSON 上报）。 */
 type RenderCacheReport = {

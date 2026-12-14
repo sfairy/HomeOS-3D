@@ -11,6 +11,11 @@
 
 type Vec3 = readonly [number, number, number]
 
+/** 摄像头镜头锚点（模型局部坐标）：动态视野扇形的起点。 */
+const MODEL_CAMERA_LENS_ANCHORS: Readonly<Record<string, Vec3>> = Object.freeze({
+  'outdoor-camera': [0, -0.1135, 0.10956],
+})
+
 /** 状态灯锚点（模型局部坐标）。 */
 const MODEL_STATUS_ANCHORS: Readonly<Record<string, Vec3>> = Object.freeze({
   'water-purifier': [-0.032, 0.357, 0.1838],
@@ -44,6 +49,10 @@ const MODEL_STATUS_ANCHORS: Readonly<Record<string, Vec3>> = Object.freeze({
   'floor-washer': [0, 0.642, 0.0085],
   soundbar: [0.374, 0.042, 0.063],
   'tower-speaker': [0, 0.08, 0.159],
+  'electric-meter': [0.029, 0.071, 0.043],
+  'gas-meter': [0.06, 0.139, 0.085],
+  'water-meter': [0.037, 0.093, 0.035],
+  'outdoor-camera': [0.027, -0.1135, 0.1055],
 })
 
 /** 喷雾出口（模型局部坐标）。 */
@@ -74,6 +83,11 @@ export function applyModelAnchors(modelType: string, modelObject: any): boolean 
   const statusAnchor = MODEL_STATUS_ANCHORS[modelType]
   if (modelObject?.userData && isVec3(statusAnchor)) {
     modelObject.userData.deviceStatusAnchor = [...statusAnchor]
+    applied = true
+  }
+  const cameraLensAnchor = MODEL_CAMERA_LENS_ANCHORS[modelType]
+  if (modelObject?.userData && isVec3(cameraLensAnchor)) {
+    modelObject.userData.cameraLensAnchor = [...cameraLensAnchor]
     applied = true
   }
   return applied

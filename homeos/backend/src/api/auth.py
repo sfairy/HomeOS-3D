@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -74,6 +75,34 @@ router = NestRouter(tags=["authentication"])
 
 #: CSRF Cookie 有效期（30 天）：沿用原 ``/auth/status`` 引导端点的口径。
 CSRF_MAX_AGE_MS = 30 * 24 * 3600 * 1000
+
+#: 过期会话清理的批量大小（对齐上游 0.9.6，避免一次删除锁库过久）。
+EXPIRED_SESSION_BATCH_SIZE = 128
+
+
+def _account_ref(username: str) -> str:
+    """日志里的账号引用：只留 sha256 前 10 位，不落明文用户名。"""
+    digest = hashlib.sha256(username.casefold().encode("utf-8")).hexdigest()[:10]
+    return f"账号#{digest}"
+
+
+def prune_expired_sessions(session: Session) -> int:
+    """按批清理已过期的登录会话，返回清理条数。"""
+    now = datetime.now(UTC)
+    removed = 0
+    while True:
+        expired = session.scalars(
+            select(LoginSession.id_hash)
+            .where(LoginSession.expires_at <= now)
+            .limit(EXPIRED_SESSION_BATCH_SIZE)
+        ).all()
+        if not expired:
+            break
+        session.execute(delete(LoginSession).where(LoginSession.id_hash.in_(expired)))
+        removed += len(expired)
+        if len(expired) < EXPIRED_SESSION_BATCH_SIZE:
+            break
+    return removed
 
 
 #: 头像预设（与参考实现一致）：前端用 lucide 图标渲染，不需要额外 SVG 资产。
@@ -458,6 +487,7 @@ def _login(session: Session, payload: LoginRequest, request: Request, response: 
     require_same_origin_write(request)
     account = payload.username.strip()
     account_lower = account.lower()
+    account_ref = _account_ref(account)
     limiter_keys = _login_limiter_keys(request, account_lower)
     #: 跨 IP 聚合的账号桶键：与上面的 IP 桶分开，避免两类阈值互相污染。
     account_key = f"acct:{account_lower}"
@@ -468,6 +498,17 @@ def _login(session: Session, payload: LoginRequest, request: Request, response: 
         account_limiter.retry_after(account_key),
     )
     if any(limiter.blocked(key) for key in limiter_keys) or account_limiter.blocked(account_key):
+        log_operation(
+            request,
+            "warning",
+            "系统后台",
+            "账号",
+            "登录失败次数过多，请稍后再试。",
+            actor=account_ref,
+            code="ADMIN_LOGIN_LOCKED",
+            eventType="认证与安全",
+            phase="login",
+        )
         raise BusinessException(
             ErrorCode.VALIDATION_FAILED,
             api_error("AUTH_LOGIN_RATE_LIMITED"),
@@ -486,6 +527,7 @@ def _login(session: Session, payload: LoginRequest, request: Request, response: 
     for key in limiter_keys:
         limiter.reset(key)
     account_limiter.reset(account_key)
+    prune_expired_sessions(session)
     token = create_login_session(session, request, user.id, max_age_seconds=_session_max_age(request))
     session.commit()
     set_session_cookie(
@@ -500,8 +542,8 @@ def _login(session: Session, payload: LoginRequest, request: Request, response: 
         "success",
         "系统后台",
         "账号",
-        f"账号 {user.username} 已登录",
-        actor=user.username,
+        f"账号 {account_ref} 已登录",
+        actor=account_ref,
         code="ADMIN_LOGIN_SUCCEEDED",
         eventType="操作记录",
         operation="管理员登录",

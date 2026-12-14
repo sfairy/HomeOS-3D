@@ -3,6 +3,7 @@ import { createEnvironmentHalos } from './environment-halos'
 import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../device/device'
 import { MEDIA_DEVICE_KINDS, isMediaDeviceKind, mediaDeviceProfile } from '@/studio/bridge/presets'
 import { SPEAKER_MODEL_TYPES } from '../speaker/speaker'
+import { courtyardGateModelId, isCourtyardGate } from '@/studio/shared/courtyard-gates'
 export function pageDimming(config: any, activeModule: any, isFocusMode = false) {
   const moduleKey =
     (
@@ -135,7 +136,11 @@ export function pageModelBindings(floors: any, sceneBindings: any, page: any, fl
     .filter((floor: any) => floorId === 'all' || floor.id === floorId)
     .flatMap((floorOfScene: any) =>
       [
-        ...(floorOfScene.scene?.items || []),
+        ...(floorOfScene.scene?.items || []).map((sceneItem: any) =>
+          sceneItem?.id && isCourtyardGate(sceneItem)
+            ? { ...sceneItem, id: courtyardGateModelId(sceneItem.id), type: 'door' }
+            : sceneItem,
+        ),
         ...(floorOfScene.scene?.doors || []).map((doorItem: any) => ({
           ...doorItem,
           id: 'door:' + doorItem.id,

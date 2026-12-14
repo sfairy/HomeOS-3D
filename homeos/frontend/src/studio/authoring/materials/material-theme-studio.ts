@@ -27,7 +27,6 @@ import {
 } from './material-theme-slots'
 import {
   fetchMaterialTheme,
-  listMaterialThemes,
   normalizeMaterialThemeDocument,
   type MaterialThemeDocument,
   type MaterialThemeSlotValue,
@@ -196,8 +195,27 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
   } = options
   if (document.querySelector('.material-theme-studio[open]')) return
 
-  const [themes, materials] = await Promise.all<[Promise<MaterialThemeDocument[]>, Promise<BuiltinMaterial[]>]>([
-    listMaterialThemes({ signal }).catch(() => []),
+  let restoreGeneration = ''
+  const loadThemeLibrary = async (): Promise<MaterialThemeDocument[]> => {
+    try {
+      const response = await fetch('/api/v1/material-themes?forDeletion=true', {
+        credentials: 'same-origin',
+        cache: 'no-store',
+        signal,
+      })
+      if (!response.ok) return []
+      const payload = await response.json().catch(() => null)
+      restoreGeneration = typeof payload?.restoreGeneration === 'string' ? payload.restoreGeneration : ''
+      const items = Array.isArray(payload?.themes) ? payload.themes : Array.isArray(payload?.items) ? payload.items : []
+      return items
+        .map(normalizeMaterialThemeDocument)
+        .filter((theme: MaterialThemeDocument | null): theme is MaterialThemeDocument => !!theme)
+    } catch {
+      return []
+    }
+  }
+  let [themes, materials] = await Promise.all<[Promise<MaterialThemeDocument[]>, Promise<BuiltinMaterial[]>]>([
+    loadThemeLibrary(),
     loadMaterials(signal),
   ])
   if (signal?.aborted) return
@@ -762,7 +780,7 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
       name: draft.name.trim(),
       baseStyle: draft.baseStyle,
       slots: draft.slots,
-      ...(draft.id ? { revision: draft.revision } : {}),
+      ...(draft.id ? { expectedRevision: draft.revision } : {}),
     })
     try {
       setStatus('正在保存…')
@@ -777,7 +795,18 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
       )
       const payload = await response.json().catch(() => null)
       if (response.status === 409) {
-        setStatus(payload?.detail?.message || '此主题已在其他窗口更新，请重新打开。', true)
+        const conflictDetail = payload?.detail || payload || {}
+        if (
+          conflictDetail?.code === 'MATERIAL_THEME_REVISION_CONFLICT' ||
+          payload?.detail?.code === 'MATERIAL_THEME_REVISION_CONFLICT'
+        ) {
+          // 主题库在别处更新过：刷新列表但保留当前草稿，允许另存。
+          themes = await loadThemeLibrary()
+          renderIdentity()
+          setStatus('主题库已更新，未保存。当前草稿可另存，请从主题库重新选择。', true)
+          return
+        }
+        setStatus(conflictDetail?.message || '此主题已在其他窗口更新，请重新打开。', true)
         return
       }
       const saved = normalizeMaterialThemeDocument(payload)
@@ -815,13 +844,35 @@ export async function openMaterialThemeStudio(options: MaterialThemeStudioOption
     }
     if (!globalThis.confirm?.(`删除材质主题「${draft.name}」？`)) return
     try {
-      const response = await fetch(`/api/v1/material-themes/${draft.id.slice(7)}`, {
+      const deletedThemeId = draft.id
+      const deleteParams = new URLSearchParams({
+        expectedRevision: String(draft.revision),
+        restoreGeneration: restoreGeneration,
+      })
+      const response = await fetch(`/api/v1/material-themes/${deletedThemeId.slice(7)}?${deleteParams}`, {
         method: 'DELETE',
         credentials: 'same-origin',
       })
       if (response.status === 409) {
         const payload = await response.json().catch(() => null)
-        setStatus(payload?.detail?.message || '该主题仍被仪表盘引用，无法删除。', true)
+        const detail = payload?.detail || payload || {}
+        if (detail?.code === 'MATERIAL_THEME_REVISION_CONFLICT') {
+          themes = await loadThemeLibrary()
+          const latest = themes.find((theme) => theme.id === deletedThemeId)
+          if (latest) openTheme(latest)
+          else {
+            draft = blankTheme(draft.baseStyle)
+            originalId = null
+            onApply(null)
+            render()
+          }
+          setStatus(
+            '主题库已更新，未删除。' + (latest ? '请核对新版后再确认。' : '当前草稿可另存，请从主题库重新选择。'),
+            true,
+          )
+          return
+        }
+        setStatus(detail?.message || '该主题仍被仪表盘引用，无法删除。', true)
         return
       }
       if (!response.ok && response.status !== 204) {

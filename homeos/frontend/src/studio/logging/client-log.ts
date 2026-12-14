@@ -13,6 +13,7 @@
       'page',
       'projectId',
       'componentId',
+      'componentIds',
       'entityId',
       'service',
       'requestId',
@@ -25,11 +26,29 @@
       'column',
       'userAgent',
       'phase',
-      'pageSessionId',
+      'reason',
+      'hint',
+      'hours',
+      'operation',
+      'appVersion',
       'clientFrontendRevision',
+      'pageSessionId',
       'droppedEvents',
+      'projectName',
+      'componentName',
+      'entityName',
+      'modelType',
+      'eventType',
+      'correlationId',
     ]),
-    isPublicPage = /^\/(?:login|setup)(?:\/|$)/.test(bridgeWindow.location.pathname),
+    isPublicPage = /^\/(?:login|setup|pair)(?:\/|$)/.test(bridgeWindow.location.pathname),
+    skippedLogRequestPaths = new Set([
+      '/api/v1/modules/interaction3d/cover-memory',
+      '/api/v1/ha/history',
+      '/api/v1/ha/entities',
+      '/api/v1/ha/devices',
+      '/api/v1/ha/translations',
+    ]),
     /** 丢失计数：队满丢弃 / 等待过期 / 上报被永久拒绝。 `ha-bridge-client-log-loss-v1`。 */
     lossCounters = { count: 0, capacity: 0, expired: 0, invalid: 0 },
     /** 本次页面编号：同一页面刷新前后的日志能串起来。 */
@@ -116,8 +135,9 @@
           .split(/[?#]/, 1)[0]
           // 嵌入会话令牌是 43 位 base64url（与后端 embed session 长度一致），它本身就是凭证：
           // 落进日志等于把别人家的看板入口写进自己的日志库，必须先抹掉再走其它规则。
-          .replace(/\/embed\/[A-Za-z0-9_-]{43}(?=\/|$)/g, '/embed/[session]')
+          .replace(/\/embed\/[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/g, '/embed/[session]')
           .replace(/(\/api\/hls\/)[^/]+(?:\/.*)?/gi, '$1[stream]')
+          .replace(/(\/api\/v1\/backups\/jobs\/)[A-Za-z0-9_-]+/g, '$1[inspection]')
           .replace(/[A-Z0-9.!#$%&'*+=^_`{|}~-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)+/gi, '[email redacted]')
           .replace(/\b(?:eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)\b/g, '[redacted]')
           .slice(0, 512)
@@ -139,10 +159,12 @@
       .replace(/\bBearer\s+[^\s,;"']+/gi, 'Bearer [redacted]')
       .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[redacted]')
       .replace(
-        /((?:password|passwd|token|authorization|cookie|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|pairing[_-]?code|activation[_-]?code|recovery[_-]?token|session[_-]?token|private[_-]?key|密码|激活码)\s*["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;}]+)/gi,
+        /((?:password[_-]?confirmation|password|passwd|token|authorization|cookie|secret|api[_-]?key|access[_-]?token|refresh[_-]?token|pairing[_-]?code|activation[_-]?code|recovery[_-]?token|session[_-]?token|private[_-]?key|配对码|确认密码|密码|激活码)\s*["']?\s*[:：=＝]\s*)(?:"[^"]*"|'[^']*'|[^\s,;}]+)/gi,
         '$1[redacted]',
       )
       .replace(/\/api\/hls\/[^\s<>"'?#)]+(?:\?[^\s<>"')]+)?/gi, '/api/hls/[stream]')
+      .replace(/(\/api\/v1\/backups\/jobs\/)[A-Za-z0-9_-]+/g, '$1[inspection]')
+      .replace(/([/\\]backup-work[/\\])[0-9a-f]{32}/g, '$1[inspection]')
       .replace(/(\/[^\s?"'<>]*)\?[^\s"'<>]*/g, '$1')
       .slice(0, maxLength)
   }
@@ -160,13 +182,15 @@
     return pickedPayload
   }
   function currentSourceName() {
-    return bridgeWindow.location.pathname.startsWith('/3d-studio')
-      ? '3D 户型编辑器'
-      : /^\/(?:display|homeos)\//.test(bridgeWindow.location.pathname)
-        ? '展示设备'
-        : isPublicPage
-          ? '登录与初始化页面'
-          : '仪表盘编辑器'
+    const embedPath = (bridgeWindow as any).HABridgeEmbed?.path
+    const effectivePath =
+      typeof embedPath == 'string' && embedPath
+        ? embedPath
+        : sanitizePath(bridgeWindow.location.pathname).replace(/^\/embed\/\[session\]/, '')
+    if (effectivePath === '/api/v1/modules/interaction3d/stage.html') return '3D 展示舞台'
+    if (effectivePath.startsWith('/3d-studio')) return '3D 户型编辑器'
+    if (/^\/(?:display|habridge)\//.test(effectivePath)) return '展示设备'
+    return isPublicPage ? '未登录页面' : '仪表盘编辑器'
   }
   /**
    * 事件目标 / 传播路径上的节点名：window 与 document 会退化成 `[object Window]`，
@@ -503,6 +527,15 @@
         typeof requestInput == 'string' || requestInput instanceof URL ? requestInput : requestInput?.url,
       )
     if (/^\/api\/v1\/logs(?:\/|$)/.test(requestPath)) return originalFetch(requestInput, fetchOptions)
+    if (
+      skippedLogRequestPaths.has(requestPath) ||
+      requestPath.startsWith('/api/v1/modules/interaction3d/cover-memory/') ||
+      requestPath.startsWith('/api/v1/ha/history/') ||
+      requestPath.startsWith('/api/v1/ha/entities/') ||
+      requestPath.startsWith('/api/v1/ha/devices/') ||
+      requestPath.startsWith('/api/v1/ha/translations/')
+    )
+      return originalFetch(requestInput, fetchOptions)
     const startedAt = Date.now(),
       requestRecord = {
         method: fetchOptions.method || (requestInput as Request)?.method || 'GET',

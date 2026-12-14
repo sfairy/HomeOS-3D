@@ -12,10 +12,25 @@ export const FLOOR_CATEGORY_CHOICES: ReadonlyArray<readonly [string, string]> = 
   ['security', '安防'],
 ] as const)
 
+/**
+ * 归入「环境」分类的通用家电：设备模型类型 → `devices` 分区集合名。
+ * 与后端设备档案、前端 `page: 'environment'` 保持同一份口径。
+ */
+export const ENVIRONMENT_APPLIANCES: Readonly<Record<string, string>> = Object.freeze({
+  humidifier: 'humidifiers',
+  dehumidifier: 'dehumidifiers',
+  heater: 'heaters',
+  'aroma-diffuser': 'aromaDiffusers',
+})
+
+const ENVIRONMENT_APPLIANCE_COLLECTIONS = Object.values(ENVIRONMENT_APPLIANCES)
+
 /** 有配置条目的分类（按楼层过滤；`floorId` 为空表示整屋）。 */
 export function configuredModuleKinds(moduleConfigSource: Record<string, any> = {}, floorId = '') {
   const hasConfiguredItem = (collection: any) =>
       Array.isArray(collection) && collection.some((item: any) => !floorId || item.floorId === floorId),
+    hasEnvironmentAppliance = (deviceConfig: Record<string, any>) =>
+      ENVIRONMENT_APPLIANCE_COLLECTIONS.some((collection) => hasConfiguredItem(deviceConfig?.[collection])),
     environmentConfig = moduleConfigSource.environment || {},
     deviceConfig = moduleConfigSource.devices || {},
     securityConfig = moduleConfigSource.security || {}
@@ -32,18 +47,23 @@ export function configuredModuleKinds(moduleConfigSource: Record<string, any> = 
     'light',
     ...([
       'airConditioners',
+      'heatingBoilers',
       'fans',
       'exhaustFans',
       'airPurifiers',
       'curtains',
       'windowOpeners',
+      'doorOpeners',
       'temperatureHumidity',
-    ].some((collectionKey) => hasConfiguredItem(environmentConfig[collectionKey]))
+    ].some((collectionKey) => hasConfiguredItem(environmentConfig[collectionKey])) ||
+    hasEnvironmentAppliance(deviceConfig)
       ? ['environment']
       : []),
     ...(Object.entries(deviceConfig).some(
       ([deviceCollectionKey, deviceCollection]) =>
-        deviceCollectionKey !== 'vacuums' && hasConfiguredItem(deviceCollection),
+        deviceCollectionKey !== 'vacuums' &&
+        !ENVIRONMENT_APPLIANCE_COLLECTIONS.includes(deviceCollectionKey) &&
+        hasConfiguredItem(deviceCollection),
     ) ||
     hasConfiguredItem(environmentConfig.airers) ||
     hasConfiguredItem(environmentConfig.waterHeaters)

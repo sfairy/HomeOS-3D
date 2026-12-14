@@ -1,11 +1,73 @@
 .global-log-open i {
-  background: var(--hos-color-accent);
+  background: var(--hos-color-accent, var(--accent));
   box-shadow: 0 0 8px #f2a20d59;
 }
 .settings-dialog.global-log-dialog {
   width: min(1080px, calc(100vw - 48px));
   max-width: none;
   overflow: hidden;
+}
+.global-log-body {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: min(680px, calc(100vh - 116px));
+  min-height: 0;
+}
+html.editor-viewport-fit dialog.settings-dialog.global-log-dialog:modal {
+  --editor-dialog-viewport-width: 100vw;
+  max-width: calc(100vw - 28px);
+  max-height: calc(100vh - 28px);
+  transform: translate(-50%, -50%);
+}
+.global-log-toolbar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  gap: 8px;
+  padding: 14px 18px 10px;
+}
+.global-log-toolbar #global-log-search {
+  grid-column: span 2;
+}
+.global-log-toolbar [aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+}
+.global-log-toolbar :is(select, hb-choice),
+.global-log-toolbar input {
+  min-width: 0;
+  height: 34px;
+  padding: 0 9px;
+  border: 1px solid #39434c;
+  border-radius: 5px;
+  outline: 0;
+  color: #dfe4e7;
+  background: #11171c;
+  font-size: 11px;
+}
+.global-log-toolbar input:focus,
+.global-log-toolbar :is(select, hb-choice):focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.global-log-toolbar button {
+  min-height: 34px;
+}
+.global-log-toolbar > .custom-select {
+  min-width: 0;
+}
+.global-log-toolbar .custom-select-button {
+  height: 34px;
+  min-height: 34px;
+  padding: 0 30px 0 10px;
+  border-color: #39434c;
+  border-radius: 5px;
+  color: #dfe4e7;
+  background: #11171c;
+  font-size: 11px;
+}
+.global-log-toolbar .custom-select-button:hover:not(:disabled) {
+  border-color: #56636d;
+  background: #182027;
 }
 .global-log-dialog .custom-select-menu {
   z-index: 10;
@@ -68,16 +130,15 @@
 .global-log-item strong {
   overflow-wrap: anywhere;
   color: #dce2e5;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.45;
 }
 .global-log-item span {
-  overflow: hidden;
-  color: #727e86;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  color: #a1abb2;
+  font-size: 12px;
+  line-height: 1.45;
 }
 .global-log-item b {
   padding: 3px 6px;
@@ -106,9 +167,36 @@
   font-size: 11px;
   place-items: center;
 }
+.global-log-item .global-log-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.global-log-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 18px 16px;
+  flex-wrap: wrap;
+}
+.global-log-actions > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.global-log-actions hb-choice {
+  min-width: 105px;
+}
 @media (max-width: 760px) {
   .settings-dialog.global-log-dialog {
     width: calc(100vw - 28px);
+  }
+  .global-log-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .global-log-toolbar input {
+    grid-column: 1 / -1;
   }
 }
 .global-log-item details {
@@ -133,13 +221,8 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-
-/* ===== 涉及对象 / 失败原因 / 关联日志 ===== */
-html.editor-viewport-fit dialog.settings-dialog.global-log-dialog:modal {
-  --editor-dialog-viewport-width: 100vw;
-  max-width: calc(100vw - 28px);
-  max-height: calc(100vh - 28px);
-  transform: translate(-50%, -50%);
+.global-log-actions [hidden] {
+  display: none;
 }
 .global-log-item .global-log-explanation {
   margin: 0;

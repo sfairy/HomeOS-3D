@@ -26,6 +26,7 @@ export interface PopupInspectorsDeps {
   currentPage: any
   customPopupEditorElement: any
   dateLabelElement: any
+  dateCalendarEnabledElement: any
   dateLeftElement: any
   dateLineGapElement: any
   dateLunarColorElement: any
@@ -71,6 +72,7 @@ export interface PopupInspectorsDeps {
   timeColorElement: any
   timeFontSizeElement: any
   timeFontWeightElement: any
+  timeCalendarEnabledElement: any
   timeHourFormatElement: any
   timeLabelElement: any
   timeLeftElement: any
@@ -388,6 +390,13 @@ export function renderTimeInspector(deps: PopupInspectorsDeps, dateProperties: a
       'active',
       datePropertiesElement.dataset.timeHourFormat === (availablePropertiesState.hour12 === true ? '12' : '24'),
     )
+  for (const timeCalendarElement of deps.timeCalendarEnabledElement.querySelectorAll('[data-time-calendar-enabled]')) {
+    const active =
+      timeCalendarElement.dataset.timeCalendarEnabled ===
+      (availablePropertiesState.calendarEnabled === true ? 'on' : 'off')
+    timeCalendarElement.classList.toggle('active', active)
+    timeCalendarElement.setAttribute('aria-pressed', String(active))
+  }
   for (const weatherPropertiesElement of deps.timeSecondsElement.querySelectorAll('[data-time-seconds]'))
     weatherPropertiesElement.classList.toggle(
       'active',
@@ -479,6 +488,7 @@ export function buildTimeInspectorContext(deps: PopupInspectorsDeps) {
     },
     dateTypeElement: deps.dateTypeElement,
     dateLabelElement: deps.dateLabelElement,
+    dateCalendarEnabledElement: deps.dateCalendarEnabledElement,
     dateWeekdayElement: deps.dateWeekdayElement,
     dateLunarElement: deps.dateLunarElement,
     datePrimaryColorElement: deps.datePrimaryColorElement,

@@ -12,13 +12,13 @@ export function normalizeIconButtonEffectComponent(component: any) {
     }
   )
 }
-export function componentHostZIndex(hostComponent: any, baseZIndex: any, applyTypeBoost = true) {
+export function componentHostZIndex(hostComponent: any, baseZIndex: any, applyTypeBoost = true, nestedInGroup = false) {
   const resolvedZIndex = Number(baseZIndex || 0)
   return !applyTypeBoost && hostComponent?.type !== 'group'
     ? resolvedZIndex
     : hostComponent?.type === 'page-background'
-      ? // 页面背景永远垫底（-1,000,000），其它控件默认从 1 起。
-        resolvedZIndex - 1000000
+      ? // 页面背景永远垫底（顶层 -1,000,000，组内再下沉一档 -2,000,000），其它控件默认从 1 起。
+        resolvedZIndex - (nestedInGroup ? 2000000 : 1000000)
       : hostComponent?.type === 'icon-button-effect' &&
           (hostComponent.properties?.buttonVisible !== false ||
             hostComponent.properties?.hiddenContentClickable === true)

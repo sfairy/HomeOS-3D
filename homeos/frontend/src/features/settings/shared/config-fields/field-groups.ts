@@ -260,8 +260,7 @@ function findGroupId(groups: FieldGroupDef[], key: string): string | null {
 }
 
 type FieldGroupEntry<T extends { key: string }> =
-  | { kind: 'header'; key: string; label: string }
-  | { kind: 'field'; key: string; field: T }
+  { kind: 'header'; key: string; label: string } | { kind: 'field'; key: string; field: T }
 
 /** 将字段列表按 SECTION_FIELD_GROUPS 插入组标题 */
 export function buildGroupedFieldEntries<T extends { key: string }>(

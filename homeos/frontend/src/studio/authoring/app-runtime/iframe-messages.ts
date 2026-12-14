@@ -3,6 +3,7 @@ import { fetchMaterialTheme } from '../materials/material-theme-source'
 import { AUTO_DIAGRAM_APPEARANCE_MESSAGE } from '../plan/auto-diagram-state'
 import { CAMERA_FOCAL_LENGTH_DEFAULT, clampCameraFocalLength } from '../scene/camera-constraints'
 import { saveEmbeddedBaseLighting, type StudioApiFetch, type EmbeddedBaseLightingTarget } from '../lights/lighting'
+import { setAutoDiagramPreviewProjectId } from '../export/export'
 
 /* 户型图自动导图的 iframe 桥接消息（楼层/灯光/相机/生成）。
  * 从 `studio-app/boot.ts` 整块搬出：读 `appCtx`、相机与导出句柄，写 `appCtx.*` 与 DOM。 */
@@ -124,6 +125,7 @@ export function bindAutoDiagramMessages(deps: Record<string, any>): void {
         return
       }
       if (bridgeMessageData.type === 'homeos-floorplan-auto-diagram-generate' && !appCtx.isInteractionLocked) {
+        setAutoDiagramPreviewProjectId(bridgeMessageData.projectId)
         for (const bridgeCameraStateExportFileCheckbox of exportDialogElement.querySelectorAll(
           'input[data-export-file]',
         ))

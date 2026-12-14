@@ -18,6 +18,12 @@ from pathlib import Path
 from typing import Any, BinaryIO
 from uuid import uuid4
 
+from .log_dictionary import CONTEXT_LABELS as _CONTEXT_LABELS
+from .log_dictionary import (
+    PHASE_LABELS,
+    event_identity,
+)
+from ...platform.core.http.diagnostics import event_hint
 from ...platform.core.runtime.numbers import number_or_none
 
 event_context: ContextVar[dict[str, Any]] = ContextVar("global_log_context")
@@ -82,6 +88,8 @@ CONTEXT_KEYS = frozenset(
         # 授权事件的中文原因与稳定诊断代码。
         "chinese_reason",
         "diagnostic_code",
+        "attemptCount",
+        "stage",
     }
 )
 
@@ -107,60 +115,9 @@ SIGNATURE_EXCLUDED_KEYS = frozenset(
 RECENT_REQUEST_IDS = 6
 
 # 上下文键的中文标签：仅用于把诊断日志渲染成人能读的段落（api/global_logs 导出）。
-# 未在表内的键回退成键名本身，保证新增字段不会静默丢失。
+# 与前端 global-log 查看器共用 log_dictionary 中的词表；这里仅追加旧版扩展字段。
 CONTEXT_LABELS = {
-    "requestId": "请求编号",
-    "path": "请求路径",
-    "method": "请求方法",
-    "status": "响应状态",
-    "durationMs": "耗时（毫秒）",
-    "page": "页面",
-    "projectId": "仪表盘编号",
-    "componentId": "控件编号",
-    "entityId": "实体",
-    "service": "服务",
-    "actor": "操作账号",
-    "userAgent": "浏览器信息",
-    "code": "原因代码",
-    "line": "行号",
-    "column": "列号",
-    "phase": "发生阶段",
-    "hint": "建议检查",
-    "reason": "失败原因",
-    "reasonCode": "具体原因代码",
-    "peer": "请求来源地址（服务端观察）",
-    "hours": "历史范围（小时）",
-    "revision": "当前修订",
-    "previousRevision": "原修订",
-    "eventType": "事件类型",
-    "operation": "相关操作",
-    "modelType": "模型类型",
-    "appVersion": "程序版本",
-    "frontendRevision": "服务端前端修订",
-    "clientFrontendRevision": "浏览器前端修订",
-    "entityName": "实体名称",
-    "projectName": "仪表盘名称",
-    "componentName": "控件名称",
-    "componentIds": "关联控件编号（最多 6 项）",
-    "pairingId": "配对入口编号",
-    "displayId": "显示设备编号",
-    "displayName": "显示设备",
-    "bindingId": "三维绑定编号",
-    "bindingFloorId": "楼层编号",
-    "bindingModelId": "三维模型编号",
-    "connectionName": "HA 连接名称",
-    "connectionRevision": "HA 配置版本指纹（不含凭据）",
-    "correlationId": "关联事件编号",
-    "requestIds": "近期请求编号",
-    "firstRequestId": "首次请求编号",
-    "lastRequestId": "最近请求编号",
-    "pageSessionId": "本次页面编号",
-    "droppedEvents": "浏览器丢失条数",
-    "durationMinMs": "最短耗时（毫秒）",
-    "durationMaxMs": "最长耗时（毫秒）",
-    "parameterFields": "服务参数字段（不含值）",
-    "persistenceState": "保存进度",
-    "retryAfterSeconds": "计划重试间隔（秒）",
+    **_CONTEXT_LABELS,
     "state_source": "状态来源",
     "chinese_reason": "中文原因",
     "diagnostic_code": "诊断代码",
@@ -168,11 +125,21 @@ CONTEXT_LABELS = {
 
 
 def format_log_context(context: dict[str, Any]) -> str:
-    """把日志上下文渲染成「中文标签（键）：值」逐行排列的文本。"""
-    return "\n".join(f"{CONTEXT_LABELS.get(key, key)}（{key}）：{value}" for key, value in context.items())
+    """把日志上下文渲染成中文标签文本（查看器与导出共用同一份词表）。"""
+    lines: list[str] = []
+    for key, value in context.items():
+        if key == "reason" and context.get("eventType") not in {None, "运行故障"}:
+            label = "说明"
+        else:
+            label = CONTEXT_LABELS.get(key, "其他信息")
+        if key == "phase":
+            value = PHASE_LABELS.get(value, "其他阶段") if isinstance(value, str) else "其他阶段"
+        lines.append(f"{label}：{value}")
+    return "\n".join(lines)
 
 
 _SECRET_PATTERNS = (
+    re.compile(r'(?i)(["\']?(?:密码|激活码|配对码)["\']?\s*[:=：]\s*)(?:"[^"\r\n]*"|\'[^\'\r\n]*\'|[^\s,;，；}\r\n]+)'),
     re.compile("(?is)-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|$)"),
     re.compile(
         "(?im)([\"']?(?:cookie|set-cookie)[\"']?\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\\\r\\n])*\"|'(?:\\\\.|[^'\\\\\\r\\n])*'|[^\\r\\n]*)"
@@ -181,7 +148,7 @@ _SECRET_PATTERNS = (
         "(?ix)([\"']?(?:authorization|(?:access|session|recovery|refresh)[_-]?token|token|password(?:[_-]?confirmation)?|passwd|secret|(?:activation|pairing)[_-]?code|(?:api|private)[_-]?key|signed[_-]?lease)[\"']?\\s*[:=]\\s*)(?:\"(?:\\\\.|[^\"\\\\\\r\\n])*\"|'(?:\\\\.|[^'\\\\\\r\\n])*'|[^,;\\r\\n]+)"
     ),
     re.compile("(?i)(\\bBearer\\s+)[^\\s,;\"']+"),
-    re.compile("(?i)(\\b(?:rtsp|rtsps|http|https)://)[^/@\\s:]+:[^/@\\s]+@"),
+    re.compile("(?i)(\\b(?:rtsps?|https?|wss?)://)[^/@\\s:]+:[^/@\\s]+@"),
     re.compile("(?i)\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b"),
     re.compile("\\beyJ[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\b"),
 )
@@ -221,7 +188,7 @@ def _storage_diagnostic(message: str) -> None:
 
 def _safe_text(value: Any, *, limit: int) -> str:
     text = str(value or "").replace("\x00", "").strip()
-    text = re.sub("/embed/[A-Za-z0-9_-]{43}(?=/|\\b)", "/embed/[session]", text)
+    text = re.sub("/embed/[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])", "/embed/[session]", text)
     for pattern in _SECRET_PATTERNS:
         text = pattern.sub(lambda match: f"{match.group(1) if match.lastindex else ''}***", text)
     # 一次性的业务票据同样是凭据：备份检查单、备份工作目录都不该进日志。
@@ -263,6 +230,10 @@ def _build_log_event(
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     """构造一条规范化的日志事件，并返回其（用于去重的）上下文副本。"""
     normalized_level = level if level in {"info", "error", "success", "warning"} else "info"
+    if "Traceback (most recent call last)" in message:
+        summary, _, stack = message.partition("Traceback (most recent call last)")
+        details = details or ("Traceback (most recent call last)" + stack)
+        message = summary.strip() or "后台操作异常，请查看技术详情。"
     event = {
         "id": str(uuid4()),
         "timestamp": _utc_now().isoformat(),
@@ -273,6 +244,10 @@ def _build_log_event(
         "repeatCount": 1,
     }
     metadata = safe_context({**event_context.get({}), **(context or {})})
+    event["context"] = metadata
+    event["source"], event["category"], event["eventType"] = event_identity(event)
+    if normalized_level in {"error", "warning"} and not metadata.get("hint"):
+        metadata["hint"] = event_hint(event["category"])
     if metadata:
         event["context"] = metadata
     if details:
@@ -660,6 +635,7 @@ class GlobalLogStore:
         search: str | None = None,
         limit: int | None = 500,
         offset: int = 0,
+        predicate: Callable[[dict[str, Any]], bool] | None = None,
     ) -> list[dict[str, Any]]:
         """取一页事件（最新在前）；给调用方只需要列表、不需要总数的场景。"""
         items, _total, _categories = self._scan_events(
@@ -669,6 +645,7 @@ class GlobalLogStore:
             limit=limit,
             offset=offset,
             count_all=False,
+            predicate=predicate,
         )
         return items
 
@@ -681,6 +658,7 @@ class GlobalLogStore:
         limit: int | None = 500,
         offset: int = 0,
         related: Callable[[dict[str, Any]], bool] | None = None,
+        predicate: Callable[[dict[str, Any]], bool] | None = None,
     ) -> tuple[list[dict[str, Any]], int, list[str]]:
         """日志页需要的那一页：命中总数、分类清单与当前页一起给出。
 
@@ -695,6 +673,7 @@ class GlobalLogStore:
             offset=offset,
             count_all=True,
             related=related,
+            predicate=predicate,
         )
 
     def _scan_events(
@@ -707,6 +686,7 @@ class GlobalLogStore:
         offset: int = 0,
         count_all: bool = False,
         related: Callable[[dict[str, Any]], bool] | None = None,
+        predicate: Callable[[dict[str, Any]], bool] | None = None,
     ) -> tuple[list[dict[str, Any]], int, list[str]]:
         search_key = _safe_text(search, limit=128).casefold() if search else ""
         if limit is not None:
@@ -732,6 +712,8 @@ class GlobalLogStore:
                 if category and event.get("category") != category:
                     continue
                 if related is not None and not related(event):
+                    continue
+                if predicate is not None and not predicate(event):
                     continue
                 if search_key:
                     # 搜索与输出必须看同一份文本：先在遮盖后的副本上匹配，再原样返回它。

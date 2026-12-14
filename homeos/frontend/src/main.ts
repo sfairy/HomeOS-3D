@@ -274,12 +274,20 @@ function mountApp(): void {
   if (import.meta.env.PROD) {
     import('@/kernel/core/pwa-update').then(({ setupPwaUpdatePrompt }) => {
       setupPwaUpdatePrompt(async (applyUpdate) => {
-        const ok = await useChromeStore().confirm(
+        const chrome = useChromeStore()
+        // chrome.confirm 会以 false 顶掉正在显示的旧确认框：等用户处理完当前弹窗再提示，
+        // 避免抢占其它确认框，也避免把「被顶掉」误记为「稍后」冷却
+        while (chrome.activeConfirm) {
+          await new Promise((resolve) => setTimeout(resolve, 200))
+        }
+        const ok = await chrome.confirm(
           '检测到新版本已就绪。立即更新将刷新页面，未保存的编辑可能丢失。',
           '发现新版本',
           { confirmText: '立即更新', cancelText: '稍后', type: 'primary' },
         )
         if (ok) applyUpdate()
+        // 返回结果让 setupPwaUpdatePrompt 区分「已更新」与「稍后」：稍后会在冷却期内抑制重复弹窗
+        return ok
       })
     })
   }

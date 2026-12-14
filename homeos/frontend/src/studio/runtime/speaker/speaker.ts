@@ -1,4 +1,5 @@
 import { televisionTime, televisionState } from '../television/television'
+import { mediaContentKey } from '@/studio/panel-renderer/media-playback'
 import { domElement } from '@/studio/shared/util/dom'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import { createStageDeviceVisual } from '../core/stage-device-visual'
@@ -789,26 +790,7 @@ export function createSpeakerRings({
   }
 }
 
-const SPEAKER_FEATURES = Object.freeze({
-  media_pause: 1,
-  media_seek: 2,
-  volume_set: 4,
-  volume_mute: 8,
-  media_previous_track: 16,
-  media_next_track: 32,
-  turn_on: 128,
-  turn_off: 256,
-  play_media: 512,
-  volume_up: 1024,
-  volume_down: 1024,
-  select_source: 2048,
-  media_stop: 4096,
-  media_play: 16384,
-  shuffle_set: 32768,
-  select_sound_mode: 65536,
-  browse_media: 131072,
-  repeat_set: 262144,
-})
+import { SPEAKER_FEATURES } from '@/studio/panel-renderer/media-playback'
 export function speakerState(entity: any, sourceStates: Record<string, any> = {}, nowMs = Date.now()) {
   const rawState =
       sourceStates instanceof Map ? sourceStates.get(entity.entityId) : (sourceStates as any)[entity.entityId],
@@ -830,6 +812,7 @@ export function speakerState(entity: any, sourceStates: Record<string, any> = {}
     ...tvState,
     available: isAvailable,
     attributes: attributes,
+    contentKey: mediaContentKey(attributes),
     supports: supports,
     album: String(attributes.media_album_name || ''),
     ring: isAvailable && tvState.playing ? 'playing' : isAvailable && tvState.state === 'paused' ? 'paused' : 'off',

@@ -461,7 +461,10 @@ export function applyStudioSaveState(runtime: StudioAppRuntime, saveState: SaveS
       runtime.showSaveState('正在保存…', 'saving')
       break
     case 'retrying':
-      runtime.showSaveState('保存失败，稍后自动重试', 'error')
+      runtime.showSaveState(
+        saveState.lastError?.name === 'TimeoutError' ? '保存超时，稍后自动重试' : '保存失败，稍后自动重试',
+        'error',
+      )
       break
     case 'failed':
       runtime.showSaveState('保存失败，修改后重试', 'error')
@@ -481,26 +484,146 @@ export function applyStudioSaveState(runtime: StudioAppRuntime, saveState: SaveS
   runtime.refreshExitDialogButtons()
 }
 
+const STUDIO_SAVE_TIMEOUT_MS = 12_000
+const STUDIO_SAVE_VERIFY_TIMEOUT_MS = 8_000
+
+/** 带超时的 studio API 请求；超时统一归一化成 `name === 'TimeoutError'`，供状态文案区分。 */
+async function fetchStudioApiWithTimeout(
+  runtime: StudioAppRuntime,
+  apiPath: string,
+  requestOptions: StudioApiRequestOptions,
+  timeoutMs: number,
+) {
+  const controller = new AbortController()
+  let timedOut = false
+  const timerHandle = window.setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+  try {
+    return await runtime.fetchStudioApi(apiPath, { ...requestOptions, signal: controller.signal })
+  } catch (error: any) {
+    if (timedOut || error?.name === 'AbortError') {
+      const timeoutError = new Error('保存请求超时。') as Error & { name: string }
+      timeoutError.name = 'TimeoutError'
+      throw timeoutError
+    }
+    throw error
+  } finally {
+    window.clearTimeout(timerHandle)
+  }
+}
+
+function isSaveReceiptPayload(payload: any): boolean {
+  return (
+    !!payload &&
+    typeof payload === 'object' &&
+    typeof payload.revision === 'number' &&
+    Number.isSafeInteger(payload.revision) &&
+    Object.hasOwn(payload, 'scene')
+  )
+}
+
+/** 读取并核对服务器上的户型草稿（0.9.6：8s 超时 + 回执完整性校验）。 */
+async function loadCheckedStudioDraft(runtime: StudioAppRuntime): Promise<any> {
+  const draftPayload = await fetchStudioApiWithTimeout(
+    runtime,
+    '/studio3d',
+    { method: 'GET' },
+    STUDIO_SAVE_VERIFY_TIMEOUT_MS,
+  )
+  if (!isSaveReceiptPayload(draftPayload)) throw new Error('未能确认服务器上的户型，请重试。')
+  return draftPayload
+}
+
+function studioScenesEquivalent(leftScene: any, rightScene: any): boolean {
+  try {
+    return JSON.stringify(leftScene ?? null) === JSON.stringify(rightScene ?? null)
+  } catch {
+    return false
+  }
+}
+
 /** 保存状态机（transport 走 fetchStudioApi，保留 401/403 跳转与错误归一化；beacon 走 keepalive）。 */
 export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
   if (runtime.studioSaveStore) return runtime.studioSaveStore
   runtime.studioSaveStore = new StudioSaveStore({
     documentStore: runtime.studioDocumentStore,
     transport: {
-      load: () => runtime.studioDraftRepository.load(),
-      put: async (saveRequest) => {
+      load: async () => {
         try {
-          const savedPayload = await runtime.fetchStudioApi('/studio3d', {
-            method: 'PUT',
-            hbLogContext: { phase: 'studio-save' },
-            body: JSON.stringify({
-              revision: saveRequest.revision,
-              scene: saveRequest.scene,
-              interactionConfirmation: saveRequest.interactionConfirmation || '',
-            }),
-          })
-          if (!savedPayload || typeof savedPayload !== 'object' || !('revision' in savedPayload)) {
-            return { ok: false, error: { message: '保存响应缺少 revision。' } }
+          const draftPayload = await loadCheckedStudioDraft(runtime)
+          return {
+            ok: true,
+            payload: {
+              revision: Math.max(0, Math.trunc(Number(draftPayload.revision) || 0)),
+              scene: draftPayload.scene ?? null,
+              updatedAt: draftPayload.updatedAt ?? null,
+            },
+          }
+        } catch (loadError: any) {
+          return {
+            ok: false,
+            error: {
+              status: typeof loadError?.status === 'number' ? loadError.status : undefined,
+              detail: loadError?.payload?.detail ?? loadError?.detail,
+              message: loadError?.message || '草稿载入失败。',
+              name: loadError?.name,
+            },
+          }
+        }
+      },
+      put: async (saveRequest) => {
+        const putOnce = async (interactionConfirmation: string) => {
+          const savedPayload = await fetchStudioApiWithTimeout(
+            runtime,
+            '/studio3d',
+            {
+              method: 'PUT',
+              hbLogContext: { phase: 'studio-save' },
+              body: JSON.stringify({
+                revision: saveRequest.revision,
+                scene: saveRequest.scene,
+                interactionConfirmation,
+              }),
+            },
+            STUDIO_SAVE_TIMEOUT_MS,
+          )
+          if (
+            !savedPayload ||
+            typeof savedPayload !== 'object' ||
+            !savedPayload.scene ||
+            savedPayload.revision !== saveRequest.revision + 1
+          ) {
+            throw new Error('户型保存回执无效。')
+          }
+          return savedPayload
+        }
+        const originalConfirmation = saveRequest.interactionConfirmation || ''
+        try {
+          let savedPayload: any
+          try {
+            savedPayload = await putOnce(originalConfirmation)
+          } catch (putError: any) {
+            const status = typeof putError?.status === 'number' ? putError.status : undefined
+            const statusIsDefinitive =
+              status !== undefined && status !== 408 && status !== 425 && status !== 429 && status < 500
+            const canVerify = !statusIsDefinitive && navigator.onLine !== false && !runtime.appCtx.isPageSuspended
+            if (!canVerify) throw putError
+            // 响应丢失/超时：可能是服务端已落盘但回执没收到。重新 GET 核对服务器上的 revision 与场景。
+            runtime.showSaveState('正在核对保存结果…', 'saving')
+            let verifiedPayload: any = null
+            try {
+              verifiedPayload = await loadCheckedStudioDraft(runtime)
+            } catch {
+              verifiedPayload = null
+            }
+            const savedOnServer =
+              !!verifiedPayload &&
+              verifiedPayload.revision === saveRequest.revision + 1 &&
+              studioScenesEquivalent(verifiedPayload.scene, saveRequest.scene)
+            if (!savedOnServer) throw putError
+            savedPayload = verifiedPayload
           }
           return {
             ok: true,
@@ -511,12 +634,15 @@ export function getStudioSaveStore(runtime: StudioAppRuntime): StudioSaveStore {
             },
           }
         } catch (saveError: any) {
+          const failureDetail = saveError?.payload?.detail ?? saveError?.detail
+          const status = typeof saveError?.status === 'number' ? saveError.status : undefined
           return {
             ok: false,
             error: {
-              status: typeof saveError?.status === 'number' ? saveError.status : undefined,
-              detail: saveError?.payload?.detail ?? saveError?.detail,
+              status,
+              detail: failureDetail,
               message: saveError?.message || '保存失败。',
+              name: saveError?.name,
             },
           }
         }
@@ -552,7 +678,7 @@ export function syncDraftPayloadAfterSave(runtime: StudioAppRuntime): void {
 /** 409 冲突：取服务器最新版本并打开三出口对话框（GET 失败也打开，载入按钮会重取）。 */
 export async function recordSaveConflictFromServer(runtime: StudioAppRuntime): Promise<void> {
   try {
-    const latestConflictPayload = await runtime.fetchStudioApi('/studio3d')
+    const latestConflictPayload = await loadCheckedStudioDraft(runtime)
     runtime.recordSaveConflict(
       latestConflictPayload,
       runtime.getLocalSaveRevision(),
@@ -644,7 +770,7 @@ export function notifyStudioDraftLoadFailure(runtime: StudioAppRuntime, loadErro
 
 export async function retryStudioDraftLoad(runtime: StudioAppRuntime): Promise<void> {
   try {
-    const latestDraftPayload = await runtime.fetchStudioApi('/studio3d')
+    const latestDraftPayload = await loadCheckedStudioDraft(runtime)
     await runtime.applyLoadedDraft(latestDraftPayload)
     runtime.getStudioSaveStore().acceptLoaded()
     runtime.studioDraftReadonly = false

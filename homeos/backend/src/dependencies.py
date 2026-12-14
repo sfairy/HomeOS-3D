@@ -8,7 +8,6 @@ from fastapi import Depends, HTTPException, Request, Response, status
 from .domains.studio3d.projects.schema import ProjectDraft
 from .panel.asset_refs import document_asset_ids, theme_texture_ids
 from .platform.core.db.models import User
-from .platform.core.http.errors import unauthorized
 from .platform.security.auth_context import get_current_user
 from .platform.security.viewer_scope import (
     DatabaseSession,
@@ -21,10 +20,16 @@ from .platform.security.viewer_scope import (
 def authenticated_user(request: Request, response: Response, database: DatabaseSession) -> User:
     user = resolve_session_user(request, response, database)
     if user is None:
-        # 与 ``security.auth_context.get_current_user`` 走同一个 helper，保证两套鉴权依赖的
-        # 未登录响应逐字段一致（``errorCode=UNAUTHORIZED``）。前端按 ``errorCode`` 分派
-        # 「未登录 → 跳登录页」，同一个语义给两种码会让部分端点上的跳转悄悄失效。
-        unauthorized("登录状态已失效，请重新登录。")
+        cookie_name = str(getattr(request.app.state.settings, "cookie_name", "") or "homeos_session")
+        if request.cookies.get(cookie_name):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail={"code": "ADMIN_SESSION_INVALID", "message": "管理员登录状态已失效，请重新登录。"},
+            )
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={"code": "VIEWER_AUTH_REQUIRED", "message": "请先登录。"},
+        )
     return user
 
 

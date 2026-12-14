@@ -5,6 +5,7 @@ import { inspectorComponentMetrics } from '../basic'
 interface TimeInspectorContext {
   activeProject: any
   dateLabelElement: any
+  dateCalendarEnabledElement: any
   dateLeftElement: any
   dateLineGapElement: any
   dateLunarColorElement: any
@@ -33,6 +34,13 @@ export function syncTimeInspector(ctx: TimeInspectorContext, timeComponent: any)
       rotation: dateFitProperties,
     }: any = inspectorComponentMetrics(timeComponent, ctx.activeProject.document)
   ;(ctx.dateTypeElement.value = '日期'), (ctx.dateLabelElement.value = availablePropertiesRef.label || '')
+  for (const dateCalendarElement of ctx.dateCalendarEnabledElement.querySelectorAll('[data-date-calendar-enabled]')) {
+    const active =
+      dateCalendarElement.dataset.dateCalendarEnabled ===
+      (availablePropertiesRef.calendarEnabled === true ? 'on' : 'off')
+    dateCalendarElement.classList.toggle('active', active)
+    dateCalendarElement.setAttribute('aria-pressed', String(active))
+  }
   for (const syncDateInspectorElement of ctx.dateWeekdayElement.querySelectorAll('[data-date-weekday]'))
     syncDateInspectorElement.classList.toggle(
       'active',

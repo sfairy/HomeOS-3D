@@ -8,11 +8,21 @@
  * `<label><span>标签</span><button class="i3d-picker-button" aria-haspopup="dialog">当前值</button></label>`。
  */
 
-import { genericDeviceProfile } from '../../../device/device'
+import { GENERIC_DEVICE_KINDS, genericDeviceProfile } from '../../../device/device'
 import { mediaDeviceProfile } from '@/studio/bridge/presets'
 import { configurationProgress, type ConfigurationProgress } from '../../configuration-progress'
 import { openConfigurationPicker } from '../../configuration-picker'
 import { deviceCategoryGroups, resolveDeviceCategoryProfile } from './device-category-choices'
+
+/** 归入环境页的通用家电型号（档案 `page: 'environment'`，与后端环境路由同口径）。 */
+const ENVIRONMENT_APPLIANCE_CATEGORY_LABELS: ReadonlyArray<readonly [string, string, string]> = Object.freeze(
+  GENERIC_DEVICE_KINDS.filter((deviceKind) => genericDeviceProfile(deviceKind)?.page === 'environment').map(
+    (deviceKind) => {
+      const profile = genericDeviceProfile(deviceKind)
+      return [deviceKind, profile.label, profile.icon || 'mdi:devices'] as const
+    },
+  ),
+)
 
 export const ENVIRONMENT_CATEGORY_LABELS: ReadonlyArray<readonly [string, string, string]> = [
   ['climate', '空调/浴霸', 'mdi:air-conditioner'],
@@ -25,6 +35,7 @@ export const ENVIRONMENT_CATEGORY_LABELS: ReadonlyArray<readonly [string, string
   ['fan', '风扇 / 吊扇', 'mdi:fan'],
   ['exhaust-fan', '排气扇', 'mdi:fan'],
   ['purifier', '空气净化器', 'mdi:air-purifier'],
+  ...ENVIRONMENT_APPLIANCE_CATEGORY_LABELS,
   ['temperature-humidity', '环境标签', 'mdi:thermometer'],
 ]
 
@@ -265,7 +276,8 @@ export function openDeviceCategoryPicker(
   const categorySections = environmentCategory
       ? [
           {
-            label: undefined,
+            // 上游环境类别选择器的分区标题固定为「环境类别」。
+            label: '环境类别' as string | undefined,
             options: ENVIRONMENT_CATEGORY_LABELS.map(([kind, label, icon]) => ({ kind, label, icon })),
           },
         ]
@@ -290,7 +302,7 @@ export function openDeviceCategoryPicker(
         ((editorHost.sceneMetadata?.floors || []) as ReadonlyArray<Record<string, unknown>>).find(
           (floorProbe) => floorProbe.id === editorHost.floorSelection,
         )?.name ?? '',
-      ).trim() || '未知楼层') +
+      ).trim() || '加载中…') +
       '。已配置表示已添加到 3D 交互，未配置表示尚未添加。',
     selectedId: editorHost.deviceKind,
     emptyMessage: '当前楼层没有可选类别。',

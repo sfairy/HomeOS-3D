@@ -83,13 +83,7 @@ const COLUMNS: Record<string, Column[]> = {
 };
 
 type ListKey =
-  | "sessions"
-  | "licenseSessions"
-  | "recoveryTokens"
-  | "attempts"
-  | "verifications"
-  | "releaseEvents"
-  | "redemptions";
+  "sessions" | "licenseSessions" | "recoveryTokens" | "attempts" | "verifications" | "releaseEvents" | "redemptions";
 
 const PURGE_SPECS: Record<string, { key: ListKey; path: string; message: string; impact: string }> = {
   sessions: {

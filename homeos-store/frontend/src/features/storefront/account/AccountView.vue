@@ -353,6 +353,10 @@ async function copyCommand(command: string) {
   // 走共享包内核（HTTP 非安全上下文会降级 execCommand），不再裸调 navigator.clipboard。
   await copyText(command);
 }
+
+async function copyActivationCode(item: StoreLicense) {
+  await copyText(activationCode(item));
+}
 </script>
 
 <template>
@@ -423,6 +427,13 @@ async function copyCommand(command: string) {
                 <div class="hb-account-body">
                   <p class="hb-account-license-code">
                     <span>激活码</span><code>{{ activationCode(item) }}</code>
+                    <button
+                      v-if="item.activationCode"
+                      type="button"
+                      class="hb-account-code-copy"
+                      aria-label="复制激活码"
+                      @click="copyActivationCode(item)"
+                    >复制</button>
                     <small v-if="isExpired(item)" class="hb-account-code-note">试用已到期，请购买升级订单。支付完成后，原激活码将自动恢复生效。</small>
                     <small v-else-if="!item.activationCode" class="hb-account-code-note">历史激活码无法恢复完整内容，请联系管理员处理。</small>
                   </p>

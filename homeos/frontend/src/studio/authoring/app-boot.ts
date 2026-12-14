@@ -3801,9 +3801,11 @@ export function bootStudio(): void {
             return
           }
           studioExitMessageElement.textContent =
-            navigator.onLine === false
-              ? '当前网络不可用，修改还未保存。请恢复连接后重试，或继续编辑。'
-              : '修改尚未全部保存，已留在当前页面。请重试保存，或继续编辑处理提示。'
+            exitSaveResult.reason === 'retry-scheduled'
+              ? '保存未确认，修改仍保留。请检查连接后重试，或继续编辑。'
+              : navigator.onLine === false
+                ? '当前网络不可用，修改还未保存。请恢复连接后重试，或继续编辑。'
+                : '修改尚未全部保存，已留在当前页面。请重试保存，或继续编辑处理提示。'
         } catch (exitSaveFailure: any) {
           exitSaveRequestToken === appCtx.exitSaveRequestId &&
             (studioExitMessageElement.textContent = '保存未完成，已留在当前页面。请重试或继续编辑。'),

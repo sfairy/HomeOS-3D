@@ -50,6 +50,10 @@ MAX_ARCHIVE = MAX_BACKUP_ARCHIVE_BYTES
 MAX_JSON = 128 * 1024 * 1024
 JOB_TTL_SECONDS = 10 * 60
 
+#: 写入 ``studio_interaction_sync.document_json`` 的恢复批次标记：文件型素材可能
+#: 在恢复时回到旧 revision，前端据此识别「主题库已被还原」。
+RESTORE_COMMIT_KEY = "_businessRestoreCommit"
+
 MANIFEST_NAME = "manifest.json"
 PAYLOAD_NAME = "payload.zip"
 
@@ -63,6 +67,15 @@ ROLLBACK_KEEP = 1
 PRODUCT = "HomeOS"
 KIND = "homeos-full-backup"
 FORMAT_VERSION = 2
+
+#: 恢复时需要重新校验的 HA 显示精度字段（与 ``domains/ha/display_precision`` 同源口径）。
+HA_PRECISION_FIELDS = frozenset({"display_precision", "suggested_display_precision"})
+#: 恢复后需要做「单调递增」对齐的修订号表（避免展示端缓存命中旧修订）。
+REVISION_KEYS: dict[str, str] = {
+    "project_drafts": "project_id",
+    "global_custom_popup_state": "id",
+}
+_INT64_MAX = 0x7FFFFFFFFFFFFFFF
 
 
 class BackupError(RuntimeError):
@@ -998,6 +1011,167 @@ def _require_plain_data_dir(settings: Any) -> None:
         raise BackupError("当前业务数据目录含符号链接，无法安全恢复。")
 
 
+def _next_restore_revision(archived: int, existing: int, now_ms: int) -> int:
+    """恢复后的修订号必须严格大于备份内、本机恢复前与当前时钟，防止缓存回退。"""
+    revision = max(int(archived), int(existing), int(now_ms)) + 1
+    if revision >= 0x8000000000000000 or revision > _INT64_MAX:
+        raise BackupError("备份修订超出可恢复范围。")
+    return revision
+
+
+def _capture_restore_revisions(path: Path) -> dict[str, int]:
+    if not path.is_file():
+        return {}
+    captured: dict[str, int] = {}
+    try:
+        with closing(sqlite3.connect(f"file:{path}?mode=ro", uri=True)) as connection:
+            tables = {
+                str(row[0])
+                for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+            }
+            for table in REVISION_KEYS:
+                if table not in tables:
+                    continue
+                row = connection.execute(f'SELECT MAX(revision) FROM "{table}"').fetchone()  # noqa: S608
+                if row and row[0] is not None:
+                    captured[table] = int(row[0])
+    except (sqlite3.Error, TypeError, ValueError):
+        logger.warning("读取恢复前修订号失败，按 0 处理", exc_info=True)
+    return captured
+
+
+def _normalize_restored_precision(connection: sqlite3.Connection) -> None:
+    """把恢复库中不合法的 HA 显示精度置空（bool/float/字符串/越界一律视为脏数据）。"""
+    columns = {str(row[1]) for row in connection.execute("PRAGMA table_info(ha_entities)").fetchall()}
+    fields = HA_PRECISION_FIELDS & columns
+    if not fields:
+        return
+    rows = connection.execute(
+        f"SELECT id, {', '.join(sorted(fields))} FROM ha_entities"  # noqa: S608 - 列名来自常量白名单
+    ).fetchall()
+    updates: list[tuple[Any, ...]] = []
+    for row in rows:
+        changed: dict[str, Any] = {}
+        for index, name in enumerate(sorted(fields), start=1):
+            value = row[index]
+            if value is None:
+                continue
+            if isinstance(value, bool):
+                changed[name] = None
+                continue
+            if not isinstance(value, int) or value < 0 or value > 100:
+                changed[name] = None
+        if changed:
+            assignments = ", ".join(f'"{name}" = ?' for name in changed)
+            updates.append((*changed.values(), row[0]))
+            connection.execute(
+                f"UPDATE ha_entities SET {assignments} WHERE id = ?",  # noqa: S608 - 列名来自 HA_PRECISION_FIELDS 白名单
+                updates[-1],
+            )
+    if updates:
+        connection.commit()
+
+
+def restore_generation(database: Any) -> str:
+    """文件型资源（材质主题 / 材质）可能因恢复回到旧 revision，用恢复批次标记区分。"""
+    try:
+        connection = database.connection()
+        raw = connection.exec_driver_sql(
+            "SELECT document_json FROM studio_interaction_sync WHERE id=1"
+        ).scalar()
+        marker = json.loads(raw).get(RESTORE_COMMIT_KEY) if raw else None
+    except Exception:
+        # 表尚未创建 / 连接不可用时退化为「初始代」，不影响主题读取。
+        marker = None
+    return hashlib.sha256((str(marker) if marker else "").encode("utf-8")).hexdigest()
+
+
+def _bump_restore_revisions(path: Path, previous: dict[str, int]) -> None:
+    """恢复后把草稿/弹窗修订号抬到 max(归档值, 恢复前本机值, 当前毫秒)+1。"""
+    if not path.is_file():
+        return
+    now_ms = int(time.time() * 1000)
+    connection = sqlite3.connect(path, isolation_level=None)
+    try:
+        connection.execute("PRAGMA busy_timeout=5000")
+        existing_tables = {
+            str(row[0]) for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'").fetchall()
+        }
+        if "studio_interaction_sync" in existing_tables:
+            row = connection.execute(
+                "SELECT document_json FROM studio_interaction_sync WHERE id = 1"
+            ).fetchone()
+            try:
+                sync_document = json.loads(row[0]) if row and row[0] else {}
+            except (TypeError, ValueError):
+                sync_document = {}
+            if not isinstance(sync_document, dict):
+                sync_document = {}
+            sync_document[RESTORE_COMMIT_KEY] = f"{now_ms}:{uuid4().hex}"
+            connection.execute(
+                "UPDATE studio_interaction_sync SET document_json = ? WHERE id = 1",
+                (json.dumps(sync_document, ensure_ascii=False, separators=(",", ":")),),
+            )
+        for table in REVISION_KEYS:
+            if table not in existing_tables:
+                continue
+            if table == "global_custom_popup_state":
+                row = connection.execute("SELECT MAX(revision) FROM global_custom_popup_state").fetchone()
+                archived = int(row[0]) if row and row[0] is not None else 0
+                revision = _next_restore_revision(archived, previous.get(table, 0), now_ms)
+                connection.execute("UPDATE global_custom_popup_state SET revision = ?", (revision,))
+                continue
+            rows = connection.execute(
+                "SELECT project_id, revision FROM project_drafts"
+            ).fetchall()
+            # 每行独立递增：以归档修订、恢复前本机历史最大修订与时钟三者取大。
+            base_existing = previous.get(table, 0)
+            for project_id, archived_value in rows:
+                archived = int(archived_value or 0)
+                revision = _next_restore_revision(archived, base_existing, now_ms)
+                connection.execute(
+                    "UPDATE project_drafts SET revision = ? WHERE project_id = ?",
+                    (revision, project_id),
+                )
+                base_existing = max(base_existing, revision)
+        _normalize_restored_precision(connection)
+    except sqlite3.Error as error:
+        raise BackupError(f"恢复后修订号对齐失败：{error}") from error
+    finally:
+        connection.close()
+
+
+def _validate_restored_json_columns(settings: Any, require_finite: Callable[..., None]) -> None:
+    """校验还原库里已知 JSON 文本列不包含 NaN / Infinity。"""
+    columns = {
+        "project_drafts": ("document_json",),
+        "global_custom_popup_state": ("popups_json",),
+        "studio_interaction_sync": ("document_json",),
+        "material_themes": ("document_json",),
+    }
+    database_path = Path(getattr(settings, "database_path", None) or "")
+    if not str(database_path) or not database_path.is_file():
+        return
+    with closing(sqlite3.connect(database_path, timeout=30)) as connection:
+        for table, names in columns.items():
+            existing = {row[1] for row in connection.execute(f"PRAGMA table_info({table})")}
+            for column in names:
+                if column not in existing:
+                    continue
+                for (raw,) in connection.execute(
+                    f"SELECT {column} FROM {table}"  # noqa: S608 - 表名与列名来自函数内常量白名单
+                ):
+                    if not isinstance(raw, str) or not raw:
+                        continue
+                    try:
+                        value = json.loads(raw)
+                        require_finite(value, location=f"{table}.{column}")
+                    except ValueError as error:
+                        raise ValueError(
+                            "备份数据包含非有限数字或损坏的 JSON，无法恢复。"
+                        ) from error
+
+
 def _validate_restored_business_data(settings: Any) -> None:
     """恢复后的**嵌套业务根**校验（材质库 / 材质主题）。
 
@@ -1014,10 +1188,12 @@ def _validate_restored_business_data(settings: Any) -> None:
     user_assets = Path(getattr(settings, "user_assets_dir", None) or "")
     if not str(user_assets):
         return
+    from ..studio3d.json_validation import require_finite_json_value
     from ..studio3d.material_themes import validate_restored_themes
     from ..studio3d.materials import MaterialStore, validate_restored_materials
 
     frontend_dir = Path(getattr(settings, "frontend_dir", None) or "")
+    _validate_restored_json_columns(settings, require_finite_json_value)
     removed_materials = validate_restored_materials(user_assets / "materials")
     store = MaterialStore(user_assets / "materials", frontend_dir)
     removed_themes = validate_restored_themes(user_assets / "material-themes", store)
@@ -1057,6 +1233,7 @@ def restore_business(
     try:
         kept_license = _capture_local_license(settings.database_path)
         kept_auth_files = _capture_auth_files(settings)
+        kept_revisions = _capture_restore_revisions(settings.database_path)
 
         # 1) 当前数据库回退快照
         snapshot_database(settings, rollback_dir / DB_NAME)
@@ -1103,8 +1280,10 @@ def restore_business(
 
         prepare_schema(settings, metadata=schema_assembly.main_metadata(), log_metadata=schema_assembly.log_metadata())
 
+        _bump_restore_revisions(settings.database_path, kept_revisions)
         _apply_local_license(settings.database_path, kept_license)
         _restore_auth_files(settings, kept_auth_files)
+        _prune_restored_scenes(settings)
 
         journal["phase"] = "done"
         journal["finishedAt"] = _now_iso()
@@ -1117,6 +1296,24 @@ def restore_business(
         except Exception:
             logger.exception("全量恢复失败后的自动回滚未完成")
         raise
+
+
+def _prune_restored_scenes(settings: Any) -> None:
+    """还原后按场景清理规则移除无持久归属且无租约的旧场景快照。"""
+    try:
+        from sqlalchemy import create_engine
+        from sqlalchemy.orm import Session
+
+        from ..studio3d.scene_cleanup import prune_scene_snapshots
+
+        engine = create_engine(f"sqlite:///{settings.database_path}")
+        try:
+            with Session(engine) as session:
+                prune_scene_snapshots(settings, database=session)
+        finally:
+            engine.dispose()
+    except Exception:
+        logger.warning("还原后清理场景快照失败", exc_info=True)
 
 
 def recover_interrupted_restore(settings: Any) -> bool:
@@ -1133,7 +1330,15 @@ def recover_interrupted_restore(settings: Any) -> bool:
         try:
             journal = json.loads(journal_path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):  # fmt: skip
-            shutil.rmtree(rollback_dir, ignore_errors=True)
+            # 损坏的记录不能静默删除：它可能是唯一能还原现场的依据，交给人工介入。
+            logger.error("恢复记录损坏，请保留数据并检查备份恢复记录：%s", rollback_dir.name)
+            failed = True
+            continue
+        if not isinstance(journal, dict) or not isinstance(journal.get("moved", {}), dict) or not isinstance(
+            journal.get("created", []), list
+        ):
+            logger.error("恢复记录损坏，请保留数据并检查备份恢复记录：%s", rollback_dir.name)
+            failed = True
             continue
         phase = journal.get("phase")
         if phase == "done":
@@ -1337,11 +1542,13 @@ class BackupCoordinator:
 
 __all__ = [
     "EXCLUDED_DB_TABLES",
+    "HA_PRECISION_FIELDS",
     "JOB_TTL_SECONDS",
     "KIND",
     "MAX_ARCHIVE",
     "MAX_EXPANDED",
     "MAX_FILES",
+    "REVISION_KEYS",
     "BackupCoordinator",
     "BackupError",
     "create_archive",
@@ -1358,6 +1565,7 @@ __all__ = [
     "recover_interrupted_restore",
     "refresh_runtime_after_restore",
     "restore_business",
+    "restore_generation",
     "snapshot_database",
     "stage_payload",
 ]

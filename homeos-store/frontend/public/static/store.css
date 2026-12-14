@@ -1408,6 +1408,25 @@ body.hb-store-body:has(.hb-auth-stage [data-store-page]:not([hidden])) .hb-site-
   overflow-wrap: anywhere;
 }
 
+.hb-account-code-copy {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border: 1px solid var(--hb-line);
+  border-radius: var(--hb-radius-xs);
+  color: var(--hb-ink-soft);
+  background: var(--hb-surface-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--hb-transition);
+}
+
+.hb-account-code-copy:hover {
+  border-color: var(--hb-accent-line);
+  color: var(--hb-accent-bright);
+  background: var(--hb-accent-soft);
+}
+
 .hb-account-code-note {
   display: block;
   width: 100%;
