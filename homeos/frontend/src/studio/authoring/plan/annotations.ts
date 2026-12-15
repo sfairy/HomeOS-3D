@@ -44,21 +44,11 @@ export function createContactShadowPoseResolver() {
 }
 
 /**
- * 毫米间距标尺（`studio-distance-rulers.js` 的对应实现）。
- *
- * 给选中物件量出「到墙面」和「到相邻物件」的最近间距，并支持直接输入毫米。
- *
- * **单位约定（最容易错的地方）**：场景里 `x / y` 是**平面像素**，而
- * `width / depth / height / elevation` 是**米**。所以本模块所有对外函数都显式接收
- * `pixelsPerMeter`：几何在像素空间算（与墙面 start/end 同一坐标系），
- * `DistanceGap.meters` 是米（换算只做一次，在产出时）。
- *
- * **为什么按旋转四角算**：早期版本用轴对齐包围盒（AABB），旋转 30° 的沙发量出来是
- * 「包围盒到墙」，比真实最近的表面远出十几厘米。用本体局部法线 + Minkowski 凸包，
- * 量的是**真实外表面**，标尺线也正好落在物件边上。
+ * 毫米间距标尺：给选中物件量「到墙面 / 相邻物件」的最近间距，支持直接输入毫米。
+ * 单位约定：场景 x/y 是平面像素，width/depth/height 等是米，所有对外函数显式传 pixelsPerMeter。
+ * 按旋转四角算（AABB 会比真实表面远十几厘米），量真实外表面。
  */
 
-/** 本体的四条局部方向（`key` 与中文名）。 */
 type RulerSideKey = 'width-' | 'width+' | 'depth-' | 'depth+'
 
 /** 方向 → 中文（面板与标尺标签共用）。 */
@@ -111,12 +101,7 @@ type TargetPolygon = {
   polygon: Point[]
 }
 
-/**
- * 参照物位姿指纹（`targetStamp` = `JSON.stringify(record)`）。
- *
- * 为什么整条序列化而不是挑几个字段：上游连 `remark`（备注）都算进去 —— 标尺输入框
- * 正在编辑时改备注，旧读数就该作废。少挑字段会让「改完备注按旧读数移动」这种情况溜过去。
- */
+/** 参照物位姿指纹（整条 JSON.stringify，连 remark 改了也让旧读数作废）。 */
 function targetStampOf(target: Record<string, unknown> | undefined | null): string {
   if (!target) return ''
   try {
@@ -191,12 +176,7 @@ function collectWallPolygons(walls: MeasureInput['walls'], pixelsPerMeter: numbe
   return polygons
 }
 
-/**
- * Minkowski 和：把「物件平移多少才会碰到参照物」变成「原点射线与凸包的交点」。
- *
- * 直觉：参照物多边形的每一点都减去物件的四个角，得到的点集就是所有「刚好接触」的平移量。
- * 于是「沿某个方向最近的间距」= 从原点沿该方向第一次进入这个凸包的距离。
- */
+/** Minkowski 和：参照物每点减物件四角 → 求凸包，沿方向射线交凸包即得最近间距。 */
 function sweepHull(itemCorners: Point[], polygon: Point[]): Point[] {
   const candidates: Point[] = []
   for (const corner of polygon) {
@@ -205,13 +185,7 @@ function sweepHull(itemCorners: Point[], polygon: Point[]): Point[] {
   return convexHull(candidates)
 }
 
-/**
- * 量出四条方向上最近的间距。
- *
- * 每个方向只留**最近**的一个参照物：标尺回答的是「我要贴过去还差多少」，
- * 同时画到五件家具的距离只会糊成一团。某个方向没有参照物就不出这条标尺
- * （上游用 `flatMap`，缺一条不影响其它三条）。
- */
+/** 量出四条方向上最近间距；每个方向只留最近一个参照物（多了会糊成一团）。 */
 export function measureItemGaps({
   item,
   items,
@@ -259,12 +233,7 @@ export function measureItemGaps({
 const RULER_MIN_MM = 0
 const RULER_MAX_MM = 100000
 
-/**
- * 输入校验：返回 `null` 表示非法（提示文案由调用方给）。
- *
- * 不取整：输入框接受 `405.374` 这种读数，取整会让「读出来 405.374、
- * 输回去变成 405」在原处产生 0.374mm 的跳变。
- */
+/** 输入校验：返回 `null` 表示非法（提示文案由调用方给）。不取整（避免 0.374mm 跳变）。 */
 export function parseRulerMillimeters(raw: unknown): number | null {
   const text = String(raw ?? '').trim()
   if (!text) return null
@@ -274,22 +243,13 @@ export function parseRulerMillimeters(raw: unknown): number | null {
   return value
 }
 
-/**
- * 米 → 标尺读数（毫米，最多 3 位小数、去掉尾零）。
- *
- * 对应 `studio-distance-rulers.js` 的 `String(Number((m*1000).toFixed(3)))`：
- * 标签因此会出现 `405.374 mm` / `278.6 mm`，而不是被取整成 `405 mm` / `279 mm`。
- */
+/** 米 → 标尺读数（毫米，最多 3 位小数、去尾零）。对应 studio-distance-rulers.js 的实现。 */
 export function metersToMillimeters(meters: number): number {
   return Number(Number(Number(meters || 0) * 1000).toFixed(3))
 }
 
 /**
- * 按标尺方向把物件推到「距参照物 N 米」。
- *
- * 只改一条方向上的位置：标尺回答的是「这一个方向差多少」，顺手修正另一个轴
- * 会让用户觉得「输入 200 结果位置整体跳了」。
- *
+ * 按标尺方向把物件推到「距参照物 N 米」。只改一条方向（避免整体跳变）。
  * @param meters 目标间距（米，已由毫米输入除以 1000）
  */
 export function positionForGap(
@@ -309,20 +269,9 @@ export function positionForGap(
 }
 
 /**
- * 屏幕坐标的视图旋转：`planToScreen` 之后再做一次**绕视口中心**的 `+rotation`。
- *
- * 为什么标尺必须自己转这一次：画布在 `refreshStudioView` 里用
- * `translate(中心) → rotate(planView.rotation) → translate(-中心)` 旋转整个平面，
- * 而标尺的 HTML 标签与标尺虚线都是**独立于画布**绘制的（叠层 / `restore()` 之后）。
- * 只用 `planToScreen` 会让它们停在未旋转的位置 —— 视图转 180° 时就变成关于视口中心
- * 的镜像，读数正确但贴在别处（「边距显示错位」）。
- *
- * 与 `plan-coords.ts` 的 `screenToPlanPoint`（`-rotation`）互为逆变换：
- * 「鼠标点哪，标签就落在哪」，否则输入的间距会落到别的物件上。
- *
- * 按**每次渲染建一次**的投影器用（`createViewRotation`）：一帧里 4 条标尺的两端、
- * 4 个手柄角点加旋转手柄共十来个点，共用同一次变换，既不重复算，
- * 也不会出现「标签用了这一帧、虚线用了下一帧」的错位。
+ * 屏幕坐标视图旋转：planToScreen 之后绕视口中心再 +rotation。
+ * 标尺标签/虚线独立于画布绘制，必须自己转，否则会停在未旋转位置（「边距错位」）。
+ * 与 plan-coords.ts 的 screenToPlanPoint（-rotation）互为逆变换。每次渲染建一次，共用。
  */
 export function createViewRotation(
   rotationDegrees: number,
@@ -505,18 +454,10 @@ export function bestLabelPlacement(
 }
 
 /**
- * 平面画布上的选中手柄（`studio-app.js` 选中态绘制的对应实现）。
- *
- * 形态只有三样：
- * - 旋转矩形四边的 **虚线框**（`#ffb14f`、1.5px、`[5,3]`）；
- * - 四角 + 四边中点（风扇只有四角）的 **圆形标记** `drawPoint(point,'#ffb14f',3.5)`
- * —— 深底 `#0e151b` + 2px 描边，四角与边中点完全同形；
- * - 顶边（出风口是右侧）一条 **1px 引线** + 半径 3.5 的圆点，就是旋转控制。
- *
- * 形态按逐项对齐：既没有旋转环、也没有中心十字，手柄样式也只有一种
- * （四角与边中点同形）——不要方块 / 圆点混用。
- * 小尺寸物件的门控也按上游：短边不足 18 屏幕像素时只留旋转圆点，其余手柄收起
- * （否则一个 20px 的插座会被 9 个标记糊死）。
+ * 选中手柄（与 studio-app.js 选中态绘制对齐）：
+ * 虚线框 `#ffb14f` 1.5px `[5,3]`；四角+边中点（风扇仅四角）圆形标记，深底 `#0e151b` + 2px 描边；
+ * 旋转引线 + 圆点（仅这一根，不画整圈）。不要方块/圆点混用。
+ * 短边 < 18px 时只留旋转圆点（小件会被 9 个标记糊死）。
  */
 
 const HANDLE_COLOR = '#ffb14f'

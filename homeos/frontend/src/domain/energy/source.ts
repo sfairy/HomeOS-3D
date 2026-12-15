@@ -1,4 +1,3 @@
-/** - 从 layoutConfig.statsSensors 解析各类别能源的有效配置。 */
 import {
   ENERGY_CONVENTION_PREFIX,
   createDefaultEnergySource,
@@ -76,11 +75,7 @@ function resolveTargetEntityId(cfg: EnergySourceCfg, accountIndex = 0): string {
 }
 
 /**
- * 从 layoutConfig.statsSensors 解析指定类别的有效能源配置。
- *
- * 合并默认配置与原始配置；convention 模式下额外 trim account 字段。
- * 同一 stats/cat 连续调用会复用结果，降低账户×字段热路径开销。
- *
+ * 解析能源配置：合并默认值 + 原始配置（convention 模式 trim account），按 stats/cat 缓存复用。
  * @param statsSensors 统计传感器配置对象。
  * @param cat 能源类别。
  * @returns 规范化后的能源配置对象。
@@ -166,18 +161,7 @@ function balanceEntityId(cat: EnergyCategory | string, account: string | null | 
   return conventionEntityId(cat, account, 'balance')
 }
 
-/**
- * 从约定模式的 balance 实体 attributes 中按候选键读取字段值。
- *
- * 依次尝试候选键，返回首个非空值。
- *
- * @param cat 能源类别。
- * @param fieldKey 字段 key。
- * @param def 字段定义。
- * @param entities 实体映射表。
- * @param account 账户号码。
- * @returns 字段值；无法读取时返回 undefined。
- */
+/** 从约定模式的 balance 实体 attributes 中按候选键读字段，返回首个非空值。 */
 function readBalanceField(
   cat: EnergyCategory | string,
   fieldKey: string,
@@ -194,17 +178,7 @@ function readBalanceField(
   return undefined
 }
 
-/**
- * 解析弹窗场景下的余额实体 ID。
- *
- * entity 模式直接返回主 entityId；约定模式根据激活实体派生前缀后拼接 `balance`；
- * 其余情况回退到主实体 ID。
- *
- * @param cat 能源类别。
- * @param statsSensors 统计传感器配置。
- * @param activeEntityId 当前激活的实体 ID。
- * @returns 余额实体 ID。
- */
+/** 解析弹窗场景的余额实体 ID：entity 模式直接用主 entityId；约定模式派生前缀拼 balance；其余回退主实体。 */
 export function resolvePopupBalanceId(
   cat: EnergyCategory | string,
   statsSensors: StatsSensors | null | undefined,
@@ -219,16 +193,7 @@ export function resolvePopupBalanceId(
   return resolvePrimaryEntityId(cat, statsSensors)
 }
 
-/**
- * 判断字段是否可跨账户合计。
- *
- * list / object / string 类型不可合计；日期 / 时间类字段不可合计；
- * number 类型、balance 字段、带单位的字段可合计。
- *
- * @param fieldKey 字段 key。
- * @param def 字段定义。
- * @returns 可合计返回 true，否则返回 false。
- */
+/** 判断字段是否可跨账户合计：number / balance / 带单位 → 可；list/object/string/日期时间 → 不可。 */
 function isAggregatableField(fieldKey: string, def: EnergyFieldDef | undefined): boolean {
   if (!def) return false
   if (def.type === 'list' || def.type === 'object') return false
@@ -237,18 +202,7 @@ function isAggregatableField(fieldKey: string, def: EnergyFieldDef | undefined):
   return def.type === 'number' || fieldKey === 'balance' || !!def.unit
 }
 
-/**
- * 多账户字段合计（底栏 accountIndex = -1 场景）。
- *
- * 仅 1 个账户时直接返回单账户值；不可合计字段返回主账户值；
- * 可合计字段遍历所有已配置账户求和，跳过无效值。
- *
- * @param cat 能源类别。
- * @param fieldKey 字段 key。
- * @param statsSensors 统计传感器配置。
- * @param entities 实体映射表。
- * @returns 合计值；无任何有效值时返回 undefined。
- */
+/** 多账户字段合计：仅 1 账户直接返回；不可合计取主账户值；可合计遍历所有账户求和。 */
 export function resolveFieldRawAggregated(
   cat: EnergyCategory | string,
   fieldKey: string,
@@ -281,15 +235,8 @@ export function resolveFieldRawAggregated(
 }
 
 /**
- * 解析单个逻辑字段的原始值（非格式化）。
- *
- * 按 convention / entity / multi 三种模式分别处理：
- * - convention：按账户号约定实体 ID，从 balance 实体或同源兄弟实体读取。
- * - entity：按 attrMap / entityMap 映射，从主实体或兄弟实体读取。
- * - multi：按 entityMap 中字段对应的实体 ID 读取 state。
- *
- * list / object 类型字段会尝试 JSON 解析；balance 字段优先读 state。
- *
+ * 解析单个逻辑字段的原始值：按 convention / entity / multi 三种模式分别处理。
+ * list/object 尝试 JSON 解析；balance 优先读 state；cfgOverride 传入可跳过重复 normalize。
  * @param cat 能源类别。
  * @param fieldKey 字段 key。
  * @param statsSensors 统计传感器配置。
@@ -416,13 +363,8 @@ export function resolveFieldRaw(
 }
 
 /**
- * 解析主实体 ID（弹窗 / 分析用）。
- *
- * 各模式分别选取：
- * - entity：accountEntities 或解析结果中按索引 / 主行取 entityId。
- * - multi：multiAccounts 中按索引 / 主行取 entityId 或 entityMap.balance。
- * - convention：按账户号拼装 balance 实体 ID。
- *
+ * 解析主实体 ID（弹窗/分析用）：entity 按 accountEntities 索引取；multi 按 multiAccounts 索引或 entityMap.balance；
+ * convention 按账户号拼 balance 实体 ID。
  * @param cat 能源类别。
  * @param statsSensors 统计传感器配置。
  * @param accountIndex 账户索引，默认 0。
@@ -463,16 +405,7 @@ function resolvePrimaryEntityId(
   return ''
 }
 
-/**
- * 解析多账户选项列表（用于弹窗账户切换）。
- *
- * entity 模式返回所有 entityId；multi 模式返回各行的 entityId / balance；
- * convention 模式按账户号拼装 balance 实体 ID。
- *
- * @param cat 能源类别。
- * @param statsSensors 统计传感器配置。
- * @returns 实体 ID 数组。
- */
+/** 解析多账户选项列表（弹窗账户切换）：entity 返回所有 entityId；multi 返回各行 entityId/balance；convention 拼 balance 实体 ID。 */
 export function resolveAccountEntityIds(cat: EnergyCategory | string, statsSensors: StatsSensors | null | undefined) {
   const cfg = normalizeEnergySource(statsSensors, cat)
   if (cfg.mode === 'entity') {
@@ -494,11 +427,8 @@ export function resolveAccountEntityIds(cat: EnergyCategory | string, statsSenso
 }
 
 /**
- * 解析约定模式的实体 ID 前缀（用于派生兄弟实体，如日用量、曲线等）。
- *
- * entity 模式从主 entityId 截取最后一个 `_` 之前的部分；
- * convention 模式从 eid 或账户号派生前缀 `sensor.{prefix}_{后4位}_`。
- *
+ * 解析实体 ID 前缀（用于派生兄弟实体如日用量、曲线等）。
+ * entity 模式取主 entityId 最后一个 `_` 之前；convention 模式从账户号派生。
  * @param cat 能源类别。
  * @param statsSensors 统计传感器配置。
  * @param entityId 参考实体 ID。
@@ -523,11 +453,9 @@ export function resolveEntityPrefix(
   }
   if (cfg.mode === 'convention' || !cfg.mode) {
     // convention 模式下**账户号是权威来源**，必须排在「从实体 ID 猜」前面。
-    //
-    // 从实体 ID 猜的规则是「取最后一个 `_` 之前」，对 convention 家族的多段后缀不成立：
-    // `sensor.gas_3430_daily_usage` → `sensor.gas_3430_daily_` → 拼出
-    // `sensor.gas_3430_daily_balance`（该实体不存在），于是 `daylist` / `monthlist` 全部取不到。
-    // 表现是「电力卡有日历、燃气卡永远是空的」，而两者配置形式完全一样。
+    // 从实体 ID 猜（取最后一个 `_` 之前）对多段后缀不成立：
+    // `sensor.gas_3430_daily_usage` → 拼出不存在的 `sensor.gas_3430_daily_balance`，
+    // daylist/monthlist 全部取不到（表现为燃气卡永远空、电力卡正常）。
     const account = resolveConventionAccountAtIndex(cfg, accountIndex)
     if (account) {
       const prefix = (ENERGY_CONVENTION_PREFIX as Record<string, string>)[cat]

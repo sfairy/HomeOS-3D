@@ -16,8 +16,6 @@ import { CanvasRenderer } from 'echarts/renderers'
 // （CSP `style-src 'self'` 不允许 formatter 里写行内样式，见该文件头注释）。
 import './chart-tooltip.css'
 
-/** 图表公共原语：共享轴样式常量、空态占位 graphic、深色 tooltip 工厂、线性渐变。 */
-
 /** 共享轴线样式（类目轴 axisLine，低透明度） */
 export const axisLineStyle = { lineStyle: { color: 'rgba(255,255,255,0.07)' } }
 
@@ -207,10 +205,6 @@ export function pieEmptyData(label = '暂无') {
   return [{ name: label, value: 1, itemStyle: { color: CHART_EMPTY_COLOR } }]
 }
 
-/**
- * 设备侧 ECharts 容器就绪检测与懒加载初始化（与 AnalyticsPanel 等手写逻辑对齐）。
- */
-
 function chartDomReady(el: HTMLElement | null): el is HTMLElement {
   if (!el) return false
   const { clientWidth, clientHeight } = el
@@ -348,8 +342,6 @@ export function formatHeatmapTooltip(dayLabel: string, deviceName: string, count
     `<div>切换 <b>${count}</b> 次</div>`,
   ].join('')
 }
-
-/** 设备页 ECharts 主题：颜色常量 + tooltip / grid / legend / axis 工厂函数。 */
 
 /** 设备页图表配色常量（accent / 状态色 / 网格 / 轴色等） */
 export const DEVICE_CHART_COLORS = {
@@ -542,8 +534,6 @@ export function chartVerticalGradient(
   }
 }
 
-/** ECharts 按需加载入口 */
-
 echarts.use([
   LineChart,
   BarChart,
@@ -592,8 +582,6 @@ export function getOrInitChart(dom: HTMLElement, theme?: string | object | null,
   }
   return echarts.init(dom, theme, chartOpts)
 }
-
-/** 各独立 Hub（安防 / 模式日志 / 生活 / 设备）共用的 ECharts 主题。 */
 
 /** Hub 图表配色（继承设备页配色 + 各 Hub accent 色） */
 export const HUB_CHART_COLORS = {

@@ -77,16 +77,7 @@ for (const [signal, code] of [
 /** `bun run <script>`：门禁命令一律走 package.json，避免编排器里长出第二份实现。 */
 const bun = (...args) => ({ cmd: 'bun', args })
 
-/**
- * 门禁清单。
- *
- * 顺序即执行顺序：快而确定的放在前面，构建类最后。
- * 每一项：
- *   name    展示名（与 package.json 脚本同名时直接写脚本名）
- *   tools   需要的可执行文件；缺了按上下文 SKIP（local）或 FAIL（ci）
- *   hint    缺工具时打印的安装提示
- *   ciOnly  只在 CI 上下文执行（本机 SKIP 并说明）
- */
+/** 门禁清单：顺序即执行顺序（快而确定在前，构建类最后）。 */
 const GATE_GROUPS = {
   static: [
     // ---- types -------------------------------------------------------
@@ -97,7 +88,6 @@ const GATE_GROUPS = {
     // CSS 语法仍走 esbuild（与构建同一引擎）：Biome 的 CSS 解析器不认识 Tailwind 的
     // `@import` / `@config` 顺序，也不认 Vue 的 `:deep()`，用它判定会与真实产物脱节。
     { name: 'check:css-syntax', ...bun('run', 'check:css-syntax') },
-    // ruff check；格式检查已随 `ops/checks/python` 一并移除。
     { name: 'lint:py', ...bun('run', 'lint:py') },
     // ---- contract ----------------------------------------------------
     // 入户场景静态资源：真源在 packages/shared/scene/static，两个前端只是 `sync:scene` 的产物。
@@ -317,18 +307,8 @@ const GATE_GROUPS = {
 const DEFAULT_GROUPS = ['static']
 
 /**
- * 「是否有人在服务 dist」的判定。
- *
- * 两个信号，按可靠性排序：
- *
- * 1. **运行时标记** `.dev-server.json`（由 `ops/dev.mjs` 写入，退出时删除）。里面带 pid，
- *    因此 Ctrl-C 或 SIGKILL 留下的陈旧标记不会让构建门禁永久拒绝执行 —— 进程不在了就忽略。
- * 2. **端口探测**：标记不存在但 `8801/8805` 有响应时，说明 dev 很可能是**在本改动之前**
- *    启动的（那时还不写标记）。此时同样拒绝，避免「第一次就踩坑」。
- *
- * 容器里的后端也会响应 8801，但容器用的是**镜像内自己的 dist**，清空宿主 dist 不影响它 ——
- * 代价只是本机会多拒绝一次，而误删的代价是前端中断 20~32 秒。宁可多拦。
- *
+ * 「是否有人在服务 dist」的判定：优先查 .dev-server.json 标记（带 pid，陈旧标记进程已死则忽略），
+ * 其次探测 8801/8805 端口（老 dev 不写标记）。宁可多拦也不误删（容器后端也响应 8801 但用镜像内 dist）。
  * @returns {{serving: boolean, reason: string}}
  */
 async function devServerServing() {
@@ -372,13 +352,7 @@ function processAlive(pid) {
  * 分类（标签）
  * ------------------------------------------------------------------ */
 
-/**
- * static 组的「这是什么检查」分类，供 `--tag` 过滤与 `--list` 展示。
- *
- * 只分一层：**组**是执行单元（一个 CI job），**标签**是理解单元（一类退化）。
- * 这份表同时是完备性约束：static 里每条步骤必须恰好归入一类，表里也不许出现
- * 清单里没有的名字 —— 两边任一漂移，启动时直接报错。
- */
+/** static 组的标签分类（供 --tag 过滤/--list 展示），同时是完备性约束（每条步骤必须恰好一类）。 */
 const TAG_GROUPS = {
   types: ['typecheck', 'typecheck:node'],
   lint: ['lint:biome', 'check:css-syntax', 'lint:py'],
@@ -499,12 +473,7 @@ function parseArgs(argv) {
   return options
 }
 
-/**
- * `--tag` / `--step` 过滤。
- *
- * `--step` 是**子串**匹配（`--step selftest` 命中 `check:selftests`）；`--tag` 只对起了
- * 标签的组有效；未登记标签的组在有 `--tag` 时整体跳过。
- */
+/** `--tag`/`--step` 过滤：--step 是子串匹配；--tag 只对起了标签的组生效。 */
 function matchesFilters(step, group) {
   if (options.tags.length) {
     if (!step.tag) return false
@@ -552,12 +521,7 @@ function commandExists(command) {
   return !probe.error
 }
 
-/**
- * 步骤的「能不能跑」判定：缺工具 / 仅 CI。
- *
- * 返回 ``null`` 表示可以执行；否则返回该跳过/失败结论。串行与并行共用这一份，
- * 避免两条执行路径对 SKIP 口径产生分叉。
- */
+/** 步骤「能不能跑」判定：缺工具/仅 CI。返回 null 可执行；串行/并行共用避免口径分叉。 */
 function precheck(step) {
   for (const tool of step.tools ?? []) {
     if (commandExists(tool)) continue
@@ -606,12 +570,7 @@ function defaultJobs() {
   return Math.max(1, Math.min(4, os.cpus().length - 1))
 }
 
-/**
- * 执行一个步骤。
- *
- * ``capture=true``（并行模式）时把 stdout/stderr 收进缓冲区、由调用方按整段打印，
- * 否则直接继承终端 —— 多进程同时 inherit 会把不同检查的输出揉成一团。
- */
+/** 执行步骤：并行模式 capture=true 收 stdout/stderr 进缓冲区（多进程同时 inherit 会揉成一团）。 */
 async function runStep(step, capture) {
   const startedAt = Date.now()
   const elapsed = () => Number(((Date.now() - startedAt) / 1000).toFixed(1))
@@ -678,12 +637,7 @@ function printBuffered(outcome) {
   for (const line of shown) if (line !== '') console.log(`  │ ${line}`)
 }
 
-/**
- * 并发跑一段互不依赖的步骤。
- *
- * 顺序只影响日志，不影响结论：全部跑完再汇总，`--fail-fast` 时不再派发新步骤
- * （已在跑的会跑完 —— 中途杀进程会让失败原因变成「被信号中断」，反而更难查）。
- */
+/** 并发跑互不依赖的步骤：--fail-fast 时不再派发新步骤（已在跑的会跑完，杀进程会变成「被信号中断」）。 */
 async function runSegment(segment, jobs, progress, results) {
   let cursor = 0
   const workers = Array.from({ length: Math.min(jobs, segment.length) }, async () => {
