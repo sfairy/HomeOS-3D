@@ -38,18 +38,10 @@ import { fetchSystemNetworkInfo } from '@/kernel/http/system-api'
 import { activateHomeMode } from '@/domain/api/home-modes'
 import { bindSelfTerminalProfile } from './resolve-active-profile'
 import { inferTerminalLabel } from '@/domain/client/infer-terminal-label'
-/**
- * 布局 store 的工厂族：核心状态、草稿、持久化、档案动作、编辑模式与历史、楼层组件动作。
- *
- * 这些模块只被同目录的单个消费者一起引用（importer 集合完全相同），且符号无冲突、
- * 无 `from '.'` 自引用 —— 合并前后加载时机不变。
- */
 
 /* ------------------------------------------------------------------
  * create-edit-history-state
  * ------------------------------------------------------------------ */
-
-/* ── 原 布局编辑历史（撤销 / 重做） 的实现 ── */
 
 /** 单步快照：顶层浮动组件。 */
 interface EditSnapshot {
@@ -71,8 +63,6 @@ interface EditHistoryDeps {
 const MAX_EDIT_HISTORY = 40
 
 /**
- * 编辑模式 undo/redo（单栈）。
- *
  * @param deps 依赖注入参数
  * @returns pushEditHistory / undoEdit / redoEdit / canUndoEdit / canRedoEdit / clearEditHistory
  */
@@ -141,15 +131,12 @@ export function createEditHistoryState(deps: EditHistoryDeps) {
     }
   }
 
-  /** 是否可撤销：past 栈至少需要 2 个快照（栈顶为当前态，撤销回到前一个） */
+  /** 是否可撤销：past 栈至少需要 2 个快照 */
   const canUndoEdit = computed(() => editHistoryPast.value.length > 1)
   /** 是否可重做：future 栈非空即可 */
   const canRedoEdit = computed(() => editHistoryFuture.value.length > 0)
 
-  /**
-   * 撤销：将当前状态压入 future，弹出 past 栈顶并恢复前一个快照。
-   * past.length <= 1 时无可撤销历史，直接返回。
-   */
+  /** 撤销：当前状态入 future，弹出 past 栈顶恢复前一快照。past.length <= 1 时直接返回。 */
   function undoEdit() {
     const past = editHistoryPast.value
     if (past.length <= 1) return
@@ -161,10 +148,7 @@ export function createEditHistoryState(deps: EditHistoryDeps) {
     layoutDirty.value = true
   }
 
-  /**
-   * 重做：从 future 弹出顶部快照，将当前状态压入 past，再恢复该快照。
-   * future 为空时无可重做历史，直接返回。
-   */
+  /** 重做：从 future 弹出顶部快照，将当前状态压入 past 再恢复。future 为空时直接返回。 */
   function redoEdit() {
     const future = editHistoryFuture.value
     if (future.length === 0) return
@@ -190,8 +174,6 @@ export function createEditHistoryState(deps: EditHistoryDeps) {
  * create-edit-mode-actions
  * ------------------------------------------------------------------ */
 
-/* ── 原 编辑模式行为 的实现 ── */
-
 /** 放置实体载荷：id 为 entity_id，type 为可选 widget 类型提示 */
 interface PlacementEntityPayload {
   id: string
@@ -199,7 +181,7 @@ interface PlacementEntityPayload {
 }
 
 interface EditModeActionsDeps {
-  /** 布局配置（调用方仍传入以保持签名一致；当前实现只读 ref 与回调） */
+  /** 布局配置 */
   layoutConfig: UILayoutConfig
   /** 脏标志 ref */
   layoutDirty: Ref<boolean>
@@ -210,7 +192,7 @@ interface EditModeActionsDeps {
   placementEntity: Ref<PlacementEntityPayload | null>
   /** 退出编辑确认弹窗开关 ref */
   showExitEditConfirm: Ref<boolean>
-  /** 临时抑制 dirty 跟踪的回调（批量操作时使用；调用方仍传入，当前实现未读取） */
+  /** 临时抑制 dirty 跟踪的回调（批量操作时使用） */
   setSuppressDirtyTracking: (v: boolean) => void
   /** 推送编辑历史的回调 */
   pushEditHistory: (immediate?: boolean, force?: boolean) => void
@@ -221,11 +203,7 @@ interface EditModeActionsDeps {
 }
 
 /**
- * 编辑模式：进入/退出、放置实体（layout 拆分模块）。
- *
- * 集中管理编辑模式的生命周期与放置实体状态，
- * 确保编辑历史的初始化与清理时机正确。
- *
+ * 编辑模式进入/退出与放置实体控制。
  * @param deps 依赖注入参数
  * @returns 编辑模式开关、放置实体控制等行为函数
  */
@@ -241,11 +219,7 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
     loadConfig,
   } = deps
 
-  /**
-   * 切换编辑模式开关。
-   * 退出时若有未保存修改，弹出退出确认框而不直接退出；
-   * 进入时清空历史并推送初始快照；正常退出时重置选中/放置/脏标志。
-   */
+  /** 切换编辑模式。退出时若有未保存修改弹确认；进入时清空历史并推送初始快照。 */
   function toggleEditMode() {
     if (isEditMode.value && layoutDirty.value) {
       showExitEditConfirm.value = true
@@ -264,10 +238,7 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
     }
   }
 
-  /**
-   * 确认退出编辑模式：丢弃本地修改并重新加载远端配置。
-   * 清空所有编辑态（选中/放置/历史/脏标志）后 await loadConfig 恢复。
-   */
+  /** 确认退出编辑模式：丢弃本地修改并重新加载远端配置。 */
   async function confirmExitEditMode() {
     showExitEditConfirm.value = false
     isEditMode.value = false
@@ -293,8 +264,7 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
   }
 
   /**
-   * 切换放置实体：若已选中同一实体则取消，否则设置为该实体。
-   * 仅在编辑模式下生效。
+   * 切换放置实体：已选中同一实体则取消。仅在编辑模式下生效。
    * @param payload 实体载荷
    */
   function togglePlacementEntity(payload: PlacementEntityPayload): void {
@@ -325,9 +295,6 @@ export function createEditModeActions(deps: EditModeActionsDeps) {
  * create-floor-widget-actions
  * ------------------------------------------------------------------ */
 
-/* ── 原 悬浮组件增删改行为 的实现 ── */
-
-/** createFloorWidgetActions 的依赖注入参数 */
 interface FloorWidgetActionsDeps {
   /** 布局配置 */
   layoutConfig: UILayoutConfig
@@ -338,8 +305,7 @@ interface FloorWidgetActionsDeps {
 }
 
 /**
- * 顶层浮动部件增删改（layout 拆分模块）。
- *
+ * 顶层浮动部件增删改。
  * @param deps 依赖注入参数
  * @returns 浮动部件的增删改函数集合
  */
@@ -396,10 +362,7 @@ export function createFloorWidgetActions(deps: FloorWidgetActionsDeps) {
  * create-layout-core-state
  * ------------------------------------------------------------------ */
 
-/** - 持有 layoutConfig 主状态（reactive，深 watch 触发 dirty） */
-
 /**
- * 创建布局核心响应式状态切片
  * @returns layoutConfig / layoutDirty / activeProfileId / 各种加载旗标 / setSuppressDirtyTracking
  */
 export function createLayoutCoreState() {
@@ -437,8 +400,8 @@ export function createLayoutCoreState() {
   })
 
   /**
-   * 认证变更（登出 / 401）时重置核心布局状态：
-   * 配置回默认布局、清除加载/脏标志与激活方案，避免沿用上一个用户的方案与编辑态。
+   * 认证变更（登出 / 401）时重置核心布局状态。
+   * pruneMissingLayoutKeys 先删除默认布局里没有的键，避免上一账号独有的顶层配置残留。
    */
   function resetCoreState(): void {
     isConfigLoading.value = false
@@ -448,8 +411,6 @@ export function createLayoutCoreState() {
     profilesLoadError.value = ''
     activeProfileId.value = 'default'
     const defaults = clonePlain(getDefaultLayout()) as unknown as Record<string, unknown>
-    // 先删掉默认布局里没有的键：`Object.assign` 只覆盖不删除，上一个账号 / 方案
-    // 独有的顶层配置会残留内存，等下一次保存时又被写回服务端。
     pruneMissingLayoutKeys(layoutConfig as unknown as Record<string, unknown>, defaults)
     Object.assign(layoutConfig, defaults)
     applyTabletDefaultPerformanceMode(layoutConfig)
@@ -471,8 +432,6 @@ export function createLayoutCoreState() {
 /* ------------------------------------------------------------------
  * create-layout-draft-state
  * ------------------------------------------------------------------ */
-
-/* ── 布局未保存草稿持久化（按用户 + 方案隔离） ── */
 
 /** localStorage 中草稿 key 的前缀。 */
 const DRAFT_PREFIX = 'homeos_layout_draft'
@@ -516,7 +475,7 @@ function layoutDraftKey(userId: string, profileId: string): string {
   }
 }
 
-/** 清掉本机所有布局草稿（登出 / 401 / 切换账号时调用）。存储不可用或退出中失败都静默跳过。 */
+/** 清掉本机所有布局草稿（登出 / 401 / 切换账号时调用）。 */
 function clearAllLayoutDrafts(): void {
   if (typeof localStorage === 'undefined') return
   const doomedKeys: string[] = []
@@ -543,7 +502,7 @@ const EDITOR_ENTRY_PATH = '/studio/editor'
  *
  * 同文档重复弹的出处是 `loadConfig()` 被调多次（登录握手完成、设置页挂载、切换方案失败
  * 回退），每次都会走 `onAfterLoad`。`chrome.confirm()` 对「新弹窗覆盖旧弹窗」的处理是把
- * 旧 Promise 按 false 结算 —— 旧的那次随即 `clearDraft()`，草稿在用户还没作答时就被删掉，
+ * 旧的那次按 false 结算 —— 旧的那次随即 `clearDraft()`，草稿在用户还没作答时就被删掉，
  * 新弹窗点「恢复修改」恢复的其实是刚被清掉的草稿。
  */
 let draftPromptClaimed = false
@@ -617,11 +576,8 @@ function stableLayoutString(value: unknown): string {
 }
 
 /**
- * 布局未保存草稿 localStorage 持久化（layout 拆分模块）。
- *
- * 草稿只作为**异常退出**兜底：页面关闭前把脏布局写进本地，下次载入同一方案时
- * 询问是否恢复。它不替代正式保存 —— 保存成功后必须 `clearDraft()`，
- * 否则下一次进入会拿一份「已经存过」的旧草稿去覆盖服务端的新内容。
+ * 布局未保存草稿 localStorage 持久化。草稿只作为**异常退出**兜底，不替代正式保存 ——
+ * 保存成功后必须 `clearDraft()`，否则下一次进入会拿一份「已经存过」的旧草稿去覆盖服务端。
  */
 export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
   const { layoutConfig, layoutDirty, activeProfileId, setSuppressDirtyTracking } = deps
@@ -630,10 +586,7 @@ export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
     return layoutDraftKey(currentUserId(), activeProfileId.value)
   }
 
-  /**
-   * 保存当前布局为草稿到 localStorage。
-   * 仅在脏标志为 true 时执行；失败时仅记录调试日志，不抛出异常。
-   */
+  /** 保存当前布局为草稿到 localStorage。仅在脏标志为 true 时执行。 */
   async function saveDraft(): Promise<void> {
     try {
       if (!layoutDirty.value) return
@@ -721,7 +674,6 @@ export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
 
   /**
    * 清掉本机上**所有**账号 / 方案的布局草稿（登出 / 401 时调用）。
-   *
    * 按用户隔离的 key 已经避免串号，但登出后上一账号的整份布局没有理由继续留在本机；
    * 而且登出时当前用户已不可靠（token 已清），无法只按「当前用户」清。
    */
@@ -730,7 +682,6 @@ export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
   }
 
   // 注册 beforeunload 钩子：页面卸载前若有未保存修改则抢救性保存草稿。
-  // 应用级单例监听（页面生命周期即其生命周期），触发点之后进程就结束了，不配对移除。
   if (typeof window !== 'undefined') {
     window.addEventListener('beforeunload', () => {
       if (layoutDirty.value) {
@@ -753,8 +704,6 @@ export function createLayoutDraftState(deps: LayoutDraftStateDeps) {
 /* ------------------------------------------------------------------
  * create-layout-persistence
  * ------------------------------------------------------------------ */
-
-/* ── 原 布局配置加载/保存 的实现 ── */
 
 /**
  * 把服务端访问配置推送给原生端（fire-and-forget）。
@@ -794,30 +743,17 @@ function normalizeHazardEntityIds(raw: unknown): string[] {
   return raw.map((item) => String(item ?? '').trim()).filter(Boolean)
 }
 
-/**
- * 侧栏允许的微件类型集合（与 registry meta surfaces 同步）。
- * 从 WIDGET_REGISTRY_META 中筛选 surfaces 包含 'sidebar' 的类型。
- */
+/** 侧栏允许的微件类型集合（与 registry meta surfaces 同步）。 */
 const SIDEBAR_WIDGET_TYPES = new Set(
   Object.entries(WIDGET_REGISTRY_META)
     .filter(([, def]) => def.surfaces.includes('sidebar'))
     .map(([type]) => type),
 )
 
-/**
- * 判断给定类型是否属于侧栏微件。
- * @param type 微件类型字符串
- * @returns 是否为侧栏微件
- */
 function isSidebarWidgetType(type: string): boolean {
   return SIDEBAR_WIDGET_TYPES.has(type)
 }
 
-/**
- * 克隆布局并清理运行时字段以适配 API 写入格式。
- * @param layout 原始布局对象
- * @returns 清理后的布局副本
- */
 function cloneLayoutForApi(layout: Record<string, unknown>) {
   const copy = clonePlain(layout) as Record<string, unknown>
   copy.statsSensors = sanitizeStatsSensors(copy.statsSensors as Record<string, unknown>)
@@ -827,7 +763,8 @@ function cloneLayoutForApi(layout: Record<string, unknown>) {
 /** createLayoutPersistence 的依赖注入参数 */
 interface LayoutPersistenceDeps {
   /** 布局配置对象 */
-  layoutConfig: Record<string, unknown> /** 脏标志 ref */
+  layoutConfig: Record<string, unknown>
+  /** 脏标志 ref */
   layoutDirty: Ref<boolean>
   activeProfileId: Ref<string>
   /** 配置是否已加载 ref */
@@ -842,16 +779,13 @@ interface LayoutPersistenceDeps {
   onAfterLoad?: () => void | Promise<void>
   /**
    * 保存撞上 409 时、重新拉取布局**之前**的兜底回调。
-   *
    * 冲突处理会整份重载服务端布局，本次未保存的改动本应被丢弃；先写成草稿后，
-   * 载入完成时的草稿询问还能把它们捞回来，用户不必凭记忆重做一遍。
+   * 载入完成时的草稿询问还能把它们捞回来。
    */
   preserveUnsavedDraft?: () => void | Promise<void>
   /**
    * REST 调用（默认走 `@/domain/api/config`）。
-   *
-   * 抽成可注入是为了让「保存期间继续编辑」这类并发时序能在单测里精确复现：
-   * 真实实现是 axios 直连，无法在请求在途时插入一次本地改动。
+   * 抽成可注入是为了让「保存期间继续编辑」这类并发时序能在单测里精确复现。
    */
   api?: LayoutPersistenceApi
 }
@@ -865,12 +799,6 @@ type LayoutPersistenceApi = {
   setActiveProject: (id: string) => Promise<unknown>
 }
 
-/**
- * 规范化统计传感器配置，确保所有字段存在且有默认值回退。
- * @param raw 原始 statsSensors 对象
- * @returns 规范化后的配置
- */
-/** 归一化背景图 URL：空值返回 `undefined`（由调用方回落到默认值）。 */
 function normalizeDisplayBackdropUrl(raw: unknown): string | undefined {
   return String(raw ?? '').trim() || undefined
 }
@@ -888,7 +816,6 @@ function sidebarBackgroundField(raw: unknown): { sidebarBackground?: ReturnType<
   return raw ? { sidebarBackground: normalizePageBackground(raw) } : {}
 }
 
-/** 取字符串字段：优先传给服务端的值，其次默认值，都没有时给空串。 */
 function pickSensorText(src: Record<string, unknown>, defaults: Record<string, unknown>, key: string): string {
   return String(src[key] ?? defaults[key] ?? '')
 }
@@ -908,13 +835,9 @@ function sanitizeStatsSensors(raw: Record<string, unknown> | null | undefined) {
     },
   }
 }
+
 /**
  * 规范化 HA 配置，合并默认值。
- * - 合并默认 haConfig
- * - ensureDoorbellList 补齐门铃
- * - 规范化 hazard*EntityIds 数组
- * - 校正门铃摄像头引用（不在 securityCameras 列表中则清空）
- * - securityCameras 归一成 `[{entityId, go2rtcUrl?}]`
  * @param raw 原始 haConfig 对象
  * @returns 规范化后的配置
  */
@@ -939,22 +862,10 @@ function sanitizeHaConfig(raw: Record<string, unknown> | null | undefined) {
   return merged
 }
 
-/**
- * 规范化收藏实体配置。
- * @param raw 原始 favoriteEntities 对象
- * @returns 规范化后的配置
- */
 function normalizeFavoriteEntities(raw: Record<string, unknown> | null | undefined) {
   return { ...getDefaultLayout().favoriteEntities, ...(raw || {}) }
 }
 
-/**
- * 规范化侧栏面板部件列表。
- * 缺省（非数组）时回退默认；显式 [] 表示用户清空，保留空列表。
- * 仅保留已注册且属于 KNOWN_PANEL_WIDGET_TYPES 的类型。
- * @param list 原始部件列表
- * @returns 规范化后的部件数组
- */
 function sanitizePanelWidgets(list: unknown) {
   if (!Array.isArray(list)) return getDefaultLayout().rightPanelWidgets
   const out: PanelWidget[] = []
@@ -967,11 +878,6 @@ function sanitizePanelWidgets(list: unknown) {
   return out
 }
 
-/**
- * 规范化浮动部件列表：过滤未知类型，仅保留 FLOATING_HUB_TYPE_SET。
- * @param list 原始部件列表
- * @returns 规范化后的部件数组
- */
 function sanitizeFloatingWidgets(list: unknown) {
   if (!Array.isArray(list)) return []
   const out: FloatingWidget[] = []
@@ -982,14 +888,9 @@ function sanitizeFloatingWidgets(list: unknown) {
   }
   return out
 }
+
 /**
- * 布局配置加载/保存（从 layout 拆分）。
- *
- * 集中管理布局的读取、合并默认值与持久化全流程。
- * 内部维护防抖定时器、在途请求与 requestId 竞态保护，
- * 确保快速切换方案时不会产生脏数据写入。
- *
- * @param deps 依赖注入参数
+ * 布局配置加载/保存。
  * @returns mergeLayoutWithDefaults / applyLayoutFromRaw / loadConfig / saveConfig / saveLayout
  */
 export function createLayoutPersistence({
@@ -1026,13 +927,6 @@ export function createLayoutPersistence({
    */
   let loadedUpdatedAt: string | null = null
 
-  /**
-   * 将远端布局与默认值深度合并，确保所有字段存在且结构合法。
-   * 处理 floors / haConfig / statsSensors / dashboardFooter / 各类安全配置、
-   * 导航 tab、地震、agent、频道、房间统计等字段的合并与规范化。
-   * @param layout 远端原始布局
-   * @returns 合并默认值后的布局对象
-   */
   function mergeLayoutWithDefaults(layout: Record<string, unknown>) {
     const securityEmergency = layout.securityEmergency as Record<string, unknown> | undefined
     const haConfig = layout.haConfig as Record<string, unknown> | undefined
@@ -1046,8 +940,6 @@ export function createLayoutPersistence({
       lightOffBackgroundUrl:
         normalizeDisplayBackdropUrl(layout.lightOffBackgroundUrl) ?? getDefaultLayout().lightOffBackgroundUrl,
       rightPanelWidgets: sanitizePanelWidgets(layout.rightPanelWidgets),
-      // 侧边栏页面背景：缺失保持 undefined（旧观感），给了才归一化。
-      // `cloneLayoutForApi` 会深拷整个 config，归一化后的对象原样上行；旧后端宽表不丢键。
       ...sidebarBackgroundField(layout.sidebarBackground),
       securityEmergency: normalizeSecurityEmergency({
         ...getDefaultLayout().securityEmergency,
@@ -1142,24 +1034,16 @@ export function createLayoutPersistence({
     return merged
   }
 
-  /**
-   * 从 API 原始 layout 合并默认值。
-   * @param raw API 返回的原始 layout 对象
-   * @returns 合并后的 layout
-   */
   function applyLayoutFromRaw(raw: Record<string, unknown>) {
     return {
       layout: mergeLayoutWithDefaults(raw),
     }
   }
+
   /**
    * 把一次成功的加载结果应用到本地状态。
-   *
    * 独立成函数是为了让在途请求的 IIFE 只剩「取数 + 错误分级」，避免一个几百行的匿名
-   * 箭头函数把成功路径埋在中间。
-   * 竞态保护留在调用点：requestId 与方案都未变化才算有效响应。
-   * @param payload 接口返回的 data.data
-   * @param profile 发起请求时的方案 ID
+   * 箭头函数把成功路径埋在中间。竞态保护留在调用点。
    */
   function applyLoadedProjectPayload(
     payload: { layout?: unknown; layoutParseError?: boolean; updatedAt?: string } | undefined,
@@ -1184,7 +1068,7 @@ export function createLayoutPersistence({
     applyTabletDefaultPerformanceMode(layoutConfig)
     void api.setActiveProject(profile).catch((e: unknown) => {
       const caughtMessage = e instanceof Error ? e.message : String(e)
-      logger.warn(`同步激活方案失败: ${caughtMessage}`)
+      logger.warn(`同步激活配置方案失败: ${caughtMessage}`)
     })
     if (onAfterLoad) void onAfterLoad()
     // 布局加载完成后同步一次远程访问地址给原生端（外网漫游取回入口）
@@ -1193,12 +1077,7 @@ export function createLayoutPersistence({
 
   /**
    * 加载失败的错误分级（401 / 未激活 / 其他）。
-   *
-   * 只有「其他」才把异常继续向上抛：App.vue 的 watch 是 fire-and-forget，抛出会变成
-   * unhandledrejection 被 client-log 当成前端异常上报；401 已由 api-client 统一处理
-   * （清登录态 + 跳登录页），这里只安静降级。
-   * @param err 捕获到的异常
-   * @param requestId 本次请求的序号（过期请求的错误直接丢弃）
+   * 只有「其他」才把异常继续向上抛；401 已由 api-client 统一处理，这里只安静降级。
    */
   function handleLoadConfigError(err: unknown, requestId: number): void {
     if (requestId !== loadConfigRequestId) return
@@ -1216,7 +1095,6 @@ export function createLayoutPersistence({
     logger.error('加载UI配置失败', err)
     notify(`加载配置失败: ${getApiErrorMessage(err, err instanceof Error ? err.message : undefined)}`, 'error')
     // 加载失败时不标记已加载：避免 dirty watch 生效后用户基于空配置编辑并保存覆盖服务端真实配置。
-    // 仅应用默认性能模式以保证 UI 可用，但 isConfigLoaded 保持 false 阻止自动保存。
     isConfigLoaded.value = false
     applyTabletDefaultPerformanceMode(layoutConfig)
     throw err
@@ -1224,12 +1102,7 @@ export function createLayoutPersistence({
 
   /**
    * 加载当前方案的布局配置。
-   * 关键路径，包含多重保护：
-   * - 200ms 防抖：合并快速连续调用（**所有等待者**共享同一次结果）
-   * - 在途请求去重：并发调用复用同一 Promise
-   * - requestId 竞态保护：方案切换后丢弃过期响应
-   * - layoutParseError 容错：JSON 损坏时提示并回退空布局
-   * @returns 加载完成的 Promise
+   * 关键保护：200ms 防抖（所有等待者共享同一次结果）、在途请求去重、requestId 竞态保护、layoutParseError 容错。
    */
   function loadConfig(): Promise<void> {
     const authStore = useAuthStore()
@@ -1257,8 +1130,7 @@ export function createLayoutPersistence({
     const rejectAll = (err: unknown) => {
       for (const waiter of waiters) waiter.reject(err)
     }
-    // 复用在途请求，避免重复拉取；仅当目标方案一致时才复用，
-    // 否则方案切换后会复用旧方案的在途请求，导致新方案配置永不加载。
+    // 复用在途请求（仅当目标方案一致时），避免方案切换时复用旧方案响应
     if (loadConfigInFlight && loadConfigInFlightProfile === activeProfileId.value) {
       try {
         await loadConfigInFlight
@@ -1306,7 +1178,7 @@ export function createLayoutPersistence({
     } catch (err) {
       rejectAll(err)
     } finally {
-      // 仅当未被更新的在途请求替换时才清理，避免误清新请求的去重状态
+      // 仅当未被更新的在途请求替换时才清理
       if (loadConfigInFlight === inFlight) {
         loadConfigInFlight = null
         loadConfigInFlightProfile = null
@@ -1316,18 +1188,12 @@ export function createLayoutPersistence({
 
   /**
    * 保存当前布局到服务端。
-   * 流程：HA URL 校验 -> 克隆清理 -> 锚点规范化 -> saveProject 写入。
-   * silent=true 时不弹「成功」Toast；校验/API 失败仍会 toast，并返回 false（不抛异常）。
    * 调用方必须检查返回值，勿把 false 当成成功。
-   * 并发 coalesce：在途期间再次调用标记 needsResave；循环用最新 layoutConfig 再存，
-   * 结束后若仍有排队（竞态）则递归再存一次。
-   * @param silent 是否静默成功（不弹成功 Toast）
-   * @returns 是否保存成功（最终一次写入的结果）
+   * - silent=true 时不弹「成功」Toast；校验/API 失败仍会 toast，并返回 false。
+   * - 并发 coalesce：在途期间再次调用标记 needsResave；循环用最新 layoutConfig 再存。
    */
   async function saveConfig(silent = false): Promise<boolean> {
-    // 配置尚未加载完成（首屏 / 切换方案 / 上次加载失败）：layoutConfig 还是默认值或旧方案，
-    // 此时写库会用这份「假数据」整份覆盖服务端布局。统一在入口拦下，
-    // 避免每个调用点各写一遍 isConfigLoaded 判断（漏一个就等于给了破窗）。
+    // 配置尚未加载完成：layoutConfig 还是默认值或旧方案，此时写库会用这份「假数据」整份覆盖服务端布局。
     if (!isConfigLoaded.value) {
       if (!isConfigLoading.value) void loadConfig()
       if (!silent) {
@@ -1338,7 +1204,7 @@ export function createLayoutPersistence({
       }
       return false
     }
-    // 在途：合并排队，结束后若仍需再存则递归（避免复用旧快照丢更新）
+    // 在途：合并排队，结束后若仍需再存则递归
     if (saveConfigInFlight) {
       saveConfigNeedsResave = true
       if (!silent) saveConfigQueuedSilent = false
@@ -1380,8 +1246,6 @@ export function createLayoutPersistence({
             loadedUpdatedAt = String(response?.data?.data?.updatedAt ?? '').trim() || loadedUpdatedAt
             if (activeProfileId.value !== targetProfileId) {
               // 保存期间切换了方案：这次写入落在旧方案上，已不属于「当前」状态。
-              // 若继续执行下面的副作用，会把新方案刚载入的干净状态标成已保存
-              // （layoutDirty=false）、并把新方案的 externalUrl 推给原生端。
               logger.warn(
                 `保存期间切换了方案（${targetProfileId} -> ${activeProfileId.value}），` +
                   '本次写入已落库，但不再更新当前方案的脏标记与原生端入口',
@@ -1448,12 +1312,7 @@ export function createLayoutPersistence({
     return saveConfigInFlight
   }
 
-  /**
-   * saveConfig 的别名，默认 silent=true（不弹成功 Toast）。
-   * 失败仍会 toast 并返回 false；调用方必须检查返回值。
-   * @param silent 是否静默成功，默认 true
-   * @returns 是否保存成功
-   */
+  /** saveConfig 的别名，默认 silent=true（不弹成功 Toast）。失败仍会 toast 并返回 false。 */
   function saveLayout(silent = true): Promise<boolean> {
     return saveConfig(silent)
   }
@@ -1470,8 +1329,6 @@ export function createLayoutPersistence({
 /* ------------------------------------------------------------------
  * create-layout-profile-actions
  * ------------------------------------------------------------------ */
-
-/* ── 原 布局方案 CRUD 与切换 的实现 ── */
 
 /** 方案摘要信息 */
 interface LayoutProfileSummary {
@@ -1499,9 +1356,7 @@ interface LayoutProfileActionsDeps {
 }
 
 /**
- * 布局方案 CRUD 与切换（layout 拆分模块）。
- *
- * @param deps 依赖注入参数
+ * 布局方案 CRUD 与切换。
  * @returns availableProfiles / fetchProfiles / createProfile / deleteProfile / switchProfile / maybeActivateProfileHomeMode
  */
 export function createLayoutProfileActions(deps: LayoutProfileActionsDeps) {
@@ -1539,10 +1394,7 @@ export function createLayoutProfileActions(deps: LayoutProfileActionsDeps) {
     return mode || null
   }
 
-  /**
-   * 若当前方案绑定了自动激活家庭模式，则触发激活。
-   * 仅在 autoActivate=true 且 onSwitch 非空时执行；失败仅警告不阻断流程。
-   */
+  /** 若当前方案绑定了自动激活家庭模式，则触发激活。失败仅警告不阻断流程。 */
   async function maybeActivateProfileHomeMode() {
     const modeId = profileHomeModeToActivate()
     if (!modeId) return
@@ -1555,10 +1407,7 @@ export function createLayoutProfileActions(deps: LayoutProfileActionsDeps) {
     }
   }
 
-  /**
-   * 拉取服务端方案列表并更新 availableProfiles。
-   * 失败时通过 handleApiError 统一处理。
-   */
+  /** 拉取服务端方案列表并更新 availableProfiles。失败时通过 handleApiError 统一处理。 */
   async function fetchProfiles() {
     isProfilesLoading.value = true
     profilesLoadError.value = ''
@@ -1590,8 +1439,7 @@ export function createLayoutProfileActions(deps: LayoutProfileActionsDeps) {
   }
 
   /**
-   * 删除指定方案。default 方案不可删除。
-   * 删除当前激活方案时自动切换回 default。
+   * 删除指定方案。default 方案不可删除。删除当前激活方案时自动切换回 default。
    * @param id 方案 ID
    * @returns 是否删除成功
    */
@@ -1612,8 +1460,7 @@ export function createLayoutProfileActions(deps: LayoutProfileActionsDeps) {
 
   /**
    * 切换到指定方案。
-   * 依次：更新本地 ID -> 写入存储 -> 标记配置未加载 -> 同步服务端激活态 ->
-   * 重载配置 -> 按绑定激活家庭模式 -> 绑定当前终端到该方案。
+   * 依次：更新本地 ID -> 写入存储 -> 标记配置未加载 -> 同步服务端激活态 -> 重载配置 -> 按绑定激活家庭模式 -> 绑定当前终端到该方案。
    * @param id 目标方案 ID
    */
   async function switchProfile(id: string): Promise<void> {
