@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
@@ -198,6 +199,50 @@ def _create_admin_session(
     return token
 
 
+def _sync_admin_to_homeos(
+    settings,
+    *,
+    username: str,
+    email: str,
+    password: str,
+) -> None:
+    """把首次创建的管理员同步为同机主应用（8801）账号。
+
+    未配置地址或令牌时静默跳过；主应用不可达 / 已初始化 / 已有同账号都只记日志，
+    不阻断商店本次初始化（商店管理员本身已成功落库）。
+    """
+    base = (getattr(settings, "homeos_app_url", "") or "").strip().rstrip("/")
+    token = (getattr(settings, "homeos_sync_token", "") or "").strip()
+    if not base or not token:
+        logger.info("未配置主应用同步，跳过 8801 账号同步 username=%s", username)
+        return
+    try:
+        with httpx.Client(timeout=5.0) as client:
+            response = client.post(
+                f"{base}/api/v1/setup/store-admin",
+                json={"username": username, "email": email, "password": password},
+                headers={"X-HomeOS-Store-Sync-Token": token},
+            )
+    except httpx.HTTPError as error:
+        logger.warning("同步管理员到主应用失败：无法连接 %s（%s）", base, error)
+        return
+    if response.status_code >= 400:
+        logger.warning(
+            "同步管理员到主应用被拒 status=%s body=%s",
+            response.status_code,
+            response.text[:200],
+        )
+        return
+    try:
+        data = response.json()
+    except ValueError:
+        data = {}
+    if isinstance(data, dict) and data.get("created"):
+        logger.info("商店管理员已同步为主应用账号 username=%s", username)
+    else:
+        logger.info("主应用已存在账号或已初始化，跳过同步 username=%s result=%s", username, data)
+
+
 @router.post("/admin", status_code=status.HTTP_201_CREATED)
 def setup_admin(
     payload: SetupAdminRequest,
@@ -252,6 +297,12 @@ def setup_admin(
     guard.consume()
 
     logger.info("商店管理员初始化成功 username=%s email=%s", payload.username, email)
+    _sync_admin_to_homeos(
+        settings,
+        username=payload.username,
+        email=email,
+        password=payload.password,
+    )
     response = JSONResponse(
         {
             "account": {

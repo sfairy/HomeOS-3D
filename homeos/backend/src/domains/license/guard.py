@@ -26,6 +26,7 @@ LICENSE_EXEMPT_EXACT = frozenset(
         "/health/ready",
         "/metrics",
         "/api/v1/setup/status",
+        "/api/v1/setup/store-admin",
         "/api/v1/auth/register",
         "/api/v1/auth/verification",
         "/api/v1/auth/login",

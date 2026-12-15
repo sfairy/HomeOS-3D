@@ -190,6 +190,29 @@ class PublicMemberResponse(BaseModel):
     isActive: bool = True
 
 
+class StoreAdminSyncRequest(BaseModel):
+    """商店首次初始化管理员时同步过来的账号（服务端内部调用）。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=3, max_length=64)
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_policy(cls, value: str) -> str:
+        return _check_password_policy(value)
+
+    @model_validator(mode="after")
+    def normalize(self) -> StoreAdminSyncRequest:
+        self.username = _clean_username(self.username)
+        self.email = self.email.strip().lower()
+        if not EMAIL_PATTERN.match(self.email):
+            raise ValueError("请输入有效的邮箱地址。")
+        return self
+
+
 class SetupStatusResponse(BaseModel):
     initialized: bool
 
@@ -203,6 +226,7 @@ __all__ = [
     "PublicMemberResponse",
     "RegisterRequest",
     "SetupStatusResponse",
+    "StoreAdminSyncRequest",
     "UserResponse",
     "VerificationRequest",
 ]

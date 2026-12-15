@@ -51,6 +51,7 @@ from ...core.text import normalize_referral_code
 from ...security import password_gate
 from ...security.passwords import hash_password, needs_rehash, verify_password
 from ...security.request_security import resolve_client_ip
+from ..setup import _sync_admin_to_homeos
 
 
 def _find_account_by_login(session, account_key: str) -> Account | None:
@@ -205,6 +206,14 @@ def login(payload: LoginRequest, request: Request, session: DbSession) -> Respon
 
     token = _create_session(session, request, account)
     session.commit()
+    if account.is_admin and account.username:
+        # 兼容升级前已建好的管理员：首次登录商店时补同步到同机主应用（幂等）。
+        _sync_admin_to_homeos(
+            request.app.state.settings,
+            username=account.username,
+            email=account.email,
+            password=payload.password,
+        )
     permanent, temporary = _account_license_state(session, account)
     response = JSONResponse(
         account_state_payload(

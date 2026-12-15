@@ -6,6 +6,7 @@
  * 用法：`bun run dev [--lan|--backend-only|--debug|--no-watch-build]`。
  */
 import { spawn, spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -682,6 +683,9 @@ async function main() {
     delete baseEnvironment[key]
   }
 
+  // 商店首次初始化管理员时通过这枚令牌把账号同步到同机主应用（8801/8805 可直接登录）。
+  const storeSyncToken = process.env.HOMEOS_STORE_SYNC_TOKEN?.trim() || randomBytes(24).toString('hex')
+
   const appEnvironment = {
     ...baseEnvironment,
     HOMEOS_DATA_DIR: path.join(HOMEOS_APP, 'data'),
@@ -689,6 +693,7 @@ async function main() {
     HOMEOS_PORT: APP_PORT,
     HOMEOS_HOST: options.host,
     HOMEOS_RELOAD: '1',
+    HOMEOS_STORE_SYNC_TOKEN: storeSyncToken,
     PYTHONPATH: APP_BACKEND,
     ...licenseOverrides,
   }
@@ -699,6 +704,8 @@ async function main() {
     STORE_LICENSE_KEYS_DIR: path.join(HOMEOS_STORE, 'keys', 'local'),
     STORE_HOST: options.host,
     STORE_PORT,
+    STORE_HOMEOS_APP_URL: `http://127.0.0.1:${APP_PORT}`,
+    STORE_HOMEOS_SYNC_TOKEN: storeSyncToken,
     PYTHONPATH: STORE_BACKEND,
     STORE_RELOAD: process.env.STORE_RELOAD ?? '1',
     STORE_MAIL_MODE: process.env.STORE_MAIL_MODE ?? 'log',

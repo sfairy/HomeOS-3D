@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -31,6 +32,7 @@ from .schemas.auth import (
     ProfileUpdateRequest,
     RegisterRequest,
     SetupStatusResponse,
+    StoreAdminSyncRequest,
     UserResponse,
     VerificationRequest,
 )
@@ -210,6 +212,107 @@ def setup_status(request: Request, response: Response) -> SetupStatusResponse:
     with request.app.state.database.session_factory() as session:
         initialized = _has_any_user(session) and _claimable_credentialless_user(session) is None
         return SetupStatusResponse(initialized=initialized)
+
+
+def _sync_store_admin_in_transaction(
+    session_factory,
+    username: str,
+    email: str,
+    raw_password: str,
+) -> dict[str, Any]:
+    """把商店首次管理员同步成本机账号（幂等）。
+
+    - 本机尚无可用账号（或仅有可接管的无凭据行）：建号 / 接管，角色为 ADMIN；
+    - 已存在同邮箱或同账号名的用户：不覆盖密码，直接返回已存在；
+    - 本机已有其他账号：不新建，避免商店初始化意外改写已有部署。
+    """
+    with session_factory() as session:
+        session.commit()
+        session.execute(text("BEGIN IMMEDIATE"))
+        claim = _claimable_credentialless_user(session)
+        existing = session.scalar(
+            select(User).where(or_(User.username == username, func.lower(User.email) == email))
+        )
+        if existing is not None and (claim is None or existing.id != claim.id):
+            result = {
+                "created": False,
+                "reason": "exists",
+                "userId": existing.id,
+                "username": existing.username,
+                "email": existing.email,
+            }
+            session.rollback()
+            return result
+        if claim is not None:
+            user = claim
+            user.username = username
+            user.email = email
+            user.password = hash_password(raw_password)
+            user.is_active = True
+            user.email_verified_at = datetime.now(UTC)
+            created = False
+        elif _has_any_user(session):
+            session.rollback()
+            return {"created": False, "reason": "app_initialized"}
+        else:
+            user = User(
+                username=username,
+                email=email,
+                password=hash_password(raw_password),
+                is_active=True,
+                email_verified_at=datetime.now(UTC),
+                role="ADMIN",
+            )
+            session.add(user)
+            created = True
+        try:
+            session.flush()
+        except IntegrityError as error:
+            session.rollback()
+            raise BusinessException(ErrorCode.CONFLICT, api_error("AUTH_ACCOUNT_TAKEN")) from error
+        user_id, saved_username, saved_email = user.id, user.username, user.email
+        session.commit()
+        return {
+            "created": created,
+            "reason": "created" if created else "claimed",
+            "userId": user_id,
+            "username": saved_username,
+            "email": saved_email,
+        }
+
+
+@router.post("/setup/store-admin", status_code=status.HTTP_200_OK)
+async def sync_store_admin(
+    payload: StoreAdminSyncRequest,
+    request: Request,
+) -> dict[str, Any]:
+    """商店首次初始化管理员后，把同一账号同步为本机管理员（服务端调用）。
+
+    仅接受带共享内部令牌（``HOMEOS_STORE_SYNC_TOKEN``）的请求；令牌未配置时
+    端点关闭，防止任意来源在首装窗口抢先创建账号。
+    """
+    expected = (request.app.state.settings.store_sync_token or "").strip()
+    provided = (request.headers.get("X-HomeOS-Store-Sync-Token") or "").strip()
+    if not expected or not provided or not hmac.compare_digest(provided, expected):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="缺少或错误的主应用同步令牌。",
+        )
+    result = await run_db(
+        _sync_store_admin_in_transaction,
+        request.app.state.database.session_factory,
+        payload.username,
+        payload.email,
+        payload.password,
+    )
+    if result.get("created") or result.get("reason") == "claimed":
+        request.app.state.global_log.append(
+            "success",
+            "系统后台",
+            "账号",
+            f"已从商店管理员同步创建本机账号 {payload.username}",
+        )
+    return result
 
 
 @router.post(

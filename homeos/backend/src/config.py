@@ -250,6 +250,9 @@ class Settings:
     #: 慢查询阈值（毫秒）：单条 SQL 超过它就计一次并打一条 WARNING。见
     #: ``platform/core/runtime/observability``；设为 1 等于记录所有语句耗时。
     slow_db_query_ms: int = 100
+    #: 商店首次初始化管理员时同步本机账号的内部令牌（``HOMEOS_STORE_SYNC_TOKEN``）。
+    #: 为空时同步端点关闭（fail-closed），不影响正常的注册 / 登录流程。
+    store_sync_token: str = ""
     #: 会话令牌 Cookie（homeos-3d 原生口径：``sessions`` 表的不透明令牌）。
     #: 内嵌网页的独立源（如 ``https://embed.home.example``）。为空表示不启用独立源，
     #: iframe 走同源反代（由 CSP sandbox 强制 opaque origin）。
@@ -614,6 +617,7 @@ def load_settings() -> Settings:
         slow_db_query_ms=_environment_int("HOMEOS_SLOW_DB_QUERY_MS", 100, minimum=1, maximum=60000),
         embed_origin=os.getenv("HOMEOS_EMBED_ORIGIN", "").strip().rstrip("/"),
         cookie_domain=os.getenv("COOKIE_DOMAIN", "").strip(),
+        store_sync_token=os.getenv("HOMEOS_STORE_SYNC_TOKEN", "").strip(),
         cookie_name=os.getenv("COOKIE_NAME", "auth_token").strip() or "auth_token",
         csrf_cookie_name=os.getenv("CSRF_COOKIE_NAME", "csrf_token").strip() or "csrf_token",
         csrf_header_name=os.getenv("CSRF_HEADER_NAME", "X-CSRF-Token").strip() or "X-CSRF-Token",

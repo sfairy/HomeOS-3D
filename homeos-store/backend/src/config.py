@@ -205,6 +205,10 @@ class StoreSettings:
     setup_token: str = ""
     #: 是否允许「本机直连免引导密钥」。默认关闭：回环对端证明不了请求来自本机，初始化会创建第一个管理员。
     allow_local_setup: bool = False
+    #: 同机主应用（HomeOS 8801）地址与内部同步令牌：首次管理员创建后同步为本机账号。
+    #: 任一为空则跳过同步（云端独立部署的商店不需要配置）。
+    homeos_app_url: str = ""
+    homeos_sync_token: str = ""
 
     mail_mode: str = "log"
     #: 仅本机首装用：``mail_mode=log`` 时是否允许把明文验证码写进日志。默认关闭（fail-closed）。
@@ -402,6 +406,8 @@ def _env_core_values() -> dict[str, Any]:
         "schema_mode": (_env_str("STORE_SCHEMA_MODE", "auto") or "auto").strip().lower(),
         "setup_token": _env_str("STORE_SETUP_TOKEN", ""),
         "allow_local_setup": _env_bool("STORE_ALLOW_LOCAL_SETUP", False),
+        "homeos_app_url": _env_str("STORE_HOMEOS_APP_URL", "").rstrip("/"),
+        "homeos_sync_token": _env_str("STORE_HOMEOS_SYNC_TOKEN", ""),
         "products_cache_ttl_seconds": _env_int("STORE_PRODUCTS_CACHE_TTL_SECONDS", 5, minimum=0, maximum=300),
     }
 
