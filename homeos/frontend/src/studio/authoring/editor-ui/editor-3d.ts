@@ -1,10 +1,4 @@
-/**
- * 3D 视口内的物品编辑：坐标换算、选中桥、叠层选项、状态读取、看门狗与装配。
- *
- * 为什么是一个文件：这些部分共享 `StudioAppRuntime` 与同一套相机/几何快照，
- * 装配顺序（arm → refresh → dispose）不可拆。按体量拆成 7 个文件后，
- * 每个文件头都写着「从 editor-3d-wiring 拆出」，说明拆分依据不是职责。
- */
+/** 3D 视口内的物品编辑：坐标换算、选中桥、叠层选项、状态读取、看门狗与装配。 */
 
 import * as THREE from '/static/vendor/three/0.187.0/three.module.min.js'
 import { type StudioAppRuntime } from '../app-runtime/contract'
@@ -44,15 +38,7 @@ import { isItemEditable, isItemInLibraryScope, isItemShown } from '../items/plac
 import { layoutEditorLabels, type EditorLabelAnchor, type EditorLabelPlacement } from './editor-labels'
 import { createLightToolbar, createToolbarOptions } from './light-toolbar'
 
-/**
- * 3D 视口编辑的坐标换算（从 `editor-3d-wiring` 拆出）。
- *
- * 世界坐标一律经过**楼层世界矩阵**：多楼层时楼层组带平移（全楼视图还有堆叠偏移），
- * 只用 `(x - origin) / ppm` 会把「二层右后角的柜子」拖到一层去 —— 早期版本就是这样。
- *
- * 拆成多个小工厂（投影 / 平面 / 拾取）而不是一个巨对象，是为了每段都能单独读：
- * 这些函数只做换算，不做决策。
- */
+/** 3D 视口编辑的坐标换算（世界坐标一律经过楼层世界矩阵，不能只用 `(x - origin) / ppm`；拆成多个小工厂只做换算，不做决策）。 */
 
 type SceneObjectLike = Record<string, unknown>
 type PlanPoint = { x: number; y: number; elevation: number; rotation: number }
@@ -428,14 +414,7 @@ function createGeometry(runtime: StudioAppRuntime, canvas: HTMLCanvasElement, de
   }
 }
 
-/**
- * 3D 视口编辑的选中桥（从 `editor-3d-wiring` 拆出）。
- *
- * 三件事：
- * 1. 把「场景树里的对象」和「状态里的 item id」对上（旧缓存 / 合批实例缺 tag，要回填）；
- * 2. 选中时重建场景（让选中项退出合批，这样才有描边与可拖对象）；
- * 3. 拖动期间按 id 取三维对象，写字状态时同步朝向。
- */
+/** 3D 视口编辑的选中桥（将场景对象与 item id 对上、选中时重建场景、拖动期间同步朝向）。 */
 
 export interface SelectionBridge {
   ids: () => string[]
@@ -576,16 +555,7 @@ export function writeItemState(
   }
 }
 
-/**
- * 3D 叠层的选项装配（从 `editor-3d-wiring` 拆出）。
- *
- * 选项对象里全是箭头函数，一个函数写下来必然超长；这里按用途拆成三块再合并：
- * - 移动 / 旋转 / 吸附（`createTransformOptions`）
- * - 离地 / 地面吸附 / 手势校验（`createElevationOptions`）
- * - 事务 / 拾取 / 避让（`createBindingOptions`）
- *
- * 每块只依赖 `geometry` 与 `selection`，不含算法。
- */
+/** 3D 叠层的选项装配（按用途拆成移动旋转吸附 / 离地手势校验 / 事务拾取避让三块，每块只依赖 geometry 与 selection）。 */
 
 export interface TransactionState {
   snapshot: unknown
@@ -778,13 +748,8 @@ function createBindingOptions(deps: OverlayOptionDeps) {
     isEditable: () => !runtime.isEmbeddedStage && !runtime.appCtx.isInteractionLocked,
     focusItem: (id: string) => focusSceneItem(runtime, geometry, id),
     /**
-     * `Alt + 方向键` 的倾斜微调：写文档 + 立刻修正现场对象。
-     *
-     * 三条约束：
-     * - 只对三轴物件生效（灯 / 安防 / 结构件有各自的自由度）；
-     * - 走同一个事务，撤销能回退；
-     * - 写完立刻对 `liveObject` 重算朝向与枢轴 —— 只改状态的话，
-     *   下一帧重建之前画面不会动，用户会以为「按键没反应」。
+     * `Alt + 方向键` 的倾斜微调（只对三轴物件生效、走事务、
+     * 写完立刻重算 liveObject 朝向与枢轴 —— 只改状态会让用户以为按键没反应）。
      */
     tiltBy: (axis: 'verticalRotation' | 'rollRotation', deltaDegrees: number) => {
       const id = selection.ids()[0]
@@ -843,13 +808,7 @@ function createOverlayOptions(deps: OverlayOptionDeps): Editor3DOverlayOptions {
   }
 }
 
-/**
- * 3D 叠层的「读取状态」与「离地吸附目标」（从 `editor-3d-wiring` 拆出）。
- *
- * 这两块都是决策而不是换算：`readOverlayState` 决定手柄显不显示、能不能拖、显示什么文案；
- * `elevationTargetsOf` 决定离地拖动会吸到地板还是桌面上。放在一起是因为它们共用
- * 同一份「物件 / 包围盒 / 相机」的上下文。
- */
+/** 3D 叠层的读取状态与离地吸附目标（共用物件 / 包围盒 / 相机上下文）。 */
 
 /** 模型装载中（pending / queued / active 任一非零）：此时改几何画面上看不到。 */
 export function modelPendingOf(runtime: StudioAppRuntime): boolean {
@@ -915,16 +874,8 @@ function selectedSingleId(selectedIds: string[]): string | null {
   return selectedIds.length === 1 ? selectedIds[0] : null
 }
 
-/**
- * 离地手柄的类型 / 作用域门控（`fS` 的前半段）。为什么单独成函数：这五条判定
- * 是**并列的排除项**，摊在 `readOverlayState` 里会让主线淹没在条件里。
- *
- * 1. 必须在当前素材分类作用域内（`Or`）——「家居」分类下选中一盏灯不会有离地手柄；
- * 2. 灯具不走这里（`fe.has`）——它们的离地高度在灯带工具条的 move 模式里拖；
- * 3. 庭院绘制没有「离地」语义；
- * 4. 楼板洞口 / 平面文字不是实体；
- * 5. 被「已放置」隐藏的物件本次编辑内不参与编辑（`En`）。
- */
+/** 离地手柄的类型 / 作用域门控（五条并列排除项，单独成函数避免淹没主线）：
+ * 必须在素材分类作用域内、非灯具、非庭院绘制、非楼板洞口/平面文字、未被隐藏。 */
 function heightHandleAllowed(runtime: StudioAppRuntime, item: SceneObjectLike): boolean {
   if (!isItemInLibraryScope(runtime.appCtx, item)) return false
   if (isLightItem(item)) return false
@@ -1066,13 +1017,7 @@ export function isLightItem(item: SceneObjectLike | undefined): boolean {
   return !!item && lampItemTypeSet.has(String(item.type || ''))
 }
 
-/**
- * 3D 编辑叠层的兜底看门狗（相机签名 + 降频轮询）。
- *
- * 从 `editor-3d-wiring` 拆出的原因有两个：
- * 1. 长度 —— 它自带一整套定时器 / 帧句柄状态，混在绑定函数里会把两者都顶过复杂度门禁的长度阈值；
- * 2. 职责 —— 这里只回答「叠层该不该重排」，不关心叠层由谁画、画了什么。
- */
+/** 3D 编辑叠层的兜底看门狗（相机签名 + 降频轮询，只回答「叠层该不该重排」）。 */
 
 /**
  * 相机 / 画布签名：任何一个数变了，叠层的投影就不再成立。
@@ -1180,14 +1125,7 @@ interface OverlayWatchdog {
   dispose: () => void
 }
 
-/**
- * 交互窗口内按帧检查、静置后降到 5Hz 的看门狗。
- *
- * 为什么必须降频：SPA 里这个 rAF 永不停止，一台 24/7 的墙上平板光看门狗就是每天五百万次
- * 唤醒，而它绝大部分时间只是在比对 51 个浮点数。画面一旦真的变化（相机被拖 / 视角动画 /
- * 场景重建）都会有主相机出图，`installOverlayRefreshHook` 会先一步调用 `update()` 并
- * `touch()` 这里，所以降频不会让叠层变迟钝。
- */
+/** 看门狗：交互窗口内按帧、静置后降到 5Hz（SPA 不降频墙上平板每天五百万次唤醒；画面真变化由 installOverlayRefreshHook 先一步 update + touch，降频不迟钝）。 */
 function createOverlayWatchdog(
   runtime: StudioAppRuntime,
   doc: Document | undefined,
@@ -1286,11 +1224,7 @@ interface EditorOverlayRead {
   topElevation: number
 }
 
-/**
- * 叠层选项 = 拖动手势需要的全部回调（`DragControllerOptions`）+ 叠层自身需要的 DOM / 投影。
- *
- * 直接继承而不是重抄一遍：两边字段名完全一致，抄两份只会在改签名时漏掉一处。
- */
+/** 叠层选项 = DragControllerOptions 的超集（直接继承避免签名漏改）。 */
 interface Editor3DOverlayOptions extends DragControllerOptions {
   /** 叠层的宿主（通常是 `#preview-3d`）。 */
   host: HTMLElement
@@ -1398,20 +1332,7 @@ function orbitOf(
   return active ? (options.orbitPoint?.() ?? null) : null
 }
 
-/**
- * 组装这一帧需要避让排版的标签（与上游同一组）：高度数值 + 中心十字文案。
- *
- * 灯带 gizmo 的标签由 `editor-light-toolbar` 自己排版（它也有自己的 obstacles），
- * 所以这里只放叠层自己的两个。
- */
-/**
- * 标签尺寸测量缓存。
- *
- * `buildOverlayLabels` 需要「这个数值牌有多宽」才能做避让。原实现每帧在**写完文本之后**
- * 读 `offsetWidth` —— 同一任务里的写入→读取会让浏览器强制同步布局，相机阻尼滑行时
- * 就是每秒 60 次。这里按文本缓存：文本不变就不读；文本变了也只读一次，
- * 且调用点已挪到所有 DOM 写入之前（读取不再把布局标脏）。
- */
+/** 标签尺寸测量缓存（按文本缓存，避免每帧读完文本后读 offsetWidth 触发强制同步布局）。 */
 interface LabelMetrics {
   text: string
   width: number
@@ -1515,11 +1436,7 @@ function renderOverlay(
   drag: DragController,
   state: { orbitUntil: number; previous: Map<string, { x: number; y: number }> },
 ): void {
-  /*
-   * 先读后写：这一帧需要的布局读数（标签尺寸 / 宿主尺寸 / 避让矩形）必须在任何 DOM
-   * 写入之前取走。写在前面会把布局标脏，之后的每次读都要浏览器同步重排一遍 ——
-   * 相机阻尼滑行时那边是每秒 60 次强制布局。
-   */
+  /* 先读后写：所有布局读数必须在 DOM 写入之前取走，避免触发强制同步布局。 */
   const read = options.read()
   const labelMetrics = {
     height: measureLabel(dom.heightValue, 90, 18),
@@ -1572,18 +1489,7 @@ interface OverlayHandlers {
   handlePointerDown: (kind: GestureKind) => (event: PointerEvent) => void
 }
 
-/**
- * 这次 pointerdown 是否应该走 3D 编辑：
- * 必须可编辑、左键、无修饰键，且**点在画布本身**（不是宿主的其它子节点）。
- *
- * 为什么必须限定画布：拾取监听挂在 `renderer.domElement` 上，而这里的宿主
- * `#preview-3d` 里还有基础光调节面板、工作区切换条等可点节点。只判「不是叠层」的话，
- * 点一下这些面板就会被当成「点了空白」→ 取消选中 → 旋转环与离地箭头一起消失。
- *
- * 叠层自己的手柄 / 工具条 / gizmo 圆环也要排除：它们的 pointerdown 会先冒到宿主捕获阶段，
- * 若这里也记一笔按下点，抬起时就会凭空多出一次「点击」—— 把手柄下方那个物件选中/取消选中。
- * `editor-light-gizmo` 必须一并排除：它和叠层是兄弟节点，不属于 `.editor-3d-overlay`。
- */
+/** 这次 pointerdown 是否应该走 3D 编辑：必须可编辑、左键、无修饰键，且点在画布本身（不是宿主的其它子节点或叠层/工具条/gizmo）。 */
 function isPrimaryPointer(disposed: boolean, options: Editor3DOverlayOptions, event: PointerEvent): boolean {
   if (disposed || !options.isEditable()) return false
   if (event.button !== 0 || event.ctrlKey || event.metaKey) return false
@@ -1601,18 +1507,13 @@ function createHandlers(
   isDisposed: () => boolean,
   showOrbit: () => void,
 ): OverlayHandlers {
-  /**
-   * 按下画布时的位置。只在这里记一笔，真正的选择判定放到 pointerup ——
-   * 「按一下就清选中」和「转个视角就清选中」是同一个 bug 的两种表现。
-   */
+  // 按下画布只记一笔，选择判定放到 pointerup（避免「转视角也清选中」的 bug）。
   let press: { pointerId: number; clientX: number; clientY: number; shiftKey: boolean } | null = null
 
   const pointerDown = (event: PointerEvent): void => {
     if (!isPrimaryPointer(isDisposed(), options, event)) return
-    // `_0x5a64c7`：按下画布只记一笔并且亮中心十字（1.4s 后自己收），
-    // **不拾取、不改选中、不 stopPropagation** —— 左键按下必须留给 OrbitControls 转视角。
-    // 一旦在这里 stopPropagation，相机就再也转不动：灯位圆点由渲染钩子驱动仍会跟着相机走，
-    // 而 gizmo 依赖的选中/手势被打断，表现出来就是「灯在动、坐标系不动」。
+    // 只记位置 + 亮中心十字，不拾取/不改选中/不 stopPropagation —— 左键必须留给 OrbitControls 转视角
+    // （stopPropagation 后相机再也转不动，灯位圆点走渲染钩子仍跟着走，gizmo 却被打断）。
     showOrbit()
     press = {
       pointerId: event.pointerId,
@@ -1697,10 +1598,7 @@ function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3DOverlay
   const state = { orbitUntil: 0, previous: new Map<string, { x: number; y: number }>() }
   /** 中心十字的收起计时器（`_0x78bea4`）。 */
   let orbitTimer: ReturnType<typeof setTimeout> | null = null
-  /**
-   * 叠层重排不能让手势中断：这里在事件处理里同步跑，抛错会把同一次 pointerdown 的
-   * 其余监听（OrbitControls）一起打断，表现为「按一下整个预览卡住」。
-   */
+  /** 叠层重排同步跑：抛错会打断同次 pointerdown 的其余监听（OrbitControls），表现为预览卡住。 */
   const repaintOrbit = (): void => {
     try {
       renderOverlay(options, dom, drag, state)
@@ -1708,12 +1606,7 @@ function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3DOverlay
       console.warn('[studio] 中心十字重排失败', overlayError)
     }
   }
-  /**
-   * 亮中心十字：**立即重排一次**，1.4s 后再重排收起（`_0x78bea4` 的定时器）。
-   *
-   * 只写 `orbitUntil` 而不重排的话，相机不动就没有下一帧 —— 用户按下画布后
-   * 十字要等到下一次相机变化才出现，看起来像「没反应」。
-   */
+  /** 亮中心十字：立即重排 + 1.4s 后收起；只写 orbitUntil 不重排会让十字等到相机变化才出现（看起来没反应）。 */
   const showOrbit = (): void => {
     state.orbitUntil = Date.now() + ORBIT_MARKER_DURATION_MS
     repaintOrbit()
@@ -1730,13 +1623,8 @@ function createEditor3DOverlay(options: Editor3DOverlayOptions): Editor3DOverlay
     renderOverlay(options, dom, drag, state)
   }
 
-  /*
-   * 必须挂在**宿主**的捕获阶段，而不是画布上。
-   * OrbitControls 的 pointerdown 注册在画布上；同一个元素上的监听按注册顺序触发，
-   * 它是先注册的，挂在画布上就抢不到。宿主是画布的祖先，捕获阶段一定先跑 ——
-   * 这里只做「记下按下点 / 亮中心十字」，不拦截事件，所以左键拖动仍然是转视角
-   * （拾取同样发生在 pointerup，且挂在 `renderer.domElement` 上）。
-   */
+  // 必须挂在宿主捕获阶段（OrbitControls 注册在画布上且先注册，挂画布抢不到；
+  // 宿主是祖先，捕获先跑；这里只记按下点/亮十字不拦截，左键拖动仍是转视角）。
   options.host.addEventListener('pointerdown', handlers.pointerDown, { capture: true })
   window.addEventListener('pointermove', drag.move)
   window.addEventListener('pointerup', handlers.pointerUp)
@@ -1833,21 +1721,7 @@ function releasePointer(canvas: HTMLElement, pointerId: number): void {
   }
 }
 
-/**
- * 3D 视口编辑的装配层（`studio-app.js` 里 `createEditor3DOverlay({...})` 调用点的对应实现）。
- *
- * 职责边界刻意分开：
- * - `interaction/editor-picking.ts` 拾取（实例合批 / 祖先 tag / 包围盒回退）
- * - `interaction/editor-3d-gesture.ts` 几何（射线 / 平面 / 吸附）
- * - `ui/editor-3d-geometry.ts` 世界坐标换算（含楼层矩阵）
- * - `ui/editor-3d-selection.ts` 选中桥与场景索引
- * - `ui/editor-3d-overlay-state.ts` 叠层读取状态 / 离地目标 / 手势校验
- * - `ui/editor-3d-overlay.ts` 状态机与 DOM
- * - `ui/editor-3d-overlay-options.ts` 叠层选项装配
- * - `ui/editor-light-toolbar-options.ts` 灯带工具条选项装配
- *
- * 本文件只剩「事务 + 绑定生命周期」：不含算法，也不含回调拼装。
- */
+/** 3D 视口编辑的装配层（本文件只做事务 + 绑定生命周期，不含算法与回调拼装）。 */
 
 interface Editor3DBinding {
   update: () => void
@@ -2053,10 +1927,8 @@ function bindEditor3D(runtime: StudioAppRuntime): Editor3DBinding {
   const core = createBindingCore(runtime, canvas, host)
   const overlay = createOverlayBinding(runtime, canvas, host, core)
   const toolbar = createToolbarBinding(runtime, core)
-  // 上一次真正重排叠层时的相机签名。`update()` 自己写它，看门狗只比对 ——
-  // 否则「渲染末尾刷一次」与看门狗会在同一帧各写一次 DOM：两次读相机的时间点不同，
-  // 相机在阻尼滑行时每帧都会变，第二次写入就比第一帧晚半帧，整层灯位圆点会在两个
-  // 位置之间来回闪（这正是「旋转 / 缩放时灯光图抖动」的直接原因）。
+  // previousSignature 只由 update() 写，看门狗只比对 —— 否则渲染末尾与看门狗同帧各写一次 DOM，
+  // 阻尼滑行时两次读相机时间点不同，灯位圆点会在两个位置间闪（旋转/缩放时灯光图抖动的直接原因）。
   const previousSignature: number[] = new Array<number>(SIGNATURE_LENGTH).fill(0)
   writeCameraSignature(runtime, previousSignature)
   let watchdog: OverlayWatchdog | null = null

@@ -49,9 +49,7 @@ import { useEarthquakeStore } from '@/domain/earthquake/earthquake.store'
 import type { EarthquakeAlertPayload } from '@/kernel/earthquake'
 import { handleEntityFallbackFailure } from '@/domain/entity/sync-guards'
 
-/** 实体 WebSocket（Socket.IO）连接构建工具 */
-
-/** 构建前端 Socket.IO 连接参数（从 entities.store 抽离） */
+/** 构建前端 Socket.IO 连接参数 */
 export function buildEntitySocketUrl(): string | undefined {
   const direct = import.meta.env.VITE_BACKEND_URL?.trim()
   if (direct) return direct
@@ -133,7 +131,7 @@ export function buildEntitySocketOptions(auth: Record<string, unknown>, parser: 
   }
 }
 
-/** 实体状态更新核心逻辑（从 entities.store 抽离） */
+/** 实体状态更新核心逻辑 */
 
 const IMMEDIATE_DOMAINS = new Set<string>(EVENT_LOG_OVERLAY_DOMAINS)
 
@@ -174,19 +172,11 @@ function finalizeMergedEntity(mergedNew: HaEntityState | null | undefined): HaEn
   return next
 }
 
-/**
- * B4: 复合值递归浅比较已下沉到 @homeos/shared 的 attrValueEquals（前端乐观匹配与后端共享同一真相源）。
- * 维护点统一到 packages/shared/src/entity/attr-value-equals-util.ts，避免两处实现漂移。
- * 乐观匹配本身见 entity-store-optimistic.util 的 optimisticExpectationSatisfied。
- */
+/** 复合值浅比较已下沉到 @homeos/shared/attr-value-equals（前后端共享真相源，避免漂移）。 */
 
 /**
- * B4: 判断服务端推送是否与乐观预测一致。
- * expected 为预测的 state/attributes 并集；任一期望字段未被推送命中即视为未确认，
- * 保留乐观标记由 TTL 回滚兜底，避免无关推送提前终结乐观保护。
- *
- * 判定实现下沉到 ``optimisticExpectationSatisfied``：与「建立乐观态之前的短路」共用
- * 同一份真相源，避免两处判据漂移（一边允许跳过、另一边却认为未确认）。
+ * 判断服务端推送是否与乐观预测一致（实现下沉到 optimisticExpectationSatisfied，
+ * 与短路共用真相源避免漂移）。
  */
 function optimisticPushMatches(
   entry: OptimisticEntry | undefined,
@@ -229,11 +219,8 @@ function mergeUnconfirmedOptimistic(
   return next
 }
 
-/**
- * per-entity 应用核心：规范化 → 乐观匹配 → 合并 → 写缓存 → 通知判定 → totalCount → derived patch。
- * 单条与批量共用，收敛乐观匹配、shouldNotify、derived patch、totalCount、revision 递增等约 90% 重复逻辑；
- * 派发/聚合策略（即时通知 vs 批量 rAF、逐条 bump vs 批量 bump）由两路径各自保留。
- */
+/** per-entity 应用核心：规范化 → 乐观匹配 → 合并 → 写缓存 → 通知 → totalCount → derived patch；
+ * 单条与批量共用以收敛约 90% 重复逻辑，派发/聚合策略由两路径各自保留。 */
 interface EntityChangeOutcome {
   entityId: string
   mergedNew: HaEntityState | null
@@ -242,12 +229,7 @@ interface EntityChangeOutcome {
   countDelta: -1 | 0 | 1
 }
 
-/**
- * 删除事件的落库结果：清缓存 + 递减总数 + 派发一次「新态为空」的监听通知。
- *
- * 派发通知是必要的：看板/设备卡片都按「实体还在不在」决定要不要继续渲染，
- * 不通知的话它们会持有一份已经不在 store 里的 id，直到下一次全量重建。
- */
+/** 删除事件：清缓存 + 递减总数 + 派发「新态为空」的监听通知（看板/卡片据此决定渲染，必须派发）。 */
 function removalOutcome(
   deps: EntityStateUpdateDeps,
   entityId: string,
@@ -755,7 +737,6 @@ function bindEntitySocketDomainEvents(socket: Socket, ctx: EntitySocketHandlerCo
 }
 
 /* ── 原 ws-bind-ha-sync.ts 的实现 ── */
-/** entity WebSocket：HA 状态 / 全量同步 / 增量补发 */
 
 /** 暂存 delta 的上限：异常流量下宁可丢掉一部分（下次全量兜底），也不让内存无界增长。 */
 const MAX_PENDING_PRE_CHUNK_DELTAS = 2000
@@ -1208,19 +1189,12 @@ function bindEntitySocketHaSync(socket: Socket, ctx: EntitySocketHandlerContext,
 }
 
 /* ── 原 ws-bind-lifecycle.ts 的实现 ── */
-/** entity WebSocket：连接 / 断线 / 重连生命周期 */
 
 function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerContext, sync: EntitySocketSyncState): void {
   const { logger, getInitialStatesWaitMs, getPreloadPromise, refs, track, actions } = ctx
 
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null
-  /**
-   * 服务端主动断开（``io server disconnect``）后的重连计数。
-   *
-   * 该分支下 socket.io **不会**自动重连，必须手工 ``socket.connect()``；原实现立刻重连、
-   * 不设上限，于是后端滚动重启 / 反复拒绝握手时会变成一条**同步忙循环**：连上→被踢→
-   * 立刻连上，浏览器与后端都被拖住，控制台每秒刷屏。这里按指数退避（上限 30s）重试。
-   */
+  /** 服务端主动断开后的重连计数（socket.io 此分支不自动重连，原立刻重连会变同步忙循环，现按指数退避上限 30s）。 */
   let serverDisconnectAttempt = 0
   let serverReconnectTimer: ReturnType<typeof setTimeout> | null = null
   const clearSyncTimers = () => {
@@ -1235,10 +1209,7 @@ function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerConte
     clearEntitySocketSyncTimers(sync)
   }
 
-  /**
-   * 本页是否已有一份可信基线：已完成过一次 WS 全量同步（而不是只靠 IndexedDB 缓存 hydrate）。
-   * 缓存可能是几小时前的（服务端 since 只回放最近 60s），因此不能凭缓存宣称「已同步」。
-   */
+  /** 是否已有可信基线：完成过一次 WS 全量同步（不能凭 IndexedDB 缓存宣称已同步，因为缓存可能几小时前）。 */
   const hasTrustedBaseline = () => refs.totalCount.value > 0 && !refs.entitiesCacheHydrated.value
 
   socket.on('connect', () => {
@@ -1370,7 +1341,6 @@ function bindEntitySocketLifecycle(socket: Socket, ctx: EntitySocketHandlerConte
 }
 
 /* ── 原 entity-ws-bind.ts 的实现 ── */
-/** entity WebSocket: 将 Socket.IO 生命周期 / HA 状态 / 实体分块 / 领域事件绑定到 entities store */
 
 export function bindEntitySocketHandlers(
   socket: Socket,

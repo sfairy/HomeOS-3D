@@ -1,12 +1,7 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '../../kernel/http/index'
 import { withCsrf } from '../../kernel/http/index'
 
-/** 智能管家「学习与观测」REST 封装：已学配置、习惯候选、意图门影子回放。
- *
- * 从 `agent.ts` 拆出：那个文件已经承担对话 / 流式 / 会话 / 家规 / 计划任务，接近文件规模
- * 上限；这一族是设置页「学习」区块自己的读写口，独立成模块后 `agent.ts` 继续做聚合出口
- * （与 `agent-memory.ts` 同一做法，调用方 import 路径不变）。
- */
+/** 智能管家「学习与观测」REST 封装：已学配置、习惯候选、意图门影子回放。 */
 
 /** 已学习的配置（别名 / 房间默认）；`isActive=false` 表示暂停参与解析。 */
 export interface AgentLearningConfig {
@@ -148,7 +143,7 @@ export async function deleteAgentCommandCache(key: string) {
   return response.data?.ok === true
 }
 
-/** 智能管家长期记忆 REST API 封装（从 agent.ts 拆出，避免主文件越过行数门禁） */
+/** 智能管家长期记忆 REST API 封装 */
 
 /** 长期记忆条目：别名（alias）或长期偏好（preference） */
 export interface AgentMemoryItem {
@@ -191,15 +186,7 @@ export async function clearAgentMemories() {
   return response.data?.ok === true
 }
 
-/**
- * 智能代理的对话结果归一与 SSE 流式通道。
- *
- * 从 `agent.ts` 拆出：流式实现要自己解析 SSE 帧、处理 CSRF 与中止信号，和其余 REST
- * 封装的关注点不同（合在一起也会让 `agent.ts` 继续变长）。
- *
- * 依赖方向是单向的：本模块只从 `agent.ts` 取**类型**（编译后消失），`agent.ts` 从本模块
- * 取 `agentChatStream` / `normalizeResult` 两个值 —— 不构成值循环。
- */
+/** 智能代理的对话结果归一与 SSE 流式通道。 */
 
 /** 流式对话回调：token 增量 / 工具轨迹 / 最终结果 / 错误 */
 interface AgentStreamCallbacks {
@@ -610,7 +597,6 @@ export interface ChannelsStatusResult {
   }
 }
 
-/** 流式对话回调：token 增量 / 工具轨迹 / 最终结果 / 错误 */
 /** 探测代理服务心跳。 */
 export async function agentPing() {
   const pingResponse = await apiGet<AgentPingResult>('/agent/ping')
@@ -689,8 +675,6 @@ export async function testMessageChannel(channel: 'email' | 'webpush' | 'wecom',
 }
 
 // --- 自动化：家规 / 计划任务 / 巡检 / 诊断 ------------------------------------
-// 这些数据由设置页独立即时 CRUD（不进布局保存），与对话里 LLM 调用的工具
-// 共用同一套后端服务，因此冲突检测、权限与执行日志天然一致。
 
 /** 家规：房间长期无人时提醒 / 自动关停低危设备 */
 /** 写入者快照（只用于展示「谁改的」，不参与权限判定） */
@@ -779,8 +763,6 @@ export interface AgentScheduledTask {
   updatedBy: AgentActorSnapshot
   createdAt: string | null
 }
-
-/** 长期记忆 API（类型与函数在 agent-memory.ts，拆分以满足单文件行数门禁） */
 
 /** 计划任务执行日志 */
 export interface AgentScheduleLog {
@@ -1015,5 +997,3 @@ export async function testAgentModel(input: { apiBase: string; model: string; ap
   const response = await apiPost<{ status: AgentModelTestStatus }>('/agent/model/test', input)
   return response.data.status
 }
-
-/* 学习与观测：实现移到 `agent-learning.ts`，这里保留聚合出口，调用方 import 路径不变。 */
