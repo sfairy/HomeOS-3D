@@ -1,26 +1,9 @@
-/**
- * 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。
- *
- * 合并依据：index.ts 对 model.ts 做了完整转发（具名清单逐项覆盖 / export*），合并后公共导出面完全不变，只是去掉一层 barrel 转发。原文件：
- *   - index.ts
- *   - model.ts
- */
 import type { EnvSensorMap, EnvSensorMapEntry } from '../room/catalog'
-
-/** `config` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
-
-/**
- * `config` 域的实现：前端公开配置的形状与分节归一。
- *
- * 这些模块只被同目录 `index.ts` 一起转出（唯一消费者），合成一处后 `index.ts`
- * 仍是唯一公开面，调用方写法不变。
- */
 
 /* ------------------------------------------------------------------
  * client-power-wake-util
  * ------------------------------------------------------------------ */
 
-/** - 判定充电器开关由关变开（isSwitchOffToOn，仅认明确 off→on）； */
 /** 抽取人来亮屏公开配置时只需 id / 充电器实体 / 开关；其余字段可缺省 */
 type ClientPowerWakeSourceClient = {
   id?: string
@@ -166,15 +149,6 @@ export function resolveChargerSwitchWakeEntityIdForDevice(
  * client-power
  * ------------------------------------------------------------------ */
 
-/**
- * @file client-power.ts
- * @module @homeos/shared/config
- * @brief 客户端智能充放电配置契约（backend app-config clientPower 分区的权威定义）。
- *
- * 前端管理页（@/shared/types/client-power）与后端 AppConfigData.clientPower 均引用本文件，
- * 新增字段时双侧同步修改，避免契约漂移。
- */
-
 /** 客户端自充放电策略（含峰谷错峰与应急充电阈值） */
 interface ClientPowerSelfCharge {
   /** 是否启用自充放电 */
@@ -252,14 +226,6 @@ export const DEFAULT_CLIENT_POWER_SETTINGS: Omit<ClientPowerSettings, 'clients'>
 /* ------------------------------------------------------------------
  * sections
  * ------------------------------------------------------------------ */
-
-/**
- * @file sections.ts
- * @module @homeos/shared/config
- * @brief 前后端共享的 AppConfig 分区契约（渐进收紧 FE soft Record）。
- *
- * 后端仍以 AppConfigData 为权威全量类型；此处导出 FE/设置页/诊断需要的分区。
- */
 
 /** 通知分区（全局勿扰与分级通知开关） */
 export type SharedNotificationConfig = {

@@ -53,7 +53,6 @@ export const activeCanvasHeight = ref(1024)
  */
 const currentScaleClamped = ref(false)
 
-// 是否开启等比缩放（初始化时从 localStorage 读取）
 /** 用户的缩放偏好（未经手机视口降级）。 */
 export const scalingEnabled = ref(readStoredScaling())
 
@@ -189,19 +188,6 @@ function paddingPx(value: string) {
   return Number.parseFloat(value) || 0
 }
 
-/**
- * 读取当前视口的「安全区内容盒」尺寸。
- *
- * 不用 visualViewport：它会把软键盘、双指缩放也当成尺寸变化，导致整页反复重排；
- * 也不含 `env(safe-area-inset-*)`（安全区只写在 `.viewport-frame` 的 padding 上），
- * 直接用它会让缩放后的画布超出异形屏可用区域并被裁掉。壳层 clientWidth/Height 是
- * 布局视口尺寸，减去 padding 即安全区内的可用画布尺寸。
- *
- * 导出给屏保等「不在 .viewport-frame 里但需要同一视口基准」的模块复用，
- * 避免各处分别读 innerWidth / visualViewport 导致安全区与滚动条算法不一致。
- *
- * @returns 可用内容盒尺寸；无 DOM / 量不到正尺寸时返回 null
- */
 /**
  * iOS / iPadOS 的 `100vh` 是**大视口**（含被地址栏 / 工具栏盖住的那一段），而用户实际
  * 看到的是 visualViewport。两者不等时按前者算缩放比，画布会「按看不见的那段高度」等比缩，

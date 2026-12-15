@@ -1,25 +1,6 @@
-/**
- * 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。
- *
- * 合并依据：index.ts 对 model.ts 做了完整转发（具名清单逐项覆盖 / export*），合并后公共导出面完全不变，只是去掉一层 barrel 转发。原文件：
- *   - index.ts
- *   - model.ts
- */
-
-/** `setup` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
-
-/**
- * `setup` 域的实现：初次设置向导用到的配置归一与缺口检查。
- *
- * 这些模块只被同目录 `index.ts` 一起转出（唯一消费者），合成一处后 `index.ts`
- * 仍是唯一公开面，调用方写法不变。
- */
-
 /* ------------------------------------------------------------------
  * account-binding-categories-util
  * ------------------------------------------------------------------ */
-
-/** - 维护 source key → 简短中文标签（电网 / 燃气 / 水务 / 电信 / 联通）； */
 
 /** 底栏项最小接口（绑定缺口 / 账户类别推断） */
 interface DashboardFooterItemLike {
@@ -99,7 +80,6 @@ function formatAccountBindingLabel(cat: string): string {
  * bindings-gaps-util
  * ------------------------------------------------------------------ */
 
-/** - 汇总各类绑定缺口项（天气 / 摄像头 / 门铃 / 危险传感器 / 燃气与漏水关阀 / */
 /** 绑定缺口项（集成绑定 / 能源与环境 / 首装健康检查） */
 export interface BindingGapItem {
   id: string
@@ -282,7 +262,6 @@ export function collectBindingGaps(input: CollectBindingGapsInput): BindingGapIt
  * energy-config-util
  * ------------------------------------------------------------------ */
 
-/** - 定义能源源配置结构（EnergySourceConfig）与 statsSensors 形状（StatsSensorsLike）； */
 /** 能源绑定辅助函数使用的结构形状（避免 Record 索引签名摩擦）。 */
 type StatsSensorsLike = {
   energySources?: unknown
@@ -360,10 +339,6 @@ export function hasEnergyConfig(cat: string, statsSensors: StatsSensorsLike | nu
 /* ------------------------------------------------------------------
  * hazard-config-util
  * ------------------------------------------------------------------ */
-
-/** - 解析 haConfig 中复数数组形式的危险传感器实体 ID（hazardSmokeEntityIds 等）； */
-
-/** 危险传感器实体 ID 解析（仅复数数组字段） */
 
 /**
  * 危险传感器类别字面量联合：smoke（烟感）/ gas（燃气）/ leak（水浸）。

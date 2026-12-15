@@ -1,8 +1,3 @@
-/** - 维护"房间 ID → 中文标签 / emoji / 语音关键词 / 推断关键词 / HA area 匹配模式"的目录； */
-
-/**
- * 单个房间目录条目。
- */
 export interface RoomCatalogEntry {
   /** 房间 ID（如 "living" / "master_bedroom"） */
   id: string

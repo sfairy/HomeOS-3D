@@ -1,24 +1,6 @@
-/**
- * 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。
- *
- * 合并依据：index.ts 对 model.ts 做了完整转发（具名清单逐项覆盖 / export*），合并后公共导出面完全不变，只是去掉一层 barrel 转发。原文件：
- *   - index.ts
- *   - model.ts
- */
-
-/** `earthquake` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
-
-/**
- * `earthquake` 域的实现：地理计算、EEW 倒计时换算、以及事件/订阅的类型形状。
- *
- * 三个模块只被同目录 `index.ts` 一起转出，且符号无冲突、无自引用。
- */
-
 /* ==================================================================
  * eew-countdown-lead-util
  * ================================================================== */
-
-/** - 维护模拟演练可选的倒计时阈值（60s / 30s / 0=横波已到达）； */
 
 /** 模拟演练全屏预警倒计时形态：60s / 30s 倒计时，或横波已到达（真实预警不受此限制） */
 export const EEW_COUNTDOWN_LEAD_OPTIONS = [60, 30, 0] as const
@@ -86,8 +68,6 @@ export function eewCountdownLeadLabel(leadSec: EewCountdownLeadSec): string {
 /* ==================================================================
  * geo-util
  * ================================================================== */
-
-/** - 计算震中到家庭坐标的距离（km）； */
 
 /** 地球平均半径（km，Haversine 公式用） */
 const EARTH_RADIUS_KM = 6371
@@ -193,8 +173,6 @@ function estimateLocalIntensity(magnitude: number, distanceKm: number, opts?: In
  * @param homeLat 家庭纬度
  * @param homeLon 家庭经度
  * @returns 距离 / 倒计时 / 本地烈度（均保留 1 位小数）
- *
- * 调用场景：后端收到 EEW 推送后立即调用本函数，把结果合并到 EarthquakeAlertPayload 后下发前端。
  */
 export function refineAlertCountdown(
   payload: { latitude: number; longitude: number; originTime: number; magnitude: number },
@@ -219,8 +197,6 @@ export function refineAlertCountdown(
 /* ==================================================================
  * types
  * ================================================================== */
-
-/** - 定义本地预警推送 payload 与全球目录查询 / 返回结构； */
 
 /**
  * 预警形态。
