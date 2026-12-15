@@ -171,6 +171,65 @@ function devRouteStylesPlugin(): Plugin {
 }
 
 /**
+ * dev 下补「首次初始化跳转」（生产由后端 `pages.py` 渲染时做 302，Vite 直出外壳时不会走那段）。
+ *
+ * 规则与后端一致：
+ * - `/`、`/admin`：库里没有管理员时 302 到 `/setup`；
+ * - `/setup`：已有管理员时 302 到 `/admin`。
+ *
+ * 只在浏览器 HTML 导航（`Accept` 含 `text/html`）上拦截，避免误伤模块 / 资源请求；
+ * 后端不可达或状态读取失败时原样放行，不阻断 dev。
+ */
+function devSetupRedirectPlugin(): Plugin {
+  const STORE_BACKEND = "http://127.0.0.1:8802";
+  return {
+    name: "homeos-store-dev-setup-redirect",
+    apply: "serve",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        const pathname = String(req.url || "/").split("?")[0].split("#")[0];
+        const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
+        if (pathname !== "/" && pathname !== "/setup" && !isAdminPath) return next();
+        const accept = String(req.headers.accept || "");
+        if (accept && !accept.includes("text/html")) return next();
+        void (async () => {
+          let initialized: boolean | null = null;
+          try {
+            const response = await fetch(`${STORE_BACKEND}/store/v1/setup/status`, {
+              signal: AbortSignal.timeout(1500),
+            });
+            if (response.ok) {
+              const data = (await response.json().catch(() => ({}))) as { initialized?: unknown };
+              if (typeof data.initialized === "boolean") initialized = data.initialized;
+            }
+          } catch {
+            initialized = null;
+          }
+          if (initialized === null) {
+            next();
+            return;
+          }
+          if (!initialized && pathname !== "/setup") {
+            res.statusCode = 302;
+            res.setHeader("Location", "/setup");
+            res.end();
+            return;
+          }
+          if (initialized && pathname === "/setup") {
+            res.statusCode = 302;
+            res.setHeader("Location", "/admin");
+            res.end();
+            return;
+          }
+          next();
+        })();
+      });
+    },
+  };
+}
+
+/**
  * 入户场景 CSS / 字体是 `packages/shared/scene/static/` 的**生成物**：`public/scene/` 不入库，
  * 由 `bun run --cwd packages/shared sync:scene` 铺出来（`build` / `dev` 脚本已代为执行）。
  *
@@ -340,6 +399,7 @@ export default defineConfig(({ command }) => {
     // 模板里的资源一律写运行时绝对路径（/store-static/...），不参与打包解析。
     plugins: [
       vue({ template: { transformAssetUrls: false } }),
+      devSetupRedirectPlugin(),
       placeShellPlugin(),
       devRouteStylesPlugin(),
       classicIifePlugin(),

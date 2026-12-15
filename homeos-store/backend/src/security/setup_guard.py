@@ -295,7 +295,7 @@ def announce_setup_window(guard: SetupGuard) -> None:
         f"  SETUP-TOKEN={guard.token}",
         "  （上两行是同一枚密钥；只想机器取用时 grep 这一行：",
         "    docker logs homeos-store 2>&1 | grep -m1 SETUP-TOKEN=）",
-        "  使用方式: 打开 /store/setup 页面填入「引导密钥」一栏；",
+        "  使用方式: 打开 /setup 页面填入「引导密钥」一栏；",
         "            或在 POST /store/v1/setup/admin 的请求体里加 \"setupToken\"（也可用 X-Setup-Token 头）。",
     ]
     if guard.allow_local_setup:
