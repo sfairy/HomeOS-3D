@@ -1,8 +1,5 @@
 /**
- * 「地面分区」工具：宿主粘合层 + 地暖盘管开关。
- *
- * 从 `interaction/tools.ts` 拆出（该文件原本同时管「工具选择」与「地面分区」两件事）。
- * 本文件只依赖 `plan/` 下的纯几何与状态机，不使用 three / DOM，因此可脱离渲染器测试。
+ * 「地面分区」工具宿主粘合层。依赖 plan/ 下纯几何与状态机，脱离 three/DOM 可测。
  */
 import {
   FLOOR_REGION_ERROR,
@@ -56,27 +53,11 @@ export function installFloorRegionToolBindings(runtime: StudioAppRuntime): void 
 }
 
 /**
- * 「地面分区」工具的宿主粘合层。
- *
- * 职责只有三件，全部可以脱离 three / DOM 测试：
- *
- * 1. 从当前层的墙线求出**闭合地面多边形**（复用 `closedWallPolygons`，与铺面渲染同源）；
- * 2. 把平面点击交给 `studio-floor-region-editor` 的状态机；
- * 3. 切分时用 `splitFloorRegionByLine` 产出两块轮廓，交回宿主落盘。
- *
- * 坐标口径：全程 `{x, y}`（与 `plan-coords.ts` 的 `screenToPlanPoint`、`FloorPoint` 一致），
- * 中间不做任何换轴 —— 换轴是这里最容易出错的地方，干脆不引入。
- *
- * 状态为什么在模块里：它只在「地面分区」工具激活期间有意义，换工具必须清空；
- * 单例 + 显式 `resetFloorRegionTool` 比在巨型 `appCtx` 上加字段更容易守住棘轮，
- * 也避免忘了清空时把分割线带到下一个工具里。
- */
-
-/**
  * 工具当前的交互状态。
  *
- * 用 `const` + 可变字段而不是模块级 `let`：本仓的别名棘轮把模块级 `let` 计入
- * 「转发层」指标（只允许下降），而这里的状态本来就是一个可替换的槽位。
+ * 状态放在模块里只在工具激活期间有意义，换工具必须清空；
+ * 单例 + 显式 resetFloorRegionTool 比在巨型 appCtx 上加字段更容易守住棘轮，
+ * 避免忘了清空时把分割线带到下一个工具。
  */
 /** 选中的一块地面：`recordId` 为空表示这块地面还没有写进 `floorRegions`。 */
 type FloorRegionSelection = {
@@ -155,11 +136,7 @@ function isAwaitingFloorRegionSplit(): boolean {
   return state.interaction.phase === 'split'
 }
 
-/** 选中的区域下标（未选中为 `null`）。 */
-
-/** 检查器标题；未选中返回 `null`，宿主据此隐藏面板。 */
-
-/** 读出当前层的地面多边形（`{x, y}`，至少三点）。 */
+/** 读出当前层的地面多边形（{x, y}，至少三点）。 */
 function currentFloorPolygons(source: FloorPolygonSource): FloorPoint[][] {
   const tolerance = Math.max(Number(source.mergeTolerance) || 0, 1e-7)
   const polygons = closedWallPolygons(source.walls, tolerance)
@@ -383,7 +360,7 @@ function syncFloorRegionFacade(
   patch({ floorRegion: floorRegionFacadeValue() })
 }
 
-/** facade 上的选区形态（与 `StudioFacadeState['floorRegion']` 同形）。 */
+/** facade 上的选区形态。 */
 type FloorRegionFacadeValue = { label: string; regionCount: number; canSplit: boolean } | null
 
 /** 由当前交互状态算出 facade 值（选中信息由 `clickFloorRegionTool` 写入状态）。 */
@@ -414,8 +391,6 @@ function removeFloorRegionAt(regions: readonly FloorRegion[], index: number): Fl
  * 与 `StudioView.vue` 的标记一一对应；放常量而不是各写字符串，改名时只有一处要改。
  */
 const UNDERFLOOR_HEATING_INPUT_ID = 'floor-underfloor-heating'
-
-/** 读复选框当前值（节点缺失按关闭处理）。 */
 
 /** 把楼层开关同步到复选框（切换楼层 / 重载文档后调用）。 */
 function syncUnderfloorHeatingToggle(enabled: boolean): void {

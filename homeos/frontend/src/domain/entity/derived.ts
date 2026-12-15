@@ -8,19 +8,10 @@ import type {
 } from '@/kernel/entity'
 import { getEntityDomain } from '@homeos/shared'
 
-/** - 维护实体派生累加器（在线数 / 灯数 / 空调数 / 电池列表 / 离线列表 / 传感器索引 / 域计数）。 */
-
 /**
- * 实体派生累加器。
- *
- * 在全量重建与增量 patch 中作为可变中间状态，收集各项派生指标。
- * - batteryList / offlineList 的元素类型是 `DerivedBatteryEntry` / `DerivedOfflineEntry`
- *   （派生条目），此前这里各自重复声明了一份同形接口、而 `DerivedSnapshot` 把它们标成了
- *   `HaEntityState[]`，于是两处之间要靠 `as unknown as` 互转 —— 类型在说谎，
- *   任何按 `HaEntityState` 语义去读 `.state` / `.attributes` 的新代码都会静默拿到 undefined。
- *   现在统一引用共享类型，转换处的 4 个 `as unknown as` 一并删除。
- * - batteryById / offlineById：存在时以 Map 维护，便于增量 patch 快速查找删除；
- *   不存在时直接操作列表（全量重建场景）。
+ * 实体派生累加器。用于全量重建与增量 patch 的可变中间状态。
+ * - batteryList / offlineList 元素类型统一为共享类型（此前各自重复声明、要靠 as unknown as 互转）。
+ * - batteryById / offlineById：存在时以 Map 维护，便于增量 patch 快速查找删除；不存在时直接操作列表。
  * - skipSecondary：为 true 时跳过电池 / 离线 / 传感器二级索引，仅更新主计数。
  */
 export interface EntityDerivedAccumulator {
@@ -694,9 +685,6 @@ export function createEntityDerivedRebuilder(deps: EntityDerivedRebuilderDeps) {
   }
 }
 
-/** - 根据当前路由路径动态调整派生 patch 的 debounce 倍率。 */
-
-/** 安全相关域集合：安全页面仅处理这些域的派生变更。 */
 const SECURITY_DOMAINS = new Set(['binary_sensor', 'camera', 'lock', 'alarm_control_panel', 'device_tracker', 'cover'])
 
 /**
@@ -818,8 +806,6 @@ export function bumpDomainEpochs(domainEpochs: Map<string, number>, changes: Der
     domainEpochs.set(domain, (domainEpochs.get(domain) || 0) + 1)
   }
 }
-
-/** - 从 `entity-derived-internals` re-export 派生数据核心 API 与类型。 */
 
 /** collectIndexedEntityIds 的选项。 */
 interface CollectIndexedEntityIdsOptions {

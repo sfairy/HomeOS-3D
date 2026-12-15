@@ -31,11 +31,8 @@ let offlineNotified = false
 
 /**
  * 带后端启动重试地获取系统初始化状态。
- *
  * @param auth 认证 store 实例
- * @returns 系统是否已完成初始化（true/false）
- *
- * 调用场景：首次导航时后端可能仍在启动中，withBackendBootRetry 会轮询重试直到后端就绪。
+ * @returns 系统是否已完成初始化
  */
 async function fetchSetupStatusWithBootRetry(auth: ReturnType<typeof useAuthStore>) {
   return withBackendBootRetry(() => auth.getSetupStatus())
@@ -326,12 +323,7 @@ router.afterEach(() => {
   pendingScrollRestore = null
   restoreScrollPositions(record)
 })
-/**
- * 哪些路由算「入户页」：坞脚有商店入口、并且首帧就该把链接画出来。
- *
- * 只用于「要不要提前预取 `/public/config`」这一件事，不参与任何门禁判定 ——
- * 多预取一次没有副作用，漏掉也只是回到「先空后满」的旧行为。
- */
+/** 入户页：坞脚有商店入口、需提前预取 /public/config。多预取无副作用，漏掉只是旧行为。 */
 function isEntryRouteName(name: string | undefined): boolean {
   return (
     name === 'login' ||
@@ -343,12 +335,8 @@ function isEntryRouteName(name: string | undefined): boolean {
 }
 
 /**
- * 全局前置守卫：
- * 1. 首次导航时检查系统初始化状态（带后端启动重试）
- * 2. 后端不可达时进入 offline 模式并提示用户
- * 3. 调用 resolveNavigationTarget 决策目标路由
- * 4. 已认证用户解析 URL 中的 profile 参数并清理
- *
+ * 全局前置守卫：首次导航检查初始化、后端不可达进 offline、resolveNavigationTarget 决策目标路由、
+ * 已认证用户清理 URL profile 参数。
  * @param to 目标路由
  * @param from 来源路由
  * @returns 重定向目标或 undefined（放行）

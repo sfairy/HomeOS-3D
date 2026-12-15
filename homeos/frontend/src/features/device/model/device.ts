@@ -35,8 +35,6 @@ import { readLocalStorage, writeLocalStorageJson } from '@/kernel/core/local-sto
 import { countOfflineDevices } from '@/domain/entity/device-group-model'
 import { fetchAdvisorUsage } from '@/kernel/http/index'
 
-/** 设备详情页视图模型 —— `features/device/DetailPage.vue` 的领域逻辑层。 */
-
 /** 合法的详情 Tab（来自 query.tab，非法值回落 overview）。 */
 const VALID_DETAIL_TABS = new Set(['overview', 'history', 'refs', 'usage', 'analytics', 'attrs'])
 
@@ -322,11 +320,8 @@ export function useDeviceDetailView() {
   }
 }
 
-/** 设备实体引用 Composable */
-
 /**
  * 设备实体引用 Composable。
- *
  * @param entityId 目标实体 ID（响应式），变化时自动重新加载。
  * @param visible  可选的可见性开关；为 false 时跳过请求与 watch 自动触发。
  * @returns loading / unlinkingId / error / total / items / counts / refresh / unlink。
@@ -503,11 +498,8 @@ export function useDeviceEntityReferences(entityId: Ref<string>, visible?: Ref<b
   }
 }
 
-/** 设备事件统计 Composable */
-
 /**
  * 设备事件统计 Composable。
- *
  * @param entityId 目标实体 ID（响应式）。
  * @param hours    统计时间窗口（小时），默认 168（7 天）。
  * @param visible  可选的可见性开关；为 false 时跳过请求。
@@ -586,8 +578,6 @@ export function useDeviceEventStats(entityId: Ref<string>, hours: Ref<number> = 
 
   return { loading, error, stats, hourlyBuckets, refresh: fetchStats }
 }
-
-/** 设备健康趋势 Composable */
 
 // localStorage 中的存储 key
 const STORAGE_KEY = 'homeos:device-health-trend'
@@ -711,8 +701,6 @@ export function useDeviceHealthTrend() {
   return { trend, current, sampleToday, refresh: sampleToday }
 }
 
-/** 设备概览 Composable */
-
 /**
  * 设备概览 Composable。
  *
@@ -823,8 +811,6 @@ export function useDeviceOverview(entityId: Ref<string>, visible: Ref<boolean>) 
     refresh,
   }
 }
-
-/** 设备状态历史 Composable */
 
 /**
  * 设备状态历史事件结构。
@@ -962,8 +948,6 @@ export function useDeviceStateHistory(entityId: Ref<string>, range: Ref<DeviceHi
 
   return { loading, error, events, total, truncated, refresh }
 }
-
-/** 设备使用统计 Composable */
 
 /**
  * 设备使用统计 Composable。

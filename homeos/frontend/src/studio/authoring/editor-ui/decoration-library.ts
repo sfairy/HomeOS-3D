@@ -1,19 +1,7 @@
 /**
- * 「自定义」面板：列出 / 上传 / 删除 / 拖入。
- *
- * 为什么是一个控制器而不是一段模板逻辑：卡片是**动态**的（数量随用户上传变化），
- * 而这一页其余资产卡片都是静态标记。把「拉列表 → 建卡片 → 绑上传/删除/拖拽」
- * 收在一个模块里，宿主只需要在切到「自定义」时调一次 `refreshDecorationLibrary`。
- *
- * 三条必须保持的行为：
- *
- * 1. **额度来自服务端**（`maxBytes` / `maxModels` / `totalBytes`），前端不写死；
- * 服务端没给上限时按「不限制」处理而不是按 0（那会让人永远传不上去）；
- * 2. **失败要能看见**：状态行 `[role=status]` 写具体原因（太大 / 不是 GLB / 数量满），
- * 而不是只把按钮变灰；
- * 3. **本模块只做库管理**：列出 / 上传 / 删除。把模型放进户型需要渲染层支持
- * 「按 assetId 动态取 GLB」，而当前的 `addExternalItemModel` 只按**类型**查静态模型表；
- * 在它支持按 URL 取件之前，卡片故意不可拖 —— 拖进去只会得到一件看不见的物品。
+ * 「自定义」面板控制器：列出 / 上传 / 删除 / 拖入装饰模型。
+ * 必须保持：① 额度来自服务端；② 失败要能看见（状态行写具体原因）；③ 本模块只做库管理，
+ * 当前 addExternalItemModel 只按类型查静态模型表，卡片暂不可拖。
  */
 
 import type { StudioAppRuntime } from '../app-runtime/contract'
@@ -320,18 +308,10 @@ function bindMenuAction(runtime: StudioAppRuntime, panel: HTMLElement, menu: HTM
 }
 
 /**
- * 卡片拖拽：把 assetId 写进**专用 MIME**（上游 `x-ha-bridge-3d-item`）。
+ * 该模型是否仍被本项目的户型引用（上游 deleteBlockReason）。
  *
- * 不能复用资源库的 `application/x-homeos-item`：那个通道的有效负载是**类型名**，
- * 画布会拿它去 `itemTypeCatalog` 查尺寸，传 assetId 过去只会建出一件未知类型的空物体。
- */
-/**
- * 该模型是否仍被本项目的户型引用（上游 `deleteBlockReason`）。
- *
- * 返回引用处数；> 0 时**不允许删除**。放任删除的后果：场景里还留着 `assetId`，
- * 字节已经没了 → 那件装饰在 3D 里直接消失，只能靠用户自己发现（表现为 404）。
- *
- * 只看**当前项目**的楼层：跨项目引用在别的项目里由后端 409 兜住（前端拿不到那些文档）。
+ * 返回引用处数；> 0 时不允许删除。放任删除的后果：场景里还留着 assetId、字节已没 →
+ * 装饰在 3D 里直接消失（表现为 404）。只看当前项目的楼层，跨项目引用由后端 409 兜住。
  */
 function decorationUsageCount(runtime: StudioAppRuntime, assetId: string): number {
   const floors = runtime.appCtx.studioProject?.floors || []

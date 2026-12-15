@@ -36,13 +36,6 @@ import {
   FileText,
 } from '@lucide/vue'
 
-/**
- * 悬浮伴侣位置工具
- * ---------------------------------------------------------------
- * 悬浮伴侣可自由拖动，位置以视口百分比中心点（`xPercent` / `yPercent`）保存。
- * 组件渲染与设置页滑块共用这里的归一化口径，避免两处换算结果对不上。
- */
-
 /** 机器人直径（px），与 Companion.vue 的 .companion-root / .companion-trigger 一致 */
 export const AGENT_COMPANION_FACE_SIZE = 66
 
@@ -73,13 +66,7 @@ export function normalizeAgentCompanion(raw?: Partial<AgentCompanionConfig> | nu
   }
 }
 
-/**
- * 悬浮层的定位坐标系尺寸。
- *
- * 壳层开启整页等比缩放时，`position: fixed` 的百分比是相对被缩放的 `.app-shell`
- * 解析的（而不是窗口），两者尺寸相差 1/scale 倍。这里直接读壳层布局尺寸，
- * 避免在 947px 的窗口里把 1684px 的落点算成 36%。
- */
+/** 悬浮层定位坐标系尺寸：读壳层 offset 而非 window，避免整页缩放时落点漂移。 */
 export function resolveAgentCompanionStageSize(): { width: number; height: number } {
   if (typeof document !== 'undefined') {
     const teleportTarget = document.getElementById('teleport-target')
@@ -107,20 +94,12 @@ export function resolveAgentCompanionPosition(config: AgentCompanionConfig): {
 }
 
 /**
- * 整页等比缩放的画布数学。
- *
- * 抽成纯函数的原因：这套公式同时被主壳（`useScaling`）、锁屏（`computeScreensaverLayout`）
- * 与设置页预览消费，此前三处各自内联一份，改一处就会漂移；而且它是「换分辨率后布局是否
- * 变形」的唯一判据，必须能被独立断言（纯函数，不依赖渲染环境）。
- *
- * 契约（两个轴都必须成立）：
- *   1. `canvasW × scale == 视口宽`、`canvasH × scale == 视口高` —— 不出现黑边、不裁切；
- *   2. 两个方向共用同一个 `scale` —— 几何不变形；
- *   3. `canvasW ≥ 设计宽`、`canvasH ≥ 设计高` —— 只扩展画布，不压缩设计稿；
- *   4. `scale = min(视口宽/设计宽, 视口高/设计高)`，只封顶不抬底。
- *
- * 不再有「留边」与「触底滚动」两种历史分支：画布按比例扩展，多出来的空间交给
- * flex 布局列（右栏 / 页脚 / 3D 画布）自然吃掉。
+ * 整页等比缩放画布数学。契约（两轴必须同时成立）：
+ *   1. canvasW × scale == 视口宽、canvasH × scale == 视口高 —— 不出现黑边、不裁切；
+ *   2. 两轴共用同一 scale —— 几何不变形；
+ *   3. canvasW ≥ 设计宽、canvasH ≥ 设计高 —— 只扩展画布，不压缩设计稿；
+ *   4. scale = min(视口宽/设计宽, 视口高/设计高)，只封顶不抬底。
+ * 主壳/锁屏/设置页预览三处共用，避免各自内联改一处就漂移；纯函数便于独立断言。
  */
 
 /** 可读性警戒线。**不是缩放下限**，只用于设置页提示字号偏小，不参与缩放计算。 */
@@ -220,15 +199,10 @@ export function computeViewportLayout(vw: number, vh: number, designW: number, d
 }
 
 /**
- * 画布单位 CSS 变量。
- *
- * `--hos-vw/vh` 是画布逻辑尺寸，`--hos-screen-w/h` 是「一屏可见区域」换算到画布单位后的值。
- * 画布铺满视口后两者相等，但保留两组名字：弹窗/侧栏的 `max-height` 一直读
- * `--hos-screen-h`，语义上它才是「一屏」，`--hos-vh` 是「画布总高」，将来若引入可滚动
- * 画布就会分叉。
- *
+ * 画布单位 CSS 变量。--hos-vw/vh 是画布逻辑尺寸，--hos-screen-w/h 是一屏可见区域换算值。
+ * 画布铺满后两者相等但保留两组名：弹窗/侧栏 max-height 一直读 --hos-screen-h，将来可滚动画布会分叉。
  * @param layout 当前画布布局
- * @returns 注入到 `.app-shell` 的内联 CSS 变量
+ * @returns 注入到 .app-shell 的内联 CSS 变量
  */
 export function buildCanvasVars(layout: CanvasLayout) {
   return {
@@ -322,8 +296,6 @@ export function resolveDesignMetrics(source: DesignMetricsSource) {
   return { width: explicitWidth, height: explicitHeight }
 }
 
-/** 门铃配置工具。 */
-
 /**
  * 新建一条空的门铃路由草稿（id 用时间戳，与既有实现保持一致）。
  *
@@ -414,8 +386,6 @@ export function primaryDoorbellCameraId(hc: HaConfig): string {
   )
 }
 
-/** 内嵌页图标注册表工具。 */
-
 /**
  * 内嵌页可选图标注册表（key 持久化到 layoutConfig，勿随意改名）。
  * 每项含：key（图标标识）、label（中文标签）、accent（主题色）、icon（Vue 组件）。
@@ -485,8 +455,6 @@ export function resolveEmbedIconComponent(iconKey: string | null | undefined) {
   return embedIconMap[iconKey || 'MonitorPlay'] || Monitor
 }
 
-/** 内嵌页导航主题色工具。 */
-
 /** 内嵌页列表序号 → Tab 主题色（按序循环） */
 export const EMBED_TAB_ACCENTS = [
   '#22d3ee', // 0 青
@@ -528,7 +496,6 @@ export function resolveEmbedNavAccent(embed: unknown, idx: number) {
   return resolveEmbedTabAccent(embed, idx)
 }
 
-/** 内嵌页 URL 工具。 */
 /** 归一化主机名，便于比较 localhost / 127.0.0.1 / ::1 */
 
 type LocationLike = Pick<Location, 'hostname' | 'protocol'>
@@ -598,17 +565,9 @@ function isProxyableEmbedHost(hostname: string | null | undefined): boolean {
 
 /**
  * 是否应将内嵌页改走 /api/v1/embed-proxy 同源反代。
- *
- * 对「可反代的局域网目标」一律走同源反代，因为这是让内嵌站**登录会话**成立的唯一方式：
- * 直连 iframe 为跨站第三方上下文，内嵌站会话 Cookie（默认 SameSite=Lax）不会在跨站
- * iframe 请求中发送，登录态无法保持；同源反代后这些 Cookie 写在 HomeOS 同源下变为第一方。
- *
- * 资源加载由三重保障：① 后端静态改写（HTML 属性根相对 URL、按扩展名的资源路径、`url()`）；
- * ② 注入运行时垫片（拦截 fetch/XHR/EventSource/WebSocket 的根相对地址）；
- * ③ 后端 Referer 兜底（任何逃逸到 HomeOS 根、Referer 指向内嵌页的子资源自动转回反代）。
- *
- * 公网目标无法反代（后端 SSRF 仅放行局域网）：HTTPS 父页内嵌 HTTP 时仍须反代（混合内容
- * 无法直连），其余退化为直连 iframe。
+ * 局域网目标一律反代——直连 iframe 是跨站第三方上下文，SameSite=Lax 会话 Cookie 不发送，
+ * 登录态无法保持；同源反代后 Cookie 变为第一方。
+ * 公网目标 SSRF 不放行；HTTPS 父页嵌 HTTP 时仍须反代（混合内容无法直连），其余直连。
  */
 function needsEmbedProxy(urlString: string, currentLocation: LocationLike = window.location): boolean {
   const trimmed = urlString?.trim()
@@ -738,12 +697,8 @@ export function clearAllEmbedCtxCookies() {
 }
 
 /**
- * MoviePilot 地址的唯一解析入口。
- *
- * 唯一真源是 `layout.mediaConfig.mpUrl`（「设置 → 媒体与入库」里填的那一栏）。
- *
- * 只认这一个来源，不做「两处择一」：若再引入第二个地址输入框（两个位置描述同一台服务），
- * 只填一处就会出现「能打开页面但轮询不到入库」或反过来。
+ * MoviePilot 地址唯一解析入口。唯一真源是 layout.mediaConfig.mpUrl，只认这一处——
+ * 再引入第二个地址框只填其一将出现「能打开页面但轮询不到入库」或反过来。
  */
 
 type MoviePilotUrlSource =
@@ -757,8 +712,6 @@ type MoviePilotUrlSource =
 export function resolveMoviePilotUrl(layout: MoviePilotUrlSource): string {
   return String(layout?.mediaConfig?.mpUrl || '').trim()
 }
-
-/** 顶栏导航 Tab 工具。 */
 
 /** 内置品牌 Logo（仓库根 assets/logo/logo.svg，可替换；Nest 托管 /logo/*） */
 export const DEFAULT_BRAND_LOGO_URL = '/logo/logo.svg'
@@ -945,18 +898,11 @@ export function setNavTabPlacement(
 }
 
 /**
- * 解析顶栏 Tab 的有序 id 列表。
- * 合并默认顺序、可选 Tab，并附加 extraIds，去重并过滤总览/设置。
- * 已删除内嵌页残留的 `embed-*` / `media` 孤儿 id 会被丢弃，避免导航编辑器出现无效项。
+ * 解析顶栏 Tab 的有序 id 列表。合并默认顺序、可选 Tab，附加 extraIds，去重并过滤总览/设置；
+ * embed-*/media 孤儿 id 会被丢弃。
  * @param navTabOrder 自定义顺序
- * @param extraIds 额外 Tab id（当前有效的内嵌 Tab 等）
+ * @param extraIds    额外 Tab id（当前有效的内嵌 Tab 等）
  * @returns 去重后的有序 Tab id 列表
- */
-/**
- * 某个 Tab id 是否该出现在顶栏里（总览 / 设置是固定的两页，不走 Tab 列表）。
- *
- * 内嵌页（`embed-*` / `media`）只保留当前仍然有效的那批，避免已删除的内嵌页在
- * 导航编辑器里留下孤儿项。
  */
 function shouldKeepNavTabId(id: string, knownBuiltIns: Set<string>, knownExtra: Set<string>): boolean {
   if (!id || id === 'dashboard' || id === 'settings') return false

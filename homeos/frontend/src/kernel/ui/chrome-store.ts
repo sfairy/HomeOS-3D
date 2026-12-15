@@ -1,16 +1,7 @@
-/**
- * UI 表层状态（Toast 队列 / 确认与输入对话框 / 全局弹窗开关）。
- *
- * 为什么在 kernel：这份状态不含任何业务数据，是设计系统的组成部分；
- * 放在 stores/ 会让 kernel/ui 的原语被迫向上依赖，破坏 L0 边界。
- */
-
 import { ref } from 'vue'
 import type { NotifyType } from '@/kernel/notify-types'
 import { createNotifyCoalescer } from '@/kernel/ui/notify-coalesce'
 import { defineStore } from 'pinia'
-
-/* ── 原 UI Chrome 状态工厂 的实现 ── */
 
 /** 单条 Toast 通知的数据结构 */
 interface UiNotification {
@@ -78,11 +69,7 @@ interface PromptState {
 }
 
 /**
- * UI chrome 层：Toast、确认框、弹窗开关（layout/chrome 拆分模块）。
- *
- * 创建并返回一组响应式状态与开关函数，供 chrome.store / layout.store 共享。
- * 工厂本身无副作用、无外部依赖初始化，仅依赖 Vue ref。
- *
+ * UI chrome 层工厂：Toast、确认框、弹窗开关。无副作用、纯 ref。
  * @returns 包含编辑模式标志、选中部件 ID、各类弹窗开关、通知与确认/输入框控制函数的状态切片
  */
 function createUIChromeState() {
@@ -467,7 +454,4 @@ function createUIChromeState() {
   }
 }
 
-/** - 维护一切「非业务数据」的 UI 表层状态：Toast 通知队列、确认/输入对话框、各类全局弹窗开关 */
-
-/** useChromeStore：Pinia store 工厂，状态与动作见定义。 */
 export const useChromeStore = defineStore('chrome', () => createUIChromeState())

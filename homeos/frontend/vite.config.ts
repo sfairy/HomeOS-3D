@@ -140,26 +140,11 @@ function stripStagingCssComments(): void {
   }
 }
 
-/** SPA 唯一入口（`SPA_ENTRY` 与商店共用，见 ops/vite/build.ts）。 */
-
 /**
- * 构建期资源版本清单：`resource-version.json`（16 位小写十六进制内容哈希）。
- *
- * 为什么需要它：Vite 打出来的 chunk 自带内容哈希，URL 变了内容才变，缓存天然安全。
- * 但还有一批**稳定 URL** —— `core/stage.css`、各路由首屏样式表、`static/*.css`、外壳
- * 引用的经典脚本 —— 它们的 URL 不随内容变化。后端把这些 URL 拼进 HTML 时只能靠
- * `ETag` 回源协商，一旦中间层（Service Worker / 共享缓存 / 代理）拿旧响应顶回来，
- * 就会出现「新外壳 + 旧资源」混跑（症状是页面白屏或交互脚本半残）。
- *
- * 机制：本函数算出唯一的 revision，然后
- *   1. 写 `resource-version.json` —— 后端 `platform/core/frontend_resources.py` 读它，
- *      给拼出来的 URL 补 `?v=<revision>`；
- *   2. 给外壳 HTML 里**非哈希**的 `/static/**` 引用补同一个 `?v=`（与后端拼的完全一致，
- *      同一份文件全站只有一个 URL）；
- *   3. 把 `sw.js` 的缓存名换成 `…-<revision>`：升级后旧壳缓存整体作废。
- *
- * 哈希口径：路径 + 文本类文件内容（js/css/html/json）+ 其它文件的尺寸。GLB 之类的二进制
- * 只取尺寸 —— 它们有 60MB+，逐字节哈希会把构建尾巴拖长，而这类文件换内容几乎必然换尺寸。
+ * 构建期资源版本清单（resource-version.json，16 位十六进制内容哈希）。
+ * 后端据此给稳定 URL 补 ?v=<revision>，sw.js 缓存名随之变化，避免中间层缓存混用新旧资源。
+ * 哈希口径：路径 + 文本类文件内容 + 其它文件尺寸；二进制（如 GLB 60MB+）只取尺寸，
+ * 逐字节哈希代价过高且换内容几乎必然换尺寸。
  */
 const RESOURCE_VERSION_FILE = 'resource-version.json'
 /** 构建输入里按**内容**参与哈希的扩展名（稳定 URL 的 CSS/JS 尺寸不变也要换 revision）。 */
@@ -189,15 +174,9 @@ function computeResourceRevision(): string {
 }
 
 /**
- * 给外壳 HTML 里的稳定 URL 补 `?v=`。
- *
- * 只改**非哈希**引用：`/static/assets/**`（Vite chunk，名里自带内容哈希）与
- * `/static/vendor/**`（路径里带库版本）保持原样 —— 给它们再叠一层 `?v=` 只会让同一个
- * 文件出现两个 URL，正是上游缓存混用的成因。
- *
- * 字体同样保持原样：它的真正消费者是 CSS 里 `url("./fonts/…")` 的相对引用（不带 `?v=`），
- * 外壳里的 `<link rel="preload" as="font">` 必须与之逐字一致，否则预加载不会被复用，
- * 浏览器报「preloaded but not used」并把字体再下载一遍。
+ * 给外壳 HTML 里的稳定 URL 补 ?v=。只改非哈希引用：
+ * /static/assets/**（Vite chunk 自带内容哈希）与 /static/vendor/**（带库版本）保持原样，
+ * 字体也保持原样（CSS 相对引用与外壳 preload 必须逐字一致，否则不会被复用）。
  */
 function stampShellResourceUrls(html: string, revision: string): string {
   return html.replace(
