@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from ops.docker.sync_token import ensure_store_sync_token
 from ops.license_keys import ensure_store_keys, sync_store_keys
 
 
@@ -47,6 +48,7 @@ def main() -> None:
         target_dir=client_keys_dir,
         log=lambda message: print(f"授权公钥：{message}", flush=True),
     )
+    ensure_store_sync_token(environment, client_keys_dir)
 
     data_dir = Path(environment["STORE_DATA_DIR"]).expanduser()
     data_dir.mkdir(parents=True, exist_ok=True)

@@ -62,7 +62,8 @@ services:
       # 验证码投递：log = 只写容器日志。正式售卖前请配 SMTP。
       # 本机首装临时看码设 STORE_LOG_PLAINTEXT_CODE=1。
       STORE_MAIL_MODE: log
-      # 同机主应用：首次 /setup 建的管理员同步为 8801/8805 账号（令牌两边一致，留空则关闭同步）。
+      # 同机主应用：首次 /setup 建的管理员同步为 8801/8805 账号。
+      # 令牌留空时自动生成并写入共享公钥卷（主应用同卷只读读取）；显式配置则两侧同值覆盖。
       STORE_HOMEOS_APP_URL: http://homeos:8801
       STORE_HOMEOS_SYNC_TOKEN: ${HOMEOS_STORE_SYNC_TOKEN:-}
     volumes:
@@ -110,7 +111,7 @@ services:
       APP_ENVIRONMENT: production
       # 同项目服务名，勿改。
       APP_LICENSE_SERVER_URL: http://homeos-store:8802
-      # 接收商店首次管理员同步的内部令牌（与商店侧 STORE_HOMEOS_SYNC_TOKEN 同值，留空则关闭）。
+      # 接收商店首次管理员同步的内部令牌（留空时从共享公钥卷读取商店自动生成的令牌）。
       HOMEOS_STORE_SYNC_TOKEN: ${HOMEOS_STORE_SYNC_TOKEN:-}
       # 浏览器商店入口，默认公网域名；局域网覆盖为 http://<宿主IP>:8802。
       APP_STORE_URL: ${APP_STORE_URL:-https://homelifepay.iepose.cn}

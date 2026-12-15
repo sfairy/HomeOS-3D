@@ -30,6 +30,7 @@ from ops.docker.proxy import (
     resolve_default_sni,
     run_with_proxy,
 )
+from ops.docker.sync_token import apply_store_sync_token
 from ops.license_keys import apply_client_key_env
 
 DEFAULT_FORWARDED_ALLOW_IPS = '127.0.0.1,::1'
@@ -123,6 +124,7 @@ def main() -> None:
     )
     wait_for_client_keys(client_keys_dir)
     environment = apply_client_key_env(environment, client_keys_dir)
+    apply_store_sync_token(environment, client_keys_dir)
     log(f'就绪目录 {client_keys_dir}（签名 keyId={derive_key_id(client_keys_dir / "license-public.pem")}）')
 
     forwarded_allow_ips = (

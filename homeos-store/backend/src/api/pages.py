@@ -67,7 +67,7 @@ def _admin_count(session: DbSession) -> int:
 @router.get("/", include_in_schema=False)
 def home(request: Request, session: DbSession, account: CurrentAccount) -> Response:
     if _admin_count(session) == 0:
-        return RedirectResponse(url="/admin", status_code=302)
+        return RedirectResponse(url="/setup", status_code=302)
     return _render_shell(request, account)
 
 
