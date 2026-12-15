@@ -28,6 +28,7 @@ from .session_auth import (
     logger,
 )
 from ..admin.admin_deps import _drop_account_sessions
+from ..setup import _sync_admin_to_homeos
 from ...commerce import referrals
 from ...config import StoreSettings
 from ...core.clock import utcnow
@@ -51,7 +52,6 @@ from ...core.text import normalize_referral_code
 from ...security import password_gate
 from ...security.passwords import hash_password, needs_rehash, verify_password
 from ...security.request_security import resolve_client_ip
-from ..setup import _sync_admin_to_homeos
 
 
 def _find_account_by_login(session, account_key: str) -> Account | None:
