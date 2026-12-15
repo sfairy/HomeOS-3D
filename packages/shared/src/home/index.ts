@@ -1,29 +1,8 @@
-/**
- * 本文件由 2 个模块合并而成（台账见 STRUCTURE-DECISIONS.md §9.2–9.4）。
- *
- * 合并依据：index.ts 对 model.ts 做了完整转发（具名清单逐项覆盖 / export*），合并后公共导出面完全不变，只是去掉一层 barrel 转发。原文件：
- *   - index.ts
- *   - model.ts
- */
-
-/** `home` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
-
-/**
- * `home` 域的实现：家的概念：模式的记录与时间、在场人员、安防地图。
- *
- * 这些模块只被同目录 `index.ts` 一起转出（唯一消费者），合成一处后 `index.ts`
- * 仍是唯一公开面，调用方写法不变。
- */
-
 /* ------------------------------------------------------------------
  * mode-log
  * ------------------------------------------------------------------ */
 
-/** 家庭模式日志标签模块 */
-
-/**
- * 家庭模式触发 / 执行日志 source → 中文标签映射。
- */
+/** 家庭模式触发 / 执行日志 source → 中文标签映射。 */
 export const HOME_MODE_LOG_SOURCE_LABELS: Record<string, string> = {
   manual: '手动', // 用户手动切换
   trigger: '触发器', // 触发器规则命中
@@ -78,11 +57,7 @@ export function homeModeLogSourceLabel(source: string | null | undefined): strin
  * 获取 reason 的中文标签。
  *
  * @param reason 日志 reason key（英文）
- * @returns 中文标签；空值返回 "—"
- *
- * 策略：
- *  1. 命中映射表 → 返回表中的中文标签；
- *  2. 未命中 → 将下划线替换为空格后返回。
+ * @returns 中文标签；空值返回 "—"；未命中映射时下划线转空格兜底。
  */
 export function homeModeLogReasonLabel(reason: string | null | undefined): string {
   const raw = String(reason || '').trim()
@@ -130,12 +105,9 @@ export function aggregateHomeModeTriggerLogs(
  * mode-time-util
  * ------------------------------------------------------------------ */
 
-/** 家庭模式定时触发器时间工具模块 */
-
 export function normalizeHomeModeTimeAt(raw: string | undefined | null): string | null {
   const s = String(raw || '').trim()
   const m = /^(\d{1,2}):(\d{1,2})$/.exec(s)
-  // 格式不匹配直接拒绝
   if (!m) return null
   const h = Number(m[1])
   const min = Number(m[2])
@@ -147,12 +119,10 @@ export function normalizeHomeModeTimeAt(raw: string | undefined | null): string 
 }
 
 /**
- * 从 Date 对象生成分钟级时间 key。
+ * 从 Date 对象生成分钟级时间 key（"HH:mm"），定时触发器轮询时用来匹配规则。
  *
  * @param date 任意 Date 对象
- * @returns "HH:mm" 格式字符串（如 "09:30"）
- *
- * 调用场景：定时触发器每分钟轮询时，用当前时间生成的 key 匹配规则配置。
+ * @returns "HH:mm" 格式字符串
  */
 export function homeModeMinuteKey(date: Date, timeZone?: string): string {
   if (!timeZone) {
@@ -173,17 +143,11 @@ export function homeModeMinuteKey(date: Date, timeZone?: string): string {
  * mode-trigger-log
  * ------------------------------------------------------------------ */
 
-/** 家庭模式触发日志条目类型（前后端契约）。 */
-
 /**
- * 家庭模式触发来源枚举。
- * 与 HOME_MODE_LOG_SOURCE_LABELS 一一对应：
- *  - manual / voice / agent：用户侧主动触发
- *  - trigger / automation / time / calendar：规则类触发
- *  - security / weather_linkage / energy_linkage：跨模块联动
- *  - advisor：智能顾问建议触发
- *  - presence / everyone_left / entity：基于实体状态判定
- *  - deactivate：模式被停用（非典型"切换"语义）
+ * 家庭模式触发来源枚举，与 HOME_MODE_LOG_SOURCE_LABELS 一一对应：
+ * manual/voice/agent（用户侧）、trigger/automation/time/calendar（规则类）、
+ * security/weather_linkage/energy_linkage（跨模块联动）、advisor（智能顾问）、
+ * presence/everyone_left/entity（实体状态）、deactivate（模式停用）、auto_settle。
  */
 type HomeModeTriggerLogSource =
   | 'manual'
@@ -265,14 +229,11 @@ function defaultPresencePersonId(name: string, entityIds: string[]): string {
  * 规范化人员配置条目。
  *
  * @param raw 原始配置（来自 security.presencePersons，可为任意结构）
- * @param opts 可选 ID 生成器覆盖（用于测试 / 自定义命名策略）
+ * @param opts 可选 ID 生成器覆盖（测试 / 自定义命名策略用）
  * @returns 通过校验的 PresencePerson 数组；非数组或全无效时返回 []
  *
- * 校验规则：
- *  - 非对象 / 非数组 → 返回 []；
- *  - name 与 entityIds 必须同时非空；
- *  - entityIds 会被 trim 并过滤掉空串；
- *  - userId 空串会被丢弃（不写入 undefined）。
+ * 校验规则：非对象/非数组 → []；name 与 entityIds 必须同时非空；
+ * entityIds 会被 trim 并过滤空串；userId 空串会被丢弃（不写入 undefined）。
  */
 export function normalizePresencePersons(
   raw: unknown,
@@ -375,11 +336,8 @@ const SECURITY_ARMING_MODES: readonly SecurityArmingMode[] = [
  * @param zoneType 区域类型；缺省视为 'all'
  * @returns true 表示该区域在当前模式下触发告警
  *
- * 规则：
- *  - disarmed：一律不告警；
- *  - armed_away：所有区域告警；
- *  - armed_home / armed_night：仅外围与全区域告警，忽略纯室内（允许起夜 / 室内活动）；
- *  - 未知模式默认告警（保守策略，避免漏告）。
+ * 规则：disarmed 一律不告警；armed_away 所有区域告警；armed_home/armed_night
+ * 仅外围与全区域告警、忽略纯室内（允许起夜/室内活动）；未知模式默认告警（保守策略）。
  */
 export function shouldZoneAlarmInMode(
   mode: SecurityArmingMode | string,
@@ -478,16 +436,9 @@ export function isSecurityArmingEntityId(id: string): boolean {
 /**
  * 从家庭模式列表中解析安防变更的目标家庭模式。
  *
- * 决策顺序：
- *  1. 显式 linkedId 命中 → activate 该模式；
- *  2. linkedId 非空但未命中且当前为 disarmed → deactivate（退出家庭模式）；
- *  3. allowNameFallback 关闭 → none；
- *  4. disarmed → deactivate；
- *  5. 按名称正则匹配 → activate；
- *  6. 均未命中 → none。
- *
- * disarmed 且无有效 link 时返回 { action: 'deactivate' }
- * （需 allowNameFallback / 总开关开启）。
+ * 决策顺序：显式 linkedId 命中 → activate；linkedId 非空但未命中且当前 disarmed → deactivate；
+ * allowNameFallback 关闭 → none；disarmed → deactivate；按名称正则匹配 → activate；均未命中 → none。
+ * disarmed 且无有效 link 时返回 deactivate（需 allowNameFallback / 总开关开启）。
  *
  * @param input.mode             当前布防模式
  * @param input.linkedId         用户显式绑定的家庭模式 ID（优先级最高）
