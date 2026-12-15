@@ -27,9 +27,8 @@ import { useExclusiveDropdown } from '@/kernel/ui/popup/use-exclusive-dropdown'
 import { useCanvasMetrics } from '@/kernel/ui/use-canvas-metrics'
 import { weatherVisualKey } from '@/domain/weather/labels'
 import { domainIndexToArray } from '@/domain/entity/derived'
-/** - 聚合主布局壳层所需的全部状态与操作：导航菜单、HA 连接状态、门铃、天气导航。 */
 
-/** 主布局壳层：导航、HA 状态、儿童模式、门铃。聚合各子 composable 的状态与操作。 */
+/** 主布局壳层：聚合导航、HA 状态、设置锁、全屋关闭等子 composable。 */
 export function useMainLayoutChrome() {
   const router = useRouter()
   const route = useRoute()
@@ -347,8 +346,6 @@ export function useMainLayoutChrome() {
  * use-main-layout-doorbell
  * ------------------------------------------------------------------ */
 
-/** - 解析当前布局配置中的门铃路由（摄像头/触发器/锁实体）； */
-
 /**
  * 判断实体是否为“瞬时触发器”。
  * button / input_button 的状态为上次按下时间戳，没有 on/off 状态，
@@ -375,8 +372,6 @@ function isUsableMomentaryState(state: string | null | undefined) {
 
 /**
  * 门铃布局 composable：聚合当前活跃门铃的摄像头/触发器/锁实体 ID 与显示标签。
- *
- * 调用场景：主布局组件在初始化时调用，监听门铃触发并联动 UI 模态框。
  *
  * @param options.layoutStore 布局 store（仅 layoutConfig）
  * @param options.chrome chrome store（门铃模态开关）
@@ -538,12 +533,8 @@ function useMainLayoutDoorbell(options: {
  * use-main-layout-nav-menu
  * ------------------------------------------------------------------ */
 
-/** - 根据布局配置构建导航菜单项； */
-
 /**
  * 主布局导航菜单 composable。
- *
- * 调用场景：主布局组件初始化时调用，返回菜单项与下拉展开状态。
  *
  * @param options.layoutStore UI 状态 store（读取布局配置）
  * @param options.route 当前路由对象（用于高亮判断与切换收起）
@@ -626,12 +617,8 @@ function useMainLayoutNavMenu(options: {
  * use-main-layout-weather-nav
  * ------------------------------------------------------------------ */
 
-/** - 读取 HA 天气实体状态，映射为天气主题； */
-
 /**
- * 主布局天气导航 composable。
- *
- * 调用场景：主布局组件初始化时调用，用于驱动导航栏天气配色。
+ * 主布局天气导航 composable：驱动导航栏天气配色。
  *
  * @param options.layoutStore UI 状态 store（天气配置）
  * @param options.entitiesStore 实体 store（读取天气实体状态）

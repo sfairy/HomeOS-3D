@@ -1,23 +1,7 @@
 import { GENERATED_MATERIAL_ROLE_OVERRIDES, GENERATED_MODEL_SLOT_ROLES } from './model-slot-roles.generated'
 /**
- * **模型 × 槽位 → 语义角色** 对照表。
- *
- * 为什么需要它：外部模型材质名统一为「模型名 + 候选明度」
- * （`<模型>-candidate-<token>`，token ∈ body/dark/light/soft/accent/glass，个别模型是
- * `<模型>-foliage-<token>` / `<模型>-detail-<token>`），**真实构件语义在命名里就丢了**。
- * 光看材质名，`plant-candidate-dark` 与 `microwave-candidate-dark` 长得一样，但前者是
- * 「叶片」、后者是「机身暗面」—— 必须逐个模型把槽位还原成语义角色，配色才可能跟上真实语义。
- *
- * 还原依据（按优先级）：
- * 1. **命名中缀**：`-foliage-`（绿植）、`-sanitary-`（洁具）、`-detail-`（数码细节）… 本模块的
- *    `semanticSlotToken` 会把中缀后面的尾词当槽位 token；
- * 2. **几何启发式草案**（历史审计脚本产出）：封顶且三角面最多 = 叶、
- *    贴地矮件 = 盆/底座、极薄扁片 = 托盘、竖直中段面数少 = 枝干；
- * 3. **人工校正**：按构件常识定稿（本文件即校正结果）。
- *
- * 解析顺序（`resolveSemanticSlotRole`）：
- * 完整材质名覆盖 → 模型级 token 表 → 家族级 token 表 → 通用 token 兜底 → `null`（沿用旧逻辑）。
- *
+ * 模型 × 槽位 → 语义角色对照表。
+ * 解析顺序（resolveSemanticSlotRole）：完整材质名覆盖 → 模型级 token 表 → 家族级 token 表 → 通用 token 兜底 → null。
  * 角色名与写实外观的对应见 [`semantic-roles.ts`](./semantic-roles.ts)。
  */
 
@@ -48,7 +32,7 @@ function semanticSlotToken(materialName: string | undefined): string {
 }
 
 /* ------------------------------------------------------------------ *
- * 通用 token 兜底（任何家族都适用；写实中性件，不会塌成家具灰）
+ * 通用 token 兜底
  * ------------------------------------------------------------------ */
 
 const GENERIC_TOKEN_ROLES: Readonly<Record<string, string>> = Object.freeze({
@@ -626,19 +610,11 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
   /* 管线机变体：`panel` 是出水面板、`display` 是触控屏。 */
   'rectangular-pipeline-dispenser': { body: 'shell', panel: 'panel', trim: 'trim', display: 'display' },
 
-  /* ── 2026-10 材质审计补登记（原本塌成家族兜底 `body`） ─────────────
-   * 这些模型的材质名里**有明确构件词**（`stone` / `blade` / `speaker` …），
-   * 只是家族 token 表没收录，导致整件塌成同一个灰角色。补在这里即可，
-   * 不必重出 GLB，也不用依赖槽位顺序。
-   */
+  /* ── 2026-10 材质审计补登记（材质名有明确构件词但家族 token 表未收录，整件塌成 body） ── */
   'aroma-diffuser': { bottle: 'container', liquid: 'water', tube: 'trim', detail: 'base' },
   'bar-stool': { detail: 'metal' },
   'ceiling-fan': { blade: 'wood' },
-  /**
-   * 排气扇：五槽材质名直写构件（`exhaust-fan-shell` / `-edge` / `-bore` / `-blade` /
-   * `-fastener`），GLB 根节点 `extras.paletteRoles` 也是这五个键。这五个词都不在尾词词表里，
-   * 不登记就会整件塌成 `body`（外壳色）。角色配方见 `MODEL_ROLE_RECIPE_OVERRIDES["exhaust-fan"]`。
-   */
+  /** 排气扇：五槽材质名直写构件（shell/edge/bore/blade/fastener），不在尾词词表，不登记就整件塌成 body。 */
   'exhaust-fan': {
     shell: 'shell',
     edge: 'edge',
@@ -742,15 +718,10 @@ export const MODEL_SLOT_ROLES_SEMANTIC: Readonly<Record<string, Readonly<Record<
    */
   scooter: { body: 'body', dark: 'dark', trim: 'trim', metal: 'metal', seat: 'seat', lamp: 'emissive' },
 
-  /* 说明：`bar` / `bookcase` / `cabinet` / `curtain_*` / `kitchen*` / `nas` / `stairs`
-   * 等 26 个「导出器自动编号」模型的角色，继续由 `MODEL_SLOT_ROLES` /
-   * `MODEL_MATERIAL_ORDER_ROLES` 按下标给出。
-   *
-   * 这里**不能**用 `<itemType>-<role>` 重命名来解耦：运行时还有 21 处按
-   * `material-<n>` 下标 / 原始材质名取色的分支（柜门双色 shader、窗帘自发光、
-   * 楼梯踏步地板色、鞋柜台面、钢琴漆面、NAS 透光板、电梯门板…），
-   * 这条约束由材质契约与运行时角色解析共同保证。
-   * 要改名必须先迁移那批分支，否则会静默丢效果。
+  /* 说明：bar / bookcase / cabinet / curtain_* / kitchen* / nas / stairs
+   * 等 26 个「导出器自动编号」模型的角色，继续由 MODEL_SLOT_ROLES /
+   * MODEL_MATERIAL_ORDER_ROLES 按下标给出。运行时还有 21 处按 material-<n> 下标
+   * / 原始材质名取色的分支，这里**不能**用 `<itemType>-<role>` 重命名解耦，否则会静默丢效果。
    */
 })
 
@@ -864,18 +835,10 @@ const MODEL_MATERIAL_ROLE_SEMANTIC: Readonly<Record<string, Readonly<Record<stri
 })
 
 /* ------------------------------------------------------------------ *
- * 家族 token 直读批（`<type>-<role>` 直写角色，但没有逐模型对照表）
+ * 家族 token 直读批（<type>-<role> 直写角色但无逐模型对照表）
  * ------------------------------------------------------------------ */
 
-/**
- * 外购 approved 批（`approved-item-models.ts`，见 `APPROVED_ITEM_META`）与其余「材质名
- * 直写 `<type>-<role>`、但没有逐模型角色表」的模型。
- *
- * 它们的 `body` / `dark` / `soft` / `light` / `accent` 并不是「明度候选色」，而是家族里**另有
- * 语义的构件**：吊扇 `body` = 外壳、跑步机 `dark` = 配重、壁艺 `soft` = 帷幔、猫爬架 `soft` =
- * 猫垫…。这些款没有遗留角色表，直接交给 `FAMILY_TOKEN_ROLES` 还原真实构件，避免落到
- * `body → 家具灰`。
- */
+/** 材质名直写 <type>-<role> 但没有逐模型角色表，交给 FAMILY_TOKEN_ROLES 还原。 */
 export const FAMILY_TOKEN_MODEL_IDS: ReadonlySet<string> = new Set([
   'ceiling-fan',
   'smart-display',

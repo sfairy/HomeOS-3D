@@ -32,8 +32,6 @@ import { entityDomainColor } from '@/kernel/index'
 import { getEntityDomain } from '@homeos/shared'
 import { formatRelativeFromNow } from '@/kernel/format/text'
 
-/** - 对设备分组中的实体集合执行批量开/关、批量温控关机等操作。 */
-
 /** 批量执行结果项：success 标识单条是否成功，entity_id 用于重试定位。 */
 interface BatchExecResultItem {
   entity_id: string
@@ -284,8 +282,6 @@ export function useDeviceGroupBatch(
     retryFailed,
   }
 }
-
-/** - 提供分组内 climate 实体的当前/目标温度读取、温度色调与背景色映射。 */
 
 /** 实体 store 类型，需提供 callService 方法。 */
 type EntitiesStore = DeviceGroupEntitiesStoreLike & {
@@ -556,8 +552,6 @@ export function useDeviceGroupClimate(
   }
 }
 
-/** 并维护"是否显示审计面板"开关。 */
-
 /**
  * 计算 GroupModal 展示的实体 ID 列表。
  *
@@ -593,8 +587,6 @@ export function useDeviceGroupEntityIds() {
   return { entityIds, showAudit, computeEntityIds }
 }
 
-/** 域常量（MONITORED_ENTITY_IDS / DOMAIN_LIST）请直接从 `@/shared/constants/device-group` 导入。 */
-
 /**
  * 随语言切换返回最新标签（勿在模块顶层缓存）。
  * 标签中含 emoji 与中文说明，颜色取自 entity-domain-meta。
@@ -625,8 +617,6 @@ export function getDomainMap() {
 export function getEntityFromStore(entities: Record<string, unknown>, eid: string) {
   return entities[eid] || null
 }
-
-/** - 当 domain 为 'offline' 时计算离线实体集合，并拆分为关键离线项； */
 
 /**
  * 离线的**故障性质**：从设备自身的实体集合算出来，不是查表猜的。
@@ -725,16 +715,7 @@ const offlineIconMap: Record<string, Component> = {
  * @param getEntity 按 ID 取实体的函数
  * @returns offlineStats 离线统计；batteryStats 低电量统计；offlineIcon/offlineReason/offlineState/integration/timeAgo/batteryColor 辅助方法
  */
-/**
- * 离线统计（按**设备**聚合，再拆「严重告警」与「系统审计」）。
- *
- * 抽成模块级函数而不是内联 computed：内联写法会把「聚合口径」和组件状态混在一起，
- * 也让这段统计无法单独测试。
- *
- * 口径是设备而不是实体 —— 一台掉线的多传感器设备会贡献 5~10 条实体，按实体列会让
- * 弹窗标题写成「共 131 个设备」而实际只有十几台连不上。拆两组的依据是**代表实体**是否
- * 在 critical 集合（用户收藏 / 首页浮动组件）里，同一台设备只出现在一侧。
- */
+/** 离线统计（按**设备**聚合，拆「严重告警」与「系统审计」）。 */
 function buildOfflineStats(
   entityIds: string[],
   entitiesStore: DeviceGroupEntitiesStoreLike,

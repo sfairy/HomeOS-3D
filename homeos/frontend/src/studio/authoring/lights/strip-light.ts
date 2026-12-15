@@ -20,10 +20,8 @@ import {
 
 /**
  * 面光（灯带）的 LTC 查找表。
- *
- * three 的 `RectAreaLight` 着色靠两张 LTC 纹理，必须先 `RectAreaLightUniformsLib.init()`
- * 把它们挂到 `UniformsLib` 上；之前从没初始化，镜面项恒为 0、个别像素读出 NaN。
- * 支持浮点线性过滤时用 FLOAT 版，否则用 HALF 版（与 three 的 `WebGLLights` 同一判定）。
+ * 必须先 RectAreaLightUniformsLib.init() 把 LTC 纹理挂到 UniformsLib 上，否则镜面项恒为 0、个别像素读出 NaN。
+ * 支持浮点线性过滤时用 FLOAT 版，否则 HALF 版。
  */
 
 type LtcThree = { UniformsLib: Record<string, unknown> }
@@ -42,17 +40,12 @@ export function stripLightLtcTextures(THREE: LtcThree, renderer: LtcRenderer | n
 }
 
 /**
- * 灯带的三维表达：面光、可选发光本体、选中时的朝向箭头。
+ * 灯带三维表达：面光 + 可选发光本体 + 选中朝向箭头。
+ * 三者共用 strip-light-spec.ts 的位姿组，发光线、箭头与面光永远重合。
  *
- * 位姿、尺寸、亮度全部取自 `strip-light-spec.ts`，三者共用同一个「位姿组」，
- * 看到的发光线、箭头和真正出光的面光永远重合。
- *
- * - 面光 `RectAreaLight`：只向局部 −Z 发光，宽沿局部 X（灯带长度），高沿局部 Y（发光宽度）；
- *   不投影，穿墙由墙体可见性图（`strip-wall-visibility.ts`）挡住。
- * - 发光本体：`MeshBasicMaterial` + `toneMapped: false`，颜色 = 灯色 × 亮度，关灯时暗灰；
- *   挂在面光的 `userData.stripFixture` 上，渲染循环淡入淡出时一起改色，开关不闪。
- *   默认不显示（户型总览里不挂黑灰细条），选中且「显示光源」开着才露出。
- * - 朝向箭头：与发光本体同一开关，沿出光方向。
+ * - 面光 RectAreaLight：局部 −Z 发光、宽沿 X、高沿 Y；不投影，穿墙由 strip-wall-visibility.ts 挡住
+ * - 发光本体：MeshBasicMaterial + toneMapped: false；挂面光 userData.stripFixture，默认不显示
+ * - 朝向箭头：与发光本体同一开关
  */
 
 /** 关灯时发光本体的颜色（灯珠 + 扩散罩的本色）。 */
@@ -230,14 +223,11 @@ function createStripArrow(colorHex: number, emitLength: number, emitWidth: numbe
 }
 
 /**
- * 灯带的唯一口径：安装方式、位姿、发光面尺寸、光度、影响半径、旧档迁移与建议离地高度。
+ * 灯带口径：安装方式、位姿、发光面尺寸、光度、影响半径、旧档迁移、建议离地高度。
+ * 建灯（strip-light-model.ts）、选中箭头、渲染循环淡入淡出、导出与嵌入舞台都从此取值。
  *
- * 建灯（`strip-light-model.ts`）、选中箭头、渲染循环的淡入淡出、
- * 导出与嵌入舞台的区域灯都从这里取值，不再各自拼「倾斜 × 翻滚 × 立装」三层旋转。
- *
- * 坐标约定：位姿给的是**物件组局部空间**（物件组已经绕 Y 转过平面旋转、并放在
- * 离地高度处）。灯带的「锚点」就是安装面：吸顶贴天花、灯槽贴槽底、立装是顶端。
- * 这里不依赖 three，便于单测；向量一律用 `[x, y, z]` 元组。
+ * 坐标约定：位姿给物件组局部空间，灯带锚点即安装面（吸顶贴天花、灯槽贴槽底、立装是顶端）。
+ * 不依赖 three 便于单测；向量用 [x, y, z] 元组。
  */
 
 const STRIP_MOUNTS = ['ceiling-down', 'cove-up', 'wall-wash', 'under-cabinet', 'vertical', 'custom'] as const
@@ -293,12 +283,9 @@ const nearAngle = (angleDeg: number, targetDeg: number) => {
 const legacyAxisOf = (item: StripLightLike) => (item.stripAxis === 'vertical' ? 'vertical' : 'horizontal')
 
 /**
- * 旧档（没有 `stripMount`）的位姿翻译成安装方式。
- *
- * 旧口径是三层嵌套旋转：绕 Z 倾斜 `verticalRotation` → 绕 X（长度轴）翻滚
- * `stripRollRotation` → 面光朝下；立装再整体绕 Z 立起 90°。四个直角翻滚正好对应
- * 吸顶 / 洗墙 / 灯槽 / 反向洗墙，反向洗墙把 180° 并进平面旋转；立装的翻滚是绕竖轴转，
- * 同样并进平面旋转。其余组合（带倾斜、斜角翻滚）一律落到「自定义」，保持原样。
+ * 旧档（无 stripMount）位姿翻译成安装方式。
+ * 旧口径三层嵌套旋转 → 四个直角翻滚对应吸顶/洗墙/灯槽/反向洗墙；立装翻滚并进平面旋转；
+ * 倾斜/斜角翻滚一律落到 custom 保持原样。
  */
 function migrateLegacyStripPose(item: StripLightLike) {
   const rotation = normalizeFullRotation(item.rotation),
@@ -336,10 +323,7 @@ function stripLegacyFields(mount: StripMount) {
         : { verticalRotation: 0, stripRollRotation: 0, stripAxis: 'horizontal' }
 }
 
-/**
- * 读档时的灯带位姿字段：没有 `stripMount` 的旧档按位姿迁移；
- * 有的话非自定义安装把旧字段收拢成该安装方式的值（防止手改存档后两套口径打架）。
- */
+/** 读档时的灯带位姿字段：无 stripMount 的旧档按位姿迁移；有则非自定义把旧字段收拢成该安装方式。 */
 function normalizeStripPoseRecord(item: StripLightLike) {
   const mount = normalizeStripMount(item.stripMount)
   if (!mount) return migrateLegacyStripPose(item)
@@ -355,11 +339,7 @@ function normalizeStripPoseRecord(item: StripLightLike) {
     : { stripMount: mount, rotation, ...stripLegacyFields(mount) }
 }
 
-/**
- * 读档时灯带的尺寸与位姿（非灯带返回 null）。
- * 平躺朝下 / 朝上的灯带统一成「宽 ≥ 深」时同步转 90°，否则读档后整条灯带横过来；
- * 有倾斜 / 翻滚时交换会改变它们绕的轴，立姿灯带的宽是竖向长度：这两种都保持原值。
- */
+/** 读档时灯带尺寸与位姿（非灯带返回 null）。平躺宽 ≥ 深时同步转 90°，倾斜/翻滚/立姿保持原值。 */
 export function stripLoadRecord(raw: StripLightLike | null | undefined, width: number, depth: number) {
   if (raw?.type !== 'striplight') return null
   const swapsAxes =
@@ -419,16 +399,10 @@ export function applyStripMountSelection(item: StripLightLike, rawMount: unknown
 }
 
 /**
- * 检查器提交位姿输入。「安装倾斜 / 出光方向」对**每条**灯带都可见可改，
- * 所以不能用「非自定义安装就把输入写回预设值」—— 那会让输入框看起来能改、改完弹回去。
+ * 检查器提交位姿输入。预设安装方式下输入框显规范角度，改了任一轴落成自定义角度；
+ * mountChanged 时以安装方式为准，不能让上一组角度把预设顶成自定义。
  *
- * 口径与 3D 手柄一致：预设安装方式下输入框显的就是该方式的规范角度，改了任一轴就落成
- * 「自定义角度」；照旧时仍把旧字段收拢成预设值，保证两套口径不打架。
- *
- * `mountChanged` 是同一笔提交里「安装方式下拉换过」：此时输入框里还是切换前的角度，
- * 以安装方式为准（只把旧字段收拢成预设值），不能让上一组角度把刚选的预设顶成自定义。
- *
- * 返回检查器是否需要回刷：切成了自定义，或这笔提交本来就换过安装方式（下拉 / 旧字段都变了）。
+ * @returns 是否需要回刷（切成自定义或换过安装方式）
  */
 export function applyStripInspectorPose(
   item: StripLightLike & { lightSourceVisible?: boolean },
@@ -469,10 +443,8 @@ function customAxes(item: StripLightLike): { lengthAxis: Vec3; emitDirection: Ve
 
 /**
  * 发光面位姿（物件组局部空间）。
- *
- * - `lengthAxis`：灯带长度方向（RectAreaLight 的局部 +X）；
- * - `emitDirection`：出光方向（RectAreaLight 只向局部 −Z 一侧发光）；
- * - `center`：发光面中心。立装与自定义立装以顶端为锚点，向下延伸一个长度。
+ * lengthAxis = 灯带长度方向（+X），emitDirection = 出光方向（−Z），center = 发光面中心。
+ * 立装以顶端为锚点，向下延伸一个长度。
  */
 function stripLightPose(item: StripLightLike) {
   const mount = resolveStripMount(item),
@@ -497,13 +469,7 @@ function stripLightPose(item: StripLightLike) {
   return { mount, lengthAxis: axes.lengthAxis, emitDirection, center, standing }
 }
 
-/**
- * 全亮时的发光面亮度（cd·m⁻²，渲染刻度），不含亮度百分比。
- *
- * 灯带按「每米光通量 × 长度」给总光通量，余弦辐射体 L = Φ / (π·A)：
- * 加长灯带亮度不变、总光量随长度涨；加宽发光面会摊薄亮度。
- * 照射范围、离地高度不再参与 —— 面光本来就按距离自然衰减。
- */
+/** 全亮时发光面亮度（cd·m⁻²），不含亮度百分比：加长不变、加宽摊薄。 */
 export function stripLuminance(item: StripLightLike) {
   const { emitLength, emitWidth } = stripLightSize(item)
   return (
@@ -530,10 +496,7 @@ function stripLightIntensity(item: StripLightLike, isEmbedStage = false) {
 const STRIP_INFLUENCE_FLOOR = 0.15
 const STRIP_INFLUENCE_MAX = 12
 
-/**
- * 影响半径（米）：全亮时照度降到 `STRIP_INFLUENCE_FLOOR` 的距离，加上半个长度。
- * 墙体可见性图按这个半径（再被本层墙体范围截断）取瓦片大小。
- */
+/** 影响半径（米）：全亮时照度降到 STRIP_INFLUENCE_FLOOR 的距离 + 半个长度。 */
 function stripInfluenceRadius(item: StripLightLike) {
   const { emitLength, emitWidth, length } = stripLightSize(item),
     equivalentCandela = stripLuminance(item) * emitLength * emitWidth
@@ -546,10 +509,8 @@ export function defaultStripElevation(wallHeight: unknown) {
 }
 
 /**
- * 切换安装方式时建议的离地高度（米）；自定义返回 null（保持原值）。
- *
- * 吸顶贴着天花往下 2 cm；灯槽留 15 cm 槽深；洗墙在天花下 10 cm；
- * 柜底灯在吊柜底（约 1.45 m）；竖装以顶端为锚点，同样贴近天花。
+ * 切换安装方式时建议离地高度（米）；自定义返回 null。
+ * 吸顶贴天花下 2 cm；灯槽 15 cm 深；洗墙天花下 10 cm；柜底约 1.45 m；竖装贴天花。
  */
 function suggestedStripElevation(mount: StripMount, wallHeight: unknown) {
   const ceiling = clamp(finite(wallHeight, 2.4), 1.8, 6)
@@ -583,16 +544,11 @@ const STRIP_END_INSET = 0.1
 /** 墙要从地面起连续这么高才挡光：门洞过梁、窗台下的矮墙都不算。 */
 const MIN_OCCLUDER_HEIGHT = 1.2
 const FLOOR_TOLERANCE = 0.1
-/** 合并同一条墙线的高度区间时允许的缝隙（米）：相邻墙带之间的浮点误差。 */
+/** 合并同一条墙线高度区间时允许的缝隙（米）。 */
 const STACK_GAP = 0.02
 /** 墙线端点的量化步长（米），同一面墙各层墙带的投影落到同一个键上。 */
 const SEGMENT_KEY_STEP = 0.01
-/**
- * 忽略比这更近的墙命中（米）。
- *
- * 灯带贴墙安装时起点会擦到墙面三角网，第一下命中只有几厘米；当真遮挡会把同房间
- * 乘成 0。阈值必须小于墙厚（默认 0.2 m），否则会把整堵墙「看穿」漏到隔壁。
- */
+/** 忽略比这更近的墙命中（米）。阈值必须小于墙厚（0.2 m），否则会把整堵墙「看穿」漏到隔壁。 */
 const MIN_WALL_HIT = 0.05
 
 type Elements = ArrayLike<number>
