@@ -1,26 +1,9 @@
-"""HA 实时链路的三级合并窗口（毫秒）：全部可用 `HOMEOS_HA_*` 环境变量覆盖。
+"""HA 实时链路的三级合批窗口（毫秒），全部可用 `HOMEOS_HA_*` 环境变量覆盖。
 
-端到端延迟不是单层决定的，而是三层窗口叠加：
-
-1. `live_events` 的批窗（HA WS → L1 + 广播）：把一次事件风暴压成一次落库事务；
-2. `state_ingress_coalesce` 的入口微窗（HA WS → 领域事件总线）：吸收场景切换、
-   全屋开关这种「同一瞬间到达」的突发；
-3. `/ws/runtime` 的出站合批窗（领域事件 → 一帧）：同一帧内多条变更只发一条消息。
-
-旧默认值（50ms + 8ms + 12ms）单看每一层都「合理」，叠起来却让一次点灯最多晚
-~70ms 才出现在墙屏上。这里统一降到帧级（16ms + 4ms + 4ms）：仍保留合批能力，
-但把「同一次操作的多实体变化」收在一帧内，而不是让用户手势等两个墙屏帧。
-
-代价：窗口越小，事务/帧次数越多，大户型（数千传感器）极端刷屏时 CPU 更高。
-所以缺省值按「705 实体、常规家庭」标定，部署侧可用环境变量按规模再调：
-
-- `HOMEOS_HA_LIVE_EVENT_BATCH_WINDOW_MS`（默认 16）
-- `HOMEOS_HA_LIVE_EVENT_CRITICAL_WINDOW_MS`（默认 4，关键控制域）
-- `HOMEOS_HA_INGRESS_COALESCE_WINDOW_MS`（默认 4）
-- `HOMEOS_HA_RUNTIME_STATE_BATCH_WINDOW_MS`（默认 4）
-
-非法值（非数字 / 负数 / 非有限值）一律回退默认，绝不让配错把窗口变成负数或忙等；
-显式配 `0` 表示关闭该层合批（入口微窗 0 即 `call_soon`）。
+三层叠加：`live_events` 批窗（HA WS → L1+广播）、`state_ingress_coalesce` 入口微窗
+（HA WS → 领域事件总线）、`/ws/runtime` 出站合批窗（领域事件 → 一帧）。
+缺省值已统一降到帧级（16ms + 4ms + 4ms），保留合批能力但让用户手势不跨两帧。
+窗口越小 CPU 越高，部署侧按规模调环境变量。显式配 0 关闭该层合批；非法值一律回退默认。
 """
 
 from __future__ import annotations
@@ -86,10 +69,7 @@ def live_event_critical_window_ms() -> float:
 
 
 def resolve_live_event_batch_window_seconds(configured: Any = None) -> float:
-    """按「env > 配置 > 默认」解析批窗秒数（`haConnector.liveEventBatchWindowMs`）。
-
-    环境变量优先级最高：它代表部署侧的显式覆盖，运维改窗口不需要再动库里配置。
-    """
+    """按 env > 配置 > 默认 解析批窗秒数（`haConnector.liveEventBatchWindowMs`）。"""
     env_ms = _env_window_ms(LIVE_EVENT_BATCH_WINDOW_ENV)
     if env_ms is not None:
         return env_ms / 1000.0

@@ -40,34 +40,27 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      # 默认绑 0.0.0.0：方便宿主上的隧道 / 反代直连；可用 STORE_BIND 收窄：
-      #   公网走隧道 → STORE_BIND=127.0.0.1，隧道目标写 http://127.0.0.1:8802
-      #   保留局域网直连 → STORE_BIND=192.168.1.20（钉死网卡 IP）
-      # 注意：商店无内置 TLS，绑 0.0.0.0 会明文暴露管理后台（Docker 还会绕过防火墙）。
+      # 默认 0.0.0.0：方便隧道直连；可用 STORE_BIND 收窄。商店无内置 TLS，绑 0.0.0.0 会明文暴露管理后台。
       - "${STORE_BIND:-0.0.0.0}:8802:8802"
     environment:
       APP_ENVIRONMENT: production
       STORE_DATA_DIR: /data
-      # 授权密钥与公钥镜像（主应用只读挂载后者）。
+      # 商店写、主应用只读挂载公钥镜像。
       STORE_LICENSE_KEYS_DIR: /data/license-keys
       APP_CLIENT_KEYS_DIR: /data/client-keys
       STORE_HOST: 0.0.0.0
       STORE_PORT: "8802"
-      # 商店对外身份：支付回调 / 同源判定 / 商店链接都按它推导，须公网域名。
-      # 换域名用环境变量覆盖，别改这份被跟踪的文件。
+      # 商店对外身份（支付回调 / 同源判定），须公网域名。换域名用环境变量覆盖。
       STORE_BASE_URL: ${STORE_BASE_URL:-https://homelifepay.iepose.cn}
-      # 默认客服邮箱（仅影响新建站点，之后可在 /admin 改）；留空用内置默认。
       STORE_SUPPORT_EMAIL: ${STORE_SUPPORT_EMAIL:-}
-      # 会话 Cookie Secure：auto = 按请求实际协议判定（双入口必须保持 auto）。
+      # auto = 按请求实际协议判定（双入口必须用它）。
       STORE_COOKIE_SECURE: "auto"
-      # 可信代理：只列精确地址，绝不填整个私网段（否则可伪造 X-Forwarded-For）。
-      #   127.0.0.1,::1 —— 容器内回环
-      #   172.28.0.1     —— compose 网桥网关（宿主反代 / 隧道访问 <宿主IP>:8802 时的对端）
-      # 改过 HOMEOS_NET_SUBNET 时网关同步变为 <子网>.1，请覆盖本变量；
-      # 解析失败 = 不信任何转发头（HTTPS Cookie 不带 Secure、HSTS 不发、限流共桶）。
+      # 可信代理只列精确地址，绝不填整个私网段（否则可伪造 X-Forwarded-For）。
+      # 127.0.0.1,::1 —— 容器内回环；172.28.0.1 —— compose 网桥网关（宿主反代入口）。
+      # 改过 HOMEOS_NET_SUBNET 时网关同步变为 <子网>.1，请覆盖。
       STORE_TRUSTED_PROXIES: ${STORE_TRUSTED_PROXIES:-127.0.0.1,::1,172.28.0.1}
-      # 验证码投递：log = 只写容器日志；正式售卖前请在 /admin 配好 SMTP。
-      # 默认 fail-closed 不记录明文验证码，本机首装看码可临时设 STORE_LOG_PLAINTEXT_CODE=1。
+      # 验证码投递：log = 只写容器日志。正式售卖前请配 SMTP。
+      # 本机首装临时看码设 STORE_LOG_PLAINTEXT_CODE=1。
       STORE_MAIL_MODE: log
     volumes:
       - homeos-store-data:/data
@@ -75,13 +68,12 @@ services:
       - homeos-client-keys:/data/client-keys
     networks:
       - homeos-net
-    # 资源与日志上限，均可用环境变量覆盖：
-    # HOMEOS_STORE_MEM_LIMIT / _CPUS / _PIDS_LIMIT、HOMEOS_LOG_MAX_SIZE / _MAX_FILE。
+    # 资源/日志上限，均可用 HOMEOS_STORE_* 环境变量覆盖。
     mem_limit: ${HOMEOS_STORE_MEM_LIMIT:-512m}
     cpus: ${HOMEOS_STORE_CPUS:-1.0}
     pids_limit: ${HOMEOS_STORE_PIDS_LIMIT:-512}
     logging:
-      # json-file 轮转，防止日志写满宿主磁盘。
+      # json-file 轮转，防日志写满宿主磁盘。
       driver: json-file
       options:
         max-size: ${HOMEOS_LOG_MAX_SIZE:-10m}
@@ -103,66 +95,58 @@ services:
     # 入口脚本需 root 做 chown / setuid，不能 cap_drop ALL；禁止再提权。
     security_opt:
       - no-new-privileges:true
-    # 商店先 healthy 再起主应用，省掉首次取公钥的等待。
+    # 商店先 healthy 再起主应用，省首次取公钥等待。
     depends_on:
       homeos-store:
         condition: service_healthy
     ports:
-      # 8801：HTTP 直连；8803：内置 Caddy HTTPS（自签证书）。
+      # 8801 HTTP 直连 / 8803 内置 Caddy HTTPS（自签证书）。
       - "8801:8801"
       - "8803:8803"
     environment:
       APP_ENVIRONMENT: production
-      # 容器出站：同项目服务名，无需修改。
+      # 同项目服务名，勿改。
       APP_LICENSE_SERVER_URL: http://homeos-store:8802
-      # 浏览器打开的商店地址（登录页 / 注册页 / 激活页入口），默认公网域名。
-      # 想让局域网用户走同机商店，覆盖为 http://<宿主IP>:8802。
+      # 浏览器商店入口，默认公网域名；局域网覆盖为 http://<宿主IP>:8802。
       APP_STORE_URL: ${APP_STORE_URL:-https://homelifepay.iepose.cn}
-      # 授权公钥目录：所有部署形态统一为 /data/client-keys。
-      # 同机 → 只读挂载商店的公钥卷；客户机 → 卷内缓存。别再引入第二路径。
+      # 授权公钥统一 /data/client-keys：同机只读挂载商店卷，客户机卷内缓存。
       APP_CLIENT_KEYS_DIR: /data/client-keys
-      # 会话 / CSRF Cookie：auto = 按请求实际协议判定（双入口必须用它）。
+      # auto = 按请求实际协议判定（双入口必须用它）。
       COOKIE_SECURE: "auto"
-      # 可信代理：只列精确地址，绝不填整个私网段。
-      #   127.0.0.1,::1 —— 容器内 Caddy（8803）
-      #   172.28.0.1     —— compose 网桥网关；不列它则 HTTPS 代理头不被采信
-      # 改过 HOMEOS_NET_SUBNET 时网关同步变为 <子网>.1，请覆盖。
+      # 可信代理只填精确地址，绝不填私网段。
+      # 127.0.0.1,::1 —— 容器内 Caddy；172.28.0.1 —— compose 网桥网关。
       APP_TRUSTED_PROXIES: ${APP_TRUSTED_PROXIES:-127.0.0.1,::1,172.28.0.1}
       # uvicorn 也要信同一层；两行必须同口径。
       UVICORN_FORWARDED_ALLOW_IPS: ${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1,::1,172.28.0.1}
-      # 主应用公网地址：同源校验、WebSocket 来源、socket.io 白名单都认它；
-      # 局域网 IP 直连仍可用。
+      # 主应用公网地址（同源校验、WebSocket 来源、socket.io 白名单都认它）。
       APP_BASE_URL: ${APP_BASE_URL:-https://homelife.iepose.cn}
-      # 额外公开访问来源：逗号分隔的完整来源（scheme://host:port，无路径），启动期校验。
+      # 额外公开来源，逗号分隔完整来源（scheme://host:port，无路径）。
       APP_ADDITIONAL_PUBLIC_ORIGINS: ${APP_ADDITIONAL_PUBLIC_ORIGINS:-}
-      # 内网 HTTPS(8803) 证书签给谁：用 IP 访问时填该 IP。
+      # 内网 HTTPS(8803) 证书签给谁；IP 访问时填该 IP。
       APP_HTTPS_DEFAULT_SNI: ${APP_HTTPS_DEFAULT_SNI:-homeos.local}
-      # 内置反代访问日志：默认 discard，建议显式写（空值会导致反代起不来）。
+      # 默认 discard；显式写（空值会导致反代起不来）。
       HOMEOS_CADDY_ACCESS_LOG: ${HOMEOS_CADDY_ACCESS_LOG:-discard}
-      # 授权实例指纹：留空 = 由下方 /host 挂载派生（Linux 默认）。
-      # macOS 等无 /host 宿主用 HOMEOS_FINGERPRINT_* 钉住（避免与 ops/dev.mjs 的 .env 键冲突）。
+      # 授权指纹：留空由下方 /host 挂载派生（Linux）；无 /host 宿主用 HOMEOS_FINGERPRINT_* 钉住。
       APP_HARDWARE_MACHINE_ID: ${HOMEOS_FINGERPRINT_MACHINE_ID:-}
       APP_HARDWARE_BOARD_ID: ${HOMEOS_FINGERPRINT_BOARD_ID:-}
     volumes:
       - homeos-data:/data
       - homeos-secrets:/run/secrets
       - homeos-client-keys:/data/client-keys:ro
-      # 备份包落到同目录 ./backups（宿主机可见）；容器内仍是 /data/backups。
+      # 备份包落 ./backups（宿主机可见）。
       - ./backups:/data/backups
-      # UI 素材落到同目录 ./assets：替换同名文件刷新即生效；
-      # 首次启动从镜像种子铺入空子目录，已有内容不覆盖；清空子目录再 restart 可恢复默认。
+      # UI 素材 ./assets：替换同名文件刷新生效；首次启动从镜像种子铺入空子目录。
       - ./assets:/app/assets
-      # 授权实例指纹来源（/host 符号链接，见文件头）；可用下方变量覆盖源路径。
+      # 授权指纹来源 /host 挂载。
       - ${HOMEOS_MACHINE_ID_PATH:-/host/etc/machine-id}:/host/etc/machine-id:ro
       - ${HOMEOS_DMI_PATH:-/host/sys/class/dmi/id}:/host/sys/class/dmi/id:ro
     networks:
       - homeos-net
-    # 资源与日志上限，均可用环境变量覆盖：
-    # HOMEOS_APP_MEM_LIMIT / _CPUS / _PIDS_LIMIT、HOMEOS_LOG_MAX_SIZE / _MAX_FILE。
+    # 资源/日志上限，均可用 HOMEOS_APP_* 覆盖。
     mem_limit: ${HOMEOS_APP_MEM_LIMIT:-768m}
     cpus: ${HOMEOS_APP_CPUS:-2.0}
     pids_limit: ${HOMEOS_APP_PIDS_LIMIT:-512}
-    # 抬高 nofile：SSE / WebSocket / 媒体连接并发时避免默认 1024 限制导致假故障。
+    # 抬高 nofile：SSE/WebSocket/媒体并发避免默认 1024 限制。
     ulimits:
       nofile:
         soft: ${HOMEOS_APP_NOFILE:-65536}
@@ -178,7 +162,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 5
-      # 启动期较长（迁移 / 自愈扫描 / 授权预热），给足 120s 防重启循环。
+      # 启动期较长，给足 120s 防重启循环。
       start_period: ${HOMEOS_APP_HEALTH_START_PERIOD:-120s}
 
   # 可选：内置 Caddy 入口（真实证书 HTTPS）。仅当本机 80/443 空闲时启用。

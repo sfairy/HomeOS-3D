@@ -27,10 +27,9 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 
 #: 显式允许「本机直连免引导密钥」的环境变量。
 #:
-#: 默认**关闭**：``is_direct_local`` 只能证明「TCP 对端是回环」，而四层转发
-#: （SSH ``-L`` / ``socat`` / 只转发的 sidecar）会让远端请求也满足这个条件，
-#: 于是任何人都能在实例初始化前抢先创建第一个管理员。引导密钥是唯一无法伪造的凭据。
-#: 确实只在本机使用、且能接受该风险的部署可以设为 1 换回便利。
+#: 默认关闭：is_direct_local 只能证明 TCP 对端是回环，四层转发（SSH -L / socat / sidecar）
+#: 会让远端请求也满足这个条件 —— 引导密钥是唯一无法伪造的凭据。
+#: 确实只在本机使用且能接受该风险的部署可以设为 1 换回便利。
 ALLOW_LOCAL_SETUP_ENV = "STORE_ALLOW_LOCAL_SETUP"
 
 _SETUP_ATTEMPT_LIMIT = 10
@@ -60,14 +59,10 @@ def host_header_name(request: Request) -> str:
 
 
 def is_direct_local(request: Request) -> bool:
-    """是否是「本机直连」：loopback 对端 + loopback ``Host`` + 没有任何转发头。
+    """是否是本机直连：loopback 对端 + loopback Host + 没有任何转发头。
 
-    **这只说明请求看起来来自本机，不构成身份凭据**：一个 TCP 层的转发（SSH ``-L``、
-    ``socat``、只做四层转发的 sidecar）会让远端连接的 TCP 对端变成 ``127.0.0.1``，
-    而转发方还能把 ``Host`` 改写成 ``localhost`` —— 此时本函数返回真，但请求其实是
-    远程发起的。因此它只用来**提示**（``GET /setup/status`` 的 ``localAccess``），
-    真正放行初始化还必须拿到引导密钥，除非运维显式打开
-    :data:`ALLOW_LOCAL_SETUP_ENV`。
+    这只说明请求看起来来自本机，不构成身份凭据：SSH -L / socat 之类的四层转发会让远端连接的 TCP 对端变成 127.0.0.1。
+    因此它只用来提示（GET /setup/status 的 localAccess），真正放行初始化还必须拿到引导密钥，除非运维显式打开 ALLOW_LOCAL_SETUP_ENV。
     """
     if forwarded_headers_present(request):
         return False
@@ -107,10 +102,9 @@ class SetupGuard:
         return self._allow_local_setup
 
     def local_access(self, request: Request) -> bool:
-        """本机直连**且**运维允许免密钥时，才算「本次访问无需引导密钥」。
+        """本机直连且运维允许免密钥时，才算本次访问无需引导密钥。
 
-        ``is_direct_local`` 本身不是凭据（四层转发可伪造），所以状态接口也用它判 ——
-        否则界面会告诉用户「不用填密钥」，而 POST 却要密钥，两边自相矛盾。
+        is_direct_local 本身不是凭据（四层转发可伪造），所以状态接口也用它判 —— 否则界面告诉用户不用填密钥，POST 却要密钥，两边自相矛盾。
         """
         return self._allow_local_setup and is_direct_local(request)
 
@@ -147,11 +141,9 @@ class SetupGuard:
         return ""
 
     def _is_ours(self, token: str) -> bool:
-        """盘上这枚令牌是否**有证据**说明是本商店生成的。
+        """盘上这枚令牌是否有证据说明是本商店生成的。
 
-        比较用 :func:`secrets.compare_digest`：这是「令牌派生指纹」的等值判断，普通 ``==``
-        会按首个不同字节提前返回，给本地攻击者留下逐字节试探的时间侧信道（成本很低，
-        没理由留着）。
+        用 secrets.compare_digest 做指纹等值判断：普通 == 会按首个不同字节提前返回，给本地攻击者留下逐字节试探的时间侧信道。
         """
         fingerprint = self._fingerprint_on_disk()
         if not fingerprint:
@@ -218,10 +210,9 @@ class SetupGuard:
         self._attempts.reset()
 
     def discard_file(self) -> None:
-        """删除**本商店自动生成**的残留密钥文件。
+        """删除本商店自动生成的残留密钥文件。
 
-        与 :meth:`consume` 的差别只在「不消耗内存里的 token」；两者对删除失败都必须
-        留痕，不能静默留下一份明文引导密钥。
+        与 consume 的差别只在不消耗内存里的 token；两者对删除失败都必须留痕，不能静默留下明文引导密钥。
         """
         try:
             if not self.path.is_file():
@@ -240,9 +231,7 @@ class SetupGuard:
     def has_setup_privilege(self, request: Request, setup_token: str = "") -> bool:
         """本次请求是否有资格初始化（只判断，不抛错、不消耗限流配额）。
 
-        本机直连只在运维**显式**打开 ``STORE_ALLOW_LOCAL_SETUP`` 时放行（见
-        :data:`ALLOW_LOCAL_SETUP_ENV` 的说明）：回环对端证明不了「请求来自本机」，
-        四层转发也能满足它。
+        本机直连只在运维显式打开 STORE_ALLOW_LOCAL_SETUP 时放行：回环对端证明不了请求来自本机，四层转发也能满足它。
         """
         if self.local_access(request):
             return True
@@ -252,11 +241,9 @@ class SetupGuard:
     def authorize(self, request: Request, setup_token: str = "") -> None:
         """校验本次初始化请求；无权限抛 403，超限抛 429。
 
-        有权限的请求**不消耗**限流配额：否则一次远程爆破（或共享 NAT 出口）会把
-        ``setup:global`` 打满，合法管理员拿着正确密钥也只能等窗口过期。限流只统计
-        「未带正确密钥」的尝试。
+        有权限的请求不消耗限流配额：否则一次远程爆破或共享 NAT 出口会把 setup:global 打满，合法管理员拿着正确密钥也只能等窗口过期。限流只统计未带正确密钥的尝试。
         """
-        # 先判权限：本机直连 / 正确密钥都不该被算作「尝试」。
+        # 先判权限：本机直连 / 正确密钥都不该被算作尝试。
         if self.has_setup_privilege(request, setup_token):
             return
 
@@ -279,8 +266,7 @@ class SetupGuard:
             host_header_name(request) or "(缺失)",
             forwarded_headers_present(request),
             bool(self._token),
-            # 被拒的时候正好是「密钥去哪找」的问题最需要答案的时刻，所以顺手指出位置
-            # （只给位置，不给密钥本身）。
+            # 被拒的时候顺手指出密钥位置（只给位置，不给密钥本身）。
             "STORE_SETUP_TOKEN" if self.source == "env" else str(self.path),
         )
         raise HTTPException(
@@ -293,12 +279,9 @@ class SetupGuard:
 
 
 def announce_setup_window(guard: SetupGuard) -> None:
-    """把「实例尚未初始化」这件事连同引导密钥打印到启动日志。
+    """把「实例尚未初始化」连同引导密钥打印到启动日志。
 
-    横幅**只打印一次**（随启动），而 ``docker logs`` 与编排面板都只显示尾部 —— 所以除了
-    给人看的「密钥内容」，还打一行 ``SETUP-TOKEN=<密钥>``：它只在整份日志里出现一次，
-    且不含中文，``docker logs homeos-store 2>&1 | grep -m1 SETUP-TOKEN=`` 就能稳定取到
-    （访问日志的成功请求已由 ``security/access_log.py`` 收起，横幅不会几秒就被顶走）。
+    横幅只打印一次（随启动），而 docker logs 只显示尾部 —— 所以除了密钥内容，还打一行 SETUP-TOKEN=<密钥>：它只在整份日志里出现一次且不含中文，grep 就能稳定取到（访问日志已被 access_log.py 收起，横幅不会被顶走）。
     """
     guard.ensure_token()
     location = "STORE_SETUP_TOKEN" if guard.source == "env" else str(guard.path)

@@ -1,11 +1,6 @@
 #!/usr/bin/env node
 /**
- * ops 共用 Python 解释器发现。
- *
- * 背景：`ops/lib/py.mjs`（仓内 Python 入口）与 store 的 `scripts/build-font-subset.mjs` 各写了
- * 一份候选列表与试跑逻辑 —— 后者把 `.venv-store/bin/python` 写死成 POSIX 路径（Windows 上永远
- * 找不到），又把 `HOMEOS_PYTHON` 同时当作「显式参数」和「环境变量」各进一次候选表。这里只留
- * 一份：候选顺序、去重、按平台取 venv 路径、「可用」由探测命令决定。
+ * ops 共用 Python 解释器发现。之前两处各写一份候选列表且有 bug（POSIX 路径写死、HOMEOS_PYTHON 重复进表），这里统一：候选顺序、去重、按平台取 venv、可用由探测命令决定。
  */
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
@@ -38,10 +33,7 @@ export function pythonCandidates(extra = []) {
 }
 
 /**
- * 逐个候选试跑，返回第一个真正可用的解释器。
- *
- * 路径存在不等于能执行（架构不符、venv 半损坏都会在试跑里暴露），而「先 --version 再真正跑」
- * 等于每次多一个进程，直接在候选上按 ENOENT 回落更省。
+ * 逐个候选试跑，返回第一个真正可用的解释器。路径存在不等于能执行，直接试跑比先 --version 再跑更省进程。
  * @param {{probeArgs?: string[], extra?: string[]}} [options] `probeArgs` 决定「可用」判定：
  *   py.mjs 只要解释器能启动，字体子集要能 `import fontTools, brotli`
  * @returns {string | null} 找不到返回 null

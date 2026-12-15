@@ -1,11 +1,7 @@
 """口令哈希：PBKDF2-HMAC-SHA256（商店侧）。
 
-口令**策略**（长度上下界、字母/数字判据、提示文案）的真源在
-``homeos_shared.password_policy``，与主应用共用同一份；本模块只负责「哈希与校验」，
-并继续转发策略符号，让调用点可以只 import 一个模块。
-
-与 ``core.ids`` 的分工：那里是纯随机数/哈希工具（无策略），这里是唯一需要密钥与
-迭代次数的口令路径。
+口令策略（长度上下界、字母/数字判据）的真源在 homeos_shared.password_policy，与主应用共用；
+本模块只负责哈希与校验，并继续转发策略符号。
 """
 
 from __future__ import annotations
@@ -59,9 +55,7 @@ def hash_password(password: str) -> str:
 def needs_rehash(encoded: str | None) -> bool:
     """该口令哈希是否需要用当前参数重新计算。
 
-    升级 ``PBKDF2_ITERATIONS`` 只对新口令生效；存量账号的哈希还停在旧迭代次数上，
-    必须等用户下次**成功登录**（手里有明文口令的那一刻）才有机会就地升级。
-    这也是这里返回布尔而不是直接改写的原因：本函数不认识数据库。
+    升级 PBKDF2_ITERATIONS 只对新口令生效；存量必须等用户下次成功登录（手里有明文口令）时就地升级。
     """
     if not encoded:
         return False

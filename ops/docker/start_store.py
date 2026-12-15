@@ -52,9 +52,7 @@ def main() -> None:
     data_dir.mkdir(parents=True, exist_ok=True)
 
     store_port = environment.get("STORE_PORT", "8802")
-    # 首装引导地址：配了 STORE_BASE_URL 就用它（公网部署时那才是用户真正能打开的地址），
-    # 否则退回「容器自己看到的 host:port」。同机部署里后者是服务名 / 0.0.0.0，
-    # 所以只当兜底，并且额外提示本机回环地址。
+    # 首装引导地址：配了 STORE_BASE_URL 就用它，否则退回容器内 host:port 并提示本机回环
     declared = (environment.get("STORE_BASE_URL") or "").strip().rstrip("/")
     if declared:
         setup_url = f"{declared}/setup"
@@ -86,10 +84,6 @@ def main() -> None:
     else:
         print(f"商店已有管理员，跳过初始化。服务端口 {store_port}。", flush=True)
 
-    # 「内网能不能打开」不由本容器决定：这里只绑定 0.0.0.0，能否从局域网访问取决于**宿主的
-    # 端口发布**（compose 的 `STORE_BIND`，默认 0.0.0.0，可收窄成回环或某个网卡）。
-    # 说成「内网访问：http://<局域网IP>:8802」会让人以为已经通了，而宿主只发回环时那个
-    # 地址其实是连不上的（容器内视角看不到这件事）。
     print(
         f"监听 {environment.get('STORE_HOST', '0.0.0.0')}:{store_port}（容器内）。"
         "能否从内网访问看宿主端口发布：`docker port homeos-store` 应为 0.0.0.0:8802"
@@ -99,7 +93,6 @@ def main() -> None:
 
     os.environ.clear()
     os.environ.update(environment)
-    # 直接用 exec 顶替当前进程，不再拉守护子进程：没有 Caddy 要守，信号交给 tini 即可。
     os.execv(
         sys.executable,
         [sys.executable, "-c", "import app.run as m; m.main()"],

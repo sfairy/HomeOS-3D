@@ -70,9 +70,8 @@ const routes: RouteRecordRaw[] = [
     props: true,
   },
   {
-    // 后台整片区域都要先确认管理员会话：`requiresAuth` 让游客直接换页（连
-    // AdminLayout 的 chunk 都不下），`area: "admin"` 让守卫在放行前跑一次
-    // `admin.bootstrap()`，把「有 cookie 但不是管理员」也挡在 bundle 之外。
+    // 后台整片区域先确认管理员会话：requiresAuth 让游客直接换页；area:"admin" 让守卫放行前跑 admin.bootstrap()，
+    // 把「有 cookie 但不是管理员」也挡在 bundle 之外。
     path: "/admin/:page?/:tab?",
     name: "admin",
     component: AdminLayout,
@@ -90,10 +89,8 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes,
-  // 首页导航与页脚有 `/#home-tiers` 这类锚点：带 hash 时必须滚到目标区块，
-  // 一律 return { top: 0 } 会让「点能力/部署」看起来毫无反应。
-  // vue-router 的 `el` 定位不会读取 CSS 的 scroll-margin-top，所以这里把目标元素
-  // 的 scroll-margin-top 取出来当 `top` 偏移，否则 sticky 顶栏会盖住区块标题。
+  // 锚点滚动：hashScrollOffset 取目标元素 scroll-margin-top 当 top 偏移，否则 sticky 顶栏盖住区块标题。
+  // vue-router 的 el 定位不读 CSS scroll-margin-top，必须手动取。
   scrollBehavior(to) {
     if (!to.hash) return { top: 0 };
     const target = document.querySelector(to.hash);
@@ -103,22 +100,11 @@ const router = createRouter({
 });
 
 /**
- * 需要登录的页面在**挂载之前**就拦掉。
- *
- * 判定细节全部在 `./admin-guard.js` 的 `resolveAdminGate`（纯函数，可被冒烟直接驱动）；
- * 这里只负责把真 store 接进去。两点值得记：
- *
- * 1. `/admin` 的 `requiresAuth` 与前台那三页**语义相同**：只在服务端已经判定
- *    「这一页的访问者没有会话」（`data-auth="guest"`）时才拦 —— 属性缺失（老模板）
- *    或还有会话时一律进下一步，交给后台闸门去做确定性的探针。
- * 2. `useAdminStore()` 在这里调用是安全的：`main.ts` 先 `use(pinia)` 再 `use(router)`，
- *    而守卫只在导航时执行，那时 pinia 一定已经装好（前一条注释同款约束见 `main.ts`）。
+ * 需要登录的页面在挂载之前拦掉。判定在 resolveAdminGate（纯函数），这里只接 store。
+ * requiresAuth 只在服务端判定无会话时拦；useAdminStore() 在此安全，因为 pinia 先于 router 安装。
  */
 router.beforeEach(async (to) => {
-  // 初始化页的状态必须在**第一帧之前**就是确定的：否则首屏先画「正在检查…」，
-  // 几百毫秒后整体换成创建表单（抬头、说明、表单全换）—— 这就是典型的骨架跳变。
-  // 守卫里问一次（结果进模块级快照），视图在 setup() 里同步取用。
-  // 只对 `/setup` 做：其余页面不为此多发一次请求。
+  // /setup 状态必须第一帧确定，否则骨架跳变。守卫里 probeSetupStatus 一次，视图 setup() 同步取快照。
   if (to.name === "setup") {
     await probeSetupStatus(setupTokenFromHash(to.hash));
   }
@@ -132,11 +118,7 @@ router.beforeEach(async (to) => {
 });
 
 /**
- * 懒加载失败的最后一道提示。
- *
- * `lazyPage` 已经在内部重试并在预算内刷新；仍失败（例如预算用尽、或文件确实不存在）
- * 时这里把「刷新即可」告诉用户 —— 否则 vue-router 只是静默 reject，页面停在上一屏，
- * 看起来像「点了没反应」。
+ * 懒加载失败最后一道提示。lazyPage 已重试并在预算内刷新；仍失败时告诉用户「刷新即可」，否则 vue-router 静默 reject。
  */
 router.onError((error) => {
   if (!isDynamicImportFailure(error)) return;

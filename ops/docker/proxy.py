@@ -1,20 +1,10 @@
-"""容器内 Caddy 反代与应用进程的守护（反代已内置进镜像，见 Dockerfile）。
+"""容器内 Caddy 反代与应用进程的守护。
 
-**只有主应用**用这套：Caddy 监听 :8803 → 反代同容器 127.0.0.1:${APP_PORT:-8801}（uvicorn）。
-商店没有任何 HTTPS 入口（公网由隧道 / 跳板机在 80·443 用真实证书终止 TLS；容器内只绑
-0.0.0.0:8802，局域网直连能否成立看宿主的端口发布），所以它由 ``start_store.py`` 直接 exec
-起来，不经过本模块。
+**只有主应用**用这套：Caddy 监听 :8803 → 反代同容器 127.0.0.1:${APP_PORT:-8801}。
+商店没有 HTTPS 入口，由 ``start_store.py`` 直接 exec。
 
-反代与应用同容器、同镜像 tag、同生命周期，因此：
-
-  - 配置随镜像发布，不会和宿主机上的文件漂移；
-  - 不要求先把 8801 发布到宿主机；
-  - 这条内置反代的对端固定是回环，信任 127.0.0.1,::1 就够。compose 里额外把 docker 网段
-    （172.16.0.0/12）写进 ``APP_TRUSTED_PROXIES`` / ``STORE_TRUSTED_PROXIES``，是为**另一条**
-    链路服务：内网穿透或宿主反代回灌到已发布的 8801 / 8802 时，容器看到的源是网桥网关。
-
-Caddy 退出会被记录并按节奏重启；超过上限后放弃反代但**不**拖垮应用进程（HTTP 直连
-端口仍可用）。主进程退出会连带停掉 Caddy，让容器一起退出并由 restart 策略接管。
+同容器同 tag 同生命周期，配置随镜像发布；反代失败不拖垮应用（HTTP 直连仍可用），
+主进程退出连带停掉 Caddy，由 restart 策略接管容器。
 """
 from __future__ import annotations
 
@@ -38,18 +28,15 @@ MAX_CADDY_RESTARTS = 5
 TERMINATE_GRACE_SECONDS = 10.0
 POLL_INTERVAL_SECONDS = 0.5
 
-#: 等上游开始监听的上限。最慢的一段是 ``start_app`` 里的 ``wait_for_client_keys``（120s 上限），
-#: 之后还要导入模块、跑迁移，所以留到 180s。超时也不阻止反代启动（见 ``_wait_for_upstream``）。
+# 等上游开始监听的上限（start_app 的 wait_for_client_keys 120s + 启动开销，留到 180s）
 UPSTREAM_READY_TIMEOUT_SECONDS = 180.0
 UPSTREAM_PROBE_INTERVAL_SECONDS = 0.25
 
-#: Caddyfile 里 ``default_sni`` 的取值变量名 → 默认名。默认名必须与
-#: ``ops/caddy/app.Caddyfile`` 的 ``{$VAR:默认名}`` 逐字一致，否则这里打印的提示就是错的。
+# Caddyfile 变量名 → 默认名，必须逐字一致，否则提示就是错的
 DEFAULT_SNI_VARIABLE = 'APP_HTTPS_DEFAULT_SNI'
 DEFAULT_SNI_FALLBACK = 'homeos.local'
 
-#: Caddyfile 里 ``log { output {$VAR:默认值} }`` 的变量名与合法取值。取值就是 Caddy 不带
-#: 参数的那三种 log writer —— 需要 ``file <path>`` 这类带参数的写法时得改 Caddyfile 本身。
+# Caddyfile 的访问日志变量名与合法取值（不带参数的三种 writer）
 ACCESS_LOG_VARIABLE = 'HOMEOS_CADDY_ACCESS_LOG'
 ACCESS_LOG_WRITERS = ('stdout', 'stderr', 'discard')
 ACCESS_LOG_FALLBACK = 'discard'
@@ -64,11 +51,7 @@ def _warn(message: str) -> None:
 
 
 def caddy_environment(environment: Mapping[str, str], data_dir: Path) -> dict[str, str]:
-    """给 Caddy 补上持久化的 XDG 目录。
-
-    Caddy 把自签 CA 与证书放在 ``$XDG_DATA_HOME/caddy``：默认落到容器可写层，
-    容器重建即失效。这里指到数据卷（``<data_dir>/caddy``），证书得以跨重启保留。
-    """
+    """给 Caddy 补上持久化的 XDG 目录，避免容器重建丢失自签证书。"""
     env = dict(environment)
     home = data_dir / 'caddy'
     env.setdefault('XDG_DATA_HOME', str(home / 'data'))
@@ -79,16 +62,13 @@ def caddy_environment(environment: Mapping[str, str], data_dir: Path) -> dict[st
 class DefaultSni(NamedTuple):
     """内置反代证书的默认名字（Caddyfile 的 ``default_sni``）解析结果。"""
 
-    #: 最终生效的名字：证书会签给它，也就是「用 IP 访问时不会再报地址不匹配」的那个地址。
-    value: str
-    #: 是否由环境变量显式指定（``False`` 表示用的是 Caddyfile 里的默认名）。
-    configured: bool
-    #: 非空表示取值有问题、已被忽略（只影响提示文案，不影响启动）。
-    warning: str
+    value: str        # 最终生效的名字，证书签给它
+    configured: bool  # 是否由环境变量显式指定
+    warning: str      # 非空表示取值有问题、已被忽略
 
 
 def _default_sni_problem(value: str) -> str:
-    """取值不像「单个主机名或 IP」时给出原因；看起来正常则返回空串。"""
+    """取值不像「单个主机名或 IP」时给出原因；正常返回空串。"""
     if '://' in value or '/' in value:
         return '看起来是一个 URL，而 default_sni 只接受主机名或 IP（去掉 https:// 与端口）'
     if ',' in value or any(character.isspace() for character in value):
@@ -110,24 +90,14 @@ def resolve_default_sni(
 ) -> DefaultSni:
     """读取并校验内置反代证书的默认名字，必要时把变量摘掉。
 
-    为什么需要这一步：浏览器用 **IP** 访问时不发 SNI（RFC 6066），Caddy 的 ``on_demand``
-    拿不到名字，就只能按容器自己的 docker IP 签证书，浏览器随即判「证书与地址不匹配」。
-    ``default_sni`` 给这类连接兜底，取值只能来自配置 —— 容器无法预知宿主的局域网地址。
+    浏览器用 IP 访问时不发 SNI，Caddy 拿不到名字就按容器 docker IP 签证书，
+    浏览器随即判「证书与地址不匹配」，``default_sni`` 给这类连接兜底。
 
-    两种取值必须处理掉，否则故障很难读：
-    - **空值**：Caddy 的 ``default_sni`` 收到空值会直接解析失败，反代起不来（重试 5 次后
-      只剩一句「HTTPS 不可用」）。这里摘掉变量，让 Caddyfile 的默认值生效。
-    - **不像名字的值**（URL / host:port / 逗号列表）：要么让 on_demand 去签一个不可能的名字
-      （握手直接失败），要么静默签错名字。一律忽略并在启动日志里说清楚。
-
-    摘变量而不是报错退出：内置反代是可选的旁路（见模块 docstring），不该因为它把一个
-    本来能跑的应用拦在启动之外 —— 与 ``run_with_proxy`` 对 Caddy 崩溃的处理口径一致。
-
-    ``hint`` 由调用方给（各角色知道自己的端口），拼在告警末尾告诉用户该怎么改。
+    空值会让 Caddy 解析失败，不像名字的值（URL/host:port/逗号列表）会让握手失败，
+    一律忽略并告警，不退出应用。
     """
     raw = str(environment.get(variable) or '').strip()
     if not raw:
-        # 没设是正常的（用默认名）；设成空串则必须摘掉，见上面「空值」那条。
         environment.pop(variable, None)
         return DefaultSni(fallback, configured=False, warning='')
     problem = _default_sni_problem(raw)
@@ -144,24 +114,16 @@ def resolve_default_sni(
 
 
 def resolve_access_log_writer(environment: MutableMapping[str, str]) -> str:
-    """读取并校验内置反代的访问日志输出方式；空值与非法值会被摘掉，回落到默认。
+    """读取并校验内置反代的访问日志输出方式；空值与非法值会被摘掉回落到默认。
 
-    为什么必须校验：Caddyfile 写的是 ``output {$HOMEOS_CADDY_ACCESS_LOG:discard}``，而
-    ``{$VAR:默认值}`` **只在变量未设置时**用默认值 —— 设成空串会展开成裸 ``output``，
-    整份配置解析失败、内置反代根本起不来（重试 5 次后只剩一句「HTTPS 不可用」）。
-    一行日志偏好不该有这种杀伤力，所以这里与 :func:`resolve_default_sni` 用同一套兜底：
-    摘掉变量，让 Caddyfile 的默认值生效。
-
-    :param environment: 进程环境（会被就地修改：摘掉不合法的 ``HOMEOS_CADDY_ACCESS_LOG``）
-    :returns: 最终生效的输出方式（``stdout`` / ``stderr`` / ``discard``）
+    Caddyfile ``{$VAR:默认值}`` 只在变量未设置时用默认值 —— 设空串会展开成裸 ``output``
+    导致整份配置解析失败，所以必须与 ``resolve_default_sni`` 用同一套兜底。
     """
     raw = str(environment.get(ACCESS_LOG_VARIABLE) or '').strip()
     if not raw:
-        # 没设是正常的（默认关闭）；设成空串则必须摘掉，见上面那条。
         environment.pop(ACCESS_LOG_VARIABLE, None)
         return ACCESS_LOG_FALLBACK
     if raw in ACCESS_LOG_WRITERS:
-        # 顺手把空白去掉：`output  stdout` 虽也能解析，但没必要让配置里带杂质。
         environment[ACCESS_LOG_VARIABLE] = raw
         return raw
     environment.pop(ACCESS_LOG_VARIABLE, None)
@@ -204,7 +166,7 @@ def _upstream_address(upstream: tuple[str, int]) -> str:
 
 
 def _upstream_accepts(upstream: tuple[str, int]) -> bool:
-    """上游是否已在 accept 连接（只探 TCP 握手，不发报文）。"""
+    """上游是否已在 accept 连接（只探 TCP 握手，不发 HTTP）。"""
     try:
         with socket.create_connection(upstream, timeout=UPSTREAM_PROBE_INTERVAL_SECONDS):
             return True
@@ -220,19 +182,13 @@ def _wait_for_upstream(
 ) -> bool:
     """等上游开始监听；返回是否真的就绪。
 
-    为什么必须先等：Caddy 与 uvicorn 同容器，而 8803 从容器一起来就对**公网隧道**可见
-    （compose 把 8803 发布出去，穿透回灌的正是这个端口）。反代若比 uvicorn 先起，那段时间
-    每个进来的请求都是 ``dial tcp 127.0.0.1:8801: connect: connection refused`` → 502，
-    在日志里表现为一串 ERROR（WebSocket / socket.io 轮询尤其密），而应用只是还在启动。
-
-    只读 TCP、不发 HTTP 请求：这样既不需要应用先能应答（它可能正卡在启动期），也不会在
-    日志里留下一批假的 401/403。
+    Caddy 比 uvicorn 先起会在公网隧道暴露 8803，产生成串 502（WebSocket 轮询尤其密）。
+    只读 TCP 探活既不需要应用能应答，也不会在日志里留假的 401/403。
     """
     deadline = time.monotonic() + UPSTREAM_READY_TIMEOUT_SECONDS
     announced_at: float | None = None
     while not _upstream_accepts(upstream):
         if 'signal' in stopping or process.poll() is not None:
-            # 主进程已退出 / 正在退出：不再拉起反代，交给主循环收尾（容器会一起退出）。
             return False
         now = time.monotonic()
         if now >= deadline:
@@ -258,13 +214,10 @@ def run_with_proxy(
     service_label: str,
     upstream: tuple[str, int] | None = None,
 ) -> int:
-    """常驻运行 ``main_command``，同时守护同容器的 Caddy 反代。
+    """常驻运行 main_command，同时守护同容器的 Caddy 反代。
 
-    ``upstream`` 是 ``main_command`` 将要监听的地址：给了就先等它 accept 再拉起 Caddy，
-    避免反代先于应用就绪的那段时间对外返回 502（见 ``_wait_for_upstream``）。None 表示
-    「不等」——只用于本来就没有上游要等的情形。
-
-    返回主进程的退出码（收到终止信号时返回 128+signum）。
+    upstream 给了就先等它 accept 再拉起 Caddy，避免反代先于应用就绪的那段时间对外返回 502。
+    返回主进程退出码（收到终止信号时返回 128+signum）。
     """
     environment = dict(os.environ)
 
@@ -291,19 +244,17 @@ def run_with_proxy(
         if number is not None:
             installed[number] = signal.signal(number, _handle_signal)
 
-    # 顺序很关键：**先起应用，再等上游开始监听，最后才起反代**。
-    # 历史顺序是先起反代，于是在应用还没 bind 时就把 8803 暴露给公网，产生成串的 502。
+    # 顺序很关键：先起应用 → 等上游监听 → 再起反代。历史反了导致 8803 先暴露、成串 502
     process = _spawn(main_command, environment)
     exit_code = 0
     caddy: subprocess.Popen | None = None
     restarts = 0
     upstream_ready = (
-        not proxy_enabled  # 没有反代要起，就不必等上游（别让缺 caddy 白白拖慢启动）
+        not proxy_enabled
         or upstream is None
         or _wait_for_upstream(upstream, process=process, stopping=stopping)
     )
-    # 超时（应用还活着但没监听）也照样起反代：那时 502 是**症状**，比「8803 端口根本不存在」
-    # 更容易定位。只有主进程已退出 / 收到信号才不起 —— 那种情况下循环马上就会收尾。
+    # 超时也照样起反代：502 是症状，比「8803 根本不存在」容易定位
     if proxy_enabled and 'signal' not in stopping and (upstream_ready or process.poll() is None):
         caddy = _spawn(_caddy_command(), caddy_env)
         _note(f'{service_label}内置反代已启动（{CADDY_CONFIG} → 同容器上游）')

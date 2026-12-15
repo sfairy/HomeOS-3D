@@ -64,8 +64,6 @@ class HAConnectorService(
         self.database = database
         self.event_log = event_log
         self.cipher = CredentialCipher(settings.credential_key_path)
-        # 窗帘 / 晾衣架的姿态历史（只做展示补间，绝不回灌 HA）。挂在连接器上而不是
-        # 各接口里，是因为写它的只有状态流，读它的有控制接口、历史接口与墙屏。
         self.cover_memory = CoverMemory(
             settings.data_dir / 'modules' / 'interaction3d' / 'cover-memory' / 'history.json',
             credential=self._active_credential,
@@ -73,50 +71,44 @@ class HAConnectorService(
         )
         self.state_hub = StateHub(observe=self._observe_states)
         self._runner = None
-        # 停/起/重启必须互斥：并发 stop 与 restart 会把子任务与连接池拆成两半。
+        #: 停/起/重启必须互斥：并发 stop 与 restart 会把子任务与连接池拆成两半。
         self._lifecycle_lock = asyncio.Lock()
-        # 设备控制请求的连接池（按连接隔离，见 HAControlPool）。
-        # 传方法引用而非实例：池要取「当前活跃连接」的配置，而活跃连接随时可能换。
+        #: 设备控制请求的连接池（按连接隔离，见 HAControlPool）。
         self._control_pool = HAControlPool(self._control_configuration)
-        # 读取类请求（探测 / 状态 / 历史）的共享 HTTP 池，与上面的控制池同生命周期。
+        #: 读取类请求的共享 HTTP 池。
         self._http_pool = HAHttpClientPool()
-        # 重连抖动专用随机源：可注入（测试断言上下界），也不与全局 random 抢种子。
+        #: 重连抖动专用随机源（可注入测试断言）。
         self._jitter_random = random.Random()
         self._sync_lock = asyncio.Lock()
-        # 实时链路的后台周期对账任务（见 HASyncMixin.schedule_reconcile）。
+        #: 实时链路的后台周期对账任务（见 HASyncMixin.schedule_reconcile）。
         self._reconcile_task: asyncio.Task[Any] | None = None
-        # 最近一次全量同步的轻量基线，供 subscribe_entities 解码器抑制重连重复派发。
+        #: 最近一次全量同步的轻量基线，供 subscribe_entities 解码器抑制重连重复派发。
         self._live_seed: dict[str, tuple[str, float | None]] = {}
-        # 最近一次全量同步成功的单调时钟（秒）；重连时用于判定能否跳过全量。
+        #: 最近一次全量同步成功的单调时钟（秒）；重连时用于判定能否跳过全量。
         self._last_full_sync_at: float = 0.0
-        #: ``_live_seed`` / ``_last_full_sync_at`` 属于哪条连接。换 HA（或删连接重建）后
-        #: 拿旧实例的基线去比对会把新 HA 的首帧全量误判成「已一致」而抑制掉。
+        #: ``_live_seed`` / ``_last_full_sync_at`` 属于哪条连接。
         self._live_seed_connection_id: str | None = None
-        #: 压缩流解码器缺基线的待补实体（见 HALiveMixin._heal_decoder_baseline）。
+        #: 压缩流解码器缺基线的待补实体。
         self._decoder_heal_pending: set[str] = set()
         #: 注册表事件队列（收包循环只入队，落库由独立 worker 成批完成）。
         self._registry_event_queue: asyncio.Queue[tuple[str, dict[str, Any]]] | None = None
-        #: 读取类请求「单飞」的共享登记表：``HAClient`` 每次 ``client_for`` 都是新实例，
-        #: 在途任务挂在实例上等于没有合并（多块屏同时上线各拉一份全量 1455 实体）。
+        #: 读取类请求「单飞」的共享登记表：HAClient 每次 client_for 都是新实例，
+        #: 在途任务挂在实例上等于没有合并。
         self._states_snapshot_tasks: dict[str, asyncio.Task[Any]] = {}
         self._database_lock = asyncio.Lock()
         self._connected = False
-        # 当前连接的 HA 版本号（内存镜像，权威值在 ``HAConnection.ha_version``）。
-        # 诊断接口与 ``ha_status`` 广播都读它，必须由同步流程（``sync_once``）刷新，
-        # 否则永远是空串、前端诊断页只能显示「—」。
+        #: 当前连接的 HA 版本号（内存镜像，权威值在 ``HAConnection.ha_version``）。
         self.ha_version: str | None = None
         self._runtime_error = None
-        # 重连失败日志状态（见 service_live._log_cycle_failure）：本轮故障归类和上次提示时刻，
-        # 用来把「HA 停机时每分钟 6 轮」的同一条失败压成一行。
+        #: 重连失败日志状态：本轮故障归类和上次提示时刻，用来把高频同一条失败压成一行。
         self._failure_kind: str | None = None
         self._failure_logged_at = 0.0
         self._offline_since: float | None = None
-        # 连接生命周期外发通道：homeos 侧据此维护 app.state.ha_connected 与 ha.* 事件。
-        # 融合后本连接器是唯一 HA 连接，因此它也是「HA 是否在线」的唯一事实源。
+        #: 连接生命周期外发通道：homeos 侧据此维护 app.state.ha_connected 与 ha.* 事件。
         self._connection_listener: Any = None
         self._last_connection_status: str | None = None
-        # homeos 状态监听：接收全量快照与全量增量。StateHub 只承载 3D 侧 watched
-        # 子集，而 homeos 读模型与 socket.io 广播需要全部实体，所以两者分开走。
+        #: homeos 状态监听：StateHub 只承载 3D 侧 watched 子集，
+        #: homeos 读模型与 socket.io 广播需要全部实体，所以两者分开走。
         self._state_listener: Any = None
         #: 上一次「状态外发失败」告警的时刻（单调时钟）：限流用，避免每个事件刷一行。
         self._notify_state_failed_at: float = 0.0

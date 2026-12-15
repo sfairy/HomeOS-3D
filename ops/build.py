@@ -5,8 +5,8 @@
 
   dist/
     homeos/
-      frontend/                 # 前端产物（宿主机 Vite 构建，压缩但不混淆）
-      backend/linux-<arch>/     # Cython 编译后的后端（.so，无 .py 源码）
+      frontend/
+      backend/linux-<arch>/
     homeos-store/
       frontend/
       backend/linux-<arch>/
@@ -14,22 +14,16 @@
 子命令：
 
   backend [--arch ARCH] [--project app|store|all]
-      用 Docker 的 ``backend-export`` 阶段把加密后端导出到
-      ``dist/<proj>/backend/linux-<arch>``。Cython 产物与平台绑定，必须在
-      Linux 容器内按目标架构编译（宿主是 macOS 时尤其如此）。
-      Dockerfile 里两个项目共用同一个构建阶段，靠 ``--build-arg PROJECT=<项目目录>``
-      选源码；这里的 ``Project.source`` 就是那个值，与项目目录同名（写错即编出另一个
-      项目的后端）。
+      用 Docker ``backend-export`` 阶段把 Cython 加密后端导出到 dist。
+      必须在 Linux 容器内按目标架构编译。
 
   image [--arch ARCH] [--project app|store|all] [--tag TAG] [--push]
-      从工作区根 ``dist/`` 组装运行镜像（``--target app`` / ``--target store``）。
-      镜像内不编译后端：后端 .so 与前端产物都直接 COPY 自 dist/。
+      从 dist/ 组装运行镜像，后端 .so 与前端产物直接 COPY 自 dist。
 
   clean [--project app|store|all]
-      删除工作区根 ``dist/`` 下对应项目的产物。
+      删除 dist/ 下对应项目的产物。
 
-前端由宿主机执行 ``bun run build:frontend`` 产出（Vite 压缩，不混淆）；
-本脚本只管后端与镜像。
+前端由宿主机 ``bun run build:frontend`` 产出；本脚本只管后端与镜像。
 """
 from __future__ import annotations
 
@@ -54,15 +48,10 @@ APT_MIRROR_ENV = 'HOMEOS_APT_MIRROR'
 
 
 def base_image(key: str) -> str:
-    """基础镜像的官方引用（``<tag>@sha256:<digest>``），真源是 ``ops/docker-pins.json``。
+    """基础镜像的官方引用（``<tag>@sha256:<digest>``），真源在 ``ops/docker-pins.json``。
 
-    刻意**不在本文件重写一遍** tag 与摘要：写第二遍就等于给了它第二个漂移点，而
-    真源与 Dockerfile / compose 须人工对账，本函数只是
-    复用同一份真源（该门禁会连同镜像站改写逻辑一起做行为测试）。
-
-    ``digest`` 为空字符串表示该镜像**刻意浮动**（目前只有 caddy）：此时只返回 tag，
-    不拼 ``@sha256:`` —— 否则「写了 latest 却按旧摘要钉死」才是真正的静默陷阱：
-    构建日志里看着是最新，实际拉的是半年前的清单。
+    刻意不在本文件重写一遍 tag 与摘要，避免第二个漂移点。
+    ``digest`` 为空表示该镜像刻意浮动（目前只有 caddy），此时只返回 tag。
     """
     pins = json.loads(PINS_FILE.read_text(encoding='utf-8'))['images']
     pin = pins[key]
@@ -72,12 +61,7 @@ def base_image(key: str) -> str:
 
 
 def load_env_file(path: Path) -> None:
-    """把仓库根 ``.env`` 读进 ``os.environ``（不覆盖已存在的真实环境变量）。
-
-    与 ops/dev.mjs 的口径一致：真实环境变量优先。这样机器相关的开关（例如
-    ``HOMEOS_BASE_MIRROR``，见 Dockerfile 顶部说明）写进 .env（不入库）即可，
-    不必每次在命令行重复。
-    """
+    """把仓库根 ``.env`` 读进 ``os.environ``（真实环境变量优先）。"""
     try:
         lines = path.read_text(encoding='utf-8').splitlines()
     except OSError:
@@ -96,8 +80,7 @@ def load_env_file(path: Path) -> None:
 class Project(NamedTuple):
     key: str
     name: str
-    #: 仓库内的项目目录名：Dockerfile 构建阶段的 ``--build-arg PROJECT`` 取值。
-    #: 与 ``name`` 同值（``key`` 是 CLI 用的短名，历史原因不等于目录名）。
+    #: 仓库内的项目目录名，Dockerfile ``--build-arg PROJECT`` 取值，与 name 同值
     source: str
     export_target: str
     image_target: str
@@ -171,12 +154,7 @@ def buildx_cache_args(args: argparse.Namespace) -> list[str]:
 
 
 def _mirrored(mirror: str, official_image: str) -> str:
-    """把官方镜像换成镜像站的同名引用。
-
-    官方引用带 ``@sha256:…`` 摘要（Dockerfile 里两个 ARG 就是这么钉的）。镜像站是**另一个
-    仓库**，摘要必然与之不同 —— 照搬过去不是「更严格」而是**直接拉不到**。所以这里显式去掉
-    摘要并打印警告：走镜像站就等于主动放弃这层供应链钉版，必须看得见，不能静默降级。
-    """
+    """把官方镜像换成镜像站引用；镜像站摘要与上游不同，必须显式去掉摘要并打印警告。"""
     host = mirror.strip().rstrip('/')
     if not host:
         return official_image
@@ -201,9 +179,7 @@ def base_image_args(args: argparse.Namespace, *, with_build_mirrors: bool = Fals
         extra += ['--build-arg', f'PYTHON_IMAGE={python_image}']
     if caddy_image:
         extra += ['--build-arg', f'CADDY_IMAGE={caddy_image}']
-    # pip / apt 的源只在编译阶段有用（只有那几段 RUN 装依赖）。基础镜像能拉下来，
-    # 不代表构建容器连得上 pypi.org 或 deb.debian.org —— 后者的表现是「卡在
-    # Downloading 一动不动」，不报错，只能干等，单包 30–80 秒。
+    # pip / apt 源只在编译阶段有用，构建容器可能连不上 pypi.org / deb.debian.org
     if with_build_mirrors:
         pip_index = (getattr(args, 'pip_index', None) or os.getenv(PIP_INDEX_ENV, '')).strip()
         if pip_index:
@@ -215,22 +191,10 @@ def base_image_args(args: argparse.Namespace, *, with_build_mirrors: bool = Fals
 
 
 def _validate_backend_export(directory: Path, project: Project, *, cleanup: bool = True) -> None:
-    """导出的后端产物必须真的是一棵完整的加密后端树。
+    """导出的后端产物必须是完整的加密后端树（buildx 中断会留下半残目录）。
 
-    ``buildx --output type=local`` 在复制过程中就会创建目录：磁盘写满 / buildkit OOM /
-    Ctrl-C 中断都会留下一个「目录存在但内容不全」的结果。只判 ``is_dir()`` 的话，
-    组装镜像时 ``COPY`` 的是一份缺 ``.so`` 的后端 —— 容器启动才在 import 阶段失败，
-    而那时镜像已经 ``--push`` / ``--load`` 完了。
-
-    判据来自 Dockerfile 的导出阶段（``FROM scratch`` + ``COPY --from=backend-build /app/ /``）：
-    导出根 = 容器里的 ``/app``，即 ``app/``（``COPY ${PROJECT}/backend/src ./app`` 编出来的
-    原生扩展包）+ ``ops/`` + ``homeos_shared/``。因此这里要求：
-
-    - ``app/`` 存在且非空；
-    - 至少有一个 ``.so``（Cython 加密后**不应**剩任何 ``.py``）。
-
-    注意不能用 ``project.source``（``homeos`` / ``homeos-store``）判目录：那是仓库里的
-    项目目录名，导出产物里从来没有这个目录。
+    判据：app/ 存在且非空；至少有一个 .so（不应剩 .py）。
+    不能用 project.source 判目录——那是仓库目录名，产物里从来没有。
     """
     app_package = directory / "app"
     so_count = sum(1 for _ in directory.rglob("*.so"))
@@ -258,8 +222,7 @@ def export_backend(args: argparse.Namespace) -> None:
     version = repo_version()
     for project in selected_projects(args.project):
         dest = DIST_ROOT / project.name / 'backend' / f'linux-{arch}'
-        # 先导到临时目录、校验完整后再替换：直接导出到 dest 会先把上一份删掉，
-        # 中断后既没有旧的也没有完整的新产物。
+        # 先导到临时目录、校验完整后再替换，避免中断后旧产物被删掉、新产物又不完整
         staging = dest.with_name(f'{dest.name}.tmp-{os.getpid()}')
         shutil.rmtree(staging, ignore_errors=True)
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -295,7 +258,6 @@ def build_image(args: argparse.Namespace) -> None:
                 f'缺少后端产物 {backend.relative_to(ROOT)}；'
                 f'先执行 python3 ops/build.py backend --project {project.key} --arch {arch}'
             )
-        # 目录存在不等于内容完整（见 `_validate_backend_export`）。
         _validate_backend_export(backend, project, cleanup=False)
         if not frontend.is_dir():
             raise SystemExit(

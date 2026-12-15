@@ -1,8 +1,8 @@
 """授权服务器侧的加密传输与租约签名。
 
 传输通道的协议参数（``PROTOCOL`` / HKDF 的 info / AAD / base64url / 规范化 JSON）**不在本文件**，
-而是共享真源 ``homeos_shared.license_transport`` —— 客户端 ``homeos/backend/src/domains/license/
-crypto.py`` 读的是同一份。HTTP 语义（状态码、错误码、中文文案）留在本模块，不进共享包。
+而是共享真源 ``homeos_shared.license_transport`` —— 客户端与服务端读的是同一份。
+HTTP 语义（状态码、错误码、中文文案）留在本模块，不进共享包。
 """
 
 from __future__ import annotations
@@ -40,9 +40,7 @@ logger = logging.getLogger("src.license.crypto")
 
 PRODUCT = "homeos"
 
-#: 按状态码兜底的错误码。客户端只认结构化 ``code``（``as_body`` 的 ``detail`` 是给人看的
-#: 中文文案，改文案不该改变客户端行为），所以每个错误都必须带一个码 —— 缺码时客户端只能
-#: 退回按状态码猜，会让「被解绑」与「被吊销」混成一句话。
+#: 按状态码兜底的错误码。客户端只认结构化 ``code``，每个错误都必须带码 —— 缺码时只能退回按状态码猜。
 DEFAULT_CODES: dict[int, str] = {
     400: "REQUEST_INVALID",
     401: "SESSION_INVALID",
@@ -57,8 +55,7 @@ DEFAULT_CODES: dict[int, str] = {
 #: 兜底码（状态码不在 ``DEFAULT_CODES`` 里时用）。
 FALLBACK_CODE = "REQUEST_FAILED"
 
-#: 「这份授权没了」——客户端见到它就停止自动恢复并清本地授权。客户端的确认吊销集合是
-#: ``{REVOKED, LICENSE_REVOKED}``，这里只用前者；不带 revoked 语义的错误绝不能落进这个码。
+#: 「这份授权没了」——客户端见到它就停止自动恢复并清本地授权。
 REVOCATION_CODE = "REVOKED"
 
 
@@ -82,12 +79,7 @@ class LicenseServerError(Exception):
         self.code = code
 
     def structured_code(self) -> str:
-        """这个错误最终发给客户端的码：显式指定 > 吊销兜底 > 状态码默认 > 通用兜底。
-
-        ``revoked`` 为真却不给码时兜到 ``REVOKED``（只声明 revoked 的吊销错误仍按吊销
-        处理），但显式码优先，因为「实例不匹配」「被解绑」这些场景都该有自己的码：
-        客户端据此判断是「重新激活」还是「找管理员」。
-        """
+        """最终发给客户端的码：显式指定 > 吊销兜底 > 状态码默认 > 通用兜底。"""
         if self.code:
             return self.code
         if self.revoked:
@@ -95,17 +87,7 @@ class LicenseServerError(Exception):
         return DEFAULT_CODES.get(self.status_code, FALLBACK_CODE)
 
     def as_body(self) -> dict[str, object]:
-        """明文错误体：detail 给人看；code 给客户端做结构化判定。
-
-        ``code`` 让客户端不必猜中文文案：``REVOKED`` 是「这份授权没了」，
-        ``BINDING_RELEASED`` 是「这台机器不再绑在这份授权上，重新激活即可」，
-        ``INSTANCE_MISMATCH`` 是「这个会话属于另一台机器」。它们 revoked 都为真
-        （客户端都该立刻停止自动恢复），但下一步动作不同 —— 混成一句「请联系管理员」
-        会让只是被解绑的用户白等一个不会来的管理员。
-
-        ``code`` 对**所有**错误都给（不只吊销类）：客户端只按码分派，缺码时它只能退回
-        按状态码猜，而 401/403 既可能是会话过期也可能是真吊销，猜错就会误清本地授权。
-        """
+        """明文错误体：detail 给人看；code 给客户端做结构化判定。"""
         body: dict[str, object] = {"detail": self.detail, "code": self.structured_code()}
         if self.revoked:
             body["revoked"] = True
@@ -113,11 +95,7 @@ class LicenseServerError(Exception):
 
 
 def b64url_decode(value: Any) -> bytes:
-    """信封里的 base64url 字段：解码失败一律是「请求编码无效」（400）。
-
-    实现来自共享真源（与客户端逐字节一致，不再是两处各写一份）；本模块只做**错误类型翻译**：
-    共享层的 ``TypeError`` / ``ValueError``（非字符串 / 非法编码）统一变成 400，调用方不必各自判断。
-    """
+    """信封里的 base64url 字段：解码失败一律是「请求编码无效」（400）。"""
     try:
         return license_transport.b64url_decode(value)
     except (ValueError, TypeError) as error:
@@ -132,7 +110,7 @@ class TransportCipher:
         self.key_id = key_id
 
     def _derive(self, shared: bytes, path: str) -> bytes:
-        """一次性会话密钥：HKDF-SHA256，``info`` 绑定协议、keyId 与路径（与客户端同一份）。"""
+        """一次性会话密钥：HKDF-SHA256，``info`` 绑定协议、keyId 与路径。"""
         return HKDF(
             algorithm=hashes.SHA256(),
             length=SESSION_KEY_LENGTH,
@@ -195,13 +173,7 @@ class LeaseSigner:
 
 @dataclass(frozen=True)
 class KeyGeneration:
-    """一代密钥：一对传输密钥 + 一对签名密钥，两者成对轮换。
-
-    成对是关键：租约的 ``keyId`` 用**签名**密钥的，请求信封的 ``keyId`` 用**传输**密钥的。
-    旧一代还在退役窗口内时，老客户端仍用它自己的传输公钥加密请求（密钥派生与 AAD 都绑定
-    这个 keyId），而回给它的租约必须恰好是它能验签的那把 —— 所以服务端要能按「请求用的
-    哪一代」来决定「用哪一代签」，而不是一律用最新一代。见 ``issue`` 的 ``generation``。
-    """
+    """一代密钥：一对传输密钥 + 一对签名密钥，两者成对轮换。"""
 
     transport: TransportCipher
     signer: LeaseSigner
@@ -216,31 +188,17 @@ class KeyGeneration:
         return self.transport.key_id
 
 
-#: 退役代的默认接收窗口：30 天。窗口内旧客户端照常续租（可用），窗口一过就只认新代，
-#: 旧客户端会立刻失败并被迫重新激活（= 拉一次新公钥）。留窗口而不是立即切断，是因为
-#: 客户端拿到新公钥的时机由运维决定，不是服务端能同步的。
+#: 退役代的默认接收窗口：30 天。窗口内旧客户端照常续租，窗口一过就只认新代。
 DEFAULT_RETIREMENT_WINDOW_SECONDS = 30 * 24 * 3600
 
 
 def as_naive_utc(value: datetime) -> datetime:
-    """统一到「naive UTC」：商店的持久层口径（``security.utcnow``）。
-
-    密钥文件 mtime、ISO 标记文本都会产出**带时区**的时间，而库里的时间全是 naive。
-    比较两者之前必须先归一，否则 Windows/macOS 上会直接抛
-    ``can't subtract offset-naive and offset-aware datetimes`` —— 一个「只在轮换时才炸」
-    的错误，比不轮换更难查。
-    """
+    """统一到 naive UTC（商店持久层口径）。"""
     return naive_utc(value)
 
 
 class KeyRegistry:
-    """多代密钥环：一代在用，若干代在退役窗口内仍可接收。
-
-    - ``active``：新签发（含 ``/v2/keys`` 分发）用的一代。
-    - ``find()``：按请求信封里的**传输** keyId 找代；用旧的传输密钥来的请求，回包也用
-      同一代的签名密钥，老客户端才验得过。
-    - 退役代只「接收」不「分发」：``/v2/keys`` 只给在用代，所以新装客户端只会拿到新代。
-    """
+    """多代密钥环：一代在用，若干代在退役窗口内仍可接收。"""
 
     def __init__(
         self,
@@ -287,7 +245,7 @@ class KeyRegistry:
         for generation in self._retired:
             if generation.transport_key_id != transport_key_id:
                 continue
-            if generation.retired_at is None:  # 没记退役时间的代次无法判定窗口，直接不认
+            if generation.retired_at is None:
                 continue
             age = (now - as_naive_utc(generation.retired_at)).total_seconds()
             if 0 <= age <= self._window:

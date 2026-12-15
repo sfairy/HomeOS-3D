@@ -371,13 +371,11 @@ def _apply_security_headers(request: Request, response: Response) -> None:
     )
     same_origin_frame = path == "/3d-studio" and request.query_params.get("auto-diagram-embed") == "1"
     if ha_frame:
-        # 注意：starlette 的 MutableHeaders 没有 dict 风格的 pop/clear，只有 del。
-        # 这里是要「移除」而非「置空」，所以必须先判存在再删。
+        # starlette MutableHeaders 只有 del，必须先判存在再删。
         if "x-frame-options" in response.headers:
             del response.headers["x-frame-options"]
     elif _is_embed_proxy_html(path, response):
-        # 内嵌反代的 HTML 必须允许本应用同源嵌入（CSP 侧已限定 frame-ancestors 'self'）。
-        # XFO 没有「只允许同源 + sandbox」这一档，SAMEORIGIN 与之一致。
+        # XFO SAMEORIGIN 与 CSP frame-ancestors 'self' 一致。
         response.headers["X-Frame-Options"] = "SAMEORIGIN"
     else:
         response.headers["X-Frame-Options"] = "SAMEORIGIN" if same_origin_frame else "DENY"

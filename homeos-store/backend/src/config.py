@@ -33,12 +33,7 @@ REPO_ROOT = PROJECT_ROOT.parent if (PROJECT_ROOT.parent / "homeos").is_dir() els
 
 
 def _detect_frontend_root() -> Path:
-    """前端构建产物根目录（内含 ``static/`` 与 SPA 外壳 ``index.html``）。
-
-    容器布局：Dockerfile 把 ``dist/homeos-store/frontend`` 拷进 ``/app/dist``。
-    工作区布局：构建产物统一收敛在工作区根 ``dist/homeos-store/frontend``，
-    与源码树彻底分离（见 ops/build.py 与 frontend/vite.config.ts 的 outDir）。
-    """
+    """前端构建产物根目录（内含 ``static/`` 与 SPA 外壳 ``index.html``）。"""
     docker_dist = PROJECT_ROOT / "dist"
     if docker_dist.is_dir():
         return docker_dist
@@ -55,11 +50,7 @@ DEFAULT_HOST = "0.0.0.0"
 
 DEFAULT_ORDER_TTL_SECONDS = 900
 DEFAULT_DEVICE_RELEASE_COOLDOWN_SECONDS = 28800
-#: 租约有效期。**同时是「断网后还能用多久」**。
-#:
-#: 72 小时对家用设备太短：家庭断网 / 商店域名故障 / 云维护超过 3 天，租约无法续期，
-#: 主应用的 HTTP 与实时通道会被门禁整体关掉（只剩登录与激活页），而本地 HA 明明还在线。
-#: 30 天既不削弱「按月/年付费」的商业约束，也给了家庭网络足够的容错窗口。
+#: 租约有效期。**同时是「断网后还能用多久」**。30 天给家庭网络足够容错窗口。
 DEFAULT_LEASE_TTL_SECONDS = 30 * 24 * 3600
 DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 300
 DEFAULT_VERIFICATION_TTL_SECONDS = 600
@@ -97,20 +88,12 @@ def _env_bool(name: str, default: bool = False) -> bool:
     raise ValueError(f"环境变量 {name} 需要布尔值（true/false/1/0/yes/no/on/off），实际是 {raw!r}")
 
 
-#: ``STORE_COOKIE_SECURE`` 的三态取值。``auto`` 是默认：按**本次请求实际用的协议**决定
-#: 会话 Cookie 要不要 ``Secure`` —— 同一套商店同时被 ``https://域名``（反代 / 隧道）与
-#: ``http://<局域网IP>:8802``（现场直连）访问时，只有按请求判定才不会一边丢 Cookie
-#: （明文链路上带 Secure 会被浏览器丢弃）、一边少一层保护（公网链路上不带 Secure）。
+#: ``STORE_COOKIE_SECURE`` 的三态取值。``auto`` 是默认：按本次请求实际协议决定 Cookie 要不要 ``Secure``。
 COOKIE_SECURE_MODES = ("auto", "true", "false")
 
 
 def _env_cookie_secure_mode() -> str:
-    """读 ``STORE_COOKIE_SECURE``：``auto`` / ``true`` / ``false``（缺省 ``auto``）。
-
-    单独一个解析器而不是复用 :func:`_env_bool`：那个只认布尔值，而这里第三种取值
-    ``auto`` 才是双入口部署的正确口径。拼错仍然硬失败（与其它环境变量的口径一致），
-    避免把 ``ture`` 之类静默当成 ``auto``。
-    """
+    """读 ``STORE_COOKIE_SECURE``：``auto`` / ``true`` / ``false``（缺省 ``auto``）。"""
     raw = os.getenv("STORE_COOKIE_SECURE")
     if raw is None or not raw.strip():
         return "auto"
@@ -128,16 +111,7 @@ def _env_cookie_secure_mode() -> str:
 
 
 def transport_security_error(base_url: str, cookie_secure_mode: str) -> str | None:
-    """检查显式 base_url 与 Cookie Secure 策略是否自相矛盾。
-
-    ``STORE_COOKIE_SECURE=true`` 的语义是“全站只走 HTTPS”。若同时显式把
-    ``STORE_BASE_URL`` 写成 ``http://``，浏览器会丢弃带 Secure 的会话 Cookie，
-    表现为“登录成功但立刻掉线”；支付回调地址也会生成 http 链接。这类配置错误
-    在启动时直接失败，比上线后排查 Cookie 为什么消失便宜得多。
-
-    只看显式 base_url：未配置时 public_base_url 会用本机 http 兜底，但那只是
-    给日志/本地访问用的展示地址，不代表浏览器实际入口。
-    """
+    """检查显式 base_url 与 Cookie Secure 策略是否自相矛盾。"""
     if cookie_secure_mode == "true" and base_url.strip().lower().startswith("http://"):
         return (
             f"STORE_COOKIE_SECURE=true 表示全站 HTTPS，但 STORE_BASE_URL={base_url!r} 是 http："
@@ -147,8 +121,7 @@ def transport_security_error(base_url: str, cookie_secure_mode: str) -> str | No
     return None
 
 
-#: 数值环境变量的类型参数。刻意不用 PEP 695 的 ``def f[T](...)``：Cython 3.2 无法解析
-#: 方括号形式，构建加密后端时会以 CompileError 中断（改用传统 TypeVar，同 ``pagination.py``）。
+#: 数值环境变量的类型参数。用传统 TypeVar（Cython 3.2 无法解析 PEP 695 方括号形式）。
 _NumberT = TypeVar("_NumberT", int, float)
 
 
@@ -226,12 +199,11 @@ class StoreSettings:
     cookie_secure_mode: str = "auto"
     trusted_proxies: tuple[str, ...] = ()
     session_max_age_seconds: int = DEFAULT_SESSION_MAX_AGE_SECONDS
-    #: 数据库迁移模式：auto（默认）/ check（只检测，有待执行迁移即启动失败）/ off（仅紧急逃生）。
+    #: 数据库迁移模式：auto（默认）/ check（只检测）/ off（仅紧急逃生）。
     schema_mode: str = "auto"
 
     setup_token: str = ""
-    #: 是否允许「本机直连免引导密钥」。默认关闭：回环对端证明不了请求来自本机
-    #: （SSH -L / socat 等四层转发也能满足），而初始化会创建第一个管理员。
+    #: 是否允许「本机直连免引导密钥」。默认关闭：回环对端证明不了请求来自本机，初始化会创建第一个管理员。
     allow_local_setup: bool = False
 
     mail_mode: str = "log"
@@ -284,15 +256,12 @@ class StoreSettings:
     lease_ttl_seconds: int = DEFAULT_LEASE_TTL_SECONDS
     heartbeat_interval_seconds: int = DEFAULT_HEARTBEAT_INTERVAL_SECONDS
     license_session_ip_hourly_limit: int = 3600
-    # 密钥轮换：退役代在此天数内仍接收（老客户端继续续租），过期后代只认在用代。
     license_key_retirement_days: int = 30
 
     order_ttl_seconds: int = DEFAULT_ORDER_TTL_SECONDS
     device_release_cooldown_seconds: int = DEFAULT_DEVICE_RELEASE_COOLDOWN_SECONDS
     payment_sweep_interval_seconds: int = 30
     payment_sweep_batch: int = 25
-    # 商品目录读缓存 TTL（秒）：/store/v1/products 是公开高频端点，但每次要跑 4 条
-    # 聚合查询（图片 / 套餐 / 商品 / 销量）。0 表示关闭缓存（仍保留 ETag 条件请求）。
     products_cache_ttl_seconds: int = 5
 
     @property
@@ -392,12 +361,12 @@ class StoreSettings:
 
     @property
     def wechat_merchant_private_key_text(self) -> str:
-        """商户 API 私钥：文件优先于内联值（PEM 是多行的，文件更不容易错）。"""
+        """商户 API 私钥：文件优先于内联值。"""
         return _read_secret_file(self.wechat_merchant_private_key_path) or self.wechat_merchant_private_key
 
     @property
     def wechat_platform_public_key_text(self) -> str:
-        """微信支付公钥（或平台证书）：同样是文件优先。"""
+        """微信支付公钥：同样是文件优先。"""
         return _read_secret_file(self.wechat_platform_public_key_path) or self.wechat_platform_public_key
 
     @property
@@ -414,17 +383,12 @@ def _env_core_values() -> dict[str, Any]:
     """进程/会话/静态挂载相关环境变量。"""
     return {
         "data_dir": _env_path("STORE_DATA_DIR", PROJECT_ROOT / "data"),
-        # 静态/外壳目录默认指向构建产物（`dist/static`）。可覆盖是为了让**不需要构建产物**
-        # 的测试/临时运行把挂载点指到自己的临时目录：
-        # `create_app()` 对不存在的静态目录是**硬报错**（生产上这是对的，构建缺失必须响亮），
-        # 但干净检出上没跑过构建就是没有这个目录 —— 冒烟不该因此依赖一次前端构建。
         "static_dir": _env_path("STORE_STATIC_DIR", FRONTEND_ROOT / "static"),
         "shell_dir": _env_path("STORE_SHELL_DIR", FRONTEND_ROOT),
         "host": _env_str("STORE_HOST", DEFAULT_HOST) or DEFAULT_HOST,
         "port": _env_int("STORE_PORT", DEFAULT_PORT, minimum=1, maximum=65535),
         "base_url": _env_str("STORE_BASE_URL"),
         "cookie_name": _env_str("STORE_COOKIE_NAME", "homeos_store_session") or "homeos_store_session",
-        # 只解析一次，避免同一份取值被两处读到不同结果。
         **_cookie_secure_settings(),
         "trusted_proxies": tuple(
             piece.strip() for piece in _env_str("STORE_TRUSTED_PROXIES").split(",") if piece.strip()
@@ -446,7 +410,6 @@ def _env_mail_values() -> dict[str, Any]:
     """邮件与验证码相关环境变量。"""
     return {
         "mail_mode": (_env_str("STORE_MAIL_MODE", "log") or "log").lower(),
-        # 明文验证码入日志的显式开关：默认关。首装临时打开，装完必须关掉。
         "log_plaintext_code": _env_bool("STORE_LOG_PLAINTEXT_CODE", False),
         "mail_from": _env_str("STORE_MAIL_FROM", "HomeOS <no-reply@homeos.local>") or "HomeOS <no-reply@homeos.local>",
         "smtp_host": _env_str("STORE_SMTP_HOST"),
@@ -593,8 +556,7 @@ def _validate_settings(settings: StoreSettings) -> None:
         raise ValueError(
             f"lease_ttl_seconds={settings.lease_ttl_seconds} 应至少是"
             f" heartbeat_interval_seconds={settings.heartbeat_interval_seconds} 的 2 倍"
-            f"（≥{floor} 秒）：否则租约会在下一次心跳之前过期，客户端会反复进入"
-            "「租约已过期」，看起来像网络正常但功能时有时无。"
+            f"（≥{floor} 秒）：否则租约会在下一次心跳之前过期。"
         )
     _validate_verification_window_config(settings)
     transport_error = transport_security_error(settings.base_url, settings.cookie_secure_mode)
@@ -609,8 +571,7 @@ def _validate_verification_window_config(settings: StoreSettings) -> None:
     if cooldown >= ttl:
         raise ValueError(
             f"verification_cooldown_seconds={cooldown} 必须小于"
-            f" verification_ttl_seconds={ttl}：否则验证码过期后用户仍被冷却挡住，"
-            "永远拿不到新码，注册与找回密码会被**永久**卡死（两个配置项单独看都合法）。"
+            f" verification_ttl_seconds={ttl}：否则验证码过期后用户仍被冷却挡住。"
         )
 
 
@@ -620,8 +581,7 @@ ALIPAY_ORDER_TTL_FLOOR_SECONDS = 300
 def _warn_order_ttl_against_qr(settings: StoreSettings, *, enabled_providers: tuple[str, ...] = ()) -> None:
     """支付宝收款下，订单 TTL 太短会给每一笔支付制造人工复核。
 
-    ``enabled_providers`` 用于启动后拿到 DB 站点配置再复查一次：只读环境变量会漏掉
-    “后台选了支付宝、env 没设”的部署。
+    ``enabled_providers`` 用于启动后拿到 DB 站点配置再复查一次。
     """
     providers = {str(item or "").strip().lower() for item in enabled_providers if str(item or "").strip()}
     providers.add((settings.payment_provider or "").strip().lower())
@@ -641,7 +601,7 @@ def _warn_order_ttl_against_qr(settings: StoreSettings, *, enabled_providers: tu
     )
 
 
-#: 超过 90 天才提示：默认值已是 30 天（家庭断网容错），再往上才需要提醒吊销延迟。
+#: 超过 90 天才提示吊销延迟。
 _LEASE_TTL_WARN_SECONDS = 90 * 24 * 3600
 
 

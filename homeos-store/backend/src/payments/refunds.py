@@ -123,14 +123,10 @@ def refund_by_request_no(session: Session, out_request_no: str) -> OrderRefund |
 
 
 def unsettled_refund(session: Session, *, order_id: str) -> OrderRefund | None:
-    """该订单上仍未定论的退款（``running`` / ``processing``）。
+    """该订单上仍未定论的退款（running / processing）。
 
-    用来拦住最危险的一种操作：一笔退款超时后，运营换个金额再退一次 —— 前一笔可能
-    已经在渠道侧退了钱，两笔叠加就是超额退款。
-
-    **必须覆盖 ``running``**：闸门先落 ``running`` 占位再调渠道，若占位之后中断（崩溃 /
-    重启 / 超时），结果从未写回，这条会永远停在 ``running``。只筛 ``processing`` 会让它
-    隐身，于是「换个金额再退」的守卫失效 —— 这正是本函数要防的场景。
+    用来拦住「一笔退款超时后运营换个金额再退一次」—— 前一笔可能已经在渠道侧退了钱，两笔叠加就是超额退款。
+    必须覆盖 running：闸门先落 running 占位再调渠道，若占位之后中断，这条永远停在 running；只筛 processing 会让它隐身。
     """
     return session.scalars(
         select(OrderRefund)
@@ -141,17 +137,11 @@ def unsettled_refund(session: Session, *, order_id: str) -> OrderRefund | None:
 
 
 def reconcile_stale_running_refunds(session: Session, *, limit: int = 50) -> int:
-    """把长期卡在 ``running`` 的退款占位推进为 ``processing`` 并留痕，返回处理条数。
+    """把长期卡在 running 的退款占位推进为 processing 并留痕，返回处理条数。
 
-    正常路径会在调渠道后把结果写回（``succeeded`` / ``failed`` / ``processing``），但进程
-    崩溃 / 重启 / 超时会让某条占位永远停在 ``running``。这里只做两件**安全**的事：
-
-    1. 推进到 ``processing`` —— 仍是「未定论」（见 :data:`REFUND_UNSETTLED_STATUSES`），
-       继续挡住改金额重退；
-    2. 记一条 ``refund.stale_running`` 事故，提示人工到渠道后台核对。
-
-    **不**自动推进订单的累计退款额 —— 那需要渠道侧的退款查询结果，而当前支付渠道协议
-    未提供 ``query_refund``；凭空推断会把「可能已退」当成「确定已退」而少记账。
+    正常路径会调渠道后写回结果（succeeded / failed / processing），但崩溃/重启/超时会让某条永远停在 running。
+    这里只做两件安全的事：推进到 processing（仍是未定论，继续挡住改金额重退）；记 refund.stale_running 事故。
+    不自动推进订单累计退款额 —— 当前支付渠道协议未提供 query_refund；凭空推断会把「可能已退」当成「确定已退」。
     """
     cutoff = utcnow() - timedelta(seconds=STALE_RUNNING_REFUND_SECONDS)
     stale = session.scalars(
@@ -194,11 +184,9 @@ def _gate_verdict(row: OrderRefund) -> str:
 
 
 def open_refund_gate(session: Session, refund: OrderRefund) -> tuple[str, OrderRefund | None]:
-    """调渠道**之前**用独立事务落一条 ``running`` 流水，返回闸门结论。
+    """调渠道之前用独立事务落一条 running 流水，返回闸门结论。
 
-    独立事务 + ``out_request_no`` 唯一索引才是真正的闸门：进程内锁只挡得住单进程，
-    而渠道退款不可逆、可能跨进程/跨重启。返回值与 :func:`_gate_verdict` 一致，
-    另加 ``"open"`` 表示本次是新占位成功、可以调渠道。
+    独立事务 + out_request_no 唯一索引才是真正的闸门：进程内锁只挡得住单进程，而渠道退款不可逆、可能跨进程/跨重启。
     """
     factory = sessionmaker(bind=session.get_bind(), expire_on_commit=False, future=True)
     with factory() as gate:

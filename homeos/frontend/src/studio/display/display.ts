@@ -11,18 +11,9 @@ import { clearSharedSidebarBackground, publishSharedSidebarBackground } from '..
 import { createDisplayRecovery } from './recovery'
 
 /**
- * iPhone 主屏 PWA 的画布高度校正（`display.js` 的 `Y`）。
- *
- * 返回 `0` 表示「不需要校正」；返回正数表示应当使用的高度（= `screen.height`）。
- *
- * 只在**同时**满足这些条件时生效（任一不满足都返回 0，宁可不动）：
- * - iPhone（不含 iPad、HomeOS 原生壳 `HA-Bridge-Apple`）；
- * - `display-mode: standalone`（从主屏幕打开）；
- * - 视觉视口没有纵向偏移（地址栏展开/收起过程中 `offsetTop > 1` 时尺寸不可信）；
- * - 横竖屏方向与 `screen` 一致，且宽度也对得上（否则说明取到的不是全屏尺寸）；
- * - 当前焦点不是输入框（聚焦输入时 iOS 会顶起视口，此时对齐会锁死错误高度）；
- * - `screen.height - 视口高度` 恰好等于底部安全区，或 `documentElement.clientHeight`
- * 已经等于 `screen.height`（两种都说明「差的那一截」就是被裁掉的部分）。
+ * iPhone 主屏 PWA 的画布高度校正。返回 0 表示不需要校正；返回正数应使用的高度。
+ * 仅在 iPhone standalone、visualViewport 无偏移、横竖屏与 screen 一致、焦点非输入框、
+ * screen.height - 视口高度 === 底部安全区 或 clientHeight === screen.height 时生效。
  */
 function iphoneStandaloneDisplayHeight(
   viewportWidth: number,
@@ -117,15 +108,7 @@ function joinAssetsVersion(versionSource: AssetsVersionSource | null | undefined
   return String(versionSource?.builtin || '') + ':' + String(versionSource?.user || '')
 }
 
-/**
- * 解析本轮要用的素材版本键（`display.js` 的 `display_assets=1` 消费方式）。
- *
- * 优先用 `/projects/{id}/revision?display_assets=1` 随 revision 一起下发的 `assetVersions`：
- * 中控不加载编辑器，却也必须在**同一次轮询**里知道素材有没有换过，否则每次都要多开
- * 一条 `/assets/version` 请求。老后端不返回 `assetVersions` 时回退到独立请求，行为不变。
- *
- * 抽成模块级函数：`bootDisplay` 的刷新闭包已贴复杂度上限，内联这段会直接顶超门禁。
- */
+/** 解析素材版本键：优先用 revision 随带的 assetVersions，避免多开一条请求；老后端回退独立请求。抽成模块级避免 bootDisplay 超复杂度。 */
 async function resolveAssetsVersionOutcome(
   revisionResponse: { assetVersions?: AssetsVersionSource | null } | null | undefined,
   lastCheckAt: number,
@@ -145,37 +128,18 @@ export function bootDisplay(): void {
 
   const displayRootElement = document.querySelector<DomControl>('#display-root'),
     displayShellElement = document.querySelector<DomControl>('#display-shell'),
-    /**
-     * 本引导脚本的副作用（全局监听、定时器、bootstrap 请求）全部假定 `#display-shell` /
-     * `#display-root` 契约存在。它由 `DisplayView.vue` 在 `onMounted` 里动态 `import()`，而这条
-     * import 链是异步的（display-boot → display-startup → hls → display）。若在引导前视图已经卸载
-     * —— 守卫重定向（未登录/未激活去 /login）、用户提前点走、dev 期热重载 —— 文档里已经没有任何
-     * 展示页节点，两个 querySelector 都是 null，此时再初始化只会刷出两类「Uncaught TypeError」
-     * 且对页面毫无收益：
-     *   · `window.resize` → syncViewportSize 写 `null.style`（boot-guard 的首帧轻推就会触发）；
-     *   · bootstrap 失败 → 兜底渲染在 `null` 上调用 `replaceChildren`。
-     * 因此契约缺失时整体跳过初始化，等下一次真实挂载（同一模块会被重新 boot）再起。
-     */
+    /** #display-shell / #display-root 契约校验：DisplayView.vue onMounted 动态 import，异步链路中视图可能已卸载（守卫重定向、热重载等），契约缺失时整体跳过避免 resize/兜底渲染对 null 写操作抛 TypeError。 */
     hasDisplayDomContract = !!displayRootElement && !!displayShellElement,
     isCapturePreview = new URLSearchParams(window.location.search).get('capturePreview') === '1'
   document.documentElement.classList.toggle('capture-preview', isCapturePreview)
-  // 展示端有两种宿主：独立整屏大屏（`/display/:projectId`、`/homeos/:name`）与
-  // **总览首页 `/`**（嵌进 MainLayout 的内容区）。前者按视口定尺，后者必须按父容器定尺
-  // —— 否则 100vw×100vh 会把顶栏、右侧栏与页脚一起盖住。
+  // 展示端两种宿主：独立整屏大屏按视口定尺；总览首页嵌 MainLayout 内容区，必须按父容器定尺，否则盖住顶栏/侧栏/页脚。
   const isEmbeddedOverview = !(
     window.location.pathname.startsWith('/display/') || window.location.pathname.startsWith('/homeos/')
   )
   document.documentElement.classList.toggle('display-embedded', isEmbeddedOverview)
   const restoreIpadPwaDisplay = isEmbeddedOverview ? null : syncIpadPwaDisplay()
 
-  /**
-   * 展示端强制 3D 面板背景透明。
-   *
-   * 模板默认值（bridge/definition.ts）与历史项目文档都可能带 `backgroundVisible: true`，
-   * 那会在场景里铺一块不透明地面 + 网格，挡住下方的开关灯背景图。WebGL 通路本身已是
-   * alpha 合成（alpha:true + clearAlpha 0），因此只要把 backgroundVisible 归一成 false，
-   * 房子周围就会透出背景图。这里在渲染前统一改写；编辑端走的是另一条通路，不受影响。
-   */
+  /** 展示端强制 3D 面板背景透明（backgroundVisible=false），避免场景里的不透明地面挡住开关灯背景图；编辑端不受影响。 */
   function normalizeDisplayDocument(documentPayload: any): any {
     if (!documentPayload || typeof documentPayload !== 'object') return documentPayload
     const collections: any[][] = [
@@ -293,12 +257,7 @@ export function bootDisplay(): void {
   /** 带业务错误码的请求错误（后端 detail.code 原样带出）。 */
   type DisplayRequestError = Error & { code?: string }
 
-  /**
-   * 嵌入总览时用 ResizeObserver 跟随父容器（MainLayout 内容区）尺寸。
-   *
-   * `window.resize` 只在窗口尺寸变化时触发；而右栏折叠、页脚内容增减、顶栏换行
-   * 都会改变内容区尺寸，因此必须额外观察父容器，否则 `#display-shell` 会保持旧尺寸。
-   */
+  /** 嵌入总览时用 ResizeObserver 跟随父容器：window.resize 只感知窗口变化，右栏折叠/页脚增减等不触发。 */
   function observeEmbeddedParent() {
     if (!isEmbeddedOverview || typeof ResizeObserver !== 'function') return
     const embeddedParentElement = displayShellElement?.parentElement
@@ -408,13 +367,7 @@ export function bootDisplay(): void {
         }
       })()
         .catch((catalogError: unknown) => {
-          /*
-           * 来源变化要单独解释。
-           *
-           * 换 HA 之后，仍在路上的旧来源响应会以 `HA_SOURCE_CHANGED` 失败；此时
-           * 「设备目录刷新失败」会让用户以为网络坏了。其余错误继续静默（由下一次
-           * 状态检查自然重试），只有来源变化值得报出来 —— 它需要用户主动再刷一次。
-           */
+          /* HA_SOURCE_CHANGED 需单独解释：换 HA 后旧来源响应失败，用户易误以为网络坏；其余错误静默由下次状态检查自然重试。 */
           const sourceMessage = haSourceChangedMessage(catalogError, 'catalog')
           sourceMessage &&
             window.HomeOSLog?.warn?.(sourceMessage, {
@@ -701,10 +654,7 @@ export function bootDisplay(): void {
       return new Error(message)
     },
   }
-  // 所有刷新（周期兜底 / 页面恢复 / WS 事件）都必须走 `recovery.check`：
-  // 「一次抖动不算断线、连续两次才中断」的判定在恢复控制器里，绕过它直接刷新
-  // 就等于把修复架空（之前 `refreshNow` 就是直接 `refreshDisplay`
-  // 并在失败时立刻 `lost`）。
+  // 所有刷新必须走 recovery.check：一次抖动不算断线、连续两次才中断的判定在恢复控制器里，绕过等于架空修复。
   const safeRefresher = {
     refreshNow: () => recovery.check(),
     check: () => recovery.check(),
@@ -758,24 +708,12 @@ export function bootDisplay(): void {
       }),
       window.addEventListener('pageshow', handleViewportPageShow)
   }
-  /**
-   * 展示页对「实体目录已变更」的反应。
-   *
-   * 目录变更（HA 侧新增 / 删除实体、注册表刷新）与状态增量是两条数据流：状态推送
-   * 里不会告诉你「多了一台设备」。收到事件立刻校准一次目录，而不是等 10s 轮询；
-   * `refreshCatalog` 内部按 catalogRevision 指纹去重，重复事件几乎没有成本。
-   */
+  /** 实体目录变更反应：HA 侧新增/删除实体不会出现在状态推送里，收到事件立即校准目录而非等轮询；refreshCatalog 内部按 revision 去重。 */
   const handleEntityCatalogChanged = () => {
     refreshCatalog().catch(() => null)
   }
 
-  /**
-   * 展示页对「仪表盘草稿已保存」的反应。
-   *
-   * 后端在保存草稿后经 `/ws/runtime` 广播 `project_revision_changed`，这里据此立即重拉，
-   * 而不是等轮询 —— 在编辑器里改完面板，墙板应当马上变。带 `projectId` 的事件只在
-   * 本页正展示那个项目时才动作；不带 `projectId`（老版本）则保守地刷新本页。
-   */
+  /** 仪表盘草稿已保存反应：监听后端 project_revision_changed 事件立即重拉，编辑器改完墙板马上变；带 projectId 的事件只在匹配本页时动作。 */
   const handleProjectRevisionChanged = (revisionEvent: Event) => {
     const detail = (revisionEvent as CustomEvent).detail || {}
     const changedProjectId = String(detail.projectId || '')
@@ -787,8 +725,7 @@ export function bootDisplay(): void {
   if (hasDisplayDomContract) {
     window.addEventListener('hb-entity-catalog-changed', handleEntityCatalogChanged)
     window.addEventListener('hb-project-revision-changed', handleProjectRevisionChanged)
-    // 轮询降级为兜底：正常路径由上面的 WS 事件驱动。60 秒只用于「事件丢失 / 连接刚恢复」
-    // 这类边缘情况，避免 24 小时开机的墙板每 10 秒白跑两次 HTTP 请求。
+    // 轮询降级为兜底：正常路径由 WS 事件驱动。60 秒只用于事件丢失/连接刚恢复等边缘情况，避免 24h 墙板每 10 秒白跑两次 HTTP。
     ;(refreshIntervalId = window.setInterval(refreshIfVisible, 60000)),
       bootstrap().catch((bootstrapError) => {
         handleDisplayError(bootstrapError)

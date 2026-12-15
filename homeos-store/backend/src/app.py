@@ -91,7 +91,6 @@ def _ensure_license_keys(settings: StoreSettings) -> None:
 
     if missing_signing:
         result = keys.generate_ed25519(keys.KeyPairPaths(settings.private_key_path, settings.public_key_path))
-        # 首启生成属于正常流程（不是「有问题」），用 INFO：WARNING 会被巡检与告警按「需要人看」处理
         logger.info("已生成授权签名密钥对：%s（sha256=%s）", result.public_path, result.sha256)
     if missing_transport:
         result = keys.generate_x25519(
@@ -117,12 +116,7 @@ def _ensure_license_keys(settings: StoreSettings) -> None:
 
 
 def _load_retired_generation(settings: StoreSettings) -> KeyGeneration | None:
-    """读退役代密钥（轮换时把上一代重命名加 ``.retired``）；四个文件齐了才算一代。
-
-    退役代的两个私钥都必须还在：只留传输私钥，老客户端能连上却验不过回包的签名；
-    只留签名私钥，又根本解不开它的请求。缺任何一个都当成「没有退役代」并告警 ——
-    半套密钥出现在密钥环里只会让失败现象变得难查。
-    """
+    """读退役代密钥（轮换时把上一代重命名加 ``.retired``）；四个文件齐了才算一代。"""
     paths = (
         settings.retired_transport_private_key_path,
         settings.retired_transport_public_key_path,
@@ -142,7 +136,6 @@ def _load_retired_generation(settings: StoreSettings) -> KeyGeneration | None:
         return None
 
     retired_at = _retired_at(settings)
-    # 退役窗口内同时接受两代密钥是**设计内的正常状态**（不是异常），故用 INFO 说明事实
     logger.info(
         "启用退役代授权密钥：退役时间 %sZ（接收窗口 %d 天）",
         retired_at.isoformat(),
@@ -162,11 +155,7 @@ def _load_retired_generation(settings: StoreSettings) -> KeyGeneration | None:
 
 
 def _retired_at(settings: StoreSettings) -> datetime:
-    """退役时刻（naive UTC，与库里其余时间同口径）：优先读标记文件，缺失时退回公钥 mtime。
-
-    mtime 只是「重命名那一刻」的近似，够用：窗口以天计，不是秒。标记文件存在是为了
-    让运维能显式声明（例如提前把密钥换掉、推迟公布退役时间）。
-    """
+    """退役时刻（naive UTC）：优先读标记文件，缺失时退回公钥 mtime。"""
     marker = settings.retired_key_marker_path
     try:
         text = marker.read_text(encoding="utf-8").strip()
@@ -233,7 +222,6 @@ def _open_database(settings: StoreSettings) -> Database:
     with database.session() as session:
         ensure_default_settings(session)
         ensure_default_products(session)
-        # 环境变量未设、但后台站点配置选了支付宝时，也要给出 TTL 过短告警。
         setting = get_setting(session)
         enabled = enabled_channel_names(setting, settings)
         if "alipay" in enabled and (settings.payment_provider or "").strip().lower() != "alipay":
@@ -296,10 +284,7 @@ def _make_lifespan(runtime: _StoreRuntime):
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        # reload 的 worker 不继承 run.py 装好的日志配置，这里再装一次，见 core/console_log.py。
         configure_console_logging()
-        # 降噪要在下面那行启动日志之前生效：首装时引导密钥横幅紧随其后，只打印一次，
-        # 而客户机轮询与健康检查几秒就能把它顶出 docker logs 的可见范围。
         install_access_log_filters()
         logger.info("服务已启动：%s（数据目录 %s）", settings.public_base_url, settings.data_dir)
         with database.session() as session:
@@ -316,8 +301,6 @@ def _make_lifespan(runtime: _StoreRuntime):
             with contextlib.suppress(asyncio.CancelledError):
                 await sweep_task
             database.dispose()
-            # 收尾跑完才落「干净关闭」标记：下次启动只做 quick_check；没有标记（含崩溃退出）
-            # 则做完整 integrity_check。与主应用同一套机制（见 homeos_shared.schema_core）。
             mark_clean_shutdown(settings.database_path)
 
     return lifespan
@@ -392,9 +375,6 @@ def _make_provider_resolver(runtime: _StoreRuntime):
 def _mount_routes(app: FastAPI, runtime: _StoreRuntime) -> None:
     """挂载静态素材与各 API 资源组（注册顺序即匹配优先级，勿调整）。"""
     static_dir = runtime.settings.static_dir
-    # 用预压缩直出：构建收尾会给每个可压缩产物写 .br / .gz（ops/scripts/precompress-static.mjs
-    # 的 DEFAULT_DIRS 已包含商店）。挂普通 StaticFiles 时那些 sidecar 完全白做 ——
-    # 每个 CSS/JS 请求都退化成运行时现压（实测 33–42ms/大 chunk，且发生在事件循环/线程池里）。
     app.mount("/store-static", PrecompressedStaticFiles(directory=static_dir), name="store-static")
     app.mount("/fonts", PrecompressedStaticFiles(directory=static_dir / "fonts"), name="fonts")
 
@@ -412,11 +392,7 @@ def _install_appearance_stylesheet(app: FastAPI) -> None:
 
     @app.get("/store-appearance.css", include_in_schema=False)
     def appearance_stylesheet(request: Request) -> Response:
-        """商店站点配色样式表：内容就是当前配置展开出的 ``:root{…}``。
-
-        稳定 URL：下发 ``no-cache`` + ``ETag``，由 ``StaticAssetCacheMiddleware`` 在
-        ``If-None-Match`` 命中时回 304（不再用 ``?v=`` 版本戳）。
-        """
+        """商店站点配色样式表：内容就是当前配置展开出的 ``:root{…}``。"""
         revision = app.state.appearance.revision
         return Response(
             content=app.state.appearance.css(),
@@ -444,11 +420,7 @@ def _install_exception_handler(app: FastAPI) -> None:
 
     @app.exception_handler(IntegrityError)
     async def integrity_error(request: Request, error: IntegrityError) -> Response:
-        """唯一约束冲突 → 409，而不是 500。
-
-        注册 / 改邮箱都是「先 select 查重 → 再 flush 插入」，两步之间没有锁：并发写入
-        同邮箱时后者会撞唯一索引，应返回可操作的冲突提示而不是通用 500。
-        """
+        """唯一约束冲突 → 409，而不是 500。"""
         logger.warning(
             "唯一约束冲突（并发写入）：%s %s",
             request.method,
@@ -479,10 +451,6 @@ def _install_exception_handler(app: FastAPI) -> None:
 def create_app(settings: StoreSettings | None = None) -> FastAPI:
     """装配 ASGI 应用：先备好运行时零件，再逐层挂中间件、路由与页面外壳。"""
     assert_single_process("授权商店后端")
-    # 先把日志装好再建库：``_build_runtime`` 里的 ``prepare_schema`` 会打迁移进度与快照路径，
-    # 而 reload 的 worker 不会执行 ``run.py`` 的 ``main()``（只有 lifespan 才装日志，晚于建库），
-    # 于是那几行会落到 ``logging.lastResort``——没有时间戳、没有「授权商店」上下文，
-    # 在启动日志里像是别的东西插进来。装在这里（幂等）只影响时序，不改任何输出格式。
     configure_console_logging()
     settings = settings or load_settings()
     runtime = _build_runtime(settings)
@@ -500,9 +468,6 @@ def create_app(settings: StoreSettings | None = None) -> FastAPI:
     _install_write_guard(app, runtime)
 
     app.add_middleware(RequestBodyGuard)
-
-    # 稳定 URL 的静态 / 素材响应：no-cache + ETag 回源校验（替代 ?v= 版本戳）。
-    # 置于 GZip 内层，命中条件请求时先定 304，再交给压缩层。
     app.add_middleware(StaticAssetCacheMiddleware)
     app.add_middleware(SelectiveGZipMiddleware)
 
@@ -513,8 +478,7 @@ def create_app(settings: StoreSettings | None = None) -> FastAPI:
     _install_healthz(app, runtime)
     _install_exception_handler(app)
 
-    # 页面外壳（含 SPA catch-all）必须最后注册：它会把所有未命中路径兜走，
-    # 所以要在 /healthz、/store-appearance.css 与各 API 路由之后。
+    # 页面外壳（含 SPA catch-all）必须最后注册：兜走所有未命中路径。
     app.include_router(pages_api.router)
 
     return app

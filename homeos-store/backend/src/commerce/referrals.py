@@ -265,13 +265,9 @@ def record_applied_freeze(
     note: str = "",
     reference: str | None = None,
 ) -> ReferralLedger:
-    """补写一条「冻结已由带条件 UPDATE 原子落库」的流水（**不再重复应用**增量）。
+    """补写一条「冻结已由带条件 UPDATE 原子落库」的流水（不再重复应用增量）。
 
-    提现冻结先占额度（一条带条件的 UPDATE 把可用余额锁住）再补流水，因此这里必须
-    如实记录那次已经发生的增量：``ledger_entry`` 走的是「应用增量」路径，直接用它会让
-    钱包被冻两次，而完全不传 delta 又会写出自相矛盾的行 —— ``frozen_delta_centi`` 为 0
-    但 ``frozen_after_centi`` 已经跳升，于是 ``sum(frozen_delta_centi)`` 永远对不上余额链，
-    对账的人会去追一个并不存在的漂移。
+    提现冻结先占额度再补流水，这里不能走 ledger_entry（会冻两次），也不能不传 delta（frozen_after_centi 跳升但 delta 为 0，sum 对不上余额链）。
     """
     return _write_ledger_entry(
         session,
@@ -348,15 +344,9 @@ def reverse_order_reward(
 ) -> tuple[int, int]:
     """退款时把已发放的奖励扣回。
 
-    ``fraction`` ∈ (0, 1]：部分退款按比例扣回；多次部分退款时以订单上**尚未冲销**
-    的奖励（``referral_reward_points_centi``）为基数，避免超额冲销。
-
-    返回 ``(deductible, shortfall)``：分别是**实际扣回的积分（厘）**与
-    **钱包余额不足、无法扣回的短差（厘）**。短差记在台账明细（``请人工追偿``）
-    并返回给调用方登记运营事件，不能静默吞掉。
-
-    注意：``referral_reward_points_centi`` 只表示「尚未冲销的奖励」，**不含短差**。
-    若把短差累加回该字段，下一次部分退款会把它当成仍未冲销的奖励再扣一遍。
+    ``fraction`` ∈ (0, 1]：部分退款按比例扣回；多次部分退款以订单上尚未冲销的奖励为基数。
+    返回 ``(deductible, shortfall)``：实际扣回的积分与余额不足无法扣回的短差。短差记台账明细并返回给调用方登记运营事件。
+    referrer_reward_points_centi 只表示尚未冲销的奖励，不含短差；若把短差累加回该字段，下次部分退款会当成未冲销的奖励再扣一遍。
     """
     if not order.referral_reward_points_centi or order.referral_reward_points_centi <= 0:
         return 0, 0
@@ -376,7 +366,7 @@ def reverse_order_reward(
     if ratio >= 1.0:
         points_centi = remaining
     else:
-        # 部分退款：按比例向下取整到分（厘），不足 1 厘就不动账，避免反复退 1 分被无限扣。
+        # 部分退款：按比例向下取整到厘，不足 1 厘就不动账，避免反复退 1 分被无限扣。
         points_centi = int(remaining * ratio)
     if points_centi <= 0:
         return 0, 0
@@ -395,7 +385,7 @@ def reverse_order_reward(
         reference=order.order_no,
         order_id=order.id,
     )
-    # 只扣减「尚未冲销的奖励」；短差已通过返回值 + 台账明细 + 运营事件暴露。
+    # 只扣减尚未冲销的奖励；短差已通过返回值 + 台账明细 + 运营事件暴露。
     order.referral_reward_points_centi = remaining - points_centi
     session.flush()
     return deductible, shortfall
@@ -475,8 +465,7 @@ def resolve_withdrawal(
     approve: bool,
     note: str = "",
 ) -> ReferralWithdrawal:
-    """审批一笔待处理提现。**抢单式**：只有把状态从 pending 改走的那一次才动钱包。
-    """
+    """审批一笔待处理提现。抢单式：只有把状态从 pending 改走的那一次才动钱包。"""
     if withdrawal.status != "pending":
         return withdrawal
     wallet = session.get(ReferralWallet, withdrawal.wallet_id)
@@ -509,9 +498,7 @@ def resolve_withdrawal(
             note=note or "提现完成",
             reference=withdrawal.id,
             min_balance_centi=0,
-            # 冻结额同样不得变成负数：人工调账（admin adjust）可能已经把这份申请的冻结
-            # 解掉，此时无条件扣减会写出负的 frozen_centi，而 available = balance - frozen
-            # 随之被夸大，用户能就同一笔已付出去的钱再次提现。
+            # 冻结额同样不得变成负数：人工调账可能已解掉这份申请的冻结，无条件扣减会写出负 frozen_centi，available = balance - frozen 随之被夸大。
             min_frozen_centi=0,
         )
     else:

@@ -38,9 +38,7 @@ router = NestRouter(
     dependencies=[license_feature(feature_codes.FEATURE_AGENT)],
 )
 
-#: 对话限流：单用户单 IP 每 60 秒最多 N 次。
-#: 一次请求最坏会跑满 MAX_ROUNDS 轮 tool-calling，按分钟级的宽松上限即可拦住
-#: 「误触发唤醒词 / 客户端重试风暴」，正常对话（几秒一句）远不会命中。
+#: 对话限流：单用户单 IP 每 60 秒最多 N 次（宽松上限拦重试风暴，正常对话不会命中）。
 _CHAT_RATE_LIMIT = 20
 _CHAT_RATE_WINDOW_SECONDS = 60.0
 
@@ -77,8 +75,8 @@ class ChatDto(BaseModel):
     def _validate_like_nest(cls, data: Any) -> Any:
         """复刻 Nest ValidationPipe 的字段校验与失败文案（首个失败即 400）。
 
-        采用「模型级」校验，使 Pydantic 错误 ``loc`` 为空，
-        从而由全局异常处理器输出与 Nest 完全一致的 message（不带 ``字段:`` 前缀）。
+        Nest 对齐：采用模型级校验让 Pydantic 错误 loc 为空，由全局异常处理器输出
+        与 Nest 完全一致的 message（不带 ``字段:`` 前缀）。
         """
         if not isinstance(data, dict):
             return data
@@ -124,8 +122,7 @@ class ChatDto(BaseModel):
 def _validate_voice_context(voice: Any) -> dict[str, Any]:
     """校验语音上下文（对齐参考 ``VoiceContextDto``）。
 
-    字段长度上限与参考一致（96 / 16 / 64）：这些值是音箱侧生成的，超长只可能是伪造或
-    编码错误，早拒比拿去拼会话 key 安全。
+    字段长度上限与参考一致（96 / 16 / 64）：音箱侧生成，超长即伪造或编码错误，早拒安全。
     """
     if not isinstance(voice, dict):
         raise ValueError("voiceContext 须为对象")
@@ -235,12 +232,11 @@ async def remember(
     value = str(dto.value or "").strip()
     kind = "preference" if dto.kind == "preference" else "alias"
     if kind == "preference" and not alias:
-        # 偏好不需要用户自己想 key：取内容前 40 字生成稳定 key，重复表达覆盖而不是堆叠
+        # 偏好自动取内容前 40 字生成稳定 key，重复表达覆盖
         alias = f"pref:{value.lower()[:40]}"
     if len(alias) < 2 or len(alias) > 80 or not value or len(value) > 200:
         raise BusinessException(ErrorCode.VALIDATION_FAILED, "别名或记忆内容不合法")
     if kind == "preference":
-        # 与工具层同一份上限：系统提示逐条拼接，设置页也不能无限堆
         existing = [item for item in memory.list_memories(_memory_scope(user)) if item.get("kind") == "preference"]
         if len(existing) >= MAX_PREFERENCES and all(item.get("key") != alias.lower() for item in existing):
             raise BusinessException(
@@ -279,9 +275,8 @@ async def forget(
 
 
 # --- 模型连接自检 -------------------------------------------------------------
-# 对齐上游 ``POST /agent/model/test``：允许「先测后存」—— 设置页改了 base / model / key
-# 但还没保存时就能验证。密钥回传掩码占位符时按「沿用已保存密钥」处理，且必须 base
-# 与已保存一致；否则等于让管理员拿已存密钥去探任意服务器（SSRF + 凭据外泄）。
+# 对齐上游 ``POST /agent/model/test``：先测后存。密钥回传掩码时按沿用已保存密钥处理，
+# 且必须 base 与已保存一致（否则等于用已存密钥探任意服务器，SSRF + 凭据外泄）。
 
 
 class ModelTestDto(BaseModel):
@@ -463,8 +458,7 @@ async def chat_stream(
 
 
 # --- 服务端 TTS：试听签发 + 音频下发 -------------------------------------------
-# 音频 URL 由签名的 cacheKey + 过期时间自证（``<audio src>`` 带不了自定义头），
-# 所以 GET 音频这条路由**不做用户鉴权**，只验签；签发（preview / 对话响应）仍然要登录。
+# 音频 URL 由签名的 cacheKey + 过期时间自证，GET 音频不做用户鉴权只验签；签发仍要登录。
 
 #: 音频文件名：64 位十六进制 cacheKey + .mp3
 _AUDIO_FILENAME_RE = re.compile(r"^[a-f0-9]{64}\.mp3$", re.IGNORECASE)
@@ -515,8 +509,7 @@ def _tts_service(request: Request):
 def _preview_options(service, dto: TtsPreviewDto):
     """把请求体里显式给出的字段覆盖到当前配置上（未给字段保持配置值）。
 
-    ``enabled`` 强制为 ``True``：试听是「调音色」的工具，总开关关着也要能试 ——
-    否则用户永远没法在静音状态下确认音色改对了没有。
+    ``enabled`` 强制为 ``True``：试听是调音色的工具，总开关关着也要能试。
     """
     from dataclasses import replace
 

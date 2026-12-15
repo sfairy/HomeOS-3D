@@ -63,8 +63,7 @@ API_PREFIX = "/api/v1"
 
 def register_homeos_routers(app: FastAPI) -> None:
     """homeos ``/api/v1`` 业务路由（原 ``create_app`` 顺序）。"""
-    # 智能管家路由是路由表里最重的一个（连带 domains.agent 的 LLM 工具链），
-    # 在注册点导入以把这份开销留在启动期而不是 `import src.app`。
+    # 智能管家路由最重（连带 domains.agent），在注册点导入以延迟 `import src.app`。
     from ..api.agent import router as agent_router
     from ..api.agent_learning import router as agent_learning_router
 

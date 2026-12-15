@@ -1,13 +1,8 @@
 """智能管家编排服务的纯函数与数据结构。
 
-`service.py` 已经承载了完整的对话状态机，再往里加常量 / 纯函数会让它继续膨胀。
-这里只放**不依赖 AgentService 实例**的东西：
-
-- 预算 / 超时解析与上下文裁剪；
-- 对话请求 / 响应 / 内部运行上下文等数据结构；
-- 工具调用分派与结果判定的小工具。
-
-`service.py` 通过 ``from .turn_budget import ...`` 复用，并保持原有符号对外可见。
+只放不依赖 AgentService 实例的东西：预算/超时解析与上下文裁剪、对话数据结构、
+工具调用分派与结果判定小工具。``service.py`` 通过 ``from .turn_budget import ...``
+复用并保持原有符号对外可见。
 """
 
 from __future__ import annotations
@@ -39,7 +34,7 @@ MAX_TOOL_RESULT_CHARS = 4000
 TOOL_RESULT_PREVIEW_CHARS = 200
 #: 单条历史消息进入上下文的字符上限
 MAX_HISTORY_MESSAGE_CHARS = 2000
-  #: 上下文（不含 system prompt 与工具 schema）的字符预算。
+#: 上下文（不含 system prompt 与工具 schema）的字符预算。
 MAX_HISTORY_PROMPT_CHARS = 8000
 #: 历史消息条数硬上限（兜底，避免极短消息堆满上下文）
 MAX_HISTORY_MESSAGES = 24
@@ -48,8 +43,7 @@ MAX_HISTORY_MESSAGES = 24
 def _resolve_tool_timeout() -> float:
     """单次工具执行超时（秒）：环境变量可调，默认 15s。
 
-    HA 卡死 / 网络半开时，单次服务调用可能挂住几十秒；不设上限会把整轮对话拖到
-    客户端先超时，用户只看到「加载中」而拿不到任何收尾文案。
+    HA 卡死 / 网络半开时单次服务调用可能挂住几十秒，不设上限会把整轮对话拖到客户端先超时。
     """
     raw = os.environ.get("AGENT_TOOL_TIMEOUT_SECONDS", "").strip()
     if raw:
@@ -71,9 +65,8 @@ TOOL_TIMEOUT_SECONDS = _resolve_tool_timeout()
 def _resolve_turn_timeout() -> float:
     """整轮对话总超时（秒）：环境变量可调，默认 90s。
 
-    单次 LLM 读超时 60s × 最多 8 轮 + 每轮工具超时 15s，理论最坏可达十分钟；语音客户端
-    与网关会先断开，用户只看到「加载中」。这里给整轮一个 deadline，每轮 / 每次工具都
-    只能用剩余时间，到点返回可朗读的收尾文案。
+    单次 LLM 60s × 8 轮 + 每轮工具 15s，理论最坏可达十分钟；这里给整轮 deadline，
+    到点返回可朗读的收尾文案。
     """
     raw = os.environ.get("AGENT_TURN_TIMEOUT_SECONDS", "").strip()
     if raw:
@@ -112,8 +105,7 @@ def _message_cost(message: LlmMessage) -> int:
 def _trim_messages(messages: list[LlmMessage], budget: int) -> list[LlmMessage]:
     """按字符预算裁剪会话消息：保留 system 与最新消息，丢弃最旧的非 system 消息。
 
-    工具回填结果会不断追加进 ``messages``，若不裁剪，一次多轮 tool-calling 就可能
-    超限；等 ``MAX_SESSION_PROMPT_TOKENS`` 事后判定为时已晚（那一轮已经付费）。
+    工具回填结果不断追加，不裁剪的话一轮多轮 tool-calling 就会超限。
     """
     total = sum(_message_cost(m) for m in messages)
     if total <= budget or len(messages) <= 2:
@@ -441,12 +433,7 @@ def _filter_effective_calls(tool_calls: list[LlmToolCall]) -> list[LlmToolCall]:
 
 
 def _needs_batch_confirmation(control_calls: list[LlmToolCall]) -> bool:
-    """这批控制调用是否要先跟用户确认。
-
-    判定只看控制类调用；调用方暂存的却是**全部**调用 —— LLM 常把「关灯 + 顺便看看
-    湿度」放进同一批，只暂存控制项会让查询结果凭空消失，按整批判定又会让混合批
-    完全跳过确认。两条保护缺一不可。
-    """
+    """这批控制调用是否要先跟用户确认（判定只看控制类调用）。"""
     return bool(control_calls) and (
         len(control_calls) >= 2 or any(call.name == "control_room" for call in control_calls)
     )
@@ -476,14 +463,8 @@ def _intersect_restrictions(
 async def apply_device_allowlist(agent_config: Any, actor: AgentActor | None) -> AgentActor | None:
     """把 Agent 专属设备白名单叠加到执行身份上（与用户 ACL 取交集）。
 
-    **所有**下发工具的入口都要经过这里，而不只是 ``/agent/chat``：
-
-    - 对话 / MCP / 渠道：``AgentService.chat`` 调用（走同一份）；
-    - 计划任务：到期后由调度器还原创建者身份再调工具，若不叠加白名单，
-      「设置 → 设备范围」只约束聊天，定时任务仍能控制白名单外的设备；
-    - 看门狗自动关停：后台使用固定系统身份，同样不能绕过白名单。
-
-    读取失败按「不额外限制」处理：配置异常不应该让整个管家停摆。
+    所有下发工具入口都要经过这里：计划任务/看门狗同样不能绕过白名单。
+    读取失败按「不额外限制」处理 —— 配置异常不该让管家停摆。
     """
     if actor is None:
         return None

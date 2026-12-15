@@ -294,7 +294,7 @@ class _StartupContext:
 def _endpoint_loader(app: FastAPI) -> Any:
     """读取连接器静态 HA 端点，供旁路消费者（语音 / 摄像头 WS / 安防）取用。"""
     with app.state.database.session_factory() as session:
-        # 传 cipher：令牌只以密文存在连接记录里，不传就解不出来，ha_configured 会误判为未配置。
+        # 传 cipher：令牌只以密文存在，不传 ha_configured 会误判为未配置。
         return load_ha_endpoints(session, cipher=app.state.studio_ha.cipher)
 
 
@@ -339,8 +339,7 @@ async def _init_core_services(app: FastAPI, startup: _StartupContext) -> None:
     """启动第一阶段：数据库 / 日志 / 作业 / 授权 / 保留 / 事件日志。"""
     app_settings = startup.app_settings
     app.state.database = Database(app_settings.database_url)
-    # 日志 / 观测量库（``homeos-logs.db``）：与业务库分文件，独立 WAL 与 checkpoint。
-    # 必须在任何会写 ``event_logs`` / ``agent_context_timeline`` 的服务之前建好。
+    # 日志/观测量库（独立 WAL 与 checkpoint），必须在任何写 event_logs 的服务之前建好。
     app.state.log_database = LogDatabase(app_settings.log_database_url)
     # 容量指标：只对文件型 SQLite 有意义（内存库/Postgres 不登记）。
     try:
@@ -445,8 +444,7 @@ def _install_realtime_state_pipeline(app: FastAPI, startup: _StartupContext) -> 
     startup.gateway = gateway
     state_store = gateway.state_store
     startup.state_store = state_store
-    # 也挂到 ``app.state``：路由（水阀状态、固件更新）与监测器都按这个位置取，
-    # 只放在 ``startup`` 里会让它们拿不到（``startup`` 在停机后不再可访问）。
+    # 也挂到 app.state（路由/监测器按此位置取，startup 停机后不再可访问）。
     app.state.state_store = state_store
     # 实体同步过滤共享视图：由 HaConnector 在注册表加载后 configure。
     entity_sync_filter = HaEntitySyncFilterService()
@@ -778,7 +776,7 @@ def _install_ha_reconnect_handlers(app: FastAPI, startup: _StartupContext) -> No
             return
         try:
             await ha_connector.stop()
-            # ``HAConnectorService.start`` 是同步方法：await None 会抛 TypeError 并被吞掉。
+            # HAConnectorService.start 是同步方法（不能 await）。
             ha_connector.start()
             logger.info("HA 连接配置变更，已按新地址重连")
         except Exception as exc:

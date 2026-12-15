@@ -1,13 +1,7 @@
-"""摄像头媒体传输的底层设施：授权 TTL 缓存、快照缓存、共享连接池与流式响应。
+"""摄像头媒体传输底层设施：授权 TTL 缓存、快照缓存、共享连接池与流式响应。
 
-从 ``api/ha/proxy.py`` 拆出来的原因很实际：这些设施（尤其 ``LicensedCameraStreamingResponse``
-的双任务取消域）必须能被单独读完整，而请求编排（谁在什么条件下拿到缓存、什么条件下
-独占 client）是另一件事。两边混在 860 行里，改任何一侧都要先读懂另一侧。
-
-本模块**不**导入 ``proxy``，因此两层之间没有环：
-
-- ``proxy.py``：路由 + 请求编排（入口守卫、缓存优先、上游分发、错误映射）
-- 本模块：被编排调用的底层设施
+从 api/ha/proxy.py 拆出：双任务取消域等底层设施需单独读完整，与请求编排分离。
+本模块不导入 proxy，因此两层无环。
 """
 
 from __future__ import annotations
@@ -33,9 +27,8 @@ from ...domains.ha.integration.connection_query import (
     load_active_connection_snapshot as load_active_connection,
 )
 
-#: ``api/ha/proxy`` 从本模块导入 ``load_active_connection``（历史上在这里实现）。实现已收到
-#: ``domains/ha/integration/connection_query``，本模块只保留别名以免改动导入方。
-#: 列进 ``__all__`` 是必要的：ruff 会把这个「本文件不引用、只供导出」的别名当未使用删掉。
+# api/ha/proxy 从本模块导入 load_active_connection（历史实现）；已移到 connection_query，
+# 本模块只保留别名，列进 __all__ 防 ruff 删未使用别名。
 __all__ = ["load_active_connection"]
 from ...domains.license import features as feature_codes
 from ...platform.core.db.database import Database
@@ -44,19 +37,16 @@ from ...platform.security.viewer_scope import require_viewer_entity
 
 CAMERA_SNAPSHOT_CACHE_TTL_SECONDS = 8
 CAMERA_SNAPSHOT_CACHE_MAX_ENTRIES = 64
-# 摄像头长连的授权复检间隔（秒）：逐帧复检太贵，但一次授权失效必须尽快掐断，
-# 否则一份过期授权能靠一条已建立的流无限看下去。
+# 摄像头长连授权复检间隔：逐帧复检太贵，但过期授权必须尽快掐断。
 CAMERA_STREAM_LICENSE_CHECK_SECONDS = 1
-# 单条 MJPEG 连接的最长寿命（秒）。参考实现取 180s：墙屏会自己重连，
-# 而僵尸连接会一直占住 HA 的上游 TCP。
+# 单条 MJPEG 最长寿命（180s）：墙屏会自己重连，僵尸连接占上游 TCP。
 CAMERA_STREAM_MAX_SECONDS = 180
-# 上游空闲超时（秒）：MJPEG 正常每秒多帧，30s 没有任何字节说明上游已死。
+# 上游空闲超时：MJPEG 正常每秒多帧，30s 无字节说明上游已死。
 CAMERA_STREAM_IDLE_SECONDS = 30
 #: 流停止日志写入超时：全局日志落盘卡住时不能拖住上游连接关闭。
 MEDIA_STOP_LOG_TIMEOUT_SECONDS = 2
 
-# 摄像头授权判定的进程内 TTL 缓存：逐帧 `to_thread(allows)` 会把线程池打满，而授权状态
-# 本身允许秒级延迟。TTL 与长连复检间隔一致，因此「授权失效多久掐断」的最坏延迟不变。
+# 摄像头授权判定进程内 TTL 缓存：逐帧 to_thread(allows) 会打满线程池，TTL 与长连复检一致。
 _camera_license_cache: dict[int, tuple[float, bool]] = {}
 
 

@@ -13,7 +13,6 @@ import asyncio
 import logging
 import os
 import re
-import resource
 import socket
 import time
 from pathlib import Path
@@ -74,8 +73,8 @@ class SystemService:
     async def get_health(self) -> dict[str, Any]:
         mem_health = get_process_memory_health()
         uptime = max(0.0, time.monotonic() - _PROCESS_START_MONOTONIC)
-        usage = resource.getrusage(resource.RUSAGE_SELF)
-        cpu_seconds = float(usage.ru_utime) + float(usage.ru_stime)
+        times = os.times()
+        cpu_seconds = float(times.user) + float(times.system)
 
         hours = int(uptime // 3600)
         minutes = int((uptime % 3600) // 60)

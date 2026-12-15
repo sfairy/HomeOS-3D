@@ -153,14 +153,10 @@ def _has_any_user(session: Session) -> bool:
 
 
 def _claimable_credentialless_user(session: Session) -> User | None:
-    """找出可被首装注册**就地接管**的无凭据行，没有则返回 ``None``。
+    """找出可被首装注册就地接管的无凭据行，没有则返回 ``None``。
 
-    这类行来自备份导入：口令被写成哨兵值（``security.passwords.EXTERNAL_PASSWORD_SENTINEL``），
-    哨兵不是任何哈希算法可产生的格式 —— ``verify_password`` 对**任何**输入都返回 False，
-    所以这一行根本登不进来。若同时被 ``_has_any_user`` 算作「本机已有账号」，首装注册就会
-    被永久挡在 409 之外、登录又永远 401。因此注册时允许接管它。
-
-    只认「全库唯一一行」：多用户库里不做接管（409）。
+    备份导入的无凭据行（哨兵口令）登录永远 401，若被 `_has_any_user` 算「已有账号」，
+    注册会被永久挡在 409。只认全库唯一一行：多用户库不做接管。
     """
     rows = session.scalars(select(User).limit(2)).all()
     if len(rows) != 1:
@@ -174,12 +170,11 @@ def _verification_client(request: Request):
 
 
 def _store_error(error: StoreVerificationError) -> HTTPException:
-    """把商店错误翻译成对浏览器有意义的响应。
+    """把商店错误翻译成有意义的响应。
 
-    - 商店**不可达**（未配置 / 连不上 / 5xx）：503 ``STORE_UNAVAILABLE``。
-      不能伪装成 422「验证码错误」——用户会以为自己输错了码而反复重试。
-    - 商店限流（429）：429 + ``Retry-After``（商店给了就透传）。
-    - 其余 4xx：验证码 / 邮箱确实有问题，422。
+    - 商店不可达：503 STORE_UNAVAILABLE，不能伪装成 422 让用户反复重试。
+    - 商店限流（429）：透传 Retry-After。
+    - 其余 4xx：422。
     """
     if error.unavailable:
         return HTTPException(
@@ -208,10 +203,7 @@ async def _verify_email_code(request: Request, email: str, code: str, *, purpose
 def setup_status(request: Request, response: Response) -> SetupStatusResponse:
     """系统初始化状态；同时兼作 CSRF 引导端点。
 
-    ``initialized`` 的语义 = 本机是否已有**可用**账号（单用户模型下即为「是否已注册」）。
-    拿哨兵口令的无凭据老行不算：它既登不进来、又能被注册接管，报 ``False`` 才能让前端
-    把「创建本机唯一账号」的入口显出来（``router/auth.util.ts``：未初始化 → 登录页放行并
-    给出注册入口），而不是让人对着一个永远登不进去的登录表单猜。
+    ``initialized`` = 本机是否已有可用账号；拿哨兵口令的无凭据老行不算，它登不进来又能被注册接管。
     """
     settings = request.app.state.settings
     ensure_csrf_cookie(response, request, settings.csrf_cookie_name, CSRF_MAX_AGE_MS)
@@ -229,14 +221,10 @@ async def send_verification(
     payload: VerificationRequest,
     request: Request,
 ) -> dict:
-    """请求商店向指定邮箱发送验证码（公开，但要求同源写 + 限流）。
+    """请求商店发送验证码（公开，但要求同源写 + 限流）。
 
-    密码找回依赖「能读注册邮箱」这个前提，所以这里刻意做两件事：
-
-    - **注册用途在本机已有账号后关闭**：否则这台机器会变成一个对任意邮箱群发
-      「注册本机账号」验证码的中继；
-    - **重置用途只对本机已登记的邮箱真的发信**：查不到用户时直接返回与成功完全同形状的
-      响应（不发信、也不告诉调用方「这个邮箱不存在」），账号存在与否不泄露。
+    - 注册用途在本机已有账号后关闭（防群发中继）。
+    - 重置用途只对已登记邮箱真发信；查不到时返回同形响应，不泄露账号存在与否。
     """
     require_same_origin_write(request)
     session_factory = request.app.state.database.session_factory
@@ -247,10 +235,8 @@ async def send_verification(
         store_purpose = "homeos_register"
     else:
         if not await run_db(_email_registered, session_factory, payload.email):
-            # 与成功响应**逐字段同形**：不泄露「该邮箱不是本机账号」，也不消耗商店的发信配额。
-            # ``resendAfter`` 取商店默认冷却（60s）而不是随手写 120 —— 否则默认配置下
-            # 「已注册 → 60 / 未注册 → 120」本身就是一枚可观测的账号枚举探针。
-            # 不回 ``deliveryMode``：真实响应的该字段随商店投递方式变化，留着同样会泄露。
+            # 返回与成功逐字段同形的响应：不泄露账号不存在，也不消耗商店发信配额。
+            # resendAfter 取 60s 默认冷却；不回 deliveryMode（留着会泄露投递方式）。
             return {
                 "email": payload.email,
                 "delivered": True,
@@ -620,8 +606,7 @@ async def change_password(
 ) -> UserResponse:
     """已登录管理员修改本机密码。
 
-    改密即轮换会话：清掉该账号的全部 DB 会话后立刻签发一条新的给当前浏览器 ——
-    否则被盗的旧 Cookie 在改密后仍然有效，改密就失去了「止血」的意义。
+    改密即轮换会话：清掉全部 DB 会话后立刻签发新会话给当前浏览器——否则被盗旧 Cookie 在改密后仍有效。
     """
     require_same_origin_write(request)
     settings = request.app.state.settings
@@ -654,8 +639,7 @@ async def logout(
     request: Request,
     response: Response,
 ) -> None:
-    # 登出在 CSRF 豁免表里（3D 外壳可能拿不到 csrf_token），但「谁都能把你踢下线」
-    # 同样是可利用的破坏（同站不同端口即可发 POST）。来源校验在这个端点上补位。
+    # 登出在 CSRF 豁免表里，但同站不同端口即可发 POST 踢下线，来源校验补位。
     require_same_origin_write(request)
     settings = request.app.state.settings
     token = request.cookies.get(settings.cookie_name, "")
@@ -681,8 +665,7 @@ async def logout(
         operation="结束管理员登录",
     )
     clear_session_cookie(response, settings, request)
-    # 光删 DB 会话不够：WS 连接在握手时一次性鉴权、之后不再查库，所以登出后那条连接
-    # 仍会持续收到家中的状态变更与站内通知。这里显式切断该账号的在线连接。
+    # 光删 DB 会话不够：WS 连接握一次就不查库了，登出后那条连接还会持续收到状态变更。
     gateway = getattr(request.app.state, "realtime", None)
     if gateway is not None and revoked_user_id:
         await gateway.disconnect_user(revoked_user_id)
@@ -711,8 +694,8 @@ def me(request: Request, response: Response, database: DatabaseSession) -> UserR
     except BusinessException as error:
         settings = request.app.state.settings
         if request.cookies.get(settings.cookie_name):
-            # 失效 Cookie 不清掉的话，外壳每次都判 data-auth="user"，首屏每次都多一发必然 401 的探测。
-            # 只在首屏探测这一处清：其它接口可能与刚完成的登录并发，删 Cookie 会误删新会话。
+            # 失效 Cookie 不清的话外壳每次探测都多一发必然 401。仅在首屏探测这一处清，
+            # 其它接口可能与刚完成的登录并发，删 Cookie 会误删新会话。
             cleared = Response()
             clear_session_cookie(cleared, settings, request)
             error.headers = {"set-cookie": cleared.headers["set-cookie"]}

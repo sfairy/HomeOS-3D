@@ -1,15 +1,7 @@
 """公开商品目录的进程内读缓存 + 强 ETag。
 
-/store/v1/products 是商店首页每次冷启动都会拉的公开端点，但一次响应要跑 4 条查询：
-商品图映射、套餐包含映射、在售商品、销量/客户数聚合。商店是单进程部署，SQLite 又是
-本机文件库，所以这里用「短 TTL + 写入口精确失效」而不是外部缓存：
-
-- TTL 默认 5s，只吸收同一时刻的重复读与首页并发；超过 TTL 的首次读会重新查库，
-  因此订单/授权变化最多延迟一个 TTL 反映到销量数字（不影响任何授权判定）。
-- 商品增删改、图片上传/删除在 commit 之后立即失效（见 mark_products_changed 与
-  after_commit 监听），不依赖 TTL。
-- 缓存的是「最终响应字节」，所以 ETag 与 200 响应的 body 严格一致；条件请求命中时
-  直接返回 304，不解析文档、不查库。
+短 TTL + 写入口精确失效：TTL 默认 5s 只吸收同一时刻的重复读，商品增删改在 commit 后立即失效。
+缓存的是最终响应字节，ETag 与 body 严格一致；条件请求命中直接返回 304。
 """
 
 from __future__ import annotations
@@ -77,8 +69,7 @@ def _build(session: Session) -> ProductsPayload:
 def get_products_payload(session: Session, ttl_seconds: float) -> ProductsPayload:
     """取商品目录响应；TTL 内复用同一份字节，过期后重建。
 
-    构建放在锁内是有意的：冷缓存时 32 个并发只会有一个线程查库，其余等待后直接命中，
-    避免「缓存刚过期就被并发打穿」。单次构建是 4 条本机 SQLite 查询，锁窗口很小。
+    构建放在锁内：冷缓存时 32 个并发只会有一个线程查库，其余等待后直接命中，避免缓存刚过期就被打穿。
     """
     global _entry, _entry_expires_at
     ttl = max(0.0, float(ttl_seconds))
@@ -106,10 +97,7 @@ def invalidate_products_cache() -> None:
 
 
 def mark_products_changed(session: Session) -> None:
-    """在写事务里标记商品目录已变化；commit 后由监听器失效缓存。
-
-    必须在写操作成功（flush 之后）调用：如果事务回滚，标记会被丢弃，缓存保持不变。
-    """
+    """在写事务里标记商品目录已变化；commit 后由监听器失效缓存（必须在 flush 之后调用）。"""
     session.info[_DIRTY_KEY] = True
 
 

@@ -74,7 +74,7 @@ def nest_error_payload(
     }
     api_error_code = resolve_api_error_code(message)
     if api_error_code:
-        # 保持与 Nest 一致的字段顺序：apiErrorCode 紧跟在 errorCode 之后。
+        # apiErrorCode 紧跟 errorCode（Nest 字段顺序）。
         payload = {
             "statusCode": status,
             "errorCode": error_code,
@@ -85,8 +85,7 @@ def nest_error_payload(
             "path": payload["path"],
         }
     if detail is not None:
-        # 结构化的错误细节：字符串（校验错误文案）或对象（如 ``{code: LICENSE_RESTRICTED}``）。
-        # 前端按类型分别消费（``request-json.ts`` 读 ``detail.code``，表单读字符串 / ``[0].msg``）。
+        # detail 可为字符串或对象（如 ``{code: LICENSE_RESTRICTED}``），前端按类型分别消费。
         payload["detail"] = detail
     if trace_id:
         payload["traceId"] = trace_id
@@ -129,8 +128,7 @@ def _finalized_error_response(
     message = localize_http_exception_message(message, status, error)
     sensitive = status >= 500 and is_production
     display = _SENSITIVE_5XX_MESSAGE if sensitive else message
-    # ``detail`` 也必须脱敏：多个处理器写的是 ``raise HTTPException(502, detail=str(err))``，
-    # 直接把 ``Cannot connect to host http://10.0.0.12:8123`` 送给前端，等于泄露内网拓扑。
+    # detail 也必须脱敏：避免泄露内网拓扑。
     safe_detail = None if sensitive else detail
     trace_id = get_trace_id() or request.headers.get("x-trace-id")
     tag_error(request, error_code=error_code, message=message)
@@ -208,8 +206,7 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
         else:
             message = str(raw_detail) if raw_detail is not None else reason_phrase(status)
         error = getattr(exc, "error_name", None) or reason_phrase(status)
-        # 异常可自带稳定错误码（``RequestRejected``）；没带就沿用 UNKNOWN（复刻 Nest 行为，
-        # 例如 ``ConfigValidationError`` 必须是 UNKNOWN）。
+        # 异常可自带稳定错误码；没带就沿用 UNKNOWN（复刻 Nest 行为）。
         error_code = str(getattr(exc, "error_code", None) or ErrorCode.UNKNOWN)
         return _finalized_error_response(
             request,
@@ -224,17 +221,13 @@ def register_exception_handlers(app: FastAPI, settings: Settings) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation_error(request: Request, exc: RequestValidationError):
-        # 复刻 Nest ValidationPipe：400 + 展平后的 message 数组。
+        # 复刻 Nest ValidationPipe：pydantic 英文文案逐条翻成中文。
         status = 400
-        # ``message`` 是给用户看的：pydantic 原生文案是英文（``String should have at
-        # least 1 character``），必须逐条翻成中文 —— 前端只读这个字段，原样透出等于让
-        # 中文界面弹一句英文。字段标签 / 长度上限都在 ``validation_reason`` 里统一处理。
         message = validation_reason(exc.errors())
         message = localize_http_exception_message(message, status, "Bad Request")
         trace_id = get_trace_id() or request.headers.get("x-trace-id")
         tag_error(request, error_code=str(ErrorCode.UNKNOWN), message=message)
-        # 追加 homeos-3d 形状的 ``detail``（pydantic 原始条目，保留 ``Value error, `` 前缀）：
-        # 3D 前端 setup.ts 读 ``detail[0].msg``，与 3D 后端原生 422 响应逐字一致。
+        # detail 保留 pydantic 原始条目（3D 前端 setup.ts 读 detail[0].msg）。
         detail = [
             {
                 "type": str(item.get("type", "")),

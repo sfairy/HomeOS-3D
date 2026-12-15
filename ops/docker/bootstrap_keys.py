@@ -1,19 +1,8 @@
 """主应用启动期的授权公钥自举。
 
-主应用自己不生成授权密钥：私钥只在商店那边，公钥必须从**目标商店**取得。为了不再
-依赖人工 `scp`，容器启动时向授权服务器要一份 —— 这是唯一走明文的原因：那一刻双方还
-没有共享传输公钥（X25519 请求体加密依赖它），只能直接读。
-
-公钥不是秘密（租约真伪由 Ed25519 验签保证），所以端点可以公开；真正要防的是「被换成
-别的密钥对」，因此本模块坚持：
-
-* **一致性**：返回的 PEM 必须与它声明的 sha256 相符，且必须是 PEM 公钥。
-
-取回结果落盘到数据卷（`APP_CLIENT_KEYS_DIR`），因此首次之后即使授权服务器暂时不可达，
-主应用也能照常离线启动。
-
-指纹 / keyId / PEM 完整性 / 原子写的口径真源在 ``packages/shared-py/homeos_shared/license_keys.py``，
-与商店侧、``ops/license_keys.py`` 共用；本模块只保留取回流程。
+容器启动时向授权服务器 ``GET /v2/keys`` 取公钥落盘到数据卷，首次之后离线也能启动。
+公钥不是秘密（租约真伪由 Ed25519 验签保证），但必须校验 PEM 完整性与 sha256 指纹。
+指纹 / keyId / PEM 完整性 / 原子写的真源在 ``homeos_shared.license_keys``。
 """
 
 from __future__ import annotations
@@ -28,10 +17,7 @@ import urllib.request
 from collections.abc import Callable
 from pathlib import Path
 
-# 源码态 ``packages/shared-py`` 不在 sys.path（仓库没有根 pyproject.toml）；镜像里
-# ``homeos_shared`` 由 PYTHONPATH 提供，这条路径不存在就跳过。自举与
-# ``ops/license_keys.py`` 各自内联同一段：镜像只 COPY 这两个源文件（见
-# ``ops/ci/image_imports.py` 的清单），新增共享 helper 文件会漏进镜像。
+# 源码态 packages/shared-py 不在 sys.path（仓库没有根 pyproject.toml）；镜像由 PYTHONPATH 提供
 _SHARED_PY = Path(__file__).resolve().parents[2] / "packages" / "shared-py"
 if _SHARED_PY.is_dir() and str(_SHARED_PY) not in sys.path:
     sys.path.insert(0, str(_SHARED_PY))
@@ -79,11 +65,11 @@ def _check_fingerprint(payload: dict, field: str, actual: str, label: str) -> No
 
 
 def fetch_license_keys(license_server_url: str) -> dict:
-    """向授权服务器取一份公钥响应（明文 GET，见模块文档）。"""
+    """向授权服务器取一份公钥响应（明文 GET）。"""
     url = f"{license_server_url.rstrip('/')}{KEYS_PATH}"
-    request = urllib.request.Request(url, headers={"Accept": "application/json"})  # noqa: S310  # 同上：URL 来自配置，非外部输入
+    request = urllib.request.Request(url, headers={"Accept": "application/json"})  # noqa: S310  # URL 来自配置的授权服务器
     try:
-        with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:  # noqa: S310  # URL 来自配置的授权服务器地址，非外部输入
+        with urllib.request.urlopen(request, timeout=FETCH_TIMEOUT_SECONDS) as response:  # noqa: S310  # URL 来自配置的授权服务器
             raw = response.read()
     except urllib.error.HTTPError as error:
         detail = ""
@@ -116,7 +102,7 @@ def fetch_license_keys(license_server_url: str) -> dict:
 
 
 def apply_license_keys(directory: Path, payload: dict, *, log: Callable[[str], None]) -> bool:
-    """把取回的公钥落到 ``directory``；返回是否发生了变更。
+    """把取回的公钥落到 directory；返回是否发生了变更。
 
     校验不通过时抛 ``LicenseKeyFetchError``，且**不改动**任何已有文件。
     """
@@ -163,9 +149,9 @@ def ensure_client_keys(
     retry_seconds: float,
     log: Callable[[str], None],
 ) -> bool:
-    """确保 ``directory`` 里有可用的授权公钥；返回目录是否已就绪。
+    """确保 directory 里有可用的授权公钥；返回目录是否已就绪。
 
-    只读目录（同机部署时商店写出的共享卷）一律不动：那里由商店侧维护。
+    只读目录（同机部署时商店写出的共享卷）一律不动。
     """
     try:
         directory.mkdir(parents=True, exist_ok=True)

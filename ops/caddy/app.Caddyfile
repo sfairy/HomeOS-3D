@@ -1,129 +1,49 @@
 # HomeOS 主应用 —— 镜像内置的内网 HTTPS 反代（Caddy 内置 CA，按需自签证书）
-#
-# 由 ops/docker/start_app.py 在容器内与 uvicorn 同容器拉起：监听 :8803，
-# 反代到同容器的 127.0.0.1:${APP_PORT:-8801}。因为反代就在应用旁边：
-#   - 不要求把 8801 先发布到宿主机；
-#   - 这条内置反代的对端永远是回环，uvicorn 信任 127.0.0.1,::1 就够。compose 里之所以还写了
-#     docker 网段（APP_TRUSTED_PROXIES / UVICORN_FORWARDED_ALLOW_IPS 含 172.16.0.0/12），
-#     是为了**另一条**链路：内网穿透 / 宿主反代回灌到已发布的 8801 时，容器看到的源是网桥
-#     网关 172.x。两者互不影响。
-# Dockerfile 会在构建时把本文件复制为 /etc/caddy/Caddyfile。
-#
-#   - 裸 :8803 站点 + tls internal { on_demand }：证书按连入的 SNI 动态签发 —— 用**主机名**
-#     访问（例如 https://homeos.local:8803）天然就对得上；
-#   - HTTP 备用：继续直连容器发布的 8801，不经本反代；
-#   - WebSocket 由 Caddy v2 reverse_proxy 默认自动升级。
-#
-# ── default_sni 为什么必须有（别删）─────────────────────────────────────────────
-#
-# 浏览器访问 **IP 字面量**时**不发 SNI**（RFC 6066：SNI 只能是主机名，IP 不算）。这样
-# on_demand 拿不到任何名字，只能按「本机地址」签发 —— 那是容器自己的 docker IP
-# （实测证书 SAN = IP:172.19.0.3），于是浏览器判「证书与地址不匹配」：
-# https://<局域网IP>:8803 打不开，部分 WebView / PWA 安装还会硬拦（连「继续前往」都没有）。
-#
-# default_sni 就是给「没有 SNI 的连接」兜底的那个名字：把它设成你实际输入的那个地址
-# （一般就是局域网 IP），证书才会签给这个地址、浏览器才只报「不受信任的 CA」这一步。
-# 取值来自 APP_HTTPS_DEFAULT_SNI（compose 注入，见 docker-compose.yml / .env.example）。
-#
-# 注意：Caddy 的 default_sni 不接受空值 —— 留空会让整个配置解析失败、反代起不来，
-# 所以这里必须带默认值（启动器也会在值有问题时把它摘掉并告警，见 ops/docker/proxy.py）。
+# 与 uvicorn 同容器，反代到 127.0.0.1:${APP_PORT:-8801}，对端永远是回环。
+# 另一条链路（宿主反代/隧道回灌 8801）由 compose 网桥网关 172.x 覆盖。
+
 {
 	skip_install_trust
 	admin off
 	auto_https disable_redirects
+	# 浏览器访问 IP 字面量时不发 SNI（RFC 6066），on_demand 拿不到名字；
+	# default_sni 兜底用这个名字签证书，让浏览器只报「不受信任的 CA」而不是匹配失败。
+	# 来自 APP_HTTPS_DEFAULT_SNI（compose 注入）。**不能留空** —— Caddy 不接受空值，整份配置会解析失败。
 	default_sni {$APP_HTTPS_DEFAULT_SNI:homeos.local}
-	# 控制台只打错误；证书维护 / GOMAXPROCS 等 info 刷屏关掉
 	log {
 		level ERROR
 		format console
 	}
-	# h1 支持 WebSocket 升级，h2 用于常规 HTTP/2
 	servers :8803 {
 		protocols h1 h2
 	}
 }
 
-# 裸 :8803 匹配任意主机名 / IP；IP 直连（无 SNI）由上面的 default_sni 兜住
 :8803 {
 	tls internal {
 		on_demand
 	}
 
-	# ── 心跳轮询不进访问日志 ─────────────────────────────────────────────────────
-	# 家居控制台是**长驻轮询**的：每台客户端每隔几秒打一批「状态没变」的请求
-	# （场景 current、client-power、revision、ha/sync、security-panel、interaction3d/access），
-	# 实测一轮 8 条里 7 条是 200/204 心跳，只有 1 条是真正的业务请求。打开访问日志排障时，
-	# 埋掉人的正是这些。
-	#
-	# 滤掉不丢信号：它们只证明「客户端还活着」，健康状态另有三个独立来源 ——
-	#   · 容器 health 状态（`docker ps` 的 healthy/unhealthy，HEALTHCHECK 每 30s 自查）；
-	#   · Caddy 自己每 15s 的主动探测（下面 reverse_proxy 的 health_uri，不经站点处理器、
-	#     本来就不产生访问日志），它管的是 8801 上游是否活着；
-	#   · 应用 /metrics 的 `homeos_http_requests_total` / 路由直方图。
-	# 口径是「整个轮询端点都不记」而不是「成功的心跳不记」：log_skip 只认请求特征、看不到
-	# 状态码，本来也做不到后者；这些请求失败时客户端会重试，并在应用侧留下日志。
-	# 一整行是有意的：`\` 续行会被 caddy fmt 重排成「行首一个空格」，比长行更难读。
+	# 长驻轮询：客户端每几秒打一批「状态没变」的请求，7/8 是心跳，只证明客户端还活着。
+	# log_skip 一次只收一个匹配器，所以分三条写。
 	@heartbeat path /health/ready /health/live /api/v1/modules/interaction3d/access /api/v1/system/client-power/report /api/v1/security-panel/status /api/v1/ha/sync/status
-	# 路径中段带 id 的两条只能上正则：path 匹配的 `*` 只在首尾生效。
 	@heartbeat_scene path_regexp ^/api/v1/modules/interaction3d/scenes/[^/]+/current$
 	@heartbeat_revision path_regexp ^/api/v1/projects/[^/]+/revision$
-	# log_skip 一次只收一个匹配器，所以这里写三条（实测三条各自成 vars handler，
-	# 命中任一条都跳过）。
 	log_skip @heartbeat
 	log_skip @heartbeat_scene
 	log_skip @heartbeat_revision
 
-	# ── 访问日志：默认关闭，排查反代层时再开 ──────────────────────────────────────
-	# 生产 `docker compose logs` 只该看到启动过程、应用自身日志与错误。每请求一条 JSON 到
-	# stdout 时，即使上面滤掉了心跳，业务轮询与静态资源仍会把真实报错不断顶走。
-	# 口径与 uvicorn 一致：start_app.py 默认 `--no-access-log`，要 HOMEOS_UVICORN_ACCESS_LOG=1
-	# 才逐请求打印；这里同理，`HOMEOS_CADDY_ACCESS_LOG=stdout` 才输出。
-	#
-	# 什么时候需要它：反代**自己**产生的问题 —— 502（上游没起）、TLS 握手失败、跨域、
-	# 压缩没生效、WebSocket 没升级、长连接被谁先断。这些在应用日志里看不到（请求压根
-	# 没到应用），那时才值得开一轮。
-	#
-	# 取值只允许 stdout / stderr / discard：`{$VAR:默认值}` 只在变量**未设置**时用默认值，
-	# 设成空串会展开成裸 `output`，整份配置解析失败、内置反代根本起不来。ops/docker/proxy.py
-	# 的 resolve_access_log_writer 会在启动前摘掉空值与非法值（与 APP_HTTPS_DEFAULT_SNI
-	# 同一套兜底），所以这里不必自己防。与全局块里 Caddy 自身进程日志（ERROR 级 console）
-	# 是两条独立通道，互不影响。
+	# 访问日志默认关闭；排查反代层问题（502/TLS 失败/WebSocket 没升级）时开 HOMEOS_CADDY_ACCESS_LOG=stdout。
+	# 取值只允许 stdout/stderr/discard；空值会让配置解析失败（启动器会在启动前摘掉非法值）。
 	log {
 		output {$HOMEOS_CADDY_ACCESS_LOG:discard}
 		format json
 	}
 
-	# ── 静态资源压缩（只匹配 /static/*，不给 /api/* 开）───────────────────────────
-	#
-	# 为什么压：3D 模型的 GLB 是 f32 几何，HTTP 传输可压得很狠。以下数字均为**实测**
-	# （真实本文件只换端口、去掉 tls，上游直吐文件，逐文件过反代统计）：
-	#   · 全库 660 个 GLB：27.24 MB → zstd 11.37 MB（省 58.3%）/ gzip 11.93 MB（省 56.2%）；
-	#   · 单件（均按 zstd 计，括号内 gzip）：`piano.glb` 62.5%（61.8%）、
-	#     `round-double-bed.glb` 67.6%、`coffeetable.glb` 72.4%（68.1%）、
-	#     `draco_decoder.wasm` 68.0%（65.6%）、SVG 样例 64.6%；
-	#   · 非 GLB 静态资源 7665 个：18.32 MB → 7.41 MB（省 59.6%）。
-	# 压缩在**传输层**做，文件本身一格不动。
-	#
-	# 两个容易踩的边界（同样是实测）：
-	#   · encode 默认 `min_length` 是 512 B —— 小文件直接不压（200 B 文本原样透传，900 B 才压）；
-	#   · 已压格式（webp / woff2）压完反而略大：全库仅 35 个、合计 +513 B，可忽略。
-	# 这里只挂 zstd + gzip，**没配 br**：标准 caddy 官方构建不带 brotli 模块，硬加 `br` 会让
-	# 配置解析失败、反代起不来（换带插件的自编译镜像代价与收益不匹配）。只发
-	# `Accept-Encoding: br` 的客户端由**构建期预压缩 sidecar** 兜住：/static 下每个可压缩
-	# 文件旁都有同名 .br / .gz（ops/scripts/precompress-static.mjs 生成），后端
-	# PrecompressedStaticFiles 按 Accept-Encoding 优先直出 br；encode 见到响应已带
-	# Content-Encoding 时不会二次编码。主流浏览器同时接受 gzip，实际不退化。
-	#
-	# 为什么必须写 `match { header Content-Type * }`：Caddy 的 encode 默认只压「可压缩
-	# 文本类型」，实测**会跳过** `model/gltf-binary`（287196 B 原样透传、无 Content-Encoding）；
-	# 显式给 content-type 匹配后同一文件才降到 107673 B（zstd）。对照实验：删掉这个 match
-	# 子块后 GLB 两件全部原样透传，而 SVG 仍被压到 2169 B —— 说明失效点只在 MIME 判定。
-	# `header Content-Type *` 是通配，保持「/static 下都交给编码器」的语义 —— 目录里那批位图
-	# 与 woff2 属于已压格式（压完略大，见上），SVG 反而收益大，整体代价可忽略。
-	#
-	# 为什么不给整站开：/api/* 里有 SSE 与 go2rtc 的实时流（multipart / 长连接），
-	# 让 encode 去缓冲它们会破坏流式语义；这里用 path 匹配把风险面收干净（实测 /api/* 不带
-	# Content-Encoding）。
+	# 静态资源压缩（只匹配 /static/*，不给 /api/* 开）。
+	# encode 默认跳过 model/gltf-binary，必须显式给 Content-Type 匹配；
+	# /api/* 有 SSE / go2rtc 流，不能缓冲。
+	# 只挂 zstd + gzip（官方构建不带 brotli），已压格式（webp/woff2）压完略大可忽略。
 	@static_assets path /static/*
 	encode @static_assets {
 		zstd
@@ -133,21 +53,12 @@
 		}
 	}
 
-	# ── 反向代理：按「是否需要逐条冲刷」拆两段 ────────────────────────────────
-	#
-	# `flush_interval -1` 是给 SSE / WebSocket / go2rtc 长连接用的：每条写入立刻发出，
-	# 不能攒。但它对**静态大文件**是反效果 —— 100KB–1MB 的 chunk 会被切成很多次小
-	# `write()`，且完全放弃响应缓冲。整站统一 `-1` 的结果是静态资源多付 syscall 与
-	# 小包开销。这里只给 `/api/*`（含实时通道与 go2rtc 代理）保留 `-1`，其余走默认缓冲；
-	# 静态资源本来就由 `encode` + 预压缩 sidecar 处理，不需要逐条冲刷。
+	# /api/* 走 flush_interval -1（SSE/WebSocket/go2rtc 长连接逐条冲刷），其余走默认缓冲。
 	handle /api/* {
 		reverse_proxy 127.0.0.1:{$APP_PORT:8801} {
-			# 主动探测上游 /health/ready：应用启动中或崩溃重启期间，反代快速失败而不是把
-			# 请求打到一个半死的上游（与 depends_on、容器 HEALTHCHECK 互补）。
 			health_uri /health/ready
 			health_interval 15s
 			health_timeout 5s
-			# WebSocket / SSE / go2rtc 流：不缓冲、立即转发。
 			flush_interval -1
 			transport http {
 				dial_timeout 5s
@@ -159,26 +70,17 @@
 	}
 
 	handle {
-		# 非 /api 路径：静态文件与 SPA 外壳。默认缓冲即可，无需逐条冲刷。
 		reverse_proxy 127.0.0.1:{$APP_PORT:8801} {
 			health_uri /health/ready
 			health_interval 15s
 			health_timeout 5s
 			transport http {
-				# 建连上限 5s；3D 大资源 / 慢接口的响应头等待上限 60s（默认 0=不限，
-				# 给个上限避免慢查询长期占住连接）。
 				dial_timeout 5s
 				response_header_timeout 60s
 			}
-			# 上游端口来自 APP_PORT（与 ops/docker/start_app.py 给 uvicorn 的 --port 同源）。
-			# 不能写死 8801：APP_PORT 是可配的（.env.example 就写着「镜像入口读 APP_PORT」），
-			# 改了端口而这里不变，反代就永久盯着一个没人监听的端口 —— 全站 502，而症状
-			# （connection refused）和「应用还没起来」一模一样，很难查到根因。
-			# 必须用 hostport，不能写 {host}：{host} 等价于 {http.request.host}，Caddy 会做
-			# net.SplitHostPort 把端口摘掉。于是上游收到的 Host 是「192.168.1.20」，而浏览器
-			# 发来的 Origin 是「https://192.168.1.20:8803」—— 应用的来源校验按 netloc 逐字比对
-			# （platform/security/request_origin.py、api/ha/routes.py 的 WebSocket 校验），
-			# 结果是 8803 入口下写操作 / HA / go2rtc 实时通道 403，而 8801 与 443 都正常。
+			# 上游端口来自 APP_PORT（与 start_app.py --port 同源），不能写死 8801。
+			# hostport 必须：{host} 会摘掉端口，导致 Origin/Host 口径不一致，
+			# WebSocket/HA 反代 / 写操作会 403。
 			header_up Host {http.request.hostport}
 			header_up X-Real-IP {remote_host}
 		}

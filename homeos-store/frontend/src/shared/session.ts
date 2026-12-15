@@ -95,9 +95,8 @@ export const useSessionStore = defineStore("session", () => {
   /** 「会话已失效」提示是否已经发过：多个接口同时 401 时只提示一次。 */
   let expiredNotified = false;
 
-  // 任何「只有登录才能成功」的前台接口回了 401/403，都说明服务端会话已经没了。
-  // 之前只有 StoreLayout 首屏探针与路由守卫会处理，SPA 内切页后没人再探测，
-  // 账号中心就一直拿内存里的旧数据渲染「已登录」，解绑 / 提现只会各弹一条错误 toast。
+  // 401/403 说明服务端会话已失效。之前只有首屏探针与路由守卫处理，SPA 内切页后没人探测，
+  // 账号中心一直拿内存旧数据渲染已登录，解绑/提现各弹一条错误 toast。
   onStoreUnauthorized(() => {
     // 游客态的 401 是正常的（未登录时受保护接口本来就拒绝），不当作会话失效
     if (!account.value) return;
@@ -123,12 +122,7 @@ export const useSessionStore = defineStore("session", () => {
     return loading;
   }
 
-  /**
-   * 清空本地会话态（登出 / 会话失效共用）。
-   *
-   * 只清 `account` 是不够的：license 标志、许可列表、订单、设备释放策略都会留下来，
-   * 会话过期或被踢下线后 UI 仍会显示「已授权」、甚至渲染上一个账号的订单与功能码。
-   */
+  /** 清空本地会话态（登出/失效共用）。只清 account 不够：license、订单、功能码都会留下。 */
   function resetSession() {
     sessionEpoch += 1;
     account.value = null;
@@ -151,9 +145,7 @@ export const useSessionStore = defineStore("session", () => {
       payload = await api<AccountPayload>("/auth/me");
     } catch (error) {
       const status = (error as { status?: number }).status;
-      // 会话已失效（过期 / 被踢出 / 库被重置）时，服务端会回 401/403。
-      // 此时必须清掉遗留的 hint cookie 与全部本地会话数据：否则外壳一直把访客当已登录，
-      // 每次进店都白打一发注定 401 的 /auth/me，还挂着已登录的导航与上一个账号的 license / 订单。
+      // 401/403：会话已失效，必须清掉遗留数据，否则外壳一直把访客当已登录、每次白打 /auth/me。
       if (status === 401 || status === 403) {
         resetSession();
       }
@@ -350,7 +342,6 @@ export function serverAuthState(): ServerAuthState {
 
 /** 客户端完成登录 / 退出后同步外壳属性，后续挂载的路由才不会拿到过期结论。 */
 export function setServerAuthState(state: "guest" | "user" | "admin"): void {
-  // 游客也要显式写 "guest"，不要 `delete`：删掉之后属性变回「不知道」，
-  // 客户端跳到下一个路由时又会退回「打一发探针再说」的老行为。
+  // 游客也要显式写 "guest"，不要 delete：删了属性变回不知道，下一个路由又会退回打探针。
   document.documentElement.dataset.auth = state;
 }

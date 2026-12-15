@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """主应用容器启动器：准备授权公钥后启动 uvicorn。
 
-授权公钥不用人工投放（见 ``ops/docker/bootstrap_keys.py``）：本地没有时向授权服务器
-``GET /v2/keys`` 取回并落到数据卷，之后离线也能启动；同机部署把商店写出的公钥卷**只读挂到
-同一路径** ``/data/client-keys``，那条路径由 ``wait_for_client_keys`` 等商店写完即可。
+授权公钥本地没有时向授权服务器 ``GET /v2/keys`` 取回并落到数据卷；
+同机部署把商店写出的公钥卷**只读挂到** ``/data/client-keys``，由
+``wait_for_client_keys`` 等待商店写完即可。
 """
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ def wait_for_client_keys(client_keys_dir: Path, timeout_seconds: float = 120.0) 
             detail = '；'.join(f'{name}：{reason}' for name, reason in reasons.items())
             raise SystemExit(
                 f'等待授权公钥超时（{timeout_seconds:.0f}s）：{client_keys_dir}（{detail}）。'
-                '分拆部署请确认主应用能访问 APP_LICENSE_SERVER_URL（启动时会自动取回公钥）；'
+                '分拆部署请确认主应用能访问 APP_LICENSE_SERVER_URL；'
                 '同机部署请确认商店已启动且 docker-compose.yml 挂载了共享公钥卷；'
                 '目录与 PEM 权限须为 644。'
             )
@@ -93,14 +93,11 @@ def main() -> None:
     if not (environment.get("APP_LICENSE_SERVER_URL") or "").strip():
         raise SystemExit(
             '未设置 APP_LICENSE_SERVER_URL。'
-            '客户机请用 docker-compose.app.yml（里面已写好商店地址）；'
-            '同机部署用 docker-compose.yml（商店地址走容器内网服务名，已注入）。'
+            '客户机请用 docker-compose.app.yml；同机部署用 docker-compose.yml。'
         )
 
     license_url = environment['APP_LICENSE_SERVER_URL'].strip().rstrip('/')
-    # 商店**没有任何 HTTPS 入口**：内网只有 http://<商店IP>:8802，公网是隧道 / 反代在 80·443
-    # 上用真实证书终止 TLS。所以历史文档里的 https://…:8804 已经不存在了 —— 写它会直接
-    # 「连接被拒」，症状只表现为「取回授权公钥超时 / 无法连接授权服务器」，很难查到根因。
+    # 商店无 HTTPS 入口：公网由隧道/反代终止 TLS，历史 8804 端口已随内置反代移除
     if license_url.lower().startswith('https://') and license_url.rsplit(':', 1)[-1] == '8804':
         print(
             f'警告：APP_LICENSE_SERVER_URL={license_url} 指向 8804，该端口已随商店内置反代一起移除'
@@ -136,8 +133,7 @@ def main() -> None:
     if forwarded_warning:
         print(f'警告：{forwarded_warning}', file=sys.stderr, flush=True)
 
-    # 内置反代（:8803）证书签给谁：浏览器用 IP 访问时不发 SNI，只能靠 default_sni 兜底。
-    # 取值有问题时 resolve_default_sni 会摘掉变量并在 warning 里说明（见 ops/docker/proxy.py）。
+    # 内置反代证书签给谁：浏览器用 IP 访问时不发 SNI，靠 default_sni 兜底
     default_sni = resolve_default_sni(
         environment,
         hint='要用 https://<局域网IP>:8803 打开，请把它设成那个 IP（例如 192.168.1.10）。',
@@ -145,10 +141,7 @@ def main() -> None:
     if default_sni.warning:
         print(f'警告：{default_sni.warning}', file=sys.stderr, flush=True)
 
-    # 内置反代的访问日志默认关闭（Caddyfile 的 log 块是 `output {$…:discard}`）：家居控制台
-    # 是长驻轮询的，每请求一条 JSON 会把容器日志刷满。要排查反代层问题（502 / TLS / 跨域 /
-    # 压缩 / 长连接）时用 HOMEOS_CADDY_ACCESS_LOG=stdout 打开 —— 那些错在应用日志里看不到，
-    # 因为请求压根没到应用。空值与非法值在这里被摘掉并告警（空值会让整份 Caddyfile 解析失败）。
+    # 内置反代访问日志默认关闭（长驻轮询刷满容器日志）；排查用 HOMEOS_CADDY_ACCESS_LOG=stdout 打开
     access_log_writer = resolve_access_log_writer(environment)
     if access_log_writer != ACCESS_LOG_FALLBACK:
         print(
@@ -175,14 +168,13 @@ def main() -> None:
             flush=True,
         )
     print(
-        "首次部署：打开上面的地址会落到登录页，点「创建本机唯一账号」注册（账号 / 密码 / 邮箱 /"
-        " 验证码）；注册成功会自动打开商店购买授权，再回激活页填激活码。",
+        "首次部署：打开上面的地址会落到登录页，点「创建本机唯一账号」注册；"
+        "注册成功会自动打开商店购买授权，再回激活页填激活码。",
         flush=True,
     )
     print("已有账号：直接在那张登录页登录。", flush=True)
-    # 访问日志默认关闭：每个静态资源/轮询一行会淹没容器日志，且与 run.py 的直跑默认一致。
-    # 需要排查时 HOMEOS_UVICORN_ACCESS_LOG=1 打开；日志级别默认 warning（uvicorn 自身日志，
-    # 应用日志走自己的 logging 配置，不受影响）。
+
+    # uvicorn 访问日志默认关闭；排查时 HOMEOS_UVICORN_ACCESS_LOG=1 打开；日志级别默认 warning
     access_log = (environment.get('HOMEOS_UVICORN_ACCESS_LOG') or '').strip().lower() in {
         '1', 'true', 'yes', 'on',
     }
@@ -216,8 +208,6 @@ def main() -> None:
             uvicorn_args,
             data_dir=Path(environment["HOMEOS_DATA_DIR"]),
             service_label="主应用",
-            # 与 Caddyfile 的 ``reverse_proxy 127.0.0.1:{$APP_PORT:8801}`` 同一个来源：
-            # 改 APP_PORT 时两边一起变，不会出现「反代盯着一个没人监听的端口」。
             upstream=("127.0.0.1", int(app_port)),
         )
     )

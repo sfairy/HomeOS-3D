@@ -25,11 +25,11 @@ def _insert_product_if_absent(session: Session, product_type: str, fields: dict)
         [*fields, "product_type"],
         select(*[_value(value) for value in fields.values()], literal(product_type)).where(guard),
     )
-    return bool(session.execute(statement).rowcount)  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy CursorResult.rowcount 动态属性
+    return bool(session.execute(statement).rowcount)  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def ensure_default_products(session: Session) -> None:
-    """补齐三条默认商品（base / module / package）。已存在的跳过。"""
+    """补齐默认商品（base / module / package / edition_full）。已存在的跳过。"""
     inserted = []
     if _insert_product_if_absent(
         session,
@@ -87,8 +87,6 @@ def ensure_default_products(session: Session) -> None:
     ):
         inserted.append("package")
 
-    # 「全功能版」：把所有能力码（基础 + 全部增量模块）一次性打包的种子版本。它是
-    # 「版本 = 一组功能码」的样板 —— 运营可在后台按需增减功能码，改的就是这个集合。
     if _insert_product_if_absent(
         session,
         "edition_full",
@@ -118,5 +116,5 @@ def ensure_default_settings(session: Session) -> None:
         ["id"],
         select(literal(1)).where(~exists(select(StoreSetting.id).where(StoreSetting.id == 1))),
     )
-    if session.execute(statement).rowcount:  # pyright: ignore[reportAttributeAccessIssue]  # SQLAlchemy CursorResult.rowcount 动态属性
+    if session.execute(statement).rowcount:  # pyright: ignore[reportAttributeAccessIssue]
         logger.info("已补齐默认站点配置。")

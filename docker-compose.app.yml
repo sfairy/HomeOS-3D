@@ -45,48 +45,44 @@ services:
     security_opt:
       - no-new-privileges:true
     ports:
-      # 8801：HTTP 直连；8803：内置 Caddy HTTPS（自签证书）。
+      # 8801 HTTP 直连 / 8803 内置 Caddy HTTPS（自签证书）。
       - "8801:8801"
       - "8803:8803"
     environment:
       APP_ENVIRONMENT: production
-      # 厂商公网商店地址（容器出站），勿改；留空会导致启动即退出。
+      # 厂商公网商店地址（容器出站），勿改。
       APP_LICENSE_SERVER_URL: ${APP_LICENSE_SERVER_URL:-https://homelifepay.iepose.cn}
-      # 浏览器商店入口；客户机只能走公网，勿兜底成 127.0.0.1。
+      # 浏览器商店入口；客户机只能走公网。
       APP_STORE_URL: ${APP_STORE_URL:-https://homelifepay.iepose.cn}
       # 公钥缓存：首次取回后可离线启动。
       APP_CLIENT_KEYS_DIR: /data/client-keys
-      # 会话 / CSRF Cookie：auto = 按请求实际协议判定。
+      # auto = 按请求实际协议判定。
       COOKIE_SECURE: "auto"
-      # 可信代理：只填精确地址（宿主反代 / 隧道填实际代理地址），不要填私网段。
+      # 可信代理只填精确地址（宿主反代/隧道填实际代理地址），不要填私网段。
       APP_TRUSTED_PROXIES: ${APP_TRUSTED_PROXIES:-127.0.0.1,::1}
       UVICORN_FORWARDED_ALLOW_IPS: ${UVICORN_FORWARDED_ALLOW_IPS:-127.0.0.1,::1}
-      # 本机走反代 / 穿透时填浏览器用的公网地址；纯局域网留空。
-      # 填了之后局域网 IP:端口仍可用。
+      # 本机走反代/穿透时填浏览器用的公网地址；纯局域网留空。
       APP_BASE_URL: ${HOMEOS_PUBLIC_URL:-}
-      # 额外公开访问来源：逗号分隔的完整来源（scheme://host:port，无路径）。
+      # 额外公开来源，逗号分隔完整来源。
       APP_ADDITIONAL_PUBLIC_ORIGINS: ${APP_ADDITIONAL_PUBLIC_ORIGINS:-}
-      # 内网 HTTPS(8803) 证书签给谁：用 IP 访问时填该 IP。
+      # 内网 HTTPS(8803) 证书签给谁；IP 访问时填该 IP。
       APP_HTTPS_DEFAULT_SNI: ${APP_HTTPS_DEFAULT_SNI:-homeos.local}
-      # 内置反代访问日志：默认 discard，建议显式写（空值会导致反代起不来）。
+      # 默认 discard；显式写（空值会导致反代起不来）。
       HOMEOS_CADDY_ACCESS_LOG: ${HOMEOS_CADDY_ACCESS_LOG:-discard}
-      # 授权实例指纹：留空 = 由下方 /host 挂载派生（Linux 默认）。
-      # macOS 等无 /host 宿主用 HOMEOS_FINGERPRINT_* 钉住
-      # （改名避免与 ops/dev.mjs 加载的 .env 中 APP_HARDWARE_* 冲突）。
+      # 授权指纹：留空由下方 /host 挂载派生（Linux）；无 /host 宿主用 HOMEOS_FINGERPRINT_* 钉住。
       APP_HARDWARE_MACHINE_ID: ${HOMEOS_FINGERPRINT_MACHINE_ID:-}
       APP_HARDWARE_BOARD_ID: ${HOMEOS_FINGERPRINT_BOARD_ID:-}
     volumes:
       - homeos-data:/data
       - homeos-secrets:/run/secrets
-      # 备份包落到同目录 ./backups（宿主机可见）；容器内仍是 /data/backups。
+      # 备份包落 ./backups（宿主机可见）。
       - ./backups:/data/backups
-      # UI 素材落到同目录 ./assets：替换同名文件刷新即生效；
-      # 首次启动从镜像种子铺入空子目录，已有内容不覆盖；清空子目录再 restart 可恢复默认。
+      # UI 素材 ./assets：替换同名文件刷新生效；首次启动从镜像种子铺入空子目录。
       - ./assets:/app/assets
-      # 授权指纹来源（/host 符号链接，见文件头）；可用下方变量覆盖源路径。
+      # 授权指纹来源 /host 挂载。
       - ${HOMEOS_MACHINE_ID_PATH:-/host/etc/machine-id}:/host/etc/machine-id:ro
       - ${HOMEOS_DMI_PATH:-/host/sys/class/dmi/id}:/host/sys/class/dmi/id:ro
-    # 资源与日志上限，均可用环境变量覆盖（与 docker-compose.yml 同口径）。
+    # 资源/日志上限，均可用 HOMEOS_APP_* 覆盖。
     mem_limit: ${HOMEOS_APP_MEM_LIMIT:-768m}
     cpus: ${HOMEOS_APP_CPUS:-2.0}
     pids_limit: ${HOMEOS_APP_PIDS_LIMIT:-512}

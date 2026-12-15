@@ -32,30 +32,27 @@ from ....platform.core.ha.response_states import iter_response_states
 
 
 def _websockets():
-    """延迟导入 ``websockets``，并确保连接丢失兜底已安装（见 ``websockets_compat``）。
+    """延迟导入 ``websockets`` 并确保连接丢失兜底已安装（见 ``websockets_compat``）。
 
-    只有真正建立 / 复用 HA WebSocket 连接时才需要它，但模块级 import 会把它约 20 ms
-    的导入链（asyncio client + exceptions + typing）算进每次冷启动；REST-only 的部署
-    根本用不到。异常元组里的调用只在异常真正抛出时才求值，因此不会在热路径上反复导入
-    （首次之后就是 ``sys.modules`` 字典命中）。
+    REST-only 部署根本用不到它，模块级 import 会把约 20ms 导入链算进每次冷启动。
+    异常元组里的调用只在异常真正抛出时才求值，首次之后就是 ``sys.modules`` 命中。
     """
     from ....platform.core.http.websockets_compat import guarded_websockets
 
     return guarded_websockets()
 
 
-#: 必须挂在 ``homeos`` 树下：主应用的控制台 handler 只装在 ``homeos.*`` 与 uvicorn 上，
-#: 用 ``__name__`` 会得到 ``src.*``，冒到没有 handler 的 root 后走 ``logging.lastResort``
-#: （裸消息写 stderr、只放行 WARNING 以上）。
+#: 必须挂在 ``homeos`` 树下：主应用控制台 handler 只装在 ``homeos.*``，
+#: 用 ``__name__`` 得到 ``src.*`` 会冒到无 handler 的 root 走 ``logging.lastResort``。
 LOGGER = logging.getLogger("homeos.ha_rest")
 
 
 def normalize_base_url(value: str) -> str:
-    """把用户输入的 HA 地址归一成基地址，并在源头挡掉不可用的写法。
+    """归一化 HA 基地址并阻断不可用写法。
 
     去首尾空白与末尾斜杠；拒绝含空白字符、反斜杠或端口不在 1..65535 的写法；必须是
-    http/https 且带主机名；不接受账号密码、查询串与锚点 —— 这些字段一旦混进基地址，
-    后续拼接出来的 URL 会静默指向别处。
+    http/https 且带主机名；不接受账号密码、查询串与锚点 —— 这些一旦混进基地址，
+    后续拼接会静默指向别处。
     """
     candidate = value.strip().rstrip("/")
     try:
@@ -100,8 +97,7 @@ def is_ipv6_literal(base_url: str) -> bool:
 def _response_reports_unavailable(body: Any, entity_id: str) -> bool:
     """判断服务调用响应是否显示目标实体处于 ``unavailable``。
 
-    HA 的 ``/api/services`` 对不可用实体同样返回 200，只是把该实体跳过；响应体是
-    「受本次调用影响的实体」状态列表（元素可能包在 ``states`` / ``changed_states`` 键里）。
+    HA 的 ``/api/services`` 对不可用实体同样返回 200，只是把该实体跳过。
     """
     if not entity_id:
         return False
@@ -117,12 +113,10 @@ def _response_reports_unavailable(body: Any, entity_id: str) -> bool:
 
 
 def bypass_environment_proxy(base_url: str) -> bool:
-    """返回该目标是否必须绕过环境代理直连。
+    """本机/局域网 HA 应绕过环境代理直连。
 
-    本机 / 局域网内的 Home Assistant 不应经由为公网设计的环境代理访问：环境里配置的
-    代理（常见为 socks5）既到不了内网，还会让 websockets 直接报错 —— ws:// 的代理探测
-    顺序是 ws → socks → https → http，一旦命中 socks 而环境又没装 python-socks，每一轮
-    同步都会抛 ImportError。IPv6 字面量同样走不通仅 IPv4 的代理，保留原有行为。
+    公网代理（常见 socks5）到不了内网，websockets 还会因 socks 探测抛 ImportError；
+    IPv6 字面量同样走不通仅 IPv4 的代理。
     """
     hostname = urlparse(base_url).hostname
     if not hostname:
@@ -142,11 +136,8 @@ def bypass_environment_proxy(base_url: str) -> bool:
 class HASnapshot:
     """一次全量对账所需的全部 HA 侧数据。
 
-    ``config`` 来自 ``test_connection``（版本、位置名、时区），``states`` 来自
-    ``get_states``，其余四个字段是实体 / 设备 / 区域 / 服务注册表。
-
-    注册表字段用「None 与 [] 区分语义」：None 表示这次没取到（HA 版本不支持该命令或
-    调用失败），同步层据此跳过「标记缺失」，避免把整个目录误判为已删除；[] 是权威的空结果。
+    注册表字段 None 与 [] 区分语义：None 表示没取到（跳过标记缺失），
+    [] 是权威空结果，避免把整个目录误判为已删除。
     """
 
     config: dict[str, Any]

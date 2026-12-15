@@ -65,10 +65,9 @@ def _allow_query(order_no: str) -> bool:
 
 
 def _reconcile_provider(settings: StoreSettings, setting: StoreSetting, name: str):
-    """按**订单上冻结的渠道名**解析 provider，绕过「现在默认收款的是哪个渠道」。
+    """按订单上冻结的渠道名解析 provider，绕过「现在默认收款的是哪个渠道」。
 
-    运营把默认渠道从支付宝换成微信（或临时清空）之后，在途的那批支付宝订单仍然必须
-    能被对账 —— 所以回调与巡检一律按订单自己的渠道名解析，而不是看当前配置。
+    运营切换默认渠道后，在途旧订单仍能被对账 —— 回调与巡检一律按订单自己的渠道名解析。
     """
     return resolve_provider(settings, setting, name_override=name)
 
@@ -95,12 +94,7 @@ class _QueryOrder:
 
 
 def _query_payment_without_session(provider, settings: StoreSettings, order_no: str) -> dict | None:
-    """线程池里的查单探针：只发出 HTTP，绝不碰 ORM 会话或 ORM 实例。
-
-    SQLAlchemy 的 Session 不是线程安全的，所以并发只允许发生在「查单」这一步；
-    金额校验与入账（会写库）一律回到请求线程里串行执行。查单只依赖订单号，
-    线程内用不可变快照，请求结束/会话 expire 都不会影响在途查单。
-    """
+    """线程池里的查单探针：只发出 HTTP，绝不碰 ORM 会话或实例（SQLAlchemy Session 非线程安全）。"""
     order = _QueryOrder(order_no=order_no)
     try:
         return provider.query_payment(settings, order)
@@ -145,11 +139,7 @@ def reconcile_channel_order(
     setting: StoreSetting,
     force: bool = False,
 ) -> bool:
-    """若订单待支付且走某个真实渠道，则查单确认；已确认到账返回 True。
-
-    渠道由**订单自己**的 ``payment_provider`` 决定，不看当前默认渠道 —— 运营切换渠道
-    不该让在途订单失去对账能力。
-    """
+    """若订单待支付且走真实渠道，则查单确认；已确认到账返回 True。渠道由订单自己的 payment_provider 决定。"""
     if order.status != "pending":
         return False
     channel = normalize_provider_name(order.payment_provider)
@@ -192,10 +182,7 @@ def reconcile_pending_orders_bounded(
 ) -> list[Order]:
     """账号中心订单列表的主动对账：有界并发 + 总预算，返回实际入账的订单。
 
-    列表是交互路径：若对每笔待支付订单串行查单，一笔慢渠道（HTTP 单次默认 15s 超时）
-    就能把响应时间拖到几十秒。这里只并发查最多的 limit 笔、最多等 budget_seconds；
-    预算内没回来的查单直接放弃，订单状态交给既有的 payment_sweep_loop 巡检查单补账。
-    响应字段与排序不变，只是不再保证「每次列表都当场对完所有 pending」。
+    列表是交互路径：只并发查 limit 笔、等 budget_seconds，预算内没回来的交给后台巡检补账。
     """
     candidates: list[tuple[Order, str, object]] = []
     wanted = max(0, int(limit))
@@ -539,8 +526,7 @@ def _sweep_channel_orders(
         .where(Order.status == "pending")
         .where(Order.payment_provider.in_(active))
         .where(Order.created_at >= moment - timedelta(hours=RECONCILE_LOOKBACK_HOURS))
-        # 升序：积压超过 limit 时，最老的 pending 才是「最可能已经收款」的那批；
-        # 降序会让它们永远轮不到（每轮都从最新的开始）。
+        # 升序：积压超过 limit 时，最老的 pending 才是最可能已经收款的那批；降序会让它们永远轮不到。
         .order_by(Order.created_at.asc())
         .limit(limit)
     ).all()

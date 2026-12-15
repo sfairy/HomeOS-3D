@@ -202,23 +202,18 @@ FULFILLMENT_RETRY_LOOKBACK_HOURS = 24
 def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, limit: int = 10) -> int:
     """自动重试「已收款但发码失败」的订单，返回本轮成功的笔数。
 
-    没有这一段时，履约失败就是一个死胡同：入账时异常被刻意吞掉（对，不然支付宝会
-    无限重推），订单被推到 fulfillment_failed，然后**没有任何东西会再碰它** ——
-    钱收了、码没发、买家只在页面上看到一句「已支付，正在人工处理」，而唯一知道
-    这件事的人只有恰好在看后台的运营。
+    履约失败是死胡同：入账时异常被刻意吞掉（支付宝会无限重推），订单推到 fulfillment_failed 后没人会再碰它 —— 钱收了、码没发、买家只在页面上看到「已支付，正在人工处理」。
     """
     recovered = 0
     with database.session() as session:
         setting = site_config.get_setting(session)
         moment = utcnow()
-        # 直接取整行：先取 id 再 session.get 会让同一批订单多一轮往返。
         orders = list(
             session.scalars(
                 select(Order)
                 .where(Order.status == "fulfillment_failed")
                 .where(Order.fulfillment_attempts < MAX_FULFILLMENT_RETRIES)
-                # 用 paid_at 而不是 created_at：下单早、支付晚的订单（用户挂机半小时再扫码）
-                # 会被 created_at 的窗口排除在重试之外，「钱收了没发码」就永远补不上。
+                # 用 paid_at 而不是 created_at：下单早、支付晚的订单会被 created_at 窗口排除在外，钱收了没发码就永远补不上。
                 .where(Order.paid_at >= moment - timedelta(hours=FULFILLMENT_RETRY_LOOKBACK_HOURS))
                 .order_by(Order.paid_at.asc())
                 .limit(max(1, int(limit)))
@@ -227,8 +222,7 @@ def _retry_failed_fulfillments(database: Database, settings: StoreSettings, *, l
         for order in orders:
             if order.fulfillment_mode == "manual":
                 continue
-            # 次数在 ORM 对象上累加、并在起保存点之前落库：begin_nested 的自动 flush 发生在
-            # 保存点内部，履约失败回滚时会把次数一起回滚，重试次数就变成了无限。
+            # 次数在 ORM 对象上累加并在起保存点之前落库：begin_nested 的自动 flush 发生在保存点内部，履约失败回滚时次数会一起回滚。
             order.fulfillment_attempts = int(order.fulfillment_attempts or 0) + 1
             session.flush()
             try:

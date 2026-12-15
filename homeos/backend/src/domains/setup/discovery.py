@@ -15,12 +15,19 @@ mDNS 用标准库实现（本项目不引 zeroconf）：只解析 PTR / SRV / TX
 from __future__ import annotations
 
 import asyncio
-import fcntl
 import ipaddress
 import logging
+import os
 import socket
 import struct
 import time
+
+if os.name == "nt":  # pragma: no cover - Windows 没有 ioctl，_iface_rows 会直接跳过
+    _fcntl_ioctl = None
+else:
+    import fcntl
+
+    _fcntl_ioctl = fcntl.ioctl
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import Any
@@ -98,12 +105,14 @@ def _mask_prefix(mask: str) -> int:
 
 def _ioctl_ipv4(sock: socket.socket, name: str, request: int) -> str:
     packed = struct.pack("256s", name[:15].encode("utf-8"))
-    raw = fcntl.ioctl(sock.fileno(), request, packed)
+    raw = _fcntl_ioctl(sock.fileno(), request, packed)  # type: ignore[misc]
     return socket.inet_ntoa(raw[20:24])
 
 
 def _iface_rows() -> list[tuple[str, str, int]]:
     """枚举网卡 IPv4 地址与掩码；非 POSIX / 权限不足时返回空（由调用方回退）。"""
+    if _fcntl_ioctl is None:  # pragma: no cover - Windows 无 ioctl，直接回退主机名
+        return []
     rows: list[tuple[str, str, int]] = []
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)

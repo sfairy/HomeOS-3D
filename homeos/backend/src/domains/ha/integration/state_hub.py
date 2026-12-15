@@ -44,10 +44,9 @@ ENTITY_SCOPED_EVENT_TYPES = frozenset({"state_changed", "state_removed", "cover_
 
 
 def _is_older(incoming: dict[str, Any], previous: dict[str, Any] | None) -> bool:
-    """``incoming`` 的时间戳是否严格早于 ``previous``（都解析不出来时视为「不更旧」）。
+    """``incoming`` 的时间戳是否严格早于 ``previous``（解析不出来时视为「不更旧」）。
 
-    解析失败按「不更旧」处理是刻意的保守选择：宁可让一次异常帧通过，也不要把正常
-    更新永久挡在外面（缺失时间戳的集成确实存在）。
+    解析失败按「不更旧」处理是保守选择：宁可让一次异常帧通过，也不要把正常更新永久挡在外面。
     """
     if previous is None:
         return False
@@ -72,15 +71,10 @@ def _parse_ts(raw: Any) -> float | None:
 
 @dataclass
 class StateFetchChanges:
-    """一次「批量取状态」窗口内发生的并发变更记录。
+    """批量取状态窗口内的并发变更记录。
 
-    背景：批量取状态是「先请求、后写回」，HA 的返回可能在请求期间就已经过期 —— 期间到达的
-    实时事件（``update``）才是更新的值。用这份记录告诉写回方：哪些实体在窗口内被改过，
-    写回时必须保留内存里的新值。
-
-    ``requested`` 是本次批量请求涉及的实体，``None`` 表示不限（整表替换用）；
-    ``changed`` 是窗口内被实时事件改写过的实体；``replaced`` 表示窗口内已经发生过一次
-    整表替换，之后所有实体都按「已变更」处理。
+    ``requested`` 是本次批量请求涉及的实体（None 表示不限）；``changed`` 是窗口内被实时事件
+    改写过的实体；``replaced`` 表示窗口内已发生整表替换，之后所有实体都按「已变更」处理。
     """
 
     requested: set[str] | None
@@ -192,10 +186,8 @@ class StateHub:
     def browser_source_identity(base_url: str, credential: str) -> str:
         """由 base_url + 凭据指纹派生浏览器可见身份。
 
-        带 ``ha-browser-source-v1`` 前缀是为了让这个值**自解释**：日志里一眼能看出
-        它是引入的「浏览器侧连接身份」，而不是某个实体 id 或会话 id。
-        用 ``sha256(...)[:16]`` 而不是原文：前端会把它写进 URL / 缓存键 / 日志，
-        不能把 base_url 里的内网主机名与凭据指纹原样带出去。
+        ``ha-browser-source-v1`` 前缀让日志里一眼能识别这是浏览器侧身份；
+        取 ``sha256(...)[:16]`` 避免把内网主机名与凭据指纹原样带到 URL/缓存键/日志。
         """
         digest = hashlib.sha256(
             f"ha-browser-source-v1\\x00{base_url.strip().rstrip('/')}\\x00{credential}".encode()
@@ -306,21 +298,14 @@ class StateHub:
             LOGGER.warning("状态观察回调失败（忽略，不影响状态分发）", exc_info=True)
 
     async def state_pairs(self) -> dict[str, str]:
-        """``{entityId: state}`` 的轻量投影，供与 L1 做漂移比对。
-
-        为什么不复用 ``snapshot()``：它会按 ``HOMEOS_HA_STATE_HUB_COPY_PAYLOAD`` 深拷贝
-        整份 attributes（700 实体约 1MB），而漂移比对只需要 id 与 state 两个字符串。
-        """
+        """``{entityId: state}`` 的轻量投影，供与 L1 做漂移比对。"""
         async with self._lock:
             return {key: str(value.get("state")) for key, value in self._states.items()}
 
     async def state_pairs_with_updates(self) -> tuple[dict[str, str], dict[str, str]]:
-        """同 :meth:`state_pairs`，另带每个实体的 ``last_updated`` 原始字符串。
+        """同 :meth:`state_pairs`，另带每个实体的 ``updatedAt``/``lastChanged`` 原始字符串。
 
-        漂移比对需要它来区分「传播窗口」与「真不一致」：Hub 更新更晚说明事件已到、
-        L1 还在等批处理（见 :mod:`..realtime.state_divergence` 的「传播窗口」一节）。
-        返回原始字符串而不是解析后毫秒，是为了不在锁内做解析 —— 这里每多一行
-        就多占一次 700 实体的锁持有时间。
+        返回原始字符串而非解析后毫秒是为了不在锁内做解析。
         """
         async with self._lock:
             states = {key: str(value.get("state")) for key, value in self._states.items()}
@@ -414,10 +399,8 @@ class StateHub:
     async def publish(self, event: dict[str, Any]) -> None:
         """把一次状态事件投递给所有订阅队列（默认共享同一份只读载荷）。
 
-        默认直接把 ``event`` 本身入队：订阅方（/ws/runtime）只读取并交给序列化，不会
-        原地修改；normalize 已为 ``attributes`` 深拷贝过一次，这里再整份深拷贝等于每事件
-        拷两遍，是状态推送热路径上一笔可观的纯 CPU。回滚：
-        ``HOMEOS_HA_STATE_HUB_COPY_PAYLOAD=1`` 恢复旧行为。
+        normalize 已为 attributes 深拷贝过一次，再整份深拷贝等于每事件拷两遍。
+        回滚：设 ``HOMEOS_HA_STATE_HUB_COPY_PAYLOAD=1`` 恢复旧行为。
         """
         payload = deepcopy(event) if self._copy_payload else event
         event_type = payload.get("type")

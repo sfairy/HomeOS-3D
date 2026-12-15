@@ -1,5 +1,4 @@
-"""支付宝凭据解析：站点配置（后台可改）优先，环境变量兜底。
-"""
+"""支付宝/微信支付凭据解析：站点配置（后台可改）优先，环境变量兜底。"""
 
 from __future__ import annotations
 
@@ -44,7 +43,7 @@ PRODUCTION_GATEWAY_URL = "https://openapi.alipay.com/gateway.do"
 def merge_alipay_settings(
     settings: StoreSettings, setting: StoreSetting | None
 ) -> StoreSettings:
-    """把站点配置里的支付宝字段合并进 settings，返回一个新的不可变对象。"""
+    """把站点配置里的支付宝字段合并进 settings，返回新的不可变对象。"""
     if setting is None:
         return settings
 
@@ -137,11 +136,7 @@ _WECHAT_TEXT_FIELDS: tuple[tuple[str, str], ...] = (
 def merge_wechat_settings(
     settings: StoreSettings, setting: StoreSetting | None
 ) -> StoreSettings:
-    """把站点配置里的微信支付字段合并进 settings（站点配置优先，环境变量兜底）。
-
-    密钥有个额外规则：后台一旦填了**内联**密钥，就必须把环境变量里的**文件路径**让位，
-    否则 `_text` 属性会优先读文件、把后台刚填的值悄悄忽略掉。
-    """
+    """把站点配置里的微信支付字段合并进 settings（站点配置优先，环境变量兜底）。"""
     if setting is None:
         return settings
 
@@ -151,6 +146,7 @@ def merge_wechat_settings(
         if value:
             updates[attribute] = value
 
+    # 后台填了内联密钥时，清空文件路径让 `_text` 属性优先读内联值。
     if updates.get("wechat_merchant_private_key"):
         updates["wechat_merchant_private_key_path"] = ""
     if updates.get("wechat_platform_public_key"):
@@ -216,8 +212,7 @@ def wechat_credentials_summary(
 
 
 def validate_private_key_text(text: str) -> None:
-    """校验应用私钥能被解析；不能则抛 ``PaymentError``。
-    """
+    """校验应用私钥能被解析；不能则抛 ``PaymentError``。"""
     message = private_key_error(text)
     if message:
         raise PaymentError(message)

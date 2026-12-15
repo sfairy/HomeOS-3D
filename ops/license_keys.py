@@ -1,16 +1,7 @@
 """容器启动期的授权公钥同步：把授权商店写出的公钥镜像到主应用读取的 keys/。
 
-主应用自己不生成授权密钥——私钥只在商店那边。这里按 PEM 文件字节同步，并按同步后的
-实际文件算出 sha256 注入 APP_LICENSE_*_SHA256。指纹必须现算：商店首次启动会随机生成
-密钥对，写死常量必然对不上，主应用自检只会报「指纹不匹配」而看不出真正原因。
-
-本模块是仓库内唯一一份公钥**同步**实现，调用方：ops/container_entrypoint.py、
-ops/dev.mjs（命令 ``python -m ops.license_keys dev-env``）、
-ops/docker/start_store.py、ops/docker/start_app.py。密钥生成只在商店侧，
-见 ensure_store_keys。
-
-指纹 / keyId / PEM 完整性 / 原子写的口径真源在 ``packages/shared-py/homeos_shared/license_keys.py``
-（商店侧与主应用 config 共用同一份）；本模块只保留同步流程。
+公钥必须现算 sha256 注入环境变量（商店首次启动随机生成密钥对）。
+指纹 / keyId / PEM 完整性 / 原子写的真源在 ``homeos_shared.license_keys``。
 """
 
 from __future__ import annotations
@@ -21,10 +12,7 @@ import sys
 from collections.abc import Mapping
 from pathlib import Path
 
-# 源码态 ``packages/shared-py`` 不在 sys.path（仓库没有根 pyproject.toml）；镜像里
-# ``homeos_shared`` 由 PYTHONPATH 提供，这条路径不存在就跳过。两个 ops 模块各自内联这段
-# 自举：镜像只 COPY ``ops/license_keys.py`` 与 ``ops/docker/`` 两个源（见
-# ``ops/ci/image_imports.py`` 的清单），新增共享 helper 文件会漏进镜像。
+# 源码态 packages/shared-py 不在 sys.path；镜像由 PYTHONPATH 提供
 _SHARED_PY = Path(__file__).resolve().parents[1] / "packages" / "shared-py"
 if _SHARED_PY.is_dir() and str(_SHARED_PY) not in sys.path:
     sys.path.insert(0, str(_SHARED_PY))
@@ -45,13 +33,8 @@ DEFAULT_CLIENT_KEYS_DIR = Path(__file__).resolve().parents[1] / "keys"
 def _mirror_public(sync_dir: Path, source: Path | None, name: str) -> bool:
     """按字节同步一个公钥；返回是否发生了变更。
 
-    **来源缺失时不删镜像**：公钥缺失会让主应用在**启动期**就拒绝启动（信任锚自检失败），
-    所以「来源目录暂时读不到」不能翻译成「把这个客户的信任锚删掉」—— 一次共享目录没挂上，
-    就能把整批客户搞到起不来。残留的旧公钥最坏是「旧客户端多信任一代」（它会自己过期下线），
-    代价远小于把在跑的部署打挂。
-
-    真要撤回某一代公钥，用显式删除（``allow_remove=True``）：调用方明确知道自己在退休
-    哪一代，而不是因为一次 IO 不顺。
+    **来源缺失时不删镜像**：公钥缺失会让主应用启动期拒绝启动，一次共享目录没挂上
+    不该翻译成「把信任锚删掉」。残留旧公钥代价远小于把在跑的部署打挂。
     """
     target = sync_dir / name
     if source is None or not source.is_file():
@@ -80,10 +63,7 @@ def sync_client_keys(
 def apply_client_key_env(environment: dict, client_keys_dir: Path) -> dict:
     """按已同步的公钥目录写入主应用的路径与指纹环境变量。
 
-    **不覆盖部署方显式钉死的指纹**：启动时从商店取回的公钥只能证明「这份文件与响应
-    自带的指纹一致」，不能证明它就是厂商签发的那一对。若部署时已用
-    ``APP_LICENSE_PUBLIC_KEY_SHA256`` 钉死（或镜像里烘了常量），那才是唯一的外部信任锚；
-    用刚下载文件的 hash 覆盖它，等于把「首次取钥被中间人替换」变成静默通过。
+    **不覆盖部署方显式钉死的指纹**：避免把「首次取钥被中间人替换」变成静默通过。
     """
     signing = client_keys_dir / SIGNING_PUBLIC_KEY_FILENAME
     transport = client_keys_dir / TRANSPORT_PUBLIC_KEY_FILENAME
@@ -97,12 +77,7 @@ def apply_client_key_env(environment: dict, client_keys_dir: Path) -> dict:
 
 
 def _licensing_keys_module():
-    """取商店的密钥模块。
-
-    本模块在**两套布局**下都会被 import：源码/开发是 ``src.licensing.keys``（源码目录就叫
-    src），发行产物是 ``app.licensing.keys``（构建时把 src 映射成 app，见 Dockerfile）。
-    所以按候选名逐个探测，而不是写死其中一个。
-    """
+    """取商店的密钥模块，兼容源码态（src.）与发行态（app.）两种布局。"""
     for name in ("src.licensing.keys", "app.licensing.keys"):
         try:
             return importlib.import_module(name)
@@ -112,10 +87,7 @@ def _licensing_keys_module():
 
 
 def ensure_store_keys(keys_dir: Path) -> None:
-    """确保商店私钥存在；这是本模块里唯一会生成密钥的地方。
-
-    商店自身在默认目录下缺密钥时直接报错（不自动生成），所以启动器得先备好。
-    """
+    """确保商店私钥存在；这是本模块里唯一会生成密钥的地方。"""
     license_keys = _licensing_keys_module()
 
     keys_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -139,13 +111,7 @@ def ensure_store_keys(keys_dir: Path) -> None:
 
 
 def _configured_value(environment: Mapping[str, str] | None, key: str) -> str:
-    """读配置：给了 ``environment`` 就用它，否则读进程环境。
-
-    ``sync_store_keys`` 接受 ``environment`` 是为了让调用方（容器入口）能对一份**副本**
-    应用覆盖项而不污染 ``os.environ``。若路径解析只认 ``os.getenv``，那同一个函数里就会出现
-    「来源目录按传入的 dict、目标目录按进程环境」的两套真源 —— 两者不一致时会静默写到
-    意料之外的目录。所以路径解析也走同一个 dict。
-    """
+    """读配置：给了 environment 就用它，否则读进程环境；路径解析统一走同一个 dict。"""
     if environment is not None:
         return str(environment.get(key) or "").strip()
     return os.getenv(key, "").strip()
@@ -183,14 +149,8 @@ def sync_store_keys(
 ) -> dict[str, str]:
     """同机部署：把商店公钥同步到主应用目录，并把指纹写进环境变量。
 
-    返回写入的覆盖项；空字典表示商店公钥还没就位——此时什么都不做，让主应用的信任锚
-    自检给出精确报错，而不是在这里猜。读不到来源目录也不抛异常，避免把同一件事说两遍。
-
-    ``announce=False`` 用于「启动前尽力而为」的那一层（容器入口，见
-    ``ops/container_entrypoint.py``）：那里既不知道本机该不该有商店，也不知道密钥是不是
-    正要被生成，播报只会与**角色启动器的权威播报**重复或互相矛盾（二者都带
-    ``授权公钥：`` 前缀）。诊断信息由 ``start_app``（keyId / 等待超时）与
-    ``start_store``（生成 / 同步结果）负责，它们才知道自己是什么角色。
+    返回写入的覆盖项；空字典表示商店公钥还没就位（不抛异常，让信任锚自检给出精确报错）。
+    announce=False 用于容器入口的「尽力而为」层，播报留给角色启动器。
     """
 
     def _log(message: str) -> None:
@@ -241,15 +201,7 @@ def _env_overrides(target: Path) -> dict[str, str]:
 
 
 def _cli_dev_env() -> int:
-    """``dev-env``：本地开发启动器专用（ops/dev.mjs 调用）。
-
-    生成商店私钥（缺才生成）、把公钥镜像到仓库根 ``keys/``，并把主应用需要的
-    路径 / 指纹环境变量以**单行 JSON** 打到 stdout 供启动器注入子进程。日志一律
-    走 stderr，否则会污染那行 JSON。
-
-    启动器要先有 venv 才能拿到 cryptography（商店密钥模块依赖它），所以这个命令
-    总是用 venv 里的解释器执行。
-    """
+    """dev-env 子命令（ops/dev.mjs 调用）：生成/镜像公钥，把环境变量覆盖项以单行 JSON 打到 stdout。"""
     import json
     import sys
 

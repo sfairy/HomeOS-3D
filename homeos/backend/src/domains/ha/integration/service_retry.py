@@ -35,16 +35,8 @@ _NON_IDEMPOTENT_SERVICES = frozenset(
     }
 )
 
-#: 整域一律不重试：这些域里的服务**绝大多数**是「做一件事」而不是「把某个状态设成 X」，
-#: 重复执行 = 重复副作用（重复开锁 / 重复布防 / 重复推送通知）。
-#:
-#: 按服务名列举救不了这条：``script.turn_on``、``automation.trigger``、``notify.*``、
-#: ``tts.speak`` 的名字里都没有 ``toggle``/``play_pause``，旧实现因此把它们全判成可安全
-#: 重放，而重试场景恰恰是「请求可能已经写出去了」（keep-alive 复用连接上的
-#: ``RemoteProtocolError``）。宁可失败一次让上层如实报错，也不能让「离家场景」把门锁开两遍。
-#:
-#: ``media_player`` 虽然也有 ``volume_set`` 这类幂等服务，但同一域里 ``play_media`` /
-#: ``media_next`` 会在被重放时跳过一首歌 —— 一域之内两种语义并存时，按域保守处理。
+#: 整域一律不重试：这些域的服务多数是「做一件事」而非「设状态」，
+#: 重复执行 = 重复副作用（重复开锁/布防/推送通知）。
 _NON_IDEMPOTENT_DOMAINS = frozenset(
     {
         "script",
@@ -70,8 +62,7 @@ _NON_IDEMPOTENT_DOMAINS = frozenset(
     }
 )
 
-#: 显式幂等的服务名：写的是「设成某个值」而不是「做一件事」，重复下发结果相同。
-#: 这一层比域更细，且排在域判断**之后** —— ``script.turn_on`` 不会被这里救回来。
+#: 显式幂等的服务名：写的是「设成某个值」，重复下发结果相同。排在域判断之后。
 _IDEMPOTENT_SERVICES = frozenset(
     {
         "turn_on",

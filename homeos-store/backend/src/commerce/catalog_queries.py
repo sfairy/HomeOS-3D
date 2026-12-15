@@ -1,10 +1,4 @@
-"""商品 / 授权目录的只读查询助手。
-
-为什么单独一个模块：这些查询既是 ``/store/v1`` 路由的读模型，也被后台
-（``api/admin``）复用。放进 ``api/store/catalog.py`` 会让 ``api/admin`` 反向
-依赖另一组路由的私有符号；放到 ``commerce`` 后两组路由都只依赖中立的口径层，
-``api/admin`` 不再触碰 ``api/store`` 的实现细节。
-"""
+"""商品 / 授权目录的只读查询助手（/store/v1 路由与后台 api/admin 共用）。"""
 
 from __future__ import annotations
 

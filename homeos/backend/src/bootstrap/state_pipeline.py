@@ -472,20 +472,12 @@ async def _apply_initial_snapshot(app: FastAPI, store: Any, payload: Any, bus: A
     broadcast_entities = entities
     if sync_filter is not None:
         broadcast_entities = sync_filter.filter_syncable_states(entities)
-    # 首次快照 vs 周期对账必须分开看：L1 是进程内内存表，冷启动时为空，``set_all``
-    # 会把「全量填充」算成「全量差异」（本机实测 779 条 = 全部活跃实体）。这份差异
-    # 不是断连窗口里漏掉的变化，此时也没有任何客户端持有旧基线，让前端整表重拉纯属
-    # 多余（还会再刷一行 WARN）。所以要在 ``set_all`` 之前取「是否已有基线」，它会被
-    # 本次调用置为 True。
+    # 冷启动时空 L1 的 set_all 会把全量填充算成全量差异（实测 779 条），此时没有客户端持有旧基线，
+    # 让前端整表重拉纯属多余。所以先取「是否已有基线」，它会被本次调用置为 True。
     had_baseline = store.is_ha_synced()
-    # L1 必须收全量：隐藏/禁用只是展示策略，安全实体仍需要基线来做边沿判定。
-    # 返回值是「这次对账真正改变了什么」：断连窗口里错过的变化全在这里，不补推的话
-    # 已连接的客户端会一直停在旧值上（它们不会重新拉 initial_states）。
+    # L1 必须收全量（隐藏/禁用只是展示策略）；diff 是对账真正改变的增量，用来补推断连窗口的变化。
     diff = store.set_all(entities, preserve=preserve)
-    # 快照点是「两边刚被灌入同一份权威数据」的时刻：此时仍不一致就是结构性漏写，
-    # 而不是正常的传播窗口。漂移计数见 realtime/state_divergence 的模块说明。
-    # 前提：调用方（``sync_once``）必须先 ``state_hub.replace`` 再走本函数；
-    # 否则 Hub 仍是旧值，高频传感器会刷假阳性 WARNING。
+    # 快照点灌完同一份数据后仍不一致就是结构性漏写（调用方须先 state_hub.replace 避免假阳性）。
     await _sample_state_divergence(app, store)
     app.state.ha_entity_count = len(broadcast_entities)
     # 能耗回填：按 attributes 发现电量实体并补齐近 N 天（旁路任务 + 节流，绝不阻塞快照）。

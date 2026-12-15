@@ -32,16 +32,7 @@ import {
 } from './definition'
 import type { DomControl } from '@/studio/shared/util/dom'
 import { domElement } from '@/studio/shared/util/dom'
-/**
- * 分组图标的 SVG 根目录（`/static/vendor/mdi/<版本>/svg/`）。
- *
- * 这里**故意**写字面量，而不是从 `@/studio/runtime/config-ui/...` 引 `MDI_SVG_ROOT`：
- * `src/studio/runtime/**` 是另一条独立构建（`vite.runtime.config.ts`，有自己的一套
- * external 契约：three / `/api/**` / `/static/vendor/**`）。主应用为了**一个字符串常量**
- * 去 import 它，会把整棵 runtime 模块树拖进主应用产物图 —— 实测后果是整个 App 外壳在
- * 求值阶段挂掉：`#app` 只渲染出一个空壳、舞台 0 个 canvas、控制台零报错。
- * 该目录是版本化的稳定 URL，写字面量没有失配风险（B12/MDI 升级时两处一起改）。
- */
+/** 分组图标的 SVG 根目录。故意写字面量而非 import runtime 常量，避免跨构建把 runtime 模块树拖进主应用产物。 */
 const INSPECTOR_GROUP_ICON_ROOT = '/static/vendor/mdi/7.4.47/svg/'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
 import {
@@ -121,14 +112,7 @@ export async function guardInteraction3dChanges(currentProject: any, incomingPro
   changesInteraction3d(currentProject, incomingProject) && (await requestInteraction3dAccess())
 }
 /**
- * 是否显示「背景动态」开关（上游条件：`isWarmWood && sceneStyle!== 'natural-wood'`）。
- *
- * 为什么排除自然木语：它的背景是「纸上林庭 / 暮林静影」两张**静态插画**，
- * 没有飘叶/风动那套动画 —— 给它一个开关会让人以为能控制什么，实际毫无效果。
- * 暖阳原木（warm-wood）的背景是动态光斑，开关才有意义。
- *
- * 抽成函数而不是内联 `&&`：`editor.ts` 的装配函数已在复杂度上限（112），
- * 一个 `&&` 就会把它顶到 113。
+ * 是否显示「背景动态」开关。排除 natural-wood（静态插画，开关无意义）；抽成函数避免装配函数超复杂度门禁。
  */
 function supportsBackgroundMotion(sceneStyle: string): boolean {
   return isWarmSceneStyle(sceneStyle) && sceneStyle !== 'natural-wood'
@@ -138,15 +122,7 @@ function supportsBackgroundMotion(sceneStyle: string): boolean {
 type CreateElement = (tagName: string, className?: string, textContent?: string) => DomControl
 
 /**
- * 「缩放与拖移」开关 + 说明（`viewGesturesEnabled`，位于「交互行为」组）。
- *
- * 两个判定都不能松：
- *
- * - **`=== true` 且默认关闭**：这是新增能力，老组件没有这个键时必须保持旧行为，
- * 否则升级后所有人的画布突然可拖动。runtime 侧同口径。
- * - **`isViewEditing` 时禁用**：嵌入舞台改的是宿主文档，画面上不会立刻反映。
- *
- * 抽成模块级函数：装配函数已在复杂度上限，内联会把门禁顶超。
+ * 「缩放与拖移」开关 + 说明。=== true 默认关闭防升级突变；isViewEditing 时禁用；抽成模块级避免装配函数超复杂度。
  */
 function appendViewGesturesControl(
   behaviorSection: DomControl,
@@ -234,20 +210,10 @@ async function requestInteraction3dScene() {
 
 const navigationEditBindingByComponentId = new Map()
 
-/**
- * 「属性」页每个控件上次展开的分组（单开折叠的记忆）。
- *
- * 为什么放模块级：检查器每次重渲染都会 `replaceChildren()`，节点上的状态活不过一次
- * 保存 / 切换楼层；存在这里才能做到「关掉再打开，还是上次那一组」。
- */
+/** 「属性」页每个控件上次展开的分组。模块级存储，因检查器重渲染会 replaceChildren()，节点状态活不过一次保存。 */
 const lastOpenInspectorGroupByComponent = new Map<string, string>()
 
-/**
- * 属性页顶部搜索框的查询串与焦点状态。
- *
- * 同上：搜索框本身也在会被重建的容器里。查询串不留在节点上，重建后回灌 `value`；
- * `focused` 用来在重建后把焦点与光标还回去 —— 少了它，用户输入一个字符就丢焦点。
- */
+/** 属性页顶部搜索框的查询串与焦点状态。模块级存储，同上，搜索框容器会被重建，重建后回灌 value 与焦点。 */
 let inspectorJumpQuery = ''
 let inspectorJumpFocused = false
 /** 上一次渲染的控件 id：换控件要清空搜索，否则「A 控件搜着扫地机」的查询串会带到 B 控件。 */
@@ -324,12 +290,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
   // 换控件（含首次打开）：搜索串不跨控件沿用 —— 上一个控件搜的关键词与这个控件的分组无关。
   lastInspectorJumpComponentId !== targetComponent.id &&
     ((lastInspectorJumpComponentId = targetComponent.id), (inspectorJumpQuery = ''), (inspectorJumpFocused = false))
-  /**
-   * 分组展开状态：同组件重渲染优先沿用当前 DOM 的真实状态，其次回落到「这个控件上次展开的组」。
-   *
-   * 单开折叠下最多只有一组是展开的，所以这里实质是为了「关掉检查器再点回来」仍停在同一组，
-   * 而不是每次都从头折起。
-   */
+  /** 分组展开状态：同组件重渲染沿用 DOM 真实状态，否则回落到模块级记录的上次展开组。 */
   const openStateByGroup = new Map<string, boolean>()
   if (isSameComponentOpen)
     for (const detailsElement of interaction3dInspectorElement!.querySelectorAll<HTMLDetailsElement>(
@@ -547,20 +508,9 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
       ? null
       : ((viewStatusElement.hidden = true), readyView)
   }
-  /**
-   * 配置入口的统一前置：拿到当前 3D 编辑器视图后先选楼层。
-   *
-   * 把「选楼层」提前到打开编辑器之前，选中的楼层随 `editingFloorId` 传入，
-   * 单层户型不弹窗。用户取消时返回 null，调用方直接结束本次点击。
-   */
+  /** 配置入口统一前置：先拿到 3D 编辑器视图再选楼层，选中结果随 editingFloorId 传入；单层不弹窗；用户取消返回 null。 */
   let isConfigurationEntryPending = false
-  /**
-   * 配置入口的即时反馈。
-   *
-   * `ensureConfigurationEntry()` 最长要等 `waitInteraction3dEditorView` 的 25 秒超时，
-   * 期间按钮只是被置灰、面板上没有任何说明 —— 从用户视角就是「点了没反应」。
-   * 这一行挂在「设备配置」的 5 个入口下面，点哪个都立刻出现。
-   */
+  /** 配置入口即时反馈：ensureConfigurationEntry 最长等 25 秒，挂一个状态行避免用户以为没反应。 */
   const configurationEntryStatusElement = createElement('p', 'i3d-config-entry-status')
   configurationEntryStatusElement.setAttribute('role', 'status')
   configurationEntryStatusElement.hidden = true
@@ -872,10 +822,8 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         environmentConfigButton.disabled = false
       }
     })
-  // 「默认显示」：多楼层仪表的打开楼层 / 切楼层策略 / 各层默认分类。
-  // 运行时（navigation-defaults.ts）早就在读 `properties.navigationDefaults`，
-  // 缺的只是写入口 —— 没有这一段，多楼层仪表只能靠上次停留，无法配置。
-  // 它是「户型与布局」组里的子段（不再单开一组），所以 h3 保留作分隔标题。
+  // 「默认显示」段：多楼层仪表的打开楼层 / 切楼层策略 / 各层默认分类。
+  // 运行时已在读 properties.navigationDefaults，这里补齐写入口。
   const defaultDisplaySection = createSection('默认显示'),
     defaultDisplayFieldsElement = createElement('div', 'i3d-default-fields'),
     defaultDisplayNoteElement = createElement('p', 'inspector-section-note', ''),

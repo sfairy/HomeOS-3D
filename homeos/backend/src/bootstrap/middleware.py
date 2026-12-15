@@ -287,9 +287,7 @@ class LicenseGuardMiddleware:
         path = request.url.path
         exempt = is_license_exempt_path(path, request.method, request.headers.get("accept", ""))
         if self.settings.license_required and service is None and not exempt:
-            # 严格模式下授权服务缺失必须 fail-closed：旧写法把 `service is None` 与正常激活
-            # 并成一条 if，一次装配错误就等于永久免授权。
-            # 与下方「恢复中」的 503 同一形态：这里不是业务异常，直接回最小 JSON。
+            # 严格模式下授权服务缺失必须 fail-closed（装配错误不等于免授权）。
             response = JSONResponse(status_code=503, content={"detail": "授权服务暂不可用，请稍后重试。"})
             await response(scope, receive, send)
             return
@@ -338,7 +336,7 @@ class LicenseGuardMiddleware:
             if allowed is None:
                 allowed = await asyncio.to_thread(service.allows, feature_codes.FEATURE_API)
             if not allowed:
-                # 宽限期内实时通道必须能连：否则面板只剩静态壳（等同于整机不可用）。
+                # 宽限期内实时通道必须能连（否则面板只剩静态壳）。
                 if await asyncio.to_thread(service.expired_grace_active) and path.startswith(
                     LICENSE_EXPIRED_GRACE_WS_PREFIXES
                 ):
@@ -449,9 +447,7 @@ def register_backup_maintenance_middleware(app: FastAPI) -> None:
     app.add_middleware(BackupMaintenanceASGI, fastapi_app=app)
 
 
-# 长连接媒体绝不能走 GZip：压缩会缓冲 body，multipart MJPEG / HLS 分片首帧到不了
-# <img>/<video>，表现为 naturalWidth 一直为 0。这里与 `api/ha/proxy.py` 的白名单同源，
-# 并补上 `camera_hls` 与即将接入的 `camera_map_data_proxy`。
+# 长连接媒体绝不能走 GZip：缓冲会让 MJPEG/HLS 首帧到不了。
 _GZIP_SKIP_PREFIXES = (
     "/api/camera_proxy_stream/",
     "/api/camera_proxy/",

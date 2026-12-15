@@ -40,8 +40,7 @@ from .platform.core.runtime.observability import decide_metrics_access, format_h
 from .platform.security.auth_context import cached_signed_in
 from .platform.security.client_address import client_ip_from_request
 
-#: 应用模块（含路由/领域包）导入耗时；容器路径 uvicorn --factory 没有入口计时，
-#: 由模块自己记录，供 /metrics 的 homeos_boot_import_ms 使用。
+#: 应用模块导入耗时（供 /metrics 的 homeos_boot_import_ms 使用）。
 _MODULE_IMPORT_MS = round((time.perf_counter() - _APP_IMPORT_STARTED) * 1000.0, 2)
 
 #: 健康检查 DB 探针缓存 TTL：/health 为公开端点，避免高频轮询击穿连接。
@@ -73,7 +72,6 @@ def _register_probe_routes(app: FastAPI, app_settings: Settings, version: str) -
         db_ok = await asyncio.to_thread(_probe_db, request.app)
         ha_connected = bool(getattr(request.app.state, "ha_connected", False))
         ha_registry_available = ha_connected and not bool(getattr(request.app.state, "ha_registry_degraded", False))
-        # 启动期已建库并核对结构；健康检查只反映数据库可用性。
         return {
             "status": "ok" if db_ok else "degraded",
             "ha_registry_available": ha_registry_available,
@@ -98,13 +96,11 @@ def _register_probe_routes(app: FastAPI, app_settings: Settings, version: str) -
         def _probe() -> int:
             with database.engine.connect() as connection:
                 connection.exec_driver_sql("SELECT 1")
-                # 迁移版本进 readiness：镜像启动后若 schema 落后或版本表丢失，立即摘流量。
                 applied = connection.exec_driver_sql("SELECT MAX(version) FROM schema_migrations").scalar()
             if applied is None:
                 raise RuntimeError("schema_migrations 为空，数据库未完成初始化")
             return int(applied)
 
-        # 与 /health 同口径做 TTL 缓存：readiness 也是高频轮询端点。
         cached = getattr(request.app.state, "db_ready_probe", None)
         if cached is not None and time.monotonic() - cached[0] < DB_PROBE_TTL_SECONDS:
             schema_version = cached[1]
@@ -173,8 +169,7 @@ async def _authorize_static_asset(request: Request) -> bool:
 def create_app(settings: Settings | None = None) -> FastAPI:
     # 限流桶/会话状态都在进程内：多 worker 会静默放大配额，启动即拒绝。
     assert_single_process("HomeOS 后端")
-    # 必须在任何 httpx 客户端构造之前完成：lifespan 启动期 WebPush/WeCom
-    # 会建立常驻客户端，坏 NO_PROXY（如含 "[::1]"）会让整个进程启动失败。
+    # 必须在任何 httpx 客户端构造之前完成（坏 NO_PROXY 会让启动失败）。
     repair_no_proxy_env()
     app_settings = settings or load_settings()
     version = load_app_version()
@@ -182,8 +177,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(
         title="HomeOS",
         version=version,
-        # metadata 提供者由组合根给出（`schema_assembly`）：`platform` 是叶子层，不能持有
-        # 域层表定义；而 `lifespan` 也不该为了这件事多一条 import 扇出。
+        # metadata 由组合根注入（避免 platform 反向依赖域层）。
         lifespan=create_lifespan(
             app_settings,
             version,
@@ -193,10 +187,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
-        # 编码用 orjson（实测比标准库快约 5 倍，输出逐字节一致）。真正的大头是
-        # ``jsonable_encoder`` 的递归复制，由 ``fast_json.install_fast_json_encoder``
-        # 装快路径跳过（见该模块说明）。刻意不用 FastAPI 自带的 ``ORJSONResponse``：
-        # 它在新版 FastAPI 里已标记弃用，每个请求都会打一条 DeprecationWarning。
+        # 用 OrjsonResponse（快 5x），配合 fast_json 跳过 jsonable_encoder。
+        # 刻意不用 FastAPI 自带的 ORJSONResponse（已标记弃用）。
         default_response_class=OrjsonResponse,
     )
     install_fast_json_encoder()
@@ -214,15 +206,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # 中间件顺序（后注册者在外层）：CSRF 内层、压缩 / 请求体门禁 / CORS 依次在外。
     register_outer_middleware(app, app_settings)
 
-    # 实时网关（Socket.IO + msgpack）：实例挂在 app.state，供 create_asgi_app 包装
+    # 实时网关（Socket.IO + msgpack）：挂 app.state 供 create_asgi_app 包装。
     from .realtime.gateway import create_realtime_gateway
 
     app.state.realtime = create_realtime_gateway(app)
 
     mount_spa_static(app, app_settings, version)
 
-    # 静态资源门禁 / SPA 外壳安全头
-    # 注册在最外层：授权判定要在任何业务中间件之前短路，未登录请求不会触达下游。
+    # 静态资源门禁 / SPA 外壳安全头（最外层注册，授权判定先于业务中间件）。
     install_studio_shell(
         app,
         app_settings,

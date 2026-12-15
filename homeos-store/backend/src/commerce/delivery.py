@@ -1,7 +1,6 @@
 """支付成功后的发码邮件：领取标记、投递、结果落库。
 
-发送必须在入账事务**提交之后**进行（由调用方负责），本模块自己开短会话。
-这一点是刻意的：邮件失败绝不能让已经签发的授权回滚，也不能让买家在个人中心看不到码。
+发送必须在入账事务提交之后进行（由调用方负责），本模块自己开短会话 —— 邮件失败不能让已签发的授权回滚。
 """
 
 from __future__ import annotations
@@ -34,13 +33,10 @@ def _expires_text(license_row: License) -> str:
 
 
 def notify_license_issued(database: Database, *, order_id: str, force: bool = False) -> dict:
-    """把某张订单的激活码发到买家邮箱，返回一个可读的结果字典。
+    """把某张订单的激活码发到买家邮箱，返回可读结果字典。
 
-    ``force=True`` 供个人中心的「重发激活码邮件」使用：跳过「已经发过」与「自动重试
-    次数用尽」两道闸门，但仍然走同一个领取标记，所以并发重发也只会发出去一封。
-
-    本函数**不抛异常**：它的调用点都在「订单已经履约、授权已经签发」之后，
-    任何投递问题都只应该留下 license_email_error 与一条 incident。
+    ``force=True`` 供「重发激活码邮件」使用：跳过已发过与重试次数闸门，但仍走同一领取标记保证并发只发一封。
+    本函数不抛异常 —— 调用点在订单履约、授权签发之后，投递问题只留 license_email_error 与 incident。
     """
     try:
         with database.session() as session:
@@ -69,9 +65,7 @@ def notify_license_issued(database: Database, *, order_id: str, force: bool = Fa
                 conditions.append(Order.license_email_sent_at.is_(None))
                 conditions.append(Order.license_email_attempts < MAX_AUTO_DELIVERY_ATTEMPTS)
             else:
-                # 强制重发同样要可抢占：没有条件就「谁都能赢」，双击 / 两个标签页会各发一封
-                # （激活码是可复用凭据），而且每次点击都把 attempts 加一，之后自动重投
-                # 会因超过上限被永久挡住。用一个短暂的「发送中」窗口做 CAS。
+                # 强制重发同样要可抢占：用短暂的「发送中」窗口做 CAS，避免并发发多封。
                 now_moment = utcnow()
                 window_start = now_moment - timedelta(seconds=FORCE_RESEND_LOCK_SECONDS)
                 conditions.append(
@@ -141,15 +135,9 @@ def sweep_undelivered(
     limit: int = 10,
     time_budget_seconds: float = 25.0,
 ) -> int:
-    """巡检兜底：把「已履约但激活码邮件还没发出去」的订单补发一遍。
+    """巡检兜底：补发已履约但邮件未发的订单，返回本轮真正发出去的封数。
 
-    即时发送可能因为进程重启、后台任务丢失、或当时 SMTP 抖了一下而没发生。
-    没有这道网，「钱收了、码发了、信没到」就只能等买家来投诉。
-    返回本轮真正发出去的封数。
-
-    ``time_budget_seconds`` 是**整轮**的墙钟上限：单封最多 20s（``mailer`` 的重试预算），
-    25 封串起来可以拖到 8 分钟 —— 那期间对账、关单、退款升级全部停摆。到预算就收工，
-    剩下的下一轮继续。
+    即时发送可能因进程重启、后台任务丢失、或 SMTP 抖动而没发生；time_budget_seconds 是整轮墙钟上限。
     """
     deadline = time.monotonic() + max(1.0, float(time_budget_seconds))
     with database.session() as session:

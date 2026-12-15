@@ -1,20 +1,12 @@
 """go2rtc MSE 同源中继（``/api/v1/go2rtc/ws``）。
 
-浏览器无法直连局域网 go2rtc 的信令端口：HTTPS 页面连 ``ws://`` 会被 mixed-content 拦下，
-内网地址也不该由前端随手拼。这里让前端只上报「哪个仪表盘的哪个摄像头」，
-地址由服务端从已保存的 ``ProjectDraft`` 里取，再经白名单归一后反代。
+浏览器无法直连局域网 go2rtc（HTTPS→ws mixed-content、前端不应拼内网地址）。
+前端只上报「哪个仪表盘的哪个摄像头」，服务端从 ``ProjectDraft`` 取地址经白名单归一后反代。
 
-- ``normalize_go2rtc_target``：把用户填的 ``stream.html?src=…`` 归一成信令 ``ws(s)://…/api/ws?src=…``。
-  只接受**字面量**私有/回环/链路本地 IP，避免这个中继退化成通用 SSRF 代理。
-- ``validate_camera_source_addresses``：保存期校验生效中的 2D 摄像头地址（不连摄像头），
-  让「地址无需失焦也能存」成立；遗留的非法草稿仍可打开继续编辑。
-- ``go2rtc_connection_error`` / ``go2rtc_stream_error``：把上游异常翻译成稳定错误码 + 用户文案，
-  地址类片段一律打码成 ``[视频源]``，再由 ``log_go2rtc_error`` 落到全局日志。
-- ``saved_camera_target``：服务端权威取址。前端只传 ``projectId``/``componentId``/``cameraId``，
-  绝不接受前端传来的目标地址。Studio 的仪表盘文档与 Vue 安防页的布局方案（``ProjectConfig.layout``）
-  两条来源都查，取到哪条用哪条。
-- ``go2rtc_websocket``：鉴权 → 取址 → 双向泵。客户端只能发 ``{"type":"mse","value":"<编解码串>"}``
-  这一种信令；长连期间按秒复检登录态与授权，摄像头从配置里被移除或改源就立刻断开。
+- ``normalize_go2rtc_target``：用户填的地址归一成信令 URL，只接受字面量私有/回环 IP（防 SSRF）。
+- ``validate_camera_source_addresses``：保存期校验摄像头地址（不连摄像头），遗留非法草稿仍可打开编辑。
+- ``saved_camera_target``：服务端权威取址，前端不传目标地址。
+- ``go2rtc_websocket``：鉴权→取址→双向泵，长连按秒复检授权。
 """
 
 from __future__ import annotations
@@ -38,9 +30,7 @@ from ...domains.proxy.ws_proxy import ssl_context_for
 from ...domains.studio3d.projects.schema import ProjectDraft
 from ...platform.core.http.websocket_transport import send_websocket_handshake
 
-# websockets 只在真正中转摄像流 / 翻译上游错误码时需要（源码态导入链约 20 ms）。
-# 模块级 import 会把它算进每次冷启动，所以本模块只在使用点局部导入，不要加回顶部。
-
+# websockets 只在真正中转摄像流时需要（导入链约 20 ms）；模块级 import 每次冷启动都算，别加回顶部。
 logger = logging.getLogger("homeos.api.go2rtc")
 
 router = NestRouter(prefix="/go2rtc", tags=["realtime"], include_in_schema=False)

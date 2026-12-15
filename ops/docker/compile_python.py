@@ -72,14 +72,10 @@ def _precheck(sources: list[Path]) -> None:
 
 
 def precheck_tree(root: Path) -> int:
-    """对单个「镜像源路径」跑一遍 import 门禁，返回扫到的文件数（给 push 阶段的 CI 复用）。
+    """对单个镜像源路径跑一遍 import 门禁，返回扫到的文件数。
 
-    构建期走 ``compile_tree``（它内部也调 ``_precheck``），而 ``ops/ci/image_imports.py``
-    在 push 阶段按同一份清单扫一遍 —— 两边调的是**同一个** ``_precheck``，不会出现
-    「门禁过、构建炸」的两份实现漂移。
-
-    只在一个架构的手动发版（``.github/workflows/docker.yml`` 是 ``workflow_dispatch``）
-    里才炸的错，代价是「push 全绿、发版当场红」，所以这里把判定提前。
+    与 ``compile_tree`` 内部及 ``ops/ci/image_imports.py`` 共用同一个 ``_precheck``，
+    避免门禁与构建两份实现漂移。
     """
     root = root.resolve()
     if root.is_file():
@@ -101,12 +97,12 @@ def _clean_caches(root: Path) -> None:
 
 
 def _compile(root: Path, sources: list[Path], jobs: int) -> None:
-    from Cython.Build import cythonize  # pyright: ignore[reportMissingImports]  # 构建期依赖，仅在 Docker 编译容器内可用
-    from setuptools import (  # pyright: ignore[reportMissingImports]  # 构建期依赖，仅在 Docker 编译容器内可用
+    from Cython.Build import cythonize  # pyright: ignore  # 仅 Docker 编译容器可用
+    from setuptools import (  # pyright: ignore  # 仅 Docker 编译容器可用
         Distribution,
         Extension,
     )
-    from setuptools.command.build_ext import (  # pyright: ignore[reportMissingModuleSource]  # 构建期依赖，仅在 Docker 编译容器内可用
+    from setuptools.command.build_ext import (  # pyright: ignore  # 仅 Docker 编译容器可用
         build_ext,
     )
 
@@ -173,13 +169,7 @@ def _verify(root: Path, sources: list[Path]) -> int:
 
 
 def _strip_extensions(sources: list[Path]) -> int:
-    # Cython 产出的 .so 默认带 DWARF 调试信息与静态符号表：strings 能直接看到原始文件名
-    # （形如 /app/app/main.py），符号表里还有 __pyx_pf_* 这类内部函数名，等于把源码结构白送。
-    # --strip-all 去掉它们，但**保留 .dynsym**：动态加载靠它，删了 .so 就 import 不进来。
-    #
-    # 注意：Python 层的异常行号来自 Cython 生成 C 时**写死在代码里**的常量
-    # （__Pyx_AddTraceback 的实参），不是 DWARF，所以 strip 不会让线上堆栈丢行号；
-    # 丢掉的只是 C 级调试信息（gdb 断点、C 函数名）。
+    """strip --strip-all 清掉 .so 的 DWARF 与静态符号表，保留 .dynsym 让 import 成功。"""
     strip = shutil.which("strip")
     if strip is None:
         print("未找到 strip（binutils），跳过符号清理", flush=True)

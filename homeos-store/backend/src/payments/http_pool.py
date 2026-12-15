@@ -1,20 +1,7 @@
 """支付网关的 HTTP 出口：进程内复用一条 keep-alive 连接池。
 
-为什么需要它
-------------
-支付宝 / 微信的每一次网关调用过去都是「新建一次请求」：
-
-    httpx.post(url, ...) / httpx.request("POST", url, ...)
-
-httpx 的顶层便捷函数每次都会新建并关闭一个临时客户端 —— 也就是每笔查单、每笔退款、
-每次关单都要重新做一次 TCP（含 TLS）握手。单次请求看不出代价，但两处会放大它：
-
-* 账户中心订单列表会对**每笔在途订单串行查单**（一次请求里最多 20 笔）；
-* 巡检线程按轮次对一批订单查单、关单，且与前台请求并发。
-
-这里收敛成进程级 ``httpx.Client``：连接复用、连接池有上限、退出时统一关闭。
-行为不变 —— 超时依旧按调用方传入（默认 15s），``trust_env=True`` 依旧遵循代理环境变量，
-异常类型仍是 ``httpx.HTTPError`` 家族，所以 ``except httpx.HTTPError`` 的既有分支继续生效。
+支付网关调用过去每次新建临时客户端，重新做 TCP+TLS 握手。这里收敛成进程级 httpx.Client：
+连接复用、连接池有上限、退出时统一关闭。行为不变 —— 超时、trust_env、异常类型都保留。
 """
 
 from __future__ import annotations
@@ -43,14 +30,10 @@ def _build_client(*, trust_env: bool) -> httpx.Client:
 
 
 def shared_client() -> httpx.Client:
-    """进程级客户端（懒加载 + 双检锁）；线程安全，可被 FastAPI 线程池并发使用。
+    """进程级客户端（懒加载 + 双检锁）；线程安全。
 
-    代理环境变量（HTTP_PROXY/NO_PROXY）里有 httpx 解析不了的写法时（例如
-    ``NO_PROXY="...,::1,[::1]"``，httpx 在 ``Client(...)`` 构造阶段就抛
-    ``InvalidURL``），每次支付调用都会变成未捕获的 500，而不是带文案的 PaymentError。
-    代理正常工作时仍走 ``trust_env=True``（有意保留对代理的支持），只在构造失败时
-    降级为直连并告警 —— 直连失败会退化成 ``httpx.HTTPError``，由 provider 转成
-    PaymentError，管理员/顾客看到的是可读错误而不是 500。
+    代理环境变量有 httpx 解析不了的写法（如 NO_PROXY="...,::1,[::1]"）时，构造会抛 InvalidURL —— 每次支付调用变成未捕获的 500。
+    构造失败时降级为直连并告警；直连失败会退化成 httpx.HTTPError，由 provider 转成可读的 PaymentError。
     """
     global _client
     client = _client

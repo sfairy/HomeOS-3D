@@ -25,11 +25,8 @@ from ..platform.security.xml_safe import safe_fromstring
 logger = logging.getLogger("homeos.api.assets")
 
 
-# Pillow 只在「真正处理图片」的请求里需要，但它是模块级 import 里最贵的一条
-# （源码态 importtime：assets 累计 28.2 ms，其中约 23 ms 是 PIL 链路）。
-# 首屏、健康检查、项目/草稿等热路径完全不碰图片，因此在函数内导入：
-# CPython 会缓存 sys.modules，重复调用只是字典查找，成本可忽略。
-# 注意：`Image` / `UnidentifiedImageError` 不再是模块级名字，使用处必须局部绑定。
+# Pillow 延迟导入，避免热路径 import 成本（约 23 ms）。
+# 注意：`Image` / `UnidentifiedImageError` 不是模块级名字，使用处必须局部绑定。
 def _load_pillow():
     """导入 Pillow 并注册 HEIF 解码器；返回 ``(Image, UnidentifiedImageError)``。"""
     from PIL import Image, UnidentifiedImageError
@@ -109,23 +106,14 @@ MAX_UPLOAD_DIMENSION = 8192
 BUILTIN_REFRESH_TTL_SECONDS = 60.0
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_UPLOAD_SVG_BYTES = 5000000
-#: 用户素材库总量上限。
-#:
-#: 只有「单文件 ≤ 20 MiB」这一条时，磁盘占用是**无界**的：上传一张图就是一次写盘，
-#: 没有回收、没有总数限制 —— 家用设备的 eMMC 常常只有 32 GB，被几十张壁纸挤爆之后
-#: 连 SQLite 都写不进去。2 GiB 足够放几百张 4K 壁纸，又留足系统余量。
+#: 用户素材库总量上限（2 GiB，家用设备 eMMC 通常只有 32 GB）。
 MAX_USER_ASSET_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
 #: 用户素材库文件数上限（防止「大量小文件」拖慢目录扫描与备份）。
 MAX_USER_ASSET_COUNT = 2000
 
 
 def user_asset_usage(root: Path) -> tuple[int, int]:
-    """当前素材库占用：(总字节, 文件数)。
-
-    每上传一次算一次是 O(n) 目录遍历，但上传本身就要写 20 MiB、还要跑一次
-    Pillow 解码，遍历几千个目录项的开销可以忽略；换成维护计数缓存反而要处理
-    「用户手工删目录」「备份还原」等一堆失同步路径。
-    """
+    """当前素材库占用：(总字节, 文件数)。"""
     total = 0
     count = 0
     try:
@@ -270,8 +258,7 @@ def effect_variant_payload(path: Path, full_asset_id: str, version: str, cache_r
             metadata['url'] = f'/api/v1/assets/effect-variant?assetId={quote(full_asset_id, safe = "")}'
             return (metadata, variant_path)
         except (KeyError, TypeError, ValueError, json.JSONDecodeError, OSError):
-            # 元数据坏了就回退到「按原图裁切」——这是预期分支，但格式漂移（比如新版
-            # 换了字段名）会让它每张图都静默走回退路径。留一条 debug 才有线索。
+            # 元数据坏了回退按原图裁切，留 debug 便于排查格式漂移。
             logger.debug('裁切元数据不可用，回退按原图计算: %s', metadata_path, exc_info=True)
     Image, UnidentifiedImageError = _load_pillow()
     try:
@@ -461,8 +448,7 @@ def validate_and_sanitize_uploaded_svg(path: Path) -> tuple[int, int]:
     lowered = source.lower()
     if b'<!doctype' in lowered or b'<!entity' in lowered:
         raise ValueError('SVG 不允许包含文档类型或实体声明。')
-    # DOCTYPE / ENTITY 已在上方拦截；这里再用 defusedxml 兜底，防止未来放宽文本检查时
-    # 重新引入 XXE 或实体膨胀。
+    # DOCTYPE / ENTITY 已在上方拦截；safe_fromstring 兜底防 XXE。
     try:
         root = safe_fromstring(source)
     except ElementTree.ParseError as error:
@@ -527,7 +513,7 @@ def validate_uploaded_image(suffix: str, path: Path) -> tuple[int, int]:
                     raise ValueError('图片像素尺寸过大，请压缩后重试。')
                 image.load()
                 if suffix in NORMALIZE_UPLOAD_SUFFIXES:
-                    # 动图取第一帧；统一落盘为 PNG，避免浏览器无法预览 HEIC。
+                    # 动图取第一帧；统一落盘为 PNG 防浏览器无法预览 HEIC。
                     if getattr(image, 'is_animated', False):
                         image.seek(0)
                     frame = image.convert('RGBA')
@@ -652,9 +638,8 @@ class AssetCatalog:
             now = time.monotonic()
             if self._builtin_loaded and (now - self._builtin_loaded_at) < BUILTIN_REFRESH_TTL_SECONDS:
                 return
-            # 重扫前清空：内置目录可能被部署方增删文件（配置注释里明确支持）。只加载一次
-            # 会让新增的图永远不出现、删掉的文件依旧解析得到（FileResponse 命中不存在的
-            # 路径直接 500 而不是 404）。
+            # 重扫前清空：内置目录可能被部署方增删文件。只加载一次会让新增图永远不出现、
+            # 删掉的文件仍解析得到（FileResponse 命中不存在路径会抛 500 而不是 404）。
             self._builtin_items.clear()
             self._builtin_paths.clear()
             for stale in [key for key in self._effect_variant_paths if key.startswith('builtin:')]:
@@ -691,7 +676,7 @@ class AssetCatalog:
                 self._builtin_paths[relative_path] = resolved
             self._builtin_loaded = True
             self._builtin_loaded_at = now
-            # 只在内容真的变了才换 revision：否则客户端每 TTL 周期都会白白重拉一次目录。
+            # 只在内容真的变了才换 revision：否则客户端每 TTL 周期都会白白重拉目录。
             fingerprint = tuple(
                 sorted(
                     (str(body['relativePath']), str(body['version']))
@@ -786,8 +771,7 @@ class AssetCatalog:
         with self.mutation_lock:
             path = self._builtin_paths.get(key)
         if path is not None and not path.is_file():
-            # 文件已被删除 / 替换：立刻重扫，避免把「已不存在的素材」当 200 交给
-            # FileResponse（那会抛成 500，而不是干净的 404）。
+            # 文件已被删除 / 替换：立刻重扫，避免 FileResponse 抛 500 而不是干净的 404。
             self.reload_builtin()
             with self.mutation_lock:
                 path = self._builtin_paths.get(key)
@@ -810,8 +794,7 @@ class AssetCatalog:
             self._load_user()
             separator = asset_id.find('/', len('studio3d:'))
             if separator > 0 and self.studio3d_exports_root is not None:
-                # 导出素材除了在目录里登记过，还必须能落到磁盘上的真实文件，
-                # 否则「登记的 id 已经删了、磁盘上还有同名文件」会互相掩护。
+                # 导出素材必须能落到真实文件，防登记 id 已删但磁盘同名文件掩护。
                 folder_name, filename = asset_id[len('studio3d:') : separator], asset_id[separator + 1 :]
                 if studio3d_export_file(self.studio3d_exports_root, folder_name, filename) is not None:
                     return True
@@ -950,8 +933,7 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
             detail='仅支持 PNG、JPG/JPEG、WebP、SVG、GIF、BMP、TIFF、AVIF、HEIC/HEIF 和 ICO 图片。',
         )
     root = request.app.state.settings.user_assets_dir.resolve()
-    # 配额检查放在**写盘之前**：等 20 MiB 流完再拒绝，既浪费一次传输，也可能刚好
-    # 把本来就不宽裕的剩余空间写没（家用设备的 eMMC 常常只剩几百 MB）。
+    # 配额检查放在写盘之前：等 20 MiB 流完再拒绝既浪费传输，也可能把剩余空间写没。
     used_bytes, used_count = await durable_work(user_asset_usage, root)
     if used_count >= MAX_USER_ASSET_COUNT:
         raise HTTPException(
@@ -968,12 +950,10 @@ async def upload_user_asset(request: Request, _user: LicensedUser) -> dict:
     ensure_private_dir(directory)
     path = directory / filename
     try:
-        # 流式落盘统一走 `spool_upload`：边收边写、超限/断流自动清理、
-        # 同目录 rename 落位，不会让读者看到半个文件。
+        # 流式落盘：边收边写、超限/断流自动清理、同目录 rename 落位无半写文件。
         await spool_upload(request, path, limit=MAX_UPLOAD_BYTES, empty_detail='请选择需要上传的图片。')
         try:
-            # Pillow/HEIF 解码放到线程池，避免阻塞事件循环；用 durable_work 而不是
-            # to_thread：客户端断开时线程仍在写这个目录，直接放弃等待会留下半写素材。
+            # Pillow/HEIF 解码放到线程池防阻塞事件循环；durable_work 保证客户端断开时不留下半写素材。
             dimensions = await durable_work(validate_uploaded_image, suffix, path)
         except ValueError as error:
             raise HTTPException(status_code = 422, detail = str(error)) from error
@@ -1032,7 +1012,7 @@ def read_studio3d_export(folder_name: str, filename: str, request: Request, view
     if path is None:
         raise HTTPException(status_code = 404, detail = '导出图片不存在。')
     with request.app.state.database.session_factory() as database:
-        # 导图素材的读取侧校验与「删除 / 覆盖」共用同一份白名单（收敛）。
+        # 导图素材读取侧校验与删除/覆盖共用同一份白名单（收敛）。
         require_viewer_asset(database, viewer, f'studio3d:{folder}/{name}')
     return _served_image(path, request)
 
@@ -1048,7 +1028,7 @@ def delete_user_asset(asset_id: str, request: Request, database: DatabaseSession
         full_asset_id = f'user:{asset_id}'
         projects = {item.id: item.name for item in database.scalars(select(Project))}
         usages = []
-        # 逐条枚举「已提交的引用方」：读不出来的草稿直接 409（证明不了安全就不能删）。
+        # 逐条枚举已提交引用方；读不出来的草稿直接 409（证明不了安全就不能删）。
         for project_id, document in saved_project_documents(database):
             if not document_uses_asset(document, full_asset_id):
                 continue
@@ -1081,8 +1061,7 @@ def read_builtin_asset(relative_path: str, request: Request) -> Response:
 def _served_image(path: Path, request: Request) -> Response:
     """按显示尺寸返回派生副本；不需要 / 做不到时原样返回原图。
 
-    ``displaySize`` 是纯优化参数（见 ``platform/core/http/display_images.py``）：
-    解析失败、SVG、派生失败都静默回落原图 —— 换个窗口尺寸不该变成一次页面故障。
+    ``displaySize`` 是纯优化参数：解析失败、SVG、派生失败都静默回落原图。
     """
     display = parse_display_request(dict(request.query_params))
     if display is not None and supports_display_derivative(path):

@@ -99,8 +99,7 @@ def require_current_bindings(
 ) -> None:
     """新增的 3D 绑定必须能在当前户型图里找到对应身份（409 守卫）。
 
-    撤销 / 粘贴 / 复制会把「已经从户型里删掉的模型或楼层」重新绑回来；这里只拦**新出现**
-    的绑定，历史遗留的失效绑定不阻断普通保存（否则一次保存都过不去）。
+    撤销/粘贴/复制会把已删模型重新绑回来；这里只拦新出现的绑定，历史遗留失效绑定不阻断普通保存。
     """
     references = new_binding_references(document, previous)
     if not references:
@@ -110,10 +109,9 @@ def require_current_bindings(
 
 
 def validate_document_assets(request: Request, document: dict) -> set[str]:
-    """校验文档引用的图片仍存在，返回其中的可变素材 id（``user:`` / ``studio3d:``）。
+    """校验文档引用的图片仍存在，返回可变素材 id（``user:`` / ``studio3d:``）。
 
-    实体在 ``panel.asset_refs``（把仪表盘 / 户型图 / 弹窗三处引用收敛到一处），
-    这里只保留「从 request 取 catalog」这一层绑定。
+    实体校验收敛到 `panel.asset_refs`，这里只保留从 request 取 catalog 的绑定层。
     """
     return validate_assets(request.app.state.asset_catalog, document)
 
@@ -121,9 +119,8 @@ def validate_document_assets(request: Request, document: dict) -> set[str]:
 def validate_document_material_themes(request: Request, document: dict) -> None:
     """校验文档里引用的材质主题仍然存在。
 
-    主题是**独立持久化**的（``mtheme:`` 文件），删主题前已拦截「仍被引用」，
-    但草稿可能来自另一个窗口/备份，仍可能指向已删主题。这里只拒绝「确实不存在」的
-    主题 id；格式不对的字段由 ``panel.schema`` 的组件属性校验负责。
+    主题独立持久化，删主题前已拦截仍被引用，但草稿可能来自另一个窗口/备份仍指向已删主题。
+    这里只拒绝确实不存在的主题；格式不对由 `panel.schema` 负责。
     """
     store = getattr(request.app.state, "material_themes", None)
     if store is None:
@@ -461,13 +458,8 @@ def get_project_revision(
 ) -> dict:
     """返回 display 客户端使用的轻量仪表盘修订版本。
 
-    `display_assets=1` 时附带 `assetVersions`：中控设备不加载编辑器，
-    但要判断「内置/用户素材有没有换过」，因此把版本摘要挂在这条**同一份轮询**
-    里，避免它再开一条素材请求（上游 `display.js` 正是这样消费的）。
-
-    `display_review=1`再附带 `displayReview` 与 `haCatalog`：
-    展示端据此判断 HA 目录有没有变化，没变就跳过第二次目录请求，
-    这是「减少公网仪表盘传输量」的落点。
+    `display_assets=1` 附带 assetVersions（中控设备不加载编辑器，但要判断素材有没有换过）。
+    `display_review=1` 附带 displayReview 与 haCatalog，展示端据此跳过第二次目录请求。
     """
     require_viewer_project(viewer, project_id)
     begin_read_snapshot(database)

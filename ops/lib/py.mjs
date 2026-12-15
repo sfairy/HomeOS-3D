@@ -31,16 +31,7 @@ if (!python) {
   process.exit(127)
 }
 
-/**
- * 注入 `PYTHONPATH`：仓库根 + 各检查子目录。
- *
- * 为什么在这里做而不是每个脚本各写 `sys.path.insert`：门禁脚本散在 `ops/checks/` 的九个
- * 子目录里，各自抄 3 行前导就成了重复样板；而「脚本放在哪一层」
- * 本来就不该影响它能不能导入 —— 那是运行方式的问题，交由唯一的解释器入口处理。
- *
- * 副作用：直接 `python3 ops/checks/x.py`（不经本入口）会缺少这些路径。仓库约定就是
- * 「Python 只走 `ops/lib/py.mjs`」（见 README），因此这是把隐含约定写实，而不是新增限制。
- */
+/** 注入 PYTHONPATH：仓库根 + ops + 各 checks 子目录。脚本统一经本入口运行，避免每个脚本各写 sys.path.insert 造成重复样板。 */
 function pythonPath() {
   const dirs = [
     REPO_ROOT,

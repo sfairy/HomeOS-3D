@@ -105,8 +105,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ha", tags=["home-assistant"])
 runtime_router = APIRouter(tags=["runtime"])
 MAX_RUNTIME_ENTITIES = 1000
-# 实时连接的授权复检间隔（秒）：连接建立后授权仍可能到期或被吊销，
-# 长连必须周期性回看，否则一份过期授权可以靠一条已建立的连接无限用下去。
+# 实时连接授权复检间隔（秒）：长连周期性回看，否则过期授权可无限用。
 RUNTIME_LICENSE_CHECK_SECONDS = 30
 #: 实时连接收尾（关闭/写尾日志）的最长等待秒数，避免慢客户端拖住清理。
 RUNTIME_CLOSE_TIMEOUT_SECONDS = 2
@@ -215,8 +214,7 @@ async def delete_connection(request: Request, database: DatabaseSession, _user: 
             database.commit()
 
         await run_db(_delete_connection_row)
-        # 唯一重置入口（见 domains/ha/integration/state_reset 的模块说明）：
-        # 这里只需要表达「断开后清空」，Hub / L1 的成对清理与广播都在里面。
+        # 唯一重置入口：断开后清空；Hub / L1 的成对清理与广播都在 state_reset 里。
         from ...domains.ha.integration.state_reset import reset_ha_state_models
 
         await reset_ha_state_models(request.app.state, connector, reason="connection-deleted")
@@ -244,8 +242,7 @@ async def test_connection(
         )
         if not token:
             raise HAClientError("首次连接必须输入 Home Assistant 访问令牌。")
-        # 与「保存连接」走同一个开关推导：未显式提交就沿用已保存值，
-        # 避免测试连接和保存后的实际连接用两套 TLS 口径。
+        # 与保存连接走同一个开关推导；未显式提交沿用已保存值，避免两套 TLS 口径。
         verify_tls, external_verify_tls = connection_verify_flags(command, connection)
         endpoints = endpoint_candidates(command.base_url, verify_tls, command.external_base_url, external_verify_tls)
         results = await probe_endpoints(endpoints, token, request.app.state.settings.ha_request_timeout_seconds)
@@ -338,8 +335,8 @@ def list_entities(
         filters.append(HAEntity.sync_status == sync_status)
     query = select(HAEntity).where(*filters)
     if area_id:
-        # 房间内按本地顺序覆盖排序；没有覆盖的实体排在后面（再按域 + 实体名）。
-        # 用子查询而不是整表 join：只取当前房间的行，避免大户型下 join 全表。
+        # 房间内按本地顺序覆盖；没有覆盖的实体排在后面（再按域 + 实体名）。
+        # 用子查询只取当前房间的行，避免大户型下 join 全表。
         order_sub = (
             select(HAAreaEntityOrder.entity_id, HAAreaEntityOrder.sort_order)
             .where(HAAreaEntityOrder.connection_id == connection.id, HAAreaEntityOrder.area_id == area_id)
@@ -353,10 +350,8 @@ def list_entities(
     else:
         query = query.order_by(HAEntity.domain, HAEntity.entity_id)
     rows = database.execute(query.offset(offset).limit(limit)).scalars().all()
-    # 独立的 COUNT 而不是 ``count() OVER ()``：窗口函数会让 SQLite 先物化**整个匹配集合**
-    # 再排序取页；分开查询时 COUNT 只走 WHERE 的索引、排序只作用于当前页。
-    # 代价是多一条语句（分页请求本来就有 2 条），换来大户型下（700+ 实体、搜索时全表）
-    # 不再为「取 200 行」把上千行连同属性一起读出来。
+    # 独立 COUNT 而不是 count() OVER：窗口函数会让 SQLite 先物化整个匹配集合再排序取页；
+    # 分开查询 COUNT 只走 WHERE 索引、排序只作用于当前页，大户型下不再为取 200 行读上千行。
     total = int(database.scalar(select(func.count()).select_from(HAEntity).where(*filters)) or 0)
     return {
         "items": [
@@ -387,9 +382,7 @@ def list_entities(
     }
 
 
-#: ``/history`` 的短期结果缓存：图表会被反复打开，而 168h 的 HA 历史是一次数 MB 的
-#: JSON（每次都是新 TCP + 全量解析）。15s 足够吸收「打开 → 关掉 → 再打开」，
-#: 又不至于让曲线看起来停滞。
+#: /history 短期结果缓存：图表会被反复打开，15s 吸收"打开→关掉→再打开"不至于停滞。
 HISTORY_CACHE_TTL_SECONDS = 15.0
 HISTORY_CACHE_MAX_ENTRIES = 64
 _history_cache: dict[tuple[str, int, str], tuple[float, list[dict[str, Any]]]] = {}
@@ -496,11 +489,7 @@ async def weather_forecast(
     entity_id: str = Query(alias="entityId", min_length=3, max_length=255),
     forecast_type: str = Query("auto", alias="type", max_length=16),
 ) -> Response:
-    """只读天气预报。
-
-    ``no-store`` 是硬要求：预报本身有有效期，任何中间层缓存都会让用户看到过期天气，
-    而"过期天气"在界面上与"实时天气"完全无法区分。
-    """
+    """只读天气预报（no-store 是硬要求：任何缓存都会让过期天气与实时无法区分）。"""
     connection = await asyncio.to_thread(active_connection, database)
     if connection is None:
         raise BusinessException(ErrorCode.CONFLICT, api_error("HA_CONNECTION_REQUIRED"))

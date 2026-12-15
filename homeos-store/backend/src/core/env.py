@@ -1,5 +1,4 @@
-"""极简 ``.env`` 加载器（仅标准库，不引入 python-dotenv）。
-"""
+"""极简 ``.env`` 加载器（仅标准库，不引入 python-dotenv）。"""
 
 from __future__ import annotations
 
@@ -46,8 +45,7 @@ def _parse(text: str) -> dict[str, str]:
 
 
 def load_dotenv(path: Path | None = None, *, override: bool = False) -> dict[str, str]:
-    """加载 ``.env``，返回实际注入的键值对。
-    """
+    """加载 ``.env``，返回实际注入的键值对。"""
     global _loaded
     target = path or ENV_FILE
     if not override and path is None and _loaded:

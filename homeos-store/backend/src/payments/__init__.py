@@ -53,8 +53,7 @@ def resolve_provider(
 ) -> PaymentProvider:
     """按渠道名构造 provider（站点配置优先于环境变量）。
 
-    ``name_override`` 供回调/查单使用：那两条服务的是**已经存在的订单**，
-    必须按订单上冻结的渠道名解析，而不是看「现在默认收款的是哪个渠道」。
+    name_override 供回调/查单使用：那两条服务的是已经存在的订单，必须按订单上冻结的渠道名解析。
     """
     if name_override is not None:
         name = normalize_provider_name(name_override)

@@ -56,8 +56,7 @@ router = NestRouter(prefix="/entities", tags=["connect"])
 
 logger = logging.getLogger(__name__)
 
-#: 批量实体操作的单次上限。``batch/area`` 会为每个 id 打一次 HA 注册表写 + DB 写，
-#: 没有上限时一个请求就能扇出上万次调用，把 HA 连接器与事件循环一起顶死。
+#: 批量实体操作单次上限：无上限时一次 10 万个 id 会扇出 10 万次 HA 注册表写，顶死连接器。
 _BATCH_MAX_ENTITIES = 100
 
 
@@ -127,8 +126,7 @@ async def get_all_entities(
     cursor: str | None = Query(default=None),
     offset: str | None = Query(default=None),
 ):
-    # 单读模型：不做 REST 层缓存，直接由 StateStore（唯一事实源）实时组装，
-    # 避免出现「缓存与状态库各持一份」的双读模型与陈旧响应。
+    # 单读模型：直接由 StateStore 实时组装，避免缓存与状态库双读模型 + 陈旧响应。
     store = _store(request)
     entities = filter_entities_by_access(store.get_all(domain), user)
 
@@ -144,8 +142,7 @@ async def get_all_entities(
     area_filter_value = str(area or "").strip()
     enrich_service = _entity_area(request)
     if area_filter_value:
-        # 区域过滤依赖注册表补全（area_id / area_name 来自注册表索引）；
-        # 其它查询把补全推迟到分页之后，只对当前页做，避免为被丢弃的实体白建一份 attributes。
+        # 区域过滤依赖注册表补全；其它查询把补全推迟到分页之后只对当前页做。
         entities = await enrich_service.enrich_entities(entities)
 
     entities = filter_entities_by_query(
@@ -256,8 +253,7 @@ async def get_changed_entities(
     except (TypeError, ValueError):  # fmt: skip
         min_id = 0
 
-    # 截断判定：起点不可信（进程重启后的旧游标 / 环形缓冲已淘汰）时必须显式告诉调用方，
-    # 否则「空结果」会被当成「已对齐」，墙屏永久停在旧值。
+    # 截断判定：起点不可信时必须显式告诉调用方，否则空结果会被当成已对齐，墙屏永久停旧值。
     truncation = store.replay_truncation_reason(since_ms, min_id)
     changes = store.get_recent_changes_since(since_ms, min_id)
     live = [c.get("new_state") for c in changes if isinstance(c.get("new_state"), dict)]
@@ -275,10 +271,9 @@ async def get_changed_entities(
 
 
 async def _safe_call(label: str, fn: Callable[[], Any], fallback: Any) -> Any:
-    """读路径的降级包裹：失败只留痕并返回 ``fallback``，不向上抛。
+    """读路径降级包裹：失败只留痕返回 fallback，不向上抛。
 
-    区域清单的契约是「只读且永不 500」，可这条路径要碰 HA、本机目录表、本地排序表
-    三处外部状态；任何一处抖动都该退化成 ``registryDegraded`` 而不是整块变 500。
+    区域清单契约是只读且永不 500；碰 HA、本机目录表、本地排序表任何一处抖动都退化。
     """
     try:
         result = fn()
@@ -297,46 +292,33 @@ async def list_areas(
 ):
     """HA 区域清单。
 
-    读路径必须是**只读且永不 500**：前端把这个接口当作房间下拉/筛选的数据源，
-    失败时它已经准备好回退到实体属性里的 ``area_id``。所以这里：
-
-    1. 优先向 HA 拉最新 registry（名称以 HA 为准）；
-    2. 拉取失败（HA 断连、反代的 WebSocket 返回 500、令牌过期等）时，
-       回退到本机 ``ha_areas`` 目录 —— 与区域索引/时序归因同一份数据，
-       离线也能把房间列全；
-    3. 两条路都不行才返回空列表，并用 ``registryDegraded`` + ``registryError``
-       让调用方说明原因，而不是抛出去变成一个带着堆栈的 500。
-
-    本地顺序覆盖（``ha_areas.sortOrder``）在任何分支都照常应用。
+    读路径必须只读且永不 500：前端把它当房间下拉数据源，失败时已准备好回退到实体属性。
+    优先从 HA 拉最新 registry，拉不到时回退本机 ha_areas 目录（离线也能列全），
+    两条路都不行才返回空列表并标记 registryDegraded / registryError。
     """
     ha_connector = request.app.state.ha_connector
     areas: list[dict[str, Any]] = []
     registry_error: str | None = None
     try:
         areas = await ha_connector.fetch_area_registry()
-        # 连接器内部对 HA 异常做了缓存/沿用，失败原因需要单独取：
-        # 直接抛异常只是其中一种情况（例如门面客户端解析就失败了）。
-        # getattr 兜底：测试里的连接器替身不一定实现该方法。
+        # 连接器内部对 HA 异常做了缓存/沿用，失败原因需要单独取（getattr 兜底测试替身）。
         registry_error = getattr(ha_connector, "registry_error", lambda: None)()
     except Exception as exc:
         registry_error = str(exc) or "拉取 Home Assistant 区域注册表失败。"
         logger.warning("读取 HA 区域注册表失败，回退到本地目录：%s", registry_error)
     if not areas:
         catalog_error = registry_error
-        # 本机 `ha_areas` 目录：与区域索引 / 时序归因同一份单读模型，
-        # 由连接器的 registry 同步写入，离线也能把房间列全。
+        # 本机 ha_areas 目录：与区域索引/时序归因同一份单读模型，离线也能列全。
         catalog = await _safe_call(
             "读取本机区域目录", lambda: asyncio.to_thread(_entity_area(request).get_cached_ha_areas), []
         )
         areas = [{"area_id": row.get("id"), "name": row.get("name")} for row in catalog]
-        # 本地目录命中时仍要标记降级：名称可能是上次同步的快照，
-        # 但「能用旧数据」比「返回 500 让界面空掉」更接近真实状态。
+        # 本地目录命中时仍标记降级：名称可能是上次同步的快照，但能用旧数据比返回 500 好。
         if areas and not catalog_error:
             catalog_error = "HA 区域注册表暂不可用，已使用本机同步的区域目录。"
         registry_error = catalog_error
-    # 名称与成员以 HA registry 为准，顺序用本地 `ha_areas.sortOrder` 覆盖：
-    # HA 区域没有排序字段，`PUT /ha/areas/sort` 只写本地，读路径必须在这里应用，
-    # 否则设置页的「上移 / 下移」只是改库、界面看不到效果。
+    # 名称/成员以 HA registry 为准，顺序用本地 ha_areas.sortOrder 覆盖：
+    # HA 没有排序字段，PUT /ha/areas/sort 只写本地，读路径必须应用，否则设置页排序白改。
     order = await _safe_call("读取本地房间顺序", lambda: asyncio.to_thread(_local_area_order, request), {})
     rows = [{"id": str(a.get("area_id") or ""), "name": str(a.get("name") or a.get("area_id") or "")} for a in areas]
     rows = [row for row in rows if row["id"]]

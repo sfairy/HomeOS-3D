@@ -1,5 +1,6 @@
 .DS_Store
 .idea/
+.trae/
 
 # 数据库与 Python 运行时
 *.db

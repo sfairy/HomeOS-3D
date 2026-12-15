@@ -1,15 +1,34 @@
 """可丢弃、有界的灯光图片缓存。此处不存储任何项目或工作室数据。"""
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import io
 import json
 import os
 import re
+import sys
 import time
 from contextlib import contextmanager
 from pathlib import Path
+
+if sys.platform == "win32":  # pragma: no cover - Windows
+    import msvcrt
+
+    def _flock(handle, shared: bool) -> None:
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_RLCK if shared else msvcrt.LK_LOCK, 1)
+
+    def _unflock(handle) -> None:
+        handle.seek(0)
+        msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+else:  # macOS / Linux
+    import fcntl
+
+    def _flock(handle, shared: bool) -> None:
+        fcntl.flock(handle, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+
+    def _unflock(handle) -> None:
+        fcntl.flock(handle, fcntl.LOCK_UN)
 
 from fastapi import HTTPException
 
@@ -38,11 +57,11 @@ def cache_path(data_dir: Path, scene_id: str, project_id: str, key: str, *, prin
 def cache_lock(root: Path, *, shared: bool = False):
     root.mkdir(parents=True, exist_ok=True)
     with (root / '.lock').open('a+b') as lock:
-        fcntl.flock(lock, fcntl.LOCK_SH if shared else fcntl.LOCK_EX)
+        _flock(lock, shared=shared)
         try:
             yield
         finally:
-            fcntl.flock(lock, fcntl.LOCK_UN)
+            _unflock(lock)
 
 
 def read_cache(path: Path) -> bytes | None:

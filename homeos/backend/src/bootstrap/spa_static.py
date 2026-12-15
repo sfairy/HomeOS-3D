@@ -101,15 +101,11 @@ def signed_in(request: Request) -> bool:
     token = request.cookies.get(settings.cookie_name, "")
     if not token:
         return False
-    # 3D 舞台一次要拉几十个模型 / 贴图，逐个开库会排满连接池；TTL 与登出清空同 get_current_user。
     if cached_signed_in(token):
         return True
     try:
         with database.session_factory() as session:
-            # 会话口径必须与 ``authenticate_session`` 一致（``session_max_age_seconds``）：
-            # 这里传的是 **滑动续期** 的时长，不是令牌有效期。此前误传
-            # ``jwt_expires_in_seconds``（1 天），每次加载静态资源都把服务端会话从 30 天
-            # 截成「最后一次静态请求 + 1 天」，而 Cookie 仍是 30 天 —— 用户隔天被要求重新登录。
+            # 会话口径用 session_max_age_seconds（滑动续期时长），不是令牌有效期。
             valid = resolve_login_session(session, token, max_age_seconds=settings.session_max_age_seconds) is not None
     except Exception:
         return False
@@ -315,8 +311,7 @@ def _mount_replaceable_asset_dirs(app: FastAPI, settings: Settings) -> None:
         if resolved is None:
             raise HTTPException(status_code=404, detail="资源不存在。")
         response = FileResponse(resolved, media_type=UPLOAD_CONTENT_TYPES.get(resolved.suffix.lower()))
-        # 随包默认素材（背景图 84 KB）只在发版时变，重复打开仪表盘不必每次回源校验；
-        # 用户上传层仍走 no-cache，覆盖 / 隐藏能立即生效。
+        # 随包默认素材（只在发版时变）走 1h 缓存；用户上传层仍 no-cache。
         response.headers["Cache-Control"] = (
             f"private, max-age={_BUILTIN_ASSET_MAX_AGE}"
             if resolved.is_relative_to(builtin_root)
@@ -382,7 +377,7 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
     def _spa_index() -> Path:
         return settings.frontend_dir / "index.html"
 
-      # SPA 外壳模板缓存（index.html 是构建产物）：只在 (mtime, size) 变化时重读。
+      # SPA 外壳模板缓存：按 (mtime, size) 指纹失效。
     index_cache: dict[str, Any] = {"fingerprint": None, "html": ""}
     #: 补过 `integrity=` 的版本。与模板同源同指纹：模板不变就不必重复算 SRI。
     integrity_cache: dict[str, Any] = {"fingerprint": None, "html": ""}
@@ -497,11 +492,10 @@ def _register_spa_fallback(app: FastAPI, settings: Settings, version: str) -> No
 
     @app.api_route("/{spa_path:path}", methods=_SPA_FALLBACK_METHODS, include_in_schema=False)
     async def spa_fallback(spa_path: str, request: Request):
-        # API 前缀未命中：与 Nest 一致 —— 抛出无 detail 的 404，
-        # 由统一异常处理器产出 { error: "Not Found", message: "请求的资源不存在", errorCode: "UNKNOWN" }。
+        # API 前缀未命中：404 由统一异常处理器产出 Nest 结构响应。
         if request.url.path.startswith("/api/"):
             raise HTTPException(status_code=404)
-        # 静态产物路径未挂载 / 文件缺失时也绝不能回 index.html（否则 shared-*.js 报 Strict MIME）。
+        # 静态产物路径未挂载时绝不能回 index.html（否则 Strict MIME 报错）。
         path = request.url.path
         if is_frontend_static_path(path) or Path(path).suffix.lower() in (_SPA_FALLBACK_ASSET_SUFFIXES):
             raise HTTPException(status_code=404)

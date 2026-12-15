@@ -19,13 +19,8 @@ export {
 /** `entity` 域的公开面：由根 barrel（`src/index.ts`）转发，调用方仍可只 import `@homeos/shared`。 */
 
 /**
- * `entity` 域的实现：域判定、可控性、访问白名单、区域归属、引用收集、属性比较、同步优先级。
- *
- * 这些模块此前各自一个文件，但**只被同目录 `index.ts` 一起转出**（`index.ts` 是唯一的
- * 消费者），且共享同一批类型。合成一处后 `index.ts` 仍是唯一公开面，调用方写法不变。
- *
- * `device-kind.ts` **不并入**：`package.json` 的 `exports` 有
- * `"./entity/device-kind" -> "./src/entity/device-kind.ts"`，它是一条跨应用子路径契约。
+ * entity 域实现：域判定、可控性、访问白名单、区域归属、引用收集、属性比较、同步优先级。
+ * 原分散各文件，合并后公共导出面不变；device-kind.ts 不并入（跨应用子路径契约）。
  */
 
 /* ------------------------------------------------------------------
@@ -149,10 +144,7 @@ type EntityIdLike = { entity_id?: string }
  * @param criticalDomains 关键 domain 清单（默认 DEFAULT_CRITICAL_DOMAINS）
  * @returns 新数组：关键域实体在前，其余在后；不修改原数组
  *
- * 实现说明：
- *  - 单元素或空数组直接返回，避免无谓拷贝；
- *  - 一次遍历分流到 hi / lo 两个缓冲区，再 concat，时间复杂度 O(n)；
- *  - lo 为空时直接返回 hi，避免产生多余的空数组拼接。
+ * 单元素直接返回；一次遍历分流到 hi/lo 再 concat，O(n)；lo 为空直接返回 hi。
  */
 export function sortEntitiesBySyncPriority<T extends EntityIdLike>(
   entities: T[],
@@ -388,10 +380,7 @@ function matchesDomainOnly(entityId: string, prefix: string): boolean {
  * @param user     JWT 用户对象
  * @returns 过滤后的实体数组（不修改原数组）
  *
- * 优化路径：
- *  - 无限制（null / 空白名单）：原数组直接返回；
- *  - 限制条目 > 4：构建 domainSet / exactSet / prefixSet 三组索引一次过滤，避免对每个实体多次 indexOf；
- *  - 否则退化为逐个 isEntityAllowed。
+ * 无限制直接返回；限制 >4 时预构建 domainSet/exactSet/prefixSet 三组索引一次过滤；否则退化为逐个 isEntityAllowed。
  */
 export function filterEntitiesByAccess<T extends { entity_id: string }>(entities: T[], user?: JwtUserLike | null): T[] {
   const restrictions = resolveEntityRestrictions(user)
@@ -404,9 +393,8 @@ export function filterEntitiesByAccess<T extends { entity_id: string }>(entities
     const prefixSet = new Set<string>()
     for (const r of restrictions) {
       if (r.includes('.')) {
-        // 含 "." 的限制项：可能是完整 entity_id，也可能以 "." 结尾表示前缀。
-        // 仅按「精确 / 前缀」匹配，绝不能据此放行整个 domain，否则
-        // [light.a, switch.b, cover.c, fan.d, lock.e] 这类 >4 条限制会越权放行所有 light.* 等。
+        // 含 "." 的限制项：可能是完整 entity_id 或以 "." 结尾表示前缀。
+        // 仅按精确/前缀匹配，绝不能据此放行整个 domain，否则 >4 条限制会越权放行所有 light.* 等。
         // Logic fix: 仅当以 "." 结尾时才加入前缀集合，否则 "light.living" 会误匹配 "light.living_room"。
         exactSet.add(r)
         if (r.endsWith('.')) prefixSet.add(r)

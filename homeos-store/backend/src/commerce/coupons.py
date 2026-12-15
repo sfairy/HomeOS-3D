@@ -109,9 +109,7 @@ def redeem_coupon(
 def recount_coupon_slots(session: Session, coupon_id: str) -> int:
     """按核销表重算 redeemed_count，返回重算后的占用名额数。
 
-    计数列是反规范化的快照，**真相在 coupon_redemptions**（判据见
-    holds_slot_conditions）。所有增删占用名额的路径都收口到这里，
-    这样「两个入口口径不一致」与「计数漂移」是同一类问题，只需要修一次。
+    计数列是反规范化快照，真相在 coupon_redemptions（判据见 holds_slot_conditions）。
     """
     coupon = session.get(Coupon, coupon_id)
     if coupon is None:
@@ -132,16 +130,12 @@ def recount_coupon_slots(session: Session, coupon_id: str) -> int:
 
 
 def recompute_coupon_slots(session: Session) -> dict[str, int]:
-    """按核销表重算**所有**优惠码的 ``redeemed_count``，返回「码 id → 修正量」。
+    """按核销表重算所有优惠码的 redeemed_count，返回码 id → 修正量。
 
-    与 :func:`src.commerce.fulfill.recompute_reserved_stock` 同一角色：计数列是
-    反规范化的快照，**真相在 coupon_redemptions**（判据见 :func:`holds_slot_conditions`），
-    漂移由后台维护动作统一纠回。改券、归还名额、复活占用这些常规路径各自已经调用
-    :func:`recount_coupon_slots`，这里是兜底入口。
+    计数是反规范化快照，真相在 coupon_redemptions；常规路径调 recount_coupon_slots，这里是兜底入口。
     """
     changes: dict[str, int] = {}
-    # 真相在 coupon_redemptions：一次分组聚合拿到全部码的真实占用，再和反规范化
-    # 计数列比对；逐码 count 会是 1 + N 次查询。
+    # 一次分组聚合拿到全部码的真实占用，再和反规范化计数列比对（逐码 count 是 1 + N 次查询）。
     counted = {
         str(coupon_id): int(total or 0)
         for coupon_id, total in session.execute(
@@ -186,15 +180,13 @@ def release_coupon(
 
 
 def reoccupy_coupon(session: Session, order: Order) -> bool:
-    """订单「复活」成交时把名额重新占回来，返回是否真的占回。
+    """订单复活成交时把名额重新占回来，返回是否真的占回。
 
-    守卫必须与下单时的 redeem_coupon 一致：只重查 max_redemptions 会让「超时关闭期间码
-    被后台停用」「该账号本已用满 per_account_limit」这两种情况下的后到账被照常放行，
-    等于绕过运营刚设下的限制。
+    守卫必须与 redeem_coupon 一致：只重查 max_redemptions 会让超时关闭期间运营停用码或账号已用满 per_account_limit 的情况被绕过。
     """
     if not order.coupon_code:
         return True
-    # 优惠码落库时已统一大写，等值查询命中 ix_coupons_code（``func.lower`` 会让索引失效）。
+    # 优惠码落库时已统一大写，等值查询命中 ix_coupons_code（func.lower 会让索引失效）。
     coupon = session.scalars(
         select(Coupon).where(Coupon.code == order.coupon_code.strip().upper())
     ).first()

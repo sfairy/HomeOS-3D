@@ -37,9 +37,7 @@ _LICENSE_SNAPSHOT_FIELDS = (
     "validity_days",
     "issuance_source",
     "access_started_at",
-    # 升级会就地覆写 feature_codes_json（见 upgrade_license_in_place）。漏了它，
-    # revert_license_change 只还原商品与价格，客户退款后仍留着升级版的功能码，
-    # 而 features_for 只要快照非空就优先快照、不会按商品重新推导 → 权益泄漏。
+    # 升级覆写 feature_codes_json；漏了它退款后客户仍留升级版功能码（权益泄漏）。
     "feature_codes_json",
 )
 
@@ -57,12 +55,7 @@ def _snapshot_license(license: License) -> str:
 
 
 def _capture_license_state(session: Session, order: Order, license: License) -> None:
-    """首次改动这张授权时留下快照。**幂等**：已经拍过就不覆盖。
-
-    除授权字段外，还要记下本订单将影响的**权益窗口**：同一附加包买两次时
-    ``_merge_entitlement_window`` 会把窗口顺延到同一行上，退款只取消订单而不还原窗口，
-    客户就能「退一单、留两单的时长」。
-    """
+    """首次改动授权时留下快照（幂等）。同时记下权益窗口，避免退款后「退一单、留两单的时长」。"""
     if (order.license_state_before_json or "").strip():
         return
     payload = json.loads(_snapshot_license(license))
@@ -100,13 +93,7 @@ def _parse_moment(value: object) -> datetime | None:
 
 
 def has_other_live_grant(session: Session, *, order: Order, license_id: str | None, product_id: str | None) -> bool:
-    """除了这张订单，还有别的**仍然有效**的订单也在给同一个商品付款吗？
-
-    权益行按 (license_id, feature_code) 唯一，所以「谁拥有它」这类归属字段天然只能存
-    一个 —— 同一主授权上重复购买同一增量包时，后一次购买会把归属改写成自己。因此
-    退款时不能只看归属或只看 (product_id, license_id)：那张行仍然在被另一笔依然有效
-    的订单付款。判据只能是「还有没有别的活着的授予订单」。
-    """
+    """除了这张订单，还有别的仍有效订单也在给同一个商品付款吗？"""
     if not product_id:
         return False
     return (
@@ -130,20 +117,13 @@ def _fulfilled_grant_moment(order: Order) -> datetime | None:
 def is_latest_fulfilled_grant(
     session: Session, order: Order, license_id: str | None, product_id: str | None
 ) -> bool:
-    """这单是不是 (license_id, product_id) 上**最晚**履约成功的那笔？
-
-    退款还原权益窗口时：只有最新一笔才能安全地回滚到本单快照；更早的一笔若回滚，
-    会把更新一笔已付时长一并抹掉。
-    """
+    """这单是不是 (license_id, product_id) 上最晚履约成功的那笔？只有最新一笔才能安全回滚窗口。"""
     if not product_id:
         return True
     my_moment = _fulfilled_grant_moment(order)
     if my_moment is None:
         return True
-    # 只问「有没有更晚的一笔」，把比较交给数据库：原先要把同商品的全部履约单
-    # 整行取回再在 Python 里逐条比时刻，重复购买越多读得越多，结论却只是一个布尔值。
-    # ``coalesce`` 与 :func:`_fulfilled_grant_moment` 的「没有 fulfilled_at 就用
-    # created_at」逐字对应。
+    # 把比较交给数据库；coalesce 与 _fulfilled_grant_moment 的「没有 fulfilled_at 就用 created_at」逐字对应。
     newer = session.scalars(
         select(Order.id)
         .where(Order.id != order.id)
@@ -175,8 +155,7 @@ def revert_license_change(session: Session, *, order: Order, license: License) -
     if not isinstance(snapshot, dict) or not snapshot:
         return False
 
-    # 这两个判据只与 (license_id, order.product_id) 有关，与循环里的权益行无关：
-    # 原先放在循环内，重复购买的授权上每行权益都要重复查两次库。
+    # 两个判据只与 (license_id, order.product_id) 有关，放在循环外避免每行权益重复查两次库。
     entitlements = session.scalars(
         select(Entitlement)
         .where(Entitlement.license_id == license.id)
@@ -188,15 +167,13 @@ def revert_license_change(session: Session, *, order: Order, license: License) -
         other_live_grant = has_other_live_grant(
             session, order=order, license_id=license.id, product_id=order.product_id
         )
-        # 只有「还有别的有效发放」时才需要判是不是最新一笔（与原先的短路求值一致）
+        # 只在「还有别的有效发放」时才判是不是最新一笔。
         restores_window = other_live_grant and is_latest_fulfilled_grant(
             session, order, license.id, order.product_id
         )
     for entitlement in entitlements:
         if other_live_grant:
-            # 还有别的有效发放：不能停用这条权益。仅当本单是该商品最新履约单时，
-            # 才把窗口还原为本单快照（收回本单叠加时长）；否则留下当前窗口，
-            # 避免旧单退款抹掉更新一笔已付时长。
+            # 还有别的有效发放：不能停用这条权益。仅当本单是该商品最新履约单时还原窗口。
             if restores_window:
                 _restore_entitlement_window(snapshot, entitlement)
             continue
@@ -236,13 +213,7 @@ def _unique_activation_code(session: Session) -> str:
 
 
 def _is_activation_code_collision(session: Session, *, code: str, error: IntegrityError) -> bool:
-    """这个 IntegrityError 是不是「激活码撞了唯一约束」。
-
-    先认驱动文案（便宜且足够准），认不出来就**回查**这个码是不是已经存在。
-    只嗅探文案是脆的：约束被改名、换了方言、或驱动换了措辞，一次本该重试的碰撞就会
-    变成一次 fulfillment_failed —— 钱收了、码没发、等人工。而 96 位随机码撞车本身
-    几乎不可能，所以这条路径平时根本不跑，坏了也没人会立刻发现。
-    """
+    """这个 IntegrityError 是不是「激活码撞了唯一约束」。先认驱动文案，认不出就回查该码是否已存在。"""
     text = str(getattr(error, "orig", error)).upper()
     if "ACTIVATION_CODE" in text:
         return True
@@ -287,12 +258,7 @@ def bundled_feature_codes(session: Session, product: Product) -> list[str]:
 
 
 def _product_grants_features(session: Session, product: Product) -> bool:
-    """这个商品签出来的授权，激活时能不能拿到至少一个能力码。
-
-    判据必须与 licensing/service.py 的 features_for 一致：能力来自**商品自己的**
-    feature_codes，加上「套餐包含商品」展开出的功能码（bundled_feature_codes 只算后者，
-    这正是不能直接拿它当判据的原因）。
-    """
+    """这个商品签出来的授权能不能拿到至少一个能力码（判据必须与 licensing/service.py 的 features_for 一致）。"""
     if json_list(product.feature_codes_json):
         return True
     return bool(bundled_feature_codes(session, product))
@@ -304,12 +270,7 @@ def product_grants_features(session: Session, product: Product) -> bool:
 
 
 def _license_grants_features(session: Session, license: License) -> bool:
-    """这张授权当前能不能开出至少一个能力码（与 licensing/service.features_for 同口径）。
-
-    能力 = 授权**功能码快照**（空快照才从当前商品回填一次）∪ 该授权上仍 active 的权益。
-    注意不能只看当前商品的 ``feature_codes_json``：那是「商品应该给什么」，而租约签的是
-    「授权记录里有什么」；两者不一致时（如升级漏写快照）用它做兜底断言会把问题订单放行。
-    """
+    """这张授权当前能不能开出至少一个能力码（与 licensing/service.features_for 同口径）。"""
     if not json_list(license.feature_codes_json) and license.product_id:
         product = session.get(Product, license.product_id)
         if product is not None and json_list(product.feature_codes_json):
@@ -336,10 +297,7 @@ def _merge_entitlement_window(
 ) -> tuple[datetime, datetime | None]:
     """把本次发放的窗口并进既有权益窗口，返回合并后的 (starts_at, expires_at)。
 
-    两条规则：
-    - 永久不会被限时降级：买过永久版之后再买一个限时增量包，这条权益仍然永久；
-    - 限时叠加而不是重置：既有有效期 + 本次时长，从「既有到期时间」往后顺延，
-      而不是用「现在 + 本次时长」把它截短（重复买同一个月应该是顺延一个月）。
+    规则：永久不被限时降级；限时叠加从既有到期时间往后顺延。
     """
     existing_starts = entry.starts_at or starts_at
     existing_expires = entry.expires_at
@@ -482,9 +440,7 @@ def upgrade_license_in_place(
         license.access_expires_at = None
     if (license.issuance_source or "") == "manual":
         license.issuance_source = "payment_automatic"
-    # 功能码快照必须跟着新商品走，否则续租签出的租约仍是升级前那套码：
-    # ``features_for`` 只在快照为空时才回填，且不再跟随商品变化 —— 升级后不重写快照，
-    # 用户花了钱却拿不到新商品自带的能力码（套餐包含的码走权益，自带的码没有出口）。
+    # 功能码快照必须跟着新商品走：features_for 只在快照为空时才回填，升级后不重写快照用户拿不到新商品自带的能力码。
     license.feature_codes_json = list_json(json_list(product.feature_codes_json))
     order.license_id = license.id
     grant_bundled_entitlements(session, license=license, product=product, customer=customer, now=moment)

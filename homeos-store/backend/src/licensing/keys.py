@@ -8,10 +8,9 @@ sha256 当成信任锚（``/v2/keys`` 原样下发）—— 服务端签发租�
 全部失败，日志里却只有成功的激活记录，是接近无法排查的一类故障。
 
 因此：同目录临时文件 + ``fsync`` + ``os.replace``；落盘前自校验可解析；读取时再校验
-私钥与公钥**确实成对**，不成对就从私钥重建公钥（而不是继续用损坏的那一份）。
+私钥与公钥**确实成对**，不成对就从私钥重建公钥。
 
-原子写与指纹 / keyId 的口径真源在 ``packages/shared-py/homeos_shared/license_keys.py``
-（``ops/license_keys.py``、``ops/docker/bootstrap_keys.py``、主应用 config 共用同一份）；
+原子写与指纹 / keyId 的口径真源在 ``packages/shared-py/homeos_shared/license_keys.py``；
 本模块只负责需要 ``cryptography`` 的密钥生成与加载。
 """
 

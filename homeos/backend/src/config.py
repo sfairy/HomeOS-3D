@@ -22,18 +22,12 @@ from homeos_shared.license_keys import (
 
 _logger = logging.getLogger(__name__)
 
-#: 本包目录：源码是 ``homeos/backend/src``，镜像是 ``/app/app``
-#: （构建期把源码目录 ``src`` 映射成 ``app``，见根 Dockerfile）。
+#: 四级路径推导：源码 ``homeos/backend/src`` → 镜像 ``/app/app``，
+#: 三层 parent 分别是项目根、仓库根（镜像内退化为 ``/``）、monorepo 工作区根。
 _PACKAGE_ROOT = Path(__file__).resolve().parent
 
-#: 项目根 —— 「拥有本包的那一层」：源码 ``homeos/backend``、镜像 ``/app``。
-#: 两个后端都走 ``.../src → ./app`` 的同一条映射，所以下面三行在源码 / 镜像两种布局下
-#: 口径一致，无需按布局分支探测 —— 这正是「产物层数统一」换来的好处。
 PROJECT_ROOT = _PACKAGE_ROOT.parent
-#: 仓库根：源码 ``homeos``；镜像里退化为 ``/``（镜像内没有仓库概念，相关路径均有 env 覆盖）。
 REPO_ROOT = PROJECT_ROOT.parent
-#: monorepo 工作区根（``homeos/`` 的上一级）。前端产物统一收敛在
-#: ``<workspace>/dist/homeos/frontend``，与 homeos-store 同级，便于 ops/ 统一打包。
 WORKSPACE_ROOT = REPO_ROOT.parent
 
 
@@ -69,8 +63,7 @@ def _environment_int(name: str, default: int, *, minimum: int, maximum: int) -> 
     return min(max(value, minimum), maximum)
 
 
-#: 生产环境标记的**唯一真源**：``APP_ENVIRONMENT``。
-#: 两个后端、容器启动器、部署脚本与门禁都读这一个函数，不再各写一份字符串比较。
+#: 生产环境标记唯一真源（``APP_ENVIRONMENT``），全项目统一口径。
 PRODUCTION_ENV_VALUES = {"production", "prod"}
 
 
@@ -182,9 +175,7 @@ BACKEND_DIR_NAMES = frozenset({"backend"})
 
 
 # ---- 授权服务常量 ----
-# 公钥指纹只作兜底：ops/license_keys.py 在容器启动期按**实际公钥文件字节**注入
-# APP_LICENSE_PUBLIC_KEY_SHA256 / APP_LICENSE_TRANSPORT_PUBLIC_KEY_SHA256
-# （商店首次启动随机生成密钥对，写死常量必然对不上，自检只会报「指纹不匹配」）。
+# 公钥指纹只作兜底：容器启动期注入实际指纹（商店密钥对动态生成）。
 DEFAULT_LICENSE_PUBLIC_KEY_SHA256 = "b991c5f7cca311df51edb1fd6568de53a136eac22dcc2e07a87b3f86e9738035"
 DEFAULT_LICENSE_TRANSPORT_PUBLIC_KEY_SHA256 = "0a44cfca97901b69786c24c54658f30ea8228db557460ccc557a4c38183480ce"
 DEFAULT_LICENSE_SERVER_URL = "http://127.0.0.1:8802"
@@ -606,8 +597,7 @@ def load_settings() -> Settings:
     环境变量命名与 Nest 侧保持一致（``JWT_SECRET`` / ``METRICS_TOKEN`` /
     ``CORS_ORIGINS`` 等），使同一份 ``backend/.env`` 可被两套后端共用。
     """
-    # 兜底值必须与 `.env.example` 的 `#HOMEOS_DATA_DIR=./homeos/data` 及 `ops/dev.mjs` 一致。
-    # 解析口径收敛在 `resolve_data_dir`：磁盘余量指标用的是同一份，避免两处兜底值不同。
+    # 兜底口径收敛在 `resolve_data_dir`（磁盘余量指标共用同一份）。
     data_dir = resolve_data_dir()
     additional_public_origins = _validated_public_origins()
     return Settings(
@@ -631,8 +621,7 @@ def load_settings() -> Settings:
         is_production=environment_is_production(),
         allowed_origins=_environment_csv("CORS_ORIGINS"),
         additional_public_origins=additional_public_origins,
-        # 默认信回环（镜像内置反代就在同容器回环上）。留空字符串会显式关掉代理信任，
-        # 因此这里只在**未设置**时才用默认值 —— `_environment_csv` 对空串返回 ()，故手动兜底。
+        # 默认信回环（同容器反代）；空字符串显式关掉，故仅未设置时用默认值。
         trusted_proxies=(
             _environment_csv("APP_TRUSTED_PROXIES")
             if os.getenv("APP_TRUSTED_PROXIES") is not None
@@ -650,9 +639,8 @@ def load_settings() -> Settings:
         ha_websocket_max_size_bytes=_environment_int(
             "HA_WEBSOCKET_MAX_SIZE_BYTES", 64 * 1024 * 1024, minimum=1024 * 1024, maximum=512 * 1024 * 1024
         ),
-        # 周期全量对账是兜底：实时 WS 已覆盖大部分变化，30 分钟把 700+ 实体全量拉一遍
-        # 既费 HA 又写库，默认降到 6 小时；重连/手动刷新仍会立即全量同步，
-        # 需要更频繁可用 HA_RECONCILE_INTERVAL_SECONDS 调回。
+        # 周期全量对账兜底：实时 WS 覆盖大部分变化，默认 6h（原 30min 太频）；
+        # 重连/手动刷新仍立即全量同步，可通过环境变量调回。
         ha_reconcile_interval_seconds=_environment_int(
             "HA_RECONCILE_INTERVAL_SECONDS", 21600, minimum=60, maximum=7 * 24 * 3600
         ),

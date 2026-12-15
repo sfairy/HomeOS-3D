@@ -56,13 +56,10 @@ from ....platform.core.http.errors import BusinessException, ErrorCode, api_erro
 logger = logging.getLogger("homeos.agent.service")
 
 #: 单次 LLM 请求的 prompt token 上限：工具 schema + 历史 + 回填超限时这一轮就不该再发。
-#: 与「整轮累计」分开：一次多轮工具调用会重复下发同一份 schema，把累计值当成单请求上限
-#: 会让两三轮之后就误判「上下文过大」，而实际每一轮都远未超限。
 MAX_PROMPT_TOKENS_PER_REQUEST = 48_000
-#: 整轮对话累计 prompt token 兜底：防止单轮对话无限膨胀（成本保护，不是上下文保护）
+#: 整轮对话累计 prompt token 兜底：防止单轮无限膨胀（成本保护，非上下文保护）。
 MAX_SESSION_PROMPT_TOKENS = 240_000
 #: 单轮对话内 messages 的字符预算（含 system / 历史 / 工具回填）。
-#: 超出时优先丢弃最旧的非 system 消息，而不是等一轮跑完才发现超限。
 MAX_SESSION_PROMPT_CHARS = 24_000
 #: LLM tool-calling 最大轮数，避免无限循环
 MAX_ROUNDS = 8
@@ -71,9 +68,7 @@ MAX_ROUNDS = 8
 #: 意图门 enforce 的「立即执行」出口：被拦后用户可以用这些词表明「现在就做一次」。
 _EXPLICIT_NOW = re.compile(r"(现在就|现在执行|立刻执行|马上执行|立即执行|就现在|right now|do it now)", re.IGNORECASE)
 
-#: 审计结论 → (日志级别, 中文状态)。四态而不是两态：HA 收下请求却没回实体状态时
-#: （``verified is None``）单独记「已下发未确认」，既不算成功也不算失败。
-#: 判定见 :func:`.audit.control_outcome`；控制类名单也在那里，与 ACL 共用一份。
+#: 审计结论 → (日志级别, 中文状态)。四态：成功/已下发未确认/失败/已拦截。
 _AUDIT_STATUS = {
     OUTCOME_SUCCESS: ("success", "成功"),
     OUTCOME_UNVERIFIED: ("warning", "已下发未确认"),
