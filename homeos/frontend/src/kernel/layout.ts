@@ -898,11 +898,8 @@ export function setNavTabPlacement(
 }
 
 /**
- * 解析顶栏 Tab 的有序 id 列表。合并默认顺序、可选 Tab，附加 extraIds，去重并过滤总览/设置；
- * embed-*/media 孤儿 id 会被丢弃。
- * @param navTabOrder 自定义顺序
- * @param extraIds    额外 Tab id（当前有效的内嵌 Tab 等）
- * @returns 去重后的有序 Tab id 列表
+ * 某个 Tab id 是否该出现在顶栏里（总览 / 设置固定，不走 Tab 列表）。
+ * 内嵌页（embed-* / media）只保留当前仍然有效的批次。
  */
 function shouldKeepNavTabId(id: string, knownBuiltIns: Set<string>, knownExtra: Set<string>): boolean {
   if (!id || id === 'dashboard' || id === 'settings') return false
@@ -910,6 +907,13 @@ function shouldKeepNavTabId(id: string, knownBuiltIns: Set<string>, knownExtra: 
   return knownBuiltIns.has(id)
 }
 
+/**
+ * 解析顶栏 Tab 的有序 id 列表。合并默认顺序、可选 Tab，附加 extraIds，去重并过滤总览/设置；
+ * embed-* / media 孤儿 id 会被丢弃。
+ * @param navTabOrder 自定义顺序
+ * @param extraIds    额外 Tab id（当前有效的内嵌 Tab 等）
+ * @returns 去重后的有序 Tab id 列表
+ */
 export function resolveOrderedNavTabIds(navTabOrder: string[] | null | undefined, extraIds: string[] = []): string[] {
   const base = Array.isArray(navTabOrder) && navTabOrder.length ? [...navTabOrder] : [...NAV_TAB_ORDER_DEFAULT]
   const knownBuiltIns = new Set<string>([...NAV_TAB_ORDER_DEFAULT, ...NAV_OPTIONAL_TAB_IDS])

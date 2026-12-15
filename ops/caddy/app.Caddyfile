@@ -1,7 +1,6 @@
 # HomeOS 主应用 —— 镜像内置的内网 HTTPS 反代（Caddy 内置 CA，按需自签证书）
 # 与 uvicorn 同容器，反代到 127.0.0.1:${APP_PORT:-8801}，对端永远是回环。
 # 另一条链路（宿主反代/隧道回灌 8801）由 compose 网桥网关 172.x 覆盖。
-
 {
 	skip_install_trust
 	admin off

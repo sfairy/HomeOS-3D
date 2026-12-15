@@ -10,7 +10,6 @@
 # 商店的 uvicorn 不带 --proxy-headers，转发头完全由 STORE_TRUSTED_PROXIES 判定。
 # Caddy 默认限制请求体，商品图上传（商店上限 16 MiB）不会被这一层拦掉；
 # 换成 nginx/OpenResty 时记得设 client_max_body_size 16m。
-
 {
 	admin off
 	# ACME 账号邮箱（证书通知用），必填——Caddy 不接受空值会解析失败。

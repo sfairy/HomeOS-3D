@@ -96,14 +96,7 @@ export function attrValueEquals(a: unknown, b: unknown): boolean {
 /**
  * 初始同步 / 冷启动优先推送的控制类 domain（不含 lock，避免与高频控制类抢带宽）。
  */
-export const DEFAULT_CRITICAL_DOMAINS = [
-  'light',
-  'switch',
-  'cover',
-  'climate',
-  'media_player',
-  'fan',
-] as const
+export const DEFAULT_CRITICAL_DOMAINS = ['light', 'switch', 'cover', 'climate', 'media_player', 'fan'] as const
 
 /**
  * 冷启动按需订阅时仍优先推送的关键 domain（含 lock）。
