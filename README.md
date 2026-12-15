@@ -437,7 +437,7 @@ GLB 审计门禁与 `audit_glb_*` 工具已随 2026-11-28 瘦身移除；`build:
 
 前者商店与主应用同机（`http://homeos-store:8802`）；后者商店地址为公网域名。
 
-环境变量、内网 HTTPS 与 SNI、穿透、备份与升级、排错：见 `.env.example`（101 个变量，分 A–H 八段）与两个 compose 的注释。模板里不允许出现没有读取方的键。
+环境变量、内网 HTTPS 与 SNI、穿透、备份与升级、排错：见 `.env.example`（113 个变量，分 A–H 八段）与两个 compose 的注释。模板里不允许出现没有读取方的键。
 
 镜像：`bun run build` → `bun run image:app` / `image:store`。基础镜像按多架构 digest 钉死，真源 `ops/docker-pins.json`。
 
