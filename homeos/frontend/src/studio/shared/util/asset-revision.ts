@@ -1,15 +1,19 @@
 /**
- * 运行时按需挂载的样式表 URL（带构建 revision）。
+ * 运行时按需挂载资源的 URL（带构建 revision 与重试序号）。
  *
- * 为什么需要：`/api/v1/modules/interaction3d/core/runtime.css` 是**非哈希静态资源**，
- * 全站只有一个稳定 URL。重建产物后，已经打开过的标签页 / 弹窗浏览器仍可能命中旧响应，
- * 表现就是「改了样式但页面没变化」—— 排查时极容易误判成「样式没写对」。
+ * 为什么需要：`/api/v1/modules/interaction3d/core/runtime.css` 与 `runtime.js` 是
+ * **非哈希静态资源**，全站只有一个稳定 URL。重建产物后，已经打开过的标签页 / 弹窗
+ * 浏览器仍可能命中旧响应（runtime.js 还会引用已经被替换掉的哈希 chunk），表现就是
+ * 「改了样式但页面没变化」或「3D 控件程序未能载入（3D-H02）」。
  *
  * 构建期会给外壳里所有非哈希的 `/static/**` 引用补 `?v=<revision>`（见
- * `frontend/vite.config.ts` 的 `writeResourceVersion`），页面的 `page-assets` 也沿用同一个
- * 查询串。这里照做：把外壳那条 revision 复制到运行时样式表上，等于每次构建都换新 URL。
+ * `frontend/vite.config.ts` 的 `writeResourceVersion`），页面的 `page-assets` 也沿用
+ * 同一个查询串。这里照做：把外壳那条 revision 复制到运行时资源上，等于每次构建都换新 URL。
+ * 重试时再追加 `retry` 序号：浏览器模块映射会记住同 URL 的导入失败，换一个查询串才能
+ * 真正重新抓取一次。
  */
 const RUNTIME_STYLE_HREF = '/api/v1/modules/interaction3d/core/runtime.css'
+const RUNTIME_SCRIPT_URL = '/api/v1/modules/interaction3d/core/runtime.js'
 
 /**
  * 当前外壳的 revision 查询串（形如 `?v=f1470117ce75673b`），拿不到就返回空串。
@@ -26,7 +30,20 @@ function shellRevisionQuery(): string {
   return ''
 }
 
+function versionedRuntimeHref(baseUrl: string, retryAttempt: number): string {
+  const query = shellRevisionQuery()
+  const params = new URLSearchParams(query.startsWith('?') ? query.slice(1) : query)
+  if (retryAttempt > 0) params.set('retry', String(retryAttempt))
+  const serialized = params.toString()
+  return serialized ? `${baseUrl}?${serialized}` : baseUrl
+}
+
 /** 3D 运行时样式表的 URL：带构建 revision，避免「改了样式页面不变」。 */
-export function runtimeStyleHref(): string {
-  return RUNTIME_STYLE_HREF + shellRevisionQuery()
+export function runtimeStyleHref(retryAttempt = 0): string {
+  return versionedRuntimeHref(RUNTIME_STYLE_HREF, retryAttempt)
+}
+
+/** 3D 运行时程序入口（动态 import）的 URL：带构建 revision，重试时换序号绕过模块失败缓存。 */
+export function runtimeScriptUrl(retryAttempt = 0): string {
+  return versionedRuntimeHref(RUNTIME_SCRIPT_URL, retryAttempt)
 }

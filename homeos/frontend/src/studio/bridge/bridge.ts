@@ -2,7 +2,7 @@ import { createAccessMonitor } from './access-monitor'
 import { createInteraction3dCover } from './cover'
 import { createInteraction3dFocusLayout } from './presets'
 import { hostLoadTiming } from '@/studio/bridge/scene/load-timing'
-import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'
+import { runtimeScriptUrl, runtimeStyleHref } from '@/studio/shared/util/asset-revision'
 import { loadDiagnosticText, refreshStageResource } from '@/studio/shared/util/load-diagnostics'
 /** 在 Error 上挂 HTTP 状态码：授权校验失败时调用方按它分支。 */
 type AccessError = Error & { status?: number }
@@ -116,12 +116,18 @@ export async function requestInteraction3dAccess(lifecycle?: AbortSignal) {
 }
 /** runtime 模块的动态 import 缓存：并发挂载只加载一次；加载失败时清空缓存，下次可重试。 */
 let interaction3dRuntimePromise: any
+let interaction3dRuntimeAttempt = 0
+function resetInteraction3dRuntimeCache() {
+  interaction3dRuntimeAttempt += 1
+  interaction3dRuntimePromise = null
+}
 function loadInteraction3dRuntime() {
   return (
     interaction3dRuntimePromise ||
-      (interaction3dRuntimePromise = import('/api/v1/modules/interaction3d/core/runtime.js').catch(
+      (interaction3dRuntimePromise = import(/* @vite-ignore */ runtimeScriptUrl(interaction3dRuntimeAttempt)).catch(
         (runtimeImportError) => {
-          throw ((interaction3dRuntimePromise = null), runtimeImportError)
+          // 浏览器模块映射会记住同一 URL 的失败结果：递增 retry 序号后再试，才能绕开坏缓存。
+          throw ((interaction3dRuntimePromise = null), (interaction3dRuntimeAttempt += 1), runtimeImportError)
         },
       )),
     interaction3dRuntimePromise
@@ -265,8 +271,8 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       void refreshStageResource(hostElement.ownerDocument, kind)
         .catch(() => false)
         .then(() => {
-          // chunk 可能被缓存成坏副本：清掉动态 import 缓存再挂载。
-          interaction3dRuntimePromise = null
+          // chunk 可能被缓存成坏副本：换 URL 序号并清掉动态 import 缓存再挂载。
+          resetInteraction3dRuntimeCache()
           getAccessMonitor().retry()
         })
       return
@@ -383,7 +389,7 @@ export function renderInteraction3d(component: any, options: Interaction3dRender
       if (isDisposed || operationToken !== operationCount || document.hidden) return
       ;(styleLinkElement = document.createElement('link')),
         (styleLinkElement.rel = 'stylesheet'),
-        (styleLinkElement.href = runtimeStyleHref()),
+        (styleLinkElement.href = runtimeStyleHref(interaction3dRuntimeAttempt)),
         (styleLinkElement.onload = () => {
           styleLinkElement.isConnected && (hostElement.dataset.styleState = 'ready')
         }),
