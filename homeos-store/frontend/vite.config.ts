@@ -188,7 +188,9 @@ function devSetupRedirectPlugin(): Plugin {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         if (req.method !== "GET" && req.method !== "HEAD") return next();
-        const pathname = String(req.url || "/").split("?")[0].split("#")[0];
+        const pathname = String(req.url || "/")
+          .split("?")[0]
+          .split("#")[0];
         const isAdminPath = pathname === "/admin" || pathname.startsWith("/admin/");
         if (pathname !== "/" && pathname !== "/setup" && !isAdminPath) return next();
         const accept = String(req.headers.accept || "");

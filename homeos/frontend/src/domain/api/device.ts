@@ -1,5 +1,4 @@
-import type { AxiosRequestConfig } from 'axios'
-import { apiGet, apiPost, apiDelete, apiPut } from '../../kernel/http/index'
+import { apiGet, apiPost, apiDelete, apiPut, type ApiRequestConfig } from '../../kernel/http/index'
 
 /** 设备健康与固件更新 API。 */
 
@@ -25,7 +24,7 @@ interface DeviceHealthSummary {
 }
 
 /** 离线设备 + 可用固件更新摘要。 */
-export function getDeviceHealthSummary(config?: AxiosRequestConfig) {
+export function getDeviceHealthSummary(config?: ApiRequestConfig) {
   return apiGet<DeviceHealthSummary>('/system/device-health/summary', { dedupe: false, ...config })
 }
 
@@ -35,7 +34,7 @@ export function getDeviceHealthSummary(config?: AxiosRequestConfig) {
  * 服务端只接受 ``update.*`` 且当前确实有可用更新的实体；失败时把 HA 的错误原样抛出，
  * 不做美化 —— 「更新失败」的原因（设备离线 / 正在更新 / 不支持）对用户很重要。
  */
-export function installFirmwareUpdate(entityId: string, config?: AxiosRequestConfig) {
+export function installFirmwareUpdate(entityId: string, config?: ApiRequestConfig) {
   return apiPost<{ success: boolean; entityId: string; result: unknown }>(
     '/system/devices/firmware-update',
     { entityId },
@@ -104,7 +103,7 @@ interface ListDeviceProfilesParams {
   q?: string
 }
 
-export function listDeviceProfiles(params: ListDeviceProfilesParams = {}, config?: AxiosRequestConfig) {
+export function listDeviceProfiles(params: ListDeviceProfilesParams = {}, config?: ApiRequestConfig) {
   const query: Record<string, string | boolean> = {}
   if (params.areaId) query.areaId = params.areaId
   if (params.domain) query.domain = params.domain
@@ -116,7 +115,7 @@ export function listDeviceProfiles(params: ListDeviceProfilesParams = {}, config
   })
 }
 
-export function refreshDeviceProfiles(config?: AxiosRequestConfig) {
+export function refreshDeviceProfiles(config?: ApiRequestConfig) {
   return apiPost<{
     success: boolean
     created: number
@@ -127,7 +126,7 @@ export function refreshDeviceProfiles(config?: AxiosRequestConfig) {
   }>('/device-profiles/refresh', undefined, config)
 }
 
-export function confirmDeviceProfile(entityId: string, kind: string, aliases?: string[], config?: AxiosRequestConfig) {
+export function confirmDeviceProfile(entityId: string, kind: string, aliases?: string[], config?: ApiRequestConfig) {
   return apiPut<{ success: boolean }>('/device-profiles/confirm', { entityId, kind, aliases }, config)
 }
 
@@ -136,7 +135,7 @@ export function confirmDeviceProfile(entityId: string, kind: string, aliases?: s
  *
  * 服务端逐台走与单台确认相同的校验与审计；失败的单台列在 `failed` 里，不阻断其余。
  */
-export function confirmDeviceProfilesBatch(entityIds: string[], kind: string, config?: AxiosRequestConfig) {
+export function confirmDeviceProfilesBatch(entityIds: string[], kind: string, config?: ApiRequestConfig) {
   return apiPut<{
     success: boolean
     kind: string
@@ -146,25 +145,25 @@ export function confirmDeviceProfilesBatch(entityIds: string[], kind: string, co
 }
 
 /** 只改别名，不动类型与确认状态。 */
-export function setDeviceProfileAliases(entityId: string, aliases: string[], config?: AxiosRequestConfig) {
+export function setDeviceProfileAliases(entityId: string, aliases: string[], config?: ApiRequestConfig) {
   return apiPut<{ success: boolean; aliases: string[] }>('/device-profiles/aliases', { entityId, aliases }, config)
 }
 
-export function clearDeviceProfileConfirmation(entityId: string, keepAliases = true, config?: AxiosRequestConfig) {
+export function clearDeviceProfileConfirmation(entityId: string, keepAliases = true, config?: ApiRequestConfig) {
   return apiDelete<{ success: boolean; kind?: string; aliases?: string[] }>('/device-profiles/confirmation', {
     params: { entityId, keepAliases },
     ...config,
   })
 }
 
-export function listDeviceProfileAudit(entityId?: string, limit = 20, config?: AxiosRequestConfig) {
+export function listDeviceProfileAudit(entityId?: string, limit = 20, config?: ApiRequestConfig) {
   return apiGet<{ items: DeviceProfileAudit[] }>('/device-profiles/audit', {
     params: { ...(entityId ? { entityId } : {}), limit },
     ...config,
   })
 }
 
-export function listDeviceProfileDefaults(areaId?: string, config?: AxiosRequestConfig) {
+export function listDeviceProfileDefaults(areaId?: string, config?: ApiRequestConfig) {
   return apiGet<{ items: DeviceProfileDefault[] }>('/device-profiles/defaults', {
     params: areaId ? { areaId } : undefined,
     ...config,
@@ -173,12 +172,12 @@ export function listDeviceProfileDefaults(areaId?: string, config?: AxiosRequest
 
 export function setDeviceProfileDefault(
   payload: { areaId: string; kind: string; entityId?: string; maPlayerId?: string },
-  config?: AxiosRequestConfig,
+  config?: ApiRequestConfig,
 ) {
   return apiPut<{ success: boolean }>('/device-profiles/defaults', payload, config)
 }
 
-export function deleteDeviceProfileDefault(areaId: string, kind: string, config?: AxiosRequestConfig) {
+export function deleteDeviceProfileDefault(areaId: string, kind: string, config?: ApiRequestConfig) {
   return apiDelete<{ success: boolean }>('/device-profiles/defaults', {
     params: { areaId, kind },
     ...config,
@@ -205,20 +204,20 @@ interface DeviceTimerCreateResult {
 }
 
 /** 列出全部倒计时（含服务端算好的剩余秒数）。 */
-export function listDeviceTimers(config?: AxiosRequestConfig) {
+export function listDeviceTimers(config?: ApiRequestConfig) {
   return apiGet<{ items: DeviceTimerItem[] }>('/services/timer', { dedupe: false, ...config })
 }
 
 /** 设置（或覆盖）某实体的倒计时。重复调用是覆盖而不是叠加。 */
 export function setDeviceTimer(
   payload: { entityId: string; seconds: number; service?: string; data?: Record<string, unknown> },
-  config?: AxiosRequestConfig,
+  config?: ApiRequestConfig,
 ) {
   return apiPost<DeviceTimerCreateResult>('/services/timer', payload, config)
 }
 
 /** 取消某实体的倒计时；不存在时返回 cancelled=false（不视为错误）。 */
-export function cancelDeviceTimer(entityId: string, config?: AxiosRequestConfig) {
+export function cancelDeviceTimer(entityId: string, config?: ApiRequestConfig) {
   return apiDelete<{ success: boolean; cancelled: boolean; entityId: string }>('/services/timer', {
     params: { entity_id: entityId },
     ...config,

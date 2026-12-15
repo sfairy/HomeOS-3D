@@ -25,7 +25,9 @@ let inFlight: Promise<number> | null = null
 export function hydrateDeviceProfileKinds(force = false): Promise<number> {
   if (!force && loaded) return Promise.resolve(0)
   if (inFlight) return inFlight
-  inFlight = listDeviceProfiles()
+  // 未登录时（例如首装注册页、登录页）这个后台预热请求必然 401：必须显式跳过全局
+  // 401 跳登录，否则会把正在填写的注册页直接弹回 /login。
+  inFlight = listDeviceProfiles({}, { skipAuthRedirect: true })
     .then(({ data }) => {
       const items = Array.isArray(data?.items) ? data.items : []
       replaceDeviceProfileKinds(items)
