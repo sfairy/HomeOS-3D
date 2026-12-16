@@ -27,7 +27,7 @@ from .access import (
     require_scene_transfer,
     require_scene_viewer,
 )
-from .climate import validate_climate_command
+from .climate import require_air_conditioner_model, validate_climate_command
 from .cover import require_curtain_model, validate_cover_command
 from .game_console import fetch_switch_artwork, switch_artwork_url
 from .media_device import MEDIA_DEVICE_PROFILES
@@ -782,8 +782,6 @@ def _require_binding_model_by_kind(
             raise HTTPException(409, detail=f'{label}模型已移除，请重新选择。')
         return
     if flags.is_heating_boiler:
-        from .climate import require_air_conditioner_model
-
         binding = owner or scope.primary
         if binding is None:
             raise ValueError('取暖壁挂炉绑定缺失。')
