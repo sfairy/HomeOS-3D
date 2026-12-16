@@ -46,7 +46,7 @@ interface SecurityChoiceRecord {
   hinge?: string
   [key: string]: unknown
 }
-import { mountInteraction3d } from '../core/runtime'
+import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
 import { createExtraSourcesSection } from '../config-ui/config-editor/rendering/extra-sources-section'
 import { changePopupPrimary, primaryDeviceId } from '@/studio/shared/extra-sources'
 import { openPresenceEditor } from '../presence/presence'

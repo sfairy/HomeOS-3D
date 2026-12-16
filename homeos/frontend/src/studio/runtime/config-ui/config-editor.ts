@@ -1,4 +1,4 @@
-import { mountInteraction3d } from '../core/runtime'
+import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
 import { acquireEditorPreview } from '../core/editor-preview'
 import { extraTypes } from '../climate/climate'
 import { applyNasLayout } from '../nas/nas'

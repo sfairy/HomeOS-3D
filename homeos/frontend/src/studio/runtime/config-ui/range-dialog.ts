@@ -1,5 +1,5 @@
 import { LIGHT_RANGE_COPY } from './light-range-text'
-import { mountInteraction3d } from '../core/runtime'
+import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
 import { requestInteraction3dAccess, subscribeInteraction3dAccess } from '@/studio/bridge/bridge'
 import { domElement } from '@/studio/shared/util/dom'
 import { runtimeStyleHref } from '@/studio/shared/util/asset-revision'

@@ -1,4 +1,4 @@
-import { mountInteraction3d } from '../core/runtime'
+import { mountInteraction3d } from '/api/v1/modules/interaction3d/core/runtime.js'
 import { randomUUID } from '@/kernel/core/random-uuid'
 import { domElement } from '@/studio/shared/util/dom'
 import { createSvgElement as createSvgNode } from '@/studio/shared/util/dom'

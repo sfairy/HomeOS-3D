@@ -76,7 +76,32 @@ function checkRuntimeManifest() {
   const missingInManifest = sourceEntries.filter((file) => !manifestEntries.has(file))
   const extraInManifest = [...manifestEntries].filter((file) => !sourceEntries.includes(file))
 
-  if (missingSources.length || missingInManifest.length || extraInManifest.length) {
+  const runtimeOut = path.dirname(manifestPath)
+  // 纯转发壳：整个文件只有 import/export ... from 语句，实现被 Rolldown 抽进了其他 chunk。
+  // 入口必须自带实现——否则公开 URL 只拿到一行转发；chunk 同理，避免逐层转发。
+  const RE_EXPORT_ONLY =
+    /^\s*(?:(?:import\s*(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)\s*from\s*["'][^"']+["']|import\s*["'][^"']+["']|export\s*(?:\{[^}]*\}|\*(?:\s+as\s+[\w$]+)?)(?:\s*from\s*["'][^"']+["'])?)\s*;?\s*)+$/
+  const listRuntimeJs = (dir) => {
+    const out = []
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name)
+      if (entry.isDirectory()) out.push(...listRuntimeJs(full))
+      else if (entry.isFile() && entry.name.endsWith('.js')) out.push(full)
+    }
+    return out
+  }
+  const forwardingShells = listRuntimeJs(runtimeOut)
+    .filter((file) => {
+      const code = fs
+        .readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .trim()
+      return RE_EXPORT_ONLY.test(code)
+    })
+    .map((file) => path.relative(runtimeOut, file).replace(/\\/g, '/'))
+    .sort()
+
+  if (missingSources.length || missingInManifest.length || extraInManifest.length || forwardingShells.length) {
     const details = []
     if (missingSources.length) {
       details.push(`白名单声明的源码不存在：${missingSources.slice(0, 8).join('、')}`)
@@ -87,11 +112,15 @@ function checkRuntimeManifest() {
     if (extraInManifest.length) {
       details.push(`manifest 有但白名单没有（陈旧条目）：${extraInManifest.slice(0, 8).join('、')}`)
     }
+    if (forwardingShells.length) {
+      details.push(`runtime 产物存在纯转发壳（实现被抽进其他 chunk）：${forwardingShells.slice(0, 8).join('、')}`)
+      details.push('请确认该模块确实需要独立 URL；只被内部或主应用静态 import 的模块不要登记为 public entry。')
+    }
     details.push('runtime 文件名就是公开 URL 的一段 —— 改名必须同批改后端放行清单。')
     fail('runtime-manifest 契约不一致：', details)
   }
 
-  ok(`runtime-manifest 一致（${sourceEntries.length} 个 public entry 逐条对应）。`)
+  ok(`runtime-manifest 一致（${sourceEntries.length} 个 public entry 逐条对应，且均自带实现）。`)
 }
 
 /* ------------------------------------------------------------------ *

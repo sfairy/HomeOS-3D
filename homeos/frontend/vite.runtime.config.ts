@@ -19,23 +19,22 @@ const isWatchBuild = process.argv.includes('--watch')
 const outDir = isWatchBuild ? finalOutDir : `${finalOutDir}.building`
 
 /**
- * Runtime 公开入口：只有被 runtime 构建**外部**消费者引用的模块才需要独立 URL。
+ * Runtime 公开入口：只有被 runtime 构建**外部**消费者按 URL 引用的模块才需要独立 URL。
  * 来源：
  *   - 后端 stage.html 显式加载 core/stage.{js,css}（api.py delivery.versioned_runtime_url）
  *   - 主应用 bridge.ts 动态 import core/runtime.js
  *   - 主应用 bridge/editor.ts 动态 import editor/configuration-floor.js、
  *     config-ui/config-editor.js、security/security-editor.js（挂 `@/kernel` 之前按绝对 URL 取）
- *   - 主应用 panel-renderer 静态 import reported-motion / cover-position-controls / dream-blades
- *   - 主应用 bridge/device-entity-verify 静态 import light
+ *
+ * 主应用 panel-renderer / bridge 对 reported-motion、cover-position-controls、
+ * dream-blades、light 是 **静态源码 import**（走 `@/studio/runtime/**` 打进主应用 bundle），
+ * 不按 URL 请求，因此不能登记为 runtime public entry：那些模块同时被 core/stage 依赖，
+ * 登记成入口只会让 Rolldown 把它们抽成共享 chunk、入口退化为一行 `export ... from` 转发壳。
  * runtime 内部 dynamic import（panels → climate/cover 等）不由这里处理 —— Rolldown 自动拆分。
  */
 const RUNTIME_PUBLIC_ENTRY_KEYS = [
   'core/stage',
   'core/runtime',
-  'core/reported-motion',
-  'cover/cover-position-controls',
-  'cover/dream-blades',
-  'light/light',
   'editor/configuration-floor',
   'config-ui/config-editor',
   'security/security-editor',
