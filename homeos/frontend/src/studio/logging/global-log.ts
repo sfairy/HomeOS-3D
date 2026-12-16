@@ -2,6 +2,7 @@ import { appNotify } from '@/kernel/bridge/store-bridge'
 import { userMessage } from '@/kernel/core/user-message'
 import { assertStudioApiResponse, requestStudioApi } from '@/studio/shared/api/request'
 import { canWriteClipboardItem, copyTextToClipboard } from '@homeos/shared/utils/clipboard'
+import { shellConfirm } from '@/studio/platform/shell-chrome'
 
 async function apiFetch(
   path: string,
@@ -876,7 +877,6 @@ export function setupGlobalLog({ api: apiRequest }: { api: typeof apiFetch }) {
   formatSelect.addEventListener('change', resetCopyState)
   exportButton.addEventListener('click', () => void exportLogs())
   clearButton.addEventListener('click', async () => {
-    const { shellConfirm } = await import('@/studio/platform/shell-chrome')
     if (
       !(await shellConfirm({
         title: '清空全局日志',

@@ -7,7 +7,12 @@ import {
   type Go2RtcMseTransportHandle,
 } from '@/domain/camera/camera'
 import { ensureHls, isExpiredStreamAddressError, prefetchHlsOnIdle, canPlayNativeHls } from '@/domain/camera/camera'
-import { clampNumberWithFallback, normalizeCssColor, appendSvgElement, createCameraVisualState } from './sync-family'
+import {
+  clampNumberWithFallback,
+  normalizeCssColor,
+  appendSvgElement,
+  createCameraVisualState,
+} from './render-primitives'
 import { cameraStreamBudget, withCameraHttpSlot } from '@/studio/platform/camera/budget'
 import { createCameraMjpegStream } from '@/studio/platform/camera/mjpeg'
 import { cameraPlaybackDiagnostic } from '@/studio/shared/camera'

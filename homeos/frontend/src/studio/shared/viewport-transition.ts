@@ -253,7 +253,9 @@ export function createViewportTransition(factories: ViewportTransitionFactories 
     }
 
     return ({ immediate = false } = {}) => {
-      if (hasEnded || (hasEnded = true) || currentGeneration !== generation) return
+      if (hasEnded) return
+      hasEnded = true
+      if (currentGeneration !== generation) return
       if (immediate || prefersReduced) {
         finishNow()
         return

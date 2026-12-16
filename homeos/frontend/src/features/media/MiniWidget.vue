@@ -140,7 +140,7 @@
  * 右侧信息面板中的音乐播放器缩略版控制界面，支持多播放器水平滑动切换（CSS snap 对齐），
  * 通过 HubHeader 提供「播放/场景/列表」Tab 切换。
  */
-import { ref, computed, watch, defineAsyncComponent } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Music, Pause, Play, SkipBack, SkipForward } from '@lucide/vue'
 import { useEntitiesStore } from '@/domain/entity/store/entities.store'
 import { useHaConnectionStore } from '../../domain/ha/connection.store'
@@ -152,7 +152,7 @@ import { useSwiperDraggable } from '@/kernel/ui/use-swiper-draggable'
 import HubHeader from '@/domain/widget/HubHeader.vue'
 import { useHubTabs } from '@/domain/widget/use-hub-tabs'
 
-const MediaPlaylistWidget = defineAsyncComponent(() => import('./PlaylistWidget.vue'))
+import MediaPlaylistWidget from './PlaylistWidget.vue'
 
 /**
  * 组件 Props。

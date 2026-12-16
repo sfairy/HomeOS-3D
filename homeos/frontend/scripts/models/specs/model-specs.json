@@ -1386,6 +1386,52 @@
       "flagship": false
     },
     {
+      "id": "camera",
+      "itemTypes": [
+        "camera"
+      ],
+      "name": "摄像头",
+      "folder": "appliance/environment",
+      "category": "appliance/environment",
+      "mount": "floor",
+      "origin": "floor-center",
+      "size": [
+        0.12,
+        0.16,
+        0.12
+      ],
+      "sizeSource": "registry:scaleBasis",
+      "registrySize": [
+        0.12,
+        0.16,
+        0.12
+      ],
+      "topologyClass": "solid",
+      "materialFamily": "device",
+      "shading": "auto",
+      "animated": false,
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "triangleBudget": null,
+      "reference": {
+        "type": "registry",
+        "title": "ALL_ITEM_MODELS[\"camera\"]?.scaleBasis",
+        "confidence": 0.8
+      },
+      "assumptions": [
+        {
+          "claim": "注册表 scaleBasis 即模型原生世界的目标包围盒",
+          "basis": "ALL_ITEM_MODELS 的 scaleBasis，运行时按该尺寸摆放",
+          "confidence": 0.8,
+          "risk": "形态风格差异"
+        }
+      ],
+      "exceptions": [],
+      "flagship": false
+    },
+    {
       "id": "candlestick",
       "itemTypes": [
         "candlestick"
@@ -10960,6 +11006,52 @@
       "flagship": false
     },
     {
+      "id": "pet-fountain-pad",
+      "itemTypes": [
+        "pet-fountain-pad"
+      ],
+      "name": "pet-fountain-pad",
+      "folder": "home/pets",
+      "category": "home/pets",
+      "mount": "floor",
+      "origin": "floor-center",
+      "size": [
+        0.224,
+        0.2008,
+        0.226
+      ],
+      "sizeSource": "registry:scaleBasis",
+      "registrySize": [
+        0.224,
+        0.2008,
+        0.226
+      ],
+      "topologyClass": "solid",
+      "materialFamily": "furniture",
+      "shading": "auto",
+      "animated": false,
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "triangleBudget": null,
+      "reference": {
+        "type": "registry",
+        "title": "ALL_ITEM_MODELS[\"pet-fountain-pad\"]?.scaleBasis",
+        "confidence": 0.8
+      },
+      "assumptions": [
+        {
+          "claim": "注册表 scaleBasis 即模型原生世界的目标包围盒",
+          "basis": "ALL_ITEM_MODELS 的 scaleBasis，运行时按该尺寸摆放",
+          "confidence": 0.8,
+          "risk": "形态风格差异"
+        }
+      ],
+      "exceptions": [],
+      "flagship": false
+    },
+    {
       "id": "pet-pen",
       "itemTypes": [
         "pet-pen"
@@ -12620,6 +12712,52 @@
       "flagship": false
     },
     {
+      "id": "robotvacuum-slim",
+      "itemTypes": [
+        "robotvacuum-slim"
+      ],
+      "name": "robotvacuum-slim",
+      "folder": "appliance/cleaning",
+      "category": "appliance/cleaning",
+      "mount": "floor",
+      "origin": "floor-center",
+      "size": [
+        0.55,
+        0.85,
+        0.5
+      ],
+      "sizeSource": "registry:scaleBasis",
+      "registrySize": [
+        0.55,
+        0.85,
+        0.5
+      ],
+      "topologyClass": "solid",
+      "materialFamily": "device",
+      "shading": "auto",
+      "animated": false,
+      "variants": [
+        "lite",
+        "full"
+      ],
+      "triangleBudget": null,
+      "reference": {
+        "type": "registry",
+        "title": "ALL_ITEM_MODELS[\"robotvacuum-slim\"]?.scaleBasis",
+        "confidence": 0.8
+      },
+      "assumptions": [
+        {
+          "claim": "注册表 scaleBasis 即模型原生世界的目标包围盒",
+          "basis": "ALL_ITEM_MODELS 的 scaleBasis，运行时按该尺寸摆放",
+          "confidence": 0.8,
+          "risk": "形态风格差异"
+        }
+      ],
+      "exceptions": [],
+      "flagship": false
+    },
+    {
       "id": "rocking-chair",
       "itemTypes": [
         "rocking-chair"
@@ -13677,7 +13815,8 @@
       "shading": "auto",
       "animated": false,
       "variants": [
-        "lite"
+        "lite",
+        "full"
       ],
       "triangleBudget": null,
       "reference": {
@@ -14917,7 +15056,8 @@
       "shading": "auto",
       "animated": false,
       "variants": [
-        "lite"
+        "lite",
+        "full"
       ],
       "triangleBudget": null,
       "reference": {

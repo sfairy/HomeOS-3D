@@ -90,7 +90,7 @@ const routes: RouteRecordRaw[] = [
     // 授权恢复页（独立路由；授权门禁也会在任意地址就地渲染同一视图）
     path: '/license-recovery',
     name: 'license-recovery',
-    component: lazyView(async () => (await loadAuthEntry()).LicenseRecoveryView),
+    component: lazyView(() => import('@/features/auth/views/LicenseRecoveryView.vue')),
     meta: { assets: STUDIO_ASSETS.licenseRecovery },
   },
   // ── 3D Studio 视图 ──

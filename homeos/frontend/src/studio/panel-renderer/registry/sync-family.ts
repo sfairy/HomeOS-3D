@@ -5,7 +5,13 @@ import {
   isCoverAuthoredActive,
   resolveAirflowMotionKind,
 } from './cover-climate-state'
-import { clampNumberWithFallback } from '@/kernel/format/numeric'
+import {
+  appendSvgElement,
+  clampNumberWithFallback,
+  createCameraVisualState,
+  normalizeCssColor,
+} from './render-primitives'
+export { appendSvgElement, clampNumberWithFallback, createCameraVisualState, normalizeCssColor }
 import { domElement } from '@/studio/shared/util/dom'
 import { effectVariantByAssetId, resolveAssetSource } from '@/kernel/assets/asset-state'
 import { registerImageComponent } from './image'
@@ -402,18 +408,6 @@ export {
  * 所以按 `render-primitives` 命名。
  */
 
-/**
- * 带 fallback 的夹取：口径统一在 kernel/format/numeric，这里只转发，不再维护第二份实现。
- *
- * 与原先「finiteNumberOrCoerced + clampNumber」的唯一差别在兜底路径：kernel 版对非有限输入
- * **原样**返回 fallback（不再二次夹取），旧版会把 fallback 也夹到区间。调用点的 fallback
- * 都是默认值，合法配置下结果一致。
- */
-export { clampNumberWithFallback }
-export function normalizeCssColor(colorInput: any, fallbackColor: any) {
-  const trimmedColor = String(colorInput || '').trim()
-  return /^(#[\da-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%]+\))$/i.test(trimmedColor) ? trimmedColor : fallbackColor
-}
 export function applyTextOutline(textElement: any, fontWeightInput: any, fontSizeInput: any) {
   const numericWeight = Number(fontWeightInput),
     strokeRatio =
@@ -437,12 +431,6 @@ export function isActiveStateText(statePayload: any) {
     .trim()
     .toLowerCase()
   return ['on', 'open', 'true', 'home'].includes(stateText)
-}
-export function appendSvgElement(svgParentElement: any, svgTagName: any, svgAttributes: Record<string, any> = {}) {
-  const createdSvgElement = document.createElementNS('http://www.w3.org/2000/svg', svgTagName)
-  for (const [svgAttributeName, svgAttributeValue] of Object.entries(svgAttributes))
-    createdSvgElement.setAttribute(svgAttributeName, String(svgAttributeValue))
-  return (svgParentElement.append(createdSvgElement), createdSvgElement)
 }
 export function resolveStatePayload(rawStatePayload: any) {
   return rawStatePayload?.newState || rawStatePayload || null
@@ -694,47 +682,6 @@ export function createHoverLineChart(
         tooltipElement.remove()
     }
   )
-}
-
-/**
- * 摄像机舞台的视觉状态机。
- *
- * 单一来源：状态写进 `dataset.cameraVisualState`，同时切换 `is-connecting` / `is-ready` /
- * `is-unavailable` / `is-suspended` 与 `aria-busy`，样式全在 `renderer.css` 里（增量补齐）。
- * 扫描线元素（`.hb-camera-preview-scan-line`）缺失时在这里补齐，负责创建的那一份负责移除。
- */
-export function createCameraVisualState(
-  cameraPreviewStageElement: HTMLElement,
-  onVisualStateChange: (visualState: string) => void = () => {},
-) {
-  let createdScanLineElement: HTMLElement | null = null
-  if (!cameraPreviewStageElement.querySelector?.('.hb-camera-preview-scan-line')) {
-    createdScanLineElement = document.createElement('i')
-    createdScanLineElement.className = 'hb-camera-preview-scan-line'
-    createdScanLineElement.setAttribute('aria-hidden', 'true')
-    cameraPreviewStageElement.appendChild(createdScanLineElement)
-  }
-  return {
-    setState(visualState: string) {
-      cameraPreviewStageElement.dataset.cameraVisualState = visualState
-      for (const [visualStateClass, isStateActive] of [
-        ['is-connecting', ['connecting', 'reconnecting'].includes(visualState)],
-        ['is-ready', visualState === 'ready'],
-        ['is-unavailable', visualState === 'unavailable'],
-        ['is-suspended', visualState === 'suspended'],
-      ] as Array<[string, boolean]>)
-        cameraPreviewStageElement.classList?.toggle(visualStateClass, isStateActive)
-      cameraPreviewStageElement.setAttribute?.(
-        'aria-busy',
-        String(['connecting', 'reconnecting'].includes(visualState)),
-      )
-      onVisualStateChange(visualState)
-    },
-    dispose() {
-      createdScanLineElement?.remove()
-      createdScanLineElement = null
-    },
-  }
 }
 
 /* ── 原 types.ts：2D 面板渲染器的共享类型（原从 register-all.ts 抽出）── */

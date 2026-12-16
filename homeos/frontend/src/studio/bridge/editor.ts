@@ -35,6 +35,7 @@ import { domElement } from '@/studio/shared/util/dom'
 /** 分组图标的 SVG 根目录。故意写字面量而非 import runtime 常量，避免跨构建把 runtime 模块树拖进主应用产物。 */
 const INSPECTOR_GROUP_ICON_ROOT = '/static/vendor/mdi/7.4.47/svg/'
 import { syncHtmlRangeProgress } from '@/studio/shared/util/range-progress'
+import { listMaterialThemes } from '@/studio/authoring/materials/material-theme-source'
 import {
   boundWeatherEntityId as resolveBoundWeatherEntityId,
   weatherEntityLabel,
@@ -1978,8 +1979,7 @@ export function renderInteraction3dInspector(hostElement: any, targetComponent: 
         : ''
   }
   applyMaterialThemeOptions([])
-  void import('@/studio/authoring/materials/material-theme-source')
-    .then((module) => module.listMaterialThemes())
+  void listMaterialThemes()
     .then((themes) => {
       if (programmaticControlSet.has(materialThemeSelect)) return
       applyMaterialThemeOptions(themes.map((theme) => ({ id: theme.id, name: theme.name, revision: theme.revision })))

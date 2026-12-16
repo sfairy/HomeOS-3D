@@ -7,8 +7,9 @@
   屏保 Screensaver、引导 GuidedTourOverlay、智能管家 ChatPalette、
   通知抽屉 NotificationDrawer，以及 HA 实时降级横幅 HaStatusDegradeBanner +
   SetupChecklistBanner + ColdEntityPerfBanner。
-  注意事项：壳层浮层（MediaPlayer/Doorbell/Earthquake 等 8 项）统一懒加载 shell-overlays 合并 chunk，
-  减少首屏请求；横屏 ≥1280px 桌面断点启用；地震/设置锁/儿童模式优先级高于普通浮层。
+  注意事项：壳层浮层（Earthquake/SettingsLock/NotificationDrawer 等）统一懒加载 shell-overlays
+  合并 chunk，减少首屏请求；媒体全屏与门铃弹窗与 main.ts 空闲预取共用动态 import；
+  横屏 ≥1280px 桌面断点启用；地震/设置锁/儿童模式优先级高于普通浮层。
 -->
 <script setup>
 import { computed, defineAsyncComponent, watch, onMounted, onUnmounted, ref, provide, nextTick } from 'vue'
@@ -23,9 +24,9 @@ import ScaledViewport from '@/app/layouts/ScaledViewport.vue'
 import { AlertOverlay as EarthquakeAlertOverlay, CencBulletinCard } from '@/features/earthquake/index'
 import ChatPalette from '@/features/agent/widgets/ChatPalette.vue'
 import Companion from '@/features/agent/Companion.vue'
-/** 壳层浮层合并为同一动态 chunk，避免 8+ 次独立小请求（媒体全屏已挂 App 根） */
+/** 壳层浮层合并为同一动态 chunk，避免多次独立小请求（媒体全屏已挂 App 根） */
 const loadShellOverlays = () => import('@/app/layouts/shell-overlays')
-const DoorbellAlertModal = defineAsyncComponent(() => loadShellOverlays().then((m) => m.DoorbellAlertModal))
+const DoorbellAlertModal = defineAsyncComponent(() => import('@/features/device/DoorbellAlertModal.vue'))
 const EarthquakeSetupWizard = defineAsyncComponent(() => loadShellOverlays().then((m) => m.EarthquakeSetupWizard))
 const SetupChecklistBanner = defineAsyncComponent(() => loadShellOverlays().then((m) => m.SetupChecklistBanner))
 const ColdEntityPerfBanner = defineAsyncComponent(() => loadShellOverlays().then((m) => m.ColdEntityPerfBanner))

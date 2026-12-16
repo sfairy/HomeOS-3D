@@ -850,6 +850,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => {
                 // （index-*.js / index-*.css 随之消失，HTML 还会把所有依赖改写成
                 // <script type="module">）。入口模块必须留在入口 chunk 里，不能被兜底组收走。
                 test: /^(?!.*(?:[\\/]src[\\/]main\.ts|[\\/]index\.html)(?:$|\?))(?!.*\.css(?:$|\?))/,
+                minShareCount: 2,
                 entriesAware: true,
                 entriesAwareMergeThreshold: 1_000,
                 priority: 1,

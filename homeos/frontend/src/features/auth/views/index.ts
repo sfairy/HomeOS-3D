@@ -1,7 +1,7 @@
 /**
  * 认证页入口聚合。
  *
- * 五个认证视图（登录 / 注册 / 找回密码 / 授权激活 / 授权恢复）放在同一个动态 import 里：
+ * 四个认证视图（登录 / 注册 / 找回密码 / 授权激活）放在同一个动态 import 里：
  *
  * - 它们只在未登录路径上出现，**必须**走动态 import：一旦被 `router/index.ts` 静态引入，
  *   整个认证子图（实测 128,337B raw / 40,450B gzip）会进 Vite 的入口依赖图，`index.html`
@@ -18,4 +18,3 @@ export { default as LoginView } from './LoginView.vue'
 export { default as RegisterView } from './RegisterView.vue'
 export { default as ResetPasswordView } from './ResetPasswordView.vue'
 export { default as LicenseView } from './LicenseView.vue'
-export { default as LicenseRecoveryView } from './LicenseRecoveryView.vue'

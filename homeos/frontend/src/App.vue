@@ -86,9 +86,7 @@ import {
 } from '@/studio/index'
 
 const LicenseRecoveryView = defineAsyncComponent(() => import('@/features/auth/views/LicenseRecoveryView.vue'))
-const MediaPlayerModal = defineAsyncComponent(() =>
-  import('@/app/layouts/shell-overlays').then((m) => m.MediaPlayerModal),
-)
+const MediaPlayerModal = defineAsyncComponent(() => import('@/features/media/PlayerModal.vue'))
 
 // 初始化应用主题（监听并应用用户偏好的亮/暗主题）
 useAppTheme()

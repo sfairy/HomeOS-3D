@@ -42,6 +42,14 @@ import Overlays from "@/studio/chrome/creator/Overlays.vue";
 import { WORKFLOW_STEPS } from "./creator-async";
 import { shellNotify } from "@/studio/platform/shell-chrome";
 import { LEAVE_PLAN_FOCUS_EVENT } from "@/studio/authoring/editor-ui/workspace";
+// stage-startup 必须在 lifecycle 之前求值（模块顶层发起场景 / 舞台请求）；它已被
+// lifecycle / app-boot 静态引用，这里静态引入与既有模块图一致，避免动态 import 生成 re-export 壳。
+import "@/studio/authoring/stage-startup";
+// 平面分区工具被 authoring 交互模块静态引用，按需动态 import 只会让构建器生成空壳 chunk。
+import {
+  beginFloorRegionSplit,
+  cancelFloorRegionSplit as cancelFloorRegionSplitAction,
+} from "@/studio/authoring/interaction/floor-region-tools";
 
 const route = useRoute();
 const router = useRouter();
@@ -156,14 +164,8 @@ function syncFloorRegionInspector(selection: { label: string; regionCount: numbe
   if (actions) actions.hidden = !selection.canSplit;
 }
 
-/**
- * 「画分割线」：只把工具状态切到切分模式，真正的两个点由画布点击收集。
- * 动态 import 是必须的：工具模块会带进平面几何，不能进首屏 chunk。
- */
-async function startFloorRegionSplit() {
-  const { beginFloorRegionSplit } = await import(
-    "@/studio/authoring/interaction/floor-region-tools"
-  );
+/** 「画分割线」：只把工具状态切到切分模式，真正的两个点由画布点击收集。 */
+function startFloorRegionSplit() {
   if (!beginFloorRegionSplit()) {
     shellNotify("请先在平面上点选一块地面（地面分区工具）。", "warning");
   }
@@ -173,12 +175,10 @@ async function startFloorRegionSplit() {
  *
  * 与 Esc 等价，但必须有一个可点的按钮：触屏设备没有 Esc。
  */
-async function cancelFloorRegionSplit() {
-  const { cancelFloorRegionSplit: cancel } = await import(
-    "@/studio/authoring/interaction/floor-region-tools"
-  );
-  cancel();
+function cancelFloorRegionSplit() {
+  cancelFloorRegionSplitAction();
 }
+
 /**
  * 「平面聚焦」把右栏压成 0 宽（见 chrome.css），而「3D为主」要把 3D 面板搬进那一列：
  * 引擎在切换前发这个事件，这里退出聚焦，避免 3D 画布量成 0×0、连切换条都一起隐身。
@@ -212,11 +212,7 @@ onMounted(async () => {
     if (disposed) return;
     floorplanStore.bindFacade();
     facadeBound = true;
-    // stage-startup 必须先求值（它在模块顶层发起场景与舞台模块请求），但两个 chunk 的下载可以并行。
-    const [, studio] = await Promise.all([
-      import("@/studio/authoring/stage-startup"),
-      import("@/studio/authoring/lifecycle"),
-    ]);
+    const studio = await import("@/studio/authoring/lifecycle");
     if (disposed) return;
     studio.bootStudio();
     teardownStudio = studio.teardownStudio;

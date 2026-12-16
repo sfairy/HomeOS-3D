@@ -5,9 +5,10 @@
  * 这些不是计数门禁（本仓库 2026-11-28 已明确不设行数/文件数门槛，见 README 的
  * 「行数不作任何判据」）。它们检查的是**引用是否仍然成立**：
  *
- * - `runtime-manifest`：`src/studio/runtime/**` 每个 `.ts` 都是 public entry，
- *   文件名即 URL 段落。`manifest.json` 必须与文件集合一一对应 —— 文件改名/合并
- *   而不改后端放行清单时，运行期 403/404，构建期不报。
+ * - `runtime-manifest`：`vite.runtime.config.ts` 的 `RUNTIME_PUBLIC_ENTRY_KEYS`
+ *   列出所有对外暴露的 runtime public entry，文件名即 URL 段落。`manifest.json`
+ *   顶层 `.js` 必须与这份白名单一一对应 —— 入口改名/新增而不改后端放行清单时，
+ *   运行期 403/404，构建期不报。
  * - `package-exports`：`packages/shared/package.json` 有 11 条 `exports` 直接指向
  *   `./src/xxx.ts` 单文件。合并文件而不同批改 exports，`homeos-store` 运行期
  *   import 失败而**构建期不报**（消费方是另一个应用）。
@@ -45,6 +46,7 @@ function ok(message) {
 
 function checkRuntimeManifest() {
   const runtimeRoot = path.join(REPO_ROOT, 'homeos/frontend/src/studio/runtime')
+  const runtimeConfigPath = path.join(REPO_ROOT, 'homeos/frontend/vite.runtime.config.ts')
   const manifestPath = path.join(REPO_ROOT, 'dist/homeos/frontend/modules/runtime/manifest.json')
 
   if (!fs.existsSync(manifestPath)) {
@@ -52,9 +54,19 @@ function checkRuntimeManifest() {
     process.exit(EXIT_SKIP)
   }
 
-  const sourceEntries = walk(runtimeRoot, ['.ts'])
-    .filter((file) => !file.endsWith('.d.ts'))
-    .map((file) => path.relative(runtimeRoot, file).replace(/\\/g, '/').replace(/\.ts$/, '.js'))
+  const configText = fs.readFileSync(runtimeConfigPath, 'utf8')
+  const entryBlock = configText.match(/const RUNTIME_PUBLIC_ENTRY_KEYS\s*=\s*\[([\s\S]*?)\]/)?.[1] ?? ''
+  const publicEntryKeys = [...entryBlock.matchAll(/['"]([^'"]+)['"]/g)].map((match) => match[1])
+  if (!publicEntryKeys.length) {
+    fail('runtime-manifest 契约不一致：', [
+      `无法从 ${path.relative(REPO_ROOT, runtimeConfigPath)} 解析 RUNTIME_PUBLIC_ENTRY_KEYS`,
+    ])
+  }
+
+  const missingSources = publicEntryKeys
+    .map((key) => `${key}.ts`)
+    .filter((file) => !fs.existsSync(path.join(runtimeRoot, file)))
+  const sourceEntries = publicEntryKeys.map((key) => `${key}.js`)
 
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
   const manifestEntries = new Set(
@@ -64,13 +76,16 @@ function checkRuntimeManifest() {
   const missingInManifest = sourceEntries.filter((file) => !manifestEntries.has(file))
   const extraInManifest = [...manifestEntries].filter((file) => !sourceEntries.includes(file))
 
-  if (missingInManifest.length || extraInManifest.length) {
+  if (missingSources.length || missingInManifest.length || extraInManifest.length) {
     const details = []
+    if (missingSources.length) {
+      details.push(`白名单声明的源码不存在：${missingSources.slice(0, 8).join('、')}`)
+    }
     if (missingInManifest.length) {
-      details.push(`源码有但 manifest 没有（后端会 403）：${missingInManifest.slice(0, 8).join('、')}`)
+      details.push(`白名单有但 manifest 没有（后端会 403）：${missingInManifest.slice(0, 8).join('、')}`)
     }
     if (extraInManifest.length) {
-      details.push(`manifest 有但源码没有（陈旧条目）：${extraInManifest.slice(0, 8).join('、')}`)
+      details.push(`manifest 有但白名单没有（陈旧条目）：${extraInManifest.slice(0, 8).join('、')}`)
     }
     details.push('runtime 文件名就是公开 URL 的一段 —— 改名必须同批改后端放行清单。')
     fail('runtime-manifest 契约不一致：', details)

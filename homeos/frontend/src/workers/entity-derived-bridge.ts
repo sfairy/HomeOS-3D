@@ -1,5 +1,5 @@
 /** Derived 索引 Worker 主线程桥：发起 Worker 重建 / 增量 patch，并把结果回写主线程索引。 */
-import type { Remote } from 'comlink'
+import { wrap, type Remote } from 'comlink'
 import type {
   DerivedSnapshot,
   DerivedSnapshotPatch,
@@ -204,7 +204,6 @@ async function ensureDerivedWorker(): Promise<Remote<DerivedWorkerApi> | null> {
     return null
   }
   try {
-    const { wrap } = await import('comlink')
     workerFaultSignal = new Promise<never>((_, reject) => {
       rejectWorkerFault = reject
     })

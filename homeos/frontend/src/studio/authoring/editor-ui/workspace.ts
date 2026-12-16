@@ -366,21 +366,35 @@ function switchWorkspace(state: WorkspaceState, options: WorkspaceViewOptions, n
     durationMs: 220,
     minVisibleMs: 240,
   })
-  if (state.frameId) cancelAnimationFrame(state.frameId)
-  // 等一帧让布局落定再量尺寸：否则渲染器拿到的还是旧容器宽高。
-  state.frameId = requestAnimationFrame(() => {
-    state.frameId = 0
-    runtime.resizeStudioRenderer?.()
-    runtime.resizeRenderCanvas?.()
-    fitPlanToCanvas(runtime)
-    window.dispatchEvent(new Event('resize'))
-    options.afterChange?.(previous)
+  let ended = false
+  let fallbackTimer = 0
+  const finishTransition = () => {
+    if (ended || state.disposed) return
+    ended = true
+    if (fallbackTimer) window.clearTimeout(fallbackTimer)
+    fallbackTimer = 0
     transitionEnd()
     window.setTimeout(() => {
       dom.shell.classList.remove('is-workspace-switching')
       for (const switchingView of switchingViews) switchingView.classList.remove('is-workspace-switching')
       for (const switchingTarget of switchingTargets) switchingTarget.classList.remove('is-mode-switching')
     }, 220)
+  }
+  // 兜底：即使 rAF 被节流/页签不可见，或下游 resize 抛错，也必须结束过渡并撤掉拦截态。
+  fallbackTimer = window.setTimeout(finishTransition, 480)
+  if (state.frameId) cancelAnimationFrame(state.frameId)
+  // 等一帧让布局落定再量尺寸：否则渲染器拿到的还是旧容器宽高。
+  state.frameId = requestAnimationFrame(() => {
+    state.frameId = 0
+    try {
+      runtime.resizeStudioRenderer?.()
+      runtime.resizeRenderCanvas?.()
+      fitPlanToCanvas(runtime)
+      window.dispatchEvent(new Event('resize'))
+      options.afterChange?.(previous)
+    } finally {
+      finishTransition()
+    }
   })
 }
 

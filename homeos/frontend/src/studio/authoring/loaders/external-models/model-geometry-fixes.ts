@@ -40,6 +40,8 @@ export const MODEL_ASSET_CACHE_KEYS = Object.freeze({
   approved: '20261009-approved-v1',
   /** 参考模型批：5 个新模型 + 重烤的茶几/方柱，落地时间同一批。 */
   reference: '20261020-reference-v1',
+  /** 组合茶几恢复 0.9.6 圆角方台造型：路径未变、字节已换，单独换键让 SW 模型缓存与 IndexedDB 模板缓存失效。 */
+  coffeetable: '20261216-coffeetable-restore-v1',
   /** 柜体上下两节变体批（衣柜 / 储物柜两节）。 */
   storageSections: '20261022-storage-sections-v4',
   /** 窄高置物柜（独立模型）。 */
@@ -298,7 +300,7 @@ export const EXTERNAL_ITEM_MODELS = Object.freeze({
     ]),
   ),
   sofa: createFurnitureAssetDescriptor('sofa', [2.2, 0.82, 0.9]),
-  coffeetable: createFurnitureAssetDescriptor('coffeetable', [1.9, 0.5, 1.05], MODEL_ASSET_CACHE_KEYS.reference),
+  coffeetable: createFurnitureAssetDescriptor('coffeetable', [1.9, 0.5, 1.05], MODEL_ASSET_CACHE_KEYS.coffeetable),
   kitchenisland: createFurnitureAssetDescriptor('kitchenisland', [2.4, 0.9, 0.8]),
   /**
    * 真实岛台模型（4794 三角面，7 条语义槽位）。

@@ -63,6 +63,10 @@ import {
 } from '@/kernel/bridge/store-bridge'
 import { useAuthStore } from './domain/auth/store'
 import { useLayoutStore } from '@/domain/layout/store/layout.store'
+import { useEntitiesStore } from './domain/entity/store/entities.store'
+import { useEarthquakeStore } from './domain/earthquake/earthquake.store'
+import { useHaConnectionStore } from './domain/ha/connection.store'
+import { startFpsAdaptiveMonitor } from '@/kernel/perf/adaptive-perf'
 import { useChromeStore } from './kernel/ui/chrome-store'
 import VSkeleton from './kernel/ui/primitives/VSkeleton.vue'
 import VEmptyState from './kernel/ui/primitives/VEmptyState.vue'
@@ -192,34 +196,25 @@ registerNavigateToLoginHandler(() => {
 })
 // 认证状态变化时重连 entities 实时通道
 registerAuthChangeHandler(() => {
-  void import('./domain/entity/store/entities.store').then(({ useEntitiesStore }) => {
-    useEntitiesStore().reconnectForAuthChange()
-  })
+  useEntitiesStore().reconnectForAuthChange()
   // 3D 面板的设备类型来自后端画像（人工确认优先）：登录后重新投影，登出时清空。
   // 投影失败静默退回空调兜底，不阻断任何主流程。
   void import('@/features/device/profile-kinds').then(({ hydrateDeviceProfileKinds, forgetDeviceProfileKinds }) => {
     if (useAuthStore().isAuthenticated) void hydrateDeviceProfileKinds(true)
     else forgetDeviceProfileKinds()
   })
-  // 登出 / 401 时（isAuthenticated=false）额外清理用户态 store，避免下一个会话残留上一个用户的数据
-  void import('./domain/auth/store').then(({ useAuthStore }) => {
-    if (useAuthStore().isAuthenticated) return
-    void import('./domain/layout/store/layout.store').then(({ useLayoutStore }) => {
-      useLayoutStore().resetForAuthChange()
-    })
-    void import('./domain/earthquake/earthquake.store').then(({ useEarthquakeStore }) => {
-      useEarthquakeStore().reset()
-    })
-    // HA 连接快照里带着 ``baseUrl``：摄像头快照 / HLS 用它拼绝对 URL。不清的话，
-    // 下一个登录者首帧会请求到上一个账号的 HA 主机（可能是内网另一台设备）。
-    void import('./domain/ha/connection.store').then(({ useHaConnectionStore }) => {
-      useHaConnectionStore().reset()
-    })
-    // 授权可用性快照同样按会话失效：它是路由守卫写进模块级单例的，激活页在 setup 顶层
-    // 同步读它来画首帧。不清的话，下一个登录者（或本机换了授权）首帧会画出**上一个会话**
-    // 的授权状态 —— 已激活/未激活、到期时间都可能是别人的。
-    forgetLicenseAvailability()
-  })
+  // 登出 / 401 时（isAuthenticated=false）额外清理用户态 store，避免下一个会话残留上一个用户的数据。
+  // 这些 store 已在入口/共享 chunk 静态求值，再包一层动态 import 只会多产出一个 re-export 壳。
+  if (useAuthStore().isAuthenticated) return
+  useLayoutStore().resetForAuthChange()
+  useEarthquakeStore().reset()
+  // HA 连接快照里带着 ``baseUrl``：摄像头快照 / HLS 用它拼绝对 URL。不清的话，
+  // 下一个登录者首帧会请求到上一个账号的 HA 主机（可能是内网另一台设备）。
+  useHaConnectionStore().reset()
+  // 授权可用性快照同样按会话失效：它是路由守卫写进模块级单例的，激活页在 setup 顶层
+  // 同步读它来画首帧。不清的话，下一个登录者（或本机换了授权）首帧会画出**上一个会话**
+  // 的授权状态 —— 已激活/未激活、到期时间都可能是别人的。
+  forgetLicenseAvailability()
 })
 registerUiNotifyHandler((message, type, duration) => useChromeStore().notify(message, type, duration))
 
@@ -255,9 +250,7 @@ function mountApp(): void {
   // 挂载后启动 FPS 自适应监控，低帧率时自动降级。3D 舞台 iframe 不起：舞台有自己的自适应
   // DPR，这里的档位只影响 iframe 内用不到的外壳样式，却要在每次指针事件后多跑 5s rAF。
   if (!document.body.classList.contains('interaction3d-stage')) {
-    import('@/kernel/perf/adaptive-perf').then(({ startFpsAdaptiveMonitor }) => {
-      startFpsAdaptiveMonitor()
-    })
+    startFpsAdaptiveMonitor()
   }
   // 空闲时段预加载大体积模态/高频控制弹窗，减少首次打开/首点设备的延迟
   if (typeof requestIdleCallback === 'function') {

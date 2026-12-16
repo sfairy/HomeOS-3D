@@ -1,10 +1,15 @@
 import { domElement } from '@/studio/shared/util/dom'
+import {
+  hsToRgbColor,
+  lightColorPickerHsFromPoint as hsFromPoint,
+  lightColorPickerPointFromHs as pointFromHs,
+  lightSupportsColor,
+  lightColorRgb,
+  lightColorHs,
+  lightColorServiceData as buildColorServicePayload,
+  lightRealtimeCapabilities,
+} from '@/studio/shared/device'
 
-const {
-  hsToRgbColor: hsToRgbColor,
-  lightColorPickerHsFromPoint: hsFromPoint,
-  lightColorPickerPointFromHs: pointFromHs,
-} = await import('@/studio/shared/device')
 export function createLightColorPicker({ onPreview: onPreview, onCommit: onCommit, onCancel: onCancel }: any) {
   const pickerElement = document.createElement('div')
   ;(pickerElement.className = 'i3d-color-picker'),
@@ -246,23 +251,15 @@ export function createLightModeMenu(onSelect: any) {
   )
 }
 
-const {
-    lightSupportsColor: lightSupportsColor,
-    lightColorRgb: lightColorRgb,
-    lightColorHs: lightColorHs,
-    lightColorServiceData: buildColorServicePayload,
-    lightRealtimeCapabilities: lightRealtimeCapabilities,
-    hsToRgbColor: j,
-  } = await import('@/studio/shared/device'),
-  isColorHsPair = (colorHsCandidate: any) =>
-    Array.isArray(colorHsCandidate) &&
-    colorHsCandidate.length === 2 &&
-    colorHsCandidate.every((hsComponent) => typeof hsComponent == 'number' && Number.isFinite(hsComponent)) &&
-    colorHsCandidate[0] >= 0 &&
-    colorHsCandidate[0] <= 360 &&
-    colorHsCandidate[1] >= 0 &&
-    colorHsCandidate[1] <= 100
-export { j as hsToRgbColor }
+const isColorHsPair = (colorHsCandidate: any) =>
+  Array.isArray(colorHsCandidate) &&
+  colorHsCandidate.length === 2 &&
+  colorHsCandidate.every((hsComponent) => typeof hsComponent == 'number' && Number.isFinite(hsComponent)) &&
+  colorHsCandidate[0] >= 0 &&
+  colorHsCandidate[0] <= 360 &&
+  colorHsCandidate[1] >= 0 &&
+  colorHsCandidate[1] <= 100
+export { hsToRgbColor }
 const isNumericValue = (candidateValue: any) =>
     candidateValue != null && candidateValue !== '' && Number.isFinite(Number(candidateValue)),
   colorModeSet = new Set(['hs', 'xy', 'rgb', 'rgbw', 'rgbww', 'white', 'brightness', 'onoff', 'unknown'])
@@ -772,7 +769,7 @@ export function createLightPreview({ now: previewNow = () => performance.now() }
         previewCommand === 'color' &&
           isColorHsPair(previewValue) &&
           ((previewValues.colorHs = [...previewValue]),
-          (previewValues.colorRgb = j(previewValue)),
+          (previewValues.colorRgb = hsToRgbColor(previewValue)),
           (previewValues.colorMode = 'hs'),
           delete previewValues.kelvin),
         previewCommand === 'white' &&
@@ -827,9 +824,9 @@ export function createLightPreview({ now: previewNow = () => performance.now() }
               ? true
               : previewKey === 'colorHs'
                 ? isColorHsPair(serverEntityState.colorHs) &&
-                  j!(serverEntityState.colorHs)!.every(
+                  hsToRgbColor(serverEntityState.colorHs)!.every(
                     (serverRgbComponent, rgbChannelIndex) =>
-                      Math.abs(serverRgbComponent - j!(expectedValue)![rgbChannelIndex]) <= 4,
+                      Math.abs(serverRgbComponent - hsToRgbColor(expectedValue)![rgbChannelIndex]) <= 4,
                   )
                 : Number.isFinite(serverEntityState[previewKey]) &&
                   Math.abs(serverEntityState[previewKey] - expectedValue) <= (previewKey === 'kelvin' ? 15 : 1),

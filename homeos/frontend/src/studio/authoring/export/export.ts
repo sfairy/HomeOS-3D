@@ -27,6 +27,8 @@ import {
 } from './presets'
 import { syncControlValue } from '../editor-ui/controls'
 import { materialThemeController } from '../materials/material-theme'
+import { fetchMaterialTheme } from '../materials/material-theme-source'
+import { applyEditorMaterialTheme } from '../materials/material-theme-binding'
 import { syncStudioSelect } from '../editor-ui/widgets'
 import { finite, normalizeLabelText } from '../loaders/normalization'
 import { stripExportFields } from '../lights/strip-light'
@@ -1027,10 +1029,6 @@ export function buildExportPreset(runtime: StudioAppRuntime, { name: presetName 
 async function applyExportPresetMaterialTheme(runtime: StudioAppRuntime, themeId: unknown): Promise<void> {
   if (typeof themeId !== 'string' || !/^mtheme:[0-9a-f]{32}$/.test(themeId)) return
   try {
-    const [{ fetchMaterialTheme }, { applyEditorMaterialTheme }] = await Promise.all([
-      import('../materials/material-theme-source'),
-      import('../materials/material-theme-binding'),
-    ])
     const theme = await fetchMaterialTheme(themeId)
     if (theme) applyEditorMaterialTheme(runtime, theme)
   } catch {

@@ -4,6 +4,7 @@ import { clampCameraFocalLength } from '../authoring/scene/camera-constraints'
 import { findComponent } from './component-tree'
 import { manualRelatedEntityConfig, relatedPopupContext } from '../shared/related-entities'
 import { domElement } from '@/studio/shared/util/dom'
+import { listMaterialThemes } from '../authoring/materials/material-theme-source'
 
 // 从编辑器单体迁出（P4 studio 拆分，语句级切片）。
 // 日期/时间检视面板提交按钮的批量注册（.component-action-controls）
@@ -1438,7 +1439,6 @@ function bindAutoDiagramMaterialTheme(deps: PageshowDiagramPreviewRestoreDeps): 
     if (optionsReady) return
     optionsReady = true
     try {
-      const { listMaterialThemes } = await import('../authoring/materials/material-theme-source')
       const themes = await listMaterialThemes()
       for (const theme of themes) {
         const option = document.createElement('option')

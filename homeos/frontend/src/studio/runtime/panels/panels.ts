@@ -12,17 +12,20 @@ import { enhancePopupSelects } from '@/studio/shared/util/select-picker'
 import { formatEntityNumber } from '@/studio/shared/util/ha-number'
 import { domElement } from '@/studio/shared/util/dom'
 import { createClimatePanel } from '../climate/climate'
+import { createCoverPanel } from '../cover/cover'
 import { createSpeakerPanel } from '../speaker/speaker'
 import * as lightRuntime from '@/studio/shared/device'
 import { createLightColorPicker } from '../light/light'
 import { createLockPanel } from '../security/security'
+import { mountCameraMedia, mountCameraSnapshot } from '@/studio/panel-renderer/registry/camera-media'
 
 /**
  * 摄像头附加面板：开关按钮 + 可见时才挂载实时流/快照。
  *
  * 实时流由 `@/studio/panel-renderer/registry/camera-media` 统一处理（go2rtc / HLS / 快照回退）；
  * 面板只负责决定"该不该播"：编辑态、实体关闭、滚动出视口都主动卸载。
- * 媒体模块属于面板渲染器，按需加载（runtime 不静态依赖 renderer）。
+ * 与相机媒体模块保持静态引用：camera-media 同时被 renderer 静态引用，这里再 dynamic
+ * import 会让 Rolldown 拆出一个只做 `export {...} from` 的单行入口壳 chunk。
  */
 
 /** 摄像头能力位：1=支持开关；2=支持实时流。 */
@@ -49,7 +52,7 @@ function createCameraExtraPanel(
     element: hostElement,
     feedbackSlot,
     onControl = async () => {},
-    loadMedia = () => import('@/studio/panel-renderer/registry/camera-media'),
+    loadMedia = async () => ({ mountCameraMedia, mountCameraSnapshot }),
   }: CameraExtraPanelOptions = {} as any,
 ) {
   const ownerDocument = hostElement.ownerDocument || globalThis.document
@@ -2728,8 +2731,8 @@ export function createNativeExtraPanel({
     return onControl({ ...command, deviceKind: 'purifier-extra' })
   }
 
-  // 空调 / 窗帘面板自己的附加卡片又会经 purifier-extras 回到这里：这三类按需加载，
-  // 静态引用会形成 climate-panel → purifier-extras → native-extra-panel → climate-panel 的值循环。
+  // 三个面板（本模块 / 空调 / 窗帘）互相引用只发生在函数体里，用函数声明避免模块初始化期取值；
+  // 不再使用 dynamic import，否则同一模块同时被静态与动态引入时 Rolldown 会拆出只含 re-export 的入口 chunk。
   async function makePanel(): Promise<MountedPanel> {
     const options = {
       element: hostElement,
@@ -2738,7 +2741,6 @@ export function createNativeExtraPanel({
     } as any
     if (kind === 'display') return createDisplayExtraPanel(options)
     if (kind === 'climate' || kind === 'media_player') {
-      const { createExtendedExtraPanel } = await import('./panels')
       return createExtendedExtraPanel({ ...options, kind })
     }
     if (kind === 'service') return createServiceExtraPanel(options)
@@ -2760,7 +2762,6 @@ export function createNativeExtraPanel({
       }
     }
     if (kind === 'cover') {
-      const { createCoverPanel } = await import('../cover/cover')
       return createCoverPanel({
         element: hostElement,
         feedbackSlot,
@@ -2770,7 +2771,6 @@ export function createNativeExtraPanel({
     }
     if (INPUT_DOMAINS.includes(kind)) return createInputExtraPanel(options)
     if (kind === 'water_heater' || kind === 'fan') {
-      const { createClimatePanel } = await import('../climate/climate')
       return createClimatePanel({ element: hostElement, feedbackSlot, onControl: sendControl })
     }
     return createServiceExtraPanel(options)

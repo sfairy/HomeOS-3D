@@ -2,6 +2,7 @@
  * WS 批次规范化 Worker 主线程桥：大批次 delta 合并 + old_state 拷贝移入 Worker，减轻主线程阻塞。
  * 只有 delta 进 Worker；非 delta（断线补发的整包实体状态）原样透传，不白付结构化克隆。
  */
+import { wrap } from 'comlink'
 import type { EntitiesMap } from '@/kernel/entity'
 import {
   mergeNormalizedDeltas,
@@ -84,7 +85,6 @@ async function ensureIngestWorker(): Promise<typeof workerApi> {
     return null
   }
   try {
-    const { wrap } = await import('comlink')
     // 新实例先用一次全新信号：上一次的故障 reject 已被上一批消费，不能复用
     workerFaultReason = null
     workerFaultSignal = new Promise<never>((_, reject) => {
